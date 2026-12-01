@@ -8401,6 +8401,7 @@ vg_rsa_crt_values:
 	.p2align 6
 
 vg_rsa_recover_primes_det:
+	mov v27.d[0], x30
 	ldr x8, [sp, #16]
 	str x0, [x8, #128]
 	str x2, [x8, #168]
@@ -8462,81 +8463,15 @@ vg_rsa_recover_primes_det:
 	movz x7, #0, lsl #0
 	sub x4, x7, #1
 	str x4, [x0, #176]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x0, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-22:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 22b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_zero_0}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x0, #256
 	ldr x1, [x0, #136]
 	ldr x2, [x0, #144]
-	movz x3, #0, lsl #0
-	movz x6, #7, lsl #0
-23:
-	sub x2, x2, #1
-	lsl x3, x3, #8
-	ldrb w4, [x1, #0]
-	add x3, x3, x4
-	add x1, x1, #1
-	and x5, x2, x6
-	cbz x5, 24f
-	b 25f
-24:
-	add x5, x8, x2
-	str x3, [x5, #0]
-	movz x3, #0, lsl #0
-25:
-	cbnz x2, 23b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-26:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 26b
+	bl {vg_rsa_load_be}
+	bl {vg_rsa_zero_8}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -8547,40 +8482,8 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #256
 	ldr x1, [x0, #152]
 	ldr x2, [x0, #160]
-	movz x3, #0, lsl #0
-	movz x6, #7, lsl #0
-27:
-	sub x2, x2, #1
-	lsl x3, x3, #8
-	ldrb w4, [x1, #0]
-	add x3, x3, x4
-	add x1, x1, #1
-	and x5, x2, x6
-	cbz x5, 28f
-	b 29f
-28:
-	add x5, x8, x2
-	str x3, [x5, #0]
-	movz x3, #0, lsl #0
-29:
-	cbnz x2, 27b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-210:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 210b
+	bl {vg_rsa_load_be}
+	bl {vg_rsa_zero_9}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -8592,58 +8495,9 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #256
 	ldr x1, [x0, #184]
 	ldr x2, [x0, #192]
-	movz x3, #0, lsl #0
-	movz x6, #7, lsl #0
-211:
-	sub x2, x2, #1
-	lsl x3, x3, #8
-	ldrb w4, [x1, #0]
-	add x3, x3, x4
-	add x1, x1, #1
-	and x5, x2, x6
-	cbz x5, 212f
-	b 213f
-212:
-	add x5, x8, x2
-	str x3, [x5, #0]
-	movz x3, #0, lsl #0
-213:
-	cbnz x2, 211b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-214:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 214b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-215:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 215b
+	bl {vg_rsa_load_be}
+	bl {vg_rsa_zero_10}
+	bl {vg_rsa_zero_11}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x5, x11, #0
@@ -8671,80 +8525,9 @@ vg_rsa_recover_primes_det:
 	add x3, x3, #7
 	lsr x13, x3, #3
 	movz x7, #0, lsl #0
-216:
-	ldr x1, [x11, #0]
-	add x11, x11, #8
-	add x16, x8, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	adds x2, x7, x7
-217:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #0]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 217b
-	adc x2, x2, x7
-	ldr x3, [x16, #0]
-	adds x3, x3, x2
-	str x3, [x16, #0]
-	ldr x3, [x16, #8]
-	adc x3, x3, x7
-	str x3, [x16, #8]
-	add x8, x8, #8
-	sub x13, x13, #1
-	cbnz x13, 216b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-218:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 218b
+	bl {vg_rsa_mul_rows}
+	bl {vg_rsa_set_wide}
+	bl {vg_rsa_zero_8}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -8778,7 +8561,7 @@ vg_rsa_recover_primes_det:
 	add x13, x13, x13
 	add x13, x13, x0
 	add x13, x13, #256
-219:
+22:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -8787,7 +8570,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 219b
+	cbnz x14, 22b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
 	ldr x3, [x0, #176]
@@ -8817,7 +8600,7 @@ vg_rsa_recover_primes_det:
 	add x13, x13, x11
 	add x13, x13, x0
 	add x13, x13, #256
-220:
+23:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -8826,51 +8609,14 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 220b
+	cbnz x14, 23b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
 	ldr x3, [x0, #176]
 	and x3, x3, x15
 	str x3, [x0, #176]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-221:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 221b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_zero_1}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -8878,20 +8624,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #256
 	movz x3, #1, lsl #0
 	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-222:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 222b
+	bl {vg_rsa_zero_2}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -8905,7 +8638,7 @@ vg_rsa_recover_primes_det:
 	add x13, x13, x13
 	add x13, x13, x0
 	add x13, x13, #256
-223:
+24:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -8914,24 +8647,10 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 223b
+	cbnz x14, 24b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-224:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 224b
+	bl {vg_rsa_zero_3}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -8947,39 +8666,14 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-225:
+25:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 225b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 25b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -8997,7 +8691,7 @@ vg_rsa_recover_primes_det:
 	movz x6, #0, lsl #0
 	movz x8, #0, lsl #0
 	add x14, x12, #0
-226:
+26:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	orr x3, x3, x4
@@ -9017,34 +8711,9 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 226b
+	cbnz x14, 26b
 	str x5, [x0, #232]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -9061,7 +8730,7 @@ vg_rsa_recover_primes_det:
 	movz x6, #0, lsl #0
 	movz x8, #0, lsl #0
 	add x14, x12, #0
-227:
+27:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	orr x3, x3, x4
@@ -9081,39 +8750,14 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 227b
+	cbnz x14, 27b
 	str x5, [x0, #240]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #0
-	cbz x3, 228f
+	cbz x3, 28f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -9129,6 +8773,236 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #8
 	sub x13, x12, #1
+210:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 210b
+	movz x13, #1, lsl #0
+211:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 211b
+	bl {vg_rsa_set_narrow}
+	b 29f
+28:
+	bl {vg_rsa_set_narrow}
+29:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #1
+	cbz x3, 212f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x10, [x0, #240]
+	lsr x10, x10, #6
+	lsr x3, x10, #1
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	add x17, x16, #16
+	sub x13, x12, #2
+214:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 214b
+	movz x13, #2, lsl #0
+215:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 215b
+	bl {vg_rsa_set_narrow}
+	b 213f
+212:
+	bl {vg_rsa_set_narrow}
+213:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #2
+	cbz x3, 216f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x10, [x0, #240]
+	lsr x10, x10, #6
+	lsr x3, x10, #2
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	add x17, x16, #32
+	sub x13, x12, #4
+218:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 218b
+	movz x13, #4, lsl #0
+219:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 219b
+	bl {vg_rsa_set_narrow}
+	b 217f
+216:
+	bl {vg_rsa_set_narrow}
+217:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #3
+	cbz x3, 220f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x10, [x0, #240]
+	lsr x10, x10, #6
+	lsr x3, x10, #3
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	add x17, x16, #64
+	sub x13, x12, #8
+222:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 222b
+	movz x13, #8, lsl #0
+223:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 223b
+	bl {vg_rsa_set_narrow}
+	b 221f
+220:
+	bl {vg_rsa_set_narrow}
+221:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #4
+	cbz x3, 224f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x10, [x0, #240]
+	lsr x10, x10, #6
+	lsr x3, x10, #4
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	add x17, x16, #128
+	sub x13, x12, #16
+226:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 226b
+	movz x13, #16, lsl #0
+227:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 227b
+	bl {vg_rsa_set_narrow}
+	b 225f
+224:
+	bl {vg_rsa_set_narrow}
+225:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #5
+	cbz x3, 228f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x10, [x0, #240]
+	lsr x10, x10, #6
+	lsr x3, x10, #5
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	add x17, x16, #256
+	sub x13, x12, #32
 230:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
@@ -9140,7 +9014,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	sub x13, x13, #1
 	cbnz x13, 230b
-	movz x13, #1, lsl #0
+	movz x13, #32, lsl #0
 231:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
@@ -9149,697 +9023,17 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	sub x13, x13, #1
 	cbnz x13, 231b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
 	b 229f
 228:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
 229:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #1
-	cbz x3, 232f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x10, [x0, #240]
-	lsr x10, x10, #6
-	lsr x3, x10, #1
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	add x17, x16, #16
-	sub x13, x12, #2
-234:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 234b
-	movz x13, #2, lsl #0
-235:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 235b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 233f
-232:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-233:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #2
-	cbz x3, 236f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x10, [x0, #240]
-	lsr x10, x10, #6
-	lsr x3, x10, #2
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	add x17, x16, #32
-	sub x13, x12, #4
-238:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 238b
-	movz x13, #4, lsl #0
-239:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 239b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 237f
-236:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-237:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #3
-	cbz x3, 240f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x10, [x0, #240]
-	lsr x10, x10, #6
-	lsr x3, x10, #3
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	add x17, x16, #64
-	sub x13, x12, #8
-242:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 242b
-	movz x13, #8, lsl #0
-243:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 243b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 241f
-240:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-241:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #4
-	cbz x3, 244f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x10, [x0, #240]
-	lsr x10, x10, #6
-	lsr x3, x10, #4
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	add x17, x16, #128
-	sub x13, x12, #16
-246:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 246b
-	movz x13, #16, lsl #0
-247:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 247b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 245f
-244:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-245:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #5
-	cbz x3, 248f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x10, [x0, #240]
-	lsr x10, x10, #6
-	lsr x3, x10, #5
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	add x17, x16, #256
-	sub x13, x12, #32
-250:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 250b
-	movz x13, #32, lsl #0
-251:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 251b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 249f
-248:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-249:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #6
-	cbz x3, 252f
+	cbz x3, 232f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -9855,7 +9049,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #512
 	sub x13, x12, #64
-254:
+234:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -9865,102 +9059,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 254b
+	cbnz x13, 234b
 	movz x13, #64, lsl #0
-255:
+235:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 255b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 253f
-252:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-253:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 235b
+	bl {vg_rsa_set_narrow}
+	b 233f
+232:
+	bl {vg_rsa_set_narrow}
+233:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #7
-	cbz x3, 256f
+	cbz x3, 236f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -9976,7 +9095,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #1024
 	sub x13, x12, #128
-258:
+238:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -9986,102 +9105,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 258b
+	cbnz x13, 238b
 	movz x13, #128, lsl #0
-259:
+239:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 259b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 257f
-256:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-257:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 239b
+	bl {vg_rsa_set_narrow}
+	b 237f
+236:
+	bl {vg_rsa_set_narrow}
+237:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #8
-	cbz x3, 260f
+	cbz x3, 240f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10097,7 +9141,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #2048
 	sub x13, x12, #256
-262:
+242:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -10107,71 +9151,21 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 262b
+	cbnz x13, 242b
 	movz x13, #256, lsl #0
-263:
+243:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 263b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 261f
-260:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-261:
+	cbnz x13, 243b
+	bl {vg_rsa_set_narrow}
+	b 241f
+240:
+	bl {vg_rsa_set_narrow}
+241:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10189,7 +9183,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-264:
+244:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #1
 	orr x4, x4, x2
@@ -10200,33 +9194,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 264b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 244b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10244,7 +9213,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-265:
+245:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #2
 	orr x4, x4, x2
@@ -10255,33 +9224,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 265b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 245b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10299,7 +9243,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-266:
+246:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #4
 	orr x4, x4, x2
@@ -10310,33 +9254,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 266b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 246b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10354,7 +9273,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-267:
+247:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #8
 	orr x4, x4, x2
@@ -10365,33 +9284,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 267b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 247b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10409,7 +9303,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-268:
+248:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #16
 	orr x4, x4, x2
@@ -10420,33 +9314,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 268b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 248b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10464,7 +9333,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-269:
+249:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #32
 	orr x4, x4, x2
@@ -10475,64 +9344,14 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 269b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 249b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #0
-	cbz x3, 270f
+	cbz x3, 250f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10549,7 +9368,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #8
 	sub x13, x12, #1
-272:
+252:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -10559,102 +9378,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 272b
+	cbnz x13, 252b
 	movz x13, #1, lsl #0
-273:
+253:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 273b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 271f
-270:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-271:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 253b
+	bl {vg_rsa_set_narrow}
+	b 251f
+250:
+	bl {vg_rsa_set_narrow}
+251:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #1
-	cbz x3, 274f
+	cbz x3, 254f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10671,7 +9415,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #16
 	sub x13, x12, #2
-276:
+256:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -10681,102 +9425,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 276b
+	cbnz x13, 256b
 	movz x13, #2, lsl #0
-277:
+257:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 277b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 275f
-274:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-275:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 257b
+	bl {vg_rsa_set_narrow}
+	b 255f
+254:
+	bl {vg_rsa_set_narrow}
+255:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #2
-	cbz x3, 278f
+	cbz x3, 258f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10793,7 +9462,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #32
 	sub x13, x12, #4
-280:
+260:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -10803,102 +9472,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 280b
+	cbnz x13, 260b
 	movz x13, #4, lsl #0
-281:
+261:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 281b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 279f
-278:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-279:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 261b
+	bl {vg_rsa_set_narrow}
+	b 259f
+258:
+	bl {vg_rsa_set_narrow}
+259:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #3
-	cbz x3, 282f
+	cbz x3, 262f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -10915,7 +9509,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #64
 	sub x13, x12, #8
-284:
+264:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -10925,102 +9519,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 284b
+	cbnz x13, 264b
 	movz x13, #8, lsl #0
-285:
+265:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 285b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 283f
-282:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-283:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 265b
+	bl {vg_rsa_set_narrow}
+	b 263f
+262:
+	bl {vg_rsa_set_narrow}
+263:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #4
-	cbz x3, 286f
+	cbz x3, 266f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11037,7 +9556,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #128
 	sub x13, x12, #16
-288:
+268:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -11047,102 +9566,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 288b
+	cbnz x13, 268b
 	movz x13, #16, lsl #0
-289:
+269:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 289b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 287f
-286:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-287:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 269b
+	bl {vg_rsa_set_narrow}
+	b 267f
+266:
+	bl {vg_rsa_set_narrow}
+267:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #5
-	cbz x3, 290f
+	cbz x3, 270f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11159,7 +9603,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #256
 	sub x13, x12, #32
-292:
+272:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -11169,102 +9613,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 292b
+	cbnz x13, 272b
 	movz x13, #32, lsl #0
-293:
+273:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 293b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 291f
-290:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-291:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 273b
+	bl {vg_rsa_set_narrow}
+	b 271f
+270:
+	bl {vg_rsa_set_narrow}
+271:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #6
-	cbz x3, 294f
+	cbz x3, 274f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11281,7 +9650,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #512
 	sub x13, x12, #64
-296:
+276:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -11291,102 +9660,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 296b
+	cbnz x13, 276b
 	movz x13, #64, lsl #0
-297:
+277:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 297b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 295f
-294:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-295:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 277b
+	bl {vg_rsa_set_narrow}
+	b 275f
+274:
+	bl {vg_rsa_set_narrow}
+275:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #7
-	cbz x3, 298f
+	cbz x3, 278f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11403,7 +9697,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #1024
 	sub x13, x12, #128
-2100:
+280:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -11413,102 +9707,27 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2100b
+	cbnz x13, 280b
 	movz x13, #128, lsl #0
-2101:
+281:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2101b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 299f
-298:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-299:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 281b
+	bl {vg_rsa_set_narrow}
+	b 279f
+278:
+	bl {vg_rsa_set_narrow}
+279:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #8
-	cbz x3, 2102f
+	cbz x3, 282f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11525,7 +9744,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #2048
 	sub x13, x12, #256
-2104:
+284:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -11535,71 +9754,21 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2104b
+	cbnz x13, 284b
 	movz x13, #256, lsl #0
-2105:
+285:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2105b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2103f
-2102:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2103:
+	cbnz x13, 285b
+	bl {vg_rsa_set_narrow}
+	b 283f
+282:
+	bl {vg_rsa_set_narrow}
+283:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11618,7 +9787,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2106:
+286:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #1
 	orr x4, x4, x2
@@ -11629,33 +9798,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2106b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 286b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11674,7 +9818,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2107:
+287:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #2
 	orr x4, x4, x2
@@ -11685,33 +9829,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2107b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 287b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11730,7 +9849,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2108:
+288:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #4
 	orr x4, x4, x2
@@ -11741,33 +9860,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2108b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 288b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11786,7 +9880,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2109:
+289:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #8
 	orr x4, x4, x2
@@ -11797,33 +9891,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2109b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 289b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11842,7 +9911,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2110:
+290:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #16
 	orr x4, x4, x2
@@ -11853,33 +9922,8 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2110b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 290b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -11898,7 +9942,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2111:
+291:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #32
 	orr x4, x4, x2
@@ -11909,120 +9953,16 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2111b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 291b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #0
-	cbz x3, 2112f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 292f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -12043,7 +9983,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #8
 	sub x13, x12, #1
-2114:
+294:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -12053,158 +9993,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2114b
+	cbnz x13, 294b
 	movz x13, #1, lsl #0
-2115:
+295:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2115b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2113f
-2112:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2113:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 295b
+	bl {vg_rsa_set_narrow}
+	b 293f
+292:
+	bl {vg_rsa_set_narrow}
+293:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #1
-	cbz x3, 2116f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 296f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -12225,7 +10036,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #16
 	sub x13, x12, #2
-2118:
+298:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -12235,158 +10046,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2118b
+	cbnz x13, 298b
 	movz x13, #2, lsl #0
-2119:
+299:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2119b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2117f
-2116:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2117:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 299b
+	bl {vg_rsa_set_narrow}
+	b 297f
+296:
+	bl {vg_rsa_set_narrow}
+297:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #2
-	cbz x3, 2120f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2100f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -12407,7 +10089,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #32
 	sub x13, x12, #4
-2122:
+2102:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -12417,158 +10099,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2122b
+	cbnz x13, 2102b
 	movz x13, #4, lsl #0
-2123:
+2103:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2123b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2121f
-2120:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2121:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2103b
+	bl {vg_rsa_set_narrow}
+	b 2101f
+2100:
+	bl {vg_rsa_set_narrow}
+2101:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #3
-	cbz x3, 2124f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2104f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -12589,7 +10142,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #64
 	sub x13, x12, #8
-2126:
+2106:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -12599,158 +10152,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2126b
+	cbnz x13, 2106b
 	movz x13, #8, lsl #0
-2127:
+2107:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2127b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2125f
-2124:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2125:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2107b
+	bl {vg_rsa_set_narrow}
+	b 2105f
+2104:
+	bl {vg_rsa_set_narrow}
+2105:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #4
-	cbz x3, 2128f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2108f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -12771,7 +10195,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #128
 	sub x13, x12, #16
-2130:
+2110:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -12781,158 +10205,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2130b
+	cbnz x13, 2110b
 	movz x13, #16, lsl #0
-2131:
+2111:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2131b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2129f
-2128:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2129:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2111b
+	bl {vg_rsa_set_narrow}
+	b 2109f
+2108:
+	bl {vg_rsa_set_narrow}
+2109:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #5
-	cbz x3, 2132f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2112f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -12953,7 +10248,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #256
 	sub x13, x12, #32
-2134:
+2114:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -12963,158 +10258,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2134b
+	cbnz x13, 2114b
 	movz x13, #32, lsl #0
-2135:
+2115:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2135b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2133f
-2132:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2133:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2115b
+	bl {vg_rsa_set_narrow}
+	b 2113f
+2112:
+	bl {vg_rsa_set_narrow}
+2113:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #6
-	cbz x3, 2136f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2116f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -13135,7 +10301,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #512
 	sub x13, x12, #64
-2138:
+2118:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -13145,158 +10311,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2138b
+	cbnz x13, 2118b
 	movz x13, #64, lsl #0
-2139:
+2119:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2139b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2137f
-2136:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2137:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2119b
+	bl {vg_rsa_set_narrow}
+	b 2117f
+2116:
+	bl {vg_rsa_set_narrow}
+2117:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #7
-	cbz x3, 2140f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2120f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -13317,7 +10354,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #1024
 	sub x13, x12, #128
-2142:
+2122:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -13327,158 +10364,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2142b
+	cbnz x13, 2122b
 	movz x13, #128, lsl #0
-2143:
+2123:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2143b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2141f
-2140:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2141:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2123b
+	bl {vg_rsa_set_narrow}
+	b 2121f
+2120:
+	bl {vg_rsa_set_narrow}
+2121:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #8
-	cbz x3, 2144f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2124f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -13499,7 +10407,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #2048
 	sub x13, x12, #256
-2146:
+2126:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -13509,99 +10417,22 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2146b
+	cbnz x13, 2126b
 	movz x13, #256, lsl #0
-2147:
+2127:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2147b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2145f
-2144:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2145:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2127b
+	bl {vg_rsa_set_narrow}
+	b 2125f
+2124:
+	bl {vg_rsa_set_narrow}
+2125:
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -13618,7 +10449,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2148:
+2128:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #1
 	orr x4, x4, x2
@@ -13629,61 +10460,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2148b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2128b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -13700,7 +10479,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2149:
+2129:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #2
 	orr x4, x4, x2
@@ -13711,61 +10490,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2149b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2129b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -13782,7 +10509,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2150:
+2130:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #4
 	orr x4, x4, x2
@@ -13793,61 +10520,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2150b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2130b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -13864,7 +10539,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2151:
+2131:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #8
 	orr x4, x4, x2
@@ -13875,61 +10550,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2151b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2131b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -13946,7 +10569,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2152:
+2132:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #16
 	orr x4, x4, x2
@@ -13957,61 +10580,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2152b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2132b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -14028,7 +10599,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2153:
+2133:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #32
 	orr x4, x4, x2
@@ -14039,74 +10610,10 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2153b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2154:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2154b
+	cbnz x14, 2133b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_zero_4}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -14119,29 +10626,14 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2155:
+2134:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2155b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2156:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2156b
+	cbnz x14, 2134b
+	bl {vg_rsa_zero_5}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -14152,28 +10644,13 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #256
 	movz x3, #1, lsl #0
 	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2157:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2157b
+	bl {vg_rsa_zero_6}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	lsr x3, x12, #21
-	cbz x3, 2158f
+	cbz x3, 2135f
 	lsl x6, x12, #7
-2160:
+2137:
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	add x16, x11, #0
@@ -14191,14 +10668,14 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x9, x15, #0
 	subs x3, x7, x7
-2161:
+2138:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2161b
+	cbnz x14, 2138b
 	sub x4, x7, #1
 	csel x15, x7, x4, hs
 	and x15, x15, x9
@@ -14212,7 +10689,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x17
 	add x17, x17, x0
 	add x17, x17, #256
-2162:
+2139:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x5, x3, x4
@@ -14224,7 +10701,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2162b
+	cbnz x14, 2139b
 	add x14, x12, #0
 	add x16, x11, #0
 	add x16, x16, x16
@@ -14238,7 +10715,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x17
 	add x17, x17, x0
 	add x17, x17, #256
-2163:
+2140:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x5, x3, x4
@@ -14250,7 +10727,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2163b
+	cbnz x14, 2140b
 	movz x7, #0, lsl #0
 	add x15, x9, #0
 	add x14, x12, #0
@@ -14269,7 +10746,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
-2164:
+2141:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	and x4, x4, x15
@@ -14279,7 +10756,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x8, x8, #8
 	sub x14, x14, #1
-	cbnz x14, 2164b
+	cbnz x14, 2141b
 	add x15, x9, #0
 	add x14, x12, #0
 	subs x3, x7, x7
@@ -14302,7 +10779,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
-2165:
+2142:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	and x4, x4, x15
@@ -14312,7 +10789,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x8, x8, #8
 	sub x14, x14, #1
-	cbnz x14, 2165b
+	cbnz x14, 2142b
 	sub x4, x7, #1
 	csel x15, x7, x4, hs
 	add x14, x12, #0
@@ -14335,7 +10812,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-2166:
+2143:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -14345,7 +10822,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2166b
+	cbnz x14, 2143b
 	add x14, x12, #0
 	add x16, x11, #0
 	add x16, x16, x16
@@ -14357,7 +10834,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x11
 	add x17, x17, x0
 	add x17, x17, #256
-2167:
+2144:
 	ldr x3, [x16, #0]
 	ldr x4, [x16, #8]
 	extr x3, x4, x3, #1
@@ -14365,7 +10842,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2167b
+	cbnz x14, 2144b
 	add x8, x11, #0
 	add x8, x8, x8
 	add x8, x8, x8
@@ -14390,7 +10867,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-2168:
+2145:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -14400,7 +10877,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2168b
+	cbnz x14, 2145b
 	adc x3, x7, x7
 	str x3, [x5, #0]
 	add x14, x12, #0
@@ -14417,7 +10894,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x11
 	add x17, x17, x0
 	add x17, x17, #256
-2169:
+2146:
 	ldr x3, [x16, #0]
 	ldr x4, [x16, #8]
 	extr x3, x4, x3, #1
@@ -14425,11 +10902,11 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2169b
+	cbnz x14, 2146b
 	sub x6, x6, #1
-	cbnz x6, 2160b
-	b 2159f
-2158:
+	cbnz x6, 2137b
+	b 2136f
+2135:
 	mov v19.d[0], x1
 	mov v19.d[1], x2
 	add x16, x11, #0
@@ -14471,7 +10948,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-2170:
+2147:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -14481,7 +10958,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2170b
+	cbnz x14, 2147b
 	adc x3, x7, x7
 	str x3, [x5, #0]
 	movz x3, #1, lsl #0
@@ -14496,7 +10973,7 @@ vg_rsa_recover_primes_det:
 	add x15, x12, x12
 	add x15, x15, x12
 	add x15, x15, #2
-2171:
+2148:
 	mov v20.d[0], x19
 	mov v20.d[1], x20
 	mov v21.d[0], x21
@@ -15506,7 +11983,7 @@ vg_rsa_recover_primes_det:
 	adds x27, x27, x25
 	sbc x25, x21, x22
 	add x14, x12, #0
-2172:
+2149:
 	ldr x2, [x16, #8]
 	ldr x3, [x17, #8]
 	mul x1, x4, x2
@@ -15546,7 +12023,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2172b
+	cbnz x14, 2149b
 	lsr x22, x2, #63
 	lsr x23, x3, #63
 	movz x21, #0, lsl #0
@@ -15579,7 +12056,7 @@ vg_rsa_recover_primes_det:
 	umov x26, v23.d[1]
 	umov x27, v24.d[0]
 	umov x28, v24.d[1]
-	cbnz x15, 2171b
+	cbnz x15, 2148b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x0
@@ -15597,14 +12074,14 @@ vg_rsa_recover_primes_det:
 	add x14, x12, #1
 	movz x7, #0, lsl #0
 	adds x3, x15, x15
-2173:
+2150:
 	ldr x3, [x16, #0]
 	eor x3, x3, x15
 	adcs x3, x3, x7
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2173b
+	cbnz x14, 2150b
 	umov x1, v19.d[0]
 	umov x2, v19.d[1]
 	movi v16.2d, #0
@@ -15618,7 +12095,7 @@ vg_rsa_recover_primes_det:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
-2159:
+2136:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
@@ -15631,7 +12108,7 @@ vg_rsa_recover_primes_det:
 	add x17, x11, #0
 	add x17, x17, x0
 	add x17, x17, #256
-2174:
+2151:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -15639,7 +12116,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2174b
+	cbnz x14, 2151b
 	movz x7, #0, lsl #0
 	movz x4, #1, lsl #0
 	subs x3, x9, x4
@@ -15655,7 +12132,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x17
 	add x17, x17, x0
 	add x17, x17, #256
-2175:
+2152:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -15665,24 +12142,8 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2175b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2176:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2176b
+	cbnz x14, 2152b
+	bl {vg_rsa_zero_7}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -15697,84 +12158,16 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2177:
+2153:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2177b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2178:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2178b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2153b
+	bl {vg_rsa_set_wide}
+	bl {vg_rsa_zero_7}
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x5, x11, #0
@@ -15784,34 +12177,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x9, x11, #0
@@ -15831,14 +12197,14 @@ vg_rsa_recover_primes_det:
 	lsr x13, x12, #1
 	sub x13, x13, #1
 	movz x7, #0, lsl #0
-2179:
+2154:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2180:
+2155:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -15850,7 +12216,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2180b
+	cbnz x14, 2155b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -15861,35 +12227,8 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #8
 	sub x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 2179b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2154b
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -15904,101 +12243,10 @@ vg_rsa_recover_primes_det:
 	movz x7, #0, lsl #0
 	str x7, [x16, #0]
 	str x7, [x16, #8]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2181:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2181b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
+	bl {vg_rsa_zero_4}
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x0, #256
@@ -16009,131 +12257,21 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2182:
+2156:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2182b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2183:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2183b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2184:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2184b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2156b
+	bl {vg_rsa_set_wide}
+	bl {vg_rsa_zero_6}
+	bl {vg_rsa_zero_9}
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x9, x0, #256
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x6, x11, #0
@@ -16161,193 +12299,7 @@ vg_rsa_recover_primes_det:
 	lsr x12, x12, #1
 	sub x12, x12, #2
 	movz x7, #0, lsl #0
-	sub x14, x13, x12
-	add x14, x14, #1
-	str x14, [x0, #208]
-	lsl x3, x14, #3
-	add x16, x8, x3
-	sub x8, x16, #8
-	add x17, x11, #0
-	sub x12, x12, #1
-	add x14, x12, #0
-2185:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2185b
-	add x12, x12, #1
-	lsl x13, x12, #3
-	sub x13, x13, #24
-	add x13, x9, x13
-	ldr x15, [x13, #16]
-	ldr x3, [x13, #8]
-	ldr x4, [x13, #0]
-	movz x10, #1, lsl #0
-	movz x13, #63, lsl #0
-2186:
-	add x16, x15, x15
-	add x17, x10, x10
-	tst x15, x15
-	csel x15, x16, x15, pl
-	csel x10, x17, x10, pl
-	sub x13, x13, #1
-	cbnz x13, 2186b
-	mul x16, x3, x10
-	umulh x4, x4, x10
-	add x16, x16, x4
-	umulh x3, x3, x10
-	add x15, x15, x3
-	str x10, [x6, #8]
-	str x15, [x6, #16]
-	str x16, [x6, #24]
-	ldr x5, [x6, #16]
-	sub x2, x7, x5
-	sub x2, x2, #1
-	movz x10, #0, lsl #0
-	movz x4, #1, lsl #0
-	movz x13, #64, lsl #0
-2187:
-	lsr x3, x2, #63
-	lsl x2, x2, #1
-	orr x2, x2, x4
-	subs x15, x2, x5
-	adc x16, x7, x7
-	orr x16, x16, x3
-	tst x16, x16
-	csel x2, x15, x2, ne
-	add x10, x10, x10
-	add x10, x10, x16
-	sub x13, x13, #1
-	cbnz x13, 2187b
-	str x10, [x6, #0]
-2188:
-	ldr x10, [x8, #0]
-	lsl x13, x12, #3
-	sub x13, x13, #24
-	add x16, x11, x13
-	ldr x2, [x16, #16]
-	ldr x3, [x16, #8]
-	ldr x4, [x16, #0]
-	ldr x17, [x6, #8]
-	ldr x5, [x6, #16]
-	mul x2, x2, x17
-	umulh x15, x3, x17
-	add x2, x2, x15
-	mul x3, x3, x17
-	umulh x15, x4, x17
-	add x3, x3, x15
-	sub x4, x5, x2
-	ldr x17, [x6, #0]
-	mul x13, x17, x2
-	umulh x14, x17, x2
-	adds x13, x13, x3
-	adc x14, x14, x2
-	add x14, x14, #1
-	mul x15, x14, x5
-	sub x15, x3, x15
-	sub x16, x14, #1
-	add x17, x15, x5
-	subs x3, x13, x15
-	csel x14, x16, x14, lo
-	csel x15, x17, x15, lo
-	subs x3, x15, x5
-	adc x14, x14, x7
-	movz x16, #0, lsl #0
-	sub x16, x16, #1
-	tst x4, x4
-	csel x1, x16, x14, eq
-	lsl x13, x12, #3
-	sub x13, x13, #32
-	add x16, x11, x13
-	ldr x3, [x16, #16]
-	ldr x4, [x16, #8]
-	ldr x14, [x16, #0]
-	sub x15, x12, #3
-	tst x15, x15
-	csel x14, x15, x14, eq
-	ldr x17, [x6, #8]
-	mul x3, x3, x17
-	umulh x15, x4, x17
-	add x3, x3, x15
-	mul x4, x4, x17
-	umulh x15, x14, x17
-	add x4, x4, x15
-	ldr x15, [x6, #24]
-	mul x13, x1, x15
-	umulh x14, x1, x15
-	mul x16, x1, x5
-	umulh x17, x1, x5
-	adds x14, x14, x16
-	adc x17, x17, x7
-	subs x4, x4, x13
-	sbcs x3, x3, x14
-	sbc x2, x2, x17
-	adds x4, x4, x15
-	adcs x3, x3, x5
-	adc x16, x2, x7
-	sub x17, x1, #1
-	tst x2, x2
-	csel x1, x17, x1, mi
-	csel x2, x16, x2, mi
-	lsr x2, x2, #63
-	sub x1, x1, x2
-	add x16, x11, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	add x2, x7, #0
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	eor x13, x10, x15
-	adds x3, x7, x7
-2189:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #0]
-	adds x4, x4, x13
-	eor x13, x3, x15
-	eor x4, x4, x15
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2189b
-	adc x4, x13, x2
-	eor x4, x4, x15
-	str x4, [x16, #0]
-	lsl x13, x12, #3
-	add x13, x11, x13
-	ldr x3, [x13, #0]
-	lsr x3, x3, #63
-	sub x15, x7, x3
-	add x16, x11, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	adds x3, x7, x7
-2190:
-	ldr x4, [x17, #0]
-	and x4, x4, x15
-	ldr x3, [x16, #0]
-	adcs x3, x3, x4
-	str x3, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2190b
-	ldr x3, [x16, #0]
-	adc x3, x3, x7
-	str x3, [x16, #0]
-	add x1, x1, x15
-	str x1, [x8, #0]
-	sub x8, x8, #8
-	ldr x13, [x0, #208]
-	sub x13, x13, #1
-	str x13, [x0, #208]
-	cbnz x13, 2188b
+	bl {vg_rsa_divide_top}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -16363,11 +12315,11 @@ vg_rsa_recover_primes_det:
 	add x16, x16, x3
 	sub x14, x14, #3
 	movz x7, #0, lsl #0
-2191:
+2157:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2191b
+	cbnz x14, 2157b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -16385,61 +12337,23 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x17
 	add x17, x17, x0
 	add x17, x17, #256
-2192:
+2158:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2192b
+	cbnz x14, 2158b
 	sub x4, x7, #1
 	csel x15, x7, x4, hs
 	ldr x3, [x0, #176]
 	and x3, x3, x15
 	str x3, [x0, #176]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
 	movz x7, #0, lsl #0
 	sub x15, x7, #1
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2193:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2193b
+	bl {vg_rsa_zero_2}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -16460,7 +12374,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x5
 	add x5, x5, x0
 	add x5, x5, #256
-2194:
+2159:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -16470,22 +12384,8 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2194b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2195:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2195b
+	cbnz x14, 2159b
+	bl {vg_rsa_zero_3}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -16504,7 +12404,7 @@ vg_rsa_recover_primes_det:
 	add x13, x13, x11
 	add x13, x13, x0
 	add x13, x13, #256
-2196:
+2160:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -16513,7 +12413,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2196b
+	cbnz x14, 2160b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
 	ldr x12, [x0, #48]
@@ -16526,7 +12426,7 @@ vg_rsa_recover_primes_det:
 	movz x5, #0, lsl #0
 	movz x6, #0, lsl #0
 	add x14, x12, #0
-2197:
+2161:
 	ldr x3, [x16, #0]
 	subs x4, x7, x3
 	adc x4, x7, x7
@@ -16537,97 +12437,14 @@ vg_rsa_recover_primes_det:
 	add x6, x6, #1
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2197b
+	cbnz x14, 2161b
 	sub x10, x12, x5
 	sub x10, x10, #1
 	str x10, [x0, #208]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2198:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2198b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2199:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2199b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_wide}
+	bl {vg_rsa_zero_5}
+	bl {vg_rsa_zero_9}
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -16643,44 +12460,19 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2200:
+2162:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2200b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2162b
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #0
-	cbz x3, 2201f
+	cbz x3, 2163f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -16698,7 +12490,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #8
 	sub x13, x12, #1
-2203:
+2165:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -16708,168 +12500,487 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2203b
+	cbnz x13, 2165b
 	movz x13, #1, lsl #0
-2204:
+2166:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2204b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2202f
+	cbnz x13, 2166b
+	bl {vg_rsa_set_narrow}
+	b 2164f
+2163:
+	bl {vg_rsa_set_narrow}
+2164:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #0
+	cbz x3, 2167f
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #0
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #8
+	sub x13, x12, #1
+2169:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2169b
+	movz x13, #1, lsl #0
+2170:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2170b
+	bl {vg_rsa_set_narrow}
+	b 2168f
+2167:
+	bl {vg_rsa_set_narrow}
+2168:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #1
+	cbz x3, 2171f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #1
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #16
+	sub x13, x12, #2
+2173:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2173b
+	movz x13, #2, lsl #0
+2174:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2174b
+	bl {vg_rsa_set_narrow}
+	b 2172f
+2171:
+	bl {vg_rsa_set_narrow}
+2172:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #1
+	cbz x3, 2175f
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #1
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #16
+	sub x13, x12, #2
+2177:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2177b
+	movz x13, #2, lsl #0
+2178:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2178b
+	bl {vg_rsa_set_narrow}
+	b 2176f
+2175:
+	bl {vg_rsa_set_narrow}
+2176:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #2
+	cbz x3, 2179f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #2
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #32
+	sub x13, x12, #4
+2181:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2181b
+	movz x13, #4, lsl #0
+2182:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2182b
+	bl {vg_rsa_set_narrow}
+	b 2180f
+2179:
+	bl {vg_rsa_set_narrow}
+2180:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #2
+	cbz x3, 2183f
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #2
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #32
+	sub x13, x12, #4
+2185:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2185b
+	movz x13, #4, lsl #0
+2186:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2186b
+	bl {vg_rsa_set_narrow}
+	b 2184f
+2183:
+	bl {vg_rsa_set_narrow}
+2184:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #3
+	cbz x3, 2187f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #3
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #64
+	sub x13, x12, #8
+2189:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2189b
+	movz x13, #8, lsl #0
+2190:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2190b
+	bl {vg_rsa_set_narrow}
+	b 2188f
+2187:
+	bl {vg_rsa_set_narrow}
+2188:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #3
+	cbz x3, 2191f
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #3
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #64
+	sub x13, x12, #8
+2193:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2193b
+	movz x13, #8, lsl #0
+2194:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2194b
+	bl {vg_rsa_set_narrow}
+	b 2192f
+2191:
+	bl {vg_rsa_set_narrow}
+2192:
+	bl {vg_rsa_set_narrow}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #4
+	cbz x3, 2195f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #4
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #128
+	sub x13, x12, #16
+2197:
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2197b
+	movz x13, #16, lsl #0
+2198:
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2198b
+	bl {vg_rsa_set_narrow}
+	b 2196f
+2195:
+	bl {vg_rsa_set_narrow}
+2196:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	sub x3, x12, #1
+	lsr x3, x3, #4
+	cbz x3, 2199f
+	bl {vg_rsa_set_wide}
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
+	add x8, x8, x0
+	add x8, x8, #256
+	ldr x10, [x0, #208]
+	lsr x3, x10, #4
+	movz x4, #1, lsl #0
+	and x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
+	lsl x3, x12, #3
+	add x16, x8, x3
+	sub x16, x16, #8
+	sub x17, x16, #128
+	sub x13, x12, #16
 2201:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2201b
+	movz x13, #16, lsl #0
 2202:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2202b
+	bl {vg_rsa_set_narrow}
+	b 2200f
+2199:
+	bl {vg_rsa_set_narrow}
+2200:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
-	lsr x3, x3, #0
-	cbz x3, 2205f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	lsr x3, x3, #5
+	cbz x3, 2203f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
 	ldr x10, [x0, #208]
-	lsr x3, x10, #0
+	lsr x3, x10, #5
 	movz x4, #1, lsl #0
 	and x3, x3, x4
 	movz x7, #0, lsl #0
@@ -16877,122 +12988,51 @@ vg_rsa_recover_primes_det:
 	lsl x3, x12, #3
 	add x16, x8, x3
 	sub x16, x16, #8
-	sub x17, x16, #8
-	sub x13, x12, #1
-2207:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2207b
-	movz x13, #1, lsl #0
-2208:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2208b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2206f
+	sub x17, x16, #256
+	sub x13, x12, #32
 2205:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2205b
+	movz x13, #32, lsl #0
 2206:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2206b
+	bl {vg_rsa_set_narrow}
+	b 2204f
+2203:
+	bl {vg_rsa_set_narrow}
+2204:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
-	lsr x3, x3, #1
-	cbz x3, 2209f
+	lsr x3, x3, #5
+	cbz x3, 2207f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
 	ldr x10, [x0, #208]
-	lsr x3, x10, #1
+	lsr x3, x10, #5
 	movz x4, #1, lsl #0
 	and x3, x3, x4
 	movz x7, #0, lsl #0
@@ -17000,180 +13040,47 @@ vg_rsa_recover_primes_det:
 	lsl x3, x12, #3
 	add x16, x8, x3
 	sub x16, x16, #8
-	sub x17, x16, #16
-	sub x13, x12, #2
-2211:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2211b
-	movz x13, #2, lsl #0
-2212:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2212b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2210f
+	sub x17, x16, #256
+	sub x13, x12, #32
 2209:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2209b
+	movz x13, #32, lsl #0
 2210:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2210b
+	bl {vg_rsa_set_narrow}
+	b 2208f
+2207:
+	bl {vg_rsa_set_narrow}
+2208:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
-	lsr x3, x3, #1
-	cbz x3, 2213f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	lsr x3, x3, #6
+	cbz x3, 2211f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
 	ldr x10, [x0, #208]
-	lsr x3, x10, #1
+	lsr x3, x10, #6
 	movz x4, #1, lsl #0
 	and x3, x3, x4
 	movz x7, #0, lsl #0
@@ -17181,122 +13088,51 @@ vg_rsa_recover_primes_det:
 	lsl x3, x12, #3
 	add x16, x8, x3
 	sub x16, x16, #8
-	sub x17, x16, #16
-	sub x13, x12, #2
-2215:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2215b
-	movz x13, #2, lsl #0
-2216:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2216b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2214f
+	sub x17, x16, #512
+	sub x13, x12, #64
 2213:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2213b
+	movz x13, #64, lsl #0
 2214:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2214b
+	bl {vg_rsa_set_narrow}
+	b 2212f
+2211:
+	bl {vg_rsa_set_narrow}
+2212:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
-	lsr x3, x3, #2
-	cbz x3, 2217f
+	lsr x3, x3, #6
+	cbz x3, 2215f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
 	ldr x10, [x0, #208]
-	lsr x3, x10, #2
+	lsr x3, x10, #6
 	movz x4, #1, lsl #0
 	and x3, x3, x4
 	movz x7, #0, lsl #0
@@ -17304,180 +13140,47 @@ vg_rsa_recover_primes_det:
 	lsl x3, x12, #3
 	add x16, x8, x3
 	sub x16, x16, #8
-	sub x17, x16, #32
-	sub x13, x12, #4
-2219:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2219b
-	movz x13, #4, lsl #0
-2220:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2220b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2218f
+	sub x17, x16, #512
+	sub x13, x12, #64
 2217:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2217b
+	movz x13, #64, lsl #0
 2218:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2218b
+	bl {vg_rsa_set_narrow}
+	b 2216f
+2215:
+	bl {vg_rsa_set_narrow}
+2216:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
-	lsr x3, x3, #2
-	cbz x3, 2221f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	lsr x3, x3, #7
+	cbz x3, 2219f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
 	ldr x10, [x0, #208]
-	lsr x3, x10, #2
+	lsr x3, x10, #7
 	movz x4, #1, lsl #0
 	and x3, x3, x4
 	movz x7, #0, lsl #0
@@ -17485,122 +13188,51 @@ vg_rsa_recover_primes_det:
 	lsl x3, x12, #3
 	add x16, x8, x3
 	sub x16, x16, #8
-	sub x17, x16, #32
-	sub x13, x12, #4
-2223:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2223b
-	movz x13, #4, lsl #0
-2224:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2224b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2222f
+	sub x17, x16, #1024
+	sub x13, x12, #128
 2221:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2221b
+	movz x13, #128, lsl #0
 2222:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x4, [x16, #0]
+	and x3, x4, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x13, x13, #1
+	cbnz x13, 2222b
+	bl {vg_rsa_set_narrow}
+	b 2220f
+2219:
+	bl {vg_rsa_set_narrow}
+2220:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
-	lsr x3, x3, #3
-	cbz x3, 2225f
+	lsr x3, x3, #7
+	cbz x3, 2223f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
 	ldr x10, [x0, #208]
-	lsr x3, x10, #3
+	lsr x3, x10, #7
 	movz x4, #1, lsl #0
 	and x3, x3, x4
 	movz x7, #0, lsl #0
@@ -17608,1506 +13240,34 @@ vg_rsa_recover_primes_det:
 	lsl x3, x12, #3
 	add x16, x8, x3
 	sub x16, x16, #8
-	sub x17, x16, #64
-	sub x13, x12, #8
-2227:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2227b
-	movz x13, #8, lsl #0
-2228:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2228b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2226f
+	sub x17, x16, #1024
+	sub x13, x12, #128
 2225:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	ldr x3, [x17, #0]
+	ldr x4, [x16, #0]
+	eor x3, x3, x4
+	and x3, x3, x15
+	eor x4, x4, x3
+	str x4, [x16, #0]
+	sub x16, x16, #8
+	sub x17, x17, #8
+	sub x13, x13, #1
+	cbnz x13, 2225b
+	movz x13, #128, lsl #0
 2226:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #3
-	cbz x3, 2229f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #3
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #64
-	sub x13, x12, #8
-2231:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2231b
-	movz x13, #8, lsl #0
-2232:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2232b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2230f
-2229:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2230:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #4
-	cbz x3, 2233f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #4
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #128
-	sub x13, x12, #16
-2235:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2235b
-	movz x13, #16, lsl #0
-2236:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2236b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2234f
-2233:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2234:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #4
-	cbz x3, 2237f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #4
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #128
-	sub x13, x12, #16
-2239:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2239b
-	movz x13, #16, lsl #0
-2240:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2240b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2238f
-2237:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2238:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #5
-	cbz x3, 2241f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #5
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #256
-	sub x13, x12, #32
-2243:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2243b
-	movz x13, #32, lsl #0
-2244:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2244b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2242f
-2241:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2242:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #5
-	cbz x3, 2245f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #5
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #256
-	sub x13, x12, #32
-2247:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2247b
-	movz x13, #32, lsl #0
-2248:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2248b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2246f
-2245:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2246:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #6
-	cbz x3, 2249f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #6
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #512
-	sub x13, x12, #64
-2251:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2251b
-	movz x13, #64, lsl #0
-2252:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2252b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2250f
-2249:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2250:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #6
-	cbz x3, 2253f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #6
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #512
-	sub x13, x12, #64
-2255:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2255b
-	movz x13, #64, lsl #0
-2256:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2256b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2254f
-2253:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2254:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #7
-	cbz x3, 2257f
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #7
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #1024
-	sub x13, x12, #128
-2259:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2259b
-	movz x13, #128, lsl #0
-2260:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2260b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2258f
-2257:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2258:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	sub x3, x12, #1
-	lsr x3, x3, #7
-	cbz x3, 2261f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x10, [x0, #208]
-	lsr x3, x10, #7
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	lsl x3, x12, #3
-	add x16, x8, x3
-	sub x16, x16, #8
-	sub x17, x16, #1024
-	sub x13, x12, #128
-2263:
-	ldr x3, [x17, #0]
-	ldr x4, [x16, #0]
-	eor x3, x3, x4
-	and x3, x3, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x17, x17, #8
-	sub x13, x13, #1
-	cbnz x13, 2263b
-	movz x13, #128, lsl #0
-2264:
-	ldr x4, [x16, #0]
-	and x3, x4, x15
-	eor x4, x4, x3
-	str x4, [x16, #0]
-	sub x16, x16, #8
-	sub x13, x13, #1
-	cbnz x13, 2264b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2262f
-2261:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2262:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2226b
+	bl {vg_rsa_set_narrow}
+	b 2224f
+2223:
+	bl {vg_rsa_set_narrow}
+2224:
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -19125,21 +13285,7 @@ vg_rsa_recover_primes_det:
 	add x3, x3, x4
 	sub x3, x3, x5
 	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2265:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2265b
+	bl {vg_rsa_zero_4}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x9, x11, #0
@@ -19151,34 +13297,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x5
 	add x5, x5, x0
 	add x5, x5, #256
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x6, x11, #0
@@ -19199,234 +13318,9 @@ vg_rsa_recover_primes_det:
 	lsr x12, x12, #1
 	sub x12, x12, #1
 	movz x7, #0, lsl #0
-	sub x14, x13, x12
-	add x14, x14, #1
-	str x14, [x0, #208]
-	lsl x3, x14, #3
-	add x16, x8, x3
-	sub x8, x16, #8
-	add x17, x11, #0
-	sub x12, x12, #1
-	add x14, x12, #0
-2266:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2266b
-	add x12, x12, #1
-	lsl x13, x12, #3
-	sub x13, x13, #24
-	add x13, x9, x13
-	ldr x15, [x13, #16]
-	ldr x3, [x13, #8]
-	ldr x4, [x13, #0]
-	movz x10, #1, lsl #0
-	movz x13, #63, lsl #0
-2267:
-	add x16, x15, x15
-	add x17, x10, x10
-	tst x15, x15
-	csel x15, x16, x15, pl
-	csel x10, x17, x10, pl
-	sub x13, x13, #1
-	cbnz x13, 2267b
-	mul x16, x3, x10
-	umulh x4, x4, x10
-	add x16, x16, x4
-	umulh x3, x3, x10
-	add x15, x15, x3
-	str x10, [x6, #8]
-	str x15, [x6, #16]
-	str x16, [x6, #24]
-	ldr x5, [x6, #16]
-	sub x2, x7, x5
-	sub x2, x2, #1
-	movz x10, #0, lsl #0
-	movz x4, #1, lsl #0
-	movz x13, #64, lsl #0
-2268:
-	lsr x3, x2, #63
-	lsl x2, x2, #1
-	orr x2, x2, x4
-	subs x15, x2, x5
-	adc x16, x7, x7
-	orr x16, x16, x3
-	tst x16, x16
-	csel x2, x15, x2, ne
-	add x10, x10, x10
-	add x10, x10, x16
-	sub x13, x13, #1
-	cbnz x13, 2268b
-	str x10, [x6, #0]
-2269:
-	ldr x10, [x8, #0]
-	lsl x13, x12, #3
-	sub x13, x13, #24
-	add x16, x11, x13
-	ldr x2, [x16, #16]
-	ldr x3, [x16, #8]
-	ldr x4, [x16, #0]
-	ldr x17, [x6, #8]
-	ldr x5, [x6, #16]
-	mul x2, x2, x17
-	umulh x15, x3, x17
-	add x2, x2, x15
-	mul x3, x3, x17
-	umulh x15, x4, x17
-	add x3, x3, x15
-	sub x4, x5, x2
-	ldr x17, [x6, #0]
-	mul x13, x17, x2
-	umulh x14, x17, x2
-	adds x13, x13, x3
-	adc x14, x14, x2
-	add x14, x14, #1
-	mul x15, x14, x5
-	sub x15, x3, x15
-	sub x16, x14, #1
-	add x17, x15, x5
-	subs x3, x13, x15
-	csel x14, x16, x14, lo
-	csel x15, x17, x15, lo
-	subs x3, x15, x5
-	adc x14, x14, x7
-	movz x16, #0, lsl #0
-	sub x16, x16, #1
-	tst x4, x4
-	csel x1, x16, x14, eq
-	lsl x13, x12, #3
-	sub x13, x13, #32
-	add x16, x11, x13
-	ldr x3, [x16, #16]
-	ldr x4, [x16, #8]
-	ldr x14, [x16, #0]
-	sub x15, x12, #3
-	tst x15, x15
-	csel x14, x15, x14, eq
-	ldr x17, [x6, #8]
-	mul x3, x3, x17
-	umulh x15, x4, x17
-	add x3, x3, x15
-	mul x4, x4, x17
-	umulh x15, x14, x17
-	add x4, x4, x15
-	ldr x15, [x6, #24]
-	mul x13, x1, x15
-	umulh x14, x1, x15
-	mul x16, x1, x5
-	umulh x17, x1, x5
-	adds x14, x14, x16
-	adc x17, x17, x7
-	subs x4, x4, x13
-	sbcs x3, x3, x14
-	sbc x2, x2, x17
-	adds x4, x4, x15
-	adcs x3, x3, x5
-	adc x16, x2, x7
-	sub x17, x1, #1
-	tst x2, x2
-	csel x1, x17, x1, mi
-	csel x2, x16, x2, mi
-	lsr x2, x2, #63
-	sub x1, x1, x2
-	add x16, x11, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	add x2, x7, #0
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	eor x13, x10, x15
-	adds x3, x7, x7
-2270:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #0]
-	adds x4, x4, x13
-	eor x13, x3, x15
-	eor x4, x4, x15
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2270b
-	adc x4, x13, x2
-	eor x4, x4, x15
-	str x4, [x16, #0]
-	lsl x13, x12, #3
-	add x13, x11, x13
-	ldr x3, [x13, #0]
-	lsr x3, x3, #63
-	sub x15, x7, x3
-	add x16, x11, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	adds x3, x7, x7
-2271:
-	ldr x4, [x17, #0]
-	and x4, x4, x15
-	ldr x3, [x16, #0]
-	adcs x3, x3, x4
-	str x3, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2271b
-	ldr x3, [x16, #0]
-	adc x3, x3, x7
-	str x3, [x16, #0]
-	add x1, x1, x15
-	str x1, [x8, #0]
-	sub x8, x8, #8
-	ldr x13, [x0, #208]
-	sub x13, x13, #1
-	str x13, [x0, #208]
-	cbnz x13, 2269b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2272:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2272b
+	bl {vg_rsa_divide_top}
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_zero_3}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -19442,29 +13336,14 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2273:
+2227:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2273b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2274:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2274b
+	cbnz x14, 2227b
+	bl {vg_rsa_zero_5}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
@@ -19480,7 +13359,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x11
 	add x17, x17, x0
 	add x17, x17, #256
-2275:
+2228:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -19488,7 +13367,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2275b
+	cbnz x14, 2228b
 	movz x7, #0, lsl #0
 	movz x4, #1, lsl #0
 	subs x3, x9, x4
@@ -19499,22 +13378,7 @@ vg_rsa_recover_primes_det:
 	str x15, [x0, #176]
 	movz x7, #0, lsl #0
 	sub x15, x7, #1
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2276:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2276b
+	bl {vg_rsa_zero_6}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -19534,7 +13398,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x5
 	add x5, x5, x0
 	add x5, x5, #256
-2277:
+2229:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -19544,35 +13408,9 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2277b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2229b
+	bl {vg_rsa_set_wide}
+	bl {vg_rsa_zero_6}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -19581,48 +13419,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, x8
 	add x8, x8, x0
 	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2278:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2278b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x9, x11, #0
@@ -19634,64 +13431,8 @@ vg_rsa_recover_primes_det:
 	add x11, x9, #0
 	add x13, x12, #0
 	movz x7, #0, lsl #0
-2279:
-	ldr x1, [x11, #0]
-	add x11, x11, #8
-	add x16, x8, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	adds x2, x7, x7
-2280:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #0]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2280b
-	adc x2, x2, x7
-	ldr x3, [x16, #0]
-	adds x3, x3, x2
-	str x3, [x16, #0]
-	ldr x3, [x16, #8]
-	adc x3, x3, x7
-	str x3, [x16, #8]
-	add x8, x8, #8
-	sub x13, x13, #1
-	cbnz x13, 2279b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_mul_rows}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -19702,13 +13443,13 @@ vg_rsa_recover_primes_det:
 	add x16, x16, x0
 	add x16, x16, #256
 	adds x3, x7, x7
-2281:
+2230:
 	ldr x3, [x16, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2281b
+	cbnz x14, 2230b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -19719,13 +13460,13 @@ vg_rsa_recover_primes_det:
 	add x16, x16, x0
 	add x16, x16, #256
 	adds x3, x7, x7
-2282:
+2231:
 	ldr x3, [x16, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2282b
+	cbnz x14, 2231b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -19749,7 +13490,7 @@ vg_rsa_recover_primes_det:
 	add x13, x13, x11
 	add x13, x13, x0
 	add x13, x13, #256
-2283:
+2232:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -19758,28 +13499,13 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2283b
+	cbnz x14, 2232b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
 	ldr x3, [x0, #176]
 	and x3, x3, x15
 	str x3, [x0, #176]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2284:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2284b
+	bl {vg_rsa_zero_8}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -19815,7 +13541,7 @@ vg_rsa_recover_primes_det:
 	add x13, x13, x11
 	add x13, x13, x0
 	add x13, x13, #256
-2285:
+2233:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -19824,84 +13550,15 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2285b
+	cbnz x14, 2233b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
 	ldr x3, [x0, #176]
 	and x3, x3, x15
 	str x3, [x0, #176]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2286:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2286b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_wide}
+	bl {vg_rsa_zero_5}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -19917,7 +13574,7 @@ vg_rsa_recover_primes_det:
 	movz x8, #0, lsl #0
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-2287:
+2234:
 	ldr x3, [x16, #0]
 	subs x4, x7, x3
 	adc x4, x7, x7
@@ -19932,7 +13589,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #1
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2287b
+	cbnz x14, 2234b
 	clz x3, x6
 	sub x4, x12, x5
 	sub x4, x4, #1
@@ -19947,93 +13604,14 @@ vg_rsa_recover_primes_det:
 	sub x13, x7, #1
 	eor x13, x13, x9
 	str x13, [x0, #248]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #0
-	cbz x3, 2288f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2235f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -20055,7 +13633,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #8
 	sub x13, x12, #1
-2290:
+2237:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -20065,158 +13643,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2290b
+	cbnz x13, 2237b
 	movz x13, #1, lsl #0
-2291:
+2238:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2291b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2289f
-2288:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2289:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2238b
+	bl {vg_rsa_set_narrow}
+	b 2236f
+2235:
+	bl {vg_rsa_set_narrow}
+2236:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #1
-	cbz x3, 2292f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2239f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -20238,7 +13687,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #16
 	sub x13, x12, #2
-2294:
+2241:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -20248,158 +13697,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2294b
+	cbnz x13, 2241b
 	movz x13, #2, lsl #0
-2295:
+2242:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2295b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2293f
-2292:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2293:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2242b
+	bl {vg_rsa_set_narrow}
+	b 2240f
+2239:
+	bl {vg_rsa_set_narrow}
+2240:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #2
-	cbz x3, 2296f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2243f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -20421,7 +13741,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #32
 	sub x13, x12, #4
-2298:
+2245:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -20431,158 +13751,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2298b
+	cbnz x13, 2245b
 	movz x13, #4, lsl #0
-2299:
+2246:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2299b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2297f
-2296:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2297:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2246b
+	bl {vg_rsa_set_narrow}
+	b 2244f
+2243:
+	bl {vg_rsa_set_narrow}
+2244:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #3
-	cbz x3, 2300f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2247f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -20604,7 +13795,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #64
 	sub x13, x12, #8
-2302:
+2249:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -20614,158 +13805,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2302b
+	cbnz x13, 2249b
 	movz x13, #8, lsl #0
-2303:
+2250:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2303b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2301f
-2300:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2301:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2250b
+	bl {vg_rsa_set_narrow}
+	b 2248f
+2247:
+	bl {vg_rsa_set_narrow}
+2248:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #4
-	cbz x3, 2304f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2251f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -20787,7 +13849,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #128
 	sub x13, x12, #16
-2306:
+2253:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -20797,158 +13859,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2306b
+	cbnz x13, 2253b
 	movz x13, #16, lsl #0
-2307:
+2254:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2307b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2305f
-2304:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2305:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2254b
+	bl {vg_rsa_set_narrow}
+	b 2252f
+2251:
+	bl {vg_rsa_set_narrow}
+2252:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #5
-	cbz x3, 2308f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2255f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -20970,7 +13903,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #256
 	sub x13, x12, #32
-2310:
+2257:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -20980,158 +13913,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2310b
+	cbnz x13, 2257b
 	movz x13, #32, lsl #0
-2311:
+2258:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2311b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2309f
-2308:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2309:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2258b
+	bl {vg_rsa_set_narrow}
+	b 2256f
+2255:
+	bl {vg_rsa_set_narrow}
+2256:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #6
-	cbz x3, 2312f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2259f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -21153,7 +13957,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #512
 	sub x13, x12, #64
-2314:
+2261:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -21163,158 +13967,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2314b
+	cbnz x13, 2261b
 	movz x13, #64, lsl #0
-2315:
+2262:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2315b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2313f
-2312:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2313:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2262b
+	bl {vg_rsa_set_narrow}
+	b 2260f
+2259:
+	bl {vg_rsa_set_narrow}
+2260:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #7
-	cbz x3, 2316f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2263f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -21336,7 +14011,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #1024
 	sub x13, x12, #128
-2318:
+2265:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -21346,158 +14021,29 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2318b
+	cbnz x13, 2265b
 	movz x13, #128, lsl #0
-2319:
+2266:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2319b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2317f
-2316:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2317:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2266b
+	bl {vg_rsa_set_narrow}
+	b 2264f
+2263:
+	bl {vg_rsa_set_narrow}
+2264:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #8
-	cbz x3, 2320f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2267f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -21519,7 +14065,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x16, #2048
 	sub x13, x12, #256
-2322:
+2269:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -21529,99 +14075,22 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	sub x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2322b
+	cbnz x13, 2269b
 	movz x13, #256, lsl #0
-2323:
+2270:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	sub x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2323b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2321f
-2320:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2321:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2270b
+	bl {vg_rsa_set_narrow}
+	b 2268f
+2267:
+	bl {vg_rsa_set_narrow}
+2268:
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -21639,7 +14108,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2324:
+2271:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #1
 	orr x4, x4, x2
@@ -21650,61 +14119,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2324b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2271b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -21722,7 +14139,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2325:
+2272:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #2
 	orr x4, x4, x2
@@ -21733,61 +14150,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2325b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2272b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -21805,7 +14170,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2326:
+2273:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #4
 	orr x4, x4, x2
@@ -21816,61 +14181,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2326b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2273b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -21888,7 +14201,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2327:
+2274:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #8
 	orr x4, x4, x2
@@ -21899,61 +14212,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2327b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2274b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -21971,7 +14232,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2328:
+2275:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #16
 	orr x4, x4, x2
@@ -21982,61 +14243,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2328b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2275b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -22054,7 +14263,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2329:
+2276:
 	ldr x3, [x16, #0]
 	lsl x4, x3, #32
 	orr x4, x4, x2
@@ -22065,61 +14274,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2329b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2276b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x10, x11, #0
@@ -22146,7 +14303,7 @@ vg_rsa_recover_primes_det:
 	movz x4, #0, lsl #0
 	movz x5, #0, lsl #0
 	movz x14, #64, lsl #0
-2330:
+2277:
 	lsl x4, x4, #2
 	lsr x6, x5, #62
 	orr x4, x4, x6
@@ -22174,7 +14331,7 @@ vg_rsa_recover_primes_det:
 	eor x4, x4, x13
 	orr x1, x1, x17
 	sub x14, x14, #1
-	cbnz x14, 2330b
+	cbnz x14, 2277b
 	str x5, [x16, #0]
 	str x4, [x16, #8]
 	str x1, [x0, #240]
@@ -22189,7 +14346,7 @@ vg_rsa_recover_primes_det:
 	movz x10, #0, lsl #0
 	movz x4, #1, lsl #0
 	movz x13, #64, lsl #0
-2331:
+2278:
 	lsr x3, x2, #63
 	lsl x2, x2, #1
 	orr x2, x2, x4
@@ -22201,36 +14358,9 @@ vg_rsa_recover_primes_det:
 	add x10, x10, x10
 	add x10, x10, x16
 	sub x13, x13, #1
-	cbnz x13, 2331b
+	cbnz x13, 2278b
 	str x10, [x0, #200]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x10, x11, #0
@@ -22250,7 +14380,7 @@ vg_rsa_recover_primes_det:
 	movz x7, #0, lsl #0
 	movz x3, #1, lsl #0
 	str x3, [x0, #208]
-2332:
+2279:
 	ldr x8, [x0, #208]
 	sub x3, x12, x8
 	lsl x3, x3, #3
@@ -22307,7 +14437,7 @@ vg_rsa_recover_primes_det:
 	add x17, x11, x3
 	movz x2, #0, lsl #0
 	add x14, x6, #1
-2333:
+2280:
 	ldr x3, [x17, #0]
 	lsl x4, x3, #1
 	lsr x5, x2, #63
@@ -22325,141 +14455,15 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2333b
+	cbnz x14, 2280b
 	ldr x3, [x16, #0]
 	subs x3, x3, x13
 	str x3, [x16, #0]
 	sbc x5, x7, x7
 	sub x9, x7, x5
-	sub x15, x7, x9
-	and x4, x1, x15
-	sub x5, x1, #1
-	and x5, x5, x15
-	ldr x3, [x8, #0]
-	adds x3, x3, x4
-	adc x13, x7, x7
-	adds x3, x3, x5
-	adc x13, x13, x7
-	str x3, [x8, #0]
-	add x16, x8, #8
-	ldr x6, [x0, #208]
-	lsr x3, x12, #1
-	sub x3, x3, x6
-	lsl x3, x3, #3
-	add x17, x11, x3
-	movz x2, #0, lsl #0
-	add x14, x6, #1
-2334:
-	ldr x3, [x17, #0]
-	lsl x4, x3, #1
-	lsr x5, x2, #63
-	orr x4, x4, x5
-	add x2, x3, #0
-	and x4, x4, x15
-	ldr x5, [x16, #0]
-	adds x5, x5, x13
-	adc x13, x7, x7
-	adds x5, x5, x4
-	adc x13, x13, x7
-	str x5, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2334b
-	ldr x3, [x16, #0]
-	adds x3, x3, x13
-	str x3, [x16, #0]
-	adc x4, x7, x7
-	sub x1, x1, x9
-	movz x5, #1, lsl #0
-	eor x4, x4, x5
-	and x9, x9, x4
-	sub x15, x7, x9
-	and x4, x1, x15
-	sub x5, x1, #1
-	and x5, x5, x15
-	ldr x3, [x8, #0]
-	adds x3, x3, x4
-	adc x13, x7, x7
-	adds x3, x3, x5
-	adc x13, x13, x7
-	str x3, [x8, #0]
-	add x16, x8, #8
-	ldr x6, [x0, #208]
-	lsr x3, x12, #1
-	sub x3, x3, x6
-	lsl x3, x3, #3
-	add x17, x11, x3
-	movz x2, #0, lsl #0
-	add x14, x6, #1
-2335:
-	ldr x3, [x17, #0]
-	lsl x4, x3, #1
-	lsr x5, x2, #63
-	orr x4, x4, x5
-	add x2, x3, #0
-	and x4, x4, x15
-	ldr x5, [x16, #0]
-	adds x5, x5, x13
-	adc x13, x7, x7
-	adds x5, x5, x4
-	adc x13, x13, x7
-	str x5, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2335b
-	ldr x3, [x16, #0]
-	adds x3, x3, x13
-	str x3, [x16, #0]
-	adc x4, x7, x7
-	sub x1, x1, x9
-	movz x5, #1, lsl #0
-	eor x4, x4, x5
-	and x9, x9, x4
-	sub x15, x7, x9
-	and x4, x1, x15
-	sub x5, x1, #1
-	and x5, x5, x15
-	ldr x3, [x8, #0]
-	adds x3, x3, x4
-	adc x13, x7, x7
-	adds x3, x3, x5
-	adc x13, x13, x7
-	str x3, [x8, #0]
-	add x16, x8, #8
-	ldr x6, [x0, #208]
-	lsr x3, x12, #1
-	sub x3, x3, x6
-	lsl x3, x3, #3
-	add x17, x11, x3
-	movz x2, #0, lsl #0
-	add x14, x6, #1
-2336:
-	ldr x3, [x17, #0]
-	lsl x4, x3, #1
-	lsr x5, x2, #63
-	orr x4, x4, x5
-	add x2, x3, #0
-	and x4, x4, x15
-	ldr x5, [x16, #0]
-	adds x5, x5, x13
-	adc x13, x7, x7
-	adds x5, x5, x4
-	adc x13, x13, x7
-	str x5, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2336b
-	ldr x3, [x16, #0]
-	adds x3, x3, x13
-	str x3, [x16, #0]
-	adc x4, x7, x7
-	sub x1, x1, x9
-	movz x5, #1, lsl #0
-	eor x4, x4, x5
-	and x9, x9, x4
+	bl {vg_rsa_sqrt_correct}
+	bl {vg_rsa_sqrt_correct}
+	bl {vg_rsa_sqrt_correct}
 	ldr x9, [x0, #208]
 	lsr x3, x12, #1
 	sub x3, x3, x9
@@ -22471,35 +14475,8 @@ vg_rsa_recover_primes_det:
 	str x9, [x0, #208]
 	lsr x3, x12, #1
 	sub x3, x3, x9
-	cbnz x3, 2332b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x3, 2279b
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x10, x11, #0
@@ -22520,12 +14497,12 @@ vg_rsa_recover_primes_det:
 	add x16, x10, #0
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-2337:
+2281:
 	ldr x3, [x16, #0]
 	orr x9, x9, x3
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2337b
+	cbnz x14, 2281b
 	ldr x3, [x0, #248]
 	movz x4, #0, lsl #0
 	sub x4, x4, #1
@@ -22539,93 +14516,14 @@ vg_rsa_recover_primes_det:
 	ldr x3, [x0, #176]
 	and x15, x15, x3
 	str x15, [x0, #176]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #0
-	cbz x3, 2338f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2282f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -22643,7 +14541,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #8
 	sub x13, x12, #1
-2340:
+2284:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -22653,158 +14551,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2340b
+	cbnz x13, 2284b
 	movz x13, #1, lsl #0
-2341:
+2285:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2341b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2339f
-2338:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2339:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2285b
+	bl {vg_rsa_set_narrow}
+	b 2283f
+2282:
+	bl {vg_rsa_set_narrow}
+2283:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #1
-	cbz x3, 2342f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2286f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -22822,7 +14591,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #16
 	sub x13, x12, #2
-2344:
+2288:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -22832,158 +14601,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2344b
+	cbnz x13, 2288b
 	movz x13, #2, lsl #0
-2345:
+2289:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2345b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2343f
-2342:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2343:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2289b
+	bl {vg_rsa_set_narrow}
+	b 2287f
+2286:
+	bl {vg_rsa_set_narrow}
+2287:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #2
-	cbz x3, 2346f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2290f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -23001,7 +14641,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #32
 	sub x13, x12, #4
-2348:
+2292:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -23011,158 +14651,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2348b
+	cbnz x13, 2292b
 	movz x13, #4, lsl #0
-2349:
+2293:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2349b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2347f
-2346:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2347:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2293b
+	bl {vg_rsa_set_narrow}
+	b 2291f
+2290:
+	bl {vg_rsa_set_narrow}
+2291:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #3
-	cbz x3, 2350f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2294f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -23180,7 +14691,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #64
 	sub x13, x12, #8
-2352:
+2296:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -23190,158 +14701,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2352b
+	cbnz x13, 2296b
 	movz x13, #8, lsl #0
-2353:
+2297:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2353b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2351f
-2350:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2351:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2297b
+	bl {vg_rsa_set_narrow}
+	b 2295f
+2294:
+	bl {vg_rsa_set_narrow}
+2295:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #4
-	cbz x3, 2354f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2298f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -23359,7 +14741,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #128
 	sub x13, x12, #16
-2356:
+2300:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -23369,158 +14751,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2356b
+	cbnz x13, 2300b
 	movz x13, #16, lsl #0
-2357:
+2301:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2357b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2355f
-2354:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2355:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2301b
+	bl {vg_rsa_set_narrow}
+	b 2299f
+2298:
+	bl {vg_rsa_set_narrow}
+2299:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #5
-	cbz x3, 2358f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2302f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -23538,7 +14791,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #256
 	sub x13, x12, #32
-2360:
+2304:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -23548,158 +14801,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2360b
+	cbnz x13, 2304b
 	movz x13, #32, lsl #0
-2361:
+2305:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2361b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2359f
-2358:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2359:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2305b
+	bl {vg_rsa_set_narrow}
+	b 2303f
+2302:
+	bl {vg_rsa_set_narrow}
+2303:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #6
-	cbz x3, 2362f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2306f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -23717,7 +14841,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #512
 	sub x13, x12, #64
-2364:
+2308:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -23727,158 +14851,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2364b
+	cbnz x13, 2308b
 	movz x13, #64, lsl #0
-2365:
+2309:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2365b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2363f
-2362:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2363:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2309b
+	bl {vg_rsa_set_narrow}
+	b 2307f
+2306:
+	bl {vg_rsa_set_narrow}
+2307:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #7
-	cbz x3, 2366f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2310f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -23896,7 +14891,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #1024
 	sub x13, x12, #128
-2368:
+2312:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -23906,158 +14901,29 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2368b
+	cbnz x13, 2312b
 	movz x13, #128, lsl #0
-2369:
+2313:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2369b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2367f
-2366:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2367:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2313b
+	bl {vg_rsa_set_narrow}
+	b 2311f
+2310:
+	bl {vg_rsa_set_narrow}
+2311:
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	sub x3, x12, #1
 	lsr x3, x3, #8
-	cbz x3, 2370f
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbz x3, 2314f
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24075,7 +14941,7 @@ vg_rsa_recover_primes_det:
 	sub x15, x7, x3
 	add x17, x16, #2048
 	sub x13, x12, #256
-2372:
+2316:
 	ldr x3, [x17, #0]
 	ldr x4, [x16, #0]
 	eor x3, x3, x4
@@ -24085,99 +14951,22 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x13, x13, #1
-	cbnz x13, 2372b
+	cbnz x13, 2316b
 	movz x13, #256, lsl #0
-2373:
+2317:
 	ldr x4, [x16, #0]
 	and x3, x4, x15
 	eor x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
 	sub x13, x13, #1
-	cbnz x13, 2373b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	b 2371f
-2370:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-2371:
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x13, 2317b
+	bl {vg_rsa_set_narrow}
+	b 2315f
+2314:
+	bl {vg_rsa_set_narrow}
+2315:
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24197,7 +14986,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2374:
+2318:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #1
 	orr x4, x4, x2
@@ -24208,61 +14997,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2374b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2318b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24282,7 +15019,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2375:
+2319:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #2
 	orr x4, x4, x2
@@ -24293,61 +15030,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2375b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2319b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24367,7 +15052,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2376:
+2320:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #4
 	orr x4, x4, x2
@@ -24378,61 +15063,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2376b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2320b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24452,7 +15085,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2377:
+2321:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #8
 	orr x4, x4, x2
@@ -24463,61 +15096,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2377b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2321b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24537,7 +15118,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2378:
+2322:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #16
 	orr x4, x4, x2
@@ -24548,61 +15129,9 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2378b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	add x12, x12, x12
-	add x12, x12, #2
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
+	cbnz x14, 2322b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_wide}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24622,7 +15151,7 @@ vg_rsa_recover_primes_det:
 	sub x16, x16, #8
 	add x14, x12, #0
 	movz x2, #0, lsl #0
-2379:
+2323:
 	ldr x3, [x16, #0]
 	lsr x4, x3, #32
 	orr x4, x4, x2
@@ -24633,74 +15162,10 @@ vg_rsa_recover_primes_det:
 	str x3, [x16, #0]
 	sub x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2379b
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x3, [x0, #144]
-	add x12, x3, #15
-	lsr x12, x12, #3
-	str x12, [x0, #48]
-	add x3, x12, #2
-	lsl x3, x3, #3
-	add x4, x0, #256
-	str x4, [x0, #64]
-	add x4, x4, x3
-	str x4, [x0, #72]
-	add x4, x4, x3
-	str x4, [x0, #80]
-	add x4, x4, x3
-	str x4, [x0, #88]
-	add x4, x4, x3
-	str x4, [x0, #96]
-	add x4, x4, x3
-	str x4, [x0, #104]
-	add x4, x4, x3
-	str x4, [x0, #112]
-	add x4, x4, x3
-	str x4, [x0, #120]
-	add x4, x4, x3
-	add x3, x12, #2
-	lsl x3, x3, #3
-	str x3, [x0, #224]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2380:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2380b
+	cbnz x14, 2323b
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_set_narrow}
+	bl {vg_rsa_zero_4}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24716,13 +15181,13 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-2381:
+2324:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2381b
+	cbnz x14, 2324b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -24735,31 +15200,16 @@ vg_rsa_recover_primes_det:
 	sub x4, x4, #1
 	eor x15, x15, x4
 	add x14, x12, #0
-2382:
+2325:
 	ldr x3, [x16, #0]
 	and x3, x3, x15
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2382b
+	cbnz x14, 2325b
 	movz x7, #0, lsl #0
 	sub x15, x7, #1
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2383:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2383b
+	bl {vg_rsa_zero_8}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -24782,7 +15232,7 @@ vg_rsa_recover_primes_det:
 	add x5, x5, x5
 	add x5, x5, x0
 	add x5, x5, #256
-2384:
+2326:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -24792,7 +15242,7 @@ vg_rsa_recover_primes_det:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2384b
+	cbnz x14, 2326b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x14, x12, #0
@@ -24808,7 +15258,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x17
 	add x17, x17, x0
 	add x17, x17, #256
-2385:
+2327:
 	ldr x3, [x16, #0]
 	ldr x4, [x16, #8]
 	extr x3, x4, x3, #1
@@ -24816,24 +15266,8 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2385b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2386:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2386b
+	cbnz x14, 2327b
+	bl {vg_rsa_zero_9}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x7, #0, lsl #0
@@ -24857,7 +15291,7 @@ vg_rsa_recover_primes_det:
 	add x13, x13, x11
 	add x13, x13, x0
 	add x13, x13, #256
-2387:
+2328:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -24866,7 +15300,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2387b
+	cbnz x14, 2328b
 	sub x4, x7, #1
 	csel x15, x4, x7, hs
 	ldr x12, [x0, #48]
@@ -24886,7 +15320,7 @@ vg_rsa_recover_primes_det:
 	add x17, x17, x11
 	add x17, x17, x0
 	add x17, x17, #256
-2388:
+2329:
 	ldr x3, [x16, #0]
 	ldr x4, [x16, #8]
 	extr x3, x4, x3, #1
@@ -24894,7 +15328,7 @@ vg_rsa_recover_primes_det:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2388b
+	cbnz x14, 2329b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -24907,23 +15341,7 @@ vg_rsa_recover_primes_det:
 	ldr x9, [x0, #144]
 	add x1, x1, x9
 	ldr x15, [x0, #176]
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-2389:
-	and x5, x2, x6
-	cbz x5, 2390f
-	b 2391f
-2390:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-2391:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 2389b
+	bl {vg_rsa_store_be}
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -24937,23 +15355,7 @@ vg_rsa_recover_primes_det:
 	ldr x9, [x0, #144]
 	add x1, x1, x9
 	ldr x15, [x0, #176]
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-2392:
-	and x5, x2, x6
-	cbz x5, 2393f
-	b 2394f
-2393:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-2394:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 2392b
+	bl {vg_rsa_store_be}
 	ldr x3, [x0, #176]
 	movz x4, #1, lsl #0
 	and x0, x3, x4
@@ -24962,21 +15364,22 @@ vg_rsa_recover_primes_det:
 	ldr x1, [x0, #128]
 	ldr x2, [x0, #144]
 	movz x3, #0, lsl #0
-2395:
+2330:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2395b
+	cbnz x2, 2330b
 	ldr x1, [x0, #168]
 	ldr x2, [x0, #144]
 	movz x3, #0, lsl #0
-2396:
+2331:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2396b
+	cbnz x2, 2331b
 	movz x0, #0, lsl #0
 21:
+	umov x30, v27.d[0]
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
 	movz x3, #0, lsl #0
@@ -25005,6 +15408,7 @@ vg_rsa_recover_primes_det:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v27.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	ret
