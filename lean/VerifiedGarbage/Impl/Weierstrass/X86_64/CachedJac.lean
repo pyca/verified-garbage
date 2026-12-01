@@ -30,12 +30,18 @@ def unCall : Prog isa → Prog isa
   | .seq a b => .seq (unCall a) (unCall b)
   | c => c
 
+/-- Whether the doubling of the end of the additions is in general arithmetic
+(`coldMod`), its products calls: P-256's, for which it runs almost never. -/
+def coldDbl (M : Impl.Mont.Mod) : Bool :=
+  M.n == 4 && M.red != .general && M.minv == 1 && M.mo == 64 && M.tmp == 128
+
 /-- `o = 2p` by `dbl`, the doubling of the end of the additions: field
 operation by field operation for four words without ADX, as in
 `PointOps.doubleBody`, whose code it can then share; with its products calls,
-inlined, where they can be (`dblCalls`); else with register forwarding. -/
+inlined, where they can be (`dblCalls`), or in general arithmetic (`coldDbl`); else with register forwarding. -/
 def dblEnd (K : WinCfg) (p o : Pt) (dbl : RcbSlots → Pt → Pt → List FOp) : Prog isa :=
-  if K.M.n == 4 && !K.M.adx then fprogB K.M (dbl K.S p o)
+  if coldDbl K.M then unCall (fprogB (coldMod "" K.M) (dbl K.S p o))
+  else if K.M.n == 4 && !K.M.adx then fprogB K.M (dbl K.S p o)
   else if dblCalls K.M then unCall (ForwardField.programB { K.M with inl := false } (dbl K.S p o))
   else ForwardField.programB K.M (dbl K.S p o)
 

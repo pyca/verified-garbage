@@ -25,6 +25,18 @@ structure AddEndChecks (K : WinCfg) (p q o : Pt) (dbl : RcbSlots → Pt → Pt �
   double : ScratchCT (CachedJac.dblEnd K p o dbl).inline
   infinity : ScratchCT (.block (Jacobian.infinity K o))
 
+/-- A program `ops` in general arithmetic (`coldMod`), reading `V` or what it
+wrote, constant time if its code is. -/
+theorem coldField_relCT {M : Mod} {f : String} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {ops : List FOp}
+    (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) {V : List Nat} (hR : readsOk ops V = true)
+    {E : Nat → Fin m} (hc : ScratchCT (fprogB (coldMod f M) ops).inline) :
+    RelCT isa (FieldPair M base size m Sl V E) (fprogB (coldMod f M) ops).inline
+      (FieldPair M base size m Sl (validAfter ops V) (runOps ops E)) :=
+  fieldProgram_relCT hc fun _ hi =>
+    WP.mono (fprogB_ok (M := coldMod f M) (Lay.coldMod f hL) hm ops (hi.coldMod f) hS hR)
+      fun _ ht => ht.2.of_coldMod hi.mod
+
 /-- The doubling of the end of the additions (`CachedJac.dblEnd`). -/
 theorem dblEnd_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hm : UnitMod m (2^(64*K.M.n))) {p o : Pt}
@@ -34,6 +46,20 @@ theorem dblEnd_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
     RelCT isa (FieldPair K.M base size m Sl V E) (CachedJac.dblEnd K p o dbl).inline
       (FieldPair K.M base size m Sl ([o.x,o.y,o.z]++V) (runOps (dbl K.S p o) E)) := by
   rw [CachedJac.dblEnd] at hc ⊢
+  split at hc
+  · rename_i h
+    rw [ite_eq_left h]
+    rw [coldDbl_inline h] at hc ⊢
+    obtain ⟨N, hN, he⟩ := hs
+    rw [he] at hc ⊢
+    refine (coldField_relCT hL hm (fun op hop x hx => hSl x (ofN_slots op hop x hx))
+      (readsOk_mono (ofN_readsOk hN K.S p p o) hV) hc).mono (fun _ _ h => h) fun _ _ h => h.sub fun x hx => ?_
+    rw [mem_validAfter]
+    rcases List.mem_append.mp hx with hx | hx
+    · exact Or.inr (ofN_out_mem hN hx)
+    · exact Or.inl hx
+  rename_i h
+  rw [ite_eq_right h]
   split at hc
   · rename_i h
     rw [ite_eq_left h]

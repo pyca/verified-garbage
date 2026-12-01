@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
 public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
+import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Hash
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointErased
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointLit
@@ -329,8 +330,8 @@ def verifyGK₀ : Contract isa :=
     post := verifyGX86_64.post
     pub := (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts)).pub }
 
-theorem satG_spec8 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 8).pre satStateG := by
+theorem satG_spec16 :
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 16).pre satStateG := by
   have held : ∀ i < p256GW.length, satStateG.mem.readW (satStateG.syms "VG_P256_GTAB" +
       BitVec.ofNat 64 (8 * i)) 64 = p256GW.getD i 0 := satMemG_held
   sig_pre [Spec.Ecdsa.P256.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
@@ -339,8 +340,8 @@ theorem satG_spec8 :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-theorem satG_spec16 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 16).pre satStateG := by
+theorem satG_spec24 :
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 24).pre satStateG := by
   have held : ∀ i < p256GW.length, satStateG.mem.readW (satStateG.syms "VG_P256_GTAB" +
       BitVec.ofNat 64 (8 * i)) 64 = p256GW.getD i 0 := satMemG_held
   sig_pre [Spec.Ecdsa.P256.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
@@ -355,11 +356,11 @@ theorem impliesG16 :
   ⟨fun _ hs => Sig.pre_stack0_16 hs, fun s s' hs hp => impliesG.post s s' (Sig.pre_stack0_16 hs) hp,
     fun _ _ _ _ hp => hp, ⟨satStateG, satG_spec16⟩⟩
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem impliesG8 :
-    verifyGK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 8) :=
-  ⟨fun _ hs => Sig.pre_stack0 hs, fun s s' hs hp => impliesG.post s s' (Sig.pre_stack0 hs) hp,
-    fun _ _ _ _ hp => hp, ⟨satStateG, satG_spec8⟩⟩
+/-- The contract with 24 bytes of stack, for the return addresses of calls nested three deep. -/
+theorem impliesG24 :
+    verifyGK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 24) :=
+  ⟨fun _ hs => Sig.pre_stack0_24 hs, fun s s' hs hp => impliesG.post s s' (Sig.pre_stack0_24 hs) hp,
+    fun _ _ _ _ hp => hp, ⟨satStateG, satG_spec24⟩⟩
 
 end VG.Proof.Ecdsa.Verify.X86_64
 
@@ -570,9 +571,11 @@ theorem jointVerify_x86 (hL : Weierstrass.Law Spec.P256.curve)
     (hT : Weierstrass.CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     (hI : Weierstrass.X86_64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P256.curve)
     (s : State) (hs : verifyGX86_64.pre s) :
-    ∃ t s',Exec isa jointVerifyP256.inline s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' :=
-  verify_abi_of_wp hs (jointVerify_p256_ok hL hT hI hO (preG_of hs))
-    (by rw [Code.allInstrs_inline]; exact jointVerifyP256_rspMxcsr) (Code.noCalls_inline jointVerifyP256_inlineOk)
+    ∃ t s',Exec isa jointVerifyP256.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' := by
+  rw [jointVerifyP256_inlineAll]
+  exact verify_abi_of_wp hs (jointVerify_p256_ok hL hT hI hO (preG_of hs))
+    (by rw [← jointVerifyP256_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP256_rspMxcsr)
+    (by rw [← jointVerifyP256_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP256_inlineOk)
 
 theorem jointVerify_x86_adx (hL : Weierstrass.Law Spec.P256.curve)
     (hT : Weierstrass.CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)

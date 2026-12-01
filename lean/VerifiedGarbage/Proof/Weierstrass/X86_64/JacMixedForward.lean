@@ -165,6 +165,45 @@ theorem dblCalls_inline {M : Mod} (h : CachedJac.dblCalls M = true) (ops : List 
   rw [unCall_programB (M := { M with inl := false }) h.1.1 ops]
   exact Code.inline_of_noCalls (programB_inline_noCalls (M := { M with inl := false }) h.1.1 ops)
 
+/-- A field operation in general arithmetic, its call replaced by the code it
+calls, is its code inlined, which calls nothing. -/
+theorem unCall_opProg_cold {M : Mod} (h : CachedJac.coldDbl M = true) (op : FOp) :
+    CachedJac.unCall (opProg (coldMod "" M) op) = (opProg (coldMod "" M) op).inline ∧
+      (opProg (coldMod "" M) op).inline.noCalls = true := by
+  simp only [CachedJac.coldDbl, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at h
+  obtain ⟨⟨⟨⟨hn, -⟩, hv⟩, ho⟩, ht⟩ := h
+  have hc : Mont.callOf (coldMod "" M) = none := by simp [Mont.callOf, coldMod, hn]
+  cases op with
+  | add o a b => exact ⟨rfl, rfl⟩
+  | sub o a b => exact ⟨rfl, rfl⟩
+  | mul o a b =>
+    simp only [opProg, fnCall?, opCall?, hc, Option.getD_none]
+    cases ptrOf (coldMod "" M) with
+    | none => exact ⟨rfl, rfl⟩
+    | some P => exact ⟨rfl, rfl⟩
+
+/-- The doubling in general arithmetic with its calls inlined, inlined: the program's code inlined. -/
+theorem coldDbl_inline {M : Mod} (h : CachedJac.coldDbl M = true) (ops : List FOp) :
+    (CachedJac.unCall (fprogB (coldMod "" M) ops)).inline = (fprogB (coldMod "" M) ops).inline := by
+  have hop := unCall_opProg_cold h
+  obtain ⟨e, hn⟩ : CachedJac.unCall (fprogB (coldMod "" M) ops) = (fprogB (coldMod "" M) ops).inline ∧
+      (fprogB (coldMod "" M) ops).inline.noCalls = true := by
+    unfold fprogB
+    induction ops with
+    | nil => exact ⟨rfl, rfl⟩
+    | cons a l ih =>
+      cases l with
+      | nil => exact hop a
+      | cons b l =>
+        simp only [List.map_cons, progs, CachedJac.unCall, Code.inline, Code.noCalls, Bool.and_eq_true] at ih ⊢
+        exact ⟨by rw [(hop a).1, ih.1], (hop a).2, ih.2⟩
+  rw [e]
+  exact Code.inline_of_noCalls hn
+
+theorem Lay.coldMod {M : Mod} {size : Nat} {Sl : Nat → Prop} (f : String) (h : Lay M size Sl) :
+    Lay (coldMod f M) size Sl :=
+  ⟨h.le, h.apart, h.mo, h.tmp⟩
+
 /-- The doubling of the end of the additions (`CachedJac.dblEnd`). -/
 theorem dblEnd_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
     {Sl : Nat → Prop} (hL : Lay K.M size Sl)
@@ -179,6 +218,12 @@ theorem dblEnd_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
       InvJ C (runOps (dbl K.S p o) E o.x) (runOps (dbl K.S p o) E o.y)
         (runOps (dbl K.S p o) E o.z) (Spec.Weierstrass.add P P) := by
   rw [CachedJac.dblEnd]
+  split
+  · rename_i h
+    rw [coldDbl_inline h]
+    exact WP.mono (jacDouble_ok (M := coldMod "" K.M) (Lay.coldMod "" hL) hm hd hA hSl
+      (hI.coldMod "") hV hP hJ) fun t ⟨kt, it, jt⟩ =>
+      ⟨⟨kt.gpr, kt.rd, kt.wr, kt.mem⟩, it.of_coldMod hI.mod, jt⟩
   split
   · exact jacDouble_ok hL hm hd hA hSl hI hV hP hJ
   split
