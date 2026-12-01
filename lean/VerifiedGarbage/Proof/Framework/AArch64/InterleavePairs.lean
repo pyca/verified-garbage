@@ -89,6 +89,12 @@ theorem runBlock_expand : ∀ (is : List Instr) (s : State), runBlock isa (is.fl
     show (exec i s).bind _ = (exec i s).bind _
     exact congrArg _ (funext fun u => runBlock_expand is u)
 
+/-- A block runs as it does with its `ldp` and `stp` split. -/
+theorem WP.of_expand {is : List Instr} {s : State} {Q : State → Prop} (h : WP isa (.block (is.flatMap expand)) s Q) :
+    WP isa (.block is) s Q := by
+  obtain ⟨s', h', hq⟩ := runBlock_of_WP h
+  exact WP.of_runBlock ⟨s', (runBlock_expand is s).symm.trans h', hq⟩
+
 theorem Merge.append_left {c a b : List Instr} (l : List Instr) (h : Merge c a b) : Merge (l ++ c) (l ++ a) b := by
   induction l with
   | nil => exact h
