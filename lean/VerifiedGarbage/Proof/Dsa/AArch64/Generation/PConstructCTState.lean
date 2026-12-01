@@ -724,7 +724,8 @@ theorem candidateFromFrame_ct (pLen qLen : Nat) {hc : VG.Taint.Hint VG.AArch64.T
   · intro c s t hs ht r hr
     obtain rfl := List.mem_singleton.mp hr
     exact hs.2.1.x0.trans ht.2.1.x0.symm
-  · exact two_map CandidateFramePublic.build (fun _ _ h => h) candidateBuild_ct
+  · exact two_map CandidateFramePublic.build (fun _ _ h => h)
+      (RelCT.of_inlK lanes candidateBuildCall_inl candidateBuildCall_dirty candidateBuild_ct)
 
 end VG.Proof.Dsa.AArch64.Generation
 

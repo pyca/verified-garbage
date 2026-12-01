@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.Reduce
 
 /-! Load the hashed candidate and subgroup, then preserve p and its generator exponent. -/
@@ -16,5 +17,8 @@ def candidateStores : Prog isa :=
   .seq (seqs (storeA 5 20 17 sMask)) (seqs (storeA 0 21 17 sMask))
 
 def candidateBuild : Prog isa := .seq candidateArithmetic candidateStores
+
+/-- `candidateBuild`, called, the link register kept in the high half of `v30`. -/
+def candidateBuildCall : Prog isa := linked .v30 (.call "vg_dsa_candidate_build" candidateBuild) 1
 
 end VG.Impl.Dsa.AArch64.Generation
