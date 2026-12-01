@@ -54,9 +54,9 @@ def crtValues : Prog isa :=
 def recoverPrimesDet : Prog isa :=
   scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
-     [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26],
+     [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27],
      []⟩
-    RecoverDet.code
+    RecoverDet.codeCall
 
 /-- `vg_rsa_check_key`. -/
 def checkKey : Prog isa :=
