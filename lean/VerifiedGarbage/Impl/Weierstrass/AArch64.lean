@@ -301,4 +301,18 @@ def storeBytes (len n : Nat) (dst : Reg) (d a : Nat) : List Instr :=
 def setConst (n : Nat) (o x : Nat) : List Instr :=
   (List.range n).flatMap fun j => const64 .x1 (BitVec.ofNat 64 (x >>> (64 * j))) ++ [st .x1 (o + 8 * j)]
 
+/-- The 16-bit parts of `v` that are not zero. -/
+def parts64 (v : BitVec 64) : List Nat := (List.range 4).filter fun i => v.extractLsb' (16 * i) 16 != 0
+
+/-- `r = v`, by its parts that are not zero. -/
+def tight64 (r : Reg) (v : BitVec 64) : List Instr :=
+  match parts64 v with
+  | [] => [.movz .x r 0 0]
+  | i :: is => .movz .x r (v.extractLsb' (16 * i) 16) i ::
+      is.map fun i => .movk .x r (v.extractLsb' (16 * i) 16) i
+
+/-- `setConst`, each word by its parts that are not zero. -/
+def setTight (n : Nat) (o x : Nat) : List Instr :=
+  (List.range n).flatMap fun j => tight64 .x1 (BitVec.ofNat 64 (x >>> (64 * j))) ++ [st .x1 (o + 8 * j)]
+
 end VG.Impl.Weierstrass.AArch64
