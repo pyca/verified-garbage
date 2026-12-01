@@ -76,11 +76,15 @@ theorem jointDoubleBy_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (
     exact dJ
   exact ⟨S₂, x₂, Dl, DJ, CacheOk.unch hW hL.cache (CacheUpTo.ofMem k₁.mem h.cache) U₂ S₁.scr.nowrap⟩
 
-/-- The joint loop's doubling, inline. -/
+/-- The joint loop's doubling, called. -/
 theorem dbl_spec {C : Curve} {base : Addr} (hL : NafLay P521Joint.K 8192)
  (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) :
  DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.D (dblVR P521Joint.K) :=
- (P521.doubles_ok (by decide +kernel) hL.win hL.al hp _ rfl).1
+ P521.callDouble_ok _ rfl (P521.doubles_ok (by decide +kernel) hL.win hL.al hp _ rfl).1 (by
+  intro i hi
+  have h : P521Joint.doubleBody.allInstrs (fun i => vdstOf i != some .v31) = true := by decide +kernel
+  rw [Code.allInstrs_eq] at h
+  simpa only [bne_iff_ne] using List.all_eq_true.mp h i hi)
 
 /-- Fixed-generator arithmetic also permits rebasing the ghost origin's registers for a call. -/
 def FixedStep (C : Curve) (base : Addr) (P G : Point C) (s₀ : State) (u : Nat) : Prop :=
