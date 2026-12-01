@@ -207,11 +207,11 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [State.store] at h
     split at h <;> cases h; rfl
-  | ldp t1 t2 n off =>
+  | ldp t1 t2 n off | ldpq t1 t2 n off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h; rfl
-  | stp t1 t2 n off =>
+  | stp t1 t2 n off | stpq t1 t2 n off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, State.store] at h
     obtain ⟨_, h₁, h₂⟩ := h

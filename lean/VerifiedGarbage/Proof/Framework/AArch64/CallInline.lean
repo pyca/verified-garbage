@@ -103,6 +103,7 @@ def uses : Instr → Nat
   | .strSp t _ => g1 t
   | .vop op => vuses op
   | .ldrq t n _ | .strq t n _ | .ldrqTbl t n _ _ _ => Nat.lor (vb t) (gb n)
+  | .ldpq t1 t2 n _ | .stpq t1 t2 n _ => Nat.lor (vb t1) (Nat.lor (vb t2) (gb n))
   | .umov .x _ n l => hb n l
   | .umov .w _ n _ => v1 n
   | .adrSym .. | .movz .. | .ldrSp .. | .addSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
@@ -119,7 +120,7 @@ def defs : Instr → Nat
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _
   | .mrsDit d => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
-  | .str .. | .strb .. | .stp .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldrqTbl .. | .align _ | .msrDitImm _
+  | .str .. | .strb .. | .stp .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
   | .barrier _ | .blr _ | .push _ | .pop _ | .alloc _ | .free _ => 0
 
 /-- `D` without `d`. -/
@@ -738,6 +739,35 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     obtain ⟨r1, hr1, hs1, g1, v1⟩ := h.store hm
     obtain ⟨r2, hr2, hs2, g2, v2⟩ := hs1.store hs
     exact ⟨r2, ⟨r1, hr1, hr2⟩, hs2.dif0, ⟨fun _ => by rw [g2, g1], fun _ _ _ _ => by rw [half, half, v2, v1]⟩, by simp only [addrs, e]⟩
+  case stpq t1 t2 n off =>
+    obtain ⟨h1, hc⟩ := Clean.lor hc
+    obtain ⟨h2, hn⟩ := Clean.lor hc
+    have e := h.g hn
+    have e1 := h.w h1
+    have e2 := h.w h2
+    simp only [reduceExec, e, e1, e2] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    simp only [Option.bind_eq_some_iff] at he ⊢
+    obtain ⟨m, hm, hs⟩ := he
+    obtain ⟨r1, hr1, hs1, g1, v1⟩ := h.store hm
+    obtain ⟨r2, hr2, hs2, g2, v2⟩ := hs1.store hs
+    exact ⟨r2, ⟨r1, hr1, hr2⟩, hs2.dif0, ⟨fun _ => by rw [g2, g1], fun _ _ _ _ => by rw [half, half, v2, v1]⟩, by simp only [addrs, e]⟩
+  case ldpq t1 t2 n off =>
+    obtain ⟨h1, hc⟩ := Clean.lor hc
+    obtain ⟨h2, hn⟩ := Clean.lor hc
+    have e := h.g hn
+    simp only [reduceExec, h.load, e] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at he ⊢
+    obtain ⟨x, hl, y, hl', rfl⟩ := he
+    refine ⟨_, ⟨x, hl, y, hl', rfl⟩, ?_, ?_, by simp only [addrs, e]⟩
+    · have := (h.setV t1 x).setV t2 y
+      rwa [dif_dif] at this
+    exact (Kept.setV r _ h1).trans (Kept.setV _ _ h2) fun _ _ h => h
   case ccmp sz n imm nzcv cond =>
     obtain ⟨hf, hn⟩ := Clean.lor hc
     have e := h.g hn

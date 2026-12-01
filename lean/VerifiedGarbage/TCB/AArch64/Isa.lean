@@ -619,6 +619,13 @@ inductive Instr
   /-- `str qt, [n, #off]` (STR (immediate, SIMD&FP), 128-bit, unsigned offset,
   as for `ldrq`) -/
   | strq (t : VReg) (n : Reg) (off : Nat)
+  /-- `ldp qt1, qt2, [n, #off]` (LDP (SIMD&FP), 128-bit, signed offset, with
+  a non-negative offset: a multiple of 16, at most 1008): the 16 bytes at
+  `n + off` and at `n + off + 16` into `t1` and `t2`, which must differ -/
+  | ldpq (t1 t2 : VReg) (n : Reg) (off : Nat)
+  /-- `stp qt1, qt2, [n, #off]` (STP (SIMD&FP), 128-bit, signed offset, as
+  for `ldpq`): `t1` at `n + off` and `t2` at `n + off + 16` -/
+  | stpq (t1 t2 : VReg) (n : Reg) (off : Nat)
   /-- `ldr qt, [n, #off]` (as `ldrq`), whose base register holds the address
   of the `static` `name`, whose words are `words`: the emitter writes that
   static from this instruction (`TCB/Rust.lean`), as for x86-64's
@@ -1359,6 +1366,23 @@ def exec : Instr → State → Option State
   | .vop op, s => (op.eval s).map fun (d, x) => s.setV d x
   | .ldrq t n off, s => (addr s 16 n off).bind fun a => (s.load a 16).map fun x => s.setV t x
   | .strq t n off, s => (addr s 16 n off).bind fun a => s.store a 16 (s.v t)
+  -- DDI 0487 C7.2, "LDP (SIMD&FP)", signed offset, `opc = '10'` (scale 4,
+  -- datasize 128): `address = X[n] + SignExtend(imm7) << 4`, then
+  -- `data1 = Mem[address, 16]`, `data2 = Mem[address + 16, 16]`,
+  -- `V[t] = data1`, `V[t2] = data2`. `t = t2` is CONSTRAINED UNPREDICTABLE
+  -- (`Unpredictable_LDPOVERLAP`), so it faults.
+  | .ldpq t1 t2 n off, s =>
+    if t1 ≠ t2 ∧ off % 16 = 0 ∧ off ≤ 1008 then
+      let a := s.gpr n + BitVec.ofNat 64 off
+      (s.load a 16).bind fun x₁ => (s.load (a + 16) 16).map fun x₂ => (s.setV t1 x₁).setV t2 x₂
+    else none
+  -- DDI 0487 C7.2, "STP (SIMD&FP)", signed offset, as for `ldpq`:
+  -- `Mem[address, 16] = V[t]`, `Mem[address + 16, 16] = V[t2]`.
+  | .stpq t1 t2 n off, s =>
+    if off % 16 = 0 ∧ off ≤ 1008 then
+      let a := s.gpr n + BitVec.ofNat 64 off
+      (s.store a 16 (s.v t1)).bind fun s' => s'.store (a + 16) 16 (s.v t2)
+    else none
   -- `ldrqTbl`: as `ldrq t n off`, its source the 16 bytes at `n + off`,
   -- little-endian: when `n` holds the static's address and `off` is an
   -- offset `ldrq` encodes (a multiple of 16, less than 65536: the scaled
@@ -1422,6 +1446,8 @@ def addrs : Instr → State → List Addr
     [s.gpr n + BitVec.ofNat 64 off, s.gpr n + BitVec.ofNat 64 off + 8]
   | .ldrq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .strq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
+  | .ldpq _ _ n off, s | .stpq _ _ n off, s =>
+    [s.gpr n + BitVec.ofNat 64 off, s.gpr n + BitVec.ofNat 64 off + 16]
   -- The offset in the table: the static's address does not depend on the
   -- data (see the module docs).
   | .ldrqTbl _ _ off .., _ => [BitVec.ofNat 64 off]

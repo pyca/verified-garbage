@@ -74,7 +74,7 @@ def stepFn : Instr → Step
   | .strSp _ _ => ⟨fun τ => some τ⟩
   | .str _ _ n _ | .strb _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   | .ldp t1 t2 n _ => ⟨fun τ => if pub τ n then some (set (set τ t1 false) t2 false) else none⟩
-  | .stp _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
+  | .stp _ _ n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   -- Only as the instruction of an indirect call (`Code.icall`).
   | .blr _ => ⟨fun _ => none⟩
   | .vop _ => ⟨fun τ => some τ⟩
@@ -388,7 +388,17 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨_, -, _, -, rfl⟩ := e₁; obtain ⟨_, -, _, -, rfl⟩ := e₂
     exact (ha.write .x t1 fun h => by cases h).write .x t2 fun h => by cases h
-  | stp t1 t2 n off =>
+  | ldpq t1 t2 n off =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
+    obtain ⟨_, -, _, -, rfl⟩ := e₁; obtain ⟨_, -, _, -, rfl⟩ := e₂
+    exact ha
+  | stp t1 t2 n off | stpq t1 t2 n off =>
     simp only [step, stepFn] at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs

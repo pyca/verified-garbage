@@ -636,6 +636,16 @@ def wv (d : VReg) (p : PubF) : Fn := fun W g v f h lo hi w o =>
 def ldv (n : Reg) (d : VReg) : Fn := fun W g v f h lo hi w o =>
   (g.insert n).force fun g => wv d (p0 false) W g v f h lo hi w o
 
+/-- A load into the vector registers `d` and `e`, through the base `n`. -/
+def ldv2 (n : Reg) (d e : VReg) : Fn := fun W g v f h lo hi w o =>
+  (g.insert n).force fun g => ((v.erase d).erase e).force fun v => ((lo.erase d).erase e).force fun lo =>
+    ((hi.erase d).erase e).force fun hi => same W g v f h lo hi w o
+
+/-- A store of 32 bytes, the first 16 public if `p` and the others if `q`, through the base `n`. -/
+def stq2 (n : Reg) (off : Nat) (p q : PubF) : Fn := fun W g v f h lo hi w o =>
+  stK W o n off 16 (p g v) fun o => stK W o n (Nat.add off 16) 16 (q g v) fun o =>
+    (g.insert n).force fun g => same W g v f h lo hi w o
+
 /-- The taint after a write of half `k` of the vector register `d`, public if `n` is. -/
 def wl (d : VReg) (k : Bool) (n : Reg) : Fn := fun W g v f h lo hi w o =>
   (bif v.mem d then lo.insert d else lo).force fun lo => (bif v.mem d then hi.insert d else hi).force fun hi =>
@@ -732,6 +742,8 @@ def stepGFn : Instr → Fn
   | .strq t n off => st n off 16 (pv t)
   | .strSp t off => stSp off (p1 t)
   | .ldrq t n _ => ldv n t
+  | .ldpq t1 t2 n _ => ldv2 n t1 t2
+  | .stpq t1 t2 n off => stq2 n off (pv t1) (pv t2)
   | .ldrqTbl t .. => wv t (p0 true)
   | .umov _ d n _ => wr d (pv n) 64
   | .vop op => vopFnK op
@@ -986,6 +998,14 @@ theorem st2_eq (n : Reg) (off : Nat) (p q : PubF) (src src' : Src) (hp : p g v =
   rw [st2, hp, hq, stK_eq, stK_eq]
   cases o <;> rfl
 
+theorem stq2_eq (n : Reg) (off : Nat) (p q : PubF) (src src' : Src) (hp : p g v = srcPub ((((g, v), f, h), lo, hi), w) src)
+    (hq : q g v = srcPub ((((g, v), f, h), lo, hi), w) src') :
+    stq2 n off p q W g v f h lo hi w o = same W (g.insert n) v f h lo hi w
+      (o.map fun (d, P, p) => (d, storesP W d p ((((g, v), f, h), lo, hi), w) P
+        [(.reg n, off, 16, src), (.reg n, off + 16, 16, src')], p)) := by
+  rw [stq2, hp, hq, stK_eq, stK_eq]
+  cases o <;> rfl
+
 theorem stSp_eq (off : Nat) (p : PubF) (src : Src) (hp : p g v = srcPub ((((g, v), f, h), lo, hi), w) src) :
     stSp off p W g v f h lo hi w o = same W g v f h lo hi w
       (o.map fun (d, P, p) => (d, storesP W d p ((((g, v), f, h), lo, hi), w) P [(.sp, off, 8, src)], p)) := by
@@ -1072,6 +1092,13 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
   case stp t1 t2 n off =>
     refine (st2_eq n off (p1 t1) (p1 t2) (.gpr t1) (.gpr t2) rfl rfl).trans ?_
     exact same_eq (i := .stp t1 t2 n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
+  case stpq t1 t2 n off =>
+    refine (stq2_eq n off (pv t1) (pv t2) (.vec t1) (.vec t2) rfl rfl).trans ?_
+    exact same_eq (i := .stpq t1 t2 n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
+  case ldpq t1 t2 n off =>
+    show ldv2 n t1 t2 W g v f h lo hi w o = _
+    simp only [ldv2, RegSet.force_eq]
+    exact same_eq₀ (i := .ldpq t1 t2 n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case strSp t off =>
     refine (stSp_eq off (p1 t) (.gpr t) rfl).trans ?_
     exact same_eq (i := .strSp t off) rfl rfl rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
