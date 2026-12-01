@@ -38,6 +38,7 @@ vg_camellia_prepare_keys:
 	movk x21, #255, lsl #32
 	str x21, [x5, #416]
 	sub x21, x1, #18
+	add x3, x30, #0
 	cbz x2, 20f
 	cbz x21, 22f
 	add x4, x5, #0
@@ -53,29 +54,19 @@ vg_camellia_prepare_keys:
 23:
 	add x1, x5, #0
 	add x1, x1, #768
-	add x3, x30, #0
 	bl {vg_camellia_prepare_key}
-	add x30, x3, #0
 	add x0, x0, #8
-	add x3, x30, #0
 	bl {vg_camellia_prepare_key}
-	add x30, x3, #0
 	sub x0, x0, #16
 24:
-	add x3, x30, #0
 	bl {vg_camellia_prepare_key}
-	add x30, x3, #0
 	sub x0, x0, #8
 	sub x22, x22, #1
 	cbnz x22, 24b
 	sub x0, x0, #8
-	add x3, x30, #0
 	bl {vg_camellia_prepare_key}
-	add x30, x3, #0
 	add x0, x0, #8
-	add x3, x30, #0
 	bl {vg_camellia_prepare_key}
-	add x30, x3, #0
 	b 21f
 20:
 	cbz x21, 25f
@@ -91,13 +82,12 @@ vg_camellia_prepare_keys:
 	add x1, x5, #0
 	add x1, x1, #768
 27:
-	add x3, x30, #0
 	bl {vg_camellia_prepare_key}
-	add x30, x3, #0
 	add x0, x0, #8
 	sub x22, x22, #1
 	cbnz x22, 27b
 21:
+	add x30, x3, #0
 	ldr x19, [x5, #2944]
 	ldr x20, [x5, #2952]
 	ldr x21, [x5, #2960]

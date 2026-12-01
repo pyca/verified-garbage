@@ -33,10 +33,13 @@ namespace VG.Impl.Camellia.AArch64
 
 open VG.AArch64 VG.Impl.Aes.AArch64
 
-/-- `vg_camellia_prepare_keys`: the table of the direction `x2` selects. -/
+/-- `vg_camellia_prepare_keys`: the table of the direction `x2` selects. The
+return address is kept in `x3` while the table is built. -/
 def prepareKeys : Prog isa :=
   .seq (.block ([movR sb .x3] ++ saveRegs ++ setSlots layerMasks ++ ([.subImm .x t0 .x1 18] : List Instr)))
-    (.seq (.ite (.zero .x .x2) (keys .encrypt) (keys .decrypt)) (.block restoreRegs))
+    (.seq (.block [movR .x3 .x30])
+      (.seq (.ite (.zero .x .x2) (keys .encrypt) (keys .decrypt))
+        (.seq (.block [movR .x30 .x3]) (.block restoreRegs))))
 
 /-- `vg_camellia_crypt_prepared`: the eight blocks of the tail buffer. -/
 def cryptPrepared : Prog isa :=

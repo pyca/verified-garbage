@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Camellia.Prepared
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
-import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Modes.AArch64.Steps
@@ -289,7 +288,7 @@ theorem prepareBody_wp {s₀ : State} (hrd : s₀.rd = [⟨s₀.gpr .x0, 272⟩]
     (dSS : Region.Disjoint ⟨s₀.gpr .x0, 272⟩ ⟨s₀.gpr .x3, 8 * slots⟩)
     (fitK : (s₀.gpr .x0).toNat + 272 ≤ 2 ^ 64) (fitB : (s₀.gpr .x3).toNat + 8 * slots ≤ 2 ^ 64)
     (hR : (s₀.gpr .x1).toNat = 18 ∨ (s₀.gpr .x1).toNat = 24) :
-    WP isa prepareKeys s₀ fun s' => (∀ i < 10, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa prepareKeys s₀ fun s' => ((∀ i < 10, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ s'.gpr .x30 = s₀.gpr .x30) ∧
       TableWordsAt (s₀.gpr .x1).toNat s'.mem (s₀.gpr .x3)
         (Proof.Camellia.Prepared.wordsAt s₀.mem (s₀.gpr .x0) (s₀.gpr .x1).toNat) (dirOf (s₀.gpr .x2)) := by
   let b := s₀.gpr .x3
@@ -297,12 +296,25 @@ theorem prepareBody_wp {s₀ : State} (hrd : s₀.rd = [⟨s₀.gpr .x0, 272⟩]
   let R := (s₀.gpr .x1).toNat
   have hwS : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [b]
   have hrK : (⟨sched, 272⟩ : Region) ∈ s₀.rd := by rw [hrd]; simp [sched]
-  obtain ⟨s₁, e₁, b₁, g₁, sv₁, m₁, t₁, f₁, rd₁, wr₁⟩ := prologue_ok (a := .x3) (b := b) rfl hwS
-  refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
+  obtain ⟨u₁, e₁, b₁, g₁, sv₁, m₁, t₁, f₁, rd₁, wr₁⟩ := prologue_ok (a := .x3) (b := b) rfl hwS
+  refine WP.seq (WP.of_runBlock ⟨u₁, e₁, ?_⟩)
+  -- The return address to `x3`.
+  obtain ⟨s₁, e₁', v₁, o₁, mm₁, rr₁, ww₁⟩ := movR_ok u₁ .x3 .x30
+  refine WP.seq (WP.of_runBlock ⟨s₁, e₁', ?_⟩)
+  replace b₁ : s₁.gpr sb = b := (o₁ _ (by decide)).trans b₁
+  replace sv₁ : Saved s₀ b s₁.mem := by rw [mm₁]; exact sv₁
+  replace t₁ : s₁.gpr t0 = s₀.gpr .x1 - BitVec.ofNat 64 18 := (o₁ _ (by decide)).trans t₁
+  replace rd₁ := rr₁.trans rd₁
+  replace wr₁ := ww₁.trans wr₁
+  replace f₁ : Frame [⟨b, 8 * keySlot⟩, savedRegion b] s₀.mem s₁.mem := by rw [mm₁]; exact f₁
+  replace m₁ : MasksOk s₁ := fun kv hkv => by
+    show s₁.mem.readW (wordAddr (s₁.gpr sb) kv.1) 64 = kv.2
+    rw [mm₁, o₁ _ (by decide)]; exact m₁ kv hkv
+  have g₃ : s₁.gpr .x3 = s₀.gpr .x30 := v₁.trans (g₁ _ (by decide) (by decide))
   have hk₁ : KeyPre s₁ b sched :=
     ⟨b₁, by rw [wr₁]; exact hwS, fitB, List.mem_append_left _ (by rw [rd₁]; exact hrK), fitK, dSS⟩
-  have x0₁ : s₁.gpr .x0 = sched := g₁ _ (by decide) (by decide)
-  have x2₁ : s₁.gpr .x2 = s₀.gpr .x2 := g₁ _ (by decide) (by decide)
+  have x0₁ : s₁.gpr .x0 = sched := (o₁ _ (by decide)).trans (g₁ _ (by decide) (by decide))
+  have x2₁ : s₁.gpr .x2 = s₀.gpr .x2 := (o₁ _ (by decide)).trans (g₁ _ (by decide) (by decide))
   have hz₁ : (s₁.gpr t0 == 0) = decide (R = 18) := by
     rw [t₁, show s₀.gpr .x1 = BitVec.ofNat 64 R by simp only [R, BitVec.ofNat_toNat, BitVec.setWidth_eq],
       VG.Offset.ofNat_sub_ofNat_beq (by omega_arith) (by decide)]
@@ -319,6 +331,11 @@ theorem prepareBody_wp {s₀ : State} (hrd : s₀.rd = [⟨s₀.gpr .x0, 272⟩]
     · have h' : s₀.gpr .x2 ≠ 0 := fun e => by rw [e] at h; exact absurd h (by decide)
       have : dirOf (s₀.gpr .x2) = .decrypt := by simp only [dirOf, h', ite_false]
       rw [this]; exact WP.mono (keys_wp .decrypt hg hz hk₁ x0₁ m₁) fun _ h => h.1
+  have l₂ : s₂.gpr .x3 = s₀.gpr .x30 :=
+    (k₂.regs _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans g₃
+  -- The return address back.
+  obtain ⟨s₂', e₂', v₂', o₂', m₂', rd₂', wr₂'⟩ := movR_ok s₂ .x30 .x3
+  refine WP.seq (WP.of_runBlock ⟨s₂', e₂', ?_⟩)
   have base₂ : s₂.gpr sb = b := k₂.pre.base
   have sv₂ : Saved s₀ b s₂.mem := fun i hi => by
     rw [← sv₁ i hi]
@@ -326,9 +343,10 @@ theorem prepareBody_wp {s₀ : State} (hrd : s₀.rd = [⟨s₀.gpr .x0, 272⟩]
     simp only [List.mem_singleton] at hr; subst hr
     exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [endSlot_eq, savedSlot_eq]; omega_arith)
       (by rw [savedSlot_eq]; omega_arith)
-  obtain ⟨s₃, e₃, rg₃, -, m₃, -, -⟩ := restore_ok (by rw [k₂.wr, wr₁]; exact hwS) base₂ sv₂
-  refine WP.of_runBlock ⟨s₃, e₃, rg₃, ?_⟩
-  rw [m₃]
+  obtain ⟨s₃, e₃, rg₃, o₃, m₃, -, -⟩ := restore_ok (s := s₂') (by rw [wr₂', k₂.wr, wr₁]; exact hwS)
+    ((o₂' _ (by decide)).trans base₂) (by rw [m₂']; exact sv₂)
+  refine WP.of_runBlock ⟨s₃, e₃, ⟨rg₃, (o₃ _ (by decide)).trans (v₂'.trans l₂)⟩, ?_⟩
+  rw [m₃, m₂']
   refine words_of_readyAt ⟨k₂.masks.at base₂, fun i hi => ?_⟩
   rw [hgR] at hi ⊢
   have := k₂.ent i hi
@@ -585,11 +603,11 @@ theorem prep_correct (s : State) (hs : prepAArch64.pre s) :
   have hl : 8 * slots ≤ (s.gpr .x4).toNat * 8 := by omega_using [hsz]
   have w := prepareBody_wp (s₀ := narrow s (s.gpr .x3)) hrd rfl
     (dSS.sub_right (Region.sub_prefix hl)) fitK (by show (s.gpr .x3).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz]) hR
-  obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) w
+  obtain ⟨t, s', he, ⟨h₁, h₃⟩, h₂⟩ := w
   have f := (Exec.regions he (by lit_decide)).2.2.2
   have he' := exec_widen hwr hl he
   refine ⟨t, s'.withRegions s.rd s.wr, he',
-    helperAbi_of he' (Exec.preservedV he' (by lit_decide)) h₁ (h₃ _ (by simp)), ?_, keeps_of_frame f fitW fun i hi => ?_⟩
+    helperAbi_of he' (Exec.preservedV he' (by lit_decide)) h₁ h₃, ?_, keeps_of_frame f fitW fun i hi => ?_⟩
   · refine holds_of_words ?_
     rw [← specDir_dirOf, ofSpecDir_specDir]
     exact h₂

@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Impl.Camellia.AArch64.Layers
-public import VerifiedGarbage.Impl.CallLink.AArch64
 
 /-!
 # Camellia, bitsliced, on AArch64: the subkeys and eight blocks
@@ -30,7 +29,7 @@ scratch buffer, so the public values stay in `x0`–`x4` throughout.
 
 namespace VG.Impl.Camellia.AArch64
 
-open VG.AArch64 VG.Impl.Aes.AArch64 VG.Impl
+open VG.AArch64 VG.Impl.Aes.AArch64
 
 inductive Dir | encrypt | decrypt
   deriving DecidableEq, Repr
@@ -44,8 +43,8 @@ def keyOne : List Instr :=
   toBs ++ (List.range 8).map (fun j => .str .x (q j) kp (8 * j)) ++
   ([.addImm .x kp kp 64] : List Instr)
 
-/-- A call of `keyOne`, the one copy of it, with the link kept in `x3`. -/
-def keyCall : Prog isa := CallLink.AArch64.viaReg .x3 "vg_camellia_prepare_key" (.block keyOne)
+/-- A call of `keyOne`, the one copy of it, which loses `x30`. -/
+def keyCall : Prog isa := .call "vg_camellia_prepare_key" (.block keyOne)
 
 /-- `kp := ` the table. -/
 def tableSetup : List Instr := [movR kp sb, .addImm .x kp kp (8 * keySlot)]

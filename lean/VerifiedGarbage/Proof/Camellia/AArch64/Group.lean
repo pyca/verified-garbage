@@ -291,11 +291,11 @@ structure KeyInv (s₀ : State) (b sched : Addr) (e₀ N : Nat) (wk : Nat → Na
   ent : ∀ i < e₀ + k, EntryOk s.mem b i (F i)
   masks : MasksOk s
   frame : Frame [⟨b, 8 * endSlot⟩] s₀.mem s.mem
-  regs : ∀ r, r ∉ layerWrites → r ≠ kp → r ≠ .x0 → r ≠ .x3 → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ∉ layerWrites → r ≠ kp → r ≠ .x0 → r ≠ .x30 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-private theorem keyLeaf : CallLink.Leaf [.x3] (.block keyOne) := ⟨by decide +kernel, by decide +kernel⟩
+private theorem keyLeaf : CallLink.Leaf [] (.block keyOne) := ⟨by decide +kernel, by decide +kernel⟩
 
 /-- `keyOne_step` within the construction of a table from `s₀`, by its call. -/
 theorem keyCall_wp {s₀ s : State} {b sched : Addr} {e w : Nat}
@@ -304,42 +304,36 @@ theorem keyCall_wp {s₀ s : State} {b sched : Addr} {e w : Nat}
     (hf : Frame [⟨b, 8 * endSlot⟩] s₀.mem s.mem) :
     WP isa keyCall s fun s' => KeyPre s' b sched ∧
       s'.gpr kp = b + BitVec.ofNat 64 (8 * keySlot + 64 * (e + 1)) ∧
-      (∀ r, r ∉ layerWrites → r ≠ kp → r ≠ .x3 → s'.gpr r = s.gpr r) ∧ s'.gpr t1 = s.gpr t1 ∧
+      (∀ r, r ∉ layerWrites → r ≠ kp → r ≠ .x30 → s'.gpr r = s.gpr r) ∧ s'.gpr t1 = s.gpr t1 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ MasksOk s' ∧ Frame [⟨b, 8 * endSlot⟩] s₀.mem s'.mem ∧
       EntryOk s'.mem b e (Spec.Camellia.wordAt s₀.mem (sched + BitVec.ofNat 64 (8 * w))) ∧
       (∀ i < 34, i ≠ e → ∀ j < 8, entryW s'.mem b i j = entryW s.mem b i j) := by
   -- The state the callee starts in.
-  let c := (s.write .x .x3 (s.gpr .x30)).callEntry
-  obtain cg : ∀ r, r ≠ .x3 → r ∉ linkRegs → c.gpr r = s.gpr r := fun r h h' =>
-    (State.callEntry_gpr _ h').trans (RegUpd.gpr_write_of_ne _ _ _ h)
+  let c := s.callEntry
+  obtain cg : ∀ r, r ∉ linkRegs → c.gpr r = s.gpr r := fun r h => State.callEntry_gpr _ h
   have cm : c.mem = s.mem := rfl
   have crd : c.rd = s.rd := rfl
   have cwr : c.wr = s.wr := rfl
-  have ckp := (cg kp (by decide) (by decide)).trans hkp
-  have cx0 := (cg .x0 (by decide) (by decide)).trans hx0
-  have ck : KeyPre c b sched := hk.congr (cg _ (by decide) (by decide)) crd cwr
+  have ckp := (cg kp (by decide)).trans hkp
+  have cx0 := (cg .x0 (by decide)).trans hx0
+  have ck : KeyPre c b sched := hk.congr (cg _ (by decide)) crd cwr
   obtain chm : MasksOk c := fun kv hkv => by
     show c.mem.readW (wordAddr (c.gpr sb) kv.1) 64 = kv.2
-    rw [cm, cg _ (by decide) (by decide)]; exact hm kv hkv
+    rw [cm, cg _ (by decide)]; exact hm kv hkv
   obtain ⟨u, e', k', o', t', rd', wr', m', f', E'⟩ := keyOne_step ck.base ck.scr ckp he
     (fun j hj => by rw [cx0]; exact ck.word (by omega_arith))
     (fun l hl j hj => by rw [cx0]; exact ck.wsep (by omega_arith) (by rw [slots_eq, keySlot_eq] at *; omega_arith)) chm
-  refine CallLink.viaReg_wp keyLeaf (by decide) (Q := fun x => u = x) (WP.of_runBlock ⟨u, e', rfl⟩) ?_
+  refine WP.mono (CallLink.WP.callLeaf keyLeaf (Q := fun x => u = x) (WP.of_runBlock ⟨u, e', rfl⟩)) ?_
   intro x hx
-  rw [← hx]
-  obtain g : ∀ r, r ≠ .x30 → (u.write .x .x30 (s.gpr .x30)).gpr r = u.gpr r := fun r hr =>
-    RegUpd.gpr_write_of_ne _ _ _ hr
-  refine ⟨ck.congr ((g _ (by decide)).trans (o' _ (by decide) (by decide))) rd' wr', ?_, fun r h1 h2 h3 => ?_, ?_,
+  rw [← hx.1]
+  refine ⟨ck.congr (o' _ (by decide) (by decide)) rd' wr', ?_, fun r h1 h2 h3 => ?_, ?_,
     rd', wr', fun kv hkv => ?_, ?_, ?_, fun i hi hie j hj => entryW_frame f' hi he hie hj⟩
-  · rw [g _ (by decide), k', ckp, addr_add,
+  · rw [k', ckp, addr_add,
       show 8 * keySlot + 64 * e + 64 = 8 * keySlot + 64 * (e + 1) by omega_arith]
-  · by_cases h30 : r = .x30
-    · subst h30; rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
-    · rw [g r h30, o' r h1 h2]
-      exact cg r h3 fun h => by revert h1 h30 h; cases r <;> decide
-  · rw [g _ (by decide), t', cg _ (by decide) (by decide)]
-  · show u.mem.readW (wordAddr ((u.write .x .x30 (s.gpr .x30)).gpr sb) kv.1) 64 = kv.2
-    rw [g _ (by decide)]; exact m' kv hkv
+  · rw [o' r h1 h2]
+    exact cg r (by revert h1 h3; cases r <;> decide)
+  · rw [t', cg _ (by decide)]
+  · exact m' kv hkv
   · refine hf.trans (f'.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -418,7 +412,7 @@ structure KeysPost (s₀ : State) (b sched : Addr) (g : Nat) (perm : Nat → Nat
     EntryOk s.mem b i (Spec.Camellia.wordAt s₀.mem (sched + BitVec.ofNat 64 (8 * perm i)))
   masks : MasksOk s
   frame : Frame [⟨b, 8 * endSlot⟩] s₀.mem s.mem
-  regs : ∀ r, r ∉ layerWrites → r ≠ kp → r ≠ .x0 → r ≠ .x3 → r ≠ .x4 → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ∉ layerWrites → r ≠ kp → r ≠ .x0 → r ≠ .x30 → r ≠ .x4 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
