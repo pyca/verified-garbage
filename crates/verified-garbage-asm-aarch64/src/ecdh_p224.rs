@@ -95,8 +95,13 @@ bl {vg_p224_check_point}
 cbnz x19, 21b
 .inst 0x4e181fdd
 bl {vg_p224_window}
-.inst 0x4e183fbe,0x4e081fdd
-bl {vg_p224_inv_mod_p}
+.inst 0x4e183fbe,0xf9402001,0xf9050401,0xf9402401,0xf9050801,0xf9402801,0xf9050c01,0xf9402c01
+.inst 0xf9051001,0xf9412001,0xf9051401,0xf9412401,0xf9051801,0xf9412801,0xf9051c01,0xf9412c01
+.inst 0xf9052001,0xd2800021,0xf2a00001,0xf2c00001,0xf2e00001,0xf9052401,0xd2800001,0xf2bfff81
+.inst 0xf2dfffc1,0xf2e00061,0xf9052801,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00081,0xf9052c01
+.inst 0xd2800001,0xf2bfff01,0xf2c00001,0xf2e00001,0xf9053001,0xd29fffe1,0xf2bfffe1,0xf2dfffe1
+.inst 0xf2ffffe1,0xf9053401,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0x4e081fdd,0x9108000e,0x910f800f
 bl {vg_p224_mul4_mod_p}
 .inst 0x4e083fbe,0xf902400c,0xf902440d,0xf9024808,0xf9024c09,0x4e081fdd,0x9112000e,0x9103000f
@@ -117,7 +122,7 @@ bl {vg_p224_mul4_mod_p}
 .p2align 6",
         vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
         vg_p224_window = sym super::ecdh_p224::vg_p224_window::vg_p224_window,
-        vg_p224_inv_mod_p = sym super::ec_p224::vg_p224_inv_mod_p::vg_p224_inv_mod_p,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p224_mul4_mod_p = sym super::ec_p224::vg_p224_mul4_mod_p::vg_p224_mul4_mod_p,
     )
 }

@@ -20,7 +20,7 @@ difference of the code reads its template rather than being built again. -/
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.AArch64.BrainpoolP512r1Literals
-open VG VG.Impl.Ecdsa.AArch64 VG.Impl.Mont.AArch64
+open VG VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Mont.AArch64
 
 materialize_template mulPT := mul brainpoolp512r1.MP'
 materialize_template addPT := add brainpoolp512r1.MP'
@@ -29,11 +29,8 @@ materialize_template mulNT := mul brainpoolp512r1.MN'
 materialize_template addNT := add brainpoolp512r1.MN'
 materialize_template subNT := sub brainpoolp512r1.MN'
 
-materialize_template mulPIT := mul { brainpoolp512r1.MP' with tmp := brainpoolp512r1.invTmp }
-materialize_template mulNIT := mul { brainpoolp512r1.MN' with tmp := brainpoolp512r1.invTmp }
-
-materialize_code invFnP := Cfg.invFn brainpoolp512r1 (Cfg.pPowI brainpoolp512r1)
-materialize_code invFnN := Cfg.invFn brainpoolp512r1 (Cfg.nPowI brainpoolp512r1)
+materialize_code invFnP := Cfg.invFn brainpoolp512r1 (InvCfg.inv (brainpoolp512r1.invS brainpoolp512r1.MP' brainpoolp512r1.C.p))
+materialize_code invFnN := Cfg.invFn brainpoolp512r1 (InvCfg.inv (brainpoolp512r1.invS brainpoolp512r1.MN' brainpoolp512r1.C.n))
 materialize_code pPow := Cfg.pPow brainpoolp512r1
 materialize_code nPow := Cfg.nPow brainpoolp512r1
 materialize_code mulFn := Cfg.mulFn brainpoolp512r1
