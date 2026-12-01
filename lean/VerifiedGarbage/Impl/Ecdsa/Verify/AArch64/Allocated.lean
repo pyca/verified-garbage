@@ -68,8 +68,11 @@ def points : Prog isa :=
 
 def inverseUpdate : List Instr := VerifyAllocatedCode.inverseUpdate
 
-def inverseBatch : Prog isa :=
+def inverseBatchInline : Prog isa :=
   .seq (.block p256.invN.batchStart) (.seq (.block pwords) (.block inverseUpdate))
+
+/-- A batch of divsteps, which the loop and the rare tenth batch share. -/
+def inverseBatch : Prog isa := .call "vg_p256_verify_inv_batch" (pointFn inverseBatchInline)
 
 def inverseNine : InvCfg :=
   let c := 2^45 * (2^256)^3 % p256.C.n
