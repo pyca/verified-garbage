@@ -474,7 +474,7 @@ end VG.Proof.Cast5.AArch64.Tbl
 /-!
 ## CAST5 on AArch64: one round on sixteen blocks
 
-`round_ok`: `round t up`, with `x5` at `Kmᵢ` in the subkeys, for a round `i`
+`round_ok`: `round`, with `x5` at `Kmᵢ` in the subkeys, for a round `i`
 leaves `R` in `A` and `L ^ f(R, Kmᵢ, Krᵢ)` in `B`, word by
 word, and moves `x5` to the next round's subkeys, `x7` bytes on.
 -/
