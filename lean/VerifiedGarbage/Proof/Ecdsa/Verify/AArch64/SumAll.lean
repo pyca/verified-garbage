@@ -95,7 +95,7 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
       exact sl_own c hc.n10 (key i hi).1 (key i hi).2
   obtain ⟨N, hN, eN, runN⟩ := formula_eq c
   rw [eN]
-  refine WP.seq (WP.mono (ofN_progs_ok (fun ops {_ _ _} hI hS hLo hR => fprogL_ok hL hAl hpR ops hI hS hLo hR)
+  refine WP.seq (WP.mono (ofN_progs_ok (fun ops {_ _ _} hI hS hLo hR => fprogL_ok (by decide) hL hAl hpR ops hI hS hLo hR)
     hN hA (fun x hx => ?_) hLow hI (fun x hx => hx)) fun s₁ ⟨k₁, I₁, t₁⟩ => ?_)
   · rw [show rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) =
       ([T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR).map c.sl from rfl] at hx

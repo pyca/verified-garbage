@@ -34,12 +34,12 @@ structure GeneralSumPost (K : CombCfg) (C : Curve) (b : Fin C.p) (base : Addr) (
       (tmv C K.M.n base s K.E.x) (tmv C K.M.n base s K.E.y) (tmv C K.M.n base s K.E.z)
 
 /-- `A = A + E` by the complete addition into `D`, then copied. -/
-theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (hL : CombLay K size)
+theorem generalSumCore_ok {f : Option String} {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (hL : CombLay K size)
     (hA : CombA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base)
     (hlt : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, wordsVal s.mem base x K.M.n < C.p)
     (hApart : RcbApart { K.S with b3 := K.neg } K.A K.E K.D) :
-    WP isa (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D)) (.block (copyPt K.M.n K.A K.D))) s
+    WP isa (.seq (fprogL f K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D)) (.block (copyPt K.M.n K.A K.D))) s
       (GeneralSumPost K C (tmv C K.M.n base s K.neg) base size s) := by
   have hn := hs.nowrap
   obtain hR : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, x ∈ combSlots K := by
@@ -54,9 +54,12 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
       or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl <;> comb_mem
-  obtain W := rcb_ok hL.lay hA.al hp hApart hSl (hA.low hSl) hI (fun x hx => hx)
+  rw [rcb_eq_rename]
+  obtain W := ofN_progs_ok (fun ops {_ _ _} hI hS hLo hR => fprogL_ok (f := f) (v := .v29) (l := 0) (by decide)
+    hL.lay hA.al hp ops hI hS hLo hR) rcbN_ok hApart hSl (hA.low hSl) hI (fun x hx => hx)
   refine WP.seq (WP.mono W fun s₁ h₁ => ?_)
-  obtain ⟨k₁, I₁, v₁, _⟩ := h₁
+  obtain ⟨k₁, I₁, v₁⟩ := h₁
+  replace v₁ := v₁.trans (rcbN_run _)
   have hnd := hL.nodup
   simp only [combWs, rcbW, List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons,
     List.not_mem_nil, or_false, not_or] at hnd
@@ -93,9 +96,6 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
   obtain dyax := hL.apart₂ (x := K.D.y) (y := K.A.x) (by comb_mem) (by comb_mem) (by nd_find hnd)
   obtain dzax := hL.apart₂ (x := K.D.z) (y := K.A.x) (by comb_mem) (by comb_mem) (by nd_find hnd)
   obtain dzay := hL.apart₂ (x := K.D.z) (y := K.A.y) (by comb_mem) (by comb_mem) (by nd_find hnd)
-  obtain hDx : K.D.x ∈ rcbW { K.S with b3 := K.neg } K.D ++ rcbR { K.S with b3 := K.neg } K.A K.E := by simp [rcbW]
-  obtain hDy : K.D.y ∈ rcbW { K.S with b3 := K.neg } K.D ++ rcbR { K.S with b3 := K.neg } K.A K.E := by simp [rcbW]
-  obtain hDz : K.D.z ∈ rcbW { K.S with b3 := K.neg } K.D ++ rcbR { K.S with b3 := K.neg } K.A K.E := by simp [rcbW]
   obtain bAx := b64 K.A.x (by comb_mem)
   obtain bAy := b64 K.A.y (by comb_mem)
   obtain bAz := b64 K.A.z (by comb_mem)
@@ -120,22 +120,22 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
-    · rw [wx]; exact I₁.lt _ hDx
-    · rw [wy]; exact I₁.lt _ hDy
-    · rw [wz]; exact I₁.lt _ hDz
-  · rw [← v₁]
+    · rw [wx]; exact I₁.lt _ (by simp)
+    · rw [wy]; exact I₁.lt _ (by simp)
+    · rw [wz]; exact I₁.lt _ (by simp)
+  · refine Eq.trans ?_ v₁
     show (toM _ _ _, toM _ _ _, toM _ _ _) = _
-    rw [wx, wy, wz, I₁.val _ hDx, I₁.val _ hDy, I₁.val _ hDz]
+    rw [wx, wy, wz, I₁.val _ (by simp : K.D.x ∈ [K.D.x, K.D.y, K.D.z] ++ _), I₁.val _ (by simp : K.D.y ∈ [K.D.x, K.D.y, K.D.z] ++ _), I₁.val _ (by simp : K.D.z ∈ [K.D.x, K.D.y, K.D.z] ++ _)]
 
 
 /-- Refresh `3b` in the negation scratch, then add with the general formula. -/
-theorem generalSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat}
+theorem generalSum_ok {f : Option String} {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat}
     (hL : CombLay K size) (hA : CombA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hb : b < C.p)
     {s : State} (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base)
     (hlt : ∀ x ∈ rcbR K.S K.A K.E, wordsVal s.mem base x K.M.n < C.p) :
     WP isa (.seq (.block (setConst K.M.n K.neg b))
-      (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D))
+      (.seq (fprogL f K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D))
         (.block (copyPt K.M.n K.A K.D)))) s
       (GeneralSumPost K C (toM C.p (2 ^ (64 * K.M.n)) b) base size s) := by
   have hn := hs.nowrap
@@ -224,7 +224,7 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass Spec.Weierstrass
 open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
 
 /-- An iteration. -/
-theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+theorem generalStep_ok {f : Option String} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
     (b3 : Nat) (hb : b3 < C.p) (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b))
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
@@ -232,7 +232,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j) :
-    WP isa (K.generalStep b3) s fun s' =>
+    WP isa (K.generalStep b3 f) s fun s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
         s'.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
   have hn := hI.scr.nowrap
@@ -362,14 +362,14 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
 
 /-- `[k]G` into `A`, for `k < 2^kbytes` whose bits are the table at `K.bits`;
 only `tcombClob` and `tcombW` change. -/
-theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+theorem generalComb_ok {f : Option String} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
     (b3 : Nat) (hb : b3 < C.p) (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b))
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
-    WP isa (K.generalComb b3) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
+    WP isa (K.generalComb b3 f) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
       ModOkA K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)

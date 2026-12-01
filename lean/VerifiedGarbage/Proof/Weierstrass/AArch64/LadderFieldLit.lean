@@ -7,7 +7,7 @@ meta import VerifiedGarbage.Impl.Weierstrass.AArch64
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 
-/-! Literals of the shared inline products of the four Brainpool ladders. -/
+/-! Literals of the shared inline products of the three Brainpool ladders. -/
 
 @[expose] public section
 namespace VG.Proof.Weierstrass.AArch64.LadderFieldLit
@@ -42,11 +42,4 @@ materialize_code field2_3 := ladderFieldBody 2 3
 materialize_code field2_4 := ladderFieldBody 2 4
 materialize_code field2_5 := ladderFieldBody 2 5
 materialize_code field2_6 := ladderFieldBody 2 6
-materialize_code field3_0 := ladderFieldBody 3 0
-materialize_code field3_1 := ladderFieldBody 3 1
-materialize_code field3_2 := ladderFieldBody 3 2
-materialize_code field3_3 := ladderFieldBody 3 3
-materialize_code field3_4 := ladderFieldBody 3 4
-materialize_code field3_5 := ladderFieldBody 3 5
-materialize_code field3_6 := ladderFieldBody 3 6
 end VG.Proof.Weierstrass.AArch64.LadderFieldLit

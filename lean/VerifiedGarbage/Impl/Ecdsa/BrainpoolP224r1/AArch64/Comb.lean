@@ -24,7 +24,7 @@ def combCfg : Cfg := { brainpoolp224r1 with
 
 def b3 : Nat := combCfg.mont (3 * combCfg.C.b)
 
-def comb : Prog isa := combCfg.combCfg.generalComb b3
+def comb : Prog isa := combCfg.combCfg.generalComb b3 (Mont.regsName combCfg.n combCfg.C.p)
 
 def signComb : Prog isa := combCfg.signWith comb
 

@@ -40,10 +40,10 @@ def opCode (M : Mod) : FOp → List Instr
   | .add o a b => if P521.supported M then Mont.AArch64.P521.add o a b else Mont.AArch64.add M o a b
   | .sub o a b => if P521.supported M then Mont.AArch64.P521.sub o a b else Mont.AArch64.sub M o a b
 
-/-- The general Brainpool ladders' existing inline Montgomery layouts. -/
+/-- The existing inline Montgomery layouts of the general Brainpool ladders of more than four
+words. -/
 def ladderFieldParams : List (Nat × Nat × Nat) :=
-  [(8, 192, 9483228555485245381), (4, 128, 14314504021056784825),
-   (5, 144, 4404128606415658601), (6, 4048, 11128018014536910885)]
+  [(8, 192, 9483228555485245381), (5, 144, 4404128606415658601), (6, 4048, 11128018014536910885)]
 
 def ladderFieldMod (p : Nat) : Mod :=
   let args := ladderFieldParams.getD p (0, 0, 0)
@@ -63,7 +63,6 @@ def ladderFieldBody (p i : Nat) : Prog isa := .block (opCode (ladderFieldMod p) 
 def ladderFieldName (p i : Nat) : String :=
   let names :=
     [["vg_brainpoolp512r1_ladder_field_0", "vg_brainpoolp512r1_ladder_field_1", "vg_brainpoolp512r1_ladder_field_2", "vg_brainpoolp512r1_ladder_field_3", "vg_brainpoolp512r1_ladder_field_4", "vg_brainpoolp512r1_ladder_field_5", "vg_brainpoolp512r1_ladder_field_6"],
-     ["vg_brainpoolp256r1_ladder_field_0", "vg_brainpoolp256r1_ladder_field_1", "vg_brainpoolp256r1_ladder_field_2", "vg_brainpoolp256r1_ladder_field_3", "vg_brainpoolp256r1_ladder_field_4", "vg_brainpoolp256r1_ladder_field_5", "vg_brainpoolp256r1_ladder_field_6"],
      ["vg_brainpoolp320r1_ladder_field_0", "vg_brainpoolp320r1_ladder_field_1", "vg_brainpoolp320r1_ladder_field_2", "vg_brainpoolp320r1_ladder_field_3", "vg_brainpoolp320r1_ladder_field_4", "vg_brainpoolp320r1_ladder_field_5", "vg_brainpoolp320r1_ladder_field_6"],
      ["vg_brainpoolp384r1_ladder_field_0", "vg_brainpoolp384r1_ladder_field_1", "vg_brainpoolp384r1_ladder_field_2", "vg_brainpoolp384r1_ladder_field_3", "vg_brainpoolp384r1_ladder_field_4", "vg_brainpoolp384r1_ladder_field_5", "vg_brainpoolp384r1_ladder_field_6"]]
   (names.getD p []).getD i "vg_brainpoolp512r1_ladder_field_0"
@@ -81,7 +80,7 @@ def ladderFieldLayout (M : Mod) (p : Nat) : Bool :=
   (match M.red with | .general => true | .friendly _ => false) &&
   M.tight && !M.adx && !M.sparse && !M.inl && !M.fnN && M.fnMod.isNone && M.fn.isNone
 
-def ladderProfile? (M : Mod) : Option Nat := (List.range 4).find? (ladderFieldLayout M)
+def ladderProfile? (M : Mod) : Option Nat := (List.range 3).find? (ladderFieldLayout M)
 
 def sameLadderField (op : FOp) (p i : Nat) : Bool :=
   let args := (ladderFieldArgs p).getD i (0, 0, 0)
@@ -186,13 +185,13 @@ def regsFit (M : Mod) (ops : List FOp) : Bool :=
     | _ => true
 
 /-- `fprogB`, or, where the function `f` for products of four words is given, with calls of it
-for its products, around which the link is kept in `v29` once. -/
-def fprogL (f : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
+for its products, around which the link is kept in lane `l` of `v` once. -/
+def fprogL (f : Option String) (M : Mod) (ops : List FOp) (v : VReg := .v29) (l : Nat := 0) : Prog isa :=
   match f with
   | some f =>
     if regsFit M ops then
-      .seq (.block [.vop (.ins .d2 .v29 0 .x30)])
-        (.seq (progs (ops.map (opProgL f M))) (.block [.umov .x .x30 .v29 0]))
+      .seq (.block [.vop (.ins .d2 v l .x30)])
+        (.seq (progs (ops.map (opProgL f M))) (.block [.umov .x .x30 v l]))
     else fprogB M ops
   | none => fprogB M ops
 
@@ -220,18 +219,25 @@ def bitMask (d : Nat) : List Instr :=
 /-- `x19 -= 1`. -/
 def decCounter : Instr := .subImm .x .x19 .x19 1
 
+/-- A formula of the ladder: its products calls of `f`, if it is given, the link above the lane
+that the ladder's callers keep theirs in. -/
+def ladProg (f : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
+  match f with
+  | some f => fprogL (some f) M ops .v31 1
+  | none => fprogB M ops true
+
 /-- One iteration of the ladder, for the bit `t = x19 - 1`: `D = R + R`,
 `T = D + G` (for `a0`, by the formulas for `a = 0` and an affine `G`,
 `ladDblOps`), then `R = T` if bit `t` is set, else `D`. -/
-def ladderBody (L : LadderCfg) (a0 : Bool := false) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (fprogB L.M (ladDblOps L a0) true) <|
-    .seq (fprogB L.M (ladAddOps L a0) true) <|
+def ladderBody (L : LadderCfg) (a0 : Bool := false) (f : Option String := none) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (ladProg f L.M (ladDblOps L a0)) <|
+    .seq (ladProg f L.M (ladAddOps L a0)) <|
     .block (bitMask L.bits ++ selPt L.M.n L.R L.D L.T)
 
 /-- The ladder over the bits `nbits - 1` down to 0, from `R` as set up by the
 caller (the point at infinity). -/
-def ladder (L : LadderCfg) (a0 : Bool := false) : Prog isa :=
-  .seq (.block [.movz .x .x19 (BitVec.ofNat 16 L.nbits) 0]) (.loop (ladderBody L a0) (.nonzero .x .x19))
+def ladder (L : LadderCfg) (a0 : Bool := false) (f : Option String := none) : Prog isa :=
+  .seq (.block [.movz .x .x19 (BitVec.ofNat 16 L.nbits) 0]) (.loop (ladderBody L a0 f) (.nonzero .x .x19))
 
 /-- `x2` all ones iff `x1 = 0` (below 1), with `x7 = 0`, through `x5` and `x16`. -/
 def isZeroMask : List Instr := [.movz .x .x5 1 0, .subs .x .x16 .x1 .x5, .sbc .x .x2 .x7 .x7]

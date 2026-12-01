@@ -14,16 +14,16 @@ namespace VG.Impl.Weierstrass.AArch64.TCombCfg
 
 open VG VG.AArch64 VG.Impl.Weierstrass
 
-def generalSum (K : TCombCfg) (b3 : Nat) : Prog isa :=
+def generalSum (K : TCombCfg) (b3 : Nat) (f : Option String := none) : Prog isa :=
   .seq (.block (setConst K.M.n K.neg b3))
-    (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D))
+    (.seq (fprogL f K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D))
       (.block (copyPt K.M.n K.A K.D)))
 
-def generalStep (K : TCombCfg) (b3 : Nat) : Prog isa :=
+def generalStep (K : TCombCfg) (b3 : Nat) (f : Option String := none) : Prog isa :=
   .seq (.block (decCounter :: K.digit ++ K.select))
-    (.seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) (K.generalSum b3))
+    (.seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) (K.generalSum b3 f))
 
-def generalComb (K : TCombCfg) (b3 : Nat) : Prog isa :=
-  .seq (.block K.init) (.loop (K.generalStep b3) (.nonzero .x .x19))
+def generalComb (K : TCombCfg) (b3 : Nat) (f : Option String := none) : Prog isa :=
+  .seq (.block K.init) (.loop (K.generalStep b3 f) (.nonzero .x .x19))
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg
