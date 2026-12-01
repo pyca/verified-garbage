@@ -1147,6 +1147,68 @@ theorem bulkPad_otherV (sve : Bool) :
   · show Stitch.bulkPadNeon.allInstrs _ = true; lit_decide
   · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide
 
+/-- `PadPre` holds where a call's code starts. -/
+theorem padPre_linked {v : VReg} {w t : State} (h : Stitch.PadPre w) (ht : Linked v w t) : Stitch.PadPre t := by
+  obtain ⟨x0, x1, x3, x27⟩ : t.gpr .x0 = w.gpr .x0 ∧ t.gpr .x1 = w.gpr .x1 ∧ t.gpr .x3 = w.gpr .x3 ∧
+      t.gpr .x27 = w.gpr .x27 :=
+    ⟨ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide)⟩
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁⟩ := h
+  simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
+    VG.Proof.ChaCha20.AArch64.Mixed8.dr] at h₆ h₇ h₈ h₁₁
+  constructor <;> simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
+    VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, x27, ht.rd, ht.wr] <;> with_reducible assumption
+
+/-- `Padded` from a state before a call, whatever `x30` is. -/
+theorem padded_link {v : VReg} (h8 : v ≠ .v8) (h9 : v ≠ .v9) {R a : Nat} {w t u : State}
+    (ht : Linked v w t) (h : Stitch.Padded R a t u)
+    (x : BitVec 64) : Stitch.Padded R a w (u.write .x .x30 x) := by
+  have g (r : Reg) (hr : r ≠ .x30) : (u.write .x .x30 x).gpr r = u.gpr r := RegUpd.gpr_write_of_ne _ _ _ hr
+  obtain ⟨x0, x1, x3, x27⟩ : t.gpr .x0 = w.gpr .x0 ∧ t.gpr .x1 = w.gpr .x1 ∧ t.gpr .x3 = w.gpr .x3 ∧
+      t.gpr .x27 = w.gpr .x27 :=
+    ⟨ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide)⟩
+  have hs : VG.Proof.ChaCha20.AArch64.Mixed8.source t = VG.Proof.ChaCha20.AArch64.Mixed8.source w := by
+    simp only [VG.Proof.ChaCha20.AArch64.Mixed8.source, x0, ht.mem]
+  exact {
+    x0 := ((g _ (by decide)).trans h.x0).trans x0
+    x1 := ((g _ (by decide)).trans h.x1).trans x1
+    x2 := ((g _ (by decide)).trans h.x2).trans (ht.gpr _ (by decide))
+    x3 := ((g _ (by decide)).trans h.x3).trans x3
+    cs := fun r hr hn => ((g r (by rintro rfl; exact hn (by decide))).trans (h.cs r hr hn)).trans
+      (ht.gpr r (preserved_not_link r hr (by rintro rfl; exact hn (by decide))))
+    v8 := h.v8.trans (ht.vec _ h8.symm)
+    v9 := h.v9.trans (ht.vec _ h9.symm)
+    rd := h.rd.trans ht.rd
+    wr := h.wr.trans ht.wr
+    sp := h.sp.trans ht.sp
+    cnt := by
+      have e := h.cnt
+      rw [hs] at e
+      simp only [VG.Proof.ChaCha20.AArch64.Mixed8.source, g .x0 (by decide)] at e ⊢
+      exact e
+    data := by have e := h.data; rw [hs] at e; simp only [x1, ht.mem] at e; exact e
+    frame := by
+      have e := h.frame
+      simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
+        VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, ht.mem] at e ⊢
+      exact e
+    acc := by
+      have e := h.acc
+      simp only [x27, ht.mem] at e
+      exact Stitch.Acc.of e (fun r hr => g r (by revert r; decide)) rfl }
+
+/-- `bulkPad_ok` of the call, with the vector registers it keeps. -/
+theorem bulkPadCall_ok {sve : Bool} {R a : Nat} {w : State} (hp : Stitch.PadPre w) (ha : Stitch.Acc R a w) :
+    WP isa (Stitch.bulkPadCall sve) w fun u => Stitch.Padded R a w u ∧
+      ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → (u.v r).extractLsb' 0 64 = (w.v r).extractLsb' 0 64 :=
+  wp_linkCall (P := fun t u => Stitch.Padded R a t u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → u.v r = t.v r)
+    (by cases sve
+        · show Stitch.bulkPadNeon.allInstrs _ = true; lit_decide
+        · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide)
+    (fun t ht => WP.otherV (Stitch.bulkPad_ok (sve := sve) t (padPre_linked hp ht)
+      (ha.of (fun r hr => ht.gpr r (by revert r; decide)) ht.mem)) (bulkPad_otherV sve))
+    fun t u x ht ⟨hu, hv⟩ => ⟨padded_link (by decide) (by decide) ht hu x, fun r hr h8 h9 => by
+      rw [← ht.low r, ← hv r hr h8 h9]; rfl⟩
+
 /-- `bulkPad`'s precondition, after `args` and `polyIn`. -/
 theorem padPre_of {s₀ s : State} (hp : APre false s₀) (h449 : 449 ≤ L s₀) (h511 : L s₀ ≤ 511)
     (hx0 : s.gpr .x0 = off (cx s₀) 64) (hx1 : s.gpr .x1 = off (cx s₀) (256 + L s₀))
@@ -1198,7 +1260,7 @@ theorem crypt_ok (sve : Bool) {s₀ : State} (hp : APre false s₀) (h449 : 449 
     (hst : stateAt s.mem (off (cx s₀) 64) = initState (K s₀) 0 (N s₀))
     {key msg : List Byte} (hr : Repr s.mem (off (cx s₀) 448) key msg)
     {rest : Prog isa} {Q : State → Prop} (k : ∀ u, Crypted s₀ s key msg u → WP isa rest u Q) :
-    WP isa (.seq (.block (zero ++ args ++ polyIn ++ [mov .x27 .x2, .add .x .x2 .x2 .x28])) (.seq (Stitch.bulkPad sve)
+    WP isa (.seq (.block (zero ++ args ++ polyIn ++ [mov .x27 .x2, .add .x .x2 .x2 .x28])) (.seq (Stitch.bulkPadCall sve)
       (.seq (.block (out ++ recover)) rest))) s Q := by
   obtain hL' : L s₀ ≤ 2 ^ 64 := Nat.le_of_lt (s₀.gpr .x5).isLt
   refine WP.seq (WP.block_append (WP.block_append (WP.block_append (WP.mono (zero_ok hp h.x21 h.wr)
@@ -1235,7 +1297,7 @@ theorem crypt_ok (sve : Bool) {s₀ : State} (hp : APre false s₀) (h449 : 449 
   obtain pre : Stitch.PadPre s₆ := padPre_of hp h449 h511 x0₆ x1₆ x27₆ x3₆ (rd₆.trans i₅.rd)
     (wr₆.trans i₅.wr)
   -- The chunk.
-  refine WP.seq ((WP.otherV (Stitch.bulkPad_ok (sve := sve) s₆ pre ha) (bulkPad_otherV sve)).mono
+  refine WP.seq ((bulkPadCall_ok (sve := sve) pre ha).mono
     fun s₇ ⟨hB, ov₇⟩ => ?_)
   -- `polyOut` and `recover`.
   obtain x27₇ : s₇.gpr .x27 = dp s₀ := by rw [hB.cs _ (by decide) (by decide), x27₆]
@@ -1377,11 +1439,11 @@ theorem crypt_ok (sve : Bool) {s₀ : State} (hp : APre false s₀) (h449 : 449 
         simp only [List.mem_singleton] at hr; subst hr; exact data_ctx hp (by lit_omega)) (by omega_arith),
       prefix_frame k₄.frame (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact data_ctx hp (by lit_omega)) (by omega_arith)]
-  · have e7 : s₇.v r = s₆.v r := by
+  · have e7 : (s₇.v r).extractLsb' 0 64 = (s₆.v r).extractLsb' 0 64 := by
       by_cases h8 : r = .v8
-      · subst h8; exact hB.v8
+      · subst h8; rw [hB.v8]
       by_cases h9 : r = .v9
-      · subst h9; exact hB.v9
+      · subst h9; rw [hB.v9]
       exact ov₇ r hr h8 h9
     rw [v₉ r hr, vv₈, e7, v₆]
     exact (v₅ r hr).trans (v₄ r hr)

@@ -41,6 +41,7 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Xor
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.AArch64.Stitch.Bulk
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Backends
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Xor
+import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
 import VerifiedGarbage.Proof.Framework.Bswap
@@ -511,6 +512,60 @@ theorem WP.otherV {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c 
   exact ⟨t, u, he, hq, fun r hr h8 h9 => Exec.vec (fun i hi =>
     VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV_ne (List.all_eq_true.mp
       ((Code.allInstrs_eq _ c) ▸ hc) i hi) hr h8 h9) he⟩
+
+/-- What `Stitch.linkCall` runs its code from: the state before the call, but
+for the registers a call writes and the high lane of `v`. -/
+structure Linked (v : VReg) (w t : State) : Prop where
+  gpr : ∀ r, r ∉ linkRegs → t.gpr r = w.gpr r
+  mem : t.mem = w.mem
+  rd : t.rd = w.rd
+  wr : t.wr = w.wr
+  sp : t.sp = w.sp
+  low : ∀ r, (t.v r).extractLsb' 0 64 = (w.v r).extractLsb' 0 64
+  vec : ∀ r, r ≠ v → t.v r = w.v r
+
+/-- `Stitch.linkCall`, from the run of the code it calls, which does not write
+`v`, and whose postcondition is then used of a state whose `x30` is another. -/
+theorem wp_linkCall {v : VReg} {n : String} {c : Prog isa} {w : State} {P : State → State → Prop}
+    {Q : State → Prop} (hn : c.allInstrs (fun i => vdstOf i != some v) = true)
+    (h : ∀ t, Linked v w t → WP isa c t (P t))
+    (hQ : ∀ t u x, Linked v w t → P t u → Q (u.write .x .x30 x)) : WP isa (Stitch.linkCall v n c) w Q := by
+  suffices h : WP isa (.seq (.block [.vop (.ins .d2 v 1 .x30)]) (.seq c (.block [.umov .x .x30 v 1]))) w.callEntry
+      (fun z => isa.ret w.callEntry z = some z ∧ Q z) by
+    obtain ⟨tr, z, run, ret, ok⟩ := h
+    exact ⟨_, z, Exec.call (call_callEntry w) run ret, ok⟩
+  refine WP.seq (WP.block_cons_iff.mpr ⟨_, exec_ins (l := 1) (by decide), WP.block_nil ?_⟩)
+  let t := w.callEntry.setV v (setLane (w.callEntry.v v) 64 1 (w.callEntry.gpr .x30))
+  have lane (u : VReg) (l : Nat) (hl : l < 2) (hu : u ≠ v ∨ l ≠ 1) : laneOf t u l = laneOf w u l := by
+    rw [laneOf_setV]
+    split
+    · rename_i e
+      subst e
+      rw [extract_setLane64 _ _ (by decide) hl]
+      simp only [(hu.resolve_left (fun h => h rfl)).symm, ↓reduceIte]
+      rfl
+    · rfl
+  have link : Linked v w t := by
+    refine ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, fun r => lane r 0 (by decide) (.inr (by decide)), fun r hr => ?_⟩
+    · exact (congrFun (RegUpd.gpr_setV ..) r).trans (State.callEntry_gpr w hr)
+    · exact RegUpd.mem_setV ..
+    · exact RegUpd.rd_setV ..
+    · exact RegUpd.wr_setV ..
+    · exact RegUpd.sp_setV ..
+    · exact (RegUpd.v_setV ..).trans (ite_eq_right hr)
+  obtain ⟨tr, u, run, hu⟩ := h t link
+  rw [Code.allInstrs_eq] at hn
+  have hv : u.v v = t.v v := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hn i hi) run
+  have e : laneOf u v 1 = w.callEntry.gpr .x30 := by
+    show (u.v v).extractLsb' (64 * 1) 64 = _
+    rw [hv, RegUpd.v_setV_self]
+    exact (extract_setLane64 (i := 1) (j := 1) _ _ (by decide) (by decide)).trans rfl
+  have back : WP isa (.block [.umov .x .x30 v 1]) u (fun z => isa.ret w.callEntry z = some z ∧ Q z) :=
+    WP.block_cons_iff.mpr ⟨_, exec_umov (l := 1) (by decide), WP.block_nil
+      ⟨by simp only [isa, VG.AArch64.ret, RegUpd.gpr_write_self, e, BitVec.setWidth_eq,
+        ↓reduceIte], hQ t u _ link hu⟩⟩
+  obtain ⟨_, z, e', hz⟩ := back
+  exact ⟨_, z, Exec.seq run e', hz⟩
 
 theorem bulk_otherV (sve enc : Bool) :
     (Stitch.bulk sve enc).allInstrs VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV = true := by
@@ -1058,6 +1113,53 @@ theorem cryptStitched_ok (enc : Bool) (he : enc = false) {s₀ : State} (hp : AP
     exact (long_crypted enc hp E x0₂ x1₂ x2₂ x3₂ k₂ m₂ v₂
       (by have := of_decide_eq_false hs; omega_using [this])).mono fun _ ⟨T, _, hc⟩ => ⟨T, hc⟩
 
+/-- `Entry` holds where a call's code starts. -/
+theorem Entry.linked {enc : Bool} {v : VReg} {o : Nat} {s₀ s w t : State} {key msg : List Byte}
+    (E : Entry enc o s₀ s key msg w) (h : Linked v w t) : Entry enc o s₀ s key msg t where
+  inv :=
+    { x21 := (h.gpr _ (by decide)).trans E.inv.x21
+      un := fun r hr => (h.gpr r (by revert r; decide)).trans (E.inv.un r hr)
+      sp := h.sp.trans E.inv.sp
+      rd := h.rd.trans E.inv.rd
+      wr := h.wr.trans E.inv.wr
+      saved := h.mem.symm ▸ E.inv.saved
+      frame := h.mem.symm ▸ E.inv.frame }
+  o64 := E.o64
+  le := E.le
+  x22 := (h.gpr _ (by decide)).trans E.x22
+  x23 := (h.gpr _ (by decide)).trans E.x23
+  st := h.mem.symm ▸ E.st
+  data := h.mem.symm ▸ E.data
+  out := h.mem.symm ▸ E.out
+  mac := h.mem.symm ▸ E.mac
+  vec := fun r hr => (h.low r).trans (E.vec r hr)
+
+/-- `Crypted` holds whatever `x30` is. -/
+theorem Crypted.link {o : Nat} {s₀ s w t : State} {key msg : List Byte} {T : Nat} {u : State}
+    (hc : Crypted false o s₀ s t key msg T u) (hm : t.mem = w.mem) (x : BitVec 64) :
+    Crypted false o s₀ s w key msg T (u.write .x .x30 x) := by
+  have g (r : Reg) (hr : r ≠ .x30) : (u.write .x .x30 x).gpr r = u.gpr r := RegUpd.gpr_write_of_ne _ _ _ hr
+  exact { hc with
+    inv := { hc.inv with
+      x21 := (g _ (by decide)).trans hc.inv.x21
+      un := fun r hr => (g r (by revert r; decide)).trans (hc.inv.un r hr) }
+    x0 := (g _ (by decide)).trans hc.x0
+    x1 := (g _ (by decide)).trans hc.x1
+    x2 := (g _ (by decide)).trans hc.x2
+    x3 := (g _ (by decide)).trans hc.x3
+    x22 := (g _ (by decide)).trans hc.x22
+    x23 := (g _ (by decide)).trans hc.x23
+    frame := hm ▸ hc.frame }
+
+/-- `cryptStitched_ok` of the call that decrypts. -/
+theorem cryptStitchedOpenCall_ok {s₀ : State} (hp : APre false s₀) {o : Nat} {s w : State} {key msg : List Byte}
+    (E : Entry false o s₀ s key msg w) :
+    WP isa (cryptStitchedOpenCall sve) w fun u => ∃ T, Crypted false o s₀ s w key msg T u :=
+  wp_linkCall (by cases sve <;> simp only [cryptStitched, afterBulk, Bool.false_eq_true, ite_false] <;> lit_decide)
+    (P := fun t u => ∃ T, Crypted false o s₀ s t key msg T u)
+    (fun _ ht => cryptStitched_ok (sve := sve) false rfl hp (E.linked ht))
+    fun _ _ x ht ⟨T, hc⟩ => ⟨T, hc.link ht.mem x⟩
+
 /-! ## When encrypting -/
 
 /-- What `cryptStitched` leaves when encrypting, from `s`: the data's first `P`
@@ -1084,6 +1186,23 @@ structure Sealed (s₀ s w : State) (key msg : List Byte) (P A : Nat) (u : State
   frame : Frame [sub s₀ 64 408, sub s₀ 32 16, dR s₀] w.mem u.mem
   mac : Repr u.mem (off (cx s₀) 448) key (msg ++ bytesAt u.mem (dp s₀) A)
   vec : ∀ r ∈ preservedV, (u.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
+
+/-- `Sealed` holds whatever `x30` is. -/
+theorem Sealed.link {s₀ s w t : State} {key msg : List Byte} {P A : Nat} {u : State}
+    (hu : Sealed s₀ s t key msg P A u) (hm : t.mem = w.mem) (x : BitVec 64) :
+    Sealed s₀ s w key msg P A (u.write .x .x30 x) := by
+  have g (r : Reg) (hr : r ≠ .x30) : (u.write .x .x30 x).gpr r = u.gpr r := RegUpd.gpr_write_of_ne _ _ _ hr
+  exact { hu with
+    inv := { hu.inv with
+      x21 := (g _ (by decide)).trans hu.inv.x21
+      un := fun r hr => (g r (by revert r; decide)).trans (hu.inv.un r hr) }
+    x0 := (g _ (by decide)).trans hu.x0
+    x1 := (g _ (by decide)).trans hu.x1
+    x2 := (g _ (by decide)).trans hu.x2
+    x3 := (g _ (by decide)).trans hu.x3
+    x22 := (g _ (by decide)).trans hu.x22
+    x23 := (g _ (by decide)).trans hu.x23
+    frame := hm ▸ hu.frame }
 
 theorem Crypted.sealed {s₀ s w : State} {key msg : List Byte} {o T : Nat} {u : State}
     (h : Crypted true o s₀ s w key msg T u) (ho : o % 64 = 0) :
