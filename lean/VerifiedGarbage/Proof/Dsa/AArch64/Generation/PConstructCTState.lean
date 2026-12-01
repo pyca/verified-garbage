@@ -83,12 +83,12 @@ namespace VG.Proof.Dsa.AArch64.Generation
 open VG VG.AArch64 VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 
 theorem seedAdd20_ct {α : Type} {Φ : α → State → Prop} (hp : Pins Φ [.x1, .x2]) :
-    RelCT isa (Two Φ) (Impl.Dsa.AArch64.Generation.seedAdd 20) (fun _ _ => True) :=
-  two_taint _ hp (by taint_decide)
+    RelCT isa (Two Φ) (Impl.Dsa.AArch64.Generation.seedAddCall 20) (fun _ _ => True) :=
+  RelCT.of_inlK lanes seedAdd20_inl seedAdd20_ok (two_taint _ hp (by taint_decide))
 
 theorem seedAdd32_ct {α : Type} {Φ : α → State → Prop} (hp : Pins Φ [.x1, .x2]) :
-    RelCT isa (Two Φ) (Impl.Dsa.AArch64.Generation.seedAdd 32) (fun _ _ => True) :=
-  two_taint _ hp (by taint_decide)
+    RelCT isa (Two Φ) (Impl.Dsa.AArch64.Generation.seedAddCall 32) (fun _ _ => True) :=
+  RelCT.of_inlK lanes seedAdd32_inl seedAdd32_ok (two_taint _ hp (by taint_decide))
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -154,7 +154,7 @@ theorem seedInputArgs_ct (H : Spec.Mgf1.Hash) (k j : Nat) (hj : j < 4096) :
 
 theorem wrappedSeed_label {k j : Nat} {H : Spec.Mgf1.Hash} {p : PHashPublic} {s : State}
     (hj : j ≤ p.plan.count) (h : PSeedReady H k j p s) :
-    WP isa (Impl.Dsa.AArch64.Generation.seedAdd p.plan.len) s (fun t => ∃ V W, Lay t p.plan.F p.plan.S ∧ Rep t.mem p.plan.F p.plan.S V W ∧
+    WP isa (Impl.Dsa.AArch64.Generation.seedAddCall p.plan.len) s (fun t => ∃ V W, Lay t p.plan.F p.plan.S ∧ Rep t.mem p.plan.F p.plan.S V W ∧
       LabAt t p.plan.F p.plan.S W p.plan.wrapped p.plan.len) := by
   obtain ⟨⟨W, hw, hs⟩, hsi, hdi, hax⟩ := h
   have plen := p.plan.size.2.1
@@ -165,7 +165,7 @@ theorem wrappedSeed_label {k j : Nat} {H : Spec.Mgf1.Hash} {p : PHashPublic} {s 
     have he : Spec.Rsa.bytesAt s.mem p.plan.seedPtr p.plan.len = p.plan.seed := hs.seed
     rw [← he]
     simp [Spec.Rsa.bytesAt, off, List.getD_eq_getElem?_getD, hlen ▸ hi]
-  have hc := seedAdd_ok p.plan.seed (by omega_using [plen, hlen]) (show p.plan.offset + j < 2 ^ 32 by omega_using [hj, carry])
+  have hc := seedAddCall_ok p.plan.seed (by omega_using [plen, hlen]) (show p.plan.offset + j < 2 ^ 32 by omega_using [hj, carry])
     hsi hdi hax
     (fun i hi => hs.seedRead i (hlen ▸ hi)) (fun i hi => hs.wrappedWrite i (hlen ▸ hi)) hb (by
       intro i hi l hl he
@@ -213,7 +213,7 @@ theorem contributionArgs_ct (H : Spec.Mgf1.Hash) (k len count j : Nat) (hj : j <
 theorem contributionWrap_ct (H : Spec.Mgf1.Hash) (k len count j : Nat)
     (hlen : len = 20 ∨ len = 32) (hj : j ≤ count) :
     RelCT isa (Two (ContributionReady H k len count j))
-      (Impl.Dsa.AArch64.Generation.seedAdd len) (Two fun (p : PHashPublic) s => ∃ V W, Lay s p.plan.F p.plan.S ∧ Rep s.mem p.plan.F p.plan.S V W ∧ LabAt s p.plan.F p.plan.S W p.plan.wrapped len) := by
+      (Impl.Dsa.AArch64.Generation.seedAddCall len) (Two fun (p : PHashPublic) s => ∃ V W, Lay s p.plan.F p.plan.S ∧ Rep s.mem p.plan.F p.plan.S V W ∧ LabAt s p.plan.F p.plan.S W p.plan.wrapped len) := by
   have pins : Pins (ContributionReady H k len count j) [.x1, .x2] := by
     intro p s t hs ht r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -221,7 +221,7 @@ theorem contributionWrap_ct (H : Spec.Mgf1.Hash) (k len count j : Nat)
     · exact hs.1.2.1.trans ht.1.2.1.symm
     · exact hs.1.2.2.1.trans ht.1.2.2.1.symm
   have ct : RelCT isa (Two (ContributionReady H k len count j))
-      (Impl.Dsa.AArch64.Generation.seedAdd len) (fun _ _ => True) := by
+      (Impl.Dsa.AArch64.Generation.seedAddCall len) (fun _ _ => True) := by
     rcases hlen with rfl | rfl
     · exact seedAdd20_ct pins
     · exact seedAdd32_ct pins

@@ -33,6 +33,13 @@ theorem Good.of_end {vs : List Dirty.Lane} {t t' : State} {B : Addr} {Z w : Nat}
     (h : Good t' B Z w minv) (he : Dirty.End vs t t') : Good t B Z w minv :=
   ⟨h.scr.congr he.wr, (he.gpr .x0 (by decide) (by decide) (by decide)).trans h.x0, he.mem ▸ h.hdr⟩
 
+/-- A piece does the same to the memory when it is called. -/
+theorem wp_call {c b : Prog isa} (hb : c.inl.nrm = b.nrm) (hc : Dirty.okK lanes c = true) {rs : List Reg}
+    {P : Mem → Prop} {s : State} (h : WP isa b s fun t => P t.mem ∧ Keep rs s t) :
+    WP isa c s fun t => P t.mem ∧ Keep (.x16 :: .x17 :: rs) s t :=
+  WP.mono (WP.of_inlK _ hb hc h) fun _ ⟨_, ⟨hp, hk⟩, he, hx⟩ =>
+    ⟨he.mem ▸ hp, keep_of_end he hx lanes_free (by simp) (by simp) (hk.mono fun r hr => by simp [hr])⟩
+
 /-- A piece that keeps the arithmetic's registers does the same when it is called. -/
 theorem wp_called {c b : Prog isa} (hb : c.inl.nrm = b.nrm) (hc : Dirty.okK lanes c = true) {rs : List Reg}
     (h16 : Reg.x16 ∈ rs) (h17 : Reg.x17 ∈ rs) {B : Addr} {Z w : Nat} {minv : BitVec 64} {P : Mem → Prop} {s : State}
