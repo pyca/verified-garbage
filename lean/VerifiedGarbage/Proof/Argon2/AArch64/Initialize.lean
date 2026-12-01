@@ -35,6 +35,22 @@ structure Scratch (s : State) (p : Addr) : Prop where
   reg : s.gpr .x3 = p
   wr : (⟨p, 4096⟩ : Region) ∈ s.wr
 
+/-- `Scratch`, with the base register `d` bytes into it. -/
+structure ScratchAt (s : State) (p : Addr) (d : Nat) : Prop where
+  reg : s.gpr .x3 = off p d
+  wr : (⟨p, 4096⟩ : Region) ∈ s.wr
+
+/-- `index₀` from `d` bytes into the scratch selects what `index` does from its start. -/
+def Shifted (index₀ index : Fin 16 → Fin 128) (d : Nat) : Prop :=
+  ∀ j, 8 * (index j).val = 8 * (index₀ j).val + d
+
+theorem ScratchAt.word {s : State} {p : Addr} {d : Nat} (h : ScratchAt s p d)
+    {index₀ index : Fin 16 → Fin 128} (hi : Shifted index₀ index d) (j : Fin 16) :
+    s.gpr .x3 + BitVec.ofNat 64 (1024 + 8 * (index₀ j).val) = off p (1024 + 8 * (index j).val) := by
+  have := hi j
+  rw [h.reg, off, BitVec.add_assoc, ← BitVec.ofNat_add]
+  exact congrArg (fun n => p + BitVec.ofNat 64 n) (by omega_using [this])
+
 theorem Scratch.write {s : State} {p : Addr} (h : Scratch s p) {d n : Nat}
     (hd : d + n ≤ 4096) : InRegions s.wr (off p d) n :=
   ⟨_, h.wr, Offset.contains_base p hd (by omega_using [hd])⟩
@@ -56,21 +72,22 @@ theorem lane_ne_x3 (j : Fin 16) : lane j ≠ .x3 := by revert j; decide
 theorem lane_ne_x17 (j : Fin 16) : lane j ≠ .x17 := by revert j; decide
 
 /-- Load one word of the permuted block into its register. -/
-theorem loadWord_ok (index : Fin 16 → Fin 128) (j : Fin 16) (s : State) {p : Addr}
-    (hs : Scratch s p) :
-    WP isa (.block [loadWord index j]) s fun t =>
+theorem loadWord_ok {index₀ index : Fin 16 → Fin 128} {d : Nat} (hi : Shifted index₀ index d) (j : Fin 16)
+    (s : State) {p : Addr} (hs : ScratchAt s p d) :
+    WP isa (.block [loadWord index₀ j]) s fun t =>
       t = s.write .x (lane j) (word s.mem p (index j).val) := by
-  have ld := hs.read (d := 1024 + 8 * (index j).val) (n := 8) (by omega_using [])
-  rw [← hs.reg] at ld
+  have ld : InRegions (s.rd ++ s.wr) (off p (1024 + 8 * (index j).val)) 8 :=
+    ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base p (by omega_using []) (by omega_using [])⟩
+  rw [← hs.word hi j] at ld
   apply WP.of_runBlock
   simp only [loadWord, runBlock_cons, runStep_some, runBlock_nil,
-    exec_ldr_x (word_offset _ (index j).isLt) ld, hs.reg, word, off,
+    exec_ldr_x (word_offset _ (index₀ j).isLt) ld, hs.word hi j, word,
     Option.some.injEq, exists_eq_left']
 
 /-- Load the words `js` of a row or column, each into its own register. -/
-theorem loads_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (hn : js.Nodup)
-    (s : State) {p : Addr} (hs : Scratch s p) :
-    WP isa (.block (js.map (loadWord index))) s fun t =>
+theorem loads_ok {index₀ index : Fin 16 → Fin 128} {d : Nat} (hi : Shifted index₀ index d)
+    (js : List (Fin 16)) (hn : js.Nodup) (s : State) {p : Addr} (hs : ScratchAt s p d) :
+    WP isa (.block (js.map (loadWord index₀))) s fun t =>
       (∀ j ∈ js, t.gpr (lane j) = word s.mem p (index j).val) ∧
       (∀ r, (∀ j ∈ js, lane j ≠ r) → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.v = s.v := by
@@ -81,9 +98,9 @@ theorem loads_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (hn : js.Nodu
     obtain ⟨hj, hn'⟩ := List.nodup_cons.mp hn
     rw [List.map_cons, ← List.singleton_append]
     apply WP.block_append
-    refine (loadWord_ok index j s hs).mono ?_
+    refine (loadWord_ok hi j s hs).mono ?_
     rintro s1 rfl
-    have hs1 : Scratch (s.write .x (lane j) (word s.mem p (index j).val)) p :=
+    have hs1 : ScratchAt (s.write .x (lane j) (word s.mem p (index j).val)) p d :=
       ⟨by rw [RegUpd.gpr_write_of_ne _ _ _ (lane_ne_x3 j).symm, hs.reg], hs.wr⟩
     refine (ih hn' _ hs1).mono ?_
     rintro t ⟨hl, hk, hm, hr, hw, hv⟩
@@ -136,21 +153,22 @@ theorem working_write (m : Mem) (p : Addr) (i : Fin 128) (v : Word) :
       (Offset.sep p (by omega_using [h]) (by omega_using [hj]) (by omega_using [])) (by decide)
 
 /-- Store one register into its word of the permuted block. -/
-theorem storeWord_ok (index : Fin 16 → Fin 128) (j : Fin 16) (s : State) {p : Addr}
-    (hs : Scratch s p) :
-    WP isa (.block [Impl.Argon2.AArch64.storeWord index j]) s fun t =>
+theorem storeWord_ok {index₀ index : Fin 16 → Fin 128} {d : Nat} (hi : Shifted index₀ index d) (j : Fin 16)
+    (s : State) {p : Addr} (hs : ScratchAt s p d) :
+    WP isa (.block [Impl.Argon2.AArch64.storeWord index₀ j]) s fun t =>
       t = { s with mem := s.mem.writeW (off p (1024 + 8 * (index j).val)) (s.gpr (Impl.Argon2.AArch64.lane j)) } := by
-  have st := hs.write (d := 1024 + 8 * (index j).val) (n := 8) (by omega_using [])
-  rw [← hs.reg] at st
+  have st : InRegions s.wr (off p (1024 + 8 * (index j).val)) 8 :=
+    ⟨_, hs.wr, Offset.contains_base p (by omega_using []) (by omega_using [])⟩
+  rw [← hs.word hi j] at st
   apply WP.of_runBlock
   simp only [Impl.Argon2.AArch64.storeWord, runBlock_cons, runStep_some, runBlock_nil,
-    exec_str_x (word_offset _ (index j).isLt) st, hs.reg, off,
+    exec_str_x (word_offset _ (index₀ j).isLt) st, hs.word hi j,
     Option.some.injEq, exists_eq_left']
 
 /-- Store the registers of the words `js` of a row or column, in order. -/
-theorem stores_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (s : State) {p : Addr}
-    (hs : Scratch s p) :
-    WP isa (.block (js.map (Impl.Argon2.AArch64.storeWord index))) s fun t =>
+theorem stores_ok {index₀ index : Fin 16 → Fin 128} {d : Nat} (hi : Shifted index₀ index d)
+    (js : List (Fin 16)) (s : State) {p : Addr} (hs : ScratchAt s p d) :
+    WP isa (.block (js.map (Impl.Argon2.AArch64.storeWord index₀))) s fun t =>
       working t.mem p =
         js.foldl (fun b j => b.set (index j) (s.gpr (Impl.Argon2.AArch64.lane j))) (working s.mem p) ∧
       Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧
@@ -160,9 +178,9 @@ theorem stores_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (s : State) 
   | cons j js ih =>
     rw [List.map_cons, ← List.singleton_append]
     apply WP.block_append
-    refine (storeWord_ok index j s hs).mono ?_
+    refine (storeWord_ok hi j s hs).mono ?_
     intro s1 h1
-    have hs1 : Scratch s1 p := by subst h1; exact ⟨hs.reg, hs.wr⟩
+    have hs1 : ScratchAt s1 p d := by subst h1; exact ⟨hs.reg, hs.wr⟩
     refine (ih s1 hs1).mono ?_
     rintro t ⟨hw, hf, hg, hr, hwr, hv⟩
     subst h1

@@ -11,8 +11,10 @@ and x1, output x2, scratch x3. Scratch holds R at offset 0 and its permuted
 copy at offset 1024; R and the output are computed two words at a time, in
 v0 and v1. Each row or column is loaded into sixteen registers
 (x0–x2, x4–x16), permuted there with x17 as the only temporary, and stored
-back; the output pointer waits in v16 meanwhile. Every address is a public
-pointer plus a fixed offset; there are no branches, calls, stack accesses,
+back, in a loop over the eight rows and one over the eight columns, which
+move x3 to the next; the output pointer waits in v16 meanwhile, and where x3
+ends in v1. Every address is a public pointer plus a fixed offset, and the
+branches compare x3 with where it ends; there are no calls, stack accesses,
 or writes to callee-saved registers.
 -/
 
@@ -101,15 +103,22 @@ def finishPair (i : Nat) : List Instr := [
   .ldrq .v0 .x3 (1024 + 16 * i), .ldrq .v1 .x3 (16 * i),
   .vop (.logic .eor .v0 .v0 .v1), .strq .v0 .x2 (16 * i)]
 
+/-- Permute eight rows or columns, the first selected by `index` and each
+`step` bytes after the one before: `x3` moves with them, and back at the end. -/
+def lines (index : Fin 16 → Fin 128) (step : Nat) : Prog isa :=
+  .seq (.block [.addImm .x .x17 .x3 (8 * step), .vop (.dup .d2 .v1 .x17)]) <|
+  .seq (.loop (.seq (permuteAt index)
+      (.block [.addImm .x .x3 .x3 step, .umov .x .x17 .v1 0, .sub .x .x17 .x3 .x17]))
+    (.nonzero .x .x17))
+    (.block [.subImm .x .x3 .x3 (8 * step)])
+
 /-- The complete compression function. The input pointers are `x0,x1`,
 the output pointer is `x2`, and scratch is `x3`. -/
 def compress : Prog isa :=
   .seq (.block ((List.range 64).flatMap initPair)) <|
   .seq (.block [.vop (.dup .d2 .v16 .x2)]) <|
-  .seq ((List.finRange 8).foldr (fun row rest =>
-    .seq (permuteAt (Spec.Argon2.rowIndex row)) rest) (.block [])) <|
-  .seq ((List.finRange 8).foldr (fun col rest =>
-    .seq (permuteAt (Spec.Argon2.colIndex col)) rest) (.block [])) <|
+  .seq (lines (Spec.Argon2.rowIndex 0) 128) <|
+  .seq (lines (Spec.Argon2.colIndex 0) 16) <|
   .seq (.block [.umov .x .x2 .v16 0]) <|
   .block ((List.range 64).flatMap finishPair)
 
