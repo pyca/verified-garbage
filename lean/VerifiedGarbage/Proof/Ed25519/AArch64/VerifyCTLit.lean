@@ -37,9 +37,6 @@ materialize_code verifyFinishBlock :=
 materialize_code windowPrepLit :=
   (.seq (.seq (.seq (.block windowSetup) aTable) bTable) (.block windowInit) : Prog isa)
 materialize_code doubleWindow
-materialize_code addDigitA :=
-  (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 5376 ++ pointFromTableQ ++
-    pointAddCachedP) : Prog isa)
 materialize_code addDigitAT :=
   (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 5376 ++ pointFromTableQ ++
     pointAddCached) : Prog isa)

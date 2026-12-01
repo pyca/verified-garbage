@@ -15,11 +15,10 @@ from a table of `[1]A … [15]A` built at run time (byte 5376, cached), and `[-b
 for `S`'s digit `b` from a table copied from the static `bSym` (`negBaseCached`,
 byte 2048). A zero digit adds nothing. The digits are first split out of the
 inputs with vector instructions (`nibbles`), one per byte of the workspace: `k`'s 128 at byte 768
-and `S`'s 64 at byte 896, nibble `j` at offset `j`. A window is then one
+and `S`'s 64 at byte 896, nibble `j` at offset `j`, with 64 zeros after them. A window is then one
 iteration of a loop over the nibbles left (the counter at byte 56), from the
-top: `k`'s 128, of which only the low 64 have a nibble of `S` beside them. The
-leading zero nibbles of `k` above its low 64 are skipped (`skipZero`): before
-them the sum is zero, which doubles to itself. The equation `[S]B = R + [k]A`
+top. The leading zero nibbles of `k` above its low 64, which `S`, below `2²⁵⁶`, has too, are
+skipped (`skipZero`): before them the sum is zero, which doubles to itself. The equation `[S]B = R + [k]A`
 holds exactly when the result equals `-R`, which the projective comparison
 `pointEqual` checks.
 -/
@@ -125,9 +124,13 @@ def kNibbles : List Instr := [ld .x2 7952] ++ kNibblesAt
 64 nibbles at byte 896. -/
 def sNibbles : List Instr := [ld .x2 7944] ++ nibBlocks 32 896 2
 
-/-- The scalars' nibbles, one per byte: nibble `j` of `k` at byte `768 + j`, of `S` at
+/-- Zeros for `S`'s nibbles 64 to 127. -/
+def sPad : List Instr :=
+  [.vop (.movi0 .v0), .strq .v0 .x0 960, .strq .v0 .x0 976, .strq .v0 .x0 992, .strq .v0 .x0 1008]
+
+/-- The scalars' nibbles, one per byte: nibble `j < 128` of `k` at byte `768 + j`, of `S` at
 `896 + j`. -/
-def nibbles : List Instr := kNibbles ++ sNibbles
+def nibbles : List Instr := kNibbles ++ (sNibbles ++ sPad)
 
 /-- `x19` = the nibble at byte `o + counter`. -/
 def digitAt (o : Nat) : List Instr := [ld .x8 56, .add .x .x8 .x0 .x8, .ldrb .x19 .x8 o]
@@ -145,21 +148,11 @@ def pointAddCachedP : List Instr := fieldCode pointAddCachedOps.dropLast
 def windowWith (digit add : List Instr) : Prog isa :=
   .seq doubleWindow (.seq (.block digit) (addDigit 5376 add))
 
-/-- A window of `k` alone. -/
-def windowA (digit : List Instr) : Prog isa := windowWith digit pointAddCachedP
-
 /-- A window of `k` and of `S`: `S`'s addition reads the `T` of `k`'s. -/
 def windowAB (digitA digitB : List Instr) : Prog isa :=
   .seq (windowWith digitA pointAddCached) (.seq (.block digitB) (addDigit 2048 pointAddCachedP))
 
-/-- `x19` = the counter less 64: nonzero while a nibble of `k` alone follows. -/
-def aboveLow : List Instr := [ld .x19 56, .subImm .x .x19 .x19 64]
-
-/-- A nibble of `k` alone (nibbles 127 down to 64). -/
-def nibStepA : Prog isa :=
-  .seq (.block batchBegin) (.seq (windowA (digitAt 768)) (.block aboveLow))
-
-/-- A nibble of `k` and of `S` (nibbles 63 down to 0). -/
+/-- A nibble of `k` and of `S`. -/
 def nibStepAB : Prog isa :=
   .seq (.block batchBegin) (.seq (windowAB (digitAt 768) (digitAt 896)) (.block batchTest))
 
@@ -175,10 +168,6 @@ def skipBody : Prog isa :=
 
 /-- Skip the leading zero nibbles of `k` above its low 64. -/
 def skipZero : Prog isa := .loop skipBody (.nonzero .x .x19)
-
-/-- The nibbles of `k` alone that are left after `skipZero`. -/
-def windowsA : Prog isa :=
-  .seq (.block aboveLow) (.ite (.nonzero .x .x19) (.loop nibStepA (.nonzero .x .x19)) (.block []))
 
 /-- `-R` from byte 7552 into slots 4–7. -/
 def negR : List Instr :=

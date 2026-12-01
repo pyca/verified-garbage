@@ -641,11 +641,11 @@ theorem addDigit_ok {add : List Instr} {f : Spec.Ed25519.Point → Spec.Ed25519.
 /-! ## Windows -/
 
 /-- What verification's windows keep: the tables, and the scalars' nibbles, one per byte:
-`k`'s 128 at byte 768 and `S`'s 64 at byte 896. -/
+`k`'s 128 at byte 768 and `S`'s 128 at byte 896. -/
 structure WinCtx (base : Addr) (K S : Nat) (A : EPoint dZ) (s : State) : Prop where
   scratch : Scr s base
   kNib : ∀ j < 128, (s.mem (off base (768 + j))).toNat = K / 16 ^ j % 16
-  sNib : ∀ j < 64, (s.mem (off base (896 + j))).toNat = S / 16 ^ j % 16
+  sNib : ∀ j < 128, (s.mem (off base (896 + j))).toNat = S / 16 ^ j % 16
   aTab : TableOf cache s.mem base 5376 A
   bTab : TableOf cache s.mem base 2048 (-baseAff)
 
@@ -705,13 +705,6 @@ theorem windowWith_ok {s : State} {base : Addr} {K S : Nat} {A a : EPoint dZ} (h
     (by decide) (h.aTab.of_win (Outside.widen kbc.mem) (by decide) (by decide)) v hv cv
     (by rw [kc.mem, bh 16 (by decide)]; exact hd) (by rw [kc.mem]; exact br)) fun t ⟨tr, td, kt⟩ => ?_
   exact ⟨tr, by rw [td, kc.mem, bh 16 (by decide)]; exact hd, kbc.trans kt⟩
-
-theorem windowA_ok {s : State} {base : Addr} {K S : Nat} {A a : EPoint dZ} (h : WinCtx base K S A s)
-    (hd : env s.mem base 16 = Spec.Ed25519.d) (ha : RepP (point (env s.mem base) 0 1 2 3) a)
-    {digit : List Instr} {v : Nat} (hv : v < 16) (hdig : DigitSpec base s digit v) :
-    WP isa (windowA digit) s fun t => RepP (point (env t.mem base) 0 1 2 3) ((16 : Nat) • a + v • A) ∧
-      env t.mem base 16 = Spec.Ed25519.d ∧ WinKeep base s t :=
-  windowWith_ok h hd ha pointAddCachedP_spec hv hdig
 
 theorem windowAB_ok {s : State} {base : Addr} {K S : Nat} {A a : EPoint dZ} (h : WinCtx base K S A s)
     (hd : env s.mem base 16 = Spec.Ed25519.d) (ha : RepP (point (env s.mem base) 0 1 2 3) a)

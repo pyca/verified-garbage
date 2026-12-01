@@ -532,6 +532,48 @@ theorem sNibblesAt_ok {s : State} {base sp : Addr} (hs : Scr s base) (hp : s.gpr
     fun u ⟨uv, um, ug, ur, uw, usp, _⟩ => ⟨fun j hj => ?_, um, ug, ur, uw, usp⟩
   rw [uv j (by omega_arith), ← sp32, nib_decode (n := 32) _ _ (by omega_arith)]
 
+theorem exec_movi0 (s : State) (d : VReg) : exec (.vop (.movi0 d)) s = some (s.setV d 0) := rfl
+
+theorem vbyte_zero (e : Nat) : vbyte 0 e = 0 := BitVec.extractLsb'_zero
+
+/-- The zeros after `S`'s nibbles. -/
+theorem sPad_ok {s : State} {base : Addr} (hs : Scr s base) :
+    WP isa (.block sPad) s fun t =>
+      (∀ j < 64, t.mem (off base (960 + j)) = 0) ∧ Outside base 960 64 s.mem t.mem ∧
+      t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
+  have hn := hs.nowrap
+  have w (d : Nat) (h : d + 16 ≤ 8192) : InRegions s.wr (base + BitVec.ofNat 64 d) 16 :=
+    ⟨_, hs.wr, contains_sc h⟩
+  apply WP.of_runBlock
+  rw [sPad, runBlock_cons, exec_movi0, runStep_some]
+  rw [runBlock_cons, exec_strq (by decide) (by simp only [RegUpd.gpr_setV, RegUpd.wr_setV, hs.x0]; exact w 960 (by decide)),
+    runStep_some, runBlock_cons,
+    exec_strq (by decide) (by simp only [RegUpd.gpr_setV, RegUpd.wr_setV, hs.x0]; exact w 976 (by decide)),
+    runStep_some, runBlock_cons,
+    exec_strq (by decide) (by simp only [RegUpd.gpr_setV, RegUpd.wr_setV, hs.x0]; exact w 992 (by decide)),
+    runStep_some, runBlock_cons,
+    exec_strq (by decide) (by simp only [RegUpd.gpr_setV, RegUpd.wr_setV, hs.x0]; exact w 1008 (by decide)),
+    runStep_some, runBlock_nil]
+  refine ⟨_, rfl, ?_⟩
+  simp only [RegUpd.v_setV, RegUpd.gpr_setV, RegUpd.mem_setV, RegUpd.rd_setV, RegUpd.wr_setV,
+    RegUpd.sp_setV, ite_true, hs.x0]
+  have o (m : Mem) (d e : Nat) (hd : d + 16 ≤ 8192) (he : e < d ∨ d + 16 ≤ e) (he' : e < 8192) :
+      m.write (off base d) 16 0 (off base e) = m (off base e) :=
+    write16_outside m base 0 (by omega_arith) _ (by rw [ofs_off' base (by omega_arith)]; omega_arith)
+  refine ⟨fun j hj => ?_, fun x hx => ?_, trivial, trivial, trivial, trivial⟩
+  · have z (m : Mem) (d i : Nat) (hi : i < 16) : m.write (off base d) 16 0 (off base (d + i)) = 0 := by
+      rw [write16_at m base 0 hi, vbyte_zero]
+    rcases (by omega_arith : j < 16 ∨ (16 ≤ j ∧ j < 32) ∨ (32 ≤ j ∧ j < 48) ∨ 48 ≤ j) with h | h | h | h
+    · rw [o _ 1008 _ (by decide) (by omega_arith) (by omega_arith), o _ 992 _ (by decide) (by omega_arith) (by omega_arith),
+        o _ 976 _ (by decide) (by omega_arith) (by omega_arith), z _ 960 j h]
+    · rw [o _ 1008 _ (by decide) (by omega_arith) (by omega_arith), o _ 992 _ (by decide) (by omega_arith) (by omega_arith),
+        show 960 + j = 976 + (j - 16) by omega_arith, z _ 976 _ (by omega_arith)]
+    · rw [o _ 1008 _ (by decide) (by omega_arith) (by omega_arith),
+        show 960 + j = 992 + (j - 32) by omega_arith, z _ 992 _ (by omega_arith)]
+    · rw [show 960 + j = 1008 + (j - 48) by omega_arith, z _ 1008 _ (by omega_arith)]
+  · rw [write16_outside _ base _ (by omega_arith) _ (by omega_arith), write16_outside _ base _ (by omega_arith) _ (by omega_arith),
+      write16_outside _ base _ (by omega_arith) _ (by omega_arith), write16_outside _ base _ (by omega_arith) _ (by omega_arith)]
+
 /-- The scalars' nibbles: `k`'s at byte 768 and `S`'s at byte 896. -/
 theorem nibbles_ok {s : State} {base kp sp : Addr} (hs : Scr s base)
     (hk : s.mem.readW (off base 7952) 64 = kp) (hsg : s.mem.readW (off base 7944) 64 = sp)
@@ -542,12 +584,12 @@ theorem nibbles_ok {s : State} {base kp sp : Addr} (hs : Scr s base)
     WP isa (.block nibbles) s fun t =>
       (∀ j < 128, (t.mem (off base (768 + j))).toNat =
         Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem kp 64) / 16 ^ j % 16) ∧
-      (∀ j < 64, (t.mem (off base (896 + j))).toNat =
+      (∀ j < 128, (t.mem (off base (896 + j))).toNat =
         Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (off sp 32) 32) / 16 ^ j % 16) ∧
-      Outside base 768 192 s.mem t.mem ∧ (∀ r, r ≠ .x2 → r ≠ .x8 → t.gpr r = s.gpr r) ∧
+      Outside base 768 256 s.mem t.mem ∧ (∀ r, r ≠ .x2 → r ≠ .x8 → t.gpr r = s.gpr r) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   have hn := hs.nowrap
-  rw [nibbles, kNibbles, sNibbles, List.append_assoc, WP.block_append_iff]
+  rw [nibbles, kNibbles, sNibbles, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (loadPointer_ok hs .x2 7952 (by decide) (by decide)) fun a ⟨ap, ka⟩ => ?_
   have ha : Scr a base := hs.of_keeps ka (by decide)
   rw [WP.block_append_iff]
@@ -561,19 +603,28 @@ theorem nibbles_ok {s : State} {base kp sp : Addr} (hs : Scr s base)
     (cm.word (d := 7944) (Or.inr (by decide)) (by decide)).trans (by rw [ka.mem]; exact hsg)
   have hsf' : ∀ i < 32, c.mem (off (off sp 32) i) = s.mem (off (off sp 32) i) := fun i hi => by
     rw [cm _ (Or.inr (by have := hsf i hi; omega_arith)), ka.mem]
+  rw [WP.block_append_iff]
   refine WP.mono (sNibblesAt_ok hd (dp.trans csg) (by rw [dv, c7])
     (fun d hd => by rw [kd.rd, kd.wr, cr, cw, ka.rd, ka.wr]; exact hsr d hd) hsf)
-    fun u ⟨uv, um, ug, ur, uw, usp⟩ => ?_
+    fun e ⟨ev, em, eg, er, ew, esp⟩ => ?_
+  have he : Scr e base := ⟨by rw [eg]; exact hd.x0, by rw [ew]; exact hd.wr, hd.nowrap⟩
+  refine WP.mono (sPad_ok he) fun u ⟨uv, um, ug, ur, uw, usp⟩ => ?_
   refine ⟨fun j hj => ?_, fun j hj => ?_, fun x hx => ?_, fun r h2 h8 => ?_, ?_, ?_, ?_⟩
-  · rw [um _ (Or.inl (by rw [ofs_off' base (by omega_arith)]; omega_arith)), kd.mem, cv j hj, ka.mem]
-  · rw [uv j hj, kd.mem]
-    congr 3
-    exact List.map_congr_left fun i hi => hsf' i (List.mem_range.mp hi)
-  · rw [um x (by omega_arith), kd.mem, cm x (by omega_arith), ka.mem]
-  · rw [ug, kd.gpr r (by simpa using h2), cg r h8, ka.gpr r (by simpa using h2)]
-  · rw [ur, kd.rd, cr, ka.rd]
-  · rw [uw, kd.wr, cw, ka.wr]
-  · rw [usp, kd.sp, csp, ka.sp]
+  · rw [um _ (Or.inl (by rw [ofs_off' base (by omega_arith)]; omega_arith)),
+      em _ (Or.inl (by rw [ofs_off' base (by omega_arith)]; omega_arith)), kd.mem, cv j hj, ka.mem]
+  · have hb : Spec.Ed25519.bytesAt d.mem (off sp 32) 32 = Spec.Ed25519.bytesAt s.mem (off sp 32) 32 := by
+      rw [kd.mem]; exact List.map_congr_left fun i hi => hsf' i (List.mem_range.mp hi)
+    by_cases h : j < 64
+    · rw [um _ (Or.inl (by rw [ofs_off' base (by omega_arith)]; omega_arith)), ev j h, hb]
+    · have hlt := decodeLE_lt32 s.mem (off sp 32)
+      rw [show 896 + j = 960 + (j - 64) by omega_arith, uv _ (by omega_arith),
+        nibble_high_zero hlt (by omega_arith : 64 ≤ j)]
+      rfl
+  · rw [um x (by omega_arith), em x (by omega_arith), kd.mem, cm x (by omega_arith), ka.mem]
+  · rw [ug, eg, kd.gpr r (by simpa using h2), cg r h8, ka.gpr r (by simpa using h2)]
+  · rw [ur, er, kd.rd, cr, ka.rd]
+  · rw [uw, ew, kd.wr, cw, ka.wr]
+  · rw [usp, esp, kd.sp, csp, ka.sp]
 
 end VG.Proof.Ed25519.AArch64
 
@@ -700,7 +751,7 @@ theorem digitK {base : Addr} {K S : Nat} {A : EPoint dZ} {s : State} (h : WinCtx
   exact ⟨uv, ku.mono (by decide)⟩
 
 theorem digitS {base : Addr} {K S : Nat} {A : EPoint dZ} {s : State} (h : WinCtx base K S A s)
-    {i : Nat} (hi : i < 64) (hc : s.mem.readW (off base 56) 64 = BitVec.ofNat 64 i) :
+    {i : Nat} (hi : i < 128) (hc : s.mem.readW (off base 56) 64 = BitVec.ofNat 64 i) :
     DigitSpec base s (digitAt 896) (S / 16 ^ i % 16) := by
   intro t kt
   have ht := h.of_keep kt
@@ -711,54 +762,8 @@ theorem digitS {base : Addr} {K S : Nat} {A : EPoint dZ} {s : State} (h : WinCtx
 
 /-! ## A nibble -/
 
-private theorem above_cmp : ∀ i < 129,
-    (BitVec.ofNat 64 i - BitVec.ofNat 64 64 != 0) = decide (i ≠ 64) := by decide
-
-theorem aboveLow_ok {s : State} {base : Addr} (hs : Scr s base) (i : Nat) (hi : i ≤ 128)
-    (hc : s.mem.readW (off base 56) 64 = BitVec.ofNat 64 i) :
-    WP isa (.block aboveLow) s fun t => eval (.nonzero .x .x19) t = some (decide (i ≠ 64)) ∧
-      Keeps [.x19] s t := by
-  rw [aboveLow, show ([ld .x19 56, .subImm .x .x19 .x19 64] : List Instr) =
-    [ld .x19 56] ++ [.subImm .x .x19 .x19 64] from rfl, WP.block_append_iff]
-  refine WP.mono (loadPointer_ok hs .x19 56 (by decide) (by decide)) fun a ⟨av, ka⟩ => ?_
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x,
-    show (64 : Nat) < 4096 from by decide, ite_true, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, ⟨fun r hr => ?_, by simp only [RegUpd.mem_write, ka.mem],
-    by simp only [RegUpd.rd_write, ka.rd], by simp only [RegUpd.wr_write, ka.wr],
-    by simp only [RegUpd.sp_write, ka.sp]⟩⟩
-  · simp only [eval, read_x, RegUpd.gpr_write_self, BitVec.setWidth_eq, av, hc, above_cmp i (by omega_arith)]
-  · have h : r ≠ .x19 := by simpa only [List.mem_singleton] using hr
-    rw [RegUpd.gpr_write_of_ne _ _ _ h, ka.gpr r hr]
-
-theorem nibStepA_ok {s : State} {base : Addr} {K S : Nat} {A : EPoint dZ} (h : WinCtx base K S A s)
-    (hd : env s.mem base 16 = Spec.Ed25519.d) {i : Nat} (hi64 : 64 ≤ i) (hi : i < 128)
-    (hc : s.mem.readW (off base 56) 64 = BitVec.ofNat 64 (i + 1)) (hS : S < 256 ^ 32)
-    (ha : RepP (point (env s.mem base) 0 1 2 3)
-      ((K / 16 ^ (i + 1)) • A + (S / 16 ^ (i + 1)) • (-baseAff))) :
-    WP isa nibStepA s fun t => eval (.nonzero .x .x19) t = some (decide (i ≠ 64)) ∧
-      t.mem.readW (off base 56) 64 = BitVec.ofNat 64 i ∧ env t.mem base 16 = Spec.Ed25519.d ∧
-      RepP (point (env t.mem base) 0 1 2 3) ((K / 16 ^ i) • A + (S / 16 ^ i) • (-baseAff)) ∧
-      ByteKeep base s t := by
-  rw [nibStepA]
-  refine WP.seq (WP.mono (batchBegin_ok h.scratch i hc) fun a ⟨_, av, ag, ar, aw, asp, am⟩ => ?_)
-  have ka : ByteKeep base s a := ByteKeep.of_counter ag ar aw asp am
-  have ae := header_env am
-  have ha' := h.of_byte ka
-  refine WP.seq (WP.mono (windowA_ok (a := (K / 16 ^ (i + 1)) • A + (S / 16 ^ (i + 1)) • (-baseAff))
-    ha' (by rw [ae]; exact hd) (by rw [ae]; exact ha) (Nat.mod_lt _ (by decide)) (digitK ha' hi av))
-    fun b ⟨br, bd, kb⟩ => ?_)
-  have hb' := ha'.of_keep kb
-  refine WP.mono (aboveLow_ok hb'.scratch i (by omega_arith) (kb.counter.trans av)) fun t ⟨tz, kt⟩ => ?_
-  refine ⟨tz, ?_, by rw [kt.mem]; exact bd, ?_, (ka.trans (ByteKeep.of_win kb)).trans
-    (ByteKeep.of_keeps kt (by decide))⟩
-  · rw [kt.mem]; exact kb.counter.trans av
-  · rw [kt.mem]
-    convert br using 1
-    rw [← nibble_step A (-baseAff) K S i, nibble_high_zero hS hi64, Nat.zero_mod, zero_smul, add_zero]
-
 theorem nibStepAB_ok {s : State} {base : Addr} {K S : Nat} {A : EPoint dZ} (h : WinCtx base K S A s)
-    (hd : env s.mem base 16 = Spec.Ed25519.d) {i : Nat} (hi : i < 64)
+    (hd : env s.mem base 16 = Spec.Ed25519.d) {i : Nat} (hi : i < 128)
     (hc : s.mem.readW (off base 56) 64 = BitVec.ofNat 64 (i + 1))
     (ha : RepP (point (env s.mem base) 0 1 2 3)
       ((K / 16 ^ (i + 1)) • A + (S / 16 ^ (i + 1)) • (-baseAff))) :
@@ -773,7 +778,7 @@ theorem nibStepAB_ok {s : State} {base : Addr} {K S : Nat} {A : EPoint dZ} (h : 
   have ha' := h.of_byte ka
   refine WP.seq (WP.mono (windowAB_ok (a := (K / 16 ^ (i + 1)) • A + (S / 16 ^ (i + 1)) • (-baseAff))
     ha' (by rw [ae]; exact hd) (by rw [ae]; exact ha) (Nat.mod_lt _ (by decide))
-    (Nat.mod_lt _ (by decide)) (digitK ha' (by omega_arith) av) (digitS ha' hi av)) fun b ⟨br, bd, kb⟩ => ?_)
+    (Nat.mod_lt _ (by decide)) (digitK ha' hi av) (digitS ha' hi av)) fun b ⟨br, bd, kb⟩ => ?_)
   have hb' := ha'.of_keep kb
   refine WP.mono (batchTest_ok hb'.scratch i (kb.counter.trans av)) fun t ⟨tz, kt⟩ => ?_
   refine ⟨tz, ?_, by rw [kt.mem]; exact bd, ?_, (ka.trans (ByteKeep.of_win kb)).trans
@@ -789,8 +794,7 @@ end
 # Verification's loops over the nibbles of the scalars
 
 The leading zero nibbles of `k` above its low 64 are skipped, as the sum before
-them is zero; nibbles 127 down to 64 are digits of `k` alone, nibbles 63 down to 0
-of both scalars; after the loops the accumulator represents `[k]A - [S]B`.
+them is zero; after the loop over the others the accumulator represents `[k]A - [S]B`.
 -/
 
 namespace VG.Proof.Ed25519.AArch64
@@ -814,17 +818,8 @@ theorem WinLoop.of_keeps {s₀ s t : State} {base : Addr} {A : EPoint dZ} {K S c
   exact ⟨h.ctx.of_byte kb, by rw [k.mem]; exact h.d, by rw [k.mem]; exact h.counter, h.kLt, h.sLt,
     by rw [k.mem]; exact h.value, h.keep.trans kb⟩
 
-/-- A nibble of `k` alone, from `64 + j + 1` nibbles left to `64 + j`. -/
-theorem stepA_ok {s₀ t : State} {base : Addr} {A : EPoint dZ} {K S j : Nat} (hj : j < 64)
-    (ht : WinLoop s₀ base A K S (64 + (j + 1)) t) :
-    WP isa nibStepA t fun u => eval (.nonzero .x .x19) u = some (decide (j ≠ 0)) ∧
-      WinLoop s₀ base A K S (64 + j) u := by
-  refine WP.mono (nibStepA_ok (i := 64 + j) ht.ctx ht.d (by omega_arith) (by omega_arith)
-    (by rw [ht.counter]; rfl) ht.sLt ht.value) fun u ⟨uz, uc, ud, uv, uk⟩ => ?_
-  exact ⟨by rw [uz]; simp, ht.ctx.of_byte uk, ud, uc, ht.kLt, ht.sLt, uv, ht.keep.trans uk⟩
-
 /-- A nibble of both scalars, from `j + 1` nibbles left to `j`. -/
-theorem stepB_ok {s₀ t : State} {base : Addr} {A : EPoint dZ} {K S j : Nat} (hj : j < 64)
+theorem stepB_ok {s₀ t : State} {base : Addr} {A : EPoint dZ} {K S j : Nat} (hj : j < 128)
     (ht : WinLoop s₀ base A K S (j + 1) t) :
     WP isa nibStepAB t fun u => eval (.nonzero .x .x19) u = some (decide (j ≠ 0)) ∧
       WinLoop s₀ base A K S j u := by
@@ -833,38 +828,11 @@ theorem stepB_ok {s₀ t : State} {base : Addr} {A : EPoint dZ} {K S j : Nat} (h
   exact ⟨by simp only [eval, read_x, uz, counter_nonzero (by omega_arith : j < 2 ^ 64)], ht.ctx.of_byte uk,
     ud, uc, ht.kLt, ht.sLt, uv, ht.keep.trans uk⟩
 
-theorem loopA_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {K S : Nat} (n : Nat)
-    (hn0 : 0 < n) (hn : n ≤ 64) (h : WinLoop s₀ base A K S (64 + n) s) :
-    WP isa (.loop nibStepA (.nonzero .x .x19)) s (WinLoop s₀ base A K S 64) := by
-  apply WP.loop (fun (n : Nat) (t : State) => WinLoop s₀ base A K S (64 + n) t ∧ 0 < n ∧ n ≤ 64)
-    (n := n)
-  · intro n t ⟨ht, hn0, hn⟩
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega_arith : n ≠ 0)
-    refine WP.mono (stepA_ok (by omega_arith) ht) fun u ⟨uz, hu⟩ => ?_
-    by_cases hj : j = 0
-    · subst hj
-      exact Or.inl ⟨uz.trans rfl, hu⟩
-    · exact Or.inr ⟨uz.trans (by rw [decide_eq_true hj]), j, by omega_arith, hu, by omega_arith, by omega_arith⟩
-  · exact ⟨h, hn0, hn⟩
-
-theorem windowsA_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {K S c : Nat}
-    (hc64 : 64 ≤ c) (hc128 : c ≤ 128) (h : WinLoop s₀ base A K S c s) :
-    WP isa windowsA s (WinLoop s₀ base A K S 64) := by
-  rw [windowsA]
-  refine WP.seq (WP.mono (aboveLow_ok h.ctx.scratch c (by omega_arith) h.counter) fun a ⟨az, ka⟩ => ?_)
-  have ha := h.of_keeps ka (by decide)
-  refine WP.ite (decide (c ≠ 64)) az (fun hy => ?_) (fun hn => ?_)
-  · obtain ⟨n, rfl⟩ : ∃ n, c = 64 + n := ⟨c - 64, by omega_arith⟩
-    exact loopA_ok n (by have := of_decide_eq_true hy; omega_arith) (by omega_arith) ha
-  · have : c = 64 := by simpa using hn
-    subst this
-    exact WP.block_nil ha
-
-theorem loopB_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {K S : Nat}
-    (h : WinLoop s₀ base A K S 64 s) :
+theorem loopB_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {K S c : Nat}
+    (hc0 : 0 < c) (hc : c ≤ 128) (h : WinLoop s₀ base A K S c s) :
     WP isa (.loop nibStepAB (.nonzero .x .x19)) s (WinLoop s₀ base A K S 0) := by
-  apply WP.loop (fun (n : Nat) (t : State) => WinLoop s₀ base A K S n t ∧ 0 < n ∧ n ≤ 64)
-    (n := 64)
+  apply WP.loop (fun (n : Nat) (t : State) => WinLoop s₀ base A K S n t ∧ 0 < n ∧ n ≤ 128)
+    (n := c)
   · intro n t ⟨ht, hn0, hn⟩
     obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega_arith : n ≠ 0)
     refine WP.mono (stepB_ok (by omega_arith) ht) fun u ⟨uz, hu⟩ => ?_
@@ -872,7 +840,7 @@ theorem loopB_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {K S : Nat}
     · subst hj
       exact Or.inl ⟨uz.trans rfl, hu⟩
     · exact Or.inr ⟨uz.trans (by rw [decide_eq_true hj]), j, by omega_arith, hu, by omega_arith, by omega_arith⟩
-  · exact ⟨h, by decide, by decide⟩
+  · exact ⟨h, hc0, hc⟩
 
 /-! ## Skipping the leading zero nibbles of `k` -/
 
