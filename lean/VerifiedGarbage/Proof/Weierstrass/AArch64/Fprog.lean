@@ -629,7 +629,7 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
     (by show wordsVal q.callEntry.mem (off base b) 0 P.1 < m; rw [ev]; exact hI.lt b hR.2)
   have et : Exec isa (prodBody P) q.callEntry tr t := et
   have vec : ∀ r, t.v r = s.v r := fun r => by
-    rw [Exec.vec (fun i hi => by rw [prodBody_novec hP i hi]; simp) et, State.callEntry_v, qv]
+    rw [Exec.vec (fun i hi => vclobbers_of_none (prodBody_novec hP i hi) r) et, State.callEntry_v, qv]
   have ret : isa.ret q.callEntry t = some t := by
     simp only [isa, VG.AArch64.ret, kt.gpr _ R.x30 R.x30m, ite_true]
   have out : Outside base o (8 * P.1) s.mem t.mem := by
@@ -683,7 +683,7 @@ private theorem opShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
         SharedKeep (prodMod P.1 P.2.1 tmp) base [op.out] s t ∧
         Inv (prodMod P.1 P.2.1 tmp) base size m Sl (op.out :: V) (op.run E) t := fun nv => by
     obtain ⟨tr, t, et, kt, it⟩ := fop_ok hL hAl hm hI hS hR
-    have vec : ∀ r, t.v r = s.v r := fun r => Exec.vec (c := .block _) (fun i hi => by rw [nv i hi]; simp) et
+    have vec : ∀ r, t.v r = s.v r := fun r => Exec.vec (c := .block _) (fun i hi => vclobbers_of_none (nv i hi) r) et
     exact ⟨tr, t, et, ⟨fun r hr _ => kt.gpr r hr, kt.rd, kt.wr, kt.sp,
       fun x hx ht => kt.mem x (hx _ (List.mem_singleton_self _)) ht, vec _, vec _, vec _⟩, it⟩
   cases op with
