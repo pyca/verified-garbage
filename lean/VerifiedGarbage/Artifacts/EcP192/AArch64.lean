@@ -7,7 +7,7 @@ public import VerifiedGarbage.Spec.EcKey.P192
 import VerifiedGarbage.Impl.EcKey.P192.AArch64
 import VerifiedGarbage.Proof.EcKey.AArch64.P192.Verified
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P192
-import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.Residue
+import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P192Decompress
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P192.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis
@@ -24,7 +24,7 @@ public def artifacts : List (Artifact AArch64.target) := [
     verified := Proof.EcKey.Compressed.AArch64.P192.scrubbed hasLaw.inv },
   Spec.EcKey.P192.inst.decompressPublicKeyApi.artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.decompressP192
-    verified := Proof.EcKey.Compressed.AArch64.Residue.P192.scrubbed hasLaw.law hasLaw.inv },
+    verified := Proof.EcKey.Compressed.AArch64.P192Decompress.scrubbed hasLaw.law hasLaw.inv },
   Spec.EcKey.P192.publicKeyApi.artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.publicKeyP192
     verified := Proof.EcKey.AArch64.P192.pk_scrubbed hasLaw.law hasLaw.inv }]

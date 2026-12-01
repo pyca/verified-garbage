@@ -25,7 +25,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 
 Key generation, signing and verification of ML-DSA with the parameters `p`,
 over the Keccak-f[1600] implementation `c` they call: each is its code, then
-its cleanup (`scrubAll`), which clears every register the calling convention
+its cleanup (`scrubAllC`), which clears every register the calling convention
 does not preserve (`Clear.all`) and zeroes its stack, so that it returns
 without secret residue. `module` is the name of the parameter set's module
 (`mldsa44`), which names the functions; `prepared` is whether the key is a
@@ -41,7 +41,7 @@ emitted, cleanup included.
 namespace VG.Impl.MlDsa.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubAll Clear)
+open VG.Impl.Scrub.AArch64 (scrubAllC Clear)
 open VG.Spec.MlDsa (Params)
 
 /-- The primitives signing calls, over `c`. -/
@@ -61,18 +61,18 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
 
 /-- `vg_mldsa<n>_keygen`. -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  scrubAll 16 32 Clear.all (KeyGen.Optimized.keyGenWith c p)
+  scrubAllC 16 32 Clear.all (KeyGen.Optimized.keyGenWith c p)
 
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared`: signing a message
 representative, with the key's bytes or a prepared key. -/
 def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAll 64 32 Clear.all
+  scrubAllC 64 32 Clear.all
     (PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.suffix)
       (PreparedKey.Sign.withCache c (signPrims c) p) p prepared)
 
 /-- `vg_<module>_sign_message`, or `vg_<module>_sign_message_prepared`. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAll 64 32 Clear.all
+  scrubAllC 64 32 Clear.all
     (Message.signMessage c
       ((if prepared then s!"vg_{module}_sign_prepared" else s!"vg_{module}_sign") ++ c.suffix)
       (sign c p module prepared) p)
@@ -81,7 +81,7 @@ def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (p
 signature of a message representative, with the key's bytes or a prepared
 key. -/
 def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAll 64 32 Clear.all
+  scrubAllC 64 32 Clear.all
     (PreparedKey.Verify.entry (s!"vg_{module}_verify_with_cache" ++ c.suffix)
       (PreparedKey.Verify.withCache c (KeyGen.primsWith c) p) p prepared)
 
@@ -89,7 +89,7 @@ def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepar
 `vg_<module>_verify_message_prepared`. -/
 def verifyMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) :
     Prog isa :=
-  scrubAll 64 32 Clear.all
+  scrubAllC 64 32 Clear.all
     (Optimized.verifyMessageCached c
       ((if prepared then s!"vg_{module}_verify_prepared" else s!"vg_{module}_verify") ++ c.suffix)
       (verify c p module prepared) p)
