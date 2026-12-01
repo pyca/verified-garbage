@@ -697,7 +697,7 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	movk x6, #57725, lsl #32
 	movk x6, #29510, lsl #48
 	mov v5.d[1], x6
-	movz x17, #64, lsl #0
+	movz x17, #32, lsl #0
 22:
 	add v17.2d, v17.2d, v28.2d
 	cmeq v16.2d, v17.2d, v19.2d
@@ -713,7 +713,21 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	bit v3.16b, v23.16b, v16.16b
 	bit v4.16b, v24.16b, v16.16b
 	bit v5.16b, v25.16b, v16.16b
-	add x16, x16, #96
+	add v17.2d, v17.2d, v28.2d
+	cmeq v16.2d, v17.2d, v19.2d
+	ldr q20, [x16, #96]
+	ldr q21, [x16, #112]
+	ldr q22, [x16, #128]
+	ldr q23, [x16, #144]
+	ldr q24, [x16, #160]
+	ldr q25, [x16, #176]
+	bit v0.16b, v20.16b, v16.16b
+	bit v1.16b, v21.16b, v16.16b
+	bit v2.16b, v22.16b, v16.16b
+	bit v3.16b, v23.16b, v16.16b
+	bit v4.16b, v24.16b, v16.16b
+	bit v5.16b, v25.16b, v16.16b
+	add x16, x16, #192
 	sub x17, x17, #1
 	cbnz x17, 22b
 	str q0, [x0, #1024]
