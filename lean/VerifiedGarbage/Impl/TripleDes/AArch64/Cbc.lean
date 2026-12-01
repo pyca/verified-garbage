@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.TripleDes.AArch64.Block
 public import VerifiedGarbage.Impl.TripleDes.AArch64.Bitsliced
-public import VerifiedGarbage.Impl.CmacTripleDes.AArch64
+public import VerifiedGarbage.Impl.CmacTripleDes.AArch64.Round
 public import VerifiedGarbage.Impl.Modes.AArch64.CbcChained
 
 /-!

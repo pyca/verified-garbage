@@ -53,6 +53,8 @@ materialize_value Impl.CmacTripleDes.AArch64.pGroups
 materialize_value Impl.CmacTripleDes.AArch64.ipCode
 materialize_value Impl.CmacTripleDes.AArch64.fpCode
 materialize_value Impl.CmacTripleDes.AArch64.spreadPre
+materialize_code Impl.CmacTripleDes.AArch64.prepBody
+materialize_code Impl.CmacTripleDes.AArch64.cryptBody
 materialize_code Impl.CmacTripleDes.AArch64.block
 
 end VG

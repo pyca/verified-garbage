@@ -96,10 +96,4 @@ def ofbFinal : Prog isa :=
     [.v0, .v1, .v2, .v3] none
     (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.ofbFinal)
 
-/-- The key expansion, then what it leaves cleared: words of the key in
-`x4`–`x6`, and the key and the subkeys in `v0`–`v7` and `v16`–`v19`. -/
-def expandKey : Prog isa :=
-  withClears [.x4, .x5, .x6]
-    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19] none Impl.TripleDes.AArch64.Key.expandKey
-
 end VG.Impl.TripleDes.AArch64.Fn
