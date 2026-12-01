@@ -875,10 +875,10 @@ theorem finishCall_ok (r : Reg) {s₀ u s : State} (hp : CP s₀) (hsr : SrcOK r
     exact ⟨_, g, Exec.call (call_callEntry s) he (by simp only [isa, VG.AArch64.ret, lr, ↓reduceIte]), hq⟩
   · exact run s (fun _ _ => rfl) rfl rfl rfl rfl rfl
 
-theorem chunkWith_ok {call : Bool} {st₀ st₁ bk₀ bk₁ : Instr} {r : Reg} {l₀ k₀ l₁ k₁ : Nat} {R a : Nat} {B₀ B₁ : Addr}
+theorem chunkWith_ok {c₀ c₁ : Bool} {st₀ st₁ bk₀ bk₁ : Instr} {r : Reg} {l₀ k₀ l₁ k₁ : Nat} {R a : Nat} {B₀ B₁ : Addr}
     (s : State) (hp : ChunkPreW st₀ st₁ bk₀ bk₁ r B₀ B₁ (16 * (l₀ + 5 * k₀)) (16 * (l₁ + 5 * k₁)) s)
     (ha : Acc R a s) :
-    WP isa (chunkWith sve call st₀ st₁ l₀ k₀ l₁ k₁ bk₀ bk₁ r) s fun g =>
+    WP isa (chunkWith sve c₀ c₁ st₀ st₁ l₀ k₀ l₁ k₁ bk₀ bk₁ r) s fun g =>
       ChunkedFrom r (rebase s g) g ∧ Acc R (absorbAll R a (bytesAt s.mem B₀ (16 * (l₀ + 5 * k₀)) ++
         bytesAt s.mem B₁ (16 * (l₁ + 5 * k₁)))) g := by
   have hcp := hp.cp
