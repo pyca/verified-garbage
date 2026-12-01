@@ -74,14 +74,14 @@ theorem save_eq : blockSave = Spill.saveCode .x2 (Spill.slots wordReg 4) := by d
 theorem restore_eq : blockRestore = Spill.restoreCode .x2 (Spill.slots wordReg 4) := by decide +kernel
 
 theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract d).pre s) :
-    WP isa (.block (blockCode d)) s (fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (blockContract d).post s s') := by
+    WP isa (blockCode d) s (fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (blockContract d).post s s') := by
   obtain ⟨hrd, hwr, keySep, dataSep⟩ := hs
   have writes : ∀ i < 4, InRegions s.wr (s.gpr .x2 + BitVec.ofNat 64 (8 * i)) 8 := by
     intro i hi
     rw [hwr]
     exact ⟨⟨s.gpr .x2, 256⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
-  simp only [blockCode, List.append_assoc]
-  rw [WP.block_append_iff, save_eq]
+  unfold blockCode
+  rw [WP.seq_iff, List.append_assoc, WP.block_append_iff, save_eq]
   apply WP.mono (Spill.save_wp (by decide) (Spill.forall_slots writes))
   intro s₁ h₁
   have scratchFrame : Frame [⟨s.gpr .x2, 256⟩] s.mem s₁.mem := by
@@ -99,12 +99,24 @@ theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract 
     exact ⟨⟨s.gpr .x1, 8⟩, by simp, Region.contains_self _ _⟩
   rw [WP.block_append_iff]
   apply WP.mono (blockLoad_ok s₁ dataRead₁)
-  intro s₂ h₂
+  intro s₂' h₂'
+  apply WP.mono (roundSetup_ok d s₂' _ h₂'.1)
+  rintro s₂ ⟨w₂, p₂, b₂, k₂⟩
+  have h₂ := And.intro w₂ ((h₂'.2.weaken (rs' := .x9 :: loopWrites) (by
+      intro r hr
+      simp only [List.mem_cons] at hr
+      rcases hr with h | h
+      · subst r; decide
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))).trans
+    (k₂.weaken (by
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with h | h <;> subst r <;> decide)))
   have read₂ : InRegions (s₂.rd ++ s₂.wr) (s₂.gpr .x0) 128 := by
     rw [h₂.2.rd, h₂.2.wr, h₂.2.reg .x0 (by decide), h₁.gpr, h₁.rd, h₁.wr, hrd, hwr]
     exact ⟨⟨s.gpr .x0, 128⟩, by simp, Region.contains_self _ _⟩
-  rw [WP.block_append_iff]
-  apply WP.mono (rounds_ok d s₂ _ h₂.1 read₂)
+  rw [WP.seq_iff]
+  apply WP.mono (rounds_ok d s₂ _ h₂.1 p₂ b₂ read₂)
   intro s₃ h₃
   have keep₂₃ := h₂.2.trans (h₃.2.weaken (fun _ hr => List.mem_cons_of_mem _ hr))
   have ptr₃ : s₃.gpr .x1 = s.gpr .x1 := (keep₂₃.reg .x1 (by decide)).trans (congrFun h₁.gpr .x1)
@@ -122,7 +134,7 @@ theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract 
   have mem₄ : s₄.mem = s₁.mem.writeW (s.gpr .x1) (pack v) := by rw [h₄.1, keep₂₃.mem, ptr₃]
   have rd₄ : s₄.rd = s.rd := h₄.2.2.1.trans (keep₂₃.rd.trans h₁.rd)
   have wr₄ : s₄.wr = s.wr := h₄.2.2.2.trans (keep₂₃.wr.trans h₁.wr)
-  have regs₄ (r : Reg) (hr : r ∉ .x9 :: roundWrites) : s₄.gpr r = s.gpr r := by
+  have regs₄ (r : Reg) (hr : r ∉ .x9 :: loopWrites) : s₄.gpr r = s.gpr r := by
     rw [h₄.2.1 r (by
       intro hm
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
@@ -154,7 +166,7 @@ theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract 
     · exact h₅.gpr_of (.inl (by rwa [Spill.slots_fst]))
     · rw [h₅.other _ (by rwa [Spill.slots_fst])]
       have covered : ∀ r ∈ preserved,
-          r ∈ (List.range 4).map wordReg ∨ r ∉ .x9 :: roundWrites := by decide
+          r ∈ (List.range 4).map wordReg ∨ r ∉ .x9 :: loopWrites := by decide
       exact regs₄ r ((covered r hr).resolve_left hm)
   · change Spec.Rc2.blockAt s₅.mem (s.gpr .x1) = _
     rw [finalMem, blockAt_write64, cipher_rounds]
@@ -193,7 +205,7 @@ def savedAcrossCall : List Reg := [.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x2
 def kept : List Reg := [.x0, .x1, .x2, .x23, .x24]
 
 theorem block_keeps (d : Spec.Rc2.Direction) :
-    ((instrs (.block (blockCode d) : Prog isa)).all fun i => kept.all fun r => decide (clobbers i r = false)) = true := by
+    ((instrs (blockCode d : Prog isa)).all fun i => kept.all fun r => decide (clobbers i r = false)) = true := by
   cases d
   · change ((instrs encryptBlock).all _) = true
     rw [← Code.allInstrs_eq]; lit_decide
@@ -201,20 +213,20 @@ theorem block_keeps (d : Spec.Rc2.Direction) :
     rw [← Code.allInstrs_eq]; lit_decide
 
 theorem block_keeps_reg (d : Spec.Rc2.Direction) {r : Reg} (hr : r ∈ kept) :
-    ∀ i ∈ instrs (.block (blockCode d) : Prog isa), clobbers i r = false := by
+    ∀ i ∈ instrs (blockCode d : Prog isa), clobbers i r = false := by
   intro i hi
   have h := List.all_eq_true.mp (List.all_eq_true.mp (block_keeps d) i hi) r hr
   simpa using h
 
 theorem block_correct' (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract d).pre s) :
-    ∃ t s', Exec isa (.block (blockCode d)) s t s' ∧ abiPreserved s s' ∧ (blockContract d).post s s' := by
+    ∃ t s', Exec isa (blockCode d) s t s' ∧ abiPreserved s s' ∧ (blockContract d).post s s' := by
   cases d
   · exact encrypt_correct s hs
   · exact decrypt_correct s hs
 
 theorem blockCall_eq (d : Spec.Rc2.Direction) : Impl.Rc2.AArch64.Cbc.blockCall d =
     .call (match d with | .encrypt => "vg_rc2_encrypt_block" | .decrypt => "vg_rc2_decrypt_block")
-      (.block (blockCode d)) := by cases d <;> rfl
+      (blockCode d) := by cases d <;> rfl
 
 structure CallPre (s : State) : Prop where
   reads : Covers [⟨s.gpr .x0, 128⟩, ⟨s.gpr .x1, 8⟩, ⟨s.gpr .x2, 256⟩] (s.rd ++ s.wr)
@@ -1080,7 +1092,7 @@ theorem ofNat_mask3 {n : Nat} (hn : n < 2 ^ 64) :
 /-- The groups, when there are any. -/
 theorem groups_ok (s s₁ : State) {n : Nat} (hp : StepPre s n) (bound : 8 * n < 2 ^ 64)
     (hg : 0 < n / 8) (e₁ : s₁ = s.write .x .x10 (BitVec.ofNat 64 (n / 8))) :
-    WP isa (.seq (.block Vec.setup) (.seq (.loop (.block Vec.group) (.nonzero .x .x10))
+    WP isa (.seq (.block Vec.setup) (.seq (.loop Vec.group (.nonzero .x .x10))
       (.block [.str .x .x11 .x23 0]))) s₁ fun s' =>
         s'.gpr .x1 = s.gpr .x1 + BitVec.ofNat 64 (8 * (8 * (n / 8))) ∧
         (∀ g, g ≠ .x1 → g ≠ .x6 → g ≠ .x7 → g ≠ .x9 → g ≠ .x10 → g ≠ .x11 → g ≠ .x12 →
@@ -1129,12 +1141,18 @@ theorem groups_ok (s s₁ : State) {n : Nat} (hp : StepPre s n) (bound : 8 * n <
   obtain hdata : (dataR s n).Contains (s.gpr .x1) (64 * g) := contains_prefix (by omega_arith)
   obtain big : 64 * g < 2 ^ 64 := by omega_arith
   apply WP.seq
-  refine WP.mono (loopV_ok s.mem (s.gpr .x0) g b₃ (by omega_arith) big ?_ ?_ ?_ ?_ ?_) fun c hc => ?_
+  refine WP.mono (loopV_ok s.mem (s.gpr .x0) g b₃ (by omega_arith) big ?_ ?_ ?_ ?_ ?_ ?_ ?_) fun c hc => ?_
   · intro r hr
     obtain hne := (treg_ne_kb r hr).2
     simp only [b₃, b₂, b₁, v_write, v_setV_of_ne _ _ hne]
     rw [arow r hr]
     rw [show s₁.mem = s.mem from rfl, show s₁.gpr .x0 = s.gpr .x0 from s₁g _ (by decide)]
+  · exact ⟨(b3g _ (by decide) (by decide)).trans (s₁g _ (by decide)), fun o _ => by
+        rw [show b₃.mem = s.mem from am], by
+      rw [show b₃.rd = s.rd from ard, show b₃.wr = s.wr from awr]
+      exact hp.reads _ _ ⟨keyR s, by simp, Region.contains_self _ _⟩⟩
+  · rw [x1]
+    exact hp.keyData.sub_right (Region.sub_prefix (by simp only [g]; omega_arith))
   · simp only [b₃, b₂, v_write, v_setV_self, b₁, gpr_write_self, BitVec.setWidth_eq]; rfl
   · rw [b3g _ (by decide) (by decide)]; exact gpr_write_self _ _ _ _
   · rw [x1, show b₃.rd = s.rd from ard, show b₃.wr = s.wr from awr]

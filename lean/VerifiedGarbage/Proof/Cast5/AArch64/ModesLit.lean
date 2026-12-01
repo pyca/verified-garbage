@@ -16,7 +16,7 @@ namespace VG
 
 /-! The block code the functions share, evaluated once. -/
 
-materialize_value Impl.Cast5.AArch64.encryptBlock
+materialize_code Impl.Cast5.AArch64.encryptBlock
 
 /-! The functions. -/
 

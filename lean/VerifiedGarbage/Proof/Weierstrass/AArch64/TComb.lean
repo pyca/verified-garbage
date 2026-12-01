@@ -259,9 +259,42 @@ theorem tbl_addr (T : Addr) (n H j e i : Nat) :
   congr 2
   grind
 
-/-- The entry of digit `i`, selected (from `x19 = i`) and negated for a
+/-- What `select` and `selectPublic` do, of any code `sel`. -/
+def TSelOk (K : TCombCfg) (sel : Prog isa) : Prop :=
+  ∀ {s : State} {base : Addr} {size : Nat}, Scr s base size → ∀ {j a : Nat} {T : Addr},
+    s.gpr .x19 = BitVec.ofNat 64 j → s.gpr .x2 = BitVec.ofNat 64 a → a ≤ K.H → K.H % 2 = 0 → 0 < K.H →
+    16 * K.M.n * K.H ≤ 32768 → K.tblBytes < 65536 → K.H ≤ 128 → s.syms K.tsym = T →
+    (∀ d ∈ [K.E.x, K.E.y, K.E.z], d + 8 * K.M.n ≤ size ∧ d % 8 = 0) →
+    (K.E.x % 16 = 0 ∧ (K.M.n % 2 = 0 → K.E.y % 16 = 0)) →
+    ((K.E.x + 8 * K.M.n ≤ K.E.y ∨ K.E.y + 8 * K.M.n ≤ K.E.x) ∧
+      (K.E.x + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x) ∧
+      (K.E.y + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.y)) →
+    K.one < 2 ^ (64 * K.M.n) →
+    InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 (j * K.tblBytes)) (16 * K.M.n * K.H) →
+    (∀ e < K.H, ∀ i < 2 * K.M.n, ∀ b < 8, size ≤ ofs base
+      (T + BitVec.ofNat 64 (j * K.tblBytes) + BitVec.ofNat 64 (16 * K.M.n * e + 8 * i) + BitVec.ofNat 64 b)) →
+    WP isa sel s fun t =>
+      wordsVal t.mem base K.E.x K.M.n = (if 1 ≤ a then
+        wordsVal s.mem (T + BitVec.ofNat 64 (j * K.tblBytes)) (16 * K.M.n * (a - 1)) K.M.n else 0) ∧
+      wordsVal t.mem base K.E.y K.M.n = (if 1 ≤ a then
+        wordsVal s.mem (T + BitVec.ofNat 64 (j * K.tblBytes)) (16 * K.M.n * (a - 1) + 8 * K.M.n) K.M.n
+        else K.one) ∧
+      wordsVal t.mem base K.E.z K.M.n = (if 1 ≤ a then K.one else 0) ∧
+      KeepRegs (.x1 :: .x2 :: .x3 :: .x4 :: .x5 :: .x6 :: .x7 :: .x16 :: .x17 :: entryRegs K.M.n) s t ∧
+      Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n)] s.mem t.mem
+
+/-- The selections of `TCombCfg.step`. -/
+theorem tselOk_block (publicLookup : Bool) (K : TCombCfg) (hn : K.M.n ≤ 9)
+    (hodd : K.M.n % 2 = 1 → 5 ≤ K.M.n ∧ K.E.y = K.E.x + 8 * K.M.n) :
+    TSelOk K (.block (if publicLookup then K.selectPublic else K.select)) := by
+  intro s base size hs j a T hx19 hx2 ha hH2 hH0 hH htb hH7 hT hE hE16 hap hone hreg hout
+  cases publicLookup
+  · exact tselect_ok K hn hodd hs hx19 hx2 ha hH2 hH htb (by omega_arith) hT hE hE16 hap hone hreg hout
+  · exact tselectPublic_ok K hn hs hx19 hx2 ha hH0 htb (by omega_arith) hT hE hap hone hreg hout
+
+/-- The entry of digit `i`, selected (from `x19 = i`) by `sel` and negated for a
 negative digit. -/
-theorem tentry_after_digit_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
+theorem tentry_after_digit_ok {sel : Prog isa} {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
     (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .x19 = BitVec.ofNat 64 i)
@@ -271,9 +304,9 @@ theorem tentry_after_digit_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hout : ∀ i < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length, ∀ b < 8,
       size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    {rest : Prog isa} {Q : State → Prop}
+    {rest : Prog isa} {Q : State → Prop} (hsel : TSelOk K sel)
     (h : ∀ s', TEntryPost K C base size k i s s' → WP isa rest s' Q) :
-    WP isa (.block (if publicLookup then K.selectPublic else K.select)) s fun s₂ =>
+    WP isa sel s fun s₂ =>
       WP isa (.seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) rest) s₂ Q := by
   have hn := hs.nowrap
   have hJ := hL.comb.J
@@ -329,7 +362,7 @@ theorem tentry_after_digit_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {
       obtain h2 := Nat.mul_le_mul_right (K.H * (2 * K.M.n)) (show i + 1 ≤ K.J from hi)
       rw [Nat.succ_mul] at h2
       omega_using [h1, h2]
-  obtain WSelect : WP isa (.block (if publicLookup then K.selectPublic else K.select)) s₁ fun t =>
+  obtain WSelect : WP isa sel s₁ fun t =>
       wordsVal t.mem base K.E.x K.M.n = (if 1 ≤ magH K.H (combWin K.w k i) then
         wordsVal s₁.mem (T + BitVec.ofNat 64 (i * K.tblBytes))
           (16 * K.M.n * (magH K.H (combWin K.w k i) - 1)) K.M.n else 0) ∧
@@ -339,11 +372,8 @@ theorem tentry_after_digit_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {
       wordsVal t.mem base K.E.z K.M.n = (if 1 ≤ magH K.H (combWin K.w k i) then K.one else 0) ∧
       KeepRegs (.x1 :: .x2 :: .x3 :: .x4 :: .x5 :: .x6 :: .x7 :: .x16 :: .x17 :: entryRegs K.M.n) s₁ t ∧
       Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n)] s₁.mem t.mem := by
-    cases publicLookup
-    · exact tselect_ok K hn4 hL.n2 hs₁ hx₁ m₁ hmag hHe hL.tbl.1 hL.tbl.2 (by omega_using [hHle])
-        (by rw [sy₁]; exact hT) hE hL.e16 hap (Nat.lt_trans hV.one_lt hpn) hreg hout'
-    · exact tselectPublic_ok K hn4 hs₁ hx₁ m₁ hmag (Nat.two_pow_pos _) hL.tbl.2 (by omega_using [hHle])
-        (by rw [sy₁]; exact hT) hE hap (Nat.lt_trans hV.one_lt hpn) hreg hout'
+    exact hsel hs₁ hx₁ m₁ hmag hHe (Nat.two_pow_pos _) hL.tbl.1 hL.tbl.2 hHle
+      (by rw [sy₁]; exact hT) hE hL.e16 hap (Nat.lt_trans hV.one_lt hpn) hreg hout'
   refine WP.mono WSelect fun s₂ h₂ => ?_
   obtain ⟨ex₂, ey₂, ez₂, k₂, U₂⟩ := h₂
   rw [k₁.mem] at ex₂ ey₂ U₂
@@ -513,7 +543,9 @@ theorem tentry_after_digit_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {
       exact Rep.negY hR
 
 
-theorem tentry_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
+/-- The entry of digit `i`, selected (from `x19 = i`) by `sel` and negated for a
+negative digit. -/
+theorem tentrySel_ok {sel : Prog isa} {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
     (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .x19 = BitVec.ofNat 64 i)
@@ -522,11 +554,10 @@ theorem tentry_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr}
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hout : ∀ i < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length, ∀ b < 8,
       size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    {rest : Prog isa} {Q : State → Prop}
+    {rest : Prog isa} {Q : State → Prop} (hsel : TSelOk K sel)
     (h : ∀ s', TEntryPost K C base size k i s s' → WP isa rest s' Q) :
-    WP isa (.block (K.digit ++ (if publicLookup then K.selectPublic else K.select))) s fun s₂ =>
+    WP isa (.block K.digit) s fun s₁ => WP isa sel s₁ fun s₂ =>
       WP isa (.seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) rest) s₂ Q := by
-  rw [WP.block_append_iff]
   have hw := hL.w
   obtain hwi : K.w * i + K.w ≤ K.w * K.J := by
     have := Nat.mul_le_mul_left K.w (show i + 1 ≤ K.J from hi)
@@ -547,7 +578,7 @@ theorem tentry_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr}
     (by rw [hk.gpr _ (by decide)]; exact hx) hm
     (fun q hq => by rw [hk.mem]; exact hbits q hq)
     (by rw [hk.mem]; exact hz) (by rw [hsy]; exact hT)
-    (hTM.unch (by rw [hk.rd,hk.wr]) (fun _ _ _ _ => by rw [hk.mem])) hout
+    (hTM.unch (by rw [hk.rd,hk.wr]) (fun _ _ _ _ => by rw [hk.mem])) hout hsel
     fun u hu => h u ?_
   refine ⟨hu.scr,?_,?_,?_,hu.lt,hu.z,hu.rep⟩
   · rw [hu.x19,hk.gpr _ (by decide)]
@@ -555,6 +586,24 @@ theorem tentry_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr}
       simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hr ⊢
       grind))).trans hu.keep
   · rw [← hk.mem]; exact hu.unch
+
+/-- `tentrySel_ok` in one block. -/
+theorem tentry_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
+    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hM : ModOkA K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .x19 = BitVec.ofNat 64 i)
+    (hbits : ∀ t < K.w * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
+    (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : s.syms K.tsym = T)
+    (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    (hout : ∀ i < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length, ∀ b < 8,
+      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    {rest : Prog isa} {Q : State → Prop}
+    (h : ∀ s', TEntryPost K C base size k i s s' → WP isa rest s' Q) :
+    WP isa (.block (K.digit ++ (if publicLookup then K.selectPublic else K.select))) s fun s₂ =>
+      WP isa (.seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) rest) s₂ Q := by
+  rw [WP.block_append_iff]
+  exact tentrySel_ok hL hA hC hV hpn hs hM hi hx hbits hz hT hTM hout
+    (tselOk_block publicLookup K hL.n8 hL.n2) h
 
 /-! ## The loop -/
 

@@ -29,7 +29,7 @@ theorem cmp128_ok (s : State) :
   · rfl
   · exact ⟨fun r hr => gpr_write_of_ne _ _ _ (by simpa using hr), rfl, rfl, rfl⟩
 
-theorem maybeFill_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length ≤ 128)
+theorem maybeFill_ok (s : State) (table : PiTable s) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length ≤ 128)
     (len : s.gpr .x20 = BitVec.ofNat 64 key.length) (start : s.gpr .x23 = BitVec.ofNat 64 key.length)
     (writable : ∀ i < 128, InRegions s.wr (s.gpr .x21 + BitVec.ofNat 64 i) 1)
     (initialPrefix : BytesPrefix s.mem (s.gpr .x21) (fill key 0) key.length) :
@@ -40,6 +40,7 @@ theorem maybeFill_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' 
   apply WP.seq
   obtain ⟨s₁, run₁, flag₁, keep₁⟩ := cmp128_ok s
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
+  have table₁ : PiTable s₁ := keepTable_run (by decide) run₁ table
   have frame₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps]))
   have flag : zeroFlag s₁ = some (decide (key.length = 128)) := by
     rw [flag₁, start]
@@ -60,7 +61,7 @@ theorem maybeFill_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' 
         rw [keep₁.wr, ptr₁]; exact writable
       have initial : BytesPrefix s₁.mem (s₁.gpr .x21) (fill key 0) key.length := by
         rw [keep₁.mem, ptr₁]; exact initialPrefix
-      apply WP.mono (fillLoop_ok s₁ key ht (by omega_using [ht', he])
+      apply WP.mono (fillLoop_ok s₁ table₁ key ht (by omega_using [ht', he])
         ((keep₁.reg .x20 (by simp)).trans len) ((keep₁.reg .x23 (by simp)).trans start) writes initial)
       intro s₂ h₂
       exact ⟨h₂.1, frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
@@ -96,7 +97,7 @@ theorem setReduction_ok (s : State) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits �
     · simp only [rd_write]
     · simp only [wr_write]
 
-theorem maybeDescend_ok (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 ≤ 128)
+theorem maybeDescend_ok (s : State) (table : PiTable s) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 ≤ 128)
     (len : s.gpr .x24 = BitVec.ofNat 64 t8) (start : s.gpr .x23 = BitVec.ofNat 64 (128 - t8))
     (writable : ∀ i < 128, InRegions s.wr (s.gpr .x21 + BitVec.ofNat 64 i) 1)
     (initialPrefix : BytesPrefix s.mem (s.gpr .x21) l 128) :
@@ -106,6 +107,7 @@ theorem maybeDescend_ok (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (h
   apply WP.seq
   obtain ⟨s₁, run₁, flag₁, keep₁⟩ := cmpZero_ok s
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
+  have table₁ : PiTable s₁ := keepTable_run (by decide) run₁ table
   have frame₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps]))
   have flag : zeroFlag s₁ = some (decide (t8 = 128)) := by
     rw [flag₁, start]
@@ -130,7 +132,7 @@ theorem maybeDescend_ok (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (h
         rw [keep₁.wr, ptr₁]; exact writable
       have initial : BytesPrefix s₁.mem (s₁.gpr .x21) l 128 := by
         rw [keep₁.mem, ptr₁]; exact initialPrefix
-      apply WP.mono (descendLoop_ok s₁ l t8 ht (by omega_using [ht', he])
+      apply WP.mono (descendLoop_ok s₁ table₁ l t8 ht (by omega_using [ht', he])
         ((keep₁.reg .x24 (by simp)).trans len) ((keep₁.reg .x23 (by simp)).trans start) writes initial)
       intro s₂ h₂
       exact ⟨frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩

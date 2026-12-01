@@ -160,7 +160,12 @@ vg_rc2_cbc_decrypt_chained:
 	mov v4.d[1], x7
 	tbl v27.16b, {v0.16b, v1.16b}, v4.16b
 	tbl v31.16b, {v2.16b, v3.16b}, v4.16b
-	dup v7.4s, v23.s[3]
+	add x12, x0, #120
+	movz x7, #256, lsl #0
+	movk x7, #32784, lsl #16
+22:
+	ldr w9, [x12, #4]
+	dup v7.4s, w9
 	rev32 v7.8h, v7.8h
 	and v27.16b, v27.16b, v6.16b
 	ushr v0.4s, v27.4s, #5
@@ -178,7 +183,7 @@ vg_rc2_cbc_decrypt_chained:
 	sub v3.4s, v3.4s, v7.4s
 	sub v3.4s, v3.4s, v4.4s
 	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v23.s[3]
+	rev32 v7.8h, v7.8h
 	and v26.16b, v26.16b, v6.16b
 	ushr v0.4s, v26.4s, #3
 	sli v0.4s, v26.4s, #13
@@ -195,7 +200,8 @@ vg_rc2_cbc_decrypt_chained:
 	sub v3.4s, v3.4s, v7.4s
 	sub v3.4s, v3.4s, v4.4s
 	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v23.s[2]
+	ldr w9, [x12, #0]
+	dup v7.4s, w9
 	rev32 v7.8h, v7.8h
 	and v25.16b, v25.16b, v6.16b
 	ushr v0.4s, v25.4s, #2
@@ -213,7 +219,7 @@ vg_rc2_cbc_decrypt_chained:
 	sub v3.4s, v3.4s, v7.4s
 	sub v3.4s, v3.4s, v4.4s
 	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v23.s[2]
+	rev32 v7.8h, v7.8h
 	and v24.16b, v24.16b, v6.16b
 	ushr v0.4s, v24.4s, #1
 	sli v0.4s, v24.4s, #15
@@ -230,292 +236,15 @@ vg_rc2_cbc_decrypt_chained:
 	sub v3.4s, v3.4s, v7.4s
 	sub v3.4s, v3.4s, v4.4s
 	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v23.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v23.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v23.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v23.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[3]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[3]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[2]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[2]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v22.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v21.s[3]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v21.s[3]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v21.s[2]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v21.s[2]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v26.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	sub x12, x12, #8
+	lsl x9, x7, #63
+	lsr x7, x7, #2
+	cbnz x9, 23f
+	b 24f
+23:
+	shl v0.4s, v26.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -526,12 +255,9 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v27.4s, v27.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v30.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	shl v0.4s, v30.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -542,12 +268,9 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v31.4s, v31.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v25.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	shl v0.4s, v25.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -558,12 +281,9 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v26.4s, v26.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v29.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	shl v0.4s, v29.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -574,12 +294,9 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v30.4s, v30.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v24.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	shl v0.4s, v24.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -590,12 +307,9 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v25.4s, v25.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v28.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	shl v0.4s, v28.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -606,12 +320,9 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v29.4s, v29.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v27.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	shl v0.4s, v27.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -622,12 +333,9 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v24.4s, v24.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v31.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
+	shl v0.4s, v31.4s, #26
+	ushr v0.4s, v0.4s, #25
+	sli v0.4s, v0.4s, #8
 	movz x9, #256, lsl #0
 	dup v1.4s, w9
 	add v0.4s, v0.4s, v1.4s
@@ -638,904 +346,8 @@ vg_rc2_cbc_decrypt_chained:
 	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
 	orr v0.16b, v0.16b, v1.16b
 	sub v28.4s, v28.4s, v0.4s
-	dup v7.4s, v21.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v21.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v21.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v21.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[3]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[3]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[2]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[2]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v20.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[3]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[3]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[2]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[2]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v19.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v18.s[3]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v18.s[3]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v18.s[2]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v18.s[2]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v26.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v27.4s, v27.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v30.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v31.4s, v31.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v25.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v26.4s, v26.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v29.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v30.4s, v30.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v24.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v25.4s, v25.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v28.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v29.4s, v29.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v27.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v24.4s, v24.4s, v0.4s
-	movz x9, #63, lsl #0
-	dup v1.4s, w9
-	and v0.16b, v31.16b, v1.16b
-	movz x9, #514, lsl #0
-	dup v4.4s, w9
-	mul v0.4s, v0.4s, v4.4s
-	movz x9, #256, lsl #0
-	dup v1.4s, w9
-	add v0.4s, v0.4s, v1.4s
-	movz x6, #64, lsl #0
-	dup v4.16b, w6
-	eor v1.16b, v0.16b, v4.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	orr v0.16b, v0.16b, v1.16b
-	sub v28.4s, v28.4s, v0.4s
-	dup v7.4s, v18.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v18.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v18.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v18.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[3]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[3]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[2]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[2]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v17.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[3]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[3]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[2]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[2]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[1]
-	rev32 v7.8h, v7.8h
-	and v27.16b, v27.16b, v6.16b
-	ushr v0.4s, v27.4s, #5
-	sli v0.4s, v27.4s, #11
-	and v1.16b, v26.16b, v25.16b
-	bic v2.16b, v24.16b, v26.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v27.4s, v0.4s, v2.4s
-	and v31.16b, v31.16b, v6.16b
-	ushr v3.4s, v31.4s, #5
-	sli v3.4s, v31.4s, #11
-	and v4.16b, v30.16b, v29.16b
-	bic v5.16b, v28.16b, v30.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v31.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[1]
-	and v26.16b, v26.16b, v6.16b
-	ushr v0.4s, v26.4s, #3
-	sli v0.4s, v26.4s, #13
-	and v1.16b, v25.16b, v24.16b
-	bic v2.16b, v27.16b, v25.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v26.4s, v0.4s, v2.4s
-	and v30.16b, v30.16b, v6.16b
-	ushr v3.4s, v30.4s, #3
-	sli v3.4s, v30.4s, #13
-	and v4.16b, v29.16b, v28.16b
-	bic v5.16b, v31.16b, v29.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v30.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[0]
-	rev32 v7.8h, v7.8h
-	and v25.16b, v25.16b, v6.16b
-	ushr v0.4s, v25.4s, #2
-	sli v0.4s, v25.4s, #14
-	and v1.16b, v24.16b, v27.16b
-	bic v2.16b, v26.16b, v24.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v25.4s, v0.4s, v2.4s
-	and v29.16b, v29.16b, v6.16b
-	ushr v3.4s, v29.4s, #2
-	sli v3.4s, v29.4s, #14
-	and v4.16b, v28.16b, v31.16b
-	bic v5.16b, v30.16b, v28.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v29.4s, v3.4s, v5.4s
-	dup v7.4s, v16.s[0]
-	and v24.16b, v24.16b, v6.16b
-	ushr v0.4s, v24.4s, #1
-	sli v0.4s, v24.4s, #15
-	and v1.16b, v27.16b, v26.16b
-	bic v2.16b, v25.16b, v27.16b
-	sub v0.4s, v0.4s, v7.4s
-	sub v0.4s, v0.4s, v1.4s
-	sub v24.4s, v0.4s, v2.4s
-	and v28.16b, v28.16b, v6.16b
-	ushr v3.4s, v28.4s, #1
-	sli v3.4s, v28.4s, #15
-	and v4.16b, v31.16b, v30.16b
-	bic v5.16b, v29.16b, v31.16b
-	sub v3.4s, v3.4s, v7.4s
-	sub v3.4s, v3.4s, v4.4s
-	sub v28.4s, v3.4s, v5.4s
+24:
+	cbnz x7, 22b
 	movz x6, #256, lsl #0
 	movk x6, #4368, lsl #16
 	movk x6, #8480, lsl #32
@@ -1583,8 +395,8 @@ vg_rc2_cbc_decrypt_chained:
 20:
 	lsl x24, x24, #61
 	lsr x24, x24, #61
-	cbz x24, 22f
-23:
+	cbz x24, 25f
+26:
 	ldr x8, [x1, #0]
 	str x8, [x2, #256]
 	bl {vg_rc2_decrypt_block}
@@ -1596,8 +408,8 @@ vg_rc2_cbc_decrypt_chained:
 	str x8, [x23, #0]
 	add x1, x1, #8
 	sub x24, x24, #1
-	cbnz x24, 23b
-22:
+	cbnz x24, 26b
+25:
 	ldr x23, [x2, #264]
 	ldr x24, [x2, #272]
 	ldr x30, [x2, #280]
