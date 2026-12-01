@@ -159,12 +159,16 @@ def lin : Lin → Nat → List Instr
   | .enc => linL
   | .key => linK
 
+/-- A call of the one copy of the S-box, which loses `x30`. -/
+def sboxCall : Prog isa := .call "vg_sm4_sbox" (.block sboxCode)
+
 /-- A round: `X_a ⊕= T(X_b ⊕ X_c ⊕ X_d ⊕ rk)`, the round key at entry `e` of `kp`. -/
-def round (l : Lin) (e a b c d : Nat) : List Instr := preX e b c d ++ sboxCode ++ lin l a
+def round (l : Lin) (e a b c d : Nat) : Prog isa :=
+  .seq (.block (preX e b c d)) (.seq sboxCall (.block (lin l a)))
 
 /-- Four rounds, whose new words replace `X₀ … X₃` in turn. -/
-def rounds4 (l : Lin) : List Instr :=
-  round l 0 0 1 2 3 ++ round l 1 1 2 3 0 ++ round l 2 2 3 0 1 ++ round l 3 3 0 1 2
+def rounds4 (l : Lin) : Prog isa :=
+  .seq (round l 0 0 1 2 3) (.seq (round l 1 1 2 3 0) (.seq (round l 2 2 3 0 1) (round l 3 3 0 1 2)))
 
 /-! ## The round keys' planes -/
 

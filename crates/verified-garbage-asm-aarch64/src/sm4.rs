@@ -448,6 +448,10 @@ pub(crate) mod vg_sm4_expand_key_core;
 pub(crate) mod vg_sm4_prepare_keys;
 
 #[rustfmt::skip]
+#[path = "internal/vg_sm4_sbox.rs"]
+pub(crate) mod vg_sm4_sbox;
+
+#[rustfmt::skip]
 #[path = "internal/vg_sm4_serial_crypt.rs"]
 pub(crate) mod vg_sm4_serial_crypt;
 
