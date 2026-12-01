@@ -1156,7 +1156,7 @@ theorem padPre_linked {v : VReg} {w t : State} (h : Stitch.PadPre w) (ht : Linke
   simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
     VG.Proof.ChaCha20.AArch64.Mixed8.dr] at h₆ h₇ h₈ h₁₁
   constructor <;> simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
-    VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, x27, ht.rd, ht.wr] <;> assumption
+    VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, x27, ht.rd, ht.wr] <;> with_reducible assumption
 
 /-- `Padded` from a state before a call, whatever `x30` is. -/
 theorem padded_link {v : VReg} (h8 : v ≠ .v8) (h9 : v ≠ .v9) {R a : Nat} {w t u : State}
