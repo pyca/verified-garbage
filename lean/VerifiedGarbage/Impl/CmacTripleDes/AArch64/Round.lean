@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.CmacTripleDes.Sbox
 public import VerifiedGarbage.Impl.Tbl.AArch64
 
 /-!
-# DES on AArch64, in constant time: the round, the block and the key schedule
+# DES on AArch64, in constant time: the round and the block
 
 The S-boxes are looked up with `tbl` (`Impl/Tbl/AArch64.lean`), two boxes
 to a 64-byte table (`boxTable`), the four tables in `v16`–`v31`; bit
@@ -298,13 +298,10 @@ def dec : Prog isa := cryptCall true
 /-- TDEA encryption of one block, keeping the callee-saved registers. -/
 def block : Prog isa := .seq prep (.seq enc (.block blockRestore))
 
-/-! ## The key schedule -/
+/-! ## CBC-MAC's input -/
 
-/-- The sixteen round keys of the DES key in `x5` (as a 64-bit integer), to
-`[x2 + 8 j]`. -/
-def roundKeys : List Instr :=
-  (List.range 16).flatMap fun j =>
-    linCode .x5 .x6 .x7 .x11 true (groups (fun q => if q < 48 then some (rkSrc j q) else none) 48) ++
-      [.str .x .x6 .x2 (8 * j)]
+/-- `C ⊕ Mᵢ`, as a big-endian integer, into `x5`. -/
+def chainIn : List Instr :=
+  [.ldr .x .x5 .x1 0, .ldr .x .x6 .x2 0, .logic .eor .x .x5 .x5 .x6, .rev .x5 .x5]
 
 end VG.Impl.CmacTripleDes.AArch64
