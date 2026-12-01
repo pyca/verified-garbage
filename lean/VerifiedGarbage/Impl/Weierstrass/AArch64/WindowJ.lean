@@ -162,7 +162,7 @@ def toProjR : Prog isa :=
 /-- The last iteration, `j = 0` (with `x19 = 1`): `R = 16 R` in Jacobian
 coordinates, `R` into projective coordinates, and its sum with the entry
 (affine, so projective too) by the complete formulas. -/
-def stepLast (pa : Option (String × Nat) := none) (dd : Option (Prog isa × Prog isa) := none)
+def stepLast (pa : Option AddFn := none) (dd : Option (Prog isa × Prog isa) := none)
     (sl : Option (List Instr) := none) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (toProjR K) <| .seq (.block (entry K sl)) <|
   .seq (addP K.M K.S K.R K.E K.D pa) (.block (copyPt K.M.n K.R K.D))
@@ -171,7 +171,7 @@ def stepLast (pa : Option (String × Nat) := none) (dd : Option (Prog isa × Pro
 `k + offset J` at `K.bits` (`J ≥ 2`), with `inv` leaving `R.z^(p-2)` in
 `E.x`. The doublings are `dd`'s blocks if given, the mixed additions `ma`'s,
 the entries' selections `sl`'s. -/
-def windowJ (inv : Prog isa) (pa : Option (String × Nat) := none) (dd : Option (Prog isa × Prog isa) := none)
+def windowJ (inv : Prog isa) (pa : Option AddFn := none) (dd : Option (Prog isa × Prog isa) := none)
     (ma : Option (Prog isa) := none) (sl : Option (List Instr) := none) : Prog isa :=
   .seq (build K pa) <| .seq (normTbl K inv) <| .seq (.block (init K)) <|
   .seq (.loop (stepJ K dd ma sl) (.nonzero .x .x4)) (stepLast K pa dd sl)
