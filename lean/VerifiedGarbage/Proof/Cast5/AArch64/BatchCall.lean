@@ -55,27 +55,31 @@ theorem move_run (s : State) (d n : Reg) :
   simp only [movR, runBlock_cons, exec_addImm_x (by decide : 0 < 4096),
     Modes.AArch64.read_x, BitVec.add_zero, runStep_some, runBlock_nil]
 
-theorem batchFn_eq (up : Bool) : batchFn up = .seq (.block [movR .x16 .x14, .adrSym .x9 planesSym]) (batch up) := by
-  cases up <;> rfl
+theorem batchFn_eq : batchFn = .seq (.block [movR .x16 .x14, .adrSym .x9 planesSym]) batch := rfl
 
 theorem batchCall_ok (up : Bool) {s : State} {k : Schedule} {n : Nat}
     (P : CallPre s k) (hn : n = 12 ∨ n = 16) (h16 : s.gpr .x16 = BitVec.ofNat 64 n)
     (hW : ∀ j < 8, InRegions s.wr (s.gpr .x4 + BitVec.ofNat 64 (16 * j)) 16) :
     WP isa (batchCall up) s (BatchCallPost k n up s) := by
   let s₁ := s.write .x .x10 (s.gpr .x30)
-  let s₂ := s₁.write .x .x14 (s₁.gpr .x16)
+  let s₁' := s₁.write .x .x14 (s₁.gpr .x16)
+  let s₂ := s₁'.write .x .x7 ((if up then 0 else 1 : BitVec 16).setWidth 64)
   let b := s₂.callEntry
   let a₀ := b.write .x .x16 (b.gpr .x14)
   let a := a₀.write .x .x9 (a₀.syms planesSym)
-  have a_other (r : Reg) (h9 : r ≠ .x9) (h10 : r ≠ .x10) (h14 : r ≠ .x14)
+  have a7 : a.gpr .x7 = if up then 0 else 1 := by
+    rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide), State.callEntry_gpr _ (by decide),
+      gpr_write_self, BitVec.setWidth_eq]
+    cases up <;> rfl
+  have a_other (r : Reg) (h7 : r ≠ .x7) (h9 : r ≠ .x9) (h10 : r ≠ .x10) (h14 : r ≠ .x14)
       (h16 : r ≠ .x16) (h17 : r ≠ .x17) (h30 : r ≠ .x30) : a.gpr r = s.gpr r := by
     rw [gpr_write_of_ne _ _ _ h9, gpr_write_of_ne _ _ _ h16, State.callEntry_gpr _ (by simp [linkRegs, h16, h17, h30]),
-      gpr_write_of_ne _ _ _ h14, gpr_write_of_ne _ _ _ h10]
+      gpr_write_of_ne _ _ _ h7, gpr_write_of_ne _ _ _ h14, gpr_write_of_ne _ _ _ h10]
   have a16 : a.gpr .x16 = s.gpr .x16 := by
     rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq, State.callEntry_gpr _ (by decide),
-      gpr_write_self, BitVec.setWidth_eq, gpr_write_of_ne _ _ _ (by decide)]
-  have a4 : a.gpr .x4 = s.gpr .x4 := a_other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have a0 : a.gpr .x0 = s.gpr .x0 := a_other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq, gpr_write_of_ne _ _ _ (by decide)]
+  have a4 : a.gpr .x4 = s.gpr .x4 := a_other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have a0 : a.gpr .x0 = s.gpr .x0 := a_other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have a9 : a.gpr .x9 = s.syms planesSym := by
     rw [gpr_write_self, BitVec.setWidth_eq, show a₀.syms = s.syms from rfl]
   have am : a.mem = s.mem := rfl
@@ -87,15 +91,15 @@ theorem batchCall_ok (up : Bool) {s : State} {k : Schedule} {n : Nat}
   have PA : CPre a k := ⟨by rw [a9, asym],
     by simpa only [Proof.Blowfish.AArch64.Consts, av] using P.consts,
     by rw [ard, awr, a0]; exact P.sched, by intro j hj; rw [am, a0]; exact P.key j hj⟩
-  obtain ⟨tr, u, eu, pu⟩ := batch_ok up PA hn (a16.trans h16)
+  obtain ⟨tr, u, eu, pu⟩ := batch_ok up PA hn (a16.trans h16) a7
     (fun j hj => by rw [awr, a4]; exact hW j hj)
   have u30 : u.gpr .x30 = b.gpr .x30 := by
     rw [pu.gpr _ (by decide), gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide)]
   have u10 : u.gpr .x10 = s.gpr .x30 := by
     rw [pu.gpr _ (by decide), gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide),
-      State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ _ (by decide),
+      State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide),
       gpr_write_self, BitVec.setWidth_eq]
-  have body : WP isa (batchFn up) b (fun t => t = u) := by
+  have body : WP isa batchFn b (fun t => t = u) := by
     rw [batchFn_eq]
     refine WP.seq (WP.of_runBlock ⟨a, ?_, ⟨tr, u, eu, rfl⟩⟩)
     change runBlock isa ([movR .x16 .x14] ++ [.adrSym .x9 planesSym]) b = some a
@@ -104,13 +108,13 @@ theorem batchCall_ok (up : Bool) {s : State} {k : Schedule} {n : Nat}
   obtain ⟨tr', u', eu', hu⟩ := body
   subst u'
   have ret : isa.ret b u = some u := by simp only [isa, VG.AArch64.ret, u30, ↓reduceIte]
-  have call : WP isa (.call (if up then "vg_cast5_batch_encrypt" else "vg_cast5_batch_decrypt") (batchFn up))
+  have call : WP isa (.call "vg_cast5_batch" batchFn)
       s₂ (fun t => t = u) := ⟨_, u, Exec.call (call_callEntry s₂) eu' ret, rfl⟩
   unfold batchCall
   refine WP.seq (WP.of_runBlock ⟨s₂, ?_, ?_⟩)
-  · change runBlock isa ([movR .x10 .x30] ++ [movR .x14 .x16]) s = some s₂
-    rw [Modes.AArch64.runBlock_app, move_run, Option.bind_some]
-    exact move_run s₁ .x14 .x16
+  · change runBlock isa ([movR .x10 .x30] ++ ([movR .x14 .x16] ++ [.movz .x .x7 (if up then 0 else 1) 0])) s = some s₂
+    rw [Modes.AArch64.runBlock_app, move_run, Option.bind_some, Modes.AArch64.runBlock_app, move_run,
+      Option.bind_some, runBlock_cons, exec_movz_x', runStep_some, runBlock_nil]
   refine WP.seq (WP.mono call fun t ht => ?_)
   subst t
   let v := u.write .x .x30 (u.gpr .x10)
@@ -129,7 +133,7 @@ theorem batchCall_ok (up : Bool) {s : State} {k : Schedule} {n : Nat}
       rw [gpr_write_of_ne _ _ _ h30, pu.gpr r hb]
       by_cases h16' : r = .x16
       · subst r; exact a16
-      · exact a_other r h9 h10 (fun h => hb (by rw [h]; decide)) h16'
+      · exact a_other r (fun h => hb (by rw [h]; decide)) h9 h10 (fun h => hb (by rw [h]; decide)) h16'
           (fun h => hb (by rw [h]; decide)) h30
   · intro r hr; rw [show v.v = u.v from rfl, pu.v r hr, av]
   · rw [show v.rd = u.rd from rfl, pu.rd, ard]
@@ -146,18 +150,18 @@ theorem move_value {s t : State} {tr : List Leak} {d n : Reg}
   rw [(Exec.det h eu).2]
   exact hu
 
-theorem callHead_value {s t : State} {tr : List Leak}
-    (h : Exec isa (.block [movR .x10 .x30, movR .x14 .x16]) s tr t) :
+theorem callHead_value {s t : State} {tr : List Leak} {i : BitVec 16}
+    (h : Exec isa (.block [movR .x10 .x30, movR .x14 .x16, .movz .x .x7 i 0]) s tr t) :
     t.gpr .x10 = s.gpr .x30 := by
   let a := s.write .x .x10 (s.gpr .x30)
   let b := a.write .x .x14 (a.gpr .x16)
-  have hw : WP isa (.block [movR .x10 .x30, movR .x14 .x16]) s
+  have hw : WP isa (.block [movR .x10 .x30, movR .x14 .x16, .movz .x .x7 i 0]) s
       (fun t => t.gpr .x10 = s.gpr .x30) := by
-    refine WP.of_runBlock ⟨b, ?_, ?_⟩
-    · change runBlock isa ([movR .x10 .x30] ++ [movR .x14 .x16]) s = some b
-      rw [Modes.AArch64.runBlock_app, move_run, Option.bind_some]
-      exact move_run a .x14 .x16
-    · rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq]
+    refine WP.of_runBlock ⟨b.write .x .x7 (i.setWidth 64), ?_, ?_⟩
+    · change runBlock isa ([movR .x10 .x30] ++ ([movR .x14 .x16] ++ [.movz .x .x7 i 0])) s = some _
+      rw [Modes.AArch64.runBlock_app, move_run, Option.bind_some, Modes.AArch64.runBlock_app, move_run,
+        Option.bind_some, runBlock_cons, exec_movz_x', runStep_some, runBlock_nil]
+    · rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq]
   obtain ⟨tr', u, eu, hu⟩ := hw
   rw [(Exec.det h eu).2]
   exact hu
@@ -169,8 +173,8 @@ theorem batchCall_keeps_link (up : Bool) : KeepsReg .x30 (batchCall up) := by
   | seq hA hR =>
     cases hR with
     | seq hC hB =>
-      have hc : (batchFn up).allInstrs (fun i => !clobbers i .x10) = true := by
-        cases up <;> lit_decide
+      have hc : batchFn.allInstrs (fun i => !clobbers i .x10) = true := by
+        lit_decide
       rw [Code.allInstrs_eq] at hc
       have g := Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp hc i hi) hC
         (.inr (by decide : Reg.x10 ∉ linkRegs))
