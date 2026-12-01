@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Bignum.AArch64.Run
 public import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -96,12 +97,18 @@ def loopInv (f : Facts → Option Facts) : Nat → Facts → Option Facts
   | 0, _ => none
   | n + 1, I => (f I).bind fun B => if I.all (· ∈ B) then some I else loopInv f n (I.filter (· ∈ B))
 
-/-- The facts after a program, if it has no calls or frames. -/
+/-- Whether a call keeps the value at a location. -/
+def notLink : Loc → Bool
+  | .g r => !linkRegs.contains r
+  | .l _ _ => true
+
+/-- The facts after a program, if it has no indirect calls or frames. -/
 def check : Facts → Prog isa → Option Facts
   | A, .block is => some (is.foldl step A)
   | A, .seq a b => (check A a).bind (check · b)
   | A, .ite _ t e => (check A t).bind fun B => (check A e).map fun C => B.filter (· ∈ C)
   | A, .loop body _ => loopInv (fun I => check I body) (A.length + 1) A
+  | A, .call _ b => check (A.filter fun p => notLink p.2) b
   | _, _ => none
 
 /-- Every register of `T` ends with the value it started with. -/
@@ -270,7 +277,22 @@ theorem check_ok {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c 
     obtain ⟨hIA, C, h₁, hIC⟩ := loopInv_ok hc
     refine ih₂ (A := B) (by simp only [check]; exact loopInv_self h₁ hIC) fun p hp =>
       ih₁ h₁ (fun q hq => h q (hIA q hq)) p (hIC p hp)
-  | call => intro _ _ _ hc; simp only [check, reduceCtorEq] at hc
+  | call hs _ hr ih =>
+    intro s₀ A B hc h
+    simp only [check] at hc
+    rw [call_callEntry, Option.some.injEq] at hs
+    subst hs
+    have hr' := hr
+    simp only [isa, ret] at hr'
+    split at hr' <;> [skip; cases hr']
+    obtain rfl := Option.some.inj hr'
+    refine ih hc fun p hp => ?_
+    obtain ⟨hp, hk⟩ := List.mem_filter.mp hp
+    rw [← h p hp]
+    revert hk
+    cases p.2 with
+    | g r => intro hk; exact State.callEntry_gpr _ (by simpa [notLink] using hk)
+    | l v i => intro _; rfl
   | frame => intro _ _ _ hc; simp only [check, reduceCtorEq] at hc
   | icall => intro _ _ _ hc; simp only [check, reduceCtorEq] at hc
   | icallNext => intro _ _ _ hc; simp only [check, reduceCtorEq] at hc
@@ -318,6 +340,7 @@ def checkK : Facts → Prog isa → Option Facts
   | A, .seq a b => (checkK A a).bind (checkK · b)
   | A, .ite _ t e => (checkK A t).bind fun B => (checkK A e).map fun C => B.filter (· ∈ C)
   | A, .loop body _ => loopInv (fun I => checkK I body) (A.length + 1) A
+  | A, .call _ b => checkK (A.filter fun p => notLink p.2) b
   | _, _ => none
 
 theorem checkK_eq (A : Facts) (c : Prog isa) : checkK A c = check A c := by
@@ -342,10 +365,17 @@ open VG.Proof.MlKem.AArch64 (Keep)
 /-- `WP.keep` for code that also writes the registers `T`, but restores them
 (`KeepLanes.keepsK`, which is `keeps`): it keeps all but `rs`. -/
 theorem WP.keepLanes {c : Prog isa} {s : State} {Q : State → Prop} (rs T : List Reg) (h : WP isa c s Q)
-    (hc : writesOnly (rs ++ T) c = true) (hT : keepsK T c = true) (hn : c.noCalls = true := by first | rfl | decide)
+    (hc : writesOnly (rs ++ T) c = true) (hT : keepsK T c = true)
+    (hl : (linkRegs.all fun r => (rs ++ T).contains r) = true)
     (hv : c.allInstrs keepsV = true := by decide +kernel) :
     WP isa c s fun s' => Q s' ∧ Keep rs s s' := by
-  obtain ⟨t, s', he, hq, kk⟩ := WP.keep (rs ++ T) h hc hn hv
+  obtain ⟨t, s', he, hq⟩ := h
+  have kk : Keep (rs ++ T) s s' := ⟨fun r hr => Exec.gpr (fun i hi => by
+      unfold writesOnly at hc
+      rw [Code.allInstrs_eq, List.all_eq_true] at hc
+      exact clobbers_eq_false_of_all (hc i hi) (by simpa using hr)) he
+        (.inr fun h => hr (by simpa using List.all_eq_true.mp hl r h)), (Exec.rdwr he).1,
+    (Exec.rdwr he).2.1, (Exec.rdwr he).2.2, Exec.preservedV he hv⟩
   refine ⟨t, s', he, hq, ⟨fun r hr => ?_, kk.rd, kk.wr, kk.sp, kk.vcs⟩⟩
   by_cases hrT : r ∈ T
   · exact Exec.keepsLanes he (keepsK_eq T c ▸ hT) r hrT

@@ -891,7 +891,7 @@ theorem gcdMid_w [GcdLaw gcdB] : CTW (GC vk XInv) (GC vk XT) gcdMid :=
     subst e
     have hw := g.ws
     obtain ⟨zx, vm, x1, x2⟩ := x
-    exact WP.mono (GcdLaw.gcdW_ok hw (iU := nXn) (iV := nU) (iX₁ := gX₁) (iX₂ := gX₂) (iM := gM) (iT := gT)
+    exact WP.mono (GcdLaw.gcdW_ok (gcdP := gcdB) hw (iU := nXn) (iV := nU) (iX₁ := gX₁) (iX₂ := gX₂) (iM := gM) (iT := gT)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) zx vm x1 x2) fun t ⟨_, f, k, _⟩ =>
