@@ -1,11 +1,12 @@
 module
 
+public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.Impl.CmacTripleDes.Index
 public import VerifiedGarbage.Impl.CmacTripleDes.Sbox
 public import VerifiedGarbage.Impl.Tbl.AArch64
 
 /-!
-# DES on AArch64, in constant time: the round, the block and the key schedule
+# DES on AArch64, in constant time: the round and the block
 
 The S-boxes are looked up with `tbl` (`Impl/Tbl/AArch64.lean`), two boxes
 to a 64-byte table (`boxTable`), the four tables in `v16`–`v31`; bit
@@ -35,7 +36,8 @@ then runs the three passes from the spread keys. It uses `x0`, `x5`–`x13`,
 `x16` and `x17`, the caller-saved vector registers `v0`–`v7` and
 `v16`–`v31`, and `x19`–`x27`, which `prep` saves in the scratch buffer after
 the spread keys (bytes 384–455) and the end restores (`blockSave`,
-`blockRestore`).
+`blockRestore`). `prep` and the passes are functions of their own, which
+every mode calls.
 -/
 
 @[expose] public section
@@ -132,11 +134,11 @@ def quarterConsts : List Instr :=
   [.movz .x .x6 64 0, .vop (.dup .b16 .v4 .x6), .movz .x .x6 128 0, .vop (.dup .b16 .v5 .x6),
    .movz .x .x6 192 0, .vop (.dup .b16 .v6 .x6)]
 
-/-- The S-boxes' indices: the spread key at `[x10]` (moving `x10` to the next
-one, down if `down`) XORed with `b` (spread `R`), into `v0`, and XORed with
+/-- The S-boxes' indices: the spread key at `[x10]` (moving `x10` by `x13` to
+the next one) XORed with `b` (spread `R`), into `v0`, and XORed with
 64, 128 and 192 into `v1`–`v3`. -/
-def sIn (b : Reg) (down : Bool) : List Instr :=
-  [.ldr .x .x5 .x10 0, if down then .subImm .x .x10 .x10 8 else .addImm .x .x10 .x10 8,
+def sIn (b : Reg) : List Instr :=
+  [.ldr .x .x5 .x10 0, .add .x .x10 .x10 .x13,
    .logic .eor .x .x5 .x5 b, .vop (.ins .d2 .v0 0 .x5),
    .vop (.logic .eor .v1 .v0 .v4), .vop (.logic .eor .v2 .v0 .v5), .vop (.logic .eor .v3 .v0 .v6)]
 
@@ -178,23 +180,28 @@ def linCodeR (src dst t : Reg) (init : Bool) : List (Nat × Reg) → List Instr
 /-- `a := a ⊕ P(y)`, spread: three sums of groups, into `x6`, `x9` and `x17`. -/
 def pOut (a : Reg) : List Instr :=
   linCodeR .x5 .x6 .x7 true (pGroupsR.take 4) ++
-  linCodeR .x5 .x9 .x13 true ((pGroupsR.drop 4).take 4) ++
+  linCodeR .x5 .x9 .x7 true ((pGroupsR.drop 4).take 4) ++
   linCodeR .x5 .x17 .x7 true (pGroupsR.drop 8) ++
   [.logic .eor .x a a .x6, .logic .eor .x .x9 .x9 .x17, .logic .eor .x a a .x9]
 
 /-- One round: `a := a ⊕ f(b, K)`, spread. -/
-def round (a b : Reg) (down : Bool) : List Instr := sIn b down ++ sOut ++ pOut a
+def round (a b : Reg) : List Instr := sIn b ++ sOut ++ pOut a
 
-/-- Sixteen rounds, alternately on `x11` and `x12`, `x16` counting pairs. -/
-def pass (down : Bool) : Prog isa :=
-  .seq (.block [.movz .x .x16 8 0])
-    (.loop (.block (round .x11 .x12 down ++ round .x12 .x11 down ++ [.subImm .x .x16 .x16 1]))
-      (.nonzero .x .x16))
+/-- Two rounds, on `x11` and then `x12`. `x16` counts the pairs left. -/
+def pair : List Instr := round .x11 .x12 ++ round .x12 .x11 ++ [.subImm .x .x16 .x16 1]
 
-/-- Between passes: `x10` to the next pass's first key (`d` bytes on), and
-`L` and `R` exchanged. -/
-def passTail (d : Nat) : List Instr :=
-  [.addImm .x .x10 .x10 d, mov .x5 .x11, mov .x11 .x12, mov .x12 .x5]
+/-- Sixteen rounds. -/
+def pass : Prog isa := .seq (.block [.movz .x .x16 8 0]) (.loop (.block pair) (.nonzero .x .x16))
+
+/-- After a pass: `x10` from just past the pass's keys to the next pass's
+first, whose offsets add up to 376 in either direction (enciphering, 128 and
+248, then 120 and 256; deciphering, 248 and 128, then 256 and 120), the
+keys' step turned round, and `L` and `R` exchanged. `x14` counts the passes
+left. -/
+def passTail : List Instr :=
+  [.sub .x .x10 .x15 .x10, .add .x .x10 .x10 .x15, .addImm .x .x10 .x10 376,
+   .movz .x .x5 0 0, .sub .x .x13 .x5 .x13, mov .x5 .x11, mov .x11 .x12, mov .x12 .x5,
+   .subImm .x .x14 .x14 1]
 
 /-! ## The block -/
 
@@ -206,12 +213,12 @@ def ipCode : List Instr :=
   linCode .x5 .x12 .x6 .x7 true
     (groups (fun p => if xBit p then some (ipSrc ((xSrc p + 32 - rot) % 32)) else none) 64)
 
-/-- `IP⁻¹(R ‖ L)` into `x5`, with `R` in `x12` and `L` in `x11` (after the
-last pass, rotated and spread). -/
+/-- `IP⁻¹(R ‖ L)` into `x5`, with `R` in `x11` and `L` in `x12` (after the
+last pass's exchange, rotated and spread). -/
 def fpCode : List Instr :=
-  linCode .x12 .x5 .x6 .x7 true
+  linCode .x11 .x5 .x6 .x7 true
     (groups (fun j => if j < 64 ∧ 32 ≤ fpSrc j then some (xPos ((fpSrc j - 32 + rot) % 32)) else none) 64) ++
-  linCode .x11 .x5 .x6 .x7 false
+  linCode .x12 .x5 .x6 .x7 false
     (groups (fun j => if j < 64 ∧ fpSrc j < 32 then some (xPos ((fpSrc j + rot) % 32)) else none) 64)
 
 /-- Byte `e` of the index that gathers the spread keys: in the low 8 bytes,
@@ -252,40 +259,49 @@ def blockRestore : List Instr := (List.range 9).map fun i => .ldr .x (savedReg i
 /-- What the blocks of one call share, before them: the callee-saved
 registers saved, the round keys of the schedule at `x14` spread into the
 scratch buffer at `x15`, and the tables, constants and masks loaded. -/
-def prep : Prog isa :=
+def prepBody : Prog isa :=
   .seq (.block blockSave) (.seq (.block spreadPre)
     (.seq (.loop (.block spreadBody) (.nonzero .x .x16)) (.block tables)))
 
-/-- TDEA encryption (`E_K3(D_K2(E_K1(x)))`) of the block `x` in `x5` (as a
-64-bit integer), into `x5`, after `prep`: `IP`, `x10` to the first spread
-key, and the passes, which share one `IP` and one `IP⁻¹`, which cancel
-between them. -/
-def enc : Prog isa :=
-  .seq (.block (ipCode ++ [mov .x10 .x15])) (.seq (.seq (pass false) (.block (passTail 120)))
-    (.seq (.seq (pass true) (.block (passTail 136))) (.seq (pass false) (.block fpCode))))
+/-- A call of `prepBody`, which every mode shares; `x9`, which it does not
+write, keeps the link. -/
+def prep : Prog isa := CallLink.AArch64.viaReg .x9 "vg_triple_des_prep" prepBody
 
-/-- Between decryption's passes: `x10` back to the next pass's first key (`d`
-bytes back), and `L` and `R` exchanged. -/
-def passBack (d : Nat) : List Instr :=
-  [.subImm .x .x10 .x10 d, mov .x5 .x11, mov .x11 .x12, mov .x12 .x5]
+/-- The block `x` in `x5` (as a 64-bit integer) enciphered or deciphered into
+`x5`, after `prep`, with `x10` at its first spread key and `x13` the step to
+the next (8 or −8): `IP`, the three passes, which share one `IP` and one
+`IP⁻¹`, which cancel between them, and `IP⁻¹`. -/
+def cryptBody : Prog isa :=
+  .seq (.block (ipCode ++ [.movz .x .x14 3 0]))
+    (.seq (.loop (.seq pass (.block passTail)) (.nonzero .x .x14)) (.block fpCode))
+
+/-- `x10` and `x13` for encryption (`rv` false) and decryption, over the
+spread keys from the last to the first. -/
+def cryptKeys (rv : Bool) : List Instr :=
+  if rv then [.addImm .x .x10 .x15 376, .movz .x .x13 0 0, .subImm .x .x13 .x13 8]
+  else [.addImm .x .x10 .x15 0, .movz .x .x13 8 0]
+
+/-- A call of `cryptBody`, which both directions and every mode share. `v7`,
+which the block does not write, keeps the link. -/
+def cryptCall (rv : Bool) : Prog isa :=
+  .seq (.block (cryptKeys rv)) (CallLink.AArch64.viaVec .v7 "vg_triple_des_crypt" cryptBody)
+
+/-- TDEA encryption (`E_K3(D_K2(E_K1(x)))`) of the block `x` in `x5` (as a
+64-bit integer), into `x5`, after `prep`. -/
+def enc : Prog isa := cryptCall false
 
 /-- TDEA decryption (`D_K1(E_K2(D_K3(x)))`) of the block `x` in `x5`, into
 `x5`, after `prep`: `enc`'s passes over the spread keys from the last to the
 first, each pass in the other direction. -/
-def dec : Prog isa :=
-  .seq (.block (ipCode ++ [.addImm .x .x10 .x15 376])) (.seq (.seq (pass true) (.block (passBack 120)))
-    (.seq (.seq (pass false) (.block (passBack 136))) (.seq (pass true) (.block fpCode))))
+def dec : Prog isa := cryptCall true
 
 /-- TDEA encryption of one block, keeping the callee-saved registers. -/
 def block : Prog isa := .seq prep (.seq enc (.block blockRestore))
 
-/-! ## The key schedule -/
+/-! ## CBC-MAC's input -/
 
-/-- The sixteen round keys of the DES key in `x5` (as a 64-bit integer), to
-`[x2 + 8 j]`. -/
-def roundKeys : List Instr :=
-  (List.range 16).flatMap fun j =>
-    linCode .x5 .x6 .x7 .x11 true (groups (fun q => if q < 48 then some (rkSrc j q) else none) 48) ++
-      [.str .x .x6 .x2 (8 * j)]
+/-- `C ⊕ Mᵢ`, as a big-endian integer, into `x5`. -/
+def chainIn : List Instr :=
+  [.ldr .x .x5 .x1 0, .ldr .x .x6 .x2 0, .logic .eor .x .x5 .x5 .x6, .rev .x5 .x5]
 
 end VG.Impl.CmacTripleDes.AArch64

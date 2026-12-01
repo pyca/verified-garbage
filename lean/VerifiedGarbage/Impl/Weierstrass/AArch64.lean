@@ -83,7 +83,7 @@ def prodM (n : Nat) : List Reg :=
 
 /-- `vg_<curve>_prod`: `[o] = [a] [b] R⁻¹ mod p`, through the pointers. -/
 def prodBody (P : Nat × Nat × String) : Prog isa :=
-  .block (mulRegs (prodMod P.1 P.2.1 0) (prodA P.1) (prodB P.1) (prodO P.1) (prodM P.1) 0 0 0)
+  .block (mulKeep (prodMod P.1 P.2.1 0) (prodA P.1) (prodB P.1) (prodO P.1) (prodM P.1) 0 0 0)
 
 /-- A call of the product. -/
 def prodCall (P : Nat × Nat × String) (o a b : Nat) : Prog isa :=
@@ -121,6 +121,17 @@ def callProg (f : String) (code : Prog isa) (o a b : Nat) : Prog isa :=
 /-- `[o] = [a] [b] R⁻¹ mod m` by a call of the function `f`, whose code is
 `Mont.mulFn n m`. -/
 def mulCall (f : String) (n m o a b : Nat) : Prog isa := callProg f (Mont.mulFn n m) o a b
+
+/-- The product of four words through `x14` and `x15`, left in registers. -/
+def mulRegsFn (M : Mod) : Prog isa := .block (Mont.AArch64.mulRegs M .x14 .x15 0 0)
+
+/-- `[o] = [a] [b] R⁻¹ mod m` by a call of the function `f`, whose code is `mulRegsFn M`:
+`x30`, which the call changes, is kept in `v29`, which the function does not write, the
+operands' addresses are its arguments, and its result is stored here. -/
+def mulRegsCall (f : String) (M : Mod) (o a b : Nat) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 .v29 0 .x30), .addImm .x .x14 .x0 a, .addImm .x .x15 .x0 b]) <|
+    .seq (.call f (mulRegsFn M))
+      (.block (.umov .x .x30 .v29 0 :: Mont.AArch64.storesR .x0 ((List.range M.n).map (win M.n M.n)) o))
 
 /-- `[o] = [a]^2 R⁻¹ mod p` by a call of `vg_p384_sqr_mod_p`. -/
 def sqrCall (o a : Nat) : Prog isa :=

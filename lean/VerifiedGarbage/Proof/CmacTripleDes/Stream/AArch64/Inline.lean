@@ -34,21 +34,23 @@ namespace VG.Proof.CmacTripleDes.AArch64
 open VG VG.AArch64 VG.Impl.CmacTripleDes.AArch64
 
 /-- The registers the ABI preserves that the code never writes. -/
-def unsaved : List Reg := preserved.filter (· ∉ savedRegs)
+def unsaved : List Reg := preserved.filter fun r => r ∉ savedRegs ∧ r ≠ .x30
 
 /-- The ABI's obligations, for code that keeps the registers of `savedRegs`,
-writes none of the others it preserves and no vector register, and calls
-nothing. -/
+writes none of the others it preserves and no vector register, and keeps the
+link around its calls. -/
 theorem abi_of {c : Prog isa} {s : State} {Q : State → Prop}
     (h : WP isa c s fun s' => Q s' ∧ ∀ r ∈ savedRegs, s'.gpr r = s.gpr r)
     (hc : c.allInstrs (fun i => unsaved.all fun r => !clobbers i r) = true)
-    (hn : c.noCalls = true) (hv : c.allInstrs keepsV = true) :
+    (hn : CallLink.linkSafe c = true) (hv : c.allInstrs keepsV = true) :
     ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ Q s' := by
-  obtain ⟨t, s', he, ⟨hq, hsv⟩, hg⟩ := WP.gprs h hc hn
+  obtain ⟨t, s', he, ⟨hq, hsv⟩, hg⟩ := CallLink.WP.gprsLink hn hc (by decide) h
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, hq⟩
   by_cases hs : r ∈ savedRegs
   · exact hsv r hs
-  · exact hg r (List.mem_filter.mpr ⟨hr, by simpa using hs⟩)
+  by_cases h30 : r = .x30
+  · exact hg r (.inl h30)
+  · exact hg r (.inr (List.mem_filter.mpr ⟨hr, by simpa using And.intro hs h30⟩))
 
 theorem init_correct (s : State) (hs : initAArch64.pre s) :
     ∃ t s', Exec isa init s t s' ∧ abiPreserved s s' ∧ initAArch64.post s s' :=
@@ -74,7 +76,7 @@ end
 # Streaming TDEA-CMAC on AArch64: the code of `init`, `update` and `finalize`, inline
 
 Each run of the code of `vg_cmac_triple_des_init`, `_update` and `_finalize`
-inside the streaming functions, from its contract (`WP.inline`): what it
+inside the streaming functions, from its contract (`WP.narrow`): what it
 needs (`…Args`), and what it leaves (`…Post`, in terms of the memory before
 it): it changes memory only in its buffers, and keeps the stack pointer and
 the registers the ABI preserves.
@@ -132,8 +134,9 @@ theorem UArgs.pre {s : State} {W C D S : Addr} {n : Nat} (h : UArgs s W C D S n)
 theorem upd_wp {s : State} {W C D S : Addr} {n : Nat} (h : UArgs s W C D S n) :
     WP isa Impl.CmacTripleDes.AArch64.update s (UPost s W C D S n) := by
   have hN := toNat_ofNat (n := n) (by have := h.hn; omega_using [this])
-  refine WP.inline (k := updateAArch64) Proof.CmacTripleDes.AArch64.update_correct h.pre h.reads h.writes
-    (fun s' hrd hwr ha hf _ hpost => ⟨hrd, hwr, ha.2.1, ha.1, hf, ?_⟩) (by lit_decide)
+  refine WP.narrow (P := fun s' => abiPreserved (s.withRegions _ _) s' ∧ updateAArch64.post (s.withRegions _ _) s')
+    (let ⟨t, s', e, a, p⟩ := Proof.CmacTripleDes.AArch64.update_correct _ h.pre; ⟨t, s', e, a, p⟩) h.reads h.writes
+    (fun s' hrd hwr hsp hf ⟨ha, hpost⟩ => ⟨hrd, hwr, hsp, ha.1, hf, ?_⟩) (by lit_decide)
   simp only [updateAArch64, State.withRegions_gpr, State.withRegions_mem, h.x0, h.x1, h.x2, h.x3,
     hN] at hpost
   exact hpost
@@ -185,8 +188,9 @@ theorem FArgs.pre {s : State} {K St P S : Addr} {L : Nat} (h : FArgs s K St P S 
 theorem fin_wp {s : State} {K St P S : Addr} {L : Nat} (h : FArgs s K St P S L) :
     WP isa Impl.CmacTripleDes.AArch64.finalize s (FPost s K St P S L) := by
   have hL := toNat_ofNat (n := L) (by have := h.len; omega_using [this])
-  refine WP.inline (k := finalizeAArch64) Proof.CmacTripleDes.AArch64.finalize_correct h.pre h.reads
-    h.writes (fun s' hrd hwr ha hf _ hpost => ⟨hrd, hwr, ha.2.1, ha.1, hf, ?_⟩) (by lit_decide)
+  refine WP.narrow (P := fun s' => abiPreserved (s.withRegions _ _) s' ∧ finalizeAArch64.post (s.withRegions _ _) s')
+    (let ⟨t, s', e, a, p⟩ := Proof.CmacTripleDes.AArch64.finalize_correct _ h.pre; ⟨t, s', e, a, p⟩) h.reads h.writes
+    (fun s' hrd hwr hsp hf ⟨ha, hpost⟩ => ⟨hrd, hwr, hsp, ha.1, hf, ?_⟩) (by lit_decide)
   simp only [finalizeAArch64, State.withRegions_gpr, State.withRegions_mem, h.x0, h.x1, h.x2, h.x3,
     hL] at hpost
   exact hpost
@@ -231,8 +235,9 @@ theorem IArgs.pre {s : State} {Kp O S : Addr} {KL : Nat} (h : IArgs s Kp O S KL)
 theorem init_inline_wp {s : State} {Kp O S : Addr} {KL : Nat} (h : IArgs s Kp O S KL) :
     WP isa Impl.CmacTripleDes.AArch64.init s (IPost s Kp O S KL) := by
   have hK := toNat_ofNat (n := KL) (by rcases h.klen with h | h <;> omega_using [h])
-  refine WP.inline (k := initAArch64) Proof.CmacTripleDes.AArch64.init_correct h.pre h.reads h.writes
-    (fun s' hrd hwr ha hf _ hpost => ⟨hrd, hwr, ha.2.1, ha.1, hf, ?_⟩) (by lit_decide)
+  refine WP.narrow (P := fun s' => abiPreserved (s.withRegions _ _) s' ∧ initAArch64.post (s.withRegions _ _) s')
+    (let ⟨t, s', e, a, p⟩ := Proof.CmacTripleDes.AArch64.init_correct _ h.pre; ⟨t, s', e, a, p⟩) h.reads h.writes
+    (fun s' hrd hwr hsp hf ⟨ha, hpost⟩ => ⟨hrd, hwr, hsp, ha.1, hf, ?_⟩) (by lit_decide)
   simp only [initAArch64, State.withRegions_gpr, State.withRegions_mem, h.x0, h.x1, h.x2, hK] at hpost
   exact hpost
 

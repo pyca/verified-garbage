@@ -238,20 +238,18 @@ structure OpKeepR (n : Nat) (po : Addr) (o : Nat) (s s' : State) : Prop where
   sp : s'.sp = s.sp
   mem : Outside po o (8 * n) s.mem s'.mem
 
-/-- `[ro + o] = [ra + a] [rb + b] R⁻¹ mod m`, the modulus at `x0`. -/
-theorem mulR_okW {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+/-- `[ra + a] [rb + b] R⁻¹ mod m` in registers, the modulus at `x0`. -/
+theorem mulRegs_okW {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
     (hM : ModOkW M size m s.mem base) (h10 : M.n < 10) (hA : ModA M)
-    {ra rb ro : Reg} {pa pb po : Addr} {sa sb so : Nat} (hpa : Ptr s ra pa sa) (hpb : Ptr s rb pb sb)
-    (hpo : PtrW s ro po so) (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hro : ro ∉ clob M.n)
-    {o a b : Nat} (ho : o + 8 * M.n ≤ so)
-    (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
-    (hb8 : b % 8 = 0) (hB : wordsVal s.mem pb b M.n < m) :
-    WP isa (.block (mulR M ra rb ro o a b)) s fun s' => OpKeepR M.n po o s s' ∧
-      wordsVal s'.mem po o M.n < m ∧
-      wordsVal s'.mem po o M.n * 2 ^ (64 * M.n) % m =
+    {ra rb : Reg} {pa pb : Addr} {sa sb : Nat} (hpa : Ptr s ra pa sa) (hpb : Ptr s rb pb sb)
+    (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) {a b : Nat}
+    (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (ha8 : a % 8 = 0) (hb8 : b % 8 = 0) (hB : wordsVal s.mem pb b M.n < m) :
+    WP isa (.block (mulRegs M ra rb a b)) s fun s' => Keeps (clob M.n) s s' ∧
+      regsVal s' ((List.range M.n).map (win M.n M.n)) < m ∧
+      regsVal s' ((List.range M.n).map (win M.n M.n)) * 2 ^ (64 * M.n) % m =
         wordsVal s.mem pa a M.n * wordsVal s.mem pb b M.n % m := by
   have h7 := h10
-  rw [mulR_eq, WP.block_append_iff]
+  rw [mulRegs, List.append_assoc, WP.block_append_iff]
   refine WP.mono (setup_ok h7 hpb hrb hb hb8) fun s₁ ⟨z₁, hBR₁, h6₁, h0, k₁⟩ => ?_
   obtain hacc := acc_regs_lt _ h7
   obtain hs₁ := hs.of_keeps k₁ (fun h => by
@@ -275,7 +273,6 @@ theorem mulR_okW {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     rcases hr with h | h | h | h | h | h | h <;> simp [clob, h]
   obtain hpa₁ := hpa.of_keeps k₁ (pk ra hra)
   obtain hpb₁ := hpb.of_keeps k₁ (pk rb hrb)
-  obtain hpo₁ := hpo.of_keepRegs (Keeps.regs k₁) (fun h => hro (sub1 _ h))
   rw [WP.block_append_iff]
   refine WP.mono (rounds_ok h7 hra hrb ha hb hM.mo ha8 hb8 hA.mo hM.inv hM.red M.n (Nat.le_refl _) hs₁ hpa₁ hpb₁ z₁
     (by rw [hmem₁]; exact hM.val) hBR₁ h6₁ (by rw [hmem₁]; exact hB) h0)
@@ -290,9 +287,6 @@ theorem mulR_okW {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr h
     rcases hr with rfl | rfl <;> simp_all
   obtain hs₂ := hs₁.of_keeps k₂ (nk .x0 (by simp))
-  obtain hpo₂ := hpo₁.of_keepRegs (Keeps.regs k₂) (fun h => hro (by
-    simp only [List.mem_cons] at h
-    rcases h with h | h | h | h <;> simp [clob, h]))
   obtain hz₂ : s₂.gpr .x7 = 0 := by rw [k₂.gpr .x7 (nk .x7 (by simp)), z₁]
   obtain hmem₂ : s₂.mem = s.mem := by rw [k₂.mem, hmem₁]
   rw [hmem₁] at eU
@@ -314,30 +308,47 @@ theorem mulR_okW {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
         Nat.mul_le_mul_left _ (by omega_using [hne])
       omega_using [hmX, hT', this]
     rw [this, Nat.mul_zero, Nat.add_zero]
-  rw [WP.block_append_iff]
   obtain hlow_acc : ∀ r ∈ (List.range M.n).map (win M.n M.n), r ∈ acc M.n := fun r hr =>
     wins_sub_acc h7 M.n r (by rw [hsplit]; exact List.mem_append_left _ hr)
   refine WP.mono (csubR_ok hs₂ (M := M) (m := m) hlowlen hM.n0 h7 (fresh_low M.n h7) hM.mo
     hA.mo hz₂ (by rw [hmem₂]; exact hM.val) (by rw [hV]; exact hT)) fun s₃ ⟨e₃, k₃⟩ => ?_
-  obtain hs₃ := hs₂.of_keeps k₃ (fun h => x0_not_clob M.n (csubR_keep h7 hlow_acc _ h))
-  obtain hpo₃ := hpo₂.of_keepRegs (Keeps.regs k₃) (fun h => hro (csubR_keep h7 hlow_acc _ h))
-  refine WP.mono (storesR_ok _ hpo₃ (o := o) (by rw [hlowlen]; omega_using [ho]) ho8 (fresh_low' M.n h7).1)
-    fun s₄ ⟨e₄, k₄, O₄⟩ => ?_
-  rw [hlowlen] at e₄ O₄
-  refine ⟨⟨fun r hr => ?_, ?_, ?_, ?_, fun x hx => ?_⟩, ?_, ?_⟩
+  refine ⟨⟨fun r hr => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · obtain ⟨hr₁, hr₂⟩ := not_mem_of_clob hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr₁
-    rw [k₄.gpr r (by simp), k₃.gpr r (fun h => hr (csubR_keep h7 hlow_acc r h)),
+    rw [k₃.gpr r (fun h => hr (csubR_keep h7 hlow_acc r h)),
       k₂.gpr r (by simp only [List.mem_cons, not_or]; exact ⟨hr₁.1, hr₁.2.1, hr₁.2.2.1, hr₂⟩),
       k₁.gpr r (by simp only [List.mem_cons, not_or]; exact ⟨hr₁.2.2.2.1, hr₁.2.2.2.2.1,
         hr₁.2.2.2.2.2.1, hr₁.2.2.2.2.2.2.1, hr₁.2.2.2.2.2.2.2.1, hr₁.2.2.2.2.2.2.2.2, hr₂⟩)]
-  · rw [k₄.rd, k₃.rd, k₂.rd, k₁.rd]
-  · rw [k₄.wr, k₃.wr, k₂.wr, k₁.wr]
-  · rw [k₄.sp, k₃.sp, k₂.sp, k₁.sp]
-  · rw [O₄ x hx, k₃.mem, hmem₂]
-  · rw [e₄, e₃, hV]; exact Nat.mod_lt _ (m_pos hB)
-  · rw [e₄, e₃, hV, Nat.mod_mul_mod, Nat.mul_comm, eU]
+  · rw [k₃.mem, hmem₂]
+  · rw [k₃.rd, k₂.rd, k₁.rd]
+  · rw [k₃.wr, k₂.wr, k₁.wr]
+  · rw [k₃.sp, k₂.sp, k₁.sp]
+  · rw [e₃, hV]; exact Nat.mod_lt _ (m_pos hB)
+  · rw [e₃, hV, Nat.mod_mul_mod, Nat.mul_comm, eU]
     simp only [Nat.add_mul_mod_self_right]
+
+/-- `[ro + o] = [ra + a] [rb + b] R⁻¹ mod m`, the modulus at `x0`. -/
+theorem mulR_okW {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+    (hM : ModOkW M size m s.mem base) (h10 : M.n < 10) (hA : ModA M)
+    {ra rb ro : Reg} {pa pb po : Addr} {sa sb so : Nat} (hpa : Ptr s ra pa sa) (hpb : Ptr s rb pb sb)
+    (hpo : PtrW s ro po so) (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hro : ro ∉ clob M.n)
+    {o a b : Nat} (ho : o + 8 * M.n ≤ so)
+    (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
+    (hb8 : b % 8 = 0) (hB : wordsVal s.mem pb b M.n < m) :
+    WP isa (.block (mulR M ra rb ro o a b)) s fun s' => OpKeepR M.n po o s s' ∧
+      wordsVal s'.mem po o M.n < m ∧
+      wordsVal s'.mem po o M.n * 2 ^ (64 * M.n) % m =
+        wordsVal s.mem pa a M.n * wordsVal s.mem pb b M.n % m := by
+  rw [show mulR M ra rb ro o a b = mulRegs M ra rb a b ++ storesR ro ((List.range M.n).map (win M.n M.n)) o from rfl,
+    WP.block_append_iff]
+  refine WP.mono (mulRegs_okW hs hM h10 hA hpa hpb hra hrb ha hb ha8 hb8 hB) fun s₃ ⟨k₃, lt, e₃⟩ => ?_
+  obtain hpo₃ := hpo.of_keepRegs (Keeps.regs k₃) hro
+  obtain hlowlen : ((List.range M.n).map (win M.n M.n)).length = M.n := by simp
+  refine WP.mono (storesR_ok _ hpo₃ (o := o) (by rw [hlowlen]; omega_using [ho]) ho8 (fresh_low' M.n h10).1)
+    fun s₄ ⟨e₄, k₄, O₄⟩ => ?_
+  rw [hlowlen] at e₄ O₄
+  refine ⟨⟨fun r hr => by rw [k₄.gpr r (by simp), k₃.gpr r hr], by rw [k₄.rd, k₃.rd], by rw [k₄.wr, k₃.wr],
+    by rw [k₄.sp, k₃.sp], fun x hx => by rw [O₄ x hx, k₃.mem]⟩, by rw [e₄]; exact lt, by rw [e₄]; exact e₃⟩
 
 theorem mul_eq (M : Mod) (o a b : Nat) : mul M o a b = mulR M .x0 .x0 .x0 o a b := rfl
 

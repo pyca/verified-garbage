@@ -610,7 +610,7 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
       omega_using [hnw, lo]
   have ev : ∀ x, wordsVal q.callEntry.mem (off base x) 0 P.1 = wordsVal s.mem base x P.1 := fun x => by
     rw [Mont.wordsVal_off, Nat.add_zero, hmem]
-  obtain ⟨tr, t, et, kt, lt, eq⟩ := mulRegs_ok hs (M := prodMod P.1 P.2.1 tmp) (by rw [hmem]; exact hI.mod.toW) R.n10
+  obtain ⟨tr, t, et, kt, lt, eq⟩ := mulKeep_ok hs (M := prodMod P.1 P.2.1 tmp) (by rw [hmem]; exact hI.mod.toW) R.n10
     hAl.mod hpa hpb hpo R.pa R.pb R.po rfl R.ms R.msn R.msd R.msa R.msb R.mso (o := 0) (a := 0) (b := 0) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using [])
     (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using []) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using []) rfl rfl rfl
     (by show wordsVal q.callEntry.mem (off base b) 0 P.1 < m; rw [ev]; exact hI.lt b hR.2)

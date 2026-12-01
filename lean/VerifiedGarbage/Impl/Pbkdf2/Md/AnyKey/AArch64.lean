@@ -22,11 +22,10 @@ key, so that `Hash.key` makes it: `x19` = `key`, `x20` = `key_len`, `x21` =
 `inner`, `x22` = `outer`, `x23` = `scratch`. The only branches are on
 `key_len`, which is public.
 
-The digest stays in `scratch`, which the function that allocates it wipes
-(`withStackScratchWiped`). `vg_hmac_<hash>_init` runs that only for a key
-longer than a block (`initEntry`, which compares `key_len` on entry): a key
-of at most a block goes to `init` in a frame of its own as before, smaller
-and not wiped.
+The digest stays in `scratch`, whose frame the cleanup of the function that
+allocates it zeroes (`scrubOf`). `vg_hmac_<hash>_init` runs that only for a
+key longer than a block (`initEntry`, which compares `key_len` on entry): a
+key of at most a block goes to `init` in a smaller frame of its own.
 -/
 
 @[expose] public section
@@ -99,17 +98,16 @@ end Hash
 namespace Fn
 
 open VG.Impl.Scrub.AArch64 (scrubOf)
-open VG.Impl.StackScratch.AArch64 (withStackScratch withStackScratchWiped)
+open VG.Impl.StackScratch.AArch64 (withStackScratch)
 
 /-- `vg_hmac_<hash>_init`: for a key of at most a block (the common case),
 `init_scratch` in a frame of the `initW` words it uses; for a longer key
-(cold), `Hash.hmacInitAny` in a frame of its larger working space, which it
-wipes. Each branch has its own cleanup, so that a short key zeroes only the
-small frame. -/
+(cold), `Hash.hmacInitAny` in a frame of its larger working space. Each
+branch has its own cleanup, so that a short key zeroes only the small frame. -/
 def hmacInit (H : Hash) : Prog isa :=
   initEntry H.P.B
     (scrubOf (16 + 8 * H.initW) 0 (withStackScratch (8 * H.initW) .x4 H.hmacInit))
-    (scrubOf (16 + 8 * H.anyW) 0 (withStackScratchWiped (8 * H.anyW) .x4 H.anyW H.hmacInitAny))
+    (scrubOf (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x4 H.hmacInitAny))
 
 /-- `vg_hmac_<hash>_finalize`, in a frame of the `finW` words it uses. -/
 def hmacFin (H : Hash) : Prog isa :=

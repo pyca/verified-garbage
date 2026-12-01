@@ -179,7 +179,7 @@ def finish : List Instr :=
 /-- `x = X Z⁻¹`, with `Z⁻¹ R` in `ACC`, out of Montgomery form, the checks
 of `d` and `Z`, and the result. -/
 def middle : Prog isa :=
-  .seq (c.mulPP (c.sl XM) (c.sl RX) (c.sl ACC)) <| .seq (c.mulPP (c.sl X) (c.sl XM) (c.sl ONE)) <|
+  .seq (c.mulPPC (c.sl XM) (c.sl RX) (c.sl ACC)) <| .seq (c.mulPPC (c.sl X) (c.sl XM) (c.sl ONE)) <|
     .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)
 
 /-- `vg_ecdh_<curve>`. -/
