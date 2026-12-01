@@ -75,7 +75,7 @@ theorem guarded_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
         (ProductMont.multiply_ok hgu.scr hgu.x0 hgu.hdr hZ hfast hw hmod
           ho ha hb ho1 ho2 hoN ha1 ha2 hb1 hb2 invu au)) fun t ⟨t', ⟨ht, hv, hf, kt⟩, he, hx⟩ => ?_
       rw [← he.mem] at ht hv hf
-      replace kt := ProductCalls.keep_of_end he hx ProductCalls.lanes_free (by decide) (by decide) kt
+      replace kt := keep_of_end he hx lanes_free (by decide) (by decide) kt
       rw [hm] at ht hv hf
       exact ⟨⟨hg.scr.congr (kt.wr.trans ku.wr), ((ku.trans kt).gpr .x0 (by decide)).trans hg.x0,
         hf.hdr hg.hdr⟩, ht, hv, hf, (ku.trans kt).mono (by decide)⟩
