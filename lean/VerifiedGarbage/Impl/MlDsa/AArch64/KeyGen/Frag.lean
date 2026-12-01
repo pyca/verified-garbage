@@ -55,7 +55,7 @@ section
 variable (P : Prims) (ss : Ptr)
 
 def rejNttAt (seed a : Ptr) : Prog isa :=
-  .seq (.block (glue [(.x0, .ptr seed), (.x1, .ptr a), (.x2, .ptr ss)])) P.rejNtt
+  callAt ("vg_mldsa_rej_ntt_poly" ++ P.suffix) P.rejNtt [(.x0, .ptr seed), (.x1, .ptr a), (.x2, .ptr ss)]
 
 /-- Four `RejNTTPoly` outputs, with 136 bytes of seeds and 8192 bytes of scratch. -/
 def rej4At (seed a : Ptr) : Prog isa :=
