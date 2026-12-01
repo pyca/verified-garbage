@@ -69,6 +69,7 @@ vg_chachapoly_pad:
 	ldr w4, [x0, #48]
 	add w4, w4, #6
 	str w4, [x0, #48]
+	add x20, x27, #0
 	ldr w2, [x0, #0]
 	ldr w3, [x0, #4]
 	ldr w4, [x0, #8]
@@ -85,7 +86,6 @@ vg_chachapoly_pad:
 	ldr w15, [x0, #52]
 	ldr w16, [x0, #56]
 	ldr w17, [x0, #60]
-	add x20, x27, #0
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
@@ -695,6 +695,7 @@ vg_chachapoly_pad:
 	ldr w4, [x0, #48]
 	add w4, w4, #1
 	str w4, [x0, #48]
+	add x20, x27, #256
 	ldr w2, [x0, #0]
 	ldr w3, [x0, #4]
 	ldr w4, [x0, #8]
@@ -711,7 +712,6 @@ vg_chachapoly_pad:
 	ldr w15, [x0, #52]
 	ldr w16, [x0, #56]
 	ldr w17, [x0, #60]
-	add x20, x27, #256
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
