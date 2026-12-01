@@ -50,23 +50,6 @@ instance kit : JointKit.Kit cfg := ⟨by decide, sum_counter⟩
 theorem rounds : JointKit.Rounds cfg cfg.n :=
   ⟨by decide, by decide, fun hc => hc.n_lt⟩
 
-materialize_code Impl.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.prepChoice
-materialize_code Impl.Ecdsa.Verify.AArch64.BrainpoolP224r1.Joint.storeChoice
-
-/-- The table's two choices keep its counter. -/
-theorem prep_counter : ∀ i ∈ instrs prepChoice,clobbers i .x19=false := by
-  have h : prepChoice.allInstrs (fun i => decide (clobbers i .x19=false))=true := by lit_decide
-  rw [Code.allInstrs_eq,List.all_eq_true] at h
-  exact fun i hi => of_decide_eq_true (h i hi)
-
-theorem store_counter : ∀ i ∈ instrs storeChoice,clobbers i .x19=false := by
-  have h : storeChoice.allInstrs (fun i => decide (clobbers i .x19=false))=true := by lit_decide
-  rw [Code.allInstrs_eq,List.all_eq_true] at h
-  exact fun i hi => of_decide_eq_true (h i hi)
-
-/-- The curve's kit for the table by a choice of copies. -/
-instance compact : JointKit.Compact cfg := ⟨prep_counter, store_counter⟩
-
 abbrev PointAt (base : Addr) (s : State) (p : Pt) (P : Point C) : Prop := JointKit.PointAt cfg base s p P
 abbrev addWork : List (Nat × Nat) := JointKit.addWork cfg
 abbrev entryWork : List (Nat × Nat) := JointKit.entryWork cfg
