@@ -254,6 +254,18 @@ b 21f
 pub(crate) mod vg_chacha20_block;
 
 #[rustfmt::skip]
+#[path = "internal/vg_chacha20_finish.rs"]
+pub(crate) mod vg_chacha20_finish;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_keystream8.rs"]
+pub(crate) mod vg_chacha20_keystream8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_keystream8_sve2.rs"]
+pub(crate) mod vg_chacha20_keystream8_sve2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_open_core.rs"]
 pub(crate) mod vg_chacha20_poly1305_open_core;
 
