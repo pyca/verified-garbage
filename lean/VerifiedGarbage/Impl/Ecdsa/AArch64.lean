@@ -472,11 +472,17 @@ def mulPP (o a b : Nat) : Prog isa :=
   | some (f, m) => mulCall f c.n m o a b
   | none => .block (Mont.AArch64.mul c.MP' o a b)
 
-/-- `mulPP` where it runs once: a call for four words too. -/
-def mulPPC (o a b : Nat) : Prog isa :=
-  match Mont.regsName c.n c.C.p with
-  | some f => mulRegsCall f c.MP' o a b
+/-- `mulPP` where it runs once: a call of the field's shared product, if it has one. -/
+def mulPPO (o a b : Nat) : Prog isa :=
+  match prodField? c.MP' with
+  | some _ => mulOnce c.MP' o a b
   | none => c.mulPP o a b
+
+/-- `mulPPO`, with a call for four words too. -/
+def mulPPC (o a b : Nat) : Prog isa :=
+  match prodField? c.MP', Mont.regsName c.n c.C.p with
+  | none, some f => mulRegsCall f c.MP' o a b
+  | _, _ => c.mulPPO o a b
 
 /-- `x = X Z⁻¹`, `r = x mod n`, `k R mod n`, and the checks of `d`, `k`, `r`. -/
 def middle : Prog isa :=

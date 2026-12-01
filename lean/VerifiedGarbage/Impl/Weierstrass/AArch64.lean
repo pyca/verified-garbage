@@ -187,6 +187,19 @@ def fprogB (M : Mod) (ops : List FOp) (share : Bool := false) : Prog isa :=
     | some P => if prodSlots ops then fprogShared P M ops else progs (ops.map (opProg M))
     | none => progs (ops.map (opProg M))
 
+/-- A field program of code that runs once: by calls of the field's shared
+product if the modulus has one, else inline. -/
+def fprogOnce (M : Mod) (ops : List FOp) : Prog isa :=
+  match prodField? M with
+  | some P => if prodSlots ops then fprogShared P M ops else blocks (ops.map (opCode M))
+  | none => blocks (ops.map (opCode M))
+
+/-- `[o] = [a] [b] R⁻¹ mod m` in code that runs once (`fprogOnce`). -/
+def mulOnce (M : Mod) (o a b : Nat) : Prog isa :=
+  match prodField? M with
+  | some P => if prodSlots [.mul o a b] then fprogShared P M [.mul o a b] else .block (Mont.AArch64.mul M o a b)
+  | none => .block (Mont.AArch64.mul M o a b)
+
 /-- A field operation, its product a call of `f`, which does not keep the link (`mulRegsBare`). -/
 def opProgL (f : String) (M : Mod) : FOp → Prog isa
   | .mul o a b => mulRegsBare f M o a b

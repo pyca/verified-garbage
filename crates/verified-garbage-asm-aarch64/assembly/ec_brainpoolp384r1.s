@@ -587,30 +587,70 @@ vg_ec_brainpoolp384r1_public_key:
 	mov v29.d[0], x30
 	bl {vg_inv6}
 	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1696, lsl #0
-	movz x2, #736, lsl #0
-	movz x3, #1456, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1744, lsl #0
-	movz x2, #1696, lsl #0
-	movz x3, #256, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1888, lsl #0
-	movz x2, #784, lsl #0
-	movz x3, #1456, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2128, lsl #0
-	movz x2, #1888, lsl #0
-	movz x3, #256, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	mov v31.d[1], x30
+	mov v31.d[0], x21
+	mov v30.d[0], x22
+	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
+	add x21, x0, #1696
+	add x22, x0, #736
+	add x23, x0, #1456
+	bl {vg_brainpoolp384r1_prod}
+	umov x30, v31.d[1]
+	umov x21, v31.d[0]
+	umov x22, v30.d[0]
+	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
+	mov v31.d[1], x30
+	mov v31.d[0], x21
+	mov v30.d[0], x22
+	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
+	add x21, x0, #1744
+	add x22, x0, #1696
+	add x23, x0, #256
+	bl {vg_brainpoolp384r1_prod}
+	umov x30, v31.d[1]
+	umov x21, v31.d[0]
+	umov x22, v30.d[0]
+	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
+	mov v31.d[1], x30
+	mov v31.d[0], x21
+	mov v30.d[0], x22
+	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
+	add x21, x0, #1888
+	add x22, x0, #784
+	add x23, x0, #1456
+	bl {vg_brainpoolp384r1_prod}
+	umov x30, v31.d[1]
+	umov x21, v31.d[0]
+	umov x22, v30.d[0]
+	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
+	mov v31.d[1], x30
+	mov v31.d[0], x21
+	mov v30.d[0], x22
+	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
+	add x21, x0, #2128
+	add x22, x0, #1888
+	add x23, x0, #256
+	bl {vg_brainpoolp384r1_prod}
+	umov x30, v31.d[1]
+	umov x21, v31.d[0]
+	umov x22, v30.d[0]
+	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1600]
 	ldr x2, [x0, #112]

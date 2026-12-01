@@ -2001,18 +2001,26 @@ vg_ecdsa_brainpoolp512r1_verify:
 	str x1, [x0, #168]
 	str x1, [x0, #176]
 	str x1, [x0, #184]
-	mov v29.d[0], x30
-	movz x1, #2240, lsl #0
-	movz x2, #2048, lsl #0
-	movz x3, #2240, lsl #0
-	bl {vg_brainpoolp512r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2304, lsl #0
-	movz x2, #2240, lsl #0
-	movz x3, #1088, lsl #0
-	bl {vg_brainpoolp512r1_mul_mod_p}
-	umov x30, v29.d[0]
+	mov v31.d[1], x30
+	mov v31.d[0], x23
+	mov v30.d[0], x25
+	mov v30.d[1], x24
+	add x23, x0, #2240
+	add x25, x0, #2048
+	add x24, x0, #2240
+	bl {vg_brainpoolp512r1_prod}
+	umov x30, v31.d[1]
+	umov x23, v31.d[0]
+	umov x25, v30.d[0]
+	umov x24, v30.d[1]
+	mov v31.d[1], x30
+	mov v31.d[0], x23
+	mov v30.d[0], x25
+	mov v30.d[1], x24
+	add x23, x0, #2304
+	add x25, x0, #2240
+	add x24, x0, #1088
+	bl {vg_brainpoolp512r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #960]
 	ldr x9, [x0, #968]
@@ -2130,12 +2138,10 @@ vg_ecdsa_brainpoolp512r1_verify:
 	str x13, [x0, #2280]
 	str x14, [x0, #2288]
 	str x15, [x0, #2296]
-	mov v29.d[0], x30
-	movz x1, #2304, lsl #0
-	movz x2, #2240, lsl #0
-	movz x3, #1088, lsl #0
-	bl {vg_brainpoolp512r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x23, x0, #2304
+	add x25, x0, #2240
+	add x24, x0, #1088
+	bl {vg_brainpoolp512r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #960]
 	ldr x9, [x0, #968]
@@ -2194,6 +2200,10 @@ vg_ecdsa_brainpoolp512r1_verify:
 	str x13, [x0, #2536]
 	str x14, [x0, #2544]
 	str x15, [x0, #2552]
+	umov x30, v31.d[1]
+	umov x23, v31.d[0]
+	umov x25, v30.d[0]
+	umov x24, v30.d[1]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #2624]
 	ldr x2, [x0, #2632]
