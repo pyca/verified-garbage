@@ -175,7 +175,7 @@ theorem addP_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → 
       (runOps (rcb3 S p q o) E o.x, runOps (rcb3 S p q o) E o.y, runOps (rcb3 S p q o) E o.z) =
         VG.Proof.Weierstrass.rcbAdd3 (E S.b3) (E p.x) (E p.y) (E p.z) (E q.x) (E q.y) (E q.z) := by
   match pa, hpa, hr with
-  | none, _, _ => exact rcb3_ok hL hAl hm hA hSl hLow hI hV
+  | none, _, _ => exact rcb3_ok (share := false) hL hAl hm hA hSl hLow hI hV
   | some (name, bAt), hc, hr =>
   let Sl' := fun x => Sl x ∨ x = bAt
   have hL' : Lay M size Sl' := hc.lay
