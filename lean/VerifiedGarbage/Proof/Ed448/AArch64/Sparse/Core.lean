@@ -281,13 +281,10 @@ theorem pt_of_limbs {m m' : Mem} {base : Addr} {o a : Nat}
     FV_of_limbs (h 1 (by decide)), FV_of_limbs (h 2 (by decide))]
 
 /-- The registers the comparison may write. -/
-def crossClob : List Reg := .x30 :: .x4 :: VG.Proof.Curve448.AArch64.Fast.clob ++ VG.Proof.X448.AArch64.clob
+def crossClob : List Reg := .x1 :: .x30 :: .x4 :: VG.Proof.Curve448.AArch64.Fast.clob ++ VG.Proof.X448.AArch64.clob
 
 theorem crossClob_ckeep {s t : State} {base : Addr} (h : Point56.CKeep base s t) : Keeps crossClob s t :=
-  h.regs.mono fun _ hr => by
-    rcases List.mem_cons.mp hr with rfl | hr
-    · exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ hr))
+  h.regs.mono (by decide)
 
 theorem crossClob_clob {s t : State} (h : Keeps VG.Proof.X448.AArch64.clob s t) : Keeps crossClob s t :=
   h.mono fun _ hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ hr))
@@ -845,7 +842,7 @@ open VG.Impl.X448.AArch64 (ACC)
 open VG.Proof.X448.AArch64 (Scr Keeps ofs word)
 open VG.Proof.X448.AArch64.Fast (FKeep fclob)
 
-abbrev pointClob : List Reg := .x30::fclob
+abbrev pointClob : List Reg := .x1::.x30::fclob
 
 def JointFrame (base:Addr) (m m':Mem) : Prop :=
   ∀ a,(ofs base a<64 ∨ 2880≤ofs base a) →

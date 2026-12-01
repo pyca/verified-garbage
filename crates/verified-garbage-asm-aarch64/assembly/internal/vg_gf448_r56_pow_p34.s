@@ -16,8 +16,8 @@ vg_gf448_r56_pow_p34:
 	mov v18.d[1], x26
 	mov v19.d[0], x27
 	mov v19.d[1], x28
-	mov v20.d[0], x19
 	mov v20.d[1], x30
+	mov v20.d[0], x19
 	add x19, x1, #0
 	add x0, x3, #0
 	movz x1, #1856, lsl #0
@@ -222,7 +222,7 @@ vg_gf448_r56_pow_p34:
 	umov x26, v18.d[1]
 	umov x27, v19.d[0]
 	umov x28, v19.d[1]
-	umov x19, v20.d[0]
 	umov x30, v20.d[1]
+	umov x19, v20.d[0]
 	ret
 	.p2align 6

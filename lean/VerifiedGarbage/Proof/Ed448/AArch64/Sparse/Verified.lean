@@ -248,7 +248,7 @@ private theorem tail_analysis : ∃ h,((taintS [baseSym]).check (Taint.ofRegs [.
     (.seq cross wfinish) h).isSome=true:=by
   apply exists_isSome_of_eraseT
   simp only [Code.eraseT,cross,wfinish,wcmp,wresult,VG.Impl.Ed448.AArch64.Point56.doubleCall,
-    fnCall,VG.Impl.Ed448.AArch64.Point56.doubleFn,asFn,ops_eraseT,List.map_append,eqSlots_eraseT]
+    fnCall,VG.Impl.Ed448.AArch64.Point56.doubleFn,asFn,List.map_append,eqSlots_eraseT]
   refine ⟨?h,?g⟩
   case g => taint_decide
 

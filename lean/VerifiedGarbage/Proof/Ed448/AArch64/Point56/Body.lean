@@ -136,9 +136,7 @@ slot's limbs below `Ib` (`BEnv`): `vg_ed448_r56_point_double` doubles slots
 3–5 (`doubleFn_ok`, by `dblOps_ok`), `vg_ed448_r56_point_add` adds slots 6–8
 to them (`addFn_ok`, by `addOps_ok`), and `vg_gf448_r56_pow_p34` writes
 `rootPow` of slot 12 to slot 21 (`powFn_ok`, by `root_spec`), as functions
-(`asFn_ok`). Each stores only to the slots it writes and the products'
-coefficients (`dblOk`, by `Exec.storeFrame`; the power, whose products are calls of
-`vg_gf448_r56_mul`, by `root_spec`), and leaves `ws` in `x3` and the mask in `x12`.
+(`asFn_ok`). Each writes only the slots and the products' coefficients, and leaves `ws` in `x3` and the mask in `x12`.
 -/
 
 @[expose] public section
@@ -156,9 +154,9 @@ open VG.Proof.Ed448.AArch64.Window (dblOps_ok dblEnv dblEnv_345 dblPt_eq)
 
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
-/-- Where doubling and addition store: slots 3–5 and 10–18, and the products' coefficients. -/
-def dblOk (d : Nat) : Bool :=
-  (448 ≤ d && d + 8 ≤ 832) || (1344 ≤ d && d + 8 ≤ 2496) || (3584 ≤ d && d + 8 ≤ 4736)
+/-- The registers doubling and addition change (the callee-saved ones in lanes): the field
+operations', and `x1` and `x30`, which their calls change. -/
+abbrev rclob : List Reg := .x1 :: .x30 :: fclob
 
 /-- What the functions start from: `ws` in `x0`, writable for its 8192 bytes, without wrapping,
 and every slot's limbs below `Ib`. -/
@@ -178,19 +176,10 @@ theorem scr_of {s s₁ : State} (h : FnPre s) (h3 : s₁.gpr .x3 = s.gpr .x0) (h
     (hw : s₁.wr = s.wr) : Scr s₁ (s.gpr .x0) :=
   ⟨h3, h12, by rw [hw]; exact h.wr, h.nowrap⟩
 
-theorem dblStores : ∀ i ∈ instrs (Impl.X448.AArch64.Fast.ops (dblOps (slot 3) (slot 4) (slot 5))),
-    storesAt dblOk i = true := by
-  rw [← List.all_eq_true, ← Code.allInstrs_eq]; lit_decide
-
-theorem addStores : ∀ i ∈ instrs (Impl.X448.AArch64.Fast.ops
-    (Impl.X448.AArch64.Base.addOps (slot 3) (slot 4) (slot 5) (slot 6) (slot 7) (slot 8))),
-    storesAt dblOk i = true := by
-  rw [← List.all_eq_true, ← Code.allInstrs_eq]; lit_decide
-
 /-- The memory doubling and addition leave, from `m`, the slots 3–5 being `f` of the environment. -/
 abbrev PtMem (base : Addr) (f : Env → Env) (m m' : Mem) : Prop :=
   BEnv m' base ∧ Same base (temps ++ [3, 4, 5]) m m' ∧ Bnd Mb m' base (slot 3) ∧ Bnd Mb m' base (slot 4) ∧
-    Bnd Mb m' base (slot 5) ∧ EV m' base = f (EV m base) ∧ ∀ a, Unstored dblOk base a → m' a = m a
+    Bnd Mb m' base (slot 5) ∧ EV m' base = f (EV m base) ∧ Outside2 base 64 2816 ACC 1152 m m'
 
 /-- The memory the power leaves, from `m`: every byte outside slots 14–21 and the products'
 coefficients kept. -/
@@ -204,28 +193,24 @@ theorem powFn_keepsV : Point56.powFn.allInstrs keepsV = true := by lit_decide
 
 /-- **Doubling** slots 3–5, as a function. -/
 theorem doubleFn_ok {s : State} (h : FnPre s) (hz : Bnd Mb s.mem (s.gpr .x0) (slot 5)) :
-    WP isa Point56.doubleFn s fun u => FnPost false fclob s u (PtMem (s.gpr .x0) (dblEnv 3 4 5) s.mem) := by
+    WP isa Point56.doubleFn s fun u => FnPost false rclob s u (PtMem (s.gpr .x0) (dblEnv 3 4 5) s.mem) := by
   unfold Point56.doubleFn FnPost
-  refine asFn_ok (rs := fclob) (Q := PtMem (s.gpr .x0) (dblEnv 3 4 5) s.mem) (by decide) (by decide) ?hv fun s₁ h3 h12 _ hm _ hw => ?_
+  refine asFn_ok (rs := rclob) (Q := PtMem (s.gpr .x0) (dblEnv 3 4 5) s.mem) (by decide) (by decide) ?hv fun s₁ h3 h12 _ hm _ hw => ?_
   case hv => lit_decide
   obtain ⟨tr, t, he, k, b, sm, b3, b4, b5, e⟩ := dblOps_ok 3 4 5 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (scr_of h h3 h12 hw) (hm ▸ h.env) (hm ▸ hz)
-  obtain ⟨-, hf⟩ := Exec.storeFrame dblStores he
-  refine ⟨tr, t, he, k.regs.1, k.regs.2.1, k.regs.2.2, b, hm ▸ sm, b3, b4, b5, hm ▸ e, fun a ha => ?_⟩
-  rw [← hm]; exact hf a (by rw [h3]; exact ha)
+  refine ⟨tr, t, he, k.regs.1, k.regs.2.1, k.regs.2.2, b, hm ▸ sm, b3, b4, b5, hm ▸ e, hm ▸ k.mem⟩
 
 /-- **Addition** of slots 6–8 to slots 3–5, as a function. -/
 theorem addFn_ok {s : State} (h : FnPre s) (hz : Bnd Mb s.mem (s.gpr .x0) (slot 19)) :
-    WP isa Point56.addFn s fun u => FnPost false fclob s u (PtMem (s.gpr .x0) (genEnv 3 4 5 6 7 8) s.mem) := by
+    WP isa Point56.addFn s fun u => FnPost false rclob s u (PtMem (s.gpr .x0) (genEnv 3 4 5 6 7 8) s.mem) := by
   unfold Point56.addFn FnPost
-  refine asFn_ok (rs := fclob) (Q := PtMem (s.gpr .x0) (genEnv 3 4 5 6 7 8) s.mem) (by decide) (by decide) ?hv fun s₁ h3 h12 _ hm _ hw => ?_
+  refine asFn_ok (rs := rclob) (Q := PtMem (s.gpr .x0) (genEnv 3 4 5 6 7 8) s.mem) (by decide) (by decide) ?hv fun s₁ h3 h12 _ hm _ hw => ?_
   case hv => lit_decide
   obtain ⟨tr, t, he, k, b, sm, b3, b4, b5, e⟩ := addOps_ok 3 4 5 6 7 8 (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (scr_of h h3 h12 hw) (hm ▸ h.env) (hm ▸ hz)
-  obtain ⟨-, hf⟩ := Exec.storeFrame addStores he
-  refine ⟨tr, t, he, k.regs.1, k.regs.2.1, k.regs.2.2, b, hm ▸ sm, b3, b4, b5, hm ▸ e, fun a ha => ?_⟩
-  rw [← hm]; exact hf a (by rw [h3]; exact ha)
+  refine ⟨tr, t, he, k.regs.1, k.regs.2.1, k.regs.2.2, b, hm ▸ sm, b3, b4, b5, hm ▸ e, hm ▸ k.mem⟩
 
 /-- **The square root's power**, slot 12 to slot 21, as a function. -/
 theorem powFn_ok {s : State} (h : FnPre s) :
