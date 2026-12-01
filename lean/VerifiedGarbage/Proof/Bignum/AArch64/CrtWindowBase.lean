@@ -917,7 +917,7 @@ def Post (s : State) (P : Addr) (w : Nat) (mi : BitVec 64) (X Xc v : Nat) (t : S
 theorem fastC_inl : VG.Impl.Rsa.AArch64.WindowShared.fastC.inl.nrm = VG.Impl.Rsa.AArch64.WindowShared.fast.nrm := by
   kernel_rfl
 
-theorem fastC_ok : Dirty.okK ProductCalls.lanes VG.Impl.Rsa.AArch64.WindowShared.fastC = true := by kernel_rfl
+theorem fastC_ok : Dirty.okK lanes VG.Impl.Rsa.AArch64.WindowShared.fastC = true := by kernel_rfl
 
 /-- `fastC`, as `fast`. -/
 theorem fastC_post {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : Nat}
@@ -926,7 +926,7 @@ theorem fastC_post {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : N
   WP.mono (WP.of_inlK _ fastC_inl fastC_ok h) fun t ⟨t', ⟨ct, yt, vt, nt, bt, ft, kt⟩, he, hx⟩ =>
     ⟨ct.of_win (by rw [he.mem]; exact Frm.refl _ _ _) he.wr (he.gpr .x0 (by decide) (by decide) (by decide)),
       he.mem ▸ yt, he.mem ▸ vt, he.mem ▸ nt, he.mem ▸ bt, he.mem ▸ ft,
-      ProductCalls.keep_of_end he hx ProductCalls.lanes_free (by decide) (by decide) kt⟩
+      keep_of_end he hx lanes_free (by decide) (by decide) kt⟩
 
 theorem guarded_ok {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : Nat}
     (hc : TableCtx s P w mi X Xc) (ht : CrtWindowFive.CTab s.mem P w X False 0)

@@ -120,8 +120,13 @@ bl {vg_brainpoolp224r1_check_point}
 .inst 0xaa020021,0xf9420802,0xaa020021,0xf9420c02,0xaa020021,0xeb0100f0,0xda0700e2,0x8a040042
 .inst 0xf942e001,0x8a020021,0xf902e001,0x4e081fdd,0x9110000e,0x9106000f
 bl {vg_brainpoolp224r1_mul4_mod_n}
-.inst 0x4e083fbe,0xf902700c,0xf902740d,0xf9027808,0xf9027c09,0x4e081fdd
-bl {vg_brainpoolp224r1_inv_mod_n}
+.inst 0x4e083fbe,0xf902700c,0xf902740d,0xf9027808,0xf9027c09,0xf9403001,0xf9050401,0xf9403401
+.inst 0xf9050801,0xf9403801,0xf9050c01,0xf9403c01,0xf9051001,0xf9427001,0xf9051401,0xf9427401
+.inst 0xf9051801,0xf9427801,0xf9051c01,0xf9427c01,0xf9052001,0xd28ba7e1,0xf2a109e1,0xf2d76d81
+.inst 0xf2f28a81,0xf9052401,0xd2978ee1,0xf2a391c1,0xf2c36e81,0xf2f2d621,0xf9052801,0xd28544a1
+.inst 0xf2a81341,0xf2d799e1,0xf2fd37e1,0xf9052c01,0xd295a481,0xf2b13be1,0xf2c00001,0xf2e00001
+.inst 0xf9053001,0xd286f421,0xf2ad9f61,0xf2d10ee1,0xf2ebf881,0xf9053401,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0x4e081fdd,0x9111000e,0x9106000f
 bl {vg_brainpoolp224r1_mul4_mod_n}
 .inst 0x4e083fbe,0xf902a00c,0xf902a40d,0xf902a808,0xf902ac09,0x4e081fdd,0x9110800e,0x9106000f
@@ -321,7 +326,7 @@ bl {vg_brainpoolp224r1_mul4_mod_p}
 .p2align 6",
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
         vg_brainpoolp224r1_mul4_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul4_mod_n::vg_brainpoolp224r1_mul4_mod_n,
-        vg_brainpoolp224r1_inv_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_n::vg_brainpoolp224r1_inv_mod_n,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_brainpoolp224r1_verify_add = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_verify_add::vg_brainpoolp224r1_verify_add,
         vg_brainpoolp224r1_mul4_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul4_mod_p::vg_brainpoolp224r1_mul4_mod_p,
     )
@@ -471,10 +476,6 @@ cbnz x10, 211b
         vg_ecdsa_brainpoolp224r1_sign_k = sym super::ecdsa_brainpoolp224r1::vg_ecdsa_brainpoolp224r1_sign_k::vg_ecdsa_brainpoolp224r1_sign_k,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_inv_mod_n.rs"]
-pub(crate) mod vg_brainpoolp224r1_inv_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_mul4_mod_n.rs"]

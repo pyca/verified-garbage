@@ -139,10 +139,10 @@ structure Cfg where
   tsym : String
   /-- Whether `k⁻¹ mod n` is by divsteps (the proofs need `n` prime), else by a chain. -/
   fastN : Bool
-  /-- The curve whose functions `vg_<curve>_inv_mod_p` and
-  `vg_<curve>_inv_mod_n` (`Proof/Weierstrass/InverseContract.lean`) compute `Z^(p-2)`
-  and `k^(n-2)` (`invFn`), which every function calls (`pPow`, `nPow`);
-  else they run them inline. -/
+  /-- The curve whose `Z^(p-2)` and `k^(n-2)` are calls of the one function that every
+  curve of as many words shares, `vg_inv4` (`invName`; `InvCfg.seed`), which reads its
+  modulus, input and constants where the call stores them (`invArgs`); else they run
+  inline. -/
   inverse : Option Impl.Weierstrass.Inverse.Curve := none
   /-- The curve whose function `vg_<curve>_proj_add`
   (`Proof/Weierstrass/PointOpsContract.lean`) the complete additions call (`padd`);
@@ -267,12 +267,14 @@ def winPrep (k : Nat) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n k c.winK (WinCfg.offset (16 * c.n + 1))))
     (bits c.winK c.winBits (8 * (c.n + 1)))
 
-/-- The powers' temporary area and working slots: for a curve whose
-inversions are functions (`inverse`), the functions' own (`tmpAt`, whose
-products are then written out, and `workAt`); else `TMP`'s and `CT …` (the
-window method's, which no power overlaps in time). -/
+/-- The powers' temporary area: for a curve whose inversions are functions
+(`inverse`), the functions' own (`tmpAt`, whose products are then written out);
+else `TMP`'s. -/
 def invTmp : Nat := match c.inverse with | some C => C.tmpAt | none => c.sl TMP
-def invTbl : Nat := match c.inverse with | some C => C.workAt | none => c.sl CT
+
+/-- The powers' working slots, `CT …` (the window method's, which no power overlaps in
+time). -/
+def invTbl : Nat := c.sl CT
 
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`, by divsteps (`k^(n-2)` by sliding
 windows unless `fastN`), in `invTmp` and `invTbl`. -/
@@ -285,7 +287,7 @@ def powN : Weierstrass.ChainCfg :=
 def pPowI : Prog isa := InvCfg.inv c.invP
 def nPowI : Prog isa := if c.fastN then InvCfg.inv c.invN else ChainCfg.pow c.powN
 
-/-- Where `vg_<curve>_inv_mod_p` and `_n` keep `x19` and `invRegs`, which
+/-- Where the inversion's function keeps `x19` and `invRegs`, which
 the powers change: past the powers' working slots, in the functions' working
 area. -/
 def invSave : Nat := c.invTbl + 9 * (8 * c.n)
@@ -300,7 +302,26 @@ def invKept : List Reg := .x19 :: c.invRegs
 /-- The bytes where the functions keep the registers. -/
 def invSaveLen : Nat := 8 * c.invKept.length
 
-/-- `vg_<curve>_inv_mod_p` or `_n`: the power `body` between saving `x19`
+/-- Where a call of the inversion's function stores its modulus, its input and
+the seed (`n` words each), and `-m⁻¹ mod 2⁶⁴`: past the registers it keeps. -/
+def invArg (i : Nat) : Nat := c.invSave + c.invSaveLen + 8 * c.n * i
+
+/-- The bytes past the powers' working slots where the function keeps
+registers and its arguments are. -/
+def invRoom : Nat := c.invSaveLen + 8 * (3 * c.n + 1)
+
+/-- The inversion that curves of as many words share, for `p` and for `n`
+(`M`'s modulus `m`). -/
+def invS (M : Mod) (m : Nat) : InvCfg :=
+  .ofModS { M with mo := c.invArg 0, tmp := c.invTmp } (c.sl ACC) (c.invArg 1) c.invTbl m (c.invArg 2) (c.invArg 3)
+
+/-- A call's arguments, through `x1`: the modulus from `M`'s place, the input from `base`, and
+the constants. -/
+def invArgs (M : Mod) (m base : Nat) : List Instr :=
+  copy c.n (c.invArg 0) M.mo ++ copy c.n (c.invArg 1) base ++
+  setConst c.n (c.invArg 2) ((c.invS M m).seedOf m) ++ setConst 1 (c.invArg 3) M.minv.toNat
+
+/-- The inversion's function: the power `body` between saving `x19`
 and `invRegs` and restoring them. -/
 def invFn (body : Prog isa) : Prog isa :=
   .seq (.block (stAll c.invKept c.invSave)) (.seq body (.block (ldAll c.invKept c.invSave)))
@@ -310,16 +331,25 @@ changes, kept in `v29`, which the function does not write. -/
 def invCall (name : String) (fn : Prog isa) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v29 0 .x30)]) (.seq (.call name fn) (.block [.umov .x .x30 .v29 0]))
 
-/-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of `vg_<curve>_inv_mod_p` and
-`_n` (`invFn`), else inline (`pPowI`, `nPowI`). -/
+/-- The name of the inversion that curves of as many words share. -/
+def invName : String :=
+  if c.n = 4 then "vg_inv4" else if c.n = 5 then "vg_inv5" else if c.n = 6 then "vg_inv6"
+  else if c.n = 8 then "vg_inv8" else "vg_inv9"
+
+/-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion. -/
+def invShared (M : Mod) (m base : Nat) : Prog isa :=
+  .seq (.block (c.invArgs M m base)) (invCall c.invName (c.invFn (InvCfg.inv (c.invS M m))))
+
+/-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of the shared inversion
+(`invShared`), else inline (`pPowI`, `nPowI`). -/
 def pPow : Prog isa :=
   match c.inverse with
-  | some C => invCall s!"vg_{C.curve}_inv_mod_p" (c.invFn c.pPowI)
+  | some _ => c.invShared c.MP' c.C.p (c.sl RZ)
   | none => c.pPowI
 def nPow : Prog isa :=
-  match c.inverse with
-  | some C => invCall s!"vg_{C.curve}_inv_mod_n" (c.invFn c.nPowI)
-  | none => c.nPowI
+  match c.inverse, c.fastN with
+  | some _, true => c.invShared c.MN' c.C.n (c.sl KM)
+  | _, _ => c.nPowI
 
 /-- The ladder of `vg_<curve>_mul` (`Proof/Weierstrass/MulContract.lean`): its point
 at `ACC`, `PT` (its copy of `Q`) and `ONEP`, `a` and `3 b` at `AP`'s and

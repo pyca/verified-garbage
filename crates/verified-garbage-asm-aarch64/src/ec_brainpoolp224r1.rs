@@ -78,8 +78,13 @@ cbnz x19, 20b
 bl {vg_brainpoolp224r1_mul}
 .inst 0x4e083fbe,0xd298a601,0xf2b3f341,0xf2d45941,0xf2f52b21,0xf9009001,0xd2862601,0xf2b09f21
 .inst 0xf2d5a421,0xf2ff1b01,0xf9009401,0xd28453a1,0xf2a47861,0xf2da0221,0xf2e94221,0xf9009801
-.inst 0xd29428c1,0xf2aa11e1,0xf2c00001,0xf2e00001,0xf9009c01,0x4e081fdd
-bl {vg_brainpoolp224r1_inv_mod_p}
+.inst 0xd29428c1,0xf2aa11e1,0xf2c00001,0xf2e00001,0xf9009c01,0xf9402001,0xf9050401,0xf9402401
+.inst 0xf9050801,0xf9402801,0xf9050c01,0xf9402c01,0xf9051001,0xf9412001,0xf9051401,0xf9412401
+.inst 0xf9051801,0xf9412801,0xf9051c01,0xf9412c01,0xf9052001,0xd28ef6a1,0xf2b12081,0xf2c86fa1
+.inst 0xf2f2a521,0xf9052401,0xd28f8d61,0xf2b86201,0xf2d10cc1,0xf2e15dc1,0xf9052801,0xd2994621
+.inst 0xf2aab141,0xf2cfbc81,0xf2e5a741,0xf9052c01,0xd2913e01,0xf2ab12a1,0xf2c00001,0xf2e00001
+.inst 0xf9053001,0xd2982021,0xf2bc2921,0xf2c42d41,0xf2fc49a1,0xf9053401,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0x4e081fdd,0x9108000e,0x910f800f
 bl {vg_brainpoolp224r1_mul4_mod_p}
 .inst 0x4e083fbe,0xf902400c,0xf902440d,0xf9024808,0xf9024c09,0x4e081fdd,0x9112000e,0x9103000f
@@ -107,14 +112,10 @@ bl {vg_brainpoolp224r1_mul4_mod_p}
 .inst 0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_brainpoolp224r1_mul = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul::vg_brainpoolp224r1_mul,
-        vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p::vg_brainpoolp224r1_inv_mod_p,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_brainpoolp224r1_mul4_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul4_mod_p::vg_brainpoolp224r1_mul4_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_inv_mod_p.rs"]
-pub(crate) mod vg_brainpoolp224r1_inv_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_mul.rs"]
@@ -127,3 +128,7 @@ pub(crate) mod vg_brainpoolp224r1_mul4_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_prod.rs"]
 pub(crate) mod vg_brainpoolp224r1_prod;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv4.rs"]
+pub(crate) mod vg_inv4;

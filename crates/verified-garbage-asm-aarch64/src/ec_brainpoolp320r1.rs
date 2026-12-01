@@ -88,8 +88,14 @@ bl {vg_brainpoolp320r1_mul}
 .inst 0x4e083fbe,0xd29b6341,0xf2b7fe21,0xf2cb1f01,0xf2f925c1,0xf900ac01,0xd28f60a1,0xf2a41081
 .inst 0xf2d77bc1,0xf2e29741,0xf900b001,0xd291df21,0xf2b2cba1,0xf2dc3b41,0xf2e30ac1,0xf900b401
 .inst 0xd28021a1,0xf2a453a1,0xf2d38e41,0xf2f22f41,0xf900b801,0xd28a6d01,0xf2a53101,0xf2d5f941
-.inst 0xf2f266c1,0xf900bc01,0x4e081fdd
-bl {vg_brainpoolp320r1_inv_mod_p}
+.inst 0xf2f266c1,0xf900bc01,0xf9402001,0xf9063c01,0xf9402401,0xf9064001,0xf9402801,0xf9064401
+.inst 0xf9402c01,0xf9064801,0xf9403001,0xf9064c01,0xf9416001,0xf9065001,0xf9416401,0xf9065401
+.inst 0xf9416801,0xf9065801,0xf9416c01,0xf9065c01,0xf9417001,0xf9066001,0xd29bdc01,0xf2a85601
+.inst 0xf2d5b221,0xf2ea0c41,0xf9066401,0xd283d221,0xf2b82721,0xf2c57ac1,0xf2fa5ac1,0xf9066801
+.inst 0xd29dd841,0xf2ae47a1,0xf2c10e81,0xf2fb4541,0xf9066c01,0xd2833cc1,0xf2b68221,0xf2d41d61
+.inst 0xf2e0c1e1,0xf9067001,0xd28ded01,0xf2bed4a1,0xf2de6921,0xf2ec5ca1,0xf9067401,0xd293cd21
+.inst 0xf2a55141,0xf2d37441,0xf2e7a3c1,0xf9067801,0x4e081fdd
+bl {vg_inv5}
 .inst 0x4e083fbe,0xd2800007,0xf9426404,0xf9426805,0xf9426c10,0xf9427011,0xd293cd26,0xf2a55146
 .inst 0xf2d37446,0xf2e7a3c6,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
 .inst 0xd280000e,0xf9413801,0x9b047c22,0xab020108,0x9b057c22,0xba020129,0x9b107c22,0xba02014a
@@ -272,13 +278,9 @@ bl {vg_brainpoolp320r1_inv_mod_p}
 .inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_brainpoolp320r1_mul = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul::vg_brainpoolp320r1_mul,
-        vg_brainpoolp320r1_inv_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_inv_mod_p::vg_brainpoolp320r1_inv_mod_p,
+        vg_inv5 = sym super::ec_brainpoolp320r1::vg_inv5::vg_inv5,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_inv_mod_p.rs"]
-pub(crate) mod vg_brainpoolp320r1_inv_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_mul.rs"]
@@ -287,3 +289,7 @@ pub(crate) mod vg_brainpoolp320r1_mul;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_prod.rs"]
 pub(crate) mod vg_brainpoolp320r1_prod;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv5.rs"]
+pub(crate) mod vg_inv5;

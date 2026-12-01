@@ -1747,8 +1747,94 @@ vg_ecdsa_p521_verify:
 	movz x3, #784, lsl #0
 	bl {vg_p521_mul_mod_n}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #136]
+	str x1, [x0, #5728]
+	ldr x1, [x0, #144]
+	str x1, [x0, #5736]
+	ldr x1, [x0, #152]
+	str x1, [x0, #5744]
+	ldr x1, [x0, #160]
+	str x1, [x0, #5752]
+	ldr x1, [x0, #168]
+	str x1, [x0, #5760]
+	ldr x1, [x0, #176]
+	str x1, [x0, #5768]
+	ldr x1, [x0, #184]
+	str x1, [x0, #5776]
+	ldr x1, [x0, #192]
+	str x1, [x0, #5784]
+	ldr x1, [x0, #200]
+	str x1, [x0, #5792]
+	ldr x1, [x0, #2728]
+	str x1, [x0, #5800]
+	ldr x1, [x0, #2736]
+	str x1, [x0, #5808]
+	ldr x1, [x0, #2744]
+	str x1, [x0, #5816]
+	ldr x1, [x0, #2752]
+	str x1, [x0, #5824]
+	ldr x1, [x0, #2760]
+	str x1, [x0, #5832]
+	ldr x1, [x0, #2768]
+	str x1, [x0, #5840]
+	ldr x1, [x0, #2776]
+	str x1, [x0, #5848]
+	ldr x1, [x0, #2784]
+	str x1, [x0, #5856]
+	ldr x1, [x0, #2792]
+	str x1, [x0, #5864]
+	movz x1, #38981, lsl #0
+	movk x1, #37214, lsl #16
+	movk x1, #53914, lsl #32
+	movk x1, #14870, lsl #48
+	str x1, [x0, #5872]
+	movz x1, #57383, lsl #0
+	movk x1, #10556, lsl #16
+	movk x1, #30005, lsl #32
+	movk x1, #47694, lsl #48
+	str x1, [x0, #5880]
+	movz x1, #64973, lsl #0
+	movk x1, #8194, lsl #16
+	movk x1, #4650, lsl #32
+	movk x1, #59776, lsl #48
+	str x1, [x0, #5888]
+	movz x1, #15825, lsl #0
+	movk x1, #15160, lsl #16
+	movk x1, #30458, lsl #32
+	movk x1, #60500, lsl #48
+	str x1, [x0, #5896]
+	movz x1, #5249, lsl #0
+	movk x1, #6730, lsl #16
+	movk x1, #742, lsl #32
+	movk x1, #11484, lsl #48
+	str x1, [x0, #5904]
+	movz x1, #10792, lsl #0
+	movk x1, #1886, lsl #16
+	movk x1, #2536, lsl #32
+	movk x1, #16100, lsl #48
+	str x1, [x0, #5912]
+	movz x1, #29262, lsl #0
+	movk x1, #7873, lsl #16
+	movk x1, #60273, lsl #32
+	movk x1, #29174, lsl #48
+	str x1, [x0, #5920]
+	movz x1, #48043, lsl #0
+	movk x1, #35349, lsl #16
+	movk x1, #32670, lsl #32
+	movk x1, #15846, lsl #48
+	str x1, [x0, #5928]
+	movz x1, #299, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
+	str x1, [x0, #5936]
+	movz x1, #38343, lsl #0
+	movk x1, #31145, lsl #16
+	movk x1, #23757, lsl #32
+	movk x1, #7471, lsl #48
+	str x1, [x0, #5944]
 	mov v29.d[0], x30
-	bl {vg_p521_inv_mod_n}
+	bl {vg_inv9}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2944, lsl #0
