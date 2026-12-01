@@ -66,7 +66,7 @@ namespace VG.Impl.ChaCha20Poly1305.AArch64.Fn
 open VG.AArch64
 open VG.Impl.ChaCha20.AArch64 (XorCallee)
 open VG.Impl.Scrub.AArch64 (Clear scrubAll)
-open VG.Impl.StackScratch.AArch64 (withStackScratchWiped withStackArgScratchWiped)
+open VG.Impl.StackScratch.AArch64 (withStackScratch withStackArgScratch)
 
 /-- The registers `seal` and `seal_gather` write themselves. -/
 def sealOwn (stitched : Bool) : Clear :=
@@ -85,16 +85,16 @@ def openOwn : Clear :=
 /-- `seal`'s code in its frame of 1280 bytes, 96 words of them its working
 space. -/
 def sealBody (c : XorCallee) (stitched : Bool) : Prog isa :=
-  withStackScratchWiped 1280 .x7 96 (sealCode c stitched)
+  withStackScratch 1280 .x7 (sealCode c stitched)
 
 /-- `open`'s code in its frame of 1312 bytes. -/
 def openBody (c : XorCallee) (stitched : Bool) : Prog isa :=
-  withStackScratchWiped 1312 .x7 96 (openInPlace c stitched)
+  withStackScratch 1312 .x7 (openInPlace c stitched)
 
 /-- `open_to`'s code in its frame of 1328 bytes, its last two arguments on
 the stack. -/
 def openToBody (c : XorCallee) (stitched : Bool) : Prog isa :=
-  withStackArgScratchWiped 1328 1 96 (openTo c stitched)
+  withStackArgScratch 1328 1 (openTo c stitched)
 
 /-- `vg_chacha20_poly1305_seal`, with the stream `c`, the data absorbed
 inside the eight-block kernel if `stitched`. -/
