@@ -484,7 +484,7 @@ theorem early_cond {c T k : Nat} (hk : k < earlyWords c T) (hT : T ≤ 256) :
     rfl
 
 theorem trialEarly_noV28 : (seqs Impl.Dsa.AArch64.Generation.trialEarlyBody).allInstrs
-    (fun i => vdstOf i != some .v28) = true := by kernel_rfl
+    (fun i => !vclobbers i .v28) = true := by kernel_rfl
 
 /-- `trialEarly`: as `trial_ok`, `x1` is not zero iff one of the first `4 N`
 entries of the table divides `c`. -/

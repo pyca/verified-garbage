@@ -190,7 +190,7 @@ def modulusRanges (w : Nat) : List (Nat × Nat) :=
   mpRanges w ++ [(slot w aE, 8 * (w + 1))]
 
 theorem primeSetup_noV28 (M : Mont) :
-    (Impl.Dsa.AArch64.Generation.primeSetupBody M.mm).allInstrs (fun i => vdstOf i != some .v28) = true := by
+    (Impl.Dsa.AArch64.Generation.primeSetupBody M.mm).allInstrs (fun i => !vclobbers i .v28) = true := by
   simp only [Impl.Dsa.AArch64.Generation.primeSetupBody, Impl.Dsa.AArch64.Generation.primeR2,
     Impl.Dsa.AArch64.Generation.primeConstants, Impl.Dsa.AArch64.Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps,
     VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs, VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs',
