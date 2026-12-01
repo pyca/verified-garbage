@@ -208,13 +208,16 @@ theorem prepareBody_wp {s₀ : State} (hrd : s₀.rd = [⟨s₀.gpr .x0, 128⟩]
   have x1₁ : s₁.gpr .x1 = s₀.gpr .x1 := g₁ _ (by decide) (by decide)
   have hsch : Spec.Sm4.scheduleAt s₁.mem (s₀.gpr .x0) = Spec.Sm4.scheduleAt s₀.mem (s₀.gpr .x0) :=
     hk₁.sched_eq' (Nat.le_refl _) f₁
-  refine WP.seq (WP.mono (Q := KeysPost s₁ b (s₀.gpr .x0) (dirOf (s₀.gpr .x1))) ?_ fun s₂ k₂ => ?_)
+  refine WP.seq (WP.mono (Q := fun s : State => s.gpr kp = b + BitVec.ofNat 64 (8 * tableSlot + 64 * entOf (dirOf (s₀.gpr .x1)) 0) ∧
+      s.gpr .x1 = stepW (dirOf (s₀.gpr .x1)) ∧ (∀ r, r ≠ kp → r ≠ .x1 → s.gpr r = s₁.gpr r) ∧ s.mem = s₁.mem ∧
+      s.rd = s₁.rd ∧ s.wr = s₁.wr) ?_ fun s₁' ⟨kp₁, st₁, o₁, mm₁, rr₁, ww₁⟩ => ?_)
   · refine WP.ite (s₀.gpr .x1 == 0) ((eval_zero s₁ .x1).trans (by rw [x1₁])) (fun h => ?_) (fun h => ?_)
     · have : dirOf (s₀.gpr .x1) = .encrypt := by simp only [dirOf, beq_iff_eq.mp h, ite_true]
-      rw [this]; exact keys_wp .encrypt hk₁ x0₁ m₁
+      rw [this]; exact WP.of_runBlock (keyStart_ok .encrypt b₁)
     · have h' : s₀.gpr .x1 ≠ 0 := fun e => by rw [e] at h; exact absurd h (by decide)
       have : dirOf (s₀.gpr .x1) = .decrypt := by simp only [dirOf, h', ite_false]
-      rw [this]; exact keys_wp .decrypt hk₁ x0₁ m₁
+      rw [this]; exact WP.of_runBlock (keyStart_ok .decrypt b₁)
+  refine WP.seq (WP.mono (keyLoop_wp (dirOf (s₀.gpr .x1)) hk₁ x0₁ m₁ kp₁ st₁ o₁ mm₁ rr₁ ww₁) fun s₂ k₂ => ?_)
   have base₂ : s₂.gpr sb = b := k₂.pre.base
   have sv₂ : Saved s₀ b s₂.mem := fun i hi => by
     rw [← sv₁ i hi]

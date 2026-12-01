@@ -37,23 +37,20 @@ inductive Dir | encrypt | decrypt
 /-- `r := ` the address of slot `k`. -/
 def slotAddr (r : Reg) (k : Nat) : List Instr := [movR r sb, .addImm .x r r (8 * k)]
 
-/-- Encryption's table: round keys `2 m` and `2 m + 1`, from the word at
-`x0`, to entries `2 m` and `2 m + 1`. -/
-def encKeys : Prog isa :=
-  .seq (.block (slotAddr kp tableSlot ++ [.movz .x .x3 16 0]))
-    (.loop (.block (keyOne 0 ++ [.addImm .x kp kp 64] ++ keyOne 1 ++
-      [.addImm .x kp kp 64, .addImm .x .x0 .x0 8, .subImm .x .x3 .x3 1])) (.nonzero .x .x3))
+/-- The direction's table: its entries from the first or the last, each
+64 bytes after or before the one before it (`x1`). -/
+def keyStart : Dir → List Instr
+  | .encrypt => slotAddr kp tableSlot ++ [.movz .x .x1 64 0]
+  | .decrypt => slotAddr kp (tableSlot + 8 * 31) ++ ([.movz .x .x1 0 0, .subImm .x .x1 .x1 64] : List Instr)
 
-/-- Decryption's table: round keys `2 m` and `2 m + 1` to entries `31 - 2 m`
-and `30 - 2 m`. -/
-def decKeys : Prog isa :=
-  .seq (.block (slotAddr kp (tableSlot + 8 * 31) ++ [.movz .x .x3 16 0]))
-    (.loop (.block (keyOne 0 ++ [.subImm .x kp kp 64] ++ keyOne 1 ++
-      [.subImm .x kp kp 64, .addImm .x .x0 .x0 8, .subImm .x .x3 .x3 1])) (.nonzero .x .x3))
+/-- A round key, from the word at `x0`, to its entry, and on to the next. -/
+def keyBody : List Instr :=
+  ([.ldr .w (q 0) .x0 0] : List Instr) ++ keyOne ++
+    [.add .x kp kp .x1, .addImm .x .x0 .x0 4, .subImm .x .x3 .x3 1]
 
-/-- The table, then `x3 := ` its end. -/
-def keys (dir : Dir) : Prog isa :=
-  .seq (match dir with | .encrypt => encKeys | .decrypt => decKeys) (.block (slotAddr .x3 tableEnd))
+/-- The table's entries, from where `keyStart` begins. -/
+def keyLoop : Prog isa :=
+  .seq (.block [.movz .x .x3 32 0]) (.loop (.block keyBody) (.nonzero .x .x3))
 
 /-! ## Sixteen blocks -/
 

@@ -169,22 +169,21 @@ def rounds4 (l : Lin) : List Instr :=
 /-! ## The round keys' planes -/
 
 /-- Plane `j` of a round key's planes, from the planes of the eight copies of
-the 64-bit word holding it (`h = 0`) and the next one (`h = 1`), in the
-bytes of parity `h`: those bytes copied to the others, and the 16-bit groups
-reversed (the word is little-endian, the state's bytes big-endian). -/
-def keySel (h j : Nat) : List Instr :=
-  (if h = 0 then [ldS t2 evenSlot, andR (q j) (q j) t2, rorI t0 (q j) 56]
-   else [ldS t2 oddSlot, andR (q j) (q j) t2, rorI t0 (q j) 8]) ++
-  [eorR (q j) (q j) t0, rorI (q j) (q j) 32, ldS t2 grpSlot] ++ swapIn (q j) t0 t2 16
+the 64-bit word whose low half holds it, in the even bytes: those bytes copied
+to the others, and the 16-bit groups reversed (the word is little-endian, the
+state's bytes big-endian). -/
+def keySel (j : Nat) : List Instr :=
+  [ldS t2 evenSlot, andR (q j) (q j) t2, rorI t0 (q j) 56, eorR (q j) (q j) t0, rorI (q j) (q j) 32,
+   ldS t2 grpSlot] ++ swapIn (q j) t0 t2 16
 
-/-- The planes of round key `2 m + h`, from the word at `x0`. -/
-def keyLoad (h : Nat) : List Instr :=
-  [.ldr .x (q 0) .x0 0] ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++
-  setMasks bsMasks ++ zip1 ++ zip2 ++ ortho ++ (List.range 8).flatMap (keySel h)
+/-- The planes of the round key in `q 0`. -/
+def keyLoad : List Instr :=
+  ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++
+  setMasks bsMasks ++ zip1 ++ zip2 ++ ortho ++ (List.range 8).flatMap keySel
 
 /-- Store the planes to the entry at `kp`. -/
 def keyStore : List Instr := (List.range 8).map fun j => .str .x (q j) kp (8 * j)
 
-def keyOne (h : Nat) : List Instr := keyLoad h ++ keyStore
+def keyOne : List Instr := keyLoad ++ keyStore
 
 end VG.Impl.Sm4.AArch64

@@ -220,23 +220,18 @@ theorem fromBs_check :
 
 /-! ## The round keys' planes -/
 
-/-- The masks' slots; the schedule's word at `x0`. -/
-def keyCfg : Cfg := { base := sb, slots := 64, ext := .x0, exts := 1 }
+/-- The masks' slots. -/
+def keyCfg : Cfg := { base := sb, slots := 64, ext := .x0, exts := 0 }
 
-def keyEnv : Env (Nat × Nat) := linEnvG [] [] keyMasks
+def keyEnv : Env (Nat × Nat) := linEnvG [(q 0, 0)] [] keyMasks
 
-/-- Plane `j` of round key `2 m + h`: bit `16 i + b` is bit `j` of its byte
-`i` from the most significant, bits `32 h + 8 (3 - i) + j` of the word. -/
-def keyBsG (h j p : Nat) : List Nat := [32 * h + 8 * (3 - p / 16) + j]
+/-- Plane `j` of a round key: bit `16 i + b` is bit `j` of its byte `i` from
+the most significant, bits `8 (3 - i) + j` of the word. -/
+def keyBsG (j p : Nat) : List Nat := [8 * (3 - p / 16) + j]
 
-theorem keyLoad0_check :
-    check (lanes 64 7) keyCfg (linExt 0) (keyLoad 0) keyEnv
-      (linPostG 7 (qOuts (keyBsG 0)) [] keyMaskSlots keyEnv) = true := by
-  decide +kernel
-
-theorem keyLoad1_check :
-    check (lanes 64 7) keyCfg (linExt 0) (keyLoad 1) keyEnv
-      (linPostG 7 (qOuts (keyBsG 1)) [] keyMaskSlots keyEnv) = true := by
+theorem keyLoad_check :
+    check (lanes 64 7) keyCfg (linExt 0) keyLoad keyEnv
+      (linPostG 7 (qOuts keyBsG) [] keyMaskSlots keyEnv) = true := by
   decide +kernel
 
 /-- The entry at `kp`. -/

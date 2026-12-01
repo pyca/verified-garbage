@@ -34,7 +34,8 @@ open VG.AArch64 VG.Impl.Aes.AArch64
 /-- `vg_sm4_prepare_keys`: the table of the direction `x1` selects. -/
 def prepareKeys : Prog isa :=
   .seq (.block ([movR sb .x2] ++ saveRegs ++ setSlots keyMasks))
-    (.seq (.ite (.zero .x .x1) (keys .encrypt) (keys .decrypt)) (.block restoreRegs))
+    (.seq (.ite (.zero .x .x1) (.block (keyStart .encrypt)) (.block (keyStart .decrypt)))
+      (.seq keyLoop (.block restoreRegs)))
 
 /-- `vg_sm4_crypt_prepared`: the sixteen blocks of the tail buffer. -/
 def cryptPrepared : Prog isa :=
