@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Dsa.AArch64.Execution
 import VerifiedGarbage.Proof.Dsa.AArch64.Parent
 public import VerifiedGarbage.Spec.Dsa.SignVerify
@@ -23,6 +25,9 @@ open VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 def workspaceRanges (wp wq : Nat) : List (Nat × Nat) :=
   [(48, 80)] ++ initRanges pWorkspace wp ++ initRanges qWorkspace wq
 
+theorem workspaces_inl : SignVerify.workspaces.inl.nrm = SignVerify.workspacesBody.nrm := by kernel_rfl
+theorem workspaces_dirty : Dirty.okK lanes SignVerify.workspaces = true := by kernel_rfl
+
 theorem workspaces_ok {s : State} {B pp qp : Addr} {Z : Nat} {p q : List Byte}
     (hs : Scr s B Z) (hdi : s.gpr .x0 = B) (hZ : activeBytes ≤ Z)
     (hp : word s.mem B Field.p.offset = pp) (hq : word s.mem B Field.q.offset = qp)
@@ -42,7 +47,15 @@ theorem workspaces_ok {s : State} {B pp qp : Addr} {Z : Nat} {p q : List Byte}
     unfold Spec.Dsa.lengthsValid at hlens
     omega_using [hlens]
   have hparent : pWorkspace ≤ Z := Nat.le_trans (by decide) hZ
-  unfold SignVerify.workspaces seqs
+  refine WP.mono (WP.of_inlK _ workspaces_inl workspaces_dirty (Q := fun t => ∃ pmi qmi : BitVec 64,
+      Good t B Z outerWords 0 ∧
+      ChildReady t.mem B pWorkspace ((p.length + 7) / 8) (Spec.Dsa.decodeBE p) pmi ∧
+      ChildReady t.mem B qWorkspace ((q.length + 7) / 8) (Spec.Dsa.decodeBE q) qmi ∧
+      Frm B (workspaceRanges ((p.length + 7) / 8) ((q.length + 7) / 8)) s.mem t.mem ∧
+      Keep coreRegs s t) ?_) fun t ⟨t', ⟨pmi, qmi, h1, h2, h3, h4, h5⟩, he, hx⟩ =>
+      ⟨pmi, qmi, h1.of_end he, he.mem ▸ h2, he.mem ▸ h3, he.mem ▸ h4,
+        keep_of_end he hx lanes_free (by decide) (by decide) h5⟩
+  unfold SignVerify.workspacesBody seqs
   refine WP.seq (WP.mono (parent_ok hs hdi hparent) fun u ⟨hgu, hfu, hku⟩ => ?_)
   have uf : Frm B [(48, 80)] s.mem u.mem := Frm.of_outside hfu (by simp)
   have ufield (f : Field) : word u.mem B f.offset = word s.mem B f.offset :=
