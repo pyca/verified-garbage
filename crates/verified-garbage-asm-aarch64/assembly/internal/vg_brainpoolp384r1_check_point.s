@@ -61,34 +61,10 @@ vg_brainpoolp384r1_check_point:
 	add x22, x0, #1648
 	add x23, x0, #1936
 	bl {vg_brainpoolp384r1_prod}
-	umov x30, v31.d[1]
-	umov x21, v31.d[0]
-	umov x22, v30.d[0]
-	umov x23, v30.d[1]
-	umov x24, v27.d[0]
-	umov x25, v27.d[1]
-	mov v31.d[1], x30
-	mov v31.d[0], x21
-	mov v30.d[0], x22
-	mov v30.d[1], x23
-	mov v27.d[0], x24
-	mov v27.d[1], x25
 	add x21, x0, #1744
 	add x22, x0, #1792
 	add x23, x0, #1936
 	bl {vg_brainpoolp384r1_prod}
-	umov x30, v31.d[1]
-	umov x21, v31.d[0]
-	umov x22, v30.d[0]
-	umov x23, v30.d[1]
-	umov x24, v27.d[0]
-	umov x25, v27.d[1]
-	mov v31.d[1], x30
-	mov v31.d[0], x21
-	mov v30.d[0], x22
-	mov v30.d[1], x23
-	mov v27.d[0], x24
-	mov v27.d[1], x25
 	add x21, x0, #1840
 	add x22, x0, #1744
 	add x23, x0, #1744

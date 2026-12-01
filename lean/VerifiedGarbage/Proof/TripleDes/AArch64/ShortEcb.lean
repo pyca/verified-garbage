@@ -77,7 +77,6 @@ structure Pre (s : State) : Prop where
   data_fit : (D s).toNat + 8 * N s ≤ 2 ^ 64
 
 structure Inv (d : Direction) (s₀ : State) (k : Nat) (s : State) : Prop where
-  x14 : s.gpr .x14 = W s₀
   x15 : s.gpr .x15 = S s₀
   x1 : s.gpr .x1 = D s₀ + BitVec.ofNat 64 (8 * k)
   x2 : s.gpr .x2 = BitVec.ofNat 64 (N s₀ - k)
@@ -160,15 +159,17 @@ theorem store_ok (s : State) {q : Addr} (hq : s.gpr .x1 = q) (wq : InRegions s.w
       reduceCtorEq, ↓reduceIte]
 
 /-- The table block of the direction `d`. -/
-theorem crypt_wp (d : Direction) {s₀ : State} (hp : BlockPre s₀) {s : State} (h : TInv s₀ s) :
+theorem crypt_wp (d : Direction) {s : State} {W : Addr} (hp : BlockPre (s.write .x .x14 W))
+    (h : TInv (s.write .x .x14 W) s) :
     WP isa (crypt d) s fun s' =>
-      Same s₀ s' ∧ s'.gpr .x14 = s₀.gpr .x14 ∧
-      (∀ b, s₀.gpr .x5 = Spec.TripleDes.decodeBlock b →
-        Spec.TripleDes.encodeBlock (s'.gpr .x5) = blockOut (sch s₀) d b) ∧
-      Consts s' ∧ Masks s' ∧ Keys s₀ s'.mem 48 := by
+      Same s s' ∧
+      (∀ b, s.gpr .x5 = Spec.TripleDes.decodeBlock b →
+        Spec.TripleDes.encodeBlock (s'.gpr .x5) = blockOut (Spec.TripleDes.scheduleAt s.mem W) d b) ∧
+      Consts s' ∧ Masks s' ∧ ∀ i < 48, s'.mem.readW (s.gpr .x15 + BitVec.ofNat 64 (8 * i)) 64 =
+        spread ((Spec.TripleDes.scheduleAt s.mem W).getD i 0) := by
   cases d
-  · exact WP.mono (enc_ok hp h) fun s' ⟨a, b, c, e⟩ => ⟨a, b, fun _ hb => by rw [c, hb]; rfl, e⟩
-  · exact WP.mono (dec_ok hp h) fun s' ⟨a, b, c, e⟩ => ⟨a, b, fun _ hb => by rw [c, hb]; rfl, e⟩
+  · exact WP.mono (enc_at hp h) fun s' ⟨a, c, e⟩ => ⟨a, fun _ hb => by rw [c, hb]; rfl, e⟩
+  · exact WP.mono (dec_at hp h) fun s' ⟨a, c, e⟩ => ⟨a, fun _ hb => by rw [c, hb]; rfl, e⟩
 
 /-- One block, after the setup the blocks share. -/
 theorem body_ok (d : Direction) {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < N s₀) {s : State}
@@ -181,15 +182,16 @@ theorem body_ok (d : Direction) {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k
     Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk, hdw])
   obtain ⟨s₁, run₁, ax₁, keep₁, sp₁, mem₁, rd₁, wr₁, vec₁⟩ := load_ok s h.x1
     (by rw [rdwr]; exact in_rw (r := dataR s₀) (by simp) inData)
-  have x14₁ : s₁.gpr .x14 = W s₀ := by rw [keep₁ _ (by decide), h.x14]
   have x15₁ : s₁.gpr .x15 = S s₀ := by rw [keep₁ _ (by decide), h.x15]
-  have bp : BlockPre s₁ := block_pre hp x14₁ x15₁ (rd₁.trans h.rd) (wr₁.trans h.wr)
-  have sch₁ : sch s₁ = K s₀ := by rw [sch, x14₁, mem₁]; exact sched_frame hp h.frame
-  have ready : TInv s₁ s₁ := ⟨Same.refl _, rfl, rfl, h.consts.congr (fun w _ _ _ _ => by rw [vec₁]),
-    h.masks.congr (fun p hp' => keep₁ _ (maskRegs_ne p hp').1),
-    fun i hi => by rw [x15₁, sch₁, mem₁]; exact h.keys i hi⟩
+  have bp : BlockPre (s₁.write .x .x14 (W s₀)) := block_pre hp (by rw [gpr_write_self, BitVec.setWidth_eq])
+    (by rw [gpr_write_of_ne _ _ _ (by decide), x15₁]) (rd₁.trans h.rd) (wr₁.trans h.wr)
+  have sch₁ : Spec.TripleDes.scheduleAt s₁.mem (W s₀) = K s₀ := by
+    rw [mem₁]; exact sched_frame hp h.frame
+  have ready : TInv (s₁.write .x .x14 (W s₀)) s₁ := TInv.at (h.consts.congr (fun w _ _ _ _ => by rw [vec₁]))
+    (h.masks.congr (fun p hp' => keep₁ _ (maskRegs_ne p hp').1))
+    (fun i hi => by rw [x15₁, sch₁, mem₁]; exact h.keys i hi)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  refine WP.seq (WP.mono (crypt_wp d bp ready) fun s₂ ⟨same₂, x14₂, ax₂, const₂, mask₂, keys₂⟩ => ?_)
+  refine WP.seq (WP.mono (crypt_wp d bp ready) fun s₂ ⟨same₂, ax₂, const₂, mask₂, keys₂⟩ => ?_)
   have fr₂ : Frame [⟨S s₀, 384⟩] s.mem s₂.mem := by rw [← mem₁, ← x15₁]; exact same₂.frame
   have wr₂ : s₂.wr = [dataR s₀, scrR s₀] := by rw [same₂.wr, wr₁, h.wr, hp.wr]
   have x1₂ : s₂.gpr .x1 = wAt (D s₀) k := by
@@ -216,8 +218,7 @@ theorem body_ok (d : Direction) {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k
     intro o n hon r hr
     obtain rfl := List.mem_singleton.mp hr
     exact ((hp.data_scr.sub_left (data_sub hk)).sub_right (scr_sub hon)).symm
-  refine WP.of_runBlock ⟨s₃, run₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · rw [keep₃ _ (by decide), x14₂, x14₁]
+  refine WP.of_runBlock ⟨s₃, run₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · rw [keep₃ _ (by decide), same₂.x15, x15₁]
   · rw [x1₃, x1₂]
     exact x2_succ _ _
@@ -314,7 +315,7 @@ theorem ecb_wp (d : Direction) {s₀ : State} (hp : Pre s₀) :
     rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)
   have hS : sch s₁ = K s₀ := by rw [sch, x14₁]; rfl
   have inv₂ : Inv d s₀ 0 s₂ := by
-    refine ⟨by rw [h₂.x14, x14₁], by rw [h₂.same.x15, x15₁],
+    refine ⟨by rw [h₂.same.x15, x15₁],
       by rw [outer₂ .x1 (by simp [outer])]; exact (BitVec.add_zero _).symm,
       by rw [outer₂ .x2 (by simp [outer])]; simp [N],
       h₂.same.sp, h₂.same.rd, h₂.same.wr, ?_, h₂.consts, h₂.masks, ?_, ?_, ?_⟩
@@ -382,10 +383,10 @@ theorem gprs_of_notLink {c : Prog isa} {s : State} {Q : State → Prop} (h : WP 
   have := List.all_eq_true.mp (List.all_eq_true.mp hc i hi) r hr
   simpa using this
 
-/-- Either path keeps the return address: the table block's, which calls
-nothing and does not write it, and the bitsliced ECB's. -/
+/-- Either path keeps the return address: the table block's, around its
+calls, and the bitsliced ECB's. -/
 theorem few_ecb_keeps_x30 (d : Direction)
-    (hs : (ecb d).allInstrs (fun i => !clobbers i .x30) = true) (hn : (ecb d).noCalls = true)
+    (hs : CallLink.linkSafe (ecb d) = true)
     {s s' : State} {t : List Leak} (he : Exec isa (few .x2 (ecb d) (BitsliceNeon.ecb d)) s t s') :
     s'.gpr .x30 = s.gpr .x30 := by
   unfold few at he
@@ -395,10 +396,7 @@ theorem few_ecb_keeps_x30 (d : Direction)
         clobbers i .x30 = false := by decide
     rw [← Exec.gpr k hA (.inl rfl)]
     cases hR with
-    | iteT _ h =>
-      refine Exec.gpr (fun i hi => ?_) h (.inl hn)
-      have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hs) i hi
-      revert this; cases clobbers i .x30 <;> simp
+    | iteT _ h => exact CallLink.linkSafe_keeps hs h
     | iteF _ h => exact VG.Proof.TripleDes.AArch64.BitslicedNeon.ecb_keeps_x30 d h
 
 /-- Either path is ECB and keeps the registers the table block saves. -/
@@ -425,7 +423,7 @@ theorem few_ecb_wp (d : Direction) {s₀ : State} (hp : (contract d).pre s₀)
 theorem few_ecb_correct (d : Direction) {c : Prog isa} (hc : c = few .x2 (ecb d) (BitsliceNeon.ecb d))
     (hk : (BitsliceNeon.ecb d).allInstrs (fun i =>
       VG.Proof.CmacTripleDes.AArch64.savedRegs.all fun r => !clobbers i r) = true)
-    (hs : (ecb d).allInstrs (fun i => !clobbers i .x30) = true) (hn : (ecb d).noCalls = true)
+    (hs : CallLink.linkSafe (ecb d) = true)
     (ho : c.allInstrs (fun i => (preserved.filter
       (fun r => r ∉ VG.Proof.CmacTripleDes.AArch64.savedRegs ∧ r ≠ .x30)).all (fun r => !clobbers i r)) = true)
     (hv : c.allInstrs keepsV = true)
@@ -435,7 +433,7 @@ theorem few_ecb_correct (d : Direction) {c : Prog isa} (hc : c = few .x2 (ecb d)
   obtain ⟨t, s', he, ⟨post, sv⟩, other⟩ := gprs_of_notLink (few_ecb_wp d hp hk) ho (by decide)
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, post⟩
   by_cases h30 : r = .x30
-  · subst h30; exact few_ecb_keeps_x30 d hs hn he
+  · subst h30; exact few_ecb_keeps_x30 d hs he
   by_cases hsv : r ∈ VG.Proof.CmacTripleDes.AArch64.savedRegs
   · exact sv r hsv
   · exact other r (List.mem_filter.mpr ⟨hr, by simpa using And.intro hsv h30⟩)
@@ -444,7 +442,7 @@ theorem few_ecb_correct (d : Direction) {c : Prog isa} (hc : c = few .x2 (ecb d)
 def EcbChecks (d : Direction) (c : Prog isa) : Prop :=
   ((BitsliceNeon.ecb d).allInstrs (fun i =>
       VG.Proof.CmacTripleDes.AArch64.savedRegs.all fun r => !clobbers i r) = true ∧
-    (ecb d).allInstrs (fun i => !clobbers i .x30) = true ∧ (ecb d).noCalls = true) ∧
+    CallLink.linkSafe (ecb d) = true) ∧
   c.allInstrs (fun i => (preserved.filter
     (fun r => r ∉ VG.Proof.CmacTripleDes.AArch64.savedRegs ∧ r ≠ .x30)).all (fun r => !clobbers i r)) = true ∧
   c.allInstrs keepsV = true
@@ -454,17 +452,17 @@ instruction writes is evaluated once, for the checks of the registers the table 
 of the others, and for both directions, whose code is mostly the same instructions. -/
 theorem ecb_checks : EcbChecks .encrypt ecbEncrypt ∧ EcbChecks .decrypt ecbDecrypt := by
   unfold EcbChecks
-  refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
   taint_decide_all
 
 theorem ecbEncrypt_correct (s : State) (hp : (contract .encrypt).pre s) :
     ∃ t s', Exec isa ecbEncrypt s t s' ∧ abiPreserved s s' ∧ (contract .encrypt).post s s' :=
-  few_ecb_correct .encrypt rfl ecb_checks.1.1.1 ecb_checks.1.1.2.1 ecb_checks.1.1.2.2 ecb_checks.1.2.1
+  few_ecb_correct .encrypt rfl ecb_checks.1.1.1 ecb_checks.1.1.2 ecb_checks.1.2.1
     ecb_checks.1.2.2 s hp
 
 theorem ecbDecrypt_correct (s : State) (hp : (contract .decrypt).pre s) :
     ∃ t s', Exec isa ecbDecrypt s t s' ∧ abiPreserved s s' ∧ (contract .decrypt).post s s' :=
-  few_ecb_correct .decrypt rfl ecb_checks.2.1.1 ecb_checks.2.1.2.1 ecb_checks.2.1.2.2 ecb_checks.2.2.1
+  few_ecb_correct .decrypt rfl ecb_checks.2.1.1 ecb_checks.2.1.2 ecb_checks.2.2.1
     ecb_checks.2.2.2 s hp
 
 theorem ecbEncrypt_constantTime (pre : State → Prop) :

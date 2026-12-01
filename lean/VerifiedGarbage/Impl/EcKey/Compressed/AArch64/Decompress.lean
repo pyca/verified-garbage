@@ -41,7 +41,7 @@ def rhsOps (c : Cfg) : List FOp :=
 
 /-- `x³ + a x + b`, for an `x` that may not be below `p`. -/
 def rhs (c : Cfg) : Prog isa :=
-  .seq (c.mulPP (c.sl QXM) (c.sl E) (c.sl R2P)) (fprogB c.MP' (rhsOps c) true)
+  .seq (c.mulPPO (c.sl QXM) (c.sl E) (c.sl R2P)) (fprogB c.MP' (rhsOps c) true)
 
 /-- The modulus `p` as the root's power takes it: with its temporary area
 in the multiplication function's working space (`Mont.moAt`), so that its
@@ -107,7 +107,7 @@ def parityMask (c : Cfg) : List Instr :=
     zero7, .sub .x .x3 .x7 .x2]
 
 def selectRoot (c : Cfg) : Prog isa :=
-  progs [c.mulPP (c.sl QY) (c.sl ACC) (c.sl ONE),
+  progs [c.mulPPO (c.sl QY) (c.sl ACC) (c.sl ONE),
     .block (opCode c.MP' (.sub (c.sl W0) (c.sl ZERO) (c.sl QY)) ++
       parityMask c ++ sel c.n (c.sl QY) (c.sl QY) (c.sl W0))]
 

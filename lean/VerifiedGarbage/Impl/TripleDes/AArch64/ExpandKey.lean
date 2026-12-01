@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Scrub.AArch64
 public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Spec.TripleDes
 
@@ -79,3 +80,16 @@ def expandKey : Prog isa :=
           (.ite (.zero .x .x4) (.block copyThird) (component 16 2)))))
 
 end VG.Impl.TripleDes.AArch64.Key
+
+namespace VG.Impl.TripleDes.AArch64.Fn
+
+open VG.AArch64
+open VG.Impl.Scrub.AArch64
+
+/-- The key expansion, then what it leaves cleared: words of the key in
+`x4`–`x6`, and the key and the subkeys in `v0`–`v7` and `v16`–`v19`. -/
+def expandKey : Prog isa :=
+  withClears [.x4, .x5, .x6]
+    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19] none Impl.TripleDes.AArch64.Key.expandKey
+
+end VG.Impl.TripleDes.AArch64.Fn

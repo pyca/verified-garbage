@@ -2247,12 +2247,18 @@ vg_ecdsa_brainpoolp512r1_verify:
 	movk x1, #0, lsl #32
 	movk x1, #0, lsl #48
 	str x1, [x0, #184]
-	mov v29.d[0], x30
-	movz x1, #2240, lsl #0
-	movz x2, #2048, lsl #0
-	movz x3, #2240, lsl #0
-	bl {vg_brainpoolp512r1_mul_mod_p}
-	umov x30, v29.d[0]
+	mov v31.d[1], x30
+	mov v31.d[0], x23
+	mov v30.d[0], x25
+	mov v30.d[1], x24
+	add x23, x0, #2240
+	add x25, x0, #2048
+	add x24, x0, #2240
+	bl {vg_brainpoolp512r1_prod}
+	umov x30, v31.d[1]
+	umov x23, v31.d[0]
+	umov x25, v30.d[0]
+	umov x24, v30.d[1]
 	mov v31.d[1], x30
 	mov v31.d[0], x23
 	mov v30.d[0], x25

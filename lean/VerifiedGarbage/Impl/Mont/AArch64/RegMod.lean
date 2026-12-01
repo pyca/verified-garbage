@@ -30,7 +30,7 @@ def roundRegs (M : Mod) (ra rb : Reg) (ms : List Reg) (a b i : Nat) : List Instr
     .mul .x .x1 (win M.n i 0) .x6 :: row .x0 .x1 (wins M.n i) (mWordsRegs ms M.mo 0 M.n)
 
 /-- `mulR` for a general modulus, its first words loaded into `ms`. -/
-def mulRegs (M : Mod) (ra rb ro : Reg) (ms : List Reg) (o a b : Nat) : List Instr :=
+def mulKeep (M : Mod) (ra rb ro : Reg) (ms : List Reg) (o a b : Nat) : List Instr :=
   let low := (List.range M.n).map (win M.n M.n)
   loadsR .x0 ms M.mo ++ mulSetup M rb b ++ (List.range M.n).flatMap (roundRegs M ra rb ms a b) ++
     csubR M low (win M.n M.n M.n) ++ storesR ro low o

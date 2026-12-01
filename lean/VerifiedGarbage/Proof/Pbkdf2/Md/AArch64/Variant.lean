@@ -11,7 +11,6 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.AnyKeyEntry
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
 import VerifiedGarbage.Proof.Hmac.AnyKey
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
@@ -966,7 +965,7 @@ structure AnyOK (C : Hash) : Prop where
 /-- `VG.Spec.Hmac.initAnyKeyContract` with its working space (`W` words) as
 an argument (as `Proof.Hmac.initScratchContract` is `initContract`'s): the
 contract that the function allocating the working space follows from
-(`Verified.stackScratchWiped`). -/
+(`Verified.stackScratch`). -/
 def anyScratchContract (S : StreamingHash) (W : Nat) : Contract isa :=
   (Proof.Hmac.initScratchSig S W).contract AArch64.abi
     (post := fun inner outer key keyLen _scratch => Spec.Hmac.initPost S AArch64.abi.ptrBits inner outer key keyLen)
@@ -1105,17 +1104,17 @@ def hmacFrame (I : Spec.Hmac.Instance) : Nat := 8 * I.scratch
 
 /-- The bytes of the frame in which HMAC's `init` for a key of any length (of
 instance `I`) keeps its working space (`VG.Spec.Hmac.Instance.initAnyKeyScratch`
-words), which it wipes before returning. -/
+words). -/
 def anyFrame (I : Spec.Hmac.Instance) : Nat := 8 * I.initAnyKeyScratch
 
 /-- HMAC's `init` for a key of any length, `vg_hmac_<hash>_init`: for a key
 of at most a block, `init_scratch` (`Hash.hmacInit`) in a frame holding its
 working space; for a longer key (cold), `Hash.hmacInitAny`, in a frame
-holding its larger working space, which it wipes. -/
+holding its larger working space. -/
 def initCode (H : Hash) (I : Spec.Hmac.Instance) : Prog isa :=
   Impl.Pbkdf2.Md.AArch64.initEntry I.S.H.blockSize
     (Impl.StackScratch.AArch64.withStackScratch (hmacFrame I) .x4 H.hmacInit)
-    (Impl.StackScratch.AArch64.withStackScratchWiped (anyFrame I) .x4 I.initAnyKeyScratch H.hmacInitAny)
+    (Impl.StackScratch.AArch64.withStackScratch (anyFrame I) .x4 H.hmacInitAny)
 
 /-- The bytes of the frame in which PBKDF2's `pbkdf2` (of instance `I`) keeps
 its working space, for its `_scratch` form. -/
@@ -1142,7 +1141,7 @@ structure MdHash where
   /-- HMAC's `init` for a key of any length (`initEntry`): for a key of at
   most a block, `init_scratch` with its working space in a frame of its own;
   for a longer key, `hmacInitAny` with its working space in a frame of its
-  own, wiped before returning; and `finalize` with its working space in a
+  own; and `finalize` with its working space in a
   frame of its own (`hmacFin` is its `_scratch` form). -/
   hmacInitF : Verified AArch64.target (initCode H I) (I.initAnyKeyContract AArch64.abi (16 + anyFrame I))
   hmacFinF : Verified AArch64.target
@@ -1180,7 +1179,7 @@ structure MdHash where
     (Impl.StackScratch.AArch64.withStackScratch (8 * finW) .x4 H.hmacFin)
     (I.finalizeContract AArch64.abi (16 + 8 * finW))
   hmacAnyF : Verified AArch64.target
-    (Impl.StackScratch.AArch64.withStackScratchWiped (anyFrame I) .x4 I.initAnyKeyScratch H.hmacInitAny)
+    (Impl.StackScratch.AArch64.withStackScratch (anyFrame I) .x4 H.hmacInitAny)
     (I.initAnyKeyContract AArch64.abi (16 + anyFrame I))
   /-- HMAC's `init` for a key of any length with its working space as an
   argument (`W + S` words), which the tables of `Hmac` hold
@@ -1266,15 +1265,15 @@ theorem hmacInitAnyF_of (A : Any.AnyOK (core H)) (hsI : ∃ s, (Proof.Hmac.Insta
     (hR : Proof.Hmac.ReprLocal I.S)
     (hsat : ∃ s, (I.initAnyKeyContract AArch64.abi (16 + anyFrame I)).pre s) :
     Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackScratchWiped (anyFrame I) .x4 I.initAnyKeyScratch H.hmacInitAny)
+      (Impl.StackScratch.AArch64.withStackScratch (anyFrame I) .x4 H.hmacInitAny)
       (I.initAnyKeyContract AArch64.abi (16 + anyFrame I)) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Hmac.initSig I.S) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Hmac.initSig I.S) (nm := "scratch") (e := .u64)
     (n := I.initAnyKeyScratch) (post := Spec.Hmac.initPost I.S AArch64.abi.ptrBits) (wa := true) (stack := 16)
-    (bytes := anyFrame I) (words := I.initAnyKeyScratch) (hmacInitAny_of hH C hSH hW A hsI hs)
-    (by exact (by decide : 4 < 8)) (by simp only [anyFrame, Elem.size]; omega_arith) (by simp only [Elem.size]; omega_arith)
-    (Proof.Hmac.initPostOut_local I.S _ hR (by
+    (bytes := anyFrame I) (hmacInitAny_of hH C hSH hW A hsI hs)
+    (by exact (by decide : 4 < 8)) (by simp only [anyFrame, Elem.size]; omega_arith)
+    (fun vs m m₁ m₂ r hl _ => Proof.Hmac.initPostOut_local I.S _ hR (by
       rw [← hSH, hH.hS]; have := hH.N_le; have := hH.B_le
-      omega_arith)) hsat
+      omega_arith) vs m m₁ m₂ r hl) hsat
 
 theorem hmacShortF_of (hsI : ∃ s, (Proof.Hmac.Instance.initScratchContract I AArch64.abi 16).pre s)
     (hs : 0 < I.scratch ∧ I.scratch < 512 ∧ I.scratch % 2 = 0) (hR : Proof.Hmac.ReprLocal I.S)
@@ -1534,7 +1533,7 @@ theorem hmacInit_scrubbed (v : MdHash) :
       (v.I.initAnyKeyContract AArch64.abi (16 + anyFrame v.I)) 0 := by
   have e : 8 * v.H.anyW = anyFrame v.I := by rw [v.anyW_any]; rfl
   unfold Impl.Pbkdf2.Md.AArch64.Fn.hmacInit Impl.Scrub.AArch64.scrubOf
-  rw [e, v.anyW_any, ← v.initW_eq, v.blockSize_eq]
+  rw [e, ← v.initW_eq, v.blockSize_eq]
   have hw := v.hiw
   have ha := v.ha
   have hle := v.initW_le
@@ -1550,10 +1549,8 @@ theorem hmacInit_scrubbed (v : MdHash) :
       (hmacInit_side v.coreSide.init v.side.init v.side.comp)) (Or.inl rfl)
   have long := AArch64.Scrub.verifiedScrubbedOf v.hmacAnyF
     (initLongOk v.I v.reprLocal v.stateBytes_lt) (by unfold anyFrame; omega)
-    (depth_frame_le (by
-      simp only [Code.aarch64Depth, Nat.max_le, Nat.zero_le, and_true]
-      exact hdA))
-    (sideAll_withStackScratchWiped
+    (depth_frame_le hdA)
+    (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
       (hmacInitAny_side v.coreSide.any v.side.init v.side.upd v.side.fin v.side.comp)) (Or.inl rfl)
   exact ⟨initEntry_verified short.verified long.verified (by omega) (by omega) v.hB v.hmacAnyF.2.2,
     initEntry_noResidue short.noResidue long.noResidue (by omega) (by omega) v.hB, fun ty _ h => by cases ty <;> cases h⟩

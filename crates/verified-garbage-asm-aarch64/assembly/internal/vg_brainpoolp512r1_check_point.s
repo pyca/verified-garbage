@@ -76,26 +76,10 @@ vg_brainpoolp512r1_check_point:
 	add x25, x0, #2176
 	add x24, x0, #2560
 	bl {vg_brainpoolp512r1_prod}
-	umov x30, v31.d[1]
-	umov x23, v31.d[0]
-	umov x25, v30.d[0]
-	umov x24, v30.d[1]
-	mov v31.d[1], x30
-	mov v31.d[0], x23
-	mov v30.d[0], x25
-	mov v30.d[1], x24
 	add x23, x0, #2304
 	add x25, x0, #2368
 	add x24, x0, #2560
 	bl {vg_brainpoolp512r1_prod}
-	umov x30, v31.d[1]
-	umov x23, v31.d[0]
-	umov x25, v30.d[0]
-	umov x24, v30.d[1]
-	mov v31.d[1], x30
-	mov v31.d[0], x23
-	mov v30.d[0], x25
-	mov v30.d[1], x24
 	add x23, x0, #2432
 	add x25, x0, #2304
 	add x24, x0, #2304

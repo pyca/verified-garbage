@@ -12,8 +12,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 /-!
 # The product with the modulus's words in registers, on AArch64
 
-`mulRegs` (`Impl/Mont/AArch64/RegMod.lean`) is `mulR` for a general modulus
-whose first words the registers `ms` hold: `mulRegs_ok` is its `mulR_okW`,
+`mulKeep` (`Impl/Mont/AArch64/RegMod.lean`) is `mulR` for a general modulus
+whose first words the registers `ms` hold: `mulKeep_ok` is its `mulR_okW`,
 by the same rounds, whose reductions multiply by those registers
 (`rwVal_mWordsRegs`).
 -/
@@ -252,15 +252,15 @@ structure OpKeepRegs (n : Nat) (ms : List Reg) (po : Addr) (o : Nat) (s s' : Sta
   sp : s'.sp = s.sp
   mem : Outside po o (8 * n) s.mem s'.mem
 
-theorem mulRegs_eq (M : Mod) (ra rb ro : Reg) (ms : List Reg) (o a b : Nat) :
-    mulRegs M ra rb ro ms o a b = loadsR .x0 ms M.mo ++ (mulSetup M rb b ++
+theorem mulKeep_eq (M : Mod) (ra rb ro : Reg) (ms : List Reg) (o a b : Nat) :
+    mulKeep M ra rb ro ms o a b = loadsR .x0 ms M.mo ++ (mulSetup M rb b ++
       ((List.range M.n).flatMap (roundRegs M ra rb ms a b) ++
       (csubR M ((List.range M.n).map (win M.n M.n)) (win M.n M.n M.n) ++
         storesR ro ((List.range M.n).map (win M.n M.n)) o))) := by
-  simp only [mulRegs, List.append_assoc]
+  simp only [mulKeep, List.append_assoc]
 
 /-- `[ro + o] = [ra + a] [rb + b] R⁻¹ mod m`, the modulus at `x0` (`mulR_okW`). -/
-theorem mulRegs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+theorem mulKeep_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
     (hM : ModOkW M size m s.mem base) (h10 : M.n < 10) (hA : ModA M)
     {ra rb ro : Reg} {pa pb po : Addr} {sa sb so : Nat} (hpa : Ptr s ra pa sa) (hpb : Ptr s rb pb sb)
     (hpo : PtrW s ro po so) (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hro : ro ∉ clob M.n)
@@ -269,13 +269,13 @@ theorem mulRegs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     {o a b : Nat} (ho : o + 8 * M.n ≤ so)
     (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
     (hb8 : b % 8 = 0) (hB : wordsVal s.mem pb b M.n < m) :
-    WP isa (.block (mulRegs M ra rb ro ms o a b)) s fun s' => OpKeepRegs M.n ms po o s s' ∧
+    WP isa (.block (mulKeep M ra rb ro ms o a b)) s fun s' => OpKeepRegs M.n ms po o s s' ∧
       wordsVal s'.mem po o M.n < m ∧
       wordsVal s'.mem po o M.n * 2 ^ (64 * M.n) % m =
         wordsVal s.mem pa a M.n * wordsVal s.mem pb b M.n % m := by
   have h7 := h10
   have hsz := hM.mo
-  rw [mulRegs_eq, WP.block_append_iff]
+  rw [mulKeep_eq, WP.block_append_iff]
   refine WP.mono (loadsEach_ok ms hs.ptr (a := M.mo) (by omega_using [hsz, hmn]) hA.mo hmd
     (fun h => hms.x0 h)) fun s₀ ⟨l₀, k₀⟩ => ?_
   obtain hs₀ := hs.of_keeps k₀ (fun h => hms.x0 h)

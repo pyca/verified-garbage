@@ -843,10 +843,10 @@ theorem selectRoot_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   obtain hW := sl_le c h7 (i := W0) (by decide)
   obtain hD := sl_le c h7 (i := D) (by decide)
   obtain hMP := sl_le c h7 (i := MP) (by decide)
-  change WP isa (.seq (c.mulPP (c.sl QY) (c.sl ACC) (c.sl ONE))
+  change WP isa (.seq (c.mulPPO (c.sl QY) (c.sl ACC) (c.sl ONE))
     (.block (opCode c.MP' (.sub (c.sl W0) (c.sl ZERO) (c.sl QY)) ++
       Impl.EcKey.Compressed.AArch64.parityMask c ++ sel c.n (c.sl QY) (c.sl QY) (c.sl W0)))) s _
-  refine WP.seq (WP.mono (slMulP_ok hc hs hM (o := QY) (a := ACC) (b := ONE)
+  refine WP.seq (WP.mono (slMulPO_ok hc hs hM (o := QY) (a := ACC) (b := ONE)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by rw [hOne]; omega_using [hp3]))
     fun s₁ ⟨k₁, lt₁, e₁⟩ => ?_)
   obtain hs₁ := k₁.scr hs
@@ -1443,9 +1443,9 @@ theorem rhs_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  change WP isa (.seq (c.mulPP (c.sl QXM) (c.sl E) (c.sl R2P))
+  change WP isa (.seq (c.mulPPO (c.sl QXM) (c.sl E) (c.sl R2P))
     (VG.Impl.Weierstrass.AArch64.fprogB c.MP' (rhsTail.map (FOp.rename c.sl)) true)) s _
-  refine WP.seq (WP.mono (slMulP_ok hc hs hM (o := QXM) (a := E) (b := R2P)
+  refine WP.seq (WP.mono (slMulPO_ok hc hs hM (o := QXM) (a := E) (b := R2P)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by rw [hr2]; exact Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])))
     fun s₁ ⟨k₁, lt₁, e₁⟩ => ?_)

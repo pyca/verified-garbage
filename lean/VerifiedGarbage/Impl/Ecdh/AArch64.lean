@@ -132,8 +132,8 @@ def select : List Instr :=
 /-- `x` and `y` into Montgomery's form, the check that the point is on the
 curve, and the point the window method multiplies. -/
 def onCurve : Prog isa :=
-  .seq (.seq (mulOnce c.MP' (c.sl QXM) (c.sl E) (c.sl R2P)) (mulOnce c.MP' (c.sl QYM) (c.sl QY) (c.sl R2P))) <|
-  .seq (.seq (fprogOnce c.MP' (curveOps c)) (.block (checkZero c (c.sl W1)))) (.block (select c))
+  .seq (fprogOnce c.MP' (.mul (c.sl QXM) (c.sl E) (c.sl R2P) :: .mul (c.sl QYM) (c.sl QY) (c.sl R2P) :: curveOps c))
+    (.block (checkZero c (c.sl W1) ++ select c))
 
 /-- The checks of `x < p` and `y < p`, then `onCurve`: what
 `vg_<curve>_check_point` runs (`Proof/Weierstrass/CheckPointContract.lean`). -/
@@ -178,7 +178,7 @@ def finish : List Instr :=
 /-- `x = X Z⁻¹`, with `Z⁻¹ R` in `ACC`, out of Montgomery form, the checks
 of `d` and `Z`, and the result. -/
 def middle : Prog isa :=
-  .seq (c.mulPP (c.sl XM) (c.sl RX) (c.sl ACC)) <| .seq (c.mulPP (c.sl X) (c.sl XM) (c.sl ONE)) <|
+  .seq (c.mulPPC (c.sl XM) (c.sl RX) (c.sl ACC)) <| .seq (c.mulPPC (c.sl X) (c.sl XM) (c.sl ONE)) <|
     .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)
 
 /-- `vg_ecdh_<curve>`. -/

@@ -355,9 +355,10 @@ cbnz x19, 214b
 .inst 0xf2a9e3a1,0xf2c7d7e1,0xf2e501e1,0xf9004c01,0xd2800021,0xf2a00001,0xf2c00001,0xf2e00001
 .inst 0xf9005001,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf9005401,0xd2800001,0xf2a00001
 .inst 0xf2c00001,0xf2e00001,0xf9005801,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf9005c01
-.inst 0x4e081fdd,0xd2811801,0xd2810002,0xd2811803
-bl {vg_brainpoolp512r1_mul_mod_p}
-.inst 0x4e083fbe,0x4e181fdf,0x4e081eff,0x4e081f3e,0x4e181f1e,0x91240017,0x91230019,0x91110018
+.inst 0x4e181fdf,0x4e081eff,0x4e081f3e,0x4e181f1e,0x91230017,0x91200019,0x91230018
+bl {vg_brainpoolp512r1_prod}
+.inst 0x4e183ffe,0x4e083ff7,0x4e083fd9,0x4e183fd8,0x4e181fdf,0x4e081eff,0x4e081f3e,0x4e181f1e
+.inst 0x91240017,0x91230019,0x91110018
 bl {vg_brainpoolp512r1_prod}
 .inst 0xd2800007,0xf941e008,0xf941e409,0xf941e80a,0xf941ec0b,0xf941f00c,0xf941f40d,0xf941f80e
 .inst 0xf941fc0f,0xf9448002,0xeb020108,0xf9448402,0xfa020129,0xf9448802,0xfa02014a,0xf9448c02
@@ -406,7 +407,6 @@ bl {vg_brainpoolp512r1_prod}
         vg_brainpoolp512r1_mul_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n::vg_brainpoolp512r1_mul_mod_n,
         vg_brainpoolp512r1_inv_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_n::vg_brainpoolp512r1_inv_mod_n,
         vg_brainpoolp512r1_verify_add = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_verify_add::vg_brainpoolp512r1_verify_add,
-        vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,
         vg_brainpoolp512r1_prod = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_prod::vg_brainpoolp512r1_prod,
     )
 }
