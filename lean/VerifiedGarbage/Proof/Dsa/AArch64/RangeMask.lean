@@ -1,4 +1,6 @@
 module
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Dsa.AArch64.Checks
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -18,6 +20,11 @@ open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Bignum.Public
 open VG.Impl.Dsa.AArch64
 open VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 
+theorem rangeMask_inl (b : Bool) : (Checks.rangeMask b).inl.nrm = (Checks.rangeMaskBody b).nrm := by
+  cases b <;> kernel_rfl
+theorem rangeMask_dirty (b : Bool) : Dirty.okK lanes (Checks.rangeMask b) = true := by
+  cases b <;> kernel_rfl
+
 theorem rangeMask_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
     (hg : Good s B Z w minv) (hZ : slot w 8 ≤ Z) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
     (aboveOne : Bool) :
@@ -27,7 +34,13 @@ theorem rangeMask_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
       t.mem = s.mem ∧ Keep mmRegs s t := by
   have hx := Nat.le_trans (slot_le (w := w) (show aX < 8 by decide)) hZ
   have hn := Nat.le_trans (slot_le (w := w) (show aN < 8 by decide)) hZ
-  unfold Checks.rangeMask seqs
+  refine WP.mono (WP.of_inlK _ (rangeMask_inl aboveOne) (rangeMask_dirty aboveOne) (Q := fun t =>
+      t.gpr .x3 = mask (decide ((if aboveOne then 1 else 0) < wv s.mem B (slot w aX) w ∧
+        wv s.mem B (slot w aX) w < wv s.mem B (slot w aN) w)) ∧
+      t.mem = s.mem ∧ Keep mmRegs s t) ?_) fun t ⟨t', ⟨h1, h2, h3⟩, he, hx⟩ =>
+      ⟨(he.gpr .x3 (by decide) (by decide) (by decide)).trans h1, he.mem.trans h2,
+        keep_of_end he hx lanes_free (by decide) (by decide) h3⟩
+  unfold Checks.rangeMaskBody seqs
   refine WP.seq (WP.mono (lowerScan_ok hg hZ hw hw' aboveOne) fun u ⟨hu15, hum, hku⟩ => ?_)
   have hgu : Good u B Z w minv := ⟨hg.scr.congr hku.wr, (hku.gpr .x0 (by decide)).trans hg.x0, hum ▸ hg.hdr⟩
   refine WP.seq (WP.mono (WP.keep [.x16, .x17, .x14, .x7, .x3] (Q := fun v =>

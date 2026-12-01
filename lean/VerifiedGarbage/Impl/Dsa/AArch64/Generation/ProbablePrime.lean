@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PrimeSetup
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PrimeLoop
 
@@ -19,11 +20,14 @@ def trialWord : List (Prog isa) :=
 entries divides the candidate: the count `x10` is cleared when the mask `x1`
 is set (`x8` is all ones). The candidates of DSA's parameter search are
 public; RSA key generation's are not, and it keeps `Candidate.trial`. -/
-def trialEarly : List (Prog isa) := [
+def trialEarlyBody : List (Prog isa) := [
   trialHead,
   .loop (seqs (trialWord ++
     ([.block [.logic .eor .x .x3 .x1 .x8, .logic .and .x .x10 .x10 .x3]] : List (Prog isa))))
     (.nonzero .x .x10)]
+
+/-- `trialEarlyBody`, called, the link register kept in `v28`. -/
+def trialEarly : List (Prog isa) := [linked .v28 (.call "vg_dsa_trial" (seqs trialEarlyBody))]
 
 def probablePrime (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) (len drawBytes : Nat) : Prog isa :=
   .seq (seqs trialEarly) (.ite (.zero .x .x1)

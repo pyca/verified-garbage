@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Dsa.AArch64.Arithmetic
 public import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Candidate
 
@@ -19,7 +20,11 @@ def primeR2 (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
 def primeConstants (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) :=
   [mul aY aR2 aOne, copyA aR1 aY] ++ subA aRm1 aN aR1
 
-def primeSetup (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+def primeSetupBody (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
   .seq (primeR2 mul) (seqs (primeConstants mul ++ expSetup))
+
+/-- `primeSetupBody`, called, the link register kept in `v28`. -/
+def primeSetup (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+  linked .v28 (.call "vg_dsa_prime_setup" (primeSetupBody mul))
 
 end VG.Impl.Dsa.AArch64.Generation

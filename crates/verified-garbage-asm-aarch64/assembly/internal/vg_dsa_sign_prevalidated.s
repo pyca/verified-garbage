@@ -61,31 +61,9 @@ vg_dsa_sign_prevalidated:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 22b
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-23:
-	and x5, x2, x6
-	cbz x5, 24f
-	b 25f
-24:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-25:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 23b
-	ldr x0, [x0, #128]
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	ldr x3, [x0, #304]
 	str x3, [x0, #128]
 	ldr x3, [x0, #336]
@@ -97,64 +75,35 @@ vg_dsa_sign_prevalidated:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-26:
+23:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 26b
+	cbnz x14, 23b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #128]
 	ldr x2, [x5, #136]
 	ldr x8, [x0, #72]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-27:
+24:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 28f
-	b 29f
-28:
+	cbz x5, 25f
+	b 26f
+25:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-29:
-	cbnz x2, 27b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #72]
-	ldr x15, [x16, #0]
-	add x16, x16, #8
-	sub x14, x12, #1
-210:
-	ldr x3, [x16, #0]
-	orr x15, x15, x3
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 210b
-	ldr x16, [x0, #72]
-	ldr x17, [x0, #64]
-	ldr x14, [x0, #48]
-	movz x7, #0, lsl #0
-	subs x3, x7, x7
-211:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	sbcs x3, x3, x4
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 211b
-	movz x3, #0, lsl #0
-	sub x4, x3, #1
-	csel x5, x3, x4, hs
-	tst x15, x15
-	movz x3, #0, lsl #0
-	sub x4, x3, #1
-	csel x3, x4, x3, ne
-	and x3, x3, x5
+26:
+	cbnz x2, 24b
+	mov v30.d[1], x30
+	bl {vg_dsa_range_mask}
+	umov x30, v30.d[1]
 	ldr x0, [x0, #128]
 	ldr x4, [x0, #360]
 	and x3, x3, x4
@@ -177,31 +126,9 @@ vg_dsa_sign_prevalidated:
 	mov v28.d[0], x30
 	bl {vg_dsa_power}
 	umov x30, v28.d[0]
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-212:
-	and x5, x2, x6
-	cbz x5, 213f
-	b 214f
-213:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-214:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 212b
-	ldr x0, [x0, #128]
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	movz x3, #14944, lsl #0
 	add x3, x0, x3
 	str x3, [x0, #128]
@@ -217,31 +144,9 @@ vg_dsa_sign_prevalidated:
 	mov v28.d[0], x30
 	bl {vg_dsa_reduce}
 	umov x30, v28.d[0]
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-215:
-	and x5, x2, x6
-	cbz x5, 216f
-	b 217f
-216:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-217:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 215b
-	ldr x0, [x0, #128]
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	ldr x3, [x0, #304]
 	str x3, [x0, #128]
 	ldr x3, [x0, #336]
@@ -261,31 +166,9 @@ vg_dsa_sign_prevalidated:
 	mov v28.d[0], x30
 	bl {vg_dsa_power}
 	umov x30, v28.d[0]
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-218:
-	and x5, x2, x6
-	cbz x5, 219f
-	b 220f
-219:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-220:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 218b
-	ldr x0, [x0, #128]
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	ldr x3, [x0, #288]
 	str x3, [x0, #128]
 	ldr x3, [x0, #336]
@@ -305,31 +188,9 @@ vg_dsa_sign_prevalidated:
 	mov v28.d[0], x30
 	bl {vg_dsa_product}
 	umov x30, v28.d[0]
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-221:
-	and x5, x2, x6
-	cbz x5, 222f
-	b 223f
-222:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-223:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 221b
-	ldr x0, [x0, #128]
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	ldr x3, [x0, #312]
 	str x3, [x0, #128]
 	ldr x3, [x0, #352]
@@ -344,31 +205,9 @@ vg_dsa_sign_prevalidated:
 	mov v28.d[0], x30
 	bl {vg_dsa_reduce}
 	umov x30, v28.d[0]
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-224:
-	and x5, x2, x6
-	cbz x5, 225f
-	b 226f
-225:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-226:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 224b
-	ldr x0, [x0, #128]
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	movz x3, #14880, lsl #0
 	add x3, x0, x3
 	str x3, [x0, #128]
@@ -391,63 +230,63 @@ vg_dsa_sign_prevalidated:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-227:
+27:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 227b
+	cbnz x14, 27b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #128]
 	ldr x2, [x5, #136]
 	ldr x8, [x0, #72]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-228:
+28:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 229f
-	b 230f
-229:
+	cbz x5, 29f
+	b 210f
+29:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-230:
-	cbnz x2, 228b
+210:
+	cbnz x2, 28b
 	ldr x8, [x0, #104]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-231:
+211:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 231b
+	cbnz x14, 211b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #144]
 	ldr x2, [x5, #152]
 	ldr x8, [x0, #104]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-232:
+212:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 233f
-	b 234f
-233:
+	cbz x5, 213f
+	b 214f
+213:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-234:
-	cbnz x2, 232b
+214:
+	cbnz x2, 212b
 	ldr x9, [x0, #72]
 	ldr x17, [x0, #104]
 	ldr x10, [x0, #64]
@@ -459,7 +298,7 @@ vg_dsa_sign_prevalidated:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-235:
+215:
 	ldr x3, [x9, #0]
 	ldr x4, [x17, #0]
 	adcs x3, x3, x4
@@ -468,7 +307,7 @@ vg_dsa_sign_prevalidated:
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 235b
+	cbnz x14, 215b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -476,7 +315,7 @@ vg_dsa_sign_prevalidated:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-236:
+216:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -485,12 +324,12 @@ vg_dsa_sign_prevalidated:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 236b
+	cbnz x14, 216b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-237:
+217:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -499,32 +338,10 @@ vg_dsa_sign_prevalidated:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 237b
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-238:
-	and x5, x2, x6
-	cbz x5, 239f
-	b 240f
-239:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-240:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 238b
-	ldr x0, [x0, #128]
+	cbnz x14, 217b
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	movz x3, #14784, lsl #0
 	add x3, x0, x3
 	str x3, [x0, #128]
@@ -545,42 +362,20 @@ vg_dsa_sign_prevalidated:
 	mov v28.d[0], x30
 	bl {vg_dsa_product}
 	umov x30, v28.d[0]
-	ldr x5, [x0, #128]
-	ldr x1, [x5, #160]
-	ldr x9, [x5, #168]
-	add x1, x1, x9
-	ldr x8, [x0, #112]
-	movz x15, #0, lsl #0
-	sub x15, x15, #1
-	movz x2, #0, lsl #0
-	movz x6, #7, lsl #0
-241:
-	and x5, x2, x6
-	cbz x5, 242f
-	b 243f
-242:
-	add x5, x8, x2
-	ldr x3, [x5, #0]
-	and x3, x3, x15
-243:
-	sub x1, x1, #1
-	strb w3, [x1, #0]
-	lsr x3, x3, #8
-	add x2, x2, #1
-	sub x9, x9, #1
-	cbnz x9, 241b
-	ldr x0, [x0, #128]
+	mov v30.d[1], x30
+	bl {vg_dsa_finish}
+	umov x30, v30.d[1]
 	movz x3, #14720, lsl #0
 	add x3, x0, x3
 	add x1, x3, #0
 	ldr x9, [x0, #336]
 	movz x8, #0, lsl #0
-244:
+218:
 	ldrb w3, [x1, #0]
 	orr x8, x8, x3
 	add x1, x1, #1
 	sub x9, x9, #1
-	cbnz x9, 244b
+	cbnz x9, 218b
 	tst x8, x8
 	movz x3, #0, lsl #0
 	sub x4, x3, #1
@@ -593,12 +388,12 @@ vg_dsa_sign_prevalidated:
 	add x1, x3, #0
 	ldr x9, [x0, #336]
 	movz x8, #0, lsl #0
-245:
+219:
 	ldrb w3, [x1, #0]
 	orr x8, x8, x3
 	add x1, x1, #1
 	sub x9, x9, #1
-	cbnz x9, 245b
+	cbnz x9, 219b
 	tst x8, x8
 	movz x3, #0, lsl #0
 	sub x4, x3, #1
@@ -611,28 +406,28 @@ vg_dsa_sign_prevalidated:
 	ldr x2, [x0, #320]
 	ldr x9, [x0, #336]
 	ldr x8, [x0, #360]
-246:
+220:
 	ldrb w3, [x1, #0]
 	and x3, x3, x8
 	strb w3, [x2, #0]
 	add x1, x1, #1
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 246b
+	cbnz x9, 220b
 	movz x3, #14752, lsl #0
 	add x1, x0, x3
 	ldr x2, [x0, #320]
 	ldr x9, [x0, #336]
 	ldr x8, [x0, #360]
 	add x2, x2, x9
-247:
+221:
 	ldrb w3, [x1, #0]
 	and x3, x3, x8
 	strb w3, [x2, #0]
 	add x1, x1, #1
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 247b
+	cbnz x9, 221b
 	ldr x3, [x0, #360]
 	movz x0, #1, lsl #0
 	and x0, x3, x0
@@ -642,11 +437,11 @@ vg_dsa_sign_prevalidated:
 	ldr x2, [x0, #336]
 	add x2, x2, x2
 	movz x3, #0, lsl #0
-248:
+222:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 248b
+	cbnz x2, 222b
 	movz x0, #0, lsl #0
 21:
 	ret

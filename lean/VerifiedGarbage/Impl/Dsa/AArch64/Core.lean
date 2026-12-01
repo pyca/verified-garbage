@@ -37,7 +37,10 @@ def operand (slot lenSlot : Nat) (value : Operand) : List Instr :=
 def enter (offset : Nat) : List Instr := [movi .x4 offset, .add .x .x0 .x0 .x4]
 
 /-- Return to the outer workspace after writing an arithmetic result. -/
-def finish : List (Prog isa) := [Arithmetic.store aY result resultLen, .block [Crt.leave]]
+def finishBody : List (Prog isa) := [Arithmetic.store aY result resultLen, .block [Crt.leave]]
+
+/-- `finishBody`, called, the link register kept in the high half of `v30`. -/
+def finish : List (Prog isa) := [linked .v30 (.call "vg_dsa_finish" (seqs finishBody)) 1]
 
 def pow (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (base exponent output : Operand) : Prog isa :=
   seqs ([.block (operand arg argLen base ++ operand arg2 arg2Len exponent ++
