@@ -28,10 +28,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_sha3(seed: *const [u8; 32], pk
     core::arch::naked_asm!(
         r".inst 0xf901a478,0xf901a879,0xf901ac7a,0xf901b07b,0xf901b47c,0xf901b87e,0x91000019,0x9100003a
 .inst 0x9100005b,0x9100007c,0xd2800038,0xd28000c9,0x390e0389,0xd28000a9,0x390e0789,0x91000380
-.inst 0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009,0xf9001409,0xf9001809
-.inst 0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009,0xf9003409,0xf9003809
-.inst 0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009,0xf9005409,0xf9005809
-.inst 0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0x91032385,0x91000323,0xd2800404
+.inst 0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409,0xa9062409
+.inst 0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002,0x91000380
+.inst 0xd2801101,0x91032385,0x91000323,0xd2800404
 bl {vg_keccak_absorb_scratch_sha3}
 .inst 0x91000002,0x91000380,0xd2801101,0x91032385,0x910e0383,0xd2800044
 bl {vg_keccak_absorb_scratch_sha3}
@@ -252,11 +251,9 @@ bl {vg_mldsa_power2round}
 bl {vg_mldsa_simple_bit_pack}
 .inst 0xd2978000,0x8b000380,0xd281ffe1,0xd2820002,0x91388363,0xd2803404
 bl {vg_mldsa_bit_pack}
-.inst 0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009,0xf9001409
-.inst 0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009,0xf9003409
-.inst 0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009,0xf9005409
-.inst 0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0x91032385,0x91000343
-.inst 0xd280f404
+.inst 0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409
+.inst 0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002
+.inst 0x91000380,0xd2801101,0x91032385,0x91000343,0xd280f404
 bl {vg_keccak_absorb_scratch_sha3}
 .inst 0x91000002,0x91000380,0xd2801101,0x91032384,0xd28003e3
 bl {vg_keccak_pad_scratch_sha3}
@@ -278,7 +275,7 @@ bl {vg_clear_regs_hi}
         vg_mldsa_add = sym super::mldsa44::vg_mldsa_add::vg_mldsa_add,
         vg_mldsa_power2round = sym super::mldsa44::vg_mldsa_power2round::vg_mldsa_power2round,
         vg_mldsa_simple_bit_pack = sym super::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -303,10 +300,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen(seed: *const [u8; 32], pk: *mu
     core::arch::naked_asm!(
         r".inst 0xf901a478,0xf901a879,0xf901ac7a,0xf901b07b,0xf901b47c,0xf901b87e,0x91000019,0x9100003a
 .inst 0x9100005b,0x9100007c,0xd2800038,0xd28000c9,0x390e0389,0xd28000a9,0x390e0789,0x91000380
-.inst 0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009,0xf9001409,0xf9001809
-.inst 0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009,0xf9003409,0xf9003809
-.inst 0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009,0xf9005409,0xf9005809
-.inst 0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0x91032385,0x91000323,0xd2800404
+.inst 0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409,0xa9062409
+.inst 0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002,0x91000380
+.inst 0xd2801101,0x91032385,0x91000323,0xd2800404
 bl {vg_keccak_absorb_scratch}
 .inst 0x91000002,0x91000380,0xd2801101,0x91032385,0x910e0383,0xd2800044
 bl {vg_keccak_absorb_scratch}
@@ -531,11 +527,9 @@ bl {vg_mldsa_power2round}
 bl {vg_mldsa_simple_bit_pack}
 .inst 0xd2978000,0x8b000380,0xd281ffe1,0xd2820002,0x91388363,0xd2803404
 bl {vg_mldsa_bit_pack}
-.inst 0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009,0xf9001409
-.inst 0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009,0xf9003409
-.inst 0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009,0xf9005409
-.inst 0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0x91032385,0x91000343
-.inst 0xd280f404
+.inst 0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409
+.inst 0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002
+.inst 0x91000380,0xd2801101,0x91032385,0x91000343,0xd280f404
 bl {vg_keccak_absorb_scratch}
 .inst 0x91000002,0x91000380,0xd2801101,0x91032384,0xd28003e3
 bl {vg_keccak_pad_scratch}
@@ -557,7 +551,7 @@ bl {vg_clear_regs_hi}
         vg_mldsa_add = sym super::mldsa44::vg_mldsa_add::vg_mldsa_add,
         vg_mldsa_power2round = sym super::mldsa44::vg_mldsa_power2round::vg_mldsa_power2round,
         vg_mldsa_simple_bit_pack = sym super::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -583,11 +577,10 @@ pub const VG_MLDSA65_PK_TR_SHA3_FEATURES: verified_garbage_cpu::Features = verif
 pub(crate) unsafe extern "C" fn vg_mldsa65_pk_tr_sha3(pk: *const [u8; 1952], tr: *mut [u8; 64], scratch: *mut [u64; 12928]) {
     core::arch::naked_asm!(
         r".inst 0x91000043,0xf901a478,0xf901a879,0xf901ac7a,0xf901b07b,0xf901b47c,0xf901b87e,0x91000019
-.inst 0x9100003a,0x9100005b,0x9100007c,0xd2800038,0x91000380,0xd2800009,0xf9000009,0xf9000409
-.inst 0xf9000809,0xf9000c09,0xf9001009,0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409
-.inst 0xf9002809,0xf9002c09,0xf9003009,0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409
-.inst 0xf9004809,0xf9004c09,0xf9005009,0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002
-.inst 0x91000380,0xd2801101,0x91032385,0x91000323,0xd280f404
+.inst 0x9100003a,0x9100005b,0x9100007c,0xd2800038,0x91000380,0xd2800009,0xa9002409,0xa9012409
+.inst 0xa9022409,0xa9032409,0xa9042409,0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409
+.inst 0xa90a2409,0xa90b2409,0xf9006009,0xd2800002,0x91000380,0xd2801101,0x91032385,0x91000323
+.inst 0xd280f404
 bl {vg_keccak_absorb_scratch_sha3}
 .inst 0x91000002,0x91000380,0xd2801101,0x91032384,0xd28003e3
 bl {vg_keccak_pad_scratch_sha3}
@@ -600,7 +593,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -622,11 +615,10 @@ bl {vg_clear_regs_hi}
 pub(crate) unsafe extern "C" fn vg_mldsa65_pk_tr(pk: *const [u8; 1952], tr: *mut [u8; 64], scratch: *mut [u64; 12928]) {
     core::arch::naked_asm!(
         r".inst 0x91000043,0xf901a478,0xf901a879,0xf901ac7a,0xf901b07b,0xf901b47c,0xf901b87e,0x91000019
-.inst 0x9100003a,0x9100005b,0x9100007c,0xd2800038,0x91000380,0xd2800009,0xf9000009,0xf9000409
-.inst 0xf9000809,0xf9000c09,0xf9001009,0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409
-.inst 0xf9002809,0xf9002c09,0xf9003009,0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409
-.inst 0xf9004809,0xf9004c09,0xf9005009,0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002
-.inst 0x91000380,0xd2801101,0x91032385,0x91000323,0xd280f404
+.inst 0x9100003a,0x9100005b,0x9100007c,0xd2800038,0x91000380,0xd2800009,0xa9002409,0xa9012409
+.inst 0xa9022409,0xa9032409,0xa9042409,0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409
+.inst 0xa90a2409,0xa90b2409,0xf9006009,0xd2800002,0x91000380,0xd2801101,0x91032385,0x91000323
+.inst 0xd280f404
 bl {vg_keccak_absorb_scratch}
 .inst 0x91000002,0x91000380,0xd2801101,0x91032384,0xd28003e3
 bl {vg_keccak_pad_scratch}
@@ -639,7 +631,7 @@ bl {vg_clear_regs}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_clear_regs = sym super::mldsa44::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -696,7 +688,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_clear_regs = sym super::mldsa44::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -798,7 +790,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_clear_regs = sym super::mldsa44::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -835,7 +827,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_sign_with_cache_sha3::vg_mldsa65_sign_with_cache_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -873,7 +865,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_sign_with_cache_sha3::vg_mldsa65_sign_with_cache_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -906,7 +898,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache = sym super::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -940,7 +932,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_sign_with_cache = sym super::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -974,11 +966,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_sha3(sk: *const [u8; 403
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941cf83
-.inst 0x91010063,0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
@@ -1006,7 +996,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa65_sign_sha3 = sym super::mldsa65::vg_mldsa65_sign_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1041,11 +1031,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_sha3(sk: *const
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941cf83
-.inst 0x91010063,0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
@@ -1073,7 +1061,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa65_sign_prepared_sha3 = sym super::mldsa65::vg_mldsa65_sign_prepared_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1103,11 +1091,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message(sk: *const [u8; 4032], m
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941cf83
-.inst 0x91010063,0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch}
@@ -1135,7 +1121,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_sign = sym super::mldsa65::vg_mldsa65_sign,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1166,11 +1152,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared(sk: *const [u8;
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941cf83
-.inst 0x91010063,0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch}
@@ -1198,7 +1182,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_sign_prepared = sym super::mldsa65::vg_mldsa65_sign_prepared,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1232,7 +1216,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_verify_with_cache_sha3::vg_mldsa65_verify_with_cache_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1267,7 +1251,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_verify_with_cache_sha3::vg_mldsa65_verify_with_cache_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1297,7 +1281,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_with_cache = sym super::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1328,7 +1312,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_with_cache = sym super::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1361,11 +1345,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_sha3(pk: *const
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941e383
-.inst 0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
@@ -1393,7 +1375,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa65_verify_sha3 = sym super::mldsa65::vg_mldsa65_verify_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1427,11 +1409,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_sha3(pk: *con
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941e383
-.inst 0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch_sha3}
@@ -1459,7 +1439,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa65_verify_prepared_sha3 = sym super::mldsa65::vg_mldsa65_verify_prepared_sha3,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1488,11 +1468,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached(pk: *const [u8;
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941e383
-.inst 0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch}
@@ -1520,7 +1498,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_verify = sym super::mldsa65::vg_mldsa65_verify,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1550,11 +1528,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared(pk: *const [u
 cbnz x9, 20f
 .inst 0xd2928009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
 .inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xf9000009,0xf9000409,0xf9000809,0xf9000c09,0xf9001009
-.inst 0xf9001409,0xf9001809,0xf9001c09,0xf9002009,0xf9002409,0xf9002809,0xf9002c09,0xf9003009
-.inst 0xf9003409,0xf9003809,0xf9003c09,0xf9004009,0xf9004409,0xf9004809,0xf9004c09,0xf9005009
-.inst 0xf9005409,0xf9005809,0xf9005c09,0xf9006009,0xd2800002,0x91000380,0xd2801101,0xf941e383
-.inst 0xd2800804,0x91032385
+.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
+.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
+.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
 bl {vg_keccak_absorb_scratch}
 .inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
 bl {vg_keccak_absorb_scratch}
@@ -1582,7 +1558,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_verify_prepared = sym super::mldsa65::vg_mldsa65_verify_prepared,
-        vg_clear_regs_hi = sym super::mldsa44::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 

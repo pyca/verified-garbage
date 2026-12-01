@@ -1901,7 +1901,7 @@ returns without secret residue. -/
 theorem scrypt_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.Scrypt.AArch64.Fn.scrypt c.name c.suffix c.code)
       (Spec.Scrypt.scryptContract AArch64.abi 96) 0 :=
-  Scrub.verifiedScrubbedOf (scrypt_verified c) (Proof.Scrypt.AArch64.Scrub.scryptOk 96) (by decide)
+  Scrub.verifiedScrubbedOfC (scrypt_verified c) (Proof.Scrypt.AArch64.Scrub.scryptOk 96) (by decide)
     (by
       have hp := pbk_depth c
       have hr := roMix_depth

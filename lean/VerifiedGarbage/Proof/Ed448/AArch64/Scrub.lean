@@ -181,7 +181,7 @@ open VG.Proof.Sha3.AArch64 (Permutation)
 theorem publicKey (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.publicKey v.callee)
       (Spec.Ed448.publicKeyContract (abi.withConsts Impl.X448.AArch64.Base.combConsts) 352) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
+  verifiedScrubbedAllC (api := Spec.Ed448.publicKeyApi)
     { code := Impl.Ed448.AArch64.PublicKey.publicKeyWith v.callee,
       verified := Proof.Ed448.AArch64.PublicKey.publicKey_verified v Proof.Ed448.AArch64.scalarBase_baseOk }
     _ Scrub.publicKeyOk (Scrub.publicKey_side v)
@@ -189,7 +189,7 @@ theorem publicKey (v : Permutation) :
 theorem signCached (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.signCached v.callee)
       (Spec.Ed448.signCachedContract (abi.withConsts Impl.X448.AArch64.Base.combConsts) 352) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
+  verifiedScrubbedAllC (api := Spec.Ed448.signCachedApi)
     { code := Impl.Ed448.AArch64.SignCached.signCachedWith v.callee,
       verified := Proof.Ed448.AArch64.SignCached.signCached_verified v Proof.Ed448.AArch64.scalarBase_baseOk }
     _ Scrub.signCachedOk (Scrub.signCached_side v)
@@ -197,7 +197,7 @@ theorem signCached (v : Permutation) :
 theorem verify (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.verify v.callee)
       (Spec.Ed448.verifyContract (abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts) 352) 32 :=
-  verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
+  verifiedScrubbedAllC (api := Spec.Ed448.verifyApi)
     { code := Impl.Ed448.AArch64.Verify.verifyWith v.callee,
       verified := Proof.Ed448.AArch64.Verify.verify_verified v
         (Proof.Ed448.AArch64.Sparse.verified_eqOk Proof.Ed448.recover_ok) }

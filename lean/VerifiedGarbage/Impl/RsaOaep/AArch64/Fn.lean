@@ -8,14 +8,14 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 
 Each function's code, calling the hash functions through its tables, then
 its cleanup: the registers the code may write cleared, and its stack zeroed
-(`scrubOf`). -/
+(`scrubOfC`). -/
 
 @[expose] public section
 
 namespace VG.Impl.RsaOaep.AArch64.Fn
 
 open VG VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubOf)
+open VG.Impl.Scrub.AArch64 (scrubOfC)
 open VG.Impl.Rsa.AArch64.PrivChecked (Crt)
 open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 open VG.Impl.RsaOaep.AArch64.Mgf1.Table (Fns)
@@ -30,12 +30,12 @@ def fnsOf (hs : List Hash) : Fns :=
 implementation `c` of the private-key operation: its frames of 288 bytes
 over the 3248 of `vg_rsa_private_checked_precomputed`. -/
 def decryptP (hs : List Hash) (c : Crt) : Prog isa :=
-  scrubOf 3536 32 (AArch64.decryptP (fnsOf hs) c.privPName c.privP)
+  scrubOfC 3536 32 (AArch64.decryptP (fnsOf hs) c.privPName c.privP)
 
 /-- `vg_rsa_oaep_encrypt_precomputed` with the tables of `hs`, calling the
 public-key operation `pub`: its frames of 288 bytes, and the two words of
 arguments it passes on the stack. -/
 def encrypt (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubOf 304 32 (Precomputed.encrypt (fnsOf hs) pubName pub)
+  scrubOfC 304 32 (Precomputed.encrypt (fnsOf hs) pubName pub)
 
 end VG.Impl.RsaOaep.AArch64.Fn

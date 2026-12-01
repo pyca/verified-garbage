@@ -14,7 +14,7 @@ The postcondition of `vg_argon2` reads the memory on return only within
 `out` (`Scrub.ScrubAllOk`, as x86-64's `Proof/Argon2/X86_64/DeriveScrub.lean`
 proves it): each implementation, generic over the BLAKE2b implementation it
 calls, returns with every register it may leave secret cleared and its whole
-stack zeroed (`Scrub.verifiedScrubbedAll`).
+stack zeroed (`Scrub.verifiedScrubbedAllC`).
 -/
 
 @[expose] public section
@@ -80,7 +80,7 @@ theorem derive_side (v : Proof.Argon2.AArch64.HPrime.Backend) :
 theorem derive_scrubbed (v : Proof.Argon2.AArch64.HPrime.Backend) :
     VerifiedScrubbed AArch64.target (Impl.Argon2.AArch64.Derive.Fn.derive v.hash v.suffix)
       (Spec.Argon2.deriveContract AArch64.abi 400) 0 :=
-  verifiedScrubbedAll (api := Spec.Argon2.deriveApi)
+  verifiedScrubbedAllC (api := Spec.Argon2.deriveApi)
     { suffix := v.suffix
       code := Impl.Argon2.AArch64.Derive.code ("vg_argon2_hprime" ++ v.suffix) v.hash
       verified := Proof.Argon2.AArch64.Derive.verified v _

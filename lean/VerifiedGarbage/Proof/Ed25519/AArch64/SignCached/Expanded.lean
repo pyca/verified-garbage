@@ -1339,7 +1339,7 @@ theorem signExpanded_side (v : Whole.Backend) :
 /-- `vg_ed25519_sign_expanded` over `v` as emitted, cleanup included. -/
 theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) :
     VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.SignCached.Fn.signExpanded v.impl) (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) 352) 0 :=
-  VG.AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ed25519.signExpandedApi)
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ed25519.signExpandedApi)
     { suffix := v.suffix
       code := Impl.Ed25519.AArch64.SignCached.codeExpanded v.code v.suffix
       verified := signExpanded_verified v } _ Proof.Ed25519.AArch64.Scrub.signExpandedOk (signExpanded_side v)

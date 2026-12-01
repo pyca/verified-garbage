@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Dsa.AArch64.Core
 
 /-! # DSA public-width scans and acceptance masks -/
@@ -80,7 +81,10 @@ def shapeFinish : List Instr :=
 
 def shapeTail : List Instr := Checks.accumulate ++ oddCheck ++ shapeFinish
 
-def domainShape : Prog isa := .seq shapeSizes (.block shapeTail)
+def domainShapeBody : Prog isa := .seq shapeSizes (.block shapeTail)
+
+/-- `domainShapeBody`, called, the link register kept in the high half of `v30`. -/
+def domainShape : Prog isa := linked .v30 (.call "vg_dsa_domain_shape" domainShapeBody) 1
 
 def zeroByte : List Instr := [.ldrb .x3 .x1 0, .logic .orr .x .x8 .x8 .x3,
   .addImm .x .x1 .x1 1, .subImm .x .x9 .x9 1]

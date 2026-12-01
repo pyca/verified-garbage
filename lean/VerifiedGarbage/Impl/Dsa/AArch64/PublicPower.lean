@@ -56,7 +56,11 @@ def encodedPower (mul : Nat → Nat → Nat → Prog isa) (exp expLen : Nat) : P
 def powerCore (mul : Nat → Nat → Nat → Prog isa) (exp expLen : Nat) : Prog isa :=
   .seq (Arithmetic.encodePower mul) (encodedPower mul exp expLen)
 
-def power (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) : Prog isa :=
+def powerBody (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) : Prog isa :=
   .seq (Arithmetic.constants mul) (.seq (Arithmetic.load aX base baseLen) (powerCore mul exp expLen))
+
+/-- `powerBody`, called, the link register kept in `v28`. -/
+def power (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) : Prog isa :=
+  linked .v28 (.call "vg_dsa_public_power" (powerBody mul base baseLen exp expLen))
 
 end VG.Impl.Dsa.AArch64.PublicPower

@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareCallMont
 
 import VerifiedGarbage.Proof.Bignum.AArch64.ProductCalls
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Bignum.AArch64.SquareEightCall
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareCallCT
@@ -37,6 +38,11 @@ open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Proof.Bignum
 by calls. The fixed-slot helper contract is already reviewed and merged. -/
 def Mont.calledSquareEight : Mont where
   mm := VG.Impl.Bignum.AArch64.SquareEightCall.mm
+  noV28 o a b := by
+    unfold VG.Impl.Bignum.AArch64.SquareEightCall.mm VG.Impl.Bignum.AArch64.SquareCall.call
+    split
+    · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Mont.squareEightC.noV28 o o o, by kernel_rfl⟩⟩
+    · exact Mont.calledSquare.noV28 o a b
   ok := by
     intro s B Z w minv hg hz hw hw' o a b ho ha hb d1 d2 d3 d4 d5 d6 hi hv
     unfold VG.Impl.Bignum.AArch64.SquareEightCall.mm
