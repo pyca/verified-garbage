@@ -100,7 +100,7 @@ its working space at `ss` and its entries at `off`. -/
 def pairM (sha3 : Bool) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) (w16 : Bool := false) : Prog isa :=
   seqs [.block (Paired.init sb ss a (a+1) L.k), squeezeM sha3 S j m, .block Rej8.rejConsts,
     Paired.rejectBoth (off+1024*a) (off+1024*(a+1)) w16,
-    .ite (.zero .x .x6) (Paired.extraPair sha3 w16) (.block []),
+    .ite (.zero .x .x6) (Paired.extraPairCall sha3 w16) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 
 /-- `Paired.pair` (encapsulation) whose three main squeezes absorb blocks `3i`, `3i + 1`
