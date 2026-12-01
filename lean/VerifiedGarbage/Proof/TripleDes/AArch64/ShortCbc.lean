@@ -84,7 +84,6 @@ structure Pre (s : State) : Prop where
   data_fit : (D s).toNat + 8 * N s ≤ 2 ^ 64
 
 structure CInv (s₀ : State) (k : Nat) (s : State) : Prop where
-  x14 : s.gpr .x14 = W s₀
   x15 : s.gpr .x15 = S s₀
   x1 : s.gpr .x1 = P s₀
   x2 : s.gpr .x2 = D s₀ + BitVec.ofNat 64 (8 * k)
@@ -211,15 +210,16 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < N s₀) {s : 
     Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk, hdw])
   obtain ⟨s₁, run₁, ax₁, keep₁, sp₁, mem₁, rd₁, wr₁, vec₁⟩ := cbcLoad_ok s h.x2
     (by rw [rdwr]; exact in_rw (r := dataR s₀) (by simp) inData)
-  obtain x14₁ : s₁.gpr .x14 = W s₀ := by rw [keep₁ _ (by decide), h.x14]
   obtain x15₁ : s₁.gpr .x15 = S s₀ := by rw [keep₁ _ (by decide), h.x15]
-  obtain bp : BlockPre s₁ := block_pre hp x14₁ x15₁ (rd₁.trans h.rd) (wr₁.trans h.wr)
-  obtain sch₁ : sch s₁ = K s₀ := by rw [sch, x14₁, mem₁]; exact sched_frame hp h.frame
-  obtain ready : TInv s₁ s₁ := ⟨Same.refl _, rfl, rfl, h.consts.congr (fun w _ _ _ _ => by rw [vec₁]),
-    h.masks.congr (fun p hp' => keep₁ _ (maskRegs_ne p hp').1),
-    fun i hi => by rw [x15₁, sch₁, mem₁]; exact h.keys i hi⟩
+  obtain bp : BlockPre (s₁.write .x .x14 (W s₀)) := block_pre hp (by rw [gpr_write_self, BitVec.setWidth_eq])
+    (by rw [gpr_write_of_ne _ _ _ (by decide), x15₁]) (rd₁.trans h.rd) (wr₁.trans h.wr)
+  obtain sch₁ : Spec.TripleDes.scheduleAt s₁.mem (W s₀) = K s₀ := by
+    rw [mem₁]; exact sched_frame hp h.frame
+  obtain ready : TInv (s₁.write .x .x14 (W s₀)) s₁ := TInv.at (h.consts.congr (fun w _ _ _ _ => by rw [vec₁]))
+    (h.masks.congr (fun p hp' => keep₁ _ (maskRegs_ne p hp').1))
+    (fun i hi => by rw [x15₁, sch₁, mem₁]; exact h.keys i hi)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  refine WP.seq (WP.mono (dec_ok bp ready) fun s₂ ⟨same₂, x14₂, ax₂, const₂, mask₂, keys₂⟩ => ?_)
+  refine WP.seq (WP.mono (dec_at bp ready) fun s₂ ⟨same₂, ax₂, const₂, mask₂, keys₂⟩ => ?_)
   obtain fr₂ : Frame [⟨S s₀, 384⟩] s.mem s₂.mem := by rw [← mem₁, ← x15₁]; exact same₂.frame
   obtain wr₂ : s₂.wr = [ivR s₀, dataR s₀, scrR s₀] := by rw [same₂.wr, wr₁, h.wr, hp.wr]
   obtain x1₂ : s₂.gpr .x1 = P s₀ := by
@@ -267,8 +267,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < N s₀) {s : 
     · exact (hp.iv_scr.sub_right (scr_sub hdn)).symm
     · obtain rfl := List.mem_singleton.mp hr
       exact ((hp.data_scr.sub_left (data_sub hk)).sub_right (scr_sub hdn)).symm
-  refine WP.of_runBlock ⟨s₃, run₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · rw [keep₃ _ (by decide), x14₂, x14₁]
+  refine WP.of_runBlock ⟨s₃, run₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · rw [keep₃ _ (by decide), same₂.x15, x15₁]
   · rw [keep₃ _ (by decide), x1₂]
   · rw [x2₃, x2₂]
@@ -399,7 +398,7 @@ theorem cbc_wp {s₀ : State} (hp : Pre s₀) :
     rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)
   obtain hS : sch s₁ = K s₀ := by rw [sch, x14₁]; rfl
   obtain inv₂ : CInv s₀ 0 s₂ := by
-    refine ⟨by rw [h₂.x14, x14₁], by rw [h₂.same.x15, x15₁], outer₂ .x1 (by simp [outer]),
+    refine ⟨by rw [h₂.same.x15, x15₁], outer₂ .x1 (by simp [outer]),
       by rw [outer₂ .x2 (by simp [outer])]; exact (BitVec.add_zero _).symm,
       by rw [outer₂ .x3 (by simp [outer])]; simp [N],
       h₂.same.sp, h₂.same.rd, h₂.same.wr, ?_, h₂.consts, h₂.masks, ?_, ?_, ?_, ?_⟩

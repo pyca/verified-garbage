@@ -77,7 +77,6 @@ structure Pre (s : State) : Prop where
   data_fit : (D s).toNat + 8 * N s ≤ 2 ^ 64
 
 structure Inv (d : Direction) (s₀ : State) (k : Nat) (s : State) : Prop where
-  x14 : s.gpr .x14 = W s₀
   x15 : s.gpr .x15 = S s₀
   x1 : s.gpr .x1 = D s₀ + BitVec.ofNat 64 (8 * k)
   x2 : s.gpr .x2 = BitVec.ofNat 64 (N s₀ - k)
@@ -160,15 +159,17 @@ theorem store_ok (s : State) {q : Addr} (hq : s.gpr .x1 = q) (wq : InRegions s.w
       reduceCtorEq, ↓reduceIte]
 
 /-- The table block of the direction `d`. -/
-theorem crypt_wp (d : Direction) {s₀ : State} (hp : BlockPre s₀) {s : State} (h : TInv s₀ s) :
+theorem crypt_wp (d : Direction) {s : State} {W : Addr} (hp : BlockPre (s.write .x .x14 W))
+    (h : TInv (s.write .x .x14 W) s) :
     WP isa (crypt d) s fun s' =>
-      Same s₀ s' ∧ s'.gpr .x14 = s₀.gpr .x14 ∧
-      (∀ b, s₀.gpr .x5 = Spec.TripleDes.decodeBlock b →
-        Spec.TripleDes.encodeBlock (s'.gpr .x5) = blockOut (sch s₀) d b) ∧
-      Consts s' ∧ Masks s' ∧ Keys s₀ s'.mem 48 := by
+      Same s s' ∧
+      (∀ b, s.gpr .x5 = Spec.TripleDes.decodeBlock b →
+        Spec.TripleDes.encodeBlock (s'.gpr .x5) = blockOut (Spec.TripleDes.scheduleAt s.mem W) d b) ∧
+      Consts s' ∧ Masks s' ∧ ∀ i < 48, s'.mem.readW (s.gpr .x15 + BitVec.ofNat 64 (8 * i)) 64 =
+        spread ((Spec.TripleDes.scheduleAt s.mem W).getD i 0) := by
   cases d
-  · exact WP.mono (enc_ok hp h) fun s' ⟨a, b, c, e⟩ => ⟨a, b, fun _ hb => by rw [c, hb]; rfl, e⟩
-  · exact WP.mono (dec_ok hp h) fun s' ⟨a, b, c, e⟩ => ⟨a, b, fun _ hb => by rw [c, hb]; rfl, e⟩
+  · exact WP.mono (enc_at hp h) fun s' ⟨a, c, e⟩ => ⟨a, fun _ hb => by rw [c, hb]; rfl, e⟩
+  · exact WP.mono (dec_at hp h) fun s' ⟨a, c, e⟩ => ⟨a, fun _ hb => by rw [c, hb]; rfl, e⟩
 
 /-- One block, after the setup the blocks share. -/
 theorem body_ok (d : Direction) {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < N s₀) {s : State}
@@ -181,15 +182,16 @@ theorem body_ok (d : Direction) {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k
     Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk, hdw])
   obtain ⟨s₁, run₁, ax₁, keep₁, sp₁, mem₁, rd₁, wr₁, vec₁⟩ := load_ok s h.x1
     (by rw [rdwr]; exact in_rw (r := dataR s₀) (by simp) inData)
-  have x14₁ : s₁.gpr .x14 = W s₀ := by rw [keep₁ _ (by decide), h.x14]
   have x15₁ : s₁.gpr .x15 = S s₀ := by rw [keep₁ _ (by decide), h.x15]
-  have bp : BlockPre s₁ := block_pre hp x14₁ x15₁ (rd₁.trans h.rd) (wr₁.trans h.wr)
-  have sch₁ : sch s₁ = K s₀ := by rw [sch, x14₁, mem₁]; exact sched_frame hp h.frame
-  have ready : TInv s₁ s₁ := ⟨Same.refl _, rfl, rfl, h.consts.congr (fun w _ _ _ _ => by rw [vec₁]),
-    h.masks.congr (fun p hp' => keep₁ _ (maskRegs_ne p hp').1),
-    fun i hi => by rw [x15₁, sch₁, mem₁]; exact h.keys i hi⟩
+  have bp : BlockPre (s₁.write .x .x14 (W s₀)) := block_pre hp (by rw [gpr_write_self, BitVec.setWidth_eq])
+    (by rw [gpr_write_of_ne _ _ _ (by decide), x15₁]) (rd₁.trans h.rd) (wr₁.trans h.wr)
+  have sch₁ : Spec.TripleDes.scheduleAt s₁.mem (W s₀) = K s₀ := by
+    rw [mem₁]; exact sched_frame hp h.frame
+  have ready : TInv (s₁.write .x .x14 (W s₀)) s₁ := TInv.at (h.consts.congr (fun w _ _ _ _ => by rw [vec₁]))
+    (h.masks.congr (fun p hp' => keep₁ _ (maskRegs_ne p hp').1))
+    (fun i hi => by rw [x15₁, sch₁, mem₁]; exact h.keys i hi)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  refine WP.seq (WP.mono (crypt_wp d bp ready) fun s₂ ⟨same₂, x14₂, ax₂, const₂, mask₂, keys₂⟩ => ?_)
+  refine WP.seq (WP.mono (crypt_wp d bp ready) fun s₂ ⟨same₂, ax₂, const₂, mask₂, keys₂⟩ => ?_)
   have fr₂ : Frame [⟨S s₀, 384⟩] s.mem s₂.mem := by rw [← mem₁, ← x15₁]; exact same₂.frame
   have wr₂ : s₂.wr = [dataR s₀, scrR s₀] := by rw [same₂.wr, wr₁, h.wr, hp.wr]
   have x1₂ : s₂.gpr .x1 = wAt (D s₀) k := by
@@ -216,8 +218,7 @@ theorem body_ok (d : Direction) {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k
     intro o n hon r hr
     obtain rfl := List.mem_singleton.mp hr
     exact ((hp.data_scr.sub_left (data_sub hk)).sub_right (scr_sub hon)).symm
-  refine WP.of_runBlock ⟨s₃, run₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · rw [keep₃ _ (by decide), x14₂, x14₁]
+  refine WP.of_runBlock ⟨s₃, run₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · rw [keep₃ _ (by decide), same₂.x15, x15₁]
   · rw [x1₃, x1₂]
     exact x2_succ _ _
@@ -314,7 +315,7 @@ theorem ecb_wp (d : Direction) {s₀ : State} (hp : Pre s₀) :
     rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)
   have hS : sch s₁ = K s₀ := by rw [sch, x14₁]; rfl
   have inv₂ : Inv d s₀ 0 s₂ := by
-    refine ⟨by rw [h₂.x14, x14₁], by rw [h₂.same.x15, x15₁],
+    refine ⟨by rw [h₂.same.x15, x15₁],
       by rw [outer₂ .x1 (by simp [outer])]; exact (BitVec.add_zero _).symm,
       by rw [outer₂ .x2 (by simp [outer])]; simp [N],
       h₂.same.sp, h₂.same.rd, h₂.same.wr, ?_, h₂.consts, h₂.masks, ?_, ?_, ?_⟩

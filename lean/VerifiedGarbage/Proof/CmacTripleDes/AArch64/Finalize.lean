@@ -451,7 +451,7 @@ theorem finalize_wp {s₀ : State} (h0 : finalizeAArch64.pre s₀) :
         rw [g₂ _ (by decide) (by decide), g₂ _ (by decide) (by decide), h₁.x14, h₁.x15]
         exact (hp.key_scr.symm.sub_left (Region.sub_prefix (by decide))).sub_right
           (Region.sub_prefix (by decide)) }
-  refine WP.seq (WP.mono (block_ok bp) fun s₃ ⟨same₃, x14₃, ax₃, sv₃⟩ => ?_)
+  refine WP.seq (WP.mono (block_ok bp) fun s₃ ⟨same₃, ax₃, sv₃⟩ => ?_)
   obtain x1₃ : s₃.gpr .x1 = St := by rw [same₃.keep .x1 (by simp [outer]), g₂ _ (by decide) (by decide), h₁.x1]
   obtain ⟨s₄, run₄, m₄, sp₄, rd₄, wr₄, g₄⟩ := storeSt_ok s₃ x1₃
     (by rw [same₃.wr, wr₂, h₁.wr, hp.wr]; exact in_rw (r := ⟨St, 8⟩) (by simp) (Region.contains_self _ _))

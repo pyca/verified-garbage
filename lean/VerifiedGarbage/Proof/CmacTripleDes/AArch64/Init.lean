@@ -209,7 +209,7 @@ theorem init_wp {s₀ : State} (h0 : initAArch64.pre s₀) :
       disj := by
         rw [x14₃, x15₃]
         exact (hp.out_scr.symm.sub_left (Region.sub_prefix (by decide))).sub_right (Region.sub_prefix (by decide)) }
-  refine WP.seq (WP.mono (block_ok bp) fun s₄ ⟨same₄, x14₄, ax₄, sv₄⟩ => ?_)
+  refine WP.seq (WP.mono (block_ok bp) fun s₄ ⟨same₄, ax₄, sv₄⟩ => ?_)
   -- The key schedule.
   obtain f₄ : Frame [⟨Sc s₀, 456⟩] s₂.mem s₄.mem := by rw [← x15₃]; exact same₄.frame
   obtain outX : ∀ r ∈ [(⟨Sc s₀, 456⟩ : Region)], (⟨O s₀, 384⟩ : Region).Disjoint r := fun r hr => by

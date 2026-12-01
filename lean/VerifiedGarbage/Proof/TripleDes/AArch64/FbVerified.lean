@@ -583,7 +583,7 @@ theorem tableCrypt_wp {s : State} {B : Addr} {k : Spec.TripleDes.Schedule}
       rw [x15₄, x14₄]
       exact (hsep.sub_right (Region.sub_prefix (by decide))).symm⟩
   refine WP.seq (WP.mono (VG.Proof.CmacTripleDes.AArch64.block_ok hPre) fun s₅ h₅ => ?_)
-  obtain ⟨P, -, x5₅, -⟩ := h₅
+  obtain ⟨P, x5₅, -⟩ := h₅
   obtain x15₅ : s₅.gpr .x15 = B := by rw [P.x15, x15₄]
   -- The result back to the buffer, and `sb` back.
   obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆⟩ := Modes.AArch64.rev_ok s₅ .x5 .x5

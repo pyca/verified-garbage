@@ -177,12 +177,12 @@ def linCodeR (src dst t : Reg) (init : Bool) : List (Nat × Reg) → List Instr
     if init then groupR src dst r u ++ linCodeR src dst t false gs
     else groupR src t r u ++ [.logic .eor .x dst dst t] ++ linCodeR src dst t false gs
 
-/-- `a := a ⊕ P(y)`, spread: three sums of groups, into `x6`, `x9` and `x6`. -/
+/-- `a := a ⊕ P(y)`, spread: three sums of groups, into `x6`, `x9` and `x17`. -/
 def pOut (a : Reg) : List Instr :=
-  linCodeR .x5 .x6 .x7 true (pGroupsR.take 4) ++ [.logic .eor .x a a .x6] ++
+  linCodeR .x5 .x6 .x7 true (pGroupsR.take 4) ++
   linCodeR .x5 .x9 .x7 true ((pGroupsR.drop 4).take 4) ++
-  linCodeR .x5 .x6 .x7 true (pGroupsR.drop 8) ++
-  [.logic .eor .x .x9 .x9 .x6, .logic .eor .x a a .x9]
+  linCodeR .x5 .x17 .x7 true (pGroupsR.drop 8) ++
+  [.logic .eor .x a a .x6, .logic .eor .x .x9 .x9 .x17, .logic .eor .x a a .x9]
 
 /-- One round: `a := a ⊕ f(b, K)`, spread. -/
 def round (a b : Reg) : List Instr := sIn b ++ sOut ++ pOut a
@@ -196,12 +196,12 @@ def pass : Prog isa := .seq (.block [.movz .x .x16 8 0]) (.loop (.block pair) (.
 /-- After a pass: `x10` from just past the pass's keys to the next pass's
 first, whose offsets add up to 376 in either direction (enciphering, 128 and
 248, then 120 and 256; deciphering, 248 and 128, then 256 and 120), the
-keys' step turned round, and `L` and `R` exchanged. `x17` counts the passes
+keys' step turned round, and `L` and `R` exchanged. `x14` counts the passes
 left. -/
 def passTail : List Instr :=
   [.sub .x .x10 .x15 .x10, .add .x .x10 .x10 .x15, .addImm .x .x10 .x10 376,
    .movz .x .x5 0 0, .sub .x .x13 .x5 .x13, mov .x5 .x11, mov .x11 .x12, mov .x12 .x5,
-   .subImm .x .x17 .x17 1]
+   .subImm .x .x14 .x14 1]
 
 /-! ## The block -/
 
@@ -272,8 +272,8 @@ def prep : Prog isa := CallLink.AArch64.viaReg .x9 "vg_triple_des_prep" prepBody
 the next (8 or −8): `IP`, the three passes, which share one `IP` and one
 `IP⁻¹`, which cancel between them, and `IP⁻¹`. -/
 def cryptBody : Prog isa :=
-  .seq (.block (ipCode ++ [.movz .x .x17 3 0]))
-    (.seq (.loop (.seq pass (.block passTail)) (.nonzero .x .x17)) (.block fpCode))
+  .seq (.block (ipCode ++ [.movz .x .x14 3 0]))
+    (.seq (.loop (.seq pass (.block passTail)) (.nonzero .x .x14)) (.block fpCode))
 
 /-- `x10` and `x13` for encryption (`rv` false) and decryption, over the
 spread keys from the last to the first. -/

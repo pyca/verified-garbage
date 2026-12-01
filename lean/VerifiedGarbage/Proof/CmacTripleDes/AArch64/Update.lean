@@ -77,7 +77,6 @@ theorem UPre.of {s₀ : State} (h : updateAArch64.pre s₀) : UPre s₀ :=
 
 /-- The loop invariant, after `k` blocks. -/
 structure LInv (s₀ : State) (k : Nat) (s : State) : Prop where
-  x14 : s.gpr .x14 = W s₀
   x15 : s.gpr .x15 = S s₀
   x1 : s.gpr .x1 = St s₀
   x2 : s.gpr .x2 = Dp s₀ + BitVec.ofNat 64 (8 * k)
@@ -205,17 +204,17 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
     (by rw [rdwr]; exact in_rw (r := dataR s₀) (by simp) (Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk, hdw])))
   obtain v₁ : s₁.v = s.v := VG.AArch64.Tbl.runBlock_v chainIn_v h₁
   refine WP.seq (WP.of_runBlock ⟨s₁, h₁, ?_⟩)
-  obtain x14₁ : s₁.gpr .x14 = W s₀ := by rw [k₁ _ (by decide) (by decide), h.x14]
   obtain x15₁ : s₁.gpr .x15 = S s₀ := by rw [k₁ _ (by decide) (by decide), h.x15]
-  obtain bp : BlockPre s₁ := UPre.block (hp := hp) x14₁ x15₁ (by rw [rd₁, h.rd]) (by rw [wr₁, h.wr])
-  obtain hS : sch s₁ = Spec.TripleDes.scheduleAt s₀.mem (W s₀) := by
-    rw [sch, x14₁, m₁]; exact UPre.sched (hp := hp) h.frame
-  obtain t₁ : TInv s₁ s₁ := ⟨Same.refl _, rfl, rfl, h.consts.congr fun w _ _ _ _ => by rw [v₁],
-    h.masks.congr fun p hp' => by
+  obtain bp : BlockPre (s₁.write .x .x14 (W s₀)) := UPre.block (hp := hp) (by rw [gpr_write_self, BitVec.setWidth_eq])
+    (by rw [gpr_write_of_ne _ _ _ (by decide), x15₁]) (rd₁.trans h.rd) (wr₁.trans h.wr)
+  obtain hS : Spec.TripleDes.scheduleAt s₁.mem (W s₀) = Spec.TripleDes.scheduleAt s₀.mem (W s₀) := by
+    rw [m₁]; exact UPre.sched (hp := hp) h.frame
+  obtain t₁ : TInv (s₁.write .x .x14 (W s₀)) s₁ := TInv.at (h.consts.congr fun w _ _ _ _ => by rw [v₁])
+    (h.masks.congr fun p hp' => by
       obtain ⟨n5, -, -, -, -, n6, -⟩ := maskRegs_ne p hp'
-      exact k₁ _ n5 n6,
-    fun i hi => by rw [x15₁, hS, m₁]; exact h.keys i hi⟩
-  refine WP.seq (WP.mono (enc_ok bp t₁) fun s₂ ⟨same₂, x14₂, ax₂, c₂, mk₂, ks₂⟩ => ?_)
+      exact k₁ _ n5 n6)
+    (fun i hi => by rw [x15₁, hS, m₁]; exact h.keys i hi)
+  refine WP.seq (WP.mono (enc_at bp t₁) fun s₂ ⟨same₂, ax₂, c₂, mk₂, ks₂⟩ => ?_)
   obtain f₂ : Frame [⟨S s₀, 384⟩] s.mem s₂.mem := by rw [← m₁, ← x15₁]; exact same₂.frame
   obtain wr₂ : s₂.wr = [stR s₀, scrR s₀] := by rw [same₂.wr, wr₁, h.wr, hp.wr]
   obtain x1₂ : s₂.gpr .x1 = St s₀ := by
@@ -231,8 +230,7 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
       (⟨S s₀ + BitVec.ofNat 64 d, n⟩ : Region).Disjoint r := fun hdn r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact (hp.st_scr.sub_right (UPre.scr_sub hdn)).symm
-  refine WP.of_runBlock ⟨s₃, h₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, ?_, ?_⟩⟩
-  · rw [k₃ _ (by decide), x14₂, x14₁]
+  refine WP.of_runBlock ⟨s₃, h₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, ?_, ?_⟩⟩
   · rw [k₃ _ (by decide), same₂.x15, x15₁]
   · rw [k₃ _ (by decide), x1₂]
   · rw [x2₃, same₂.keep .x2 (by simp [outer]), k₁ _ (by decide) (by decide), h.x2, x2_succ]
@@ -323,7 +321,7 @@ theorem update_wp {s₀ : State} (h0 : updateAArch64.pre s₀) :
       exact h₂.same.frame.sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact ⟨⟨S s₀, 456⟩, by simp [chg], by rw [x15₁]; exact fun _ h => h⟩
-    refine ⟨by rw [h₂.x14, x14₁], by rw [h₂.same.x15, x15₁], outer₂ .x1 (by simp [outer]),
+    refine ⟨by rw [h₂.same.x15, x15₁], outer₂ .x1 (by simp [outer]),
       by rw [outer₂ .x2 (by simp [outer])]; exact (BitVec.add_zero _).symm,
       by rw [outer₂ .x3 (by simp [outer]), x3_ofNat]; rfl, by rw [h₂.same.sp]; rfl,
       by rw [h₂.same.rd]; rfl, by rw [h₂.same.wr]; rfl, fr₂, h₂.consts, h₂.masks, fun i hi => ?_,
