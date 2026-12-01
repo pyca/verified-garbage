@@ -34,7 +34,7 @@ theorem candidate_noFrames (v : RoundImpl) : (codeWith v.mont.mm v.kernel.run).n
     closeCheck, trial, gcdCheck, gcdE, loadE, modLoop, finNone, finUsed, finPrime, subA, trialEntry,
     Impl.Rsa.AArch64.Keys.loadA, Impl.RsaKeyGen.AArch64.Candidate.halfPass,
     Impl.RsaKeyGen.AArch64.Candidate.expSetup, Impl.Rsa.AArch64.r2Steps, Impl.Rsa.AArch64.r2StepsOld,
-    Impl.Rsa.AArch64.sqs, Impl.Bignum.AArch64.R2Div.choice,
+    Impl.Rsa.AArch64.sqs, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked,
     Impl.RsaKeyGen.AArch64.Candidate.lowWord, Impl.RsaKeyGen.AArch64.Candidate.halfCond,
     RoundImpl.kernel, MillerRabin.AArch64.Kernel.called, Impl.MillerRabin.AArch64.Caller.call,
     List.cons_append, List.nil_append, ite_true,
