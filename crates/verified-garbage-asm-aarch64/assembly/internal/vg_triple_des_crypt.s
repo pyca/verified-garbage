@@ -362,8 +362,9 @@ vg_triple_des_crypt:
 	ror x6, x5, #63
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x16, #24, lsl #0
+	movz x17, #3, lsl #0
 20:
+	movz x16, #8, lsl #0
 21:
 	ldr x5, [x10, #0]
 	add x10, x10, x13
@@ -391,6 +392,7 @@ vg_triple_des_crypt:
 	ror x7, x5, #22
 	and x7, x7, x22
 	eor x6, x6, x7
+	eor x11, x11, x6
 	ror x9, x5, #23
 	and x9, x9, x23
 	ror x7, x5, #29
@@ -402,16 +404,15 @@ vg_triple_des_crypt:
 	ror x7, x5, #38
 	and x7, x7, x26
 	eor x9, x9, x7
-	ror x17, x5, #46
-	and x17, x17, x27
+	ror x6, x5, #46
+	and x6, x6, x27
 	ror x7, x5, #50
 	and x7, x7, x0
-	eor x17, x17, x7
+	eor x6, x6, x7
 	ror x7, x5, #58
 	and x7, x7, x8
-	eor x17, x17, x7
-	eor x11, x11, x6
-	eor x9, x9, x17
+	eor x6, x6, x7
+	eor x9, x9, x6
 	eor x11, x11, x9
 	ldr x5, [x10, #0]
 	add x10, x10, x13
@@ -439,6 +440,7 @@ vg_triple_des_crypt:
 	ror x7, x5, #22
 	and x7, x7, x22
 	eor x6, x6, x7
+	eor x12, x12, x6
 	ror x9, x5, #23
 	and x9, x9, x23
 	ror x7, x5, #29
@@ -450,20 +452,18 @@ vg_triple_des_crypt:
 	ror x7, x5, #38
 	and x7, x7, x26
 	eor x9, x9, x7
-	ror x17, x5, #46
-	and x17, x17, x27
+	ror x6, x5, #46
+	and x6, x6, x27
 	ror x7, x5, #50
 	and x7, x7, x0
-	eor x17, x17, x7
+	eor x6, x6, x7
 	ror x7, x5, #58
 	and x7, x7, x8
-	eor x17, x17, x7
-	eor x12, x12, x6
-	eor x9, x9, x17
+	eor x6, x6, x7
+	eor x9, x9, x6
 	eor x12, x12, x9
 	sub x16, x16, #1
-	lsl x7, x16, #61
-	cbnz x7, 21b
+	cbnz x16, 21b
 	sub x10, x15, x10
 	add x10, x10, x15
 	add x10, x10, #376
@@ -472,7 +472,8 @@ vg_triple_des_crypt:
 	add x5, x11, #0
 	add x11, x12, #0
 	add x12, x5, #0
-	cbnz x16, 20b
+	sub x17, x17, #1
+	cbnz x17, 20b
 	movz x7, #16, lsl #0
 	movk x7, #4, lsl #48
 	and x5, x11, x7
