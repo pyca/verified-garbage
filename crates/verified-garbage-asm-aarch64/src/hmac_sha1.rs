@@ -68,11 +68,9 @@ b 23f
 .inst 0x910002a0,0x910002c1,0x910002e4
 bl {vg_hmac_sha1_init_scratch_sha2}
 .inst 0xf940e2f3,0xf940e6f4,0xf940eaf5,0xf940eef6,0xf940f2f8,0xf940f6fe,0xf940faf7,0x911183ff
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0xea01003f,0xd2800000,0xd111c3ff,0x6f00e41f,0x910003e9
-.inst 0xd280022a
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd111c3ff,0x6f00e41f,0x910003e9,0xd280022a
 26:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 26b
@@ -85,6 +83,7 @@ b 21b
         vg_sha1_update_scratch_sha2 = sym super::sha1::vg_sha1_update_scratch_sha2::vg_sha1_update_scratch_sha2,
         vg_sha1_finalize_scratch_sha2 = sym super::sha1::vg_sha1_finalize_scratch_sha2::vg_sha1_finalize_scratch_sha2,
         vg_hmac_sha1_init_scratch_sha2 = sym super::hmac_sha1::vg_hmac_sha1_init_scratch_sha2::vg_hmac_sha1_init_scratch_sha2,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -197,10 +196,9 @@ b 23f
 .inst 0x910002a0,0x910002c1,0x910002e4
 bl {vg_hmac_sha1_init_scratch}
 .inst 0xf940e2f3,0xf940e6f4,0xf940eaf5,0xf940eef6,0xf940f2f8,0xf940f6fe,0xf940faf7,0x911183ff
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0xea01003f,0xd2800000
-.inst 0xd111c3ff,0x6f00e41f,0x910003e9,0xd280022a
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd111c3ff,0x6f00e41f,0x910003e9,0xd280022a
 26:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 26b
@@ -213,6 +211,7 @@ b 21b
         vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
         vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
         vg_hmac_sha1_init_scratch = sym super::hmac_sha1::vg_hmac_sha1_init_scratch::vg_hmac_sha1_init_scratch,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

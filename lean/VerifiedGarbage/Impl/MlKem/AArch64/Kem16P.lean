@@ -94,7 +94,6 @@ entries at `off`) whose first `m` main squeezes compute `PRF₂(r, N₀)`, …. 
 def pairP (sha3 : Bool) (sb ss off sd bt : Nat) (L : KemLay) (a N₀ m : Nat) : Prog isa :=
   seqs [.block (Paired.init sb ss a (a+1) L.k),
     .seq (stepP sha3 sd bt N₀ m 0) (.seq (stepP sha3 sd bt N₀ m 1) (stepP sha3 sd bt N₀ m 2)),
-    .block Rej8.rejConsts,
     Paired.rejectBoth (off+1024*a) (off+1024*(a+1)) true,
     .ite (.zero .x .x6) (Paired.extraPairCall sha3 true) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]

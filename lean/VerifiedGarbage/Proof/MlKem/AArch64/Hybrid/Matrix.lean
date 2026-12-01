@@ -39,7 +39,7 @@ theorem pairM_iff (sb ss off : Nat) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.
     (s : State) (Q : State → Prop) :
     WP isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 sb ss off L S a j m w16) s Q ↔
     WP isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+1024*a) (off+1024*(a+1)) w16) (finishCode sha3 w16)) s Q := by
-  simp only [Impl.MlKem.AArch64.Hybrid.pairM, beginMCode, Paired.initialCode, finishCode, seqs]
+  simp only [Impl.MlKem.AArch64.Hybrid.pairM, beginMCode, finishCode, seqs]
   simp only [WP.seq_iff (M := isa)]
 
 structure PairMPostW (w16 : Bool) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (A B : Spec.Sha3.State) (p a b e st : Addr) (E : List Byte) (j m : Nat)

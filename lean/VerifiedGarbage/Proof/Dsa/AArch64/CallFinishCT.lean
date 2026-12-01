@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Dsa.AArch64.CallHeader
 public import VerifiedGarbage.Proof.Bignum.AArch64.Called
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.Dsa.AArch64.Add
@@ -736,7 +737,8 @@ def FinishPre (p : BPub) (s : State) : Prop := StorePre p s ∧
   (∀ j < p.len, p.x.Z ≤ ofs p.x.B (p.ptr + BitVec.ofNat 64 j))
 
 theorem finish_ct : RelCT isa (Two FinishPre) (seqs Core.finish) (fun _ _ => True) := by
-  unfold Core.finish seqs
+  refine RelCT.of_inlK lanes finish_inl finish_dirty ?_
+  unfold Core.finishBody seqs
   refine RelCT.seq (two_post (Ψ := fun p s => s.gpr .x0 = off p.x.B p.x.o)
     (two_map (fun p : BPub => p) (fun _ _ h => h.1) store_ct) ?_) ?_
   · intro p s ⟨⟨minv, hc, hp, hl⟩, h1, h31, hw, hout, hpre⟩
