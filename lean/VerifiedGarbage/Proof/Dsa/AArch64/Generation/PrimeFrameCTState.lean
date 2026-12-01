@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.Arguments
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.Arguments
@@ -1079,7 +1080,8 @@ theorem primeConstants_exponent (M : Mont) {p : PrimeParams} {s : State} (h : Pr
 
 theorem primeSetup_ct (M : Mont) : RelCT isa (Two PrimeSetupBefore)
     (Impl.Dsa.AArch64.Generation.primeSetup M.mm) (fun _ _ => True) := by
-  unfold Impl.Dsa.AArch64.Generation.primeSetup
+  refine two_opaque (fun _ _ _ e h => ⟨ws_of_keep h.1 e.1 (by decide) e.2, by rw [e.2]; exact h.2.1, h.2.2⟩) ?_
+  unfold Impl.Dsa.AArch64.Generation.primeSetupBody
   refine RelCT.seq (two_post (primeR2_ct M) (fun _ _ h => primeR2_ready M h)) ?_
   exact RelCT.seqs_append (by simp [Impl.Dsa.AArch64.Generation.primeConstants]) (by simp [expSetup, lowWord])
     (RelCT.seq (two_post (primeConstants_ct M) (fun _ _ h => primeConstants_exponent M h)) primeExponent_ct)
@@ -1182,7 +1184,8 @@ theorem trialEarly_ct :
       wv s.mem q.1.B (slot q.1.w aN) q.1.w = q.2) =>
     WP.mono (nativeTrialHead_ok h.1 h.2.1) fun t ⟨⟨_, hI⟩, hc⟩ =>
       (⟨earlyWords_pos q.2 (trN_le q.1).2, hI, hc.trans h.2.2⟩ : 0 < earlyN q ∧ EI q 0 t)
-  simp only [trialEarly, seqs]
+  refine two_opaque (fun _ _ _ e h => ⟨ws_of_keep h.1 e.1 (by decide) e.2, h.2.1, by rw [e.2]; exact h.2.2⟩) ?_
+  simp only [trialEarlyBody, seqs]
   obtain ⟨_, hc⟩ := trialHead_hint
   refine RelCT.seq (two_post (ws_ct0 (fun q : EPub => q.1.B) (fun q => q.1.Z) (fun q => q.1.w)
       (fun _ _ h => h.1) hc) hh)
