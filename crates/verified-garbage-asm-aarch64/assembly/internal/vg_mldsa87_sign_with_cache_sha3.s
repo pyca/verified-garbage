@@ -85,10 +85,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x0, x28, #1408
 	movz x1, #64512, lsl #0
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -145,15 +143,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #3072, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #3072, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -210,15 +204,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #7168, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #7168, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -275,15 +265,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #11264, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #11264, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -340,15 +326,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #15360, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #15360, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -405,15 +387,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #19456, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #19456, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -470,15 +448,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #23552, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #23552, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -535,15 +509,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #4, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #27648, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #27648, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -600,15 +570,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #5, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #31744, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #31744, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -665,15 +631,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #5, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #35840, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #35840, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -730,15 +692,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #6, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #39936, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #39936, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -795,15 +753,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #6, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #44032, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #44032, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -860,15 +814,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #7, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #48128, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #48128, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -925,15 +875,11 @@ vg_mldsa87_sign_with_cache_sha3:
 	movz x9, #7, lsl #0
 	strb w9, [x28, #1543]
 	add x0, x28, #1408
-	movz x1, #52224, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #52224, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
-	movz x2, #56320, lsl #0
-	movk x2, #1, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
@@ -1621,18 +1567,14 @@ vg_mldsa87_sign_with_cache_sha3:
 	lsr x9, x9, #8
 	strb w9, [x28, #1763]
 	add x0, x28, #1632
-	movz x1, #0, lsl #0
-	movk x1, #8, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #0, lsl #0
+	movk w1, #8, lsl #16
 	movz x2, #18432, lsl #0
 	add x2, x28, x2
 	movz x3, #19456, lsl #0
 	add x3, x28, x3
-	movz x4, #56320, lsl #0
-	movk x4, #1, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
+	movz w4, #56320, lsl #0
+	movk w4, #1, lsl #16
 	add x4, x28, x4
 	bl {vg_mldsa_expand_mask_pair_sha3}
 	movz x0, #25600, lsl #0
@@ -1692,18 +1634,14 @@ vg_mldsa87_sign_with_cache_sha3:
 	lsr x9, x9, #8
 	strb w9, [x28, #1763]
 	add x0, x28, #1632
-	movz x1, #0, lsl #0
-	movk x1, #8, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #0, lsl #0
+	movk w1, #8, lsl #16
 	movz x2, #20480, lsl #0
 	add x2, x28, x2
 	movz x3, #21504, lsl #0
 	add x3, x28, x3
-	movz x4, #56320, lsl #0
-	movk x4, #1, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
+	movz w4, #56320, lsl #0
+	movk w4, #1, lsl #16
 	add x4, x28, x4
 	bl {vg_mldsa_expand_mask_pair_sha3}
 	movz x0, #27648, lsl #0
@@ -1763,18 +1701,14 @@ vg_mldsa87_sign_with_cache_sha3:
 	lsr x9, x9, #8
 	strb w9, [x28, #1763]
 	add x0, x28, #1632
-	movz x1, #0, lsl #0
-	movk x1, #8, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #0, lsl #0
+	movk w1, #8, lsl #16
 	movz x2, #22528, lsl #0
 	add x2, x28, x2
 	movz x3, #23552, lsl #0
 	add x3, x28, x3
-	movz x4, #56320, lsl #0
-	movk x4, #1, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
+	movz w4, #56320, lsl #0
+	movk w4, #1, lsl #16
 	add x4, x28, x4
 	bl {vg_mldsa_expand_mask_pair_sha3}
 	movz x0, #29696, lsl #0
@@ -1795,10 +1729,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	lsr x9, x9, #8
 	strb w9, [x28, #1025]
 	add x0, x28, #960
-	movz x1, #0, lsl #0
-	movk x1, #8, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #0, lsl #0
+	movk w1, #8, lsl #16
 	movz x2, #24576, lsl #0
 	add x2, x28, x2
 	add x3, x28, #3072
@@ -1833,10 +1765,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	bl {vg_mldsa_dot_inverse7}
 	movz x0, #33792, lsl #0
 	add x0, x28, x0
-	movz x1, #6144, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #6144, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
 	movz x2, #25600, lsl #0
 	add x2, x28, x2
@@ -1844,10 +1774,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	bl {vg_mldsa_dot_inverse7}
 	movz x0, #34816, lsl #0
 	add x0, x28, x0
-	movz x1, #13312, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #13312, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
 	movz x2, #25600, lsl #0
 	add x2, x28, x2
@@ -1855,10 +1783,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	bl {vg_mldsa_dot_inverse7}
 	movz x0, #35840, lsl #0
 	add x0, x28, x0
-	movz x1, #20480, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #20480, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
 	movz x2, #25600, lsl #0
 	add x2, x28, x2
@@ -1866,10 +1792,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	bl {vg_mldsa_dot_inverse7}
 	movz x0, #36864, lsl #0
 	add x0, x28, x0
-	movz x1, #27648, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #27648, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
 	movz x2, #25600, lsl #0
 	add x2, x28, x2
@@ -1877,10 +1801,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	bl {vg_mldsa_dot_inverse7}
 	movz x0, #37888, lsl #0
 	add x0, x28, x0
-	movz x1, #34816, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #34816, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
 	movz x2, #25600, lsl #0
 	add x2, x28, x2
@@ -1888,10 +1810,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	bl {vg_mldsa_dot_inverse7}
 	movz x0, #38912, lsl #0
 	add x0, x28, x0
-	movz x1, #41984, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #41984, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
 	movz x2, #25600, lsl #0
 	add x2, x28, x2
@@ -1899,10 +1819,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	bl {vg_mldsa_dot_inverse7}
 	movz x0, #39936, lsl #0
 	add x0, x28, x0
-	movz x1, #49152, lsl #0
-	movk x1, #1, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz w1, #49152, lsl #0
+	movk w1, #1, lsl #16
 	add x1, x28, x1
 	movz x2, #25600, lsl #0
 	add x2, x28, x2
@@ -1981,14 +1899,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #0, lsl #0
-	movk x5, #8, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65416, lsl #0
-	movk x6, #7, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #0, lsl #0
+	movk w5, #8, lsl #16
+	movz w6, #65416, lsl #0
+	movk w6, #7, lsl #16
 	bl {vg_mldsa_fused_pair_z}
 	and w24, w24, w0
 	cbnz w24, 233f
@@ -2004,14 +1918,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #0, lsl #0
-	movk x5, #8, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65416, lsl #0
-	movk x6, #7, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #0, lsl #0
+	movk w5, #8, lsl #16
+	movz w6, #65416, lsl #0
+	movk w6, #7, lsl #16
 	bl {vg_mldsa_fused_pair_z}
 	and w24, w24, w0
 	cbnz w24, 235f
@@ -2027,14 +1937,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #0, lsl #0
-	movk x5, #8, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65416, lsl #0
-	movk x6, #7, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #0, lsl #0
+	movk w5, #8, lsl #16
+	movz w6, #65416, lsl #0
+	movk w6, #7, lsl #16
 	bl {vg_mldsa_fused_pair_z}
 	and w24, w24, w0
 	cbnz w24, 237f
@@ -2052,10 +1958,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x0, x28, x0
 	movz x1, #6144, lsl #0
 	add x1, x28, x1
-	movz x2, #65416, lsl #0
-	movk x2, #7, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w2, #65416, lsl #0
+	movk w2, #7, lsl #16
 	bl {vg_mldsa_signed_add_norm}
 	and w24, w24, w0
 238:
@@ -2077,14 +1981,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65160, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65160, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_r0}
 	and w24, w24, w0
 	cbnz w24, 241f
@@ -2100,14 +2000,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65160, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65160, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_r0}
 	and w24, w24, w0
 	cbnz w24, 243f
@@ -2123,14 +2019,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65160, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65160, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_r0}
 	and w24, w24, w0
 	cbnz w24, 245f
@@ -2146,14 +2038,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65160, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65160, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_r0}
 	and w24, w24, w0
 	cbnz w24, 247f
@@ -2177,14 +2065,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65280, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65280, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_h}
 	ldr x9, [x28, #912]
 	add w9, w9, w0
@@ -2201,14 +2085,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65280, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65280, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_h}
 	ldr x9, [x28, #912]
 	add w9, w9, w0
@@ -2225,14 +2105,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65280, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65280, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_h}
 	ldr x9, [x28, #912]
 	add w9, w9, w0
@@ -2249,14 +2125,10 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x3, x28, x3
 	movz x4, #6144, lsl #0
 	add x4, x28, x4
-	movz x5, #65280, lsl #0
-	movk x5, #3, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #65280, lsl #0
-	movk x6, #3, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz w5, #65280, lsl #0
+	movk w5, #3, lsl #16
+	movz w6, #65280, lsl #0
+	movk w6, #3, lsl #16
 	bl {vg_mldsa_fused_pair_h}
 	ldr x9, [x28, #912]
 	add w9, w9, w0
@@ -2319,92 +2191,64 @@ vg_mldsa87_sign_with_cache_sha3:
 	cbnz x2, 254b
 	movz x0, #18432, lsl #0
 	add x0, x28, x0
-	movz x1, #65535, lsl #0
-	movk x1, #7, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	movz x2, #0, lsl #0
-	movk x2, #8, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w1, #65535, lsl #0
+	movk w1, #7, lsl #16
+	movz w2, #0, lsl #0
+	movk w2, #8, lsl #16
 	add x3, x23, #64
 	movz x4, #640, lsl #0
 	bl {vg_mldsa_bit_pack}
 	movz x0, #19456, lsl #0
 	add x0, x28, x0
-	movz x1, #65535, lsl #0
-	movk x1, #7, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	movz x2, #0, lsl #0
-	movk x2, #8, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w1, #65535, lsl #0
+	movk w1, #7, lsl #16
+	movz w2, #0, lsl #0
+	movk w2, #8, lsl #16
 	add x3, x23, #704
 	movz x4, #640, lsl #0
 	bl {vg_mldsa_bit_pack}
 	movz x0, #20480, lsl #0
 	add x0, x28, x0
-	movz x1, #65535, lsl #0
-	movk x1, #7, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	movz x2, #0, lsl #0
-	movk x2, #8, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w1, #65535, lsl #0
+	movk w1, #7, lsl #16
+	movz w2, #0, lsl #0
+	movk w2, #8, lsl #16
 	add x3, x23, #1344
 	movz x4, #640, lsl #0
 	bl {vg_mldsa_bit_pack}
 	movz x0, #21504, lsl #0
 	add x0, x28, x0
-	movz x1, #65535, lsl #0
-	movk x1, #7, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	movz x2, #0, lsl #0
-	movk x2, #8, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w1, #65535, lsl #0
+	movk w1, #7, lsl #16
+	movz w2, #0, lsl #0
+	movk w2, #8, lsl #16
 	add x3, x23, #1984
 	movz x4, #640, lsl #0
 	bl {vg_mldsa_bit_pack}
 	movz x0, #22528, lsl #0
 	add x0, x28, x0
-	movz x1, #65535, lsl #0
-	movk x1, #7, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	movz x2, #0, lsl #0
-	movk x2, #8, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w1, #65535, lsl #0
+	movk w1, #7, lsl #16
+	movz w2, #0, lsl #0
+	movk w2, #8, lsl #16
 	add x3, x23, #2624
 	movz x4, #640, lsl #0
 	bl {vg_mldsa_bit_pack}
 	movz x0, #23552, lsl #0
 	add x0, x28, x0
-	movz x1, #65535, lsl #0
-	movk x1, #7, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	movz x2, #0, lsl #0
-	movk x2, #8, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w1, #65535, lsl #0
+	movk w1, #7, lsl #16
+	movz w2, #0, lsl #0
+	movk w2, #8, lsl #16
 	add x3, x23, #3264
 	movz x4, #640, lsl #0
 	bl {vg_mldsa_bit_pack}
 	movz x0, #24576, lsl #0
 	add x0, x28, x0
-	movz x1, #65535, lsl #0
-	movk x1, #7, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	movz x2, #0, lsl #0
-	movk x2, #8, lsl #16
-	movk x2, #0, lsl #32
-	movk x2, #0, lsl #48
+	movz w1, #65535, lsl #0
+	movk w1, #7, lsl #16
+	movz w2, #0, lsl #0
+	movk w2, #8, lsl #16
 	add x3, x23, #3904
 	movz x4, #640, lsl #0
 	bl {vg_mldsa_bit_pack}

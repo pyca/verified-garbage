@@ -1825,8 +1825,6 @@ vg_mldsa_commit_tail87:
 	movz x1, #640, lsl #0
 	movz x13, #57345, lsl #0
 	movk x13, #127, lsl #16
-	movk x13, #0, lsl #32
-	movk x13, #0, lsl #48
 	sub x9, x1, #96
 	cbz x9, 25f
 	sub x9, x1, #128
@@ -1837,12 +1835,8 @@ vg_mldsa_commit_tail87:
 	cbz x9, 211f
 	movz x12, #0, lsl #0
 	movk x12, #8, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #65535, lsl #0
 	movk x15, #15, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #128, lsl #0
 213:
 	movz x9, #0, lsl #0
@@ -1880,12 +1874,8 @@ vg_mldsa_commit_tail87:
 211:
 	movz x12, #0, lsl #0
 	movk x12, #2, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #65535, lsl #0
 	movk x15, #3, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #64, lsl #0
 214:
 	movz x9, #0, lsl #0
@@ -1947,13 +1937,7 @@ vg_mldsa_commit_tail87:
 	b 210f
 29:
 	movz x12, #4096, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #8191, lsl #0
-	movk x15, #0, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #32, lsl #0
 215:
 	movz x9, #0, lsl #0
@@ -2051,13 +2035,7 @@ vg_mldsa_commit_tail87:
 	b 28f
 27:
 	movz x12, #4, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #15, lsl #0
-	movk x15, #0, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #128, lsl #0
 216:
 	movz x9, #0, lsl #0
@@ -2083,13 +2061,7 @@ vg_mldsa_commit_tail87:
 	b 26f
 25:
 	movz x12, #2, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #7, lsl #0
-	movk x15, #0, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #32, lsl #0
 217:
 	movz x9, #0, lsl #0

@@ -3381,8 +3381,8 @@ def operationSetup (p : Params) (sign prepared : Bool) : List Instr :=
 
 theorem movV_noWriteDit (d : Reg) (v : Nat) : ∀ i ∈ movV d v, i.writesDit = false := by
   intro i hi
-  unfold movV Impl.MlKem.AArch64.movImm at hi
-  split at hi <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
+  unfold movV Impl.Tbl.AArch64.const64 at hi
+  (repeat' split at hi) <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
     rcases hi with rfl | rfl | rfl | rfl <;> rfl
 
 theorem lea_noWriteDit (d b : Reg) (off : Nat) : ∀ i ∈ lea d b off, i.writesDit = false := by

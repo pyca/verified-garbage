@@ -59,8 +59,8 @@ theorem block_nomem_tr {is : List Instr} (h : ∀ i ∈ is, ∀ s, isa.addrs i s
 
 theorem movV_nomem (d : Reg) (v : Nat) : ∀ i ∈ movV d v, ∀ s, isa.addrs i s = [] := by
   intro i hi s
-  unfold movV Impl.MlKem.AArch64.movImm at hi
-  split at hi <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
+  unfold movV Impl.Tbl.AArch64.const64 at hi
+  (repeat' split at hi) <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
     rcases hi with rfl | rfl | rfl | rfl <;> rfl
 
 theorem lea_nomem (d b : Reg) (off : Nat) : ∀ i ∈ lea d b off, ∀ s, isa.addrs i s = [] := by
@@ -87,8 +87,8 @@ theorem glue_nomem : ∀ (as : List (Reg × Arg)), ∀ i ∈ glue as, ∀ s, isa
 theorem movV_noDit (d : Reg) (v : Nat) : (movV d v).all (fun i => !i.touchesDit) = true := by
   rw [List.all_eq_true]
   intro i hi
-  unfold movV Impl.MlKem.AArch64.movImm at hi
-  split at hi <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
+  unfold movV Impl.Tbl.AArch64.const64 at hi
+  (repeat' split at hi) <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi <;>
     rcases hi with rfl | rfl | rfl | rfl <;> rfl
 
 theorem lea_noDit (d b : Reg) (off : Nat) : (lea d b off).all (fun i => !i.touchesDit) = true := by
