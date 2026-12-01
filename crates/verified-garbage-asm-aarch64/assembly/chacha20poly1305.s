@@ -2064,6 +2064,7 @@ vg_chacha20_poly1305_open_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
@@ -2193,6 +2194,7 @@ vg_chacha20_poly1305_open_to_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328
@@ -4451,6 +4453,7 @@ vg_chacha20_poly1305_open_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
@@ -4580,6 +4583,7 @@ vg_chacha20_poly1305_open_to_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328
@@ -5821,6 +5825,7 @@ vg_chacha20_poly1305_open:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
@@ -5950,6 +5955,7 @@ vg_chacha20_poly1305_open_to:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328

@@ -110,6 +110,15 @@ def chunkPad (sve : Bool) : Prog isa :=
 def bulkPad (sve : Bool) : Prog isa :=
   .seq (.block Mixed8.enter) (.seq (chunkPad sve) (.block Mixed8.leave))
 
+/-- A call of `c`, an internal function named `n`, which keeps its link in the
+high lane of `v`: Poly1305's arithmetic uses `x30` as a temporary. -/
+def linkCall (v : VReg) (n : String) (c : Prog isa) : Prog isa :=
+  .call n (.seq (.block [.vop (.ins .d2 v 1 .x30)]) (.seq c (.block [.umov .x .x30 v 1])))
+
+/-- A call of `bulkPad`, which every stream's `open` shares. -/
+def bulkPadCall (sve : Bool) : Prog isa :=
+  linkCall .v14 ("vg_chachapoly_pad" ++ if sve then "_sve2" else "") (bulkPad sve)
+
 /-- The chunks that encrypt and those that decrypt, with and without SVE2, as
 constants (whose literals the proofs evaluate). -/
 def bulkSeal : Prog isa := bulk false true
