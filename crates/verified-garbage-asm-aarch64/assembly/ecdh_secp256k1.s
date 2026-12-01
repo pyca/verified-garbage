@@ -65,15 +65,7 @@ vg_ecdh_secp256k1:
 	movk x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #72]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
 	str x1, [x0, #80]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
 	str x1, [x0, #88]
 	movz x1, #16705, lsl #0
 	movk x1, #53302, lsl #16
@@ -95,105 +87,35 @@ vg_ecdh_secp256k1:
 	movk x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #120]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #160]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #168]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #176]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #184]
 	movz x1, #1, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #192]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #200]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #208]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #216]
 	movz x1, #977, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #1, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #224]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #232]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #240]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #248]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #256]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #264]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #272]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #280]
 	movz x1, #6839, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #7, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #288]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #296]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #304]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #312]
 	movz x1, #8343, lsl #0
 	movk x1, #18558, lsl #16
@@ -266,74 +188,25 @@ vg_ecdh_secp256k1:
 	movk x1, #17745, lsl #48
 	str x1, [x0, #424]
 	movz x1, #1, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #432]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #440]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #512]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #520]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #528]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #536]
 	movz x1, #977, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #1, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #544]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #552]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #560]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #568]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #576]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #584]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #592]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #600]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -375,42 +248,18 @@ vg_ecdh_secp256k1:
 	movz x1, #37025, lsl #0
 	movk x1, #14, lsl #16
 	movk x1, #1954, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1312]
 	movz x1, #1, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1320]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #1328]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1336]
 	movz x1, #6839, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #7, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1344]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #1352]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1360]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1368]
 	add x2, x6, #33
 	ldr x5, [x2, #24]
@@ -439,24 +288,11 @@ vg_ecdh_secp256k1:
 	bl {vg_secp256k1_check_point}
 	umov x30, v28.d[0]
 	movz x1, #20517, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #21, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #448]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #456]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #464]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #472]
 	ldr x1, [x0, #1280]
 	str x1, [x0, #512]
@@ -475,47 +311,21 @@ vg_ecdh_secp256k1:
 	ldr x1, [x0, #1464]
 	str x1, [x0, #568]
 	movz x1, #20517, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #21, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #288]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #296]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #304]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #312]
 	mov v29.d[0], x30
 	bl {vg_secp256k1_mul}
 	umov x30, v29.d[0]
 	movz x1, #6839, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #7, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #288]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #296]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #304]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #312]
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
@@ -533,25 +343,14 @@ vg_ecdh_secp256k1:
 	str x1, [x0, #2616]
 	ldr x1, [x0, #600]
 	str x1, [x0, #2624]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #17028, lsl #48
+	movz x1, #17028, lsl #48
 	str x1, [x0, #2632]
 	movz x1, #58, lsl #0
 	movk x1, #7816, lsl #16
-	movk x1, #0, lsl #32
 	movk x1, #4, lsl #48
 	str x1, [x0, #2640]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #2648]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #2656]
 	movz x1, #13617, lsl #0
 	movk x1, #53797, lsl #16

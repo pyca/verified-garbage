@@ -36,7 +36,7 @@ structure Piece where
 
 /-- Zero the Keccak state at `sc + st`, through `x0` and `x9`. -/
 def zeroState (sc : Reg) (st : Nat) : List Instr :=
-  ptrTo .x0 sc st ++ (.movz .x .x9 0 0 :: (List.range 25).map fun k => .str .x .x9 .x0 (8 * k))
+  ptrTo .x0 sc st ++ (.movz .x .x9 0 0 :: zero25 .x9 .x0)
 
 /-- The Keccak state, the rate and the working space in `x0`, `x1` and the
 last argument register `wr`, and the position in `x2`: 0 at `first`, or the

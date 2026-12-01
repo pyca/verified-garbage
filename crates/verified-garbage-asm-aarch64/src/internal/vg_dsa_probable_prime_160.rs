@@ -132,10 +132,9 @@ cbnz x14, 221b
 .inst 0xf940680d,0xd10005ad,0xf900680d
 cbnz x13, 218b
 213:
-.inst 0x4e181fde,0xf9402808,0xf9403c09,0xf940200a,0xf940300b,0xf9403805,0xf9402c06,0xf940180c
-.inst 0xf9401c0f,0xd2800007
-bl {vg_mont_mul_words}
-.inst 0x4e183fde,0xf940180c,0xf940700b,0x91000170,0x8b100210,0x8b0b0210,0x8b100210,0x8b000210
+.inst 0x4e081fdf
+bl {vg_rsa_mul_6_4_7}
+.inst 0x4e083ffe,0xf940180c,0xf940700b,0x91000170,0x8b100210,0x8b0b0210,0x8b100210,0x8b000210
 .inst 0x91040210,0x91000171,0x8b110231,0x8b110231,0x8b110231,0x8b0b0231,0x8b000231,0x91040231
 .inst 0x9100018e
 222:
@@ -242,10 +241,9 @@ b 246f
 246:
 cbnz x2, 244b
 242:
-.inst 0x4e181fde,0xf9402808,0xf9403009,0xf940200a,0xf940240b,0xf9403405,0xf9402c06,0xf940180c
-.inst 0xf9401c0f,0xd2800007
-bl {vg_mont_mul_words}
-.inst 0x4e183fde,0xf9403c02,0xf9401803,0xd37df063,0x8b030042,0xf9000053,0xf900045e,0x91000013
+.inst 0x4e081fdf
+bl {vg_rsa_mul_5_1_4}
+.inst 0x4e083ffe,0xf9403c02,0xf9401803,0xd37df063,0x8b030042,0xf9000053,0xf900045e,0x91000013
 .inst 0xf9401801,0x91000821,0xd2800384,0x9b047c21,0x91008021
 bl {vg_dsa_miller_rabin_round}
 .inst 0x11000003,0x91000260,0xd2800004,0xcb030083,0xf9005c03,0xf9403c02,0xf9401803,0xd37df063
@@ -271,7 +269,8 @@ cbz x3, 229b
         vg_mont_r2 = sym crate::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym crate::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym crate::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_mont_mul_words = sym crate::dsa::vg_mont_mul_words::vg_mont_mul_words,
+        vg_rsa_mul_6_4_7 = sym crate::rsa::vg_rsa_mul_6_4_7::vg_rsa_mul_6_4_7,
+        vg_rsa_mul_5_1_4 = sym crate::rsa::vg_rsa_mul_5_1_4::vg_rsa_mul_5_1_4,
         vg_dsa_miller_rabin_round = sym crate::dsa::vg_dsa_miller_rabin_round::vg_dsa_miller_rabin_round,
     )
 }

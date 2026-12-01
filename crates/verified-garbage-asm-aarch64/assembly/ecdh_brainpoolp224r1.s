@@ -70,8 +70,6 @@ vg_ecdh_brainpoolp224r1:
 	str x1, [x0, #1328]
 	movz x1, #16605, lsl #0
 	movk x1, #11069, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1336]
 	movz x1, #50480, lsl #0
 	movk x1, #40858, lsl #16
@@ -90,8 +88,6 @@ vg_ecdh_brainpoolp224r1:
 	str x1, [x0, #1360]
 	movz x1, #41286, lsl #0
 	movk x1, #20623, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1368]
 	add x2, x6, #29
 	add x17, x2, #20
@@ -140,8 +136,6 @@ vg_ecdh_brainpoolp224r1:
 	str x1, [x0, #464]
 	movz x1, #44840, lsl #0
 	movk x1, #6637, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #472]
 	ldr x1, [x0, #1280]
 	str x1, [x0, #512]
@@ -176,8 +170,6 @@ vg_ecdh_brainpoolp224r1:
 	str x1, [x0, #304]
 	movz x1, #44840, lsl #0
 	movk x1, #6637, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #312]
 	mov v29.d[0], x30
 	bl {vg_brainpoolp224r1_mul}
@@ -199,8 +191,6 @@ vg_ecdh_brainpoolp224r1:
 	str x1, [x0, #304]
 	movz x1, #41286, lsl #0
 	movk x1, #20623, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #312]
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
@@ -235,8 +225,6 @@ vg_ecdh_brainpoolp224r1:
 	str x1, [x0, #2648]
 	movz x1, #35312, lsl #0
 	movk x1, #22677, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #2656]
 	movz x1, #49409, lsl #0
 	movk x1, #57673, lsl #16

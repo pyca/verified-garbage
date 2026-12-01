@@ -118,7 +118,7 @@ bl {vg_chachapoly_phase}
 .inst 0xb9402802,0x0b02018c,0xb900282c,0xb9402c02,0x0b0201ad,0xb9002c2d,0xb9403002,0x0b0201ce
 .inst 0xb900302e,0xb9403402,0x0b0201ef,0xb900342f,0xb9403802,0x0b020210,0xb9003830,0xb9403c02
 .inst 0x0b020231,0xb9003c31,0xb9400002,0xb9400023,0x0b020062,0xb9000022
-bl {vg_chachapoly_finish}
+bl {vg_chacha20_finish}
 .inst 0xb9403004,0x11002084,0xb9003004,0x91080021,0xd1080042,0xd346fc45,0xd10020a5,0xd37ffca5
 .inst 0x9108037b
 cbz x5, 215b
@@ -721,7 +721,7 @@ b 23b
         vg_poly1305_blocks = sym crate::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
         vg_chachapoly_short5 = sym crate::chacha20poly1305::vg_chachapoly_short5::vg_chachapoly_short5,
         vg_chachapoly_phase = sym crate::chacha20poly1305::vg_chachapoly_phase::vg_chachapoly_phase,
-        vg_chachapoly_finish = sym crate::chacha20poly1305::vg_chachapoly_finish::vg_chachapoly_finish,
+        vg_chacha20_finish = sym crate::chacha20::vg_chacha20_finish::vg_chacha20_finish,
         vg_chacha20_xor_neon = sym crate::chacha20::vg_chacha20_xor_neon::vg_chacha20_xor_neon,
         vg_poly1305_finalize_scratch = sym crate::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
         vg_chachapoly_pad = sym crate::chacha20poly1305::vg_chachapoly_pad::vg_chachapoly_pad,

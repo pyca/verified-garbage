@@ -513,18 +513,9 @@ vg_dsa_probable_prime_3072:
 	str x13, [x0, #208]
 	cbnz x13, 218b
 213:
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #120]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #96]
-	ldr x5, [x0, #112]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_6_4_7}
+	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -904,18 +895,9 @@ vg_dsa_probable_prime_3072:
 246:
 	cbnz x2, 244b
 242:
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #96]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #72]
-	ldr x5, [x0, #104]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_5_1_4}
+	umov x30, v31.d[0]
 	ldr x2, [x0, #120]
 	ldr x3, [x0, #48]
 	lsl x3, x3, #3

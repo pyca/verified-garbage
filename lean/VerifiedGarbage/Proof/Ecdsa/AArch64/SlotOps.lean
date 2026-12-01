@@ -126,7 +126,7 @@ theorem slMulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
       have l4 : ∀ i < 45, c.sl i < 4096 := fun i hi => by
         rw [sl_eq4 c (by omega_arith), h4]; omega_arith
       exact VG.Proof.Weierstrass.AArch64.Mont.mulRegsCall_ok (M := c.MN') hs hM (MN'_A c) h4 (sl_le c h7 ho)
-        (sl_le c h7 ha) (sl_le c h7 hb) (l4 a ha) (l4 b hb) (sl_mod8 c o) (sl_mod8 c a) (sl_mod8 c b) hB
+        (sl_le c h7 ha) (sl_le c h7 hb) (l4 a ha) (l4 b hb) (sl_mod8 c o) hB
     · exact slMulOnce_ok (MN'_n c) h7 hs hM (MN'_A c) ho ha hb hB
 
 /-- `[o] = [a] [b] R⁻¹ mod p`, on slots, by a call or inline (`Cfg.mulPP`). -/
@@ -181,7 +181,7 @@ theorem slMulPC_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
     have l4 : ∀ i < 45, c.sl i < 4096 := fun i hi => by
       rw [sl_eq4 c (by omega_arith), h4]; omega_arith
     exact VG.Proof.Weierstrass.AArch64.Mont.mulRegsCall_ok (M := c.MP') hs hM (MP'_A c) h4 (sl_le c h7 ho)
-      (sl_le c h7 ha) (sl_le c h7 hb) (l4 a ha) (l4 b hb) (sl_mod8 c o) (sl_mod8 c a) (sl_mod8 c b) hB
+      (sl_le c h7 ha) (sl_le c h7 hb) (l4 a ha) (l4 b hb) (sl_mod8 c o) hB
   · exact slMulPO_ok hc hs hM ho ha hb hoT haT hbT hB
 
 end VG.Proof.Ecdsa.AArch64

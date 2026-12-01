@@ -685,18 +685,9 @@ vg_rsa_keygen_candidate:
 	str x13, [x0, #208]
 	cbnz x13, 238b
 237:
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #120]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #96]
-	ldr x5, [x0, #112]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_6_4_7}
+	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -1054,18 +1045,9 @@ vg_rsa_keygen_candidate:
 	ldr x3, [x16, #0]
 	and x3, x3, x4
 	str x3, [x16, #0]
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #96]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #72]
-	ldr x5, [x0, #104]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_5_1_4}
+	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0

@@ -39,8 +39,6 @@ vg_ec_brainpoolp224r1_compress_public_key:
 	str x1, [x0, #1328]
 	movz x1, #16605, lsl #0
 	movk x1, #11069, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1336]
 	movz x1, #50480, lsl #0
 	movk x1, #40858, lsl #16
@@ -59,8 +57,6 @@ vg_ec_brainpoolp224r1_compress_public_key:
 	str x1, [x0, #1360]
 	movz x1, #41286, lsl #0
 	movk x1, #20623, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1368]
 	add x2, x6, #29
 	add x17, x2, #20
@@ -194,8 +190,6 @@ vg_ec_brainpoolp224r1_decompress_public_key:
 	str x1, [x0, #1328]
 	movz x1, #16605, lsl #0
 	movk x1, #11069, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1336]
 	movz x1, #50480, lsl #0
 	movk x1, #40858, lsl #16
@@ -214,8 +208,6 @@ vg_ec_brainpoolp224r1_decompress_public_key:
 	str x1, [x0, #1360]
 	movz x1, #41286, lsl #0
 	movk x1, #20623, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1368]
 	movz x7, #0, lsl #0
 	ldrb w1, [x6, #0]

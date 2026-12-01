@@ -174,10 +174,7 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	movi v17.2d, #0
 	movi v0.2d, #0
 	movi v1.2d, #0
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v2.d[0], x6
 	movz x6, #53721, lsl #0
 	movk x6, #3660, lsl #16

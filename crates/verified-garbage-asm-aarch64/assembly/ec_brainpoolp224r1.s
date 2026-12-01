@@ -85,8 +85,6 @@ vg_ec_brainpoolp224r1_public_key:
 	str x1, [x0, #304]
 	movz x1, #44840, lsl #0
 	movk x1, #6637, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #312]
 	mov v29.d[0], x30
 	bl {vg_brainpoolp224r1_mul}
@@ -108,8 +106,6 @@ vg_ec_brainpoolp224r1_public_key:
 	str x1, [x0, #304]
 	movz x1, #41286, lsl #0
 	movk x1, #20623, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #312]
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
@@ -144,8 +140,6 @@ vg_ec_brainpoolp224r1_public_key:
 	str x1, [x0, #2648]
 	movz x1, #35312, lsl #0
 	movk x1, #22677, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #2656]
 	movz x1, #49409, lsl #0
 	movk x1, #57673, lsl #16

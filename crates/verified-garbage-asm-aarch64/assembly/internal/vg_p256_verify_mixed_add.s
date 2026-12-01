@@ -41,7 +41,6 @@ vg_p256_verify_mixed_add:
 	umulh x5, x4, x1
 	movz x6, #1, lsl #0
 	orr x7, x6, x6
-	movk x7, #0, lsl #16
 	mul x8, x4, x2
 	mul x9, x1, x1
 	umulh x10, x1, x1
@@ -585,7 +584,6 @@ vg_p256_verify_mixed_add:
 	adds x13, x12, x13
 	movz x5, #1, lsl #0
 	orr x9, x5, x5
-	movk x9, #0, lsl #16
 	adcs x16, x17, x16
 	movk x9, #65535, lsl #32
 	adcs x22, x22, x30
@@ -1414,34 +1412,14 @@ vg_p256_verify_mixed_add:
 	subs x16, x1, x5
 	sbc x2, x7, x7
 	cbnz x2, 24f
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #608]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #616]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #624]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #632]
 	movz x1, #1, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #640]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #65535, lsl #32
+	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #648]
 	movz x1, #65535, lsl #0
@@ -1451,28 +1429,11 @@ vg_p256_verify_mixed_add:
 	str x1, [x0, #656]
 	movz x1, #65534, lsl #0
 	movk x1, #65535, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #664]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #672]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #680]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #688]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #696]
 	b 25f
 24:
@@ -1686,7 +1647,6 @@ vg_p256_verify_mixed_add:
 	orr x16, x10, x10
 	orr x17, x11, x11
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -1875,7 +1835,6 @@ vg_p256_verify_mixed_add:
 	orr x16, x10, x10
 	orr x17, x11, x11
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -2081,7 +2040,6 @@ vg_p256_verify_mixed_add:
 	ldr x16, [x0, #592]
 	ldr x17, [x0, #600]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -2399,7 +2357,6 @@ vg_p256_verify_mixed_add:
 	orr x16, x10, x10
 	orr x17, x11, x11
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0

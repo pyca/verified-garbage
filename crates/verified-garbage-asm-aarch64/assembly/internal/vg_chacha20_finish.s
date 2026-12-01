@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_chachapoly_finish.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_chacha20_finish.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_chachapoly_finish:
+vg_chacha20_finish:
 	add x1, x26, #0
 	add x2, x19, #0
 	add x3, x20, #0

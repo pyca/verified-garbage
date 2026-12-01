@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Bignum.AArch64.MulFixedCall
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightMont
@@ -37,6 +38,11 @@ open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64
 
 def Mont.calledProductEight : Mont where
   mm := VG.Impl.Bignum.AArch64.MulFixedCall.mm
+  noV28 o a b := by
+    unfold VG.Impl.Bignum.AArch64.MulFixedCall.mm VG.Impl.Bignum.AArch64.SquareCall.call
+    split
+    · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Mont.productEight.noV28 o a b, by kernel_rfl⟩⟩
+    · exact Mont.productEight.noV28 o a b
   ok := by
     intro s B Z w minv hg hz hw hw' o a b ho ha hb d1 d2 d3 d4 d5 d6 hi hv
     unfold VG.Impl.Bignum.AArch64.MulFixedCall.mm

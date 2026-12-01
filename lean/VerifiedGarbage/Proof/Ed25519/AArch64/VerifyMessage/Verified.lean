@@ -1588,7 +1588,7 @@ theorem verify_side (v : Whole.Backend) :
 /-- `vg_ed25519_verify` over `v` as emitted, cleanup included. -/
 theorem verifyMessage_scrubbed (v : Whole.Backend) :
     VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.VerifyMessage.Fn.verify v.impl) (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) 352) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ed25519.verifyApi)
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ed25519.verifyApi)
     { suffix := v.suffix
       code := Impl.Ed25519.AArch64.VerifyMessage.code v.code v.suffix
       verified := verifyMessage_verified v } _ Proof.Ed25519.AArch64.Scrub.verifyOk (verify_side v)

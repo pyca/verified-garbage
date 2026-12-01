@@ -66,8 +66,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str x1, [x0, #528]
 	movz x1, #26809, lsl #0
 	movk x1, #34168, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #536]
 	movz x1, #65039, lsl #0
 	movk x1, #51759, lsl #16
@@ -86,8 +84,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str x1, [x0, #560]
 	movz x1, #33264, lsl #0
 	movk x1, #41758, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #568]
 	movz x1, #25335, lsl #0
 	movk x1, #8373, lsl #16
@@ -106,8 +102,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str x1, [x0, #592]
 	movz x1, #1553, lsl #0
 	movk x1, #31030, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #600]
 	movz x7, #0, lsl #0
 	str x7, [x0, #1760]
@@ -176,8 +170,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	mov v3.d[0], x6
 	movz x6, #1553, lsl #0
 	movk x6, #31030, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	mov v3.d[1], x6
 	movz x17, #32, lsl #0
 22:
@@ -229,8 +221,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str x6, [x0, #784]
 	movz x6, #1553, lsl #0
 	movk x6, #31030, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #792]
 	movz x7, #0, lsl #0
@@ -309,8 +299,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str x1, [x0, #1040]
 	movz x1, #44840, lsl #0
 	movk x1, #6637, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #1048]
 	mov v31.d[1], x30
 	mov v31.d[0], x21
@@ -1157,8 +1145,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str x1, [x0, #2648]
 	movz x1, #35312, lsl #0
 	movk x1, #22677, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #2656]
 	movz x1, #49409, lsl #0
 	movk x1, #57673, lsl #16
@@ -1344,8 +1330,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str x1, [x0, #2648]
 	movz x1, #44324, lsl #0
 	movk x1, #35295, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #2656]
 	movz x1, #14241, lsl #0
 	movk x1, #27899, lsl #16
