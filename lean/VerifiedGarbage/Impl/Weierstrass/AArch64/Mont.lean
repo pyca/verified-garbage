@@ -231,7 +231,7 @@ def ptrsG : List Instr := [.add .x roG .x0 .x1, .add .x raG .x0 .x2, .add .x rbG
 
 /-- The modulus's words into the working space at `moAt n`, through `x1`. -/
 def setMod (n m : Nat) : List Instr :=
-  (List.range n).flatMap fun j => const64 .x1 (BitVec.ofNat 64 (m >>> (64 * j))) ++ [st .x1 (moAt n + 8 * j)]
+  (List.range n).flatMap (constStep (moAt n) m)
 
 /-- The general form: the registers saved, the pointers, the modulus, the
 inline product, the registers restored. -/

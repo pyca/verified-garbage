@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Mont.AArch64.Chain
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Mont.AArch64.Blocks
 
 /-!
 # Calls of the Montgomery products, on AArch64
@@ -223,8 +224,8 @@ theorem mulCall_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
 /-! ## A product through registers (`mulRegsCall`) -/
 
 theorem const64_novec (r : Reg) (v : BitVec 64) : ∀ i ∈ const64 r v, vdstOf i = none := by
-  simp only [const64, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨rfl, rfl, rfl, rfl⟩
+  intro i hi
+  obtain ⟨a, k, rfl⟩ | ⟨a, k, rfl⟩ := const64_cases r v i hi <;> rfl
 
 theorem piece_novec (rm x : Reg) (p : Piece) : ∀ i ∈ p.code rm x, vdstOf i = none := by
   have fetch : ∀ s : Src, ∀ i ∈ s.fetch rm, vdstOf i = none := fun s i hi => by
