@@ -132,9 +132,8 @@ def select : List Instr :=
 /-- `x` and `y` into Montgomery's form, the check that the point is on the
 curve, and the point the window method multiplies. -/
 def onCurve : Prog isa :=
-  blocks ([Mont.AArch64.mul c.MP' (c.sl QXM) (c.sl E) (c.sl R2P),
-    Mont.AArch64.mul c.MP' (c.sl QYM) (c.sl QY) (c.sl R2P)] ++
-    (curveOps c).map (opCode c.MP') ++ [checkZero c (c.sl W1) ++ select c])
+  .seq (.seq (mulOnce c.MP' (c.sl QXM) (c.sl E) (c.sl R2P)) (mulOnce c.MP' (c.sl QYM) (c.sl QY) (c.sl R2P))) <|
+  .seq (.seq (fprogOnce c.MP' (curveOps c)) (.block (checkZero c (c.sl W1)))) (.block (select c))
 
 /-- The checks of `x < p` and `y < p`, then `onCurve`: what
 `vg_<curve>_check_point` runs (`Proof/Weierstrass/CheckPointContract.lean`). -/

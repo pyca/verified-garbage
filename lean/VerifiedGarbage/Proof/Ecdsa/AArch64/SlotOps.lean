@@ -3,6 +3,7 @@ public import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Unch
 import VerifiedGarbage.Proof.Weierstrass.AArch64.MontCall
+import VerifiedGarbage.Proof.Weierstrass.AArch64.Fprog
 import VerifiedGarbage.Proof.Framework.Taint
 
 /-!
@@ -61,6 +62,17 @@ theorem slMul_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base : A
     WP isa (.block (mul M (c.sl o) (c.sl a) (c.sl b))) s fun s' => OpKeep M base (c.sl o) s s' ∧
       sv c base s' o < m ∧ sv c base s' o * 2 ^ (64 * c.n) % m = sv c base s a * sv c base s b % m := by
   have := mul_ok hs hM hA (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_le c h7 ho)
+    (by rw [hMn]; exact sl_le c h7 ha) (by rw [hMn]; exact sl_le c h7 hb) (sl_mod8 c o) (sl_mod8 c a) (sl_mod8 c b) (by rw [hMn]; exact hB)
+  rw [hMn] at this
+  exact this
+
+/-- `[o] = [a] [b] R⁻¹ mod m`, on slots, in code that runs once. -/
+theorem slMulOnce_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base : Addr} {s : State}
+    (hs : Scr s base size) (hM : ModOkA M size m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o < 45)
+    (ha : a < 45) (hb : b < 45) (hB : sv c base s b < m) :
+    WP isa (mulOnce M (c.sl o) (c.sl a) (c.sl b)) s fun s' => OpKeep M base (c.sl o) s s' ∧
+      sv c base s' o < m ∧ sv c base s' o * 2 ^ (64 * c.n) % m = sv c base s a * sv c base s b % m := by
+  have := mulOnce_ok hs hM hA (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_le c h7 ho)
     (by rw [hMn]; exact sl_le c h7 ha) (by rw [hMn]; exact sl_le c h7 hb) (sl_mod8 c o) (sl_mod8 c a) (sl_mod8 c b) (by rw [hMn]; exact hB)
   rw [hMn] at this
   exact this
@@ -125,6 +137,6 @@ theorem slMulP_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
       · cases h
     exact VG.Proof.Weierstrass.AArch64.Mont.mulCall_ok (M := c.MP') hs hM hH htmp
       (sl_own_fn c h7 ho hoT) (sl_own_fn c h7 ha haT) (sl_own_fn c h7 hb hbT) hB
-  · exact slMul_ok (MP'_n c) h7 hs hM (MP'_A c) ho ha hb hB
+  · exact slMulOnce_ok (MP'_n c) h7 hs hM (MP'_A c) ho ha hb hB
 
 end VG.Proof.Ecdsa.AArch64

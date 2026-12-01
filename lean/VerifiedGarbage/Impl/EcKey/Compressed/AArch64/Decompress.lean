@@ -41,7 +41,7 @@ def rhsOps (c : Cfg) : List FOp :=
 
 /-- `x³ + a x + b`, for an `x` that may not be below `p`. -/
 def rhs (c : Cfg) : Prog isa :=
-  .seq (c.mulPP (c.sl QXM) (c.sl E) (c.sl R2P)) (fprogB c.MP' (rhsOps c))
+  .seq (c.mulPP (c.sl QXM) (c.sl E) (c.sl R2P)) (fprogB c.MP' (rhsOps c) true)
 
 /-- The modulus `p` as the root's power takes it: with its temporary area
 in the multiplication function's working space (`Mont.moAt`), so that its
@@ -123,7 +123,7 @@ def checkRootChecks (c : Cfg) : List Instr :=
   Ecdh.AArch64.Cfg.checkZero c (c.sl W3) ++ (parityMask c ++ (invertMask ++ c.andFlag))
 
 def checkRoot (c : Cfg) : Prog isa :=
-  .seq (fprogB c.MP' (checkRootOps c)) (.block (checkRootChecks c))
+  .seq (fprogB c.MP' (checkRootOps c) true) (.block (checkRootChecks c))
 
 def decompressFinish (c : Cfg) : List Instr := EcKey.AArch64.Cfg.finishWith c E QY
 

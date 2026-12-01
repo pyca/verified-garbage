@@ -448,7 +448,7 @@ theorem projectiveOps_run (hc : BaseCfgOk c) (e : Nat → Fe c.C) :
 theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
     (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ projectiveReads, sv c base s i < c.C.p) :
-    WP isa (fprogB c.MP' (projectiveOps c.sl)) s fun t =>
+    WP isa (fprogB c.MP' (projectiveOps c.sl) true) s fun t =>
       Scr t base size ∧ Unch base (slW c projectiveWrites) s.mem t.mem ∧
       sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
@@ -534,7 +534,7 @@ theorem projectiveConvert_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
   split
   · exact slMulP_ok hc hs hM (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) hB
-  · exact slMul_ok (MP'_n c) hc.n10 hs hM (MP'_A c) (by decide) (by decide) (by decide) hB
+  · exact slMulOnce_ok (MP'_n c) hc.n10 hs hM (MP'_A c) (by decide) (by decide) (by decide) hB
 
 /-- Prepare constants, convert `r`, and compute both differences. -/
 theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
@@ -542,7 +542,7 @@ theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
     (hrx : sv c base s RX < c.C.p) (hrz : sv c base s RZ < c.C.p) :
     WP isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.projectivePrepare c))
       (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveConvert c)
-        (fprogB c.MP' (projectiveOps c.sl)))) s fun t =>
+        (fprogB c.MP' (projectiveOps c.sl) true))) s fun t =>
       Scr t base size ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
       sv c base t MN = c.C.p - c.C.n ∧ sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =

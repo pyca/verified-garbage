@@ -559,33 +559,29 @@ private theorem prodPtrs_ok {n : Nat} (R : ProdRegs n) {o a b : Nat} (ho : o < 4
   rw [RegUpd.gpr_write_of_ne _ _ _ hr.2.2, RegUpd.gpr_write_of_ne _ _ _ hr.2.1,
     RegUpd.gpr_write_of_ne _ _ _ hr.1]
 
-/-- A call of the shared product. -/
-private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}
-    [NeZero m] {Sl : Nat → Prop} (hL : Lay (prodMod P.1 P.2.1 tmp) size Sl)
-    (hAl : Aligned (prodMod P.1 P.2.1 tmp) Sl) (hm : UnitMod m (2 ^ (64 * P.1))) {V : List Nat}
-    {E : Nat → Fin m} {s : State} (hI : Inv (prodMod P.1 P.2.1 tmp) base size m Sl V E s) {o a b : Nat}
-    (ho : o < 4096) (ha : a < 4096) (hb : b < 4096)
-    (hS : ∀ x ∈ (FOp.mul o a b).out :: (FOp.mul o a b).ins, Sl x) (hR : ∀ x ∈ (FOp.mul o a b).ins, x ∈ V) :
+/-- A call of the shared product, whatever its first factor. -/
+private theorem prodCallRaw_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}
+    {s : State} (hs₀ : Scr s base size) (hM : ModOkA (prodMod P.1 P.2.1 tmp) size m s.mem base)
+    (hA : ModA (prodMod P.1 P.2.1 tmp)) {o a b : Nat} (ho : o < 4096) (ha : a < 4096) (hb : b < 4096)
+    (lo : o + 8 * P.1 ≤ size) (la : a + 8 * P.1 ≤ size) (lb : b + 8 * P.1 ≤ size)
+    (hB : wordsVal s.mem base b P.1 < m) :
     WP isa (prodCall P o a b) s fun t => SharedKeep (prodMod P.1 P.2.1 tmp) base [o] s t ∧
-      Inv (prodMod P.1 P.2.1 tmp) base size m Sl (o :: V) ((FOp.mul o a b).run E) t := by
+      wordsVal t.mem base o P.1 < m ∧ wordsVal t.mem base o P.1 * 2 ^ (64 * P.1) % m =
+        wordsVal s.mem base a P.1 * wordsVal s.mem base b P.1 % m := by
   have R := prodRegs P hP
-  simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hS hR
-  have hsz : size ≤ 32768 := hI.scr.enc
-  have lo : o + 8 * P.1 ≤ size := hL.le o hS.1
-  have la : a + 8 * P.1 ≤ size := hL.le a hS.2.1
-  have lb : b + 8 * P.1 ≤ size := hL.le b hS.2.2
-  have hnw := hI.scr.nowrap
+  have hsz : size ≤ 32768 := hs₀.enc
+  have hnw := hs₀.nowrap
   unfold prodCall
   refine WP.seq (WP.mono (prodPtrs_ok R ho ha hb s) fun q ⟨qo, qa, qb, kq, qv⟩ => ?_)
-  rw [hI.scr.x0] at qo qa qb
+  rw [hs₀.x0] at qo qa qb
   have link : ∀ r ∈ [prodO P.1, prodA P.1, prodB P.1, Reg.x0], q.callEntry.gpr r = q.gpr r :=
     fun r hr => State.callEntry_gpr q (R.link r hr)
   have hx0 : Reg.x0 ∉ [prodO P.1, prodA P.1, prodB P.1] := fun h => R.x0 (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with h | h | h <;> simp [prodKept, ← h])
   have hs : Scr q.callEntry base size :=
-    ⟨(link .x0 (by simp)).trans ((kq.gpr _ hx0).trans hI.scr.x0), by
-      rw [State.callEntry_wr, kq.wr]; exact hI.scr.wr, hnw, hsz⟩
+    ⟨(link .x0 (by simp)).trans ((kq.gpr _ hx0).trans hs₀.x0), by
+      rw [State.callEntry_wr, kq.wr]; exact hs₀.wr, hnw, hsz⟩
   have hmem : q.callEntry.mem = s.mem := kq.mem
   have ptr : ∀ {d e : Nat}, d + 8 ≤ 8 * P.1 → e + 8 * P.1 ≤ size →
       InRegions (q.callEntry.rd ++ q.callEntry.wr) (off base e + BitVec.ofNat 64 d) 8 := fun {d e} hd he => by
@@ -597,7 +593,7 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
     ⟨(link _ (by simp)).trans qa, fun d hd => ptr hd la, by omega_using [la, hsz]⟩
   have hpb : Ptr q.callEntry (prodB P.1) (off base b) (8 * P.1) :=
     ⟨(link _ (by simp)).trans qb, fun d hd => ptr hd lb, by omega_using [lb, hsz]⟩
-  have n0 : 0 < P.1 := hI.mod.n0
+  have n0 : 0 < P.1 := hM.n0
   have hpo : PtrW q.callEntry (prodO P.1) (off base o) (8 * P.1) := by
     refine ⟨(link _ (by simp)).trans qo, fun d hd => ?_, by omega_using [lo, hsz], ?_⟩
     · show InRegions _ (off (off base o) d) 8
@@ -610,10 +606,10 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
       omega_using [hnw, lo]
   have ev : ∀ x, wordsVal q.callEntry.mem (off base x) 0 P.1 = wordsVal s.mem base x P.1 := fun x => by
     rw [Mont.wordsVal_off, Nat.add_zero, hmem]
-  obtain ⟨tr, t, et, kt, lt, eq⟩ := mulRegs_ok hs (M := prodMod P.1 P.2.1 tmp) (by rw [hmem]; exact hI.mod.toW) R.n10
-    hAl.mod hpa hpb hpo R.pa R.pb R.po rfl R.ms R.msn R.msd R.msa R.msb R.mso (o := 0) (a := 0) (b := 0) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using [])
+  obtain ⟨tr, t, et, kt, lt, eq⟩ := mulRegs_ok hs (M := prodMod P.1 P.2.1 tmp) (by rw [hmem]; exact hM.toW) R.n10
+    hA hpa hpb hpo R.pa R.pb R.po rfl R.ms R.msn R.msd R.msa R.msb R.mso (o := 0) (a := 0) (b := 0) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using [])
     (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using []) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using []) rfl rfl rfl
-    (by show wordsVal q.callEntry.mem (off base b) 0 P.1 < m; rw [ev]; exact hI.lt b hR.2)
+    (by show wordsVal q.callEntry.mem (off base b) 0 P.1 < m; rw [ev]; exact hB)
   have et : Exec isa (prodBody P) q.callEntry tr t := et
   have vec : ∀ r, t.v r = s.v r := fun r => by
     rw [Exec.vec (fun i hi => by rw [prodBody_novec hP i hi]; simp) et, State.callEntry_v, qv]
@@ -633,9 +629,7 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
   have rd : t.rd = s.rd := kt.rd.trans kq.rd
   have wr : t.wr = s.wr := kt.wr.trans kq.wr
   have sp : t.sp = s.sp := kt.sp.trans kq.sp
-  have x0 : t.gpr .x0 = s.gpr .x0 := by
-    rw [kt.gpr _ (x0_not_clob' _) R.ms.x0, link .x0 (by simp), kq.gpr _ hx0]
-  refine ⟨_, t, Exec.call (call_callEntry q) et ret, ⟨fun r hr hk => ?_, rd, wr, sp, fun x hx _ => ?_, vec _, vec _, vec _⟩, ?_⟩
+  refine ⟨_, t, Exec.call (call_callEntry q) et ret, ⟨fun r hr hk => ?_, rd, wr, sp, fun x hx _ => ?_, vec _, vec _, vec _⟩, lt, eq⟩
   · change r ∉ clob P.1 at hr
     change r ∉ (prodKept P.1).map Prod.fst at hk
     have hk' : r ≠ .x30 ∧ r ≠ prodO P.1 ∧ r ≠ prodA P.1 ∧ r ≠ prodB P.1 := by
@@ -646,12 +640,26 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
       exact ⟨fun h => hr (h ▸ (by simp [clob])), fun h => hr (h ▸ (by simp [clob])), hk'.1⟩),
       kq.gpr r (by simp [hk'.2.1, hk'.2.2.1, hk'.2.2.2])]
   · exact out x (hx o (List.mem_singleton_self _))
-  · have hup := hI.update (o := o) (s' := { s with mem := t.mem }) hL hS.1
-      ⟨fun _ _ => rfl, rfl, rfl, rfl, fun x hx _ => out x hx⟩ lt (v := E a * E b) (by
-        show toM m (2 ^ (64 * P.1)) (wordsVal t.mem base o P.1) = E a * E b
-        rw [← hI.val a hR.1, ← hI.val b hR.2]
-        exact toM_mul hm eq)
-    exact hup.of_same_mem ⟨x0.trans hI.scr.x0, wr ▸ hI.scr.wr, hnw, hsz⟩ rfl
+
+/-- A call of the shared product. -/
+private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}
+    [NeZero m] {Sl : Nat → Prop} (hL : Lay (prodMod P.1 P.2.1 tmp) size Sl)
+    (hAl : Aligned (prodMod P.1 P.2.1 tmp) Sl) (hm : UnitMod m (2 ^ (64 * P.1))) {V : List Nat}
+    {E : Nat → Fin m} {s : State} (hI : Inv (prodMod P.1 P.2.1 tmp) base size m Sl V E s) {o a b : Nat}
+    (ho : o < 4096) (ha : a < 4096) (hb : b < 4096)
+    (hS : ∀ x ∈ (FOp.mul o a b).out :: (FOp.mul o a b).ins, Sl x) (hR : ∀ x ∈ (FOp.mul o a b).ins, x ∈ V) :
+    WP isa (prodCall P o a b) s fun t => SharedKeep (prodMod P.1 P.2.1 tmp) base [o] s t ∧
+      Inv (prodMod P.1 P.2.1 tmp) base size m Sl (o :: V) ((FOp.mul o a b).run E) t := by
+  simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hS hR
+  refine WP.mono (prodCallRaw_ok hP hI.scr hI.mod hAl.mod ho ha hb (hL.le o hS.1) (hL.le a hS.2.1) (hL.le b hS.2.2)
+    (hI.lt b hR.2)) fun t ⟨k, lt, eq⟩ => ⟨k, ?_⟩
+  have hup := hI.update (o := o) (s' := { s with mem := t.mem }) hL hS.1
+    ⟨fun _ _ => rfl, rfl, rfl, rfl, fun x hx ht => k.mem x (fun w hw => List.mem_singleton.mp hw ▸ hx) ht⟩ lt (v := E a * E b) (by
+      show toM m (2 ^ (64 * P.1)) (wordsVal t.mem base o P.1) = E a * E b
+      rw [← hI.val a hR.1, ← hI.val b hR.2]
+      exact toM_mul hm eq)
+  exact hup.of_same_mem ⟨(k.gpr _ (x0_not_clob' _) (prodRegs P hP).x0).trans hI.scr.x0, k.wr ▸ hI.scr.wr,
+    hI.scr.nowrap, hI.scr.enc⟩ rfl
 
 /-- One operation of a shared program. -/
 private theorem opShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}
@@ -705,25 +713,21 @@ private theorem progsShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields
     exact WP.mono (progsShared_ok hP hL hAl hm (op' :: ops) I₁ hlt₂
       (fun q h => hS q (List.mem_cons_of_mem _ h)) hR.2) fun s₂ ⟨k₂, I₂⟩ => ⟨k₁.trans k₂, I₂⟩
 
-/-- A shared program keeps what the program inline does. -/
-private theorem fprogShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}
-    [NeZero m] {Sl : Nat → Prop} (hL : Lay (prodMod P.1 P.2.1 tmp) size Sl)
-    (hAl : Aligned (prodMod P.1 P.2.1 tmp) Sl) (hm : UnitMod m (2 ^ (64 * P.1))) {ops : List FOp} {V : List Nat}
-    {E : Nat → Fin m} {s : State} (hI : Inv (prodMod P.1 P.2.1 tmp) base size m Sl V E s)
-    (hlt : prodSlots ops = true) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) (hR : readsOk ops V = true) :
-    WP isa (fprogShared P (prodMod P.1 P.2.1 tmp) ops) s fun t =>
-      ProgKeep (prodMod P.1 P.2.1 tmp) base (ops.map FOp.out) s t ∧
-      Inv (prodMod P.1 P.2.1 tmp) base size m Sl (validAfter ops V) (runOps ops E) t := by
+/-- A shared program's calls between keeping `prodKept`'s registers in lanes and restoring them. -/
+private theorem kept_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr}
+    {size : Nat} {W : List Nat} {body : Prog isa} {s : State} {Q : Mem → Prop} (hs : Scr s base size)
+    (h : ∀ a, Scr a base size → a.mem = s.mem → WP isa body a fun t =>
+      SharedKeep (prodMod P.1 P.2.1 tmp) base W a t ∧ Q t.mem) :
+    WP isa (.seq (.block ((prodKept P.1).map fun k => .vop (.ins .d2 k.2.1 k.2.2 k.1))) (.seq body
+      (.block ((prodKept P.1).map fun k => .umov .x k.1 k.2.1 k.2.2)))) s fun z =>
+      ProgKeep (prodMod P.1 P.2.1 tmp) base W s z ∧ Q z.mem := by
   have R := prodRegs P hP
   refine WP.seq (WP.mono (insOf_ok (prodKept P.1) s R.lane R.lanes)
     fun a ⟨ag, am, ard, awr, asp, alane, _⟩ => ?_)
-  have ia := hI.of_same_mem ⟨(congrFun ag _).trans hI.scr.x0, awr ▸ hI.scr.wr, hI.scr.nowrap, hI.scr.enc⟩ am
-  refine WP.seq (WP.mono (progsShared_ok hP hL hAl hm ops ia hlt hS hR) fun t ⟨kt, it⟩ => ?_)
+  refine WP.seq (WP.mono (h a ⟨(congrFun ag _).trans hs.x0, awr ▸ hs.wr, hs.nowrap, hs.enc⟩ am) fun t ⟨kt, it⟩ => ?_)
   refine WP.mono (umovOf_ok (prodKept P.1) t R.lane R.regs) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
-  have x0 : z.gpr .x0 = t.gpr .x0 := zg _ R.x0
   refine ⟨⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp),
-    fun x hx ht => by rw [zm, kt.mem x hx ht, am]⟩,
-    it.of_same_mem ⟨x0.trans it.scr.x0, zwr ▸ it.scr.wr, it.scr.nowrap, it.scr.enc⟩ zm⟩
+    fun x hx ht => by rw [zm, kt.mem x hx ht, am]⟩, zm ▸ it⟩
   by_cases hk : r ∈ (prodKept P.1).map Prod.fst
   · obtain ⟨k, hkk, rfl⟩ := List.mem_map.mp hk
     have hv : t.v k.2.1 = a.v k.2.1 := by
@@ -740,6 +744,21 @@ private theorem fprogShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields
     rw [zl k hkk, laneOf, hv]
     exact alane k hkk
   · rw [zg r hk, kt.gpr r hr hk, ag]
+
+/-- A shared program keeps what the program inline does. -/
+private theorem fprogShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}
+    [NeZero m] {Sl : Nat → Prop} (hL : Lay (prodMod P.1 P.2.1 tmp) size Sl)
+    (hAl : Aligned (prodMod P.1 P.2.1 tmp) Sl) (hm : UnitMod m (2 ^ (64 * P.1))) {ops : List FOp} {V : List Nat}
+    {E : Nat → Fin m} {s : State} (hI : Inv (prodMod P.1 P.2.1 tmp) base size m Sl V E s)
+    (hlt : prodSlots ops = true) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) (hR : readsOk ops V = true) :
+    WP isa (fprogShared P (prodMod P.1 P.2.1 tmp) ops) s fun t =>
+      ProgKeep (prodMod P.1 P.2.1 tmp) base (ops.map FOp.out) s t ∧
+      Inv (prodMod P.1 P.2.1 tmp) base size m Sl (validAfter ops V) (runOps ops E) t := by
+  refine WP.mono (kept_ok hP (tmp := tmp) (W := ops.map FOp.out) hI.scr
+    (Q := fun m' => Inv (prodMod P.1 P.2.1 tmp) base size m Sl (validAfter ops V) (runOps ops E) { s with mem := m' })
+    fun a as am => WP.mono (progsShared_ok hP hL hAl hm ops (hI.of_same_mem as am) hlt hS hR) fun t ⟨kt, it⟩ =>
+      ⟨kt, it.of_same_mem ⟨hI.scr.x0, hI.scr.wr, hI.scr.nowrap, hI.scr.enc⟩ rfl⟩) fun z ⟨k, i⟩ =>
+    ⟨k, i.of_same_mem (k.scr hI.scr) rfl⟩
 
 /-- A field program, a call for each product modulo a modulus whose products
 are calls, and for each product of a shared program. -/
@@ -762,6 +781,57 @@ theorem fprogB_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero 
         exact fprogShared_ok hP hL hAl hm hI hlt hS hR
       · exact progs_ok hL hAl hm ops hI hS hLo hR
     · exact progs_ok hL hAl hm ops hI hS hLo hR
+
+private theorem blocks_eq_wp : ∀ (ls : List (List Instr)) {s : State} {Q : State → Prop},
+    WP isa (.block ls.flatten) s Q → WP isa (blocks ls) s Q
+  | [], _, _, h => h
+  | [b], _, _, h => by simpa [blocks] using h
+  | b :: c :: bs, s, Q, h => by
+    rw [List.flatten_cons, WP.block_append_iff] at h
+    exact WP.seq (WP.mono h fun _ h' => blocks_eq_wp (c :: bs) h')
+
+/-- A field program of code that runs once. -/
+theorem fprogOnce_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp) {V : List Nat} {E : Nat → Fin m} {s : State}
+    (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) (hR : readsOk ops V = true) :
+    WP isa (fprogOnce M ops) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
+  have inline := blocks_eq_wp (ops.map (opCode M)) (by
+    rw [← List.flatMap_def]; exact fprog_ok hL hAl hm ops hI hS hR)
+  unfold fprogOnce
+  split
+  · rename_i P h
+    obtain ⟨hP, t, rfl⟩ := prodField_eq h
+    split
+    · rename_i hlt
+      exact fprogShared_ok hP hL hAl hm hI hlt hS hR
+    · exact inline
+  · exact inline
+
+/-- A product of code that runs once. -/
+theorem mulOnce_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+    (hM : ModOkA M size m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o + 8 * M.n ≤ size)
+    (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
+    (hb8 : b % 8 = 0) (hB : wordsVal s.mem base b M.n < m) :
+    WP isa (mulOnce M o a b) s fun s' => OpKeep M base o s s' ∧
+      wordsVal s'.mem base o M.n < m ∧
+      wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m =
+        wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
+  unfold mulOnce
+  split
+  · rename_i P h
+    obtain ⟨hP, t, rfl⟩ := prodField_eq h
+    split
+    · rename_i hlt
+      simp only [prodSlots, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq] at hlt
+      refine WP.mono (kept_ok hP (tmp := t) (W := [o]) (body := prodCall P o a b) hs
+        (Q := fun m' => wordsVal m' base o P.1 < m ∧ wordsVal m' base o P.1 * 2 ^ (64 * P.1) % m =
+          wordsVal s.mem base a P.1 * wordsVal s.mem base b P.1 % m) fun q qs qm => ?_) fun z ⟨k, lt, eq⟩ =>
+        ⟨⟨k.gpr, k.rd, k.wr, k.sp, fun x hx ht => k.mem x (fun w hw => List.mem_singleton.mp hw ▸ hx) ht⟩, lt, eq⟩
+      rw [← qm]
+      exact prodCallRaw_ok hP qs (qm ▸ hM) hA hlt.1.1 hlt.1.2 hlt.2 ho ha hb (qm ▸ hB)
+    · exact mul_ok hs hM hA ho ha hb ho8 ha8 hb8 hB
+  · exact mul_ok hs hM hA ho ha hb ho8 ha8 hb8 hB
 
 /-! ## The complete addition -/
 

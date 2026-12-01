@@ -992,7 +992,7 @@ theorem checkPoly_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) :
     WP isa (Impl.Weierstrass.AArch64.fprogB c.MP'
-      (Impl.EcKey.Compressed.AArch64.checkRootOps c)) s (CheckPolyPost c base s) := by
+      (Impl.EcKey.Compressed.AArch64.checkRootOps c) true) s (CheckPolyPost c base s) := by
   have h7 := hc.n10
   obtain hL : Lay c.MP' size (· ∈ checkSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain hAl : Aligned c.MP' (· ∈ checkSlots.map c.sl) := ⟨fun x hx => by
@@ -1081,7 +1081,7 @@ theorem checkRoot_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   obtain hY := sl_le c h7 (i := QY) (by decide)
   obtain hD := sl_le c h7 (i := D) (by decide)
   change WP isa (.seq
-    (Impl.Weierstrass.AArch64.fprogB c.MP' (Impl.EcKey.Compressed.AArch64.checkRootOps c))
+    (Impl.Weierstrass.AArch64.fprogB c.MP' (Impl.EcKey.Compressed.AArch64.checkRootOps c) true)
     (.block (Impl.EcKey.Compressed.AArch64.checkRootChecks c))) s _
   refine WP.seq (WP.mono (checkPoly_ok hc hs hM hy hr hr2) fun s₁ I => ?_)
   obtain flag₁ : word s₁.mem base (c.sl FLAG) = mask P := by
@@ -1444,7 +1444,7 @@ theorem rhs_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   change WP isa (.seq (c.mulPP (c.sl QXM) (c.sl E) (c.sl R2P))
-    (VG.Impl.Weierstrass.AArch64.fprogB c.MP' (rhsTail.map (FOp.rename c.sl)))) s _
+    (VG.Impl.Weierstrass.AArch64.fprogB c.MP' (rhsTail.map (FOp.rename c.sl)) true)) s _
   refine WP.seq (WP.mono (slMulP_ok hc hs hM (o := QXM) (a := E) (b := R2P)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by rw [hr2]; exact Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])))
