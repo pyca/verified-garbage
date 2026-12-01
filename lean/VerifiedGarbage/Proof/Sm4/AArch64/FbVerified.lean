@@ -218,9 +218,9 @@ theorem ofb_verified :
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' ofb_keeps_x30 (ofb_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Proof.Sm4.fbScratchContract, Proof.Sm4.fbScratchSig, Spec.Sm4.ofbSig, Proof.Sm4.ofbPost,
       ofbAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots, tableEnd, tableSlot] [fbSat] using fbSat)
 
@@ -229,9 +229,9 @@ theorem cfbEncrypt_verified :
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' cfbEncrypt_keeps_x30 (cfbEncrypt_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Proof.Sm4.fbScratchContract, Proof.Sm4.fbScratchSig, Spec.Sm4.ofbSig, Proof.Sm4.cfbEncPost,
       cfbEncAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots, tableEnd, tableSlot] [fbSat] using fbSat)
 
@@ -240,9 +240,9 @@ theorem cfbDecrypt_verified :
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' cfbDecrypt_keeps_x30 (cfbDecrypt_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Proof.Sm4.fbScratchContract, Proof.Sm4.fbScratchSig, Spec.Sm4.ofbSig, Proof.Sm4.cfbDecPost,
       cfbDecAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots, tableEnd, tableSlot] [fbSat] using fbSat)
 
