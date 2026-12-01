@@ -43,225 +43,61 @@ vg_sm4_prepare_keys:
 	movz x3, #32, lsl #0
 22:
 	ldr w6, [x0, #0]
-	add x7, x6, #0
-	add x8, x6, #0
-	add x9, x6, #0
-	add x10, x6, #0
-	add x11, x6, #0
-	add x12, x6, #0
-	add x13, x6, #0
-	movz x14, #0, lsl #0
-	movk x14, #65535, lsl #16
-	movz x15, #65280, lsl #0
-	movk x15, #65280, lsl #32
-	movz x16, #255, lsl #0
-	movk x16, #255, lsl #16
-	movk x16, #255, lsl #32
-	movk x16, #255, lsl #48
-	movz x17, #21845, lsl #0
-	movk x17, #21845, lsl #16
-	movk x17, #21845, lsl #32
-	movk x17, #21845, lsl #48
-	movz x19, #13107, lsl #0
-	movk x19, #13107, lsl #16
-	movk x19, #13107, lsl #32
-	movk x19, #13107, lsl #48
-	movz x20, #3855, lsl #0
-	movk x20, #3855, lsl #16
-	movk x20, #3855, lsl #32
-	movk x20, #3855, lsl #48
-	eor x21, x6, x6, ror #16
-	and x21, x21, x14
-	eor x6, x6, x21
-	eor x6, x6, x21, ror #48
-	eor x21, x7, x7, ror #16
-	and x21, x21, x14
-	eor x7, x7, x21
-	eor x7, x7, x21, ror #48
-	eor x21, x8, x8, ror #16
-	and x21, x21, x14
-	eor x8, x8, x21
-	eor x8, x8, x21, ror #48
-	eor x21, x9, x9, ror #16
-	and x21, x21, x14
-	eor x9, x9, x21
-	eor x9, x9, x21, ror #48
-	eor x21, x10, x10, ror #16
-	and x21, x21, x14
-	eor x10, x10, x21
-	eor x10, x10, x21, ror #48
-	eor x21, x11, x11, ror #16
-	and x21, x21, x14
-	eor x11, x11, x21
-	eor x11, x11, x21, ror #48
-	eor x21, x12, x12, ror #16
-	and x21, x21, x14
-	eor x12, x12, x21
-	eor x12, x12, x21, ror #48
-	eor x21, x13, x13, ror #16
-	and x21, x21, x14
-	eor x13, x13, x21
-	eor x13, x13, x21, ror #48
-	eor x21, x6, x6, ror #8
-	and x21, x21, x15
-	eor x6, x6, x21
-	eor x6, x6, x21, ror #56
-	eor x21, x7, x7, ror #8
-	and x21, x21, x15
-	eor x7, x7, x21
-	eor x7, x7, x21, ror #56
-	eor x21, x8, x8, ror #8
-	and x21, x21, x15
-	eor x8, x8, x21
-	eor x8, x8, x21, ror #56
-	eor x21, x9, x9, ror #8
-	and x21, x21, x15
-	eor x9, x9, x21
-	eor x9, x9, x21, ror #56
-	eor x21, x10, x10, ror #8
-	and x21, x21, x15
-	eor x10, x10, x21
-	eor x10, x10, x21, ror #56
-	eor x21, x11, x11, ror #8
-	and x21, x21, x15
-	eor x11, x11, x21
-	eor x11, x11, x21, ror #56
-	eor x21, x12, x12, ror #8
-	and x21, x21, x15
-	eor x12, x12, x21
-	eor x12, x12, x21, ror #56
-	eor x21, x13, x13, ror #8
-	and x21, x21, x15
-	eor x13, x13, x21
-	eor x13, x13, x21, ror #56
-	eor x21, x10, x6, ror #4
-	and x21, x21, x20
-	eor x10, x10, x21
-	eor x6, x6, x21, ror #60
-	eor x21, x11, x7, ror #4
-	and x21, x21, x20
-	eor x11, x11, x21
-	eor x7, x7, x21, ror #60
-	eor x21, x12, x8, ror #4
-	and x21, x21, x20
-	eor x12, x12, x21
-	eor x8, x8, x21, ror #60
-	eor x21, x13, x9, ror #4
-	and x21, x21, x20
-	eor x13, x13, x21
-	eor x9, x9, x21, ror #60
-	eor x21, x8, x6, ror #2
-	and x21, x21, x19
-	eor x8, x8, x21
-	eor x6, x6, x21, ror #62
-	eor x21, x9, x7, ror #2
-	and x21, x21, x19
-	eor x9, x9, x21
-	eor x7, x7, x21, ror #62
-	eor x21, x12, x10, ror #2
-	and x21, x21, x19
-	eor x12, x12, x21
-	eor x10, x10, x21, ror #62
-	eor x21, x13, x11, ror #2
-	and x21, x21, x19
-	eor x13, x13, x21
-	eor x11, x11, x21, ror #62
-	eor x21, x7, x6, ror #1
-	and x21, x21, x17
-	eor x7, x7, x21
-	eor x6, x6, x21, ror #63
-	eor x21, x9, x8, ror #1
-	and x21, x21, x17
-	eor x9, x9, x21
-	eor x8, x8, x21, ror #63
-	eor x21, x11, x10, ror #1
-	and x21, x21, x17
-	eor x11, x11, x21
-	eor x10, x10, x21, ror #63
-	eor x21, x13, x12, ror #1
-	and x21, x21, x17
-	eor x13, x13, x21
-	eor x12, x12, x21, ror #63
-	ldr x23, [x5, #384]
-	and x6, x6, x23
-	ror x21, x6, #56
-	eor x6, x6, x21
-	ror x6, x6, #32
-	ldr x23, [x5, #400]
-	eor x21, x6, x6, ror #16
-	and x21, x21, x23
-	eor x6, x6, x21
-	eor x6, x6, x21, ror #48
-	ldr x23, [x5, #384]
-	and x7, x7, x23
-	ror x21, x7, #56
-	eor x7, x7, x21
-	ror x7, x7, #32
-	ldr x23, [x5, #400]
-	eor x21, x7, x7, ror #16
-	and x21, x21, x23
-	eor x7, x7, x21
-	eor x7, x7, x21, ror #48
-	ldr x23, [x5, #384]
-	and x8, x8, x23
-	ror x21, x8, #56
-	eor x8, x8, x21
-	ror x8, x8, #32
-	ldr x23, [x5, #400]
-	eor x21, x8, x8, ror #16
-	and x21, x21, x23
-	eor x8, x8, x21
-	eor x8, x8, x21, ror #48
-	ldr x23, [x5, #384]
-	and x9, x9, x23
-	ror x21, x9, #56
-	eor x9, x9, x21
-	ror x9, x9, #32
-	ldr x23, [x5, #400]
-	eor x21, x9, x9, ror #16
-	and x21, x21, x23
-	eor x9, x9, x21
-	eor x9, x9, x21, ror #48
-	ldr x23, [x5, #384]
-	and x10, x10, x23
-	ror x21, x10, #56
-	eor x10, x10, x21
-	ror x10, x10, #32
-	ldr x23, [x5, #400]
-	eor x21, x10, x10, ror #16
-	and x21, x21, x23
-	eor x10, x10, x21
-	eor x10, x10, x21, ror #48
-	ldr x23, [x5, #384]
-	and x11, x11, x23
-	ror x21, x11, #56
-	eor x11, x11, x21
-	ror x11, x11, #32
-	ldr x23, [x5, #400]
-	eor x21, x11, x11, ror #16
-	and x21, x21, x23
-	eor x11, x11, x21
-	eor x11, x11, x21, ror #48
-	ldr x23, [x5, #384]
-	and x12, x12, x23
-	ror x21, x12, #56
-	eor x12, x12, x21
-	ror x12, x12, #32
-	ldr x23, [x5, #400]
-	eor x21, x12, x12, ror #16
-	and x21, x21, x23
-	eor x12, x12, x21
-	eor x12, x12, x21, ror #48
-	ldr x23, [x5, #384]
-	and x13, x13, x23
-	ror x21, x13, #56
-	eor x13, x13, x21
-	ror x13, x13, #32
-	ldr x23, [x5, #400]
-	eor x21, x13, x13, ror #16
-	and x21, x21, x23
-	eor x13, x13, x21
-	eor x13, x13, x21, ror #48
+	movz x22, #255, lsl #0
+	and x21, x22, x6, ror #24
+	movz x22, #255, lsl #16
+	and x23, x22, x6, ror #0
+	eor x21, x21, x23
+	movz x22, #255, lsl #32
+	and x23, x22, x6, ror #40
+	eor x21, x21, x23
+	movz x22, #255, lsl #48
+	and x23, x22, x6, ror #16
+	eor x13, x21, x23
+	movz x22, #1, lsl #0
+	movk x22, #1, lsl #16
+	movk x22, #1, lsl #32
+	movk x22, #1, lsl #48
+	and x6, x22, x13, ror #0
+	eor x6, x6, x6, ror #63
+	eor x6, x6, x6, ror #62
+	eor x6, x6, x6, ror #60
+	eor x6, x6, x6, ror #56
+	and x7, x22, x13, ror #1
+	eor x7, x7, x7, ror #63
+	eor x7, x7, x7, ror #62
+	eor x7, x7, x7, ror #60
+	eor x7, x7, x7, ror #56
+	and x8, x22, x13, ror #2
+	eor x8, x8, x8, ror #63
+	eor x8, x8, x8, ror #62
+	eor x8, x8, x8, ror #60
+	eor x8, x8, x8, ror #56
+	and x9, x22, x13, ror #3
+	eor x9, x9, x9, ror #63
+	eor x9, x9, x9, ror #62
+	eor x9, x9, x9, ror #60
+	eor x9, x9, x9, ror #56
+	and x10, x22, x13, ror #4
+	eor x10, x10, x10, ror #63
+	eor x10, x10, x10, ror #62
+	eor x10, x10, x10, ror #60
+	eor x10, x10, x10, ror #56
+	and x11, x22, x13, ror #5
+	eor x11, x11, x11, ror #63
+	eor x11, x11, x11, ror #62
+	eor x11, x11, x11, ror #60
+	eor x11, x11, x11, ror #56
+	and x12, x22, x13, ror #6
+	eor x12, x12, x12, ror #63
+	eor x12, x12, x12, ror #62
+	eor x12, x12, x12, ror #60
+	eor x12, x12, x12, ror #56
+	and x13, x22, x13, ror #7
+	eor x13, x13, x13, ror #63
+	eor x13, x13, x13, ror #62
+	eor x13, x13, x13, ror #60
+	eor x13, x13, x13, ror #56
 	str x6, [x4, #0]
 	str x7, [x4, #8]
 	str x8, [x4, #16]
