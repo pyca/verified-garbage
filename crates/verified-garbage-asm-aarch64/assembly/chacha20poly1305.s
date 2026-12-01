@@ -1113,57 +1113,6 @@ vg_chacha20_poly1305_seal_sve2:
 	ldr x30, [x21, #616]
 	ldr x6, [x21, #624]
 	ldr x21, [x21, #576]
-	movz x17, #0, lsl #0
-	add x16, sp, #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #512
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1280
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -1968,57 +1917,6 @@ vg_chacha20_poly1305_open_sve2:
 	mov v15.d[1], x30
 	bl {vg_chacha20_poly1305_open_core_sve2}
 	umov x30, v15.d[1]
-	movz x17, #0, lsl #0
-	add x16, sp, #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #512
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1312
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -2064,6 +1962,7 @@ vg_chacha20_poly1305_open_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
@@ -2097,57 +1996,6 @@ vg_chacha20_poly1305_open_to_sve2:
 	mov v15.d[1], x30
 	bl {vg_chacha20_poly1305_open_core_sve2}
 	umov x30, v15.d[1]
-	movz x17, #0, lsl #0
-	add x16, sp, #16
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #528
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1328
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -2193,6 +2041,7 @@ vg_chacha20_poly1305_open_to_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328
@@ -3452,57 +3301,6 @@ vg_chacha20_poly1305_seal_neon:
 	ldr x30, [x21, #616]
 	ldr x6, [x21, #624]
 	ldr x21, [x21, #576]
-	movz x17, #0, lsl #0
-	add x16, sp, #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #512
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1280
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -4355,57 +4153,6 @@ vg_chacha20_poly1305_open_neon:
 	mov v15.d[1], x30
 	bl {vg_chacha20_poly1305_open_core_neon}
 	umov x30, v15.d[1]
-	movz x17, #0, lsl #0
-	add x16, sp, #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #512
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1312
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -4451,6 +4198,7 @@ vg_chacha20_poly1305_open_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
@@ -4484,57 +4232,6 @@ vg_chacha20_poly1305_open_to_neon:
 	mov v15.d[1], x30
 	bl {vg_chacha20_poly1305_open_core_neon}
 	umov x30, v15.d[1]
-	movz x17, #0, lsl #0
-	add x16, sp, #16
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #528
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1328
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -4580,6 +4277,7 @@ vg_chacha20_poly1305_open_to_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328
@@ -5609,57 +5307,6 @@ vg_chacha20_poly1305_seal:
 	ldr x30, [x21, #616]
 	ldr x6, [x21, #624]
 	ldr x21, [x21, #576]
-	movz x17, #0, lsl #0
-	add x16, sp, #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #512
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1280
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -5725,57 +5372,6 @@ vg_chacha20_poly1305_open:
 	mov v15.d[1], x30
 	bl {vg_chacha20_poly1305_open_core}
 	umov x30, v15.d[1]
-	movz x17, #0, lsl #0
-	add x16, sp, #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #512
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1312
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -5821,6 +5417,7 @@ vg_chacha20_poly1305_open:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1312
@@ -5854,57 +5451,6 @@ vg_chacha20_poly1305_open_to:
 	mov v15.d[1], x30
 	bl {vg_chacha20_poly1305_open_core}
 	umov x30, v15.d[1]
-	movz x17, #0, lsl #0
-	add x16, sp, #16
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
-	stp x17, x17, [x16, #256]
-	stp x17, x17, [x16, #272]
-	stp x17, x17, [x16, #288]
-	stp x17, x17, [x16, #304]
-	stp x17, x17, [x16, #320]
-	stp x17, x17, [x16, #336]
-	stp x17, x17, [x16, #352]
-	stp x17, x17, [x16, #368]
-	stp x17, x17, [x16, #384]
-	stp x17, x17, [x16, #400]
-	stp x17, x17, [x16, #416]
-	stp x17, x17, [x16, #432]
-	stp x17, x17, [x16, #448]
-	stp x17, x17, [x16, #464]
-	stp x17, x17, [x16, #480]
-	stp x17, x17, [x16, #496]
-	add x16, sp, #528
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
-	stp x17, x17, [x16, #192]
-	stp x17, x17, [x16, #208]
-	stp x17, x17, [x16, #224]
-	stp x17, x17, [x16, #240]
 	add sp, sp, #1328
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -5950,6 +5496,7 @@ vg_chacha20_poly1305_open_to:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
 	sub sp, sp, #1328

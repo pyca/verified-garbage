@@ -4,10 +4,12 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64
 public import VerifiedGarbage.Spec.Secp256k1
 public import VerifiedGarbage.Spec.BrainpoolP224r1
 public import VerifiedGarbage.Spec.BrainpoolP256r1
+public import VerifiedGarbage.Spec.BrainpoolP384r1
+public import VerifiedGarbage.Spec.BrainpoolP512r1
 public import VerifiedGarbage.Spec.P192
 
-/-! General complete addition for the public joint verification loops. The
-five-word curve shares this large kernel across table setup and both doublings. -/
+/-! General complete addition for the public joint verification loops, which
+share this large kernel across table setup, both doublings and the addition. -/
 
 @[expose] public section
 namespace VG.Impl.Ecdsa.Verify.AArch64.GeneralSum
@@ -28,6 +30,8 @@ def sharedName (c : Ecdsa.AArch64.Cfg) : Option String :=
   else if c.C.p = Spec.Secp256k1.p then some "vg_secp256k1_verify_add"
   else if c.C.p = Spec.BrainpoolP256r1.p then some "vg_brainpoolp256r1_verify_add"
   else if c.C.p = Spec.BrainpoolP224r1.p then some "vg_brainpoolp224r1_verify_add"
+  else if c.C.p = Spec.BrainpoolP384r1.p then some "vg_brainpoolp384r1_verify_add"
+  else if c.C.p = Spec.BrainpoolP512r1.p then some "vg_brainpoolp512r1_verify_add"
   else if c.C.p = Spec.P192.p then some "vg_p192_verify_add"
   else none
 

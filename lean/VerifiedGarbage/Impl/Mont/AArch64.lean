@@ -323,6 +323,11 @@ def accClear (n : Nat) : List Reg := if n ≤ 4 then (acc n).drop n else acc n
 def mulSetup (M : Mod) (rb : Reg) (b : Nat) : List Instr :=
   zero7 :: loadsR rb (bRegs.take M.n) b ++ mulConst M ++ zeros (accClear M.n)
 
+/-- `[ra + a] [rb + b] R⁻¹ mod m` into the registers `win n n`; the modulus is at `x0 + M.mo`. -/
+def mulRegs (M : Mod) (ra rb : Reg) (a b : Nat) : List Instr :=
+  mulSetup M rb b ++ (List.range M.n).flatMap (round M ra rb a b) ++
+    csubR M ((List.range M.n).map (win M.n M.n)) (win M.n M.n M.n)
+
 /-- `[ro + o] = [ra + a] [rb + b] R⁻¹ mod m` (`o` may be `a` or `b`); the
 modulus is at `x0 + M.mo`. -/
 def mulR (M : Mod) (ra rb ro : Reg) (o a b : Nat) : List Instr :=

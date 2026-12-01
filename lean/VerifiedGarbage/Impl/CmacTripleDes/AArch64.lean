@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.CmacTripleDes.AArch64.Round
+public import VerifiedGarbage.Impl.TripleDes.AArch64.ExpandKey
 
 /-!
 # TDEA-CMAC (3DES-CMAC): AArch64 implementation
@@ -9,19 +10,17 @@ public import VerifiedGarbage.Impl.CmacTripleDes.AArch64.Round
 `vg_cmac_triple_des_update(schedule = x0, state = x1, data = x2, n = x3, scratch = x4)`
 and `vg_cmac_triple_des_finalize(key = x0, state = x1, last = x2, last_len = x3, scratch = x4)`, as on x86-64
 (`Impl/CmacTripleDes/X86_64.lean`). Each encrypts blocks with `block`
-(`AArch64/Round.lean`), inline: the block as a big-endian 64-bit integer in
-`x5`, the key schedule at `x14` and the scratch buffer at `x15`. They call
-nothing; the block saves the callee-saved registers it uses (`x19`–`x27`)
-and restores them.
+(`AArch64/Round.lean`): the block as a big-endian 64-bit integer in
+`x5`, the key schedule at `x14` and the scratch buffer at `x15`. The block
+saves the callee-saved registers it uses (`x19`–`x27`) and restores them.
 
 The scratch buffer: slots 0–47 (bytes `[0, 384)`) are the block's spread
-round keys and slots 48–56 the callee-saved registers it saves; slots 6–8
-hold `init`'s three DES keys and slot 6 `finalize`'s last block `Mₙ` before
+round keys and slots 48–56 the callee-saved registers it saves; slot 6
+holds `finalize`'s last block `Mₙ` before
 the block runs.
 
-* `init` reads the three DES keys (the third is the first for a 16-byte
-  key) to slots 6–8, writes their round keys (`roundKeys`, 128 bytes each)
-  to `out` (`x2`, advancing), and then encrypts the zero block with them
+* `init` calls `vg_triple_des_expand_key`, whose arguments are its own first
+  three, and then encrypts the zero block with the key schedule
   (`L`) and doubles it twice, as a 64-bit integer: shifted left by one bit,
   and XORed with `0x1b` masked by the bit shifted out.
 * `update` keeps the state pointer in `x1`, the data pointer in `x2` and the
@@ -45,21 +44,6 @@ open VG.AArch64
 
 /-! ## `vg_cmac_triple_des_init` -/
 
-/-- The DES key at `[x0 + d]`, as a big-endian integer, to `[x15 + o]`. -/
-def keyWord (d o : Nat) : List Instr := [.ldr .x .x5 .x0 d, .rev .x5 .x5, .str .x .x5 .x15 o]
-
-/-- The three DES keys to slots 6–8 (`K3` is `K1` if `key_len` is 16), `x4`
-pointing at them and `x3` counting them. -/
-def initPre : Prog isa :=
-  .seq (.block ([mov .x15 .x3] ++ keyWord 0 48 ++ keyWord 8 56 ++ [.subImm .x .x9 .x1 16]))
-    (.seq (.ite (.zero .x .x9) (.block [.ldr .x .x5 .x0 0]) (.block [.ldr .x .x5 .x0 16]))
-      (.block [.rev .x5 .x5, .str .x .x5 .x15 64, .addImm .x .x4 .x15 48, .movz .x .x3 3 0]))
-
-/-- The round keys of the DES key at `[x4]` to `[x2]`, and on to the next. -/
-def keysBody : List Instr :=
-  [.ldr .x .x5 .x4 0] ++ roundKeys ++
-    [.addImm .x .x2 .x2 128, .addImm .x .x4 .x4 8, .subImm .x .x3 .x3 1]
-
 /-- The block in `x5`, doubled (`VG.Spec.Cmac.dbl 8`), and stored at
 `[x2 + d]` (as bytes). -/
 def dbl (d : Nat) : List Instr :=
@@ -68,15 +52,12 @@ def dbl (d : Nat) : List Instr :=
    .rev .x6 .x5, .str .x .x6 .x2 d]
 
 def init : Prog isa :=
-  .seq initPre (.seq (.loop (.block keysBody) (.nonzero .x .x3))
-    (.seq (.block [.subImm .x .x14 .x2 384, .movz .x .x5 0 0])
-      (.seq block (.block (dbl 0 ++ dbl 8)))))
+  .seq (.block [mov .x15 .x3])
+    (.seq (CallLink.AArch64.viaReg .x9 "vg_triple_des_expand_key" TripleDes.AArch64.Fn.expandKey)
+      (.seq (.block [mov .x14 .x2, .addImm .x .x2 .x2 384, .movz .x .x5 0 0])
+        (.seq block (.block (dbl 0 ++ dbl 8)))))
 
 /-! ## `vg_cmac_triple_des_update` -/
-
-/-- `C ⊕ Mᵢ`, as a big-endian integer, into `x5`. -/
-def chainIn : List Instr :=
-  [.ldr .x .x5 .x1 0, .ldr .x .x6 .x2 0, .logic .eor .x .x5 .x5 .x6, .rev .x5 .x5]
 
 /-- `x5` stored to the state, and on to the next block. -/
 def chainOut : List Instr :=

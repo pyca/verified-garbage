@@ -190,54 +190,6 @@ structure CalleeSide (H : Hash) : Prop where
 
 end
 
-section
-open VG.AArch64.Scrub (sideAll)
-open VG.Impl.StackScratch.AArch64
-
-private theorem stores_noDit (n : Nat) : ∀ i ∈ wipePairStores n, noDit i = true := by
-  intro i hi
-  simp only [wipePairStores, List.mem_map] at hi
-  obtain ⟨k, -, rfl⟩ := hi
-  rfl
-
-private theorem chunk_noDit (o j n : Nat) : ∀ i ∈ wipePairChunk o j n, noDit i = true := by
-  intro i hi
-  rcases List.mem_cons.mp hi with rfl | h
-  · rfl
-  · exact stores_noDit _ _ h
-
-private theorem chunks_noDit (o n : Nat) : ∀ i ∈ wipePairChunks o n, noDit i = true := by
-  intro i hi
-  unfold wipePairChunks at hi
-  rcases List.mem_append.mp hi with h | h
-  · obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp h
-    exact chunk_noDit _ _ _ _ hj
-  · split at h
-    · exact absurd h List.not_mem_nil
-    · exact chunk_noDit _ _ _ _ h
-
-/-- The instructions that wipe a function's working space write no PSTATE.DIT. -/
-theorem wipe_noDit (words : Nat) : ∀ i ∈ wipe words, noDit i = true := by
-  intro i hi
-  unfold wipe wipeAt at hi
-  rcases List.mem_cons.mp hi with rfl | h
-  · rfl
-  rcases List.mem_append.mp h with h | h
-  · exact chunks_noDit _ _ _ h
-  · split at h
-    · exact absurd h List.not_mem_nil
-    · rcases List.mem_singleton.mp h with rfl
-      rfl
-
-/-- `noDit` of code in a frame of its own that it wipes (`withStackScratchWiped`). -/
-theorem sideAll_withStackScratchWiped {bytes words : Nat} {r : Reg} {c : Prog isa}
-    (hc : sideAll noDit c = true) : sideAll noDit (withStackScratchWiped bytes r words c) = true := by
-  refine Scrub.sideAll_withStackScratch rfl rfl rfl ?_
-  simp only [sideAll, Bool.and_eq_true, Code.allInstrs_eq, instrs, List.all_eq_true]
-  exact ⟨hc, wipe_noDit words⟩
-
-end
-
 /-- How deeply the frames of the shared streaming functions nest: one, their
 own, over a compression function that has none. -/
 theorem mdUpdate_depth (P : Impl.MdStream.AArch64.Params) (n : String) (c : Prog isa)
