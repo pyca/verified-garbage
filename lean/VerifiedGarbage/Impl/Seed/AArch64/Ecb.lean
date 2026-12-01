@@ -14,7 +14,9 @@ by `g16`. The scratch buffer (moved to `x5`, the base `g16` uses) holds
 `g16`'s slots, the blocks' state as four arrays of sixteen 32-bit words, one
 per word of the block (`L0`, `L1`, `R0`, `R1`: `arrSlot 0 … arrSlot 3`), the
 intermediate arrays `a`, `c` and `d` of the round function, and the
-callee-saved registers `x19`–`x28`, which `g16` uses.
+callee-saved registers `x19`–`x28`, which `g16` uses. `g16` is a function
+(`vg_seed_g16`) which the rounds call, so the return address is kept in
+`v0`: nothing else writes a vector register.
 
 * A batch copies its blocks' words, byte-reversed (`rev`) to the big-endian
   words of RFC 4269, into the arrays; lanes past the batch hold whatever
@@ -98,11 +100,14 @@ def keyStart : Direction → Nat
   | .encrypt => 0
   | .decrypt => 120
 
+/-- A call of the one copy of `g16`, which loses `x30`. -/
+def g16Call : Prog isa := .call "vg_seed_g16" (.block g16)
+
 /-- One round, with its key at `x0`; advances `x0` by `x3` and counts down `x4`. -/
-def round : List Instr :=
-  ([.ldr .w .x16 .x0 0, .ldr .w .x17 .x0 4] : List Instr) ++
-  lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++
-  swapHalves ++ [.add .x .x0 .x0 .x3, .subImm .x .x4 .x4 1]
+def round : Prog isa :=
+  .seq (.block (([.ldr .w .x16 .x0 0, .ldr .w .x17 .x0 4] : List Instr) ++ lanes16 step1))
+    (.seq g16Call (.seq (.block (lanes16 step2)) (.seq g16Call (.seq (.block (lanes16 step3)) (.seq g16Call
+      (.block (lanes16 step4 ++ swapHalves ++ [.add .x .x0 .x0 .x3, .subImm .x .x4 .x4 1])))))))
 
 /-- Moves the key pointer back by sixteen rounds' keys. -/
 def keyBack : List Instr := [.lsl .x .x14 .x3 4, .sub .x .x0 .x0 .x14]
@@ -110,7 +115,7 @@ def keyBack : List Instr := [.lsl .x .x14 .x3 4, .sub .x .x0 .x0 .x14]
 /-- Sixteen rounds, then the key pointer back to the first round's key. -/
 def rounds : Prog isa :=
   .seq (.block [.movz .x .x4 16 0])
-    (.seq (.loop (.block round) (.nonzero .x .x4)) (.block keyBack))
+    (.seq (.loop round (.nonzero .x .x4)) (.block keyBack))
 
 /-! ## Batches -/
 
@@ -157,9 +162,14 @@ def keySetup : List Instr :=
 
 def setup : List Instr := [movR sb .x3] ++ saveRegs ++ keySetup
 
-/-- ECB in either direction, with the first round's key at `x0 + x4` (`keyStart`). -/
-def ecb : Prog isa :=
+/-- ECB in either direction, with the first round's key at `x0 + x4`
+(`keyStart`), but for the return address. -/
+def ecbBody : Prog isa :=
   .seq (.block setup) (.seq (.ite (.zero .x .x2) (.block []) (.loop batch (.nonzero .x .x2)))
     (.block restore))
+
+/-- `ecbBody`, the return address kept in `v0`. -/
+def ecb : Prog isa :=
+  .seq (.block [.vop (.dup .d2 .v0 .x30)]) (.seq ecbBody (.block [.umov .x .x30 .v0 0]))
 
 end VG.Impl.Seed.AArch64

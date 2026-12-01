@@ -3,10 +3,13 @@ module
 public import VerifiedGarbage.Proof.Framework.Bitslice.Sym
 import VerifiedGarbage.Proof.Framework.ReadHalves
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Seed.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Seed.SboxLit
+public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.Impl.Seed.AArch64.Ecb
 public import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Framework.Mem
@@ -740,6 +743,57 @@ theorem g16_lanes {s : State} (h : Room s) :
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨workR s, List.mem_singleton_self _, Region.sub_prefix (by simp [gCfg])⟩
 
+/-! ## Calls of `g16` -/
+
+/-- `g16` from the state `c` its call leaves, as far as the caller's state `s` goes. -/
+theorem g16_entry {s c : State} (h : Room s) (h5 : c.gpr .x5 = s.gpr .x5) (hm : c.mem = s.mem)
+    (hrd : c.rd = s.rd) (hwr : c.wr = s.wr) (hsp : c.sp = s.sp) :
+    ∃ s', runBlock isa g16 c = some s' ∧
+      (∀ w < 16, lv s' (tSlot 0) w = Spec.Seed.g (lv s (tSlot 0) w)) ∧
+      (∀ k ∈ arrays, k ≠ tSlot 0 → ∀ b < 16, lv s' k b = lv s k b) ∧
+      Room s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      (∀ r, r ∉ layerWrites → s'.gpr r = c.gpr r) ∧ Frame [workR s] s.mem s'.mem := by
+  obtain ⟨s', e, hg, hk, hr, rd, wr, sp, regs, f⟩ := g16_lanes (room_congr h h5 hwr)
+  obtain hl : ∀ k b, lv c k b = lv s k b := fun k b => by simp only [lv, laneA, hm, h5]
+  refine ⟨s', e, fun w hw => by rw [hg w hw, hl], fun k hk' hne b hb => by rw [hk k hk' hne b hb, hl], hr,
+    rd.trans hrd, wr.trans hwr, sp.trans hsp, regs, ?_⟩
+  rw [← hm, show workR s = workR c by simp only [workR, h5]]; exact f
+
+private theorem g16Leaf : CallLink.Leaf [.x2] (.block g16) := ⟨by lit_decide, by lit_decide⟩
+
+theorem g16Call_lanes {s : State} (h : Room s) : WP isa g16Call s fun s' =>
+      (∀ w < 16, lv s' (tSlot 0) w = Spec.Seed.g (lv s (tSlot 0) w)) ∧
+      (∀ k ∈ arrays, k ≠ tSlot 0 → ∀ b < 16, lv s' k b = lv s k b) ∧
+      Room s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      (∀ r, r ∉ layerWrites → r ≠ .x30 → s'.gpr r = s.gpr r) ∧ Frame [workR s] s.mem s'.mem := by
+  obtain ⟨s', e, hg, hk, hr, rd, wr, sp, regs, f⟩ := g16_entry (c := s.callEntry) h
+    (State.callEntry_gpr _ (by decide)) rfl rfl rfl rfl
+  refine WP.mono (CallLink.WP.callLeaf g16Leaf (Q := fun x => x = s') (WP.of_runBlock ⟨s', e, rfl⟩)) fun u hu => ?_
+  rw [hu.1]
+  refine ⟨hg, hk, hr, rd, wr, sp, fun r hw h30 => (regs r hw).trans (State.callEntry_gpr _ ?_), f⟩
+  revert hw h30; cases r <;> decide
+
+/-- The call that keeps the link in `x2`. -/
+theorem g16Via_lanes {s : State} (h : Room s) :
+    WP isa (Impl.CallLink.AArch64.viaReg .x2 "vg_seed_g16" (.block g16)) s fun s' =>
+      (∀ w < 16, lv s' (tSlot 0) w = Spec.Seed.g (lv s (tSlot 0) w)) ∧
+      (∀ k ∈ arrays, k ≠ tSlot 0 → ∀ b < 16, lv s' k b = lv s k b) ∧
+      Room s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r ∈ [Reg.x1, .x3, .x5], s'.gpr r = s.gpr r) ∧ Frame [workR s] s.mem s'.mem := by
+  obtain cg : ∀ r ∈ [Reg.x1, .x3, .x5], (s.write .x .x2 (s.gpr .x30)).callEntry.gpr r = s.gpr r := fun r hr => by
+    rw [State.callEntry_gpr _ (by revert r; decide)]
+    exact gpr_write_of_ne _ _ _ (by revert r; decide)
+  obtain ⟨s', e, hg, hk, hr, rd, wr, -, regs, f⟩ := g16_entry (c := (s.write .x .x2 (s.gpr .x30)).callEntry) h
+    (cg _ (by simp)) rfl rfl rfl rfl
+  refine CallLink.viaReg_wp g16Leaf (by decide) (Q := fun x => s' = x) (WP.of_runBlock ⟨s', e, rfl⟩) fun u hu => ?_
+  rw [← hu]
+  obtain g30 : ∀ r, r ≠ .x30 → (s'.write .x .x30 (s.gpr .x30)).gpr r = s'.gpr r := fun r h => gpr_write_of_ne _ _ _ h
+  obtain hl : ∀ k b, lv (s'.write .x .x30 (s.gpr .x30)) k b = lv s' k b := fun k b =>
+    lv_write _ _ _ (show ¬ Reg.x5 = .x30 by decide) k b
+  refine ⟨fun w hw => by rw [hl, hg w hw], fun k hk' hne b hb => by rw [hl, hk k hk' hne b hb],
+    room_congr hr (g30 _ (by decide)) rfl, rd, wr, fun r hr => ?_, f⟩
+  rw [g30 r (by revert r; decide), regs r (by revert r; decide), cg r hr]
+
 /-! ## The round -/
 
 /-- Lane `b` of the blocks' state: `(L0, L1, R0, R1)`. -/
@@ -830,12 +884,12 @@ theorem runBlock_trans {a b : List Instr} {s s' s'' : State} (h1 : runBlock isa 
 theorem keepRegs : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5],
     r ≠ .x14 ∧ r ≠ .x15 ∧ r ≠ .x16 ∧ r ≠ .x17 := by decide
 
-theorem notG16 : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5], r ∉ layerWrites := by decide
+theorem notG16 : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5], r ∉ layerWrites ∧ r ≠ .x30 := by decide
 
 theorem round_ok {s : State} (h : Room s)
     (hk0 : InRegions (s.rd ++ s.wr) (s.gpr .x0) 4)
     (hk1 : InRegions (s.rd ++ s.wr) (s.gpr .x0 + 4) 4) :
-    ∃ s', runBlock isa round s = some s' ∧
+    WP isa round s fun s' =>
       (∀ b < 16, quad s' b =
         Spec.Seed.round (s.mem.readW (s.gpr .x0) 32, s.mem.readW (s.gpr .x0 + 4) 32) (quad s b)) ∧
       Room s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
@@ -869,11 +923,14 @@ theorem round_ok {s : State} (h : Room s)
       by rw [hok.regs _ (by decide) (by decide)]; exact hP.2.1,
       by rw [hok.regs _ (by decide) (by decide)]; exact hP.2.2⟩)
     (fun b hb s hs => step1_ok K0 K1 hb s hs) hkeys 16 (Nat.le_refl _)
-  obtain ⟨s4, hs4, hg4, hk4, h4, rd4, wr4, spp4, rg4, fr4⟩ := g16_lanes hP3.1
+  refine WP.seq (WP.of_runBlock ⟨s3, runBlock_trans hrun2 hs3, WP.seq (WP.mono (g16Call_lanes hP3.1)
+    fun s4 ⟨hg4, hk4, h4, rd4, wr4, spp4, rg4, fr4⟩ => ?_)⟩)
   obtain ⟨s5, hs5, h5, hv5, fr5, rd5, wr5, rg5⟩ := lanes16_room dests2 reads2 (fun b hb s hs => step2_ok hb s hs) h4
-  obtain ⟨s6, hs6, hg6, hk6, h6, rd6, wr6, spp6, rg6, fr6⟩ := g16_lanes h5
+  refine WP.seq (WP.of_runBlock ⟨s5, hs5, WP.seq (WP.mono (g16Call_lanes h5)
+    fun s6 ⟨hg6, hk6, h6, rd6, wr6, spp6, rg6, fr6⟩ => ?_)⟩)
   obtain ⟨s7, hs7, h7, hv7, fr7, rd7, wr7, rg7⟩ := lanes16_room dests3 reads3 (fun b hb s hs => step3_ok hb s hs) h6
-  obtain ⟨s8, hs8, hg8, hk8, h8, rd8, wr8, spp8, rg8, fr8⟩ := g16_lanes h7
+  refine WP.seq (WP.of_runBlock ⟨s7, hs7, WP.seq (WP.mono (g16Call_lanes h7)
+    fun s8 ⟨hg8, hk8, h8, rd8, wr8, spp8, rg8, fr8⟩ => ?_)⟩)
   obtain ⟨s9, hs9, h9, hv9, fr9, rd9, wr9, rg9⟩ := lanes16_room dests4 reads4 (fun b hb s hs => step4_ok hb s hs) h8
   obtain ⟨s10, hs10, hsw, hlow, rd10, wr10, spp10, rg10, fr10⟩ := swap_ok h9
   let s11 := s10.write .x .x0 (s10.gpr .x0 + s10.gpr .x3)
@@ -885,7 +942,7 @@ theorem round_ok {s : State} (h : Room s)
     intro r hr
     obtain hg := notG16 r hr
     obtain ⟨h1, h2, h3, h4⟩ := keepRegs r hr
-    rw [rg10 r h1 h2, rg9 r h1 h2, rg8 r hg, rg7 r h1 h2, rg6 r hg, rg5 r h1 h2, rg4 r hg,
+    rw [rg10 r h1 h2, rg9 r h1 h2, rg8 r hg.1 hg.2, rg7 r h1 h2, rg6 r hg.1 hg.2, rg5 r h1 h2, rg4 r hg.1 hg.2,
       rg3 r h1 h2, g2 r h3 h4]
   obtain r9_10 : s10.gpr .x5 = s.gpr .x5 := keep _ (by decide)
   obtain g12 : ∀ r, r ≠ .x0 → r ≠ .x4 → s12.gpr r = s10.gpr r := fun r a b => by
@@ -893,10 +950,7 @@ theorem round_ok {s : State} (h : Room s)
   obtain r9_12 : s12.gpr .x5 = s.gpr .x5 := by rw [g12 _ (by decide) (by decide), r9_10]
   obtain lv12 : ∀ k b, lv s12 k b = lv s10 k b := fun k b => by
     simp only [lv, laneA, s12, s11, mem_write, r9_12, r9_10]
-  refine ⟨s12, ?_, fun b hb => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans
-      (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans hrun2 hs3) hs4) hs5) hs6)
-      hs7) hs8) hs9) hs10) hrun
+  refine WP.of_runBlock ⟨s12, runBlock_trans (runBlock_trans hs9 hs10) hrun, fun b hb => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- The values, stage by stage.
     obtain ar : ∀ k ∈ arrays, k ∈ arrays := fun _ h => h
     obtain t3 : lv s3 (tSlot 0) b = (lv s (arrSlot 2) b ^^^ K0) ^^^ (lv s (arrSlot 3) b ^^^ K1) := by
@@ -981,21 +1035,21 @@ theorem round_ok {s : State} (h : Room s)
     refine (fc rfl (scratch_of_arrays fr3)).trans ?_
     refine (fc (rg3 _ (by decide) (by decide)) fr4).trans ?_
     refine (fc ?_ (scratch_of_arrays fr5)).trans ?_
-    · rw [rg4 _ (by decide), rg3 _ (by decide) (by decide)]; rfl
+    · rw [rg4 _ (by decide) (by decide), rg3 _ (by decide) (by decide)]; rfl
     refine (fc ?_ fr6).trans ?_
-    · rw [rg5 _ (by decide) (by decide), rg4 _ (by decide), rg3 _ (by decide) (by decide)]; rfl
+    · rw [rg5 _ (by decide) (by decide), rg4 _ (by decide) (by decide), rg3 _ (by decide) (by decide)]; rfl
     refine (fc ?_ (scratch_of_arrays fr7)).trans ?_
-    · rw [rg6 _ (by decide), rg5 _ (by decide) (by decide), rg4 _ (by decide),
+    · rw [rg6 _ (by decide) (by decide), rg5 _ (by decide) (by decide), rg4 _ (by decide) (by decide),
         rg3 _ (by decide) (by decide)]; rfl
     refine (fc ?_ fr8).trans ?_
-    · rw [rg7 _ (by decide) (by decide), rg6 _ (by decide), rg5 _ (by decide) (by decide),
-        rg4 _ (by decide), rg3 _ (by decide) (by decide)]; rfl
+    · rw [rg7 _ (by decide) (by decide), rg6 _ (by decide) (by decide), rg5 _ (by decide) (by decide),
+        rg4 _ (by decide) (by decide), rg3 _ (by decide) (by decide)]; rfl
     refine (fc ?_ (scratch_of_arrays fr9)).trans ?_
-    · rw [rg8 _ (by decide), rg7 _ (by decide) (by decide), rg6 _ (by decide),
-        rg5 _ (by decide) (by decide), rg4 _ (by decide), rg3 _ (by decide) (by decide)]; rfl
+    · rw [rg8 _ (by decide) (by decide), rg7 _ (by decide) (by decide), rg6 _ (by decide) (by decide),
+        rg5 _ (by decide) (by decide), rg4 _ (by decide) (by decide), rg3 _ (by decide) (by decide)]; rfl
     refine fc ?_ fr10
-    rw [rg9 _ (by decide) (by decide), rg8 _ (by decide), rg7 _ (by decide) (by decide),
-      rg6 _ (by decide), rg5 _ (by decide) (by decide), rg4 _ (by decide),
+    rw [rg9 _ (by decide) (by decide), rg8 _ (by decide) (by decide), rg7 _ (by decide) (by decide),
+      rg6 _ (by decide) (by decide), rg5 _ (by decide) (by decide), rg4 _ (by decide) (by decide),
       rg3 _ (by decide) (by decide)]; rfl
 
 end VG.Proof.Seed.AArch64

@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Seed.AArch64.Lit
 import VerifiedGarbage.Proof.Seed.Memory
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Seed.AArch64.Round
@@ -275,8 +276,8 @@ theorem rounds_ok (d : Spec.Seed.Direction) {s : State} (h : Room s) (h3 : s.gpr
     obtain ⟨hk0, hk1, hdis⟩ := hk (16 - m) hi
     have hk0' : InRegions (t.rd ++ t.wr) (t.gpr .x0) 4 := by rw [inv.rd, inv.wr, inv.x0]; exact hk0
     have hk1' : InRegions (t.rd ++ t.wr) (t.gpr .x0 + 4) 4 := by rw [inv.rd, inv.wr, inv.x0]; exact hk1
-    obtain ⟨t', ht', hq, hroom, hrd, hwr, hsp, hx0, hx4, hx1, hx2, hx3, hx5, hfr⟩ :=
-      round_ok inv.room hk0' hk1'
+    refine WP.mono (round_ok inv.room hk0' hk1')
+      fun t' ⟨hq, hroom, hrd, hwr, hsp, hx0, hx4, hx1, hx2, hx3, hx5, hfr⟩ => ?_
     -- The key, from the original memory.
     have hkey : (t.mem.readW (t.gpr .x0) 32, t.mem.readW (t.gpr .x0 + 4) 32) =
         keysAt d s.mem (s.gpr .x0) (16 - m) := by
@@ -289,7 +290,6 @@ theorem rounds_ok (d : Spec.Seed.Direction) {s : State} (h : Room s) (h3 : s.gpr
       · rw [show (4 : BitVec 64) = BitVec.ofNat 64 4 from rfl]
         exact inv.frame.readW (Offset.contains_base _ (d := 4) (n := 4) (k := 8) (by omega_using []) (by omega_using []))
           hd (by decide)
-    refine WP.of_runBlock ⟨t', ht', ?_⟩
     have hquads : ∀ b < 16, quad t' b = roundsN (keysAt d s.mem (s.gpr .x0)) (16 - (m - 1)) (quad s b) := by
       intro b hb
       rw [hq b hb, hkey, inv.quads b hb, show 16 - (m - 1) = 16 - m + 1 by have := inv.le; omega_using [this],
@@ -1507,12 +1507,12 @@ theorem keySetup_ok (d : Spec.Seed.Direction) {s : State} (h : s.gpr .x4 = BitVe
     cases d <;> decide
   · simp only [s₅, s₄, s₃, s₂, s₁, gpr_write_of_ne _ _ _ h3, gpr_write_of_ne _ _ _ h14, gpr_write_of_ne _ _ _ h0]
 
-theorem ecb_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre d s) : WP isa ecb s (EcbPost d s) := by
+theorem ecb_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre d s) : WP isa ecbBody s (EcbPost d s) := by
   let n := (s.gpr .x2).toNat
   let D := s.gpr .x1
   let S := s.gpr .x0
   have hn := h.fit
-  rw [ecb]
+  rw [ecbBody]
   apply WP.seq
   -- `x5 := x3`
   let s₁ := s.write .x .x5 (s.gpr .x3)
@@ -1704,14 +1704,26 @@ theorem abi_of {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s 
   · exact h30
 
 theorem ecb_wp (d : Spec.Seed.Direction) {n : Nat} (hn : 976 ≤ n) (s : State) (hs : (contract d n).pre s) :
-    WP isa Impl.Seed.AArch64.ecb s fun s' =>
+    WP isa Impl.Seed.AArch64.ecbBody s fun s' =>
       (∀ p ∈ Impl.Seed.AArch64.savedRegs, s'.gpr p.1 = s.gpr p.1) ∧ (contract d n).post s s' :=
   WP.mono (ecb_ok d (ecbPre_of hn hs)) fun _ hp => ⟨hp.saved, ecb_blocks _ _ _ _ _ _ hp.done⟩
 
 theorem ecb_correct (d : Spec.Seed.Direction) {n : Nat} (hn : 976 ≤ n) (s : State) (hs : (contract d n).pre s) :
     ∃ t s', Exec isa Impl.Seed.AArch64.ecb s t s' ∧ abiPreserved s s' ∧ (contract d n).post s s' := by
-  obtain ⟨t, s', he, ⟨hsv, hp⟩, h30⟩ := WP.gprs (c := Impl.Seed.AArch64.ecb) (ecb_wp d hn s hs)
-    (rs := [.x30]) (by lit_decide) (by lit_decide)
-  exact ⟨t, s', he, abi_of he hsv (h30 _ (by simp)) (by lit_decide), hp⟩
+  let s₁ := s.setV .v0 (ofVDwords (s.gpr .x30) (s.gpr .x30))
+  obtain ⟨t₂, s₂, e₂, sv, hp⟩ := ecb_wp d hn s₁ hs
+  have hv : Impl.Seed.AArch64.ecbBody.allInstrs (fun i => vdstOf i != some .v0) = true := by lit_decide
+  rw [Code.allInstrs_eq] at hv
+  have v0 : s₂.v .v0 = ofVDwords (s.gpr .x30) (s.gpr .x30) :=
+    (Exec.vec (r := .v0) (fun i hi => bne_iff_ne.mp (List.all_eq_true.mp hv i hi)) e₂).trans
+      (RegUpd.v_setV_self _ _ _)
+  let s₃ := s₂.write .x .x30 (s.gpr .x30)
+  obtain w : WP isa Impl.Seed.AArch64.ecb s fun x => x = s₃ :=
+    WP.seq (WP.of_runBlock ⟨s₁, CallLink.run_dup _ _ _, WP.seq ⟨t₂, s₂, e₂, WP.of_runBlock ⟨s₃, by
+      rw [CallLink.run_umov, v0, CallLink.ofVDwords_low], rfl⟩⟩⟩)
+  obtain ⟨t, _, he, rfl⟩ := w
+  refine ⟨t, s₃, he, abi_of he (fun p hp' => ?_) ?_ (by lit_decide), hp⟩
+  · exact (RegUpd.gpr_write_of_ne _ _ _ (by revert p; decide)).trans (sv p hp')
+  · rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
 
 end VG.Proof.Seed.AArch64

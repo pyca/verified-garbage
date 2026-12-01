@@ -15,6 +15,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 namespace VG.Impl.Seed.AArch64
 
 materialize_value g16
+materialize_code ecbBody
 materialize_code ecb
 materialize_code expandKey
 
