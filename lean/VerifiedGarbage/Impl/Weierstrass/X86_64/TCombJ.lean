@@ -172,8 +172,11 @@ def pipeOk : Bool :=
     (maddJ K.S K.A K.E K.D).all fun op => scalCode (opProg K.M op)
 
 /-- The modulus of what the comb runs once, after its loop: a call where the loop writes the
-products out (`Mod.inl`). -/
-def cold : Mod := { K.M with inl := false }
+products out (`Mod.inl`), or calls of `coldFn` (`coldMod`). -/
+def cold : Mod :=
+  match K.coldFn with
+  | none => { K.M with inl := false }
+  | some f => coldMod f K.M
 
 /-- `[k]G` into `A`, in projective coordinates, by the pipelined comb. -/
 def combJP : Prog isa :=

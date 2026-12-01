@@ -112,6 +112,11 @@ def progs : List (Prog isa) → Prog isa
 (`opProg`); without calls, a block per operation. -/
 def fprogB (M : Mod) (ops : List FOp) : Prog isa := progs (ops.map (opProg M))
 
+/-- `M` without BMI2 and ADX and without the reductions of a special modulus,
+its products calls of the function `f` (`Mod.fn`) if it is one of `ptrMods`. -/
+def coldMod (f : String) (M : Mod) : Mod :=
+  { M with red := .general, adx := false, sparse := false, fn := some f }
+
 /-- `M` for the complete addition's function: for four words its products stay
 inline, which calls (`Mod.fn`) would slow. -/
 def addMod (M : Mod) : Mod := if M.n = 4 then { M with fn := none } else M

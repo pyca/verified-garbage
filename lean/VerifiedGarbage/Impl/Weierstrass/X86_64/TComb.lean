@@ -75,6 +75,9 @@ structure TCombCfg where
   during window `j`'s addition (`TCombCfg.combJP`), where that code is
   eligible (`TCombCfg.pipeOk`). -/
   pipe : Bool := false
+  /-- The function of the products of what the comb with Jacobian additions
+  runs once, after its loop (`coldMod`), if any. -/
+  coldFn : Option String := none
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/
