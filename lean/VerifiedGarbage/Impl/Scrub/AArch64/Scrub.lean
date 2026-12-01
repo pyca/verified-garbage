@@ -109,15 +109,43 @@ def clearsOf (cl : Clear) : List Instr :=
 /-- `clearsOf Clear.all`. -/
 abbrev clearsAll : List Instr := clearsOf Clear.all
 
+/-- The registers `clearRegs` clears, of `allGprs`: all but `x9`, which holds
+its caller's return address. -/
+def callGprs : List Reg :=
+  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
+
+/-- `vg_clear_regs`: clears every register the calling convention does not
+preserve but `x0`, `x9` and the high halves of `v8`–`v15`, and the flags. The
+functions that return after clearing many registers call it rather than hold
+a copy of these instructions each. -/
+def clearRegs : Prog isa := .block (clearsOf ⟨callGprs, allVecs, []⟩)
+
+/-- A call of `clearRegs`, then the high halves of `his` cleared, from `x1`,
+which is zero. The call leaves its return address in `x30`, where the
+function's own was: `x9` keeps that, which the caller left in `x30`, so it may
+stay there. -/
+def clearsCall (his : List VReg) : Prog isa :=
+  .seq (.block [.addImm .x .x9 .x30 0])
+    (.seq (.call "vg_clear_regs" clearRegs)
+      (.block (.addImm .x .x30 .x9 0 :: his.map fun v => .vop (.ins .d2 v 1 .x1))))
+
+/-- Whether the clears of `cl` are a call of `clearRegs`: where they are many
+more instructions than that. -/
+def callsClear (cl : Clear) : Bool := 24 ≤ cl.gprs.length + cl.vecs.length
+
+/-- The clears of `cl`, in place or by a call of `clearRegs`. -/
+def clearCode (cl : Clear) : Prog isa :=
+  if callsClear cl then clearsCall cl.his else .block (clearsOf cl)
+
 /-- `c`, then the registers of `cl` cleared but the result's `rb` bits of
 `x0`, and the `W` bytes below the stack pointer zeroed: what returns without
 secret residue whatever `c` leaves, for code whose frames stay within those
 `W` bytes and that writes no register `cl` leaves (`Scrub.noResidue_scrubAll`). -/
 def scrubAll (W rb : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
-  if W < 16 then withRet rb (.seq c (.block (clearsOf cl))) else .seq (withRet rb (.seq c (.block (clearsOf cl)))) (scrubTail W)
+  if W < 16 then withRet rb (.seq c (clearCode cl)) else .seq (withRet rb (.seq c (clearCode cl))) (scrubTail W)
 
 /-- `scrubAll` for `4080 < W < 8176` bytes of stack, zeroed by `scrubTailL`. -/
 def scrubAllL (W rb : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
-  .seq (withRet rb (.seq c (.block (clearsOf cl)))) (scrubTailL W)
+  .seq (withRet rb (.seq c (clearCode cl))) (scrubTailL W)
 
 end VG.Impl.Scrub.AArch64

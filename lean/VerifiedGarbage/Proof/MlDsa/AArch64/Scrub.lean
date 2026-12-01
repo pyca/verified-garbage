@@ -250,20 +250,21 @@ theorem dle_scrubAll {c : Prog VG.AArch64.isa} (cl : VG.Impl.Scrub.AArch64.Clear
   refine ⟨?_, ?_⟩
   · have hl := h.le
     show Code.aarch64Depth (.seq (VG.Impl.Scrub.AArch64.withRet 32
-      (.seq c (.block (VG.Impl.Scrub.AArch64.clearsOf cl))))
+      (.seq c (VG.Impl.Scrub.AArch64.clearCode cl)))
       (VG.Impl.Scrub.AArch64.scrubTailG 64 (List.range 4))) ≤ 4
     simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.aarch64Depth,
-      Instr.frameUnits, Nat.max_le, Nat.zero_le, Nat.reduceDiv, Nat.zero_add, Nat.le_refl, and_true]
+      depth_clearCode, Instr.frameUnits, Nat.max_le, Nat.zero_le, Nat.reduceDiv, Nat.zero_add, Nat.le_refl, and_true]
     exact hl
   · have hn := h.nd
     show Code.all (fun i => !i.touchesDit) (.seq (VG.Impl.Scrub.AArch64.withRet 32
-      (.seq c (.block (VG.Impl.Scrub.AArch64.clearsOf cl))))
+      (.seq c (VG.Impl.Scrub.AArch64.clearCode cl)))
       (VG.Impl.Scrub.AArch64.scrubTailG 64 (List.range 4))) = true
-    simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.all, hn,
-      Bool.true_and, VG.Impl.Scrub.AArch64.clearsOf, List.all_append, List.all_map,
-      Function.comp_def]
-    simp [Instr.touchesDit]
-    exact ⟨by decide, by decide⟩
+    have hcc : (VG.Impl.Scrub.AArch64.clearCode cl).all (fun i => !i.touchesDit) = true :=
+      Code.all_of_allInstrs (allInstrs_of_sideAll
+        (sideAll_clearCode rfl rfl (fun _ => rfl) (fun _ => rfl) rfl fun _ => rfl))
+    simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.all, hn, hcc,
+      Bool.true_and]
+    decide
 
 open VG.Proof.MlDsa.AArch64.PreparedKey (MessageSignFn MessageVerifyFn message_sign_fn message_verify_fn)
 
@@ -699,10 +700,10 @@ if that is at most the frame's 4 units. -/
 private theorem depth_scrubAll64 {c : Prog isa} (cl : VG.Impl.Scrub.AArch64.Clear)
     (h : c.aarch64Depth ≤ 4) : (VG.Impl.Scrub.AArch64.scrubAll 64 32 cl c).aarch64Depth ≤ 4 := by
   show Code.aarch64Depth (.seq (VG.Impl.Scrub.AArch64.withRet 32
-    (.seq c (.block (VG.Impl.Scrub.AArch64.clearsOf cl))))
+    (.seq c (VG.Impl.Scrub.AArch64.clearCode cl)))
     (VG.Impl.Scrub.AArch64.scrubTailG 64 (List.range 4))) ≤ 4
   simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailG, Code.aarch64Depth,
-    Instr.frameUnits, Nat.max_le, Nat.zero_le, Nat.reduceDiv, Nat.zero_add, Nat.le_refl, and_true]
+    depth_clearCode, Instr.frameUnits, Nat.max_le, Nat.zero_le, Nat.reduceDiv, Nat.zero_add, Nat.le_refl, and_true]
   exact h
 
 private theorem signMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f : Prog isa} {p : Params}

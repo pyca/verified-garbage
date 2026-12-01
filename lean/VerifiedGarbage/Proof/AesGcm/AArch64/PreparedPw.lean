@@ -43,14 +43,14 @@ open VG VG.AArch64 VG.AArch64.Scrub VG.Impl.Scrub.AArch64 VG.Impl.StackScratch.A
 theorem inames_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa} :
     inames (scrubAll W rb cl c) = inames c := by
   unfold scrubAll scrubTail scrubTailLoop scrubTailG scrubLoopBody withRet
-  split <;> [simp [inames]; (split <;> simp [inames])]
+  split <;> [simp [inames, inames_clearCode]; (split <;> simp [inames, inames_clearCode])]
 
 theorem depth_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa} (h : 16 * c.aarch64Depth ≤ W) :
     16 * (scrubAll W rb cl c).aarch64Depth ≤ W := by
   unfold scrubAll scrubTail scrubTailLoop scrubTailG scrubLoopBody withRet
   split
-  · simp only [Code.aarch64Depth, ← Nat.mul_max_mul_left, Nat.max_le]; omega
-  · split <;> simp only [Code.aarch64Depth, AArch64.Instr.frameUnits, ← Nat.mul_max_mul_left, Nat.max_le] <;>
+  · simp only [Code.aarch64Depth, depth_clearCode, ← Nat.mul_max_mul_left, Nat.max_le]; omega
+  · split <;> simp only [Code.aarch64Depth, depth_clearCode, AArch64.Instr.frameUnits, ← Nat.mul_max_mul_left, Nat.max_le] <;>
       omega
 
 /-- What `scrubSide` says of the frames and indirect calls of code, which

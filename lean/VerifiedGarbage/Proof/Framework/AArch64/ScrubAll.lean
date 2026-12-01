@@ -492,6 +492,191 @@ theorem setLane_hi0 {x y : BitVec 128} {z : BitVec 64} (h : x.extractLsb' 0 64 =
     simp only [setLane]
     simp [hm]
 
+theorem setLane_lo (x : BitVec 128) (z : BitVec 64) : (setLane x 64 1 z).extractLsb' 0 64 = x.extractLsb' 0 64 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have hi' : i < 128 := by omega
+  simp [setLane, hi, hi']
+  have hm : (18446744073709551615#128).getLsbD i = true := by
+    rw [BitVec.getLsbD_ofNat, show (18446744073709551615 : Nat) = 2 ^ 64 - 1 by decide,
+      Nat.testBit_two_pow_sub_one]
+    simp [hi, hi']
+  simp [hm]
+
+/-! ### The clears called -/
+
+/-- The state after `clearsCall his` from `u`. -/
+def clearedC (his : List VReg) (u : State) : State :=
+  { u with
+    gpr := fun q => if q = .x9 then u.gpr .x30 else if q ∈ allGprs then 0 else u.gpr q
+    v := fun w => if w ∈ his then setLane (u.v w) 64 1 0 else if w ∈ allVecs then 0 else u.v w
+    nf := false
+    zf := true
+    c := false
+    vf := false
+    unknowns := fun n => u.unknowns (n + 4) }
+
+theorem callClear_wf : (⟨callGprs, allVecs, []⟩ : Clear).WF :=
+  ⟨by decide, fun _ h => h, fun _ h => by cases h⟩
+
+/-- The state in which `clearRegs` runs, called by `clearsCall` from `u`. -/
+def callEntryC (u : State) : State :=
+  { u.write .x .x9 (u.gpr .x30) with
+    gpr := fun r =>
+      if r = .x30 then u.unknowns 0 else if r = .x16 then u.unknowns 1
+      else if r = .x17 then u.unknowns 2 else (u.write .x .x9 (u.gpr .x30)).gpr r
+    c := (u.unknowns 3).getLsbD 0
+    nf := (u.unknowns 3).getLsbD 1
+    zf := (u.unknowns 3).getLsbD 2
+    vf := (u.unknowns 3).getLsbD 3
+    unknowns := fun n => u.unknowns (n + 4) }
+
+theorem clearsCall_run (his : List VReg) (hh : ∀ w ∈ his, w ∈ hiVecs) (u : State) :
+    Exec isa (clearsCall his) u [] (clearedC his u) := by
+  have hsave : execBlock isa [.addImm .x .x9 .x30 0] u = some (u.write .x .x9 (u.gpr .x30), []) := by
+    simp [execBlock, isa, reduceExec, addrs, State.read]
+  have hcall : isa.call (u.write .x .x9 (u.gpr .x30)) = some (callEntryC u) := rfl
+  have hbody : Exec isa clearRegs (callEntryC u) [] (cleared ⟨callGprs, allVecs, []⟩ (callEntryC u)) :=
+    Exec.block (clears_run callClear_wf _)
+  have h30 : (cleared ⟨callGprs, allVecs, []⟩ (callEntryC u)).gpr .x30 = (callEntryC u).gpr .x30 := rfl
+  have hret : isa.ret (callEntryC u) (cleared ⟨callGprs, allVecs, []⟩ (callEntryC u)) =
+      some (cleared ⟨callGprs, allVecs, []⟩ (callEntryC u)) := by
+    simp only [isa, ret, h30, ↓reduceIte]
+  have hrest : execBlock isa (.addImm .x .x30 .x9 0 :: his.map fun v => .vop (.ins .d2 v 1 .x1))
+      (cleared ⟨callGprs, allVecs, []⟩ (callEntryC u)) = some (clearedC his u, []) := by
+    have hx : execBlock isa [.addImm .x .x30 .x9 0] (cleared ⟨callGprs, allVecs, []⟩ (callEntryC u)) =
+        some ((cleared ⟨callGprs, allVecs, []⟩ (callEntryC u)).write .x .x30 (u.gpr .x30), []) := by
+      simp [execBlock, isa, reduceExec, addrs, State.read, cleared, callEntryC, callGprs, State.write]
+    rw [show (.addImm .x .x30 .x9 0 :: his.map fun v => (.vop (.ins .d2 v 1 .x1) : Instr)) =
+        ([.addImm .x .x30 .x9 0] : List Instr) ++ his.map fun v => .vop (.ins .d2 v 1 .x1) from rfl,
+      execBlock_append (M := isa), hx, Option.bind_some, inss_run .x1 his]
+    simp only [Option.map_some, List.append_nil, Option.some.injEq, Prod.mk.injEq, and_true]
+    have hm : ∀ q, q ∈ allGprs → q ≠ .x9 → q ∈ callGprs := by decide
+    have hm' : ∀ q, q ∈ callGprs → q ∈ allGprs ∧ q ≠ .x9 ∧ q ≠ .x30 := by decide
+    simp only [cleared, clearedC, State.write, callEntryC, clearedX1, show Reg.x1 ∈ callGprs by decide, ↓reduceIte]
+    congr 1
+    · funext q
+      by_cases hc : q ∈ callGprs
+      · obtain ⟨ha, h9, h30⟩ := hm' q hc
+        simp only [hc, ha, h9, h30, ↓reduceIte]
+      · by_cases h9 : q = .x9
+        · simp [h9, show Reg.x9 ∉ callGprs by decide]
+        · have ha : q ∉ allGprs := fun h => hc (hm q h h9)
+          by_cases h30 : q = .x30
+          · simp [h30, show Reg.x30 ∉ allGprs by decide]
+          · have h16 : q ≠ .x16 := by rintro rfl; exact ha (by decide)
+            have h17 : q ≠ .x17 := by rintro rfl; exact ha (by decide)
+            simp only [hc, ha, h9, h30, h16, h17, ↓reduceIte]
+    · funext w
+      by_cases h : w ∈ his
+      · simp only [h, hi_not_all w (hh w h), ↓reduceIte, List.not_mem_nil, reduceCtorEq]
+      · simp only [h, ↓reduceIte, List.not_mem_nil]
+  exact Exec.seq (Exec.block hsave) (Exec.seq (Exec.call hcall hbody hret) (Exec.block hrest))
+
+/-- The state after `clearCode cl` from `u`. -/
+def clearedOf (cl : Clear) (u : State) : State := if callsClear cl then clearedC cl.his u else cleared cl u
+
+theorem clearCode_run {cl : Clear} (hwf : cl.WF) (u : State) : Exec isa (clearCode cl) u [] (clearedOf cl u) := by
+  unfold clearCode clearedOf
+  split
+  · exact clearsCall_run cl.his hwf.his u
+  · exact Exec.block (clears_run hwf u)
+
+theorem clearedOf_frame (cl : Clear) (u : State) : (clearedOf cl u).rd = u.rd ∧ (clearedOf cl u).wr = u.wr ∧
+    (clearedOf cl u).sp = u.sp ∧ (clearedOf cl u).mem = u.mem ∧ (clearedOf cl u).dit = u.dit := by
+  unfold clearedOf; split <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem clearedOf_gpr {cl : Clear} (hwf : cl.WF) (u : State) {q : Reg} (hq : q ∉ allGprs) :
+    (clearedOf cl u).gpr q = u.gpr q := by
+  unfold clearedOf
+  split
+  · have h9 : q ≠ .x9 := by rintro rfl; exact hq (by decide)
+    simp only [clearedC, h9, hq, ↓reduceIte]
+  · have h : q ∉ cl.gprs := fun h => hq (hwf.gprs q h)
+    simp only [cleared, h, ↓reduceIte]
+
+theorem clearedOf_lo {cl : Clear} (hwf : cl.WF) (u : State) {w : VReg} (hw : w ∈ hiVecs) :
+    ((clearedOf cl u).v w).extractLsb' 0 64 = (u.v w).extractLsb' 0 64 := by
+  have hna := hi_not_all w hw
+  unfold clearedOf
+  split
+  · simp only [clearedC]
+    by_cases h : w ∈ cl.his
+    · simp only [h, ↓reduceIte, setLane_lo]
+    · simp only [h, hna, ↓reduceIte]
+  · simp only [cleared]
+    by_cases h : w ∈ cl.his
+    · simp only [h, ↓reduceIte, setLane_lo]
+    · have hv : w ∉ cl.vecs := fun hv => hna (hwf.vecs w hv)
+      simp only [h, hv, ↓reduceIte]
+
+theorem clearedOf_unknowns (cl : Clear) {u₁ u₂ : State} (h : u₁.unknowns = u₂.unknowns) :
+    (clearedOf cl u₁).unknowns = (clearedOf cl u₂).unknowns := by
+  unfold clearedOf
+  split
+  · simp only [clearedC, h]
+  · exact h
+
+/-- After the clears, two runs of `c` from states that agree outside the buffers agree on
+every register but `x0`, and the flags. -/
+theorem clearedOf_agree {cl : Clear} {c : Prog isa} (hwf : cl.WF) (hkp : cl.Keeps c) {s₁ s₂ u₁ u₂ : State}
+    {t₁ t₂ : List Leak} (f₁ : Exec isa c s₁ t₁ u₁) (f₂ : Exec isa c s₂ t₂ u₂)
+    (ha₁ : abiPreserved s₁ u₁) (ha₂ : abiPreserved s₂ u₂) (hg : ∀ q, q ≠ .x0 → s₁.gpr q = s₂.gpr q)
+    (hvv : s₁.v = s₂.v) :
+    (∀ q, q ≠ .x0 → (clearedOf cl u₁).gpr q = (clearedOf cl u₂).gpr q) ∧
+      (clearedOf cl u₁).v = (clearedOf cl u₂).v ∧
+      (clearedOf cl u₁).c = (clearedOf cl u₂).c ∧ (clearedOf cl u₁).nf = (clearedOf cl u₂).nf ∧
+      (clearedOf cl u₁).zf = (clearedOf cl u₂).zf ∧ (clearedOf cl u₁).vf = (clearedOf cl u₂).vf := by
+  have hpres : ∀ q, q ≠ .x0 → q ∉ allGprs → u₁.gpr q = u₂.gpr q := fun q h0 hq => by
+    have := preserved_of h0 hq
+    rw [ha₁.1 q this, ha₂.1 q this]; exact hg q h0
+  have hlo : ∀ w ∈ hiVecs, (u₁.v w).extractLsb' 0 64 = (u₂.v w).extractLsb' 0 64 := fun w hw => by
+    have := preservedV_of hw
+    rw [ha₁.2.2 w this, ha₂.2.2 w this, hvv]
+  have hX := clearedX1_agree hkp f₁ f₂ (hg .x1 (by decide))
+  have hvec : ∀ w, w ∉ cl.his → (w ∈ hiVecs ∨ w ∉ cl.vecs) → u₁.v w = u₂.v w := fun w hh hv => by
+    have hk : (w ∈ allVecs ∧ w ∉ cl.vecs) ∨ (w ∈ hiVecs ∧ w ∉ cl.his) := by
+      by_cases hi : w ∈ hiVecs
+      · exact .inr ⟨hi, hh⟩
+      · exact .inl ⟨vreg_cover w hi, hv.resolve_left hi⟩
+    rw [hkp.vec w hk f₁, hkp.vec w hk f₂, hvv]
+  unfold clearedOf
+  split
+  · refine ⟨fun q h0 => ?_, ?_, rfl, rfl, rfl, rfl⟩
+    · simp only [clearedC]
+      by_cases h9 : q = .x9
+      · simp only [h9, ↓reduceIte]; exact hpres .x30 (by decide) (by decide)
+      · by_cases hq : q ∈ allGprs
+        · simp only [h9, hq, ↓reduceIte]
+        · simp only [h9, hq, ↓reduceIte]; exact hpres q h0 hq
+    · funext w
+      simp only [clearedC]
+      by_cases hh : w ∈ cl.his
+      · simp only [hh, ↓reduceIte]; exact setLane_hi0 (hlo w (hwf.his w hh))
+      · by_cases ha : w ∈ allVecs
+        · simp only [hh, ha, ↓reduceIte]
+        · simp only [hh, ha, ↓reduceIte]
+          refine hvec w hh (.inl ?_)
+          by_contra hn
+          exact ha (vreg_cover w hn)
+  · refine ⟨fun q h0 => ?_, ?_, rfl, ?_, ?_, rfl⟩
+    · simp only [cleared]
+      by_cases hq : q ∈ cl.gprs
+      · simp only [hq, ↓reduceIte]
+      · simp only [hq, ↓reduceIte]
+        by_cases hga : q ∈ allGprs
+        · rw [hkp.gpr q hga hq f₁, hkp.gpr q hga hq f₂]; exact hg q h0
+        · exact hpres q h0 hga
+    · funext w
+      simp only [cleared, hX]
+      by_cases hh : w ∈ cl.his
+      · simp only [hh, ↓reduceIte]; exact setLane_hi0 (hlo w (hwf.his w hh))
+      · by_cases hv : w ∈ cl.vecs
+        · simp only [hh, hv, ↓reduceIte]
+        · simp only [hh, hv, ↓reduceIte]; exact hvec w hh (.inr hv)
+    · simp only [cleared, hX]
+    · simp only [cleared, hX]
+
 /-- The bits of `x0` above an `rb`-bit result are zero after `retFix rb`, and
 its low `rb` bits are what they were. -/
 theorem retFix_hi {rb : Nat} (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) (s : State) :
@@ -534,7 +719,7 @@ theorem scrubSel_range {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (c : P
 
 /-- `scrubAll W` of a nonempty frame: the code, the clears, then the tail. -/
 theorem scrubAll_eq {W rb : Nat} {cl : Clear} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (c : Prog isa) :
-    scrubAll W rb cl c = .seq (withRet rb (.seq c (.block (clearsOf cl)))) (scrubTail W) := by
+    scrubAll W rb cl c = .seq (withRet rb (.seq c (clearCode cl))) (scrubTail W) := by
   unfold scrubAll
   simp only [show ¬ W < 16 by omega, ↓reduceIte]
 
@@ -580,14 +765,14 @@ theorem noResidue_scrubAllT {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl
     (hdit : c.all (fun i => !i.writesDit) = true)
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
-    NoResidue (.seq (withRet rb (.seq c (.block (clearsOf cl)))) T) k rb := by
+    NoResidue (.seq (withRet rb (.seq c (clearCode cl))) T) k rb := by
   obtain ⟨g9, f10, trf, hT⟩ := hT
   intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu e₁ e₂
   -- One run: the code, the clearing, the result's fix and the tail.
-  have run : ∀ s t s'', k.pre s → Exec isa (.seq (withRet rb (.seq c (.block (clearsOf cl))))
+  have run : ∀ s t s'', k.pre s → Exec isa (.seq (withRet rb (.seq c (clearCode cl)))
       T) s t s'' →
       ∃ (t' : List Leak) (u : State) (g : Reg → BitVec 64), Exec isa c s t' u ∧ abiPreserved s u ∧
-        (∀ q, q ≠ .x0 → g q = (cleared cl u).gpr q) ∧ g .x0 >>> rb = (0 : BitVec 64) ∧ TailRunF g9 f10 W { cleared cl u with gpr := g } s'' := by
+        (∀ q, q ≠ .x0 → g q = (clearedOf cl u).gpr q) ∧ g .x0 >>> rb = (0 : BitVec 64) ∧ TailRunF g9 f10 W { clearedOf cl u with gpr := g } s'' := by
     intro s t s'' hs e
     obtain ⟨t', u, f, ha, -⟩ := hv.1 s hs
     cases e with
@@ -597,17 +782,14 @@ theorem noResidue_scrubAllT {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl
     cases ea with
     | seq ec ecl =>
     obtain ⟨-, rfl⟩ := Exec.det f ec
-    cases ecl with
-    | block hb =>
-    rw [clears_run hwf] at hb
-    obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj hb)
+    obtain ⟨-, rfl⟩ := Exec.det (clearCode_run hwf u) ecl
     cases eb' with
     | block hb' =>
-    obtain ⟨g, hg, hgq, hg0, -⟩ := retFix_hi hrb (cleared cl u)
+    obtain ⟨g, hg, hgq, hg0, -⟩ := retFix_hi hrb (clearedOf cl u)
     rw [hg] at hb'
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj hb')
-    obtain ⟨u', x, tr⟩ := hT { cleared cl u with gpr := g }
-      (by show W ≤ u.sp.toNat; rw [ha.2.1]; exact hsp s hs)
+    obtain ⟨u', x, tr⟩ := hT { clearedOf cl u with gpr := g }
+      (by show W ≤ (clearedOf cl u).sp.toNat; rw [(clearedOf_frame cl u).2.2.1, ha.2.1]; exact hsp s hs)
     obtain ⟨-, rfl⟩ := Exec.det eb x
     exact ⟨t', u, g, f, ha, hgq, hg0, tr⟩
   obtain ⟨t₁', u₁, g₁, f₁, ha₁, hgq₁, hg0₁, tr₁⟩ := run s₁ t₁ s₁'' h₁ e₁
@@ -619,27 +801,23 @@ theorem noResidue_scrubAllT {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl
     (Exec.unknowns_agreeS f₁ [] [] f₂ (hsy s₁ s₂ hp) hu
       (by rw [List.append_nil, List.append_nil]; exact hv.2.1 _ _ _ _ _ _ h₁ h₂ hp f₁ f₂)).2
   have hspu : u₁.sp = u₂.sp := by rw [hsp₁, hsp₂, hsp0]
-  have hX := clearedX1_agree hkp f₁ f₂ (hg .x1 (by decide))
-  refine ⟨by rw [tr₁.rd, tr₂.rd]; exact hrd₁.trans (hrd.trans hrd₂.symm),
-    by rw [tr₁.wr, tr₂.wr]; exact hwr₁.trans (hwr.trans hwr₂.symm), fun q hq0 => ?_, ?_,
-    by rw [tr₁.sp, tr₂.sp]; exact hspu, by rw [tr₁.c, tr₂.c]; rfl,
-    by rw [tr₁.nf, tr₂.nf]; show (cleared cl u₁).nf = (cleared cl u₂).nf; simp only [cleared, hX],
-    by rw [tr₁.zf, tr₂.zf]; show (cleared cl u₁).zf = (cleared cl u₂).zf; simp only [cleared, hX],
-    by rw [tr₁.vf, tr₂.vf]; rfl,
-    by rw [tr₁.dit, tr₂.dit]; exact (Exec.dit hdit f₁).trans (hdi.trans (Exec.dit hdit f₂).symm), ?_, ?_⟩
+  obtain ⟨fr₁, fw₁, fs₁, fm₁, fd₁⟩ := clearedOf_frame cl u₁
+  obtain ⟨fr₂, fw₂, fs₂, fm₂, fd₂⟩ := clearedOf_frame cl u₂
+  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv
+  have Au := clearedOf_unknowns cl hU
+  refine ⟨by rw [tr₁.rd, tr₂.rd]; exact fr₁.trans (hrd₁.trans (hrd.trans (hrd₂.symm.trans fr₂.symm))),
+    by rw [tr₁.wr, tr₂.wr]; exact fw₁.trans (hwr₁.trans (hwr.trans (hwr₂.symm.trans fw₂.symm))), fun q hq0 => ?_, ?_,
+    by rw [tr₁.sp, tr₂.sp]; exact fs₁.trans (hspu.trans fs₂.symm), by rw [tr₁.c, tr₂.c]; exact Ac,
+    by rw [tr₁.nf, tr₂.nf]; exact An, by rw [tr₁.zf, tr₂.zf]; exact Az, by rw [tr₁.vf, tr₂.vf]; exact Af,
+    by
+      rw [tr₁.dit, tr₂.dit]
+      exact fd₁.trans ((Exec.dit hdit f₁).trans (hdi.trans ((Exec.dit hdit f₂).symm.trans fd₂.symm))), ?_, ?_⟩
   · have hreg : ∀ q, q ≠ .x0 → g₁ q = g₂ q := by
       intro q hq0
-      simp only [hgq₁ q hq0, hgq₂ q hq0, cleared]
-      by_cases hq : q ∈ cl.gprs
-      · simp [hq]
-      · simp only [hq, ↓reduceIte]
-        by_cases hga : q ∈ allGprs
-        · rw [hkp.gpr q hga hq f₁, hkp.gpr q hga hq f₂]; exact hg q hq0
-        · have := preserved_of hq0 hga
-          rw [ha₁.1 q this, ha₂.1 q this]; exact hg q hq0
+      rw [hgq₁ q hq0, hgq₂ q hq0]; exact Ag q hq0
     rw [tr₁.gpr, tr₂.gpr]
     by_cases h9 : q = .x9
-    · simp only [h9, ↓reduceIte]; show g9 u₁.sp = g9 u₂.sp; rw [hspu]
+    · simp only [h9, ↓reduceIte]; show g9 (clearedOf cl u₁).sp = g9 (clearedOf cl u₂).sp; rw [fs₁, fs₂, hspu]
     · by_cases h10 : q = .x10
       · simp only [h10, reduceCtorEq, ↓reduceIte]
         exact congrArg f10 (hreg .x10 (by decide))
@@ -651,28 +829,18 @@ theorem noResidue_scrubAllT {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl
     funext w
     by_cases h31 : w = .v31
     · simp [h31]
-    · simp only [h31, ↓reduceIte, cleared, hX]
-      by_cases hh : w ∈ cl.his
-      · simp only [hh, ↓reduceIte]
-        apply setLane_hi0
-        have hw := preservedV_of (hwf.his w hh)
-        rw [ha₁.2.2 w hw, ha₂.2.2 w hw, hvv]
-      · simp only [hh, ↓reduceIte]
-        by_cases hvc : w ∈ cl.vecs
-        · simp [hvc]
-        · simp only [hvc, ↓reduceIte]
-          have hk : (w ∈ allVecs ∧ w ∉ cl.vecs) ∨ (w ∈ hiVecs ∧ w ∉ cl.his) := by
-            by_cases hi : w ∈ hiVecs
-            · exact .inr ⟨hi, hh⟩
-            · exact .inl ⟨vreg_cover w hi, hvc⟩
-          rw [hkp.vec w hk f₁, hkp.vec w hk f₂, hvv]
+    · simp only [h31, ↓reduceIte]
+      exact congrFun Av w
   · intro x hx
     rw [tr₁.rd, tr₁.wr] at hx
-    change ∀ r ∈ u₁.rd ++ u₁.wr, ¬ r.Contains x 1 at hx
+    change ∀ r ∈ (clearedOf cl u₁).rd ++ (clearedOf cl u₁).wr, ¬ r.Contains x 1 at hx
+    rw [fr₁, fw₁] at hx
     rw [tr₁.mem, tr₂.mem]
-    show lose (zeroG (u₁.sp - _) _ u₁.mem) (u₁.sp - _) W u₁.unknowns x =
-      lose (zeroG (u₂.sp - _) _ u₂.mem) (u₂.sp - _) W u₂.unknowns x
-    rw [← hspu, ← hU]
+    show lose (zeroG ((clearedOf cl u₁).sp - _) _ (clearedOf cl u₁).mem) ((clearedOf cl u₁).sp - _) W
+        (clearedOf cl u₁).unknowns x =
+      lose (zeroG ((clearedOf cl u₂).sp - _) _ (clearedOf cl u₂).mem) ((clearedOf cl u₂).sp - _) W
+        (clearedOf cl u₂).unknowns x
+    rw [fs₁, fs₂, fm₁, fm₂, ← hspu, ← Au]
     by_cases hin : (x - (u₁.sp - BitVec.ofNat 64 W)).toNat < W
     · exact lose_agree (by rw [zeroG_all hW _ hin, zeroG_all hW _ hin])
     · rw [lose_out hin, lose_out hin, zeroG_out range_ok _ hin, zeroG_out range_ok _ hin]
@@ -759,10 +927,10 @@ theorem noResidue_scrubAll0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : C
     (hdit : c.all (fun i => !i.writesDit) = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (scrubAll 0 rb cl c) k rb := by
   intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu e₁ e₂
-  have run : ∀ s t s'', k.pre s → Exec isa (withRet rb (.seq c (.block (clearsOf cl)))) s t s'' →
+  have run : ∀ s t s'', k.pre s → Exec isa (withRet rb (.seq c (clearCode cl))) s t s'' →
       ∃ (t' : List Leak) (u : State) (g : Reg → BitVec 64), Exec isa c s t' u ∧ abiPreserved s u ∧
-        (∀ q, q ≠ .x0 → g q = (cleared cl u).gpr q) ∧ g .x0 >>> rb = (0 : BitVec 64) ∧
-        s'' = { cleared cl u with gpr := g } := by
+        (∀ q, q ≠ .x0 → g q = (clearedOf cl u).gpr q) ∧ g .x0 >>> rb = (0 : BitVec 64) ∧
+        s'' = { clearedOf cl u with gpr := g } := by
     intro s t s'' hs e
     obtain ⟨t', u, f, ha, -⟩ := hv.1 s hs
     cases e with
@@ -770,13 +938,10 @@ theorem noResidue_scrubAll0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : C
     cases ea with
     | seq ec ecl =>
     obtain ⟨-, rfl⟩ := Exec.det f ec
-    cases ecl with
-    | block hb =>
-    rw [clears_run hwf] at hb
-    obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj hb)
+    obtain ⟨-, rfl⟩ := Exec.det (clearCode_run hwf u) ecl
     cases eb' with
     | block hb' =>
-    obtain ⟨g, hg, hgq, hg0, -⟩ := retFix_hi hrb (cleared cl u)
+    obtain ⟨g, hg, hgq, hg0, -⟩ := retFix_hi hrb (clearedOf cl u)
     rw [hg] at hb'
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj hb')
     exact ⟨t', u, g, f, ha, hgq, hg0, rfl⟩
@@ -786,40 +951,20 @@ theorem noResidue_scrubAll0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : C
   obtain ⟨hrd₁, hwr₁, hsp₁⟩ := Exec.rdwr f₁
   obtain ⟨hrd₂, hwr₂, hsp₂⟩ := Exec.rdwr f₂
   have hspu : u₁.sp = u₂.sp := by rw [hsp₁, hsp₂, hsp0]
-  have hX := clearedX1_agree hkp f₁ f₂ (hg .x1 (by decide))
-  refine ⟨hrd₁.trans (hrd.trans hrd₂.symm), hwr₁.trans (hwr.trans hwr₂.symm), fun q hq0 => ?_,
-    by simp only [hg0₁, hg0₂], hspu, rfl, by simp only [cleared, hX], by simp only [cleared, hX], rfl,
-    (Exec.dit hdit f₁).trans (hdi.trans (Exec.dit hdit f₂).symm), ?_, ?_⟩
+  obtain ⟨fr₁, fw₁, fs₁, fm₁, fd₁⟩ := clearedOf_frame cl u₁
+  obtain ⟨fr₂, fw₂, fs₂, fm₂, fd₂⟩ := clearedOf_frame cl u₂
+  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv
+  refine ⟨fr₁.trans (hrd₁.trans (hrd.trans (hrd₂.symm.trans fr₂.symm))),
+    fw₁.trans (hwr₁.trans (hwr.trans (hwr₂.symm.trans fw₂.symm))), fun q hq0 => ?_,
+    by simp only [hg0₁, hg0₂], fs₁.trans (hspu.trans fs₂.symm), Ac, An, Az, Af,
+    fd₁.trans ((Exec.dit hdit f₁).trans (hdi.trans ((Exec.dit hdit f₂).symm.trans fd₂.symm))), Av, ?_⟩
   · show g₁ q = g₂ q
-    rw [hgq₁ q hq0, hgq₂ q hq0]
-    simp only [cleared]
-    by_cases hq : q ∈ cl.gprs
-    · simp [hq]
-    · simp only [hq, ↓reduceIte]
-      by_cases hga : q ∈ allGprs
-      · rw [hkp.gpr q hga hq f₁, hkp.gpr q hga hq f₂]; exact hg q hq0
-      · have := preserved_of hq0 hga
-        rw [ha₁.1 q this, ha₂.1 q this]; exact hg q hq0
-  · show (cleared cl u₁).v = (cleared cl u₂).v
-    funext w
-    simp only [cleared, hX]
-    by_cases hh : w ∈ cl.his
-    · simp only [hh, ↓reduceIte]
-      apply setLane_hi0
-      have hw := preservedV_of (hwf.his w hh)
-      rw [ha₁.2.2 w hw, ha₂.2.2 w hw, hvv]
-    · simp only [hh, ↓reduceIte]
-      by_cases hvc : w ∈ cl.vecs
-      · simp [hvc]
-      · simp only [hvc, ↓reduceIte]
-        have hk : (w ∈ allVecs ∧ w ∉ cl.vecs) ∨ (w ∈ hiVecs ∧ w ∉ cl.his) := by
-          by_cases hi : w ∈ hiVecs
-          · exact .inr ⟨hi, hh⟩
-          · exact .inl ⟨vreg_cover w hi, hvc⟩
-        rw [hkp.vec w hk f₁, hkp.vec w hk f₂, hvv]
+    rw [hgq₁ q hq0, hgq₂ q hq0]; exact Ag q hq0
   · intro x hx
-    change ∀ r ∈ u₁.rd ++ u₁.wr, ¬ r.Contains x 1 at hx
-    show u₁.mem x = u₂.mem x
+    change ∀ r ∈ (clearedOf cl u₁).rd ++ (clearedOf cl u₁).wr, ¬ r.Contains x 1 at hx
+    rw [fr₁, fw₁] at hx
+    show (clearedOf cl u₁).mem x = (clearedOf cl u₂).mem x
+    rw [fm₁, fm₂]
     have hd64 : 16 * c.aarch64Depth < 2 ^ 64 := by omega
     have hout : ∀ (s u : State), Frame (s.wr ++ [below s.sp (16 * c.aarch64Depth)]) s.mem u.mem →
         (∀ r ∈ s.wr, ¬ r.Contains x 1) → u.mem x = s.mem x := by
@@ -837,17 +982,6 @@ theorem noResidue_scrubAll0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : C
     exact hm x hx
 
 /-! ## Keeping the code verified -/
-
-theorem setLane_lo (x : BitVec 128) (z : BitVec 64) : (setLane x 64 1 z).extractLsb' 0 64 = x.extractLsb' 0 64 := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  have hi' : i < 128 := by omega
-  simp [setLane, hi, hi']
-  have hm : (18446744073709551615#128).getLsbD i = true := by
-    rw [BitVec.getLsbD_ofNat, show (18446744073709551615 : Nat) = 2 ^ 64 - 1 by decide,
-      Nat.testBit_two_pow_sub_one]
-    simp [hi, hi']
-  simp [hm]
 
 /-- What `Verified.scrubAll` needs of a contract: room for the `W` bytes below
 the stack pointer, a postcondition that reads neither them, nor any register
@@ -868,48 +1002,46 @@ for them and its postcondition reads neither them nor the registers
 theorem Verified.scrubAllT {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl : Clear} (hwf : cl.WF)
     (h : Verified target c k)
     (hT : TailOk W T) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) (hk : ScrubAllOk k W rb) :
-    Verified target (.seq (withRet rb (.seq c (.block (clearsOf cl)))) T) k := by
+    Verified target (.seq (withRet rb (.seq c (clearCode cl))) T) k := by
   obtain ⟨hcor, hct, hsat⟩ := h
   obtain ⟨g9, f10, trf, hT⟩ := hT
   have hrun : ∀ s, k.pre s → ∃ t u g u'',
       Exec isa c s t u ∧ abiPreserved s u ∧ k.post s u ∧
-      execBlock isa (retFix rb) (cleared cl u) = some ({ cleared cl u with gpr := g }, []) ∧
-      (∀ q, q ≠ .x0 → g q = (cleared cl u).gpr q) ∧ (g .x0).setWidth rb = ((cleared cl u).gpr .x0).setWidth rb ∧
-      Exec isa T { cleared cl u with gpr := g } (trf u.sp) u'' ∧
-      TailRunF g9 f10 W { cleared cl u with gpr := g } u'' := by
+      execBlock isa (retFix rb) (clearedOf cl u) = some ({ clearedOf cl u with gpr := g }, []) ∧
+      (∀ q, q ≠ .x0 → g q = (clearedOf cl u).gpr q) ∧ (g .x0).setWidth rb = ((clearedOf cl u).gpr .x0).setWidth rb ∧
+      Exec isa T { clearedOf cl u with gpr := g } (trf (clearedOf cl u).sp) u'' ∧
+      TailRunF g9 f10 W { clearedOf cl u with gpr := g } u'' := by
     intro s hs
     obtain ⟨t, u, he, ha, hq⟩ := hcor s hs
-    obtain ⟨g, hg, hgq, -, hgx⟩ := retFix_hi hrb (cleared cl u)
-    obtain ⟨u'', ex, tr⟩ := hT { cleared cl u with gpr := g }
-      (by show W ≤ u.sp.toNat; rw [ha.2.1]; exact hk.sp s hs)
+    obtain ⟨g, hg, hgq, -, hgx⟩ := retFix_hi hrb (clearedOf cl u)
+    obtain ⟨u'', ex, tr⟩ := hT { clearedOf cl u with gpr := g }
+      (by show W ≤ (clearedOf cl u).sp.toNat; rw [(clearedOf_frame cl u).2.2.1, ha.2.1]; exact hk.sp s hs)
     exact ⟨t, u, g, u'', he, ha, hq, hg, hgq, hgx, ex, tr⟩
-  have hx0 : Reg.x0 ∉ cl.gprs := fun h => absurd (hwf.gprs _ h) (by decide)
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · obtain ⟨t, u, g, u'', he, ha, hq, hg, hgq, hgx, ex, tr⟩ := hrun s hs
-    refine ⟨((t ++ []) ++ []) ++ trf u.sp, u'', ?_,
-      ⟨fun q hq' => ?_, by rw [tr.sp]; exact ha.2.1, fun w hw => ?_⟩, ?_⟩
-    · exact Exec.seq (Exec.seq (Exec.seq he (Exec.block (clears_run hwf u))) (Exec.block hg)) ex
+    obtain ⟨-, -, fs, fm, -⟩ := clearedOf_frame cl u
+    refine ⟨((t ++ []) ++ []) ++ trf (clearedOf cl u).sp, u'', ?_,
+      ⟨fun q hq' => ?_, by rw [tr.sp]; exact fs.trans ha.2.1, fun w hw => ?_⟩, ?_⟩
+    · exact Exec.seq (Exec.seq (Exec.seq he (clearCode_run hwf u)) (Exec.block hg)) ex
     · have h9 : q ≠ .x9 := by rintro rfl; simp [preserved] at hq'
       have h10 : q ≠ .x10 := by rintro rfl; simp [preserved] at hq'
       have h0 : q ≠ .x0 := by rintro rfl; simp [preserved] at hq'
-      have hng : q ∉ cl.gprs := fun h => preserved_not_all q hq' (hwf.gprs q h)
-      rw [tr.gpr]; simp only [h9, h10, ↓reduceIte, hgq q h0, cleared, hng]; exact ha.1 q hq'
+      rw [tr.gpr]
+      simp only [h9, h10, ↓reduceIte, hgq q h0]
+      exact (clearedOf_gpr hwf u (preserved_not_all q hq')).trans (ha.1 q hq')
     · have h31 : w ≠ .v31 := by rintro rfl; simp [preservedV] at hw
-      have hh : w ∈ hiVecs := hi_of_preservedV w hw
-      have hnv : w ∉ cl.vecs := fun h' => hi_not_all w hh (hwf.vecs w h')
-      rw [tr.v]; simp only [h31, ↓reduceIte, cleared]
-      by_cases hc : w ∈ cl.his
-      · simp only [hc, ↓reduceIte, setLane_lo]; exact ha.2.2 w hw
-      · simp only [hc, hnv, ↓reduceIte]; exact ha.2.2 w hw
+      rw [tr.v]
+      simp only [h31, ↓reduceIte]
+      exact (clearedOf_lo hwf u (hi_of_preservedV w hw)).trans (ha.2.2 w hw)
     · refine hk.post s u u'' hs hq (fun a ha' => ?_) ?_
       · have ha'' : ¬ (a - (u.sp - BitVec.ofNat 64 W)).toNat < W := by rw [ha.2.1]; exact ha'
         rw [tr.mem]
-        show lose (zeroG (u.sp - BitVec.ofNat 64 W) _ u.mem) (u.sp - BitVec.ofNat 64 W) W _ a = u.mem a
-        rw [lose_out ha'', zeroG_out range_ok _ ha'']
+        show lose (zeroG ((clearedOf cl u).sp - BitVec.ofNat 64 W) _ (clearedOf cl u).mem)
+          ((clearedOf cl u).sp - BitVec.ofNat 64 W) W _ a = u.mem a
+        rw [fs, fm, lose_out ha'', zeroG_out range_ok _ ha'']
       · rw [tr.gpr]
         simp only [reduceCtorEq, ↓reduceIte]
-        rw [hgx]
-        simp [cleared, hx0]
+        rw [hgx, clearedOf_gpr hwf u (by decide)]
   · cases e₁ with
     | seq a₁ b₁ =>
     cases e₂ with
@@ -926,13 +1058,8 @@ theorem Verified.scrubAllT {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl 
     obtain ⟨_, u₂, g₂, _, f₂, p₂, -, hg₂, -, -, x₂, -⟩ := hrun s₂ h₂
     obtain ⟨rfl, rfl⟩ := Exec.det c₁ f₁
     obtain ⟨rfl, rfl⟩ := Exec.det c₂ f₂
-    cases l₁ with
-    | block hl₁ =>
-    cases l₂ with
-    | block hl₂ =>
-    rw [clears_run hwf] at hl₁ hl₂
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hl₁)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hl₂)
+    obtain ⟨rfl, rfl⟩ := Exec.det (clearCode_run hwf _) l₁
+    obtain ⟨rfl, rfl⟩ := Exec.det (clearCode_run hwf _) l₂
     cases r₁ with
     | block hr₁ =>
     cases r₂ with
@@ -941,8 +1068,8 @@ theorem Verified.scrubAllT {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl 
     rw [hg₂] at hr₂
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hr₁)
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hr₂)
-    rw [(Exec.det b₁ x₁).1, (Exec.det b₂ x₂).1, p₁.2.1, p₂.2.1,
-      hct _ _ _ _ _ _ h₁ h₂ hp c₁ c₂, hk.pub s₁ s₂ hp]
+    have hfs : ∀ u, (clearedOf cl u).sp = u.sp := fun u => (clearedOf_frame cl u).2.2.1
+    rw [(Exec.det b₁ x₁).1, (Exec.det b₂ x₂).1, hfs, hfs, p₁.2.1, p₂.2.1, hct _ _ _ _ _ _ h₁ h₂ hp c₁ c₂, hk.pub s₁ s₂ hp]
 
 theorem Verified.scrubAll {c : Prog isa} {k : Contract isa} {W rb : Nat} {cl : Clear} (hwf : cl.WF)
     (h : Verified target c k)
@@ -967,33 +1094,25 @@ theorem Verified.scrubAll0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : Cl
   obtain ⟨hcor, hct, hsat⟩ := h
   have hrun : ∀ s, k.pre s → ∃ t u g,
       Exec isa c s t u ∧ abiPreserved s u ∧ k.post s u ∧
-      execBlock isa (retFix rb) (cleared cl u) = some ({ cleared cl u with gpr := g }, []) ∧
-      (∀ q, q ≠ .x0 → g q = (cleared cl u).gpr q) ∧ (g .x0).setWidth rb = ((cleared cl u).gpr .x0).setWidth rb := by
+      execBlock isa (retFix rb) (clearedOf cl u) = some ({ clearedOf cl u with gpr := g }, []) ∧
+      (∀ q, q ≠ .x0 → g q = (clearedOf cl u).gpr q) ∧ (g .x0).setWidth rb = ((clearedOf cl u).gpr .x0).setWidth rb := by
     intro s hs
     obtain ⟨t, u, he, ha, hq⟩ := hcor s hs
-    obtain ⟨g, hg, hgq, -, hgx⟩ := retFix_hi hrb (cleared cl u)
+    obtain ⟨g, hg, hgq, -, hgx⟩ := retFix_hi hrb (clearedOf cl u)
     exact ⟨t, u, g, he, ha, hq, hg, hgq, hgx⟩
-  have hx0 : Reg.x0 ∉ cl.gprs := fun h => absurd (hwf.gprs _ h) (by decide)
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · obtain ⟨t, u, g, he, ha, hq, hg, hgq, hgx⟩ := hrun s hs
-    refine ⟨(t ++ []) ++ [], { cleared cl u with gpr := g }, ?_,
-      ⟨fun q hq' => ?_, ha.2.1, fun w hw => ?_⟩, ?_⟩
-    · exact Exec.seq (Exec.seq he (Exec.block (clears_run hwf u))) (Exec.block hg)
+    obtain ⟨-, -, fs, fm, -⟩ := clearedOf_frame cl u
+    refine ⟨(t ++ []) ++ [], { clearedOf cl u with gpr := g }, ?_,
+      ⟨fun q hq' => ?_, fs.trans ha.2.1, fun w hw => ?_⟩, ?_⟩
+    · exact Exec.seq (Exec.seq he (clearCode_run hwf u)) (Exec.block hg)
     · have h0 : q ≠ .x0 := by rintro rfl; simp [preserved] at hq'
-      have hng : q ∉ cl.gprs := fun h => preserved_not_all q hq' (hwf.gprs q h)
       show g q = _
-      simp only [hgq q h0, cleared, hng, ↓reduceIte]; exact ha.1 q hq'
-    · have hh : w ∈ hiVecs := hi_of_preservedV w hw
-      have hnv : w ∉ cl.vecs := fun h' => hi_not_all w hh (hwf.vecs w h')
-      show BitVec.extractLsb' 0 64 ((cleared cl u).v w) = _
-      simp only [cleared]
-      by_cases hc : w ∈ cl.his
-      · simp only [hc, ↓reduceIte, setLane_lo]; exact ha.2.2 w hw
-      · simp only [hc, hnv, ↓reduceIte]; exact ha.2.2 w hw
-    · refine hk.post s u _ hs hq (fun a _ => rfl) ?_
+      rw [hgq q h0, clearedOf_gpr hwf u (preserved_not_all q hq')]; exact ha.1 q hq'
+    · exact (clearedOf_lo hwf u (hi_of_preservedV w hw)).trans (ha.2.2 w hw)
+    · refine hk.post s u _ hs hq (fun a _ => congrFun fm a) ?_
       show (g .x0).setWidth rb = _
-      rw [hgx]
-      simp [cleared, hx0]
+      rw [hgx, clearedOf_gpr hwf u (by decide)]
   · cases e₁ with
     | seq a₁ r₁ =>
     cases e₂ with
@@ -1006,13 +1125,8 @@ theorem Verified.scrubAll0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : Cl
     obtain ⟨_, u₂, g₂, f₂, p₂, -, hg₂, -⟩ := hrun s₂ h₂
     obtain ⟨rfl, rfl⟩ := Exec.det c₁ f₁
     obtain ⟨rfl, rfl⟩ := Exec.det c₂ f₂
-    cases l₁ with
-    | block hl₁ =>
-    cases l₂ with
-    | block hl₂ =>
-    rw [clears_run hwf] at hl₁ hl₂
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hl₁)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hl₂)
+    obtain ⟨rfl, rfl⟩ := Exec.det (clearCode_run hwf _) l₁
+    obtain ⟨rfl, rfl⟩ := Exec.det (clearCode_run hwf _) l₂
     cases r₁ with
     | block hr₁ =>
     cases r₂ with

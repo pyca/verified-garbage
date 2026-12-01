@@ -1023,13 +1023,15 @@ theorem dgRaw_noDit : (dgRaw v).all (fun i => !i.writesDit) = true := by
 /-- Nor does the scrubbing after it. -/
 theorem dg_noDit : (dgCode v).all (fun i => !i.writesDit) = true := by
   have hn := dgRaw_noDit v
+  have hcc : ∀ cl, (VG.Impl.Scrub.AArch64.clearCode cl).all (fun i => !i.writesDit) = true := fun _ =>
+    Code.all_of_allInstrs (Scrub.allInstrs_of_sideAll
+      (Scrub.sideAll_clearCode rfl rfl (fun _ => rfl) (fun _ => rfl) rfl fun _ => rfl))
   show Code.all (fun i => !i.writesDit) (.seq (VG.Impl.Scrub.AArch64.withRet 0
-    (.seq (dgRaw v) (.block (VG.Impl.Scrub.AArch64.clearsOf _))))
+    (.seq (dgRaw v) (VG.Impl.Scrub.AArch64.clearCode _)))
     (VG.Impl.Scrub.AArch64.scrubTailLoop 896)) = true
   simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailLoop,
     VG.Impl.Scrub.AArch64.scrubLoopBody, VG.Impl.Scrub.AArch64.scrubPass, Code.all, hn,
-    Bool.true_and, VG.Impl.Scrub.AArch64.clearsOf, List.all_append, List.all_map, Function.comp_def]
-  simp [Instr.writesDit]
+    Bool.true_and, hcc]
   decide
 
 theorem dgRaw_verified : Verified AArch64.target (dgRaw v) dgK :=
@@ -1056,10 +1058,10 @@ theorem dgRaw_depth : (dgRaw v).aarch64Depth ≤ 56 := by
 theorem dg_depth : (dgCode v).aarch64Depth ≤ 56 := by
   have hl := dgRaw_depth v
   show Code.aarch64Depth (.seq (VG.Impl.Scrub.AArch64.withRet 0
-    (.seq (dgRaw v) (.block (VG.Impl.Scrub.AArch64.clearsOf _))))
+    (.seq (dgRaw v) (VG.Impl.Scrub.AArch64.clearCode _)))
     (VG.Impl.Scrub.AArch64.scrubTailLoop 896)) ≤ 56
   simp only [VG.Impl.Scrub.AArch64.withRet, VG.Impl.Scrub.AArch64.scrubTailLoop,
-    VG.Impl.Scrub.AArch64.scrubLoopBody, Code.aarch64Depth,
+    VG.Impl.Scrub.AArch64.scrubLoopBody, Code.aarch64Depth, Scrub.depth_clearCode,
     AArch64.Instr.frameUnits, Nat.max_le, Nat.zero_le, Nat.reduceDiv, and_true]
   exact ⟨hl, by decide⟩
 

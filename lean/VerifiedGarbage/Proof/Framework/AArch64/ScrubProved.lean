@@ -258,6 +258,40 @@ theorem depth_withStackScratch (bytes : Nat) (r : Reg) (c : Prog isa) :
     (Impl.StackScratch.AArch64.withStackScratch bytes r c).aarch64Depth = c.aarch64Depth + bytes / 16 := by
   simp only [Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
 
+/-! ## The clears, in place or called -/
+
+theorem depth_clearCode (cl : Clear) : (clearCode cl).aarch64Depth = 0 := by
+  unfold clearCode
+  split <;> simp [clearsCall, clearRegs, Code.aarch64Depth]
+
+theorem inames_clearCode (cl : Clear) : inames (clearCode cl) = [] := by
+  unfold clearCode
+  split <;> simp [clearsCall, clearRegs, inames]
+
+/-- A property of the clears' instructions is one of `clearCode`'s. -/
+theorem sideAll_clearCode {p : Instr → Bool} {cl : Clear} (hsave : p (.addImm .x .x9 .x30 0) = true)
+    (hback : p (.addImm .x .x30 .x9 0) = true) (hz : ∀ r, p (.movz .x r 0 0) = true)
+    (hm : ∀ v, p (.vop (.movi0 v)) = true) (ht : p (.tst .x .x1 .x1) = true)
+    (hi : ∀ v, p (.vop (.ins .d2 v 1 .x1)) = true) : sideAll p (clearCode cl) = true := by
+  have hcl : ∀ cl : Clear, ∀ i ∈ clearsOf cl, p i = true := by
+    intro cl i h
+    simp only [clearsOf, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with ((⟨r, -, rfl⟩ | ⟨v, -, rfl⟩) | rfl) | ⟨v, -, rfl⟩
+    · exact hz r
+    · exact hm v
+    · exact ht
+    · exact hi v
+  unfold clearCode
+  split
+  · simp only [clearsCall, clearRegs, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
+    refine ⟨fun i h => ?_, hcl _, fun i h => ?_⟩
+    · rcases List.mem_singleton.mp h with rfl; exact hsave
+    · simp only [List.mem_cons, List.mem_map] at h
+      rcases h with rfl | ⟨v, -, rfl⟩
+      · exact hback
+      · exact hi v
+  · simp only [sideAll, Code.allInstrs_eq, instrs, List.all_eq_true]; exact hcl cl
+
 /-- A function's cleanup (`scrubAll`) writes no PSTATE.DIT and calls nothing:
 `sideAll` of code with its cleanup, from the code's. For a function that
 calls another as emitted, cleanup included. -/
@@ -271,13 +305,12 @@ theorem sideAll_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa}
     · rcases List.mem_singleton.mp hi with rfl; rfl
     · rcases List.mem_singleton.mp hi with rfl; rfl
     · exact absurd hi List.not_mem_nil
-  have hcl : ∀ i ∈ clearsOf cl, (!i.writesDit) = true := by
-    intro i hi
-    simp only [clearsOf, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with ((⟨r, -, rfl⟩ | ⟨v, -, rfl⟩) | rfl) | ⟨v, -, rfl⟩ <;> rfl
-  have hbody : sideAll (fun i => !i.writesDit) (withRet rb (.seq c (.block (clearsOf cl)))) = true := by
-    simp only [withRet, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true]
-    exact ⟨⟨hc, hcl⟩, hr⟩
+  have hcc : sideAll (fun i => !i.writesDit) (clearCode cl) = true :=
+    sideAll_clearCode rfl rfl (fun _ => rfl) (fun _ => rfl) rfl fun _ => rfl
+  have hbody : sideAll (fun i => !i.writesDit) (withRet rb (.seq c (clearCode cl))) = true := by
+    simp only [withRet, sideAll, Bool.and_eq_true]
+    refine ⟨⟨hc, hcc⟩, ?_⟩
+    simp only [Code.allInstrs_eq, instrs, List.all_eq_true]; exact hr
   have hst : ∀ ks, ∀ i ∈ scrubStoresL ks, (!i.writesDit) = true := by
     intro ks i hi
     simp only [scrubStoresL, List.mem_map] at hi

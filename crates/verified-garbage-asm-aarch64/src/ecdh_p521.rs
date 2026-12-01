@@ -1869,11 +1869,9 @@ bl {vg_p521_mul_mod_p}
 .inst 0xf9452001,0x8a030021,0xdac00c21,0x91004a91,0xf9000221,0xf9452401,0x8a030021,0xdac00c21
 .inst 0x91002a91,0xf9000221,0xf9452801,0x8a030021,0xdac00c21,0x91000a91,0xf9000221,0xf9452c01
 .inst 0x8a030021,0xd348fc22,0x39000282,0x39000681,0xf9400013,0xf9400414,0xf9400815,0xf9400c16
-.inst 0xf9401017,0xf9401418,0xf9401819,0xf9401c1e,0xd2800021,0x8a010060,0xd2800001,0xd2800002
-.inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e418,0x6f00e419
-.inst 0x6f00e41a,0x6f00e41c,0x6f00e41d,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0xf9401017,0xf9401418,0xf9401819,0xf9401c1e,0xd2800021,0x8a010060,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_prod_mod_p = sym super::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
@@ -1882,6 +1880,7 @@ bl {vg_p521_mul_mod_p}
         vg_p521_window_double_dr = sym super::ecdh_p521::vg_p521_window_double_dr::vg_p521_window_double_dr,
         vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
+        vg_clear_regs = sym super::aes_cbc::vg_clear_regs::vg_clear_regs,
     )
 }
 

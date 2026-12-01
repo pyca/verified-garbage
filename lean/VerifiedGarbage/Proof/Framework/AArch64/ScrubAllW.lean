@@ -29,18 +29,15 @@ theorem retFix_mem {rb : Nat} (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) {s s' : Sta
 theorem scrubAll0_mem {c : Prog isa} {rb : Nat} {cl : Clear} (hwf : cl.WF) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
     {s s' : State} {t : List Leak} (he : Exec isa (scrubAll 0 rb cl c) s t s') :
     ∃ t' u, Exec isa c s t' u ∧ s'.mem = u.mem := by
-  change Exec isa (.seq (.seq c (.block (clearsOf cl))) (.block (retFix rb))) s t s' at he
+  change Exec isa (.seq (.seq c (clearCode cl)) (.block (retFix rb))) s t s' at he
   cases he with
   | seq a r =>
   cases a with
   | seq c₁ l =>
-  cases l with
-  | block hl =>
   cases r with
   | block hr =>
-  rw [clears_run hwf] at hl
-  obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj hl)
-  exact ⟨_, _, c₁, (retFix_mem hrb hr).trans rfl⟩
+  obtain ⟨-, rfl⟩ := Exec.det (clearCode_run hwf _) l
+  exact ⟨_, _, c₁, (retFix_mem hrb hr).trans (clearedOf_frame cl _).2.2.2.1⟩
 
 theorem writtenWithin_of_mem {A : Abi isa} {sig : Sig} {w : List (String × Nat)} {s u s' : State}
     (hm : A.mem s' = A.mem u) (h : Sig.writtenWithin A sig w s u) : Sig.writtenWithin A sig w s s' := by

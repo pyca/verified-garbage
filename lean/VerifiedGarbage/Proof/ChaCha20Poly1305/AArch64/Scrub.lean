@@ -171,12 +171,45 @@ theorem clears_side (cl : Clear) (hwf : wfB cl = true) :
     have e3 : vdstOf (Instr.vop (.ins .d2 w 1 .x1)) = some w := rfl
     simp only [sideI_eq, keeps, vkeeps, e1, e2, e3, hk]; rfl
 
+/-- `clears_side` of the clears as emitted, of a `cl` with every register
+`clearRegs` clears. -/
+theorem clearCode_side (cl : Clear) (hwf : wfB cl = true) (hg : ∀ q ∈ allGprs, q ∈ cl.gprs)
+    (hv : ∀ w ∈ allVecs, w ∈ cl.vecs) : calleeSide (clearCode cl) cl = true := by
+  unfold clearCode
+  split
+  · have hkg : keptG cl = [] := by
+      simp only [keptG, List.filter_eq_nil_iff]
+      intro q hq
+      simp [hg q hq]
+    have hb : calleeSide clearRegs cl = true := by
+      refine sideAll_mono (fun _ => sideI_mono (g := keptG ⟨callGprs, allVecs, []⟩)
+        (v := keptV ⟨callGprs, allVecs, []⟩) (fun q hq => ?_) fun w hw => ?_)
+        (clears_side ⟨callGprs, allVecs, []⟩ (by decide))
+      · rw [hkg] at hq; cases hq
+      · simp only [keptV, List.mem_append, List.mem_filter] at hw ⊢
+        rcases hw with ⟨hw, hn⟩ | ⟨hw, -⟩
+        · simp [hv w hw] at hn
+        · exact .inr ⟨hw, by simp⟩
+    have hins : ∀ w ∈ cl.his, (Instr.vop (.ins .d2 w 1 .x1)) ∈ clearsOf cl := fun w hw => by
+      simp only [clearsOf, List.mem_append, List.mem_map]; exact .inr ⟨w, hw, rfl⟩
+    have hc := clears_side cl hwf
+    simp only [calleeSide, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true] at hc
+    simp only [clearsCall, calleeSide, sideAll, Code.allInstrs_eq, instrs, List.all_eq_true, Bool.and_eq_true] at hb ⊢
+    refine ⟨fun i hi => ?_, hb, fun i hi => ?_⟩
+    · rcases List.mem_singleton.mp hi with rfl
+      rw [sideI_eq, hkg]; rfl
+    · simp only [List.mem_cons, List.mem_map] at hi
+      rcases hi with rfl | ⟨w, hw, rfl⟩
+      · rw [sideI_eq, hkg]; rfl
+      · exact hc _ (hins w hw)
+  · exact clears_side cl hwf
+
 /-- `seal` as exported: its code, its clears, the result's bits, then the
 stack zeroed. -/
 private theorem sealWhole_eq (c : Impl.ChaCha20.AArch64.XorCallee) (st : Bool) :
     Impl.ChaCha20Poly1305.AArch64.Fn.sealWhole c st =
       .seq (.seq (.seq (Impl.ChaCha20Poly1305.AArch64.Fn.sealBody c st)
-        (.block (clearsOf ((Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn st).union c.clear))))
+        (clearCode ((Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn st).union c.clear)))
         (.block (retFix 0))) (scrubTailLoop 1280) := rfl
 
 /-- `seal`'s cleanup but its clears: the result's bits, then the stack
@@ -186,6 +219,14 @@ private theorem tail_own (st : Bool) :
       (Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn st) = true := by
   cases st <;> kernel_rfl
 
+private theorem sealOwn_gprs (st : Bool) : ∀ q ∈ allGprs,
+    (Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn st).gprs.contains q = true := by
+  cases st <;> decide
+
+private theorem sealOwn_vecs (st : Bool) : ∀ w ∈ allVecs,
+    (Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn st).vecs.contains w = true := by
+  cases st <;> decide
+
 /-- `seal` as exported, cleanup included, writes only the registers it
 clears. -/
 theorem sealWhole_side (v : Proof.ChaCha20.AArch64.XorImpl) :
@@ -194,7 +235,10 @@ theorem sealWhole_side (v : Proof.ChaCha20.AArch64.XorImpl) :
   have h := v.sealSide
   rw [Bool.and_eq_true, decide_eq_true_eq] at h
   have ht := sideAll_union_left (b := v.callee.clear) (tail_own v.stitched)
-  have hc := clears_side ((Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn v.stitched).union v.callee.clear) (wfB_union _ _)
+  have hc := clearCode_side ((Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn v.stitched).union v.callee.clear)
+    (wfB_union _ _)
+    (fun q hq => List.mem_filter.mpr ⟨hq, by rw [sealOwn_gprs _ q hq]; rfl⟩)
+    (fun w hw => List.mem_filter.mpr ⟨hw, by rw [sealOwn_vecs _ w hw]; rfl⟩)
   rw [sealWhole_eq]
   simp only [calleeSide, sideAll, Bool.and_eq_true] at ht hc h ⊢
   exact ⟨⟨⟨h.1, hc⟩, ht.1⟩, ht.2⟩
@@ -205,7 +249,7 @@ theorem sealWhole_depth (v : Proof.ChaCha20.AArch64.XorImpl) :
   have h := v.sealSide
   rw [Bool.and_eq_true, decide_eq_true_eq] at h
   rw [sealWhole_eq]
-  simp only [scrubTailLoop, scrubLoopBody, Code.aarch64Depth, Instr.frameUnits, ← Nat.mul_max_mul_left, Nat.max_le, h.2,
+  simp only [scrubTailLoop, scrubLoopBody, Code.aarch64Depth, depth_clearCode, Instr.frameUnits, ← Nat.mul_max_mul_left, Nat.max_le, h.2,
     true_and]
   decide
 
