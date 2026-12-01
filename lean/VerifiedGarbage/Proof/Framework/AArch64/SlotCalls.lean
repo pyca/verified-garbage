@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.ForwardCall.AArch64Slots
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
+public import VerifiedGarbage.Proof.Framework.AArch64.CallWipe
 public import VerifiedGarbage.Proof.Framework.AArch64.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
@@ -763,5 +764,202 @@ theorem Verified.forwardSlots {K K' : Contract isa} {c c' : Prog isa} {st : Nat}
     obtain ⟨_, y₁, -⟩ := g₁ a₁
     obtain ⟨_, y₂, -⟩ := g₂ a₂
     rw [(Exec.det x₁ y₁).1, (Exec.det x₂ y₂).1, hsp]
+
+/-! ## Contracts of functions whose arguments are all in registers -/
+
+section
+variable {sig : Sig} {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+  {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool} {st : Nat}
+  {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+
+/-- The public data of a contract with functions of public address. -/
+theorem pub_withFns {A : Abi isa} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {x : String} {xs : List String} {s₁ s₂ : State} :
+    (sig.contract (A.withFns (x :: xs)) pre post wa st leak).pub s₁ s₂ ↔
+      (sig.contract A pre post wa st leak).pub s₁ s₂ ∧ ∀ f ∈ x :: xs, s₁.syms f = s₂.syms f := by
+  simp only [Sig.contract, Abi.withFns]
+  split
+  · simp
+  · cases leak with
+    | none =>
+      exact ⟨fun ⟨⟨a, f⟩, b⟩ => ⟨⟨a, b⟩, f⟩, fun ⟨⟨a, b⟩, f⟩ => ⟨⟨a, f⟩, b⟩⟩
+    | some g =>
+      exact ⟨fun ⟨⟨⟨a, f⟩, l⟩, b⟩ => ⟨⟨⟨a, l⟩, b⟩, f⟩, fun ⟨⟨⟨a, l⟩, b⟩, f⟩ => ⟨⟨⟨a, f⟩, l⟩, b⟩⟩
+
+theorem Lowered.args {bytes : Nat} {s e : State} (h : Lowered bytes s e) (sig : Sig) : regArgs sig e = regArgs sig s :=
+  List.map_congr_left fun q hq => h.gpr q fun hl => by
+    have := List.mem_of_mem_take hq
+    revert hl this
+    cases q <;> decide
+
+/-- What a contract says of the stack. -/
+theorem room_regs {bytes : Nat} (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true) (hb : 0 < bytes)
+    {s : State} (hs : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (st + bytes) leak).pre s) :
+    st + bytes ≤ s.sp.toNat ∧
+      ∀ b ∈ Sig.bufs sig.params (regArgs sig s), (below s.sp (st + bytes)).Disjoint b.1 := by
+  obtain ⟨hw, -, -, -, hd, -, -⟩ := (pre_regs' hk hl).mp (pre_consts.mp hs).1
+  refine ⟨by rcases hw with h | h <;> [omega; exact h], fun b hb' => hd _ ?_ b hb'⟩
+  rw [stackBelow_pos _ (by omega)]
+  exact List.mem_singleton_self _
+
+/-- A buffer is what it was at the callee's entry. -/
+theorem Lowered.buf {bytes : Nat} {s e : State} (h : Lowered bytes s e)
+    (hd : ∀ b ∈ Sig.bufs sig.params (regArgs sig s), (below s.sp (st + bytes)).Disjoint b.1) :
+    ∀ b ∈ Sig.bufs sig.params (regArgs sig s), ∀ a, b.1.Contains a 1 → e.mem a = s.mem a := fun b hb a ha =>
+  h.mem a fun r hr hc => by
+    rw [List.mem_singleton.mp hr] at hc
+    exact hd b hb a (Offset.sub_below _ (by omega) (by omega) a hc) ha
+
+theorem Lowered.contract_pre {bytes : Nat} (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hb : 0 < bytes)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    {s e : State} (hs : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (st + bytes) leak).pre s)
+    (h : Lowered bytes s e) : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa st leak).pre e := by
+  obtain ⟨hr, hd⟩ := room_regs hk hl hb hs
+  obtain ⟨hs', hcd, hch, hct, hca⟩ := pre_consts.mp hs
+  obtain ⟨-, hrd, hwr, hpw, -, hfit, hp⟩ := (pre_regs' hk hl).mp hs'
+  have hR : below s.sp (st + bytes) ∈ abi.reserved (st + bytes) s := by
+    show _ ∈ stackBelow s.sp (st + bytes)
+    rw [stackBelow_pos _ (by omega)]
+    exact List.mem_singleton_self _
+  have hA : regArgs sig (stripConsts (c₀ :: cs) e) = regArgs sig (stripConsts (c₀ :: cs) s) := h.args sig
+  have hst : ∀ r ∈ stackBelow e.sp st, Region.Sub r (below s.sp (st + bytes)) := fun r hr' => by
+    rcases Nat.eq_zero_or_pos st with h0 | h0
+    · subst h0; simp [stackBelow] at hr'
+    · rw [stackBelow_pos _ h0, List.mem_singleton] at hr'
+      rw [hr', h.sp]
+      exact below_below _ _ _
+  refine pre_consts.mpr ⟨(pre_regs' hk hl).mpr ⟨.inr ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun t ht => ⟨?_, ?_, ?_⟩, ?_⟩
+  · rw [stripConsts_sp, h.sp, toNat_sub_ofNat' (by omega)]
+    omega
+  · rw [hA, ← hrd]
+    show e.rd.take (e.rd.length - _) = s.rd.take (s.rd.length - _)
+    rw [h.rd]
+  · rw [hA, ← hwr]
+    exact h.wr
+  · rw [hA]; exact hpw
+  · rw [hA]
+    exact fun r hr' a ha => (hd a ha).sub_left (hst r hr')
+  · rw [hA]; exact hfit
+  · rw [hA]
+    exact hpre _ _ _ (regArgs_length sig _ hk) (fun b hb' a ha => (h.buf hd b hb' a ha).symm) hp
+  · show e.rd.drop (e.rd.length - _) = Abi.constRegions (fun name => e.syms name) _
+    rw [h.rd, h.syms]
+    exact hcd
+  · intro c hc i hi
+    show e.mem.readW (e.syms c.1 + _) 64 = _
+    have hh := hch c hc i hi
+    rw [h.syms, ← hh]
+    have hmem : (⟨s.syms c.1, 8 * c.2.length⟩ : Region) ∈ constRegs (c₀ :: cs) s := List.mem_map.mpr ⟨c, hc, rfl⟩
+    refine h.mem.readW (r := ⟨s.syms c.1, 8 * c.2.length⟩) ?_ (fun r hr' => ?_) (by decide)
+    · have := (hct _ hmem).1
+      exact Offset.contains_base _ (by omega) (by
+        have : (s.syms c.1).toNat + 8 * c.2.length ≤ 2 ^ 64 := this
+        omega)
+    · rw [List.mem_singleton.mp hr']
+      exact ((hct _ hmem).2.2 _ hR).sub_right (Offset.sub_below _ (by omega) (by omega))
+  · have ht' : t ∈ constRegs (c₀ :: cs) s := by
+      have e' : constRegs (c₀ :: cs) e = constRegs (c₀ :: cs) s := by
+        show Abi.constRegions (fun name => e.syms name) _ = _
+        rw [h.syms]
+      rw [← e']; exact ht
+    exact (hct t ht').1
+  · have ht' : t ∈ constRegs (c₀ :: cs) s := by
+      have e' : constRegs (c₀ :: cs) e = constRegs (c₀ :: cs) s := by
+        show Abi.constRegions (fun name => e.syms name) _ = _
+        rw [h.syms]
+      rw [← e']; exact ht
+    rw [h.wr]
+    exact (hct t ht').2.1
+  · have ht' : t ∈ constRegs (c₀ :: cs) s := by
+      have e' : constRegs (c₀ :: cs) e = constRegs (c₀ :: cs) s := by
+        show Abi.constRegions (fun name => e.syms name) _ = _
+        rw [h.syms]
+      rw [← e']; exact ht
+    exact fun r hr' => ((hct t ht').2.2 _ hR).sub_right (hst r hr')
+  · show ∀ t ∈ Abi.constRegions (fun name => e.syms name) _, _
+    rw [h.syms]
+    exact hca
+
+theorem Lowered.contract_pub {bytes : Nat} (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hb : 0 < bytes) (hleak : Sig.LeakLocal abi.ptrBits sig leak) {s₁ s₂ e₁ e₂ : State}
+    (h₁ : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (st + bytes) leak).pre s₁)
+    (h₂ : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (st + bytes) leak).pre s₂)
+    (l₁ : Lowered bytes s₁ e₁) (l₂ : Lowered bytes s₂ e₂)
+    (hp : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (st + bytes) leak).pub s₁ s₂) :
+    (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa st leak).pub e₁ e₂ ∧ s₁.sp = s₂.sp := by
+  obtain ⟨hp, hsy⟩ := pub_consts.mp hp
+  obtain ⟨⟨⟨hsp, hdit⟩, hlk⟩, hpa, -⟩ := (pub_regs hk).mp hp
+  have b₁ := l₁.buf (room_regs hk hl hb h₁).2
+  have b₂ := l₂.buf (room_regs hk hl hb h₂).2
+  refine ⟨pub_consts.mpr ⟨(pub_regs hk).mpr ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_, ?_⟩, fun c hc => ?_⟩, hsp⟩
+  · rw [l₁.sp, l₂.sp, hsp]
+  · rw [l₁.dit, l₂.dit, hdit]
+  · cases leak with
+    | none => trivial
+    | some f =>
+      show Curry.apply _ f (regArgs sig e₁) e₁.mem = Curry.apply _ f (regArgs sig e₂) e₂.mem
+      rw [l₁.args, l₂.args, hleak _ _ _ (regArgs_length sig s₁ hk) b₁, hleak _ _ _ (regArgs_length sig s₂ hk) b₂]
+      exact hlk
+  · rw [l₁.args, l₂.args]; exact hpa
+  · intro R hR
+    rw [Sig.descs_of_noLists 64 _ _ hl] at hR
+    exact absurd hR List.not_mem_nil
+  · rw [l₁.syms, l₂.syms]; exact hsy c hc
+
+/-- `Verified.forwardSlots` for a function whose arguments are all in
+registers and which reads the tables `c₀ :: cs`, whose code calls indirectly
+only the functions `g :: gs`. -/
+theorem Verified.forwardSlotsC {bytes : Nat} {name g : String} {gs fns : List String} {c c' : Prog isa}
+    (hv : Verified target c (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (g :: gs)) pre post wa st leak))
+    (hc : Slotted (slotOffs fns) 0 c c') (hin : ∀ n ∈ Scrub.inames c, n ∈ g :: gs)
+    (hd : 16 * c.aarch64Depth ≤ st) (hb : 8 * (fns.length + 1) ≤ bytes ∧ bytes < 4096 ∧ bytes % 16 = 0)
+    (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x → Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x → Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hsat : ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (st + bytes) leak).pre s)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
+    Verified target (VG.Impl.ForwardCall.AArch64.forwardSlots bytes fns name c')
+      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (g :: gs ++ fns)) pre post wa (st + bytes) leak) := by
+  have h0 : 0 < bytes := by omega
+  have hrm := fun s hs => room_regs (pre := pre) (post := post) (wa := wa) (st := st) (leak := leak) (c₀ := c₀) (cs := cs)
+    hk hl h0 (s := s) hs
+  refine Verified.forwardSlots hv hc hd hb (fun s hs => ?_) (fun s e hs l => ?_) (fun s e s₃ s' hs l hq h0' hm => ?_)
+    (fun s₁ s₂ e₁ e₂ h₁ h₂ l₁ l₂ hp => ?_) hsat
+  · obtain ⟨hr, hd⟩ := hrm s hs
+    refine ⟨hr, fun r hr' => ?_⟩
+    have hs' : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (st + bytes) leak).pre s := hs
+    have hwr := ((pre_regs' hk hl).mp (pre_consts.mp hs').1).2.2.1
+    rw [show s.wr = _ from hwr] at hr'
+    obtain ⟨b, hb', rfl⟩ := List.mem_map.mp hr'
+    exact hd b (List.mem_filter.mp hb').1
+  · exact Lowered.contract_pre (post := post) (wa := wa) (leak := leak) hk hl h0 hpre hs l
+  · have hd := (hrm s hs).2
+    have hq' := (post_regs (pre := pre) (wa := wa) (stack := st) (leak := leak) hk).mp hq
+    refine (post_regs (pre := pre) (wa := wa) (stack := st + bytes) (leak := leak) hk).mpr ?_
+    rw [l.args] at hq'
+    rw [h0']
+    have hlen := regArgs_length sig s hk
+    refine hpostR _ _ _ _ _ hlen (fun b hb' a ha => ?_) (hpost _ _ s.mem _ _ hlen (l.buf hd) hq')
+    exact (hm a fun r hr hc => by
+      rw [List.mem_singleton.mp hr] at hc
+      exact hd b hb' a (Offset.sub_below _ (by omega) (by omega) a hc) ha).symm
+  · obtain ⟨hp, hf⟩ := pub_withFns.mp hp
+    obtain ⟨hpe, hsp⟩ := Lowered.contract_pub hk hl h0 hleak h₁ h₂ l₁ l₂ hp
+    refine ⟨pub_withFns.mpr ⟨hpe, fun f hf' => ?_⟩, hsp, fun f hf' => hf f ?_⟩
+    · rw [l₁.syms, l₂.syms]
+      exact hf f (List.mem_append_left _ hf')
+    · exact hf'.elim (fun h => List.mem_append_right (g :: gs) h) fun h => List.mem_append_left fns (hin f h)
+
+end
 
 end VG.AArch64
