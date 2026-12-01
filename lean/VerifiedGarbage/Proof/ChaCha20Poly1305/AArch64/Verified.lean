@@ -25,7 +25,6 @@ public import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 public import VerifiedGarbage.Spec.ChaCha20Poly1305.OutOfPlace
 import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.AArch64.Stitch.Bulk
@@ -48,7 +47,6 @@ meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 meta import VerifiedGarbage.Spec.ChaCha20Poly1305.OutOfPlace
 meta import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.AArch64.Correct
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -1607,8 +1605,8 @@ last argument (`sealScratchContract`, `openZeroScratchContract`,
 `openToScratchContract`), and then of the functions, which allocate it in a
 frame of 1280 bytes (`seal`) or 1312 (`open` and `open_to`, which also save
 the destination, `len` and our caller's `x28` after the context) on the stack
-and wipe its first 768 after the code (`Verified.stackScratchWiped`,
-`Verified.stackArgScratchWipedPre`). `open`'s and `open_to`'s code is proven
+(`Verified.stackScratch`, `Verified.stackArgScratch`); their cleanup zeroes it
+(`Impl.Scrub.AArch64.scrubAll`). `open`'s and `open_to`'s code is proven
 with permission to write only the destination, the context and those 32
 bytes, which their working space covers (`RegionModel.verified_narrowTo`).
 
@@ -2846,12 +2844,12 @@ theorem sealFrameSat_pre : ∃ s, (Spec.ChaCha20Poly1305.sealContract AArch64.ab
 
 theorem seal_framed (v : Proof.ChaCha20.AArch64.XorImpl) :
     Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackScratchWiped 1280 .x7 96 (sealCode v.callee v.stitched))
+      (Impl.StackScratch.AArch64.withStackScratch 1280 .x7 (sealCode v.callee v.stitched))
       (Spec.ChaCha20Poly1305.sealContract AArch64.abi 1280) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.ChaCha20Poly1305.sealSig) (nm := "work") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.ChaCha20Poly1305.sealSig) (nm := "work") (e := .u64)
     (n := 160) (post := Spec.ChaCha20Poly1305.sealPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 1280) (words := 96) (seal_verified v) (by decide) (by decide) (by decide)
-    (sealPost_out _) sealFrameSat_pre
+    (bytes := 1280) (seal_verified v) (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => sealPost_out _ vs m m₁ m₂ r hl) sealFrameSat_pre
 
 /-- A state satisfying `open`'s precondition, without the working space. -/
 def openFrameSat : State := { openSat with wr := [⟨0x2100, 0⟩] }
@@ -2863,13 +2861,13 @@ theorem openFrameSat_pre : ∃ s, (Spec.ChaCha20Poly1305.openZeroContract AArch6
 
 theorem open_framed (v : Proof.ChaCha20.AArch64.XorImpl) :
     Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackScratchWiped 1312 .x7 96 (openInPlace v.callee v.stitched))
+      (Impl.StackScratch.AArch64.withStackScratch 1312 .x7 (openInPlace v.callee v.stitched))
       (Spec.ChaCha20Poly1305.openZeroContract AArch64.abi 1312) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.ChaCha20Poly1305.openSig) (nm := "work") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.ChaCha20Poly1305.openSig) (nm := "work") (e := .u64)
     (n := 164) (post := Spec.ChaCha20Poly1305.openZeroPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (leak := some (Spec.ChaCha20Poly1305.openLeak AArch64.abi.ptrBits))
-    (bytes := 1312) (words := 96) (open_verified v) (by decide) (by decide) (by decide)
-    (openZeroPost_out _) openFrameSat_pre
+    (bytes := 1312) (open_verified v) (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ => openZeroPost_out _ vs m m₁ m₂ r hl) openFrameSat_pre
 
 /-- A state satisfying `open_to`'s precondition, without the working space:
 the stack argument `tag` (`0x3000`) at `0x9000`. -/
@@ -2888,13 +2886,13 @@ theorem openToFrameSat_pre : ∃ s, (Spec.ChaCha20Poly1305.openToContract AArch6
 
 theorem openTo_framed (v : Proof.ChaCha20.AArch64.XorImpl) :
     Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackArgScratchWiped 1328 1 96 (openTo v.callee v.stitched))
+      (Impl.StackScratch.AArch64.withStackArgScratch 1328 1 (openTo v.callee v.stitched))
       (Spec.ChaCha20Poly1305.openToContract AArch64.abi 1328) :=
-  AArch64.Verified.stackArgScratchWipedPre (sig := Spec.ChaCha20Poly1305.openToSig) (nm := "work")
+  AArch64.Verified.stackArgScratch (sig := Spec.ChaCha20Poly1305.openToSig) (nm := "work")
     (e := .u64) (n := 164) (pre := Spec.ChaCha20Poly1305.openToPre AArch64.abi.ptrBits)
     (post := Spec.ChaCha20Poly1305.openToPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (leak := some (Spec.ChaCha20Poly1305.openToLeak AArch64.abi.ptrBits))
-    (bytes := 1328) (words := 96) (openTo_verified v) (by decide) (by decide) (by decide)
+    (bytes := 1328) (openTo_verified v) (by decide) (by decide)
     (openToPre_local _) (openToPost_local _) (openToPost_out _) openToFrameSat_pre
     (hleak := openToLeak_local _)
 
