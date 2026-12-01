@@ -2,7 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareCallMont
 
-import VerifiedGarbage.Proof.Bignum.AArch64.SquareEightMont
+import VerifiedGarbage.Proof.Bignum.AArch64.ProductCalls
 public import VerifiedGarbage.Impl.Bignum.AArch64.SquareEightCall
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareCallCT
@@ -13,15 +13,15 @@ import VerifiedGarbage.Proof.Bignum.AArch64.SquareCall
 namespace VG.Proof.Bignum.AArch64.SquareEightCall
 open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64
 
-theorem r2_keepsLink : (SquareEightDispatch.mm 4 4 4).allInstrs (fun i => vdstOf i != some .v31) = true := by
+theorem r2_keepsLink : (ProductCalls.eightMm 4 4 4).allInstrs (fun i => vdstOf i != some .v31) = true := by
   decide +kernel
 
-theorem y_keepsLink : (SquareEightDispatch.mm 6 6 6).allInstrs (fun i => vdstOf i != some .v31) = true := by
+theorem y_keepsLink : (ProductCalls.eightMm 6 6 6).allInstrs (fun i => vdstOf i != some .v31) = true := by
   decide +kernel
 
 theorem no_v31 {o : Nat} (ho : o = 4 ∨ o = 6) :
-    ∀ i ∈ instrs (SquareEightDispatch.mm o o o), vdstOf i ≠ some .v31 := by
-  have h : (SquareEightDispatch.mm o o o).allInstrs (fun i => vdstOf i != some .v31) = true := by
+    ∀ i ∈ instrs (ProductCalls.eightMm o o o), vdstOf i ≠ some .v31 := by
+  have h : (ProductCalls.eightMm o o o).allInstrs (fun i => vdstOf i != some .v31) = true := by
     rcases ho with rfl | rfl
     · exact r2_keepsLink
     · exact y_keepsLink
@@ -46,7 +46,7 @@ def Mont.calledSquareEight : Mont where
     by_cases h : o = a ∧ a = b ∧ o = 6
     · rw [ite_eq_left h]
       obtain ⟨rfl, rfl, hs⟩ := h
-      exact SquareCall.call_ok Mont.squareEight (SquareEightCall.no_v31 (Or.inr hs))
+      exact SquareCall.call_ok Mont.squareEightC (SquareEightCall.no_v31 (Or.inr hs))
         hg hz hw hw' ho ha hb d1 d2 d3 d4 d5 d6 hi hv
     · rw [ite_eq_right h]
       exact Mont.calledSquare.ok hg hz hw hw' ho ha hb d1 d2 d3 d4 d5 d6 hi hv
@@ -56,7 +56,7 @@ def Mont.calledSquareEight : Mont where
     by_cases h : o = a ∧ a = b ∧ o = 6
     · rw [ite_eq_left h]
       obtain ⟨rfl, rfl, _⟩ := h
-      exact SquareCall.wrapper_ct (Mont.squareEight.ct huse)
+      exact SquareCall.wrapper_ct (Mont.squareEightC.ct huse)
     · rw [ite_eq_right h]
       exact Mont.calledSquare.ct huse
 
