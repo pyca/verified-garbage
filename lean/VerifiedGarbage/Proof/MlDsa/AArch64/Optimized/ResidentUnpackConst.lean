@@ -3,7 +3,8 @@ module
 public import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
-import VerifiedGarbage.Proof.Framework.AArch64.Tbl
+import VerifiedGarbage.Proof.MlKem.AArch64.Wp
+import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentUnpackIndex
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
@@ -124,12 +125,12 @@ theorem pairConst_ok (s : State) (d : VReg) (lo hi : BitVec 64) :
       ConstKeep d s t ∧ t.v d=ofVDwords lo hi := by
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (VG.AArch64.Tbl.const64_ok s .x9 lo) ?_
+  refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok s .x9 lo) ?_
   intro a ha
   simp only [List.cons_append,List.nil_append]
   refine wp_vop (d := d) rfl fun b hb => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (VG.AArch64.Tbl.const64_ok b .x9 hi) ?_
+  refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok b .x9 hi) ?_
   intro c hc
   refine wp_vop (d := d) rfl fun t ht => WP.block_nil_iff.mpr ⟨?_,?_⟩
   · refine ⟨fun r hr => ?_,fun r hr => ?_,?_,?_,?_,?_⟩
@@ -180,7 +181,7 @@ theorem dupConst_ok (s : State) (d : VReg) (v : BitVec 64) :
       ([.vop (.dup .s4 d .x9)] : List Instr))) s fun t =>
       ConstKeep d s t ∧ t.v d=ofVWords (v.setWidth 32) (v.setWidth 32) (v.setWidth 32) (v.setWidth 32) := by
   rw [WP.block_append_iff]
-  refine WP.mono (VG.AArch64.Tbl.const64_ok s .x9 v) ?_
+  refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok s .x9 v) ?_
   intro a ha
   refine wp_vop (d := d) rfl fun t ht => WP.block_nil_iff.mpr ⟨?_,?_⟩
   · refine ⟨fun r hr => ?_,fun r hr => ?_,?_,?_,?_,?_⟩
@@ -197,7 +198,7 @@ theorem insertConst_ok (s : State) (d : VReg) (v : BitVec 64) {i : Nat} (hi : i<
       ([.vop (.ins .s4 d i .x9)] : List Instr))) s fun t =>
       ConstKeep d s t ∧ t.v d=setLane (s.v d) 32 i (v.setWidth 32) := by
   rw [WP.block_append_iff]
-  refine WP.mono (VG.AArch64.Tbl.const64_ok s .x9 v) ?_
+  refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok s .x9 v) ?_
   intro a ha
   refine wp_vop (d := d) (x := setLane (a.v d) 32 i ((a.gpr .x9).setWidth 32))
     (by simp [VOp.eval,hi]) fun t ht =>
@@ -223,7 +224,8 @@ theorem vectorConst_ok (s : State) (d : VReg) (xs : List Nat) :
     ([.vop (.dup .s4 d .x9)] : List Instr)
   let ins (i : Nat) := Impl.MlKem.AArch64.movImm .x9 (BitVec.ofNat 64 xs[i]!) ++
     ([.vop (.ins .s4 d i .x9)] : List Instr)
-  have he : Unpack.vector d xs=head ++ ins 1 ++ ins 2 ++ ins 3 := by rfl
+  have he : Unpack.vector d xs=head ++ ins 1 ++ ins 2 ++ ins 3 := by
+    simp [Unpack.vector,head,ins,List.range_succ]
   rw [he]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]

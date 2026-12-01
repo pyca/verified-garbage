@@ -772,7 +772,7 @@ open VG.Proof.MlDsa.AArch64.Optimized.HighPack (SetupKeep repeatedWord repeatedW
 theorem vc_ok (s : State) (d : VReg) (n : Nat) :
     WP isa (.block (vc d n)) s fun t=>ConstKeep d s t ∧ t.v d=repeatedWord n := by
   rw [vc,WP.block_append_iff]
-  refine WP.mono (VG.AArch64.Tbl.const64_ok s .x9 (BitVec.ofNat 64 n)) fun a ha=>?_
+  refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok s .x9 (BitVec.ofNat 64 n)) fun a ha=>?_
   refine wp_vop (d:=d) rfl fun t ht=>WP.block_nil_iff.mpr ⟨?_,?_⟩
   · refine ⟨fun r hr=>?_,fun r hr=>?_,?_,?_,?_,?_⟩
     · rw [ht.gpr,ha.2.1 r hr]
@@ -1174,9 +1174,9 @@ theorem fourTable_ok (s : State) (d : VReg) (xs : List Nat) :
   unfold Impl.MlDsa.AArch64.Optimized.KeygenPack.tblc
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (VG.AArch64.Tbl.const64_ok s .x9 _) fun a ha=>?_
+  refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok s .x9 _) fun a ha=>?_
   rw [WP.block_append_iff]
-  refine WP.mono (VG.AArch64.Tbl.const64_ok a .x10 _) fun b hb=>?_
+  refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok a .x10 _) fun b hb=>?_
   refine wp_vop (d:=d) rfl fun c hc=>wp_vop (d:=d) rfl fun t ht=>WP.block_nil_iff.mpr ⟨?_,?_⟩
   · refine ⟨fun r h9 h10=>?_,fun r hr=>?_,?_,?_,?_,?_⟩
     · rw [ht.gpr,hc.gpr,hb.2.1 r h10,ha.2.1 r h9]

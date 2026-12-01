@@ -1,5 +1,6 @@
 module
 public import VerifiedGarbage.Impl.MlKem.AArch64.Compress
+public import VerifiedGarbage.Impl.Tbl.AArch64
 
 
 /-!
@@ -25,9 +26,12 @@ abbrev Ptr := Reg × Nat
 /-- `scratch + off`: the functions keep the address of their working space in `x28`. -/
 abbrev sc (off : Nat) : Ptr := (.x28, off)
 
-/-- `d ← v`: a `movz`, or for `v ≥ 2¹⁶` a `movz` and three `movk`s. -/
+/-- `d ← v`: a `movz`, and a `movk` for `v ≥ 2¹⁶` (three for `v ≥ 2³²`, which no code here moves). -/
 def movV (d : Reg) (v : Nat) : List Instr :=
-  if v < 65536 then [.movz .x d (BitVec.ofNat 16 v) 0] else Impl.MlKem.AArch64.movImm d (BitVec.ofNat 64 v)
+  if v < 65536 then [.movz .x d (BitVec.ofNat 16 v) 0]
+  else if v < 4294967296 then 
+    [.movz .w d ((BitVec.ofNat 32 v).extractLsb' 0 16) 0, .movk .w d ((BitVec.ofNat 32 v).extractLsb' 16 16) 1]
+  else Impl.Tbl.AArch64.const64 d (BitVec.ofNat 64 v)
 
 /-- `d ← b + off` (for `d ≠ b`). -/
 def lea (d b : Reg) (off : Nat) : List Instr :=
