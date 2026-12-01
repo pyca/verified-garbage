@@ -133,6 +133,12 @@ def mulRegsCall (f : String) (M : Mod) (o a b : Nat) : Prog isa :=
     .seq (.call f (mulRegsFn M))
       (.block (.umov .x .x30 .v29 0 :: Mont.AArch64.storesR .x0 ((List.range M.n).map (win M.n M.n)) o))
 
+/-- `mulRegsCall` that does not keep `x30`, for code that keeps it around several. -/
+def mulRegsBare (f : String) (M : Mod) (o a b : Nat) : Prog isa :=
+  .seq (.block [.addImm .x .x14 .x0 a, .addImm .x .x15 .x0 b])
+    (.seq (.call f (mulRegsFn M))
+      (.block (Mont.AArch64.storesR .x0 ((List.range M.n).map (win M.n M.n)) o)))
+
 /-- `[o] = [a]^2 R⁻¹ mod p` by a call of `vg_p384_sqr_mod_p`. -/
 def sqrCall (o a : Nat) : Prog isa :=
   callProg (Impl.Weierstrass.Mont.p384p.fn "sqr") Mont.sqrFn384 o a a
@@ -193,6 +199,31 @@ def mulOnce (M : Mod) (o a b : Nat) : Prog isa :=
   match prodField? M with
   | some P => if prodSlots [.mul o a b] then fprogShared P M [.mul o a b] else .block (Mont.AArch64.mul M o a b)
   | none => .block (Mont.AArch64.mul M o a b)
+
+/-- A field operation, its product a call of `f`, which does not keep the link (`mulRegsBare`). -/
+def opProgL (f : String) (M : Mod) : FOp → Prog isa
+  | .mul o a b => mulRegsBare f M o a b
+  | op => .block (opCode M op)
+
+/-- The operands of `mulRegsBare`'s products are four words, at immediate offsets. -/
+def regsFit (M : Mod) (ops : List FOp) : Bool :=
+  M.n == 4 && ops.all fun
+    | .mul _ a b => a < 4096 && b < 4096
+    | _ => true
+
+/-- `fprogB`, or, where the function `f` for products of four words is given, with calls for its
+products: of the field's shared product (`prodField?`), if it has one, else of `f`, around which the
+link is kept in `v29` once. -/
+def fprogL (f : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
+  match f with
+  | some f => match prodField? M with
+    | some _ => fprogB M ops true
+    | none =>
+      if regsFit M ops then
+        .seq (.block [.vop (.ins .d2 .v29 0 .x30)])
+          (.seq (progs (ops.map (opProgL f M))) (.block [.umov .x .x30 .v29 0]))
+      else fprogB M ops
+  | none => fprogB M ops
 
 /-- `[o] = [a]` if the mask `x3` is zero, `[b]` if it is all ones, `n`
 words, through `x1` and `x2`. -/
@@ -299,7 +330,7 @@ def storeBytes (len n : Nat) (dst : Reg) (d a : Nat) : List Instr :=
 
 /-- `[x0 + o] = x`, `n` words, through `x1`. -/
 def setConst (n : Nat) (o x : Nat) : List Instr :=
-  (List.range n).flatMap fun j => const64 .x1 (BitVec.ofNat 64 (x >>> (64 * j))) ++ [st .x1 (o + 8 * j)]
+  (List.range n).flatMap (constStep o x)
 
 /-- The 16-bit parts of `v` that are not zero. -/
 def parts64 (v : BitVec 64) : List Nat := (List.range 4).filter fun i => v.extractLsb' (16 * i) 16 != 0

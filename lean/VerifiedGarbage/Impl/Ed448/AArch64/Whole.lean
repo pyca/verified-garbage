@@ -62,7 +62,8 @@ def hdr (d : Nat) (ctxlen : Value) : List Instr :=
 
 /-- `x14 = 0`, and the 25 words of the Keccak state at `x15` zeroed (in a
 block of their own: their address is a pointer read from the frame). -/
-def zeroStores : List Instr := .movz .x .x14 0 0 :: (List.range 25).map fun k => .str .x .x14 .x15 (8 * k)
+def zeroStores : List Instr :=
+  .movz .x .x14 0 0 :: ((List.range 12).map (fun k => .stp .x14 .x14 .x15 (16 * k)) ++ [.str .x .x14 .x15 192])
 
 /-! The SHA-3 sponge's calls, with the permutation `c`, the Keccak state at
 `scratch` and the working space at `scratch + 256`, `scratch` the word `scr`

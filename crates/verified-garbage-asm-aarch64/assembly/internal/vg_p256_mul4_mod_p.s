@@ -11,7 +11,6 @@ vg_p256_mul4_mod_p:
 	ldr x16, [x15, #16]
 	ldr x17, [x15, #24]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0

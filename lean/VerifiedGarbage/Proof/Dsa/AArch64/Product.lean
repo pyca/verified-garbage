@@ -1,4 +1,6 @@
 module
+public import VerifiedGarbage.Proof.Bignum.AArch64.CrtFrame
+public import VerifiedGarbage.Proof.Bignum.AArch64.PubSetup
 public import VerifiedGarbage.Impl.Dsa.AArch64.Arithmetic
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 
@@ -19,6 +21,21 @@ structure ModCtx (s : State) (B : Addr) (Z w : Nat) (minv : BitVec 64) (m : Nat)
   good : Good s B Z w minv
   modulus : wv s.mem B (slot w aN) w = m
   inverse : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0
+
+/-- A workspace is what it was after code that changes neither its base nor the memory. -/
+theorem subCtx_of_keep {s u : State} {B : Addr} {Z o w wx : Nat} {minv : BitVec 64} {rs : List Reg}
+    (h : SubCtx s B Z o w wx minv) (hk : Keep rs s u) (h0 : Reg.x0 ∉ rs) (hm : u.mem = s.mem) :
+    SubCtx u B Z o w wx minv :=
+  ⟨h.scr.congr hk.wr, (hk.gpr .x0 h0).trans h.x0, hm ▸ h.hdr, hm ▸ h.link, hm ▸ h.nw, hm ▸ h.narr, h.lo, h.hi⟩
+
+theorem modCtx_of_keep {s u : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {m : Nat} {rs : List Reg}
+    (h : ModCtx s B Z w minv m) (hk : Keep rs s u) (h0 : Reg.x0 ∉ rs) (hm : u.mem = s.mem) :
+    ModCtx u B Z w minv m :=
+  ⟨⟨h.good.scr.congr hk.wr, (hk.gpr .x0 h0).trans h.good.x0, hm ▸ h.good.hdr⟩, hm ▸ h.modulus, hm ▸ h.inverse⟩
+
+theorem src_of_keep {s u : State} {B : Addr} {Z : Nat} {p : Addr} {bs : List Byte} {rs : List Reg}
+    (h : Src s B Z p bs) (hk : Keep rs s u) (hm : u.mem = s.mem) : Src u B Z p bs :=
+  h.congrK (fun _ _ => by rw [hm]) hk
 
 /-- Every tuple covered by the backend's constant-time interface also
 preserves the modulus and its low-word inverse. -/

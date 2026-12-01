@@ -19,7 +19,8 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Loop
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Rotate
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Transpose
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.CachedAdd
-import VerifiedGarbage.Proof.Framework.AArch64.Call
+public import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Framework.Offset
@@ -940,8 +941,7 @@ theorem lastFrom_ok (r : Reg) {s₀ s : State} (hp : CP s₀) (hsr : SrcOK r s�
       intro r hr; have he := List.mem_singleton.mp hr; subst r
       exact ⟨dr s₀,by simp,Offset.sub_base _ (by decide : 384 + 128 ≤ 512)⟩))
 
-theorem chunkFrom_ok (r : Reg) (s : State) (hp : CP s) (hs : SrcOK r s) :
-    WP isa (chunkFrom sve r) s (ChunkedFrom r s) := by
+theorem keystream_ok (s : State) (hp : CP s) : WP isa (keystream sve) s (Spilled2 s) := by
   apply WP.seq
   refine (prepare_ok s hp).mono fun a ha => ?_
   apply WP.seq
@@ -960,10 +960,133 @@ theorem chunkFrom_ok (r : Reg) (s : State) (hp : CP s) (hs : SrcOK r s) :
   refine (second_ok hp hb).mono fun c hc => ?_
   apply WP.seq
   refine (compute_second_ok hp hc).mono fun d hd => ?_
+  exact spill2_ok hp hd
+
+/-- `s`, with the link `x`. -/
+abbrev link (s : State) (x : BitVec 64) : State := s.write .x .x30 x
+
+theorem link_gpr (s : State) (x : BitVec 64) {r : Reg} (h : r ≠ .x30) : (link s x).gpr r = s.gpr r :=
+  RegUpd.gpr_write_of_ne _ _ _ h
+
+theorem link_x30 (s : State) (x : BitVec 64) : (link s x).gpr .x30 = x := by
+  rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+
+theorem link_link (s : State) (x y : BitVec 64) : link (link s x) y = link s y := by
+  have h : ∀ r, (link (link s x) y).gpr r = (link s y).gpr r := fun r => by
+    by_cases h30 : r = .x30
+    · rw [h30, link_x30, link_x30]
+    · rw [link_gpr _ _ h30, link_gpr _ _ h30, link_gpr _ _ h30]
+  exact congrArg (fun g => { s with gpr := g }) (funext h)
+
+theorem link_self {s : State} {x : BitVec 64} (hx : x = s.gpr .x30) : link s x = s := by
+  have h : ∀ r, (link s x).gpr r = s.gpr r := fun r => by
+    by_cases h30 : r = .x30
+    · rw [h30, link_x30, hx]
+    · rw [link_gpr _ _ h30]
+  exact congrArg (fun g => { s with gpr := g }) (funext h)
+
+/-- The kernel's precondition reads no register that a call replaces. -/
+theorem CP.congr {s t : State} (h : CP s) (hg : ∀ r, r ∉ linkRegs → t.gpr r = s.gpr r) (hrd : t.rd = s.rd)
+    (hwr : t.wr = s.wr) : CP t := by
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ := h
+  obtain e0 := hg .x0 (by decide)
+  obtain e1 := hg .x1 (by decide)
+  obtain e3 := hg .x3 (by decide)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hg .x20 (by decide), e3]; exact h₁
+  · rw [hrd, hwr, e0]; exact h₂
+  · rw [hrd, hwr, e0]; exact h₃
+  · rw [hwr, e0]; exact h₄
+  · rw [hwr, e3]; exact h₅
+  · rw [hwr, e1]; exact h₆
+  · simp only [sr, br, e0, e3] at h₇ ⊢; exact h₇
+  · simp only [sr, dr, e0, e1] at h₈ ⊢; exact h₈
+  · simp only [dr, br, e1, e3] at h₉ ⊢; exact h₉
+
+theorem SrcOK.congr {s t : State} (h : SrcOK .x27 s) (hg : ∀ r, r ∉ linkRegs → t.gpr r = s.gpr r)
+    (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) : SrcOK .x27 t := by
+  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := h
+  obtain e0 := hg .x0 (by decide)
+  obtain e1 := hg .x1 (by decide)
+  obtain e3 := hg .x3 (by decide)
+  obtain e27 := hg .x27 (by decide)
+  refine ⟨h₁, ?_, ?_, ?_, ?_⟩
+  · rw [hrd, hwr, e27]; exact h₂
+  · simp only [sr, e0, e27] at h₃ ⊢; exact h₃
+  · simp only [br, e3, e27] at h₄ ⊢; exact h₄
+  · simp only [dr, e1, e27] at h₅ ⊢; exact h₅
+
+/-- What `keystream` leaves, at the entry of a call. -/
+theorem Spilled2.callEntry {s₀ s : State} (h : Spilled2 s₀ s) :
+    Spilled2 (link s₀ (s.callEntry.gpr .x30)) s.callEntry := by
+  have e (r : Reg) (hr : r ∉ linkRegs) : s.callEntry.gpr r = s.gpr r := State.callEntry_gpr s hr
+  have l (r : Reg) (hr : r ≠ .x30) := link_gpr s₀ (s.callEntry.gpr .x30) hr
+  obtain hs : source (link s₀ (s.callEntry.gpr .x30)) = source s₀ := by
+    rw [source, source, l _ (by decide)]; rfl
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, fun r hw h1 h19 h26 => ?_, h₇, h₈, h₉, ?_⟩
+  · rw [hs]; simpa only [VG.Proof.ChaCha20.AArch64.Rows6.Holds, State.callEntry_v] using h₁
+  · rw [hs, ← h₂, source, source, State.callEntry_mem, e _ (by decide)]
+  · exact ⟨by rw [e _ (by decide), l _ (by decide)]; exact h₃.len,
+      by rw [e _ (by decide), l _ (by decide)]; exact h₃.data⟩
+  · rw [hs, State.callEntry_mem, l _ (by decide)]; exact h₄
+  · rw [hs, State.callEntry_mem, l _ (by decide)]; exact h₅
+  · by_cases h30 : r = .x30
+    · rw [h30, link_x30]
+    · rw [l r h30, e r ?_]
+      · exact h₆ r hw h1 h19 h26
+      · intro hl
+        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
+        rcases hl with rfl | rfl | rfl <;>
+          first | exact hw ⟨14, by decide, rfl⟩ | exact hw ⟨15, by decide, rfl⟩ | exact h30 rfl
+  · simp only [sr, scalarBuf, l .x0 (by decide), l .x3 (by decide)]; exact h₁₀
+
+/-- A chunk's result depends on no register that a call replaces, but the link. -/
+theorem ChunkedFrom.congr {s t g : State} (h : ChunkedFrom .x27 t g)
+    (hg : ∀ r, r ∉ [Reg.x16, .x17] → t.gpr r = s.gpr r) (hm : t.mem = s.mem) (hrd : t.rd = s.rd)
+    (hwr : t.wr = s.wr) (hsp : t.sp = s.sp) : ChunkedFrom .x27 s g := by
+  obtain e0 := hg .x0 (by decide)
+  obtain e1 := hg .x1 (by decide)
+  obtain e3 := hg .x3 (by decide)
+  obtain e27 := hg .x27 (by decide)
+  obtain hs : source t = source s := by rw [source, source, hm, e0]
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁⟩ := h
+  refine ⟨h₁.trans e0, h₂.trans e1, h₃.trans (hg .x2 (by decide)), h₄.trans e3, fun r hr h19 h26 => ?_,
+    h₆.trans hrd, h₇.trans hwr, h₈.trans hsp, h₉.trans hs, ?_, ?_⟩
+  · refine (h₅ r hr h19 h26).trans (hg r fun hl => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl <;> exact absurd hr (by decide)
+  · rw [← e1, ← e27, ← hm, ← hs]; exact h₁₀
+  · simp only [sr, scalarBuf, dr, e0, e1, e3, hm] at h₁₁; exact h₁₁
+
+/-- `finish`, from what `keystream` leaves, relative to a state with the link it leaves. -/
+theorem finish_ok {s₀ s : State} (hp : CP s₀) (hs : SrcOK .x27 s₀) (h : Spilled2 s₀ s) :
+    WP isa finish s fun g => ChunkedFrom .x27 (link s₀ (g.gpr .x30)) g := by
+  have l (r : Reg) (hr : r ∉ linkRegs) : (link s₀ (s.callEntry.gpr .x30)).gpr r = s₀.gpr r :=
+    link_gpr s₀ _ (by rintro rfl; exact hr (by decide))
+  obtain hp' : CP (link s₀ (s.callEntry.gpr .x30)) := hp.congr l rfl rfl
+  obtain hs' : SrcOK .x27 (link s₀ (s.callEntry.gpr .x30)) := hs.congr l rfl rfl
+  refine (CallLink.WP.callLeaf (rs := []) ⟨by decide +kernel, by decide +kernel⟩
+    (WP.seq ((finishFrom_ok .x27 hp' hs' h.callEntry).mono fun f hf =>
+      lastFrom_ok .x27 hp' hs' hf))).mono fun g ⟨hg, _⟩ => ?_
+  rwa [hg.cs .x30 (by decide) (by decide) (by decide), link_x30]
+
+theorem chunk_ok (s : State) (hp : CP s) (hs : SrcOK .x27 s) :
+    WP isa (chunk sve) s fun g => ChunkedFrom .x27 (link s (g.gpr .x30)) g := by
+  have e (r : Reg) (hr : r ∉ linkRegs) : s.callEntry.gpr r = s.gpr r := State.callEntry_gpr s hr
+  obtain hp' : CP s.callEntry := hp.congr e rfl rfl
+  obtain hs' : SrcOK .x27 s.callEntry := hs.congr e rfl rfl
   apply WP.seq
-  refine (spill2_ok hp hd).mono fun e he => ?_
-  apply WP.seq
-  exact (finishFrom_ok r hp hs he).mono fun f hf => lastFrom_ok r hp hs hf
+  refine (CallLink.WP.callLeaf (rs := []) (by cases sve <;> exact ⟨by decide +kernel, by decide +kernel⟩)
+    (keystream_ok s.callEntry hp')).mono fun a ⟨ha, _⟩ => ?_
+  refine (finish_ok hp' hs' ha).mono fun g hg => hg.congr (fun r hr => ?_) rfl rfl rfl rfl
+  by_cases h30 : r = .x30
+  · rw [h30, link_x30, link_x30]
+  · rw [link_gpr _ _ h30, link_gpr _ _ h30, e r]
+    intro hl
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl hr
+    rcases hl with rfl | rfl | rfl
+    all_goals first | exact hr (.inl rfl) | exact hr (.inr rfl) | exact h30 rfl
 
 end VG.Proof.ChaCha20.AArch64.Mixed8
 

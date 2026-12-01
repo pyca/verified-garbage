@@ -306,29 +306,12 @@ vg_p224_window:
 	str x1, [x0, #3032]
 22:
 	cbnz x19, 20b
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #512]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #520]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #528]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #536]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #65535, lsl #32
+	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #544]
 	movz x1, #65535, lsl #0
@@ -336,35 +319,13 @@ vg_p224_window:
 	movk x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #552]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #560]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #568]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #576]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #584]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #592]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #600]
 	movz x19, #65, lsl #0
 213:
@@ -5739,9 +5700,7 @@ vg_p224_window:
 	sbc x2, x7, x7
 	ldr x9, [x0, #544]
 	bic x9, x9, x2, ror #0
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #65535, lsl #32
+	movz x4, #65535, lsl #32
 	movk x4, #65535, lsl #48
 	and x4, x4, x2
 	orr x4, x4, x9
@@ -5757,19 +5716,13 @@ vg_p224_window:
 	str x4, [x0, #552]
 	ldr x9, [x0, #560]
 	bic x9, x9, x2, ror #0
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
+	movz x4, #0, lsl #48
 	and x4, x4, x2
 	orr x4, x4, x9
 	str x4, [x0, #560]
 	ldr x9, [x0, #568]
 	bic x9, x9, x2, ror #0
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
+	movz x4, #0, lsl #48
 	and x4, x4, x2
 	orr x4, x4, x9
 	str x4, [x0, #568]
@@ -5921,9 +5874,7 @@ vg_p224_window:
 	orr x4, x4, x2
 	str x4, [x0, #728]
 	movz x4, #0, lsl #0
-	movz x9, #0, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #65535, lsl #32
+	movz x9, #65535, lsl #32
 	movk x9, #65535, lsl #48
 	and x4, x9, x1
 	ldr x9, [x0, #2880]
@@ -5983,10 +5934,7 @@ vg_p224_window:
 	orr x4, x4, x2
 	str x4, [x0, #744]
 	movz x4, #0, lsl #0
-	movz x9, #0, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
+	movz x9, #0, lsl #48
 	and x4, x9, x1
 	ldr x9, [x0, #2896]
 	and x2, x9, x3
@@ -6014,10 +5962,7 @@ vg_p224_window:
 	orr x4, x4, x2
 	str x4, [x0, #752]
 	movz x4, #0, lsl #0
-	movz x9, #0, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
+	movz x9, #0, lsl #48
 	and x4, x9, x1
 	ldr x9, [x0, #2904]
 	and x2, x9, x3
