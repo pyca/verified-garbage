@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 /-! # Three native SHAKE128 blocks for each matrix stream -/
 
@@ -65,16 +66,18 @@ theorem linked_ok {name : String} {c : Prog isa} {s : State} {p : Addr} {rs : Li
     (h19 : s.gpr .x19=p) (hw : InRegions s.wr (p+BitVec.ofNat 64 1664) 8)
     (n19 : .x19∉rs) (n30 : .x30∉rs)
     (hP : ∀ u v, Keep [.x30] u v → v.mem=u.mem → P u → P v)
-    (hc : ∀ t, Keep linkRegs s t → t.mem=s.mem.writeW (p+BitVec.ofNat 64 1664) (s.gpr .x30) →
+    (hc : ∀ t, Keep linkRegs s t → t.mem=s.mem.writeW (p+BitVec.ofNat 64 1664) (s.gpr .x30) → t.syms=s.syms →
       WP isa c t fun u => Keep rs t u ∧
         u.mem.readW (p+BitVec.ofNat 64 1664) 64=t.mem.readW (p+BitVec.ofNat 64 1664) 64 ∧ P u) :
     WP isa (Impl.MlKem.AArch64.Paired.linked name c) s fun v => Keep (rs++([.x16,.x17] : List Reg)) s v ∧ P v := by
-  refine WP.seq (wp_strx (a := p+BitVec.ofNat 64 1664) ⟨by decide,by decide⟩ (by rw [h19]) hw
-    fun s₁ h₁ => wp_nil ?_)
+  have save : WP isa (.block [.str .x .x30 .x19 1664]) s fun s₁ =>
+      MemTo s s₁ (s.mem.writeW (p+BitVec.ofNat 64 1664) (s.gpr .x30)) :=
+    wp_strx (a := p+BitVec.ofNat 64 1664) ⟨by decide,by decide⟩ (by rw [h19]) hw fun s₁ h₁ => wp_nil h₁
+  refine WP.seq (WP.mono_syms save fun s₁ h₁ y₁ => ?_)
   have kl : Keep linkRegs s₁ s₁.callEntry :=
     ⟨fun r hr => State.callEntry_gpr s₁ hr,rfl,rfl,rfl,fun _ _ => rfl⟩
   have k₁ : Keep linkRegs s s₁.callEntry := (h₁.keep.trans kl).mono (by simp)
-  obtain ⟨tr,u,he,ku,su,pu⟩ := hc _ k₁ h₁.mem
+  obtain ⟨tr,u,he,ku,su,pu⟩ := hc _ k₁ h₁.mem y₁
   have hr : isa.ret s₁.callEntry u=some u := by
     simp only [isa,ret,ku.get .x30 n30,ite_true]
   have call : WP isa (.call name c) s₁ fun v => v=u := ⟨_,u,Exec.call (call_callEntry s₁) he hr,rfl⟩
@@ -113,7 +116,7 @@ theorem squeezeTailCall_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
       Frame [rateR21 a,rateR21 b,X2.callR (p+1536)] s.mem t.mem ∧
       Rate21 t.mem a A ∧ Rate21 t.mem b B ∧ t.gpr .x20=a+168 ∧ t.gpr .x21=b+168) hp
     (hcov _ _ ⟨_,List.mem_singleton_self _,slotC⟩) (by decide) (by decide)
-    (fun u v kv mv h => by rw [mv,kv.get .x20,kv.get .x21]; exact h) fun t kt mt => ?_
+    (fun u v kv mv h => by rw [mv,kv.get .x20,kv.get .x21]; exact h) fun t kt mt _ => ?_
   have fs : Frame [X2.callR (p+1536)] s.mem t.mem := by
     rw [mt]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ slotC
   have pt : PairAt t.mem p A B := fun i hi => by

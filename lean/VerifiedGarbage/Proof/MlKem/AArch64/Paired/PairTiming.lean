@@ -720,11 +720,10 @@ theorem pair_exec {w16 : Bool} {L : KemLay} {kg : Bool} {a : Nat} {s t : State} 
   simp only [Impl.MlKem.AArch64.Paired.pair,seqs] at h
   obtain ⟨_,_,_,rfl,ei,h⟩ := seq_parts h
   obtain ⟨_,_,_,rfl,es,h⟩ := seq_parts h
-  obtain ⟨_,_,_,rfl,ec,h⟩ := seq_parts h
   obtain ⟨_,_,_,rfl,ea,h⟩ := seq_parts h
   obtain ⟨_,_,_,rfl,ex,er⟩ := seq_parts h
-  have ee := Exec.seq (Exec.seq ei (Exec.seq es (Exec.seq ec ea))) (Exec.seq ex er)
-  simpa only [beginCode,initialCode,finishCode,seqs,List.append_assoc] using ee
+  have ee := Exec.seq (Exec.seq ei (Exec.seq es ea)) (Exec.seq ex er)
+  simpa only [beginCode,finishCode,seqs,List.append_assoc] using ee
 
 theorem pair_relCT {w16 : Bool} {s u : State} {L : KemLay} {kg : Bool} {a : Nat}
     {p seed outA outB table : Addr}
