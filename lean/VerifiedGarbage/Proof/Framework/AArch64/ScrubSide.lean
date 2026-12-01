@@ -88,6 +88,31 @@ theorem keepsV_of_vkeeps {vs : List VReg} {i : Instr} (h : vkeeps (RegSet.ofList
       vdstOf_ne_of_vclobbers (hc v hm)
     split <;> first | rfl | (rename_i e; exact absurd e (hn _ (by decide)))
 
+theorem vkeeps_ofList (vs : List VReg) (i : Instr) :
+    vkeeps (RegSet.ofList vs) i = vs.all fun w => !vclobbers i w := by
+  have m : ∀ t, (RegSet.ofList vs).mem t = false ↔ t ∉ vs := fun t => by
+    rw [← RegSet.mem_ofList]
+    show _ ↔ ¬((RegSet.ofList vs).mem t = true)
+    simp
+  unfold vkeeps vclobbers
+  cases vdstOf i with
+  | none => simp
+  | some d =>
+    rw [Bool.eq_iff_iff, Bool.not_eq_true', m, List.all_eq_true]
+    simp only [Bool.not_eq_eq_eq_not, Bool.not_true, beq_eq_false_iff_ne, ne_eq, Option.some.injEq]
+    exact ⟨fun h w hw e => h (e ▸ hw), fun h hd => h d hd rfl⟩
+
+/-- Code that writes none of the registers `vs`, v8–v15 among them, keeps v8–v15. -/
+theorem keepsV_of_vkeeps {vs : List VReg} {i : Instr} (h : vkeeps (RegSet.ofList vs) i = true)
+    (hv : ∀ v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], v ∈ vs) : keepsV i = true := by
+  rw [vkeeps_ofList, List.all_eq_true] at h
+  have hc (v : VReg) (hm : v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]) : vclobbers i v = false := by
+    simpa using h v (hv v hm)
+  have hn (v : VReg) (hm : v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]) : vdstOf i ≠ some v :=
+    vdstOf_ne_of_vclobbers (hc v hm)
+  unfold keepsV
+  split <;> first | rfl | (rename_i e; exact absurd e (hn _ (by decide)))
+
 /-- `VOp.dst`, with its cases closed (`inline_match%`). -/
 def vopDstK : VOp → VReg := inline_match% VG.AArch64.VOp.dst
 
