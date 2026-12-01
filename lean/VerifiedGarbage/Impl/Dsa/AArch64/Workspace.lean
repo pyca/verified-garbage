@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Dsa.AArch64.Core
 
 /-! # Initialization of the parent and linked DSA Montgomery workspaces -/
@@ -21,9 +22,12 @@ def child (offset : Nat) (modulus : Operand) : Prog isa := seqs [
   .block (([ldh .x3 (sArr aN), ld .x3 .x3] : List Instr) ++ minv ++
     ([sth .x15 sMinv, Crt.leave] : List Instr))]
 
-def workspaces : Prog isa := seqs [
+def workspacesBody : Prog isa := seqs [
   .block parent,
   child pWorkspace ⟨.input .p, .pLen⟩,
   child qWorkspace ⟨.input .q, .qLen⟩]
+
+/-- `workspacesBody`, called, the link register kept in the high half of `v30`. -/
+def workspaces : Prog isa := linked .v30 (.call "vg_dsa_workspaces" workspacesBody) 1
 
 end VG.Impl.Dsa.AArch64.SignVerify
