@@ -210,7 +210,7 @@ theorem buildStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL :
       rw [m₁]; exact hr.unch hpa (by simp [winSlots, winRo]) (by omega_using [hn]) hI.inv.unch hfar
     match pa, hpa, hr₁, hfar with
     | none, _, _, _ =>
-      refine WP.mono (rcb3_ok hL.lay hA.al hp hL.rcbApart_EP hO (hA.low hLo) hI₁ (fun x hx => hx))
+      refine WP.mono (rcb3_ok (share := false) hL.lay hA.al hp hL.rcbApart_EP hO (hA.low hLo) hI₁ (fun x hx => hx))
         fun s₂ ⟨k₂, I₂, v₂⟩ => ⟨k₂.mono fun w hw => List.mem_append_right _ hw,
           fun x hx => I₂.lt x (hD _ x hx), ?_⟩
       rw [← v₂]

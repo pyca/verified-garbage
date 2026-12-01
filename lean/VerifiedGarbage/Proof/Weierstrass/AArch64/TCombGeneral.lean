@@ -49,7 +49,7 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
     (hM : ModOkA K.M size C.p s.mem base)
     (hlt : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, wordsVal s.mem base x K.M.n < C.p)
     (hApart : RcbApart { K.S with b3 := K.neg } K.A K.E K.D) :
-    WP isa (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D)) (.block (copyPt K.M.n K.A K.D))) s
+    WP isa (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true) (.block (copyPt K.M.n K.A K.D))) s
       (GeneralSumPost K C (tmv C K.M.n base s K.neg) base size s) := by
   have hn := hs.nowrap
   obtain hR : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, x ∈ combSlots K := by
@@ -64,7 +64,7 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
       or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl <;> comb_mem
-  obtain W := rcb_ok hL.lay hA.al hp hApart hSl (hA.low hSl) hI (fun x hx => hx)
+  obtain W := rcb_ok (share := true) hL.lay hA.al hp hApart hSl (hA.low hSl) hI (fun x hx => hx)
   refine WP.seq (WP.mono W fun s₁ h₁ => ?_)
   obtain ⟨k₁, I₁, v₁, _⟩ := h₁
   have hnd := hL.nodup
@@ -145,7 +145,7 @@ theorem generalSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat}
     {s : State} (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base)
     (hlt : ∀ x ∈ rcbR K.S K.A K.E, wordsVal s.mem base x K.M.n < C.p) :
     WP isa (.seq (.block (setConst K.M.n K.neg b))
-      (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D))
+      (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true)
         (.block (copyPt K.M.n K.A K.D)))) s
       (GeneralSumPost K C (toM C.p (2 ^ (64 * K.M.n)) b) base size s) := by
   have hn := hs.nowrap

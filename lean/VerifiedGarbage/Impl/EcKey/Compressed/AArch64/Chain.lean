@@ -85,7 +85,7 @@ def stepCall (f : String) (M : Mod) (acc k b : Nat) : Prog isa :=
 /-! ## Larger fields -/
 
 /-- `[o] = [a] [b] R⁻¹`, by calls of the field's functions. -/
-def prod (P : ChainCfg) (o a b : Nat) : Prog isa := opProgRaw P.M (.mul o a b)
+def prod (P : ChainCfg) (o a b : Nat) : Prog isa := opProg P.M (.mul o a b)
 
 def squares (P : ChainCfg) (k : Nat) : Prog isa :=
   .seq (.block [.movz .x .x19 (BitVec.ofNat 16 k) 0])

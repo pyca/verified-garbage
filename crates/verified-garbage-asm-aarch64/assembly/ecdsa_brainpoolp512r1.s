@@ -2646,6 +2646,8 @@ vg_ecdsa_brainpoolp512r1_verify:
 	movi v26.2d, #0
 	movi v28.2d, #0
 	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #80
