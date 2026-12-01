@@ -59,7 +59,7 @@ its own where it is defined (`CtrImpl.scrub`). -/
 theorem expandKey :
     VerifiedScrubbed target Impl.Sm4.AArch64.Serial.Fn.expandKey (Spec.Sm4.expandKeyContract abi) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.expandKeyApi)
-    { code := Impl.Sm4.AArch64.Serial.expandKey, verified := Proof.Sm4.AArch64.Serial.expandKey_verified } _
+    { code := Impl.Sm4.AArch64.Serial.expandKeyCall, verified := Proof.Sm4.AArch64.Serial.expandKeyCall_verified } _
     expandKeyOk (by dsimp only; lit_decide)
 
 theorem ctrSm4 :
