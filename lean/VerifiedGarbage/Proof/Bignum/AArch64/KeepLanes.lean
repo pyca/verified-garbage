@@ -52,7 +52,7 @@ def Holds (s₀ s : State) (A : Facts) : Prop := ∀ p ∈ A, read s p.2 = s₀.
 the register nor the vector register. -/
 def keepP (i : Instr) : Loc → Bool
   | .g x => !clobbers i x
-  | .l v _ => vdstOf i != some v
+  | .l v _ => !vclobbers i v
 
 /-- `ins vd.d[k], n` keeps the other registers, and the other lane of `vd`. -/
 def insKeep (d : VReg) (k : Nat) : Loc → Bool
@@ -128,7 +128,7 @@ theorem keepP_ok {i : Instr} {s s' : State} (he : exec i s = some s') {x : Loc} 
     simp only [keepP, Bool.not_eq_eq_eq_not, Bool.not_true] at h
     exact exec_gpr h he
   | l v j =>
-    simp only [keepP, bne_iff_ne, ne_eq] at h
+    simp only [keepP, Bool.not_eq_eq_eq_not, Bool.not_true] at h
     simp only [read, laneOf, exec_vec h he]
 
 theorem filter_keepP {A : Facts} {i : Instr} {s₀ s s' : State} (he : exec i s = some s') (h : Holds s₀ s A) :

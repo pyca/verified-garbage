@@ -470,11 +470,9 @@ theorem WP.vfix {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s 
     (hc : c.allInstrs (fun i => (vdstOf i).isNone) = true) :
     WP isa c s fun t => Q t ∧ t.v = s.v := by
   obtain ⟨tr, t, he, hq⟩ := h
-  refine ⟨tr, t, he, hq, funext fun r => Exec.vec (fun i hi e => ?_) he⟩
+  refine ⟨tr, t, he, hq, funext fun r => Exec.vec (fun i hi => ?_) he⟩
   rw [Code.allInstrs_eq, List.all_eq_true] at hc
-  have := hc i hi
-  rw [e] at this
-  exact absurd this (by simp)
+  exact vclobbers_of_isNone (hc i hi) r
 
 
 theorem mulBitsF_vnone (r : Reg) : ∀ f j, (mulBitsF r f j).all (fun i => (vdstOf i).isNone) = true
@@ -4089,13 +4087,13 @@ theorem inverseB_ok {s : State} {B : Addr} {Z w n : Nat} {iU iV iX₁ iX₂ iM i
       ((eg .x12 (by decide)).trans h12) hn1 hnw hw hn21 hZ
       hU hV hX₁ hX₂ hM hT dUV dUX₁ dUX₂ dUM dUT dVX₁ dVX₂ dVM dVT dX dX₁M dX₁T dX₂M dX₂T dMT hVM
     obtain ⟨tr, u, eu, su, u0, u1, u2, u11, u12, fu, ku, vu⟩ := raw
-    have nov31 : (inverseBRaw 2 3 6 7 9 8).allInstrs (fun i => vdstOf i != some .v31) = true := by decide +kernel
+    have nov31 : (inverseBRaw 2 3 6 7 9 8).allInstrs (fun i => !vclobbers i .v31) = true := by decide +kernel
     have uv : u.v .v31 = e.v .v31 := Exec.vec (fun i hi => by
       have cert : (instrs (inverseBRaw 2 3 6 7 9 8)).all
-          (fun (i : Instr) => vdstOf i != some VReg.v31) = true := by
+          (fun (i : Instr) => !vclobbers i VReg.v31) = true := by
         rw [← Code.allInstrs_eq]; exact nov31
       have h := List.all_eq_true.mp cert i hi
-      simpa only [bne_iff_ne] using h) eu
+      simpa only [Bool.not_eq_true'] using h) eu
     have ulr : u.gpr .x30 = e.gpr .x30 := ku.gpr _ (by decide)
     have call : WP isa (.call "vg_rsa_keygen_inverse" (inverseBRaw 2 3 6 7 9 8)) a
         (fun t => t = u) := by

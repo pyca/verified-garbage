@@ -1126,8 +1126,7 @@ theorem WP.keepV {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s
   obtain ⟨tr, s', he, hq⟩ := h
   refine ⟨tr, s', he, hq, funext fun r => Exec.vec (fun i hi => ?_) he⟩
   have := List.all_eq_true.mp ((Code.allInstrs_eq noV c) ▸ hc) i hi
-  simp only [noV, Option.isNone_iff_eq_none] at this
-  rw [this]; intro h; cases h
+  exact vclobbers_of_isNone this r
 
 /-- `r^k` (modulo `p`), in limbs below `2²⁷`. -/
 structure Pow (r k : Nat) (L : Nat → Nat) : Prop where

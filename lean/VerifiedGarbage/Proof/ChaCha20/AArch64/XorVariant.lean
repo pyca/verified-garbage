@@ -79,7 +79,7 @@ structure XorImpl where
     decide (16 * (Impl.ChaCha20Poly1305.AArch64.Fn.sealBody callee stitched).aarch64Depth ≤ 1280)) = true
   /-- The shared opening body leaves the return-address lane untouched. -/
   openNoV15 : (Impl.ChaCha20Poly1305.AArch64.openCode callee stitched).allInstrs
-    (fun i => vdstOf i != some .v15) = true
+    (fun i => !vclobbers i .v15) = true
   openSide : (AArch64.Scrub.calleeSide (Impl.ChaCha20Poly1305.AArch64.Fn.openBody callee stitched)
       (Impl.ChaCha20Poly1305.AArch64.Fn.openOwn.union callee.clear) &&
     decide (16 * (Impl.ChaCha20Poly1305.AArch64.Fn.openBody callee stitched).aarch64Depth ≤ 1312)) = true

@@ -2175,7 +2175,7 @@ private theorem openRestore_ok (s : State) : WP isa (.block openRestore) s fun t
   refine ⟨tr, t, he, m, sp, funext (fun r => Exec.vec ?_ he), ?_, fun r hr => other r (by simpa using hr)⟩
   · intro i hi
     simp only [umovOf, List.map_cons, List.map_nil, instrs, List.mem_singleton] at hi
-    subst hi; simp only [vdstOf, reduceCtorEq, ne_eq, not_false_eq_true]
+    subst hi; rfl
   · simpa only [laneOf, Nat.mul_one] using lane (.x30, .v15, 1) (by simp)
 
 /-- The outlined body, with the return address kept in the unused upper

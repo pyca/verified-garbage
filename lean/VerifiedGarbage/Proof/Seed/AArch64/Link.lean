@@ -137,7 +137,7 @@ theorem blockCall_vsafe : vSafe .v28 blockCall = true ∧ vSafe .v27 blockCall =
   exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
 /-- A block that writes no vector register `v` keeps it, from a run given by `runBlock`. -/
-theorem runBlock_v {is : List Instr} {s s' : State} {v : VReg} (hv : ∀ i ∈ is, vdstOf i ≠ some v)
+theorem runBlock_v {is : List Instr} {s s' : State} {v : VReg} (hv : ∀ i ∈ is, vclobbers i v = false)
     (e : runBlock isa is s = some s') : s'.v v = s.v v := by
   obtain w : WP isa (.block is) s fun x => x = s' := WP.of_runBlock ⟨s', e, rfl⟩
   obtain ⟨t, u, he, rfl⟩ := w

@@ -239,8 +239,8 @@ theorem addP_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → 
       obtain ⟨tr, t', he, K, I', v'⟩ := rcb3_ok hL' hAl' hm hp₂ hSl₂ (Low.small hc.n4 _) ht hV₂
       exact ⟨tr, t', he, ⟨fun r hr => K.gpr r (hc.pres r hr), K.sp, Exec.preservedV he (by
         rw [Code.allInstrs_eq]
-        exact List.all_eq_true.mpr fun i hi => by unfold keepsV; rw [hc.vec i hi])⟩, K, I', v',
-        funext fun r => Exec.vec (fun i hi e => by rw [hc.vec i hi] at e; cases e) he⟩)
+        exact List.all_eq_true.mpr fun i hi => by exact keepsV_of_none (hc.vec i hi))⟩, K, I', v',
+        funext fun r => Exec.vec (fun i hi => vclobbers_of_none (hc.vec i hi) r) he⟩)
     (rd := []) (wr := [⟨base, size⟩])
     (hI₁.of_mem ⟨by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs₁.x0], by simp,
       hs.nowrap, hs.enc⟩ (by rw [State.withRegions_mem, State.callEntry_mem]))

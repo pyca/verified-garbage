@@ -596,7 +596,7 @@ theorem descentBody_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j
     rootDescent j (fieldAt c base s ACC) (fieldAt c base s T0) (fieldAt c base s T1)
 
  theorem descentRound_ok {c : Cfg} (hc : BaseCfgOk c)
-    (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vdstOf i ≠ some .v27)
+    (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vclobbers i .v27 = false)
     {base : Addr} {s : State} {j : Nat} (hs : Scr s base size)
     (hM : ModOkA c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
@@ -809,7 +809,7 @@ structure DescentInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j :
     rootDescent count (fieldAt c base s₀ ACC) (fieldAt c base s₀ T0) (fieldAt c base s₀ T1)
 
 theorem descentLoop_ok {c : Cfg} (hc : BaseCfgOk c)
-    (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vdstOf i ≠ some .v27) {base : Addr} {s : State} {count : Nat}
+    (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vclobbers i .v27 = false) {base : Addr} {s : State} {count : Nat}
     (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
@@ -858,7 +858,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
     (hq : 0 < rootQ c)
     (hR : RootOk c ((rootQ c + 1) / 2))
     (hQ : RootOk c (rootQ c))
-    (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vdstOf i ≠ some .v27) :
+    (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vclobbers i .v27 = false) :
     CandidateCorrect c (fun a => Impl.EcKey.Compressed.rootTonelli a (rootQ c) 96 (Fin.ofNat c.C.p 11)) := by
   intro base s hs hM hB hO
   have h7 := hc.n10
@@ -966,13 +966,10 @@ materialize_shared baseline := code
  theorem root_q : RootOk p224 (Impl.EcKey.Compressed.AArch64.rootQ p224) := by decide +kernel
 
  theorem body_no_v27 : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody p224),
-    vdstOf i ≠ some .v27 := by
+    vclobbers i .v27 = false := by
   obtain h : (Impl.EcKey.Compressed.AArch64.descentBody p224).allInstrs
       (fun i => (vdstOf i).isNone) = true := by lit_decide
-  intro i hi he
-  obtain h' := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ h) i hi
-  rw [he] at h'
-  cases h'
+  exact fun i hi => vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ h) i hi) _
 
 theorem stepCall : StepCall p224 := fun _ _ =>
   ⟨by decide, by decide, by lit_decide, by lit_decide, by lit_decide⟩

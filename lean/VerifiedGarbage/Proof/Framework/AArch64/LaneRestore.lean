@@ -122,8 +122,11 @@ theorem keepsLane_ok {v : VReg} {l : Nat} (hl : l < 2) {i : Instr} (h : keepsLan
         rw [extract_setLane64 _ _ hl' hl]; simp [hll]
       · simp only [laneOf, RegUpd.v_setV, Ne.symm hd, ite_false]
     · simp at he
-  · rename_i hne
-    have : vdstOf i ≠ some v := fun hd => by simp [hd] at h
+  · have : vclobbers i v = false := by
+      rw [vclobbers]
+      cases hd : vdstOf i with
+      | none => rfl
+      | some d => simpa [hd] using h
     simp only [laneOf, exec_vec this he]
 
 /-- Instructions preserving a lane preserve it through calls, loops and frames. -/

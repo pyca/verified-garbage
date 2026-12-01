@@ -328,14 +328,14 @@ theorem fnCall_ok {name : String} {fn : Prog isa} {s : State} {base : Addr}
     (hfn : ∀ t, Scr t base size → t.mem = s.mem → WP isa fn t fun t' =>
       KeepRegs (invClob c) t t' ∧ Unch base W t.mem t'.mem ∧ R t.mem t'.mem)
     (hpres : ∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept)
-    (hv : fn.allInstrs (fun i => (vdstOf i != some .v29) && keepsV i) = true) (hnf : fn.noFrames = true) :
+    (hv : fn.allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true) (hnf : fn.noFrames = true) :
     WP isa (Cfg.invCall name fn) s fun s' => KeepRegs (powClob c.n) s s' ∧
       Unch base W s.mem s'.mem ∧ R s.mem s'.mem := by
-  have checked : ∀ i ∈ instrs fn, (vdstOf i != some .v29) = true ∧ keepsV i = true := by
+  have checked : ∀ i ∈ instrs fn, (!vclobbers i .v29) = true ∧ keepsV i = true := by
     rw [Code.allInstrs_eq] at hv
     intro i hi
     exact Bool.and_eq_true_iff.mp (List.all_eq_true.mp hv i hi)
-  have hnv : ∀ i ∈ instrs fn, vdstOf i ≠ some .v29 := fun i hi => by
+  have hnv : ∀ i ∈ instrs fn, vclobbers i .v29 = false := fun i hi => by
     simpa using (checked i hi).1
   have hkp : fn.allInstrs keepsV = true := by
     rw [Code.allInstrs_eq]
@@ -438,7 +438,7 @@ theorem fixedOk_mulWF (hT : MulTmp c) : FixedOk c (mulWF c) := by
 at `px` and `py`, by a call of `vg_<curve>_mul`: `P` copied to `R`'s first two
 slots and `3 b R` to `BM`'s slot, then `b R` back; the constants are kept. -/
 theorem mulAt_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 5 ∨ c.n = 6 ∨ c.n = 8) (hT : MulTmp c) (hL : LadLay c.mulLadder size) (hA : LadA c.mulLadder)
-    (hC : Law c.C) (hv : c.mulFn.allInstrs (fun i => (vdstOf i != some .v29) && keepsV i) = true)
+    (hC : Law c.C) (hv : c.mulFn.allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true)
     (hnf : c.mulFn.noFrames = true) {name : String} {px py : Nat}
     (hpx45 : px < 45) (hpy45 : py < 45) (hpxl : px ∉ [RX, RY, BM, TMP]) (hpyl : py ∉ [RX, RY, BM, TMP])
     (hpyA : py ≠ 54 ∧ py ≠ 61 ∧ py ≠ 82)

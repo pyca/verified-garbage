@@ -196,7 +196,7 @@ theorem loadPi_ok (s : State) :
 
 /-- The code writes no table register. -/
 def keepsTable (c : Prog isa) : Bool :=
-  (instrs c).all fun i => (List.range 16).all fun r => vdstOf i != some (treg r)
+  (instrs c).all fun i => (List.range 16).all fun r => !vclobbers i (treg r)
 
 /-- Code that writes no table register keeps PITABLE. -/
 theorem keepTable {c : Prog isa} (hc : keepsTable c = true) {s : State} {P : State → Prop}

@@ -133,7 +133,7 @@ theorem mulFn_ok {s : State} (h : MulPre s) : WP isa Point56.mulFn s fun u => Mu
   refine ⟨tb, t, he, ?_⟩
   have tl : ∀ k ∈ Point56.mulKept, laneOf t k.2.1 k.2.2 = s.gpr k.1 := fun k hk' => by
     have hv' : ∀ i ∈ instrs (.block (mulAt .x10 0 .x30 0 .x1 0) : Prog isa),
-        vdstOf i ≠ some k.2.1 := fun i hi => by rw [mulAt_noV i hi]; exact fun e => nomatch e
+        vclobbers i k.2.1 = false := fun i hi => vclobbers_of_none (mulAt_noV i hi) _
     rw [laneOf, Exec.vec hv' he, gv, ← laneOf, hls k hk']
   refine WP.mono (umovOf_ok Point56.mulKept t mulKept_lanes mulKept_nodup)
     fun u ⟨um, ur, uw, usp, uls, uoth⟩ => ?_
@@ -357,11 +357,11 @@ theorem mulCallE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem ba
 /-! ## Calls keeping `x19` and the return address -/
 
 /-- No instruction of a call writes `v26`. -/
-theorem mulCall_noV26' (o a b : Nat) : (Point56.mulCall o a b).allInstrs (fun i => vdstOf i != some .v26) = true := by
+theorem mulCall_noV26' (o a b : Nat) : (Point56.mulCall o a b).allInstrs (fun i => !vclobbers i .v26) = true := by
   simp only [Point56.mulCall, Code.allInstrs]
   rfl
 
-theorem mulCall_noV26 (o a b : Nat) : ∀ i ∈ instrs (Point56.mulCall o a b), vdstOf i ≠ some .v26 :=
+theorem mulCall_noV26 (o a b : Nat) : ∀ i ∈ instrs (Point56.mulCall o a b), vclobbers i .v26 = false :=
   fun i hi => by
     have h := mulCall_noV26' o a b
     rw [Code.allInstrs_eq] at h

@@ -431,7 +431,7 @@ theorem _root_.VG.Impl.Scrub.AArch64.Clear.of_keeps (c : Prog isa) : (Clear.of c
     · by_cases hc : c.noCalls = true
       · exact .inl hc
       · exact .inr (fun hl => hf.2 (by simpa using hc) hl)
-  · refine Exec.vec (fun i hi he => ?_) e
+  · refine Exec.vec (fun i hi => Bool.eq_false_iff.mpr fun he => ?_) e
     rcases hw with ⟨ha, hn⟩ | ⟨ha, hn⟩
     · exact hn (List.mem_filter.mpr ⟨ha, by rw [codeAny_eq]; exact List.any_eq_true.mpr ⟨i, hi, by simp [he]⟩⟩)
     · exact hn (List.mem_filter.mpr ⟨ha, by rw [codeAny_eq]; exact List.any_eq_true.mpr ⟨i, hi, by simp [he]⟩⟩)

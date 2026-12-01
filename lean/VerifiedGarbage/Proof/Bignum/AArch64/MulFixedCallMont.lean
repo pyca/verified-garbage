@@ -18,17 +18,14 @@ namespace VG.Proof.Bignum.AArch64.MulFixedCall
 open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64
 
 theorem shared_keepsLink : MulFixedCall.shared.all (fun t =>
-    (ProductDispatch.mm t.1 t.2.1 t.2.2).allInstrs (fun i => vdstOf i != some .v31)) = true := by
+    (ProductDispatch.mm t.1 t.2.1 t.2.2).allInstrs (fun i => !vclobbers i .v31)) = true := by
   decide +kernel
 
 theorem no_v31 {o a b : Nat} (h : (o, a, b) ∈ MulFixedCall.shared) :
-    ∀ i ∈ instrs (ProductDispatch.mm o a b), vdstOf i ≠ some .v31 := by
+    ∀ i ∈ instrs (ProductDispatch.mm o a b), vclobbers i .v31 = false := by
   have hk := List.all_eq_true.mp shared_keepsLink _ h
   rw [Code.allInstrs_eq, List.all_eq_true] at hk
-  intro i hi he
-  have hn := hk i hi
-  rw [he] at hn
-  contradiction
+  exact fun i hi => by simpa using hk i hi
 
 end VG.Proof.Bignum.AArch64.MulFixedCall
 

@@ -82,9 +82,9 @@ theorem dbl_spec {C : Curve} {base : Addr} (hL : NafLay P521Joint.K 8192)
  DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.D (dblVR P521Joint.K) :=
  P521.callDouble_ok _ rfl (P521.doubles_ok (by decide +kernel) hL.win hL.al hp _ rfl).1 (by
   intro i hi
-  have h : P521Joint.doubleBody.allInstrs (fun i => vdstOf i != some .v31) = true := by decide +kernel
+  have h : P521Joint.doubleBody.allInstrs (fun i => !vclobbers i .v31) = true := by decide +kernel
   rw [Code.allInstrs_eq] at h
-  simpa only [bne_iff_ne] using List.all_eq_true.mp h i hi)
+  simpa only [Bool.not_eq_true'] using List.all_eq_true.mp h i hi)
 
 /-- Fixed-generator arithmetic also permits rebasing the ghost origin's registers for a call. -/
 def FixedStep (C : Curve) (base : Addr) (P G : Point C) (s₀ : State) (u : Nat) : Prop :=
@@ -118,9 +118,9 @@ theorem digits_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : State} {
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 7 u j)) := by
  unfold P521Joint.digits
  refine callDigits_wp _ (by decide) (by intro r; cases r <;> decide) ?_ ?_ sym h
- · have hv : P521Joint.digitsBody.allInstrs (fun i => vdstOf i != some .v31) = true := by lit_decide
+ · have hv : P521Joint.digitsBody.allInstrs (fun i => !vclobbers i .v31) = true := by lit_decide
    rw [Code.allInstrs_eq] at hv
-   exact fun i hi => by simpa only [bne_iff_ne] using List.all_eq_true.mp hv i hi
+   exact fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi
  · intro g a sy ha
    exact digitsBody_ok hL hp hC hM3 hone hP hA
      ⟨hF.ro_lt, hF.zero, hF.pt, hF.digits⟩ (fun g' => fixed g') hj sy ha

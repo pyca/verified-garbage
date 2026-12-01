@@ -392,9 +392,9 @@ private theorem ladderField_eq {M : Mod} {op : FOp} {p i : Nat}
         List.mem_range.mp (List.mem_of_find?_eq_some hi)⟩
 
 private theorem ladderField_vec {p i : Nat} (hp : p < 4) (hi : i < 7) :
-    ∀ ins ∈ instrs (ladderFieldBody p i), vdstOf ins ≠ some .v31 := by
+    ∀ ins ∈ instrs (ladderFieldBody p i), vclobbers ins .v31 = false := by
   have h : [0, 1, 2, 3].all (fun q => [0, 1, 2, 3, 4, 5, 6].all (fun j =>
-      (ladderFieldBody q j).allInstrs (fun ins => vdstOf ins != some .v31))) = true := by
+      (ladderFieldBody q j).allInstrs (fun ins => !vclobbers ins .v31))) = true := by
     simp only [List.all_cons, List.all_nil, Bool.and_eq_true, and_true]
     repeat' apply And.intro
     all_goals lit_decide
