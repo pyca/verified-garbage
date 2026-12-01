@@ -41,7 +41,7 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Xor
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.AArch64.Stitch.Bulk
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Backends
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Xor
-import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
+import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
 import VerifiedGarbage.Proof.Framework.Bswap
@@ -504,71 +504,38 @@ theorem Entry.ofAt {o : Nat} {s₀ s : State} {key msg : List Byte} {w : State}
 
 /-! ## Helpers -/
 
-/-- The vector registers other than `v8` and `v9` are kept. -/
-theorem WP.otherV {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q)
-    (hc : c.allInstrs VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV = true) :
-    WP isa c s fun u => Q u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → u.v r = s.v r := by
-  obtain ⟨t, u, he, hq⟩ := h
-  exact ⟨t, u, he, hq, fun r hr h8 h9 => Exec.vec (fun i hi =>
-    VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV_ne (List.all_eq_true.mp
-      ((Code.allInstrs_eq _ c) ▸ hc) i hi) hr h8 h9) he⟩
+/-- The low halves of the callee-saved vector registers other than `v8` and
+`v9` are not written: a call's link is kept in a high half (`Stitch.linkCall`). -/
+def keepsOtherLow (i : Instr) : Bool :=
+  match i with
+  | .vop (.ins .d2 _ 1 _) => true
+  | i => VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV i
 
-/-- What `Stitch.linkCall` runs its code from: the state before the call, but
-for the registers a call writes and the high lane of `v`. -/
-structure Linked (v : VReg) (w t : State) : Prop where
-  gpr : ∀ r, r ∉ linkRegs → t.gpr r = w.gpr r
-  mem : t.mem = w.mem
-  rd : t.rd = w.rd
-  wr : t.wr = w.wr
-  sp : t.sp = w.sp
-  low : ∀ r, (t.v r).extractLsb' 0 64 = (w.v r).extractLsb' 0 64
-  vec : ∀ r, r ≠ v → t.v r = w.v r
-
-/-- `Stitch.linkCall`, from the run of the code it calls, which does not write
-`v`, and whose postcondition is then used of a state whose `x30` is another. -/
-theorem wp_linkCall {v : VReg} {n : String} {c : Prog isa} {w : State} {P : State → State → Prop}
-    {Q : State → Prop} (hn : c.allInstrs (fun i => vdstOf i != some v) = true)
-    (h : ∀ t, Linked v w t → WP isa c t (P t))
-    (hQ : ∀ t u x, Linked v w t → P t u → Q (u.write .x .x30 x)) : WP isa (Stitch.linkCall v n c) w Q := by
-  suffices h : WP isa (.seq (.block [.vop (.ins .d2 v 1 .x30)]) (.seq c (.block [.umov .x .x30 v 1]))) w.callEntry
-      (fun z => isa.ret w.callEntry z = some z ∧ Q z) by
-    obtain ⟨tr, z, run, ret, ok⟩ := h
-    exact ⟨_, z, Exec.call (call_callEntry w) run ret, ok⟩
-  refine WP.seq (WP.block_cons_iff.mpr ⟨_, exec_ins (l := 1) (by decide), WP.block_nil ?_⟩)
-  let t := w.callEntry.setV v (setLane (w.callEntry.v v) 64 1 (w.callEntry.gpr .x30))
-  have lane (u : VReg) (l : Nat) (hl : l < 2) (hu : u ≠ v ∨ l ≠ 1) : laneOf t u l = laneOf w u l := by
-    rw [laneOf_setV]
+private theorem keepsOtherLow_lane {i : Instr} (h : keepsOtherLow i = true) {r : VReg} (hr : r ∈ preservedV)
+    (h8 : r ≠ .v8) (h9 : r ≠ .v9) : keepsLane r 0 i = true := by
+  unfold keepsOtherLow at h
+  split at h
+  · simp [keepsLane]
+  · have hn := VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV_ne h hr h8 h9
+    unfold keepsLane
     split
-    · rename_i e
-      subst e
-      rw [extract_setLane64 _ _ (by decide) hl]
-      simp only [(hu.resolve_left (fun h => h rfl)).symm, ↓reduceIte]
-      rfl
-    · rfl
-  have link : Linked v w t := by
-    refine ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, fun r => lane r 0 (by decide) (.inr (by decide)), fun r hr => ?_⟩
-    · exact (congrFun (RegUpd.gpr_setV ..) r).trans (State.callEntry_gpr w hr)
-    · exact RegUpd.mem_setV ..
-    · exact RegUpd.rd_setV ..
-    · exact RegUpd.wr_setV ..
-    · exact RegUpd.sp_setV ..
-    · exact (RegUpd.v_setV ..).trans (ite_eq_right hr)
-  obtain ⟨tr, u, run, hu⟩ := h t link
-  rw [Code.allInstrs_eq] at hn
-  have hv : u.v v = t.v v := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hn i hi) run
-  have e : laneOf u v 1 = w.callEntry.gpr .x30 := by
-    show (u.v v).extractLsb' (64 * 1) 64 = _
-    rw [hv, RegUpd.v_setV_self]
-    exact (extract_setLane64 (i := 1) (j := 1) _ _ (by decide) (by decide)).trans rfl
-  have back : WP isa (.block [.umov .x .x30 v 1]) u (fun z => isa.ret w.callEntry z = some z ∧ Q z) :=
-    WP.block_cons_iff.mpr ⟨_, exec_umov (l := 1) (by decide), WP.block_nil
-      ⟨by simp only [isa, VG.AArch64.ret, RegUpd.gpr_write_self, e, BitVec.setWidth_eq,
-        ↓reduceIte], hQ t u _ link hu⟩⟩
-  obtain ⟨_, z, e', hz⟩ := back
-  exact ⟨_, z, Exec.seq run e', hz⟩
+    · simp only [vdstOf, VOp.dst, ne_eq, Option.some.injEq] at hn
+      simp only [bne_iff_ne, ne_eq, Bool.or_eq_true, hn, not_false_eq_true, true_or]
+    · cases hd : vdstOf _ with
+      | none => rfl
+      | some d => simp only [Option.all_some, bne_iff_ne, ne_eq]; rintro rfl; exact hn hd
+
+/-- The low halves of the vector registers other than `v8` and `v9` are kept. -/
+theorem WP.otherV {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q)
+    (hc : c.allInstrs keepsOtherLow = true) :
+    WP isa c s fun u => Q u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 →
+      (u.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64 := by
+  obtain ⟨t, u, he, hq⟩ := h
+  exact ⟨t, u, he, hq, fun r hr h8 h9 => Exec.lane (l := 0) (by decide) (fun i hi =>
+    keepsOtherLow_lane (List.all_eq_true.mp ((Code.allInstrs_eq _ c) ▸ hc) i hi) hr h8 h9) he⟩
 
 theorem bulk_otherV (sve enc : Bool) :
-    (Stitch.bulk sve enc).allInstrs VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV = true := by
+    (Stitch.bulk sve enc).allInstrs keepsOtherLow = true := by
   cases sve <;> cases enc
   · show Stitch.bulkOpen.allInstrs _ = true; lit_decide
   · show Stitch.bulkSeal.allInstrs _ = true; lit_decide
@@ -1087,11 +1054,11 @@ theorem long_crypted (enc : Bool) {s₀ : State} (hp : APre enc s₀) {o : Nat} 
         State.withRegions_gpr, x1t, mt]
     · simp only [ite_true, State.withRegions_mem, VG.Proof.ChaCha20.AArch64.Xor.dp,
         State.withRegions_gpr, x1t]
-  · have e4 : s₄.v r = t₃.v r := by
+  · have e4 : (s₄.v r).extractLsb' 0 64 = (t₃.v r).extractLsb' 0 64 := by
       by_cases h8 : r = .v8
-      · subst h8; simpa using hi.v8
+      · subst h8; rw [show s₄.v .v8 = t₃.v .v8 by simpa using hi.v8]
       by_cases h9 : r = .v9
-      · subst h9; simpa using hi.v9
+      · subst h9; rw [show s₄.v .v9 = t₃.v .v9 by simpa using hi.v9]
       exact ov₄ r hr h8 h9
     rw [vv₅, e4, vt, v₃, ← (E.vec r hr)]; exact v₂ r hr
 

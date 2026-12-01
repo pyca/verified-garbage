@@ -1142,7 +1142,7 @@ theorem out_ok {s₀ : State} (hp : APre e s₀) {s : State} (hx0 : s.gpr .x0 = 
       g₂ r (fun h => hr (by subst h; simp)) (fun h => hr (by subst h; simp))]
 
 theorem bulkPad_otherV (sve : Bool) :
-    (Stitch.bulkPad sve).allInstrs VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV = true := by
+    (Stitch.bulkPad sve).allInstrs keepsOtherLow = true := by
   cases sve
   · show Stitch.bulkPadNeon.allInstrs _ = true; lit_decide
   · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide
@@ -1200,14 +1200,14 @@ theorem padded_link {v : VReg} (h8 : v ≠ .v8) (h9 : v ≠ .v9) {R a : Nat} {w 
 theorem bulkPadCall_ok {sve : Bool} {R a : Nat} {w : State} (hp : Stitch.PadPre w) (ha : Stitch.Acc R a w) :
     WP isa (Stitch.bulkPadCall sve) w fun u => Stitch.Padded R a w u ∧
       ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → (u.v r).extractLsb' 0 64 = (w.v r).extractLsb' 0 64 :=
-  wp_linkCall (P := fun t u => Stitch.Padded R a t u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → u.v r = t.v r)
+  wp_linkCall (P := fun t u => Stitch.Padded R a t u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 →
+      (u.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
     (by cases sve
         · show Stitch.bulkPadNeon.allInstrs _ = true; lit_decide
         · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide)
     (fun t ht => WP.otherV (Stitch.bulkPad_ok (sve := sve) t (padPre_linked hp ht)
       (ha.of (fun r hr => ht.gpr r (by revert r; decide)) ht.mem)) (bulkPad_otherV sve))
-    fun t u x ht ⟨hu, hv⟩ => ⟨padded_link (by decide) (by decide) ht hu x, fun r hr h8 h9 => by
-      rw [← ht.low r, ← hv r hr h8 h9]; rfl⟩
+    fun t u x ht ⟨hu, hv⟩ => ⟨padded_link (by decide) (by decide) ht hu x, fun r hr h8 h9 => (hv r hr h8 h9).trans (ht.low r)⟩
 
 /-- `bulkPad`'s precondition, after `args` and `polyIn`. -/
 theorem padPre_of {s₀ s : State} (hp : APre false s₀) (h449 : 449 ≤ L s₀) (h511 : L s₀ ≤ 511)

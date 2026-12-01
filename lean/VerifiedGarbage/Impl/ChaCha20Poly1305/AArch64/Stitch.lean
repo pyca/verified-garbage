@@ -38,15 +38,39 @@ def absorb3 : List Instr := Poly.block ++ Poly.block ++ Poly.block
 /-- `n` blocks. -/
 def absorbN (n : Nat) : List Instr := (List.replicate n Poly.block).flatten
 
-/-- A counted phase with Poly1305: `start` sets `x20` to the first block,
-`lead` blocks are absorbed, and `k` more after each double round; then `back`
-sets `x27`, which the blocks use, back to the chunk's source (from where `x20`
-stopped), and `x20` and `x1` are restored. -/
+/-- A call of `c`, an internal function named `n`, which keeps its link in the
+high lane of `v`: Poly1305's arithmetic uses `x30` as a temporary. -/
+def linkCall (v : VReg) (n : String) (c : Prog isa) : Prog isa :=
+  .call n (.seq (.block [.vop (.ins .d2 v 1 .x30)]) (.seq c (.block [.umov .x .x30 v 1])))
+
+/-- A phase's rounds: the integer block loaded, then `lead` blocks absorbed
+from `x20`, and `k` more after each double round. -/
+def rounds (sve : Bool) (lead k : Nat) : Prog isa :=
+  .seq (.block VG.Impl.ChaCha20.AArch64.load)
+    (.seq (.block (absorbN lead ++ ([.movz .x .x1 5 0] : List Instr)))
+      (.loop (.seq (Mixed8.parallelRound sve) (.block (absorbN k ++ ([.subImm .x .x1 .x1 1] : List Instr))))
+        (.nonzero .x .x1)))
+
+/-- The rounds that absorb 256 bytes, which every chunk but `chunkPad`'s second
+phase runs, are a function. -/
+def roundsCall (sve : Bool) (lead k : Nat) : Prog isa :=
+  if lead = 1 ∧ k = 3 then linkCall .v13 ("vg_chachapoly_phase" ++ if sve then "_sve2" else "") (rounds sve lead k)
+  else rounds sve lead k
+
+/-- A counted phase with Poly1305: `start` sets `x20` to the first block, and
+the rounds run (`roundsCall`); then `back` sets `x27`, which the blocks use,
+back to the chunk's source (from where `x20` stopped), and `x20` and `x1` are
+restored. -/
 def phaseWith (sve : Bool) (start : Instr) (restore : Reg) (lead k : Nat) (back : Instr) : Prog isa :=
-  .seq (.block ([start] ++ absorbN lead ++ ([.movz .x .x1 5 0] : List Instr)))
-    (.seq (.loop (.seq (Mixed8.parallelRound sve) (.block (absorbN k ++ ([.subImm .x .x1 .x1 1] : List Instr))))
-        (.nonzero .x .x1))
+  .seq (.block [start])
+    (.seq (roundsCall sve lead k)
       (.block [back, .addImm .x .x20 .x0 64, .addImm .x .x1 restore 0]))
+
+/-- The keystream XORed with the source at `r` (`Mixed8.finishFrom`): from
+`x27`, as every chunk but `chunkPad` does, by a function, which does not
+depend on `sve`. -/
+def finishCall (r : Reg) : Prog isa :=
+  if r = .x27 then .call "vg_chachapoly_finish" (Mixed8.finishFrom .x27) else Mixed8.finishFrom r
 
 /-- Where the 256 bytes a phase absorbs start: when decrypting, the chunk's
 source (`x27`) and its second half; when encrypting, the previous chunk's
@@ -62,10 +86,10 @@ def back (enc : Bool) (half : Nat) : Instr :=
 
 /-- The kernel's chunk, its two phases absorbing `l₀ + 5 k₀` blocks from where
 `st₀` points `x20` and `l₁ + 5 k₁` from where `st₁` does, each ending with
-`bk₀` or `bk₁`, and its data XORed from `r` (`Mixed8.finishFrom`). -/
+`bk₀` or `bk₁`, and its data XORed from `r` (`finishCall`). -/
 def chunkWith (sve : Bool) (st₀ st₁ : Instr) (l₀ k₀ l₁ k₁ : Nat) (bk₀ bk₁ : Instr) (r : Reg) : Prog isa :=
-  .seq Mixed8.prepare (.seq (phaseWith sve st₀ .x26 l₀ k₀ bk₀)
-    (.seq Mixed8.second (.seq (phaseWith sve st₁ .x20 l₁ k₁ bk₁) (.seq (Mixed8.spill 64) (Mixed8.finishFrom r)))))
+  .seq Mixed8.prepareVec (.seq (phaseWith sve st₀ .x26 l₀ k₀ bk₀)
+    (.seq Mixed8.secondVec (.seq (phaseWith sve st₁ .x20 l₁ k₁ bk₁) (.seq (Mixed8.spill 64) (finishCall r)))))
 
 /-- One chunk of 512 bytes from the source at `x27` to the destination at `x1`,
 with 32 blocks of Poly1305. -/
@@ -109,11 +133,6 @@ def chunkPad (sve : Bool) : Prog isa :=
 /-- `chunkPad`, with the registers it uses saved and restored. -/
 def bulkPad (sve : Bool) : Prog isa :=
   .seq (.block Mixed8.enter) (.seq (chunkPad sve) (.block Mixed8.leave))
-
-/-- A call of `c`, an internal function named `n`, which keeps its link in the
-high lane of `v`: Poly1305's arithmetic uses `x30` as a temporary. -/
-def linkCall (v : VReg) (n : String) (c : Prog isa) : Prog isa :=
-  .call n (.seq (.block [.vop (.ins .d2 v 1 .x30)]) (.seq c (.block [.umov .x .x30 v 1])))
 
 /-- A call of `bulkPad`, which every stream's `open` shares. -/
 def bulkPadCall (sve : Bool) : Prog isa :=

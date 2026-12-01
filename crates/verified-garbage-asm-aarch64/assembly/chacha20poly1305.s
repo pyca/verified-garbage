@@ -1209,6 +1209,7 @@ vg_chacha20_poly1305_seal_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1280
@@ -2064,6 +2065,7 @@ vg_chacha20_poly1305_open_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
@@ -2194,6 +2196,7 @@ vg_chacha20_poly1305_open_to_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
@@ -2326,6 +2329,7 @@ vg_chacha20_poly1305_seal_gather_sve2:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1296
@@ -3550,6 +3554,7 @@ vg_chacha20_poly1305_seal_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1280
@@ -4453,6 +4458,7 @@ vg_chacha20_poly1305_open_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
@@ -4583,6 +4589,7 @@ vg_chacha20_poly1305_open_to_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
@@ -4715,6 +4722,7 @@ vg_chacha20_poly1305_seal_gather_neon:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v15.d[1], x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #1296
@@ -5825,6 +5833,7 @@ vg_chacha20_poly1305_open:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
@@ -5955,6 +5964,7 @@ vg_chacha20_poly1305_open_to:
 	tst x1, x1
 	mov v8.d[1], x1
 	mov v9.d[1], x1
+	mov v13.d[1], x1
 	mov v14.d[1], x1
 	mov v15.d[1], x1
 	add w0, w0, #0
