@@ -59,25 +59,29 @@ def bufSlot : Nat := scratchSlots
 /-- The schedule's copy, after the buffer. -/
 def schedSlot : Nat := bufSlot + 32
 
-/-- A call of `vg_seed_encrypt_blocks` or `vg_seed_decrypt_blocks` (the ECB
-code with the working space as an argument). -/
-def blockCall : Direction → Prog isa
-  | .encrypt => .call "vg_seed_encrypt_blocks" encrypt
-  | .decrypt => .call "vg_seed_decrypt_blocks" decrypt
+/-- The direction, as the blocks function takes it: where the first round's
+key is, from the schedule. -/
+def startArg (d : Direction) : Instr := .movz .x .x4 (BitVec.ofNat 16 (keyStart d)) 0
+
+/-- A call of `vg_seed_blocks` (the ECB code with the working space as an
+argument). -/
+def blockCall : Prog isa := .call "vg_seed_blocks" Impl.Seed.AArch64.ecb
 
 /-- `vg_seed_ecb_encrypt` or `vg_seed_ecb_decrypt` within its frame, which
 allocates the working space at `x3`: a call of the blocks function in the
 direction `d`, in a frame saving `x30`. -/
-def ecbCall (d : Direction) : Prog isa := .frame (.push .x30) (blockCall d) (.pop .x30)
+def ecbCall (d : Direction) : Prog isa :=
+  .seq (.block [startArg d]) (.frame (.push .x30) blockCall (.pop .x30))
 
 /-- Before the call: the return address, the scratch buffer's address, the
 data's address and the blocks left to `v28`, `v27`, `v29` and `v30` (the
 callee writes no vector register, and the taint analysis keeps them public
 across it), then the arguments: the schedule's copy, the buffer, its sixteen
-blocks and the working space (`sb`). -/
-def cryptHead : List Instr :=
+blocks, the working space (`sb`) and the direction. -/
+def cryptHead (d : Direction) : List Instr :=
   [.vop (.dup .d2 .v28 .x30), .vop (.dup .d2 .v27 sb), .vop (.dup .d2 .v29 .x23), .vop (.dup .d2 .v30 .x24),
-   .addImm .x .x0 sb (8 * schedSlot), .addImm .x .x1 sb (8 * bufSlot), .movz .x .x2 16 0, movR .x3 sb]
+   .addImm .x .x0 sb (8 * schedSlot), .addImm .x .x1 sb (8 * bufSlot), .movz .x .x2 16 0, movR .x3 sb,
+   startArg d]
 
 /-- After the call: the four registers back. -/
 def cryptTail : List Instr :=
@@ -86,7 +90,7 @@ def cryptTail : List Instr :=
 /-- SEED's core for the modes, in the direction `d`. -/
 def dirCore (d : Direction) : Impl.Modes.AArch64.Core where
   prepare := .block ((List.range 16).flatMap (copyW .x6 sb .x0 (8 * schedSlot) 0))
-  crypt := .seq (.block cryptHead) (.seq (blockCall d) (.block cryptTail))
+  crypt := .seq (.block (cryptHead d)) (.seq blockCall (.block cryptTail))
   slots := schedSlot + 16
   total := schedSlot + 28
   buf := bufSlot

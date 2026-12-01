@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_seed_encrypt_blocks.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_seed_blocks.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_seed_encrypt_blocks:
+vg_seed_blocks:
 	add x5, x3, #0
 	str x19, [x5, #896]
 	str x20, [x5, #904]
@@ -16,7 +16,11 @@ vg_seed_encrypt_blocks:
 	str x26, [x5, #952]
 	str x27, [x5, #960]
 	str x28, [x5, #968]
-	add x0, x0, #0
+	add x0, x0, x4
+	lsr x14, x4, #6
+	lsl x14, x14, #4
+	movz x3, #8, lsl #0
+	sub x3, x3, x14
 	cbz x2, 20f
 21:
 	lsr x15, x2, #4
@@ -26,22 +30,22 @@ vg_seed_encrypt_blocks:
 22:
 	movz x15, #16, lsl #0
 23:
-	add x3, x1, #0
+	add x16, x1, #0
 	add x4, x5, #0
 24:
-	ldr w14, [x3, #0]
+	ldr w14, [x16, #0]
 	rev w14, w14
 	str w14, [x4, #640]
-	ldr w14, [x3, #4]
+	ldr w14, [x16, #4]
 	rev w14, w14
 	str w14, [x4, #704]
-	ldr w14, [x3, #8]
+	ldr w14, [x16, #8]
 	rev w14, w14
 	str w14, [x4, #768]
-	ldr w14, [x3, #12]
+	ldr w14, [x16, #12]
 	rev w14, w14
 	str w14, [x4, #832]
-	add x3, x3, #16
+	add x16, x16, #16
 	add x4, x4, #4
 	sub x15, x15, #1
 	cbnz x15, 24b
@@ -2272,10 +2276,11 @@ vg_seed_encrypt_blocks:
 	ldr x15, [x5, #888]
 	str x15, [x5, #760]
 	str x14, [x5, #888]
-	add x0, x0, #8
+	add x0, x0, x3
 	sub x4, x4, #1
 	cbnz x4, 25b
-	sub x0, x0, #128
+	lsl x14, x3, #4
+	sub x0, x0, x14
 	lsr x15, x2, #4
 	cbnz x15, 26f
 	add x15, x2, #0
@@ -2283,22 +2288,22 @@ vg_seed_encrypt_blocks:
 26:
 	movz x15, #16, lsl #0
 27:
-	add x3, x1, #0
+	add x16, x1, #0
 	add x4, x5, #0
 28:
 	ldr w14, [x4, #768]
 	rev w14, w14
-	str w14, [x3, #0]
+	str w14, [x16, #0]
 	ldr w14, [x4, #832]
 	rev w14, w14
-	str w14, [x3, #4]
+	str w14, [x16, #4]
 	ldr w14, [x4, #640]
 	rev w14, w14
-	str w14, [x3, #8]
+	str w14, [x16, #8]
 	ldr w14, [x4, #704]
 	rev w14, w14
-	str w14, [x3, #12]
-	add x3, x3, #16
+	str w14, [x16, #12]
+	add x16, x16, #16
 	add x4, x4, #4
 	sub x15, x15, #1
 	cbnz x15, 28b
@@ -2309,7 +2314,7 @@ vg_seed_encrypt_blocks:
 29:
 	movz x15, #16, lsl #0
 210:
-	add x1, x3, #0
+	add x1, x16, #0
 	sub x2, x2, x15
 	cbnz x2, 21b
 20:

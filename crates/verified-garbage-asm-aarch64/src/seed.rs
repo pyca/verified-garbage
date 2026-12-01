@@ -163,8 +163,8 @@ pub(crate) unsafe extern "C" fn vg_seed_ecb_encrypt(schedule: *const [u8; 128], 
     core::arch::naked_asm!(
         r".inst 0xd116c3ff,0x910003e3,0x9100044d,0xd343fdad
 cbz x13, 20f
-.inst 0xf81f0ffe
-bl {vg_seed_encrypt_blocks}
+.inst 0xd2800004,0xf81f0ffe
+bl {vg_seed_blocks}
 .inst 0xf84107fe
 b 21f
 20:
@@ -222,7 +222,7 @@ cbnz x24, 23b
 .inst 0xd280000c,0xd280000d,0xd280000e,0x6f00e400,0x6f00e401,0x6f00e403,0xd2800000,0xd11703ff
 .inst 0x6f00e41f,0x910003e9,0x3d80013f,0x911703ff,0xd65f03c0
 .p2align 6",
-        vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
+        vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
     )
 }
@@ -244,8 +244,8 @@ pub(crate) unsafe extern "C" fn vg_seed_ecb_decrypt(schedule: *const [u8; 128], 
     core::arch::naked_asm!(
         r".inst 0xd116c3ff,0x910003e3,0x9100044d,0xd343fdad
 cbz x13, 20f
-.inst 0xf81f0ffe
-bl {vg_seed_decrypt_blocks}
+.inst 0xd2800f04,0xf81f0ffe
+bl {vg_seed_blocks}
 .inst 0xf84107fe
 b 21f
 20:
@@ -303,18 +303,14 @@ cbnz x24, 23b
 .inst 0xd280000c,0xd280000d,0xd280000e,0x6f00e400,0x6f00e401,0x6f00e403,0xd2800000,0xd11703ff
 .inst 0x6f00e41f,0x910003e9,0x3d80013f,0x911703ff,0xd65f03c0
 .p2align 6",
-        vg_seed_decrypt_blocks = sym super::seed::vg_seed_decrypt_blocks::vg_seed_decrypt_blocks,
+        vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_seed_decrypt_blocks.rs"]
-pub(crate) mod vg_seed_decrypt_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_seed_encrypt_blocks.rs"]
-pub(crate) mod vg_seed_encrypt_blocks;
+#[path = "internal/vg_seed_blocks.rs"]
+pub(crate) mod vg_seed_blocks;
 
 #[rustfmt::skip]
 #[path = "internal/vg_seed_serial_crypt.rs"]

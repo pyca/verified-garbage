@@ -96,16 +96,15 @@ theorem frame_push (s₀ : State) :
     Frame [⟨s₀.sp - 16, 16⟩] s₀.mem (s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30)) :=
   (Frame.refl _ _).write (List.mem_singleton_self _) _ (by simp [Region.Contains])
 
-/-- A call, in a frame saving `x30`, of code meeting the blocks contract of
-`d`. -/
-theorem call_correct {d : Spec.Seed.Direction} {name : String} {c : Prog isa} {N : Nat} (hN : 1088 ≤ N)
-    (hv : Verified AArch64.target c (Proof.Seed.blocksContract AArch64.abi d)) (hn : c.noFrames = true)
-    (s₀ : State) (hs : (ecbCallAArch64 d N).pre s₀) :
-    ∃ t s', Exec isa (.frame (.push .x30) (.call name c) (.pop .x30)) s₀ t s' ∧ abiPreserved s₀ s' ∧
+/-- A call, in a frame saving `x30`, of the blocks function in the direction `d`. -/
+theorem call_correct {d : Spec.Seed.Direction} {N : Nat} (hN : 1088 ≤ N)
+    (s₀ : State) (h4 : s₀.gpr .x4 = BitVec.ofNat 64 (keyStart d)) (hs : (ecbCallAArch64 d N).pre s₀) :
+    ∃ t s', Exec isa (.frame (.push .x30) blockCall (.pop .x30)) s₀ t s' ∧ abiPreserved s₀ s' ∧
       (ecbCallAArch64 d N).post s₀ s' := by
+  have hn : Impl.Seed.AArch64.ecb.noFrames = true := by lit_decide
   obtain ⟨hsp, hrd, hwr, dKD, dKS, dDS, sK, sD, sS, fitK, fitD, fitS⟩ := hs
   refine (WP.frameReg (r := .x30) (s₀ := s₀) hsp (fun R hR => ?_) ?_
-    (by rw [fdepth_of_noFrames (show (Code.call name c : Prog isa).noFrames = true from hn)]; decide)).elim
+    (by rw [fdepth_of_noFrames (show blockCall.noFrames = true from hn)]; decide)).elim
     fun t ⟨s', he, hq⟩ => ⟨t, s', he, hq⟩
   · rw [hwr] at hR
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
@@ -113,23 +112,24 @@ theorem call_correct {d : Spec.Seed.Direction} {name : String} {c : Prog isa} {N
     · exact sD
     · exact sS
   have hsub : Region.Sub ⟨s₀.gpr .x3, 1088⟩ ⟨s₀.gpr .x3, N⟩ := Region.sub_prefix hN
-  have hw : Covers [⟨s₀.gpr .x1, (s₀.gpr .x2).toNat * 16⟩, ⟨s₀.gpr .x3, 1088⟩] s₀.wr := by
-    rw [hwr]
+  have hw : Covers [⟨s₀.gpr .x1, 16 * (s₀.gpr .x2).toNat⟩, ⟨s₀.gpr .x3, 1088⟩] s₀.wr := by
+    rw [hwr, Nat.mul_comm]
     refine Covers.pair (Covers.of_mem fun r hr => ?_) (Covers.of_sub fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, 0, by simp, by omega_using [hN]⟩
-  refine WP.callV (k := Proof.Seed.blocksContract AArch64.abi d) hv.1 (rd := s₀.rd)
-    (wr := [⟨s₀.gpr .x1, (s₀.gpr .x2).toNat * 16⟩, ⟨s₀.gpr .x3, 1088⟩]) ?_ ?_ ?_ ?_ hn
+  refine WP.callV (k := contract d 1088) (fun s hs => ecb_correct d (by decide) s hs) (rd := s₀.rd)
+    (wr := [⟨s₀.gpr .x1, 16 * (s₀.gpr .x2).toNat⟩, ⟨s₀.gpr .x3, 1088⟩]) ?_ ?_ ?_ ?_ hn
   rotate_left
   · exact Covers.append (Covers.refl _) hw
   · exact hw
   rotate_left
-  · sig_pre [Proof.Seed.blocksContract, Proof.Seed.blocksSig, AArch64.abi, AArch64.argRegs]
-    exact ⟨hrd, dKD, dKS.sub_right hsub, dDS.sub_right hsub, fitK, fitD, by omega_using [fitS, hN]⟩
+  · rw [Nat.mul_comm] at dKD dDS fitD
+    exact ⟨h4, hrd, rfl, dKD, dKS.sub_right hsub, dDS.sub_right hsub, fitD⟩
   · intro s' rd' wr' sp' hf hg _ hvv hpost mm u f
-    sig_reduce [Proof.Seed.blocksContract, Proof.Seed.blocksSig, Spec.Seed.ecbPost, AArch64.abi, AArch64.argRegs] at hpost
-    rw [BitVec.setWidth_eq] at hpost
+    change Spec.Seed.blocksAt s'.mem (s₀.gpr .x1) (s₀.gpr .x2).toNat =
+      Spec.Seed.ecb (Spec.Seed.scheduleAt (s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30)) (s₀.gpr .x0)) d
+        (Spec.Seed.blocksAt (s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30)) (s₀.gpr .x1) (s₀.gpr .x2).toNat) at hpost
     have hfr := frame_push s₀
     have hsch := Proof.Seed.scheduleAt_frame hfr (p := s₀.gpr .x0) fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact sK.symm
@@ -148,9 +148,24 @@ theorem call_correct {d : Spec.Seed.Direction} {name : String} {c : Prog isa} {N
 theorem ecbCall_correct (d : Spec.Seed.Direction) {N : Nat} (hN : 1088 ≤ N) (s₀ : State)
     (hs : (ecbCallAArch64 d N).pre s₀) :
     ∃ t s', Exec isa (ecbCall d) s₀ t s' ∧ abiPreserved s₀ s' ∧ (ecbCallAArch64 d N).post s₀ s' := by
-  cases d
-  · exact call_correct hN encrypt_blocks_verified (by lit_decide) s₀ hs
-  · exact call_correct hN decrypt_blocks_verified (by lit_decide) s₀ hs
+  let s₁ := s₀.write .x .x4 ((BitVec.ofNat 16 (keyStart d)).setWidth 64 <<< (16 * 0))
+  have g₁ : ∀ r, r ≠ .x4 → s₁.gpr r = s₀.gpr r := fun r hr => RegUpd.gpr_write_of_ne _ _ _ hr
+  have sp₁ : s₁.sp = s₀.sp := rfl
+  have rd₁ : s₁.rd = s₀.rd := rfl
+  have wr₁ : s₁.wr = s₀.wr := rfl
+  have m₁ : s₁.mem = s₀.mem := rfl
+  have h4 : s₁.gpr .x4 = BitVec.ofNat 64 (keyStart d) := by
+    rw [RegUpd.gpr_write_self]; cases d <;> decide
+  have hp₁ : (ecbCallAArch64 d N).pre s₁ := by
+    simpa only [ecbCallAArch64, sp₁, rd₁, wr₁, g₁ .x0 (by decide), g₁ .x1 (by decide), g₁ .x2 (by decide), g₁ .x3 (by decide)]
+      using hs
+  obtain ⟨t, s', he, ha, hq⟩ := call_correct hN s₁ h4 hp₁
+  obtain ⟨t', s'', he', rfl, ha', hq'⟩ : WP isa (ecbCall d) s₀ fun x => x = s' ∧ abiPreserved s₀ x ∧
+      (ecbCallAArch64 d N).post s₀ x :=
+    WP.seq (WP.of_runBlock ⟨s₁, rfl, t, s', he, rfl,
+      ⟨fun r hr => (ha.1 r hr).trans (g₁ r (by revert r; decide)), ha.2.1, ha.2.2⟩, by
+        simpa only [ecbCallAArch64, m₁, g₁ .x0 (by decide), g₁ .x1 (by decide), g₁ .x2 (by decide)] using hq⟩)
+  exact ⟨t', _, he', ha', hq'⟩
 
 /-! ## A few blocks, one at a time -/
 

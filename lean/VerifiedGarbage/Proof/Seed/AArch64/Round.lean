@@ -804,11 +804,8 @@ def stepW : Spec.Seed.Direction → BitVec 64
   | .encrypt => 8
   | .decrypt => -8
 
-theorem exec_keyNext (d : Spec.Seed.Direction) (s : State) :
-    exec (keyNext d) s = some (s.write .x .x0 (s.gpr .x0 + stepW d)) := by
-  cases d
-  · rw [keyNext, exec_addImm_x (by decide), read_x]; rfl
-  · rw [keyNext, exec_subImm_x (by decide), read_x, BitVec.sub_eq_add_neg]; rfl
+theorem exec_keyNext (s : State) :
+    exec (.add .x .x0 .x0 .x3) s = some (s.write .x .x0 (s.gpr .x0 + s.gpr .x3)) := rfl
 
 theorem exec_dec (s : State) (r : Reg) :
     exec (.subImm .x r r 1) s = some (s.write .x r (s.gpr r - 1)) := by
@@ -830,20 +827,20 @@ theorem runBlock_trans {a b : List Instr} {s s' s'' : State} (h1 : runBlock isa 
     (h2 : runBlock isa b s' = some s'') : runBlock isa (a ++ b) s = some s'' := by
   rw [runBlock_append, h1, Option.bind_some, h2]
 
-theorem keepRegs : ∀ r ∈ [Reg.x0, .x1, .x2, .x4, .x5],
+theorem keepRegs : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5],
     r ≠ .x14 ∧ r ≠ .x15 ∧ r ≠ .x16 ∧ r ≠ .x17 := by decide
 
-theorem notG16 : ∀ r ∈ [Reg.x0, .x1, .x2, .x4, .x5], r ∉ layerWrites := by decide
+theorem notG16 : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5], r ∉ layerWrites := by decide
 
-theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s)
+theorem round_ok {s : State} (h : Room s)
     (hk0 : InRegions (s.rd ++ s.wr) (s.gpr .x0) 4)
     (hk1 : InRegions (s.rd ++ s.wr) (s.gpr .x0 + 4) 4) :
-    ∃ s', runBlock isa (round d) s = some s' ∧
+    ∃ s', runBlock isa round s = some s' ∧
       (∀ b < 16, quad s' b =
         Spec.Seed.round (s.mem.readW (s.gpr .x0) 32, s.mem.readW (s.gpr .x0 + 4) 32) (quad s b)) ∧
       Room s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      s'.gpr .x0 = s.gpr .x0 + stepW d ∧ s'.gpr .x4 = s.gpr .x4 - 1 ∧
-      s'.gpr .x1 = s.gpr .x1 ∧ s'.gpr .x2 = s.gpr .x2 ∧ s'.gpr .x5 = s.gpr .x5 ∧
+      s'.gpr .x0 = s.gpr .x0 + s.gpr .x3 ∧ s'.gpr .x4 = s.gpr .x4 - 1 ∧
+      s'.gpr .x1 = s.gpr .x1 ∧ s'.gpr .x2 = s.gpr .x2 ∧ s'.gpr .x3 = s.gpr .x3 ∧ s'.gpr .x5 = s.gpr .x5 ∧
       Frame [workR s] s.mem s'.mem := by
   let K0 := s.mem.readW (s.gpr .x0) 32
   let K1 := s.mem.readW (s.gpr .x0 + 4) 32
@@ -879,12 +876,12 @@ theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s)
   obtain ⟨s8, hs8, hg8, hk8, h8, rd8, wr8, spp8, rg8, fr8⟩ := g16_lanes h7
   obtain ⟨s9, hs9, h9, hv9, fr9, rd9, wr9, rg9⟩ := lanes16_room dests4 reads4 (fun b hb s hs => step4_ok hb s hs) h8
   obtain ⟨s10, hs10, hsw, hlow, rd10, wr10, spp10, rg10, fr10⟩ := swap_ok h9
-  let s11 := s10.write .x .x0 (s10.gpr .x0 + stepW d)
+  let s11 := s10.write .x .x0 (s10.gpr .x0 + s10.gpr .x3)
   let s12 := s11.write .x .x4 (s11.gpr .x4 - 1)
-  obtain hrun : runBlock isa [keyNext d, .subImm .x .x4 .x4 1] s10 = some s12 := by
+  obtain hrun : runBlock isa [.add .x .x0 .x0 .x3, .subImm .x .x4 .x4 1] s10 = some s12 := by
     rw [runBlock_cons, exec_keyNext, runStep_some, runBlock_cons, exec_dec, runStep_some, runBlock_nil]
   -- Registers through the steps.
-  obtain keep : ∀ r ∈ [Reg.x0, .x1, .x2, .x4, .x5], s10.gpr r = s.gpr r := by
+  obtain keep : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5], s10.gpr r = s.gpr r := by
     intro r hr
     obtain hg := notG16 r hr
     obtain ⟨h1, h2, h3, h4⟩ := keepRegs r hr
@@ -896,7 +893,7 @@ theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s)
   obtain r9_12 : s12.gpr .x5 = s.gpr .x5 := by rw [g12 _ (by decide) (by decide), r9_10]
   obtain lv12 : ∀ k b, lv s12 k b = lv s10 k b := fun k b => by
     simp only [lv, laneA, s12, s11, mem_write, r9_12, r9_10]
-  refine ⟨s12, ?_, fun b hb => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨s12, ?_, fun b hb => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans
       (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans hrun2 hs3) hs4) hs5) hs6)
       hs7) hs8) hs9) hs10) hrun
@@ -970,8 +967,10 @@ theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s)
   · simp only [s12, s11, sp_write, spp10]
     rw [runBlock_sp hs9, spp8, runBlock_sp hs7, spp6, runBlock_sp hs5, spp4, runBlock_sp hs3,
       runBlock_sp hrun2]
-  · simp [s12, s11, gpr_write, keep _ (show Reg.x0 ∈ [Reg.x0, .x1, .x2, .x4, .x5] by decide)]
-  · simp [s12, s11, gpr_write, keep _ (show Reg.x4 ∈ [Reg.x0, .x1, .x2, .x4, .x5] by decide)]
+  · simp [s12, s11, gpr_write, keep _ (show Reg.x0 ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5] by decide),
+      keep _ (show Reg.x3 ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5] by decide)]
+  · simp [s12, s11, gpr_write, keep _ (show Reg.x4 ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5] by decide)]
+  · rw [g12 _ (by decide) (by decide), keep _ (by decide)]
   · rw [g12 _ (by decide) (by decide), keep _ (by decide)]
   · rw [g12 _ (by decide) (by decide), keep _ (by decide)]
   · exact r9_12

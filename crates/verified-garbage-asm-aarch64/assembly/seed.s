@@ -954,8 +954,9 @@ vg_seed_ecb_encrypt:
 	add x13, x2, #1
 	lsr x13, x13, #3
 	cbz x13, 20f
+	movz x4, #0, lsl #0
 	str x30, [sp, #-16]!
-	bl {vg_seed_encrypt_blocks}
+	bl {vg_seed_blocks}
 	ldr x30, [sp], #16
 	b 21f
 20:
@@ -1191,8 +1192,9 @@ vg_seed_ecb_decrypt:
 	add x13, x2, #1
 	lsr x13, x13, #3
 	cbz x13, 20f
+	movz x4, #120, lsl #0
 	str x30, [sp, #-16]!
-	bl {vg_seed_decrypt_blocks}
+	bl {vg_seed_blocks}
 	ldr x30, [sp], #16
 	b 21f
 20:

@@ -104,7 +104,8 @@ b 26f
 .inst 0xf94001e8,0xf90001c8,0xf94005e8,0xf90005c8,0x910041ce,0x910041ef,0xd1000631
 cbnz x17, 27b
 .inst 0x4e080fdc,0x4e080cbb,0x4e080efd,0x4e080f1e,0x911340a0,0x910f40a1,0xd2800202,0x910000a3
-bl {vg_seed_decrypt_blocks}
+.inst 0xd2800f04
+bl {vg_seed_blocks}
 .inst 0x4e083f65,0x4e083f9e,0x4e083fb7,0x4e083fd8,0xd344ff0d
 cbnz x13, 28f
 .inst 0x91000310
@@ -185,7 +186,7 @@ cbnz x24, 213b
 .inst 0xd280000b,0xd280000c,0x6f00e400,0x6f00e401,0x6f00e403,0x6f00e41b,0x6f00e41c,0x6f00e41d
 .inst 0x6f00e41e,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_seed_decrypt_blocks = sym super::seed::vg_seed_decrypt_blocks::vg_seed_decrypt_blocks,
+        vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
     )
 }
