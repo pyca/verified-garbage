@@ -103,7 +103,7 @@ def linear : List Instr := [
  .lsl .x .x10 .x16 32, .logic .orr .x .x10 .x10 .x12]
 
 def mixKey (a : Reg) (k : Nat) : List Instr :=
- [.ldr .x .x8 .x5 (256+8*k), .rev .x8 .x8, .logic .eor .x .x10 a .x8]
+ [.ldr .x .x8 .x2 (256+8*k), .rev .x8 .x8, .logic .eor .x .x10 a .x8]
 
 def f (a b : Reg) (k : Nat) : List Instr :=
  mixKey a k ++ substitute ++ linear ++ [.logic .eor .x b b .x10]
@@ -116,7 +116,7 @@ def flHigh : List Instr :=
  [.logic .orr .w .x11 .x12 .x8, .logic .eor .w .x10 .x10 .x11]
 
 def flInput (r : Reg) (k : Nat) : List Instr :=
- [.ldr .x .x8 .x5 (256+8*k), .rev .x8 .x8, .lsr .x .x10 r 32,
+ [.ldr .x .x8 .x2 (256+8*k), .rev .x8 .x8, .lsr .x .x10 r 32,
   .addImm .w .x12 r 0, .lsr .x .x16 .x8 32]
 
 def joinHalves (r : Reg) : List Instr :=
@@ -136,26 +136,38 @@ def loadBE (r : Reg) (off : Nat) : List Instr :=
  [.ldr .x r .x5 off, .rev r r]
 
 def xorKey (r : Reg) (k : Nat) : List Instr :=
- loadBE .x10 (256+8*k) ++ [.logic .eor .x r r .x10]
+ [.ldr .x .x10 .x2 (256+8*k), .rev .x10 .x10, .logic .eor .x r r .x10]
 
+/-- The subkeys' base, `x2`, at the working space, then the block, whitened. -/
 def loadBlock : List Instr :=
- loadBE .x6 768 ++ loadBE .x7 776 ++ xorKey .x6 0 ++ xorKey .x7 1
+ [.addImm .x .x2 .x5 0] ++ loadBE .x6 768 ++ loadBE .x7 776 ++ xorKey .x6 0 ++ xorKey .x7 1
 
 def storeBlock : List Instr :=
  [.rev .x7 .x7, .rev .x6 .x6, .str .x .x7 .x5 768, .str .x .x6 .x5 776]
 
-def whitening (k : Nat) : List Instr := xorKey .x7 k ++ xorKey .x6 (k+1) ++ storeBlock
+/-- The postwhitening by the subkeys after the last group's. -/
+def whitening : List Instr := xorKey .x7 8 ++ xorKey .x6 9 ++ storeBlock
 
 def copySchedule : Prog isa :=
  .seq (.block [movR .x14 .x0, .addImm .x .x15 .x5 256, .movz .x .x17 17 0])
    VG.Impl.Camellia.AArch64.copyBlocks
 
-def roundsPrefix : List Instr := six 2 ++ flPair 8 ++ six 10 ++ flPair 16 ++ six 18
+/-- `x8 := ` how far `x2` is from the last group's base: `x1 / 8` groups after
+the first, for 18 or 24 rounds. -/
+def groupTest : List Instr :=
+ [.lsr .x .x8 .x1 3, .lsl .x .x8 .x8 6, .add .x .x8 .x8 .x5, .sub .x .x8 .x8 .x2]
 
-def cryptBody : Prog isa :=
- .seq (.block (roundsPrefix ++ [.subImm .x .x8 .x1 18]))
-   (.ite (.zero .x .x8) (.block (whitening 24))
-     (.block (flPair 24 ++ six 26 ++ whitening 32)))
+/-- Six rounds, then FL and FLINV, and `x2` on to the next group's subkeys,
+unless they were the last. The block's base, `x5`, stays: a store of the block
+based on a register that the loop steps is slower to forward to the next
+block's load. -/
+def groupBody : Prog isa :=
+ .seq (.block (six 2 ++ groupTest))
+   (.ite (.nonzero .x .x8) (.block (flPair 8 ++ ([.addImm .x .x2 .x2 64, .movz .x .x8 1 0] : List Instr)))
+     (.block []))
+
+/-- The three groups of 18 rounds or the four of 24. -/
+def cryptBody : Prog isa := .seq (.loop groupBody (.nonzero .x .x8)) (.block whitening)
 
 def core : VG.Impl.Modes.AArch64.Core where
  prepare := .seq (.block table) copySchedule
