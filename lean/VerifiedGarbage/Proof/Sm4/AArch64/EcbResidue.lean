@@ -5,8 +5,8 @@ public meta import VerifiedGarbage.Impl.Sm4.AArch64.Fn
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Impl.Scrub.AArch64
 public meta import VerifiedGarbage.Impl.Scrub.AArch64
-public import VerifiedGarbage.Proof.Framework.AArch64.ScrubSel
-public meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubSel
+public import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
+public meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
 public import VerifiedGarbage.Proof.Sm4.AArch64.CtrFinal
 public meta import VerifiedGarbage.Proof.Sm4.AArch64.CtrFinal
 public import VerifiedGarbage.Proof.Sm4.AArch64.CtrVerified
@@ -23,8 +23,6 @@ public import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Key
 public meta import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Key
 public import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Modes
 public meta import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Modes
-public import VerifiedGarbage.Proof.Sm4.AArch64.Verified
-public meta import VerifiedGarbage.Proof.Sm4.AArch64.Verified
 public import VerifiedGarbage.Proof.Variants.Sm4Ctr.AArch64
 public meta import VerifiedGarbage.Proof.Variants.Sm4Ctr.AArch64
 public import VerifiedGarbage.TCB.AArch64.Residue
@@ -43,11 +41,9 @@ public meta import VerifiedGarbage.Proof.Framework.TaintCTAll
 
 `vg_sm4_ecb_encrypt` and `vg_sm4_ecb_decrypt` run in a frame of 3264 bytes
 whose scratch words they zero (`withStackScratchWiped`). The analysis of the
-window's bytes (`rtaintG`) finds that only six of its 204 granules may differ
-between the two runs on return: the five lowest and the highest. They clear
-their registers, then zero those six granules (`scrubSel 3264 [0, 1, 2, 3,
-4, 203]`); their postcondition reads the memory on return only within the
-data (`Proof.Sm4.ecbPostOut_local`).
+window's bytes (`rtaintG`) finds every byte of that frame the same in both
+runs on return, so they need no clearing of the stack (`noResidue_of_doneG`),
+only of what they leave in their registers.
 -/
 
 @[expose] public section
@@ -56,39 +52,19 @@ namespace VG.Proof.Sm4.AArch64.EcbResidue
 
 open VG VG.AArch64 VG.Impl.Scrub.AArch64 VG.AArch64.RTaintG
 
-/-- `vg_sm4_ecb_encrypt`, before its granules [0, 1, 2, 3, 4, 203] are zeroed. -/
-abbrev ecbEncryptBase : Prog isa := Impl.Sm4.AArch64.Fn.ecbEncryptBase
+theorem ecbEncrypt_verified :
+    Verified AArch64.target Impl.Sm4.AArch64.Fn.ecbEncrypt (Spec.Sm4.ecbContract AArch64.abi .encrypt 3264) :=
+  Clears.Verified.withClears (Proof.Sm4.AArch64.ecbFew_framed .encrypt) (by decide)
 
-theorem ecbEncryptBase_verified : Verified AArch64.target ecbEncryptBase (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.encrypt 3264) :=
-  Clears.Verified.withClears (Proof.Sm4.AArch64.ecbFew_verified .encrypt) (by decide)
-
-theorem ecbEncryptScrubOk : RTaintF.ScrubOk (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.encrypt 3264) 3264 :=
-  RTaintF.scrubOk_regs (sig := Spec.Sm4.ecbEncryptApi.sig) (by decide) (by decide) (Nat.le_refl _)
-    (Proof.Sm4.ecbPostOut_local _ .encrypt)
-
-/-- `vg_sm4_ecb_encrypt`. -/
-abbrev ecbEncryptCode : Prog isa := Impl.Sm4.AArch64.Fn.ecbEncrypt
-
-/-- `vg_sm4_ecb_decrypt`, before its granules [0, 1, 2, 3, 4, 203] are zeroed. -/
-abbrev ecbDecryptBase : Prog isa := Impl.Sm4.AArch64.Fn.ecbDecryptBase
-
-theorem ecbDecryptBase_verified : Verified AArch64.target ecbDecryptBase (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.decrypt 3264) :=
-  Clears.Verified.withClears (Proof.Sm4.AArch64.ecbFew_verified .decrypt) (by decide)
-
-theorem ecbDecryptScrubOk : RTaintF.ScrubOk (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.decrypt 3264) 3264 :=
-  RTaintF.scrubOk_regs (sig := Spec.Sm4.ecbDecryptApi.sig) (by decide) (by decide) (Nat.le_refl _)
-    (Proof.Sm4.ecbPostOut_local _ .decrypt)
-
-/-- `vg_sm4_ecb_decrypt`. -/
-abbrev ecbDecryptCode : Prog isa := Impl.Sm4.AArch64.Fn.ecbDecrypt
+theorem ecbDecrypt_verified :
+    Verified AArch64.target Impl.Sm4.AArch64.Fn.ecbDecrypt (Spec.Sm4.ecbContract AArch64.abi .decrypt 3264) :=
+  Clears.Verified.withClears (Proof.Sm4.AArch64.ecbFew_framed .decrypt) (by decide)
 
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    (rtaintG 3264).Ends (RTaintB.init, some (0, 0, []))
-      Impl.Sm4.AArch64.Fn.ecbEncryptBase (doneG 3264 0 [0, 1, 2, 3, 4, 203]) ∧
-    (rtaintG 3264).Ends (RTaintB.init, some (0, 0, []))
-      Impl.Sm4.AArch64.Fn.ecbDecryptBase (doneG 3264 0 [0, 1, 2, 3, 4, 203]) := by
+    (rtaintG 3264).Ends (RTaintB.init, some (0, 0, [])) Impl.Sm4.AArch64.Fn.ecbEncrypt (doneG 3264 0 []) ∧
+    (rtaintG 3264).Ends (RTaintB.init, some (0, 0, [])) Impl.Sm4.AArch64.Fn.ecbDecrypt (doneG 3264 0 []) := by
   taint_decide_ct_all
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
@@ -96,15 +72,17 @@ without secret residue. -/
 theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbEncrypt
       (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.encrypt 3264) 0 :=
-  AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) ecbEncryptBase_verified ⟨by decide, by decide, by decide⟩ (by decide) ecbEncryptScrubOk
-    (fun _ _ _ _ _ hb => by simp at hb) residue.1
+  ⟨ecbEncrypt_verified, noResidue_of_doneG ecbEncrypt_verified ⟨by decide, by decide, by decide⟩
+    (sp_of_pre (sig := Spec.Sm4.ecbEncryptApi.sig) (by decide) (by decide) (Nat.le_refl _)) residue.1,
+    fun ty _ h => by cases ty <;> cases h⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
 theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbDecrypt
       (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.decrypt 3264) 0 :=
-  AArch64.Scrub.verifiedScrubbedSel (P₀ := 0) ecbDecryptBase_verified ⟨by decide, by decide, by decide⟩ (by decide) ecbDecryptScrubOk
-    (fun _ _ _ _ _ hb => by simp at hb) residue.2
+  ⟨ecbDecrypt_verified, noResidue_of_doneG ecbDecrypt_verified ⟨by decide, by decide, by decide⟩
+    (sp_of_pre (sig := Spec.Sm4.ecbDecryptApi.sig) (by decide) (by decide) (Nat.le_refl _)) residue.2,
+    fun ty _ h => by cases ty <;> cases h⟩
 
 end VG.Proof.Sm4.AArch64.EcbResidue

@@ -1269,17 +1269,11 @@ vg_sm4_ecb_decrypt_sm4:
 	.p2align 6
 
 vg_sm4_ecb_encrypt:
+	sub sp, sp, #3264
+	add x3, sp, #0
 	add x13, x2, #1
 	lsr x13, x13, #3
 	cbz x13, 20f
-	str x30, [sp, #-16]!
-	movz x3, #0, lsl #0
-	bl {vg_sm4_ecb}
-	ldr x30, [sp], #16
-	b 21f
-20:
-	sub sp, sp, #3264
-	add x3, sp, #0
 	add x5, x3, #0
 	str x19, [x5, #3168]
 	str x20, [x5, #3176]
@@ -1293,17 +1287,26 @@ vg_sm4_ecb_encrypt:
 	str x28, [x5, #3240]
 	add x23, x1, #0
 	add x24, x2, #0
-	add x20, x30, #0
-	bl {vg_sm4_serial_prepare}
-	add x30, x20, #0
+	dup v28.2d, x30
+	dup v27.2d, x5
+	dup v29.2d, x23
+	dup v30.2d, x24
+	movz x1, #0, lsl #0
+	add x2, x5, #0
+	movz x3, #396, lsl #0
+	bl {vg_sm4_prepare_keys}
+	umov x5, v27.d[0]
+	umov x30, v28.d[0]
+	umov x23, v29.d[0]
+	umov x24, v30.d[0]
 	cbz x24, 22f
 23:
-	lsr x13, x24, #0
+	lsr x13, x24, #4
 	cbnz x13, 24f
 	add x16, x24, #0
 	b 25f
 24:
-	movz x16, #1, lsl #0
+	movz x16, #16, lsl #0
 25:
 	add x14, x5, #0
 	add x14, x14, #768
@@ -1318,17 +1321,23 @@ vg_sm4_ecb_encrypt:
 	add x15, x15, #16
 	sub x17, x17, #1
 	cbnz x17, 26b
-	add x14, x5, #256
-	movz x21, #4, lsl #0
-	add x20, x30, #0
-	bl {vg_sm4_serial_crypt}
-	add x30, x20, #0
-	lsr x13, x24, #0
+	dup v28.2d, x30
+	dup v27.2d, x5
+	dup v29.2d, x23
+	dup v30.2d, x24
+	add x0, x5, #0
+	movz x1, #396, lsl #0
+	bl {vg_sm4_crypt_prepared}
+	umov x5, v27.d[0]
+	umov x30, v28.d[0]
+	umov x23, v29.d[0]
+	umov x24, v30.d[0]
+	lsr x13, x24, #4
 	cbnz x13, 27f
 	add x16, x24, #0
 	b 28f
 27:
-	movz x16, #1, lsl #0
+	movz x16, #16, lsl #0
 28:
 	add x15, x5, #0
 	add x15, x15, #768
@@ -1357,6 +1366,86 @@ vg_sm4_ecb_encrypt:
 	ldr x26, [x5, #3224]
 	ldr x27, [x5, #3232]
 	ldr x28, [x5, #3240]
+	b 21f
+20:
+	add x5, x3, #0
+	str x19, [x5, #3168]
+	str x20, [x5, #3176]
+	str x21, [x5, #3184]
+	str x22, [x5, #3192]
+	str x23, [x5, #3200]
+	str x24, [x5, #3208]
+	str x25, [x5, #3216]
+	str x26, [x5, #3224]
+	str x27, [x5, #3232]
+	str x28, [x5, #3240]
+	add x23, x1, #0
+	add x24, x2, #0
+	add x20, x30, #0
+	bl {vg_sm4_serial_prepare}
+	add x30, x20, #0
+	cbz x24, 210f
+211:
+	lsr x13, x24, #0
+	cbnz x13, 212f
+	add x16, x24, #0
+	b 213f
+212:
+	movz x16, #1, lsl #0
+213:
+	add x14, x5, #0
+	add x14, x14, #768
+	add x15, x23, #0
+	add x17, x16, #0
+214:
+	ldr x8, [x15, #0]
+	str x8, [x14, #0]
+	ldr x8, [x15, #8]
+	str x8, [x14, #8]
+	add x14, x14, #16
+	add x15, x15, #16
+	sub x17, x17, #1
+	cbnz x17, 214b
+	add x14, x5, #256
+	movz x21, #4, lsl #0
+	add x20, x30, #0
+	bl {vg_sm4_serial_crypt}
+	add x30, x20, #0
+	lsr x13, x24, #0
+	cbnz x13, 215f
+	add x16, x24, #0
+	b 216f
+215:
+	movz x16, #1, lsl #0
+216:
+	add x15, x5, #0
+	add x15, x15, #768
+	add x14, x23, #0
+	add x17, x16, #0
+217:
+	ldr x8, [x15, #0]
+	str x8, [x14, #0]
+	ldr x8, [x15, #8]
+	str x8, [x14, #8]
+	add x14, x14, #16
+	add x15, x15, #16
+	sub x17, x17, #1
+	cbnz x17, 217b
+	add x23, x14, #0
+	sub x24, x24, x16
+	cbnz x24, 211b
+210:
+	ldr x19, [x5, #3168]
+	ldr x20, [x5, #3176]
+	ldr x21, [x5, #3184]
+	ldr x22, [x5, #3192]
+	ldr x23, [x5, #3200]
+	ldr x24, [x5, #3208]
+	ldr x25, [x5, #3216]
+	ldr x26, [x5, #3224]
+	ldr x27, [x5, #3232]
+	ldr x28, [x5, #3240]
+21:
 	movz x17, #0, lsl #0
 	add x16, sp, #0
 	stp x17, x17, [x16, #0]
@@ -1570,10 +1659,10 @@ vg_sm4_ecb_encrypt:
 	stp x17, x17, [x16, #160]
 	stp x17, x17, [x16, #176]
 	add sp, sp, #3264
-21:
 	movz x6, #0, lsl #0
 	movz x7, #0, lsl #0
 	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
 	movz x11, #0, lsl #0
 	movz x12, #0, lsl #0
@@ -1597,31 +1686,110 @@ vg_sm4_ecb_encrypt:
 	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v30.2d, #0
-	sub sp, sp, #3264
 	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #3248]
-	add sp, sp, #3264
 	ret
 	.p2align 6
 
 vg_sm4_ecb_decrypt:
+	sub sp, sp, #3264
+	add x3, sp, #0
 	add x13, x2, #1
 	lsr x13, x13, #3
 	cbz x13, 20f
-	str x30, [sp, #-16]!
-	movz x3, #1, lsl #0
-	bl {vg_sm4_ecb}
-	ldr x30, [sp], #16
+	add x5, x3, #0
+	str x19, [x5, #3168]
+	str x20, [x5, #3176]
+	str x21, [x5, #3184]
+	str x22, [x5, #3192]
+	str x23, [x5, #3200]
+	str x24, [x5, #3208]
+	str x25, [x5, #3216]
+	str x26, [x5, #3224]
+	str x27, [x5, #3232]
+	str x28, [x5, #3240]
+	add x23, x1, #0
+	add x24, x2, #0
+	dup v28.2d, x30
+	dup v27.2d, x5
+	dup v29.2d, x23
+	dup v30.2d, x24
+	movz x1, #1, lsl #0
+	add x2, x5, #0
+	movz x3, #396, lsl #0
+	bl {vg_sm4_prepare_keys}
+	umov x5, v27.d[0]
+	umov x30, v28.d[0]
+	umov x23, v29.d[0]
+	umov x24, v30.d[0]
+	cbz x24, 22f
+23:
+	lsr x13, x24, #4
+	cbnz x13, 24f
+	add x16, x24, #0
+	b 25f
+24:
+	movz x16, #16, lsl #0
+25:
+	add x14, x5, #0
+	add x14, x14, #768
+	add x15, x23, #0
+	add x17, x16, #0
+26:
+	ldr x8, [x15, #0]
+	str x8, [x14, #0]
+	ldr x8, [x15, #8]
+	str x8, [x14, #8]
+	add x14, x14, #16
+	add x15, x15, #16
+	sub x17, x17, #1
+	cbnz x17, 26b
+	dup v28.2d, x30
+	dup v27.2d, x5
+	dup v29.2d, x23
+	dup v30.2d, x24
+	add x0, x5, #0
+	movz x1, #396, lsl #0
+	bl {vg_sm4_crypt_prepared}
+	umov x5, v27.d[0]
+	umov x30, v28.d[0]
+	umov x23, v29.d[0]
+	umov x24, v30.d[0]
+	lsr x13, x24, #4
+	cbnz x13, 27f
+	add x16, x24, #0
+	b 28f
+27:
+	movz x16, #16, lsl #0
+28:
+	add x15, x5, #0
+	add x15, x15, #768
+	add x14, x23, #0
+	add x17, x16, #0
+29:
+	ldr x8, [x15, #0]
+	str x8, [x14, #0]
+	ldr x8, [x15, #8]
+	str x8, [x14, #8]
+	add x14, x14, #16
+	add x15, x15, #16
+	sub x17, x17, #1
+	cbnz x17, 29b
+	add x23, x14, #0
+	sub x24, x24, x16
+	cbnz x24, 23b
+22:
+	ldr x19, [x5, #3168]
+	ldr x20, [x5, #3176]
+	ldr x21, [x5, #3184]
+	ldr x22, [x5, #3192]
+	ldr x23, [x5, #3200]
+	ldr x24, [x5, #3208]
+	ldr x25, [x5, #3216]
+	ldr x26, [x5, #3224]
+	ldr x27, [x5, #3232]
+	ldr x28, [x5, #3240]
 	b 21f
 20:
-	sub sp, sp, #3264
-	add x3, sp, #0
 	add x5, x3, #0
 	str x19, [x5, #3168]
 	str x20, [x5, #3176]
@@ -1638,20 +1806,20 @@ vg_sm4_ecb_decrypt:
 	add x20, x30, #0
 	bl {vg_sm4_serial_prepare}
 	add x30, x20, #0
-	cbz x24, 22f
-23:
+	cbz x24, 210f
+211:
 	lsr x13, x24, #0
-	cbnz x13, 24f
+	cbnz x13, 212f
 	add x16, x24, #0
-	b 25f
-24:
+	b 213f
+212:
 	movz x16, #1, lsl #0
-25:
+213:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x23, #0
 	add x17, x16, #0
-26:
+214:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1659,7 +1827,7 @@ vg_sm4_ecb_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 26b
+	cbnz x17, 214b
 	add x14, x5, #380
 	movz x21, #0, lsl #0
 	sub x21, x21, #4
@@ -1667,17 +1835,17 @@ vg_sm4_ecb_decrypt:
 	bl {vg_sm4_serial_crypt}
 	add x30, x20, #0
 	lsr x13, x24, #0
-	cbnz x13, 27f
+	cbnz x13, 215f
 	add x16, x24, #0
-	b 28f
-27:
+	b 216f
+215:
 	movz x16, #1, lsl #0
-28:
+216:
 	add x15, x5, #0
 	add x15, x15, #768
 	add x14, x23, #0
 	add x17, x16, #0
-29:
+217:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1685,11 +1853,11 @@ vg_sm4_ecb_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 29b
+	cbnz x17, 217b
 	add x23, x14, #0
 	sub x24, x24, x16
-	cbnz x24, 23b
-22:
+	cbnz x24, 211b
+210:
 	ldr x19, [x5, #3168]
 	ldr x20, [x5, #3176]
 	ldr x21, [x5, #3184]
@@ -1700,6 +1868,7 @@ vg_sm4_ecb_decrypt:
 	ldr x26, [x5, #3224]
 	ldr x27, [x5, #3232]
 	ldr x28, [x5, #3240]
+21:
 	movz x17, #0, lsl #0
 	add x16, sp, #0
 	stp x17, x17, [x16, #0]
@@ -1913,10 +2082,10 @@ vg_sm4_ecb_decrypt:
 	stp x17, x17, [x16, #160]
 	stp x17, x17, [x16, #176]
 	add sp, sp, #3264
-21:
 	movz x6, #0, lsl #0
 	movz x7, #0, lsl #0
 	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
 	movz x11, #0, lsl #0
 	movz x12, #0, lsl #0
@@ -1940,15 +2109,6 @@ vg_sm4_ecb_decrypt:
 	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v30.2d, #0
-	sub sp, sp, #3264
 	movi v31.2d, #0
-	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #3248]
-	add sp, sp, #3264
 	ret
 	.p2align 6
