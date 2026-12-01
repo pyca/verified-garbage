@@ -651,9 +651,9 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 
  abbrev tonelliPowerWrites (c : Cfg) := rootWrites c ++ slW c [T5] ++ rootWrites c
 
- theorem tonelliPowers_ok {c : Cfg} (hc : BaseCfgOk c) (hcall : RootCall c)
-    (hR : ChainOk (rootChain c ((rootQ c + 1) / 2)) ((rootQ c + 1) / 2))
-    (hQ : ChainOk (rootChain c (rootQ c)) (rootQ c))
+ theorem tonelliPowers_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c)
+    (hR : RootOk c ((rootQ c + 1) / 2))
+    (hQ : RootOk c (rootQ c))
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkA c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p) :
     WP isa (tonelliPowers c) s fun t =>
@@ -667,7 +667,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
   have hn := hs.nowrap
   change WP isa (.seq (rootPower c ((rootQ c + 1) / 2))
     (.seq (.block (copy c.n (c.sl T5) (c.sl ACC))) (rootPower c (rootQ c)))) s _
-  refine WP.seq (WP.mono (rootPower_ok hc hcall hR hs hM hB)
+  refine WP.seq (WP.mono (rootPower_ok hc hst hR hs hM hB)
     fun s₁ ⟨k₁, U₁, lt₁, v₁⟩ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (x0_not_powClob _)
   have e₁ {i : Nat} (hi : i < 45) (hw : i ∉ rootSlots) :
@@ -681,7 +681,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
   obtain M₂ : ModOkA c.MP' size c.C.p s₂.mem base := modP_of hc (by
     change sv c base s₂ MP = _
     rw [e₂ (by decide) (by decide), e₁ (by decide) (by decide)]; exact hM.val)
-  refine WP.mono (rootPower_ok hc hcall hQ hs₂ M₂
+  refine WP.mono (rootPower_ok hc hst hQ hs₂ M₂
     (by rw [e₂ (by decide) (by decide), e₁ (by decide) (by decide)]; exact hB))
     fun t ⟨kt, Ut, ltt, vt⟩ => ?_
   obtain et : sv c base t T5 = sv c base s₂ T5 :=
@@ -854,10 +854,10 @@ open VG.Impl.EcKey.Compressed.AArch64 (rootQ rootChain)
 open VG.Proof.Ecdsa.AArch64 VG.Proof.Mont VG.Proof.Mont.AArch64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 
- theorem candidateTonelli_correct {c : Cfg} (hc : BaseCfgOk c) (hcall : RootCall c) (hp : c.C.p % 4 ≠ 3)
+ theorem candidateTonelli_correct {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) (hp : c.C.p % 4 ≠ 3)
     (hq : 0 < rootQ c)
-    (hR : ChainOk (rootChain c ((rootQ c + 1) / 2)) ((rootQ c + 1) / 2))
-    (hQ : ChainOk (rootChain c (rootQ c)) (rootQ c))
+    (hR : RootOk c ((rootQ c + 1) / 2))
+    (hQ : RootOk c (rootQ c))
     (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vdstOf i ≠ some .v27) :
     CandidateCorrect c (fun a => Impl.EcKey.Compressed.rootTonelli a (rootQ c) 96 (Fin.ofNat c.C.p 11)) := by
   intro base s hs hM hB hO
@@ -867,7 +867,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
   change WP isa (.seq (Impl.EcKey.Compressed.AArch64.tonelliPowers c)
     (.seq (.block (Impl.EcKey.Compressed.AArch64.tonelliSetup c))
       (.loop (Impl.EcKey.Compressed.AArch64.descentRound c) (.nonzero .x .x19)))) s _
-  refine WP.seq (WP.mono (tonelliPowers_ok hc hcall hR hQ hs hM hB)
+  refine WP.seq (WP.mono (tonelliPowers_ok hc hst hR hQ hs hM hB)
     fun s₁ ⟨k₁, U₁, lt₁, ltR₁, t₁, r₁⟩ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (x0_not_powClob _)
   refine WP.seq (WP.mono (tonelliSetup_ok hc hs₁ ltR₁ lt₁)
@@ -935,6 +935,9 @@ open VG.Proof.Ecdsa.AArch64.P224
 
 abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.decompress p224
 
+materialize_code stepLoop := Impl.EcKey.Compressed.AArch64.Chain.stepLoop p224.MP' (p224.sl ACC)
+materialize_code stepFn := Impl.EcKey.Compressed.AArch64.Chain.stepFn p224.MP' (p224.sl ACC)
+
 materialize_shared baseline := code
 
  theorem ct : ConstantTime isa (decompressContract Spec.P224.curve root).pre
@@ -958,18 +961,9 @@ materialize_shared baseline := code
     Spec.EcKey.Instance.decompressPublicKeySig, hlen, Spec.EcKey.scratchWords,
     abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState 28)
 
- theorem chain_r : Proof.Weierstrass.AArch64.ChainOk
-    (Impl.EcKey.Compressed.AArch64.rootChain p224
-      ((Impl.EcKey.Compressed.AArch64.rootQ p224 + 1) / 2))
-    ((Impl.EcKey.Compressed.AArch64.rootQ p224 + 1) / 2) := by
-  apply Proof.Weierstrass.AArch64.ChainOk.of_check
-  decide +kernel
+ theorem root_r : RootOk p224 ((Impl.EcKey.Compressed.AArch64.rootQ p224 + 1) / 2) := by decide +kernel
 
- theorem chain_q : Proof.Weierstrass.AArch64.ChainOk
-    (Impl.EcKey.Compressed.AArch64.rootChain p224 (Impl.EcKey.Compressed.AArch64.rootQ p224))
-    (Impl.EcKey.Compressed.AArch64.rootQ p224) := by
-  apply Proof.Weierstrass.AArch64.ChainOk.of_check
-  decide +kernel
+ theorem root_q : RootOk p224 (Impl.EcKey.Compressed.AArch64.rootQ p224) := by decide +kernel
 
  theorem body_no_v27 : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody p224),
     vdstOf i ≠ some .v27 := by
@@ -980,30 +974,15 @@ materialize_shared baseline := code
   rw [he] at h'
   cases h'
 
-/-- P224's `p` takes the general form of the multiplication function,
-which the root's power calls (`rootMod`). -/
-theorem p224p_ok : Proof.Weierstrass.AArch64.Mont.ModOk 4 Spec.P224.p := .inr {
-  hn := by decide
-  m_lt := by decide +kernel
-  inv := by decide +kernel
-  red := by decide +kernel
-  g := by decide +kernel
-  novec := by decide +kernel }
-
-theorem rootCall : RootCall p224 := by
-  intro f m h
-  have e : (Impl.Weierstrass.AArch64.Mont.rootCallOf (Impl.EcKey.Compressed.AArch64.rootMod p224)).map
-      Prod.snd = some Spec.P224.p := by decide +kernel
-  rw [h] at e
-  obtain rfl := Option.some.inj e
-  exact ⟨rfl, p224p_ok⟩
+theorem stepCall : StepCall p224 := fun _ _ =>
+  ⟨by decide, by decide, by lit_decide, by lit_decide, by lit_decide⟩
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.P224.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     Verified target code (Spec.EcKey.P224.inst.decompressPublicKeyContract abi 0) := by
   obtain hc := (p224_ok hI).toBaseCfgOk
-  exact Verified.of_correct (decompress_correct p224 hc _
-    (candidateTonelli_correct hc rootCall (by decide +kernel) (by decide +kernel) chain_r chain_q body_no_v27)
+  exact Verified.of_correct (decompress_correct p224 hc stepCall _
+    (candidateTonelli_correct hc stepCall (by decide +kernel) (by decide +kernel) root_r root_q body_no_v27)
     (by lit_decide)) ct
     (decompress_implies Spec.EcKey.P224.inst _
       (Proof.P224.rootFacts hL) sat)

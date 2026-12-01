@@ -2038,88 +2038,22 @@ vg_ec_p521_decompress_public_key:
 	str x15, [x0, #3144]
 	str x21, [x0, #3152]
 	ldr x1, [x0, #3088]
-	str x1, [x0, #1072]
-	ldr x1, [x0, #3096]
-	str x1, [x0, #1080]
-	ldr x1, [x0, #3104]
-	str x1, [x0, #1088]
-	ldr x1, [x0, #3112]
-	str x1, [x0, #1096]
-	ldr x1, [x0, #3120]
-	str x1, [x0, #1104]
-	ldr x1, [x0, #3128]
-	str x1, [x0, #1112]
-	ldr x1, [x0, #3136]
-	str x1, [x0, #1120]
-	ldr x1, [x0, #3144]
-	str x1, [x0, #1128]
-	ldr x1, [x0, #3152]
-	str x1, [x0, #1136]
-	mov v29.d[0], x30
-	movz x1, #1648, lsl #0
-	movz x2, #3088, lsl #0
-	movz x3, #3088, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1144, lsl #0
-	movz x2, #1072, lsl #0
-	movz x3, #1648, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1144, lsl #0
-	movz x3, #1648, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1288, lsl #0
-	movz x2, #1216, lsl #0
-	movz x3, #1648, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1360, lsl #0
-	movz x2, #1288, lsl #0
-	movz x3, #1648, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1432, lsl #0
-	movz x2, #1360, lsl #0
-	movz x3, #1648, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1504, lsl #0
-	movz x2, #1432, lsl #0
-	movz x3, #1648, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1576, lsl #0
-	movz x2, #1504, lsl #0
-	movz x3, #1648, lsl #0
-	bl {vg_p521_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1072]
 	str x1, [x0, #2152]
-	ldr x1, [x0, #1080]
+	ldr x1, [x0, #3096]
 	str x1, [x0, #2160]
-	ldr x1, [x0, #1088]
+	ldr x1, [x0, #3104]
 	str x1, [x0, #2168]
-	ldr x1, [x0, #1096]
+	ldr x1, [x0, #3112]
 	str x1, [x0, #2176]
-	ldr x1, [x0, #1104]
+	ldr x1, [x0, #3120]
 	str x1, [x0, #2184]
-	ldr x1, [x0, #1112]
+	ldr x1, [x0, #3128]
 	str x1, [x0, #2192]
-	ldr x1, [x0, #1120]
+	ldr x1, [x0, #3136]
 	str x1, [x0, #2200]
-	ldr x1, [x0, #1128]
+	ldr x1, [x0, #3144]
 	str x1, [x0, #2208]
-	ldr x1, [x0, #1136]
+	ldr x1, [x0, #3152]
 	str x1, [x0, #2216]
 	movz x19, #519, lsl #0
 20:
@@ -2128,7 +2062,7 @@ vg_ec_p521_decompress_public_key:
 	movz x1, #2152, lsl #0
 	movz x2, #2152, lsl #0
 	movz x3, #2152, lsl #0
-	bl {vg_p521_mul_mod_p}
+	bl {vg_p521_sqr_mod_p}
 	umov x30, v29.d[0]
 	cbnz x19, 20b
 	mov v29.d[0], x30

@@ -56,17 +56,16 @@ materialize_shared baseline := code
     Spec.EcKey.Instance.decompressPublicKeySig, Spec.BrainpoolP384r1.curve, Spec.EcKey.scratchWords,
     abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState Spec.BrainpoolP384r1.curve.len)
 
- theorem chain_ok : Proof.Weierstrass.AArch64.ChainOk
-    (Impl.EcKey.Compressed.AArch64.rootChain brainpoolp384r1 ((brainpoolp384r1.C.p + 1) / 4)) ((brainpoolp384r1.C.p + 1) / 4) := by
-  apply Proof.Weierstrass.AArch64.ChainOk.of_check
-  decide +kernel
+ theorem root_ok : RootOk brainpoolp384r1 ((brainpoolp384r1.C.p + 1) / 4) := by decide +kernel
+
+theorem stepCall : StepCall brainpoolp384r1 := stepCall_none (by decide +kernel)
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     Verified target code (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract abi 0) := by
   have hc := (brainpoolp384r1_ok hI)
-  exact Verified.of_correct (decompress_correct brainpoolp384r1 hc _
-    (candidateThree_correct hc (rootCall_of hc (by decide)) (by decide +kernel) chain_ok)
+  exact Verified.of_correct (decompress_correct brainpoolp384r1 hc stepCall _
+    (candidateThree_correct hc stepCall (by decide +kernel) root_ok)
     (by lit_decide)) ct
     (decompress_implies Spec.EcKey.BrainpoolP384r1.inst _
       (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sat)
