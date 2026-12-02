@@ -535,7 +535,8 @@ namespace GcmImpl
 variable (v : GcmImpl)
 
 def callees : Callees :=
-  ⟨⟨v.ctr.callee.name, v.ctr.callee.code⟩, v.key.fn, v.gh.fn, ⟨v.ctr.to.name, v.ctr.to.code⟩⟩
+  { ctr := ⟨v.ctr.callee.name, v.ctr.callee.code⟩, key := v.key.fn, gh := v.gh.fn
+    ctrTo := ⟨v.ctr.to.name, v.ctr.to.code⟩, chunkLeaf := !v.gh.pmull }
 
 /-- What the names of the AES-GCM functions end with: once if both
 implementations have the same suffix (`_aes`, for the one feature they

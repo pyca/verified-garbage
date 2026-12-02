@@ -91,6 +91,8 @@ structure Callees where
   key : Fn
   gh : Fn
   ctrTo : Fn
+  /-- Whether AES-GCM-SIV calls a function for what is before each of its calls of `vg_ghash`. -/
+  chunkLeaf : Bool := false
 
 /-- `mov d, n`. -/
 def mov (d n : Reg) : Instr := .addImm .x d n 0

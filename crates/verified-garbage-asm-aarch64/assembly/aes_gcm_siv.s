@@ -4511,208 +4511,68 @@ vg_aes_gcm_siv_seal_neon:
 	lsr x9, x28, #4
 	cbz x9, 21f
 22:
-	lsr x10, x28, #10
-	cbz x10, 23f
-	movz x10, #64, lsl #0
-	b 24f
-23:
-	lsr x10, x28, #4
-24:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-25:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 25b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	cbnz x9, 22b
 21:
-	cbz x28, 26f
+	cbz x28, 23f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-27:
+24:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 27b
+	cbnz x13, 24b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 28f
-	movz x10, #64, lsl #0
-	b 29f
-28:
-	lsr x10, x28, #4
-29:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-210:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 210b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-26:
+23:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 211f
-212:
-	lsr x10, x28, #10
-	cbz x10, 213f
-	movz x10, #64, lsl #0
-	b 214f
-213:
-	lsr x10, x28, #4
-214:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-215:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 215b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	cbz x9, 25f
+26:
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 212b
-211:
-	cbz x28, 216f
+	cbnz x9, 26b
+25:
+	cbz x28, 27f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-217:
+28:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 217b
+	cbnz x13, 28b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 218f
-	movz x10, #64, lsl #0
-	b 219f
-218:
-	lsr x10, x28, #4
-219:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-220:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 220b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-216:
+27:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
 	str x9, [x19, #232]
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 221f
-	movz x10, #64, lsl #0
-	b 222f
-221:
-	lsr x10, x28, #4
-222:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-223:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 223b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	ldr x9, [x19, #88]
@@ -4750,8 +4610,8 @@ vg_aes_gcm_siv_seal_neon:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 224f
-225:
+	cbz x9, 29f
+210:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -4769,9 +4629,9 @@ vg_aes_gcm_siv_seal_neon:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 225b
-224:
-	cbz x28, 226f
+	cbnz x9, 210b
+29:
+	cbz x28, 211f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -4789,7 +4649,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-227:
+212:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -4797,8 +4657,8 @@ vg_aes_gcm_siv_seal_neon:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 227b
-226:
+	cbnz x13, 212b
+211:
 	ldr x9, [x19, #216]
 	ldr x10, [x19, #0]
 	str x10, [x9, #0]
@@ -4858,14 +4718,14 @@ vg_aes_gcm_siv_seal_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-228:
+213:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 228b
+	cbnz x10, 213b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -5017,208 +4877,68 @@ vg_aes_gcm_siv_open_neon:
 	lsr x9, x28, #4
 	cbz x9, 25f
 26:
-	lsr x10, x28, #10
-	cbz x10, 27f
-	movz x10, #64, lsl #0
-	b 28f
-27:
-	lsr x10, x28, #4
-28:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-29:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 29b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	cbnz x9, 26b
 25:
-	cbz x28, 210f
+	cbz x28, 27f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-211:
+28:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 211b
+	cbnz x13, 28b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 212f
-	movz x10, #64, lsl #0
-	b 213f
-212:
-	lsr x10, x28, #4
-213:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-214:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 214b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-210:
+27:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 215f
-216:
-	lsr x10, x28, #10
-	cbz x10, 217f
-	movz x10, #64, lsl #0
-	b 218f
-217:
-	lsr x10, x28, #4
-218:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-219:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 219b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	cbz x9, 29f
+210:
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 216b
-215:
-	cbz x28, 220f
+	cbnz x9, 210b
+29:
+	cbz x28, 211f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-221:
+212:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 221b
+	cbnz x13, 212b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 222f
-	movz x10, #64, lsl #0
-	b 223f
-222:
-	lsr x10, x28, #4
-223:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-224:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 224b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-220:
+211:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
 	str x9, [x19, #232]
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 225f
-	movz x10, #64, lsl #0
-	b 226f
-225:
-	lsr x10, x28, #4
-226:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-227:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 227b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	ldr x9, [x19, #88]
@@ -5267,24 +4987,24 @@ vg_aes_gcm_siv_open_neon:
 	lsr x14, x26, #4
 	lsl x9, x14, #4
 	sub x13, x26, x9
-	cbz x14, 228f
-229:
+	cbz x14, 213f
+214:
 	ldr q17, [x12, #0]
 	and v17.16b, v17.16b, v16.16b
 	str q17, [x12, #0]
 	add x12, x12, #16
 	sub x14, x14, #1
-	cbnz x14, 229b
-228:
-	cbz x13, 230f
-231:
+	cbnz x14, 214b
+213:
+	cbz x13, 215f
+216:
 	ldrb w14, [x12, #0]
 	and w14, w14, w11
 	strb w14, [x12, #0]
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 231b
-230:
+	cbnz x13, 216b
+215:
 	add x0, x27, #0
 	ldp x20, x21, [x19, #136]
 	ldp x22, x23, [x19, #152]
@@ -5340,14 +5060,14 @@ vg_aes_gcm_siv_open_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-232:
+217:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 232b
+	cbnz x10, 217b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -5436,208 +5156,68 @@ vg_aes_gcm_siv_seal:
 	lsr x9, x28, #4
 	cbz x9, 21f
 22:
-	lsr x10, x28, #10
-	cbz x10, 23f
-	movz x10, #64, lsl #0
-	b 24f
-23:
-	lsr x10, x28, #4
-24:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-25:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 25b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	cbnz x9, 22b
 21:
-	cbz x28, 26f
+	cbz x28, 23f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-27:
+24:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 27b
+	cbnz x13, 24b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 28f
-	movz x10, #64, lsl #0
-	b 29f
-28:
-	lsr x10, x28, #4
-29:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-210:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 210b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-26:
+23:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 211f
-212:
-	lsr x10, x28, #10
-	cbz x10, 213f
-	movz x10, #64, lsl #0
-	b 214f
-213:
-	lsr x10, x28, #4
-214:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-215:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 215b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	cbz x9, 25f
+26:
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 212b
-211:
-	cbz x28, 216f
+	cbnz x9, 26b
+25:
+	cbz x28, 27f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-217:
+28:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 217b
+	cbnz x13, 28b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 218f
-	movz x10, #64, lsl #0
-	b 219f
-218:
-	lsr x10, x28, #4
-219:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-220:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 220b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-216:
+27:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
 	str x9, [x19, #232]
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 221f
-	movz x10, #64, lsl #0
-	b 222f
-221:
-	lsr x10, x28, #4
-222:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-223:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 223b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	ldr x9, [x19, #88]
@@ -5675,8 +5255,8 @@ vg_aes_gcm_siv_seal:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 224f
-225:
+	cbz x9, 29f
+210:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -5694,9 +5274,9 @@ vg_aes_gcm_siv_seal:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 225b
-224:
-	cbz x28, 226f
+	cbnz x9, 210b
+29:
+	cbz x28, 211f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -5714,7 +5294,7 @@ vg_aes_gcm_siv_seal:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-227:
+212:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -5722,8 +5302,8 @@ vg_aes_gcm_siv_seal:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 227b
-226:
+	cbnz x13, 212b
+211:
 	ldr x9, [x19, #216]
 	ldr x10, [x19, #0]
 	str x10, [x9, #0]
@@ -5783,14 +5363,14 @@ vg_aes_gcm_siv_seal:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-228:
+213:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 228b
+	cbnz x10, 213b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -5942,208 +5522,68 @@ vg_aes_gcm_siv_open:
 	lsr x9, x28, #4
 	cbz x9, 25f
 26:
-	lsr x10, x28, #10
-	cbz x10, 27f
-	movz x10, #64, lsl #0
-	b 28f
-27:
-	lsr x10, x28, #4
-28:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-29:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 29b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	cbnz x9, 26b
 25:
-	cbz x28, 210f
+	cbz x28, 27f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-211:
+28:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 211b
+	cbnz x13, 28b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 212f
-	movz x10, #64, lsl #0
-	b 213f
-212:
-	lsr x10, x28, #4
-213:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-214:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 214b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-210:
+27:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 215f
-216:
-	lsr x10, x28, #10
-	cbz x10, 217f
-	movz x10, #64, lsl #0
-	b 218f
-217:
-	lsr x10, x28, #4
-218:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-219:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 219b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	cbz x9, 29f
+210:
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 216b
-215:
-	cbz x28, 220f
+	cbnz x9, 210b
+29:
+	cbz x28, 211f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-221:
+212:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 221b
+	cbnz x13, 212b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 222f
-	movz x10, #64, lsl #0
-	b 223f
-222:
-	lsr x10, x28, #4
-223:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-224:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 224b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-220:
+211:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
 	str x9, [x19, #232]
 	add x27, x19, #224
 	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 225f
-	movz x10, #64, lsl #0
-	b 226f
-225:
-	lsr x10, x28, #4
-226:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-227:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 227b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
+	bl {vg_aes_gcm_siv_chunk}
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
 	ldr x9, [x19, #88]
@@ -6192,24 +5632,24 @@ vg_aes_gcm_siv_open:
 	lsr x14, x26, #4
 	lsl x9, x14, #4
 	sub x13, x26, x9
-	cbz x14, 228f
-229:
+	cbz x14, 213f
+214:
 	ldr q17, [x12, #0]
 	and v17.16b, v17.16b, v16.16b
 	str q17, [x12, #0]
 	add x12, x12, #16
 	sub x14, x14, #1
-	cbnz x14, 229b
-228:
-	cbz x13, 230f
-231:
+	cbnz x14, 214b
+213:
+	cbz x13, 215f
+216:
 	ldrb w14, [x12, #0]
 	and w14, w14, w11
 	strb w14, [x12, #0]
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 231b
-230:
+	cbnz x13, 216b
+215:
 	add x0, x27, #0
 	ldp x20, x21, [x19, #136]
 	ldp x22, x23, [x19, #152]
@@ -6265,14 +5705,14 @@ vg_aes_gcm_siv_open:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-232:
+217:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 232b
+	cbnz x10, 217b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]

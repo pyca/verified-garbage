@@ -169,15 +169,18 @@ def chunkArgs : List Instr :=
 
 /-- Up to 64 of the whole blocks of the `x28` bytes at `x27` reversed at
 `W + 480`, `x27` and `x28` past them, and the arguments of `vg_ghash`. -/
-def chunkPre : Prog isa :=
+def chunkPreCode : Prog isa :=
   .seq chunkLen
   (.seq (.block [mov .x11 .x27, ptr .x14 .x19 revO, mov .x15 .x10])
   (.seq revLoop (.block chunkArgs)))
 
+/-- `chunkPreCode`, in place or (`leaf`) a call of a function. -/
+def chunkPre (leaf : Bool) : Prog isa := cond leaf (.call "vg_aes_gcm_siv_chunk" chunkPreCode) chunkPreCode
+
 /-- Up to 64 of the whole blocks of the `x28` bytes at `x27`, reversed and
 absorbed; `x27` and `x28` past them, and `x9` their number of whole blocks
 left. -/
-def chunk : Prog isa := .seq chunkPre (.seq (callGh c) (.block [.lsr .x .x9 .x28 4]))
+def chunk : Prog isa := .seq (chunkPre c.chunkLeaf) (.seq (callGh c) (.block [.lsr .x .x9 .x28 4]))
 
 /-- The last `x28` (1 to 15) bytes at `x27`, padded with zeros at `W + 224`,
 as the 16 bytes to absorb. -/
