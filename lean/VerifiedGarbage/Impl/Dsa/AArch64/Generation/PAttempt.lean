@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.Hash
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PConstruct
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.CandidateWidth
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.Search
@@ -26,13 +27,14 @@ def searchReturn : List Instr := controlBase ++ [.ldrSp .x3 152, sth .x3 2]
 def pTest (prime : Nat → Prog isa) (pLen : Nat) : Prog isa :=
   .seq (.block candidateWidth) (.ite (.zero .x .x3) (.block (stackStatus 3)) (primeCall prime (8 * pLen)))
 
-def pAttempt (G1 G256 : Hash) (prime : Nat → Prog isa) (pLen qLen : Nat) : Prog isa :=
+def pAttempt (G1 G256 : Hash) (prime : Nat → Prog isa) (pLen qLen : Nat) (via : Bool := false) : Prog isa :=
   .seq (.block pAttemptArgs)
-    (.seq (.seq (pConstruct (if qLen = 20 then G1 else G256) pLen qLen) (pTest prime pLen))
+    (.seq (.seq (pConstruct (if qLen = 20 then G1 else G256) pLen qLen via
+        (match via with | false => 0 | true => if qLen = 20 then addr1 else addr256)) (pTest prime pLen))
       (.block searchReturn))
 
-def primeSearch (G1 G256 : Hash) (prime : Nat → Prog isa) (pLen qLen : Nat) : Prog isa :=
+def primeSearch (G1 G256 : Hash) (prime : Nat → Prog isa) (pLen qLen : Nat) (via : Bool := false) : Prog isa :=
   .seq (.block controlBase)
-    (pSearch (pAttempt G1 G256 prime pLen qLen) (32 * pLen) ((8 * pLen - 1) / (8 * qLen) + 1))
+    (pSearch (pAttempt G1 G256 prime pLen qLen via) (32 * pLen) ((8 * pLen - 1) / (8 * qLen) + 1))
 
 end VG.Impl.Dsa.AArch64.Generation

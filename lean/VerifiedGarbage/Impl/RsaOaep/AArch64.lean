@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 public import VerifiedGarbage.Impl.RsaOaep.AArch64.Mgf1.Table
 
 /-!
@@ -207,13 +208,14 @@ def byLen (b : Nat → Prog isa) : List Nat → Prog isa
   | [d] => b d
   | d :: ds => .seq (.block [.subImm .x .x17 .x16 d]) (.ite (.zero .x .x17) (b d) (byLen b ds))
 
-/-- The label's hash, `H(label)`, to `scratch + o`. -/
-def hashLabel (o : Nat) : Prog isa :=
-  seqs [.block (scr .x0 oSt), .call H.initN H.initC,
+/-- The label's hash, `H(label)`, to `scratch + o`, the hash's functions called by name, or by their
+addresses at `sp + a`, `sp + a + 8` and `sp + a + 16` if `via`. -/
+def hashLabel (o : Nat) (via : Bool := false) (a : Nat := 0) : Prog isa :=
+  seqs [.block (scr .x0 oSt), Impl.Sha3.AArch64.callAs via a H.initN H.initC,
     .block (scr .x0 oSt ++ [.movz .x .x1 0 0, .ldrSp .x2 sLab, .ldrSp .x3 sLabLen] ++ scr .x4 oW),
-    .call H.updN H.updC,
+    Impl.Sha3.AArch64.callAs via (a + 8) H.updN H.updC,
     .block (scr .x0 oSt ++ [.ldrSp .x1 sLabLen] ++ scr .x2 o ++ scr .x3 oW),
-    .call H.finN H.finC]
+    Impl.Sha3.AArch64.callAs via (a + 16) H.finN H.finC]
 
 /-- MGF1's slots for masking `DB` (`k - hLen - 1` bytes at `EM + 1 + hLen`)
 with the seed (`hLen` bytes at `EM + 1`). -/

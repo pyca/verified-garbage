@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Dsa.AArch64.GenerateKey
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generate
 public import VerifiedGarbage.Impl.Dsa.AArch64.PrevalidatedSign
@@ -81,12 +82,18 @@ def probablePrime (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) 
     (ProbablePrime.code bits mm
       [Impl.MillerRabin.AArch64.Caller.call ("vg_dsa_miller_rabin_round" ++ suffix) (Generation.publicRound rmm)])
 
-/-- `vg_dsa_parameter_search` as emitted: the search with the SHA-1 `G1`, the
-SHA-256 `G256` and the functions above, then its cleanup over the 768 bytes
-of stack it uses. -/
+/-- The functions the search calls by their addresses, in the order their addresses are in its
+caller's frame (`Generation.addr1`, `Generation.addr256`). -/
+def searchAddrs (G1 G256 : Impl.Pbkdf2.Md.AArch64.Hash) : List String :=
+  [G1.initN, G1.updN, G1.finN, G256.initN, G256.updN, G256.finN]
+
+/-- `vg_dsa_parameter_search` as emitted: the search, which is one function for
+every SHA-1 `G1` and SHA-256 `G256`, whose functions it calls by the addresses in this function's frame,
+and calls the functions above, then its cleanup over the 832 bytes of stack it uses. -/
 def parameterSearch (G1 G256 : Impl.Pbkdf2.Md.AArch64.Hash) (suffix : String)
     (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  Impl.Scrub.AArch64.scrubOf 768 32
-    (Generation.code G1 G256 (generator suffix mm) (probablePrime suffix mm rmm))
+  Impl.Scrub.AArch64.scrubOfC 832 32
+    (Impl.Sha3.AArch64.entryS (searchAddrs G1 G256) [] ("vg_dsa_parameter_search_core" ++ suffix)
+      (Generation.code G1 G256 (generator suffix mm) (probablePrime suffix mm rmm) true))
 
 end VG.Impl.Dsa.AArch64.Fn
