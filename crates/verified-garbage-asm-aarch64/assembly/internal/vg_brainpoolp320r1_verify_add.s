@@ -12,32 +12,32 @@ vg_brainpoolp320r1_verify_add:
 	mov v27.d[0], x24
 	mov v27.d[1], x25
 	add x21, x0, #984
-	add x22, x0, #1704
-	add x23, x0, #624
+	add x22, x0, #624
+	add x23, x0, #864
 	bl {vg_brainpoolp320r1_prod}
 	add x21, x0, #1024
-	add x22, x0, #1744
-	add x23, x0, #664
+	add x22, x0, #664
+	add x23, x0, #904
 	bl {vg_brainpoolp320r1_prod}
 	add x21, x0, #1064
-	add x22, x0, #1544
-	add x23, x0, #704
+	add x22, x0, #704
+	add x23, x0, #944
 	bl {vg_brainpoolp320r1_prod}
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #1704]
-	ldr x9, [x0, #1712]
-	ldr x10, [x0, #1720]
-	ldr x11, [x0, #1728]
-	ldr x12, [x0, #1736]
-	ldr x2, [x0, #1744]
+	ldr x8, [x0, #624]
+	ldr x9, [x0, #632]
+	ldr x10, [x0, #640]
+	ldr x11, [x0, #648]
+	ldr x12, [x0, #656]
+	ldr x2, [x0, #664]
 	adds x8, x8, x2
-	ldr x2, [x0, #1752]
+	ldr x2, [x0, #672]
 	adcs x9, x9, x2
-	ldr x2, [x0, #1760]
+	ldr x2, [x0, #680]
 	adcs x10, x10, x2
-	ldr x2, [x0, #1768]
+	ldr x2, [x0, #688]
 	adcs x11, x11, x2
-	ldr x2, [x0, #1776]
+	ldr x2, [x0, #696]
 	adcs x12, x12, x2
 	adc x13, x7, x7
 	ldr x2, [x0, #64]
@@ -62,20 +62,20 @@ vg_brainpoolp320r1_verify_add:
 	str x11, [x0, #1128]
 	str x12, [x0, #1136]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #624]
-	ldr x9, [x0, #632]
-	ldr x10, [x0, #640]
-	ldr x11, [x0, #648]
-	ldr x12, [x0, #656]
-	ldr x2, [x0, #664]
+	ldr x8, [x0, #864]
+	ldr x9, [x0, #872]
+	ldr x10, [x0, #880]
+	ldr x11, [x0, #888]
+	ldr x12, [x0, #896]
+	ldr x2, [x0, #904]
 	adds x8, x8, x2
-	ldr x2, [x0, #672]
+	ldr x2, [x0, #912]
 	adcs x9, x9, x2
-	ldr x2, [x0, #680]
+	ldr x2, [x0, #920]
 	adcs x10, x10, x2
-	ldr x2, [x0, #688]
+	ldr x2, [x0, #928]
 	adcs x11, x11, x2
-	ldr x2, [x0, #696]
+	ldr x2, [x0, #936]
 	adcs x12, x12, x2
 	adc x13, x7, x7
 	ldr x2, [x0, #64]
@@ -179,20 +179,20 @@ vg_brainpoolp320r1_verify_add:
 	str x11, [x0, #1128]
 	str x12, [x0, #1136]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #1704]
-	ldr x9, [x0, #1712]
-	ldr x10, [x0, #1720]
-	ldr x11, [x0, #1728]
-	ldr x12, [x0, #1736]
-	ldr x2, [x0, #1544]
+	ldr x8, [x0, #624]
+	ldr x9, [x0, #632]
+	ldr x10, [x0, #640]
+	ldr x11, [x0, #648]
+	ldr x12, [x0, #656]
+	ldr x2, [x0, #704]
 	adds x8, x8, x2
-	ldr x2, [x0, #1552]
+	ldr x2, [x0, #712]
 	adcs x9, x9, x2
-	ldr x2, [x0, #1560]
+	ldr x2, [x0, #720]
 	adcs x10, x10, x2
-	ldr x2, [x0, #1568]
+	ldr x2, [x0, #728]
 	adcs x11, x11, x2
-	ldr x2, [x0, #1576]
+	ldr x2, [x0, #736]
 	adcs x12, x12, x2
 	adc x13, x7, x7
 	ldr x2, [x0, #64]
@@ -217,20 +217,20 @@ vg_brainpoolp320r1_verify_add:
 	str x11, [x0, #1168]
 	str x12, [x0, #1176]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #624]
-	ldr x9, [x0, #632]
-	ldr x10, [x0, #640]
-	ldr x11, [x0, #648]
-	ldr x12, [x0, #656]
-	ldr x2, [x0, #704]
+	ldr x8, [x0, #864]
+	ldr x9, [x0, #872]
+	ldr x10, [x0, #880]
+	ldr x11, [x0, #888]
+	ldr x12, [x0, #896]
+	ldr x2, [x0, #944]
 	adds x8, x8, x2
-	ldr x2, [x0, #712]
+	ldr x2, [x0, #952]
 	adcs x9, x9, x2
-	ldr x2, [x0, #720]
+	ldr x2, [x0, #960]
 	adcs x10, x10, x2
-	ldr x2, [x0, #728]
+	ldr x2, [x0, #968]
 	adcs x11, x11, x2
-	ldr x2, [x0, #736]
+	ldr x2, [x0, #976]
 	adcs x12, x12, x2
 	adc x13, x7, x7
 	ldr x2, [x0, #64]
@@ -334,20 +334,20 @@ vg_brainpoolp320r1_verify_add:
 	str x11, [x0, #1168]
 	str x12, [x0, #1176]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #1744]
-	ldr x9, [x0, #1752]
-	ldr x10, [x0, #1760]
-	ldr x11, [x0, #1768]
-	ldr x12, [x0, #1776]
-	ldr x2, [x0, #1544]
+	ldr x8, [x0, #664]
+	ldr x9, [x0, #672]
+	ldr x10, [x0, #680]
+	ldr x11, [x0, #688]
+	ldr x12, [x0, #696]
+	ldr x2, [x0, #704]
 	adds x8, x8, x2
-	ldr x2, [x0, #1552]
+	ldr x2, [x0, #712]
 	adcs x9, x9, x2
-	ldr x2, [x0, #1560]
+	ldr x2, [x0, #720]
 	adcs x10, x10, x2
-	ldr x2, [x0, #1568]
+	ldr x2, [x0, #728]
 	adcs x11, x11, x2
-	ldr x2, [x0, #1576]
+	ldr x2, [x0, #736]
 	adcs x12, x12, x2
 	adc x13, x7, x7
 	ldr x2, [x0, #64]
@@ -372,20 +372,20 @@ vg_brainpoolp320r1_verify_add:
 	str x11, [x0, #1208]
 	str x12, [x0, #1216]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #664]
-	ldr x9, [x0, #672]
-	ldr x10, [x0, #680]
-	ldr x11, [x0, #688]
-	ldr x12, [x0, #696]
-	ldr x2, [x0, #704]
+	ldr x8, [x0, #904]
+	ldr x9, [x0, #912]
+	ldr x10, [x0, #920]
+	ldr x11, [x0, #928]
+	ldr x12, [x0, #936]
+	ldr x2, [x0, #944]
 	adds x8, x8, x2
-	ldr x2, [x0, #712]
+	ldr x2, [x0, #952]
 	adcs x9, x9, x2
-	ldr x2, [x0, #720]
+	ldr x2, [x0, #960]
 	adcs x10, x10, x2
-	ldr x2, [x0, #728]
+	ldr x2, [x0, #968]
 	adcs x11, x11, x2
-	ldr x2, [x0, #736]
+	ldr x2, [x0, #976]
 	adcs x12, x12, x2
 	adc x13, x7, x7
 	ldr x2, [x0, #64]
