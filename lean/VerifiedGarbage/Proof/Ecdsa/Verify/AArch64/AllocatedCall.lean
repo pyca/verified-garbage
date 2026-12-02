@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.Allocated
+public import VerifiedGarbage.Impl.P256.EcdhTable
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.AllocatedFrame
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 public import VerifiedGarbage.Proof.Mont.AArch64.Words
@@ -20,7 +20,7 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall
 open VG VG.AArch64 VG.AArch64.RegUpd
 open VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps)
-open VG.Impl.Ecdsa.Verify.AArch64.P256Allocated (pointFn)
+open VG.Impl.P256 (pointFn)
 
 /-- Point contracts depend on memory, the scratch pointer, the counter and symbols. -/
 def Stable (P : State → Prop) : Prop :=

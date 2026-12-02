@@ -31,11 +31,6 @@ def mixedAddInline : Prog isa :=
         (.block (Jacobian.infinity K K.D)))
     (VerifyAllocated.program .mixedTail)
 
-/-- The allocated arithmetic uses x30 as data; keep the helper's link in v31. -/
-def pointFn (body : Prog isa) : Prog isa :=
-  .seq (.block [.vop (.ins .d2 .v31 0 .x30)])
-    (.seq body (.block [.umov .x .x30 .v31 0]))
-
 /-- Shared complete mixed addition, including its exceptional-point cases. -/
 def mixedAdd : Prog isa := .call "vg_p256_verify_mixed_add" (pointFn mixedAddInline)
 
