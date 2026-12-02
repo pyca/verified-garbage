@@ -54,9 +54,10 @@ def clearBits : List Instr :=
   zero7 :: (List.range ((K.w*K.J-K.kbytes+7)/8)).map
     (fun i => st .x7 (K.bits+K.kbytes+8*i))
 
-/-- Initialize the accumulator from window zero and set the next window to one. -/
-def first : Prog isa :=
-  .seq (.block (K.clearBits ++ [.movz .x .x19 0 0] ++ K.bdigit false ++ K.select)) <|
+/-- Initialize the accumulator from window zero, selected by `sel` (`K.select`, inline or called),
+and set the next window to one. -/
+def first (sel : Prog isa) : Prog isa :=
+  .seq (.block (K.clearBits ++ [.movz .x .x19 0 0] ++ K.bdigit false)) <| .seq sel <|
   .seq (.block K.bnegY) <|
   .block (copyPt K.M.n K.A K.E ++ [.movz .x .x19 1 0])
 
@@ -126,8 +127,8 @@ def stepJP (mc : List Instr) : Prog isa :=
 /-- The comb with Booth digits, pipelined, its addition `mc` (the code of
 `arithmetic`'s `maddJ`). -/
 def combJP (arithmetic : Mod → List FOp → Prog isa) (mc : List Instr) : Prog isa :=
-  .seq K.first <|
-  .seq (.block (K.bdigit true ++ K.select)) <| .seq (.block K.bnegY) <|
+  .seq (K.first (.block K.select)) <|
+  .seq (.block (K.bdigit true)) <| .seq (.block K.select) <| .seq (.block K.bnegY) <|
   .seq (.loop (K.stepJP mc) (.nonzero .x .x4)) <|
   .seq (.seq (.block mc) K.fixJ) <|
     .seq (.block K.outFix) (arithmetic K.M K.outOps)
@@ -175,12 +176,14 @@ def stepJP2 (mc : List Instr) : Prog isa :=
   .seq (.block K.finNext2) <|
   .block (K.bnegY ++ [.subImm .x .x4 .x19 (K.J - 1)])
 
-/-- `combJP`, of the two passes. -/
-def combJP2 (arithmetic : Mod → List FOp → Prog isa) (mc : List Instr) : Prog isa :=
-  .seq K.first <|
-  .seq (.block (K.bdigit true ++ K.select)) <| .seq (.block K.bnegY) <|
+/-- `combJP`, of the two passes. Only the loop's addition is `mc`, woven: what runs once is in
+calls, the last window's addition and the output's conversion by `arithmetic` (a call for each
+product), and windows `0` and `1`'s selections by `sel`. -/
+def combJP2 (arithmetic : Mod → List FOp → Prog isa) (mc : List Instr) (sel : Prog isa) : Prog isa :=
+  .seq (K.first sel) <|
+  .seq (.block (K.bdigit true)) <| .seq sel <| .seq (.block K.bnegY) <|
   .seq (.loop (K.stepJP2 mc) (.nonzero .x .x4)) <|
-  .seq (.seq (.block mc) K.fixJ) <|
+  .seq (.seq (arithmetic K.M (maddJ K.S K.A K.E K.D)) K.fixJ) <|
     .seq (.block K.outFix) (arithmetic K.M K.outOps)
 
 end TCombCfg

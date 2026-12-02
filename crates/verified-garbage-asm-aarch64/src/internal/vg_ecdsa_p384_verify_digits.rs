@@ -441,7 +441,7 @@ b 217f
 213:
 .inst 0xd65f03c0
 .p2align 6",
-        vg_p384_sqr_mod_p = sym crate::ec_p384_compressed::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
+        vg_p384_sqr_mod_p = sym crate::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         VG_P384_GTAB = sym crate::consts::VG_P384_GTAB,
     )
