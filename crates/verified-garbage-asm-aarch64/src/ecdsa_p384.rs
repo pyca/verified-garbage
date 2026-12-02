@@ -402,15 +402,15 @@ bl {vg_p384_mul_mod_p}
 .inst 0x4e083fbe,0xf9424801,0xf90bd801,0xf9424c01,0xf90bdc01,0xf9425001,0xf90be001,0xf9425401
 .inst 0xf90be401,0xf9425801,0xf90be801,0xf9425c01,0xf90bec01,0xf9426001,0xf90bf001,0xf9426401
 .inst 0xf90bf401,0xf9426801,0xf90bf801,0xf9426c01,0xf90bfc01,0xf9427001,0xf90c0001,0xf9427401
-.inst 0xf90c0401,0xd2e00001,0xf901b801,0xf901bc01,0xf901c001,0xf901c401,0xf901c801,0xf901cc01
-.inst 0xd2800021,0xf2dfffe1,0xf2ffffe1,0xf901d001,0xd29fffe1,0xf2bfffe1,0xf901d401,0xd2800021
-.inst 0xf901d801,0xd2e00001,0xf901dc01,0xf901e001,0xf901e401,0xd2e00001,0xf901e801,0xf901ec01
-.inst 0xf901f001,0xf901f401,0xf901f801,0xf901fc01,0xd2803013,0x4e181fdf
+.inst 0xf90c0401,0xd2e00001,0xf9017001,0xf9017401,0xf9017801,0xf9017c01,0xf9018001,0xf9018401
+.inst 0xd2800021,0xf2dfffe1,0xf2ffffe1,0xf9018801,0xd29fffe1,0xf2bfffe1,0xf9018c01,0xd2800021
+.inst 0xf9019001,0xd2e00001,0xf9019401,0xf9019801,0xf9019c01,0xd2e00001,0xf901a001,0xf901a401
+.inst 0xf901a801,0xf901ac01,0xf901b001,0xf901b401,0xd2803013,0x4e181fdf
 bl {vg_ecdsa_p384_verify_digits}
 .inst 0x4e183ffe
 212:
 .inst 0xd1000673,0x4e181fdf
-bl {vg_p384_window_double_rd}
+bl {vg_p384_window_double}
 .inst 0x4e183ffe,0x4e181fdf
 bl {vg_ecdsa_p384_verify_digits}
 .inst 0x4e183ffe
@@ -547,7 +547,7 @@ bl {vg_p384_mul_mod_p}
         vg_p384_sqr_mod_p = sym super::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_ecdsa_p384_verify_digits = sym super::ecdsa_p384::vg_ecdsa_p384_verify_digits::vg_ecdsa_p384_verify_digits,
-        vg_p384_window_double_rd = sym super::ecdh_p384::vg_p384_window_double_rd::vg_p384_window_double_rd,
+        vg_p384_window_double = sym super::ecdh_p384::vg_p384_window_double::vg_p384_window_double,
     )
 }
 

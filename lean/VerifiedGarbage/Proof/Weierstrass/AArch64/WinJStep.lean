@@ -986,9 +986,8 @@ def DblSpec (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (prog : Prog isa
 
 /-- The doublings a window is given (`WinCfg.dblRD`, `dblDR`) do what the
 field programs do. -/
-def DblsOk (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (dd : Option (Prog isa × Prog isa)) : Prop :=
-  ∀ d, dd = some d → DblSpec K C base size d.1 K.R K.D (dblVR K) ∧
-    DblSpec K C base size d.2 K.D K.R ([K.D.x, K.D.y, K.D.z] ++ dblVR K)
+def DblsOk (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (dd : Option (Prog isa)) : Prop :=
+  ∀ d, dd = some d → DblSpec K C base size d K.R K.R (dblVR K)
 
 /-- What a window's mixed addition must do, `R` and `E` holding their values:
 change only the registers `combClob` and the loop's slots, and leave `D`
@@ -1025,7 +1024,7 @@ theorem dblN_spec {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinL
 theorem dblPair_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) (hM3 : AM3 C) {P : Point C}
     (hP : onCurve C P = true) {Rp : Fe C → Fe C → Fe C → Point C → Prop} {s₀ s : State}
-    {dd : Option (Prog isa × Prog isa)} (hD : DblsOk K C base size dd)
+    {dd : Option (Prog isa)} (hD : DblsOk K C base size dd)
     (hS : WinStR K C base size Rp P s₀ s) {j c e : Nat}
     (hj : j < 2 ^ 32) (hc : 1 ≤ c) (hc2 : c ≤ 2)
     (hx : s.gpr .x19 = BitVec.ofNat 64 (j + 2 ^ 32 * c)) {E : Nat → Fe C}
@@ -1044,34 +1043,48 @@ theorem dblPair_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Win
   obtain w2 := winJ_sl oD (sl _ oR) (sl _ oR)
   obtain w3 := winJ_sl oR (sl _ oD) (sl _ oD)
   obtain hQ := fun (a : Nat) => hC.onCurve_mul hP a
-  obtain hRD : DblSpec K C base size (WinCfg.dblRD K dd) K.R K.D (dblVR K) := by
+  have hT : WP isa (WinCfg.dblTwice K dd) s fun s₃ =>
+      KeepRegs (clob K.M.n ++ winSaved K.M.n) s s₃ ∧ WinStR K C base size Rp P s₀ s₃ ∧ ∃ E₃ : Nat → Fe C,
+        Inv K.M base size C.p (· ∈ winSlots K) (dblVR K) E₃ s₃ ∧
+        InvJ C (E₃ K.R.x) (E₃ K.R.y) (E₃ K.R.z) (mul (4 * e) P) := by
     cases dd with
-    | some d => exact (hD d rfl).1
+    | some d =>
+      have hR := hD d rfl
+      refine WP.seq (WP.mono (hR E s hI) fun s₂ ⟨k₂, U₂, E₂, I₂, v₂⟩ => ?_)
+      obtain S₂ := hS.next hL I₂.scr (k₂.mono fun _ h => winSaved_combClob h) U₂
+      obtain J₂ := InvJ.dbl' hC hM3 (hQ e) hJ (v₂.trans (dblJChoiceN_run (K.M.n == 4) _))
+      rw [hC.double hP] at J₂
+      refine WP.mono (hR E₂ s₂ (I₂.sub fun x hx => List.mem_append_right _ hx)) fun s₃ ⟨k₃, U₃, E₃, I₃, v₃⟩ => ?_
+      obtain S₃ := S₂.next hL I₃.scr (k₃.mono fun _ h => winSaved_combClob h) U₃
+      obtain J₃ := InvJ.dbl' hC hM3 (hQ _) J₂ (v₃.trans (dblJChoiceN_run (K.M.n == 4) _))
+      rw [hC.double hP, show 2 * (2 * e) = 4 * e by omega_using []] at J₃
+      exact ⟨k₂.trans k₃, S₃, E₃, I₃.sub fun x hx => List.mem_append_right _ hx, J₃⟩
     | none =>
-      exact dblN_spec hL hA hp aRD w2
-        (by intro x hx; simp only [rcbR, dblVR, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
-            rcases hx with h | h | h | h | h | h | h | h <;> simp only [h, true_or, or_true])
-  obtain hDR : DblSpec K C base size (WinCfg.dblDR K dd) K.D K.R ([K.D.x, K.D.y, K.D.z] ++ dblVR K) := by
-    cases dd with
-    | some d => exact (hD d rfl).2
-    | none =>
-      exact dblN_spec hL hA hp aDR w3
-        (by intro x hx; simp only [rcbR, dblVR, List.cons_append, List.nil_append, List.mem_cons,
-              List.not_mem_nil, or_false] at hx ⊢
-            rcases hx with h | h | h | h | h | h | h | h <;> simp only [h, true_or, or_true])
+      have hRD : DblSpec K C base size (fprogB K.M (WinCfg.double K K.R K.D)) K.R K.D (dblVR K) :=
+        dblN_spec hL hA hp aRD w2
+          (by intro x hx; simp only [rcbR, dblVR, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+              rcases hx with h | h | h | h | h | h | h | h <;> simp only [h, true_or, or_true])
+      have hDR : DblSpec K C base size (fprogB K.M (WinCfg.double K K.D K.R)) K.D K.R ([K.D.x, K.D.y, K.D.z] ++ dblVR K) :=
+        dblN_spec hL hA hp aDR w3
+          (by intro x hx; simp only [rcbR, dblVR, List.cons_append, List.nil_append, List.mem_cons,
+                List.not_mem_nil, or_false] at hx ⊢
+              rcases hx with h | h | h | h | h | h | h | h <;> simp only [h, true_or, or_true])
+      refine WP.seq (WP.mono (hRD E s hI) fun s₂ ⟨k₂, U₂, E₂, I₂, v₂⟩ => ?_)
+      obtain S₂ := hS.next hL I₂.scr (k₂.mono fun _ h => winSaved_combClob h) U₂
+      obtain J₂ := InvJ.dbl' hC hM3 (hQ e) hJ (v₂.trans (dblJChoiceN_run (K.M.n == 4) _))
+      rw [hC.double hP] at J₂
+      refine WP.mono (hDR E₂ s₂ I₂) fun s₃ ⟨k₃, U₃, E₃, I₃, v₃⟩ => ?_
+      obtain S₃ := S₂.next hL I₃.scr (k₃.mono fun _ h => winSaved_combClob h) U₃
+      obtain J₃ := InvJ.dbl' hC hM3 (hQ _) J₂ (v₃.trans (dblJChoiceN_run (K.M.n == 4) _))
+      rw [hC.double hP, show 2 * (2 * e) = 4 * e by omega_using []] at J₃
+      exact ⟨k₂.trans k₃, S₃, E₃, I₃.sub fun x hx => by
+        simp only [List.mem_append]; exact Or.inr (Or.inr hx), J₃⟩
   rw [WinCfg.jacPair]
-  refine WP.seq (WP.mono (hRD E s hI) fun s₂ ⟨k₂, U₂, E₂, I₂, v₂⟩ => ?_)
-  obtain S₂ := hS.next hL I₂.scr (k₂.mono fun _ h => winSaved_combClob h) U₂
-  obtain J₂ := InvJ.dbl' hC hM3 (hQ e) hJ (v₂.trans (dblJChoiceN_run (K.M.n == 4) _))
-  rw [hC.double hP] at J₂
-  refine WP.seq (WP.mono (hDR E₂ s₂ I₂) fun s₃ ⟨k₃, U₃, E₃, I₃, v₃⟩ => ?_)
-  obtain S₃ := S₂.next hL I₃.scr (k₃.mono fun _ h => winSaved_combClob h) U₃
-  obtain J₃ := InvJ.dbl' hC hM3 (hQ _) J₂ (v₃.trans (dblJChoiceN_run (K.M.n == 4) _))
-  rw [hC.double hP, show 2 * (2 * e) = 4 * e by omega_using []] at J₃
+  refine WP.seq (WP.mono hT fun s₃ ⟨k₃, S₃, E₃, I₃, J₃⟩ => ?_)
   obtain x₃ : s₃.gpr .x19 = BitVec.ofNat 64 (j + 2 ^ 32 * ((c - 1) + 1)) := by
     obtain n19 : Reg.x19 ∉ clob K.M.n ++ winSaved K.M.n := fun h =>
       (List.mem_append.mp h).elim (x19_not_clob _) (not_mem_winSaved (by decide))
-    rw [k₃.gpr _ n19, k₂.gpr _ n19, hx, Nat.sub_add_cancel hc]
+    rw [k₃.gpr _ n19, hx, Nat.sub_add_cancel hc]
   refine WP.mono (dblCnt_ok s₃ hj (by omega_using [hc2, hc]) x₃) fun s₄ ⟨x₄, y₄, k₄⟩ => ?_
   obtain hs₄ := S₃.scr.of_keeps k₄ (by decide)
   obtain cc : ∀ r ∈ [Reg.x2, .x19], r ∈ combClob K.M.n := by
@@ -1081,7 +1094,7 @@ theorem dblPair_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Win
   refine ⟨S₃.next hL hs₄ ((Keeps.regs k₄).mono cc) (by rw [k₄.mem]; exact Unch.refl _ _ _), x₄, y₄,
     E₃, (I₃.of_mem hs₄ k₄.mem).sub ?_, J₃⟩
   intro x hx
-  simp only [dblVR, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+  simp only [dblVR, List.mem_cons, List.not_mem_nil,
     or_false] at hx ⊢
   rcases hx with h | h | h | h | h | h <;> simp only [h, true_or, or_true]
 
@@ -1090,7 +1103,7 @@ for `[e]P` (or with `Z = 0`) to a triple standing for `[16 e]P`. -/
 theorem quadJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) (hM3 : AM3 C) {P : Point C}
     (hP : onCurve C P = true) {Rp : Fe C → Fe C → Fe C → Point C → Prop} {s₀ s : State}
-    {dd : Option (Prog isa × Prog isa)} (hD : DblsOk K C base size dd)
+    {dd : Option (Prog isa)} (hD : DblsOk K C base size dd)
     (hF : WinFixed K C base s₀ P k) (hS : WinStR K C base size Rp P s₀ s) {j : Nat} (hj : j < 2 ^ 32)
     (hx : s.gpr .x19 = BitVec.ofNat 64 j) {e : Nat}
     (hlt : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s.mem base x K.M.n < C.p)
@@ -1495,7 +1508,7 @@ theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
     (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) {s₀ : State} (hF : WinFixed K C base s₀ P k)
     (hk8 : 8 * geom K.J ≤ k) {j : Nat} (hj : 2 ≤ j) (hjn : j ≤ K.J)
     (hb : 16 * winE k K.J j + 8 < C.n) {s : State} (hI : WinInvJ K C base size k P s₀ s j)
-    {dd : Option (Prog isa × Prog isa)} (hD : DblsOk K C base size dd) {ma : Option (Prog isa)}
+    {dd : Option (Prog isa)} (hD : DblsOk K C base size dd) {ma : Option (Prog isa)}
     (hM : MaddOk K C base size ma) {sl : Option (List Instr)} (hS : SelOk K size (WinCfg.selOf K sl)) :
     WP isa (WinCfg.stepJ K dd ma sl) s fun s' =>
       WinInvJ K C base size k P s₀ s' (j - 1) ∧

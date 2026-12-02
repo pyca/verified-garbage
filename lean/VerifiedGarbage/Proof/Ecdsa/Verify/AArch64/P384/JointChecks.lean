@@ -602,6 +602,7 @@ theorem before_ct : ConstantTime isa (fun _=>True)
   LaneTaint.constantTime (Taint.ofRegs [.x0,.x1,.x2,.x3]) (fun _ _ _ _ h=>h) (by taint_decide)
 
 theorem tail_ct : FieldCT (VG.Impl.Ecdsa.Verify.AArch64.Cfg.tail p384) := by reg_ct [.x0]
+theorem copyDR_ct : FieldCT (.block (Impl.Weierstrass.AArch64.copyPt P384Joint.K.M.n P384Joint.K.D P384Joint.K.R)) := by reg_ct [.x0]
 theorem mixed_checks : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D where
   zero := by
     intro a ha

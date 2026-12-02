@@ -42,10 +42,10 @@ def Step.code (M : Mod) : Step → List Instr
 /-- The steps in order. -/
 def program (M : Mod) (l : List Step) : Prog isa := progs (l.map fun st => .block (st.code M))
 
-/-- The doubling of `p` into `o`. -/
+/-- The doubling of `p` into `o`, which may be `p`. -/
 def doubleSteps (S : RcbSlots) (p o : Pt) : List Step :=
   [.op (.mul S.t0 p.z p.z), .op (.mul S.t1 p.y p.y), .op (.add o.z p.y p.z), .op (.sub S.t3 p.x S.t0),
-   .op (.add o.x p.x S.t0), .op (.mul S.t2 p.x S.t1), .op (.mul o.z o.z o.z), .op (.mul S.t3 S.t3 o.x),
+   .op (.mul S.t2 p.x S.t1), .op (.add o.x p.x S.t0), .op (.mul o.z o.z o.z), .op (.mul S.t3 S.t3 o.x),
    .op (.sub o.z o.z S.t1), .op (.sub o.z o.z S.t0), .shl 1 S.t5 S.t3, .op (.add S.t3 S.t5 S.t3),
    .op (.mul S.t1 S.t1 S.t1), .shl 3 S.t4 S.t2, .op (.mul o.x S.t3 S.t3), .shl 2 S.t2 S.t2, .op (.sub o.x o.x S.t4),
    .shl 3 S.t1 S.t1, .op (.sub o.y S.t2 o.x), .op (.mul o.y S.t3 o.y), .op (.sub o.y o.y S.t1)]
