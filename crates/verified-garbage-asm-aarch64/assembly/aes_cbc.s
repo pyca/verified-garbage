@@ -2050,8 +2050,7 @@ vg_aes_cbc_encrypt_neon:
 	sub sp, sp, #32
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
+	stp q31, q31, [x9, #0]
 	add sp, sp, #32
 	ret
 	.p2align 6
@@ -2108,8 +2107,7 @@ vg_aes_cbc_decrypt_neon:
 	sub sp, sp, #32
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
+	stp q31, q31, [x9, #0]
 	add sp, sp, #32
 	ret
 	.p2align 6
@@ -2163,8 +2161,7 @@ vg_aes_cbc_encrypt:
 	sub sp, sp, #32
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
+	stp q31, q31, [x9, #0]
 	add sp, sp, #32
 	ret
 	.p2align 6
@@ -2218,8 +2215,7 @@ vg_aes_cbc_decrypt:
 	sub sp, sp, #32
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
+	stp q31, q31, [x9, #0]
 	add sp, sp, #32
 	ret
 	.p2align 6
