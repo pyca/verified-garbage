@@ -163,18 +163,11 @@ vg_dsa_prime_setup:
 	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	movz x17, #9, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
 211:
@@ -191,19 +184,11 @@ vg_dsa_prime_setup:
 	add x14, x12, #0
 	subs x3, x7, x7
 	add x16, x0, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	movz x17, #9, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
+	movz x8, #10, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
 212:
 	ldr x3, [x16, #0]
@@ -235,15 +220,8 @@ vg_dsa_prime_setup:
 	add x16, x16, #8
 	sub x14, x14, #1
 	cbnz x14, 213b
-	add x10, x11, #0
-	add x10, x10, x10
-	add x10, x10, x11
-	add x10, x10, x10
-	add x10, x10, x10
-	add x10, x10, x11
-	add x10, x10, x10
-	add x10, x10, x11
-	add x10, x10, x0
+	movz x10, #27, lsl #0
+	madd x10, x10, x11, x0
 	add x10, x10, #256
 	sub x6, x7, x5
 	and x6, x6, x5

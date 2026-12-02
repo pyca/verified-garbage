@@ -7,13 +7,8 @@
 vg_dsa_trial:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x9, x11, #0
-	add x9, x9, x9
-	add x9, x9, x9
-	add x9, x9, x11
-	add x9, x9, x9
-	add x9, x9, x11
-	add x9, x9, x0
+	movz x9, #11, lsl #0
+	madd x9, x9, x11, x0
 	add x9, x9, #256
 	add x4, x30, #0
 	bl {vg_prime_table_write}

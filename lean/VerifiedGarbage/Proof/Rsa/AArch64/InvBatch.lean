@@ -480,19 +480,11 @@ theorem WP.vfix {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s 
   exact vclobbers_of_isNone (hc i hi) r
 
 
-theorem mulBitsF_vnone (r : Reg) : ∀ f j, (mulBitsF r f j).all (fun i => (vdstOf i).isNone) = true
-  | 0, _ => rfl
-  | f + 1, j => by
-    rw [mulBitsF]; split
-    · rfl
-    · simp only [List.all_append, mulBitsF_vnone r f (j / 2)]
-      split <;> rfl
-
 theorem base_vnone (j : Nat) (r : Reg) : (base j r).all (fun i => (vdstOf i).isNone) = true := by
-  unfold base baseRep mulBits
+  unfold base baseRep
   split
+  · rfl
   · simp only [List.all_append, List.all_replicate]; simp [vdstOf]
-  · simp only [List.all_append, mulBitsF_vnone]; rfl
 
 theorem exec_madd_x {s : State} {d n m a : Reg} :
     exec (.madd .x d n m a) s = some (s.write .x d (s.gpr a + s.gpr n * s.gpr m)) := rfl

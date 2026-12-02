@@ -151,9 +151,8 @@ vg_dsa_generator_1024:
 	cbnz x2, 24b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
@@ -164,9 +163,8 @@ vg_dsa_generator_1024:
 	cbnz x14, 27b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	ldr x1, [x0, #144]
 	ldr x2, [x0, #152]
 	movz x3, #0, lsl #0
@@ -415,9 +413,8 @@ vg_dsa_generator_1024:
 	cbnz x2, 218b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
@@ -428,9 +425,8 @@ vg_dsa_generator_1024:
 	cbnz x14, 221b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	ldr x1, [x0, #144]
 	ldr x2, [x0, #152]
 	movz x3, #0, lsl #0
