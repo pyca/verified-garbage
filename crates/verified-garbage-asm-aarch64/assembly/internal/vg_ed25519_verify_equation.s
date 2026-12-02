@@ -103,21 +103,9 @@ vg_ed25519_verify_equation:
 	str x6, [x0, #592]
 	str x7, [x0, #600]
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #192]
 	str x5, [x0, #200]
 	str x6, [x0, #208]
@@ -1175,22 +1163,10 @@ vg_ed25519_verify_equation:
 	str x5, [x0, #552]
 	str x6, [x0, #560]
 	str x7, [x0, #568]
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #224]
 	str x5, [x0, #232]
 	str x6, [x0, #240]
@@ -1964,22 +1940,10 @@ vg_ed25519_verify_equation:
 	and x8, x4, x9
 	eor x8, x8, x1
 	cbz x8, 212f
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #224]
 	str x5, [x0, #232]
 	str x6, [x0, #240]
@@ -2013,21 +1977,9 @@ vg_ed25519_verify_equation:
 	str x7, [x0, #88]
 212:
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #128]
 	str x5, [x0, #136]
 	str x6, [x0, #144]
@@ -2177,22 +2129,10 @@ vg_ed25519_verify_equation:
 	and x8, x4, x9
 	eor x8, x8, x1
 	cbz x8, 215f
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #224]
 	str x5, [x0, #232]
 	str x6, [x0, #240]
@@ -2226,21 +2166,9 @@ vg_ed25519_verify_equation:
 	str x7, [x0, #88]
 215:
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #128]
 	str x5, [x0, #136]
 	str x6, [x0, #144]
@@ -2435,22 +2363,10 @@ vg_ed25519_verify_equation:
 	and x8, x4, x9
 	eor x8, x8, x1
 	cbz x8, 218f
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #224]
 	str x5, [x0, #232]
 	str x6, [x0, #240]
@@ -2484,21 +2400,9 @@ vg_ed25519_verify_equation:
 	str x7, [x0, #88]
 218:
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #128]
 	str x5, [x0, #136]
 	str x6, [x0, #144]
@@ -2648,22 +2552,10 @@ vg_ed25519_verify_equation:
 	and x8, x4, x9
 	eor x8, x8, x1
 	cbz x8, 221f
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #224]
 	str x5, [x0, #232]
 	str x6, [x0, #240]
@@ -2697,21 +2589,9 @@ vg_ed25519_verify_equation:
 	str x7, [x0, #88]
 221:
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #128]
 	str x5, [x0, #136]
 	str x6, [x0, #144]
@@ -4597,82 +4477,34 @@ vg_ed25519_verify_equation:
 	add x19, x19, #1
 	sub x8, x19, #15
 	cbnz x8, 227b
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #64]
 	str x5, [x0, #72]
 	str x6, [x0, #80]
 	str x7, [x0, #88]
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #96]
 	str x5, [x0, #104]
 	str x6, [x0, #112]
 	str x7, [x0, #120]
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #128]
 	str x5, [x0, #136]
 	str x6, [x0, #144]
 	str x7, [x0, #152]
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #160]
 	str x5, [x0, #168]
 	str x6, [x0, #176]
@@ -9327,22 +9159,10 @@ vg_ed25519_verify_equation:
 	str x5, [x0, #296]
 	str x6, [x0, #304]
 	str x7, [x0, #312]
-	movz x4, #0, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x4, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #320]
 	str x5, [x0, #328]
 	str x6, [x0, #336]

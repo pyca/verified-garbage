@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ed25519.AArch64.SqrRows
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Mul
+import VerifiedGarbage.Proof.Mont.AArch64.Blocks
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Field
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Ops
@@ -543,12 +544,12 @@ theorem constWords_ok (s : State) (v : Spec.X25519.Fe) :
       val4 (t.gpr .x4) (t.gpr .x5) (t.gpr .x6) (t.gpr .x7) = v.val ∧
       Keeps [.x4, .x5, .x6, .x7] s t := by
   rw [constWords, List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (const64_ok s _ _) fun s₁ ⟨e1, k1⟩ => ?_
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_ok s _ _) fun s₁ ⟨e1, k1⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (const64_ok s₁ _ _) fun s₂ ⟨e2, k2⟩ => ?_
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_ok s₁ _ _) fun s₂ ⟨e2, k2⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (const64_ok s₂ _ _) fun s₃ ⟨e3, k3⟩ => ?_
-  refine WP.mono (const64_ok s₃ _ _) fun s₄ ⟨e4, k4⟩ => ?_
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_ok s₂ _ _) fun s₃ ⟨e3, k3⟩ => ?_
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_ok s₃ _ _) fun s₄ ⟨e4, k4⟩ => ?_
   have K : Keeps [.x4, .x5, .x6, .x7] s s₄ :=
     ((k1.mono (by decide)).trans (k2.mono (by decide))).trans (k3.mono (by decide)) |>.trans
       (k4.mono (by decide))
