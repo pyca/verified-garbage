@@ -1097,6 +1097,10 @@ pub(crate) mod vg_mldsa_hint_bit_pack;
 pub(crate) mod vg_mldsa_hint_bit_unpack;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_mask_polys.rs"]
+pub(crate) mod vg_mldsa_mask_polys;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_montgomery_dot4.rs"]
 pub(crate) mod vg_mldsa_montgomery_dot4;
 
@@ -1147,6 +1151,10 @@ pub(crate) mod vg_mldsa_sample_in_ball;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_sample_in_ball_sha3.rs"]
 pub(crate) mod vg_mldsa_sample_in_ball_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_seed_indices.rs"]
+pub(crate) mod vg_mldsa_seed_indices;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_simple_bit_pack.rs"]

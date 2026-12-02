@@ -102,7 +102,7 @@ def setSR (p : Params) (e j : Nat) : List Instr :=
   setB (sc (oSA4+34*j+32)) ((e+j)%p.ℓ) ++ setB (sc (oSA4+34*j+33)) ((e+j)/p.ℓ)
 
 def expA4 (P : Prims) (p : Params) (g : Nat) : Prog isa :=
-  .seq (seqR (fun j => .block (setSR p (4*g) j)) 0 4)
+  .seq (setIdx4 p.ℓ (4*g))
     (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
       (.seq (.block and24) (mask4 (aP (4*g)))))
 

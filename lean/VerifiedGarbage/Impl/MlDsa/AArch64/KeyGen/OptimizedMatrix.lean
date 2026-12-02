@@ -9,7 +9,7 @@ namespace VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Call
 
 def matrixGroup (P : Prims) (p : Spec.MlDsa.Params) (g : Nat) (via : Bool := false) : Prog isa :=
-  .seq (seqR (fun j => .block (setSR p (4*g) j)) 0 4)
+  .seq (setIdx4 p.ℓ (4*g))
     (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)) via)
       (.seq (.block and24) (Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024)))
 

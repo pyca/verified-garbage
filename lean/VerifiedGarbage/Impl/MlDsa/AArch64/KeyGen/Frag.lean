@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Call
 public import VerifiedGarbage.Impl.MlKem.AArch64.Top
 
@@ -83,19 +84,11 @@ end
 
 /-! ## Results -/
 
-/-- The polynomial at `a` masked by the result `w0` (0 or 1) of the sampler
-that wrote it: unchanged if 1, and zero if 0, so that it is reduced either
-way, without a branch. `w8 ← -w0`, then each coefficient `∧ w8`. -/
-def mask (a : Ptr) : Prog isa :=
-  .seq (.block (([.movz .x .x8 0 0, .sub .w .x8 .x8 .x0] : List Instr) ++ lea .x1 a.1 a.2 ++ ([.movz .x .x2 256 0] : List Instr)))
-    (.loop (.block [.ldr .w .x9 .x1 0, .logic .and .w .x9 .x9 .x8, .str .w .x9 .x1 0, .addImm .x .x1 .x1 4,
-      .subImm .x .x2 .x2 1]) (.nonzero .x .x2))
+/-- The polynomial at `a` masked by the result `w0` of the sampler that wrote it. -/
+abbrev mask (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 256
 
 /-- Mask four consecutive sampled polynomials with their common result. -/
-def mask4 (a : Ptr) : Prog isa :=
-  .seq (.block (([.movz .x .x8 0 0, .sub .w .x8 .x8 .x0] : List Instr) ++ lea .x1 a.1 a.2 ++ ([.movz .x .x2 1024 0] : List Instr)))
-    (.loop (.block [.ldr .w .x9 .x1 0, .logic .and .w .x9 .x9 .x8, .str .w .x9 .x1 0, .addImm .x .x1 .x1 4,
-      .subImm .x .x2 .x2 1]) (.nonzero .x .x2))
+abbrev mask4 (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 1024
 
 /-- A sampler's call, its result ANDed into `x24`, and its output masked. -/
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=

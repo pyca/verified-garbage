@@ -131,6 +131,17 @@ theorem slot4_tr {p : Params} {D e j : Nat} (hj : j < 4) (hc : slotChk p e j = t
     (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.ia.st) (slot4_taint p e j))
     fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
 
+theorem slots4_taint (l e : Nat) :
+    (taint.check (Taint.ofRegs bases) (setIdx4 l e)
+      (.seq (Taint.ofRegs bases) (.block []) (.call (.block [])))).isSome = true := by
+  with_unfolding_all rfl
+
+theorem slots4_tr {p : Params} {D e : Nat} (hc : slots4Chk p e = true) :
+    RelCT isa (RI p D e) (setIdx4 p.ℓ e) (RR p D (AS p D · e 4) fun x y => x.gpr .x24 = y.gpr .x24) :=
+  stepRR (F := fun s t => t.gpr .x24 = s.gpr .x24) (fun _ _ _ h => slots4_ok hc h)
+    (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.ia.st) (slots4_taint p.ℓ e))
+    fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
+
 theorem bytes136 (m : Mem) (P : Addr) : bytesAt m P 136 = bytesAt m P 34 ++ bytesAt m (P+BitVec.ofNat 64 34) 34 ++
     bytesAt m (P+BitVec.ofNat 64 68) 34 ++ bytesAt m (P+BitVec.ofNat 64 102) 34 := by
   rw [show 136 = 34+102 from rfl,VG.Proof.MlKem.bytesAt_add,show 102=34+68 from rfl,VG.Proof.MlKem.bytesAt_add,
@@ -182,12 +193,10 @@ theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat}
     fun x y x' y' h hx hy => by rw [hx,hy,h.2.1,h.2.2])
 
 theorem sample4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat}
-    (hb : batchChk p g = true) (hs : ∀ j < 4,slotChk p (4*g) j = true) :
+    (hb : batchChk p g = true) (hs : slots4Chk p (4*g) = true) :
     RelCT isa (RI p D (4*g)) (sample4 P p g) (RI p D (4*g+4)) := by
   unfold sample4
-  refine RelCT.seq (RelCT.mono (seqR_tr (Q := fun j => RR p D (AS p D · (4*g) j) fun x y => x.gpr .x24 = y.gpr .x24) 4 0
-    (fun j _ hj => slot4_tr (by omega_using [hj]) (hs j (by omega_using [hj])))) ?_ (fun _ _ h => by simpa using h)) (batch_tr hP hb)
-  exact fun x y h => h.mono (fun _ _ h => ⟨h,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩) (fun h => h)
+  exact RelCT.seq (slots4_tr hs) (batch_tr hP hb)
 
 theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p) (hc : aChk p = true) :
     RelCT isa (RR p D (fun σ s => St p D σ s ∧ s.gpr .x24 = 1) fun _ _ => True)
@@ -213,7 +222,7 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : O
     have hB : RelCT isa (RI p D 0) (seqR (sample4 P p) 0 (p.k*p.ℓ/4)) (RI p D (4*(p.k*p.ℓ/4))) := by
       simpa only [Nat.zero_add,Nat.mul_zero] using
         (seqR_tr (Q := fun g => RI p D (4*g)) (p.k*p.ℓ/4) 0 (fun g _ hg =>
-          sample4_tr hP (batchChk_ok p hp g (by omega_using [hg])) (fun j hj => slotChk_ok p hp (4*g) (by omega_using [hg]) j hj)))
+          sample4_tr hP (batchChk_ok p hp g (by omega_using [hg])) (slots4Chk_ok p hp (4*g) (by omega_using [hg]))))
     have htail := seqR_tr (Q := fun e => RA p D e) (p.k*p.ℓ%4) (4*(p.k*p.ℓ/4))
       (fun e _ he' => sampleE_tr hP (he e (by omega_using [he'])))
     have eqn : 4*(p.k*p.ℓ/4)+p.k*p.ℓ%4 = p.k*p.ℓ := by omega_using []

@@ -803,6 +803,34 @@ theorem matrixNonce_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
   · rw [L.keepBytes ht (by layd)]
     exact hs.done k (by omega_using [hk, hkj])
 
+theorem matrixIdx_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
+    (hp : kgPre p S σ) {e : Nat} (he : e+4≤p.k*p.ℓ)
+    (hs : KSamp p σ e 0 s) (hr : MatrixPrefixes p σ 4 s) :
+    WP isa (setIdx4 p.ℓ e) s fun t => GS p σ e 4 t ∧ MatrixPrefixes p σ 4 t := by
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have L := hs.k1.kc.lay hF hp
+  have hl' : p.ℓ ∈ [4,5,7] ∧ p.k*p.ℓ ≤ 56 := by layd
+  refine WP.mono (setIdx4_ok L (by layd) p.ℓ e) fun t ⟨ht,hkeep,hb⟩ => ?_
+  have hr' : MatrixPrefixes p σ 4 t := hr.keep L ht (fun k hk => by layd)
+  refine ⟨⟨hs.keep hF hp ht (by unfold k1Chk kcChk; layd)
+    (fun k hk => by
+      have hk : k < p.k*p.ℓ := Nat.lt_of_lt_of_le hk (by omega_using [he])
+      layd)
+    (fun _ h => False.elim (Nat.not_lt_zero _ h)) (hkeep.get .x24),?_⟩,hr'⟩
+  intro k hk
+  have b := hb k hk
+  rw [idxBytes_ok p.ℓ hl'.1 e (by omega_using [he,hl'.2]) k hk,← sc_pa ht] at b
+  rw [bytes34,hr' k hk,sc_add,Proof.MlDsa.KeyGen.seedA_eq]
+  exact congrArg (_ ++ ·) b
+
+theorem matrixIdx_piece {p : Params} (hF : PFacts p) {S e : Nat} (he : e+4≤p.k*p.ℓ) :
+    Piece p S (fun σ s => KSamp p σ e 0 s ∧ MatrixPrefixes p σ 4 s)
+      (fun σ s => GS p σ e 4 s ∧ MatrixPrefixes p σ 4 s) (setIdx4 p.ℓ e) := by
+  refine ⟨fun _ _ hp h => matrixIdx_ok hF hp he h.1 h.2,rel_of (Q := Two p S) ?_ ?_⟩
+  · exact taintRel [.x28] (fun _ _ h => Two.x28 h) (slots_taint p.ℓ e)
+  · intro σ τ x y hp hq pub hx hy
+    exact kc_two hF hp hq pub hx.1.k1.kc hy.1.k1.kc
+
 theorem matrixPrefixes_tr {Q : State → State → Prop}
     (hq : ∀x y,Q x y → x.sp=y.sp ∧ x.gpr .x28=y.gpr .x28) :
     RelCT isa Q (.block ((List.range 4).flatMap copySeed4)) fun _ _ => True := by
@@ -1143,7 +1171,7 @@ theorem matrixGroup_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} 
     Piece p S (fun σ s => KSamp p σ (4*g) 0 s ∧ MatrixPrefixes p σ 4 s)
       (fun σ s => KSamp p σ (4*g+4) 0 s ∧ MatrixPrefixes p σ 4 s)
       (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.matrixGroup P p g) :=
-  Piece.seq (matrixNonces_piece hF hg (by decide)) (matrixFour_piece hP hF hg)
+  Piece.seq (matrixIdx_piece hF hg) (matrixFour_piece hP hF hg)
 
 theorem matrixTwoPhase_piece {S : Nat} (hS : S<2^64) {cd : Prog isa}
     (C : CalleeOk S cd (Proof.MlDsa.rejNTT2Contract AArch64.abi S))

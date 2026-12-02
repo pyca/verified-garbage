@@ -61,6 +61,27 @@ def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg)) (via : Bool :
 /-- The byte `v` to `p` (`p.2 < 4096`), through `x9`. -/
 def setB (p : Ptr) (v : Nat) : List Instr := [.movz .x .x9 (BitVec.ofNat 16 v) 0, .strb .x9 p.1 p.2]
 
+/-- Where the two index bytes of seed `j` of a four-way sampler are in the working space
+(key generation, signing and verification keep the four 34-byte seeds at 1408). -/
+def oIdx (j : Nat) : Nat := 1408 + 34 * j + 32
+
+/-- The index bytes of the four seeds, `x9`'s, which the functions that sample matrices share. -/
+def idxLeaf : Prog isa :=
+  .block ((List.range 4).flatMap fun j =>
+    [.strb .x9 .x28 (oIdx j), .lsr .x .x9 .x9 8, .strb .x9 .x28 (oIdx j + 1), .lsr .x .x9 .x9 8])
+
+/-- The index bytes of entries `e`, …, `e + 3` of a matrix with rows of `l`: the column, then
+the row, of each. -/
+def idxBytes (l e : Nat) : Nat :=
+  (e % l + 256 * (e / l)) + 65536 * ((e + 1) % l + 256 * ((e + 1) / l)) +
+    4294967296 * ((e + 2) % l + 256 * ((e + 2) / l)) +
+    281474976710656 * ((e + 3) % l + 256 * ((e + 3) / l))
+
+/-- The index bytes of entries `e`, …, `e + 3` to the four seeds. -/
+def setIdx4 (l e : Nat) : Prog isa :=
+  .seq (.block (Impl.Tbl.AArch64.const64 .x9 (BitVec.ofNat 64 (idxBytes l e))))
+    (.call "vg_mldsa_seed_indices" idxLeaf)
+
 /-- `x24 ← x24 ∧ w0`, in 32 bits (a callee's `u32` result is `w0`, and the
 upper half of `x0` is unspecified): the AND of the results that decide
 whether the function goes on. -/

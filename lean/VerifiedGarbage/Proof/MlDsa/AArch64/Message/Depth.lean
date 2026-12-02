@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontDot
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Inst
@@ -52,6 +53,13 @@ theorem DLe.loop {c : isa.Cond} {a : Prog isa} (ha : DLe d a) : DLe d (.loop a c
 
 theorem DLe.call {c : Prog isa} (n : String) (h : DLe d c) : DLe d (.call n c) := ⟨h.1, h.2⟩
 
+/-- The shared masking of sampled polynomials, which has no frame. -/
+theorem DLe.mask {d : Nat} : DLe d Impl.MlDsa.AArch64.Optimized.MatrixMask.leaf :=
+  ⟨Nat.zero_le _, by decide⟩
+
+/-- The shared index bytes of four seeds, which have no frame. -/
+theorem DLe.idx {d : Nat} : DLe d Impl.MlDsa.AArch64.Call.idxLeaf := DLe.block _ (by decide)
+
 theorem DLe.seqR {f : Nat → Prog isa} (h : ∀ k, DLe d (f k)) :
     ∀ a n, DLe d (Impl.MlDsa.AArch64.Call.seqR f a n)
   | _, 0 => DLe.block _ rfl
@@ -91,6 +99,8 @@ tactic_template "dle_tac" : tactic =>
   `(tactic| repeat' (first
                      | (with_reducible assumption)
                      | (apply DLe.call; assumption)
+                     | exact DLe.call _ DLe.mask
+                     | exact DLe.call _ DLe.idx
                      | apply DLe.seq
                      | apply DLe.ite
                      | apply DLe.loop

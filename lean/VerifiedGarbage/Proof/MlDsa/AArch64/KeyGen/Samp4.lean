@@ -1,7 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call4
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Mask4
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -73,6 +73,11 @@ namespace VG.Proof.MlDsa.AArch64.KeyGen
 open VG.Impl.MlDsa.AArch64.Call
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Spec.MlDsa (Params)
+
+theorem slots_taint (l e : Nat) :
+    (taint.check (Taint.ofRegs [.x28]) (setIdx4 l e)
+      (.seq (Taint.ofRegs [.x28]) (.block []) (.call (.block [])))).isSome = true := by
+  with_unfolding_all rfl
 
 theorem slot_taint (p : Params) (e j : Nat) :
     (taint.check (Taint.ofRegs [.x28]) (.block (setSR p e j)) (.block [])).isSome = true := by
