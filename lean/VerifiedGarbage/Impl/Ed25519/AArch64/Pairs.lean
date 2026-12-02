@@ -18,14 +18,6 @@ namespace VG.Impl.Ed25519.AArch64.Pairs
 open VG.AArch64
 open VG.Impl.Ed25519.AArch64
 
-/-! ## Elements in registers -/
-
-/-- The element at `o` into four registers. -/
-def loadPairs (o : Nat) (a b c d : Reg) : List Instr := [.ldp a b .x0 o, .ldp c d .x0 (o + 16)]
-
-/-- Four registers to the element at `o`. -/
-def storePairs (o : Nat) (a b c d : Reg) : List Instr := [.stp a b .x0 o, .stp c d .x0 (o + 16)]
-
 /-! ## Exchanges -/
 
 /-- `t := b, b := a` if the condition is `ne`, else `t := a` (and `b` kept): the swapped `a` is in `t`. -/

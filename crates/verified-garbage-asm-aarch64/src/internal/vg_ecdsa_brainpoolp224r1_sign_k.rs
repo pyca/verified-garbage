@@ -11,8 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_brainpoolp224r1_sign_k() {
     core::arch::naked_asm!(
-        r".inst 0xf9000093,0xf9000494,0xf9000895,0xf9000c96,0xf9001097,0xf9001498,0xf9001899,0xf9001c9e
-.inst 0x91000014,0x91000080
+        r".inst 0xa9005093,0xa9015895,0xa9026097,0xa9037899,0x91000014,0x91000080
 bl {vg_brainpoolp224r1_setup}
 .inst 0xf9401c1e,0xd2800413,0xd2800025
 20:
@@ -121,8 +120,7 @@ bl {vg_brainpoolp224r1_mul4_mod_n}
 .inst 0xd348fc22,0x39000a82,0x39000e81,0xf942d001,0x8a030021,0xdac00c21,0xf9001a81,0xf942d401
 .inst 0x8a030021,0xdac00c21,0xf9001681,0xf942d801,0x8a030021,0xdac00c21,0xf9001281,0xf942dc01
 .inst 0x8a030021,0xd358fc22,0x39007282,0xd350fc22,0x39007682,0xd348fc22,0x39007a82,0x39007e81
-.inst 0xf9400013,0xf9400414,0xf9400815,0xf9400c16,0xf9401017,0xf9401418,0xf9401819,0xf9401c1e
-.inst 0xd2800021,0x8a010060,0xd65f03c0
+.inst 0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0xd65f03c0
 .p2align 6",
         vg_brainpoolp224r1_setup = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_setup::vg_brainpoolp224r1_setup,
         vg_brainpoolp224r1_verify_add = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_verify_add::vg_brainpoolp224r1_verify_add,

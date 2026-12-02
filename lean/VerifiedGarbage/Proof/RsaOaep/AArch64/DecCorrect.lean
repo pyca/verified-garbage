@@ -381,28 +381,34 @@ open VG.Proof.RsaPkcs1Enc.AArch64.Enc (popped_mem popped_sp popped_v popped_gpr_
 
 /-- The private-key operation's result to its slot, zero-extended, and the
 check of `k`: `x11` all ones iff `k < 2 hLen + 2`. -/
-theorem resK_ok {H : Hash} {u : State} {F S : Addr} (Ly : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {k : Nat} (hk : W 21 = BitVec.ofNat 64 k) (hk' : k ≤ 1024) (hD : 2 * H.D + 2 < 65536) :
-    WP isa (.block (([.logic .orr .w .x0 .x0 .x0, .addSp .x9 0, .str .x .x0 .x9 sR] : List Instr) ++ chkK H)) u
+theorem resK_ok {D : Nat} {u : State} {F S : Addr} (Ly : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
+    (R : Rep u.mem F S V W) (h11 : W 11 = BitVec.ofNat 64 D) {k : Nat} (hk : W 21 = BitVec.ofNat 64 k) (hk' : k ≤ 1024)
+    (hD : 2 * D + 2 < 65536) :
+    WP isa (.block (([.logic .orr .w .x0 .x0 .x0, .addSp .x9 0, .str .x .x0 .x9 sR] : List Instr) ++ chkK)) u
       fun u' => Lay u' F S ∧ Step F S [] u u' ∧
         Rep u'.mem F S V (upd W 28 (((u.gpr .x0).setWidth 32).setWidth 64)) ∧
-        u'.gpr .x11 = if 2 * H.D + 2 ≤ k then 0 else BitVec.allOnes 64 := by
+        u'.gpr .x11 = if 2 * D + 2 ≤ k then 0 else BitVec.allOnes 64 := by
   have G' := Ly.geo
   have h168 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 168) 8 := Ly.ld (d := 168) (by decide)
   have w224 : InRegions u.wr (F + BitVec.ofNat 64 224) 8 := Ly.st (d := 224) (by decide)
   have R1 : Rep (u.mem.write (off F 224) 8 (((u.gpr .x0).setWidth 32).setWidth 64)) F S V
       (upd W 28 (((u.gpr .x0).setWidth 32).setWidth 64)) := R.wq G' (k := 28) (by decide) _
+  have h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := Ly.ld (d := 88) (by decide)
+  have rD : (u.mem.write (off F 224) 8 (((u.gpr .x0).setWidth 32).setWidth 64)).read
+      (F + BitVec.ofNat 64 88) 8 = BitVec.ofNat 64 D :=
+    R1.rd8 (d := 88) (k := 11) rfl (by decide) (by simp only [upd]; exact h11)
   have rk : (u.mem.write (off F 224) 8 (((u.gpr .x0).setWidth 32).setWidth 64)).read
       (F + BitVec.ofNat 64 168) 8 = BitVec.ofNat 64 k :=
     R1.rd8 (d := 168) (k := 21) rfl (by decide) (by simp only [upd]; exact hk)
   refine WP.mono (Q := fun (u' : State) => u'.mem = u.mem.write (off F 224) 8 (((u.gpr .x0).setWidth 32).setWidth 64) ∧
       u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.sp = u.sp ∧ u'.v = u.v ∧ (∀ r ∈ preserved, r ≠ .x30 → u'.gpr r = u.gpr r) ∧
-      u'.gpr .x11 = if 2 * H.D + 2 ≤ k then 0 else BitVec.allOnes 64) ?_
+      u'.gpr .x11 = if 2 * D + 2 ≤ k then 0 else BitVec.allOnes 64) ?_
     fun u' ⟨hm, hrd, hwr, hsp, hv, hcs, x11⟩ => ?_
-  · oaep_run [chkK, sR, sK, h168, w224, Ly.sp, rk, imm16 hD, sbc_self, BitVec.add_zero, BitVec.or_self]
+  · oaep_run [chkK, sR, sK, sH, h88, h168, w224, Ly.sp, rk, rD, BitVec.ofNat_add_ofNat, ← Nat.two_mul, sbc_self,
+      BitVec.add_zero, BitVec.or_self]
     refine ⟨trivial, trivial, trivial, trivial, trivial, cs_rfl, ?_⟩
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show k < 2 ^ 64 by omega_arith),
-      Nat.mod_eq_of_lt (show 2 * H.D + 2 < 2 ^ 64 by omega_arith)]
+      Nat.mod_eq_of_lt (show 2 * D + 2 < 2 ^ 64 by omega_arith)]
   have R' : Rep u'.mem F S V (upd W 28 (((u.gpr .x0).setWidth 32).setWidth 64)) := by rw [hm]; exact R1
   have S' : Step F S [] u u' := ⟨hrd, hwr, hsp, hcs, fun r _ => by rw [hv], by
     rw [hm]; exact Frame.write (Frame.refl _ _) (List.mem_cons_self ..) _ (cF F (by decide))⟩
@@ -449,20 +455,14 @@ variable {Hl : Hash} {Gm : Stream} (hH : StreamOK Hl.stream) (hG : StreamOK Gm) 
 
 theorem decBody_eq (privN : String) (privC : Prog isa) :
     decBody f privN privC = .seq (.block (decPrologue ++ privArgs)) (.seq (.call privN privC)
-      (.seq (.block (tabSlot 15)) (.seq (.block lenLoad) (byLen (fun d => decTail (ofLen d) f) lens)))) := rfl
-
-/-- The tail for a digest length, which is all it uses of the hash
-function's shape. -/
-theorem decTail_D {G G' : Hash} (h : G.D = G'.D) (f : Fns) : decTail G f = decTail G' f := by
-  simp only [decTail, decMain, chkK, seedArgs, dbArgs, accLh, scan, tArgs, copyT, decRet, h]
+      (.seq (.block (tabSlot 15)) (.seq (.block lenSlot) (decTail f)))) := rfl
 
 include hH hG in
 /-- After the private-key operation, with the frame's words `W` (our
 arguments in their slots): the table of the label's hash function to its
 slot, its digest length, the check of `k`, and the decoding or the failure. -/
 theorem after_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash x) (hHl : Hs.len = Hl.D)
-    (hHv : Proof.Mgf1.Valid Hs) (hHm : Hs ∈ Proof.Pbkdf2.Md.AArch64.mdHashes)
-    (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = Gm.D)
+    (hHv : Proof.Mgf1.Valid Hs) (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = Gm.D)
     (hGv : Proof.Mgf1.Valid Gs) {L : DLay} (hL : L.Ok) (hP16 : 16 ≤ L.P)
     {g : Reg → BitVec 64} {vv : VReg → BitVec 128} {m₀ : Mem} {W : Nat → BitVec 64} {u3 : State}
     (hS1 : Slots L W) (hcl : Called L g vv m₀ W u3)
@@ -470,50 +470,44 @@ theorem after_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash
     (hDL : m₀.readW (L.tabL + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Hl.stream.D)
     (ok : Table.TabOK Gm f u3.syms) (hm : Table.TabMem Gm u3.syms L.tab m₀)
     (hD : m₀.readW (L.tab + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Gm.D) :
-    WP isa (.seq (.block (tabSlot 15)) (.seq (.block lenLoad) (byLen (fun d => decTail (ofLen d) f) lens))) u3
+    WP isa (.seq (.block (tabSlot 15)) (.seq (.block lenSlot) (decTail f))) u3
       (Fin Hs Gs L g vv m₀) := by
   obtain ⟨-, hzF, -, hzDF, hD0⟩ := sizes hH
   have hD64 : Hl.D ≤ 64 := Nat.le_trans hzDF hzF
   have hk64 := hL.k64
   have hk1024 := hL.k1024
-  have hDl : Hl.stream.D ∈ lens := by
-    show Hl.D ∈ lens
-    rw [← hHl]; exact mem_lens hHm
   have Ly3 := hcl.ctx.lay hL hP16 hcl.rep hS1.scr
-  -- The table of the label's hash function to its slot, and its digest length to `x16`.
+  -- The table of the label's hash function to its slot, and its digest length to its own.
   have TL3 := hcl.ctx.tabL hL hP16 okL hmL hDL
   refine WP.seq (WP.mono (Table.wp_sy (tabSlot_ok (by decide) Ly3 hcl.rep TL3)) fun ua ⟨⟨La, Sa, Ra, x0a⟩, sya⟩ => ?_)
   have TLa := TL3.step Sa sya
   have hDa : ua.mem.readW (L.tabL + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Hl.stream.D :=
     (TLa.mem _ (Frame.refl _ _)).2.1
-  refine WP.seq (WP.mono (Table.wp_sy (lenLoad_ok La Ra (by simp [upd]) TLa.rdD hDa))
-    fun ub ⟨⟨Sb, hmb, h16, x0b⟩, syb⟩ => ?_)
-  have Lb : Lay ub L.Q L.scr := La.congr Sb.sp Sb.wr (by rw [hmb])
-  refine byLen_ok (F := L.Q) (S := L.scr) hDl (by decide) (mem_lens_lt hDl) h16 fun uc Sc hmc syc hgc => ?_
-  rw [decTail_D (G := ofLen Hl.stream.D) (G' := Hl) rfl]
-  have Lc : Lay uc L.Q L.scr := Lb.congr Sc.sp Sc.wr (by rw [hmc])
-  have hmc' : uc.mem = ua.mem := hmc.trans hmb
-  have Rc := hmc' ▸ Ra
-  have x0c : uc.gpr .x0 = u3.gpr .x0 := ((hgc _ (by decide)).trans x0b).trans x0a
-  have Sac := Sa.trans (Sb.trans Sc)
-  have syc' : uc.syms = u3.syms := syc.trans (syb.trans sya)
-  have hS2 : Slots L (upd W 32 L.tabL) :=
-    hS1.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith)]
-  have hk3 : (upd W 32 L.tabL) 21 = BitVec.ofNat 64 L.k.toNat := by
+  refine WP.seq (WP.mono (Table.wp_sy (lenSlot_ok La Ra (by simp [upd]) TLa.rdD hDa))
+    fun uc ⟨⟨Lc, Sb, Rc, x0b⟩, syb⟩ => ?_)
+  have x0c : uc.gpr .x0 = u3.gpr .x0 := x0b.trans x0a
+  have Sac := Sa.trans Sb
+  have syc' : uc.syms = u3.syms := syb.trans sya
+  have h11 : (upd (upd W 32 L.tabL) 11 (BitVec.ofNat 64 Hl.stream.D)) 11 = BitVec.ofNat 64 Hl.D := by
+    simp [upd]; rfl
+  have hS2 : Slots L (upd (upd W 32 L.tabL) 11 (BitVec.ofNat 64 Hl.stream.D)) :=
+    hS1.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith), ifn (by omega_arith)]
+  have hk3 : (upd (upd W 32 L.tabL) 11 (BitVec.ofNat 64 Hl.stream.D)) 21 = BitVec.ofNat 64 L.k.toNat := by
     rw [hS2.k, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   unfold decTail Impl.RsaOaep.AArch64.Mgf1.seqs
-  refine WP.seq (WP.mono (Table.wp_sy (resK_ok (H := Hl) Lc Rc hk3 hk1024 (by omega_arith)))
+  refine WP.seq (WP.mono (Table.wp_sy (resK_ok Lc Rc h11 hk3 hk1024 (by omega_arith)))
     fun u4 ⟨⟨Ly4, S4, R4, x11⟩, sy4⟩ => ?_)
   have hc4 := (hcl.ctx.step hL hP16 Sac fun r h => absurd h List.not_mem_nil).step hL hP16 S4
     fun r h => absurd h List.not_mem_nil
   rw [x0c] at R4
-  generalize hW4 : upd (upd W 32 L.tabL) 28
+  generalize hW4 : upd (upd (upd W 32 L.tabL) 11 (BitVec.ofNat 64 Hl.stream.D)) 28
     (((u3.gpr .x0).setWidth 32).setWidth 64) = W4 at R4
   have hres : ResD (fun o => u3.mem (off L.scr o)) W4 L.k.toNat (privOut L m₀) := by
     rw [← hW4]; exact resD_of hcl.out
   have hS4 : Slots L W4 := hW4 ▸ hS2.of fun j _ _ h3 => by simp only [upd]; rw [ifn (by omega_arith)]
   have hk4 : W4 21 = BitVec.ofNat 64 L.k.toNat := by rw [hS4.k, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have h32 : W4 32 = L.tabL := by rw [← hW4]; simp [upd]
+  have h11' : W4 11 = BitVec.ofNat 64 Hl.D := by rw [← hW4]; simp only [upd] at h11 ⊢; rw [ifn (by decide)]; exact h11
   have O4 := hc4.outAt hL hP16 hS4
   have hws : ∀ r ∈ [L.OUT, L.ML], r = L.OUT ∨ r = L.ML := fun r hr => by simpa using hr
   refine WP.ite _ (eval_nonzero u4 .x11) (fun hb => ?_) (fun hb => ?_)
@@ -535,7 +529,7 @@ theorem after_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash
     have sy : u4.syms = u3.syms := sy4.trans syc'
     have T4 := hc4.tab hL hP16 (sy ▸ ok) (sy ▸ hm) hD
     have TL4 := hc4.tabL hL hP16 (sy ▸ okL) (sy ▸ hmL) hDL
-    refine WP.mono (decMain_ok hH hG hHh hHl hHv hGh hGl hGv TL4 T4 Ly4 R4 h32 hk4 hkD hk1024
+    refine WP.mono (decMain_ok hH hG hHh hHl hHv hGh hGl hGv TL4 T4 Ly4 R4 h32 h11' hk4 hkD hk1024
       (hc4.labAt hL hP16 hS4) O4 hres)
       fun u5 ⟨_, S5, hw5⟩ => ⟨hc4.step hL hP16 S5 hws, ?_⟩
     have hlab := hc4.bytes_ro hL (ro_LAB L)
@@ -545,8 +539,7 @@ theorem after_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash
 
 include hH hG in
 theorem rest_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash x) (hHl : Hs.len = Hl.D)
-    (hHv : Proof.Mgf1.Valid Hs) (hHm : Hs ∈ Proof.Pbkdf2.Md.AArch64.mdHashes)
-    (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = Gm.D)
+    (hHv : Proof.Mgf1.Valid Hs) (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = Gm.D)
     (hGv : Proof.Mgf1.Valid Gs) (pv : PrivImpl) {L : DLay} (hL : L.Ok) (hP : L.P = pv.S + 1)
     {g : Reg → BitVec 64} {vv : VReg → BitVec 128} {m₀ : Mem} {t : State} (hc : Ctx L g vv m₀ t)
     (h9 : t.gpr .x9 = L.Q) (hpw : Prologued L (fun j => word t.mem L.Q (8 * j)))
@@ -555,7 +548,7 @@ theorem rest_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash 
     (ok : Table.TabOK Gm f t.syms) (hm : Table.TabMem Gm t.syms L.tab m₀)
     (hD : m₀.readW (L.tab + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Gm.D) :
     WP isa (.block privArgs) t fun u => WP isa (.seq (.call pv.name pv.code)
-      (.seq (.block (tabSlot 15)) (.seq (.block lenLoad) (byLen (fun d => decTail (ofLen d) f) lens)))) u
+      (.seq (.block (tabSlot 15)) (.seq (.block lenSlot) (decTail f)))) u
         (Fin Hs Gs L g vv m₀) := by
   have hS15 := pv.S15
   have hP16 : 16 ≤ L.P := by omega_arith
@@ -574,7 +567,7 @@ theorem rest_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash 
       by simp [privW, upd], by simp [privW, upd]⟩
   refine WP.seq (WP.mono (Table.wp_sy (priv_call pv hL hP hc2 hr2 R2 hA)) fun u3 ⟨hcl, sy3⟩ => ?_)
   have sy03 : u3.syms = t.syms := sy3.trans (sy2.trans sy1)
-  exact after_ok hH hG hHh hHl hHv hHm hGh hGl hGv hL hP16 hS1 hcl (sy03 ▸ okL) (sy03 ▸ hmL) hDL (sy03 ▸ ok)
+  exact after_ok hH hG hHh hHl hHv hGh hGl hGv hL hP16 hS1 hcl (sy03 ▸ okL) (sy03 ▸ hmL) hDL (sy03 ▸ ok)
     (sy03 ▸ hm) hD
 
 /-! ## The whole function -/
@@ -640,7 +633,7 @@ theorem dec_ok {vs : List MdHash} (hc : Coh vs) (pv : PrivImpl) {s : State}
     rw [WP.block_append_iff]
     refine WP.mono (Table.wp_sy (prologue_ok h)) fun t ⟨⟨hc, h9, hpw⟩, sy⟩ => ?_
     have sy' : t.syms = s.syms := sy
-    refine WP.mono (rest_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf) w₁.mgf.mem
+    refine WP.mono (rest_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf)
       w.mgf.hash w.mgf.len (mgf_valid w.mgf) pv hL rfl hc h9 hpw (sy' ▸ okL) (sy' ▸ hmL) hDL
       (sy' ▸ ok) (sy' ▸ hm) hD) fun u hu => ?_
     refine WP.mono hu fun u' ⟨hc', hw'⟩ mm uu fl => ?_

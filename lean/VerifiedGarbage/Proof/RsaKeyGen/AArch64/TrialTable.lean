@@ -129,6 +129,44 @@ theorem tabConst_ok (s : State) (r : Reg) (W : Nat) :
       exec_movk_x (show 3 < 4 by decide), movk_word]
   exact WP.mono (WP.keep [r] h (by cases r <;> rfl) rfl (by cases r <;> rfl)) fun t ⟨⟨a, b⟩, k⟩ => ⟨a, b, k⟩
 
+/-- `tabStore n`: word `n` of the table to `[x9 + 8 n]`. -/
+theorem tabStore_ok {t : State} {B : Addr} {Z T n : Nat} (hs : Scr t B Z) (h9 : t.gpr .x9 = off B T)
+    (hT : T + 8 * n + 8 ≤ Z) (hn : n < 256) :
+    WP isa (.block (tabStore n)) t fun t' =>
+      t'.mem = t.mem.writeW (off B (T + 8 * n)) (BitVec.ofNat 64 (tabWord n)) ∧ Keep [.x3] t t' := by
+  have hst : InRegions t.wr (off B (T + 8 * n)) 8 := hs.st hT
+  have ho : 8 * n % 8 = 0 ∧ 8 * n < 32768 := ⟨Nat.mul_mod_right _ _, by omega_using [hn]⟩
+  unfold tabStore
+  rw [WP.block_append_iff]
+  refine WP.mono (tabConst_ok t .x3 (tabWord n)) fun a ⟨a3, am, ka⟩ => ?_
+  have a9 : a.gpr .x9 = off B T := (ka.gpr .x9 (by decide)).trans h9
+  have hsa : InRegions a.wr (off B (T + 8 * n)) 8 := by rw [ka.wr]; exact hst
+  refine WP.mono (WP.keep [.x3] (s := a) (Q := fun z => z.mem = a.mem.writeW (off B (T + 8 * n)) (a.gpr .x3))
+    (by brun [a9, ho, hsa]) rfl rfl rfl) fun z ⟨zm, kz⟩ => ⟨by rw [zm, a3, am], (ka.trans kz).mono (by decide)⟩
+
+/-- The first `n` words of the table at `T` (in `x9`). -/
+theorem tabWrites_ok {s : State} {B : Addr} {Z T : Nat} (hs : Scr s B Z) (hT : T + 2048 ≤ Z)
+    (h9 : s.gpr .x9 = off B T) : ∀ n ≤ 256,
+    WP isa (.block ((List.range n).flatMap tabStore)) s fun t =>
+      (∀ i < n, word t.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)) ∧ Outside B T (8 * n) s.mem t.mem ∧
+      Keep [.x3] s t
+  | 0, _ => WP.block_nil ⟨fun i hi => absurd hi (by omega_using []), Outside.refl _ _ _ _, Keep.refl _ _⟩
+  | n + 1, hn => by
+    have hb := hs.nowrap
+    rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
+    refine WP.mono (tabWrites_ok hs hT h9 n (by omega_using [hn])) fun t ⟨hv, ho, k⟩ => ?_
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    refine WP.mono (tabStore_ok (hs.congr k.wr) ((k.gpr .x9 (by decide)).trans h9) (by omega_using [hT, hn]) (by omega_using [hn]))
+      fun t' ⟨hm, k'⟩ => ⟨fun i hi => ?_, ?_, (k.trans k').mono (by decide)⟩
+    · rw [hm]
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
+      · rw [(writeW_outside t.mem B _ (by omega_using [hT, hn, hb])).word (by omega_arith) (by omega_arith)]; exact hv i hi
+      · exact word_writeW_self _ _ _ _
+    · rw [hm]
+      intro x hx
+      rw [writeW_outside t.mem B _ (by omega_using [hT, hn, hb]) x (by omega_using [hx])]
+      exact ho x (by omega_using [hx])
+
 /-- One word. -/
 theorem tabWordStep_ok {s : State} {B : Addr} {Z P i : Nat} (hs : Scr s B Z) (h2 : s.gpr .x2 = off B P)
     (hP : P + 8 * i + 8 ≤ Z) (hi : i < 4) (hM : TabMasks s) :

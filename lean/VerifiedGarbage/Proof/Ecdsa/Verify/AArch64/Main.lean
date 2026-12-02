@@ -89,9 +89,9 @@ open VG.Impl.Ecdsa.Verify.AArch64 (RM' XN W)
 variable {c : Cfg}
 
 theorem vfinish_eq (c : Cfg) : Impl.Ecdsa.Verify.AArch64.Cfg.finish c =
-    ([ld .x3 (c.sl FLAG)] : List Instr) ++ (Spill.restoreCode .x0 Cfg.saved ++
+    ([ld .x3 (c.sl FLAG)] : List Instr) ++ (Cfg.restores ++
       ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr)) := by
-  simp only [Impl.Ecdsa.Verify.AArch64.Cfg.finish, List.append_assoc]; rfl
+  simp only [Impl.Ecdsa.Verify.AArch64.Cfg.finish, List.append_assoc]
 
 /-- The return value and the callee-saved registers. -/
 theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
@@ -105,7 +105,7 @@ theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base
   refine WP.mono (ld_ok hs (d := c.sl FLAG) (by have := hc.n0; omega_arith) (sl_mod8 c FLAG) .x3)
     fun s₁ ⟨e₁, k₁, _⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
-  refine Spill.restore_ok hs₁.x0 (by decide) (by decide) (fun p hp => ?_) (by rw [k₁.mem]; exact hsv)
+  refine restores_ok hs₁.x0 (fun p hp => ?_) (by rw [k₁.mem]; exact hsv)
     fun s₂ R₂ => ?_
   · have := saved_lt p hp
     exact ⟨_, List.mem_append_right _ hs₁.wr, hs₁.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩

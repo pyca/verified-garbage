@@ -2,6 +2,7 @@ module
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.Hash
 
 import VerifiedGarbage.Proof.RsaOaep.AArch64.Args
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Mgf1.Bytes
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -22,7 +23,6 @@ namespace VG.Proof.RsaOaep.AArch64
 
 open VG VG.AArch64 VG.Impl.RsaOaep.AArch64
 open VG.Proof.Mgf1 (ifp ifn)
-open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 
 /-- A region apart from the frame, our working space and the stack below
 the frame. -/
@@ -153,17 +153,19 @@ theorem outLoop_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {
 def fltW (W : Nat → BitVec 64) : BitVec 64 := zM (W 28 ^^^ 2) &&& 2
 
 theorem decRet_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {H : Hash} {ml : Addr} {k : Nat} (hml : W 27 = ml) (hk : W 21 = BitVec.ofNat 64 k)
-    (hD : 2 * H.D + 2 < 4096) (hw : Covers [⟨ml, 8⟩] u.wr) (ha : Apart F S ⟨ml, 8⟩) :
-    WP isa (.block (decRet H)) u fun u' => Lay u' F S ∧ Step F S [⟨ml, 8⟩] u u' ∧ Rep u'.mem F S V W ∧
-      u'.mem.readW ml 64 = (BitVec.ofNat 64 k - BitVec.ofNat 64 (2 * H.D + 2) - W 30) &&& W 31 ∧
+    (R : Rep u.mem F S V W) {D : Nat} (h11 : W 11 = BitVec.ofNat 64 D) {ml : Addr} {k : Nat} (hml : W 27 = ml) (hk : W 21 = BitVec.ofNat 64 k)
+    (hD : 2 * D + 2 ≤ k) (hw : Covers [⟨ml, 8⟩] u.wr) (ha : Apart F S ⟨ml, 8⟩) :
+    WP isa (.block (decRet)) u fun u' => Lay u' F S ∧ Step F S [⟨ml, 8⟩] u u' ∧ Rep u'.mem F S V W ∧
+      u'.mem.readW ml 64 = (BitVec.ofNat 64 (k - 2 * D - 2) - W 30) &&& W 31 ∧
       u'.gpr .x0 = fltW W ||| (W 31 &&& 1) := by
   have h168 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 168) 8 := L.ld (d := 168) (by decide)
   have h216 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 216) 8 := L.ld (d := 216) (by decide)
   have h224 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 224) 8 := L.ld (d := 224) (by decide)
   have h240 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 240) 8 := L.ld (d := 240) (by decide)
   have h248 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 248) 8 := L.ld (d := 248) (by decide)
+  have h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := L.ld (d := 88) (by decide)
   have rk := R.rdK hk
+  have rD := R.rdD h11
   have rml := R.rd8 (d := 216) (k := 27) rfl (by decide) hml
   have rr := R.rd8 (d := 224) (k := 28) rfl (by decide) rfl
   have ri := R.rd8 (d := 240) (k := 30) rfl (by decide) rfl
@@ -172,15 +174,16 @@ theorem decRet_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W
   have w1 : InRegions u.wr (ml + BitVec.ofNat 64 0) 8 := by
     rw [BitVec.add_zero]; exact hw _ _ ⟨_, List.mem_singleton_self _, cm⟩
   have R1 : Rep (u.mem.write (ml + BitVec.ofNat 64 0) 8
-      ((BitVec.ofNat 64 k - BitVec.ofNat 64 (2 * H.D + 2) - W 30) &&& W 31)) F S V W :=
+      ((BitVec.ofNat 64 (k - 2 * D - 2) - W 30) &&& W 31)) F S V W :=
     R.apart L.geo ha (by rw [BitVec.add_zero]; exact Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ cm)
   have rr1 := R1.rd8 (d := 224) (k := 28) rfl (by decide) rfl
   refine WP.mono (Q := fun (u' : State) => u'.mem = u.mem.write (ml + BitVec.ofNat 64 0) 8
-      ((BitVec.ofNat 64 k - BitVec.ofNat 64 (2 * H.D + 2) - W 30) &&& W 31) ∧
+      ((BitVec.ofNat 64 (k - 2 * D - 2) - W 30) &&& W 31) ∧
       u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.sp = u.sp ∧ u'.v = u.v ∧ (∀ r ∈ preserved, r ≠ .x30 → u'.gpr r = u.gpr r) ∧
       u'.gpr .x0 = fltW W ||| (W 31 &&& 1)) ?_ fun u' ⟨hm, hrd, hwr, hsp, hv, hcs, x0⟩ => ?_
-  · oaep_run [decRet, faultBit, isZero, sOk, sK, sIdx, sMl, sR, h168, h216, h224, h240, h248, L.sp, rk, rml, rr, ri,
-      rok, w1, rr1, sbc_one, fltW, hD, show BitVec.setWidth 64 (1 : BitVec 16) <<< 0 = 1 by decide,
+  · oaep_run [decRet, faultBit, isZero, sOk, sK, sIdx, sMl, sR, sH, h88, h168, h216, h224, h240, h248, L.sp, rk, rml, rr, ri,
+      rok, w1, rr1, sbc_one, fltW, rD, BitVec.ofNat_add_ofNat, ← Nat.two_mul,
+      Offset.ofNat_sub_ofNat (show 2 * D ≤ k by omega_arith), Offset.ofNat_sub_ofNat (show 2 ≤ k - 2 * D by omega_arith), show BitVec.setWidth 64 (1 : BitVec 16) <<< 0 = 1 by decide,
       show BitVec.setWidth 64 (2 : BitVec 16) <<< 0 = 2 by decide]
     and_intros <;> first | trivial | exact cs_rfl | exact BitVec.or_comm _ _
   have hf : Frame [⟨ml, 8⟩] u.mem u'.mem := by
@@ -190,7 +193,7 @@ theorem decRet_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W
   · rw [show sScr = 8 * 12 from rfl, R'.fr 12 (by decide), R.fr 12 (by decide)]
   · rw [hm, BitVec.add_zero]
     simpa only [Mem.writeW, Nat.reduceDiv, Nat.reduceMul, BitVec.setWidth_eq] using Mem.readW_writeW_self64 u.mem ml
-      ((BitVec.ofNat 64 k - BitVec.ofNat 64 (2 * H.D + 2) - W 30) &&& W 31)
+      ((BitVec.ofNat 64 (k - 2 * D - 2) - W 30) &&& W 31)
 
 /-! ## Zeros to `out` -/
 

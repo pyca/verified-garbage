@@ -29,7 +29,7 @@ def compressTag (c : Cfg) : List Instr :=
 def compressFinish (c : Cfg) : List Instr :=
   [ld .x3 (c.sl FLAG)] ++ compressTag c ++
   storeBytes c.C.len c.n .x20 1 (c.sl E) ++
-  Cfg.saved.map (fun (r, d) => ld r d) ++
+  Cfg.restores ++
   [.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1]
 
 /-- `setupP`, but in place for up to five words, whose compressions a call of the setup's function

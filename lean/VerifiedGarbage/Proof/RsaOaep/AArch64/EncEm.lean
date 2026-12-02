@@ -23,7 +23,6 @@ namespace VG.Proof.RsaOaep.AArch64
 
 open VG VG.AArch64 VG.Impl.RsaOaep.AArch64
 open VG.Proof.Mgf1 (ifp ifn)
-open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 
 section
 variable {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
@@ -43,49 +42,53 @@ theorem clearEm_ok : WP isa clearEm u fun u' => Lay u' F S ∧ Step F S [] u u' 
     (by decide) x11 x12 x13 []) fun u2 ⟨L2, S2, R2⟩ => ⟨L2, S1.trans S2, R2⟩
 
 /-- The seed (`D` bytes at `sd`, in the slot of `seed`) to `EM + 1`. -/
-theorem copySeed_ok {H : Hash} {sd : Addr} (hsd : W 29 = sd) (hD : 0 < H.D) (hD' : H.D ≤ 64)
-    (hA : ∀ i < H.D, InRegions (u.rd ++ u.wr) (off sd i) 1)
-    (hne : ∀ i < H.D, ∀ j < H.D, off sd i ≠ off S (oEm + 1 + j)) :
-    WP isa (copySeed H) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧
-      Rep u'.mem F S (cpV V (oEm + 1) H.D fun i => u.mem (off sd i)) W := by
+theorem copySeed_ok {D : Nat} (h11 : W 11 = BitVec.ofNat 64 D) {sd : Addr} (hsd : W 29 = sd) (hD : 0 < D) (hD' : D ≤ 64)
+    (hA : ∀ i < D, InRegions (u.rd ++ u.wr) (off sd i) 1)
+    (hne : ∀ i < D, ∀ j < D, off sd i ≠ off S (oEm + 1 + j)) :
+    WP isa (copySeed) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧
+      Rep u'.mem F S (cpV V (oEm + 1) D fun i => u.mem (off sd i)) W := by
   have h96 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 96) 8 := L.ld (d := 96) (by decide)
   have h232 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 232) 8 := L.ld (d := 232) (by decide)
   have hs : u.mem.read (F + BitVec.ofNat 64 96) 8 = S := L.slot
+  have h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := L.ld (d := 88) (by decide)
+  have rD := R.rdD h11
   have rsd := R.rd8 (d := 232) (k := 29) rfl (by decide) hsd
   refine WP.seq (WP.mono (Q := fun (u' : State) => u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.sp = u.sp ∧
       u'.v = u.v ∧ (∀ r ∈ preserved, r ≠ .x30 → u'.gpr r = u.gpr r) ∧ u'.gpr .x11 = sd ∧
-      u'.gpr .x12 = off S (oEm + 1) ∧ u'.gpr .x13 = BitVec.ofNat 64 H.D) ?_
+      u'.gpr .x12 = off S (oEm + 1) ∧ u'.gpr .x13 = BitVec.ofNat 64 D) ?_
     fun u1 ⟨hm, hrd, hwr, hsp, hv, hcs, x11, x12, x13⟩ => ?_)
-  · oaep_run [copySeed, scr, Mgf1.scr, lay, sScr, sSeed, h96, h232, L.sp, hs, rsd,
-      show oEm + 1 < 4096 by decide, imm16 (show H.D < 65536 by omega_arith)]
+  · oaep_run [copySeed, scr, Mgf1.scr, lay, sScr, sSeed, sH, h88, h96, h232, L.sp, hs, rsd, rD,
+      show oEm + 1 < 4096 by decide]
     oaep_fin
   have S1 : Step F S [] u u1 := Step.blk _ hrd hwr hsp hv hcs hm
-  refine WP.mono (copyLoop_ok (L.congr hsp hwr (by rw [hm])) (hm ▸ R) (A := sd) (b := oEm + 1) (n := H.D) hD
+  refine WP.mono (copyLoop_ok (L.congr hsp hwr (by rw [hm])) (hm ▸ R) (A := sd) (b := oEm + 1) (n := D) hD
     (by unfold oEm oRsa; omega_arith) (fun i hi => by rw [hrd, hwr]; exact hA i hi) hne x11 x12 x13 [])
     fun u2 ⟨L2, S2, R2⟩ => ⟨L2, S1.trans S2, by rw [hm] at R2; exact R2⟩
 
 /-- `lHash` (the digest at `scratch + oDig`) to `EM + 1 + D`. -/
-theorem copyLh_ok {H : Hash} (hD : 0 < H.D) (hD' : H.D ≤ 64) :
-    WP isa (copyLh H) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧
-      Rep u'.mem F S (cpV V (oEm + 1 + H.D) H.D fun i => V (oDig + i)) W := by
+theorem copyLh_ok {D : Nat} (h11 : W 11 = BitVec.ofNat 64 D) (hD : 0 < D) (hD' : D ≤ 64) :
+    WP isa (copyLh) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧
+      Rep u'.mem F S (cpV V (oEm + 1 + D) D fun i => V (oDig + i)) W := by
   have h96 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 96) 8 := L.ld (d := 96) (by decide)
+  have h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := L.ld (d := 88) (by decide)
+  have rD := R.rdD h11
   have hs : u.mem.read (F + BitVec.ofNat 64 96) 8 = S := L.slot
   refine WP.seq (WP.mono (Q := fun (u' : State) => u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.sp = u.sp ∧
       u'.v = u.v ∧ (∀ r ∈ preserved, r ≠ .x30 → u'.gpr r = u.gpr r) ∧ u'.gpr .x11 = off S oDig ∧
-      u'.gpr .x12 = off S (oEm + 1 + H.D) ∧ u'.gpr .x13 = BitVec.ofNat 64 H.D) ?_
+      u'.gpr .x12 = off S (oEm + 1 + D) ∧ u'.gpr .x13 = BitVec.ofNat 64 D) ?_
     fun u1 ⟨hm, hrd, hwr, hsp, hv, hcs, x11, x12, x13⟩ => ?_)
-  · oaep_run [copyLh, scr, Mgf1.scr, lay, sScr, h96, L.sp, hs, show oDig < 4096 by decide,
-      show oEm + 1 + H.D < 4096 by unfold oEm; omega_arith, imm16 (show H.D < 65536 by omega_arith)]
+  · oaep_run [copyLh, scr, Mgf1.scr, lay, sScr, sH, h88, h96, L.sp, hs, rD, show oDig < 4096 by decide,
+      show oEm + 1 < 4096 by decide, Offset.add_add]
     oaep_fin
   have S1 : Step F S [] u u1 := Step.blk _ hrd hwr hsp hv hcs hm
   have L1 : Lay u1 F S := L.congr hsp hwr (by rw [hm])
   have c : oRsa = 8192 := rfl
-  have hA : ∀ i < H.D, InRegions (u1.rd ++ u1.wr) (off (off S oDig) i) 1 := fun i hi => by
+  have hA : ∀ i < D, InRegions (u1.rd ++ u1.wr) (off (off S oDig) i) 1 := fun i hi => by
     rw [off_off]; exact L1.sld (by unfold oDig; omega_arith)
-  have hne : ∀ i < H.D, ∀ j < H.D, off (off S oDig) i ≠ off S (oEm + 1 + H.D + j) := fun i hi j hj => by
+  have hne : ∀ i < D, ∀ j < D, off (off S oDig) i ≠ off S (oEm + 1 + D + j) := fun i hi j hj => by
     rw [off_off]; exact Offset.add_ofNat_ne S (by unfold oDig; omega_arith) (by unfold oEm; omega_arith)
       (by unfold oDig oEm; omega_arith)
-  refine WP.mono (copyLoop_ok L1 (hm ▸ R) (A := off S oDig) (b := oEm + 1 + H.D) (n := H.D) hD
+  refine WP.mono (copyLoop_ok L1 (hm ▸ R) (A := off S oDig) (b := oEm + 1 + D) (n := D) hD
     (by unfold oEm; omega_arith) hA hne x11 x12 x13 [])
     fun u2 ⟨L2, S2, R2⟩ => ⟨L2, S1.trans S2, ?_⟩
   refine (congrArg (fun V' => Rep u2.mem F S V' W) (funext fun x => ?_)).mp R2

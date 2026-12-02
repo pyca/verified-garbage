@@ -60,7 +60,7 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
       NafFixed P521Joint.K C base a' P v ∧ NSt P521Joint.K C base 8192 P a' a' ∧ CacheOk P521Joint.K C base a' ∧
         KeepRegs (nafClob P521Joint.K.M.n) a₀ a' ∧ Unch base (winW P521Joint.K ++ cacheW P521Joint.K) a₀.mem a'.mem := by
     intro a₀ a a' ta h₀ hF S ea
-    obtain ⟨_, _, xa, sc, kc, Uc, Mc, Tc, Cc⟩ := cacheTo_ok hL hp S.scr S.mod S.tbl 8 (Nat.le_refl _)
+    obtain ⟨_, _, xa, sc, kc, Uc, Mc, Tc, Cc⟩ := cache_ok hL hp S.scr S.mod S.tbl
     obtain ⟨_, rfl⟩ := Exec.det ea xa
     have U : Unch base (winW P521Joint.K ++ cacheW P521Joint.K) a₀.mem a'.mem := (S.unch.trans Uc).mono fun w hw => by
       simp only [List.mem_append] at hw ⊢

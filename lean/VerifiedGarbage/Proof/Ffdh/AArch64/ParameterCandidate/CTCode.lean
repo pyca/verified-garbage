@@ -1309,6 +1309,9 @@ def WQ (L : WsP) (s : State) : Prop := Ws s L.B L.Z L.w
 theorem residue_ct : RelCT isa (Two WQ) (seqs residue) fun _ _ => True :=
   ws_ct0 (fun L : WsP => L.B) (fun L : WsP => L.Z) (fun L : WsP => L.w) (fun _ _ h => h) (by taint_decide)
 
+theorem firstWrite_ct : RelCT isa (Two WQ) firstWrite fun _ _ => True :=
+  ws_block_ct0 (fun L : WsP => L.B) (fun L : WsP => L.Z) (fun L : WsP => L.w) (fun _ _ h => h) (by taint_decide)
+
 theorem tableWrite_ct : RelCT isa (Two WQ) tableWrite fun _ _ => True := by
   obtain ⟨_, hc⟩ := tabWriteShared_hint
   exact ws_ct0 (fun L : WsP => L.B) (fun L : WsP => L.Z) (fun L : WsP => L.w) (fun _ _ h => h) hc
@@ -1319,15 +1322,15 @@ theorem tableWrite_ct : RelCT isa (Two WQ) tableWrite fun _ _ => True := by
 def fpubOf (L : WsP) : VG.Proof.RsaKeyGen.AArch64.FPub := ⟨L.B, L.Z, L.w, [], 0, 0, 0, [], 0, 0, 0, 0, ⟨false, false, false, none⟩⟩
 
 /-- Before the sieve of the number `a.2` in `aN`. -/
-def SV (a : WsP × Nat) (s : State) : Prop :=
-  Ws s a.1.B a.1.Z a.1.w ∧ slot a.1.w aTab + 2048 ≤ a.1.Z ∧ TabOk s.mem a.1.B a.1.w ∧
+def SV (first : Bool) (a : WsP × Nat) (s : State) : Prop :=
+  Ws s a.1.B a.1.Z a.1.w ∧ slot a.1.w aTab + 2048 ≤ a.1.Z ∧ TabOk first s.mem a.1.B a.1.w ∧
     wv s.mem a.1.B (slot a.1.w aN) a.1.w = a.2
 
 /-- Before word `k` of the table. -/
 def SI (first : Bool) (a : WsP × Nat) (k : Nat) (s : State) : Prop :=
   Ws s a.1.B a.1.Z a.1.w ∧ slot a.1.w aTab + 2048 ≤ a.1.Z ∧ s.gpr .x9 = off a.1.B (slot a.1.w aTab + 8 * k) ∧
     s.gpr .x10 = BitVec.ofNat 64 (sieveWords first a.1.w - k) ∧ s.gpr .x7 = 0 ∧ s.gpr .x8 = mask true ∧
-    TabOk s.mem a.1.B a.1.w ∧ wv s.mem a.1.B (slot a.1.w aN) a.1.w = a.2 ∧ s.gpr .x1 = mask (anyPre a.2 (4 * k))
+    TabOk first s.mem a.1.B a.1.w ∧ wv s.mem a.1.B (slot a.1.w aN) a.1.w = a.2 ∧ s.gpr .x1 = mask (anyPre a.2 (4 * k))
 
 /-- After the loop. -/
 def SIE (a : WsP × Nat) (s : State) : Prop := Ws s a.1.B a.1.Z a.1.w
@@ -1352,7 +1355,8 @@ theorem sieveIter_ok {first : Bool} {a : WsP × Nat} {k : Nat} {s : State}
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega_using [hk, hle, hN.1]
-  refine WP.mono (sieveWord_ok (s₀ := s) hc hT (by omega_using [hk, hle, hN.1]) htab ⟨hw, h7, h8, rfl, Keep.refl _ _⟩
+  refine WP.mono (sieveWord_ok (s₀ := s) hc hT (by omega_using [hk, hle]) hN.1
+    (fun i hi => htab i (Nat.lt_of_lt_of_le hi (sieveWords_tab first a.1.w))) ⟨hw, h7, h8, rfl, Keep.refl _ _⟩
     h9 h1) fun t ⟨hI, h9', h1', h10'⟩ => ⟨?_, fun hlt => ⟨hI.ws, hT, h9', ?_, hI.x7, hI.x8, fun i hi => by
       rw [hI.mem]; exact htab i hi, by rw [hI.mem]; exact hc, h1'⟩, fun _ => hI.ws⟩
   · rw [eval_nonzero, h10']
@@ -1381,7 +1385,8 @@ theorem sieveBody_ct (first : Bool) :
     have hN := (sieveWords_le first p.1.1.w).symm
     have hle : stopN p.1.2 (sieveWords first p.1.1.w) ≤ sieveWords first p.1.1.w := stopN_le _ _
     replace hk : p.2 < stopN p.1.2 (sieveWords first p.1.1.w) := hk
-    exact WP.mono (tlLoad_ok hT (by omega_using [hk, hN, hle]) htab ⟨hw, h7, h8, rfl, Keep.refl _ _⟩ h9) fun t ⟨⟨h17, _, hm⟩, k⟩ =>
+    exact WP.mono (tlLoad_ok hT (Nat.lt_of_lt_of_le hk (Nat.le_trans hle (sieveWords_tab first p.1.1.w))) htab
+      ⟨hw, h7, h8, rfl, Keep.refl _ _⟩ h9 (tabN_le first)) fun t ⟨⟨h17, _, hm⟩, k⟩ =>
       ⟨hw.congr' (rs := []) (fun x _ => by rw [hm]) (by simp) k (by decide), by omega_using [hk, hN, hle], h17,
         (k.gpr .x7 (by decide)).trans h7, (k.gpr .x8 (by decide)).trans h8⟩
   refine two_map (Φ' := TBI) (fun a : (WsP × Nat) × Nat => (fpubOf a.1.1, a.2)) (fun _ _ h => h) ?_
@@ -1392,9 +1397,9 @@ theorem sieveBody_ct (first : Bool) :
   exact two_taint [] (pins_nil₀ _) (by taint_decide)
 
 /-- `sieve_ct`, from its first block's. -/
-theorem sieve_ct' (first : Bool) (hinit : RelCT isa (Two SV)
+theorem sieve_ct' (first : Bool) (hinit : RelCT isa (Two (SV first))
     (.block (ws ++ base aTab .x9 ++ sieveCount first ++ [movi .x1 0, movi .x7 0, .subImm .x .x8 .x7 1]))
-      fun _ _ => True) : RelCT isa (Two SV) (seqs (sieve first)) fun _ _ => True := by
+      fun _ _ => True) : RelCT isa (Two (SV first)) (seqs (sieve first)) fun _ _ => True := by
   rw [sieve_eq]
   simp only [seqs]
   refine RelCT.seq (two_post hinit (Ψ := fun a s => 0 < sieveN first a ∧ SI first a 0 s)
@@ -1403,7 +1408,7 @@ theorem sieve_ct' (first : Bool) (hinit : RelCT isa (Two SV)
         ((two_loop (Φ := SI first) (Ψ := SIE) (sieveN first) (sieveBody_ct first)
           fun _ _ _ hk h => sieveIter_ok hk h).mono (fun _ _ h => h) fun _ _ _ => trivial))
         fun a s ⟨_, hw, hT, h9, h10, h7, h8, htab, hc, h1⟩ =>
-          WP.mono (sieveCall_ok (sieveLoop_ok hw hT htab hc ⟨(sieveWords_le first a.1.w).2, (sieveWords_le first a.1.w).1⟩
+          WP.mono (sieveCall_ok (sieveLoop_ok hw hT (fun i hi => htab i (Nat.lt_of_lt_of_le hi (sieveWords_tab first a.1.w))) hc ⟨(sieveWords_le first a.1.w).2, (sieveWords_le first a.1.w).1⟩
             h9 (by rw [h10, Nat.sub_zero]) h1 h7 h8)) fun _ h => h.1.ws)
       (two_taint [.x0] (pins_ws' (fun a : WsP × Nat => a.1.B) (fun a : WsP × Nat => a.1.Z)
         (fun a : WsP × Nat => a.1.w) fun _ _ h => h) (by taint_decide)))
@@ -1415,7 +1420,7 @@ theorem sieve_ct' (first : Bool) (hinit : RelCT isa (Two SV)
 
 /-- The sieve leaks the same in runs with the same working space and the
 same number in `aN`, which fixes the word it stops at. -/
-theorem sieve_ct (first : Bool) : RelCT isa (Two SV) (seqs (sieve first)) fun _ _ => True := by
+theorem sieve_ct (first : Bool) : RelCT isa (Two (SV first)) (seqs (sieve first)) fun _ _ => True := by
   cases first
   · exact sieve_ct' false (ws_block_ct0 (fun a : WsP × Nat => a.1.B) (fun a : WsP × Nat => a.1.Z)
       (fun a : WsP × Nat => a.1.w) (fun _ _ h => h.1) (by taint_decide))
@@ -1710,12 +1715,12 @@ theorem tests_ct (M : Mont) (R : Kernel) : RelCT isa (Two TQd) (tests M.mm R.run
 
 theorem main_eq (M : Mont) (R : Kernel) : main M.mm R.run = seqs ((phase false ++ shapeP) ++ (residue ++
     ([.block [ldh .x5 fBad], .ite (.zero .x .x5)
-      (seqs ([tableWrite] ++ (sieve true ++ ([.block [ldh .x5 fBad], .ite (.zero .x .x5)
+      (seqs ([firstWrite] ++ (sieve true ++ ([.block [ldh .x5 fBad], .ite (.zero .x .x5)
         (seqs (halveQ ++ ([.block [ldh .x5 fBad], .ite (.zero .x .x5)
-          (seqs (sieve false ++ ([.block [ldh .x5 fBad], .ite (.zero .x .x5)
+          (seqs ([tableWrite] ++ (sieve false ++ ([.block [ldh .x5 fBad], .ite (.zero .x .x5)
             (seqs (shapeP ++ (sieve false ++ ([.block [ldh .x5 fBad],
               .ite (.zero .x .x5) (tests M.mm R.run) (finUsed 2)] : List (Prog isa)))))
-            (finUsed 2)] : List (Prog isa))))
+            (finUsed 2)] : List (Prog isa)))))
           (finUsed 2)] : List (Prog isa))))
         (finUsed 2)] : List (Prog isa)))))
       (finUsed 2)] : List (Prog isa)))) := by
@@ -1743,7 +1748,7 @@ theorem check_ct (T : PP → Mem → Prop) (n : PP → Nat) (v : PP → BitVec 6
       (finStoreF_ct (fun _ _ h => h) 2 (.inr rfl) (by taint_decide) (by taint_decide))
 
 /-- The table, as `check_ct`'s `T`. -/
-abbrev tabOf (p : PP) (m : Mem) : Prop := TabOk m p.B (mW p.bits)
+abbrev tabOf (first : Bool) (p : PP) (m : Mem) : Prop := TabOk first m p.B (mW p.bits)
 
 /-- `main` leaks the same in runs with the same public data. -/
 theorem main_ct (M : Mont) (R : Kernel) : RelCT isa (Two M0) (main M.mm R.run) fun _ _ => True := by
@@ -1763,42 +1768,46 @@ theorem main_ct (M : Mont) (R : Kernel) : RelCT isa (Two M0) (main M.mm R.run) f
     (two_post (two_map PP.ws (fun _ _ h => h.st.ws) residue_ct) fun p s h =>
       WP.mono (stgB_ok h) fun _ h => ⟨h.1, trivial⟩) ?_
   refine check_ct (fun _ _ => True) cOf (fun p => scr1 p.g (cOf p)) ?_
-  -- The table, and the sieve of `p` by its first words.
-  refine ct_app' (a := [tableWrite]) (by simp) (by simp [sieve])
-    (Ψ := fun p t => StgT p (cOf p) (scr1 p.g (cOf p)) t)
-    (two_post (by rw [seqs_one]; exact two_map PP.ws (fun _ _ h => h.1.1.1.st.ws) tableWrite_ct)
-      fun p s h => by rw [seqs_one]; exact WP.mono (stgTab_ok h.1.1) fun _ h => h.1) ?_
-  refine ct_app' (by simp [sieve]) (by simp) (Ψ := fun p t => StgT p (cOf p) (scr2 p.g (mW p.bits) (cOf p)) t)
+  -- The table's first words, and the sieve of `p` by them.
+  refine ct_app' (a := [firstWrite]) (by simp) (by simp [sieve])
+    (Ψ := fun p t => StgT true p (cOf p) (scr1 p.g (cOf p)) t)
+    (two_post (by rw [seqs_one]; exact two_map PP.ws (fun _ _ h => h.1.1.1.st.ws) firstWrite_ct)
+      fun p s h => by rw [seqs_one]; exact WP.mono (stgFirst_ok h.1.1) fun _ h => h.1) ?_
+  refine ct_app' (by simp [sieve]) (by simp) (Ψ := fun p t => StgT true p (cOf p) (scr2 p.g (mW p.bits) (cOf p)) t)
     (two_post (two_map (fun p : PP => (p.ws, cOf p))
       (fun _ _ h => ⟨h.1.1.st.ws, pTab h.1.1.st.dims, h.2, h.1.1.an⟩) (sieve_ct true))
       fun p s h => WP.mono (stgSieve_ok true h) fun _ h => h.1) ?_
-  refine check_ct tabOf cOf (fun p => scr2 p.g (mW p.bits) (cOf p))
-    (two_map id (Φ' := fun p t => StgT p (cOf p) (scr2 p.g (mW p.bits) (cOf p)) t) (fun _ _ h => h.1) ?_)
+  refine check_ct (tabOf true) cOf (fun p => scr2 p.g (mW p.bits) (cOf p))
+    (two_map id (Φ' := fun p t => StgT true p (cOf p) (scr2 p.g (mW p.bits) (cOf p)) t) (fun _ _ h => h.1) ?_)
   -- `q`, rejected at once if it is even.
   refine ct_app' (by simp [halveQ]) (by simp)
-    (Ψ := fun p t => StgT p (cOf p / 2) (scr3 p.g (mW p.bits) (cOf p)) t)
+    (Ψ := fun p t => StgT true p (cOf p / 2) (scr3 p.g (mW p.bits) (cOf p)) t)
     (two_post (two_map PP.ws (fun _ _ h => h.1.1.st.ws) halveQ_ct) fun p s h =>
       WP.mono (stgHalve_ok h) fun _ h => h.1) ?_
-  refine check_ct tabOf (fun p => cOf p / 2) (fun p => scr3 p.g (mW p.bits) (cOf p))
-    (two_map id (Φ' := fun p t => StgT p (cOf p / 2) (scr3 p.g (mW p.bits) (cOf p)) t) (fun _ _ h => h.1) ?_)
-  -- The sieve of `q`.
+  refine check_ct (tabOf true) (fun p => cOf p / 2) (fun p => scr3 p.g (mW p.bits) (cOf p))
+    (two_map id (Φ' := fun p t => StgT true p (cOf p / 2) (scr3 p.g (mW p.bits) (cOf p)) t) (fun _ _ h => h.1) ?_)
+  -- The table, and the sieve of `q`.
+  refine ct_app' (a := [tableWrite]) (by simp) (by simp [sieve])
+    (Ψ := fun p t => StgT false p (cOf p / 2) (scr3 p.g (mW p.bits) (cOf p)) t)
+    (two_post (by rw [seqs_one]; exact two_map PP.ws (fun _ _ h => h.1.1.st.ws) tableWrite_ct)
+      fun p s h => by rw [seqs_one]; exact WP.mono (stgTab_ok h.1) fun _ h => h.1) ?_
   refine ct_app' (by simp [sieve]) (by simp)
-    (Ψ := fun p t => StgT p (cOf p / 2) (scr4 p.g (mW p.bits) (cOf p)) t)
+    (Ψ := fun p t => StgT false p (cOf p / 2) (scr4 p.g (mW p.bits) (cOf p)) t)
     (two_post (two_map (fun p : PP => (p.ws, cOf p / 2))
       (fun _ _ h => ⟨h.1.1.st.ws, pTab h.1.1.st.dims, h.2, h.1.1.an⟩) (sieve_ct false))
       fun p s h => WP.mono (stgSieve_ok false h) fun _ h => h.1) ?_
-  refine check_ct tabOf (fun p => cOf p / 2) (fun p => scr4 p.g (mW p.bits) (cOf p))
-    (two_map id (Φ' := fun p t => StgT p (cOf p / 2) (scr4 p.g (mW p.bits) (cOf p)) t) (fun _ _ h => h.1) ?_)
+  refine check_ct (tabOf false) (fun p => cOf p / 2) (fun p => scr4 p.g (mW p.bits) (cOf p))
+    (two_map id (Φ' := fun p t => StgT false p (cOf p / 2) (scr4 p.g (mW p.bits) (cOf p)) t) (fun _ _ h => h.1) ?_)
   -- `p` again, and its whole sieve.
   refine ct_app' (by simp [shapeP, loadA]) (by simp [sieve])
-    (Ψ := fun p t => StgT p (cOf p) (scr4 p.g (mW p.bits) (cOf p)) t)
+    (Ψ := fun p t => StgT false p (cOf p) (scr4 p.g (mW p.bits) (cOf p)) t)
     (two_post (two_map id (fun _ _ h => ⟨h.1.1.st, h.1.1.len, h.1.1.hl⟩) shapeP_ct) fun p s h =>
       WP.mono (stgShape_ok h) fun _ h => h.1) ?_
-  refine ct_app' (by simp [sieve]) (by simp) (Ψ := fun p t => StgT p (cOf p) (scr5 p.g (mW p.bits) (cOf p)) t)
+  refine ct_app' (by simp [sieve]) (by simp) (Ψ := fun p t => StgT false p (cOf p) (scr5 p.g (mW p.bits) (cOf p)) t)
     (two_post (two_map (fun p : PP => (p.ws, cOf p))
       (fun _ _ h => ⟨h.1.1.st.ws, pTab h.1.1.st.dims, h.2, h.1.1.an⟩) (sieve_ct false))
       fun p s h => WP.mono (stgSieve_ok false h) fun _ h => h.1) ?_
-  refine check_ct tabOf cOf (fun p => scr5 p.g (mW p.bits) (cOf p)) ?_
+  refine check_ct (tabOf false) cOf (fun p => scr5 p.g (mW p.bits) (cOf p)) ?_
   -- The tests.
   exact (tests_ct M R).mono (fun _ _ h => two_mono (fun p t ⟨hg, hz⟩ =>
     ⟨hg.1.1, qOdd_of_shape hg.1.1.st.dims (scr5_zero.mp hz)⟩) h) fun _ _ h => h

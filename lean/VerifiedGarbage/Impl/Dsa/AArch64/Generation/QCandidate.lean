@@ -12,7 +12,7 @@ open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 def qArgs : List Instr :=
   [.ldrSp .x2 0, .ldrSp .x12 sScr, .addImm .x .x12 .x12 oDig, .ldrSp .x9 sLabLen]
 
-def qCandidate (sha1 sha256 : Hash) : Prog isa :=
-  .seq (seedHash sha1 sha256) (.seq (.block qArgs) qShape)
+def qCandidate (sha1 sha256 : Hash) (via : Bool := false) : Prog isa :=
+  .seq (seedHash sha1 sha256 via) (.seq (.block qArgs) qShape)
 
 end VG.Impl.Dsa.AArch64.Generation

@@ -82,41 +82,44 @@ theorem tlEntry_ok {s₀ : State} {B : Addr} {Z w c k j : Nat} (hc : wv s₀.mem
       by rw [h1, hf, hI.mem, hc, trial_decide_beq, trial_mask_or, anyPre_succ], k'⟩
 
 /-- Word `k` of the table at `T` into `x17`, and `x9` to the next. -/
-theorem tlLoad_ok {s₀ : State} {B : Addr} {Z w T k : Nat} (hT : T + 2048 ≤ Z) (hk : k < 256)
-    (htab : ∀ i < 256, word s₀.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)) {t : State}
-    (hI : TLInv s₀ B Z w t) (h9 : t.gpr .x9 = off B (T + 8 * k)) :
+theorem tlLoad_ok {s₀ : State} {B : Addr} {Z w T k N : Nat} (hT : T + 2048 ≤ Z) (hk : k < N)
+    (htab : ∀ i < N, word s₀.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)) {t : State}
+    (hI : TLInv s₀ B Z w t) (h9 : t.gpr .x9 = off B (T + 8 * k)) (hN : N ≤ 256 := by decide) :
     WP isa (.block [ld .x17 .x9, next .x9]) t fun t' =>
       (t'.gpr .x17 = BitVec.ofNat 64 (tabWord k) ∧ t'.gpr .x9 = off B (T + 8 * (k + 1)) ∧ t'.mem = t.mem) ∧
       Keep [.x17, .x9] t t' := by
-  have hld : InRegions (t.rd ++ t.wr) (off B (T + 8 * k)) 8 := hI.ws.scr.ld (by omega_using [hT, hk])
+  have hld : InRegions (t.rd ++ t.wr) (off B (T + 8 * k)) 8 := hI.ws.scr.ld (by omega_using [hT, hk, hN])
   refine WP.keep [.x17, .x9] ?_ (by decide) (by decide) (by decide +kernel)
   brun [h9, hld, hI.mem, htab k hk]
   rw [Nat.mul_succ, Nat.add_assoc]
 
 /-- One word of the table: its four entries, and the count. -/
-theorem tlIter_ok {s₀ : State} {B : Addr} {Z w T c k : Nat} (hc : wv s₀.mem B (slot w aN) w = c)
-    (hT : T + 2048 ≤ Z) (hk : k < 256)
-    (htab : ∀ i < 256, word s₀.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)) {t : State}
-    (hI : TLInv s₀ B Z w t) (h9 : t.gpr .x9 = off B (T + 8 * k)) (hf : t.gpr .x1 = mask (anyPre c (4 * k))) :
+theorem tlIter_ok {s₀ : State} {B : Addr} {Z w T c k N : Nat} (hc : wv s₀.mem B (slot w aN) w = c)
+    (hT : T + 2048 ≤ Z) (hk : k < N)
+    (htab : ∀ i < N, word s₀.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)) {t : State}
+    (hI : TLInv s₀ B Z w t) (h9 : t.gpr .x9 = off B (T + 8 * k)) (hf : t.gpr .x1 = mask (anyPre c (4 * k)))
+    (hN : N ≤ 256 := by decide) :
     WP isa (seqs (([.block [ld .x17 .x9, next .x9]] : List (Prog isa)) ++ trialEntry 0 ++ trialEntry 1 ++
       trialEntry 2 ++ trialEntry 3 ++ ([.block [.subImm .x .x10 .x10 1]] : List (Prog isa)))) t fun t' =>
       (TLInv s₀ B Z w t' ∧ t'.gpr .x9 = off B (T + 8 * (k + 1)) ∧ t'.gpr .x1 = mask (anyPre c (4 * (k + 1)))) ∧
       t'.gpr .x10 = t.gpr .x10 - BitVec.ofNat 64 1 := by
   simp only [List.append_assoc, List.cons_append]
-  refine WP.seq (WP.mono (tlLoad_ok hT hk htab hI h9) fun t₁ ⟨⟨h17₁, h9₁, hm₁⟩, k₁⟩ => ?_)
+  have hk := hk
+  have hk256 : k < 256 := Nat.lt_of_lt_of_le hk hN
+  refine WP.seq (WP.mono (tlLoad_ok hT hk htab hI h9 hN) fun t₁ ⟨⟨h17₁, h9₁, hm₁⟩, k₁⟩ => ?_)
   have hI₁ : TLInv s₀ B Z w t₁ := ⟨hI.ws.congr' (rs := []) (fun x _ => by rw [hm₁]) (by simp) k₁ (by decide),
     (k₁.gpr .x7 (by decide)).trans hI.x7, (k₁.gpr .x8 (by decide)).trans hI.x8, hm₁.trans hI.mem,
     (hI.keep.trans k₁).mono (by decide)⟩
   have hf₁ : t₁.gpr .x1 = mask (anyPre c (4 * k + 0)) := (k₁.gpr .x1 (by decide)).trans hf
   have ne : ∀ j, trialEntry j ≠ [] := fun j => by unfold trialEntry; exact List.cons_ne_nil _ _
-  refine wp_seqs_append (ne 0) (by simp) (WP.mono (tlEntry_ok hc hk (by decide) hI₁ hf₁ h17₁)
+  refine wp_seqs_append (ne 0) (by simp) (WP.mono (tlEntry_ok hc hk256 (by decide) hI₁ hf₁ h17₁)
     fun t₂ ⟨hI₂, hf₂, k₂⟩ => ?_)
   rw [show 4 * k + 0 + 1 = 4 * k + 1 by omega_using []] at hf₂
-  refine wp_seqs_append (ne 1) (by simp) (WP.mono (tlEntry_ok hc hk (by decide) hI₂ hf₂
+  refine wp_seqs_append (ne 1) (by simp) (WP.mono (tlEntry_ok hc hk256 (by decide) hI₂ hf₂
     ((k₂.gpr .x17 (by decide)).trans h17₁)) fun t₃ ⟨hI₃, hf₃, k₃⟩ => ?_)
-  refine wp_seqs_append (ne 2) (by simp) (WP.mono (tlEntry_ok hc hk (by decide) hI₃ (by rw [hf₃])
+  refine wp_seqs_append (ne 2) (by simp) (WP.mono (tlEntry_ok hc hk256 (by decide) hI₃ (by rw [hf₃])
     ((k₃.gpr .x17 (by decide)).trans ((k₂.gpr .x17 (by decide)).trans h17₁))) fun t₄ ⟨hI₄, hf₄, k₄⟩ => ?_)
-  refine wp_seqs_append (ne 3) (by simp) (WP.mono (tlEntry_ok hc hk (by decide) hI₄ (by rw [hf₄])
+  refine wp_seqs_append (ne 3) (by simp) (WP.mono (tlEntry_ok hc hk256 (by decide) hI₄ (by rw [hf₄])
     ((k₄.gpr .x17 (by decide)).trans ((k₃.gpr .x17 (by decide)).trans ((k₂.gpr .x17 (by decide)).trans h17₁))))
     fun t₅ ⟨hI₅, hf₅, k₅⟩ => ?_)
   have k25 := (k₂.trans k₃).trans (k₄.trans k₅)

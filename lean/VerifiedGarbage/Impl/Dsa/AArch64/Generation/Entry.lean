@@ -34,11 +34,12 @@ def entryDerived : List Instr :=
   [movi .x3 0, .strSp .x3 128]
 
 /-- The search for the width in `W 17`. -/
-def dispatch (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) : Prog isa :=
+def dispatch (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) (via : Bool := false) : Prog isa :=
   .seq (.block [.ldrSp .x3 136, .subImm .x .x4 .x3 128])
-    (.ite (.zero .x .x4) (Refill.search G1 G256 gen prime 128 20)
+    (.ite (.zero .x .x4) (Refill.search G1 G256 gen prime 128 20 via)
       (.seq (.block [.subImm .x .x4 .x3 256])
-        (.ite (.zero .x .x4) (Refill.search G1 G256 gen prime 256 32) (Refill.search G1 G256 gen prime 384 32))))
+        (.ite (.zero .x .x4) (Refill.search G1 G256 gen prime 256 32 via)
+          (Refill.search G1 G256 gen prime 384 32 via))))
 
 def abiGprs : List (Reg × Nat) :=
   [⟨.x19, 304⟩, ⟨.x20, 312⟩, ⟨.x21, 320⟩, ⟨.x22, 328⟩, ⟨.x23, 336⟩, ⟨.x24, 344⟩, ⟨.x25, 352⟩, ⟨.x26, 360⟩, ⟨.x27, 368⟩, ⟨.x28, 376⟩]
@@ -55,13 +56,13 @@ def entryRestore : List Instr :=
     (abiGprs.map fun (r, d) => .ldrSp r d) ++ [.ldrSp .x30 296]
 
 def entryBody (G1 G256 : Hash) (gen : Nat → Prog isa)
-    (prime : Nat → Prog isa) : Prog isa :=
+    (prime : Nat → Prog isa) (via : Bool := false) : Prog isa :=
   .seq (.block entrySave)
     (.seq (.block (entryHeader ++ entryDerived))
-      (.seq (dispatch G1 G256 gen prime) (.block entryRestore)))
+      (.seq (dispatch G1 G256 gen prime via) (.block entryRestore)))
 
 def code (G1 G256 : Hash) (gen : Nat → Prog isa)
-    (prime : Nat → Prog isa) : Prog isa :=
-  .frame (.alloc Refill.frameBytes) (entryBody G1 G256 gen prime) (.free Refill.frameBytes)
+    (prime : Nat → Prog isa) (via : Bool := false) : Prog isa :=
+  .frame (.alloc Refill.frameBytes) (entryBody G1 G256 gen prime via) (.free Refill.frameBytes)
 
 end VG.Impl.Dsa.AArch64.Generation

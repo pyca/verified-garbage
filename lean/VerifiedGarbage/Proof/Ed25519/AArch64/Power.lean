@@ -17,7 +17,6 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 section
 /-! Compositional field exponentiation and fixed-count squaring loops. -/
 namespace VG.Proof.Ed25519.AArch64
-open VG.Proof.Ed25519.AArch64.Pairs (loadPairs_ok storePairs_ok)
 variable {large : Bool}
 
 open VG VG.AArch64 VG.Impl.Ed25519.AArch64
@@ -252,34 +251,14 @@ def opSqn (o a : Slot) (n : Nat) (e : Env) : Env := Fun.update e o (sqn (e a) n)
 /-- A slot becomes another one squared `n` times, and multiplied by a third. -/
 def opSqrMul (o a b : Slot) (n : Nat) (e : Env) : Env := Fun.update e o (e b * sqn (e a) n)
 
-theorem loadE_ok {s : State} {base : Addr} (hs : Scr s base large) {o : Nat} (ho : FieldRange o large)
-    {a b c d : Reg} (hd : ([a, b, c, d, .x0] : List Reg).Nodup) :
-    WP isa (.block (loadE o a b c d)) s fun t =>
-      t.gpr a = word s.mem base o ∧ t.gpr b = word s.mem base (o + 8) ∧
-      t.gpr c = word s.mem base (o + 16) ∧ t.gpr d = word s.mem base (o + 24) ∧
-      Keeps [a, b, c, d] s t := by
-  unfold loadE
-  split
-  · next h => exact loadPairs_ok hs ho.1 h hd
-  · exact loads_ok hs ho hd
-
-theorem storeE_ok {s : State} {base : Addr} (hs : Scr s base large) {o : Nat} (ho : FieldRange o large)
-    (a b c d : Reg) :
-    WP isa (.block (storeE o a b c d)) s fun s' =>
-      s' = { s with mem := st4 s.mem base o (s.gpr a) (s.gpr b) (s.gpr c) (s.gpr d) } := by
-  unfold storeE
-  split
-  · next h => exact storePairs_ok hs ho.1 h a b c d
-  · exact stores_ok hs ho a b c d
-
 /-- The words x4–x7, stored. -/
 theorem storeLo {s₀ s : State} {base : Addr} (hs₀ : Scr s₀ base large) (o : Slot) (ho : ISlot o) (k : LKeep base s₀ s)
     (hm : s.mem = s₀.mem) :
-    WP isa (.block (storeE (offset o) .x4 .x5 .x6 .x7)) s fun t => LKeep base s₀ t ∧
+    WP isa (.block (stores (offset o) .x4 .x5 .x6 .x7)) s fun t => LKeep base s₀ t ∧
       env t.mem base = Fun.update (env s₀.mem base) o (toFe (lo s)) := by
   have _hcap := workSize_le large
   have r := slot_rangeWith (large := large) o
-  refine WP.mono (storeE_ok (k.scr hs₀) r _ _ _ _) fun t ht => ?_
+  refine WP.mono (stores_ok (k.scr hs₀) r _ _ _ _) fun t ht => ?_
   subst ht
   have hr := r.2
   have hout : Outside base (offset o) 32 s₀.mem (st4 s.mem base (offset o) (s.gpr .x4) (s.gpr .x5) (s.gpr .x6) (s.gpr .x7)) := by
@@ -306,7 +285,7 @@ theorem sqrTo_ok {s : State} {base : Addr} (hs : Scr s base large) (a : Slot) {n
     WP isa (sqrTo (offset a) n) s fun t =>
       toFe (lo t) = sqn (env s.mem base a) n ∧ mid t = lo t ∧ LKeep base s t ∧ t.mem = s.mem := by
   rw [sqrTo, WP.seq_iff, WP.block_append_iff]
-  refine WP.mono (loadE_ok hs (slot_rangeWith (large := large) a) (by decide)) fun b ⟨b0, b1, b2, b3, kb⟩ => ?_
+  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) a) (by decide)) fun b ⟨b0, b1, b2, b3, kb⟩ => ?_
   refine WP.mono (movzX19_ok b hn) fun c ⟨c19, kc⟩ => ?_
   refine WP.mono (sqrnCall_ok h1 (by omega_using [hn]) c19) fun t ⟨et, mt, kt⟩ => ⟨?_, mt, ?_, ?_⟩
   · rw [et]
@@ -333,11 +312,11 @@ theorem mulTo_op {s : State} {base : Addr} (hs : Scr s base large) (o a : Slot) 
   have r := slot_rangeWith (large := large) o
   have hr := r.2
   rw [mulTo, WP.seq_iff]
-  refine WP.mono (loadE_ok hs (slot_rangeWith (large := large) a) (by decide)) fun b ⟨b0, b1, b2, b3, kb⟩ => ?_
+  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) a) (by decide)) fun b ⟨b0, b1, b2, b3, kb⟩ => ?_
   rw [WP.seq_iff]
   refine WP.mono (mulCall_ok b) fun c ⟨ec, bc, kc⟩ => ?_
   have k : Keeps (.x30 :: clob) s c := (kb.mono (by decide)).trans kc
-  refine WP.mono (storeE_ok (hs.of_keeps k (by decide)) r _ _ _ _) fun t ht => ?_
+  refine WP.mono (stores_ok (hs.of_keeps k (by decide)) r _ _ _ _) fun t ht => ?_
   subst ht
   have hout : Outside base (offset o) 32 s.mem (st4 c.mem base (offset o) (c.gpr .x4) (c.gpr .x5) (c.gpr .x6) (c.gpr .x7)) := by
     rw [← k.mem]; exact st4_outside _ _ (by omega_using [hr, _hcap]) _ _ _ _
@@ -356,7 +335,7 @@ theorem mulC_op {s : State} {base : Addr} (hs : Scr s base large) (o a b : Slot)
       env t.mem base = Fun.update (env s.mem base) o (env s.mem base a * env s.mem base b) ∧
       fe t.mem base (offset o) < 2 ^ 255 + 2 ^ 135 := by
   rw [mulC, WP.seq_iff]
-  refine WP.mono (loadE_ok hs (slot_rangeWith (large := large) b) (by decide)) fun c ⟨c0, c1, c2, c3, kc⟩ => ?_
+  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) b) (by decide)) fun c ⟨c0, c1, c2, c3, kc⟩ => ?_
   refine WP.mono (mulTo_op (hs.of_keeps kc (by decide)) o a) fun t ⟨k, e, h⟩ => ⟨⟨fun r h1 h2 => ?_,
     k.rd.trans kc.rd, k.wr.trans kc.wr, k.sp.trans kc.sp, by rw [← kc.mem]; exact k.mem⟩, ?_, h⟩
   · rw [k.gpr r h1 h2, kc.gpr r (fun h => h1 ((show ∀ q ∈ [Reg.x12, .x13, .x14, .x15], q ∈ clob by decide) r h))]

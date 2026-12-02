@@ -199,6 +199,9 @@ def tabConst (r : Reg) (W : Nat) : List Instr :=
   [.movz .x r (BitVec.ofNat 16 W) 0, .movk .x r (BitVec.ofNat 16 (W / 2 ^ 16)) 1,
     .movk .x r (BitVec.ofNat 16 (W / 2 ^ 32)) 2, .movk .x r (BitVec.ofNat 16 (W / 2 ^ 48)) 3]
 
+/-- Store word `i` of the table at `[x9 + 8 i]`. -/
+def tabStore (i : Nat) : List Instr := tabConst .x3 (tabWord i) ++ ([st .x3 .x9 (8 * i)] : List Instr)
+
 /-- Word `i` of the constant in `x3`, at `[x2 + 8 i]`, the entry before it in the lanes of `x5`. -/
 def tabStep (i : Nat) : List Instr :=
   [.logic .and .x .x6 .x3 .x7, .lsr .x .x3 .x3 4, .add .x .x6 .x6 .x8, .mul .x .x6 .x6 .x10, .lsr .x .x13 .x6 48,

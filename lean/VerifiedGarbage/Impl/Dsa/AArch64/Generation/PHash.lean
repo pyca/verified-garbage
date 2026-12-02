@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.Hash
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.SeedAdd
 public import VerifiedGarbage.Impl.Dsa.AArch64.Random
 public import VerifiedGarbage.Impl.RsaOaep.AArch64
@@ -17,17 +18,17 @@ def hashCopyArgs (len count j : Nat) : List Instr :=
   [.ldrSp .x12 sScr, .addImm .x .x12 .x12 oDig,
    .ldrSp .x2 32, .addImm .x .x2 .x2 ((count - j) * len), movi .x9 len]
 
-def pSeedHash (H : Hash) (len j : Nat) : Prog isa :=
-  .seq (.block (seedInputArgs j)) (.seq (seedAddCall len) (hashLabel H oDig))
+def pSeedHash (H : Hash) (len j : Nat) (via : Bool := false) (a : Nat := 0) : Prog isa :=
+  .seq (.block (seedInputArgs j)) (.seq (seedAddCall len) (hashAt H via a))
 
-def pHashOne (H : Hash) (len count j : Nat) : Prog isa :=
-  .seq (pSeedHash H len j) (.seq (.block (hashCopyArgs len count j)) Random.copyRest)
+def pHashOne (H : Hash) (len count j : Nat) (via : Bool := false) (a : Nat := 0) : Prog isa :=
+  .seq (pSeedHash H len j via a) (.seq (.block (hashCopyArgs len count j)) Random.copyRest)
 
-def pHashPrefix (H : Hash) (len count : Nat) : Nat → Prog isa
-  | 0 => .block []
-  | k + 1 => .seq (pHashPrefix H len count k) (pHashOne H len count k)
+def pHashPrefix (H : Hash) (len count : Nat) : (k : Nat) → (via : Bool := false) → (a : Nat := 0) → Prog isa
+  | 0, _, _ => .block []
+  | k + 1, via, a => .seq (pHashPrefix H len count k via a) (pHashOne H len count k via a)
 
-def pHashes (H : Hash) (len count : Nat) : Prog isa :=
-  pHashPrefix H len count (count + 1)
+def pHashes (H : Hash) (len count : Nat) (via : Bool := false) (a : Nat := 0) : Prog isa :=
+  pHashPrefix H len count (count + 1) via a
 
 end VG.Impl.Dsa.AArch64.Generation

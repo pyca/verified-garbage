@@ -332,9 +332,8 @@ end
 
 After the checks (`encMain_ok`): `EM` written, `DB` masked with MGF1 of the
 seed and the seed with MGF1 of the masked `DB`, then the precomputed public
-operation of it into `out`. The frames, the prologue, the branch on the
-digest length of the label's hash function (the table `hash`), and the
-checks of `k` and the message's length, with zeros to `out` if either fails:
+operation of it into `out`. The frames, the prologue, the digest length of
+the label's hash function (the table `hash`) to its slot, and the checks of `k` and the message's length, with zeros to `out` if either fails:
 `enc_ok`, against the shared contract, whose result is encryption's if `pre`
 holds the values for `n`.
 -/
@@ -364,12 +363,12 @@ theorem encMain_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
     (hGv : Proof.Mgf1.Valid Gs) (c : PdChecked) {L : ELay} (hL : L.Ok) (hP : c.stack ≤ L.P) (hP16 : 16 ≤ L.P)
     (hD : L.D = Hl.D) {g : Reg → BitVec 64} {vv : VReg → BitVec 128} {m₀ : Mem} (hp : PreOk L m₀) {t : State}
     (hc : Ctx L g vv m₀ t) {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem L.Q L.scr V W) (hS : Slots L W)
-    (hk : 2 * Hl.D + 2 + L.ml.toNat ≤ L.k.toNat) (okL : Table.TabOK Hl.stream f t.syms)
+    (h11 : W 11 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + L.ml.toNat ≤ L.k.toNat) (okL : Table.TabOK Hl.stream f t.syms)
     (hmL : Table.TabMem Hl.stream t.syms (tabLW L m₀) m₀)
     (hDL : m₀.readW (tabLW L m₀ + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Hl.stream.D)
     (ok : Table.TabOK Gm f t.syms) (hm : Table.TabMem Gm t.syms (tabW L m₀) m₀)
     (hDm : m₀.readW (tabW L m₀ + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Gm.D) :
-    WP isa (Impl.RsaOaep.AArch64.Precomputed.encMain Hl f c.name c.code) t fun t' => Ctx L g vv m₀ t' ∧
+    WP isa (Impl.RsaOaep.AArch64.Precomputed.encMain f c.name c.code) t fun t' => Ctx L g vv m₀ t' ∧
       (Consistent L m₀ → Spec.Rsa.written t'.mem L.out L.k.toNat ((t'.gpr .x0).setWidth 32)
         (Spec.Rsa.publicOpChecked (Spec.Rsa.bytesAt m₀ L.n L.k.toNat) (Spec.Rsa.bytesAt m₀ L.e L.el.toNat)
           (emOf Gs Hl.D L.k.toNat L.ml.toNat (Spec.Rsa.bytesAt m₀ L.sd Hl.D)
@@ -386,14 +385,14 @@ theorem encMain_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
     ⟨by rw [cSt]; omega_arith, by rw [cSt]; omega_arith, by omega_arith, by omega_arith, by omega_arith⟩
   unfold Impl.RsaOaep.AArch64.Precomputed.encMain seqs seqs seqs seqs seqs seqs
   -- `EM` before masking.
-  refine WP.seq (WP.mono (Table.wp_sy (encEm_ok hH hHh hL hP16 hD hc R hS hk (tabL_of hL hP16 hc hp okL hmL hDL)))
+  refine WP.seq (WP.mono (Table.wp_sy (encEm_ok hH hHh hL hP16 hD hc R hS h11 hk (tabL_of hL hP16 hc hp okL hmL hDL)))
     fun t5 ⟨⟨hc5, V5, R5, E⟩, sy5⟩ => ?_)
   obtain hS5 : Slots L (upd W 32 (tabLW L m₀)) := hS.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith)]
   obtain hk3 : (upd W 32 (tabLW L m₀)) 21 = BitVec.ofNat 64 L.k.toNat := by
     rw [hS5.k, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  obtain h11a : (upd W 32 (tabLW L m₀)) 11 = BitVec.ofNat 64 Hl.D := by simp [upd, h11]
   -- `DB` masked.
-  refine WP.seq (WP.mono (Table.wp_sy (dbArgs_ok (hc5.lay hL hP16 R5 hS5.scr) R5 hk3 (by omega_arith) (by omega_arith)
-      hk1024 []))
+  refine WP.seq (WP.mono (Table.wp_sy (dbArgs_ok (hc5.lay hL hP16 R5 hS5.scr) R5 h11a hk3 (by omega_arith) hk1024 []))
     fun t6 ⟨⟨_, S6, R6⟩, sy6⟩ => ?_)
   obtain hc6 := hc5.step hL hP16 S6 nil_ws
   obtain hS6 : Slots L (mW (upd W 32 (tabLW L m₀)) L.scr 1 Hl.D (1 + Hl.D) (L.k.toNat - Hl.D - 1)) :=
@@ -406,9 +405,12 @@ theorem encMain_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
   obtain hc7 := hc6.step hL hP16 S7 nil_ws
   obtain hS7 : Slots L W7 := hS6.of fun j _ h2 h3 => hW7 j (by unfold nW frameBytes; omega_arith) (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith)
+  obtain h11b : W7 11 = BitVec.ofNat 64 Hl.D :=
+    (hW7 11 (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+      ((mW_eq _ _ _ _ _ _ (by decide)).trans h11a)
   -- The seed masked.
-  refine WP.seq (WP.mono (Table.wp_sy (seedArgs_ok (hc7.lay hL hP16 R7 hS7.scr) R7 (by rw [hS7.k, BitVec.ofNat_toNat,
-    BitVec.setWidth_eq]) (by omega_arith) (by omega_arith) hk1024 [])) fun t8 ⟨⟨_, S8, R8⟩, sy8⟩ => ?_)
+  refine WP.seq (WP.mono (Table.wp_sy (seedArgs_ok (hc7.lay hL hP16 R7 hS7.scr) R7 h11b (by rw [hS7.k, BitVec.ofNat_toNat,
+    BitVec.setWidth_eq]) (by omega_arith) hk1024 [])) fun t8 ⟨⟨_, S8, R8⟩, sy8⟩ => ?_)
   obtain hc8 := hc7.step hL hP16 S8 nil_ws
   obtain hS8 : Slots L (mW W7 L.scr (1 + Hl.D) (L.k.toNat - Hl.D - 1) 1 Hl.D) :=
     hS7.of fun j _ _ h3 => mW_eq _ _ _ _ _ _ (by omega_arith)
@@ -467,40 +469,45 @@ variable {u : State} {F S : Addr} (Ly : Lay u F S) {V : Nat → Byte} {W : Nat �
 include Ly R
 
 /-- `x11` all ones iff `k < 2 hLen + 2`. -/
-theorem chkK_ok {H : Hash} {k : Nat} (hk : W 21 = BitVec.ofNat 64 k) (hk' : k ≤ 1024) (hD : 2 * H.D + 2 < 65536) :
-    WP isa (.block (chkK H)) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧ u'.mem = u.mem ∧
-      u'.gpr .x11 = if 2 * H.D + 2 ≤ k then 0 else BitVec.allOnes 64 := by
+theorem chkK_ok {D : Nat} (h11 : W 11 = BitVec.ofNat 64 D) {k : Nat} (hk : W 21 = BitVec.ofNat 64 k) (hk' : k ≤ 1024) (hD : 2 * D + 2 < 65536) :
+    WP isa (.block chkK) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧ u'.mem = u.mem ∧
+      u'.gpr .x11 = if 2 * D + 2 ≤ k then 0 else BitVec.allOnes 64 := by
+  obtain h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := Ly.ld (d := 88) (by decide)
+  obtain rD := R.rdD h11
   obtain h168 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 168) 8 := Ly.ld (d := 168) (by decide)
   obtain rk := R.rdK hk
   refine WP.mono (Q := fun (u' : State) => u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.sp = u.sp ∧
       u'.v = u.v ∧ (∀ r ∈ preserved, r ≠ .x30 → u'.gpr r = u.gpr r) ∧
-      u'.gpr .x11 = if 2 * H.D + 2 ≤ k then 0 else BitVec.allOnes 64) ?_
+      u'.gpr .x11 = if 2 * D + 2 ≤ k then 0 else BitVec.allOnes 64) ?_
     fun u' ⟨hm, hrd, hwr, hsp, hv, hcs, x11⟩ =>
       ⟨Ly.congr hsp hwr (by rw [hm]), Step.blk _ hrd hwr hsp hv hcs hm, hm, x11⟩
-  oaep_run [chkK, sK, h168, Ly.sp, rk, imm16 hD, sbc_self]
+  oaep_run [chkK, sK, sH, h88, h168, Ly.sp, rk, rD, BitVec.ofNat_add_ofNat, ← Nat.two_mul, sbc_self]
   refine ⟨trivial, trivial, trivial, trivial, trivial, cs_rfl, ?_⟩
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show k < 2 ^ 64 by omega_arith),
-    Nat.mod_eq_of_lt (show 2 * H.D + 2 < 2 ^ 64 by omega_arith)]
+    Nat.mod_eq_of_lt (show 2 * D + 2 < 2 ^ 64 by omega_arith)]
 
 /-- `x11` all ones iff `mLen > k - 2 hLen - 2`. -/
-theorem chkMsg_ok {H : Hash} {k mLen : Nat} (hk : W 21 = BitVec.ofNat 64 k) (hml : W 28 = BitVec.ofNat 64 mLen)
-    (hk' : k ≤ 1024) (hmL : mLen < 2 ^ 64) (hD : 2 * H.D + 2 ≤ k) :
-    WP isa (.block (chkMsg H)) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧ u'.mem = u.mem ∧
-      u'.gpr .x11 = if mLen ≤ k - (2 * H.D + 2) then 0 else BitVec.allOnes 64 := by
+theorem chkMsg_ok {D : Nat} (h11 : W 11 = BitVec.ofNat 64 D) {k mLen : Nat} (hk : W 21 = BitVec.ofNat 64 k) (hml : W 28 = BitVec.ofNat 64 mLen)
+    (hk' : k ≤ 1024) (hmL : mLen < 2 ^ 64) (hD : 2 * D + 2 ≤ k) :
+    WP isa (.block chkMsg) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧ u'.mem = u.mem ∧
+      u'.gpr .x11 = if mLen ≤ k - (2 * D + 2) then 0 else BitVec.allOnes 64 := by
+  obtain h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := Ly.ld (d := 88) (by decide)
+  obtain rD := R.rdD h11
   obtain h168 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 168) 8 := Ly.ld (d := 168) (by decide)
   obtain h224 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 224) 8 := Ly.ld (d := 224) (by decide)
   obtain rk := R.rdK hk
   obtain rml := R.rd8 (d := 224) (k := 28) rfl (by decide) hml
   refine WP.mono (Q := fun (u' : State) => u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.sp = u.sp ∧
       u'.v = u.v ∧ (∀ r ∈ preserved, r ≠ .x30 → u'.gpr r = u.gpr r) ∧
-      u'.gpr .x11 = if mLen ≤ k - (2 * H.D + 2) then 0 else BitVec.allOnes 64) ?_
+      u'.gpr .x11 = if mLen ≤ k - (2 * D + 2) then 0 else BitVec.allOnes 64) ?_
     fun u' ⟨hm, hrd, hwr, hsp, hv, hcs, x11⟩ =>
       ⟨Ly.congr hsp hwr (by rw [hm]), Step.blk _ hrd hwr hsp hv hcs hm, hm, x11⟩
-  oaep_run [chkMsg, sK, sMsgLen, h168, h224, Ly.sp, rk, rml, sbc_self, show 2 * H.D + 2 < 4096 by omega_arith,
-    Offset.ofNat_sub_ofNat hD]
+  oaep_run [chkMsg, sK, sH, sMsgLen, h88, h168, h224, Ly.sp, rk, rD, rml, sbc_self, BitVec.ofNat_add_ofNat,
+    ← Nat.two_mul, Offset.ofNat_sub_ofNat (show 2 * D ≤ k by omega_arith),
+    Offset.ofNat_sub_ofNat (show 2 ≤ k - 2 * D by omega_arith)]
   refine ⟨trivial, trivial, trivial, trivial, trivial, cs_rfl, ?_⟩
-  rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show k - (2 * H.D + 2) < 2 ^ 64 by omega_arith),
-    Nat.mod_eq_of_lt hmL]
+  rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show k - 2 * D - 2 < 2 ^ 64 by omega_arith),
+    Nat.mod_eq_of_lt hmL, Nat.sub_sub]
 
 /-- Zeros to `out`, and 0. -/
 theorem encFail_ok {o : Addr} {k : Nat} (ho : W 19 = o) (hk : W 21 = BitVec.ofNat 64 k) (hk0 : 0 < k)
@@ -530,18 +537,9 @@ theorem out_apart {L : ELay} (hL : L.Ok) (hP : 16 ≤ L.P) : Apart L.Q L.scr L.O
   dS := hL.oS.sub_right hL.ours_scr
   dK := hL.kO.symm.sub_right (Dec.sub_trans (ELay.Ok.ret_low (L := L) hP) ELay.Ok.low_stk)
 
-theorem encBody_eq (main : Nat → Prog isa) :
-    encBodyWith main = .seq (.block encPrologue) (.seq (.block (tabSlot 8)) (.seq (.block lenLoad)
-      (byLen (fun d => encChecks (ofLen d) (main d)) lens))) := rfl
-
-/-- The checks for a digest length, which is all they use of the hash
-function's shape. -/
-theorem encChecks_D {G G' : Hash} (h : G.D = G'.D) (main : Prog isa) : encChecks G main = encChecks G' main := by
-  simp only [encChecks, chkK, chkMsg, h]
-
-theorem encMain_D {G G' : Hash} (h : G.D = G'.D) (f : Fns) (pubN : String) (pubC : Prog isa) :
-    Impl.RsaOaep.AArch64.Precomputed.encMain G f pubN pubC = Impl.RsaOaep.AArch64.Precomputed.encMain G' f pubN pubC := by
-  simp only [Impl.RsaOaep.AArch64.Precomputed.encMain, encEm, copySeed, copyLh, dbArgs, seedArgs, h]
+theorem encBody_eq (main : Prog isa) :
+    encBodyWith main = .seq (.block encPrologue) (.seq (.block (tabSlot 8)) (.seq (.block lenSlot)
+      (encChecks main))) := rfl
 
 /-- A stack argument, as the entry memory has it from the frame's base. -/
 theorem arg_mem (D P : Nat) (s : State) (j : Nat) :
@@ -586,15 +584,14 @@ theorem fail_ok {L : ELay} (hL : L.Ok) (hP : 16 ≤ L.P) {g : Reg → BitVec 64}
 
 include hH hG in
 theorem body_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash x) (hHl : Hs.len = Hl.D)
-    (hHv : Proof.Mgf1.Valid Hs) (hHm : Hs ∈ Proof.Pbkdf2.Md.AArch64.mdHashes)
-    (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = Gm.D)
+    (hHv : Proof.Mgf1.Valid Hs) (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = Gm.D)
     (hGv : Proof.Mgf1.Valid Gs) (c : PdChecked) {P : Nat} (hP : c.stack ≤ P) (hP16 : 16 ≤ P) {ts : List FnTable}
     {s : State} (h : (encSpec ts P).pre s) (hHa : Spec.MdHashTable.hashAt 64 s.mem (stackArg s 8) = some Hs)
     (okL : Table.TabOK Hl.stream f s.syms) (hmL : Table.TabMem Hl.stream s.syms (stackArg s 8) s.mem)
     (hDL : s.mem.readW (stackArg s 8 + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Hl.stream.D)
     (ok : Table.TabOK Gm f s.syms) (hm : Table.TabMem Gm s.syms (stackArg s 9) s.mem)
     (hDm : s.mem.readW (stackArg s 9 + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 Gm.D) :
-    WP isa (encBodyWith fun d => Impl.RsaOaep.AArch64.Precomputed.encMain (ofLen d) f c.name c.code) (entered s)
+    WP isa (encBodyWith (Impl.RsaOaep.AArch64.Precomputed.encMain f c.name c.code)) (entered s)
       fun u => Ctx (lay Hs.len P s) s.gpr s.v s.mem u ∧ (Consistent (lay Hs.len P s) s.mem →
       Spec.Rsa.written u.mem (lay Hs.len P s).out (lay Hs.len P s).k.toNat ((u.gpr .x0).setWidth 32)
         (Spec.RsaOaep.encrypt Hs Gs (Spec.Rsa.bytesAt s.mem (lay Hs.len P s).n (lay Hs.len P s).k.toNat)
@@ -609,9 +606,6 @@ theorem body_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash 
   have hk1024 := hL.k1024
   have hk64 := hL.k64
   obtain hp := prologue_ok h hHa
-  obtain hDl : Hl.stream.D ∈ lens := by
-    show Hl.D ∈ lens
-    rw [← hHl]; exact mem_lens hHm
   obtain e9 := tabW_lay Hs.len P s
   obtain e8 := tabLW_lay Hs.len P s
   obtain ⟨L, hLL⟩ : ∃ L, lay Hs.len P s = L := ⟨_, rfl⟩
@@ -634,27 +628,25 @@ theorem body_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash 
   refine WP.seq (WP.mono (Table.wp_sy hp) fun t ⟨⟨hc, _, hS⟩, sy⟩ => ?_)
   obtain R : Rep t.mem L.Q L.scr (fun o => t.mem (off L.scr o)) (fun j => word t.mem L.Q (8 * j)) :=
     ⟨fun _ _ => rfl, fun _ _ => rfl⟩
-  -- The address of the table of the label's hash function to its slot, and its digest length to `x16`.
+  -- The address of the table of the label's hash function to its slot, and its digest length to its own.
   obtain TL := tabL_of hL hP16 hc hpo (sy ▸ okL) (sy ▸ hmL) hDL
   refine WP.seq (WP.mono (Table.wp_sy (tabSlot_ok (by decide) (hc.lay hL hP16 R hS.scr) R TL))
     fun ta ⟨⟨La, Sa, Ra, _⟩, sya⟩ => ?_)
   obtain TLa := TL.step Sa sya
-  refine WP.seq (WP.mono (Table.wp_sy (lenLoad_ok La Ra (by simp [upd]) TLa.rdD (TLa.mem _ (Frame.refl _ _)).2.1))
-    fun tb ⟨⟨Sb, hmb, h16, _⟩, syb⟩ => ?_)
-  refine byLen_ok (F := L.Q) (S := L.scr) hDl (by decide) (mem_lens_lt hDl) h16 fun t₀ Sc hmc syc _ => ?_
-  show WP isa (encChecks (ofLen Hl.stream.D) (Impl.RsaOaep.AArch64.Precomputed.encMain (ofLen Hl.stream.D) f c.name
-    c.code)) t₀ _
-  rw [encChecks_D (G := ofLen Hl.stream.D) (G' := Hl) rfl, encMain_D (G := ofLen Hl.stream.D) (G' := Hl) rfl]
+  refine WP.seq (WP.mono (Table.wp_sy (lenSlot_ok La Ra (by simp [upd]) TLa.rdD (TLa.mem _ (Frame.refl _ _)).2.1))
+    fun t₀ ⟨⟨_, Sb, R₀, _⟩, syb⟩ => ?_)
   unfold encChecks seqs seqs
-  obtain hc₀ := ((hc.step hL hP16 Sa nil_ws).step hL hP16 Sb nil_ws).step hL hP16 Sc nil_ws
-  obtain R₀ : Rep t₀.mem L.Q L.scr (fun o => t.mem (off L.scr o)) (upd (fun j => word t.mem L.Q (8 * j)) 32 (tabLW L s.mem)) :=
-    (hmc.trans hmb) ▸ Ra
-  obtain hS₀ : Slots L (upd (fun j => word t.mem L.Q (8 * j)) 32 (tabLW L s.mem)) :=
-    hS.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith)]
-  obtain sy₀ : t₀.syms = s.syms := syc.trans (syb.trans (sya.trans sy))
-  obtain hk3 : (upd (fun j => word t.mem L.Q (8 * j)) 32 (tabLW L s.mem)) 21 = BitVec.ofNat 64 L.k.toNat :=
+  obtain hc₀ := (hc.step hL hP16 Sa nil_ws).step hL hP16 Sb nil_ws
+  obtain h11 : upd (upd (fun j => word t.mem L.Q (8 * j)) 32 (tabLW L s.mem)) 11 (BitVec.ofNat 64 Hl.stream.D) 11 =
+      BitVec.ofNat 64 Hl.D := by simp [upd]; rfl
+  obtain hS₀ : Slots L (upd (upd (fun j => word t.mem L.Q (8 * j)) 32 (tabLW L s.mem)) 11
+      (BitVec.ofNat 64 Hl.stream.D)) :=
+    hS.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith), ifn (by omega_arith)]
+  obtain sy₀ : t₀.syms = s.syms := syb.trans (sya.trans sy)
+  obtain hk3 : (upd (upd (fun j => word t.mem L.Q (8 * j)) 32 (tabLW L s.mem)) 11 (BitVec.ofNat 64 Hl.stream.D)) 21 =
+      BitVec.ofNat 64 L.k.toNat :=
     hS₀.k.trans (by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq])
-  refine WP.seq (WP.mono (Table.wp_sy (chkK_ok (H := Hl) (hc₀.lay hL hP16 R₀ hS₀.scr) R₀ hk3 hk1024 (by omega_arith)))
+  refine WP.seq (WP.mono (Table.wp_sy (chkK_ok (hc₀.lay hL hP16 R₀ hS₀.scr) R₀ h11 hk3 hk1024 (by omega_arith)))
     fun t1 ⟨⟨_, S1, hm1, x11⟩, sy1⟩ => ?_)
   obtain hc1 := hc₀.step hL hP16 S1 nil_ws
   obtain R1 := hm1 ▸ R₀
@@ -665,7 +657,7 @@ theorem body_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash 
     rw [enone (by omega_arith)]; exact hw
   · have hkD : 2 * Hl.D + 2 ≤ L.k.toNat := by
       by_contra hc'; rw [x11, ifn (by omega_arith)] at hb; exact absurd hb (by decide)
-    refine WP.seq (WP.mono (Table.wp_sy (chkMsg_ok (H := Hl) (hc1.lay hL hP16 R1 hS₀.scr) R1 hk3
+    refine WP.seq (WP.mono (Table.wp_sy (chkMsg_ok (hc1.lay hL hP16 R1 hS₀.scr) R1 h11 hk3
       (hS₀.ml.trans (by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq])) hk1024 L.ml.isLt hkD))
       fun t2 ⟨⟨_, S2, hm2, x11'⟩, sy2⟩ => ?_)
     obtain hc2 := hc1.step hL hP16 S2 nil_ws
@@ -678,7 +670,7 @@ theorem body_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash 
     · have hmk : L.ml.toNat ≤ L.k.toNat - (2 * Hl.D + 2) := by
         by_contra hc'; rw [x11', ifn (by omega_arith)] at hb'; exact absurd hb' (by decide)
       obtain sy' : t2.syms = s.syms := sy2.trans (sy1.trans sy₀)
-      refine WP.mono (encMain_ok hH hG hHh hHl hHv hGh hGl hGv c hL hP hP16 hLD hpo hc2 R2 hS₀ (by omega_arith)
+      refine WP.mono (encMain_ok hH hG hHh hHl hHv hGh hGl hGv c hL hP hP16 hLD hpo hc2 R2 hS₀ h11 (by omega_arith)
           (sy' ▸ okL) (sy' ▸ hmL) hDL (sy' ▸ ok) (sy' ▸ hm) hDm)
         fun u ⟨hcu, hw⟩ => ⟨hcu, fun hq => ?_⟩
       rw [encrypt_some hsB (by rw [hnB, hmB]; omega_arith), hnB, hmB, hHl]
@@ -734,9 +726,9 @@ theorem enc_ok {vs : List MdHash} (hc : Coh vs) (c : PdChecked) {P : Nat} (hP : 
     rw [BitVec.toNat_sub_of_le (by show 16 ≤ s.sp.toNat; omega_arith)]
     show 272 ≤ s.sp.toNat - 16
     omega_arith
-  · show WP isa (encBodyWith fun d => Impl.RsaOaep.AArch64.Precomputed.encMain (ofLen d) (fnsOf vs) c.name c.code)
+  · show WP isa (encBodyWith (Impl.RsaOaep.AArch64.Precomputed.encMain (fnsOf vs) c.name c.code))
       (entered s) _
-    refine WP.mono (body_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf) w₁.mgf.mem
+    refine WP.mono (body_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf)
       w.mgf.hash w.mgf.len (mgf_valid w.mgf) c hP hP16 h hHa okL hmL hDL ok hm hDm)
       fun u' ⟨hc', hw'⟩ mm uu fl => ?_
     obtain hsp' : (freed frameBytes u').sp = (lay w₁.mgf.G.len P s).Q + BitVec.ofNat 64 272 := by

@@ -78,10 +78,10 @@ def refillGenerator (gen : Nat → Prog isa) (pLen : Nat) : Prog isa :=
 
 /-- One seed, at `W 1`, with its witnesses and its generator's candidates
 read from `rand` from `W 16` on. -/
-def refillAttempt (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) (pLen qLen : Nat) :
-    Prog isa :=
-  .seq (.seq (.block (seedArguments qLen)) (subgroup G1 G256 prime qLen))
-    (onSuccess (.seq (primeSearch G1 G256 prime pLen qLen) (onSuccess (refillGenerator gen pLen))))
+def refillAttempt (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) (pLen qLen : Nat)
+    (via : Bool := false) : Prog isa :=
+  .seq (.seq (.block (seedArguments qLen)) (subgroup G1 G256 prime qLen via))
+    (onSuccess (.seq (primeSearch G1 G256 prime pLen qLen via) (onSuccess (refillGenerator gen pLen))))
 
 /-- The start of an iteration: the seed's start, `W 16`, in `x0` and
 `ctl 3`, and the seeds left in `x3`. -/
@@ -112,9 +112,9 @@ def iteration (attempt : Prog isa) (qLen : Nat) : Prog isa := seqs [
   .block tapeStatus]
 
 /-- The controller: seeds until one is not rejected. -/
-def controller (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) (pLen qLen : Nat) :
-    Prog isa :=
-  .loop (iteration (refillAttempt G1 G256 gen prime pLen qLen) qLen) (.zero .x .x0)
+def controller (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) (pLen qLen : Nat)
+    (via : Bool := false) : Prog isa :=
+  .loop (iteration (refillAttempt G1 G256 gen prime pLen qLen via) qLen) (.zero .x .x0)
 
 /-- A seed that ran out: the octets left from its start in `x10`, the
 budget (`Spec.Dsa.parameterEntropy`) in `x11`, and `x12` zero exactly when
@@ -168,7 +168,8 @@ def finish (pLen : Nat) : Prog isa := seqs [results pLen, finishOutput, .block [
 def widthHeader (qLen : Nat) : List Instr := [movi .x3 qLen, .strSp .x3 144, .strSp .x3 208]
 
 /-- The search for one width, from the entry's words. -/
-def search (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) (pLen qLen : Nat) : Prog isa :=
-  seqs [.block (widthHeader qLen), controller G1 G256 gen prime pLen qLen, finish pLen]
+def search (G1 G256 : Hash) (gen : Nat → Prog isa) (prime : Nat → Prog isa) (pLen qLen : Nat)
+    (via : Bool := false) : Prog isa :=
+  seqs [.block (widthHeader qLen), controller G1 G256 gen prime pLen qLen via, finish pLen]
 
 end VG.Impl.Dsa.AArch64.Generation.Refill

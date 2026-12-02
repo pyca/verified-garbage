@@ -123,6 +123,24 @@ theorem stOff_ok {s : State} {base : Addr} {size src p o n : Nat}
       rw [← k₂.mem]
       exact O₂.mono (by omega_using []) (by omega_using [])
 
+/-- The entry's index `a - 1`, from the counter `9 - a`. -/
+theorem cacheIndex_ok {s : State} {base : Addr} {a : Nat} (h0 : s.gpr .x0 = base)
+    (h19 : s.gpr .x19 = BitVec.ofNat 64 (9 - a)) (ha1 : 1 ≤ a) (ha8 : a ≤ 8) :
+    WP isa (.block [.movz .x .x2 8 0, .sub .x .x2 .x2 .x19]) s fun t =>
+      t.gpr .x0 = base ∧ t.gpr .x2 = BitVec.ofNat 64 (a - 1) ∧ Keeps [.x2] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
+    BitVec.setWidth_eq, Size.bits, show 16 * 0 < 64 from by decide,
+    ite_true, ite_false, reduceCtorEq, h0, h19, Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩⟩
+  · have h : 1 ≤ a ∧ a ≤ 8 := ⟨ha1, ha8⟩
+    clear h19
+    obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl :
+      a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7 ∨ a = 8 := by omega_arith
+    all_goals decide
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_write, hr, ite_false]
+
 /-- The cache's entry `a` (in `x2`, `1 … 8`), at `x16`: `x2 = a - 1`. -/
 theorem cacheAddr_ok {s : State} {base : Addr} {a c : Nat}
     (h0 : s.gpr .x0 = base) (h2 : s.gpr .x2 = BitVec.ofNat 64 a) (ha : 1 ≤ a) (hc : c < 65536) :

@@ -7,7 +7,6 @@ import VerifiedGarbage.Proof.RsaOaep.AArch64.LabelT
 import VerifiedGarbage.Proof.RsaOaep.AArch64.LabelTCT
 import VerifiedGarbage.Proof.RsaOaep.AArch64.MgfCT
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.MgfTCT
-import VerifiedGarbage.Proof.RsaOaep.AArch64.TaintImm
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.EncMain
 import VerifiedGarbage.Proof.RsaOaep.AArch64.EncEm
 import VerifiedGarbage.Proof.RsaOaep.AArch64.Args
@@ -24,7 +23,6 @@ meta import VerifiedGarbage.Proof.RsaOaep.AArch64.LabelT
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.LabelTCT
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.MgfCT
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.MgfTCT
-meta import VerifiedGarbage.Proof.RsaOaep.AArch64.TaintImm
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.EncMain
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.EncEm
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.Args
@@ -213,39 +211,44 @@ theorem clearE_pin :
   oaep_fin
 
 include R in
-theorem seedE_pin {H : Hash} {sd : Addr} (hsd : W 29 = sd) (hD' : H.D ≤ 64) :
+theorem seedE_pin {D : Nat} (h11 : W 11 = BitVec.ofNat 64 D) {sd : Addr} (hsd : W 29 = sd) :
     WP isa (.block (([.ldrSp .x11 sSeed] : List Instr) ++ scr .x12 (oEm + 1) ++
-      ([.movz .x .x13 (BitVec.ofNat 16 H.D) 0] : List Instr))) u fun u' => u'.sp = u.sp ∧
+      ([.ldrSp .x13 sH] : List Instr))) u fun u' => u'.sp = u.sp ∧
       ∀ r ∈ [Reg.x11, .x12, .x13], u'.gpr r =
-        ([(Reg.x11, sd), (.x12, off S (oEm + 1)), (.x13, BitVec.ofNat 64 H.D)].lookup r).getD 0 := by
+        ([(Reg.x11, sd), (.x12, off S (oEm + 1)), (.x13, BitVec.ofNat 64 D)].lookup r).getD 0 := by
   have h96 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 96) 8 := L.ld (d := 96) (by decide)
   have h232 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 232) 8 := L.ld (d := 232) (by decide)
   have hs : u.mem.read (F + BitVec.ofNat 64 96) 8 = S := L.slot
+  have h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := L.ld (d := 88) (by decide)
+  have rD := R.rdD h11
   have rsd := R.rd8 (d := 232) (k := 29) rfl (by decide) hsd
   refine WP.mono (Q := fun (u' : State) => u'.sp = u.sp ∧ u'.gpr .x11 = sd ∧
-      u'.gpr .x12 = off S (oEm + 1) ∧ u'.gpr .x13 = BitVec.ofNat 64 H.D) ?_
+      u'.gpr .x12 = off S (oEm + 1) ∧ u'.gpr .x13 = BitVec.ofNat 64 D) ?_
     fun u' ⟨hs, x11, x12, x13⟩ => pin_list [(Reg.x11, sd), (.x12, off S (oEm + 1)),
-      (.x13, BitVec.ofNat 64 H.D)] hs (by
+      (.x13, BitVec.ofNat 64 D)] hs (by
         simp only [List.mem_cons, List.not_mem_nil, or_false]
         rintro p (rfl | rfl | rfl) <;> with_reducible assumption)
-  oaep_run [scr, Mgf1.scr, Impl.RsaOaep.AArch64.lay, sScr, sSeed, h96, h232, L.sp, hs, rsd,
-    show oEm + 1 < 4096 by decide, imm16 (show H.D < 65536 by omega_using [hD'])]
+  oaep_run [scr, Mgf1.scr, Impl.RsaOaep.AArch64.lay, sScr, sSeed, sH, h88, h96, h232, L.sp, hs, rsd, rD,
+    show oEm + 1 < 4096 by decide]
 
-theorem lhE_pin {H : Hash} (hD' : H.D ≤ 64) :
-    WP isa (.block (scr .x11 oDig ++ scr .x12 (oEm + 1 + H.D) ++
-      ([.movz .x .x13 (BitVec.ofNat 16 H.D) 0] : List Instr))) u fun u' => u'.sp = u.sp ∧
+include R in
+theorem lhE_pin {D : Nat} (h11 : W 11 = BitVec.ofNat 64 D) :
+    WP isa (.block (([.ldrSp .x13 sH] : List Instr) ++ scr .x11 oDig ++ scr .x12 (oEm + 1) ++
+      ([.add .x .x12 .x12 .x13] : List Instr))) u fun u' => u'.sp = u.sp ∧
       ∀ r ∈ [Reg.x11, .x12, .x13], u'.gpr r =
-        ([(Reg.x11, off S oDig), (.x12, off S (oEm + 1 + H.D)), (.x13, BitVec.ofNat 64 H.D)].lookup r).getD 0 := by
+        ([(Reg.x11, off S oDig), (.x12, off S (oEm + 1 + D)), (.x13, BitVec.ofNat 64 D)].lookup r).getD 0 := by
   have h96 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 96) 8 := L.ld (d := 96) (by decide)
+  have h88 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 88) 8 := L.ld (d := 88) (by decide)
+  have rD := R.rdD h11
   have hs : u.mem.read (F + BitVec.ofNat 64 96) 8 = S := L.slot
   refine WP.mono (Q := fun (u' : State) => u'.sp = u.sp ∧ u'.gpr .x11 = off S oDig ∧
-      u'.gpr .x12 = off S (oEm + 1 + H.D) ∧ u'.gpr .x13 = BitVec.ofNat 64 H.D) ?_
-    fun u' ⟨hs, x11, x12, x13⟩ => pin_list [(Reg.x11, off S oDig), (.x12, off S (oEm + 1 + H.D)),
-      (.x13, BitVec.ofNat 64 H.D)] hs (by
+      u'.gpr .x12 = off S (oEm + 1 + D) ∧ u'.gpr .x13 = BitVec.ofNat 64 D) ?_
+    fun u' ⟨hs, x11, x12, x13⟩ => pin_list [(Reg.x11, off S oDig), (.x12, off S (oEm + 1 + D)),
+      (.x13, BitVec.ofNat 64 D)] hs (by
         simp only [List.mem_cons, List.not_mem_nil, or_false]
         rintro p (rfl | rfl | rfl) <;> with_reducible assumption)
-  oaep_run [scr, Mgf1.scr, Impl.RsaOaep.AArch64.lay, sScr, h96, L.sp, hs, show oDig < 4096 by decide,
-    show oEm + 1 + H.D < 4096 by unfold oEm; omega_using [hD'], imm16 (show H.D < 65536 by omega_using [hD'])]
+  oaep_run [scr, Mgf1.scr, Impl.RsaOaep.AArch64.lay, sScr, sH, h88, h96, L.sp, hs, rD,
+    show oDig < 4096 by decide, show oEm + 1 < 4096 by decide, Offset.add_add]
 
 include R in
 theorem msgE_pin {k mLen : Nat} {msg : Addr} (hk : W 21 = BitVec.ofNat 64 k) (hml : W 28 = BitVec.ofNat 64 mLen)
@@ -353,9 +356,9 @@ theorem encMain_tr {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
     {P : Nat} {e : Env} (hL : e.L.Ok) (hP : c.stack ≤ e.L.P) (hP16 : 16 ≤ e.L.P) (hD : e.L.D = Hl.D)
     (q₁ : PreOk e.L e.m₁) (q₂ : PreOk e.L e.m₂) (hk : 2 * Hl.D + 2 + e.L.ml.toNat ≤ e.L.k.toNat)
     {p ai au af pL aiL auL afL : Addr} :
-    RelCT isa (PW P e fun _ t => Table.TabX Gm f (arg 9) e.L.Q e.L.scr p ai au af t ∧
+    RelCT isa (PW P e fun W t => (Table.TabX Gm f (arg 9) e.L.Q e.L.scr p ai au af t ∧ W 11 = BitVec.ofNat 64 Hl.D) ∧
         Table.TabX Hl.stream f (arg 8) e.L.Q e.L.scr pL aiL auL afL t)
-      (Impl.RsaOaep.AArch64.Precomputed.encMain Hl f c.name c.code) fun _ _ => True := by
+      (Impl.RsaOaep.AArch64.Precomputed.encMain f c.name c.code) fun _ _ => True := by
   obtain ⟨-, hzF, -, hzDF, hD0⟩ := sizes hH
   obtain hD64 : Hl.D ≤ 64 := Nat.le_trans hzDF hzF
   replace hD0 : 0 < Hl.D := hD0
@@ -387,7 +390,8 @@ theorem encMain_tr {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
       R ∈ [e.L.N, e.L.E, e.L.LAB, e.L.MSG, e.L.SD] ++ e.L.X ++ [e.L.ARGS] →
       ∀ {a : Addr} {n : Nat}, R.Contains a n → InRegions (u.rd ++ u.wr) a n := fun hcu hR _ _ h3 =>
     ⟨_, List.mem_append_left _ (by rw [hcu.rd]; exact hR), h3⟩
-  let TX : (Nat → BitVec 64) → State → Prop := fun _ t => Table.TabX Gm f (arg 9) e.L.Q e.L.scr p ai au af t
+  let TX : (Nat → BitVec 64) → State → Prop := fun W t =>
+    Table.TabX Gm f (arg 9) e.L.Q e.L.scr p ai au af t ∧ W 11 = BitVec.ofNat 64 Hl.D
   let TX2 : (Nat → BitVec 64) → State → Prop := fun W t => TX W t ∧
     Table.TabX Hl.stream f (arg 8) e.L.Q e.L.scr pL aiL auL afL t
   simp only [Impl.RsaOaep.AArch64.Precomputed.encMain, encEm, seqs]
@@ -396,24 +400,24 @@ theorem encMain_tr {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
       (fun r => ([(Reg.x11, off e.L.scr oEm), (.x12, BitVec.ofNat 64 128), (.x13, BitVec.ofNat 64 0)].lookup r).getD 0)
       (by taint_decide) (by taint_decide) fun _ _ _ _ _ _ _ _ hc R hS _ => clearE_pin (ly hc R hS))
     fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (clearEm_ok (ly hc R hS) R))
-      fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS ⟨hx.1.step Su sy, hx.2.step Su sy⟩) ?_) ?_
+      fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS ⟨⟨hx.1.1.step Su sy, hx.1.2⟩, hx.2.step Su sy⟩) ?_) ?_
   -- The seed.
   · refine RelCT.seq (pw_wp (X' := TX2) (pw_seq_tr [.x11, .x12, .x13]
         (fun r => ([(Reg.x11, e.L.sd), (.x12, off e.L.scr (oEm + 1)), (.x13, BitVec.ofNat 64 Hl.D)].lookup r).getD 0)
-        (check_of_zImm (τ := Taint.ofRegs []) (c' := .block (([.ldrSp .x11 sSeed] : List Instr) ++
-          scr .x12 (oEm + 1) ++ ([.movz .x .x13 (BitVec.ofNat 16 gH.D) 0] : List Instr))) (by rfl) (by taint_decide))
-        (by taint_decide) fun _ _ _ _ _ _ _ _ hc R hS _ => seedE_pin (ly hc R hS) R hS.sd hD64)
-      fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (copySeed_ok (ly hc R hS) R (H := Hl) hS.sd hD0 hD64
+        (by taint_decide) (by taint_decide)
+        fun _ _ _ _ _ _ _ _ hc R hS hx => seedE_pin (ly hc R hS) R hx.1.2 hS.sd)
+      fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (copySeed_ok (ly hc R hS) R hx.1.2 hS.sd hD0 hD64
         (fun i hi => inRd hc (by simp) (Offset.contains_base e.L.sd (d := i) (n := 1) (k := e.L.D) (by omega_arith)
           (by have := hL.bR _ (ro_SD e.L); simp only at this; omega_arith)))
         (fun i hi j hj => hsdS i hi _ (by unfold oEm; omega_arith))))
-        fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS ⟨hx.1.step Su sy, hx.2.step Su sy⟩) ?_
+        fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS ⟨⟨hx.1.1.step Su sy, hx.1.2⟩, hx.2.step Su sy⟩) ?_
     -- The table's address to its slot.
     refine RelCT.seq (pw_blk (X' := fun W t => TX2 W t ∧ W 32 = pL) [] (by taint_decide) nopin
       fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (tabSlot_ok (by decide) (ly hc R hS) R hx.2.1))
         fun _ ⟨⟨_, Su, Ru, _⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru
           (hS.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith)])
-          ⟨⟨hx.1.step Su sy, hx.2.step Su sy⟩, by simp [upd]⟩) ?_
+          ⟨⟨⟨hx.1.1.step Su sy, by simp only [upd]; rw [ifn (by decide)]; exact hx.1.2⟩, hx.2.step Su sy⟩,
+            by simp [upd]⟩) ?_
     -- The label's hash.
     refine RelCT.seq (pw_wp (X' := TX)
       (pw_lr hP16 (hashLabelT_tr hH e.L.labl.isLt (.inl rfl) (f := f) (p := pL) (ai := aiL) (au := auL) (af := afL))
@@ -421,16 +425,14 @@ theorem encMain_tr {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
           ⟨⟨_, _, hx.1.2.1, Step.refl _ _ _ _, rfl⟩, hx.1.2.2.1, hx.1.2.2.2.1, hx.1.2.2.2.2⟩⟩)
       fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (hashLabelT_ok hH (Hs := Hs) hHh hx.1.2.1 (ly hc R hS) R
         hx.2 (hc.labAt hL hP16 hS) (o := oDig) (.inl rfl)))
-        fun _ ⟨⟨_, Su, _, Ru, _, _⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS (hx.1.1.step Su sy)) ?_
+        fun _ ⟨⟨_, Su, _, Ru, _, _⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS ⟨hx.1.1.1.step Su sy, hx.1.1.2⟩) ?_
     -- `lHash` after the seed.
     refine RelCT.seq (pw_wp (X' := TX) (pw_seq_tr [.x11, .x12, .x13]
         (fun r => ([(Reg.x11, off e.L.scr oDig), (.x12, off e.L.scr (oEm + 1 + Hl.D)),
           (.x13, BitVec.ofNat 64 Hl.D)].lookup r).getD 0)
-        (check_of_zImm (τ := Taint.ofRegs []) (c' := .block (scr .x11 oDig ++ scr .x12 (oEm + 1 + gH.D) ++
-          ([.movz .x .x13 (BitVec.ofNat 16 gH.D) 0] : List Instr))) (by rfl) (by taint_decide))
-        (by taint_decide) fun _ _ _ _ _ _ _ _ hc R hS _ => lhE_pin (ly hc R hS) hD64)
-      fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (copyLh_ok (ly hc R hS) R (H := Hl) hD0 hD64))
-        fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS (hx.step Su sy)) ?_
+        (by taint_decide) (by taint_decide) fun _ _ _ _ _ _ _ _ hc R hS hx => lhE_pin (ly hc R hS) R hx.2)
+      fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (copyLh_ok (ly hc R hS) R hx.2 hD0 hD64))
+        fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS ⟨hx.1.step Su sy, hx.2⟩) ?_
     -- `0x01` and the message.
     refine pw_wp (X' := TX) (by
         rw [putMsg_eq]
@@ -443,33 +445,36 @@ theorem encMain_tr {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.ha
         (by omega_arith) hk1024 (fun i hi => inRd hc (by simp) (Offset.contains_base e.L.msg (d := i) (n := 1)
           (k := e.L.ml.toNat) (by omega_arith) (by have := hL.bR _ (ro_MSG e.L); simp only at this; omega_arith)))
         hmsS))
-        fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS (hx.step Su sy)
+        fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru hS ⟨hx.1.step Su sy, hx.2⟩
   -- `DB` masked.
   refine RelCT.seq (pw_blk (X' := fun W t => MArgs W e.L.scr 1 Hl.D (1 + Hl.D) (e.L.k.toNat - Hl.D - 1) ∧ TX W t) []
-    (check_of_zImm (τ := Taint.ofRegs []) (c' := .block (dbArgs gH)) (by rfl) (by taint_decide)) nopin
-    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (dbArgs_ok (ly hc R hS) R (hk3 hS) (by omega_arith)
-      (by omega_arith) hk1024 []))
+    (by taint_decide) nopin
+    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (dbArgs_ok (ly hc R hS) R hx.2 (hk3 hS) (by omega_arith)
+      hk1024 []))
       fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru
-        (hS.of fun j _ _ h3 => mW_eq _ _ _ _ _ _ (by omega_arith)) ⟨mW_args _ _ _ _ _ _, hx.step Su sy⟩) ?_
+        (hS.of fun j _ _ h3 => mW_eq _ _ _ _ _ _ (by omega_arith)) ⟨mW_args _ _ _ _ _ _, hx.1.step Su sy,
+          (mW_eq _ _ _ _ _ _ (by decide)).trans hx.2⟩) ?_
   refine RelCT.seq (pw_wp (X' := TX) (pw_lr hP16 (Table.mgfXorT_tr hG (by decide) f4
-      (fun _ _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩) (by taint_decide))
+      (fun _ _ h => ⟨h.1, h.2.1.1, h.2.1.2.1, h.2.1.2.2.1, h.2.1.2.2.2⟩) (by taint_decide))
       fun _ _ _ _ _ _ _ _ x => x)
-    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (Table.mgfXorT_ok hG hGh hGl hGv (by decide) hx.2.1
+    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (Table.mgfXorT_ok hG hGh hGl hGv (by decide) hx.2.1.1
       (ly hc R hS) R f4 hx.1))
       fun _ ⟨⟨_, Su, _, W', Ru, hW', _⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru
         (hS.of fun j _ h2 h3 => hW' j (by unfold nW frameBytes; omega_arith) (by omega_arith) (by omega_arith)
-          (by omega_arith) (by omega_arith)) (hx.2.step Su sy)) ?_
+          (by omega_arith) (by omega_arith)) ⟨hx.2.1.step Su sy,
+          (hW' 11 (by decide) (by decide) (by decide) (by decide) (by decide)).trans hx.2.2⟩) ?_
   -- The seed masked.
   refine RelCT.seq (pw_blk (X' := fun W t => MArgs W e.L.scr (1 + Hl.D) (e.L.k.toNat - Hl.D - 1) 1 Hl.D ∧ TX W t) []
-    (check_of_zImm (τ := Taint.ofRegs []) (c' := .block (seedArgs gH)) (by rfl) (by taint_decide)) nopin
-    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (seedArgs_ok (ly hc R hS) R (hk3 hS) (by omega_arith)
-      (by omega_arith) hk1024 []))
+    (by taint_decide) nopin
+    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (seedArgs_ok (ly hc R hS) R hx.2 (hk3 hS) (by omega_arith)
+      hk1024 []))
       fun _ ⟨⟨_, Su, Ru⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru
-        (hS.of fun j _ _ h3 => mW_eq _ _ _ _ _ _ (by omega_arith)) ⟨mW_args _ _ _ _ _ _, hx.step Su sy⟩) ?_
+        (hS.of fun j _ _ h3 => mW_eq _ _ _ _ _ _ (by omega_arith)) ⟨mW_args _ _ _ _ _ _, hx.1.step Su sy,
+          (mW_eq _ _ _ _ _ _ (by decide)).trans hx.2⟩) ?_
   refine RelCT.seq (pw_wp (X' := fun _ _ => True) (pw_lr hP16 (Table.mgfXorT_tr hG (by decide) f2
-      (fun _ _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩) (by taint_decide))
+      (fun _ _ h => ⟨h.1, h.2.1.1, h.2.1.2.1, h.2.1.2.2.1, h.2.1.2.2.2⟩) (by taint_decide))
       fun _ _ _ _ _ _ _ _ x => x)
-    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.mgfXorT_ok hG hGh hGl hGv (by decide) hx.2.1 (ly hc R hS) R f2
+    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.mgfXorT_ok hG hGh hGl hGv (by decide) hx.2.1.1 (ly hc R hS) R f2
       hx.1)
       fun _ ⟨_, Su, _, W', Ru, hW', _⟩ => In.of_step hL hP16 hc Su nil_ws Ru
         (hS.of fun j _ h2 h3 => hW' j (by unfold nW frameBytes; omega_arith) (by omega_arith) (by omega_arith)

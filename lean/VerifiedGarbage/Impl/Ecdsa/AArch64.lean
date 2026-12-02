@@ -401,6 +401,14 @@ multiplications of more than six words), and where they are saved. -/
 def saved : List (Reg × Nat) :=
   [(.x19, 0), (.x20, 8), (.x21, 16), (.x22, 24), (.x23, 32), (.x24, 40), (.x25, 48), (.x30, 56)]
 
+/-- Saves them in the working space in `x4`. -/
+def saves : List Instr :=
+  [.stp .x19 .x20 .x4 0, .stp .x21 .x22 .x4 16, .stp .x23 .x24 .x4 32, .stp .x25 .x30 .x4 48]
+
+/-- Restores them from the working space in `x0`. -/
+def restores : List Instr :=
+  [.ldp .x19 .x20 .x0 0, .ldp .x21 .x22 .x0 16, .ldp .x23 .x24 .x0 32, .ldp .x25 .x30 .x0 48]
+
 /-- The constants, and `R = (0 : 1 : 0)`: slots and values. -/
 def consts : List (Nat × Nat) :=
   [(MP, c.C.p), (MN, c.C.n), (ZERO, 0), (ONE, 1), (ONEP, c.mont 1), (AP, c.mont c.C.a),
@@ -418,7 +426,7 @@ keeps `out` in `x20`; reads `k`, `d` and the hash (`len` bytes each), and
 shifts the slot `hs` holding a hash; stores the constants; and sets
 `R = (0 : 1 : 0)` and the flag to all ones. -/
 def setupWith (hs : Option Nat) : List Instr :=
-  saved.map (fun (r, d) => .str .x r .x4 d) ++
+  saves ++
   ([.addImm .x .x20 .x0 0, .addImm .x .x0 .x4 0] : List Instr) ++
   loadBytes c.C.len c.n (c.sl K) .x3 ++ loadBytes c.C.len c.n (c.sl D) .x1 ++
   loadBytes c.C.len c.n (c.sl E) .x2 ++ c.shiftCode hs ++
@@ -428,7 +436,7 @@ def setupWith (hs : Option Nat) : List Instr :=
 /-- What `setupWith` starts with: the registers saved, `out` to `x20` and
 the working space to `x0`. -/
 def setupHead : List Instr :=
-  saved.map (fun (r, d) => .str .x r .x4 d) ++ ([.addImm .x .x20 .x0 0, .addImm .x .x0 .x4 0] : List Instr)
+  saves ++ ([.addImm .x .x20 .x0 0, .addImm .x .x0 .x4 0] : List Instr)
 
 /-- Words `v` at `[x0 + o]`, for the pairs `(o, v)`: each distinct word is made once, in `x1`, and
 stored wherever it goes. The number bounds how many words there are. -/
@@ -537,7 +545,7 @@ the flag's low bit to `x0`. -/
 def finish : List Instr :=
   [ld .x3 (c.sl FLAG)] ++
   storeBytes c.C.len c.n .x20 0 (c.sl RR) ++ storeBytes c.C.len c.n .x20 c.C.len (c.sl SS) ++
-  saved.map (fun (r, d) => ld r d) ++
+  restores ++
   ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr)
 
 /-- `s = k⁻¹ (e + r d) mod n`, with `k⁻¹ R` in `ACC`, and its check. -/

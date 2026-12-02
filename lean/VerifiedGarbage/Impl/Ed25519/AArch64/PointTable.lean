@@ -10,12 +10,10 @@ namespace VG.Impl.Ed25519.AArch64
 open VG.AArch64
 
 def tableWords (dst : Nat) : List Instr :=
-  [.str .x .x4 .x8 dst, .str .x .x5 .x8 (dst + 8),
-    .str .x .x6 .x8 (dst + 16), .str .x .x7 .x8 (dst + 24)]
+  [.stp .x4 .x5 .x8 dst, .stp .x6 .x7 .x8 (dst + 16)]
 
 def fromTableWords (src : Nat) : List Instr :=
-  [.ldr .x .x4 .x8 src, .ldr .x .x5 .x8 (src + 8),
-    .ldr .x .x6 .x8 (src + 16), .ldr .x .x7 .x8 (src + 24)]
+  [.ldp .x4 .x5 .x8 src, .ldp .x6 .x7 .x8 (src + 16)]
 
 def pointToTable : List Instr :=
   (List.range 4).flatMap fun j =>

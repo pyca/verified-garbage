@@ -15,9 +15,8 @@ the label's hash `H(label)` to `scratch + o` as `hashLabel` does
 (`hashLabelT_ok`), for `H` the hash function of the table whose address is
 in the slot `sTab` (word 32): each of its calls is an indirect call
 (`tcall`) that reaches `H`'s function (`Table.TabAt`). And the pieces that
-pick the code for the table's digest length: its address to `sTab`
-(`tabSlot_ok`), its digest length to `x16` (`lenLoad_ok`) and the branch on
-it (`byLen_ok`).
+set the slots of the table: its address to `sTab` (`tabSlot_ok`) and its
+digest length to `sH` (`lenSlot_ok`).
 -/
 
 @[expose] public section
@@ -56,70 +55,29 @@ theorem tabSlot_ok {G : Stream} {f : Fns} {j : Nat} (hj : arg j < 32768 ∧ arg 
   · rw [hm]; exact Frame.write (Frame.refl _ _) (List.mem_cons_self ..) _ (cF F (by decide))
 
 /-- The digest length of the table at `p`, whose address is in its slot, to
-`x16`. -/
-theorem lenLoad_ok {u : State} {F S p : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
+its own slot. -/
+theorem lenSlot_ok {u : State} {F S p : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) (h32 : W 32 = p) (hrd : InRegions (u.rd ++ u.wr) (off p 48) 8) {D : Nat}
     (hD : u.mem.readW (off p 48) 64 = BitVec.ofNat 64 D) :
-    WP isa (.block lenLoad) u fun u' => Step F S [] u u' ∧ u'.mem = u.mem ∧ u'.gpr .x16 = BitVec.ofNat 64 D ∧
-      u'.gpr .x0 = u.gpr .x0 := by
+    WP isa (.block lenSlot) u fun u' => Lay u' F S ∧ Step F S [] u u' ∧
+      Rep u'.mem F S V (upd W 11 (BitVec.ofNat 64 D)) ∧ u'.gpr .x0 = u.gpr .x0 := by
+  have G' := L.geo
+  have R1 : Rep (u.mem.write (off F 88) 8 (BitVec.ofNat 64 D)) F S V (upd W 11 (BitVec.ofNat 64 D)) :=
+    R.wq G' (k := 11) (by decide) _
   have h256 : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 256) 8 := L.ld (d := 256) (by decide)
+  have w88 : InRegions u.wr (F + BitVec.ofNat 64 88) 8 := L.st (d := 88) (by decide)
   have r32 := R.rd8 (d := 256) (k := 32) rfl (by decide) h32
   have hD' : u.mem.read (p + BitVec.ofNat 64 48) 8 = BitVec.ofNat 64 D := by simpa [Mem.readW] using hD
-  oaep_run [lenLoad, sTab, h256, L.sp, r32, hrd, hD']
-  oaep_fin
-
-theorem mem_lens {G : Spec.Mgf1.Hash} (h : G ∈ VG.Proof.Pbkdf2.Md.AArch64.mdHashes) : G.len ∈ lens := by
-  simp only [VG.Proof.Pbkdf2.Md.AArch64.mdHashes, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-
-theorem mem_lens_lt {d : Nat} (h : d ∈ lens) : d < 4096 := by
-  simp only [lens, List.mem_cons, List.not_mem_nil, or_false] at h; omega_using [h]
-
-theorem ofNat_sub_beq {j N : Nat} (hj : j < 2 ^ 64) (hN : N < 2 ^ 64) :
-    (BitVec.ofNat 64 j - BitVec.ofNat 64 N == 0) = decide (j = N) := by
-  by_cases h : j = N
-  · subst h; simp
-  · simp only [h, decide_false, beq_eq_false_iff_ne, ne_eq]
-    intro h'
-    apply h
-    have e : BitVec.ofNat 64 j = BitVec.ofNat 64 N := by bv_omega
-    have := congrArg BitVec.toNat e
-    rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hj, Nat.mod_eq_of_lt hN] at this
-
-/-- The comparison of the digest length `d` in `x16` with `x`: `x17` zero iff
-they are equal. -/
-theorem cmpLen_ok {F S : Addr} {u : State} {d x : Nat} (h16 : u.gpr .x16 = BitVec.ofNat 64 d) (hd : d < 4096)
-    (hx : x < 4096) :
-    WP isa (.block [.subImm .x .x17 .x16 x]) u fun u' => (u'.gpr .x17 == 0) = decide (d = x) ∧
-      Step F S [] u u' ∧ u'.mem = u.mem ∧ (∀ r, r ≠ .x17 → u'.gpr r = u.gpr r) := by
-  oaep_run [h16, hx]
-  refine ⟨?_, blk_step, trivial, fun r hr => by simp [hr]⟩
-  rw [ofNat_sub_beq (by omega_using [hd]) (by omega_using [hx])]
-
-/-- The code for the digest length `d` in `x16`, from a state that differs
-only in `x17`. -/
-theorem byLen_ok {F S : Addr} {b : Nat → Prog isa} : ∀ {ds : List Nat} {d : Nat}, d ∈ ds →
-    (∀ x ∈ ds, x < 4096) → d < 4096 → ∀ {u : State} {Q : State → Prop}, u.gpr .x16 = BitVec.ofNat 64 d →
-    (∀ u', Step F S [] u u' → u'.mem = u.mem → u'.syms = u.syms → (∀ r, r ≠ .x17 → u'.gpr r = u.gpr r) →
-      WP isa (b d) u' Q) →
-    WP isa (byLen b ds) u Q
-  | [], _, h, _, _, _, _, _, _ => absurd h List.not_mem_nil
-  | [x], d, h, _, _, u, _, _, hb => by
-    obtain rfl := List.mem_singleton.mp h
-    exact hb u (Step.refl _ _ _ _) rfl rfl fun _ _ => rfl
-  | x :: y :: ds, d, h, hx, hd, u, Q, h16, hb => by
-    refine WP.seq (WP.mono (wp_sy (cmpLen_ok (F := F) (S := S) h16 hd (hx x (List.mem_cons_self ..))))
-      fun u' ⟨⟨hz, st, hm, hg⟩, hs⟩ => ?_)
-    refine WP.ite (M := isa) _ (show isa.eval (.zero .x .x17) u' = some (decide (d = x)) by
-      show eval (.zero .x .x17) u' = _
-      simp only [eval, State.read, Size.bits, BitVec.setWidth_eq, hz]) (fun he => ?_) (fun he => ?_)
-    · rw [decide_eq_true_eq] at he; subst he
-      exact hb u' st hm hs hg
-    · rw [decide_eq_false_iff_not] at he
-      have hm' : d ∈ y :: ds := (List.mem_cons.mp h).resolve_left he
-      exact byLen_ok hm' (fun z hz => hx z (List.mem_cons_of_mem _ hz)) hd ((hg _ (by decide)).trans h16)
-        fun u'' st' hm'' hs'' hg'' => hb u'' (st.trans st') (hm''.trans hm) (hs''.trans hs)
-          fun r hr => (hg'' r hr).trans (hg r hr)
+  refine WP.mono (Q := fun (u' : State) => u'.mem = u.mem.write (off F 88) 8 (BitVec.ofNat 64 D) ∧ u'.rd = u.rd ∧
+      u'.wr = u.wr ∧ u'.sp = u.sp ∧ u'.v = u.v ∧ (∀ r ∈ preserved, r ≠ .x30 → u'.gpr r = u.gpr r) ∧
+      u'.gpr .x0 = u.gpr .x0) ?_
+    fun u' ⟨hm, hrd, hwr, hsp, hv, hcs, h0⟩ => ?_
+  · oaep_run [lenSlot, sTab, sH, h256, L.sp, r32, hrd, hD', w88, BitVec.add_zero]
+    oaep_fin
+  have R' : Rep u'.mem F S V (upd W 11 (BitVec.ofNat 64 D)) := by rw [hm]; exact R1
+  refine ⟨L.congr hsp hwr ?_, ⟨hrd, hwr, hsp, hcs, fun r _ => by rw [hv], ?_⟩, R', h0⟩
+  · rw [show sScr = 8 * 12 from rfl, R'.fr 12 (by decide), R.fr 12 (by decide)]; rfl
+  · rw [hm]; exact Frame.write (Frame.refl _ _) (List.mem_cons_self ..) _ (cF F (by decide))
 
 /-! ## The label's hash -/
 

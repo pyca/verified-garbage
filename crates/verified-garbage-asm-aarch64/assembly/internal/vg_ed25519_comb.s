@@ -21,10 +21,8 @@ vg_ed25519_comb:
 	movk x7, #13402, lsl #16
 	movk x7, #62822, lsl #32
 	movk x7, #2631, lsl #48
-	str x4, [x0, #64]
-	str x5, [x0, #72]
-	str x6, [x0, #80]
-	str x7, [x0, #88]
+	stp x4, x5, [x0, #64]
+	stp x6, x7, [x0, #80]
 	movz x4, #63212, lsl #0
 	movk x4, #7152, lsl #16
 	movk x4, #46503, lsl #32
@@ -41,18 +39,14 @@ vg_ed25519_comb:
 	movk x7, #13703, lsl #16
 	movk x7, #18230, lsl #32
 	movk x7, #2371, lsl #48
-	str x4, [x0, #96]
-	str x5, [x0, #104]
-	str x6, [x0, #112]
-	str x7, [x0, #120]
+	stp x4, x5, [x0, #96]
+	stp x6, x7, [x0, #112]
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #48
 	movz x6, #0, lsl #48
 	movz x7, #0, lsl #48
-	str x4, [x0, #128]
-	str x5, [x0, #136]
-	str x6, [x0, #144]
-	str x7, [x0, #152]
+	stp x4, x5, [x0, #128]
+	stp x6, x7, [x0, #144]
 	movz x4, #21093, lsl #0
 	movk x4, #17697, lsl #16
 	movk x4, #18186, lsl #32
@@ -69,10 +63,8 @@ vg_ed25519_comb:
 	movk x7, #53819, lsl #16
 	movk x7, #38278, lsl #32
 	movk x7, #14477, lsl #48
-	str x4, [x0, #160]
-	str x5, [x0, #168]
-	str x6, [x0, #176]
-	str x7, [x0, #184]
+	stp x4, x5, [x0, #160]
+	stp x6, x7, [x0, #176]
 	movz w10, #0, lsl #0
 	adrp x1, {VG_ED25519_COMB}
 	add x1, x1, {VG_ED25519_COMB}
