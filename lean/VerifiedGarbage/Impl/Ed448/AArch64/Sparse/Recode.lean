@@ -8,8 +8,8 @@ public import VerifiedGarbage.Spec.Ed448
 public import VerifiedGarbage.TCB.Artifact
 
 /-! Public scalar recoding into signed byte digits, within the existing workspace.
-The 456 original positions run in place over expanded bits. Eight tail
-positions have zero input and never read past the padded bit string. -/
+The 464 positions run in place over the 456 expanded bits and 16 zero
+bytes of padding, which the last positions' lookahead reads. -/
 
 @[expose] public section
 
@@ -42,28 +42,24 @@ def writeDigit : List Instr :=
   [.strb .x7 .x2 BITS, .addImm .x .x19 .x19 1]
 
 def recodeBody (wide : Bool) : List Instr :=
-  loadBits wide ++ digitStep wide ++ writeDigit ++ [.subImm .x .x9 .x19 456]
+  loadBits wide ++ digitStep wide ++ writeDigit ++ [.subImm .x .x9 .x19 464]
 
-/-- A carry position: zero lookahead, with the current destination pointer. -/
-def zeroStep (wide : Bool) : List Instr :=
-  [.add .x .x2 .x3 .x19, .movz .x .x4 0 0, .movz .x .x5 0 0] ++ digitStep wide ++ writeDigit
-
-def recodeTail (wide : Bool) : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (.block (zeroStep wide)) (recodeTail wide n)
-
-/-- Clear all eight lookahead padding bytes in one aligned store. -/
+/-- Clear the 16 bytes of lookahead padding. -/
 def recodeInit (wide : Bool) : List Instr :=
-  [.movz .x .x4 0 0,.str .x .x4 .x3 (BITS+456),.movz .x .x19 0 0,
+  [.movz .x .x4 0 0,.str .x .x4 .x3 (BITS+456),.str .x .x4 .x3 (BITS+464),.movz .x .x19 0 0,
    .movz .x .x6 (BitVec.ofNat 16 (WnafWide.half wide)) 0]
 
 def recodeBits (wide : Bool) : Prog isa :=
-  .seq (.block (recodeInit wide)) <|
-  .seq (.loop (.block (recodeBody wide)) (.nonzero .x .x9)) (recodeTail wide 8)
+  .seq (.block (recodeInit wide)) (.loop (.block (recodeBody wide)) (.nonzero .x .x9))
 
-/-- Copy signed S digits out before expanding the challenge over BITS. -/
-def copySignatureDigits : List Instr :=
-  [.addImm .x .x10 .x3 3400, .addImm .x .x10 .x10 3400] ++
-  (List.range 464).flatMap fun i => [.ldrb .x4 .x3 (BITS+i), .strb .x4 .x10 i]
+/-- A word of the signature's digits, at `x2`, copied to `x10`. -/
+def copyWord : List Instr :=
+  [.ldr .x .x4 .x2 0,.str .x .x4 .x10 0,.addImm .x .x2 .x2 8,.addImm .x .x10 .x10 8,
+   .subImm .x .x9 .x9 1]
+
+/-- Copy signed S digits out, in 58 words, before expanding the challenge over BITS. -/
+def copySignatureDigits : Prog isa :=
+  .seq (.block [.addImm .x .x10 .x3 3400,.addImm .x .x10 .x10 3400,.addImm .x .x2 .x3 BITS,
+    .movz .x .x9 58 0]) (.loop (.block copyWord) (.nonzero .x .x9))
 
 end VG.Impl.Ed448.AArch64.Sparse

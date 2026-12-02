@@ -34,7 +34,7 @@ private theorem byte_zext (b : BitVec 8) :
   omega_using []
 
 theorem loadByte_ok {s : State} {base : Addr} (hs : Scr s base) {i j : Nat}
-    (hi : i < 456) (hj : j < 8) (hp : s.gpr .x2 = off base i) (d : Reg) :
+    (hi : i < 464) (hj : j < 8) (hp : s.gpr .x2 = off base i) (d : Reg) :
     WP isa (.block [.ldrb d .x2 (BITS+j)]) s fun u =>
       u.gpr d = BitVec.ofNat 64 (s.mem (off base (BITS+i+j))).toNat ∧
       Keeps [d] s u ∧ u.mem = s.mem := by
@@ -75,7 +75,7 @@ def readOne (j : Nat) : List Instr :=
   [.ldrb .x5 .x2 (BITS+j), .lsl .x .x4 .x4 1, .add .x .x4 .x4 .x5]
 
 theorem readOne_ok {s : State} {base : Addr} (hs : Scr s base) {i j k a : Nat}
-    (hi : i < 456) (hj : j < 8) (hp : s.gpr .x2 = off base i)
+    (hi : i < 464) (hj : j < 8) (hp : s.gpr .x2 = off base i)
     (hm : s.mem (off base (BITS+i+j)) = BitVec.ofNat 8 (bit k (i+j)))
     (ha : s.gpr .x4 = BitVec.ofNat 64 a) :
     WP isa (.block (readOne j)) s fun u =>
@@ -92,7 +92,7 @@ theorem readOne_ok {s : State} {base : Addr} (hs : Scr s base) {i j k a : Nat}
   exact ⟨ua,(uk.1 _ (by decide)).trans hbit,(hk.mono (by decide)).trans (uk.mono (by decide)),um.trans hm'⟩
 
 theorem readLow_ok {n : Nat} (hn : n < 8) {s : State} {base : Addr} (hs : Scr s base)
-    {i k a : Nat} (hi : i < 456) (hp : s.gpr .x2 = off base i)
+    {i k a : Nat} (hi : i < 464) (hp : s.gpr .x2 = off base i)
     (hm : ∀ j < 8, s.mem (off base (BITS+i+j)) = BitVec.ofNat 8 (bit k (i+j)))
     (ha : s.gpr .x4 = BitVec.ofNat 64 a) :
     WP isa (.block (readLow n)) s fun u =>
@@ -133,7 +133,7 @@ theorem readPointer_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat}
   exact RegUpd.gpr_write_of_ne _ _ _ hr
 
 theorem loadBits_ok (wide : Bool) {s : State} {base : Addr} (hs : Scr s base) {i k : Nat}
-    (hi : i<456) (hc : s.gpr .x19 = BitVec.ofNat 64 i)
+    (hi : i<464) (hc : s.gpr .x19 = BitVec.ofNat 64 i)
     (hm : ∀ j<8, s.mem (off base (BITS+i+j)) = BitVec.ofNat 8 (bit k (i+j))) :
     WP isa (.block (loadBits wide)) s fun u =>
       u.gpr .x4 = BitVec.ofNat 64 (look k i (width wide)) ∧
@@ -220,12 +220,12 @@ theorem writeDigit_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat}
   · simp only [List.mem_singleton] at hr
     simp only [RegUpd.gpr_write,hr,ite_false]
 
-private theorem counter_fact : ∀ i<456,
-    (BitVec.ofNat 64 (i+1)-BitVec.ofNat 64 456 == 0)=decide (i+1=456) := by decide +kernel
+private theorem counter_fact : ∀ i<464,
+    (BitVec.ofNat 64 (i+1)-BitVec.ofNat 64 464 == 0)=decide (i+1=464) := by decide +kernel
 
-theorem counter_ok {s : State} {i : Nat} (hi:i<456) (hc:s.gpr .x19=BitVec.ofNat 64 (i+1)) :
-    WP isa (.block [.subImm .x .x9 .x19 456]) s fun u =>
-      (u.gpr .x9==0)=decide (i+1=456) ∧ Keeps [.x9] s u ∧ u.mem=s.mem := by
+theorem counter_ok {s : State} {i : Nat} (hi:i<464) (hc:s.gpr .x19=BitVec.ofNat 64 (i+1)) :
+    WP isa (.block [.subImm .x .x9 .x19 464]) s fun u =>
+      (u.gpr .x9==0)=decide (i+1=464) ∧ Keeps [.x9] s u ∧ u.mem=s.mem := by
   apply WP.of_runBlock
   simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.read,Size.bits,
     Nat.reduceLT,ite_true,RegUpd.gpr_write,BitVec.setWidth_eq,hc,
@@ -358,18 +358,18 @@ theorem signedStep_ok (wide : Bool) {s : State} {base : Addr} (hs : Scr s base)
     rfl
 
 theorem recodeBody_ok (wide : Bool) {s : State} {base : Addr} (hs : Scr s base)
-    {k i c : Nat} (hi:i<456) (hc:c≤radix wide)
+    {k i c : Nat} (hi:i<464) (hc:c≤radix wide)
     (hr:s.gpr .x19=BitVec.ofNat 64 i) (h6:s.gpr .x6=BitVec.ofNat 64 c)
     (hrel:residual wide k i+half wide=k/2^i+c)
     (hb:∀ j<8,s.mem (off base (BITS+i+j))=BitVec.ofNat 8 (WnafWide.bit k (i+j))) :
     WP isa (.block (recodeBody wide)) s fun u => StepOut base wide k i s u ∧
-      (u.gpr .x9==0)=decide (i+1=456) := by
+      (u.gpr .x9==0)=decide (i+1=464) := by
   have hwidth:2^(width wide)=radix wide := by cases wide <;> rfl
   have hp:=loadBits_ok wide hs hi hr hb
   simp only [WnafWide.look,WnafWide.bit,hwidth] at hp
   have hg:=signedStep_ok wide hs (by omega_using [hi]) hc hr h6 hrel hp
   change WP isa (.block ((loadBits wide ++ digitStep wide ++ writeDigit) ++
-    [.subImm .x .x9 .x19 456])) s _
+    [.subImm .x .x9 .x19 464])) s _
   rw [WP.block_append_iff]
   refine WP.mono hg fun t ht => ?_
   refine WP.mono (counter_ok hi ht.x19) fun u ⟨uz,uk,um⟩ => ?_
@@ -378,32 +378,5 @@ theorem recodeBody_ok (wide : Bool) {s : State} {base : Addr} (hs : Scr s base)
   case mem => rw [um];exact ht.mem
   obtain ⟨c,hc,h6,hr⟩:=ht.carry
   exact ⟨c,hc,(uk.1 _ (by decide)).trans h6,hr⟩
-
-theorem zeroHead_ok {s : State} {base : Addr} (hs:Scr s base) {i : Nat}
-    (hr:s.gpr .x19=BitVec.ofNat 64 i) :
-    WP isa (.block [.add .x .x2 .x3 .x19,.movz .x .x4 0 0,.movz .x .x5 0 0]) s fun u =>
-      u.gpr .x4=0 ∧ u.gpr .x5=0 ∧ u.gpr .x2=off base i ∧
-      Keeps [.x2,.x4,.x5] s u ∧ u.mem=s.mem := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.read,Size.bits,
-    RegUpd.gpr_write,BitVec.setWidth_eq,hs.x3,hr,Nat.reduceMul,Nat.reduceLT,
-    ite_true,BitVec.shiftLeft_zero,ite_false,reduceCtorEq,Option.some.injEq,exists_eq_left']
-  refine ⟨by trivial,by trivial,by trivial,⟨fun r hn => ?_,rfl,rfl⟩,rfl⟩
-  simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hn
-  simp only [RegUpd.gpr_write,hn.1,hn.2.1,hn.2.2,ite_false]
-
-theorem zeroStep_ok (wide : Bool) {s : State} {base : Addr} (hs:Scr s base)
-    {k i c : Nat} (hk:k<VG.Impl.Ed448.WnafWide.scalarLimit) (hi:i<464) (h456:456≤i) (hc:c≤radix wide)
-    (hr:s.gpr .x19=BitVec.ofNat 64 i) (h6:s.gpr .x6=BitVec.ofNat 64 c)
-    (hrel:residual wide k i+half wide=k/2^i+c) :
-    WP isa (.block (zeroStep wide)) s (StepOut base wide k i s) := by
-  have hdiv:k/2^i=0 := WnafWide.tail_quotient hk h456
-  have hz:=zeroHead_ok hs hr
-  have hp:WP isa (.block [.add .x .x2 .x3 .x19,.movz .x .x4 0 0,.movz .x .x5 0 0]) s
-      (fun u => u.gpr .x4=BitVec.ofNat 64 (k/2^i%radix wide) ∧
-        u.gpr .x5=BitVec.ofNat 64 (k/2^i%2) ∧ u.gpr .x2=off base i ∧
-        Keeps [.x2,.x4,.x5] s u ∧ u.mem=s.mem) := by
-    simpa only [hdiv,Nat.zero_mod,show BitVec.ofNat 64 0=(0 : BitVec 64) from rfl] using hz
-  exact signedStep_ok wide hs hi hc hr h6 hrel hp
 
 end VG.Proof.Ed448.AArch64.Sparse
