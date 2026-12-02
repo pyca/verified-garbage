@@ -28,7 +28,8 @@ nor the shared Miller–Rabin round changes.
    table's first 512 entries (1024 above 1024 bits), the odd primes of
    `Spec.RsaKeyGen.obviouslyComposite`, four entries (a word of the table)
    at a time, stopping after the first word with a divisor: first by the
-   table's first `firstWords` words alone; then, with `q = (p − 1) / 2` in
+   table's first `firstWords` words alone (the table's other words are
+   written only for a candidate that passes); then, with `q = (p − 1) / 2` in
    place, `q`'s oddness, and its trial division; and last, with `p` loaded
    again, `p`'s whole trial division: a `q` with a small factor is rejected
    before `p`'s whole division (as PPC64LE's candidate does), and an even
@@ -154,16 +155,19 @@ def residue : List (Prog isa) := [
   .block [ldh .x9 fGen, movi .x6 3, .subs .x .x8 .x9 .x6, movi .x4 4, .logic .orr .x .x5 .x3 .x4,
     .csel .x .x5 .x5 .x3, movi .x6 7, movi .x7 11, .csel .x .x6 .x6 .x7, .logic .eor .x .x5 .x5 .x6, sth .x5 fBad]]
 
+/-- The words of the table `p` is divided by before `q`'s trial division:
+most of `p`'s small factors, at a fraction of the whole division's cost. -/
+def firstWords : Nat := 4
+
+/-- The first words of RSA's table of small primes at `aTab`: what most candidates read of it. -/
+def firstWrite : Prog isa := .block (ws ++ base aTab .x9 ++ (List.range firstWords).flatMap tabStore)
+
 /-- RSA's table of small primes at `aTab`. -/
 def tableWrite : Prog isa := .seq (.block (ws ++ base aTab .x9)) tabWriteShared
 
 /-- After a word of the table: the words left (`x10`) zeroed under the mask
 of a divisor (`x1`; `x8` is all ones), which ends the loop. -/
 def sieveStop : Prog isa := .block [.logic .eor .x .x3 .x1 .x8, .logic .and .x .x10 .x10 .x3]
-
-/-- The words of the table `p` is divided by before `q`'s trial division:
-most of `p`'s small factors, at a fraction of the whole division's cost. -/
-def firstWords : Nat := 4
 
 /-- The sieve's count of the table's words, into `x10`: `firstWords`, or
 (the whole division) 256 for `w > 16`, else 128. -/
@@ -283,10 +287,10 @@ def mainP (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa))
   seqs (shapeP ++ sieve false ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5) (tests mul roundCode) (finUsed 2)])
 
 /-- Once `p` passed the table's first words: `q`, rejected at once if it is
-even; then its sieve, rejected before `p`'s whole one (`mainP`). -/
+even; then the whole table, and its sieve, rejected before `p`'s whole one (`mainP`). -/
 def mainQ (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   seqs (halveQ ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5)
-    (seqs (sieve false ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5) (mainP mul roundCode) (finUsed 2)]))
+    (seqs ([tableWrite] ++ sieve false ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5) (mainP mul roundCode) (finUsed 2)]))
     (finUsed 2)])
 
 /-- Once `rand` holds the candidate's octets: `p`, its congruence, rejected
@@ -295,7 +299,7 @@ the table's first words, rejected before `q` (`mainQ`), whose checks come
 before `p`'s whole sieve. -/
 def main (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   seqs (phase false ++ shapeP ++ residue ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5)
-    (seqs ([tableWrite] ++ sieve true ++
+    (seqs ([firstWrite] ++ sieve true ++
       [.block [ldh .x5 fBad], .ite (.zero .x .x5) (mainQ mul roundCode) (finUsed 2)]))
     (finUsed 2)])
 

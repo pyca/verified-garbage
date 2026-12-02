@@ -197,9 +197,26 @@ vg_ffdh_parameter_candidate_sieved:
 	movz x9, #11, lsl #0
 	madd x9, x9, x11, x0
 	add x9, x9, #256
-	add x4, x30, #0
-	bl {vg_prime_table_write}
-	add x30, x4, #0
+	movz x3, #3, lsl #0
+	movk x3, #5, lsl #16
+	movk x3, #7, lsl #32
+	movk x3, #11, lsl #48
+	str x3, [x9, #0]
+	movz x3, #13, lsl #0
+	movk x3, #17, lsl #16
+	movk x3, #19, lsl #32
+	movk x3, #23, lsl #48
+	str x3, [x9, #8]
+	movz x3, #29, lsl #0
+	movk x3, #31, lsl #16
+	movk x3, #37, lsl #32
+	movk x3, #41, lsl #48
+	str x3, [x9, #16]
+	movz x3, #43, lsl #0
+	movk x3, #47, lsl #16
+	movk x3, #53, lsl #32
+	movk x3, #59, lsl #48
+	str x3, [x9, #24]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x9, #11, lsl #0
@@ -269,6 +286,14 @@ vg_ffdh_parameter_candidate_sieved:
 	movz x0, #2, lsl #0
 	b 215f
 214:
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	movz x9, #11, lsl #0
+	madd x9, x9, x11, x0
+	add x9, x9, #256
+	add x4, x30, #0
+	bl {vg_prime_table_write}
+	add x30, x4, #0
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	movz x9, #11, lsl #0

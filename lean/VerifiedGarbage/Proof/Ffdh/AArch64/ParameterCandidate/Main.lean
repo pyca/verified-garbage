@@ -1118,9 +1118,10 @@ theorem tests_ok (M : Mont) (R : Kernel) {p : PP} {s : State} {c : Nat} (h : PSt
   · exact PEnd.trans_pre (p := p) (res := some (some c, rest')) ht ho hk
 
 /-- RSA's table survives changes below it. -/
-theorem TabOk.frm {m m' : Mem} {B : Addr} {w : Nat} {rs : List (Nat × Nat)} (h : TabOk m B w)
+theorem TabOk.frm {first : Bool} {m m' : Mem} {B : Addr} {w : Nat} {rs : List (Nat × Nat)} (h : TabOk first m B w)
     (hf : Frm B rs m m') (hd : ∀ r ∈ rs, r.1 + r.2 ≤ slot w aTab) (hn : slot w aTab + 2048 ≤ 2 ^ 64) :
-    TabOk m' B w := fun i hi => by
+    TabOk first m' B w := fun i hi => by
+  have hi256 : i < 256 := Nat.lt_of_lt_of_le hi (tabN_le first)
   rw [hf.word_eq (fun r hr => Or.inr (by have := hd r hr; omega_arith)) (by omega_arith)]; exact h i hi
 
 /-! ## The shape's checks, stage by stage -/
@@ -1149,7 +1150,7 @@ structure Stg (p : PP) (n : Nat) (t : State) : Prop where
 def StgF (p : PP) (n : Nat) (v : BitVec 64) (t : State) : Prop := Stg p n t ∧ word t.mem p.B (8 * fBad) = v
 
 /-- With the flag and RSA's table. -/
-def StgT (p : PP) (n : Nat) (v : BitVec 64) (t : State) : Prop := StgF p n v t ∧ TabOk t.mem p.B (mW p.bits)
+def StgT (first : Bool) (p : PP) (n : Nat) (v : BitVec 64) (t : State) : Prop := StgF p n v t ∧ TabOk first t.mem p.B (mW p.bits)
 
 /-- What the shape's checks write: `aN`, the flag and the table. -/
 def stgRanges (w : Nat) : List (Nat × Nat) := [(slot w aN, 8 * (w + 2)), (8 * fBad, 8), (slot w aTab, 2048)]
@@ -1221,7 +1222,7 @@ theorem stgFlag_ok {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgF p n 
 
 /-- RSA's table. -/
 theorem stgTab_ok {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgF p n v t) :
-    WP isa tableWrite t fun t' => StgT p n v t' ∧ InScr p.B p.Z t.mem t'.mem ∧ Keep mmRegs t t' := by
+    WP isa tableWrite t fun t' => StgT false p n v t' ∧ InScr p.B p.Z t.mem t'.mem ∧ Keep mmRegs t t' := by
   obtain hT := pTab h.1.st.dims
   obtain sN := h.1.st.ws.sl (show aN < 16 by decide)
   have hn64 := h.1.st.ws.scr.nowrap
@@ -1237,10 +1238,28 @@ theorem stgTab_ok {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgF p n v
     (by simp only [fBad]; omega_arith)]
   exact h.2
 
+/-- The table's first words. -/
+theorem stgFirst_ok {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgF p n v t) :
+    WP isa firstWrite t fun t' => StgT true p n v t' ∧ InScr p.B p.Z t.mem t'.mem ∧ Keep mmRegs t t' := by
+  obtain hT := pTab h.1.st.dims
+  obtain sN := h.1.st.ws.sl (show aN < 16 by decide)
+  have hn64 := h.1.st.ws.scr.nowrap
+  refine WP.mono (firstWrite_ok h.1.st hT) fun t' ⟨st', tab, f, k⟩ => ?_
+  obtain ⟨g, i⟩ := h.1.frm (n' := n) st' f (fun r hr => by rw [List.mem_singleton.mp hr]; simp [stgRanges]) (by
+    rw [f.wv_eq (fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact .inl (by simp only [slot, hdrBytes, aN, aTab]; omega_arith))
+      (by omega_arith)]
+    exact h.1.an)
+  refine ⟨⟨⟨g, ?_⟩, tab⟩, i, k⟩
+  rw [f.word_eq (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact .inl (by simp only [slot, hdrBytes, fBad]; omega_arith))
+    (by simp only [fBad]; omega_arith)]
+  exact h.2
+
 /-- A sieve of the number in `aN`. -/
-theorem stgSieve_ok (first : Bool) {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgT p n v t) :
+theorem stgSieve_ok (first : Bool) {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgT first p n v t) :
     WP isa (seqs (sieve first)) t fun t' =>
-      StgT p n (v ||| mask (anyPre n (4 * sieveWords first (mW p.bits)))) t' ∧ InScr p.B p.Z t.mem t'.mem ∧
+      StgT first p n (v ||| mask (anyPre n (4 * sieveWords first (mW p.bits)))) t' ∧ InScr p.B p.Z t.mem t'.mem ∧
         Keep mmRegs t t' := by
   obtain hT := pTab h.1.1.st.dims
   obtain sN := h.1.1.st.ws.sl (show aN < 16 by decide)
@@ -1254,9 +1273,9 @@ theorem stgSieve_ok (first : Bool) {p : PP} {n : Nat} {v : BitVec 64} {t : State
     rw [List.mem_singleton.mp hr]; simp only [slot, hdrBytes, fBad]; omega_arith) (by omega_arith)⟩, i, k⟩
 
 /-- `q` in `aN`, and its oddness. -/
-theorem stgHalve_ok {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgT p n v t) :
+theorem stgHalve_ok {first : Bool} {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgT first p n v t) :
     WP isa (seqs halveQ) t fun t' =>
-      StgT p (n / 2) (v ||| evenFlag (n / 2)) t' ∧ InScr p.B p.Z t.mem t'.mem ∧ Keep mmRegs t t' := by
+      StgT first p (n / 2) (v ||| evenFlag (n / 2)) t' ∧ InScr p.B p.Z t.mem t'.mem ∧ Keep mmRegs t t' := by
   obtain hT := pTab h.1.1.st.dims
   obtain sN := h.1.1.st.ws.sl (show aN < 16 by decide)
   have hn64 := h.1.1.st.ws.scr.nowrap
@@ -1271,9 +1290,9 @@ theorem stgHalve_ok {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgT p n
     · simp only [slot, hdrBytes, fBad]; omega_arith) (by omega_arith)⟩, i, k⟩
 
 /-- `p` in `aN` again. -/
-theorem stgShape_ok {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgT p n v t) :
+theorem stgShape_ok {first : Bool} {p : PP} {n : Nat} {v : BitVec 64} {t : State} (h : StgT first p n v t) :
     WP isa (seqs shapeP) t fun t' =>
-      StgT p (cOf p) v t' ∧ InScr p.B p.Z t.mem t'.mem ∧ Keep mmRegs t t' := by
+      StgT first p (cOf p) v t' ∧ InScr p.B p.Z t.mem t'.mem ∧ Keep mmRegs t t' := by
   obtain hT := pTab h.1.1.st.dims
   obtain sN := h.1.1.st.ws.sl (show aN < 16 by decide)
   have hn64 := h.1.1.st.ws.scr.nowrap
@@ -1343,35 +1362,39 @@ theorem main_ok (M : Mont) (R : Kernel) {p : PP} {s : State} (h : PH p s)
   obtain kk₃ : Keep mmRegs s t₃ := ((k₁.trans k₂).trans k₃).mono (by decide)
   refine WP.ite (scr1 p.g (cOf p) == 0) (by rw [eval_zero, h5₃]) (fun _ => ?_)
     (fun hb => stgReject_ok g₃.1 (shape_ne (.inl (nz hb))) i₃ kk₃)
-  -- The table, and the sieve of `p` by its first words: a small factor is rejected before `q`.
+  -- The table's first words, and the sieve of `p` by them: a small factor is rejected before `q`.
   refine wp_seqs_append (a := [_]) (by simp) (by simp [sieve]) ?_
   rw [seqs_one]
-  refine WP.mono (stgTab_ok g₃) fun t₄ ⟨g₄, i₄, k₄⟩ => ?_
+  refine WP.mono (stgFirst_ok g₃) fun t₄ ⟨g₄, i₄, k₄⟩ => ?_
   refine wp_seqs_append (by simp [sieve]) (by simp) ?_
   refine WP.mono (stgSieve_ok true g₄) fun t₅ ⟨g₅, i₅, k₅⟩ => ?_
   refine WP.seq (WP.mono (stgFlag_ok g₅.1) fun t₆ ⟨⟨g₆, h5₆⟩, hm₆, k₆⟩ => ?_)
-  obtain tab₆ : TabOk t₆.mem p.B (mW p.bits) := by rw [hm₆]; exact g₅.2
+  obtain tab₆ : TabOk true t₆.mem p.B (mW p.bits) := by rw [hm₆]; exact g₅.2
   obtain i₆ : InScr p.B p.Z s.mem t₆.mem := by rw [hm₆]; exact (i₃.trans i₄).trans i₅
   obtain kk₆ : Keep mmRegs s t₆ := (((kk₃.trans k₄).trans k₅).trans k₆).mono (by decide)
   refine WP.ite (scr2 p.g (mW p.bits) (cOf p) == 0) (by rw [eval_zero, h5₆]) (fun _ => ?_)
     (fun hb => stgReject_ok g₆.1 (shape_ne (.inr (.inl (nz hb)))) i₆ kk₆)
   -- `q`, rejected at once if it is even.
   unfold mainQ
+  simp only [List.append_assoc]
   refine wp_seqs_append (by simp [halveQ]) (by simp) ?_
   refine WP.mono (stgHalve_ok ⟨g₆, tab₆⟩) fun t₇ ⟨g₇, i₇, k₇⟩ => ?_
   refine WP.seq (WP.mono (stgFlag_ok g₇.1) fun t₈ ⟨⟨g₈, h5₈⟩, hm₈, k₈⟩ => ?_)
-  obtain tab₈ : TabOk t₈.mem p.B (mW p.bits) := by rw [hm₈]; exact g₇.2
+  obtain tab₈ : TabOk true t₈.mem p.B (mW p.bits) := by rw [hm₈]; exact g₇.2
   obtain i₈ : InScr p.B p.Z s.mem t₈.mem := by rw [hm₈]; exact i₆.trans i₇
   obtain kk₈ : Keep mmRegs s t₈ := ((kk₆.trans k₇).trans k₈).mono (by decide)
   refine WP.ite (scr3 p.g (mW p.bits) (cOf p) == 0) (by rw [eval_zero, h5₈]) (fun _ => ?_)
     (fun hb => stgReject_ok g₈.1 (shape_ne (.inr (.inr (.inl (nz hb))))) i₈ kk₈)
-  -- The sieve of `q`: a small factor is rejected before `p`'s whole sieve.
+  -- The table, and the sieve of `q`: a small factor is rejected before `p`'s whole sieve.
+  refine wp_seqs_append (a := [_]) (by simp) (by simp [sieve]) ?_
+  rw [seqs_one]
+  refine WP.mono (stgTab_ok g₈) fun t₀ ⟨g₀, i₀, k₀⟩ => ?_
   refine wp_seqs_append (by simp [sieve]) (by simp) ?_
-  refine WP.mono (stgSieve_ok false ⟨g₈, tab₈⟩) fun t₉ ⟨g₉, i₉, k₉⟩ => ?_
+  refine WP.mono (stgSieve_ok false g₀) fun t₉ ⟨g₉, i₉, k₉⟩ => ?_
   refine WP.seq (WP.mono (stgFlag_ok g₉.1) fun t₁₀ ⟨⟨g₁₀, h5₁₀⟩, hm₁₀, k₁₀⟩ => ?_)
-  obtain tab₁₀ : TabOk t₁₀.mem p.B (mW p.bits) := by rw [hm₁₀]; exact g₉.2
-  obtain i₁₀ : InScr p.B p.Z s.mem t₁₀.mem := by rw [hm₁₀]; exact i₈.trans i₉
-  obtain kk₁₀ : Keep mmRegs s t₁₀ := ((kk₈.trans k₉).trans k₁₀).mono (by decide)
+  obtain tab₁₀ : TabOk false t₁₀.mem p.B (mW p.bits) := by rw [hm₁₀]; exact g₉.2
+  obtain i₁₀ : InScr p.B p.Z s.mem t₁₀.mem := by rw [hm₁₀]; exact (i₈.trans i₀).trans i₉
+  obtain kk₁₀ : Keep mmRegs s t₁₀ := (((kk₈.trans k₀).trans k₉).trans k₁₀).mono (by decide)
   refine WP.ite (scr4 p.g (mW p.bits) (cOf p) == 0) (by rw [eval_zero, h5₁₀]) (fun _ => ?_)
     (fun hb => stgReject_ok g₁₀.1 (shape_ne (.inr (.inr (.inr (.inl (nz hb)))))) i₁₀ kk₁₀)
   -- `p` again, and its whole sieve.

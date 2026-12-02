@@ -248,13 +248,18 @@ theorem anyPre_stopN (c N : Nat) : anyPre c (4 * stopN c N) = anyPre c (4 * N) :
   · rw [h]
   · rw [h, anyPre_mono (Nat.mul_le_mul_left 4 (stopN_le c N)) h]
 
-/-- RSA's table at `aTab`. -/
-def TabOk (m : Mem) (B : Addr) (w : Nat) : Prop :=
-  ∀ i < 256, word m B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i)
+/-- The words of the table that are written: its first, or all. -/
+def tabN (first : Bool) : Nat := if first then firstWords else 256
+
+theorem tabN_le (first : Bool) : tabN first ≤ 256 := by cases first <;> decide
+
+/-- RSA's table at `aTab`, or its first words. -/
+def TabOk (first : Bool) (m : Mem) (B : Addr) (w : Nat) : Prop :=
+  ∀ i < tabN first, word m B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i)
 
 theorem tableWrite_ok {s : State} {p : PP} {w : Nat} (h : PSt p w s) (hT : slot w aTab + 2048 ≤ p.Z) :
     WP isa tableWrite s fun t =>
-      PSt p w t ∧ TabOk t.mem p.B w ∧ Frm p.B [(slot w aTab, 2048)] s.mem t.mem ∧ Keep mmRegs s t := by
+      PSt p w t ∧ TabOk false t.mem p.B w ∧ Frm p.B [(slot w aTab, 2048)] s.mem t.mem ∧ Keep mmRegs s t := by
   have hws := h.ws
   unfold tableWrite
   refine WP.seq ?_
@@ -265,6 +270,26 @@ theorem tableWrite_ok {s : State} {p : PP} {w : Nat} (h : PSt p w s) (hT : slot 
     fun t ⟨htab, ho, k₃⟩ => ?_
   rw [m₂, m₁] at ho
   have hf : Frm p.B [(slot w aTab, 2048)] s.mem t.mem := Frm.of_outside ho (by simp)
+  have k13 := (k₁.trans k₂).trans k₃
+  exact ⟨h.step (hws.congr' hf (fun r hr => by rw [List.mem_singleton.mp hr]; exact KMut.ofSlot _ _ _) k13
+    (by decide)) hf (fun r hr => by rw [List.mem_singleton.mp hr]; exact PMut.ofSlot _ _ _)
+    (fun r hr => by rw [List.mem_singleton.mp hr]; exact hT) k13, htab, hf, k13.mono (by decide)⟩
+
+/-- The table's first words. -/
+theorem firstWrite_ok {s : State} {p : PP} {w : Nat} (h : PSt p w s) (hT : slot w aTab + 2048 ≤ p.Z) :
+    WP isa firstWrite s fun t =>
+      PSt p w t ∧ TabOk true t.mem p.B w ∧ Frm p.B [(slot w aTab, 2048)] s.mem t.mem ∧ Keep mmRegs s t := by
+  have hws := h.ws
+  unfold firstWrite
+  rw [List.append_assoc, WP.block_append_iff]
+  refine WP.mono hws.ws_ok fun s₁ ⟨⟨_, h11, m₁, _⟩, k₁⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (base_ok aTab .x9 ((k₁.gpr .x0 (by decide)).trans hws.x0) h11) fun s₂ ⟨⟨h9, m₂, _⟩, k₂⟩ => ?_
+  refine WP.mono (tabWrites_ok (hws.scr.congr (k₁.trans k₂).wr) hT h9 firstWords (by decide))
+    fun t ⟨htab, ho, k₃⟩ => ?_
+  rw [m₂, m₁] at ho
+  have hf : Frm p.B [(slot w aTab, 2048)] s.mem t.mem :=
+    Frm.of_outside (ho.mono (o' := slot w aTab) (n' := 2048) (Nat.le_refl _) (by unfold firstWords; omega_using [])) (by simp)
   have k13 := (k₁.trans k₂).trans k₃
   exact ⟨h.step (hws.congr' hf (fun r hr => by rw [List.mem_singleton.mp hr]; exact KMut.ofSlot _ _ _) k13
     (by decide)) hf (fun r hr => by rw [List.mem_singleton.mp hr]; exact PMut.ofSlot _ _ _)
@@ -284,6 +309,12 @@ theorem sieveWords_le (first : Bool) (w : Nat) : 1 ≤ sieveWords first w ∧ si
   · show 1 ≤ trialN w ∧ trialN w ≤ 256
     unfold trialN; split <;> omega_arith
   · exact (by decide : 1 ≤ firstWords ∧ firstWords ≤ 256)
+
+/-- The sieve reads words that are written. -/
+theorem sieveWords_tab (first : Bool) (w : Nat) : sieveWords first w ≤ tabN first := by
+  cases first
+  · exact (sieveWords_le false w).2
+  · exact Nat.le_refl _
 
 /-- The first words are among the whole sieve's. -/
 theorem sieveWords_trialN (first : Bool) (w : Nat) : sieveWords first w ≤ trialN w := by
@@ -330,16 +361,16 @@ theorem sieveStop_ok (s : State) {b : Bool} {v : BitVec 64} (h1 : s.gpr .x1 = ma
 
 /-- A word of the table and the stop after it: `x10` is 0 after a word with
 a divisor, else one less. -/
-theorem sieveWord_ok {s₀ : State} {B : Addr} {Z w T c k : Nat} (hc : wv s₀.mem B (slot w aN) w = c)
-    (hT : T + 2048 ≤ Z) (hk : k < 256)
-    (htab : ∀ i < 256, word s₀.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)) {t : State}
+theorem sieveWord_ok {s₀ : State} {B : Addr} {Z w T c k N : Nat} (hc : wv s₀.mem B (slot w aN) w = c)
+    (hT : T + 2048 ≤ Z) (hk : k < N) (hN : N ≤ 256)
+    (htab : ∀ i < N, word s₀.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)) {t : State}
     (hI : TLInv s₀ B Z w t) (h9 : t.gpr .x9 = off B (T + 8 * k)) (hf : t.gpr .x1 = mask (anyPre c (4 * k))) :
     WP isa (seqs (([.block [ld .x17 .x9, next .x9]] : List (Prog isa)) ++ trialEntry 0 ++ trialEntry 1 ++
       trialEntry 2 ++ trialEntry 3 ++ ([.block [.subImm .x .x10 .x10 1]] : List (Prog isa)) ++
       ([sieveStop] : List (Prog isa)))) t fun t' =>
       TLInv s₀ B Z w t' ∧ t'.gpr .x9 = off B (T + 8 * (k + 1)) ∧ t'.gpr .x1 = mask (anyPre c (4 * (k + 1))) ∧
         t'.gpr .x10 = if anyPre c (4 * (k + 1)) = true then 0 else t.gpr .x10 - BitVec.ofNat 64 1 := by
-  refine wp_seqs_append (by simp) (by simp) (WP.mono (tlIter_ok hc hT hk htab hI h9 hf)
+  refine wp_seqs_append (by simp) (by simp) (WP.mono (tlIter_ok hc hT hk htab hI h9 hf hN)
     fun t₁ ⟨⟨hI₁, h9₁, h1₁⟩, h10₁⟩ => ?_)
   rw [seqs_one]
   refine WP.mono (sieveStop_ok t₁ h1₁ hI₁.x8 h10₁) fun t' ⟨⟨h10, hm⟩, k'⟩ => ?_
@@ -358,7 +389,7 @@ theorem sieveCall_okK : Dirty.okK lanes sieveCall = true := by kernel_rfl
 
 /-- The sieve's loop, up to the first word with a divisor. -/
 theorem sieveLoop_ok {s₁ : State} {B : Addr} {Z w c N : Nat} (hws₁ : Ws s₁ B Z w) (hT : slot w aTab + 2048 ≤ Z)
-    (htab₁ : ∀ i < 256, word s₁.mem B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i))
+    (htab₁ : ∀ i < N, word s₁.mem B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i))
     (hc₁ : wv s₁.mem B (slot w aN) w = c) (hN : N ≤ 256 ∧ 1 ≤ N) (h9₁ : s₁.gpr .x9 = off B (slot w aTab + 8 * 0))
     (h10₁ : s₁.gpr .x10 = BitVec.ofNat 64 N) (h1₁ : s₁.gpr .x1 = mask (anyPre c (4 * 0))) (h7₁ : s₁.gpr .x7 = 0)
     (h8₁ : s₁.gpr .x8 = mask true) :
@@ -380,7 +411,7 @@ theorem sieveLoop_ok {s₁ : State} {B : Addr} {Z w c N : Nat} (hws₁ : Ws s₁
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
       omega_using [hk, hSle, hN.1]
-    refine WP.mono (sieveWord_ok hc₁ hT (by omega_using [hk, hSle, hN.1]) htab₁ hI h9 hf)
+    refine WP.mono (sieveWord_ok hc₁ hT (by omega_using [hk, hSle]) hN.1 htab₁ hI h9 hf)
       fun t' ⟨hI', h9', h1', h10'⟩ => ⟨⟨hI', h9', h1', fun hd => ?_⟩, ?_⟩
     · rw [h10', ite_eq_right (by rw [hd]; exact Bool.false_ne_true), h10k, e10]
     · rcases Bool.eq_false_or_eq_true (anyPre c (4 * (k + 1))) with hd | hd
@@ -407,7 +438,7 @@ theorem sieveCall_ok {s₁ : State} {B : Addr} {Z w : Nat} {v : BitVec 64}
 /-- `sieve`: the mask of an entry of the table's first `4 (sieveWords
 first w)` dividing `aN` or'ed into `fBad`. -/
 theorem sieve_ok (first : Bool) {s : State} {p : PP} {w c : Nat} {v : BitVec 64} (h : PSt p w s)
-    (hT : slot w aTab + 2048 ≤ p.Z) (htab : TabOk s.mem p.B w) (hc : wv s.mem p.B (slot w aN) w = c)
+    (hT : slot w aTab + 2048 ≤ p.Z) (htab : TabOk first s.mem p.B w) (hc : wv s.mem p.B (slot w aN) w = c)
     (hv : word s.mem p.B (8 * fBad) = v) :
     WP isa (seqs (sieve first)) s fun t =>
       PSt p w t ∧ word t.mem p.B (8 * fBad) = v ||| mask (anyPre c (4 * sieveWords first w)) ∧
@@ -420,12 +451,12 @@ theorem sieve_ok (first : Bool) {s : State} {p : PP} {w c : Nat} {v : BitVec 64}
   simp only [seqs]
   refine WP.seq (WP.mono (sieveInit_ok first hws) fun s₁ ⟨⟨h9₁, h10₁, h1₁, h7₁, h8₁, hm₁⟩, k₁⟩ => ?_)
   have hws₁ : Ws s₁ p.B p.Z w := hws.congr' (rs := []) (by rw [hm₁]; exact Frm.refl _ _ _) (by simp) k₁ (by decide)
-  have htab₁ : ∀ i < 256, word s₁.mem p.B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i) := fun i hi => by
-    rw [hm₁]; exact htab i hi
+  have htab₁ : ∀ i < sieveWords first w, word s₁.mem p.B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i) := fun i hi => by
+    rw [hm₁]; exact htab i (Nat.lt_of_lt_of_le hi (sieveWords_tab first w))
   have hc₁ : wv s₁.mem p.B (slot w aN) w = c := by rw [hm₁]; exact hc
   have hN : sieveWords first w ≤ 256 ∧ 1 ≤ sieveWords first w :=
     ⟨(sieveWords_le first w).2, (sieveWords_le first w).1⟩
-  generalize sieveWords first w = N at hN h10₁ ⊢
+  generalize sieveWords first w = N at hN h10₁ htab₁ ⊢
   refine WP.seq (WP.mono (sieveCall_ok (sieveLoop_ok hws₁ hT htab₁ hc₁ hN h9₁ h10₁
     (by rw [h1₁, Nat.mul_zero, anyPre_zero]; rfl) h7₁ h8₁)) fun s₄ ⟨hI₄, h1₄⟩ => ?_)
   rw [anyPre_stopN] at h1₄
