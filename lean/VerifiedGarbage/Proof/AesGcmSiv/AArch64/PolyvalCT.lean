@@ -234,8 +234,11 @@ open VG VG.AArch64 VG.AArch64.RegUpd VG.Impl.AesGcmSiv.AArch64
 open VG.Spec.Aes (bytesAt)
 open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_seq rel_gh rel_ite GcmImpl GhCall gh_call eval_zero eval_nonzero Others)
 
-theorem chunkPre_check : ∃ h, (taint.check (Taint.ofRegs (pubRegs [.x27, .x28])) chunkPre h).isSome = true :=
-  ⟨_, by taint_decide⟩
+theorem chunkPre_check (leaf : Bool) :
+    ∃ h, (taint.check (Taint.ofRegs (pubRegs [.x27, .x28])) (chunkPre leaf) h).isSome = true := by
+  cases leaf
+  · exact ⟨_, by taint_decide⟩
+  · exact ⟨_, by taint_decide⟩
 
 theorem chunkEnd_check :
     ∃ h, (taint.check (Taint.ofRegs (pubRegs [.x28])) (.block [.lsr .x .x9 .x28 4]) h).isSome = true :=
@@ -248,8 +251,8 @@ theorem chunk_rel (v : GcmImpl) {p : Prm} (L : Lay p) {τ₁ τ₂ : State} (E�
     (a28 : τ₁.gpr .x28 = BitVec.ofNat 64 m) (b28 : τ₂.gpr .x28 = BitVec.ofNat 64 m) :
     RelCT isa (Eq2 τ₁ τ₂) (chunk v.callees) TT := by
   obtain hWn := L.hWn
-  refine rel_seq (rel_env E₁ E₂ [.x27, .x28] (by simp [a27, b27, a28, b28]) chunkPre_check)
-    (chunkPre_ok L E₁ hm h16 hQ₁ a27 a28) (chunkPre_ok L E₂ hm h16 hQ₂ b27 b28) fun u₁ u₂ P₁ P₂ => ?_
+  refine rel_seq (rel_env E₁ E₂ [.x27, .x28] (by simp [a27, b27, a28, b28]) (chunkPre_check _))
+    (chunkPre_ok L _ E₁ hm h16 hQ₁ a27 a28) (chunkPre_ok L _ E₂ hm h16 hQ₂ b27 b28) fun u₁ u₂ P₁ P₂ => ?_
   have wG : ∀ {u : State}, ChunkPre p Q m (min (m / 16) 64) τ₁ u ∨ ChunkPre p Q m (min (m / 16) 64) τ₂ u →
       WP isa (callGh v.callees) u fun w => Env p w ∧ w.gpr .x28 = BitVec.ofNat 64 (m - 16 * min (m / 16) 64) :=
     fun h => by

@@ -1577,7 +1577,7 @@ def hole : Nat → Prog isa
 
 /-- The implementations as holes: `vg_aes_ctr32` 0, `vg_aes_expand_key_scratch`
 1, `vg_ghash` 2 and `vg_aes_ctr32`'s out-of-place form 3. -/
-def holes : Callees := ⟨⟨"", hole 0⟩, ⟨"", hole 1⟩, ⟨"", hole 2⟩, ⟨"", hole 3⟩⟩
+def holes : Callees := { ctr := ⟨"", hole 0⟩, key := ⟨"", hole 1⟩, gh := ⟨"", hole 2⟩, ctrTo := ⟨"", hole 3⟩ }
 
 /-- What fills the holes of a function of `c`: the calls of its
 implementations, and, in hole 4, `w`. -/

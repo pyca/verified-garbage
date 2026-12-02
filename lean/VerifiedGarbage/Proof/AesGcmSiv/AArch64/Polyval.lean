@@ -327,10 +327,13 @@ theorem chunkPreCode_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Add
 
 theorem chunkPre_leaf : CallLink.Leaf [] chunkPreCode := ⟨by lit_decide, by lit_decide⟩
 
-/-- The call of the pieces of a chunk before `vg_ghash`'s. -/
-theorem chunkPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {m : Nat} (hm : m < 2 ^ 64)
-    (h16 : 16 ≤ m) (hQ : Src p t Q (16 * (m / 16))) (h27 : t.gpr .x27 = Q) (h28 : t.gpr .x28 = BitVec.ofNat 64 m) :
-    WP isa chunkPre t (ChunkPre p Q m (min (m / 16) 64) t) := by
+/-- `chunkPreCode`, called or in place. -/
+theorem chunkPre_ok {p : Prm} (L : Lay p) (leaf : Bool) {t : State} (E : Env p t) {Q : Addr} {m : Nat}
+    (hm : m < 2 ^ 64) (h16 : 16 ≤ m) (hQ : Src p t Q (16 * (m / 16))) (h27 : t.gpr .x27 = Q)
+    (h28 : t.gpr .x28 = BitVec.ofNat 64 m) :
+    WP isa (chunkPre leaf) t (ChunkPre p Q m (min (m / 16) 64) t) := by
+  cases leaf
+  · exact chunkPreCode_ok L E hm h16 hQ h27 h28
   have g : ∀ r, (hl : r ∉ linkRegs := by decide) → t.callEntry.gpr r = t.gpr r := fun _ hl => t.callEntry_gpr hl
   obtain E' : Env p t.callEntry := E.keep (fun r hr => by
     simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -339,6 +342,9 @@ theorem chunkPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {
     (chunkPreCode_ok L E' hm h16 (hQ.of_eq rfl rfl) ((g _).trans h27) ((g _).trans h28))) fun u ⟨c, _⟩ => ?_
   exact ⟨c.call, c.env, c.rd, c.wr, c.x27, c.x28, c.frame, c.out⟩
 
+theorem chunkPre_keepsV (leaf : Bool) : @Code.allInstrs Instr Cond keepsV (chunkPre leaf) = true := by
+  cases leaf <;> lit_decide
+
 theorem chunk_ok (v : GcmImpl) {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {m : Nat}
     (hm : m < 2 ^ 64) (h16 : 16 ≤ m) (hQ : Src p t Q (16 * (m / 16))) (h27 : t.gpr .x27 = Q)
     (h28 : t.gpr .x28 = BitVec.ofNat 64 m) :
@@ -346,7 +352,7 @@ theorem chunk_ok (v : GcmImpl) {p : Prm} (L : Lay p) {t : State} (E : Env p t) {
   obtain hWn := L.hWn
   have hw := L.ww
   obtain hk : 16 * min (m / 16) 64 ≤ 1024 := by omega_arith
-  refine WP.seq (WP.mono (chunkPre_ok L E hm h16 hQ h27 h28) fun t₅ Pr => ?_)
+  refine WP.seq (WP.mono (chunkPre_ok L _ E hm h16 hQ h27 h28) fun t₅ Pr => ?_)
   refine WP.seq (WP.mono (gh_call v.gh Pr.call) fun t₆ P => ?_)
   obtain E₆ : Env p t₆ := Pr.env.of_saved P.saved P.sp P.rd P.wr
   obtain x28₆ : t₆.gpr .x28 = BitVec.ofNat 64 (m - 16 * min (m / 16) 64) := by
