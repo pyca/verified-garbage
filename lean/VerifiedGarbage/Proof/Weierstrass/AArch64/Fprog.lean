@@ -1006,7 +1006,7 @@ private theorem opShared_ok {P : ProdField} (hP : P ∈ prodFields) {tmp : Nat} 
       refine WP.mono (diffCallRaw_ok hP hI.scr hI.mod hAl.mod hf.1.1 hf.1.2 hf.2 (hL.le o hS.1) (hL.le a hS.2.1)
         (hL.le b hS.2.2) (hI.lt a hR.1) (hI.lt b hR.2) hH) fun t ⟨k, e⟩ => ⟨k, called (o := o) k hS.1 ?_ ?_⟩
       · rw [e]; exact Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne m))
-      · rw [e, toM_sub (Nat.le_trans (Nat.le_of_lt (hI.lt b hR.2)) (Nat.le_add_left _ _))]; exact congr (congrArg _ (hI.val a hR.1)) (hI.val b hR.2)
+      · rw [e, toM_sub (Nat.le_trans (Nat.le_of_lt (show wordsVal s.mem base b P.n < m from hI.lt b hR.2)) (Nat.le_add_left _ _))]; exact congr (congrArg _ (hI.val a hR.1)) (hI.val b hR.2)
     · exact line (by rw [opCode, ite_eq_right (by simp [hsup])]; exact sub_novec _ _ _ _) (by simp)
 
 private theorem progsShared_ok {P : ProdField} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}

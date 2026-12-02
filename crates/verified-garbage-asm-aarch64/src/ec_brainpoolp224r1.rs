@@ -85,6 +85,10 @@ bl {vg_brainpoolp224r1_prod}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_add4_mod.rs"]
+pub(crate) mod vg_add4_mod;
+
+#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_mul.rs"]
 pub(crate) mod vg_brainpoolp224r1_mul;
 
@@ -111,3 +115,7 @@ pub(crate) mod vg_inv4;
 #[rustfmt::skip]
 #[path = "internal/vg_inv_lin.rs"]
 pub(crate) mod vg_inv_lin;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sub4_mod.rs"]
+pub(crate) mod vg_sub4_mod;

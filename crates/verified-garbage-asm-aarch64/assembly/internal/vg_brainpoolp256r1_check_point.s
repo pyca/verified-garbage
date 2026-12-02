@@ -77,98 +77,18 @@ vg_brainpoolp256r1_check_point:
 	add x22, x0, #256
 	add x23, x0, #1152
 	bl {vg_brainpoolp256r1_prod}
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #1408]
-	ldr x9, [x0, #1416]
-	ldr x10, [x0, #1424]
-	ldr x11, [x0, #1432]
-	ldr x2, [x0, #1376]
-	adds x8, x8, x2
-	ldr x2, [x0, #1384]
-	adcs x9, x9, x2
-	ldr x2, [x0, #1392]
-	adcs x10, x10, x2
-	ldr x2, [x0, #1400]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #1280]
-	str x9, [x0, #1288]
-	str x10, [x0, #1296]
-	str x11, [x0, #1304]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #1280]
-	ldr x9, [x0, #1288]
-	ldr x10, [x0, #1296]
-	ldr x11, [x0, #1304]
-	ldr x2, [x0, #1344]
-	adds x8, x8, x2
-	ldr x2, [x0, #1352]
-	adcs x9, x9, x2
-	ldr x2, [x0, #1360]
-	adcs x10, x10, x2
-	ldr x2, [x0, #1368]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #1408]
-	str x9, [x0, #1416]
-	str x10, [x0, #1424]
-	str x11, [x0, #1432]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #1248]
-	ldr x9, [x0, #1256]
-	ldr x10, [x0, #1264]
-	ldr x11, [x0, #1272]
-	ldr x2, [x0, #1408]
-	subs x8, x8, x2
-	ldr x2, [x0, #1416]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #1424]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #1432]
-	sbcs x11, x11, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	str x8, [x0, #1376]
-	str x9, [x0, #1384]
-	str x10, [x0, #1392]
-	str x11, [x0, #1400]
+	add x21, x0, #1280
+	add x22, x0, #1408
+	add x23, x0, #1376
+	bl {vg_add4_mod}
+	add x21, x0, #1408
+	add x22, x0, #1280
+	add x23, x0, #1344
+	bl {vg_add4_mod}
+	add x21, x0, #1376
+	add x22, x0, #1248
+	add x23, x0, #1408
+	bl {vg_sub4_mod}
 	umov x30, v31.d[1]
 	umov x21, v31.d[0]
 	umov x22, v30.d[0]

@@ -1171,122 +1171,22 @@ vg_ecdsa_brainpoolp320r1_verify:
 	add x22, x0, #1424
 	add x23, x0, #704
 	bl {vg_brainpoolp320r1_prod}
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #624]
-	ldr x9, [x0, #632]
-	ldr x10, [x0, #640]
-	ldr x11, [x0, #648]
-	ldr x12, [x0, #656]
-	ldr x2, [x0, #1464]
-	subs x8, x8, x2
-	ldr x2, [x0, #1472]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #1480]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #1488]
-	sbcs x11, x11, x2
-	ldr x2, [x0, #1496]
-	sbcs x12, x12, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	ldr x2, [x0, #96]
-	and x2, x2, x17
-	adcs x12, x12, x2
-	str x8, [x0, #1664]
-	str x9, [x0, #1672]
-	str x10, [x0, #1680]
-	str x11, [x0, #1688]
-	str x12, [x0, #1696]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #1424]
-	ldr x9, [x0, #1432]
-	ldr x10, [x0, #1440]
-	ldr x11, [x0, #1448]
-	ldr x12, [x0, #1456]
-	ldr x2, [x0, #1224]
-	adds x8, x8, x2
-	ldr x2, [x0, #1232]
-	adcs x9, x9, x2
-	ldr x2, [x0, #1240]
-	adcs x10, x10, x2
-	ldr x2, [x0, #1248]
-	adcs x11, x11, x2
-	ldr x2, [x0, #1256]
-	adcs x12, x12, x2
-	adc x13, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	ldr x2, [x0, #96]
-	sbcs x6, x12, x2
-	sbcs x2, x13, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	csel x12, x6, x12, hs
-	str x8, [x0, #1424]
-	str x9, [x0, #1432]
-	str x10, [x0, #1440]
-	str x11, [x0, #1448]
-	str x12, [x0, #1456]
+	add x21, x0, #1664
+	add x22, x0, #624
+	add x23, x0, #1464
+	bl {vg_sub5_mod}
+	add x21, x0, #1424
+	add x22, x0, #1424
+	add x23, x0, #1224
+	bl {vg_add5_mod}
 	add x21, x0, #1464
 	add x22, x0, #1424
 	add x23, x0, #704
 	bl {vg_brainpoolp320r1_prod}
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #624]
-	ldr x9, [x0, #632]
-	ldr x10, [x0, #640]
-	ldr x11, [x0, #648]
-	ldr x12, [x0, #656]
-	ldr x2, [x0, #1464]
-	subs x8, x8, x2
-	ldr x2, [x0, #1472]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #1480]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #1488]
-	sbcs x11, x11, x2
-	ldr x2, [x0, #1496]
-	sbcs x12, x12, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	ldr x2, [x0, #96]
-	and x2, x2, x17
-	adcs x12, x12, x2
-	str x8, [x0, #1584]
-	str x9, [x0, #1592]
-	str x10, [x0, #1600]
-	str x11, [x0, #1608]
-	str x12, [x0, #1616]
+	add x21, x0, #1584
+	add x22, x0, #624
+	add x23, x0, #1464
+	bl {vg_sub5_mod}
 	umov x30, v31.d[1]
 	umov x21, v31.d[0]
 	umov x22, v30.d[0]

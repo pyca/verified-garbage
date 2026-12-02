@@ -81,140 +81,18 @@ vg_brainpoolp384r1_check_point:
 	add x22, x0, #352
 	add x23, x0, #1696
 	bl {vg_brainpoolp384r1_prod}
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #2080]
-	ldr x9, [x0, #2088]
-	ldr x10, [x0, #2096]
-	ldr x11, [x0, #2104]
-	ldr x12, [x0, #2112]
-	ldr x13, [x0, #2120]
-	ldr x2, [x0, #2032]
-	adds x8, x8, x2
-	ldr x2, [x0, #2040]
-	adcs x9, x9, x2
-	ldr x2, [x0, #2048]
-	adcs x10, x10, x2
-	ldr x2, [x0, #2056]
-	adcs x11, x11, x2
-	ldr x2, [x0, #2064]
-	adcs x12, x12, x2
-	ldr x2, [x0, #2072]
-	adcs x13, x13, x2
-	adc x14, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	ldr x2, [x0, #96]
-	sbcs x6, x12, x2
-	ldr x2, [x0, #104]
-	sbcs x16, x13, x2
-	sbcs x2, x14, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	csel x12, x6, x12, hs
-	csel x13, x16, x13, hs
-	str x8, [x0, #1888]
-	str x9, [x0, #1896]
-	str x10, [x0, #1904]
-	str x11, [x0, #1912]
-	str x12, [x0, #1920]
-	str x13, [x0, #1928]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #1888]
-	ldr x9, [x0, #1896]
-	ldr x10, [x0, #1904]
-	ldr x11, [x0, #1912]
-	ldr x12, [x0, #1920]
-	ldr x13, [x0, #1928]
-	ldr x2, [x0, #1984]
-	adds x8, x8, x2
-	ldr x2, [x0, #1992]
-	adcs x9, x9, x2
-	ldr x2, [x0, #2000]
-	adcs x10, x10, x2
-	ldr x2, [x0, #2008]
-	adcs x11, x11, x2
-	ldr x2, [x0, #2016]
-	adcs x12, x12, x2
-	ldr x2, [x0, #2024]
-	adcs x13, x13, x2
-	adc x14, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	ldr x2, [x0, #96]
-	sbcs x6, x12, x2
-	ldr x2, [x0, #104]
-	sbcs x16, x13, x2
-	sbcs x2, x14, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	csel x12, x6, x12, hs
-	csel x13, x16, x13, hs
-	str x8, [x0, #2080]
-	str x9, [x0, #2088]
-	str x10, [x0, #2096]
-	str x11, [x0, #2104]
-	str x12, [x0, #2112]
-	str x13, [x0, #2120]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #1840]
-	ldr x9, [x0, #1848]
-	ldr x10, [x0, #1856]
-	ldr x11, [x0, #1864]
-	ldr x12, [x0, #1872]
-	ldr x13, [x0, #1880]
-	ldr x2, [x0, #2080]
-	subs x8, x8, x2
-	ldr x2, [x0, #2088]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #2096]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #2104]
-	sbcs x11, x11, x2
-	ldr x2, [x0, #2112]
-	sbcs x12, x12, x2
-	ldr x2, [x0, #2120]
-	sbcs x13, x13, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	ldr x2, [x0, #96]
-	and x2, x2, x17
-	adcs x12, x12, x2
-	ldr x2, [x0, #104]
-	and x2, x2, x17
-	adcs x13, x13, x2
-	str x8, [x0, #2032]
-	str x9, [x0, #2040]
-	str x10, [x0, #2048]
-	str x11, [x0, #2056]
-	str x12, [x0, #2064]
-	str x13, [x0, #2072]
+	add x21, x0, #1888
+	add x22, x0, #2080
+	add x23, x0, #2032
+	bl {vg_add6_mod}
+	add x21, x0, #2080
+	add x22, x0, #1888
+	add x23, x0, #1984
+	bl {vg_add6_mod}
+	add x21, x0, #2032
+	add x22, x0, #1840
+	add x23, x0, #2080
+	bl {vg_sub6_mod}
 	umov x30, v31.d[1]
 	umov x21, v31.d[0]
 	umov x22, v30.d[0]
