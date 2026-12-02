@@ -532,6 +532,10 @@ pub(crate) mod vg_gf448_r56_pow_p34;
 pub(crate) mod vg_gf448_r56_reduce_x2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_gf448_r56_sqr.rs"]
+pub(crate) mod vg_gf448_r56_sqr;
+
+#[rustfmt::skip]
 #[path = "internal/vg_keccak_absorb_blocks.rs"]
 pub(crate) mod vg_keccak_absorb_blocks;
 

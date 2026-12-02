@@ -29,7 +29,9 @@ sets the operands' pointers (`ws + a` in `x10`, `ws + b` in `x30`, `ws + o` in `
 pointers (`mulAt_ok`, `Proof/Curve448/AArch64/Fast/Sqr.lean`): the result's limbs, and only the
 result's 64 bytes and the operand sums' (`KA`) written. The callee-saved registers it changes
 (and the return address, which holds the second operand's pointer while it runs) are kept in
-lanes of `v21`–`v25` (`insOf_ok`, `umovOf_ok`), which the product does not write.
+lanes of `v21`–`v25` (`insOf_ok`, `umovOf_ok`), which the product does not write. `sqrFn_ok`:
+`vg_gf448_r56_sqr` squares the element at offset `x2` `x3` times into the one at `x1` (`sqrLoop_ok`),
+and writes only the result and the products' coefficients.
 -/
 
 @[expose] public section
@@ -37,10 +39,13 @@ lanes of `v21`–`v25` (`insOf_ok`, `umovOf_ok`), which the product does not wri
 namespace VG.Proof.Ed448.AArch64.Point56
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64
-open VG.Impl.Curve448.AArch64.Fast (KA mulAt)
+open VG.Impl.Curve448.AArch64.Fast (KA mulAt sqrAt)
 open VG.Impl.X448.AArch64 (ACC)
 open VG.Proof.X448.AArch64 (Scr Keeps Outside2 limbs off)
-open VG.Proof.Curve448.AArch64.Fast (Ib prodOut clob PtrOk mulAt_ok)
+open VG.Proof.X448.AArch64 (FieldMem)
+open VG.Proof.X448 (toFe)
+open VG.Proof.X448.Wide (valN)
+open VG.Proof.Curve448.AArch64.Fast (Ib Mb prodOut clob PtrOk mulAt_ok sqrAt_ok)
 open VG.Proof.Ed25519.AArch64 (read_x)
 
 /-- The registers `vg_gf448_r56_mul` may change and not restore: the product's (`clob`), the
@@ -157,6 +162,168 @@ theorem mulFn_ok {s : State} (h : MulPre s) : WP isa Point56.mulFn s fun u => Mu
     rw [um, tv i hi, gm, hm]
   · rw [um, ← hm, ← gm]; exact tm
 
+/-! ## The squares -/
+
+/-- What `vg_gf448_r56_sqr` starts from: `ws` in `x0`, writable for its 8192 bytes, without
+wrapping, the elements at the offsets in `x1` and `x2` below the products' coefficients, the
+operand's limbs below `Ib`, and the number of squares in `x3`. -/
+structure SqrPre (s : State) : Prop where
+  wr : (⟨s.gpr .x0, 8192⟩ : Region) ∈ s.wr
+  nowrap : (s.gpr .x0).toNat + 8192 ≤ 2 ^ 64
+  o : (s.gpr .x1).toNat + 64 ≤ ACC
+  a : (s.gpr .x2).toNat + 64 ≤ ACC
+  fa : ∀ i < 8, limbs s.mem (s.gpr .x0) (s.gpr .x2).toNat i < Ib
+  n1 : 1 ≤ (s.gpr .x3).toNat
+  n : (s.gpr .x3).toNat < 2 ^ 16
+
+/-- The pointers, the counter, `ws` in `x3` and the mask in `x12`. -/
+theorem sqrSetup_ok (s : State) :
+    WP isa (.block Point56.sqrSetup) s fun t =>
+      t.gpr .x10 = s.gpr .x0 + s.gpr .x2 ∧ t.gpr .x30 = s.gpr .x3 ∧
+      t.gpr .x1 = s.gpr .x0 + s.gpr .x1 ∧ t.gpr .x3 = s.gpr .x0 ∧ t.gpr .x12 = 0x0fffffff ∧
+      (∀ r, r ∉ [.x10, .x30, .x1, .x3, .x12] → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧
+      t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
+  apply WP.of_runBlock
+  simp only [Point56.sqrSetup, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits,
+    show (0 : Nat) < 4096 from by decide, Nat.reduceMul, Nat.reduceLT, ite_true, BitVec.shiftLeft_zero,
+    RegUpd.gpr_write, BitVec.setWidth_eq, BitVec.add_zero, ite_false, reduceCtorEq,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, trivial, trivial, trivial, by decide, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
+
+theorem sqrStep_split : Point56.sqrStep = sqrAt .x10 0 .x1 0 ++
+    (([.addImm .x .x10 .x1 0] : List Instr) ++ ([.subImm .x .x30 .x30 1] : List Instr)) := rfl
+
+/-- The operand's pointer becomes the result's. -/
+theorem movPtr_ok (s : State) :
+    WP isa (.block [.addImm .x .x10 .x1 0]) s fun t => t.gpr .x10 = s.gpr .x1 ∧
+      (∀ r, r ≠ .x10 → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits,
+    show (0 : Nat) < 4096 from by decide, ite_true, RegUpd.gpr_write_self, BitVec.setWidth_eq,
+    BitVec.add_zero, Option.some.injEq, exists_eq_left']
+  exact ⟨trivial, fun r hr => RegUpd.gpr_write_of_ne _ _ _ hr, rfl, rfl, rfl⟩
+
+/-- The squares' result from memory `m` in `m'`: the operand squared `n` times, bounded as a
+product is. -/
+def SqrLimbs (m m' : Mem) (base : Addr) (o a n : Nat) : Prop :=
+  (∀ i < 8, limbs m' base o i < Mb) ∧ toFe (valN (limbs m' base o) 8) =
+    VG.Proof.X448.sqn (toFe (valN (limbs m base a) 8)) n
+
+/-- **The loop**: `n` squares. -/
+theorem sqrLoop_ok {s : State} {base : Addr} (hs : Scr s base) {o a n : Nat} (hn : 1 ≤ n)
+    (hn' : n < 2 ^ 16) (hc : s.gpr .x30 = BitVec.ofNat 64 n)
+    (ha : PtrOk s base .x10 0 a) (ho : PtrOk s base .x1 0 o) (ho' : o + 64 ≤ ACC)
+    (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
+    WP isa (.loop (.block Point56.sqrStep) (.nonzero .x .x30)) s fun t =>
+      SqrLimbs s.mem t.mem base o a n ∧ FieldMem base o s.mem t.mem ∧
+        Keeps (.x30 :: clob) s t := by
+  let inv := fun m (u : State) => 1 ≤ m ∧ m ≤ n ∧ u.gpr .x30 = BitVec.ofNat 64 m ∧
+    Keeps (.x30 :: clob) s u ∧ FieldMem base o s.mem u.mem ∧
+    ∃ a', PtrOk u base .x10 0 a' ∧ (∀ i < 8, limbs u.mem base a' i < Ib) ∧
+      toFe (valN (limbs u.mem base a') 8) =
+        VG.Proof.X448.sqn (toFe (valN (limbs s.mem base a) 8)) (n - m)
+  refine WP.loop (M := isa) inv ?_ n s ⟨hn, Nat.le_refl n, hc, Keeps.refl _ _, fun _ _ _ => rfl,
+    a, ha, fa, by rw [Nat.sub_self]; rfl⟩
+  intro m u ⟨hm, hm', cu, ku, fu, a', pu, bu, eu⟩
+  obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_using [hm]⟩
+  have su : Scr u base := hs.of_keeps ku (by decide)
+  rw [sqrStep_split, WP.block_append_iff]
+  refine WP.mono (sqrAt_ok su pu (ho.of_keeps ku (by decide)) (by decide) (by decide) ho' bu)
+    fun v ⟨lv, fv, kv⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (movPtr_ok v) fun w ⟨w10, wg, wm, wr, ww⟩ => ?_
+  have c : w.gpr .x30 = BitVec.ofNat 64 (m + 1) := by
+    rw [wg _ (by decide), kv.1 _ (by decide), cu]
+  refine WP.mono (VG.Proof.X448.AArch64.Weak.decReg_ok .x30 (by omega_using [hn', hm']) c)
+    fun x ⟨cx, xg, xm, xr, xw, xz⟩ => ?_
+  have kx : Keeps (.x30 :: clob) s x := by
+    refine ku.trans ((kv.mono fun r h => List.mem_cons_of_mem _ h).trans ⟨fun r hr => ?_, ?_, ?_⟩)
+    · rw [xg r (fun h => hr (h ▸ List.mem_cons_self)), wg r (fun h => hr (h ▸ by decide))]
+    · rw [xr, wr]
+    · rw [xw, ww]
+  have fx : FieldMem base o s.mem x.mem := by
+    rw [xm, wm]; exact fu.trans fv
+  have lx : ∀ i < 8, limbs x.mem base o i = prodOut (limbs u.mem base a') (limbs u.mem base a') i := by
+    rw [xm, wm]; exact lv
+  have bx : ∀ i < 8, limbs x.mem base o i < Mb := fun i hi => by
+    rw [lx i hi]; exact VG.Proof.Curve448.AArch64.Fast.prod_bound bu bu i hi
+  have ex : toFe (valN (limbs x.mem base o) 8) =
+      VG.Proof.X448.sqn (toFe (valN (limbs s.mem base a) 8)) (n - m) := by
+    rw [VG.Proof.X448.Wide.valN_congr lx, VG.Proof.Curve448.AArch64.Fast.prod_val, eu,
+      ← VG.Proof.X448.sqn, show (n - (m + 1)).succ = n - m by omega_using [hm']]
+  simp only [eval, State.read, BitVec.setWidth_eq, bne, xz]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact Or.inl ⟨rfl, ⟨bx, ex⟩, fx, kx⟩
+  · refine Or.inr ⟨by rw [decide_eq_false (by omega_using [hm] : ¬m = 0)]; rfl, m,
+      by omega_using [], hm, by omega_using [hm'], cx, kx, fx, o, ?_,
+      fun i hi => Nat.lt_of_lt_of_le (bx i hi) VG.Proof.Curve448.AArch64.Fast.Mb_le_Ib, ex⟩
+    have pw : PtrOk w base .x1 0 o := (ho.of_keeps (ku.trans (kv.mono fun r h =>
+      List.mem_cons_of_mem _ h)) (by decide)).keep (wg _ (by decide))
+    exact ⟨fun e => by rw [xg _ (by decide), w10, ← wg .x1 (by decide)]; exact pw.ptr e,
+      pw.al, pw.lt, pw.fit⟩
+
+/-- The squares write no vector register. -/
+theorem sqrLoop_noV' : (.loop (.block Point56.sqrStep) (.nonzero .x .x30) : Prog isa).allInstrs
+    (fun i => vdstOf i == none) = true := by decide +kernel
+
+theorem sqrLoop_noV : ∀ i ∈ instrs (.loop (.block Point56.sqrStep) (.nonzero .x .x30) : Prog isa),
+    vdstOf i = none := fun i hi => by
+  have h := sqrLoop_noV'
+  rw [Code.allInstrs_eq] at h
+  simpa using List.all_eq_true.mp h i hi
+
+/-- What `vg_gf448_r56_sqr` ends in, from `s`. -/
+abbrev SqrPost (s u : State) : Prop :=
+  (∀ r, (r ∉ mulClob ∨ r ∈ Point56.mulKept.map Prod.fst) → u.gpr r = s.gpr r) ∧
+    u.gpr .x3 = s.gpr .x0 ∧ u.gpr .x12 = 0x0fffffff ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.sp = s.sp ∧
+    SqrLimbs s.mem u.mem (s.gpr .x0) (s.gpr .x1).toNat (s.gpr .x2).toNat (s.gpr .x3).toNat ∧
+    FieldMem (s.gpr .x0) (s.gpr .x1).toNat s.mem u.mem
+
+/-- **`vg_gf448_r56_sqr`**, from its arguments. -/
+theorem sqrFn_ok {s : State} (h : SqrPre s) : WP isa Point56.sqrFn s fun u => SqrPost s u := by
+  unfold Point56.sqrFn
+  rw [WP.seq_iff, WP.block_append_iff]
+  refine WP.mono (insOf_ok Point56.mulKept s mulKept_lanes mulKept_nodup_lanes)
+    fun s₀ ⟨hg, hm, hr, hw, hsp, hls, _⟩ => ?_
+  refine WP.mono (sqrSetup_ok s₀) fun s₁ ⟨g10, g30, g1, g3, g12, gk, gm, gr, gw, gsp, gv⟩ => ?_
+  rw [hg] at g10 g30 g1 g3 gk
+  have hs : Scr s₁ (s.gpr .x0) := ⟨g3, g12, by rw [gw, hw]; exact h.wr, h.nowrap⟩
+  have hA : ACC = 3584 := rfl
+  have pa : PtrOk s₁ (s.gpr .x0) .x10 0 (s.gpr .x2).toNat := ptrOk_of g10 (by have := h.a; omega_using [hA, this])
+  have po : PtrOk s₁ (s.gpr .x0) .x1 0 (s.gpr .x1).toNat := ptrOk_of g1 (by have := h.o; omega_using [hA, this])
+  have fa : ∀ i < 8, limbs s₁.mem (s.gpr .x0) (s.gpr .x2).toNat i < Ib := by
+    rw [gm, hm]; exact h.fa
+  have hc : s₁.gpr .x30 = BitVec.ofNat 64 (s.gpr .x3).toNat := by rw [g30, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  rw [WP.seq_iff]
+  obtain ⟨tb, t, he, tv, tm, tk⟩ := sqrLoop_ok hs h.n1 h.n hc pa po h.o fa
+  refine ⟨tb, t, he, ?_⟩
+  have tl : ∀ k ∈ Point56.mulKept, laneOf t k.2.1 k.2.2 = s.gpr k.1 := fun k hk' => by
+    have hv' : ∀ i ∈ instrs (.loop (.block Point56.sqrStep) (.nonzero .x .x30) : Prog isa),
+        vclobbers i k.2.1 = false := fun i hi => vclobbers_of_none (sqrLoop_noV i hi) _
+    rw [laneOf, Exec.vec hv' he, gv, ← laneOf, hls k hk']
+  refine WP.mono (umovOf_ok Point56.mulKept t mulKept_lanes mulKept_nodup)
+    fun u ⟨um, ur, uw, usp, uls, uoth⟩ => ?_
+  have kept3 : .x3 ∉ Point56.mulKept.map Prod.fst := by decide
+  have kept12 : .x12 ∉ Point56.mulKept.map Prod.fst := by decide
+  refine ⟨fun r hr' => ?_, by rw [uoth _ kept3, tk.1 _ (by decide), g3],
+    by rw [uoth _ kept12, tk.1 _ (by decide), g12], by rw [ur, tk.2.1, gr, hr],
+    by rw [uw, tk.2.2, gw, hw], by rw [usp, Exec.sp he, gsp, hsp], ?_, ?_⟩
+  · by_cases hm' : r ∈ Point56.mulKept.map Prod.fst
+    · obtain ⟨k, hk', rfl⟩ := List.mem_map.mp hm'
+      rw [uls k hk', tl k hk']
+    · have hr'' := hr'.resolve_right hm'
+      simp only [mulClob, List.mem_cons, not_or] at hr''
+      obtain ⟨h1, h3, h12, hcl⟩ := hr''
+      have h10 : r ≠ .x10 := fun e => hcl (by rw [e]; decide)
+      have h30 : r ≠ .x30 := fun e => hm' (by rw [e]; decide)
+      rw [uoth r hm', tk.1 r (by simp only [List.mem_cons, not_or]; exact ⟨h30, hcl⟩), gk r (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+        exact ⟨h10, h30, h1, h3, h12⟩)]
+  · rw [um, ← hm, ← gm]; exact tv
+  · rw [um, ← hm, ← gm]; exact tm
+
 end VG.Proof.Ed448.AArch64.Point56
 
 end
@@ -167,12 +334,13 @@ end
 /-!
 # Curve448's field product on AArch64: calls of `vg_gf448_r56_mul`
 
-Untrusted: everything here is checked by Lean. `mulCall_ok`: a call (`mulCall o a b`, the
-offsets as immediates and `ws` from `x3`, with `x1` kept in `x19`), from the register-resident
+Untrusted: everything here is checked by Lean. `argCall_ok`: a call of a function of four
+arguments (`argCall`: three as immediates and `ws` from `x3`, with `x1` kept in `x19`), from the
+function's own proof. `mulCall_ok`: the product's, from the register-resident
 arithmetic's state (`Scr`), computes what the inlined product does (`mulAt_ok`): the product's
 limbs at `o`, only the result's and the operand sums' bytes written, and every register but
 `x19`, `x30` and the product's kept, with `ws` back in `x3`. The call runs on the working space alone (`WP.callV`,
-with the function's own proof, `mulFn_ok`, as its contract, `mulK`).
+with the function's own proof as its contract, `argK`). `sqrCall_ok`: the squares'.
 -/
 
 @[expose] public section
@@ -182,26 +350,33 @@ namespace VG.Proof.Ed448.AArch64.Point56
 open VG VG.AArch64 VG.Impl.Ed448.AArch64
 open VG.Impl.Curve448.AArch64.Fast (KA)
 open VG.Impl.X448.AArch64 (ACC)
-open VG.Proof.X448.AArch64 (Scr Keeps Outside2 limbs)
+open VG.Proof.X448.AArch64 (Scr Keeps Outside2 limbs FieldMem)
 open VG.Proof.Curve448.AArch64.Fast (Ib prodOut clob)
 
-/-- The contract of a call, from the function's own proof: the arguments `base`, `o`, `a`, `b`,
-and `vg_gf448_r56_mul`'s precondition, on the working space alone. -/
-def mulK (base : Addr) (o a b : Nat) : Contract isa where
-  pre t := t.rd = [] ∧ t.wr = [⟨base, 8192⟩] ∧ t.gpr .x0 = base ∧ (t.gpr .x1).toNat = o ∧
-    (t.gpr .x2).toNat = a ∧ (t.gpr .x3).toNat = b ∧ MulPre t
-  post t t' := MulPost t t'
+/-- What a function of four arguments (`ws`, and three others) ends in, with `Q` of the memories:
+every register outside `mulClob`, or kept, restored, `ws` in `x3` and the mask in `x12`. -/
+abbrev ArgPost (Q : Mem → Mem → Prop) (s u : State) : Prop :=
+  (∀ r, (r ∉ mulClob ∨ r ∈ Point56.mulKept.map Prod.fst) → u.gpr r = s.gpr r) ∧
+    u.gpr .x3 = s.gpr .x0 ∧ u.gpr .x12 = 0x0fffffff ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.sp = s.sp ∧
+    Q s.mem u.mem
+
+/-- The arguments of a call: `base`, writable for its 8192 bytes, `o`, `a` and `b`. -/
+structure ArgPre (base : Addr) (o a b : Nat) (t : State) : Prop where
+  wr : (⟨base, 8192⟩ : Region) ∈ t.wr
+  nowrap : base.toNat + 8192 ≤ 2 ^ 64
+  x0 : t.gpr .x0 = base
+  x1 : (t.gpr .x1).toNat = o
+  x2 : (t.gpr .x2).toNat = a
+  x3 : (t.gpr .x3).toNat = b
+
+/-- The contract of a call, from the function's own proof, on the working space alone. -/
+def argK (base : Addr) (o a b : Nat) (P : Mem → Prop) (Q : Mem → Mem → Prop) : Contract isa where
+  pre t := ArgPre base o a b t ∧ P t.mem
+  post t t' := ArgPost Q t t'
   pub _ _ := True
 
 theorem mulFn_keepsV' : Point56.mulFn.allInstrs keepsV = true := by decide +kernel
-
-theorem mulK_verified (base : Addr) (o a b : Nat) :
-    ∀ t, (mulK base o a b).pre t → ∃ tr t', Exec isa Point56.mulFn t tr t' ∧ abiPreserved t t' ∧
-      (mulK base o a b).post t t' := by
-  intro t ⟨_, _, _, _, _, _, hp⟩
-  obtain ⟨tr, t', he, hpost, hv⟩ := WP.preservedV (mulFn_ok hp) mulFn_keepsV'
-  exact ⟨tr, t', he, ⟨fun r hr => hpost.1 r (by revert hr; revert r; decide), hpost.2.2.2.2.2.1, hv⟩,
-    hpost⟩
+theorem sqrFn_keepsV' : Point56.sqrFn.allInstrs keepsV = true := by decide +kernel
 
 /-- The arguments: `x1` kept in `x19`, `ws` from `x3`, and the offsets. -/
 theorem mulArgs_ok (s : State) {o a b : Nat} (ho : o < 65536) (ha : a < 65536) (hb : b < 65536) :
@@ -223,18 +398,18 @@ theorem mulArgs_ok (s : State) {o a b : Nat} (ho : o < 65536) (ha : a < 65536) (
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
 
-/-- **A call of `vg_gf448_r56_mul`**, as the inlined product. -/
-theorem mulCall_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
-    (ho : o + 64 ≤ ACC) (ha : a + 64 ≤ ACC) (hb : b + 64 ≤ ACC) (hob : o + 64 ≤ b ∨ b + 64 ≤ o)
-    (fa : ∀ i < 8, limbs s.mem base a i < Ib) (fb : ∀ i < 8, limbs s.mem base b i < Ib) :
-    WP isa (Point56.mulCall o a b) s fun t =>
-      (∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base b) i) ∧
-      Outside2 base o 64 KA 64 s.mem t.mem ∧ Keeps (.x19 :: .x30 :: clob) s t ∧ t.sp = s.sp ∧
+/-- **A call** (`argCall`) of a function `fn` that, from its arguments and `P` of the memory, ends in
+`ArgPost` with `Q` of the memories. -/
+theorem argCall_ok {name : String} {fn : Prog isa} {s : State} {base : Addr} (hs : Scr s base)
+    {o a b : Nat} (ho : o < 65536) (ha : a < 65536) (hb : b < 65536) {P : Mem → Prop}
+    {Q : Mem → Mem → Prop} (hfn : ∀ t, ArgPre base o a b t → P t.mem → WP isa fn t (ArgPost Q t))
+    (hkv : fn.allInstrs keepsV = true) (hnf : fn.noFrames = true) (hp : P s.mem) :
+    WP isa (Point56.argCall name fn o a b) s fun t =>
+      Q s.mem t.mem ∧ Keeps (.x19 :: .x30 :: clob) s t ∧ t.sp = s.sp ∧
       (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) := by
-  have hA : ACC = 3584 := rfl
-  unfold Point56.mulCall
+  unfold Point56.argCall
   rw [WP.seq_iff]
-  refine WP.mono (mulArgs_ok s (o := o) (a := a) (b := b) (by omega_using [ho, hA]) (by omega_using [ha, hA]) (by omega_using [hb, hA]))
+  refine WP.mono (mulArgs_ok s (o := o) (a := a) (b := b) ho ha hb)
     fun s1 ⟨g19, g0, g1, g2, g3, gk, m1, r1, w1, sp1, v1⟩ => ?_
   rw [WP.seq_iff]
   have g0' : s1.gpr .x0 = base := by rw [g0, hs.x3]
@@ -242,25 +417,22 @@ theorem mulCall_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
     rw [List.mem_singleton.mp hr, w1]; exact hs.wr
   have e0 : (s1.callEntry.withRegions [] [⟨base, 8192⟩]).gpr .x0 = base := by
     rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g0']
-  have e1 : (s1.callEntry.withRegions [] [⟨base, 8192⟩]).gpr .x1 = s1.gpr .x1 := by
-    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide)]
-  have e2 : (s1.callEntry.withRegions [] [⟨base, 8192⟩]).gpr .x2 = s1.gpr .x2 := by
-    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide)]
-  have e3 : (s1.callEntry.withRegions [] [⟨base, 8192⟩]).gpr .x3 = s1.gpr .x3 := by
-    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide)]
   have em : (s1.callEntry.withRegions [] [⟨base, 8192⟩]).mem = s.mem := by
     rw [State.withRegions_mem, State.callEntry_mem, m1]
-  refine WP.callV (k := mulK base o a b) (rd := []) (wr := [⟨base, 8192⟩]) (mulK_verified base o a b)
-    ⟨rfl, rfl, e0, by rw [e1, g1], by rw [e2, g2], by rw [e3, g3],
-      ⟨by rw [e0]; exact List.mem_singleton_self _, by rw [e0]; exact hs.nowrap,
-        by rw [e1, g1]; exact ho, by rw [e2, g2]; exact ha, by rw [e3, g3]; exact hb,
-        by rw [e1, e3, g1, g3]; exact hob, by rw [e0, e2, g2, em]; exact fa,
-        by rw [e0, e3, g3, em]; exact fb⟩⟩
-    (Covers.right hcov) hcov ?_
-  intro t hrd hwr hsp _ _ _ hv ⟨hg, h3, h12, _, _, _, hl, hm⟩
-  rw [e0, e1, g1, e2, g2, e3, g3, em] at hl
-  rw [e0, e1, g1, em] at hm
-  simp only [State.withRegions_gpr, State.withRegions_mem] at hg h3 h12 hl hm
+  refine WP.callV (k := argK base o a b P Q) (rd := []) (wr := [⟨base, 8192⟩]) ?hv
+    ⟨⟨List.mem_singleton_self _, hs.nowrap, e0,
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g1],
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g2],
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g3]⟩, by rw [em]; exact hp⟩
+    (Covers.right hcov) hcov ?_ hnf
+  case hv =>
+    intro t ⟨hpre, hpt⟩
+    obtain ⟨tr, t', he, hpost, hv⟩ := WP.preservedV (hfn t hpre hpt) hkv
+    exact ⟨tr, t', he, ⟨fun r hr => hpost.1 r (by revert hr; revert r; decide), hpost.2.2.2.2.2.1, hv⟩,
+      hpost⟩
+  intro t hrd hwr hsp _ _ _ hv ⟨hg, h3, h12, _, _, _, hq⟩
+  rw [em] at hq
+  simp only [State.withRegions_gpr, State.withRegions_mem] at hg h3 h12 hq
   have t19 : t.gpr .x19 = s.gpr .x1 := by
     rw [hg .x19 (.inl (by decide)), State.callEntry_gpr _ (by decide), g19]
   refine WP.of_runBlock ⟨t.write .x .x1 (t.gpr .x19 + BitVec.ofNat 64 0), ?_, ?_⟩
@@ -270,7 +442,7 @@ theorem mulCall_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
     rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, BitVec.add_zero, t19]
   have uk : ∀ r, r ≠ .x1 → (t.write .x .x1 (t.gpr .x19 + BitVec.ofNat 64 0)).gpr r = t.gpr r :=
     fun r hr => RegUpd.gpr_write_of_ne _ _ _ hr
-  refine ⟨hl, hm, ⟨fun r hr => ?_, by change t.rd = s.rd; rw [hrd, r1],
+  refine ⟨hq, ⟨fun r hr => ?_, by change t.rd = s.rd; rw [hrd, r1],
     by change t.wr = s.wr; rw [hwr, w1]⟩, by change t.sp = s.sp; rw [hsp, sp1],
     fun r hr => by change (t.v r).extractLsb' 0 64 = _; rw [hv r hr, v1]⟩
   by_cases e1' : r = .x1
@@ -293,6 +465,47 @@ theorem mulCall_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
   rw [hg r (.inl hnc), State.callEntry_gpr _ hl', gk r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h0, e1', h2, e3', h19⟩)]
 
+/-- **A call of `vg_gf448_r56_mul`**, as the inlined product. -/
+theorem mulCall_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
+    (ho : o + 64 ≤ ACC) (ha : a + 64 ≤ ACC) (hb : b + 64 ≤ ACC) (hob : o + 64 ≤ b ∨ b + 64 ≤ o)
+    (fa : ∀ i < 8, limbs s.mem base a i < Ib) (fb : ∀ i < 8, limbs s.mem base b i < Ib) :
+    WP isa (Point56.mulCall o a b) s fun t =>
+      ((∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base b) i) ∧
+        Outside2 base o 64 KA 64 s.mem t.mem) ∧ Keeps (.x19 :: .x30 :: clob) s t ∧ t.sp = s.sp ∧
+      (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) := by
+  have hA : ACC = 3584 := rfl
+  refine argCall_ok hs (by omega_using [ho, hA]) (by omega_using [ha, hA]) (by omega_using [hb, hA])
+    (P := fun m => (∀ i < 8, limbs m base a i < Ib) ∧ ∀ i < 8, limbs m base b i < Ib)
+    (Q := fun m m' => (∀ i < 8, limbs m' base o i = prodOut (limbs m base a) (limbs m base b) i) ∧
+      Outside2 base o 64 KA 64 m m') (fun t ht hp => ?_) mulFn_keepsV' (by decide +kernel) ⟨fa, fb⟩
+  refine WP.mono (mulFn_ok ⟨by rw [ht.x0]; exact ht.wr, by rw [ht.x0]; exact ht.nowrap,
+    by rw [ht.x1]; exact ho, by rw [ht.x2]; exact ha, by rw [ht.x3]; exact hb,
+    by rw [ht.x1, ht.x3]; exact hob, by rw [ht.x0, ht.x2]; exact hp.1,
+    by rw [ht.x0, ht.x3]; exact hp.2⟩) fun u ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ => ?_
+  rw [ht.x0, ht.x1] at h8
+  rw [ht.x0, ht.x1, ht.x2, ht.x3] at h7
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
+
+/-- **A call of `vg_gf448_r56_sqr`**: `n` squares. -/
+theorem sqrCall_ok {s : State} {base : Addr} (hs : Scr s base) {o a n : Nat}
+    (ho : o + 64 ≤ ACC) (ha : a + 64 ≤ ACC) (hn : 1 ≤ n) (hn' : n < 2 ^ 16)
+    (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
+    WP isa (Point56.sqrCall o a n) s fun t =>
+      (SqrLimbs s.mem t.mem base o a n ∧ FieldMem base o s.mem t.mem) ∧
+      Keeps (.x19 :: .x30 :: clob) s t ∧ t.sp = s.sp ∧
+      (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) := by
+  have hA : ACC = 3584 := rfl
+  refine argCall_ok hs (by omega_using [ho, hA]) (by omega_using [ha, hA]) hn'
+    (P := fun m => ∀ i < 8, limbs m base a i < Ib)
+    (Q := fun m m' => SqrLimbs m m' base o a n ∧ FieldMem base o m m') (fun t ht hp => ?_)
+    sqrFn_keepsV' (by decide +kernel) fa
+  refine WP.mono (sqrFn_ok ⟨by rw [ht.x0]; exact ht.wr, by rw [ht.x0]; exact ht.nowrap,
+    by rw [ht.x1]; exact ho, by rw [ht.x2]; exact ha, by rw [ht.x0, ht.x2]; exact hp,
+    by rw [ht.x3]; exact hn, by rw [ht.x3]; exact hn'⟩) fun u ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ => ?_
+  rw [ht.x0, ht.x1] at h8
+  rw [ht.x0, ht.x1, ht.x2, ht.x3] at h7
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
+
 end VG.Proof.Ed448.AArch64.Point56
 
 end
@@ -306,12 +519,12 @@ end
 Untrusted: everything here is checked by Lean. `mulCallE`: a call of `vg_gf448_r56_mul` on
 slots of the working space does what the inlined product does to them (`fmulE`): it updates
 the result's slot with the product (`opMul`), keeps every slot's limbs below `Ib` and the
-result's below `Mb`, and writes nothing but the result and the operand sums.
+result's below `Mb`, and writes nothing but the result and the operand sums. `sqrCallE`: a call of
+`vg_gf448_r56_sqr`, the same for `n` squares (`sqnEnv`).
 
 `PSpec`: what a chain of field operations whose products are calls (the square root's power,
 `root`) computes, with the bytes it keeps (outside slots 14–21 and the products' coefficients),
-from the inlined operations' `ISpec` and their stores (`PSpec.of_ispec`) and from the calls
-(`mulCallP`).
+from the calls (`sqrCallP`, `mulCallP`).
 -/
 
 @[expose] public section
@@ -340,7 +553,7 @@ theorem mulCallE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem ba
       EV t.mem base = opMul o a b (EV s.mem base) := by
   have hA : ACC = 3584 := rfl
   refine WP.mono (mulCall_ok hs (slot_64 o) (slot_64 a) (slot_64 b) (slot_sep64 hob) (hb a) (hb b))
-    fun t ⟨tv, tm, tk, tsp, tV⟩ => ?_
+    fun t ⟨⟨tv, tm⟩, tk, tsp, tV⟩ => ?_
   have fm : FieldMem base (slot o.val) s.mem t.mem := fun x h1 h2 =>
     tm x (by omega_using [h1]) (by have : VG.Impl.Curve448.AArch64.Fast.KA = 3584 := rfl; omega_using [hA, h2, this])
   have bo : Bnd Mb t.mem base (slot o.val) := fun i hi => by
@@ -356,58 +569,57 @@ theorem mulCallE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem ba
 
 /-! ## Calls keeping `x19` and the return address -/
 
-/-- No instruction of a call writes `v26`. -/
-theorem mulCall_noV26' (o a b : Nat) : (Point56.mulCall o a b).allInstrs (fun i => !vclobbers i .v26) = true := by
-  simp only [Point56.mulCall, Code.allInstrs]
+theorem argCallK_keepsV (name : String) (fn : Prog isa) (o a b : Nat) (h : fn.allInstrs keepsV = true) :
+    (Point56.argCallK name fn o a b).allInstrs keepsV = true := by
+  simp only [Point56.argCallK, Point56.argCall, Code.allInstrs, h]
   rfl
 
-theorem mulCall_noV26 (o a b : Nat) : ∀ i ∈ instrs (Point56.mulCall o a b), vclobbers i .v26 = false :=
-  fun i hi => by
-    have h := mulCall_noV26' o a b
-    rw [Code.allInstrs_eq] at h
-    simpa using List.all_eq_true.mp h i hi
-
-theorem mulCallK_keepsV (o a b : Nat) : (Point56.mulCallK o a b).allInstrs keepsV = true := by
-  simp only [Point56.mulCallK, Point56.mulCall, Code.allInstrs]
-  rfl
-
-/-- **A call of `vg_gf448_r56_mul` keeping `x19` and `x30`**, as the inlined product: every
+/-- **A call keeping `x19` and `x30`** (`argCallK`), as the call (`argCall_ok`): every
 register but the product's kept. -/
-theorem mulCallK_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
-    (ho : o + 64 ≤ ACC) (ha : a + 64 ≤ ACC) (hb : b + 64 ≤ ACC) (hob : o + 64 ≤ b ∨ b + 64 ≤ o)
-    (fa : ∀ i < 8, limbs s.mem base a i < Ib) (fb : ∀ i < 8, limbs s.mem base b i < Ib) :
-    WP isa (Point56.mulCallK o a b) s fun t =>
-      (∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base b) i) ∧
-      Outside2 base o 64 VG.Impl.Curve448.AArch64.Fast.KA 64 s.mem t.mem ∧ Keeps clob s t ∧
-      t.sp = s.sp ∧ (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) := by
-  have h : WP isa (Point56.mulCallK o a b) s fun t =>
-      (∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base b) i) ∧
-      Outside2 base o 64 VG.Impl.Curve448.AArch64.Fast.KA 64 s.mem t.mem ∧ Keeps clob s t ∧
-      t.sp = s.sp := by
-    unfold Point56.mulCallK
+theorem argCallK_ok {name : String} {fn : Prog isa} {s : State} {base : Addr} (hs : Scr s base)
+    {o a b : Nat} {Q : Mem → Mem → Prop}
+    (hv26 : fn.allInstrs (fun i => !vclobbers i .v26) = true) (hkv : fn.allInstrs keepsV = true)
+    (hcall : ∀ s₁, Scr s₁ base → s₁.mem = s.mem → WP isa (Point56.argCall name fn o a b) s₁ fun t =>
+      Q s₁.mem t.mem ∧ Keeps (.x19 :: .x30 :: clob) s₁ t ∧ t.sp = s₁.sp ∧
+      (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s₁.v r).extractLsb' 0 64)) :
+    WP isa (Point56.argCallK name fn o a b) s fun t =>
+      Q s.mem t.mem ∧ Keeps clob s t ∧ t.sp = s.sp ∧
+      (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) := by
+  have hno' : (Point56.argCall name fn o a b).allInstrs (fun i => !vclobbers i .v26) = true := by
+    simp only [Point56.argCall, Code.allInstrs, hv26]
+    rfl
+  have hno : ∀ i ∈ instrs (Point56.argCall name fn o a b), vclobbers i .v26 = false := fun i hi => by
+    rw [Code.allInstrs_eq] at hno'
+    simpa using List.all_eq_true.mp hno' i hi
+  have h : WP isa (Point56.argCallK name fn o a b) s fun t =>
+      Q s.mem t.mem ∧ Keeps clob s t ∧ t.sp = s.sp := by
+    unfold Point56.argCallK
     rw [WP.seq_iff]
     refine WP.mono (insOf_ok [(.x19, .v26, 0), (.x30, .v26, 1)] s (by decide) (by decide))
       fun s₁ ⟨g₁, m₁, r₁, w₁, sp₁, l₁, _⟩ => ?_
     have hs₁ : Scr s₁ base := hs.of_keeps (rs := []) ⟨fun r _ => by rw [g₁], r₁, w₁⟩ (by decide)
     rw [WP.seq_iff]
-    obtain ⟨tr, t, he, tl, tm, tk, tsp, _⟩ := mulCall_ok hs₁ ho ha hb hob (m₁ ▸ fa) (m₁ ▸ fb)
+    obtain ⟨tr, t, he, tq, tk, tsp, _⟩ := hcall s₁ hs₁ m₁
     refine ⟨tr, t, he, ?_⟩
-    have hv : t.v .v26 = s₁.v .v26 := Exec.vec (mulCall_noV26 o a b) he
+    have hv : t.v .v26 = s₁.v .v26 := Exec.vec hno he
     have l19 : laneOf t .v26 0 = s.gpr .x19 := by
       rw [laneOf, hv, ← laneOf, l₁ (.x19, .v26, 0) List.mem_cons_self]
     have l30 : laneOf t .v26 1 = s.gpr .x30 := by
       rw [laneOf, hv, ← laneOf, l₁ (.x30, .v26, 1) (List.mem_cons_of_mem _ List.mem_cons_self)]
     refine WP.mono (umovOf_ok [(.x19, .v26, 0), (.x30, .v26, 1)] t (by decide) (by decide))
       fun u ⟨um, ur, uw, usp, ul, uo⟩ => ?_
-    refine ⟨fun i hi => by rw [um, tl i hi, m₁], by rw [um, ← m₁]; exact tm,
+    refine ⟨by rw [um, ← m₁]; exact tq,
       ⟨fun r hr => ?_, by rw [ur, tk.2.1, r₁], by rw [uw, tk.2.2, w₁]⟩, by rw [usp, tsp, sp₁]⟩
     by_cases h19 : r = .x19
     · subst h19; rw [ul (.x19, .v26, 0) List.mem_cons_self, l19]
     by_cases h30 : r = .x30
     · subst h30; rw [ul (.x30, .v26, 1) (List.mem_cons_of_mem _ List.mem_cons_self), l30]
     rw [uo r (by simp [h19, h30]), tk.1 r (by simp [h19, h30, hr]), g₁]
-  exact WP.mono (WP.preservedV h (mulCallK_keepsV o a b)) fun t ⟨⟨h1, h2, h3, h4⟩, h5⟩ =>
-    ⟨h1, h2, h3, h4, h5⟩
+  exact WP.mono (WP.preservedV h (argCallK_keepsV name fn o a b hkv)) fun t ⟨⟨h1, h2, h3⟩, h4⟩ =>
+    ⟨h1, h2, h3, h4⟩
+
+theorem mulFn_noV26 : Point56.mulFn.allInstrs (fun i => !vclobbers i .v26) = true := by decide +kernel
+theorem sqrFn_noV26 : Point56.sqrFn.allInstrs (fun i => !vclobbers i .v26) = true := by decide +kernel
 
 /-- **A call of `vg_gf448_r56_mul` keeping `x19` and `x30`** on slots, as the inlined product
 (`fmulE`). -/
@@ -417,8 +629,13 @@ theorem mulCallKE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem b
       FKeep base s t ∧ BEnv t.mem base ∧ Bnd Mb t.mem base (slot o.val) ∧
       Same base [o] s.mem t.mem ∧ EV t.mem base = VG.Proof.X448.AArch64.opMul o a b (EV s.mem base) := by
   have hA : ACC = 3584 := rfl
-  refine WP.mono (mulCallK_ok hs (slot_64 o) (slot_64 a) (slot_64 b) (slot_sep64 hob) (hb a) (hb b))
-    fun t ⟨tv, tm, tk, _, _⟩ => ?_
+  refine WP.mono (argCallK_ok (name := "vg_gf448_r56_mul") (fn := Point56.mulFn)
+    (o := slot o.val) (a := slot a.val) (b := slot b.val)
+    (Q := fun m m' => (∀ i < 8, limbs m' base (slot o.val) i =
+      prodOut (limbs m base (slot a.val)) (limbs m base (slot b.val)) i) ∧
+      Outside2 base (slot o.val) 64 VG.Impl.Curve448.AArch64.Fast.KA 64 m m') hs mulFn_noV26 mulFn_keepsV'
+    fun s₁ hs₁ hm₁ => mulCall_ok hs₁ (slot_64 o) (slot_64 a) (slot_64 b) (slot_sep64 hob)
+      (hm₁ ▸ hb a) (hm₁ ▸ hb b)) fun t ⟨⟨tv, tm⟩, tk, _, _⟩ => ?_
   have fm : FieldMem base (slot o.val) s.mem t.mem := fun x h1 h2 =>
     tm x (by omega_using [h1]) (by have : VG.Impl.Curve448.AArch64.Fast.KA = 3584 := rfl; omega_using [hA, h2, this])
   have bo : Bnd Mb t.mem base (slot o.val) := fun i hi => by
@@ -438,12 +655,58 @@ theorem mulCallKI (base : Addr) (o a b : Index) (hob : o ≠ b) :
   fun _ hs hb => WP.mono (mulCallKE hs hb o a b hob) fun _ ⟨tk, tb, _, _, te⟩ =>
     ⟨tk.ikeep, tb, te⟩
 
+/-! ## Calls of the squares -/
+
+open VG.Proof.X448.AArch64.Weak (opSqn)
+
+/-- What `n` squares of slot `a` into slot `o` do to the slots. -/
+def sqnEnv (o a : Index) (n : Nat) (e : Env) : Env := Fun.update e o (VG.Proof.X448.sqn (e a) n)
+
+theorem sqr_slots {s t : State} {base : Addr} {o a : Index} {n : Nat} (hb : BEnv s.mem base)
+    (hl : SqrLimbs s.mem t.mem base (slot o.val) (slot a.val) n) (fm : FieldMem base (slot o.val) s.mem t.mem) :
+    BEnv t.mem base ∧ Bnd Mb t.mem base (slot o.val) ∧ Same base [o] s.mem t.mem ∧
+      EV t.mem base = sqnEnv o a n (EV s.mem base) := by
+  refine ⟨env_update hb fm (fun i hi =>
+    Nat.lt_of_lt_of_le (hl.1 i hi) VG.Proof.Curve448.AArch64.Fast.Mb_le_Ib), hl.1, fieldMem_same fm, ?_⟩
+  rw [VG.Proof.X448.AArch64.Weak.E_update fm]
+  simp only [sqnEnv]
+  refine congrArg (Fun.update _ o) ?_
+  change VG.Proof.X448.toFe _ = VG.Proof.X448.sqn (VG.Proof.X448.toFe _) n
+  rw [hl.2]
+
+/-- **A call of `vg_gf448_r56_sqr`** on slots. -/
+theorem sqrCallE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a : Index)
+    {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 16) :
+    WP isa (Point56.sqrCall (slot o.val) (slot a.val) n) s fun t =>
+      Keeps (.x19 :: .x30 :: fclob) s t ∧ FieldMem base (slot o.val) s.mem t.mem ∧ BEnv t.mem base ∧
+      EV t.mem base = sqnEnv o a n (EV s.mem base) :=
+  WP.mono (sqrCall_ok hs (slot_64 o) (slot_64 a) hn hn' (hb a)) fun _ ⟨⟨tl, fm⟩, tk, _, _⟩ =>
+    have h := sqr_slots hb tl fm
+    ⟨tk, fm, h.1, h.2.2.2⟩
+
+/-- The call keeping `x19` and `x30`. -/
+theorem sqrCallKE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a : Index)
+    {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 16) :
+    WP isa (Point56.sqrCallK (slot o.val) (slot a.val) n) s fun t =>
+      FKeep base s t ∧ BEnv t.mem base ∧ Bnd Mb t.mem base (slot o.val) ∧
+      Same base [o] s.mem t.mem ∧ EV t.mem base = sqnEnv o a n (EV s.mem base) :=
+  WP.mono (argCallK_ok (name := "vg_gf448_r56_sqr") (fn := Point56.sqrFn)
+    (o := slot o.val) (a := slot a.val) (b := n)
+    (Q := fun m m' => SqrLimbs m m' base (slot o.val) (slot a.val) n ∧ FieldMem base (slot o.val) m m')
+    hs sqrFn_noV26 sqrFn_keepsV' fun _ hs₁ hm₁ => sqrCall_ok hs₁ (slot_64 o) (slot_64 a) hn hn' (hm₁ ▸ hb a))
+    fun _ ⟨⟨tl, fm⟩, tk, _, _⟩ =>
+      ⟨⟨tk, VG.Proof.X448.AArch64.Fast.fieldMem_outside2 fm⟩, sqr_slots hb tl fm⟩
+
+/-- The call in a chain of the register-resident arithmetic (`ISpec`), as the inlined squares. -/
+theorem sqrCallKI (base : Addr) (o : Index) {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 16) :
+    ISpec base (Point56.sqrCallK (slot o.val) (slot o.val) n) (opSqn o n) :=
+  fun _ hs hb => WP.mono (sqrCallKE hs hb o o hn hn') fun _ ⟨tk, tb, _, _, te⟩ => ⟨tk.ikeep, tb, te⟩
+
 /-! ## Operations with calls -/
 
 open VG.Impl.X448.AArch64.Fast (opsK)
 
-/-- A product in `opsK`: a square inlined, a product of distinct operands a call, either as the
-inlined product (`mulOp`). -/
+/-- A product in `opsK`, a call, as the inlined product (`mulOp`). -/
 theorem mulOpK {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a b : Index)
     (hob : a = b ∨ o ≠ b)
     {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
@@ -454,9 +717,10 @@ theorem mulOpK {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base
     WP isa (opsK (.mul (slot o.val) (slot a.val) (slot b.val) :: rest)) s Q := by
   simp only [opsK, Impl.X448.AArch64.Fast.Op.progK]
   split
-  · refine WP.seq (WP.mono (VG.Proof.X448.AArch64.Fast.fmulE hs hb o a b hob)
+  · rename_i hab
+    refine WP.seq (WP.mono (sqrCallKE hs hb o a (n := 1) (by decide) (by decide))
       fun t ⟨tk, tb, tm, ts, te⟩ => h t tk tb tm ts ?_)
-    rw [te]; rfl
+    rw [te, ← VG.Proof.X448.AArch64.Fast.slot_inj hab]; rfl
   · rename_i hab
     have hob' : o ≠ b := hob.resolve_left fun e => hab (e ▸ rfl)
     exact WP.seq (WP.mono (mulCallKE hs hb o a b hob') fun t ⟨tk, tb, tm, ts, te⟩ => h t tk tb tm ts te)
@@ -492,30 +756,19 @@ theorem PSpec.seq {base : Addr} {c₁ c₂ : Prog isa} {f g : Env → Env}
     WP.mono (h₂ t (hs.of_keeps tk (by decide)) tb) fun u ⟨uk, ub, ue, um⟩ =>
       ⟨tk.trans uk, ub, by rw [ue, te], tm.trans um⟩)
 
-/-- Where the inlined operations of the power store: slots 14–21 and the products'
-coefficients. -/
-def rootOk (d : Nat) : Bool := (1856 ≤ d && d + 8 ≤ 2880) || (3584 ≤ d && d + 8 ≤ 4736)
-
-/-- The bytes outside slots 14–21 and the products' coefficients, from the stores. -/
-theorem outside2_of_rootOk {base : Addr} {m m' : Mem}
-    (h : ∀ a, Unstored rootOk base a → m' a = m a) : Outside2 base 1856 1024 ACC 1152 m m' := by
-  intro a h1 h2
-  refine h a fun d hd => ?_
-  simp only [rootOk, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hd
-  simp only [ACC] at h2
-  rw [show a - (base + BitVec.ofNat 64 d) = (a - base) - BitVec.ofNat 64 d by
-    exact Offset.sub_add_eq a base _]
-  rw [BitVec.toNat_sub, BitVec.toNat_ofNat]
-  simp only [ofs] at h1 h2
-  have : (a - base).toNat < 2 ^ 64 := (a - base).isLt
-  omega_using [h1, h2, hd]
-
-/-- An inlined chain that stores only where `rootOk` allows. -/
-theorem PSpec.of_ispec {base : Addr} {c : Prog isa} {f : Env → Env} (h : ISpec base c f)
-    (hst : ∀ i ∈ instrs c, storesAt rootOk i = true) : PSpec base c f := fun s hs hb =>
-  WP.mono (WP.storeFrame hst (h s hs hb)) fun t ⟨⟨tk, tb, te⟩, _, tf⟩ =>
-    ⟨tk.regs.mono fun r hr => List.mem_cons_of_mem _ hr, tb, te,
-      outside2_of_rootOk (by rw [hs.x3] at tf; exact tf)⟩
+/-- A call of `vg_gf448_r56_sqr` writing one of slots 14–21. -/
+theorem sqrCallP (base : Addr) (o a : Index) {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 16)
+    (ho : 14 ≤ o.val) :
+    PSpec base (Point56.sqrCall (slot o.val) (slot a.val) n) (sqnEnv o a n) :=
+  fun s hs hb => WP.mono (sqrCallE hs hb o a hn hn') fun t ⟨tk, fm, tb, te⟩ =>
+    ⟨tk.mono fun r hr => by
+        simp only [List.mem_cons] at hr ⊢
+        rcases hr with h | h | h
+        · exact .inr (.inl h)
+        · exact .inl h
+        · exact .inr (.inr h),
+      tb, te, fun p h1 h2 => fm p (by have := o.isLt; simp only [slot]; omega_using [ho, h1])
+        (by simp only [ACC] at h2 ⊢; omega_using [h2])⟩
 
 /-- A call of `vg_gf448_r56_mul` writing one of slots 14–21. -/
 theorem mulCallP (base : Addr) (o a b : Index) (hob : o ≠ b) (ho : 14 ≤ o.val) :

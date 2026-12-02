@@ -111,7 +111,7 @@ def invEnv (e : Env) : Env :=
 theorem invert_spec (base : Addr) : ISpec base Impl.X448.AArch64.Fast.invert invEnv := by
   have h : ISpec base _ _ :=
     (opsI base [.copy 12 2] (by simp [MulCopy])).seq <| (call_spec base).seq <|
-      (sqnI base 21 (n := 2) (by decide) (by decide)).seq
+      (VG.Proof.Ed448.AArch64.Point56.sqrCallKI base 21 (n := 2) (by decide) (by decide)).seq
         (VG.Proof.Ed448.AArch64.Point56.mulCallKI base 21 21 2 (by decide))
   exact h
 

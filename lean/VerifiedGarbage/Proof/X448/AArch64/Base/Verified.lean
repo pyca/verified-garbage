@@ -57,17 +57,18 @@ open VG.Proof.X448.AArch64 (Scr Keeps off word limbs Outside Outside2 Saved ofs)
 open VG.Proof.X448.AArch64.Weak (Index Env)
 open VG.Proof.X448.AArch64.Fast
 open VG.Proof.Curve448.AArch64.Fast (Mb Ib)
+open VG.Proof.Ed448.AArch64.Point56 (mulOpK)
 
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
 /-- `Y²` to slot 1 and `X²` to slot 2. -/
 theorem squares_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) :
-    WP isa (.block (Impl.X448.AArch64.Fast.codeOf [.mul X2 AY AY, .mul Z2 AX AX])) s fun t =>
+    WP isa (Impl.X448.AArch64.Fast.opsK [.mul X2 AY AY, .mul Z2 AX AX]) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧
       EV t.mem base = Fun.update (Fun.update (EV s.mem base) 1 (EV s.mem base 1 * EV s.mem base 1)) 2
         (EV s.mem base 0 * EV s.mem base 0) := by
-  refine block_codeOf (mulOp hs hb 1 1 1 (Or.inl rfl) fun t1 k1 b1 _ _ e1 => ?_)
-  refine mulOp (k1.scr hs) b1 2 0 0 (Or.inl rfl) fun t2 k2 b2 _ _ e2 => WP.block_nil ⟨k1.trans k2, b2, ?_⟩
+  refine mulOpK hs hb 1 1 1 (Or.inl rfl) fun t1 k1 b1 _ _ e1 => ?_
+  refine mulOpK (k1.scr hs) b1 2 0 0 (Or.inl rfl) fun t2 k2 b2 _ _ e2 => WP.block_nil ⟨k1.trans k2, b2, ?_⟩
   rw [e2, e1]
   rfl
 
@@ -263,7 +264,7 @@ theorem x448Base_check :
   apply exists_isSome_of_eraseT
   refine Split.exists_isSome (c' := ?c') ?s ?g
   case s =>
-    simp only [x448Base, finish, Code.eraseT, Impl.X448.AArch64.Fast.invert, ops_eraseT, sqn_eraseT]
+    simp only [x448Base, finish, Code.eraseT, Impl.X448.AArch64.Fast.invert, ops_eraseT]
     exact .refl _
   case g => taint_decide_sum [VG.Proof.Ed448.AArch64.CombBase.combSum, VG.Proof.Ed448.AArch64.addSum, VG.Proof.Ed448.AArch64.powSum]
 

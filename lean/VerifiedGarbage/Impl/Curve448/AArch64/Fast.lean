@@ -235,13 +235,18 @@ def mulAt (ra : Reg) (a : Nat) (rb : Reg) (b : Nat) (ro : Reg) (o : Nat) : List 
 /-- `[o] := [a] * [b]`, for `o ≠ b`, at offsets of the working space (`x3`). -/
 def mul (o a b : Nat) : List Instr := mulAt .x3 a .x3 b .x3 o
 
-/-- `[o] := [a] * [a]`. -/
-def sqr (o a : Nat) : List Instr :=
-  loadA .x3 a ++ consts ++
+/-- `[o] := [a] * [a]`, each operand addressed by a register plus a displacement: `a` at `ra`
+plus `a` (read only at the start, so that `ra` may be one of the registers the rest writes) and `o`
+at `ro` plus `o`. -/
+def sqrAt (ra : Reg) (a : Nat) (ro : Reg) (o : Nat) : List Instr :=
+  loadA ra a ++ consts ++
   (List.range 4).map (fun i => .add .x (Sqr.Z i) (Sqr.A i) (Sqr.A (i + 4))) ++
   (List.range 3).flatMap (fun k => (List.range 3).flatMap fun h =>
     [.add .x Sqr.R.t (Sqr.limb h k) (Sqr.limb h k), st Sqr.R.t (KD + 24 * h + 8 * k)]) ++
-  columns Sqr.R .x3 a Sqr.L Sqr.H Sqr.column .x3 o ++ finish .x3 o
+  columns Sqr.R .x3 0 Sqr.L Sqr.H Sqr.column ro o ++ finish ro o
+
+/-- `[o] := [a] * [a]`, at offsets of the working space (`x3`). -/
+def sqr (o a : Nat) : List Instr := sqrAt .x3 a .x3 o
 
 /-! ## Sums and differences -/
 

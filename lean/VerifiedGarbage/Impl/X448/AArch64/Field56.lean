@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.X448.AArch64.Fast
 public import VerifiedGarbage.Spec.X448
 
 /-!
-# Curve448's field on AArch64: the product and the square root's power as functions, and the inversion calling them
+# Curve448's field on AArch64: the product, the squares and the square root's power as functions, and the inversion calling them
 
 `vg_gf448_r56_mul(ws, o, a, b)` (AAPCS64: `ws` in `x0`, the byte
 offsets in `x1`–`x3`) is `vg_x448`'s product (`Curve448.AArch64.Fast.mulAt`) with its operands
@@ -13,20 +13,25 @@ addressed by pointers: `ws + a` in `x10`, `ws + b` in the return address's regis
 lanes of `v21`–`v25`, and writes neither `x19` nor `x20`, which its callers' taint tracking needs
 public. A call (`mulCall`) passes the offsets as immediates and `ws` from `x3`, and keeps `x1` in
 `x19` across the call; `mulCallK` also keeps `x19` and `x30` in the lanes of `v26`, so that it
-replaces the inlined product (`opsK` does so in a list of operations). The products of distinct
-operands outside loops call it: in the power below, X448's inversion and output, Ed448's
+replaces the inlined product (`opsK` does so in a list of operations). The products
+outside loops call it: in the power below, X448's inversion and output, Ed448's
 encoding of `[s]B`, and in verification the decoding of points and the final comparison.
 
 `vg_gf448_r56_pow_p34(ws)` (AAPCS64: `ws` in
 `x0`) runs the register-resident addition chain `root` on slot 12 of the
 working space, as a function (`asFn`): it copies `ws` to `x3` and sets the
 products' mask in `x12`, as the field code expects, and keeps the callee-saved
-registers it changes (`x21`–`x28`, `x19` for the squarings' counter, and `x30`, which
-its calls of `vg_gf448_r56_mul` change) in lanes of `v16`–`v20`, which are not
+registers it changes (`x21`–`x28`, and `x19` and `x30`, which its calls of
+`vg_gf448_r56_mul` and `vg_gf448_r56_sqr` change) in lanes of `v16`–`v20`, which are not
 callee-saved, so that it needs no stack. A
 call (`fnCall`) passes `ws` from `x3`, and the function leaves it there, with
 the mask in `x12`. (The names are those Ed448's point functions,
 `Impl/Ed448/AArch64/Point56.lean`, which are built the same way, gave them.)
+
+`vg_gf448_r56_sqr(ws, o, a, n)` squares `[a]` `n` times into `[o]`, as `vg_gf448_r56_mul`
+multiplies: its operand's pointer, `ws + a`, is in `x10` (which a square writes only once it has
+read its operand, and which is the result's after the first), and its counter in `x30`. The
+square root's power, X448's inversion, and the squares outside loops call it.
 
 X448's inversion (`Fast.invert`, which `vg_x448`, `vg_x448_base` and
 `vg_ed448_scalar_base` run) calls it: `z^(p-2)` is `(z^((p-3)/4))^4 z`, so it
@@ -75,19 +80,51 @@ def mulFn : Prog isa :=
     .seq (.block (Curve448.AArch64.Fast.mulAt .x10 0 .x30 0 .x1 0))
       (.block (mulKept.map fun k => .umov .x k.1 k.2.1 k.2.2))
 
-/-- A call of `vg_gf448_r56_mul`, `[o] := [a] * [b]` for offsets of the working space (in `x3`),
-which the call leaves in `x3`. `x1`, which holds a public pointer in some callers, is kept in
+/-- A call of `fn`, named `name`, with `ws` from `x3` and the arguments `o`, `a`, `b`, which leaves
+`ws` in `x3`. `x1`, which holds a public pointer in some callers, is kept in
 `x19` across the call, which the function does not write. -/
-def mulCall (o a b : Nat) : Prog isa :=
+def argCall (name : String) (fn : Prog isa) (o a b : Nat) : Prog isa :=
   .seq (.block [.addImm .x .x19 .x1 0, .addImm .x .x0 .x3 0, .movz .x .x1 (BitVec.ofNat 16 o) 0,
       .movz .x .x2 (BitVec.ofNat 16 a) 0, .movz .x .x3 (BitVec.ofNat 16 b) 0]) <|
-    .seq (.call "vg_gf448_r56_mul" mulFn) (.block [.addImm .x .x1 .x19 0])
+    .seq (.call name fn) (.block [.addImm .x .x1 .x19 0])
 
-/-- `mulCall`, keeping `x19` and the return address in the lanes of `v26`, which the function
-does not write: in place of the inlined product, for code that keeps them. -/
-def mulCallK (o a b : Nat) : Prog isa :=
+/-- `argCall`, keeping `x19` and the return address in the lanes of `v26`, which the function
+does not write: in place of the inlined operation, for code that keeps them. -/
+def argCallK (name : String) (fn : Prog isa) (o a b : Nat) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v26 0 .x19), .vop (.ins .d2 .v26 1 .x30)]) <|
-    .seq (mulCall o a b) (.block [.umov .x .x19 .v26 0, .umov .x .x30 .v26 1])
+    .seq (argCall name fn o a b) (.block [.umov .x .x19 .v26 0, .umov .x .x30 .v26 1])
+
+/-- A call of `vg_gf448_r56_mul`, `[o] := [a] * [b]` for offsets of the working space. -/
+def mulCall (o a b : Nat) : Prog isa := argCall "vg_gf448_r56_mul" mulFn o a b
+
+/-- `mulCall`, keeping `x19` and the return address. -/
+def mulCallK (o a b : Nat) : Prog isa := argCallK "vg_gf448_r56_mul" mulFn o a b
+
+/-! ## The squares, as a function -/
+
+/-- The operands' pointers and the counter from the arguments (`ws` in `x0`, the offsets `o` and
+`a` in `x1` and `x2`, the number `n` of squares in `x3`): `ws + a` in `x10`, `n` in `x30`,
+`ws + o` in `x1`; then `ws` in `x3` and the mask in `x12`. -/
+def sqrSetup : List Instr :=
+  [.add .x .x10 .x0 .x2, .addImm .x .x30 .x3 0, .add .x .x1 .x0 .x1, .addImm .x .x3 .x0 0,
+    .movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1]
+
+/-- A square of the element at `x10` into the one at `x1`, which the next one squares; `x30` is
+counted down. -/
+def sqrStep : List Instr :=
+  Curve448.AArch64.Fast.sqrAt .x10 0 .x1 0 ++ [.addImm .x .x10 .x1 0, .subImm .x .x30 .x30 1]
+
+/-- `vg_gf448_r56_sqr`: the registers kept, as in `vg_gf448_r56_mul`, and the squares. -/
+def sqrFn : Prog isa :=
+  .seq (.block (mulKept.map (fun k => .vop (.ins .d2 k.2.1 k.2.2 k.1)) ++ sqrSetup)) <|
+    .seq (.loop (.block sqrStep) (.nonzero .x .x30))
+      (.block (mulKept.map fun k => .umov .x k.1 k.2.1 k.2.2))
+
+/-- A call of `vg_gf448_r56_sqr`, `[o] := [a]^(2^n)` for offsets of the working space. -/
+def sqrCall (o a n : Nat) : Prog isa := argCall "vg_gf448_r56_sqr" sqrFn o a n
+
+/-- `sqrCall`, keeping `x19` and the return address. -/
+def sqrCallK (o a n : Nat) : Prog isa := argCallK "vg_gf448_r56_sqr" sqrFn o a n
 
 end Point56
 
@@ -98,33 +135,26 @@ end Point56
 `z^(2^223 - 1)` in `T7` and `z^(2^222 - 1)` in `T6`, then
 `(z^(2^223 - 1))^(2^223) · z^(2^222 - 1)`, with the register-resident products. -/
 def root (z : Nat) : Prog isa :=
-  .seq (X448.AArch64.Fast.ops [.copy T0 (slot z)]) <| .seq (X448.AArch64.Fast.sqn T0 1) <|
-  .seq (Point56.mulCall T0 T0 (slot z)) <| .seq (X448.AArch64.Fast.ops [.copy T1 T0]) <|
-  .seq (X448.AArch64.Fast.sqn T1 2) <|
-  .seq (Point56.mulCall T1 T1 T0) <| .seq (X448.AArch64.Fast.ops [.copy T2 T1]) <|
-  .seq (X448.AArch64.Fast.sqn T2 4) <|
-  .seq (Point56.mulCall T2 T2 T1) <| .seq (X448.AArch64.Fast.ops [.copy T3 T2]) <|
-  .seq (X448.AArch64.Fast.sqn T3 8) <|
-  .seq (Point56.mulCall T3 T3 T2) <| .seq (X448.AArch64.Fast.ops [.copy T4 T3]) <|
-  .seq (X448.AArch64.Fast.sqn T4 16) <|
-  .seq (Point56.mulCall T4 T4 T3) <| .seq (X448.AArch64.Fast.ops [.copy T5 T4]) <|
-  .seq (X448.AArch64.Fast.sqn T5 32) <|
-  .seq (Point56.mulCall T5 T5 T4) <| .seq (X448.AArch64.Fast.ops [.copy T6 T5]) <|
-  .seq (X448.AArch64.Fast.sqn T6 64) <| .seq (Point56.mulCall T6 T6 T5) <|
-  .seq (X448.AArch64.Fast.sqn T6 64) <| .seq (Point56.mulCall T6 T6 T5) <|
-  .seq (X448.AArch64.Fast.sqn T6 16) <| .seq (Point56.mulCall T6 T6 T3) <|
-  .seq (X448.AArch64.Fast.sqn T6 8) <| .seq (Point56.mulCall T6 T6 T2) <|
-  .seq (X448.AArch64.Fast.sqn T6 4) <| .seq (Point56.mulCall T6 T6 T1) <|
-  .seq (X448.AArch64.Fast.sqn T6 2) <|
-  .seq (Point56.mulCall T6 T6 T0) <| .seq (X448.AArch64.Fast.ops [.copy T7 T6]) <|
-  .seq (X448.AArch64.Fast.sqn T7 1) <| .seq (Point56.mulCall T7 T7 (slot z)) <|
-  .seq (X448.AArch64.Fast.sqn T7 223) (Point56.mulCall T7 T7 T6)
+  .seq (Point56.sqrCall T0 (slot z) 1) <| .seq (Point56.mulCall T0 T0 (slot z)) <|
+  .seq (Point56.sqrCall T1 T0 2) <| .seq (Point56.mulCall T1 T1 T0) <|
+  .seq (Point56.sqrCall T2 T1 4) <| .seq (Point56.mulCall T2 T2 T1) <|
+  .seq (Point56.sqrCall T3 T2 8) <| .seq (Point56.mulCall T3 T3 T2) <|
+  .seq (Point56.sqrCall T4 T3 16) <| .seq (Point56.mulCall T4 T4 T3) <|
+  .seq (Point56.sqrCall T5 T4 32) <| .seq (Point56.mulCall T5 T5 T4) <|
+  .seq (Point56.sqrCall T6 T5 64) <| .seq (Point56.mulCall T6 T6 T5) <|
+  .seq (Point56.sqrCall T6 T6 64) <| .seq (Point56.mulCall T6 T6 T5) <|
+  .seq (Point56.sqrCall T6 T6 16) <| .seq (Point56.mulCall T6 T6 T3) <|
+  .seq (Point56.sqrCall T6 T6 8) <| .seq (Point56.mulCall T6 T6 T2) <|
+  .seq (Point56.sqrCall T6 T6 4) <| .seq (Point56.mulCall T6 T6 T1) <|
+  .seq (Point56.sqrCall T6 T6 2) <| .seq (Point56.mulCall T6 T6 T0) <|
+  .seq (Point56.sqrCall T7 T6 1) <| .seq (Point56.mulCall T7 T7 (slot z)) <|
+  .seq (Point56.sqrCall T7 T7 223) (Point56.mulCall T7 T7 T6)
 
 /-! ## As a function -/
 
 /-- Where a function keeps each callee-saved register it changes: `x21`–`x28`
-in the lanes of `v16`–`v19`; and for the power, `x19`, for the squarings' counter, and `x30`,
-which its calls of `vg_gf448_r56_mul` change, in the lanes of `v20`. -/
+in the lanes of `v16`–`v19`; and for the power, `x19` and `x30`,
+which its calls change, in the lanes of `v20`. -/
 def keptRegs (counter : Bool) : List (Reg × VReg × Nat) :=
   [(.x21, .v16, 0), (.x22, .v16, 1), (.x23, .v17, 0), (.x24, .v17, 1), (.x25, .v18, 0),
     (.x26, .v18, 1), (.x27, .v19, 0), (.x28, .v19, 1)] ++
@@ -158,16 +188,16 @@ namespace VG.Impl.X448.AArch64.Fast
 open VG VG.AArch64
 open VG.Impl.X448.AArch64
 
-/-- An operation, a product of distinct operands as a call of `vg_gf448_r56_mul`
-(`mulCallK`). -/
+/-- An operation, a product as a call of `vg_gf448_r56_mul` (`mulCallK`) or, of the same operand
+twice, `vg_gf448_r56_sqr` (`sqrCallK`). -/
 def Op.progK : Op → Prog isa
-  | .mul o a b => if a = b then .block (fmul o a b) else Ed448.AArch64.Point56.mulCallK o a b
+  | .mul o a b => if a = b then Ed448.AArch64.Point56.sqrCallK o a 1 else Ed448.AArch64.Point56.mulCallK o a b
   | .sub o a b => .block (Op.code (.sub o a b))
   | .addSub o₁ o₂ a b => .block (Op.code (.addSub o₁ o₂ a b))
   | .small o a e => .block (Op.code (.small o a e))
   | .copy o a => .block (Op.code (.copy o a))
 
-/-- `ops`, with the products of distinct operands as calls of `vg_gf448_r56_mul`. -/
+/-- `ops`, with the products as calls. -/
 def opsK : List Op → Prog isa
   | [] => .block []
   | o :: os => .seq o.progK (opsK os)
@@ -181,7 +211,7 @@ def powCallKeep : Prog isa :=
 `z^((p-3)/4)` into `T7` (`powCallKeep`), squared twice and multiplied by `z` (a call of
 `vg_gf448_r56_mul`). -/
 def invert : Prog isa :=
-  .seq (ops [.copy DA Z2]) <| .seq powCallKeep <| .seq (sqn T7 2)
+  .seq (ops [.copy DA Z2]) <| .seq powCallKeep <| .seq (Ed448.AArch64.Point56.sqrCallK T7 T7 2)
     (Ed448.AArch64.Point56.mulCallK T7 T7 Z2)
 
 /-- `vg_gf448_r56_reduce_x2`: `X2`'s eight limbs fully reduced into `X2`, as sixteen 28-bit limbs,

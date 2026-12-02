@@ -10,8 +10,8 @@ import VerifiedGarbage.Proof.Framework.Block
 # X448 on AArch64: chains of field operations
 
 Untrusted: everything here is checked by Lean. What a chain of products,
-copies and repeated squarings with the faster field operations computes
-(`ISpec`, `opsI`, `sqnI`), and the conditional swap (`cswapE`), apart from
+and copies with the faster field operations computes
+(`ISpec`, `opsI`), and the conditional swap (`cswapE`), apart from
 the ladder's proofs, so that other chains (Ed448's square root) do not import
 the ladder's AdvSIMD arithmetic.
 -/
@@ -86,41 +86,6 @@ theorem opsI (base : Addr) (xs : List FieldOp) (hx : ∀ x ∈ xs, MulCopy x) :
         WP.mono (ih' t (tk.scr hs) tb) fun u ⟨uk, ub, ue⟩ => ⟨tk.ikeep.trans uk, ub, ?_⟩
       rw [ue, te]; rfl
     | _ => exact absurd (hx _ List.mem_cons_self) (by simp [MulCopy])
-
-theorem sqnI (base : Addr) (o : Index) {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 16) :
-    ISpec base (Impl.X448.AArch64.Fast.sqn (slot o.val) n) (opSqn o n) := by
-  intro s hs hb
-  rw [Impl.X448.AArch64.Fast.sqn, WP.seq_iff]
-  refine WP.mono (setCounter_ok s n hn') fun t ⟨tc, tg, tm, tr, tw⟩ => ?_
-  have kt : IKeep base s t := counter_keep tg tm tr tw
-  let inv := fun m (u : State) => 1 ≤ m ∧ m ≤ n ∧ IKeep base s u ∧ BEnv u.mem base ∧
-    u.gpr .x19 = BitVec.ofNat 64 m ∧
-    EV u.mem base = Fun.update (EV s.mem base) o (Proof.X448.sqn (EV s.mem base o) (n - m))
-  refine WP.loop (M := isa) inv ?_ n t ?_
-  · intro m u ⟨hm, hm', ku, bu, cu, eu⟩
-    obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_using [hm]⟩
-    rw [WP.block_append_iff]
-    have hsq : Impl.Curve448.AArch64.Fast.sqr (slot o.val) (slot o.val) =
-        Impl.X448.AArch64.Fast.fmul (slot o.val) (slot o.val) (slot o.val) := by
-      simp only [Impl.X448.AArch64.Fast.fmul, ite_true]
-    rw [hsq]
-    refine WP.mono (fmulE (ku.scr hs) bu o o o (Or.inl rfl)) fun v ⟨kv, bv, _, _, ev⟩ => ?_
-    have cv : v.gpr .x19 = BitVec.ofNat 64 (m + 1) := (kv.regs.1 _ (by decide)).trans cu
-    refine WP.mono (decCounter_ok (by omega_using [hn', hm']) cv) fun w ⟨cw, wg, wm, wr, ww, wz⟩ => ?_
-    have kw : IKeep base s w := ku.trans (kv.ikeep.trans (counter_keep wg wm wr ww))
-    have bw : BEnv w.mem base := wm ▸ bv
-    have ew : EV w.mem base = Fun.update (EV s.mem base) o (Proof.X448.sqn (EV s.mem base o) (n - m)) := by
-      rw [wm, ev, eu]
-      simp only [VG.Proof.X448.AArch64.opMul, Fun.update_self, Fun.update_idem]
-      rw [← Proof.X448.sqn]
-      rw [show (n - (m + 1)).succ = n - m by omega_using [hm']]
-    simp only [eval, State.read, BitVec.setWidth_eq, bne, wz]
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · exact Or.inl ⟨rfl, kw, bw, ew⟩
-    · refine Or.inr ⟨?_, m, by omega_using [], hm, by omega_using [hm'], kw, bw, cw, ew⟩
-      rw [decide_eq_false (by omega_using [hm] : ¬m = 0)]; rfl
-  · refine ⟨hn, by omega_using [], kt, tm ▸ hb, tc, ?_⟩
-    rw [tm, Nat.sub_self, Proof.X448.sqn, Fun.update_eq_self]
 
 theorem cswapE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     (x y : Index) (hxy : x ≠ y) {sw : Bool} (hm : s.gpr .x6 = mask sw) :
