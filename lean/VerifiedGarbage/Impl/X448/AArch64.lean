@@ -49,12 +49,15 @@ inductive Op
   | copy (o a : Nat)
   deriving DecidableEq, Repr
 
-/-- Decode seven bytes into two limbs without reading past the input. -/
-def decodePair (i : Nat) : List Instr :=
-  [.movz .x .x4 0 0] ++ (List.range 7).flatMap (fun j =>
-    [.lsl .x .x4 .x4 8, .ldrb .x7 .x2 (7 * i + (6 - j)), .add .x .x4 .x4 .x7]) ++
-  [.logic .and .x .x7 .x4 .x12, st .x7 (X1 + 16 * i), st .x7 (X3 + 16 * i),
-    .lsr .x .x4 .x4 28, st .x4 (X1 + 16 * i + 8), st .x4 (X3 + 16 * i + 8)]
+/-- The seven bytes at `x2 + 7 i` into `x4`, the last chunk's from a word that starts one byte
+before them, so that no read is past the input. -/
+def limb56 (i : Nat) : List Instr :=
+  if i < 7 then [.addImm .x .x7 .x2 (7 * i), .ldr .x .x4 .x7 0, .lsl .x .x4 .x4 8, .lsr .x .x4 .x4 8]
+  else [.ldr .x .x4 .x2 48, .lsr .x .x4 .x4 8]
+
+/-- The coordinate's eight limbs of 56 bits, to `X1` and `X3`. -/
+def decode : List Instr :=
+  (List.range 8).flatMap fun i => limb56 i ++ ([st .x4 (X1 + 8 * i), st .x4 (X3 + 8 * i)] : List Instr)
 
 /-- One scalar byte, expanded into eight bits. -/
 def bitsBody : List Instr :=
@@ -71,17 +74,22 @@ def bits : Prog isa :=
       (.block [.movz .x .x4 0 0, .strb .x4 .x3 BITS, .strb .x4 .x3 (BITS + 1),
         .movz .x .x4 1 0, .strb .x4 .x3 (BITS + 447)]))
 
-/-- Initialize all slots except the decoded coordinate. -/
-def initSlots : List Instr :=
-  [.movz .x .x4 0 0] ++
-  (List.range 32).map (fun i => st .x4 (X2 + 8 * i)) ++
-  (List.range 288).map (fun i => st .x4 (Z3 + 8 * i)) ++
-  [st .x4 SWAP, .movz .x .x4 1 0, st .x4 X2, st .x4 Z3]
+/-- A pass of the loop that zeroes the slots: the eight words at `x4` (from `z`, zero), `x4` moved
+past them, and `c = 0` once it reaches the end of the slots. -/
+def zeroPass (z c : Reg) : List Instr :=
+  (List.range 8).map (fun i => .str .x z .x4 (8 * i)) ++
+    [.addImm .x .x4 .x4 64, .sub .x c .x4 .x3, .subImm .x c c (slot 22)]
 
-def setup : List Instr :=
+/-- The registers saved, the output pointer in `x20`, and the mask. -/
+def setupHead : List Instr :=
   [st .x19 0, st .x20 8, .addImm .x .x20 .x0 0,
-    .movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1] ++
-  (List.range 8).flatMap decodePair ++ initSlots
+    .movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1]
+
+/-- Every slot zero, the coordinate in `X1` and `X3`, `X2 = Z3 = 1`, and no swap. -/
+def setup : Prog isa :=
+  .seq (.block (setupHead ++ [.movz .x .x5 0 0, .addImm .x .x4 .x3 (slot 0)])) <|
+  .seq (.loop (.block (zeroPass .x5 .x6)) (.nonzero .x .x6)) <|
+  .block (decode ++ [st .x5 SWAP, .movz .x .x4 1 0, st .x4 X2, st .x4 Z3])
 
 /-- Add `1 + 2^224`: its carry is one exactly when `[X2] >= p`. -/
 def freeze : List Instr :=

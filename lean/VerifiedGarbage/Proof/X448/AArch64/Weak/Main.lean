@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.X448.AArch64.Main
 public import VerifiedGarbage.Impl.X448.AArch64.Weak
 public import VerifiedGarbage.Proof.X448.AArch64.Weak.Env
 import VerifiedGarbage.Proof.X448.AArch64.Bits
-import VerifiedGarbage.Proof.X448.AArch64.Weak.Setup
 import VerifiedGarbage.Proof.X448.AArch64.Finish
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.X448.AArch64.Iter

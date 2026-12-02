@@ -45,7 +45,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
   obtain ⟨base, hbase⟩ : ∃ b, s₀.gpr .x3 = b := ⟨_, rfl⟩
   obtain hn : base.toNat + 8192 ≤ 2 ^ 64 := hbase ▸ hp.sc_fit
   obtain hw₀ : (⟨base, 8192⟩ : Region) ∈ s₀.wr := by rw [hp.wr, ← hbase]; simp
-  obtain hr : ∀ j < 56, InRegions (s₀.rd ++ s₀.wr) (off (s₀.gpr .x2) j) 1 := fun j hj =>
+  obtain hr : ∀ j ≤ 48, InRegions (s₀.rd ++ s₀.wr) (off (s₀.gpr .x2) j) 8 := fun j hj =>
     ⟨pointR s₀, by rw [hp.rd]; simp, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩
   obtain hd : ∀ j < 56, 8192 ≤ ofs base (off (s₀.gpr .x2) j) :=
     fun j hj => far (hbase ▸ hp.point_sc) hj (by decide)

@@ -200,7 +200,7 @@ def finish : Prog isa :=
     .block ((List.range 8).flatMap AArch64.packPair ++ ([ld .x19 0, ld .x20 8] ++ (restore ++ vrestore)))
 
 def x448 : Prog isa :=
-  .seq (.block setup) <| .seq AArch64.bits <| .seq (.block [.addImm .x .x1 .x20 0]) <|
+  .seq setup <| .seq AArch64.bits <| .seq (.block [.addImm .x .x1 .x20 0]) <|
     .seq ladder <| .seq (.block Weak.lastSwap) <| .seq invert finish
 
 end VG.Impl.X448.AArch64.Fast
