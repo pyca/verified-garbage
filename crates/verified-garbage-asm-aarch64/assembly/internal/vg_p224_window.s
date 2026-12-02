@@ -107,204 +107,35 @@ vg_p224_window:
 	str x1, [x0, #784]
 	ldr x1, [x0, #696]
 	str x1, [x0, #792]
-	sub x2, x19, #6
-	cbz x2, 21f
-	sub x2, x19, #5
-	cbz x2, 23f
-	sub x2, x19, #4
-	cbz x2, 25f
-	sub x2, x19, #3
-	cbz x2, 27f
-	sub x2, x19, #2
-	cbz x2, 29f
-	sub x2, x19, #1
-	cbz x2, 211f
-	ldr x1, [x0, #608]
-	str x1, [x0, #3520]
-	ldr x1, [x0, #616]
-	str x1, [x0, #3528]
-	ldr x1, [x0, #624]
-	str x1, [x0, #3536]
-	ldr x1, [x0, #632]
-	str x1, [x0, #3544]
-	ldr x1, [x0, #640]
-	str x1, [x0, #3552]
-	ldr x1, [x0, #648]
-	str x1, [x0, #3560]
-	ldr x1, [x0, #656]
-	str x1, [x0, #3568]
-	ldr x1, [x0, #664]
-	str x1, [x0, #3576]
-	ldr x1, [x0, #672]
-	str x1, [x0, #3584]
-	ldr x1, [x0, #680]
-	str x1, [x0, #3592]
-	ldr x1, [x0, #688]
-	str x1, [x0, #3600]
-	ldr x1, [x0, #696]
-	str x1, [x0, #3608]
-	b 212f
-211:
-	ldr x1, [x0, #608]
-	str x1, [x0, #3424]
-	ldr x1, [x0, #616]
-	str x1, [x0, #3432]
-	ldr x1, [x0, #624]
-	str x1, [x0, #3440]
-	ldr x1, [x0, #632]
-	str x1, [x0, #3448]
-	ldr x1, [x0, #640]
-	str x1, [x0, #3456]
-	ldr x1, [x0, #648]
-	str x1, [x0, #3464]
-	ldr x1, [x0, #656]
-	str x1, [x0, #3472]
-	ldr x1, [x0, #664]
-	str x1, [x0, #3480]
-	ldr x1, [x0, #672]
-	str x1, [x0, #3488]
-	ldr x1, [x0, #680]
-	str x1, [x0, #3496]
-	ldr x1, [x0, #688]
-	str x1, [x0, #3504]
-	ldr x1, [x0, #696]
-	str x1, [x0, #3512]
-212:
-	b 210f
-29:
-	ldr x1, [x0, #608]
-	str x1, [x0, #3328]
-	ldr x1, [x0, #616]
-	str x1, [x0, #3336]
-	ldr x1, [x0, #624]
-	str x1, [x0, #3344]
-	ldr x1, [x0, #632]
-	str x1, [x0, #3352]
-	ldr x1, [x0, #640]
-	str x1, [x0, #3360]
-	ldr x1, [x0, #648]
-	str x1, [x0, #3368]
-	ldr x1, [x0, #656]
-	str x1, [x0, #3376]
-	ldr x1, [x0, #664]
-	str x1, [x0, #3384]
-	ldr x1, [x0, #672]
-	str x1, [x0, #3392]
-	ldr x1, [x0, #680]
-	str x1, [x0, #3400]
-	ldr x1, [x0, #688]
-	str x1, [x0, #3408]
-	ldr x1, [x0, #696]
-	str x1, [x0, #3416]
-210:
-	b 28f
-27:
-	ldr x1, [x0, #608]
-	str x1, [x0, #3232]
-	ldr x1, [x0, #616]
-	str x1, [x0, #3240]
-	ldr x1, [x0, #624]
-	str x1, [x0, #3248]
-	ldr x1, [x0, #632]
-	str x1, [x0, #3256]
-	ldr x1, [x0, #640]
-	str x1, [x0, #3264]
-	ldr x1, [x0, #648]
-	str x1, [x0, #3272]
-	ldr x1, [x0, #656]
-	str x1, [x0, #3280]
-	ldr x1, [x0, #664]
-	str x1, [x0, #3288]
-	ldr x1, [x0, #672]
-	str x1, [x0, #3296]
-	ldr x1, [x0, #680]
-	str x1, [x0, #3304]
-	ldr x1, [x0, #688]
-	str x1, [x0, #3312]
-	ldr x1, [x0, #696]
-	str x1, [x0, #3320]
-28:
-	b 26f
-25:
-	ldr x1, [x0, #608]
-	str x1, [x0, #3136]
-	ldr x1, [x0, #616]
-	str x1, [x0, #3144]
-	ldr x1, [x0, #624]
-	str x1, [x0, #3152]
-	ldr x1, [x0, #632]
-	str x1, [x0, #3160]
-	ldr x1, [x0, #640]
-	str x1, [x0, #3168]
-	ldr x1, [x0, #648]
-	str x1, [x0, #3176]
-	ldr x1, [x0, #656]
-	str x1, [x0, #3184]
-	ldr x1, [x0, #664]
-	str x1, [x0, #3192]
-	ldr x1, [x0, #672]
-	str x1, [x0, #3200]
-	ldr x1, [x0, #680]
-	str x1, [x0, #3208]
-	ldr x1, [x0, #688]
-	str x1, [x0, #3216]
-	ldr x1, [x0, #696]
-	str x1, [x0, #3224]
-26:
-	b 24f
-23:
-	ldr x1, [x0, #608]
-	str x1, [x0, #3040]
-	ldr x1, [x0, #616]
-	str x1, [x0, #3048]
-	ldr x1, [x0, #624]
-	str x1, [x0, #3056]
-	ldr x1, [x0, #632]
-	str x1, [x0, #3064]
-	ldr x1, [x0, #640]
-	str x1, [x0, #3072]
-	ldr x1, [x0, #648]
-	str x1, [x0, #3080]
-	ldr x1, [x0, #656]
-	str x1, [x0, #3088]
-	ldr x1, [x0, #664]
-	str x1, [x0, #3096]
-	ldr x1, [x0, #672]
-	str x1, [x0, #3104]
-	ldr x1, [x0, #680]
-	str x1, [x0, #3112]
-	ldr x1, [x0, #688]
-	str x1, [x0, #3120]
-	ldr x1, [x0, #696]
-	str x1, [x0, #3128]
-24:
-	b 22f
-21:
-	ldr x1, [x0, #608]
-	str x1, [x0, #2944]
-	ldr x1, [x0, #616]
-	str x1, [x0, #2952]
-	ldr x1, [x0, #624]
-	str x1, [x0, #2960]
-	ldr x1, [x0, #632]
-	str x1, [x0, #2968]
-	ldr x1, [x0, #640]
-	str x1, [x0, #2976]
-	ldr x1, [x0, #648]
-	str x1, [x0, #2984]
-	ldr x1, [x0, #656]
-	str x1, [x0, #2992]
-	ldr x1, [x0, #664]
-	str x1, [x0, #3000]
-	ldr x1, [x0, #672]
-	str x1, [x0, #3008]
-	ldr x1, [x0, #680]
-	str x1, [x0, #3016]
-	ldr x1, [x0, #688]
-	str x1, [x0, #3024]
-	ldr x1, [x0, #696]
-	str x1, [x0, #3032]
-22:
+	movz x2, #96, lsl #0
+	mul x2, x19, x2
+	movz x1, #3520, lsl #0
+	add x1, x0, x1
+	sub x1, x1, x2
+	ldr x4, [x0, #608]
+	str x4, [x1, #0]
+	ldr x4, [x0, #616]
+	str x4, [x1, #8]
+	ldr x4, [x0, #624]
+	str x4, [x1, #16]
+	ldr x4, [x0, #632]
+	str x4, [x1, #24]
+	ldr x4, [x0, #640]
+	str x4, [x1, #32]
+	ldr x4, [x0, #648]
+	str x4, [x1, #40]
+	ldr x4, [x0, #656]
+	str x4, [x1, #48]
+	ldr x4, [x0, #664]
+	str x4, [x1, #56]
+	ldr x4, [x0, #672]
+	str x4, [x1, #64]
+	ldr x4, [x0, #680]
+	str x4, [x1, #72]
+	ldr x4, [x0, #688]
+	str x4, [x1, #80]
+	ldr x4, [x0, #696]
+	str x4, [x1, #88]
 	cbnz x19, 20b
 	movz x1, #0, lsl #48
 	str x1, [x0, #512]
@@ -325,7 +156,7 @@ vg_p224_window:
 	str x1, [x0, #592]
 	str x1, [x0, #600]
 	movz x19, #65, lsl #0
-213:
+21:
 	sub x19, x19, #1
 	mov v31.d[0], x30
 	add x14, x0, #512
@@ -383,7 +214,7 @@ vg_p224_window:
 	umov x30, v31.d[0]
 	movz x2, #2, lsl #32
 	add x19, x19, x2
-214:
+22:
 	mov v31.d[0], x30
 	add x14, x0, #768
 	add x15, x0, #768
@@ -1237,7 +1068,7 @@ vg_p224_window:
 	movz x2, #1, lsl #32
 	sub x19, x19, x2
 	lsr x2, x19, #32
-	cbnz x2, 214b
+	cbnz x2, 22b
 	mov v31.d[0], x30
 	add x14, x0, #704
 	add x15, x0, #768
@@ -1783,6 +1614,6 @@ vg_p224_window:
 	str x1, [x0, #592]
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
-	cbnz x19, 213b
+	cbnz x19, 21b
 	ret
 	.p2align 6
