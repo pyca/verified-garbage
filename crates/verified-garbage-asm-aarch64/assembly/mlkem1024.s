@@ -20,7 +20,7 @@ vg_mlkem1024_keygen_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -34,7 +34,8 @@ vg_mlkem1024_keygen_x2_sha3_keccak_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -54,7 +55,7 @@ vg_mlkem1024_encaps_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -68,7 +69,8 @@ vg_mlkem1024_encaps_x2_sha3_keccak_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -88,7 +90,7 @@ vg_mlkem1024_encaps_h_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -102,7 +104,8 @@ vg_mlkem1024_encaps_h_x2_sha3_keccak_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -122,7 +125,7 @@ vg_mlkem1024_decaps_x2_sha3_keccak_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -136,7 +139,8 @@ vg_mlkem1024_decaps_x2_sha3_keccak_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -156,7 +160,7 @@ vg_mlkem1024_keygen_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -170,7 +174,8 @@ vg_mlkem1024_keygen_x2_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -190,7 +195,7 @@ vg_mlkem1024_encaps_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -204,7 +209,8 @@ vg_mlkem1024_encaps_x2_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -224,7 +230,7 @@ vg_mlkem1024_encaps_h_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -238,7 +244,8 @@ vg_mlkem1024_encaps_h_x2_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -258,7 +265,7 @@ vg_mlkem1024_decaps_x2_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -272,7 +279,8 @@ vg_mlkem1024_decaps_x2_sha3:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -293,7 +301,7 @@ vg_mlkem1024_keygen:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -307,7 +315,8 @@ vg_mlkem1024_keygen:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -328,7 +337,7 @@ vg_mlkem1024_encaps:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -342,7 +351,8 @@ vg_mlkem1024_encaps:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -363,7 +373,7 @@ vg_mlkem1024_encaps_h:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -377,7 +387,8 @@ vg_mlkem1024_encaps_h:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 
@@ -398,7 +409,7 @@ vg_mlkem1024_decaps:
 	add x30, x9, #0
 	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #176
+	sub sp, sp, #192
 	movi v31.2d, #0
 	add x9, sp, #0
 	str q31, [x9, #0]
@@ -412,7 +423,8 @@ vg_mlkem1024_decaps:
 	str q31, [x9, #128]
 	str q31, [x9, #144]
 	str q31, [x9, #160]
-	add sp, sp, #176
+	str q31, [x9, #176]
+	add sp, sp, #192
 	ret
 	.p2align 6
 

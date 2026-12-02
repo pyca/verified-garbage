@@ -9,17 +9,23 @@ vg_mlkem768_encaps_h_body:
 	add x2, x3, #0
 	add x3, x4, #0
 	add x4, x5, #0
-	sub sp, sp, #16
+	sub sp, sp, #32
+	str x30, [sp, #16]
 	umov x16, v8.d[0]
-	str x30, [sp, #0]
-	str x16, [sp, #8]
+	str x16, [sp, #24]
 	adrp x16, {vg_keccak_f1600}
 	add x16, x16, {vg_keccak_f1600}
 	mov v8.d[0], x16
+	adrp x16, {vg_keccak_f1600_x2}
+	add x16, x16, {vg_keccak_f1600_x2}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_f1600_x3}
+	add x16, x16, {vg_keccak_f1600_x3}
+	str x16, [sp, #8]
 	bl {vg_mlkem768_encaps_core}
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	mov v8.d[0], x16
-	ldr x30, [sp, #0]
-	add sp, sp, #16
+	ldr x30, [sp, #16]
+	add sp, sp, #32
 	ret
 	.p2align 6

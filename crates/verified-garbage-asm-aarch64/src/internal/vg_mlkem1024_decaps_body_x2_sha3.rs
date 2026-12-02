@@ -11,14 +11,22 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_body_x2_sha3() {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe,0x4e083d10,0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600}")),
-        r".inst 0x4e081e08
-bl {vg_mlkem1024_decaps_core_x2_sha3}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd65f03c0
+        r".inst 0x4e081e08",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x2_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x2_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x3_sha3}")),
+        r".inst 0xf90007f0
+bl {vg_mlkem1024_decaps_core}
+.inst 0xf9400ff0,0x4e081e08,0xf9400bfe,0x910083ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem1024_decaps_core_x2_sha3 = sym crate::mlkem1024::vg_mlkem1024_decaps_core_x2_sha3::vg_mlkem1024_decaps_core_x2_sha3,
+        vg_mlkem1024_decaps_core = sym crate::mlkem1024::vg_mlkem1024_decaps_core::vg_mlkem1024_decaps_core,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_f1600_x2_sha3 = sym crate::mldsa44::vg_keccak_f1600_x2_sha3::vg_keccak_f1600_x2_sha3,
+        vg_keccak_f1600_x3_sha3 = sym crate::mlkem1024::vg_keccak_f1600_x3_sha3::vg_keccak_f1600_x3_sha3,
     )
 }

@@ -179,21 +179,18 @@ bl {vg_mlkem_compress_encode}
 bl {vg_mlkem_pair_init}
 .inst 0xf943427e,0xd28e0f01,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28e2001,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28e3101,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd2821315,0x8b150395,0xd2829317,0x8b170397,0x91064274,0x911a4261,0xd2800036
 .inst 0xf903427e
@@ -210,21 +207,18 @@ bl {vg_mlkem_extra_pair_w16}
 bl {vg_mlkem_pair_init}
 .inst 0xf943427e,0xd28e4201,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28e5301,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28e6401,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd2831315,0x8b150395,0xd2839317,0x8b170397,0x91064274,0x911a4261,0xd2800036
 .inst 0xf903427e
@@ -241,21 +235,18 @@ bl {vg_mlkem_extra_pair_w16}
 bl {vg_mlkem_pair_init}
 .inst 0xf943427e,0xd28e7501,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28e8601,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28e9701,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd2841315,0x8b150395,0xd2849317,0x8b170397,0x91064274,0x911a4261,0xd2800036
 .inst 0xf903427e
@@ -272,15 +263,13 @@ bl {vg_mlkem_extra_pair_w16}
 bl {vg_mlkem_pair_init}
 .inst 0xf943427e,0xd28ea801,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28eb901,0x8b010381,0xf903427e
 bl {vg_mlkem_absorb_136}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xf97b2b89,0xf940038a,0xca0a0129,0xf9000389,0xf97b2f89,0xf940078a,0xca0a0129
 .inst 0xf9000789,0xf97b3389,0xf9400b8a,0xca0a0129,0xf9000b89,0xf97b3789,0xf9400f8a,0xca0a0129
@@ -290,9 +279,7 @@ bl {vg_mlkem_squeeze_pair}
 .inst 0xf9002789,0xf97b5389,0xf9402b8a,0xca0a0129,0xf9002b89,0xf97b5789,0xf9402f8a,0xca0a0129
 .inst 0xf9002f89,0xf97b5b89,0xf940338a,0xca0a0129,0xf9003389,0x3941a389,0xd28003ea,0xca0a0129
 .inst 0x3901a389,0x39421f89,0xd280100a,0xca0a0129,0x39021f89,0x91180262,0xf900405e,0x91000260
-.inst 0x91000381
-bl {vg_keccak_f1600_x3}
-.inst 0xf943427e,0xf903427e
+.inst 0x91000381,0xf94007f0,0xd63f0200,0xf943427e,0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd2851315,0x8b150395,0xd2859317,0x8b170397,0x91064274,0x911a4261,0xd2800036
 .inst 0xf903427e
@@ -305,9 +292,9 @@ bl {vg_mlkem_extra_pair_w16}
 217:
 .inst 0xf9439a7e,0xf9439677,0xf9439276,0xf9438e75,0xf9438a74,0xf9438673,0xf9400389,0xf901ff89
 .inst 0xf9400789,0xf9020389,0xf9400b89,0xf9020789,0xf9400f89,0xf9020b89
-bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3_scalar}
-bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3_scalar}
-bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3_scalar}
+bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3}
+bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3}
+bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3}
 .inst 0x91126382,0xf9038453,0xf9038854,0xf9038c55,0xf9039056,0xf9039457,0xf903985e,0x91000053
 .inst 0x6f00e400,0x3d800260,0x3d800660,0x3d800a60,0x3d800e60,0x3d801260,0x3d801660,0x3d801a60
 .inst 0x3d801e60,0x3d802260,0x3d802660,0x3d802a60,0x3d802e60,0x3d803260,0x3d803660,0x3d803a60
@@ -317,9 +304,7 @@ bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3_scalar}
 .inst 0xd2806067,0xf2a003e7,0x4e080cc0,0x4e181ce0,0x3d801260,0xd2f00006,0x4e080cc0,0x3d805260
 .inst 0x91064274,0x910e2275,0xd2800076
 218:
-.inst 0x910c0261,0x910c0021,0xf900403e,0x91000260
-bl {vg_keccak_f1600_x2}
-.inst 0xf943427e,0xf903427e
+.inst 0x910c0261,0x910c0021,0xf900403e,0x91000260,0xf94003f0,0xd63f0200,0xf943427e,0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd10006d6
 cbnz x22, 218b
@@ -586,14 +571,12 @@ cbnz x2, 240b
         vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
         vg_mlkem_pair_init = sym crate::mlkem1024::vg_mlkem_pair_init::vg_mlkem_pair_init,
         vg_mlkem_absorb_136 = sym crate::mlkem1024::vg_mlkem_absorb_136::vg_mlkem_absorb_136,
-        vg_keccak_f1600_x3 = sym crate::mlkem1024::vg_keccak_f1600_x3::vg_keccak_f1600_x3,
         vg_mlkem_squeeze_pair = sym crate::mlkem1024::vg_mlkem_squeeze_pair::vg_mlkem_squeeze_pair,
         vg_mlkem_reject_both_w16 = sym crate::mlkem1024::vg_mlkem_reject_both_w16::vg_mlkem_reject_both_w16,
         vg_mlkem_extra_pair_w16 = sym crate::mlkem1024::vg_mlkem_extra_pair_w16::vg_mlkem_extra_pair_w16,
-        vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3_scalar = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3_scalar::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3_scalar,
-        vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3_scalar = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3_scalar::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3_scalar,
-        vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3_scalar = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3_scalar::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3_scalar,
-        vg_keccak_f1600_x2 = sym crate::mldsa44::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
+        vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3,
+        vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3,
+        vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3::vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3,
         vg_mlkem16_cbd2 = sym crate::mlkem1024::vg_mlkem16_cbd2::vg_mlkem16_cbd2,
         vg_mlkem1024_compress_encode = sym crate::mlkem1024::vg_mlkem1024_compress_encode::vg_mlkem1024_compress_encode,
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,

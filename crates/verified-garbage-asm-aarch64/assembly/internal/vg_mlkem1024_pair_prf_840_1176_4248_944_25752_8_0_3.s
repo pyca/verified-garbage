@@ -28,7 +28,8 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3_sha3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -47,7 +48,8 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3_sha3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -66,7 +68,8 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3_sha3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -89,7 +92,7 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	cbz x6, 20f
 	b 21f
 20:
-	bl {vg_mlkem_extra_pair_w16_sha3}
+	bl {vg_mlkem_extra_pair_w16}
 21:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
