@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvBatchStart
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvRed
 public import VerifiedGarbage.Proof.Divstep.TcS
-import VerifiedGarbage.Proof.Weierstrass.AArch64.InvPacked
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvPacked
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
 import VerifiedGarbage.Proof.Divstep.Tc
 import VerifiedGarbage.Proof.Divstep.Batch
@@ -208,10 +208,10 @@ theorem Unch.wv2 {base : Addr} {a b : Nat × Nat} {m m' : Mem} (h : Unch base [a
 
 /-- A batch's words: `59` packed divsteps from the low words of `f`, `g`
 leave `d` and the matrix in `x1`, `x4`–`x7`. -/
-theorem words_ok {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size)
+theorem words_ok {D : Prog isa} (hD : DivOk D) {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size)
     {I : Divstep.IState} (hI : IInv P base I s) (hd : |I.d| ≤ 2 ^ 30) (hf1 : I.f % 2 = 1)
     {j : Nat} (hj : 1 ≤ j) (hj' : j < 2 ^ 64) (h19 : s.gpr .x19 = BitVec.ofNat 64 j) :
-    WP isa (.block P.batchStart) s fun s₁ => WP isa (.block pwords) s₁ fun t =>
+    WP isa (.block P.batchStart) s fun s₁ => WP isa D s₁ fun t =>
       let m := Divstep.msteps 59 (Divstep.MSt.init I.d I.f I.g)
       t.gpr .x1 = BitVec.ofInt 64 m.d ∧ t.gpr .x4 = BitVec.ofInt 64 m.u ∧ t.gpr .x5 = BitVec.ofInt 64 m.v ∧
       t.gpr .x6 = BitVec.ofInt 64 m.q ∧ t.gpr .x7 = BitVec.ofInt 64 m.r ∧
@@ -226,7 +226,7 @@ theorem words_ok {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s
   obtain low : ∀ (m : Mem) (d : Nat), ((word m base d).toNat : Int) % 2 ^ 64 =
       (wordsVal m base d P.L : Int) % 2 ^ 64 := fun m d => by
     rw [eL, wordsVal]; push_cast; rw [Int.add_mul_emod_self_left]
-  refine WP.mono (pwords_ok s₁ (g := I.g) hd hf1 (by rw [k₁.gpr _ (by decide)]; exact hI.d)
+  refine WP.mono (hD s₁ (g := I.g) hd hf1 (by rw [k₁.gpr _ (by decide)]; exact hI.d)
     (by rw [c2, low, ← Int.emod_emod_of_dvd _ hdvd, hI.f, Int.emod_emod_of_dvd _ hdvd])
     (by rw [c3, low, ← Int.emod_emod_of_dvd _ hdvd, hI.g, Int.emod_emod_of_dvd _ hdvd]))
     fun t ⟨hD, hU, hV, hQ, hR, k₂⟩ => ?_
@@ -379,7 +379,7 @@ theorem batch_ok {P : InvCfg} {base : Addr} {size p : Nat} (hL : InvLay P size) 
   obtain ⟨buv, bqr⟩ := Divstep.msteps_bnd I.d I.f I.g 59
   obtain ⟨mf, mg⟩ := Divstep.msteps_mat (d := I.d) (g := I.g) hf1 59
   rw [InvCfg.batch]
-  refine WP.seq (WP.mono (words_ok hL hs hI hd hf1 hj hj' h19) fun s₁ h₁ => WP.seq (WP.mono h₁ fun s₂ h₂ => ?_))
+  refine WP.seq (WP.mono (words_ok pwords_divOk hL hs hI hd hf1 hj hj' h19) fun s₁ h₁ => WP.seq (WP.mono h₁ fun s₂ h₂ => ?_))
   obtain ⟨hD, hU, hV, hQ, hR, c19, m₂, k₂⟩ := h₂
   obtain hs₂ := hs.of_keepRegs k₂ (by decide)
   rw [update_eq, WP.block_append_iff]
@@ -733,7 +733,7 @@ theorem batchS_ok {P : InvCfg} {base : Addr} {size p : Nat} (hL : InvLay P size)
   obtain ⟨buv, bqr⟩ := Divstep.msteps_bnd I.d I.f I.g 59
   obtain ⟨mf, mg⟩ := Divstep.msteps_mat (d := I.d) (g := I.g) hf1 59
   rw [InvCfg.batchS]
-  refine WP.seq (WP.mono (words_ok hL hs hI.toIInv hd hf1 hj hj' h19) fun s₁ h₁ => WP.seq (WP.mono h₁ fun s₂ h₂ => ?_))
+  refine WP.seq (WP.mono (words_ok divsteps_divOk hL hs hI.toIInv hd hf1 hj hj' h19) fun s₁ h₁ => WP.seq (WP.mono h₁ fun s₂ h₂ => ?_))
   obtain ⟨hD, hU, hV, hQ, hR, c19, m₂, k₂⟩ := h₂
   obtain hs₂ := hs.of_keepRegs k₂ (by decide)
   rw [updateS_eq, WP.block_append_iff]

@@ -33,14 +33,14 @@ theorem callDigits_wp {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A
     {o s : State} {body : Prog isa} (name : String)
     (h30 : Reg.x30 ∉ nafClob K.M.n)
     (hlinks : ∀ r, r ∉ nafClob K.M.n → r ≠ .x30 → r ∉ linkRegs)
-    (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false)
+    (hv : ∀ i ∈ instrs body, vclobbers i .v30 = false)
     (raw : ∀ (g : Reg → BitVec 64) (a : State), a.syms = o.syms →
       JointDigitPost K C base size P {o with gpr := g} a j A →
       WP isa body a (fun t => JointDigitPost K C base size P {o with gpr := g} t j B))
     (sym : s.syms = o.syms) (h : JointDigitPost K C base size P o s j A) :
     WP isa (callDigits name body) s (fun t => JointDigitPost K C base size P o t j B) := by
   unfold callDigits
-  refine WP.seq (WP.mono_syms (insOf_ok [(.x30, .v31, 1)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ asy => ?_)
+  refine WP.seq (WP.mono_syms (insOf_ok [(.x30, .v30, 1)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ asy => ?_)
   let g : Reg → BitVec 64 := fun r => if r = .x30 then a.callEntry.gpr .x30 else o.gpr r
   have ka : KeepRegs linkRegs s a.callEntry :=
     ⟨fun r hr => (State.callEntry_gpr a hr).trans (congrFun ag r), ard, awr, asp⟩
@@ -59,20 +59,20 @@ theorem callDigits_wp {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A
     · exact CacheUpTo.ofMem am h.cache
   have sy : a.callEntry.syms = o.syms := asy.trans sym
   obtain ⟨tr, t, et, post⟩ := raw g a.callEntry sy pre
-  have keep31 := Exec.vec hv et
+  have keep30 := Exec.vec hv et
   have ret : isa.ret a.callEntry t = some t := by
     simp only [isa, VG.AArch64.ret, post.st.keep.gpr .x30 h30, g, ite_true]
   refine WP.seq (show WP isa (.call name body) a _ from ⟨_, t, Exec.call (call_callEntry a) et ret, ?_⟩)
-  refine WP.mono (umovOf_ok [(.x30, .v31, 1)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+  refine WP.mono (umovOf_ok [(.x30, .v30, 1)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
   have kz : KeepRegs [.x30] t z := ⟨fun r hr => zg r hr, zrd, zwr, zsp⟩
   have koz : KeepRegs (nafClob K.M.n) o z := by
     refine ⟨fun r hr => ?_, zrd.trans post.st.keep.rd, zwr.trans post.st.keep.wr, zsp.trans post.st.keep.sp⟩
     by_cases he : r = .x30
     · subst r
-      rw [zl (.x30, .v31, 1) (by simp)]
-      change laneOf t .v31 1 = _
-      rw [laneOf, keep31]
-      exact (alane (.x30, .v31, 1) (by simp)).trans (h.st.keep.gpr .x30 h30)
+      rw [zl (.x30, .v30, 1) (by simp)]
+      change laneOf t .v30 1 = _
+      rw [laneOf, keep30]
+      exact (alane (.x30, .v30, 1) (by simp)).trans (h.st.keep.gpr .x30 h30)
     · rw [zg r (by simpa using he), post.st.keep.gpr r hr]
       simp only [g, ite_eq_right he]
   refine ⟨post.st.rebaseGpr kz (by decide) zm rfl koz, ?_, ?_, ?_, ?_⟩
@@ -82,19 +82,19 @@ theorem callDigits_wp {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A
   · exact CacheUpTo.ofMem zm post.cache
 
 /-- The concrete states of the link-save and restore instructions. -/
-def savedDigitLink (s : State) : State := s.setV .v31 (setLane (s.v .v31) 64 1 (s.gpr .x30))
-def restoredDigitLink (s : State) : State := s.write .x .x30 (laneOf s .v31 1)
+def savedDigitLink (s : State) : State := s.setV .v30 (setLane (s.v .v30) 64 1 (s.gpr .x30))
+def restoredDigitLink (s : State) : State := s.write .x .x30 (laneOf s .v30 1)
 
 theorem savedDigitLink_exec (s : State) :
-    Exec isa (.block [.vop (.ins .d2 .v31 1 .x30)]) s [] (savedDigitLink s) := by
+    Exec isa (.block [.vop (.ins .d2 .v30 1 .x30)]) s [] (savedDigitLink s) := by
   apply Exec.block
-  simp only [execBlock, isa, exec_ins (s := s) (r := .x30) (v := .v31) (l := 1) (by decide)]
+  simp only [execBlock, isa, exec_ins (s := s) (r := .x30) (v := .v30) (l := 1) (by decide)]
   rfl
 
 theorem restoredDigitLink_exec (s : State) :
-    Exec isa (.block [.umov .x .x30 .v31 1]) s [] (restoredDigitLink s) := by
+    Exec isa (.block [.umov .x .x30 .v30 1]) s [] (restoredDigitLink s) := by
   apply Exec.block
-  simp only [execBlock, isa, exec_umov (s := s) (r := .x30) (v := .v31) (l := 1) (by decide)]
+  simp only [execBlock, isa, exec_umov (s := s) (r := .x30) (v := .v30) (l := 1) (by decide)]
   rfl
 
 /-- The ghost origin records the called body's return token. -/

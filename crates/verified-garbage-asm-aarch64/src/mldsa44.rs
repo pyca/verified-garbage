@@ -49,7 +49,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_keygen_core = sym super::mldsa44::vg_mldsa44_keygen_core::vg_mldsa44_keygen_core,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_f1600_x2_sha3 = sym super::mldsa44::vg_keccak_f1600_x2_sha3::vg_keccak_f1600_x2_sha3,
         vg_mldsa_rej_ntt_poly4_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_sha3::vg_mldsa_rej_ntt_poly4_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
@@ -100,7 +100,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_keygen_core = sym super::mldsa44::vg_mldsa44_keygen_core::vg_mldsa44_keygen_core,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_f1600_x2 = sym super::mldsa44::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
         vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
@@ -147,7 +147,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -353,7 +353,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_sha3::vg_mldsa44_sign_with_cache_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -391,7 +391,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_sha3::vg_mldsa44_sign_with_cache_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -424,7 +424,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -458,7 +458,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -522,7 +522,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_sign_sha3 = sym super::mldsa44::vg_mldsa44_sign_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -587,7 +587,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_sign_prepared_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -647,7 +647,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_sign = sym super::mldsa44::vg_mldsa44_sign,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -708,7 +708,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_sign_prepared = sym super::mldsa44::vg_mldsa44_sign_prepared,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -742,7 +742,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_verify_with_cache_sha3::vg_mldsa44_verify_with_cache_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -777,7 +777,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_verify_with_cache_sha3::vg_mldsa44_verify_with_cache_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -807,7 +807,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_with_cache = sym super::mldsa44::vg_mldsa44_verify_with_cache::vg_mldsa44_verify_with_cache,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -838,7 +838,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x910103ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_with_cache = sym super::mldsa44::vg_mldsa44_verify_with_cache::vg_mldsa44_verify_with_cache,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -901,7 +901,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_verify_sha3 = sym super::mldsa44::vg_mldsa44_verify_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -965,7 +965,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_verify_prepared_sha3 = sym super::mldsa44::vg_mldsa44_verify_prepared_sha3,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1024,7 +1024,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_verify = sym super::mldsa44::vg_mldsa44_verify,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1084,7 +1084,7 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_verify_prepared = sym super::mldsa44::vg_mldsa44_verify_prepared,
-        vg_clear_regs_hi = sym super::ed448::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 

@@ -3496,17 +3496,17 @@ vg_ecdsa_p521_verify:
 	str x1, [x0, #1272]
 	str x1, [x0, #1280]
 	movz x19, #576, lsl #0
-	mov v31.d[1], x30
+	mov v30.d[1], x30
 	bl {vg_ecdsa_p521_verify_digits}
-	umov x30, v31.d[1]
+	umov x30, v30.d[1]
 212:
 	sub x19, x19, #1
 	mov v31.d[1], x30
 	bl {vg_p521_window_double}
 	umov x30, v31.d[1]
-	mov v31.d[1], x30
+	mov v30.d[1], x30
 	bl {vg_ecdsa_p521_verify_digits}
-	umov x30, v31.d[1]
+	umov x30, v30.d[1]
 	cbnz x19, 212b
 	ldr x1, [x0, #1072]
 	str x1, [x0, #1504]
@@ -4104,6 +4104,7 @@ vg_ecdsa_p521_verify:
 	movi v26.2d, #0
 	movi v28.2d, #0
 	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0

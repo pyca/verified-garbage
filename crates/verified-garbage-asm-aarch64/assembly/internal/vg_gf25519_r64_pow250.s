@@ -12,10 +12,8 @@ vg_gf25519_r64_pow250:
 	mov v18.d[0], x23
 	mov v18.d[1], x24
 	mov v0.d[0], x30
-	ldr x12, [x0, #128]
-	ldr x13, [x0, #136]
-	ldr x14, [x0, #144]
-	ldr x15, [x0, #152]
+	ldp x12, x13, [x0, #128]
+	ldp x14, x15, [x0, #144]
 	movz w19, #1, lsl #0
 	bl {vg_gf25519_r64_sqrn}
 	str x4, [x0, #512]
@@ -28,10 +26,8 @@ vg_gf25519_r64_pow250:
 	ldr x15, [x0, #536]
 	movz w19, #2, lsl #0
 	bl {vg_gf25519_r64_sqrn}
-	ldr x3, [x0, #128]
-	ldr x11, [x0, #136]
-	ldr x20, [x0, #144]
-	ldr x24, [x0, #152]
+	ldp x3, x11, [x0, #128]
+	ldp x20, x24, [x0, #144]
 	bl {vg_gf25519_r64_mul}
 	str x4, [x0, #544]
 	str x5, [x0, #552]

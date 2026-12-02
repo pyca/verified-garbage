@@ -166,7 +166,6 @@ theorem add_checks : AddCChecks Kq Kq.D Kq.E Kq.R := {
     copyQ := by reg_ct [.x0]
     head := by reg_ct [.x0]
     tail := by reg_ct [.x0]
-    double := by reg_ct [.x0]
     infinity := by reg_ct [.x0] }
 
 theorem dblu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
@@ -209,7 +208,6 @@ theorem window_checks : PubNaf.WindowChecks Kq where
   counter := by reg_ct [.x0]
   step := {
     dec := by reg_ct [.x0, .x19]
-    dbl := by reg_ct [.x0]
     digit := {
       read := by reg_ct [.x0, .x19]
       lookup := by reg_ct [.x0, .x2]

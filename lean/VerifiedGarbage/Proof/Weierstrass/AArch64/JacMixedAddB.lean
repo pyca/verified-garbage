@@ -115,7 +115,7 @@ theorem jacMixedTailB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
       (jacMixedN_run (fun i => E (rcbσ S p q o i)))
 
 theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
-    {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hAl : Aligned K.M Sl) (hn4 : K.M.n ≠ 4)
+    {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hAl : Aligned K.M Sl)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C)
     {p q o : Pt} (hA : RcbApart K.S p q o)
     (hSl : ∀ x ∈ rcbW K.S o ++ rcbR K.S p q, Sl x)
@@ -123,16 +123,18 @@ theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
     {V : List Nat} {E : Nat → Fe C} {s : State}
     (hI : Inv K.M base size C.p Sl V E s) (hV : ∀ x ∈ rcbR K.S p q, x ∈ V)
     (hOne : K.one < C.p) {P Q : Point C} (hP : onCurve C P = true) (hQ : onCurve C Q = true)
-    (hJP : InvJ C (E p.x) (E p.y) (E p.z) P) (hJQ : InvJ C (E q.x) (E q.y) (E q.z) Q) (hAff : E q.z=1) :
-    WP isa (Jacobian.jacMixedAdd K p q o) s
-      (JacPost K.M K.S base size C Sl V o (Spec.Weierstrass.add P Q) s) := by
+    (hJP : InvJ C (E p.x) (E p.y) (E p.z) P) (hJQ : InvJ C (E q.x) (E q.y) (E q.z) Q) (hAff : E q.z=1)
+    {dbl : Prog isa} {Post : Point C → State → Prop}
+    (post : ∀ A t, JacPost K.M K.S base size C Sl V o A s t → Post A t)
+    (hd : ∀ t, Post P t → WP isa dbl t (Post (Spec.Weierstrass.add P P))) :
+    WP isa (Jacobian.jacMixedAdd K dbl p q o) s (Post (Spec.Weierstrass.add P Q)) := by
   rw [Jacobian.jacMixedAdd]
   apply fieldBranch_ok hL hAl hm hI (hV p.z (by simp [rcbR]))
   · intro a ia ka hz
     have hp := (hJP.z_zero_iff hC).mp hz
     rw [hp]
     exact WP.mono (copyPointJ_ok hL hAl hA hSl ia hV hJQ)
-      (fun t ht => ht.prefix (ka.mono (by simp)))
+      (fun t ht => post _ _ (ht.prefix (ka.mono (by simp))))
   · intro a ia ka hpz
     have hqz : E q.z ≠ 0 := by rw [hAff]; exact hC.one_ne_zero
     apply WP.seq
@@ -165,13 +167,8 @@ theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
           rcases List.mem_append.mp hx with hx | hx
           · exact hSl x (List.mem_append_left _ hx)
           · exact hSl x (List.mem_append_right _ (rcbR_self_mem _ _ _ hx))
-        have hdLow : Low K.M (rcbW K.S o ++ rcbR K.S p p) := hLow.mono (by
-          intro x hx
-          rcases List.mem_append.mp hx with hx | hx
-          · exact List.mem_append_left _ hx
-          · exact List.mem_append_right _ (rcbR_self_mem _ _ _ hx))
-        rw [←hpq, verifyDouble_eq hn4]
-        refine WP.mono (dblB_ok true hL hAl hm hC ha hdA hdSl hdLow ie hv hP jp) fun t ht => ?_
+        rw [←hpq]
+        refine WP.seq (WP.mono (copyPointJ_ok hL hAl hdA hdSl ie hv jp) fun t ht => hd t (post _ _ ?_))
         exact (JacPost.sub ht oldV).prefix
           (hkeep.trans ((kd.mono (by simp)).trans (ke.mono (by simp))))
       · intro e ie ke hrz
@@ -185,7 +182,7 @@ theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
         refine WP.mono (infinityPoint_ok hL hAl
           (fun x hx => hSl x (by
             simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
-            rcases hx with rfl | rfl | rfl <;> simp [rcbW])) ie hOne) fun t ht => ?_
+            rcases hx with rfl | rfl | rfl <;> simp [rcbW])) ie hOne) fun t ht => post _ _ ?_
         exact (JacPost.sub ht oldV).prefix
           (hkeep.trans ((kd.mono (by simp)).trans (ke.mono (by simp))))
     · intro d id kd hz
@@ -198,6 +195,6 @@ theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
       have jt := hJP.add_ne hC ha hP hQ hJQ hpz hqz hh
       dsimp only at jt
       rw [hAff,←ht] at jt
-      exact JacPost.prefix ⟨_,kt,it,jt⟩ (hkeep.trans (kd.mono (by simp)))
+      exact post _ _ (JacPost.prefix ⟨_,kt,it,jt⟩ (hkeep.trans (kd.mono (by simp))))
 
 end VG.Proof.Weierstrass.AArch64

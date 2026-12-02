@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ed25519.AArch64.Word
+public import VerifiedGarbage.Impl.Ed25519.AArch64.Pairs
 public import VerifiedGarbage.Spec.X25519
 
 /-!
@@ -31,6 +31,14 @@ def T0 : Nat := 512
 def T1 : Nat := 544
 def T2 : Nat := 576
 
+/-- The element at `o` into four registers, in pairs where their offsets reach. -/
+def loadE (o : Nat) (a b c d : Reg) : List Instr :=
+  if o ≤ 488 then Pairs.loadPairs o a b c d else loads o a b c d
+
+/-- Four registers to the element at `o`, in pairs where their offsets reach. -/
+def storeE (o : Nat) (a b c d : Reg) : List Instr :=
+  if o ≤ 488 then Pairs.storePairs o a b c d else stores o a b c d
+
 /-- `vg_gf25519_r64_mul`. -/
 def mulFn : Prog isa := .block ([.movz .w .x10 0 0] ++ mulRegs ++ reduceWide)
 
@@ -48,17 +56,17 @@ def sqrnCall : Prog isa := .call "vg_gf25519_r64_sqrn" sqrnFn
 
 /-- The element at `a` squared `n` times, in x4–x7 and x12–x15. -/
 def sqrTo (a n : Nat) : Prog isa :=
-  .seq (.block (loads a .x12 .x13 .x14 .x15 ++ [.movz .w .x19 (BitVec.ofNat 16 n) 0])) sqrnCall
+  .seq (.block (loadE a .x12 .x13 .x14 .x15 ++ [.movz .w .x19 (BitVec.ofNat 16 n) 0])) sqrnCall
 
 /-- `[o] := [a]^(2^n)`. -/
-def sqrN (o a n : Nat) : Prog isa := .seq (sqrTo a n) (.block (store4 o))
+def sqrN (o a n : Nat) : Prog isa := .seq (sqrTo a n) (.block (storeE o .x4 .x5 .x6 .x7))
 
 /-- `[o] := [a] (x12–x15)`. -/
 def mulTo (o a : Nat) : Prog isa :=
-  .seq (.block (loads a .x3 .x11 .x20 .x24)) (.seq mulCall (.block (store4 o)))
+  .seq (.block (loadE a .x3 .x11 .x20 .x24)) (.seq mulCall (.block (storeE o .x4 .x5 .x6 .x7)))
 
 /-- `[o] := [a] [b]`. -/
-def mulC (o a b : Nat) : Prog isa := .seq (.block (loads b .x12 .x13 .x14 .x15)) (mulTo o a)
+def mulC (o a b : Nat) : Prog isa := .seq (.block (loadE b .x12 .x13 .x14 .x15)) (mulTo o a)
 
 /-- `[o] := [b] [a]^(2^n)`. -/
 def sqrMul (o a n b : Nat) : Prog isa := .seq (sqrTo a n) (mulTo o b)
@@ -88,6 +96,20 @@ def powCall : Prog isa :=
 /-- `p`, whose calls change the return address, with it kept in a lane of `v31`. -/
 def linked (p : Prog isa) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) (.seq p (.block [.umov .x .x30 .v31 0]))
+
+/-- `op`, as `FieldOp.codeS`, its product or square a call of `vg_gf25519_r64_mul`. -/
+def FieldOp.prog (S : Slot → Bool) : FieldOp → Prog isa
+  | .mul o a b => mulC (offset o) (offset a) (offset b)
+  | .sqr o a => mulC (offset o) (offset a) (offset a)
+  | op => .block (op.codeS S)
+
+/-- `ops`, with the slots `S` small before them, as `fieldCodeFrom`. -/
+def fieldCallsFrom : (Slot → Bool) → List FieldOp → Prog isa
+  | _, [] => .block []
+  | S, op :: ops => .seq (op.prog S) (fieldCallsFrom (op.small S) ops)
+
+/-- `fieldCode ops`, with calls for its products and squares. -/
+def fieldCalls (ops : List FieldOp) : Prog isa := linked (fieldCallsFrom (fun _ => false) ops)
 
 def rootPower : Prog isa := .seq powCall (linked (sqrMul T1 T1 2 Z2))
 

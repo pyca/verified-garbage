@@ -45,27 +45,27 @@ its `E` and `H`, which every doubling leaves in slots 11 and 14 (`dblOps true`).
 def doubleWindow : Prog isa :=
   .seq (.block [.movz .w .x1 4 0]) (.seq
     (.loop (.block (fieldCode (dblOps false) ++ [.subImm .x .x1 .x1 1])) (.nonzero .x .x1))
-    (.block (fieldCode [.mul 3 11 14])))
+    (fieldCalls [.mul 3 11 14]))
 
 /-- `[Y - X, Y + X, 2dT, 2Z]` of the point in slots 17–20 into slots 0–3, with `d` in slot 16. -/
 def cacheOps : List FieldOp := [.sub 0 18 17, .add 1 18 17, .add 2 20 20, .mul 2 2 16, .add 3 19 19]
 
 /-- The point in slots 0–3, cached, to entry `x19` of the table at byte 5376; slots 0–3 are kept. -/
-def storeCached : List Instr :=
-  fieldCode (savePointOps ++ cacheOps) ++ tableAddr 5376 ++ pointToTable ++ restorePoint
+def storeCached : Prog isa :=
+  .seq (fieldCalls (savePointOps ++ cacheOps)) (.block (tableAddr 5376 ++ pointToTable ++ restorePoint))
 
 /-- `A` from byte 7424 into slots 0–3, cached into the table's entry 0 and into slots 4–7. -/
-def aTableInit : List Instr :=
-  pointTableRead 7424 ++ ([.movz .w .x19 0 0] : List Instr) ++ storeCached ++ tableAddr 5376 ++
-    pointFromTableQ ++ [.movz .w .x19 1 0]
+def aTableInit : Prog isa :=
+  .seq (.block (pointTableRead 7424 ++ ([.movz .w .x19 0 0] : List Instr))) (.seq storeCached
+    (.block (tableAddr 5376 ++ pointFromTableQ ++ [.movz .w .x19 1 0])))
 
 /-- Entry `x19` = entry `x19 - 1` (in slots 0–3) + `A` (cached in slots 4–7), cached; `x8` is
 nonzero while another entry follows. -/
 def aTableBody : Prog isa :=
-  .seq pointAddCached (.block (storeCached ++ [.addImm .x .x19 .x19 1, .subImm .x .x8 .x19 15]))
+  .seq pointAddCached (.seq storeCached (.block [.addImm .x .x19 .x19 1, .subImm .x .x8 .x19 15]))
 
 /-- Entries `j < 15` of the table at byte 5376 are cached `[j + 1]A`. -/
-def aTable : Prog isa := .seq (.block aTableInit) (.loop aTableBody (.nonzero .x .x8))
+def aTable : Prog isa := .seq aTableInit (.loop aTableBody (.nonzero .x .x8))
 
 /-- The static holding the cached `-[1]B … -[15]B` (`bWords`). -/
 def bSym : String := "VG_ED25519_VERIFY_NEG_BASE"

@@ -131,7 +131,7 @@ def rounds (sve : Bool) : Prog isa := .loop (round sve) (.nonzero .x .x4)
 
 /-- The buffer `x3[0, 256)` zeroed and the keystream XORed into it. -/
 def finish : List Instr :=
-  [.vop (.logic .eor .v28 .v28 .v28)] ++ (List.range 16).map (fun i => .strq .v28 .x3 (16 * i)) ++
+  [.vop (.logic .eor .v28 .v28 .v28)] ++ Short.fillAt .v28 .x3 0 16 ++
     [mov .x1 .x3] ++ VG.Impl.ChaCha20.AArch64.Neon4.finish
 
 /-- The keystream of four blocks into `x3[0, 256)`, with the 512 bytes from
@@ -531,7 +531,7 @@ namespace OpenPad
 
 /-- `ctx[704, 1280)` zeroed, through `v0`. -/
 def zero : List Instr :=
-  .vop (.logic .eor .v0 .v0 .v0) :: (List.range 36).map fun i => .strq .v0 .x21 (704 + 16 * i)
+  .vop (.logic .eor .v0 .v0 .v0) :: Short.fillAt .v0 .x21 704 36
 
 /-- The counter set to 1, and the stream's arguments: the state, the buffer at
 `ctx + 256 + len`, the data's address, and the working space. -/

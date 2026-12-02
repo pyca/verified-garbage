@@ -30,8 +30,10 @@ theorem jointNonzero_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (h
     (hj : j < 64 * K.M.n + 1) (u19 : u.gpr .x19 = BitVec.ofNat 64 j)
     (u2 : u.gpr .x2 = (Naf5.byte k j).setWidth 64) (hm0 : Naf5.magnitude k j ≠ 0)
     (Dlu : ∀ x ∈ [K.D.x, K.D.y, K.D.z], wordsVal u.mem base x K.M.n < C.p)
-    (DJu : InvJ C (tmv C K.M.n base u K.D.x) (tmv C K.M.n base u K.D.y) (tmv C K.M.n base u K.D.z) A) :
-    WP isa (.seq (signedEntry K) (addC K K.D K.E K.R)) u fun t =>
+    (DJu : InvJ C (tmv C K.M.n base u K.D.x) (tmv C K.M.n base u K.D.y) (tmv C K.M.n base u K.D.z) A)
+    {d : Prog isa} (hd : ∀ t, JointDigitPost K C base size P s₀ t j A →
+      WP isa d t fun t => JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A)) :
+    WP isa (.seq (signedEntry K) (addC K d K.D K.E K.R)) u fun t =>
       JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A (Naf5.point C P k j)) := by
   have hW := hL.win
   have hn := Su.scr.nowrap
@@ -91,9 +93,10 @@ theorem jointNonzero_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (h
   have DJv : InvJ C (tmv C K.M.n base v K.D.x) (tmv C K.M.n base v K.D.y) (tmv C K.M.n base v K.D.z)
       A := by
     rw [tv _ (by simp), tv _ (by simp), tv _ (by simp)]; exact DJu
-  refine WP.mono (addCB_ok hW.lay hL.al.al hL.n4 hp hC hM3 a2 sl.1 (hL.al.low sl.2.2)
+  refine addCB_ok hW.lay hL.al.al hp hC hM3 a2 sl.1 (hL.al.low sl.2.2)
     (inv_of Sv.scr Sv.mod hVs hVl) hRV (by simp [V]) (by simp [V]) Ev.zz Ev.zzz hone
-    hA (Naf5.onCurve_point hC hP k j) DJv EJ) fun t ht => ?_
+    hA (Naf5.onCurve_point hC hP k j) DJv EJ
+    (Post := fun B t => JointDigitPost K C base size P s₀ t j B) (fun B t ht => ?_) hd
   obtain ⟨sct, kt, Ut, Mt, rlt, rJ, -, -⟩ := jacPost_frame hW Sv.scr Sv.mod (Or.inl rfl) ht
   exact ⟨Sv.next hW sct (kt.mono clob_nafClob) Ut, (kt.gpr _ (x19_not_clob _)).trans v19, rlt, rJ,
     CacheOk.unch hW hL.cache Ev.cache Ut hn⟩
@@ -103,8 +106,10 @@ theorem jointDigitR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL
     (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) (hM3 : AM3 C) (hone : K.one < C.p)
     {P : Point C} (hP : onCurve C P = true) {A : Point C} (hA : onCurve C A = true) {s₀ s : State}
     (hF : NafFixed K C base s₀ P k) {j : Nat} (hj : j < 64 * K.M.n + 1)
-    (h : JointDigitPost K C base size P s₀ s j A) :
-    WP isa (PubNaf.digitR K) s fun t =>
+    (h : JointDigitPost K C base size P s₀ s j A)
+    {d : Prog isa} (hd : ∀ t, JointDigitPost K C base size P s₀ t j A →
+      WP isa d t fun t => JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A)) :
+    WP isa (PubNaf.digitR K d) s fun t =>
       JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A (Naf5.point C P k j)) := by
   have hW := hL.win
   have hn := h.st.scr.nowrap
@@ -134,7 +139,7 @@ theorem jointDigitR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL
     have Sv := Su.next hW sv (kv.mono fun r hr => nafClob_mem (by
       simp only [List.mem_singleton] at hr; subst hr; simp)) Uv'
     refine jointNonzero_ok hL hp hC hM3 hone hP hA Sv hF (CacheOk.unch hW hL.cache cu Uv' hn) hj
-      ((kv.gpr _ (by decide)).trans u19) ((kv.gpr _ (by decide)).trans u2) (of_decide_eq_true hnz) ?_ ?_
+      ((kv.gpr _ (by decide)).trans u19) ((kv.gpr _ (by decide)).trans u2) (of_decide_eq_true hnz) ?_ ?_ hd
     · intro x hx
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl

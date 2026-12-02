@@ -979,7 +979,7 @@ theorem zero_ok {s₀ s : State} (hp : APre e s₀) (hx21 : s.gpr .x21 = cx s₀
       ZeroedAt (cx s₀) 704 36 s.mem s'.mem ∧
       ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64 := by
   obtain hv0 : ∀ r ∈ preservedV, r ≠ .v0 := by decide
-  refine WP.mono (zeroAt_ok (b := 704) (J := 36) (by decide) (by decide) hx21 fun a ha => by
+  refine WP.mono (zeroAt_ok (b := 704) (J := 36) (by decide) (by decide) (by rfl) hx21 fun a ha => by
     rw [hwr]; exact hp.in_ctx (a := 704 + a) (by omega_arith)) fun s' ⟨g, rd, wr, sp, v, z⟩ =>
       ⟨Kept.of (fun r _ => by rw [g]) sp rd wr (z.frame (by decide)), z,
         fun r hr => by rw [v r (hv0 r hr)]⟩

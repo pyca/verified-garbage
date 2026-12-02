@@ -768,11 +768,11 @@ abbrev InvS (iU iV iX₁ iX₂ iM : Nat) : KIn → State → Prop := fun I t =>
 theorem inverse_eq (iU iV iX₁ iX₂ iM iT : Nat) : inverse iU iV iX₁ iX₂ iM iT =
     .seq (.block (ws ++ ([.lsr .x .x3 .x12 21] : List Instr)))
       (.ite (.zero .x .x3) (VG.Impl.Rsa.AArch64.Keys.inverseB iU iV iX₁ iX₂ iM iT)
-        (VG.Impl.Rsa.AArch64.Keys.inverseBits iU iV iX₁ iX₂ iM iT)) := rfl
+        (VG.Impl.Rsa.AArch64.Keys.inverseBitsC iU iV iX₁ iX₂ iM iT)) := rfl
 
 theorem inverse_ct0 {F : KIn → State → Prop} {iU iV iX₁ iX₂ iM iT : Nat} {hc : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block ([.lsr .x .x3 .x12 21] : List Instr))
-      (.ite (.zero .x .x3) (VG.Impl.Rsa.AArch64.Keys.inverseB iU iV iX₁ iX₂ iM iT) (VG.Impl.Rsa.AArch64.Keys.inverseBits iU iV iX₁ iX₂ iM iT))) hc).isSome = true) :
+      (.ite (.zero .x .x3) (VG.Impl.Rsa.AArch64.Keys.inverseB iU iV iX₁ iX₂ iM iT) (VG.Impl.Rsa.AArch64.Keys.inverseBitsC iU iV iX₁ iX₂ iM iT))) hc).isSome = true) :
     RelCT isa (Two (KG F)) (inverse iU iV iX₁ iX₂ iM iT) fun _ _ => True := by
   rw [inverse_eq]; exact kg_ws0 ht
 
@@ -784,7 +784,7 @@ theorem inverse_ct [VG.Proof.Rsa.AArch64.InvLaw] {F : KIn → State → Prop} {i
     (hF : Stab F [.arr iU, .arr iV, .arr iX₁, .arr iX₂, .arr iT] dvRegs)
     {hc : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block ([.lsr .x .x3 .x12 21] : List Instr))
-      (.ite (.zero .x .x3) (VG.Impl.Rsa.AArch64.Keys.inverseB iU iV iX₁ iX₂ iM iT) (VG.Impl.Rsa.AArch64.Keys.inverseBits iU iV iX₁ iX₂ iM iT))) hc).isSome = true) :
+      (.ite (.zero .x .x3) (VG.Impl.Rsa.AArch64.Keys.inverseB iU iV iX₁ iX₂ iM iT) (VG.Impl.Rsa.AArch64.Keys.inverseBitsC iU iV iX₁ iX₂ iM iT))) hc).isSome = true) :
     RelCT isa (Two (KG fun I t => F I t ∧ InvS iU iV iX₁ iX₂ iM I t)) (inverse iU iV iX₁ iX₂ iM iT)
       (Two (KG F)) :=
   kg_ct (inverse_ct0 ht) fun I _ s h _ ⟨hf, hU0, hVM, hX1, hX2⟩ => by

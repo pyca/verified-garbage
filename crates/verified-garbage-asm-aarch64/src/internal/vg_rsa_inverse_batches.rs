@@ -94,6 +94,6 @@ cbnz x14, 26b
 cbnz x15, 23b
 .inst 0xd65f03c0
 .p2align 6",
-        vg_divsteps59 = sym crate::rsa::vg_divsteps59::vg_divsteps59,
+        vg_divsteps59 = sym crate::ec_brainpoolp224r1::vg_divsteps59::vg_divsteps59,
     )
 }
