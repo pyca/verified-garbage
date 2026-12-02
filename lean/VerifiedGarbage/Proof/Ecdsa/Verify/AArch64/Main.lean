@@ -523,7 +523,7 @@ theorem projectivePrepare_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : 
     by rw [o O₃ (by decide) (by decide) (by decide), o O₂ (by decide) (by decide) (by decide), e₁],
     by rw [o O₃ (by decide) (by decide) (by decide), e₂], e₃⟩
 
-/-- Convert `r` with the shared four- or eight-word product when available. -/
+/-- Convert `r`, with the field's product when available. -/
 theorem projectiveConvert_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
     (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
     (hB : sv c base s XM < c.C.p) :
@@ -531,10 +531,7 @@ theorem projectiveConvert_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
       OpKeep c.MP' base (c.sl XM) s t ∧ sv c base t XM < c.C.p ∧
       sv c base t XM * 2 ^ (64 * c.n) % c.C.p = sv c base s K * sv c base s XM % c.C.p := by
   unfold Impl.Ecdsa.Verify.AArch64.Cfg.projectiveConvert
-  split
-  · exact slMulPC_ok hc hs hM (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) hB
-  · exact slMulOnce_ok (MP'_n c) hc.n10 hs hM (MP'_A c) (by decide) (by decide) (by decide) hB
+  exact slMulPC_ok hc hs hM (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hB
 
 /-- Prepare constants, convert `r`, and compute both differences. -/
 theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
