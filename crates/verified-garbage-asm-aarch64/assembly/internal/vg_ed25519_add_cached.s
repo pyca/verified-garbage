@@ -28,15 +28,11 @@ vg_ed25519_add_cached:
 	sbcs x8, x10, x10
 	and x8, x8, x11
 	sub x4, x4, x8
-	str x4, [x0, #320]
-	str x5, [x0, #328]
-	str x6, [x0, #336]
-	str x7, [x0, #344]
+	stp x4, x5, [x0, #320]
+	stp x6, x7, [x0, #336]
 	movz w10, #0, lsl #0
-	ldr x12, [x0, #192]
-	ldr x13, [x0, #200]
-	ldr x14, [x0, #208]
-	ldr x15, [x0, #216]
+	ldp x12, x13, [x0, #192]
+	ldp x14, x15, [x0, #208]
 	ldr x3, [x0, #320]
 	mul x4, x3, x12
 	mul x5, x3, x13
@@ -129,10 +125,8 @@ vg_ed25519_add_cached:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #320]
-	str x5, [x0, #328]
-	str x6, [x0, #336]
-	str x7, [x0, #344]
+	stp x4, x5, [x0, #320]
+	stp x6, x7, [x0, #336]
 	movz w10, #0, lsl #0
 	movz w11, #38, lsl #0
 	ldr x4, [x0, #96]
@@ -154,15 +148,11 @@ vg_ed25519_add_cached:
 	adcs x7, x7, x10
 	csel x8, x11, x10, hs
 	add x4, x4, x8
-	str x4, [x0, #352]
-	str x5, [x0, #360]
-	str x6, [x0, #368]
-	str x7, [x0, #376]
+	stp x4, x5, [x0, #352]
+	stp x6, x7, [x0, #368]
 	movz w10, #0, lsl #0
-	ldr x12, [x0, #224]
-	ldr x13, [x0, #232]
-	ldr x14, [x0, #240]
-	ldr x15, [x0, #248]
+	ldp x12, x13, [x0, #224]
+	ldp x14, x15, [x0, #240]
 	ldr x3, [x0, #352]
 	mul x4, x3, x12
 	mul x5, x3, x13
@@ -255,15 +245,11 @@ vg_ed25519_add_cached:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #352]
-	str x5, [x0, #360]
-	str x6, [x0, #368]
-	str x7, [x0, #376]
+	stp x4, x5, [x0, #352]
+	stp x6, x7, [x0, #368]
 	movz w10, #0, lsl #0
-	ldr x12, [x0, #256]
-	ldr x13, [x0, #264]
-	ldr x14, [x0, #272]
-	ldr x15, [x0, #280]
+	ldp x12, x13, [x0, #256]
+	ldp x14, x15, [x0, #272]
 	ldr x3, [x0, #160]
 	mul x4, x3, x12
 	mul x5, x3, x13
@@ -356,15 +342,11 @@ vg_ed25519_add_cached:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #384]
-	str x5, [x0, #392]
-	str x6, [x0, #400]
-	str x7, [x0, #408]
+	stp x4, x5, [x0, #384]
+	stp x6, x7, [x0, #400]
 	movz w10, #0, lsl #0
-	ldr x12, [x0, #288]
-	ldr x13, [x0, #296]
-	ldr x14, [x0, #304]
-	ldr x15, [x0, #312]
+	ldp x12, x13, [x0, #288]
+	ldp x14, x15, [x0, #304]
 	ldr x3, [x0, #128]
 	mul x4, x3, x12
 	mul x5, x3, x13
@@ -457,10 +439,8 @@ vg_ed25519_add_cached:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #416]
-	str x5, [x0, #424]
-	str x6, [x0, #432]
-	str x7, [x0, #440]
+	stp x4, x5, [x0, #416]
+	stp x6, x7, [x0, #432]
 	movz w10, #0, lsl #0
 	movz w11, #38, lsl #0
 	ldr x4, [x0, #352]
@@ -481,10 +461,8 @@ vg_ed25519_add_cached:
 	sbcs x5, x5, x10
 	sbcs x6, x6, x10
 	sbcs x7, x7, x10
-	str x4, [x0, #448]
-	str x5, [x0, #456]
-	str x6, [x0, #464]
-	str x7, [x0, #472]
+	stp x4, x5, [x0, #448]
+	stp x6, x7, [x0, #464]
 	movz w10, #0, lsl #0
 	movz w11, #38, lsl #0
 	ldr x4, [x0, #416]
@@ -505,10 +483,8 @@ vg_ed25519_add_cached:
 	sbcs x5, x5, x10
 	sbcs x6, x6, x10
 	sbcs x7, x7, x10
-	str x4, [x0, #480]
-	str x5, [x0, #488]
-	str x6, [x0, #496]
-	str x7, [x0, #504]
+	stp x4, x5, [x0, #480]
+	stp x6, x7, [x0, #496]
 	movz w10, #0, lsl #0
 	movz w11, #38, lsl #0
 	ldr x4, [x0, #416]
@@ -556,10 +532,8 @@ vg_ed25519_add_cached:
 	str x6, [x0, #560]
 	str x7, [x0, #568]
 	movz w10, #0, lsl #0
-	ldr x12, [x0, #480]
-	ldr x13, [x0, #488]
-	ldr x14, [x0, #496]
-	ldr x15, [x0, #504]
+	ldp x12, x13, [x0, #480]
+	ldp x14, x15, [x0, #496]
 	ldr x3, [x0, #448]
 	mul x4, x3, x12
 	mul x5, x3, x13
@@ -652,10 +626,8 @@ vg_ed25519_add_cached:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #64]
-	str x5, [x0, #72]
-	str x6, [x0, #80]
-	str x7, [x0, #88]
+	stp x4, x5, [x0, #64]
+	stp x6, x7, [x0, #80]
 	movz w10, #0, lsl #0
 	ldr x12, [x0, #544]
 	ldr x13, [x0, #552]
@@ -753,10 +725,8 @@ vg_ed25519_add_cached:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #96]
-	str x5, [x0, #104]
-	str x6, [x0, #112]
-	str x7, [x0, #120]
+	stp x4, x5, [x0, #96]
+	stp x6, x7, [x0, #112]
 	movz w10, #0, lsl #0
 	ldr x12, [x0, #512]
 	ldr x13, [x0, #520]
@@ -854,9 +824,7 @@ vg_ed25519_add_cached:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #128]
-	str x5, [x0, #136]
-	str x6, [x0, #144]
-	str x7, [x0, #152]
+	stp x4, x5, [x0, #128]
+	stp x6, x7, [x0, #144]
 	ret
 	.p2align 6

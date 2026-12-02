@@ -830,42 +830,30 @@ vg_x25519:
 	movk x8, #65535, lsl #32
 	movk x8, #32767, lsl #48
 	and x7, x7, x8
-	str x4, [x0, #64]
-	str x5, [x0, #72]
-	str x6, [x0, #80]
-	str x7, [x0, #88]
-	ldr x4, [x0, #64]
-	ldr x5, [x0, #72]
-	ldr x6, [x0, #80]
-	ldr x7, [x0, #88]
-	str x4, [x0, #160]
-	str x5, [x0, #168]
-	str x6, [x0, #176]
-	str x7, [x0, #184]
+	stp x4, x5, [x0, #64]
+	stp x6, x7, [x0, #80]
+	ldp x4, x5, [x0, #64]
+	ldp x6, x7, [x0, #80]
+	stp x4, x5, [x0, #160]
+	stp x6, x7, [x0, #176]
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #48
 	movz x6, #0, lsl #48
 	movz x7, #0, lsl #48
-	str x4, [x0, #96]
-	str x5, [x0, #104]
-	str x6, [x0, #112]
-	str x7, [x0, #120]
+	stp x4, x5, [x0, #96]
+	stp x6, x7, [x0, #112]
 	movz x4, #0, lsl #48
 	movz x5, #0, lsl #48
 	movz x6, #0, lsl #48
 	movz x7, #0, lsl #48
-	str x4, [x0, #128]
-	str x5, [x0, #136]
-	str x6, [x0, #144]
-	str x7, [x0, #152]
+	stp x4, x5, [x0, #128]
+	stp x6, x7, [x0, #144]
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #48
 	movz x6, #0, lsl #48
 	movz x7, #0, lsl #48
-	str x4, [x0, #192]
-	str x5, [x0, #200]
-	str x6, [x0, #208]
-	str x7, [x0, #216]
+	stp x4, x5, [x0, #192]
+	stp x6, x7, [x0, #208]
 	movz x4, #65535, lsl #0
 	movk x4, #65535, lsl #16
 	movk x4, #65535, lsl #32
@@ -2000,20 +1988,16 @@ vg_x25519:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #96]
-	str x5, [x0, #104]
-	str x6, [x0, #112]
-	str x7, [x0, #120]
+	stp x4, x5, [x0, #96]
+	stp x6, x7, [x0, #112]
 	movz w10, #0, lsl #0
 	movz w11, #19, lsl #0
 	movz x2, #65535, lsl #0
 	movk x2, #65535, lsl #16
 	movk x2, #65535, lsl #32
 	movk x2, #32767, lsl #48
-	ldr x4, [x0, #96]
-	ldr x5, [x0, #104]
-	ldr x6, [x0, #112]
-	ldr x7, [x0, #120]
+	ldp x4, x5, [x0, #96]
+	ldp x6, x7, [x0, #112]
 	lsr x8, x7, #63
 	and x7, x7, x2
 	mul x3, x8, x11

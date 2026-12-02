@@ -17,18 +17,14 @@ vg_ed25519_scalar_mul_add:
 	ldr x5, [x2, #8]
 	ldr x6, [x2, #16]
 	ldr x7, [x2, #24]
-	str x4, [x0, #64]
-	str x5, [x0, #72]
-	str x6, [x0, #80]
-	str x7, [x0, #88]
+	stp x4, x5, [x0, #64]
+	stp x6, x7, [x0, #80]
 	ldr x4, [x3, #0]
 	ldr x5, [x3, #8]
 	ldr x6, [x3, #16]
 	ldr x7, [x3, #24]
-	str x4, [x0, #96]
-	str x5, [x0, #104]
-	str x6, [x0, #112]
-	str x7, [x0, #120]
+	stp x4, x5, [x0, #96]
+	stp x6, x7, [x0, #112]
 	ldr x4, [x1, #0]
 	ldr x5, [x1, #8]
 	ldr x6, [x1, #16]
@@ -174,14 +170,10 @@ vg_ed25519_scalar_mul_add:
 	adcs x2, x2, x10
 	add x20, x2, #0
 	add x24, x20, #0
-	str x4, [x0, #128]
-	str x5, [x0, #136]
-	str x6, [x0, #144]
-	str x7, [x0, #152]
-	str x21, [x0, #160]
-	str x22, [x0, #168]
-	str x23, [x0, #176]
-	str x24, [x0, #184]
+	stp x4, x5, [x0, #128]
+	stp x6, x7, [x0, #144]
+	stp x21, x22, [x0, #160]
+	stp x23, x24, [x0, #176]
 	add x1, x0, #128
 	add x2, x0, #0
 	add x0, x19, #0
