@@ -38,35 +38,18 @@ structure TailArgs (n : Nat) (D O : Addr) (s t : State) : Prop extends Regs tail
   cursor : t.gpr .x25 = 0
 
 theorem remainder_ok {s : State} {n : Nat} {D O W : Addr}
-    (src : s.gpr .x23 = D) (len : s.gpr .x26 = BitVec.ofNat 64 n) (hn : n < 2^64)
+    (src : s.gpr .x23 = D) (len : s.gpr .x26 = BitVec.ofNat 64 n) (took : s.gpr .x9 = BitVec.ofNat 64 (done n))
     (key : s.gpr .x19 = W) (rd : InRegions (s.rd++s.wr) (word W dstO) 8)
     (out : s.mem.readW (word W dstO) 64 = O) :
     WP isa (.block remainder) s (TailArgs n D O s) := by
   have dst : s.mem.read (W+320#64) 8 = O := out
   have read : InRegions (s.rd++s.wr) (W+320#64) 8 := rd
-  obtain ⟨a,ra,av,rr⟩ : ∃ a, runBlock isa [.ldr .x .x27 .x19 dstO] s = some a ∧ a.gpr .x27 = O ∧ Regs [.x27] s a := by
-    refine ⟨_,by arun [dstO,key,read,dst],?_⟩
-    exact ⟨by simp [gpr_write],⟨by others_tac,rfl,rfl,rfl,rfl⟩⟩
-  obtain ⟨b,rb,bv,br⟩ := Stitch.cut_run ((rr.others .x26 (by decide)).trans len) hn
-  have b23 : b.gpr .x23 = D := (br.others _ (by decide)).trans ((rr.others _ (by decide)).trans src)
-  have b26 : b.gpr .x26 = BitVec.ofNat 64 n := (br.others _ (by decide)).trans ((rr.others _ (by decide)).trans len)
-  have b27 : b.gpr .x27 = O := (br.others _ (by decide)).trans av
-  unfold remainder
-  rw [List.append_assoc,WP.block_append_iff]
-  refine WP.of_runBlock ⟨a,ra,WP.block_append_iff.mpr (WP.of_runBlock ⟨b,rb,?_⟩)⟩
-  refine WP.of_runBlock ⟨_,by arun [],?_⟩
-  refine ⟨⟨fun r hr => ?_,?_,?_,?_,?_⟩,?_,?_,?_,?_,?_⟩
-  · simp only [tailRegs,List.mem_cons,List.not_mem_nil,or_false,not_or] at hr
-    simp only [gpr_write,hr,ite_false]
-    exact (br.others r (by simp [hr])).trans (rr.others r (by simp [hr]))
-  · simp only [mem_write,br.mem,rr.mem]
-  · simp only [sp_write,br.sp,rr.sp]
-  · simp only [rd_write,br.rd,rr.rd]
-  · simp only [wr_write,br.wr,rr.wr]
-  · simp [gpr_write,b23,bv,word]
-  · simp [gpr_write,b27,bv,word]
-  · simp [gpr_write,b27,bv,word]
-  · simp [gpr_write,b26,bv,Offset.ofNat_sub_ofNat (done_le n)]
+  refine WP.of_runBlock ⟨_,by arun [remainder,dstO,key,read,dst],?_⟩
+  refine ⟨⟨by others_tac,rfl,rfl,rfl,rfl⟩,?_,?_,?_,?_,?_⟩
+  · simp [gpr_write,src,took,word]
+  · simp [gpr_write,took,word]
+  · simp [gpr_write,took,word]
+  · simp [gpr_write,len,took,Offset.ofNat_sub_ofNat (done_le n)]
   · simp [gpr_write]
 
 theorem TailArgs.crIn {wn n R : Nat} {Ctx St W SP D O : Addr} {s r : State}
@@ -84,7 +67,8 @@ theorem TailArgs.crIn {wn n R : Nat} {Ctx St W SP D O : Addr} {s r : State}
 
 theorem encrypt_remainder {wn : Nat} (v : GcmImpl) {s : State} {n R : Nat}
     {D O Ctx St W SP : Addr} {iv : Block} (L : Lay wn Ctx St W) (en : Env wn Ctx St W SP s)
-    (src : s.gpr .x23 = D) (len : s.gpr .x26 = BitVec.ofNat 64 n) (rounds : VG.Proof.AesGcm.AArch64.rounds (s.gpr .x22))
+    (src : s.gpr .x23 = D) (len : s.gpr .x26 = BitVec.ofNat 64 n)
+    (took : s.gpr .x9 = BitVec.ofNat 64 (done n)) (rounds : VG.Proof.AesGcm.AArch64.rounds (s.gpr .x22))
     (nr : (s.gpr .x22).toNat = R)
     (sd : DataOk wn St W s D n) (od : DataW wn Ctx St W s O n) (mode : BufferLayout D O n)
     (out : s.mem.readW (word W dstO) 64 = O)
@@ -96,7 +80,7 @@ theorem encrypt_remainder {wn : Nat} (v : GcmImpl) {s : State} {n R : Nat}
         t.rd = s.rd ∧ t.wr = s.wr := by
   have h := done_le n
   obtain bounds := en.perm.hWn
-  refine WP.seq ((remainder_ok src len sd.lt en.x19 (in_left (rd := s.rd)
+  refine WP.seq ((remainder_ok src len took en.x19 (in_left (rd := s.rd)
     (in_off en.perm.w (by change 320+8 ≤ wn; omega) (by omega))) out).mono ?_)
   intro r p
   have args := p.crIn en rounds nr sd od mode
@@ -105,48 +89,37 @@ theorem encrypt_remainder {wn : Nat} (v : GcmImpl) {s : State} {n R : Nat}
   intro t ⟨text,rd,wr⟩
   exact ⟨r,p,p.mem ▸ text,rd.trans p.rd,wr.trans p.wr⟩
 
-theorem authArgs_ok {s : State} {n : Nat} {O W : Addr} (hn : n < 2^64)
+theorem authArgs_ok {s : State} {n : Nat} {O W : Addr}
     (start : s.gpr .x27 = word O (done n)) (work : s.gpr .x19 = W)
     (read : InRegions (s.rd++s.wr) (word W lenO) 8)
-    (length : s.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n) :
+    (length : s.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n)
+    (readD : InRegions (s.rd++s.wr) (word W dstO) 8) (out : s.mem.readW (word W dstO) 64 = O) :
     WP isa (.block authArgs) s fun t =>
       t.gpr .x26 = BitVec.ofNat 64 n ∧ t.gpr .x23 = word O (done n) ∧
       t.gpr .x24 = BitVec.ofNat 64 (n-done n) ∧ Regs [.x9,.x23,.x24,.x26] s t := by
   have mem : s.mem.read (W+240#64) 8 = BitVec.ofNat 64 n := length
   change InRegions _ (W+240#64) 8 at read
-  obtain ⟨a,ra,a23,a26,rr⟩ : ∃ a, runBlock isa [.ldr .x .x26 .x19 lenO,mov .x23 .x27] s = some a ∧
-      a.gpr .x23 = word O (done n) ∧ a.gpr .x26 = BitVec.ofNat 64 n ∧ Regs [.x23,.x26] s a := by
-    refine ⟨_,by arun [lenO,work,read,mem],?_⟩
-    exact ⟨by simp [gpr_write,start],by simp [gpr_write],⟨by others_tac,rfl,rfl,rfl,rfl⟩⟩
-  obtain ⟨b,rb,bv,br⟩ := Stitch.cut_run a26 hn
-  unfold authArgs
-  rw [List.append_assoc,WP.block_append_iff]
-  refine WP.of_runBlock ⟨a,ra,WP.block_append_iff.mpr (WP.of_runBlock ⟨b,rb,?_⟩)⟩
-  refine WP.of_runBlock ⟨_,by arun [],?_⟩
-  refine ⟨?_,?_,?_,⟨fun r hr => ?_,?_,?_,?_,?_⟩⟩
-  · simp [gpr_write,br.others .x26 (by decide),a26]
-  · simp [gpr_write,br.others .x23 (by decide),a23]
-  · simp [gpr_write,br.others .x26 (by decide),a26,bv,Offset.ofNat_sub_ofNat (done_le n)]
-  · simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr
-    simp only [gpr_write,hr,ite_false]
-    exact (br.others r (by simp [hr])).trans (rr.others r (by simp [hr]))
-  · simp only [mem_write,br.mem,rr.mem]
-  · simp only [sp_write,br.sp,rr.sp]
-  · simp only [rd_write,br.rd,rr.rd]
-  · simp only [wr_write,br.wr,rr.wr]
+  have dst : s.mem.read (W+320#64) 8 = O := out
+  change InRegions _ (W+320#64) 8 at readD
+  have sub : O+BitVec.ofNat 64 (done n)-O = BitVec.ofNat 64 (done n) := by
+    rw [BitVec.add_comm,BitVec.add_sub_cancel]
+  refine WP.of_runBlock ⟨_,by arun [authArgs,lenO,dstO,work,read,mem,readD,dst],?_⟩
+  refine ⟨by simp [gpr_write],by simp [gpr_write,start],?_,⟨by others_tac,rfl,rfl,rfl,rfl⟩⟩
+  simp [gpr_write,start,word,sub,Offset.ofNat_sub_ofNat (done_le n)]
 
 /-- Construct the GHASH call on all unstitched whole blocks of ciphertext. -/
 theorem authCallArgs {wn : Nat} {s : State} {n : Nat} {Ctx St W SP O : Addr}
     {H : Block} {x : List Byte} (L : Lay wn Ctx St W) (env : Env wn Ctx St W SP s)
     (od : DataOk wn St W s O n) (start : s.gpr .x27 = word O (done n))
-    (length : s.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n) (hh : Spec.Gcm.blockAt s.mem (word Ctx 240) = H)
+    (length : s.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n) (out : s.mem.readW (word W dstO) 64 = O) (hh : Spec.Gcm.blockAt s.mem (word Ctx 240) = H)
     (aligned : x.length % 16 = 0) :
     WP isa (.block authRemainder) s fun t =>
       ∃ u, Regs [.x9,.x23,.x24,.x26] s u ∧ u.gpr .x26 = BitVec.ofNat 64 n ∧
         Abs3 wn Ctx St W SP u.gpr 16 H x (word O (done n)) (n-done n) (u.gpr .x25).toNat s.mem 0 t ∧ t.mem = s.mem := by
   have hn := done_le n
   rw [authRemainder,WP.block_append_iff]
-  refine (authArgs_ok od.lt start env.x19 (env.perm.wR (by decide)) length).mono ?_
+  refine (authArgs_ok start env.x19 (env.perm.wR (by decide)) length
+    (env.perm.wR (by decide)) out).mono ?_
   intro u ⟨n26,d23,n24,regs⟩
   have m : AbsMid wn Ctx St W SP u.gpr 16 H x (word O (done n)) (n-done n)
       (u.gpr .x25).toNat s.mem 0 u := by
@@ -160,7 +133,7 @@ theorem authCallArgs {wn : Nat} {s : State} {n : Nat} {Ctx St W SP O : Addr}
 theorem authCall {wn : Nat} (v : GcmImpl) (g : GhashWithImpl) {s : State} {n : Nat}
     {Ctx St W SP O P : Addr} {H : Block} {x : List Byte} (L : Lay wn Ctx St W) (env : Env wn Ctx St W SP s)
     (od : DataOk wn St W s O n) (start : s.gpr .x27 = word O (done n))
-    (length : s.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n) (hh : Spec.Gcm.blockAt s.mem (word Ctx 240) = H)
+    (length : s.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n) (out : s.mem.readW (word W dstO) 64 = O) (hh : Spec.Gcm.blockAt s.mem (word Ctx 240) = H)
     (aligned : x.length % 16 = 0) (pw : GhWCall s Ctx (word St 16) (word W 512) P)
     (slot : s.mem.readW (word s.sp 16) 64 = P) (read : InRegions (s.rd++s.wr) (word s.sp 16) 8) :
     let k := n-done n
@@ -168,7 +141,7 @@ theorem authCall {wn : Nat} (v : GcmImpl) (g : GhashWithImpl) {s : State} {n : N
       ∃ u, Regs [.x9,.x23,.x24,.x26] s u ∧ u.gpr .x26 = BitVec.ofNat 64 n ∧
         AbsMid wn Ctx St W SP u.gpr 16 H x (word O (done n)) k (u.gpr .x25).toNat s.mem (16*(k/16)) t ∧
         k-16*(k/16) < 16 ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  refine WP.seq ((WP.with_rdwr (authCallArgs L env od start length hh aligned)).mono ?_)
+  refine WP.seq ((WP.with_rdwr (authCallArgs L env od start length out hh aligned)).mono ?_)
   intro a ⟨⟨u,r,n26,h,mem⟩,rd,wr⟩
   have sp := h.env.sp.trans env.sp.symm
   have p : GhWCall a Ctx (word St 16) (word W 512) P :=
