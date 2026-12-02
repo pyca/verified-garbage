@@ -315,7 +315,7 @@ bl {vg_brainpoolp512r1_prod}
         vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
         vg_brainpoolp512r1_mul_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n::vg_brainpoolp512r1_mul_mod_n,
         vg_inv8 = sym super::ec_brainpoolp512r1::vg_inv8::vg_inv8,
-        vg_brainpoolp512r1_verify_add = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_verify_add::vg_brainpoolp512r1_verify_add,
+        vg_brainpoolp512r1_verify_add = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_verify_add::vg_brainpoolp512r1_verify_add,
         vg_brainpoolp512r1_prod = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_prod::vg_brainpoolp512r1_prod,
     )
 }
@@ -469,10 +469,6 @@ cbnz x10, 211b
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp512r1_mul_mod_n.rs"]
 pub(crate) mod vg_brainpoolp512r1_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_verify_add.rs"]
-pub(crate) mod vg_brainpoolp512r1_verify_add;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_brainpoolp512r1_sign_k.rs"]

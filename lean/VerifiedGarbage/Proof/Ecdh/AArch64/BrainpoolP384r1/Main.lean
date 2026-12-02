@@ -95,12 +95,9 @@ theorem exchange_ok (hc : BaseCfgOk brainpoolp384r1) (hC : Law brainpoolp384r1.C
     fun hi hl ha => by
       obtain s₁ : ∀ x ∈ [EXPP], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
         DZ, TMP] := by decide
-      obtain s₂ : ∀ x ∈ [BM], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
-        DZ, TMP] := by decide
       obtain s₃ : ∀ x ∈ [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
         x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := by decide
-      exact apart_append (apart_slW (fun h => hl (s₁ _ h)) ha)
-        (apart_append (apart_slW (fun h => hl (s₂ _ h)) ha) (apart_mulWF (.inr (by decide)) hi (fun h => hl (s₃ _ h)) ha))
+      exact apart_append (apart_slW (fun h => hl (s₁ _ h)) ha) (apart_gMulW hi (fun h => hl (s₃ _ h)) ha)
   obtain e₅ : ∀ {i}, i < 45 → i ∉ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
       DZ, TMP] → i ∉ [ACC, TMP] →
       sv brainpoolp384r1 (s₀.gpr .x3) s₅ i = sv brainpoolp384r1 (s₀.gpr .x3) s₄ i :=
