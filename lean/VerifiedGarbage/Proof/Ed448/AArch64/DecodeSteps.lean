@@ -248,7 +248,7 @@ theorem lt118 {m : Mem} {base : Addr} (hb : BEnv m base) (i : Fin 22) :
 /-- `y`, its checks and the sign bit (kept at `SIGN`), and 1 in slot 10. -/
 theorem head_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {rp : Reg}
     {p : Addr} (hp : s.gpr rp = p) (hrp : rp = .x0 ∨ rp = .x1) (yo : Fin 22) (hy10 : yo ≠ 10)
-    (hr : ∀ j < 57, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 1)
+    (hr : ∀ j < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 8)
     (hfar : ∀ j < 57, 8192 ≤ ofs base (p + BitVec.ofNat 64 j)) :
     WP isa (.block (decodeY rp yo.val ++ [st .x17 SIGN] ++ Impl.X448.AArch64.Base.constSlot (slot 10) 1)) s
       fun t =>

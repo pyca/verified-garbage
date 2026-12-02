@@ -163,118 +163,20 @@ vg_ed448_verify_equation:
 	movk x4, #65535, lsl #32
 	movk x4, #255, lsl #48
 	str x4, [x3, #1528]
-	ldrb w4, [x2, #0]
-	strb w4, [x3, #2944]
-	ldrb w4, [x2, #1]
-	strb w4, [x3, #2945]
-	ldrb w4, [x2, #2]
-	strb w4, [x3, #2946]
-	ldrb w4, [x2, #3]
-	strb w4, [x3, #2947]
-	ldrb w4, [x2, #4]
-	strb w4, [x3, #2948]
-	ldrb w4, [x2, #5]
-	strb w4, [x3, #2949]
-	ldrb w4, [x2, #6]
-	strb w4, [x3, #2950]
-	ldrb w4, [x2, #7]
-	strb w4, [x3, #2951]
-	ldrb w4, [x2, #8]
-	strb w4, [x3, #2952]
-	ldrb w4, [x2, #9]
-	strb w4, [x3, #2953]
-	ldrb w4, [x2, #10]
-	strb w4, [x3, #2954]
-	ldrb w4, [x2, #11]
-	strb w4, [x3, #2955]
-	ldrb w4, [x2, #12]
-	strb w4, [x3, #2956]
-	ldrb w4, [x2, #13]
-	strb w4, [x3, #2957]
-	ldrb w4, [x2, #14]
-	strb w4, [x3, #2958]
-	ldrb w4, [x2, #15]
-	strb w4, [x3, #2959]
-	ldrb w4, [x2, #16]
-	strb w4, [x3, #2960]
-	ldrb w4, [x2, #17]
-	strb w4, [x3, #2961]
-	ldrb w4, [x2, #18]
-	strb w4, [x3, #2962]
-	ldrb w4, [x2, #19]
-	strb w4, [x3, #2963]
-	ldrb w4, [x2, #20]
-	strb w4, [x3, #2964]
-	ldrb w4, [x2, #21]
-	strb w4, [x3, #2965]
-	ldrb w4, [x2, #22]
-	strb w4, [x3, #2966]
-	ldrb w4, [x2, #23]
-	strb w4, [x3, #2967]
-	ldrb w4, [x2, #24]
-	strb w4, [x3, #2968]
-	ldrb w4, [x2, #25]
-	strb w4, [x3, #2969]
-	ldrb w4, [x2, #26]
-	strb w4, [x3, #2970]
-	ldrb w4, [x2, #27]
-	strb w4, [x3, #2971]
-	ldrb w4, [x2, #28]
-	strb w4, [x3, #2972]
-	ldrb w4, [x2, #29]
-	strb w4, [x3, #2973]
-	ldrb w4, [x2, #30]
-	strb w4, [x3, #2974]
-	ldrb w4, [x2, #31]
-	strb w4, [x3, #2975]
-	ldrb w4, [x2, #32]
-	strb w4, [x3, #2976]
-	ldrb w4, [x2, #33]
-	strb w4, [x3, #2977]
-	ldrb w4, [x2, #34]
-	strb w4, [x3, #2978]
-	ldrb w4, [x2, #35]
-	strb w4, [x3, #2979]
-	ldrb w4, [x2, #36]
-	strb w4, [x3, #2980]
-	ldrb w4, [x2, #37]
-	strb w4, [x3, #2981]
-	ldrb w4, [x2, #38]
-	strb w4, [x3, #2982]
-	ldrb w4, [x2, #39]
-	strb w4, [x3, #2983]
-	ldrb w4, [x2, #40]
-	strb w4, [x3, #2984]
-	ldrb w4, [x2, #41]
-	strb w4, [x3, #2985]
-	ldrb w4, [x2, #42]
-	strb w4, [x3, #2986]
-	ldrb w4, [x2, #43]
-	strb w4, [x3, #2987]
-	ldrb w4, [x2, #44]
-	strb w4, [x3, #2988]
-	ldrb w4, [x2, #45]
-	strb w4, [x3, #2989]
-	ldrb w4, [x2, #46]
-	strb w4, [x3, #2990]
-	ldrb w4, [x2, #47]
-	strb w4, [x3, #2991]
-	ldrb w4, [x2, #48]
-	strb w4, [x3, #2992]
-	ldrb w4, [x2, #49]
-	strb w4, [x3, #2993]
-	ldrb w4, [x2, #50]
-	strb w4, [x3, #2994]
-	ldrb w4, [x2, #51]
-	strb w4, [x3, #2995]
-	ldrb w4, [x2, #52]
-	strb w4, [x3, #2996]
-	ldrb w4, [x2, #53]
-	strb w4, [x3, #2997]
-	ldrb w4, [x2, #54]
-	strb w4, [x3, #2998]
-	ldrb w4, [x2, #55]
-	strb w4, [x3, #2999]
+	ldr x4, [x2, #0]
+	str x4, [x3, #2944]
+	ldr x4, [x2, #8]
+	str x4, [x3, #2952]
+	ldr x4, [x2, #16]
+	str x4, [x3, #2960]
+	ldr x4, [x2, #24]
+	str x4, [x3, #2968]
+	ldr x4, [x2, #32]
+	str x4, [x3, #2976]
+	ldr x4, [x2, #40]
+	str x4, [x3, #2984]
+	ldr x4, [x2, #48]
+	str x4, [x3, #2992]
 	ldrb w4, [x2, #56]
 	strb w4, [x3, #3000]
 	str x21, [x3, #2880]
@@ -329,28 +231,10 @@ vg_ed448_verify_equation:
 	sub x11, x19, #57
 	cbnz x11, 21b
 	movz x5, #0, lsl #0
-	movz x4, #0, lsl #0
+	add x7, x1, #57
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #63]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #62]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #61]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #60]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #59]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #58]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #57]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #47885, lsl #0
 	movk x6, #21671, lsl #16
 	movk x6, #15725, lsl #32
@@ -358,28 +242,10 @@ vg_ed448_verify_equation:
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x1, #64
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #70]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #69]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #68]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #67]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #66]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #65]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #64]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #43740, lsl #0
 	movk x6, #14960, lsl #16
 	movk x6, #36210, lsl #32
@@ -387,28 +253,10 @@ vg_ed448_verify_equation:
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x1, #71
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #77]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #76]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #75]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #74]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #73]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #72]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #71]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #56979, lsl #0
 	movk x6, #51567, lsl #16
 	movk x6, #20777, lsl #32
@@ -416,28 +264,10 @@ vg_ed448_verify_equation:
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x1, #78
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #84]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #83]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #82]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #81]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #80]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #79]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #78]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #45348, lsl #0
 	movk x6, #5691, lsl #16
 	movk x6, #13788, lsl #32
@@ -445,106 +275,34 @@ vg_ed448_verify_equation:
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x1, #85
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #91]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #90]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #89]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #88]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #87]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #86]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #85]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x1, #92
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #98]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #97]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #96]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #95]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #94]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #93]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #92]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x1, #99
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #105]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #104]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #103]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #102]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #101]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #100]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #99]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x1, #106
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x1, #112]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #111]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #110]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #109]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #108]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #107]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x1, #106]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #192, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
@@ -553,395 +311,107 @@ vg_ed448_verify_equation:
 	ldrb w5, [x1, #113]
 	orr x20, x20, x5
 22:
-	movz x4, #0, lsl #0
+	add x7, x0, #0
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #6]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #5]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #4]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #3]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #2]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #1]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #0]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1216]
-	movz x4, #0, lsl #0
+	add x7, x0, #7
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #13]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #12]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #11]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #10]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #9]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #8]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #7]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1224]
-	movz x4, #0, lsl #0
+	add x7, x0, #14
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #20]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #19]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #18]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #17]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #16]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #15]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #14]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1232]
-	movz x4, #0, lsl #0
+	add x7, x0, #21
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #27]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #26]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #25]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #24]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #23]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #22]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #21]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1240]
-	movz x4, #0, lsl #0
+	add x7, x0, #28
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #34]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #33]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #32]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #31]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #30]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #29]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #28]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1248]
-	movz x4, #0, lsl #0
+	add x7, x0, #35
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #41]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #40]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #39]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #38]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #37]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #36]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #35]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1256]
-	movz x4, #0, lsl #0
+	add x7, x0, #42
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #48]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #47]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #46]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #45]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #44]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #43]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #42]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1264]
-	movz x4, #0, lsl #0
+	add x7, x0, #49
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #55]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #54]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #53]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #52]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #51]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #50]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #49]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	str x4, [x3, #1272]
 	movz x5, #0, lsl #0
-	movz x4, #0, lsl #0
+	add x7, x0, #0
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #6]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #5]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #4]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #3]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #2]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #1]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #0]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #1, lsl #0
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x0, #7
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #13]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #12]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #11]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #10]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #9]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #8]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #7]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x0, #14
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #20]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #19]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #18]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #17]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #16]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #15]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #14]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x0, #21
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #27]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #26]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #25]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #24]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #23]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #22]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #21]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x0, #28
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #34]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #33]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #32]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #31]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #30]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #29]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #28]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #1, lsl #0
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x0, #35
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #41]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #40]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #39]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #38]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #37]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #36]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #35]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x0, #42
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #48]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #47]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #46]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #45]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #44]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #43]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #42]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5
 	lsr x5, x4, #56
-	movz x4, #0, lsl #0
+	add x7, x0, #49
+	ldr x4, [x7, #0]
 	lsl x4, x4, #8
-	ldrb w7, [x0, #55]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #54]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #53]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #52]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #51]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #50]
-	add x4, x4, x7
-	lsl x4, x4, #8
-	ldrb w7, [x0, #49]
-	add x4, x4, x7
+	lsr x4, x4, #8
 	movz x6, #0, lsl #48
 	add x4, x4, x6
 	add x4, x4, x5

@@ -71,10 +71,9 @@ def eqSlots (a b : Nat) : Prog isa :=
   .seq (.block [.movz .x .x8 2 0]) <| .seq (.loop (eqPass a b) (.nonzero .x .x8)) <|
   .block (diffCan ++ orBad)
 
-/-- `x4` = the seven bytes at `rp + o`, little-endian, from the highest. -/
+/-- `x4` = the seven bytes at `rp + o`, little-endian, from the word that starts at them. -/
 def bytes7 (rp : Reg) (o : Nat) : List Instr :=
-  [.movz .x .x4 0 0] ++ (List.range 7).flatMap fun j =>
-    [.lsl .x .x4 .x4 8, .ldrb .x7 rp (o + (6 - j)), .add .x .x4 .x4 .x7]
+  [.addImm .x .x7 rp o, .ldr .x .x4 .x7 0, .lsl .x .x4 .x4 8, .lsr .x .x4 .x4 8]
 
 /-- `x5` = the carry out of the 56 bytes at `rp + o` plus `K`, as eight
 56-bit chunks with carries. -/
