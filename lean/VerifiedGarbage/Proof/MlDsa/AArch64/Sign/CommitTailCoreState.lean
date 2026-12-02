@@ -598,7 +598,7 @@ open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.MlDsa.AArch64.Optimized.Resident (permuted StreamOutput)
 
-def coreRegs : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x16]
+def coreRegs : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x16,.x17]
 def bufferBase (work : Addr) : Addr := work+256
 def bufferRegion (work : Addr) : Region := ⟨bufferBase work,680⟩
 
@@ -607,6 +607,8 @@ structure CoreConfig (σ : State) (wlen : Nat) (w1 work : Addr) : Prop where
   workPtr : σ.gpr .x19=work
   left : σ.gpr .x11=BitVec.ofNat 64 ((64+wlen)/136+1)
   flag : σ.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64
+  tablePtr : σ.gpr .x15=work+1024
+  table : VG.Proof.Sha3.AArch64.Sha3.Vector.RcTable σ (work+1024)
   readable : ∀d n,d+n≤wlen→InRegions (σ.rd++σ.wr) (w1+BitVec.ofNat 64 d) n
   writable : ∀d n,d+n≤2048→InRegions σ.wr (work+BitVec.ofNat 64 d) n
   separate : (Region.mk w1 wlen).Disjoint (bufferRegion work)
