@@ -5,7 +5,7 @@ import VerifiedGarbage.Proof.Camellia.AArch64.Link
 import VerifiedGarbage.Proof.Modes.AArch64.CbcDecChained
 import VerifiedGarbage.Proof.Modes.AArch64.CbcEncChained
 public import VerifiedGarbage.Proof.Camellia.CbcScratch
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Camellia.AArch64.Lit
 public import VerifiedGarbage.Impl.Camellia.AArch64.Cbc
@@ -17,7 +17,7 @@ meta import VerifiedGarbage.Proof.Camellia.AArch64.Link
 meta import VerifiedGarbage.Proof.Modes.AArch64.CbcDecChained
 meta import VerifiedGarbage.Proof.Modes.AArch64.CbcEncChained
 meta import VerifiedGarbage.Proof.Camellia.CbcScratch
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Camellia.AArch64.Lit
 meta import VerifiedGarbage.Impl.Camellia.AArch64.Cbc
@@ -43,7 +43,7 @@ arguments these share (`fbPre`, `fbPub`). Each is correct and constant time,
 by the taint analysis: the pointers, `n` (and any number of rounds) and the
 stack pointer are public, and so is everything the code computes from them;
 the IV is secret. The `_framed` theorems run them with their working space
-on the stack, zeroed on return.
+on the stack, which their cleanup zeroes.
 -/
 
 @[expose] public section
@@ -131,14 +131,14 @@ theorem cbcDecFrameSat_pre : ∃ s, (Proof.Camellia.cbcDecryptChainedContractSk 
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 cbcDecryptChained)
-      (Spec.Camellia.cbcDecryptChainedContract AArch64.abi 3344) :=
-  Proof.Camellia.cbcDecryptChained_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 cbcDecryptChained)
+      (Proof.Camellia.cbcDecryptChainedContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Proof.Camellia.cbcChainedPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.cbcDecChainedPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) (by rw [← Proof.Camellia.cbcDecChainedScratchContract_eq]; exact cbcDecryptChained_verified)
-    (by decide) (by decide) (by decide) (Proof.Camellia.cbcDecChainedPostOut_local _) cbcDecFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl hb h) cbcDecFrameSat_pre
 
 /-! ## Encryption -/
 
@@ -181,13 +181,13 @@ theorem cbcEncFrameSat_pre : ∃ s, (Proof.Camellia.cbcEncryptChainedContractSk 
 
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 cbcEncryptChained)
-      (Spec.Camellia.cbcEncryptChainedContract AArch64.abi 3344) :=
-  Proof.Camellia.cbcEncryptChained_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 cbcEncryptChained)
+      (Proof.Camellia.cbcEncryptChainedContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Proof.Camellia.cbcChainedPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.cbcEncChainedPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) (by rw [← Proof.Camellia.cbcEncChainedScratchContract_eq]; exact cbcEncryptChained_verified)
-    (by decide) (by decide) (by decide) (Proof.Camellia.cbcEncChainedPostOut_local _) cbcEncFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl hb h) cbcEncFrameSat_pre
 
 end VG.Proof.Camellia.AArch64
