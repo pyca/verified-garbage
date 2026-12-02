@@ -97,72 +97,31 @@ pub const VG_ED25519_SIGN_EXPANDED_SHA512_FEATURES: verified_garbage_cpu::Featur
 /// * The seed must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `expanded`, `pk` or `message` (distinct Rust objects never do).
-/// * None of `out`, `expanded`, `pk`, `message` and `scratch` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `expanded`, `pk`, `message` and `scratch` may overlap the 384 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_sign_expanded_sha512(out: *mut [u8; 64], expanded: *const [u8; 64], pk: *const [u8; 32], message: *const u8, len: usize, scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd10503ff,0x910403ef,0xf90001e0,0x910423ef,0xf90001e1,0x910443ef,0xf90001e2
-.inst 0x910463ef,0xf90001e3,0x910483ef,0xf90001e4,0x9104a3ef,0xf90001e5,0xf94087e1,0x91000021
-.inst 0x910303ef,0xf9400029,0xf90001e9,0xf9400429,0xf90005e9,0xf9400829,0xf90009e9,0xf9400c29
-.inst 0xf9000de9,0xf9401029,0xf90011e9,0xf9401429,0xf90015e9,0xf9401829,0xf90019e9,0xf9401c29
-.inst 0xf9001de9,0xf94063e9,0xd29fff0a,0xf2bfffea,0xf2dfffea,0xf2ffffea,0x8a0a0129,0x910083ef
-.inst 0xf90001e9,0xf94067e9,0x9100a3ef,0xf90001e9,0xf9406be9,0x9100c3ef,0xf90001e9,0xf9406fe9
-.inst 0xd29fffea,0xf2bfffea,0xf2dfffea,0xf2e7ffea,0x8a0a0129,0xd2e8000a,0xaa0a0129,0x9100e3ef
-.inst 0xf90001e9,0xf94073e0,0x910103ef,0xf90001e0,0xf94077e0,0x910103ef,0xf90005e0,0xf9407be0
-.inst 0x910103ef,0xf90009e0,0xf9407fe0,0x910103ef,0xf9000de0,0xf94097e0,0x91000000
-bl {vg_sha512_init}
-.inst 0xf94097e0,0x91000000,0xd2800001,0x910103e2,0xd2800403,0xf94097e4,0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94097e0,0x91000000,0xd2800401,0xf9408fe2,0x91000042,0xf94093e3,0x91000063,0xf94097e4
-.inst 0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94097e0,0x91000000,0xf94093e1,0x91008021,0x910303e2,0xf94097e3,0x91030063
-bl {vg_sha512_finalize_scratch_sha512}
-.inst 0x910183e0,0x910303e1,0xf94097e2,0x91000042
-bl {vg_ed25519_scalar_reduce}
-.inst 0xf94083e0,0x91000000,0x910183e1,0xf94097e2,0x91000042
-bl {vg_ed25519_scalar_base}
-.inst 0xf94097e0,0x91000000
-bl {vg_sha512_init}
-.inst 0xf94097e0,0x91000000,0xd2800001,0xf94083e2,0x91000042,0xd2800403,0xf94097e4,0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94097e0,0x91000000,0xd2800401,0xf9408be2,0x91000042,0xd2800403,0xf94097e4,0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94097e0,0x91000000,0xd2800801,0xf9408fe2,0x91000042,0xf94093e3,0x91000063,0xf94097e4
-.inst 0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94097e0,0x91000000,0xf94093e1,0x91010021,0x910303e2,0xf94097e3,0x91030063
-bl {vg_sha512_finalize_scratch_sha512}
-.inst 0x910203e0,0x910303e1,0xf94097e2,0x91000042
-bl {vg_ed25519_scalar_reduce}
-.inst 0xf94083e0,0x91008000,0x910183e1,0x910203e2,0x910083e3,0xf94097e4,0x91000084
-bl {vg_ed25519_scalar_mul_add}
-.inst 0x910003ef,0xd280000e,0xf90011ee,0x910003ef,0xd280000e,0xf90015ee,0x910003ef,0xd280000e
-.inst 0xf90019ee,0x910003ef,0xd280000e,0xf9001dee,0x910003ef,0xd280000e,0xf90021ee,0x910003ef
-.inst 0xd280000e,0xf90025ee,0x910003ef,0xd280000e,0xf90029ee,0x910003ef,0xd280000e,0xf9002dee
-.inst 0x910003ef,0xd280000e,0xf90031ee,0x910003ef,0xd280000e,0xf90035ee,0x910003ef,0xd280000e
-.inst 0xf90039ee,0x910003ef,0xd280000e,0xf9003dee,0x910003ef,0xd280000e,0xf90041ee,0x910003ef
-.inst 0xd280000e,0xf90045ee,0x910003ef,0xd280000e,0xf90049ee,0x910003ef,0xd280000e,0xf9004dee
-.inst 0x910003ef,0xd280000e,0xf90051ee,0x910003ef,0xd280000e,0xf90055ee,0x910003ef,0xd280000e
-.inst 0xf90059ee,0x910003ef,0xd280000e,0xf9005dee,0x910003ef,0xd280000e,0xf90061ee,0x910003ef
-.inst 0xd280000e,0xf90065ee,0x910003ef,0xd280000e,0xf90069ee,0x910003ef,0xd280000e,0xf9006dee
-.inst 0x910003ef,0xd280000e,0xf90071ee,0x910003ef,0xd280000e,0xf90075ee,0x910003ef,0xd280000e
-.inst 0xf90079ee,0x910003ef,0xd280000e,0xf9007dee,0x910503ff,0xf84107fe,0x910003c9
-bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10583ff,0x6f00e41f,0x910003e9,0xd28000aa
+        r".inst 0xd10083ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_update_scratch_sha512}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_update_scratch_sha512}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_finalize_scratch_sha512}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_finalize_scratch_sha512}")),
+        r".inst 0xf90007f0
+bl {vg_ed25519_sign_expanded_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0xd2800000,0xd10603ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x910583ff,0xd65f03c0
+.inst 0x910603ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_init = sym super::sha512::vg_sha512_init,
+        vg_ed25519_sign_expanded_core = sym super::ed25519::vg_ed25519_sign_expanded_core::vg_ed25519_sign_expanded_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -181,71 +140,30 @@ cbnz x10, 20b
 /// * The seed must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `expanded`, `pk` or `message` (distinct Rust objects never do).
-/// * None of `out`, `expanded`, `pk`, `message` and `scratch` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `expanded`, `pk`, `message` and `scratch` may overlap the 384 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_sign_expanded(out: *mut [u8; 64], expanded: *const [u8; 64], pk: *const [u8; 32], message: *const u8, len: usize, scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd10503ff,0x910403ef,0xf90001e0,0x910423ef,0xf90001e1,0x910443ef,0xf90001e2
-.inst 0x910463ef,0xf90001e3,0x910483ef,0xf90001e4,0x9104a3ef,0xf90001e5,0xf94087e1,0x91000021
-.inst 0x910303ef,0xf9400029,0xf90001e9,0xf9400429,0xf90005e9,0xf9400829,0xf90009e9,0xf9400c29
-.inst 0xf9000de9,0xf9401029,0xf90011e9,0xf9401429,0xf90015e9,0xf9401829,0xf90019e9,0xf9401c29
-.inst 0xf9001de9,0xf94063e9,0xd29fff0a,0xf2bfffea,0xf2dfffea,0xf2ffffea,0x8a0a0129,0x910083ef
-.inst 0xf90001e9,0xf94067e9,0x9100a3ef,0xf90001e9,0xf9406be9,0x9100c3ef,0xf90001e9,0xf9406fe9
-.inst 0xd29fffea,0xf2bfffea,0xf2dfffea,0xf2e7ffea,0x8a0a0129,0xd2e8000a,0xaa0a0129,0x9100e3ef
-.inst 0xf90001e9,0xf94073e0,0x910103ef,0xf90001e0,0xf94077e0,0x910103ef,0xf90005e0,0xf9407be0
-.inst 0x910103ef,0xf90009e0,0xf9407fe0,0x910103ef,0xf9000de0,0xf94097e0,0x91000000
-bl {vg_sha512_init}
-.inst 0xf94097e0,0x91000000,0xd2800001,0x910103e2,0xd2800403,0xf94097e4,0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94097e0,0x91000000,0xd2800401,0xf9408fe2,0x91000042,0xf94093e3,0x91000063,0xf94097e4
-.inst 0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94097e0,0x91000000,0xf94093e1,0x91008021,0x910303e2,0xf94097e3,0x91030063
-bl {vg_sha512_finalize_scratch}
-.inst 0x910183e0,0x910303e1,0xf94097e2,0x91000042
-bl {vg_ed25519_scalar_reduce}
-.inst 0xf94083e0,0x91000000,0x910183e1,0xf94097e2,0x91000042
-bl {vg_ed25519_scalar_base}
-.inst 0xf94097e0,0x91000000
-bl {vg_sha512_init}
-.inst 0xf94097e0,0x91000000,0xd2800001,0xf94083e2,0x91000042,0xd2800403,0xf94097e4,0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94097e0,0x91000000,0xd2800401,0xf9408be2,0x91000042,0xd2800403,0xf94097e4,0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94097e0,0x91000000,0xd2800801,0xf9408fe2,0x91000042,0xf94093e3,0x91000063,0xf94097e4
-.inst 0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94097e0,0x91000000,0xf94093e1,0x91010021,0x910303e2,0xf94097e3,0x91030063
-bl {vg_sha512_finalize_scratch}
-.inst 0x910203e0,0x910303e1,0xf94097e2,0x91000042
-bl {vg_ed25519_scalar_reduce}
-.inst 0xf94083e0,0x91008000,0x910183e1,0x910203e2,0x910083e3,0xf94097e4,0x91000084
-bl {vg_ed25519_scalar_mul_add}
-.inst 0x910003ef,0xd280000e,0xf90011ee,0x910003ef,0xd280000e,0xf90015ee,0x910003ef,0xd280000e
-.inst 0xf90019ee,0x910003ef,0xd280000e,0xf9001dee,0x910003ef,0xd280000e,0xf90021ee,0x910003ef
-.inst 0xd280000e,0xf90025ee,0x910003ef,0xd280000e,0xf90029ee,0x910003ef,0xd280000e,0xf9002dee
-.inst 0x910003ef,0xd280000e,0xf90031ee,0x910003ef,0xd280000e,0xf90035ee,0x910003ef,0xd280000e
-.inst 0xf90039ee,0x910003ef,0xd280000e,0xf9003dee,0x910003ef,0xd280000e,0xf90041ee,0x910003ef
-.inst 0xd280000e,0xf90045ee,0x910003ef,0xd280000e,0xf90049ee,0x910003ef,0xd280000e,0xf9004dee
-.inst 0x910003ef,0xd280000e,0xf90051ee,0x910003ef,0xd280000e,0xf90055ee,0x910003ef,0xd280000e
-.inst 0xf90059ee,0x910003ef,0xd280000e,0xf9005dee,0x910003ef,0xd280000e,0xf90061ee,0x910003ef
-.inst 0xd280000e,0xf90065ee,0x910003ef,0xd280000e,0xf90069ee,0x910003ef,0xd280000e,0xf9006dee
-.inst 0x910003ef,0xd280000e,0xf90071ee,0x910003ef,0xd280000e,0xf90075ee,0x910003ef,0xd280000e
-.inst 0xf90079ee,0x910003ef,0xd280000e,0xf9007dee,0x910503ff,0xf84107fe,0x910003c9
-bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10583ff,0x6f00e41f,0x910003e9,0xd28000aa
+        r".inst 0xd10083ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_update_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_update_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_finalize_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_finalize_scratch}")),
+        r".inst 0xf90007f0
+bl {vg_ed25519_sign_expanded_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0xd2800000,0xd10603ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x910583ff,0xd65f03c0
+.inst 0x910603ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_init = sym super::sha512::vg_sha512_init,
+        vg_ed25519_sign_expanded_core = sym super::ed25519::vg_ed25519_sign_expanded_core::vg_ed25519_sign_expanded_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -264,43 +182,31 @@ pub const VG_ED25519_VERIFY_SHA512_FEATURES: verified_garbage_cpu::Features = ve
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the 384 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_verify_sha512(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd10503ff,0x910403ef,0xf90001e0,0x910423ef,0xf90001e1,0x910443ef,0xf90001e2
-.inst 0x910463ef,0xf90001e3,0x910483ef,0xf90001e4,0x9104a3ef,0xf90001e5,0xf94093e0,0x91000000
-bl {vg_sha512_init}
-.inst 0xf94093e0,0x91000000,0xd2800001,0xf9408fe2,0x91000042,0xd2800403,0xf94093e4,0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94093e0,0x91000000,0xd2800401,0xf94083e2,0x91000042,0xd2800403,0xf94093e4,0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94093e0,0x91000000,0xd2800801,0xf94087e2,0x91000042,0xf9408be3,0x91000063,0xf94093e4
-.inst 0x91030084
-bl {vg_sha512_update_scratch_sha512}
-.inst 0xf94093e0,0x91000000,0xf9408be1,0x91010021,0x910303e2,0xf94093e3,0x91030063
-bl {vg_sha512_finalize_scratch_sha512}
-.inst 0x910203e0,0x910303e1,0xf94093e2,0x91000042
-bl {vg_ed25519_scalar_reduce}
-.inst 0x910003ef,0xd280000e,0xf90051ee,0x910003ef,0xd280000e,0xf90055ee,0x910003ef,0xd280000e
-.inst 0xf90059ee,0x910003ef,0xd280000e,0xf9005dee,0xf94083e0,0x91000000,0xf9408fe1,0x91000021
-.inst 0x910203e2,0xf94093e3,0x91000063
-bl {vg_ed25519_verify_equation}
-.inst 0x910503ff,0xf84107fe,0x910003c9
-bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10583ff,0x6f00e41f,0x910003e9,0xd28000aa
+        r".inst 0xd10083ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_update_scratch_sha512}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_update_scratch_sha512}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_finalize_scratch_sha512}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_finalize_scratch_sha512}")),
+        r".inst 0xf90007f0
+bl {vg_ed25519_verify_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10603ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x910583ff,0xd65f03c0
+.inst 0x910603ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_init = sym super::sha512::vg_sha512_init,
+        vg_ed25519_verify_core = sym super::ed25519::vg_ed25519_verify_core::vg_ed25519_verify_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -316,44 +222,36 @@ cbnz x10, 20b
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the 384 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_verify(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd10503ff,0x910403ef,0xf90001e0,0x910423ef,0xf90001e1,0x910443ef,0xf90001e2
-.inst 0x910463ef,0xf90001e3,0x910483ef,0xf90001e4,0x9104a3ef,0xf90001e5,0xf94093e0,0x91000000
-bl {vg_sha512_init}
-.inst 0xf94093e0,0x91000000,0xd2800001,0xf9408fe2,0x91000042,0xd2800403,0xf94093e4,0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94093e0,0x91000000,0xd2800401,0xf94083e2,0x91000042,0xd2800403,0xf94093e4,0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94093e0,0x91000000,0xd2800801,0xf94087e2,0x91000042,0xf9408be3,0x91000063,0xf94093e4
-.inst 0x91030084
-bl {vg_sha512_update_scratch}
-.inst 0xf94093e0,0x91000000,0xf9408be1,0x91010021,0x910303e2,0xf94093e3,0x91030063
-bl {vg_sha512_finalize_scratch}
-.inst 0x910203e0,0x910303e1,0xf94093e2,0x91000042
-bl {vg_ed25519_scalar_reduce}
-.inst 0x910003ef,0xd280000e,0xf90051ee,0x910003ef,0xd280000e,0xf90055ee,0x910003ef,0xd280000e
-.inst 0xf90059ee,0x910003ef,0xd280000e,0xf9005dee,0xf94083e0,0x91000000,0xf9408fe1,0x91000021
-.inst 0x910203e2,0xf94093e3,0x91000063
-bl {vg_ed25519_verify_equation}
-.inst 0x910503ff,0xf84107fe,0x910003c9
-bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10583ff,0x6f00e41f,0x910003e9,0xd28000aa
+        r".inst 0xd10083ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_update_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_update_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha512_finalize_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha512_finalize_scratch}")),
+        r".inst 0xf90007f0
+bl {vg_ed25519_verify_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10603ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x910583ff,0xd65f03c0
+.inst 0x910603ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_init = sym super::sha512::vg_sha512_init,
+        vg_ed25519_verify_core = sym super::ed25519::vg_ed25519_verify_core::vg_ed25519_verify_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_clear_regs_hi.rs"]
+pub(crate) mod vg_clear_regs_hi;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_add_cached.rs"]
@@ -378,6 +276,14 @@ pub(crate) mod vg_ed25519_scalar_mul_add;
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_scalar_reduce.rs"]
 pub(crate) mod vg_ed25519_scalar_reduce;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_sign_expanded_core.rs"]
+pub(crate) mod vg_ed25519_sign_expanded_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_verify_core.rs"]
+pub(crate) mod vg_ed25519_verify_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_verify_equation.rs"]
