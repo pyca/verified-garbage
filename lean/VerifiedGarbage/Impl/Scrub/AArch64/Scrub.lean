@@ -46,10 +46,10 @@ def scrubPairsL : List Nat → List Instr
     else .strq .v31 .x9 (16 * k) :: scrubPairsL (j :: ks)
 
 /-- The stores that zero the granules `ks` of a frame of `W` bytes: in pairs up
-to 80 bytes. With pairs in larger frames, short HMAC-SHA-256 measured up to 1.5%
+to 112 bytes. With pairs in larger frames, short HMAC-SHA-256 measured up to 1.5%
 slower. -/
 def scrubFillL (W : Nat) (ks : List Nat) : List Instr :=
-  if W ≤ 80 then scrubPairsL ks else scrubStoresL ks
+  if W ≤ 112 then scrubPairsL ks else scrubStoresL ks
 
 /-- The frame of `W` bytes, with its 16-byte granules `ks` zeroed. -/
 def scrubTailG (W : Nat) (ks : List Nat) : Prog isa :=

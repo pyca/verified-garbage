@@ -139,34 +139,6 @@ theorem preparedVerifyMessageOk_consts (W : Nat) (c₀ : String × List (BitVec 
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 
-/-! ## The contracts the registrations state -/
-
-open VG.Proof.MlDsa.AArch64.PreparedKey (messageSignK messageVerifyK)
-
-theorem signMessagePairedOk : ScrubAllOk
-    (messageSignK p false (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 64
-    ((signMessageSig p).retBits abi.ptrBits) := by
-  rw [messageSignK, ite_eq_right Bool.false_ne_true, Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq]
-  exact signMessageOk_consts p 64 _ _
-
-theorem preparedSignMessagePairedOk : ScrubAllOk
-    (messageSignK p true (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 64
-    ((preparedSignMessageSig p).retBits abi.ptrBits) := by
-  rw [messageSignK, ite_eq_left rfl, Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq]
-  exact preparedSignMessageOk_consts p 64 _ _
-
-theorem verifyMessageCachedSelectedOk : ScrubAllOk
-    (messageVerifyK p false Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi) 64
-    ((verifyMessageCachedSig p).retBits abi.ptrBits) := by
-  rw [messageVerifyK, ite_eq_right Bool.false_ne_true]
-  exact verifyMessageCachedOk_consts p 64 _ _
-
-theorem preparedVerifyMessageSelectedOk : ScrubAllOk
-    (messageVerifyK p true Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi) 64
-    ((preparedVerifyMessageSig p).retBits abi.ptrBits) := by
-  rw [messageVerifyK, ite_eq_left rfl]
-  exact preparedVerifyMessageOk_consts p 64 _ _
-
 /-! ## Signing and verifying `μ` -/
 
 /-- `ScrubAllOk` of the contract, for code that takes tables of constants. -/
@@ -319,6 +291,26 @@ theorem polyStored_congr {m₁ m₂ : Mem} {q : Addr} {d N : Nat} {f : Poly} (hd
   rw [BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
   exact h _ (by simp only [n] at hi hd; omega_using [hd, hi, ht])
 
+/-- A prepared public key, in memories that agree on its buffer. -/
+theorem public_congr {p : Params} {m₁ m₂ : Mem} {q : Addr}
+    (hw : ∀ i < preparedPublicKeyBytes p, m₂ (q + BitVec.ofNat 64 i) = m₁ (q + BitVec.ofNat 64 i))
+    (h : PreparedPublicKey p m₁ q) : PreparedPublicKey p m₂ q := fun i hi => by
+  rw [bytesAt_congr (n := p.pkLen) (by simp [preparedPublicKeyBytes]) hw]
+  exact polyStored_congr (N := preparedPublicKeyBytes p)
+    (by simp only [preparedPublicKeyBytes]
+        have := Nat.mul_le_mul_left (4 * n) (show i + 1 ≤ p.k by omega_using [hi])
+        rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]) hw (h i hi)
+
+/-- A prepared private key, in memories that agree on its buffer. -/
+theorem secret_congr {p : Params} {m₁ m₂ : Mem} {q : Addr}
+    (hw : ∀ i < preparedSecretKeyBytes p, m₂ (q + BitVec.ofNat 64 i) = m₁ (q + BitVec.ofNat 64 i))
+    (h : PreparedSecretKey p m₁ q) : PreparedSecretKey p m₂ q := fun i hi => by
+  rw [bytesAt_congr (n := p.skLen) (by simp [preparedSecretKeyBytes]) hw]
+  exact polyStored_congr (N := preparedSecretKeyBytes p)
+    (by simp only [preparedSecretKeyBytes]
+        have := Nat.mul_le_mul_left (4 * n) (show i + 1 ≤ p.ℓ + 2 * p.k by omega_using [hi])
+        rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]) hw (h i hi)
+
 theorem pub_bytes : ∀ p ∈ [mlDsa44, mlDsa65, mlDsa87], preparedPublicKeyBytes p < 2 ^ 64 := by decide
 theorem sec_bytes : ∀ p ∈ [mlDsa44, mlDsa65, mlDsa87], preparedSecretKeyBytes p < 2 ^ 64 := by decide
 
@@ -340,12 +332,7 @@ theorem preparePublicOk {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
       change Spec.Sha3.bytesAt m₁ prep p.pkLen = Spec.Sha3.bytesAt m pk p.pkLen at h₁
       change PreparedPublicKey p m₁ prep at h₂
       change Spec.Sha3.bytesAt m₂ prep p.pkLen = Spec.Sha3.bytesAt m pk p.pkLen ∧ PreparedPublicKey p m₂ prep
-      have e := bytesAt_congr (n := p.pkLen) (by simp [preparedPublicKeyBytes]) hw
-      refine ⟨e.trans h₁, fun i hi => ?_⟩
-      rw [e]
-      exact polyStored_congr (N := preparedPublicKeyBytes p)
-        (by simp only [preparedPublicKeyBytes]; have := Nat.mul_le_mul_left (4 * n) (show i + 1 ≤ p.k by omega_using [hi])
-            rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]) hw (h₂ i hi)
+      exact ⟨(bytesAt_congr (n := p.pkLen) (by simp [preparedPublicKeyBytes]) hw).trans h₁, public_congr hw h₂⟩
 
 theorem prepareSecretOk {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (W : Nat)
     (hW : 0 < W := by decide) :
@@ -361,13 +348,7 @@ theorem prepareSecretOk {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
       change Spec.Sha3.bytesAt m₁ prep p.skLen = Spec.Sha3.bytesAt m sk p.skLen at h₁
       change PreparedSecretKey p m₁ prep at h₂
       change Spec.Sha3.bytesAt m₂ prep p.skLen = Spec.Sha3.bytesAt m sk p.skLen ∧ PreparedSecretKey p m₂ prep
-      have e := bytesAt_congr (n := p.skLen) (by simp [preparedSecretKeyBytes]) hw
-      refine ⟨e.trans h₁, fun i hi => ?_⟩
-      rw [e]
-      exact polyStored_congr (N := preparedSecretKeyBytes p)
-        (by simp only [preparedSecretKeyBytes]
-            have := Nat.mul_le_mul_left (4 * n) (show i + 1 ≤ p.ℓ + 2 * p.k by omega_using [hi])
-            rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]) hw (h₂ i hi)
+      exact ⟨(bytesAt_congr (n := p.skLen) (by simp [preparedSecretKeyBytes]) hw).trans h₁, secret_congr hw h₂⟩
 
 /-! ## What the cleanup needs of the code that prepares keys
 
@@ -721,10 +702,10 @@ private theorem signMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f : 
     rcases hp with rfl | rfl | rfl <;> kernel_rfl
   refine ⟨?_, ?_⟩
   · simp only [Impl.MlDsa.AArch64.Message.signMessage, Impl.MlDsa.AArch64.Message.top,
-      Impl.MlDsa.AArch64.Message.callA, sideAll, Bool.and_eq_true] at hb ⊢
+      Impl.MlDsa.AArch64.Message.callA, Impl.Sha3.AArch64.callAs, sideAll, Bool.and_eq_true] at hb ⊢
     simp only [hb, hm.1, hf.1, and_self]
   · simp only [Impl.MlDsa.AArch64.Message.signMessage, Impl.MlDsa.AArch64.Message.top,
-      Impl.MlDsa.AArch64.Message.callA, Code.aarch64Depth, Nat.max_le, Nat.zero_le, true_and, and_true]
+      Impl.MlDsa.AArch64.Message.callA, Impl.Sha3.AArch64.callAs, Code.aarch64Depth, Nat.max_le, Nat.zero_le, true_and, and_true]
     exact ⟨hm.2, hf.2⟩
 
 private theorem verifyMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f : Prog isa} {p : Params}
@@ -740,10 +721,10 @@ private theorem verifyMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f 
     rcases hp with rfl | rfl | rfl <;> kernel_rfl
   refine ⟨?_, ?_⟩
   · simp only [Impl.MlDsa.AArch64.Optimized.verifyMessageCached, Impl.MlDsa.AArch64.Message.top,
-      Impl.MlDsa.AArch64.Message.callA, sideAll, Bool.and_eq_true] at hb ⊢
+      Impl.MlDsa.AArch64.Message.callA, Impl.Sha3.AArch64.callAs, sideAll, Bool.and_eq_true] at hb ⊢
     simp only [hb, hm.1, hf.1, and_self]
   · simp only [Impl.MlDsa.AArch64.Optimized.verifyMessageCached, Impl.MlDsa.AArch64.Message.top,
-      Impl.MlDsa.AArch64.Message.callA, Code.aarch64Depth, Nat.max_le, Nat.zero_le, true_and, and_true]
+      Impl.MlDsa.AArch64.Message.callA, Impl.Sha3.AArch64.callAs, Code.aarch64Depth, Nat.max_le, Nat.zero_le, true_and, and_true]
     exact ⟨hm.2, hf.2⟩
 
 private theorem sign_sd (c : Impl.Sha3.AArch64.Callee)
@@ -922,6 +903,33 @@ private theorem keyGen_via {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p 
   exact .seq (.seq .refl (.seq (.seq .refl (.seq (via_shake c hs _ _) .refl)) (.seq hmat hsec)))
     (.seq (.seq .refl (.seq .refl (.seq .refl (.seq .refl (via_shake c hs _ _))))) .refl)
 
+open VG.Impl.MlDsa.AArch64.Fn (messageAddrs) in
+omit hs in
+private theorem muHash_via (f : String) (tr : Impl.MlDsa.AArch64.Message.Arg) :
+    Via (messageAddrs c f) 0 (Impl.MlDsa.AArch64.Message.muHash c tr)
+      (Impl.MlDsa.AArch64.Message.muHash c tr true) :=
+  have a {src len pos : Impl.MlDsa.AArch64.Message.Arg} : Via (messageAddrs c f) 0
+      (Impl.MlDsa.AArch64.Message.kabs c src len pos) (Impl.MlDsa.AArch64.Message.kabs c src len pos true) :=
+    .seq .refl (via_as 0 true fun _ => rfl)
+  .seq .refl (.seq a (.seq a (.seq a (.seq a (.seq (.seq .refl (via_as 1 true fun _ => rfl))
+    (.seq .refl (via_as 2 true fun _ => rfl)))))))
+
+open VG.Impl.MlDsa.AArch64.Fn (messageAddrs) in
+omit hs in
+private theorem signMessage_via (f : String) (b : Prog isa) (p : Params) :
+    Via (messageAddrs c f) 0 (Impl.MlDsa.AArch64.Message.signMessage c f b p)
+      (Impl.MlDsa.AArch64.Message.signMessage c f b p true) :=
+  .seq .refl (.ite .refl (.seq .refl (.seq (.seq (muHash_via c f _)
+    (.seq .refl (via_as 3 true fun _ => rfl))) .refl)))
+
+open VG.Impl.MlDsa.AArch64.Fn (messageAddrs) in
+omit hs in
+private theorem verifyMessage_via (f : String) (b : Prog isa) (p : Params) :
+    Via (messageAddrs c f) 0 (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c f b p)
+      (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c f b p true) :=
+  .seq .refl (.ite .refl (.seq .refl (.seq (.seq (muHash_via c f _)
+    (.seq .refl (via_as 3 true fun _ => rfl))) .refl)))
+
 end Via
 
 open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs keyGenStack) in
@@ -1038,49 +1046,266 @@ theorem verify {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (
   · exact verifiedScrubbedClearAllC (Proof.MlDsa.AArch64.PreparedKey.verify_entry_verified v hp _ true)
       (Scrub.preparedVerifySelectedOk p) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
 
+/-- A message's function as emitted: the entry of the code of which `c` is the
+form that calls functions by name. -/
+private theorem messageEntry {sg : Sig} {pre : Curry (sg.words abi.ptrBits) (Mem → Prop)}
+    {post : sg.Post abi.ptrBits} {leak : Option (Curry (sg.words abi.ptrBits) (Mem → List Nat))}
+    {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {cl : Impl.Sha3.AArch64.Callee} {f name : String} {c c' : Prog isa}
+    (hv : Verified target c (sg.contract (abi.withConsts (c₀ :: cs)) pre post true 64 leak))
+    (hsd : sideAll (fun i => !i.writesDit) c = true ∧ c.aarch64Depth ≤ 4)
+    (hvia : Proof.Sha3.AArch64.Via (Impl.MlDsa.AArch64.Fn.messageAddrs cl f) 0 c c')
+    (hk : (sg.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sg.params = true)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sg.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sg.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sg.words abi.ptrBits) pre vs m₁ → Curry.apply (sg.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sg.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sg.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sg.words abi.ptrBits) post vs m₁ m' x → Curry.apply (sg.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sg.words abi.ptrBits).length →
+      (Sig.bufs sg.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      (∀ b ∈ Sig.bufs sg.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sg.words abi.ptrBits) post vs m m₁ x → Curry.apply (sg.words abi.ptrBits) post vs m m₂ x)
+    (hleak : Sig.LeakLocal abi.ptrBits sg leak)
+    (hsat : ∃ s, (sg.contract (abi.withConsts (c₀ :: cs)) pre post true 112 leak).pre s)
+    (hok : Scrub.ScrubAllOk (sg.contract (abi.withConsts (c₀ :: cs)) pre post true 112 leak) 112 32) :
+    VerifiedScrubbed target
+      (VG.Impl.Scrub.AArch64.scrubAllC 112 32 VG.Impl.Scrub.AArch64.Clear.all
+        (Impl.Sha3.AArch64.entryS (Impl.MlDsa.AArch64.Fn.messageAddrs cl f) [] name c'))
+      (sg.contract ((abi.withConsts (c₀ :: cs)).withFns (Impl.MlDsa.AArch64.Fn.messageAddrs cl f)) pre post true 112 leak) 32 := by
+  obtain ⟨hs, hd⟩ := hsd
+  obtain ⟨s, hs'⟩ := hsat
+  have hF : Impl.Sha3.AArch64.frameDS (Impl.MlDsa.AArch64.Fn.messageAddrs cl f).length 0 = 48 := by
+    rw [show (Impl.MlDsa.AArch64.Fn.messageAddrs cl f).length = 4 from rfl]; decide
+  have hF' : Impl.Sha3.AArch64.frameDS (Impl.MlDsa.AArch64.Fn.messageAddrs cl f).length 0 < 4096 := by
+    rw [hF]; decide
+  have hsat' : (sg.contract (abi.withConsts (c₀ :: cs)) pre post true
+      (64 + Impl.Sha3.AArch64.frameDS (Impl.MlDsa.AArch64.Fn.messageAddrs cl f).length 0) leak).pre s := by
+    rw [hF]; exact hs'
+  have hr := Proof.Sha3.AArch64.Verified.via (L := Impl.MlDsa.AArch64.Fn.messageAddrs cl f)
+    (Proof.Sha3.AArch64.Verified.dL_nil hv) hvia (Proof.Sha3.AArch64.okI_of_sideAll hs)
+    (by show 16 * c.aarch64Depth + 8 * 4 ≤ 32768; omega_using [hd])
+    ⟨_, Proof.Sha3.AArch64.f_bodyPreK (R := []) (stack := 64) (by simp) hk hl hF' (s := s) hpre hsat'⟩
+  have he := Proof.Sha3.AArch64.Verified.entryS (name := name) (R := []) (stack := 64)
+    (S := Impl.MlDsa.AArch64.Fn.messageAddrs cl f) rfl (by simp) hr hk hl hF'
+    (by rw [hvia.depth]; omega_using [hd]) hpre hpost hpostR (Proof.Sha3.AArch64.sat_fnsA ⟨_, hsat'⟩) hleak
+  simp only [List.length_nil, hF] at he
+  exact Proof.Sha3.AArch64.verifiedScrubbedEntryS AArch64.Scrub.clearAll_wf (AArch64.Scrub.clearAll_keeps _) hvia he
+    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (Proof.Sha3.AArch64.pub_fnsA hp).1⟩ (by decide)
+    (by rw [hF]; omega_using [hd]) hs (by decide)
+    (fun s₁ s₂ hp m hm => (Proof.Sha3.AArch64.pub_fnsA hp).2 m hm)
+
+/-- The postcondition of signing a message, of the bytes it reads. -/
+private def SignPost (p : Params) (sk msg ctx rnd sg sg' : List Byte) (r : BitVec 32) : Prop :=
+  match formatMessage ctx msg with
+  | none => r = 2 ∧ sg' = sg
+  | some M' => Outcome (fun b => signInternal p b sk M' rnd) r sg'
+
+/-- The postcondition of verifying a message's signature, of the bytes it reads. -/
+private def VerifyPost (p : Params) (pk msg ctx sg : List Byte) (r : BitVec 32) : Prop :=
+  match formatMessage ctx msg with
+  | none => r = 2
+  | some M' =>
+    let v := fun b => verifyInternal p b pk M' sg
+    (r = 1 ∧ ∃ b, v b = some true) ∨ (r = 0 ∧ v minBounds ≠ some true)
+
+open VG.Impl.MlDsa.AArch64.Fn (messageAddrs signName verifyName)
+
 /-- `vg_<module>_sign_message` (or `_sign_message_prepared`) over `v`, as
 emitted: it calls `sign` as emitted. -/
 theorem signMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (module : String)
     (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee p module prepared)
-      (messageSignK p prepared (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 32 := by
+      (messageSignK p prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+        (messageAddrs v.callee (signName v.callee module prepared))) 112) 32 := by
+  have hsd := signMessage_sd v.callee (perm_side v)
+    (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
+    (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) (signName v.callee module prepared) prepared
+  have hv := Proof.MlDsa.AArch64.PreparedKey.message_sign_verified v hp (n := signName v.callee module prepared)
+    (Scrub.message_sign_fn_scrub p v hp (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) prepared)
+  have hsat := Proof.MlDsa.AArch64.PreparedKey.message_sign_sat hp prepared (.inr rfl)
+  have hvia := signMessage_via v.callee (signName v.callee module prepared)
+    (VG.Impl.Scrub.AArch64.scrubAllC 64 32 VG.Impl.Scrub.AArch64.Clear.all
+      (Proof.MlDsa.AArch64.PreparedKey.signCode v p (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) prepared)) p
+  rw [Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq] at hv hsat ⊢
   cases prepared
-  · obtain ⟨hs, hd⟩ := signMessage_sd v.callee (perm_side v)
-      (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
-      (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) (s!"vg_{module}_sign" ++ v.callee.suffix) false
-    exact verifiedScrubbedClearAllC
-      (Proof.MlDsa.AArch64.PreparedKey.message_sign_verified v hp (Scrub.message_sign_fn_scrub p v hp _ false))
-      (Scrub.signMessagePairedOk p) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
-  · obtain ⟨hs, hd⟩ := signMessage_sd v.callee (perm_side v)
-      (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
-      (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) (s!"vg_{module}_sign_prepared" ++ v.callee.suffix)
-      true
-    exact verifiedScrubbedClearAllC
-      (Proof.MlDsa.AArch64.PreparedKey.message_sign_verified v hp (Scrub.message_sign_fn_scrub p v hp _ true))
-      (Scrub.preparedSignMessagePairedOk p) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
+  · refine messageEntry (sg := signMessageSig p) hv hsd hvia (Nat.le_of_ble_eq_true rfl) rfl
+      (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h) ?_ ?_ ?_ hsat (Scrub.signMessageOk_consts p 112 _ _)
+    · intro vs m₁ m₂ m' x hlen hb h
+      match vs, hlen with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := 32) (Nat.le_refl _) hb.2.2.2.1
+        have e₅ := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
+        have h' : SignPost p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) (Spec.Sha3.bytesAt m₁ sig p.sigLen) (Spec.Sha3.bytesAt m' sig p.sigLen) x := h
+        rw [← e₁, ← e₂, ← e₃, ← e₄, ← e₅] at h'
+        exact h'
+    · intro vs m m₁ m₂ x hlen _ hb h
+      match vs, hlen with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
+        rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1] at h'
+        exact h'
+    · intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := 32) (Nat.le_refl _) hb.2.2.2.1
+        show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₂ rnd 32)
+        rw [e₁, e₂, e₃, e₄]
+  · refine messageEntry (sg := preparedSignMessageSig p) hv hsd hvia (Nat.le_of_ble_eq_true rfl) rfl
+      (fun vs m₁ m₂ hlen hb h => by
+        match vs, hlen with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+            forall_eq, Elem.size, Nat.mul_one] at hb
+          exact Scrub.secret_congr (Scrub.agreeBuf (Scrub.sec_bytes p (Scrub.mem_of hp)) hb.1) h) ?_ ?_ ?_ hsat (Scrub.preparedSignMessageOk_consts p 112 _ _)
+    · intro vs m₁ m₂ m' x hlen hb h
+      match vs, hlen with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.skLen) (by simp [preparedSecretKeyBytes]) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := 32) (Nat.le_refl _) hb.2.2.2.1
+        have e₅ := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
+        have h' : SignPost p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) (Spec.Sha3.bytesAt m₁ sig p.sigLen) (Spec.Sha3.bytesAt m' sig p.sigLen) x := h
+        rw [← e₁, ← e₂, ← e₃, ← e₄, ← e₅] at h'
+        exact h'
+    · intro vs m m₁ m₂ x hlen _ hb h
+      match vs, hlen with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
+        rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1] at h'
+        exact h'
+    · intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+        simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.skLen) (by simp [preparedSecretKeyBytes]) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := 32) (Nat.le_refl _) hb.2.2.2.1
+        show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₂ rnd 32)
+        rw [e₁, e₂, e₃, e₄]
 
 /-- `vg_<module>_verify_message_cached` (or `_verify_message_prepared`) over
 `v`, as emitted: it calls `verify` as emitted. -/
 theorem verifyMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (module : String)
     (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verifyMessage v.callee p module prepared)
-      (messageVerifyK p prepared Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi) 32 := by
+      (messageVerifyK p prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
+        (messageAddrs v.callee (verifyName v.callee module prepared))) 112) 32 := by
+  have hsd := verifyMessage_sd v.callee (perm_side v)
+    (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
+    (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) (verifyName v.callee module prepared) prepared
+  have hv := Proof.MlDsa.AArch64.PreparedKey.message_verify_verified v hp (n := verifyName v.callee module prepared)
+    (Scrub.message_verify_fn_scrub p v hp (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) prepared)
+  have hsat := Proof.MlDsa.AArch64.PreparedKey.message_verify_sat hp prepared (.inr rfl)
+  have hvia := verifyMessage_via v.callee (verifyName v.callee module prepared)
+    (VG.Impl.Scrub.AArch64.scrubAllC 64 32 VG.Impl.Scrub.AArch64.Clear.all
+      (Proof.MlDsa.AArch64.PreparedKey.verifyCode v p (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) prepared)) p
+  rw [Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi, Proof.MlDsa.AArch64.Sign.signRootConsts_eq] at hv hsat
+  rw [Proof.MlDsa.AArch64.Sign.signRootConsts_eq]
   cases prepared
-  · obtain ⟨hs, hd⟩ := verifyMessage_sd v.callee (perm_side v)
-      (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
-      (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) (s!"vg_{module}_verify" ++ v.callee.suffix) false
-    exact verifiedScrubbedClearAllC
-      (Proof.MlDsa.AArch64.PreparedKey.message_verify_verified v hp
-        (Scrub.message_verify_fn_scrub p v hp _ false))
-      (Scrub.verifyMessageCachedSelectedOk p) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
-  · obtain ⟨hs, hd⟩ := verifyMessage_sd v.callee (perm_side v)
-      (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
-      (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix)
-      (s!"vg_{module}_verify_prepared" ++ v.callee.suffix) true
-    exact verifiedScrubbedClearAllC
-      (Proof.MlDsa.AArch64.PreparedKey.message_verify_verified v hp
-        (Scrub.message_verify_fn_scrub p v hp _ true))
-      (Scrub.preparedVerifyMessageSelectedOk p) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
+  · refine messageEntry (sg := verifyMessageCachedSig p) hv hsd hvia (Nat.le_of_ble_eq_true rfl) rfl
+      (fun vs m₁ m₂ hlen hb h => by
+        match vs, hlen with
+        | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
+          simp only [verifyMessageCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+            forall_eq, Elem.size, Nat.mul_one] at hb
+          have h' : (Spec.Sha3.bytesAt m₁ tr 64) = pkTr (Spec.Sha3.bytesAt m₁ pk p.pkLen) := h
+          rw [← Scrub.bytesAt_of (n := 64) (Nat.le_refl _) hb.2.2.2.2.2, ← Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1] at h'
+          exact h') ?_ ?_ ?_ hsat (Scrub.verifyMessageCachedOk_consts p 112 _ _)
+    · intro vs m₁ m₂ m' x hlen hb h
+      match vs, hlen with
+      | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
+        simp only [verifyMessageCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1
+        have h' : VerifyPost p (Spec.Sha3.bytesAt m₁ pk p.pkLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
+        rw [← e₁, ← e₂, ← e₃, ← e₄] at h'
+        exact h'
+    · intro vs m m₁ m₂ x hlen _ _ h
+      match vs, hlen with
+      | [_, _, _, _, _, _, _, _], _ => exact h
+    · intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
+        simp only [verifyMessageCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1
+        show leakBytes ((Spec.Sha3.bytesAt m₁ pk p.pkLen) ++ (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) ++
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) ++ (Spec.Sha3.bytesAt m₁ sig p.sigLen)) = leakBytes ((Spec.Sha3.bytesAt m₂ pk p.pkLen) ++ (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) ++
+          (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) ++ (Spec.Sha3.bytesAt m₂ sig p.sigLen))
+        rw [e₁, e₂, e₃, e₄]
+  · refine messageEntry (sg := preparedVerifyMessageSig p) hv hsd hvia (Nat.le_of_ble_eq_true rfl) rfl
+      (fun vs m₁ m₂ hlen hb h => by
+        match vs, hlen with
+        | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
+          simp only [preparedVerifyMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+            forall_eq, Elem.size, Nat.mul_one] at hb
+          have h' : PreparedPublicKey p m₁ pk ∧ (Spec.Sha3.bytesAt m₁ tr 64) = pkTr (Spec.Sha3.bytesAt m₁ pk p.pkLen) := h
+          rw [← Scrub.bytesAt_of (n := 64) (Nat.le_refl _) hb.2.2.2.2.2, ← Scrub.bytesAt_of (n := p.pkLen) (by simp [preparedPublicKeyBytes]) hb.1] at h'
+          exact ⟨Scrub.public_congr (Scrub.agreeBuf (Scrub.pub_bytes p (Scrub.mem_of hp)) hb.1) h'.1, h'.2⟩) ?_ ?_ ?_ hsat (Scrub.preparedVerifyMessageOk_consts p 112 _ _)
+    · intro vs m₁ m₂ m' x hlen hb h
+      match vs, hlen with
+      | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
+        simp only [preparedVerifyMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.pkLen) (by simp [preparedPublicKeyBytes]) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1
+        have h' : VerifyPost p (Spec.Sha3.bytesAt m₁ pk p.pkLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
+        rw [← e₁, ← e₂, ← e₃, ← e₄] at h'
+        exact h'
+    · intro vs m m₁ m₂ x hlen _ _ h
+      match vs, hlen with
+      | [_, _, _, _, _, _, _, _], _ => exact h
+    · intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
+        simp only [preparedVerifyMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e₁ := Scrub.bytesAt_of (n := p.pkLen) (by simp [preparedPublicKeyBytes]) hb.1
+        have e₂ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Nat.le_refl _) hb.2.1
+        have e₃ := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
+        have e₄ := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1
+        show leakBytes ((Spec.Sha3.bytesAt m₁ pk p.pkLen) ++ (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) ++
+          (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) ++ (Spec.Sha3.bytesAt m₁ sig p.sigLen)) = leakBytes ((Spec.Sha3.bytesAt m₂ pk p.pkLen) ++ (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) ++
+          (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) ++ (Spec.Sha3.bytesAt m₂ sig p.sigLen))
+        rw [e₁, e₂, e₃, e₄]
 
 theorem sign44 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa44 "mldsa44" prepared)
@@ -1114,32 +1339,38 @@ theorem verify87 (prepared : Bool) :
 
 theorem signMessage44 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa44 "mldsa44" prepared)
-      (messageSignK mlDsa44 prepared (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 32 :=
+      (messageSignK mlDsa44 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+        (messageAddrs v.callee (signName v.callee "mldsa44" prepared))) 112) 32 :=
   signMessage v (.inl rfl) "mldsa44" prepared
 
 theorem signMessage65 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa65 "mldsa65" prepared)
-      (messageSignK mlDsa65 prepared (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 32 :=
+      (messageSignK mlDsa65 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+        (messageAddrs v.callee (signName v.callee "mldsa65" prepared))) 112) 32 :=
   signMessage v (.inr (.inl rfl)) "mldsa65" prepared
 
 theorem signMessage87 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa87 "mldsa87" prepared)
-      (messageSignK mlDsa87 prepared (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 32 :=
+      (messageSignK mlDsa87 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+        (messageAddrs v.callee (signName v.callee "mldsa87" prepared))) 112) 32 :=
   signMessage v (.inr (.inr rfl)) "mldsa87" prepared
 
 theorem verifyMessage44 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa44 "mldsa44" prepared)
-      (messageVerifyK mlDsa44 prepared Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi) 32 :=
+      (messageVerifyK mlDsa44 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
+        (messageAddrs v.callee (verifyName v.callee "mldsa44" prepared))) 112) 32 :=
   verifyMessage v (.inl rfl) "mldsa44" prepared
 
 theorem verifyMessage65 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa65 "mldsa65" prepared)
-      (messageVerifyK mlDsa65 prepared Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi) 32 :=
+      (messageVerifyK mlDsa65 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
+        (messageAddrs v.callee (verifyName v.callee "mldsa65" prepared))) 112) 32 :=
   verifyMessage v (.inr (.inl rfl)) "mldsa65" prepared
 
 theorem verifyMessage87 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa87 "mldsa87" prepared)
-      (messageVerifyK mlDsa87 prepared Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi) 32 :=
+      (messageVerifyK mlDsa87 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
+        (messageAddrs v.callee (verifyName v.callee "mldsa87" prepared))) 112) 32 :=
   verifyMessage v (.inr (.inr rfl)) "mldsa87" prepared
 
 end

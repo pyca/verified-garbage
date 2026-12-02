@@ -60,12 +60,9 @@ vg_scrypt_sha2:
 	sub sp, sp, #96
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
+	stp q31, q31, [x9, #64]
 	add sp, sp, #96
 	ret
 	.p2align 6
@@ -126,12 +123,9 @@ vg_scrypt:
 	sub sp, sp, #96
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	str q31, [x9, #64]
-	str q31, [x9, #80]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
+	stp q31, q31, [x9, #64]
 	add sp, sp, #96
 	ret
 	.p2align 6

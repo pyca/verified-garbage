@@ -483,46 +483,36 @@ pub const VG_MLDSA44_SIGN_MESSAGE_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch_sha3}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch_sha3}
-.inst 0xf941cf80,0x910d2381,0xf941e382,0xf941e783,0xf941eb84
-bl {vg_mldsa44_sign_sha3}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_sign_sha3 = sym super::mldsa44::vg_mldsa44_sign_sha3,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -548,46 +538,36 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu::
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch_sha3}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch_sha3}
-.inst 0xf941cf80,0x910d2381,0xf941e382,0xf941e783,0xf941eb84
-bl {vg_mldsa44_sign_prepared_sha3}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_sign_prepared_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_sha3,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -609,45 +589,35 @@ bl {vg_clear_regs_hi}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch}
-.inst 0xf941cf80,0x910d2381,0xf941e382,0xf941e783,0xf941eb84
-bl {vg_mldsa44_sign}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_sign = sym super::mldsa44::vg_mldsa44_sign,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -670,45 +640,35 @@ bl {vg_clear_regs_hi}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900e9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e385,0xf901e786,0xf901eb87,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941cf83,0x91010063,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch}
-.inst 0xf941cf80,0x910d2381,0xf941e382,0xf941e783,0xf941eb84
-bl {vg_mldsa44_sign_prepared}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_sign_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_sign_prepared = sym super::mldsa44::vg_mldsa44_sign_prepared,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -862,46 +822,36 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_CACHED_SHA3_FEATURES: verified_garbage_cpu::
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached_sha3(pk: *const [u8; 1312], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch_sha3}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch_sha3}
-.inst 0xf941cf80,0x910d2381,0xf941e782,0xf941eb83
-bl {vg_mldsa44_verify_sha3}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_verify_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_verify_sha3 = sym super::mldsa44::vg_mldsa44_verify_sha3,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -926,46 +876,36 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_sha3(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch_sha3}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch_sha3}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch_sha3}
-.inst 0xf941cf80,0x910d2381,0xf941e782,0xf941eb83
-bl {vg_mldsa44_verify_prepared_sha3}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_verify_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa44_verify_prepared_sha3 = sym super::mldsa44::vg_mldsa44_verify_prepared_sha3,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -986,45 +926,35 @@ bl {vg_clear_regs_hi}
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached(pk: *const [u8; 1312], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch}
-.inst 0xf941cf80,0x910d2381,0xf941e782,0xf941eb83
-bl {vg_mldsa44_verify}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_verify_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_verify = sym super::mldsa44::vg_mldsa44_verify,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1046,45 +976,35 @@ bl {vg_clear_regs_hi}
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd348fc89
-cbnz x9, 20f
-.inst 0xd2860009,0xf2a00029,0x8b0900c9,0xf901c53c,0xf901c93e,0x9100013c,0xf901cf80,0xf901d381
-.inst 0xf901d782,0xf901db83,0xf901df84,0xf901e387,0xf901e785,0xf901eb86,0xd2800009,0x390f6389
-.inst 0x390f6784,0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409
-.inst 0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009
-.inst 0xd2800002,0x91000380,0xd2801101,0xf941e383,0xd2800804,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800802,0x91000380,0xd2801101,0x910f6383,0xd2800044,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0xd2800842,0x91000380,0xd2801101,0xf941db83,0xf941df84,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xf941d383,0xf941d784,0x91032385
-bl {vg_keccak_absorb_scratch}
-.inst 0x91000002,0x91000380,0xd2801101,0xd28003e3,0x91032384
-bl {vg_keccak_pad_scratch}
-.inst 0x91000380,0xd2801101,0xd2800002,0x910d2383,0xd2800804,0x91032385
-bl {vg_keccak_squeeze_scratch}
-.inst 0xf941cf80,0x910d2381,0xf941e782,0xf941eb83
-bl {vg_mldsa44_verify_prepared}
-.inst 0xf941cb9e,0xf941c79c
-b 21f
-20:
-.inst 0xd2800040
-21:
-.inst 0x910003c9
+        r".inst 0xd100c3ff,0xf90013fe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared}")),
+        r".inst 0xf9000ff0
+bl {vg_mldsa44_verify_message_core}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
+        vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
+        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa44_verify_prepared = sym super::mldsa44::vg_mldsa44_verify_prepared,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
     )
 }
 
@@ -1101,12 +1021,20 @@ pub(crate) mod vg_keccak_f1600_x2_sha3;
 pub(crate) mod vg_mldsa44_keygen_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_core.rs"]
+pub(crate) mod vg_mldsa44_sign_message_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_with_cache.rs"]
 pub(crate) mod vg_mldsa44_sign_with_cache;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_with_cache_sha3.rs"]
 pub(crate) mod vg_mldsa44_sign_with_cache_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_verify_message_core.rs"]
+pub(crate) mod vg_mldsa44_verify_message_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_verify_with_cache.rs"]
