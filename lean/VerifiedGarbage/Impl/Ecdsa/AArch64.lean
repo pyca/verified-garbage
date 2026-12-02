@@ -176,6 +176,7 @@ def MP' : Mod where
   minv := BitVec.ofNat 64 (minv c.C.p)
   red := Red.ofModulus c.n c.C.p
   tight := tightOk c.n c.C.p
+  fnMod := if c.C.p = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f then some c.C.p else none
 def MN' : Mod where
   n := c.n
   mo := c.sl MN
@@ -370,13 +371,12 @@ def mulLadder : LadderCfg where
 /-- `vg_<curve>_mul`'s body: the table of `k`'s bits, `Q` (in `R`'s first two
 slots) copied to `ACC` and `PT`, `R` the point at infinity (from zero and
 one), then `R = [k]Q` by the ladder, with the formulas for `a = 0` if the
-curve's `a` is zero (`Q` is affine) and else with calls for
-its products of four words. -/
+curve's `a` is zero (`Q` is affine), its products of four words calls. -/
 def mulBody : Prog isa :=
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl PT) (c.sl RY) ++
     copy c.n (c.sl RX) (c.sl ZERO) ++ copy c.n (c.sl RY) (c.sl ONEP) ++ copy c.n (c.sl RZ) (c.sl ZERO)))
-    (ladder c.mulLadder (c.C.a == 0) (if c.C.a = 0 then none else Mont.regsName c.n c.C.p))
+    (ladder c.mulLadder (c.C.a == 0) (Mont.regsName c.n c.C.p))
 
 /-- Where `vg_<curve>_mul` keeps `x19`, which the ladder counts with, and
 `invRegs`: the words past the table of bits, in its own working space. -/

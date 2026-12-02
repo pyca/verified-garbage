@@ -320,6 +320,25 @@ def prodRow (M : Mod) (ra rb : Reg) (a b i : Nat) : List Instr :=
     if i = 0 ∧ M.n ≤ 4 then rowInit .x0 .x1 ((wins M.n 0).take (M.n + 1)) (bRegs.take M.n)
     else row rb .x1 (prodWins M i) (bWords b 0 M.n)
 
+/-- For a named modulus `2²⁵⁶ - c` of four words (secp256k1's `p`), the two pieces `lo` and `hi` of
+`c = lo + 2³² hi`. -/
+def nearC (M : Mod) : Option (BitVec 16 × BitVec 16) :=
+  match M.fnMod with
+  | some m =>
+    let lo := BitVec.ofNat 16 (2 ^ 256 - m)
+    let hi := BitVec.ofNat 16 ((2 ^ 256 - m) / 2 ^ 32)
+    if M.n = 4 ∧ m + (lo.toNat + 2 ^ 32 * hi.toNat) = 2 ^ 256 then some (lo, hi) else none
+  | none => none
+
+/-- `T += u (2²⁵⁶ - c)` with `u = t₀ m' mod 2⁶⁴`, after which `t₀ = 0`: the low word of `u c` is
+`t₀`, so the words above lose the high word of `u c` and gain `u` at `2²⁵⁶`. -/
+def redNear (lo hi : BitVec 16) : List Reg → List Instr
+  | [w0, w1, w2, w3, w4, w5] =>
+    [.mul .x .x1 w0 .x6, .movz .x .x3 lo 0, .movk .x .x3 hi 2, .umulh .x2 .x1 .x3,
+      .adds .x w4 w4 .x1, .adcs .x w5 w5 .x7, .subs .x w1 w1 .x2, .sbcs .x w2 w2 .x7, .sbcs .x w3 w3 .x7,
+      .sbcs .x w4 w4 .x7, .sbcs .x w5 w5 .x7, .movz .x w0 0 0]
+  | _ => []
+
 /-- Round `i` of `mul o a b`: `T += a_i [b]`, then `T += u m` with
 `u = t₀ m' mod 2⁶⁴`, after which `t₀ = 0`; or, for a friendly modulus,
 `T = ⌊T / 2⁶⁴⌋ + t₀ m'` in the words above `t₀`, and `t₀ = 0`. `[a]` is at
@@ -327,7 +346,9 @@ def prodRow (M : Mod) (ra rb : Reg) (a b i : Nat) : List Instr :=
 def round (M : Mod) (ra rb : Reg) (a b i : Nat) : List Instr :=
   prodRow M ra rb a b i ++
     match M.red with
-    | .general => .mul .x .x1 (win M.n i 0) .x6 :: row .x0 .x1 (wins M.n i) (mWords M.mo 0 M.n)
+    | .general => match nearC M with
+      | some (lo, hi) => redNear lo hi (wins M.n i)
+      | none => .mul .x .x1 (win M.n i 0) .x6 :: row .x0 .x1 (wins M.n i) (mWords M.mo 0 M.n)
     | .friendly ws =>
       row .x0 (win M.n i 0) (wins M.n i).tail (ws.map (fWord (firstGen ws))) ++
         ([.movz .x (win M.n i 0) 0 0] : List Instr)

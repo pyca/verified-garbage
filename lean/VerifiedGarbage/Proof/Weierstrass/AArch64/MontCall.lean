@@ -264,6 +264,13 @@ theorem chainSkip_novec (rm x : Reg) : ∀ l : List (Reg × Option Piece), ∀ i
 theorem row_novec (rm x : Reg) (ts : List Reg) (ws : List RWord) : ∀ i ∈ row rm x ts ws, vdstOf i = none :=
   fun i h => (List.mem_append.mp h).elim (chainSkip_novec rm x _ i) (chainSkip_novec rm x _ i)
 
+theorem redNear_novec (lo hi : BitVec 16) (ws : List Reg) : ∀ i ∈ redNear lo hi ws, vdstOf i = none := by
+  unfold redNear
+  split
+  · simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro i (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> rfl
+  · exact fun _ h => absurd h List.not_mem_nil
+
 /-- The product writes no vector register. -/
 theorem mulRegs_novec (M : Mod) (ra rb : Reg) (a b : Nat) : ∀ i ∈ mulRegs M ra rb a b, vdstOf i = none := by
   have loads : ∀ (ts : List Reg) (b : Nat), ∀ i ∈ loadsR rb ts b, vdstOf i = none := fun ts => by
@@ -321,7 +328,9 @@ theorem mulRegs_novec (M : Mod) (ra rb : Reg) (a b : Nat) : ∀ i ∈ mulRegs M 
     rcases List.mem_append.mp h with h | h
     · exact prod k i h
     · split at h
-      · exact (List.mem_cons.mp h).elim (fun e => by rw [e]; rfl) (row_novec _ _ _ _ i)
+      · split at h
+        · exact redNear_novec _ _ _ i h
+        · exact (List.mem_cons.mp h).elim (fun e => by rw [e]; rfl) (row_novec _ _ _ _ i)
       · exact (List.mem_append.mp h).elim (row_novec _ _ _ _ i) (single rfl)
   · exact diffs _ _ _ _ i h
   · exact single rfl (by simpa using h)
