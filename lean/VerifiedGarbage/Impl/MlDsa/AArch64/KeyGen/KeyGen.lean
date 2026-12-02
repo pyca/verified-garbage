@@ -83,16 +83,16 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 
 /-- `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, `ρ` to the seed of `RejNTTPoly`, and
 `ρ′ ‖ 0` to that of `RejBoundedPoly`. -/
-def seedsWith (p : Params) : Prog isa :=
+def seedsWith (p : Params) (via : Bool := false) : Prog isa :=
   .seq (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ))
-    (.seq ((shake256With c) [⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩] [⟨.x28, oHX, 128⟩])
+    (.seq (shake256With c [⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩] [⟨.x28, oHX, 128⟩] via)
       (.block (copy32 .x28 oHX .x28 oSA ++ copy32 .x28 (oHX + 32) .x28 oSB ++
         copy32 .x28 (oHX + 64) .x28 (oSB + 32) ++ setB (sc (oSB + 65)) 0)))
 
 /-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
-def expA (P : Prims) (p : Params) (e : Nat) : Prog isa :=
+def expA (P : Prims) (p : Params) (e : Nat) (via : Bool := false) : Prog isa :=
   .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (sampled (rejNttAt P (sc oSS) (sc oSA) (aP e)) (aP e))
+    (sampled (rejNttAt P (sc oSS) (sc oSA) (aP e) via) (aP e))
 
 /-- Copy rho to one 34-byte seed, allowing the unaligned seed stride. -/
 def copySeed4 (j : Nat) : List Instr :=
@@ -118,6 +118,7 @@ def copies : List Instr :=
   copy32 .x28 oHX .x26 0 ++ copy32 .x28 oHX .x27 0 ++ copy32 .x28 (oHX + 96) .x27 32
 
 /-- `tr = H(pk, 64)` to `sk`. -/
-def trHashWith (p : Params) : Prog isa := (shake256With c) [⟨.x26, 0, p.pkLen⟩] [⟨.x27, 64, 64⟩]
+def trHashWith (p : Params) (via : Bool := false) : Prog isa :=
+  shake256With c [⟨.x26, 0, p.pkLen⟩] [⟨.x27, 64, 64⟩] via
 
 end VG.Impl.MlDsa.AArch64.KeyGen

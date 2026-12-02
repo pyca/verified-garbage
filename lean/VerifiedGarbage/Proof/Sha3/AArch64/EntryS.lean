@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Sha3.AArch64.ViaS
 public import VerifiedGarbage.Proof.Sha3.AArch64.EntryDS
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipeConsts
+public import VerifiedGarbage.Proof.Framework.AArch64.SideFill
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -272,6 +273,12 @@ theorem pub_fnsA_mk {sig : Sig} {wa : Bool} {A : Abi isa} {pre : Curry (sig.word
     cases leak with
     | none => exact ⟨⟨h.1, hn⟩, h.2⟩
     | some f => exact ⟨⟨⟨h.1.1, hn⟩, h.1.2⟩, h.2⟩
+
+/-- A contract under `A.withFns` is satisfiable where that under `A` is. -/
+theorem sat_fnsA {sig : Sig} {A : Abi isa} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {st : Nat}
+    {f : String} {fs : List String} (h : ∃ s, (sig.contract A pre post wa st leak).pre s) :
+    ∃ s, (sig.contract (A.withFns (f :: fs)) pre post wa st leak).pre s := h
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
@@ -810,5 +817,90 @@ theorem Verified.callWipeFns {f : String} {fs : List String} {post' : sig.Post a
       exact ⟨hbody σ₁ h₁', hbody σ₂ h₂'⟩
 
 end
+
+/-! ## A function made so, as emitted -/
+
+/-- `Contract.dL` of no function. -/
+theorem Verified.dL_nil {c : Prog isa} {k : Contract isa} (h : Verified target c k) :
+    Verified target c (Contract.dL [] k) := by
+  obtain ⟨hok, hct, s, hs⟩ := h
+  exact ⟨fun s ⟨hp, _⟩ => hok s hp, fun s₁ s₂ t₁ t₂ u₁ u₂ ⟨p₁, _⟩ ⟨p₂, _⟩ ⟨hp, _⟩ =>
+    hct s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp, s, hs, fun _ h => absurd h List.not_mem_nil⟩
+
+open VG.AArch64.Scrub in
+theorem Via.allInstrs {p : Instr → Bool} (hl : ∀ off, p (.ldrSp .x16 off) = true) (hb : p (.blr .x16) = true)
+    {S : List String} {d : Nat} {c c' : Prog isa} (hv : Via S d c c') (h : c.allInstrs p = true) :
+    c'.allInstrs p = true := by
+  induction hv with
+  | refl => exact h
+  | seq _ _ iha ihb | ite _ _ iha ihb =>
+    simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
+    exact ⟨iha h.1, ihb h.2⟩
+  | loop _ ih | call _ ih => exact ih h
+  | frame _ ih =>
+    simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
+    exact ⟨⟨h.1.1, ih h.1.2⟩, h.2⟩
+  | byAddr _ =>
+    simp only [callS, Code.allInstrs, hl, hb, Bool.true_and, Bool.and_true]
+    exact h
+
+open VG.AArch64.Scrub in
+/-- The functions the code calls by their addresses are those `S` lists. -/
+theorem Via.inames {S : List String} {d : Nat} {c c' : Prog isa} (hv : Via S d c c') (h : inames c = []) :
+    ∀ m ∈ inames c', m ∈ S := by
+  induction hv with
+  | refl => rw [h]; exact fun _ hm => by cases hm
+  | seq _ _ iha ihb | ite _ _ iha ihb =>
+    simp only [AArch64.Scrub.inames, List.append_eq_nil_iff] at h
+    intro m hm
+    simp only [AArch64.Scrub.inames, List.mem_append] at hm
+    exact hm.elim (iha h.1 m) (ihb h.2 m)
+  | loop _ ih | call _ ih | frame _ ih => exact ih h
+  | @byAddr _ n b k hk =>
+    intro m hm
+    have hb : AArch64.Scrub.inames b = [] := h
+    simp only [callS, AArch64.Scrub.inames, hb, List.nil_append, List.append_nil, List.mem_singleton] at hm
+    rw [hm]; exact List.mem_of_getElem? hk
+
+theorem putAddrs_all {p : Instr → Bool} (ha : ∀ m, p (.adrSym .x16 m) = true) (hs : ∀ off, p (.strSp .x16 off) = true) :
+    ∀ (S : List String) (i : Nat), (putAddrs i S).all p = true
+  | [], _ => rfl
+  | m :: S, i => by
+    simp only [putAddrs, List.all_append, List.all_cons, List.all_nil, ha, hs, putAddrs_all ha hs S (i + 1),
+      Bool.and_self]
+
+open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
+/-- **A function as emitted that calls the functions `S` lists by their
+addresses in its frame**: its code, then its cleanup (`scrubAllC` of
+`Clear.all`), from the contract it meets and what the cleanup needs of the
+form `c` of its code that calls them by name: that no instruction writes PSTATE.DIT, and that it calls
+nothing indirectly. -/
+theorem verifiedScrubbedEntryS {S : List String} {name : String} {c c' : Prog isa} {k : Contract isa} {W rb : Nat}
+    (hvia : Via S 0 c c')
+    (hv : Verified target (Impl.Sha3.AArch64.entryS S [] name c') k)
+    (hok : ScrubAllOk k W rb) (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0)
+    (hd : 16 * c.aarch64Depth + frameDS S.length 0 ≤ W)
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
+    (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ S, s₁.syms m = s₂.syms m) :
+    VerifiedScrubbed target
+      (scrubAllC W rb Clear.all (Impl.Sha3.AArch64.entryS S [] name c')) k rb := by
+  have hm := frameDS_mod16 S.length 0
+  have hdc : 16 * (Impl.Sha3.AArch64.entryS S [] name c').aarch64Depth ≤ W := by
+    show 16 * (max 0 (max c'.aarch64Depth 0) + frameDS S.length 0 / 16) ≤ W
+    rw [hvia.depth, Nat.zero_max, Nat.max_zero]
+    omega
+  have ha : (Impl.Sha3.AArch64.entryS S [] name c').allInstrs (fun i => !i.writesDit) = true := by
+    have h := hvia.allInstrs (p := fun i => !i.writesDit) (fun _ => rfl) rfl (allInstrs_of_sideAll hs)
+    rw [Code.allInstrs_eq] at h ⊢
+    simp only [Impl.Sha3.AArch64.entryS, enterS, leaveDS, saveRegs, restoreRegs, instrs, List.nil_append,
+      List.all_cons, List.all_append, List.all_nil, h,
+      putAddrs_all (p := fun i => !i.writesDit) (fun _ => rfl) (fun _ => rfl) S 0]
+    rfl
+  exact ⟨Verified.scrubAllC clearAll_wf hv hW hrb hok,
+    noResidue_scrubAllC clearAll_wf (clearAll_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+      (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (hvia.inames
+        (inames_of_noIcall (noIcall_of_sideAll hs)) m (by
+          simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) hrb,
+    fun ty _ h => by cases ty <;> cases h⟩
 
 end VG.Proof.Sha3.AArch64

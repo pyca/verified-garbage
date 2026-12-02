@@ -151,7 +151,7 @@ theorem boundedReady {S : Nat} {p : Params} (hF : PFacts p) {s : State}
 theorem boundedAt_layout {S : Nat} {p : Params} (hF : PFacts p) {s : State}
     (L : Lay S kgR (kgW p) s) {r : Nat} (hr : r+4≤p.ℓ+p.k+1)
     (c : Impl.Sha3.AArch64.Callee) :
-    WP isa (callAt (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.boundedFourSymbol c p.η)
+    WP isa (callAt (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.boundedFourSymbol p.η)
       (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η)
       (BoundedFour.samplerArgs (sc 1408) (sP p r) (sc (oR4 p)))) s fun t=>
       PPostB S s t [(sP p r,4096),(sc (oR4 p),8192)] ∧ t.gpr .x24=s.gpr .x24 ∧

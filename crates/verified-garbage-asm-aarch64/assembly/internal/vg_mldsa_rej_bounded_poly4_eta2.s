@@ -414,7 +414,8 @@ vg_mldsa_rej_bounded_poly4_eta2:
 	add x1, x1, #1512
 	str x30, [x1, #128]
 	add x0, x22, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #3152]
 	ldr x6, [x22, #0]
 	ldr x7, [x22, #8]
@@ -488,7 +489,8 @@ vg_mldsa_rej_bounded_poly4_eta2:
 	add x1, x1, #1512
 	str x30, [x1, #128]
 	add x0, x23, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #3152]
 	ldr x6, [x23, #0]
 	ldr x7, [x23, #8]
@@ -732,7 +734,8 @@ vg_mldsa_rej_bounded_poly4_eta2:
 	add x1, x1, #1512
 	str x30, [x1, #128]
 	add x0, x22, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #3152]
 	ldr x6, [x22, #0]
 	ldr x7, [x22, #8]
@@ -806,7 +809,8 @@ vg_mldsa_rej_bounded_poly4_eta2:
 	add x1, x1, #1512
 	str x30, [x1, #128]
 	add x0, x23, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #3152]
 	ldr x6, [x23, #0]
 	ldr x7, [x23, #8]

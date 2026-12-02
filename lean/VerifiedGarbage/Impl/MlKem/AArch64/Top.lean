@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 public import VerifiedGarbage.Impl.Sha3.AArch64.Stream
 import VerifiedGarbage.Impl.MlKem.AArch64.Ntt
@@ -46,27 +47,27 @@ def keccakArgs (sc : Reg) (st wk rate : Nat) (first : Bool) (wr : Reg) : List In
     (.movz .x .x1 (BitVec.ofNat 16 rate) 0 :: ptrTo wr sc wk)
 
 /-- Absorb the pieces `ps`. -/
-def absorbsWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate : Nat) : Bool → List Piece → Prog isa
-  | _, [] => .block []
-  | first, p :: ps =>
+def absorbsWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate : Nat) : Bool → List Piece → (via : Bool := false) → Prog isa
+  | _, [], _ => .block []
+  | first, p :: ps, via =>
     .seq (.block (keccakArgs sc st wk rate first .x5 ++ ptrTo .x3 p.base p.off ++
         ([.movz .x .x4 (BitVec.ofNat 16 p.len) 0] : List Instr)))
-      (.seq (.call ("vg_keccak_absorb_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.absorbWith c)) (absorbsWith c sc st wk rate false ps))
+      (.seq (VG.Impl.Sha3.AArch64.callAs via 16 ("vg_keccak_absorb_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.absorbWith c)) (absorbsWith c sc st wk rate false ps via))
 
 /-- Squeeze into the pieces `ps`. -/
-def squeezesWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate : Nat) : Bool → List Piece → Prog isa
-  | _, [] => .block []
-  | first, p :: ps =>
+def squeezesWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate : Nat) : Bool → List Piece → (via : Bool := false) → Prog isa
+  | _, [], _ => .block []
+  | first, p :: ps, via =>
     .seq (.block (keccakArgs sc st wk rate first .x5 ++ ptrTo .x3 p.base p.off ++
         ([.movz .x .x4 (BitVec.ofNat 16 p.len) 0] : List Instr)))
-      (.seq (.call ("vg_keccak_squeeze_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.squeezeWith c)) (squeezesWith c sc st wk rate false ps))
+      (.seq (VG.Impl.Sha3.AArch64.callAs via 32 ("vg_keccak_squeeze_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.squeezeWith c)) (squeezesWith c sc st wk rate false ps via))
 
 /-- The hash of the message `ins` (pieces, absorbed after one another) into
 `outs`, with the rate `rate` and the domain-separation suffix `sfx`. -/
-def hashWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate sfx : Nat) (ins outs : List Piece) : Prog isa :=
+def hashWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate sfx : Nat) (ins outs : List Piece) (via : Bool := false) : Prog isa :=
   .seq (.block (zeroState sc st)) <|
-  .seq (absorbsWith c sc st wk rate true ins) <|
+  .seq (absorbsWith c sc st wk rate true ins via) <|
   .seq (.block (keccakArgs sc st wk rate false .x4 ++ ([.movz .x .x3 (BitVec.ofNat 16 sfx) 0] : List Instr)))
-    (.seq (.call ("vg_keccak_pad_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.padWith c)) (squeezesWith c sc st wk rate true outs))
+    (.seq (VG.Impl.Sha3.AArch64.callAs via 24 ("vg_keccak_pad_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.padWith c)) (squeezesWith c sc st wk rate true outs via))
 
 end VG.Impl.MlKem.AArch64
