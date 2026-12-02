@@ -141,21 +141,21 @@ theorem openBasePwSat_pre : ∃ s, (Proof.Gcm.openWithPowersContract AArch64.abi
 /-! ## The functions -/
 
 /-- `vg_aes_gcm_open_with_powers` of the implementations `v`: their `open`. -/
-theorem openBasePw_verified (v : GcmImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (openCode v))
+theorem openBasePw_verified (v : GcmImpl) :
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.«open» v.callees))
       (Proof.Gcm.openWithPowersContract AArch64.abi 2592) :=
   Verified.dropTrailingRo (sig := Spec.Gcm.openSig) (nm := "pw") (e := .u64) (n := 16)
-    (Proof.AesGcm.open_keyed (openCode_framed v hMK)) (by decide) openWithPowersPre_imp
+    (Proof.AesGcm.open_keyed (open_framed v)) (by decide) openWithPowersPre_imp
     openWithPowersPost_of openWithPowersLeak_agree openBasePwSat_pre
 
 /-- `vg_aes_gcm_open_to_with_powers` of the implementations `v`: their
 `open_to`. -/
-theorem openToBasePw_verified (v : GcmImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2608 4 (openToCode v))
+theorem openToBasePw_verified (v : GcmImpl) :
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2608 4 (Impl.AesGcm.AArch64.openG v.callees true 4))
       (Proof.Gcm.openToWithPowersContract AArch64.abi 2608) :=
   Proof.AesGcm.openToWithPowers_keyed <|
     Verified.dropTrailingRo (sig := Spec.Gcm.openToSig) (nm := "pw") (e := .u64) (n := 16)
-      (openToCode_framed v hMK) (by decide) openToWithPowersPre_imp
+      (openTo_framed v) (by decide) openToWithPowersPre_imp
       openToWithPowersPost_of openToWithPowersLeak_agree Fast.openToFrameSatPw_pre
 
 end VG.Proof.AesGcm.AArch64

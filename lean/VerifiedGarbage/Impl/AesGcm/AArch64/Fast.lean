@@ -175,9 +175,6 @@ def openWithE (k : Nat) (cl : Prog isa) : Prog isa :=
 `openRest`; the ciphertext's whole blocks hashed by `gh`. -/
 def openWith (gh : Fn) : Prog isa := openWithE c 16 (.call gh.name gh.code)
 
-/-- `vg_aes_gcm_open` with this path, hashing with `vg_ghash`. -/
-def «open» : Prog isa := openWith c c.gh
-
 /-! ## With the powers in their own buffer
 
 `vg_aes_gcm_seal_with_powers` and `vg_aes_gcm_open_with_powers` take one more
@@ -235,10 +232,6 @@ def openFastPG (to : Bool) (cl : Prog isa) : Prog isa :=
 def openWithEG (to : Bool) (w : Nat) (cl : Prog isa) : Prog isa :=
   .seq (.block (openEntryG to w))
     (.seq cond (.ite (.zero .x .x10) (openFastPG c to cl) (openRestG c to)))
-
-/-- `vg_aes_gcm_open_to` with this path: `tag`, `tag_len`, then `work` after
-`dst` and `dst_len` on the stack. -/
-def openTo : Prog isa := openWithEG c true 4 (.call c.gh.name c.gh.code)
 
 /-- `vg_aes_gcm_open_to_with_powers`: `pw` (the stack argument 4), then `work`. -/
 def openToWithPw (gh : Fn) : Prog isa := openWithEG c true 5 (pwSel c 32 gh)

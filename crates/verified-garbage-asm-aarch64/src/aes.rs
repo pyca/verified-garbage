@@ -254,6 +254,14 @@ pub(crate) mod vg_aes_gcm_init_core;
 pub(crate) mod vg_aes_gcm_open_batches_aes_sha3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_core.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_core.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_seal_batches_aes.rs"]
 pub(crate) mod vg_aes_gcm_seal_batches_aes;
 

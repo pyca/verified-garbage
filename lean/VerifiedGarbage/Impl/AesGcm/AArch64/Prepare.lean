@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.AesGcm.AArch64.Fn
 public import VerifiedGarbage.Impl.Gcm.AArch64.Fn
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.Prepared
 public import VerifiedGarbage.Impl.StackScratch.AArch64Ptr
+public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 
 /-!
 # AES-GCM on AArch64: `vg_aes_gcm_prepare`
@@ -54,14 +55,39 @@ def openPrepared (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
 def openToPrepared (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   Impl.StackScratch.AArch64.withPtrArg 48 4 .x0 256 (Fn.openToWithPowers v w)
 
-/-- `vg_aes_gcm_open_prepared` of implementations without code that reads
-the powers. -/
-def openPreparedBase (v : Calls) : Prog isa :=
-  Impl.StackScratch.AArch64.withPtrArg 32 2 .x0 256 (Fn.openWithPowersBase v)
+/-! ### Of implementations without code that reads the powers
 
-/-- `vg_aes_gcm_open_to_prepared` of those implementations. -/
+The same code for each of them but for the functions of `vg_aes_ctr32` it calls: each is a
+function of its own (`…_core`), which calls those by the addresses in `d8` and `d9`
+(`Callees.byD`), called by an entry that puts them there (`entryDS`), then the cleanup. -/
+
+/-- The code of `vg_aes_gcm_open_prepared`, calling `c`. -/
+def openBase (c : Callees) : Prog isa :=
+  Impl.StackScratch.AArch64.withPtrArg 32 2 .x0 256
+    (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (AesGcm.AArch64.«open» c))
+
+/-- The code of `vg_aes_gcm_open_to_prepared`, calling `c`. -/
+def openToBase (c : Callees) : Prog isa :=
+  Impl.StackScratch.AArch64.withPtrArg 48 4 .x0 256
+    (Impl.StackScratch.AArch64.withStackArgScratch 2608 4 (openG c true 4))
+
+/-- The call of `vg_aes_gcm_open_prepared`'s code with the address of `vg_aes_ctr32`. -/
+def openEntry (v : Calls) : Prog isa :=
+  Impl.Sha3.AArch64.entryDS [(v.ctr.name, .v8)] "vg_aes_gcm_open_prepared_core" 2 (openBase v.callees.byD)
+
+/-- The call of `vg_aes_gcm_open_to_prepared`'s code with the addresses of `vg_aes_ctr32` and
+of its out-of-place form. -/
+def openToEntry (v : Calls) : Prog isa :=
+  Impl.Sha3.AArch64.entryDS [(v.ctr.name, .v8), (v.ctrTo.name, .v9)] "vg_aes_gcm_open_to_prepared_core" 4
+    (openToBase v.callees.byD)
+
+/-- `vg_aes_gcm_open_prepared`. -/
+def openPreparedBase (v : Calls) : Prog isa :=
+  Impl.Scrub.AArch64.scrubAllC 2656 32 (Impl.Scrub.AArch64.Clear.of (openEntry v)) (openEntry v)
+
+/-- `vg_aes_gcm_open_to_prepared`. -/
 def openToPreparedBase (v : Calls) : Prog isa :=
-  Impl.StackScratch.AArch64.withPtrArg 48 4 .x0 256 (Fn.openToWithPowersBase v)
+  Impl.Scrub.AArch64.scrubAllC 2720 32 (Impl.Scrub.AArch64.Clear.of (openToEntry v)) (openToEntry v)
 
 /-- `vg_aes_gcm_seal_contiguous_prepared`, calling `gh`. -/
 def sealContiguousPrepared (v : Calls) (gh : AesGcm.AArch64.Fn) : Prog isa :=

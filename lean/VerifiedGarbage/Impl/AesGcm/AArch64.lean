@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
+public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
 
 /-!
 # AES-GCM: AArch64 implementation
@@ -93,6 +94,11 @@ structure Callees where
   ctrTo : Fn
   /-- Whether AES-GCM-SIV calls a function for what is before each of its calls of `vg_ghash`. -/
   chunkLeaf : Bool := false
+  /-- Whether `ctr` and `ctrTo` are called by the addresses in `d8` and `d9`. -/
+  ctrVia : Bool := false
+
+/-- The implementations, `vg_aes_ctr32`'s called by the addresses in `d8` and `d9`. -/
+def Callees.byD (c : Callees) : Callees := { c with ctrVia := true }
 
 /-- `mov d, n`. -/
 def mov (d n : Reg) : Instr := .addImm .x d n 0
@@ -274,7 +280,10 @@ def lens (yo : Nat) (ra rb : Reg) : Prog isa := .seq (.block (lensSeg yo ra rb))
 /-- The arguments of `vg_aes_ctr32` but the data and the number of blocks. -/
 def ctrArgs : List Instr := [mov .x0 .x21, mov .x1 .x22, ptr .x2 .x20 48, ptr .x5 .x19 scrO]
 
-def ctrCall : Prog isa := .call c.ctr.name c.ctr.code
+def ctrCall : Prog isa :=
+  match c.ctrVia with
+  | false => .call c.ctr.name c.ctr.code
+  | true => Impl.Sha3.AArch64.callDV .v8 c.ctr.name c.ctr.code
 
 /-- The arguments for the whole blocks at `x23`, and `x23` and `x24` past them. -/
 def crArgs : List Instr :=
@@ -320,7 +329,12 @@ keystream block and copied from it to the output (`crTailG`). -/
 def crArgsG (to : Bool) : List Instr := crArgs ++ cond to [mov .x6 .x26, .add .x .x26 .x26 .x9] []
 
 /-- `ctrCall`, or out of place a call of `vg_aes_ctr32_to`. -/
-def ctrCallG (to : Bool) : Prog isa := cond to (.call c.ctrTo.name c.ctrTo.code) (ctrCall c)
+def ctrCallG (to : Bool) : Prog isa :=
+  cond to
+    (match c.ctrVia with
+      | false => .call c.ctrTo.name c.ctrTo.code
+      | true => Impl.Sha3.AArch64.callDV .v9 c.ctrTo.name c.ctrTo.code)
+    (ctrCall c)
 
 /-- `crTail`, or out of place the last `x24` bytes at `x23` XORed into the
 keystream block (at `x20 + 64`) and copied from it to the output (`x26`). -/

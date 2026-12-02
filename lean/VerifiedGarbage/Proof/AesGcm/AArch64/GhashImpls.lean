@@ -1666,27 +1666,6 @@ theorem init_side {c : Calls} (hc : CallsOk c) :
   · exact side_of_holes hc fnOk_nil (withStackScratch 1024 .x3 (Impl.AesGcm.AArch64.init holes))
   · exact side_of_holes hc fnOk_nil (withStackScratch 2560 .x3 (Impl.AesGcm.AArch64.init holes))
 
-theorem openCode_cases (c : Calls) :
-    Impl.AesGcm.AArch64.Fn.openCode c = Impl.AesGcm.AArch64.Fast.«open» c.callees ∨ Impl.AesGcm.AArch64.Fn.openCode c = Impl.AesGcm.AArch64.«open» c.callees := by
-  unfold Impl.AesGcm.AArch64.Fn.openCode; split <;> simp
-
-theorem openToCode_cases (c : Calls) :
-    Impl.AesGcm.AArch64.Fn.openToCode c = Impl.AesGcm.AArch64.Fast.openTo c.callees ∨
-      Impl.AesGcm.AArch64.Fn.openToCode c = Impl.AesGcm.AArch64.openG c.callees true 4 := by
-  unfold Impl.AesGcm.AArch64.Fn.openToCode; split <;> simp
-
-theorem openWithPowersBase_side {c : Calls} (hc : CallsOk c) :
-    scrubSide (withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.Fn.openCode c)) 2592 32 own [] = true := by
-  rcases openCode_cases c with hp | hp <;> rw [hp]
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.Fast.«open» holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.«open» holes))
-
-theorem openToWithPowersBase_side {c : Calls} (hc : CallsOk c) :
-    scrubSide (withStackArgScratch 2608 4 (Impl.AesGcm.AArch64.Fn.openToCode c)) 2608 32 own [] = true := by
-  rcases openToCode_cases c with hp | hp <;> rw [hp]
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch 2608 4 (Impl.AesGcm.AArch64.Fast.openTo holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch 2608 4 (Impl.AesGcm.AArch64.openG holes true 4))
-
 theorem pw_cases {c : Calls} (h : CallsOk c) :
     (c.stitch = true ∧ (c.pwWn = 1024 ∨ c.pwWn = 2560)) ∨
       (c.stitch = false ∧ (c.pwWn = 768 ∨ c.pwWn = 2560)) := by
@@ -1838,26 +1817,6 @@ theorem openToWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     rw [pwWn_eq]; exact openToPwCode_framedW g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV Proof.Gcm.AArch64.Stitch.gh8Ok w
   exact verifiedScrubbedAll (api := Proof.Gcm.openToWithPowersApi) { code := _, verified := Proof.AesGcm.openToWithPowers_keyed hv } own
     (Scrub.openToWithPowersOk _) (openToWithPowers_side g.impl.callsOk w)
-
-/-- `vg_aes_gcm_open_with_powers` of implementations without code that reads the powers, as emitted, cleanup included. -/
-theorem openWithPowersBase_scrubbed (g : GcmVariant) :
-    VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.openWithPowersBase g.calls)
-      (Proof.Gcm.openWithPowersContract AArch64.abi 2592) 32 := by
-  have hv : Verified AArch64.target (withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.Fn.openCode g.impl.calls))
-      (Proof.Gcm.openWithPowersContract AArch64.abi 2592) := by
-    exact openBasePw_verified g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV
-  exact verifiedScrubbedAll (api := Proof.Gcm.openWithPowersApi) { code := _, verified := hv } own
-    (Scrub.openWithPowersOk _) (openWithPowersBase_side g.impl.callsOk)
-
-/-- `vg_aes_gcm_open_to_with_powers` of implementations without code that reads the powers, as emitted, cleanup included. -/
-theorem openToWithPowersBase_scrubbed (g : GcmVariant) :
-    VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.openToWithPowersBase g.calls)
-      (Proof.Gcm.openToWithPowersContract AArch64.abi 2608) 32 := by
-  have hv : Verified AArch64.target (withStackArgScratch 2608 4 (Impl.AesGcm.AArch64.Fn.openToCode g.impl.calls))
-      (Proof.Gcm.openToWithPowersContract AArch64.abi 2608) := by
-    exact openToBasePw_verified g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV
-  exact verifiedScrubbedAll (api := Proof.Gcm.openToWithPowersApi) { code := _, verified := hv } own
-    (Scrub.openToWithPowersOk _) (openToWithPowersBase_side g.impl.callsOk)
 
 /-- `vg_aes_gcm_store_powers` in the baseline ISA, as emitted: its code, then
 the key and the powers it leaves in vector registers cleared. -/

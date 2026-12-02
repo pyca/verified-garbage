@@ -91,14 +91,6 @@ PMULL is there. -/
 def sealCode (v : Calls) : Prog isa :=
   if v.pmull then Fast.«seal» v.callees else AesGcm.AArch64.«seal» v.callees
 
-/-- `vg_aes_gcm_open`'s code, as `sealCode`. -/
-def openCode (v : Calls) : Prog isa :=
-  if v.pmull then Fast.«open» v.callees else AesGcm.AArch64.«open» v.callees
-
-/-- `vg_aes_gcm_open_to`'s code, as `sealCode`. -/
-def openToCode (v : Calls) : Prog isa :=
-  if v.pmull then Fast.openTo v.callees else openG v.callees true 4
-
 /-- `vg_aes_gcm_open_with_powers`'s code, as `sealPwCode`. -/
 def openPwCode (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   if v.stitch then Stitch.openWithPw v.callees w else Fast.openWithPw v.callees w
@@ -146,16 +138,6 @@ def openWithPowers (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
 /-- `vg_aes_gcm_open_to_with_powers`, calling `w`. -/
 def openToWithPowers (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   scrubAll (v.pwWn + 48) 32 own (withStackArgScratch (v.pwWn + 48) 5 (openToPwCode v w))
-
-/-- `vg_aes_gcm_open_with_powers` of those implementations, as
-`sealWithPowersBase`. -/
-def openWithPowersBase (v : Calls) : Prog isa :=
-  scrubAll 2592 32 own (withStackArgScratch 2592 2 (openCode v))
-
-/-- `vg_aes_gcm_open_to_with_powers` of those implementations, as
-`sealWithPowersBase`. -/
-def openToWithPowersBase (v : Calls) : Prog isa :=
-  scrubAll 2608 32 own (withStackArgScratch 2608 4 (openToCode v))
 
 /-- `vg_aes_gcm_store_powers` in the baseline ISA: `Neon.keyPowers`, then the
 powers and the key it leaves in vector registers cleared. -/

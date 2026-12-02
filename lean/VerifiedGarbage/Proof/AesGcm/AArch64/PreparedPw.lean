@@ -34,6 +34,249 @@ key context widened to the prepared one (`Verified.widenFirst`,
 
 @[expose] public section
 
+/-! ## Code that calls functions by addresses in registers
+
+A generator makes a function's code in two forms: calling the functions `L` names by name, or
+by the addresses in the registers `L` pairs them with (`callDV`). `ViaD` relates the two. -/
+
+namespace VG.Proof.Sha3.AArch64
+
+open VG VG.AArch64 VG.AArch64.Residue VG.Impl.Sha3.AArch64
+
+/-- `ViaD L c c'`: the two forms of a generator's code: `c'` is `c` with calls of the functions
+`L` names made calls by the addresses in the registers `L` pairs them with. -/
+inductive ViaD (L : List (String × VReg)) : Prog isa → Prog isa → Prop
+  | refl {c} : ViaD L c c
+  | seq {a a' b b'} : ViaD L a a' → ViaD L b b' → ViaD L (.seq a b) (.seq a' b')
+  | ite {cd a a' b b'} : ViaD L a a' → ViaD L b b' → ViaD L (.ite cd a b) (.ite cd a' b')
+  | frame {i b b' j} : ViaD L b b' → ViaD L (.frame i b j) (.frame i b' j)
+  | byReg {m v b} : (m, v) ∈ L → ViaD L (.call m b) (callDV v m b)
+
+theorem ViaD.depth {L : List (String × VReg)} {c c' : Prog isa} (h : ViaD L c c') :
+    c'.aarch64Depth = c.aarch64Depth := by
+  induction h with
+  | refl => rfl
+  | seq _ _ iha ihb | ite _ _ iha ihb => simp only [Code.aarch64Depth, iha, ihb]
+  | frame _ ih => simp only [Code.aarch64Depth, ih]
+  | byReg _ => simp only [callDV, Code.aarch64Depth, Nat.zero_max, Nat.max_zero]
+
+theorem ViaD.allInstrs {p : Instr → Bool} (hu : ∀ v, p (.umov .x .x16 v 0) = true) (hb : p (.blr .x16) = true)
+    {L : List (String × VReg)} {c c' : Prog isa} (hv : ViaD L c c') (h : c.allInstrs p = true) :
+    c'.allInstrs p = true := by
+  induction hv with
+  | refl => exact h
+  | seq _ _ iha ihb | ite _ _ iha ihb =>
+    simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
+    exact ⟨iha h.1, ihb h.2⟩
+  | frame _ ih =>
+    simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
+    exact ⟨⟨h.1.1, ih h.1.2⟩, h.2⟩
+  | byReg _ =>
+    simp only [callDV, Code.allInstrs, hu, hb, Bool.true_and, Bool.and_true]
+    exact h
+
+/-- The functions the code calls by their addresses are those `L` names. -/
+theorem ViaD.inames {L : List (String × VReg)} {c c' : Prog isa} (hv : ViaD L c c')
+    (h : AArch64.Scrub.inames c = []) : ∀ m ∈ AArch64.Scrub.inames c', m ∈ L.map (·.1) := by
+  induction hv with
+  | refl => rw [h]; exact fun _ hm => by cases hm
+  | seq _ _ iha ihb | ite _ _ iha ihb =>
+    simp only [AArch64.Scrub.inames, List.append_eq_nil_iff] at h
+    intro m hm
+    simp only [AArch64.Scrub.inames, List.mem_append] at hm
+    exact hm.elim (iha h.1 m) (ihb h.2 m)
+  | frame _ ih => exact ih h
+  | @byReg n v b hk =>
+    intro m hm
+    have hb : AArch64.Scrub.inames b = [] := h
+    simp only [callDV, AArch64.Scrub.inames, hb, List.nil_append, List.append_nil, List.mem_singleton] at hm
+    rw [hm]; exact List.mem_map.mpr ⟨(n, v), hk, rfl⟩
+
+/-- **Two runs of `c` that leak the same are, from the same states to the same states, two runs
+that leak the same of its form that calls the functions `L` names by their registers**, where
+those hold their addresses, on which the states agree. -/
+theorem Exec.toViaD {L : List (String × VReg)} {c c' : Prog isa} (hv : ViaD L c c') :
+    Code.icallFree c = true → (∀ i ∈ instrs c, NoVW L i) →
+    ∀ {s₁ s₂ s₁' s₂' : State} {t : List Leak}, Exec isa c s₁ t s₁' → Exec isa c s₂ t s₂' →
+    DL L s₁ → DL L s₂ → (∀ p ∈ L, s₁.syms p.1 = s₂.syms p.1) →
+    ∃ t', Exec isa c' s₁ t' s₁' ∧ Exec isa c' s₂ t' s₂' := by
+  induction hv with
+  | refl => exact fun _ _ _ _ _ _ _ e₁ e₂ _ _ _ => ⟨_, e₁, e₂⟩
+  | @seq a a' b b' _ _ iha ihb =>
+    intro hc hn s₁ s₂ s₁' s₂' t e₁ e₂ h₁ h₂ hy
+    simp only [Code.icallFree, Bool.and_eq_true] at hc
+    have hna : ∀ i ∈ instrs a, NoVW L i := fun i hi => hn i (List.mem_append_left _ hi)
+    generalize ht : t = t₂ at e₂
+    cases e₁ with
+    | seq a₁ b₁ =>
+    cases e₂ with
+    | seq a₂ b₂ =>
+    obtain rfl := Exec.prefix hc.1 a₁ a₂ ht
+    obtain rfl := List.append_cancel_left ht
+    obtain ⟨u, x₁, x₂⟩ := iha hc.1 hna a₁ a₂ h₁ h₂ hy
+    obtain ⟨w, y₁, y₂⟩ := ihb hc.2 (fun i hi => hn i (List.mem_append_right _ hi)) b₁ b₂ (h₁.exec a₁ hna)
+      (h₂.exec a₂ hna) (syms_exec a₁ a₂ hy)
+    exact ⟨_, Exec.seq x₁ y₁, Exec.seq x₂ y₂⟩
+  | @ite cd a a' b b' _ _ iha ihb =>
+    intro hc hn s₁ s₂ s₁' s₂' t e₁ e₂ h₁ h₂ hy
+    simp only [Code.icallFree, Bool.and_eq_true] at hc
+    generalize ht : t = t₂ at e₂
+    cases e₁ with
+    | iteT c₁ a₁ =>
+      cases e₂ with
+      | iteT c₂ a₂ =>
+        obtain rfl := (List.cons.inj ht).2
+        obtain ⟨u, x₁, x₂⟩ := iha hc.1 (fun i hi => hn i (List.mem_append_left _ hi)) a₁ a₂ h₁ h₂ hy
+        exact ⟨_, Exec.iteT c₁ x₁, Exec.iteT c₂ x₂⟩
+      | iteF _ _ => simp at ht
+    | iteF c₁ a₁ =>
+      cases e₂ with
+      | iteF c₂ a₂ =>
+        obtain rfl := (List.cons.inj ht).2
+        obtain ⟨u, x₁, x₂⟩ := ihb hc.2 (fun i hi => hn i (List.mem_append_right _ hi)) a₁ a₂ h₁ h₂ hy
+        exact ⟨_, Exec.iteF c₁ x₁, Exec.iteF c₂ x₂⟩
+      | iteT _ _ => simp at ht
+  | @frame i b b' j _ ih =>
+    intro hc hn s₁ s₂ s₁' s₂' t e₁ e₂ h₁ h₂ hy
+    simp only [Code.icallFree] at hc
+    generalize ht : t = t₂ at e₂
+    cases e₁ with
+    | frame p₁ a₁ q₁ =>
+    cases e₂ with
+    | frame p₂ a₂ q₂ =>
+    simp only [List.append_assoc] at ht
+    have hA := List.append_inj ht (by simp only [List.length_map]; exact addrs_length _ _ _)
+    obtain rfl := Exec.prefix hc a₁ a₂ hA.2
+    have hB := List.append_cancel_left hA.2
+    obtain ⟨u, x₁, x₂⟩ := ih hc (fun i' hi => hn i' (by simp [instrs, hi])) a₁ a₂ (h₁.push p₁) (h₂.push p₂)
+      (by rw [push_syms p₁, push_syms p₂]; exact hy)
+    have y₂ := Exec.frame p₂ x₂ q₂
+    rw [← hA.1, ← hB] at y₂
+    exact ⟨_, Exec.frame p₁ x₁ q₁, y₂⟩
+  | @byReg m v b hm =>
+    intro hc hn s₁ s₂ s₁' s₂' t e₁ e₂ h₁ h₂ hy
+    generalize ht : t = t₂ at e₂
+    cases e₁ with
+    | call k₁ a₁ r₁ =>
+    cases e₂ with
+    | call k₂ a₂ r₂ =>
+    simp only [List.map_nil, List.nil_append, List.append_nil] at ht
+    subst ht
+    have x₂ := Exec.callByD (h₂ _ hm) k₂ a₂ r₂
+    rw [← hy _ hm] at x₂
+    exact ⟨_, Exec.callByD (h₁ _ hm) k₁ a₁ r₁, x₂⟩
+
+/-- **The form of code verified against `k` that calls the functions `L` names by the registers
+it pairs them with is verified**, against `k` from states where they hold their addresses, for
+runs that agree on them. -/
+theorem Verified.viaD {L : List (String × VReg)} {c c' : Prog isa} {k : Contract isa}
+    (h : Verified target c k) (hv : ViaD L c c') (hc : Code.icallFree c = true)
+    (hn : ∀ i ∈ instrs c, NoVW L i) (hsat : ∃ s, (Contract.dL L k).pre s) :
+    Verified target c' (Contract.dL L k) := by
+  obtain ⟨hok, hct, -⟩ := h
+  refine ⟨fun s ⟨hp, hd⟩ => ?_, fun s₁ s₂ t₁' t₂' s₁' s₂' ⟨hp₁, hd₁⟩ ⟨hp₂, hd₂⟩ ⟨hpub, hy⟩ e₁ e₂ => ?_, hsat⟩
+  · obtain ⟨t, s', e, ha, hq⟩ := hok s hp
+    obtain ⟨t', x, -⟩ := Exec.toViaD hv hc hn e e hd hd (fun _ _ => rfl)
+    exact ⟨t', s', x, ha, hq⟩
+  · obtain ⟨t, s', e, -⟩ := hok _ hp₁
+    obtain ⟨u, v', f, -⟩ := hok _ hp₂
+    obtain rfl := hct _ _ _ _ _ _ hp₁ hp₂ hpub e f
+    obtain ⟨t', x₁, x₂⟩ := Exec.toViaD hv hc hn e f hd₁ hd₂ hy
+    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
+
+open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
+/-- **A function as emitted that calls the functions `L` names by the registers it pairs them
+with**: the form `F'` of its code `F` that does so, called by `entryDS` with their addresses
+there, then its cleanup (`scrubAllC`), from what `F` meets (`hF`) and what the cleanup needs of
+it (`hs`). The registers are distinct and among v8–v15, which `F` writes none of. -/
+theorem verifiedScrubbed_entryDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {p₀ : String × VReg} {L' : List (String × VReg)} {core : String} {F F' : Prog isa} {W w k rb : Nat}
+    (hk : nStack sig = k) (hw : W + frameDS k (p₀ :: L').length = w)
+    (hF : Verified target F (sig.contract abi pre post wa W leak)) (hv : ViaD (p₀ :: L') F F')
+    (hs : scrubSide F W rb ⟨allGprs, allVecs, []⟩ [] = true)
+    (hok : ScrubAllOk (sig.contract abi pre post wa w leak) w rb)
+    (hn : ((p₀ :: L').map (·.2)).Nodup) (hhi : ∀ p ∈ p₀ :: L', p.2 ∈ hiVecs)
+    (hW : 0 < W ∧ w < 4096 ∧ w % 16 = 0) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
+    (hl : Sig.noLists sig.params = true)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hsat : ∃ s, (sig.contract abi pre post wa w leak).pre s) (hleak : Sig.LeakLocal abi.ptrBits sig leak) :
+    VerifiedScrubbed target
+      (scrubAllC w rb (Clear.of (entryDS (p₀ :: L') core k F')) (entryDS (p₀ :: L') core k F'))
+      (sig.contract (abi.withFns ((p₀ :: L').map (·.1))) pre post wa w leak) rb := by
+  subst hk hw
+  obtain ⟨hic, -⟩ := of_side hs hW.1
+  have hf : 16 * F.aarch64Depth ≤ W ∧ F.allInstrs (fun i => !i.writesDit) = true := by
+    have h := hs
+    simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW.1, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at h
+    refine ⟨h.1.1.1.1.1.2, ?_⟩
+    have h' := h.1.2
+    rw [Code.allInstrs_eq, List.all_eq_true] at h' ⊢
+    intro i hi
+    have := h' i hi
+    rw [sideI_eq, Bool.and_eq_true, Bool.and_eq_true] at this
+    exact this.1.1
+  have hin : inames F = [] := by
+    have h := hs
+    simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW.1, ↓reduceIte, Bool.and_eq_true] at h
+    have ht := h.1.1.1.1.2
+    simp only [tablesCall, tableFns, List.all_eq_true] at ht
+    cases hn : inames F with
+    | nil => rfl
+    | cons f fs => exact absurd (ht f (by simp [hn])) (by simp)
+  have hD := Verified.viaD hF hv hic (fun i hi p hp => noHi_of_side hs i hi p.2 (hhi p hp))
+    (Contract.dL_sat_of hn hF.2.2)
+  have hE := Verified.entryDS (name := core) hD hn hl (by omega) (by rw [hv.depth]; exact hf.1)
+    hpre hpost hpostR (hsat) hleak
+  have h16 := frameDS_mod16 (nStack sig) (p₀ :: L').length
+  have hdc : 16 * (entryDS (p₀ :: L') core (nStack sig) F').aarch64Depth ≤
+      W + frameDS (nStack sig) (p₀ :: L').length := by
+    simp only [entryDS, Code.aarch64Depth, hv.depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero]
+    rw [Nat.mul_add, Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h16)]
+    exact Nat.add_le_add_right hf.1 _
+  have ha : (entryDS (p₀ :: L') core (nStack sig) F').allInstrs (fun i => !i.writesDit) = true := by
+    have h := hv.allInstrs (p := fun i => !i.writesDit) (fun _ => rfl) rfl hf.2
+    rw [Code.allInstrs_eq, List.all_eq_true] at h ⊢
+    have hLL : ∀ p ∈ p₀ :: L', p.2 ∈ (p₀ :: L').map (·.2) := fun p hp => List.mem_map_of_mem hp
+    have hd : ∀ {i : Instr}, sideI (RegSet.ofList (keptG (clearDL (p₀ :: L'))))
+        (RegSet.ofList (keptV (clearDL (p₀ :: L')))) i = true → (!i.writesDit) = true := fun hi => by
+      rw [sideI_eq, Bool.and_eq_true, Bool.and_eq_true] at hi
+      exact hi.1.1
+    intro i hi
+    simp only [entryDS, enterDS, leaveDS, instrs, List.mem_cons, List.mem_append, List.not_mem_nil,
+      or_false, List.cons_append, or_assoc] at hi
+    rcases hi with rfl | rfl | hi | rfl | hi | hi | hi | rfl | rfl
+    · rfl
+    · rfl
+    · obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
+      simp only [Impl.StackScratch.AArch64.copyArg, List.mem_cons, List.not_mem_nil, or_false] at hj
+      rcases hj with rfl | rfl <;> rfl
+    · rfl
+    · exact hd (sideI_saveRegs _ 0 _ hLL i hi)
+    · exact h i hi
+    · exact hd (sideI_restoreRegs _ 0 _ hLL i hi)
+    · rfl
+    · rfl
+  exact ⟨Verified.scrubAllC (Clear.of_wf _) hE ⟨by omega, hW.2⟩ hrb (scrubAllOk_withFnsL hok),
+    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hE ⟨by omega, hW.2⟩ hok.sp hdc (Code.all_of_allInstrs ha)
+      (fun s₁ s₂ hp m hm => (pub_fnsL hp).2 m (hv.inames hin m (by
+        simpa only [entryDS, AArch64.Scrub.inames, List.nil_append, List.append_nil] using hm))) hrb,
+    fun ty _ h => by cases ty <;> cases h⟩
+
+end VG.Proof.Sha3.AArch64
+
 namespace VG.Proof.AesGcm.AArch64.PreparedPw
 
 open VG VG.AArch64 VG.AArch64.Scrub VG.Impl.Scrub.AArch64 VG.Impl.StackScratch.AArch64
@@ -81,6 +324,61 @@ abbrev sigO (rest : List (String × Param)) (ret : Option IntTy) : Sig :=
 
 section
 variable {rest : List (String × Param)} {ret : Option IntTy}
+
+/-- The code on the prepared key context, from its code with the powers: the key context
+widened, then passed the powers at `ctx + 256`. -/
+theorem verified_prepared {F : Prog isa} {W bytes : Nat}
+    {preI : Curry ((sigI rest ret).words abi.ptrBits) (Mem → Prop)}
+    {postI : (sigI rest ret).Post abi.ptrBits}
+    {leakI : Option (Curry ((sigI rest ret).words abi.ptrBits) (Mem → List Nat))}
+    {preM : Curry (((sigO rest ret).withRo "pw" .u64 16).words abi.ptrBits) (Mem → Prop)}
+    {preO : Curry ((sigO rest ret).words abi.ptrBits) (Mem → Prop)}
+    {postO : (sigO rest ret).Post abi.ptrBits}
+    {leakO : Option (Curry ((sigO rest ret).words abi.ptrBits) (Mem → List Nat))}
+    (hF : Verified target F ((sigI rest ret).contract abi preI postI true W leakI))
+    (hk : 8 ≤ ((sigO rest ret).words abi.ptrBits).length) (hl : Sig.noLists rest = true)
+    (hlO : Sig.noLists (sigO rest ret).params = true)
+    (hb : PtrFits (nStack (sigO rest ret)) bytes 256)
+    (h0 : FirstPubAddr (sigO rest ret))
+    (hpw : PtrInBuf (sigO rest ret) .u64 16 256)
+    (hpM : ∀ vs m, vs.length = ((sigI rest ret).words abi.ptrBits).length →
+      Curry.apply _ preM vs m → Curry.apply _ preI vs m)
+    (hpre : ∀ vs m₁ m₂, vs.length = ((sigO rest ret).words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs (sigO rest ret).params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply _ preO vs m₁ →
+      Curry.apply _ preM (vs ++ [vs.headD 0 + BitVec.ofNat 64 256]) m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = ((sigO rest ret).words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs (sigO rest ret).params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (((sigO rest ret).withRo "pw" .u64 16).words abi.ptrBits) postI
+        (vs ++ [vs.headD 0 + BitVec.ofNat 64 256]) m₂ m' r →
+      Curry.apply _ postO vs m₁ m' r)
+    (hpostOut : ∀ vs mm m₁ m₂ r, vs.length = ((sigO rest ret).words abi.ptrBits).length →
+      Curry.apply _ preO vs mm →
+      (∀ b ∈ Sig.bufs (sigO rest ret).params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply _ postO vs mm m₁ r → Curry.apply _ postO vs mm m₂ r)
+    (hleak : ∀ vs₁ vs₂ m₁ m₂ m₁' m₂', vs₁.length = ((sigO rest ret).words abi.ptrBits).length →
+      vs₂.length = ((sigO rest ret).words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs (sigO rest ret).params vs₁, ∀ a, b.1.Contains a 1 → m₁' a = m₁ a) →
+      (∀ b ∈ Sig.bufs (sigO rest ret).params vs₂, ∀ a, b.1.Contains a 1 → m₂' a = m₂ a) →
+      leakAgree leakO vs₁ m₁ vs₂ m₂ →
+      leakAgree (ws := ((sigO rest ret).withRo "pw" .u64 16).words abi.ptrBits) leakI
+        (vs₁ ++ [vs₁.headD 0 + BitVec.ofNat 64 256]) m₁'
+        (vs₂ ++ [vs₂.headD 0 + BitVec.ofNat 64 256]) m₂')
+    (hsat : ∃ s, ((sigO rest ret).contract abi preO postO true (W + bytes) leakO).pre s) :
+    Verified target (withPtrArg bytes (nStack (sigO rest ret)) .x0 256 F)
+      ((sigO rest ret).contract abi preO postO true (W + bytes) leakO) := by
+  have hA : ArgsOk (sigO rest ret) := let ⟨_, hs⟩ := hsat; argsOk_of_pre hs
+  have hsatM : ∃ s, (((sigO rest ret).withRo "pw" .u64 16).contract abi preM postI true W leakI).pre s :=
+    let ⟨s, hs⟩ := hsat
+    ⟨_, narrowP_pre (post' := postI) (leak' := leakI) hA hk hb hpw hpre hs hlO⟩
+  have hk' : 8 ≤ ((sigI rest ret).words abi.ptrBits).length := by
+    have e : ((sigI rest ret).words abi.ptrBits).length =
+        (((sigO rest ret).withRo "pw" .u64 16).words abi.ptrBits).length := rfl
+    rw [e, Sig.words_withRo, List.length_append]
+    omega
+  have hl' : Sig.noLists (rest ++ [pwP]) = true := Sig.noLists_withRo (sig := { params := rest }) "pw" .u64 16 hl
+  exact Verified.ptrArg (Verified.widenFirst (n := 32) (n' := 49) (by decide) hk' hl' hF hpM hsatM)
+    hk hb hpw h0 hpre hpost hpostOut hleak hsat hlO
 
 /-- The function on the prepared key context, from its function with the
 powers: the key context widened, then passed the powers at `ctx + 256`. -/
@@ -423,10 +721,10 @@ theorem openPSat_ctx : Spec.Gcm.PreparedRepr openPSat.mem 0x1000 .narrow := by
   · obtain rfl : 8 = n := Option.some.inj hn
     exact hc
 
-theorem openPSat_pre {S : Nat} (hS : S = 832 ∨ S = 1088 ∨ S = 2624) :
+theorem openPSat_pre {S : Nat} (hS : S = 832 ∨ S = 1088 ∨ S = 2624 ∨ S = 2656) :
     (openO.contract abi (Spec.Gcm.openPreparedPre abi.ptrBits .narrow) (Spec.Gcm.openPost abi.ptrBits) true S
       (some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))).pre openPSat := by
-  rcases hS with rfl | rfl | rfl <;>
+  rcases hS with rfl | rfl | rfl | rfl <;>
   · sig_pre [openRest, Spec.Gcm.openSig, Spec.Gcm.openPreparedPre, Spec.Gcm.openPost,
       Spec.Gcm.openPreparedLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
       List.getD, List.range, List.range.loop, List.cons_append, List.nil_append, openPSat, stackArg,
@@ -519,7 +817,7 @@ theorem openPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openPrepared g.calls w.fn)
       (Spec.Gcm.openPreparedContract AArch64.abi (g.calls.pwWn + 32 + 32) .narrow) 32 := by
   obtain ⟨hic, hd⟩ := of_scrubSide (Scrubbed.openWithPowers_side g.impl.callsOk w) (by omega)
-  have hS : g.calls.pwWn + 32 + 32 = 832 ∨ g.calls.pwWn + 32 + 32 = 1088 ∨ g.calls.pwWn + 32 + 32 = 2624 := by
+  have hS : g.calls.pwWn + 32 + 32 = 832 ∨ g.calls.pwWn + 32 + 32 = 1088 ∨ g.calls.pwWn + 32 + 32 = 2624 ∨ g.calls.pwWn + 32 + 32 = 2656 := by
     rcases Scrubbed.pw_cases g.impl.callsOk with ⟨-, h | h⟩ | ⟨-, h | h⟩ <;>
       (rw [show g.calls.pwWn = g.impl.calls.pwWn from rfl, h]; decide)
   exact scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
@@ -528,18 +826,125 @@ theorem openPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
     ⟨_, openPSat_pre hS⟩
 
+/-- A prepared context of AArch64's layout, in memories that agree on it. -/
+theorem prepared_local {m₁ m₂ : Mem} {p : Addr} (h : SealBuffers.Agree m₁ m₂ p 392)
+    (hr : Spec.Gcm.PreparedRepr m₁ p .narrow) : Spec.Gcm.PreparedRepr m₂ p .narrow := by
+  obtain ⟨pw, hc⟩ := prepared_powers h hr
+  refine ⟨fun _ => preparedPowers8Repr_iff.mpr pw, fun h16 => ?_, fun h48 => ?_, fun n hn => ?_⟩
+  · rw [hc] at h16; omega
+  · rw [hc] at h48; omega
+  · cases hn; exact hc
+
+theorem openP_pre_local : ∀ vs m₁ m₂, vs.length = (openO.words abi.ptrBits).length →
+    (∀ b ∈ Sig.bufs openO.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openO.words abi.ptrBits) (Spec.Gcm.openPreparedPre abi.ptrBits .narrow) vs m₁ →
+    Curry.apply (openO.words abi.ptrBits) (Spec.Gcm.openPreparedPre abi.ptrBits .narrow) vs m₂ := by
+  intro vs m₁ m₂ hl hb h
+  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [Spec.Gcm.openSig, Sig.words, Param.words] at hl
+  simp only [openRest, Spec.Gcm.openSig, Sig.bufs, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  exact ⟨h.1, prepared_local hb.1 h.2⟩
+
+theorem openP_post_local : ∀ vs m₁ m₂ m' r, vs.length = (openO.words abi.ptrBits).length →
+    (∀ b ∈ Sig.bufs openO.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openO.words abi.ptrBits) (Spec.Gcm.openPost abi.ptrBits) vs m₁ m' r →
+    Curry.apply (openO.words abi.ptrBits) (Spec.Gcm.openPost abi.ptrBits) vs m₂ m' r := by
+  intro vs m₁ m₂ m' r hl hb h
+  replace hb := fun b hb' a ha => (hb b hb' a ha).symm
+  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [Spec.Gcm.openSig, Sig.words, Param.words] at hl
+  simp only [openRest, Spec.Gcm.openSig, Sig.bufs, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  exact openPost_local (fun a ha => hb.1 a (Region.sub_prefix (by decide) a ha))
+    hb.2.1 hb.2.2.1 hb.2.2.2.1 hb.2.2.2.2 h
+
+theorem openP_leak_local : Sig.LeakLocal abi.ptrBits openO (some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow)) := by
+  intro vs m₁ m₂ hl hb
+  have k := AesGcm.openLeak_local abi.ptrBits vs m₁ m₂ hl (agree_narrowFirst (n := 32) (n' := 49) (by decide) hb)
+  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [Spec.Gcm.openSig, Sig.words, Param.words] at hl
+  simp only [openRest, Spec.Gcm.openSig, Sig.bufs, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  refine congrArg₂ List.cons ?_ k
+  show Spec.Gcm.flagLeak m₁ a1 .narrow = Spec.Gcm.flagLeak m₂ a1 .narrow
+  simp only [Spec.Gcm.flagLeak, powerCount_congr (p := a1) hb.1]
+
+section
+open VG.Proof.Sha3.AArch64 VG.Impl.AesGcm.AArch64 VG.Impl.AesGcm.AArch64.Prepare
+variable {c : Callees} {L : List (String × VReg)}
+
+theorem ctrCall_via (h : c.ctrVia = false) (hm : (c.ctr.name, .v8) ∈ L) : ViaD L (ctrCall c) (ctrCall c.byD) := by
+  rw [ctrCall, h]; exact .byReg hm
+
+theorem ctrCallTo_via (h : c.ctrVia = false) (hm : (c.ctrTo.name, .v9) ∈ L) :
+    ViaD L (ctrCallG c true) (ctrCallG c.byD true) := by
+  rw [ctrCallG, h]; exact .byReg hm
+
+theorem finBody_via (h : c.ctrVia = false) (hm : (c.ctr.name, .v8) ∈ L) (o : Nat) :
+    ViaD L (finBody c o) (finBody c.byD o) :=
+  .seq .refl (.seq .refl (.seq .refl (.seq .refl (ctrCall_via h hm))))
+
+theorem cryptAlG_via (h : c.ctrVia = false) (hm : (c.ctr.name, .v8) ∈ L) (hm' : (c.ctrTo.name, .v9) ∈ L) :
+    ViaD L (cryptAlG c true) (cryptAlG c.byD true) :=
+  .seq .refl (.seq (ctrCallTo_via h hm') (.seq .refl (.seq (ctrCall_via h hm) .refl)))
+
+theorem openMain_via (h : c.ctrVia = false) (hm : (c.ctr.name, .v8) ∈ L) : ViaD L (openMain c) (openMain c.byD) :=
+  .seq .refl (.seq .refl (.seq .refl (.seq .refl (.seq .refl (.seq (finBody_via h hm _) (.seq .refl (.seq .refl
+    (.seq .refl (.seq (.ite .refl (.seq .refl
+      (.seq .refl (.seq (ctrCall_via h hm) (.seq .refl (.seq (ctrCall_via h hm) .refl)))))) .refl)))))))))
+
+theorem openMainG_via (h : c.ctrVia = false) (hm : (c.ctr.name, .v8) ∈ L) (hm' : (c.ctrTo.name, .v9) ∈ L) :
+    ViaD L (openMainG c true) (openMainG c.byD true) :=
+  .seq .refl (.seq .refl (.seq .refl (.seq .refl (.seq .refl (.seq (finBody_via h hm _) (.seq .refl (.seq .refl
+    (.seq .refl (.seq (.ite .refl (.seq .refl (cryptAlG_via h hm hm'))) .refl)))))))))
+
+theorem openBase_via (h : c.ctrVia = false) : ViaD [(c.ctr.name, .v8)] (openBase c) (openBase c.byD) :=
+  .frame (.seq .refl (.frame (.seq .refl (.seq .refl (.seq .refl (.seq (.ite .refl
+    (.seq .refl (openMain_via h (by simp)))) .refl))))))
+
+theorem openToBase_via (h : c.ctrVia = false) :
+    ViaD [(c.ctr.name, .v8), (c.ctrTo.name, .v9)] (openToBase c) (openToBase c.byD) :=
+  .frame (.seq .refl (.frame (.seq .refl (.seq .refl (.seq .refl (.seq (.ite .refl
+    (.seq .refl (openMainG_via h (by simp) (by simp)))) .refl))))))
+
+open VG.Proof.AesGcm.AArch64.Scrubbed in
+theorem openBase_side {c : Calls} (hc : CallsOk c) : scrubSide (openBase c.callees) 2624 32 Fn.own [] = true :=
+  side_of_holes hc fnOk_nil (openBase holes)
+
+open VG.Proof.AesGcm.AArch64.Scrubbed in
+theorem openToBase_side {c : Calls} (hc : CallsOk c) : scrubSide (openToBase c.callees) 2656 32 Fn.own [] = true :=
+  side_of_holes hc fnOk_nil (openToBase holes)
+
+end
+
 open VG.Proof.AesGcm.AArch64 in
+/-- The code of `vg_aes_gcm_open_prepared` of implementations without code that reads the powers. -/
+theorem openBase_verified (v : GcmImpl) :
+    Verified AArch64.target (Impl.AesGcm.AArch64.Prepare.openBase v.callees)
+      (Spec.Gcm.openPreparedContract AArch64.abi 2624 .narrow) :=
+  verified_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
+    (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
+    (openBasePw_verified v) (by decide) (by decide) (by decide) (by decide) (by decide)
+    open_pw openPreM_imp open_hpre open_hpost open_hpostOut open_hleak ⟨_, openPSat_pre (.inr (.inr (.inl rfl)))⟩
+
+open VG.Proof.AesGcm.AArch64 VG.Proof.Sha3.AArch64 in
 /-- `vg_aes_gcm_open_prepared` of implementations without code that reads the
 powers, as emitted, cleanup included. -/
 theorem openPreparedBase_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openPreparedBase g.calls)
-      (Spec.Gcm.openPreparedContract AArch64.abi (2592 + 32) .narrow) 32 := by
-  obtain ⟨hic, hd⟩ := of_scrubSide (Scrubbed.openWithPowersBase_side g.impl.callsOk) (by omega)
-  exact scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
-    (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
-    (openWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd (by decide)
-    (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
-    ⟨_, openPSat_pre (.inr (.inr rfl))⟩
+      (Spec.Gcm.openPreparedContract (AArch64.abi.withFns [g.calls.ctr.name]) 2656 .narrow) 32 := by
+  obtain hv : Verified AArch64.target (Impl.AesGcm.AArch64.Prepare.openBase g.calls.callees)
+      (Spec.Gcm.openPreparedContract AArch64.abi 2624 .narrow) := openBase_verified g.impl
+  obtain hvia := openBase_via (c := g.calls.callees) rfl
+  obtain hs := openBase_side g.impl.callsOk
+  exact verifiedScrubbed_entryDS (sig := openO) (pre := Spec.Gcm.openPreparedPre abi.ptrBits .narrow)
+    (post := Spec.Gcm.openPost abi.ptrBits) (wa := true) (leak := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
+    (p₀ := (g.calls.ctr.name, .v8)) (L' := []) (W := 2624) (w := 2656) (k := 2)
+    (by decide) (by simp only [List.length_cons, List.length_nil]; rfl) hv hvia hs (AArch64.Scrub.scrubAllOk_args_pre_any open_hpostOut)
+    (by simp only [List.map_cons, List.map_nil]; decide) (by simp [hiVecs]) (by decide) (by decide) (by decide)
+    openP_pre_local openP_post_local (fun vs m m₁ m₂ x hl _ hp hb h => open_hpostOut vs m m₁ m₂ x hl hp hb h)
+    ⟨_, openPSat_pre (.inr (.inr (.inr rfl)))⟩ openP_leak_local
 
 /-! ## `open_to`'s contracts -/
 
@@ -665,10 +1070,10 @@ def openToPSat : State where
   rd := [⟨0x1000, 392⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x4000, 0⟩, ⟨0, 0⟩, ⟨0x8000, 32⟩]
   wr := [⟨0, 0⟩]
 
-theorem openToPSat_pre {S : Nat} (hS : S = 864 ∨ S = 1120 ∨ S = 2656) :
+theorem openToPSat_pre {S : Nat} (hS : S = 864 ∨ S = 1120 ∨ S = 2656 ∨ S = 2720) :
     (openToO.contract abi (Spec.Gcm.openToPreparedPre abi.ptrBits .narrow) (Spec.Gcm.openToPost abi.ptrBits) true S
       (some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))).pre openToPSat := by
-  rcases hS with rfl | rfl | rfl <;>
+  rcases hS with rfl | rfl | rfl | rfl <;>
   · sig_pre [openToRest, Spec.Gcm.openToSig, Spec.Gcm.openToPreparedPre, Spec.Gcm.openToPost,
       Spec.Gcm.openToPreparedLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
       List.getD, List.range, List.range.loop, List.cons_append, List.nil_append, openToPSat, stackArg,
@@ -686,7 +1091,7 @@ theorem openToPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openToPrepared g.calls w.fn)
       (Spec.Gcm.openToPreparedContract AArch64.abi (g.calls.pwWn + 48 + 48) .narrow) 32 := by
   obtain ⟨hic, hd⟩ := of_scrubSide (Scrubbed.openToWithPowers_side g.impl.callsOk w) (by omega)
-  have hS : g.calls.pwWn + 48 + 48 = 864 ∨ g.calls.pwWn + 48 + 48 = 1120 ∨ g.calls.pwWn + 48 + 48 = 2656 := by
+  have hS : g.calls.pwWn + 48 + 48 = 864 ∨ g.calls.pwWn + 48 + 48 = 1120 ∨ g.calls.pwWn + 48 + 48 = 2656 ∨ g.calls.pwWn + 48 + 48 = 2720 := by
     rcases Scrubbed.pw_cases g.impl.callsOk with ⟨-, h | h⟩ | ⟨-, h | h⟩ <;>
       (rw [show g.calls.pwWn = g.impl.calls.pwWn from rfl, h]; decide)
   exact scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
@@ -696,19 +1101,70 @@ theorem openToPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
     openTo_hpost openTo_hpostOut openTo_hleak ⟨_, openToPSat_pre hS⟩
 
+theorem openToP_pre_local : ∀ vs m₁ m₂, vs.length = (openToO.words abi.ptrBits).length →
+    (∀ b ∈ Sig.bufs openToO.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openToO.words abi.ptrBits) (Spec.Gcm.openToPreparedPre abi.ptrBits .narrow) vs m₁ →
+    Curry.apply (openToO.words abi.ptrBits) (Spec.Gcm.openToPreparedPre abi.ptrBits .narrow) vs m₂ := by
+  intro vs m₁ m₂ hl hb h
+  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, _ | ⟨a12, _ | ⟨a13, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [Spec.Gcm.openToSig, Sig.words, Param.words] at hl
+  simp only [openToRest, Spec.Gcm.openToSig, Sig.bufs, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  exact ⟨h.1, h.2.1, prepared_local hb.1 h.2.2⟩
+
+theorem openToP_post_local : ∀ vs m₁ m₂ m' r, vs.length = (openToO.words abi.ptrBits).length →
+    (∀ b ∈ Sig.bufs openToO.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openToO.words abi.ptrBits) (Spec.Gcm.openToPost abi.ptrBits) vs m₁ m' r →
+    Curry.apply (openToO.words abi.ptrBits) (Spec.Gcm.openToPost abi.ptrBits) vs m₂ m' r := by
+  intro vs m₁ m₂ m' r hl hb h
+  replace hb := fun b hb' a ha => (hb b hb' a ha).symm
+  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, _ | ⟨a12, _ | ⟨a13, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [Spec.Gcm.openToSig, Sig.words, Param.words] at hl
+  simp only [openToRest, Spec.Gcm.openToSig, Sig.bufs, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  exact openToPost_local (dl := 0) (fun a ha => hb.1 a (Region.sub_prefix (by decide) a ha))
+    hb.2.1 hb.2.2.1 hb.2.2.2.1 hb.2.2.2.2.2 h
+
+theorem openToP_leak_local : Sig.LeakLocal abi.ptrBits openToO (some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow)) := by
+  intro vs m₁ m₂ hl hb
+  have k := AesGcm.openToLeakBase_local abi.ptrBits vs m₁ m₂ hl (agree_narrowFirst (n := 32) (n' := 49) (by decide) hb)
+  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, _ | ⟨a12, _ | ⟨a13, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [Spec.Gcm.openToSig, Sig.words, Param.words] at hl
+  simp only [openToRest, Spec.Gcm.openToSig, Sig.bufs, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  refine congrArg₂ List.cons ?_ k
+  show Spec.Gcm.flagLeak m₁ a1 .narrow = Spec.Gcm.flagLeak m₂ a1 .narrow
+  simp only [Spec.Gcm.flagLeak, powerCount_congr (p := a1) hb.1]
+
 open VG.Proof.AesGcm.AArch64 in
+/-- The code of `vg_aes_gcm_open_to_prepared` of implementations without code that reads the powers. -/
+theorem openToBase_verified (v : GcmImpl) :
+    Verified AArch64.target (Impl.AesGcm.AArch64.Prepare.openToBase v.callees)
+      (Spec.Gcm.openToPreparedContract AArch64.abi 2656 .narrow) :=
+  verified_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
+    (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
+    (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
+    (openToBasePw_verified v) (by decide) (by decide) (by decide) (by decide) (by decide)
+    pw_first openToPreM_imp openTo_hpre openTo_hpost openTo_hpostOut openTo_hleak
+    ⟨_, openToPSat_pre (.inr (.inr (.inl rfl)))⟩
+
+open VG.Proof.AesGcm.AArch64 VG.Proof.Sha3.AArch64 in
 /-- `vg_aes_gcm_open_to_prepared` of implementations without code that reads
 the powers, as emitted, cleanup included. -/
 theorem openToPreparedBase_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openToPreparedBase g.calls)
-      (Spec.Gcm.openToPreparedContract AArch64.abi (2608 + 48) .narrow) 32 := by
-  obtain ⟨hic, hd⟩ := of_scrubSide (Scrubbed.openToWithPowersBase_side g.impl.callsOk) (by omega)
-  exact scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
-    (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
-    (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
-    (openToWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd (by decide)
-    (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
-    openTo_hpost openTo_hpostOut openTo_hleak ⟨_, openToPSat_pre (.inr (.inr rfl))⟩
+      (Spec.Gcm.openToPreparedContract (AArch64.abi.withFns [g.calls.ctr.name, g.calls.ctrTo.name]) 2720 .narrow) 32 := by
+  obtain hv : Verified AArch64.target (Impl.AesGcm.AArch64.Prepare.openToBase g.calls.callees)
+      (Spec.Gcm.openToPreparedContract AArch64.abi 2656 .narrow) := openToBase_verified g.impl
+  obtain hvia := openToBase_via (c := g.calls.callees) rfl
+  obtain hs := openToBase_side g.impl.callsOk
+  exact verifiedScrubbed_entryDS (sig := openToO) (pre := Spec.Gcm.openToPreparedPre abi.ptrBits .narrow)
+    (post := Spec.Gcm.openToPost abi.ptrBits) (wa := true) (leak := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
+    (p₀ := (g.calls.ctr.name, .v8)) (L' := [(g.calls.ctrTo.name, .v9)]) (W := 2656) (w := 2720) (k := 4)
+    (by decide) (by simp only [List.length_cons, List.length_nil]; rfl) hv hvia hs (AArch64.Scrub.scrubAllOk_args_pre_any openTo_hpostOut)
+    (by simp only [List.map_cons, List.map_nil]; decide) (by simp [hiVecs]) (by decide) (by decide) (by decide)
+    openToP_pre_local openToP_post_local (fun vs m m₁ m₂ x hl _ hp hb h => openTo_hpostOut vs m m₁ m₂ x hl hp hb h)
+    ⟨_, openToPSat_pre (.inr (.inr (.inr rfl)))⟩ openToP_leak_local
 
 /-! ## `vg_aes_gcm_seal_contiguous_prepared` -/
 

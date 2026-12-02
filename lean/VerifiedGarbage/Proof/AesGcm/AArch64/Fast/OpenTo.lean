@@ -53,12 +53,10 @@ constant time (`openToWithE_ct`) are those of `open`'s path, generic over
 `to` (`openRunWithG_postE`, `openRunWithG_relX`), and of `open_to`'s entry,
 branch on the tag length and other path (`OpenToOne.lean`).
 
-`Fast.openTo` (`vg_ghash` hashing the whole blocks) and
-`Fast.openToWithPw` (`vg_ghash_with_powers`, `pw` the stack argument 4) are
-`Verified` against `open_to`'s contracts with the working space as an
-argument, and so in a frame of 2608 bytes; `openToCode` chooses the first
-for the implementations with PMULL (`openToPwCode`, `Stitch/Instances.lean`,
-the second for those without the interleaved loops).
+`Fast.openToWithPw` (`vg_ghash_with_powers`, `pw` the stack argument 4) is
+`Verified` against `open_to`'s contract with the working space as an
+argument, and so in a frame of 2608 bytes (`openToPwCode`,
+`Stitch/Instances.lean`, chooses it without the interleaved loops).
 -/
 
 @[expose] public section
@@ -198,7 +196,7 @@ theorem openToWithE_ct {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) {
       (fun o' hT hok _ => openMainG_post v true o' hT hok)
       fun p₁' p₂' rt₁ rt₂ hok _ _ => openMainG_rel v true p₁' p₂' rt₁ rt₂ hok hb
 
-/-! ## `Fast.openTo`: hashing with `vg_ghash` -/
+/-! ## The registers and the frames -/
 
 theorem fastOpenToWithE_keepsV (v : GcmImpl) {w : Nat} (hw : w = 4 ∨ w = 5) {cl : Prog isa}
     (hcl : cl.allInstrs keepsV = true) :
@@ -228,49 +226,6 @@ theorem fastOpenToWithE_depth0 (v : GcmImpl) {w : Nat} (hw : w = 4 ∨ w = 5) {c
     crSeg2, crTail, ctrCall, ghCall, absorb, absSeg1, absTail, minK, copy, copyB, Impl.AesGcm.AArch64.xor,
     padSeg, flush, lens, GcmImpl.callees, Bool.cond_true, Code.aarch64Depth, depth_of_noFrames v.ctr.noFrames,
     depth_of_noFrames v.ctr.toNoFrames, depth_of_noFrames v.gh.noFrames, hcl] <;> decide
-
-section
-variable (v : GcmImpl) (hMK : MulKey)
-include hMK
-
-theorem fastOpenTo_correct {Wn : Nat} (s : State) (hs : (openToAArch64 Wn).pre s) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    ∃ t s', Exec isa (Impl.AesGcm.AArch64.Fast.openTo v.callees) s t s' ∧ abiPreserved s s' ∧
-      (openToAArch64 Wn).post s s' :=
-  WP.withPreservedV (openToWithE_wp (w := 4) _ v hMK (.inl rfl) hs
-      fun _ _ _ _ _ hc _ _ _ _ _ _ => gh_call v.gh hc)
-    (fastOpenToWithE_keepsV v (.inl rfl) (by simp only [Code.allInstrs, GcmImpl.callees, v.gh.keepsV]))
-
-theorem fastOpenTo_ct {Wn : Nat} (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    ConstantTime isa (openToAArch64 Wn).pre (openToAArch64 Wn).pub (Impl.AesGcm.AArch64.Fast.openTo v.callees) :=
-  openToWithE_ct (w := 4) v _ hMK (.inl rfl) (extra := fun _ => []) (extraW := fun _ => []) (fun _ h => h)
-    (fun _ hc _ _ _ _ _ _ => gh_call v.gh hc)
-    fun _ _ _ c₁ c₂ _ _ sp₁ sp₂ _ _ _ _ _ _ => rel_gh v.gh c₁ c₂ (sp₁.trans sp₂.symm)
-
-theorem fastOpenTo_verified :
-    Verified AArch64.target (Impl.AesGcm.AArch64.Fast.openTo v.callees)
-      (Proof.AesGcm.openToScratchContract AArch64.abi) :=
-  Verified.of_correct (fastOpenTo_correct (Wn := 2560) v hMK) (fastOpenTo_ct (Wn := 2560) v hMK) (by
-    sig_implies [Proof.AesGcm.openToScratchContract, Proof.AesGcm.openToScratchSig, Spec.Gcm.openToPre,
-      Proof.AesGcm.openToRoundsPost, Spec.Gcm.openToLeak, openToAArch64, openToPreXW, List.append_nil, onePub,
-      openToRes, openToPostOf, openToLeakOf, args, rounds, AArch64.abi, AArch64.argRegs, AArch64.stackArg,
-      AArch64.stackArgAddr, List.getD, List.range, List.range.loop]
-      [openToSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using openToSat)
-
-/-- `Fast.openTo` in a frame of 2608 bytes holding its working space and
-copies of its four other stack arguments. -/
-theorem fastOpenTo_framed :
-    Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackArgScratch 2608 4 (Impl.AesGcm.AArch64.Fast.openTo v.callees))
-      (Proof.AesGcm.openToRoundsContract AArch64.abi 2608) :=
-  AArch64.Verified.stackArgScratch (sig := Spec.Gcm.openToSig) (nm := "work") (e := .u64)
-    (n := 320) (pre := Spec.Gcm.openToPre AArch64.abi.ptrBits)
-    (post := Proof.AesGcm.openToRoundsPost AArch64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 2608)
-    (leak := some (Spec.Gcm.openToLeak AArch64.abi.ptrBits))
-    (fastOpenTo_verified v hMK) (by decide) (by decide) (Proof.AesGcm.openToPre_local _)
-    (Proof.AesGcm.openToRoundsPostBase_local _)
-    (Proof.AesGcm.openToPostOut_local _) openToFrameSat_pre (hleak := Proof.AesGcm.openToLeakBase_local _)
-
-end
 
 /-! ## `Fast.openToWithPw`: with the powers in their own buffer
 
@@ -567,25 +522,4 @@ theorem openToPw_depth (v : GcmImpl) (g : GhashWithImpl) :
         GcmImpl.callees, depth_of_noFrames v.gh.noFrames, depth_of_noFrames g.noFrames]; decide)]
   decide
 
-/-! ## The code chosen per implementation -/
-
 end VG.Proof.AesGcm.AArch64.Fast
-
-namespace VG.Proof.AesGcm.AArch64
-
-open VG VG.AArch64 VG.Impl.AesGcm.AArch64
-
-/-- `vg_aes_gcm_open_to` for the implementations `v`: with the path for TLS
-records where PMULL is there (`GhashImpl.pmull`), as `openCode`. -/
-def openToCode (v : GcmImpl) : Prog isa :=
-  if v.gh.pmull then Impl.AesGcm.AArch64.Fast.openTo v.callees else openG v.callees true 4
-
-theorem openToCode_framed (v : GcmImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2608 4 (openToCode v))
-      (Proof.AesGcm.openToRoundsContract AArch64.abi 2608) := by
-  unfold openToCode
-  split
-  · exact Fast.fastOpenTo_framed v hMK
-  · exact openTo_framed v
-
-end VG.Proof.AesGcm.AArch64

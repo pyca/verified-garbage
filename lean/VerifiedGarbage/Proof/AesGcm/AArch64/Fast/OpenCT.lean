@@ -488,10 +488,4 @@ theorem openWith_ct {Wn : Nat} (v : GcmImpl) (gh : Fn) (hMK : MulKey) {pre : Sta
     (fun p₁ p₂ hq c₁ c₂ y z sp₁ sp₂ r₁ w₁ f₁ r₂ w₂ f₂ =>
       hrel p₁ p₂ hq c₁ c₂ y z (sp₁.trans sp₂.symm) r₁ w₁ f₁ r₂ w₂ f₂)
 
-/-- `vg_aes_gcm_open` with the path for TLS records is constant time. -/
-theorem open_fast_ct {Wn : Nat} (v : GcmImpl) (hMK : MulKey) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    ConstantTime isa (openAArch64 Wn).pre (openAArch64 Wn).pub (Impl.AesGcm.AArch64.Fast.«open» v.callees) :=
-  openWith_ct (extra := fun _ => []) v v.gh.fn hMK (fun _ h => h) (fun _ hc _ _ _ _ _ => gh_call v.gh hc)
-    (fun _ _ _ c₁ c₂ _ _ sp _ _ _ _ _ _ => rel_gh v.gh c₁ c₂ sp)
-
 end VG.Proof.AesGcm.AArch64.Fast
