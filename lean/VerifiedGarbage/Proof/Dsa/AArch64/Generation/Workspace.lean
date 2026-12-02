@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Bignum.Layout
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 
 /-! ### `Dsa.AArch64.Generation.FrameWord`, which the modules that import this one used -/
 
@@ -105,5 +106,56 @@ theorem workspace_ok {s : State} {B : Addr} {Z w : Nat}
   · rw [htm, word_writeW_self]
   · exact (fu.trans (Frm.of_outside ov (by simp [workspaceRanges, sArr]))).trans
       (Frm.of_outside ot (by simp [workspaceRanges, sStride, sFn]))
+
+/-- As `workspace_ok`, for the width in frame word 14. -/
+theorem frameWorkspace_ok {s : State} {B F : Addr} {Z w : Nat}
+    (hs : Scr s B Z) (h0 : s.gpr .x0 = B) (hZ : slot w 16 ≤ Z) (hw : 2 ≤ w) (hw48 : w ≤ 48)
+    (hsp : s.sp = F) (hr : InRegions (s.rd ++ s.wr) (off F 112) 8) (hv : word s.mem F 112 = BitVec.ofNat 64 (8 * w)) :
+    WP isa Impl.Dsa.AArch64.Generation.frameWorkspace s fun t =>
+      Ws t B Z w ∧ Frm B workspaceRanges s.mem t.mem ∧ Keep [.x3, .x4, .x12] s t := by
+  have hz := hs.nowrap
+  have h256 : 256 ≤ Z := Nat.le_trans (Nat.le_add_right 256 _) hZ
+  have hshift : (BitVec.ofNat 64 (8 * w)) >>> 3 = BitVec.ofNat 64 w := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    omega_using [hw48]
+  have hadd : BitVec.ofNat 64 (8 * w) + BitVec.ofNat 64 16 = BitVec.ofNat 64 (8 * (w + 2)) := by
+    rw [BitVec.ofNat_add_ofNat]; rfl
+  change s.mem.readW (F + BitVec.ofNat 64 112) 64 = _ at hv
+  unfold Impl.Dsa.AArch64.Generation.frameWorkspace
+  refine WP.seq (WP.mono (WP.keep [.x3, .x12] (Q := fun u =>
+    u.gpr .x12 = BitVec.ofNat 64 w ∧
+    u.mem = ((s.mem.writeW (off B (8 * sStride)) (BitVec.ofNat 64 (8 * (w + 2)))).writeW (off B (8 * sW))
+      (BitVec.ofNat 64 w)).writeW (off B (8 * sMinv)) (0#64))
+    (by
+      unfold Impl.Dsa.AArch64.Generation.frameWorkspaceHead
+      brun [h0, exec_ldrSp (off := 112) (by decide), hsp, hr, hv, exec_lsr_x (by decide : 3 < 64), hshift, hadd,
+        hdr_enc (show sW < 32 by decide), hdr_enc (show sMinv < 32 by decide), hdr_enc (show sStride < 32 by decide),
+        hs.st (d := 8 * sW) (by simp only [sW]; omega_using [h256]), hs.st (d := 8 * sMinv) (by simp only [sMinv]; omega_using [h256]),
+        hs.st (d := 8 * sStride) (by simp only [sStride, sFn]; omega_using [h256])]
+      rfl)
+    rfl rfl rfl) fun u ⟨⟨hu12, hum⟩, ku⟩ => ?_)
+  have hu0 := (ku.gpr .x0 (by decide)).trans h0
+  have huS := hs.congr ku.wr
+  let m1 := s.mem.writeW (off B (8 * sStride)) (BitVec.ofNat 64 (8 * (w + 2)))
+  let m2 := m1.writeW (off B (8 * sW)) (BitVec.ofNat 64 w)
+  have o1 : Outside B (8 * sStride) 8 s.mem m1 := writeW_outside _ B _ (by decide)
+  have o2 : Outside B (8 * sW) 8 m1 m2 := writeW_outside _ B _ (by decide)
+  have o3 : Outside B (8 * sMinv) 8 m2 u.mem := by rw [hum]; exact writeW_outside _ B _ (by decide)
+  have huW : word u.mem B (8 * sW) = BitVec.ofNat 64 w := by
+    rw [o3.word (by decide) (by decide)]; exact word_writeW_self _ _ _ _
+  have huT : word u.mem B (8 * sStride) = BitVec.ofNat 64 (8 * (w + 2)) := by
+    rw [o3.word (by decide) (by decide), o2.word (by decide) (by decide)]; exact word_writeW_self _ _ _ _
+  have fu : Frm B workspaceRanges s.mem u.mem :=
+    ((Frm.of_outside (o1.mono (o' := 224) (n' := 8) (by decide) (by decide)) (by simp [workspaceRanges])).trans
+      (Frm.of_outside (o2.mono (o' := 48) (n' := 16) (by decide) (by decide)) (by simp [workspaceRanges]))).trans
+      (Frm.of_outside (o3.mono (o' := 48) (n' := 16) (by decide) (by decide)) (by simp [workspaceRanges]))
+  refine WP.mono (setBases_ok huS hu0 hu12 (by simp only [sArr]; omega_using [h256]))
+    fun v ⟨hvArr, ov, kv⟩ => ?_
+  exact ⟨⟨huS.congr kv.wr, (kv.gpr .x0 (by decide)).trans hu0,
+    (ov.word (d := 8 * sW) (by decide) (by simp only [sW]; omega_using [])).trans huW,
+    (ov.word (d := 8 * sStride) (by decide) (by simp only [sStride, sFn]; omega_using [])).trans huT,
+    hvArr, hZ, hw, by omega_using [hw48]⟩,
+    fu.trans (Frm.of_outside ov (by simp [workspaceRanges, sArr])), (ku.trans kv).mono (by decide)⟩
 
 end VG.Proof.Dsa.AArch64.Generation

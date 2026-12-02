@@ -56,7 +56,7 @@ theorem GeneratorSearchMemory.frame {p : GeneratorSearchPlan} {W W' : Nat → Bi
 theorem GeneratorSearchMemory.chunk {p : GeneratorSearchPlan} {W : Nat → BitVec 64} {s : State}
     (h : GeneratorSearchMemory p W s) {used : Nat} (room : used + p.core.len ≤ p.tape.length)
     (ptr : W 21 = VG.Proof.Bignum.off p.tapePtr used) : GeneratorMemory (p.chunk used room) W s :=
-  ⟨h.layout, h.rep, h.base, ptr, h.arithmetic, h.parent,
+  ⟨h.layout, h.rep, h.base, ptr, (h.slots 14 (by simp [generatorSlots])).trans p.savedLength, h.arithmetic, h.parent,
     h.pArithmetic, VG.Proof.Dsa.AArch64.source_slice h.tapeArithmetic room, h.eArithmetic,
     h.pParent, VG.Proof.Dsa.AArch64.source_slice h.tapeParent room, h.eParent, h.gWrite⟩
 

@@ -460,15 +460,15 @@ open VG.Impl.Dsa.AArch64.Generator
 
 /-- The frame words the entry sets: the working space `B`, the h tape `hp`
 of `n` bytes, the hash workspace, and zero. -/
-def entryWords (B hp n : Addr) (k : Nat) : BitVec 64 :=
+def entryWords (B hp n : Addr) (pLen k : Nat) : BitVec 64 :=
   if k = 5 then B else if k = 11 then hp else if k = 12 then off B Impl.Dsa.Generation.Layout.hash
-  else if k = 13 then n else 0
+  else if k = 13 then n else if k = 14 then BitVec.ofNat 64 pLen else 0
 
 /-- The memory after the entry's stores. -/
-def entryMem (s : State) (F : Addr) : Mem :=
+def entryMem (pLen : Nat) (s : State) (F : Addr) : Mem :=
   zeroSlots.foldl (fun m k => m.writeW (off F (8 * k)) (0 : BitVec 64))
-    ((((s.mem.writeW (off F 40) (s.gpr .x0)).writeW (off F 88) (s.gpr .x2)).writeW (off F 104) (s.gpr .x3)).writeW
-      (off F 96) (off (s.gpr .x0) Impl.Dsa.Generation.Layout.hash))
+    (((((s.mem.writeW (off F 40) (s.gpr .x0)).writeW (off F 88) (s.gpr .x2)).writeW (off F 104) (s.gpr .x3)).writeW
+      (off F 96) (off (s.gpr .x0) Impl.Dsa.Generation.Layout.hash)).writeW (off F 112) (BitVec.ofNat 64 pLen))
 
 theorem word_writeW_frame (m : Mem) (F : Addr) (v : BitVec 64) {d e : Nat}
     (hd : d % 8 = 0 ∧ d + 8 ≤ 448) (he : e % 8 = 0 ∧ e + 8 ≤ 448) :
@@ -493,13 +493,14 @@ theorem word_foldl_zero (F : Addr) {e : Nat} (he : e < 34) :
         simp [hel, this, Ne.symm hk]
 
 /-- The words the entry sets. -/
-theorem entryMem_word (s : State) (F : Addr) {k : Nat}
-    (hk : k = 5 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k ∈ zeroSlots) :
-    word (entryMem s F) F (8 * k) = entryWords (s.gpr .x0) (s.gpr .x2) (s.gpr .x3) k := by
+theorem entryMem_word (pLen : Nat) (s : State) (F : Addr) {k : Nat}
+    (hk : k = 5 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k ∈ zeroSlots) :
+    word (entryMem pLen s F) F (8 * k) = entryWords (s.gpr .x0) (s.gpr .x2) (s.gpr .x3) pLen k := by
   have bound : k < 34 := by
     simp only [zeroSlots, List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [hk]
   unfold entryMem
   rw [word_foldl_zero F bound zeroSlots (by decide),
+    word_writeW_frame _ F _ (d := 112) (by decide) (by omega_using [bound]),
     word_writeW_frame _ F _ (d := 96) (by decide) (by omega_using [bound]),
     word_writeW_frame _ F _ (d := 104) (by decide) (by omega_using [bound]),
     word_writeW_frame _ F _ (d := 88) (by decide) (by omega_using [bound]),
@@ -519,23 +520,28 @@ theorem foldl_zero_frame (F : Addr) :
         (by have := hl k List.mem_cons_self; omega_using [this])))
 
 /-- The entry writes only the frame words. -/
-theorem entryMem_frame (s : State) (F : Addr) : Frame [⟨F, 272⟩] s.mem (entryMem s F) := by
+theorem entryMem_frame (pLen : Nat) (s : State) (F : Addr) : Frame [⟨F, 272⟩] s.mem (entryMem pLen s F) := by
   unfold entryMem
   have c (d : Nat) (hd : d + 8 ≤ 272) : (⟨F, 272⟩ : Region).Contains (off F d) (64 / 8) :=
     Offset.contains_base F hd (by omega_using [hd])
   exact foldl_zero_frame F zeroSlots (by decide)
-    (((((Frame.refl _ _).writeW List.mem_cons_self _ (c 40 (by decide))).writeW List.mem_cons_self _
-      (c 88 (by decide))).writeW List.mem_cons_self _ (c 104 (by decide))).writeW List.mem_cons_self _ (c 96 (by decide)))
+    ((((((Frame.refl _ _).writeW List.mem_cons_self _ (c 40 (by decide))).writeW List.mem_cons_self _
+      (c 88 (by decide))).writeW List.mem_cons_self _ (c 104 (by decide))).writeW List.mem_cons_self _ (c 96 (by decide))).writeW
+      List.mem_cons_self _ (c 112 (by decide)))
 
-theorem entry_ok {s : State} {F : Addr} (hsp : s.sp = F)
+theorem entry_ok {s : State} {F : Addr} {pLen : Nat} (hp : pLen < 2 ^ 16) (hsp : s.sp = F)
     (hw : ∀ d, d + 8 ≤ 272 → InRegions s.wr (off F d) 8) :
-    WP isa (.block entry) s fun t => t.mem = entryMem s F ∧ Keep [.x4] s t := by
-  have run : WP isa (.block entry) s fun t => t.mem = entryMem s F := by
+    WP isa (.block (entry pLen)) s fun t => t.mem = entryMem pLen s F ∧ Keep [.x4] s t := by
+  have run : WP isa (.block (entry pLen)) s fun t => t.mem = entryMem pLen s F := by
     simp only [entry, zeroSlots, List.map_cons, List.map_nil, List.cons_append, List.nil_append]
     have hh : BitVec.setWidth 64 (BitVec.ofNat 16 Impl.Dsa.Generation.Layout.hash) =
         BitVec.ofNat 64 Impl.Dsa.Generation.Layout.hash := by decide
     have h0 : BitVec.setWidth 64 (0#16) = (0 : BitVec 64) := by decide
-    brun [State.write, hh, h0, exec_storeSp (off := 40) (by decide), exec_storeSp (off := 88) (by decide),
+    have hl : BitVec.setWidth 64 (BitVec.ofNat 16 pLen) = BitVec.ofNat 64 pLen := by
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+      omega_using [hp]
+    brun [State.write, hh, h0, hl, exec_storeSp (off := 40) (by decide), exec_storeSp (off := 88) (by decide),
       exec_storeSp (off := 104) (by decide), exec_storeSp (off := 96) (by decide),
       exec_storeSp (off := 8) (by decide), exec_storeSp (off := 24) (by decide), exec_storeSp (off := 32) (by decide),
       exec_storeSp (off := 48) (by decide), exec_storeSp (off := 56) (by decide), exec_storeSp (off := 64) (by decide),
@@ -548,7 +554,7 @@ theorem entry_ok {s : State} {F : Addr} (hsp : s.sp = F)
       hw 136 (by decide), hw 144 (by decide), hw 208 (by decide), off]
     simp only [entryMem, zeroSlots, List.foldl_cons, List.foldl_nil, Nat.reduceMul]
 
-  exact WP.mono (WP.keep [.x4] run (by decide)) fun t ⟨hm, k⟩ => ⟨hm, k⟩
+  exact WP.mono (WP.keep [.x4] run rfl rfl rfl) fun t ⟨hm, k⟩ => ⟨hm, k⟩
 
 end VG.Proof.Dsa.AArch64.Generator
 
@@ -619,7 +625,7 @@ theorem StageABI.exponentValue (hb : Supported pLen) (A : StageABI pLen s) :
 def plan (hb : Supported pLen) (A : StageABI pLen s) : GeneratorSearchPlan where
   core := (arena hb A).generatorPlan (pBytes pLen s) (eBytes pLen s) (bytesAt_length _ _ _) (bytesAt_length _ _ _)
     (A.positive hb) A.odd
-  saved := entryWords (s.gpr .x0) (s.gpr .x2) (s.gpr .x3)
+  saved := entryWords (s.gpr .x0) (s.gpr .x2) (s.gpr .x3) pLen
   tape := tape s
   tapePtr := s.gpr .x2
   tapeFits := by rw [bytesAt_length]; exact (s.gpr .x3).isLt
@@ -638,6 +644,7 @@ def plan (hb : Supported pLen) (A : StageABI pLen s) : GeneratorSearchPlan where
         (by decide) (by unfold arithmeticBytes; omega_using [pn])))
     · exact A.stackTape.symm.sub_right (frame_sub0 s (by unfold frameBytes; omega_using []))
   q := qOf pLen s.mem (s.gpr .x0)
+  savedLength := rfl
   exponentValue := A.exponentValue hb
 
 /-- The state the entry leaves: the frame words set, the memory changed in
@@ -648,8 +655,11 @@ structure Entered (pLen : Nat) (s u : State) : Prop where
   wr : u.wr = ⟨frameBase s, 272⟩ :: s.wr
   frame : Frame [⟨frameBase s, 272⟩, ⟨off (s.gpr .x0) Impl.Dsa.AArch64.Generator.spill,
     Impl.Dsa.AArch64.Generator.spillBytes⟩] s.mem u.mem
-  words : ∀ k, (k = 5 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k ∈ Impl.Dsa.AArch64.Generator.zeroSlots) →
-    word u.mem (frameBase s) (8 * k) = entryWords (s.gpr .x0) (s.gpr .x2) (s.gpr .x3) k
+  words : ∀ k, (k = 5 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k ∈ Impl.Dsa.AArch64.Generator.zeroSlots) →
+    word u.mem (frameBase s) (8 * k) = entryWords (s.gpr .x0) (s.gpr .x2) (s.gpr .x3) pLen k
+
+theorem Entered.called {s u : State} (E : Entered pLen s u) : Entered pLen s u.callEntry :=
+  ⟨E.sp, E.rd, E.wr, E.frame, E.words⟩
 
 /-- The frame words, as the generation's search reads them. -/
 abbrev frameWords (s u : State) (k : Nat) : BitVec 64 := word u.mem (frameBase s) (8 * k)
@@ -801,11 +811,11 @@ theorem generator_body_ok (M : Mont)
     (Rt : Rep t.mem p.core.F p.core.S V
       (upd (upd W 21 (VG.Proof.Bignum.off (W 11) used)) 20 (BitVec.ofNat 64 (used + p.core.len))))
     (ft : Frame [⟨p.core.F, frameBytes⟩] s.mem t.mem) (kt : Keep [.x3, .x4, .x5, .x15] s t) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorStep M.mm p.core.len) t fun u =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorStep M.mm) t fun u =>
       ∃ V' W', Lay u p.core.F p.core.S ∧ Rep u.mem p.core.F p.core.S V' W' ∧
         (if W' 19 = 3 then GeneratorInvariant p expected final initial (used + p.core.len) u
           else GeneratorFinished p expected final initial u) := by
-  obtain ⟨Wi, h, _, he, hcount, fi, ri, wi⟩ := hi
+  obtain ⟨Wi, h, _, he, hcount, fi, ri, wi, xi⟩ := hi
   obtain ⟨Vi, Ri⟩ := h.rep
   have words : ∀ k < 34, W k = Wi k := fun k hk => (R.fr k hk).symm.trans (Ri.fr k hk)
   let Wt := upd (upd W 21 (VG.Proof.Bignum.off (W 11) used)) 20 (BitVec.ofNat 64 (used + p.core.len))
@@ -827,6 +837,7 @@ theorem generator_body_ok (M : Mont)
   have frame := (fi.trans ff).trans fu
   have rd := ku.rd.trans (kt.rd.trans ri)
   have wr := ku.wr.trans (kt.wr.trans wi)
+  have xr := (ku.gpr .x30 (by decide)).trans ((kt.gpr .x30 (by decide)).trans xi)
   have rem := he.trans (p.remaining_step room)
   have cnt := hcount.trans (congrArg (used + p.core.len * ·) (p.count_step room))
   have h20 : Wu 20 = BitVec.ofNat 64 (used + p.core.len) := by simp [Wu, Wt, upd]
@@ -837,12 +848,12 @@ theorem generator_body_ok (M : Mont)
     rw [ite_eq_right (by rw [h19]; decide)]
     rw [ite_eq_left accepted, Nat.mul_one] at cnt
     exact ⟨Wu, mem, cnt ▸ h20, Or.inr ⟨(p.chunk used room).value, h19,
-      by simpa only [accepted, ite_true] using rem, hg accepted⟩, frame, rd, wr⟩
+      by simpa only [accepted, ite_true] using rem, hg accepted⟩, frame, rd, wr, xr⟩
   · have h19 : Wu 19 = 3 := by simp [Wu, upd, accepted]
     rw [ite_eq_left h19]
     rw [ite_eq_right accepted, Nat.mul_succ] at cnt
     exact ⟨Wu, mem, h20,
-      by simpa only [accepted, ite_false] using rem, by omega_using [cnt], frame, rd, wr⟩
+      by simpa only [accepted, ite_false] using rem, by omega_using [cnt], frame, rd, wr, xr⟩
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -870,6 +881,7 @@ structure TapeDriver (slots : TapeSlots) (F S : Addr) (width total : Nat)
   totalBound : slots.total < 34
   usedBound : slots.used < 34
   pointerBound : slots.pointer < 34
+  widthIndex : slots.width < 34
   usedNotScratch : slots.used ≠ 12
   pointerNotScratch : slots.pointer ≠ 12
   widthBound : width < 65536
@@ -877,7 +889,7 @@ structure TapeDriver (slots : TapeSlots) (F S : Addr) (width total : Nat)
   totalFits : total < 2 ^ 64
   stable : ∀ n, TapeStable (I n)
   finish : TapeStable Q
-  view : ∀ n s, I n s → TapeView slots F S n total s
+  view : ∀ n s, I n s → TapeView slots F S width n total s
   done : ∀ used s t V W, I used s → total - used < width →
     Lay s F S → Rep s.mem F S V W →
     Lay t F S → Rep t.mem F S V (upd W 19 3) →
@@ -894,11 +906,11 @@ theorem TapeDriver.loop_ok {slots : TapeSlots} {F S : Addr} {width total : Nat}
     {body : Prog isa} {I : Nat → State → Prop} {Q : State → Prop}
     (d : TapeDriver slots F S width total body I Q)
     {s : State} {used : Nat} (hle : used ≤ total) (hi : I used s) :
-    WP isa (.loop (tapeIteration slots width body) (.zero .x .x0)) s Q := by
+    WP isa (.loop (tapeIteration slots body) (.zero .x .x0)) s Q := by
   exact WP.loop
     (fun n t => ∃ used, n = total - used + 1 ∧ used ≤ total ∧ I used t)
     (fun n t ⟨u, hn, hu, hit⟩ =>
-      WP.mono (tapeIteration_ok d.baseBound d.totalBound d.usedBound d.pointerBound
+      WP.mono (tapeIteration_ok d.baseBound d.totalBound d.usedBound d.pointerBound d.widthIndex
         d.usedNotScratch d.pointerNotScratch d.widthBound d.totalFits
         d.stable d.finish d.view (d.done u) (d.step u) hu hit)
         fun t' ht => ht.imp (fun h => h) fun ⟨hz, hi', hbound⟩ =>
@@ -915,7 +927,7 @@ theorem TapeDriver.run_ok {slots : TapeSlots} {F S : Addr} {width total : Nat}
     (L : Lay s F S) (R : Rep s.mem F S V W)
     (start : ∀ t, Lay t F S → Rep t.mem F S V (upd W slots.used 0) →
       Outside F (8 * slots.used) 8 s.mem t.mem → Keep [.x0, .x15] s t → I 0 t) :
-    WP isa (tapeLoop slots width body) s Q := by
+    WP isa (tapeLoop slots body) s Q := by
   unfold tapeLoop
   refine WP.seq (WP.mono (tapeReset_frame_ok L R slots d.usedBound d.usedNotScratch)
     fun t ⟨Lt, Rt, ft, kt⟩ => ?_)
@@ -939,18 +951,19 @@ open VG.Impl.Dsa.AArch64.Generation (generatorTape)
 theorem nativeGenerator_ok (M : Mont)
     {p : GeneratorSearchPlan} {W : Nat → BitVec 64} {s : State}
     (h : GeneratorSearchMemory p W s) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorSearch M.mm p.core.len) s
+    WP isa (Impl.Dsa.AArch64.Generation.generatorSearch M.mm) s
       (GeneratorFinished p (p.remaining 0) (p.core.len * p.count 0) s) := by
   let I := GeneratorInvariant p (p.remaining 0) (p.core.len * p.count 0) s
   let Q := GeneratorFinished p (p.remaining 0) (p.core.len * p.count 0) s
   have hw : 0 < p.core.len ∧ p.core.len < 65536 := by
     rcases p.core.width with hh | hh | hh <;> omega_using [hh]
   have driver : TapeDriver generatorTape p.core.F p.core.S p.core.len p.tape.length
-      (Impl.Dsa.AArch64.Generation.generatorStep M.mm p.core.len) I Q :=
+      (Impl.Dsa.AArch64.Generation.generatorStep M.mm) I Q :=
     { baseBound := by decide
       totalBound := by decide
       usedBound := by decide
       pointerBound := by decide
+      widthIndex := by decide
       usedNotScratch := by decide
       pointerNotScratch := by decide
       widthBound := hw.2
@@ -959,9 +972,10 @@ theorem nativeGenerator_ok (M : Mont)
       stable := generatorInvariant_stable p (p.remaining 0) _ s
       finish := generatorFinished_stable p (p.remaining 0) _ s
       view := by
-        rintro used t ⟨Wt, ht, h20, _, _, _, _, _⟩
+        rintro used t ⟨Wt, ht, h20, _, _, _, _, _, _⟩
         obtain ⟨Vt, Rt⟩ := ht.rep
-        exact ⟨Vt, Wt, ht.layout, Rt, h20, ht.tapeLength⟩
+        exact ⟨Vt, Wt, ht.layout, Rt, h20, ht.tapeLength,
+          (ht.slots 14 (by simp [generatorSlots])).trans p.savedLength⟩
       done := by
         intro used u v Vt Wt hi hex _ R Lu Ru fu ku
         exact generator_done hi hex R Lu Ru fu ku
@@ -981,7 +995,7 @@ theorem nativeGenerator_ok (M : Mont)
     unfold frameBytes at hn
     omega_using [hn]
   refine ⟨upd W 20 0, h.frame Lt ⟨V, Rt⟩ ?_ ff kt.rd kt.wr,
-    by simp [upd], rfl, (Nat.zero_add _).symm, ff, kt.rd, kt.wr⟩
+    by simp [upd], rfl, (Nat.zero_add _).symm, ff, kt.rd, kt.wr, kt.gpr _ (by decide)⟩
   intro k hk
   simp only [generatorSlots, List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
@@ -1295,8 +1309,8 @@ theorem Searched.congr {hb : Supported pLen} {A : StageABI pLen s} {u t t' : Sta
   exact ⟨h.lay.congr hk.sp hk.wr (by rw [hm]), ⟨V, W, hm ▸ R, h5, h19, h20⟩, h.scr.congr hk.wr,
     fun hs => by rw [hm]; exact h.bytes hs, hm ▸ h.frame, hk.rd.trans h.rd, hk.wr.trans h.wr⟩
 
-theorem search_ok (M : Mont) (hb : Supported pLen) (A : StageABI pLen s) {u : State} (E : Entered pLen s u) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorSearch M.mm pLen) u (Searched hb A u) := by
+theorem searchBody_ok (M : Mont) (hb : Supported pLen) (A : StageABI pLen s) {u : State} (E : Entered pLen s u) :
+    WP isa (Impl.Dsa.AArch64.Generation.generatorSearch M.mm) u fun t => Searched hb A u t ∧ t.gpr .x30 = u.gpr .x30 := by
   have pn : pLen ≤ 384 := by rcases hb with rfl | rfl | rfl <;> decide
   have qn := hb.q_le
   have coreCh : (plan hb A).core.changed = [⟨off (s.gpr .x0) arithmetic, arithmeticBytes⟩,
@@ -1307,14 +1321,14 @@ theorem search_ok (M : Mont) (hb : Supported pLen) (A : StageABI pLen s) {u : St
     have := (arena hb A).gWork_separate h1 h2 r (by simpa [Arena.gWork, arena, Arena.part] using hr)
     simpa [arena, Arena.part] using this
   refine WP.mono (VG.Proof.Dsa.AArch64.Generation.nativeGenerator_ok M (prepared hb A E))
-    fun t ⟨W', mt, h20, outcome, ft, rdt, wrt⟩ => ?_
+    fun t ⟨W', mt, h20, outcome, ft, rdt, wrt, xt⟩ => ?_
   obtain ⟨V, R⟩ := mt.rep
   have bytesT : ∀ {d n : Nat}, VG.Impl.Dsa.Generation.Layout.q ≤ d → d + n ≤ g →
       Spec.Rsa.bytesAt t.mem (off (s.gpr .x0) d) n = Spec.Rsa.bytesAt s.mem (off (s.gpr .x0) d) n := fun h1 h2 => by
     have g0 := used_small hb (d := g) (n := 0) (by decide) (by decide)
     have gl : g ≤ 2 ^ 64 := by decide
     rw [VG.Proof.Dsa.Generation.frame_bytesAt ft (keepPart h1 h2) (by omega_using [h2, gl]), A.bytes_entered hb E (by unfold Impl.Dsa.AArch64.Generator.spill VG.Impl.Dsa.Generation.Layout.control g at *; omega_using [h2])]
-  refine ⟨mt.layout, ⟨V, W', R, mt.base, ?_, h20⟩, (A.scr E).congr wrt, fun hs => ?_, ft.mono ?_, rdt, wrt⟩
+  refine ⟨⟨mt.layout, ⟨V, W', R, mt.base, ?_, h20⟩, (A.scr E).congr wrt, fun hs => ?_, ft.mono ?_, rdt, wrt⟩, xt⟩
   · rcases outcome with ⟨h3, hn⟩ | ⟨gv, h1, hgv, _⟩
     · rw [h3]; simp [statusOf, ← hn]
     · rw [h1]; simp [statusOf, hgv]
@@ -1335,6 +1349,12 @@ theorem search_ok (M : Mont) (hb : Supported pLen) (A : StageABI pLen s) {u : St
   · intro r hr; rw [coreCh] at hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> simp [stageChanged]
+
+theorem search_ok (M : Mont) {suffix : String} (hb : Supported pLen) (A : StageABI pLen s) {u : State} (E : Entered pLen s u) :
+    WP isa (Impl.Dsa.AArch64.Generation.generatorSearchCall M.mm suffix) u (Searched hb A u) := by
+  obtain ⟨tr, v, he, S, hx⟩ := searchBody_ok M hb A (u := u.callEntry) (E.called)
+  exact ⟨_, v, Exec.call (call_callEntry u) he (by simp only [isa, VG.AArch64.ret, hx, ite_true]),
+    S.lay, S.rep, S.scr, S.bytes, S.frame, S.rd, S.wr⟩
 
 /-- What packing leaves. -/
 structure Packed (hb : Supported pLen) (A : StageABI pLen s) (u t : State) : Prop where

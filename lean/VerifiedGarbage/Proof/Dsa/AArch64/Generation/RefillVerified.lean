@@ -715,7 +715,7 @@ open VG.Proof.RsaOaep.AArch64 (Lay Rep)
 
 /-- The body of the function, inside its frame. -/
 abbrev body (mul : Nat → Nat → Nat → Prog isa) (pLen : Nat) (suffix : String) : Prog isa :=
-  Impl.Bignum.AArch64.seqs [.block save, .block entry, stage mul pLen suffix, .block exit, .block restore]
+  Impl.Bignum.AArch64.seqs [.block save, .block (entry pLen), stage mul pLen suffix, .block exit, .block restore]
 
 variable {pLen : Nat} {s : State}
 
@@ -769,31 +769,31 @@ theorem save_saved (hb : Supported pLen) (A : StageABI pLen s) :
     exact ⟨r, List.mem_cons_of_mem _ hr, hc⟩
 
 /-- The entry, from the saves' state, fills the frame words. -/
-theorem entry_entered (s : State) :
-    WP isa (.block entry) (savedState (allocState 272 s)) fun u => Entered pLen s u ∧
+theorem entry_entered (hb : Supported pLen) (s : State) :
+    WP isa (.block (entry pLen)) (savedState (allocState 272 s)) fun u => Entered pLen s u ∧
       Frame [⟨frameBase s, 272⟩] (savedState (allocState 272 s)).mem u.mem := by
   have hF : ∀ {d n : Nat}, d + n ≤ 272 → Region.Contains ⟨frameBase s, 272⟩ (off (frameBase s) d) n :=
     fun h => Offset.contains_base _ h (by omega_using [h])
-  refine WP.mono (entry_ok (s := savedState (allocState 272 s)) (F := frameBase s) rfl
+  refine WP.mono (entry_ok (pLen := pLen) (by rcases hb with rfl | rfl | rfl <;> decide) (s := savedState (allocState 272 s)) (F := frameBase s) rfl
     (fun d hd => ⟨_, List.mem_cons_self, hF hd⟩)) fun u ⟨hmu, ku⟩ => ?_
   have g0 : (savedState (allocState 272 s)).gpr .x0 = s.gpr .x0 := savedState_gpr _ (by decide)
   have g2 : (savedState (allocState 272 s)).gpr .x2 = s.gpr .x2 := savedState_gpr _ (by decide)
   have g3 : (savedState (allocState 272 s)).gpr .x3 = s.gpr .x3 := savedState_gpr _ (by decide)
   have fl : Frame [spillRegion s] s.mem (savedState (allocState 272 s)).mem := save_frame (allocState 272 s)
-  have fe : Frame [⟨frameBase s, 272⟩] (savedState (allocState 272 s)).mem u.mem := hmu ▸ entryMem_frame _ _
+  have fe : Frame [⟨frameBase s, 272⟩] (savedState (allocState 272 s)).mem u.mem := hmu ▸ entryMem_frame _ _ _
   refine ⟨{
     sp := ku.sp
     rd := ku.rd
     wr := ku.wr
     frame := (fl.mono (by simp)).trans (fe.mono (by simp))
-    words := fun k hk => by rw [hmu, entryMem_word _ _ hk, g0, g2, g3] }, fe⟩
+    words := fun k hk => by rw [hmu, entryMem_word _ _ _ hk, g0, g2, g3] }, fe⟩
 
 theorem body_ok (M : Mont) {suffix : String} (hb : Supported pLen) (A : StageABI pLen s) :
     WP isa (body M.mm pLen suffix) (allocState 272 s) (BodyPost pLen s) := by
   simp only [body, Impl.Bignum.AArch64.seqs]
   refine WP.seq (WP.mono (save_saved hb A) fun l hl => ?_)
   subst hl
-  refine WP.seq (WP.mono (entry_entered (pLen := pLen) s) fun u ⟨E, fe⟩ => ?_)
+  refine WP.seq (WP.mono (entry_entered hb s) fun u ⟨E, fe⟩ => ?_)
   refine WP.seq (WP.mono (stage_ok M hb A E) fun t T => ?_)
   obtain ⟨V, W, R, h5, h19, h20⟩ := T.rep
   refine WP.seq (WP.mono (exit_ok T.lay R) fun t' ⟨hm', hx, k'⟩ => ?_)
@@ -900,16 +900,25 @@ theorem save_ct (hb : Supported pLen) :
     subst hu
     exact WP.mono (save_saved hb A) fun t ht => ⟨s, A, hP, ht⟩
 
-theorem entry_ct (hb : Supported pLen) : RelCT isa (Two (Linked hb)) (.block entry) (Two (Ready hb)) :=
-  two_piece [] (by intro _ _ _ _ _ _ h; cases h) (by taint_decide) fun P u ⟨s, A, hP, hu⟩ => by
+theorem entry_ct_of (hb : Supported pLen) {hc : VG.Taint.Hint VG.AArch64.Taint.T}
+    (ht : (taint.check (Taint.ofRegs []) (.block (entry pLen)) hc).isSome = true) :
+    RelCT isa (Two (Linked hb)) (.block (entry pLen)) (Two (Ready hb)) :=
+  two_piece [] (by intro _ _ _ _ _ _ h; cases h) ht fun P u ⟨s, A, hP, hu⟩ => by
     subst hu
-    exact WP.mono (entry_entered (pLen := pLen) s) fun t ⟨E, _⟩ => ⟨s, A, hP, E⟩
+    exact WP.mono (entry_entered hb s) fun t ⟨E, _⟩ => ⟨s, A, hP, E⟩
 
-theorem search_ct (M : Mont) (hb : Supported pLen) :
-    RelCT isa (Two (Ready hb)) (Impl.Dsa.AArch64.Generation.generatorSearch M.mm pLen) (Two (Srch hb)) :=
-  two_post (two_map (fun P => P.plan) (fun P u ⟨s, A, hP, E⟩ => by
-      subst hP; exact ⟨⟨_, prepared hb A E⟩, rfl⟩)
-    (VG.Proof.Dsa.AArch64.Generation.nativeGenerator_ct M pLen hb))
+theorem entry_ct (hb : Supported pLen) : RelCT isa (Two (Linked hb)) (.block (entry pLen)) (Two (Ready hb)) := by
+  have hb' := hb
+  rcases hb' with rfl | rfl | rfl
+  all_goals exact entry_ct_of hb (by taint_decide)
+
+theorem search_ct (M : Mont) {suffix : String} (hb : Supported pLen) :
+    RelCT isa (Two (Ready hb)) (Impl.Dsa.AArch64.Generation.generatorSearchCall M.mm suffix) (Two (Srch hb)) :=
+  two_post (VG.Proof.Dsa.AArch64.Generation.two_bareCall (fun P u v e ⟨s, A, hP, E⟩ =>
+      ⟨s, A, hP, e.1.sp.trans E.sp, e.1.rd.trans E.rd, e.1.wr.trans E.wr, e.2 ▸ E.frame, e.2 ▸ E.words⟩)
+    (two_map (fun P => P.plan) (fun P u ⟨s, A, hP, E⟩ => by
+      subst hP; exact ⟨_, prepared hb A E⟩)
+    (VG.Proof.Dsa.AArch64.Generation.nativeGenerator_ct M)))
     fun P u ⟨s, A, hP, E⟩ => WP.mono (search_ok M hb A E) fun t S => ⟨s, A, u, hP, S⟩
 
 /-- Copying a part keeps the frame and the working space. -/
@@ -1235,7 +1244,7 @@ open VG.Impl.Dsa.AArch64.Generation
 
 theorem stage_noFrames (v : RoundImpl) (pLen : Nat) :
     (Impl.Dsa.AArch64.Generator.stage v.mont.mm pLen v.suffix).noFrames = true := by
-  simp only [Impl.Dsa.AArch64.Generator.stage, generatorSearch, tapeLoop, tapeIteration, generatorStep, generatorRangeFromFrame, generatorEvaluate, onSuccess, finishDomain, pack, packPart, validate, validateCall, Code.noFrames, Impl.Bignum.AArch64.seqs, workspace, generatorRange, generatorResult, generatorPowerFresh, generatorModulus, generatorPower, generatorLoadPair, Impl.Dsa.AArch64.Random.copyRest, Impl.Dsa.AArch64.Generate.checkParameters, Impl.Dsa.AArch64.Core.publicPow, Impl.Dsa.AArch64.Checks.signingKey, Impl.Dsa.AArch64.Checks.publicPrefix, Impl.Dsa.AArch64.PublicPower.power, Impl.Dsa.AArch64.PublicPower.powerBody, Impl.Dsa.AArch64.Core.reduce, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Dsa.AArch64.PublicPower.powerCore, Impl.Dsa.AArch64.Arithmetic.load, Impl.Dsa.AArch64.Core.finish, Impl.Dsa.AArch64.Core.finishBody, Impl.Rsa.AArch64.r2Steps, Impl.Dsa.AArch64.Arithmetic.encodePower, Impl.Dsa.AArch64.PublicPower.encodedPower, Impl.Dsa.AArch64.Arithmetic.reduce, Impl.Dsa.AArch64.Arithmetic.reduceBody, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked, Impl.Rsa.AArch64.r2StepsOld, Impl.Rsa.AArch64.sqs, Impl.Dsa.AArch64.PublicPower.expLoop, Impl.Dsa.AArch64.Arithmetic.reduceSetup, Impl.Dsa.AArch64.Arithmetic.reduceByte, Impl.Rsa.AArch64.Crt.tabBuild, Impl.Rsa.AArch64.Crt.toEnt, Impl.Rsa.AArch64.Crt.copyArr, Impl.Rsa.AArch64.Crt.nextEnt, Impl.Dsa.AArch64.PublicPower.window, Impl.Dsa.AArch64.PublicPower.applyWindow, Impl.Dsa.AArch64.Arithmetic.reduceStep, List.append_assoc, v.mmNoFrames, Bool.and_eq_true, List.cons_append, List.nil_append]
+  simp only [Impl.Dsa.AArch64.Generator.stage, generatorSearchCall, generatorSearch, tapeLoop, tapeIteration, generatorStep, generatorRangeFromFrame, frameWorkspace, generatorEvaluate, onSuccess, finishDomain, pack, packPart, validate, validateCall, Code.noFrames, Impl.Bignum.AArch64.seqs, generatorRange, generatorResult, generatorPowerFresh, generatorModulus, generatorPower, generatorLoadPair, Impl.Dsa.AArch64.Random.copyRest, Impl.Dsa.AArch64.Generate.checkParameters, Impl.Dsa.AArch64.Core.publicPow, Impl.Dsa.AArch64.Checks.signingKey, Impl.Dsa.AArch64.Checks.publicPrefix, Impl.Dsa.AArch64.PublicPower.power, Impl.Dsa.AArch64.PublicPower.powerBody, Impl.Dsa.AArch64.Core.reduce, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Dsa.AArch64.PublicPower.powerCore, Impl.Dsa.AArch64.Arithmetic.load, Impl.Dsa.AArch64.Core.finish, Impl.Dsa.AArch64.Core.finishBody, Impl.Rsa.AArch64.r2Steps, Impl.Dsa.AArch64.Arithmetic.encodePower, Impl.Dsa.AArch64.PublicPower.encodedPower, Impl.Dsa.AArch64.Arithmetic.reduce, Impl.Dsa.AArch64.Arithmetic.reduceBody, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked, Impl.Rsa.AArch64.r2StepsOld, Impl.Rsa.AArch64.sqs, Impl.Dsa.AArch64.PublicPower.expLoop, Impl.Dsa.AArch64.Arithmetic.reduceSetup, Impl.Dsa.AArch64.Arithmetic.reduceByte, Impl.Rsa.AArch64.Crt.tabBuild, Impl.Rsa.AArch64.Crt.toEnt, Impl.Rsa.AArch64.Crt.copyArr, Impl.Rsa.AArch64.Crt.nextEnt, Impl.Dsa.AArch64.PublicPower.window, Impl.Dsa.AArch64.PublicPower.applyWindow, Impl.Dsa.AArch64.Arithmetic.reduceStep, List.append_assoc, v.mmNoFrames, Bool.and_eq_true, List.cons_append, List.nil_append]
   and_intros
   all_goals decide +kernel
 
@@ -1244,7 +1253,7 @@ size, `Generator.Supported`) nor its arithmetic. -/
 theorem stage_noDit (v : RoundImpl) {pLen : Nat} (hp : pLen = 128 ∨ pLen = 256 ∨ pLen = 384) :
     (Impl.Dsa.AArch64.Generator.stage v.mont.mm pLen v.suffix).all (fun i => !i.touchesDit) = true := by
   rcases hp with rfl | rfl | rfl <;>
-  simp only [Impl.Dsa.AArch64.Generator.stage, generatorSearch, tapeLoop, tapeIteration, generatorStep, generatorRangeFromFrame, generatorEvaluate, onSuccess, finishDomain, pack, packPart, validate, validateCall, Code.all, Impl.Bignum.AArch64.seqs, workspace, generatorRange, generatorResult, generatorPowerFresh, generatorModulus, generatorPower, generatorLoadPair, Impl.Dsa.AArch64.Random.copyRest, Impl.Dsa.AArch64.Generate.checkParameters, Impl.Dsa.AArch64.Core.publicPow, Impl.Dsa.AArch64.Checks.signingKey, Impl.Dsa.AArch64.Checks.publicPrefix, Impl.Dsa.AArch64.PublicPower.power, Impl.Dsa.AArch64.PublicPower.powerBody, Impl.Dsa.AArch64.Core.reduce, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Dsa.AArch64.PublicPower.powerCore, Impl.Dsa.AArch64.Arithmetic.load, Impl.Dsa.AArch64.Core.finish, Impl.Dsa.AArch64.Core.finishBody, Impl.Rsa.AArch64.r2Steps, Impl.Dsa.AArch64.Arithmetic.encodePower, Impl.Dsa.AArch64.PublicPower.encodedPower, Impl.Dsa.AArch64.Arithmetic.reduce, Impl.Dsa.AArch64.Arithmetic.reduceBody, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked, Impl.Rsa.AArch64.r2StepsOld, Impl.Rsa.AArch64.sqs, Impl.Dsa.AArch64.PublicPower.expLoop, Impl.Dsa.AArch64.Arithmetic.reduceSetup, Impl.Dsa.AArch64.Arithmetic.reduceByte, Impl.Rsa.AArch64.Crt.tabBuild, Impl.Rsa.AArch64.Crt.toEnt, Impl.Rsa.AArch64.Crt.copyArr, Impl.Rsa.AArch64.Crt.nextEnt, Impl.Dsa.AArch64.PublicPower.window, Impl.Dsa.AArch64.PublicPower.applyWindow, Impl.Dsa.AArch64.Arithmetic.reduceStep, List.append_assoc, v.mmNoDit, Bool.and_eq_true, List.cons_append, List.nil_append] <;>
+  simp only [Impl.Dsa.AArch64.Generator.stage, generatorSearchCall, generatorSearch, tapeLoop, tapeIteration, generatorStep, generatorRangeFromFrame, frameWorkspace, generatorEvaluate, onSuccess, finishDomain, pack, packPart, validate, validateCall, Code.all, Impl.Bignum.AArch64.seqs, generatorRange, generatorResult, generatorPowerFresh, generatorModulus, generatorPower, generatorLoadPair, Impl.Dsa.AArch64.Random.copyRest, Impl.Dsa.AArch64.Generate.checkParameters, Impl.Dsa.AArch64.Core.publicPow, Impl.Dsa.AArch64.Checks.signingKey, Impl.Dsa.AArch64.Checks.publicPrefix, Impl.Dsa.AArch64.PublicPower.power, Impl.Dsa.AArch64.PublicPower.powerBody, Impl.Dsa.AArch64.Core.reduce, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Dsa.AArch64.PublicPower.powerCore, Impl.Dsa.AArch64.Arithmetic.load, Impl.Dsa.AArch64.Core.finish, Impl.Dsa.AArch64.Core.finishBody, Impl.Rsa.AArch64.r2Steps, Impl.Dsa.AArch64.Arithmetic.encodePower, Impl.Dsa.AArch64.PublicPower.encodedPower, Impl.Dsa.AArch64.Arithmetic.reduce, Impl.Dsa.AArch64.Arithmetic.reduceBody, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked, Impl.Rsa.AArch64.r2StepsOld, Impl.Rsa.AArch64.sqs, Impl.Dsa.AArch64.PublicPower.expLoop, Impl.Dsa.AArch64.Arithmetic.reduceSetup, Impl.Dsa.AArch64.Arithmetic.reduceByte, Impl.Rsa.AArch64.Crt.tabBuild, Impl.Rsa.AArch64.Crt.toEnt, Impl.Rsa.AArch64.Crt.copyArr, Impl.Rsa.AArch64.Crt.nextEnt, Impl.Dsa.AArch64.PublicPower.window, Impl.Dsa.AArch64.PublicPower.applyWindow, Impl.Dsa.AArch64.Arithmetic.reduceStep, List.append_assoc, v.mmNoDit, Bool.and_eq_true, List.cons_append, List.nil_append] <;>
   and_intros <;>
   lit_decide
 
@@ -1253,7 +1262,7 @@ theorem stage_noDit (v : RoundImpl) {pLen : Nat} (hp : pLen = 128 ∨ pLen = 256
 theorem stage_side (v : RoundImpl) {pLen : Nat} (hp : pLen = 128 ∨ pLen = 256 ∨ pLen = 384) :
     Scrub.sideAll (fun i => !i.writesDit) (Impl.Dsa.AArch64.Generator.stage v.mont.mm pLen v.suffix) = true := by
   rcases hp with rfl | rfl | rfl <;>
-  simp only [Impl.Dsa.AArch64.Generator.stage, generatorSearch, tapeLoop, tapeIteration, generatorStep, generatorRangeFromFrame, generatorEvaluate, onSuccess, finishDomain, pack, packPart, validate, validateCall, Scrub.sideAll, Impl.Bignum.AArch64.seqs, workspace, generatorRange, generatorResult, generatorPowerFresh, generatorModulus, generatorPower, generatorLoadPair, Impl.Dsa.AArch64.Random.copyRest, Impl.Dsa.AArch64.Generate.checkParameters, Impl.Dsa.AArch64.Core.publicPow, Impl.Dsa.AArch64.Checks.signingKey, Impl.Dsa.AArch64.Checks.publicPrefix, Impl.Dsa.AArch64.PublicPower.power, Impl.Dsa.AArch64.PublicPower.powerBody, Impl.Dsa.AArch64.Core.reduce, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Dsa.AArch64.PublicPower.powerCore, Impl.Dsa.AArch64.Arithmetic.load, Impl.Dsa.AArch64.Core.finish, Impl.Dsa.AArch64.Core.finishBody, Impl.Rsa.AArch64.r2Steps, Impl.Dsa.AArch64.Arithmetic.encodePower, Impl.Dsa.AArch64.PublicPower.encodedPower, Impl.Dsa.AArch64.Arithmetic.reduce, Impl.Dsa.AArch64.Arithmetic.reduceBody, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked, Impl.Rsa.AArch64.r2StepsOld, Impl.Rsa.AArch64.sqs, Impl.Dsa.AArch64.PublicPower.expLoop, Impl.Dsa.AArch64.Arithmetic.reduceSetup, Impl.Dsa.AArch64.Arithmetic.reduceByte, Impl.Rsa.AArch64.Crt.tabBuild, Impl.Rsa.AArch64.Crt.toEnt, Impl.Rsa.AArch64.Crt.copyArr, Impl.Rsa.AArch64.Crt.nextEnt, Impl.Dsa.AArch64.PublicPower.window, Impl.Dsa.AArch64.PublicPower.applyWindow, Impl.Dsa.AArch64.Arithmetic.reduceStep, List.append_assoc, v.mmSide, Bool.and_eq_true, List.cons_append, List.nil_append] <;>
+  simp only [Impl.Dsa.AArch64.Generator.stage, generatorSearchCall, generatorSearch, tapeLoop, tapeIteration, generatorStep, generatorRangeFromFrame, frameWorkspace, generatorEvaluate, onSuccess, finishDomain, pack, packPart, validate, validateCall, Scrub.sideAll, Impl.Bignum.AArch64.seqs, generatorRange, generatorResult, generatorPowerFresh, generatorModulus, generatorPower, generatorLoadPair, Impl.Dsa.AArch64.Random.copyRest, Impl.Dsa.AArch64.Generate.checkParameters, Impl.Dsa.AArch64.Core.publicPow, Impl.Dsa.AArch64.Checks.signingKey, Impl.Dsa.AArch64.Checks.publicPrefix, Impl.Dsa.AArch64.PublicPower.power, Impl.Dsa.AArch64.PublicPower.powerBody, Impl.Dsa.AArch64.Core.reduce, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Dsa.AArch64.PublicPower.powerCore, Impl.Dsa.AArch64.Arithmetic.load, Impl.Dsa.AArch64.Core.finish, Impl.Dsa.AArch64.Core.finishBody, Impl.Rsa.AArch64.r2Steps, Impl.Dsa.AArch64.Arithmetic.encodePower, Impl.Dsa.AArch64.PublicPower.encodedPower, Impl.Dsa.AArch64.Arithmetic.reduce, Impl.Dsa.AArch64.Arithmetic.reduceBody, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked, Impl.Rsa.AArch64.r2StepsOld, Impl.Rsa.AArch64.sqs, Impl.Dsa.AArch64.PublicPower.expLoop, Impl.Dsa.AArch64.Arithmetic.reduceSetup, Impl.Dsa.AArch64.Arithmetic.reduceByte, Impl.Rsa.AArch64.Crt.tabBuild, Impl.Rsa.AArch64.Crt.toEnt, Impl.Rsa.AArch64.Crt.copyArr, Impl.Rsa.AArch64.Crt.nextEnt, Impl.Dsa.AArch64.PublicPower.window, Impl.Dsa.AArch64.PublicPower.applyWindow, Impl.Dsa.AArch64.Arithmetic.reduceStep, List.append_assoc, v.mmSide, Bool.and_eq_true, List.cons_append, List.nil_append] <;>
   and_intros <;>
   lit_decide
 
