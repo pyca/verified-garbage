@@ -43,7 +43,4 @@ def invert : Prog isa :=
   .seq (sqn T7 225) <| .seq (sqn T6 2) <| ops [.mul T6 T6 Z2, .mul T7 T7 T6]
 
 
-def convert : List Instr := (List.range 22).flatMap fun i => Curve448.AArch64.fromLegacy (slot i)
-def setup : List Instr := AArch64.setup ++ convert
-
 end VG.Impl.X448.AArch64.Weak

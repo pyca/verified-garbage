@@ -97,6 +97,6 @@ def restore : List Instr := (List.range 8).map fun k => ld (saved k) (SAVE + 8 *
 def vsave : List Instr := (List.range 8).map fun k => Curve448.AArch64.Neon.stq (8 + k) (VSAVE + 16 * k)
 def vrestore : List Instr := (List.range 8).map fun k => Curve448.AArch64.Neon.ldq (8 + k) (VSAVE + 16 * k)
 
-def setup : List Instr := Weak.setup ++ save ++ vsave
+def setup : Prog isa := .seq AArch64.setup (.block (save ++ vsave))
 
 end VG.Impl.X448.AArch64.Fast

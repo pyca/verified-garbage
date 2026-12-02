@@ -70,7 +70,6 @@ meta import VerifiedGarbage.Proof.X448.AArch64.Carry
 meta import VerifiedGarbage.Proof.X448.AArch64.Copy
 meta import VerifiedGarbage.Proof.X448.AArch64.Setup
 meta import VerifiedGarbage.Proof.X448.AArch64.Finish
-meta import VerifiedGarbage.Proof.X448.AArch64.Initial
 meta import VerifiedGarbage.Proof.X448.AArch64.Iter
 meta import VerifiedGarbage.Proof.X448.AArch64.Step
 meta import VerifiedGarbage.Proof.X448.AArch64.Weak.Iter

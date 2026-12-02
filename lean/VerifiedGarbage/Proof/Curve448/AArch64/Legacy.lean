@@ -15,25 +15,6 @@ open VG.Impl.X448.AArch64 (ld st TMP ACC)
 open VG.Impl.X448.AArch64.Wide (PACKA)
 open VG.Proof.X448.AArch64
 
-theorem fromLegacy_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat}
-    (ho : Slot o) (ho8 : o % 8 = 0) (hb : VG.Proof.X448.AArch64.Bounded s.mem base o) :
-    WP isa (.block (Impl.Curve448.AArch64.fromLegacy o)) s fun t =>
-      Op base o s t ∧ Bounded t.mem base o ∧ F t.mem base o = VG.Proof.X448.AArch64.F s.mem base o := by
-  rw [Impl.Curve448.AArch64.fromLegacy, WP.block_append_iff]
-  refine WP.mono (pack_ok hs (o := PACKA) (by decide) (Nat.le_trans ho (by decide))
-    (by decide) ho8 (Or.inl (Nat.le_trans ho (by decide))) hb) fun u ⟨uf, um, uk⟩ => ?_
-  refine WP.mono (copy_ok (o := o) (a := PACKA) (hs.of_keeps uk (by decide)) (Nat.le_trans ho (by decide))
-    (by decide) ho8 (by decide) (Or.inr (Or.inl (Nat.le_trans ho (by decide))))) fun t ⟨tf, tm, tk⟩ => ?_
-  have out : ∀ i < 8, limbs t.mem base o i = paired (limbs s.mem base o) i :=
-    fun i hi => (tf i hi).trans (uf i hi)
-  refine ⟨⟨(uk.mono (by decide)).trans tk,
-    (FieldMem.work um (by decide) (by decide)).trans (.output tm)⟩, ?_, ?_⟩
-  · intro i hi; rw [out i hi]
-    exact Nat.lt_trans (paired_bound hb i hi) (by simp only [weakBound]; omega_using [])
-  · apply congrArg VG.Proof.X448.toFe
-    rw [show fe t.mem base o = VG.Proof.X448.Wide.valN (paired (limbs s.mem base o)) 8 from
-      VG.Proof.X448.Wide.valN_congr out, paired_val]
-
 theorem legacyEval_ok {s : State} {base : Addr} (hs : Scr s base) {o i : Nat}
     (ho : Slot o) (ho8 : o % 8 = 0) (hi : i < 8) :
     WP isa (.block (Impl.Curve448.AArch64.legacyEval o i)) s fun t =>

@@ -1,14 +1,14 @@
 module
 
 public import VerifiedGarbage.Proof.X448.AArch64.Fast.VSave
-public import VerifiedGarbage.Proof.X448.AArch64.Weak.Setup
+public import VerifiedGarbage.Proof.X448.AArch64.Weak.Env
+public import VerifiedGarbage.Impl.X448.AArch64.Weak
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Curve448.AArch64.Legacy
 public import VerifiedGarbage.Proof.X448.AArch64.Freeze
 public import VerifiedGarbage.Proof.X448.AArch64.FreezePrep
 public import VerifiedGarbage.Proof.X448.AArch64.Finish
-import VerifiedGarbage.Proof.X448.AArch64.Weak.Env
 import VerifiedGarbage.Proof.Curve448.AArch64.Stage
 import VerifiedGarbage.Proof.X448.AArch64.Fast.Env
 import VerifiedGarbage.Proof.Curve448.AArch64.Fast.Sqr
@@ -30,9 +30,8 @@ import VerifiedGarbage.Proof.X448.AArch64.BitWrite
 import VerifiedGarbage.Proof.X448.AArch64.Bits
 import VerifiedGarbage.Proof.X448.AArch64.Carry
 import VerifiedGarbage.Proof.X448.AArch64.Copy
-import VerifiedGarbage.Proof.X448.AArch64.Setup
+public import VerifiedGarbage.Proof.X448.AArch64.Setup
 import VerifiedGarbage.Proof.X448.AArch64.Mul
-import VerifiedGarbage.Proof.X448.AArch64.Initial
 import VerifiedGarbage.Proof.X448.AArch64.Iter
 import VerifiedGarbage.Proof.X448.AArch64.Step
 import VerifiedGarbage.Proof.X448.AArch64.Weak.Iter
@@ -160,7 +159,7 @@ Untrusted: everything here is checked by Lean.
 namespace VG.Proof.X448.AArch64.Fast
 
 open VG VG.AArch64
-open VG.Impl.X448.AArch64 (ld st slot SWAP BITS ACC)
+open VG.Impl.X448.AArch64 (ld st slot SWAP BITS ACC X1 X2 X3 Z3 decode setupHead zeroPass)
 open VG.Impl.X448.AArch64.Fast (SAVE VSAVE saved save restore vsave)
 open VG.Proof.X448.AArch64 (Keeps Scr word off Outside Outside2 limbs FieldMem ofs Slot Saved)
 open VG.Proof.X448.AArch64.Weak (Index Env)
@@ -168,77 +167,220 @@ open VG.Proof.Curve448.AArch64.Fast (Mb Ib stw_ok)
 
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
-theorem saved_not_setup : ∀ k < 8, saved k ∉ VG.Proof.X448.AArch64.Weak.setupRegs := by decide
+def setupRegs : List Reg := [.x4, .x5, .x6, .x7, .x20, .x12]
 
-theorem weak_bnd {m : Mem} {base : Addr} {o : Nat} (h : VG.Proof.Curve448.AArch64.Bounded m base o) :
-    Bnd Mb m base o := fun i hi => Nat.lt_of_lt_of_le (h i hi) (by decide)
+theorem saved_not_setup : ∀ k < 8, saved k ∉ setupRegs := by decide
 
-theorem setup0_ok {s : State} {base p : Addr} (hc : s.gpr .x3 = base)
+/-- The chunks, as limbs of 56 bits. -/
+theorem chunks_val (m : Mem) (p : Addr) (n : Nat) :
+    VG.Proof.X448.Wide.valN (VG.Proof.X448.chunk m p) n = VG.Proof.X25519.leNum (Spec.X448.bytesAt m p (7 * n)) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [VG.Proof.X448.Wide.valN_succ, ih, show 7 * (n + 1) = 7 * n + 7 by omega_using [], VG.Proof.X448.bytesAt_add,
+      VG.Proof.X25519.leNum_append, VG.Proof.X448.length_bytesAt]
+    congr 2
+    rw [Nat.pow_mul]; rfl
+
+theorem zeroRegs_ok (s : State) {base : Addr} (h3 : s.gpr .x3 = base) :
+    WP isa (.block [.movz .x .x5 0 0, .addImm .x .x4 .x3 (slot 0)]) s fun t =>
+      t.gpr .x5 = 0 ∧ t.gpr .x4 = off base (slot 0) ∧ t.mem = s.mem ∧ Keeps [.x4, .x5] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits, slot,
+    Nat.reduceMul, Nat.reduceAdd, Nat.reduceLT, ite_true, BitVec.shiftLeft_zero, RegUpd.gpr_write, BitVec.setWidth_eq,
+    reduceCtorEq, ite_false, h3, Option.some.injEq, exists_eq_left']
+  refine ⟨rfl, trivial, rfl, (fun r hr => ?_), rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+
+theorem one4_ok (s : State) :
+    WP isa (.block [.movz .x .x4 1 0]) s fun t => t.gpr .x4 = 1 ∧ t.mem = s.mem ∧ Keeps [.x4] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, Size.bits, Nat.reduceMul, Nat.reduceLT, ite_true,
+    BitVec.shiftLeft_zero, RegUpd.gpr_write_self, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
+  refine ⟨rfl, rfl, (fun r hr => ?_), rfl, rfl⟩
+  exact RegUpd.gpr_write_of_ne _ _ _ (by simpa using hr)
+
+/-- The coordinate in slots 0 and 3, 1 in slots 1 and 4, and zero in every other slot. -/
+theorem coord_ok {s : State} {base p : Addr} (hc : s.gpr .x3 = base)
     (hw : (⟨base, 8192⟩ : Region) ∈ s.wr) (hn : base.toNat + 8192 ≤ 2 ^ 64) (hp : s.gpr .x2 = p)
-    (hr : ∀ j < 56, InRegions (s.rd ++ s.wr) (off p j) 1)
+    (hr : ∀ j ≤ 48, InRegions (s.rd ++ s.wr) (off p j) 8)
     (hd : ∀ j < 56, 8192 ≤ ofs base (off p j)) :
-    WP isa (.block (Impl.X448.AArch64.Weak.setup ++ save)) s fun t =>
-      Scr t base ∧ BEnv t.mem base ∧ (∀ i : Index, Bnd Mb t.mem base (slot i.val)) ∧
-      t.gpr .x20 = s.gpr .x0 ∧ Keeps VG.Proof.X448.AArch64.Weak.setupRegs s t ∧
-      Outside base 0 8192 s.mem t.mem ∧ Saved base s.gpr t.mem ∧ SavedX base s.gpr t.mem ∧
+    WP isa Impl.X448.AArch64.setup s fun t =>
+      Scr t base ∧ (∀ i : Index, Bnd Mb t.mem base (slot i.val)) ∧ t.gpr .x20 = s.gpr .x0 ∧ Keeps setupRegs s t ∧
+      Outside base 0 8192 s.mem t.mem ∧ Saved base s.gpr t.mem ∧
       EV t.mem base 0 = VG.Proof.X448.toFe (Spec.X448.decodeUCoordinate (Spec.X448.bytesAt s.mem p 56)) ∧
       EV t.mem base 1 = 1 ∧ EV t.mem base 2 = 0 ∧
       EV t.mem base 3 = EV t.mem base 0 ∧ EV t.mem base 4 = 1 ∧ word t.mem base SWAP = 0 := by
+  unfold Impl.X448.AArch64.setup
+  rw [WP.seq_iff, WP.block_append_iff]
+  refine WP.mono (VG.Proof.X448.AArch64.setupHead_ok hc hw hn) fun a ⟨ha, a20, a2, asv, ao, ak⟩ => ?_
+  refine WP.mono (zeroRegs_ok a ha.x3) fun b ⟨b5, b4, bm, bk⟩ => ?_
+  have hb := ha.of_keeps bk (by decide)
+  refine WP.seq (WP.mono (VG.Proof.X448.AArch64.zeroLoop_ok (z := .x5) (c := .x6) (by decide) (by decide) (by decide)
+    (by decide) hb.x3 hb.wr b5 b4) fun c ⟨cz, co, ck⟩ => ?_)
+  have hcs := hb.of_keeps ck (by decide)
+  have kac : Keeps setupRegs s c := (ak.mono (by decide)).trans ((bk.mono (by decide)).trans (ck.mono (by decide)))
   rw [WP.block_append_iff]
-  refine WP.mono (VG.Proof.X448.AArch64.Weak.setup_ok hc hw hn hp hr hd)
-    fun u ⟨us, ub, ux, uk, um, uv, u0, u1, u2, u3, u4, uw⟩ => ?_
-  refine WP.mono (save_ok us) fun t ⟨tv, tO, tg, tr, tw⟩ => ?_
-  have sl : ∀ i : Index, ∀ j < 8, limbs t.mem base (slot i.val) j = limbs u.mem base (slot i.val) j := by
+  refine WP.mono (VG.Proof.X448.AArch64.decode_ok hcs ((kac.1 _ (by decide)).trans hp)
+    (by rw [kac.2.1, kac.2.2]; exact hr) hd) fun d ⟨dx, dy, dm, dk⟩ => ?_
+  have hds := hcs.of_keeps dk (by decide)
+  rw [show ([st .x5 SWAP, .movz .x .x4 1 0, st .x4 X2, st .x4 Z3] : List Instr) =
+    ([st .x5 SWAP] : List Instr) ++ (([.movz .x .x4 1 0] : List Instr) ++ (([st .x4 X2] : List Instr) ++
+      ([st .x4 Z3] : List Instr))) from rfl, WP.block_append_iff]
+  refine WP.mono (VG.Proof.X448.AArch64.store_ok hds (d := SWAP) (by decide) (by decide) .x5) fun e ⟨em, ek⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (one4_ok e) fun f ⟨f4, fm, fk⟩ => ?_
+  have hfs := (hds.of_keeps ek (by decide)).of_keeps fk (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (VG.Proof.X448.AArch64.store_ok hfs (d := X2) (by decide) (by decide) .x4) fun g ⟨gm, gk⟩ => ?_
+  refine WP.mono (VG.Proof.X448.AArch64.store_ok (hfs.of_keeps gk (by decide)) (d := Z3) (by decide) (by decide) .x4)
+    fun t ⟨tm, tk⟩ => ?_
+  have d5 : d.gpr .x5 = 0 := by rw [dk.1 _ (by decide), ck.1 _ (by decide)]; exact b5
+  have g4 : g.gpr .x4 = 1 := by rw [gk.1 _ (by decide)]; exact f4
+  rw [gm, g4, f4, fm, em, d5] at tm
+  -- Every word of the slots.
+  have hW : ∀ q, q + 8 ≤ 8192 → q % 8 = 0 → word t.mem base q =
+      if q = Z3 then 1 else if q = X2 then 1 else if q = SWAP then 0 else word d.mem base q := by
+    intro q h1 h2
+    rw [tm, VG.Proof.X448.AArch64.word_write_aligned _ base (by decide) h1 (by decide) h2]
+    split
+    · rfl
+    · rw [VG.Proof.X448.AArch64.word_write_aligned _ base (by decide) h1 (by decide) h2]
+      split
+      · rfl
+      · rw [VG.Proof.X448.AArch64.word_write_aligned _ base (by decide) h1 (by decide) h2]
+  have zero : ∀ i : Index, i ≠ 0 → i ≠ 3 → ∀ j < 8, word d.mem base (slot i.val + 8 * j) = 0 := by
+    intro i h0 h3 j hj
+    have hi := i.isLt
+    have h0' : i.val ≠ 0 := fun e => h0 (Fin.ext e)
+    have h3' : i.val ≠ 3 := fun e => h3 (Fin.ext e)
+    rw [dm.word (by simp only [X1, slot]; omega_arith) (by simp only [X3, slot]; omega_arith) (by simp only [slot]; omega_arith)]
+    have := cz (16 * i.val + j) (by omega_arith)
+    rwa [show slot 0 + 8 * (16 * i.val + j) = slot i.val + 8 * j by simp only [slot]; omega_arith] at this
+  have lim : ∀ i : Index, ∀ j < 8, limbs t.mem base (slot i.val) j =
+      if i = 0 ∨ i = 3 then VG.Proof.X448.chunk c.mem p j else if (i = 1 ∨ i = 4) ∧ j = 0 then 1 else 0 := by
     intro i j hj
     have hi := i.isLt
-    have hS : SAVE = 2880 := rfl
-    exact tO.limbs (Or.inl (by simp only [slot]; omega_using [hS])) (by simp only [slot]; omega_using []) (by omega_using [hj])
-  have sm : Same base [] u.mem t.mem := fun i _ j hj => sl i j hj
-  have red : ∀ i : Index, Bnd Mb t.mem base (slot i.val) := fun i => sm.bnd (by simp) (weak_bnd (ub i))
-  have ug : ∀ r, t.gpr r = u.gpr r := fun r => by rw [tg]
-  refine ⟨⟨(ug _).trans us.x3, (ug _).trans us.mask, tw ▸ us.wr, us.nowrap⟩,
-    fun i j hj => Nat.lt_of_lt_of_le (red i j hj) VG.Proof.Curve448.AArch64.Fast.Mb_le_Ib, red, (ug _).trans ux,
-    ⟨fun r hr => (ug r).trans (uk.1 r hr), tr.trans uk.2.1, tw.trans uk.2.2⟩,
-    um.trans ?_, uv.outside tO (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro x hx; exact tO x (by simp only [SAVE]; omega_using [hx])
-  · intro k hk; rw [tv k hk, uk.1 _ (saved_not_setup k hk)]
-  · rw [sm.env (by simp)]; exact u0
-  · rw [sm.env (by simp)]; exact u1
-  · rw [sm.env (by simp)]; exact u2
-  · rw [sm.env (by simp), sm.env (by simp)]; exact u3
-  · rw [sm.env (by simp)]; exact u4
-  · rw [tO.word (Or.inl (by decide)) (by decide)]; exact uw
+    show (word t.mem base (slot i.val + 8 * j)).toNat = _
+    rw [hW _ (by simp only [slot]; omega_arith) (by simp only [slot]; omega_arith)]
+    by_cases h0 : i = 0
+    · subst h0
+      rw [ite_eq_right (by simp only [Z3, slot, Fin.val_zero]; omega_arith), ite_eq_right (by simp only [X2, slot, Fin.val_zero]; omega_arith),
+        ite_eq_right (by simp only [SWAP, slot, Fin.val_zero]; omega_arith), ite_eq_left (Or.inl rfl)]
+      exact dx j hj
+    by_cases h3 : i = 3
+    · subst h3
+      rw [ite_eq_right (by show slot 3 + 8 * j ≠ Z3; simp only [Z3, slot]; omega_arith),
+        ite_eq_right (by show slot 3 + 8 * j ≠ X2; simp only [X2, slot]; omega_arith),
+        ite_eq_right (by show slot 3 + 8 * j ≠ SWAP; simp only [SWAP, slot]; omega_arith), ite_eq_left (Or.inr rfl)]
+      exact dy j hj
+    rw [zero i h0 h3 j hj, ite_eq_right (c := i = 0 ∨ i = 3) (fun h => h.elim h0 h3)]
+    have e1 : slot i.val + 8 * j = X2 ↔ i = 1 ∧ j = 0 := by
+      rw [Fin.ext_iff]; show _ ↔ i.val = 1 ∧ _; simp only [X2, slot]; omega_arith
+    have e4 : slot i.val + 8 * j = Z3 ↔ i = 4 ∧ j = 0 := by
+      rw [Fin.ext_iff]; show _ ↔ i.val = 4 ∧ _; simp only [Z3, slot]; omega_arith
+    simp only [e1, e4]
+    have eS : ¬ slot i.val + 8 * j = SWAP := by simp only [SWAP, slot]; omega_arith
+    by_cases h4 : i = 4 ∧ j = 0
+    · rw [ite_eq_left h4, ite_eq_left ⟨.inr h4.1, h4.2⟩]; rfl
+    by_cases h1 : i = 1 ∧ j = 0
+    · rw [ite_eq_right h4, ite_eq_left h1, ite_eq_left ⟨.inl h1.1, h1.2⟩]; rfl
+    · rw [ite_eq_right h4, ite_eq_right h1, ite_self, ite_eq_right (fun h => h.1.elim (fun e => h1 ⟨e, h.2⟩)
+        (fun e => h4 ⟨e, h.2⟩))]; rfl
+  have byte : Spec.X448.bytesAt c.mem p 56 = Spec.X448.bytesAt s.mem p 56 := by
+    apply List.map_congr_left
+    intro j hj
+    have h : 8192 ≤ ofs base (p + BitVec.ofNat 64 j) := hd j (List.mem_range.mp hj)
+    rw [co _ (Or.inr (by simp only [slot]; omega_using [h])), bm, ao _ (Or.inr (by omega_using [h]))]
+  have v0 : EV t.mem base 0 = VG.Proof.X448.toFe (VG.Proof.X25519.leNum (Spec.X448.bytesAt s.mem p 56)) := by
+    rw [← byte, ← chunks_val c.mem p 8]
+    exact congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr fun j hj => by
+      rw [lim 0 j hj, ite_eq_left (Or.inl rfl)])
+  have v1 : ∀ i : Index, i = 1 ∨ i = 4 → EV t.mem base i = 1 := fun i hi => by
+    have : ∀ j < 8, limbs t.mem base (slot i.val) j = if j = 0 then 1 else 0 := fun j hj => by
+      rw [lim i j hj, ite_eq_right (by rcases hi with rfl | rfl <;> decide)]
+      simp only [hi, true_and]
+    refine (congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr this)).trans ?_
+    decide +kernel
+  refine ⟨(hfs.of_keeps gk (by decide)).of_keeps tk (by decide), fun i j hj => ?_, ?_,
+    kac.trans ((dk.mono (by decide)).trans ((ek.mono (by simp)).trans ((fk.mono (by decide)).trans
+      ((gk.mono (by simp)).trans (tk.mono (by simp)))))), ?_, ?_, ?_, v1 1 (.inl rfl), ?_, ?_, v1 4 (.inr rfl), ?_⟩
+  · rw [lim i j hj]
+    split
+    · exact Nat.lt_of_lt_of_le (VG.Proof.X448.chunk_lt c.mem p j) (by decide)
+    · split <;> decide
+  · rw [tk.1 _ (by decide), gk.1 _ (by decide), fk.1 _ (by decide), ek.1 _ (by decide), dk.1 _ (by decide),
+      ck.1 _ (by decide), bk.1 _ (by decide)]
+    exact a20
+  · have hO : Outside base 0 8192 d.mem t.mem := by
+      rw [tm]
+      exact (((VG.Proof.X448.AArch64.writeW_outside _ base _ (d := SWAP) (by decide)).mono (by decide) (by decide)).trans
+        ((VG.Proof.X448.AArch64.writeW_outside _ base _ (d := X2) (by decide)).mono (by decide) (by decide))).trans
+        ((VG.Proof.X448.AArch64.writeW_outside _ base _ (d := Z3) (by decide)).mono (by decide) (by decide))
+    refine (ao.mono (by decide) (by decide)).trans (?_ : Outside base 0 8192 a.mem c.mem) |>.trans
+      (?_ : Outside base 0 8192 c.mem d.mem) |>.trans hO
+    · rw [← bm]; exact co.mono (by decide) (by decide)
+    · exact fun x h => dm x (by simp only [X1, slot]; omega_using [h]) (by simp only [X3, slot]; omega_using [h])
+  · refine ⟨?_, ?_⟩
+    · rw [hW _ (by decide) (by decide), ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+        dm.word (by decide) (by decide) (by decide), co.word (by decide) (by decide), bm]
+      exact asv.1
+    · rw [hW _ (by decide) (by decide), ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+        dm.word (by decide) (by decide) (by decide), co.word (by decide) (by decide), bm]
+      exact asv.2
+  · rw [VG.Proof.X448.decodeUCoordinate_eq (VG.Proof.X448.length_bytesAt _ _ _)]
+    exact v0
+  · refine (congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr (g := fun _ => 0) fun j hj => ?_)).trans ?_
+    · rw [lim 2 j hj, ite_eq_right (by decide), ite_eq_right (by simp)]
+    · decide +kernel
+  · exact congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr fun j hj => by
+      rw [lim 3 j hj, lim 0 j hj, ite_eq_left (Or.inr rfl), ite_eq_left (Or.inl rfl)])
+  · rw [hW _ (by decide) (by decide), ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left rfl]
 
 theorem setup_ok {s : State} {base p : Addr} (hc : s.gpr .x3 = base)
     (hw : (⟨base, 8192⟩ : Region) ∈ s.wr) (hn : base.toNat + 8192 ≤ 2 ^ 64) (hp : s.gpr .x2 = p)
-    (hr : ∀ j < 56, InRegions (s.rd ++ s.wr) (off p j) 1)
+    (hr : ∀ j ≤ 48, InRegions (s.rd ++ s.wr) (off p j) 8)
     (hd : ∀ j < 56, 8192 ≤ ofs base (off p j)) :
-    WP isa (.block Impl.X448.AArch64.Fast.setup) s fun t =>
+    WP isa Impl.X448.AArch64.Fast.setup s fun t =>
       Scr t base ∧ BEnv t.mem base ∧ (∀ i : Index, Bnd Mb t.mem base (slot i.val)) ∧
-      t.gpr .x20 = s.gpr .x0 ∧ Keeps VG.Proof.X448.AArch64.Weak.setupRegs s t ∧
+      t.gpr .x20 = s.gpr .x0 ∧ Keeps setupRegs s t ∧
       Outside base 0 8192 s.mem t.mem ∧ Saved base s.gpr t.mem ∧ SavedX base s.gpr t.mem ∧
       EV t.mem base 0 = VG.Proof.X448.toFe (Spec.X448.decodeUCoordinate (Spec.X448.bytesAt s.mem p 56)) ∧
       EV t.mem base 1 = 1 ∧ EV t.mem base 2 = 0 ∧
       EV t.mem base 3 = EV t.mem base 0 ∧ EV t.mem base 4 = 1 ∧ word t.mem base SWAP = 0 ∧
       SavedV base s.v t.mem := by
   have hV : VSAVE = 4736 := rfl
-  rw [Impl.X448.AArch64.Fast.setup, WP.block_append_iff]
-  refine WP.mono (WP.preservedV (setup0_ok hc hw hn hp hr hd) (by lit_decide))
-    fun u ⟨⟨us, ub, red, ux, uk, uo, sv, svx, u0, u1, u2, u3, u4, uw⟩, uv⟩ => ?_
+  have hS : SAVE = 2880 := rfl
+  rw [Impl.X448.AArch64.Fast.setup, WP.seq_iff]
+  refine WP.mono (WP.preservedV (coord_ok hc hw hn hp hr hd) (by lit_decide))
+    fun a ⟨⟨as, ab, ax, ak, ao, asv, a0, a1, a2, a3, a4, aw⟩, av⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (WP.preservedV (save_ok as) (by lit_decide)) fun u ⟨⟨uv, uO, ug, ur, uw⟩, uvv⟩ => ?_
+  have us : Scr u base := VG.Proof.Curve448.AArch64.Neon.scr_of as ug uw
   refine WP.mono (vsave_ok us) fun t ⟨tv, tO, tg, tr, tw⟩ => ?_
-  have sl : ∀ i : Index, ∀ j < 8, limbs t.mem base (slot i.val) j = limbs u.mem base (slot i.val) j := by
+  have sl : ∀ i : Index, ∀ j < 8, limbs t.mem base (slot i.val) j = limbs a.mem base (slot i.val) j := by
     intro i j hj
     have hi := i.isLt
-    exact tO.limbs (Or.inl (by simp only [slot]; omega_using [hV])) (by simp only [slot]; omega_using []) (by omega_using [hj])
-  have sm : Same base [] u.mem t.mem := fun i _ j hj => sl i j hj
-  refine ⟨VG.Proof.Curve448.AArch64.Neon.scr_of us tg tw, fun i => sm.bnd (by simp) (ub i), fun i => sm.bnd (by simp) (red i), tg ▸ ux,
-    ⟨fun r hr => (congrFun tg r).trans (uk.1 r hr), tr.trans uk.2.1, tw.trans uk.2.2⟩,
-    uo.trans fun x hx => tO x (by omega_using [hV, hx]), sv.outside tO (by decide), svx.outside tO (by decide),
-    by rw [sm.env (by simp)]; exact u0, by rw [sm.env (by simp)]; exact u1, by rw [sm.env (by simp)]; exact u2,
-    by rw [sm.env (by simp), sm.env (by simp)]; exact u3, by rw [sm.env (by simp)]; exact u4,
-    by rw [tO.word (Or.inl (by decide)) (by decide)]; exact uw, fun k hk => ?_⟩
-  rw [tv k hk]
-  exact uv _ (by rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 by omega_using [hk])
-    with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    rw [tO.limbs (Or.inl (by simp only [slot]; omega_using [hV])) (by simp only [slot]; omega_using []) (by omega_using [hj]),
+      uO.limbs (Or.inl (by simp only [slot]; omega_using [hS])) (by simp only [slot]; omega_using []) (by omega_using [hj])]
+  have sm : Same base [] a.mem t.mem := fun i _ j hj => sl i j hj
+  have red : ∀ i : Index, Bnd Mb t.mem base (slot i.val) := fun i => sm.bnd (by simp) (ab i)
+  have gg : ∀ r, t.gpr r = a.gpr r := fun r => by rw [tg, ug]
+  refine ⟨VG.Proof.Curve448.AArch64.Neon.scr_of us tg tw,
+    fun i j hj => Nat.lt_of_lt_of_le (red i j hj) VG.Proof.Curve448.AArch64.Fast.Mb_le_Ib, red, (gg _).trans ax,
+    ⟨fun r hr => (gg r).trans (ak.1 r hr), tr.trans (ur.trans ak.2.1), tw.trans (uw.trans ak.2.2)⟩,
+    (ao.trans fun x hx => uO x (by omega_using [hS, hx])).trans fun x hx => tO x (by omega_using [hV, hx]),
+    (asv.outside uO (by decide)).outside tO (by decide), ?_, by rw [sm.env (by simp)]; exact a0,
+    by rw [sm.env (by simp)]; exact a1, by rw [sm.env (by simp)]; exact a2,
+    by rw [sm.env (by simp), sm.env (by simp)]; exact a3, by rw [sm.env (by simp)]; exact a4,
+    by rw [tO.word (Or.inl (by decide)) (by decide), uO.word (Or.inl (by decide)) (by decide)]; exact aw, fun k hk => ?_⟩
+  · have hx : SavedX base s.gpr u.mem := fun k hk => by rw [uv k hk, ak.1 _ (saved_not_setup k hk)]
+    exact hx.outside tO (by decide)
+  · rw [tv k hk]
+    have hm : VG.Impl.Curve448.AArch64.Neon.V (8 + k) ∈ preservedV := by
+      rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 by omega_using [hk])
+        with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rw [uvv _ hm, av _ hm]
 
 end VG.Proof.X448.AArch64.Fast

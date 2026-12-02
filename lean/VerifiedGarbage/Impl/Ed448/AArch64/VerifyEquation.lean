@@ -168,16 +168,10 @@ def vhead : List Instr :=
   [.movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1, st .x19 0, st .x20 8, st .x30 LRS, .movz .x .x20 0 0,
     .addImm .x .x4 .x3 (slot 0)]
 
-/-- A pass of `ventry`'s loop: the eight words at `x4` zeroed (from `x20`), `x4` moved past them,
-and `x12 = 0` once it reaches the end of the slots. -/
-def zeroPass : List Instr :=
-  (List.range 8).map (fun i => .str .x .x20 .x4 (8 * i)) ++
-    [.addImm .x .x4 .x4 64, .sub .x .x12 .x4 .x3, .subImm .x .x12 .x12 (slot 22)]
-
-/-- `vhead`, every slot zeroed (44 passes of `zeroPass`) and `x12 = 2^28 - 1` again; then `B` and
+/-- `vhead`, every slot zeroed (44 passes of `zeroPass`, from `x20`, counted by `x12`) and `x12 = 2^28 - 1` again; then `B` and
 the constants 1 and `d`. -/
 def ventry : Prog isa :=
-  .seq (.block vhead) <| .seq (.loop (.block zeroPass) (.nonzero .x .x12)) <|
+  .seq (.block vhead) <| .seq (.loop (.block (Impl.X448.AArch64.zeroPass .x20 .x12)) (.nonzero .x .x12)) <|
   .block ([.movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1] ++
     Impl.X448.AArch64.Base.constSlot (slot 8) Spec.Ed448.basePoint.X ++
     Impl.X448.AArch64.Base.constSlot (slot 9) Spec.Ed448.basePoint.Y ++

@@ -73,10 +73,6 @@ def cswap (x y : Nat) : List Instr := (List.range 8).flatMap fun i =>
     .logic .and .x .x7 .x7 .x6, .logic .eor .x .x4 .x4 .x7,
     .logic .eor .x .x5 .x5 .x7, st .x4 (x + 8 * i), st .x5 (y + 8 * i)]
 
-/-- Decode the legacy input slots once, outside the ladder. -/
-def fromLegacy (o : Nat) : List Instr :=
-  X448.AArch64.Wide.pack X448.AArch64.Wide.PACKA o ++ copy o X448.AArch64.Wide.PACKA
-
 /-- Stage a weak element for canonical normalization at the output boundary. -/
 def legacyEval (o i : Nat) : List Instr := [ld .x4 (o + 8 * i), .movz .x .x5 0 0]
 def toLegacy (o : Nat) : List Instr :=
