@@ -241,39 +241,22 @@ vg_ecdsa_p192_sign_k:
 	movk x1, #1858, lsl #16
 	movk x1, #52304, lsl #32
 	movk x1, #23386, lsl #48
-	str x1, [x0, #288]
+	str x1, [x0, #448]
 	movz x1, #50013, lsl #0
 	movk x1, #64491, lsl #16
 	movk x1, #30819, lsl #32
 	movk x1, #33768, lsl #48
-	str x1, [x0, #296]
+	str x1, [x0, #456]
 	movz x1, #16552, lsl #0
 	movk x1, #19222, lsl #16
 	movk x1, #26902, lsl #32
 	movk x1, #22405, lsl #48
-	str x1, [x0, #304]
+	str x1, [x0, #464]
 	movz x1, #0, lsl #48
-	str x1, [x0, #312]
+	str x1, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_p192_mul}
 	umov x30, v29.d[0]
-	movz x1, #45361, lsl #0
-	movk x1, #22464, lsl #16
-	movk x1, #61125, lsl #32
-	movk x1, #29640, lsl #48
-	str x1, [x0, #288]
-	movz x1, #60361, lsl #0
-	movk x1, #65187, lsl #16
-	movk x1, #53963, lsl #32
-	movk x1, #54946, lsl #48
-	str x1, [x0, #296]
-	movz x1, #27362, lsl #0
-	movk x1, #6407, lsl #16
-	movk x1, #52658, lsl #32
-	movk x1, #29313, lsl #48
-	str x1, [x0, #304]
-	movz x1, #0, lsl #48
-	str x1, [x0, #312]
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
 	ldr x1, [x0, #72]

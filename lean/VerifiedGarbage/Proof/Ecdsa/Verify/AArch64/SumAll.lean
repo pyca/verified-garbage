@@ -103,7 +103,7 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
   obtain ⟨N, hN, eN, runN⟩ := formula_eq c
   rw [eN]
   refine WP.seq (WP.mono (ofN_progs_ok (code := fun ops => match Mont.regsName c.n c.C.p with
-      | some f => fprogL (some f) c.MP' ops
+      | some f => fprogL (some f) c.MP' ops .v31 1
       | none => fprogB c.MP' ops true)
     (fun ops {_ _ _} hI hS hLo hR => by
       split
