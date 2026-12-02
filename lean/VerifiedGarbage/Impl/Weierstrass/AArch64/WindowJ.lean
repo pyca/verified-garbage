@@ -61,35 +61,68 @@ def seqRange (f : Nat → Prog isa) : Nat → Prog isa
   | 0 => .block []
   | i + 1 => .seq (seqRange f i) (f i)
 
+/-- A call of `name`, whose code is `body`, the link kept in lane 0 of `v`, which `body` does
+not write. -/
+def callKept (v : VReg) (name : String) (body : Prog isa) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 v 0 .x30)]) (.seq (.call name body) (.block [.umov .x .x30 v 0]))
+
+/-- `x1` at the slot `x` (a slot of the table may be past the offsets `add` encodes). -/
+def tblPtr (x : Nat) : List Instr := [.movz .x .x1 (BitVec.ofNat 16 x) 0, .add .x .x1 .x0 .x1]
+
+/-- `D.y` from the `n` words at `x1`. -/
+def loadBody : Prog isa :=
+  .block ((List.range K.M.n).flatMap fun i => [.ldr .x .x4 .x1 (8 * i), st .x4 (K.D.y + 8 * i)])
+
+/-- The `n` words at `x1` from `D.y`. -/
+def storeBody : Prog isa :=
+  .block ((List.range K.M.n).flatMap fun i => [ld .x4 (K.D.y + 8 * i), .str .x .x4 .x1 (8 * i)])
+
+/-- The functions that copy a slot of the table into `D.y` and back. -/
+structure TblFns where
+  load : String
+  store : String
+
+/-- `D.y = [x]` for a slot of the table, inline or by `F`'s function. -/
+def loadTbl (F : Option TblFns) (x : Nat) : Prog isa :=
+  match F with
+  | some F => .seq (.block (tblPtr x)) (callKept .v31 F.load (loadBody K))
+  | none => .block (copy K.M.n K.D.y x)
+
+/-- `[x] = D.y` for a slot of the table, inline or by `F`'s function. -/
+def storeTbl (F : Option TblFns) (x : Nat) : Prog isa :=
+  match F with
+  | some F => .seq (.block (tblPtr x)) (callKept .v31 F.store (storeBody K))
+  | none => .block (copy K.M.n x K.D.y)
+
 /-- `o = a [b]` for `b` a slot of the table, copied into `D.y` first. -/
-def mulTb (o a b : Nat) : Prog isa :=
-  .seq (.block (copy K.M.n K.D.y b)) (fprogB K.M [.mul o a K.D.y])
+def mulTb (F : Option TblFns) (o a b : Nat) : Prog isa :=
+  .seq (loadTbl K F b) (fprogB K.M [.mul o a K.D.y])
 
 /-- `[x] = [x] d` for `x` a slot of the table, through `D.y`. -/
-def mulTx (x d : Nat) : Prog isa :=
-  .seq (.block (copy K.M.n K.D.y x)) <| .seq (fprogB K.M [.mul K.D.y K.D.y d]) (.block (copy K.M.n x K.D.y))
+def mulTx (F : Option TblFns) (x d : Nat) : Prog isa :=
+  .seq (loadTbl K F x) <| .seq (fprogB K.M [.mul K.D.y K.D.y d]) (storeTbl K F x)
 
 /-- `c_{i+2} = c_{i+1} Z_{i+2}`. -/
-def prodStep (i : Nat) : Prog isa := mulTb K (prodSl K (i + 2)) (prodSl K (i + 1)) (K.tblPt (i + 2)).z
+def prodStep (F : Option TblFns) (i : Nat) : Prog isa := mulTb K F (prodSl K (i + 2)) (prodSl K (i + 1)) (K.tblPt (i + 2)).z
 
 /-- Entry `m ≥ 2` into affine coordinates, from `c_m^(p-2)` in `E.x`:
 `D.x = c_m^(p-2) c_{m-1} = Z_m^(p-2)`, `E.x = c_m^(p-2) Z_m = c_{m-1}^(p-2)`,
 and `X`, `Y` times `D.x`. -/
-def backStep (m : Nat) : Prog isa :=
+def backStep (F : Option TblFns) (m : Nat) : Prog isa :=
   .seq (fprogB K.M [.mul K.D.x K.E.x (prodSl K (m - 1))]) <|
-  .seq (mulTb K K.E.x K.E.x (K.tblPt m).z) <|
-  .seq (mulTx K (K.tblPt m).x K.D.x) (mulTx K (K.tblPt m).y K.D.x)
+  .seq (mulTb K F K.E.x K.E.x (K.tblPt m).z) <|
+  .seq (mulTx K F (K.tblPt m).x K.D.x) (mulTx K F (K.tblPt m).y K.D.x)
 
 /-- Entry `1`, by `E.x = Z_1^(p-2)`. -/
-def backOne : Prog isa := .seq (mulTx K (K.tblPt 1).x K.E.x) (mulTx K (K.tblPt 1).y K.E.x)
+def backOne (F : Option TblFns) : Prog isa := .seq (mulTx K F (K.tblPt 1).x K.E.x) (mulTx K F (K.tblPt 1).y K.E.x)
 
 /-- The table into affine coordinates, by one inversion (Montgomery's
 trick): `Z_1` copied into `D.z`, the prefix products, `inv` (`E.x =
 R.z^(p-2)`), the entries' `X` and `Y` by their `Z^(p-2)` from entry `8`, and
 every `Z` one. -/
-def normTbl (inv : Prog isa) : Prog isa :=
-  .seq (.block (copy K.M.n K.D.z (K.tblPt 1).z)) <| .seq (seqRange (prodStep K) 7) <| .seq inv <|
-  .seq (seqRange (fun i => backStep K (8 - i)) 7) <| .seq (backOne K) <|
+def normTbl (inv : Prog isa) (F : Option TblFns := none) : Prog isa :=
+  .seq (.block (copy K.M.n K.D.z (K.tblPt 1).z)) <| .seq (seqRange (prodStep K F) 7) <| .seq inv <|
+  .seq (seqRange (fun i => backStep K F (8 - i)) 7) <| .seq (backOne K F) <|
   .block ((List.range 8).flatMap fun i => setConst K.M.n (K.tblPt (i + 1)).z K.one)
 
 /-- `R = 4R`: the doubling `dd` in place twice, or the field program's from `R` into `D`
@@ -139,11 +172,6 @@ def selOf (sl : Option (List Instr)) : List Instr :=
 negative digit. -/
 def entry (sl : Option (List Instr) := none) : List Instr :=
   selOf K sl ++ negY K.M K.neg K.zero K.E.y K.bits
-
-/-- A call of `name`, whose code is `body`, the link kept in lane 0 of `v`, which `body` does
-not write. -/
-def callKept (v : VReg) (name : String) (body : Prog isa) : Prog isa :=
-  .seq (.block [.vop (.ins .d2 v 0 .x30)]) (.seq (.call name body) (.block [.umov .x .x30 v 0]))
 
 /-- The body of `entryOf`. -/
 def entryBody (sl : Option (List Instr)) : Prog isa := .block (entry K sl)
@@ -207,12 +235,14 @@ def addRE (ca : Option String) (F : Option LinFns := none) : Prog isa :=
   | some name => callKept .v31 name (addBody K F)
   | none => addBody K F
 
-/-- The functions that a window calls for what its code has twice: the complete addition (whose sums and
-differences `lin` names) and the selection of a digit's entry. -/
+/-- The functions that a window calls for what its code has more than once: the complete addition
+(whose sums and differences `lin` names), the selection of a digit's entry, and the copies of the
+table's slots (`TblFns`). -/
 structure Calls where
   add : Option String := none
   lin : Option LinFns := none
   entry : Option String := none
+  tbl : Option TblFns := none
 
 /-- Iteration `j = x19 - 1 ≥ 1`: `R = 16 R + [d_j]P` in Jacobian coordinates;
 then `x4 = x19 - 1`, zero after the iteration of digit 1. -/
@@ -241,7 +271,7 @@ def stepLast (dd : Option (Prog isa) := none)
 the entries' selections `sl`'s, and what `f` names is called. -/
 def windowJ (inv : Prog isa) (dd : Option (Prog isa) := none)
     (ma : Option (Prog isa) := none) (sl : Option (List Instr) := none) (f : Calls := {}) : Prog isa :=
-  .seq (build K none (f.add.map fun _ => addRE K f.add f.lin)) <| .seq (normTbl K inv) <| .seq (.block (init K)) <|
+  .seq (build K none (f.add.map fun _ => addRE K f.add f.lin)) <| .seq (normTbl K inv f.tbl) <| .seq (.block (init K)) <|
   .seq (.loop (stepJ K dd ma sl f.entry) (.nonzero .x .x4)) (stepLast K dd sl f)
 
 end WinCfg
