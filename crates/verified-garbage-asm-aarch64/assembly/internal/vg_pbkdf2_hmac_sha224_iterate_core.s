@@ -18,18 +18,10 @@ vg_pbkdf2_hmac_sha224_iterate_core:
 	add x21, x4, #200
 	add x23, x3, #0
 	add x24, x2, #0
-	ldr w9, [x1, #0]
-	str w9, [x21, #0]
-	ldr w9, [x1, #4]
-	str w9, [x21, #4]
-	ldr w9, [x1, #8]
-	str w9, [x21, #8]
-	ldr w9, [x1, #12]
-	str w9, [x21, #12]
-	ldr w9, [x1, #16]
-	str w9, [x21, #16]
-	ldr w9, [x1, #20]
-	str w9, [x21, #20]
+	ldp x9, x10, [x1, #0]
+	stp x9, x10, [x21, #0]
+	ldr x9, [x1, #16]
+	str x9, [x21, #16]
 	ldr w9, [x1, #24]
 	str w9, [x21, #24]
 	movz x9, #128, lsl #0
@@ -50,22 +42,10 @@ vg_pbkdf2_hmac_sha224_iterate_core:
 	add x22, x0, #0
 	cbz x24, 20f
 21:
-	ldr w9, [x22, #0]
-	str w9, [x19, #0]
-	ldr w9, [x22, #4]
-	str w9, [x19, #4]
-	ldr w9, [x22, #8]
-	str w9, [x19, #8]
-	ldr w9, [x22, #12]
-	str w9, [x19, #12]
-	ldr w9, [x22, #16]
-	str w9, [x19, #16]
-	ldr w9, [x22, #20]
-	str w9, [x19, #20]
-	ldr w9, [x22, #24]
-	str w9, [x19, #24]
-	ldr w9, [x22, #28]
-	str w9, [x19, #28]
+	ldp x9, x10, [x22, #0]
+	stp x9, x10, [x19, #0]
+	ldp x9, x10, [x22, #16]
+	stp x9, x10, [x19, #16]
 	add x1, x21, #0
 	add x0, x19, #0
 	movz x2, #1, lsl #0
@@ -81,22 +61,10 @@ vg_pbkdf2_hmac_sha224_iterate_core:
 	movz x9, #128, lsl #0
 	str w9, [x21, #28]
 	movz x9, #0, lsl #0
-	ldr w9, [x22, #96]
-	str w9, [x19, #0]
-	ldr w9, [x22, #100]
-	str w9, [x19, #4]
-	ldr w9, [x22, #104]
-	str w9, [x19, #8]
-	ldr w9, [x22, #108]
-	str w9, [x19, #12]
-	ldr w9, [x22, #112]
-	str w9, [x19, #16]
-	ldr w9, [x22, #116]
-	str w9, [x19, #20]
-	ldr w9, [x22, #120]
-	str w9, [x19, #24]
-	ldr w9, [x22, #124]
-	str w9, [x19, #28]
+	ldp x9, x10, [x22, #96]
+	stp x9, x10, [x19, #0]
+	ldp x9, x10, [x22, #112]
+	stp x9, x10, [x19, #16]
 	add x1, x21, #0
 	add x0, x19, #0
 	movz x2, #1, lsl #0
@@ -112,30 +80,18 @@ vg_pbkdf2_hmac_sha224_iterate_core:
 	movz x9, #128, lsl #0
 	str w9, [x21, #28]
 	movz x9, #0, lsl #0
-	ldr w9, [x21, #0]
-	ldr w10, [x23, #0]
+	ldr x9, [x21, #0]
+	ldr x10, [x23, #0]
 	eor x9, x9, x10
-	str w9, [x23, #0]
-	ldr w9, [x21, #4]
-	ldr w10, [x23, #4]
+	str x9, [x23, #0]
+	ldr x9, [x21, #8]
+	ldr x10, [x23, #8]
 	eor x9, x9, x10
-	str w9, [x23, #4]
-	ldr w9, [x21, #8]
-	ldr w10, [x23, #8]
+	str x9, [x23, #8]
+	ldr x9, [x21, #16]
+	ldr x10, [x23, #16]
 	eor x9, x9, x10
-	str w9, [x23, #8]
-	ldr w9, [x21, #12]
-	ldr w10, [x23, #12]
-	eor x9, x9, x10
-	str w9, [x23, #12]
-	ldr w9, [x21, #16]
-	ldr w10, [x23, #16]
-	eor x9, x9, x10
-	str w9, [x23, #16]
-	ldr w9, [x21, #20]
-	ldr w10, [x23, #20]
-	eor x9, x9, x10
-	str w9, [x23, #20]
+	str x9, [x23, #16]
 	ldr w9, [x21, #24]
 	ldr w10, [x23, #24]
 	eor x9, x9, x10
