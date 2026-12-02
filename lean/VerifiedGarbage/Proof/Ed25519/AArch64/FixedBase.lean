@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ed25519.AArch64.FixedBase
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Pairs
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.Ed25519.AArch64.ScalarMemory
 public import VerifiedGarbage.Proof.Ed25519.AArch64.PointPowers
 public import VerifiedGarbage.Proof.Ed25519.CombDigits64
@@ -1011,11 +1012,11 @@ private theorem small_start : ∀ i : Slot, i.val < 4 →
     smallAfterOps (constPointOps combStart) (fun _ => false) i = true := by decide
 
 /-- `[s]B` into slots 0–3, from the scalar's nibbles. -/
-theorem combMultiply_ok {s : State} {base T : Addr} (hs : Scr s base) (htb : TblAt s base T) (hT : s.syms combSym = T)
+theorem combFn_ok {s : State} {base T : Addr} (hs : Scr s base) (htb : TblAt s base T) (hT : s.syms combSym = T)
     {S : Nat} (hS : S < 2 ^ 256) (hb : NibAt s.mem base 64 S) :
-    WP isa combMultiply s fun t => Rep (point (env t.mem base) 0 1 2 3) (S • baseAff) ∧ CK base s t := by
+    WP isa combFn s fun t => Rep (point (env t.mem base) 0 1 2 3) (S • baseAff) ∧ CK base s t := by
   have hN : NIB = 768 := rfl
-  rw [combMultiply, combInit]
+  rw [combFn, combInit]
   apply WP.seq
   rw [WP.block_append_iff, constPoint]
   refine WP.mono_syms (fieldCode_okS _ hs (Small.none s.mem base)) fun a ⟨ka, ea, sa⟩ sya => ?_
@@ -1043,5 +1044,25 @@ theorem combMultiply_ok {s : State} {base T : Addr} (hs : Scr s base) (htb : Tbl
     · rw [kb.wr, ka.wr]
     · rw [kb.sp, ka.sp]
     · rw [kb.mem]; exact TableFrame.workspace ka.mem
+
+theorem combFn_leaf : CallLink.Leaf [] combFn := ⟨by decide +kernel, by decide +kernel⟩
+
+/-- A call of `vg_ed25519_comb`. -/
+theorem combMultiply_ok {s : State} {base T : Addr} (hs : Scr s base) (htb : TblAt s base T) (hT : s.syms combSym = T)
+    {S : Nat} (hS : S < 2 ^ 256) (hb : NibAt s.mem base 64 S) :
+    WP isa combMultiply s fun t => Rep (point (env t.mem base) 0 1 2 3) (S • baseAff) ∧ CK base s t := by
+  have hc : Scr (s.setV .v0 (ofVDwords (s.gpr .x30) (s.gpr .x30))).callEntry base :=
+    ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hs.x0, hs.wr, hs.nowrap⟩
+  have ht : TblAt (s.setV .v0 (ofVDwords (s.gpr .x30) (s.gpr .x30))).callEntry base T :=
+    htb.of_far rfl fun _ _ => rfl
+  have h := combFn_ok hc ht hT hS hb
+  refine CallLink.viaVec_wp combFn_leaf (by decide +kernel) h fun u ⟨p, k⟩ => ⟨p, ⟨fun r h19 h1 hc => ?_, k.rd, k.wr, k.sp, k.mem⟩⟩
+  by_cases h : r = .x30
+  · subst h
+    rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+  · rw [RegUpd.gpr_write_of_ne _ _ _ h, k.gpr r h19 h1 hc, State.callEntry_gpr _ (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨by rintro rfl; exact hc (by decide), by rintro rfl; exact hc (by decide), h⟩)]
+    rfl
 
 end VG.Proof.Ed25519.AArch64
