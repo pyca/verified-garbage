@@ -16,7 +16,7 @@ meta import VerifiedGarbage.Proof.Sm4.AArch64.Link
 meta import VerifiedGarbage.Proof.Modes.AArch64.Ecb
 import VerifiedGarbage.Proof.Sm4.AArch64.Link
 import VerifiedGarbage.Proof.Modes.AArch64.Ecb
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -29,7 +29,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.RegSet
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Sm4.AArch64.LayersLit
 meta import VerifiedGarbage.Proof.Sm4.AArch64.Ecb
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -53,7 +53,8 @@ generic ECB (`Proof.Modes.AArch64.ecb_wp`): fewer than seven blocks over the
 one-block core of the direction (`ecbShort_wp`), otherwise over the bitsliced
 core (`ecbLong_wp`). `ecbFew_verified` proves the two together with their
 working space as an argument, constant time by the taint analysis;
-`ecbFew_framed` has it on the stack, zeroed on return: 3264 bytes, 408 words.
+`ecbFew_framed` has it on the stack, which its cleanup zeroes: 3264 bytes, 408
+words.
 -/
 
 @[expose] public section
@@ -221,11 +222,11 @@ theorem ecbFew_verified (d : Spec.Sm4.Direction) :
 /-- `vg_sm4_ecb_encrypt` and `vg_sm4_ecb_decrypt`, with the working space on
 the stack: 3264 bytes. -/
 theorem ecbFew_framed (d : Spec.Sm4.Direction) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x3 408 (ecbFew d))
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3264 .x3 (ecbFew d))
       (Spec.Sm4.ecbContract AArch64.abi d 3264) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
     (n := 408) (post := Spec.Sm4.ecbPost d AArch64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3264) (ecbFew_verified d) (by decide) (by decide) (by decide) (Proof.Sm4.ecbPostOut_local _ d)
-    (AArch64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+    (bytes := 3264) (ecbFew_verified d) (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Sm4.ecbPostOut_local _ d vs m m₁ m₂ r hl hb h) (AArch64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 end VG.Proof.Sm4.AArch64
