@@ -24,11 +24,13 @@ meta import VerifiedGarbage.Proof.MlKem.Bits
 meta import Std.Tactic.BVDecide.Normalize.Prop
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.TCB.Axioms
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideLoopTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourLoopTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPhase
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
@@ -477,6 +479,45 @@ theorem parse_relCT (v : Nat) {σ τ : State} {b p : Addr} {n : Nat} {L : List Z
     obtain ⟨j,hj,hk,hjm⟩ := hp
     exact parseFour_relCT v hs ht hm hsp (by rw [hjm,hmod]) _ _ _ _ _ _ ⟨hj,hk⟩ es et
 
+/-- A call that keeps the link in `x1`, in two runs, from its code's two runs. -/
+theorem viaX1_relCT {name : String} {c : Prog isa} {σ τ : State}
+    (h : RelCT isa (fun s t => s=parseEntry σ ∧ t=parseEntry τ) c (fun _ _ => True)) :
+    RelCT isa (fun s t => s=σ ∧ t=τ) (Impl.CallLink.AArch64.viaReg .x1 name c) (fun _ _ => True) := by
+  have hmov (d m : Reg) {P : State → State → Prop} :
+      RelCT isa P (.block [.addImm .x d m 0]) (fun _ _ => True) :=
+    VG.Proof.MlDsa.AArch64.block_nomem_tr fun i hi _ => by
+      rw [List.mem_singleton.mp hi]; rfl
+  refine RelCT.seq (R := fun s t => s=σ.write .x .x1 (σ.gpr .x30) ∧ t=τ.write .x .x1 (τ.gpr .x30)) ?_
+    (RelCT.seq (R := fun _ _ => True) ?_ (hmov _ _))
+  · refine ((hmov .x1 .x30).wp (F₁ := fun s => s=σ.write .x .x1 (σ.gpr .x30))
+      (F₂ := fun t => t=τ.write .x .x1 (τ.gpr .x30)) fun s t h => ?_).mono (fun _ _ h => h) (fun _ _ h => h.2)
+    rcases h with ⟨rfl,rfl⟩
+    exact ⟨WP.of_runBlock ⟨_,CallLink.run_mov _ _ _,rfl⟩,WP.of_runBlock ⟨_,CallLink.run_mov _ _ _,rfl⟩⟩
+  · intro s t tr ur s' t' hp es et
+    obtain ⟨rfl,rfl⟩ := hp
+    cases es with
+    | call c₁ b₁ r₁ =>
+      cases et with
+      | call c₂ b₂ r₂ =>
+        rw [call_callEntry,Option.some.injEq] at c₁ c₂
+        subst c₁ c₂
+        have e := (h _ _ _ _ _ _ ⟨rfl,rfl⟩ b₁ b₂).1
+        subst e
+        exact ⟨rfl,trivial⟩
+
+theorem parseCall_relCT (v : Nat) {σ τ : State} {b p : Addr} {n : Nat} {L : List Zq}
+    (hs : StreamLayout σ b p n) (ht : StreamLayout τ b p n)
+    (ss : Start σ b p n L) (st : Start τ b p n L)
+    (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hmod : n%4=0) :
+    RelCT isa (fun s t => s=σ ∧ t=τ) (parseCall v) (fun _ _ => True) := by
+  have start {a : State} (h : Start a b p n L) : Start (parseEntry a) b p n L := by
+    refine ⟨(parseEntry_gpr a (by decide)).trans h.1,(parseEntry_gpr a (by decide)).trans h.2.1,?_,?_,?_,h.2.2.2.2.2⟩
+    · rw [parseEntry_gpr a (by decide)]; exact h.2.2.1
+    · rw [parseEntry_gpr a (by decide)]; exact h.2.2.2.1
+    · rw [parseEntry_gpr a (by decide)]; exact h.2.2.2.2.1
+  exact viaX1_relCT (parse_relCT v (parseEntry_layout hs) (parseEntry_layout ht) (start ss) (start st)
+    hm hsp hmod)
+
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
@@ -542,11 +583,11 @@ theorem segment_relCT (v n : Nat) (hn : n<65536)
       rw [hh.1.1.mem,hh.2.1.mem]
       exact hm i hb
     have sp : s.sp=t.sp := hh.1.1.sp.trans (hsp.trans hh.2.1.sp.symm)
-    have wpS := parse_ok v ls hmod hL hh.1.2.1 hh.1.2.2.1 hh.1.2.2.2.1
+    have wpS := parseCall_ok v ls hmod hL hh.1.2.1 hh.1.2.2.1 hh.1.2.2.2.1
       hh.1.2.2.2.2.1 hh.1.2.2.2.2.2.1 hh.1.2.2.2.2.2.2
-    have wpT := parse_ok v lt hmod hL hh.2.2.1 hh.2.2.2.1 hh.2.2.2.2.1
+    have wpT := parseCall_ok v lt hmod hL hh.2.2.1 hh.2.2.2.1 hh.2.2.2.2.1
       hh.2.2.2.2.2.1 hh.2.2.2.2.2.2.1 hh.2.2.2.2.2.2.2
-    have pc := (parse_relCT v ls lt hh.1.2 hh.2.2 im sp hmod).wp
+    have pc := (parseCall_relCT v ls lt hh.1.2 hh.2.2 im sp hmod).wp
       (fun a b h => by rcases h with ⟨rfl,rfl⟩; exact ⟨wpS,wpT⟩)
     apply RelCT.seq pc ?_ s t tr ur s' t' ⟨rfl,rfl⟩ es et
     exact RelCT.taint (A := taint) (Taint.ofRegs [.x26])

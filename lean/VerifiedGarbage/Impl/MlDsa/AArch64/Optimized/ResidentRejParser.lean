@@ -1,5 +1,6 @@
 module
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
+public import VerifiedGarbage.Impl.CallLink.AArch64
 
 
 /-! Fixed-address vector parsing for the matrix sampler. Failed vector
@@ -91,8 +92,12 @@ def segmentNext : List Instr :=
  [.str .x .x4 .x26 0,.addImm .x .x24 .x24 1008,.addImm .x .x25 .x25 1024,
   .addImm .x .x26 .x26 8,.subImm .x .x27 .x27 1]
 
+/-- The parser, which the samplers of two and four matrix streams share. -/
+def parseCall (v : Nat) : Prog isa :=
+ Impl.CallLink.AArch64.viaReg .x1 "vg_mldsa_rej_ntt_parse" (parse v)
+
 def segment (v n : Nat) : Prog isa :=
- .seq (.block (setup n)) <| .seq (parse v) <| .block segmentNext
+ .seq (.block (setup n)) <| .seq (parseCall v) <| .block segmentNext
 
 def segmentsInit (off count : Nat) : List Instr :=
  [.addImm .x .x24 .x19 (840+off),mov .x25 .x21,
