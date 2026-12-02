@@ -253,7 +253,7 @@ def invert : Prog isa :=
 
 /-- `vg_gf448_r56_reduce_x2`: `X2`'s eight limbs fully reduced into `X2`, as sixteen 28-bit limbs,
 with the working space in `x3` and the mask in `x12`. -/
-def reduceFn : Prog isa := .block (Curve448.AArch64.toLegacy X2 ++ AArch64.freeze)
+def reduceFn : Prog isa := .block AArch64.freeze
 
 /-- A call of `vg_gf448_r56_reduce_x2`, keeping the return address in a lane of `v26`. -/
 def reduceCall : Prog isa :=

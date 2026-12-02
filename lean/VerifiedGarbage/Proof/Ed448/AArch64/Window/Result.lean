@@ -129,12 +129,12 @@ theorem decX19_ok (s : State) {n : Nat} (hn : n < 2) (hc : s.gpr .x19 = BitVec.o
 /-- **One pass**: slots 12 and 13 compared into `x20`, then 14 and 15 copied into them. -/
 theorem wcmp_ok {s : State} {base : Addr} (hs : Scr s base) {n : Nat} (hn : n < 2)
     (hc : s.gpr .x19 = BitVec.ofNat 64 (n + 1))
-    (hb : ∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs s.mem base (slot i.val) j < 2 ^ 118) :
+    (hb : ∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs s.mem base (slot i.val) j < 2 ^ 63) :
     WP isa wcmp s fun t =>
       (∃ c : BitVec 64, (c = 0 ↔ EV s.mem base 12 = EV s.mem base 13) ∧ t.gpr .x20 = s.gpr .x20 ||| c) ∧
       t.gpr .x19 = BitVec.ofNat 64 n ∧ Keeps cmpRegs s t ∧ LFrame base s.mem t.mem ∧
       EV t.mem base 12 = EV s.mem base 14 ∧ EV t.mem base 13 = EV s.mem base 15 ∧
-      (∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs t.mem base (slot i.val) j < 2 ^ 118) := by
+      (∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs t.mem base (slot i.val) j < 2 ^ 63) := by
   unfold wcmp
   refine WP.seq (WP.mono (eqSlotsF_ok hs 12 13 (hb 12 (by decide) (by decide)) (hb 13 (by decide) (by decide))
     (by decide) (by decide)) fun s1 ⟨cmp, k1, _⟩ => ?_)
@@ -184,14 +184,14 @@ theorem setX19_ok (s : State) :
 
 /-- **The comparisons**: two passes of `wcmp`. -/
 theorem wloop_ok {s : State} {base : Addr} (hs : Scr s base)
-    (hb : ∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs s.mem base (slot i.val) j < 2 ^ 118) :
+    (hb : ∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs s.mem base (slot i.val) j < 2 ^ 63) :
     WP isa (.seq (.block [.movz .x .x19 2 0]) (.loop wcmp (.nonzero .x .x19))) s fun t =>
       Scr t base ∧ Keeps cmpRegs s t ∧ LFrame base s.mem t.mem ∧
       (t.gpr .x20 = 0 ↔ s.gpr .x20 = 0 ∧ EV s.mem base 12 = EV s.mem base 13 ∧ EV s.mem base 14 = EV s.mem base 15) := by
   refine WP.seq (WP.mono (setX19_ok s) fun s₁ ⟨c₁, k₁, m₁⟩ => ?_)
   refine WP.loop (M := isa) (fun n (t : State) => (n = 1 ∨ n = 2) ∧ t.gpr .x19 = BitVec.ofNat 64 n ∧
       Scr t base ∧ Keeps cmpRegs s t ∧ LFrame base s.mem t.mem ∧
-      (∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs t.mem base (slot i.val) j < 2 ^ 118) ∧
+      (∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs t.mem base (slot i.val) j < 2 ^ 63) ∧
       (n = 2 → EV t.mem base 12 = EV s.mem base 12 ∧ EV t.mem base 13 = EV s.mem base 13 ∧
         EV t.mem base 14 = EV s.mem base 14 ∧ EV t.mem base 15 = EV s.mem base 15 ∧ t.gpr .x20 = s.gpr .x20) ∧
       (n = 1 → EV t.mem base 12 = EV s.mem base 14 ∧ EV t.mem base 13 = EV s.mem base 15 ∧
@@ -224,7 +224,7 @@ theorem wresult_eq : wresult = ([.addImm .x .x5 .x20 0] : List Instr) ++ (isZero
 
 /-- **The result** of the comparisons, and the registers restored. -/
 theorem wfinish_ok {s : State} {base : Addr} (hs : Scr s base)
-    (hb : ∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs s.mem base (slot i.val) j < 2 ^ 118)
+    (hb : ∀ i : Index, 12 ≤ i.val → i.val < 16 → ∀ j < 8, limbs s.mem base (slot i.val) j < 2 ^ 63)
     {g : Reg → BitVec 64} (sv : Saved base g s.mem) (svx : SavedX base g s.mem)
     (lrs : VG.Proof.Ed448.AArch64.LrSaved base g s.mem)
     {gv : VReg → BitVec 128} (svv : SavedV base gv s.mem) :

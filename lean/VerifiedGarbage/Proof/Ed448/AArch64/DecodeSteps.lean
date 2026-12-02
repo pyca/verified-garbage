@@ -240,8 +240,8 @@ theorem bnd_check {base : Addr} {m m' : Mem} (hb : BEnv m base) (h : CFrame base
   · rw [show limbs m' base (slot i.val) j = _ from h.limbs hi (by omega_arith)]
     exact hb i j hj
 
-theorem lt118 {m : Mem} {base : Addr} (hb : BEnv m base) (i : Fin 22) :
-    ∀ j < 8, limbs m base (slot i.val) j < 2 ^ 118 := fun j hj => Nat.lt_trans (hb i j hj) (by decide)
+theorem lt63 {m : Mem} {base : Addr} (hb : BEnv m base) (i : Fin 22) :
+    ∀ j < 8, limbs m base (slot i.val) j < 2 ^ 63 := fun j hj => Nat.lt_trans (hb i j hj) (by decide)
 
 /-! ## The blocks -/
 
@@ -332,7 +332,7 @@ theorem zeroSignF_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.me
       VG.Proof.X448.AArch64.limbs t.mem base X2 0 % 2 = (E s.mem base xo).val % 2 ∧
       t.gpr .x17 = BitVec.ofNat 64 sb ∧ CKeep base s t ∧ BEnv t.mem base := by
   rw [zeroSign, WP.seq_iff]
-  refine WP.mono (canonF_ok hs xo hxo (lt118 hb xo)) fun u' ⟨bu', fu', mu', ku'⟩ => ?_
+  refine WP.mono (canonF_ok hs xo hxo (lt63 hb xo)) fun u' ⟨bu', fu', mu', ku'⟩ => ?_
   have hsu' := hs.of_keeps ku' (by decide)
   simp only [List.append_assoc]
   rw [WP.block_append_iff]

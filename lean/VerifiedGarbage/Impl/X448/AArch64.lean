@@ -91,14 +91,39 @@ def setup : Prog isa :=
   .seq (.loop (.block (zeroPass .x5 .x6)) (.nonzero .x .x6)) <|
   .block (decode ++ [st .x5 SWAP, .movz .x .x4 1 0, st .x4 X2, st .x4 Z3])
 
-/-- Add `1 + 2^224`: its carry is one exactly when `[X2] >= p`. -/
+/-! ## The canonical representative -/
+
+/-- `x7 = 2^56 - 1`. -/
+def mask56 : List Instr :=
+  [.movz .x .x7 0xffff 0, .movk .x .x7 0xffff 1, .movk .x .x7 0xffff 2, .movk .x .x7 0x00ff 3]
+
+/-- Limb `i` of `X2`'s eight plus the carry in `x6`: its low 56 bits stored, and the rest the carry. -/
+def pass56Step (i : Nat) : List Instr :=
+  [ld .x4 (X2 + 8 * i), .add .x .x4 .x4 .x6, .lsr .x .x6 .x4 56, .logic .and .x .x4 .x4 .x7,
+    st .x4 (X2 + 8 * i)]
+
+/-- The carry `x6` added to limbs 0 and 4: `2^448` is `2^224 + 1` modulo `p`. -/
+def fold56Step (i : Nat) : List Instr :=
+  [ld .x4 (X2 + 8 * (4 * i)), .add .x .x4 .x4 .x6, st .x4 (X2 + 8 * (4 * i))]
+
+/-- The carry of limb `i` plus 1 (if it is limb 4) and the carry in `x6`. -/
+def carry56Step (i : Nat) : List Instr :=
+  (if i = 4 then [.addImm .x .x6 .x6 1] else []) ++
+    [ld .x4 (X2 + 8 * i), .add .x .x4 .x4 .x6, .lsr .x .x6 .x4 56]
+
+/-- Limb `7 - n` of `X2`'s eight split into limbs of 28 bits, the last first: each is read before
+those of 28 bits overwrite it. -/
+def splitStep (n : Nat) : List Instr :=
+  [ld .x4 (X2 + 8 * (7 - n)), .logic .and .x .x5 .x4 .x12, .lsr .x .x4 .x4 28,
+    st .x5 (X2 + 8 * (2 * (7 - n))), st .x4 (X2 + 8 * (2 * (7 - n) + 1))]
+
+/-- `X2`'s eight limbs fully reduced, in place, to sixteen of 28 bits: a pass, its carry folded
+in, so that the value is below `2 p`; the carry of that plus `1 + 2^224`, which is 1 exactly when
+it is at least `p`, folded in, and a pass, whose carry is dropped; and the limbs split. -/
 def freeze : List Instr :=
-  copy TMP X2 ++ [0, 8].flatMap (fun i =>
-    [ld .x4 (TMP + 8 * i), .addImm .x .x4 .x4 1, st .x4 (TMP + 8 * i)]) ++ pass TMP TMP ++
-  [.movz .x .x7 0 0, .sub .x .x7 .x7 .x6] ++
-  (List.range 16).flatMap fun i =>
-    [ld .x4 (X2 + 8 * i), ld .x5 (TMP + 8 * i), .logic .eor .x .x5 .x5 .x4,
-      .logic .and .x .x5 .x5 .x7, .logic .eor .x .x4 .x4 .x5, st .x4 (X2 + 8 * i)]
+  mask56 ++ (([.movz .x .x6 0 0] : List Instr) ++ (List.range 8).flatMap pass56Step) ++ (List.range 2).flatMap fold56Step ++
+    (([.movz .x .x6 1 0] : List Instr) ++ (List.range 8).flatMap carry56Step) ++ (List.range 2).flatMap fold56Step ++
+    (([.movz .x .x6 0 0] : List Instr) ++ (List.range 8).flatMap pass56Step) ++ (List.range 8).flatMap splitStep
 
 /-- Pack two limbs into seven output bytes. -/
 def packPair (i : Nat) : List Instr :=
