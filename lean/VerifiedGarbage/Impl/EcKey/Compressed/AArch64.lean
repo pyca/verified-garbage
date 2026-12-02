@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdh.AArch64
-public import VerifiedGarbage.Spec.BrainpoolP320r1
 
 /-! # Shared SEC 1 point compression on AArch64
 
@@ -33,10 +32,10 @@ def compressFinish (c : Cfg) : List Instr :=
   Cfg.saved.map (fun (r, d) => ld r d) ++
   [.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1]
 
-/-- The setup: P-320's in place, for the call is one percent of a compression, and the other curves'
-`setupP`. -/
+/-- `setupP`, but in place for up to five words, whose compressions a call of the setup's function
+takes one percent longer. -/
 def compressSetup (c : Cfg) : Prog isa :=
-  if c.C.p = Spec.BrainpoolP320r1.p then .block (c.setupHere none) else c.setupP none
+  if c.n ≤ 5 ∧ c.setupFn.isSome = true then .block (c.setupHere none) else c.setupP none
 
 /-- Validate the input point before emitting its SEC 1 compressed encoding. -/
 def compress (c : Cfg) : Prog isa :=
