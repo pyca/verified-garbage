@@ -35,6 +35,13 @@ open VG.Proof.Ecdsa.AArch64.BrainpoolP384r1
 
 abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.decompress brainpoolp384r1
 
+/-- The field of the shared product. -/
+abbrev prodFld : VG.Impl.Weierstrass.AArch64.ProdField := (VG.Impl.Weierstrass.AArch64.prodField? brainpoolp384r1.MP').get (by decide +kernel)
+
+materialize_code stepLoop := Impl.EcKey.Compressed.AArch64.Chain.stepLoop brainpoolp384r1.MP' (brainpoolp384r1.sl ACC)
+materialize_code stepLoopC := Impl.EcKey.Compressed.AArch64.Chain.stepLoopC prodFld (brainpoolp384r1.sl ACC)
+materialize_code stepFn := Impl.EcKey.Compressed.AArch64.Chain.stepFn brainpoolp384r1.MP' (brainpoolp384r1.sl ACC)
+
 materialize_shared baseline := code
 
  theorem ct : ConstantTime isa (decompressContract Spec.BrainpoolP384r1.curve Impl.EcKey.Compressed.rootThreeModFour).pre
@@ -58,7 +65,8 @@ materialize_shared baseline := code
 
  theorem root_ok : RootOk brainpoolp384r1 ((brainpoolp384r1.C.p + 1) / 4) := by decide +kernel
 
-theorem stepCall : StepCall brainpoolp384r1 := stepCall_none (by decide +kernel)
+theorem stepCall : StepCall brainpoolp384r1 := fun _ _ =>
+  ⟨.inr ⟨prodFld, Option.some_get _ |>.symm, by decide +kernel, by lit_decide⟩, by decide, by lit_decide, by lit_decide, by lit_decide⟩
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :

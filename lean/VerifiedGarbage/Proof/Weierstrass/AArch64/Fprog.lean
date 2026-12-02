@@ -529,7 +529,7 @@ private theorem prodLayout_eq {M : Mod} {P : ProdField} (h : prodLayout M P = tr
   rename_i n mo tmp minv red tight adx sparse inl fnN fnMod fn
   cases red <;> cases fnMod <;> cases fn <;> simp_all [prodLayout, prodMod, Bool.and_eq_true]
 
-private theorem prodField_eq {M : Mod} {P : ProdField} (h : prodField? M = some P) :
+theorem prodField_eq {M : Mod} {P : ProdField} (h : prodField? M = some P) :
     P ∈ prodFields ∧ ∃ t, M = prodMod P t :=
   ⟨List.mem_of_find?_eq_some h, prodLayout_eq (List.find?_some h)⟩
 
@@ -777,6 +777,73 @@ private theorem prodCallRaw_ok {P : ProdField} (hP : P ∈ prodFields) {tmp : Na
       rw [Exec.gpr (fun i hi => prodBody_held hP r hr i hi) et (.inr h.1), State.callEntry_gpr q h.1,
         kq.gpr r (by rw [h4]; exact h.2)]
     · exact absurd hr' List.not_mem_nil
+
+/-- A call of the shared product of more than four words, its pointers set. -/
+theorem prodCallAt_ok {P : ProdField} (hP : P ∈ prodFields) (hn4 : P.n ≠ 4) {tmp : Nat} {base : Addr} {size m : Nat}
+    {q : State} (hq : Scr q base size) (hM : ModOkA (prodMod P tmp) size m q.mem base)
+    (hA : ModA (prodMod P tmp)) {o a b : Nat} (qo : q.gpr (prodO P.n) = off base o)
+    (qa : q.gpr (prodA P.n) = off base a) (qb : q.gpr (prodB P.n) = off base b)
+    (lo : o + 8 * P.n ≤ size) (la : a + 8 * P.n ≤ size) (lb : b + 8 * P.n ≤ size)
+    (hB : wordsVal q.mem base b P.n < m) :
+    WP isa (.call P.name (prodBody P)) q fun t => KeepRegs (.x30 :: prodM P.n ++ clob P.n) q t ∧ t.v = q.v ∧
+      Outside base o (8 * P.n) q.mem t.mem ∧
+      wordsVal t.mem base o P.n < m ∧ wordsVal t.mem base o P.n * 2 ^ (64 * P.n) % m =
+        wordsVal q.mem base a P.n * wordsVal q.mem base b P.n % m := by
+  have R := prodRegs P hP
+  have hsz : size ≤ 32768 := hq.enc
+  have hnw := hq.nowrap
+  have link : ∀ r ∈ [prodO P.n, prodA P.n, prodB P.n, Reg.x0], q.callEntry.gpr r = q.gpr r :=
+    fun r hr => State.callEntry_gpr q (R.link r hr)
+  have hs : Scr q.callEntry base size := ⟨(link .x0 (by simp)).trans hq.x0, hq.wr, hnw, hsz⟩
+  have hmem : q.callEntry.mem = q.mem := State.callEntry_mem q
+  have ptr : ∀ {d e : Nat}, d + 8 ≤ 8 * P.n → e + 8 * P.n ≤ size →
+      InRegions (q.callEntry.rd ++ q.callEntry.wr) (off base e + BitVec.ofNat 64 d) 8 := fun {d e} hd he => by
+    show InRegions _ (off (off base e) d) 8
+    rw [Mont.off_off]
+    have := hs.ld (d := e + d) (by omega_using [hd, he])
+    rwa [hs.x0] at this
+  have hpa : Ptr q.callEntry (prodA P.n) (off base a) (8 * P.n) :=
+    ⟨(link _ (by simp)).trans qa, fun d hd => ptr hd la, by omega_using [la, hsz]⟩
+  have hpb : Ptr q.callEntry (prodB P.n) (off base b) (8 * P.n) :=
+    ⟨(link _ (by simp)).trans qb, fun d hd => ptr hd lb, by omega_using [lb, hsz]⟩
+  have n0 : 0 < P.n := hM.n0
+  have hpo : PtrW q.callEntry (prodO P.n) (off base o) (8 * P.n) := by
+    refine ⟨(link _ (by simp)).trans qo, fun d hd => ?_, by omega_using [lo, hsz], ?_⟩
+    · show InRegions _ (off (off base o) d) 8
+      rw [Mont.off_off]
+      have := hs.st (d := o + d) (by omega_using [lo, hd])
+      rwa [hs.x0] at this
+    · simp only [off]
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := o) (by omega_using [lo, hsz]),
+        Nat.mod_eq_of_lt (by omega_using [hnw, lo, n0])]
+      omega_using [hnw, lo]
+  have ev : ∀ x, wordsVal q.callEntry.mem (off base x) 0 P.n = wordsVal q.mem base x P.n := fun x => by
+    rw [Mont.wordsVal_off, Nat.add_zero, hmem]
+  have z0 : 0 + 8 * P.n ≤ 8 * P.n := by omega_using []
+  obtain ⟨tr, t, et, kt, lt, eq⟩ := mulKeep_ok hs (M := prodMod P tmp) (m := m) (by rw [hmem]; exact hM.toW) R.n10 hA
+    hpa hpb hpo R.pa R.pb R.po rfl R.ms R.msn R.msd R.msa R.msb R.mso (o := 0) (a := 0) (b := 0) z0 z0 z0 rfl rfl rfl
+    (by show wordsVal q.callEntry.mem (off base b) 0 P.n < m; rw [ev]; exact hB)
+  have et : Exec isa (prodBody P) q.callEntry tr t := by
+    unfold prodBody; rw [ite_eq_right_of_eq_false _ _ (eq_false hn4)]; exact et
+  have ret : isa.ret q.callEntry t = some t := by
+    simp only [isa, VG.AArch64.ret, kt.gpr _ R.x30 R.x30m, ite_true]
+  have out : Outside base o (8 * P.n) q.mem t.mem := by
+    have h : Outside (off base o) 0 (8 * P.n) q.callEntry.mem t.mem := kt.mem
+    rw [hmem] at h
+    exact Mont.Outside.of_off h (by omega_using [lo, hsz])
+  have val : wordsVal t.mem (off base o) 0 P.n = wordsVal t.mem base o P.n := by
+    rw [Mont.wordsVal_off, Nat.add_zero]
+  change wordsVal t.mem (off base o) 0 P.n < m at lt
+  change wordsVal t.mem (off base o) 0 P.n * 2 ^ (64 * P.n) % m =
+    wordsVal q.callEntry.mem (off base a) 0 P.n * wordsVal q.callEntry.mem (off base b) 0 P.n % m at eq
+  rw [val] at lt
+  rw [val, ev, ev] at eq
+  refine ⟨_, t, Exec.call (call_callEntry q) et ret, ⟨fun r hr => ?_, kt.rd, kt.wr, kt.sp⟩, funext fun r => ?_, out, lt, eq⟩
+  · simp only [List.cons_append, List.mem_cons, List.mem_append, not_or] at hr
+    rw [kt.gpr r hr.2.2 hr.2.1, State.callEntry_gpr q (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨fun h => hr.2.2 (h ▸ (by simp [clob])), fun h => hr.2.2 (h ▸ (by simp [clob])), hr.1⟩)]
+  · rw [Exec.vec (fun i hi => vclobbers_of_none (prodBody_novec hP i hi) r) et, State.callEntry_v]
 
 /-- A call of the shared product. -/
 private theorem prodCall_ok {P : ProdField} (hP : P ∈ prodFields) {tmp : Nat} {base : Addr} {size m : Nat}

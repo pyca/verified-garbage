@@ -63,7 +63,7 @@ materialize_shared baseline := code
  theorem root_ok : RootOk brainpoolp320r1 ((brainpoolp320r1.C.p + 1) / 4) := by decide +kernel
 
 theorem stepCall : StepCall brainpoolp320r1 := fun _ _ =>
-  ⟨by decide, by decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨.inl (by decide), by decide, by lit_decide, by lit_decide, by lit_decide⟩
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP320r1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :

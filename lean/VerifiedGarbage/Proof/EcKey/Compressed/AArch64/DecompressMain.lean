@@ -190,13 +190,15 @@ open VG.Impl.EcKey.Compressed.AArch64.Chain
 open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
 
-/-! ## The function of four and five words -/
+/-! ## The function of the squarings and a product -/
 
 /-- What the function of `M`'s products into `acc` needs: four or five words,
-a slot an immediate reaches, no vector register written by its products, nor
-`v29` or the callee-saved ones by the rest, and no frame. -/
+or a shared product of six or eight, a slot an immediate reaches, no vector
+register written by its products, nor `v29` or the callee-saved ones by the
+rest, and no frame. -/
 structure StepOk (M : Mod) (acc : Nat) : Prop where
-  n : M.n = 4 ∨ M.n = 5
+  n : (M.n = 4 ∨ M.n = 5) ∨ ∃ P, prodField? M = some P ∧ (P.n = 6 ∨ P.n = 8) ∧
+    (stepLoopC P acc).allInstrs (fun i => (vdstOf i).isNone) = true
   imm : acc < 4096
   loop : (stepLoop M acc).allInstrs (fun i => (vdstOf i).isNone) = true
   fn : (stepFn M acc).allInstrs (fun i => !vclobbers i .v29 && keepsV i) = true
@@ -244,7 +246,7 @@ theorem step_regs {n : Nat} (h : n = 4 ∨ n = 5) :
     by decide, by decide⟩
 
 /-- The squarings and the last product. -/
-theorem stepLoop_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {base : Addr} {size m : Nat} [NeZero m]
+theorem stepLoop_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) (h45 : M.n = 4 ∨ M.n = 5) {base : Addr} {size m : Nat} [NeZero m]
     (hm : UnitMod m (2 ^ (64 * M.n))) {s : State} (hs : Scr s base size) (hM : ModOkA M size m s.mem base)
     (hA : ModA M) (hacc : acc + 8 * M.n ≤ size) (hacc8 : acc % 8 = 0) (hb : b + 8 * M.n ≤ size)
     (hmo : M.mo + 8 * M.n ≤ acc ∨ acc + 8 * M.n ≤ M.mo) (hsep : b = acc ∨ b + 8 * M.n ≤ acc ∨ acc + 8 * M.n ≤ b)
@@ -256,7 +258,7 @@ theorem stepLoop_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {base : Addr} 
         sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k *
           (if b = acc then sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k
             else toM m (2 ^ (64 * M.n)) (wordsVal s.mem base b M.n)) := by
-  obtain ⟨hP, n19, n21, n22, m1, -, -, -⟩ := step_regs hO.n
+  obtain ⟨hP, n19, n21, n22, m1, -, -, -⟩ := step_regs h45
   have hn := hs.nowrap
   have henc := hs.enc
   generalize hAd : toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n) = A
@@ -343,21 +345,21 @@ theorem stepArgs_ok {acc : Nat} (hacc : acc < 4096) (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
 
-/-- The function: the squarings and the product, the registers it counts with kept. -/
-theorem stepFn_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {base : Addr} {size m : Nat} [NeZero m]
+/-- The function with its products inline: the squarings and the product, the registers it counts with kept. -/
+theorem stepFnI_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) (h45 : M.n = 4 ∨ M.n = 5) {base : Addr} {size m : Nat} [NeZero m]
     (hm : UnitMod m (2 ^ (64 * M.n))) {s : State} (hs : Scr s base size) (hM : ModOkA M size m s.mem base)
     (hA : ModA M) (hacc : acc + 8 * M.n ≤ size) (hacc8 : acc % 8 = 0) (hb : b + 8 * M.n ≤ size)
     (hmo : M.mo + 8 * M.n ≤ acc ∨ acc + 8 * M.n ≤ M.mo) (hsep : b = acc ∨ b + 8 * M.n ≤ acc ∨ acc + 8 * M.n ≤ b)
     (hk : k + 1 < 2 ^ 63) (h1 : s.gpr .x1 = BitVec.ofNat 64 (k + 1)) (h2 : s.gpr .x2 = BitVec.ofNat 64 b)
     (hlt : 1 ≤ k → wordsVal s.mem base acc M.n < m) (hltb : wordsVal s.mem base b M.n < m) :
-    WP isa (stepFn M acc) s fun t => KeepRegs (clob M.n) s t ∧
+    WP isa (stepFnI M acc) s fun t => KeepRegs (clob M.n) s t ∧
       Outside base acc (8 * M.n) s.mem t.mem ∧ wordsVal t.mem base acc M.n < m ∧
       toM m (2 ^ (64 * M.n)) (wordsVal t.mem base acc M.n) =
         sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k *
           (if b = acc then sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k
             else toM m (2 ^ (64 * M.n)) (wordsVal s.mem base b M.n)) := by
-  obtain ⟨-, n19, n21, n22, -, -, -, -⟩ := step_regs hO.n
-  rw [stepFn]
+  obtain ⟨-, n19, n21, n22, -, -, -, -⟩ := step_regs h45
+  rw [stepFnI]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (Mont.saves_ok stepKept 0 (s := s) (by decide)) fun s₁ ⟨K₁, L₁, _, _⟩ => ?_
@@ -366,7 +368,7 @@ theorem stepFn_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {base : Addr} {s
   have hs₂ : Scr s₂ base size := ⟨by rw [k₂.gpr _ (by decide), K₁.gpr, hs.x0],
     by rw [k₂.wr, K₁.wr]; exact hs.wr, hs.nowrap, hs.enc⟩
   refine WP.seq ?_
-  obtain ⟨tr, s₃, he, K₃, O₃, lt₃, v₃⟩ := stepLoop_ok hO hm hs₂ (by rw [mem₂]; exact hM) hA hacc hacc8 hb hmo hsep hk
+  obtain ⟨tr, s₃, he, K₃, O₃, lt₃, v₃⟩ := stepLoop_ok hO h45 hm hs₂ (by rw [mem₂]; exact hM) hA hacc hacc8 hb hmo hsep hk
     (by rw [x19, K₁.gpr, h1]) (by rw [x21, K₁.gpr, h2]) (fun h => by rw [mem₂]; exact hlt h) (by rw [mem₂]; exact hltb)
   have hv : s₃.v = s₂.v := funext fun r => Exec.vec (fun i hi =>
     vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hO.loop) i hi) r) he
@@ -385,6 +387,281 @@ theorem stepFn_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {base : Addr} {s
   · have hk' := hk
     simp only [stepKept, List.mem_cons, List.not_mem_nil, or_false, not_or] at hk'
     rw [K₄.gpr r hk, K₃.gpr r (by simp [hk'.1, hk'.2.2, hr]), k₂.gpr r (by simp [hk'.1, hk'.2.1]), K₁.gpr]
+
+/-- The registers of `stepFnC`'s products. -/
+theorem stepC_regs {n : Nat} (h : n = 6 ∨ n = 8) :
+    (Reg.x19 ∉ Reg.x30 :: prodM n ++ clob n ∧ Reg.x0 ∉ Reg.x30 :: prodM n ++ clob n) ∧
+    (∀ r ∈ [Reg.x0, .x19], r ∉ [Reg.x1, .x2, prodO n, prodA n, prodB n]) ∧
+    (∀ r ∈ [Reg.x19, .x1, .x2, prodO n, prodA n, prodB n] ++ (Reg.x30 :: prodM n ++ clob n),
+      r ∈ preserved → r ∈ stepKeptC n) ∧
+    (∀ r ∈ [Reg.x19, .x1, .x2, prodO n, prodA n, prodB n] ++ (Reg.x30 :: prodM n ++ clob n),
+      r ∉ stepKeptC n → r ∈ clob n) ∧
+    (stepKeptC n).length = 7 ∧ (stepKeptC n).Nodup := by
+  rcases h with rfl | rfl <;> refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
+
+/-- The pointers of the product with `j` to go. -/
+theorem stepPickC_ok {n acc : Nat} (hn : n = 6 ∨ n = 8) (hacc : acc < 4096) (s : State) {j : Nat} (hj : 1 ≤ j)
+    (hj' : j < 2 ^ 63) (h1 : s.gpr .x1 = BitVec.ofNat 64 j) :
+    WP isa (.block (stepPickC n acc)) s fun t =>
+      t.gpr (prodO n) = s.gpr .x0 + BitVec.ofNat 64 acc ∧ t.gpr (prodA n) = s.gpr .x0 + BitVec.ofNat 64 acc ∧
+      t.gpr (prodB n) = s.gpr .x0 + BitVec.ofNat 64 acc +
+        (if j = 1 then s.gpr .x19 >>> 16 - BitVec.ofNat 64 acc else 0) ∧
+      Keeps [.x1, .x2, prodO n, prodA n, prodB n] s t := by
+  have hz : (s.gpr .x1 - BitVec.ofNat 64 2) >>> 63 = if j = 1 then 1#64 else 0#64 := by
+    rw [h1]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    split
+    · rename_i h; subst h; decide
+    · rename_i h; simp only [BitVec.toNat_ofNat]; omega_using [hj, hj', h]
+  have hz' : ∀ v : BitVec 64, (s.gpr .x1 - BitVec.ofNat Size.x.bits 2) >>> 63 * v = if j = 1 then v else 0 := fun v => by
+    rw [show (s.gpr .x1 - BitVec.ofNat Size.x.bits 2) >>> 63 = if j = 1 then 1#64 else 0#64 from hz]
+    split
+    · exact BitVec.one_mul _
+    · exact BitVec.zero_mul
+  apply WP.of_runBlock
+  rcases hn with rfl | rfl <;>
+  · simp only [stepPickC, show prodO 6 = .x21 from rfl, show prodA 6 = .x22 from rfl, show prodB 6 = .x23 from rfl,
+      show prodO 8 = .x23 from rfl, show prodA 8 = .x25 from rfl, show prodB 8 = .x24 from rfl,
+      runBlock_cons, runStep_some, runBlock_nil, exec, read_x, hacc,
+      show (2 : Nat) < 4096 by decide, show (63 : Nat) < Size.x.bits by decide, show (16 : Nat) < Size.x.bits by decide,
+      ite_true, RegUpd.gpr_write,
+      BitVec.setWidth_eq, reduceCtorEq, ite_false, Option.some.injEq, exists_eq_left']
+    refine ⟨trivial, trivial, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    · rw [hz']
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [RegUpd.gpr_write, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
+
+/-- The counter's low 16 bits. -/
+theorem low16 {j b : Nat} (hj : j < 2 ^ 16) (hb : b < 2 ^ 16) :
+    (65535#64 : BitVec 64) &&& BitVec.ofNat 64 (j + 65536 * b) = BitVec.ofNat 64 j := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.and_comm,
+    show (65535 % 2 ^ 64 : Nat) = 2 ^ 16 - 1 by decide, Nat.and_two_pow_sub_one_eq_mod]
+  omega_using [hj, hb]
+
+theorem stepCountC_ok (s : State) {j b : Nat} (h1 : 1 ≤ j) (hj : j < 2 ^ 16) (hb : b < 2 ^ 16)
+    (h19 : s.gpr .x19 = BitVec.ofNat 64 (j + 65536 * b)) :
+    WP isa (.block stepCountC) s fun t => t.gpr .x19 = BitVec.ofNat 64 (j - 1 + 65536 * b) ∧
+      t.gpr .x1 = BitVec.ofNat 64 (j - 1) ∧ Keeps [.x19, .x1] s t := by
+  have hd : s.gpr .x19 - BitVec.ofNat 64 1 = BitVec.ofNat 64 (j - 1 + 65536 * b) := by
+    rw [h19]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega_using [h1, hj, hb]
+  apply WP.of_runBlock
+  simp only [stepCountC, decCounter, runBlock_cons, runStep_some, runBlock_nil, exec, read_x,
+    show (1 : Nat) < 4096 by decide, show 16 * 0 < Size.x.bits by decide, ite_true, RegUpd.gpr_write,
+    BitVec.setWidth_eq, reduceCtorEq, ite_false, Option.some.injEq, exists_eq_left']
+  refine ⟨hd, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+  · rw [show s.gpr .x19 - BitVec.ofNat Size.x.bits 1 = BitVec.ofNat 64 (j - 1 + 65536 * b) from hd]
+    exact low16 (by omega_using [hj]) hb
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+
+/-- The squarings and the last product, by calls of the shared product. -/
+theorem stepLoopC_ok {P : ProdField} (hPf : P ∈ prodFields) {tmp acc b k : Nat} (hn6 : P.n = 6 ∨ P.n = 8) (himm : acc < 4096)
+    {base : Addr} {size m : Nat} [NeZero m]
+    (hm : UnitMod m (2 ^ (64 * P.n))) {s : State} (hs : Scr s base size) (hM : ModOkA (prodMod P tmp) size m s.mem base)
+    (hA : ModA (prodMod P tmp)) (hacc : acc + 8 * P.n ≤ size) (hb : b + 8 * P.n ≤ size)
+    (hmo : P.mo + 8 * P.n ≤ acc ∨ acc + 8 * P.n ≤ P.mo) (hsep : b = acc ∨ b + 8 * P.n ≤ acc ∨ acc + 8 * P.n ≤ b)
+    (hk : k + 1 < 2 ^ 16) (h1 : s.gpr .x1 = BitVec.ofNat 64 (k + 1)) (h19 : s.gpr .x19 = BitVec.ofNat 64 (k + 1 + 65536 * b))
+    (hlt : 1 ≤ k → wordsVal s.mem base acc P.n < m) (hltb : wordsVal s.mem base b P.n < m) :
+    WP isa (stepLoopC P acc) s fun t =>
+      KeepRegs ([.x19, .x1, .x2, prodO P.n, prodA P.n, prodB P.n] ++ (.x30 :: prodM P.n ++ clob P.n)) s t ∧
+      Outside base acc (8 * P.n) s.mem t.mem ∧ wordsVal t.mem base acc P.n < m ∧
+      toM m (2 ^ (64 * P.n)) (wordsVal t.mem base acc P.n) =
+        sqs (toM m (2 ^ (64 * P.n)) (wordsVal s.mem base acc P.n)) k *
+          (if b = acc then sqs (toM m (2 ^ (64 * P.n)) (wordsVal s.mem base acc P.n)) k
+            else toM m (2 ^ (64 * P.n)) (wordsVal s.mem base b P.n)) := by
+  obtain ⟨⟨n19, n0⟩, pk, -, -, -, -⟩ := stepC_regs hn6
+  have hb16 : b < 2 ^ 16 := by have := hs.enc; omega_arith
+  have hn := hs.nowrap
+  have henc := hs.enc
+  have p19 := pk .x19 (by simp)
+  have p0 := pk .x0 (by simp)
+  generalize hC : [Reg.x19, .x1, .x2, prodO P.n, prodA P.n, prodB P.n] ++ (.x30 :: prodM P.n ++ clob P.n) = C
+  have c0 : Reg.x0 ∉ C := by
+    rw [← hC]; simp only [List.mem_append, List.mem_cons, not_or] at p0 n0 ⊢; simp_all
+  have hc19 : ∀ r, r ∉ C → r ≠ .x19 := fun r hr h => hr (by rw [← hC, h]; simp)
+  have hcp : ∀ r, r ∉ C → r ∉ [Reg.x1, .x2, prodO P.n, prodA P.n, prodB P.n] := fun r hr h => hr (by
+    rw [← hC]; exact List.mem_append_left _ (List.mem_cons_of_mem _ h))
+  have hcc : ∀ r, r ∉ C → r ∉ Reg.x30 :: prodM P.n ++ clob P.n := fun r hr h => hr (by
+    rw [← hC]; exact List.mem_append_right _ h)
+  generalize hAd : toM m (2 ^ (64 * P.n)) (wordsVal s.mem base acc P.n) = A
+  rw [stepLoopC]
+  refine countLoopR_ok (n := k + 1) (by omega_arith) (Inv := fun j t => (t.gpr .x1 = BitVec.ofNat 64 j ∧ t.gpr .x19 = BitVec.ofNat 64 (j + 65536 * b)) ∧
+      KeepRegs C s t ∧ Outside base acc (8 * P.n) s.mem t.mem ∧
+      (j = k + 1 ∧ wordsVal t.mem base acc P.n = wordsVal s.mem base acc P.n ∨ wordsVal t.mem base acc P.n < m) ∧
+      (1 ≤ j → toM m (2 ^ (64 * P.n)) (wordsVal t.mem base acc P.n) = sqs A (k + 1 - j)) ∧
+      (j = 0 → toM m (2 ^ (64 * P.n)) (wordsVal t.mem base acc P.n) =
+        sqs A k * (if b = acc then sqs A k else toM m (2 ^ (64 * P.n)) (wordsVal s.mem base b P.n))))
+    (fun j t h1 h2 ⟨⟨x1t, xt⟩, Kt, Ot, lt, vt, _⟩ => ?_) (fun t ⟨_, Kt, Ot, lt, _, v0⟩ => ⟨Kt, Ot, lt.resolve_left (fun h => by omega_arith), v0 rfl⟩)
+    (by omega_arith) ⟨⟨h1, h19⟩, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Outside.refl _ _ _ _, .inl ⟨rfl, rfl⟩,
+      fun _ => by rw [Nat.sub_self, sqs, hAd], fun h => absurd h (by omega_arith)⟩
+  have hst := hs.of_keepRegs Kt c0
+  refine WP.seq (WP.mono (stepPickC_ok hn6 himm t h1 (by omega_arith) x1t) fun u ⟨uo, ua, ub, ku⟩ => ?_)
+  have hsu := hst.of_keeps ku p0
+  have mu : u.mem = t.mem := ku.mem
+  have t20 : t.gpr .x19 >>> 16 - BitVec.ofNat 64 acc = BitVec.ofNat 64 b - BitVec.ofNat 64 acc := by
+    congr 1
+    rw [xt]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    omega_arith
+  rw [hst.x0] at uo ua ub
+  -- The operand.
+  obtain ⟨d, hd⟩ : ∃ d, d = if j = 1 then b else acc := ⟨_, rfl⟩
+  have e22 : u.gpr (prodB P.n) = off base d := by
+    rw [ub, t20, hd]
+    split
+    · show base + _ + _ = base + BitVec.ofNat 64 b
+      rw [BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 acc), BitVec.sub_add_cancel]
+    · exact BitVec.add_zero _
+  have hdl : d + 8 * P.n ≤ size := by rw [hd]; split <;> with_reducible assumption
+  have eb : wordsVal t.mem base b P.n = if b = acc then wordsVal t.mem base acc P.n else wordsVal s.mem base b P.n := by
+    split
+    · rename_i h; rw [h]
+    · rename_i h; exact Ot.wordsVal ((hsep.resolve_left h)) (by omega_arith)
+  have ltd : wordsVal t.mem base d P.n < m := by
+    rw [hd]; split
+    · rw [eb]; split
+      · rename_i _ h
+        rcases lt with ⟨_, e⟩ | lt
+        · rw [e, ← h]; exact hltb
+        · exact lt
+      · exact hltb
+    · rcases lt with ⟨hj, e⟩ | lt
+      · rw [e]; exact hlt (by omega_arith)
+      · exact lt
+  have Mu : ModOkA (prodMod P tmp) size m u.mem base := ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep, by
+    have := hM.mo
+    simp only [prodMod] at this
+    show wordsVal u.mem base P.mo P.n = m
+    rw [mu, Ot.wordsVal hmo (by omega_arith)]; exact hM.val, hM.inv, hM.red, hM.call⟩
+  refine WP.seq (WP.mono (prodCallAt_ok hPf (by omega_arith) hsu Mu hA uo ua e22 hacc hacc hdl
+    (by rw [mu]; exact ltd)) fun w ⟨kw, _, Ow, ltw, ew⟩ => ?_)
+  rw [mu] at ew Ow
+  have xw : w.gpr .x19 = BitVec.ofNat 64 (j + 65536 * b) := by
+    rw [kw.gpr _ n19, ku.gpr _ p19, xt]
+  refine WP.mono (stepCountC_ok w h1 (by omega_arith) hb16 xw) fun z ⟨x19z, xz, kz⟩ => ?_
+  have vw := toM_mul hm ew
+  refine ⟨⟨⟨xz, x19z⟩, ?_, ?_, .inr (by rw [kz.mem]; exact ltw), fun h => ?_, fun h => ?_⟩, xz⟩
+  · exact Kt.trans ⟨fun r hr => by
+      rw [kz.gpr r (fun h => (List.mem_cons.1 h).elim (hc19 r hr) fun h => hcp r hr (List.mem_singleton.1 h ▸ List.mem_cons_self ..)), kw.gpr r (hcc r hr), ku.gpr r (hcp r hr)],
+      by rw [kz.rd, kw.rd, ku.rd], by rw [kz.wr, kw.wr, ku.wr], by rw [kz.sp, kw.sp, ku.sp]⟩
+  · rw [kz.mem]; exact fun x hx => by rw [Ow x hx, Ot x hx]
+  · rw [kz.mem, vw, hd, ite_eq_right (by omega_arith), vt h1, show k + 1 - (j - 1) = k + 1 - j + 1 by omega_arith, sqs]
+  · obtain rfl : j = 1 := by omega_arith
+    rw [kz.mem, vw, hd, ite_eq_left rfl, eb, vt h1, Nat.add_sub_cancel]
+    split
+    · rw [vt h1, Nat.add_sub_cancel]
+    · rfl
+
+theorem stepArgsC_ok (s : State) {k b : Nat} (hk : k < 2 ^ 16) (hb : b < 2 ^ 16)
+    (h1 : s.gpr .x1 = BitVec.ofNat 64 k) (h2 : s.gpr .x2 = BitVec.ofNat 64 b) :
+    WP isa (.block [.lsl .x .x19 .x2 16, .add .x .x19 .x19 .x1]) s fun t =>
+      t.gpr .x19 = BitVec.ofNat 64 (k + 65536 * b) ∧ Keeps [.x19] s t ∧ t.v = s.v := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show (16 : Nat) < Size.x.bits by decide, ite_true,
+    RegUpd.gpr_write, BitVec.setWidth_eq, reduceCtorEq, ite_false, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, rfl⟩
+  · show s.gpr .x2 <<< (16 : Nat) + s.gpr .x1 = BitVec.ofNat 64 (k + 65536 * b)
+    rw [h1, h2]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.shiftLeft_eq]
+    omega_using [hk, hb]
+  · simp only [List.mem_singleton] at hr
+    simp only [RegUpd.gpr_write, hr, ite_false]
+
+/-- The registers the function changes: `clob`'s, but the callee-saved ones. -/
+def stepClob (n : Nat) : List Reg := (clob n).filter fun r => r ∉ preserved
+
+theorem stepClob_clob {n : Nat} : ∀ r ∈ stepClob n, r ∈ clob n := fun _ h => (List.mem_filter.mp h).1
+
+/-- The function with its products calls. -/
+theorem stepFnC_ok {P : ProdField} (hPf : P ∈ prodFields) {tmp acc b k : Nat} (hn6 : P.n = 6 ∨ P.n = 8) (himm : acc < 4096)
+    (hl : (stepLoopC P acc).allInstrs (fun i => (vdstOf i).isNone) = true) {base : Addr} {size m : Nat} [NeZero m]
+    (hm : UnitMod m (2 ^ (64 * P.n))) {s : State} (hs : Scr s base size) (hM : ModOkA (prodMod P tmp) size m s.mem base)
+    (hA : ModA (prodMod P tmp)) (hacc : acc + 8 * P.n ≤ size) (hb : b + 8 * P.n ≤ size)
+    (hmo : P.mo + 8 * P.n ≤ acc ∨ acc + 8 * P.n ≤ P.mo) (hsep : b = acc ∨ b + 8 * P.n ≤ acc ∨ acc + 8 * P.n ≤ b)
+    (hk : k + 1 < 2 ^ 16) (h1 : s.gpr .x1 = BitVec.ofNat 64 (k + 1)) (h2 : s.gpr .x2 = BitVec.ofNat 64 b)
+    (hlt : 1 ≤ k → wordsVal s.mem base acc P.n < m) (hltb : wordsVal s.mem base b P.n < m) :
+    WP isa (stepFnC P acc) s fun t => KeepRegs (stepClob P.n) s t ∧
+      Outside base acc (8 * P.n) s.mem t.mem ∧ wordsVal t.mem base acc P.n < m ∧
+      toM m (2 ^ (64 * P.n)) (wordsVal t.mem base acc P.n) =
+        sqs (toM m (2 ^ (64 * P.n)) (wordsVal s.mem base acc P.n)) k *
+          (if b = acc then sqs (toM m (2 ^ (64 * P.n)) (wordsVal s.mem base acc P.n)) k
+            else toM m (2 ^ (64 * P.n)) (wordsVal s.mem base b P.n)) := by
+  obtain ⟨-, -, hp, hc, len, nd⟩ := stepC_regs hn6
+  have hb16 : b < 2 ^ 16 := by have := hs.enc; omega_arith
+  rw [stepFnC]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (Mont.saves_ok (stepKeptC P.n) 0 (s := s) (by rw [len]; decide)) fun s₁ ⟨K₁, L₁, _, _⟩ => ?_
+  refine WP.mono (stepArgsC_ok s₁ hk hb16 (by rw [K₁.gpr, h1]) (by rw [K₁.gpr, h2])) fun s₂ ⟨x19, k₂, v₂⟩ => ?_
+  have mem₂ : s₂.mem = s.mem := by rw [k₂.mem, K₁.mem]
+  have hs₂ : Scr s₂ base size := ⟨by rw [k₂.gpr _ (by decide), K₁.gpr, hs.x0],
+    by rw [k₂.wr, K₁.wr]; exact hs.wr, hs.nowrap, hs.enc⟩
+  refine WP.seq ?_
+  obtain ⟨tr, s₃, he, K₃, O₃, lt₃, v₃⟩ := stepLoopC_ok hPf hn6 himm hm hs₂ (by rw [mem₂]; exact hM) hA hacc hb hmo hsep hk
+    (by rw [k₂.gpr _ (by decide), K₁.gpr, h1]) x19 (fun h => by rw [mem₂]; exact hlt h) (by rw [mem₂]; exact hltb)
+  have hv : s₃.v = s₂.v := funext fun r => Exec.vec (fun i hi =>
+    vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hl) i hi) r) he
+  refine ⟨tr, s₃, he, ?_⟩
+  refine WP.mono (Mont.restores_ok (stepKeptC P.n) 0 (s := s₃) (by rw [len]; decide) nd) fun t ⟨K₄, _, R₄⟩ => ?_
+  rw [mem₂] at O₃ v₃
+  refine ⟨⟨fun r hr => ?_, by rw [K₄.rd, K₃.rd, k₂.rd, K₁.rd], by rw [K₄.wr, K₃.wr, k₂.wr, K₁.wr],
+    by rw [K₄.sp, K₃.sp, k₂.sp, K₁.sp]⟩, by rw [K₄.mem]; exact O₃, by rw [K₄.mem]; exact lt₃,
+    by rw [K₄.mem]; exact v₃⟩
+  by_cases hk : r ∈ stepKeptC P.n
+  · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hk
+    rw [R₄ i hi, Nat.zero_add, hv, v₂]
+    have := L₁ i hi
+    rw [Nat.zero_add] at this
+    exact this
+  · have hnc : r ∉ [Reg.x19, .x1, .x2, prodO P.n, prodA P.n, prodB P.n] ++ (Reg.x30 :: prodM P.n ++ clob P.n) := fun h => by
+      have hcl := hc r h hk
+      refine hr (List.mem_filter.mpr ⟨hcl, ?_⟩)
+      simpa using fun hpr => hk (hp r h hpr)
+    rw [List.mem_append, not_or] at hnc
+    obtain ⟨na, nb⟩ := hnc
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at na
+    rw [K₄.gpr r hk, K₃.gpr r (by rw [List.mem_append, not_or]; exact ⟨by simp [na], nb⟩), k₂.gpr r (by simp [na]), K₁.gpr]
+
+/-- The function: the squarings and the product, the registers it counts with kept. -/
+theorem stepFn_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {base : Addr} {size m : Nat} [NeZero m]
+    (hm : UnitMod m (2 ^ (64 * M.n))) {s : State} (hs : Scr s base size) (hM : ModOkA M size m s.mem base)
+    (hA : ModA M) (hacc : acc + 8 * M.n ≤ size) (hacc8 : acc % 8 = 0) (hb : b + 8 * M.n ≤ size)
+    (hmo : M.mo + 8 * M.n ≤ acc ∨ acc + 8 * M.n ≤ M.mo) (hsep : b = acc ∨ b + 8 * M.n ≤ acc ∨ acc + 8 * M.n ≤ b)
+    (hk : k + 1 < 2 ^ 16) (h1 : s.gpr .x1 = BitVec.ofNat 64 (k + 1)) (h2 : s.gpr .x2 = BitVec.ofNat 64 b)
+    (hlt : 1 ≤ k → wordsVal s.mem base acc M.n < m) (hltb : wordsVal s.mem base b M.n < m) :
+    WP isa (stepFn M acc) s fun t => KeepRegs (stepClob M.n) s t ∧
+      Outside base acc (8 * M.n) s.mem t.mem ∧ wordsVal t.mem base acc M.n < m ∧
+      toM m (2 ^ (64 * M.n)) (wordsVal t.mem base acc M.n) =
+        sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k *
+          (if b = acc then sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k
+            else toM m (2 ^ (64 * M.n)) (wordsVal s.mem base b M.n)) := by
+  rcases hO.n with h45 | ⟨P, hP, h68, hl⟩
+  · have hfn : stepFn M acc = stepFnI M acc := by
+      rw [stepFn]
+      split
+      · next P h =>
+        obtain ⟨-, t, e⟩ := prodField_eq h
+        have hn : P.n = M.n := by rw [e]; rfl
+        exact ite_eq_right (by rw [hn]; omega_arith)
+      · rfl
+    rw [hfn]
+    refine WP.mono (stepFnI_ok hO h45 hm hs hM hA hacc hacc8 hb hmo hsep (by omega_arith) h1 h2 hlt hltb) fun t ⟨K, p⟩ =>
+      ⟨⟨fun r hr => K.gpr r fun hc => ?_, K.rd, K.wr, K.sp⟩, p⟩
+    obtain ⟨-, -, -, -, -, -, hpres, -⟩ := step_regs h45
+    exact hr (List.mem_filter.mpr ⟨hc, by simpa using fun hp => hpres r hp hc⟩)
+  · obtain ⟨hPf, tmp, rfl⟩ := prodField_eq hP
+    have hfn : stepFn (prodMod P tmp) acc = stepFnC P acc := by
+      rw [stepFn, hP]; exact ite_eq_left h68
+    rw [hfn]
+    exact stepFnC_ok hPf h68 hO.imm hl hm hs hM hA hacc hb hmo hsep hk h1 h2 hlt hltb
 
 /-- The arguments of a call: `x30` into lane 0 of `v29`, the count of products and the operand's offset. -/
 theorem stepCallArgs_ok (s : State) {k b : Nat} (hk : k < 2 ^ 16) (hb : b < 2 ^ 16) :
@@ -416,7 +693,7 @@ theorem stepCallArgs_ok (s : State) {k b : Nat} (hk : k < 2 ^ 16) (hb : b < 2 ^ 
 /-- What a call of the function needs and gives. -/
 def stepK (M : Mod) (acc k b : Nat) (base : Addr) (size : Nat) (mem : Mem) (R : Mem → Prop) : Contract isa where
   pre t := Scr t base size ∧ t.mem = mem ∧ t.gpr .x1 = BitVec.ofNat 64 (k + 1) ∧ t.gpr .x2 = BitVec.ofNat 64 b
-  post t t' := KeepRegs (clob M.n) t t' ∧ Outside base acc (8 * M.n) t.mem t'.mem ∧ t'.v .v29 = t.v .v29 ∧ R t'.mem
+  post t t' := KeepRegs (stepClob M.n) t t' ∧ Outside base acc (8 * M.n) t.mem t'.mem ∧ t'.v .v29 = t.v .v29 ∧ R t'.mem
   pub _ _ := True
 
 /-- `acc = acc^(2^k) [b]` by a call of the function. -/
@@ -431,10 +708,14 @@ theorem stepCall_ok {f : String} {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {
         sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k *
           (if b = acc then sqs (toM m (2 ^ (64 * M.n)) (wordsVal s.mem base acc M.n)) k
             else toM m (2 ^ (64 * M.n)) (wordsVal s.mem base b M.n)) := by
-  obtain ⟨-, -, -, -, m1, m2, hpres, hlink⟩ := step_regs hO.n
+  obtain ⟨m1, m2, hlink⟩ : Reg.x1 ∈ clob M.n ∧ Reg.x2 ∈ clob M.n ∧ ∀ r ∈ [Reg.x16, .x17], r ∈ clob M.n := by
+    simp [clob]
+  have hpres : ∀ r ∈ preserved, r ∉ stepClob M.n := fun r hr h => by
+    have := (List.mem_filter.mp h).2
+    simp_all
   have hn := hs.nowrap
   have henc := hs.enc
-  have hn4 : 4 ≤ M.n := by rcases hO.n with h | h <;> omega_arith
+  have hn4 : 1 ≤ M.n := hM.n0
   have hb64 : b < 2 ^ 16 := by omega_arith
   rw [stepCall]
   refine WP.seq (WP.mono (stepCallArgs_ok s hk hb64) fun s₁ ⟨x1, x2, k₁, l₁⟩ => ?_)
@@ -475,7 +756,7 @@ theorem stepCall_ok {f : String} {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {
     fun x hx _ => by rw [k₃.mem]; exact O x hx⟩, by rw [k₃.mem]; exact Rr.1, by rw [k₃.mem]; exact Rr.2⟩
   by_cases h30 : r = .x30
   · subst h30; rw [l₃, V', l₁]
-  · refine (k₃.gpr _ (by simpa using h30)).trans ((K.gpr r hr).trans ?_)
+  · refine (k₃.gpr _ (by simpa using h30)).trans ((K.gpr r (fun h => hr (stepClob_clob r h))).trans ?_)
     rw [State.withRegions_gpr, State.callEntry_gpr _ (by
       simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨fun e => hr (e ▸ hlink _ (by simp)), fun e => hr (e ▸ hlink _ (by simp)), h30⟩), k₁.gpr _ (by

@@ -10,6 +10,8 @@ public import VerifiedGarbage.Spec.Secp256k1
 public import VerifiedGarbage.Spec.BrainpoolP224r1
 public import VerifiedGarbage.Spec.BrainpoolP256r1
 public import VerifiedGarbage.Spec.BrainpoolP320r1
+public import VerifiedGarbage.Spec.BrainpoolP384r1
+public import VerifiedGarbage.Spec.BrainpoolP512r1
 
 /-!
 # Powers by lists of squarings and multiplications
@@ -20,11 +22,13 @@ the nine slots of the table, which keep powers met on the way. An exponent of
 long runs of ones, as most primes' `(p + 1) / 4` has, has a chain of its own;
 another is read by sliding windows (`windowOps`).
 
-For four or five words, the squarings and the product of an operation are a call of
+For four or five words, and for the Brainpool curves' six and eight, the
+squarings and the product of an operation are a call of
 `vg_<curve>_sqr_mul_mod_p` (`stepFn`): the number of products in `x1`, all but
 the last of which are squarings, and the offset of the last one's operand in
 `x2`, so that one product, through a pointer to its second operand, computes
-them all. Larger fields have functions for their products.
+them all: inline, or a call of the field's shared product (`prodBody`) for six
+and eight words. Other larger fields have functions for their products.
 -/
 
 @[expose] public section
@@ -42,7 +46,7 @@ inductive Op
 /-- Slot `i`: the base, or one of the table's. -/
 def at' (P : ChainCfg) (i : Nat) : Nat := if i = 9 then P.base else P.slot i
 
-/-! ## Four and five words -/
+/-! ## Four and five words, and the Brainpool curves' six and eight -/
 
 /-- The primes whose roots' powers call a function, and its names. -/
 def stepFns : List (String × Nat × Nat) :=
@@ -50,7 +54,9 @@ def stepFns : List (String × Nat × Nat) :=
     ("vg_p256_sqr_mul_mod_p", 4, Spec.P256.p), ("vg_secp256k1_sqr_mul_mod_p", 4, Spec.Secp256k1.p),
     ("vg_brainpoolp224r1_sqr_mul_mod_p", 4, Spec.BrainpoolP224r1.p),
     ("vg_brainpoolp256r1_sqr_mul_mod_p", 4, Spec.BrainpoolP256r1.p),
-    ("vg_brainpoolp320r1_sqr_mul_mod_p", 5, Spec.BrainpoolP320r1.p)]
+    ("vg_brainpoolp320r1_sqr_mul_mod_p", 5, Spec.BrainpoolP320r1.p),
+    ("vg_brainpoolp384r1_sqr_mul_mod_p", 6, Spec.BrainpoolP384r1.p),
+    ("vg_brainpoolp512r1_sqr_mul_mod_p", 8, Spec.BrainpoolP512r1.p)]
 
 /-- The function of the modulus `M`, if any. -/
 def stepName (M : Mod) : Option String :=
@@ -69,12 +75,44 @@ def stepLoop (M : Mod) (acc : Nat) : Prog isa :=
 /-- The registers the function keeps. -/
 def stepKept : List Reg := [.x19, .x21, .x22]
 
-/-- `vg_<curve>_sqr_mul_mod_p(ws, k + 1, b)`: `acc = acc^(2^k) [b]`. -/
-def stepFn (M : Mod) (acc : Nat) : Prog isa :=
+/-- `acc = acc^(2^k) [b]`, for the count and the offset in `x1` and `x2`, its products inline. -/
+def stepFnI (M : Mod) (acc : Nat) : Prog isa :=
   .seq (.block ((stepKept.zipIdx.map fun (r, i) => .vop (.ins .d2 (Mont.slot i).1 (Mont.slot i).2 r)) ++
     [.addImm .x .x19 .x1 0, .subImm .x .x21 .x2 acc])) <|
   .seq (stepLoop M acc)
     (.block (stepKept.zipIdx.map fun (r, i) => .umov .x r (Mont.slot i).1 (Mont.slot i).2))
+
+/-- The pointers of the product with `x1` to go, as `stepPick`, for the shared
+product; the last one's operand's offset is above the low 16 bits of `x19`. -/
+def stepPickC (n acc : Nat) : List Instr :=
+  [.subImm .x .x1 .x1 2, .lsr .x .x1 .x1 63, .lsr .x .x2 .x19 16, .subImm .x .x2 .x2 acc, .mul .x .x1 .x1 .x2,
+    .addImm .x (prodB n) .x0 acc, .add .x (prodB n) (prodB n) .x1, .addImm .x (prodO n) .x0 acc,
+    .addImm .x (prodA n) .x0 acc]
+
+/-- `x19 -= 1`, and the products to go, its low 16 bits, in `x1`. -/
+def stepCountC : List Instr := [decCounter, .movz .x .x1 65535 0, .logic .and .x .x1 .x1 .x19]
+
+/-- `stepLoop`, its product a call of the shared one, from the count in `x1`. -/
+def stepLoopC (P : ProdField) (acc : Nat) : Prog isa :=
+  .loop (.seq (.block (stepPickC P.n acc)) (.seq (.call P.name (prodBody P)) (.block stepCountC)))
+    (.nonzero .x .x1)
+
+/-- The registers `stepFnC` keeps: those it and the product of six or eight words change. -/
+def stepKeptC (n : Nat) : List Reg :=
+  [.x19, .x30, prodO n, prodA n, prodB n] ++ if n = 6 then [.x24, .x25] else [.x21, .x22]
+
+/-- `stepFnI`, its products calls of the shared one. -/
+def stepFnC (P : ProdField) (acc : Nat) : Prog isa :=
+  .seq (.block (((stepKeptC P.n).zipIdx.map fun (r, i) => .vop (.ins .d2 (Mont.slot i).1 (Mont.slot i).2 r)) ++
+    [.lsl .x .x19 .x2 16, .add .x .x19 .x19 .x1])) <|
+  .seq (stepLoopC P acc)
+    (.block ((stepKeptC P.n).zipIdx.map fun (r, i) => .umov .x r (Mont.slot i).1 (Mont.slot i).2))
+
+/-- `vg_<curve>_sqr_mul_mod_p(ws, k + 1, b)`: `acc = acc^(2^k) [b]`. -/
+def stepFn (M : Mod) (acc : Nat) : Prog isa :=
+  match prodField? M with
+  | some P => if P.n = 6 ∨ P.n = 8 then stepFnC P acc else stepFnI M acc
+  | none => stepFnI M acc
 
 /-- `acc = acc^(2^k) [b]` by a call of it. -/
 def stepCall (f : String) (M : Mod) (acc k b : Nat) : Prog isa :=
