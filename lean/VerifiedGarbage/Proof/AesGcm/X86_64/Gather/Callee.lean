@@ -47,28 +47,6 @@ structure CallFn (k : Contract isa) (d : Nat) where
   mx : fn.code.allInstrs (fun i => !loadsMxcsr i) = true
   spAll : fn.code.all (fun i => !X86_64.isa.writesSp i) = true
 
-/-! ## `vg_aes_gcm_stream_init(ctx = rdi, nonce = rsi, nonce_len = rdx, state = rcx)` -/
-
-def initPre (s : State) : Prop :=
-  let ctx : Region := ⟨s.gpr .rdi, 256⟩
-  let nonce : Region := ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩
-  let st : Region := ⟨s.gpr .rcx, 80⟩
-  let stk : Region := below (s.gpr .rsp) 2576
-  s.rd = [ctx, nonce] ∧ s.wr = [st] ∧ ctx.Disjoint st ∧ nonce.Disjoint st ∧
-    (ret s).Disjoint ctx ∧ (ret s).Disjoint nonce ∧ (ret s).Disjoint st ∧
-    stk.Disjoint ctx ∧ stk.Disjoint nonce ∧ stk.Disjoint st ∧
-    (s.gpr .rdi).toNat + 256 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + (s.gpr .rdx).toNat ≤ 2 ^ 64 ∧
-    (s.gpr .rcx).toNat + 80 ≤ 2 ^ 64 ∧ 2576 ≤ (s.gpr .rsp).toNat ∧ (s.gpr .rsp).toNat + 8 ≤ 2 ^ 64
-
-def initPub (s₁ s₂ : State) : Prop :=
-  s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
-    s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.mxcsr = s₂.mxcsr
-
-def initK : Contract isa where
-  pre := initPre
-  post := Proof.AesGcm.streamInitX86_64.post
-  pub := initPub
-
 /-! ## `vg_aes_gcm_stream_aad(ctx = rdi, state = rsi, aad_len = rdx, data = rcx, len = r8)` -/
 
 def aadPre (s : State) : Prop :=
@@ -90,28 +68,6 @@ def aadK : Contract isa where
   pre := aadPre
   post := Proof.AesGcm.streamAadX86_64.post
   pub := aadPub
-
-/-! ## `vg_aes_gcm_stream_finish(ctx = rdi, rounds = rsi, state = rdx, aad_len = rcx, text_len = r8, tag = r9)` -/
-
-def finPre (s : State) : Prop :=
-  let ctx : Region := ⟨s.gpr .rdi, 256⟩
-  let st : Region := ⟨s.gpr .rdx, 80⟩
-  let tag : Region := ⟨s.gpr .r9, 16⟩
-  let stk : Region := below (s.gpr .rsp) 2584
-  s.rd = [ctx] ∧ s.wr = [st, tag] ∧ ctx.Disjoint st ∧ ctx.Disjoint tag ∧ st.Disjoint tag ∧
-    (ret s).Disjoint ctx ∧ (ret s).Disjoint st ∧ (ret s).Disjoint tag ∧
-    stk.Disjoint ctx ∧ stk.Disjoint st ∧ stk.Disjoint tag ∧
-    (s.gpr .rdi).toNat + 256 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 80 ≤ 2 ^ 64 ∧ (s.gpr .r9).toNat + 16 ≤ 2 ^ 64 ∧
-    2584 ≤ (s.gpr .rsp).toNat ∧ (s.gpr .rsp).toNat + 8 ≤ 2 ^ 64 ∧ rounds s
-
-def finPub (s₁ s₂ : State) : Prop :=
-  s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
-    s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .r9 = s₂.gpr .r9 ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.mxcsr = s₂.mxcsr
-
-def finK : Contract isa where
-  pre := finPre
-  post := Proof.AesGcm.streamFinishX86_64.post
-  pub := finPub
 
 /-! ## `vg_aes_gcm_stream_encrypt_to(ctx = rdi, rounds = rsi, state = rdx, aad_len = rcx,
 text_len = r8, src = r9, len = [rsp + 8], dst = [rsp + 16], dst_len = [rsp + 24])` -/
@@ -146,9 +102,7 @@ def toK (M : CtxMode) : Contract isa where
 
 /-! ## The functions called -/
 
-abbrev InitFn := CallFn initK 2576
 abbrev AadFn := CallFn aadK 2576
-abbrev FinFn := CallFn finK 2584
 abbrev ToFn (M : CtxMode) := CallFn (toK M) 4856
 
 end VG.Proof.AesGcm.X86_64.Gather

@@ -56,16 +56,4 @@ def splitPre (cl : Nat) (s : State) : Prop :=
     (arg s 5).toNat + 2560 ≤ 2 ^ 64 ∧ 56 ≤ (s.gpr .rsp).toNat ∧ (s.gpr .rsp).toNat + 56 ≤ 2 ^ 64 ∧
     (arg s 1).toNat ≤ (arg s 3).toNat ∧ rounds s
 
-/-- `vg_aes_gcm_seal_split`, for a key context of kind `M`. -/
-def sealSplitX86_64M (M : CtxMode) : Contract isa where
-  pre s := splitPre M.len s ∧ M.ok s.mem (s.gpr .rdi)
-  post s s' :=
-    (arg s 1).toNat ≤ (arg s 3).toNat →
-    encryptWith (ctxCiph s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) (ctxH s.mem (s.gpr .rdi)) 16
-        (bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat)
-        (bytesAt s.mem (arg s 0) (arg s 1).toNat ++ (bytesAt s.mem (arg s 2) (arg s 3).toNat).drop (arg s 1).toNat)
-        (bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat) =
-      (bytesAt s'.mem (arg s 2) (arg s 3).toNat, bytesAt s'.mem (arg s 4) 16)
-  pub := onePub 6
-
 end VG.Proof.AesGcm

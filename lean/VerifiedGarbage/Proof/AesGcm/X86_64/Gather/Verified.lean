@@ -198,51 +198,6 @@ open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
 open VG.Proof.ChaCha20Poly1305.X86_64.Gather (Eq2 TT)
 open VG.Proof.AesSiv.X86_64 (filter_true' filter_false' filterMap_some' filterMap_none' pairFacts_ro)
 
-/-! ## The code -/
-
-/-- A short path of `vg_aes_gcm_seal_gather`: a test that sets `CF` to `go`
-of the arguments, which two runs with the same public data agree on, and the
-code it runs then, with what correctness, constant time and the static facts
-need of them. -/
-structure ShortFn (M : CtxMode) where
-  q : Nat
-  quick : Prog isa
-  quickWp : ∀ {s : State}, SG M s → ∀ st, E2 s st → WP isa quick st fun st' =>
-    E2 s st' ∧ st'.gpr .r11 = W s ∧ st'.cf = some (decide (L s < q))
-  quickRel : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' →
-    RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) quick fun s₁ s₂ =>
-      (E2 s₀ s₁ ∧ s₁.gpr .r11 = W s₀ ∧ s₁.cf = some (decide (L s₀ < q))) ∧
-      (E2 s₀' s₂ ∧ s₂.gpr .r11 = W s₀' ∧ s₂.cf = some (decide (L s₀' < q)))
-  quickMx : quick.allInstrs (fun i => !loadsMxcsr i) = true
-  quickSp : quick.all (fun i => !X86_64.isa.writesSp i) = true
-  quickXd : quick.x86_64Depth ≤ 4888
-  fast : Prog isa
-  fastWp : ∀ {s : State}, SG M s → L s < q → ∀ st, E2 s st → st.gpr .r11 = W s → WP isa fast st (Done s)
-  fastRel : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → L s₀ < q → ∀ {σ₁ σ₂ : State},
-    E2 s₀ σ₁ → σ₁.gpr .r11 = W s₀ → E2 s₀' σ₂ → σ₂.gpr .r11 = W s₀' → RelCT isa (Eq2 σ₁ σ₂) fast TT
-  fastMx : fast.allInstrs (fun i => !loadsMxcsr i) = true
-  fastSp : fast.all (fun i => !X86_64.isa.writesSp i) = true
-  fastXd : fast.x86_64Depth ≤ 4888
-  test : Prog isa
-  code : Prog isa
-  go : State → Bool
-  hgo : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → go s₀' = go s₀
-  testWp : ∀ {s : State}, SG M s → ∀ st, E2 s st →
-    WP isa test st fun st' => E2 s st' ∧ st'.gpr .r11 = W s ∧ st'.cf = some (go s)
-  testRel : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' →
-    RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) test fun s₁ s₂ =>
-      (E2 s₀ s₁ ∧ s₁.gpr .r11 = W s₀ ∧ s₁.cf = some (go s₀)) ∧
-      (E2 s₀' s₂ ∧ s₂.gpr .r11 = W s₀' ∧ s₂.cf = some (go s₀'))
-  wp : ∀ {s : State}, SG M s → go s = true → ∀ st, E2 s st → st.gpr .r11 = W s → WP isa code st (Done s)
-  rel : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → go s₀ = true → ∀ {σ₁ σ₂ : State},
-    E2 s₀ σ₁ → σ₁.gpr .r11 = W s₀ → E2 s₀' σ₂ → σ₂.gpr .r11 = W s₀' → RelCT isa (Eq2 σ₁ σ₂) code TT
-  testMx : test.allInstrs (fun i => !loadsMxcsr i) = true
-  codeMx : code.allInstrs (fun i => !loadsMxcsr i) = true
-  testSp : test.all (fun i => !X86_64.isa.writesSp i) = true
-  codeSp : code.all (fun i => !X86_64.isa.writesSp i) = true
-  testXd : test.x86_64Depth ≤ 4888
-  codeXd : code.x86_64Depth ≤ 4888
-
 /-! ## The contracts -/
 
 theorem stackArgs_six (s : State) : List.map (stackArg s) (List.range 6) =
