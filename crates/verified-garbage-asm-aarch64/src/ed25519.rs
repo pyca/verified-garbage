@@ -356,6 +356,10 @@ cbnz x10, 20b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_add_cached.rs"]
+pub(crate) mod vg_ed25519_add_cached;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_comb.rs"]
 pub(crate) mod vg_ed25519_comb;
 
