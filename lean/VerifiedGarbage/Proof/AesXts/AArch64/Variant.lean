@@ -842,7 +842,7 @@ theorem common_ok' {s₀ : State} (hp : KPre s₀) : WP isa (.block keysCommon) 
   obtain hx1 : s₀.gpr .x1 = BitVec.ofNat 64 (bnr s₀) := by simp [bnr]
   obtain hx3 : s₀.gpr .x3 = BitVec.ofNat 64 (bnb s₀) := by simp [bnb]
   rw [keysCommon, WP.block_append_iff]
-  refine WP.mono (loads_ok s₀ (fun j hj => hp.key_in (by omega_using [hj])) 13 (Nat.le_refl _))
+  refine WP.mono (ldKeys_ok s₀ (fun j hj => hp.key_in (by omega_using [hj])))
     fun s₁ ⟨e₁, f₁⟩ => ?_
   obtain g : ∀ r, s₁.gpr r = s₀.gpr r := fun r => f₁.gpr r (by simp)
   obtain e9 : s₁.gpr .x0 + s₁.gpr .x1 <<< 4 = bkp s₀ + BitVec.ofNat 64 (16 * bnr s₀) := by
