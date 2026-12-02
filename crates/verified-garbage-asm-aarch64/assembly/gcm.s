@@ -3190,14 +3190,22 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	lsr x25, x25, #4
 	lsl x25, x25, #4
 	movi v0.2d, #0
-	stp q0, q0, [x19, #480]
-	stp q0, q0, [x19, #512]
-	stp q0, q0, [x19, #544]
-	stp q0, q0, [x19, #576]
-	stp q0, q0, [x19, #608]
-	stp q0, q0, [x19, #640]
-	stp q0, q0, [x19, #672]
-	stp q0, q0, [x19, #704]
+	str q0, [x19, #480]
+	str q0, [x19, #496]
+	str q0, [x19, #512]
+	str q0, [x19, #528]
+	str q0, [x19, #544]
+	str q0, [x19, #560]
+	str q0, [x19, #576]
+	str q0, [x19, #592]
+	str q0, [x19, #608]
+	str q0, [x19, #624]
+	str q0, [x19, #640]
+	str q0, [x19, #656]
+	str q0, [x19, #672]
+	str q0, [x19, #688]
+	str q0, [x19, #704]
+	str q0, [x19, #720]
 	str q0, [x19, #736]
 	cbz x24, 2154f
 	add x11, x19, #704
@@ -4356,10 +4364,14 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	lsr x25, x25, #4
 	lsl x25, x25, #4
 	movi v0.2d, #0
-	stp q0, q0, [x19, #224]
-	stp q0, q0, [x19, #256]
-	stp q0, q0, [x19, #288]
-	stp q0, q0, [x19, #320]
+	str q0, [x19, #224]
+	str q0, [x19, #240]
+	str q0, [x19, #256]
+	str q0, [x19, #272]
+	str q0, [x19, #288]
+	str q0, [x19, #304]
+	str q0, [x19, #320]
+	str q0, [x19, #336]
 	add x11, x19, #320
 	sub x11, x11, x25
 	add x12, x4, #0
@@ -7311,10 +7323,14 @@ vg_aes_gcm_open_prepared_aes_sha3:
 	ext v4.16b, v2.16b, v3.16b, #8
 	str q4, [x19, #688]
 	movi v0.2d, #0
-	stp q0, q0, [x19, #896]
-	stp q0, q0, [x19, #928]
-	stp q0, q0, [x19, #960]
-	stp q0, q0, [x19, #992]
+	str q0, [x19, #896]
+	str q0, [x19, #912]
+	str q0, [x19, #928]
+	str q0, [x19, #944]
+	str q0, [x19, #960]
+	str q0, [x19, #976]
+	str q0, [x19, #992]
+	str q0, [x19, #1008]
 	add x9, x19, #864
 	sub x9, x9, x25
 	str q0, [x9, #0]
@@ -11076,10 +11092,14 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	ext v4.16b, v2.16b, v3.16b, #8
 	str q4, [x19, #688]
 	movi v0.2d, #0
-	stp q0, q0, [x19, #896]
-	stp q0, q0, [x19, #928]
-	stp q0, q0, [x19, #960]
-	stp q0, q0, [x19, #992]
+	str q0, [x19, #896]
+	str q0, [x19, #912]
+	str q0, [x19, #928]
+	str q0, [x19, #944]
+	str q0, [x19, #960]
+	str q0, [x19, #976]
+	str q0, [x19, #992]
+	str q0, [x19, #1008]
 	add x9, x19, #864
 	sub x9, x9, x25
 	str q0, [x9, #0]
@@ -17581,14 +17601,22 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	lsr x25, x25, #4
 	lsl x25, x25, #4
 	movi v0.2d, #0
-	stp q0, q0, [x19, #480]
-	stp q0, q0, [x19, #512]
-	stp q0, q0, [x19, #544]
-	stp q0, q0, [x19, #576]
-	stp q0, q0, [x19, #608]
-	stp q0, q0, [x19, #640]
-	stp q0, q0, [x19, #672]
-	stp q0, q0, [x19, #704]
+	str q0, [x19, #480]
+	str q0, [x19, #496]
+	str q0, [x19, #512]
+	str q0, [x19, #528]
+	str q0, [x19, #544]
+	str q0, [x19, #560]
+	str q0, [x19, #576]
+	str q0, [x19, #592]
+	str q0, [x19, #608]
+	str q0, [x19, #624]
+	str q0, [x19, #640]
+	str q0, [x19, #656]
+	str q0, [x19, #672]
+	str q0, [x19, #688]
+	str q0, [x19, #704]
+	str q0, [x19, #720]
 	str q0, [x19, #736]
 	cbz x24, 2154f
 	add x11, x19, #704
@@ -18747,10 +18775,14 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	lsr x25, x25, #4
 	lsl x25, x25, #4
 	movi v0.2d, #0
-	stp q0, q0, [x19, #224]
-	stp q0, q0, [x19, #256]
-	stp q0, q0, [x19, #288]
-	stp q0, q0, [x19, #320]
+	str q0, [x19, #224]
+	str q0, [x19, #240]
+	str q0, [x19, #256]
+	str q0, [x19, #272]
+	str q0, [x19, #288]
+	str q0, [x19, #304]
+	str q0, [x19, #320]
+	str q0, [x19, #336]
 	add x11, x19, #320
 	sub x11, x11, x25
 	add x12, x4, #0

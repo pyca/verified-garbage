@@ -286,8 +286,7 @@ private theorem zeroAuth_ok {W : Addr} (s : State) (hb : s.gpr .x19 = W)
   unfold VG.Impl.AesGcm.AArch64.Contiguous.MediumDirect.zeroAuth
   rw [WP.block_cons_iff]
   refine ⟨_,Proof.Gcm.AArch64.Pmull.exec_movi0 .v0 s,?_⟩
-  refine WP.mono (Stitch.fillAt_wp (by rfl)
-    (Stitch.zstores_range (off := Medium.authO) 17 _ (by rfl) hb hw (by decide) (by decide) (by decide))) fun _ ⟨hm,hg,_,hs,hr,hw⟩ => ⟨hm,hg,hs,hr,hw⟩
+  refine WP.mono (Stitch.zstores_range (off := Medium.authO) 17 _ (by rfl) hb hw (by decide) (by decide) (by decide)) fun _ ⟨hm,hg,_,hs,hr,hw⟩ => ⟨hm,hg,hs,hr,hw⟩
 
 theorem prefix_ok {o : State} (c : Caller o) (hn : len o ≤ 224) (hal : AL o ≤ 16) :
     WP isa (.seq (.block (shortSetupAt Medium.work))

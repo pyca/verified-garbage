@@ -14,7 +14,7 @@ def streamFor (n : Nat) : Prog isa :=
 def stream : Prog isa := Medium.chooseGroup 129 (streamFor 9) (Medium.chooseGroup 161 (streamFor 11) (streamFor 15))
 
 def zeroAuth : List Instr :=
-  .vop (.movi0 .v0) :: fillAt Medium.authO 17
+  .vop (.movi0 .v0) :: (List.range 17).map fun i => .strq .v0 .x19 (Medium.authO+16*i)
 
 def cursors : List Instr :=
   [ptr .x1 .x19 (Medium.keyO+16), mov .x2 .x28] ++ Stitch.atP .x3 (Medium.authO+128) 1
