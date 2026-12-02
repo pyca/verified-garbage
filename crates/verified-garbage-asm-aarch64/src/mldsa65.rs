@@ -1163,7 +1163,3 @@ pub(crate) mod vg_mldsa_rej_ntt_poly2_sha3;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_signed_add_norm.rs"]
 pub(crate) mod vg_mldsa_signed_add_norm;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_usehint_pack4.rs"]
-pub(crate) mod vg_mldsa_usehint_pack4;

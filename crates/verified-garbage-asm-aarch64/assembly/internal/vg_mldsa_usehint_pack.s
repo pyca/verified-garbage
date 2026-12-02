@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mldsa_usehint_pack6.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_mldsa_usehint_pack.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mldsa_usehint_pack6:
+vg_mldsa_usehint_pack:
 	add x4, x1, #0
 	add x5, x2, #0
 	add x1, x0, #0
