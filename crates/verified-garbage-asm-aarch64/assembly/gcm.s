@@ -93,16 +93,11 @@ vg_aes_gcm_seal_gather_prepared_aes_sha3:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -744,16 +739,11 @@ vg_aes_gcm_seal_gather_prepared_aes_sha3:
 	str x9, [x28, #0]
 	ldr x9, [x19, #8]
 	str x9, [x28, #8]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #1056
 	movz x1, #0, lsl #0
@@ -840,16 +830,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	add x17, sp, #32
 	str x17, [x16, #16]
 	ldr x9, [sp, #16]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -1533,16 +1518,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	eor v0.16b, v0.16b, v28.16b
 	str q0, [x28, #0]
 255:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #1056
 	movz x1, #0, lsl #0
@@ -1625,16 +1605,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -2373,16 +2348,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	eor v0.16b, v0.16b, v28.16b
 	str q0, [x28, #0]
 2107:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #1056
 	movz x1, #0, lsl #0
@@ -2456,16 +2426,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -3139,16 +3104,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	eor v0.16b, v0.16b, v28.16b
 	str q0, [x28, #0]
 2150:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #1056
 	movz x1, #0, lsl #0
@@ -3214,16 +3174,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 261:
 	sub sp, sp, #752
 	add x9, sp, #0
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x21, x0, #0
@@ -4322,16 +4277,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	eor v16.16b, v16.16b, v0.16b
 	ldr x10, [sp, #760]
 	str q16, [x10, #0]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #752
 	movz x1, #0, lsl #0
@@ -4398,16 +4348,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 259:
 	sub sp, sp, #368
 	add x9, sp, #0
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x21, x0, #0
@@ -5343,16 +5288,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 	eor v16.16b, v16.16b, v0.16b
 	ldr x10, [sp, #376]
 	str q16, [x10, #0]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #368
 	movz x1, #0, lsl #0
@@ -5440,16 +5380,11 @@ vg_aes_gcm_open_prepared_aes_sha3:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -6089,16 +6024,11 @@ vg_aes_gcm_open_prepared_aes_sha3:
 25:
 	movz x0, #0, lsl #0
 26:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 24f
 23:
@@ -7823,16 +7753,11 @@ vg_aes_gcm_open_prepared_aes_sha3:
 2100:
 	movz x0, #0, lsl #0
 2101:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 299f
 298:
@@ -8340,16 +8265,11 @@ vg_aes_gcm_open_prepared_aes_sha3:
 2175:
 	movz x0, #0, lsl #0
 2176:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 299:
 	b 297f
@@ -9600,16 +9520,11 @@ vg_aes_gcm_open_prepared_aes_sha3:
 2229:
 	movz x0, #0, lsl #0
 2230:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 2228f
 2227:
@@ -10117,16 +10032,11 @@ vg_aes_gcm_open_prepared_aes_sha3:
 2281:
 	movz x0, #0, lsl #0
 2282:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 2228:
 297:
@@ -10222,16 +10132,11 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	add x17, sp, #48
 	str x17, [x16, #40]
 	ldr x9, [sp, #40]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -10943,16 +10848,11 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	cbnz x10, 2109b
 2108:
 26:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 24f
 23:
@@ -12624,16 +12524,11 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	cbnz x10, 2184b
 2183:
 2115:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 2113f
 2112:
@@ -13192,16 +13087,11 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	cbnz x10, 2247b
 2246:
 2186:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 2113:
 	b 2111f
@@ -14474,16 +14364,11 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	cbnz x10, 2306b
 2305:
 2251:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 2249f
 2248:
@@ -15042,16 +14927,11 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	cbnz x10, 2369b
 2368:
 2308:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 2249:
 2111:
@@ -15123,16 +15003,11 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 vg_aes_gcm_init_aes:
 	sub sp, sp, #1024
 	add x3, sp, #0
-	str x20, [x3, #136]
-	str x21, [x3, #144]
-	str x22, [x3, #152]
-	str x23, [x3, #160]
-	str x24, [x3, #168]
-	str x25, [x3, #176]
-	str x26, [x3, #184]
-	str x27, [x3, #192]
-	str x28, [x3, #200]
-	str x30, [x3, #208]
+	stp x20, x21, [x3, #136]
+	stp x22, x23, [x3, #152]
+	stp x24, x25, [x3, #168]
+	stp x26, x27, [x3, #184]
+	stp x28, x30, [x3, #200]
 	str x19, [x3, #128]
 	add x19, x3, #0
 	add x21, x2, #0
@@ -15152,16 +15027,11 @@ vg_aes_gcm_init_aes:
 	movz x4, #1, lsl #0
 	add x5, x19, #512
 	bl {vg_aes_ctr32_aes}
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #1024
 	movz x1, #0, lsl #0
@@ -15226,16 +15096,11 @@ vg_aes_gcm_init_aes:
 vg_aes_gcm_stream_init_aes:
 	sub sp, sp, #768
 	add x4, sp, #0
-	str x20, [x4, #136]
-	str x21, [x4, #144]
-	str x22, [x4, #152]
-	str x23, [x4, #160]
-	str x24, [x4, #168]
-	str x25, [x4, #176]
-	str x26, [x4, #184]
-	str x27, [x4, #192]
-	str x28, [x4, #200]
-	str x30, [x4, #208]
+	stp x20, x21, [x4, #136]
+	stp x22, x23, [x4, #152]
+	stp x24, x25, [x4, #168]
+	stp x26, x27, [x4, #184]
+	stp x28, x30, [x4, #200]
 	str x19, [x4, #128]
 	add x19, x4, #0
 	add x20, x3, #0
@@ -15355,16 +15220,11 @@ vg_aes_gcm_stream_init_aes:
 	movz x9, #0, lsl #0
 	str x9, [x20, #16]
 	str x9, [x20, #24]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -15429,16 +15289,11 @@ vg_aes_gcm_stream_init_aes:
 vg_aes_gcm_stream_aad_aes:
 	sub sp, sp, #768
 	add x5, sp, #0
-	str x20, [x5, #136]
-	str x21, [x5, #144]
-	str x22, [x5, #152]
-	str x23, [x5, #160]
-	str x24, [x5, #168]
-	str x25, [x5, #176]
-	str x26, [x5, #184]
-	str x27, [x5, #192]
-	str x28, [x5, #200]
-	str x30, [x5, #208]
+	stp x20, x21, [x5, #136]
+	stp x22, x23, [x5, #152]
+	stp x24, x25, [x5, #168]
+	stp x26, x27, [x5, #184]
+	stp x28, x30, [x5, #200]
 	str x19, [x5, #128]
 	add x19, x5, #0
 	add x20, x1, #0
@@ -15545,16 +15400,11 @@ vg_aes_gcm_stream_aad_aes:
 	cbnz x13, 216b
 210:
 28:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -15619,16 +15469,11 @@ vg_aes_gcm_stream_aad_aes:
 vg_aes_gcm_stream_encrypt_aes:
 	sub sp, sp, #768
 	add x7, sp, #0
-	str x20, [x7, #136]
-	str x21, [x7, #144]
-	str x22, [x7, #152]
-	str x23, [x7, #160]
-	str x24, [x7, #168]
-	str x25, [x7, #176]
-	str x26, [x7, #184]
-	str x27, [x7, #192]
-	str x28, [x7, #200]
-	str x30, [x7, #208]
+	stp x20, x21, [x7, #136]
+	stp x22, x23, [x7, #152]
+	stp x24, x25, [x7, #168]
+	stp x26, x27, [x7, #184]
+	stp x28, x30, [x7, #200]
 	str x19, [x7, #128]
 	add x19, x7, #0
 	add x20, x2, #0
@@ -15928,16 +15773,11 @@ vg_aes_gcm_stream_encrypt_aes:
 244:
 242:
 233:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -16002,16 +15842,11 @@ vg_aes_gcm_stream_encrypt_aes:
 vg_aes_gcm_stream_decrypt_aes:
 	sub sp, sp, #768
 	add x7, sp, #0
-	str x20, [x7, #136]
-	str x21, [x7, #144]
-	str x22, [x7, #152]
-	str x23, [x7, #160]
-	str x24, [x7, #168]
-	str x25, [x7, #176]
-	str x26, [x7, #184]
-	str x27, [x7, #192]
-	str x28, [x7, #200]
-	str x30, [x7, #208]
+	stp x20, x21, [x7, #136]
+	stp x22, x23, [x7, #152]
+	stp x24, x25, [x7, #168]
+	stp x26, x27, [x7, #184]
+	stp x28, x30, [x7, #200]
 	str x19, [x7, #128]
 	add x19, x7, #0
 	add x20, x2, #0
@@ -16311,16 +16146,11 @@ vg_aes_gcm_stream_decrypt_aes:
 	cbnz x13, 250b
 244:
 242:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -16385,16 +16215,11 @@ vg_aes_gcm_stream_decrypt_aes:
 vg_aes_gcm_stream_finish_aes:
 	sub sp, sp, #768
 	add x6, sp, #0
-	str x20, [x6, #136]
-	str x21, [x6, #144]
-	str x22, [x6, #152]
-	str x23, [x6, #160]
-	str x24, [x6, #168]
-	str x25, [x6, #176]
-	str x26, [x6, #184]
-	str x27, [x6, #192]
-	str x28, [x6, #200]
-	str x30, [x6, #208]
+	stp x20, x21, [x6, #136]
+	stp x22, x23, [x6, #152]
+	stp x24, x25, [x6, #168]
+	stp x26, x27, [x6, #184]
+	stp x28, x30, [x6, #200]
 	str x19, [x6, #128]
 	add x19, x6, #0
 	add x20, x2, #0
@@ -16497,16 +16322,11 @@ vg_aes_gcm_stream_finish_aes:
 	str x9, [x28, #0]
 	ldr x9, [x19, #8]
 	str x9, [x28, #8]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -16571,16 +16391,11 @@ vg_aes_gcm_stream_finish_aes:
 vg_aes_gcm_stream_verify_aes:
 	sub sp, sp, #768
 	add x7, sp, #0
-	str x20, [x7, #136]
-	str x21, [x7, #144]
-	str x22, [x7, #152]
-	str x23, [x7, #160]
-	str x24, [x7, #168]
-	str x25, [x7, #176]
-	str x26, [x7, #184]
-	str x27, [x7, #192]
-	str x28, [x7, #200]
-	str x30, [x7, #208]
+	stp x20, x21, [x7, #136]
+	stp x22, x23, [x7, #152]
+	stp x24, x25, [x7, #168]
+	stp x26, x27, [x7, #184]
+	stp x28, x30, [x7, #200]
 	str x19, [x7, #128]
 	add x19, x7, #0
 	add x20, x2, #0
@@ -16767,16 +16582,11 @@ vg_aes_gcm_stream_verify_aes:
 20:
 	movz x0, #0, lsl #0
 21:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -16927,16 +16737,11 @@ vg_aes_gcm_seal_gather_prepared_aes:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -17431,16 +17236,11 @@ vg_aes_gcm_seal_gather_prepared_aes:
 	str x9, [x28, #0]
 	ldr x9, [x19, #8]
 	str x9, [x28, #8]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #800
 	movz x1, #0, lsl #0
@@ -17527,16 +17327,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	add x17, sp, #32
 	str x17, [x16, #16]
 	ldr x9, [sp, #16]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -18220,16 +18015,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	eor v0.16b, v0.16b, v28.16b
 	str q0, [x28, #0]
 255:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #800
 	movz x1, #0, lsl #0
@@ -18320,16 +18110,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -19068,16 +18853,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	eor v0.16b, v0.16b, v28.16b
 	str q0, [x28, #0]
 2107:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #800
 	movz x1, #0, lsl #0
@@ -19159,16 +18939,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -19842,16 +19617,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	eor v0.16b, v0.16b, v28.16b
 	str q0, [x28, #0]
 2150:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #800
 	movz x1, #0, lsl #0
@@ -19917,16 +19687,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 261:
 	sub sp, sp, #752
 	add x9, sp, #0
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x21, x0, #0
@@ -21025,16 +20790,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	eor v16.16b, v16.16b, v0.16b
 	ldr x10, [sp, #760]
 	str q16, [x10, #0]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #752
 	movz x1, #0, lsl #0
@@ -21101,16 +20861,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 259:
 	sub sp, sp, #368
 	add x9, sp, #0
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x21, x0, #0
@@ -22046,16 +21801,11 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 	eor v16.16b, v16.16b, v0.16b
 	ldr x10, [sp, #376]
 	str q16, [x10, #0]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #368
 	movz x1, #0, lsl #0
@@ -22143,16 +21893,11 @@ vg_aes_gcm_open_prepared_aes:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -22792,16 +22537,11 @@ vg_aes_gcm_open_prepared_aes:
 25:
 	movz x0, #0, lsl #0
 26:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 24f
 23:
@@ -23309,16 +23049,11 @@ vg_aes_gcm_open_prepared_aes:
 296:
 	movz x0, #0, lsl #0
 297:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 24:
 	add sp, sp, #800
@@ -23412,16 +23147,11 @@ vg_aes_gcm_open_to_prepared_aes:
 	add x17, sp, #48
 	str x17, [x16, #40]
 	ldr x9, [sp, #40]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -24133,16 +23863,11 @@ vg_aes_gcm_open_to_prepared_aes:
 	cbnz x10, 2109b
 2108:
 26:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	b 24f
 23:
@@ -24701,16 +24426,11 @@ vg_aes_gcm_open_to_prepared_aes:
 	cbnz x10, 2172b
 2171:
 2111:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 24:
 	add sp, sp, #816
@@ -25427,16 +25147,11 @@ vg_aes_gcm_seal_gather_prepared_neon:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -25931,16 +25646,11 @@ vg_aes_gcm_seal_gather_prepared_neon:
 	str x9, [x28, #0]
 	ldr x9, [x19, #8]
 	str x9, [x28, #8]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2592
 	movz x1, #0, lsl #0
@@ -26022,16 +25732,11 @@ vg_aes_gcm_seal_contiguous_prepared_neon:
 	add x17, sp, #32
 	str x17, [x16, #16]
 	ldr x9, [sp, #16]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -26428,16 +26133,11 @@ vg_aes_gcm_seal_contiguous_prepared_neon:
 	add x5, x19, #512
 	ldr x6, [x19, #248]
 	bl {vg_aes_ctr32_to_neon}
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2592
 	movz x1, #0, lsl #0
@@ -26520,16 +26220,11 @@ vg_aes_gcm_open_prepared_neon:
 	add x17, sp, #32
 	str x17, [x16, #16]
 	ldr x9, [sp, #16]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -27156,16 +26851,11 @@ vg_aes_gcm_open_prepared_neon:
 20:
 	movz x0, #0, lsl #0
 21:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2592
 	movz x1, #0, lsl #0
@@ -27256,16 +26946,11 @@ vg_aes_gcm_open_to_prepared_neon:
 	add x17, sp, #48
 	str x17, [x16, #32]
 	ldr x9, [sp, #32]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -27964,16 +27649,11 @@ vg_aes_gcm_open_to_prepared_neon:
 	cbnz x10, 2104b
 2103:
 21:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2608
 	movz x1, #0, lsl #0
@@ -28689,16 +28369,11 @@ vg_aes_gcm_seal_gather_prepared:
 	add x17, sp, #32
 	str x17, [x16, #24]
 	ldr x9, [sp, #24]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -29193,16 +28868,11 @@ vg_aes_gcm_seal_gather_prepared:
 	str x9, [x28, #0]
 	ldr x9, [x19, #8]
 	str x9, [x28, #8]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2592
 	movz x1, #0, lsl #0
@@ -29284,16 +28954,11 @@ vg_aes_gcm_seal_contiguous_prepared:
 	add x17, sp, #32
 	str x17, [x16, #16]
 	ldr x9, [sp, #16]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -29690,16 +29355,11 @@ vg_aes_gcm_seal_contiguous_prepared:
 	add x5, x19, #512
 	ldr x6, [x19, #248]
 	bl {vg_aes_ctr32_to}
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2592
 	movz x1, #0, lsl #0
@@ -29782,16 +29442,11 @@ vg_aes_gcm_open_prepared:
 	add x17, sp, #32
 	str x17, [x16, #16]
 	ldr x9, [sp, #16]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -30418,16 +30073,11 @@ vg_aes_gcm_open_prepared:
 20:
 	movz x0, #0, lsl #0
 21:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2592
 	movz x1, #0, lsl #0
@@ -30518,16 +30168,11 @@ vg_aes_gcm_open_to_prepared:
 	add x17, sp, #48
 	str x17, [x16, #32]
 	ldr x9, [sp, #32]
-	str x20, [x9, #136]
-	str x21, [x9, #144]
-	str x22, [x9, #152]
-	str x23, [x9, #160]
-	str x24, [x9, #168]
-	str x25, [x9, #176]
-	str x26, [x9, #184]
-	str x27, [x9, #192]
-	str x28, [x9, #200]
-	str x30, [x9, #208]
+	stp x20, x21, [x9, #136]
+	stp x22, x23, [x9, #152]
+	stp x24, x25, [x9, #168]
+	stp x26, x27, [x9, #184]
+	stp x28, x30, [x9, #200]
 	str x19, [x9, #128]
 	add x19, x9, #0
 	add x20, x19, #16
@@ -31226,16 +30871,11 @@ vg_aes_gcm_open_to_prepared:
 	cbnz x10, 2104b
 2103:
 21:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2608
 	movz x1, #0, lsl #0
