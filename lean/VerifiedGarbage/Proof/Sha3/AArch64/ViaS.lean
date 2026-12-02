@@ -39,13 +39,14 @@ def pushBytes : Instr → Nat
 
 /-- `Via L d c c'`: the two forms of a generator's code (`callAs`): `c'` is
 `c` with calls of the functions `L` lists by name made calls by their
-addresses, `d` bytes above `sp`. -/
+addresses, `d` bytes above `sp`. A function that calls them, so of another code,
+may have another name. -/
 inductive Via (L : List String) : Nat → Prog isa → Prog isa → Prop
   | refl {d c} : Via L d c c
   | seq {d a a' b b'} : Via L d a a' → Via L d b b' → Via L d (.seq a b) (.seq a' b')
   | ite {d cd a a' b b'} : Via L d a a' → Via L d b b' → Via L d (.ite cd a b) (.ite cd a' b')
   | loop {d cd b b'} : Via L d b b' → Via L d (.loop b cd) (.loop b' cd)
-  | call {d m b b'} : Via L d b b' → Via L d (.call m b) (.call m b')
+  | call {d m m' b b'} : Via L d b b' → Via L d (.call m b) (.call m' b')
   | frame {d i b b' j} : Via L (d + pushBytes i) b b' → Via L d (.frame i b j) (.frame i b' j)
   | byAddr {d m b k} : L[k]? = some m → Via L d (.call m b) (callS (d + 8 * k) m b)
 
@@ -536,7 +537,7 @@ theorem Exec.toSL {L : List String} {c c' : Prog isa} {d : Nat} {s₁ s₂ s₁'
         have x₂ := Exec.callBySL ho' i₂ v₂ k₂ a₂ r₂
         rw [← hsp, ← hy m (List.mem_of_getElem? hm)] at x₂
         exact ⟨_, x₁, x₂⟩
-    | @call _ _ _ b' vb =>
+    | @call _ _ m' _ b' vb =>
       cases e₂ with
       | call k₂ a₂ r₂ =>
         simp only [List.map_nil, List.nil_append, List.append_nil] at ht
@@ -546,8 +547,8 @@ theorem Exec.toSL {L : List String} {c c' : Prog isa} {d : Nat} {s₁ s₂ s₁'
           rw [← h]
         obtain ⟨u, x₁, x₂⟩ := ih vb hc hd hD hL (h₁.call k₁) (h₂.call k₂) (by rw [hs k₁, hs k₂, hsp])
           (by rw [call_syms k₁, call_syms k₂]; exact hy) _ a₂ rfl
-        have y₁ : Exec isa (.call m b') _ ([] ++ u ++ []) _ := Exec.call k₁ x₁ r₁
-        have y₂ : Exec isa (.call m b') _ ([] ++ u ++ []) _ := Exec.call k₂ x₂ r₂
+        have y₁ : Exec isa (.call m' b') _ ([] ++ u ++ []) _ := Exec.call k₁ x₁ r₁
+        have y₂ : Exec isa (.call m' b') _ ([] ++ u ++ []) _ := Exec.call k₂ x₂ r₂
         exact ⟨_, y₁, y₂⟩
   | frame p₁ a₁ q₁ ih =>
     simp only [Code.okI] at hc

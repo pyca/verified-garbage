@@ -98,6 +98,14 @@ bl {vg_clear_regs}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_pbkdf2_hmac_sha256_iterate.rs"]
+pub(crate) mod vg_pbkdf2_hmac_sha256_iterate;
+
+#[rustfmt::skip]
+#[path = "internal/vg_pbkdf2_hmac_sha256_iterate_sha2.rs"]
+pub(crate) mod vg_pbkdf2_hmac_sha256_iterate_sha2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_pbkdf2_hmac_sha256_scratch.rs"]
 pub(crate) mod vg_pbkdf2_hmac_sha256_scratch;
 

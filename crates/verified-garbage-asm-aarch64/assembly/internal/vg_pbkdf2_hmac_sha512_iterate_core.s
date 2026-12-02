@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_pbkdf2_hmac_sha512_256_iterate_sha512.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_pbkdf2_hmac_sha512_iterate_core.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_pbkdf2_hmac_sha512_256_iterate_sha512:
+vg_pbkdf2_hmac_sha512_iterate_core:
 	add w2, w2, #0
 	str x19, [x4, #640]
 	str x20, [x4, #648]
@@ -34,17 +34,25 @@ vg_pbkdf2_hmac_sha512_256_iterate_sha512:
 	str w9, [x21, #24]
 	ldr w9, [x1, #28]
 	str w9, [x21, #28]
-	movz x9, #128, lsl #0
+	ldr w9, [x1, #32]
 	str w9, [x21, #32]
-	movz x9, #0, lsl #0
+	ldr w9, [x1, #36]
 	str w9, [x21, #36]
+	ldr w9, [x1, #40]
 	str w9, [x21, #40]
+	ldr w9, [x1, #44]
 	str w9, [x21, #44]
+	ldr w9, [x1, #48]
 	str w9, [x21, #48]
+	ldr w9, [x1, #52]
 	str w9, [x21, #52]
+	ldr w9, [x1, #56]
 	str w9, [x21, #56]
+	ldr w9, [x1, #60]
 	str w9, [x21, #60]
+	movz x9, #128, lsl #0
 	str w9, [x21, #64]
+	movz x9, #0, lsl #0
 	str w9, [x21, #68]
 	str w9, [x21, #72]
 	str w9, [x21, #76]
@@ -56,7 +64,7 @@ vg_pbkdf2_hmac_sha512_256_iterate_sha512:
 	str w9, [x21, #100]
 	str w9, [x21, #104]
 	str w9, [x21, #108]
-	movz x22, #160, lsl #0
+	movz x22, #192, lsl #0
 	lsr x9, x22, #61
 	rev x9, x9
 	str x9, [x19, #176]
@@ -104,7 +112,8 @@ vg_pbkdf2_hmac_sha512_256_iterate_sha512:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	bl {vg_sha512_compress_sha512}
+	ldr x16, [sp, #3440]
+	blr x16
 	ldr x9, [x19, #0]
 	rev x9, x9
 	str x9, [x21, #0]
@@ -129,16 +138,6 @@ vg_pbkdf2_hmac_sha512_256_iterate_sha512:
 	ldr x9, [x19, #56]
 	rev x9, x9
 	str x9, [x21, #56]
-	movz x9, #128, lsl #0
-	str w9, [x21, #32]
-	movz x9, #0, lsl #0
-	str w9, [x21, #36]
-	str w9, [x21, #40]
-	str w9, [x21, #44]
-	str w9, [x21, #48]
-	str w9, [x21, #52]
-	str w9, [x21, #56]
-	str w9, [x21, #60]
 	ldr w9, [x22, #192]
 	str w9, [x19, #0]
 	ldr w9, [x22, #196]
@@ -175,7 +174,8 @@ vg_pbkdf2_hmac_sha512_256_iterate_sha512:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	bl {vg_sha512_compress_sha512}
+	ldr x16, [sp, #3440]
+	blr x16
 	ldr x9, [x19, #0]
 	rev x9, x9
 	str x9, [x21, #0]
@@ -200,16 +200,6 @@ vg_pbkdf2_hmac_sha512_256_iterate_sha512:
 	ldr x9, [x19, #56]
 	rev x9, x9
 	str x9, [x21, #56]
-	movz x9, #128, lsl #0
-	str w9, [x21, #32]
-	movz x9, #0, lsl #0
-	str w9, [x21, #36]
-	str w9, [x21, #40]
-	str w9, [x21, #44]
-	str w9, [x21, #48]
-	str w9, [x21, #52]
-	str w9, [x21, #56]
-	str w9, [x21, #60]
 	ldr w9, [x21, #0]
 	ldr w10, [x23, #0]
 	eor x9, x9, x10
@@ -242,6 +232,38 @@ vg_pbkdf2_hmac_sha512_256_iterate_sha512:
 	ldr w10, [x23, #28]
 	eor x9, x9, x10
 	str w9, [x23, #28]
+	ldr w9, [x21, #32]
+	ldr w10, [x23, #32]
+	eor x9, x9, x10
+	str w9, [x23, #32]
+	ldr w9, [x21, #36]
+	ldr w10, [x23, #36]
+	eor x9, x9, x10
+	str w9, [x23, #36]
+	ldr w9, [x21, #40]
+	ldr w10, [x23, #40]
+	eor x9, x9, x10
+	str w9, [x23, #40]
+	ldr w9, [x21, #44]
+	ldr w10, [x23, #44]
+	eor x9, x9, x10
+	str w9, [x23, #44]
+	ldr w9, [x21, #48]
+	ldr w10, [x23, #48]
+	eor x9, x9, x10
+	str w9, [x23, #48]
+	ldr w9, [x21, #52]
+	ldr w10, [x23, #52]
+	eor x9, x9, x10
+	str w9, [x23, #52]
+	ldr w9, [x21, #56]
+	ldr w10, [x23, #56]
+	eor x9, x9, x10
+	str w9, [x23, #56]
+	ldr w9, [x21, #60]
+	ldr w10, [x23, #60]
+	eor x9, x9, x10
+	str w9, [x23, #60]
 	sub x24, x24, #1
 	cbnz x24, 21b
 20:

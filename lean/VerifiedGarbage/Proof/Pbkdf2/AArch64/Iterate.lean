@@ -1359,7 +1359,7 @@ theorem iterate_keepsV {P : Params} {D : Nat} {H : Md P.B P.N P.L}
   rw [Code.allInstrs_eq] at hc ⊢
   by_cases hDN : D < P.N <;>
   simp [iterate, main, prologue, epilogue, body, loadKey, compressBlock,
-    Impl.Pbkdf2.AArch64.digest, padFrom, Impl.Pbkdf2.AArch64.cp32, xorW, Impl.MdStream.AArch64.compressAt,
+    Impl.Pbkdf2.AArch64.compressAs,     Impl.Pbkdf2.AArch64.digest, padFrom, Impl.Pbkdf2.AArch64.cp32, xorW, Impl.MdStream.AArch64.compressAt,
     Impl.MdStream.AArch64.compressWith, Impl.MdStream.AArch64.save,
     Impl.MdStream.AArch64.saved, Impl.MdStream.AArch64.restore, Impl.MdStream.AArch64.mov,
     instrs, keepsV, vdstOf, hc, padLen_keepsV hs, hs.outKeepsV, hDN]

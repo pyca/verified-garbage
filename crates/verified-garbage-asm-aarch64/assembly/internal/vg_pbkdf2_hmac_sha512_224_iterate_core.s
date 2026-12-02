@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_pbkdf2_hmac_sha512_224_iterate.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_pbkdf2_hmac_sha512_224_iterate_core.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_pbkdf2_hmac_sha512_224_iterate:
+vg_pbkdf2_hmac_sha512_224_iterate_core:
 	add w2, w2, #0
 	str x19, [x4, #640]
 	str x20, [x4, #648]
@@ -103,7 +103,8 @@ vg_pbkdf2_hmac_sha512_224_iterate:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	bl {vg_sha512_compress}
+	ldr x16, [sp, #3440]
+	blr x16
 	ldr x9, [x19, #0]
 	rev x9, x9
 	str x9, [x21, #0]
@@ -175,7 +176,8 @@ vg_pbkdf2_hmac_sha512_224_iterate:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	bl {vg_sha512_compress}
+	ldr x16, [sp, #3440]
+	blr x16
 	ldr x9, [x19, #0]
 	rev x9, x9
 	str x9, [x21, #0]
