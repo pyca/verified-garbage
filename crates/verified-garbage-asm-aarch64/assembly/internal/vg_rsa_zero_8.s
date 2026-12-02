@@ -7,11 +7,8 @@
 vg_rsa_zero_8:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
+	movz x8, #8, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
 	movz x7, #0, lsl #0
 	add x16, x8, #0

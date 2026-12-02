@@ -147,9 +147,8 @@ vg_dsa_probable_prime_3072:
 	add x0, x17, #0
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
@@ -160,9 +159,8 @@ vg_dsa_probable_prime_3072:
 	cbnz x14, 212b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	ldr x1, [x0, #128]
 	ldr x2, [x0, #136]
 	movz x3, #0, lsl #0
@@ -184,9 +182,8 @@ vg_dsa_probable_prime_3072:
 	cbnz x2, 213b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x0
-	add x16, x16, #256
+	add x16, x0, #256
+	add x16, x16, x11
 	ldr x5, [x16, #0]
 	lsr x5, x5, #1
 	add x16, x16, #8
@@ -204,9 +201,8 @@ vg_dsa_probable_prime_3072:
 	csel x9, x8, x7, hs
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x0
-	add x16, x16, #256
+	add x16, x0, #256
+	add x16, x16, x11
 	add x17, x0, #256
 	ldr x3, [x16, #0]
 	orr x3, x3, x4
@@ -240,9 +236,8 @@ vg_dsa_probable_prime_3072:
 	strb w3, [x1, #383]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
@@ -253,9 +248,8 @@ vg_dsa_probable_prime_3072:
 	cbnz x14, 220b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	ldr x1, [x0, #128]
 	ldr x2, [x0, #136]
 	movz x3, #0, lsl #0

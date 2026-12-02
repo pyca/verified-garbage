@@ -40,10 +40,9 @@ vg_dsa_candidate_build:
 	cbnz x2, 21b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
+	add x8, x8, x11
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
@@ -54,10 +53,9 @@ vg_dsa_candidate_build:
 	cbnz x14, 24b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
+	add x8, x8, x11
 	ldr x1, [x0, #144]
 	ldr x2, [x0, #152]
 	movz x3, #0, lsl #0
@@ -82,10 +80,9 @@ vg_dsa_candidate_build:
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	adds x3, x7, x7
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
+	add x16, x0, #256
+	add x16, x16, x11
+	add x16, x16, x11
 28:
 	ldr x3, [x16, #0]
 	adcs x3, x3, x3
@@ -96,10 +93,8 @@ vg_dsa_candidate_build:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x0, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #4, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
 29:
@@ -111,9 +106,8 @@ vg_dsa_candidate_build:
 	cbnz x14, 29b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
@@ -126,17 +120,13 @@ vg_dsa_candidate_build:
 	lsl x3, x12, #3
 	add x13, x13, x3
 	add x6, x12, #0
-	add x16, x11, #0
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
+	add x16, x0, #256
+	add x16, x16, x11
+	add x17, x0, #256
+	add x17, x17, x11
+	add x17, x17, x11
+	movz x8, #3, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
 211:
 	sub x13, x13, #8
@@ -214,19 +204,13 @@ vg_dsa_candidate_build:
 	sub x15, x7, #1
 	add x14, x12, #0
 	subs x3, x7, x7
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #4, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x0
-	add x17, x17, #256
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
+	add x17, x0, #256
+	add x17, x17, x11
+	movz x8, #5, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
 213:
 	ldr x3, [x16, #0]
@@ -241,11 +225,8 @@ vg_dsa_candidate_build:
 	cbnz x14, 213b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #5, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	ldr x3, [x16, #0]
 	add x3, x3, #1
@@ -265,11 +246,8 @@ vg_dsa_candidate_build:
 	cbnz x14, 214b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
+	movz x8, #5, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
 	ldr x1, [x0, #160]
 	ldr x9, [x0, #136]

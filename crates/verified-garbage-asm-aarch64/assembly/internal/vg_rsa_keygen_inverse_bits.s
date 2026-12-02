@@ -9,14 +9,11 @@ vg_rsa_keygen_inverse_bits:
 20:
 	movz x7, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	add x16, x0, #256
+	add x16, x16, x11
+	add x16, x16, x11
+	movz x17, #3, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 	ldr x3, [x16, #0]
 	movz x4, #1, lsl #0
@@ -36,14 +33,11 @@ vg_rsa_keygen_inverse_bits:
 	csel x15, x7, x4, hs
 	and x15, x15, x9
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	add x16, x0, #256
+	add x16, x16, x11
+	add x16, x16, x11
+	movz x17, #3, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 22:
 	ldr x3, [x16, #0]
@@ -59,18 +53,11 @@ vg_rsa_keygen_inverse_bits:
 	sub x14, x14, #1
 	cbnz x14, 22b
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	movz x17, #7, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 23:
 	ldr x3, [x16, #0]
@@ -89,19 +76,15 @@ vg_rsa_keygen_inverse_bits:
 	add x15, x9, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	add x16, x0, #256
+	add x16, x16, x11
+	add x16, x16, x11
+	movz x17, #3, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
+	add x8, x0, #256
+	add x8, x8, x11
+	add x8, x8, x11
 24:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
@@ -116,24 +99,14 @@ vg_rsa_keygen_inverse_bits:
 	add x15, x9, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	movz x17, #7, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
+	movz x8, #8, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
 25:
 	ldr x3, [x16, #0]
@@ -150,24 +123,14 @@ vg_rsa_keygen_inverse_bits:
 	csel x15, x7, x4, hs
 	add x14, x12, #0
 	adds x3, x7, x7
-	add x10, x11, #0
-	add x10, x10, x10
-	add x10, x10, x10
-	add x10, x10, x10
-	add x10, x10, x11
-	add x10, x10, x0
+	movz x10, #9, lsl #0
+	madd x10, x10, x11, x0
 	add x10, x10, #256
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x0
+	movz x8, #8, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
-	add x5, x11, #0
-	add x5, x5, x5
-	add x5, x5, x11
-	add x5, x5, x5
-	add x5, x5, x0
+	movz x5, #6, lsl #0
+	madd x5, x5, x11, x0
 	add x5, x5, #256
 26:
 	ldr x3, [x10, #0]
@@ -181,14 +144,12 @@ vg_rsa_keygen_inverse_bits:
 	sub x14, x14, #1
 	cbnz x14, 26b
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
+	add x16, x0, #256
+	add x16, x16, x11
+	add x16, x16, x11
+	add x17, x0, #256
+	add x17, x17, x11
+	add x17, x17, x11
 27:
 	ldr x3, [x16, #0]
 	ldr x4, [x16, #8]
@@ -198,11 +159,8 @@ vg_rsa_keygen_inverse_bits:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 27b
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
+	movz x8, #6, lsl #0
+	madd x8, x8, x11, x0
 	add x8, x8, #256
 	ldr x3, [x8, #0]
 	movz x4, #1, lsl #0
@@ -210,18 +168,11 @@ vg_rsa_keygen_inverse_bits:
 	sub x15, x7, x3
 	add x14, x12, #0
 	adds x3, x7, x7
-	add x10, x11, #0
-	add x10, x10, x10
-	add x10, x10, x10
-	add x10, x10, x10
-	add x10, x10, x11
-	add x10, x10, x0
+	movz x10, #9, lsl #0
+	madd x10, x10, x11, x0
 	add x10, x10, #256
-	add x5, x11, #0
-	add x5, x5, x5
-	add x5, x5, x5
-	add x5, x5, x5
-	add x5, x5, x0
+	movz x5, #8, lsl #0
+	madd x5, x5, x11, x0
 	add x5, x5, #256
 28:
 	ldr x3, [x10, #0]
@@ -237,17 +188,11 @@ vg_rsa_keygen_inverse_bits:
 	adc x3, x7, x7
 	str x3, [x5, #0]
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #8, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #6, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 29:
 	ldr x3, [x16, #0]

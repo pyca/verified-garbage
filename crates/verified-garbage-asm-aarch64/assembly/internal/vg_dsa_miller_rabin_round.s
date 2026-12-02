@@ -7,25 +7,16 @@
 vg_dsa_miller_rabin_round:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x3, x11, #0
-	add x3, x3, x3
-	add x3, x3, x3
-	add x3, x3, x11
-	add x3, x3, x3
-	add x3, x3, x11
-	add x3, x3, x0
+	movz x3, #11, lsl #0
+	madd x3, x3, x11, x0
 	add x3, x3, #256
 	str x3, [x0, #208]
 	movz x3, #14, lsl #0
 	str x3, [x0, #240]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #9, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	ldr x17, [x0, #208]
 	add x14, x12, #0
@@ -42,11 +33,8 @@ vg_dsa_miller_rabin_round:
 	str x3, [x0, #208]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #5, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	ldr x17, [x0, #208]
 	add x14, x12, #0
@@ -63,17 +51,11 @@ vg_dsa_miller_rabin_round:
 	str x3, [x0, #208]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #5, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #6, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
 22:
@@ -89,11 +71,8 @@ vg_dsa_miller_rabin_round:
 	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	ldr x17, [x0, #208]
 	add x14, x12, #0
@@ -114,18 +93,11 @@ vg_dsa_miller_rabin_round:
 	cbnz x3, 23b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #9, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #6, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 	add x14, x12, #0
 25:
@@ -142,15 +114,8 @@ vg_dsa_miller_rabin_round:
 26:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #27, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	ldr x3, [x0, #232]
 	sub x3, x3, #1
@@ -169,18 +134,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 28:
 	ldr x3, [x16, #0]
@@ -206,18 +164,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 29:
 	ldr x3, [x16, #0]
@@ -243,18 +194,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 210:
 	ldr x3, [x16, #0]
@@ -280,18 +224,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 211:
 	ldr x3, [x16, #0]
@@ -315,19 +252,11 @@ vg_dsa_miller_rabin_round:
 	str x3, [x0, #8]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	movz x17, #5, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #11, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	ldr x9, [x0, #8]
 	mul x9, x9, x11
@@ -347,18 +276,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 213:
 	ldr x3, [x16, #0]
@@ -379,18 +301,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
+	movz x17, #9, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 214:
 	ldr x3, [x16, #0]
@@ -437,18 +352,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 215:
 	ldr x3, [x16, #0]
@@ -466,15 +374,8 @@ vg_dsa_miller_rabin_round:
 	csel x15, x7, x4, hs
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #27, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	lsl x5, x12, #3
 	add x16, x16, x5
@@ -500,18 +401,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 216:
 	ldr x3, [x16, #0]
@@ -529,15 +423,8 @@ vg_dsa_miller_rabin_round:
 	csel x15, x7, x4, hs
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #27, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	lsl x5, x12, #3
 	add x16, x16, x5
@@ -563,18 +450,11 @@ vg_dsa_miller_rabin_round:
 	ldr x11, [x0, #224]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
+	movz x16, #6, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
+	movz x17, #10, lsl #0
+	madd x17, x17, x11, x0
 	add x17, x17, #256
 217:
 	ldr x3, [x16, #0]
@@ -592,15 +472,8 @@ vg_dsa_miller_rabin_round:
 	csel x15, x7, x4, hs
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
+	movz x16, #27, lsl #0
+	madd x16, x16, x11, x0
 	add x16, x16, #256
 	lsl x5, x12, #3
 	add x16, x16, x5
