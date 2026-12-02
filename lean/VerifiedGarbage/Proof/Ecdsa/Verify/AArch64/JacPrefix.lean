@@ -153,7 +153,7 @@ theorem publicStep_ct {K : TCombCfg} {base T : Addr} {size k j : Nat}
       ⟨publicHead_ok hL p₁.1 hj hjn p₁.2.1 p₁.2.2.1 p₁.2.2.2,
        publicHead_ok hL p₂.1 hj hjn p₂.2.1 p₂.2.2.1 p₂.2.2.2⟩)
   have e : K.step true pa = .seq (.block (publicHead K ++ publicLoads K)) (publicRest K pa) := by
-    simp only [TCombCfg.step, TCombCfg.selectPublic, publicHead, publicLoads, publicRest,
+    simp only [TCombCfg.step, TCombCfg.stepWith, TCombCfg.selectPublic, publicHead, publicLoads, publicRest,
       ite_true, List.append_assoc, List.cons_append, List.nil_append]
   rw [e]
   apply block_append_seq_ct

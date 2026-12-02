@@ -178,7 +178,7 @@ As the comb (`Proof/Weierstrass/AArch64/Comb.lean`), for digits of `w` bits
 and tables in memory (`Impl/Weierstrass/AArch64/TComb.lean`): iteration `j`
 selects the entry of the digit's magnitude (`digitW_ok`, `tselect_ok`, whose
 words are the entry's coordinates in Montgomery form, `tbl_entry`), negates
-`y` for a negative digit (`tentry_ok`), and adds it to `A` (`combSum_ok`, the
+`y` for a negative digit (`tentry_ok`), and adds it to `A` (`combSumWith_ok`, the
 comb's, on `toComb`), so that `A`, which represented `[combEW (j+1)]G`,
 represents `[combEW j]G` (`combW_add`, `tstep_ok`); after the `J` digits,
 `[k]G` (`tcomb_ok`).
@@ -673,17 +673,17 @@ theorem combW_bits {K : TCombCfg} {size : Nat} (hL : TCombLay K size) {t : Nat} 
   have : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
   intro w hw; have := hL.bits_w w hw; omega_arith
 
-/-- An iteration. -/
-theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+/-- An iteration, its addition `add`. -/
+theorem tstepWith_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
     (hM3 : AM3 C) (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ combSlots K.toComb) K.S K.A K.E K.D pa)
-    (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (tcombW K) pa) :
-    WP isa (K.step publicLookup pa) s fun s' =>
+    {Sl : Nat → Prop} {add : Prog isa} (hR : ∀ x ∈ rcbR K.S K.A K.E, Sl x)
+    (hadd : ∀ t, Unch base (tcombW K) s₀.mem t.mem → AddAt K.M base size C.p Sl K.S K.A K.E K.D add t) :
+    WP isa (K.stepWith publicLookup add) s fun s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
         s'.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
   have hn := hI.scr.nowrap
@@ -695,7 +695,7 @@ theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} 
   obtain hEW := entryW_sub (K := K.toComb)
   dsimp only [TCombCfg.toComb] at hEW
   refine WP.of_syms ?_
-  unfold TCombCfg.step
+  unfold TCombCfg.stepWith
   refine WP.seq ?_
   rw [List.cons_append, ← List.singleton_append, WP.block_append_iff]
   refine WP.mono_syms (decCounter_ok s hj (by omega_using [hjn, hJ]) hI.x19) fun s₁ h₁ sy₁ => ?_
@@ -757,8 +757,7 @@ theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} 
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
-  refine WP.mono (combSum_ok hL.comb hA hV.unit E₃.scr hM₃ hlt₃ hpa
-    (hr.unch hpa (by simp [combSlots, TCombCfg.toComb]) (by omega_using [hn]) U₃ hfar)) fun s₄ S₄ => ?_
+  refine WP.mono (combSumWith_ok hL.comb hA E₃.scr hM₃ hlt₃ hR (hadd s₃ U₃)) fun s₄ S₄ => ?_
   dsimp only [TCombCfg.toComb] at S₄
   obtain tb : tmv C K.M.n base s₃ K.S.b3 = Fin.ofNat C.p C.b := by
     show toM _ _ _ = _; rw [hro _ (by simp [combRo, TCombCfg.toComb])]; exact hF.b
@@ -809,6 +808,24 @@ theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} 
     exact hI.bits t ht
   · exact TblMem.of_unch hI.tbl (by rw [S₄.keep.rd, S₄.keep.wr, E₃.keep.rd, E₃.keep.wr, k₁.rd, k₁.wr])
       U₄ (fun w hw => tcombW_size hL hI.mod w (List.mem_append_left _ hw)) hF.out
+
+/-- An iteration whose addition is `addP`. -/
+theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
+    (hM3 : AM3 C) (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
+    (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
+    (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
+    {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ combSlots K.toComb) K.S K.A K.E K.D pa)
+    (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (tcombW K) pa) :
+    WP isa (K.step publicLookup pa) s fun s' =>
+      TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
+        s'.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
+  have hn := hI.scr.nowrap
+  exact tstepWith_ok hL hA hC hM3 hG hV hpn hF hj hjn hI (Sl := (· ∈ combSlots K.toComb)) (combSlots_rcbR (K := K.toComb))
+    fun t hU => combAdd_at hL.comb hA hV.unit hpa
+      (hr.unch hpa (by simp [combSlots, TCombCfg.toComb]) (by omega_using [hn]) hU hfar)
 
 /-- Zero stored to the `m` words at `o`. -/
 theorem zstores_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : s.gpr .x7 = 0)
@@ -975,6 +992,33 @@ theorem tcomb_init_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T
 
 /-- `[k]G` into `A`, for `k < 2^kbytes` whose bits are the table at `K.bits`;
 only `tcombClob` and `tcombW` change. -/
+theorem tcombWith_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
+    (hM3 : AM3 C) (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hM : ModOkA K.M size C.p s.mem base)
+    (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    {Sl : Nat → Prop} {add : Prog isa} (hR : ∀ x ∈ rcbR K.S K.A K.E, Sl x)
+    (hadd : ∀ t, Unch base (tcombW K) s.mem t.mem → AddAt K.M base size C.p Sl K.S K.A K.E K.D add t) :
+    WP isa (K.combWith publicLookup add) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
+      ModOkA K.M size C.p s'.mem base ∧
+      (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
+      Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
+        (mul k (G C)) := by
+  have hJ := hL.comb.J
+  rw [TCombCfg.toComb_J] at hJ
+  obtain hk : k < 2 ^ (K.w * K.J) :=
+    Nat.lt_of_lt_of_le hF.k_lt (Nat.pow_le_pow_right (by decide) hL.kbytes)
+  unfold TCombCfg.combWith
+  refine WP.seq (WP.mono (tcomb_init_ok hL hA hV hpn hs hM hF) fun s₆ I₆ => ?_)
+
+  exact countLoop_ok (Inv := fun j s' =>
+      TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s' j) (n := K.J)
+    (by omega_using [hJ]) (fun j s' h1 h2 hi => tstepWith_ok (publicLookup := publicLookup) hL hA hC hM3 hG hV hpn hF h1 h2 hi hR hadd)
+    (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, by rw [← combEW_zero hk]; exact hi.rep⟩)
+    hJ.1 I₆
+
+/-- `[k]G` by the comb whose additions are `addP` (`tcombWith_ok`). -/
 theorem tcomb_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
     (hM3 : AM3 C) (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
@@ -988,17 +1032,9 @@ theorem tcomb_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} 
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
         (mul k (G C)) := by
-  have hJ := hL.comb.J
-  rw [TCombCfg.toComb_J] at hJ
-  obtain hk : k < 2 ^ (K.w * K.J) :=
-    Nat.lt_of_lt_of_le hF.k_lt (Nat.pow_le_pow_right (by decide) hL.kbytes)
-  unfold TCombCfg.comb
-  refine WP.seq (WP.mono (tcomb_init_ok hL hA hV hpn hs hM hF) fun s₆ I₆ => ?_)
-
-  exact countLoop_ok (Inv := fun j s' =>
-      TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s' j) (n := K.J)
-    (by omega_using [hJ]) (fun j s' h1 h2 hi => tstep_ok (publicLookup := publicLookup) hL hA hC hM3 hG hV hpn hF h1 h2 hi hpa hr hfar)
-    (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, by rw [← combEW_zero hk]; exact hi.rep⟩)
-    hJ.1 I₆
+  have hn := hs.nowrap
+  exact tcombWith_ok hL hA hC hM3 hG hV hpn hs hM hF (Sl := (· ∈ combSlots K.toComb)) (combSlots_rcbR (K := K.toComb))
+    (fun t hU => combAdd_at hL.comb hA hV.unit hpa
+      (hr.unch hpa (by simp [combSlots, TCombCfg.toComb]) (by omega_using [hn]) hU hfar))
 
 end VG.Proof.Weierstrass.AArch64

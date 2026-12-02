@@ -24,7 +24,15 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 meta import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLays
+import VerifiedGarbage.Proof.Ecdh.AArch64.Window
+import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
+import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
+meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLays
+meta import VerifiedGarbage.Proof.Ecdh.AArch64.Window
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
 
 /-!
 # ECDSA over P-521 on AArch64: `Verified`
@@ -108,10 +116,30 @@ theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p521 s := by
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
     ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
 
+/-- The comb whose additions are the window's (`addRE`) does what the comb does. -/
+theorem combWin_correct {c : Cfg} (hc : CfgOk c) (hC : Weierstrass.Law c.C)
+    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) {ca : Option String} {F : Option WinCfg.LinFns}
+    (hl : ∀ G, F = some G → (WinCfg.addLin (c.winCfg RM SS) G).allInstrs (fun i => !vclobbers i .v30) = true)
+    (hf : ca ≠ none → (WinCfg.addBody (c.winCfg RM SS) F).allInstrs (fun i => !vclobbers i .v31) = true) :
+    CombCorrect c (c.combCfg.combWith false (WinCfg.addRE (c.winCfg RM SS) ca F)) := by
+  intro base k T s hs hm hf'
+  have hV := tcombVals hc hC hT
+  exact WP.mono (tcombWith_ok (publicLookup := false) (tcombLay hc) (combA hc) hC hc.am3 hc.onG hV
+    hc.p_lt hs hm hf' (Sl := (· ∈ winSlots (c.winCfg RM SS)))
+    (fun x hx => List.mem_append_left _ (rcbRE_lo (c.winCfg RM SS) x (List.mem_append_right _ hx)))
+    fun t _ => addRE_at (K := c.winCfg RM SS) (Ecdh.AArch64.winLayQ hc) (Ecdh.AArch64.winAQ hc) hV.unit hl hf t)
+    fun s' ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ hw, M, L, R⟩
+
+/-- The comb whose additions are calls of `vg_p521_window_add`. -/
+theorem combP521_correct (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
+    (hT : CombOkW p521.C Cfg.combW (Cfg.combJ p521.n) p521.tbl p521.start) : CombCorrect p521 combP521 :=
+  combWin_correct (p521_ok hI) hL hT (fun G h => by obtain rfl := Option.some.inj h; lit_decide)
+    (fun _ => by lit_decide)
+
 /-- A call of `vg_p521_comb` does what the comb does (`combCorrect_call`). -/
 theorem gMulP521_correct (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : CombOkW p521.C Cfg.combW (Cfg.combJ p521.n) p521.tbl p521.start) : CombCorrect p521 gMulP521 :=
-  combCorrect_call (comb := combP521) (combCorrect (p521_ok hI) hL hT) (by lit_decide)
+  combCorrect_call (comb := combP521) (combP521_correct hL hI hT) (by lit_decide)
 
 theorem sign_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) (s : State)
