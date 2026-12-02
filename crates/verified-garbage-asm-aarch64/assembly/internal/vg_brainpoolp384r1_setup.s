@@ -345,10 +345,7 @@ vg_brainpoolp384r1_setup:
 	movk x1, #36598, lsl #32
 	movk x1, #60112, lsl #48
 	str x1, [x0, #616]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #2176]
 	ret
 	.p2align 6

@@ -45,6 +45,15 @@ theorem const64_ok (s : State) (r : Reg) (v : BitVec 64) :
   simp only [List.mem_singleton] at hq
   exact RegUpd.gpr_write_of_ne _ _ _ hq
 
+/-- `r = v`. -/
+theorem constShort_ok (s : State) (r : Reg) (v : BitVec 64) :
+    WP isa (.block (constShort r v)) s fun t => t.gpr r = v ∧ Keeps [r] s t := by
+  refine WP.mono (constShort_run s r v) fun t e => ?_
+  subst e
+  refine ⟨RegUpd.gpr_write_self _ _ _ _, fun q hq => ?_, rfl, rfl, rfl, rfl⟩
+  simp only [List.mem_singleton] at hq
+  exact RegUpd.gpr_write_of_ne _ _ _ hq
+
 /-- `const64`'s instructions are `movz`s and `movk`s to `r`, at least one. -/
 theorem const64_cases (r : Reg) (v : BitVec 64) : ∀ i ∈ const64 r v,
     (∃ a k, i = .movz .x r a k) ∨ ∃ a k, i = .movk .x r a k := by

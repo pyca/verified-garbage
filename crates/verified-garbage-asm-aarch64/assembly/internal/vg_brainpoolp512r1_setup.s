@@ -455,10 +455,7 @@ vg_brainpoolp512r1_setup:
 	movk x1, #25397, lsl #32
 	movk x1, #10652, lsl #48
 	str x1, [x0, #800]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #2880]
 	ret
 	.p2align 6

@@ -441,7 +441,7 @@ def setupHead : List Instr :=
 /-- Words `v` at `[x0 + o]`, for the pairs `(o, v)`: each distinct word is made once, in `x1`, and
 stored wherever it goes. The number bounds how many words there are. -/
 def setWords : Nat → List (Nat × BitVec 64) → List Instr
-  | f + 1, (o, v) :: ws => const64 .x1 v ++ ((o :: (ws.filter (·.2 == v)).map (·.1)).map (st .x1) ++
+  | f + 1, (o, v) :: ws => constShort .x1 v ++ ((o :: (ws.filter (·.2 == v)).map (·.1)).map (st .x1) ++
       setWords f (ws.filter (·.2 != v)))
   | _, _ => []
 

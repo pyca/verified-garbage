@@ -47,15 +47,10 @@ vg_ecdsa_secp256k1_sign_k:
 	ldr x5, [x2, #0]
 	rev x5, x5
 	str x5, [x0, #1144]
-	movz x1, #64559, lsl #0
-	movk x1, #65535, lsl #16
+	movn x1, #976, lsl #0
 	movk x1, #65534, lsl #32
-	movk x1, #65535, lsl #48
 	str x1, [x0, #64]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #72]
 	str x1, [x0, #80]
 	str x1, [x0, #88]
@@ -69,15 +64,9 @@ vg_ecdsa_secp256k1_sign_k:
 	movk x1, #56550, lsl #32
 	movk x1, #47790, lsl #48
 	str x1, [x0, #104]
-	movz x1, #65534, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #1, lsl #0
 	str x1, [x0, #112]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #120]
 	movz x1, #0, lsl #48
 	str x1, [x0, #160]
@@ -200,10 +189,7 @@ vg_ecdsa_secp256k1_sign_k:
 	str x1, [x0, #584]
 	str x1, [x0, #592]
 	str x1, [x0, #600]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1472]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0

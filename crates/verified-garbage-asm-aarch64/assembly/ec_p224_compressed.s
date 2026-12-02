@@ -69,10 +69,7 @@ vg_ec_p224_compress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #72]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #80]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -82,15 +79,11 @@ vg_ec_p224_compress_public_key:
 	movk x1, #10565, lsl #32
 	movk x1, #5085, lsl #48
 	str x1, [x0, #96]
-	movz x1, #61502, lsl #0
+	movn x1, #4033, lsl #0
 	movk x1, #57528, lsl #16
 	movk x1, #5794, lsl #32
-	movk x1, #65535, lsl #48
 	str x1, [x0, #104]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #112]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -109,10 +102,7 @@ vg_ec_p224_compress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #224]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #232]
 	movz x1, #0, lsl #48
 	str x1, [x0, #240]
@@ -123,10 +113,7 @@ vg_ec_p224_compress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #264]
-	movz x1, #65532, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #3, lsl #0
 	str x1, [x0, #272]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -223,10 +210,7 @@ vg_ec_p224_compress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #544]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #552]
 	movz x1, #0, lsl #48
 	str x1, [x0, #560]
@@ -236,14 +220,10 @@ vg_ec_p224_compress_public_key:
 	str x1, [x0, #584]
 	str x1, [x0, #592]
 	str x1, [x0, #600]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1472]
-	movz x1, #1, lsl #0
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #65534, lsl #0
+	movk x1, #0, lsl #16
 	str x1, [x0, #1312]
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
@@ -425,10 +405,7 @@ vg_ec_p224_decompress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #72]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #80]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -438,15 +415,11 @@ vg_ec_p224_decompress_public_key:
 	movk x1, #10565, lsl #32
 	movk x1, #5085, lsl #48
 	str x1, [x0, #96]
-	movz x1, #61502, lsl #0
+	movn x1, #4033, lsl #0
 	movk x1, #57528, lsl #16
 	movk x1, #5794, lsl #32
-	movk x1, #65535, lsl #48
 	str x1, [x0, #104]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #112]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -465,10 +438,7 @@ vg_ec_p224_decompress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #224]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #232]
 	movz x1, #0, lsl #48
 	str x1, [x0, #240]
@@ -479,10 +449,7 @@ vg_ec_p224_decompress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #264]
-	movz x1, #65532, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #3, lsl #0
 	str x1, [x0, #272]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -579,10 +546,7 @@ vg_ec_p224_decompress_public_key:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #544]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #552]
 	movz x1, #0, lsl #48
 	str x1, [x0, #560]
@@ -592,14 +556,10 @@ vg_ec_p224_decompress_public_key:
 	str x1, [x0, #584]
 	str x1, [x0, #592]
 	str x1, [x0, #600]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1472]
-	movz x1, #1, lsl #0
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #65534, lsl #0
+	movk x1, #0, lsl #16
 	str x1, [x0, #1312]
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48

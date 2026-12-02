@@ -50,10 +50,10 @@ theorem constSteps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
     have hs₁ := hs.of_keepRegs k₁ (by decide)
     rw [constStep, WP.block_append_iff]
     have hw : WP isa (.block (if k ≠ 0 ∧ constWord x k = constWord x (k - 1) then []
-        else const64 .x1 (constWord x k))) s₁ fun t => t.gpr .x1 = constWord x k ∧ Keeps [.x1] s₁ t := by
+        else constShort .x1 (constWord x k))) s₁ fun t => t.gpr .x1 = constWord x k ∧ Keeps [.x1] s₁ t := by
       split
       · next h => exact WP.block_nil ⟨(l₁ h.1).trans h.2.symm, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
-      · exact const64_ok s₁ .x1 _
+      · exact constShort_ok s₁ .x1 _
     refine WP.mono hw fun s₂ ⟨v₂, k₂⟩ => ?_
     have hs₂ := hs₁.of_keeps k₂ (by decide)
     refine WP.mono (st_out hs₂ (o := o + 8 * k) (by omega_using [hk]) (by omega_using [ho8]) .x1) fun s₃ ⟨m₃, k₃, g₃⟩ => ?_
