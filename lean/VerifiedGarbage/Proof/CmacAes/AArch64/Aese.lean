@@ -76,7 +76,7 @@ theorem setupKeys_ok {n : Nat} {s₀ : State} (hp : UPreW n s₀) : WP isa (.blo
   have hR := hp.rounds
   have hx1 := x1_ofNat s₀
   rw [setupKeys, WP.block_append_iff]
-  refine WP.mono (ldKeys_ok s₀ (fun j hj => key_in hp (by omega_arith)))
+  refine WP.mono (loads_ok s₀ (fun j hj => key_in hp (by omega_arith)) 13 (Nat.le_refl _))
     fun s₁ ⟨e₁, f₁⟩ => ?_
   have g : ∀ r, s₁.gpr r = s₀.gpr r := fun r => f₁.gpr r (by simp)
   have e9 : s₁.gpr .x0 + s₁.gpr .x1 <<< 4 = W s₀ + BitVec.ofNat 64 (16 * R s₀) := by

@@ -40,7 +40,7 @@ open VG.AArch64
 /-- Load the round keys `k₀ … k₁₂` into `v16`–`v28`, and set `x9` to the
 last one, `x6 = rounds − 10`, `x7 = rounds − 12` and `x13 = n / 8`. -/
 def keysCommon : List Instr :=
-  ldKeys ++
+  (List.range 13).map (fun j => .ldrq (kreg j) .x0 (16 * j)) ++
   ([.lsl .x .x9 .x1 4, .add .x .x9 .x0 .x9, .ldrq .v30 .x9 0, .subImm .x .x6 .x1 10,
    .subImm .x .x7 .x1 12, .lsr .x .x13 .x3 3] : List Instr)
 
