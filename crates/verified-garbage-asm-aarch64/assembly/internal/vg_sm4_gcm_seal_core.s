@@ -43,7 +43,7 @@ vg_sm4_gcm_seal_core:
 	add x23, x23, x9
 	movz x10, #15, lsl #0
 	and x25, x24, x10
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	add x12, x23, #0
 	movz x9, #0, lsl #0
@@ -103,7 +103,7 @@ vg_sm4_gcm_seal_core:
 	add x1, x20, #0
 	add x4, x19, #512
 	add x2, x19, #96
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	lsl x9, x27, #3
 	rev x9, x9
@@ -116,7 +116,7 @@ vg_sm4_gcm_seal_core:
 	add x1, x20, #0
 	add x4, x19, #512
 	add x2, x19, #96
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	b 21f
 20:
@@ -154,7 +154,7 @@ vg_sm4_gcm_seal_core:
 	lsl x9, x3, #4
 	add x23, x23, x9
 	sub x24, x24, x9
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	add x11, x20, #32
 	add x12, x23, #0
@@ -273,7 +273,7 @@ vg_sm4_gcm_seal_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x19, #96
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	movz x9, #15, lsl #0
 	and x25, x27, x9
@@ -324,7 +324,8 @@ vg_sm4_gcm_seal_core:
 	lsl x9, x3, #4
 	add x23, x23, x9
 	sub x24, x24, x9
-	bl {vg_sm4_ctr32}
+	ldr x16, [sp, #792]
+	blr x16
 	cbz x24, 244f
 	movz x3, #1, lsl #0
 	movz x9, #0, lsl #0
@@ -337,7 +338,8 @@ vg_sm4_gcm_seal_core:
 	add x0, x21, #0
 	add x1, x20, #48
 	add x2, x20, #64
-	bl {vg_sm4_ctr32}
+	ldr x16, [sp, #792]
+	blr x16
 	add x11, x20, #64
 	add x12, x23, #0
 	add x13, x24, #0
@@ -437,7 +439,7 @@ vg_sm4_gcm_seal_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x20, #32
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	lsr x3, x24, #4
 	add x2, x23, #0
@@ -447,7 +449,7 @@ vg_sm4_gcm_seal_core:
 	lsl x9, x3, #4
 	add x23, x23, x9
 	sub x24, x24, x9
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	add x11, x20, #32
 	add x12, x23, #0
@@ -564,7 +566,7 @@ vg_sm4_gcm_seal_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x19, #96
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	lsl x9, x26, #3
 	rev x9, x9
@@ -577,7 +579,7 @@ vg_sm4_gcm_seal_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x19, #96
-	umov x16, v8.d[0]
+	ldr x16, [sp, #784]
 	blr x16
 	ldr x9, [x20, #16]
 	str x9, [x19, #0]
@@ -587,7 +589,8 @@ vg_sm4_gcm_seal_core:
 	add x1, x20, #0
 	add x2, x19, #0
 	movz x3, #1, lsl #0
-	bl {vg_sm4_ctr32}
+	ldr x16, [sp, #792]
+	blr x16
 	ldr x9, [x19, #0]
 	str x9, [x28, #0]
 	ldr x9, [x19, #8]

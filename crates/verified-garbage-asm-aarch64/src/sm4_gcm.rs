@@ -22,30 +22,31 @@ pub const VG_SM4_GCM_SEAL_CTR32_SM4_GHASH_AES_FEATURES: verified_garbage_cpu::Fe
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sm4` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal_ctr32_sm4_ghash_aes(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_seal_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_seal_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11043ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x3d80013f,0x911043ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_seal_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_seal_core_ctr32_sm4::vg_sm4_gcm_seal_core_ctr32_sm4,
+        vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -112,30 +113,31 @@ pub const VG_SM4_GCM_STREAM_ENCRYPT_CTR32_SM4_GHASH_AES_FEATURES: verified_garba
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sm4` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt_ctr32_sm4_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_encrypt_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_encrypt_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_encrypt_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core_ctr32_sm4::vg_sm4_gcm_stream_encrypt_core_ctr32_sm4,
+        vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -156,30 +158,31 @@ pub const VG_SM4_GCM_STREAM_DECRYPT_CTR32_SM4_GHASH_AES_FEATURES: verified_garba
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sm4` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt_ctr32_sm4_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_decrypt_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_decrypt_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_decrypt_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core_ctr32_sm4::vg_sm4_gcm_stream_decrypt_core_ctr32_sm4,
+        vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -199,30 +202,31 @@ pub const VG_SM4_GCM_STREAM_FINISH_CTR32_SM4_GHASH_AES_FEATURES: verified_garbag
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sm4` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish_ctr32_sm4_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_finish_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_finish_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_finish_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core_ctr32_sm4::vg_sm4_gcm_stream_finish_core_ctr32_sm4,
+        vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -242,30 +246,31 @@ pub const VG_SM4_GCM_STREAM_VERIFY_CTR32_SM4_GHASH_AES_FEATURES: verified_garbag
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sm4` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_verify_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_verify_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_verify_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core_ctr32_sm4::vg_sm4_gcm_stream_verify_core_ctr32_sm4,
+        vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -330,30 +335,31 @@ pub const VG_SM4_GCM_SEAL_CTR32_SM4_FEATURES: verified_garbage_cpu::Features = v
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal_ctr32_sm4(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_seal_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_seal_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11043ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x911003ff,0xd65f03c0
+.inst 0x3d80013f,0x911043ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_seal_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_seal_core_ctr32_sm4::vg_sm4_gcm_seal_core_ctr32_sm4,
+        vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -420,30 +426,31 @@ pub const VG_SM4_GCM_STREAM_ENCRYPT_CTR32_SM4_FEATURES: verified_garbage_cpu::Fe
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt_ctr32_sm4(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_encrypt_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_encrypt_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_encrypt_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core_ctr32_sm4::vg_sm4_gcm_stream_encrypt_core_ctr32_sm4,
+        vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -464,30 +471,31 @@ pub const VG_SM4_GCM_STREAM_DECRYPT_CTR32_SM4_FEATURES: verified_garbage_cpu::Fe
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt_ctr32_sm4(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_decrypt_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_decrypt_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_decrypt_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core_ctr32_sm4::vg_sm4_gcm_stream_decrypt_core_ctr32_sm4,
+        vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -507,30 +515,31 @@ pub const VG_SM4_GCM_STREAM_FINISH_CTR32_SM4_FEATURES: verified_garbage_cpu::Fea
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish_ctr32_sm4(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_finish_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_finish_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_finish_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core_ctr32_sm4::vg_sm4_gcm_stream_finish_core_ctr32_sm4,
+        vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -550,30 +559,31 @@ pub const VG_SM4_GCM_STREAM_VERIFY_CTR32_SM4_FEATURES: verified_garbage_cpu::Fea
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sm4` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify_ctr32_sm4(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
-bl {vg_sm4_gcm_stream_verify_core_ctr32_sm4}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd10fc3ff,0x6f00e41f,0x910003e9,0xd28001ea
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32_sm4}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32_sm4}")),
+        r".inst 0xf90007f0
+bl {vg_sm4_gcm_stream_verify_core}
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd11003ff,0x6f00e41f,0x910003e9,0xd280020a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910fc3ff,0xd65f03c0
+.inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_gcm_stream_verify_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core_ctr32_sm4::vg_sm4_gcm_stream_verify_core_ctr32_sm4,
+        vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
 }
 
@@ -596,30 +606,31 @@ pub const VG_SM4_GCM_SEAL_GHASH_AES_FEATURES: verified_garbage_cpu::Features = v
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 4080 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal_ghash_aes(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_seal_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13fc3ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -686,30 +697,31 @@ pub const VG_SM4_GCM_STREAM_ENCRYPT_GHASH_AES_FEATURES: verified_garbage_cpu::Fe
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_encrypt_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -730,30 +742,31 @@ pub const VG_SM4_GCM_STREAM_DECRYPT_GHASH_AES_FEATURES: verified_garbage_cpu::Fe
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_decrypt_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -773,30 +786,31 @@ pub const VG_SM4_GCM_STREAM_FINISH_GHASH_AES_FEATURES: verified_garbage_cpu::Fea
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_finish_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -816,30 +830,31 @@ pub const VG_SM4_GCM_STREAM_VERIFY_GHASH_AES_FEATURES: verified_garbage_cpu::Fea
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify_ghash_aes(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_aes}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_aes}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_verify_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -1078,29 +1093,30 @@ cbnz x10, 20b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 4080 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_seal_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13fc3ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -1160,29 +1176,30 @@ cbnz x10, 20b
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_encrypt_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -1200,29 +1217,30 @@ cbnz x10, 20b
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_decrypt_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -1239,29 +1257,30 @@ cbnz x10, 20b
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_finish_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -1278,29 +1297,30 @@ cbnz x10, 20b
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 4048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 4064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x4e083d10,0xf90003fe,0xf90007f0",
+        r".inst 0xd10083ff,0xf9000bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sm4_ctr32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sm4_ctr32}")),
+        r".inst 0xf90007f0
 bl {vg_sm4_gcm_stream_verify_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x11000000
-.inst 0xd13f43ff,0x6f00e41f,0x910003e9,0xd28007ea
+.inst 0xf9400bfe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd13f83ff,0x6f00e41f,0x910003e9,0xd28007ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x913f43ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x913f83ff,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
 }
 
@@ -1490,37 +1510,17 @@ pub(crate) mod vg_sm4_gcm_open_core_ctr32_sm4;
 pub(crate) mod vg_sm4_gcm_seal_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_gcm_seal_core_ctr32_sm4.rs"]
-pub(crate) mod vg_sm4_gcm_seal_core_ctr32_sm4;
-
-#[rustfmt::skip]
 #[path = "internal/vg_sm4_gcm_stream_decrypt_core.rs"]
 pub(crate) mod vg_sm4_gcm_stream_decrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_gcm_stream_decrypt_core_ctr32_sm4.rs"]
-pub(crate) mod vg_sm4_gcm_stream_decrypt_core_ctr32_sm4;
 
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_gcm_stream_encrypt_core.rs"]
 pub(crate) mod vg_sm4_gcm_stream_encrypt_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_gcm_stream_encrypt_core_ctr32_sm4.rs"]
-pub(crate) mod vg_sm4_gcm_stream_encrypt_core_ctr32_sm4;
-
-#[rustfmt::skip]
 #[path = "internal/vg_sm4_gcm_stream_finish_core.rs"]
 pub(crate) mod vg_sm4_gcm_stream_finish_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_gcm_stream_finish_core_ctr32_sm4.rs"]
-pub(crate) mod vg_sm4_gcm_stream_finish_core_ctr32_sm4;
-
-#[rustfmt::skip]
 #[path = "internal/vg_sm4_gcm_stream_verify_core.rs"]
 pub(crate) mod vg_sm4_gcm_stream_verify_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_gcm_stream_verify_core_ctr32_sm4.rs"]
-pub(crate) mod vg_sm4_gcm_stream_verify_core_ctr32_sm4;
