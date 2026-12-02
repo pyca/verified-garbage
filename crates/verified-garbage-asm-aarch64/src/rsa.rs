@@ -3782,6 +3782,10 @@ pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
 pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_encode.rs"]
+pub(crate) mod vg_rsa_pkcs1_encode;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
 pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
 

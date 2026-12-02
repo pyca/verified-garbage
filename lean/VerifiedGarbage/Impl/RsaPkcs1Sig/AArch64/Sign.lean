@@ -28,7 +28,7 @@ arguments rather than 12 (`codeN`).
 
 The frame of `frameBytes` bytes holds, at `sp`, the 12 or 14 stack arguments
 of the call; at `112`, our caller's `x19` and our return address (`saved`);
-at `oEM`, `EM`, up to 1024 bytes. `out` is kept in `x17` across `encode`,
+at `oEM`, `EM`, up to 1024 bytes. `out` is kept in `x6` across `encode`,
 and `k` in `x19` across the call.
 -/
 
@@ -52,10 +52,10 @@ def save : List Instr := .addSp .x16 0 :: saved.map fun (r, d) => .str .x r .x16
 
 def restore : List Instr := .addSp .x16 0 :: saved.map fun (r, d) => .ldr .x r .x16 d
 
-/-- The registers saved, `k` kept in `x19` and `out` in `x17`, and the
+/-- The registers saved, `k` kept in `x19` and `out` in `x6`, and the
 arguments of `encode`: `EM`, `k`, `hash`, `digest` and `digest_len`. -/
 def encArgs : List Instr :=
-  save ++ [mov .x19 .x3, mov .x17 .x0, .addSp .x8 oEM, mov .x9 .x3, movw .x10 .x6, mov .x11 .x7,
+  save ++ [mov .x19 .x3, .addSp .x8 oEM, mov .x9 .x3, movw .x10 .x6, mov .x6 .x0, mov .x11 .x7,
     .ldrSp .x12 frameBytes]
 
 /-- Stack argument `j + 1` of the function (`p` … `scratch_len`) to the
@@ -65,13 +65,13 @@ def copyArg (j : Nat) : List Instr := [.ldrSp .x15 (frameBytes + 8 * (j + 1)), .
 /-- The arguments of the private operation, of which `n` on the stack:
 those of the function, with `EM` (still in `x8`) as the input. -/
 def callArgsN (n : Nat) : List Instr :=
-  (List.range n).flatMap copyArg ++ [mov .x0 .x17, mov .x6 .x8, mov .x7 .x19]
+  .addSp .x16 0 :: (List.range n).flatMap copyArg ++ [mov .x0 .x6, mov .x6 .x8, mov .x7 .x19]
 
 /-- The arguments of `vg_rsa_private_checked`. -/
 abbrev callArgs : List Instr := callArgsN 12
 
-/-- Zeros to `out`, kept in `x17` and `x19`. -/
-def zeroSlots : Prog isa := .seq (.block [mov .x14 .x17, mov .x13 .x19]) zeroOut
+/-- Zeros to `out`, kept in `x6` and `x19`. -/
+def zeroSlots : Prog isa := .seq (.block [mov .x14 .x6, mov .x13 .x19]) zeroOut
 
 /-- `EM` overwritten with zeros, keeping the result in `x0`. -/
 def wipe : Prog isa := .seq (.block [.addSp .x14 oEM, mov .x13 .x19, .movz .x .x15 0 0]) psLoop
