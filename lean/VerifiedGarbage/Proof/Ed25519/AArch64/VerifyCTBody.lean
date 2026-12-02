@@ -1019,6 +1019,78 @@ private theorem sign_known {s : State} {base : Addr} (hs : Scr s base)
   refine WP.mono (recoverSign_ok hs b hb) fun t ⟨kt, tr⟩ => ?_
   exact ⟨CounterKeep.of_keep kt, by rw [hx, hy] at tr; exact tr⟩
 
+/-- The root of a candidate, if it or its product by `sqrt(-1)` is one. -/
+def rootOut (y : Spec.X25519.Fe) : Option Spec.X25519.Fe :=
+  if rootV y * rootX y * rootX y = rootU y then some (rootX y)
+  else if rootV y * rootX y * rootX y = 0 - rootU y then some (rootX y * Spec.Ed25519.sqrtM1) else none
+
+/-- What `recoverCandidate` leaves. -/
+structure Candidate (base : Addr) (y : Spec.X25519.Fe) (s : State) : Prop where
+  x0 : env s.mem base 0 = rootX y
+  x1 : env s.mem base 1 = y
+  vx : env s.mem base 11 = rootV y * rootX y * rootX y
+  u : env s.mem base 6 = rootU y
+  nu : env s.mem base 12 = 0 - rootU y
+
+theorem recoverMinus_ok {s : State} {base : Addr} (hs : Scr s base) {y : Spec.X25519.Fe}
+    (h : Candidate base y s) :
+    WP isa recoverMinus s fun t => Keep base s t ∧ env t.mem base 1 = y ∧
+      (t.gpr .x8 == 0) = decide (rootV y * rootX y * rootX y = 0 - rootU y) ∧
+      (rootV y * rootX y * rootX y = 0 - rootU y → env t.mem base 0 = rootX y * Spec.Ed25519.sqrtM1) := by
+  rw [recoverMinus]
+  refine WP.seq (WP.mono (fieldEqual_ok hs 11 12) fun d ⟨dz, kd, de⟩ => ?_)
+  rw [h.vx, h.nu] at dz
+  apply WP.ite (decide (rootV y * rootX y * rootX y = 0 - rootU y)) (by simp only [eval, read_x, dz])
+  · intro ht
+    refine WP.seq (WP.mono (fieldCalls_ok [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] (kd.scr hs))
+      fun e ⟨ke, ve⟩ => ?_)
+    refine WP.mono (returnFlag_ok e false) fun t ⟨tr, kt⟩ => ?_
+    refine ⟨(kd.trans ke).trans (Keep.of_keeps kt (by decide)), ?_, ?_, fun _ => ?_⟩
+    · rw [kt.mem, ve]; exact (de 1 (by decide)).trans h.x1
+    · rw [tr, ht]; rfl
+    · rw [kt.mem, ve]; change env d.mem base 0 * Spec.Ed25519.sqrtM1 = _; rw [de 0 (by decide), h.x0]
+  · intro hf
+    exact WP.block_nil ⟨kd, (de 1 (by decide)).trans h.x1, dz, fun h' => absurd h' (of_decide_eq_false hf)⟩
+
+theorem recoverRoot_ok {s : State} {base : Addr} (hs : Scr s base) {y : Spec.X25519.Fe}
+    (h : Candidate base y s) :
+    WP isa recoverRoot s fun t => Keep base s t ∧ env t.mem base 1 = y ∧
+      (t.gpr .x8 == 0) = (rootOut y).isSome ∧ ∀ x, rootOut y = some x → env t.mem base 0 = x := by
+  rw [recoverRoot]
+  refine WP.seq (WP.mono (fieldEqual_ok hs 11 6) fun c ⟨cz, kc, ce⟩ => ?_)
+  rw [h.vx, h.u] at cz
+  have hc : Candidate base y c := ⟨(ce 0 (by decide)).trans h.x0, (ce 1 (by decide)).trans h.x1,
+    (ce 11 (by decide)).trans h.vx, (ce 6 (by decide)).trans h.u, (ce 12 (by decide)).trans h.nu⟩
+  apply WP.ite (decide (rootV y * rootX y * rootX y = rootU y)) (by simp only [eval, read_x, cz])
+  · intro ht
+    have ht' := of_decide_eq_true ht
+    refine WP.block_nil ⟨kc, hc.x1, ?_, fun x hx => ?_⟩
+    · rw [cz, ht, rootOut, ite_eq_left ht']; rfl
+    · rw [rootOut, ite_eq_left ht', Option.some.injEq] at hx
+      rw [← hx]; exact hc.x0
+  · intro hf
+    have hf' := of_decide_eq_false hf
+    refine WP.mono (recoverMinus_ok (kc.scr hs) hc) fun t ⟨kt, t1, tz, tx⟩ => ⟨kc.trans kt, t1, ?_, fun x hx => ?_⟩
+    · rw [tz, rootOut, ite_eq_right hf']
+      by_cases h' : rootV y * rootX y * rootX y = 0 - rootU y
+      · rw [ite_eq_left h', decide_eq_true h']; rfl
+      · rw [ite_eq_right h', decide_eq_false h']; rfl
+    · rw [rootOut, ite_eq_right hf'] at hx
+      by_cases h' : rootV y * rootX y * rootX y = 0 - rootU y
+      · rw [ite_eq_left h', Option.some.injEq] at hx
+        rw [← hx]; exact tx h'
+      · rw [ite_eq_right h'] at hx
+        exact nomatch hx
+
+theorem recoverResult_root (y : Spec.X25519.Fe) (b : Bool) :
+    recoverResult y b = (rootOut y).bind fun x => signResult x y b := by
+  simp only [recoverResult, rootOut]
+  split
+  · rw [Option.bind_some]
+  · split
+    · rw [Option.bind_some]
+    · rw [Option.bind_none]
+
 theorem recoverPoint_ok {s : State} {base : Addr} (hs : Scr s base)
     (b : Bool) (hb : s.gpr .x1 = signWord b) :
     WP isa recoverPoint s fun t => CounterKeep base s t ∧
@@ -1026,40 +1098,20 @@ theorem recoverPoint_ok {s : State} {base : Addr} (hs : Scr s base)
         (fun x => recoveredPoint x (env s.mem base 1))) t := by
   rw [← recoverResult_spec, recoverPoint]
   refine WP.seq (WP.mono (recoverCandidate_ok hs) fun a ⟨ka, ax, ay, _, au, _, avx, anu⟩ => ?_)
-  refine WP.seq (WP.mono (fieldEqual_ok (ka.scr hs) 11 6) fun c ⟨cz, kc, ce⟩ => ?_)
+  refine WP.seq (WP.mono (recoverRoot_ok (ka.scr hs) ⟨ax, ay, avx, au, anu⟩) fun c ⟨kc, cy, cz, cx⟩ => ?_)
   have kac := ka.trans (CounterKeep.of_keep kc)
-  have cx : env c.mem base 0 = rootX (env s.mem base 1) := (ce 0 (by decide)).trans ax
-  have cy : env c.mem base 1 = env s.mem base 1 := (ce 1 (by decide)).trans ay
-  apply WP.ite (decide (rootV (env s.mem base 1) * rootX (env s.mem base 1) * rootX (env s.mem base 1) =
-    rootU (env s.mem base 1))) (by simp only [eval, read_x, cz, avx, au])
+  rw [recoverResult_root]
+  apply WP.ite (rootOut (env s.mem base 1)).isSome (by simp only [eval, read_x, cz])
   · intro ht
-    have ht' := of_decide_eq_true ht
+    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp ht
     refine WP.mono (sign_known (kac.scr hs) b ((kac.gpr _ (by decide) (by decide)).trans hb)
-      _ _ cx cy) fun t ⟨kt, tr⟩ => ?_
-    exact ⟨kac.trans kt, by simpa only [recoverResult, ht', ite_true] using tr⟩
+      _ _ (cx x hx) cy) fun t ⟨kt, tr⟩ => ⟨kac.trans kt, ?_⟩
+    rw [hx]; exact tr
   · intro hf
-    have hf' := of_decide_eq_false hf
-    refine WP.seq (WP.mono (fieldEqual_ok (kac.scr hs) 11 12) fun d ⟨dz, kd, de⟩ => ?_)
-    have kacd := kac.trans (CounterKeep.of_keep kd)
-    have dx : env d.mem base 0 = rootX (env s.mem base 1) := (de 0 (by decide)).trans cx
-    have dy : env d.mem base 1 = env s.mem base 1 := (de 1 (by decide)).trans cy
-    apply WP.ite (decide (rootV (env s.mem base 1) * rootX (env s.mem base 1) * rootX (env s.mem base 1) =
-      0 - rootU (env s.mem base 1))) (by simp only [eval, read_x, dz, ce 11 (by decide), ce 12 (by decide), avx, anu])
-    · intro ht
-      have ht' := of_decide_eq_true ht
-      refine WP.seq (WP.mono (fieldCalls_ok [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] (kacd.scr hs))
-        fun e ⟨ke, ve⟩ => ?_)
-      have ex : env e.mem base 0 = rootX (env s.mem base 1) * Spec.Ed25519.sqrtM1 := by
-        rw [ve]; change env d.mem base 0 * Spec.Ed25519.sqrtM1 = _; rw [dx]
-      have ey : env e.mem base 1 = env s.mem base 1 := by rw [ve]; exact dy
-      have kacde := kacd.trans (CounterKeep.of_keep ke)
-      refine WP.mono (sign_known (kacde.scr hs) b ((kacde.gpr _ (by decide) (by decide)).trans hb)
-        _ _ ex ey) fun t ⟨kt, tr⟩ => ?_
-      exact ⟨kacde.trans kt, by rw [recoverResult, ite_eq_right hf', ite_eq_left ht']; exact tr⟩
-    · intro hf2
-      have hf2' := of_decide_eq_false hf2
-      refine WP.mono (recoverInvalid_ok d base) fun t ⟨kt, tr⟩ => ?_
-      exact ⟨kacd.trans (CounterKeep.of_keep kt), by simpa only [recoverResult, hf', hf2', ite_false] using tr⟩
+    refine WP.mono (recoverInvalid_ok c base) fun t ⟨kt, tr⟩ => ⟨kac.trans (CounterKeep.of_keep kt), ?_⟩
+    rw [Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at hf
+    rw [hf]; exact tr
+
 
 end VG.Proof.Ed25519.AArch64
 
@@ -2002,15 +2054,6 @@ namespace VG.Proof.Ed25519.AArch64
 
 open VG VG.AArch64 VG.Impl.Ed25519.AArch64
 
-theorem testThenSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
-    CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.ite (.nonzero .x .x1) recoverInvalid recoverAdjustSign) (fun _ _ => True) := by
-  refine CT.ite ?_ ?_ ?_
-  · intro s t h
-    simp only [eval, read_x, h.1.2.1, h.2.2.1]
-  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
-  · exact (recoverAdjustSign_ct base b x).mono (fun _ _ h => h.1) (fun _ _ h => h)
-
 theorem recoverSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
     CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
       recoverSign (fun _ _ => True) := by
@@ -2019,21 +2062,37 @@ theorem recoverSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
     (fun _ _ h => h)
   have hw (s : State) (h : SignCTPre base b x s) :
       WP isa (.block (fieldZero 0)) s fun t =>
-        SignCTPre base b x t ∧ eval (.zero .x .x8) t = some (decide (x = 0)) := by
+        SignCTPre base b x t ∧ (t.gpr .x8 == 0) = decide (x = 0) := by
     refine WP.mono (fieldZero_ok h.1 0) fun t ⟨tz, kt, tm⟩ => ?_
-    refine ⟨⟨kt.scr h.1, (kt.gpr _ (by decide)).trans h.2.1, ?_⟩, ?_⟩
-    · rw [tm]; exact h.2.2
-    · change some (t.gpr .x8 == 0) = _
-      rw [tz, h.2.2]
+    refine ⟨⟨kt.scr h.1, (kt.gpr _ (by decide)).trans h.2.1, ?_⟩, by rw [tz, h.2.2]⟩
+    rw [tm]; exact h.2.2
   have hp := CT.wp ht (fun s t h => ⟨hw s h.1, hw t h.2⟩)
+  have hw' (s : State) (h : SignCTPre base b x s ∧ (s.gpr .x8 == 0) = decide (x = 0)) :
+      WP isa recoverSignOk s fun t => SignCTPre base b x t ∧ eval (.nonzero .x .x8) t = some (!(decide (x = 0) && b)) := by
+    refine WP.mono (recoverSignOk_ok s base b _ h.1.2.1 h.2) fun t ⟨kt, tm, t8⟩ => ?_
+    refine ⟨⟨kt.scr h.1.1, (kt.gpr _ (by decide)).trans h.1.2.1, by rw [tm]; exact h.1.2.2⟩, ?_⟩
+    change some (t.gpr .x8 != 0) = _
+    rw [t8]
+  have hk : CT (fun s t => (SignCTPre base b x s ∧ (s.gpr .x8 == 0) = decide (x = 0)) ∧
+      (SignCTPre base b x t ∧ (t.gpr .x8 == 0) = decide (x = 0))) recoverSignOk (fun _ _ => True) := by
+    have ha : CT (fun _ _ => True) (.block [.movz .w .x9 1 0, .logic .eor .x .x8 .x1 .x9]) (fun _ _ => True) := by
+      apply CT.taint (Taint.ofRegs []) _ (by taint_decide)
+      exact fun _ _ _ => agree_ofRegs (by simp)
+    have hn : CT (fun _ _ => True) (.block []) (fun _ _ => True) := by
+      apply CT.taint (Taint.ofRegs []) _ (by taint_decide)
+      exact fun _ _ _ => agree_ofRegs (by simp)
+    rw [recoverSignOk]
+    refine CT.ite (fun s t h => ?_) (ha.mono (fun _ _ _ => trivial) (fun _ _ h => h))
+      (hn.mono (fun _ _ _ => trivial) (fun _ _ h => h))
+    change some (s.gpr .x8 == 0) = some (t.gpr .x8 == 0)
+    rw [h.1.2, h.2.2]
+  have hq := CT.wp hk (fun s t h => ⟨hw' s h.1, hw' t h.2⟩)
   rw [recoverSign]
-  refine CT.seq hp (CT.ite ?_ ?_ ?_)
-  · intro s t h
-    exact h.2.1.2.trans h.2.2.2.symm
-  · exact (testThenSign_ct base b x).mono
-      (fun _ _ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) (fun _ _ h => h)
-  · exact (recoverAdjustSign_ct base b x).mono
-      (fun _ _ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) (fun _ _ h => h)
+  refine CT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2)) (CT.seq (hq.mono (fun _ _ h => h) (fun _ _ h => h.2))
+    (CT.ite ?_ ?_ ?_))
+  · exact fun s t h => h.1.2.trans h.2.2.symm
+  · exact (recoverAdjustSign_ct base b x).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
+  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
 
 end VG.Proof.Ed25519.AArch64
 end
@@ -2077,49 +2136,61 @@ theorem rootCheck_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) (minus : Bool
   exact (CT.wp ht (fun s t h => ⟨hw s h.1, hw t h.2⟩)).mono
     (fun _ _ h => h) (fun _ _ h => h.2)
 
-theorem rootAdjustSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
-    CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.seq (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) recoverSign)
-      (fun _ _ => True) := by
-  have ht : CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
+theorem recoverMinus_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
+    CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t) recoverMinus (fun _ _ => True) := by
+  have hn : CT (fun _ _ => True) (.block []) (fun _ _ => True) := by
+    apply CT.taint (Taint.ofRegs []) _ (by taint_decide)
+    exact fun _ _ _ => agree_ofRegs (by simp)
+  have ha : CT (fun s t => s.gpr .x0 = base ∧ t.gpr .x0 = base)
       (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) (fun _ _ => True) := by
     apply CT.taint (Taint.ofRegs [.x0]) _ (by taint_decide)
-    exact fun _ _ h => x0_agree h.1.1.x0 h.2.1.x0
-  have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) s fun t =>
-        SignCTPre base b (x * Spec.Ed25519.sqrtM1) t := by
-    refine WP.mono (fieldCalls_ok [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] h.1) fun t ⟨kt, te⟩ => ?_
-    refine ⟨kt.scr h.1, (kt.gpr _ (by decide)).trans h.2.1, ?_⟩
-    rw [te]
-    change env s.mem base 0 * Spec.Ed25519.sqrtM1 = _
-    rw [h.2.2]
-  have hp := CT.wp ht (fun s t h => ⟨hw s h.1, hw t h.2⟩)
-  exact CT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2))
-    (recoverSign_ct base b (x * Spec.Ed25519.sqrtM1))
-
-theorem recoverMinus_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
-    CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
-      (.seq (.block (fieldEqual 11 12)) (.ite (.zero .x .x8)
-        (.seq (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) recoverSign) recoverInvalid))
-      (fun _ _ => True) := by
+    exact fun _ _ h => x0_agree h.1 h.2
+  rw [recoverMinus]
   refine CT.seq (rootCheck_ct base b y true) (CT.ite ?_ ?_ ?_)
   · exact fun _ _ h => h.1.2.trans h.2.2.symm
-  · exact (rootAdjustSign_ct base b (rootX y)).mono
-      (fun _ _ h => ⟨h.1.1.1.1, h.1.2.1.1⟩) (fun _ _ h => h)
-  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
+  · exact CT.seq (ha.mono (fun _ _ h => ⟨h.1.1.1.1.1.x0, h.1.2.1.1.1.x0⟩) (fun _ _ h => h)) recoverInvalid_ct
+  · exact hn.mono (fun _ _ _ => trivial) (fun _ _ h => h)
 
-theorem recoverChecks_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
-    CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
-      (.seq (.block (fieldEqual 11 6)) (.ite (.zero .x .x8) recoverSign
-        (.seq (.block (fieldEqual 11 12)) (.ite (.zero .x .x8)
-          (.seq (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) recoverSign) recoverInvalid))))
-      (fun _ _ => True) := by
-  refine CT.seq (rootCheck_ct base b y false) (CT.ite ?_ ?_ ?_)
-  · exact fun _ _ h => h.1.2.trans h.2.2.symm
-  · exact (recoverSign_ct base b (rootX y)).mono
-      (fun _ _ h => ⟨h.1.1.1.1, h.1.2.1.1⟩) (fun _ _ h => h)
-  · exact (recoverMinus_ct base b y).mono
-      (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
+/-- What `recoverRoot` leaves. -/
+def RootedCT (base : Addr) (b : Bool) (y : Spec.X25519.Fe) (s : State) : Prop :=
+  Scr s base ∧ s.gpr .x1 = signWord b ∧ eval (.zero .x .x8) s = some (rootOut y).isSome ∧
+    ∀ x, rootOut y = some x → env s.mem base 0 = x
+
+theorem recoverRoot_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
+    CT (fun s t => (RootCTState base b y s ∧ env s.mem base 1 = y) ∧ (RootCTState base b y t ∧ env t.mem base 1 = y))
+      recoverRoot (fun s t => RootedCT base b y s ∧ RootedCT base b y t) := by
+  have hn : CT (fun _ _ => True) (.block []) (fun _ _ => True) := by
+    apply CT.taint (Taint.ofRegs []) _ (by taint_decide)
+    exact fun _ _ _ => agree_ofRegs (by simp)
+  have ht : CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t) recoverRoot (fun _ _ => True) := by
+    rw [recoverRoot]
+    refine CT.seq (rootCheck_ct base b y false) (CT.ite ?_ ?_ ?_)
+    · exact fun _ _ h => h.1.2.trans h.2.2.symm
+    · exact hn.mono (fun _ _ _ => trivial) (fun _ _ h => h)
+    · exact (recoverMinus_ct base b y).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
+  have hw (s : State) (h : RootCTState base b y s ∧ env s.mem base 1 = y) :
+      WP isa recoverRoot s (RootedCT base b y) := by
+    refine WP.mono (recoverRoot_ok h.1.1.1 ⟨h.1.1.2.2, h.2, h.1.2.1, h.1.2.2.1, h.1.2.2.2⟩)
+      fun t ⟨kt, _, tz, tx⟩ => ⟨kt.scr h.1.1.1, (kt.gpr _ (by decide)).trans h.1.1.2.1, ?_, tx⟩
+    change some (t.gpr .x8 == 0) = _
+    rw [tz]
+  exact (CT.wp (ht.mono (fun _ _ h => ⟨h.1.1, h.2.1⟩) (fun _ _ h => h)) (fun s t h => ⟨hw s h.1, hw t h.2⟩)).mono
+    (fun _ _ h => h) (fun _ _ h => h.2)
+
+theorem recoverEnd_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
+    CT (fun s t => RootedCT base b y s ∧ RootedCT base b y t)
+      (.ite (.zero .x .x8) recoverSign recoverInvalid) (fun _ _ => True) := by
+  refine CT.ite (fun _ _ h => h.1.2.2.1.trans h.2.2.2.1.symm) ?_ ?_
+  · cases hr : rootOut y with
+    | none =>
+      exact RelCT.of_false fun s t h => by
+        have hz : some (rootOut y).isSome = some true := h.2.1.1.2.2.1.symm.trans h.2.2
+        rw [hr] at hz
+        exact absurd hz (by decide)
+    | some x =>
+      exact (recoverSign_ct base b x).mono (fun _ _ h => ⟨⟨h.1.1.1, h.1.1.2.1, h.1.1.2.2.2 x hr⟩,
+        ⟨h.1.2.1, h.1.2.2.1, h.1.2.2.2.2 x hr⟩⟩) (fun _ _ h => h)
+  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
 
 def RecoverCTPre (base : Addr) (b : Bool) (y : Spec.X25519.Fe) (s : State) : Prop :=
   Scr s base ∧ s.gpr .x1 = signWord b ∧ env s.mem base 1 = y
@@ -2131,16 +2202,16 @@ theorem recoverPoint_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
     (fun _ _ (h : RecoverCTPre base b y _ ∧ RecoverCTPre base b y _) => ⟨h.1.1.x0, h.2.1.x0⟩)
     (fun _ _ h => h)
   have hw (s : State) (h : RecoverCTPre base b y s) :
-      WP isa recoverCandidate s (RootCTState base b y) := by
-    refine WP.mono (recoverCandidate_ok h.1) fun t ⟨kt, tx, _, _, tu, _, tv, tn⟩ => ?_
-    refine ⟨⟨kt.scr h.1, (kt.gpr _ (by decide) (by decide)).trans h.2.1, ?_⟩, ?_, ?_, ?_⟩
+      WP isa recoverCandidate s (fun t => RootCTState base b y t ∧ env t.mem base 1 = y) := by
+    refine WP.mono (recoverCandidate_ok h.1) fun t ⟨kt, tx, t1, _, tu, _, tv, tn⟩ => ?_
+    refine ⟨⟨⟨kt.scr h.1, (kt.gpr _ (by decide) (by decide)).trans h.2.1, ?_⟩, ?_, ?_, ?_⟩, t1.trans h.2.2⟩
     · rw [tx, h.2.2]
     · rw [tv, h.2.2]
     · rw [tu, h.2.2]
     · rw [tn, h.2.2]
   have hp := CT.wp ht (fun s t h => ⟨hw s h.1, hw t h.2⟩)
   rw [recoverPoint]
-  exact CT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2)) (recoverChecks_ct base b y)
+  exact CT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2)) (CT.seq (recoverRoot_ct base b y) (recoverEnd_ct base b y))
 
 end VG.Proof.Ed25519.AArch64
 end

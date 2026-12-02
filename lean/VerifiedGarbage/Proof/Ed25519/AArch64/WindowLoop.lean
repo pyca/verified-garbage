@@ -103,34 +103,44 @@ theorem recoverInvalid_ok (s : State) (base : Addr) :
     WP isa recoverInvalid s fun t => Keep base s t ∧ DecodeResult base none t :=
   WP.mono (returnFlag_ok s false) fun _ ⟨tr, kt⟩ => ⟨Keep.of_keeps kt (by decide), tr⟩
 
+theorem recoverSignOk_ok (s : State) (base : Addr) (b z : Bool) (hb : s.gpr .x1 = signWord b)
+    (hz : (s.gpr .x8 == 0) = z) :
+    WP isa recoverSignOk s fun t => Keep base s t ∧ t.mem = s.mem ∧ (t.gpr .x8 != 0) = !(z && b) := by
+  rw [recoverSignOk]
+  apply WP.ite z (by simp only [eval, read_x, hz])
+  · rintro rfl
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x,
+      show 16 * 0 < Size.w.bits from by decide, ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, hb,
+      Option.some.injEq, exists_eq_left']
+    refine ⟨Keep.of_keeps (rs := [.x8, .x9]) ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩ (by decide), rfl, ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+    · cases b <;> rfl
+  · rintro rfl
+    refine WP.block_nil ⟨Keep.refl _ _, rfl, ?_⟩
+    simp only [bne, hz, Bool.false_and]
+
 theorem recoverSign_ok {s : State} {base : Addr} (hs : Scr s base)
     (b : Bool) (hb : s.gpr .x1 = signWord b) :
     WP isa recoverSign s fun t => Keep base s t ∧
       DecodeResult base (signResult (env s.mem base 0) (env s.mem base 1) b) t := by
   rw [recoverSign]
   refine WP.seq (WP.mono (fieldZero_ok hs 0) fun a ⟨az, ka, am⟩ => ?_)
-  apply WP.ite (decide (env s.mem base 0 = 0)) (by simp only [eval, read_x, az])
-  · intro hzero
-    have hz : env s.mem base 0 = 0 := of_decide_eq_true hzero
-    have ab : a.gpr .x1 = signWord b := (ka.gpr _ (by decide)).trans hb
-    apply WP.ite b (by simp only [eval, read_x, ab]; cases b <;> rfl)
-    · intro ht
-      refine WP.mono (recoverInvalid_ok a base) fun t ⟨kt, tr⟩ => ?_
-      refine ⟨ka.trans kt, ?_⟩
-      simpa only [signResult, hz, ht, decide_true, Bool.and_self, ite_true] using tr
-    · intro hf
-      refine WP.mono (recoverAdjustSign_ok (ka.scr hs) b ((ka.gpr _ (by decide)).trans hb))
-        fun t ⟨kt, tr, tv⟩ => ?_
-      refine ⟨ka.trans kt, ?_⟩
-      simp only [signResult, hf, Bool.and_false, Bool.false_eq_true, ite_false, DecodeResult]
-      exact ⟨tr, by rw [tv, am, hf]⟩
-  · intro hnonzero
-    have hn : env s.mem base 0 ≠ 0 := of_decide_eq_false hnonzero
-    refine WP.mono (recoverAdjustSign_ok (ka.scr hs) b ((ka.gpr _ (by decide)).trans hb))
-      fun t ⟨kt, tr, tv⟩ => ?_
-    refine ⟨ka.trans kt, ?_⟩
-    simp only [signResult, hn, decide_false, Bool.false_and, Bool.false_eq_true, ite_false, DecodeResult]
-    exact ⟨tr, by rw [tv, am]⟩
+  refine WP.seq (WP.mono (recoverSignOk_ok a base b (decide (env s.mem base 0 = 0))
+    ((ka.gpr _ (by decide)).trans hb) az) fun c ⟨kc, cm, c8⟩ => ?_)
+  have kac := ka.trans kc
+  apply WP.ite (!(decide (env s.mem base 0 = 0) && b)) (by simp only [eval, read_x, c8])
+  · intro ht
+    refine WP.mono (recoverAdjustSign_ok (kac.scr hs) b ((kac.gpr _ (by decide)).trans hb))
+      fun t ⟨kt, tr, tv⟩ => ⟨kac.trans kt, ?_⟩
+    rw [Bool.not_eq_true'] at ht
+    simp only [signResult, ht, Bool.false_eq_true, ite_false, DecodeResult]
+    exact ⟨tr, by rw [tv, cm, am]⟩
+  · intro hf
+    refine WP.mono (recoverInvalid_ok c base) fun t ⟨kt, tr⟩ => ⟨kac.trans kt, ?_⟩
+    rw [Bool.not_eq_false'] at hf
+    simpa only [signResult, hf, ite_true] using tr
 
 end VG.Proof.Ed25519.AArch64
 
