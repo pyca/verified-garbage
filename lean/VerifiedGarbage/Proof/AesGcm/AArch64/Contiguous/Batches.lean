@@ -46,10 +46,10 @@ private theorem batchCall_ok (forward : Bool) {s : State} (hp : SealToPre s) (gh
 /-- No bytes are few enough for the loop. -/
 theorem batches_skip {n : Nat} {s : State} (forward : Bool) (x26 : s.gpr .x26 = BitVec.ofNat 64 n) (hn : n < 2^64)
     (hc : Stitch.cut n = 0) : WP isa (batches forward) s (Regs [.x9] s) := by
-  obtain ⟨b,run,nb,rb⟩ := Stitch.cut_run x26 hn
+  obtain ⟨b,run,nb,rb⟩ := Stitch.few_run x26 hn
   unfold batches Impl.AesGcm.AArch64.Stitch.stitchedCut
   refine WP.seq (WP.of_runBlock ⟨b,run,?_⟩)
-  exact WP.ite (decide (Stitch.cut n = 0)) (Proof.Aes.AArch64.Aese.eval_zero nb (by rw [hc]; decide))
+  exact WP.ite (decide (Stitch.cut n = 0)) (Stitch.few_eval nb)
     (fun _ => WP.block_nil rb) (fun h => absurd hc (of_decide_eq_false h))
 
 theorem batches_ok {wn R n : Nat} {Ctx St W SP D O P : Addr} {s : State}
@@ -62,13 +62,13 @@ theorem batches_ok {wn R n : Nat} {Ctx St W SP D O P : Addr} {s : State}
     (src : s.mem.readW (word W dataO) 64 = D) (dst : s.mem.readW (word W dstO) 64 = O) :
     WP isa (batches forward) s fun t => ∃ z, BatchMidWith (kRegsT true ++ borrowed) Ctx St W D O R n (outputView s O) z ∧
       Regs [.x23] z t ∧ t.gpr .x23 = D ∧ t.gpr .x26 = BitVec.ofNat 64 n := by
-  obtain ⟨b,run,nb,rb⟩ := Stitch.cut_run x26 sd.lt
+  obtain ⟨b,run,nb,rb⟩ := Stitch.few_run x26 sd.lt
   have gb (r : Reg) (hr : r ≠ .x9) : b.gpr r = s.gpr r := rb.others r (by simpa using hr)
   have eb := he.of_regs rb
   have hn := (Stitch.cut_of_ne hc).2
   unfold batches Impl.AesGcm.AArch64.Stitch.stitchedCut
   refine WP.seq (WP.of_runBlock ⟨b,run,?_⟩)
-  refine WP.ite (decide (Stitch.cut n = 0)) (Proof.Aes.AArch64.Aese.eval_zero nb (Nat.lt_of_le_of_lt (Stitch.cut_le n) sd.lt))
+  refine WP.ite (decide (Stitch.cut n = 0)) (Stitch.few_eval nb)
     (fun h => False.elim (hc (of_decide_eq_true h))) (fun _ => ?_)
   have rpb : InRegions (b.rd++b.wr) (word b.sp 16) 8 := by rw [rb.rd,rb.wr,rb.sp]; exact rp
   refine WP.seq ((Stitch.pwTbl_ok (k := 16) (by decide) eb (by rw [rb.mem,rb.sp]; exact pw) rpb

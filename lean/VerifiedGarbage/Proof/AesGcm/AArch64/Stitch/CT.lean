@@ -121,13 +121,12 @@ theorem stitchedCut_rel {tb : List Instr} {k : Prog isa} {u₁ u₂ : State} {n 
   obtain h26₂ : u₂.gpr .x26 = BitVec.ofNat 64 n := by rw [← hr .x26 (by simp) (by decide), h26₁]
   unfold Impl.AesGcm.AArch64.Stitch.stitchedCut
   refine rel_seq (rel_taint [.x26] hsp (by agree_tac [h26₁, h26₂]) ⟨_, by taint_decide⟩)
-    (F₁ := fun v => v.gpr .x9 = BitVec.ofNat 64 (Stitch.cut n) ∧ Regs [.x9] u₁ v)
-    (F₂ := fun v => v.gpr .x9 = BitVec.ofNat 64 (Stitch.cut n) ∧ Regs [.x9] u₂ v)
-    (WP.of_runBlock (Stitch.cut_run h26₁ hn)) (WP.of_runBlock (Stitch.cut_run h26₂ hn))
+    (F₁ := fun v => v.gpr .x9 = BitVec.ofNat 64 (if Stitch.cut n = 0 then 1 else 0) ∧ Regs [.x9] u₁ v)
+    (F₂ := fun v => v.gpr .x9 = BitVec.ofNat 64 (if Stitch.cut n = 0 then 1 else 0) ∧ Regs [.x9] u₂ v)
+    (WP.of_runBlock (Stitch.few_run h26₁ hn)) (WP.of_runBlock (Stitch.few_run h26₂ hn))
     fun v₁ v₂ ⟨e₁, r₁⟩ ⟨e₂, r₂⟩ => ?_
-  have hlt := Nat.lt_of_le_of_lt (Stitch.cut_le n) hn
   have hsp' : v₁.sp = v₂.sp := by rw [r₁.sp, r₂.sp, hsp]
-  refine rel_ite (Proof.Aes.AArch64.Aese.eval_zero e₁ hlt) (Proof.Aes.AArch64.Aese.eval_zero e₂ hlt)
+  refine rel_ite (Stitch.few_eval e₁) (Stitch.few_eval e₂)
     (fun _ => by exact rel_taint [] hsp' (by agree_tac []) ⟨_, by taint_decide⟩)
     fun _ => hk _ _ hsp' (fun r hr' => ?_) (fun r h => r₁.others r (by simpa using h)) r₁.mem r₁.rd r₁.wr r₁.sp
       (fun r h => r₂.others r (by simpa using h)) r₂.mem r₂.rd r₂.wr r₂.sp
