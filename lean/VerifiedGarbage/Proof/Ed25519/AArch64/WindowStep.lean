@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ed25519.AArch64.Power
 public import VerifiedGarbage.Proof.Ed25519.BaseTable
 public import VerifiedGarbage.Spec.Ed25519.Contract
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Verify
@@ -132,13 +133,48 @@ theorem pointAddCached_high (e : Env) (i : Slot) (hi : 16 ≤ i.val) :
     evalOps pointAddCachedOps e i = e i :=
   point_ops_high _ (by decide) e i hi
 
+theorem addCachedFn_leaf : VG.AArch64.CallLink.Leaf [] addCachedFn := by constructor <;> decide +kernel
+
+/-- **A call of `vg_ed25519_add_cached`.** -/
+theorem addCachedCall_ok {s : State} {base : Addr} (hs : Scr s base) :
+    WP isa addCachedCall s fun t => KeepL base s t ∧
+      env t.mem base = evalOps pointAddCachedOps.dropLast (env s.mem base) := by
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf addCachedFn_leaf (Q := fun t => Keep base s.callEntry t ∧
+      env t.mem base = evalOps pointAddCachedOps.dropLast (env s.mem base)) ?_)
+    fun t ⟨⟨k, e⟩, _⟩ => ⟨⟨fun r h1 h30 => ?_, k.rd, k.wr, k.sp, k.mem⟩, e⟩
+  · exact fieldCode_ok _ ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hs.x0, hs.wr, hs.nowrap⟩
+  · rw [k.gpr r h1, State.callEntry_gpr _ (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨by rintro rfl; exact h1 (by decide), by rintro rfl; exact h1 (by decide), h30⟩)]
+
+theorem addCached_v31 : ∀ i ∈ instrs (.seq addCachedCall (mulC (offset 3) (offset 12) (offset 15))),
+    vclobbers i .v31 = false := fun i hi => by
+  have h := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact (by decide +kernel :
+    (.seq addCachedCall (mulC (offset 3) (offset 12) (offset 15)) : Prog isa).allInstrs
+      (fun i => !vclobbers i .v31) = true)) i hi
+  simpa using h
+
+theorem pointAddCachedP_env {s : State} {base : Addr} (hs : Scr s base) :
+    WP isa pointAddCachedP s fun t => Keep base s t ∧
+      env t.mem base = evalOps pointAddCachedOps.dropLast (env s.mem base) :=
+  linked_ok hs (Q := fun m => env m base = evalOps pointAddCachedOps.dropLast (env s.mem base))
+    (fun i hi => addCached_v31 i (by rw [instrs]; exact List.mem_append_left _ hi))
+    fun _ h m => WP.mono (addCachedCall_ok h) fun _ ⟨k, e⟩ => ⟨k, by rw [e, m]⟩
+
+theorem pointAddCached_env {s : State} {base : Addr} (hs : Scr s base) :
+    WP isa pointAddCached s fun t => Keep base s t ∧
+      env t.mem base = evalOps pointAddCachedOps (env s.mem base) :=
+  linked_ok hs (Q := fun m => env m base = evalOps pointAddCachedOps (env s.mem base)) addCached_v31
+    fun _ h m => WP.seq (WP.mono (addCachedCall_ok h) fun _ ⟨k, e⟩ =>
+      WP.mono (mulC_op (k.scr h) 3 12 15) fun _ ⟨k', e', _⟩ => ⟨k.trans k'.keepL, by rw [e', e, m]; rfl⟩)
+
 theorem pointAddCached_ok {s : State} {base : Addr} (hs : Scr s base)
     (q : Spec.Ed25519.Point) (hq : point (env s.mem base) 4 5 6 7 = cache q) :
-    WP isa (.block pointAddCached) s fun t =>
+    WP isa pointAddCached s fun t =>
       Keep base s t ∧ point (env t.mem base) 0 1 2 3 =
         Spec.Ed25519.pointAdd (point (env s.mem base) 0 1 2 3) q ∧
       ∀ i : Slot, 16 ≤ i.val → env t.mem base i = env s.mem base i := by
-  refine WP.mono (fieldCode_ok pointAddCachedOps hs) fun t ⟨hk, hv⟩ => ?_
+  refine WP.mono (pointAddCached_env hs) fun t ⟨hk, hv⟩ => ?_
   rw [hv]
   exact ⟨hk, pointAddCached_eval _ q hq, pointAddCached_high _⟩
 
@@ -555,10 +591,10 @@ theorem RepIf.of_agrees {full : Bool} {p r : Spec.Ed25519.Point} {a : EPoint dZ}
 
 /-- `add` adds `q` to the accumulator in slots 0–3 when slots 4–7 hold `f q`: all of the
 sum if `full`, and otherwise its `X : Y : Z`. -/
-def AddSpec (add : List Instr) (f : Spec.Ed25519.Point → Spec.Ed25519.Point) (full : Bool) : Prop :=
+def AddSpec (add : Prog isa) (f : Spec.Ed25519.Point → Spec.Ed25519.Point) (full : Bool) : Prop :=
   ∀ (s : State) (base : Addr) (q : Spec.Ed25519.Point), Scr s base →
     env s.mem base 16 = Spec.Ed25519.d → point (env s.mem base) 4 5 6 7 = f q →
-    WP isa (.block add) s fun t => Keep base s t ∧
+    WP isa add s fun t => Keep base s t ∧
       Agrees full (point (env t.mem base) 0 1 2 3)
         (Spec.Ed25519.pointAdd (point (env s.mem base) 0 1 2 3) q) ∧
       ∀ i : Slot, 16 ≤ i.val → env t.mem base i = env s.mem base i
@@ -572,7 +608,7 @@ theorem cachedP_eval (e : Env) :
     evalOps pointAddCachedOps.dropLast e 2 = evalOps pointAddCachedOps e 2 := ⟨rfl, rfl, rfl⟩
 
 theorem pointAddCachedP_spec : AddSpec pointAddCachedP cache false := fun s base q hs _ hq => by
-  refine WP.mono (fieldCode_ok _ hs) fun t ⟨kt, vt⟩ => ⟨kt, ?_, fun i hi => by
+  refine WP.mono (pointAddCachedP_env hs) fun t ⟨kt, vt⟩ => ⟨kt, ?_, fun i hi => by
     rw [vt]; exact point_ops_high _ (by decide) _ i hi⟩
   have e := pointAddCached_eval (env s.mem base) q hq
   obtain ⟨e0, e1, e2⟩ := cachedP_eval (env s.mem base)
@@ -584,19 +620,18 @@ theorem pointAddCachedP_spec : AddSpec pointAddCachedP cache false := fun s base
   · show env t.mem base 2 = _
     rw [vt, e2]; exact congrArg Spec.Ed25519.Point.Z e
 
-theorem tableEntryAdd_ok {add : List Instr} {f : Spec.Ed25519.Point → Spec.Ed25519.Point}
+theorem tableEntryAdd_ok {add : Prog isa} {f : Spec.Ed25519.Point → Spec.Ed25519.Point}
     {full : Bool} (hadd : AddSpec add f full) {s : State} {base : Addr} (hs : Scr s base) {o j : Nat}
     (hlo : 768 ≤ o) (hhi : o + 128 * j + 128 ≤ 8192) (hj : j < 64)
     (hc : s.gpr .x19 = BitVec.ofNat 64 j) (q : Spec.Ed25519.Point)
     (hq : tablePoint s.mem base (o + 128 * j) = f q) (hd : env s.mem base 16 = Spec.Ed25519.d) :
-    WP isa (.block (tableAddr o ++ pointFromTableQ ++ add)) s fun t => Keep base s t ∧
+    WP isa (.seq (.block (tableAddr o ++ pointFromTableQ)) add) s fun t => Keep base s t ∧
       Agrees full (point (env t.mem base) 0 1 2 3)
         (Spec.Ed25519.pointAdd (point (env s.mem base) 0 1 2 3) q) ∧
       env t.mem base 16 = env s.mem base 16 := by
-  rw [List.append_assoc, WP.block_append_iff]
+  rw [WP.seq_iff, WP.block_append_iff]
   refine WP.mono (tableAddr_ok hs.x0 o j hj hc) fun a ⟨pa, ka⟩ => ?_
   have kae : Keep base s a := Keep.of_keeps ka (by decide)
-  rw [WP.block_append_iff]
   refine WP.mono (pointFromTableQ_ok (kae.scr hs) pa (by omega_arith) (by omega_arith)) fun b ⟨pb, kb⟩ => ?_
   have kbe := Keep.of_tableQ kb
   have o := tableQ_other kb
@@ -613,7 +648,7 @@ def TableOf (f : Spec.Ed25519.Point → Spec.Ed25519.Point) (m : Mem) (base : Ad
     (X : EPoint dZ) : Prop :=
   ∀ j < 15, ∃ q, tablePoint m base (o + 128 * j) = f q ∧ Rep q ((j + 1) • X)
 
-theorem addDigit_ok {add : List Instr} {f : Spec.Ed25519.Point → Spec.Ed25519.Point} {full : Bool}
+theorem addDigit_ok {add : Prog isa} {f : Spec.Ed25519.Point → Spec.Ed25519.Point} {full : Bool}
     (hadd : AddSpec add f full) {s : State} {base : Addr} (hs : Scr s base) {o : Nat}
     (hlo : 768 ≤ o) (hhi : o + 1920 ≤ 8192) {X a : EPoint dZ} (htab : TableOf f s.mem base o X)
     (v : Nat) (hv : v < 16) (hc : s.gpr .x19 = BitVec.ofNat 64 v)
@@ -625,10 +660,10 @@ theorem addDigit_ok {add : List Instr} {f : Spec.Ed25519.Point → Spec.Ed25519.
     (fun h => ?_) (fun h => ?_)
   · have hv0 : v ≠ 0 := of_decide_eq_true h
     obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hv0
-    rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
+    rw [WP.seq_iff, List.append_assoc, WP.block_append_iff]
     refine WP.mono (accumulateDec_ok s n hc) fun b ⟨bc, kb⟩ => ?_
     obtain ⟨q, hq, hr⟩ := htab n (by omega_arith)
-    rw [← List.append_assoc]
+    rw [← WP.seq_iff]
     refine WP.mono (tableEntryAdd_ok hadd (hs.of_keeps kb (by decide)) hlo (by omega_arith) (by omega_arith) bc q
       (by rw [kb.mem]; exact hq) (by rw [kb.mem]; exact hd)) fun t ⟨kt, tp, td⟩ => ?_
     refine ⟨?_, by rw [td, kb.mem], (WinKeep.of_keeps kb (by decide)).trans (WinKeep.of_keep kt)⟩
@@ -690,7 +725,7 @@ theorem DigitSpec.of_keep {base : Addr} {s t : State} {digit : List Instr} {v : 
 
 theorem windowWith_ok {s : State} {base : Addr} {K S : Nat} {A a : EPoint dZ} (h : WinCtx base K S A s)
     (hd : env s.mem base 16 = Spec.Ed25519.d) (ha : RepP (point (env s.mem base) 0 1 2 3) a)
-    {digit add : List Instr} {full : Bool} (hadd : AddSpec add cache full) {v : Nat} (hv : v < 16)
+    {digit : List Instr} {add : Prog isa} {full : Bool} (hadd : AddSpec add cache full) {v : Nat} (hv : v < 16)
     (hdig : DigitSpec base s digit v) :
     WP isa (windowWith digit add) s fun t =>
       RepIf full (point (env t.mem base) 0 1 2 3) ((16 : Nat) • a + v • A) ∧

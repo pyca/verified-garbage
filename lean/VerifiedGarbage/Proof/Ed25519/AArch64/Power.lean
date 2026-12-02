@@ -295,18 +295,61 @@ theorem sqrTo_ok {s : State} {base : Addr} (hs : Scr s base large) (a : Slot) {n
   · exact (LKeep.of_keeps kb (by decide)).trans ((LKeep.of_keeps kc (by decide)).trans (LKeep.of_keeps kt (by decide)))
   · rw [kt.mem, kc.mem, kb.mem]
 
-theorem mulTo_ok {s : State} {base : Addr} (hs : Scr s base large) (o a : Slot) (ho : ISlot o) :
-    WP isa (mulTo (offset o) (offset a)) s fun t => LKeep base s t ∧
-      env t.mem base = Fun.update (env s.mem base) o (env s.mem base a * toFe (mid s)) := by
+/-- `Op`, but for the return address. -/
+structure OpL (base : Addr) (o : Nat) (s t : State) : Prop where
+  gpr : ∀ r, r ∉ clob → r ≠ .x30 → t.gpr r = s.gpr r
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  sp : t.sp = s.sp
+  mem : Outside base o 32 s.mem t.mem
+
+/-- `[o] := [a] (x12–x15)`, for any slots. -/
+theorem mulTo_op {s : State} {base : Addr} (hs : Scr s base large) (o a : Slot) :
+    WP isa (mulTo (offset o) (offset a)) s fun t => OpL base (offset o) s t ∧
+      env t.mem base = Fun.update (env s.mem base) o (env s.mem base a * toFe (mid s)) ∧
+      fe t.mem base (offset o) < 2 ^ 255 + 2 ^ 135 := by
+  have _hcap := workSize_le large
+  have r := slot_rangeWith (large := large) o
+  have hr := r.2
   rw [mulTo, WP.seq_iff]
   refine WP.mono (loads_ok hs (slot_rangeWith (large := large) a) (by decide)) fun b ⟨b0, b1, b2, b3, kb⟩ => ?_
   rw [WP.seq_iff]
-  refine WP.mono (mulCall_ok b) fun c ⟨ec, _, kc⟩ => ?_
-  refine WP.mono (storeLo hs o ho ((LKeep.of_keeps kb (by decide)).trans (LKeep.of_keeps kc (by decide)))
-    (by rw [kc.mem, kb.mem])) fun t ⟨k, e⟩ => ⟨k, ?_⟩
-  rw [e, ec, b0, b1, b2, b3, toFe_mul rfl]
-  simp only [mid, kb.gpr .x12 (by decide), kb.gpr .x13 (by decide), kb.gpr .x14 (by decide), kb.gpr .x15 (by decide)]
-  rfl
+  refine WP.mono (mulCall_ok b) fun c ⟨ec, bc, kc⟩ => ?_
+  have k : Keeps (.x30 :: clob) s c := (kb.mono (by decide)).trans kc
+  refine WP.mono (store4_ok (hs.of_keeps k (by decide)) r) fun t ht => ?_
+  subst ht
+  have hout : Outside base (offset o) 32 s.mem (st4 c.mem base (offset o) (c.gpr .x4) (c.gpr .x5) (c.gpr .x6) (c.gpr .x7)) := by
+    rw [← k.mem]; exact st4_outside _ _ (by omega_using [hr, _hcap]) _ _ _ _
+  refine ⟨⟨fun r h1 h2 => k.gpr r (by simp only [List.mem_cons, not_or]; exact ⟨h2, h1⟩), k.rd, k.wr, k.sp, hout⟩, ?_, ?_⟩
+  · rw [env_update o hout]
+    simp only [F]
+    rw [fe_st4 _ _ (by omega_using [hr, _hcap]), ec, b0, b1, b2, b3, toFe_mul rfl]
+    simp only [mid, kb.gpr .x12 (by decide), kb.gpr .x13 (by decide), kb.gpr .x14 (by decide), kb.gpr .x15 (by decide)]
+    rfl
+  · rw [fe_st4 _ _ (by omega_using [hr, _hcap])]
+    exact bc
+
+/-- `[o] := [a] [b]`, for any slots. -/
+theorem mulC_op {s : State} {base : Addr} (hs : Scr s base large) (o a b : Slot) :
+    WP isa (mulC (offset o) (offset a) (offset b)) s fun t => OpL base (offset o) s t ∧
+      env t.mem base = Fun.update (env s.mem base) o (env s.mem base a * env s.mem base b) ∧
+      fe t.mem base (offset o) < 2 ^ 255 + 2 ^ 135 := by
+  rw [mulC, WP.seq_iff]
+  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) b) (by decide)) fun c ⟨c0, c1, c2, c3, kc⟩ => ?_
+  refine WP.mono (mulTo_op (hs.of_keeps kc (by decide)) o a) fun t ⟨k, e, h⟩ => ⟨⟨fun r h1 h2 => ?_,
+    k.rd.trans kc.rd, k.wr.trans kc.wr, k.sp.trans kc.sp, by rw [← kc.mem]; exact k.mem⟩, ?_, h⟩
+  · rw [k.gpr r h1 h2, kc.gpr r (fun h => h1 ((show ∀ q ∈ [Reg.x12, .x13, .x14, .x15], q ∈ clob by decide) r h))]
+  · rw [e, kc.mem]
+    simp only [mid, c0, c1, c2, c3]
+    rfl
+
+theorem OpL.lkeep {base : Addr} {o : Slot} (ho : ISlot o) {s t : State} (h : OpL base (offset o) s t) : LKeep base s t :=
+  ⟨fun r h1 _ h30 => h.gpr r h1 h30, h.rd, h.wr, h.sp, h.mem.mono (by simp only [offset]; omega) (by simp only [offset]; omega)⟩
+
+theorem mulTo_ok {s : State} {base : Addr} (hs : Scr s base large) (o a : Slot) (ho : ISlot o) :
+    WP isa (mulTo (offset o) (offset a)) s fun t => LKeep base s t ∧
+      env t.mem base = Fun.update (env s.mem base) o (env s.mem base a * toFe (mid s)) :=
+  WP.mono (mulTo_op hs o a) fun _ ⟨k, e, _⟩ => ⟨k.lkeep ho, e⟩
 
 theorem sqrN_spec (base : Addr) (o a : Slot) (ho : ISlot o) (n : Nat) (h1 : 1 ≤ n) (hn : n < 2 ^ 16) :
     LSpec (large := large) base (sqrN (offset o) (offset a) n) (opSqn o a n) := fun s hs => by
@@ -325,14 +368,50 @@ theorem sqrMul_spec (base : Addr) (o a b : Slot) (ho : ISlot o) (n : Nat) (h1 : 
   rfl
 
 theorem mulC_spec (base : Addr) (o a b : Slot) (ho : ISlot o) :
-    LSpec (large := large) base (mulC (offset o) (offset a) (offset b)) (opMul o a b) := fun s hs => by
-  rw [mulC, WP.seq_iff]
-  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) b) (by decide)) fun c ⟨c0, c1, c2, c3, kc⟩ => ?_
-  have k : LKeep base s c := LKeep.of_keeps kc (by decide)
-  refine WP.mono (mulTo_ok (k.scr hs) o a ho) fun t ⟨kt, e⟩ => ⟨k.trans kt, ?_⟩
-  rw [e, kc.mem]
-  simp only [mid, c0, c1, c2, c3]
-  rfl
+    LSpec (large := large) base (mulC (offset o) (offset a) (offset b)) (opMul o a b) := fun _ hs =>
+  WP.mono (mulC_op hs o a b) fun _ ⟨k, e, _⟩ => ⟨k.lkeep ho, e⟩
+
+/-! ## Calls among the operations on the slots -/
+
+/-- `Keep`, but for the return address. -/
+structure KeepL (base : Addr) (s s' : State) : Prop where
+  gpr : ∀ r, r ∉ clob → r ≠ .x30 → s'.gpr r = s.gpr r
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  sp : s'.sp = s.sp
+  mem : Outside base 64 704 s.mem s'.mem
+
+theorem KeepL.trans {base : Addr} {s t u : State} (h : KeepL base s t) (k : KeepL base t u) :
+    KeepL base s u :=
+  ⟨fun r hr h30 => (k.gpr r hr h30).trans (h.gpr r hr h30), k.rd.trans h.rd, k.wr.trans h.wr,
+    k.sp.trans h.sp, h.mem.trans k.mem⟩
+
+theorem KeepL.scr {base : Addr} {s t : State} (h : KeepL base s t) (hs : Scr s base large) : Scr t base large :=
+  ⟨(h.gpr _ (by decide) (by decide)).trans hs.x0, h.wr ▸ hs.wr, hs.nowrap⟩
+
+theorem OpL.keepL {base : Addr} {o : Slot} {s t : State} (h : OpL base (offset o) s t) : KeepL base s t :=
+  ⟨h.gpr, h.rd, h.wr, h.sp, h.mem.mono (by simp only [offset]; omega_arith) (by simp only [offset]; omega_arith)⟩
+
+/-- Code whose calls change the return address, with it kept in a lane of `v31` (`linked`). -/
+theorem linked_ok {p : Prog isa} {s : State} {base : Addr} (hs : Scr s base large) {Q : Mem → Prop}
+    (hv : ∀ i ∈ instrs p, vclobbers i .v31 = false)
+    (h : ∀ s₁, Scr s₁ base large → s₁.mem = s.mem → WP isa p s₁ fun t => KeepL base s₁ t ∧ Q t.mem) :
+    WP isa (linked p) s fun t => Keep base s t ∧ Q t.mem := by
+  unfold linked
+  rw [WP.seq_iff]
+  refine WP.mono (insOf_ok [(.x30, .v31, 0)] s (by decide) (by decide))
+    fun s₁ ⟨g₁, m₁, r₁, w₁, sp₁, l₁, _⟩ => ?_
+  rw [WP.seq_iff]
+  obtain ⟨tr, t, he, hk, hq⟩ := h s₁ ⟨by rw [g₁]; exact hs.x0, by rw [w₁]; exact hs.wr, hs.nowrap⟩ m₁
+  refine ⟨tr, t, he, ?_⟩
+  refine WP.mono (umovOf_ok [(.x30, .v31, 0)] t (by decide) (by decide))
+    fun u ⟨um, ur, uw, usp, uls, uoth⟩ => ?_
+  refine ⟨⟨fun r hr => ?_, by rw [ur, hk.rd, r₁], by rw [uw, hk.wr, w₁], by rw [usp, hk.sp, sp₁],
+    by rw [um, ← m₁]; exact hk.mem⟩, by rw [um]; exact hq⟩
+  by_cases h30 : r = .x30
+  · rw [h30, uls _ List.mem_cons_self, ← l₁ _ List.mem_cons_self]
+    exact congrArg (BitVec.extractLsb' (64 * 0) 64) (Exec.vec hv he)
+  · rw [uoth r (by simpa using h30), hk.gpr r hr h30, g₁]
 
 end VG.Proof.Ed25519.AArch64
 end

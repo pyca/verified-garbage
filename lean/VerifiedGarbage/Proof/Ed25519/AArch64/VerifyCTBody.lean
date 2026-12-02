@@ -360,11 +360,11 @@ structure ATableInv (s₀ : State) (base : Addr) (A : EPoint dZ) (n : Nat) (s : 
 
 theorem aTableBody_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {n : Nat} (hn : n < 15)
     (h : ATableInv s₀ base A n s) :
-    WP isa (.block aTableBody) s fun t => eval (.nonzero .x .x8) t = some (decide (n + 1 ≠ 15)) ∧
+    WP isa aTableBody s fun t => eval (.nonzero .x .x8) t = some (decide (n + 1 ≠ 15)) ∧
       ATableInv s₀ base A (n + 1) t := by
   obtain ⟨qa, hq, hA⟩ := h.q
-  rw [aTableBody, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (fieldCode_ok pointAddCachedOps h.scratch) fun c ⟨kc, vc⟩ => ?_
+  rw [aTableBody, WP.seq_iff]
+  refine WP.mono (pointAddCached_env h.scratch) fun c ⟨kc, vc⟩ => ?_
   obtain crep : Rep (point (env c.mem base) 0 1 2 3) ((n + 1) • A) := by
     rw [vc, pointAddCached_eval _ qa hq, succ_nsmul]
     exact pointAdd_rep h.value hA
@@ -1481,19 +1481,19 @@ structure WinPre (base : Addr) (K S : Nat) (A : EPoint dZ) (C : Addr) (digit : L
   digit : DigitSpec base s digit v
   bound : v < 16
 
-theorem addDigit_ct (o : Nat) (add : List Instr) (h : o = 5376 ∧ add = pointAddCached ∨ o = 2048 ∧ add = pointAddCachedP) :
+theorem addDigit_ct (o : Nat) (add : Prog isa) (h : o = 5376 ∧ add = pointAddCached ∨ o = 2048 ∧ add = pointAddCachedP) :
     CT (fun x y => x.gpr .x0 = y.gpr .x0 ∧ x.gpr .x19 = y.gpr .x19)
-      (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr o ++ pointFromTableQ ++ add))
+      (.seq (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr o ++ pointFromTableQ)) add)
       (fun _ _ => True) := by
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact CT.taint (Taint.ofRegs [.x0, .x19]) (fun _ _ h => agree2 h) (by taint_decide)
   · exact CT.taint (Taint.ofRegs [.x0, .x19]) (fun _ _ h => agree2 h) (by taint_decide)
 
 /-- A digit and its addition: the branch is on the digit, the same in both runs. -/
-theorem digitAdd_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digit add : List Instr}
+theorem digitAdd_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digit : List Instr} {add : Prog isa}
     {v o : Nat} (hdig : DigitCT base K S A C digit)
     (hadd : CT (fun x y => x.gpr .x0 = y.gpr .x0 ∧ x.gpr .x19 = y.gpr .x19)
-      (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr o ++ pointFromTableQ ++ add))
+      (.seq (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr o ++ pointFromTableQ)) add)
       (fun _ _ => True)) :
     CT (fun x y => WinPre base K S A C digit v x ∧ WinPre base K S A C digit v y)
       (.seq (.block digit) (addDigit o add)) (fun _ _ => True) := by
@@ -1513,10 +1513,10 @@ theorem digitAdd_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digit 
 theorem doubleWindow_ct : CT (fun x y => x.gpr .x0 = y.gpr .x0) doubleWindow (fun _ _ => True) :=
   CT.taint (Taint.ofRegs [.x0]) (fun _ _ h => agree_x0 h) (by taint_decide)
 
-theorem windowWith_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digit add : List Instr}
+theorem windowWith_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digit : List Instr} {add : Prog isa}
     {v : Nat} (hdig : DigitCT base K S A C digit)
     (hadd : CT (fun x y => x.gpr .x0 = y.gpr .x0 ∧ x.gpr .x19 = y.gpr .x19)
-      (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 5376 ++ pointFromTableQ ++ add))
+      (.seq (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 5376 ++ pointFromTableQ)) add)
       (fun _ _ => True)) :
     CT (fun x y => WinPre base K S A C digit v x ∧ WinPre base K S A C digit v y)
       (windowWith digit add) (fun _ _ => True) := by
@@ -1532,7 +1532,7 @@ theorem windowWith_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digi
 
 /-- After a window of `k`, the next digit's start. -/
 theorem windowWith_next {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr}
-    {digit next add : List Instr} {full : Bool} (hadd : AddSpec add cache full) {v w : Nat} {x : State}
+    {digit next : List Instr} {add : Prog isa} {full : Bool} (hadd : AddSpec add cache full) {v w : Nat} {x : State}
     (h : WinPre base K S A C digit v x ∧ DigitSpec base x next w ∧ w < 16) :
     WP isa (windowWith digit add) x (WinPre base K S A C next w) := by
   obtain ⟨a, ha⟩ := h.1.value

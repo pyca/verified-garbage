@@ -61,11 +61,11 @@ def aTableInit : List Instr :=
 
 /-- Entry `x19` = entry `x19 - 1` (in slots 0–3) + `A` (cached in slots 4–7), cached; `x8` is
 nonzero while another entry follows. -/
-def aTableBody : List Instr :=
-  pointAddCached ++ storeCached ++ [.addImm .x .x19 .x19 1, .subImm .x .x8 .x19 15]
+def aTableBody : Prog isa :=
+  .seq pointAddCached (.block (storeCached ++ [.addImm .x .x19 .x19 1, .subImm .x .x8 .x19 15]))
 
 /-- Entries `j < 15` of the table at byte 5376 are cached `[j + 1]A`. -/
-def aTable : Prog isa := .seq (.block aTableInit) (.loop (.block aTableBody) (.nonzero .x .x8))
+def aTable : Prog isa := .seq (.block aTableInit) (.loop aTableBody (.nonzero .x .x8))
 
 /-- The static holding the cached `-[1]B … -[15]B` (`bWords`). -/
 def bSym : String := "VG_ED25519_VERIFY_NEG_BASE"
@@ -136,16 +136,13 @@ def nibbles : List Instr := kNibbles ++ (sNibbles ++ sPad)
 def digitAt (o : Nat) : List Instr := [ld .x8 56, .add .x .x8 .x0 .x8, .ldrb .x19 .x8 o]
 
 /-- Add entry `x19 - 1` of the table at byte `o`, unless `x19` is zero. -/
-def addDigit (o : Nat) (add : List Instr) : Prog isa :=
+def addDigit (o : Nat) (add : Prog isa) : Prog isa :=
   .ite (.nonzero .x .x19)
-    (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr o ++ pointFromTableQ ++ add))
+    (.seq (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr o ++ pointFromTableQ)) add)
     (.block [])
 
-/-- `pointAddCached` but for `T`, when a doubling follows, which does not read it. -/
-def pointAddCachedP : List Instr := fieldCode pointAddCachedOps.dropLast
-
 /-- Four doublings, then `k`'s digit, added with `add`. -/
-def windowWith (digit add : List Instr) : Prog isa :=
+def windowWith (digit : List Instr) (add : Prog isa) : Prog isa :=
   .seq doubleWindow (.seq (.block digit) (addDigit 5376 add))
 
 /-- A window of `k` and of `S`: `S`'s addition reads the `T` of `k`'s. -/

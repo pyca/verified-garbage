@@ -38,11 +38,11 @@ materialize_code windowPrepLit :=
   (.seq (.seq (.seq (.block windowSetup) aTable) bTable) (.block windowInit) : Prog isa)
 materialize_code doubleWindow
 materialize_code addDigitAT :=
-  (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 5376 ++ pointFromTableQ ++
-    pointAddCached) : Prog isa)
+  (.seq (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 5376 ++ pointFromTableQ))
+    pointAddCached : Prog isa)
 materialize_code addDigitB :=
-  (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 2048 ++ pointFromTableQ ++
-    pointAddCachedP) : Prog isa)
+  (.seq (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr 2048 ++ pointFromTableQ))
+    pointAddCachedP : Prog isa)
 materialize_code negRBlock := (.block negR : Prog isa)
 
 end VG.Proof.Ed25519.AArch64
