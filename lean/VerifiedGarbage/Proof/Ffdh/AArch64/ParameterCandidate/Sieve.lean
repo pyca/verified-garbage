@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Rsa.AArch64.KeyLoops
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.RsaKeyGen.Table
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrShift
 import VerifiedGarbage.Proof.RsaKeyGen.AArch64.GcdStep
 
@@ -348,10 +350,59 @@ theorem sieveWord_ok {s₀ : State} {B : Addr} {Z w T c k : Nat} (hc : wv s₀.m
 
 theorem sieve_eq (first : Bool) : sieve first = ([
     .block (ws ++ base aTab .x9 ++ sieveCount first ++ [movi .x1 0, movi .x7 0, .subImm .x .x8 .x7 1]),
-    .loop (seqs (([.block [ld .x17 .x9, next .x9]] : List (Prog isa)) ++ trialEntry 0 ++ trialEntry 1 ++
-      trialEntry 2 ++ trialEntry 3 ++ ([.block [.subImm .x .x10 .x10 1]] : List (Prog isa)) ++
-      ([sieveStop] : List (Prog isa)))) (.nonzero .x .x10),
+    sieveCall,
     .block [ldh .x5 fBad, .logic .orr .x .x5 .x5 .x1, sth .x5 fBad]] : List (Prog isa)) := rfl
+
+theorem sieveCall_inl : sieveCall.inl.nrm = sieveLoop.nrm := by kernel_rfl
+theorem sieveCall_okK : Dirty.okK lanes sieveCall = true := by kernel_rfl
+
+/-- The sieve's loop, up to the first word with a divisor. -/
+theorem sieveLoop_ok {s₁ : State} {B : Addr} {Z w c N : Nat} (hws₁ : Ws s₁ B Z w) (hT : slot w aTab + 2048 ≤ Z)
+    (htab₁ : ∀ i < 256, word s₁.mem B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i))
+    (hc₁ : wv s₁.mem B (slot w aN) w = c) (hN : N ≤ 256 ∧ 1 ≤ N) (h9₁ : s₁.gpr .x9 = off B (slot w aTab + 8 * 0))
+    (h10₁ : s₁.gpr .x10 = BitVec.ofNat 64 N) (h1₁ : s₁.gpr .x1 = mask (anyPre c (4 * 0))) (h7₁ : s₁.gpr .x7 = 0)
+    (h8₁ : s₁.gpr .x8 = mask true) :
+    WP isa sieveLoop s₁ fun t => TLInv s₁ B Z w t ∧ t.gpr .x1 = mask (anyPre c (4 * stopN c N)) := by
+  unfold sieveLoop
+  have hSle := stopN_le c N
+  refine WP.mono (count_loop (cr := .x10) (stopN_pos c (show 0 < N by omega_arith))
+    (fun k t => TLInv s₁ B Z w t ∧ t.gpr .x9 = off B (slot w aTab + 8 * k) ∧
+      t.gpr .x1 = mask (anyPre c (4 * k)) ∧
+      (anyPre c (4 * k) = false → t.gpr .x10 = BitVec.ofNat 64 (N - k)))
+    (fun k hk t ⟨hI, h9, hf, h10⟩ => ?_)
+    ⟨⟨hws₁, h7₁, h8₁, rfl, Keep.refl _ _⟩, h9₁, by exact h1₁,
+      fun _ => by rw [h10₁, Nat.sub_zero]⟩)
+    fun s₄ ⟨hI₄, _, h1₄, _⟩ => ⟨hI₄, h1₄⟩
+  · -- A word: the sieve goes on without a divisor, while words are left.
+    have h10k := h10 (stopN_before c (N) k hk)
+    obtain ⟨nxt, nxf⟩ := stopN_next hk
+    have e10 : BitVec.ofNat 64 (N - k) - BitVec.ofNat 64 1 = BitVec.ofNat 64 (N - (k + 1)) := by
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+      omega_using [hk, hSle, hN.1]
+    refine WP.mono (sieveWord_ok hc₁ hT (by omega_using [hk, hSle, hN.1]) htab₁ hI h9 hf)
+      fun t' ⟨hI', h9', h1', h10'⟩ => ⟨⟨hI', h9', h1', fun hd => ?_⟩, ?_⟩
+    · rw [h10', ite_eq_right (by rw [hd]; exact Bool.false_ne_true), h10k, e10]
+    · rcases Bool.eq_false_or_eq_true (anyPre c (4 * (k + 1))) with hd | hd
+      · rw [h10', ite_eq_left hd]
+        exact ⟨fun h => absurd rfl h, fun h => absurd (nxt hd) h⟩
+      · have hi := nxf hd
+        rw [h10', ite_eq_right (by rw [hd]; exact Bool.false_ne_true), h10k, e10, BitVec.toNat_ofNat]
+        omega_using [hk, hSle, hN.1, hi]
+
+/-- The same, called. -/
+theorem sieveCall_ok {s₁ : State} {B : Addr} {Z w : Nat} {v : BitVec 64}
+    (h : WP isa sieveLoop s₁ fun t => TLInv s₁ B Z w t ∧ t.gpr .x1 = v) :
+    WP isa sieveCall s₁ fun t => TLInv s₁ B Z w t ∧ t.gpr .x1 = v :=
+  WP.mono (WP.of_inlK _ sieveCall_inl sieveCall_okK h) fun t ⟨t', ⟨hI, h1⟩, he, hx⟩ =>
+    ⟨⟨hI.ws.congr' (rs := []) (fun x _ => by rw [he.mem]) (by simp) (regs := [.x16, .x17, .x30])
+      ⟨fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+        exact he.gpr r hr.1 hr.2.1 hr.2.2, he.rd, he.wr, he.sp, fun w hw => he.v w 0 (by decide) (lanes_free w hw)⟩
+      (by decide), (he.gpr .x7 (by decide) (by decide) (by decide)).trans hI.x7,
+      (he.gpr .x8 (by decide) (by decide) (by decide)).trans hI.x8, he.mem.trans hI.mem,
+      keep_of_end he hx lanes_free (by decide) (by decide) hI.keep⟩,
+      (he.gpr .x1 (by decide) (by decide) (by decide)).trans h1⟩
 
 /-- `sieve`: the mask of an entry of the table's first `4 (sieveWords
 first w)` dividing `aN` or'ed into `fBad`. -/
@@ -375,31 +426,8 @@ theorem sieve_ok (first : Bool) {s : State} {p : PP} {w c : Nat} {v : BitVec 64}
   have hN : sieveWords first w ≤ 256 ∧ 1 ≤ sieveWords first w :=
     ⟨(sieveWords_le first w).2, (sieveWords_le first w).1⟩
   generalize sieveWords first w = N at hN h10₁ ⊢
-  have hSle := stopN_le c N
-  refine WP.seq (WP.mono (count_loop (cr := .x10) (stopN_pos c (show 0 < N by omega_arith))
-    (fun k t => TLInv s₁ p.B p.Z w t ∧ t.gpr .x9 = off p.B (slot w aTab + 8 * k) ∧
-      t.gpr .x1 = mask (anyPre c (4 * k)) ∧
-      (anyPre c (4 * k) = false → t.gpr .x10 = BitVec.ofNat 64 (N - k)))
-    (fun k hk t ⟨hI, h9, hf, h10⟩ => ?_)
-    ⟨⟨hws₁, h7₁, h8₁, rfl, Keep.refl _ _⟩, h9₁, by rw [h1₁, Nat.mul_zero, anyPre_zero]; rfl,
-      fun _ => by rw [h10₁, Nat.sub_zero]⟩)
-    fun s₄ ⟨hI₄, _, h1₄, _⟩ => ?_)
-  · -- A word: the sieve goes on without a divisor, while words are left.
-    have h10k := h10 (stopN_before c (N) k hk)
-    obtain ⟨nxt, nxf⟩ := stopN_next hk
-    have e10 : BitVec.ofNat 64 (N - k) - BitVec.ofNat 64 1 = BitVec.ofNat 64 (N - (k + 1)) := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-      omega_using [hk, hSle, hN.1]
-    refine WP.mono (sieveWord_ok hc₁ hT (by omega_using [hk, hSle, hN.1]) htab₁ hI h9 hf)
-      fun t' ⟨hI', h9', h1', h10'⟩ => ⟨⟨hI', h9', h1', fun hd => ?_⟩, ?_⟩
-    · rw [h10', ite_eq_right (by rw [hd]; exact Bool.false_ne_true), h10k, e10]
-    · rcases Bool.eq_false_or_eq_true (anyPre c (4 * (k + 1))) with hd | hd
-      · rw [h10', ite_eq_left hd]
-        exact ⟨fun h => absurd rfl h, fun h => absurd (nxt hd) h⟩
-      · have hi := nxf hd
-        rw [h10', ite_eq_right (by rw [hd]; exact Bool.false_ne_true), h10k, e10, BitVec.toNat_ofNat]
-        omega_using [hk, hSle, hN.1, hi]
+  refine WP.seq (WP.mono (sieveCall_ok (sieveLoop_ok hws₁ hT htab₁ hc₁ hN h9₁ h10₁
+    (by rw [h1₁, Nat.mul_zero, anyPre_zero]; rfl) h7₁ h8₁)) fun s₄ ⟨hI₄, h1₄⟩ => ?_)
   rw [anyPre_stopN] at h1₄
   have hm₄ : s₄.mem = s.mem := hI₄.mem.trans hm₁
   have hv₄ : s₄.mem.readW (off p.B (8 * fBad)) 64 = v := by rw [hm₄]; exact hv

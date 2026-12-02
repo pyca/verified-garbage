@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Candidate
+public import VerifiedGarbage.Impl.AArch64Sh
 
 /-!
 # One FFDH parameter candidate on AArch64
@@ -170,15 +171,20 @@ def sieveCount (first : Bool) : List Instr :=
   if first then [movi .x10 firstWords]
   else [movi .x3 128, movi .x4 256, movi .x5 17, .subs .x .x6 .x12 .x5, .csel .x .x10 .x4 .x3]
 
+/-- The sieve's loop over the table's words, and the same called. -/
+def sieveLoop : Prog isa :=
+  .loop (seqs (([.block [ld .x17 .x9, next .x9]] : List (Prog isa)) ++ trialEntry 0 ++ trialEntry 1 ++
+    trialEntry 2 ++ trialEntry 3 ++ ([.block [.subImm .x .x10 .x10 1]] : List (Prog isa)) ++
+    ([sieveStop] : List (Prog isa)))) (.nonzero .x .x10)
+def sieveCall : Prog isa := linked .v30 (.call "vg_ffdh_sieve" sieveLoop) 1
+
 /-- The sieve: RSA's trial division by the first `4 N` entries of its table
 (`N` words of four, `sieveCount first`, counted in `x10`), up to the first
 word with an entry dividing `aN`; the mask of one dividing `aN` or'ed into
 `fBad`. -/
 def sieve (first : Bool) : List (Prog isa) := [
   .block (ws ++ base aTab .x9 ++ sieveCount first ++ [movi .x1 0, movi .x7 0, .subImm .x .x8 .x7 1]),
-  .loop (seqs (([.block [ld .x17 .x9, next .x9]] : List (Prog isa)) ++ trialEntry 0 ++ trialEntry 1 ++
-    trialEntry 2 ++ trialEntry 3 ++ ([.block [.subImm .x .x10 .x10 1]] : List (Prog isa)) ++
-    ([sieveStop] : List (Prog isa)))) (.nonzero .x .x10),
+  sieveCall,
   .block [ldh .x5 fBad, .logic .orr .x .x5 .x5 .x1, sth .x5 fBad]]
 
 /-- `q := p / 2` in place, and its evenness or'ed into `fBad`. -/

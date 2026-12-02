@@ -131,7 +131,7 @@ theorem parameterCandidate_side (v : RoundImpl) :
       (Impl.Ffdh.AArch64.Fn.parameterCandidate v.suffix v.mont.mm v.roundMont.mm) = true := by
   simp only [Impl.Ffdh.AArch64.Fn.parameterCandidate, code, main, mainQ, mainP, tests, testQ, testRest, test,
     firstCheck, restChecks, phase, shapeP, residue, sieve, halveQ, montPrep, millerRabin, draw, round, pResult,
-    qResult, Impl.Rsa.AArch64.Keys.loadA, Impl.RsaKeyGen.AArch64.Candidate.trialEntry,
+    qResult, Impl.Rsa.AArch64.Keys.loadA,
     Impl.RsaKeyGen.AArch64.Candidate.halfPass, Impl.RsaKeyGen.AArch64.Candidate.subA,
     Impl.RsaKeyGen.AArch64.Candidate.expSetup, Impl.Rsa.AArch64.r2Steps, Impl.Rsa.AArch64.r2StepsOld,
     Impl.Rsa.AArch64.sqs, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked,
