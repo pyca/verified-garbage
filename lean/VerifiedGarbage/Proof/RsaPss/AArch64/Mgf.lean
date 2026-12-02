@@ -283,6 +283,7 @@ theorem HT.stepWP {H : Hash} {dn : String} {f : MdFns} {t : State} {F S : Addr} 
   ⟨by rw [slot_keep hf (L.slotWP (d := sIniH) (by decide) (by decide) (by decide) (by decide))]; exact h.wi,
     by rw [slot_keep hf (L.slotWP (d := sCmpH) (by decide) (by decide) (by decide) (by decide))]; exact h.wc,
     by rw [slot_keep hf (L.slotWP (d := sDigH) (by decide) (by decide) (by decide) (by decide))]; exact h.wd,
+    by rw [slot_keep hf (L.slotWP (d := sHl) (by decide) (by decide) (by decide) (by decide))]; exact h.wh,
     h.fi, h.fc, h.fd⟩
 
 /-- The slots of the table of `MdHash` in a later state. -/
@@ -290,7 +291,8 @@ theorem HT.stepW {H : Hash} {dn : String} {f : MdFns} {t : State} {F S : Addr} (
     {sy : String → Addr} (h : HT H dn f F m sy) (hf : Frame (mgfWr F S) m m') : HT H dn f F m' sy :=
   ⟨by rw [slot_keep hf (L.slotW (d := sIniH) (by decide) (by decide) (by decide))]; exact h.wi,
     by rw [slot_keep hf (L.slotW (d := sCmpH) (by decide) (by decide) (by decide))]; exact h.wc,
-    by rw [slot_keep hf (L.slotW (d := sDigH) (by decide) (by decide) (by decide))]; exact h.wd, h.fi, h.fc, h.fd⟩
+    by rw [slot_keep hf (L.slotW (d := sDigH) (by decide) (by decide) (by decide))]; exact h.wd,
+    by rw [slot_keep hf (L.slotW (d := sHl) (by decide) (by decide) (by decide))]; exact h.wh, h.fi, h.fc, h.fd⟩
 
 /-! ## MGF1's arguments -/
 
@@ -300,10 +302,13 @@ def argsMem (a : State) (F' : Addr) (D : Nat) : Mem :=
     (a.gpr .x24 + a.gpr .x25)).writeW (off F' 112) (BitVec.ofNat 64 D)).writeW (off F' 120)
     (a.gpr .x24)).writeW (off F' 128) (a.gpr .x25)
 
-theorem args_ok (H : Hash) (hD : H.D < 65536) {a : State} {F' : Addr} (hsp : a.sp = F')
+theorem args_ok (H : Hash) {a : State} {F' : Addr} (hsp : a.sp = F')
+    (hrH : InRegions (a.rd ++ a.wr) (off F' (mgfFrame + sHl)) 8)
+    (hdF : ∀ d, 96 ≤ d → d + 8 ≤ 272 → Region.Disjoint ⟨off F' (mgfFrame + sHl), 8⟩ ⟨off F' d, 8⟩)
+    (hW : a.mem.readW (off F' (mgfFrame + sHl)) 64 = BitVec.ofNat 64 H.D)
     (hw : ∀ d, d + 8 ≤ 272 → InRegions a.wr (off F' d) 8) :
-    WP isa (.block (mgfArgs H)) a fun u => Keep [.x9, .x10] a u ∧ u.mem = argsMem a F' H.D := by
-  unfold mgfArgs movi
+    WP isa (.block mgfArgs) a fun u => Keep [.x9, .x10] a u ∧ u.mem = argsMem a F' H.D := by
+  unfold mgfArgs
   refine wp_addSp (by decide) fun u₁ o₁ e₁ => VG.Proof.MlKem.AArch64.wp_addImm (by decide) fun u₂ o₂ e₂ => ?_
   obtain x9 : u₂.gpr .x9 = F' := by rw [o₂.get .x9, e₁, hsp, BitVec.add_zero]
   obtain w : ∀ (u : State), u.wr = a.wr → ∀ d, d + 8 ≤ 272 → InRegions u.wr (off F' d) 8 := fun u h d hd => by
@@ -312,7 +317,9 @@ theorem args_ok (H : Hash) (hD : H.D < 65536) {a : State} {F' : Addr} (hsp : a.s
   refine VG.Proof.MlKem.AArch64.wp_add fun u₄ o₄ e₄ => ?_
   refine wp_strx (by decide) (by rw [o₄.get .x9, m₃.gpr, x9]; rfl)
     (w _ (by rw [o₄.wr, m₃.wr, o₂.wr, o₁.wr]) 104 (by decide)) fun u₅ m₅ => ?_
-  refine wp_movz fun u₆ o₆ e₆ => ?_
+  refine VG.Proof.RsaPkcs1Sig.AArch64.wp_ldrSp (by decide) (by
+    rw [m₅.rd, m₅.wr, m₅.sp, o₄.rd, o₄.wr, o₄.sp, m₃.rd, m₃.wr, m₃.sp, o₂.rd, o₂.wr, o₂.sp,
+    o₁.rd, o₁.wr, o₁.sp, hsp]; exact hrH) fun u₆ o₆ e₆ => ?_
   refine wp_strx (by decide) (by rw [o₆.get .x9, m₅.gpr, o₄.get .x9, m₃.gpr, x9]; rfl)
     (w _ (by rw [o₆.wr, m₅.wr, o₄.wr, m₃.wr, o₂.wr, o₁.wr]) 112 (by decide)) fun u₇ m₇ => ?_
   refine wp_strx (by decide) (by rw [m₇.gpr, o₆.get .x9, m₅.gpr, o₄.get .x9, m₃.gpr, x9]; rfl)
@@ -326,7 +333,14 @@ theorem args_ok (H : Hash) (hD : H.D < 65536) {a : State} {F' : Addr} (hsp : a.s
       o₂.get r (by simpa using h10), o₁.get r (by simpa using h9)]
   obtain h25 : u₈.gpr .x25 = a.gpr .x25 := g _ (by decide) (by decide)
   obtain h24 : u₇.gpr .x24 = a.gpr .x24 := by rw [← m₈.gpr]; exact g _ (by decide) (by decide)
-  obtain ha : u₆.gpr .x10 = BitVec.ofNat 64 H.D := by rw [e₆, setWidth_ofNat16 hD]
+  obtain ha : u₆.gpr .x10 = BitVec.ofNat 64 H.D := by 
+    have d0 : ∀ {m : Mem} {d : Nat} {x : BitVec 64}, 96 ≤ d → d + 8 ≤ 272 →
+        (m.writeW (off F' d) x).readW (off F' (mgfFrame + sHl)) 64 = m.readW (off F' (mgfFrame + sHl)) 64 :=
+      fun h1 h2 => ((Frame.refl [⟨off F' _, 8⟩] _).writeW (List.mem_singleton_self _) _
+        (Region.contains_self _ _)).readW (r := ⟨off F' (mgfFrame + sHl), 8⟩) (Region.contains_self _ _)
+        (fun r hr => by rw [List.mem_singleton.mp hr]; exact hdF _ h1 h2) (by decide)
+    rw [e₆, m₅.mem, m₅.sp, o₄.mem, o₄.sp, m₃.mem, m₃.sp, o₂.mem, o₂.sp, o₁.mem, o₁.sp, hsp]
+    exact (d0 (by decide) (by decide)).trans ((d0 (by decide) (by decide)).trans hW)
   obtain hb : u₄.gpr .x10 = a.gpr .x24 + a.gpr .x25 := by
     rw [e₄, m₃.gpr, o₂.get .x24, o₂.get .x25, o₁.get .x24, o₁.get .x25]
   obtain hc : u₂.gpr .x10 = a.gpr .x20 + BitVec.ofNat 64 mgfOff := by rw [e₂, o₁.get .x20]
@@ -371,8 +385,9 @@ variable {G : Impl.Pbkdf2.Md.AArch64.Stream} (hG : VG.Proof.Pbkdf2.Md.AArch64.Ca
 the state reached, as OAEP's proofs need. -/
 theorem setup_ok {H : Hash} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {t : State} {F S p : Addr}
     (L : Lay t F S) {e db : Nat} (hd : DbAt H.D e db)
-    (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db) (E : Env G g t F S p) :
-    WP isa (.block (mgfArgs H)) (allocated mgfFrame t) fun u => Keep [.x9, .x10] (allocated mgfFrame t) u ∧
+    (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db) (E : Env G g t F S p)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) :
+    WP isa (.block mgfArgs) (allocated mgfFrame t) fun u => Keep [.x9, .x10] (allocated mgfFrame t) u ∧
       u.syms = t.syms ∧ u.mem = argsMem t (mF F) H.D ∧ Proof.RsaOaep.AArch64.Lay u (mF F) (off S mgfOff) ∧
       Proof.RsaOaep.AArch64.Rep u.mem (mF F) (off S mgfOff) (fun o => t.mem (off (off S mgfOff) o))
         (argsW t (mF F) H.D) ∧
@@ -387,7 +402,10 @@ theorem setup_ok {H : Hash} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {t : State
   have hF := E.F288
   have Ge := E.geo
   obtain asp : (allocated mgfFrame t).sp = mF F := by simp [allocated, L.sp, mF]
-  refine WP.mono_syms (args_ok H (by omega_using [hfit, c1]) asp fun d hd' => ⟨_, List.mem_cons_self, by
+  refine WP.mono_syms (args_ok H asp (by
+      rw [mF_off]; exact InRegions_append_cons.mpr (.inr (L.fld (by decide)))) (fun d h1 h2 => by
+      exact Offset.disjoint (mF F) (.inr (by rw [mgfFrame_eq]; omega_using [h2])) (by rw [mgfFrame_eq]; decide) (by omega_using [h2]))
+    (by rw [mF_off]; exact hW) fun d hd' => ⟨_, List.mem_cons_self, by
     rw [L.sp, mgfFrame_eq]; exact Offset.contains_base _ hd' (by omega_using [hd'])⟩) fun u ⟨K, hm⟩ syu => ?_
   obtain hsu : u.sp = mF F := by rw [K.sp, asp]
   obtain hwu : u.wr = ⟨mF F, 272⟩ :: t.wr := by rw [K.wr]; simp [allocated, L.sp, mF, mgfFrame_eq]
@@ -452,8 +470,9 @@ hash function `G`, that of the table whose address is in the slot
 theorem mgfXor_ok {H : Hash} {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = G.D)
     (hGv : Proof.Mgf1.Valid Gs) {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {t : State} {F S p : Addr}
     (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V) {e db : Nat} (hd : DbAt H.D e db)
-    (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db) (E : Env G g t F S p) :
-    WP isa (mgfXor H g) t fun t' => t'.sp = t.sp ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
+    (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db) (E : Env G g t F S p)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) :
+    WP isa (mgfXor g) t fun t' => t'.sp = t.sp ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
       (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) ∧
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) ∧
       Frame (mgfWr F S) t.mem t'.mem ∧ t'.syms = t.syms ∧
@@ -469,7 +488,7 @@ theorem mgfXor_ok {H : Hash} {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hG.
   refine WP.alloc (by decide) (by rw [L.sp, mgfFrame_eq]; rw [mgfFrame_eq] at hF; omega_using [hF]) ?_
   refine WP.seq ?_
   obtain asp : (allocated mgfFrame t).sp = mF F := by simp [allocated, L.sp, mF]
-  refine WP.mono (setup_ok L hd h24 h25 E) fun u ⟨K, hsy, hum, L', R5, T, hMF, hMA⟩ => ?_
+  refine WP.mono (setup_ok L hd h24 h25 E hW) fun u ⟨K, hsy, hum, L', R5, T, hMF, hMA⟩ => ?_
   obtain hsu : u.sp = mF F := by rw [K.sp, asp]
   obtain hwu : u.wr = ⟨mF F, 272⟩ :: t.wr := by rw [K.wr]; simp [allocated, L.sp, mF, mgfFrame_eq]
   obtain hru : u.rd = t.rd := by rw [K.rd]; rfl
@@ -545,13 +564,14 @@ end
 /-- What the code needs of the tables at `pH` (of `MdHash`) and `pG` (of
 `Hash`) in the entry state `s`: the table of `MdHash` holds the addresses
 of `H`'s `init`, compression function and digest (`dn`), which the calls of
-`f` reach, and the table of `MdHash` those of `G`'s functions, which the
+`f` reach, and `H`'s digest length, and the table of `MdHash` those of `G`'s functions, which the
 calls of `g` reach, and `G`'s digest length. -/
 structure TabsAt (H : Hash) (dn : String) (f : MdFns) (G : Impl.Pbkdf2.Md.AArch64.Stream)
     (g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns) (pH pG : Addr) (s : State) : Prop where
   h0 : s.mem.readW pH 64 = s.syms H.initN
   h3 : s.mem.readW (pH + BitVec.ofNat 64 24) 64 = s.syms H.compN
   h4 : s.mem.readW (pH + BitVec.ofNat 64 32) 64 = s.syms dn
+  h6 : s.mem.readW (pH + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 H.D
   fi : Finds f.init s.syms (s.syms H.initN) H.initN H.initC
   fc : Finds f.comp s.syms (s.syms H.compN) H.compN H.compC
   fd : Finds f.dig s.syms (s.syms dn) dn (Impl.MdHashTable.AArch64.digest H.P)
@@ -589,7 +609,7 @@ theorem TabsAt.frame {H : Hash} {dn : String} {f : MdFns} {G : Impl.Pbkdf2.Md.AA
   obtain k0 : t.mem.readW pH 64 = s.mem.readW pH 64 := by
     have := kH 0 (by decide); rwa [BitVec.add_zero] at this
   refine ⟨by rw [k0, hsy]; exact h.h0, by rw [kH 24 (by decide), hsy]; exact h.h3,
-    by rw [kH 32 (by decide), hsy]; exact h.h4, by rw [hsy]; exact h.fi, by rw [hsy]; exact h.fc,
+    by rw [kH 32 (by decide), hsy]; exact h.h4, by rw [kH 48 (by decide)]; exact h.h6, by rw [hsy]; exact h.fi, by rw [hsy]; exact h.fc,
     by rw [hsy]; exact h.fd, by rw [hsy]; exact h.gok, by rw [hsy]; exact TabMem.keep h.gm hf hdG,
     by rw [tabG_keep hf hdG (by decide)]; exact h.gD⟩
 

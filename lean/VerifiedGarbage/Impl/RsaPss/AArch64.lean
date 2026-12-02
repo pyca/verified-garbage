@@ -119,6 +119,9 @@ def sMgfT : Nat := 288
 def sIniH : Nat := 296
 def sCmpH : Nat := 312
 def sDigH : Nat := 320
+/-- The digest length `hLen` of the table of `MdHash` (its word 6), in
+`encode` and `checkEncoding`. -/
+def sHl : Nat := 328
 
 /-- The size of the frame. -/
 def frameBytes : Nat := 336
@@ -261,7 +264,7 @@ def mgfOff : Nat := 512
 `DB + dbLen`, `hLen` bytes) and its destination `DB` (`dbLen` bytes). -/
 def mgfArgs : List Instr :=
   [.addSp .x9 0, .addImm .x .x10 .x20 mgfOff, .str .x .x10 .x9 Impl.RsaOaep.AArch64.sScr,
-    .add .x .x10 .x24 .x25, .str .x .x10 .x9 Impl.RsaOaep.AArch64.sSrc, movi .x10 H.D,
+    .add .x .x10 .x24 .x25, .str .x .x10 .x9 Impl.RsaOaep.AArch64.sSrc, .ldrSp .x10 (mgfFrame + sHl),
     .str .x .x10 .x9 Impl.RsaOaep.AArch64.sSrcLen, .str .x .x24 .x9 Impl.RsaOaep.AArch64.sDst,
     .str .x .x25 .x9 Impl.RsaOaep.AArch64.sDstLen]
 
@@ -270,7 +273,7 @@ variable (g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns)
 /-- `DB ⊕= MGF1(H, dbLen)`, with the hash function of the table of `MdHash`
 whose address is in `sMgfT`. -/
 def mgfXor : Prog isa :=
-  .frame (.alloc mgfFrame) (.seq (.block (mgfArgs H))
+  .frame (.alloc mgfFrame) (.seq (.block mgfArgs)
     (Impl.RsaOaep.AArch64.Mgf1.Table.mgfXor Impl.RsaOaep.AArch64.lay (mgfFrame + sMgfT)
       Impl.RsaOaep.AArch64.sTab Impl.RsaOaep.AArch64.sD g)) (.free mgfFrame)
 
@@ -288,8 +291,8 @@ less than the salt's length in `x12` (any 64-bit value: its top bit is
 ORed in, since the borrow of `x9 - x12` is the comparison only below
 `2^63`). -/
 def saltFits : List Instr :=
-  [.subImm .x .x9 .x9 (H.D + 2), .sub .x .x10 .x9 .x12, .lsr .x .x10 .x10 63, .lsr .x .x13 .x12 63,
-    .logic .orr .x .x10 .x10 .x13]
+  [ld .x10 sHl, .sub .x .x9 .x9 .x10, .subImm .x .x9 .x9 2, .sub .x .x10 .x9 .x12, .lsr .x .x10 .x10 63,
+    .lsr .x .x13 .x12 63, .logic .orr .x .x10 .x10 .x13]
 
 /-- `dbLen = emLen - hLen - 1` (from `x9 = emLen - hLen - 2`) and
 `DB = scratch + oEm + lo`. -/
@@ -305,7 +308,7 @@ def clearY : Prog isa :=
 
 /-- The digest `mHash` after the 8 zero bytes of `Y`. -/
 def copyDigest : Prog isa :=
-  .seq (.block [ld .x11 sDig, .addImm .x .x14 .x20 (oY + 8), movi .x12 H.D]) copyLoop
+  .seq (.block [ld .x11 sDig, .addImm .x .x14 .x20 (oY + 8), ld .x12 sHl]) copyLoop
 
 /-- The callee-saved registers saved, `scratch` into `x20`, and `x19`,
 `x21` set. -/
@@ -336,12 +339,14 @@ def signFail : Prog isa :=
 
 /-- The salt after `mHash` in `Y`, if it is not empty. -/
 def copySaltY : Prog isa :=
-  .seq (.block [ld .x11 sSalt, .addImm .x .x14 .x20 (oY + 8 + H.D), ld .x12 sSaltLen])
+  .seq (.block [ld .x11 sSalt, ld .x12 sHl, .addImm .x .x14 .x20 (oY + 8), .add .x .x14 .x14 .x12,
+      ld .x12 sSaltLen])
     (.ite (.zero .x .x12) (.block []) copyLoop)
 
 /-- `ℓ = 8 + hLen + sLen` and `nbm = ⌊(ℓ + L) / B⌋ + 1`. -/
 def signLen : List Instr :=
-  [ld .x9 sSaltLen, .addImm .x .x22 .x9 (8 + H.D)] ++ lastBlk H .x9 ++ ([.addImm .x .x9 .x9 1] : List Instr) ++ st .x9 sNb
+  [ld .x9 sSaltLen, ld .x22 sHl, .add .x .x22 .x9 .x22, .addImm .x .x22 .x22 8] ++ lastBlk H .x9 ++
+    ([.addImm .x .x9 .x9 1] : List Instr) ++ st .x9 sNb
 
 /-- `EM`'s `k` bytes cleared. -/
 def clearEm : Prog isa := .seq (.block [.addImm .x .x14 .x20 oEm, mov .x13 .x23, movi .x15 0]) psLoop
@@ -354,7 +359,7 @@ def putSalt : Prog isa :=
 
 /-- `H` (the digest) at `DB + dbLen`, and `0xbc` at `EM`'s last byte. -/
 def putH : Prog isa :=
-  .seq (.seq (.block [.add .x .x14 .x24 .x25, mov .x11 .x21, movi .x12 H.D]) copyLoop)
+  .seq (.seq (.block [.add .x .x14 .x24 .x25, mov .x11 .x21, ld .x12 sHl]) copyLoop)
     (.block [.addImm .x .x9 .x20 oEm, .add .x .x9 .x9 .x23, .subImm .x .x9 .x9 1, movi .x10 0xbc,
       .strb .x10 .x9 0])
 
@@ -394,8 +399,8 @@ def restoreP : List Instr := .addSp .x16 0 :: (saved.drop 2).map fun (r, d) => .
 
 /-- After the checks: `EM` at `scratch + oEm`. -/
 def signEnc : Prog isa :=
-  seqs [.block dbRegs, clearY, copyDigest H, copySaltY H, .block (signLen H), ctHash f H, clearEm,
-    putSalt, putH H, mgfXor H g, .block clearTop]
+  seqs [.block dbRegs, clearY, copyDigest, copySaltY, .block (signLen H), ctHash f H, clearEm,
+    putSalt, putH, mgfXor g, .block clearTop]
 
 
 /-! ## Verifying
@@ -453,12 +458,13 @@ def posCheck : Prog isa :=
 
 /-- `DB` after `mHash` in `Y`. -/
 def copyDb : Prog isa :=
-  .seq (.block [mov .x11 .x24, .addImm .x .x14 .x20 (oY + 8 + H.D), mov .x12 .x25]) copyLoop
+  .seq (.block [mov .x11 .x24, ld .x12 sHl, .addImm .x .x14 .x20 (oY + 8), .add .x .x14 .x14 .x12, mov .x12 .x25])
+    copyLoop
 
-/-- One pass of the shift: every byte of `DB`'s place in `Y` replaced by the
+/-- One pass of the shift: every byte of `DB`'s place in `Y` (`x13`) replaced by the
 one `d` (`x28`) bytes after it if bit 0 of `a` (`x27`) is set. -/
 def shiftPass : Prog isa :=
-  .seq (.block [.addImm .x .x10 .x20 (oY + 8 + H.D), .add .x .x11 .x10 .x28, .lsr .x .x14 .x27 1,
+  .seq (.block [mov .x10 .x13, .add .x .x11 .x10 .x28, .lsr .x .x14 .x27 1,
       .lsl .x .x14 .x14 1, .sub .x .x14 .x27 .x14, movi .x9 0, .sub .x .x14 .x9 .x14, mov .x12 .x25])
     (.loop (.block [.ldrb .x15 .x10 0, .ldrb .x9 .x11 0, .logic .eor .x .x9 .x9 .x15, .logic .and .x .x9 .x9 .x14,
       .logic .eor .x .x15 .x15 .x9, .strb .x15 .x10 0, .addImm .x .x10 .x10 1, .addImm .x .x11 .x11 1,
@@ -471,18 +477,21 @@ def nextPass : List Instr :=
 /-- `DB`'s place in `Y` shifted left by `pos + 1` bytes, in ten passes; then
 `ℓ = 8 + hLen + dbLen - pos - 1` into `x22`. -/
 def shift : Prog isa :=
-  .seq (.block [ld .x27 sPos, .addImm .x .x27 .x27 1, movi .x28 1, movi .x22 10])
-    (.seq (.loop (.seq (shiftPass H) (.block nextPass)) (.nonzero .x .x22))
-      (.block [ld .x9 sPos, .sub .x .x9 .x25 .x9, .subImm .x .x9 .x9 1, .addImm .x .x22 .x9 (8 + H.D)]))
+  .seq (.block [ld .x27 sPos, .addImm .x .x27 .x27 1, movi .x28 1, movi .x22 10,
+      ld .x13 sHl, .add .x .x13 .x20 .x13, .addImm .x .x13 .x13 (oY + 8)])
+    (.seq (.loop (.seq shiftPass (.block nextPass)) (.nonzero .x .x22))
+      (.block [ld .x9 sPos, .sub .x .x9 .x25 .x9, .subImm .x .x9 .x9 1, ld .x22 sHl, .add .x .x22 .x9 .x22,
+        .addImm .x .x22 .x22 8]))
 
 /-- `nbm = ⌊(8 + hLen + dbLen - 1 + L) / B⌋ + 1`, enough for the longest
 salt. -/
 def verifyNb : List Instr :=
-  ([.addImm .x .x9 .x25 (7 + H.D + H.P.L), .lsr .x .x9 .x9 (lgB H), .addImm .x .x9 .x9 1] : List Instr) ++ st .x9 sNb
+  ([ld .x9 sHl, .add .x .x9 .x25 .x9, .addImm .x .x9 .x9 (7 + H.P.L), .lsr .x .x9 .x9 (lgB H),
+    .addImm .x .x9 .x9 1] : List Instr) ++ st .x9 sNb
 
 /-- `acc` ORed with the digest `⊕ H`, and the result: 1 if `acc = 0`. -/
 def cmpH : Prog isa :=
-  .seq (.block [mov .x11 .x21, .add .x .x10 .x24 .x25, movi .x12 H.D])
+  .seq (.block [mov .x11 .x21, .add .x .x10 .x24 .x25, ld .x12 sHl])
     (.seq (.loop (.block [.ldrb .x9 .x11 0, .ldrb .x15 .x10 0, .logic .eor .x .x9 .x9 .x15,
         .logic .orr .x .x26 .x26 .x9, .addImm .x .x11 .x11 1, .addImm .x .x10 .x10 1, .subImm .x .x12 .x12 1])
         (.nonzero .x .x12))
@@ -493,18 +502,18 @@ namespace FixedSalt
 /-- Copy the publicly specified salt length from the end of DB. The preceding
 checks still accumulate delimiter and actual-length failures. -/
 def copySalt : Prog isa :=
-  .seq (.block [.add .x .x11 .x24 .x25, ld .x12 sSaltLen,
-    .sub .x .x11 .x11 .x12, .addImm .x .x14 .x20 (oY + 8 + H.D)])
+  .seq (.block [ld .x12 sHl, .addImm .x .x14 .x20 (oY + 8), .add .x .x14 .x14 .x12, .add .x .x11 .x24 .x25,
+    ld .x12 sSaltLen, .sub .x .x11 .x11 .x12])
     (.ite (.zero .x .x12) (.block []) copyLoop)
 
 def finish : Prog isa :=
-  seqs [clearY, copyDigest H, copySalt H, .block (signLen H), ctHash f H, cmpH H]
+  seqs [clearY, copyDigest, copySalt, .block (signLen H), ctHash f H, cmpH]
 
 /-- Only the public salt-length mode selects this path. Unknown salt lengths
 retain the oblivious shift and maximum-length hash. -/
 def select : Prog isa :=
   .seq (.block [ld .x9 sAny]) (.ite (.zero .x .x9) (finish f H)
-    (seqs [clearY, copyDigest H, copyDb H, shift H, .block (verifyNb H), ctHash f H, cmpH H]))
+    (seqs [clearY, copyDigest, copyDb, shift, .block (verifyNb H), ctHash f H, cmpH]))
 
 end FixedSalt
 

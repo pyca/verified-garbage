@@ -76,21 +76,29 @@ theorem borrow_or {a b : Nat} (ha : a < 2 ^ 63) (hb : b < 2 ^ 64) :
     have := congrArg (fun y => y.getLsbD 0) h'
     simp at this
 
-theorem saltFits_ok (H : Hash) (hD : H.D + 2 < 4096) {u : State} {F : Addr} (hsp : u.sp = F)
-    (hrS : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 sSaltLen) 8) {a sl : Nat}
+theorem saltFits_ok (H : Hash) {u : State} {F : Addr} (hsp : u.sp = F)
+    (hrS : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 sSaltLen) 8)
+    (hrH : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 sHl) 8) {a sl : Nat}
     (ha : H.D + 2 ≤ a) (ha' : a < 2 ^ 32) (h9 : u.gpr .x9 = BitVec.ofNat 64 a)
+    (hH : u.mem.readW (F + BitVec.ofNat 64 sHl) 64 = BitVec.ofNat 64 H.D)
     (hsl : u.mem.readW (F + BitVec.ofNat 64 sSaltLen) 64 = BitVec.ofNat 64 sl) (hsl' : sl < 2 ^ 64) :
-    WP isa (.block ([ld .x12 sSaltLen] ++ saltFits H)) u fun u' => Only [.x12, .x9, .x10, .x13] u u' ∧
+    WP isa (.block ([ld .x12 sSaltLen] ++ saltFits)) u fun u' => Only [.x12, .x9, .x10, .x13] u u' ∧
       u'.gpr .x9 = BitVec.ofNat 64 (a - (H.D + 2)) ∧ (u'.gpr .x10 != 0) = decide (a - (H.D + 2) < sl) := by
   unfold saltFits ld
   simp only [List.cons_append, List.nil_append]
-  refine wp_ldrSp (by decide) (by rw [hsp]; exact hrS) fun u₁ o₁ e₁ => wp_subImm (by omega_using [hD]) fun u₂ o₂ e₂ =>
+  refine wp_ldrSp (by decide) (by rw [hsp]; exact hrS) fun u₁ o₁ e₁ =>
+    wp_ldrSp (by decide) (by rw [o₁.sp, o₁.rd, o₁.wr, hsp]; exact hrH) fun uh oh eh => wp_sub fun u₀ o₀ e₀ =>
+    wp_subImm (by decide) fun u₂ o₂ e₂ =>
     wp_sub fun u₃ o₃ e₃ => wp_lsr (by decide) fun u₄ o₄ e₄ => wp_lsr (by decide) fun u₅ o₅ e₅ =>
-    wp_orr fun u₆ o₆ e₆ => wp_nil ⟨(o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆))))).mono, ?_, ?_⟩
-  · rw [o₆.get .x9, o₅.get .x9, o₄.get .x9, o₃.get .x9, e₂, o₁.get .x9, h9, Offset.ofNat_sub_ofNat ha]
-  · have h12 : u₁.gpr .x12 = BitVec.ofNat 64 sl := by rw [e₁, hsp, hsl]
-    rw [e₆, o₅.get .x10, e₄, e₃, e₂, o₁.get .x9, h9, Offset.ofNat_sub_ofNat ha, o₂.get .x12, h12, e₅,
-      o₄.get .x12, o₃.get .x12, o₂.get .x12, h12]
+    wp_orr fun u₆ o₆ e₆ =>
+      ?_
+  obtain x9 : u₂.gpr .x9 = BitVec.ofNat 64 (a - (H.D + 2)) := by
+    rw [e₂, e₀, oh.get .x9, o₁.get .x9, h9, eh, o₁.mem, o₁.sp, hsp, hH, Offset.ofNat_sub_ofNat (by omega_using [ha]),
+      Offset.ofNat_sub_ofNat (by omega_using [ha]), Nat.sub_sub]
+  refine wp_nil ⟨(o₁.trans (oh.trans (o₀.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆))))))).mono, ?_, ?_⟩
+  · rw [o₆.get .x9, o₅.get .x9, o₄.get .x9, o₃.get .x9, x9]
+  · have h12 : u₂.gpr .x12 = BitVec.ofNat 64 sl := by rw [o₂.get .x12, o₀.get .x12, oh.get .x12, e₁, hsp, hsl]
+    rw [e₆, o₅.get .x10, e₄, e₃, x9, h12, e₅, o₄.get .x12, o₃.get .x12, h12]
     exact borrow_or (by omega_using [ha']) hsl'
 
 end VG.Proof.RsaPss.AArch64
@@ -116,7 +124,7 @@ namespace VG.Proof.RsaPss.AArch64
 open VG VG.AArch64 VG.Impl.RsaPss.AArch64
 open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_movz wp_subImm wp_lsr wp_lsl wp_orr wp_sub)
-open VG.Proof.RsaPkcs1Sig.AArch64 (wp_mov borrow_ne)
+open VG.Proof.RsaPkcs1Sig.AArch64 (wp_ldrSp wp_mov borrow_ne)
 open VG.Proof.RsaPss.AArch64 (borrow_or)
 
 /-- The mask's bits `j < n`, from `z`. -/
@@ -178,29 +186,41 @@ theorem maskBits_ok {u : State} {F : Addr} (hsp : u.sp = F) (hwC : InRegions u.w
   rw [m₃, o₂.mem, m₁, O₄.mem, e₂, hz]
   rfl
 
-theorem fitH_ok (H : Hash) (hD : H.D + 2 < 4096) {u : State} {k : Nat} (hk : u.gpr .x23 = BitVec.ofNat 64 k)
-    (hk2 : k < 2 ^ 63) :
-    WP isa (.block (fitH H)) u fun u' => Only [.x9, .x10] u u' ∧ u'.gpr .x9 = BitVec.ofNat 64 k ∧
+theorem fitH_ok (H : Hash) (hD : H.D + 2 < 4096) {u : State} {F : Addr} (hsp : u.sp = F)
+    (hrH : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 sHl) 8)
+    (hH : u.mem.readW (F + BitVec.ofNat 64 sHl) 64 = BitVec.ofNat 64 H.D)
+    {k : Nat} (hk : u.gpr .x23 = BitVec.ofNat 64 k) (hk2 : k < 2 ^ 63) :
+    WP isa (.block fitH) u fun u' => Only [.x9, .x10] u u' ∧ u'.gpr .x9 = BitVec.ofNat 64 k ∧
       (u'.gpr .x10 != 0) = decide (k < H.D + 2) := by
-  unfold fitH
-  refine wp_mov fun u₁ o₁ e₁ => wp_subImm (by omega_using [hD]) fun u₂ o₂ e₂ => wp_lsr (by decide) fun u₃ o₃ e₃ =>
-    wp_nil ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x9, o₂.get .x9, e₁, hk], ?_⟩
-  rw [e₃, e₂, e₁, hk]
+  unfold fitH ld
+  refine wp_mov fun u₁ o₁ e₁ => wp_ldrSp (by decide) (by rw [o₁.sp, o₁.rd, o₁.wr, hsp]; exact hrH) fun uh oh eh =>
+    wp_sub fun u₀ o₀ e₀ => wp_subImm (by decide) fun u₂ o₂ e₂ => wp_lsr (by decide) fun u₃ o₃ e₃ =>
+    wp_nil ⟨(o₁.trans (oh.trans (o₀.trans (o₂.trans o₃)))).mono,
+      by rw [o₃.get .x9, o₂.get .x9, o₀.get .x9, oh.get .x9, e₁, hk], ?_⟩
+  rw [e₃, e₂, e₀, oh.get .x9, e₁, hk, eh, o₁.mem, o₁.sp, hsp, hH, BitVec.sub_sub, BitVec.ofNat_add_ofNat]
   exact borrow_ne hk2 (by omega_using [hD])
 
 /-- `saltFits`, with the salt's length in `x12`. -/
-theorem saltFitsR_ok (H : Hash) (hD : H.D + 2 < 4096) {u : State} {a : Nat} (ha : H.D + 2 ≤ a) (ha' : a < 2 ^ 32)
+theorem saltFitsR_ok (H : Hash) {u : State} {F : Addr} (hsp : u.sp = F)
+    (hrH : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 sHl) 8)
+    (hH : u.mem.readW (F + BitVec.ofNat 64 sHl) 64 = BitVec.ofNat 64 H.D)
+    {a : Nat} (ha : H.D + 2 ≤ a) (ha' : a < 2 ^ 32)
     (h9 : u.gpr .x9 = BitVec.ofNat 64 a) {y : BitVec 64} (h12 : u.gpr .x12 = y) :
-    WP isa (.block (saltFits H)) u fun u' => Only [.x9, .x10, .x13] u u' ∧
+    WP isa (.block saltFits) u fun u' => Only [.x9, .x10, .x13] u u' ∧
       u'.gpr .x9 = BitVec.ofNat 64 (a - (H.D + 2)) ∧ (u'.gpr .x10 != 0) = decide (a - (H.D + 2) < y.toNat) := by
-  unfold saltFits
-  refine wp_subImm (by omega_using [hD]) fun u₂ o₂ e₂ => wp_sub fun u₃ o₃ e₃ => wp_lsr (by decide) fun u₄ o₄ e₄ =>
+  unfold saltFits ld
+  refine wp_ldrSp (by decide) (by rw [hsp]; exact hrH) fun uh oh eh => wp_sub fun u₀ o₀ e₀ =>
+    wp_subImm (by decide) fun u₂ o₂ e₂ => wp_sub fun u₃ o₃ e₃ => wp_lsr (by decide) fun u₄ o₄ e₄ =>
     wp_lsr (by decide) fun u₅ o₅ e₅ => wp_orr fun u₆ o₆ e₆ =>
-      wp_nil ⟨(o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆)))).mono, ?_, ?_⟩
-  · rw [o₆.get .x9, o₅.get .x9, o₄.get .x9, o₃.get .x9, e₂, h9, Offset.ofNat_sub_ofNat ha]
-  · have h12' : u₂.gpr .x12 = BitVec.ofNat 64 y.toNat := by rw [o₂.get .x12, h12, BitVec.ofNat_toNat,
-      BitVec.setWidth_eq]
-    rw [e₆, o₅.get .x10, e₄, e₃, e₂, h9, Offset.ofNat_sub_ofNat ha, h12', e₅, o₄.get .x12, o₃.get .x12, h12']
+      ?_
+  obtain x9 : u₂.gpr .x9 = BitVec.ofNat 64 (a - (H.D + 2)) := by
+    rw [e₂, e₀, oh.get .x9, h9, eh, hsp, hH, Offset.ofNat_sub_ofNat (by omega_using [ha]),
+      Offset.ofNat_sub_ofNat (by omega_using [ha]), Nat.sub_sub]
+  refine wp_nil ⟨(oh.trans (o₀.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆)))))).mono, ?_, ?_⟩
+  · rw [o₆.get .x9, o₅.get .x9, o₄.get .x9, o₃.get .x9, x9]
+  · have h12' : u₂.gpr .x12 = BitVec.ofNat 64 y.toNat := by rw [o₂.get .x12, o₀.get .x12, oh.get .x12, h12,
+      BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    rw [e₆, o₅.get .x10, e₄, e₃, x9, h12', e₅, o₄.get .x12, o₃.get .x12, h12']
     exact borrow_or (by omega_using [ha']) y.isLt
 
 end VG.Proof.RsaPss.AArch64

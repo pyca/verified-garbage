@@ -77,6 +77,16 @@ theorem two_step {α : Type} {Φ Ψ : α → State → Prop} {l : List Instr} {c
 theorem pins_nil {α : Type} {Φ : α → State → Prop} (h : ∀ a s₁ s₂, Φ a s₁ → Φ a s₂ → s₁.sp = s₂.sp) : Pins Φ [] :=
   fun a s₁ s₂ h₁ h₂ => ⟨h a s₁ s₂ h₁ h₂, fun _ h => absurd h List.not_mem_nil⟩
 
+/-- The stack pointer, and registers. -/
+def Rg (F : Addr) (l : List (Reg × BitVec 64)) (t : State) : Prop := t.sp = F ∧ ∀ q ∈ l, t.gpr q.1 = q.2
+
+theorem pins_rg {α : Type} {F : α → Addr} {l : α → List (Reg × BitVec 64)} {rs : List Reg}
+    (hr : ∀ a, (l a).map (·.1) = rs) : Pins (fun a t => Rg (F a) (l a) t) rs :=
+  fun a s₁ s₂ h₁ h₂ => ⟨by rw [h₁.1, h₂.1], fun r hm => by
+    rw [← hr a] at hm
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hm
+    rw [h₁.2 q hq, h₂.2 q hq]⟩
+
 /-- A hash function with every size zero and no code: the code that depends
 on a hash function only through its immediates is, without them, that of
 `zH` (`Code.eraseOff`), which the taint analysis evaluates. -/
@@ -627,6 +637,7 @@ structure MS (G : Impl.Pbkdf2.Md.AArch64.Stream) (g : Impl.RsaOaep.AArch64.Mgf1.
   x24 : t.gpr .x24 = off a.S a.e
   x25 : t.gpr .x25 = BitVec.ofNat 64 a.db
   env : Env G g t a.F a.S a.p
+  wh : t.mem.readW (off a.F sHl) 64 = BitVec.ofNat 64 D
   ai : t.syms G.initN = a.ai
   au : t.syms G.updN = a.au
   af : t.syms G.finN = a.af
@@ -635,12 +646,8 @@ section
 variable {G : Impl.Pbkdf2.Md.AArch64.Stream} (hG : VG.Proof.Pbkdf2.Md.AArch64.Calls.StreamOK G)
   {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns}
 
-/-- A hash function with no sizes, for the taint analysis of MGF1's
-arguments without their immediates. -/
-def zH' : Hash := ⟨⟨0, 0, 0, 0, [], []⟩, 0, 0, "", .block [], "", .block [], "", .block [], "", .block [], "", "", "", ""⟩
-
 include hG in
-theorem mgfXor_ct {H : Hash} : RelCT isa (Two (MS G g H.D)) (mgfXor H g) fun _ _ => True := by
+theorem mgfXor_ct {H : Hash} : RelCT isa (Two (MS G g H.D)) (mgfXor g) fun _ _ => True := by
   unfold mgfXor
   refine RelCT.alloc (R := fun _ _ => True) ((RelCT.exists_ (P := fun a σ₁ σ₂ =>
       (∃ s, MS G g H.D a s ∧ σ₁ = allocated mgfFrame s) ∧ ∃ t, MS G g H.D a t ∧ σ₂ = allocated mgfFrame t)
@@ -658,9 +665,7 @@ theorem mgfXor_ct {H : Hash} : RelCT isa (Two (MS G g H.D)) (mgfXor H g) fun _ _
     Proof.RsaOaep.AArch64.Table.Tab G g (mF a.F) (off a.S mgfOff) a.p (mgfFrame + sMgfT) u ∧
     Proof.RsaOaep.AArch64.MArgs (argsW s (mF a.F) H.D) (off a.S mgfOff) (a.e + a.db - mgfOff) H.D (a.e - mgfOff) a.db
   refine RelCT.seq (((RelCT.taint (A := taint) (Taint.ofRegs [.x20, .x24, .x25]) (fun s₁ s₂ hp => ?_)
-      (c := .block (mgfArgs H))
-      (Taint.isSome_check_of_eraseOff (c := .block (mgfArgs H)) (c' := Code.eraseOff (.block (mgfArgs zH')))
-        (τ := Taint.ofRegs [.x20, .x24, .x25]) rfl (by taint_decide))).wpDep
+      (c := .block mgfArgs) (by taint_decide)).wpDep
       (F := F) fun s₁ s₂ hp => ?_).mono (fun _ _ h => h) fun _ _ h => h.2) ?_
   · obtain ⟨⟨s, h₁, rfl⟩, t, h₂, rfl⟩ := hp
     refine ⟨by simp only [allocated, h₁.L.sp, h₂.L.sp], fun r hr => ?_⟩
@@ -671,8 +676,8 @@ theorem mgfXor_ct {H : Hash} : RelCT isa (Two (MS G g H.D)) (mgfXor H g) fun _ _
     · rw [h₁.x24, h₂.x24]
     · rw [h₁.x25, h₂.x25]
   · obtain ⟨⟨s, h₁, rfl⟩, t, h₂, rfl⟩ := hp
-    exact ⟨WP.mono (setup_ok h₁.L h₁.hd h₁.x24 h₁.x25 h₁.env) fun u ⟨_, sy, _, L, R, T, _, A⟩ => ⟨s, h₁, rfl, sy, L, R, T, A⟩,
-      WP.mono (setup_ok h₂.L h₂.hd h₂.x24 h₂.x25 h₂.env) fun u ⟨_, sy, _, L, R, T, _, A⟩ => ⟨t, h₂, rfl, sy, L, R, T, A⟩⟩
+    exact ⟨WP.mono (setup_ok h₁.L h₁.hd h₁.x24 h₁.x25 h₁.env h₁.wh) fun u ⟨_, sy, _, L, R, T, _, A⟩ => ⟨s, h₁, rfl, sy, L, R, T, A⟩,
+      WP.mono (setup_ok h₂.L h₂.hd h₂.x24 h₂.x25 h₂.env h₂.wh) fun u ⟨_, sy, _, L, R, T, _, A⟩ => ⟨t, h₂, rfl, sy, L, R, T, A⟩⟩
   refine (Proof.RsaOaep.AArch64.Table.mgfXorT_tr hG (F := mF a.F) (S := off a.S mgfOff) (p := a.p) (ai := a.ai)
     (au := a.au) (af := a.af) (sArg := mgfFrame + sMgfT) (by decide) hf
     (X := fun W u => Proof.RsaOaep.AArch64.MArgs W (off a.S mgfOff) (a.e + a.db - mgfOff) H.D (a.e - mgfOff) a.db ∧

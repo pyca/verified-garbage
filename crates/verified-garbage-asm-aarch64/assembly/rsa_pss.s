@@ -78,10 +78,10 @@ vg_rsa_pss_sign_precomputed:
 	cbz x9, 212f
 	sub x9, x27, #6
 	cbz x9, 214f
-	bl {vg_rsa_pss_sha512_256_encode}
+	bl {vg_rsa_pss_sha512_encode}
 	b 215f
 214:
-	bl {vg_rsa_pss_sha512_224_encode}
+	bl {vg_rsa_pss_sha512_encode}
 215:
 	b 213f
 212:
@@ -89,7 +89,7 @@ vg_rsa_pss_sign_precomputed:
 213:
 	b 211f
 210:
-	bl {vg_rsa_pss_sha384_encode}
+	bl {vg_rsa_pss_sha512_encode}
 211:
 	b 29f
 28:
@@ -97,7 +97,7 @@ vg_rsa_pss_sign_precomputed:
 29:
 	b 27f
 26:
-	bl {vg_rsa_pss_sha224_encode}
+	bl {vg_rsa_pss_sha256_encode}
 27:
 	b 25f
 24:
@@ -309,10 +309,10 @@ vg_rsa_pss_verify_precomputed:
 	cbz x9, 212f
 	sub x9, x27, #6
 	cbz x9, 214f
-	bl {vg_rsa_pss_sha512_256_check_encoding}
+	bl {vg_rsa_pss_sha512_check_encoding}
 	b 215f
 214:
-	bl {vg_rsa_pss_sha512_224_check_encoding}
+	bl {vg_rsa_pss_sha512_check_encoding}
 215:
 	b 213f
 212:
@@ -320,7 +320,7 @@ vg_rsa_pss_verify_precomputed:
 213:
 	b 211f
 210:
-	bl {vg_rsa_pss_sha384_check_encoding}
+	bl {vg_rsa_pss_sha512_check_encoding}
 211:
 	b 29f
 28:
@@ -328,7 +328,7 @@ vg_rsa_pss_verify_precomputed:
 29:
 	b 27f
 26:
-	bl {vg_rsa_pss_sha224_check_encoding}
+	bl {vg_rsa_pss_sha256_check_encoding}
 27:
 	b 25f
 24:

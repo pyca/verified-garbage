@@ -76,15 +76,22 @@ vg_rsa_pss_md5_encode:
 	ldr x10, [x9, #32]
 	add x16, sp, #0
 	str x10, [x16, #320]
+	ldr x10, [x9, #48]
+	add x16, sp, #0
+	str x10, [x16, #328]
 	ldr x9, [sp, #344]
 	add x16, sp, #0
 	str x9, [x16, #288]
 	add x9, x23, #0
-	sub x10, x9, #18
+	ldr x10, [sp, #328]
+	sub x10, x9, x10
+	sub x10, x10, #2
 	lsr x10, x10, #63
 	cbnz x10, 20f
 	ldr x12, [sp, #232]
-	sub x9, x9, #18
+	ldr x10, [sp, #328]
+	sub x9, x9, x10
+	sub x9, x9, #2
 	sub x10, x9, x12
 	lsr x10, x10, #63
 	lsr x13, x12, #63
@@ -104,7 +111,7 @@ vg_rsa_pss_md5_encode:
 	cbnz x12, 24b
 	ldr x11, [sp, #208]
 	add x14, x20, #3592
-	movz x12, #16, lsl #0
+	ldr x12, [sp, #328]
 25:
 	ldrb w15, [x11, #0]
 	strb w15, [x14, #0]
@@ -113,7 +120,9 @@ vg_rsa_pss_md5_encode:
 	sub x12, x12, #1
 	cbnz x12, 25b
 	ldr x11, [sp, #224]
-	add x14, x20, #3608
+	ldr x12, [sp, #328]
+	add x14, x20, #3592
+	add x14, x14, x12
 	ldr x12, [sp, #232]
 	cbz x12, 26f
 27:
@@ -125,7 +134,9 @@ vg_rsa_pss_md5_encode:
 	cbnz x12, 27b
 26:
 	ldr x9, [sp, #232]
-	add x22, x9, #24
+	ldr x22, [sp, #328]
+	add x22, x9, x22
+	add x22, x22, #8
 	add x9, x22, #8
 	lsr x9, x9, #6
 	add x9, x9, #1
@@ -250,7 +261,7 @@ vg_rsa_pss_md5_encode:
 214:
 	add x14, x24, x25
 	add x11, x21, #0
-	movz x12, #16, lsl #0
+	ldr x12, [sp, #328]
 216:
 	ldrb w15, [x11, #0]
 	strb w15, [x14, #0]
@@ -269,7 +280,7 @@ vg_rsa_pss_md5_encode:
 	str x10, [x9, #96]
 	add x10, x24, x25
 	str x10, [x9, #104]
-	movz x10, #16, lsl #0
+	ldr x10, [sp, #600]
 	str x10, [x9, #112]
 	str x24, [x9, #120]
 	str x25, [x9, #128]
