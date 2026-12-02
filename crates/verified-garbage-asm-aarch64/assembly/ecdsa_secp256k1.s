@@ -1548,6 +1548,7 @@ vg_ecdsa_secp256k1_verify:
 	movz x17, #0, lsl #0
 	movi v28.2d, #0
 	movi v29.2d, #0
+	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #80

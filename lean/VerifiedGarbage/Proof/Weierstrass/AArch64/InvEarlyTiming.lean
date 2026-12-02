@@ -204,7 +204,7 @@ theorem invAllocated_batchInline_ok {base : Addr} {size m : Nat} (hsize : 8192�
       t.gpr .x19=BitVec.ofNat 64 (j-1) ∧
       KeepRegs invAllocatedRegs s t ∧ Unch base invAllocatedBatchW s.mem t.mem := by
   have hb0 := batch_ok hL hs hM hI hd hf1 hf hg ha hb hj hj' h19
-  have hw := words_ok hL hs hI hd hf1 hj hj' h19
+  have hw := words_ok pwords_divOk hL hs hI hd hf1 hj hj' h19
   rw [InvCfg.batch] at hb0
   rw [VG.Impl.Ecdsa.Verify.AArch64.P256Allocated.inverseBatchInline]
   refine WP.seq (WP.mono (wp_both (WP.seq_iff.mp hb0) hw) fun a ⟨qa,wa⟩ => ?_)

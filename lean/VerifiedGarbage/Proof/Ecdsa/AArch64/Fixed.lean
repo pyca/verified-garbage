@@ -434,7 +434,7 @@ theorem keepLr_ok (s : State) :
 caller's state `s₀`: the working space, and the memory unchanged. -/
 def invK (c : Cfg) (base : Addr) (mem : Mem) (R : Mem → Mem → Prop) : Contract isa where
   pre t := Scr t base size ∧ t.mem = mem
-  post t t' := KeepRegs (invClob c) t t' ∧ Unch base (chainWc c) t.mem t'.mem ∧ t'.v = t.v ∧
+  post t t' := KeepRegs (invClob c) t t' ∧ Unch base (chainWc c) t.mem t'.mem ∧ t'.v .v29 = t.v .v29 ∧
     R t.mem t'.mem
   pub _ _ := True
 
@@ -445,12 +445,19 @@ theorem invCall_ok {name : String} {body : Prog isa} {s : State} {base : Addr}
     (hfn : ∀ t, Scr t base size → t.mem = s.mem → WP isa (c.invFn body) t fun t' =>
       KeepRegs (invClob c) t t' ∧ Unch base (chainWc c) t.mem t'.mem ∧ R t.mem t'.mem)
     (hpres : ∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept)
-    (hv : (c.invFn body).allInstrs (fun i => (vdstOf i).isNone) = true)
+    (hv : (c.invFn body).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true)
     (hnf : (c.invFn body).noFrames = true) :
     WP isa (Cfg.invCall name (c.invFn body)) s fun s' => KeepRegs (powClob c.n) s s' ∧
       Unch base (chainWc c) s.mem s'.mem ∧ R s.mem s'.mem := by
-  have hnv : ∀ (r : VReg), ∀ i ∈ instrs (c.invFn body), vclobbers i r = false := by
-    exact fun r i hi => vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hv) i hi) r
+  have checked : ∀ i ∈ instrs (c.invFn body), (!vclobbers i .v29) = true ∧ keepsV i = true := by
+    rw [Code.allInstrs_eq] at hv
+    intro i hi
+    exact Bool.and_eq_true_iff.mp (List.all_eq_true.mp hv i hi)
+  have hnv : ∀ i ∈ instrs (c.invFn body), vclobbers i .v29 = false := fun i hi => by
+    simpa using (checked i hi).1
+  have hkp : (c.invFn body).allInstrs keepsV = true := by
+    rw [Code.allInstrs_eq]
+    exact List.all_eq_true.mpr fun i hi => (checked i hi).2
   rw [Cfg.invCall]
   refine WP.seq (WP.mono (keepLr_ok s) fun s₁ ⟨k₁, m₁, l₁⟩ => ?_)
   have hs₁ := hs.of_keepRegs k₁ (by decide)
@@ -461,10 +468,7 @@ theorem invCall_ok {name : String} {body : Prog isa} {s : State} {base : Addr}
     (fun t ⟨ht, hm⟩ => by
       obtain ⟨tr, t', he, K, U, Rr⟩ := hfn t ht hm
       exact ⟨tr, t', he, ⟨fun r hr => K.gpr r fun h => (List.mem_filter.mp h).elim fun h₁ h₂ =>
-          (hpres r hr).elim (· h₁) (by simpa using h₂), K.sp, Exec.preservedV he (by
-        rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => by
-          exact keepsV_of_none (Option.isNone_iff_eq_none.mp
-            (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hv) i hi)))⟩, K, U, funext fun r => Exec.vec (hnv r) he, Rr⟩)
+          (hpres r hr).elim (· h₁) (by simpa using h₂), K.sp, Exec.preservedV he hkp⟩, K, U, Exec.vec hnv he, Rr⟩)
     (rd := []) (wr := [⟨base, size⟩]) ⟨⟨by
         rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs₁.x0], by simp,
         hs.nowrap, hs.enc⟩, by rw [State.withRegions_mem, State.callEntry_mem, m₁]⟩
@@ -472,7 +476,7 @@ theorem invCall_ok {name : String} {body : Prog isa} {s : State} {base : Addr}
   intro s₂ r₂ w₂ p₂ _ _ _ _ ⟨K, U, V, Rr⟩
   simp only [State.withRegions_mem, State.callEntry_mem] at U Rr
   rw [m₁] at U Rr
-  have V' : s₂.v = s₁.v := V
+  have V' : s₂.v .v29 = s₁.v .v29 := V
   refine WP.mono (Mont.lr_ok s₂) fun s₃ ⟨l₃, k₃⟩ => ?_
   refine ⟨⟨fun r hr => ?_, by rw [k₃.rd, r₂, k₁.rd], by rw [k₃.wr, w₂, k₁.wr], by rw [k₃.sp, p₂, k₁.sp]⟩,
     by rw [k₃.mem]; exact U, by rw [k₃.mem]; exact Rr⟩
@@ -558,7 +562,7 @@ theorem invArgs_ok (hc : BaseCfgOk c) {M : Mod} {m : Nat}
 theorem invShared_ok (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} {m b jm : Nat} [NeZero m]
     (hS : InvSound m) (hOk : InvOk (c.invS M m) m) (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * c.n)))
     (hn : M.n = c.n) (hmo : M.mo = c.sl jm) (hjm : jm < 45) (hjT : jm ≠ TMP) (hb45 : b < 45) (hbT : b ≠ TMP)
-    (hv : (c.invFn (InvCfg.inv (c.invS M m))).allInstrs (fun i => (vdstOf i).isNone) = true)
+    (hv : (c.invFn (InvCfg.inv (c.invS M m))).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true)
     (hnf : (c.invFn (InvCfg.inv (c.invS M m))).noFrames = true) {s : State} {base : Addr}
     (hs : Scr s base size) (hM : ModOkA { M with tmp := c.invTmp } size m s.mem base)
     (hB : wordsVal s.mem base (c.sl b) c.n < m) :

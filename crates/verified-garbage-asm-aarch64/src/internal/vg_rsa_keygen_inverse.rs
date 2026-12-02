@@ -158,6 +158,6 @@ cbnz x15, 213b
 .inst 0x4e083e61,0x4e183e62,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0xd65f03c0
 .p2align 6",
-        vg_divsteps59 = sym crate::rsa::vg_divsteps59::vg_divsteps59,
+        vg_divsteps59 = sym crate::ec_brainpoolp224r1::vg_divsteps59::vg_divsteps59,
     )
 }
