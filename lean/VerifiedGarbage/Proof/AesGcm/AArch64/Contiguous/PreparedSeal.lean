@@ -398,7 +398,7 @@ open VG.Proof.Gcm.AArch64.Pmull (MulKey)
 open VG.Proof.Gcm.AArch64.Stitch (Gh8Ok)
 
 abbrev finalPart : Prog isa :=
-  .seq finishProgram (.seq (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Contiguous.Tag.finish) (.block restore))
+  .seq finishProgram (.seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCall (.block restore))
 
 abbrev recordWrites (wn : Nat) (W O Tg : Addr) (n : Nat) : List Region := [workR wn W,⟨O,n⟩,⟨Tg,16⟩]
 
@@ -423,7 +423,7 @@ private theorem finishThen_ok {wn R n : Nat} {transform : Prog isa} {Ctx W D O P
     (ha : aad.length < 2^64) (sv : SavedAt s.mem W o) (sp : s.sp = o.sp)
     (tag : Covers [⟨Tg,16⟩] s.wr) (x28 : s.gpr .x28 = Tg)
     (tw : (⟨Tg,16⟩ : Region).Disjoint (workR wn W)) (ot : (⟨O,n⟩ : Region).Disjoint ⟨Tg,16⟩) :
-    WP isa (.seq transform (.seq (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Contiguous.Tag.finish) (.block restore))) t fun z => GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
+    WP isa (.seq transform (.seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCall (.block restore))) t fun z => GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
       Spec.Gcm.encryptWith (ciphOf s.mem Ctx R) (ctxH s.mem Ctx) 16 nonce (bytesAt s.mem D n) aad =
         (bytesAt z.mem O n,bytesAt z.mem Tg 16) := by
   have lim := L.hWn
@@ -492,7 +492,7 @@ theorem prefix_finish_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s t o : State} 
     (tag : Covers [⟨Tg,16⟩] s.wr) (x28 : s.gpr .x28 = Tg)
     (tw : (⟨Tg,16⟩ : Region).Disjoint (workR wn W)) (ot : (⟨O,n⟩ : Region).Disjoint ⟨Tg,16⟩) :
     WP isa (.seq (.block (Impl.AesGcm.AArch64.Fast.hReload ++ Impl.Gcm.AArch64.Pmull.loadRev Impl.Gcm.AArch64.Pmull.Y .x20 16))
-      (.seq (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Contiguous.Tag.finish) (.block restore))) t fun z =>
+      (.seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCall (.block restore))) t fun z =>
       GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
       Spec.Gcm.encryptWith (ciphOf s.mem Ctx R) (ctxH s.mem Ctx) 16 nonce (bytesAt s.mem D n) aad =
         (bytesAt z.mem O n,bytesAt z.mem Tg 16) := by
@@ -513,7 +513,7 @@ theorem prefix_finish_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s t o : State} 
   exact ⟨hy,hk,env,regs.others _ (by decide),(regs.others _ (by decide)).trans h.x26,
     regs.others _ (by decide),regs.mem ▸ Frame.refl _ _⟩
 
-abbrev tagReturn : Prog isa := .seq (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Contiguous.Tag.finish) (.block restore)
+abbrev tagReturn : Prog isa := .seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCall (.block restore)
 
 abbrev afterFront (c : Callees) (gh : Fn) (forward : Bool) : Prog isa :=
   .seq (batches forward) (.seq (finishPayload c gh) tagReturn)

@@ -66,7 +66,7 @@ def finishPayload (c : Callees) (gh : Fn) : Prog isa :=
 def preparedBody (c : Callees) (gh : Fn) (forward : Bool) : Prog isa :=
   .seq (.block preparedArgs) <| .seq cachedFront <|
   .seq (batches forward) <| .seq (finishPayload c gh) <|
-  .seq (VG.Impl.Gcm.AArch64.Stitch.byRounds Tag.finish) (.block restore)
+  .seq Tag.finishCall (.block restore)
 
 def preparedFrame (v : Calls) (gh : Fn) : Prog isa :=
   Impl.StackScratch.AArch64.withStackArgScratch (v.pwWn+32) 3 (preparedBody v.callees gh (!v.stitch))

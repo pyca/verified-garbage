@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Gcm.AArch64.Stitch
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fast
 public import VerifiedGarbage.Impl.Weave
 
@@ -35,5 +36,9 @@ def lengths : List Instr := lengthInput ++
 def finish (nr : Nat) : Prog isa := .block <|
   VG.Impl.Weave.weaveG ((mask nr).map List.singleton) (lengths.map List.singleton) ++
     [.vop (.logic .eor Y Y .v28), .strq Y .x28 0]
+
+/-- `finish` for the number of rounds, a function of its own. -/
+def finishCall : Prog isa :=
+  .call "vg_aes_gcm_contiguous_tag_aes" (VG.Impl.Gcm.AArch64.Stitch.byRounds finish)
 
 end VG.Impl.AesGcm.AArch64.Contiguous.Tag

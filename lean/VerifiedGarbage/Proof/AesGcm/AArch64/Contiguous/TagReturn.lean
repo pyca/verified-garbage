@@ -2,6 +2,8 @@ module
 
 -- separate module: The tag byte representation and ABI restoration are checked separately from the message encryption proof.
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Finish
 import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.ShortSeal
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.TagFinish
@@ -50,6 +52,10 @@ open VG.Spec.Aes (bytesAt)
 open VG.Proof.Gcm.AArch64.Stitch (sch kp)
 open VG.Impl.AesGcm.AArch64.Contiguous.Tag (finish)
 
+theorem return_inl : (Code.seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCall (.block restore) : Prog isa).inl.nrm =
+    (Code.seq (Impl.Gcm.AArch64.Stitch.byRounds finish) (.block restore) : Prog isa).nrm := by kernel_rfl
+theorem return_okM : Dirty.okM (.seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCall (.block restore)) = true := by kernel_rfl
+
 theorem return_ok {wn R n al : Nat} {Ctx St W Tg : Addr} {s o : State} {H y : Block}
     (law : MulKey) (env : Env wn Ctx St W o.sp s) (hk : Fast.HKey H s) (hy : s.v Y = ext8 y y)
     (rounds : R = 10 ∨ R = 12 ∨ R = 14) (r22 : s.gpr .x22 = BitVec.ofNat 64 R)
@@ -58,10 +64,15 @@ theorem return_ok {wn R n al : Nat} {Ctx St W Tg : Addr} {s o : State} {H y : Bl
     (save : SavedAt s.mem W o) (tag : Covers [⟨Tg,16⟩] s.wr) (dest : s.gpr .x28 = Tg)
     (dis : (⟨Tg,16⟩ : Region).Disjoint (workR wn W)) :
     let z := Spec.Gcm.mul (y ^^^ ofBytes (Proof.Gcm.lensBlock al n)) H
-    WP isa (.seq (Impl.Gcm.AArch64.Stitch.byRounds finish) (.block restore)) s fun t =>
+    WP isa (.seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCall (.block restore)) s fun t =>
       bytesAt t.mem Tg 16 = toBytes (z ^^^ ciphOf s.mem Ctx R (blockAt s.mem St)) ∧
       GprAbi o t ∧ Frame [⟨Tg,16⟩] s.mem t.mem := by
   dsimp only
+  refine (WP.of_inlM (Q := fun t => bytesAt t.mem Tg 16 =
+        toBytes (Spec.Gcm.mul (y ^^^ ofBytes (Proof.Gcm.lensBlock al n)) H ^^^ ciphOf s.mem Ctx R (blockAt s.mem St)) ∧
+      GprAbi o t ∧ Frame [⟨Tg,16⟩] s.mem t.mem) return_inl return_okM ?_).mono fun r ⟨t,⟨hb,abi,hf⟩,e⟩ =>
+    ⟨e.mem ▸ hb,⟨fun q hq => (e.gpr q ((by decide : ∀ q ∈ preserved, q ≠ .x16) q hq)
+      ((by decide : ∀ q ∈ preserved, q ≠ .x17) q hq)).trans (abi.1 q hq),e.sp.trans abi.2⟩,e.mem ▸ hf⟩
   refine WP.seq (Stitch.byRoundsG_ok rounds r22 ?_)
   intro a regs mem vec sp rd wr
   have keep (r : Reg) (h : r ∈ [Reg.x19,.x20,.x21]) : a.gpr r = s.gpr r := by
