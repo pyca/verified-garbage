@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
+import VerifiedGarbage.Proof.Ed25519.WholeLocal
+import VerifiedGarbage.Proof.Framework.AArch64.SideFill
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
@@ -1220,7 +1223,7 @@ def satStateE : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_preE {s : State} (hsp : 352 ≤ s.sp.toNat)
+theorem spec_preE {W : Nat} (hW : W = 352 ∨ W = 384) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x1, 64⟩, ⟨s.gpr .x2, 32⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
       ⟨s.syms combSym, 8 * combWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x0, 64⟩, ⟨s.gpr .x5, 8192⟩])
@@ -1228,7 +1231,7 @@ theorem spec_preE {s : State} (hsp : 352 ≤ s.sp.toNat)
       s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * i)) 64 = combWords.getD i 0)
     (hfit : (s.syms combSym).toNat + 8 * combWords.length ≤ 2 ^ 64)
     (hdw : ∀ r ∈ s.wr, Region.Disjoint ⟨s.syms combSym, 8 * combWords.length⟩ r)
-    (hds : Region.Disjoint ⟨s.syms combSym, 8 * combWords.length⟩ ⟨s.sp - 352#64, 352⟩)
+    (hds : Region.Disjoint ⟨s.syms combSym, 8 * combWords.length⟩ ⟨s.sp - BitVec.ofNat 64 W, W⟩)
     (hal : (s.syms combSym).toNat % 64 = 0)
     (hrest : (⟨s.gpr .x0, 64⟩ : Region).Disjoint ⟨s.gpr .x1, 64⟩ ∧
       (⟨s.gpr .x0, 64⟩ : Region).Disjoint ⟨s.gpr .x2, 32⟩ ∧
@@ -1237,40 +1240,48 @@ theorem spec_preE {s : State} (hsp : 352 ≤ s.sp.toNat)
       (⟨s.gpr .x1, 64⟩ : Region).Disjoint ⟨s.gpr .x5, 8192⟩ ∧
       (⟨s.gpr .x2, 32⟩ : Region).Disjoint ⟨s.gpr .x5, 8192⟩ ∧
       (⟨s.gpr .x3, (s.gpr .x4).toNat⟩ : Region).Disjoint ⟨s.gpr .x5, 8192⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x0, 64⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x1, 64⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x2, 32⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x5, 8192⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x0, 64⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x1, 64⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x2, 32⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x5, 8192⟩ ∧
       (s.gpr .x0).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + 64 ≤ 2 ^ 64 ∧
       (s.gpr .x2).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64 ∧
       (s.gpr .x5).toNat + 8192 ≤ 2 ^ 64)
     (hk : ∃ seed : List Byte, seed.length = 32 ∧
       Spec.Ed25519.bytesAt s.mem (s.gpr .x1) 64 = Spec.Sha512.sha512 seed ∧
       Spec.Ed25519.bytesAt s.mem (s.gpr .x2) 32 = Spec.Ed25519.publicKey seed) :
-    (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) 352).pre s := by
-  sig_pre [Spec.Ed25519.signExpandedContract, Spec.Ed25519.signExpandedSig,
-    Spec.Ed25519.scratchWords, AArch64.abi, AArch64.argRegs,
-    combConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17⟩ := hrest
-  exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
-    r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, hk⟩
+    (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) W).pre s := by
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Ed25519.signExpandedContract, Spec.Ed25519.signExpandedSig,
+      Spec.Ed25519.scratchWords, AArch64.abi, AArch64.argRegs,
+      combConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
+    obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17⟩ := hrest
+    exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
+      r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, hk⟩
 
-theorem satE : ∃ s, (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) 352).pre s := by
+theorem satE_of {W : Nat} (hW : W = 352 ∨ W = 384) : ∃ s, (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) W).pre s := by
   have hl := combWords_length
-  refine ⟨satStateE, spec_preE (by decide) (by rw [hl]; rfl) rfl satMemTE_held (by rw [hl]; decide) ?_
-    (by rw [hl]; exact Region.disjoint_of_sep (by decide)) (by decide) ?_ ⟨satSeed, satSeed_length, ?_, ?_⟩⟩
+  refine ⟨satStateE, spec_preE hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMemTE_held (by rw [hl]; decide) ?_
+    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_ ⟨satSeed, satSeed_length, ?_, ?_⟩⟩
   · rw [hl]
     simp only [satStateE, List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals first | exact Region.disjoint_of_sep (by decide) | decide
+    all_goals first
+      | exact Region.disjoint_of_sep (by decide)
+      | decide
+      | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
   · change Spec.Ed25519.bytesAt satMemTE 0x2000 64 = _
     rw [satMemTE_bytes (by decide), sat_digest]
     rfl
   · change Spec.Ed25519.bytesAt satMemTE 0x3000 32 = _
     rw [satMemTE_bytes (by decide), sat_keyE]
     rfl
+
+theorem satE : ∃ s, (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) 352).pre s :=
+  satE_of (.inl rfl)
 
 theorem signE_implies : signLocalE.Implies
     (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) 352) where
@@ -1311,7 +1322,7 @@ theorem signExpanded_verified [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whol
 `vg_ed25519_sign_expanded` over `v` with its cleanup (`Impl.Ed25519.AArch64.SignCached.Fn.signExpanded`): it meets its contract in
 constant time and returns without secret residue (`VerifiedScrubbed`), which
 is what its registration binds. What the cleanup needs of the code
-(`Scrub.scrubSide`) is proved of the function's own instructions here,
+is proved of the function's own instructions here,
 once, with code that does nothing in the place of the compression function,
 and of each compression function where it is defined (`Compress.scrub`). -/
 
@@ -1323,7 +1334,7 @@ private theorem signExpanded_all {p : Instr → Bool} (c : Prog isa) (sfx : Stri
   simp only [h0, hc, and_self]
 
 open VG.AArch64.Scrub in
-private theorem signExpanded_own : calleeSide (Impl.Ed25519.AArch64.SignCached.codeExpanded (.block []) "") Impl.Ed25519.AArch64.SignCached.Fn.signExpandedOwn = true := by
+private theorem signExpanded_own : sideAll (fun i => !i.writesDit) (Impl.Ed25519.AArch64.SignCached.codeExpanded (.block []) "") = true := by
   kernel_rfl
 
 private theorem signExpanded_depth (v : Whole.Backend) : 16 * (Impl.Ed25519.AArch64.SignCached.codeExpanded v.code v.suffix).aarch64Depth ≤ 352 := by
@@ -1332,16 +1343,63 @@ private theorem signExpanded_depth (v : Whole.Backend) : 16 * (Impl.Ed25519.AArc
 
 open VG.AArch64.Scrub in
 theorem signExpanded_side (v : Whole.Backend) :
-    scrubSide (Impl.Ed25519.AArch64.SignCached.codeExpanded v.code v.suffix) 352 0 (Impl.Ed25519.AArch64.SignCached.Fn.signExpandedOwn.union v.clear) [] = true :=
-  scrubSide_union (by decide) (signExpanded_depth v) (by decide)
-    (signExpanded_all v.code v.suffix (sideAll_union_left signExpanded_own) (sideAll_union_right v.scrub)) (by decide)
+    sideAll (fun i => !i.writesDit) (Impl.Ed25519.AArch64.SignCached.codeExpanded v.code v.suffix) = true :=
+  signExpanded_all v.code v.suffix signExpanded_own (sideAll_noDit_of_calleeSide v.scrub)
+
+open VG.Proof.Sha3.AArch64 (Via) in
+private theorem via_as {sfx : String} (k : Nat) {args : List Instr} {n : String} {b : Prog isa}
+    (h : (Impl.Ed25519.AArch64.Whole.addrs sfx)[k]? = some n) :
+    Via (Impl.Ed25519.AArch64.Whole.addrs sfx) 336 (Impl.Ed25519.AArch64.Whole.callWith args n b) (Impl.Ed25519.AArch64.Whole.callWith args n b true (Impl.Ed25519.AArch64.Whole.addrAt k)) :=
+  .seq .refl (.byAddr h)
+
+open VG.Proof.Sha3.AArch64 (Via) in
+/-- The code as emitted, with its calls by addresses. -/
+private theorem signExpanded_via (c : Prog isa) (sfx : String) :
+    Via (Impl.Ed25519.AArch64.Whole.addrs sfx) 0 (Impl.Ed25519.AArch64.SignCached.codeExpanded c sfx) (Impl.Ed25519.AArch64.SignCached.codeExpanded c sfx true) :=
+  .frame (.frame (.seq .refl (.seq .refl (.seq
+    (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl)))) .refl)
+    (.seq (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl) .refl)))))
 
 /-- `vg_ed25519_sign_expanded` over `v` as emitted, cleanup included. -/
 theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) :
-    VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.SignCached.Fn.signExpanded v.impl) (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts combConsts) 352) 0 :=
-  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ed25519.signExpandedApi)
-    { suffix := v.suffix
-      code := Impl.Ed25519.AArch64.SignCached.codeExpanded v.code v.suffix
-      verified := signExpanded_verified v } _ Proof.Ed25519.AArch64.Scrub.signExpandedOk (signExpanded_side v)
+    VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.SignCached.Fn.signExpanded v.impl)
+      (Spec.Ed25519.signExpandedContract ((AArch64.abi.withConsts combConsts).withFns (Impl.Ed25519.AArch64.Whole.addrs v.suffix)) 384) 0 :=
+  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed25519.signExpandedSig) (stack := 352) (F := 32)
+    (show Impl.Sha3.AArch64.frameDS 2 0 = 32 by decide) (by decide) rfl
+    (signExpanded_verified v) (signExpanded_via v.code v.suffix) (signExpanded_side v) (signExpanded_depth v)
+    (Nat.le_of_ble_eq_true rfl) rfl
+    (fun vs m₁ m₂ hlen hb h => by
+      match vs, hlen with
+      | [o, ex, pk, msg, len, sc], _ =>
+        simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        change ∃ seed : List Byte, seed.length = 32 ∧ Spec.Ed25519.bytesAt m₁ ex 64 = _ ∧ Spec.Ed25519.bytesAt m₁ pk 32 = _ at h
+        show ∃ seed : List Byte, seed.length = 32 ∧ Spec.Ed25519.bytesAt m₂ ex 64 = _ ∧ Spec.Ed25519.bytesAt m₂ pk 32 = _
+        rw [Proof.Ed25519.WholeLocal.bytesAt_congr hb.2.1, Proof.Ed25519.WholeLocal.bytesAt_congr hb.2.2.1]
+        exact h)
+    (fun vs m₁ m₂ m' r hlen hb h => by
+      match vs, hlen with
+      | [o, ex, pk, msg, len, sc], _ =>
+        simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        change ∀ seed : List Byte, seed.length = 32 → Spec.Ed25519.bytesAt m₁ ex 64 = Spec.Sha512.sha512 seed →
+          Spec.Ed25519.bytesAt m' o 64 = Spec.Ed25519.sign seed
+            (Spec.Ed25519.bytesAt m₁ msg (len.setWidth AArch64.abi.ptrBits).toNat) at h
+        show ∀ seed : List Byte, seed.length = 32 → Spec.Ed25519.bytesAt m₂ ex 64 = Spec.Sha512.sha512 seed →
+          Spec.Ed25519.bytesAt m' o 64 = Spec.Ed25519.sign seed
+            (Spec.Ed25519.bytesAt m₂ msg (len.setWidth AArch64.abi.ptrBits).toNat)
+        rw [Proof.Ed25519.WholeLocal.bytesAt_congr hb.2.1, Proof.Ed25519.WholeLocal.bytesAt_congr (Proof.Ed25519.WholeLocal.slice_agree _ hb.2.2.2.1)]
+        exact h)
+    (fun vs m m₁ m₂ r hlen _ hb h => by
+      match vs, hlen with
+      | [o, ex, pk, msg, len, sc], _ =>
+        simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        change ∀ seed : List Byte, _ → _ → Spec.Ed25519.bytesAt m₁ o 64 = _ at h
+        show ∀ seed : List Byte, _ → _ → Spec.Ed25519.bytesAt m₂ o 64 = _
+        rw [Proof.Ed25519.WholeLocal.bytesAt_congr hb.1]
+        exact h)
+    trivial
+    (satE_of (.inr rfl)) Proof.Ed25519.AArch64.Scrub.signExpandedOk (by decide) (by decide)
 
 end VG.Proof.Ed25519.AArch64.SignCached

@@ -39,11 +39,11 @@ theorem keyPairOk : ScrubAllOk (Spec.Ed25519.keyPairContract (AArch64.abi.withCo
       exact h
 
 theorem signExpandedOk : ScrubAllOk
-    (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) 352)
-    352 (Spec.Ed25519.signExpandedSig.retBits AArch64.abi.ptrBits) :=
+    (Spec.Ed25519.signExpandedContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) 384)
+    384 (Spec.Ed25519.signExpandedSig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed25519.signExpandedSig)
     (c₀ := (Impl.Ed25519.AArch64.combSym, Impl.Ed25519.AArch64.combWords))
-    (cs := []) (W := 352) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
+    (cs := []) (W := 384) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [o, ex, pk, msg, len, sc], _ =>
       simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
@@ -52,10 +52,10 @@ theorem signExpandedOk : ScrubAllOk
       rw [bytesAt_congr hb.1]
       exact h
 
-theorem verifyOk : ScrubAllOk (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) 352)
-    352 (Spec.Ed25519.verifySig.retBits AArch64.abi.ptrBits) :=
+theorem verifyOk : ScrubAllOk (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) 384)
+    384 (Spec.Ed25519.verifySig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed25519.verifySig) (c₀ := (Impl.Ed25519.AArch64.bSym, Impl.Ed25519.AArch64.bWords))
-    (cs := []) (W := 352) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen _ h => by
+    (cs := []) (W := 384) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen _ h => by
     match vs, hlen with
     | [_, _, _, _, _], _ => exact h
 

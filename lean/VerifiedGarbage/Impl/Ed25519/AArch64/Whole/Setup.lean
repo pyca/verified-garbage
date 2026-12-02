@@ -29,4 +29,11 @@ def callWith (args : List Instr) (name : String) (code : Prog isa) (via : Bool :
     Prog isa :=
   .seq (.block args) (Impl.Sha3.AArch64.callAs via off name code)
 
+/-- Where the address of SHA-512's function `k` (update, finalize) is in the
+frame of `wrap`'s caller, from `sp` in that function's locals. -/
+def addrAt (k : Nat) : Nat := 336 + 8 * k
+
+/-- SHA-512's functions, over the compression function with the suffix `sfx`. -/
+def addrs (sfx : String) : List String := ["vg_sha512_update_scratch" ++ sfx, "vg_sha512_finalize_scratch" ++ sfx]
+
 end VG.Impl.Ed25519.AArch64.Whole

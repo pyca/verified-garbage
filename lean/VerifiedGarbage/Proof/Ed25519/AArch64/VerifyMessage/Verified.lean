@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
+import VerifiedGarbage.Proof.Ed25519.WholeLocal
+import VerifiedGarbage.Proof.Framework.AArch64.SideFill
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Scrub
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Whole.Wrap
@@ -1470,7 +1473,7 @@ private theorem byteMap_inj : ∀ {xs ys : List Byte}, xs.map (·.toNat) = ys.ma
 
 open VG.Impl.Ed25519.AArch64 (bSym bWords bConsts) in
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {s : State} (hsp : 352 ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 384) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x0, 32⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, 64⟩,
       ⟨s.syms bSym, 8 * bWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x4, 8192⟩])
@@ -1478,26 +1481,41 @@ theorem spec_pre {s : State} (hsp : 352 ≤ s.sp.toNat)
       s.mem.readW (s.syms bSym + BitVec.ofNat 64 (8 * i)) 64 = bWords.getD i 0)
     (hfit : (s.syms bSym).toNat + 8 * bWords.length ≤ 2 ^ 64)
     (hdw : Region.Disjoint ⟨s.syms bSym, 8 * bWords.length⟩ ⟨s.gpr .x4, 8192⟩)
-    (hds : Region.Disjoint ⟨s.syms bSym, 8 * bWords.length⟩ ⟨s.sp - 352#64, 352⟩)
+    (hds : Region.Disjoint ⟨s.syms bSym, 8 * bWords.length⟩ ⟨s.sp - BitVec.ofNat 64 W, W⟩)
     (hal : (s.syms bSym).toNat % 64 = 0)
     (hrest : (⟨s.gpr .x0, 32⟩ : Region).Disjoint ⟨s.gpr .x4, 8192⟩ ∧
       (⟨s.gpr .x1, (s.gpr .x2).toNat⟩ : Region).Disjoint ⟨s.gpr .x4, 8192⟩ ∧
       (⟨s.gpr .x3, 64⟩ : Region).Disjoint ⟨s.gpr .x4, 8192⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x0, 32⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x3, 64⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x4, 8192⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x0, 32⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x3, 64⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x4, 8192⟩ ∧
       (s.gpr .x0).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64 ∧
       (s.gpr .x3).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + 8192 ≤ 2 ^ 64) :
-    (Spec.Ed25519.verifyContract (AArch64.abi.withConsts bConsts) 352).pre s := by
-  sig_pre [Spec.Ed25519.verifyContract, Spec.Ed25519.verifySig,
-    Spec.Ed25519.scratchWords, AArch64.abi, AArch64.argRegs, bConsts_eq, Abi.withConsts,
-    Abi.constRegions, Abi.constsHeld, stackBelow]
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11⟩ := hrest
-  refine ⟨hsp, by rw [hrd]; rfl, hheld, hfit, fun r hr => ?_, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3,
-    r4, r5, r6, r7, r8, r9, r10, r11⟩
-  rw [hw, List.mem_singleton] at hr
-  rw [hr]; exact hdw
+    (Spec.Ed25519.verifyContract (AArch64.abi.withConsts bConsts) W).pre s := by
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Ed25519.verifyContract, Spec.Ed25519.verifySig,
+      Spec.Ed25519.scratchWords, AArch64.abi, AArch64.argRegs, bConsts_eq, Abi.withConsts,
+      Abi.constRegions, Abi.constsHeld, stackBelow]
+    obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11⟩ := hrest
+    refine ⟨hsp, by rw [hrd]; rfl, hheld, hfit, fun r hr => ?_, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3,
+      r4, r5, r6, r7, r8, r9, r10, r11⟩
+    rw [hw, List.mem_singleton] at hr
+    rw [hr]; exact hdw
+
+theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 384) :
+    ∃ s, (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) W).pre s := by
+  have hl := bWords_length
+  refine ⟨verifySatState, spec_pre hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl
+    (fun i hi => bSatMem_held i (by rw [hl] at hi; exact hi)) (by rw [hl]; decide)
+    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals first
+      | exact Region.disjoint_of_sep (by decide)
+      | decide
+      | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 theorem verifyMessage_implies : verifyMessageLocal.Implies
     (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) 352) where
@@ -1533,14 +1551,7 @@ theorem verifyMessage_implies : verifyMessageLocal.Implies
     obtain ⟨first, middle⟩ := List.append_inj' first (by
       simp only [Spec.Ed25519.bytesAt, List.length_map, List.length_range, len])
     exact ⟨sp, pk, msg, len, sig, base, first, middle, last, hsy⟩
-  sat := by
-    have hl := bWords_length
-    refine ⟨verifySatState, spec_pre (by decide) (by rw [hl]; rfl) rfl
-      (fun i hi => bSatMem_held i (by rw [hl] at hi; exact hi)) (by rw [hl]; decide)
-      (by rw [hl]; exact Region.disjoint_of_sep (by decide))
-      (by rw [hl]; exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals first | exact Region.disjoint_of_sep (by decide) | decide
+  sat := sat_of (.inl rfl)
 
 end VG.Proof.Ed25519.AArch64.VerifyMessage
 end
@@ -1560,7 +1571,7 @@ theorem verifyMessage_verified (backend : Whole.Backend) :
 `vg_ed25519_verify` over `v` with its cleanup (`Impl.Ed25519.AArch64.VerifyMessage.Fn.verify`): it meets its contract in
 constant time and returns without secret residue (`VerifiedScrubbed`), which
 is what its registration binds. What the cleanup needs of the code
-(`Scrub.scrubSide`) is proved of the function's own instructions here,
+is proved of the function's own instructions here,
 once, with code that does nothing in the place of the compression function,
 and of each compression function where it is defined (`Compress.scrub`). -/
 
@@ -1572,7 +1583,7 @@ private theorem verify_all {p : Instr → Bool} (c : Prog isa) (sfx : String)
   simp only [h0, hc, and_self]
 
 open VG.AArch64.Scrub in
-private theorem verify_own : calleeSide (Impl.Ed25519.AArch64.VerifyMessage.code (.block []) "") Impl.Ed25519.AArch64.VerifyMessage.Fn.verifyOwn = true := by
+private theorem verify_own : sideAll (fun i => !i.writesDit) (Impl.Ed25519.AArch64.VerifyMessage.code (.block []) "") = true := by
   kernel_rfl
 
 private theorem verify_depth (v : Whole.Backend) : 16 * (Impl.Ed25519.AArch64.VerifyMessage.code v.code v.suffix).aarch64Depth ≤ 352 := by
@@ -1581,16 +1592,35 @@ private theorem verify_depth (v : Whole.Backend) : 16 * (Impl.Ed25519.AArch64.Ve
 
 open VG.AArch64.Scrub in
 theorem verify_side (v : Whole.Backend) :
-    scrubSide (Impl.Ed25519.AArch64.VerifyMessage.code v.code v.suffix) 352 32 (Impl.Ed25519.AArch64.VerifyMessage.Fn.verifyOwn.union v.clear) [] = true :=
-  scrubSide_union (by decide) (verify_depth v) (by decide)
-    (verify_all v.code v.suffix (sideAll_union_left verify_own) (sideAll_union_right v.scrub)) (by decide)
+    sideAll (fun i => !i.writesDit) (Impl.Ed25519.AArch64.VerifyMessage.code v.code v.suffix) = true :=
+  verify_all v.code v.suffix verify_own (sideAll_noDit_of_calleeSide v.scrub)
+
+open VG.Proof.Sha3.AArch64 (Via) in
+private theorem via_as {sfx : String} (k : Nat) {args : List Instr} {n : String} {b : Prog isa}
+    (h : (Impl.Ed25519.AArch64.Whole.addrs sfx)[k]? = some n) :
+    Via (Impl.Ed25519.AArch64.Whole.addrs sfx) 336 (Impl.Ed25519.AArch64.Whole.callWith args n b) (Impl.Ed25519.AArch64.Whole.callWith args n b true (Impl.Ed25519.AArch64.Whole.addrAt k)) :=
+  .seq .refl (.byAddr h)
+
+open VG.Proof.Sha3.AArch64 (Via) in
+/-- The code as emitted, with its calls by addresses. -/
+private theorem verify_via (c : Prog isa) (sfx : String) :
+    Via (Impl.Ed25519.AArch64.Whole.addrs sfx) 0 (Impl.Ed25519.AArch64.VerifyMessage.code c sfx) (Impl.Ed25519.AArch64.VerifyMessage.code c sfx true) :=
+  .frame (.frame (.seq .refl (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl)))
 
 /-- `vg_ed25519_verify` over `v` as emitted, cleanup included. -/
 theorem verifyMessage_scrubbed (v : Whole.Backend) :
-    VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.VerifyMessage.Fn.verify v.impl) (Spec.Ed25519.verifyContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts) 352) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ed25519.verifyApi)
-    { suffix := v.suffix
-      code := Impl.Ed25519.AArch64.VerifyMessage.code v.code v.suffix
-      verified := verifyMessage_verified v } _ Proof.Ed25519.AArch64.Scrub.verifyOk (verify_side v)
+    VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.VerifyMessage.Fn.verify v.impl)
+      (Spec.Ed25519.verifyContract ((AArch64.abi.withConsts Impl.Ed25519.AArch64.bConsts).withFns (Impl.Ed25519.AArch64.Whole.addrs v.suffix)) 384) 32 :=
+  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed25519.verifySig) (stack := 352) (F := 32)
+    (show Impl.Sha3.AArch64.frameDS 2 0 = 32 by decide) (by decide) rfl
+    (verifyMessage_verified v) (verify_via v.code v.suffix) (verify_side v) (verify_depth v)
+    (Nat.le_of_ble_eq_true rfl) rfl
+    (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h)
+    (fun vs m₁ m₂ m' r hlen hb h => Proof.Ed25519.WholeLocal.verifyPost_local _ vs m₁ m₂ m' r hlen
+      (by erw [Curry.apply_const]; exact trivial) hb h)
+    (fun vs m m₁ m₂ r hlen _ hb h => Proof.Ed25519.WholeLocal.verifyPostOut_local _ vs m m₁ m₂ r hlen hb h)
+    (fun vs m₁ m₂ hlen hb => Proof.Ed25519.WholeLocal.verifyLeak_local _ _ rfl vs m₁ m₂ hlen
+      (by erw [Curry.apply_const]; exact trivial) hb)
+    (sat_of (.inr rfl)) Proof.Ed25519.AArch64.Scrub.verifyOk (by decide) (by decide)
 
 end VG.Proof.Ed25519.AArch64.VerifyMessage

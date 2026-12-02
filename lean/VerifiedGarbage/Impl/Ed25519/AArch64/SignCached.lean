@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ed25519.AArch64.PublicKey
 public import VerifiedGarbage.Impl.Ed25519.AArch64.SignCached.Prefix
 public import VerifiedGarbage.Impl.Ed25519.AArch64.MulAdd
 public import VerifiedGarbage.Impl.Sha512.AArch64.Stream
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Spec.Sha512.Contract
 
 /-! Complete signing from the seed's cached SHA-512 digest. SHA-512 is generic over its compression
@@ -33,63 +34,61 @@ def finalizeArgs (prefixLen : Nat) (withMessage : Bool) : List Instr :=
 
 def init : Prog isa := callWith initArgs Spec.Sha512.init512Api.name
   (Sha512.AArch64.Stream.init Spec.Sha512.H0_512)
-def update (compress : Prog isa) (suffix : String) (args : List Instr) : Prog isa :=
+def update (compress : Prog isa) (suffix : String) (args : List Instr) (via : Bool := false) : Prog isa :=
   callWith args ("vg_sha512_update_scratch" ++ suffix) (Sha512.AArch64.Stream.updateWith suffix compress)
-def finalize (compress : Prog isa) (suffix : String) (n : Nat) (b : Bool) : Prog isa :=
+    via (addrAt 0)
+def finalize (compress : Prog isa) (suffix : String) (n : Nat) (b : Bool) (via : Bool := false) : Prog isa :=
   callWith (finalizeArgs n b) ("vg_sha512_finalize_scratch" ++ suffix)
     (Sha512.AArch64.Stream.finalizeWith suffix compress)
+    via (addrAt 1)
 
 def saveSecret : List Instr := PublicKey.prune ++ copyPrefix
 
-def hashNonce (compress : Prog isa) (suffix : String) : Prog isa :=
-  .seq init (.seq (update compress suffix prefixArgs)
-    (.seq (update compress suffix (messageArgs 32)) (finalize compress suffix 32 true)))
+def hashNonce (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
+  .seq init (.seq (update compress suffix prefixArgs via)
+    (.seq (update compress suffix (messageArgs 32) via) (finalize compress suffix 32 true via)))
 def reduceArgs (out : Nat) : List Instr :=
   setup [(.x0, .frame out), (.x1, .frame 192), (.x2, .caller 5 0)]
 def reduce (out : Nat) : Prog isa :=
   callWith (reduceArgs out) "vg_ed25519_scalar_reduce" scalarReduce
 def baseArgs : List Instr := setup [(.x0, .caller 0 0), (.x1, .frame 96), (.x2, .caller 5 0)]
-def hashChallenge (compress : Prog isa) (suffix : String) : Prog isa :=
-  .seq init (.seq (update compress suffix (inputArgs 0 0))
-    (.seq (update compress suffix (inputArgs 2 32))
-      (.seq (update compress suffix (messageArgs 64)) (finalize compress suffix 64 true))))
+def hashChallenge (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
+  .seq init (.seq (update compress suffix (inputArgs 0 0) via)
+    (.seq (update compress suffix (inputArgs 2 32) via)
+      (.seq (update compress suffix (messageArgs 64) via) (finalize compress suffix 64 true via))))
 def mulAddArgs : List Instr :=
   setup [(.x0, .caller 0 32), (.x1, .frame 96), (.x2, .frame 128),
     (.x3, .frame 32), (.x4, .caller 5 0)]
 def wipe : List Instr := zeroWords 4 28
 
-def nonceCode (compress : Prog isa) (suffix : String) : Prog isa :=
-  .seq (hashNonce compress suffix) (.seq (reduce 96)
+def nonceCode (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
+  .seq (hashNonce compress suffix via) (.seq (reduce 96)
     (callWith baseArgs "vg_ed25519_scalar_base" scalarBase))
-def challengeCode (compress : Prog isa) (suffix : String) : Prog isa :=
-  .seq (hashChallenge compress suffix) (.seq (reduce 128)
+def challengeCode (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
+  .seq (hashChallenge compress suffix via) (.seq (reduce 128)
     (callWith mulAddArgs "vg_ed25519_scalar_mul_add" scalarMulAdd))
 /-- Signing after `secret`, which leaves the seed's SHA-512 digest at `frame 192`. -/
-def bodyFrom (secret : Prog isa) (compress : Prog isa) (suffix : String) : Prog isa :=
-  .seq (.seq secret (.block saveSecret)) (.seq (nonceCode compress suffix)
-    (.seq (challengeCode compress suffix) (.block wipe)))
+def bodyFrom (secret : Prog isa) (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
+  .seq (.seq secret (.block saveSecret)) (.seq (nonceCode compress suffix via)
+    (.seq (challengeCode compress suffix via) (.block wipe)))
 /-- `vg_ed25519_sign_expanded`: signing with the seed's cached SHA-512 digest
 (`signExpandedContract`), copied to `frame 192` by `PublicKey.copyExpanded`. -/
-def codeExpanded (compress : Prog isa) (suffix : String) : Prog isa :=
-  wrap (bodyFrom PublicKey.copyExpanded compress suffix)
+def codeExpanded (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
+  wrap (bodyFrom PublicKey.copyExpanded compress suffix via)
 
 /-! ## The function, as emitted -/
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (Clear scrubAllC)
-
-/-- The registers `vg_ed25519_sign_expanded`'s own instructions write. -/
-def signExpandedOwn : Clear :=
-  ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [.v0], []⟩
-
 /-- `vg_ed25519_sign_expanded` over an implementation of SHA-512's compression
-function: `codeExpanded`, then its cleanup (`Impl.Scrub.AArch64.scrubAllC`),
-which clears the registers its own instructions and the compression function
-write that the calling convention does not preserve, and zeroes its 352
-bytes of stack, so that it returns without secret residue. -/
+function: it calls `codeExpanded`, which is the same for every implementation, with
+the addresses of SHA-512's functions in its frame (`entryS`), then its cleanup
+(`Impl.Scrub.AArch64.scrubAllC`) clears the registers that the
+calling convention does not preserve and
+zeroes its 384 bytes of stack, so that it returns without secret residue. -/
 def signExpanded (c : Sha512.AArch64.Stream.Compress) : Prog isa :=
-  scrubAllC 352 0 (signExpandedOwn.union c.clear) (codeExpanded c.code c.suffix)
+  Impl.Scrub.AArch64.scrubAllC 384 0 Impl.Scrub.AArch64.Clear.all
+    (Impl.Sha3.AArch64.entryS (addrs c.suffix) [] "vg_ed25519_sign_expanded_core" (codeExpanded c.code c.suffix (via := true)))
 
 end Fn
 
