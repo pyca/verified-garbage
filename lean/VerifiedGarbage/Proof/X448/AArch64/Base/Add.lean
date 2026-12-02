@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.X448.AArch64.Fast.Phases
 public import VerifiedGarbage.Proof.X448.AArch64.Fast.StepOps
 public import VerifiedGarbage.Proof.X448.AArch64.Base.AddDefs
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.X448.AArch64.Fast.Bounds
 
@@ -33,6 +34,9 @@ open VG.Impl.X448.AArch64.Fast (ops codeOf weave)
 open VG.Impl.Curve448.AArch64.Neon (mul2)
 open VG.AArch64.Interleave (Indeps)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
 /-- The four interleaved parts and the sums between them, with the slots as indices. -/
@@ -58,7 +62,7 @@ theorem addAffine_eq (x1 y1 z1 x2 y2 : Index) :
         (mul2 (slot x1.val) (slot (11 : Index).val) (slot (13 : Index).val) (slot y1.val)
           (slot (12 : Index).val) (slot (17 : Index).val)) := rfl
 
-theorem copyOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a : Index)
+theorem copyOp {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (o a : Index)
     {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
     (h : ∀ t, FKeep base s t → BEnv t.mem base →
       (∀ j < 8, VG.Proof.X448.AArch64.limbs t.mem base (slot o.val) j =
@@ -71,7 +75,7 @@ section
 variable {s : State} {base : Addr}
 
 /-- The scalar half of `part1`. -/
-theorem ops1_ok (z1 : Index) (hs : Scr s base) (hb : BEnv s.mem base) :
+theorem ops1_ok (z1 : Index) (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) :
     WP isa (ops [.mul (slot (10 : Index).val) (slot z1.val) (slot z1.val)]) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base [10] s.mem t.mem ∧
       Bnd Mb t.mem base (slot (10 : Index).val) ∧
@@ -79,7 +83,7 @@ theorem ops1_ok (z1 : Index) (hs : Scr s base) (hb : BEnv s.mem base) :
   mulOp hs hb 10 z1 z1 (Or.inl rfl) fun _ k1 b1 m1 s1 e1 => WP.block_nil ⟨k1, b1, s1, m1, e1⟩
 
 /-- The first part: `b = Z²`, then `c = X x` and `e = Y y` in AdvSIMD. -/
-theorem part1_ok (x1 y1 z1 x2 y2 : Index) (hs : Scr s base) (hb : BEnv s.mem base)
+theorem part1_ok (x1 y1 z1 x2 y2 : Index) (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
     (hind : Indeps .x3 (codeOf [.mul (slot (10 : Index).val) (slot z1.val) (slot z1.val)]) (mul2 (slot (11 : Index).val) (slot x1.val) (slot x2.val) (slot (12 : Index).val)
         (slot y1.val) (slot y2.val))) :
     WP isa (.block (weave (codeOf [.mul (slot (10 : Index).val) (slot z1.val) (slot z1.val)])
@@ -98,7 +102,7 @@ theorem part1_ok (x1 y1 z1 x2 y2 : Index) (hs : Scr s base) (hb : BEnv s.mem bas
   rw [ue, te]
 
 /-- The scalar half of `part2`: `c·e`, `f = b + a24 (c e)`, `-(c e)` and `g = b + a24 (-(c e))`. -/
-theorem ops2_ok (hs : Scr s base) (hb : BEnv s.mem base) (h10 : Bnd Mb s.mem base (slot (10 : Index).val))
+theorem ops2_ok (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (h10 : Bnd Mb s.mem base (slot (10 : Index).val))
     (h19 : Bnd Mb s.mem base (slot (19 : Index).val)) :
     WP isa (ops [.mul (slot (13 : Index).val) (slot (11 : Index).val) (slot (12 : Index).val),
         .small (slot (14 : Index).val) (slot (10 : Index).val) (slot (13 : Index).val),
@@ -124,7 +128,7 @@ theorem ops2_ok (hs : Scr s base) (hb : BEnv s.mem base) (h10 : Bnd Mb s.mem bas
   rw [e4, e3, e2, e1]
 
 /-- The second part: `ops2`, then `X y` and `Y x` in AdvSIMD. -/
-theorem part2_ok (x1 y1 x2 y2 : Index) (hs : Scr s base) (hb : BEnv s.mem base)
+theorem part2_ok (x1 y1 x2 y2 : Index) (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
     (h10 : Bnd Mb s.mem base (slot (10 : Index).val)) (h19 : Bnd Mb s.mem base (slot (19 : Index).val))
     (hind : Indeps .x3 (codeOf [.mul (slot (13 : Index).val) (slot (11 : Index).val) (slot (12 : Index).val),
         .small (slot (14 : Index).val) (slot (10 : Index).val) (slot (13 : Index).val),
@@ -152,7 +156,7 @@ theorem part2_ok (x1 y1 x2 y2 : Index) (hs : Scr s base) (hb : BEnv s.mem base)
   rw [ue, te]
 
 /-- The third part: `k = X y + Y x` and `e - c`. -/
-theorem part3_ok (hs : Scr s base) (hb : BEnv s.mem base) (h11 : Bnd Mb s.mem base (slot (11 : Index).val))
+theorem part3_ok (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (h11 : Bnd Mb s.mem base (slot (11 : Index).val))
     (h12 : Bnd Mb s.mem base (slot (12 : Index).val)) (h16 : Bnd Mb s.mem base (slot (16 : Index).val))
     (h17 : Bnd Mb s.mem base (slot (17 : Index).val)) :
     WP isa (.block (codeOf [.addSub (slot (13 : Index).val) (slot (15 : Index).val) (slot (16 : Index).val)
@@ -173,7 +177,7 @@ theorem part3_ok (hs : Scr s base) (hb : BEnv s.mem base) (h11 : Bnd Mb s.mem ba
   rw [e2, e1]
 
 /-- The scalar half of `part4`: `f·g`. -/
-theorem ops4_ok (hs : Scr s base) (hb : BEnv s.mem base) :
+theorem ops4_ok (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) :
     WP isa (ops [.mul (slot (18 : Index).val) (slot (14 : Index).val) (slot (10 : Index).val)]) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base [18] s.mem t.mem ∧
       Bnd Mb t.mem base (slot (18 : Index).val) ∧
@@ -181,7 +185,7 @@ theorem ops4_ok (hs : Scr s base) (hb : BEnv s.mem base) :
   mulOp hs hb 18 14 10 (by decide) fun _ k1 b1 m1 s1 e1 => WP.block_nil ⟨k1, b1, s1, m1, e1⟩
 
 /-- The fourth part: `f·g`, then `Z f` and `Z g` in AdvSIMD. -/
-theorem part4_ok (z1 : Index) (hs : Scr s base) (hb : BEnv s.mem base)
+theorem part4_ok (z1 : Index) (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
     (hind : Indeps .x3 (codeOf [.mul (slot (18 : Index).val) (slot (14 : Index).val) (slot (10 : Index).val)]) (mul2 (slot (11 : Index).val) (slot z1.val) (slot (14 : Index).val)
         (slot (12 : Index).val) (slot z1.val) (slot (10 : Index).val))) :
     WP isa (.block (weave (codeOf [.mul (slot (18 : Index).val) (slot (14 : Index).val) (slot (10 : Index).val)])
@@ -200,7 +204,7 @@ theorem part4_ok (z1 : Index) (hs : Scr s base) (hb : BEnv s.mem base)
   rw [ue, te]
 
 /-- The scalar half of `part5`: `Z := f·g`. -/
-theorem ops5_ok (z1 : Index) (hs : Scr s base) (hb : BEnv s.mem base)
+theorem ops5_ok (z1 : Index) (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
     (h18 : Bnd Mb s.mem base (slot (18 : Index).val)) :
     WP isa (ops [.copy (slot z1.val) (slot (18 : Index).val)]) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base [z1] s.mem t.mem ∧ Bnd Mb t.mem base (slot z1.val) ∧
@@ -210,7 +214,7 @@ theorem ops5_ok (z1 : Index) (hs : Scr s base) (hb : BEnv s.mem base)
 
 /-- The fifth part: `Z := f·g`, then `X := (Z f) k` and `Y := (Z g)(e - c)` in AdvSIMD. -/
 theorem part5_ok (x1 y1 z1 : Index) (hxy : x1 ≠ y1) (hzx : z1 ≠ x1) (hzy : z1 ≠ y1)
-    (hs : Scr s base) (hb : BEnv s.mem base) (h18 : Bnd Mb s.mem base (slot (18 : Index).val))
+    (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (h18 : Bnd Mb s.mem base (slot (18 : Index).val))
     (hind : Indeps .x3 (codeOf [.copy (slot z1.val) (slot (18 : Index).val)]) (mul2 (slot x1.val) (slot (11 : Index).val) (slot (13 : Index).val) (slot y1.val)
         (slot (12 : Index).val) (slot (17 : Index).val))) :
     WP isa (.block (weave (codeOf [.copy (slot z1.val) (slot (18 : Index).val)])
@@ -231,7 +235,7 @@ theorem part5_ok (x1 y1 z1 : Index) (hxy : x1 ≠ y1) (hzx : z1 ≠ x1) (hzy : z
 to `(X : Y : Z)` (slots `x1`, `y1`, `z1`), given zero's bound in slot 19 and the
 independence of each part's two streams (`hind₁`–`hind₅`). -/
 theorem addAffine_ok (x1 y1 z1 x2 y2 : Index) (hxy : x1 ≠ y1) (hzx : z1 ≠ x1) (hzy : z1 ≠ y1)
-    (hs : Scr s base) (hb : BEnv s.mem base) (h19 : Bnd Mb s.mem base (slot (19 : Index).val))
+    (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (h19 : Bnd Mb s.mem base (slot (19 : Index).val))
     (hind₁ : Indeps .x3 (codeOf [.mul (slot (10 : Index).val) (slot z1.val) (slot z1.val)]) (mul2 (slot (11 : Index).val) (slot x1.val) (slot x2.val) (slot (12 : Index).val)
         (slot y1.val) (slot y2.val)))
     (hind₂ : Indeps .x3 (codeOf [.mul (slot (13 : Index).val) (slot (11 : Index).val) (slot (12 : Index).val),
@@ -268,6 +272,43 @@ theorem addAffine_ok (x1 y1 z1 x2 y2 : Index) (hxy : x1 ≠ y1) (hzx : z1 ≠ x1
       rcases hi with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h <;> subst h <;> simp
   refine ⟨k1.trans (k2.trans (k3.trans (k4.trans k5))), b5, hS, mx, my, mz, ?_⟩
   rw [e5, e4, e3, e2, e1]; rfl
+
+/-! ## As a function -/
+
+open VG.Impl.X448.AArch64.Base (affFn affCall)
+
+theorem affFn_leaf : VG.AArch64.CallLink.Leaf [.x12] affFn := by
+  constructor <;> decide +kernel
+
+theorem callEntry_scrS {s : State} {m : BitVec 64} (hs : Scr s base m short) : Scr s.callEntry base m short :=
+  ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hs.x3,
+    by rw [State.callEntry_gpr _ (by decide)]; exact hs.mask, hs.region, hs.room⟩
+
+/-- **A call of `vg_ed448_r56_add_affine`**: the affine point in slots 6–7 added to the one in
+slots 3–5. -/
+theorem affCall_ok (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
+    (h19 : Bnd Mb s.mem base (slot (19 : Index).val)) :
+    WP isa affCall s fun t =>
+      (VG.Proof.X448.AArch64.Keeps (.x30 :: fclob) s t ∧
+        VG.Proof.X448.AArch64.Outside2 base 64 2816 VG.Impl.X448.AArch64.ACC 1152 s.mem t.mem) ∧
+      BEnv t.mem base ∧ Same base (temps ++ [5, 3, 4]) s.mem t.mem ∧
+      Bnd Mb t.mem base (slot (3 : Index).val) ∧ Bnd Mb t.mem base (slot (4 : Index).val) ∧
+      Bnd Mb t.mem base (slot (5 : Index).val) ∧
+      EV t.mem base = affEnv 3 4 5 6 7 (EV s.mem base) := by
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf affFn_leaf (Q := fun t =>
+      FKeep base s.callEntry t ∧ BEnv t.mem base ∧ Same base (temps ++ [5, 3, 4]) s.mem t.mem ∧
+      Bnd Mb t.mem base (slot (3 : Index).val) ∧ Bnd Mb t.mem base (slot (4 : Index).val) ∧
+      Bnd Mb t.mem base (slot (5 : Index).val) ∧
+      EV t.mem base = affEnv 3 4 5 6 7 (EV s.mem base)) ?_)
+    fun t ⟨⟨k, q⟩, _⟩ => ⟨⟨?_, k.mem⟩, q⟩
+  · exact addAffine_ok 3 4 5 6 7 (by decide) (by decide) (by decide) (callEntry_scrS hs) hb h19
+      (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel)) (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel))
+      (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel)) (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel))
+  · refine ⟨fun r hr => ?_, k.regs.2.1, k.regs.2.2⟩
+    rw [k.regs.1 r (fun h => hr (List.mem_cons_of_mem _ h)), State.callEntry_gpr _ (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨by rintro rfl; exact hr (by decide), by rintro rfl; exact hr (by decide),
+        by rintro rfl; exact hr (by decide)⟩)]
 
 end
 

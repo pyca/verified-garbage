@@ -27,6 +27,9 @@ open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
 open VG.Proof.X448.AArch64 (Scr off ofs Outside)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 /-- The words of a product: `0` and `1`, or `2` and `3` for the `2` forms. -/
 abbrev hp (hi : Bool) : Nat := if hi then 2 else 0
 
@@ -111,9 +114,9 @@ theorem prodSum_unseen {A B : Nat → BitVec 128} {tgt : Nat → Nat} {done : Li
 theorem mod_add_mod (a b : Int) : (a % M64 + b) % M64 = (a + b) % M64 := Int.emod_add_emod _ _ _
 
 /-- The products `ps`, with the `b` vector reloaded when it changes. -/
-theorem withLoads_ok {s : State} {base : Addr} (hs : Scr s base) (h : Nat) (tgt : Nat → Nat) (fresh : List Nat)
+theorem withLoads_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (h : Nat) (tgt : Nat → Nat) (fresh : List Nat)
     (A B : Nat → BitVec 128) (hB : ∀ bv < 9, B bv = s.mem.read (off base (bOff h bv)) 16)
-    (hoff : ∀ bv < 9, bOff h bv % 16 = 0 ∧ bOff h bv + 16 ≤ 8192) :
+    (hoff : ∀ bv < 9, bOff h bv % 16 = 0 ∧ bOff h bv + 16 ≤ 8128) :
     ∀ (ps done : List Prod) (seen : List Nat) (cur : Option Nat) (t : State),
       (∀ p ∈ ps, p.i < 4 ∧ p.bv < 9 ∧ tgt p.pos < 23) →
       MInv s A B tgt fresh done seen cur t →
@@ -207,10 +210,10 @@ theorem withLoads_ok {s : State} {base : Addr} (hs : Scr s base) (h : Nat) (tgt 
 theorem prods_facts : ∀ p ∈ prods, p.i < 4 ∧ p.bv < 9 := by decide
 
 /-- A half product: the `a` vectors, then the products. -/
-theorem half_ok {s : State} {base : Addr} (hs : Scr s base) {h : Nat} (tgt : Nat → Nat) (fresh : List Nat)
+theorem half_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {h : Nat} (tgt : Nat → Nat) (fresh : List Nat)
     (ht : ∀ p ∈ prods, tgt p.pos < 23)
-    (ha : ∀ i < 4, (aHalf h + 16 * i) % 16 = 0 ∧ aHalf h + 16 * i + 16 ≤ 8192)
-    (hoff : ∀ bv < 9, bOff h bv % 16 = 0 ∧ bOff h bv + 16 ≤ 8192) :
+    (ha : ∀ i < 4, (aHalf h + 16 * i) % 16 = 0 ∧ aHalf h + 16 * i + 16 ≤ 8128)
+    (hoff : ∀ bv < 9, bOff h bv % 16 = 0 ∧ bOff h bv + 16 ≤ 8128) :
     WP isa (.block (half h tgt fresh)) s fun u =>
       u.mem = s.mem ∧ u.gpr = s.gpr ∧ u.rd = s.rd ∧ u.wr = s.wr ∧
       (∀ r < 23, (r ∉ fresh ∨ ∃ p ∈ prods, tgt p.pos = r) → ∀ e < 2,
@@ -222,11 +225,11 @@ theorem half_ok {s : State} {base : Addr} (hs : Scr s base) {h : Nat} (tgt : Nat
   let A := fun i => s.mem.read (off base (aHalf h + 16 * i)) 16
   let B := fun bv => s.mem.read (off base (bOff h bv)) 16
   refine WP.block_cons_iff.mpr ⟨_, exec_ldq hs 23 (ha 0 (by decide)).1 (ha 0 (by decide)).2, ?_⟩
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g1 24 (ha 1 (by decide)).1 (ha 1 (by decide)).2, ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g1 24 (ha 1 (by decide)).1 (ha 1 (by decide)).2, ?_⟩
   case g1 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g2 25 (ha 2 (by decide)).1 (ha 2 (by decide)).2, ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g2 25 (ha 2 (by decide)).1 (ha 2 (by decide)).2, ?_⟩
   case g2 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g3 26 (ha 3 (by decide)).1 (ha 3 (by decide)).2, ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g3 26 (ha 3 (by decide)).1 (ha 3 (by decide)).2, ?_⟩
   case g3 => scr
   simp only [RegUpd.mem_setV]
   generalize ht4 : ((((s.setV (V 23) (A 0)).setV (V 24) (A 1)).setV (V 25) (A 2)).setV (V 26) (A 3)) = t4

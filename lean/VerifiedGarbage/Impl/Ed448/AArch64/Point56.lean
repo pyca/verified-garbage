@@ -58,12 +58,12 @@ def copy3 (o a : Nat) : List Instr :=
   Curve448.AArch64.copy (slot o) (slot a) ++ Curve448.AArch64.copy (slot (o + 1)) (slot (a + 1)) ++
     Curve448.AArch64.copy (slot (o + 2)) (slot (a + 2))
 
-/-- The comb's `A := 16 A + B` (X448's `Base.combine`, `A` in slots 0–2 and `B` in 3–5) by calls of
-`vg_ed448_r56_point_add`: `B` kept in slots 0–2 and `A` moved to slots 3–5; `A` added to itself
+/-- The comb's `A := 16 A + B` (X448's `Base.combine`, `A` in slots 3–5 and `B` in 0–2) by calls of
+`vg_ed448_r56_point_add`: `A` added to itself
 (a copy in slots 6–8) four times, counted by `x19`, which the calls keep; `B` added; and the sum moved
 to slots 0–2. -/
 def combineMid : Prog isa :=
-  .seq (.block (copy3 6 0 ++ copy3 0 3 ++ copy3 3 6 ++ [.movz .w .x19 4 0])) <|
+  .seq (.block [.movz .w .x19 4 0]) <|
   .seq (.loop (.seq (.block (copy3 6 3)) (.seq addCall (.block [.subImm .x .x19 .x19 1]))) (.nonzero .x .x19)) <|
   .seq (.block (copy3 6 0)) <| .seq addCall (.block (copy3 0 3))
 

@@ -172,7 +172,7 @@ theorem mulSetup_ok (s : State) :
 
 /-- A pointer `ws + x` to the element at offset `x` of the working space. -/
 theorem ptrOk_of {s : State} {ws x : Addr} {r : Reg} (hr : s.gpr r = ws + x)
-    (hx : x.toNat + 64 ≤ 8192) : PtrOk s ws r 0 x.toNat := by
+    (hx : x.toNat + 64 ≤ 8128) : PtrOk s ws r 0 x.toNat := by
   refine ⟨fun e => ?_, rfl, by decide, hx⟩
   rw [hr, Nat.zero_add]
   apply BitVec.eq_of_toNat_eq

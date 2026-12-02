@@ -40,7 +40,7 @@ def addSubB : Bnd := ⟨253, 245, 0, 0, false, false, [(P 2, 64), (P 3, 64)], [(
 def smallB : Bnd := ⟨15986685, 15986677, 0, 0, false, false, [(P 1, 64), (P 2, 64)], [(P 0, 64)]⟩
 def copyB : Bnd := ⟨24, 16, 0, 0, false, false, [(P 1, 64)], [(P 0, 64)]⟩
 def mul2B : Bnd := ⟨4104, 0, 4294967295, 4294967295, false, false,
-  [(4096, 624), (P 1, 64), (P 2, 64), (P 4, 64), (P 5, 64)], [(4096, 624), (P 0, 64), (P 3, 64)]⟩
+  [(4032, 624), (P 1, 64), (P 2, 64), (P 4, 64), (P 5, 64)], [(4032, 624), (P 0, 64), (P 3, 64)]⟩
 
 theorem sqr_bnd : (Fast.sqr (P 0) (P 1)).all (fpIn .x3 sqrB) = true := by decide +kernel
 theorem mul_bnd : (Fast.mul (P 0) (P 1) (P 2)).all (fpIn .x3 mulB) = true := by decide +kernel

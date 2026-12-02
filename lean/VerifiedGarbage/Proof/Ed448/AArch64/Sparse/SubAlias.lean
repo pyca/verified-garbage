@@ -25,7 +25,7 @@ private theorem futureWord {base:Addr} {m m':Mem} {o a i:Nat}
   · omega_using [hi, ha]
 
 theorem subAlias_ok {s:State} {base:Addr} (hs:Scr s base) {o a b:Nat}
-    (ho:o+64≤8192) (ha:a+64≤8192) (hb:b+64≤8192)
+    (ho:o+64≤8128) (ha:a+64≤8128) (hb:b+64≤8128)
     (ho8:o%8=0) (ha8:a%8=0) (hb8:b%8=0)
     (hoa:o=a ∨ o+64≤a ∨ a+64≤o) (hob:o=b ∨ o+64≤b ∨ b+64≤o) :
     WP isa (.block (VG.Impl.Curve448.AArch64.Fast.sub o a b)) s fun t =>
@@ -51,7 +51,7 @@ theorem subAlias_ok {s:State} {base:Addr} (hs:Scr s base) {o a b:Nat}
     · rw [vm,VG.Proof.X448.AArch64.word_write_aligned _ _ (by omega_using [ho, hi]) (by omega_using [ho, hi, hj]) (by omega_using [ho8]) (by omega_using [ho8])]
       by_cases he:j=i
       · subst j
-        rw [ite_eq_left rfl,futureWord fo hi ha hoa,futureWord fo hi hb hob]
+        rw [ite_eq_left rfl,futureWord fo hi (Nat.le_trans ha (by decide)) hoa,futureWord fo hi (Nat.le_trans hb (by decide)) hob]
       · rw [ite_eq_right (by omega_using [he])]
         exact uv j (by omega_using [hj, he])
     · intro x hx

@@ -49,6 +49,9 @@ namespace VG.Proof.Curve448.AArch64.Neon
 open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 /-- Lane `e` of vector register `r` is `f r e`, modulo 2⁶⁴. -/
 abbrev LaneEq (t : State) (r : Nat) (x : Nat → Int) : Prop := ∀ e < 2, lane (t.v (V r)) e % M64 = x e % M64
 
@@ -215,6 +218,9 @@ namespace VG.Proof.Curve448.AArch64.Neon
 
 open VG.Impl.Curve448.AArch64.Neon
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 def ia (p : Prod) : Nat := 2 * p.i + (if p.hi then 1 else 0)
 def ib (p : Prod) : Nat :=
   if p.bv < 4 then 2 * p.bv + (if p.hi then 1 else 0) else 2 * (p.bv - 4) + (if p.hi then 1 else 0) - 1
@@ -256,6 +262,9 @@ namespace VG.Proof.Curve448.AArch64.Neon
 open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
 open VG.Proof.X448.AArch64 (Scr off)
+
+-- Whether the working space is a short one.
+variable {short : Bool}
 
 /-- The memory words of a half: element `c % 2`'s half-limb `2i + c / 2` in word `c` of vector `i`,
 and the shifted copy of the second operand. -/
@@ -338,6 +347,9 @@ open VG.Proof.X448.Wide (valN valN_congr)
 open VG.Proof.X448 (toFe)
 open VG.Proof.Curve448.AArch64.Fast (Mb Ib)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 /-- The two elements' operands, as functions of the element. -/
 abbrev pick (f₁ f₂ : Nat → Nat) (e : Nat) : Nat → Nat := if e = 0 then f₁ else f₂
 
@@ -374,10 +386,10 @@ theorem halfMem_of {m : Mem} {base : Addr} {LA LB : Nat → Nat → Nat}
       if c < 2 then (if j = 0 then 0 else hl (LB (c % 2)) h (2 * j - 1)) else (if j = 4 then 0 else hl (LB (c % 2)) h (2 * j)))
     {h : Nat} (hh : h < 3) :
     HalfMem m base h (fun e => hl (LA e) h) (fun e => hl (LB e) h) := by
-  have hNA : NA = 4096 := rfl
-  have hNB : NB = 4224 := rfl
-  have hNAS : NAS = 4352 := rfl
-  have hNBS : NBS = 4416 := rfl
+  have hNA : NA = 4032 := rfl
+  have hNB : NB = 4160 := rfl
+  have hNAS : NAS = 4288 := rfl
+  have hNBS : NBS = 4352 := rfl
   refine ⟨fun i hi c hc => ?_, fun j hj c hc => ?_, fun j hj c hc => hSh h hh j hj c hc⟩
   · rcases (show h = 0 ∨ h = 1 ∨ h = 2 by omega_arith) with rfl | rfl | rfl
     · simp only [aHalf, hl]; exact hA i (by omega_arith) c hc
@@ -407,8 +419,8 @@ theorem halfB_of {m : Mem} {base : Addr} {LB : Nat → Nat → Nat} (hlb : ∀ e
     (hBS : ∀ i < 4, ∀ c < 4, nw m base (NBS + 16 * i + 4 * c) =
       (LB (c % 2) (2 * i + c / 2) + LB (c % 2) (8 + (2 * i + c / 2))) % 2 ^ 32) :
     ∀ h < 3, ∀ j < 4, ∀ c < 4, nw m base (bHalf h + 16 * j + 4 * c) = hl (LB (c % 2)) h (2 * j + c / 2) := by
-  have hNB : NB = 4224 := rfl
-  have hNBS : NBS = 4416 := rfl
+  have hNB : NB = 4160 := rfl
+  have hNBS : NBS = 4352 := rfl
   intro h hh j hj c hc
   rcases (show h = 0 ∨ h = 1 ∨ h = 2 by omega_arith) with rfl | rfl | rfl
   · simp only [bHalf, hl]; exact hB j (by omega_arith) c hc
@@ -456,7 +468,7 @@ theorem L28_congr {m m' : Mem} {base : Addr} {x₁ x₂ : Nat} (h₁ : ∀ i < 8
   simp only [L28, l28, pick]
   split <;> split <;> simp only [h₁ (k / 2) (by omega_arith), h₂ (k / 2) (by omega_arith)]
 
-theorem prep_ok {s : State} {base : Addr} (hs : Scr s base) {a₁ b₁ a₂ b₂ : Nat}
+theorem prep_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {a₁ b₁ a₂ b₂ : Nat}
     (ha₁ : a₁ % 16 = 0 ∧ a₁ + 64 ≤ NA) (hb₁ : b₁ % 16 = 0 ∧ b₁ + 64 ≤ NA)
     (ha₂ : a₂ % 16 = 0 ∧ a₂ + 64 ≤ NA) (hb₂ : b₂ % 16 = 0 ∧ b₂ + 64 ≤ NA)
     (la₁ : ∀ i < 8, limbs s.mem base a₁ i < Ib) (lb₁ : ∀ i < 8, limbs s.mem base b₁ i < Ib)
@@ -465,11 +477,11 @@ theorem prep_ok {s : State} {base : Addr} (hs : Scr s base) {a₁ b₁ a₂ b₂
       (∀ h < 3, HalfMem t.mem base h (fun e => hl (L28 s.mem base a₁ a₂ e) h) (fun e => hl (L28 s.mem base b₁ b₂ e) h)) ∧
       (∀ e < 2, (vdword (t.v (V 30)) e).toNat = 2 ^ 28 - 1) ∧ t.v (V 31) = 0 ∧
       Outside base NA 640 s.mem t.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  have hNA : NA = 4096 := rfl
-  have hNB : NB = 4224 := rfl
-  have hNAS : NAS = 4352 := rfl
-  have hNBS : NBS = 4416 := rfl
-  have hNBP : NBP = 4480 := rfl
+  have hNA : NA = 4032 := rfl
+  have hNB : NB = 4160 := rfl
+  have hNAS : NAS = 4288 := rfl
+  have hNBS : NBS = 4352 := rfl
+  have hNBP : NBP = 4416 := rfl
   have nn : ∀ a < 32, ∀ b < 32, a ≠ b → V a ≠ V b := V_ne
   obtain lt60 : ∀ x ∈ [a₁, b₁, a₂, b₂], ∀ i < 8, limbs s.mem base x i < Ib → limbs s.mem base x i < 2 ^ 60 :=
     fun _ _ _ _ h => by simp only [Ib] at h; omega_arith
@@ -485,7 +497,7 @@ theorem prep_ok {s : State} {base : Addr} (hs : Scr s base) {a₁ b₁ a₂ b₂
     (fun i hi => by rw [m1]; exact lt60 a₁ (by simp) i hi (la₁ i hi))
     (fun i hi => by rw [m1]; exact lt60 a₂ (by simp) i hi (la₂ i hi)))
     fun t2 ⟨A2, o2, g2, r2, w2, v2⟩ => ?_
-  obtain s2 : Scr t2 base := scr_of s1 g2 w2
+  obtain s2 : Scr t2 base 0x0fffffff short := scr_of s1 g2 w2
   obtain M2 : ∀ e < 2, (vdword (t2.v (V 30)) e).toNat = 2 ^ 28 - 1 := fun e he => by
     rw [v2 _ (by decide)]; exact hM e he
   rw [WP.block_append_iff]
@@ -499,10 +511,10 @@ theorem prep_ok {s : State} {base : Addr} (hs : Scr s base) {a₁ b₁ a₂ b₂
     (fun i hi => by rw [VG.Proof.Curve448.AArch64.Neon.limbs_outside o2 (Or.inl (by omega_arith)) (by omega_arith) hi, m1]
                     exact lt60 b₂ (by simp) i hi (lb₂ i hi)))
     fun t3 ⟨B3, o3, g3, r3, w3, v3⟩ => ?_
-  obtain s3 : Scr t3 base := scr_of s2 g3 w3
+  obtain s3 : Scr t3 base 0x0fffffff short := scr_of s2 g3 w3
   rw [WP.block_append_iff]
   refine WP.mono (sums_ok s3) fun t4 ⟨AS4, BS4, o4, g4, r4, w4, v4⟩ => ?_
-  obtain s4 : Scr t4 base := scr_of s3 g4 w4
+  obtain s4 : Scr t4 base 0x0fffffff short := scr_of s3 g4 w4
   obtain h31' : t4.v (V 31) = 0 := by rw [v4 _ (by decide), v3 _ (by decide), v2 _ (by decide)]; exact h31
   refine WP.mono (shifted_ok s4 h31') fun t5 ⟨Sh5, o5, g5, r5, w5, v5⟩ => ?_
   -- the words of the vectors
@@ -557,12 +569,12 @@ theorem prods_pos_lt : ∀ p ∈ prods, p.pos < 15 := by decide
 theorem prods_hit : ∀ q < 15, ∃ p ∈ prods, p.pos = q := by decide +kernel
 
 theorem half_offsets (h : Nat) (hh : h < 3) :
-    (∀ i < 4, (aHalf h + 16 * i) % 16 = 0 ∧ aHalf h + 16 * i + 16 ≤ 8192) ∧
-    (∀ bv < 9, bOff h bv % 16 = 0 ∧ bOff h bv + 16 ≤ 8192) := by
+    (∀ i < 4, (aHalf h + 16 * i) % 16 = 0 ∧ aHalf h + 16 * i + 16 ≤ 8128) ∧
+    (∀ bv < 9, bOff h bv % 16 = 0 ∧ bOff h bv + 16 ≤ 8128) := by
   rcases (show h = 0 ∨ h = 1 ∨ h = 2 by omega_arith) with rfl | rfl | rfl <;> decide
 
 /-- A half's coefficient `q`, in register `tgt q`, from the `HalfMem` words. -/
-theorem half_lanes {s : State} {base : Addr} (hs : Scr s base) {h : Nat} (hh : h < 3)
+theorem half_lanes {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {h : Nat} (hh : h < 3)
     {X Y : Nat → Nat → Nat} (hm : HalfMem s.mem base h X Y) (tgt : Nat → Nat) (fresh : List Nat)
     (ht : ∀ p ∈ prods, tgt p.pos < 23) (hinj : ∀ q < 15, ∀ q' < 15, tgt q = tgt q' → q = q') :
     WP isa (.block (half h tgt fresh)) s fun u =>
@@ -612,7 +624,7 @@ theorem kara_fold (a b : Nat → Nat) {k : Nat} (hk : k < 16) :
     simp (disch := omega_arith) only [kara, ite_eq_left, ite_eq_right, e]; omega_arith
   · simp only [kara, t15, u15]; simp; omega_arith
 
-theorem prods_ok {s : State} {base : Addr} (hs : Scr s base) {X Y : Nat → Nat → Nat}
+theorem prods_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {X Y : Nat → Nat → Nat}
     (hm : ∀ h < 3, HalfMem s.mem base h (fun e => hl (X e) h) (fun e => hl (Y e) h)) (h31 : s.v (V 31) = 0) :
     WP isa (.block prodsCode) s fun t =>
       (∀ k < 16, LaneEq t k (fun e => kara (X e) (Y e) k)) ∧ t.mem = s.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧
@@ -634,7 +646,7 @@ theorem prods_ok {s : State} {base : Addr} (hs : Scr s base) {X Y : Nat → Nat 
     by_cases h8 : k < 8
     · rw [ite_eq_left h8]; exact f1 k h8 e he
     · rw [ite_eq_right h8]; have := f2 (k - 8) (by omega_arith) e he; rwa [Nat.sub_add_cancel (by omega_arith)] at this
-  obtain s2 : Scr t2 base := scr_of hs (g2.trans g1) (w2.trans w1)
+  obtain s2 : Scr t2 base 0x0fffffff short := scr_of hs (g2.trans g1) (w2.trans w1)
   obtain hm2 : ∀ h < 3, HalfMem t2.mem base h (fun e => hl (X e) h) (fun e => hl (Y e) h) := by
     rw [m2, m1]; exact hm
   rw [WP.block_append_iff]
@@ -652,7 +664,7 @@ theorem prods_ok {s : State} {base : Addr} (hs : Scr s base) {X Y : Nat → Nat 
       rw [v3 _ (not_tmp (by decide)) (fun q hq => V_ne 15 (by decide) q (by omega_arith) (by omega_arith)), ite_eq_right h15,
         Int.add_zero]
       exact hx2 15 hk e he
-  obtain s3 : Scr t3 base := scr_of s2 g3 w3
+  obtain s3 : Scr t3 base 0x0fffffff short := scr_of s2 g3 w3
   obtain hm3 : ∀ h < 3, HalfMem t3.mem base h (fun e => hl (X e) h) (fun e => hl (Y e) h) := by
     rw [m3]; exact hm2
   rw [WP.block_append_iff]
@@ -707,7 +719,7 @@ theorem limbs28_odd {r : Nat → Nat} (hr : ∀ k < 16, r k < 2 ^ 64 - 2 ^ 40) {
   have := limbs28_lt hr (show 2 * i + 1 < 16 by omega_arith)
   split at this <;> split at this <;> omega_arith
 
-theorem mul2_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ a₁ b₁ o₂ a₂ b₂ : Nat}
+theorem mul2_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {o₁ a₁ b₁ o₂ a₂ b₂ : Nat}
     (ha₁ : a₁ % 16 = 0 ∧ a₁ + 64 ≤ NA) (hb₁ : b₁ % 16 = 0 ∧ b₁ + 64 ≤ NA)
     (ha₂ : a₂ % 16 = 0 ∧ a₂ + 64 ≤ NA) (hb₂ : b₂ % 16 = 0 ∧ b₂ + 64 ≤ NA)
     (ho₁ : o₁ % 16 = 0 ∧ o₁ + 64 ≤ NA) (ho₂ : o₂ % 16 = 0 ∧ o₂ + 64 ≤ NA) (h12 : o₁ + 64 ≤ o₂ ∨ o₂ + 64 ≤ o₁)
@@ -722,10 +734,10 @@ theorem mul2_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ a₁ b₁ o₂
       (∀ x, (ofs base x < o₁ ∨ o₁ + 64 ≤ ofs base x) → (ofs base x < o₂ ∨ o₂ + 64 ≤ ofs base x) →
         (ofs base x < NA ∨ NA + 640 ≤ ofs base x) → t.mem x = s.mem x) ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  have hNA : NA = 4096 := rfl
+  have hNA : NA = 4032 := rfl
   rw [mul2_eq, WP.block_append_iff]
   refine WP.mono (prep_ok hs ha₁ hb₁ ha₂ hb₂ la₁ lb₁ la₂ lb₂) fun t1 ⟨hm, hM, h31, o1, g1, r1, w1⟩ => ?_
-  obtain s1 : Scr t1 base := scr_of hs g1 w1
+  obtain s1 : Scr t1 base 0x0fffffff short := scr_of hs g1 w1
   rw [WP.block_append_iff]
   refine WP.mono (prods_ok s1 (X := fun e => L28 s.mem base a₁ a₂ e) (Y := fun e => L28 s.mem base b₁ b₂ e) hm h31)
     fun t2 ⟨l2, m2, g2, r2, w2, v2⟩ => ?_
@@ -739,7 +751,7 @@ theorem mul2_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ a₁ b₁ o₂
     rw [v2 _ (fun n hn => V_ne 30 (by decide) n (by omega_arith) (by omega_arith))]; exact hM
   rw [WP.block_append_iff]
   refine WP.mono (carries_ok _ hr hb hM2) fun t3 ⟨l3, m3, g3, r3, w3, v3⟩ => ?_
-  obtain s3 : Scr t3 base := scr_of (scr_of s1 g2 w2) g3 w3
+  obtain s3 : Scr t3 base 0x0fffffff short := scr_of (scr_of s1 g2 w2) g3 w3
   refine WP.mono (finishN_ok s3 _ l3 (fun e he i hi => limbs28_even (hb e he) hi)
     (fun e he i hi => limbs28_odd (hb e he) hi) ho₁.1 (by omega_arith) ho₂.1 (by omega_arith) h12 (by
       rw [v3 _ (fun n _ => V_ne 30 (by decide) n (by omega_arith) (by omega_arith)) (by decide) (by decide)]; exact hM2))
@@ -782,6 +794,9 @@ open VG.Proof.X448.AArch64.Weak (Index)
 open VG.Proof.Curve448.AArch64.Fast (Mb Ib)
 open VG.Impl.Curve448.AArch64.Neon (NA mul2)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
 theorem mul2_word {m m' : Mem} {base : Addr} {o₁ o₂ : Nat}
@@ -789,21 +804,21 @@ theorem mul2_word {m m' : Mem} {base : Addr} {o₁ o₂ : Nat}
       (ofs base x < NA ∨ NA + 640 ≤ ofs base x) → m' x = m x) {d : Nat}
     (h1 : d + 8 ≤ o₁ ∨ o₁ + 64 ≤ d) (h2 : d + 8 ≤ o₂ ∨ o₂ + 64 ≤ d) (h3 : d + 8 ≤ NA) :
     word m' base d = word m base d := by
-  have hNA : NA = 4096 := rfl
+  have hNA : NA = 4032 := rfl
   exact (Mem.readW_congr fun i hi => (hF _ (by rw [ofs_off base (by omega_using [h3, hNA, hi])]; omega_using [h1, hi])
     (by rw [ofs_off base (by omega_using [h3, hNA, hi])]; omega_using [h2, hi]) (by rw [ofs_off base (by omega_using [h3, hNA, hi])]; omega_using [h3, hi])).symm).symm
 
 theorem slot_neon (i : Index) : slot i.val % 16 = 0 ∧ slot i.val + 64 ≤ NA := by
-  have := i.isLt; have hNA : NA = 4096 := rfl; simp only [slot]; omega_using [hNA]
+  have := i.isLt; have hNA : NA = 4032 := rfl; simp only [slot]; omega_using [hNA]
 
-theorem mul2E {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o₁ a₁ b₁ o₂ a₂ b₂ : Index)
+theorem mul2E {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (o₁ a₁ b₁ o₂ a₂ b₂ : Index)
     (h12 : o₁ ≠ o₂) :
     WP isa (.block (mul2 (slot o₁.val) (slot a₁.val) (slot b₁.val) (slot o₂.val) (slot a₂.val) (slot b₂.val))) s
       fun t => FKeep base s t ∧ BEnv t.mem base ∧ Bnd Mb t.mem base (slot o₁.val) ∧
         Bnd Mb t.mem base (slot o₂.val) ∧ Same base [o₁, o₂] s.mem t.mem ∧
         EV t.mem base = Fun.update (Fun.update (EV s.mem base) o₁ (EV s.mem base a₁ * EV s.mem base b₁))
           o₂ (EV s.mem base a₂ * EV s.mem base b₂) := by
-  have hNA : NA = 4096 := rfl
+  have hNA : NA = 4032 := rfl
   have hACC : ACC = 3584 := rfl
   refine WP.mono (VG.Proof.Curve448.AArch64.Neon.mul2_ok hs (slot_neon a₁) (slot_neon b₁) (slot_neon a₂)
     (slot_neon b₂) (slot_neon o₁) (slot_neon o₂) (slot_sep64 h12) (hb a₁) (hb b₁) (hb a₂) (hb b₂))
@@ -859,10 +874,13 @@ open VG.Proof.Curve448.AArch64.Fast (Mb Ib)
 open VG.Impl.X448.AArch64.Fast (ops codeOf weave stepA stepB)
 open VG.Impl.Curve448.AArch64.Neon (mul2)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
 /-- The scalar half of `stepA`. -/
-theorem opsA_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) :
+theorem opsA_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) :
     WP isa (ops [.mul (slot (9 : Index).val) (slot (5 : Index).val) (slot (5 : Index).val),
       .mul (slot (10 : Index).val) (slot (6 : Index).val) (slot (6 : Index).val),
       .mul (slot (1 : Index).val) (slot (9 : Index).val) (slot (10 : Index).val),
@@ -901,7 +919,7 @@ theorem stepA_eq : stepA = weave (codeOf [.mul (slot (9 : Index).val) (slot (5 :
     (mul2 (slot (12 : Index).val) (slot (8 : Index).val) (slot (5 : Index).val) (slot (13 : Index).val)
       (slot (7 : Index).val) (slot (6 : Index).val)) := rfl
 
-theorem stepA_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) :
+theorem stepA_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) :
     WP isa (.block stepA) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base ([9, 10, 1, 11, 16] ++ [12, 13]) s.mem t.mem ∧
       Bnd Mb t.mem base (slot (1 : Index).val) ∧ Bnd Mb t.mem base (slot (12 : Index).val) ∧
@@ -921,7 +939,7 @@ theorem stepA_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem ba
   rw [ue, te]
 
 /-- The scalar half of `stepB`. -/
-theorem opsB_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) :
+theorem opsB_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) :
     WP isa (ops [.mul (slot (15 : Index).val) (slot (15 : Index).val) (slot (15 : Index).val),
       .mul (slot (4 : Index).val) (slot (0 : Index).val) (slot (15 : Index).val)]) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base [15, 4] s.mem t.mem ∧
@@ -940,7 +958,7 @@ theorem stepB_eq : stepB = weave (codeOf [.mul (slot (15 : Index).val) (slot (15
     (mul2 (slot (2 : Index).val) (slot (11 : Index).val) (slot (16 : Index).val) (slot (3 : Index).val)
       (slot (14 : Index).val) (slot (14 : Index).val)) := rfl
 
-theorem stepB_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) :
+theorem stepB_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) :
     WP isa (.block stepB) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base ([15, 4] ++ [2, 3]) s.mem t.mem ∧
       Bnd Mb t.mem base (slot (2 : Index).val) ∧ Bnd Mb t.mem base (slot (3 : Index).val) ∧
@@ -961,7 +979,7 @@ def stepOpsCode : Prog isa :=
   .seq (.block stepA) <| .seq (ops [.addSub (slot (14 : Index).val) (slot (15 : Index).val) (slot (12 : Index).val)
     (slot (13 : Index).val)]) (.block stepB)
 
-theorem stepOps_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
+theorem stepOps_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
     (hX1 : Bnd Mb s.mem base (slot (0 : Index).val)) :
     WP isa stepOpsCode s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ (∀ i : Index, i.val ∈ [0, 1, 2, 3, 4] → Bnd Mb t.mem base (slot i.val)) ∧

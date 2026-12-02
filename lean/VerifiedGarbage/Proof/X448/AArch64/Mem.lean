@@ -46,17 +46,43 @@ theorem Keeps.then {rs rs' : List Reg} {s t u : State} (h : Keeps rs s t) (h' : 
   (h.mono (fun _ hr => List.mem_append_left _ hr)).trans
     (h'.mono (fun _ hr => List.mem_append_right _ hr))
 
+/-- The bytes of a working space: a short one is what is left of another from its byte 64 on. -/
+def wsz : Bool → Nat
+  | true => 8128
+  | false => 8192
+
+/-- The region that holds a working space: a short one's starts 64 bytes before it. -/
+def wreg : Bool → Addr → Region
+  | true, base => ⟨base - 64, 8192⟩
+  | false, base => ⟨base, 8192⟩
+
+theorem wreg_contains (short : Bool) (base : Addr) {d n : Nat} (h : d + n ≤ 8128) :
+    (wreg short base).Contains (off base d) n := by
+  cases short
+  · exact Offset.contains_base base (by omega_using [h]) (by omega_using [h])
+  · have e : off base d = base - 64 + BitVec.ofNat 64 (64 + d) := by
+      rw [off, BitVec.ofNat_add, ← BitVec.add_assoc, show BitVec.ofNat 64 64 = (64 : BitVec 64) from rfl,
+        BitVec.sub_add_cancel]
+    rw [e]
+    exact Offset.contains_base _ (by omega_using [h]) (by omega_using [h])
+
 /-- The working space at `base`, in `x3`, and `m` in `x12`: the mask `2²⁸ - 1`, but where a
 product takes a pointer there. -/
-structure Scr (s : State) (base : Addr) (m : BitVec 64 := 0x0fffffff) : Prop where
+structure Scr (s : State) (base : Addr) (m : BitVec 64 := 0x0fffffff) (short : Bool := false) : Prop where
   x3 : s.gpr .x3 = base
   mask : s.gpr .x12 = m
-  wr : (⟨base, 8192⟩ : Region) ∈ s.wr
-  nowrap : base.toNat + 8192 ≤ 2 ^ 64
+  region : wreg short base ∈ s.wr
+  room : base.toNat + wsz short ≤ 2 ^ 64
 
-theorem Scr.of_keeps {rs : List Reg} {s s' : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m)
-    (h : Keeps rs s s') (hr : .x3 ∉ rs ∧ .x12 ∉ rs) : Scr s' base m :=
-  ⟨(h.1 _ hr.1).trans hs.x3, (h.1 _ hr.2).trans hs.mask, h.2.2 ▸ hs.wr, hs.nowrap⟩
+theorem Scr.wr {s : State} {base : Addr} {m : BitVec 64} (h : Scr s base m) :
+    (⟨base, 8192⟩ : Region) ∈ s.wr := h.region
+
+theorem Scr.nowrap {s : State} {base : Addr} {m : BitVec 64} (h : Scr s base m) :
+    base.toNat + 8192 ≤ 2 ^ 64 := h.room
+
+theorem Scr.of_keeps {rs : List Reg} {s s' : State} {base : Addr} {m : BitVec 64} {short : Bool}
+    (hs : Scr s base m short) (h : Keeps rs s s') (hr : .x3 ∉ rs ∧ .x12 ∉ rs) : Scr s' base m short :=
+  ⟨(h.1 _ hr.1).trans hs.x3, (h.1 _ hr.2).trans hs.mask, h.2.2 ▸ hs.region, hs.room⟩
 
 theorem addr_word (s : State) (r : Reg) {d : Nat} (hd : d + 8 ≤ 8192) (ha : d % 8 = 0) :
     addr s 8 r d = some (off (s.gpr r) d) := by
@@ -72,6 +98,20 @@ theorem Scr.read {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {
 
 theorem Scr.write {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {d n : Nat} (hd : d + n ≤ 8192) :
     InRegions s.wr (off base d) n := ⟨_, hs.wr, contains_sc hd⟩
+
+/-- Reads and writes of any working space, short or not. -/
+theorem Scr.readS {s : State} {base : Addr} {m : BitVec 64} {short : Bool} (hs : Scr s base m short)
+    {d n : Nat} (hd : d + n ≤ 8128) : InRegions (s.rd ++ s.wr) (off base d) n :=
+  ⟨_, List.mem_append_right _ hs.region, wreg_contains short base hd⟩
+
+theorem Scr.writeS {s : State} {base : Addr} {m : BitVec 64} {short : Bool} (hs : Scr s base m short)
+    {d n : Nat} (hd : d + n ≤ 8128) : InRegions s.wr (off base d) n :=
+  ⟨_, hs.region, wreg_contains short base hd⟩
+
+theorem load_scS {s : State} {base : Addr} {m : BitVec 64} {short : Bool} (hs : Scr s base m short)
+    {d : Nat} (hd : d + 8 ≤ 8128) : s.load (off base d) 8 = some (word s.mem base d) := by
+  rw [State.load, ite_eq_left (hs.readS hd)]
+  rfl
 
 theorem load_sc {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {d : Nat} (hd : d + 8 ≤ 8192) :
     s.load (off base d) 8 = some (word s.mem base d) := by

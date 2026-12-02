@@ -180,12 +180,12 @@ open VG.Impl.X448.AArch64 (ld st)
 open VG.Proof.X448.AArch64
 open VG.Impl.Curve448.AArch64
 
-theorem copyStep_ok {s : State} {base : Addr} (hs : Scr s base) {o a i : Nat}
-    (ho : o + 128 ≤ 8192) (ha : a + 128 ≤ 8192) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0) (hi : i < 8) :
+theorem copyStep_ok {s : State} {base : Addr} {short : Bool} (hs : Scr s base 0x0fffffff short) {o a i : Nat}
+    (ho : o + 64 ≤ 8128) (ha : a + 64 ≤ 8128) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0) (hi : i < 8) :
     WP isa (.block [ld .x4 (a + 8 * i), st .x4 (o + 8 * i)]) s fun t =>
       t.mem = s.mem.writeW (off base (o + 8 * i)) (word s.mem base (a + 8 * i)) ∧ Keeps clob s t := by
-  have l := hs.read (d := a + 8 * i) (n := 8) (by omega_using [ha, hi])
-  have w := hs.write (d := o + 8 * i) (n := 8) (by omega_using [ho, hi])
+  have l := hs.readS (d := a + 8 * i) (n := 8) (by omega_using [ha, hi])
+  have w := hs.writeS (d := o + 8 * i) (n := 8) (by omega_using [ho, hi])
   have ae : (a + 8 * i) % 8 = 0 ∧ a + 8 * i < 32768 := ⟨by omega_using [ha8], by omega_using [ha, hi]⟩
   have oe : (o + 8 * i) % 8 = 0 ∧ o + 8 * i < 32768 := ⟨by omega_using [ho8], by omega_using [ho, hi]⟩
   apply WP.of_runBlock
@@ -197,16 +197,16 @@ theorem copyStep_ok {s : State} {base : Addr} (hs : Scr s base) {o a i : Nat}
   refine ⟨trivial, (fun r hr => ?_), rfl, rfl⟩
   exact RegUpd.gpr_write_of_ne _ _ _ (fun h => hr (by subst r; decide))
 
-theorem copy_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
-    (ho : o + 128 ≤ 8192) (ha : a + 128 ≤ 8192) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
-    (hsep : o = a ∨ o + 128 ≤ a ∨ a + 128 ≤ o) :
+theorem copy64_ok {s : State} {base : Addr} {short : Bool} (hs : Scr s base 0x0fffffff short) {o a : Nat}
+    (ho : o + 64 ≤ 8128) (ha : a + 64 ≤ 8128) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
+    (hsep : o = a ∨ o + 64 ≤ a ∨ a + 64 ≤ o) :
     WP isa (.block (copy o a)) s fun t =>
       (∀ i < 8, limbs t.mem base o i = limbs s.mem base a i) ∧
-      Outside base o 128 s.mem t.mem ∧ Keeps clob s t := by
+      Outside base o 64 s.mem t.mem ∧ Keeps clob s t := by
   let inv := fun n (t : State) =>
     (∀ i < n, limbs t.mem base o i = limbs s.mem base a i) ∧
     (∀ i, n ≤ i → i < 8 → limbs t.mem base a i = limbs s.mem base a i) ∧
-    Outside base o 128 s.mem t.mem ∧ Keeps clob s t
+    Outside base o 64 s.mem t.mem ∧ Keeps clob s t
   have st : ∀ n t, n < 8 → inv n t →
       WP isa (.block [ld .x4 (a + 8 * n), st .x4 (o + 8 * n)]) t (inv (n + 1)) := by
     intro n t hn ⟨tf, ta, tm, tk⟩
@@ -227,6 +227,15 @@ theorem copy_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
   refine WP.mono (wp_range_flatMap (M := isa) (N := 8) inv st 8 (by decide) s ?_)
     fun t ⟨tf, _, tm, tk⟩ => ⟨tf, tm, tk⟩
   exact ⟨fun _ hi => by omega, fun _ _ _ => rfl, Outside.refl _ _ _ _, Keeps.refl _ _⟩
+
+theorem copy_ok {s : State} {base : Addr} {short : Bool} (hs : Scr s base 0x0fffffff short) {o a : Nat}
+    (ho : o + 128 ≤ 8192) (ha : a + 128 ≤ 8192) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
+    (hsep : o = a ∨ o + 128 ≤ a ∨ a + 128 ≤ o) :
+    WP isa (.block (copy o a)) s fun t =>
+      (∀ i < 8, limbs t.mem base o i = limbs s.mem base a i) ∧
+      Outside base o 128 s.mem t.mem ∧ Keeps clob s t :=
+  WP.mono (copy64_ok hs (by omega_arith) (by omega_arith) ho8 ha8 (by omega_arith)) fun _ ⟨tf, tm, tk⟩ =>
+    ⟨tf, tm.mono (by omega_arith) (by omega_arith), tk⟩
 
 end VG.Proof.Curve448.AArch64
 

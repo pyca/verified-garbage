@@ -87,7 +87,7 @@ theorem opsI (base : Addr) (xs : List FieldOp) (hx : ∀ x ∈ xs, MulCopy x) :
       rw [ue, te]; rfl
     | _ => exact absurd (hx _ List.mem_cons_self) (by simp [MulCopy])
 
-theorem cswapE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
+theorem cswapE {s : State} {base : Addr} {short : Bool} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
     (x y : Index) (hxy : x ≠ y) {sw : Bool} (hm : s.gpr .x6 = mask sw) :
     WP isa (.block (Impl.Curve448.AArch64.cswap (slot x.val) (slot y.val))) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ t.gpr .x6 = s.gpr .x6 ∧

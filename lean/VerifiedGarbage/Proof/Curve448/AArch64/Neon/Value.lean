@@ -43,6 +43,9 @@ namespace VG.Proof.Curve448.AArch64.Neon
 
 open VG VG.AArch64
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 theorem lane_map2 (f : (w : Nat) → BitVec w → BitVec w → BitVec w) (x y : BitVec 128) {e : Nat} (he : e < 2) :
     vdword (VArr.d2.map2 f x y) e = f 64 (vdword x e) (vdword y e) := by
   rcases (show e = 0 ∨ e = 1 by omega_using [he]) with rfl | rfl
@@ -109,6 +112,9 @@ namespace VG.Proof.Curve448.AArch64.Neon
 
 open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
+
+-- Whether the working space is a short one.
+variable {short : Bool}
 
 /-- The carry into coefficient `b + k` of the chain from `b`. -/
 def cin (r : Nat → Nat) (b : Nat) : Nat → Nat
@@ -459,6 +465,9 @@ open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
 open VG.Proof.X448.AArch64 (Scr off ofs Outside word limbs)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 theorem word_st (m : Mem) (base : Addr) (d : Nat) (v : BitVec 128) {e : Nat} (he : e < 2) :
     word (m.write (off base d) 16 v) base (d + 8 * e) = vdword v e := by
   simp only [word]
@@ -569,8 +578,8 @@ theorem carry56_ok {s : State} {i : Nat} (hi : i = 16 ∨ i = 20)
     exact Nat.mod_eq_of_lt (hxy e he)
   · rw [RegUpd.v_setV_of_ne _ _ h3, RegUpd.v_setV_of_ne _ _ h2, RegUpd.v_setV_of_ne _ _ h1]
 
-theorem outChunk_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ o₂ k : Nat} (hk : k < 4)
-    (h₁ : o₁ % 16 = 0) (h₁' : o₁ + 64 ≤ 8192) (h₂ : o₂ % 16 = 0) (h₂' : o₂ + 64 ≤ 8192)
+theorem outChunk_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {o₁ o₂ k : Nat} (hk : k < 4)
+    (h₁ : o₁ % 16 = 0) (h₁' : o₁ + 64 ≤ 8128) (h₂ : o₂ % 16 = 0) (h₂' : o₂ + 64 ≤ 8128)
     (h12 : o₁ + 64 ≤ o₂ ∨ o₂ + 64 ≤ o₁) :
     WP isa (.block (outChunk o₁ o₂ k)) s fun t =>
       (∀ j < 2, word t.mem base (o₁ + 8 * (2 * k + j)) = vdword (s.v (V (16 + (2 * k + j)))) 0) ∧
@@ -587,10 +596,10 @@ theorem outChunk_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ o₂ k : N
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   vred
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g1 8 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g1 8 (by omega_arith) (by omega_arith), ?_⟩
   case g1 => scr
   vred
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g2 9 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g2 9 (by omega_arith) (by omega_arith), ?_⟩
   case g2 => scr
   refine WP.block_nil_iff.mpr ⟨fun j hj => ?_, fun j hj => ?_, ?_, ?_, ?_, ?_, fun r h8 h9 => ?_⟩
   · simp only [setMem_mem]
@@ -620,10 +629,10 @@ def out56 (L : Nat → Nat) (i : Nat) : Nat :=
   if i = 0 then w56 L 0 % 2 ^ 56 else if i = 1 then w56 L 1 + w56 L 0 / 2 ^ 56
   else if i = 4 then w56 L 4 % 2 ^ 56 else if i = 5 then w56 L 5 + w56 L 4 / 2 ^ 56 else w56 L i
 
-theorem finishN_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ o₂ : Nat} (L : Nat → Nat → Nat)
+theorem finishN_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {o₁ o₂ : Nat} (L : Nat → Nat → Nat)
     (hL : ∀ k < 16, LaneIs s k (fun e => L e k))
     (he : ∀ e < 2, ∀ i < 8, L e (2 * i) < 2 ^ 40) (ho : ∀ e < 2, ∀ i < 8, L e (2 * i + 1) < 2 ^ 28)
-    (h₁ : o₁ % 16 = 0) (h₁' : o₁ + 64 ≤ 8192) (h₂ : o₂ % 16 = 0) (h₂' : o₂ + 64 ≤ 8192)
+    (h₁ : o₁ % 16 = 0) (h₁' : o₁ + 64 ≤ 8128) (h₂ : o₂ % 16 = 0) (h₂' : o₂ + 64 ≤ 8128)
     (h12 : o₁ + 64 ≤ o₂ ∨ o₂ + 64 ≤ o₁) (hM : ∀ e < 2, (vdword (s.v (V 30)) e).toNat = 2 ^ 28 - 1) :
     WP isa (.block (finish o₁ o₂)) s fun t =>
       (∀ i < 8, limbs t.mem base o₁ i = out56 (L 0) i) ∧ (∀ i < 8, limbs t.mem base o₂ i = out56 (L 1) i) ∧
@@ -675,7 +684,7 @@ theorem finishN_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ o₂ : Nat}
         (V_ne _ (by omega_arith) _ (by omega_arith) (by omega_arith)), hu i hi e he']
       simp [out56, i0, i1, i4, i5]
   obtain gw : w.gpr = s.gpr := by rw [wg, vg, ug, tg]
-  obtain hw : Scr w base := scr_of hs gw (by rw [ww, vw, uw, twr])
+  obtain hw : Scr w base 0x0fffffff short := scr_of hs gw (by rw [ww, vw, uw, twr])
   let inv := fun n (x : State) =>
     (∀ i < 2 * n, (word x.mem base (o₁ + 8 * i)).toNat = out56 (L 0) i) ∧
     (∀ i < 2 * n, (word x.mem base (o₂ + 8 * i)).toNat = out56 (L 1) i) ∧
@@ -686,7 +695,7 @@ theorem finishN_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ o₂ : Nat}
       VG.Proof.X448.AArch64.Outside2.refl _ _ _ _ _ _, rfl, rfl, rfl, fun _ _ => rfl⟩)
     fun x ⟨x1, x2, xo, xg, xr, xw, _⟩ => ⟨fun i hi => x1 i (by omega_arith), fun i hi => x2 i (by omega_arith), ?_,
       by rw [xr, wr, vr, ur, tr], by rw [xw, ww, vw, uw, twr], by rw [xg, gw]⟩
-  · have hx : Scr x base := ⟨by rw [xg]; exact hw.x3, by rw [xg]; exact hw.mask, xw ▸ hw.wr, hw.nowrap⟩
+  · have hx : Scr x base 0x0fffffff short := ⟨by rw [xg]; exact hw.x3, by rw [xg]; exact hw.mask, xw ▸ hw.region, hw.room⟩
     refine WP.mono (outChunk_ok hx hn h₁ h₁' h₂ h₂' h12) fun y ⟨y1, y2, yo, yg, yr, yw, yv⟩ =>
       ⟨fun i hi => ?_, fun i hi => ?_, xo.trans fun p hp hq => yo p (by omega_arith) (by omega_arith), yg.trans xg,
         yr.trans xr, yw.trans xw, fun i hi => (yv _ (V_ne _ (by omega_arith) _ (by omega_arith) (by omega_arith))
@@ -727,6 +736,9 @@ namespace VG.Proof.Curve448.AArch64.Neon
 open VG.Proof.X448.Wide (valN)
 open VG.Proof.X448 (toFe toFe_mul)
 open VG.Proof.Curve448.AArch64.Fast (Mb Ib)
+
+-- Whether the working space is a short one.
+variable {short : Bool}
 
 /-- The radix-2²⁸ limbs of radix-2⁵⁶ limbs `f`. -/
 def l28 (f : Nat → Nat) (k : Nat) : Nat := if k % 2 = 0 then f (k / 2) % 2 ^ 28 else f (k / 2) / 2 ^ 28

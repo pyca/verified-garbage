@@ -23,6 +23,9 @@ open VG.Impl.X448.AArch64 (ld st)
 open VG.Proof.X448.AArch64
 open VG.Impl.Curve448.AArch64
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 def mask (sw : Bool) : BitVec 64 := if sw then BitVec.allOnes 64 else 0
 
 theorem xor_sel (sw : Bool) (a b : BitVec 64) :
@@ -36,7 +39,7 @@ theorem xor_sel (sw : Bool) (a b : BitVec 64) :
     · rw [← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
     · rw [BitVec.xor_comm a b, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
 
-theorem swapStep_ok {s : State} {base : Addr} (hs : Scr s base) {x y i : Nat}
+theorem swapStep_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {x y i : Nat}
     (hx : Slot x) (hy : Slot y) (hx8 : x % 8 = 0) (hy8 : y % 8 = 0) (hi : i < 8) {sw : Bool} (hc : s.gpr .x6 = mask sw) :
     WP isa (.block
       [ld .x4 (x + 8 * i), ld .x5 (y + 8 * i), .logic .eor .x .x7 .x4 .x5,
@@ -46,10 +49,10 @@ theorem swapStep_ok {s : State} {base : Addr} (hs : Scr s base) {x y i : Nat}
         (if sw then word s.mem base (y + 8 * i) else word s.mem base (x + 8 * i))).writeW
         (off base (y + 8 * i)) (if sw then word s.mem base (x + 8 * i) else word s.mem base (y + 8 * i)) ∧
       Keeps [.x4, .x5, .x7] s t := by
-  have lx := hs.read (d := x + 8 * i) (n := 8) (by change x + 128 ≤ 3584 at hx; omega_arith)
-  have ly := hs.read (d := y + 8 * i) (n := 8) (by change y + 128 ≤ 3584 at hy; omega_arith)
-  have wx := hs.write (d := x + 8 * i) (n := 8) (by change x + 128 ≤ 3584 at hx; omega_arith)
-  have wy := hs.write (d := y + 8 * i) (n := 8) (by change y + 128 ≤ 3584 at hy; omega_arith)
+  have lx := hs.readS (d := x + 8 * i) (n := 8) (by change x + 128 ≤ 3584 at hx; omega_arith)
+  have ly := hs.readS (d := y + 8 * i) (n := 8) (by change y + 128 ≤ 3584 at hy; omega_arith)
+  have wx := hs.writeS (d := x + 8 * i) (n := 8) (by change x + 128 ≤ 3584 at hx; omega_arith)
+  have wy := hs.writeS (d := y + 8 * i) (n := 8) (by change y + 128 ≤ 3584 at hy; omega_arith)
   have xe : (x + 8 * i) % 8 = 0 ∧ x + 8 * i < 32768 := by
     change x + 128 ≤ 3584 at hx; omega_arith
   have ye : (y + 8 * i) % 8 = 0 ∧ y + 8 * i < 32768 := by
@@ -71,8 +74,8 @@ theorem pair_write {m : Mem} {base : Addr} {x y n j : Nat} (hx : Slot x) (hy : S
     let m' := (m.writeW (off base (x + 8 * n)) vx).writeW (off base (y + 8 * n)) vy
     limbs m' base x j = (if j = n then vx.toNat else limbs m base x j) ∧
     limbs m' base y j = (if j = n then vy.toNat else limbs m base y j) := by
-  have xb : x + 128 ≤ 8192 := Nat.le_trans hx (by decide)
-  have yb : y + 128 ≤ 8192 := Nat.le_trans hy (by decide)
+  have xb : x + 128 ≤ 8128 := Nat.le_trans hx (by decide)
+  have yb : y + 128 ≤ 8128 := Nat.le_trans hy (by decide)
   dsimp only
   constructor
   · simp only [limbs, word]
@@ -91,7 +94,7 @@ theorem pair_write {m : Mem} {base : Addr} {x y n j : Nat} (hx : Slot x) (hy : S
       exact Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)
 
 /-- Swap all eight limbs under the mask, preserving all other bytes. -/
-theorem cswap_ok {s : State} {base : Addr} (hs : Scr s base) {x y : Nat} (hx : Slot x) (hy : Slot y)
+theorem cswap_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {x y : Nat} (hx : Slot x) (hy : Slot y)
     (hx8 : x % 8 = 0) (hy8 : y % 8 = 0)
     (hxy : x + 128 ≤ y ∨ y + 128 ≤ x) {sw : Bool} (hc : s.gpr .x6 = mask sw) :
     WP isa (.block (cswap x y)) s fun t =>
@@ -102,8 +105,8 @@ theorem cswap_ok {s : State} {base : Addr} (hs : Scr s base) {x y : Nat} (hx : S
     (∀ i < n, limbs t.mem base x i = if sw then limbs s.mem base y i else limbs s.mem base x i) ∧
     (∀ i < n, limbs t.mem base y i = if sw then limbs s.mem base x i else limbs s.mem base y i) ∧
     Outside2 base x (8 * n) y (8 * n) s.mem t.mem ∧ Keeps [.x4, .x5, .x7] s t
-  have xb : x + 128 ≤ 8192 := Nat.le_trans hx (by decide)
-  have yb : y + 128 ≤ 8192 := Nat.le_trans hy (by decide)
+  have xb : x + 128 ≤ 8128 := Nat.le_trans hx (by decide)
+  have yb : y + 128 ≤ 8128 := Nat.le_trans hy (by decide)
   have step : ∀ n t, n < 8 → inv n t → WP isa (.block
       [ld .x4 (x + 8 * n), ld .x5 (y + 8 * n), .logic .eor .x .x7 .x4 .x5,
         .logic .and .x .x7 .x7 .x6, .logic .eor .x .x4 .x4 .x7,

@@ -290,6 +290,10 @@ cbnz x10, 20b
 pub(crate) mod vg_ed448_public_key_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed448_r56_add_affine.rs"]
+pub(crate) mod vg_ed448_r56_add_affine;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed448_r56_comb_base.rs"]
 pub(crate) mod vg_ed448_r56_comb_base;
 

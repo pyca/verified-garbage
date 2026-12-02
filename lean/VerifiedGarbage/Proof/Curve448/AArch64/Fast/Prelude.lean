@@ -27,14 +27,14 @@ open VG.Proof.X448.Wide (radix)
 open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside write8_eq read8_eq limbs)
 open VG.Proof.Ed25519.AArch64 (read_x)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 theorem read8_eq_word (m : Mem) (base : Addr) (d : Nat) :
     m.read (base + BitVec.ofNat 64 d) 8 = word m base d := by
   simp only [word, off, Mem.readW, BitVec.setWidth_eq]
 
-theorem word_writeW (m : Mem) (base : Addr) {d d' : Nat} (hd : d + 8 ≤ 8192) (hd' : d' + 8 ≤ 8192)
+theorem word_writeW (m : Mem) (base : Addr) {d d' : Nat} (hd : d + 8 ≤ 8128) (hd' : d' + 8 ≤ 8128)
     (h : d' = d ∨ d' + 8 ≤ d ∨ d + 8 ≤ d') (v : BitVec 64) :
     word (m.writeW (off base d) v) base d' = if d' = d then v else word m base d' := by
   by_cases e : d' = d
@@ -42,11 +42,11 @@ theorem word_writeW (m : Mem) (base : Addr) {d d' : Nat} (hd : d + 8 ≤ 8192) (
   · rw [ite_eq_right e]
     exact Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)
 
-theorem st_ok {s : State} {base : Addr} (hs : Scr s base x12v) (r : Reg) {d : Nat}
-    (h8 : d % 8 = 0) (hd : d + 8 ≤ 8192) :
+theorem st_ok {s : State} {base : Addr} (hs : Scr s base x12v short) (r : Reg) {d : Nat}
+    (h8 : d % 8 = 0) (hd : d + 8 ≤ 8128) :
     WP isa (.block [st r d]) s fun t =>
       t.mem = s.mem.writeW (off base d) (s.gpr r) ∧ Keeps [] s t := by
-  obtain w := hs.write (d := d) (n := 8) hd
+  obtain w := hs.writeS (d := d) (n := 8) hd
   obtain oe : d % 8 = 0 ∧ d < 32768 := ⟨h8, by omega_arith⟩
   refine WP.of_runBlock ⟨_, by
     simp only [st, runBlock_cons, runStep_some, runBlock_nil, exec, addr, Size.bytes, read_x,
@@ -110,7 +110,7 @@ theorem finish_split (ro : Reg) (o : Nat) : finish ro o =
     finA ++ ([.str .x .x4 ro o, .str .x .x5 ro (o + 8), .str .x .x6 ro (o + 32),
       .str .x .x7 ro (o + 40)] : List Instr) := rfl
 
-theorem finish_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ro : Reg} {D o : Nat}
+theorem finish_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {ro : Reg} {D o : Nat}
     (hp : PtrOk s base ro D o) (hro : ro ∉ [.x4, .x5, .x6, .x7, .x8])
     (hm : s.gpr MASK = BitVec.ofNat 64 (2 ^ 56 - 1)) {l : Nat → Nat}
     (hl : ∀ i < 8, (word s.mem base (o + 8 * i)).toNat = l i) (hb : ∀ i < 8, l i < radix)
@@ -119,12 +119,12 @@ theorem finish_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ro : Reg} {D
     WP isa (.block (finish ro D)) s fun t =>
       (∀ i < 8, limbs t.mem base o i = finVal l cl ch i) ∧ Outside base o 64 s.mem t.mem ∧
       Keeps [.x4, .x5, .x6, .x7, .x8] s t := by
-  have ho : o + 64 ≤ 8192 := hp.fit
+  have ho : o + 64 ≤ 8128 := hp.fit
   have hal := hp.al
   have hlt := hp.lt
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hro
   obtain ⟨n4, n5, n6, n7, n8⟩ := hro
-  obtain rd : ∀ d, d + 8 ≤ 8192 → InRegions (s.rd ++ s.wr) (off base d) 8 := fun d hd => hs.read hd
+  obtain rd : ∀ d, d + 8 ≤ 8128 → InRegions (s.rd ++ s.wr) (off base d) 8 := fun d hd => hs.readS hd
   obtain ae : ∀ d, d % 8 = 0 → d < 32768 → d % 8 = 0 ∧ d < 32768 := fun d h1 h2 => ⟨h1, h2⟩
   obtain p0 : s.gpr ro + BitVec.ofNat 64 D = off base o := by
     have := hp.ptr 0; simp only [Nat.add_zero] at this; exact this
@@ -163,28 +163,28 @@ theorem finish_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ro : Reg} {D
     rw [uk.1 .x12 (by decide)]
     simp only [RegUpd.gpr_write, reduceCtorEq, ite_false]
     exact hs.mask
-  obtain us : Scr u base x12v := ⟨u3, u12, uk.2.2 ▸ hs.wr, hs.nowrap⟩
+  obtain us : Scr u base x12v short := ⟨u3, u12, uk.2.2 ▸ hs.region, hs.room⟩
   have mu : u.mem = s.mem := um
   -- the four stores
-  obtain sw : ∀ (t : State) (r : Reg) (E d : Nat), Scr t base x12v →
-      t.gpr ro + BitVec.ofNat 64 E = off base d → E % 8 = 0 → E < 32768 → d + 8 ≤ 8192 →
+  obtain sw : ∀ (t : State) (r : Reg) (E d : Nat), Scr t base x12v short →
+      t.gpr ro + BitVec.ofNat 64 E = off base d → E % 8 = 0 → E < 32768 → d + 8 ≤ 8128 →
       WP isa (.block [.str .x r ro E]) t fun t' =>
-        (∀ d', d' + 8 ≤ 8192 → (d' = d ∨ d' + 8 ≤ d ∨ d + 8 ≤ d') →
+        (∀ d', d' + 8 ≤ 8128 → (d' = d ∨ d' + 8 ≤ d ∨ d + 8 ≤ d') →
           word t'.mem base d' = if d' = d then t.gpr r else word t.mem base d') ∧
         Outside base d 8 t.mem t'.mem ∧ t'.gpr = t.gpr ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
     intro t r E d ht hE h8 hlt hd
     refine WP.mono (stAt_ok ht r ro hE h8 hlt hd) fun t' ⟨hm, hk⟩ =>
       ⟨fun d' hd' hs => ?_, ?_, ?_, hk.2.1, hk.2.2⟩
     · rw [hm]; exact word_writeW _ _ hd hd' hs _
-    · rw [hm]; exact writeW_outside _ _ _ hd
+    · rw [hm]; exact writeW_outside _ _ _ (Nat.le_trans hd (by decide))
     · funext q; exact hk.1 q (by simp)
   rw [show ([.str .x .x4 ro D, .str .x .x5 ro (D + 8), .str .x .x6 ro (D + 32),
       .str .x .x7 ro (D + 40)] : List Instr) =
       [.str .x .x4 ro D] ++ [.str .x .x5 ro (D + 8)] ++ [.str .x .x6 ro (D + 32)] ++
         [.str .x .x7 ro (D + 40)] from rfl]
   simp only [List.append_assoc]
-  obtain ss : ∀ t : State, t.gpr .x3 = base → t.gpr .x12 = x12v → t.wr = u.wr → Scr t base x12v :=
-    fun t h1 h2 h3 => ⟨h1, h2, h3 ▸ us.wr, hs.nowrap⟩
+  obtain ss : ∀ t : State, t.gpr .x3 = base → t.gpr .x12 = x12v → t.wr = u.wr → Scr t base x12v short :=
+    fun t h1 h2 h3 => ⟨h1, h2, h3 ▸ us.region, hs.room⟩
   rw [WP.block_append_iff]
   refine WP.mono (sw u .x4 D o us (by rw [uro]; exact p0) hal (by omega_arith) (by omega_arith))
     fun t1 ⟨t1w, t1o, t1g, t1r, t1wr⟩ => ?_
@@ -196,7 +196,7 @@ theorem finish_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ro : Reg} {D
     (by rw [t2g, t1g, uro]; exact p32) (by omega_arith) (by omega_arith) (by omega_arith)) fun t3 ⟨t3w, t3o, t3g, t3r, t3wr⟩ => ?_
   refine WP.mono (sw t3 .x7 (D + 40) (o + 40) (ss t3 (by simp only [*]) (by simp only [*]) (by simp only [*]))
     (by rw [t3g, t2g, t1g, uro]; exact p40) (by omega_arith) (by omega_arith) (by omega_arith)) fun t4 ⟨t4w, t4o, t4g, t4r, t4wr⟩ => ?_
-  obtain keep : ∀ d, d + 8 ≤ 8192 → (d + 8 ≤ o ∨ o + 8 ≤ d) → (d + 8 ≤ o + 8 ∨ o + 16 ≤ d) →
+  obtain keep : ∀ d, d + 8 ≤ 8128 → (d + 8 ≤ o ∨ o + 8 ≤ d) → (d + 8 ≤ o + 8 ∨ o + 16 ≤ d) →
       (d + 8 ≤ o + 32 ∨ o + 40 ≤ d) → (d + 8 ≤ o + 40 ∨ o + 48 ≤ d) →
       word t4.mem base d = word s.mem base d := by
     intro d hd h1 h2 h3 h4
@@ -268,8 +268,8 @@ open VG.Proof.X448.Wide (radix)
 open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside limbs)
 open VG.Proof.Ed25519.AArch64 (read_x)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 theorem A_inj : ∀ i < 8, ∀ j < 8, i ≠ j → Mul.A i ≠ Mul.A j := by decide
 
@@ -277,7 +277,7 @@ theorem A_mem : ∀ i < 8, Mul.A i ∈ [Reg.x0, .x2, .x4, .x5, .x6, .x7, .x8, .x
 
 def aRegs : List Reg := [.x0, .x2, .x4, .x5, .x6, .x7, .x8, .x9]
 
-theorem loadA_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra : Reg} {D a : Nat}
+theorem loadA_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {ra : Reg} {D a : Nat}
     (hp : PtrOk s base ra D a) (hra : ra ∉ aRegs) :
     WP isa (.block (loadA ra D)) s fun t =>
       (∀ i < 8, t.gpr (Mul.A i) = word s.mem base (a + 8 * i)) ∧ t.mem = s.mem ∧
@@ -290,7 +290,7 @@ theorem loadA_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra : Reg} {D 
     (∀ i < n, t.gpr (Mul.A i) = word s.mem base (a + 8 * i)) ∧ t.mem = s.mem ∧ Keeps aRegs s t
   refine wp_range_flatMap (M := isa) (N := 8) inv (fun n t hn ⟨tv, tm, tk⟩ => ?_) 8 (by decide) s
     ⟨fun _ h => absurd h (Nat.not_lt_zero _), rfl, Keeps.refl _ _⟩
-  have ts : Scr t base x12v := hs.of_keeps tk (by decide)
+  have ts : Scr t base x12v short := hs.of_keeps tk (by decide)
   refine WP.mono (ldPtr_ok ts (Mul.A n) (hp.of_keeps tk hra) hn) fun u ⟨uv, um, uk⟩ => ?_
   refine ⟨fun i hi => ?_, um.trans tm, tk.trans (uk.mono fun r hr => ?_)⟩
   · by_cases h : i = n
@@ -327,21 +327,21 @@ theorem add_ok (s : State) (d n m : Reg) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
     simp only [RegUpd.gpr_write, hq, ite_false]
 
-theorem stw_ok {t : State} {base : Addr} (ht : Scr t base x12v) (r : Reg) {d : Nat} (h8 : d % 8 = 0)
-    (hd : d + 8 ≤ 8192) :
+theorem stw_ok {t : State} {base : Addr} (ht : Scr t base x12v short) (r : Reg) {d : Nat} (h8 : d % 8 = 0)
+    (hd : d + 8 ≤ 8128) :
     WP isa (.block [st r d]) t fun t' =>
-      (∀ d', d' + 8 ≤ 8192 → (d' = d ∨ d' + 8 ≤ d ∨ d + 8 ≤ d') →
+      (∀ d', d' + 8 ≤ 8128 → (d' = d ∨ d' + 8 ≤ d ∨ d + 8 ≤ d') →
         word t'.mem base d' = if d' = d then t.gpr r else word t.mem base d') ∧
       Outside base d 8 t.mem t'.mem ∧ t'.gpr = t.gpr ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   refine WP.mono (st_ok ht r h8 hd) fun t' ⟨hm, hk⟩ => ⟨fun d' hd' hs => ?_, ?_, ?_, hk.2.1, hk.2.2⟩
   · rw [hm]; exact word_writeW _ _ hd hd' hs _
-  · rw [hm]; exact writeW_outside _ _ _ hd
+  · rw [hm]; exact writeW_outside _ _ _ (Nat.le_trans hd (by decide))
   · funext q; exact hk.1 q (by simp)
 
 theorem A_ne : ∀ i < 8, Mul.A i ∉ [Reg.x10, .x11, .x13] := by decide
 
 /-- One step of the operand sums of a product. -/
-theorem kakbStep_ok {s : State} {base : Addr} (hs : Scr s base x12v) {rb : Reg} {D b i : Nat}
+theorem kakbStep_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {rb : Reg} {D b i : Nat}
     (hp : PtrOk s base rb D b) (hb : b + 64 ≤ ACC) (hrb : rb ∉ [Reg.x10, .x11, .x13]) (hi : i < 4) :
     WP isa (.block [.add .x Mul.R.p0 (Mul.A i) (Mul.A (i + 4)), st Mul.R.p0 (KA + 8 * i),
       .ldr .x Mul.R.t rb (D + 8 * i), .ldr .x Mul.R.p1 rb (D + 32 + 8 * i),
@@ -349,7 +349,7 @@ theorem kakbStep_ok {s : State} {base : Addr} (hs : Scr s base x12v) {rb : Reg} 
       word t.mem base (KA + 8 * i) = s.gpr (Mul.A i) + s.gpr (Mul.A (i + 4)) ∧
       word t.mem base (KB + 8 * i) = word s.mem base (b + 8 * i) + word s.mem base (b + 32 + 8 * i) ∧
       Outside base KA 64 s.mem t.mem ∧ Keeps [.x10, .x11, .x13] s t ∧
-      (∀ d, d + 8 ≤ 8192 → (d + 8 ≤ KA + 8 * i ∨ KA + 8 * i + 8 ≤ d) →
+      (∀ d, d + 8 ≤ 8128 → (d + 8 ≤ KA + 8 * i ∨ KA + 8 * i + 8 ≤ d) →
         (d + 8 ≤ KB + 8 * i ∨ KB + 8 * i + 8 ≤ d) → word t.mem base d = word s.mem base d) := by
   have hA : ACC = 3584 := rfl
   have hKA : KA = ACC := rfl
@@ -366,16 +366,16 @@ theorem kakbStep_ok {s : State} {base : Addr} (hs : Scr s base x12v) {rb : Reg} 
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (add_ok s _ _ _) fun t1 ⟨v1, m1, k1⟩ => ?_
-  have s1 : Scr t1 base x12v := hs.of_keeps k1 (by decide)
+  have s1 : Scr t1 base x12v short := hs.of_keeps k1 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (stw_ok s1 _ (d := KA + 8 * i) (by omega_using [hA, hKA]) (by omega_using [hi, hA, hKA])) fun t2 ⟨w2, o2, g2, r2, wr2⟩ => ?_
-  have s2 : Scr t2 base x12v := ⟨by rw [g2]; exact s1.x3, by rw [g2]; exact s1.mask, wr2 ▸ s1.wr, s1.nowrap⟩
+  have s2 : Scr t2 base x12v short := ⟨by rw [g2]; exact s1.x3, by rw [g2]; exact s1.mask, wr2 ▸ s1.region, s1.room⟩
   have p2 : PtrOk t2 base rb D b := (hp.of_keeps k1 (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     exact hrb' _ (by simp [Mul.R]))).keep (by rw [g2])
   rw [WP.block_append_iff]
   refine WP.mono (ldPtr_ok s2 Mul.R.t p2 (k := i) (by omega_using [hi])) fun t3 ⟨v3, m3, k3⟩ => ?_
-  have s3 : Scr t3 base x12v := s2.of_keeps k3 (by decide)
+  have s3 : Scr t3 base x12v short := s2.of_keeps k3 (by decide)
   have p3 : PtrOk t3 base rb D b := p2.of_keeps k3 (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     exact hrb' _ (by simp [Mul.R]))
@@ -383,10 +383,10 @@ theorem kakbStep_ok {s : State} {base : Addr} (hs : Scr s base x12v) {rb : Reg} 
   rw [← Nat.add_assoc, ← Nat.add_assoc] at e3
   rw [WP.block_append_iff]
   refine WP.mono (ldAt_ok s3 Mul.R.p1 rb e3 (by omega_using [hal]) (by omega_using [hi, hlt]) (by omega_using [hb, hi, hA])) fun t4 ⟨v4, m4, k4⟩ => ?_
-  have s4 : Scr t4 base x12v := s3.of_keeps k4 (by decide)
+  have s4 : Scr t4 base x12v short := s3.of_keeps k4 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (add_ok t4 _ _ _) fun t5 ⟨v5, m5, k5⟩ => ?_
-  have s5 : Scr t5 base x12v := s4.of_keeps k5 (by decide)
+  have s5 : Scr t5 base x12v short := s4.of_keeps k5 (by decide)
   refine WP.mono (stw_ok s5 _ (d := KB + 8 * i) (by omega_using [hA, hKB]) (by omega_using [hi, hA, hKB])) fun t6 ⟨w6, o6, g6, r6, wr6⟩ => ?_
   have hb1 : word t2.mem base (b + 8 * i) = word s.mem base (b + 8 * i) := by
     rw [w2 _ (by omega_using [hb, hi, hA]) (by omega_using [hb, hKA]), ite_eq_right (by omega_using [hb, hKA]), m1]
