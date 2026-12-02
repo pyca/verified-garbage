@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
+import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Taint
@@ -157,8 +158,10 @@ theorem buildStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL :
     (hP : onCurve C P = true) {s₀ : State} (hF : WinFixed K C base s₀ P k) {m : Nat} (h1 : 1 ≤ m)
     (h7 : m ≤ 7) {s : State} (hI : BuildInvE K C base size P s₀ m s) {pa : Option AddFn}
     (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
-    (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa) :
-    WP isa (WinCfg.buildStep K pa) s fun s' =>
+    (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa)
+    {ca : Option (Prog isa)}
+    (hca : ∀ a, ca = some a → ∀ t, AddAt K.M base size C.p (· ∈ winSlots K) K.S K.R K.E K.D a t) :
+    WP isa (WinCfg.buildStep K pa ca) s fun s' =>
       BuildInvE K C base size P s₀ (m + 1) s' ∧ s'.gpr .x19 = BitVec.ofNat 64 (8 - (m + 1)) := by
   have hn := hI.inv.scr.nowrap
   rw [WinCfg.buildStep]
@@ -197,7 +200,7 @@ theorem buildStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL :
   obtain hI₁ : Inv K.M base size C.p (· ∈ winSlots K) (rcbR K.S K.E K.P) (tmv C K.M.n base s₁) s₁ :=
     ⟨hs₁, by rw [m₁]; exact hI.inv.mod, fun x hx => hO x (List.mem_append_right _ hx), hlt,
       fun _ _ => rfl⟩
-  obtain W : WP isa (WinCfg.addEP K pa) s₁ fun s₂ =>
+  obtain W : WP isa (WinCfg.addEP K pa ca) s₁ fun s₂ =>
       ProgKeep K.M base ([K.R.x, K.R.y, K.R.z] ++ rcbW K.S K.D) s₁ s₂ ∧
       (∀ x ∈ [K.D.x, K.D.y, K.D.z], wordsVal s₂.mem base x K.M.n < C.p) ∧
       (tmv C K.M.n base s₂ K.D.x, tmv C K.M.n base s₂ K.D.y, tmv C K.M.n base s₂ K.D.z) =
@@ -208,26 +211,20 @@ theorem buildStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL :
       fun _ x hx => List.mem_append_left _ hx
     obtain hr₁ : AddReady base K.M s₁.mem K.S pa := by
       rw [m₁]; exact hr.unch hpa (by simp [winSlots, winRo]) (by omega_using [hn]) hI.inv.unch hfar
-    match pa, hpa, hr₁, hfar with
-    | none, _, _, _ =>
-      refine WP.mono (rcb3_ok (share := false) hL.lay hA.al hp hL.rcbApart_EP hO (hA.low hLo) hI₁ (fun x hx => hx))
-        fun s₂ ⟨k₂, I₂, v₂⟩ => ⟨k₂.mono fun w hw => List.mem_append_right _ hw,
-          fun x hx => I₂.lt x (hD _ x hx), ?_⟩
-      rw [← v₂]
-      show (toM _ _ _, toM _ _ _, toM _ _ _) = _
-      rw [I₂.val _ (hD _ _ (by simp)), I₂.val _ (hD _ _ (by simp)), I₂.val _ (hD _ _ (by simp))]
-    | some f, hc, hr₁, hfar =>
+    obtain W' : ∀ a : Prog isa, (∀ t : State, Unch base (winW K) s₁.mem t.mem →
+        AddAt K.M base size C.p (· ∈ winSlots K) K.S K.R K.E K.D a t) →
+        WP isa (.seq (.block (copyPt K.M.n K.R K.P)) a) s₁ fun s₂ =>
+          ProgKeep K.M base ([K.R.x, K.R.y, K.R.z] ++ rcbW K.S K.D) s₁ s₂ ∧
+          (∀ x ∈ [K.D.x, K.D.y, K.D.z], wordsVal s₂.mem base x K.M.n < C.p) ∧
+          (tmv C K.M.n base s₂ K.D.x, tmv C K.M.n base s₂ K.D.y, tmv C K.M.n base s₂ K.D.z) =
+            VG.Proof.Weierstrass.rcbAdd3 (tmv C K.M.n base s₁ K.S.b3)
+              (tmv C K.M.n base s₁ K.E.x) (tmv C K.M.n base s₁ K.E.y) (tmv C K.M.n base s₁ K.E.z)
+              (tmv C K.M.n base s₁ K.P.x) (tmv C K.M.n base s₁ K.P.y) (tmv C K.M.n base s₁ K.P.z) := by
+      intro a ha
       obtain ⟨rxy, rxz, ryz, hR, -⟩ := hL.other_ne
       obtain hRo : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ winOther K := by
         intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl <;> simp only [winOther, rcbW, List.mem_append, List.mem_cons, true_or, or_true]
-      obtain hLo' : ∀ x ∈ rcbW K.S K.D ++ rcbR K.S K.R K.E, x ∈ winRo K ++ winOther K := by
-        intro x hx
-        rcases List.mem_append.mp hx with hx | hx
-        · exact List.mem_append_right _ (List.mem_append_right _ hx)
-        simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          simp only [winRo, winOther, rcbW, List.mem_append, List.mem_cons, true_or, or_true]
       obtain hrV : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∉ rcbR K.S K.E K.P := by
         intro x hx hxr
         simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hxr
@@ -240,18 +237,17 @@ theorem buildStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL :
         · exact hL.ro _ (by simp [winRo]) (hRo _ hx)
         · exact hL.ro _ (by simp [winRo]) (hRo _ hx)
         · exact hL.ro _ (by simp [winRo]) (hRo _ hx)
-      refine WP.mono (copyAdd_ok hL.lay hA.al hp (hL.rcbApart_D (Or.inr rfl))
-        (fun x hx => List.mem_append_left _ (hLo' x hx)) (hA.low hLo') hc hI₁
+      refine WP.mono (copyAddWith_ok hL.lay hA.al hI₁
         (fun x hx => List.mem_append_left _ (List.mem_append_right _ (hRo x hx)))
         (fun x hx => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
           rcases hx with rfl | rfl | rfl <;> simp [rcbR])
         hrV ⟨rxy, rxz, ryz⟩ (fun x hx => by
           simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
-          rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [rcbR]) hr₁
-        (AddFar.mono (pa := some f) hfar fun w hw => loopW_sub K w (List.mem_append_left _ (by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-          rcases hw with rfl | rfl | rfl <;> exact List.mem_map_of_mem (hRo _ (by simp))))))
+          rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [rcbR]) fun t U => ha t (U.mono fun w hw =>
+          loopW_sub K w (List.mem_append_left _ (by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+            rcases hw with rfl | rfl | rfl <;> exact List.mem_map_of_mem (hRo _ (by simp))))))
         fun s₂ ⟨k₂, I₂, v₂⟩ => ⟨k₂, fun x hx => I₂.lt x (hD _ x hx), ?_⟩
       obtain er := rext_r (tmv C K.M.n base s₁) K.P ⟨rxy, rxz, ryz⟩
       obtain eo : ∀ x ∈ rcbR K.S K.E K.P, rext (tmv C K.M.n base s₁) K.R K.P x = tmv C K.M.n base s₁ x :=
@@ -261,6 +257,18 @@ theorem buildStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL :
       rw [← v₂]
       show (toM _ _ _, toM _ _ _, toM _ _ _) = _
       rw [I₂.val _ (hD _ _ (by simp)), I₂.val _ (hD _ _ (by simp)), I₂.val _ (hD _ _ (by simp))]
+    match ca, hca with
+    | some a, hca => exact W' a fun t _ => hca a rfl t
+    | none, _ =>
+      match pa, hpa, hr₁, hfar with
+      | none, _, _, _ =>
+        refine WP.mono (rcb3_ok (share := false) hL.lay hA.al hp hL.rcbApart_EP hO (hA.low hLo) hI₁ (fun x hx => hx))
+          fun s₂ ⟨k₂, I₂, v₂⟩ => ⟨k₂.mono fun w hw => List.mem_append_right _ hw,
+            fun x hx => I₂.lt x (hD _ x hx), ?_⟩
+        rw [← v₂]
+        show (toM _ _ _, toM _ _ _, toM _ _ _) = _
+        rw [I₂.val _ (hD _ _ (by simp)), I₂.val _ (hD _ _ (by simp)), I₂.val _ (hD _ _ (by simp))]
+      | some f, hc, hr₁, hfar => exact W' _ fun t U => addP_at hL hA hp hc (hr₁.unch hc (by simp [winSlots, winRo]) (by omega_using [hn]) U hfar)
   refine WP.seq (WP.mono W fun s₂ ⟨k₂, dlt, hS₀⟩ => ?_)
   -- `D` is `[m + 1]P`.
   obtain dRep : Rep C (tmv C K.M.n base s₂ K.D.x) (tmv C K.M.n base s₂ K.D.y) (tmv C K.M.n base s₂ K.D.z)
@@ -443,8 +451,10 @@ theorem build_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Win
     (hP : onCurve C P = true) {s : State} (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base)
     (hF : WinFixed K C base s P k) {pa : Option AddFn}
     (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
-    (hr : AddReady base K.M s.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa) :
-    WP isa (WinCfg.build K pa) s (BuildInv K C base size P s 8) := by
+    (hr : AddReady base K.M s.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa)
+    {ca : Option (Prog isa)}
+    (hca : ∀ a, ca = some a → ∀ t, AddAt K.M base size C.p (· ∈ winSlots K) K.S K.R K.E K.D a t) :
+    WP isa (WinCfg.build K pa ca) s (BuildInv K C base size P s 8) := by
   have hn := hs.nowrap
   obtain s1 := tblPt_slots K (m := 1) (Nat.le_refl _) (by omega_using [])
   obtain pRo : ∀ x ∈ [K.P.x, K.P.y, K.P.z], x ∈ winRo K := by
@@ -563,7 +573,7 @@ theorem build_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Win
       rw [m₃, c1, c2, c3, kP _ (by simp), kP _ (by simp), kP _ (by simp), mul_one_pt]
       exact hF.pt
   exact countLoop_ok (Inv := fun j t => BuildInvE K C base size P s (8 - j) t) (n := 7) (by decide)
-    (fun j t h1 h2 hi => WP.mono (buildStep_ok hL hA hp hC hM3 hP hF (m := 8 - j) (by omega_using [h2]) (by omega_using [h1]) hi hpa hr hfar)
+    (fun j t h1 h2 hi => WP.mono (buildStep_ok hL hA hp hC hM3 hP hF (m := 8 - j) (by omega_using [h2]) (by omega_using [h1]) hi hpa hr hfar hca)
       fun u ⟨I, x⟩ => ⟨by rw [show 8 - (j - 1) = 8 - j + 1 by omega_using [h1, h2]]; exact I,
         by rw [x]; congr 1; omega_using [h2]⟩)
     (fun t hi => hi.inv) (by decide) I₁

@@ -166,6 +166,15 @@ def addK (M : Mod) (base : Addr) (size m : Nat) [NeZero m] (Sl : Nat → Prop) (
     t'.v .v29 = t.v .v29
   pub _ _ := True
 
+/-- `a` adds at the state `s`: what `rcb3_ok` says of the inline formula. -/
+def AddAt (M : Mod) (base : Addr) (size m : Nat) [NeZero m] (Sl : Nat → Prop) (S : RcbSlots) (p q o : Pt)
+    (a : Prog isa) (s : State) : Prop :=
+  ∀ (V : List Nat) (E : Nat → Fin m), Inv M base size m Sl V E s → (∀ x ∈ rcbR S p q, x ∈ V) →
+    WP isa a s fun s' => ProgKeep M base (rcbW S o) s s' ∧
+      Inv M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (rcb3 S p q o) E) s' ∧
+      (runOps (rcb3 S p q o) E o.x, runOps (rcb3 S p q o) E o.y, runOps (rcb3 S p q o) E o.z) =
+        VG.Proof.Weierstrass.rcbAdd3 (E S.b3) (E p.x) (E p.y) (E p.z) (E q.x) (E q.y) (E q.z)
+
 /-- `o = p + q` by Algorithm 4, inline or by a call: what `rcb3_ok` says. -/
 theorem addP_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
     (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o : Pt}
@@ -384,18 +393,17 @@ theorem rext_r {α : Type _} (E : Nat → α) {r : Pt} (c : Pt) (hr : r.x ≠ r.
     rext E r c r.x = E c.x ∧ rext E r c r.y = E c.y ∧ rext E r c r.z = E c.z := by
   refine ⟨by simp [rext], by simp [rext, Ne.symm hr.1], by simp [rext, Ne.symm hr.2.1, Ne.symm hr.2.2]⟩
 
-/-- `r = c`, then `o = p + q` by `addP`: what `addP_ok` says, from the
+/-- `r = c`, then `o = p + q` by `a`: what `a` does (`AddAt`), from the
 environment with `r`'s coordinates `c`'s (`rext`). -/
-theorem copyAdd_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
-    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o r c : Pt}
-    (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x) (hLow : Low M (rcbW S o ++ rcbR S p q))
-    {pa : Option AddFn} (hpa : AddOk M size Sl S p q o pa) {V : List Nat} {E : Nat → Fin m}
+theorem copyAddWith_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) {S : RcbSlots} {p q o r c : Pt} {a : Prog isa} {V : List Nat} {E : Nat → Fin m}
     {s : State} (hI : Inv M base size m Sl V E s)
     (hrSl : ∀ x ∈ [r.x, r.y, r.z], Sl x) (hcV : ∀ x ∈ [c.x, c.y, c.z], x ∈ V)
     (hrV : ∀ x ∈ [r.x, r.y, r.z], x ∉ V) (hrd : r.x ≠ r.y ∧ r.x ≠ r.z ∧ r.y ≠ r.z)
-    (hV : ∀ x ∈ rcbR S p q, x ∈ [r.x, r.y, r.z] ++ V) (hr : AddReady base M s.mem S pa)
-    (hfar : AddFar M S [(r.x, 8 * M.n), (r.y, 8 * M.n), (r.z, 8 * M.n)] pa) :
-    WP isa (.seq (.block (copyPt M.n r c)) (addP M S p q o pa)) s fun s' =>
+    (hV : ∀ x ∈ rcbR S p q, x ∈ [r.x, r.y, r.z] ++ V)
+    (ha : ∀ t : State, Unch base [(r.x, 8 * M.n), (r.y, 8 * M.n), (r.z, 8 * M.n)] s.mem t.mem →
+      AddAt M base size m Sl S p q o a t) :
+    WP isa (.seq (.block (copyPt M.n r c)) a) s fun s' =>
       ProgKeep M base ([r.x, r.y, r.z] ++ rcbW S o) s s' ∧
       Inv M base size m Sl ([o.x, o.y, o.z] ++ ([r.x, r.y, r.z] ++ V))
         (runOps (rcb3 S p q o) (rext E r c)) s' ∧
@@ -451,9 +459,7 @@ theorem copyAdd_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
         · rw [e₂, er.2.1]; exact hI.val _ (hcV _ cy)
         · rw [e₃, er.2.2]; exact hI.val _ (hcV _ cz)
       · rw [wv x hx, rext_of (fun h => hrV x h hx)]; exact hI.val x hx
-  obtain hr₁ := hr.unch hpa (hSl _ (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
-    (by omega_using [hn]) U₁ hfar
-  refine WP.mono (addP_ok hL hAl hm hA hSl hLow hpa hI₁ hV hr₁) fun s₂ ⟨k₂, I₂, v₂⟩ => ⟨?_, I₂, v₂⟩
+  refine WP.mono (ha s₁ U₁ _ _ hI₁ hV) fun s₂ ⟨k₂, I₂, v₂⟩ => ⟨?_, I₂, v₂⟩
   obtain hx1 : Reg.x1 ∈ clob M.n := by simp [clob]
   refine ⟨fun r' hr' => (k₂.gpr r' hr').trans (k₁.gpr r' (by intro h; simp only [List.mem_singleton] at h; exact hr' (h ▸ hx1))),
     k₂.rd.trans k₁.rd, k₂.wr.trans k₁.wr, k₂.sp.trans k₁.sp, fun x hx ht => ?_⟩
@@ -461,5 +467,29 @@ theorem copyAdd_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
   exact U₁ x fun w hw => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl <;> exact hx _ (by simp)
+
+/-- `r = c`, then `o = p + q` by `addP`: what `addP_ok` says, from the
+environment with `r`'s coordinates `c`'s (`rext`). -/
+theorem copyAdd_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o r c : Pt}
+    (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x) (hLow : Low M (rcbW S o ++ rcbR S p q))
+    {pa : Option AddFn} (hpa : AddOk M size Sl S p q o pa) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s)
+    (hrSl : ∀ x ∈ [r.x, r.y, r.z], Sl x) (hcV : ∀ x ∈ [c.x, c.y, c.z], x ∈ V)
+    (hrV : ∀ x ∈ [r.x, r.y, r.z], x ∉ V) (hrd : r.x ≠ r.y ∧ r.x ≠ r.z ∧ r.y ≠ r.z)
+    (hV : ∀ x ∈ rcbR S p q, x ∈ [r.x, r.y, r.z] ++ V) (hr : AddReady base M s.mem S pa)
+    (hfar : AddFar M S [(r.x, 8 * M.n), (r.y, 8 * M.n), (r.z, 8 * M.n)] pa) :
+    WP isa (.seq (.block (copyPt M.n r c)) (addP M S p q o pa)) s fun s' =>
+      ProgKeep M base ([r.x, r.y, r.z] ++ rcbW S o) s s' ∧
+      Inv M base size m Sl ([o.x, o.y, o.z] ++ ([r.x, r.y, r.z] ++ V))
+        (runOps (rcb3 S p q o) (rext E r c)) s' ∧
+      (runOps (rcb3 S p q o) (rext E r c) o.x, runOps (rcb3 S p q o) (rext E r c) o.y,
+        runOps (rcb3 S p q o) (rext E r c) o.z) =
+        VG.Proof.Weierstrass.rcbAdd3 (rext E r c S.b3) (rext E r c p.x) (rext E r c p.y)
+          (rext E r c p.z) (rext E r c q.x) (rext E r c q.y) (rext E r c q.z) :=
+  copyAddWith_ok hL hAl hI hrSl hcV hrV hrd hV fun _ U₁ _ _ hI₁ hV₁ =>
+    addP_ok hL hAl hm hA hSl hLow hpa hI₁ hV₁
+      (hr.unch hpa (hSl _ (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
+        (by have := hI.scr.nowrap; omega_using [this]) U₁ hfar)
 
 end VG.Proof.Weierstrass.AArch64

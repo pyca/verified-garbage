@@ -51,23 +51,26 @@ def storeEntry : Nat → Prog isa
       (.ite (.zero .x .x2) (.block (copyPt K.M.n (K.tblPt (7 - j)) K.D)) (storeEntry j))
 
 /-- `D = E + P`: inline, or `R = P` (which the table's build leaves free)
-then `D = R + E` by a call (`addP`), the same sum as Algorithm 4 is
+then `D = R + E` by a call (`addP`, or `ca`), the same sum as Algorithm 4 is
 symmetric. -/
-def addEP : Option AddFn → Prog isa
-  | none => fprogB K.M (rcb3 K.S K.E K.P K.D)
-  | some f => .seq (.block (copyPt K.M.n K.R K.P)) (addP K.M K.S K.R K.E K.D (some f))
+def addEP (pa : Option AddFn) (ca : Option (Prog isa) := none) : Prog isa :=
+  match ca with
+  | some a => .seq (.block (copyPt K.M.n K.R K.P)) a
+  | none => match pa with
+    | none => fprogB K.M (rcb3 K.S K.E K.P K.D)
+    | some f => .seq (.block (copyPt K.M.n K.R K.P)) (addP K.M K.S K.R K.E K.D (some f))
 
 /-- An entry of the table, with `E = [m]P` and `x19 = 8 - m`: `D = E + P`
 (`[m + 1]P`), then `E = D`, and `D` into entry `m + 1`. -/
-def buildStep (pa : Option AddFn := none) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (addEP K pa) <|
+def buildStep (pa : Option AddFn := none) (ca : Option (Prog isa) := none) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (addEP K pa ca) <|
   .seq (.block (copyPt K.M.n K.E K.D)) (storeEntry K 6)
 
 /-- The table: `[1]P = P`, then `[m + 1]P = [m]P + P` by a loop of seven
 additions into `D`, each copied into its entry (`storeEntry`). -/
-def build (pa : Option AddFn := none) : Prog isa :=
+def build (pa : Option AddFn := none) (ca : Option (Prog isa) := none) : Prog isa :=
   .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.movz .x .x19 7 0]))
-    (.loop (buildStep K pa) (.nonzero .x .x19))
+    (.loop (buildStep K pa ca) (.nonzero .x .x19))
 
 /-- `x4 |= [x0 + d] & mask m`, through `x9` and `x2`. -/
 def loadCand (d m : Nat) : List Instr :=

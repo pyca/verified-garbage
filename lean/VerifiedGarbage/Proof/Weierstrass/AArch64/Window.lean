@@ -148,7 +148,7 @@ theorem window_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Wi
   have hn := hs.nowrap
   have hJ := hL.J
   rw [WinCfg.window]
-  refine WP.seq (WP.mono (build_ok hL hA hp hC hM3 hP hs hM hF hpa hr hfar) fun s₁ B => ?_)
+  refine WP.seq (WP.mono (build_ok hL hA hp hC hM3 hP hs hM hF hpa hr hfar (ca := none) (fun _ h => by cases h)) fun s₁ B => ?_)
   obtain S₁ : WinSt K C base size P s s₁ :=
     ⟨B.scr, B.keep.mono fun r hr => by
       rcases List.mem_cons.mp hr with rfl | hr

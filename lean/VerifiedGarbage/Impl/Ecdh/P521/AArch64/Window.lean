@@ -50,8 +50,11 @@ def maddFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
   let k := config C
   P521.madd k.M k.S k.R k.E k.D
 
+/-- What the window has twice. -/
+def calls : WinCfg.Calls := ⟨some "vg_p521_window_add", some "vg_p521_window_entry"⟩
+
 def coreFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
-  .seq (prepFor C) (WinCfg.windowJ (config C) (Cfg.invJ C) C.padd (some (doubleFor C)) (some (maddFor C)))
+  .seq (prepFor C) (WinCfg.windowJ (config C) (Cfg.invJ C) (some (doubleFor C)) (some (maddFor C)) none calls)
 
 abbrev core := coreFor c
 

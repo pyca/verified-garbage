@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 windows with a Jacobian accumulator and an affine table (`Cfg.exchangeJ4`),
 the window's doublings in a straight line (`Impl/P384/EcdhDouble.lean`) and its
 mixed additions inline (`Impl/P384/EcdhMadd.lean`), its entries selected by
-vectors (`Impl/P384/EcdhSelect.lean`) -/
+vectors (`Impl/P384/EcdhSelect.lean`), and the complete addition and that selection calls -/
 
 @[expose] public section
 
@@ -24,6 +24,7 @@ def exchangeP384 : Prog isa :=
   Cfg.exchangeJ4 Impl.Ecdsa.AArch64.p384
     (some Impl.P384.EcdhDouble.callR)
     (some (.block Impl.P384.EcdhMadd.madd)) (some Impl.P384.EcdhSelect.sel)
+    ⟨some "vg_p384_window_add", some "vg_p384_window_entry"⟩
 
 end VG.Impl.Ecdh.AArch64
 
