@@ -3813,6 +3813,10 @@ pub(crate) mod vg_mont_r2_start;
 pub(crate) mod vg_mont_redc8;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mont_row8.rs"]
+pub(crate) mod vg_mont_row8;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mont_square_redc.rs"]
 pub(crate) mod vg_mont_square_redc;
 
