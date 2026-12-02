@@ -197,7 +197,7 @@ def atP (r : Reg) (b d : Nat) : List Instr := [.addImm .x r .x19 (b + 96 + 16 * 
 
 /-- `B₂` and block `p − 1` of `B₁` (which `CIPH_K(J₀)` is encrypted from) zeroed. -/
 def zeroBufs : List Instr :=
-  .vop (.movi0 .v0) :: (List.range 8).map (fun i => .strq .v0 .x19 (b2O + 16 * i)) ++ atP .x9 b1O 0 ++
+  .vop (.movi0 .v0) :: fillAt b2O 8 ++ atP .x9 b1O 0 ++
     ([.strq .v0 .x9 0] : List Instr)
 
 /-- `J₀` and the first counter block, `shortLen`, the table `tb`, and the

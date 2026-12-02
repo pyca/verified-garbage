@@ -47,6 +47,7 @@ public import Batteries.Tactic.PermuteGoals
 public import Batteries.Tactic.SeqFocus
 public import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 
 /-! ### `AesGcm.AArch64.Stitch.ShortBytes`, which this module and modules that import it used -/
 
@@ -263,6 +264,13 @@ theorem zstores_range {Wn off : Nat} {W : Addr} (k : Nat) (s : State) (hv : s.v 
         rw [List.length_replicate]]
     exact writeBytes_append s.mem _ _ _ (by simp only [List.length_replicate]; omega_arith)
 
+/-- `fillAt`, from the stores of one register each. -/
+theorem fillAt_wp {off n : Nat} {s : State} {Q : State → Prop}
+    (h : (fillAt off n).flatMap Interleave.expand = (List.range n).map fun i => .strq .v0 .x19 (off + 16 * i))
+    (w : WP isa (.block ((List.range n).map fun i => .strq .v0 .x19 (off + 16 * i))) s Q) :
+    WP isa (.block (fillAt off n)) s Q :=
+  Interleave.WP.of_expand (h ▸ w)
+
 theorem zstores_at {Wn off : Nat} {W : Addr} (k : Nat) (hk : k ≤ 8) (s : State) (hv : s.v .v0 = 0) (h19 : s.gpr .x19 = W)
     (hw : Covers [⟨W, Wn⟩] s.wr) (hal : off % 16 = 0) (hbound : off + 128 ≤ Wn) (hsize : Wn ≤ 65536) :
     WP isa (.block ((List.range k).map fun i => .strq .v0 .x19 (off + 16 * i))) s
@@ -318,8 +326,8 @@ theorem zeroBufs_ok {Wn : Nat} {W : Addr} {c : Nat} (hc6 : c ≤ 6) (s : State) 
   unfold Impl.AesGcm.AArch64.Stitch.zeroBufs
   rw [WP.block_append_iff, WP.block_append_iff, WP.block_cons_iff]
   refine ⟨_, VG.Proof.Gcm.AArch64.Pmull.exec_movi0 .v0 s, ?_⟩
-  refine WP.mono (zstores_ok (W := W) 8 (by decide) _ (by simp [v_setV_self]) (by rw [gpr_setV, h19])
-    (by rw [wr_setV]; exact hw)) fun t ⟨mt, gt, vt, spt, rdt, wrt⟩ => ?_
+  refine WP.mono (fillAt_wp (by rfl) (zstores_ok (W := W) 8 (by decide) _ (by simp [v_setV_self]) (by rw [gpr_setV, h19])
+    (by rw [wr_setV]; exact hw))) fun t ⟨mt, gt, vt, spt, rdt, wrt⟩ => ?_
   -- `x9` at block `p − 1` of `B₁`.
   obtain ⟨t₁, run₁, x9₁, g₁, m₁, v₁, sp₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa (Impl.AesGcm.AArch64.Stitch.atP .x9
       Impl.AesGcm.AArch64.Stitch.b1O 0) t = some t₁ ∧ t₁.gpr .x9 = W + BitVec.ofNat 64 (864 - 16 * c) ∧

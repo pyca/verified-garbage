@@ -126,6 +126,11 @@ def savedPairs : List (Reg × Reg × Nat) :=
 /-- Saves our caller's registers at `b + 128`. -/
 def save (b : Reg) : List Instr := (savedPairs.map fun (r, q, d) => .stp r q b d) ++ [.str .x .x19 b 128]
 
+/-- `16 n` bytes from `W + off` set to `v0`, by pairs. -/
+def fillAt (off n : Nat) : List Instr :=
+  (List.range (n / 2)).map (fun i => .stpq .v0 .v0 .x19 (off + 32 * i)) ++
+    cond (n % 2 == 0) [] [.strq .v0 .x19 (off + 16 * (n - 1))]
+
 /-- Restores them, with `x19` (restored last) holding `W`. -/
 def restore : List Instr := (savedPairs.map fun (r, q, d) => .ldp r q .x19 d) ++ [.ldr .x .x19 .x19 128]
 

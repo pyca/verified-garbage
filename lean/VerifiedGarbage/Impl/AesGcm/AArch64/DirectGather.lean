@@ -212,7 +212,7 @@ def shortSetupAt (lengthOffset : Nat) : List Instr :=
 
 /-- Clear the eight input blocks for GHASH before filling the record. -/
 def shortZero : List Instr :=
-  .vop (.movi0 .v0) :: (List.range 8).map (fun i => .strq .v0 .x19 (authO+16*i))
+  .vop (.movi0 .v0) :: fillAt authO 8
 
 def shortAad : Prog isa :=
   .seq (.block (Stitch.atP .x11 authO 0 ++ [mov .x12 .x4, mov .x13 .x24])) copy

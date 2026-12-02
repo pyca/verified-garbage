@@ -23,10 +23,12 @@ namespace VG.AArch64.Interleave
 
 open VG
 
-/-- `ldp` and `stp` as two loads and two stores. -/
+/-- `ldp` and `stp`, of `x` or `q` registers, as two loads and two stores. -/
 def expand : Instr → List Instr
   | .ldp a b n o => if a ≠ b ∧ a ≠ n ∧ o % 8 = 0 ∧ o ≤ 504 then [.ldr .x a n o, .ldr .x b n (o + 8)] else [.ldp a b n o]
   | .stp a b n o => if o % 8 = 0 ∧ o ≤ 504 then [.str .x a n o, .str .x b n (o + 8)] else [.stp a b n o]
+  | .ldpq a b n o => if a ≠ b ∧ o % 16 = 0 ∧ o ≤ 1008 then [.ldrq a n o, .ldrq b n (o + 16)] else [.ldpq a b n o]
+  | .stpq a b n o => if o % 16 = 0 ∧ o ≤ 1008 then [.strq a n o, .strq b n (o + 16)] else [.stpq a b n o]
   | i => [i]
 
 theorem exec_ldp_two {a b n : Reg} {o : Nat} (h : a ≠ b ∧ a ≠ n ∧ o % 8 = 0 ∧ o ≤ 504) (s : State) :
@@ -62,6 +64,38 @@ theorem exec_stp_two {a b n : Reg} {o : Nat} (h : o % 8 = 0 ∧ o ≤ 504) (s : 
       · cases h1
     simp only [Option.bind_some, reduceExec, addr, Size.bytes, l2, l3, and_self, ite_true, g, State.read]
 
+theorem exec_ldpq_two {a b : VReg} {n : Reg} {o : Nat} (h : a ≠ b ∧ o % 16 = 0 ∧ o ≤ 1008) (s : State) :
+    (exec (.ldrq a n o) s).bind (exec (.ldrq b n (o + 16))) = exec (.ldpq a b n o) s := by
+  obtain ⟨hab, h16, hb⟩ := h
+  have e : s.gpr n + BitVec.ofNat 64 o + 16 = s.gpr n + BitVec.ofNat 64 (o + 16) := Offset.add_add ..
+  have l1 : o < 4096 * 16 := by omega_using [hb]
+  have l2 : (o + 16) % 16 = 0 := by omega_using [h16]
+  have l3 : o + 16 < 4096 * 16 := by omega_using [hb]
+  simp only [reduceExec, h16, l1, hab, hb, ne_eq, not_false_eq_true, and_self, ite_true, e]
+  cases h1 : s.load (s.gpr n + BitVec.ofNat 64 o) 16 with
+  | none => rfl
+  | some v =>
+    simp only [Option.map_some, Option.bind_some, reduceExec, l2, l3, and_self, ite_true, RegUpd.gpr_setV,
+      State.load, RegUpd.mem_setV, RegUpd.rd_setV, RegUpd.wr_setV]
+
+theorem exec_stpq_two {a b : VReg} {n : Reg} {o : Nat} (h : o % 16 = 0 ∧ o ≤ 1008) (s : State) :
+    (exec (.strq a n o) s).bind (exec (.strq b n (o + 16))) = exec (.stpq a b n o) s := by
+  obtain ⟨h16, hb⟩ := h
+  have e : s.gpr n + BitVec.ofNat 64 o + 16 = s.gpr n + BitVec.ofNat 64 (o + 16) := Offset.add_add ..
+  have l1 : o < 4096 * 16 := by omega_using [hb]
+  have l2 : (o + 16) % 16 = 0 := by omega_using [h16]
+  have l3 : o + 16 < 4096 * 16 := by omega_using [hb]
+  simp only [reduceExec, h16, l1, hb, and_self, ite_true, e]
+  cases h1 : s.store (s.gpr n + BitVec.ofNat 64 o) 16 (s.v a) with
+  | none => rfl
+  | some t =>
+    have g : t.gpr = s.gpr ∧ t.v = s.v := by
+      simp only [State.store] at h1
+      split at h1
+      · cases h1; exact ⟨rfl, rfl⟩
+      · cases h1
+    simp only [Option.bind_some, reduceExec, l2, l3, and_self, ite_true, g.1, g.2]
+
 theorem exec_expand (i : Instr) (s : State) : runBlock isa (expand i) s = exec i s := by
   have one : ∀ j, runBlock isa [j] s = exec j s := fun j => by
     show (exec j s).bind some = _
@@ -79,6 +113,16 @@ theorem exec_expand (i : Instr) (s : State) : runBlock isa (expand i) s = exec i
     simp only [expand]
     split
     · rw [two]; exact exec_stp_two ‹_› s
+    · exact one _
+  case ldpq a b n o =>
+    simp only [expand]
+    split
+    · rw [two]; exact exec_ldpq_two ‹_› s
+    · exact one _
+  case stpq a b n o =>
+    simp only [expand]
+    split
+    · rw [two]; exact exec_stpq_two ‹_› s
     · exact one _
   all_goals exact one _
 

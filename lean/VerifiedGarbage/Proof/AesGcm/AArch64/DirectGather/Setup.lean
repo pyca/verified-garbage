@@ -76,8 +76,8 @@ theorem shortZero_ok {W : Addr} (s : State) (hb : s.gpr .x19 = W)
   unfold shortZero
   rw [WP.block_cons_iff]
   refine ⟨_, Proof.Gcm.AArch64.Pmull.exec_movi0 .v0 s, ?_⟩
-  refine WP.mono (Stitch.zstores_at (off := authO) 8 (by decide) _ (by rfl) hb hw
-    (by decide) (by decide) (by decide)) fun _ ⟨hm,hg,_,hs,hr,hw⟩ => ⟨hm,hg,hs,hr,hw⟩
+  refine WP.mono (Stitch.fillAt_wp (by rfl) (Stitch.zstores_at (off := authO) 8 (by decide) _ (by rfl) hb hw
+    (by decide) (by decide) (by decide))) fun _ ⟨hm,hg,_,hs,hr,hw⟩ => ⟨hm,hg,hs,hr,hw⟩
 
 theorem shortAad_ok {W : Addr} {c al : Nat} (hc : c ≤ 6) (s : State)
     (hb : s.gpr .x19 = W) (h25 : s.gpr .x25 = BitVec.ofNat 64 (16*c))
