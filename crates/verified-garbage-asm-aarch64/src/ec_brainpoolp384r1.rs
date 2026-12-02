@@ -87,6 +87,10 @@ bl {vg_brainpoolp384r1_prod}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_add6_mod.rs"]
+pub(crate) mod vg_add6_mod;
+
+#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_mul.rs"]
 pub(crate) mod vg_brainpoolp384r1_mul;
 
@@ -105,3 +109,7 @@ pub(crate) mod vg_brainpoolp384r1_verify_add;
 #[rustfmt::skip]
 #[path = "internal/vg_inv6.rs"]
 pub(crate) mod vg_inv6;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sub6_mod.rs"]
+pub(crate) mod vg_sub6_mod;

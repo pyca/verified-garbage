@@ -1509,185 +1509,22 @@ vg_ecdsa_brainpoolp512r1_verify:
 	add x25, x0, #2240
 	add x24, x0, #1088
 	bl {vg_brainpoolp512r1_prod}
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #960]
-	ldr x9, [x0, #968]
-	ldr x10, [x0, #976]
-	ldr x11, [x0, #984]
-	ldr x12, [x0, #992]
-	ldr x13, [x0, #1000]
-	ldr x14, [x0, #1008]
-	ldr x15, [x0, #1016]
-	ldr x2, [x0, #2304]
-	subs x8, x8, x2
-	ldr x2, [x0, #2312]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #2320]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #2328]
-	sbcs x11, x11, x2
-	ldr x2, [x0, #2336]
-	sbcs x12, x12, x2
-	ldr x2, [x0, #2344]
-	sbcs x13, x13, x2
-	ldr x2, [x0, #2352]
-	sbcs x14, x14, x2
-	ldr x2, [x0, #2360]
-	sbcs x15, x15, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	ldr x2, [x0, #96]
-	and x2, x2, x17
-	adcs x12, x12, x2
-	ldr x2, [x0, #104]
-	and x2, x2, x17
-	adcs x13, x13, x2
-	ldr x2, [x0, #112]
-	and x2, x2, x17
-	adcs x14, x14, x2
-	ldr x2, [x0, #120]
-	and x2, x2, x17
-	adcs x15, x15, x2
-	str x8, [x0, #2624]
-	str x9, [x0, #2632]
-	str x10, [x0, #2640]
-	str x11, [x0, #2648]
-	str x12, [x0, #2656]
-	str x13, [x0, #2664]
-	str x14, [x0, #2672]
-	str x15, [x0, #2680]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #2240]
-	ldr x9, [x0, #2248]
-	ldr x10, [x0, #2256]
-	ldr x11, [x0, #2264]
-	ldr x12, [x0, #2272]
-	ldr x13, [x0, #2280]
-	ldr x14, [x0, #2288]
-	ldr x15, [x0, #2296]
-	ldr x2, [x0, #1920]
-	adds x8, x8, x2
-	ldr x2, [x0, #1928]
-	adcs x9, x9, x2
-	ldr x2, [x0, #1936]
-	adcs x10, x10, x2
-	ldr x2, [x0, #1944]
-	adcs x11, x11, x2
-	ldr x2, [x0, #1952]
-	adcs x12, x12, x2
-	ldr x2, [x0, #1960]
-	adcs x13, x13, x2
-	ldr x2, [x0, #1968]
-	adcs x14, x14, x2
-	ldr x2, [x0, #1976]
-	adcs x15, x15, x2
-	adc x21, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	ldr x2, [x0, #96]
-	sbcs x6, x12, x2
-	ldr x2, [x0, #104]
-	sbcs x16, x13, x2
-	ldr x2, [x0, #112]
-	sbcs x17, x14, x2
-	ldr x2, [x0, #120]
-	sbcs x24, x15, x2
-	sbcs x2, x21, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	csel x12, x6, x12, hs
-	csel x13, x16, x13, hs
-	csel x14, x17, x14, hs
-	csel x15, x24, x15, hs
-	str x8, [x0, #2240]
-	str x9, [x0, #2248]
-	str x10, [x0, #2256]
-	str x11, [x0, #2264]
-	str x12, [x0, #2272]
-	str x13, [x0, #2280]
-	str x14, [x0, #2288]
-	str x15, [x0, #2296]
+	add x23, x0, #2624
+	add x25, x0, #960
+	add x24, x0, #2304
+	bl {vg_sub8_mod}
+	add x23, x0, #2240
+	add x25, x0, #2240
+	add x24, x0, #1920
+	bl {vg_add8_mod}
 	add x23, x0, #2304
 	add x25, x0, #2240
 	add x24, x0, #1088
 	bl {vg_brainpoolp512r1_prod}
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #960]
-	ldr x9, [x0, #968]
-	ldr x10, [x0, #976]
-	ldr x11, [x0, #984]
-	ldr x12, [x0, #992]
-	ldr x13, [x0, #1000]
-	ldr x14, [x0, #1008]
-	ldr x15, [x0, #1016]
-	ldr x2, [x0, #2304]
-	subs x8, x8, x2
-	ldr x2, [x0, #2312]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #2320]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #2328]
-	sbcs x11, x11, x2
-	ldr x2, [x0, #2336]
-	sbcs x12, x12, x2
-	ldr x2, [x0, #2344]
-	sbcs x13, x13, x2
-	ldr x2, [x0, #2352]
-	sbcs x14, x14, x2
-	ldr x2, [x0, #2360]
-	sbcs x15, x15, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	ldr x2, [x0, #96]
-	and x2, x2, x17
-	adcs x12, x12, x2
-	ldr x2, [x0, #104]
-	and x2, x2, x17
-	adcs x13, x13, x2
-	ldr x2, [x0, #112]
-	and x2, x2, x17
-	adcs x14, x14, x2
-	ldr x2, [x0, #120]
-	and x2, x2, x17
-	adcs x15, x15, x2
-	str x8, [x0, #2496]
-	str x9, [x0, #2504]
-	str x10, [x0, #2512]
-	str x11, [x0, #2520]
-	str x12, [x0, #2528]
-	str x13, [x0, #2536]
-	str x14, [x0, #2544]
-	str x15, [x0, #2552]
+	add x23, x0, #2496
+	add x25, x0, #960
+	add x24, x0, #2304
+	bl {vg_sub8_mod}
 	umov x30, v31.d[1]
 	umov x23, v31.d[0]
 	umov x25, v30.d[0]
