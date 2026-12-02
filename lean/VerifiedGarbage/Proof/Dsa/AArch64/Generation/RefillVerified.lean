@@ -1615,10 +1615,12 @@ def satState : State where
   rd := [⟨0x3000, 0⟩]
   wr := [⟨0x1000, 276⟩, ⟨0x2000, 8⟩, ⟨0x10000, 73728⟩, ⟨0x4000, 32⟩]
 
-theorem refill_satisfiable : ∃ s, (Proof.Dsa.parameterSearchAskedContract abi 768).pre s := by
+theorem refill_satisfiable {stack : Nat} (h : stack = 768 ∨ stack = 832) :
+    ∃ s, (Proof.Dsa.parameterSearchAskedContract abi stack).pre s := by
   refine ⟨satState, ?_⟩
-  sig_pre [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs]
-  sig_and_intros
+  rcases h with rfl | rfl
+  all_goals sig_pre [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs]
+  all_goals sig_and_intros
   all_goals first
     | exact Region.disjoint_of_sep (by decide +kernel)
     | decide +kernel
@@ -1630,7 +1632,7 @@ theorem backend_verified (v1 v256 : MdHash) (v : RoundImpl)
       (Proof.Dsa.parameterSearchAskedContract abi 768) :=
   ⟨refill_correct (generationHashes v1 v256 h1 h256) (Generator.generatorStage v) (ProbablePrime.primeTest v),
     refill_ct (generationHashes v1 v256 h1 h256) (Generator.generatorStage v) (ProbablePrime.primeTest v),
-    refill_satisfiable⟩
+    refill_satisfiable (.inl rfl)⟩
 
 /-- A SHA-1 and a SHA-256 implementation, as the parameter search takes
 them, and that they are SHA-1 and SHA-256. -/

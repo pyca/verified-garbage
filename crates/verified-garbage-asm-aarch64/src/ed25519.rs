@@ -119,7 +119,7 @@ cbnz x10, 20b
 .inst 0x910603ff,0xd65f03c0
 .p2align 6",
         vg_ed25519_sign_expanded_core = sym super::ed25519::vg_ed25519_sign_expanded_core::vg_ed25519_sign_expanded_core,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
     )
@@ -161,7 +161,7 @@ cbnz x10, 20b
 .inst 0x910603ff,0xd65f03c0
 .p2align 6",
         vg_ed25519_sign_expanded_core = sym super::ed25519::vg_ed25519_sign_expanded_core::vg_ed25519_sign_expanded_core,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
     )
@@ -204,7 +204,7 @@ cbnz x10, 20b
 .inst 0x910603ff,0xd65f03c0
 .p2align 6",
         vg_ed25519_verify_core = sym super::ed25519::vg_ed25519_verify_core::vg_ed25519_verify_core,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
         vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
     )
@@ -243,15 +243,11 @@ cbnz x10, 20b
 .inst 0x910603ff,0xd65f03c0
 .p2align 6",
         vg_ed25519_verify_core = sym super::ed25519::vg_ed25519_verify_core::vg_ed25519_verify_core,
-        vg_clear_regs_hi = sym super::ed25519::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_clear_regs_hi.rs"]
-pub(crate) mod vg_clear_regs_hi;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_add_cached.rs"]

@@ -16,8 +16,19 @@ open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 
 def hashTest : List Instr := [.ldrSp .x0 sLabLen, .subImm .x .x0 .x0 20]
 
-def seedHash (sha1 sha256 : Hash) : Prog isa :=
+/-- Where the addresses of SHA-1's functions and of SHA-256's are, above the search's frame, in the
+form that calls them by their addresses. -/
+def addr1 : Nat := 480
+def addr256 : Nat := 504
+
+/-- The seed's hash, by name, or by the addresses at `sp + a` if `via`. -/
+def hashAt (H : Hash) (via : Bool) (a : Nat) : Prog isa :=
+  match via with
+  | false => hashLabel H oDig
+  | true => hashLabel H oDig true a
+
+def seedHash (sha1 sha256 : Hash) (via : Bool := false) : Prog isa :=
   .seq (.block hashTest)
-    (.ite (.zero .x .x0) (hashLabel sha1 oDig) (hashLabel sha256 oDig))
+    (.ite (.zero .x .x0) (hashAt sha1 via addr1) (hashAt sha256 via addr256))
 
 end VG.Impl.Dsa.AArch64.Generation
