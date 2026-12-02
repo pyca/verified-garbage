@@ -19,8 +19,8 @@ It runs in the frame of the complete AArch64 Ed25519 operations
 arguments saved in their last 48 bytes, and each call's arguments set from
 them (`setup`). In the first 256 bytes: the pruned scalar (eight words, the
 last 0) at 0, which must lie outside `scratch` and `out`, which
-`vg_ed448_scalar_base` writes, and the hash (114 bytes) at 128; both are
-cleared before the frame is freed. In `scratch`: the Keccak state (200
+`vg_ed448_scalar_base` writes, and the hash (114 bytes) at 128; the
+cleanup zeroes both with the rest of the stack. In `scratch`: the Keccak state (200
 bytes) and the sponge functions' working space (640 bytes, at 256).
 -/
 
@@ -29,7 +29,7 @@ bytes) and the sponge functions' working space (640 bytes, at 256).
 namespace VG.Impl.Ed448.AArch64.PublicKey
 
 open VG.AArch64
-open VG.Impl.Ed25519.AArch64.Whole (setup callWith zeroWords wrap)
+open VG.Impl.Ed25519.AArch64.Whole (setup callWith wrap)
 open VG.Impl.Ed448.AArch64.Whole (zeroStores addrAt)
 
 /-- Where the hash is, in the frame, and the sponge functions' working space, in `scratch`. -/
@@ -70,12 +70,9 @@ def hash (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
 /-- Pruning (`Spec.Ed448.prune`): the hash, pruned, as the scalar at the bottom of the frame. -/
 def prune : List Instr := Impl.Ed448.AArch64.Whole.pruneAt hashAt 0
 
-/-- The scalar and the hash in the frame, cleared. -/
-def wipe : List Instr := zeroWords 0 32
-
 def body (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (hash c via) <| .seq (.block prune) <|
-    .seq (callWith baseArgs "vg_ed448_scalar_base" scalarBase) (.block wipe)
+    callWith baseArgs "vg_ed448_scalar_base" scalarBase
 
 /-- `vg_ed448_public_key`, with the permutation `c`. -/
 def publicKeyWith (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa := wrap (body c via)

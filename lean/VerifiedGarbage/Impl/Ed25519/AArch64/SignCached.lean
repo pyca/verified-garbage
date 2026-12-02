@@ -11,7 +11,7 @@ public import VerifiedGarbage.Spec.Sha512.Contract
 implementation. The local frame holds scalar32, prefix64, nonce96,
 challenge128 and digest192; the original six arguments are saved at256.
 SHA-512 state and working memory use scratch[0..880). All secret local
-buffers are wiped before returning. -/
+buffers are in the stack, which the cleanup zeroes. -/
 
 @[expose] public section
 
@@ -59,7 +59,6 @@ def hashChallenge (compress : Prog isa) (suffix : String) (via : Bool := false) 
 def mulAddArgs : List Instr :=
   setup [(.x0, .caller 0 32), (.x1, .frame 96), (.x2, .frame 128),
     (.x3, .frame 32), (.x4, .caller 5 0)]
-def wipe : List Instr := zeroWords 4 28
 
 def nonceCode (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
   .seq (hashNonce compress suffix via) (.seq (reduce 96)
@@ -70,7 +69,7 @@ def challengeCode (compress : Prog isa) (suffix : String) (via : Bool := false) 
 /-- Signing after `secret`, which leaves the seed's SHA-512 digest at `frame 192`. -/
 def bodyFrom (secret : Prog isa) (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=
   .seq (.seq secret (.block saveSecret)) (.seq (nonceCode compress suffix via)
-    (.seq (challengeCode compress suffix via) (.block wipe)))
+    (challengeCode compress suffix via))
 /-- `vg_ed25519_sign_expanded`: signing with the seed's cached SHA-512 digest
 (`signExpandedContract`), copied to `frame 192` by `PublicKey.copyExpanded`. -/
 def codeExpanded (compress : Prog isa) (suffix : String) (via : Bool := false) : Prog isa :=

@@ -611,15 +611,6 @@ theorem challenge_ok (b : Backend) (hc : Ctx L g vec m₀ s) (hL : L.Ok) (ha : A
   subst hE
   exact Proof.Ed25519.sign_pipeline _ _ _ hk
 
-theorem wipe_ok (hc : Ctx L g vec m₀ s) (hL : L.Ok) :
-    WP isa (.block wipe) s fun t => Ctx L g vec m₀ t ∧
-      Spec.Ed25519.bytesAt t.mem (L.out) 64 = Spec.Ed25519.bytesAt s.mem (L.out) 64 := by
-  refine WP.mono (Whole.Ctx.zeroWords hc (start := 4) (count := 28) (by decide))
-    fun t ⟨ht, hf, _⟩ => ⟨ht, ?_⟩
-  refine frame_bytes hf L.OUT ?_ (by change 64 ≤ 2 ^ 64; decide)
-  rintro r hr; rw [List.mem_singleton.mp hr]
-  exact (hL.ko.sub_left (Offset.sub_base _ (by decide : 8 * 4 + 8 * 28 ≤ 256))).symm
-
 /-- Signing after a first step `first` that leaves the digest `E` of `seed` at `frame 192`. -/
 theorem bodyFrom_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] (b : Backend) {first : Prog isa}
     {E : List Byte} (hfirst : WP isa first s fun t => Ctx L g vec m₀ t ∧ DigestReady L E t)
@@ -633,8 +624,7 @@ theorem bodyFrom_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] (b : Backend) {firs
     WP.seq (WP.mono hfirst fun _ ⟨hd, ed⟩ => secret_ok hd ed)
   refine WP.seq (WP.mono_syms hsec fun u ⟨hu, su⟩ syu => ?_)
   refine WP.seq (WP.mono (nonce_ok b hu hL ha su (by rw [syu]; exact hsy)) fun v ⟨hv, nv⟩ => ?_)
-  refine WP.seq (WP.mono (challenge_ok b hv hL ha nv hE hk) fun w ⟨hw, sw⟩ => ?_)
-  exact WP.mono (wipe_ok hw hL) fun t ⟨ht, same⟩ => ⟨ht, same.trans sw⟩
+  exact challenge_ok b hv hL ha nv hE hk
 
 end VG.Proof.Ed25519.AArch64.SignCached
 
@@ -884,15 +874,6 @@ theorem saveSecret_ct :
   · intro t hc _
     exact WP.mono (saveSecret_ok hc rfl) fun _ h => ⟨h.1, trivial⟩
 
-theorem wipe_ct (hL : L.Ok) :
-    RelCT isa (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) (.block wipe)
-      (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) := by
-  refine two_wp (Whole.block_rel (fun _ _ h => two_sp h) (by taint_decide)) ?_ ?_
-  · intro t hc _
-    exact WP.mono (wipe_ok hc hL) fun _ h => ⟨h.1, trivial⟩
-  · intro t hc _
-    exact WP.mono (wipe_ok hc hL) fun _ h => ⟨h.1, trivial⟩
-
 end VG.Proof.Ed25519.AArch64.SignCached
 end
 
@@ -943,8 +924,8 @@ theorem bodyFrom_ct [VG.Proof.Ed25519.AArch64.Divstep.Sound] (backend : Backend)
   (hfirst.seq saveSecret_ct).seq
     (((hashNonce_ct backend hL ha hb).seq ((reduce_ct hL ha hb 96 (by decide) (by taint_decide)).seq
       (base_ct hL ha hb))).seq
-      (((hashChallenge_ct backend hL ha hb).seq ((reduce_ct hL ha hb 128 (by decide) (by taint_decide)).seq
-        (mul_ct hL ha hb))).seq (wipe_ct hL)))
+      ((hashChallenge_ct backend hL ha hb).seq ((reduce_ct hL ha hb 128 (by decide) (by taint_decide)).seq
+        (mul_ct hL ha hb))))
 
 end VG.Proof.Ed25519.AArch64.SignCached
 end
@@ -1358,7 +1339,7 @@ private theorem signExpanded_via (c : Prog isa) (sfx : String) :
     Via (Impl.Ed25519.AArch64.Whole.addrs sfx) 0 (Impl.Ed25519.AArch64.SignCached.codeExpanded c sfx) (Impl.Ed25519.AArch64.SignCached.codeExpanded c sfx true) :=
   .frame (.frame (.seq .refl (.seq .refl (.seq
     (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl)))) .refl)
-    (.seq (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl) .refl)))))
+    (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl)))))
 
 /-- `vg_ed25519_sign_expanded` over `v` as emitted, cleanup included. -/
 theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) :

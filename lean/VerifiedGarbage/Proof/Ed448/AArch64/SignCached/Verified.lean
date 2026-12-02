@@ -678,8 +678,8 @@ end
 # Ed448 signing with a cached public key on AArch64: the frame's body
 
 Pruning (`prune_step`), the calls of the Ed448 primitives (`reduceR_step`,
-`base_step`, `reduceK_step`, `mulAdd_step`), each with what it writes, the
-locals cleared (`wipe_step`), and the body (`body_ok`): the signature in
+`base_step`, `reduceK_step`, `mulAdd_step`), each with what it writes, and
+the body (`body_ok`): the signature in
 `out`, for the inputs as on entry (`Proof.Ed448.sign_pipeline`).
 -/
 
@@ -837,17 +837,6 @@ theorem mulAdd_step (hL : L.Ok) (hc : WCtx L.env g vec m₀ t) (ha : Args L m₀
     (.inl ⟨fH, rfl, show fH + 57 ≤ 256 by decide⟩) (.inl ⟨fS, rfl, show fS + 57 ≤ 256 by decide⟩)
     (outS_writable L) (scr_writable L)) fun w ⟨hw, hf, hk⟩ => ⟨hw, by rw [← hm]; exact hf, by rw [hk, hm]⟩
 
-/-- The hash, `k` and `s` cleared. -/
-theorem wipe_step (hL : L.Ok) (hc : WCtx L.env g vec m₀ t) :
-    WP isa (.block wipe) t fun u => WCtx L.env g vec m₀ u ∧
-      Frame [⟨L.E + BitVec.ofNat 64 16, 184⟩] t.mem u.mem := by
-  have hV := env_ok hL
-  refine WP.mono_syms (VG.Proof.Ed25519.AArch64.Whole.Ctx.zeroWords hc.1 (start := 2) (count := 23) (by decide))
-    fun u ⟨hu, hf, _⟩ hsy => ⟨⟨hu, kept_frame hV hc.2.1 (hf.mono fun r hr => List.mem_append_left _ hr)
-      fun r hr => ?_, by rw [hsy]; exact hc.2.2⟩, hf⟩
-  rw [List.mem_singleton.mp hr]
-  exact .inl (fr_apart (by decide) (by decide))
-
 /-- The specification's hash input. -/
 theorem dom_eq (L : Lay) (m : Mem) (X : List Byte) :
     domIn L m X = Spec.Ed448.dom4 0 (Spec.Sha3.bytesAt m L.ctx L.ctxLen.toNat) ++
@@ -986,12 +975,9 @@ theorem body_ok (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
   have hr₈ := keep57 hf₈ (ar.call ar.k)
   have hR₈ := keep57 hf₈ (aR.call aR.k)
   -- `S`.
-  refine WP.seq (WP.mono (mulAdd_step hL hc₈ ha) fun t₉ ⟨hc₉, hf₉, hS₉⟩ => ?_)
+  refine WP.mono (mulAdd_step hL hc₈ ha) fun t₉ ⟨hc₉, hf₉, hS₉⟩ => ⟨hc₉.1, ?_⟩
   have hR₉ := keep57 hf₉ (aR.call (out_sep hL))
-  refine WP.mono (wipe_step hL hc₉) fun u ⟨hu, hf⟩ => ⟨hu.1, ?_⟩
-  have hRu := keep57 hf fun r hr => by rw [List.mem_singleton.mp hr]; exact (fr_out hL (by decide)).symm.sub_left (outR_within L).sub
-  have hSu := keep57 hf fun r hr => by rw [List.mem_singleton.mp hr]; exact (fr_out hL (by decide)).symm.sub_left (outS_within L).sub
-  rw [ed448_bytesAt, bytes_split, ← ed448_bytesAt, ← ed448_bytesAt, hRu, hSu, hS₉, hR₉, hR₈, hR₇, hR₆,
+  rw [ed448_bytesAt, bytes_split, ← ed448_bytesAt, ← ed448_bytesAt, hS₉, hR₉, hR₈, hR₇, hR₆,
     hr₈, hr₇, hr₆, hk₈, hs₈, hs₇, hs₆, hs₅, hs₄, hr₅, ed448_bytesAt _ _ 114, hH₄, ed448_bytesAt _ _ 114, hH₇,
     hash_eq, hash_eq, ← ed448_bytesAt, ← ed448_bytesAt _ L.out, hR₆, hr₅, ed448_bytesAt _ _ 114, hH₄, hash_eq]
   exact Proof.Ed448.sign_pipeline _ _ _ _ _ hpk hs₃
@@ -1370,11 +1356,8 @@ theorem body_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
     (.inr ⟨L.OUT, by simp [Lay.env], outS_within L⟩) (.inl ⟨fH, rfl, show fH + 57 ≤ 256 by decide⟩)
     (.inl ⟨fS, rfl, show fS + 57 ≤ 256 by decide⟩) (outS_writable L) (scr_writable L) (Q := fun _ => True)
     (fun hm hc _ => WP.mono (mulAdd_step hL hc hm) fun _ hu => ⟨hu.1, trivial⟩)
-  have wp := block_ct (V := L.env) (g₁ := g₁) (g₂ := g₂) (v₁ := v₁) (v₂ := v₂) ha₁ ha₂
-    (P := fun _ => True) (Q := fun _ => True) (is := wipe) (by taint_decide)
-    fun _ hc _ => WP.mono (wipe_step hL hc) fun _ hu => ⟨hu.1, trivial⟩
   exact (e.seq ((seedHash_ct v hL ha₁ ha₂).seq (pr.seq ((nonceHash_ct v hL ha₁ ha₂).seq (rr.seq (bs.seq
-    ((chalHash_ct v hL ha₁ ha₂).seq (rk.seq (ma.seq wp))))))))).mono (fun _ _ h => h) fun _ _ _ => trivial
+    ((chalHash_ct v hL ha₁ ha₂).seq (rk.seq ma)))))))).mono (fun _ _ h => h) fun _ _ _ => trivial
 
 theorem lay_eq {s t : State} (hp : scLocal.pub s t) : lay s = lay t := by
   obtain ⟨sp, h0, h1, h2, h3, h4, h5, h6, h7, hsy⟩ := hp

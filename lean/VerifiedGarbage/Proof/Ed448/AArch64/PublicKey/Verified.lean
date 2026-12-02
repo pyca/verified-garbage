@@ -209,9 +209,8 @@ section
 # Ed448 public-key derivation on AArch64: pruning and the base point
 
 The first 57 bytes of the hash, pruned, are stored as the scalar at the
-bottom of the frame (`prune_ok`), `[s]B` is encoded into `out` by
-`vg_ed448_scalar_base` (`base_step`, given that it meets its contract, `BaseOk`), and the scalar and
-the hash in the frame are cleared (`wipe_step`).
+bottom of the frame (`prune_ok`), and `[s]B` is encoded into `out` by
+`vg_ed448_scalar_base` (`base_step`, given that it meets its contract, `BaseOk`).
 -/
 
 @[expose] public section
@@ -312,18 +311,6 @@ theorem base_step (hb : Proof.Ed448.AArch64.BaseOk) (hc : Ctx L g vec m₀ t) (h
   rw [State.callEntry_gpr _ (by decide : Reg.x0 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x1 ∉ linkRegs), h0, h1, hm] at hp
   rw [hp, Spec.Ed448.scalarBase, hs]
-
-theorem wipe_step (hc : Ctx L g vec m₀ t) (hL : L.Ok) :
-    WP isa (.block wipe) t fun u => Ctx L g vec m₀ u ∧
-      Spec.Ed448.bytesAt u.mem L.out 57 = Spec.Ed448.bytesAt t.mem L.out 57 := by
-  refine WP.mono (VG.Proof.Ed25519.AArch64.Whole.Ctx.zeroWords hc (start := 0) (count := 32) (by decide))
-    fun u ⟨hu, hf, _⟩ => ⟨hu, ?_⟩
-  unfold Spec.Ed448.bytesAt
-  refine List.map_congr_left fun i hi => hf.bytes (R := L.OUT) ?_
-    (by change 57 ≤ 2 ^ 64; decide) (List.mem_range.mp hi)
-  rintro r hr
-  rw [List.mem_singleton.mp hr]
-  exact (hL.ko.sub_left (Offset.sub_base _ (by decide : 8 * 0 + 8 * 32 ≤ 336))).symm
 
 end VG.Proof.Ed448.AArch64.PublicKey
 
@@ -751,8 +738,7 @@ theorem body_ok (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
       Spec.Ed448.bytesAt u.mem L.out 57 = Spec.Ed448.publicKey (Spec.Ed448.bytesAt m₀ L.seed 57) := by
   refine WP.seq (WP.mono_syms (hash_ok v hc hL ha) fun u ⟨hu, hh⟩ su => ?_)
   refine WP.seq (WP.mono_syms (prune_step hu hh) fun u' ⟨hu', hs⟩ su' => ?_)
-  refine WP.seq (WP.mono (base_step hb hu' hL ha hs (by rw [su', su]; exact hsy)) fun u'' ⟨hu'', hp⟩ => ?_)
-  exact WP.mono (wipe_step hu'' hL) fun w ⟨hw, hm⟩ => ⟨hw, hm.trans hp⟩
+  exact base_step hb hu' hL ha hs (by rw [su', su]; exact hsy)
 
 theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch64Depth ≤ 1 := by
   have ha := v.absorb_depth
@@ -922,14 +908,6 @@ theorem prune_ct : RelCT isa (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True)
     exact WP.mono_syms (prune_step hc (h := Spec.Sha3.bytesAt t.mem (L.E + BitVec.ofNat 64 hashAt) 114) rfl)
       fun _ ⟨hu, _⟩ sy => ⟨hu, sy ▸ hy, trivial⟩
 
-theorem wipe_ct (hL : L.Ok) : RelCT isa (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) (.block wipe)
-    (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) := by
-  refine VG.Proof.Ed25519.AArch64.Whole.rel_wp
-    (VG.Proof.Ed25519.AArch64.Whole.block_rel (fun _ _ h => h.1.1.sp.trans h.2.1.sp.symm)
-      (by taint_decide)) ?_ ?_
-  · intro t ⟨hc, hy, _⟩; exact WP.mono_syms (wipe_step hc hL) fun _ ⟨hu, _⟩ sy => ⟨hu, sy ▸ hy, trivial⟩
-  · intro t ⟨hc, hy, _⟩; exact WP.mono_syms (wipe_step hc hL) fun _ ⟨hu, _⟩ sy => ⟨hu, sy ▸ hy, trivial⟩
-
 def absorb_ready (hL : L.Ok) {t : State} (hsp : t.sp = L.E) (hs : Slots L absorbValues t) :
     VG.Proof.Ed25519.AArch64.Whole.CallReady Proof.Sha3.absorbAArch64 L.E L.inputs L.outputs t :=
   ⟨[L.SEED], [ST L, KS L], absorb_pre hL hsp hs, absorb_covers L, sponge_writes L⟩
@@ -997,7 +975,7 @@ theorem body_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
       hg (.x1, .frame 0) (List.mem_of_getElem? (i := 1) rfl), hg (.x2, .caller 2 0) (List.mem_of_getElem? (i := 2) rfl),
       hy⟩)
     (by decide)
-  exact (z.seq (zeroStores_ct.seq (a.seq (p.seq q)))).seq (prune_ct.seq (b.seq (wipe_ct hL)))
+  exact (z.seq (zeroStores_ct.seq (a.seq (p.seq q)))).seq (prune_ct.seq b)
 
 theorem lay_eq {s t : State} (hp : pkLocal.pub s t) : lay s = lay t := by
   obtain ⟨sp, h0, h1, h2, hsy⟩ := hp
