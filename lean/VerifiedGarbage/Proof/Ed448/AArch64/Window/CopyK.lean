@@ -230,7 +230,7 @@ end
 # Ed448 verification on AArch64: the challenge copied
 
 Untrusted: everything here is checked by Lean. The entry copies the
-challenge's 57 bytes (at `x2`) to `KB` in the working space, byte by byte
+challenge's 57 bytes (at `x2`) to `KB` in the working space, in words
 (`copyK_ok`), so that the windows read them at addresses from public
 registers.
 -/
@@ -240,7 +240,8 @@ registers.
 namespace VG.Proof.Ed448.AArch64.Window
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64
-open VG.Proof.X448.AArch64 (Scr Keeps off word Outside ofs write1_eq writeW8_apply read1_eq)
+open VG.Proof.X448.AArch64 (Scr Keeps off word Outside ofs write1_eq writeW8_apply read1_eq read8_eq write8_eq
+  word_write writeW_outside)
 
 private theorem byte_rt : ∀ b : BitVec 8,
     BitVec.setWidth 8 (BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 b))) = b := by decide +kernel
@@ -265,45 +266,79 @@ theorem copyByte_ok {s : State} {base p : Addr} (hs : Scr s base) (hp : s.gpr .x
   simp only [List.mem_singleton] at hr
   simp only [RegUpd.gpr_write, hr, ite_false]
 
+theorem copyWord_ok {s : State} {base p : Addr} (hs : Scr s base) (hp : s.gpr .x2 = p) {i : Nat} (hi : i < 7)
+    (hr : InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 (8 * i)) 8) :
+    WP isa (.block [.ldr .x .x4 .x2 (8 * i), .str .x .x4 .x3 (KB + 8 * i)]) s fun t =>
+      t.mem = s.mem.writeW (off base (KB + 8 * i)) (s.mem.readW (p + BitVec.ofNat 64 (8 * i)) 64) ∧ Keeps [.x4] s t := by
+  have w := hs.write (d := KB + 8 * i) (n := 8) (by simp only [KB]; omega_using [hi])
+  have e1 : 8 * i % 8 = 0 ∧ 8 * i < 4096 * 8 := ⟨Nat.mul_mod_right _ _, by omega_using [hi]⟩
+  have e2 : (KB + 8 * i) % 8 = 0 ∧ KB + 8 * i < 4096 * 8 := by simp only [KB]; omega_using [hi]
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits, Size.bytes, addr, e1, e2, and_self,
+    hp, hs.x3, State.load, hr, read8_eq, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write,
+    off, State.store, w, ite_true, ite_false, reduceCtorEq, Option.map_some, Option.bind_some, BitVec.setWidth_eq,
+    write8_eq, Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, (fun r hr => ?_), rfl, rfl⟩
+  simp only [List.mem_singleton] at hr
+  simp only [RegUpd.gpr_write, hr, ite_false]
+
+private theorem copyWords_ok {s : State} {base p : Addr} (hs : Scr s base) (hp : s.gpr .x2 = p)
+    (hr : ∀ i < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 8)
+    (hfar : ∀ i < 57, 8192 ≤ ofs base (p + BitVec.ofNat 64 i)) :
+    WP isa (.block ((List.range 7).flatMap fun i => [.ldr .x .x4 .x2 (8 * i), .str .x .x4 .x3 (KB + 8 * i)])) s fun t =>
+      (∀ i < 7, word t.mem base (KB + 8 * i) = s.mem.readW (p + BitVec.ofNat 64 (8 * i)) 64) ∧
+      Outside base KB 56 s.mem t.mem ∧ Keeps [.x4] s t := by
+  let inv := fun k (t : State) =>
+    (∀ i < k, word t.mem base (KB + 8 * i) = s.mem.readW (p + BitVec.ofNat 64 (8 * i)) 64) ∧
+      Outside base KB 56 s.mem t.mem ∧ Keeps [.x4] s t
+  refine wp_range_flatMap (M := isa) (N := 7) inv (fun k t hk ⟨t1, t2, kt⟩ => ?_) 7 (by decide) s
+    ⟨fun i hi => absurd hi (Nat.not_lt_zero _), Outside.refl _ _ _ _, Keeps.refl _ _⟩
+  refine WP.mono (copyWord_ok (hs.of_keeps kt (by decide)) ((kt.1 _ (by decide)).trans hp) hk
+    (by rw [kt.2.1, kt.2.2]; exact hr _ (by omega_using [hk]))) fun u ⟨mu, ku⟩ => ⟨fun i hi => ?_, ?_, kt.trans ku⟩
+  · have hsrc : t.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 = s.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 :=
+      Mem.readW_congr fun j hj => by
+        rw [Offset.add_add]
+        exact t2 _ (Or.inr (by have := hfar (8 * k + j) (by omega_using [hk, hj]); simp only [KB]; omega_using [this]))
+    rw [mu, word_write _ base (by simp only [KB]; omega_using [hk]) (by simp only [KB]; omega_using [hk, hi])]
+    by_cases hik : i = k
+    · rw [ite_eq_left hik, hsrc, hik]
+    · rw [ite_eq_right hik]; exact t1 i (by omega_using [hi, hik])
+  · rw [mu]
+    exact t2.trans ((writeW_outside _ _ _ (by simp only [KB]; omega_using [hk])).mono (by omega_using [])
+      (by omega_using [hk]))
+
 /-- **The challenge copied** to `KB`: only those 57 bytes change. -/
 theorem copyK_ok {s : State} {base p : Addr} (hs : Scr s base) (hp : s.gpr .x2 = p)
-    (hr : ∀ i < 57, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 1)
+    (hr : ∀ i < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 8)
     (hfar : ∀ i < 57, 8192 ≤ ofs base (p + BitVec.ofNat 64 i)) :
-    WP isa (.block ((List.range 57).flatMap fun i => [.ldrb .x4 .x2 i, .strb .x4 .x3 (KB + i)])) s fun t =>
+    WP isa (.block copyK) s fun t =>
       (∀ i < 57, t.mem (off base (KB + i)) = s.mem (p + BitVec.ofNat 64 i)) ∧
       Outside base KB 57 s.mem t.mem ∧ Keeps [.x4] s t := by
-  suffices h : ∀ k ≤ 57, WP isa (.block ((List.range k).flatMap fun i =>
-      [.ldrb .x4 .x2 i, .strb .x4 .x3 (KB + i)])) s fun t =>
-      (∀ i < k, t.mem (off base (KB + i)) = s.mem (p + BitVec.ofNat 64 i)) ∧
-      Outside base KB 57 s.mem t.mem ∧ Keeps [.x4] s t from h 57 (Nat.le_refl _)
-  intro k hk
-  induction k with
-  | zero => exact WP.block_nil ⟨fun i hi => absurd hi (Nat.not_lt_zero _), Outside.refl _ _ _ _, Keeps.refl _ _⟩
-  | succ k ih =>
-    rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-      WP.block_append_iff]
-    refine WP.mono (ih (by omega_using [hk])) fun t ⟨t1, t2, kt⟩ => ?_
-    have ht : Scr t base := hs.of_keeps kt (by decide)
-    have hn := hs.nowrap
-    refine WP.mono (copyByte_ok ht ((kt.1 _ (by decide)).trans hp) (i := k) (by omega_using [hk])
-      (by rw [kt.2.1, kt.2.2]; exact hr k (by omega_using [hk]))) fun u ⟨mu, ku⟩ => ⟨fun i hi => ?_, ?_, kt.trans ku⟩
-    · have hsrc : t.mem (p + BitVec.ofNat 64 k) = s.mem (p + BitVec.ofNat 64 k) :=
-        t2 _ (Or.inr (by have := hfar k (by omega_using [hk]); simp only [KB]; omega_using [this]))
-      rw [mu, writeW8_apply]
-      by_cases hik : i = k
-      · subst hik; rw [ite_eq_left rfl, hsrc]
-      · rw [ite_eq_right ?_]
-        · exact t1 i (by omega_using [hi, hik])
-        · intro h
-          have := congrArg (ofs base) h
-          rw [ofs_off0' base (by simp only [KB]; omega_using [hk, hi]),
-            ofs_off0' base (by simp only [KB]; omega_using [hk])] at this
-          omega_using [hik, this]
-    · rw [mu]
-      refine t2.trans fun x hx => ?_
-      rw [writeW8_apply, ite_eq_right_iff.mpr]
-      intro h; subst h
-      rw [ofs_off0' base (by simp only [KB]; omega_using [hk])] at hx
-      omega
+  rw [copyK, WP.block_append_iff]
+  refine WP.mono (copyWords_ok hs hp hr hfar) fun t ⟨t1, t2, kt⟩ => ?_
+  refine WP.mono (copyByte_ok (hs.of_keeps kt (by decide)) ((kt.1 _ (by decide)).trans hp) (i := 56) (by decide)
+    (by rw [kt.2.1, kt.2.2]; exact VG.Proof.X448.AArch64.inRegions_byte hr (by decide) (by decide)))
+    fun u ⟨mu, ku⟩ => ⟨fun i hi => ?_, ?_, kt.trans ku⟩
+  · rw [mu, writeW8_apply]
+    by_cases hi6 : i = 56
+    · subst hi6
+      rw [ite_eq_left rfl]
+      exact t2 _ (Or.inr (by have := hfar 56 (by decide); simp only [KB]; omega_using [this]))
+    · rw [ite_eq_right (fun h => by
+        have := congrArg (ofs base) h
+        rw [ofs_off0' base (by simp only [KB]; omega_using [hi]), ofs_off0' base (by decide)] at this
+        omega_using [hi6, this])]
+      have h := congrArg (BitVec.extractLsb' (8 * (i % 8)) 8) (t1 (i / 8) (by omega_using [hi, hi6]))
+      rw [word, ← read8_eq, ← read8_eq, Mem.extractLsb'_read _ _ (Nat.mod_lt _ (by decide)),
+        Mem.extractLsb'_read _ _ (Nat.mod_lt _ (by decide)), off, Offset.add_add, Offset.add_add,
+        Nat.add_assoc, Nat.div_add_mod] at h
+      exact h
+  · rw [mu]
+    refine (t2.mono (Nat.le_refl _) (by decide)).trans fun x hx => ?_
+    rw [writeW8_apply, ite_eq_right_iff.mpr]
+    intro h; subst h
+    rw [ofs_off0' base (by decide)] at hx
+    simp only [KB] at hx
+    omega_using [hx]
 
 end VG.Proof.Ed448.AArch64.Window

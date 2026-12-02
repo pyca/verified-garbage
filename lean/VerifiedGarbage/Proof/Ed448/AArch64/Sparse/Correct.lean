@@ -111,9 +111,9 @@ private theorem byte_scalar_bound (m:Mem) (p:Addr) : decodeLE (bytesAt m p 57)<s
 
 theorem correct (hA:AffineOk) (hR:VG.Proof.Ed448.RecoverOk) {s:State} {base:Addr}
     (h3:s.gpr .x3=base) (hw:(⟨base,8192⟩:Region)∈s.wr) (hn:base.toNat+8192≤2^64)
-    (rpk:∀ i<57,InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 i) 1)
-    (rsg:∀ i<114,InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 i) 1)
-    (rch:∀ i<57,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 i) 1)
+    (rpk:∀ i<50,InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 i) 8)
+    (rsg:∀ i<107,InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 i) 8)
+    (rch:∀ i<50,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 i) 8)
     (fpk:∀ i<57,8192≤ofs base (s.gpr .x0+BitVec.ofNat 64 i))
     (fsg:∀ i<114,8192≤ofs base (s.gpr .x1+BitVec.ofNat 64 i))
     (fch:∀ i<57,8192≤ofs base (s.gpr .x2+BitVec.ofNat 64 i))

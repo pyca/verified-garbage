@@ -140,6 +140,22 @@ theorem chunk_congr {m m' : Mem} {p : Addr} {i : Nat} (hi : i < 8)
   rw [Offset.add_add]
   exact h _ (by omega_using [hi, hj])
 
+/-- The bytes of words that may be read may be read. -/
+theorem inRegions_byte {rs : List Region} {p : Addr} {n j : Nat}
+    (h : ∀ i < n, InRegions rs (p + BitVec.ofNat 64 i) 8) (hn : 0 < n) (hj : j < n + 7) :
+    InRegions rs (p + BitVec.ofNat 64 j) 1 := by
+  obtain ⟨i, d, hi, hd, rfl⟩ : ∃ i d, i < n ∧ d < 8 ∧ j = i + d := by
+    by_cases hjn : j < n
+    · exact ⟨j, 0, hjn, by decide, rfl⟩
+    · exact ⟨n - 1, j - (n - 1), by omega_using [hn], by omega_using [hj, hjn, hn], by omega_using [hjn]⟩
+  obtain ⟨r, hr, hc⟩ := h i hi
+  refine ⟨r, hr, ?_⟩
+  rw [Region.Contains] at hc ⊢
+  rw [← Offset.add_add, show ∀ a b c : BitVec 64, a + b - c = a - c + b from fun a b c => by
+      rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm b, ← BitVec.add_assoc],
+    BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_trans hd (by decide))]
+  exact Nat.le_trans (Nat.add_le_add_right (Nat.mod_le _ _) 1) (by omega_using [hc, hd])
+
 /-- The seven bytes of a chunk, from a word that starts at them. -/
 theorem chunk_word (m : Mem) (q : Addr) :
     ((m.readW q 64 <<< 8) >>> 8).toNat = VG.Proof.X25519.leNum (Spec.X448.bytesAt m q 7) := by

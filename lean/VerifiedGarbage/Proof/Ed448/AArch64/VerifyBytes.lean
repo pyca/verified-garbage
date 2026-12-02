@@ -27,7 +27,7 @@ section
 # Ed448 verification's equation on AArch64: seven-byte chunks
 
 `bytes7 rp o`: the seven bytes at `rp + o` as one 56-bit number (`chunk7`),
-from the highest (X448's `suffix`). `carryK rp o K`: the carry out of the 56
+from the word that starts at them. `carryK rp o K`: the carry out of the 56
 bytes at `rp + o` plus `K`, chunk by chunk (`carryK_ok`): 0 exactly when
 their sum is below `2^448`.
 -/
@@ -37,7 +37,7 @@ their sum is below `2^448`.
 namespace VG.Proof.Ed448.AArch64
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64
-open VG.Proof.X448.AArch64 (Keeps read1_eq)
+open VG.Proof.X448.AArch64 (Keeps read8_eq)
 open VG.Proof.X25519 (leNum leNum_append leNum_lt)
 
 /-- The seven bytes at `q`, little-endian. -/
@@ -48,75 +48,19 @@ theorem chunk7_lt (m : Mem) (q : Addr) : chunk7 m q < 2 ^ 56 := by
   rw [VG.Proof.X448.length_bytesAt] at h
   exact Nat.lt_of_lt_of_le h (by decide)
 
-/-- Accumulate one byte from the high end of a seven-byte chunk. -/
-theorem byte7_ok {s : State} {rp : Reg} {p : Addr} (hp : s.gpr rp = p) (h4 : rp ≠ .x4) {o j : Nat}
-    (ho : o + 7 ≤ 4096) (hj : j < 7) (hb : (s.gpr .x4).toNat < 2 ^ 48)
-    (hr : InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 (o + (6 - j))) 1) :
-    WP isa (.block ([.lsl .x .x4 .x4 8, .ldrb .x7 rp (o + (6 - j)), .add .x .x4 .x4 .x7] : List Instr)) s
-      fun t => (t.gpr .x4).toNat = 256 * (s.gpr .x4).toNat + (s.mem (p + BitVec.ofNat 64 (o + (6 - j)))).toNat ∧
-        t.mem = s.mem ∧ Keeps [.x4, .x7] s t := by
-  have byteb := (s.mem (p + BitVec.ofNat 64 (o + (6 - j)))).isLt
-  have mulb : (s.gpr .x4).toNat * 256 < 2 ^ 64 := by omega
-  have enc : (o + (6 - j)) % 1 = 0 ∧ o + (6 - j) < 4096 := by omega
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read,
-    Size.bits, Nat.reduceLT, BitVec.setWidth_eq, addr, enc, and_self,
-    RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, h4, hp,
-    State.load, hr, read1_eq, ite_true, ite_false, reduceCtorEq,
-    Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, trivial, (fun r hr => ?_), rfl, rfl⟩
-  · simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_setWidth, Nat.shiftLeft_eq]
-    change (((s.gpr .x4).toNat * 256) % 2 ^ 64 +
-      ((s.mem (p + BitVec.ofNat 64 (o + (6 - j)))).toNat % 2 ^ 32) % 2 ^ 64) % 2 ^ 64 = _
-    rw [Nat.mod_eq_of_lt mulb, Nat.mod_eq_of_lt (by omega : (s.mem (p + BitVec.ofNat 64 (o + (6 - j)))).toNat < 2 ^ 32),
-      Nat.mod_eq_of_lt (by omega : (s.mem (p + BitVec.ofNat 64 (o + (6 - j)))).toNat < 2 ^ 64)]
-    omega
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
-
-theorem zero4_ok (s : State) :
-    WP isa (.block [.movz .x .x4 0 0]) s fun t => (t.gpr .x4).toNat = 0 ∧ t.mem = s.mem ∧ Keeps [.x4] s t := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, Size.bits,
-    Nat.reduceMul, Nat.reduceLT, ite_true, BitVec.shiftLeft_zero,
-    RegUpd.gpr_write_self, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
-  refine ⟨rfl, rfl, (fun r hr => ?_), rfl, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  simp only [RegUpd.gpr_write, hr, ite_false]
-
 /-- `bytes7 rp o`: `x4` is the chunk at `rp + o`. -/
-theorem bytes7_ok {s : State} {rp : Reg} {p : Addr} (hp : s.gpr rp = p) (h4 : rp ≠ .x4) (h7 : rp ≠ .x7)
-    {o : Nat} (ho : o + 7 ≤ 4096) (hr : ∀ j < 7, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 (o + j)) 1) :
+theorem bytes7_ok {s : State} {rp : Reg} {p : Addr} (hp : s.gpr rp = p)
+    {o : Nat} (ho : o < 4096) (hr : InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 o) 8) :
     WP isa (.block (bytes7 rp o)) s fun t =>
       (t.gpr .x4).toNat = chunk7 s.mem (p + BitVec.ofNat 64 o) ∧ t.mem = s.mem ∧ Keeps [.x4, .x7] s t := by
-  rw [bytes7, WP.block_append_iff]
-  refine WP.mono (zero4_ok s) fun t ⟨tz, tm, tk⟩ => ?_
-  let inv := fun n (u : State) =>
-    (u.gpr .x4).toNat = VG.Proof.X448.suffix s.mem (p + BitVec.ofNat 64 o) 0 n ∧ u.mem = s.mem ∧
-      Keeps [.x4, .x7] t u
-  have step : ∀ n u, n < 7 → inv n u →
-      WP isa (.block ([.lsl .x .x4 .x4 8, .ldrb .x7 rp (o + (6 - n)), .add .x .x4 .x4 .x7] : List Instr)) u
-        (inv (n + 1)) := by
-    intro n u hn ⟨uv, um, uk⟩
-    have up : u.gpr rp = p := by
-      rw [uk.1 _ (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h4, h7⟩),
-        tk.1 _ (by simp only [List.mem_singleton]; exact h4)]
-      exact hp
-    have ub : (u.gpr .x4).toNat < 2 ^ 48 := by
-      rw [uv]
-      have h := VG.Proof.X448.suffix_bound s.mem (p + BitVec.ofNat 64 o) 0 n
-      have hpow : 256 ^ n ≤ 256 ^ 6 := Nat.pow_le_pow_right (by decide) (by omega_using [hn])
-      exact Nat.lt_of_lt_of_le h hpow
-    have ur : InRegions (u.rd ++ u.wr) (p + BitVec.ofNat 64 (o + (6 - n))) 1 := by
-      rw [uk.2.1, uk.2.2, tk.2.1, tk.2.2]; exact hr _ (by omega_using [])
-    refine WP.mono (byte7_ok up h4 ho hn ub ur) fun v ⟨vv, vm, vk⟩ => ⟨?_, vm.trans um, uk.trans vk⟩
-    rw [vv, uv, um, VG.Proof.X448.suffix_succ _ _ _ hn, Offset.add_add]
-    simp only [Nat.mul_zero, Nat.zero_add]
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 7) inv step 7 (by decide) t
-    ⟨by rw [tz]; rfl, tm, VG.Proof.X448.AArch64.Keeps.refl _ _⟩) fun u ⟨uv, um, uk⟩ => ⟨?_, um, ?_⟩
-  · rw [uv]; simp only [VG.Proof.X448.suffix, Nat.mul_zero, Nat.zero_add, Nat.sub_self, BitVec.add_zero]
-  · refine (tk.mono ?_).trans uk
-    intro r hr; simp only [List.mem_singleton] at hr; subst r; decide
+  apply WP.of_runBlock
+  simp only [bytes7, runBlock_cons, runStep_some, runBlock_nil, exec, addr, Size.bytes, Size.bits, State.read, State.load,
+    ho, hp, hr, Nat.zero_mod, Nat.reduceMul, Nat.reduceLT, and_self, BitVec.add_zero, BitVec.setWidth_eq,
+    RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, ite_true, ite_false, reduceCtorEq,
+    Option.bind_some, Option.map_some, read8_eq, Option.some.injEq, exists_eq_left']
+  refine ⟨VG.Proof.X448.AArch64.chunk_word _ _, trivial, (fun r h => ?_), rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h
+  simp only [RegUpd.gpr_write, h.1, h.2, ite_false]
 
 /-- `x4 += x6 + x5`, and the carry out of 56 bits into `x5`. -/
 theorem carryStep_ok {s : State} {a k c : Nat} (ha : (s.gpr .x4).toNat = a) (hk : (s.gpr .x6).toNat = k)
@@ -160,7 +104,7 @@ theorem leNum_chunks (m : Mem) (q : Addr) (n : Nat) :
 /-- `carryK rp o K`: `x5` is the carry out of the 56 bytes at `rp + o` plus `K`. -/
 theorem carryK_ok {s : State} {rp : Reg} {p : Addr} (hp : s.gpr rp = p)
     (hrp : rp ≠ .x4 ∧ rp ≠ .x5 ∧ rp ≠ .x6 ∧ rp ≠ .x7) {o K : Nat} (ho : o + 56 ≤ 4096)
-    (hr : ∀ j < 56, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 (o + j)) 1) :
+    (hr : ∀ j < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 (o + j)) 8) :
     WP isa (.block (carryK rp o K)) s fun t =>
       (t.gpr .x5).toNat = (leNum (Spec.X448.bytesAt s.mem (p + BitVec.ofNat 64 o) 56) + K % 2 ^ 448) / 2 ^ 448 ∧
       t.mem = s.mem ∧ Keeps [.x4, .x5, .x6, .x7] s t := by
@@ -195,8 +139,8 @@ theorem carryK_ok {s : State} {rp : Reg} {p : Addr} (hp : s.gpr rp = p)
       have h2 := Nat.mod_lt K (Nat.two_pow_pos (56 * n))
       exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).mpr (by omega_using [h1]))
     rw [List.append_assoc, WP.block_append_iff]
-    refine WP.mono (bytes7_ok up h4 h7 (o := o + 7 * n) (by omega_using [ho, hn]) (fun j hj => by
-      rw [uk.2.1, uk.2.2, tk.2.1, tk.2.2, Nat.add_assoc]; exact hr (7 * n + j) (by omega_using [hn, hj])))
+    refine WP.mono (bytes7_ok up (o := o + 7 * n) (by omega_using [ho, hn]) (by
+      rw [uk.2.1, uk.2.2, tk.2.1, tk.2.2]; exact hr (7 * n) (by omega_using [hn])))
       fun v ⟨v4, vm, vk⟩ => ?_
     rw [WP.block_append_iff]
     refine WP.mono (VG.Proof.X448.AArch64.Base.const64_ok v .x6 (BitVec.ofNat 64 ((K >>> (56 * n)) % 2 ^ 56)))
@@ -245,7 +189,7 @@ in `x17`.
 namespace VG.Proof.Ed448.AArch64
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64
-open VG.Proof.X448.AArch64 (Scr Keeps off word limbs Outside ofs workRegs)
+open VG.Proof.X448.AArch64 (Scr Keeps off word limbs Outside ofs workRegs inRegions_byte)
 open VG.Proof.X448.AArch64.Weak (E BoundedEnv)
 open VG.Proof.X25519 (leNum)
 open VG.Impl.X448.AArch64 (ld st slot)
@@ -282,7 +226,7 @@ theorem bytesAt_succ57 (m : Mem) (q : Addr) :
 
 /-- `sCheck`: `x20 |= c`, with `c = 0` exactly when the 57 bytes at `x1 + 57` are below `L`. -/
 theorem sCheck_ok {s : State} {p : Addr} (hp : s.gpr .x1 = p)
-    (hr : ∀ j < 57, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 (57 + j)) 1) :
+    (hr : ∀ j < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 (57 + j)) 8) :
     WP isa (.block sCheck) s fun t =>
       (∃ c : BitVec 64, (c = 0 ↔ Spec.Ed448.decodeLE (Spec.Ed448.bytesAt s.mem (p + BitVec.ofNat 64 57) 57) <
         Spec.Ed448.L) ∧ t.gpr .x20 = s.gpr .x20 ||| c) ∧
@@ -297,7 +241,9 @@ theorem sCheck_ok {s : State} {p : Addr} (hp : s.gpr .x1 = p)
   rw [WP.block_append_iff]
   have pv : v.gpr .x1 = p := by rw [vk.1 _ (by decide), uk.1 _ (by decide)]; exact hp
   refine WP.mono (ldrb5_ok v pv (o := 113) (by decide) (by
-    rw [vk.2.1, vk.2.2, uk.2.1, uk.2.2]; exact hr 56 (by decide))) fun w ⟨w5, wm, wk⟩ => ?_
+    rw [vk.2.1, vk.2.2, uk.2.1, uk.2.2]; 
+    exact inRegions_byte (p := p + BitVec.ofNat 64 57) (fun j hj => by rw [Offset.add_add]; exact hr j hj) (by decide)
+      (show 56 < 50 + 7 by decide) |> fun h => by rwa [Offset.add_add] at h)) fun w ⟨w5, wm, wk⟩ => ?_
   refine WP.mono (orBad_ok w) fun t ⟨t20, tm, tk⟩ => ?_
   generalize hy : leNum (Spec.X448.bytesAt s.mem (p + BitVec.ofNat 64 57) 56) = y at u5
   have hyl : y < 2 ^ 448 := by
@@ -382,7 +328,7 @@ theorem byte56_ok (s : State) {rp : Reg} {p : Addr} (hp : s.gpr rp = p)
 /-- The chunks of `y` into slot `yo`. -/
 theorem yStores_ok {s : State} {base : Addr} (hs : Scr s base) {rp : Reg} {p : Addr} (hp : s.gpr rp = p)
     (h4 : rp ≠ .x4) (h7 : rp ≠ .x7) (yo : Fin 22)
-    (hr : ∀ j < 56, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 1)
+    (hr : ∀ j < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 8)
     (hfar : ∀ j < 56, 8192 ≤ ofs base (p + BitVec.ofNat 64 j)) :
     WP isa (.block ((List.range 8).flatMap (fun i => bytes7 rp (7 * i) ++ [st .x4 (slot yo.val + 8 * i)]))) s
       fun t => (∀ i < 8, (word t.mem base (slot yo.val + 8 * i)).toNat = chunk7 s.mem (p + BitVec.ofNat 64 (7 * i))) ∧
@@ -398,7 +344,7 @@ theorem yStores_ok {s : State} {base : Addr} (hs : Scr s base) {rp : Reg} {p : A
       rw [tk.1 _ (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h4, h7⟩)]; exact hp
     have hst : Scr t base := hs.of_keeps tk (by decide)
     rw [WP.block_append_iff]
-    refine WP.mono (bytes7_ok tp h4 h7 (o := 7 * n) (by omega_arith) (fun j hj => by
+    refine WP.mono (bytes7_ok tp (o := 7 * n) (by omega_arith) (by
       rw [tk.2.1, tk.2.2]; exact hr _ (by omega_arith))) fun u ⟨u4, um, uk⟩ => ?_
     have hsu : Scr u base := hst.of_keeps uk (by decide)
     refine WP.mono (VG.Proof.X448.AArch64.store_ok hsu (d := slot yo.val + 8 * n) (by simp only [slot]; omega_arith)
@@ -430,7 +376,7 @@ theorem P_add : Spec.X448.P + (2 ^ 224 + 1) = 2 ^ 448 := by decide +kernel
 `x20 |= c`, `c = 0` exactly when bits 448–454 are 0 and `y < p`. -/
 theorem decodeY_ok {s : State} {base : Addr} (hs : Scr s base) {rp : Reg}
     {p : Addr} (hp : s.gpr rp = p) (hrp : rp = .x0 ∨ rp = .x1) (yo : Fin 22)
-    (hr : ∀ j < 57, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 1)
+    (hr : ∀ j < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 8)
     (hfar : ∀ j < 57, 8192 ≤ ofs base (p + BitVec.ofNat 64 j)) :
     WP isa (.block (decodeY rp yo.val)) s fun t =>
       E t.mem base yo = VG.Proof.X448.toFe (Spec.Ed448.decodeLE (Spec.Ed448.bytesAt s.mem p 56)) ∧
@@ -449,7 +395,7 @@ theorem decodeY_ok {s : State} {base : Addr} (hs : Scr s base) {rp : Reg}
   rw [decodeY]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (yStores_ok hs hp h4 h7 yo (fun j hj => hr j (by omega_arith)) (fun j hj => hfar j (by omega_arith)))
+  refine WP.mono (yStores_ok hs hp h4 h7 yo hr (fun j hj => hfar j (by omega_arith)))
     fun a ⟨av, am, ak⟩ => ?_
   have hin : ∀ j < 57, a.mem (p + BitVec.ofNat 64 j) = s.mem (p + BitVec.ofNat 64 j) := fun j hj =>
     am _ (Or.inr (by have := hfar j hj; simp only [slot] at *; omega_arith))
@@ -466,7 +412,7 @@ theorem decodeY_ok {s : State} {base : Addr} (hs : Scr s base) {rp : Reg}
     exact ap
   rw [WP.block_append_iff]
   refine WP.mono (byte56_ok v vp (by
-    rw [vk.2.1, vk.2.2, uk.2.1, uk.2.2, ak.2.1, ak.2.2]; exact hr 56 (by decide))) fun w ⟨w17, w5, wm, wk⟩ => ?_
+    rw [vk.2.1, vk.2.2, uk.2.1, uk.2.2, ak.2.1, ak.2.2]; exact inRegions_byte hr (by decide) (by decide))) fun w ⟨w17, w5, wm, wk⟩ => ?_
   refine WP.mono (orBad_ok w) fun t ⟨t20, tm, tk⟩ => ?_
   have hb56 : v.mem (p + BitVec.ofNat 64 56) = s.mem (p + BitVec.ofNat 64 56) := by
     rw [vm, um]; exact hin 56 (by decide)
