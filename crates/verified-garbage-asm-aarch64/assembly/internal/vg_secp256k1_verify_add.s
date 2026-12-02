@@ -5,7 +5,7 @@
 // gives.
 
 vg_secp256k1_verify_add:
-	mov v29.d[0], x30
+	mov v31.d[1], x30
 	add x14, x0, #512
 	add x15, x0, #704
 	bl {vg_secp256k1_mul4_mod_p}
@@ -688,7 +688,7 @@ vg_secp256k1_verify_add:
 	str x9, [x0, #680]
 	str x10, [x0, #688]
 	str x11, [x0, #696]
-	umov x30, v29.d[0]
+	umov x30, v31.d[1]
 	ldr x1, [x0, #608]
 	str x1, [x0, #512]
 	ldr x1, [x0, #616]

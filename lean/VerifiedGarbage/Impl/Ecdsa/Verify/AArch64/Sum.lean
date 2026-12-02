@@ -28,10 +28,10 @@ def formula (c : Ecdsa.AArch64.Cfg) : List FOp :=
   else rcb (slots c) (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ)
 
 /-- `R = R + T`, through `D`. The field operations preserve the link, and
-products of four words are calls. -/
+products of four words are calls, the link in the lane above those its callers keep theirs in. -/
 def inlineSum (c : Ecdsa.AArch64.Cfg) : Prog isa :=
   .seq (match Mont.regsName c.n c.C.p with
-    | some f => fprogL (some f) c.MP' (formula c)
+    | some f => fprogL (some f) c.MP' (formula c) .v31 1
     | none => fprogB c.MP' (formula c) true)
     (.block (copy c.n (c.sl RX) (c.sl DX) ++
       (copy c.n (c.sl RY) (c.sl DY) ++ copy c.n (c.sl RZ) (c.sl DZ))))
