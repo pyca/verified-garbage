@@ -36,6 +36,10 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TaintBatch
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Bignum.AArch64.Called
 meta import VerifiedGarbage.Proof.Dsa.AArch64.PowerCallCT
 meta import VerifiedGarbage.Impl.Dsa.AArch64.SharedPower
 meta import VerifiedGarbage.Proof.Dsa.AArch64.Frame
@@ -669,7 +673,7 @@ theorem expInit_ok {s : State} {B : Addr} {Z o w wx : Nat} {minv : BitVec 64}
     hc.st' (show Crt.sSrc < 32 by decide), hc.ldn (show arg2Len < 32 by decide), hl₂,
     hc.st' (show Crt.sI < 32 by decide), off_off]
 
-theorem power_eq (mul : Nat → Nat → Nat → Prog isa) : power mul =
+theorem power_eq (mul : Nat → Nat → Nat → Prog isa) : powerBody mul =
     seqs (([Arithmetic.constants mul, Arithmetic.load aX arg argLen, Arithmetic.encodePower mul] : List (Prog isa)) ++
       (tableInit ++ (([.block SharedPower.expInit, digits mul, combine mul 8, orderCheck,
         combine mul 0] : List (Prog isa)) ++ Crt.copyArr aY Crt.aT))) := rfl
@@ -1677,7 +1681,7 @@ theorem power_steps (M : Mont) (p : SPub) {s : State}
 /-- `Y := g^x mod m` and the mask of `g^q mod m = 1` into `sMaskX`, in the
 workspace of the modulus `m`: for `g` and `x` the call's operands, and `q`
 the domain's, of `x`'s length. -/
-theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat} {minv : BitVec 64}
+theorem powerBody_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat} {minv : BitVec 64}
     (hc : SubCtx s B Z o w wx minv) (hw8 : 8 ≤ wx) (hw48 : wx ≤ 48) (hd : wx % 8 = 0) (hwx : wx ≤ w)
     (hw30 : w < 2 ^ 30) (hm : 1 < m) (hodd : m % 2 = 1)
     (hn : wv s.mem (off B o) (slot wx aN) wx = m)
@@ -1688,7 +1692,7 @@ theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat} {minv : Bi
     (he : word s.mem B (8 * arg2) = xp) (helen : word s.mem B (8 * arg2Len) = BitVec.ofNat 64 xb.length)
     (hes : Src s B Z xp xb) (he1 : 1 ≤ xb.length) (he2 : xb.length ≤ 1024)
     (hq : word s.mem B Field.q.offset = qp) (hqs : Src s B Z qp qb) (hql : qb.length = xb.length) :
-    WP isa (power M.mm) s fun t =>
+    WP isa (powerBody M.mm) s fun t =>
       SubCtx t B Z o w wx minv ∧
       wv t.mem (off B o) (slot wx aY) wx =
         Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE xb) m ∧
@@ -1712,6 +1716,51 @@ theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat} {minv : Bi
   exact WP.seq (WP.mono h.2 fun _ h => WP.seq (WP.mono h.2 fun _ h => WP.seq (WP.mono h.2 fun _ h =>
     WP.seq (WP.mono h.2 fun _ h => WP.mono h.2 fun _ h => h.2))))
 
+theorem power_noV28 (M : Mont) : (powerBody M.mm).allInstrs (fun i => !vclobbers i .v28) = true := by
+  simp only [powerBody, digits, digit, publicBucket, combine, pick, Arithmetic.encodePower, Arithmetic.constants,
+    VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs, VG.Impl.Bignum.AArch64.R2Div.choice,
+    ai_seqs', List.all_append, List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,
+    Bool.true_and, Bool.and_true, Bool.and_eq_true]
+  and_intros
+  all_goals kernel_rfl
+
+theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat} {minv : BitVec 64}
+    (hc : SubCtx s B Z o w wx minv) (hw8 : 8 ≤ wx) (hw48 : wx ≤ 48) (hd : wx % 8 = 0) (hwx : wx ≤ w)
+    (hw30 : w < 2 ^ 30) (hm : 1 < m) (hodd : m % 2 = 1)
+    (hn : wv s.mem (off B o) (slot wx aN) wx = m)
+    (hinv : ((word s.mem (off B o) (slot wx aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
+    {base xp qp : Addr} {bb xb qb : List Byte}
+    (hb : word s.mem B (8 * arg) = base) (hblen : word s.mem B (8 * argLen) = BitVec.ofNat 64 bb.length)
+    (hbs : Src s B Z base bb) (hb1 : 1 ≤ bb.length) (hbw : (bb.length + 7) / 8 ≤ wx)
+    (he : word s.mem B (8 * arg2) = xp) (helen : word s.mem B (8 * arg2Len) = BitVec.ofNat 64 xb.length)
+    (hes : Src s B Z xp xb) (he1 : 1 ≤ xb.length) (he2 : xb.length ≤ 1024)
+    (hq : word s.mem B Field.q.offset = qp) (hqs : Src s B Z qp qb) (hql : qb.length = xb.length) :
+    WP isa (power M.mm) s fun t =>
+      SubCtx t B Z o w wx minv ∧
+      wv t.mem (off B o) (slot wx aY) wx =
+        Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE xb) m ∧
+      word t.mem (off B o) (8 * Crt.sMaskX) =
+        mask (decide (Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE qb) m = 1)) ∧
+      ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (wp_opaque (power_noV28 M) (rs := mmRegs) (by decide)
+    (P := fun t => SubCtx t B Z o w wx minv ∧
+      wv t.mem (off B o) (slot wx aY) wx =
+        Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE xb) m ∧
+      word t.mem (off B o) (8 * Crt.sMaskX) =
+        mask (decide (Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE qb) m = 1)) ∧
+      ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem)
+    (fun t t' k m ⟨h1, h2, h3, h4, h5⟩ => ⟨subCtx_of_keep h1 k (by decide) m, by rw [m]; exact h2,
+      by rw [m]; exact h3, modCtx_of_keep h4 k (by decide) m, by rw [m]; exact h5⟩) fun u e => ?_)
+    fun t ⟨⟨h1, h2, h3, h4, h5⟩, k⟩ => ⟨h1, h2, h3, h4, h5, k.mono (by decide)⟩
+  have h := powerBody_ok M (subCtx_of_keep hc e.1 (by decide) e.2) hw8 hw48 hd hwx hw30 hm hodd (by rw [e.2]; exact hn)
+    (by rw [e.2]; exact hinv) (by rw [e.2]; exact hb) (by rw [e.2]; exact hblen) (src_of_keep hbs e.1 e.2) hb1 hbw
+    (by rw [e.2]; exact he) (by rw [e.2]; exact helen) (src_of_keep hes e.1 e.2) he1 he2 (by rw [e.2]; exact hq)
+    (src_of_keep hqs e.1 e.2) hql
+  rw [e.2] at h
+  exact WP.mono h fun t ⟨h1, h2, h3, h4, h5, h6⟩ => ⟨⟨h1, h2, h3, h4, h5⟩, h6⟩
+
 /-! ## Constant time -/
 
 /-- The body's hypotheses: the call's, and the domain's `q`. -/
@@ -1722,6 +1771,7 @@ def SPre (p : SPub) (s : State) : Prop :=
 lengths, modulus and public exponent, whatever the base and the secret
 exponent. -/
 theorem power_ct (M : Mont) : RelCT isa (Two SPre) (power M.mm) (fun _ _ => True) := by
+  refine two_opaque (fun _ _ _ e h => ⟨h.1.entered e, by rw [e.2]; exact h.2.1, src_of_keep h.2.2 e.1 e.2⟩) ?_
   rw [power_eq]
   refine RelCT.seqs_append (by simp) (by simp [tableInit]) ?_
   simp only [seqs]
