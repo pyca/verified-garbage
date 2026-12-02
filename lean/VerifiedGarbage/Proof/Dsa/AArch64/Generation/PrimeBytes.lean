@@ -132,7 +132,7 @@ open VG.Proof.MillerRabin.AArch64
 theorem loopRound_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {P : PrimeParams} {s₀ s : State}
     {res : Option (Bool × List Byte)} {i uni used : Nat}
     (h : PrimeLoopState P s₀ res i uni used s) (hroom : used + P.drawBytes ≤ P.rand.length) :
-    WP isa (.seq (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run P.len P.drawBytes)
+    WP isa (.seq (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run)
       (.block [ldh .x3 kStat, .subImm .x .x3 .x3 4])) s fun t =>
         (isa.eval (.zero .x .x3) t = some false ∧ PrimeLoopEnd P s₀ res t) ∨
         (isa.eval (.zero .x .x3) t = some true ∧ ∃ uni', PrimeLoopState P s₀ res (i + 1) uni' (used + P.drawBytes) t) := by
@@ -202,7 +202,7 @@ theorem primeIteration_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.Public
     {res : Option (Bool × List Byte)} {i uni used : Nat}
     (h : PrimeLoopState P s₀ res i uni used s) :
     WP isa (Impl.Dsa.AArch64.Generation.primeIteration
-      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run P.len P.drawBytes)) s fun t =>
+      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run)) s fun t =>
         (isa.eval (.zero .x .x3) t = some false ∧ PrimeLoopEnd P s₀ res t) ∨
         (isa.eval (.zero .x .x3) t = some true ∧ ∃ uni', PrimeLoopState P s₀ res (i + 1) uni' (used + P.drawBytes) t) := by
   unfold Impl.Dsa.AArch64.Generation.primeIteration
@@ -642,7 +642,7 @@ open VG.Proof.MillerRabin.AArch64
 
 theorem millerRabin_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {P : PrimeParams} {used : Nat} {s : State}
     (h : PrimeState P used s) (hu : used ≤ P.rand.length) :
-    WP isa (Impl.Dsa.AArch64.Generation.millerRabin M.mm K.run P.len P.drawBytes) s
+    WP isa (Impl.Dsa.AArch64.Generation.millerRabin M.mm K.run) s
       (PrimeLoopEnd P s (primeRest P 1 0 used)) := by
   unfold Impl.Dsa.AArch64.Generation.millerRabin
   refine WP.seq (WP.mono (primeLoopInit_ok h hu) fun u hI => ?_)
@@ -684,7 +684,7 @@ theorem probablePrime_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicK
     (hw : P.w ≤ 48) (hz : slot P.w aTab + 2048 ≤ P.Z) (hn : 8161 < P.N)
     (hpolicy : 1024 < Spec.Dsa.bitLength P.N ↔ 16 < P.w)
     (hchecks : P.checks = Spec.Dsa.primeChecks (Spec.Dsa.bitLength P.N)) :
-    WP isa (Impl.Dsa.AArch64.Generation.probablePrime M.mm K.run P.len P.drawBytes) s
+    WP isa (Impl.Dsa.AArch64.Generation.probablePrime M.mm K.run) s
       (PrimeEnd P s (Spec.Dsa.probablePrime P.N (P.rand.drop used))) := by
   have hspec := VG.Proof.Dsa.Generation.probablePrime_large (by omega_using [hn] : 3 < P.N) P.odd (P.rand.drop used)
   unfold Impl.Dsa.AArch64.Generation.probablePrime
@@ -792,7 +792,7 @@ theorem primeBytes_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKern
     (hu : used ≤ P.rand.length) (hw : P.w ≤ 48) (hz : slot P.w aTab + 2048 ≤ P.Z)
     (hn : 8161 < P.N) (hpolicy : 1024 < Spec.Dsa.bitLength P.N ↔ 16 < P.w)
     (hchecks : P.checks = Spec.Dsa.primeChecks (Spec.Dsa.bitLength P.N)) :
-    WP isa (Impl.Dsa.AArch64.Generation.primeBytes M.mm K.run P.len P.drawBytes) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.primeBytes M.mm K.run) s fun t =>
       let res := Spec.Dsa.probablePrime P.N (P.rand.drop used)
       ∃ used', PrimeInput P used' t ∧ used' ≤ P.rand.length ∧
         (res = none → word t.mem P.B (8 * kStat) = BitVec.ofNat 64 0) ∧

@@ -141,7 +141,7 @@ theorem aarch64Depth_of_noFrames : ∀ (c : Prog isa), c.noFrames = true → c.a
 
 theorem test_noFrames (v : RoundImpl) (bits : Nat) :
     (Impl.Dsa.AArch64.ProbablePrime.test bits v.mont.mm (VG.Proof.Dsa.AArch64.Generation.publicKernel v).run).noFrames = true := by
-  simp only [Impl.Dsa.AArch64.ProbablePrime.test, checkPrime, workspace, primeFromFrame, primeBytes,
+  simp only [Impl.Dsa.AArch64.ProbablePrime.test, checkPrime, workspace, primeFromFrame, primeBytesCall, primeBytes,
     probablePrime, primeSetup, primeSetupBody, trialEarly, primeR2, primeConstants, millerRabin, drawRound, primeIteration, sampleRound,
     witnessRound, roundTail, sampleWitness, forceStoredWitness, testWitness, loadWitness, testRange, witnessRange,
     drawCopy, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Rsa.AArch64.r2Steps,
@@ -194,7 +194,7 @@ theorem test_noDit (v : RoundImpl) {bits : Nat}
     (Impl.Dsa.AArch64.ProbablePrime.test bits v.mont.mm (VG.Proof.Dsa.AArch64.Generation.publicKernel v).run).all
       (fun i => !i.touchesDit) = true := by
   rcases hb with rfl | rfl | rfl | rfl | rfl <;>
-  simp only [Impl.Dsa.AArch64.ProbablePrime.test, checkPrime, workspace, primeFromFrame, primeBytes,
+  simp only [Impl.Dsa.AArch64.ProbablePrime.test, checkPrime, workspace, primeFromFrame, primeBytesCall, primeBytes,
     probablePrime, primeSetup, primeSetupBody, trialEarly, primeR2, primeConstants, millerRabin, drawRound, primeIteration, sampleRound,
     witnessRound, roundTail, sampleWitness, forceStoredWitness, testWitness, loadWitness, testRange, witnessRange,
     drawCopy, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Rsa.AArch64.r2Steps,
@@ -211,7 +211,7 @@ theorem test_side (v : RoundImpl) {bits : Nat}
     Scrub.sideAll (fun i => !i.writesDit)
       (Impl.Dsa.AArch64.ProbablePrime.test bits v.mont.mm (VG.Proof.Dsa.AArch64.Generation.publicKernel v).run) = true := by
   rcases hb with rfl | rfl | rfl | rfl | rfl <;>
-  simp only [Impl.Dsa.AArch64.ProbablePrime.test, checkPrime, workspace, primeFromFrame, primeBytes,
+  simp only [Impl.Dsa.AArch64.ProbablePrime.test, checkPrime, workspace, primeFromFrame, primeBytesCall, primeBytes,
     probablePrime, primeSetup, primeSetupBody, trialEarly, primeR2, primeConstants, millerRabin, drawRound, primeIteration, sampleRound,
     witnessRound, roundTail, sampleWitness, forceStoredWitness, testWitness, loadWitness, testRange, witnessRange,
     drawCopy, Impl.Dsa.AArch64.Arithmetic.constants, Impl.Rsa.AArch64.r2Steps,

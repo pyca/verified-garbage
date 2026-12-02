@@ -363,9 +363,9 @@ def DrawCopyReady (len drawBytes : Nat) (p : DrawPublic) (s : State) : Prop :=
 
 theorem drawCopy_ct (len drawBytes : Nat) {hc : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.x0])
-      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs len drawBytes)) hc).isSome = true) :
+      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs)) hc).isSome = true) :
     RelCT isa (Two (DrawBefore len drawBytes))
-      (Impl.Dsa.AArch64.Generation.drawCopy len drawBytes) (fun _ _ => True) := by
+      (Impl.Dsa.AArch64.Generation.drawCopy) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.drawCopy
   refine RelCT.seq (two_post (Ψ := DrawCopyReady len drawBytes) (two_taint [.x0] ?_ ht) ?_) ?_
   · intro p s t hs ht r hr
@@ -373,8 +373,7 @@ theorem drawCopy_ct (len drawBytes : Nat) {hc : VG.Taint.Hint VG.AArch64.Taint.T
     exact hs.1.ready.ws.x0.trans ht.1.ready.ws.x0.symm
   · intro p s h
     have hlen : len ≤ drawBytes := by rw [← h.2.1, ← h.2.2]; exact p.prime.lenDraw
-    have hd : drawBytes < 4096 := by rw [← h.2.2]; have := p.prime.drawMax; omega_using [this]
-    exact WP.mono (drawCopyArgs_ok h.1.ready.ws hlen hd h.1.rand h.1.used h.1.ptr)
+    exact WP.mono (drawCopyArgs_ok h.1.ready.ws hlen h.1.rand h.1.used h.1.ptr (h.2.2 ▸ h.1.draw) (h.2.1 ▸ h.1.len))
       fun t ⟨_, h12, h2, h9, _, _⟩ => ⟨h12, h2, h9⟩
   · exact two_taint [.x12, .x2, .x9] (by
       intro p s t hs ht r hr
@@ -540,15 +539,18 @@ open VG.Impl.Rsa.AArch64 VG.Impl.Rsa.AArch64.Keys VG.Impl.RsaKeyGen.AArch64.Cand
 open VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.Rsa.AArch64 VG.Proof.RsaKeyGen.AArch64
 
 theorem forceSampleArgs_state {p : SamplePublic} {s : State} (h : SampleBefore p s) :
-    WP isa (.block [ldh .x1 kOut]) s (fun t => t.gpr .x1 = p.prime.p) := by
+    WP isa (.block [ldh .x1 kOut, ldh .x2 kUsedP]) s (fun t => t.gpr .x1 = p.prime.p ∧
+      t.gpr .x2 = BitVec.ofNat 64 p.prime.len) := by
   have hw := h.ready.ws
-  brun [hw.x0, hdr_enc (show kOut < 32 by decide), h.ptr,
+  have hl : word s.mem p.prime.B (8 * kUsedP) = BitVec.ofNat 64 p.prime.len := by rw [← p.length]; exact h.len
+  brun [hw.x0, hdr_enc (show kOut < 32 by decide), h.ptr, hdr_enc (show kUsedP < 32 by decide), hl,
+    hw.scr.ld (show 8 * kUsedP + 8 ≤ p.prime.Z by have := hw.h256; simp only [kUsedP, sFn]; omega_using [this]),
     hw.scr.ld (show 8 * kOut + 8 ≤ p.prime.Z by have := hw.h256; simp only [kOut, sFn]; omega_using [this])]
 
-theorem forceStoredWitness_ct (len : Nat) {hc : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht : (taint.check (Taint.ofRegs [.x1])
-      (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc).isSome = true) :
-    RelCT isa (Two SampleBefore) (Impl.Dsa.AArch64.Generation.forceStoredWitness len) (fun _ _ => True) := by
+theorem forceStoredWitness_ct {hc : VG.Taint.Hint VG.AArch64.Taint.T}
+    (ht : (taint.check (Taint.ofRegs [.x1, .x2])
+      (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc).isSome = true) :
+    RelCT isa (Two SampleBefore) (Impl.Dsa.AArch64.Generation.forceStoredWitness) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.forceStoredWitness
   apply RelCT.block_append
   refine RelCT.seq (two_post (two_taint [.x0] ?_ (by taint_decide))
@@ -556,9 +558,11 @@ theorem forceStoredWitness_ct (len : Nat) {hc : VG.Taint.Hint VG.AArch64.Taint.T
   · intro p s t hs ht r hr
     obtain rfl := List.mem_singleton.mp hr
     exact hs.ready.ws.x0.trans ht.ready.ws.x0.symm
-  · exact two_taint [.x1] (fun _ _ _ hs ht r hr => by
-      obtain rfl := List.mem_singleton.mp hr
-      exact hs.trans ht.symm) ht
+  · exact two_taint [.x1, .x2] (fun _ _ _ hs ht r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hs.1.trans ht.1.symm
+      · exact hs.2.trans ht.2.symm) ht
 
 def SamplePublic.forced (p : SamplePublic) : SamplePublic :=
   ⟨p.prime, VG.Proof.Dsa.Generation.forcedWitnessBytes p.bytes,
@@ -566,7 +570,7 @@ def SamplePublic.forced (p : SamplePublic) : SamplePublic :=
       (by rw [p.length]; exact p.prime.len2)).trans p.length⟩
 
 theorem forceSample_state {p : SamplePublic} {s : State} (h : SampleBefore p s) :
-    WP isa (Impl.Dsa.AArch64.Generation.forceStoredWitness p.bytes.length) s (SampleBefore p.forced) :=
+    WP isa (Impl.Dsa.AArch64.Generation.forceStoredWitness) s (SampleBefore p.forced) :=
   WP.mono (forceSample_ok h p.prime.exponentRoom
     (by rw [p.length]; exact p.prime.len2)
     (by rw [p.length]; have := p.prime.lenDraw; have := p.prime.drawMax; omega_arith))
@@ -597,17 +601,16 @@ theorem sampleTest_state {len : Nat} {p : SamplePublic} {s : State} (h : SampleS
     (fun _ ⟨ht, _, _, hr, _, _⟩ => ⟨⟨ht, h.2⟩, hr⟩)
 
 theorem sampleWitness_ct (len : Nat) {hc : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht : (taint.check (Taint.ofRegs [.x1])
-      (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc).isSome = true) :
-    RelCT isa (Two (SampleSized len)) (Impl.Dsa.AArch64.Generation.sampleWitness len) (fun _ _ => True) := by
+    (ht : (taint.check (Taint.ofRegs [.x1, .x2])
+      (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc).isSome = true) :
+    RelCT isa (Two (SampleSized len)) (Impl.Dsa.AArch64.Generation.sampleWitness) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.sampleWitness
   refine RelCT.seq (two_post (two_map id (fun _ _ h => h.1) testWitness_ct)
     (fun _ _ h => sampleTest_state h)) ?_
   refine two_ite (fun _ _ _ hs ht => by simp only [eval, State.read, hs.2, ht.2]) ?_ ?_
   · refine RelCT.seq (two_post (Ψ := fun p s => SampleBefore p.forced s)
-      (two_map id (fun _ _ h => h.1.1.1) (forceStoredWitness_ct len ht)) ?_) ?_
+      (two_map id (fun _ _ h => h.1.1.1) (forceStoredWitness_ct ht)) ?_) ?_
     · intro p s h
-      rw [← h.1.1.2]
       exact forceSample_state h.1.1.1
     · exact two_map SamplePublic.forced (fun _ _ h => h) sampleLoad_ct
   · exact RelCT.block_nil (fun _ _ _ => True.intro)
@@ -638,9 +641,8 @@ def SamplePublic.round (p : SamplePublic) : RoundPublic :=
   ⟨p.prime, (Spec.RsaKeyGen.witness (p.prime.N - 1) (Spec.Rsa.os2ip p.bytes)).1⟩
 
 theorem sampleRound_ready {len : Nat} {p : SamplePublic} {s : State} (h : SampleSized len p s) :
-    WP isa (Impl.Dsa.AArch64.Generation.sampleWitness len) s (BeforeRound p.round) := by
-  rw [← h.2]
-  exact WP.mono (sampleWitness_ok h.1 p.prime.exponentRoom p.prime.odd
+    WP isa (Impl.Dsa.AArch64.Generation.sampleWitness) s (BeforeRound p.round) :=
+  WP.mono (sampleWitness_ok h.1 p.prime.exponentRoom p.prime.odd
     (by rw [p.length]; exact p.prime.len2)
     (by rw [p.length]; have := p.prime.lenDraw; have := p.prime.drawMax; omega_arith)
     (by rw [p.length]; exact p.prime.lenWords) (by rw [p.length]; exact p.prime.predBits))
@@ -674,9 +676,9 @@ theorem roundTail_ready (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKe
     (fun _ ⟨ht, flag, _, _⟩ => ⟨ht.ws, flag⟩)
 
 theorem sampleRound_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) (len : Nat) {hc : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht : (taint.check (Taint.ofRegs [.x1])
-      (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc).isSome = true) :
-    RelCT isa (Two (SampleSized len)) (Impl.Dsa.AArch64.Generation.sampleRound M.mm K.run len) (fun _ _ => True) := by
+    (ht : (taint.check (Taint.ofRegs [.x1, .x2])
+      (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc).isSome = true) :
+    RelCT isa (Two (SampleSized len)) (Impl.Dsa.AArch64.Generation.sampleRound M.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.sampleRound
   refine RelCT.seq (two_post (sampleWitness_ct len ht) (fun _ _ h => sampleRound_ready h)) ?_
   exact RelCT.seq (two_post (two_map SamplePublic.round (fun _ _ h => h) (witnessRound_ct M K))
@@ -701,17 +703,16 @@ def DrawPublic.sample (p : DrawPublic) (h : p.used + p.prime.drawBytes ≤ p.pri
   ⟨p.prime, p.prime.drawSlice p.used, p.prime.slice_length h⟩
 
 theorem drawSample_state {len drawBytes : Nat} {p : DrawPublic} {s : State} (h : DrawSized len drawBytes p s) :
-    WP isa (Impl.Dsa.AArch64.Generation.drawCopy len drawBytes) s (SampleSized len (p.sample h.2)) := by
+    WP isa (Impl.Dsa.AArch64.Generation.drawCopy) s (SampleSized len (p.sample h.2)) := by
   have hw := drawBuffer_ok h.1.1 h.2
-  rw [h.1.2.1, h.1.2.2] at hw
   exact WP.mono hw fun _ ⟨_, ht, _, _⟩ => ⟨ht, (p.prime.slice_length h.2).trans h.1.2.1⟩
 
 theorem drawRound_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) (len drawBytes : Nat) {hc₁ hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht₁ : (taint.check (Taint.ofRegs [.x0])
-      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs len drawBytes)) hc₁).isSome = true)
-    (ht₂ : (taint.check (Taint.ofRegs [.x1])
-      (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc₂).isSome = true) :
-    RelCT isa (Two (DrawSized len drawBytes)) (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run len drawBytes) (fun _ _ => True) := by
+      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs)) hc₁).isSome = true)
+    (ht₂ : (taint.check (Taint.ofRegs [.x1, .x2])
+      (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc₂).isSome = true) :
+    RelCT isa (Two (DrawSized len drawBytes)) (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.drawRound
   refine RelCT.seq (two_post (Ψ := fun p s => ∃ h, SampleSized len (p.sample h) s)
     (two_map id (fun _ _ h => h.1) (drawCopy_ct len drawBytes ht₁))
@@ -762,22 +763,21 @@ theorem iterationCheck_state {len drawBytes : Nat} {p : PrimeIterationPublic} {s
 theorem iterationDraw_state (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {len drawBytes : Nat}
     {p : PrimeIterationPublic} {s : State} (h : IterationBefore len drawBytes p s)
     (hr : p.draw.used + p.draw.prime.drawBytes ≤ p.draw.prime.rand.length) :
-    WP isa (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run len drawBytes) s
+    WP isa (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run) s
       (fun t => t.gpr .x0 = p.draw.prime.B) := by
   have hs := h.1.1
   have hw := drawRound_ok M K hs hr h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2
-  rw [h.1.2.1, h.1.2.2] at hw
   exact WP.mono hw fun _ ht => ht.1.ready.ws.x0
 
 theorem primeIteration_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) (len drawBytes : Nat)
     {hc₁ hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht₁ : (taint.check (Taint.ofRegs [.x0])
-      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs len drawBytes)) hc₁).isSome = true)
-    (ht₂ : (taint.check (Taint.ofRegs [.x1])
-      (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc₂).isSome = true) :
+      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs)) hc₁).isSome = true)
+    (ht₂ : (taint.check (Taint.ofRegs [.x1, .x2])
+      (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc₂).isSome = true) :
     RelCT isa (Two (IterationBefore len drawBytes))
       (Impl.Dsa.AArch64.Generation.primeIteration
-        (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run len drawBytes)) (fun _ _ => True) := by
+        (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run)) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.primeIteration
   simp only [seqs]
   refine RelCT.seq (two_post (two_taint [.x0] ?_ (by taint_decide))
@@ -846,7 +846,7 @@ theorem iteration_public (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicK
     {s₀ s : State} {res : Option (Bool × List Byte)}
     (h : PrimeLoopState p.draw.prime s₀ res p.i p.uni p.draw.used s) :
     WP isa (Impl.Dsa.AArch64.Generation.primeIteration
-      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run p.draw.prime.len p.draw.prime.drawBytes)) s
+      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run)) s
       (fun t => isa.eval (.zero .x .x3) t = some p.continues ∧
         (p.continues = true → word t.mem p.draw.prime.B (8 * kUni) = BitVec.ofNat 64 p.nextUniform)) := by
   unfold Impl.Dsa.AArch64.Generation.primeIteration
@@ -911,10 +911,9 @@ def LoopAfter (len drawBytes : Nat) (p : PrimeIterationPublic) (s : State) : Pro
 theorem primeIteration_transition (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {len drawBytes : Nat}
     {p : PrimeIterationPublic} {s : State} (h : LoopBefore len drawBytes p s) :
     WP isa (Impl.Dsa.AArch64.Generation.primeIteration
-      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run len drawBytes)) s (LoopAfter len drawBytes p) := by
+      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run)) s (LoopAfter len drawBytes p) := by
   obtain ⟨s₀, res, hs⟩ := h.1
   have hw := wp_and (primeIteration_ok M K hs) (iteration_public M K hs)
-  rw [h.2.1, h.2.2] at hw
   refine WP.mono hw fun t ⟨ht, hz, huni⟩ => ⟨hz, fun hgo => ?_⟩
   rcases ht with ⟨he, _⟩ | ⟨_, uni', hn⟩
   · rw [hz, hgo] at he
@@ -951,22 +950,22 @@ section
 variable (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) (len drawBytes : Nat)
 variable {hc₁ hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
 variable (ht₁ : (taint.check (Taint.ofRegs [.x0])
-  (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs len drawBytes)) hc₁).isSome = true)
-variable (ht₂ : (taint.check (Taint.ofRegs [.x1])
-  (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc₂).isSome = true)
+  (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs)) hc₁).isSome = true)
+variable (ht₂ : (taint.check (Taint.ofRegs [.x1, .x2])
+  (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc₂).isSome = true)
 
 include ht₁ ht₂
 
 private theorem loop_step (n : Nat) :
     RelCT isa (loopInv len drawBytes n)
       (Impl.Dsa.AArch64.Generation.primeIteration
-        (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run len drawBytes))
+        (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run))
       (fun s t => isa.eval (.zero .x .x3) s = isa.eval (.zero .x .x3) t ∧
         (isa.eval (.zero .x .x3) s = some false → True) ∧
         (isa.eval (.zero .x .x3) s = some true → ∃ m < n, loopInv len drawBytes m s t)) := by
   have hw : RelCT isa (loopInv len drawBytes n)
       (Impl.Dsa.AArch64.Generation.primeIteration
-        (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run len drawBytes))
+        (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run))
       (Two fun p s => p.draw.prime.rand.length - p.draw.used = n ∧ LoopAfter len drawBytes p s) :=
     two_post (two_map id (fun _ _ h => h.2.iteration) (primeIteration_ct M K len drawBytes ht₁ ht₂))
       (fun _ _ h => WP.mono (primeIteration_transition M K h.2) fun _ ht => ⟨h.1, ht⟩)
@@ -983,14 +982,14 @@ private theorem loop_step (n : Nat) :
 
 theorem primeLoop_ct : RelCT isa (Two (LoopBefore len drawBytes))
     (.loop (Impl.Dsa.AArch64.Generation.primeIteration
-      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run len drawBytes)) (.zero .x .x3)) (fun _ _ => True) := by
+      (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run)) (.zero .x .x3)) (fun _ _ => True) := by
   rintro s t tr₁ tr₂ u v ⟨p, hs, ht, hsp⟩ e₁ e₂
   exact RelCT.loop (loopInv len drawBytes) (loop_step M K len drawBytes ht₁ ht₂)
     (p.draw.prime.rand.length - p.draw.used) s t tr₁ tr₂ u v ⟨p, ⟨rfl, hs⟩, ⟨rfl, ht⟩, hsp⟩ e₁ e₂
 
 theorem millerRabin_ct :
     RelCT isa (Two fun p s => DrawBefore len drawBytes p s ∧ p.used ≤ p.prime.rand.length)
-      (Impl.Dsa.AArch64.Generation.millerRabin M.mm K.run len drawBytes) (fun _ _ => True) := by
+      (Impl.Dsa.AArch64.Generation.millerRabin M.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.millerRabin
   refine RelCT.seq (two_post (Ψ := fun p s => LoopBefore len drawBytes ⟨p, 1, 0⟩ s)
     (two_taint [.x0] ?_ (by taint_decide)) ?_) ?_
@@ -1244,10 +1243,10 @@ theorem primeCall_ready (M : Mont) {len drawBytes : Nat} {p : PrimeCallPublic} {
 
 theorem probablePrime_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) (len drawBytes : Nat) {hc₁ hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht₁ : (taint.check (Taint.ofRegs [.x0])
-      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs len drawBytes)) hc₁).isSome = true)
-    (ht₂ : (taint.check (Taint.ofRegs [.x1])
-      (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc₂).isSome = true) :
-    RelCT isa (Two (PrimeCallBefore len drawBytes)) (Impl.Dsa.AArch64.Generation.probablePrime M.mm K.run len drawBytes) (fun _ _ => True) := by
+      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs)) hc₁).isSome = true)
+    (ht₂ : (taint.check (Taint.ofRegs [.x1, .x2])
+      (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc₂).isSome = true) :
+    RelCT isa (Two (PrimeCallBefore len drawBytes)) (Impl.Dsa.AArch64.Generation.probablePrime M.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.probablePrime
   refine RelCT.seq (two_post (primeTrial_ct len drawBytes) (fun _ _ h => primeTrial_tested h)) ?_
   refine two_ite (fun _ _ _ hs ht => hs.2.trans ht.2.symm) ?_ ?_
@@ -1297,10 +1296,10 @@ theorem primeBytesLoad_ready {len drawBytes : Nat} {p : PrimeBytesPublic} {s : S
 
 theorem primeBytes_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) (len drawBytes : Nat) {hc₁ hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht₁ : (taint.check (Taint.ofRegs [.x0])
-      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs len drawBytes)) hc₁).isSome = true)
-    (ht₂ : (taint.check (Taint.ofRegs [.x1])
-      (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) hc₂).isSome = true) :
-    RelCT isa (Two (PrimeBytesBefore len drawBytes)) (Impl.Dsa.AArch64.Generation.primeBytes M.mm K.run len drawBytes) (fun _ _ => True) := by
+      (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs)) hc₁).isSome = true)
+    (ht₂ : (taint.check (Taint.ofRegs [.x1, .x2])
+      (.block (Impl.Dsa.AArch64.Generation.forceWitness)) hc₂).isSome = true) :
+    RelCT isa (Two (PrimeBytesBefore len drawBytes)) (Impl.Dsa.AArch64.Generation.primeBytes M.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.AArch64.Generation.primeBytes
   exact RelCT.seq (two_post (primeBytesLoad_ct len drawBytes) (fun _ _ h => primeBytesLoad_ready h))
     (two_map PrimeBytesPublic.call (fun _ _ h => h) (probablePrime_ct M K len drawBytes ht₁ ht₂))

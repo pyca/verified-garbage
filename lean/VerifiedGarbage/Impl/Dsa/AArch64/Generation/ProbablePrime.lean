@@ -29,9 +29,9 @@ def trialEarlyBody : List (Prog isa) := [
 /-- `trialEarlyBody`, called, the link register kept in `v28`. -/
 def trialEarly : List (Prog isa) := [linked .v28 (.call "vg_dsa_trial" (seqs trialEarlyBody))]
 
-def probablePrime (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) (len drawBytes : Nat) : Prog isa :=
+def probablePrime (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   .seq (seqs trialEarly) (.ite (.zero .x .x1)
-    (.seq (primeSetup mul) (millerRabin mul roundCode len drawBytes))
+    (.seq (primeSetup mul) (millerRabin mul roundCode))
     (.block [movi .x3 3, sth .x3 kStat]))
 
 end VG.Impl.Dsa.AArch64.Generation

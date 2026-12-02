@@ -21,11 +21,11 @@ def primeIteration (body : Prog isa) : Prog isa := seqs [
   .ite (.zero .x .x5) (.block [movi .x3 0, sth .x3 kStat]) body,
   .block [ldh .x3 kStat, .subImm .x .x3 .x3 4]]
 
-def drawRound (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) (len drawBytes : Nat) : Prog isa :=
-  .seq (drawCopy len drawBytes) (sampleRound mul roundCode len)
+def drawRound (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+  .seq drawCopy (sampleRound mul roundCode)
 
-def millerRabin (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) (len drawBytes : Nat) : Prog isa :=
+def millerRabin (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   .seq (.block primeLoopInit)
-    (.loop (primeIteration (drawRound mul roundCode len drawBytes)) (.zero .x .x3))
+    (.loop (primeIteration (drawRound mul roundCode)) (.zero .x .x3))
 
 end VG.Impl.Dsa.AArch64.Generation

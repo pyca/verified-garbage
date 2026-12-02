@@ -107,16 +107,18 @@ open VG.Impl.Rsa.AArch64 VG.Impl.Rsa.AArch64.Keys VG.Impl.RsaKeyGen.AArch64.Cand
 open VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.Rsa.AArch64 VG.Proof.MlKem.AArch64
 
 theorem drawCopyArgs_ok {s : State} {B rp op : Addr} {Z w used len drawBytes : Nat}
-    (h : Ws s B Z w) (hlen : len ≤ drawBytes) (hmax : drawBytes < 4096)
+    (h : Ws s B Z w) (hlen : len ≤ drawBytes)
     (hp : word s.mem B (8 * kRand) = rp)
     (hu : word s.mem B (8 * kUsed) = BitVec.ofNat 64 used)
-    (ho : word s.mem B (8 * kOut) = op) :
-    WP isa (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs len drawBytes)) s fun t =>
+    (ho : word s.mem B (8 * kOut) = op)
+    (hdr : word s.mem B (8 * kLen) = BitVec.ofNat 64 drawBytes)
+    (hl : word s.mem B (8 * kUsedP) = BitVec.ofNat 64 len) :
+    WP isa (.block (Impl.Dsa.AArch64.Generation.drawCopyArgs)) s fun t =>
       t.gpr .x17 = B ∧ t.gpr .x12 = rp + BitVec.ofNat 64 (used + (drawBytes - len)) ∧
       t.gpr .x2 = op ∧ t.gpr .x9 = BitVec.ofNat 64 len ∧
       t.mem = s.mem.writeW (off B (8 * kUsed)) (BitVec.ofNat 64 (used + drawBytes)) ∧
-      Keep [.x2, .x3, .x9, .x12, .x17] s t := by
-  refine WP.mono (WP.keep [.x2, .x3, .x9, .x12, .x17] (Q := fun t =>
+      Keep [.x2, .x3, .x4, .x9, .x12, .x17] s t := by
+  refine WP.mono (WP.keep [.x2, .x3, .x4, .x9, .x12, .x17] (Q := fun t =>
     t.gpr .x17 = B ∧ t.gpr .x12 = rp + BitVec.ofNat 64 (used + (drawBytes - len)) ∧
     t.gpr .x2 = op ∧ t.gpr .x9 = BitVec.ofNat 64 len ∧
     t.mem = s.mem.writeW (off B (8 * kUsed)) (BitVec.ofNat 64 (used + drawBytes))) ?_ rfl rfl rfl)
@@ -128,18 +130,16 @@ theorem drawCopyArgs_ok {s : State} {B rp op : Addr} {Z w used len drawBytes : N
       (by decide) (by simp only [kOut, sFn]; omega_using [])).trans ho
   unfold Impl.Dsa.AArch64.Generation.drawCopyArgs
   brun [h.x0, hdr_enc (show kRand < 32 by decide), hdr_enc (show kUsed < 32 by decide),
-    hdr_enc (show kOut < 32 by decide), hp, hu, hout,
+    hdr_enc (show kOut < 32 by decide), hp, hu, hout, hdr, hl, hdr_enc (show kLen < 32 by decide), hdr_enc (show kUsedP < 32 by decide),
+    h.scr.ld (d := 8 * kLen) (Nat.le_trans (by decide) h256),
+    h.scr.ld (d := 8 * kUsedP) (Nat.le_trans (by decide) h256),
     h.scr.ld (d := 8 * kRand) (by simp only [kRand, sFn]; omega_using [h256]),
     h.scr.ld (d := 8 * kUsed) (by simp only [kUsed, sFn]; omega_using [h256]),
     h.scr.ld (d := 8 * kOut) (by simp only [kOut, sFn]; omega_using [h256]),
-    h.scr.st (d := 8 * kUsed) (by simp only [kUsed, sFn]; omega_using [h256]),
-    hmax, show drawBytes - len < 4096 by omega_using [hmax]]
-  simp only [BitVec.ofNat_add_ofNat]
-  have hv : (BitVec.ofNat 16 len).setWidth 64 = BitVec.ofNat 64 len := by
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-    omega_using [hlen, hmax]
-  simp [hv]
+    h.scr.st (d := 8 * kUsed) (by simp only [kUsed, sFn]; omega_using [h256])]
+  refine ⟨?_, by rw [BitVec.ofNat_add_ofNat]⟩
+  rw [BitVec.sub_eq_iff_eq_add, BitVec.add_assoc, BitVec.ofNat_add_ofNat,
+    show used + (drawBytes - len) + len = used + drawBytes by omega_using [hlen]]
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -257,20 +257,22 @@ theorem drawCopy_ok {s : State} {B rp op : Addr} {Z w used len drawBytes : Nat}
     (hp : word s.mem B (8 * kRand) = rp)
     (hu : word s.mem B (8 * kUsed) = BitVec.ofNat 64 used)
     (ho : word s.mem B (8 * kOut) = op)
+    (hdr : word s.mem B (8 * kLen) = BitVec.ofNat 64 drawBytes)
+    (hl : word s.mem B (8 * kUsedP) = BitVec.ofNat 64 len)
     (hrd : ∀ i < len, InRegions (s.rd ++ s.wr)
       (off (rp + BitVec.ofNat 64 (used + (drawBytes - len))) i) 1)
     (hwr : ∀ i < len, InRegions s.wr (off op i) 1)
     (hsrc : ∀ i < len, Z ≤ ofs B (off (rp + BitVec.ofNat 64 (used + (drawBytes - len))) i))
     (hsep : ∀ i < len, ∀ j < len,
       off (rp + BitVec.ofNat 64 (used + (drawBytes - len))) i ≠ off op j) :
-    WP isa (Impl.Dsa.AArch64.Generation.drawCopy len drawBytes) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.drawCopy) s fun t =>
       t.gpr .x0 = B ∧
       (∀ i < len, t.mem (off op i) = s.mem (off (rp + BitVec.ofNat 64 (used + (drawBytes - len))) i)) ∧
       (∀ a, (∀ i < len, a ≠ off op i) →
         t.mem a = (s.mem.writeW (off B (8 * kUsed)) (BitVec.ofNat 64 (used + drawBytes))) a) ∧
-      Keep [.x0, .x2, .x3, .x9, .x12, .x17] s t := by
+      Keep [.x0, .x2, .x3, .x4, .x9, .x12, .x17] s t := by
   unfold Impl.Dsa.AArch64.Generation.drawCopy
-  refine WP.seq (WP.mono (drawCopyArgs_ok h hlen hmax hp hu ho)
+  refine WP.seq (WP.mono (drawCopyArgs_ok h hlen hp hu ho hdr hl)
     fun u ⟨hu17, hu12, hu2, hu9, hum, ku⟩ => ?_)
   have hur : ∀ i < len, InRegions (u.rd ++ u.wr)
       (off (rp + BitVec.ofNat 64 (used + (drawBytes - len))) i) 1 := by
@@ -315,16 +317,18 @@ theorem drawPrepared_ok {s : State} {B rp op : Addr} {Z w N used drawBytes : Nat
     (hp : word s.mem B (8 * kRand) = rp)
     (hu : word s.mem B (8 * kUsed) = BitVec.ofNat 64 used)
     (ho : word s.mem B (8 * kOut) = op)
+    (hdr : word s.mem B (8 * kLen) = BitVec.ofNat 64 drawBytes)
+    (hl : word s.mem B (8 * kUsedP) = BitVec.ofNat 64 bs.length)
     (hsrc : Src s B Z (off rp (used + (drawBytes - bs.length))) bs)
     (hwr : ∀ i < bs.length, InRegions s.wr (off op i) 1)
     (hout : ∀ i < bs.length, Z ≤ ofs B (off op i))
     (hsep : ∀ i < bs.length, ∀ j < bs.length,
       off (off rp (used + (drawBytes - bs.length))) i ≠ off op j) :
-    WP isa (Impl.Dsa.AArch64.Generation.drawCopy bs.length drawBytes) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.drawCopy) s fun t =>
       ModulusReady t B Z w N ∧ Spec.Rsa.bytesAt t.mem op bs.length = bs ∧
       word t.mem B (8 * kUsed) = BitVec.ofNat 64 (used + drawBytes) ∧
       WorkFrame B [(8 * kUsed, 8)] [⟨op, bs.length⟩] s.mem t.mem ∧ Keep mmRegs s t := by
-  refine WP.mono (drawCopy_ok h.ws hlen hmax hp hu ho hsrc.rd hwr hsrc.out hsep)
+  refine WP.mono (drawCopy_ok h.ws hlen hmax hp hu ho hdr hl hsrc.rd hwr hsrc.out hsep)
     fun t ⟨ht0, htbytes, hframe, hk⟩ => ?_
   let mid : State := {s with mem := s.mem.writeW (off B (8 * kUsed)) (BitVec.ofNat 64 (used + drawBytes))}
   have hmid : ModulusReady mid B Z w N := h.write_header _ hEZ (by decide)
@@ -338,7 +342,7 @@ theorem drawPrepared_ok {s : State} {B rp op : Addr} {Z w N used drawBytes : Nat
     · apply hk.gpr r
       intro bad
       simp only [List.mem_cons, List.not_mem_nil, or_false] at bad
-      rcases bad with rfl | rfl | rfl | rfl | rfl | rfl
+      rcases bad with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact he rfl
       all_goals exact hr (by decide)
   refine ⟨hmid.of_words hEZ hwords hk.wr ht0, ?_, ?_, ?_, kt⟩
@@ -373,7 +377,7 @@ open VG.Proof.RsaKeyGen.AArch64
 
 theorem drawBuffer_ok {P : PrimeParams} {used : Nat} {s : State}
     (h : PrimeState P used s) (hroom : used + P.drawBytes ≤ P.rand.length) :
-    WP isa (Impl.Dsa.AArch64.Generation.drawCopy P.len P.drawBytes) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.drawCopy) s fun t =>
       PrimeState P (used + P.drawBytes) t ∧
       SampleState P.B P.p P.Z P.w P.N (P.drawSlice used) t ∧
       WorkFrame P.B [(8 * kUsed, 8)] (primeExtras P) s.mem t.mem ∧ Keep mmRegs s t := by
@@ -384,7 +388,7 @@ theorem drawBuffer_ok {P : PrimeParams} {used : Nat} {s : State}
     rw [hlen]; exact h.writable
   have hd := drawPrepared_ok h.ready P.exponentRoom
     (by rw [hlen]; exact P.lenDraw) (by have := P.drawMax; omega_using [this])
-    h.rand h.used h.ptr hs hw (by rw [hlen]; exact P.bufferOutside)
+    h.rand h.used h.ptr h.draw (by rw [hlen]; exact h.len) hs hw (by rw [hlen]; exact P.bufferOutside)
     (by simpa only [hlen, PrimeParams.drawStart] using P.slice_separate hroom)
   rw [hlen] at hd
   refine WP.mono hd fun t ⟨ht, hbytes, hused, hf, hk⟩ => ?_
@@ -966,12 +970,12 @@ namespace VG.Proof.Dsa.AArch64.Generation
 open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 
 theorem forceWitness_ok {s : State} {op : Addr} {len : Nat}
-    (hlen : 2 ≤ len) (hmax : len < 4096) (hop : s.gpr .x1 = op)
+    (hlen : 2 ≤ len) (hmax : len < 4096) (hop : s.gpr .x1 = op) (hx2 : s.gpr .x2 = BitVec.ofNat 64 len)
     (hrd : ∀ i < len, InRegions (s.rd ++ s.wr) (off op i) 1)
     (hwr : ∀ i < len, InRegions s.wr (off op i) 1) :
-    WP isa (.block (Impl.Dsa.AArch64.Generation.forceWitness len)) s fun t =>
+    WP isa (.block (Impl.Dsa.AArch64.Generation.forceWitness)) s fun t =>
       t.mem = (s.mem.writeW op (s.mem op &&& (127 : Byte))).writeW
-        (off op (len - 1)) (s.mem (off op (len - 1)) ||| (2 : Byte)) ∧ Keep [.x3, .x4] s t := by
+        (off op (len - 1)) (s.mem (off op (len - 1)) ||| (2 : Byte)) ∧ Keep [.x1, .x3, .x4] s t := by
   have hne : off op (len - 1) ≠ op := by
     intro he
     have hv : BitVec.ofNat 64 (len - 1) = 0#64 := by
@@ -985,9 +989,11 @@ theorem forceWitness_ok {s : State} {op : Addr} {len : Nat}
   have hrn := hrd (len - 1) (by omega)
   have hwn := hwr (len - 1) (by omega)
   simp only [off, BitVec.add_zero] at hr0 hw0 hrn hwn hne
-  refine WP.keep [.x3, .x4] ?_ rfl rfl rfl
+  refine WP.keep [.x1, .x3, .x4] ?_ rfl rfl rfl
+  have hlast : op + BitVec.ofNat 64 len - 1#64 = op + BitVec.ofNat 64 (len - 1) := by
+    rw [BitVec.sub_eq_iff_eq_add, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.sub_add_cancel (by omega)]
   unfold Impl.Dsa.AArch64.Generation.forceWitness
-  brun [hop, hr0, hw0, hrn, hwn, show len - 1 < 4096 by omega, read_one,
+  brun [hop, hx2, hlast, hr0, hw0, hrn, hwn, read_one,
     BitVec.setWidth_and, BitVec.setWidth_or,
     BitVec.setWidth_setWidth_of_le _ (show 8 ≤ 64 by decide),
     BitVec.setWidth_setWidth_of_le _ (show 8 ≤ 32 by decide), BitVec.setWidth_eq]
@@ -1014,28 +1020,29 @@ open VG.Proof.RsaKeyGen.AArch64 VG.Proof.MlKem.AArch64
 
 theorem forceStoredWitness_ok {s : State} {B p : Addr} {Z w N len : Nat}
     (h : ModulusReady s B Z w N) (hEZ : slot w aE + 8 * (w + 2) ≤ Z)
-    (hp : word s.mem B (8 * kOut) = p) (hlen : 2 ≤ len) (hmax : len < 4096)
+    (hp : word s.mem B (8 * kOut) = p) (hl : word s.mem B (8 * kUsedP) = BitVec.ofNat 64 len) (hlen : 2 ≤ len) (hmax : len < 4096)
     (hwr : ∀ i < len, InRegions s.wr (off p i) 1)
     (hsep : ∀ i < len, Z ≤ ofs B (off p i)) :
-    WP isa (Impl.Dsa.AArch64.Generation.forceStoredWitness len) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.forceStoredWitness) s fun t =>
       ModulusReady t B Z w N ∧
       Spec.Rsa.bytesAt t.mem p len = VG.Proof.Dsa.Generation.forcedWitnessBytes (Spec.Rsa.bytesAt s.mem p len) ∧
       (∀ a, (∀ i < len, a ≠ off p i) → t.mem a = s.mem a) ∧
-      (∀ d, d + 8 ≤ Z → word t.mem B d = word s.mem B d) ∧ Keep [.x1, .x3, .x4] s t := by
+      (∀ d, d + 8 ≤ Z → word t.mem B d = word s.mem B d) ∧ Keep [.x1, .x2, .x3, .x4] s t := by
   unfold Impl.Dsa.AArch64.Generation.forceStoredWitness
   apply WP.block_append_iff.mpr
-  refine WP.mono (WP.keep [.x1] (Q := fun u => u.gpr .x1 = p ∧ u.mem = s.mem)
+  refine WP.mono (WP.keep [.x1, .x2] (Q := fun u => u.gpr .x1 = p ∧ u.gpr .x2 = BitVec.ofNat 64 len ∧ u.mem = s.mem)
     (by
-      brun [h.ws.x0, hdr_enc (show kOut < 32 by decide), hp,
+      brun [h.ws.x0, hdr_enc (show kOut < 32 by decide), hp, hdr_enc (show kUsedP < 32 by decide), hl,
+        h.ws.scr.ld (d := 8 * kUsedP) (by have := h.ws.h256; simp only [kUsedP, sFn]; omega),
         h.ws.scr.ld (d := 8 * kOut) (by have := h.ws.h256; simp only [kOut, sFn]; omega)])
-    rfl rfl rfl) fun u ⟨⟨hu1, hum⟩, ku⟩ => ?_
+    rfl rfl rfl) fun u ⟨⟨hu1, hu2, hum⟩, ku⟩ => ?_
   have hwu : ∀ i < len, InRegions u.wr (off p i) 1 := by
     intro i hi; rw [ku.wr]; exact hwr i hi
   have hru : ∀ i < len, InRegions (u.rd ++ u.wr) (off p i) 1 := by
     intro i hi
     obtain ⟨r, hr, hc⟩ := hwu i hi
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  refine WP.mono (forceWitness_ok hlen hmax hu1 hru hwu) fun t ⟨htm, kt⟩ => ?_
+  refine WP.mono (forceWitness_ok hlen hmax hu1 hu2 hru hwu) fun t ⟨htm, kt⟩ => ?_
   have hmfinal : t.mem = (s.mem.writeW p (s.mem p &&& (127 : Byte))).writeW
       (off p (len - 1)) (s.mem (off p (len - 1)) ||| (2 : Byte)) := by rw [htm, hum]
   have hf : ∀ a, (∀ i < len, a ≠ off p i) → t.mem a = s.mem a := by
@@ -1064,13 +1071,13 @@ open VG.Proof.MlKem.AArch64 VG.Proof.Dsa.Generation
 theorem forceSample_ok {B p : Addr} {Z w N : Nat} {bs : List Byte} {s : State}
     (h : SampleState B p Z w N bs s) (hEZ : slot w aE + 8 * (w + 2) ≤ Z)
     (hlen : 2 ≤ bs.length) (hmax : bs.length < 4096) :
-    WP isa (Impl.Dsa.AArch64.Generation.forceStoredWitness bs.length) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.forceStoredWitness) s fun t =>
       SampleState B p Z w N (forcedWitnessBytes bs) t ∧
       word t.mem B (8 * kU) = word s.mem B (8 * kU) ∧
-      WorkFrame B [] [⟨p, bs.length⟩] s.mem t.mem ∧ Keep [.x1, .x3, .x4] s t := by
+      WorkFrame B [] [⟨p, bs.length⟩] s.mem t.mem ∧ Keep [.x1, .x2, .x3, .x4] s t := by
   have hz := h.ready.ws.h256
   have hfl := forcedWitnessBytes_length hlen
-  refine WP.mono (forceStoredWitness_ok h.ready hEZ h.ptr hlen hmax h.writable h.source.out)
+  refine WP.mono (forceStoredWitness_ok h.ready hEZ h.ptr h.len hlen hmax h.writable h.source.out)
     fun t ⟨ht, hbytes, hf, hwords, hk⟩ => ?_
   rw [h.bytes] at hbytes
   refine ⟨⟨ht, (hwords _ (by simp only [kOut, sFn]; omega_using [hz])).trans h.ptr,
@@ -1402,7 +1409,7 @@ theorem sampleWitness_ok {B p : Addr} {Z w N : Nat} {bs : List Byte} {s : State}
     (h : SampleState B p Z w N bs s) (hEZ : slot w aE + 8 * (w + 2) ≤ Z)
     (hodd : N % 2 = 1) (hlen : 2 ≤ bs.length) (hmax : bs.length < 4096)
     (hw : bs.length ≤ 8 * w) (hbits : Spec.RsaKeyGen.bitLength (N - 1) = 8 * bs.length) :
-    WP isa (Impl.Dsa.AArch64.Generation.sampleWitness bs.length) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.sampleWitness) s fun t =>
       ModulusReady t B Z w N ∧
       wv t.mem B (slot w aX) w = (Spec.RsaKeyGen.witness (N - 1) (Spec.Rsa.os2ip bs)).1 ∧
       word t.mem B (8 * kU) = mask (Spec.RsaKeyGen.witness (N - 1) (Spec.Rsa.os2ip bs)).2 ∧
@@ -1575,7 +1582,7 @@ theorem sampleRound_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKer
     (hUni : word s.mem B (8 * kUni) = BitVec.ofNat 64 uni)
     (hC : word s.mem B (8 * kChecks) = BitVec.ofNat 64 ch)
     (hi : i < 2 ^ 62) (huni : uni < 2 ^ 62) (hch : ch < 2 ^ 62) :
-    WP isa (Impl.Dsa.AArch64.Generation.sampleRound M.mm K.run bs.length) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.sampleRound M.mm K.run) s fun t =>
       let wt := Spec.RsaKeyGen.witness (N - 1) (Spec.Rsa.os2ip bs)
       let f := Proof.MillerRabin.Round.round N wt.1
       ModulusReady t B Z w N ∧
@@ -1689,7 +1696,7 @@ theorem drawRound_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKerne
     (hI : word s.mem P.B (8 * kI) = BitVec.ofNat 64 i)
     (hUni : word s.mem P.B (8 * kUni) = BitVec.ofNat 64 uni)
     (hi : i < 2 ^ 62) (huni : uni < 2 ^ 62) :
-    WP isa (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run P.len P.drawBytes) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.drawRound M.mm K.run) s fun t =>
       let wt := Spec.RsaKeyGen.witness (P.N - 1) (Spec.Rsa.os2ip ((P.rand.drop used).take P.drawBytes))
       let f := Proof.MillerRabin.Round.round P.N wt.1
       PrimeState P (used + P.drawBytes) t ∧

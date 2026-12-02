@@ -11,7 +11,7 @@ open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Bignum.Public
 def witnessRound (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   .seq (mul aXm aX aR2) (seqs roundCode)
 
-def sampleRound (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) (len : Nat) : Prog isa :=
-  .seq (sampleWitness len) (.seq (witnessRound mul roundCode) roundTail)
+def sampleRound (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+  .seq sampleWitness (.seq (witnessRound mul roundCode) roundTail)
 
 end VG.Impl.Dsa.AArch64.Generation
