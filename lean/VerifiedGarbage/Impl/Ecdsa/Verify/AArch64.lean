@@ -116,7 +116,7 @@ def sum : Prog isa :=
 
 /-- `x19`–`x25` restored, and the flag's low bit to `x0`. -/
 def finish : List Instr :=
-  [ld .x3 (c.sl FLAG)] ++ Impl.Ecdsa.AArch64.Cfg.saved.map (fun (r, d) => ld r d) ++
+  [ld .x3 (c.sl FLAG)] ++ Impl.Ecdsa.AArch64.Cfg.restores ++
   ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr)
 
 /-- `x = X Z⁻¹`, with `Z⁻¹ R` in `ACC`, out of Montgomery form, `x R mod n`

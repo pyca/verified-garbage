@@ -61,7 +61,7 @@ def finishWith (x y : Nat) : List Instr :=
   [ld .x3 (c.sl FLAG), .movz .x .x1 4 0, .logic .and .x .x1 .x1 .x3, .strb .x1 .x20 0,
     .addImm .x .x6 .x20 1] ++
   storeBytes c.C.len c.n .x6 0 (c.sl x) ++ storeBytes c.C.len c.n .x6 c.C.len (c.sl y) ++
-  Impl.Ecdsa.AArch64.Cfg.saved.map (fun (r, d) => ld r d) ++
+  Impl.Ecdsa.AArch64.Cfg.restores ++
   ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr)
 
 def finish : List Instr := finishWith c X Y

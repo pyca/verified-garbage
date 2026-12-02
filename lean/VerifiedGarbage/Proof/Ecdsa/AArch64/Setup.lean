@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Proof.Mont.AArch64.Blocks
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+public import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Taint
 
@@ -37,12 +38,15 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.W
 
 theorem setupSaved_lt : ∀ rd ∈ Cfg.saved, rd.2 + 8 ≤ 64 := by decide
 
+theorem saves_expand : Cfg.saves.flatMap Interleave.expand = Spill.saveCode .x4 Cfg.saved := rfl
+
 theorem setupSaves_ok {s : State} {base : Addr} (hb : s.gpr .x4 = base)
     (hw : (⟨base, size⟩ : Region) ∈ s.wr) :
-    WP isa (.block (Spill.saveCode .x4 Cfg.saved)) s fun s' =>
+    WP isa (.block Cfg.saves) s fun s' =>
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Outside base 0 64 s.mem s'.mem ∧
       Spill.Saved base s.gpr Cfg.saved s'.mem := by
-  refine WP.mono (Spill.save_wp (by decide) fun p hp => ?_) fun s' h => ⟨h.gpr, h.rd, h.wr, h.sp, ?_, ?_⟩
+  refine Interleave.WP.of_expand (saves_expand ▸
+    WP.mono (Spill.save_wp (l := Cfg.saved) (by decide) fun p hp => ?_) fun s' h => ⟨h.gpr, h.rd, h.wr, h.sp, ?_, ?_⟩)
   · have := setupSaved_lt p hp
     have hsz : size = 8192 := rfl
     rw [hb]; exact ⟨_, hw, Offset.contains_base base (by omega_arith) (by omega_arith)⟩
@@ -458,7 +462,7 @@ private theorem setupHead_ok {c : Cfg} {s : State} (hp : SetupPre c s) :
     Spill.Saved (s.gpr .x4) s.gpr Cfg.saved s₂.mem := by
   have hsz : size = 8192 := rfl
   have hw : (⟨s.gpr .x4, size⟩ : Region) ∈ s.wr := hp.wr
-  rw [show Cfg.setupHead = Spill.saveCode .x4 Cfg.saved ++
+  rw [show Cfg.setupHead = Cfg.saves ++
     ([.addImm .x .x20 .x0 0, .addImm .x .x0 .x4 0] : List Instr) from rfl, WP.block_append_iff]
   refine WP.mono (setupSaves_ok rfl hw) fun s₁ ⟨g₁, rd₁, wr₁, sp₁, O₁, sv₁⟩ => ?_
   refine WP.mono (setupMovs_ok s₁) fun s₂ ⟨x20₂, x0₂, k₂, m₂⟩ => ?_

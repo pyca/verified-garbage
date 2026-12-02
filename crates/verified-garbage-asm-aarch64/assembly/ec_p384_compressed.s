@@ -10,14 +10,10 @@ vg_ec_p384_compress_public_key:
 	add x3, x1, #1
 	add x1, x3, #0
 	add x2, x3, #0
-	str x19, [x4, #0]
-	str x20, [x4, #8]
-	str x21, [x4, #16]
-	str x22, [x4, #24]
-	str x23, [x4, #32]
-	str x24, [x4, #40]
-	str x25, [x4, #48]
-	str x30, [x4, #56]
+	stp x19, x20, [x4, #0]
+	stp x21, x22, [x4, #16]
+	stp x23, x24, [x4, #32]
+	stp x25, x30, [x4, #48]
 	add x20, x0, #0
 	add x0, x4, #0
 	ldr x5, [x3, #40]
@@ -446,14 +442,10 @@ vg_ec_p384_compress_public_key:
 	rev x1, x1
 	add x17, x20, #1
 	str x1, [x17, #0]
-	ldr x19, [x0, #0]
-	ldr x20, [x0, #8]
-	ldr x21, [x0, #16]
-	ldr x22, [x0, #24]
-	ldr x23, [x0, #32]
-	ldr x24, [x0, #40]
-	ldr x25, [x0, #48]
-	ldr x30, [x0, #56]
+	ldp x19, x20, [x0, #0]
+	ldp x21, x22, [x0, #16]
+	ldp x23, x24, [x0, #32]
+	ldp x25, x30, [x0, #48]
 	movz x1, #1, lsl #0
 	and x0, x3, x1
 	movz x1, #0, lsl #0
@@ -490,14 +482,10 @@ vg_ec_p384_decompress_public_key:
 	add x3, x1, #1
 	add x1, x3, #0
 	add x2, x3, #0
-	str x19, [x4, #0]
-	str x20, [x4, #8]
-	str x21, [x4, #16]
-	str x22, [x4, #24]
-	str x23, [x4, #32]
-	str x24, [x4, #40]
-	str x25, [x4, #48]
-	str x30, [x4, #56]
+	stp x19, x20, [x4, #0]
+	stp x21, x22, [x4, #16]
+	stp x23, x24, [x4, #32]
+	stp x25, x30, [x4, #48]
 	add x20, x0, #0
 	add x0, x4, #0
 	ldr x5, [x3, #40]
@@ -1578,14 +1566,10 @@ vg_ec_p384_decompress_public_key:
 	and x1, x1, x3
 	rev x1, x1
 	str x1, [x6, #48]
-	ldr x19, [x0, #0]
-	ldr x20, [x0, #8]
-	ldr x21, [x0, #16]
-	ldr x22, [x0, #24]
-	ldr x23, [x0, #32]
-	ldr x24, [x0, #40]
-	ldr x25, [x0, #48]
-	ldr x30, [x0, #56]
+	ldp x19, x20, [x0, #0]
+	ldp x21, x22, [x0, #16]
+	ldp x23, x24, [x0, #32]
+	ldp x25, x30, [x0, #48]
 	movz x1, #1, lsl #0
 	and x0, x3, x1
 	movz x1, #0, lsl #0

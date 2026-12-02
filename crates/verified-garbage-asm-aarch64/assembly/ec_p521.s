@@ -8,14 +8,10 @@ vg_ec_p521_public_key:
 	add x4, x2, #0
 	add x3, x1, #0
 	add x2, x1, #0
-	str x19, [x4, #0]
-	str x20, [x4, #8]
-	str x21, [x4, #16]
-	str x22, [x4, #24]
-	str x23, [x4, #32]
-	str x24, [x4, #40]
-	str x25, [x4, #48]
-	str x30, [x4, #56]
+	stp x19, x20, [x4, #0]
+	stp x21, x22, [x4, #16]
+	stp x23, x24, [x4, #32]
+	stp x25, x30, [x4, #48]
 	add x20, x0, #0
 	add x0, x4, #0
 	add x17, x3, #58
@@ -737,14 +733,10 @@ vg_ec_p521_public_key:
 	lsr x2, x1, #8
 	strb w2, [x6, #66]
 	strb w1, [x6, #67]
-	ldr x19, [x0, #0]
-	ldr x20, [x0, #8]
-	ldr x21, [x0, #16]
-	ldr x22, [x0, #24]
-	ldr x23, [x0, #32]
-	ldr x24, [x0, #40]
-	ldr x25, [x0, #48]
-	ldr x30, [x0, #56]
+	ldp x19, x20, [x0, #0]
+	ldp x21, x22, [x0, #16]
+	ldp x23, x24, [x0, #32]
+	ldp x25, x30, [x0, #48]
 	movz x1, #1, lsl #0
 	and x0, x3, x1
 	movz x1, #0, lsl #0
