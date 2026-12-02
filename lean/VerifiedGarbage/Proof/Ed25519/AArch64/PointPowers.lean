@@ -24,37 +24,41 @@ open VG VG.AArch64 VG.Impl.Ed25519.AArch64
 open Word64
 
 theorem tableWords_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat}
-    (hp : s.gpr .x8 = off base o) (dst : Nat) (ha : dst % 8 = 0) (ho : o + dst + 32 ≤ 8192) :
+    (hp : s.gpr .x8 = off base o) (dst : Nat) (ha : dst % 8 = 0) (ho : o + dst + 32 ≤ 8192)
+    (hd : dst ≤ 488 := by omega) :
     WP isa (.block (tableWords dst)) s fun t =>
       t.mem = st4 s.mem base (o + dst) (s.gpr .x4) (s.gpr .x5) (s.gpr .x6) (s.gpr .x7) ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   have w : ∀ d, d + 8 ≤ 8192 → InRegions s.wr (off base d) 8 :=
     fun d hd => ⟨_, hs.wr, Offset.contains_base _ hd (by omega_using [hd])⟩
+  have e : ∀ d, base + BitVec.ofNat 64 d + 8 = base + BitVec.ofNat 64 (d + 8) := fun _ => Offset.add_add ..
   apply WP.of_runBlock
-  simp (disch := omega) only [tableWords, runBlock_cons, runStep_some, runBlock_nil, exec, addr,
-    Size.bytes, hp, off, Offset.add_add, State.store, read_x, BitVec.setWidth_eq,
+  simp (disch := omega) only [tableWords, runBlock_cons, runStep_some, runBlock_nil, exec,
+    hp, off, Offset.add_add, e, State.store, Nat.add_assoc,
     w (o + dst) (by omega_using [ho]), w (o + (dst + 8)) (by omega_using [ho]),
     w (o + (dst + 16)) (by omega_using [ho]), w (o + (dst + 24)) (by omega_using [ho]), ite_eq_left, ite_true,
-    Option.bind_some, Option.some.injEq, exists_eq_left']
+    Option.bind_some, Option.some.injEq, exists_eq_left', Nat.reduceAdd]
   refine ⟨?_, True.intro, True.intro, True.intro, True.intro⟩
-  simp only [st4, write64_eq_writeW, Nat.add_assoc]
+  simp only [st4, write64_eq_writeW, Nat.add_assoc, off, read_x, BitVec.setWidth_eq]
 
 theorem fromTableWords_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat}
-    (hp : s.gpr .x8 = off base o) (src : Nat) (ha : src % 8 = 0) (ho : o + src + 32 ≤ 8192) :
+    (hp : s.gpr .x8 = off base o) (src : Nat) (ha : src % 8 = 0) (ho : o + src + 32 ≤ 8192)
+    (hd : src ≤ 488 := by omega) :
     WP isa (.block (fromTableWords src)) s fun t =>
       val4 (t.gpr .x4) (t.gpr .x5) (t.gpr .x6) (t.gpr .x7) = fe s.mem base (o + src) ∧
       Keeps [.x4, .x5, .x6, .x7] s t := by
   have r : ∀ d, d + 8 ≤ 8192 → InRegions (s.rd ++ s.wr) (off base d) 8 :=
     fun d hd => ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base _ hd (by omega_using [hd])⟩
+  have e : ∀ d, base + BitVec.ofNat 64 d + 8 = base + BitVec.ofNat 64 (d + 8) := fun _ => Offset.add_add ..
   apply WP.of_runBlock
-  simp (disch := omega) only [fromTableWords, runBlock_cons, runStep_some, runBlock_nil, exec, addr,
-    Size.bytes, State.load, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write,
-    hp, off, Offset.add_add, BitVec.setWidth_eq,
+  simp (disch := omega) only [fromTableWords, runBlock_cons, runStep_some, runBlock_nil, exec,
+    State.load, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write,
+    hp, off, Offset.add_add, e, BitVec.setWidth_eq, Nat.add_assoc, Nat.reduceAdd, ne_eq, not_false_eq_true, true_and,
     r (o + src) (by omega_using [ho]), r (o + (src + 8)) (by omega_using [ho]),
     r (o + (src + 16)) (by omega_using [ho]), r (o + (src + 24)) (by omega_using [ho]),
     ite_eq_left, ite_true, ite_false, reduceCtorEq, Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩⟩
-  · simp only [fe, word, off, Nat.add_assoc]; rfl
+  · simp only [word, off]; rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_write, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
 
