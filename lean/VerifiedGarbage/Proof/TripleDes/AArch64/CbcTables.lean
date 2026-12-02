@@ -14,7 +14,7 @@ public import VerifiedGarbage.Proof.Framework.Bswap
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Taint
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
@@ -420,11 +420,11 @@ theorem frameSat_pre : ∃ s, (Spec.TripleDes.cbcEncryptChainedContract abi 464)
     [frameSat,sat] using frameSat
 
 theorem framed :
-    Verified target (Impl.StackScratch.AArch64.withStackScratchWiped 464 .x4 58 encrypt)
+    Verified target (Impl.StackScratch.AArch64.withStackScratch 464 .x4 encrypt)
       (Spec.TripleDes.cbcEncryptChainedContract abi 464) :=
-  VG.AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.cbcChainedSig) (nm := "scratch") (e := .u64)
+  VG.AArch64.Verified.stackScratch (sig := Spec.TripleDes.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 58) (post := Proof.TripleDes.cbcEncChainedPost abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 464) verified (by decide) (by decide) (by decide)
-    (Proof.TripleDes.cbcEncChainedPostOut_local _) frameSat_pre
+    (bytes := 464) verified (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.TripleDes.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl hb h) frameSat_pre
 
 end VG.Proof.TripleDes.AArch64.TablesCbc

@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.TripleDes.FbScratch
 import VerifiedGarbage.Proof.TripleDes.AArch64.FbLit
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Impl.TripleDes.AArch64.Fb
 public import VerifiedGarbage.Spec.TripleDes.Cfb
 public import VerifiedGarbage.Proof.Modes.AArch64.FbLoop
@@ -17,7 +17,7 @@ meta import VerifiedGarbage.Proof.TripleDes.AArch64.Bitsliced.SboxLit
 meta import VerifiedGarbage.Proof.Modes.AArch64.CfbDec.Whole
 meta import VerifiedGarbage.Proof.TripleDes.FbScratch
 meta import VerifiedGarbage.Proof.TripleDes.AArch64.FbLit
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Impl.TripleDes.AArch64.Fb
 meta import VerifiedGarbage.Spec.TripleDes.Cfb
 meta import VerifiedGarbage.Proof.Modes.AArch64.FbLoop
@@ -1280,7 +1280,8 @@ time, by the taint analysis: the pointers, `n` (or `len`) and the stack
 pointer are public, and so is everything the code computes from them, which
 it keeps in registers that the block never reloads from the scratch buffer;
 the IV is secret. `ofb_framed`, … run them with their working space on the
-stack, zeroed on return: 560 bytes, the 70 words of the scratch buffer.
+stack: 560 bytes, the 70 words of the scratch buffer, which their cleanup
+zeroes.
 
 `cfbDecrypt_wp`: the modes' batched CFB decryption
 (`Proof.Modes.AArch64.CfbDec.batched_wp`) over the batched core for
@@ -1613,38 +1614,42 @@ theorem cfb8DecFrameSat_pre : ∃ s, (Spec.TripleDes.cfb8DecryptContract AArch64
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 ofb)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 560 .x4 ofb)
       (Spec.TripleDes.ofbContract AArch64.abi 560) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.ofbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.ofbSig) (nm := "scratch") (e := .u64)
     (n := 70) (post := Proof.TripleDes.ofbPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 560) ofb_verified
-    (by decide) (by decide) (by decide) (Proof.TripleDes.ofbPostOut_local _) ofbFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.TripleDes.ofbPostOut_local _ vs m m₁ m₂ r hl hb h) ofbFrameSat_pre
 
 /-- CFB64 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 cfbEncrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 560 .x4 cfbEncrypt)
       (Spec.TripleDes.cfbEncryptContract AArch64.abi 560) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.cfbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.cfbSig) (nm := "scratch") (e := .u64)
     (n := 70) (post := Proof.TripleDes.cfbEncPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 560) cfbEncrypt_verified
-    (by decide) (by decide) (by decide) (Proof.TripleDes.cfbEncPostOut_local _) cfbEncFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.TripleDes.cfbEncPostOut_local _ vs m m₁ m₂ r hl hb h) cfbEncFrameSat_pre
 
 /-- CFB8 encryption with its working space on the stack. -/
 theorem cfb8Encrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 cfb8Encrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 560 .x4 cfb8Encrypt)
       (Spec.TripleDes.cfb8EncryptContract AArch64.abi 560) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.cfb8Sig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.cfb8Sig) (nm := "scratch") (e := .u64)
     (n := 70) (post := Proof.TripleDes.cfb8EncPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 560) cfb8Encrypt_verified
-    (by decide) (by decide) (by decide) (Proof.TripleDes.cfb8EncPostOut_local _) cfb8EncFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.TripleDes.cfb8EncPostOut_local _ vs m m₁ m₂ r hl hb h) cfb8EncFrameSat_pre
 
 /-- CFB8 decryption with its working space on the stack. -/
 theorem cfb8Decrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 cfb8Decrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 560 .x4 cfb8Decrypt)
       (Spec.TripleDes.cfb8DecryptContract AArch64.abi 560) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.cfb8Sig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.cfb8Sig) (nm := "scratch") (e := .u64)
     (n := 70) (post := Proof.TripleDes.cfb8DecPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 560) cfb8Decrypt_verified
-    (by decide) (by decide) (by decide) (Proof.TripleDes.cfb8DecPostOut_local _) cfb8DecFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.TripleDes.cfb8DecPostOut_local _ vs m m₁ m₂ r hl hb h) cfb8DecFrameSat_pre
 
 end VG.Proof.TripleDes.AArch64
