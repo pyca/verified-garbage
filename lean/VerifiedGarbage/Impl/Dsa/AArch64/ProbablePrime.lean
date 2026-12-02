@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Dsa.HelperLayout
 
 `vg_dsa_probable_prime_{bits}` runs parameter generation's test
 (`checkPrime`: trial division, then the blinded Miller–Rabin loop calling
-the shared round) on the candidate at its offset of the generation's scratch
+the shared round, in `vg_dsa_prime_bytes`, one function for every size) on the candidate at its offset of the generation's scratch
 space, so that every hash backend's generator calls one copy of it. Its
 working space is that scratch space: the candidate, the witness buffer and
 the arithmetic workspace sit at the offsets `Generation.Layout` gives them.
@@ -16,8 +16,8 @@ the arithmetic workspace sit at the offsets `Generation.Layout` gives them.
 The 272-byte frame holds the generation's frame words: the test reads its
 arguments (the working space, the tape and `used`) from the slots where the
 generation keeps them, so that the test is the generation's own code. The
-test keeps every callee-saved register (it calls the round with the link
-register kept in a vector register), so the frame saves none.
+test keeps every callee-saved register, so the frame saves none but the link
+register.
 -/
 
 @[expose] public section
@@ -51,11 +51,14 @@ def layout (bits : Nat) : Impl.Dsa.ProbablePrime.Layout where
 /-- The frame slot of the pointer `used`. -/
 def usedSlot : Nat := 136
 
+/-- The frame slot of the link register, which the call of the test's shared part leaves unknown. -/
+def linkSlot : Nat := 144
+
 /-- The arguments in the generation's frame slots (the working space, the
 tape, its length and no octets read yet), `used` in a slot of its own, and
-the arithmetic workspace selected. -/
+the arithmetic workspace selected; the link register in its slot. -/
 def entry : List Instr :=
-  [.strSp .x0 40, .strSp .x2 112, .strSp .x3 120, .strSp .x4 usedSlot, movi .x3 0, .strSp .x3 128] ++
+  [.strSp .x30 linkSlot, .strSp .x0 40, .strSp .x2 112, .strSp .x3 120, .strSp .x4 usedSlot, movi .x3 0, .strSp .x3 128] ++
     workspaceBase
 
 /-- Write the octets read to `used`, and return the status, with the test's
@@ -68,6 +71,6 @@ def test (bits : Nat) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List
   checkPrime mul roundCode (words bits) (candidate bits) (len bits) (draw bits) (checks bits)
 
 def code (bits : Nat) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
-  .frame (.alloc 272) (seqs [.block entry, test bits mul roundCode, .block exit]) (.free 272)
+  .frame (.alloc 272) (seqs [.block entry, test bits mul roundCode, .block exit, .block [.ldrSp .x30 linkSlot]]) (.free 272)
 
 end VG.Impl.Dsa.AArch64.ProbablePrime

@@ -19,6 +19,7 @@ public meta import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeFrameCTState
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.Workspace
 import VerifiedGarbage.Proof.Bignum.CrtExp
 meta import VerifiedGarbage.Proof.Framework.Omega
@@ -69,18 +70,18 @@ open VG.Impl.Bignum.AArch64 (movi)
 
 /-- The memory after the entry's stores. -/
 def entryMem (s : State) (F : Addr) : Mem :=
-  ((((s.mem.writeW (off F 40) (s.gpr .x0)).writeW (off F 112) (s.gpr .x2)).writeW (off F 120) (s.gpr .x3)).writeW
+  (((((s.mem.writeW (off F linkSlot) (s.gpr .x30)).writeW (off F 40) (s.gpr .x0)).writeW (off F 112) (s.gpr .x2)).writeW (off F 120) (s.gpr .x3)).writeW
     (off F usedSlot) (s.gpr .x4)).writeW (off F 128) (0 : BitVec 64)
 
 theorem entryMem_word (s : State) (F : Addr) :
     word (entryMem s F) F 40 = s.gpr .x0 ∧ word (entryMem s F) F 112 = s.gpr .x2 ∧
       word (entryMem s F) F 120 = s.gpr .x3 ∧ word (entryMem s F) F usedSlot = s.gpr .x4 ∧
-      word (entryMem s F) F 128 = 0 := by
-  unfold entryMem usedSlot
+      word (entryMem s F) F 128 = 0 ∧ word (entryMem s F) F linkSlot = s.gpr .x30 := by
+  unfold entryMem usedSlot linkSlot
   have o (m : Mem) {d : Nat} (v : BitVec 64) (e : Nat) (he : e + 8 ≤ d ∨ d + 8 ≤ e) (hd : d + 8 ≤ 272) (he' : e + 8 ≤ 272) :
       word (m.writeW (off F d) v) F e = word m F e :=
     (writeW_outside m F v (by omega_using [hd])).word (by omega_using [he]) (by omega_using [he'])
-  refine ⟨?_, ?_, ?_, ?_, word_writeW_self _ _ _ _⟩
+  refine ⟨?_, ?_, ?_, ?_, word_writeW_self _ _ _ _, ?_⟩
   · rw [o _ _ 40 (by decide) (by decide) (by decide), o _ _ 40 (by decide) (by decide) (by decide),
       o _ _ 40 (by decide) (by decide) (by decide), o _ _ 40 (by decide) (by decide) (by decide),
       word_writeW_self]
@@ -89,6 +90,11 @@ theorem entryMem_word (s : State) (F : Addr) :
   · rw [o _ _ 120 (by decide) (by decide) (by decide), o _ _ 120 (by decide) (by decide) (by decide),
       word_writeW_self]
   · rw [o _ _ 136 (by decide) (by decide) (by decide), word_writeW_self]
+  · rw [o _ _ 144 (by decide) (by decide) (by decide),
+      o _ _ 144 (by decide) (by decide) (by decide),
+      o _ _ 144 (by decide) (by decide) (by decide),
+      o _ _ 144 (by decide) (by decide) (by decide),
+      o _ _ 144 (by decide) (by decide) (by decide), word_writeW_self]
 
 theorem entry_ok {s : State} {F : Addr} (hsp : s.sp = F)
     (hw : ∀ d, d + 8 ≤ 272 → InRegions s.wr (off F d) 8) :
@@ -98,15 +104,15 @@ theorem entry_ok {s : State} {F : Addr} (hsp : s.sp = F)
     obtain ⟨r, hr, hc⟩ := hw 40 (by decide); exact ⟨r, List.mem_append_right _ hr, hc⟩
   obtain h40 := (entryMem_word s F).1
   obtain run : WP isa (.block entry) s fun t => t.mem = entryMem s F ∧ t.gpr .x0 = off (s.gpr .x0) arithmetic := by
-    rw [show entry = [.strSp .x0 40, .strSp .x2 112, .strSp .x3 120, .strSp .x4 usedSlot, movi .x3 0] ++
+    rw [show entry = [.strSp .x30 linkSlot, .strSp .x0 40, .strSp .x2 112, .strSp .x3 120, .strSp .x4 usedSlot, movi .x3 0] ++
       ([.strSp .x3 128, .ldrSp .x0 40, movi .x3 arithmetic, .add .x .x0 .x0 .x3] : List Instr) from rfl]
     apply WP.block_append
-    obtain run1 : WP isa (.block [.strSp .x0 40, .strSp .x2 112, .strSp .x3 120, .strSp .x4 usedSlot, movi .x3 0]) s
-        fun u => u.mem = (((s.mem.writeW (off F 40) (s.gpr .x0)).writeW (off F 112) (s.gpr .x2)).writeW
+    obtain run1 : WP isa (.block [.strSp .x30 linkSlot, .strSp .x0 40, .strSp .x2 112, .strSp .x3 120, .strSp .x4 usedSlot, movi .x3 0]) s
+        fun u => u.mem = ((((s.mem.writeW (off F linkSlot) (s.gpr .x30)).writeW (off F 40) (s.gpr .x0)).writeW (off F 112) (s.gpr .x2)).writeW
           (off F 120) (s.gpr .x3)).writeW (off F usedSlot) (s.gpr .x4) ∧ u.gpr .x3 = 0 ∧ u.gpr .x0 = s.gpr .x0 ∧
           u.sp = F ∧ u.rd = s.rd ∧ u.wr = s.wr := by
-      unfold usedSlot
-      brun [exec_storeSp (by decide : 40 % 8 = 0 ∧ 40 < 32768), exec_storeSp (by decide : 112 % 8 = 0 ∧ 112 < 32768),
+      unfold usedSlot linkSlot
+      brun [exec_storeSp (by decide : 144 % 8 = 0 ∧ 144 < 32768), hw 144 (by decide), exec_storeSp (by decide : 40 % 8 = 0 ∧ 40 < 32768), exec_storeSp (by decide : 112 % 8 = 0 ∧ 112 < 32768),
         exec_storeSp (by decide : 120 % 8 = 0 ∧ 120 < 32768), exec_storeSp (by decide : 136 % 8 = 0 ∧ 136 < 32768),
         hsp, hw 40 (by decide), hw 112 (by decide), hw 120 (by decide), hw 136 (by decide), off]
       done
@@ -231,6 +237,44 @@ open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch6
 open VG.Impl.Dsa.AArch64.Generation VG.Impl.RsaKeyGen.AArch64.Candidate
 open VG.Proof.MillerRabin.AArch64 VG.Impl.Bignum.AArch64
 
+/-- Code called, whatever the link register, from what it does. -/
+theorem wp_bareCall {n : String} {b : Prog isa} {rs : List Reg} (h30 : Reg.x30 ∉ rs) {P : State → State → Prop}
+    {s : State} (h : ∀ u, Entered s u → WP isa b u fun t => P u t ∧ Keep rs u t) :
+    WP isa (.call n b) s fun t => (∃ u, Entered s u ∧ P u t) ∧ Keep (.x30 :: .x16 :: .x17 :: rs) s t := by
+  have hu : Entered s s.callEntry := ⟨keep_callEntry s, rfl⟩
+  obtain ⟨tr, v, he, hp, kv⟩ := h _ hu
+  have hret : isa.ret s.callEntry v = some v := by
+    simp only [isa, VG.AArch64.ret, kv.gpr .x30 h30, ite_true]
+  refine ⟨_, _, Exec.call (name := n) (call_callEntry s) he hret, ⟨_, hu, hp⟩, ?_⟩
+  refine (hu.1.trans kv).mono fun r hr => ?_
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+  rcases hr with (h | h | h) | h <;> simp [h]
+
+/-- Code called leaks the same. -/
+theorem two_bareCall {α : Type} {Φ : α → State → Prop} {n : String} {b : Prog isa}
+    (hΦ : ∀ a s u, Entered s u → Φ a s → Φ a u) (hct : RelCT isa (Two Φ) b fun _ _ => True) :
+    RelCT isa (Two Φ) (.call n b) fun _ _ => True := by
+  intro s t ts tt s' t' hp es et
+  obtain ⟨a, h₁, h₂, hsp⟩ := hp
+  cases es with
+  | call hs eb hr =>
+    cases et with
+    | call ht eb' hr' =>
+      rw [call_callEntry, Option.some.injEq] at hs ht
+      subst hs ht
+      obtain ⟨he, _⟩ := hct _ _ _ _ _ _ ⟨a, hΦ a s _ ⟨keep_callEntry s, rfl⟩ h₁, hΦ a t _ ⟨keep_callEntry t, rfl⟩ h₂,
+        hsp⟩ eb eb'
+      exact ⟨by simpa only [isa, List.map_nil, List.nil_append, List.append_nil] using he, trivial⟩
+
+theorem PrimeArguments.entered {P : PrimeParams} {used : Nat} {s u : State} (h : PrimeArguments P used s)
+    (e : Entered s u) : PrimeArguments P used u := by
+  obtain ⟨k, hm⟩ := e
+  refine ⟨⟨h.ws.scr.congr k.wr, (k.gpr .x0 (by decide)).trans h.ws.x0, by rw [hm]; exact h.ws.hw,
+    by rw [hm]; exact h.ws.hS, by rw [hm]; exact h.ws.harr, h.ws.hZ, h.ws.w1, h.ws.w2⟩, by rw [hm]; exact h.ptr,
+    by rw [hm]; exact h.len, by rw [hm]; exact h.draw, by rw [hm]; exact h.rand, by rw [hm]; exact h.randLen,
+    by rw [hm]; exact h.used, by rw [hm]; exact h.checks, h.source.congr (by rw [hm]; exact fun _ _ => rfl) k.rd k.wr,
+    fun i hi => by rw [k.wr]; exact h.writable i hi⟩
+
 /-- Candidate setup, padded loading, trial division and the shared RSA
 Miller–Rabin loop implement the exact DSA probable-prime operation. -/
 theorem primeFromFrame_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {P : PrimeParams} {s : State} 
@@ -257,14 +301,17 @@ theorem primeFromFrame_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.Public
           word t.mem P.B (8 * kStat) = BitVec.ofNat 64 (if b then 1 else 3) ∧
           used' = P.rand.length - rest.length) ∧
         WorkFrame P.B ((128, 128) :: (slot P.w 0, 8 * (P.w + 2)) :: primeRanges P.w)
-          (primeExtras P) s.mem t.mem ∧ Keep mmRegs s t := by
+          (primeExtras P) s.mem t.mem ∧ Keep (.x30 :: mmRegs) s t := by
   unfold primeFromFrame
   refine WP.seq (WP.mono (primeArguments_ok hg hc hk hsp hr hwords hsep hwp hwr hwl hwu htape hout)
     fun u ⟨hi, hptr, hf, ku⟩ => ?_)
   obtain src : Src u P.B P.Z (W 5 + BitVec.ofNat 64 candidate) bs :=
     hsrc.congrK (fun a ha => hf a (Or.inr (Nat.le_trans hg.h256 ha))) ku
-  refine WP.mono (primeBytes_ok M K hi hptr hlen hvalue src hu hw hz hn hpolicy hchecks)
-    fun t ⟨used', ht, hut, he, hb, ft, kt⟩ => ?_
+  refine WP.mono (wp_bareCall (rs := mmRegs) (by decide) fun v e => WP.mono
+      (primeBytes_ok M K (hi.entered e) (by rw [e.2]; exact hptr) hlen hvalue
+        (src.congr (by rw [e.2]; exact fun _ _ => rfl) e.1.rd e.1.wr) hu hw hz hn hpolicy hchecks) fun _ h => ⟨h, let ⟨_, _, _, _, _, _, k⟩ := h; k⟩)
+    fun t ⟨⟨v, ⟨_, hm⟩, used', ht, hut, he, hb, ft, _⟩, kt⟩ => ?_
+  rw [hm] at ft
   obtain ff : Frm P.B [(128, 128)] s.mem u.mem := Frm.of_outside hf (by simp)
   exact ⟨used', ht, hut, he, hb,
     (ff.work.mono (by simp)).trans (ft.mono (fun _ hr => List.mem_cons_of_mem _ hr)),
@@ -312,7 +359,7 @@ theorem checkPrime_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKern
           used' = P.rand.length - rest.length) ∧
         WorkFrame P.B (workspaceRanges ++ (128, 128) ::
           (slot P.w 0, 8 * (P.w + 2)) :: primeRanges P.w) (primeExtras P) s.mem t.mem ∧
-        Keep mmRegs s t := by
+        Keep (.x30 :: mmRegs) s t := by
   unfold checkPrime
   obtain hz16 : slot P.w 16 ≤ P.Z := Nat.le_trans (Nat.add_le_add_left
     (Nat.mul_le_mul_right (8 * (P.w + 2)) (by decide : 16 ≤ 28)) 256) P.room
@@ -350,7 +397,7 @@ open VG.Impl.Bignum.AArch64 (seqs)
 
 /-- The body of the function, inside its frame. -/
 abbrev body (bits : Nat) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
-  seqs [.block entry, test bits mul roundCode, .block exit]
+  seqs [.block entry, test bits mul roundCode, .block exit, .block [.ldrSp .x30 linkSlot]]
 
 /-- The frame's base. -/
 abbrev frameBase (s : State) : Addr := s.sp - BitVec.ofNat 64 272
@@ -403,6 +450,7 @@ structure Prepared {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI 
   tapeLength : word u.mem (frameBase s) 120 = s.gpr .x3
   usedPtr : word u.mem (frameBase s) usedSlot = s.gpr .x4
   used : word u.mem (frameBase s) 128 = 0
+  link : word u.mem (frameBase s) linkSlot = s.gpr .x30
   tape : Src u (params hb A).B (params hb A).Z (params hb A).rp (params hb A).rand
   source : Src u (params hb A).B (params hb A).Z (off (s.gpr .x0) (candidate bits))
     (Spec.Rsa.bytesAt s.mem (off (s.gpr .x0) (candidate bits)) (len bits))
@@ -427,6 +475,7 @@ theorem prepared {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bi
   have g2 : (allocState 272 s).gpr .x2 = s.gpr .x2 := rfl
   have g3 : (allocState 272 s).gpr .x3 = s.gpr .x3 := rfl
   have g4 : (allocState 272 s).gpr .x4 = s.gpr .x4 := rfl
+  have g30 : (allocState 272 s).gpr .x30 = s.gpr .x30 := rfl
   have wr2 : u2.wr = (allocState 272 s).wr := k2.wr
   have rd2 : u2.rd = s.rd := k2.rd
   have sp2 : u2.sp = frameBase s := k2.sp
@@ -435,12 +484,13 @@ theorem prepared {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bi
     obtain fl : Frame [⟨frameBase s, 272⟩] s.mem (allocState 272 s).mem := Frame.refl _ _
     rw [m2]
     unfold entryMem
-    exact ((((fl.writeW List.mem_cons_self _ (frame_contains s (by decide))).writeW List.mem_cons_self _
+    exact (((((fl.writeW List.mem_cons_self _ (frame_contains s (by decide))).writeW List.mem_cons_self _
+      (frame_contains s (by decide))).writeW List.mem_cons_self _
       (frame_contains s (by decide))).writeW List.mem_cons_self _ (frame_contains s (by decide))).writeW
       List.mem_cons_self _ (frame_contains s (by decide))).writeW List.mem_cons_self _ (frame_contains s (by decide))
   -- Words of the frame, and the candidate's and the tape's bytes.
   obtain ew := entryMem_word (allocState 272 s) (frameBase s)
-  rw [g0, g2, g3, g4] at ew
+  rw [g0, g2, g3, g4, g30] at ew
   obtain hB : Scr u2 (params hb A).B (params hb A).Z := by
     obtain h0 : Scr u2 (s.gpr .x0) ((s.gpr .x1).toNat * 8) :=
       Scr.of_mem (by rw [wr2]; exact List.mem_cons_of_mem _ hws) A.wsBound
@@ -495,7 +545,7 @@ theorem prepared {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bi
       exact Offset.disjoint (s.gpr .x0) (Or.inl (by have : witness ≤ arithmetic := (by decide); omega_using [hcand, this]))
         (by have : witness < 2 ^ 64 := (by decide); omega_using [hcand, this]) (by decide)
   refine ⟨hB, x02.trans (by rw [g0]; rfl), sp2, wr2, rd2, F02, k2, by rw [m2]; exact ew.1, by rw [m2]; exact ew.2.1,
-    by rw [m2]; exact ew.2.2.1, by rw [m2]; exact ew.2.2.2.1, by rw [m2]; exact ew.2.2.2.2, htape, ?_⟩
+    by rw [m2]; exact ew.2.2.1, by rw [m2]; exact ew.2.2.2.1, by rw [m2]; exact ew.2.2.2.2.1, by rw [m2]; exact ew.2.2.2.2.2, htape, ?_⟩
   have h := hsrc
   rw [show 8 * 5 = 40 from rfl, m2, ew.1] at h
   exact h
@@ -512,9 +562,10 @@ structure Tested {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bi
   wr : u.wr = (allocState 272 s).wr
   rd : u.rd = s.rd
   frame : Frame [frameRegion s, ⟨(params hb A).B, arithmeticBytes⟩, ⟨(params hb A).p, len bits⟩] s.mem u.mem
-  regs : ∀ r ∈ preserved, u.gpr r = s.gpr r
+  regs : ∀ r ∈ preserved, r ≠ .x30 → u.gpr r = s.gpr r
   vectors : ∀ r ∈ preservedV, (u.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
   usedPtr : word u.mem (frameBase s) usedSlot = s.gpr .x4
+  link : word u.mem (frameBase s) linkSlot = s.gpr .x30
 
 theorem test_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bits s)
     {u2 : State} (P : Prepared hb A u2) :
@@ -591,18 +642,19 @@ theorem test_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {b
     VG.Proof.Dsa.AArch64.Generation.prime_global_frame wf3
       (VG.Proof.Dsa.AArch64.Generation.checkPrimeRanges_bound hw48)
   refine ⟨⟨used', inp, hub, hnone, hsome⟩, k3.sp.trans P.sp, k3.wr.trans P.wr, k3.rd.trans P.rd,
-    (P.frame.mono (by simp)).trans (F23.mono (by simp)), fun r hr => ?_, fun r hr => ?_, ?_⟩
-  · have hm : r ∉ mmRegs := by revert r; decide
+    (P.frame.mono (by simp)).trans (F23.mono (by simp)), fun r hr h30 => ?_, fun r hr => ?_, ?_, ?_⟩
+  · have hm : r ∉ .x30 :: mmRegs := by revert r; decide
     obtain h3 : r ∉ [Reg.x0, .x3] := by revert r; decide
     exact (k3.gpr r hm).trans (P.keep.gpr r h3)
   · exact (k3.vcs r hr).trans (P.keep.vcs r hr)
-  rw [← P.usedPtr]
-  exact F23.readW (Offset.contains_base _ (d := 0) (n := 8) (k := 8) (by decide) (by decide) |> fun h => by
-    simpa only [off, BitVec.add_zero] using h) (inFrame (d := usedSlot) (n := 8) (by decide)) (by decide)
+  · rw [← P.usedPtr]
+    exact F23.readW (Region.contains_self _ _) (inFrame (d := usedSlot) (n := 8) (by decide)) (by decide)
+  · rw [← P.link]
+    exact F23.readW (Region.contains_self _ _) (inFrame (d := linkSlot) (n := 8) (by decide)) (by decide)
 
 theorem finish_ok {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bits s) {u3 : State}
     (T : Tested hb A u3) :
-    WP isa (.block exit) u3 fun t =>
+    WP isa (seqs [.block exit, .block [.ldrSp .x30 linkSlot]]) u3 fun t =>
       t.sp = (allocState 272 s).sp ∧ t.wr = (allocState 272 s).wr ∧ t.rd = s.rd ∧ BodyPost bits s t := by
   obtain hFn := frame_toNat A
   obtain hws : wsRegion s ∈ s.wr := by rw [A.wr]; exact List.mem_cons_self
@@ -626,9 +678,9 @@ theorem finish_ok {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI b
   obtain inFrame : ∀ {d n : Nat}, d + n ≤ 272 → ∀ r ∈ [(⟨(params hb A).B, arithmeticBytes⟩ : Region),
       ⟨(params hb A).p, len bits⟩], Region.Disjoint ⟨off (frameBase s) d, n⟩ r :=
     fun h r hr => (frameOut r hr).sub_left (Offset.sub_base _ h)
-  obtain ⟨⟨used', inp, hub, hnone, hsome⟩, sp3, wr3, rd3, F03, g3, v3, hU3⟩ := T
+  obtain ⟨⟨used', inp, hub, hnone, hsome⟩, sp3, wr3, rd3, F03, g3, v3, hU3, hL3⟩ := T
   -- The exit.
-  refine WP.mono (exit_ok (u := u3) (B := (params hb A).B) (F := frameBase s) (U := s.gpr .x4)
+  refine WP.seq (WP.mono (exit_ok (u := u3) (B := (params hb A).B) (F := frameBase s) (U := s.gpr .x4)
     (used := BitVec.ofNat 64 used') (st := word u3.mem (params hb A).B (8 * kStat))
     inp.ws.x0 sp3
     (inp.ws.scr.ld (d := 216) (by have := inp.ws.h256; omega_using [this]))
@@ -640,7 +692,7 @@ theorem finish_ok {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI b
       obtain h := A.wsUsed.sub_left (ws_sub A (d := arithmetic + 248) (n := 8) (by decide))
       rw [show off (s.gpr .x0) (arithmetic + 248) = off (params hb A).B (8 * kStat) by
         simp only [params, off, BitVec.add_assoc, BitVec.ofNat_add]; rfl] at h
-      exact h.sep (Region.contains_self _ _) (Region.contains_self _ _))) fun u4 h4 => ?_
+      exact h.sep (Region.contains_self _ _) (Region.contains_self _ _))) fun u4 h4 => ?_)
   obtain ⟨m4, x04, k4⟩ := h4
   obtain sp4 : u4.sp = frameBase s := k4.sp.trans sp3
   obtain wr4 : u4.wr = (allocState 272 s).wr := k4.wr.trans wr3
@@ -648,8 +700,28 @@ theorem finish_ok {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI b
   -- What changed since the save: the entry's slots, the test's workspace and buffer, and `used`.
   obtain F34 : Frame [⟨s.gpr .x4, 8⟩] u3.mem u4.mem := by
     rw [m4]; exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
-  refine ⟨sp4, wr4, rd4, ?_, ?_, ?_, fun r hr => ?_, fun r hr => (k4.vcs r hr).trans (v3 r hr)⟩
-  · rw [x04]
+  -- The link register.
+  obtain hL4 : word u4.mem (frameBase s) linkSlot = s.gpr .x30 := by
+    rw [← hL3]
+    exact F34.readW (Region.contains_self _ _) (fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact fused.sub_left (Offset.sub_base _ (by decide))) (by decide)
+  refine WP.mono (WP.keep [.x30] (Q := fun t => t.gpr .x30 = s.gpr .x30 ∧ t.mem = u4.mem) ?_ rfl rfl rfl)
+    fun t ⟨⟨h30, mt⟩, kt⟩ => ?_
+  · have hr : InRegions (u4.rd ++ u4.wr) (u4.sp + BitVec.ofNat 64 144) 8 := by
+      rw [sp4]
+      exact ⟨_, List.mem_append_right _ (by rw [wr4]; exact List.mem_cons_self), frame_contains s (by decide)⟩
+    have hl : u4.mem.readW (u4.sp + BitVec.ofNat 64 144) 64 = s.gpr .x30 := by rw [sp4]; exact hL4
+    unfold linkSlot
+    brun [exec_ldrSp (by decide : 144 % 8 = 0 ∧ 144 < 32768), hr, hl]
+  refine ⟨kt.sp.trans sp4, kt.wr.trans wr4, kt.rd.trans rd4, ?_, ?_, ?_, fun r hr => ?_,
+    fun r hr => (kt.vcs r hr).trans ((k4.vcs r hr).trans (v3 r hr))⟩
+  rotate_left 3
+  · by_cases hx : r = .x30
+    · rw [hx]; exact h30
+    · have h4 : r ∉ [Reg.x0, .x3, .x4] := by revert r; decide
+      exact (kt.gpr r (by simpa using hx)).trans ((k4.gpr r h4).trans (g3 r hr hx))
+  · rw [kt.gpr .x0 (by decide), x04]
     change word u3.mem (params hb A).B (8 * kStat) - word u3.mem (params hb A).B (8 * kStat) >>> 1 =
       BitVec.ofNat 64 (Proof.Dsa.ProbablePrime.status (Spec.Dsa.probablePrime (params hb A).N (params hb A).rand))
     rw [show Spec.Dsa.probablePrime (params hb A).N (params hb A).rand =
@@ -662,18 +734,16 @@ theorem finish_ok {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI b
       cases b <;> simp only [Proof.Dsa.ProbablePrime.status] <;> decide
   · intro b rest h
     have h' : Spec.Dsa.probablePrime (params hb A).N (List.drop 0 (params hb A).rand) = some (b, rest) := h
-    rw [m4, Mem.readW_writeW_self64, (hsome b rest h').2]
+    rw [mt, m4, Mem.readW_writeW_self64, (hsome b rest h').2]
     change BitVec.ofNat 64 ((Spec.Rsa.bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat).length - rest.length) = _
     rw [bytesAt_length]
-  · rw [m4]
+  · rw [mt, m4]
     obtain F34 : Frame [⟨s.gpr .x4, 8⟩] u3.mem (u3.mem.writeW (s.gpr .x4) (BitVec.ofNat 64 used')) :=
       (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
     refine (F03.mono ?_).trans (F34.mono (by simp [changed]))
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> simp [changed, params]
-  · have h4 : r ∉ [Reg.x0, .x3, .x4] := by revert r; decide
-    exact (k4.gpr r h4).trans (g3 r hr)
 
 theorem body_ok (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {bits : Nat} (hb : Supported bits) {s : State}
     (A : PrimeABI bits s) :
@@ -718,7 +788,7 @@ def PrimeWidths (len drawBytes : Nat) : Prop :=
 theorem primeBytes_supported_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {len drawBytes : Nat}
     (h : PrimeWidths len drawBytes) :
     RelCT isa (Two (PrimeBytesBefore len drawBytes))
-      (Impl.Dsa.AArch64.Generation.primeBytes M.mm K.run len drawBytes) (fun _ _ => True) := by
+      (Impl.Dsa.AArch64.Generation.primeBytes M.mm K.run) (fun _ _ => True) := by
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals exact primeBytes_ct M K _ _ (by taint_decide) (by taint_decide)
 
@@ -745,7 +815,8 @@ theorem primeFromFrame_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.Public
   · intro p s t hs ht r hr
     obtain rfl := List.mem_singleton.mp hr
     exact hs.1.good.x0.trans ht.1.good.x0.symm
-  · exact two_map PrimeFramePublic.bytes (fun _ _ h => h) (primeBytes_supported_ct M K hwidth)
+  · exact two_map PrimeFramePublic.bytes (fun _ _ h => h) (two_bareCall (fun _ _ _ e h => ⟨h.1.entered e, by rw [e.2]; exact h.2.1,
+      h.2.2.1.congr (by rw [e.2]; exact fun _ _ => rfl) e.1.rd e.1.wr, h.2.2.2⟩) (primeBytes_supported_ct M K hwidth))
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -1053,7 +1124,7 @@ abbrev exitStatus : List Instr := [.str .x .x3 .x4 0, ldh .x0 kStat, .lsr .x .x3
 theorem load_ok {bits : Nat} {hb : Supported bits} {v : View} {u : State} (h : TestedAt hb v u) :
     WP isa (.block exitLoad) u (Loaded v) := by
   obtain ⟨s, A, rfl, T⟩ := h
-  obtain ⟨⟨_, inp, _⟩, hsp, hwr, _, _, _, _, hU⟩ := T
+  obtain ⟨⟨_, inp, _⟩, hsp, hwr, _, _, _, _, hU, _⟩ := T
   have hx0 := inp.ws.x0
   have h216 := inp.ws.scr.ld (d := 216) (by have := inp.ws.h256; omega_using [this])
   have h136 : InRegions (u.rd ++ u.wr) (off (frameBase s) usedSlot) 8 :=
@@ -1067,7 +1138,7 @@ theorem load_ok {bits : Nat} {hb : Supported bits} {v : View} {u : State} (h : T
   exact WP.mono (WP.keep [.x3, .x4] run (by decide)) fun t ⟨h4, k⟩ =>
     ⟨(k.gpr .x0 (by decide)).trans hx0, h4⟩
 
-theorem exit_ct {bits : Nat} (hb : Supported bits) :
+theorem exit_ct' {bits : Nat} (hb : Supported bits) :
     RelCT isa (Two (TestedAt hb)) (.block exit) fun _ _ => True := by
   have pins : Pins (TestedAt hb) [.x0] := by
     rintro v u₁ u₂ ⟨s₁, A₁, rfl, T₁⟩ ⟨s₂, A₂, h₂, T₂⟩ r hr
@@ -1088,6 +1159,17 @@ theorem exit_ct {bits : Nat} (hb : Supported bits) :
     · rw [a0, b0]
     · rw [a4, b4]
   exact two_taint [.x0, .x4] pl (by taint_decide) _ _ _ _ _ _ hp es et
+
+theorem exit_ct {bits : Nat} (hb : Supported bits) :
+    RelCT isa (Two (TestedAt hb)) (VG.Impl.Bignum.AArch64.seqs [.block exit, .block [.ldrSp .x30 linkSlot]])
+    fun _ _ => True := by
+  simp only [VG.Impl.Bignum.AArch64.seqs]
+  refine RelCT.seq (R := fun (s t : State) => s.sp = t.sp) ?_ (RelCT.taint (A := taint) (Taint.ofRegs [])
+    (fun s t h => ⟨h, fun r hr => by have := RegSet.mem_ofList.mp hr; contradiction⟩) (by taint_decide))
+  intro s t xs ys u w hp es et
+  obtain ⟨_, _, _, hsp⟩ := id hp
+  refine ⟨?_, ((Exec.rdwr es).2.2.trans hsp).trans (Exec.rdwr et).2.2.symm⟩
+  exact (exit_ct' hb _ _ _ _ _ _ hp es et).1
 
 theorem code_ct (M : Mont) (K : VG.Proof.Dsa.AArch64.Generation.PublicKernel) {bits : Nat} (hb : Supported bits) :
     ConstantTime isa (contract bits).pre (contract bits).pub (code bits M.mm K.run) := by

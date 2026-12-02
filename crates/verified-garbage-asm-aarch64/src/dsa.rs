@@ -1842,6 +1842,10 @@ pub(crate) mod vg_dsa_parameter_search_core;
 pub(crate) mod vg_dsa_power;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_prime_bytes.rs"]
+pub(crate) mod vg_dsa_prime_bytes;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_prime_setup.rs"]
 pub(crate) mod vg_dsa_prime_setup;
 

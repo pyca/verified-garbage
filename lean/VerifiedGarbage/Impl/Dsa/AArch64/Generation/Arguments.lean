@@ -47,7 +47,7 @@ def primeArguments (candidate len draw checks : Nat) : List HeaderArgument :=
 def primeFromFrame (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa))
     (candidate len draw checks : Nat) : Prog isa :=
   .seq (.block (headerArguments (primeArguments candidate len draw checks)))
-    (primeBytes mul roundCode len draw)
+    (primeBytesCall mul roundCode)
 
 def workspaceBase : List Instr :=
   [.ldrSp .x0 40, movi .x3 VG.Impl.Dsa.Generation.Layout.arithmetic, .add .x .x0 .x0 .x3]

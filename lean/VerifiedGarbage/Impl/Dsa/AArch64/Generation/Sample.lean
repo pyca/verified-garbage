@@ -11,13 +11,13 @@ open VG.Impl.Rsa.AArch64 VG.Impl.Rsa.AArch64.Keys VG.Impl.RsaKeyGen.AArch64.Cand
 
 def loadWitness : Prog isa := seqs (loadA aX kOut kUsedP)
 
-def forceStoredWitness (len : Nat) : Prog isa :=
-  .block ([ldh .x1 kOut] ++ forceWitness len)
+def forceStoredWitness : Prog isa :=
+  .block ([ldh .x1 kOut, ldh .x2 kUsedP] ++ forceWitness)
 
 def testWitness : Prog isa := .seq loadWitness testRange
 
-def sampleWitness (len : Nat) : Prog isa :=
+def sampleWitness : Prog isa :=
   .seq testWitness (.ite (.zero .x .x9)
-    (.seq (forceStoredWitness len) loadWitness) (.block []))
+    (.seq forceStoredWitness loadWitness) (.block []))
 
 end VG.Impl.Dsa.AArch64.Generation
