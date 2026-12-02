@@ -1938,8 +1938,10 @@ vg_rsa_crt_values:
 	sub x12, x3, x5
 	add x12, x12, #7
 	lsr x12, x12, #3
-	mov v19.d[0], x1
-	mov v19.d[1], x2
+	mov v31.d[1], x30
+	bl {vg_rsa_inverse_batches}
+	umov x30, v31.d[1]
+	movi v31.2d, #0
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -1947,1443 +1949,44 @@ vg_rsa_crt_values:
 	add x16, x16, #256
 	lsl x3, x12, #3
 	add x16, x16, x3
-	movz x3, #0, lsl #0
-	str x3, [x16, #0]
+	ldr x3, [x16, #0]
+	lsr x3, x3, #63
+	movz x7, #0, lsl #0
+	sub x15, x7, x3
 	add x16, x11, #0
 	add x16, x16, x16
+	add x16, x16, x11
 	add x16, x16, x0
 	add x16, x16, #256
-	lsl x3, x12, #3
-	add x16, x16, x3
-	movz x3, #0, lsl #0
-	str x3, [x16, #0]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x3, [x8, #0]
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	sub x15, x3, #1
+	add x14, x12, #1
 	movz x7, #0, lsl #0
-	add x14, x12, #0
-	adds x3, x7, x7
-	add x10, x11, #0
-	add x10, x10, x0
-	add x10, x10, #256
-	add x5, x11, #0
-	add x5, x5, x5
-	add x5, x5, x0
-	add x5, x5, #256
+	adds x3, x15, x15
 232:
-	ldr x3, [x10, #0]
-	and x3, x3, x15
-	ldr x4, [x8, #0]
-	adcs x3, x3, x4
-	str x3, [x5, #0]
-	add x10, x10, #8
-	add x8, x8, #8
-	add x5, x5, #8
+	ldr x3, [x16, #0]
+	eor x3, x3, x15
+	adcs x3, x3, x7
+	str x3, [x16, #0]
+	add x16, x16, #8
 	sub x14, x14, #1
 	cbnz x14, 232b
-	adc x3, x7, x7
-	str x3, [x5, #0]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	add x14, x12, #1
 	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
+	adds x3, x15, x15
 233:
-	str x7, [x16, #0]
+	ldr x3, [x16, #0]
+	eor x3, x3, x15
+	adcs x3, x3, x7
+	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
 	cbnz x14, 233b
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-234:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 234b
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	add x3, x11, #0
-	add x3, x3, x0
-	add x3, x3, #256
-	ldr x3, [x3, #0]
-	movz x4, #1, lsl #0
-	orr x3, x3, x4
-	add x4, x3, #0
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	movz x6, #0, lsl #0
-	sub x15, x6, x4
-	mov v18.d[1], x15
-	movz x3, #1, lsl #0
-	mov v18.d[0], x3
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x4, [x16, #0]
-	orr x4, x4, x3
-	str x4, [x16, #0]
-	add x15, x12, x12
-	add x15, x15, x12
-	add x15, x15, #2
-235:
-	mov v20.d[0], x19
-	mov v20.d[1], x20
-	mov v21.d[0], x21
-	mov v21.d[1], x22
-	mov v22.d[0], x23
-	mov v22.d[1], x24
-	mov v23.d[0], x25
-	mov v23.d[1], x26
-	mov v24.d[0], x27
-	mov v24.d[1], x28
-	add x2, x11, #0
-	add x2, x2, x2
-	add x2, x2, x11
-	add x2, x2, x0
-	add x2, x2, #256
-	ldr x2, [x2, #0]
-	add x3, x11, #0
-	add x3, x3, x3
-	add x3, x3, x0
-	add x3, x3, #256
-	ldr x3, [x3, #0]
-	umov x1, v18.d[0]
-	lsl x14, x11, #32
-	add x14, x14, x12
-	movz x13, #0, lsl #0
-	sub x1, x13, x1
-	sub x1, x1, #1
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	orr x4, x8, x8
-	orr x5, x11, x11
-	orr x6, x10, x10
-	orr x7, x9, x9
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x10, x4
-	madd x6, x9, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x10, x5
-	madd x7, x9, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x10, x4
-	madd x6, x9, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x10, x5
-	madd x7, x9, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x9, x9, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x10, x9, #47
-	sub x10, x10, x17
-	lsl x9, x9, #17
-	lsr x9, x9, #48
-	sub x9, x9, x17
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x9, x4
-	madd x6, x10, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x9, x5
-	madd x7, x10, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #0, lsl #0
-	sub x1, x13, x1
-	sub x1, x1, #1
-	mov v18.d[0], x1
-	mov v16.d[0], x4
-	mov v16.d[1], x5
-	mov v17.d[0], x6
-	mov v17.d[1], x7
-	lsr x11, x14, #32
-	lsl x13, x11, #32
-	sub x12, x14, x13
-	sub x15, x15, #1
-	umov x4, v16.d[0]
-	umov x5, v16.d[1]
-	umov x6, v17.d[0]
-	umov x7, v17.d[1]
-	movz x13, #0, lsl #0
-	lsr x9, x4, #63
-	sub x9, x13, x9
-	lsr x10, x5, #63
-	sub x10, x13, x10
-	lsr x19, x6, #63
-	sub x19, x13, x19
-	lsr x20, x7, #63
-	sub x20, x13, x20
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
-	ldr x2, [x16, #0]
-	ldr x3, [x17, #0]
-	movz x13, #0, lsl #0
-	movz x25, #0, lsl #0
-	mul x26, x4, x2
-	umulh x21, x4, x2
-	and x22, x2, x9
-	sub x21, x21, x22
-	umulh x23, x5, x3
-	and x22, x3, x10
-	sub x23, x23, x22
-	mul x22, x5, x3
-	adds x26, x26, x22
-	adc x21, x21, x23
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x26, x26, x13
-	sbc x13, x21, x22
-	mul x27, x6, x2
-	umulh x21, x6, x2
-	and x22, x2, x19
-	sub x21, x21, x22
-	umulh x23, x7, x3
-	and x22, x3, x20
-	sub x23, x23, x22
-	mul x22, x7, x3
-	adds x27, x27, x22
-	adc x21, x21, x23
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x27, x27, x25
-	sbc x25, x21, x22
-	add x14, x12, #0
-236:
-	ldr x2, [x16, #8]
-	ldr x3, [x17, #8]
-	mul x1, x4, x2
-	umulh x21, x4, x2
-	and x22, x2, x9
-	sub x21, x21, x22
-	umulh x23, x5, x3
-	and x22, x3, x10
-	sub x23, x23, x22
-	mul x22, x5, x3
-	adds x1, x1, x22
-	adc x21, x21, x23
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	mul x24, x6, x2
-	umulh x21, x6, x2
-	and x22, x2, x19
-	sub x21, x21, x22
-	umulh x23, x7, x3
-	and x22, x3, x20
-	sub x23, x23, x22
-	mul x22, x7, x3
-	adds x24, x24, x22
-	adc x21, x21, x23
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	extr x22, x1, x26, #59
-	str x22, [x16, #0]
-	add x26, x1, #0
-	extr x22, x24, x27, #59
-	str x22, [x17, #0]
-	add x27, x24, #0
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 236b
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x4
-	and x23, x23, x5
-	sub x13, x13, x22
-	sub x13, x13, x23
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x6
-	and x23, x23, x7
-	sub x25, x25, x22
-	sub x25, x25, x23
-	extr x22, x13, x26, #59
-	str x22, [x16, #0]
-	extr x22, x25, x27, #59
-	str x22, [x17, #0]
-	umov x28, v18.d[1]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
-	sub x14, x12, #1
-	mov v25.d[0], x30
-	ldr x2, [x16, #0]
-	ldr x3, [x17, #0]
-	mul x22, x4, x2
-	madd x22, x5, x3, x22
-	mul x26, x22, x28
-	mul x22, x6, x2
-	madd x22, x7, x3, x22
-	mul x27, x22, x28
-	movz x28, #0, lsl #0
-	movz x23, #0, lsl #0
-	movz x30, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x25, #0, lsl #0
-	mul x1, x4, x2
-	mul x22, x5, x3
-	adds x1, x1, x22
-	umulh x21, x4, x2
-	umulh x22, x5, x3
-	adc x21, x21, x22
-	and x22, x2, x9
-	sub x21, x21, x22
-	and x22, x3, x10
-	sub x21, x21, x22
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	ldr x22, [x8, #0]
-	umulh x21, x26, x22
-	mul x22, x26, x22
-	adds x22, x22, x23
-	adc x23, x21, x28
-	adds x1, x1, x22
-	adc x13, x13, x28
-	mul x24, x6, x2
-	mul x22, x7, x3
-	adds x24, x24, x22
-	umulh x21, x6, x2
-	umulh x22, x7, x3
-	adc x21, x21, x22
-	and x22, x2, x19
-	sub x21, x21, x22
-	and x22, x3, x20
-	sub x21, x21, x22
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	ldr x22, [x8, #0]
-	umulh x21, x27, x22
-	mul x22, x27, x22
-	adds x22, x22, x30
-	adc x30, x21, x28
-	adds x24, x24, x22
-	adc x25, x25, x28
-	cbz x14, 237f
-238:
-	ldr x2, [x16, #8]
-	ldr x3, [x17, #8]
-	mul x1, x4, x2
-	mul x22, x5, x3
-	adds x1, x1, x22
-	umulh x21, x4, x2
-	umulh x22, x5, x3
-	adc x21, x21, x22
-	and x22, x2, x9
-	sub x21, x21, x22
-	and x22, x3, x10
-	sub x21, x21, x22
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	ldr x22, [x8, #8]
-	umulh x21, x26, x22
-	mul x22, x26, x22
-	adds x22, x22, x23
-	adc x23, x21, x28
-	adds x1, x1, x22
-	adc x13, x13, x28
-	mul x24, x6, x2
-	mul x22, x7, x3
-	adds x24, x24, x22
-	umulh x21, x6, x2
-	umulh x22, x7, x3
-	adc x21, x21, x22
-	and x22, x2, x19
-	sub x21, x21, x22
-	and x22, x3, x20
-	sub x21, x21, x22
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	ldr x22, [x8, #8]
-	umulh x21, x27, x22
-	mul x22, x27, x22
-	adds x22, x22, x30
-	adc x30, x21, x28
-	adds x24, x24, x22
-	adc x25, x25, x28
-	str x1, [x16, #0]
-	str x24, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	add x8, x8, #8
-	sub x14, x14, #1
-	cbnz x14, 238b
-237:
-	ldr x2, [x16, #8]
-	ldr x3, [x17, #8]
-	mul x1, x4, x2
-	mul x22, x5, x3
-	adds x1, x1, x22
-	umulh x21, x4, x2
-	umulh x22, x5, x3
-	adc x21, x21, x22
-	and x22, x2, x9
-	sub x21, x21, x22
-	and x22, x3, x10
-	sub x21, x21, x22
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	adds x1, x1, x23
-	adc x13, x13, x28
-	str x1, [x16, #0]
-	mul x24, x6, x2
-	mul x22, x7, x3
-	adds x24, x24, x22
-	umulh x21, x6, x2
-	umulh x22, x7, x3
-	adc x21, x21, x22
-	and x22, x2, x19
-	sub x21, x21, x22
-	and x22, x3, x20
-	sub x21, x21, x22
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	adds x24, x24, x30
-	adc x25, x25, x28
-	str x24, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x4
-	and x23, x23, x5
-	sub x13, x13, x22
-	sub x13, x13, x23
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x6
-	and x23, x23, x7
-	sub x25, x25, x22
-	sub x25, x25, x23
-	str x13, [x16, #0]
-	str x25, [x17, #0]
-	umov x30, v25.d[0]
-	umov x19, v20.d[0]
-	umov x20, v20.d[1]
-	umov x21, v21.d[0]
-	umov x22, v21.d[1]
-	umov x23, v22.d[0]
-	umov x24, v22.d[1]
-	umov x25, v23.d[0]
-	umov x26, v23.d[1]
-	umov x27, v24.d[0]
-	umov x28, v24.d[1]
-	cbnz x15, 235b
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	lsl x3, x12, #3
-	add x16, x16, x3
-	ldr x3, [x16, #0]
-	lsr x3, x3, #63
-	movz x7, #0, lsl #0
-	sub x15, x7, x3
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x14, x12, #1
-	movz x7, #0, lsl #0
-	adds x3, x15, x15
-239:
-	ldr x3, [x16, #0]
-	eor x3, x3, x15
-	adcs x3, x3, x7
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 239b
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x14, x12, #1
-	movz x7, #0, lsl #0
-	adds x3, x15, x15
-240:
-	ldr x3, [x16, #0]
-	eor x3, x3, x15
-	adcs x3, x3, x7
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 240b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -3416,7 +2019,7 @@ vg_rsa_crt_values:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-241:
+234:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -3426,7 +2029,7 @@ vg_rsa_crt_values:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 241b
+	cbnz x14, 234b
 	ldr x3, [x5, #0]
 	adc x3, x3, x7
 	str x3, [x5, #0]
@@ -3462,7 +2065,7 @@ vg_rsa_crt_values:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-242:
+235:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -3472,7 +2075,7 @@ vg_rsa_crt_values:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 242b
+	cbnz x14, 235b
 	ldr x3, [x5, #0]
 	adc x3, x3, x7
 	str x3, [x5, #0]
@@ -3505,7 +2108,7 @@ vg_rsa_crt_values:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-243:
+236:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -3514,12 +2117,12 @@ vg_rsa_crt_values:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 243b
+	cbnz x14, 236b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-244:
+237:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -3528,7 +2131,7 @@ vg_rsa_crt_values:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 244b
+	cbnz x14, 237b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -3543,7 +2146,7 @@ vg_rsa_crt_values:
 	lsl x15, x12, #4
 	sub x15, x15, x12
 	add x15, x15, #10
-245:
+238:
 	add x5, x11, #0
 	add x5, x5, x5
 	add x5, x5, x11
@@ -3569,14 +2172,14 @@ vg_rsa_crt_values:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-246:
+239:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 246b
+	cbnz x14, 239b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -3584,7 +2187,7 @@ vg_rsa_crt_values:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-247:
+240:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -3593,12 +2196,12 @@ vg_rsa_crt_values:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 247b
+	cbnz x14, 240b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-248:
+241:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -3607,9 +2210,9 @@ vg_rsa_crt_values:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 248b
+	cbnz x14, 241b
 	sub x15, x15, #1
-	cbnz x15, 245b
+	cbnz x15, 238b
 	umov x1, v19.d[0]
 	umov x2, v19.d[1]
 	movi v16.2d, #0
@@ -3638,11 +2241,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-249:
+242:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 249b
+	cbnz x14, 242b
 	add x12, x3, #0
 	add x8, x11, #0
 	add x8, x8, x8
@@ -3661,11 +2264,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-250:
+243:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 250b
+	cbnz x14, 243b
 	add x12, x3, #0
 	b 231f
 230:
@@ -3681,1407 +2284,10 @@ vg_rsa_crt_values:
 	sub x12, x3, x5
 	add x12, x12, #7
 	lsr x12, x12, #3
-	mov v19.d[0], x1
-	mov v19.d[1], x2
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	lsl x3, x12, #3
-	add x16, x16, x3
-	movz x3, #0, lsl #0
-	str x3, [x16, #0]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	lsl x3, x12, #3
-	add x16, x16, x3
-	movz x3, #0, lsl #0
-	str x3, [x16, #0]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	ldr x3, [x8, #0]
-	movz x4, #1, lsl #0
-	and x3, x3, x4
-	sub x15, x3, #1
-	movz x7, #0, lsl #0
-	add x14, x12, #0
-	adds x3, x7, x7
-	add x10, x11, #0
-	add x10, x10, x0
-	add x10, x10, #256
-	add x5, x11, #0
-	add x5, x5, x5
-	add x5, x5, x0
-	add x5, x5, #256
-251:
-	ldr x3, [x10, #0]
-	and x3, x3, x15
-	ldr x4, [x8, #0]
-	adcs x3, x3, x4
-	str x3, [x5, #0]
-	add x10, x10, #8
-	add x8, x8, #8
-	add x5, x5, #8
-	sub x14, x14, #1
-	cbnz x14, 251b
-	adc x3, x7, x7
-	str x3, [x5, #0]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-252:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 252b
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-253:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 253b
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	movz x3, #1, lsl #0
-	str x3, [x16, #0]
-	add x3, x11, #0
-	add x3, x3, x0
-	add x3, x3, #256
-	ldr x3, [x3, #0]
-	movz x4, #1, lsl #0
-	orr x3, x3, x4
-	add x4, x3, #0
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	mul x5, x3, x4
-	movz x6, #2, lsl #0
-	sub x5, x6, x5
-	mul x4, x4, x5
-	movz x6, #0, lsl #0
-	sub x15, x6, x4
-	mov v18.d[1], x15
-	movz x3, #1, lsl #0
-	mov v18.d[0], x3
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x4, [x16, #0]
-	orr x4, x4, x3
-	str x4, [x16, #0]
-	add x15, x12, x12
-	add x15, x15, x12
-	add x15, x15, #2
-254:
-	mov v20.d[0], x19
-	mov v20.d[1], x20
-	mov v21.d[0], x21
-	mov v21.d[1], x22
-	mov v22.d[0], x23
-	mov v22.d[1], x24
-	mov v23.d[0], x25
-	mov v23.d[1], x26
-	mov v24.d[0], x27
-	mov v24.d[1], x28
-	add x2, x11, #0
-	add x2, x2, x2
-	add x2, x2, x11
-	add x2, x2, x0
-	add x2, x2, #256
-	ldr x2, [x2, #0]
-	add x3, x11, #0
-	add x3, x3, x3
-	add x3, x3, x0
-	add x3, x3, #256
-	ldr x3, [x3, #0]
-	umov x1, v18.d[0]
-	lsl x14, x11, #32
-	add x14, x14, x12
-	movz x13, #0, lsl #0
-	sub x1, x13, x1
-	sub x1, x1, #1
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	orr x4, x8, x8
-	orr x5, x11, x11
-	orr x6, x10, x10
-	orr x7, x9, x9
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x10, x4
-	madd x6, x9, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x10, x5
-	madd x7, x9, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x10, x4
-	madd x6, x9, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x10, x5
-	madd x7, x9, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x9, x9, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x10, x9, #47
-	sub x10, x10, x17
-	lsl x9, x9, #17
-	lsr x9, x9, #48
-	sub x9, x9, x17
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x9, x4
-	madd x6, x10, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x9, x5
-	madd x7, x10, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #0, lsl #0
-	sub x1, x13, x1
-	sub x1, x1, #1
-	mov v18.d[0], x1
-	mov v16.d[0], x4
-	mov v16.d[1], x5
-	mov v17.d[0], x6
-	mov v17.d[1], x7
-	lsr x11, x14, #32
-	lsl x13, x11, #32
-	sub x12, x14, x13
-	sub x15, x15, #1
-	umov x4, v16.d[0]
-	umov x5, v16.d[1]
-	umov x6, v17.d[0]
-	umov x7, v17.d[1]
-	movz x13, #0, lsl #0
-	lsr x9, x4, #63
-	sub x9, x13, x9
-	lsr x10, x5, #63
-	sub x10, x13, x10
-	lsr x19, x6, #63
-	sub x19, x13, x19
-	lsr x20, x7, #63
-	sub x20, x13, x20
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
-	ldr x2, [x16, #0]
-	ldr x3, [x17, #0]
-	movz x13, #0, lsl #0
-	movz x25, #0, lsl #0
-	mul x26, x4, x2
-	umulh x21, x4, x2
-	and x22, x2, x9
-	sub x21, x21, x22
-	umulh x23, x5, x3
-	and x22, x3, x10
-	sub x23, x23, x22
-	mul x22, x5, x3
-	adds x26, x26, x22
-	adc x21, x21, x23
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x26, x26, x13
-	sbc x13, x21, x22
-	mul x27, x6, x2
-	umulh x21, x6, x2
-	and x22, x2, x19
-	sub x21, x21, x22
-	umulh x23, x7, x3
-	and x22, x3, x20
-	sub x23, x23, x22
-	mul x22, x7, x3
-	adds x27, x27, x22
-	adc x21, x21, x23
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x27, x27, x25
-	sbc x25, x21, x22
-	add x14, x12, #0
-255:
-	ldr x2, [x16, #8]
-	ldr x3, [x17, #8]
-	mul x1, x4, x2
-	umulh x21, x4, x2
-	and x22, x2, x9
-	sub x21, x21, x22
-	umulh x23, x5, x3
-	and x22, x3, x10
-	sub x23, x23, x22
-	mul x22, x5, x3
-	adds x1, x1, x22
-	adc x21, x21, x23
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	mul x24, x6, x2
-	umulh x21, x6, x2
-	and x22, x2, x19
-	sub x21, x21, x22
-	umulh x23, x7, x3
-	and x22, x3, x20
-	sub x23, x23, x22
-	mul x22, x7, x3
-	adds x24, x24, x22
-	adc x21, x21, x23
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	extr x22, x1, x26, #59
-	str x22, [x16, #0]
-	add x26, x1, #0
-	extr x22, x24, x27, #59
-	str x22, [x17, #0]
-	add x27, x24, #0
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 255b
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x4
-	and x23, x23, x5
-	sub x13, x13, x22
-	sub x13, x13, x23
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x6
-	and x23, x23, x7
-	sub x25, x25, x22
-	sub x25, x25, x23
-	extr x22, x13, x26, #59
-	str x22, [x16, #0]
-	extr x22, x25, x27, #59
-	str x22, [x17, #0]
-	umov x28, v18.d[1]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
-	add x8, x11, #0
-	add x8, x8, x0
-	add x8, x8, #256
-	sub x14, x12, #1
-	mov v25.d[0], x30
-	ldr x2, [x16, #0]
-	ldr x3, [x17, #0]
-	mul x22, x4, x2
-	madd x22, x5, x3, x22
-	mul x26, x22, x28
-	mul x22, x6, x2
-	madd x22, x7, x3, x22
-	mul x27, x22, x28
-	movz x28, #0, lsl #0
-	movz x23, #0, lsl #0
-	movz x30, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x25, #0, lsl #0
-	mul x1, x4, x2
-	mul x22, x5, x3
-	adds x1, x1, x22
-	umulh x21, x4, x2
-	umulh x22, x5, x3
-	adc x21, x21, x22
-	and x22, x2, x9
-	sub x21, x21, x22
-	and x22, x3, x10
-	sub x21, x21, x22
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	ldr x22, [x8, #0]
-	umulh x21, x26, x22
-	mul x22, x26, x22
-	adds x22, x22, x23
-	adc x23, x21, x28
-	adds x1, x1, x22
-	adc x13, x13, x28
-	mul x24, x6, x2
-	mul x22, x7, x3
-	adds x24, x24, x22
-	umulh x21, x6, x2
-	umulh x22, x7, x3
-	adc x21, x21, x22
-	and x22, x2, x19
-	sub x21, x21, x22
-	and x22, x3, x20
-	sub x21, x21, x22
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	ldr x22, [x8, #0]
-	umulh x21, x27, x22
-	mul x22, x27, x22
-	adds x22, x22, x30
-	adc x30, x21, x28
-	adds x24, x24, x22
-	adc x25, x25, x28
-	cbz x14, 256f
-257:
-	ldr x2, [x16, #8]
-	ldr x3, [x17, #8]
-	mul x1, x4, x2
-	mul x22, x5, x3
-	adds x1, x1, x22
-	umulh x21, x4, x2
-	umulh x22, x5, x3
-	adc x21, x21, x22
-	and x22, x2, x9
-	sub x21, x21, x22
-	and x22, x3, x10
-	sub x21, x21, x22
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	ldr x22, [x8, #8]
-	umulh x21, x26, x22
-	mul x22, x26, x22
-	adds x22, x22, x23
-	adc x23, x21, x28
-	adds x1, x1, x22
-	adc x13, x13, x28
-	mul x24, x6, x2
-	mul x22, x7, x3
-	adds x24, x24, x22
-	umulh x21, x6, x2
-	umulh x22, x7, x3
-	adc x21, x21, x22
-	and x22, x2, x19
-	sub x21, x21, x22
-	and x22, x3, x20
-	sub x21, x21, x22
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	ldr x22, [x8, #8]
-	umulh x21, x27, x22
-	mul x22, x27, x22
-	adds x22, x22, x30
-	adc x30, x21, x28
-	adds x24, x24, x22
-	adc x25, x25, x28
-	str x1, [x16, #0]
-	str x24, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	add x8, x8, #8
-	sub x14, x14, #1
-	cbnz x14, 257b
-256:
-	ldr x2, [x16, #8]
-	ldr x3, [x17, #8]
-	mul x1, x4, x2
-	mul x22, x5, x3
-	adds x1, x1, x22
-	umulh x21, x4, x2
-	umulh x22, x5, x3
-	adc x21, x21, x22
-	and x22, x2, x9
-	sub x21, x21, x22
-	and x22, x3, x10
-	sub x21, x21, x22
-	lsr x22, x13, #63
-	sub x22, x22, #1
-	adds x1, x1, x13
-	sbc x13, x21, x22
-	adds x1, x1, x23
-	adc x13, x13, x28
-	str x1, [x16, #0]
-	mul x24, x6, x2
-	mul x22, x7, x3
-	adds x24, x24, x22
-	umulh x21, x6, x2
-	umulh x22, x7, x3
-	adc x21, x21, x22
-	and x22, x2, x19
-	sub x21, x21, x22
-	and x22, x3, x20
-	sub x21, x21, x22
-	lsr x22, x25, #63
-	sub x22, x22, #1
-	adds x24, x24, x25
-	sbc x25, x21, x22
-	adds x24, x24, x30
-	adc x25, x25, x28
-	str x24, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x4
-	and x23, x23, x5
-	sub x13, x13, x22
-	sub x13, x13, x23
-	lsr x22, x2, #63
-	lsr x23, x3, #63
-	movz x21, #0, lsl #0
-	sub x22, x21, x22
-	sub x23, x21, x23
-	and x22, x22, x6
-	and x23, x23, x7
-	sub x25, x25, x22
-	sub x25, x25, x23
-	str x13, [x16, #0]
-	str x25, [x17, #0]
-	umov x30, v25.d[0]
-	umov x19, v20.d[0]
-	umov x20, v20.d[1]
-	umov x21, v21.d[0]
-	umov x22, v21.d[1]
-	umov x23, v22.d[0]
-	umov x24, v22.d[1]
-	umov x25, v23.d[0]
-	umov x26, v23.d[1]
-	umov x27, v24.d[0]
-	umov x28, v24.d[1]
-	cbnz x15, 254b
+	mov v31.d[1], x30
+	bl {vg_rsa_inverse_batches}
+	umov x30, v31.d[1]
+	movi v31.2d, #0
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -5101,14 +2307,14 @@ vg_rsa_crt_values:
 	add x14, x12, #1
 	movz x7, #0, lsl #0
 	adds x3, x15, x15
-258:
+244:
 	ldr x3, [x16, #0]
 	eor x3, x3, x15
 	adcs x3, x3, x7
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 258b
+	cbnz x14, 244b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -5119,14 +2325,14 @@ vg_rsa_crt_values:
 	add x14, x12, #1
 	movz x7, #0, lsl #0
 	adds x3, x15, x15
-259:
+245:
 	ldr x3, [x16, #0]
 	eor x3, x3, x15
 	adcs x3, x3, x7
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 259b
+	cbnz x14, 245b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -5159,7 +2365,7 @@ vg_rsa_crt_values:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-260:
+246:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -5169,7 +2375,7 @@ vg_rsa_crt_values:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 260b
+	cbnz x14, 246b
 	ldr x3, [x5, #0]
 	adc x3, x3, x7
 	str x3, [x5, #0]
@@ -5205,7 +2411,7 @@ vg_rsa_crt_values:
 	add x5, x5, x11
 	add x5, x5, x0
 	add x5, x5, #256
-261:
+247:
 	ldr x3, [x10, #0]
 	and x3, x3, x15
 	ldr x4, [x8, #0]
@@ -5215,7 +2421,7 @@ vg_rsa_crt_values:
 	add x8, x8, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 261b
+	cbnz x14, 247b
 	ldr x3, [x5, #0]
 	adc x3, x3, x7
 	str x3, [x5, #0]
@@ -5248,7 +2454,7 @@ vg_rsa_crt_values:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-262:
+248:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -5257,12 +2463,12 @@ vg_rsa_crt_values:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 262b
+	cbnz x14, 248b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-263:
+249:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -5271,7 +2477,7 @@ vg_rsa_crt_values:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 263b
+	cbnz x14, 249b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -5311,11 +2517,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-264:
+250:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 264b
+	cbnz x14, 250b
 	add x12, x3, #0
 	add x8, x11, #0
 	add x8, x8, x8
@@ -5334,11 +2540,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-265:
+251:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 265b
+	cbnz x14, 251b
 	add x12, x3, #0
 231:
 	ldr x12, [x0, #48]
@@ -5353,11 +2559,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-266:
+252:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 266b
+	cbnz x14, 252b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -5385,7 +2591,7 @@ vg_rsa_crt_values:
 	add x17, x17, x11
 	add x17, x17, x0
 	add x17, x17, #256
-267:
+253:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -5393,7 +2599,7 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 267b
+	cbnz x14, 253b
 	movz x7, #0, lsl #0
 	movz x4, #1, lsl #0
 	subs x3, x9, x4
@@ -5418,9 +2624,9 @@ vg_rsa_crt_values:
 	movz x3, #1, lsl #0
 	eor x16, x16, x3
 	orr x9, x9, x16
-	cbz x9, 268f
-	b 269f
-268:
+	cbz x9, 254f
+	b 255f
+254:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	lsr x5, x12, #1
@@ -5431,7 +2637,7 @@ vg_rsa_crt_values:
 	movz x3, #63, lsl #0
 	and x15, x6, x3
 	add x15, x15, #1
-270:
+256:
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -5443,16 +2649,16 @@ vg_rsa_crt_values:
 	add x14, x5, #1
 	movz x7, #0, lsl #0
 	adds x3, x7, x7
-271:
+257:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 271b
+	cbnz x14, 257b
 	sub x15, x15, #1
-	cbnz x15, 270b
+	cbnz x15, 256b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -5465,11 +2671,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-272:
+258:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 272b
+	cbnz x14, 258b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	lsr x5, x12, #1
@@ -5498,13 +2704,13 @@ vg_rsa_crt_values:
 	add x17, x17, x3
 	add x12, x5, #1
 	add x14, x12, #0
-273:
+259:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 273b
+	cbnz x14, 259b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -5517,11 +2723,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-274:
+260:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 274b
+	cbnz x14, 260b
 	add x16, x11, #0
 	add x16, x16, x0
 	add x16, x16, #256
@@ -5546,13 +2752,13 @@ vg_rsa_crt_values:
 	add x9, x6, #8
 	add x17, x9, #0
 	add x14, x12, #0
-275:
+261:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 275b
+	cbnz x14, 261b
 	lsl x13, x12, #3
 	sub x13, x13, #8
 	add x13, x9, x13
@@ -5570,7 +2776,7 @@ vg_rsa_crt_values:
 	movz x10, #0, lsl #0
 	movz x4, #1, lsl #0
 	movz x13, #64, lsl #0
-276:
+262:
 	lsr x3, x2, #63
 	lsl x2, x2, #1
 	orr x2, x2, x4
@@ -5582,7 +2788,7 @@ vg_rsa_crt_values:
 	add x10, x10, x10
 	add x10, x10, x16
 	sub x13, x13, #1
-	cbnz x13, 276b
+	cbnz x13, 262b
 	str x10, [x6, #0]
 	add x16, x11, #0
 	add x16, x16, x16
@@ -5602,13 +2808,13 @@ vg_rsa_crt_values:
 	add x17, x17, #256
 	sub x12, x12, #1
 	add x14, x12, #0
-277:
+263:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 277b
+	cbnz x14, 263b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -5618,7 +2824,7 @@ vg_rsa_crt_values:
 	add x16, x16, #256
 	add x11, x16, #0
 	add x12, x12, #1
-278:
+264:
 	lsl x16, x12, #5
 	add x16, x16, #24
 	add x16, x11, x16
@@ -5689,7 +2895,7 @@ vg_rsa_crt_values:
 	sub x15, x15, #1
 	eor x13, x10, x15
 	adds x3, x7, x7
-279:
+265:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -5703,7 +2909,7 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 279b
+	cbnz x14, 265b
 	adc x4, x13, x2
 	eor x4, x4, x15
 	str x4, [x16, #0]
@@ -5716,7 +2922,7 @@ vg_rsa_crt_values:
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-280:
+266:
 	ldr x4, [x17, #0]
 	and x4, x4, x15
 	ldr x3, [x16, #0]
@@ -5725,13 +2931,13 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 280b
+	cbnz x14, 266b
 	ldr x3, [x16, #0]
 	adc x3, x3, x7
 	str x3, [x16, #0]
 	sub x8, x8, #1
-	cbnz x8, 278b
-269:
+	cbnz x8, 264b
+255:
 	ldr x13, [x0, #144]
 	ldr x14, [x0, #168]
 	ldr x15, [x0, #184]
@@ -5748,7 +2954,7 @@ vg_rsa_crt_values:
 	movz x3, #1, lsl #0
 	eor x16, x16, x3
 	orr x9, x9, x16
-	cbz x9, 281f
+	cbz x9, 267f
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -5761,11 +2967,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-283:
+269:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 283b
+	cbnz x14, 269b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -5779,13 +2985,13 @@ vg_rsa_crt_values:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-284:
+270:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 284b
+	cbnz x14, 270b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -5807,11 +3013,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-285:
+271:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 285b
+	cbnz x14, 271b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -5825,13 +3031,13 @@ vg_rsa_crt_values:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-286:
+272:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 286b
+	cbnz x14, 272b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -5842,13 +3048,13 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-287:
+273:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 287b
+	cbnz x14, 273b
 	lsl x6, x12, #6
-288:
+274:
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	adds x3, x7, x7
@@ -5856,26 +3062,26 @@ vg_rsa_crt_values:
 	add x16, x16, x16
 	add x16, x16, x0
 	add x16, x16, #256
-289:
+275:
 	ldr x3, [x16, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 289b
+	cbnz x14, 275b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
 	add x16, x16, x0
 	add x16, x16, #256
 	add x14, x12, #1
-290:
+276:
 	ldr x3, [x16, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 290b
+	cbnz x14, 276b
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	subs x3, x7, x7
@@ -5897,7 +3103,7 @@ vg_rsa_crt_values:
 	add x13, x13, x13
 	add x13, x13, x0
 	add x13, x13, #256
-291:
+277:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -5906,7 +3112,7 @@ vg_rsa_crt_values:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 291b
+	cbnz x14, 277b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	str x3, [x13, #0]
@@ -5926,7 +3132,7 @@ vg_rsa_crt_values:
 	add x14, x12, #1
 	movz x3, #1, lsl #0
 	subs x3, x15, x3
-292:
+278:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	csel x4, x3, x4, hs
@@ -5934,7 +3140,7 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 292b
+	cbnz x14, 278b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x0
@@ -5945,9 +3151,9 @@ vg_rsa_crt_values:
 	orr x3, x3, x4
 	str x3, [x16, #0]
 	sub x6, x6, #1
-	cbnz x6, 288b
-	b 282f
-281:
+	cbnz x6, 274b
+	b 268f
+267:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -5960,11 +3166,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-293:
+279:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 293b
+	cbnz x14, 279b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -5978,13 +3184,13 @@ vg_rsa_crt_values:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-294:
+280:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 294b
+	cbnz x14, 280b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -6006,11 +3212,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-295:
+281:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 295b
+	cbnz x14, 281b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -6024,13 +3230,13 @@ vg_rsa_crt_values:
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
-296:
+282:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 296b
+	cbnz x14, 282b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -6041,11 +3247,11 @@ vg_rsa_crt_values:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-297:
+283:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 297b
+	cbnz x14, 283b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x16
@@ -6067,13 +3273,13 @@ vg_rsa_crt_values:
 	add x9, x6, #8
 	add x17, x9, #0
 	add x14, x12, #0
-298:
+284:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 298b
+	cbnz x14, 284b
 	lsl x13, x12, #3
 	sub x13, x13, #8
 	add x13, x9, x13
@@ -6091,7 +3297,7 @@ vg_rsa_crt_values:
 	movz x10, #0, lsl #0
 	movz x4, #1, lsl #0
 	movz x13, #64, lsl #0
-299:
+285:
 	lsr x3, x2, #63
 	lsl x2, x2, #1
 	orr x2, x2, x4
@@ -6103,7 +3309,7 @@ vg_rsa_crt_values:
 	add x10, x10, x10
 	add x10, x10, x16
 	sub x13, x13, #1
-	cbnz x13, 299b
+	cbnz x13, 285b
 	str x10, [x6, #0]
 	add x16, x11, #0
 	add x16, x16, x16
@@ -6120,13 +3326,13 @@ vg_rsa_crt_values:
 	add x17, x17, #256
 	sub x12, x12, #1
 	add x14, x12, #0
-2100:
+286:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2100b
+	cbnz x14, 286b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -6134,7 +3340,7 @@ vg_rsa_crt_values:
 	add x16, x16, #256
 	add x11, x16, #0
 	add x12, x12, #1
-2101:
+287:
 	lsl x16, x12, #5
 	add x16, x16, #24
 	add x16, x11, x16
@@ -6205,7 +3411,7 @@ vg_rsa_crt_values:
 	sub x15, x15, #1
 	eor x13, x10, x15
 	adds x3, x7, x7
-2102:
+288:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6219,7 +3425,7 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2102b
+	cbnz x14, 288b
 	adc x4, x13, x2
 	eor x4, x4, x15
 	str x4, [x16, #0]
@@ -6232,7 +3438,7 @@ vg_rsa_crt_values:
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-2103:
+289:
 	ldr x4, [x17, #0]
 	and x4, x4, x15
 	ldr x3, [x16, #0]
@@ -6241,19 +3447,275 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2103b
+	cbnz x14, 289b
 	ldr x3, [x16, #0]
 	adc x3, x3, x7
 	str x3, [x16, #0]
 	sub x8, x8, #1
-	cbnz x8, 2101b
-282:
+	cbnz x8, 287b
+268:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
 	add x8, x8, x11
 	add x8, x8, x8
+	add x8, x8, x0
+	add x8, x8, #256
+	movz x7, #0, lsl #0
+	add x16, x8, #0
+	add x14, x12, #2
+290:
+	str x7, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 290b
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	add x17, x11, #0
+	add x17, x17, x17
+	add x17, x17, x11
+	add x17, x17, x17
+	add x17, x17, x0
+	add x17, x17, #256
+	add x14, x12, #0
+291:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 291b
+	ldr x13, [x0, #144]
+	ldr x14, [x0, #168]
+	ldr x15, [x0, #184]
+	ldr x16, [x0, #136]
+	ldrb w16, [x16, #0]
+	movz x3, #15, lsl #0
+	and x9, x13, x3
+	add x4, x14, x14
+	eor x4, x4, x13
+	orr x9, x9, x4
+	eor x4, x14, x15
+	orr x9, x9, x4
+	lsr x16, x16, #7
+	movz x3, #1, lsl #0
+	eor x16, x16, x3
+	orr x9, x9, x16
+	cbz x9, 292f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
+	add x8, x8, x0
+	add x8, x8, #256
+	movz x7, #0, lsl #0
+	add x16, x8, #0
+	add x14, x12, #2
+294:
+	str x7, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 294b
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	add x17, x11, #0
+	add x17, x17, x17
+	add x17, x17, x17
+	add x17, x17, x17
+	add x17, x17, x11
+	add x17, x17, x0
+	add x17, x17, #256
+	add x14, x12, #0
+295:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 295b
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x3, [x16, #0]
+	sub x3, x3, #1
+	str x3, [x16, #0]
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x0
+	add x8, x8, #256
+	movz x7, #0, lsl #0
+	add x16, x8, #0
+	add x14, x12, #2
+296:
+	str x7, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 296b
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	add x17, x11, #0
+	add x17, x17, x17
+	add x17, x17, x0
+	add x17, x17, #256
+	add x14, x12, #0
+297:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 297b
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x11
+	add x8, x8, x0
+	add x8, x8, #256
+	movz x7, #0, lsl #0
+	add x16, x8, #0
+	add x14, x12, #2
+298:
+	str x7, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 298b
+	lsl x6, x12, #6
+299:
+	movz x7, #0, lsl #0
+	add x14, x12, #0
+	adds x3, x7, x7
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+2100:
+	ldr x3, [x16, #0]
+	adcs x3, x3, x3
+	str x3, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 2100b
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	add x14, x12, #1
+2101:
+	ldr x3, [x16, #0]
+	adcs x3, x3, x3
+	str x3, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 2101b
+	movz x7, #0, lsl #0
+	add x14, x12, #0
+	subs x3, x7, x7
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	add x17, x11, #0
+	add x17, x17, x17
+	add x17, x17, x17
+	add x17, x17, x17
+	add x17, x17, x11
+	add x17, x17, x0
+	add x17, x17, #256
+	add x13, x11, #0
+	add x13, x13, x13
+	add x13, x13, x13
+	add x13, x13, x13
+	add x13, x13, x0
+	add x13, x13, #256
+2102:
+	ldr x3, [x16, #0]
+	ldr x4, [x17, #0]
+	sbcs x3, x3, x4
+	str x3, [x13, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	add x13, x13, #8
+	sub x14, x14, #1
+	cbnz x14, 2102b
+	ldr x3, [x16, #0]
+	sbcs x3, x3, x7
+	str x3, [x13, #0]
+	sub x4, x7, #1
+	csel x15, x4, x7, hs
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	add x17, x11, #0
+	add x17, x17, x17
+	add x17, x17, x11
+	add x17, x17, x0
+	add x17, x17, #256
+	add x14, x12, #1
+	movz x3, #1, lsl #0
+	subs x3, x15, x3
+2103:
+	ldr x3, [x16, #0]
+	ldr x4, [x17, #0]
+	csel x4, x3, x4, hs
+	str x4, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 2103b
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x3, [x16, #0]
+	movz x4, #1, lsl #0
+	and x4, x4, x15
+	orr x3, x3, x4
+	str x3, [x16, #0]
+	sub x6, x6, #1
+	cbnz x6, 299b
+	b 293f
+292:
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x8
+	add x8, x8, x11
 	add x8, x8, x0
 	add x8, x8, #256
 	movz x7, #0, lsl #0
@@ -6268,13 +3730,14 @@ vg_rsa_crt_values:
 	ldr x11, [x0, #224]
 	add x16, x11, #0
 	add x16, x16, x16
-	add x16, x16, x11
+	add x16, x16, x16
 	add x16, x16, x0
 	add x16, x16, #256
 	add x17, x11, #0
 	add x17, x17, x17
-	add x17, x17, x11
 	add x17, x17, x17
+	add x17, x17, x17
+	add x17, x17, x11
 	add x17, x17, x0
 	add x17, x17, #256
 	add x14, x12, #0
@@ -6285,28 +3748,55 @@ vg_rsa_crt_values:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 2105b
-	ldr x13, [x0, #144]
-	ldr x14, [x0, #168]
-	ldr x15, [x0, #184]
-	ldr x16, [x0, #136]
-	ldrb w16, [x16, #0]
-	movz x3, #15, lsl #0
-	and x9, x13, x3
-	add x4, x14, x14
-	eor x4, x4, x13
-	orr x9, x9, x4
-	eor x4, x14, x15
-	orr x9, x9, x4
-	lsr x16, x16, #7
-	movz x3, #1, lsl #0
-	eor x16, x16, x3
-	orr x9, x9, x16
-	cbz x9, 2106f
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	ldr x3, [x16, #0]
+	sub x3, x3, #1
+	str x3, [x16, #0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
 	add x8, x8, x8
-	add x8, x8, x8
+	add x8, x8, x0
+	add x8, x8, #256
+	movz x7, #0, lsl #0
+	add x16, x8, #0
+	add x14, x12, #2
+2106:
+	str x7, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 2106b
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x16, x11, #0
+	add x16, x16, x16
+	add x16, x16, x16
+	add x16, x16, x11
+	add x16, x16, x0
+	add x16, x16, #256
+	add x17, x11, #0
+	add x17, x17, x17
+	add x17, x17, x0
+	add x17, x17, #256
+	add x14, x12, #0
+2107:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 2107b
+	ldr x12, [x0, #48]
+	ldr x11, [x0, #224]
+	add x8, x11, #0
 	add x8, x8, x8
 	add x8, x8, x11
 	add x8, x8, x0
@@ -6319,290 +3809,6 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	sub x14, x14, #1
 	cbnz x14, 2108b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
-	add x17, x17, #256
-	add x14, x12, #0
-2109:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2109b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x3, [x16, #0]
-	sub x3, x3, #1
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2110:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2110b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
-	add x14, x12, #0
-2111:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2111b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2112:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2112b
-	lsl x6, x12, #6
-2113:
-	movz x7, #0, lsl #0
-	add x14, x12, #0
-	adds x3, x7, x7
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-2114:
-	ldr x3, [x16, #0]
-	adcs x3, x3, x3
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2114b
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x14, x12, #1
-2115:
-	ldr x3, [x16, #0]
-	adcs x3, x3, x3
-	str x3, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2115b
-	movz x7, #0, lsl #0
-	add x14, x12, #0
-	subs x3, x7, x7
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
-	add x17, x17, #256
-	add x13, x11, #0
-	add x13, x13, x13
-	add x13, x13, x13
-	add x13, x13, x13
-	add x13, x13, x0
-	add x13, x13, #256
-2116:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	sbcs x3, x3, x4
-	str x3, [x13, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	add x13, x13, #8
-	sub x14, x14, #1
-	cbnz x14, 2116b
-	ldr x3, [x16, #0]
-	sbcs x3, x3, x7
-	str x3, [x13, #0]
-	sub x4, x7, #1
-	csel x15, x4, x7, hs
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
-	add x17, x17, #256
-	add x14, x12, #1
-	movz x3, #1, lsl #0
-	subs x3, x15, x3
-2117:
-	ldr x3, [x16, #0]
-	ldr x4, [x17, #0]
-	csel x4, x3, x4, hs
-	str x4, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2117b
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x3, [x16, #0]
-	movz x4, #1, lsl #0
-	and x4, x4, x15
-	orr x3, x3, x4
-	str x3, [x16, #0]
-	sub x6, x6, #1
-	cbnz x6, 2113b
-	b 2107f
-2106:
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2118:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2118b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x17
-	add x17, x17, x11
-	add x17, x17, x0
-	add x17, x17, #256
-	add x14, x12, #0
-2119:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2119b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	ldr x3, [x16, #0]
-	sub x3, x3, #1
-	str x3, [x16, #0]
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2120:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2120b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x16, x11, #0
-	add x16, x16, x16
-	add x16, x16, x16
-	add x16, x16, x11
-	add x16, x16, x0
-	add x16, x16, #256
-	add x17, x11, #0
-	add x17, x17, x17
-	add x17, x17, x0
-	add x17, x17, #256
-	add x14, x12, #0
-2121:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2121b
-	ldr x12, [x0, #48]
-	ldr x11, [x0, #224]
-	add x8, x11, #0
-	add x8, x8, x8
-	add x8, x8, x11
-	add x8, x8, x0
-	add x8, x8, #256
-	movz x7, #0, lsl #0
-	add x16, x8, #0
-	add x14, x12, #2
-2122:
-	str x7, [x16, #0]
-	add x16, x16, #8
-	sub x14, x14, #1
-	cbnz x14, 2122b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x16
@@ -6624,13 +3830,13 @@ vg_rsa_crt_values:
 	add x9, x6, #8
 	add x17, x9, #0
 	add x14, x12, #0
-2123:
+2109:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2123b
+	cbnz x14, 2109b
 	lsl x13, x12, #3
 	sub x13, x13, #8
 	add x13, x9, x13
@@ -6648,7 +3854,7 @@ vg_rsa_crt_values:
 	movz x10, #0, lsl #0
 	movz x4, #1, lsl #0
 	movz x13, #64, lsl #0
-2124:
+2110:
 	lsr x3, x2, #63
 	lsl x2, x2, #1
 	orr x2, x2, x4
@@ -6660,7 +3866,7 @@ vg_rsa_crt_values:
 	add x10, x10, x10
 	add x10, x10, x16
 	sub x13, x13, #1
-	cbnz x13, 2124b
+	cbnz x13, 2110b
 	str x10, [x6, #0]
 	add x16, x11, #0
 	add x16, x16, x16
@@ -6677,13 +3883,13 @@ vg_rsa_crt_values:
 	add x17, x17, #256
 	sub x12, x12, #1
 	add x14, x12, #0
-2125:
+2111:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2125b
+	cbnz x14, 2111b
 	add x16, x11, #0
 	add x16, x16, x16
 	add x16, x16, x11
@@ -6691,7 +3897,7 @@ vg_rsa_crt_values:
 	add x16, x16, #256
 	add x11, x16, #0
 	add x12, x12, #1
-2126:
+2112:
 	lsl x16, x12, #5
 	add x16, x16, #24
 	add x16, x11, x16
@@ -6762,7 +3968,7 @@ vg_rsa_crt_values:
 	sub x15, x15, #1
 	eor x13, x10, x15
 	adds x3, x7, x7
-2127:
+2113:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6776,7 +3982,7 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2127b
+	cbnz x14, 2113b
 	adc x4, x13, x2
 	eor x4, x4, x15
 	str x4, [x16, #0]
@@ -6789,7 +3995,7 @@ vg_rsa_crt_values:
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-2128:
+2114:
 	ldr x4, [x17, #0]
 	and x4, x4, x15
 	ldr x3, [x16, #0]
@@ -6798,13 +4004,13 @@ vg_rsa_crt_values:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2128b
+	cbnz x14, 2114b
 	ldr x3, [x16, #0]
 	adc x3, x3, x7
 	str x3, [x16, #0]
 	sub x8, x8, #1
-	cbnz x8, 2126b
-2107:
+	cbnz x8, 2112b
+293:
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -6820,21 +4026,21 @@ vg_rsa_crt_values:
 	ldr x15, [x0, #176]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2129:
+2115:
 	and x5, x2, x6
-	cbz x5, 2130f
-	b 2131f
-2130:
+	cbz x5, 2116f
+	b 2117f
+2116:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2131:
+2117:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2129b
+	cbnz x9, 2115b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -6849,21 +4055,21 @@ vg_rsa_crt_values:
 	ldr x15, [x0, #176]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2132:
+2118:
 	and x5, x2, x6
-	cbz x5, 2133f
-	b 2134f
-2133:
+	cbz x5, 2119f
+	b 2120f
+2119:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2134:
+2120:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2132b
+	cbnz x9, 2118b
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x8, x11, #0
@@ -6877,21 +4083,21 @@ vg_rsa_crt_values:
 	ldr x15, [x0, #176]
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2135:
+2121:
 	and x5, x2, x6
-	cbz x5, 2136f
-	b 2137f
-2136:
+	cbz x5, 2122f
+	b 2123f
+2122:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2137:
+2123:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2135b
+	cbnz x9, 2121b
 	ldr x3, [x0, #176]
 	movz x4, #1, lsl #0
 	and x0, x3, x4
@@ -6900,27 +4106,27 @@ vg_rsa_crt_values:
 	ldr x1, [x0, #128]
 	ldr x2, [x0, #168]
 	movz x3, #0, lsl #0
-2138:
+2124:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2138b
+	cbnz x2, 2124b
 	ldr x1, [x0, #152]
 	ldr x2, [x0, #184]
 	movz x3, #0, lsl #0
-2139:
+2125:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2139b
+	cbnz x2, 2125b
 	ldr x1, [x0, #160]
 	ldr x2, [x0, #168]
 	movz x3, #0, lsl #0
-2140:
+2126:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2140b
+	cbnz x2, 2126b
 	movz x0, #0, lsl #0
 21:
 	movz x1, #0, lsl #0
@@ -6951,6 +4157,7 @@ vg_rsa_crt_values:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	ret
@@ -9554,927 +6761,7 @@ vg_rsa_recover_primes_det:
 	umov x1, v18.d[0]
 	lsl x14, x11, #32
 	add x14, x14, x12
-	movz x13, #0, lsl #0
-	sub x1, x13, x1
-	sub x1, x1, #1
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	orr x4, x8, x8
-	orr x5, x11, x11
-	orr x6, x10, x10
-	orr x7, x9, x9
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x10, x4
-	madd x6, x9, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x10, x5
-	madd x7, x9, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x10, x10, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x9, x10, #47
-	sub x9, x9, x17
-	lsl x10, x10, #17
-	lsr x10, x10, #48
-	sub x10, x10, x17
-	mul x13, x2, x8
-	madd x13, x3, x11, x13
-	mul x16, x2, x10
-	madd x16, x3, x9, x16
-	lsr x2, x13, #15
-	lsr x3, x16, #15
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x10, x4
-	madd x6, x9, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x10, x5
-	madd x7, x9, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #32767, lsl #0
-	and x8, x2, x13
-	and x9, x3, x13
-	movz x16, #32768, lsl #16
-	add x8, x8, x16
-	movz x16, #32768, lsl #32
-	add x9, x9, x16
-	movz x12, #1, lsl #0
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x10, x9, x8
-	sub x11, x9, x8
-	tst x9, x12
-	csel x10, x10, x9, ne
-	ccmp x1, #0, #0, ne
-	csel x10, x11, x10, mi
-	add x16, x9, x9
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	add x9, x10, x8
-	sub x11, x10, x8
-	tst x10, x12
-	csel x9, x9, x10, ne
-	ccmp x1, #0, #0, ne
-	csel x9, x11, x9, mi
-	add x16, x10, x10
-	add x8, x8, x8
-	csel x8, x16, x8, mi
-	add x13, x1, #4
-	sub x1, x1, #2
-	csneg x1, x1, x13, pl
-	add x12, x12, x12
-	movz x13, #16384, lsl #16
-	movk x13, #8192, lsl #32
-	movk x13, #8192, lsl #48
-	movz x17, #16384, lsl #0
-	add x8, x8, x13
-	add x9, x9, x13
-	lsr x11, x8, #47
-	sub x11, x11, x17
-	lsl x8, x8, #17
-	lsr x8, x8, #48
-	sub x8, x8, x17
-	lsr x10, x9, #47
-	sub x10, x10, x17
-	lsl x9, x9, #17
-	lsr x9, x9, #48
-	sub x9, x9, x17
-	mul x13, x8, x4
-	madd x13, x11, x6, x13
-	mul x16, x9, x4
-	madd x6, x10, x6, x16
-	mul x17, x8, x5
-	madd x17, x11, x7, x17
-	mul x16, x9, x5
-	madd x7, x10, x7, x16
-	orr x4, x13, x13
-	orr x5, x17, x17
-	movz x13, #0, lsl #0
-	sub x1, x13, x1
-	sub x1, x1, #1
+	bl {vg_divsteps59}
 	mov v18.d[0], x1
 	mov v16.d[0], x4
 	mov v16.d[1], x5

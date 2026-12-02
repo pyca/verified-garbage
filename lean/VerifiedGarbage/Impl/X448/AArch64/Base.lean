@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Mont.AArch64
 public import VerifiedGarbage.Impl.X448.AArch64.Field56
 public import VerifiedGarbage.Impl.X448.BaseTable
 
@@ -104,17 +105,12 @@ def addAffine (x1 y1 z1 x2 y2 : Nat) : List Instr :=
 
 /-! ## Constants -/
 
-/-- `d := v`, from immediates. -/
-def const64 (d : Reg) (v : BitVec 64) : List Instr :=
-  [.movz .x d (v.extractLsb' 0 16) 0, .movk .x d (v.extractLsb' 16 16) 1,
-   .movk .x d (v.extractLsb' 32 16) 2, .movk .x d (v.extractLsb' 48 16) 3]
-
 /-- Limb `w` of a field element, in radix `2⁵⁶`. -/
 def limb (v : Spec.X448.Fe) (w : Nat) : BitVec 64 := BitVec.ofNat 64 ((v.val >>> (56 * w)) % 2 ^ 56)
 
 /-- The slot at `o` := `v`. -/
 def constSlot (o : Nat) (v : Spec.X448.Fe) : List Instr :=
-  (List.range 8).flatMap fun w => const64 .x4 (limb v w) ++ [st .x4 (o + 8 * w)]
+  (List.range 8).flatMap fun w => Mont.AArch64.const64 .x4 (limb v w) ++ [st .x4 (o + 8 * w)]
 
 /-! ## Digits and selection -/
 
@@ -212,11 +208,11 @@ def stepR : Prog isa :=
     [.addImm .x .x19 .x19 1, .sub .x .x9 .x19 .x30])
 
 /-- Save the registers, keep the output pointer in `x20`, set `x12` to `2²⁸ - 1` and every slot to
-zero. -/
-def entry : List Instr :=
-  [.addImm .x .x3 .x2 0, .movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1,
-    st .x19 0, st .x20 8, .addImm .x .x20 .x0 0] ++ save ++ Fast.vsave ++ [.movz .x .x4 0 0] ++
-    (List.range 352).map (fun i => st .x4 (slot 0 + 8 * i))
+zero (44 passes of `zeroPass`, from `x5`, counted by `x6`). -/
+def entry : Prog isa :=
+  .seq (.block ([.addImm .x .x3 .x2 0, .movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1,
+    st .x19 0, st .x20 8, .addImm .x .x20 .x0 0] ++ save ++ Fast.vsave ++
+    [.movz .x .x5 0 0, .addImm .x .x4 .x3 (slot 0)])) (.loop (.block (zeroPass .x5 .x6)) (.nonzero .x .x6))
 
 /-- Both accumulators at the affine point `g`, and the counter at 0. -/
 def accs (g : Spec.X448.Fe × Spec.X448.Fe) : List Instr :=
@@ -225,7 +221,7 @@ def accs (g : Spec.X448.Fe × Spec.X448.Fe) : List Instr :=
 
 /-- `entry` and the clamped scalar's bits. -/
 def setup : Prog isa :=
-  .seq (.block entry) AArch64.bits
+  .seq entry AArch64.bits
 
 /-- `Y²` to `X2` and `X²` to `Z2`, as the ladder leaves `x₂` and `z₂`, then `Y² / X²`,
 frozen and packed to the output, and the registers restored. -/

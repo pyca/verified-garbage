@@ -544,7 +544,7 @@ bl {vg_p384_mul_mod_p}
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_sqr_mod_p = sym super::ec_p384_compressed::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
+        vg_p384_sqr_mod_p = sym super::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_ecdsa_p384_verify_digits = sym super::ecdsa_p384::vg_ecdsa_p384_verify_digits::vg_ecdsa_p384_verify_digits,
         vg_p384_window_double_rd = sym super::ecdh_p384::vg_p384_window_double_rd::vg_p384_window_double_rd,

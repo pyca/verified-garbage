@@ -74,7 +74,7 @@ def jointDigits : Prog isa :=
   .seq (.block [.addImm .x .x19 .x19 1]) (.loop step (.nonzero .x .x9))
 
 def recodePair : Prog isa :=
-  .seq (recodeBits true) <| .seq (.block copySignatureDigits) <|
+  .seq (recodeBits true) <| .seq copySignatureDigits <|
   .seq (bitsAt .x3 KB 0 BITS) (recodeBits false)
 
 def joint : Prog isa := .seq recodePair jointDigits

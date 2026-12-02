@@ -82,7 +82,7 @@ theorem doubles_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
 theorem callDouble_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     {body : Prog isa} {p o : Pt} {V : List Nat} (name : String) (hn : K.M.n = 9)
     (hb : DblSpec K C base size body p o V)
-    (hv : ∀ i ∈ instrs body, vdstOf i ≠ some .v31) :
+    (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false) :
     DblSpec K C base size (VG.Impl.Weierstrass.AArch64.P521.callDouble name body) p o V := by
   intro E s hi
   have h0 : Reg.x0 ∉ clob K.M.n ++ winSaved K.M.n := by rw [hn]; decide

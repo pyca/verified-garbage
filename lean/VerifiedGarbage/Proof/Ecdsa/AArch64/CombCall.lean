@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
+import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -54,12 +55,14 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.W
 /-- What the comb must leave alone for its function to keep its return
 address where `LrSave` says: `x30` itself (with no call, which would change
 it), a general register the comb may change (`tcombClob`) but writes no
-instruction to, or a SIMD register no instruction writes. -/
+instruction to, or a SIMD register no instruction writes,
+or whose lane 1 none does. -/
 noncomputable def _root_.VG.Impl.Ecdsa.AArch64.LrSave.ok (n : Nat) (comb : Prog isa) : LrSave → Bool
   | .none => comb.noCalls && comb.allInstrs (fun i => !clobbers i .x30)
   | .gpr r => (tcombClob n).contains r && !linkRegs.contains r && r != .x0 &&
       comb.allInstrs (fun i => !clobbers i r)
-  | .vec v => comb.allInstrs (fun i => vdstOf i != some v)
+  | .vec v => comb.allInstrs (fun i => !vclobbers i v)
+  | .lane v => comb.allInstrs (keepsLane v 1)
 
 theorem linkRegs_tcombClob (n : Nat) : ∀ r ∈ linkRegs, r ∈ tcombClob n := by
   intro r hr
@@ -110,6 +113,19 @@ theorem restore_vec_ok (s : State) (v : VReg) :
   apply WP.of_runBlock
   simp only [runBlock_cons, Mont.exec_umov (show 0 < 2 by decide), runStep_some, runBlock_nil,
     Option.some.injEq, exists_eq_left', Nat.mul_zero]
+
+theorem save_lane_ok (s : State) (v : VReg) :
+    WP isa (.block [.vop (.ins .d2 v 1 .x30)]) s fun s₁ =>
+      s₁ = s.setV v (setLane (s.v v) 64 1 (s.gpr .x30)) := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, Mont.exec_ins (show 1 < 2 by decide), runStep_some, runBlock_nil,
+    Option.some.injEq, exists_eq_left']
+
+theorem restore_lane_ok (s : State) (v : VReg) :
+    WP isa (.block [.umov .x .x30 v 1]) s fun s₁ => s₁ = s.write .x .x30 (laneOf s v 1) := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, VG.AArch64.exec_umov (show 1 < 2 by decide), runStep_some, runBlock_nil,
+    Option.some.injEq, exists_eq_left']
 
 /-- The comb's postcondition, from the caller's state `s`, for a state `u`
 with the memory of one that satisfies it from `s₀`, and the registers of `s`
@@ -197,7 +213,7 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
       (fun q hq => RegUpd.gpr_write_of_ne _ _ _ (fun e : q = .x30 => hq (by rw [e]; simp [tcombClob])))
       rfl rfl rfl rfl h⟩
   | vec v =>
-    obtain hk : comb.allInstrs (fun i => vdstOf i != some v) = true := hk
+    obtain hk : comb.allInstrs (fun i => !vclobbers i v) = true := hk
     refine WP.seq (WP.mono (save_vec_ok _ v) fun s₁ e₁ => ?_)
     subst e₁
     obtain hs₁ : Scr (s.callEntry.setV v (setLane (s.callEntry.v v) 64 0 (s.callEntry.gpr .x30))) base size :=
@@ -206,7 +222,7 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
     obtain h₂ : (s₂.v v).extractLsb' 0 64 = s.callEntry.gpr .x30 := by
       rw [Exec.vec (fun i hi => by
         have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hk) i hi
-        exact fun e => by rw [e] at this; simp at this) he, RegUpd.v_setV_self]
+        simpa using this) he, RegUpd.v_setV_self]
       have := Mont.extract_setLane (s.callEntry.v v) (s.callEntry.gpr .x30) (i := 0) (j := 0)
         (by decide) (by decide)
       simpa using this
@@ -214,6 +230,25 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
     subst e₃
     refine ⟨by rw [write_x_self, h₂], combPost_of
       (s₀ := s.callEntry.setV v (setLane (s.callEntry.v v) 64 0 (s.callEntry.gpr .x30)))
+      (fun q hq => by rw [RegUpd.gpr_setV, K₀ q hq])
+      (State.callEntry_rd s) (State.callEntry_wr s) (State.callEntry_sp s) (State.callEntry_mem s)
+      (fun q hq => RegUpd.gpr_write_of_ne _ _ _ (fun e : q = .x30 => hq (by rw [e]; simp [tcombClob])))
+      rfl rfl rfl rfl h⟩
+  | lane v =>
+    obtain hk : comb.allInstrs (keepsLane v 1) = true := hk
+    refine WP.seq (WP.mono (save_lane_ok _ v) fun s₁ e₁ => ?_)
+    subst e₁
+    obtain hs₁ : Scr (s.callEntry.setV v (setLane (s.callEntry.v v) 64 1 (s.callEntry.gpr .x30))) base size :=
+      ⟨by rw [RegUpd.gpr_setV]; exact hs₀.x0, hs₀.wr, hs₀.nowrap, hs₀.enc⟩
+    obtain ⟨t, s₂, he, h⟩ := hcomb hs₁ hm₀ (hf₀.of_same rfl rfl rfl rfl)
+    obtain h₂ : laneOf s₂ v 1 = s.callEntry.gpr .x30 := by
+      rw [Exec.lane (by decide) (fun i hi => List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hk) i hi) he,
+        laneOf, RegUpd.v_setV_self, extract_setLane64 _ _ (by decide) (by decide)]
+      simp only [ite_true]
+    refine WP.seq ⟨t, s₂, he, WP.mono (restore_lane_ok s₂ v) fun s₃ e₃ => ?_⟩
+    subst e₃
+    refine ⟨by rw [write_x_self, h₂], combPost_of
+      (s₀ := s.callEntry.setV v (setLane (s.callEntry.v v) 64 1 (s.callEntry.gpr .x30)))
       (fun q hq => by rw [RegUpd.gpr_setV, K₀ q hq])
       (State.callEntry_rd s) (State.callEntry_wr s) (State.callEntry_sp s) (State.callEntry_mem s)
       (fun q hq => RegUpd.gpr_write_of_ne _ _ _ (fun e : q = .x30 => hq (by rw [e]; simp [tcombClob])))

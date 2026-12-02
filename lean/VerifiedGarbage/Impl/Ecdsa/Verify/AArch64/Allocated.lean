@@ -31,11 +31,6 @@ def mixedAddInline : Prog isa :=
         (.block (Jacobian.infinity K K.D)))
     (VerifyAllocated.program .mixedTail)
 
-/-- The allocated arithmetic uses x30 as data; keep the helper's link in v31. -/
-def pointFn (body : Prog isa) : Prog isa :=
-  .seq (.block [.vop (.ins .d2 .v31 0 .x30)])
-    (.seq body (.block [.umov .x .x30 .v31 0]))
-
 /-- Shared complete mixed addition, including its exceptional-point cases. -/
 def mixedAdd : Prog isa := .call "vg_p256_verify_mixed_add" (pointFn mixedAddInline)
 
@@ -68,8 +63,11 @@ def points : Prog isa :=
 
 def inverseUpdate : List Instr := VerifyAllocatedCode.inverseUpdate
 
-def inverseBatch : Prog isa :=
+def inverseBatchInline : Prog isa :=
   .seq (.block p256.invN.batchStart) (.seq (.block pwords) (.block inverseUpdate))
+
+/-- A batch of divsteps, which the loop and the rare tenth batch share. -/
+def inverseBatch : Prog isa := .call "vg_p256_verify_inv_batch" (pointFn inverseBatchInline)
 
 def inverseNine : InvCfg :=
   let c := 2^45 * (2^256)^3 % p256.C.n

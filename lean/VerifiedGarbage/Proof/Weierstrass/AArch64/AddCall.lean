@@ -18,7 +18,7 @@ the function `name`, whose code is the same formula reading `b` at `bAt`,
 with `x30` kept in `v29` around the call. Either way it does what `rcb3_ok`
 says the inline formula does (`addP_ok`), given what the call needs
 (`AddOk`): `bAt` a slot apart from the formula's, and a callee that writes
-no vector register, keeps the callee-saved registers and has no frames; and
+neither `v29` nor a callee-saved vector register, keeps the callee-saved registers and has no frames; and
 of the state (`AddReady`): `b`, the number at `S.b3`, already at `bAt`. The
 caller puts it there once, and it survives what does not write `bAt` or
 `S.b3` (`AddReady.unch`, `AddFar`).
@@ -96,37 +96,38 @@ theorem Inv.of_mem {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
 /-- What the call of the addition's function needs: `b`'s slot `bAt`
 aligned, apart from the slots `Sl` (`lay`, the slots with `bAt` laid out)
 and from the formula's, at most four words (so that its products are
-inline), and a callee that writes no vector register, keeps the
-callee-saved registers and has no frames. -/
-structure AddCallOk (M : Mod) (size : Nat) (Sl : Nat → Prop) (S : RcbSlots) (p q o : Pt) (bAt : Nat) :
+inline, or calls of a function through registers), and a callee that writes neither `v29` nor a
+callee-saved vector register, keeps the callee-saved registers and has no frames. -/
+structure AddCallOk (M : Mod) (size : Nat) (Sl : Nat → Prop) (S : RcbSlots) (p q o : Pt) (f : AddFn) :
     Prop where
-  lay : Lay M size fun x => Sl x ∨ x = bAt
-  al : bAt % 8 = 0
-  apart : bAt ∉ rcbW S o ++ rcbR S p q
+  lay : Lay M size fun x => Sl x ∨ x = f.bAt
+  al : f.bAt % 8 = 0
+  apart : f.bAt ∉ rcbW S o ++ rcbR S p q
   n4 : M.n ≤ 4
   pres : ∀ r ∈ preserved, r ∉ clob M.n
-  vec : ∀ i ∈ instrs (fprogB M (rcb3 { S with a := bAt, b3 := bAt } p q o)), vdstOf i = none
-  nf : (fprogB M (rcb3 { S with a := bAt, b3 := bAt } p q o)).noFrames = true
+  vec : ∀ i ∈ instrs (f.code M S p q o), vclobbers i .v29 = false
+  presV : (f.code M S p q o).allInstrs keepsV = true
+  nf : (f.code M S p q o).noFrames = true
 
 /-- What a call needs of the state: `b` (the number at `S.b3`) at `bAt`. -/
-def AddReady (base : Addr) (M : Mod) (mem : Mem) (S : RcbSlots) : Option (String × Nat) → Prop
+def AddReady (base : Addr) (M : Mod) (mem : Mem) (S : RcbSlots) : Option AddFn → Prop
   | none => True
-  | some (_, bAt) => wordsVal mem base bAt M.n = wordsVal mem base S.b3 M.n
+  | some f => wordsVal mem base f.bAt M.n = wordsVal mem base S.b3 M.n
 
 /-- What `addP` needs: nothing inline, `AddCallOk` for a call. -/
 def AddOk (M : Mod) (size : Nat) (Sl : Nat → Prop) (S : RcbSlots) (p q o : Pt) :
-    Option (String × Nat) → Prop
+    Option AddFn → Prop
   | none => True
-  | some (_, bAt) => AddCallOk M size Sl S p q o bAt
+  | some f => AddCallOk M size Sl S p q o f
 
 /-- What a frame `W` must keep apart from for a call's `AddReady` to survive
 it: `bAt` and `S.b3`. -/
-def AddFar (M : Mod) (S : RcbSlots) (W : List (Nat × Nat)) : Option (String × Nat) → Prop
+def AddFar (M : Mod) (S : RcbSlots) (W : List (Nat × Nat)) : Option AddFn → Prop
   | none => True
-  | some (_, bAt) => ∀ w ∈ W, (bAt + 8 * M.n ≤ w.1 ∨ w.1 + w.2 ≤ bAt) ∧
+  | some f => ∀ w ∈ W, (f.bAt + 8 * M.n ≤ w.1 ∨ w.1 + w.2 ≤ f.bAt) ∧
       (S.b3 + 8 * M.n ≤ w.1 ∨ w.1 + w.2 ≤ S.b3)
 
-theorem AddFar.mono {M : Mod} {S : RcbSlots} {W W' : List (Nat × Nat)} {pa : Option (String × Nat)}
+theorem AddFar.mono {M : Mod} {S : RcbSlots} {W W' : List (Nat × Nat)} {pa : Option AddFn}
     (h : AddFar M S W pa) (hW : ∀ w ∈ W', w ∈ W) : AddFar M S W' pa :=
   match pa, h with
   | none, _ => trivial
@@ -134,14 +135,16 @@ theorem AddFar.mono {M : Mod} {S : RcbSlots} {W W' : List (Nat × Nat)} {pa : Op
 
 /-- `AddReady` survives a change of memory apart from `bAt` and `S.b3`. -/
 theorem AddReady.unch {M : Mod} {size : Nat} {Sl : Nat → Prop} {S : RcbSlots} {p q o : Pt}
-    {pa : Option (String × Nat)} (hpa : AddOk M size Sl S p q o pa) (hb3 : Sl S.b3) (hn : size ≤ 2 ^ 64)
+    {pa : Option AddFn} (hpa : AddOk M size Sl S p q o pa) (hb3 : Sl S.b3) (hn : size ≤ 2 ^ 64)
     {base : Addr} {mem mem' : Mem} (hr : AddReady base M mem S pa) {W : List (Nat × Nat)}
     (hU : Unch base W mem mem') (hW : AddFar M S W pa) : AddReady base M mem' S pa := by
   match pa, hpa, hr, hW with
   | none, _, _, _ => trivial
-  | some (_, bAt), hc, hr, hW =>
+  | some ⟨_, bAt, _⟩, hc, hr, hW =>
     show wordsVal mem' base bAt M.n = wordsVal mem' base S.b3 M.n
-    obtain h1 := hc.lay.le bAt (Or.inr rfl)
+    have hW : ∀ w ∈ W, (bAt + 8 * M.n ≤ w.1 ∨ w.1 + w.2 ≤ bAt) ∧
+      (S.b3 + 8 * M.n ≤ w.1 ∨ w.1 + w.2 ≤ S.b3) := hW
+    obtain h1 : bAt + 8 * M.n ≤ size := hc.lay.le bAt (Or.inr rfl)
     obtain h2 := hc.lay.le S.b3 (Or.inl hb3)
     rw [hU.wordsVal (fun w hw => (hW w hw).1) (by omega_using [hn, h1]), hU.wordsVal (fun w hw => (hW w hw).2) (by omega_using [hn, h2])]
     exact hr
@@ -151,8 +154,8 @@ theorem Inv.mono_sl {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl Sl' : 
     Inv M base size m Sl' V E s :=
   ⟨h.scr, h.mod, fun x hx => hS x (h.sl x hx), h.lt, h.val⟩
 
-/-- The callee's contract at a call: `rcb3_ok`'s, for `b` at `bAt`, and the
-vector registers kept. -/
+/-- The callee's contract at a call: `rcb3_ok`'s, for `b` at `bAt`, and
+`v29` kept. -/
 def addK (M : Mod) (base : Addr) (size m : Nat) [NeZero m] (Sl : Nat → Prop) (S : RcbSlots) (p q o : Pt)
     (V : List Nat) (E : Nat → Fin m) : Contract isa where
   pre t := Inv M base size m Sl V E t
@@ -160,14 +163,14 @@ def addK (M : Mod) (base : Addr) (size m : Nat) [NeZero m] (Sl : Nat → Prop) (
     Inv M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (rcb3 S p q o) E) t' ∧
     (runOps (rcb3 S p q o) E o.x, runOps (rcb3 S p q o) E o.y, runOps (rcb3 S p q o) E o.z) =
       VG.Proof.Weierstrass.rcbAdd3 (E S.b3) (E p.x) (E p.y) (E p.z) (E q.x) (E q.y) (E q.z) ∧
-    t'.v = t.v
+    t'.v .v29 = t.v .v29
   pub _ _ := True
 
 /-- `o = p + q` by Algorithm 4, inline or by a call: what `rcb3_ok` says. -/
 theorem addP_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
     (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o : Pt}
     (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x) (hLow : Low M (rcbW S o ++ rcbR S p q))
-    {pa : Option (String × Nat)} (hpa : AddOk M size Sl S p q o pa) {V : List Nat} {E : Nat → Fin m}
+    {pa : Option AddFn} (hpa : AddOk M size Sl S p q o pa) {V : List Nat} {E : Nat → Fin m}
     {s : State} (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V)
     (hr : AddReady base M s.mem S pa) :
     WP isa (addP M S p q o pa) s fun s' => ProgKeep M base (rcbW S o) s s' ∧
@@ -176,7 +179,7 @@ theorem addP_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → 
         VG.Proof.Weierstrass.rcbAdd3 (E S.b3) (E p.x) (E p.y) (E p.z) (E q.x) (E q.y) (E q.z) := by
   match pa, hpa, hr with
   | none, _, _ => exact rcb3_ok (share := false) hL hAl hm hA hSl hLow hI hV
-  | some (name, bAt), hc, hr =>
+  | some ⟨name, bAt, mulf⟩, hc, hr =>
   let Sl' := fun x => Sl x ∨ x = bAt
   have hL' : Lay M size Sl' := hc.lay
   obtain hAl' : Aligned M Sl' := ⟨fun x hx => hx.elim (hAl.sl x) (fun h => h ▸ hc.al), hAl.mod, hAl.call⟩
@@ -236,17 +239,15 @@ theorem addP_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → 
     · exact List.mem_cons_of_mem _ (hV x (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)))
   refine WP.seq (WP.callV (k := addK M base size m Sl' { S with a := bAt, b3 := bAt } p q o (bAt :: V) E₂)
     (fun t ht => by
-      obtain ⟨tr, t', he, K, I', v'⟩ := rcb3_ok hL' hAl' hm hp₂ hSl₂ (Low.small hc.n4 _) ht hV₂
-      exact ⟨tr, t', he, ⟨fun r hr => K.gpr r (hc.pres r hr), K.sp, Exec.preservedV he (by
-        rw [Code.allInstrs_eq]
-        exact List.all_eq_true.mpr fun i hi => by unfold keepsV; rw [hc.vec i hi])⟩, K, I', v',
-        funext fun r => Exec.vec (fun i hi e => by rw [hc.vec i hi] at e; cases e) he⟩)
+      obtain ⟨tr, t', he, K, I', v'⟩ := rcb3L_ok (f := mulf) (v := .v31) (l := 0) (by decide) hL' hAl' hm hp₂ hSl₂ (Low.small hc.n4 _) ht hV₂
+      exact ⟨tr, t', he, ⟨fun r hr => K.gpr r (hc.pres r hr), K.sp, Exec.preservedV he hc.presV⟩, K, I', v',
+        Exec.vec hc.vec he⟩)
     (rd := []) (wr := [⟨base, size⟩])
     (hI₁.of_mem ⟨by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs₁.x0], by simp,
       hs.nowrap, hs.enc⟩ (by rw [State.withRegions_mem, State.callEntry_mem]))
     (Covers.right hcov) hcov ?_ hc.nf)
   intro s₄ r₄ w₄ p₄ _ _ _ _ ⟨K, I₄, vals₄, V₄⟩
-  have V₄' : s₄.v = s₁.v := V₄
+  have V₄' : s₄.v .v29 = s₁.v .v29 := V₄
   obtain g₄ : ∀ r, r ∉ clob M.n → r ∉ linkRegs → s₄.gpr r = s₁.gpr r := fun r hr hl => by
     have := K.gpr r hr
     simp only [State.withRegions_gpr] at this
@@ -388,7 +389,7 @@ environment with `r`'s coordinates `c`'s (`rext`). -/
 theorem copyAdd_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
     (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o r c : Pt}
     (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x) (hLow : Low M (rcbW S o ++ rcbR S p q))
-    {pa : Option (String × Nat)} (hpa : AddOk M size Sl S p q o pa) {V : List Nat} {E : Nat → Fin m}
+    {pa : Option AddFn} (hpa : AddOk M size Sl S p q o pa) {V : List Nat} {E : Nat → Fin m}
     {s : State} (hI : Inv M base size m Sl V E s)
     (hrSl : ∀ x ∈ [r.x, r.y, r.z], Sl x) (hcV : ∀ x ∈ [c.x, c.y, c.z], x ∈ V)
     (hrV : ∀ x ∈ [r.x, r.y, r.z], x ∉ V) (hrd : r.x ≠ r.y ∧ r.x ≠ r.z ∧ r.y ≠ r.z)

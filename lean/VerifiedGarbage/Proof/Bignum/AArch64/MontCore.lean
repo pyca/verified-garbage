@@ -236,7 +236,7 @@ baseline `montMul` (`Mont.basic`), or one for other CPU features. -/
 structure Mont where
   mm : Nat → Nat → Nat → Prog isa
   /-- `v28` is free to keep the link register in while code that multiplies is called. -/
-  noV28 : ∀ o a b, (mm o a b).allInstrs (fun i => vdstOf i != some .v28) = true
+  noV28 : ∀ o a b, (mm o a b).allInstrs (fun i => !vclobbers i .v28) = true
   ok : ∀ {t : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}, Good t B Z w minv → slot w 8 ≤ Z → 2 ≤ w →
     w < 2 ^ 31 → ∀ {o a b : Nat}, o < 8 → a < 8 → b < 8 → o ≠ aAcc → o ≠ aTmp → a ≠ aAcc → a ≠ aTmp →
     b ≠ aAcc → b ≠ aTmp → ((word t.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0 →

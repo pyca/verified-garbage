@@ -1399,8 +1399,12 @@ theorem sieve_ct' (first : Bool) (hinit : RelCT isa (Two SV)
   simp only [seqs]
   refine RelCT.seq (two_post hinit (Ψ := fun a s => 0 < sieveN first a ∧ SI first a 0 s)
       fun a s ⟨hw, hT, htab, hc⟩ => ?_)
-    (RelCT.seq (two_loop (Φ := SI first) (Ψ := SIE) (sieveN first) (sieveBody_ct first)
-        fun _ _ _ hk h => sieveIter_ok hk h)
+    (RelCT.seq (two_post (RelCT.of_inlK _ sieveCall_inl sieveCall_okK
+        ((two_loop (Φ := SI first) (Ψ := SIE) (sieveN first) (sieveBody_ct first)
+          fun _ _ _ hk h => sieveIter_ok hk h).mono (fun _ _ h => h) fun _ _ _ => trivial))
+        fun a s ⟨_, hw, hT, h9, h10, h7, h8, htab, hc, h1⟩ =>
+          WP.mono (sieveCall_ok (sieveLoop_ok hw hT htab hc ⟨(sieveWords_le first a.1.w).2, (sieveWords_le first a.1.w).1⟩
+            h9 (by rw [h10, Nat.sub_zero]) h1 h7 h8)) fun _ h => h.1.ws)
       (two_taint [.x0] (pins_ws' (fun a : WsP × Nat => a.1.B) (fun a : WsP × Nat => a.1.Z)
         (fun a : WsP × Nat => a.1.w) fun _ _ h => h) (by taint_decide)))
   refine WP.mono (sieveInit_ok first hw) fun t ⟨⟨h9, h10, h1, h7, h8, hm⟩, k⟩ =>

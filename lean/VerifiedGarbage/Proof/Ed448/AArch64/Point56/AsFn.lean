@@ -195,7 +195,7 @@ then so does `asFn c body`, which keeps every register outside `rs`, or kept, bu
 `x12`, and leaves `ws` in `x3` and the mask in `x12`. -/
 theorem asFn_ok {c : Bool} {body : Prog isa} {rs : List Reg} {s : State} {Q : Mem → Prop}
     (h3 : .x3 ∉ rs) (h12 : .x12 ∉ rs)
-    (hv : body.allInstrs (fun i => (keptRegs c).all fun k => vdstOf i != some k.2.1) = true)
+    (hv : body.allInstrs (fun i => (keptRegs c).all fun k => !vclobbers i k.2.1) = true)
     (hbody : ∀ s₁ : State, s₁.gpr .x3 = s.gpr .x0 → s₁.gpr .x12 = 0x0fffffff →
       (∀ r, r ≠ .x3 → r ≠ .x12 → s₁.gpr r = s.gpr r) → s₁.mem = s.mem → s₁.rd = s.rd →
       s₁.wr = s.wr → WP isa body s₁ fun t =>
@@ -215,7 +215,7 @@ theorem asFn_ok {c : Bool} {body : Prog isa} {rs : List Reg} {s : State} {Q : Me
   refine ⟨tb, t, he, ?_⟩
   have tl : ∀ k ∈ keptRegs c, laneOf t k.2.1 k.2.2 = s.gpr k.1 := fun k hk' => by
     have hk3 : ∀ k ∈ keptRegs c, k.1 ≠ .x3 ∧ k.1 ≠ .x12 := by cases c <;> decide
-    have hv' : ∀ i ∈ instrs body, vdstOf i ≠ some k.2.1 := fun i hi => by
+    have hv' : ∀ i ∈ instrs body, vclobbers i k.2.1 = false := fun i hi => by
       rw [Code.allInstrs_eq] at hv
       have := List.all_eq_true.mp (List.all_eq_true.mp hv i hi) k hk'
       simpa using this

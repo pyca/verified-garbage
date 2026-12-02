@@ -35,7 +35,7 @@ structure LadderKit (c : Cfg) : Prop where
   tmp : MulTmp c
   lay : LadLay c.mulLadder size
   la : LadA c.mulLadder
-  v : c.mulFn.allInstrs (fun i => (vdstOf i != some .v29) && keepsV i) = true
+  v : c.mulFn.allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true
   nf : c.mulFn.noFrames = true
 
 variable {c : Cfg}

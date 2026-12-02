@@ -131,9 +131,9 @@ structure PrepareInput (base:Addr) (S K:Nat) (s:State) : Prop where
   h3 : s.gpr .x3=base
   hw : (⟨base,8192⟩:Region)∈s.wr
   hn : base.toNat+8192≤2^64
-  rpk : ∀ i<57,InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 i) 1
-  rsg : ∀ i<114,InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 i) 1
-  rch : ∀ i<57,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 i) 1
+  rpk : ∀ i<50,InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 i) 8
+  rsg : ∀ i<107,InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 i) 8
+  rch : ∀ i<50,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 i) 8
   fpk : ∀ i<57,8192≤ofs base (s.gpr .x0+BitVec.ofNat 64 i)
   fsg : ∀ i<114,8192≤ofs base (s.gpr .x1+BitVec.ofNat 64 i)
   fch : ∀ i<57,8192≤ofs base (s.gpr .x2+BitVec.ofNat 64 i)
@@ -309,11 +309,11 @@ private theorem prepare_pre {s:State} (h:verifyEquationLocal.pre s) :
   obtain ⟨hr,hw,hpk,hsg,hch,hn,hb⟩:=h
   refine ⟨rfl,by rw [hw];simp,hn,?_,?_,?_,?_,?_,?_,held_baseTable hb ?_,rfl,rfl⟩
   · intro i hi
-    exact ⟨⟨s.gpr .x0,57⟩,by rw [hr];simp,Offset.contains_base _ hi (by omega)⟩
+    exact ⟨⟨s.gpr .x0,57⟩,by rw [hr];simp,Offset.contains_base _ (by omega) (by omega)⟩
   · intro i hi
-    exact ⟨⟨s.gpr .x1,114⟩,by rw [hr];simp,Offset.contains_base _ hi (by omega)⟩
+    exact ⟨⟨s.gpr .x1,114⟩,by rw [hr];simp,Offset.contains_base _ (by omega) (by omega)⟩
   · intro i hi
-    exact ⟨⟨s.gpr .x2,57⟩,by rw [hr];simp,Offset.contains_base _ hi (by omega)⟩
+    exact ⟨⟨s.gpr .x2,57⟩,by rw [hr];simp,Offset.contains_base _ (by omega) (by omega)⟩
   · intro i hi;exact far hpk hi (by decide)
   · intro i hi;exact far hsg hi (by decide)
   · intro i hi;exact far hch hi (by decide)

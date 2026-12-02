@@ -119,11 +119,15 @@ def saved : List (Reg × Nat) :=
   [(.x20, 136), (.x21, 144), (.x22, 152), (.x23, 160), (.x24, 168), (.x25, 176), (.x26, 184),
     (.x27, 192), (.x28, 200), (.x30, 208), (.x19, 128)]
 
+/-- The saved registers but `x19`, in pairs at adjacent places. -/
+def savedPairs : List (Reg × Reg × Nat) :=
+  [(.x20, .x21, 136), (.x22, .x23, 152), (.x24, .x25, 168), (.x26, .x27, 184), (.x28, .x30, 200)]
+
 /-- Saves our caller's registers at `b + 128`. -/
-def save (b : Reg) : List Instr := saved.map fun (r, d) => .str .x r b d
+def save (b : Reg) : List Instr := (savedPairs.map fun (r, q, d) => .stp r q b d) ++ [.str .x .x19 b 128]
 
 /-- Restores them, with `x19` (restored last) holding `W`. -/
-def restore : List Instr := saved.map fun (r, d) => .ldr .x r .x19 d
+def restore : List Instr := (savedPairs.map fun (r, q, d) => .ldp r q .x19 d) ++ [.ldr .x .x19 .x19 128]
 
 /-! ## Loops -/
 

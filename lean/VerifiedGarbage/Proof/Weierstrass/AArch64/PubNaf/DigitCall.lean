@@ -33,7 +33,7 @@ theorem callDigits_wp {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A
     {o s : State} {body : Prog isa} (name : String)
     (h30 : Reg.x30 ∉ nafClob K.M.n)
     (hlinks : ∀ r, r ∉ nafClob K.M.n → r ≠ .x30 → r ∉ linkRegs)
-    (hv : ∀ i ∈ instrs body, vdstOf i ≠ some .v31)
+    (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false)
     (raw : ∀ (g : Reg → BitVec 64) (a : State), a.syms = o.syms →
       JointDoublePost K C base size P {o with gpr := g} a j A →
       WP isa body a (fun t => JointDigitPost K C base size P {o with gpr := g} t j B))

@@ -55,10 +55,14 @@ def RY : Nat := CAN
 
 /-! ## Entry -/
 
+/-- The challenge's 57 bytes, at `x2`, copied to `KB`: seven words and a byte. -/
+def copyK : List Instr :=
+  (List.range 7).flatMap (fun i => [.ldr .x .x4 .x2 (8 * i), .str .x .x4 .x3 (KB + 8 * i)]) ++
+    [.ldrb .x4 .x2 56, .strb .x4 .x3 (KB + 56)]
+
 /-- The challenge's bytes copied to `KB`, and `x21`–`x28` and `v8`–`v15` saved. -/
 def wsave : List Instr :=
-  (List.range 57).flatMap (fun i => [.ldrb .x4 .x2 i, .strb .x4 .x3 (KB + i)]) ++
-    Impl.X448.AArch64.Fast.save ++ Impl.X448.AArch64.Fast.vsave
+  copyK ++ Impl.X448.AArch64.Fast.save ++ Impl.X448.AArch64.Fast.vsave
 
 /-! ## The table of `[n](-A)` -/
 

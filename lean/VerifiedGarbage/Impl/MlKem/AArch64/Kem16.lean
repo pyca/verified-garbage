@@ -84,8 +84,8 @@ def hashedBy (L : KemLay) : Nat → Nat
   | p + 1 => hashedBy L p + min 3 (384 * rowsBy L p / 136 - hashedBy L p)
 
 /-- Pair `p` of the matrix, absorbing the blocks of `ek` it can. -/
-def kgPair (sha3 : Bool) (L : KemLay) (p : Nat) : Prog isa :=
-  Hybrid.pairM sha3 KG.SB KG.SS KG.AH L (kgSrc L) (2 * p) (hashedBy L p)
+def kgPair (sha3 : Bool) (L : KemLay) (p : Nat) (via : Bool := false) : Prog isa :=
+  Hybrid.pairM (via := via) sha3 KG.SB KG.SS KG.AH L (kgSrc L) (2 * p) (hashedBy L p)
     (hashedBy L (p + 1) - hashedBy L p) true
 
 /-- Rows `a` to `b - 1` of `t̂`. -/

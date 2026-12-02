@@ -4,16 +4,21 @@ public import VerifiedGarbage.Impl.Ed25519.AArch64.Word
 public import VerifiedGarbage.Spec.X25519
 
 /-!
-# The shared addition chain for inversion and square-root recovery
+# The shared addition chain for inversion and square-root recovery, and its product and squarings
+
+`vg_gf25519_r64_mul` is the product of two field elements in registers: the words x3, x11, x20,
+x24 and x12–x15, into x4–x7. `vg_gf25519_r64_sqrn` squares the element x12–x15 `x19` times, into
+x4–x7 and x12–x15, without memory between the squarings. They keep nothing for their callers but
+what the field code keeps.
 
 `power250` leaves `z^(2^250 - 1)` and `z^11` in `T1` and `T0`, for `z` in `Z2`:
 the offsets of `vg_gf25519_r64_pow250` (AAPCS64: `ws` in `x0`), which runs it as a
 function (`powFn`), keeping the callee-saved
-registers it writes (`x19`, the squarings' counter, and `x20`–`x24`) in lanes
-of `v16`–`v18`, which are not callee-saved, so that it needs no stack.
+registers it writes (`x19`, the squarings' counter, and `x20`–`x24`) and the return address in
+lanes of `v16`–`v18` and `v0`, which are not callee-saved, so that it needs no stack.
 Decoding's square root (`rootPower`, `z^((p-5)/8)`) calls it (`powCall`, with
 the return address kept in a lane of `v31`, which it does not write) and
-finishes with a few squarings and a product.
+finishes with a few squarings and a product, by calls too (`linked`).
 -/
 
 @[expose] public section
@@ -25,30 +30,50 @@ def Z2 : Nat := 128
 def T0 : Nat := 512
 def T1 : Nat := 544
 def T2 : Nat := 576
-def T3 : Nat := 608
 
-def sqn (o a n : Nat) : Prog isa :=
-  .seq (.block (fieldSqr o a ++ const64 .x19 (BitVec.ofNat 64 (n - 1))))
-    (.loop (.block (fieldSqr o o ++ [.subImm .x .x19 .x19 1])) (.nonzero .x .x19))
+/-- `vg_gf25519_r64_mul`. -/
+def mulFn : Prog isa := .block ([.movz .w .x10 0 0] ++ mulRegs ++ reduceWide)
+
+def mulCall : Prog isa := .call "vg_gf25519_r64_mul" mulFn
+
+/-- One squaring of x12–x15, also in x4–x7, and the count down. -/
+def sqrBody : List Instr :=
+  sqrRegs ++ reduceWide ++
+    [mov .x12 .x4, mov .x13 .x5, mov .x14 .x6, mov .x15 .x7, .subImm .x .x19 .x19 1]
+
+/-- `vg_gf25519_r64_sqrn`. -/
+def sqrnFn : Prog isa := .seq (.block [.movz .w .x10 0 0]) (.loop (.block sqrBody) (.nonzero .x .x19))
+
+def sqrnCall : Prog isa := .call "vg_gf25519_r64_sqrn" sqrnFn
+
+/-- The element at `a` squared `n` times, in x4–x7 and x12–x15. -/
+def sqrTo (a n : Nat) : Prog isa :=
+  .seq (.block (loads a .x12 .x13 .x14 .x15 ++ [.movz .w .x19 (BitVec.ofNat 16 n) 0])) sqrnCall
+
+/-- `[o] := [a]^(2^n)`. -/
+def sqrN (o a n : Nat) : Prog isa := .seq (sqrTo a n) (.block (store4 o))
+
+/-- `[o] := [a] (x12–x15)`. -/
+def mulTo (o a : Nat) : Prog isa :=
+  .seq (.block (loads a .x3 .x11 .x20 .x24)) (.seq mulCall (.block (store4 o)))
+
+/-- `[o] := [a] [b]`. -/
+def mulC (o a b : Nat) : Prog isa := .seq (.block (loads b .x12 .x13 .x14 .x15)) (mulTo o a)
+
+/-- `[o] := [b] [a]^(2^n)`. -/
+def sqrMul (o a n b : Nat) : Prog isa := .seq (sqrTo a n) (mulTo o b)
 
 /-- From z in Z2, leave z^(2^250 - 1) in T1 and z^11 in T0. -/
 def power250 : Prog isa :=
-  .seq (.block (fieldSqr T0 Z2)) <|
-  .seq (.block (fieldSqr T1 T0 ++ fieldSqr T1 T1)) <|
-  .seq (.block (fieldMul T1 Z2 T1 ++ fieldMul T0 T0 T1 ++
-    fieldSqr T2 T0 ++ fieldMul T1 T1 T2)) <|
-  .seq (sqn T2 T1 5) <| .seq (.block (fieldMul T1 T2 T1)) <|
-  .seq (sqn T2 T1 10) <| .seq (.block (fieldMul T2 T2 T1)) <|
-  .seq (sqn T3 T2 20) <| .seq (.block (fieldMul T2 T3 T2)) <|
-  .seq (sqn T2 T2 10) <| .seq (.block (fieldMul T1 T2 T1)) <|
-  .seq (sqn T2 T1 50) <| .seq (.block (fieldMul T2 T2 T1)) <|
-  .seq (sqn T3 T2 100) <| .seq (.block (fieldMul T2 T3 T2)) <|
-  .seq (sqn T2 T2 50) (.block (fieldMul T1 T2 T1))
+  .seq (sqrN T0 Z2 1) <| .seq (sqrMul T1 T0 2 Z2) <| .seq (mulC T0 T0 T1) <|
+  .seq (sqrMul T1 T0 1 T1) <| .seq (sqrMul T1 T1 5 T1) <| .seq (sqrMul T2 T1 10 T1) <|
+  .seq (sqrMul T2 T2 20 T2) <| .seq (sqrMul T1 T2 10 T1) <| .seq (sqrMul T2 T1 50 T1) <|
+  .seq (sqrMul T2 T2 100 T2) (sqrMul T1 T2 50 T1)
 
 /-- Where `vg_gf25519_r64_pow250` keeps the callee-saved registers it writes. -/
 def powKept : List (Reg × VReg × Nat) :=
   [(.x19, .v16, 0), (.x20, .v16, 1), (.x21, .v17, 0), (.x22, .v17, 1), (.x23, .v18, 0),
-    (.x24, .v18, 1)]
+    (.x24, .v18, 1), (.x30, .v0, 0)]
 
 /-- `vg_gf25519_r64_pow250`: `power250`, the registers it writes kept in lanes. -/
 def powFn : Prog isa :=
@@ -60,6 +85,10 @@ def powCall : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <|
     .seq (.call "vg_gf25519_r64_pow250" powFn) (.block [.umov .x .x30 .v31 0])
 
-def rootPower : Prog isa := .seq powCall (.seq (sqn T1 T1 2) (.block (fieldMul T1 T1 Z2)))
+/-- `p`, whose calls change the return address, with it kept in a lane of `v31`. -/
+def linked (p : Prog isa) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) (.seq p (.block [.umov .x .x30 .v31 0]))
+
+def rootPower : Prog isa := .seq powCall (linked (sqrMul T1 T1 2 Z2))
 
 end VG.Impl.Ed25519.AArch64

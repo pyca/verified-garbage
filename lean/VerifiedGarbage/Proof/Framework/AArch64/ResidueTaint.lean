@@ -545,11 +545,11 @@ theorem lstep_sound {τ : RTaint.T} {q : Part} {i : Instr} {s₁ s₂ s₁' s₂
     intro i e₁ e₂
     cases hd : vdstOf i with
     | some d =>
-      exact agreeV_other hq (fun v hv => exec_vec (by rw [hd]; simpa using Ne.symm hv) e₁)
-        (fun v hv => exec_vec (by rw [hd]; simpa using Ne.symm hv) e₂)
+      exact agreeV_other hq (fun v hv => exec_vec (by rw [vclobbers, hd]; simpa using Ne.symm hv) e₁)
+        (fun v hv => exec_vec (by rw [vclobbers, hd]; simpa using Ne.symm hv) e₂)
     | none =>
       intro b v hv
-      rw [exec_vec (by rw [hd]; simp) e₁, exec_vec (by rw [hd]; simp) e₂]
+      rw [exec_vec (vclobbers_of_none hd v) e₁, exec_vec (vclobbers_of_none hd v) e₂]
       exact hq b v hv
   unfold lstep
   cases hi : insD2 i with

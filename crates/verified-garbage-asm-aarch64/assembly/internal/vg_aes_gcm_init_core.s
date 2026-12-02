@@ -7,16 +7,11 @@
 vg_aes_gcm_init_core:
 	sub sp, sp, #2560
 	add x3, sp, #0
-	str x20, [x3, #136]
-	str x21, [x3, #144]
-	str x22, [x3, #152]
-	str x23, [x3, #160]
-	str x24, [x3, #168]
-	str x25, [x3, #176]
-	str x26, [x3, #184]
-	str x27, [x3, #192]
-	str x28, [x3, #200]
-	str x30, [x3, #208]
+	stp x20, x21, [x3, #136]
+	stp x22, x23, [x3, #152]
+	stp x24, x25, [x3, #168]
+	stp x26, x27, [x3, #184]
+	stp x28, x30, [x3, #200]
 	str x19, [x3, #128]
 	add x19, x3, #0
 	add x21, x2, #0
@@ -37,16 +32,11 @@ vg_aes_gcm_init_core:
 	add x5, x19, #512
 	umov x16, v9.d[0]
 	blr x16
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2560
 	ret

@@ -349,7 +349,7 @@ theorem powerBody_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
     he1 he2 (work_source hc hf hk hes)) fun t ⟨hct, hresult, hmt, hft, hkt⟩ =>
       ⟨hct, hresult, hmt, hf.trans hft, (hk.trans hkt).mono (by decide)⟩
 
-theorem power_noV28 (M : Mont) (bp bl sp sl : Nat) : (VG.Impl.Dsa.AArch64.PublicPower.powerBody M.mm bp bl sp sl).allInstrs (fun i => vdstOf i != some .v28) = true := by
+theorem power_noV28 (M : Mont) (bp bl sp sl : Nat) : (VG.Impl.Dsa.AArch64.PublicPower.powerBody M.mm bp bl sp sl).allInstrs (fun i => !vclobbers i .v28) = true := by
   simp only [VG.Impl.Dsa.AArch64.PublicPower.powerBody, VG.Impl.Dsa.AArch64.PublicPower.powerCore, VG.Impl.Dsa.AArch64.PublicPower.encodedPower,
     VG.Impl.Dsa.AArch64.PublicPower.expLoop, VG.Impl.Dsa.AArch64.PublicPower.window, VG.Impl.Dsa.AArch64.PublicPower.applyWindow, Arithmetic.encodePower, VG.Impl.Rsa.AArch64.Crt.tabBuild, Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs,
     VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs', List.all_append, List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,

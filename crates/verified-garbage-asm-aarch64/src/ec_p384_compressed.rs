@@ -335,14 +335,10 @@ bl {vg_p384_sqr_mod_p}
 .inst 0x6f00e41d,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_sqr_mod_p = sym super::ec_p384_compressed::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
+        vg_p384_sqr_mod_p = sym super::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
     )
 }
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_check_point.rs"]
 pub(crate) mod vg_p384_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_sqr_mod_p.rs"]
-pub(crate) mod vg_p384_sqr_mod_p;

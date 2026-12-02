@@ -19,13 +19,15 @@ def secretSeedSlot (r k : Nat) : List Instr :=
  secretSeedCopy k ++
  setB (sc (1408+66*k+64)) (r+k) ++ setB (sc (1408+66*k+65)) 0
 
-def boundedFourSymbol (c : Impl.Sha3.AArch64.Callee) (η : Nat) : String :=
- "vg_mldsa_rej_bounded_poly4_eta"++toString η++c.suffix
+/-- The sampler, one function for every implementation of the permutation: it
+calls the two-state permutation by its address (`Fn.keyGen`). -/
+def boundedFourSymbol (η : Nat) : String :=
+ "vg_mldsa_rej_bounded_poly4_eta"++toString η
 
-def secretGroup (c : Impl.Sha3.AArch64.Callee) (p : Params) (g : Nat) : Prog isa :=
+def secretGroup (c : Impl.Sha3.AArch64.Callee) (p : Params) (g : Nat) (via : Bool := false) : Prog isa :=
  .seq (.block ((List.range 4).flatMap (secretSeedSlot (4*g)))) <|
- .seq (callAt (boundedFourSymbol c p.η)
-   (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η)
+ .seq (callAt (boundedFourSymbol p.η)
+   (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η via)
    [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p (4*g))),(.x2,.ptr (sc (oR4 p)))]) (.block and24)
 
 /-- The unused fourth tail lane duplicates the first tail seed, so its failure
@@ -34,17 +36,17 @@ def secretTailSlot (r k : Nat) : List Instr :=
  secretSeedCopy k ++
  setB (sc (1408+66*k+64)) (r+if k=3 then 0 else k) ++ setB (sc (1408+66*k+65)) 0
 
-def secretTailThree (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
+def secretTailThree (c : Impl.Sha3.AArch64.Callee) (p : Params) (via : Bool := false) : Prog isa :=
  let r:=4*((p.ℓ+p.k)/4)
  .seq (.block ((List.range 4).flatMap (secretTailSlot r))) <|
- .seq (callAt (boundedFourSymbol c p.η)
-   (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η)
+ .seq (callAt (boundedFourSymbol p.η)
+   (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η via)
    [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p r)),(.x2,.ptr (sc (oR4 p)))]) (.block and24)
 
 
 /-- All three standard parameter sets end with either zero or three lanes. -/
-def secretsWith (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
- .seq (seqR (secretGroup c p) 0 ((p.ℓ+p.k)/4))
-   (if (p.ℓ+p.k)%4=3 then secretTailThree c p else .block [])
+def secretsWith (c : Impl.Sha3.AArch64.Callee) (p : Params) (via : Bool := false) : Prog isa :=
+ .seq (seqR (secretGroup c p (via := via)) 0 ((p.ℓ+p.k)/4))
+   (if (p.ℓ+p.k)%4=3 then secretTailThree c p via else .block [])
 
 end VG.Impl.MlDsa.AArch64.KeyGen.Optimized

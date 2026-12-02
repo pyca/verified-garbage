@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.Allocated
+public import VerifiedGarbage.Impl.P256.EcdhTable
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.AllocatedFrame
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 public import VerifiedGarbage.Proof.Mont.AArch64.Words
@@ -20,7 +20,7 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall
 open VG VG.AArch64 VG.AArch64.RegUpd
 open VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps)
-open VG.Impl.Ecdsa.Verify.AArch64.P256Allocated (pointFn)
+open VG.Impl.P256 (pointFn)
 
 /-- Point contracts depend on memory, the scratch pointer, the counter and symbols. -/
 def Stable (P : State → Prop) : Prop :=
@@ -63,7 +63,7 @@ theorem saved_lane (s : State) : laneOf (saved s) .v31 0 = s.gpr .x30 := by
 on x26–x28 or x30, which the outer verifier saves and restores. -/
 theorem call_wp {name : String} {body : Prog isa} {base : Addr} {W : List (Nat × Nat)}
     {P Q : State → Prop} (hp : Stable P) (hq : Stable Q)
-    (hv : ∀ i ∈ instrs body, vdstOf i ≠ some .v31)
+    (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false)
     (hb : ∀ s, P s → WP isa body s fun t => AllocatedFrame allocatedRegs base W s t ∧ Q t)
     {s : State} (hs : P s) :
     WP isa (.call name (pointFn body)) s fun t => AllocatedFrame allocatedRegs base W s t ∧ Q t := by

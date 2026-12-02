@@ -76,8 +76,9 @@ theorem combCorrect (hc : CfgOk c) (hC : Law c.C)
     exact WP.mono (tcomb_ok (publicLookup := false) (tcombLay hc) (combA hc) hC hc.am3 hc.onG
       (tcombVals hc hC hT) hc.p_lt hs hm hf hpa trivial trivial)
       fun s' ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ hw, M, L, R⟩
-  · next name bAt h =>
-    obtain rfl := padd_bAt h
+  · next f h =>
+    obtain ⟨name, bAt, mulf⟩ := f
+    obtain rfl : bAt = c.sl EM := padd_bAt h
     rw [h] at hpa
     have h7 := hc.n10
     have hn := hs.nowrap
@@ -110,10 +111,10 @@ theorem combCorrect (hc : CfgOk c) (hC : Law c.C)
           rw [List.mem_singleton.mp hw]
           exact Or.inr (sl_below_bits c (i := EM) (by decide) 0 t)) (by omega_using [hb, ht, hk])]
         rw [← hbits]; exact hf.bits t ht
-    obtain hr : AddReady base c.combCfg.M s₁.mem c.combCfg.S (some (name, c.sl EM)) := by
+    obtain hr : AddReady base c.combCfg.M s₁.mem c.combCfg.S (some ⟨name, c.sl EM, mulf⟩) := by
       show wordsVal s₁.mem base (c.sl EM) c.n = wordsVal s₁.mem base (c.sl BM) c.n
       rw [e₁, svu BM (by decide) (by decide)]
-    obtain hfar : AddFar c.combCfg.M c.combCfg.S (tcombW c.combCfg) (some (name, c.sl EM)) := by
+    obtain hfar : AddFar c.combCfg.M c.combCfg.S (tcombW c.combCfg) (some ⟨name, c.sl EM, mulf⟩) := by
       intro w hw
       rw [tcombW_eq] at hw
       exact ⟨apart_append (apart_slW (i := EM) (by decide)) (apart_zw (by decide)) w hw,
@@ -334,7 +335,7 @@ theorem stage₄ (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : SignOutp
     refine ⟨by rw [ret, hd]; rfl, ?_⟩
     rw [bytes, hd]; rfl
 
-theorem sign_eq (c : Cfg) : c.sign = .seq (.block (c.setupWith (some E))) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
+theorem sign_eq (c : Cfg) : c.sign = .seq (c.setupP (some E)) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
     (.seq c.combP (.seq c.pPow (.seq c.middle (.seq c.nPow c.scalar))))) :=
   rfl
 

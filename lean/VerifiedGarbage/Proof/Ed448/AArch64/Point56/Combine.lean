@@ -70,7 +70,6 @@ meta import VerifiedGarbage.Proof.X448.AArch64.Carry
 meta import VerifiedGarbage.Proof.X448.AArch64.Copy
 meta import VerifiedGarbage.Proof.X448.AArch64.Setup
 meta import VerifiedGarbage.Proof.X448.AArch64.Finish
-meta import VerifiedGarbage.Proof.X448.AArch64.Initial
 meta import VerifiedGarbage.Proof.X448.AArch64.Iter
 meta import VerifiedGarbage.Proof.X448.AArch64.Step
 meta import VerifiedGarbage.Proof.X448.AArch64.Weak.Iter
@@ -1159,25 +1158,39 @@ theorem prefix_ok {s : State} {base : Addr} (hb : s.gpr .x2 = base) (hw : (⟨ba
         with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact kad.1 _ this
 
-/-- The setup's first block: `prefix`, then `v8`–`v15` saved and every slot zeroed. -/
+/-- `x5 := 0` and `x4` at slot 0. -/
+theorem zeroHead_ok {s : State} {base : Addr} (hb : s.gpr .x3 = base) :
+    WP isa (.block [.movz .x .x5 0 0, .addImm .x .x4 .x3 (slot 0)]) s fun t =>
+      t.gpr .x5 = 0 ∧ t.gpr .x4 = off base (slot 0) ∧ t.mem = s.mem ∧ Keeps [.x4, .x5] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits, slot,
+    Nat.reduceMul, Nat.reduceAdd, Nat.reduceLT, ite_true, ite_false, reduceCtorEq, BitVec.shiftLeft_zero,
+    RegUpd.gpr_write, BitVec.setWidth_eq, hb, Option.some.injEq, exists_eq_left']
+  refine ⟨by trivial, by trivial, rfl, (fun r hr => ?_), rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+
+/-- The setup's first part: `prefix`, then `v8`–`v15` saved and every slot zeroed. -/
 theorem block1_ok {s : State} {base : Addr} (hb : s.gpr .x2 = base) (hw : (⟨base, 8192⟩ : Region) ∈ s.wr)
     (hn : base.toNat + 8192 ≤ 2 ^ 64) :
-    WP isa (.block VG.Impl.X448.AArch64.Base.entry) s fun t =>
+    WP isa VG.Impl.X448.AArch64.Base.entry s fun t =>
       Scr t base ∧ Saved base s.gpr t.mem ∧ t.gpr .x20 = s.gpr .x0 ∧ SavedX base s.gpr t.mem ∧
-      SavedV base s.v t.mem ∧ Keeps [.x3, .x12, .x4, .x20] s t ∧
+      SavedV base s.v t.mem ∧ Keeps [.x3, .x12, .x4, .x5, .x6, .x20] s t ∧
       (∀ i < 352, limbs t.mem base (slot 0) i = 0) ∧ Outside base 0 8192 s.mem t.mem := by
-  simp only [VG.Impl.X448.AArch64.Base.entry, List.append_assoc]
+  unfold VG.Impl.X448.AArch64.Base.entry
+  refine WP.seq ?_
+  simp only [List.append_assoc]
   rw [← List.append_assoc (([.addImm .x .x3 .x2 0, .movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1,
         st .x19 0, st .x20 8, .addImm .x .x20 .x0 0] : List Instr)), WP.block_append_iff]
   refine WP.mono (WP.preservedV (prefix_ok hb hw hn) (by lit_decide)) fun a ⟨⟨ha, sa, oa, xa, ka, outa⟩, va⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (vsave_ok ha) fun b ⟨vb, ob, gb, rb, wb⟩ => ?_
   obtain hsb : Scr b base := ha.of_keeps (rs := []) ⟨fun r _ => congrFun gb r, rb, wb⟩ (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (VG.Proof.X448.AArch64.zeroX4_ok b) fun c ⟨c4, mc, kc⟩ => ?_
+  refine WP.mono (zeroHead_ok hsb.x3) fun c ⟨c5, c4, mc, kc⟩ => ?_
   obtain hsc : Scr c base := hsb.of_keeps kc (by decide)
-  refine WP.mono (VG.Proof.X448.AArch64.fill_ok hsc (o := slot 0) (n := 352) (by decide) (by decide) c4)
-    fun t ⟨tz, tOut, kt⟩ => ?_
+  refine WP.mono (VG.Proof.X448.AArch64.zeroLoop_ok (z := .x5) (c := .x6) (by decide) (by decide) (by decide) (by decide)
+    hsc.x3 hsc.wr c5 c4) fun t ⟨tz', tOut, kt⟩ => ?_
+  obtain tz : ∀ i < 352, limbs t.mem base (slot 0) i = 0 := fun i hi => congrArg BitVec.toNat (tz' i hi)
   obtain hst : Scr t base := hsc.of_keeps kt (by decide)
   obtain m : ∀ {d : Nat}, d + 8 ≤ 64 ∨ 2880 ≤ d → d + 8 ≤ 8192 →
       d + 8 ≤ VG.Impl.X448.AArch64.Fast.VSAVE ∨ VG.Impl.X448.AArch64.Fast.VSAVE + 128 ≤ d →
@@ -1202,8 +1215,8 @@ theorem block1_ok {s : State} {base : Addr} (hb : s.gpr .x2 = base) (hw : (⟨ba
     exact va _ hr
   · refine ⟨fun r hr => ?_, ?_, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      rw [kt.1 _ (by simp), kc.1 _ (by simpa using hr.2.2.1), congrFun gb r,
-        ka.1 _ (by simp [hr.1, hr.2.1, hr.2.2.2])]
+      rw [kt.1 _ (by simp [hr.2.2.1, hr.2.2.2.2.1]), kc.1 _ (by simp [hr.2.2.1, hr.2.2.2.1]), congrFun gb r,
+        ka.1 _ (by simp [hr.1, hr.2.1, hr.2.2.2.2.2])]
     · rw [kt.2.1, kc.2.1, rb, ka.2.1]
     · rw [kt.2.2, kc.2.2, wb, ka.2.2]
   · refine (outa.trans (ob.mono (by simp only [Impl.X448.AArch64.Fast.VSAVE]; omega_arith)

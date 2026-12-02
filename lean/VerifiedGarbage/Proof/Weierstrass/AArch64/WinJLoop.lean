@@ -197,7 +197,7 @@ theorem stepLast_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
     {P : Point C} (hP : onCurve C P = true)
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
     (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) {s₀ : State} (hF : WinFixed K C base s₀ P k)
-    (hk8 : 8 * geom K.J ≤ k) {pa : Option (String × Nat)}
+    (hk8 : 8 * geom K.J ≤ k) {pa : Option AddFn}
     (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
     (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa)
     {s : State} (hI : WinInvJ K C base size k P s₀ s 1)
@@ -317,7 +317,7 @@ theorem windowJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
     (hRC : ∀ r ∈ combClob K.M.n, r ∈ RC) (hx0 : Reg.x0 ∉ RC) {s₀ : State} (hs : Scr s₀ base size)
     (hM : ModOkA K.M size C.p s₀.mem base) (hF₀ : WinFixed K C base s₀ P k) (hk : k < 16 ^ K.J)
     (hk8 : 8 * geom K.J ≤ k) (hJ2 : 2 ≤ K.J) (hb : 16 * winE k K.J 2 + 8 < C.n)
-    {pa : Option (String × Nat)} (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
+    {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
     (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa)
     (hfarI : AddFar K.M K.S IW pa) {dd : Option (Prog isa × Prog isa)} (hD : DblsOk K C base size dd)
     {ma : Option (Prog isa)} (hMa : MaddOk K C base size ma) {sl : Option (List Instr)}

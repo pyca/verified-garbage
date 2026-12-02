@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Word
+public import VerifiedGarbage.Impl.Mont.AArch64
 public import VerifiedGarbage.Spec.X25519
 
 /-! Extended Edwards formulas on the four-word field representation.
@@ -16,10 +17,10 @@ abbrev Slot := Fin 22
 def offset (s : Slot) : Nat := 64 + 32 * s.val
 
 def constWords (v : Spec.X25519.Fe) : List Instr :=
-  const64 .x4 (BitVec.ofNat 64 v.val) ++
-  const64 .x5 (BitVec.ofNat 64 (v.val / 2 ^ 64)) ++
-  const64 .x6 (BitVec.ofNat 64 (v.val / 2 ^ 128)) ++
-  const64 .x7 (BitVec.ofNat 64 (v.val / 2 ^ 192))
+  Mont.AArch64.const64 .x4 (BitVec.ofNat 64 v.val) ++
+  Mont.AArch64.const64 .x5 (BitVec.ofNat 64 (v.val / 2 ^ 64)) ++
+  Mont.AArch64.const64 .x6 (BitVec.ofNat 64 (v.val / 2 ^ 128)) ++
+  Mont.AArch64.const64 .x7 (BitVec.ofNat 64 (v.val / 2 ^ 192))
 
 def constField (o : Slot) (v : Spec.X25519.Fe) : List Instr := constWords v ++ store4 (offset o)
 

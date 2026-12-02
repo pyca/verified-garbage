@@ -743,7 +743,7 @@ def LCache (l : Block) (s : State) : Prop :=
   vBlock (s.v .v0) = lAt l 0 ∧ vBlock (s.v .v1) = lAt l 1 ∧ vBlock (s.v .v2) = lAt l 2
 
 def keepsCache (i : Instr) : Bool :=
-  decide (vdstOf i ≠ some .v0 ∧ vdstOf i ≠ some .v1 ∧ vdstOf i ≠ some .v2)
+  decide (vclobbers i .v0 = false ∧ vclobbers i .v1 = false ∧ vclobbers i .v2 = false)
 
 theorem keepCache {p : Prog isa} {s : State} {Q : State → Prop} {l : Block}
     (h : WP isa p s Q) (hc : p.allInstrs keepsCache = true) (C : LCache l s) :
@@ -832,7 +832,7 @@ theorem PassInv.of_temp {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr} {m i : 
     exact (hD.slice (a := 16*k) (k := 16) (by omega_using [hk])).w.sub_right (Lay.wSub (by have := ocbOffs; omega))), P.blk k hk]
 
 theorem block_keepsVec {is : List Instr} {s t : State} {v : VReg}
-    (h : runBlock isa is s = some t) (hv : ∀ i ∈ is, vdstOf i ≠ some v) : t.v v = s.v v := by
+    (h : runBlock isa is s = some t) (hv : ∀ i ∈ is, vclobbers i v = false) : t.v v = s.v v := by
   obtain ⟨tr, u, ex, rfl⟩ := (WP.of_runBlock ⟨t, h, rfl⟩ : WP isa (.block is) s (fun u => u = t))
   exact Exec.vec (c := .block is) (r := v) hv ex
 
@@ -863,7 +863,7 @@ theorem cacheDouble_ok {W : Addr} {s : State} (v : VReg) {a : Nat}
       rcases h with rfl | rfl | rfl | rfl | rfl <;> simp [ntzRegs])), B.sp, B.rd, B.wr⟩
   · rw [v_setV_self, vBlock_read, B.val]
   · rw [v_setV_of_ne _ _ hr]
-    exact block_keepsVec run (by simp [dbl, vdstOf, ld2, st2, Impl.AesGcm.AArch64.imm])
+    exact block_keepsVec run (by simp [dbl, vclobbers, vdstOf, ld2, st2, Impl.AesGcm.AArch64.imm])
 
 /-- Cache initialization touches only the already permitted increment slot. -/
 theorem passCacheInit_ok {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr} {m i : Nat} {O0 l : Block}
@@ -1141,7 +1141,7 @@ theorem residentStep_keeps (v : VReg) (mode : CkMode) :
   cases mode <;> rfl
 
 theorem batchLast_noV (v : VReg) :
-    batchLastIncrement.allInstrs (fun i => decide (vdstOf i ≠ some v)) = true := by
+    batchLastIncrement.allInstrs (fun i => decide (vclobbers i v = false)) = true := by
   rw [Code.allInstrs_eq]
   rfl
 

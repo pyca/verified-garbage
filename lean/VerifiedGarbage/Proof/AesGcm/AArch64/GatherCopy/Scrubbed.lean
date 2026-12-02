@@ -158,19 +158,19 @@ theorem entry_keeps {a e : State} {t : List Leak} (h : Exec isa (.block GatherCo
   refine ⟨funext fun r => Exec.vec (fun i hi => ?_) h, Exec.flags (by decide) (by decide) h,
     Exec.dit (by decide) h, Exec.unknowns (by decide) (by decide) h⟩
   simp only [instrs, GatherCopy.entry, List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [vdstOf]
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- The gathering writes no vector register but `v0`, no flag, no DIT and no
 unknown. -/
 theorem gather_keeps {e g : State} {t : List Leak} (h : Exec isa Impl.AesGcm.AArch64.SealGather.gather e t g) :
     (∀ r, r ≠ .v0 → g.v r = e.v r) ∧ (g.c = e.c ∧ g.nf = e.nf ∧ g.zf = e.zf ∧ g.vf = e.vf) ∧ g.dit = e.dit ∧
       g.unknowns = e.unknowns := by
-  have hv : ∀ i ∈ instrs Impl.AesGcm.AArch64.SealGather.gather, vdstOf i = none ∨ vdstOf i = some .v0 := by decide
+  have hv : ∀ i ∈ instrs Impl.AesGcm.AArch64.SealGather.gather, ∀ n < 32, VReg.ofNat n ≠ .v0 →
+      vclobbers i (VReg.ofNat n) = false := by decide
   refine ⟨fun r hr => Exec.vec (fun i hi => ?_) h, Exec.flags (by decide) (by decide) h,
     Exec.dit (by decide) h, Exec.unknowns (by decide) (by decide) h⟩
-  rcases hv i hi with e | e <;> rw [e]
-  · simp
-  · exact fun h' => hr (Option.some.inj h').symm
+  rw [← VReg.ofNat_ctorIdx r] at hr ⊢
+  exact hv i hi _ (by cases r <;> decide) hr
 
 /-! ## One run, by its phases -/
 

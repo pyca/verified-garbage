@@ -1712,10 +1712,10 @@ theorem ecb_correct (d : Spec.Seed.Direction) {n : Nat} (hn : 976 ≤ n) (s : St
     ∃ t s', Exec isa Impl.Seed.AArch64.ecb s t s' ∧ abiPreserved s s' ∧ (contract d n).post s s' := by
   let s₁ := s.setV .v0 (ofVDwords (s.gpr .x30) (s.gpr .x30))
   obtain ⟨t₂, s₂, e₂, sv, hp⟩ := ecb_wp d hn s₁ hs
-  have hv : Impl.Seed.AArch64.ecbBody.allInstrs (fun i => vdstOf i != some .v0) = true := by lit_decide
+  have hv : Impl.Seed.AArch64.ecbBody.allInstrs (fun i => !vclobbers i .v0) = true := by lit_decide
   rw [Code.allInstrs_eq] at hv
   have v0 : s₂.v .v0 = ofVDwords (s.gpr .x30) (s.gpr .x30) :=
-    (Exec.vec (r := .v0) (fun i hi => bne_iff_ne.mp (List.all_eq_true.mp hv i hi)) e₂).trans
+    (Exec.vec (r := .v0) (fun i hi => by simpa using List.all_eq_true.mp hv i hi) e₂).trans
       (RegUpd.v_setV_self _ _ _)
   let s₃ := s₂.write .x .x30 (s.gpr .x30)
   obtain w : WP isa Impl.Seed.AArch64.ecb s fun x => x = s₃ :=

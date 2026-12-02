@@ -3,7 +3,10 @@ module
 public import VerifiedGarbage.Impl.X448.AArch64.Base
 import VerifiedGarbage.Proof.X448.AArch64.Mul
 public import VerifiedGarbage.Proof.X448.AArch64.Weak.Env
-import VerifiedGarbage.Proof.Framework.AArch64.Tbl
+import VerifiedGarbage.Proof.Mont.AArch64.Blocks
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
@@ -24,6 +27,14 @@ namespace VG.Proof.X448.AArch64.Base
 
 open VG VG.AArch64 VG.Impl.X448.AArch64 VG.Impl.X448.AArch64.Base
 open VG.Proof.X448.AArch64 (Scr Keeps off word limbs Outside store_ok)
+
+/-- A constant, from immediates. -/
+theorem const64_ok (s : State) (r : Reg) (v : BitVec 64) :
+    WP isa (.block (Impl.Mont.AArch64.const64 r v)) s fun t => t.gpr r = v ∧ (∀ g, g ≠ r → t.gpr g = s.gpr g) ∧
+      t = { s with gpr := t.gpr } := by
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_run s r v) fun t e => ?_
+  subst e
+  exact ⟨RegUpd.gpr_write_self _ _ _ _, fun g hg => RegUpd.gpr_write_of_ne _ _ _ hg, rfl⟩
 
 theorem limb_valN (v : Spec.X448.Fe) : ∀ n, VG.Proof.X448.Wide.valN (fun i => (limb v i).toNat) n =
     v.val % VG.Proof.X448.Wide.radix ^ n
@@ -55,10 +66,10 @@ theorem constSlot_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho :
   let inv := fun n (t : State) =>
     (∀ w < n, word t.mem base (o + 8 * w) = limb v w) ∧ Outside base o 64 s.mem t.mem ∧ Keeps [.x4] s t
   have step : ∀ n t, n < 8 → inv n t →
-      WP isa (.block (const64 .x4 (limb v n) ++ [st .x4 (o + 8 * n)])) t (inv (n + 1)) := by
+      WP isa (.block (Impl.Mont.AArch64.const64 .x4 (limb v n) ++ [st .x4 (o + 8 * n)])) t (inv (n + 1)) := by
     intro n t hn ⟨tv, tm, tk⟩
     rw [WP.block_append_iff]
-    refine WP.mono (VG.AArch64.Tbl.const64_ok t .x4 (limb v n)) fun a ⟨a4, ka, ea⟩ => ?_
+    refine WP.mono (const64_ok t .x4 (limb v n)) fun a ⟨a4, ka, ea⟩ => ?_
     have kt : Keeps [.x4] t a := ⟨fun r hr => ka r (by simpa using hr), by rw [ea], by rw [ea]⟩
     have ha : Scr a base := (hs.of_keeps tk (by decide)).of_keeps kt (by decide)
     have am : a.mem = t.mem := by rw [ea]

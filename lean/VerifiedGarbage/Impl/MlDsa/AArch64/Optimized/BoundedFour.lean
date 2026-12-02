@@ -33,17 +33,17 @@ def absorbPair (p : Nat) : List Instr :=
 /-- `vg_keccak_f1600_x2`'s working space, and the return address during its calls. -/
 def oX2 : Nat := 3024
 /-- One permutation of the pair at `p`, by a call, and a rate block of each state to `a`, `b`. -/
-def pair (sha3 : Bool) (p a b : Reg) : Prog isa :=
- .seq (Impl.Sha3.AArch64.Neon.X2.call sha3 p .x19 oX2) (.block (Impl.Sha3.AArch64.Neon.X2.squeeze 17 p a b))
-def squeezeStep (sha3 : Bool) : Prog isa :=
- .seq (pair sha3 .x22 .x24 .x25) <| .seq (pair sha3 .x23 .x26 .x27) <|
+def pair (sha3 : Bool) (p a b : Reg) (via : Bool := false) : Prog isa :=
+ .seq (Impl.Sha3.AArch64.Neon.X2.call (via := via) sha3 p .x19 oX2) (.block (Impl.Sha3.AArch64.Neon.X2.squeeze 17 p a b))
+def squeezeStep (sha3 : Bool) (via : Bool := false) : Prog isa :=
+ .seq (pair sha3 .x22 .x24 .x25 via) <| .seq (pair sha3 .x23 .x26 .x27 via) <|
  .block [.addImm .x .x24 .x24 136,.addImm .x .x25 .x25 136,
  .addImm .x .x26 .x26 136,.addImm .x .x27 .x27 136,.subImm .x .x28 .x28 1]
-def squeezeTwo (sha3 : Bool) (off : Nat) : Prog isa :=
+def squeezeTwo (sha3 : Bool) (off : Nat) (via : Bool := false) : Prog isa :=
  .seq (.block ([mov .x22 .x19,.addImm .x .x23 .x19 400,
  .addImm .x .x24 .x19 (840+off),.addImm .x .x25 .x19 (1384+off),
  .addImm .x .x26 .x19 (1928+off),.addImm .x .x27 .x19 (2472+off),
- .movz .x .x28 2 0])) (.loop (squeezeStep sha3) (.nonzero .x .x28))
+ .movz .x .x28 2 0])) (.loop (squeezeStep sha3 via) (.nonzero .x .x28))
 def parseNext : List Instr :=
  [.str .x .x4 .x26 0,.addImm .x .x24 .x24 544,.addImm .x .x25 .x25 1024,
   .addImm .x .x26 .x26 8,.subImm .x .x27 .x27 1]
@@ -135,11 +135,11 @@ def maskOne (k : Nat) : Prog isa :=
  .vop (.dup .s4 .v0 .x4),.addImm .x .x3 .x21 (1024*k),.movz .x .x5 64 0]) <|
  .loop (.block [.ldrq .v1 .x3 0,.vop (.logic .and .v1 .v1 .v0),.strq .v1 .x3 0,
  .addImm .x .x3 .x3 16,.subImm .x .x5 .x5 1]) (.nonzero .x .x5)
-def sampler (sha3 mask : Bool) (eta : Nat) : Prog isa :=
+def sampler (sha3 mask : Bool) (eta : Nat) (via : Bool := false) : Prog isa :=
  .seq (.block (Rej4.pro++Rej4.zeroStates++absorbPair 0++absorbPair 1++initCounts++tableInit mask)) <|
- .seq (squeezeTwo sha3 0) <| .seq (batch mask eta 0) <| .seq (.block flags) <|
+ .seq (squeezeTwo sha3 0 via) <| .seq (batch mask eta 0) <| .seq (.block flags) <|
  .seq (.ite (.zero .x .x27) (.block [])
-   (.seq (squeezeTwo sha3 272) <| .seq (batch mask eta 272) (.block flags))) <|
+   (.seq (squeezeTwo sha3 272 via) <| .seq (batch mask eta 272) (.block flags))) <|
  .seq (if mask then .seq (maskOne 0) <| .seq (maskOne 1) <| .seq (maskOne 2) (maskOne 3) else .block []) <|
  .block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++Rej4.epi)
 

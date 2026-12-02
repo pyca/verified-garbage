@@ -2544,6 +2544,10 @@ pub(crate) mod vg_ffdh_generate_key_cached;
 pub(crate) mod vg_ffdh_parameter_candidate_sieved;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ffdh_sieve.rs"]
+pub(crate) mod vg_ffdh_sieve;
+
+#[rustfmt::skip]
 #[path = "internal/vg_miller_rabin_round.rs"]
 pub(crate) mod vg_miller_rabin_round;
 

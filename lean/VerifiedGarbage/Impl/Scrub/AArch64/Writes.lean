@@ -74,6 +74,11 @@ def vdstOf : Instr → Option VReg
   | .ldrq d .. | .ldrqTbl d .. => some d
   | _ => none
 
+/-- Whether instruction `i` writes the vector register `r`. The lemmas about
+the vector registers code keeps are stated with it, not with `vdstOf`, which
+names only one. -/
+def vclobbers (i : Instr) (r : VReg) : Bool := vdstOf i == some r
+
 end VG.AArch64
 
 namespace VG.Impl.Scrub.AArch64
@@ -105,8 +110,8 @@ link registers if `c` calls; the vector registers of `allVecs` and of
 def Clear.of (c : Prog isa) : Clear :=
   let calls := !codeNoCalls c
   { gprs := allGprs.filter fun q => codeAny (fun i => clobbers i q) c || (calls && linkRegs.contains q)
-    vecs := allVecs.filter fun w => codeAny (fun i => vdstOf i == some w) c
-    his := hiVecs.filter fun w => codeAny (fun i => vdstOf i == some w) c }
+    vecs := allVecs.filter fun w => codeAny (fun i => vclobbers i w) c
+    his := hiVecs.filter fun w => codeAny (fun i => vclobbers i w) c }
 
 /-- `c`, which uses `W` bytes of stack and returns `rb` bits in `x0`, then its
 cleanup, which clears the registers `c` may write (`Clear.of`) and zeroes

@@ -69,7 +69,7 @@ def encode : Prog isa :=
 
 /-- X448's comb's `entry` and the scalar's bits. -/
 def baseSetup : Prog isa :=
-  .seq (.block Impl.X448.AArch64.Base.entry) bits
+  .seq Impl.X448.AArch64.Base.entry bits
 
 def scalarBase : Prog isa :=
   .seq baseSetup <| .seq (CombBase.call 57) <| .seq Point56.combineCall encode

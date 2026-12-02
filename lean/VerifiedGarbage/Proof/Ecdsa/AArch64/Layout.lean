@@ -41,11 +41,12 @@ abbrev size : Nat := 8192
 
 /-- What the calls of the complete addition's function need of the curve
 (`Cfg.pointOps`): at most four words, a callee keeping the callee-saved
-registers, writing no vector register and with no frames. -/
+registers, writing neither `v29` nor a callee-saved vector register, and with no frames. -/
 structure PaddOk (c : Cfg) : Prop where
   n4 : c.n ≤ 4
   pres : ∀ r ∈ preserved, r ∉ clob c.n
-  vec : (instrs c.projAddFn).all (fun i => (vdstOf i).isNone) = true
+  vec : (instrs c.projAddFn).all (fun i => !vclobbers i .v29) = true
+  presV : c.projAddFn.allInstrs keepsV = true
   nf : c.projAddFn.noFrames = true
 
 /-- What the proof of the code needs of a curve: its field and order are odd
@@ -117,9 +118,9 @@ structure BaseCfgOk (c : Cfg) : Prop where
   `x30`, nor the low halves of the callee-saved vector registers, its body writes none of the
   lanes it keeps registers in, and it has no frames. -/
   check_fn : Impl.Ecdh.AArch64.Cfg.checkCurve c ≠ none →
-    (Impl.Ecdh.AArch64.Cfg.checkFn c).allInstrs (fun i => vdstOf i != some .v28 && keepsV i) = true ∧
+    (Impl.Ecdh.AArch64.Cfg.checkFn c).allInstrs (fun i => !vclobbers i .v28 && keepsV i) = true ∧
     (Impl.Ecdh.AArch64.Cfg.checkBody c).allInstrs
-      (fun i => vdstOf i != some .v24 && vdstOf i != some .v25 && vdstOf i != some .v26) = true ∧
+      (fun i => !vclobbers i .v24 && !vclobbers i .v25 && !vclobbers i .v26) = true ∧
     (Impl.Ecdh.AArch64.Cfg.checkFn c).noFrames = true
 
 /-- The optimized comb and window formulas additionally require `a = -3`. -/
@@ -218,11 +219,11 @@ theorem shAt_K (c : Cfg) {hs : Option Nat} (h : ShiftOk hs) : shAt c hs K = 0 :=
 working space at `base = x4`: `x0 = base`, `out` in `x20`, `x19`–`x25` in
 `[0, 64)`, `k`, `d` and the hash in their slots (the slot `hs` shifted,
 `shAt`), the constants in theirs, and the flag all ones; only `x0`, `x1`,
-`x2`, `x5`, `x17` and `x20` and the working space changed. -/
+`x2`, `x5`, `x16`, `x17` and `x20` and the working space changed. -/
 structure SetupPost (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
   x20 : s.gpr .x20 = s₀.gpr .x0
-  keep : KeepRegs [.x0, .x1, .x2, .x5, .x17, .x20] s₀ s
+  keep : KeepRegs [.x0, .x1, .x2, .x5, .x16, .x17, .x20] s₀ s
   unch : Unch base [(0, size)] s₀.mem s.mem
   saved : Spill.Saved base s₀.gpr Cfg.saved s.mem
   k : sv c base s K = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x3) c.C.len) >>> shAt c hs K

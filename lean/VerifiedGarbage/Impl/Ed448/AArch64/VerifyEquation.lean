@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.Mont.AArch64
 public import VerifiedGarbage.Impl.X448.AArch64.Base
 public import VerifiedGarbage.Spec.Ed448
 
@@ -70,17 +71,16 @@ def eqSlots (a b : Nat) : Prog isa :=
   .seq (.block [.movz .x .x8 2 0]) <| .seq (.loop (eqPass a b) (.nonzero .x .x8)) <|
   .block (diffCan ++ orBad)
 
-/-- `x4` = the seven bytes at `rp + o`, little-endian, from the highest. -/
+/-- `x4` = the seven bytes at `rp + o`, little-endian, from the word that starts at them. -/
 def bytes7 (rp : Reg) (o : Nat) : List Instr :=
-  [.movz .x .x4 0 0] ++ (List.range 7).flatMap fun j =>
-    [.lsl .x .x4 .x4 8, .ldrb .x7 rp (o + (6 - j)), .add .x .x4 .x4 .x7]
+  [.addImm .x .x7 rp o, .ldr .x .x4 .x7 0, .lsl .x .x4 .x4 8, .lsr .x .x4 .x4 8]
 
 /-- `x5` = the carry out of the 56 bytes at `rp + o` plus `K`, as eight
 56-bit chunks with carries. -/
 def carryK (rp : Reg) (o K : Nat) : List Instr :=
   [.movz .x .x5 0 0] ++ (List.range 8).flatMap fun i =>
     bytes7 rp (o + 7 * i) ++
-      Impl.X448.AArch64.Base.const64 .x6 (BitVec.ofNat 64 ((K >>> (56 * i)) % 2 ^ 56)) ++
+      Mont.AArch64.const64 .x6 (BitVec.ofNat 64 ((K >>> (56 * i)) % 2 ^ 56)) ++
       [.add .x .x4 .x4 .x6, .add .x .x4 .x4 .x5, .lsr .x .x5 .x4 56]
 
 /-- `x20 |= 0` exactly when the 57 bytes at `x1 + 57` are below `L`. -/
@@ -168,16 +168,10 @@ def vhead : List Instr :=
   [.movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1, st .x19 0, st .x20 8, st .x30 LRS, .movz .x .x20 0 0,
     .addImm .x .x4 .x3 (slot 0)]
 
-/-- A pass of `ventry`'s loop: the eight words at `x4` zeroed (from `x20`), `x4` moved past them,
-and `x12 = 0` once it reaches the end of the slots. -/
-def zeroPass : List Instr :=
-  (List.range 8).map (fun i => .str .x .x20 .x4 (8 * i)) ++
-    [.addImm .x .x4 .x4 64, .sub .x .x12 .x4 .x3, .subImm .x .x12 .x12 (slot 22)]
-
-/-- `vhead`, every slot zeroed (44 passes of `zeroPass`) and `x12 = 2^28 - 1` again; then `B` and
+/-- `vhead`, every slot zeroed (44 passes of `zeroPass`, from `x20`, counted by `x12`) and `x12 = 2^28 - 1` again; then `B` and
 the constants 1 and `d`. -/
 def ventry : Prog isa :=
-  .seq (.block vhead) <| .seq (.loop (.block zeroPass) (.nonzero .x .x12)) <|
+  .seq (.block vhead) <| .seq (.loop (.block (Impl.X448.AArch64.zeroPass .x20 .x12)) (.nonzero .x .x12)) <|
   .block ([.movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1] ++
     Impl.X448.AArch64.Base.constSlot (slot 8) Spec.Ed448.basePoint.X ++
     Impl.X448.AArch64.Base.constSlot (slot 9) Spec.Ed448.basePoint.Y ++

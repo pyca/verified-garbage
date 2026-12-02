@@ -225,8 +225,8 @@ theorem paired_stepP_link {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L 
   obtain hk2 : P.k ≤ 256 := by omega_using [hf.2.1]
   obtain pin := pair_input (L := L) hp he h.b.kb tb.t
   obtain hin := prf_input hp hk he hN h.b.kb tb
-  refine WP.mono_syms (pairPCode_ok (sha3 := sha3) P RB (TP P) (a := 2 * i) (m := m) (by omega_arith) hbo (by decide) (by decide) (by decide)
-    hoa hob pin hin rfl (by decide) (by decide) rfl (Hybrid.x24_bit h.b)) fun t ht sy => ?_
+  refine WP.mono_syms (pairPCode_ok (sha3 := sha3) P RB (TP P) (a := 2 * i) (m := m) (by omega_arith) hbo (by decide) (by decide)
+    hoa hob pin hin rfl (by decide) rfl (Hybrid.x24_bit h.b)) fun t ht sy => ?_
   obtain post := ht.outcome hk1 hk2
   have seed {j : Nat} : Paired.seedBytes s.mem (sA L s₀ SB) j P.k = matSeed ρ (j / P.k) (j % P.k) := by
     simp only [Paired.seedBytes, h.b.rho, matSeed]

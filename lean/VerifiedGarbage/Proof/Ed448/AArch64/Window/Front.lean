@@ -90,7 +90,7 @@ theorem bytesAt57_len (m : Mem) (p : Addr) : (Spec.Ed448.bytesAt m p 57).length 
 theorem decode_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     {rp : Reg} {p : Addr} (hp : s.gpr rp = p) (hrp : rp = .x0 ∨ rp = .x1) (xo yo : Fin 22)
     (hxy : (xo = 6 ∧ yo = 7) ∨ (xo = 8 ∧ yo = 9)) (h11 : E s.mem base 11 = Spec.Ed448.d)
-    (hr : ∀ j < 57, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 1)
+    (hr : ∀ j < 50, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 j) 8)
     (hfar : ∀ j < 57, 8192 ≤ ofs base (p + BitVec.ofNat 64 j)) :
     WP isa (decode rp xo.val yo.val) s fun t =>
       (∃ c : BitVec 64, (c = 0 ↔ (Spec.Ed448.decodePoint (Spec.Ed448.bytesAt s.mem p 57)).isSome) ∧
@@ -447,9 +447,9 @@ into slots 8–9 and negates it into 6–7 (`negA_ok`), the second decodes `R` (
 working space, and 0 after `R`, since `negA` moved `x3` into `x1`. -/
 theorem decodes_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     (h11 : E s.mem base 11 = Spec.Ed448.d)
-    (hrA : ∀ j < 57, InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 j) 1)
+    (hrA : ∀ j < 50, InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 j) 8)
     (hfA : ∀ j < 57, 8192 ≤ ofs base (s.gpr .x0 + BitVec.ofNat 64 j))
-    (hrR : ∀ j < 57, InRegions (s.rd ++ s.wr) (s.gpr .x1 + BitVec.ofNat 64 j) 1)
+    (hrR : ∀ j < 50, InRegions (s.rd ++ s.wr) (s.gpr .x1 + BitVec.ofNat 64 j) 8)
     (hfR : ∀ j < 57, 8192 ≤ ofs base (s.gpr .x1 + BitVec.ofNat 64 j)) :
     WP isa decodes s fun t =>
       (∃ cA cR : BitVec 64,
@@ -603,7 +603,7 @@ structure FrontOut (s : State) (base : Addr) (t : State) : Prop where
   wr : t.wr = s.wr
   mem : Outside base 0 8192 s.mem t.mem
 
-theorem wsave_eq : wsave = (((List.range 57).flatMap fun i => [.ldrb .x4 .x2 i, .strb .x4 .x3 (KB + i)]) ++
+theorem wsave_eq : wsave = (copyK ++
     Impl.X448.AArch64.Fast.save) ++ Impl.X448.AArch64.Fast.vsave := by
   simp only [wsave, List.append_assoc]
 
@@ -628,9 +628,9 @@ theorem prefix_ok {s s1 : State} {base : Addr}
       s1.gpr .x20 = 0 ∧ Keeps [.x12, .x20, .x4] s s1 ∧ Outside base 0 8192 s.mem s1.mem ∧
       E s1.mem base 0 = 0 ∧ VG.Proof.Ed448.pt (E s1.mem base) 8 9 10 = Spec.Ed448.basePoint ∧
       E s1.mem base 11 = Spec.Ed448.d)
-    (rch : ∀ i < 57, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 i) 1)
+    (rch : ∀ i < 50, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 i) 8)
     (fch : ∀ i < 57, 8192 ≤ ofs base (s.gpr .x2 + BitVec.ofNat 64 i)) :
-    WP isa (.block (((List.range 57).flatMap fun i => [.ldrb .x4 .x2 i, .strb .x4 .x3 (KB + i)]) ++
+    WP isa (.block (copyK ++
       Impl.X448.AArch64.Fast.save)) s1 (EntryOut s base) := by
   obtain ⟨hs1, b1, sv1, lr1, x20₁, k1, o1, z1, pB1, d1⟩ := V
   rw [WP.block_append_iff]
@@ -667,7 +667,7 @@ theorem V_preserved : ∀ k < 8, VG.Impl.Curve448.AArch64.Neon.V (8 + k) ∈ pre
 
 /-- The entry block: `EntryOut`, and `v8`–`v15` saved. -/
 theorem entry_ok {s : State} {base : Addr} (hb3 : s.gpr .x3 = base) (hw : (⟨base, 8192⟩ : Region) ∈ s.wr)
-    (hn : base.toNat + 8192 ≤ 2 ^ 64) (rch : ∀ i < 57, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 i) 1)
+    (hn : base.toNat + 8192 ≤ 2 ^ 64) (rch : ∀ i < 50, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 i) 8)
     (fch : ∀ i < 57, 8192 ≤ ofs base (s.gpr .x2 + BitVec.ofNat 64 i)) :
     WP isa (.seq ventry (.block wsave)) s fun t => EntryOut s base t ∧ SavedV base s.v t.mem := by
   refine WP.seq (WP.mono (WP.preservedV (ventry_ok hb3 hw hn) (by lit_decide)) fun s1 ⟨V1, v1⟩ => ?_)
@@ -695,9 +695,9 @@ theorem entry_ok {s : State} {base : Addr} (hb3 : s.gpr .x3 = base) (hw : (⟨ba
 
 theorem wfront_ok (hR : VG.Proof.Ed448.RecoverOk) {s : State} {base : Addr} (hb3 : s.gpr .x3 = base)
     (hw : (⟨base, 8192⟩ : Region) ∈ s.wr) (hn : base.toNat + 8192 ≤ 2 ^ 64)
-    (rpk : ∀ i < 57, InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 i) 1)
-    (rsg : ∀ i < 114, InRegions (s.rd ++ s.wr) (s.gpr .x1 + BitVec.ofNat 64 i) 1)
-    (rch : ∀ i < 57, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 i) 1)
+    (rpk : ∀ i < 50, InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 i) 8)
+    (rsg : ∀ i < 107, InRegions (s.rd ++ s.wr) (s.gpr .x1 + BitVec.ofNat 64 i) 8)
+    (rch : ∀ i < 50, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 i) 8)
     (fpk : ∀ i < 57, 8192 ≤ ofs base (s.gpr .x0 + BitVec.ofNat 64 i))
     (fsg : ∀ i < 114, 8192 ≤ ofs base (s.gpr .x1 + BitVec.ofNat 64 i))
     (fch : ∀ i < 57, 8192 ≤ ofs base (s.gpr .x2 + BitVec.ofNat 64 i)) :
@@ -710,7 +710,7 @@ theorem wfront_ok (hR : VG.Proof.Ed448.RecoverOk) {s : State} {base : Addr} (hb3
   obtain x0₄ : s4.gpr .x0 = s.gpr .x0 := E4.regs.1 _ (by decide)
   -- The bits of `S`.
   refine WP.seq (WP.mono (bitsAt_ok (so := 57) (d1 := 0) (d2 := BITS) hs4 x1₄ (by decide) (by decide) (by decide)
-    (by decide) (by decide) (fun q hq => by rw [rr4]; exact rsg _ (by omega_arith))
+    (by decide) (by decide) (fun q hq => by rw [rr4]; exact VG.Proof.X448.AArch64.inRegions_byte rsg (by decide) (by omega_arith))
     (fun q hq => fsg _ (by omega_arith))) fun s5 ⟨g5, rd5, wr5, o5, bits5⟩ => ?_)
   obtain hs5 : Scr s5 base := ⟨(g5 _ (by decide)).trans hs4.x3, (g5 _ (by decide)).trans hs4.mask, wr5 ▸ hs4.wr, hn⟩
   obtain rr5 : s5.rd ++ s5.wr = s.rd ++ s.wr := by rw [rd5, wr5, rr4]

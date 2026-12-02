@@ -1176,19 +1176,19 @@ open VG.Proof.Rc4.AArch64
 
 /-- Code that writes none of `preservedV` keeps their low halves. -/
 theorem WP.vcs {c : Prog isa} {s : State} {Q : State → Prop}
-    (hc : (instrs c).all (fun i => preservedV.all fun r => vdstOf i != some r) = true)
+    (hc : (instrs c).all (fun i => preservedV.all fun r => !vclobbers i r) = true)
     (h : WP isa c s Q) :
     WP isa c s fun s' => Q s' ∧ ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64 := by
   obtain ⟨t, s', he, hq⟩ := h
   refine ⟨t, s', he, hq, fun r hr => ?_⟩
-  rw [Exec.vec (r := r) (fun i hi h' => ?_) he]
+  rw [Exec.vec (r := r) (fun i hi => ?_) he]
   have := List.all_eq_true.mp hc i hi
   have := List.all_eq_true.mp this r hr
-  simp [h'] at this
+  simpa using this
 
 /-- Code that writes no lane of `r` keeps it. -/
 theorem WP.keepVR {c : Prog isa} {s : State} {Q : State → Prop} {r : VReg}
-    (hc : ∀ i ∈ instrs c, vdstOf i ≠ some r) (h : WP isa c s Q) :
+    (hc : ∀ i ∈ instrs c, vclobbers i r = false) (h : WP isa c s Q) :
     WP isa c s fun s' => Q s' ∧ s'.v r = s.v r := by
   obtain ⟨t, s', he, hq⟩ := h
   exact ⟨t, s', he, hq, Exec.vec hc he⟩
@@ -1543,7 +1543,7 @@ theorem acc_init (F : Nat → Nat → Nat) (s : State) :
 theorem accW_ok {op : List Instr} {F : Nat → Nat → Nat} (hop : HOpSpec op F)
     (hF : ∀ a < 3329, ∀ b < 3329, F a b < 3329) {G : Poly → Poly → Poly}
     (hG : ∀ P R : Poly, ∀ i < 256, ((G P R)[i]!).val = F (P[i]!).val (R[i]!).val)
-    (hv : (instrs (accW op)).all (fun i => preservedV.all fun r => vdstOf i != some r) = true)
+    (hv : (instrs (accW op)).all (fun i => preservedV.all fun r => !vclobbers i r) = true)
     {s : State} (hd : AccData s) :
     WP isa (accW op) s fun s' => Keep accClob s s' ∧ Frame [⟨s.gpr .x0, 512⟩] s.mem s'.mem ∧
       PolyIsW 16 s'.mem (s.gpr .x0) (G (polyAtW 16 s.mem (s.gpr .x0)) (polyAtW 16 s.mem (s.gpr .x1))) := by

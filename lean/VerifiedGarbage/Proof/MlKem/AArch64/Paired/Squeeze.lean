@@ -60,6 +60,10 @@ theorem linkSlot_sub (p : Addr) : Region.Sub (linkSlot p) (X2.callR (p+1536)) :=
   have h := Offset.sub_base (p+BitVec.ofNat 64 1536) (d := 128) (n := 8) (k := 136) (by decide)
   rwa [BitVec.add_assoc,←BitVec.ofNat_add] at h
 
+theorem linkSlot_contains (p : Addr) : (X2.callR (p+1536)).Contains (p+BitVec.ofNat 64 1664) 8 := by
+  have h := Offset.contains_base (p+BitVec.ofNat 64 1536) (d := 128) (n := 8) (k := 136) (by decide) (by decide)
+  rwa [BitVec.add_assoc,←BitVec.ofNat_add] at h
+
 /-- A call that keeps `x30`, of code that keeps it and the word it is in: what
 the code changes, and what it establishes of the memory and the other registers. -/
 theorem linked_ok {name : String} {c : Prog isa} {s : State} {p : Addr} {rs : List Reg} {P : State → Prop}

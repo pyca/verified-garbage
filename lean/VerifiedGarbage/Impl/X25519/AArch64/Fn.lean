@@ -24,7 +24,7 @@ open VG.Impl.Scrub.AArch64
 
 def x25519Base : Prog isa :=
   withClears
-    [.x1, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x12, .x13, .x14, .x15, .x16, .x17] [] (some .x1)
+    [.x1, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x12, .x13, .x14, .x15, .x16, .x17] [.v0] (some .x1)
     Impl.X25519.AArch64.Base.x25519Base
 
 /-- `vg_x25519_exchange`, before its granules [0] are zeroed. -/

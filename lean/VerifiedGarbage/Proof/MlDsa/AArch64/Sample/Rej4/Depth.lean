@@ -18,7 +18,7 @@ theorem code_depth (sha3 : Bool) : (Impl.Sha3.AArch64.Neon.X2.code sha3).aarch64
 
 theorem pair_depth (sha3 : Bool) (p a b : Reg) :
     (pairStep sha3 p a b).aarch64Depth = 0 := by
-  simp only [pairStep,Impl.Sha3.AArch64.Neon.X2.call,Code.aarch64Depth,code_depth,Nat.max_self]
+  simp only [pairStep,Impl.Sha3.AArch64.Neon.X2.call, Impl.Sha3.AArch64.callAs,Code.aarch64Depth,code_depth,Nat.max_self]
 
 theorem depth (sha3 : Bool) : (rejNTT4With sha3).aarch64Depth = 0 := by
   simp only [rejNTT4With,squeezeStepWith,sample,Impl.MlDsa.AArch64.Sample.zeroPoly,

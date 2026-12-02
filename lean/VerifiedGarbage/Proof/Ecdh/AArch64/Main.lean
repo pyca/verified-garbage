@@ -281,14 +281,14 @@ theorem peer_bytes (m : Mem) (p : Addr) (n : Nat) :
   rfl
 
 theorem exchange_eq' (c : Cfg) : Impl.Ecdh.AArch64.Cfg.exchange c =
-    .seq (.block Impl.Ecdh.AArch64.Cfg.args) (.seq (.seq (.block c.setup)
+    .seq (.block Impl.Ecdh.AArch64.Cfg.args) (.seq (.seq (c.setupP none)
       (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])))
     (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) (.seq (Impl.Ecdh.AArch64.Cfg.validate c)
     (.seq (c.winPrep (c.sl K)) (.seq (WinCfg.window (winQ c) c.padd) (.seq c.pPow
       (Impl.Ecdh.AArch64.Cfg.middle c))))))) := rfl
 
 theorem exchangeWithWindow_eq (c : Cfg) (window : Prog isa) : Impl.Ecdh.AArch64.Cfg.exchangeWithWindow c window =
-    .seq (.block Impl.Ecdh.AArch64.Cfg.args) (.seq (.seq (.block c.setup)
+    .seq (.block Impl.Ecdh.AArch64.Cfg.args) (.seq (.seq (c.setupP none)
       (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])))
     (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) (.seq (Impl.Ecdh.AArch64.Cfg.validate c)
     (.seq (c.winPrep (c.sl K)) (.seq window (.seq c.pPow

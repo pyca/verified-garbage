@@ -92,7 +92,7 @@ theorem p224_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p224 where
   call_n := fun _ _ h => nomatch (callOf_small (by decide)).symm.trans h
   inv_at := .inr (by decide +kernel)
   inv_fn := fun _ => ⟨by decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
-  padd := fun _ => ⟨by decide, by decide, by rw [← Code.allInstrs_eq]; decide +kernel, by decide +kernel⟩
+  padd := fun _ => ⟨by decide, by decide, by rw [← Code.allInstrs_eq]; decide +kernel, by decide +kernel, by decide +kernel⟩
   check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
 
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p224 s := by

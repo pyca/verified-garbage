@@ -449,10 +449,8 @@ theorem invCall_ok {name : String} {body : Prog isa} {s : State} {base : Addr}
     (hnf : (c.invFn body).noFrames = true) :
     WP isa (Cfg.invCall name (c.invFn body)) s fun s' => KeepRegs (powClob c.n) s s' ∧
       Unch base (chainWc c) s.mem s'.mem ∧ R s.mem s'.mem := by
-  have hnv : ∀ (r : VReg), ∀ i ∈ instrs (c.invFn body), vdstOf i ≠ some r := by
-    intro r i hi e
-    have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hv) i hi
-    rw [e] at this; cases this
+  have hnv : ∀ (r : VReg), ∀ i ∈ instrs (c.invFn body), vclobbers i r = false := by
+    exact fun r i hi => vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hv) i hi) r
   rw [Cfg.invCall]
   refine WP.seq (WP.mono (keepLr_ok s) fun s₁ ⟨k₁, m₁, l₁⟩ => ?_)
   have hs₁ := hs.of_keepRegs k₁ (by decide)
@@ -465,10 +463,8 @@ theorem invCall_ok {name : String} {body : Prog isa} {s : State} {base : Addr}
       exact ⟨tr, t', he, ⟨fun r hr => K.gpr r fun h => (List.mem_filter.mp h).elim fun h₁ h₂ =>
           (hpres r hr).elim (· h₁) (by simpa using h₂), K.sp, Exec.preservedV he (by
         rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => by
-          unfold keepsV
-          cases h : vdstOf i with
-          | none => rfl
-          | some r => exact absurd h (hnv r i hi))⟩, K, U, funext fun r => Exec.vec (hnv r) he, Rr⟩)
+          exact keepsV_of_none (Option.isNone_iff_eq_none.mp
+            (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hv) i hi)))⟩, K, U, funext fun r => Exec.vec (hnv r) he, Rr⟩)
     (rd := []) (wr := [⟨base, size⟩]) ⟨⟨by
         rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs₁.x0], by simp,
         hs.nowrap, hs.enc⟩, by rw [State.withRegions_mem, State.callEntry_mem, m₁]⟩

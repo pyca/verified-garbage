@@ -37,7 +37,7 @@ theorem blockedMm_ok (o a b : Nat) : Dirty.okK lanes (blockedMm o a b) = true :=
     · simp only [h, h', ne_eq, not_false_eq_true, and_self, ↓reduceIte]; kernel_rfl
   · simp only [h, false_and, ↓reduceIte]; kernel_rfl
 
-theorem blockedMm_noV28 (o a b : Nat) : (blockedMm o a b).allInstrs (fun i => vdstOf i != some .v28) = true := by
+theorem blockedMm_noV28 (o a b : Nat) : (blockedMm o a b).allInstrs (fun i => !vclobbers i .v28) = true := by
   unfold blockedMm blocked wordsMm
   by_cases h : a = b
   · by_cases h' : o = aN
@@ -62,7 +62,7 @@ theorem eightMm_ok (o a b : Nat) : Dirty.okK lanes (eightMm o a b) = true := by
     · simp only [h, h', ne_eq, not_false_eq_true, and_self, ↓reduceIte]; kernel_rfl
   · simp only [h, false_and, ↓reduceIte]; kernel_rfl
 
-theorem eightMm_noV28 (o a b : Nat) : (eightMm o a b).allInstrs (fun i => vdstOf i != some .v28) = true := by
+theorem eightMm_noV28 (o a b : Nat) : (eightMm o a b).allInstrs (fun i => !vclobbers i .v28) = true := by
   unfold eightMm eight blocked wordsMm
   by_cases h : a = b
   · by_cases h' : o = aN
@@ -80,7 +80,7 @@ end ProductCalls
 /-- A Montgomery multiplication, with its pieces called. -/
 def Mont.called (M : Mont) (mm : Nat → Nat → Nat → Prog isa) (hi : ∀ o a b, (mm o a b).inl.nrm = (M.mm o a b).nrm)
     (hk : ∀ o a b, Dirty.okK lanes (mm o a b) = true)
-    (hv : ∀ o a b, (mm o a b).allInstrs (fun i => vdstOf i != some .v28) = true) : Mont where
+    (hv : ∀ o a b, (mm o a b).allInstrs (fun i => !vclobbers i .v28) = true) : Mont where
   mm := mm
   noV28 := hv
   ok := by

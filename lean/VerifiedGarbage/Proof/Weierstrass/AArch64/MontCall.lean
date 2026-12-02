@@ -264,6 +264,13 @@ theorem chainSkip_novec (rm x : Reg) : ∀ l : List (Reg × Option Piece), ∀ i
 theorem row_novec (rm x : Reg) (ts : List Reg) (ws : List RWord) : ∀ i ∈ row rm x ts ws, vdstOf i = none :=
   fun i h => (List.mem_append.mp h).elim (chainSkip_novec rm x _ i) (chainSkip_novec rm x _ i)
 
+theorem redNear_novec (lo hi : BitVec 16) (ws : List Reg) : ∀ i ∈ redNear lo hi ws, vdstOf i = none := by
+  unfold redNear
+  split
+  · simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro i (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> rfl
+  · exact fun _ h => absurd h List.not_mem_nil
+
 /-- The product writes no vector register. -/
 theorem mulRegs_novec (M : Mod) (ra rb : Reg) (a b : Nat) : ∀ i ∈ mulRegs M ra rb a b, vdstOf i = none := by
   have loads : ∀ (ts : List Reg) (b : Nat), ∀ i ∈ loadsR rb ts b, vdstOf i = none := fun ts => by
@@ -321,7 +328,9 @@ theorem mulRegs_novec (M : Mod) (ra rb : Reg) (a b : Nat) : ∀ i ∈ mulRegs M 
     rcases List.mem_append.mp h with h | h
     · exact prod k i h
     · split at h
-      · exact (List.mem_cons.mp h).elim (fun e => by rw [e]; rfl) (row_novec _ _ _ _ i)
+      · split at h
+        · exact redNear_novec _ _ _ i h
+        · exact (List.mem_cons.mp h).elim (fun e => by rw [e]; rfl) (row_novec _ _ _ _ i)
       · exact (List.mem_append.mp h).elim (row_novec _ _ _ _ i) (single rfl)
   · exact diffs _ _ _ _ i h
   · exact single rfl (by simpa using h)
@@ -375,8 +384,8 @@ theorem regsFn_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   have hcov : Covers [⟨base, size⟩] s.wr := Covers.one ⟨_, hs.wr, by
     have := hs.contains (d := 0) (n := size) (by omega_arith) (by omega_arith)
     simpa [off] using this⟩
-  have hnv : ∀ r : VReg, ∀ i ∈ instrs (mulRegsFn M), vdstOf i ≠ some r := fun r i hi e => by
-    rw [mulRegs_novec M _ _ _ _ i hi] at e; cases e
+  have hnv : ∀ r : VReg, ∀ i ∈ instrs (mulRegsFn M), vclobbers i r = false := fun r i hi =>
+    vclobbers_of_none (mulRegs_novec M _ _ _ _ i hi) r
   refine WP.callV (k := regsK M m size base a b s.mem) (fun t ⟨ht, e14, e15, em⟩ => ?_)
     (rd := []) (wr := [⟨base, size⟩]) ⟨⟨by
         rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs.x0], by simp,
@@ -398,7 +407,7 @@ theorem regsFn_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     rw [wordsVal_off, wordsVal_off, Nat.add_zero, Nat.add_zero, em] at v
     exact ⟨tr, t', he, ⟨fun r hr => K.gpr r (by rw [h4]; exact preserved_not_clob4 r hr), K.sp, Exec.preservedV he (by
       rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => by
-        unfold keepsV; rw [mulRegs_novec M _ _ _ _ i hi])⟩, K, funext fun r => Exec.vec (hnv r) he, lt, v⟩
+        exact keepsV_of_none (mulRegs_novec M _ _ _ _ i hi))⟩, K, funext fun r => Exec.vec (hnv r) he, lt, v⟩
   intro s₂ r₂ w₂ p₂ _ _ _ _ ⟨K, V, lt, v⟩
   have eV : regsVal (s₂.withRegions [] [⟨base, size⟩]) ((List.range M.n).map (win M.n M.n)) =
       regsVal s₂ ((List.range M.n).map (win M.n M.n)) := regsVal_congr fun _ _ => by rw [State.withRegions_gpr]

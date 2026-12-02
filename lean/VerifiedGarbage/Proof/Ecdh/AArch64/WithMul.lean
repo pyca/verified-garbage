@@ -37,7 +37,7 @@ theorem exchange_eq_of_range {C : Curve} (hC : Law C) {d : Nat} {bs : List Byte}
 
 theorem exchangeWith_eq' (c : Cfg) (mq : Prog isa) : Impl.Ecdh.AArch64.Cfg.exchangeWith c mq =
     .seq (.block Impl.Ecdh.AArch64.Cfg.args)
-      (.seq (.seq (.block (c.setupWith none)) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])))
+      (.seq (.seq (c.setupP none) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])))
       (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) (.seq (Impl.Ecdh.AArch64.Cfg.validate c)
       (.seq mq (.seq c.pPow (Impl.Ecdh.AArch64.Cfg.middle c)))))) := rfl
 

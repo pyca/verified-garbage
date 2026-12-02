@@ -366,7 +366,7 @@ theorem runBlock_v {is : List Instr} {s s' : State}
       rw [runBlock_cons, he, runStep_some] at hr
       rw [ih his hr]
       funext r
-      exact exec_vec (by simp only [beq_iff_eq] at hi; rw [hi]; simp) he
+      exact exec_vec (vclobbers_of_none (beq_iff_eq.mp hi) r) he
 
 /-! ## Constants and tables from immediates -/
 

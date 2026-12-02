@@ -533,7 +533,7 @@ theorem crestores_ok : ∀ (rs : List Reg) (k : Nat) {s : State}, k + rs.length 
 
 /-- A program that writes none of a vector register keeps it. -/
 theorem WP.keepV {p : Prog isa} {s : State} {Q : State → Prop} {r : VReg}
-    (hc : ∀ i ∈ instrs p, vdstOf i ≠ some r) (h : WP isa p s Q) : WP isa p s fun s' => Q s' ∧ s'.v r = s.v r := by
+    (hc : ∀ i ∈ instrs p, vclobbers i r = false) (h : WP isa p s Q) : WP isa p s fun s' => Q s' ∧ s'.v r = s.v r := by
   obtain ⟨t, s', he, hq⟩ := h
   exact ⟨t, s', he, hq, Exec.vec hc he⟩
 
@@ -561,10 +561,14 @@ theorem checkFn_ok (hc : BaseCfgOk c) (hck : Impl.Ecdh.AArch64.Cfg.checkCurve c 
   obtain ⟨-, hv, -⟩ := hc.check_fn hck
   obtain hlen := checkKept_len c
   obtain hnv : ∀ j < 6, ∀ i ∈ instrs (Impl.Ecdh.AArch64.Cfg.checkBody c),
-      vdstOf i ≠ some (Impl.Ecdh.AArch64.Cfg.checkLane j).1 := by
-    intro j hj i hi e
+      vclobbers i (Impl.Ecdh.AArch64.Cfg.checkLane j).1 = false := by
+    intro j hj i hi
     have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hv) i hi
-    rcases checkLane_v j hj with h | h | h <;> rw [e, h] at this <;> simp at this
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
+    rcases checkLane_v j hj with h | h | h <;> rw [h]
+    · exact this.1.1
+    · exact this.1.2
+    · exact this.2
   rw [Impl.Ecdh.AArch64.Cfg.checkFn]
   refine WP.seq (WP.mono (csaves_ok (Impl.Ecdh.AArch64.Cfg.checkKept c) 0 (s := s) (by omega_using [hlen]))
     fun s₁ ⟨K₁, L₁, _⟩ => ?_)
@@ -627,10 +631,11 @@ theorem chkCall_ok (hc : BaseCfgOk c) (hck : Impl.Ecdh.AArch64.Cfg.checkCurve c 
       .seq (.call name (Impl.Ecdh.AArch64.Cfg.checkFn c)) (.block [.umov .x .x30 .v28 0])) s fun s' =>
       (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ R s.mem s'.mem := by
   obtain ⟨hv, -, hnf⟩ := hc.check_fn hck
-  obtain hv28 : ∀ i ∈ instrs (Impl.Ecdh.AArch64.Cfg.checkFn c), vdstOf i ≠ some .v28 := by
-    intro i hi e
+  obtain hv28 : ∀ i ∈ instrs (Impl.Ecdh.AArch64.Cfg.checkFn c), vclobbers i .v28 = false := by
+    intro i hi
     have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hv) i hi
-    rw [e] at this; simp at this
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
+    exact this.1
   obtain hkv : (Impl.Ecdh.AArch64.Cfg.checkFn c).allInstrs keepsV = true := by
     rw [Code.allInstrs_eq]
     exact List.all_eq_true.mpr fun i hi => by

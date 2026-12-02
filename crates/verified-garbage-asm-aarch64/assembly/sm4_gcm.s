@@ -461,16 +461,11 @@ vg_sm4_gcm_stream_verify_ctr32_sm4_ghash_aes:
 vg_sm4_gcm_init_ctr32_sm4:
 	sub sp, sp, #768
 	add x2, sp, #0
-	str x20, [x2, #136]
-	str x21, [x2, #144]
-	str x22, [x2, #152]
-	str x23, [x2, #160]
-	str x24, [x2, #168]
-	str x25, [x2, #176]
-	str x26, [x2, #184]
-	str x27, [x2, #192]
-	str x28, [x2, #200]
-	str x30, [x2, #208]
+	stp x20, x21, [x2, #136]
+	stp x22, x23, [x2, #152]
+	stp x24, x25, [x2, #168]
+	stp x26, x27, [x2, #184]
+	stp x28, x30, [x2, #200]
 	str x19, [x2, #128]
 	add x19, x2, #0
 	add x21, x1, #0
@@ -485,16 +480,11 @@ vg_sm4_gcm_init_ctr32_sm4:
 	add x2, x21, #240
 	movz x3, #1, lsl #0
 	bl {vg_sm4_ctr32_sm4}
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -1465,16 +1455,11 @@ vg_sm4_gcm_stream_verify_ghash_aes:
 vg_sm4_gcm_stream_init_aes:
 	sub sp, sp, #2560
 	add x4, sp, #0
-	str x20, [x4, #136]
-	str x21, [x4, #144]
-	str x22, [x4, #152]
-	str x23, [x4, #160]
-	str x24, [x4, #168]
-	str x25, [x4, #176]
-	str x26, [x4, #184]
-	str x27, [x4, #192]
-	str x28, [x4, #200]
-	str x30, [x4, #208]
+	stp x20, x21, [x4, #136]
+	stp x22, x23, [x4, #152]
+	stp x24, x25, [x4, #168]
+	stp x26, x27, [x4, #184]
+	stp x28, x30, [x4, #200]
 	str x19, [x4, #128]
 	add x19, x4, #0
 	add x20, x3, #0
@@ -1594,16 +1579,11 @@ vg_sm4_gcm_stream_init_aes:
 	movz x9, #0, lsl #0
 	str x9, [x20, #16]
 	str x9, [x20, #24]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2560
 	movz x1, #0, lsl #0
@@ -1668,16 +1648,11 @@ vg_sm4_gcm_stream_init_aes:
 vg_sm4_gcm_stream_aad_aes:
 	sub sp, sp, #2560
 	add x5, sp, #0
-	str x20, [x5, #136]
-	str x21, [x5, #144]
-	str x22, [x5, #152]
-	str x23, [x5, #160]
-	str x24, [x5, #168]
-	str x25, [x5, #176]
-	str x26, [x5, #184]
-	str x27, [x5, #192]
-	str x28, [x5, #200]
-	str x30, [x5, #208]
+	stp x20, x21, [x5, #136]
+	stp x22, x23, [x5, #152]
+	stp x24, x25, [x5, #168]
+	stp x26, x27, [x5, #184]
+	stp x28, x30, [x5, #200]
 	str x19, [x5, #128]
 	add x19, x5, #0
 	add x20, x1, #0
@@ -1784,16 +1759,11 @@ vg_sm4_gcm_stream_aad_aes:
 	cbnz x13, 216b
 210:
 28:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2560
 	movz x1, #0, lsl #0
@@ -1858,16 +1828,11 @@ vg_sm4_gcm_stream_aad_aes:
 vg_sm4_gcm_init:
 	sub sp, sp, #768
 	add x2, sp, #0
-	str x20, [x2, #136]
-	str x21, [x2, #144]
-	str x22, [x2, #152]
-	str x23, [x2, #160]
-	str x24, [x2, #168]
-	str x25, [x2, #176]
-	str x26, [x2, #184]
-	str x27, [x2, #192]
-	str x28, [x2, #200]
-	str x30, [x2, #208]
+	stp x20, x21, [x2, #136]
+	stp x22, x23, [x2, #152]
+	stp x24, x25, [x2, #168]
+	stp x26, x27, [x2, #184]
+	stp x28, x30, [x2, #200]
 	str x19, [x2, #128]
 	add x19, x2, #0
 	add x21, x1, #0
@@ -1882,16 +1847,11 @@ vg_sm4_gcm_init:
 	add x2, x21, #240
 	movz x3, #1, lsl #0
 	bl {vg_sm4_ctr32}
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
 	movz x1, #0, lsl #0
@@ -2406,16 +2366,11 @@ vg_sm4_gcm_stream_verify:
 vg_sm4_gcm_stream_init:
 	sub sp, sp, #2560
 	add x4, sp, #0
-	str x20, [x4, #136]
-	str x21, [x4, #144]
-	str x22, [x4, #152]
-	str x23, [x4, #160]
-	str x24, [x4, #168]
-	str x25, [x4, #176]
-	str x26, [x4, #184]
-	str x27, [x4, #192]
-	str x28, [x4, #200]
-	str x30, [x4, #208]
+	stp x20, x21, [x4, #136]
+	stp x22, x23, [x4, #152]
+	stp x24, x25, [x4, #168]
+	stp x26, x27, [x4, #184]
+	stp x28, x30, [x4, #200]
 	str x19, [x4, #128]
 	add x19, x4, #0
 	add x20, x3, #0
@@ -2535,16 +2490,11 @@ vg_sm4_gcm_stream_init:
 	movz x9, #0, lsl #0
 	str x9, [x20, #16]
 	str x9, [x20, #24]
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2560
 	movz x1, #0, lsl #0
@@ -2609,16 +2559,11 @@ vg_sm4_gcm_stream_init:
 vg_sm4_gcm_stream_aad:
 	sub sp, sp, #2560
 	add x5, sp, #0
-	str x20, [x5, #136]
-	str x21, [x5, #144]
-	str x22, [x5, #152]
-	str x23, [x5, #160]
-	str x24, [x5, #168]
-	str x25, [x5, #176]
-	str x26, [x5, #184]
-	str x27, [x5, #192]
-	str x28, [x5, #200]
-	str x30, [x5, #208]
+	stp x20, x21, [x5, #136]
+	stp x22, x23, [x5, #152]
+	stp x24, x25, [x5, #168]
+	stp x26, x27, [x5, #184]
+	stp x28, x30, [x5, #200]
 	str x19, [x5, #128]
 	add x19, x5, #0
 	add x20, x1, #0
@@ -2725,16 +2670,11 @@ vg_sm4_gcm_stream_aad:
 	cbnz x13, 216b
 210:
 28:
-	ldr x20, [x19, #136]
-	ldr x21, [x19, #144]
-	ldr x22, [x19, #152]
-	ldr x23, [x19, #160]
-	ldr x24, [x19, #168]
-	ldr x25, [x19, #176]
-	ldr x26, [x19, #184]
-	ldr x27, [x19, #192]
-	ldr x28, [x19, #200]
-	ldr x30, [x19, #208]
+	ldp x20, x21, [x19, #136]
+	ldp x22, x23, [x19, #152]
+	ldp x24, x25, [x19, #168]
+	ldp x26, x27, [x19, #184]
+	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2560
 	movz x1, #0, lsl #0

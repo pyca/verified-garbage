@@ -55,57 +55,12 @@ vg_mlkem768_encaps_core:
 	str x23, [x2, #1832]
 	str x30, [x2, #1840]
 	add x19, x2, #0
-	movi v0.2d, #0
-	str q0, [x19, #0]
-	str q0, [x19, #16]
-	str q0, [x19, #32]
-	str q0, [x19, #48]
-	str q0, [x19, #64]
-	str q0, [x19, #80]
-	str q0, [x19, #96]
-	str q0, [x19, #112]
-	str q0, [x19, #128]
-	str q0, [x19, #144]
-	str q0, [x19, #160]
-	str q0, [x19, #176]
-	str q0, [x19, #192]
-	str q0, [x19, #208]
-	str q0, [x19, #224]
-	str q0, [x19, #240]
-	str q0, [x19, #256]
-	str q0, [x19, #272]
-	str q0, [x19, #288]
-	str q0, [x19, #304]
-	str q0, [x19, #320]
-	str q0, [x19, #336]
-	str q0, [x19, #352]
-	str q0, [x19, #368]
-	str q0, [x19, #384]
-	ldr x6, [x28, #840]
-	dup v0.2d, x6
-	str q0, [x19, #0]
-	ldr x6, [x28, #848]
-	dup v0.2d, x6
-	str q0, [x19, #16]
-	ldr x6, [x28, #856]
-	dup v0.2d, x6
-	str q0, [x19, #32]
-	ldr x6, [x28, #864]
-	dup v0.2d, x6
-	str q0, [x19, #48]
-	movz x6, #0, lsl #0
-	movk x6, #31, lsl #16
-	movz x7, #1, lsl #0
-	movk x7, #31, lsl #16
-	dup v0.2d, x6
-	mov v0.d[1], x7
-	str q0, [x19, #64]
-	movz x6, #32768, lsl #48
-	dup v0.2d, x6
-	str q0, [x19, #320]
-	add x20, x19, #400
-	add x21, x19, #904
-	movz x22, #3, lsl #0
+	add x8, x28, #840
+	movz x9, #0, lsl #0
+	movz x10, #1, lsl #0
+	str x30, [x19, #1664]
+	bl {vg_mlkem_pair_init}
+	ldr x30, [x19, #1664]
 	add x1, x25, #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_absorb_136}
@@ -114,7 +69,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -127,7 +83,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -140,7 +97,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -174,57 +132,12 @@ vg_mlkem768_encaps_core:
 	str x23, [x2, #1832]
 	str x30, [x2, #1840]
 	add x19, x2, #0
-	movi v0.2d, #0
-	str q0, [x19, #0]
-	str q0, [x19, #16]
-	str q0, [x19, #32]
-	str q0, [x19, #48]
-	str q0, [x19, #64]
-	str q0, [x19, #80]
-	str q0, [x19, #96]
-	str q0, [x19, #112]
-	str q0, [x19, #128]
-	str q0, [x19, #144]
-	str q0, [x19, #160]
-	str q0, [x19, #176]
-	str q0, [x19, #192]
-	str q0, [x19, #208]
-	str q0, [x19, #224]
-	str q0, [x19, #240]
-	str q0, [x19, #256]
-	str q0, [x19, #272]
-	str q0, [x19, #288]
-	str q0, [x19, #304]
-	str q0, [x19, #320]
-	str q0, [x19, #336]
-	str q0, [x19, #352]
-	str q0, [x19, #368]
-	str q0, [x19, #384]
-	ldr x6, [x28, #840]
-	dup v0.2d, x6
-	str q0, [x19, #0]
-	ldr x6, [x28, #848]
-	dup v0.2d, x6
-	str q0, [x19, #16]
-	ldr x6, [x28, #856]
-	dup v0.2d, x6
-	str q0, [x19, #32]
-	ldr x6, [x28, #864]
-	dup v0.2d, x6
-	str q0, [x19, #48]
-	movz x6, #2, lsl #0
-	movk x6, #31, lsl #16
-	movz x7, #256, lsl #0
-	movk x7, #31, lsl #16
-	dup v0.2d, x6
-	mov v0.d[1], x7
-	str q0, [x19, #64]
-	movz x6, #32768, lsl #48
-	dup v0.2d, x6
-	str q0, [x19, #320]
-	add x20, x19, #400
-	add x21, x19, #904
-	movz x22, #3, lsl #0
+	add x8, x28, #840
+	movz x9, #2, lsl #0
+	movz x10, #256, lsl #0
+	str x30, [x19, #1664]
+	bl {vg_mlkem_pair_init}
+	ldr x30, [x19, #1664]
 	add x1, x25, #408
 	str x30, [x19, #1664]
 	bl {vg_mlkem_absorb_136}
@@ -233,7 +146,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -246,7 +160,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -259,7 +174,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -293,57 +209,12 @@ vg_mlkem768_encaps_core:
 	str x23, [x2, #1832]
 	str x30, [x2, #1840]
 	add x19, x2, #0
-	movi v0.2d, #0
-	str q0, [x19, #0]
-	str q0, [x19, #16]
-	str q0, [x19, #32]
-	str q0, [x19, #48]
-	str q0, [x19, #64]
-	str q0, [x19, #80]
-	str q0, [x19, #96]
-	str q0, [x19, #112]
-	str q0, [x19, #128]
-	str q0, [x19, #144]
-	str q0, [x19, #160]
-	str q0, [x19, #176]
-	str q0, [x19, #192]
-	str q0, [x19, #208]
-	str q0, [x19, #224]
-	str q0, [x19, #240]
-	str q0, [x19, #256]
-	str q0, [x19, #272]
-	str q0, [x19, #288]
-	str q0, [x19, #304]
-	str q0, [x19, #320]
-	str q0, [x19, #336]
-	str q0, [x19, #352]
-	str q0, [x19, #368]
-	str q0, [x19, #384]
-	ldr x6, [x28, #840]
-	dup v0.2d, x6
-	str q0, [x19, #0]
-	ldr x6, [x28, #848]
-	dup v0.2d, x6
-	str q0, [x19, #16]
-	ldr x6, [x28, #856]
-	dup v0.2d, x6
-	str q0, [x19, #32]
-	ldr x6, [x28, #864]
-	dup v0.2d, x6
-	str q0, [x19, #48]
-	movz x6, #257, lsl #0
-	movk x6, #31, lsl #16
-	movz x7, #258, lsl #0
-	movk x7, #31, lsl #16
-	dup v0.2d, x6
-	mov v0.d[1], x7
-	str q0, [x19, #64]
-	movz x6, #32768, lsl #48
-	dup v0.2d, x6
-	str q0, [x19, #320]
-	add x20, x19, #400
-	add x21, x19, #904
-	movz x22, #3, lsl #0
+	add x8, x28, #840
+	movz x9, #257, lsl #0
+	movz x10, #258, lsl #0
+	str x30, [x19, #1664]
+	bl {vg_mlkem_pair_init}
+	ldr x30, [x19, #1664]
 	add x1, x25, #816
 	str x30, [x19, #1664]
 	bl {vg_mlkem_absorb_136}
@@ -352,7 +223,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -365,7 +237,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -430,7 +303,8 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -557,7 +431,7 @@ vg_mlkem768_encaps_core:
 	add x2, x28, #968
 	str x9, [x2, #0]
 	ldr x30, [x28, #800]
-	bl {vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3_scalar}
+	bl {vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3}
 	add x2, x28, #1176
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
@@ -673,7 +547,8 @@ vg_mlkem768_encaps_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -732,7 +607,8 @@ vg_mlkem768_encaps_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -791,7 +667,8 @@ vg_mlkem768_encaps_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1051,7 +928,8 @@ vg_mlkem768_encaps_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	ldr x6, [x19, #0]
 	str x6, [x20, #0]

@@ -30,8 +30,21 @@ theorem VOp.eval_dst {op : VOp} {s : State} {d : VReg} {v : BitVec 128}
     exact (Prod.mk.inj (Option.some.inj (Option.ite_none_right_eq_some.mp h).2)).1.symm
   all_goals exact (Prod.mk.inj (Option.some.inj h)).1.symm
 
+theorem vclobbers_of_vdstOf {i : Instr} {r : VReg} (h : vdstOf i = some r) : vclobbers i r = true := by
+  rw [vclobbers, h]; exact beq_self_eq_true _
+
+theorem vclobbers_of_none {i : Instr} (h : vdstOf i = none) (r : VReg) : vclobbers i r = false := by
+  rw [vclobbers, h]; rfl
+
+theorem vclobbers_of_isNone {i : Instr} (h : (vdstOf i).isNone = true) (r : VReg) : vclobbers i r = false :=
+  vclobbers_of_none (Option.isNone_iff_eq_none.mp h) r
+
+theorem vdstOf_ne_of_vclobbers {i : Instr} {r : VReg} (h : vclobbers i r = false) : vdstOf i ≠ some r :=
+  fun e => by rw [vclobbers_of_vdstOf e] at h; cases h
+
 theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
-    (hi : vdstOf i ≠ some r) (h : exec i s = some s') : s'.v r = s.v r := by
+    (hi : vclobbers i r = false) (h : exec i s = some s') : s'.v r = s.v r := by
+  replace hi := vdstOf_ne_of_vclobbers hi
   cases i with
   | str sz t n off | strb t n off | strq t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
@@ -82,7 +95,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
   | _ => obtain rfl := Option.some.inj h; rfl
 
 theorem execBlock_vec {is : List Instr} {r : VReg} {s s' : State} {t : List Leak}
-    (hc : ∀ i ∈ is, vdstOf i ≠ some r) (h : execBlock isa is s = some (s', t)) :
+    (hc : ∀ i ∈ is, vclobbers i r = false) (h : execBlock isa is s = some (s', t)) :
     s'.v r = s.v r := by
   induction is generalizing s t with
   | nil => simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h; rw [h.1]
@@ -114,7 +127,7 @@ theorem pop_vec {i : Instr} {s₁ s₂ s' : State} (h : isa.pop i s₁ s₂ = so
   all_goals rfl
 
 /-- An unwritten vector register keeps its entire value through all control flow. -/
-theorem Exec.vec {c : Prog isa} {r : VReg} (hc : ∀ i ∈ instrs c, vdstOf i ≠ some r)
+theorem Exec.vec {c : Prog isa} {r : VReg} (hc : ∀ i ∈ instrs c, vclobbers i r = false)
     {s s' : State} {t : List Leak} (h : Exec isa c s t s') : s'.v r = s.v r := by
   induction h with
   | icall _ hc₁ _ hr ih => rw [ret_eq hr, ih (fun i hi => hc i (List.mem_cons_of_mem _ (List.mem_append_left _ hi))), call_vec hc₁]
@@ -138,10 +151,14 @@ def keepsV (i : Instr) : Bool :=
   | some .v12 | some .v13 | some .v14 | some .v15 => false
   | _ => true
 
+theorem keepsV_of_none {i : Instr} (h : vdstOf i = none) : keepsV i = true := by
+  rw [keepsV, h]
+
 theorem keepsV_ne {i : Instr} (h : keepsV i = true) {r : VReg} (hr : r ∈ preservedV) :
-    vdstOf i ≠ some r := by
-  intro e
+    vclobbers i r = false := by
   unfold keepsV at h
+  rw [vclobbers, beq_eq_false_iff_ne]
+  intro e
   rw [e] at h
   cases r <;> simp_all [preservedV]
 

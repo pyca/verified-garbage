@@ -236,12 +236,12 @@ theorem saved_lane_exists : ∀ r ∈ BlockedRedc.saved, ∃ v, (r,v,0) ∈ save
     | exact ⟨.v29, by decide⟩
     | exact ⟨.v30, by decide⟩
 
-theorem work_keeps_vectors : ∀ k ∈ savedLanes, ∀ i ∈ instrs work, vdstOf i ≠ some k.2.1 := by
-  have h : work.allInstrs (fun i => savedLanes.all fun k => vdstOf i != some k.2.1) = true := by
+theorem work_keeps_vectors : ∀ k ∈ savedLanes, ∀ i ∈ instrs work, vclobbers i k.2.1 = false := by
+  have h : work.allInstrs (fun i => savedLanes.all fun k => !vclobbers i k.2.1) = true := by
     decide +kernel
   rw [Code.allInstrs_eq,List.all_eq_true] at h
   intro k hk i hi
-  exact bne_iff_ne.mp ((List.all_eq_true.mp (h i hi)) k hk)
+  simpa using (List.all_eq_true.mp (h i hi)) k hk
 
 end VG.Proof.Bignum.AArch64.WindowShared
 
@@ -1061,7 +1061,7 @@ theorem context_callEntry {s : State} {P : Addr} {w : Nat} {mi : BitVec 64} {X X
 
 theorem call_ok (W : Window) {name : String} {s : State} {P : Addr} {w : Nat}
     {mi : BitVec 64} {X Xc x E v : Nat} {Q : Prop}
-    (hv : ∀ i ∈ instrs W.code, vdstOf i ≠ some .v7)
+    (hv : ∀ i ∈ instrs W.code, vclobbers i .v7 = false)
     (hc : TableCtx s P w mi X Xc) (ht : CrtWindowFive.CTab s.mem P w X Q x)
     (hw : 2 ≤ w) (hw' : w < 2 ^ 30) (hR : Nat.Coprime (2 ^ (64 * w)) X)
     (hy : wv s.mem P (slot w Public.aY) w < X)
@@ -1171,7 +1171,7 @@ theorem wrapper_ct {body : Prog isa} {name : String}
 
 /-- The caller's link register is separate from the nested square's link lane. -/
 def outlined (W : Window) (name : String)
-    (hv : ∀ i ∈ instrs W.code, vdstOf i ≠ some .v7) : Window :=
+    (hv : ∀ i ∈ instrs W.code, vclobbers i .v7 = false) : Window :=
   ⟨VG.Impl.Rsa.AArch64.WindowCall.call name W.code,call_ok W hv,wrapper_ct W.ct⟩
 
 end VG.Proof.Bignum.AArch64.WindowCall
@@ -1427,11 +1427,11 @@ open VG VG.AArch64
 
 def body : Window := WindowShared.window
 
-theorem body_keeps_link : ∀ i ∈ instrs body.code, vdstOf i ≠ some .v7 := by
-  have hb : body.code.allInstrs (fun i => vdstOf i != some .v7) = true := by decide +kernel
+theorem body_keeps_link : ∀ i ∈ instrs body.code, vclobbers i .v7 = false := by
+  have hb : body.code.allInstrs (fun i => !vclobbers i .v7) = true := by decide +kernel
   rw [Code.allInstrs_eq,List.all_eq_true] at hb
   intro i hi
-  exact bne_iff_ne.mp (hb i hi)
+  simpa using hb i hi
 
 def called : Window := WindowCall.outlined body "vg_rsa_square_window5" body_keeps_link
 

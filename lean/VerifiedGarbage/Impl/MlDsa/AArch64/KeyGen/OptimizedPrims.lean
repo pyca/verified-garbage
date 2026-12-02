@@ -11,7 +11,7 @@ open VG VG.AArch64
 
 def primitives (c : Impl.Sha3.AArch64.Callee) : Prims := primsWith c
 
-def keyGenWith (c : Impl.Sha3.AArch64.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
-  codeWith c (primitives c) Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code p
+def keyGenWith (c : Impl.Sha3.AArch64.Callee) (p : Spec.MlDsa.Params) (via : Bool := false) : Prog isa :=
+  codeWith c (primitives c) Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code p via
 
 end VG.Impl.MlDsa.AArch64.KeyGen.Optimized

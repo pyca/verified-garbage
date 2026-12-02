@@ -32,10 +32,15 @@ def compressFinish (c : Cfg) : List Instr :=
   Cfg.saved.map (fun (r, d) => ld r d) ++
   [.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1]
 
+/-- `setupP`, but in place for up to five words, whose compressions a call of the setup's function
+takes one percent longer. -/
+def compressSetup (c : Cfg) : Prog isa :=
+  if c.n ≤ 5 ∧ c.setupFn.isSome = true then .block (c.setupHere none) else c.setupP none
+
 /-- Validate the input point before emitting its SEC 1 compressed encoding. -/
 def compress (c : Cfg) : Prog isa :=
   .seq (.block args) <|
-  .seq (.block (c.setupWith none)) <|
+  .seq (compressSetup c) <|
   .seq (.block (Ecdh.AArch64.Cfg.peer c)) <|
   .seq (Ecdh.AArch64.Cfg.validate c) (.block (compressFinish c))
 
