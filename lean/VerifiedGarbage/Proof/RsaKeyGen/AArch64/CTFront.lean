@@ -717,7 +717,7 @@ theorem trialBody_ct : RelCT isa (Two fun (p : FPub × Nat) s => p.2 < trN p.1 �
 /- The table's one public address suffices for its shared leaf call.
 RSA, DSA and FFDH reuse this analysis. -/
 taint_summary primeTableSum : taint (Taint.ofRegs [.x9])
-  (.call "vg_prime_table_write" (.block tabWrite))
+  (.call "vg_prime_table_write" tabWrite)
 
 /-- The table writer after `ws` has established the public width. -/
 theorem tabWriteShared_hint : ∃ hc,

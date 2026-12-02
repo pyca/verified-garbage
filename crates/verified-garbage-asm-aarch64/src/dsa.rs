@@ -1950,5 +1950,9 @@ pub(crate) mod vg_mont_square_redc;
 pub(crate) mod vg_mont_square_wide;
 
 #[rustfmt::skip]
+#[path = "internal/vg_prime_table_words.rs"]
+pub(crate) mod vg_prime_table_words;
+
+#[rustfmt::skip]
 #[path = "internal/vg_prime_table_write.rs"]
 pub(crate) mod vg_prime_table_write;
