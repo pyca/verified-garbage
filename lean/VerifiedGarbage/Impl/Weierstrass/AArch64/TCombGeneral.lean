@@ -54,12 +54,7 @@ def selectL (K : TCombCfg) : Prog isa :=
   .seq (.loop (.block K.selBodyL) (.nonzero .x .x17)) <|
   .block ((List.range K.M.n).map (fun i => .strq ((selL K.M.n).acc.getD i .v0) .x0 (K.E.x + 16 * i)) ++ K.selZ)
 
-/-- `A = A + E` by the complete addition into `D`, with `3b` at `neg`. -/
-def generalAdd (K : TCombCfg) : Prog isa :=
-  .seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true)
-    (.block (copyPt K.M.n K.A K.D))
-
-/-- `3b` at `neg`, then `sum`, which does what `generalAdd` does. -/
+/-- `A = A + E`: `3b` at `neg`, then `sum`, a complete addition that reads it there. -/
 def generalSum (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
   .seq (.block (setConst K.M.n K.neg b3)) sum
 

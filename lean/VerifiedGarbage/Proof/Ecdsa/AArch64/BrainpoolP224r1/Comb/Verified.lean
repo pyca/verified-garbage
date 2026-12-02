@@ -84,7 +84,7 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg where
 
 theorem correct (hC : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  generalCombCorrect (cfg_ok hI) hC (by decide) (by decide +kernel) (by decide) (Proof.BrainpoolP224r1.combOk7 hC)
+  generalCombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP224r1.combOk7 hC)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb
 
