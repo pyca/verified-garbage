@@ -429,7 +429,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
-theorem callsOk : CallsOk cfg none calls := ⟨fun _ => by lit_decide, fun _ => by lit_decide⟩
+theorem callsOk : CallsOk cfg none calls := ⟨fun _ => by lit_decide, fun _ h => (by cases h; lit_decide), fun _ => by lit_decide⟩
 
 theorem multiply_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C) : MulOk c multiply := by
   intro base s hs g F P hP hpx hpy hrep rest R h

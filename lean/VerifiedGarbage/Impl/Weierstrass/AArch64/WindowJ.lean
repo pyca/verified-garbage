@@ -154,19 +154,60 @@ def entryOf (en : Option String) (sl : Option (List Instr)) : Prog isa :=
   | some name => callKept .v29 name (entryBody K sl)
   | none => entryBody K sl
 
-/-- The complete addition `D = R + E`. -/
-def addBody : Prog isa := fprogB K.M (rcb3 K.S K.R K.E K.D)
+/-- The pointers to a shared sum's result and operands, for fields of `n` words. -/
+def linO (n : Nat) : Reg := if n = 9 then .x5 else .x15
+def linA (n : Nat) : Reg := if n = 9 then .x3 else .x1
+def linB (n : Nat) : Reg := if n = 9 then .x4 else .x3
+
+/-- The field's sum or (`sb`) difference through the pointers. -/
+def linFn (M : Mod) (sb : Bool) : Prog isa :=
+  .block (match P521.supported M, sb with
+    | true, false => Mont.AArch64.P521.addR (linO 9) (linA 9) (linB 9)
+    | true, true => Mont.AArch64.P521.subR (linO 9) (linA 9) (linB 9)
+    | false, false => Mont.AArch64.addR M (linO M.n) (linA M.n) (linB M.n)
+    | false, true => Mont.AArch64.subR M (linO M.n) (linA M.n) (linB M.n))
+
+/-- A call of the sum or difference, which does not keep the link. -/
+def linCall (f : String) (M : Mod) (sb : Bool) (o a b : Nat) : Prog isa :=
+  .seq (.block [.addImm .x (linO M.n) .x0 o, .addImm .x (linA M.n) .x0 a, .addImm .x (linB M.n) .x0 b])
+    (.call f (linFn M sb))
+
+/-- Whether `linCall` is for the field and the slots. -/
+def linFits (M : Mod) (o a b : Nat) : Bool :=
+  (M.n == 6 || P521.supported M) && (o < 4096 && a < 4096 && b < 4096)
+
+/-- The functions of a field's sums and differences. -/
+structure LinFns where
+  add : String
+  sub : String
+
+/-- A field operation, a call for a sum or difference. -/
+def opLin (F : LinFns) (M : Mod) : FOp → Prog isa
+  | .add o a b => if linFits M o a b then linCall F.add M false o a b else .block (opCode M (.add o a b))
+  | .sub o a b => if linFits M o a b then linCall F.sub M true o a b else .block (opCode M (.sub o a b))
+  | op => opProg M op
+
+/-- The operations of the complete addition `D = R + E`, its sums and differences calls. -/
+def addLin (F : LinFns) : Prog isa := progs ((rcb3 K.S K.R K.E K.D).map (opLin F K.M))
+
+/-- The complete addition `D = R + E`: for `F`, its sums and differences are calls, the link kept
+in `v30` around them all. -/
+def addBody (F : Option LinFns) : Prog isa :=
+  match F with
+  | some F => .seq (.block [.vop (.ins .d2 .v30 0 .x30)]) (.seq (addLin K F) (.block [.umov .x .x30 .v30 0]))
+  | none => fprogB K.M (rcb3 K.S K.R K.E K.D)
 
 /-- `addBody` (whose calls keep their link in `v29`), inline or a call of the function `name`. -/
-def addRE (ca : Option String) : Prog isa :=
+def addRE (ca : Option String) (F : Option LinFns := none) : Prog isa :=
   match ca with
-  | some name => callKept .v31 name (addBody K)
-  | none => addBody K
+  | some name => callKept .v31 name (addBody K F)
+  | none => addBody K F
 
-/-- The functions that a window calls for what its code has twice: the complete addition and the
-selection of a digit's entry. -/
+/-- The functions that a window calls for what its code has twice: the complete addition (whose sums and
+differences `lin` names) and the selection of a digit's entry. -/
 structure Calls where
   add : Option String := none
+  lin : Option LinFns := none
   entry : Option String := none
 
 /-- Iteration `j = x19 - 1 ≥ 1`: `R = 16 R + [d_j]P` in Jacobian coordinates;
@@ -188,7 +229,7 @@ coordinates, `R` into projective coordinates, and its sum with the entry
 def stepLast (dd : Option (Prog isa) := none)
     (sl : Option (List Instr) := none) (f : Calls := {}) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (toProjR K) <| .seq (entryOf K f.entry sl) <|
-  .seq (addRE K f.add) (.block (copyPt K.M.n K.R K.D))
+  .seq (addRE K f.add f.lin) (.block (copyPt K.M.n K.R K.D))
 
 /-- `[k]P` into `R`, in projective coordinates, for the table of the bits of
 `k + offset J` at `K.bits` (`J ≥ 2`), with `inv` leaving `R.z^(p-2)` in
@@ -196,7 +237,7 @@ def stepLast (dd : Option (Prog isa) := none)
 the entries' selections `sl`'s, and what `f` names is called. -/
 def windowJ (inv : Prog isa) (dd : Option (Prog isa) := none)
     (ma : Option (Prog isa) := none) (sl : Option (List Instr) := none) (f : Calls := {}) : Prog isa :=
-  .seq (build K none (f.add.map fun _ => addRE K f.add)) <| .seq (normTbl K inv) <| .seq (.block (init K)) <|
+  .seq (build K none (f.add.map fun _ => addRE K f.add f.lin)) <| .seq (normTbl K inv) <| .seq (.block (init K)) <|
   .seq (.loop (stepJ K dd ma sl f.entry) (.nonzero .x .x4)) (stepLast K dd sl f)
 
 end WinCfg
