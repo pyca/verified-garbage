@@ -8,13 +8,11 @@ vg_triple_des_crypt:
 	movz x7, #16, lsl #0
 	movk x7, #4, lsl #48
 	and x11, x5, x7
-	movz x7, #0, lsl #0
-	movk x7, #512, lsl #16
+	movz x7, #512, lsl #16
 	ror x6, x5, #1
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #32
+	movz x7, #16, lsl #32
 	ror x6, x5, #2
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -23,13 +21,11 @@ vg_triple_des_crypt:
 	ror x6, x5, #3
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #1024, lsl #32
+	movz x7, #1024, lsl #32
 	ror x6, x5, #6
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #2, lsl #16
+	movz x7, #2, lsl #16
 	ror x6, x5, #7
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -38,14 +34,12 @@ vg_triple_des_crypt:
 	ror x6, x5, #9
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #256, lsl #16
+	movz x7, #256, lsl #16
 	movk x7, #256, lsl #48
 	ror x6, x5, #10
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #32
+	movz x7, #8, lsl #32
 	ror x6, x5, #11
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -53,13 +47,11 @@ vg_triple_des_crypt:
 	ror x6, x5, #12
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #512, lsl #32
+	movz x7, #512, lsl #32
 	ror x6, x5, #15
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #1, lsl #16
+	movz x7, #1, lsl #16
 	movk x7, #1, lsl #48
 	ror x6, x5, #16
 	and x6, x6, x7
@@ -68,8 +60,7 @@ vg_triple_des_crypt:
 	ror x6, x5, #18
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #4, lsl #32
+	movz x7, #4, lsl #32
 	ror x6, x5, #20
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -81,8 +72,7 @@ vg_triple_des_crypt:
 	ror x6, x5, #27
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #2, lsl #32
+	movz x7, #2, lsl #32
 	ror x6, x5, #29
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -91,8 +81,7 @@ vg_triple_des_crypt:
 	ror x6, x5, #30
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #8192, lsl #16
+	movz x7, #8192, lsl #16
 	movk x7, #8192, lsl #48
 	ror x6, x5, #31
 	and x6, x6, x7
@@ -102,19 +91,16 @@ vg_triple_des_crypt:
 	ror x6, x5, #36
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #32, lsl #16
+	movz x7, #32, lsl #16
 	movk x7, #32, lsl #48
 	ror x6, x5, #37
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #16
+	movz x7, #4096, lsl #16
 	ror x6, x5, #38
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #48
+	movz x7, #4096, lsl #48
 	ror x6, x5, #40
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -123,43 +109,35 @@ vg_triple_des_crypt:
 	ror x6, x5, #43
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #16
+	movz x7, #16, lsl #16
 	ror x6, x5, #44
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #48
+	movz x7, #16, lsl #48
 	ror x6, x5, #46
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #16
+	movz x7, #2048, lsl #16
 	ror x6, x5, #47
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #48
+	movz x7, #2048, lsl #48
 	ror x6, x5, #49
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #32
+	movz x7, #4096, lsl #32
 	ror x6, x5, #52
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #16
+	movz x7, #8, lsl #16
 	ror x6, x5, #53
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #48
+	movz x7, #8, lsl #48
 	ror x6, x5, #55
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #1024, lsl #16
+	movz x7, #1024, lsl #16
 	ror x6, x5, #56
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -173,13 +151,11 @@ vg_triple_des_crypt:
 	ror x6, x5, #58
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #32
+	movz x7, #2048, lsl #32
 	ror x6, x5, #61
 	and x6, x6, x7
 	eor x11, x11, x6
-	movz x7, #0, lsl #0
-	movk x7, #4, lsl #16
+	movz x7, #4, lsl #16
 	ror x6, x5, #62
 	and x6, x6, x7
 	eor x11, x11, x6
@@ -187,13 +163,11 @@ vg_triple_des_crypt:
 	movk x7, #4, lsl #48
 	ror x12, x5, #1
 	and x12, x12, x7
-	movz x7, #0, lsl #0
-	movk x7, #512, lsl #16
+	movz x7, #512, lsl #16
 	ror x6, x5, #2
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #32
+	movz x7, #16, lsl #32
 	ror x6, x5, #3
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -202,13 +176,11 @@ vg_triple_des_crypt:
 	ror x6, x5, #4
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #1024, lsl #32
+	movz x7, #1024, lsl #32
 	ror x6, x5, #7
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #2, lsl #16
+	movz x7, #2, lsl #16
 	ror x6, x5, #8
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -217,14 +189,12 @@ vg_triple_des_crypt:
 	ror x6, x5, #10
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #256, lsl #16
+	movz x7, #256, lsl #16
 	movk x7, #256, lsl #48
 	ror x6, x5, #11
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #32
+	movz x7, #8, lsl #32
 	ror x6, x5, #12
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -232,13 +202,11 @@ vg_triple_des_crypt:
 	ror x6, x5, #13
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #512, lsl #32
+	movz x7, #512, lsl #32
 	ror x6, x5, #16
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #1, lsl #16
+	movz x7, #1, lsl #16
 	movk x7, #1, lsl #48
 	ror x6, x5, #17
 	and x6, x6, x7
@@ -247,8 +215,7 @@ vg_triple_des_crypt:
 	ror x6, x5, #19
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #4, lsl #32
+	movz x7, #4, lsl #32
 	ror x6, x5, #21
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -260,8 +227,7 @@ vg_triple_des_crypt:
 	ror x6, x5, #28
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #2, lsl #32
+	movz x7, #2, lsl #32
 	ror x6, x5, #30
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -270,8 +236,7 @@ vg_triple_des_crypt:
 	ror x6, x5, #31
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #8192, lsl #16
+	movz x7, #8192, lsl #16
 	movk x7, #8192, lsl #48
 	ror x6, x5, #32
 	and x6, x6, x7
@@ -281,19 +246,16 @@ vg_triple_des_crypt:
 	ror x6, x5, #37
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #32, lsl #16
+	movz x7, #32, lsl #16
 	movk x7, #32, lsl #48
 	ror x6, x5, #38
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #16
+	movz x7, #4096, lsl #16
 	ror x6, x5, #39
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #48
+	movz x7, #4096, lsl #48
 	ror x6, x5, #41
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -302,43 +264,35 @@ vg_triple_des_crypt:
 	ror x6, x5, #44
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #16
+	movz x7, #16, lsl #16
 	ror x6, x5, #45
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #48
+	movz x7, #16, lsl #48
 	ror x6, x5, #47
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #16
+	movz x7, #2048, lsl #16
 	ror x6, x5, #48
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #48
+	movz x7, #2048, lsl #48
 	ror x6, x5, #50
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #32
+	movz x7, #4096, lsl #32
 	ror x6, x5, #53
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #16
+	movz x7, #8, lsl #16
 	ror x6, x5, #54
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #48
+	movz x7, #8, lsl #48
 	ror x6, x5, #56
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #1024, lsl #16
+	movz x7, #1024, lsl #16
 	ror x6, x5, #57
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -352,13 +306,11 @@ vg_triple_des_crypt:
 	ror x6, x5, #59
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #32
+	movz x7, #2048, lsl #32
 	ror x6, x5, #62
 	and x6, x6, x7
 	eor x12, x12, x6
-	movz x7, #0, lsl #0
-	movk x7, #4, lsl #16
+	movz x7, #4, lsl #16
 	ror x6, x5, #63
 	and x6, x6, x7
 	eor x12, x12, x6
@@ -477,13 +429,11 @@ vg_triple_des_crypt:
 	movz x7, #16, lsl #0
 	movk x7, #4, lsl #48
 	and x5, x11, x7
-	movz x7, #0, lsl #0
-	movk x7, #1, lsl #16
+	movz x7, #1, lsl #16
 	ror x6, x11, #2
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #256, lsl #32
+	movz x7, #256, lsl #32
 	ror x6, x11, #3
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -492,18 +442,15 @@ vg_triple_des_crypt:
 	ror x6, x11, #6
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #16384, lsl #48
+	movz x7, #16384, lsl #48
 	ror x6, x11, #7
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #4, lsl #16
+	movz x7, #4, lsl #16
 	ror x6, x11, #8
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #1024, lsl #32
+	movz x7, #1024, lsl #32
 	ror x6, x11, #9
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -511,8 +458,7 @@ vg_triple_des_crypt:
 	ror x6, x11, #11
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #32
+	movz x7, #4096, lsl #32
 	ror x6, x11, #15
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -524,8 +470,7 @@ vg_triple_des_crypt:
 	ror x6, x11, #20
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #256, lsl #48
+	movz x7, #256, lsl #48
 	ror x6, x11, #21
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -533,63 +478,51 @@ vg_triple_des_crypt:
 	ror x6, x11, #26
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #1024, lsl #48
+	movz x7, #1024, lsl #48
 	ror x6, x11, #27
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #32
+	movz x7, #16, lsl #32
 	ror x6, x11, #28
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #48
+	movz x7, #4096, lsl #48
 	ror x6, x11, #33
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #64, lsl #32
+	movz x7, #64, lsl #32
 	ror x6, x11, #34
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #4096, lsl #16
+	movz x7, #4096, lsl #16
 	ror x6, x11, #37
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #16384, lsl #16
+	movz x7, #16384, lsl #16
 	ror x6, x11, #43
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #64, lsl #48
+	movz x7, #64, lsl #48
 	ror x6, x11, #44
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #16, lsl #16
+	movz x7, #16, lsl #16
 	ror x6, x11, #46
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #1, lsl #32
+	movz x7, #1, lsl #32
 	ror x6, x11, #48
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #64, lsl #16
+	movz x7, #64, lsl #16
 	ror x6, x11, #52
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #16384, lsl #32
+	movz x7, #16384, lsl #32
 	ror x6, x11, #53
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #4, lsl #32
+	movz x7, #4, lsl #32
 	ror x6, x11, #54
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -597,13 +530,11 @@ vg_triple_des_crypt:
 	ror x6, x11, #55
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #256, lsl #16
+	movz x7, #256, lsl #16
 	ror x6, x11, #57
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #1, lsl #48
+	movz x7, #1, lsl #48
 	ror x6, x11, #58
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -611,18 +542,15 @@ vg_triple_des_crypt:
 	ror x6, x11, #61
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #1024, lsl #16
+	movz x7, #1024, lsl #16
 	ror x6, x11, #63
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #2, lsl #16
+	movz x7, #2, lsl #16
 	ror x6, x12, #1
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #512, lsl #32
+	movz x7, #512, lsl #32
 	ror x6, x12, #2
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -631,18 +559,15 @@ vg_triple_des_crypt:
 	ror x6, x12, #5
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #32768, lsl #48
+	movz x7, #32768, lsl #48
 	ror x6, x12, #6
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #16
+	movz x7, #8, lsl #16
 	ror x6, x12, #7
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #32
+	movz x7, #2048, lsl #32
 	ror x6, x12, #8
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -650,8 +575,7 @@ vg_triple_des_crypt:
 	ror x6, x12, #10
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #8192, lsl #32
+	movz x7, #8192, lsl #32
 	ror x6, x12, #14
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -663,8 +587,7 @@ vg_triple_des_crypt:
 	ror x6, x12, #19
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #512, lsl #48
+	movz x7, #512, lsl #48
 	ror x6, x12, #20
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -672,63 +595,51 @@ vg_triple_des_crypt:
 	ror x6, x12, #25
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #48
+	movz x7, #2048, lsl #48
 	ror x6, x12, #26
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #32, lsl #32
+	movz x7, #32, lsl #32
 	ror x6, x12, #27
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #8192, lsl #48
+	movz x7, #8192, lsl #48
 	ror x6, x12, #32
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #128, lsl #32
+	movz x7, #128, lsl #32
 	ror x6, x12, #33
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #8192, lsl #16
+	movz x7, #8192, lsl #16
 	ror x6, x12, #36
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #32768, lsl #16
+	movz x7, #32768, lsl #16
 	ror x6, x12, #42
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #128, lsl #48
+	movz x7, #128, lsl #48
 	ror x6, x12, #43
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #32, lsl #16
+	movz x7, #32, lsl #16
 	ror x6, x12, #45
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #2, lsl #32
+	movz x7, #2, lsl #32
 	ror x6, x12, #47
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #128, lsl #16
+	movz x7, #128, lsl #16
 	ror x6, x12, #51
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #32768, lsl #32
+	movz x7, #32768, lsl #32
 	ror x6, x12, #52
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #8, lsl #32
+	movz x7, #8, lsl #32
 	ror x6, x12, #53
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -736,13 +647,11 @@ vg_triple_des_crypt:
 	ror x6, x12, #54
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #512, lsl #16
+	movz x7, #512, lsl #16
 	ror x6, x12, #56
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #2, lsl #48
+	movz x7, #2, lsl #48
 	ror x6, x12, #57
 	and x6, x6, x7
 	eor x5, x5, x6
@@ -750,8 +659,7 @@ vg_triple_des_crypt:
 	ror x6, x12, #60
 	and x6, x6, x7
 	eor x5, x5, x6
-	movz x7, #0, lsl #0
-	movk x7, #2048, lsl #16
+	movz x7, #2048, lsl #16
 	ror x6, x12, #62
 	and x6, x6, x7
 	eor x5, x5, x6

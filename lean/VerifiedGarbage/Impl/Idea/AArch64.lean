@@ -71,9 +71,10 @@ def setMask : Instr := .movz .x .x15 0xffff 0
 
 /-- The 64-bit constant `c` into `x10`. -/
 def movConst (c : Nat) : List Instr :=
-  .movz .x .x10 (BitVec.ofNat 16 c) 0 ::
-    ([1, 2, 3].filter fun h => (c >>> (16 * h)) % 2 ^ 16 ≠ 0).map fun h =>
-      .movk .x .x10 (BitVec.ofNat 16 (c >>> (16 * h))) h
+  match [0, 1, 2, 3].filter fun h => (c >>> (16 * h)) % 2 ^ 16 ≠ 0 with
+  | [] => [.movz .x .x10 0 0]
+  | h :: hs => .movz .x .x10 (BitVec.ofNat 16 (c >>> (16 * h))) h ::
+      hs.map fun h => .movk .x .x10 (BitVec.ofNat 16 (c >>> (16 * h))) h
 
 /-- One group into `x9`, masked, then into `x11` (the first by `and`). -/
 def groupCode (first : Bool) (g : Nat × Nat × Nat) : List Instr :=

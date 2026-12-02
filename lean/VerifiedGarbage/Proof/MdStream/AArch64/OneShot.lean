@@ -1695,10 +1695,16 @@ theorem digest_keepsV {P : Params} {H : Md P.B P.N P.L} {D : Nat} (hs : ShapeD H
   obtain hst : ∀ (a b c : Reg) (n : Nat),
       (List.range n).all (VG.AArch64.keepsV ∘ fun k => Instr.stp a b c (16 * k)) = true :=
     fun _ _ _ _ => List.all_eq_true.mpr fun _ _ => rfl
+  obtain hk : ∀ r v k, (Impl.Mont.AArch64.movkNz r v k).all VG.AArch64.keepsV = true := fun r v k => by
+    unfold Impl.Mont.AArch64.movkNz; split <;> rfl
+  obtain hcst : ∀ r v, (Impl.Mont.AArch64.const64 r v).all VG.AArch64.keepsV = true := fun r v => by
+    unfold Impl.Mont.AArch64.const64
+    repeat' split
+    all_goals simp only [List.all_cons, List.all_append, List.all_nil, hk, VG.AArch64.keepsV, vdstOf, Bool.and_true]
   simp only [hb, hst, Code.allInstrs.eq_2, Code.allInstrs.eq_3, Code.allInstrs.eq_4, Code.allInstrs.eq_5,
     Code.allInstrs.eq_6, digest, body, setup, whole, tail, copyTail, copy16, copy1, zeroBuf,
     compressBuf, mark16, tail16, bytesTail, lenStore, Impl.Tbl.AArch64.const128,
-    Impl.Tbl.AArch64.const64, Impl.MdStream.AArch64.OneShot.compressWith, finish,
+    hcst, Impl.MdStream.AArch64.OneShot.compressWith, finish,
     OneShot.restore, mov, hi, h, hs.lenKeepsV, hs.outKeepsV, List.all_cons, List.all_append,
     List.all_nil, List.all_map, VG.AArch64.keepsV, vdstOf, VOp.dst, Bool.and_true]
 
