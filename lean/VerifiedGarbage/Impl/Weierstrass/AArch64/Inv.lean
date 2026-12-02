@@ -251,6 +251,51 @@ its words `1 … n + 1`. -/
 def mredS (M : Mod) (dst t : Nat) (md : Option Nat := none) : List Instr :=
   mredHead M t md ++ mulAdd .x16 t M.mo M.n (M.n + 2) ++ copyW dst (t + 8) (M.n + 1)
 
+/-! ## The linear combinations, called
+
+`[T] = w [x] + w' [y]` for signed `w`, `w'` in `x4`, `x5`, word by word at any number of words: one
+function for every inversion. Each word adds the two products of unsigned words, less `2^64` times
+the words for a negative `w` or `w'`, and the signed carry in `x13`. -/
+
+/-- The masks of `x4`'s and `x5`'s signs, and no carry. -/
+def linHead : List Instr := maskOf .x10 .x4 ++ maskOf .x11 .x5 ++ [.movz .x .x13 0 0]
+
+/-- The words' combination: `x14`, `x15` the words, the result's in `x16`, the carry in `x13`. -/
+def linWord : List Instr :=
+  [.mul .x .x16 .x4 .x14, .umulh .x17 .x4 .x14, .logic .and .x .x14 .x14 .x10, .sub .x .x17 .x17 .x14] ++
+  [.mul .x .x14 .x5 .x15, .adds .x .x16 .x16 .x14, .umulh .x14 .x5 .x15, .logic .and .x .x15 .x15 .x11,
+    .sub .x .x14 .x14 .x15, .adc .x .x17 .x17 .x14] ++
+  [.lsr .x .x14 .x13 63, .sub .x .x17 .x17 .x14, .adds .x .x16 .x16 .x13, .adc .x .x13 .x17 .x12]
+
+/-- A word: from `x2` and `x3` to `x8`, the pointers and the count in `x9` stepped. -/
+def linStep : List Instr :=
+  [.ldr .x .x14 .x2 0, .ldr .x .x15 .x3 0] ++ linWord ++
+  [.str .x .x16 .x8 0, .addImm .x .x2 .x2 8, .addImm .x .x3 .x3 8, .addImm .x .x8 .x8 8, .subImm .x .x9 .x9 1]
+
+/-- `x9` words at `x8` from those at `x2` and `x3` (`x12 = 0`). -/
+def linFn : Prog isa := .seq (.block linHead) (.loop (.block linStep) (.nonzero .x .x9))
+
+/-- `r = x0 + o`. -/
+def ptrTo (r : Reg) (o : Nat) : List Instr :=
+  if o < 4096 then [.addImm .x r .x0 o] else [.movz .x r (BitVec.ofNat 16 o) 0, .add .x r r .x0]
+
+/-- The matrix's rows exchanged. -/
+def swapRows : List Instr :=
+  [.logic .orr .x .x16 .x4 .x4, .logic .orr .x .x17 .x5 .x5, .logic .orr .x .x4 .x6 .x6,
+    .logic .orr .x .x5 .x7 .x7, .logic .orr .x .x6 .x16 .x16, .logic .orr .x .x7 .x17 .x17]
+
+/-- The exchange for the second row. -/
+def rowSel (sw : Bool) : List Instr := if sw then swapRows else []
+
+/-- The arguments of `linFn`. -/
+def linArgs (T x y K : Nat) : List Instr :=
+  ptrTo .x2 x ++ ptrTo .x3 y ++ ptrTo .x8 T ++ [.movz .x .x9 (BitVec.ofNat 16 K) 0]
+
+/-- `[T] = w [x] + w' [y]` (`K` words), by the matrix's first or second row. -/
+def linP (sw : Bool) (T x y K : Nat) : Prog isa :=
+  .seq (.block (rowSel sw)) (.seq (.block (linArgs T x y K))
+    (.seq (linked .v31 (.call "vg_inv_lin" linFn)) (.block (rowSel sw))))
+
 /-! ## The configuration -/
 
 /-- Inversion's configuration: the field, the result and input slots, the
@@ -375,19 +420,24 @@ def initS : List Instr :=
   copyW P.sG P.base P.M.n ++ [st .x12 (P.sG + 8 * P.M.n)] ++
   P.initAB
 
+/-- `(f, g) := (u f + v g, q f + r g) / 2^59`, staged in `[nf]`, `[ng]`, through `[t]`, the
+combinations called. -/
+def fgUpdateP (nf ng t : Nat) : Prog isa :=
+  .seq (.seq (linP false t P.sF P.sG P.L) (.block (shr59 nf t P.L)))
+    (.seq (.seq (linP true t P.sF P.sG P.L) (.block (shr59 ng t P.L)))
+      (.block (copyW P.sF nf P.L ++ copyW P.sG ng P.L)))
+
 /-- `(a, b) := (u a + v b, q a + r b) / 2^64`, congruent modulo `p`, in `(-p, 2p)`;
 `a` staged in `f'`. -/
-def abUpdateS : List Instr :=
-  maskOf .x16 .x4 ++ maskOf .x17 .x5 ++ lin .x4 .x5 .x16 .x17 P.sTS P.sA P.sBS P.L P.L ++
-    mredS P.M P.sNFS P.sTS P.md ++
-  maskOf .x16 .x6 ++ maskOf .x17 .x7 ++ lin .x6 .x7 .x16 .x17 P.sTS P.sA P.sBS P.L P.L ++
-    mredS P.M P.sBS P.sTS P.md ++
-  copyW P.sA P.sNFS P.L
+def abUpdateS : Prog isa :=
+  .seq (.seq (linP false P.sTS P.sA P.sBS P.L) (.block (mredS P.M P.sNFS P.sTS P.md)))
+    (.seq (.seq (linP true P.sTS P.sA P.sBS P.L) (.block (mredS P.M P.sBS P.sTS P.md)))
+      (.block (copyW P.sA P.sNFS P.L)))
 
 /-- A batch, `a`, `b` signed. -/
 def batchS : Prog isa :=
   .seq (.block P.batchStart)
-    (.seq divsteps (.block ((.movz .x .x12 0 0 :: P.fgUpdateAt P.sNFS P.sNGS P.sTS) ++ P.abUpdateS)))
+    (.seq divsteps (.seq (.block [.movz .x .x12 0 0]) (.seq (P.fgUpdateP P.sNFS P.sNGS P.sTS) P.abUpdateS)))
 
 /-- A seeded inversion's end: `acc = a`, below `p`, or `-a mod p` if `f < 0`. -/
 def finishSeed : List Instr :=
