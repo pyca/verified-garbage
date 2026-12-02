@@ -31,84 +31,99 @@ namespace VG.Proof.Ed448.AArch64.Sparse
 open VG VG.AArch64
 open VG.Impl.Ed448.AArch64.Sparse
 open VG.Impl.X448.AArch64 (BITS)
-open VG.Proof.X448.AArch64 (Scr Keeps Outside off ofs read1_eq write1_eq writeW8_apply
-  writeW8_outside ofs_off' off_eq_iff)
-
-private theorem byte_rt : ∀ b : BitVec 8,
-    (b.setWidth 32 |>.setWidth 64 |>.setWidth 32 |>.setWidth 8)=b := by decide +kernel
+open VG.Proof.X448.AArch64 (Scr Keeps Outside off word read8_eq write8_eq word_write writeW_outside)
 
 private theorem copySetup_ok {s:State} {base:Addr} (hs:Scr s base) :
-    WP isa (.block [.addImm .x .x10 .x3 3400,.addImm .x .x10 .x10 3400]) s fun u =>
-      u.gpr .x10=off base SDIG ∧ Keeps [.x10] s u ∧ u.mem=s.mem := by
+    WP isa (.block [.addImm .x .x10 .x3 3400,.addImm .x .x10 .x10 3400,.addImm .x .x2 .x3 BITS,
+      .movz .x .x9 58 0]) s fun u =>
+      u.gpr .x10=off base SDIG ∧ u.gpr .x2=off base BITS ∧ u.gpr .x9=BitVec.ofNat 64 58 ∧
+      Keeps [.x2,.x9,.x10] s u ∧ u.mem=s.mem := by
+  have eb:BITS<4096:=by decide
   apply WP.of_runBlock
-  simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.read,Size.bits,Nat.reduceLT,
-    ite_true,RegUpd.gpr_write,BitVec.setWidth_eq,hs.x3,Option.some.injEq,exists_eq_left']
-  refine ⟨?_,⟨fun r hr => ?_,rfl,rfl⟩,rfl⟩
+  simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.read,Size.bits,Nat.reduceLT,eb,
+    Nat.reduceMul,BitVec.shiftLeft_zero,ite_true,ite_false,reduceCtorEq,
+    RegUpd.gpr_write,BitVec.setWidth_eq,hs.x3,Option.some.injEq,exists_eq_left']
+  refine ⟨?_,by trivial,by trivial,⟨fun r hr => ?_,rfl,rfl⟩,rfl⟩
   · rw [Offset.add_add]
     rfl
-  · simp only [List.mem_singleton] at hr
-    simp only [RegUpd.gpr_write,hr,ite_false]
+  · simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr
+    simp only [RegUpd.gpr_write,hr.1,hr.2.1,hr.2.2,ite_false]
 
-private theorem copyOne_ok {s:State} {base:Addr} (hs:Scr s base)
-    (hp:s.gpr .x10=off base SDIG) {i:Nat} (hi:i<464) :
-    WP isa (.block [.ldrb .x4 .x3 (BITS+i),.strb .x4 .x10 i]) s fun u =>
-      u.mem=s.mem.writeW (off base (SDIG+i)) (s.mem (off base (BITS+i))) ∧
-      Keeps [.x4] s u := by
-  have hr:=hs.read (d:=BITS+i) (n:=1) (by simp only [BITS];omega_using [hi])
-  have hw:=hs.write (d:=SDIG+i) (n:=1) (by simp only [SDIG];omega_using [hi])
-  have es:BITS+i<4096 := by simp only [BITS];omega_using [hi]
-  have ei:i<4096 := by omega_using [hi]
-  have ha:off base SDIG+BitVec.ofNat 64 i=off base (SDIG+i) := Offset.add_add _ _ _
+private theorem copyWord_ok {s:State} {base:Addr} (hs:Scr s base) {i:Nat} (hi:i<58)
+    (hp:s.gpr .x10=off base (SDIG+8*i)) (hq:s.gpr .x2=off base (BITS+8*i))
+    (hc:s.gpr .x9=BitVec.ofNat 64 (58-i)) :
+    WP isa (.block copyWord) s fun u =>
+      u.mem=s.mem.writeW (off base (SDIG+8*i)) (word s.mem base (BITS+8*i)) ∧
+      u.gpr .x10=off base (SDIG+8*(i+1)) ∧ u.gpr .x2=off base (BITS+8*(i+1)) ∧
+      u.gpr .x9=BitVec.ofNat 64 (58-(i+1)) ∧ Keeps [.x2,.x4,.x9,.x10] s u := by
+  have hr:=hs.read (d:=BITS+8*i) (n:=8) (by simp only [BITS];omega_using [hi])
+  have hw:=hs.write (d:=SDIG+8*i) (n:=8) (by simp only [SDIG];omega_using [hi])
+  have ea:∀ d,off base (d+8*i)+BitVec.ofNat 64 8=off base (d+8*(i+1)):=fun d =>
+    Offset.add_add _ _ _
+  have ec:BitVec.ofNat 64 (58-i)-BitVec.ofNat 64 1=BitVec.ofNat 64 (58-(i+1)):=by
+    rw [show 58-i=58-(i+1)+1 by omega_using [hi],BitVec.ofNat_add]
+    exact BitVec.add_sub_cancel _ _
   apply WP.of_runBlock
-  simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.read,Size.bits,addr,
-    Nat.mod_one,es,ei,and_self,ite_true,hs.x3,hp,ha,State.load,State.store,hr,hw,
-    read1_eq,write1_eq,RegUpd.gpr_write,RegUpd.rd_write,RegUpd.wr_write,RegUpd.mem_write,
-    Option.bind_some,Option.map_some,reduceCtorEq,ite_false,byte_rt,Option.some.injEq,exists_eq_left']
-  refine ⟨by trivial,⟨fun r h => ?_,rfl,rfl⟩⟩
-  simp only [List.mem_singleton] at h
-  simp only [RegUpd.gpr_write,h,ite_false]
+  simp only [copyWord,runBlock_cons,runStep_some,runBlock_nil,exec,State.read,Size.bits,Size.bytes,addr,
+    Nat.zero_mod,Nat.reduceMul,Nat.reduceLT,and_self,ite_true,hq,hp,BitVec.add_zero,
+    State.load,State.store,hr,hw,read8_eq,write8_eq,RegUpd.gpr_write,RegUpd.rd_write,RegUpd.wr_write,RegUpd.mem_write,
+    BitVec.setWidth_eq,Option.bind_some,Option.map_some,reduceCtorEq,ite_false,hc,Option.some.injEq,exists_eq_left']
+  refine ⟨by trivial,ea _,ea _,ec,⟨fun r h => ?_,rfl,rfl⟩⟩
+  simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at h
+  simp only [RegUpd.gpr_write,h.1,h.2.1,h.2.2.1,h.2.2.2,ite_false]
+
+private theorem copyExit : ∀ i<58,(BitVec.ofNat 64 (58-(i+1))!=0)=decide (i+1≠58):=by decide +kernel
 
 private theorem copyLoop_ok {s:State} {base:Addr} (hs:Scr s base)
-    (hp:s.gpr .x10=off base SDIG) {n:Nat} (hn:n≤464) :
-    WP isa (.block ((List.range n).flatMap fun i =>
-      [.ldrb .x4 .x3 (BITS+i),.strb .x4 .x10 i])) s fun u =>
-      (∀ i<n,u.mem (off base (SDIG+i))=s.mem (off base (BITS+i))) ∧
-      Outside base SDIG 464 s.mem u.mem ∧ Keeps [.x4] s u := by
-  induction n with
-  | zero => exact WP.block_nil ⟨fun _ h => by omega,Outside.refl _ _ _ _,Keeps.refl _ _⟩
-  | succ n ih =>
-    rw [List.range_succ,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil,
-      WP.block_append_iff]
-    refine WP.mono (ih (by omega_using [hn])) fun t ⟨ht,fo,kt⟩ => ?_
-    refine WP.mono (copyOne_ok (hs.of_keeps kt (by decide))
-      ((kt.1 _ (by decide)).trans hp) (by omega_using [hn])) fun u ⟨um,ku⟩ => ?_
-    refine ⟨fun i hi => ?_,?_,kt.trans ku⟩
-    · have hsrc:t.mem (off base (BITS+n))=s.mem (off base (BITS+n)) :=
-        fo _ (Or.inl (by rw [ofs_off' base (by simp only [BITS];omega_using [hn])];simp only [BITS,SDIG];omega_using [hn]))
-      rw [um,writeW8_apply]
-      simp only [off_eq_iff base (d:=SDIG+i) (e:=SDIG+n)
-        (by simp only [SDIG];omega_using [hn, hi]) (by simp only [SDIG];omega_using [hn])]
-      by_cases he:i=n
-      · subst i
-        rw [ite_eq_left rfl,hsrc]
-      · rw [ite_eq_right (by omega_using [he])]
-        exact ht i (by omega_using [hi, he])
-    · rw [um]
-      refine fo.trans ?_
-      intro x hx
-      exact writeW8_outside _ base _ (by simp only [SDIG];omega_using [hn]) (by omega_using [hn, hx])
+    (hp:s.gpr .x10=off base SDIG) (hq:s.gpr .x2=off base BITS) (hc:s.gpr .x9=BitVec.ofNat 64 58) :
+    WP isa (.loop (.block copyWord) (.nonzero .x .x9)) s fun u =>
+      (∀ i<58,word u.mem base (SDIG+8*i)=word s.mem base (BITS+8*i)) ∧
+      Outside base SDIG 464 s.mem u.mem ∧ Keeps [.x2,.x4,.x9,.x10] s u := by
+  refine WP.loop (M:=isa) (fun n (t:State) => ∃ i,n=58-i ∧ i<58 ∧
+      t.gpr .x10=off base (SDIG+8*i) ∧ t.gpr .x2=off base (BITS+8*i) ∧ t.gpr .x9=BitVec.ofNat 64 (58-i) ∧
+      (∀ j < i, word t.mem base (SDIG+8*j)=word s.mem base (BITS+8*j)) ∧
+      Outside base SDIG 464 s.mem t.mem ∧ Keeps [.x2,.x4,.x9,.x10] s t) ?_ 58 s
+    ⟨0,rfl,by decide,hp,hq,hc,fun _ h => absurd h (Nat.not_lt_zero _),Outside.refl _ _ _ _,Keeps.refl _ _⟩
+  rintro n t ⟨i, rfl, hi, tp,tq,tc,ht,fo,kt⟩
+  refine WP.mono (copyWord_ok (hs.of_keeps kt (by decide)) hi tp tq tc) fun u ⟨um,up,uq,uc,ku⟩ => ?_
+  have hsrc:word t.mem base (BITS+8*i)=word s.mem base (BITS+8*i):=
+    fo.word (Or.inl (by simp only [BITS,SDIG];omega_using [hi])) (by simp only [BITS];omega_using [hi])
+  have hd:∀ j < i+1, word u.mem base (SDIG+8*j)=word s.mem base (BITS+8*j):=by
+    intro j hj
+    rw [um,word_write _ base (by simp only [SDIG];omega_using [hi]) (by simp only [SDIG];omega_using [hi,hj])]
+    by_cases he:j=i
+    · rw [ite_eq_left he,hsrc,he]
+    · rw [ite_eq_right he]
+      exact ht j (by omega_using [hj,he])
+  have fu:Outside base SDIG 464 s.mem u.mem:=by
+    rw [um]
+    exact fo.trans ((writeW_outside _ _ _ (by simp only [SDIG];omega_using [hi])).mono
+      (by omega_using []) (by omega_using [hi]))
+  simp only [eval,State.read,BitVec.setWidth_eq,uc,copyExit i hi]
+  by_cases hn:i+1=58
+  · refine .inl ⟨by simp only [hn,ne_eq,not_true_eq_false,decide_false],fun j hj => hd j (by omega_using [hj,hn]),fu,kt.trans ku⟩
+  · exact .inr ⟨by simp only [ne_eq,hn,not_false_eq_true,decide_true],58-(i+1),by omega_using [hi],i+1,rfl,
+      by omega_using [hi,hn],up,uq,rfl,hd,fu,kt.trans ku⟩
+
+private theorem word_byte (m:Mem) (base:Addr) (d:Nat) {j:Nat} (hj:j<8) :
+    (word m base d).extractLsb' (8*j) 8=m (off base (d+j)) := by
+  have h:=Mem.extractLsb'_read m (off base d) (n:=8) hj
+  rw [read8_eq] at h
+  rw [word,h,off,off,Offset.add_add]
 
 theorem copySignatureDigits_ok {s:State} {base:Addr} (hs:Scr s base) :
-    WP isa (.block copySignatureDigits) s fun u =>
+    WP isa copySignatureDigits s fun u =>
       (∀ i<464,u.mem (off base (SDIG+i))=s.mem (off base (BITS+i))) ∧
-      Outside base SDIG 464 s.mem u.mem ∧ Keeps [.x4,.x10] s u := by
+      Outside base SDIG 464 s.mem u.mem ∧ Keeps [.x2,.x4,.x9,.x10] s u := by
   unfold copySignatureDigits
-  rw [WP.block_append_iff]
-  refine WP.mono (copySetup_ok hs) fun t ⟨tp,kt,tm⟩ => ?_
-  refine WP.mono (copyLoop_ok (hs.of_keeps kt (by decide)) tp (Nat.le_refl 464))
-    fun u ⟨hd,fo,ku⟩ => ?_
+  refine WP.seq (WP.mono (copySetup_ok hs) fun t ⟨tp,tq,tc,kt,tm⟩ => ?_)
+  refine WP.mono (copyLoop_ok (hs.of_keeps kt (by decide)) tp tq tc) fun u ⟨hd,fo,ku⟩ => ?_
   rw [tm] at hd fo
-  exact ⟨hd,fo,(kt.mono (by decide)).trans (ku.mono (by decide))⟩
+  refine ⟨fun i hi => ?_,fo,(kt.mono (by decide)).trans ku⟩
+  have h:=congrArg (BitVec.extractLsb' (8*(i%8)) 8) (hd (i/8) (by omega_using [hi]))
+  rw [word_byte _ _ _ (Nat.mod_lt _ (by decide)),word_byte _ _ _ (Nat.mod_lt _ (by decide)),
+    Nat.add_assoc,Nat.add_assoc,Nat.div_add_mod] at h
+  exact h
 
 end VG.Proof.Ed448.AArch64.Sparse
 
@@ -149,7 +164,7 @@ structure PairOut (s:State) (base:Addr) (P:Spec.Ed448.Point) (S K:Nat) (t:State)
   chk : t.gpr .x20=s.gpr .x20
   rd : t.rd=s.rd
   wr : t.wr=s.wr
-  mem : ∀ x,(ofs base x<BITS ∨ BITS+464≤ofs base x) →
+  mem : ∀ x,(ofs base x<BITS ∨ BITS+472≤ofs base x) →
     (ofs base x<SDIG ∨ SDIG+464≤ofs base x) → t.mem x=s.mem x
 
 theorem recodePair_ok {s:State} {base:Addr} {P:Spec.Ed448.Point} {S K:Nat}
@@ -175,7 +190,7 @@ theorem recodePair_ok {s:State} {base:Addr} {P:Spec.Ed448.Point} {S K:Nat}
       omega_using [hq]))) fun c ⟨cg,cr,cw,co,cd⟩ csy => ?_)
   have ck:Keeps (.x8::VG.Proof.Ed448.AArch64.bitAtRegs) b c:=⟨cg,cr,cw⟩
   have cs:Scr c base:=bs.of_keeps ck (by decide)
-  have cko:Outside base BITS 464 b.mem c.mem:=co.mono (by decide) (by decide)
+  have cko:Outside base BITS 472 b.mem c.mem:=co.mono (by decide) (by decide)
   have cb:BEnv c.mem base:=buffer_bounds cko (by decide)
     (buffer_bounds bo (by decide) (buffer_bounds ha.mem (by decide) hb))
   have cbits:∀ i<456,c.mem (off base (BITS+i))=BitVec.ofNat 8 (WnafWide.bit K i):=by

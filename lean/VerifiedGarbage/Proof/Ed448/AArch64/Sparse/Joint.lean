@@ -32,12 +32,12 @@ def FullJointFrame (base:Addr) (m m':Mem) : Prop :=
   ∀ x,(ofs base x<64 ∨ 2880≤ofs base x) →
     (ofs base x<ACC ∨ ACC+1152≤ofs base x) →
     (ofs base x<GSAVE ∨ GSAVE+64≤ofs base x) →
-    (ofs base x<BITS ∨ BITS+464≤ofs base x) →
+    (ofs base x<BITS ∨ BITS+472≤ofs base x) →
     (ofs base x<SDIG ∨ SDIG+464≤ofs base x) → m' x=m x
 
 theorem FullJointFrame.word {base:Addr} {m m':Mem} (h:FullJointFrame base m m') {d:Nat}
     (h1:d+8≤64 ∨ 2880≤d) (h2:d+8≤ACC ∨ ACC+1152≤d)
-    (h3:d+8≤GSAVE ∨ GSAVE+64≤d) (h4:d+8≤BITS ∨ BITS+464≤d)
+    (h3:d+8≤GSAVE ∨ GSAVE+64≤d) (h4:d+8≤BITS ∨ BITS+472≤d)
     (h5:d+8≤SDIG ∨ SDIG+464≤d) (hd:d+8≤8192) :
     VG.Proof.X448.AArch64.word m' base d=VG.Proof.X448.AArch64.word m base d:=by
   apply Mem.readW_congr
