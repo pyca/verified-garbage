@@ -49,13 +49,13 @@ open VG.AArch64 VG.Impl.CmacTripleDes
 /-- `mov d, n`. -/
 def mov (d n : Reg) : Instr := .addImm .x d n 0
 
-/-- The constant `v` into `d`: `movz` of its low halfword, and `movk` of
-each other nonzero one. -/
+/-- The constant `v` into `d`: `movz` of its lowest nonzero halfword (of zero,
+for zero), and `movk` of each other nonzero one. -/
 def movImm (d : Reg) (v : Nat) : List Instr :=
-  .movz .x d (BitVec.ofNat 16 v) 0 ::
-    ((List.range 3).filterMap fun h =>
-      if (v >>> (16 * (h + 1))) % 65536 = 0 then none
-      else some (.movk .x d (BitVec.ofNat 16 (v >>> (16 * (h + 1)))) (h + 1)))
+  match (List.range 4).filter fun h => (v >>> (16 * h)) % 65536 ≠ 0 with
+  | [] => [.movz .x d 0 0]
+  | h :: hs => .movz .x d (BitVec.ofNat 16 (v >>> (16 * h))) h ::
+      hs.map fun h => .movk .x d (BitVec.ofNat 16 (v >>> (16 * h))) h
 
 /-! ## Bit permutations -/
 

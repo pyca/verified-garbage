@@ -57,22 +57,19 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #47
-	movz x10, #0, lsl #0
-	movk x10, #1, lsl #32
+	movz x10, #1, lsl #32
 	movk x10, #1, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #31
-	movz x10, #0, lsl #0
-	movk x10, #510, lsl #32
+	movz x10, #510, lsl #32
 	movk x10, #510, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #15
-	movz x10, #0, lsl #0
-	movk x10, #65024, lsl #48
+	movz x10, #65024, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	str x11, [x1, #16]
@@ -96,22 +93,19 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #47
-	movz x10, #0, lsl #0
-	movk x10, #1, lsl #32
+	movz x10, #1, lsl #32
 	movk x10, #1, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #31
-	movz x10, #0, lsl #0
-	movk x10, #510, lsl #32
+	movz x10, #510, lsl #32
 	movk x10, #510, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #15
-	movz x10, #0, lsl #0
-	movk x10, #65024, lsl #48
+	movz x10, #65024, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	str x11, [x1, #24]
@@ -134,16 +128,14 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #54
-	movz x10, #0, lsl #0
-	movk x10, #1020, lsl #16
+	movz x10, #1020, lsl #16
 	movk x10, #1020, lsl #32
 	movk x10, #1020, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #38
-	movz x10, #0, lsl #0
-	movk x10, #64512, lsl #16
+	movz x10, #64512, lsl #16
 	movk x10, #64512, lsl #32
 	movk x10, #64512, lsl #48
 	and x9, x9, x10
@@ -168,16 +160,14 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #54
-	movz x10, #0, lsl #0
-	movk x10, #1020, lsl #16
+	movz x10, #1020, lsl #16
 	movk x10, #1020, lsl #32
 	movk x10, #1020, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #38
-	movz x10, #0, lsl #0
-	movk x10, #64512, lsl #16
+	movz x10, #64512, lsl #16
 	movk x10, #64512, lsl #32
 	movk x10, #64512, lsl #48
 	and x9, x9, x10
@@ -206,14 +196,12 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #29
-	movz x10, #0, lsl #0
-	movk x10, #7, lsl #48
+	movz x10, #7, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #13
-	movz x10, #0, lsl #0
-	movk x10, #2040, lsl #48
+	movz x10, #2040, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	str x11, [x1, #48]
@@ -240,14 +228,12 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #29
-	movz x10, #0, lsl #0
-	movk x10, #7, lsl #48
+	movz x10, #7, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #13
-	movz x10, #0, lsl #0
-	movk x10, #2040, lsl #48
+	movz x10, #2040, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	str x11, [x1, #56]
@@ -269,23 +255,20 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #52
-	movz x10, #0, lsl #0
-	movk x10, #15, lsl #16
+	movz x10, #15, lsl #16
 	movk x10, #15, lsl #32
 	movk x10, #15, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #36
-	movz x10, #0, lsl #0
-	movk x10, #4080, lsl #32
+	movz x10, #4080, lsl #32
 	movk x10, #4080, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #20
-	movz x10, #0, lsl #0
-	movk x10, #61440, lsl #32
+	movz x10, #61440, lsl #32
 	movk x10, #61440, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
@@ -308,23 +291,20 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #52
-	movz x10, #0, lsl #0
-	movk x10, #15, lsl #16
+	movz x10, #15, lsl #16
 	movk x10, #15, lsl #32
 	movk x10, #15, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #36
-	movz x10, #0, lsl #0
-	movk x10, #4080, lsl #32
+	movz x10, #4080, lsl #32
 	movk x10, #4080, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #20
-	movz x10, #0, lsl #0
-	movk x10, #61440, lsl #32
+	movz x10, #61440, lsl #32
 	movk x10, #61440, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
@@ -351,8 +331,7 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #0]
 	ror x9, x9, #43
-	movz x10, #0, lsl #0
-	movk x10, #57344, lsl #16
+	movz x10, #57344, lsl #16
 	movk x10, #57344, lsl #32
 	movk x10, #57344, lsl #48
 	and x9, x9, x10
@@ -380,8 +359,7 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #43
-	movz x10, #0, lsl #0
-	movk x10, #57344, lsl #16
+	movz x10, #57344, lsl #16
 	movk x10, #57344, lsl #32
 	movk x10, #57344, lsl #48
 	and x9, x9, x10
@@ -408,21 +386,18 @@ vg_idea_expand_key:
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #34
-	movz x10, #0, lsl #0
-	movk x10, #63, lsl #32
+	movz x10, #63, lsl #32
 	movk x10, #63, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #18
-	movz x10, #0, lsl #0
-	movk x10, #16320, lsl #48
+	movz x10, #16320, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	ldr x9, [x0, #8]
 	ror x9, x9, #2
-	movz x10, #0, lsl #0
-	movk x10, #49152, lsl #48
+	movz x10, #49152, lsl #48
 	and x9, x9, x10
 	eor x11, x11, x9
 	str x11, [x1, #96]
