@@ -40,13 +40,29 @@ def wordReg (i : Nat) : Reg := words.getD i .x4
 def zero4 : List Instr :=
   [.movz .w .x4 0 0, .movz .w .x5 0 0, .movz .w .x6 0 0, .movz .w .x7 0 0]
 
-def stores (o : Nat) (a b c d : Reg) : List Instr :=
+/-- The element at `o` into four registers. -/
+def Pairs.loadPairs (o : Nat) (a b c d : Reg) : List Instr := [.ldp a b .x0 o, .ldp c d .x0 (o + 16)]
+
+/-- Four registers to the element at `o`. -/
+def Pairs.storePairs (o : Nat) (a b c d : Reg) : List Instr := [.stp a b .x0 o, .stp c d .x0 (o + 16)]
+
+/-- Four registers to the element at `o`, a word at a time. -/
+def storeWords (o : Nat) (a b c d : Reg) : List Instr :=
   [st a o, st b (o + 8), st c (o + 16), st d (o + 24)]
+
+/-- Four registers to the element at `o`, in pairs where their offsets reach. -/
+def stores (o : Nat) (a b c d : Reg) : List Instr :=
+  if o ≤ 488 then Pairs.storePairs o a b c d else storeWords o a b c d
 
 def store4 (o : Nat) : List Instr := stores o .x4 .x5 .x6 .x7
 
-def loads (o : Nat) (a b c d : Reg) : List Instr :=
+/-- The element at `o` into four registers, a word at a time. -/
+def loadWordsAt (o : Nat) (a b c d : Reg) : List Instr :=
   [ld a o, ld b (o + 8), ld c (o + 16), ld d (o + 24)]
+
+/-- The element at `o` into four registers, in pairs where their offsets reach. -/
+def loads (o : Nat) (a b c d : Reg) : List Instr :=
+  if o ≤ 488 then Pairs.loadPairs o a b c d else loadWordsAt o a b c d
 
 /-- Add `ai * b + c` to the word `t`, putting the high word in `c`.
 Requires x10 = 0 and distinct product/operand registers. -/

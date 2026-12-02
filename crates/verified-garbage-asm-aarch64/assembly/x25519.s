@@ -340,10 +340,8 @@ vg_x25519_base:
 	adcs x7, x7, x10
 	csel x8, x11, x10, hs
 	add x4, x4, x8
-	str x4, [x0, #64]
-	str x5, [x0, #72]
-	str x6, [x0, #80]
-	str x7, [x0, #88]
+	stp x4, x5, [x0, #64]
+	stp x6, x7, [x0, #80]
 	movz w10, #0, lsl #0
 	movz w11, #38, lsl #0
 	ldr x4, [x0, #128]
@@ -367,10 +365,8 @@ vg_x25519_base:
 	sbcs x8, x10, x10
 	and x8, x8, x11
 	sub x4, x4, x8
-	str x4, [x0, #128]
-	str x5, [x0, #136]
-	str x6, [x0, #144]
-	str x7, [x0, #152]
+	stp x4, x5, [x0, #128]
+	stp x6, x7, [x0, #144]
 	add x21, x30, #0
 	bl {vg_gf25519_r64_invert}
 	add x30, x21, #0
@@ -471,10 +467,8 @@ vg_x25519_base:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #64]
-	str x5, [x0, #72]
-	str x6, [x0, #80]
-	str x7, [x0, #88]
+	stp x4, x5, [x0, #64]
+	stp x6, x7, [x0, #80]
 	movz w10, #0, lsl #0
 	ldr x12, [x0, #544]
 	ldr x13, [x0, #552]
@@ -572,20 +566,16 @@ vg_x25519_base:
 	adcs x5, x5, x2
 	adcs x6, x6, x8
 	adc x7, x7, x10
-	str x4, [x0, #96]
-	str x5, [x0, #104]
-	str x6, [x0, #112]
-	str x7, [x0, #120]
+	stp x4, x5, [x0, #96]
+	stp x6, x7, [x0, #112]
 	movz w10, #0, lsl #0
 	movz w11, #19, lsl #0
 	movz x2, #65535, lsl #0
 	movk x2, #65535, lsl #16
 	movk x2, #65535, lsl #32
 	movk x2, #32767, lsl #48
-	ldr x4, [x0, #64]
-	ldr x5, [x0, #72]
-	ldr x6, [x0, #80]
-	ldr x7, [x0, #88]
+	ldp x4, x5, [x0, #64]
+	ldp x6, x7, [x0, #80]
 	lsr x8, x7, #63
 	and x7, x7, x2
 	mul x3, x8, x11
