@@ -43,8 +43,8 @@ variable {c : Cfg}
 
 theorem finish_eq (c : Cfg) : Impl.Ecdh.AArch64.Cfg.finish c =
     ([ld .x3 (c.sl FLAG)] : List Instr) ++ (storeBytes c.C.len c.n .x20 0 (c.sl X) ++
-    (Spill.restoreCode .x0 Cfg.saved ++ ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr))) := by
-  simp only [Impl.Ecdh.AArch64.Cfg.finish, List.append_assoc]; rfl
+    (Cfg.restores ++ ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr))) := by
+  simp only [Impl.Ecdh.AArch64.Cfg.finish, List.append_assoc]
 
 /-- `x` or zeros, the return value and the callee-saved registers. -/
 theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
@@ -88,7 +88,7 @@ theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
     obtain h16 : ∀ w ∈ [(size, 2 ^ 64)], 64 ≤ w.1 := fun w hw => by
       simp only [List.mem_singleton] at hw; subst hw; decide
     exact Saved.unch (hm₁ ▸ hsv) h16 U₂
-  refine Spill.restore_ok hs₂.x0 (by decide) (by decide) (fun p hp => ?_) hsv₂ fun s₃ R₃ => ?_
+  refine restores_ok hs₂.x0 (fun p hp => ?_) hsv₂ fun s₃ R₃ => ?_
   · have := saved_lt p hp
     exact ⟨_, List.mem_append_right _ hs₂.wr, hs₂.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
   refine WP.mono (retBit_ok s₃) fun s₄ ⟨e₄, k₄⟩ => ⟨?_, ?_, fun r hr => ?_⟩

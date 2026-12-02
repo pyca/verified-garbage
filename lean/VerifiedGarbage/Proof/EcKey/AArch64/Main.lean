@@ -86,7 +86,7 @@ theorem finishWith_eq (c : Cfg) (x y : Nat) : Impl.EcKey.AArch64.Cfg.finishWith 
     (([.movz .x .x1 4 0, .logic .and .x .x1 .x1 .x3, .strb .x1 .x20 0] : List Instr) ++
     (([.addImm .x .x6 .x20 1] : List Instr) ++
     (storeBytes c.C.len c.n .x6 0 (c.sl x) ++ (storeBytes c.C.len c.n .x6 c.C.len (c.sl y) ++
-    (Spill.restoreCode .x0 Cfg.saved ++
+    (Cfg.restores ++
     ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr)))))) := by
   simp only [Impl.EcKey.AArch64.Cfg.finishWith, List.append_assoc]; rfl
 
@@ -193,7 +193,7 @@ theorem pointFinish_ok {c : Cfg} (hc : BaseCfgOk c) {x y : Nat} (hx : x < 45) (h
     obtain sv₂ : Spill.Saved base g Cfg.saved s₂'.mem := by
       rw [k₂'.mem]; exact Saved.unch (hm₁ ▸ hsv) h16 U₂
     exact Saved.unch (Saved.unch sv₂ h16 U₃) h16 U₄
-  refine Spill.restore_ok hs₄.x0 (by decide) (by decide) (fun p hp => ?_) hsv₄ fun s₅ R₅ => ?_
+  refine restores_ok hs₄.x0 (fun p hp => ?_) hsv₄ fun s₅ R₅ => ?_
   · have := saved_lt p hp
     exact ⟨_, List.mem_append_right _ hs₄.wr, hs₄.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
   refine WP.mono (retBit_ok s₅) fun s₆ ⟨e₆, k₆⟩ => ?_
