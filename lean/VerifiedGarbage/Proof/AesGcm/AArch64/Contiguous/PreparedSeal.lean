@@ -521,7 +521,7 @@ abbrev afterFront (c : Callees) (gh : Fn) (forward : Bool) : Prog isa :=
 /-- Whether the loop took every byte. -/
 theorem groupTest_ok {wn R n : Nat} {Ctx W D O P : Addr} {s u : State} {aad nonce : List Byte}
     {q : Ready wn R n Ctx W D O P aad nonce s} (h : recordPrefix q u) :
-    WP isa (.block (Impl.AesGcm.AArch64.Stitch.cut ++ [.sub .x .x9 .x26 .x9])) u fun t => recordPrefix q t ∧
+    WP isa (.block (Impl.AesGcm.AArch64.Stitch.cut ++ ([.sub .x .x9 .x26 .x9] : List Instr))) u fun t => recordPrefix q t ∧
       AArch64.eval (.zero .x .x9) t = some (decide (n-done n=0)) := by
   obtain ⟨a,ra,av,rr⟩ := Stitch.cut_run h.x26 q.src.lt
   obtain ⟨t, run, k, r'⟩ : ∃ t, runBlock isa [.sub .x .x9 .x26 .x9] a = some t ∧
