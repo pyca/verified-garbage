@@ -584,10 +584,10 @@ open Spec.Weierstrass
 theorem jointDoubleD_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : NafLay K size)
     (hC : Law C) (hM3 : AM3 C)
     {P : Point C} {s₀ s : State} (hF : NafFixed K C base s₀ P k) {A : Point C} (hA : onCurve C A=true)
-    {d : Prog isa} (hd : DblSpec K C base size d K.R K.D (dblVR K)) {j : Nat}
+    {d : Prog isa} (hd : DblSpec K C base size d K.R K.R (dblVR K)) {j : Nat}
     (hj : j < 64 * K.M.n + 1) (h : JointDigitPost K C base size P s₀ s (j + 1) A) :
     WP isa (.seq (.block [decCounter]) d) s fun t =>
-      JointDoublePost K C base size P s₀ t j (Spec.Weierstrass.add A A) := by
+      JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A) := by
   have hW := hL.win
   refine WP.seq (WP.mono (decCounter_ok s (by omega) (by have := hL.n6; omega) h.x19)
     fun s₁ ⟨x₁, k₁⟩ => ?_)
@@ -614,13 +614,13 @@ theorem jointDoubleD_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (h
     have n19 : Reg.x19 ∉ clob K.M.n ++ winSaved K.M.n := fun h =>
       (List.mem_append.mp h).elim (x19_not_clob _) (not_mem_winSaved (by decide))
     rw [k₂.gpr _ n19, x₁, Nat.add_sub_cancel]
-  have Dl : ∀ x ∈ [K.D.x, K.D.y, K.D.z], wordsVal s₂.mem base x K.M.n < C.p :=
+  have Dl : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₂.mem base x K.M.n < C.p :=
     fun x hx => I₂.lt x (List.mem_append_left _ hx)
-  have DJ : InvJ C (tmv C K.M.n base s₂ K.D.x) (tmv C K.M.n base s₂ K.D.y) (tmv C K.M.n base s₂ K.D.z)
+  have DJ : InvJ C (tmv C K.M.n base s₂ K.R.x) (tmv C K.M.n base s₂ K.R.y) (tmv C K.M.n base s₂ K.R.z)
       (Spec.Weierstrass.add A A) := by
-    rw [show tmv C K.M.n base s₂ K.D.x = E₂ K.D.x from I₂.val _ (by simp),
-      show tmv C K.M.n base s₂ K.D.y = E₂ K.D.y from I₂.val _ (by simp),
-      show tmv C K.M.n base s₂ K.D.z = E₂ K.D.z from I₂.val _ (by simp)]
+    rw [show tmv C K.M.n base s₂ K.R.x = E₂ K.R.x from I₂.val _ (by simp),
+      show tmv C K.M.n base s₂ K.R.y = E₂ K.R.y from I₂.val _ (by simp),
+      show tmv C K.M.n base s₂ K.R.z = E₂ K.R.z from I₂.val _ (by simp)]
     exact dJ
   exact ⟨S₂, x₂, Dl, DJ, CacheOk.unch hW hL.cache (CacheUpTo.ofMem k₁.mem h.cache) U₂ S₁.scr.nowrap⟩
 
@@ -648,12 +648,12 @@ theorem digitsBody_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : Stat
  (hM3 : AM3 C) (hone : P384Joint.K.one<C.p) (hP : onCurve C P=true)
  (hA : onCurve C A=true) (hF : NafFixed P384Joint.K C base s₀ P v)
  (fixed : FixedStep C base P G s₀ u) (hj : j<385) (sym : s.syms=s₀.syms)
- (h : JointDoublePost P384Joint.K C base 8192 P s₀ s j A) :
+ (h : JointDigitPost P384Joint.K C base 8192 P s₀ s j A) :
  WP isa P384Joint.digitsBody s fun t=>
   JointDigitPost P384Joint.K C base 8192 P s₀ t j
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 9 u j)) := by
  rw [P384Joint.digitsBody]
- refine WP.seq (WP.mono_syms (jointDigit_ok hL hp hC hM3 hone hP hA h.st hF h.cache hj h.x19 h.dlt h.d)
+ refine WP.seq (WP.mono_syms (jointDigitR_ok hL hp hC hM3 hone hP hA hF hj h)
   fun a ha sy=>?_) 
  exact fixed s₀.gpr a j _ hj (hC.onCurve_add hA (Naf5.onCurve_point hC hP v j)) (sy.trans sym) ha
 
@@ -662,7 +662,7 @@ theorem digits_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : State} {
  (hM3 : AM3 C) (hone : P384Joint.K.one<C.p) (hP : onCurve C P=true)
  (hA : onCurve C A=true) (hF : NafFixed P384Joint.K C base s₀ P v)
  (fixed : FixedStep C base P G s₀ u) (hj : j<385) (sym : s.syms=s₀.syms)
- (h : JointDoublePost P384Joint.K C base 8192 P s₀ s j A) :
+ (h : JointDigitPost P384Joint.K C base 8192 P s₀ s j A) :
  WP isa P384Joint.digits s fun t=>
   JointDigitPost P384Joint.K C base 8192 P s₀ t j
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 9 u j)) := by
@@ -678,7 +678,7 @@ theorem digits_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : State} {
 theorem step_ok {C : Curve} {base : Addr} {P G : Point C} {s₀ s : State} {u v j : Nat}
  (hL : NafLay P384Joint.K 8192) (hp : UnitMod C.p (2^(64*P384Joint.K.M.n))) (hC : Law C)
  (hM3 : AM3 C) (hone : P384Joint.K.one<C.p) (hP : onCurve C P=true) (hG : onCurve C G=true)
- (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hF : NafFixed P384Joint.K C base s₀ P v) (fixed : FixedStep C base P G s₀ u)
  (hj : j<384) (sym : s.syms=s₀.syms)
  (h : JointDigitPost P384Joint.K C base 8192 P s₀ s (j+1) (jointPoint G P u v (j+1) 9)) :
@@ -697,7 +697,7 @@ theorem step_ok {C : Curve} {base : Addr} {P G : Point C} {s₀ s : State} {u v 
 theorem loop_ok {C : Curve} {base : Addr} {P G : Point C} {s₀ s : State} {u v : Nat}
  (hL : NafLay P384Joint.K 8192) (hp : UnitMod C.p (2^(64*P384Joint.K.M.n))) (hC : Law C)
  (hM3 : AM3 C) (hone : P384Joint.K.one<C.p) (hP : onCurve C P=true) (hG : onCurve C G=true)
- (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hF : NafFixed P384Joint.K C base s₀ P v) (fixed : FixedStep C base P G s₀ u)
  (sym : s.syms=s₀.syms)
  (h : JointDigitPost P384Joint.K C base 8192 P s₀ s 384 (jointPoint G P u v 384 9)) :
@@ -865,7 +865,7 @@ theorem window_ok {C : Curve} {base : Addr} {u v : Nat} (hL : NafLay P384Joint.K
     (hn17 : 17 ≤ C.n) {P G : Point C} (hP : onCurve C P = true) (hG : onCurve C G=true) {s : State} (hs : Scr s base 8192)
     (hM : ModOkA P384Joint.K.M 8192 C.p s.mem base) (hF : NafFixed P384Joint.K C base s P v)
     (hz1 : tmv C P384Joint.K.M.n base s P384Joint.K.P.z = 1) (hv : v < 2 ^ (64 * P384Joint.K.M.n)) (hu : u < 2^(64*P384Joint.K.M.n))
-    (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+    (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
     (fixed : ∀t, Unch base (winW P384Joint.K ++ cacheW P384Joint.K) s.mem t.mem → t.rd=s.rd → t.wr=s.wr → t.syms=s.syms → FixedStep C base P G t u) :
     WP isa P384Joint.window s fun t => Scr t base 8192 ∧ KeepRegs (nafClob P384Joint.K.M.n) s t ∧
       Unch base (winW P384Joint.K ++ cacheW P384Joint.K) s.mem t.mem ∧ ModOkA P384Joint.K.M 8192 C.p t.mem base ∧
@@ -888,11 +888,11 @@ theorem window_ok {C : Curve} {base : Addr} {u v : Nat} (hL : NafLay P384Joint.K
   have S₂ : NSt P384Joint.K C base 8192 P s₂ s₂ := ⟨sc₂, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, M₂, T₂⟩
   have fixed₂ := fixed s₂ U₀₂ (k₂.rd.trans S₁.keep.rd) (k₂.wr.trans S₁.keep.wr) (sy₂.trans sy₁)
   apply WP.seq
-  refine WP.mono_syms (head_ok hL hone_lt F₂ S₂ C₂ hv) fun s₃ ⟨S₃,C₃,x₃,Dl₃,DJ₃⟩ sy₃ => ?_
+  refine WP.mono_syms (headR_ok hL hone_lt F₂ S₂ C₂ hv) fun s₃ ⟨S₃,C₃,x₃,Dl₃,DJ₃⟩ sy₃ => ?_
   have top := jointPoint_topB (B:=64*P384Joint.K.M.n) (u:=u) (v:=v) G P hu hv 9
   change jointPoint G P u v 385 9 = .infinity at top
-  have dj : InvJ C (tmv C P384Joint.K.M.n base s₃ P384Joint.K.D.x)
-    (tmv C P384Joint.K.M.n base s₃ P384Joint.K.D.y) (tmv C P384Joint.K.M.n base s₃ P384Joint.K.D.z)
+  have dj : InvJ C (tmv C P384Joint.K.M.n base s₃ P384Joint.K.R.x)
+    (tmv C P384Joint.K.M.n base s₃ P384Joint.K.R.y) (tmv C P384Joint.K.M.n base s₃ P384Joint.K.R.z)
     (add (jointPoint G P u v 385 9) (jointPoint G P u v 385 9)) := by
     rw [top]
     have hz := Naf5.residual_zero_top hv
@@ -964,7 +964,7 @@ theorem window_source_ok {C : Curve} {base T : Addr} {u v : Nat} (hL : NafLay P3
  (hpn : C.p<2^(64*P384Joint.K.M.n)) (hone : P384Joint.K.one<C.p)
  (h1 : toM C.p (2^(64*P384Joint.K.M.n)) P384Joint.K.one=1) (hO : PrimeOrder C) (hn : 17≤C.n)
  {P G : Point C} (hP : onCurve C P=true) (hG : onCurve C G=true)
- (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K)) {s : State}
+ (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K)) {s : State}
  (hs : Scr s base 8192) (hm : ModOkA P384Joint.K.M 8192 C.p s.mem base)
  (hf : NafFixed P384Joint.K C base s P v) (hz : tmv C P384Joint.K.M.n base s P384Joint.K.P.z=1)
  (hv : v<2^(64*P384Joint.K.M.n)) (hu : u<2^(64*P384Joint.K.M.n))
@@ -1476,9 +1476,9 @@ theorem jointDigitsBody_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s�
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D)
  (hj : j<385) :
  RelCT isa (fun s t=>
-  (∃E,FieldPair P384Joint.K.M base 8192 C.p (·∈winSlots P384Joint.K) (digitLive P384Joint.K) E s t) ∧
-  JointDoublePost P384Joint.K C base 8192 P s₀ s j A ∧
-  JointDoublePost P384Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
+  (∃E,FieldPair P384Joint.K.M base 8192 C.p (·∈winSlots P384Joint.K) (loopLive P384Joint.K) E s t) ∧
+  JointDigitPost P384Joint.K C base 8192 P s₀ s j A ∧
+  JointDigitPost P384Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
  P384Joint.digitsBody (fun s t=>
   (∃E,FieldPair P384Joint.K.M base 8192 C.p (·∈winSlots P384Joint.K) (loopLive P384Joint.K) E s t) ∧
   JointDigitPost P384Joint.K C base 8192 P s₀ s j
@@ -1498,10 +1498,10 @@ theorem jointDigitsBody_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s�
   cases es with
   | seq ps gs => cases et with
     | seq pt gt =>
-     obtain ⟨he,E',hpair⟩:=digit_relCT hL hp hone checks hF₁ hF₂ hj
+     obtain ⟨he,E',hpair⟩:=digitR_relCT hL hp hone checks copyDR_ct hF₁ hF₂ hj
       _ _ _ _ _ _ ⟨pair,hs.st,ht.st,hs.cache,ht.cache,hs.x19,ht.x19⟩ ps pt
-     obtain ⟨_,_,e1,h1⟩:=jointDigit_ok hL hp hC hM3 hone hP hA hs.st hF₁ hs.cache hj hs.x19 hs.dlt hs.d
-     obtain ⟨_,_,e2,h2⟩:=jointDigit_ok hL hp hC hM3 hone hP hA ht.st hF₂ ht.cache hj ht.x19 ht.dlt ht.d
+     obtain ⟨_,_,e1,h1⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₁ hj hs
+     obtain ⟨_,_,e2,h2⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₂ hj ht
      obtain ⟨_,rfl⟩:=Exec.det ps e1
      obtain ⟨_,rfl⟩:=Exec.det pt e2
      have a:=g₁.current hj ((Exec.syms ps).trans sys) h1
@@ -1525,9 +1525,9 @@ theorem jointDigits_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s₀ t�
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D)
  (hj : j<385) :
  RelCT isa (fun s t=>
-  (∃E,FieldPair P384Joint.K.M base 8192 C.p (·∈winSlots P384Joint.K) (digitLive P384Joint.K) E s t) ∧
-  JointDoublePost P384Joint.K C base 8192 P s₀ s j A ∧
-  JointDoublePost P384Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
+  (∃E,FieldPair P384Joint.K.M base 8192 C.p (·∈winSlots P384Joint.K) (loopLive P384Joint.K) E s t) ∧
+  JointDigitPost P384Joint.K C base 8192 P s₀ s j A ∧
+  JointDigitPost P384Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
  P384Joint.digits (fun s t=>
   (∃E,FieldPair P384Joint.K.M base 8192 C.p (·∈winSlots P384Joint.K) (loopLive P384Joint.K) E s t) ∧
   JointDigitPost P384Joint.K C base 8192 P s₀ s j
@@ -1560,7 +1560,7 @@ theorem jointStep_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
  (hF₁ : NafFixed P384Joint.K C base s₀ P v) (hF₂ : NafFixed P384Joint.K C base t₀ P v)
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
  (checks : StepChecks P384Joint.K)
- (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D)
  (hj : j<384) :
@@ -1587,7 +1587,7 @@ theorem jointStep_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
           obtain ⟨_,_,e2,h2⟩ := jointDoubleD_ok hL hC hM3 hF₂ hcA hD (by change j<385; omega_using [hj]) ht
           obtain ⟨_,rfl⟩ := Exec.det eps e1
           obtain ⟨_,rfl⟩ := Exec.det ept e2
-          obtain ⟨he,⟨E',pair'⟩,_⟩ := doubleDRaw_relCT hL checks hD hct (j:=j) (by change j<385; omega_using [hj])
+          obtain ⟨he,⟨E',pair'⟩,_⟩ := doubleRRaw_relCT hL checks hD hct (j:=j) (by change j<385; omega_using [hj])
             _ _ _ _ _ _ ⟨pair,hs.st,ht.st,hs.cache,ht.cache,hs.x19,ht.x19⟩ eps ept
           obtain ⟨hg,⟨E'',pair''⟩,_⟩ := jointDigits_relCT hL hp hC hM3 hone hP hG (hC.onCurve_add hcA hcA)
             hF₁ hF₂ g₁ g₂ checks.digit mixed (by omega_using [hj])
@@ -1839,7 +1839,7 @@ open VG.Impl.Ecdh.AArch64 (PX PY)
 
 theorem points_ok (hc : CfgOk p384) (hC : Law p384.C) (hO : PrimeOrder p384.C)
  (hn : 17≤p384.C.n) (hT : CombOkW p384.C 9 1 P384Joint.p384v.tbl P384Joint.p384v.start)
- (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  {s₀ s : State} {base : Addr} {g : Reg→BitVec 64} (hm : Mid p384 s₀ base g s)
  (ht : TblPreW P384Joint.p384v.combWords s₀ (s₀.syms "VG_P384_GTAB") base)
  {P : Point p384.C} (hP : onCurve p384.C P=true)
@@ -1899,7 +1899,7 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
 theorem verify_ok (hc : CfgOk p384) (hC : Law p384.C) (hO : PrimeOrder p384.C)
  (hn : 17≤p384.C.n) (hT : CombOkW p384.C 9 1 P384Joint.p384v.tbl P384Joint.p384v.start)
  (hD : ∀ base, Weierstrass.AArch64.DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R
-   P384Joint.K.D (Weierstrass.AArch64.dblVR P384Joint.K))
+   P384Joint.K.R (Weierstrass.AArch64.dblVR P384Joint.K))
  {s : State} (hp : VPreT p384 "VG_P384_GTAB" P384Joint.p384v.combWords s) :
  WP isa P384Joint.verify s fun t=>
   (∀r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost p384 s t :=
@@ -1965,7 +1965,7 @@ theorem jointLoop_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
  (hF₁ : NafFixed P384Joint.K C base s₀ P v) (hF₂ : NafFixed P384Joint.K C base t₀ P v)
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
  (checks : StepChecks P384Joint.K)
- (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D) :
  RelCT isa (JointRelation C base P G u v 384 s₀ t₀)
@@ -2027,7 +2027,7 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
  (hM3 : AM3 C) (hpn : C.p<2^(64*P384Joint.K.M.n)) (hone_lt : P384Joint.K.one<C.p)
  (hone : toM C.p (2^(64*P384Joint.K.M.n)) P384Joint.K.one=1)
  (hc : WindowChecks P384Joint.K)
- (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D)
  (hO : PrimeOrder C) (hn17 : 17≤C.n) {P G : Point C} (hP : onCurve C P=true) (hG : onCurve C G=true)
@@ -2082,21 +2082,21 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
   obtain ⟨G₂, Tc1, Cc2, kc₂, uc₂⟩ := side hs₂ hF₂ T1 fc
   have gen₁:=g₁.rebase uc₁ kc₁.rd kc₁.wr ((Exec.syms ec).trans (Exec.syms e1))
   have gen₂:=g₂.rebase uc₂ kc₂.rd kc₂.wr ((Exec.syms fc).trans (Exec.syms f1))
-  -- `D = O` and the count.
-  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := head_relCT hL hone_lt hc _ _ _ _ _ _ pc e2 f2
-  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := head_ok hL hone_lt G₁ Sc1 Cc1 hv
+  -- `R = O` and the count.
+  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := headR_relCT hL hone_lt hc _ _ _ _ _ _ pc e2 f2
+  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := headR_ok hL hone_lt G₁ Sc1 Cc1 hv
   obtain ⟨_, rfl⟩ := Exec.det e2 x2
-  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := head_ok hL hone_lt G₂ Tc1 Cc2 hv
+  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := headR_ok hL hone_lt G₂ Tc1 Cc2 hv
   obtain ⟨_, rfl⟩ := Exec.det f2 y2
   have top := jointPoint_topB (B:=64*P384Joint.K.M.n) (u:=u) (v:=v) G P hu hv 9
   change jointPoint G P u v 385 9=.infinity at top
   have hz:=Naf5.residual_zero_top hv
   change Naf5.residual v 385=0 at hz
-  have dj {a : State} (h : InvJ C (tmv C P384Joint.K.M.n base a P384Joint.K.D.x)
-    (tmv C P384Joint.K.M.n base a P384Joint.K.D.y) (tmv C P384Joint.K.M.n base a P384Joint.K.D.z)
+  have dj {a : State} (h : InvJ C (tmv C P384Joint.K.M.n base a P384Joint.K.R.x)
+    (tmv C P384Joint.K.M.n base a P384Joint.K.R.y) (tmv C P384Joint.K.M.n base a P384Joint.K.R.z)
     (mul (2*Naf5.residual v 385) P)) :
-    InvJ C (tmv C P384Joint.K.M.n base a P384Joint.K.D.x)
-    (tmv C P384Joint.K.M.n base a P384Joint.K.D.y) (tmv C P384Joint.K.M.n base a P384Joint.K.D.z)
+    InvJ C (tmv C P384Joint.K.M.n base a P384Joint.K.R.x)
+    (tmv C P384Joint.K.M.n base a P384Joint.K.R.y) (tmv C P384Joint.K.M.n base a P384Joint.K.R.z)
     (add (jointPoint G P u v 385 9) (jointPoint G P u v 385 9)) := by
       rw [top]
       rw [hz,Nat.mul_zero,Spec.Weierstrass.mul] at h
@@ -2149,7 +2149,7 @@ theorem jointMul_relCT (hc : CfgOk p384) (hC : Law p384.C)
  (h9 : PubNafWide.Prep9Checks P384Joint.KG (p384.sl U))
  (h5 : PubNaf.PrepChecks P384Joint.K (p384.sl V))
  (hwin : WindowChecks P384Joint.K)
- (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D)
  {base T : Addr} {P : Point p384.C} {u v : Nat} (hP : onCurve p384.C P=true) :
@@ -2227,7 +2227,7 @@ theorem points_relCT (hc : CfgOk p384) (hC : Law p384.C)
  (h9 : PubNafWide.Prep9Checks P384Joint.KG (p384.sl U))
  (h5 : PubNaf.PrepChecks P384Joint.K (p384.sl V))
  (hwin : WindowChecks P384Joint.K)
- (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
+ (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.R P384Joint.K.E P384Joint.K.D)
  {s₀ t₀ : State} (hs : VPreT p384 "VG_P384_GTAB" P384Joint.p384v.combWords s₀)
@@ -2341,7 +2341,7 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
 theorem verify_public_ct (hc : CfgOk p384) (hC : Law p384.C) (hO : PrimeOrder p384.C)
  (hn : 17≤p384.C.n) (hT : CombOkW p384.C 9 1 P384Joint.p384v.tbl P384Joint.p384v.start)
  (hD : ∀ base, VG.Proof.Weierstrass.AArch64.DblSpec P384Joint.K p384.C base 8192 P384Joint.double
-   P384Joint.K.R P384Joint.K.D (VG.Proof.Weierstrass.AArch64.dblVR P384Joint.K)) :
+   P384Joint.K.R P384Joint.K.R (VG.Proof.Weierstrass.AArch64.dblVR P384Joint.K)) :
  ConstantTime isa (VPreT p384 "VG_P384_GTAB" P384Joint.p384v.combWords) (JacPublicT p384 "VG_P384_GTAB")
   P384Joint.verify := by
  apply jointVerify_ct_of_points hc before_ct
@@ -2363,9 +2363,9 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64.P384
 /-- The straight-line doubling does what the loop's must. -/
 theorem dbl_spec (hI : Weierstrass.AArch64.InvSounds) (base : Addr) :
     Weierstrass.AArch64.DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R
-      P384Joint.K.D (Weierstrass.AArch64.dblVR P384Joint.K) :=
-  (P384.EcdhDouble.dblsOk P384.EcdhDouble.p384_C_p (Ecdh.AArch64.winLayQ (p384_ok hI))
-    (Ecdh.AArch64.winAQ (p384_ok hI)) (Weierstrass.unitMod_pow_two (p384_ok hI).p_odd _) base _ rfl).1
+      P384Joint.K.R (Weierstrass.AArch64.dblVR P384Joint.K) :=
+  P384.EcdhDouble.dblsOk P384.EcdhDouble.p384_C_p (Ecdh.AArch64.winLayQ (p384_ok hI))
+    (Ecdh.AArch64.winAQ (p384_ok hI)) (Weierstrass.unitMod_pow_two (p384_ok hI).p_odd _) base _ rfl
 
 private theorem verify_abi : abiK verifyP384 = true := by lit_decide
 

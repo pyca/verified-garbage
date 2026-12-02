@@ -28,9 +28,9 @@ theorem jointDigitsBody_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s�
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.R P521Joint.K.E P521Joint.K.D)
  (hj : j<577) :
  RelCT isa (fun s t=>
-  (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (digitLive P521Joint.K) E s t) ∧
-  JointDoublePost P521Joint.K C base 8192 P s₀ s j A ∧
-  JointDoublePost P521Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
+  (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t) ∧
+  JointDigitPost P521Joint.K C base 8192 P s₀ s j A ∧
+  JointDigitPost P521Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
  P521Joint.digitsBody (fun s t=>
   (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t) ∧
   JointDigitPost P521Joint.K C base 8192 P s₀ s j
@@ -50,10 +50,10 @@ theorem jointDigitsBody_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s�
   cases es with
   | seq ps gs => cases et with
     | seq pt gt =>
-     obtain ⟨he,E',hpair⟩:=digit_relCT hL hp hone checks hF₁ hF₂ hj
+     obtain ⟨he,E',hpair⟩:=digitR_relCT hL hp hone checks copyDR_ct hF₁ hF₂ hj
       _ _ _ _ _ _ ⟨pair,hs.st,ht.st,hs.cache,ht.cache,hs.x19,ht.x19⟩ ps pt
-     obtain ⟨_,_,e1,h1⟩:=jointDigit_ok hL hp hC hM3 hone hP hA hs.st hF₁ hs.cache hj hs.x19 hs.dlt hs.d
-     obtain ⟨_,_,e2,h2⟩:=jointDigit_ok hL hp hC hM3 hone hP hA ht.st hF₂ ht.cache hj ht.x19 ht.dlt ht.d
+     obtain ⟨_,_,e1,h1⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₁ hj hs
+     obtain ⟨_,_,e2,h2⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₂ hj ht
      obtain ⟨_,rfl⟩:=Exec.det ps e1
      obtain ⟨_,rfl⟩:=Exec.det pt e2
      have a:=g₁.current hj ((Exec.syms ps).trans sys) h1
@@ -77,9 +77,9 @@ theorem jointDigits_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s₀ t�
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.R P521Joint.K.E P521Joint.K.D)
  (hj : j<577) :
  RelCT isa (fun s t=>
-  (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (digitLive P521Joint.K) E s t) ∧
-  JointDoublePost P521Joint.K C base 8192 P s₀ s j A ∧
-  JointDoublePost P521Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
+  (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t) ∧
+  JointDigitPost P521Joint.K C base 8192 P s₀ s j A ∧
+  JointDigitPost P521Joint.K C base 8192 P t₀ t j A ∧ s.syms=s₀.syms ∧ t.syms=t₀.syms)
  P521Joint.digits (fun s t=>
   (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t) ∧
   JointDigitPost P521Joint.K C base 8192 P s₀ s j
@@ -137,7 +137,7 @@ theorem jointStep_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
           obtain ⟨_,_,e2,h2⟩ := jointDoubleBy_ok hL hC hM3 hF₂ hcA (dbl_spec hL hp) (by change j<577; omega_using [hj]) ht
           obtain ⟨_,rfl⟩ := Exec.det eps e1
           obtain ⟨_,rfl⟩ := Exec.det ept e2
-          obtain ⟨he,⟨E',pair'⟩,_⟩ := doubleDRaw_relCT hL checks (dbl_spec hL hp) double_ct (j:=j) (by change j<577; omega_using [hj])
+          obtain ⟨he,⟨E',pair'⟩,_⟩ := doubleRRaw_relCT hL checks (dbl_spec hL hp) double_ct (j:=j) (by change j<577; omega_using [hj])
             _ _ _ _ _ _ ⟨pair,hs.st,ht.st,hs.cache,ht.cache,hs.x19,ht.x19⟩ eps ept
           obtain ⟨hg,⟨E'',pair''⟩,_⟩ := jointDigits_relCT hL hp hC hM3 hone hP hG (hC.onCurve_add hcA hcA)
             hF₁ hF₂ g₁ g₂ checks.digit mixed (by omega_using [hj])

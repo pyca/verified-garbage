@@ -655,9 +655,9 @@ bl {vg_p521_prod_mod_p}
 .inst 0xd1000673,0xd2c00042,0x8b020273
 216:
 .inst 0x4e181fdf
-bl {vg_p521_window_double_rd}
+bl {vg_p521_window_double}
 .inst 0x4e183ffe,0x4e181fdf
-bl {vg_p521_window_double_dr}
+bl {vg_p521_window_double}
 .inst 0x4e183ffe,0xd2c00022,0xcb020273,0xd360fe62
 cbnz x2, 216b
 .inst 0xd37ef670,0x8b100010,0x3973ae02,0x8b020042,0x3973aa04,0x8b040042,0x8b020042,0x3973a604
@@ -1361,9 +1361,9 @@ cbnz x4, 215b
 .inst 0xd1000673,0xd2c00042,0x8b020273
 217:
 .inst 0x4e181fdf
-bl {vg_p521_window_double_rd}
+bl {vg_p521_window_double}
 .inst 0x4e183ffe,0x4e181fdf
-bl {vg_p521_window_double_dr}
+bl {vg_p521_window_double}
 .inst 0x4e183ffe,0xd2c00022,0xcb020273,0xd360fe62
 cbnz x2, 217b
 .inst 0x4e081fdd,0xd280a101,0xd2808602,0xd2809803
@@ -1784,17 +1784,12 @@ bl {vg_p521_mul_mod_p}
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_prod_mod_p = sym super::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
-        vg_p521_window_double_rd = sym super::ecdh_p521::vg_p521_window_double_rd::vg_p521_window_double_rd,
-        vg_p521_window_double_dr = sym super::ecdh_p521::vg_p521_window_double_dr::vg_p521_window_double_dr,
+        vg_p521_window_double = sym super::ecdh_p521::vg_p521_window_double::vg_p521_window_double,
         vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_window_double_dr.rs"]
-pub(crate) mod vg_p521_window_double_dr;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_window_double_rd.rs"]
-pub(crate) mod vg_p521_window_double_rd;
+#[path = "internal/vg_p521_window_double.rs"]
+pub(crate) mod vg_p521_window_double;

@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_p384_window_double_rd.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_p384_window_double.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p384_window_double_rd:
+vg_p384_window_double:
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #832]
 	ldr x9, [x0, #840]
@@ -1259,12 +1259,12 @@ vg_p384_window_double_rd:
 	csel x22, x5, x22, hs
 	csel x11, x6, x11, hs
 	csel x12, x16, x12, hs
-	str x8, [x0, #976]
-	str x9, [x0, #984]
-	str x10, [x0, #992]
-	str x22, [x0, #1000]
-	str x11, [x0, #1008]
-	str x12, [x0, #1016]
+	str x8, [x0, #832]
+	str x9, [x0, #840]
+	str x10, [x0, #848]
+	str x22, [x0, #856]
+	str x11, [x0, #864]
+	str x12, [x0, #872]
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1264]
 	ldr x9, [x0, #1272]
@@ -1666,23 +1666,23 @@ vg_p384_window_double_rd:
 	str x11, [x0, #1248]
 	str x12, [x0, #1256]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #976]
-	ldr x9, [x0, #984]
-	ldr x10, [x0, #992]
-	ldr x11, [x0, #1000]
-	ldr x12, [x0, #1008]
-	ldr x13, [x0, #1016]
-	ldr x2, [x0, #976]
+	ldr x8, [x0, #832]
+	ldr x9, [x0, #840]
+	ldr x10, [x0, #848]
+	ldr x11, [x0, #856]
+	ldr x12, [x0, #864]
+	ldr x13, [x0, #872]
+	ldr x2, [x0, #832]
 	adds x8, x8, x2
-	ldr x2, [x0, #984]
+	ldr x2, [x0, #840]
 	adcs x9, x9, x2
-	ldr x2, [x0, #992]
+	ldr x2, [x0, #848]
 	adcs x10, x10, x2
-	ldr x2, [x0, #1000]
+	ldr x2, [x0, #856]
 	adcs x11, x11, x2
-	ldr x2, [x0, #1008]
+	ldr x2, [x0, #864]
 	adcs x12, x12, x2
-	ldr x2, [x0, #1016]
+	ldr x2, [x0, #872]
 	adcs x13, x13, x2
 	adc x14, x7, x7
 	ldr x2, [x0, #64]
@@ -1704,12 +1704,12 @@ vg_p384_window_double_rd:
 	csel x11, x5, x11, hs
 	csel x12, x6, x12, hs
 	csel x13, x16, x13, hs
-	str x8, [x0, #976]
-	str x9, [x0, #984]
-	str x10, [x0, #992]
-	str x11, [x0, #1000]
-	str x12, [x0, #1008]
-	str x13, [x0, #1016]
+	str x8, [x0, #832]
+	str x9, [x0, #840]
+	str x10, [x0, #848]
+	str x11, [x0, #856]
+	str x12, [x0, #864]
+	str x13, [x0, #872]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1312]
 	ldr x3, [x0, #1320]
@@ -1786,12 +1786,12 @@ vg_p384_window_double_rd:
 	csel x11, x5, x11, hs
 	csel x12, x6, x12, hs
 	csel x13, x16, x13, hs
-	str x8, [x0, #880]
-	str x9, [x0, #888]
-	str x10, [x0, #896]
-	str x11, [x0, #904]
-	str x12, [x0, #912]
-	str x13, [x0, #920]
+	str x8, [x0, #736]
+	str x9, [x0, #744]
+	str x10, [x0, #752]
+	str x11, [x0, #760]
+	str x12, [x0, #768]
+	str x13, [x0, #776]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1360]
 	ldr x3, [x0, #1368]
@@ -1799,12 +1799,12 @@ vg_p384_window_double_rd:
 	ldr x5, [x0, #1384]
 	ldr x6, [x0, #1392]
 	ldr x16, [x0, #1400]
-	ldr x17, [x0, #880]
-	ldr x21, [x0, #888]
-	ldr x22, [x0, #896]
-	ldr x23, [x0, #904]
-	ldr x24, [x0, #912]
-	ldr x25, [x0, #920]
+	ldr x17, [x0, #736]
+	ldr x21, [x0, #744]
+	ldr x22, [x0, #752]
+	ldr x23, [x0, #760]
+	ldr x24, [x0, #768]
+	ldr x25, [x0, #776]
 	ldr x8, [x0, #64]
 	ldr x9, [x0, #72]
 	ldr x10, [x0, #80]
@@ -2207,11 +2207,11 @@ vg_p384_window_double_rd:
 	csel x11, x5, x11, hs
 	csel x12, x6, x12, hs
 	csel x13, x16, x13, hs
-	str x8, [x0, #928]
-	str x9, [x0, #936]
-	str x10, [x0, #944]
-	str x11, [x0, #952]
-	str x12, [x0, #960]
-	str x13, [x0, #968]
+	str x8, [x0, #784]
+	str x9, [x0, #792]
+	str x10, [x0, #800]
+	str x11, [x0, #808]
+	str x12, [x0, #816]
+	str x13, [x0, #824]
 	ret
 	.p2align 6

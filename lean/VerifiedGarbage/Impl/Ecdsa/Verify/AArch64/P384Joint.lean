@@ -46,13 +46,13 @@ def fixedEntry : Prog isa := .seq (.block fixedLoad) (Joint.signEntry cfg)
 def fixedDigit : Prog isa := .seq (.block (Joint.fixedRead cfg)) <|
  .ite (.nonzero .x .x2)
   (.seq fixedEntry <| .seq (jacMixedAdd K K.R K.E K.D) (.block (copyPt 6 K.R K.D))) (.block [])
-def digitsBody : Prog isa := .seq (PubNaf.digit K) fixedDigit
+def digitsBody : Prog isa := .seq (PubNaf.digitR K) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p384_verify_digits" digitsBody
-def double : Prog isa := Impl.P384.EcdhDouble.callRD
+def double : Prog isa := Impl.P384.EcdhDouble.callR
 def step : Prog isa := .seq (.block [decCounter]) <| .seq double digits
 def window : Prog isa :=
  .seq (PubNaf.table K) <| .seq (PubNaf.cache K) <|
- .seq (.block (infinity K K.D ++ [.movz .x .x19 384 0])) <|
+ .seq (.block (infinity K K.R ++ [.movz .x .x19 384 0])) <|
  .seq digits <| .seq (.loop step (.nonzero .x .x19)) (PubNaf.finish K)
 def points : Prog isa := .seq prep9 <| .seq (PubNaf.prep K (p384.sl V)) window
 

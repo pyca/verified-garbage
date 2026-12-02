@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_p521_window_double_rd.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_p521_window_double.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p521_window_double_rd:
+vg_p521_window_double:
 	ldr x1, [x0, #1224]
 	ldr x3, [x0, #1232]
 	extr x4, x3, x1, #63
@@ -572,15 +572,15 @@ vg_p521_window_double_rd:
 	adcs x14, x14, x1
 	adcs x15, x15, x1
 	adcs x21, x21, x2
-	str x8, [x0, #1432]
-	str x9, [x0, #1440]
-	str x10, [x0, #1448]
-	str x11, [x0, #1456]
-	str x12, [x0, #1464]
-	str x13, [x0, #1472]
-	str x14, [x0, #1480]
-	str x15, [x0, #1488]
-	str x21, [x0, #1496]
+	str x8, [x0, #1216]
+	str x9, [x0, #1224]
+	str x10, [x0, #1232]
+	str x11, [x0, #1240]
+	str x12, [x0, #1248]
+	str x13, [x0, #1256]
+	str x14, [x0, #1264]
+	str x15, [x0, #1272]
+	str x21, [x0, #1280]
 	ldr x8, [x0, #1072]
 	ldr x9, [x0, #1080]
 	ldr x10, [x0, #1088]
@@ -629,66 +629,6 @@ vg_p521_window_double_rd:
 	str x14, [x0, #1984]
 	str x15, [x0, #1992]
 	str x21, [x0, #2000]
-	ldr x8, [x0, #1072]
-	ldr x9, [x0, #1080]
-	ldr x10, [x0, #1088]
-	ldr x11, [x0, #1096]
-	ldr x12, [x0, #1104]
-	ldr x13, [x0, #1112]
-	ldr x14, [x0, #1120]
-	ldr x15, [x0, #1128]
-	ldr x21, [x0, #1136]
-	movz x7, #0, lsl #0
-	ldr x2, [x0, #1720]
-	adds x8, x8, x2
-	ldr x2, [x0, #1728]
-	adcs x9, x9, x2
-	ldr x2, [x0, #1736]
-	adcs x10, x10, x2
-	ldr x2, [x0, #1744]
-	adcs x11, x11, x2
-	ldr x2, [x0, #1752]
-	adcs x12, x12, x2
-	ldr x2, [x0, #1760]
-	adcs x13, x13, x2
-	ldr x2, [x0, #1768]
-	adcs x14, x14, x2
-	ldr x2, [x0, #1776]
-	adcs x15, x15, x2
-	ldr x2, [x0, #1784]
-	adcs x21, x21, x2
-	movz x2, #1, lsl #0
-	subs x1, x7, x2
-	movz x2, #511, lsl #0
-	subs x8, x8, x1
-	sbcs x9, x9, x1
-	sbcs x10, x10, x1
-	sbcs x11, x11, x1
-	sbcs x12, x12, x1
-	sbcs x13, x13, x1
-	sbcs x14, x14, x1
-	sbcs x15, x15, x1
-	sbcs x21, x21, x2
-	sbcs x1, x7, x7
-	and x2, x1, x2
-	adds x8, x8, x1
-	adcs x9, x9, x1
-	adcs x10, x10, x1
-	adcs x11, x11, x1
-	adcs x12, x12, x1
-	adcs x13, x13, x1
-	adcs x14, x14, x1
-	adcs x15, x15, x1
-	adcs x21, x21, x2
-	str x8, [x0, #1288]
-	str x9, [x0, #1296]
-	str x10, [x0, #1304]
-	str x11, [x0, #1312]
-	str x12, [x0, #1320]
-	str x13, [x0, #1328]
-	str x14, [x0, #1336]
-	str x15, [x0, #1344]
-	str x21, [x0, #1352]
 	ldr x3, [x0, #1792]
 	ldr x4, [x0, #1800]
 	ldr x5, [x0, #1808]
@@ -1093,24 +1033,84 @@ vg_p521_window_double_rd:
 	str x12, [x0, #1912]
 	str x13, [x0, #1920]
 	str x14, [x0, #1928]
-	ldr x1, [x0, #1440]
-	ldr x3, [x0, #1448]
+	ldr x8, [x0, #1072]
+	ldr x9, [x0, #1080]
+	ldr x10, [x0, #1088]
+	ldr x11, [x0, #1096]
+	ldr x12, [x0, #1104]
+	ldr x13, [x0, #1112]
+	ldr x14, [x0, #1120]
+	ldr x15, [x0, #1128]
+	ldr x21, [x0, #1136]
+	movz x7, #0, lsl #0
+	ldr x2, [x0, #1720]
+	adds x8, x8, x2
+	ldr x2, [x0, #1728]
+	adcs x9, x9, x2
+	ldr x2, [x0, #1736]
+	adcs x10, x10, x2
+	ldr x2, [x0, #1744]
+	adcs x11, x11, x2
+	ldr x2, [x0, #1752]
+	adcs x12, x12, x2
+	ldr x2, [x0, #1760]
+	adcs x13, x13, x2
+	ldr x2, [x0, #1768]
+	adcs x14, x14, x2
+	ldr x2, [x0, #1776]
+	adcs x15, x15, x2
+	ldr x2, [x0, #1784]
+	adcs x21, x21, x2
+	movz x2, #1, lsl #0
+	subs x1, x7, x2
+	movz x2, #511, lsl #0
+	subs x8, x8, x1
+	sbcs x9, x9, x1
+	sbcs x10, x10, x1
+	sbcs x11, x11, x1
+	sbcs x12, x12, x1
+	sbcs x13, x13, x1
+	sbcs x14, x14, x1
+	sbcs x15, x15, x1
+	sbcs x21, x21, x2
+	sbcs x1, x7, x7
+	and x2, x1, x2
+	adds x8, x8, x1
+	adcs x9, x9, x1
+	adcs x10, x10, x1
+	adcs x11, x11, x1
+	adcs x12, x12, x1
+	adcs x13, x13, x1
+	adcs x14, x14, x1
+	adcs x15, x15, x1
+	adcs x21, x21, x2
+	str x8, [x0, #1072]
+	str x9, [x0, #1080]
+	str x10, [x0, #1088]
+	str x11, [x0, #1096]
+	str x12, [x0, #1104]
+	str x13, [x0, #1112]
+	str x14, [x0, #1120]
+	str x15, [x0, #1128]
+	str x21, [x0, #1136]
+	ldr x1, [x0, #1224]
+	ldr x3, [x0, #1232]
 	extr x4, x3, x1, #63
-	ldr x1, [x0, #1456]
+	ldr x1, [x0, #1240]
 	extr x5, x1, x3, #63
-	ldr x3, [x0, #1464]
+	ldr x3, [x0, #1248]
 	extr x6, x3, x1, #63
-	ldr x1, [x0, #1472]
+	ldr x1, [x0, #1256]
 	extr x16, x1, x3, #63
-	ldr x3, [x0, #1480]
+	ldr x3, [x0, #1264]
 	extr x17, x3, x1, #63
-	ldr x1, [x0, #1488]
+	ldr x1, [x0, #1272]
 	extr x24, x1, x3, #63
-	ldr x3, [x0, #1496]
+	ldr x3, [x0, #1280]
 	extr x25, x3, x1, #63
 	movz x7, #0, lsl #0
-	ldr x1, [x0, #1432]
-	ldr x3, [x0, #1440]
+	ldr x1, [x0, #1216]
+	ldr x3, [x0, #1224]
 	lsl x3, x3, #1
 	mul x8, x1, x1
 	mul x9, x1, x3
@@ -1139,8 +1139,8 @@ vg_p521_window_double_rd:
 	adcs x21, x21, x2
 	umulh x2, x1, x25
 	adc x22, x2, x7
-	ldr x1, [x0, #1440]
-	ldr x3, [x0, #1448]
+	ldr x1, [x0, #1224]
+	ldr x3, [x0, #1232]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x10, x10, x2
@@ -1175,8 +1175,8 @@ vg_p521_window_double_rd:
 	umulh x2, x1, x24
 	adcs x22, x22, x2
 	adc x4, x4, x7
-	ldr x1, [x0, #1448]
-	ldr x3, [x0, #1456]
+	ldr x1, [x0, #1232]
+	ldr x3, [x0, #1240]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x12, x12, x2
@@ -1207,8 +1207,8 @@ vg_p521_window_double_rd:
 	umulh x2, x1, x24
 	adcs x4, x4, x2
 	adc x5, x5, x7
-	ldr x1, [x0, #1456]
-	ldr x3, [x0, #1464]
+	ldr x1, [x0, #1240]
+	ldr x3, [x0, #1248]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x14, x14, x2
@@ -1235,8 +1235,8 @@ vg_p521_window_double_rd:
 	umulh x2, x1, x24
 	adcs x5, x5, x2
 	adc x6, x6, x7
-	ldr x1, [x0, #1464]
-	ldr x3, [x0, #1472]
+	ldr x1, [x0, #1248]
+	ldr x3, [x0, #1256]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x21, x21, x2
@@ -1259,8 +1259,8 @@ vg_p521_window_double_rd:
 	umulh x2, x1, x24
 	adcs x6, x6, x2
 	adc x16, x16, x7
-	ldr x1, [x0, #1472]
-	ldr x3, [x0, #1480]
+	ldr x1, [x0, #1256]
+	ldr x3, [x0, #1264]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x4, x4, x2
@@ -1279,8 +1279,8 @@ vg_p521_window_double_rd:
 	umulh x2, x1, x24
 	adcs x16, x16, x2
 	adc x17, x17, x7
-	ldr x1, [x0, #1480]
-	ldr x3, [x0, #1488]
+	ldr x1, [x0, #1264]
+	ldr x3, [x0, #1272]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x6, x6, x2
@@ -1295,8 +1295,8 @@ vg_p521_window_double_rd:
 	umulh x2, x1, x3
 	adcs x17, x17, x2
 	adc x24, x24, x7
-	ldr x1, [x0, #1488]
-	ldr x3, [x0, #1496]
+	ldr x1, [x0, #1272]
+	ldr x3, [x0, #1280]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x17, x17, x2
@@ -1307,7 +1307,7 @@ vg_p521_window_double_rd:
 	umulh x2, x1, x1
 	adds x24, x24, x2
 	adc x25, x25, x7
-	ldr x1, [x0, #1496]
+	ldr x1, [x0, #1280]
 	mul x2, x1, x1
 	add x25, x25, x2
 	lsl x2, x8, #9
@@ -1342,23 +1342,23 @@ vg_p521_window_double_rd:
 	adcs x14, x14, x7
 	adcs x15, x15, x7
 	adc x21, x21, x7
-	str x8, [x0, #1432]
-	str x9, [x0, #1440]
-	str x10, [x0, #1448]
-	str x11, [x0, #1456]
-	str x12, [x0, #1464]
-	str x13, [x0, #1472]
-	str x14, [x0, #1480]
-	str x15, [x0, #1488]
-	str x21, [x0, #1496]
-	ldr x3, [x0, #1288]
-	ldr x4, [x0, #1296]
-	ldr x5, [x0, #1304]
-	ldr x6, [x0, #1312]
-	ldr x16, [x0, #1320]
-	ldr x17, [x0, #1328]
-	ldr x24, [x0, #1336]
-	ldr x25, [x0, #1344]
+	str x8, [x0, #1216]
+	str x9, [x0, #1224]
+	str x10, [x0, #1232]
+	str x11, [x0, #1240]
+	str x12, [x0, #1248]
+	str x13, [x0, #1256]
+	str x14, [x0, #1264]
+	str x15, [x0, #1272]
+	str x21, [x0, #1280]
+	ldr x3, [x0, #1072]
+	ldr x4, [x0, #1080]
+	ldr x5, [x0, #1088]
+	ldr x6, [x0, #1096]
+	ldr x16, [x0, #1104]
+	ldr x17, [x0, #1112]
+	ldr x24, [x0, #1120]
+	ldr x25, [x0, #1128]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1936]
 	mul x8, x1, x3
@@ -1369,7 +1369,7 @@ vg_p521_window_double_rd:
 	mul x13, x1, x17
 	mul x14, x1, x24
 	mul x15, x1, x25
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x21, x1, x2
 	umulh x2, x1, x3
 	adds x9, x9, x2
@@ -1387,7 +1387,7 @@ vg_p521_window_double_rd:
 	adcs x15, x15, x2
 	umulh x2, x1, x25
 	adcs x21, x21, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x22, x2, x7
 	ldr x1, [x0, #1944]
@@ -1407,10 +1407,10 @@ vg_p521_window_double_rd:
 	adcs x15, x15, x2
 	mul x2, x1, x25
 	adcs x21, x21, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x22, x22, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x23, x2, x7
 	umulh x2, x1, x3
@@ -1453,10 +1453,10 @@ vg_p521_window_double_rd:
 	adcs x21, x21, x2
 	mul x2, x1, x25
 	adcs x22, x22, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x23, x23, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x8, x2, x7
 	umulh x2, x1, x3
@@ -1493,10 +1493,10 @@ vg_p521_window_double_rd:
 	adcs x22, x22, x2
 	mul x2, x1, x25
 	adcs x23, x23, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x8, x8, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x9, x2, x7
 	umulh x2, x1, x3
@@ -1539,10 +1539,10 @@ vg_p521_window_double_rd:
 	adcs x23, x23, x2
 	mul x2, x1, x25
 	adcs x8, x8, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x9, x9, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x10, x2, x7
 	umulh x2, x1, x3
@@ -1579,10 +1579,10 @@ vg_p521_window_double_rd:
 	adcs x8, x8, x2
 	mul x2, x1, x25
 	adcs x9, x9, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x10, x10, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x11, x2, x7
 	umulh x2, x1, x3
@@ -1625,10 +1625,10 @@ vg_p521_window_double_rd:
 	adcs x9, x9, x2
 	mul x2, x1, x25
 	adcs x10, x10, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x11, x11, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x12, x2, x7
 	umulh x2, x1, x3
@@ -1665,10 +1665,10 @@ vg_p521_window_double_rd:
 	adcs x10, x10, x2
 	mul x2, x1, x25
 	adcs x11, x11, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x12, x12, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	umulh x2, x1, x2
 	adc x13, x2, x7
 	umulh x2, x1, x3
@@ -1711,7 +1711,7 @@ vg_p521_window_double_rd:
 	adcs x11, x11, x2
 	mul x2, x1, x25
 	adcs x12, x12, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	mul x2, x1, x2
 	adcs x13, x13, x2
 	umulh x2, x1, x3
@@ -1755,15 +1755,15 @@ vg_p521_window_double_rd:
 	str x12, [x0, #1984]
 	str x13, [x0, #1992]
 	str x14, [x0, #2000]
-	ldr x8, [x0, #1432]
-	ldr x9, [x0, #1440]
-	ldr x10, [x0, #1448]
-	ldr x11, [x0, #1456]
-	ldr x12, [x0, #1464]
-	ldr x13, [x0, #1472]
-	ldr x14, [x0, #1480]
-	ldr x15, [x0, #1488]
-	ldr x21, [x0, #1496]
+	ldr x8, [x0, #1216]
+	ldr x9, [x0, #1224]
+	ldr x10, [x0, #1232]
+	ldr x11, [x0, #1240]
+	ldr x12, [x0, #1248]
+	ldr x13, [x0, #1256]
+	ldr x14, [x0, #1264]
+	ldr x15, [x0, #1272]
+	ldr x21, [x0, #1280]
 	movz x7, #0, lsl #0
 	ldr x2, [x0, #1792]
 	subs x8, x8, x2
@@ -1794,24 +1794,24 @@ vg_p521_window_double_rd:
 	sbcs x21, x21, x7
 	movz x2, #511, lsl #0
 	and x21, x21, x2
-	str x8, [x0, #1432]
-	str x9, [x0, #1440]
-	str x10, [x0, #1448]
-	str x11, [x0, #1456]
-	str x12, [x0, #1464]
-	str x13, [x0, #1472]
-	str x14, [x0, #1480]
-	str x15, [x0, #1488]
-	str x21, [x0, #1496]
-	ldr x8, [x0, #1432]
-	ldr x9, [x0, #1440]
-	ldr x10, [x0, #1448]
-	ldr x11, [x0, #1456]
-	ldr x12, [x0, #1464]
-	ldr x13, [x0, #1472]
-	ldr x14, [x0, #1480]
-	ldr x15, [x0, #1488]
-	ldr x21, [x0, #1496]
+	str x8, [x0, #1216]
+	str x9, [x0, #1224]
+	str x10, [x0, #1232]
+	str x11, [x0, #1240]
+	str x12, [x0, #1248]
+	str x13, [x0, #1256]
+	str x14, [x0, #1264]
+	str x15, [x0, #1272]
+	str x21, [x0, #1280]
+	ldr x8, [x0, #1216]
+	ldr x9, [x0, #1224]
+	ldr x10, [x0, #1232]
+	ldr x11, [x0, #1240]
+	ldr x12, [x0, #1248]
+	ldr x13, [x0, #1256]
+	ldr x14, [x0, #1264]
+	ldr x15, [x0, #1272]
+	ldr x21, [x0, #1280]
 	movz x7, #0, lsl #0
 	ldr x2, [x0, #1720]
 	subs x8, x8, x2
@@ -1842,15 +1842,15 @@ vg_p521_window_double_rd:
 	sbcs x21, x21, x7
 	movz x2, #511, lsl #0
 	and x21, x21, x2
-	str x8, [x0, #1432]
-	str x9, [x0, #1440]
-	str x10, [x0, #1448]
-	str x11, [x0, #1456]
-	str x12, [x0, #1464]
-	str x13, [x0, #1472]
-	str x14, [x0, #1480]
-	str x15, [x0, #1488]
-	str x21, [x0, #1496]
+	str x8, [x0, #1216]
+	str x9, [x0, #1224]
+	str x10, [x0, #1232]
+	str x11, [x0, #1240]
+	str x12, [x0, #1248]
+	str x13, [x0, #1256]
+	str x14, [x0, #1264]
+	str x15, [x0, #1272]
+	str x21, [x0, #1280]
 	ldr x8, [x0, #1936]
 	ldr x9, [x0, #1944]
 	ldr x10, [x0, #1952]
@@ -2478,15 +2478,15 @@ vg_p521_window_double_rd:
 	adcs x14, x14, x7
 	adcs x15, x15, x7
 	adc x21, x21, x7
-	str x8, [x0, #1288]
-	str x9, [x0, #1296]
-	str x10, [x0, #1304]
-	str x11, [x0, #1312]
-	str x12, [x0, #1320]
-	str x13, [x0, #1328]
-	str x14, [x0, #1336]
-	str x15, [x0, #1344]
-	str x21, [x0, #1352]
+	str x8, [x0, #1072]
+	str x9, [x0, #1080]
+	str x10, [x0, #1088]
+	str x11, [x0, #1096]
+	str x12, [x0, #1104]
+	str x13, [x0, #1112]
+	str x14, [x0, #1120]
+	str x15, [x0, #1128]
+	str x21, [x0, #1136]
 	ldr x8, [x0, #1864]
 	ldr x9, [x0, #1872]
 	ldr x10, [x0, #1880]
@@ -2517,15 +2517,15 @@ vg_p521_window_double_rd:
 	str x14, [x0, #1912]
 	str x15, [x0, #1920]
 	str x21, [x0, #1928]
-	ldr x8, [x0, #1288]
-	ldr x9, [x0, #1296]
-	ldr x10, [x0, #1304]
-	ldr x11, [x0, #1312]
-	ldr x12, [x0, #1320]
-	ldr x13, [x0, #1328]
-	ldr x14, [x0, #1336]
-	ldr x15, [x0, #1344]
-	ldr x21, [x0, #1352]
+	ldr x8, [x0, #1072]
+	ldr x9, [x0, #1080]
+	ldr x10, [x0, #1088]
+	ldr x11, [x0, #1096]
+	ldr x12, [x0, #1104]
+	ldr x13, [x0, #1112]
+	ldr x14, [x0, #1120]
+	ldr x15, [x0, #1128]
+	ldr x21, [x0, #1136]
 	movz x7, #0, lsl #0
 	ldr x2, [x0, #2008]
 	subs x8, x8, x2
@@ -2556,15 +2556,15 @@ vg_p521_window_double_rd:
 	sbcs x21, x21, x7
 	movz x2, #511, lsl #0
 	and x21, x21, x2
-	str x8, [x0, #1288]
-	str x9, [x0, #1296]
-	str x10, [x0, #1304]
-	str x11, [x0, #1312]
-	str x12, [x0, #1320]
-	str x13, [x0, #1328]
-	str x14, [x0, #1336]
-	str x15, [x0, #1344]
-	str x21, [x0, #1352]
+	str x8, [x0, #1072]
+	str x9, [x0, #1080]
+	str x10, [x0, #1088]
+	str x11, [x0, #1096]
+	str x12, [x0, #1104]
+	str x13, [x0, #1112]
+	str x14, [x0, #1120]
+	str x15, [x0, #1128]
+	str x21, [x0, #1136]
 	ldr x8, [x0, #1792]
 	ldr x9, [x0, #1800]
 	ldr x10, [x0, #1808]
@@ -2605,23 +2605,23 @@ vg_p521_window_double_rd:
 	ldr x15, [x0, #1920]
 	ldr x21, [x0, #1928]
 	movz x7, #0, lsl #0
-	ldr x2, [x0, #1288]
+	ldr x2, [x0, #1072]
 	subs x8, x8, x2
-	ldr x2, [x0, #1296]
+	ldr x2, [x0, #1080]
 	sbcs x9, x9, x2
-	ldr x2, [x0, #1304]
+	ldr x2, [x0, #1088]
 	sbcs x10, x10, x2
-	ldr x2, [x0, #1312]
+	ldr x2, [x0, #1096]
 	sbcs x11, x11, x2
-	ldr x2, [x0, #1320]
+	ldr x2, [x0, #1104]
 	sbcs x12, x12, x2
-	ldr x2, [x0, #1328]
+	ldr x2, [x0, #1112]
 	sbcs x13, x13, x2
-	ldr x2, [x0, #1336]
+	ldr x2, [x0, #1120]
 	sbcs x14, x14, x2
-	ldr x2, [x0, #1344]
+	ldr x2, [x0, #1128]
 	sbcs x15, x15, x2
-	ldr x2, [x0, #1352]
+	ldr x2, [x0, #1136]
 	sbcs x21, x21, x2
 	sbcs x8, x8, x7
 	sbcs x9, x9, x7
@@ -2634,23 +2634,23 @@ vg_p521_window_double_rd:
 	sbcs x21, x21, x7
 	movz x2, #511, lsl #0
 	and x21, x21, x2
-	str x8, [x0, #1360]
-	str x9, [x0, #1368]
-	str x10, [x0, #1376]
-	str x11, [x0, #1384]
-	str x12, [x0, #1392]
-	str x13, [x0, #1400]
-	str x14, [x0, #1408]
-	str x15, [x0, #1416]
-	str x21, [x0, #1424]
-	ldr x3, [x0, #1360]
-	ldr x4, [x0, #1368]
-	ldr x5, [x0, #1376]
-	ldr x6, [x0, #1384]
-	ldr x16, [x0, #1392]
-	ldr x17, [x0, #1400]
-	ldr x24, [x0, #1408]
-	ldr x25, [x0, #1416]
+	str x8, [x0, #1144]
+	str x9, [x0, #1152]
+	str x10, [x0, #1160]
+	str x11, [x0, #1168]
+	str x12, [x0, #1176]
+	str x13, [x0, #1184]
+	str x14, [x0, #1192]
+	str x15, [x0, #1200]
+	str x21, [x0, #1208]
+	ldr x3, [x0, #1144]
+	ldr x4, [x0, #1152]
+	ldr x5, [x0, #1160]
+	ldr x6, [x0, #1168]
+	ldr x16, [x0, #1176]
+	ldr x17, [x0, #1184]
+	ldr x24, [x0, #1192]
+	ldr x25, [x0, #1200]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1936]
 	mul x8, x1, x3
@@ -2661,7 +2661,7 @@ vg_p521_window_double_rd:
 	mul x13, x1, x17
 	mul x14, x1, x24
 	mul x15, x1, x25
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x21, x1, x2
 	umulh x2, x1, x3
 	adds x9, x9, x2
@@ -2679,7 +2679,7 @@ vg_p521_window_double_rd:
 	adcs x15, x15, x2
 	umulh x2, x1, x25
 	adcs x21, x21, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x22, x2, x7
 	ldr x1, [x0, #1944]
@@ -2699,10 +2699,10 @@ vg_p521_window_double_rd:
 	adcs x15, x15, x2
 	mul x2, x1, x25
 	adcs x21, x21, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x22, x22, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x23, x2, x7
 	umulh x2, x1, x3
@@ -2745,10 +2745,10 @@ vg_p521_window_double_rd:
 	adcs x21, x21, x2
 	mul x2, x1, x25
 	adcs x22, x22, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x23, x23, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x8, x2, x7
 	umulh x2, x1, x3
@@ -2785,10 +2785,10 @@ vg_p521_window_double_rd:
 	adcs x22, x22, x2
 	mul x2, x1, x25
 	adcs x23, x23, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x8, x8, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x9, x2, x7
 	umulh x2, x1, x3
@@ -2831,10 +2831,10 @@ vg_p521_window_double_rd:
 	adcs x23, x23, x2
 	mul x2, x1, x25
 	adcs x8, x8, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x9, x9, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x10, x2, x7
 	umulh x2, x1, x3
@@ -2871,10 +2871,10 @@ vg_p521_window_double_rd:
 	adcs x8, x8, x2
 	mul x2, x1, x25
 	adcs x9, x9, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x10, x10, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x11, x2, x7
 	umulh x2, x1, x3
@@ -2917,10 +2917,10 @@ vg_p521_window_double_rd:
 	adcs x9, x9, x2
 	mul x2, x1, x25
 	adcs x10, x10, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x11, x11, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x12, x2, x7
 	umulh x2, x1, x3
@@ -2957,10 +2957,10 @@ vg_p521_window_double_rd:
 	adcs x10, x10, x2
 	mul x2, x1, x25
 	adcs x11, x11, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x12, x12, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	umulh x2, x1, x2
 	adc x13, x2, x7
 	umulh x2, x1, x3
@@ -3003,7 +3003,7 @@ vg_p521_window_double_rd:
 	adcs x11, x11, x2
 	mul x2, x1, x25
 	adcs x12, x12, x2
-	ldr x2, [x0, #1424]
+	ldr x2, [x0, #1208]
 	mul x2, x1, x2
 	adcs x13, x13, x2
 	umulh x2, x1, x3
@@ -3038,24 +3038,24 @@ vg_p521_window_double_rd:
 	adcs x12, x12, x7
 	adcs x13, x13, x7
 	adc x14, x14, x7
-	str x22, [x0, #1360]
-	str x23, [x0, #1368]
-	str x8, [x0, #1376]
-	str x9, [x0, #1384]
-	str x10, [x0, #1392]
-	str x11, [x0, #1400]
-	str x12, [x0, #1408]
-	str x13, [x0, #1416]
-	str x14, [x0, #1424]
-	ldr x8, [x0, #1360]
-	ldr x9, [x0, #1368]
-	ldr x10, [x0, #1376]
-	ldr x11, [x0, #1384]
-	ldr x12, [x0, #1392]
-	ldr x13, [x0, #1400]
-	ldr x14, [x0, #1408]
-	ldr x15, [x0, #1416]
-	ldr x21, [x0, #1424]
+	str x22, [x0, #1144]
+	str x23, [x0, #1152]
+	str x8, [x0, #1160]
+	str x9, [x0, #1168]
+	str x10, [x0, #1176]
+	str x11, [x0, #1184]
+	str x12, [x0, #1192]
+	str x13, [x0, #1200]
+	str x14, [x0, #1208]
+	ldr x8, [x0, #1144]
+	ldr x9, [x0, #1152]
+	ldr x10, [x0, #1160]
+	ldr x11, [x0, #1168]
+	ldr x12, [x0, #1176]
+	ldr x13, [x0, #1184]
+	ldr x14, [x0, #1192]
+	ldr x15, [x0, #1200]
+	ldr x21, [x0, #1208]
 	movz x7, #0, lsl #0
 	ldr x2, [x0, #1792]
 	subs x8, x8, x2
@@ -3086,14 +3086,14 @@ vg_p521_window_double_rd:
 	sbcs x21, x21, x7
 	movz x2, #511, lsl #0
 	and x21, x21, x2
-	str x8, [x0, #1360]
-	str x9, [x0, #1368]
-	str x10, [x0, #1376]
-	str x11, [x0, #1384]
-	str x12, [x0, #1392]
-	str x13, [x0, #1400]
-	str x14, [x0, #1408]
-	str x15, [x0, #1416]
-	str x21, [x0, #1424]
+	str x8, [x0, #1144]
+	str x9, [x0, #1152]
+	str x10, [x0, #1160]
+	str x11, [x0, #1168]
+	str x12, [x0, #1176]
+	str x13, [x0, #1184]
+	str x14, [x0, #1192]
+	str x15, [x0, #1200]
+	str x21, [x0, #1208]
 	ret
 	.p2align 6

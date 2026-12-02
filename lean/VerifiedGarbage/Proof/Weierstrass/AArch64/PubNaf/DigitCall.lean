@@ -35,9 +35,9 @@ theorem callDigits_wp {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A
     (hlinks : ∀ r, r ∉ nafClob K.M.n → r ≠ .x30 → r ∉ linkRegs)
     (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false)
     (raw : ∀ (g : Reg → BitVec 64) (a : State), a.syms = o.syms →
-      JointDoublePost K C base size P {o with gpr := g} a j A →
+      JointDigitPost K C base size P {o with gpr := g} a j A →
       WP isa body a (fun t => JointDigitPost K C base size P {o with gpr := g} t j B))
-    (sym : s.syms = o.syms) (h : JointDoublePost K C base size P o s j A) :
+    (sym : s.syms = o.syms) (h : JointDigitPost K C base size P o s j A) :
     WP isa (callDigits name body) s (fun t => JointDigitPost K C base size P o t j B) := by
   unfold callDigits
   refine WP.seq (WP.mono_syms (insOf_ok [(.x30, .v31, 1)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ asy => ?_)
@@ -51,11 +51,11 @@ theorem callDigits_wp {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A
     · change a.callEntry.gpr r = g r
       rw [ka.gpr r (hlinks r hr he), h.st.keep.gpr r hr]
       simp only [g, ite_eq_right he]
-  have pre : JointDoublePost K C base size P {o with gpr := g} a.callEntry j A := by
+  have pre : JointDigitPost K C base size P {o with gpr := g} a.callEntry j A := by
     refine ⟨h.st.rebaseGpr ka (by decide) am rfl ko, ?_, ?_, ?_, ?_⟩
     · rw [ka.gpr .x19 (by decide)]; exact h.x19
-    · simpa only [State.callEntry_mem, am] using h.dlt
-    · simpa only [tmv, State.callEntry_mem, am] using h.d
+    · simpa only [State.callEntry_mem, am] using h.rlt
+    · simpa only [tmv, State.callEntry_mem, am] using h.r
     · exact CacheUpTo.ofMem am h.cache
   have sy : a.callEntry.syms = o.syms := asy.trans sym
   obtain ⟨tr, t, et, post⟩ := raw g a.callEntry sy pre
@@ -103,8 +103,8 @@ def digitOrigin (o s : State) : State :=
 
 theorem digitCall_pre {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A : Point C}
     {o s : State} (hlinks : ∀ r, r ∉ nafClob K.M.n → r ≠ .x30 → r ∉ linkRegs)
-    (h : JointDoublePost K C base size P o s j A) :
-    JointDoublePost K C base size P (digitOrigin o s) (savedDigitLink s).callEntry j A := by
+    (h : JointDigitPost K C base size P o s j A) :
+    JointDigitPost K C base size P (digitOrigin o s) (savedDigitLink s).callEntry j A := by
   have ka : KeepRegs linkRegs s (savedDigitLink s).callEntry :=
     ⟨fun r hr => State.callEntry_gpr _ hr, rfl, rfl, rfl⟩
   have ko : KeepRegs (nafClob K.M.n) (digitOrigin o s) (savedDigitLink s).callEntry := by
@@ -114,7 +114,7 @@ theorem digitCall_pre {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat} {P A
     · rw [ka.gpr r (hlinks r hr he), h.st.keep.gpr r hr]
       simp only [digitOrigin, ite_eq_right he]
   exact ⟨h.st.rebaseGpr ka (by decide) rfl rfl ko,
-    (ka.gpr .x19 (by decide)).trans h.x19, h.dlt, h.d, h.cache⟩
+    (ka.gpr .x19 (by decide)).trans h.x19, h.rlt, h.r, h.cache⟩
 
 theorem _root_.VG.Proof.Weierstrass.AArch64.FieldPair.digitSaved {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fin m} {s t : State}

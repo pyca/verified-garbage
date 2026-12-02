@@ -87,7 +87,7 @@ theorem mulJ4_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C) (hpadd : c.
       ∀ x ∈ winSlots (winQ c), x + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
     (hb : ∀ w ∈ invJW c, c.winBits + 4 * (16 * c.n + 1) ≤ w.1 ∨ w.1 + w.2 ≤ c.winBits)
     (hx : ∀ r ∈ [Reg.x20, .x26, .x27, .x28], r ∉ invJClob c.n ∧ r ∉ clob c.n)
-    {dd : Option (Prog isa × Prog isa)} (hD : ∀ base, DblsOk (winQ c) c.C base size dd)
+    {dd : Option (Prog isa)} (hD : ∀ base, DblsOk (winQ c) c.C base size dd)
     {ma : Option (Prog isa)} (hMa : ∀ base, MaddOk (winQ c) c.C base size ma)
     {sl : Option (List Instr)} (hS : SelOk (winQ c) size (WinCfg.selOf (winQ c) sl)) :
     MulOk c (Impl.Ecdh.AArch64.Cfg.mulJ4 c dd ma sl) := by

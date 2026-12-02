@@ -71,7 +71,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Mont VG.Proof.Mont.AArch64
 open VG.Spec.Weierstrass
 
-open VG.Proof.Weierstrass.AArch64.P521 (unch_of_keep doubles_ok)
+open VG.Proof.Weierstrass.AArch64.P521 (unch_of_keep)
 
 theorem madd_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     (hsp : VG.Impl.Weierstrass.AArch64.P521.supported K.M = true)
@@ -169,8 +169,7 @@ theorem recode_small {k : Nat} (hk : k < 2^521) : k+8*geom 131 < 16^131 := by
 
 theorem core_ok (c : Cfg) (hc : CfgOk c) (h9 : c.n=9)
     (hsp : VG.Impl.Weierstrass.AArch64.P521.supported (config c).M = true)
-    (hV : (doubleBodiesFor c).1.allInstrs (fun i => !vclobbers i .v31) = true ∧
-      (doubleBodiesFor c).2.allInstrs (fun i => !vclobbers i .v31) = true)
+    (hV : (doubleBodyFor c).allInstrs (fun i => !vclobbers i .v31) = true)
     (hbd : 16*((2^521+135)/256)+8 < c.C.n) (hpadd : c.padd=none)
     (hL : WinLay (config c) size) (hA : WinA (config c))
     (hInv : ∀ base, InvSpecW (config c) c.C base size (Impl.Ecdh.AArch64.Cfg.invJ c)
@@ -260,13 +259,10 @@ theorem core_ok (c : Cfg) (hc : CfgOk c) (h9 : c.n=9)
     (by rw [hpadd]; trivial) (by rw [hpadd]; trivial) (by rw [hpadd]; trivial) (by
       intro d hd
       cases Option.some.inj hd
-      obtain ⟨hrd, hdr⟩ := VG.Proof.Weierstrass.AArch64.P521.doubles_ok hsp hL hA hpR _ rfl
-      have vec : ∀ (body : Prog isa), body.allInstrs (fun i => !vclobbers i .v31) = true →
-          ∀ i ∈ instrs body, vclobbers i .v31 = false := by
-        intro body hb i hi
-        rw [Code.allInstrs_eq] at hb
-        simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hb i hi
-      exact ⟨VG.Proof.Weierstrass.AArch64.P521.callDouble_ok _ h9 hrd (vec _ hV.1), VG.Proof.Weierstrass.AArch64.P521.callDouble_ok _ h9 hdr (vec _ hV.2)⟩) (madd_ok hsp hL hA hpR) (selOk_default (Nat.lt_trans (hmont 1) hc.p_lt)))
+      rw [Code.allInstrs_eq] at hV
+      exact VG.Proof.Weierstrass.AArch64.P521.callDouble_ok _ h9
+        (VG.Proof.Weierstrass.AArch64.P521.double_spec hsp hL hA hpR (by simp [dblVR]))
+        fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hV i hi) (madd_ok hsp hL hA hpR) (selOk_default (Nat.lt_trans (hmont 1) hc.p_lt)))
     fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => ?_)
   change Unch base (winW (winQ c) ++ invJW c) s₂.mem s₃.mem at U₃
   rw [winW_eq] at U₃
@@ -444,7 +440,7 @@ theorem multiply_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C) : MulOk 
   have htv : ∀ {i}, i < 45 → i ≠ K →
       tmv c.C c.n base s₁ (c.sl i) = tmv c.C c.n base s (c.sl i) := by
     intro i hi hne; show toM _ _ (sv c base s₁ i) = toM _ _ (sv c base s i); rw [hv hi hne]
-  refine core_ok c hc rfl (by decide +kernel) ⟨by lit_decide, by lit_decide⟩ (by decide +kernel) rfl (layout hc) (aligned hc) (inverse_spec hc) hC hO hs₁ F₁ hP
+  refine core_ok c hc rfl (by decide +kernel) (by lit_decide) (by decide +kernel) rfl (layout hc) (aligned hc) (inverse_spec hc) hC hO hs₁ F₁ hP
     (by rw [hv (by decide) (by decide)]; exact hpx)
     (by rw [hv (by decide) (by decide)]; exact hpy)
     (by rw [htv (by decide) (by decide),htv (by decide) (by decide),htv (by decide) (by decide)]; exact hrep)

@@ -3269,10 +3269,10 @@ vg_ecdh_p384:
 	add x19, x19, x2
 216:
 	mov v31.d[1], x30
-	bl {vg_p384_window_double_rd}
+	bl {vg_p384_window_double}
 	umov x30, v31.d[1]
 	mov v31.d[1], x30
-	bl {vg_p384_window_double_dr}
+	bl {vg_p384_window_double}
 	umov x30, v31.d[1]
 	movz x2, #1, lsl #32
 	sub x19, x19, x2
@@ -6784,10 +6784,10 @@ vg_ecdh_p384:
 	add x19, x19, x2
 217:
 	mov v31.d[1], x30
-	bl {vg_p384_window_double_rd}
+	bl {vg_p384_window_double}
 	umov x30, v31.d[1]
 	mov v31.d[1], x30
-	bl {vg_p384_window_double_dr}
+	bl {vg_p384_window_double}
 	umov x30, v31.d[1]
 	movz x2, #1, lsl #32
 	sub x19, x19, x2
