@@ -54,7 +54,6 @@ public import VerifiedGarbage.Impl.RsaOaep.AArch64.Precomputed
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.EncCall
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.MgfTCT
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.EncCorrect
-import VerifiedGarbage.Proof.RsaOaep.AArch64.TaintImm
 import VerifiedGarbage.Proof.RsaOaep.AArch64.EncMain
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.OmegaLit
@@ -64,7 +63,6 @@ meta import VerifiedGarbage.Impl.RsaOaep.AArch64.Precomputed
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.EncCall
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.MgfTCT
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.EncCorrect
-meta import VerifiedGarbage.Proof.RsaOaep.AArch64.TaintImm
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.EncMain
 meta import VerifiedGarbage.Proof.Framework.Block
 meta import VerifiedGarbage.Proof.Framework.OmegaLit
@@ -78,8 +76,8 @@ section
 # RSAES-OAEP encryption on AArch64: verified
 
 The prologue (`head_ct`), from two entry states whose public data agree and
-which hold the same table `hash`; the table's address and digest length, and
-the branch on it (`byLen_ct`), the same in both; the failure (`encFail_tr`);
+which hold the same table `hash`; the table's address and digest length to
+their slots, the same in both; the failure (`encFail_tr`);
 the checks of `k` and the message's length; and `encMain_tr`, put together
 (`rest_ct`, `enc_ct`): the other branches are on `k` and the message's
 length, which are public. With correctness (`enc_ok`),
@@ -96,7 +94,6 @@ namespace VG.Proof.RsaOaep.AArch64.Enc
 open VG VG.AArch64 VG.Impl.RsaOaep.AArch64
 open VG.Proof.Mgf1 (ifp ifn)
 open VG.Impl.RsaOaep.AArch64.Mgf1 (seqs)
-open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 open VG.Proof.Pbkdf2.Md.AArch64.Calls (StreamOK)
 open VG.Proof.RsaPkcs1Sig.AArch64 (PdChecked)
 open VG.Proof.RsaPkcs1Enc.AArch64.Enc (leak_split bytesAt_length)
@@ -254,63 +251,20 @@ theorem pw_mono {P : Nat} {e : Env} {X Y : (Nat → BitVec 64) → State → Pro
   let ⟨hL, hP, hk, ⟨c₁, V₁, W₁, R₁, S₁, x₁⟩, ⟨c₂, V₂, W₂, R₂, S₂, x₂⟩⟩ := hp
   ⟨hL, hP, hk, ⟨c₁, V₁, W₁, R₁, S₁, h _ _ x₁⟩, ⟨c₂, V₂, W₂, R₂, S₂, h _ _ x₂⟩⟩
 
-/-! ## The digest length's branch -/
-
-/-- `byLen` in two runs in the layout of `e` with the same digest length `D`
-in `x16`: both take the branch of `D`. -/
-theorem byLen_ct {P : Nat} {e : Env} (hL : e.L.Ok) (hP16 : 16 ≤ e.L.P) {b : Nat → Prog isa}
-    {Q : State → State → Prop} {X : (Nat → BitVec 64) → State → Prop} {D : Nat} (hD : D < 4096)
-    (h16 : ∀ W (t : State), X W t → t.gpr .x16 = BitVec.ofNat 64 D)
-    (hst : ∀ W (t u : State), X W t → Step e.L.Q e.L.scr [] t u → u.syms = t.syms →
-      (∀ r, r ≠ .x17 → u.gpr r = t.gpr r) → X W u)
-    (hb : RelCT isa (PW P e X) (b D) Q) :
-    ∀ {ds : List Nat}, D ∈ ds → (∀ x ∈ ds, x < 4096) → RelCT isa (PW P e X) (byLen b ds) Q
-  | [], h, _ => absurd h List.not_mem_nil
-  | [x], h, _ => by obtain rfl := List.mem_singleton.mp h; exact hb
-  | x :: y :: ds, h, hx => by
-    have hx0 := hx x (List.mem_cons_self ..)
-    have hev : ∀ u : State, (u.gpr .x17 == 0) = decide (D = x) →
-        isa.eval (.zero .x .x17) u = some (decide (D = x)) := fun u hz => by
-      show eval (.zero .x .x17) u = _
-      simp only [eval, State.read, Size.bits, BitVec.setWidth_eq, hz]
-    have hback : ∀ s₁ s₂ (c : Option Bool), (PW P e (fun W t => X W t ∧ (t.gpr .x17 == 0) = decide (D = x)) s₁ s₂ ∧
-        isa.eval (.zero .x .x17) s₁ = c) → PW P e X s₁ s₂ := fun _ _ _ ⟨hp, _⟩ => pw_mono (fun _ _ h => h.1) hp
-    refine RelCT.seq (pw_blk (X' := fun W t => X W t ∧ (t.gpr .x17 == 0) = decide (D = x)) []
-      (check_of_zImm (τ := Taint.ofRegs []) (c := .block [.subImm .x .x17 .x16 x])
-        (c' := .block [.subImm .x .x17 .x16 0]) rfl (by taint_decide)) nopin
-      fun _ _ _ _ _ _ _ _ hc R hS hφ => WP.mono (Table.wp_sy (cmpLen_ok (F := e.L.Q) (S := e.L.scr)
-        (h16 _ _ hφ) hD hx0)) fun u ⟨⟨hz, st, hm, hg⟩, sy⟩ =>
-          In.of_step hL hP16 hc st nil_ws (hm ▸ R) hS ⟨hst _ _ _ hφ st sy hg, hz⟩) ?_
-    refine RelCT.ite (fun a b ⟨_, _, _, ⟨_, _, _, _, _, xa⟩, ⟨_, _, _, _, _, xb⟩⟩ => by
-      rw [hev a xa.2, hev b xb.2]) ?_ ?_
-    · by_cases hDx : D = x
-      · subst hDx
-        exact hb.mono (fun a b h => hback a b _ h) fun _ _ h => h
-      · exact RelCT.of_false fun a _ ⟨⟨_, _, _, ⟨_, _, _, _, _, xa⟩, _⟩, ht⟩ => by
-          rw [hev a xa.2] at ht; simp [hDx] at ht
-    · by_cases hDx : D = x
-      · exact RelCT.of_false fun a _ ⟨⟨_, _, _, ⟨_, _, _, _, _, xa⟩, _⟩, ht⟩ => by
-          rw [hev a xa.2] at ht; simp [hDx] at ht
-      · exact (byLen_ct hL hP16 hD h16 hst hb ((List.mem_cons.mp h).resolve_left hDx)
-          fun z hz => hx z (List.mem_cons_of_mem _ hz)).mono (fun a b h => hback a b _ h) fun _ _ h => h
-
 /-! ## The whole function -/
 
 /-- After the prologue, in the layout of `e`, with the label's hash function
 `w₁`'s and MGF1's `w`'s, at the addresses of the first run's functions:
-the table's address to its slot and its digest length to `x16`, the branch
-on it, the checks of `k` and the message's length, and `encMain`. -/
+the table's address and its digest length to their slots, the checks of `k` and the message's length, and `encMain`. -/
 theorem rest_ct {vs : List MdHash} (c : PdChecked) {w₁ w : MdHash} {P : Nat} (hP : c.stack ≤ P) {e : Env}
     (hL : e.L.Ok) (hP' : e.L.P = P) (hP16 : 16 ≤ e.L.P) (hDe : e.L.D = w₁.H.D) (q₁ : PreOk e.L e.m₁)
     (q₂ : PreOk e.L e.m₂) {ai au af aiL auL afL : Addr} :
     RelCT isa (PW P e fun _ t => Table.TabX w.H.stream (fnsOf vs) (arg 9) e.L.Q e.L.scr (tabW e.L e.m₁) ai au af t ∧
         Table.TabX w₁.H.stream (fnsOf vs) (arg 8) e.L.Q e.L.scr (tabLW e.L e.m₁) aiL auL afL t)
-      (.seq (.block (tabSlot 8)) (.seq (.block lenLoad)
-        (byLen (fun d => encChecks (ofLen d) (Impl.RsaOaep.AArch64.Precomputed.encMain (ofLen d) (fnsOf vs)
-          c.name c.code)) lens))) fun _ _ => True := by
+      (.seq (.block (tabSlot 8)) (.seq (.block lenSlot)
+        (encChecks (Impl.RsaOaep.AArch64.Precomputed.encMain (fnsOf vs) c.name c.code)))) fun _ _ => True := by
   obtain ⟨-, hzF, -, hzDF, -⟩ := sizes w₁.ok.stream
   have hD64 : w₁.H.D ≤ 64 := Nat.le_trans hzDF hzF
-  have hDl : w₁.H.D ∈ lens := by rw [← w₁.mgf.len]; exact mem_lens w₁.mgf.mem
   let X0 : (Nat → BitVec 64) → State → Prop := fun _ t =>
     Table.TabX w.H.stream (fnsOf vs) (arg 9) e.L.Q e.L.scr (tabW e.L e.m₁) ai au af t ∧
       Table.TabX w₁.H.stream (fnsOf vs) (arg 8) e.L.Q e.L.scr (tabLW e.L e.m₁) aiL auL afL t
@@ -322,9 +276,13 @@ theorem rest_ct {vs : List MdHash} (c : PdChecked) {w₁ w : MdHash} {P : Nat} (
       fun _ ⟨⟨_, Su, Ru, _⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru
         (hS.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith)])
         ⟨⟨hx.1.step Su sy, hx.2.step Su sy⟩, by simp [upd]⟩) ?_
-  -- Its digest length to `x16`.
-  refine RelCT.seq (pw_wp (X' := fun W t => X0 W t ∧ t.gpr .x16 = BitVec.ofNat 64 w₁.H.D) (by
-      show RelCT isa _ (.block ([.ldrSp .x16 sTab] ++ [.ldr .x .x16 .x16 48])) _
+  -- Its digest length to its own.
+  let X1 : (Nat → BitVec 64) → State → Prop := fun W t =>
+    (Table.TabX w.H.stream (fnsOf vs) (arg 9) e.L.Q e.L.scr (tabW e.L e.m₁) ai au af t ∧
+      W 11 = BitVec.ofNat 64 w₁.H.D) ∧
+      Table.TabX w₁.H.stream (fnsOf vs) (arg 8) e.L.Q e.L.scr (tabLW e.L e.m₁) aiL auL afL t
+  refine RelCT.seq (pw_wp (X' := X1) (by
+      show RelCT isa _ (.block ([.ldrSp .x16 sTab] ++ [.ldr .x .x16 .x16 48, .addSp .x9 0, .str .x .x16 .x9 sH])) _
       exact RelCT.block_append (pw_seq_tr [.x16] (fun _ => tabLW e.L e.m₁) (by taint_decide) (by taint_decide)
         fun g vv m₀ t V W _ _ hc R hS h32 => by
           have Ly := ly hc R hS
@@ -332,27 +290,20 @@ theorem rest_ct {vs : List MdHash} (c : PdChecked) {w₁ w : MdHash} {P : Nat} (
           have r32 := R.rd8 (d := 256) (k := 32) rfl (by decide) h32.2
           oaep_run [sTab, h256, Ly.sp, r32]
           and_intros <;> first | trivial | rfl | (intro r hr; rw [List.mem_singleton.mp hr]; rfl)))
-    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (lenLoad_ok (ly hc R hS) R hx.2 hx.1.2.1.rdD
+    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (lenSlot_ok (ly hc R hS) R hx.2 hx.1.2.1.rdD
       (hx.1.2.1.mem _ (Frame.refl _ _)).2.1))
-      fun _ ⟨⟨Su, hm, h16, _⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws (hm ▸ R) hS
-        ⟨⟨hx.1.1.step Su sy, hx.1.2.step Su sy⟩, h16⟩) ?_
-  -- The branch for that length.
-  refine byLen_ct hL hP16 (mem_lens_lt hDl) (fun _ _ h => h.2)
-    (fun _ _ _ ⟨x0, h16⟩ st sy hg => ⟨⟨x0.1.step st sy, x0.2.step st sy⟩, (hg _ (by decide)).trans h16⟩) ?_ hDl
-    fun x hx => mem_lens_lt hx
-  show RelCT isa _ (encChecks (ofLen w₁.H.D) (Impl.RsaOaep.AArch64.Precomputed.encMain (ofLen w₁.H.D) (fnsOf vs)
-    c.name c.code)) _
-  rw [encChecks_D (G := ofLen w₁.H.D) (G' := w₁.H) rfl, encMain_D (G := ofLen w₁.H.D) (G' := w₁.H) rfl]
+      fun _ ⟨⟨_, Su, Ru, _⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws Ru
+        (hS.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith)])
+        ⟨⟨hx.1.1.step Su sy, by simp [upd]; rfl⟩, hx.1.2.step Su sy⟩) ?_
   unfold encChecks seqs seqs
   have hk3 : ∀ {W : Nat → BitVec 64}, Slots e.L W → W 21 = BitVec.ofNat 64 e.L.k.toNat := fun hS => by
     rw [hS.k, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   -- The check of `k`.
-  refine RelCT.seq (pw_blk (X' := fun W t => KX w₁.H.D e.L.k.toNat W t ∧ X0 W t) []
-    (check_of_zImm (τ := Taint.ofRegs []) (c := .block (chkK w₁.H)) (c' := .block (chkK gH)) rfl (by taint_decide))
-    nopin fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (chkK_ok (H := w₁.H) (ly hc R hS) R (hk3 hS)
+  refine RelCT.seq (pw_blk (X' := fun W t => KX w₁.H.D e.L.k.toNat W t ∧ X1 W t) [] (by taint_decide)
+    nopin fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (chkK_ok (ly hc R hS) R hx.1.2 (hk3 hS)
       hL.k1024 (by omega_arith)))
       fun _ ⟨⟨_, Su, hm, x11⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws (by rw [hm]; exact R) hS
-        ⟨x11, hx.1.1.step Su sy, hx.1.2.step Su sy⟩) ?_
+        ⟨x11, ⟨hx.1.1.step Su sy, hx.1.2⟩, hx.2.step Su sy⟩) ?_
   refine RelCT.ite (fun a b ⟨_, _, _, ⟨_, _, _, _, _, xa⟩, ⟨_, _, _, _, _, xb⟩⟩ => by
     rw [eval_nonzero, eval_nonzero, xa.1, xb.1]) ?_ ?_
   · exact (encFail_tr hL hP16).mono (fun _ _ h => h.1) fun _ _ h => h
@@ -363,13 +314,12 @@ theorem rest_ct {vs : List MdHash} (c : PdChecked) {w₁ w : MdHash} {P : Nat} (
     rw [eval_nonzero, x₁.1, ifn (by omega_arith)] at hb
     exact absurd hb (by decide)
   -- The check of the message's length.
-  refine (RelCT.seq (Q := fun _ _ => True) (pw_blk (X' := fun W t => MX w₁.H.D e.L.k.toNat e.L.ml.toNat W t ∧ X0 W t)
-    [] (check_of_zImm (τ := Taint.ofRegs []) (c := .block (chkMsg w₁.H)) (c' := .block (chkMsg gH)) rfl
-      (by taint_decide)) nopin
-    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (chkMsg_ok (H := w₁.H) (ly hc R hS) R (hk3 hS)
+  refine (RelCT.seq (Q := fun _ _ => True) (pw_blk (X' := fun W t => MX w₁.H.D e.L.k.toNat e.L.ml.toNat W t ∧ X1 W t)
+    [] (by taint_decide) nopin
+    fun _ _ _ _ _ _ _ _ hc R hS hx => WP.mono (Table.wp_sy (chkMsg_ok (ly hc R hS) R hx.1.2 (hk3 hS)
       (by rw [hS.ml, BitVec.ofNat_toNat, BitVec.setWidth_eq]) hL.k1024 e.L.ml.isLt hkD))
       fun _ ⟨⟨_, Su, hm, x11⟩, sy⟩ => In.of_step hL hP16 hc Su nil_ws (by rw [hm]; exact R) hS
-        ⟨x11, hx.1.step Su sy, hx.2.step Su sy⟩) ?_) _ _ _ _ _ _ (pw_mono (fun _ _ h => h.2) hp) e₁ e₂
+        ⟨x11, ⟨hx.1.1.step Su sy, hx.1.2⟩, hx.2.step Su sy⟩) ?_) _ _ _ _ _ _ (pw_mono (fun _ _ h => h.2) hp) e₁ e₂
   refine RelCT.ite (fun a b ⟨_, _, _, ⟨_, _, _, _, _, xa⟩, ⟨_, _, _, _, _, xb⟩⟩ => by
     rw [eval_nonzero, eval_nonzero, xa.1, xb.1]) ?_ ?_
   · exact (encFail_tr hL hP16).mono (fun _ _ h => h.1) fun _ _ h => h
@@ -461,8 +411,8 @@ section
 # RSAES-OAEP decryption on AArch64: verified
 
 The pieces' relations put together (`dec_ct`): the one branch is on `k`,
-which is public, and on the label's hash function's digest length, the same
-for both, as they hold the same table (`two_split`). With correctness
+which is public, and the label's hash function's digest length, the same for
+both, as they hold the same table (`two_split`). With correctness
 (`dec_ok`), `vg_rsa_oaep_decrypt`, for the hash functions of the tables of
 `vs` and `pv` of
 `vg_rsa_private_checked`, is verified against the shared contract with the
@@ -475,7 +425,6 @@ satisfiable for it (which the registration file checks).
 namespace VG.Proof.RsaOaep.AArch64.Dec
 
 open VG VG.AArch64 VG.Impl.RsaOaep.AArch64
-open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 open VG.Proof.Pbkdf2.Md.AArch64.Calls (StreamOK)
 open VG.Proof.RsaPkcs1Enc.AArch64 (PrivImpl)
 open VG.Proof.Mgf1 (ifp ifn)
@@ -492,16 +441,15 @@ theorem pub_sp {ts : List FnTable} {P : Nat} {s₁ s₂ : State}
 variable {vs : List MdHash} (hc : Coh vs)
 
 include hc in
-/-- After the digest length's branch, for the table of `w₁` as the label's
+/-- After the digest length is in its slot, for the table of `w₁` as the label's
 hash function's: the check of `k`, and the decoding or the failure. -/
 theorem tail_ct {w₁ : MdHash} (hw₁ : w₁ ∈ vs) {S : Nat} (hS : 15 ≤ S) :
     RelCT isa (Two S (tables vs) (WithL (tables vs) (tableOf w₁) (LenI w₁.H.D)))
-      (decTail (ofLen w₁.H.D) (fnsOf vs)) fun _ _ => True := by
+      (decTail (fnsOf vs)) fun _ _ => True := by
   obtain ⟨-, hzF, -, hzDF, -⟩ := sizes w₁.ok.stream
   have hD64 : w₁.H.D ≤ 64 := Nat.le_trans hzDF hzF
-  rw [decTail_D (G := ofLen w₁.H.D) (G' := w₁.H) rfl]
   unfold decTail Impl.RsaOaep.AArch64.Mgf1.seqs
-  refine (resK_ct hD64 hS (tables vs) (tableOf w₁) w₁.H.D).seq ?_
+  refine (resK_ct hD64 hS (tables vs) (tableOf w₁)).seq ?_
   refine RelCT.ite (fun a b ⟨e, _, _, _, ⟨⟨_, _, _, _, _, xa⟩, _⟩, ⟨⟨_, _, _, _, _, xb⟩, _⟩⟩ => by
     rw [eval_nonzero, eval_nonzero, xa.2, xb.2]) ?_ ?_
   · intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨⟨e, hL, hP, _, ⟨⟨c₁, V₁, W₁, R₁, S₁, _⟩, _⟩, ⟨⟨c₂, V₂, W₂, R₂, S₂, _⟩, _⟩⟩, _⟩ e₁ e₂
@@ -514,8 +462,9 @@ theorem tail_ct {w₁ : MdHash} (hw₁ : w₁ ∈ vs) {S : Nat} (hS : 15 ≤ S) 
       rw [eval_nonzero, x₁.2, ifn (by omega_using [hk])] at hb
       exact absurd hb (by decide)
     have dx : ∀ {g vv m₀} {t : State} {W : Nat → BitVec 64}, Ctx e.L g vv m₀ t → Slots e.L W →
-        DecX e.L.Q e.L.scr e.L.k.toNat e.L.lab e.L.labl.toNat e.L.out e.L.ml W t := fun hx hs =>
-      ⟨hx.labAt hL hP16 hs, hx.outAt hL hP16 hs, by rw [hs.k, BitVec.ofNat_toNat, BitVec.setWidth_eq]⟩
+        W 11 = BitVec.ofNat 64 w₁.H.D →
+        DecX e.L.Q e.L.scr w₁.H.D e.L.k.toNat e.L.lab e.L.labl.toNat e.L.out e.L.ml W t := fun hx hs h11 =>
+      ⟨hx.labAt hL hP16 hs, hx.outAt hL hP16 hs, by rw [hs.k, BitVec.ofNat_toNat, BitVec.setWidth_eq], h11⟩
     -- MGF1's table.
     obtain ⟨⟨⟨T, hT, hh₁'⟩, hd₁⟩, ⟨-, hd₂⟩, hsy, hiff⟩ := ta
     obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -533,31 +482,25 @@ theorem tail_ct {w₁ : MdHash} (hw₁ : w₁ ∈ vs) {S : Nat} (hS : 15 ≤ S) 
     have hnL := mem_names hw₁
     have l₁ : LabT w₁.H.stream (fnsOf vs) e.L.Q e.L.scr e.L.lab e.L.labl.toNat e.L.tabL (s₁.syms w₁.H.initN)
         (s₁.syms w₁.H.updN) (s₁.syms w₁.H.finN) W₁ s₁ :=
-      ⟨(dx c₁ S₁).1, x₁.1, ⟨⟨s₁, arg 15, c₁.tabL hL hP16 (tabOK_of hc hdL₁ hw₁) hmL₁ hDL₁, Step.refl _ _ _ _, rfl⟩,
+      ⟨(dx c₁ S₁ x₁.1.2).1, x₁.1.1, ⟨⟨s₁, arg 15, c₁.tabL hL hP16 (tabOK_of hc hdL₁ hw₁) hmL₁ hDL₁, Step.refl _ _ _ _, rfl⟩,
         rfl, rfl, rfl⟩⟩
     have l₂ : LabT w₁.H.stream (fnsOf vs) e.L.Q e.L.scr e.L.lab e.L.labl.toNat e.L.tabL (s₁.syms w₁.H.initN)
         (s₁.syms w₁.H.updN) (s₁.syms w₁.H.finN) W₂ s₂ :=
-      ⟨(dx c₂ S₂).1, x₂.1, ⟨⟨s₂, arg 15, c₂.tabL hL hP16 (tabOK_of hc hdL₂ hw₁) hmL₂ hDL₂, Step.refl _ _ _ _, rfl⟩,
+      ⟨(dx c₂ S₂ x₂.1.2).1, x₂.1.1, ⟨⟨s₂, arg 15, c₂.tabL hL hP16 (tabOK_of hc hdL₂ hw₁) hmL₂ hDL₂, Step.refl _ _ _ _, rfl⟩,
         (hsy _ hnL.1).symm, (hsy _ hnL.2.1).symm, (hsy _ hnL.2.2).symm⟩⟩
     exact decMain_tr w₁.ok.stream w.ok.stream w₁.mgf.hash w.mgf.hash w.mgf.len (mgf_valid w.mgf) hkD hL.k1024
-      e.L.labl.isLt _ _ _ _ _ _ ⟨⟨V₁, W₁, c₁.lay hL hP16 R₁ S₁.scr, R₁, ⟨dx c₁ S₁, tx₁⟩, l₁⟩,
-        ⟨V₂, W₂, c₂.lay hL hP16 R₂ S₂.scr, R₂, ⟨dx c₂ S₂, tx₂⟩, l₂⟩⟩ e₁ e₂
+      e.L.labl.isLt _ _ _ _ _ _ ⟨⟨V₁, W₁, c₁.lay hL hP16 R₁ S₁.scr, R₁, ⟨dx c₁ S₁ x₁.1.2, tx₁⟩, l₁⟩,
+        ⟨V₂, W₂, c₂.lay hL hP16 R₂ S₂.scr, R₂, ⟨dx c₂ S₂ x₂.1.2, tx₂⟩, l₂⟩⟩ e₁ e₂
 
 include hc in
 /-- After the private-key operation: the table of the label's hash
-function, its digest length, and the tail for it. -/
+function, its digest length, and the tail. -/
 theorem after_ct {S : Nat} (hS : 15 ≤ S) :
-    RelCT isa (Two S (tables vs) CalledI) (.seq (.block (tabSlot 15)) (.seq (.block lenLoad)
-      (byLen (fun d => decTail (ofLen d) (fnsOf vs)) lens))) fun _ _ => True :=
+    RelCT isa (Two S (tables vs) CalledI) (.seq (.block (tabSlot 15)) (.seq (.block lenSlot)
+      (decTail (fnsOf vs)))) fun _ _ => True :=
   two_split (Q := fun _ _ => True) fun T hT => by
     obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT
-    have hDl : w₁.H.D ∈ lens := by rw [← w₁.mgf.len]; exact mem_lens w₁.mgf.mem
-    refine (tabSlot_ct hc hw₁ hS).seq ((lenLoad_ct hc hw₁ hS).seq (byLen_ct (D := w₁.H.D)
-      (fun _ _ _ _ _ h => h.1.1) (mem_lens_lt hDl) (fun _ _ _ _ _ ⟨⟨_, _, _, _, _, _, h⟩, _⟩ => h)
-      (fun L g vv m₀ t u hL hP h st hm sy hg => ?_) (tail_ct hc hw₁ hS) hDl fun x hx => mem_lens_lt hx))
-    obtain ⟨⟨hcx, V, W, R, hSl, h32, h16⟩, _⟩ := id h
-    exact WithL.of (Φ := LenI w₁.H.D) h sy ⟨hcx.step hL (by omega_arith) st nil_ws, V, W, hm ▸ R, hSl, h32,
-      (hg _ (by decide)).trans h16⟩
+    exact (tabSlot_ct hc hw₁ hS).seq ((lenSlot_ct hc hw₁ hS).seq (tail_ct hc hw₁ hS))
 
 include hc in
 theorem dec_ct (pv : PrivImpl) :
@@ -1077,8 +1020,8 @@ theorem slots_fix {L : DLay} {W : Nat → BitVec 64} {a b : BitVec 64} (hS : Slo
 
 theorem decBodyP_eq (f : Fns) (privN : String) (privC : Prog isa) :
     decBodyP f privN privC = .seq (.block (decPrologue ++ privArgs ++ preArgs)) (.seq (.call privN privC)
-      (.seq (.block fixScr) (.seq (.block (tabSlot 15)) (.seq (.block lenLoad)
-        (byLen (fun d => decTail (ofLen d) f) lens))))) := rfl
+      (.seq (.block fixScr) (.seq (.block (tabSlot 15)) (.seq (.block lenSlot)
+        (decTail f))))) := rfl
 
 /-- The postcondition, from what the body wrote with `Hs` and `Gs`, the hash
 functions the tables name. -/
@@ -1149,7 +1092,7 @@ theorem decP_ok {vs : List MdHash} (hc : Coh vs) (c : PrivPChecked) (h16 : 16 �
     refine WP.seq (WP.mono (Table.wp_sy (fixScr_ok hL hP16 hcl)) fun u5 ⟨hcl5, sy5⟩ => ?_)
     obtain hS5 := slots_fix (a := (layP c.stack s).pre) (b := (layP c.stack s).prl) hS1
     obtain sy05 : u5.syms = s.syms := sy5.trans (sy4.trans (sy3.trans (sy2.trans (sy1.trans sy'))))
-    refine WP.mono (after_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf) w₁.mgf.mem
+    refine WP.mono (after_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf)
       w.mgf.hash w.mgf.len (mgf_valid w.mgf) hL hP16 hS5 hcl5 (sy05 ▸ okL) (sy05 ▸ hmL) hDL (sy05 ▸ ok)
       (sy05 ▸ hm) hD) fun u' ⟨hc', hw'⟩ mm uu fl => ?_
     obtain hsp' : (freed frameBytes u').sp = (layP c.stack s).Q + BitVec.ofNat 64 272 := by
@@ -1412,7 +1355,6 @@ namespace VG.Proof.RsaOaep.AArch64
 
 open VG VG.AArch64
 open VG.Proof.Pbkdf2.Md.AArch64 (HashOK MgfLink MdHash mdHashes)
-open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 open VG.Proof.HashTable.AArch64 (tables fnsOf names Coh tableOf)
 open VG.Proof.HashTable (symsOf_distinct2)
 open VG.Proof.MdHashTable.AArch64 (withTable withTable_below withTable_held held_twL)

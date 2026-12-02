@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.DecEntry
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.DecCorrect
-import VerifiedGarbage.Proof.RsaOaep.AArch64.TaintImm
 import VerifiedGarbage.Proof.RsaOaep.AArch64.LabelT
 import VerifiedGarbage.Proof.RsaOaep.AArch64.Mgf
 import VerifiedGarbage.Proof.RsaPkcs1Enc.AArch64.EncVerified
@@ -18,7 +17,6 @@ import VerifiedGarbage.Proof.Framework.OmegaLit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.DecEntry
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.DecCorrect
-meta import VerifiedGarbage.Proof.RsaOaep.AArch64.TaintImm
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.LabelT
 meta import VerifiedGarbage.Proof.RsaOaep.AArch64.Mgf
 meta import VerifiedGarbage.Proof.RsaPkcs1Enc.AArch64.EncVerified
@@ -233,9 +231,8 @@ end
 The prologue and the private-key operation's arguments (`head_ct`), from two
 entry states whose public data agree; the private-key operation
 (`priv_ct`); the address of the table of the label's hash function to its
-slot (`tabSlot_ct`) and its digest length to `x16` (`lenLoad_ct`), which
-both runs take as that of the same table (`WithL`), so that they take the
-same branch on it (`byLen_ct`); the private-key operation's result to its
+slot (`tabSlot_ct`) and its digest length to its own (`lenSlot_ct`), which
+both runs take as that of the same table (`WithL`); the private-key operation's result to its
 slot and the check of `k` (`resK_ct`); and the failure for a short `k`
 (`decFail_tr`).
 -/
@@ -245,7 +242,6 @@ slot and the check of `k` (`resK_ct`); and the failure for a short `k`
 namespace VG.Proof.RsaOaep.AArch64.Dec
 
 open VG VG.AArch64 VG.Impl.RsaOaep.AArch64
-open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 open VG.Proof.RsaPkcs1Enc.AArch64 (PrivImpl privK)
 open VG.Proof.RsaPkcs1Enc.AArch64.Enc (gpr_ce stackArg_ce leak_split bytesAt_length)
 open VG.Proof.Mgf1 (ifp ifn)
@@ -373,9 +369,9 @@ theorem priv_ct (v : PrivImpl) (ts : List FnTable) :
 label's hash function in its slot. -/
 abbrev SlotI : Inv := fun L g vv m₀ t => In L g vv m₀ (fun W _ => W 32 = L.tabL) t
 
-/-- And its digest length `D` in `x16`. -/
+/-- And its digest length `D` in its own slot. -/
 abbrev LenI (D : Nat) : Inv := fun L g vv m₀ t =>
-  In L g vv m₀ (fun W t => W 32 = L.tabL ∧ t.gpr .x16 = BitVec.ofNat 64 D) t
+  In L g vv m₀ (fun W _ => W 32 = L.tabL ∧ W 11 = BitVec.ofNat 64 D) t
 
 section
 variable {vs : List MdHash} (hc : Coh vs) {w₁ : MdHash} (hw₁ : w₁ ∈ vs)
@@ -398,11 +394,11 @@ theorem tabSlot_ct {S : Nat} (hS : 15 ≤ S) :
             (X := fun W _ => W 32 = L.tabL) (by simp [upd]))
 
 include hc hw₁ in
-theorem lenLoad_ct {S : Nat} (hS : 15 ≤ S) :
-    RelCT isa (Two S (tables vs) (WithL (tables vs) (tableOf w₁) SlotI)) (.block lenLoad)
+theorem lenSlot_ct {S : Nat} (hS : 15 ≤ S) :
+    RelCT isa (Two S (tables vs) (WithL (tables vs) (tableOf w₁) SlotI)) (.block lenSlot)
       (Two S (tables vs) (WithL (tables vs) (tableOf w₁) (LenI w₁.H.D))) := by
   refine two_wp (fun e => ?_) fun L g vv m₀ t hL hP h => ?_
-  · show RelCT isa _ (.block ([.ldrSp .x16 sTab] ++ [.ldr .x .x16 .x16 48])) _
+  · show RelCT isa _ (.block ([.ldrSp .x16 sTab] ++ [.ldr .x .x16 .x16 48, .addSp .x9 0, .str .x .x16 .x9 sH])) _
     refine (RelCT.block_append (pw_seq_tr (X := fun W _ => W 32 = e.L.tabL) [.x16] (fun _ => e.L.tabL)
       (by taint_decide) (by taint_decide) fun g vv m₀ t V W hL hP hc R hS h32 => ?_)).mono
       (fun _ _ ⟨hL, hP, _, f₁, f₂⟩ => ⟨hL, hP, f₁.1, f₂.1⟩) fun _ _ h => h
@@ -415,73 +411,36 @@ theorem lenLoad_ct {S : Nat} (hS : 15 ≤ S) :
     have hP16 : 16 ≤ L.P := by omega_arith
     obtain ⟨hmL, -, hDL⟩ := held_tableOf hh
     have TL := hcx.tabL hL hP16 (tabOK_of hc hd hw₁) hmL hDL
-    exact WP.mono (Table.wp_sy (lenLoad_ok (hcx.lay hL hP16 R hSl.scr) R h32 TL.rdD (TL.mem _ (Frame.refl _ _)).2.1))
-      fun u ⟨⟨Su, hm, h16, _⟩, sy⟩ => WithL.of (Φ := SlotI) (Ψ := LenI w₁.H.D) ⟨⟨hcx, V, W, R, hSl, h32⟩, hh, hd⟩ sy
-        (In.of_step hL hP16 hcx Su nil_ws (hm ▸ R) hSl (X := fun W t => W 32 = L.tabL ∧
-          t.gpr .x16 = BitVec.ofNat 64 w₁.H.D) ⟨h32, h16⟩)
+    exact WP.mono (Table.wp_sy (lenSlot_ok (hcx.lay hL hP16 R hSl.scr) R h32 TL.rdD (TL.mem _ (Frame.refl _ _)).2.1))
+      fun u ⟨⟨_, Su, Ru, _⟩, sy⟩ => WithL.of (Φ := SlotI) (Ψ := LenI w₁.H.D) ⟨⟨hcx, V, W, R, hSl, h32⟩, hh, hd⟩ sy
+        (In.of_step hL hP16 hcx Su nil_ws Ru (hSl.of fun j _ h2 _ => by simp only [upd]; rw [ifn (by omega_arith)])
+          (X := fun W _ => W 32 = L.tabL ∧ W 11 = BitVec.ofNat 64 w₁.H.D)
+          ⟨by simp only [upd]; rw [ifn (by decide)]; exact h32, by simp [upd]; rfl⟩)
 
 end
-
-/-- `byLen` in two runs with the same digest length `D` in `x16`: both take
-the branch of `D`. -/
-theorem byLen_ct {S : Nat} {ts : List FnTable} {b : Nat → Prog isa} {Q : State → State → Prop} {Φ : Inv} {D : Nat}
-    (hΦ : ∀ L g vv m₀ t, Φ L g vv m₀ t → Ctx L g vv m₀ t) (hD : D < 4096)
-    (h16 : ∀ L g vv m₀ t, Φ L g vv m₀ t → t.gpr .x16 = BitVec.ofNat 64 D)
-    (hst : ∀ L g vv m₀ (t u : State), L.Ok → L.P = S + 1 → Φ L g vv m₀ t → Step L.Q L.scr [] t u →
-      u.mem = t.mem → u.syms = t.syms → (∀ r, r ≠ .x17 → u.gpr r = t.gpr r) → Φ L g vv m₀ u)
-    (hb : RelCT isa (Two S ts Φ) (b D) Q) :
-    ∀ {ds : List Nat}, D ∈ ds → (∀ x ∈ ds, x < 4096) → RelCT isa (Two S ts Φ) (byLen b ds) Q
-  | [], h, _ => absurd h List.not_mem_nil
-  | [x], h, _ => by obtain rfl := List.mem_singleton.mp h; exact hb
-  | x :: y :: ds, h, hx => by
-    have hx0 := hx x (List.mem_cons_self ..)
-    have hev : ∀ u : State, (u.gpr .x17 == 0) = decide (D = x) →
-        isa.eval (.zero .x .x17) u = some (decide (D = x)) := fun u hz => by
-      show eval (.zero .x .x17) u = _
-      simp only [eval, State.read, Size.bits, BitVec.setWidth_eq, hz]
-    have hback : ∀ s₁ s₂ (c : Option Bool), (Two S ts (fun L g vv m₀ t => Φ L g vv m₀ t ∧
-        (t.gpr .x17 == 0) = decide (D = x)) s₁ s₂ ∧ isa.eval (.zero .x .x17) s₁ = c) → Two S ts Φ s₁ s₂ :=
-      fun _ _ _ ⟨⟨e, hL, hP, hk, ⟨fa, _⟩, ⟨fb, _⟩⟩, _⟩ => ⟨e, hL, hP, hk, fa, fb⟩
-    refine RelCT.seq (two (Ψ := fun L g vv m₀ t => Φ L g vv m₀ t ∧ (t.gpr .x17 == 0) = decide (D = x)) []
-      (check_of_zImm (τ := Taint.ofRegs []) (c := .block [.subImm .x .x17 .x16 x])
-        (c' := .block [.subImm .x .x17 .x16 0]) rfl (by taint_decide))
-      (fun _ _ _ _ _ _ _ _ _ _ fa fb => ⟨(hΦ _ _ _ _ _ fa).sp.trans (hΦ _ _ _ _ _ fb).sp.symm,
-        fun _ h => absurd h List.not_mem_nil⟩)
-      fun L g vv m₀ t hL hP hφ => WP.mono (Table.wp_sy (cmpLen_ok (F := L.Q) (S := L.scr) (h16 _ _ _ _ _ hφ) hD hx0))
-        fun u ⟨⟨hz, st, hm, hg⟩, sy⟩ => ⟨hst _ _ _ _ _ _ hL hP hφ st hm sy hg, hz⟩) ?_
-    refine RelCT.ite (fun a b ⟨_, _, _, _, ⟨_, za⟩, ⟨_, zb⟩⟩ => by rw [hev a za, hev b zb]) ?_ ?_
-    · by_cases hDx : D = x
-      · subst hDx
-        exact hb.mono (fun a b h => hback a b _ h) fun _ _ h => h
-      · exact RelCT.of_false fun a _ ⟨⟨_, _, _, _, ⟨_, za⟩, _⟩, ht⟩ => by rw [hev a za] at ht; simp [hDx] at ht
-    · by_cases hDx : D = x
-      · exact RelCT.of_false fun a _ ⟨⟨_, _, _, _, ⟨_, za⟩, _⟩, ht⟩ => by rw [hev a za] at ht; simp [hDx] at ht
-      · exact (byLen_ct hΦ hD h16 hst hb ((List.mem_cons.mp h).resolve_left hDx)
-          fun z hz => hx z (List.mem_cons_of_mem _ hz)).mono (fun a b h => hback a b _ h) fun _ _ h => h
 
 /-! ## The result and the check of `k` -/
 
 /-- After the check of `k`: `x11` all ones iff `k < 2 hLen + 2`. -/
 abbrev KReady (D : Nat) : Inv := fun L g vv m₀ t =>
-  In L g vv m₀ (fun W t => W 32 = L.tabL ∧
+  In L g vv m₀ (fun W t => (W 32 = L.tabL ∧ W 11 = BitVec.ofNat 64 D) ∧
     t.gpr .x11 = if 2 * D + 2 ≤ L.k.toNat then 0 else BitVec.allOnes 64) t
 
-theorem resK_ct {H : Hash} (hD : H.D ≤ 64) {S : Nat} (hS : 15 ≤ S) (ts : List FnTable) (T : FnTable) (D : Nat) :
+theorem resK_ct {D : Nat} (hD : D ≤ 64) {S : Nat} (hS : 15 ≤ S) (ts : List FnTable) (T : FnTable) :
     RelCT isa (Two S ts (WithL ts T (LenI D)))
-      (.block (([.logic .orr .w .x0 .x0 .x0, .addSp .x9 0, .str .x .x0 .x9 sR] : List Instr) ++ chkK H))
-      (Two S ts (WithL ts T (KReady H.D))) :=
-  two [] (check_of_zImm (τ := Taint.ofRegs []) (c := .block (([.logic .orr .w .x0 .x0 .x0, .addSp .x9 0,
-    .str .x .x0 .x9 sR] : List Instr) ++ chkK H)) (c' := .block (([.logic .orr .w .x0 .x0 .x0, .addSp .x9 0,
-    .str .x .x0 .x9 sR] : List Instr) ++ chkK gH)) rfl (by taint_decide))
+      (.block (([.logic .orr .w .x0 .x0 .x0, .addSp .x9 0, .str .x .x0 .x9 sR] : List Instr) ++ chkK))
+      (Two S ts (WithL ts T (KReady D))) :=
+  two [] (by taint_decide)
     (fun _ _ _ _ _ _ _ _ _ _ ⟨⟨c₁, _⟩, _⟩ ⟨⟨c₂, _⟩, _⟩ => ⟨c₁.sp.trans c₂.sp.symm, fun _ h => absurd h List.not_mem_nil⟩)
     fun L g vv m₀ t hL hP h => by
-      obtain ⟨⟨hcx, V, W, R, hS, h32, _⟩, _⟩ := id h
+      obtain ⟨⟨hcx, V, W, R, hS, h32, h11⟩, _⟩ := id h
       have hP16 : 16 ≤ L.P := by omega_arith
       have hk3 : W 21 = BitVec.ofNat 64 L.k.toNat := by rw [hS.k, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-      exact WP.mono (Table.wp_sy (resK_ok (H := H) (hcx.lay hL hP16 R hS.scr) R hk3 hL.k1024 (by omega_arith)))
+      exact WP.mono (Table.wp_sy (resK_ok (hcx.lay hL hP16 R hS.scr) R h11 hk3 hL.k1024 (by omega_arith)))
         fun u ⟨⟨_, S4, R4, x11⟩, sy⟩ => WithL.of h sy (In.of_step hL hP16 hcx S4 nil_ws R4
           (hS.of fun j _ _ h3 => by simp only [upd]; rw [ifn (by omega_arith)])
-          ⟨by simp only [upd]; rw [ifn (by decide)]; exact h32, x11⟩)
+          ⟨⟨by simp only [upd]; rw [ifn (by decide)]; exact h32,
+            by simp only [upd]; rw [ifn (by decide)]; exact h11⟩, x11⟩)
 
 /-! ## A short `k` -/
 
