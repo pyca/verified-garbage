@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Poly1305.AArch64.Radix64.Reduce
 import VerifiedGarbage.Proof.Poly1305.AArch64.Radix64.Blocks
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Offset
@@ -1657,6 +1658,25 @@ theorem macAll_ok {s₀ : State} (hp : APre e s₀) (srcA : Src s₀ (ad s₀) (
     rw [m₂, eD, eL] at this
     simpa only [List.nil_append, List.append_assoc] using this
 
+theorem macAll_leaf : CallLink.Leaf [] macAll := ⟨by lit_decide, by lit_decide⟩
+
+/-- `macCall`, as `macAll`. -/
+theorem macCall_ok {s₀ : State} (hp : APre e s₀) (srcA : Src s₀ (ad s₀) (AL s₀))
+    (srcD : Src s₀ (dp s₀) (L s₀)) {s : State} (h : Inv e s₀ s) :
+    WP isa macCall s fun s' => Kept (macR s₀) s s' ∧
+      ∀ key msg, Repr s.mem (off (cx s₀) 448) key msg →
+        Repr s'.mem (off (cx s₀) 448) key (msg ++
+          ((bytesAt s.mem (ad s₀) (AL s₀) ++ pad16 (bytesAt s.mem (ad s₀) (AL s₀))) ++
+          ((bytesAt s.mem (dp s₀) (L s₀) ++ pad16 (bytesAt s.mem (dp s₀) (L s₀))) ++
+            bytesAt s.mem (off (cx s₀) 0) 16))) := by
+  have g : ∀ r, (hl : r ∉ linkRegs := by decide) → s.callEntry.gpr r = s.gpr r := fun _ hl => s.callEntry_gpr hl
+  refine WP.mono (CallLink.WP.callLeaf macAll_leaf (macAll_ok hp srcA srcD (s := s.callEntry)
+    ⟨(g _).trans h.x21, (g _).trans h.x22, (g _).trans h.x23, (g _).trans h.x24, (g _).trans h.x25,
+      fun r hr => (s.callEntry_gpr ((by decide : ∀ r ∈ untouched, r ∉ linkRegs) r hr)).trans (h.un r hr),
+      h.sp, h.rd, h.wr, h.saved, h.frame⟩)) fun s' ⟨⟨k, r⟩, _⟩ => ⟨⟨fun q hq h30 => (k.cs q hq h30).trans
+        (s.callEntry_gpr ((by decide : ∀ q ∈ preserved, q ≠ .x30 → q ∉ linkRegs) q hq h30)),
+      k.sp, k.rd, k.wr, k.frame⟩, r⟩
+
 end VG.Proof.ChaCha20Poly1305.AArch64.Fused
 
 end
@@ -1746,7 +1766,7 @@ theorem sealAfter_ok {s₀ s₁ : State} (hp : APre true s₀) (hL256 : L s₀ �
   obtain i₃ : Inv true s₀ s₃ := i₂.step k₃ (oR_inv hp).1 (oR_inv hp).2
   obtain ct₃ := ct_eq D₂ K₂ x₃
   rw [op_true] at ct₃
-  refine WP.mono (WP.preservedV (Fused.macAll_ok hp (srcA hp) (srcD hp) i₃) (by lit_decide))
+  refine WP.mono (WP.preservedV (Fused.macCall_ok hp (srcA hp) (srcD hp) i₃) (by lit_decide))
     fun s₄ ⟨⟨k₄, r₄⟩, v₄⟩ => ?_
   obtain i₄ := mac_inv i₃ k₄
   obtain R₄ := r₄ (otk s₀) [] (Repr.frame k₃.frame (by rdisj_all) (Repr.frame k₂.frame (by rdisj_all) h₁.poly))
@@ -1772,7 +1792,7 @@ theorem openAfter_ok {s₀ s₁ : State} (hp : APre false s₀) (hL256 : L s₀ 
   obtain D₂ : bytesAt s₂.mem (dp s₀) (L s₀) = D s₀ := by
     rw [bytesAt_frame k₂.frame (by rdisj_all) hL', bytesAt_frame h₁.fine (by rdisj_all) hL']
   obtain A₂ : bytesAt s₂.mem (ad s₀) (AL s₀) = A s₀ := by rw [bytesAt_frame k₂.frame (by rdisj_all) hAL, hA]
-  refine WP.seq (WP.mono (WP.preservedV (Fused.macAll_ok hp (srcA hp) (srcD hp) i₂) (by lit_decide))
+  refine WP.seq (WP.mono (WP.preservedV (Fused.macCall_ok hp (srcA hp) (srcD hp) i₂) (by lit_decide))
     fun s₃ ⟨⟨k₃, r₃⟩, v₃⟩ => ?_)
   obtain i₃ := mac_inv i₂ k₃
   obtain R₃ := r₃ (otk s₀) [] (Repr.frame k₂.frame (by rdisj_all) h₁.poly)

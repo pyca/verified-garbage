@@ -266,6 +266,10 @@ pub(crate) mod vg_chacha20_keystream8;
 pub(crate) mod vg_chacha20_keystream8_sve2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_mac.rs"]
+pub(crate) mod vg_chacha20_poly1305_mac;
+
+#[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_open_core.rs"]
 pub(crate) mod vg_chacha20_poly1305_open_core;
 

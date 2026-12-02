@@ -130,12 +130,12 @@ the MAC's input absorbed in one pass (`Fused.macAll`). -/
 def sealAfter : Prog isa :=
   .seq (.block lengths)
   (.seq (xorKs false)
-    Fused.macAll)
+    Fused.macCall)
 
 /-- `open` up to the tag computed, after the prologue. -/
 def openAfter : Prog isa :=
   .seq (.block lengths)
-  (.seq Fused.macAll
+  (.seq Fused.macCall
   (.seq (xorKs true)
     (finalizeTo 48)))
 

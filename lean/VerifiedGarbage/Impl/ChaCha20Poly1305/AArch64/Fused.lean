@@ -51,4 +51,7 @@ def macAll : Prog isa :=
   (.seq (seg .x22 .x23)
     (.block (([.addImm .x .x1 .x21 0] : List Instr) ++ absorb true ++ reduce ++ storeH))))
 
+/-- `macAll`, a function of its own, which its callers' registers hold the arguments of. -/
+def macCall : Prog isa := .call "vg_chacha20_poly1305_mac" macAll
+
 end VG.Impl.ChaCha20Poly1305.AArch64.Fused

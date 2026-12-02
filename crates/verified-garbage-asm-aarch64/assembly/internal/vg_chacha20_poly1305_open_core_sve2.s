@@ -1706,281 +1706,13 @@ vg_chacha20_poly1305_open_core_sve2:
 289:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
-	add x0, x21, #448
-	movz x16, #65535, lsl #0
-	movk x16, #4095, lsl #16
-	movk x16, #65532, lsl #32
-	movk x16, #4095, lsl #48
-	ldr x7, [x0, #24]
-	and x7, x7, x16
-	movz x16, #65532, lsl #0
-	movk x16, #4095, lsl #16
-	movk x16, #65532, lsl #32
-	movk x16, #4095, lsl #48
-	ldr x8, [x0, #32]
-	and x8, x8, x16
-	lsr x17, x8, #2
-	add x17, x17, x8
-	ldr x4, [x0, #0]
-	ldr x5, [x0, #8]
-	ldr x6, [x0, #16]
-	add x1, x24, #0
-	lsr x2, x25, #4
-	cbz x2, 299f
-2100:
-	ldr x13, [x1, #0]
-	ldr x14, [x1, #8]
-	movz x15, #1, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x15
-	mul x9, x4, x7
-	umulh x10, x4, x7
-	mul x13, x5, x17
-	umulh x14, x5, x17
-	adds x9, x9, x13
-	adc x10, x10, x14
-	mul x11, x4, x8
-	umulh x12, x4, x8
-	mul x13, x5, x7
-	umulh x14, x5, x7
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x17
-	movz x14, #0, lsl #0
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x7
-	adds x11, x11, x10
-	adc x12, x12, x13
-	add x4, x9, #0
-	add x5, x11, #0
-	movz x14, #3, lsl #0
-	bic x13, x12, x14, ror #0
-	and x6, x12, x14
-	lsr x12, x12, #2
-	add x13, x13, x12
-	movz x14, #0, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x14
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 2100b
-299:
-	lsl x10, x25, #60
-	lsr x10, x10, #60
-	cbz x10, 2101f
-	movz x11, #0, lsl #0
-	str x11, [x21, #16]
-	str x11, [x21, #24]
-	add x9, x21, #16
-2102:
-	ldrb w11, [x1, #0]
-	strb w11, [x9, #0]
-	add x1, x1, #1
-	add x9, x9, #1
-	sub x10, x10, #1
-	cbnz x10, 2102b
-	add x1, x21, #16
-	ldr x13, [x1, #0]
-	ldr x14, [x1, #8]
-	movz x15, #1, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x15
-	mul x9, x4, x7
-	umulh x10, x4, x7
-	mul x13, x5, x17
-	umulh x14, x5, x17
-	adds x9, x9, x13
-	adc x10, x10, x14
-	mul x11, x4, x8
-	umulh x12, x4, x8
-	mul x13, x5, x7
-	umulh x14, x5, x7
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x17
-	movz x14, #0, lsl #0
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x7
-	adds x11, x11, x10
-	adc x12, x12, x13
-	add x4, x9, #0
-	add x5, x11, #0
-	movz x14, #3, lsl #0
-	bic x13, x12, x14, ror #0
-	and x6, x12, x14
-	lsr x12, x12, #2
-	add x13, x13, x12
-	movz x14, #0, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x14
-2101:
-	add x1, x22, #0
-	lsr x2, x23, #4
-	cbz x2, 2103f
-2104:
-	ldr x13, [x1, #0]
-	ldr x14, [x1, #8]
-	movz x15, #1, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x15
-	mul x9, x4, x7
-	umulh x10, x4, x7
-	mul x13, x5, x17
-	umulh x14, x5, x17
-	adds x9, x9, x13
-	adc x10, x10, x14
-	mul x11, x4, x8
-	umulh x12, x4, x8
-	mul x13, x5, x7
-	umulh x14, x5, x7
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x17
-	movz x14, #0, lsl #0
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x7
-	adds x11, x11, x10
-	adc x12, x12, x13
-	add x4, x9, #0
-	add x5, x11, #0
-	movz x14, #3, lsl #0
-	bic x13, x12, x14, ror #0
-	and x6, x12, x14
-	lsr x12, x12, #2
-	add x13, x13, x12
-	movz x14, #0, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x14
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 2104b
-2103:
-	lsl x10, x23, #60
-	lsr x10, x10, #60
-	cbz x10, 2105f
-	movz x11, #0, lsl #0
-	str x11, [x21, #16]
-	str x11, [x21, #24]
-	add x9, x21, #16
-2106:
-	ldrb w11, [x1, #0]
-	strb w11, [x9, #0]
-	add x1, x1, #1
-	add x9, x9, #1
-	sub x10, x10, #1
-	cbnz x10, 2106b
-	add x1, x21, #16
-	ldr x13, [x1, #0]
-	ldr x14, [x1, #8]
-	movz x15, #1, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x15
-	mul x9, x4, x7
-	umulh x10, x4, x7
-	mul x13, x5, x17
-	umulh x14, x5, x17
-	adds x9, x9, x13
-	adc x10, x10, x14
-	mul x11, x4, x8
-	umulh x12, x4, x8
-	mul x13, x5, x7
-	umulh x14, x5, x7
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x17
-	movz x14, #0, lsl #0
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x7
-	adds x11, x11, x10
-	adc x12, x12, x13
-	add x4, x9, #0
-	add x5, x11, #0
-	movz x14, #3, lsl #0
-	bic x13, x12, x14, ror #0
-	and x6, x12, x14
-	lsr x12, x12, #2
-	add x13, x13, x12
-	movz x14, #0, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x14
-2105:
-	add x1, x21, #0
-	ldr x13, [x1, #0]
-	ldr x14, [x1, #8]
-	movz x15, #1, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x15
-	mul x9, x4, x7
-	umulh x10, x4, x7
-	mul x13, x5, x17
-	umulh x14, x5, x17
-	adds x9, x9, x13
-	adc x10, x10, x14
-	mul x11, x4, x8
-	umulh x12, x4, x8
-	mul x13, x5, x7
-	umulh x14, x5, x7
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x17
-	movz x14, #0, lsl #0
-	adds x11, x11, x13
-	adc x12, x12, x14
-	mul x13, x6, x7
-	adds x11, x11, x10
-	adc x12, x12, x13
-	add x4, x9, #0
-	add x5, x11, #0
-	movz x14, #3, lsl #0
-	bic x13, x12, x14, ror #0
-	and x6, x12, x14
-	lsr x12, x12, #2
-	add x13, x13, x12
-	movz x14, #0, lsl #0
-	adds x4, x4, x13
-	adcs x5, x5, x14
-	adc x6, x6, x14
-	movz x13, #5, lsl #0
-	movz x14, #0, lsl #0
-	adds x9, x4, x13
-	adcs x10, x5, x14
-	adc x11, x6, x14
-	lsr x12, x11, #2
-	movz x14, #0, lsl #0
-	sub x12, x14, x12
-	movz x14, #3, lsl #0
-	and x11, x11, x14
-	eor x13, x9, x4
-	and x13, x13, x12
-	eor x4, x4, x13
-	eor x13, x10, x5
-	and x13, x13, x12
-	eor x5, x5, x13
-	eor x13, x11, x6
-	and x13, x13, x12
-	eor x6, x6, x13
-	str x4, [x0, #0]
-	str x5, [x0, #8]
-	str x6, [x0, #16]
+	bl {vg_chacha20_poly1305_mac}
 	add x9, x22, #0
 	add x15, x9, x28
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 2107f
-2108:
+	cbz x11, 299f
+2100:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -1989,12 +1721,12 @@ vg_chacha20_poly1305_open_core_sve2:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 2108b
-2107:
+	cbnz x11, 2100b
+299:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 2109f
-2110:
+	cbz x11, 2101f
+2102:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -2003,8 +1735,8 @@ vg_chacha20_poly1305_open_core_sve2:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 2110b
-2109:
+	cbnz x11, 2102b
+2101:
 	add x0, x21, #448
 	movz x1, #0, lsl #0
 	add x2, x21, #48
@@ -2027,20 +1759,20 @@ vg_chacha20_poly1305_open_core_sve2:
 	lsr x9, x9, #63
 	movz x10, #1, lsl #0
 	sub x0, x10, x9
-	cbz w0, 2111f
-	b 2112f
-2111:
+	cbz w0, 2103f
+	b 2104f
+2103:
 	ldr x9, [x21, #1280]
 	ldr x10, [x21, #1288]
 	movz x11, #0, lsl #0
-	cbz x10, 2113f
-2114:
+	cbz x10, 2105f
+2106:
 	strb w11, [x9, #0]
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 2114b
-2113:
-2112:
+	cbnz x10, 2106b
+2105:
+2104:
 	ldr x28, [x21, #1296]
 	ldr x22, [x21, #584]
 	ldr x23, [x21, #592]
