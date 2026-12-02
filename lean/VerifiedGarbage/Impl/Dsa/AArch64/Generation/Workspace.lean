@@ -17,4 +17,11 @@ def workspaceStride (w : Nat) : List Instr :=
 def workspace (w : Nat) : Prog isa :=
   .seq (.block (workspaceHead w)) (.seq (.block setBases) (.block (workspaceStride w)))
 
+/-- As `workspace`, for the width in frame word 14. -/
+def frameWorkspaceHead : List Instr :=
+  [.ldrSp .x12 112, .addImm .x .x3 .x12 16, sth .x3 sStride, .lsr .x .x12 .x12 3, sth .x12 sW,
+   movi .x3 0, sth .x3 sMinv]
+
+def frameWorkspace : Prog isa := .seq (.block frameWorkspaceHead) (.block setBases)
+
 end VG.Impl.Dsa.AArch64.Generation

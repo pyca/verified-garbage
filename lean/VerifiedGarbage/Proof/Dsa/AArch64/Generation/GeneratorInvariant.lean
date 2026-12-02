@@ -18,7 +18,8 @@ def GeneratorInvariant (p : GeneratorSearchPlan) (expected : Option Nat) (final 
     (initial : State) (used : Nat) (s : State) : Prop :=
   ∃ W, GeneratorSearchMemory p W s ∧ W 20 = BitVec.ofNat 64 used ∧
     expected = p.remaining used ∧ final = used + p.core.len * p.count used ∧
-    Frame p.core.changed initial.mem s.mem ∧ s.rd = initial.rd ∧ s.wr = initial.wr
+    Frame p.core.changed initial.mem s.mem ∧ s.rd = initial.rd ∧ s.wr = initial.wr ∧
+    s.gpr .x30 = initial.gpr .x30
 
 def GeneratorFinished (p : GeneratorSearchPlan) (expected : Option Nat) (final : Nat)
     (initial s : State) : Prop :=
@@ -26,7 +27,8 @@ def GeneratorFinished (p : GeneratorSearchPlan) (expected : Option Nat) (final :
     ((W 19 = 3 ∧ expected = none) ∨
       ∃ value, W 19 = 1 ∧ expected = some value ∧
         Spec.Rsa.bytesAt s.mem (VG.Proof.Bignum.off p.core.B g) p.core.len = Spec.Dsa.encodeBE p.core.len value) ∧
-    Frame p.core.changed initial.mem s.mem ∧ s.rd = initial.rd ∧ s.wr = initial.wr
+    Frame p.core.changed initial.mem s.mem ∧ s.rd = initial.rd ∧ s.wr = initial.wr ∧
+    s.gpr .x30 = initial.gpr .x30
 
 theorem generatorMemory_congr {p : GeneratorSearchPlan} {W : Nat → BitVec 64} {s t : State}
     (h : GeneratorSearchMemory p W s) (hm : t.mem = s.mem) (hk : Keep [.x0, .x3, .x4, .x5, .x15] s t) :
@@ -38,13 +40,13 @@ theorem generatorMemory_congr {p : GeneratorSearchPlan} {W : Nat → BitVec 64} 
 
 theorem generatorInvariant_stable (p : GeneratorSearchPlan) (expected : Option Nat) (final : Nat)
     (initial : State) (used : Nat) : TapeStable (GeneratorInvariant p expected final initial used) := by
-  rintro s t ⟨W, h, h20, he, hc, hf, hr, hw⟩ hm hk
-  exact ⟨W, generatorMemory_congr h hm hk, h20, he, hc, hm ▸ hf, hk.rd.trans hr, hk.wr.trans hw⟩
+  rintro s t ⟨W, h, h20, he, hc, hf, hr, hw, hx⟩ hm hk
+  exact ⟨W, generatorMemory_congr h hm hk, h20, he, hc, hm ▸ hf, hk.rd.trans hr, hk.wr.trans hw, (hk.gpr _ (by decide)).trans hx⟩
 
 theorem generatorFinished_stable (p : GeneratorSearchPlan) (expected : Option Nat) (final : Nat)
     (initial : State) : TapeStable (GeneratorFinished p expected final initial) := by
-  rintro s t ⟨W, h, h20, result, hf, hr, hw⟩ hm hk
-  refine ⟨W, generatorMemory_congr h hm hk, h20, ?_, hm ▸ hf, hk.rd.trans hr, hk.wr.trans hw⟩
+  rintro s t ⟨W, h, h20, result, hf, hr, hw, hx⟩ hm hk
+  refine ⟨W, generatorMemory_congr h hm hk, h20, ?_, hm ▸ hf, hk.rd.trans hr, hk.wr.trans hw, (hk.gpr _ (by decide)).trans hx⟩
   rcases result with fail | ⟨value, h19, he, hg⟩
   · exact Or.inl fail
   · exact Or.inr ⟨value, h19, he, hm ▸ hg⟩
@@ -66,7 +68,7 @@ theorem generator_done {p : GeneratorSearchPlan} {expected : Option Nat} {final 
     (Lt : Lay t p.core.F p.core.S) (Rt : Rep t.mem p.core.F p.core.S V (upd W 19 3))
     (ft : Outside p.core.F 152 8 s.mem t.mem) (kt : Keep [.x0, .x15] s t) :
     GeneratorFinished p expected final initial t := by
-  obtain ⟨Wi, h, h20, he, hc, fi, ri, wi⟩ := hi
+  obtain ⟨Wi, h, h20, he, hc, fi, ri, wi, xi⟩ := hi
   obtain ⟨Vi, Ri⟩ := h.rep
   have words : ∀ k < 34, W k = Wi k := fun k hk => (R.fr k hk).symm.trans (Ri.fr k hk)
   have ff := generator_frame_write ft
@@ -74,7 +76,7 @@ theorem generator_done {p : GeneratorSearchPlan} {expected : Option Nat} {final 
     by simp only [upd, show (20 : Nat) ≠ 19 by decide, ite_false, words 20 (by decide), h20, hc,
       p.count_done hex, Nat.mul_zero, Nat.add_zero],
     Or.inl ⟨by simp [upd], he.trans (p.remaining_done hex)⟩, fi.trans ff,
-    kt.rd.trans ri, kt.wr.trans wi⟩
+    kt.rd.trans ri, kt.wr.trans wi, (kt.gpr _ (by decide)).trans xi⟩
   intro k hk
   simp only [generatorSlots, List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [upd] <;> exact words _ (by decide)

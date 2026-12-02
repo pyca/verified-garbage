@@ -1830,6 +1830,10 @@ pub(crate) mod vg_dsa_generator_2048;
 pub(crate) mod vg_dsa_generator_3072;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_generator_search.rs"]
+pub(crate) mod vg_dsa_generator_search;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_miller_rabin_round.rs"]
 pub(crate) mod vg_dsa_miller_rabin_round;
 

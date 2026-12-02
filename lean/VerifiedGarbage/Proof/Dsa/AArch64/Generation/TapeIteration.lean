@@ -95,9 +95,9 @@ open VG.Impl.Dsa.AArch64.Generation
 theorem chunkTake_ok {s : State} {F S : Addr} {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay s F S) (R : Rep s.mem F S V W) (slots : TapeSlots) {width used : Nat}
     (hb : slots.base < 34) (hu : slots.used < 34) (hp : slots.pointer < 34)
-    (hu12 : slots.used ≠ 12) (hp12 : slots.pointer ≠ 12) (hw : width < 65536)
-    (hused : W slots.used = BitVec.ofNat 64 used) :
-    WP isa (.block (tapeTake slots width)) s fun t =>
+    (hu12 : slots.used ≠ 12) (hp12 : slots.pointer ≠ 12) (hwi : slots.width < 34)
+    (hused : W slots.used = BitVec.ofNat 64 used) (hwidth : W slots.width = BitVec.ofNat 64 width) :
+    WP isa (.block (tapeTake slots)) s fun t =>
       Lay t F S ∧ Rep t.mem F S V
         (upd (upd W slots.pointer (VG.Proof.Bignum.off (W slots.base) used)) slots.used (BitVec.ofNat 64 (used + width))) ∧
       Frame [⟨F, frameBytes⟩] s.mem t.mem ∧ Keep [.x3, .x4, .x5, .x15] s t := by
@@ -106,21 +106,21 @@ theorem chunkTake_ok {s : State} {F S : Addr} {V : Nat → Byte} {W : Nat → Bi
   refine WP.mono (WP.keep [.x3, .x4, .x5, .x15] (Q := fun t =>
       t.mem = (s.mem.writeW (VG.Proof.Bignum.off F (8 * slots.pointer)) (VG.Proof.Bignum.off (W slots.base) used)).writeW
         (VG.Proof.Bignum.off F (8 * slots.used)) (BitVec.ofNat 64 (used + width))) (by
-    have himm : (BitVec.ofNat 16 width).setWidth 64 = BitVec.ofNat 64 width := by
-      apply BitVec.eq_of_toNat_eq
-      simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-      omega_using [hw]
+    have hww : s.mem.readW (F + BitVec.ofNat 64 (8 * slots.width)) 64 = BitVec.ofNat 64 width :=
+      (R.fr slots.width hwi).trans hwidth
     have hwb : s.mem.readW (F + BitVec.ofNat 64 (8 * slots.base)) 64 = W slots.base := R.fr slots.base hb
     have hwu : s.mem.readW (F + BitVec.ofNat 64 (8 * slots.used)) 64 = BitVec.ofNat 64 used :=
       (R.fr slots.used hu).trans hused
     unfold tapeTake Impl.Dsa.AArch64.Random.store
     brun [exec_ldrSp (off := 8 * slots.base) ⟨by omega_using [], by omega_using [hb]⟩,
       exec_ldrSp (off := 8 * slots.used) ⟨by omega_using [], by omega_using [hu]⟩,
+      exec_ldrSp (off := 8 * slots.width) ⟨by omega_using [], by omega_using [hwi]⟩,
+      L.ld (d := 8 * slots.width) (n := 8) (by unfold frameBytes; omega_using [hwi]),
       exec_addSp (show 8 * slots.pointer < 4096 by omega_using [hp]), exec_addSp (show 8 * slots.used < 4096 by omega_using [hu]), L.sp,
       L.ld (d := 8 * slots.base) (n := 8) (by unfold frameBytes; omega_using [hb]),
       L.ld (d := 8 * slots.used) (n := 8) (by unfold frameBytes; omega_using [hu]),
       L.st (d := 8 * slots.pointer) (n := 8) (by unfold frameBytes; omega_using [hp]),
-      L.st (d := 8 * slots.used) (n := 8) (by unfold frameBytes; omega_using [hu]), hwb, hwu, himm, hadd]) rfl rfl rfl)
+      L.st (d := 8 * slots.used) (n := 8) (by unfold frameBytes; omega_using [hu]), hwb, hwu, hww, hadd]) rfl rfl rfl)
     fun t ⟨hm, hk⟩ => ?_
   have Rt : Rep t.mem F S V
       (upd (upd W slots.pointer (VG.Proof.Bignum.off (W slots.base) used)) slots.used (BitVec.ofNat 64 (used + width))) := by
@@ -157,20 +157,19 @@ open VG.Proof.RsaOaep.AArch64 VG.Impl.RsaOaep.AArch64 VG.Impl.Dsa.AArch64.Genera
 
 theorem chunkCheck_frame_ok {s : State} {F S : Addr} {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay s F S) (R : Rep s.mem F S V W) (slots : TapeSlots) {width used total : Nat}
-    (ht : slots.total < 34) (hu : slots.used < 34) (hw : width < 65536)
+    (ht : slots.total < 34) (hu : slots.used < 34) (hwi : slots.width < 34) (hw : width < 65536)
     (hused : W slots.used = BitVec.ofNat 64 used) (htotal : W slots.total = BitVec.ofNat 64 total)
+    (hwidth : W slots.width = BitVec.ofNat 64 width)
     (hle : used ≤ total) (hmax : total < 2 ^ 64) :
-    WP isa (.block (chunkCheck slots width)) s fun t =>
+    WP isa (.block (chunkCheck slots)) s fun t =>
       t.gpr .x0 = (if width ≤ total - used then 0 else 1) ∧ t.mem = s.mem ∧
       Keep [.x0, .x3, .x4, .x5] s t := by
   have hsub : BitVec.ofNat 64 total - BitVec.ofNat 64 used = BitVec.ofNat 64 (total - used) := by
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega_using [hle]
-  have himm : (BitVec.ofNat 16 width).setWidth 64 = BitVec.ofNat 64 width := by
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-    omega_using [hw]
+  have hww : s.mem.readW (F + BitVec.ofNat 64 (8 * slots.width)) 64 = BitVec.ofNat 64 width :=
+    (R.fr slots.width hwi).trans hwidth
   have hwt : s.mem.readW (F + BitVec.ofNat 64 (8 * slots.total)) 64 = BitVec.ofNat 64 total :=
     (R.fr slots.total ht).trans htotal
   have hwu : s.mem.readW (F + BitVec.ofNat 64 (8 * slots.used)) 64 = BitVec.ofNat 64 used :=
@@ -181,8 +180,10 @@ theorem chunkCheck_frame_ok {s : State} {F S : Addr} {V : Nat → Byte} {W : Nat
   unfold chunkCheck
   brun [exec_ldrSp (off := 8 * slots.total) ⟨by omega_using [], by omega_using [ht]⟩,
     exec_ldrSp (off := 8 * slots.used) ⟨by omega_using [], by omega_using [hu]⟩, L.sp,
+    exec_ldrSp (off := 8 * slots.width) ⟨by omega_using [], by omega_using [hwi]⟩,
+    L.ld (d := 8 * slots.width) (n := 8) (by unfold frameBytes; omega_using [hwi]),
     L.ld (d := 8 * slots.total) (n := 8) (by unfold frameBytes; omega_using [ht]),
-    L.ld (d := 8 * slots.used) (n := 8) (by unfold frameBytes; omega_using [hu]), hwt, hwu, hsub, himm,
+    L.ld (d := 8 * slots.used) (n := 8) (by unfold frameBytes; omega_using [hu]), hwt, hwu, hsub, hww,
     subs_ge (show total - used < 2 ^ 64 by omega_using [hmax]) (show width < 2 ^ 64 by omega_using [hw])]
   simp only [decide_eq_true_eq]
   rfl
@@ -206,17 +207,18 @@ comparison's volatile registers or flags. -/
 def TapeStable (P : State → Prop) : Prop :=
   ∀ {s t}, P s → t.mem = s.mem → Keep [.x0, .x3, .x4, .x5, .x15] s t → P t
 
-def TapeView (slots : TapeSlots) (F S : Addr) (used total : Nat) (s : State) : Prop :=
+def TapeView (slots : TapeSlots) (F S : Addr) (width used total : Nat) (s : State) : Prop :=
   ∃ V W, Lay s F S ∧ Rep s.mem F S V W ∧
-    W slots.used = BitVec.ofNat 64 used ∧ W slots.total = BitVec.ofNat 64 total
+    W slots.used = BitVec.ofNat 64 used ∧ W slots.total = BitVec.ofNat 64 total ∧
+    W slots.width = BitVec.ofNat 64 width
 
 theorem tapeIteration_ok {slots : TapeSlots} {width total used : Nat} {F S : Addr}
     {body : Prog isa} {I : Nat → State → Prop} {Q : State → Prop}
     (hb : slots.base < 34) (ht : slots.total < 34) (hu : slots.used < 34) (hp : slots.pointer < 34)
-    (hu12 : slots.used ≠ 12) (hp12 : slots.pointer ≠ 12)
+    (hwi : slots.width < 34) (hu12 : slots.used ≠ 12) (hp12 : slots.pointer ≠ 12)
     (hw : width < 65536) (hmax : total < 2 ^ 64)
     (stable : ∀ n, TapeStable (I n)) (finish : TapeStable Q)
-    (view : ∀ n s, I n s → TapeView slots F S n total s)
+    (view : ∀ n s, I n s → TapeView slots F S width n total s)
     (done : ∀ s t V W, I used s → total - used < width →
       Lay s F S → Rep s.mem F S V W →
       Lay t F S → Rep t.mem F S V (upd W 19 3) →
@@ -229,12 +231,12 @@ theorem tapeIteration_ok {slots : TapeSlots} {width total used : Nat} {F S : Add
       WP isa body t fun u => ∃ V' W', Lay u F S ∧ Rep u.mem F S V' W' ∧
         (if W' 19 = 3 then I (used + width) u else Q u))
     {s : State} (hle : used ≤ total) (hi : I used s) :
-    WP isa (tapeIteration slots width body) s fun t =>
+    WP isa (tapeIteration slots body) s fun t =>
       (eval (.zero .x .x0) t = some false ∧ Q t) ∨
       (eval (.zero .x .x0) t = some true ∧ I (used + width) t ∧ used + width ≤ total) := by
-  obtain ⟨V, W, L, R, hused, htotal⟩ := view used s hi
+  obtain ⟨V, W, L, R, hused, htotal, hwidth⟩ := view used s hi
   unfold tapeIteration
-  refine WP.seq (WP.mono (chunkCheck_frame_ok L R slots ht hu hw hused htotal hle hmax)
+  refine WP.seq (WP.mono (chunkCheck_frame_ok L R slots ht hu hwi hw hused htotal hwidth hle hmax)
     fun u ⟨hcf, hm, ku⟩ => ?_)
   have Ru : Rep u.mem F S V W := hm ▸ R
   have Lu := lay_of_rep L R Ru rfl ku.sp ku.wr
@@ -247,7 +249,7 @@ theorem tapeIteration_ok {slots : TapeSlots} {width total used : Nat} {F S : Add
     exact Or.inl ⟨hz, done u t V W hiu exhausted Lu Ru Lt Rt ft kt⟩
   · have available : width ≤ total - used := by omega_using [exhausted]
     refine WP.ite false (by simp [eval, State.read, hcf, available]) (fun he => Bool.noConfusion he) (fun _ => ?_)
-    refine WP.seq (WP.mono (chunkTake_ok Lu Ru slots hb hu hp hu12 hp12 hw hused)
+    refine WP.seq (WP.mono (chunkTake_ok Lu Ru slots hb hu hp hu12 hp12 hwi hused hwidth)
       fun v ⟨Lv, Rv, fv, kv⟩ => ?_)
     refine WP.seq (WP.mono (step u v V W hiu available Lu Ru hused Lv Rv fv kv)
       fun w ⟨Vw, Ww, Lw, Rw, outcome⟩ => ?_)

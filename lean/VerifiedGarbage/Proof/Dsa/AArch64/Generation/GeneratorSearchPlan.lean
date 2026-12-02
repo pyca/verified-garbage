@@ -160,21 +160,21 @@ namespace VG.Proof.Dsa.AArch64.Generation
 open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Rsa.AArch64 VG.Impl.Dsa.AArch64.Generation VG.Impl.Bignum VG.Impl.Bignum.AArch64
 
-private theorem generator_arguments_fit {len : Nat} (hl : len < 2 ^ 16) (result : Bool) :
-    ∀ a ∈ generatorRangeArguments len result, argumentFits a := by
+private theorem generator_arguments_fit (result : Bool) :
+    ∀ a ∈ generatorRangeArguments result, argumentFits a := by
   intro a ha
   cases result <;> simp only [generatorRangeArguments, Bool.false_eq_true, ite_false, ite_true,
     List.mem_cons, List.not_mem_nil, or_false] at ha <;>
     rcases ha with rfl | rfl | rfl | rfl
   all_goals dsimp only [argumentFits]
-  all_goals first | decide | exact ⟨by decide, by decide, hl⟩
+  all_goals decide
 
 theorem generatorArguments_ok {s : State} {B F : Addr} {Z w len : Nat} {W : Nat → BitVec 64}
-    (h : Ws s B Z w) (hl : len < 2 ^ 16) (result : Bool) (hsp : s.sp = F)
+    (h : Ws s B Z w) (hlen : W 14 = BitVec.ofNat 64 len) (result : Bool) (hsp : s.sp = F)
     (hr : ∀ k < 34, InRegions (s.rd ++ s.wr) (off F (8 * k)) 8)
     (hwords : ∀ k < 34, word s.mem F (8 * k) = W k)
     (hsep : ∀ k < 34, ∀ j < 32, Mem.Sep (off F (8 * k)) 8 (off B (8 * j)) 8) :
-    WP isa (.block (headerArguments (generatorRangeArguments len result))) s fun t =>
+    WP isa (.block (headerArguments (generatorRangeArguments result))) s fun t =>
       Ws t B Z w ∧
       word t.mem B 128 = W 5 + BitVec.ofNat 64 Impl.Dsa.Generation.Layout.p ∧
       word t.mem B 136 = BitVec.ofNat 64 len ∧
@@ -183,12 +183,12 @@ theorem generatorArguments_ok {s : State} {B F : Addr} {Z w len : Nat} {W : Nat 
       Outside B 128 128 s.mem t.mem ∧ Keep [.x3, .x4] s t := by
   have hB : Scr s B 256 := by
     simpa only [off, BitVec.add_zero] using h.scr.sub (o := 0) (n := 256) h.h256 (by decide)
-  have fits := generator_arguments_fit hl result
+  have fits := generator_arguments_fit result
   refine WP.mono (headerArguments_ok _ fits hB h.x0 hsp hr hwords hsep) fun t ⟨hm, hk⟩ => ?_
   have hf : Outside B 128 128 s.mem t.mem := by
     rw [hm]; exact argumentWrites_outside _ _ _ _ fits
   have wh (k : Nat) (hk32 : k < 32) : word t.mem B (8 * k) =
-      argumentWords W (fun j => word s.mem B (8 * j)) (generatorRangeArguments len result) k := by
+      argumentWords W (fun j => word s.mem B (8 * j)) (generatorRangeArguments result) k := by
     rw [hm]; exact argumentWrites_word _ _ _ _ fits hk32
   have hh (d : Nat) (hd : d + 8 ≤ 128) : word t.mem B d = word s.mem B d :=
     hf.word (Or.inl hd) (by omega_using [hd])
@@ -199,9 +199,9 @@ theorem generatorArguments_ok {s : State} {B F : Addr} {Z w len : Nat} {W : Nat 
     h.hZ, h.w1, h.w2⟩
   refine ⟨ht, ?_, ?_, ?_, ?_, hf, hk⟩
   · cases result <;> exact wh 16 (by decide)
-  · cases result <;> exact wh 17 (by decide)
+  · rw [← hlen, ← BitVec.add_zero (W 14)]; cases result <;> exact wh 17 (by decide)
   · cases result <;> simpa [argumentWords, generatorRangeArguments, argumentValue] using wh 18 (by decide)
-  · cases result <;> exact wh 19 (by decide)
+  · rw [← hlen, ← BitVec.add_zero (W 14)]; cases result <;> exact wh 19 (by decide)
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -304,7 +304,7 @@ open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch6
 open VG.Proof.Rsa.AArch64 VG.Proof.Rsa VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Dsa.AArch64.Generation
 
 theorem generatorCheck_ok {s : State} {B F : Addr} {Z w len : Nat} {W : Nat → BitVec 64}
-    {pb xb : List Byte} (result : Bool) (h : Ws s B Z w) (hl : len < 2 ^ 16)
+    {pb xb : List Byte} (result : Bool) (h : Ws s B Z w) (hlen : W 14 = BitVec.ofNat 64 len)
     (hsp : s.sp = F)
     (hr : ∀ k < 34, InRegions (s.rd ++ s.wr) (off F (8 * k)) 8)
     (hwords : ∀ k < 34, word s.mem F (8 * k) = W k)
@@ -314,12 +314,12 @@ theorem generatorCheck_ok {s : State} {B F : Addr} {Z w len : Nat} {W : Nat → 
     (hp : pb.length = len) (hx : xb.length = len) (hpos : 1 ≤ len) (hfit : len ≤ 8 * w)
     (hodd : result = false → Spec.Rsa.os2ip pb % 2 = 1)
     (hresult : result = true → Spec.Rsa.os2ip xb < Spec.Rsa.os2ip pb) :
-    WP isa (.seq (.block (headerArguments (generatorRangeArguments len result)))
+    WP isa (.seq (.block (headerArguments (generatorRangeArguments result)))
       (if result then generatorResult else generatorRange)) s fun t =>
       t.gpr .x3 = mask (decide (if result then 1 < Spec.Rsa.os2ip xb
         else 1 < Spec.Rsa.os2ip xb ∧ Spec.Rsa.os2ip xb < Spec.Rsa.os2ip pb - 1)) ∧
       Ws t B Z w ∧ Frm B [(128, 128), ar w 0, ar w 1] s.mem t.mem ∧ Keep mmRegs s t := by
-  refine WP.seq (WP.mono (generatorArguments_ok h hl result hsp hr hwords hsep)
+  refine WP.seq (WP.mono (generatorArguments_ok h hlen result hsp hr hwords hsep)
     fun u ⟨hu, up, upl, ux, uxl, fu, ku⟩ => ?_)
   have ff : Frm B [(128, 128)] s.mem u.mem := Frm.of_outside fu (by simp)
   have hb : ∀ r ∈ [(128, 128)], r.1 + r.2 ≤ Z := by
@@ -359,7 +359,7 @@ open VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Dsa.Generation.Layout
 theorem generatorFromFrame_ok {s : State} {B F S : Addr} {Z len : Nat}
     {V : Nat → Byte} {W : Nat → BitVec 64} {pb xb : List Byte} (result : Bool)
     (L : Lay s F S) (R : Rep s.mem F S V W) (hs : Scr s B Z)
-    (hB : W 5 + BitVec.ofNat 64 arithmetic = B)
+    (hB : W 5 + BitVec.ofNat 64 arithmetic = B) (hlen : W 14 = BitVec.ofNat 64 len)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) (hZ : slot (len / 8) 16 ≤ Z)
     (hsep : ∀ k < 34, ∀ j < 32, Mem.Sep (VG.Proof.Bignum.off F (8 * k)) 8 (VG.Proof.Bignum.off B (8 * j)) 8)
     (hframe : ∀ k < 34, ∀ i < 8, Z ≤ ofs B (VG.Proof.Bignum.off (VG.Proof.Bignum.off F (8 * k)) i))
@@ -370,12 +370,12 @@ theorem generatorFromFrame_ok {s : State} {B F S : Addr} {Z len : Nat}
     (hp : pb.length = len) (hx : xb.length = len)
     (hodd : result = false → Spec.Rsa.os2ip pb % 2 = 1)
     (hresult : result = true → Spec.Rsa.os2ip xb < Spec.Rsa.os2ip pb) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorRangeFromFrame len result) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorRangeFromFrame result) s fun t =>
       t.gpr .x3 = mask (decide (if result then 1 < Spec.Rsa.os2ip xb
         else 1 < Spec.Rsa.os2ip xb ∧ Spec.Rsa.os2ip xb < Spec.Rsa.os2ip pb - 1)) ∧
       Lay t F S ∧ Rep t.mem F S V W ∧ Ws t B Z (len / 8) ∧
       Frame [⟨B, Z⟩] s.mem t.mem ∧ Keep (.x0 :: mmRegs) s t := by
-  have hb : 2 ≤ len / 8 ∧ len / 8 ≤ 48 ∧ 1 ≤ len ∧ len < 2 ^ 16 ∧ len ≤ 8 * (len / 8) := by
+  have hb : 2 ≤ len / 8 ∧ len / 8 ≤ 48 ∧ 1 ≤ len ∧ len = 8 * (len / 8) ∧ len ≤ 8 * (len / 8) := by
     rcases hl with hh | hh | hh <;> rw [hh] <;> decide
   have hz : 256 ≤ Z := Nat.le_trans (Nat.le_add_right 256 _) hZ
   unfold Impl.Dsa.AArch64.Generation.generatorRangeFromFrame
@@ -383,12 +383,14 @@ theorem generatorFromFrame_ok {s : State} {B F S : Addr} {Z len : Nat}
   refine WP.seq (WP.mono (workspaceBase_ok L R hB) fun u ⟨hdi, hm, ku⟩ => ?_)
   have spu := sp.congrK (fun a _ => by rw [hm]) ku
   have sxu := sx.congrK (fun a _ => by rw [hm]) ku
-  refine WP.seq (WP.mono (workspace_ok (hs.congr ku.wr) hdi hZ hb.1 hb.2.1)
-    fun v ⟨hv, _, fv, kv⟩ => ?_)
+  refine WP.seq (WP.mono (frameWorkspace_ok (hs.congr ku.wr) hdi hZ hb.1 hb.2.1 (ku.sp.trans L.sp)
+      (by rw [ku.rd, ku.wr]; exact L.ld (d := 112) (n := 8) (by decide))
+      (by rw [hm, ← hb.2.2.2.1]; exact (R.fr 14 (by decide)).trans hlen))
+    fun v ⟨hv, fv, kv⟩ => ?_)
   have bounds : ∀ r ∈ workspaceRanges, r.1 + r.2 ≤ Z := by
     simp only [workspaceRanges, List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl | rfl) <;> simp only <;> omega_using [hz]
-  refine WP.mono (generatorCheck_ok result hv hb.2.2.2.1
+  refine WP.mono (generatorCheck_ok result hv hlen
     (kv.sp.trans (ku.sp.trans L.sp))
     (fun k hk => by rw [kv.rd, kv.wr, ku.rd, ku.wr]; exact L.ld (d := 8 * k) (n := 8) (by unfold frameBytes; omega_using [hk]))
     (fun k hk => (frame_word_of_workspace fv bounds (hframe k hk)).trans (by rw [hm]; exact R.fr k hk))
@@ -430,21 +432,25 @@ open VG.Proof.RsaOaep.AArch64 VG.Impl.RsaOaep.AArch64 VG.Impl.Dsa.Layout
 
 theorem generatorInput_ok {s : State} {F S B hp : Addr} {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay s F S) (R : Rep s.mem F S V W) (hB : W 5 = B) (hh : W 21 = hp)
-    (hout : InRegions s.wr (off B 272) 8) :
+    (hout : InRegions s.wr (off B 272) 8) (hout' : InRegions s.wr (off B 328) 8) :
     WP isa (.block Impl.Dsa.AArch64.Generation.generatorInput) s fun t =>
-      t.gpr .x0 = B ∧ VG.Proof.Bignum.word t.mem B 272 = hp ∧
-      Outside B 272 8 s.mem t.mem ∧ Keep [.x0, .x3] s t := by
+      t.gpr .x0 = B ∧ VG.Proof.Bignum.word t.mem B 272 = hp ∧ VG.Proof.Bignum.word t.mem B 328 = W 14 ∧
+      Outside B 272 64 s.mem t.mem ∧ Keep [.x0, .x3, .x4] s t := by
   have hb : s.mem.readW (F + BitVec.ofNat 64 40) 64 = B := (R.fr 5 (by decide)).trans hB
   have hx : s.mem.readW (F + BitVec.ofNat 64 168) 64 = hp := (R.fr 21 (by decide)).trans hh
-  refine WP.mono (WP.keep [.x0, .x3] (Q := fun t =>
-    t.gpr .x0 = B ∧ t.mem = s.mem.writeW (off B 272) hp) (by
-    brun [Impl.Dsa.AArch64.Generation.generatorInput, Field.offset,
+  have out : Outside B 272 8 s.mem (s.mem.writeW (off B 272) hp) := writeW_outside _ _ _ (by decide)
+  have hl : s.mem.readW (F + BitVec.ofNat 64 112) 64 = W 14 := R.fr 14 (by decide)
+  refine WP.mono (WP.keep [.x0, .x3, .x4] (Q := fun t =>
+    t.gpr .x0 = B ∧ t.mem = (s.mem.writeW (off B 272) hp).writeW (off B 328) (W 14)) (by
+    brun [Impl.Dsa.AArch64.Generation.generatorInput, Field.offset, exec_ldrSp (off := 112) (by decide), hl, hout',
+      L.ld (d := 112) (n := 8) (by decide),
       exec_ldrSp (off := 40) (by decide), exec_ldrSp (off := 168) (by decide), L.sp,
       L.ld (d := 40) (n := 8) (by decide), L.ld (d := 168) (n := 8) (by decide), hb, hx, hout])
     rfl rfl rfl) fun t ⟨⟨hdi, hm⟩, hk⟩ => ?_
-  refine ⟨hdi, ?_, ?_, hk⟩
+  have o2 : Outside B 328 8 (s.mem.writeW (off B 272) hp) t.mem := by rw [hm]; exact writeW_outside _ _ _ (by decide)
+  refine ⟨hdi, ?_, ?_, (out.mono (by decide) (by decide)).trans (o2.mono (by decide) (by decide)), hk⟩
+  · rw [o2.word (Or.inl (by decide)) (by decide)]; exact word_writeW_self _ _ _ _
   · rw [hm]; exact word_writeW_self _ _ _ _
-  · rw [hm]; exact writeW_outside _ _ _ (by decide)
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -467,34 +473,28 @@ namespace VG.Proof.Dsa.AArch64.Generation
 open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 open VG.Impl.Dsa.AArch64 VG.Impl.Dsa.Layout
 
-theorem generatorFields_ok {s : State} {B : Addr} {Z w len : Nat} {mi : BitVec 64}
-    (h : Good s B Z w mi) (hZ : 336 ≤ Z) (hlen : len < 2 ^ 16) :
-    WP isa (.block (Impl.Dsa.AArch64.Generation.generatorFields len)) s fun t =>
+theorem generatorFields_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
+    (h : Good s B Z w mi) (hZ : 336 ≤ Z) :
+    WP isa (.block Impl.Dsa.AArch64.Generation.generatorFields) s fun t =>
       Good t B Z w mi ∧
       word t.mem B 256 = off B VG.Impl.Dsa.Generation.Layout.p ∧
       word t.mem B 288 = off B VG.Impl.Dsa.Generation.Layout.exponent ∧
-      word t.mem B 328 = BitVec.ofNat 64 len ∧
+      word t.mem B 328 = word s.mem B 328 ∧
       word t.mem B 272 = word s.mem B 272 ∧
       Outside B 256 80 s.mem t.mem ∧ Keep [.x3] s t := by
-  have hv : (BitVec.ofNat 16 len).setWidth 64 = BitVec.ofNat 64 len := by
-    apply BitVec.eq_of_toNat_eq
-    simp [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlen]
   let m1 := s.mem.writeW (off B 256) (off B VG.Impl.Dsa.Generation.Layout.p)
-  let m2 := m1.writeW (off B 288) (off B VG.Impl.Dsa.Generation.Layout.exponent)
-  refine WP.mono (WP.keep [.x3] (Q := fun t => t.mem = m2.writeW (off B 328) (BitVec.ofNat 64 len)) (by
+  refine WP.mono (WP.keep [.x3] (Q := fun t => t.mem = m1.writeW (off B 288) (off B VG.Impl.Dsa.Generation.Layout.exponent)) (by
     have hp : (BitVec.ofNat 16 VG.Impl.Dsa.Generation.Layout.p).setWidth 64 =
         BitVec.ofNat 64 VG.Impl.Dsa.Generation.Layout.p := by decide
     have he : (BitVec.ofNat 16 VG.Impl.Dsa.Generation.Layout.exponent).setWidth 64 =
         BitVec.ofNat 64 VG.Impl.Dsa.Generation.Layout.exponent := by decide
     brun [Impl.Dsa.AArch64.Generation.generatorFields, Field.offset, h.x0,
-      h.scr.st (d := 256) (by omega_using [hZ]), h.scr.st (d := 288) (by omega_using [hZ]), h.scr.st (d := 328) (by omega_using [hZ]), hp, he, hv]
+      h.scr.st (d := 256) (by omega_using [hZ]), h.scr.st (d := 288) (by omega_using [hZ]), hp, he]
     rfl) rfl rfl rfl) fun t ⟨hm, hk⟩ => ?_
   have f1 : Outside B 256 8 s.mem m1 := writeW_outside _ _ _ (by decide)
-  have f2 : Outside B 288 8 m1 m2 := writeW_outside _ _ _ (by decide)
-  have f3 : Outside B 328 8 m2 t.mem := by rw [hm]; exact writeW_outside _ _ _ (by decide)
+  have f2 : Outside B 288 8 m1 t.mem := by rw [hm]; exact writeW_outside _ _ _ (by decide)
   have ff : Outside B 256 80 s.mem t.mem :=
-    ((f1.mono (by decide) (by decide)).trans (f2.mono (by decide) (by decide))).trans
-      (f3.mono (by decide) (by decide))
+    (f1.mono (by decide) (by decide)).trans (f2.mono (by decide) (by decide))
   refine ⟨⟨h.scr.congr hk.wr, (hk.gpr _ (by decide)).trans h.x0, ?_⟩, ?_, ?_, ?_, ?_, ff, hk⟩
   · refine ⟨?_, ?_, fun j hj => ?_⟩
     · change word t.mem B 48 = _
@@ -506,14 +506,11 @@ theorem generatorFields_ok {s : State} {B : Addr} {Z w len : Nat} {mi : BitVec 6
     · rw [ff.word (Or.inl (by unfold VG.Impl.Bignum.sArr; omega_using [hj]))
         (by unfold VG.Impl.Bignum.sArr; omega_using [hj])]
       exact h.hdr.harr j hj
-  · rw [f3.word (d := 256) (Or.inl (by decide)) (by decide),
-      f2.word (d := 256) (Or.inl (by decide)) (by decide)]
-    exact word_writeW_self _ _ _ _
-  · rw [f3.word (d := 288) (Or.inl (by decide)) (by decide)]
+  · rw [f2.word (d := 256) (Or.inl (by decide)) (by decide)]
     exact word_writeW_self _ _ _ _
   · rw [hm]; exact word_writeW_self _ _ _ _
-  · rw [f3.word (d := 272) (Or.inl (by decide)) (by decide),
-      f2.word (d := 272) (Or.inl (by decide)) (by decide),
+  · rw [f2.word (d := 328) (Or.inr (by decide)) (by decide), f1.word (d := 328) (Or.inr (by decide)) (by decide)]
+  · rw [f2.word (d := 272) (Or.inl (by decide)) (by decide),
       f1.word (d := 272) (Or.inr (by decide)) (by decide)]
 
 end VG.Proof.Dsa.AArch64.Generation
@@ -530,11 +527,11 @@ open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch6
 open VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Dsa.Layout VG.Impl.Dsa.AArch64
 
 theorem generatorModulus_ok {s : State} {B : Addr} {len : Nat} {pb : List Byte}
-    (hs : Scr s B activeBytes) (hdi : s.gpr .x0 = B)
+    (hs : Scr s B activeBytes) (hdi : s.gpr .x0 = B) (hlen : word s.mem B 328 = BitVec.ofNat 64 len)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) (hbl : pb.length = len)
     (src : Src s B activeBytes (off B VG.Impl.Dsa.Generation.Layout.p) pb)
     (hodd : Spec.Dsa.decodeBE pb % 2 = 1) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorModulus len) s fun t =>
+    WP isa Impl.Dsa.AArch64.Generation.generatorModulus s fun t =>
       ∃ mi, Good t B activeBytes outerWords 0 ∧
         ChildReady t.mem B pWorkspace (len / 8) (Spec.Dsa.decodeBE pb) mi ∧
         word t.mem B 256 = off B VG.Impl.Dsa.Generation.Layout.p ∧
@@ -543,7 +540,7 @@ theorem generatorModulus_ok {s : State} {B : Addr} {len : Nat} {pb : List Byte}
         word t.mem B 272 = word s.mem B 272 ∧
         Frm B ([(48, 80), (256, 80)] ++ initRanges pWorkspace (len / 8)) s.mem t.mem ∧
         Keep coreRegs s t := by
-  have hlen : 1 ≤ len ∧ len < 2 ^ 16 ∧ 2 ≤ len / 8 ∧ len / 8 ≤ outerWords ∧
+  have hb : 1 ≤ len ∧ len < 2 ^ 16 ∧ 2 ≤ len / 8 ∧ len / 8 ≤ outerWords ∧
       len / 8 = (len + 7) / 8 ∧ pWorkspace + slot (len / 8) 8 + tabBytes (len / 8) ≤ activeBytes := by
     rcases hl with hh | hh | hh <;> rw [hh] <;> decide
   unfold Impl.Dsa.AArch64.Generation.generatorModulus
@@ -553,15 +550,17 @@ theorem generatorModulus_ok {s : State} {B : Addr} {len : Nat} {pb : List Byte}
   have ffu : Frm B [(48, 80)] s.mem u.mem := Frm.of_outside fu (by simp)
   have sru := src.congrK (InScr.of_frm ffu (by
     intro r hr; rcases List.mem_singleton.mp hr with rfl; decide)) ku
-  refine WP.seq (WP.mono (generatorFields_ok gu (by decide) (by omega_using [hl]))
-    fun v ⟨gv, vp, ve, vl, vg, fv, kv⟩ => ?_)
+  refine WP.seq (WP.mono (generatorFields_ok gu (by decide))
+    fun v ⟨gv, vp, ve, vl', vg, fv, kv⟩ => ?_)
+  have vl : word v.mem B 328 = BitVec.ofNat 64 len :=
+    (vl'.trans (fu.word (d := 328) (Or.inr (by decide)) (by decide))).trans hlen
   have ffv : Frm B [(256, 80)] u.mem v.mem := Frm.of_outside fv (by simp)
   have srv := sru.congrK (InScr.of_frm ffv (by
     intro r hr; rcases List.mem_singleton.mp hr with rfl; decide)) kv
   refine WP.mono (VG.Proof.Dsa.AArch64.child_ok gv (by decide) (by decide) (by decide)
-    hlen.2.2.2.2.2 hlen.2.2.1 hlen.2.2.2.1 (by decide)
+    hb.2.2.2.2.2 hb.2.2.1 hb.2.2.2.1 (by decide)
     ⟨.input .p, .pLen⟩ (by trivial) (by exact vp) (by simpa only [hbl, Field.offset] using vl)
-    srv (by omega_using [hl, hbl]) (by omega_using [hl, hbl]) (by rw [hbl]; exact hlen.2.2.2.2.1) hodd)
+    srv (by omega_using [hl, hbl]) (by omega_using [hl, hbl]) (by rw [hbl]; exact hb.2.2.2.2.1) hodd)
     fun t ⟨mi, gt, ready, ft, kt⟩ => ?_
   refine ⟨mi, gt, ready, ?_, ?_, ?_, ?_, ?_, ((ku.trans kv).trans kt).mono (by decide)⟩
   · rw [init_word ft (d := 256) (by decide) (Or.inr (by decide)) (by decide), vp]
@@ -637,6 +636,7 @@ structure GeneratorMemory (p : GeneratorPlan) (W : Nat → BitVec 64) (s : State
   rep : ∃ V, Rep s.mem p.F p.S V W
   base : W 5 = p.B
   input : W 21 = p.hp
+  length : W 14 = BitVec.ofNat 64 p.len
   arithmetic : Scr s p.A p.Z
   parent : Scr s p.B Impl.Dsa.Layout.activeBytes
   pArithmetic : Src s p.A p.Z (VG.Proof.Bignum.off p.B Impl.Dsa.Generation.Layout.p) p.pb
@@ -649,7 +649,7 @@ structure GeneratorMemory (p : GeneratorPlan) (W : Nat → BitVec 64) (s : State
 
 theorem GeneratorMemory.frame {p : GeneratorPlan} {W W' : Nat → BitVec 64} {s t : State}
     (h : GeneratorMemory p W s) (L : Lay t p.F p.S) (R : ∃ V, Rep t.mem p.F p.S V W')
-    (hb : W' 5 = p.B) (hh : W' 21 = p.hp)
+    (hb : W' 5 = p.B) (hh : W' 21 = p.hp) (hl : W' 14 = BitVec.ofNat 64 p.len)
     (hf : Frame p.changed s.mem t.mem) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) :
     GeneratorMemory p W' t := by
   have hn : p.len < 2 ^ 64 := by rcases p.width with hh | hh | hh <;> omega_using [hh]
@@ -659,7 +659,7 @@ theorem GeneratorMemory.frame {p : GeneratorPlan} {W W' : Nat → BitVec 64} {s 
     rw [p.hLength]; exact p.hSeparate
   have fe : ∀ r ∈ p.changed, (⟨VG.Proof.Bignum.off p.B exponent, p.eb.length⟩ : Region).Disjoint r := by
     rw [p.eLength]; exact p.eSeparate
-  exact ⟨L, R, hb, hh, h.arithmetic.congr hwr, h.parent.congr hwr,
+  exact ⟨L, R, hb, hh, hl, h.arithmetic.congr hwr, h.parent.congr hwr,
     source_of_frame h.pArithmetic hf fp (p.pLength ▸ hn) hrd hwr,
     source_of_frame h.hArithmetic hf fh (p.hLength ▸ hn) hrd hwr,
     source_of_frame h.eArithmetic hf fe (p.eLength ▸ hn) hrd hwr,
@@ -688,7 +688,7 @@ open VG.Proof.RsaOaep.AArch64 VG.Impl.RsaOaep.AArch64 VG.Impl.Dsa.Generation.Lay
 theorem generatorOutputRange_ok {p : GeneratorPlan} {W : Nat → BitVec 64} {s : State}
     (h : GeneratorMemory p W s)
     (hg : Spec.Rsa.bytesAt s.mem (VG.Proof.Bignum.off p.B g) p.len = Spec.Dsa.encodeBE p.len p.value) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorRangeFromFrame p.len true) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorRangeFromFrame true) s fun t =>
       t.gpr .x3 = mask (decide (1 < p.value)) ∧ GeneratorMemory p W t ∧
       Spec.Rsa.bytesAt t.mem (VG.Proof.Bignum.off p.B g) p.len = Spec.Dsa.encodeBE p.len p.value ∧
       Frame p.changed s.mem t.mem ∧ Keep (.x0 :: mmRegs) s t := by
@@ -707,7 +707,7 @@ theorem generatorOutputRange_ok {p : GeneratorPlan} {W : Nat → BitVec 64} {s :
         Option.some.injEq] using eq
   obtain ⟨V, R⟩ := h.rep
   refine WP.mono (generatorFromFrame_ok (xb := Spec.Dsa.encodeBE p.len p.value) true h.layout R h.arithmetic
-    (by rw [h.base]; exact p.arithmeticBase) p.width p.workspaceRoom p.frameHeaders p.frameOutside
+    (by rw [h.base]; exact p.arithmeticBase) h.length p.width p.workspaceRoom p.frameHeaders p.frameOutside
     (p.frameSeparate _ (by simp)) (p.hashSeparate _ (by simp))
     (by simpa only [h.base] using h.pArithmetic) (by simpa only [↓reduceIte, h.base] using src)
     p.pLength (VG.Proof.Dsa.encodeBE_length p.len p.value) (fun he => Bool.noConfusion he)
@@ -715,7 +715,7 @@ theorem generatorOutputRange_ok {p : GeneratorPlan} {W : Nat → BitVec 64} {s :
     fun t ⟨hr, Lt, Rt, _, ft, kt⟩ => ?_
   have frame : Frame p.changed s.mem t.mem := ft.mono (by
     intro r hr; rcases List.mem_singleton.mp hr with rfl; simp [GeneratorPlan.changed])
-  refine ⟨?_, h.frame Lt ⟨V, Rt⟩ h.base h.input frame kt.rd kt.wr, ?_, frame, kt⟩
+  refine ⟨?_, h.frame Lt ⟨V, Rt⟩ h.base h.input h.length frame kt.rd kt.wr, ?_, frame, kt⟩
   · change t.gpr .x3 = mask (decide (1 < Spec.Dsa.decodeBE _)) at hr
     rwa [hdecode] at hr
   · rw [VG.Proof.Dsa.Generation.frame_bytesAt ft (by
@@ -833,7 +833,7 @@ open VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Dsa.Layout VG.Impl.Dsa.AArch6
 
 theorem generatorPowerFresh_ok (M : Mont) {s : State} {B hp : Addr}
     {len : Nat} {pb hb eb : List Byte}
-    (hs : Scr s B activeBytes) (hdi : s.gpr .x0 = B)
+    (hs : Scr s B activeBytes) (hdi : s.gpr .x0 = B) (hlen : word s.mem B 328 = BitVec.ofNat 64 len)
     (hl : len = 128 ∨ len = 256 ∨ len = 384)
     (hpl : pb.length = len) (hhl : hb.length = len) (hel : eb.length = len)
     (hm : 1 < Spec.Dsa.decodeBE pb) (hodd : Spec.Dsa.decodeBE pb % 2 = 1)
@@ -843,13 +843,13 @@ theorem generatorPowerFresh_ok (M : Mont) {s : State} {B hp : Addr}
     (se : Src s B activeBytes (off B VG.Impl.Dsa.Generation.Layout.exponent) eb)
     (hout : ∀ i < len, InRegions s.wr (off (off B VG.Impl.Dsa.Generation.Layout.g) i) 1)
     (houtside : ∀ i < len, activeBytes ≤ ofs B (off (off B VG.Impl.Dsa.Generation.Layout.g) i)) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorPowerFresh M.mm len) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorPowerFresh M.mm) s fun t =>
       Spec.Rsa.bytesAt t.mem (off B VG.Impl.Dsa.Generation.Layout.g) len =
         Spec.Dsa.encodeBE len (Spec.Dsa.powMod (Spec.Dsa.decodeBE hb) (Spec.Dsa.decodeBE eb) (Spec.Dsa.decodeBE pb)) ∧
       Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩] s.mem t.mem ∧
       Keep coreRegs s t := by
   unfold Impl.Dsa.AArch64.Generation.generatorPowerFresh
-  refine WP.seq (WP.mono (generatorModulus_ok hs hdi hl hpl sp hodd)
+  refine WP.seq (WP.mono (generatorModulus_ok hs hdi hlen hl hpl sp hodd)
     fun u ⟨mi, gu, child, _, ep, plen, gh, fu, ku⟩ => ?_)
   have bounds : ∀ r ∈ [(48, 80), (256, 80)] ++ initRanges pWorkspace (len / 8), r.1 + r.2 ≤ activeBytes := by
     intro r hr
@@ -902,7 +902,7 @@ open VG.Proof.RsaOaep.AArch64 VG.Impl.RsaOaep.AArch64 VG.Impl.Dsa.Layout
 
 theorem generatorEvaluate_ok (M : Mont) {s : State} {B F S hp : Addr}
     {len : Nat} {pb hb eb : List Byte} {V : Nat → Byte} {W : Nat → BitVec 64}
-    (L : Lay s F S) (R : Rep s.mem F S V W) (hB : W 5 = B) (hhp : W 21 = hp)
+    (L : Lay s F S) (R : Rep s.mem F S V W) (hB : W 5 = B) (hhp : W 21 = hp) (hlen : W 14 = BitVec.ofNat 64 len)
     (hs : Scr s B activeBytes) (hl : len = 128 ∨ len = 256 ∨ len = 384)
     (hpl : pb.length = len) (hhl : hb.length = len) (hel : eb.length = len)
     (hm : 1 < Spec.Dsa.decodeBE pb) (hodd : Spec.Dsa.decodeBE pb % 2 = 1)
@@ -913,19 +913,19 @@ theorem generatorEvaluate_ok (M : Mont) {s : State} {B F S hp : Addr}
     (houtside : ∀ i < len, activeBytes ≤ ofs B (VG.Proof.Bignum.off (VG.Proof.Bignum.off B VG.Impl.Dsa.Generation.Layout.g) i))
     (hF : ∀ r ∈ [⟨B, activeBytes⟩, ⟨VG.Proof.Bignum.off B VG.Impl.Dsa.Generation.Layout.g, len⟩], (⟨F, frameBytes⟩ : Region).Disjoint r)
     (hS : ∀ r ∈ [⟨B, activeBytes⟩, ⟨VG.Proof.Bignum.off B VG.Impl.Dsa.Generation.Layout.g, len⟩], (⟨S, oRsa⟩ : Region).Disjoint r) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorEvaluate M.mm len) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorEvaluate M.mm) s fun t =>
       Spec.Rsa.bytesAt t.mem (VG.Proof.Bignum.off B VG.Impl.Dsa.Generation.Layout.g) len =
         Spec.Dsa.encodeBE len (Spec.Dsa.powMod (Spec.Dsa.decodeBE hb) (Spec.Dsa.decodeBE eb) (Spec.Dsa.decodeBE pb)) ∧
       Lay t F S ∧ Rep t.mem F S V W ∧
       Frame [⟨B, activeBytes⟩, ⟨VG.Proof.Bignum.off B VG.Impl.Dsa.Generation.Layout.g, len⟩] s.mem t.mem ∧
       Keep (.x0 :: coreRegs) s t := by
   unfold Impl.Dsa.AArch64.Generation.generatorEvaluate
-  refine WP.seq (WP.mono (generatorInput_ok L R hB hhp (hs.st (by decide)))
-    fun u ⟨hdi, hptr, fu, ku⟩ => ?_)
-  have ff : Frm B [(272, 8)] s.mem u.mem := Frm.of_outside fu (by simp)
-  have bounds : ∀ r ∈ [(272, 8)], r.1 + r.2 ≤ activeBytes := by
+  refine WP.seq (WP.mono (generatorInput_ok L R hB hhp (hs.st (by decide)) (hs.st (by decide)))
+    fun u ⟨hdi, hptr, hplen, fu, ku⟩ => ?_)
+  have ff : Frm B [(272, 64)] s.mem u.mem := Frm.of_outside fu (by simp)
+  have bounds : ∀ r ∈ [(272, 64)], r.1 + r.2 ≤ activeBytes := by
     intro r hr; rcases List.mem_singleton.mp hr with rfl; decide
-  refine WP.mono (generatorPowerFresh_ok M (hs.congr ku.wr) hdi hl hpl hhl hel hm hodd hptr
+  refine WP.mono (generatorPowerFresh_ok M (hs.congr ku.wr) hdi (hplen.trans hlen) hl hpl hhl hel hm hodd hptr
     (sp.congrK (InScr.of_frm ff bounds) ku) (sh.congrK (InScr.of_frm ff bounds) ku)
     (se.congrK (InScr.of_frm ff bounds) ku)
     (fun i hi => by rw [ku.wr]; exact hout i hi) houtside) fun t ⟨result, ft, kt⟩ => ?_
@@ -958,27 +958,27 @@ open VG.Proof.RsaOaep.AArch64 VG.Impl.RsaOaep.AArch64 VG.Impl.Dsa.Generation.Lay
 
 theorem generatorInputRange_ok {p : GeneratorPlan} {W : Nat → BitVec 64} {s : State}
     (h : GeneratorMemory p W s) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorRangeFromFrame p.len false) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorRangeFromFrame false) s fun t =>
       t.gpr .x3 = mask (decide (1 < Spec.Dsa.decodeBE p.hb ∧
         Spec.Dsa.decodeBE p.hb < Spec.Dsa.decodeBE p.pb - 1)) ∧
       GeneratorMemory p W t ∧ Frame p.changed s.mem t.mem ∧ Keep (.x0 :: mmRegs) s t := by
   obtain ⟨V, R⟩ := h.rep
   refine WP.mono (generatorFromFrame_ok false h.layout R h.arithmetic
-    (by rw [h.base]; exact p.arithmeticBase) p.width p.workspaceRoom p.frameHeaders p.frameOutside
+    (by rw [h.base]; exact p.arithmeticBase) h.length p.width p.workspaceRoom p.frameHeaders p.frameOutside
     (p.frameSeparate _ (by simp)) (p.hashSeparate _ (by simp))
     (by simpa only [h.base] using h.pArithmetic) (by simpa only [Bool.false_eq_true, ↓reduceIte, h.input] using h.hArithmetic)
     p.pLength p.hLength (fun _ => p.pOdd) (fun he => Bool.noConfusion he))
     fun t ⟨hr, Lt, Rt, _, ft, kt⟩ => ?_
   have frame : Frame p.changed s.mem t.mem := ft.mono (by intro r hr; rcases List.mem_singleton.mp hr with rfl; simp [GeneratorPlan.changed])
-  exact ⟨hr, h.frame Lt ⟨V, Rt⟩ h.base h.input frame kt.rd kt.wr, frame, kt⟩
+  exact ⟨hr, h.frame Lt ⟨V, Rt⟩ h.base h.input h.length frame kt.rd kt.wr, frame, kt⟩
 
 theorem generatorEvaluateStage_ok (M : Mont)
     {p : GeneratorPlan} {W : Nat → BitVec 64} {s : State} (h : GeneratorMemory p W s) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorEvaluate M.mm p.len) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorEvaluate M.mm) s fun t =>
       Spec.Rsa.bytesAt t.mem (VG.Proof.Bignum.off p.B g) p.len = Spec.Dsa.encodeBE p.len p.value ∧
       GeneratorMemory p W t ∧ Frame p.changed s.mem t.mem ∧ Keep (.x0 :: coreRegs) s t := by
   obtain ⟨V, R⟩ := h.rep
-  refine WP.mono (generatorEvaluate_ok M h.layout R h.base h.input h.parent
+  refine WP.mono (generatorEvaluate_ok M h.layout R h.base h.input h.length h.parent
     p.width p.pLength p.hLength p.eLength p.pPositive p.pOdd
     h.pParent h.hParent h.eParent h.gWrite p.gParentOutside
     (by intro r hr; exact p.frameSeparate r (by simp only [List.mem_cons] at hr ⊢; exact Or.inr hr))
@@ -987,7 +987,7 @@ theorem generatorEvaluateStage_ok (M : Mont)
   have frame : Frame p.changed s.mem t.mem := ft.mono (by
     intro r hr; simp only [GeneratorPlan.changed, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with h | h <;> simp [h])
-  exact ⟨result, h.frame Lt ⟨V, Rt⟩ h.base h.input frame kt.rd kt.wr, frame, kt⟩
+  exact ⟨result, h.frame Lt ⟨V, Rt⟩ h.base h.input h.length frame kt.rd kt.wr, frame, kt⟩
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -1028,7 +1028,7 @@ theorem generatorSetStatus_ok {p : GeneratorPlan} {W : Nat → BitVec 64} {s : S
     omega_using [hn]
   have frame : Frame p.changed s.mem t.mem := ff.mono (by
     intro r hr; rcases List.mem_singleton.mp hr with rfl; simp [GeneratorPlan.changed])
-  refine ⟨h.frame Lt ⟨V, Rt⟩ (by simpa [upd] using h.base) (by simpa [upd] using h.input)
+  refine ⟨h.frame Lt ⟨V, Rt⟩ (by simpa [upd] using h.base) (by simpa [upd] using h.input) (by simpa [upd] using h.length)
     frame kt.rd kt.wr, ?_, frame, kt⟩
   apply VG.Proof.Dsa.Generation.frame_bytesAt ff
   · intro r hr; rcases List.mem_singleton.mp hr with rfl
@@ -1059,7 +1059,7 @@ instance (p : GeneratorPlan) : Decidable p.accepts := inferInstanceAs (Decidable
 
 theorem generatorStep_ok (M : Mont)
     {p : GeneratorPlan} {W : Nat → BitVec 64} {s : State} (h : GeneratorMemory p W s) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorStep M.mm p.len) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.generatorStep M.mm) s fun t =>
       GeneratorMemory p (upd W 19 (if p.accepts then 1 else 3)) t ∧
       (p.accepts → Spec.Rsa.bytesAt t.mem (VG.Proof.Bignum.off p.B g) p.len = Spec.Dsa.encodeBE p.len p.value) ∧
       Frame p.changed s.mem t.mem ∧ Keep coreRegs s t := by
@@ -1109,6 +1109,7 @@ structure GeneratorSearchPlan where
   tapeFits : tape.length < 2 ^ 64
   tapeSeparate : ∀ r ∈ core.changed, (⟨tapePtr, tape.length⟩ : Region).Disjoint r
   q : Nat
+  savedLength : saved 14 = BitVec.ofNat 64 core.len
   exponentValue : Spec.Dsa.decodeBE core.eb = (Spec.Dsa.decodeBE core.pb - 1) / q
 
 def GeneratorSearchPlan.chunk (p : GeneratorSearchPlan) (used : Nat)

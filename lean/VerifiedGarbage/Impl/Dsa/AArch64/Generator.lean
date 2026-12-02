@@ -77,16 +77,16 @@ def layout (pLen : Nat) : Impl.Dsa.GeneratorStage.Layout where
   size := Generation.Layout.usedBytes pLen
 
 /-- The frame words the generation's search keeps that the stage does not
-set from its arguments: zero, so that what the stage keeps does not depend
+set from its arguments or size: zero, so that what the stage keeps does not depend
 on the stack's contents. -/
-def zeroSlots : List Nat := [1, 3, 4, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 26]
+def zeroSlots : List Nat := [1, 3, 4, 6, 7, 8, 9, 10, 15, 16, 17, 18, 26]
 
 /-- The arguments in the generation's frame slots: the working space (word
-5), the h tape (word 11) and its length (word 13), and the hash workspace
-(word 12); the other words the search keeps are zero. -/
-def entry : List Instr :=
+5), the h tape (word 11) and its length (word 13), the hash workspace
+(word 12) and p's bytes (word 14); the other words the search keeps are zero. -/
+def entry (pLen : Nat) : List Instr :=
   [.strSp .x0 40, .strSp .x2 88, .strSp .x3 104, movi .x4 Generation.Layout.hash,
-   .add .x .x4 .x0 .x4, .strSp .x4 96, movi .x4 0] ++ zeroSlots.map fun k => .strSp .x4 (8 * k)
+   .add .x .x4 .x0 .x4, .strSp .x4 96, movi .x4 pLen, .strSp .x4 112, movi .x4 0] ++ zeroSlots.map fun k => .strSp .x4 (8 * k)
 
 /-- The status (1 for parameters, 2 for an invalid domain, 3 without a
 generator) plus four times the octets of the h candidates read. -/
@@ -95,9 +95,9 @@ def exit : List Instr :=
 
 /-- The stage the generation runs once p is accepted. -/
 def stage (mul : Nat → Nat → Nat → Prog isa) (pLen : Nat) (suffix : String) : Prog isa :=
-  .seq (generatorSearch mul pLen) (onSuccess (finishDomain mul pLen (qLen pLen) suffix))
+  .seq (generatorSearchCall mul suffix) (onSuccess (finishDomain mul pLen (qLen pLen) suffix))
 
 def code (mul : Nat → Nat → Nat → Prog isa) (pLen : Nat) (suffix : String) : Prog isa :=
-  .frame (.alloc 272) (seqs [.block save, .block entry, stage mul pLen suffix, .block exit, .block restore]) (.free 272)
+  .frame (.alloc 272) (seqs [.block save, .block (entry pLen), stage mul pLen suffix, .block exit, .block restore]) (.free 272)
 
 end VG.Impl.Dsa.AArch64.Generator

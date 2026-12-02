@@ -19,7 +19,7 @@ public meta import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeFrameCTState
 import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Bignum.AArch64.Called
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.Workspace
 import VerifiedGarbage.Proof.Bignum.CrtExp
 meta import VerifiedGarbage.Proof.Framework.Omega
@@ -251,7 +251,7 @@ theorem wp_bareCall {n : String} {b : Prog isa} {rs : List Reg} (h30 : Reg.x30 �
   rcases hr with (h | h | h) | h <;> simp [h]
 
 /-- Code called leaks the same. -/
-theorem two_bareCall {α : Type} {Φ : α → State → Prop} {n : String} {b : Prog isa}
+public theorem two_bareCall {α : Type} {Φ : α → State → Prop} {n : String} {b : Prog isa}
     (hΦ : ∀ a s u, Entered s u → Φ a s → Φ a u) (hct : RelCT isa (Two Φ) b fun _ _ => True) :
     RelCT isa (Two Φ) (.call n b) fun _ _ => True := by
   intro s t ts tt s' t' hp es et
