@@ -83,11 +83,11 @@ def openToEntry (v : Calls) : Prog isa :=
 
 /-- `vg_aes_gcm_open_prepared`. -/
 def openPreparedBase (v : Calls) : Prog isa :=
-  Impl.Scrub.AArch64.scrubAllC 2656 32 (Impl.Scrub.AArch64.Clear.of (openEntry v)) (openEntry v)
+  Impl.Scrub.AArch64.scrubAll 2656 32 (Impl.Scrub.AArch64.Clear.of (openEntry v)) (openEntry v)
 
 /-- `vg_aes_gcm_open_to_prepared`. -/
 def openToPreparedBase (v : Calls) : Prog isa :=
-  Impl.Scrub.AArch64.scrubAllC 2720 32 (Impl.Scrub.AArch64.Clear.of (openToEntry v)) (openToEntry v)
+  Impl.Scrub.AArch64.scrubAll 2720 32 (Impl.Scrub.AArch64.Clear.of (openToEntry v)) (openToEntry v)
 
 /-- `vg_aes_gcm_seal_contiguous_prepared`, calling `gh`. -/
 def sealContiguousPrepared (v : Calls) (gh : AesGcm.AArch64.Fn) : Prog isa :=

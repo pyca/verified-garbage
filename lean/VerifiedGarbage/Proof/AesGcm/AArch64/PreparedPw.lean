@@ -187,7 +187,7 @@ theorem Verified.viaD {L : List (String × VReg)} {c c' : Prog isa} {k : Contrac
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
 /-- **A function as emitted that calls the functions `L` names by the registers it pairs them
 with**: the form `F'` of its code `F` that does so, called by `entryDS` with their addresses
-there, then its cleanup (`scrubAllC`), from what `F` meets (`hF`) and what the cleanup needs of
+there, then its cleanup, from what `F` meets (`hF`) and what the cleanup needs of
 it (`hs`). The registers are distinct and among v8–v15, which `F` writes none of. -/
 theorem verifiedScrubbed_entryDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
@@ -214,7 +214,7 @@ theorem verifiedScrubbed_entryDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
     (hsat : ∃ s, (sig.contract abi pre post wa w leak).pre s) (hleak : Sig.LeakLocal abi.ptrBits sig leak) :
     VerifiedScrubbed target
-      (scrubAllC w rb (Clear.of (entryDS (p₀ :: L') core k F')) (entryDS (p₀ :: L') core k F'))
+      (scrubAll w rb (Clear.of (entryDS (p₀ :: L') core k F')) (entryDS (p₀ :: L') core k F'))
       (sig.contract (abi.withFns ((p₀ :: L').map (·.1))) pre post wa w leak) rb := by
   subst hk hw
   obtain ⟨hic, -⟩ := of_side hs hW.1
@@ -269,8 +269,8 @@ theorem verifiedScrubbed_entryDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits
     · exact hd (sideI_restoreRegs _ 0 _ hLL i hi)
     · rfl
     · rfl
-  exact ⟨Verified.scrubAllC (Clear.of_wf _) hE ⟨by omega, hW.2⟩ hrb (scrubAllOk_withFnsL hok),
-    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hE ⟨by omega, hW.2⟩ hok.sp hdc (Code.all_of_allInstrs ha)
+  exact ⟨Verified.scrubAll (Clear.of_wf _) hE ⟨by omega, hW.2⟩ hrb (scrubAllOk_withFnsL hok),
+    noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hE ⟨by omega, hW.2⟩ hok.sp hdc (Code.all_of_allInstrs ha)
       (fun s₁ s₂ hp m hm => (pub_fnsL hp).2 m (hv.inames hin m (by
         simpa only [entryDS, AArch64.Scrub.inames, List.nil_append, List.append_nil] using hm))) hrb,
     fun ty _ h => by cases ty <;> cases h⟩
