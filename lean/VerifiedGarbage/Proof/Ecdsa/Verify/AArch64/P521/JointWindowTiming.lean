@@ -21,7 +21,7 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
  (hM3 : AM3 C) (hpn : C.p<2^(64*P521Joint.K.M.n)) (hone_lt : P521Joint.K.one<C.p)
  (hone : toM C.p (2^(64*P521Joint.K.M.n)) P521Joint.K.one=1)
  (hc : WindowChecks P521Joint.K)
- (mixed : JacMixedChecks P521Joint.K P521Joint.K.R P521Joint.K.E P521Joint.K.D)
+ (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  (hO : PrimeOrder C) (hn17 : 17≤C.n) {P G : Point C} (hP : onCurve C P=true) (hG : onCurve C G=true)
  (hv : v<2^(64*P521Joint.K.M.n)) (hu : u<2^(64*P521Joint.K.M.n)) {E : Nat→Fe C}
  (hz1 : E P521Joint.K.P.z=1) :

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.JointFinish
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSource
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.JointDigit
 public import VerifiedGarbage.Proof.Weierstrass.FastNaf
@@ -20,19 +21,11 @@ open VG.Proof.Weierstrass.AArch64.PubNaf
 open VG.Proof.Ed25519.AArch64 (read_x)
 private theorem byteTest : ∀b : BitVec 8,(b.setWidth 64 != 0)=decide (nafMagnitude b≠0) := by decide +kernel
 
-theorem fixedDigit_using {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Curve} {P G A : Point C}
+theorem fixedDigit_ok {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Curve} {P G A : Point C}
  (hL : NafLay P521Joint.K 8192)
  (hm : UnitMod C.p (2^(64*P521Joint.K.M.n)))
- (hC : Law C)
- (mixed : ∀ {s : State} {V : List Nat} {E : Nat → Fe C} {A B : Point C},
- Inv P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) V E s →
- (∀x∈rcbR P521Joint.K.S P521Joint.K.R P521Joint.K.E,x∈V) →
- onCurve C A=true → onCurve C B=true →
- InvJ C (E P521Joint.K.R.x) (E P521Joint.K.R.y) (E P521Joint.K.R.z) A →
- InvJ C (E P521Joint.K.E.x) (E P521Joint.K.E.y) (E P521Joint.K.E.z) B →
- E P521Joint.K.E.z=1 →
- WP isa (Jacobian.jacMixedAdd P521Joint.K P521Joint.K.R P521Joint.K.E P521Joint.K.D) s
- (JacPost P521Joint.K.M P521Joint.K.S base 8192 C (·∈winSlots P521Joint.K) V P521Joint.K.D (add A B) s))
+ (hC : Law C) (hA3 : AM3 C) (hone : P521Joint.K.one<C.p)
+ (hD : DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K))
  (hG : onCurve C G=true) (hA : onCurve C A=true)
  (hf : NafFixed P521Joint.K C base s₀ P v)
  (h : JointDigitPost P521Joint.K C base 8192 P s₀ s j A)
@@ -82,15 +75,27 @@ theorem fixedDigit_using {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Cur
    have ja : InvJ C (E K.R.x) (E K.R.y) (E K.R.z) A := by
      rw [rEq _ (by simp),rEq _ (by simp),rEq _ (by simp)]
      simpa only [tmv,ka.mem] using h.r
+   -- `D = R`, then the sum.
+   have copyApart : RcbApart K.S K.R K.R K.D := by
+     obtain ⟨_,_,_,_,a5,_,_,_⟩ := rcbApart_naf hL.win
+     exact a5
    apply WP.seq
-   refine WP.mono (mixed ib (by decide) hA (FastNaf.onCurve_point hC hG 7 u j) ja jb zb)
-       fun d ⟨Ed,kd,id,jd⟩=>?_
-   have copyApart : RcbApart K.S K.D K.D K.R := by
-     obtain ⟨_,a2,_,_,_,_,_,_⟩ := rcbApart_naf hL.win
-     exact ⟨a2.nodup,fun x hx=>a2.apart x (rcbR_self_mem _ _ _ hx)⟩
-   change WP isa (.block (copyPt K.M.n K.R K.D)) d _
-   refine WP.mono (copyPointJ_ok hL.win.lay hL.al.al copyApart (by decide) id (by decide) jd)
-     fun t ⟨Et,kt,it,jt⟩=>?_
+   change WP isa (.block (copyPt K.M.n K.D K.R)) b _
+   refine WP.mono (copyPointJ_ok hL.win.lay hL.al.al copyApart (by decide) ib (by decide) ja)
+     fun d ⟨Ed,kd,id,jd⟩=>?_
+   have eE : ∀x∈[K.E.x,K.E.y,K.E.z],Ed x=E x := by
+     intro x hx
+     have hx' : x ∈ winSlots K := by revert x; decide
+     rw [←id.val x (by revert x; decide),←ib.val x (by revert x; decide)]
+     rw [kd.slot hL.win.lay ib.scr (by decide) hx' (by revert x; decide)]
+   have jE : InvJ C (Ed K.E.x) (Ed K.E.y) (Ed K.E.z) (FastNaf.point C G 7 u j) := by
+     rw [eE _ (by simp),eE _ (by simp),eE _ (by simp)]; exact jb
+   obtain ⟨_,a2,_,_,_,_,_,_⟩ := rcbApart_naf hL.win
+   refine jacMixedAddB_ok hL.win.lay hL.al.al hm hC hA3 a2
+     (by decide) (hL.al.low (by decide)) id (by decide) hone hA (FastNaf.onCurve_point hC hG 7 u j) jd jE
+     ((eE K.E.z (by simp)).trans zb) (Post := fun B t => JointDigitPost K C base 8192 P s₀ t j B)
+     (fun B t ht => ?_) (fun t ht => jointDbl_ok hL hC hA3 hf hA hD ht)
+   obtain ⟨Et,kt,it,jt⟩ := ht
    have kbt : ProgKeep K.M base (winOther K) a t :=
      (kb.mono (by decide)).trans ((kd.mono (by decide)).trans (kt.mono (by decide)))
    have ut : Unch base (loopW K) a.mem t.mem := kbt.unch
@@ -107,22 +112,5 @@ theorem fixedDigit_using {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Cur
    apply WP.block_nil
    rw [pt,add_infinity]
    exact ⟨na,a19,(by rw [ka.mem]; exact h.rlt),(by simpa only [tmv,ka.mem] using h.r),ca⟩
-theorem fixedDigit_ok {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Curve} {P G A : Point C}
- (hL : NafLay P521Joint.K 8192)
- (hm : UnitMod C.p (2^(64*P521Joint.K.M.n)))
- (hC : Law C) (hA3 : AM3 C) (hone : P521Joint.K.one<C.p)
- (hG : onCurve C G=true) (hA : onCurve C A=true)
- (hf : NafFixed P521Joint.K C base s₀ P v)
- (h : JointDigitPost P521Joint.K C base 8192 P s₀ s j A)
- (h1 : tmv C P521Joint.K.M.n base s (p521.sl ONEP)=1)
- (source : FixedGenerator C base 8192 G T s)
- (hj : j<577) (hbytes : s.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j) :
- WP isa P521Joint.fixedDigit s fun t =>
- JointDigitPost P521Joint.K C base 8192 P s₀ t j (add A (FastNaf.point C G 7 u j)) := by
- apply fixedDigit_using hL hm hC _ hG hA hf h h1 source hj hbytes
- intro t V E A B it iv a b ja jb z
- obtain ⟨_,_,_,_,_,apart,_,_⟩ := rcbApart_naf hL.win
- exact jacMixedAddB_ok hL.win.lay hL.al.al (by decide) hm hC hA3 apart
-   (by decide) (hL.al.low (by decide)) it iv hone a b ja jb z
 
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

@@ -1,6 +1,8 @@
 module
 
 import Batteries.Logic
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
+import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WindowTiming
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.JointDigit
 public import VerifiedGarbage.Proof.Weierstrass.Joint
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedEntry
@@ -115,8 +117,10 @@ structure FixedDigitInput (C : Curve) (base T : Addr) (G : Point C) (u j : Nat) 
 theorem fixedDigit_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
  {E : Nat → Fe C} (hL : NafLay P521Joint.K 8192) (hC : Law C)
  (hm : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hone : P521Joint.K.one<C.p)
+ (hD : DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K))
+ (hct : FieldCT P521Joint.double)
  (h1 : E (p521.sl ONEP)=1) (hj : j<577)
- (checks : JacMixedChecks P521Joint.K P521Joint.K.R P521Joint.K.E P521Joint.K.D) :
+ (checks : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R) :
  RelCT isa (fun s t=>FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t ∧
  FixedDigitInput C base T G u j s ∧ FixedDigitInput C base T G u j t)
  P521Joint.fixedDigit
@@ -164,17 +168,13 @@ theorem fixedDigit_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
    have entry := fixedEntry_relCT (base:=base) (T:=T) (G:=G) (V:=loopLive K) (E:=E) hL hC hm (by decide) h1 hj nz
    have sum (F : Nat → Fe C) : RelCT isa
      (FieldPair K.M base 8192 C.p (·∈winSlots K) (fixedCoords++loopLive K) F)
-     (.seq (Jacobian.jacMixedAdd K K.R K.E K.D) (.block (copyPt 9 K.R K.D)))
+     (.seq (.block (copyPt 9 K.D K.R)) (Jacobian.jacMixedAdd K P521Joint.double K.D K.E K.R))
      (fun s t=>∃ E',FieldPair K.M base 8192 C.p (·∈winSlots K) (loopLive K) E' s t) := by
-     obtain ⟨_,_,_,_,_,apart,_,_⟩ := rcbApart_naf hL.win
-     apply RelCT.seq (jacMixedAddB_relCT hL.win.lay hL.al.al (by decide) hm apart (by decide)
-       (hL.al.low (by decide)) (by decide) hone checks)
-     apply RelCT.exists_
-     intro F'
-     have cp := copyPoint_relCT (base:=base) (E:=F') hL.win.lay hL.al.al (o:=K.R) (q:=K.D)
-       (by decide) (V:=jacCoords K.D++(fixedCoords++loopLive K))
-       (by intro x hx; exact List.mem_append_left _ hx) fixedCopy_ct
-     exact cp.mono (fun _ _ h=>h) (fun _ _ h=>⟨_,h.sub (by decide)⟩)
+     obtain ⟨_,a2,_,_,_,_,_,_⟩ := rcbApart_naf hL.win
+     refine RelCT.seq (copyPoint_relCT (base:=base) (E:=F) hL.win.lay hL.al.al (o:=K.D) (q:=K.R)
+       (by decide) (V:=fixedCoords++loopLive K) (by decide) fixedCopy_ct) ?_
+     exact jacMixedAddB_relCT hL.win.lay hL.al.al hm a2 (by decide)
+       (hL.al.low (by decide)) (by decide) hone checks (L:=loopLive K) (by decide) (dblR_relCT hL.win hD hct)
    exact (RelCT.seq entry (RelCT.exists_ sum)) _ _ _ _ _ _ ⟨hp,ps,pt⟩ es et
  · exact RelCT.block_nil (fun _ _ h=>⟨E,h.1.1⟩)
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

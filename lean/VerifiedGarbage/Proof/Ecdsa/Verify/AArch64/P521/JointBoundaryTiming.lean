@@ -19,7 +19,7 @@ theorem points_relCT (hc : CfgOk p521) (hC : Law p521.C)
  (h7 : PubNafWide.PrepChecks P521Joint.KG (p521.sl U))
  (h5 : PubNaf.PrepChecks P521Joint.K (p521.sl V))
  (hwin : WindowChecks P521Joint.K)
- (mixed : JacMixedChecks P521Joint.K P521Joint.K.R P521Joint.K.E P521Joint.K.D)
+ (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  {s₀ t₀ : State} (hs : VPre p521 s₀) (ht : VPre p521 t₀) :
  RelCT isa (JointBoundary p521 s₀ t₀) P521Joint.points (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := by
  intro s t ts tt s' t' ⟨pub,⟨gs,ms⟩,⟨gt,mt⟩,sp⟩ es et
