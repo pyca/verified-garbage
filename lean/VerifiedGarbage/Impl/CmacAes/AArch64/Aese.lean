@@ -10,10 +10,10 @@ used, and no callee-saved register is written. -/
 
 namespace VG.Impl.CmacAes.AArch64.Aese
 open VG.AArch64
-open VG.Impl.Aes.AArch64.Aese (kreg rnd)
+open VG.Impl.Aes.AArch64.Aese (kreg rnd ldKeys)
 
 def setupKeys : List Instr :=
-  (List.range 13).map (fun j => .ldrq (kreg j) .x0 (16 * j)) ++
+  ldKeys ++
   [.lsl .x .x9 .x1 4, .add .x .x9 .x0 .x9, .ldrq .v30 .x9 0,
    .subImm .x .x9 .x9 16, .ldrq .v29 .x9 0,
    .subImm .x .x6 .x1 10, .subImm .x .x7 .x1 12, .ldrq .v0 .x2 0]

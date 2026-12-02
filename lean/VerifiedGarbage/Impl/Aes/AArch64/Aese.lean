@@ -126,9 +126,13 @@ def body1 (to : Bool) : Prog isa :=
       (.block (xorData to [.v0] 0 ++ (([.addImm .w .x10 .x10 1, .addImm .x .x3 .x3 16,
         .subImm .x .x4 .x4 1] : List Instr) ++ advO to 16))))
 
+/-- Load the round keys `k₀ … k₁₂` into `v16`–`v28`, by pairs. -/
+def ldKeys : List Instr :=
+  (List.range 6).map (fun j => .ldpq (kreg (2 * j)) (kreg (2 * j + 1)) .x0 (32 * j)) ++ [.ldrq (kreg 12) .x0 192]
+
 /-- Load the round keys, and set up `x6`, `x7`, the counter `w10` and `x13 = n / 8`. -/
 def setup : List Instr :=
-  (List.range 13).map (fun j => .ldrq (kreg j) .x0 (16 * j)) ++
+  ldKeys ++
   ([.lsl .x .x9 .x1 4, .add .x .x9 .x0 .x9, .ldrq .v30 .x9 0, .subImm .x .x9 .x9 16,
    .ldrq .v29 .x9 0, .subImm .x .x6 .x1 10, .subImm .x .x7 .x1 12,
    .ldr .w .x10 .x2 12, .rev32 .x10 .x10, .lsr .x .x13 .x4 3] : List Instr)

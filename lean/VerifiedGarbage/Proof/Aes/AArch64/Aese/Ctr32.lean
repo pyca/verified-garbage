@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
+meta import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 public import VerifiedGarbage.Proof.Aes.AArch64.Aese.Rounds
 import VerifiedGarbage.Proof.Gcm.Spec
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -1074,6 +1076,16 @@ theorem loads_ok (s : State)
         not_or] at hr
       rw [setV_v_of_ne _ _ hr.2, f₁.v r hr.1]
 
+/-- `ldKeys`: the round keys `k₀ … k₁₂`. -/
+theorem ldKeys_ok (s : State)
+    (hin : ∀ j < 13, InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 (16 * j)) 16) :
+    WP isa (.block ldKeys) s fun s' =>
+      (∀ j < 13, s'.v (kreg j) = s.mem.readW (s.gpr .x0 + BitVec.ofNat 64 (16 * j)) 128) ∧
+      Fr [] ((List.range 13).map kreg) s s' := by
+  refine Interleave.WP.of_expand ?_
+  rw [show ldKeys.flatMap Interleave.expand = (List.range 13).map fun j => .ldrq (kreg j) .x0 (16 * j) from rfl]
+  exact loads_ok s hin 13 (Nat.le_refl _)
+
 theorem exec_lsl_x {s : State} {d n : Reg} {sh : Nat} (h : sh < 64) :
     exec (.lsl .x d n sh) s = some (s.write .x d (s.read .x n <<< sh)) := by
   simp [exec, Size.bits, h]
@@ -1100,8 +1112,8 @@ theorem setup_ok {to : Bool} {s₀ s : State} {n : Nat} (hp : Pre to s₀ n) (hg
   have hn := hp.nb16
   have hx1 : s₀.gpr .x1 = BitVec.ofNat 64 (nr s₀) := by simp [nr]
   rw [setup, WP.block_append_iff]
-  refine WP.mono (loads_ok s (fun j hj => by
-      rw [hrd, hwr, hg _ (by decide)]; exact hp.key_in (by omega_using [hj])) 13 (Nat.le_refl _))
+  refine WP.mono (ldKeys_ok s (fun j hj => by
+      rw [hrd, hwr, hg _ (by decide)]; exact hp.key_in (by omega_using [hj])))
     fun s₁ ⟨e₁, f₁⟩ => ?_
   have g : ∀ r, r ≠ .x14 → s₁.gpr r = s₀.gpr r := fun r hr => (f₁.gpr r (by simp)).trans (hg r hr)
   have g0 := g .x0 (by decide)
