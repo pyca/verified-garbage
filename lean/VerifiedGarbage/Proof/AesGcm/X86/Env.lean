@@ -223,10 +223,6 @@ theorem ctx_w {a n d k : Nat} (ha : a + n ≤ 256) (hd : d + k ≤ 768) :
     (⟨w64 Ctx + BitVec.ofNat 64 a, n⟩ : Region).Disjoint ⟨w64 W + BitVec.ofNat 64 d, k⟩ :=
   (L.cw.sub_left (ctxSub ha)).sub_right (wSub hd L.big)
 
-theorem ctx_hi {a n : Nat} (ha : a + n ≤ 256) :
-    (⟨w64 Ctx + BitVec.ofNat 64 a, n⟩ : Region).Disjoint ⟨w64 W + BitVec.ofNat 64 512, N - 512⟩ :=
-  (L.cw.sub_left (ctxSub ha)).sub_right (hiSub L.big)
-
 theorem stk_ctx {a n : Nat} (ha : a + n ≤ 256) :
     (below SP K).Disjoint ⟨w64 Ctx + BitVec.ofNat 64 a, n⟩ := L.kc.sub_right (ctxSub ha)
 
@@ -235,8 +231,6 @@ theorem stk_st {a n : Nat} (ha : a + n ≤ 80) :
 
 theorem stk_w {a n : Nat} (ha : a + n ≤ 768) :
     (below SP K).Disjoint ⟨w64 W + BitVec.ofNat 64 a, n⟩ := L.kw.sub_right (wSub ha L.big)
-
-theorem stk_hi : (below SP K).Disjoint ⟨w64 W + BitVec.ofNat 64 512, N - 512⟩ := L.kw.sub_right (hiSub L.big)
 
 omit L in
 theorem st_st {a n d k : Nat} (h : a + n ≤ d ∨ d + k ≤ a) (ha : a + n ≤ 80) (hd : d + k ≤ 80) :
@@ -268,9 +262,6 @@ theorem ctx_above {a n d : Nat} (ha : a + n ≤ 256) (hd : d ≤ 768) :
 theorem st_above {a n d : Nat} (ha : a + n ≤ 80) (h₁ : 96 ≤ d) (hd : d ≤ 768) :
     (⟨w64 St + BitVec.ofNat 64 a, n⟩ : Region).Disjoint ⟨w64 W + BitVec.ofNat 64 d, N - d⟩ :=
   (L.sb.sub_left (stSub ha)).sub_right (Offset.sub _ h₁ (by have h₂ := L.big; omega_using [h₁, hd, h₂]))
-
-theorem stk_above {d : Nat} (hd : d ≤ 768) : (below SP K).Disjoint ⟨w64 W + BitVec.ofNat 64 d, N - d⟩ :=
-  L.kw.sub_right (aboveSub hd L.big)
 
 /-- What the functions keep in their own 512 bytes of `W`, and the working
 space of the functions called. -/
@@ -344,10 +335,6 @@ theorem wIn {d n : Nat} (h : d + n ≤ 768) (hN : 768 ≤ N := by wbig) (hk : N 
 theorem wIn' {d n : Nat} (h : d + n ≤ 768) (hN : 768 ≤ N := by wbig) (hk : N < 2 ^ 64 := by wlt) :
     InRegions (s.rd ++ s.wr) (w64 W + BitVec.ofNat 64 d) n :=
   in_left (E.wIn h hN hk)
-
-theorem wInN {d n : Nat} (h : d + n ≤ N) (hk : N < 2 ^ 64 := by wlt) :
-    InRegions s.wr (w64 W + BitVec.ofNat 64 d) n :=
-  in_off E.wW h hk
 
 theorem wCN {d n : Nat} (h : d + n ≤ N) (hk : N < 2 ^ 64 := by wlt) :
     Covers [⟨w64 W + BitVec.ofNat 64 d, n⟩] s.wr :=

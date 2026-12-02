@@ -673,18 +673,6 @@ theorem slot_disj {q d : Nat} (hq : q * 16 ≤ n) (h₁ : 128 ≤ d) (h₂ : d +
     ∀ r ∈ callWr W D q ++ [below SP 56], (⟨W + BitVec.ofNat 64 d, 8⟩ : Region).Disjoint r :=
   block_slot_disj h.toCallInputs.regions hq h₁ h₂
 
-/-- `src` is apart from what the call writes. -/
-theorem src_disj {q : Nat} (hq : q * 16 ≤ n) {p : Addr} {k : Nat} (hs : Region.Sub ⟨p, k⟩ ⟨S, sl⟩) :
-    ∀ r ∈ callWr W D q ++ [below SP 56], (⟨p, k⟩ : Region).Disjoint r := by
-  intro r hr
-  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with (rfl | rfl | rfl | rfl) | rfl
-  · exact (h.sW.sub_left hs).sub_right (fun a hc => st_w a (cb_sub a hc))
-  · exact (h.sW.sub_left hs).sub_right (fun a hc => st_w a (y_sub a hc))
-  · exact (h.sD.sub_left hs).sub_right (Region.sub_prefix hq)
-  · exact (h.sW.sub_left hs).sub_right sc_w
-  · exact (h.ks.sub_right hs).symm
-
 /-- A slot of `W` from `W + 128` on is apart from what the call and the copy write. -/
 theorem slot_disj2 {d : Nat} (h₁ : 128 ≤ d) (h₂ : d + 8 ≤ 448) :
     ∀ r ∈ callWr W D (sl / 16) ++ [⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩, below SP 56],
@@ -745,77 +733,6 @@ theorem rest_ok {s₄ : State} (he₄ : Env Ctx (W + BitVec.ofNat 64 16) W SP s�
   · simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, by simp, fun _ h => h⟩
 
-/-- After the call (or none): the bytes left copied, and `rest`. -/
-theorem tail_ok {s₂ : State} (H : Mid2 Ctx W SP D S R sl s s₂) :
-    WP isa (.seq (.block SealSplit.copyArgs) (.seq (.ite .e (.block []) copyLoop) (.block SealSplit.rest))) s₂
-      (PPost Ctx W SP D S R n sl s) := by
-  have L := h.lay
-  have hn := h.data.ok.lt
-  have hsl := h.sl_le
-  obtain kp : ∀ d, 128 ≤ d → d + 8 ≤ 448 → s₂.mem.readW (W + BitVec.ofNat 64 d) 64 = s.mem.readW (W + BitVec.ofNat 64 d) 64 :=
-    fun d h₁ h₂ => H.frame.readW (Region.contains_self _ _) (slot_disj h (q := sl / 16) (by omega_arith) h₁ h₂) (by decide)
-  refine WP.seq (WP.mono (pre3_ok (D := D) (S := S) (sl := sl) (by omega_arith) H.env (by rw [kp 200 (by decide) (by decide)]; exact h.dat)
-    (by rw [kp 224 (by decide) (by decide)]; exact h.src) (by rw [kp 192 (by decide) (by decide)]; exact h.slen))
-    fun s₃ ⟨cx₃, si₃, di₃, zf₃, g₃, m₃, rd₃, wr₃⟩ => ?_)
-  obtain he₃ : Env Ctx (W + BitVec.ofNat 64 16) W SP s₃ := H.env.keep g₃ rd₃ wr₃
-  obtain fr₂ : Frame (callWr W D (sl / 16) ++ [⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩, below SP 56])
-      s.mem s₂.mem := H.frame.mono fun r hr => by
-    rcases List.mem_append.mp hr with hr | hr
-    · exact List.mem_append_left _ hr
-    · simp only [List.mem_singleton] at hr; subst hr; simp
-  obtain hs₂ : bytesAt s₂.mem (S + BitVec.ofNat 64 (16 * (sl / 16))) (sl % 16) =
-      bytesAt s.mem (S + BitVec.ofNat 64 (16 * (sl / 16))) (sl % 16) :=
-    bytesAt_frame H.frame (src_disj h (q := sl / 16) (by omega_arith) (Offset.sub_base S (by omega_arith))) (by omega_arith)
-  refine WP.seq (WP.ite (decide (sl % 16 = 0)) (by simp only [eval, zf₃]) (fun h0 => ?_) (fun h0 => ?_))
-  · have h0' : sl % 16 = 0 := of_decide_eq_true h0
-    refine WP.block_nil (rest_ok h he₃ (rd₃.trans H.rd) (wr₃.trans H.wr) (by rw [m₃]; exact fr₂)
-      (by rw [m₃]; exact H.blocks) (by rw [m₃]; exact H.ctr) (by rw [m₃]; exact H.y) ?_)
-    rw [h0']; rfl
-  · have h0' : sl % 16 ≠ 0 := of_decide_eq_false h0
-    obtain e1 : 16 * (sl / 16) + sl % 16 ≤ sl := by omega_arith
-    obtain e2 : 16 * (sl / 16) + sl % 16 ≤ n := by omega_arith
-    obtain sl64 : sl < 2 ^ 64 := by omega_arith
-    obtain c1 : Covers [⟨S + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩] (s₃.rd ++ s₃.wr) := by
-      rw [rd₃, wr₃, H.rd, H.wr]; exact covers_off' h.srcCov e1 sl64
-    obtain c2 : Covers [⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩] s₃.wr := by
-      rw [wr₃, H.wr]; exact covers_off' h.data.wr e2 hn
-    obtain hlp : LoopPre s₃ (S + BitVec.ofNat 64 (16 * (sl / 16))) (D + BitVec.ofNat 64 (16 * (sl / 16))) (sl % 16) :=
-      ⟨si₃, di₃, cx₃, by omega_arith, by omega_arith, c1, c2,
-        (h.sD.sub_left (Offset.sub_base S (by omega_arith))).sub_right (Offset.sub_base D (by omega_arith))⟩
-    refine WP.mono (copyLoop_ok s₃ hlp) fun s₄ ⟨m₄, g₄, rd₄, wr₄⟩ => ?_
-    obtain he₄ : Env Ctx (W + BitVec.ofNat 64 16) W SP s₄ := he₃.keep (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact g₄ _ (by decide) (by decide)) rd₄ wr₄
-    obtain fC : Frame [⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩] s₃.mem s₄.mem := by
-      rw [m₄]; exact writeBytes_frame _ _ _ (by rw [length_bytesAt]; exact Region.contains_self _ _)
-    obtain one : ∀ {p : Addr} {k : Nat}, (⟨p, k⟩ : Region).Disjoint ⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩ →
-        ∀ r ∈ [(⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩ : Region)], (⟨p, k⟩ : Region).Disjoint r :=
-      fun hd r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hd
-    have dDT := h.data.ok.w
-    obtain dBT : (⟨D, 16 * (sl / 16)⟩ : Region).Disjoint ⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩ := by
-      have hw := h.data.ok.wrap
-      simpa using Offset.disjoint D (d := 0) (n := 16 * (sl / 16)) (e := 16 * (sl / 16))
-        (k := sl % 16) (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
-    obtain eB : blocksAt s₄.mem D (sl / 16) = blocksAt s₃.mem D (sl / 16) :=
-      blocksAt_frame fC (one dBT) (by omega_arith)
-    obtain tW : (⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩ : Region).Disjoint ⟨W, 2560⟩ :=
-      dDT.sub_left (Offset.sub_base D (by omega_arith))
-    obtain eC : blockAt s₄.mem (cbA W) = blockAt s₃.mem (cbA W) :=
-      blockAt_frame fC (one ((tW.sub_right (fun a hc => st_w a (cb_sub a hc))).symm))
-    obtain eY : blockAt s₄.mem (yA W) = blockAt s₃.mem (yA W) :=
-      blockAt_frame fC (one ((tW.sub_right (fun a hc => st_w a (y_sub a hc))).symm))
-    obtain fC' : Frame (callWr W D (sl / 16) ++ [⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩, below SP 56])
-        s₂.mem s₄.mem := by
-      rw [← m₃]
-      exact fC.sub fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by simp, fun _ h => h⟩
-    refine rest_ok h he₄ (rd₄.trans (rd₃.trans H.rd)) (wr₄.trans (wr₃.trans H.wr)) (fr₂.trans fC')
-      (by rw [eB, m₃]; exact H.blocks) (by rw [eC, m₃]; exact H.ctr) (by rw [eY, eB, m₃]; exact H.y) ?_
-    rw [m₄]
-    have := bytesAt_writeBytes_self s₃.mem (D + BitVec.ofNat 64 (16 * (sl / 16)))
-      (bytesAt s₃.mem (S + BitVec.ofNat 64 (16 * (sl / 16))) (sl % 16)) (by rw [length_bytesAt]; omega_arith)
-    rw [length_bytesAt] at this
-    rw [this, m₃, hs₂]
-
 omit h in
 /-- The call of `prefix` for the `sl / 16` whole blocks at `src`, from a
 state `s₁` with their number in `rax` and `s`'s memory: what `Mid2` says. -/
@@ -836,29 +753,6 @@ theorem call_ok (h : CallInputs M Ctx W SP D S R n sl s) (T : BlkToFn M) {s₁ :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> simp [calleeSaved])) rd₃ wr₃,
       rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁), by rw [m₂, m₁] at fr₃; exact fr₃, bl₃, ct₃, y₃⟩
-
-/-- `prefix`: the whole blocks at `src` encrypted to `dst` and absorbed by a
-call of `vg_aes_gcm_encrypt_blocks_to` (`T`), the bytes left copied, and
-`len` and the data from them on kept. -/
-theorem prefix_ok (T : BlkToFn M) :
-    WP isa (SealSplit.prefix T.fn) s (PPost Ctx W SP D S R n sl s) := by
-  have L := h.lay
-  have hn := h.data.ok.lt
-  have hsl := h.sl_le
-  have he := h.env
-  unfold SealSplit.prefix
-  refine WP.seq (WP.mono (pre1_ok (sl := sl) (by omega_arith) he h.slen) fun s₁ ⟨ax₁, zf₁, g₁, m₁, rd₁, wr₁⟩ => ?_)
-  obtain he₁ : Env Ctx (W + BitVec.ofNat 64 16) W SP s₁ := he.keep (fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) rd₁ wr₁
-  refine WP.seq (WP.ite (decide (sl / 16 = 0)) (by simp only [eval, zf₁]) (fun h0 => ?_) (fun h0 => ?_))
-  · -- No whole block at `src`.
-    obtain h0' : sl / 16 = 0 := of_decide_eq_true h0
-    refine WP.block_nil (tail_ok h ⟨he₁, rd₁, wr₁, by rw [m₁]; exact Frame.refl _ _, ?_, ?_, ?_⟩)
-    · rw [h0']; rfl
-    · rw [h0', m₁]; rfl
-    · rw [h0', m₁]; rfl
-  · exact WP.mono (call_ok h.toCallInputs T he₁ ax₁ m₁ rd₁ wr₁) fun _ H => tail_ok h H
 
 end
 

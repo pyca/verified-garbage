@@ -89,40 +89,6 @@ theorem sealGatherPre_local : ∀ vs m₁ m₂, vs.length = (sealGatherSig.words
   rw [gatheredLen_congr_le (by rw [BitVec.toNat_setWidth]; exact this) hl]
   exact h
 
-theorem sealGatherPrecomputedPre_local : ∀ vs m₁ m₂, vs.length = (Proof.Gcm.sealGatherPrecomputedSig.words pb).length →
-    (∀ b ∈ Sig.bufs Proof.Gcm.sealGatherPrecomputedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    (∀ r ∈ Sig.lists pb m₁ Proof.Gcm.sealGatherPrecomputedSig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (Proof.Gcm.sealGatherPrecomputedSig.words pb) (Proof.Gcm.sealGatherPrecomputedPre pb) vs m₁ →
-      Curry.apply (Proof.Gcm.sealGatherPrecomputedSig.words pb) (Proof.Gcm.sealGatherPrecomputedPre pb) vs m₂ := by
-  intro vs m₁ m₂ hlen hb hl h
-  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 10) hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 5
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain ⟨src, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨cnt, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 3
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Proof.Gcm.sealGatherPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  simp only [Proof.Gcm.sealGatherPrecomputedSig, Sig.lists, List.append_nil] at hl
-  have hc := agree_of hb.1
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (Proof.Gcm.sealGatherPrecomputedPre pb) _ m₁ at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (Proof.Gcm.sealGatherPrecomputedPre pb) _ m₂
-  dsimp only [Curry.apply, Proof.Gcm.sealGatherPrecomputedPre, ArgWord.ofRaw] at h ⊢
-  have := Nat.mod_le cnt.toNat (2 ^ pb)
-  rw [gatheredLen_congr_le (by rw [BitVec.toNat_setWidth]; exact this) hl]
-  exact ⟨h.1, h.2.1, powersRepr_congr hc h.2.2⟩
-
 /-- `sealGatherRoundsPost` reads the memory on entry only within the buffers and the
 list of slices, for a key context of `cl ≥ 256` bytes. -/
 theorem post_local {cl : Nat} (hcl : 256 ≤ cl) {m₁ m₂ m' : Mem}
@@ -216,84 +182,6 @@ theorem sealGatherPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (sealGatherS
   replace hlen := Nat.succ.inj hlen
   obtain rfl := List.eq_nil_of_length_eq_zero hlen
   simp only [sealGatherSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealGatherRoundsPost pb) _ m m₁ r at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealGatherRoundsPost pb) _ m m₂ r
-  dsimp only [Curry.apply, sealGatherRoundsPost, ArgWord.ofRaw] at h ⊢
-  intro hr hle
-  have := Nat.mod_le len.toNat (2 ^ pb)
-  rw [bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := dst) (n := (len.setWidth pb).toNat) fun i hi =>
-      agree_of hb.2.2.2.1 i (by rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi]),
-    bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := tag) (n := 16) fun i hi =>
-      agree_of hb.2.2.2.2 i (by omega_using [hi])]
-  exact h hr hle
-
-
-theorem sealGatherPrecomputedPost_local : ∀ vs m₁ m₂ m' r,
-    vs.length = (Proof.Gcm.sealGatherPrecomputedSig.words pb).length →
-    (∀ b ∈ Sig.bufs Proof.Gcm.sealGatherPrecomputedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    (∀ r ∈ Sig.lists pb m₁ Proof.Gcm.sealGatherPrecomputedSig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (Proof.Gcm.sealGatherPrecomputedSig.words pb) (sealGatherRoundsPost pb) vs m₁ m' r →
-      Curry.apply (Proof.Gcm.sealGatherPrecomputedSig.words pb) (sealGatherRoundsPost pb) vs m₂ m' r := by
-  intro vs m₁ m₂ m' r hlen hb hl h
-  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 10) hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨rd, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨src, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨cnt, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨dst, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Proof.Gcm.sealGatherPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  simp only [Proof.Gcm.sealGatherPrecomputedSig, Sig.lists, List.append_nil] at hl
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealGatherRoundsPost pb) _ m₁ m' r at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealGatherRoundsPost pb) _ m₂ m' r
-  dsimp only [Curry.apply, sealGatherRoundsPost, ArgWord.ofRaw] at h ⊢
-  exact post_local pb (by decide) (agree_of hb.1) (agree_of hb.2.1) (agree_of hb.2.2.1) hl h
-
-/-- `sealGatherRoundsPost` reads the memory on return only within the buffers. -/
-theorem sealGatherPrecomputedPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (Proof.Gcm.sealGatherPrecomputedSig.words pb).length →
-    (∀ b ∈ Sig.bufs Proof.Gcm.sealGatherPrecomputedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (Proof.Gcm.sealGatherPrecomputedSig.words pb) (sealGatherRoundsPost pb) vs m m₁ r →
-      Curry.apply (Proof.Gcm.sealGatherPrecomputedSig.words pb) (sealGatherRoundsPost pb) vs m m₂ r := by
-  intro vs m m₁ m₂ r hlen hb h
-  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 10) hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 7
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain ⟨dst, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Proof.Gcm.sealGatherPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
   change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
     ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]

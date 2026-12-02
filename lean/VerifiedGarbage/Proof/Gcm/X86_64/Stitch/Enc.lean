@@ -288,15 +288,6 @@ theorem bodyM_ok {ix : Bool} {s₀ : State} (hp : LPre ix s₀) {P : Nat → Nat
     WP isa (body ix) s fun s' => EInvM ix s₀ P (e + 1) s' ∧ s'.cf = some (decide (nb s₀ - 16 * e < 32)) :=
   WP.mono (bodyM_okF hp hf he hI) fun _ h => h.1
 
-/-- `body_ok`, and what the body writes: the data. -/
-theorem body_okF {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {e : Nat}
-    (he : 16 * (e + 1) ≤ nb s₀) {s : State} (hI : EInv s₀ P e s) :
-    WP isa body s fun s' => (EInv s₀ P (e + 1) s' ∧ s'.cf = some (decide (nb s₀ - 16 * e < 32))) ∧
-      Frame [dR s₀] s.mem s'.mem :=
-  WP.mono (bodyM_okF hp.toM hf he hI.toM) fun _ ⟨⟨h, hc⟩, f⟩ =>
-    ⟨⟨h.toEInv, hc⟩, f.sub fun r hr => ⟨dR s₀, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr; exact fun _ h => h⟩⟩
-
 theorem body_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {e : Nat}
     (he : 16 * (e + 1) ≤ nb s₀) {s : State} (hI : EInv s₀ P e s) :
     WP isa body s fun s' => EInv s₀ P (e + 1) s' ∧ s'.cf = some (decide (nb s₀ - 16 * e < 32)) :=
@@ -655,21 +646,6 @@ theorem finalM_ok {ix : Bool} {s₀ : State} (hp : LPre ix s₀) {P : Nat → Na
     WP isa (.block (storeCtr ++ lastG ++ storeY)) s (EPostM ix s₀) :=
   WP.mono (finalM_okF hp hf he hI) fun _ h => h.1
 
-/-- The encryption after the setup, and what it writes: the counter, `Y` and
-the output. -/
-theorem encTailM_okF {ix : Bool} {s₀ : State} (hp : LPre ix s₀) (h16 : 16 ≤ nb s₀) (hm : nb s₀ % 16 = 0)
-    {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {s : State} (hR : ReadyM ix s₀ P s) :
-    WP isa (.seq (first ix) (.seq (.block [.alu .cmp .r9 (.imm 32)])
-      (.seq (.ite .b (.block []) (.loop (body ix) .ae)) (.block (storeCtr ++ lastG ++ storeY))))) s fun s' =>
-      EPostM ix s₀ s' ∧ Frame [cR s₀, yR s₀, wR ix s₀] s.mem s'.mem := by
-  refine WP.seq (WP.mono (firstM_okF hp h16 hR) fun s₂ ⟨hI₂, f₂⟩ => ?_)
-  refine WP.seq (WP.mono (cmpEM_okF hI₂) fun s₃ ⟨⟨hI₃, hcf⟩, m₃⟩ => ?_)
-  refine WP.seq (WP.mono (loopEM_from_okF hm hp hf hI₃ hcf) fun s₄ ⟨⟨e, he, hI₄⟩, f₄⟩ => ?_)
-  refine WP.mono (finalM_okF hp hf he hI₄) fun s₅ ⟨h, f₅⟩ => ⟨h, ?_⟩
-  obtain sw : ∀ r ∈ [wR ix s₀], r ∈ [cR s₀, yR s₀, wR ix s₀] := fun r hr => by simp at hr; simp [hr]
-  rw [m₃] at f₄
-  exact ((f₂.mono sw).trans (f₄.mono sw)).trans (f₅.mono fun r hr => by simp at hr; rcases hr with h | h <;> simp [h])
-
 /-- The encryption after the setup. -/
 theorem encTailM_ok {ix : Bool} {s₀ : State} (hp : LPre ix s₀) (h16 : 16 ≤ nb s₀) (hm : nb s₀ % 16 = 0)
     {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {s : State} (hR : ReadyM ix s₀ P s) :
@@ -706,28 +682,6 @@ theorem final_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf
     (he : nb s₀ = 16 * e) {s : State} (hI : EInv s₀ P e s) :
     WP isa (.block (storeCtr ++ lastG ++ storeY)) s (EPost s₀) :=
   WP.mono (finalM_ok hp.toM hf he hI.toM) fun _ h => h.toEPost
-
-theorem first_okF {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} {s : State} (hR : Ready s₀ P s) :
-    WP isa first s fun s' => EInv s₀ P 1 s' ∧ Frame [dR s₀] s.mem s'.mem :=
-  WP.mono (firstM_okF hp.toM hp.nb16 hR.toM) fun _ ⟨h, f⟩ => ⟨h.toEInv, f⟩
-
-theorem cmpE_okF {s₀ : State} {P : Nat → Nat → Block} {e : Nat} {s : State} (hI : EInv s₀ P e s) :
-    WP isa (.block [.alu .cmp .r9 (.imm 32)]) s fun s' =>
-      (EInv s₀ P e s' ∧ s'.cf = some (decide (nb s₀ - 16 * (e - 1) < 32))) ∧ s'.mem = s.mem :=
-  WP.mono (cmpEM_okF hI.toM) fun _ ⟨⟨h, hc⟩, m⟩ => ⟨⟨h.toEInv, hc⟩, m⟩
-
-theorem final_okF {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {e : Nat}
-    (he : nb s₀ = 16 * e) {s : State} (hI : EInv s₀ P e s) :
-    WP isa (.block (storeCtr ++ lastG ++ storeY)) s fun s' => EPost s₀ s' ∧ Frame [cR s₀, yR s₀] s.mem s'.mem :=
-  WP.mono (finalM_okF hp.toM hf he hI.toM) fun _ ⟨h, f⟩ => ⟨h.toEPost, f⟩
-
-/-- The encryption after the setup, and what it writes. -/
-theorem encTail_okF {s₀ : State} (hp : SPre s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {s : State}
-    (hR : Ready s₀ P s) :
-    WP isa (.seq first (.seq (.block [.alu .cmp .r9 (.imm 32)])
-      (.seq (.ite .b (.block []) (.loop body .ae)) (.block (storeCtr ++ lastG ++ storeY))))) s fun s' =>
-      EPost s₀ s' ∧ Frame [cR s₀, yR s₀, dR s₀] s.mem s'.mem :=
-  WP.mono (encTailM_okF hp.toM hp.nb16 hm hf hR.toM) fun _ ⟨h, f⟩ => ⟨h.toEPost, f⟩
 
 /-- The encryption after the setup. -/
 theorem encTail_ok {s₀ : State} (hp : SPre s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {s : State}

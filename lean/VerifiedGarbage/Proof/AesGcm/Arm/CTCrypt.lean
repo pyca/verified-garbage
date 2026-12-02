@@ -1088,22 +1088,6 @@ theorem openPreArm.oPre {s₀ : State} (ho : openPreArm s₀) : OPre false s₀ 
   have t := openPreArm.tag ho
   ⟨openPreArm.one ho, t.1, t.2.1, t.2.2.1, t.2.2.2.1, t.2.2.2.2⟩
 
-/-- What `open` promises, given the result `r0` and the data. -/
-def OpenPost (s₀ s : State) : Prop :=
-  match openRes s₀ with
-  | some pt => s.gpr .r0 = 1 ∧ bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = pt
-  | none => s.gpr .r0 = 0 ∧
-      bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = bytesAt s₀.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat
-
-theorem openPost_none {s₀ s : State} (h : openRes s₀ = none) (h0 : s.gpr .r0 = 0)
-    (hd : bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = bytesAt s₀.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat) :
-    OpenPost s₀ s := by
-  unfold OpenPost; rw [h]; exact ⟨h0, hd⟩
-
-theorem openPost_some {s₀ s : State} {pt : List Byte} (h : openRes s₀ = some pt) (h0 : s.gpr .r0 = 1)
-    (hd : bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = pt) : OpenPost s₀ s := by
-  unfold OpenPost; rw [h]; exact ⟨h0, hd⟩
-
 /-- Whether the computed tag, cut to the tag length, is the received one. -/
 abbrev openTagOk (to : Bool) (s₀ : State) : Prop :=
   (fullTag (ctxCiph s₀.mem (State.addr (s₀.gpr .r0)) (s₀.gpr .r1).toNat) (ctxH s₀.mem (State.addr (s₀.gpr .r0)))

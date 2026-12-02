@@ -31,11 +31,6 @@ theorem rest_taint : ∃ h, (VG.Taint.check vectorTaint
 
 
 
-theorem decRest_taint : ∃ h, (VG.Taint.check vectorTaint
-    (Taint.ofRegs [.r3,.r4,.r5,.r6,.r7,.r8,.r9,.r10,.r11])
-    Impl.AesGcm.PPC64LE.SplitBlocks.decRest h).isSome=true := ⟨_,by taint_decide⟩
-
-
 theorem encrypt_ct : ConstantTime isa (Proof.Gcm.encryptBlocksSplitContract PPC64LE.abi).pre
     (Proof.Gcm.encryptBlocksSplitContract PPC64LE.abi).pub Impl.AesGcm.PPC64LE.SplitBlocks.encrypt := by
   refine ct_of fun a b ha hb hp => ?_

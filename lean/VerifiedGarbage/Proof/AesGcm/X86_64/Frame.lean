@@ -914,14 +914,6 @@ def siSat : State where
   rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩]
   wr := [⟨0x3000, 80⟩, ⟨0x4000, 2560⟩]
 
-theorem streamInit_verified (v : GcmImpl) :
-    Verified X86_64.target (streamInit v.callees) (Proof.AesGcm.streamInitScratchContract X86_64.abi 8) :=
-  Verified.of_correct (fun s hs => streamInit_correct v (N := 2560) s hs) (streamInit_ct v (N := 2560)) (by
-    sig_implies [Proof.AesGcm.streamInitScratchContract, Proof.AesGcm.streamInitScratchSig, Spec.Gcm.streamInitPost, Proof.AesGcm.streamInitX86_64, X86_64.abi, Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.stk,
-      Proof.AesGcm.ret, Proof.AesGcm.rounds, X86_64.stackArg, X86_64.stackArgAddr,
-      List.getD, List.range, List.range.loop, VG.X86_64.below,
-      X86_64.argRegs] [siSat] using siSat)
-
 /-- A state satisfying `vg_aes_gcm_stream_aad`'s precondition (with no data). -/
 def saSat : State where
   gpr r := match r with
@@ -933,14 +925,6 @@ def saSat : State where
   mem _ := 0
   rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩]
   wr := [⟨0x3000, 80⟩, ⟨0x4000, 2560⟩]
-
-theorem streamAad_verified (v : GcmImpl) :
-    Verified X86_64.target (streamAad v.callees) (Proof.AesGcm.streamAadScratchContract X86_64.abi 8) :=
-  Verified.of_correct (fun s hs => streamAad_correct v (N := 2560) s hs) (streamAad_ct v (N := 2560)) (by
-    sig_implies [Proof.AesGcm.streamAadScratchContract, Proof.AesGcm.streamAadScratchSig, Spec.Gcm.streamAadPost, Proof.AesGcm.streamAadX86_64, X86_64.abi, Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.stk,
-      Proof.AesGcm.ret, Proof.AesGcm.rounds, X86_64.stackArg, X86_64.stackArgAddr,
-      List.getD, List.range, List.range.loop, VG.X86_64.below,
-      X86_64.argRegs] [saSat] using saSat)
 
 /-- `siSat`, with `k` words of working space. -/
 def siSatK (k : Nat) : State := { siSat with wr := [⟨0x3000, 80⟩, ⟨0x4000, 8 * k⟩] }
@@ -1364,35 +1348,9 @@ theorem initF_framed (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86_64.Ctr32Fr
 working space. -/
 def streamInitFrameSat : State := { siSat with wr := [⟨0x3000, 80⟩] }
 
-theorem streamInitFrameSat_pre : ∃ s, (Spec.Gcm.streamInitContract X86_64.abi 2576).pre s := by
-  implies_sat [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, Spec.Gcm.streamInitPost,
-    X86_64.abi, X86_64.argRegs] [streamInitFrameSat, siSat] using streamInitFrameSat
-
-theorem streamInit_framed :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratch 2568 .r8 (streamInit v.callees))
-      (Spec.Gcm.streamInitContract X86_64.abi 2576) :=
-  X86_64.Verified.stackScratch (hpostOut := Proof.AesGcm.streamInitPostOut_local _) (sig := Spec.Gcm.streamInitSig) (nm := "scratch") (e := .u64)
-    (n := 320) (post := Spec.Gcm.streamInitPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 2568) (streamInit_verified v) (by decide) (by decide) (by decide)
-    (streamInit_spSafe v) (streamInit_xdepth v) streamInitFrameSat_pre
-
 /-- A state satisfying `vg_aes_gcm_stream_aad`'s precondition, without the
 working space. -/
 def streamAadFrameSat : State := { saSat with wr := [⟨0x3000, 80⟩] }
-
-theorem streamAadFrameSat_pre : ∃ s, (Spec.Gcm.streamAadContract X86_64.abi 2576).pre s := by
-  implies_sat [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, Spec.Gcm.streamAadPost,
-    X86_64.abi, X86_64.argRegs] [streamAadFrameSat, saSat] using streamAadFrameSat
-
-theorem streamAad_framed :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratch 2568 .r9 (streamAad v.callees))
-      (Spec.Gcm.streamAadContract X86_64.abi 2576) :=
-  X86_64.Verified.stackScratch (hpostOut := Proof.AesGcm.streamAadPostOut_local _) (sig := Spec.Gcm.streamAadSig) (nm := "scratch") (e := .u64)
-    (n := 320) (post := Spec.Gcm.streamAadPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 2568) (streamAad_verified v) (by decide) (by decide) (by decide)
-    (streamAad_spSafe v) (streamAad_xdepth v) streamAadFrameSat_pre
 
 /-- `vg_aes_gcm_stream_init` in a frame of only the 768 bytes of working
 space it uses over `vg_ghash` (`streamInit_verified96`). -/

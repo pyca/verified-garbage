@@ -34,36 +34,6 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (StreamRepr ctxCiph ctxH gctr inc32 j0)
 open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
 
-/-- `vg_aes_gcm_stream_encrypt_to` with `scratch: *mut [u64; 274]`. -/
-def streamEncryptToScratchSig : Sig where
-  params := [("ctx", .array false .u64 32), ("rounds", .int .usize true),
-    ("state", .array true .u64 10), ("aad_len", .int .u64 true), ("text_len", .int .u64 true),
-    ("src", .slice false .u8 "len"), ("dst", .slice true .u8 "dst_len"), ("scratch", .array true .u64 274)]
-
-/-- `streamEncryptToContract`, whatever `scratch` is. -/
-def streamEncryptToScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  streamEncryptToScratchSig.contract A
-    (pre := fun ctx rounds state aadLen textLen src len dst dstLen _scratch =>
-      Proof.Gcm.streamEncryptToPre A.ptrBits ctx rounds state aadLen textLen src len dst dstLen)
-    (post := fun ctx rounds state aadLen textLen src len dst dstLen _scratch =>
-      Proof.Gcm.streamEncryptToPost A.ptrBits ctx rounds state aadLen textLen src len dst dstLen)
-    (writeArgs := true) (stack := stack)
-
-/-- `vg_aes_gcm_stream_encrypt_to_precomputed` with `scratch: *mut [u64; 274]`. -/
-def streamEncryptToPrecomputedScratchSig : Sig where
-  params := [("ctx", .array false .u64 128), ("rounds", .int .usize true),
-    ("state", .array true .u64 10), ("aad_len", .int .u64 true), ("text_len", .int .u64 true),
-    ("src", .slice false .u8 "len"), ("dst", .slice true .u8 "dst_len"), ("scratch", .array true .u64 274)]
-
-/-- `streamEncryptToPrecomputedContract`, whatever `scratch` is. -/
-def streamEncryptToPrecomputedScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  streamEncryptToPrecomputedScratchSig.contract A
-    (pre := fun ctx rounds state aadLen textLen src len dst dstLen _scratch =>
-      Proof.Gcm.streamEncryptToPrecomputedPre A.ptrBits ctx rounds state aadLen textLen src len dst dstLen)
-    (post := fun ctx rounds state aadLen textLen src len dst dstLen _scratch =>
-      Proof.Gcm.streamEncryptToPost A.ptrBits ctx rounds state aadLen textLen src len dst dstLen)
-    (writeArgs := true) (stack := stack)
-
 /-- The stack the code uses: the frame of the argument of
 `vg_aes_gcm_stream_encrypt`, its return address and its 2608 bytes. -/
 abbrev stkS (s : State) : Region := below (s.gpr .rsp) 2624

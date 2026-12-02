@@ -121,26 +121,6 @@ theorem blockAt_nMem_hi {s₀ : State} {N : Nat} (hwN : (op s₀).toNat + 16 * N
     simp only [List.mem_singleton] at hr; subst hr
     exact Offset.disjoint_base _ (by omega_using [hk]) (by omega_using [hwN, hkN])
 
-/-- The `16 N` bytes at `dst` in `nMem s₀`: the plaintext at `src`, then
-`s₀`'s at `dst` after its first `nb` blocks. -/
-theorem bytesAt_nMem {s₀ : State} {N : Nat} (hwN : (op s₀).toNat + 16 * N ≤ 2 ^ 64) (hle : nb s₀ ≤ N) :
-    Spec.Aes.bytesAt (nMem s₀) (op s₀) (16 * N) = Spec.Aes.bytesAt s₀.mem (sp s₀) (16 * nb s₀) ++
-      Spec.Aes.bytesAt s₀.mem (oAddr s₀ (nb s₀)) (16 * (N - nb s₀)) := by
-  rw [show 16 * N = 16 * nb s₀ + 16 * (N - nb s₀) by omega_using [hle]]
-  simp only [Spec.Aes.bytesAt, List.range_add, List.map_append, List.map_map]
-  have hsub : ∀ i, i < 16 * N → (op s₀ + BitVec.ofNat 64 i - op s₀).toNat = i := fun i hi => by
-    rw [Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hwN, hi])]
-  congr 1
-  · refine List.map_congr_left fun i hi => ?_
-    have hi' := List.mem_range.mp hi
-    have e : (BitVec.ofNat 64 i).toNat = i := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hwN, hle, hi'])]
-    simp only [nMem, Offset.add_sub_cancel_left, e, hi', ↓reduceIte]
-  · refine List.map_congr_left fun i hi => ?_
-    have hi' := List.mem_range.mp hi
-    have e := hsub (16 * nb s₀ + i) (by omega_using [hi'])
-    simp only [Function.comp_apply, nMem, oAddr, BitVec.add_assoc, ← BitVec.ofNat_add, e,
-      show ¬ 16 * nb s₀ + i < 16 * nb s₀ by omega_using [], ↓reduceIte]
-
 /-- The `N` blocks at `dst` in `nMem s₀`. -/
 theorem blocksAt_nMem {s₀ : State} {N : Nat} (hw : (op s₀).toNat + 16 * nb s₀ ≤ 2 ^ 64)
     (hwN : (op s₀).toNat + 16 * N ≤ 2 ^ 64) (hle : nb s₀ ≤ N) : blocksAt (nMem s₀) (op s₀) N =
@@ -383,22 +363,6 @@ theorem NPost.of_ePost (hn : NPre M s₀ N) {s : State} (h : EPost (nState s₀ 
     gpr := fun r ha hd' h8 h9 h10 => by rw [h.gpr r ha hd' h9 h10, hg r h8 h9]
     rd := h.rd
     wr := h.wr }
-
-/-- `NPost`'s ciphertext, as bytes: the plaintext at `src` and then at `dst`
-after it, with the keystream from the counter block. -/
-theorem NPost.bytes (hn : NPre M s₀ N) {s : State} (h : NPost s₀ N s) :
-    Spec.Aes.bytesAt s.mem (op s₀) (16 * N) = Proof.Gcm.xorKs (ciph s₀) (cb s₀) 0
-      (Spec.Aes.bytesAt s₀.mem (sp s₀) (16 * nb s₀) ++ Spec.Aes.bytesAt s₀.mem (oAddr s₀ (nb s₀)) (16 * (N - nb s₀))) := by
-  have hcb : blockAt (nMem s₀) (cp s₀) = cb s₀ :=
-    VG.Proof.Aes.X86_64.AesNi.blockAt_frame (nMem_frame s₀) fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hp.o_c.symm
-  have hd : blocksAt s.mem (op s₀) N = Spec.Gcm.ctr32 (ciph s₀) (blockAt (nMem s₀) (cp s₀))
-      (blocksAt (nMem s₀) (op s₀) N) := by
-    rw [hcb, blocksAt_nMem hp.wrap_o hn.wrap hn.le]; exact h.data
-  rw [← bytesAt_nMem hn.wrap hn.le]
-  exact (Proof.Gcm.ctr_wholeTo (m := nMem s₀) (m' := s.mem) (cb := cp s₀) (ks := cp s₀) (sp := op s₀)
-    (dp := op s₀) (ciph := ciph s₀) (icb := cb s₀) (n := 0) (nb := N) ⟨by rw [hcb]; rfl, fun h => (h rfl).elim⟩
-    rfl hd (by rw [hcb]; exact h.ctr)).1
 
 end
 

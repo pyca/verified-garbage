@@ -90,81 +90,6 @@ def encK (M : CtxMode) : Contract isa where
   post := Proof.AesGcm.streamEncryptX86_64.post
   pub := encCallPub
 
-theorem encSpec_pre {s : State} (h : encCallPre CtxMode.base s) :
-    (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2608).pre s := by
-  sig_split h
-  rename_i a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈ a₉ a₁₀ a₁₁ a₁₂ a₁₃ a₁₄ a₁₅ a₁₆ a₁₇ a₁₈ a₁₉ a₂₀ a₂₁
-  clear h
-  sig_pre [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre, X86_64.abi,
-    X86_64.argRegs]
-  sig_reduce [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre, X86_64.abi,
-    X86_64.argRegs, Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg, X86_64.stackArgAddr,
-    List.getD, List.range, List.range.loop, VG.X86_64.below]
-  sig_and_intros
-  all_goals simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg, X86_64.stackArgAddr,
-    VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.base] at *
-  all_goals first
-    | with_reducible assumption
-    | omega
-
-theorem encSpecP_pre {s : State} (h : encCallPre CtxMode.powers s) :
-    (Proof.AesGcm.streamEncryptPrecomputedRoundsContract X86_64.abi 2608).pre s := by
-  sig_split h
-  rename_i a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈ a₉ a₁₀ a₁₁ a₁₂ a₁₃ a₁₄ a₁₅ a₁₆ a₁₇ a₁₈ a₁₉ a₂₀ a₂₁
-  have a₂₂ := h
-  clear h
-  sig_pre [Proof.AesGcm.streamEncryptPrecomputedRoundsContract, Proof.Gcm.streamCryptPrecomputedSig,
-    Proof.Gcm.streamTextPrecomputedPre, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Proof.AesGcm.streamEncryptPrecomputedRoundsContract, Proof.Gcm.streamCryptPrecomputedSig,
-    Proof.Gcm.streamTextPrecomputedPre, X86_64.abi, X86_64.argRegs, Proof.AesGcm.arg, Proof.AesGcm.args,
-    Proof.AesGcm.ret, X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop,
-    VG.X86_64.below]
-  sig_and_intros
-  all_goals simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg, X86_64.stackArgAddr,
-    VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.powers] at *
-  all_goals first
-    | with_reducible assumption
-    | omega
-
-theorem encSpec_post {s s' : State} (hR : Proof.AesGcm.rounds s)
-    (h : (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2608).post s s') :
-    Proof.AesGcm.streamEncryptX86_64.post s s' := by
-  sig_post [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, Spec.Gcm.streamTextPre, X86_64.abi,
-    X86_64.argRegs, Proof.AesGcm.streamEncryptRoundsPost] at h
-  sig_reduce [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, X86_64.abi, X86_64.argRegs,
-    X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop] at h
-  exact h hR
-
-theorem encSpecP_post {s s' : State} (hR : Proof.AesGcm.rounds s)
-    (h : (Proof.AesGcm.streamEncryptPrecomputedRoundsContract X86_64.abi 2608).post s s') :
-    Proof.AesGcm.streamEncryptX86_64.post s s' := by
-  sig_post [Proof.AesGcm.streamEncryptPrecomputedRoundsContract, Proof.Gcm.streamCryptPrecomputedSig,
-    Proof.Gcm.streamTextPrecomputedPre, X86_64.abi, X86_64.argRegs, Proof.AesGcm.streamEncryptRoundsPost] at h
-  sig_reduce [Proof.AesGcm.streamEncryptPrecomputedRoundsContract, Proof.Gcm.streamCryptPrecomputedSig, X86_64.abi,
-    X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop] at h
-  exact h hR
-
-theorem encSpec_pub {s₁ s₂ : State} (h : encCallPub s₁ s₂) :
-    (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2608).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, aMd⟩ := h
-  sig_pub [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Proof.AesGcm.streamEncryptRoundsContract, Spec.Gcm.streamCryptSig, X86_64.abi, X86_64.argRegs,
-    X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop, Proof.AesGcm.arg]
-  simp only [Proof.AesGcm.arg, X86_64.stackArg, X86_64.stackArgAddr] at a₈
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
-
-theorem encSpecP_pub {s₁ s₂ : State} (h : encCallPub s₁ s₂) :
-    (Proof.AesGcm.streamEncryptPrecomputedRoundsContract X86_64.abi 2608).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, aMd⟩ := h
-  sig_pub [Proof.AesGcm.streamEncryptPrecomputedRoundsContract, Proof.Gcm.streamCryptPrecomputedSig, X86_64.abi,
-    X86_64.argRegs]
-  sig_reduce [Proof.AesGcm.streamEncryptPrecomputedRoundsContract, Proof.Gcm.streamCryptPrecomputedSig, X86_64.abi,
-    X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop, Proof.AesGcm.arg]
-  simp only [Proof.AesGcm.arg, X86_64.stackArg, X86_64.stackArgAddr] at a₈
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
-
 /-- A call in a frame of pushes, of code that loads no MXCSR, loads none. -/
 theorem call_frame_mx {rs : List Reg} {r : Reg} {k : Nat} {n : String} {c : Prog isa}
     (h : c.allInstrs (fun i => !loadsMxcsr i) = true) :
@@ -183,37 +108,6 @@ structure EncFn (M : CtxMode) where
   xd : fn.code.x86_64Depth ≤ 2608
   mx : fn.code.allInstrs (fun i => !loadsMxcsr i) = true
   spAll : fn.code.all (fun i => !X86_64.isa.writesSp i) = true
-
-/-- `vg_aes_gcm_stream_encrypt` from its shared contract. -/
-def EncFn.ofBase (f : Fn) (hv : Verified X86_64.target f.code (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2608))
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 2608)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : EncFn CtxMode.base where
-  fn := f
-  ok s h := by
-    obtain ⟨t, s', he, ha, hp⟩ := hv.1 s (encSpec_pre h)
-    exact ⟨t, s', he, ha, encSpec_post h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 hp⟩
-  ct s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq e₁ e₂ := hv.2.1 s₁ s₂ t₁ t₂ s₁' s₂' (encSpec_pre h₁) (encSpec_pre h₂)
-    (encSpec_pub hq) e₁ e₂
-  sp := SpSafe.of_all sp
-  xd := xd
-  mx := mx
-  spAll := sp
-
-/-- `vg_aes_gcm_stream_encrypt_precomputed` from its shared contract. -/
-def EncFn.ofPowers (f : Fn)
-    (hv : Verified X86_64.target f.code (Proof.AesGcm.streamEncryptPrecomputedRoundsContract X86_64.abi 2608))
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 2608)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : EncFn CtxMode.powers where
-  fn := f
-  ok s h := by
-    obtain ⟨t, s', he, ha, hp⟩ := hv.1 s (encSpecP_pre h)
-    exact ⟨t, s', he, ha, encSpecP_post h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 hp⟩
-  ct s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq e₁ e₂ := hv.2.1 s₁ s₂ t₁ t₂ s₁' s₂' (encSpecP_pre h₁) (encSpecP_pre h₂)
-    (encSpecP_pub hq) e₁ e₂
-  sp := SpSafe.of_all sp
-  xd := xd
-  mx := mx
-  spAll := sp
 
 /-- An implementation of `vg_aes_gcm_encrypt_blocks_to` for a key context of
 kind `M`, by `encryptBlocksToX86_64M M`, that writes `rsp` only in its

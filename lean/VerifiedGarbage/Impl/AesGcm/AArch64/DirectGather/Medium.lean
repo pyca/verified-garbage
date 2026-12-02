@@ -87,8 +87,5 @@ def finishPrefix (tagOff : Nat := work+16) : Prog isa :=
 
 def finishCached (tagOff : Nat := work+16) : Prog isa := .seq (finishPrefix tagOff) (.block ([.strq .v16 .x10 0] ++ restore))
 
-def leaf (c : Callees) : Prog isa :=
-  Impl.Scrub.AArch64.scrubAll work 0 Fn.own (.frame (.alloc work) (body c) (.free work))
-
 end VG.Impl.AesGcm.AArch64.DirectGather.Medium
 

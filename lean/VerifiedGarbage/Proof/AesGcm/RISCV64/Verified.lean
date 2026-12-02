@@ -124,15 +124,6 @@ theorem openPost_some {s₀ s : State} {pt : List Byte} (h : openRes s₀ = some
     (hd : bytesAt s.mem (s₀.gpr .a6) (s₀.gpr .a7).toNat = pt) : OpenPost s₀ s := by
   unfold OpenPost; rw [h]; exact ⟨h0, hd⟩
 
-/-- What the end of `open` leaves for `restore`. -/
-structure OpenOut (s₀ s : State) : Prop where
-  s0 : s.gpr .s0 = stackArg s₀ 2
-  sp : s.sp = s₀.sp
-  rd : s.rd = s₀.rd
-  wr : s.wr = s₀.wr
-  saved : SavedAt s.mem (stackArg s₀ 2) s₀
-  post : OpenPost s₀ s
-
 /-- An environment for a state's own registers, after a step that changes
 only registers the pieces do not need pinned: `s0`–`s2` and the regions are
 kept. -/
@@ -144,12 +135,6 @@ theorem Env.self' {V : Reg → BitVec 64} {sp : Addr} {s s' : State} (he : Env V
     exact he.perm.of_eq hk.rd hk.wr, by
     rw [h2, h1, h0, he.fr _ (by decide), he.fr _ (by decide), he.fr _ (by decide), hk.sp]
     exact he.stk⟩
-
-/-- An environment for a state's own registers, after a step that changes
-only `s8` among those the environment pins. -/
-theorem Env.self {V : Reg → BitVec 64} {sp : Addr} {s s' : State} (he : Env V sp s)
-    (hg : ∀ r, r ≠ .s8 → s'.gpr r = s.gpr r) (hk : Keeps s s') : Env s'.gpr sp s' :=
-  he.self' (hg _ (by decide)) (hg _ (by decide)) (hg _ (by decide)) hk
 
 /-- `W` and the stack below `sp`. -/
 abbrev wF (W sp : Addr) : List Region := [⟨W, 2560⟩, below sp 2048]

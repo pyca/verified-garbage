@@ -92,8 +92,6 @@ theorem AInvTo.keys {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) {c : Nat} 
       rw [hI.rd, hI.wr, hI.rdi]
       exact Stitch.in_sub_int hp.toD.k_in (by rcases hp.rounds with h | h | h <;> omega_using [hj, h])⟩
 
-theorem aregs_ok : aregs.Nodup ∧ .xmm13 ∉ aregs ∧ ∀ r ∈ aregs, r ≠ .xmm14 ∧ r ≠ .xmm0 ∧ r ≠ .xmm15 := by decide
-
 /-- The same, as `StitchZ.AInvM` with the output at `r10`. -/
 theorem AInvTo.toM {s₀ : State} {c : Nat} {s : State} (h : AInvTo s₀ c s) :
     StitchZ.AInvM true s₀ c s :=

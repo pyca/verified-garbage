@@ -66,14 +66,6 @@ def prepareX86_64 : Contract isa where
     Spec.Gcm.PreparedPowersRepr s'.mem (s.gpr .rdi)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi
 
-theorem prepareZ_ct :
-    ConstantTime isa prepareX86_64.pre prepareX86_64.pub Impl.Gcm.X86_64.PrepareZ.prepare := by
-  refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) ?_ (by taint_decide)
-  intro s₁ s₂ _ _ h
-  refine Taint.agree_ofRegs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  subst hr; exact h
-
 /-- What code computing the first `p` pairs of prepared powers does from `s₀`:
 those powers of the hash subkey at `C + 240` into pairs 0 to `p - 1` of the
 context at `C`, nothing written outside its bytes 256–1023, and the
@@ -167,29 +159,6 @@ namespace VG.Proof.Gcm.X86_64.Prepare16
 open VG VG.X86_64
 open VG.Impl.Gcm.X86_64.Prepare16 (prepare16)
 
-/-- `vg_aes_gcm_prepare16`'s contract, on the registers. -/
-def prepare16X86_64 : Contract isa where
-  pre s := s.rd = [] ∧ s.wr = [⟨s.gpr .rdi, 1024⟩] ∧ (s.gpr .rdi).toNat + 1024 ≤ 2 ^ 64 ∧
-    (⟨s.gpr .rsp, 8⟩ : Region).Disjoint ⟨s.gpr .rdi, 1024⟩
-  post s s' := Spec.Aes.bytesAt s'.mem (s.gpr .rdi) 256 = Spec.Aes.bytesAt s.mem (s.gpr .rdi) 256 ∧
-    Spec.Gcm.PreparedPowers16Repr s'.mem (s.gpr .rdi)
-  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi
-
-theorem prepare16_ct : ConstantTime isa prepare16X86_64.pre prepare16X86_64.pub prepare16 := by
-  refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) ?_ (by taint_decide)
-  intro s₁ s₂ _ _ h
-  refine Taint.agree_ofRegs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  subst hr; exact h
-
-theorem prepare16Avx_ct :
-    ConstantTime isa prepare16X86_64.pre prepare16X86_64.pub Impl.Gcm.X86_64.PrepareAvx.prepare16 := by
-  refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) ?_ (by taint_decide)
-  intro s₁ s₂ _ _ h
-  refine Taint.agree_ofRegs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  subst hr; exact h
-
 open VG.Proof.Gcm.X86_64.Prepare (bytesAt_frame satState)
 
 /-- What an implementation of `vg_aes_gcm_prepare16` may do from `s₀`: the 16
@@ -201,82 +170,6 @@ def PrepOk16W (s₀ s : State) : Prop :=
     Spec.Gcm.preparedPower (Spec.Gcm.hpow (Spec.Gcm.ctxH s₀.mem (s₀.gpr .rdi)) (2 * k + 2 - l))) ∧
   Frame [⟨s₀.gpr .rdi + BitVec.ofNat 64 256, 768⟩] s₀.mem s.mem ∧
   (∀ r, r ≠ .rax → s.gpr r = s₀.gpr r) ∧ s.rd = s₀.rd ∧ s.wr = s₀.wr
-
-theorem correctW {c : Prog isa}
-    (hok : ∀ s₀, InRegions s₀.wr (s₀.gpr .rdi) 1024 → (s₀.gpr .rdi).toNat + 1024 ≤ 2 ^ 64 →
-      WP isa c s₀ (PrepOk16W s₀))
-    {s₀ : State} (hp : prepare16X86_64.pre s₀) :
-    WP isa c s₀ fun s => gprPreserved s₀ s ∧ prepare16X86_64.post s₀ s := by
-  obtain ⟨_, hwr, hwrap, hret⟩ := hp
-  have hw : InRegions s₀.wr (s₀.gpr .rdi) 1024 := by
-    rw [hwr]; exact ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  refine WP.mono (hok s₀ hw hwrap) fun s ⟨pw, fr, g, _, _⟩ => ?_
-  have keep : Spec.Aes.bytesAt s.mem (s₀.gpr .rdi) 256 = Spec.Aes.bytesAt s₀.mem (s₀.gpr .rdi) 256 :=
-    bytesAt_frame fr (fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr
-      exact Offset.base_disjoint _ (by decide) (by omega_using [])) (by decide)
-  have hH : Spec.Gcm.ctxH s.mem (s₀.gpr .rdi) = Spec.Gcm.ctxH s₀.mem (s₀.gpr .rdi) := by
-    simp only [Spec.Gcm.ctxH, Spec.Gcm.blockAt]
-    rw [bytesAt_frame fr (fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr
-      exact (Offset.disjoint (s₀.gpr .rdi) (d := 240) (n := 16) (e := 256) (k := 768) (.inl (by decide)) (by decide)
-        (by omega_using [])).sub_left (Region.sub_prefix (Nat.le_refl _))) (by decide)]
-  refine ⟨⟨fun r hr => g r (by
-      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide), ?_⟩, keep, fun k hk => ?_⟩
-  · exact fr.readW (Region.contains_self _ _) (fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr
-      exact hret.sub_right (Offset.sub_base (s₀.gpr .rdi) (by decide))) (by decide)
-  · rw [hH]
-    have p0 := pw k hk 0 (by decide)
-    have p1 := pw k hk 1 (by decide)
-    rw [Nat.mul_zero, Nat.add_zero, Nat.sub_zero] at p0
-    rw [show 256 + 32 * k + 16 * 1 = 272 + 32 * k by omega_using [], show 2 * k + 2 - 1 = 2 * k + 1 by omega_using []] at p1
-    exact ⟨p0, p1⟩
-
-/-- `Verified` for code that writes the first 16 prepared powers and nothing
-outside bytes 256–1023 of the context, loads no MXCSR, and is constant
-time. -/
-theorem verified_ofW (c : Prog isa)
-    (hok : ∀ s₀, InRegions s₀.wr (s₀.gpr .rdi) 1024 → (s₀.gpr .rdi).toNat + 1024 ≤ 2 ^ 64 →
-      WP isa c s₀ (PrepOk16W s₀))
-    (hx : c.allInstrs (fun i => !loadsMxcsr i) = true)
-    (hct : ConstantTime isa prepare16X86_64.pre prepare16X86_64.pub c) :
-    Verified X86_64.target c (Proof.Gcm.prepare16Contract X86_64.abi) :=
-  Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, h⟩ := correctW hok hs
-      exact ⟨t, s', he, abiPreserved_of_exec hx he h.1, h.2⟩) hct (by
-    sig_implies [Proof.Gcm.prepare16Contract, Proof.Gcm.prepare16Sig, Proof.Gcm.prepare16Post, prepare16X86_64,
-      X86_64.abi, X86_64.argRegs] [satState] using satState)
-
-
-theorem implies16 : prepare16X86_64.Implies (Proof.Gcm.prepare16Contract X86_64.abi) := by
-  sig_implies [Proof.Gcm.prepare16Contract, Proof.Gcm.prepare16Sig, Proof.Gcm.prepare16Post, prepare16X86_64,
-    X86_64.abi, X86_64.argRegs] [satState] using satState
-
-/-- A run that writes nothing of the context but its bytes 256–511 (the 16
-powers) writes none of `ctx` from byte 512 on (`Artifact.written`), so a
-caller wipes only its first 512 bytes. -/
-theorem written16 {c : Prog isa}
-    (hok : ∀ s₀, InRegions s₀.wr (s₀.gpr .rdi) 1024 → (s₀.gpr .rdi).toNat + 1024 ≤ 2 ^ 64 →
-      WP isa c s₀ fun s => Frame [⟨s₀.gpr .rdi + BitVec.ofNat 64 256, 256⟩] s₀.mem s.mem)
-    (s : State) (t : List Leak) (s' : State) (hs : (Proof.Gcm.prepare16Contract X86_64.abi).pre s)
-    (he : Exec isa c s t s') :
-    Sig.writtenWithin (X86_64.abi.withConsts []) Proof.Gcm.prepare16Sig [("ctx", 512)] s s' := by
-  obtain ⟨_, hwr, hwrap, _⟩ := implies16.pre s hs
-  have hw : InRegions s.wr (s.gpr .rdi) 1024 := by
-    rw [hwr]; exact ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  obtain ⟨t', s'', he', hf⟩ := hok s hw hwrap
-  obtain ⟨-, rfl⟩ := Exec.det he he'
-  simp [Sig.writtenWithin, X86_64.abi, X86_64.argRegs, Abi.withConsts, Proof.Gcm.prepare16Sig,
-    Sig.words, Sig.arrays, Param.words, ArgWord.bits]
-  intro i h1 h2
-  have h2' : i < 1024 := by simpa [Elem.size] using h2
-  refine hf _ fun r hr hc => ?_
-  rw [List.mem_singleton] at hr
-  subst hr
-  exact Offset.disjoint (s.gpr .rdi) (d := i) (n := 1) (e := 256) (k := 256) (.inr (by omega_using [h1])) (by omega_using [h2'])
-    (by omega_using []) _ (Region.contains_self _ _) hc
 
 end VG.Proof.Gcm.X86_64.Prepare16
 

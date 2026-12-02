@@ -229,9 +229,6 @@ theorem ctx_gh {g : Nat} (hg : g = 0 ∨ 512 + g ≤ N) {a n : Nat} (ha : a + n 
     (⟨Ctx + BitVec.ofNat 64 a, n⟩ : Region).Disjoint ⟨W + BitVec.ofNat 64 512, g⟩ :=
   (L.cw'.sub_left (ctxSub ha)).sub_right (ghSub hg)
 
-theorem stk_gh {g : Nat} (hg : g = 0 ∨ 512 + g ≤ N) :
-    (below SP 8).Disjoint ⟨W + BitVec.ofNat 64 512, g⟩ := L.kw.sub_right (ghSub hg)
-
 omit L in
 /-- `vg_ghash`'s working space is within the part of `W` from 512 on. -/
 theorem gh_hi {g : Nat} (hg : g = 0 ∨ 512 + g ≤ N) :

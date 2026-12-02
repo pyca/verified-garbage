@@ -47,23 +47,6 @@ structure CallFn (k : Contract isa) (d : Nat) where
   mx : fn.code.allInstrs (fun i => !loadsMxcsr i) = true
   spAll : fn.code.all (fun i => !X86_64.isa.writesSp i) = true
 
-/-- A function by `k`, from its proof against a contract `k'` that `k`'s
-precondition and public data imply, and whose postcondition implies `k`'s. -/
-def CallFn.ofSpec {k k' : Contract isa} {d : Nat} (f : Fn) (hv : Verified X86_64.target f.code k')
-    (hpre : ∀ s, k.pre s → k'.pre s) (hpost : ∀ s s', k.pre s → k'.post s s' → k.post s s')
-    (hpub : ∀ s₁ s₂, k.pub s₁ s₂ → k'.pub s₁ s₂)
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ d)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : CallFn k d where
-  fn := f
-  ok s h := by
-    obtain ⟨t, s', he, ha, hp⟩ := hv.1 s (hpre s h)
-    exact ⟨t, s', he, ha, hpost s s' h hp⟩
-  ct s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq e₁ e₂ := hv.2.1 s₁ s₂ t₁ t₂ s₁' s₂' (hpre _ h₁) (hpre _ h₂) (hpub _ _ hq) e₁ e₂
-  sp := SpSafe.of_all sp
-  xd := xd
-  mx := mx
-  spAll := sp
-
 /-! ## `vg_aes_gcm_stream_init(ctx = rdi, nonce = rsi, nonce_len = rdx, state = rcx)` -/
 
 def initPre (s : State) : Prop :=
@@ -85,33 +68,6 @@ def initK : Contract isa where
   pre := initPre
   post := Proof.AesGcm.streamInitX86_64.post
   pub := initPub
-
-theorem initSpec_pre {s : State} (h : initPre s) : (Spec.Gcm.streamInitContract X86_64.abi 2576).pre s := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, a₁₁, a₁₂, a₁₃, a₁₄, a₁₅⟩ := h
-  sig_pre [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, X86_64.abi, X86_64.argRegs,
-    Proof.AesGcm.ret, VG.X86_64.below, List.getD, List.range, List.range.loop]
-  sig_and_intros
-  all_goals simp only [Proof.AesGcm.ret, VG.X86_64.below, Nat.mul_one] at *
-  all_goals first
-    | with_reducible assumption
-    | trivial
-    | omega
-
-theorem initSpec_post {s s' : State} (h : (Spec.Gcm.streamInitContract X86_64.abi 2576).post s s') :
-    Proof.AesGcm.streamInitX86_64.post s s' := by
-  sig_post [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, X86_64.abi, X86_64.argRegs,
-    Spec.Gcm.streamInitPost] at h
-  sig_reduce [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, X86_64.abi, X86_64.argRegs] at h
-  exact h
-
-theorem initSpec_pub {s₁ s₂ : State} (h : initPub s₁ s₂) :
-    (Spec.Gcm.streamInitContract X86_64.abi 2576).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, aMd⟩ := h
-  sig_pub [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Spec.Gcm.streamInitContract, Spec.Gcm.streamInitSig, X86_64.abi, X86_64.argRegs]
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
 
 /-! ## `vg_aes_gcm_stream_aad(ctx = rdi, state = rsi, aad_len = rdx, data = rcx, len = r8)` -/
 
@@ -135,33 +91,6 @@ def aadK : Contract isa where
   post := Proof.AesGcm.streamAadX86_64.post
   pub := aadPub
 
-theorem aadSpec_pre {s : State} (h : aadPre s) : (Spec.Gcm.streamAadContract X86_64.abi 2576).pre s := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, a₁₁, a₁₂, a₁₃, a₁₄, a₁₅⟩ := h
-  sig_pre [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, X86_64.abi, X86_64.argRegs,
-    Proof.AesGcm.ret, VG.X86_64.below, List.getD, List.range, List.range.loop]
-  sig_and_intros
-  all_goals simp only [Proof.AesGcm.ret, VG.X86_64.below, Nat.mul_one] at *
-  all_goals first
-    | with_reducible assumption
-    | trivial
-    | omega
-
-theorem aadSpec_post {s s' : State} (h : (Spec.Gcm.streamAadContract X86_64.abi 2576).post s s') :
-    Proof.AesGcm.streamAadX86_64.post s s' := by
-  sig_post [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, X86_64.abi, X86_64.argRegs,
-    Spec.Gcm.streamAadPost] at h
-  sig_reduce [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, X86_64.abi, X86_64.argRegs] at h
-  exact h
-
-theorem aadSpec_pub {s₁ s₂ : State} (h : aadPub s₁ s₂) :
-    (Spec.Gcm.streamAadContract X86_64.abi 2576).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, aMd⟩ := h
-  sig_pub [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Spec.Gcm.streamAadContract, Spec.Gcm.streamAadSig, X86_64.abi, X86_64.argRegs]
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
-
 /-! ## `vg_aes_gcm_stream_finish(ctx = rdi, rounds = rsi, state = rdx, aad_len = rcx, text_len = r8, tag = r9)` -/
 
 def finPre (s : State) : Prop :=
@@ -183,34 +112,6 @@ def finK : Contract isa where
   pre := finPre
   post := Proof.AesGcm.streamFinishX86_64.post
   pub := finPub
-
-theorem finSpec_pre {s : State} (h : finPre s) : (Proof.AesGcm.streamFinishRoundsContract X86_64.abi 2584).pre s := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, a₁₁, a₁₂, a₁₃, a₁₄, a₁₅, a₁₆, a₁₇⟩ := h
-  sig_pre [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, Spec.Gcm.streamFinishPre, X86_64.abi,
-    X86_64.argRegs]
-  sig_reduce [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, Spec.Gcm.streamFinishPre, X86_64.abi,
-    X86_64.argRegs, Proof.AesGcm.ret, VG.X86_64.below, List.getD, List.range, List.range.loop]
-  sig_and_intros
-  all_goals simp only [Proof.AesGcm.ret, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds] at *
-  all_goals first
-    | with_reducible assumption
-    | trivial
-    | omega
-
-theorem finSpec_post {s s' : State} (hR : rounds s) (h : (Proof.AesGcm.streamFinishRoundsContract X86_64.abi 2584).post s s') :
-    Proof.AesGcm.streamFinishX86_64.post s s' := by
-  sig_post [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, Spec.Gcm.streamFinishPre, X86_64.abi,
-    X86_64.argRegs, Proof.AesGcm.streamFinishRoundsPost] at h
-  sig_reduce [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, X86_64.abi, X86_64.argRegs] at h
-  exact h hR
-
-theorem finSpec_pub {s₁ s₂ : State} (h : finPub s₁ s₂) :
-    (Proof.AesGcm.streamFinishRoundsContract X86_64.abi 2584).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, aMd⟩ := h
-  sig_pub [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Proof.AesGcm.streamFinishRoundsContract, Spec.Gcm.streamFinishSig, X86_64.abi, X86_64.argRegs]
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
 
 /-! ## `vg_aes_gcm_stream_encrypt_to(ctx = rdi, rounds = rsi, state = rdx, aad_len = rcx,
 text_len = r8, src = r9, len = [rsp + 8], dst = [rsp + 16], dst_len = [rsp + 24])` -/
@@ -243,125 +144,11 @@ def toK (M : CtxMode) : Contract isa where
   post := Proof.AesGcm.streamToPost
   pub := toPub
 
-theorem toSpec_pre {s : State} (h : toPre CtxMode.base s) :
-    (Proof.Gcm.streamEncryptToContract X86_64.abi 4856).pre s := by
-  sig_split h
-  rename_i a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈ a₉ a₁₀ a₁₁ a₁₂ a₁₃ a₁₄ a₁₅ a₁₆ a₁₇ a₁₈ a₁₉ a₂₀ a₂₁ a₂₂ a₂₃ a₂₄ a₂₅ a₂₆ a₂₇
-  clear h
-  sig_pre [Proof.Gcm.streamEncryptToContract, Proof.Gcm.streamEncryptToSig, Proof.Gcm.streamEncryptToPre,
-    X86_64.abi, X86_64.argRegs]
-  sig_reduce [Proof.Gcm.streamEncryptToContract, Proof.Gcm.streamEncryptToSig, Proof.Gcm.streamEncryptToPre,
-    X86_64.abi, X86_64.argRegs, Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below]
-  sig_and_intros
-  all_goals simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.base] at *
-  all_goals first
-    | with_reducible assumption
-    | omega
-    | exact congrArg (BitVec.setWidth 64) a₃
-
-theorem toSpecP_pre {s : State} (h : toPre CtxMode.powers s) :
-    (Proof.Gcm.streamEncryptToPrecomputedContract X86_64.abi 4856).pre s := by
-  sig_split h
-  rename_i a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈ a₉ a₁₀ a₁₁ a₁₂ a₁₃ a₁₄ a₁₅ a₁₆ a₁₇ a₁₈ a₁₉ a₂₀ a₂₁ a₂₂ a₂₃ a₂₄ a₂₅ a₂₆ a₂₇
-  have a₂₈ := h
-  clear h
-  sig_pre [Proof.Gcm.streamEncryptToPrecomputedContract, Proof.Gcm.streamEncryptToPrecomputedSig,
-    Proof.Gcm.streamEncryptToPrecomputedPre, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Proof.Gcm.streamEncryptToPrecomputedContract, Proof.Gcm.streamEncryptToPrecomputedSig,
-    Proof.Gcm.streamEncryptToPrecomputedPre, X86_64.abi, X86_64.argRegs, Proof.AesGcm.arg, Proof.AesGcm.args,
-    Proof.AesGcm.ret, X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop,
-    VG.X86_64.below]
-  sig_and_intros
-  all_goals simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.powers] at *
-  all_goals first
-    | with_reducible assumption
-    | omega
-    | exact congrArg (BitVec.setWidth 64) a₃
-
-theorem toSpec_post {s s' : State} (hR : rounds s) (h : (Proof.Gcm.streamEncryptToContract X86_64.abi 4856).post s s') :
-    Proof.AesGcm.streamToPost s s' := by
-  sig_post [Proof.Gcm.streamEncryptToContract, Proof.Gcm.streamEncryptToSig, Proof.Gcm.streamEncryptToPre,
-    X86_64.abi, X86_64.argRegs, Proof.Gcm.streamEncryptToPost] at h
-  sig_reduce [Proof.Gcm.streamEncryptToContract, Proof.Gcm.streamEncryptToSig, X86_64.abi, X86_64.argRegs,
-    X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop] at h
-  exact h hR
-
-theorem toSpecP_post {s s' : State} (hR : rounds s)
-    (h : (Proof.Gcm.streamEncryptToPrecomputedContract X86_64.abi 4856).post s s') :
-    Proof.AesGcm.streamToPost s s' := by
-  sig_post [Proof.Gcm.streamEncryptToPrecomputedContract, Proof.Gcm.streamEncryptToPrecomputedSig,
-    Proof.Gcm.streamEncryptToPrecomputedPre, X86_64.abi, X86_64.argRegs, Proof.Gcm.streamEncryptToPost] at h
-  sig_reduce [Proof.Gcm.streamEncryptToPrecomputedContract, Proof.Gcm.streamEncryptToPrecomputedSig, X86_64.abi,
-    X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop] at h
-  exact h hR
-
-theorem toSpec_pub {s₁ s₂ : State} (h : toPub s₁ s₂) :
-    (Proof.Gcm.streamEncryptToContract X86_64.abi 4856).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, aMd⟩ := h
-  sig_pub [Proof.Gcm.streamEncryptToContract, Proof.Gcm.streamEncryptToSig, X86_64.abi, X86_64.argRegs]
-  sig_reduce [Proof.Gcm.streamEncryptToContract, Proof.Gcm.streamEncryptToSig, X86_64.abi, X86_64.argRegs,
-    X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop, Proof.AesGcm.arg]
-  simp only [Proof.AesGcm.arg, X86_64.stackArg, X86_64.stackArgAddr] at a₈ a₉ a₁₀
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
-
-theorem toSpecP_pub {s₁ s₂ : State} (h : toPub s₁ s₂) :
-    (Proof.Gcm.streamEncryptToPrecomputedContract X86_64.abi 4856).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, aMd⟩ := h
-  sig_pub [Proof.Gcm.streamEncryptToPrecomputedContract, Proof.Gcm.streamEncryptToPrecomputedSig, X86_64.abi,
-    X86_64.argRegs]
-  sig_reduce [Proof.Gcm.streamEncryptToPrecomputedContract, Proof.Gcm.streamEncryptToPrecomputedSig, X86_64.abi,
-    X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop, Proof.AesGcm.arg]
-  simp only [Proof.AesGcm.arg, X86_64.stackArg, X86_64.stackArgAddr] at a₈ a₉ a₁₀
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
-
 /-! ## The functions called -/
 
 abbrev InitFn := CallFn initK 2576
 abbrev AadFn := CallFn aadK 2576
 abbrev FinFn := CallFn finK 2584
 abbrev ToFn (M : CtxMode) := CallFn (toK M) 4856
-
-/-- `vg_aes_gcm_stream_init` from its shared contract. -/
-def InitFn.ofSpec (f : Fn) (hv : Verified X86_64.target f.code (Spec.Gcm.streamInitContract X86_64.abi 2576))
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 2576)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : InitFn :=
-  CallFn.ofSpec f hv (fun _ h => initSpec_pre h) (fun _ _ _ h => initSpec_post h) (fun _ _ h => initSpec_pub h)
-    sp xd mx
-
-/-- `vg_aes_gcm_stream_aad` from its shared contract. -/
-def AadFn.ofSpec (f : Fn) (hv : Verified X86_64.target f.code (Spec.Gcm.streamAadContract X86_64.abi 2576))
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 2576)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : AadFn :=
-  CallFn.ofSpec f hv (fun _ h => aadSpec_pre h) (fun _ _ _ h => aadSpec_post h) (fun _ _ h => aadSpec_pub h)
-    sp xd mx
-
-/-- `vg_aes_gcm_stream_finish` from its shared contract. -/
-def FinFn.ofSpec (f : Fn) (hv : Verified X86_64.target f.code (Proof.AesGcm.streamFinishRoundsContract X86_64.abi 2584))
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 2584)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : FinFn :=
-  CallFn.ofSpec f hv (fun _ h => finSpec_pre h)
-    (fun _ _ h h' => finSpec_post h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 h') (fun _ _ h => finSpec_pub h) sp xd mx
-
-/-- `vg_aes_gcm_stream_encrypt_to` from its shared contract. -/
-def ToFn.ofBase (f : Fn) (hv : Verified X86_64.target f.code (Proof.Gcm.streamEncryptToContract X86_64.abi 4856))
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 4856)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : ToFn CtxMode.base :=
-  CallFn.ofSpec f hv (fun _ h => toSpec_pre h)
-    (fun _ _ h h' => toSpec_post h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 h')
-    (fun _ _ h => toSpec_pub h) sp xd mx
-
-/-- `vg_aes_gcm_stream_encrypt_to_precomputed` from its shared contract. -/
-def ToFn.ofPowers (f : Fn)
-    (hv : Verified X86_64.target f.code (Proof.Gcm.streamEncryptToPrecomputedContract X86_64.abi 4856))
-    (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 4856)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : ToFn CtxMode.powers :=
-  CallFn.ofSpec f hv (fun _ h => toSpecP_pre h)
-    (fun _ _ h h' => toSpecP_post h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 h')
-    (fun _ _ h => toSpecP_pub h) sp xd mx
 
 end VG.Proof.AesGcm.X86_64.Gather

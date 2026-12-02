@@ -146,10 +146,6 @@ encrypted. -/
 def fixTlen : List Instr :=
   [.mov .rax (.mem (at_ .r15 auxO)), .store (at_ .r15 tlenO) .rax]
 
-/-- `seal`'s end with calls: the rest of the data encrypted, and the tag. -/
-def finCalls (c : Callees) : Prog isa :=
-  .seq (oneCrypt c) (oneTag c 0)
-
 /-- The whole blocks of the data at `dst` and the end `fin`, a word lower. -/
 def body (c : Callees) (fin : Prog isa) : Prog isa :=
   .frame (.push [.rax])
@@ -249,12 +245,6 @@ def prefixS (ctr fTo : Fn) (encN : Prog isa) : Prog isa :=
     (.ite .b
       (.seq (.block nCopyArgs) (.seq SealGather.copy (.seq (.block nArgs) (.seq encN (.block nRest)))))
       (prefixF ctr fTo))
-
-/-- After the entry, for the instances with `seal`'s short path: `run` but for
-the texts the short path takes, which it seals at `dst`, `src` copied there
-first. -/
-def runShort (c : Callees) (fTo : Fn) (fin : Prog isa) : Prog isa :=
-  .seq Short.cond (.ite .e (run c fTo fin) (.seq copySrc Short.sealShort))
 
 /-- `vg_aes_gcm_seal_split`, with `work = [rsp + 48]`, after the entry `mid`
 (`run` or `runShort`): the tag computed at `W` and copied to `tag`. -/

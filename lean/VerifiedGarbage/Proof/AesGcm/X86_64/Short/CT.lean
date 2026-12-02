@@ -1556,9 +1556,4 @@ theorem openMW_ct (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode
       (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B) pw lng gh) :=
   ct_of_rel fun _ _ hp hp' hq => openMW_rel hF v B hpw hpc hlr hp hp' hq
 
-theorem openM_ct (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
-    ConstantTime isa (Proof.AesGcm.openX86_64M M).pre Proof.AesGcm.openX86_64.pub
-      (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B)) :=
-  openMW_ct hF v B (powOk_powers hF) (powers_ct hF) (longRel_openLong v B)
-
 end VG.Proof.AesGcm.X86_64.Short

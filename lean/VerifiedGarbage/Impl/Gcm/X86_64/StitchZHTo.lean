@@ -32,8 +32,6 @@ abbrev bigPTo : Prog isa := StitchZH.bigP true
 `rdx + r8` (`r8` is `src - dst`). -/
 abbrev remTo : Prog isa := StitchZH.rem true
 
-abbrev restTo : Prog isa := StitchZH.rest true
-
 def encR : Prog isa := StitchZH.encWith true
 
 /-! ## In one pass over a source and then in place

@@ -240,12 +240,6 @@ theorem rel_wd {P : State → State → Prop} {l : List Instr}
 
 /-! ## The checks of the taint analysis -/
 
-theorem entry1_check : ∃ hc, (taint.check (Taint.ofRegs [.r11, .rsp]) (.block entry1.tail) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
-theorem entry2_check : ∃ hc, (taint.check (Taint.ofRegs [.r11, .rsp]) (.block entry2) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
-theorem aadArgs_check : ∃ hc, (taint.check (Taint.ofRegs [.r11, .rsp]) (.block aadArgs.tail) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
 theorem textLen_check : ∃ hc, (taint.check (Taint.ofRegs [.r11, .rsp]) (.block textLen.tail) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 theorem padLen_check : ∃ hc, (taint.check (Taint.ofRegs [.r11]) (.block padLen) hc).isSome = true :=
@@ -259,8 +253,6 @@ theorem sliceArgs_check :
   ⟨_, by taint_decide⟩
 theorem sliceNext_check :
     ∃ hc, (taint.check (Taint.ofRegs [.r10, .r11, .rsp]) (.block (sliceNext.drop 2)) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
-theorem finArgs_check : ∃ hc, (taint.check (Taint.ofRegs [.r11, .rsp]) (.block finArgs.tail) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 
@@ -326,83 +318,6 @@ theorem rel_base {F₁ F₂ : State → Prop} {l : List Instr}
   rel_wt [.rsp] (by simp)
     (fun _ _ h => let ⟨_, _, _, _, b₁, b₂⟩ := hB _ _ h; base_rsp pb b₁ b₂)
     (fun _ _ h => let ⟨_, _, _, _, b₁, b₂⟩ := hB _ _ h; base_hW hp hp' pb b₁ b₂) hc
-
-theorem entry1_rel : RelCT isa (fun s₁ s₂ => Same s₀ s₁ ∧ Same s₀' s₂) (.block entry1) fun s₁ s₂ =>
-    E1 s₀ s₁ ∧ E1 s₀' s₂ := by
-  refine pstep (F₁ := Same s₀) (F₂ := Same s₀') ?_ (fun _ h => WP.mono_mx (by decide) (entry1_ok hp h) fun _ h₁ hm => ⟨h₁, hm.trans h.mx⟩)
-    (fun _ h => WP.mono_mx (by decide) (entry1_ok hp' h) fun _ h₁ hm => ⟨h₁, hm.trans h.mx⟩)
-  rw [show entry1 = .mov .r11 (.mem (at_ .rsp 48)) :: entry1.tail from rfl]
-  refine rel_wt [.rsp] (by simp) (fun _ _ h r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      rw [h.1.gpr _ (by decide) (by decide) (by decide), h.2.gpr _ (by decide) (by decide) (by decide)]
-      exact pb.rsp.symm)
-    (fun a b h => by
-      have sa : a.gpr .rsp = s₀.gpr .rsp := h.1.gpr _ (by decide) (by decide) (by decide)
-      have sb : b.gpr .rsp = s₀'.gpr .rsp := h.2.gpr _ (by decide) (by decide) (by decide)
-      rw [sa, sb, h.1.mem, h.2.mem, h.1.rd, h.1.wr, h.2.rd, h.2.wr]
-      exact ⟨pb.w.symm, a_in hp (i := 5) (by decide), a_in hp' (i := 5) (by decide)⟩) entry1_check
-
-theorem entry2_rel : RelCT isa (fun s₁ s₂ => E1 s₀ s₁ ∧ E1 s₀' s₂) (.block entry2) fun s₁ s₂ =>
-    E2 s₀ s₁ ∧ E2 s₀' s₂ :=
-  pstep (rel_taint [.r11, .rsp] (fun _ _ h r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · rw [h.1.1.1, h.2.1.1, pb.w]
-      · rw [h.1.1.2.1 _ (by decide) (by decide) (by decide), h.2.1.2.1 _ (by decide) (by decide) (by decide), pb.rsp])
-    entry2_check) (fun _ => w_entry2 hp) (fun _ => w_entry2 hp')
-
-theorem init_rel (inl : Bool) (I : InitFn) : RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) (callOr inl I.fn)
-    fun s₁ s₂ => Mid s₀ (AL s₀) 0 [] s₁ ∧ Mid s₀' (AL s₀') 0 [] s₂ := by
-  refine pstep (RelCT.callOrEx inl I fun s₁ s₂ h => ?_) (fun _ => w_init hp inl I) (fun _ => w_init hp' inl I)
-  obtain ⟨⟨B₁, di₁, si₁, dx₁, cx₁⟩, ⟨B₂, di₂, si₂, dx₂, cx₂⟩⟩ := h
-  obtain ⟨p₁, c₁, w₁⟩ := initEntry (inl := inl) hp B₁ di₁ si₁ dx₁ cx₁
-  obtain ⟨p₂, c₂, w₂⟩ := initEntry (inl := inl) hp' B₂ di₂ si₂ dx₂ cx₂
-  refine ⟨_, _, _, _, p₁, p₂, ?_, c₁, w₁, c₂, w₂, by rw [B₁.rsp, B₂.rsp]; exact pb.rsp.symm⟩
-  simp only [initK, initPub, enter_gpr _ _ (by decide : Reg.rdi ≠ .rsp), enter_gpr _ _ (by decide : Reg.rsi ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.rdx ≠ .rsp), enter_gpr _ _ (by decide : Reg.rcx ≠ .rsp), enter_rsp B₁.rsp,
-    enter_rsp B₂.rsp, di₁, di₂, si₁, si₂, dx₁, dx₂, cx₁, cx₂, K, Nn, pb.rdi, pb.rdx, pb.rcx, pb.st, pb.rsp, SP,
-    enter_mxcsr, B₁.mx, B₂.mx, pb.mx, and_self]
-
-theorem aadArgs_rel : RelCT isa (fun s₁ s₂ => Mid s₀ (AL s₀) 0 [] s₁ ∧ Mid s₀' (AL s₀') 0 [] s₂) (.block aadArgs)
-    fun s₁ s₂ => P4 s₀ s₁ ∧ P4 s₀' s₂ := by
-  refine pstep ?_ (fun _ => w_aadArgs hp) (fun _ => w_aadArgs hp')
-  rw [show aadArgs = .mov .r11 (.mem (at_ .rsp 48)) :: aadArgs.tail from rfl]
-  exact rel_base hp hp' pb (fun _ _ h => ⟨_, _, _, _, h.1.toBase, h.2.toBase⟩) aadArgs_check
-
-theorem aad_rel (inl : Bool) (A : AadFn) : RelCT isa (fun s₁ s₂ => P4 s₀ s₁ ∧ P4 s₀' s₂) (callOr inl A.fn)
-    fun s₁ s₂ => Mid s₀ (AL s₀) 0 (ad s₀) s₁ ∧ Mid s₀' (AL s₀') 0 (ad s₀') s₂ := by
-  refine pstep (RelCT.callOrEx inl A fun s₁ s₂ h => ?_) (fun _ => w_aad hp inl A) (fun _ => w_aad hp' inl A)
-  obtain ⟨⟨M₁, di₁, si₁, dx₁, cx₁, r8₁⟩, ⟨M₂, di₂, si₂, dx₂, cx₂, r8₂⟩⟩ := h
-  obtain ⟨p₁, c₁, w₁⟩ := aadEntry (inl := inl) hp M₁.toBase (hp.a_w.symm.sub_left stR_sub) hp.b_a
-    (covers_of_mem (by rw [hp.rd]; simp)) hp.w_ad (AL s₀).isLt di₁ si₁ cx₁ (by rw [r8₁, ofNat_toNat])
-  obtain ⟨p₂, c₂, w₂⟩ := aadEntry (inl := inl) hp' M₂.toBase (hp'.a_w.symm.sub_left stR_sub) hp'.b_a
-    (covers_of_mem (by rw [hp'.rd]; simp)) hp'.w_ad (AL s₀').isLt di₂ si₂ cx₂ (by rw [r8₂, ofNat_toNat])
-  refine ⟨_, _, _, _, p₁, p₂, ?_, c₁, w₁, c₂, w₂, by rw [M₁.rsp, M₂.rsp]; exact pb.rsp.symm⟩
-  simp only [aadK, aadPub, enter_gpr _ _ (by decide : Reg.rdi ≠ .rsp), enter_gpr _ _ (by decide : Reg.rsi ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.rdx ≠ .rsp), enter_gpr _ _ (by decide : Reg.rcx ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.r8 ≠ .rsp), enter_rsp M₁.rsp, enter_rsp M₂.rsp, di₁, di₂, si₁, si₂, dx₁, dx₂,
-    cx₁, cx₂, r8₁, r8₂, K, Ad, AL, pb.rdi, pb.r8, pb.r9, pb.st, pb.rsp, SP, enter_mxcsr, M₁.mx, M₂.mx, pb.mx,
-    and_self]
-
-theorem finArgs_rel : RelCT isa (fun s₁ s₂ => Fin s₀ s₁ ∧ Fin s₀' s₂) (.block finArgs)
-    fun s₁ s₂ => P7 s₀ s₁ ∧ P7 s₀' s₂ := by
-  refine pstep ?_ (fun _ => w_finArgs hp) (fun _ => w_finArgs hp')
-  rw [show finArgs = .mov .r11 (.mem (at_ .rsp 48)) :: finArgs.tail from rfl]
-  exact rel_base hp hp' pb (fun _ _ h => let ⟨_, _, b₁, _⟩ := h.1; let ⟨_, _, b₂, _⟩ := h.2;
-    ⟨_, _, _, _, b₁, b₂⟩) finArgs_check
-
-theorem fin_rel (inl : Bool) (F : FinFn) : RelCT isa (fun s₁ s₂ => P7 s₀ s₁ ∧ P7 s₀' s₂) (callOr inl F.fn)
-    fun _ _ => True := by
-  refine RelCT.callOrEx inl F fun s₁ s₂ h => ?_
-  obtain ⟨⟨⟨_, _, B₁, -⟩, di₁, si₁, dx₁, cx₁, r8₁, r9₁⟩, ⟨⟨_, _, B₂, -⟩, di₂, si₂, dx₂, cx₂, r8₂, r9₂⟩⟩ := h
-  obtain ⟨p₁, c₁, w₁⟩ := finEntry (inl := inl) hp B₁ di₁ si₁ dx₁ r9₁
-  obtain ⟨p₂, c₂, w₂⟩ := finEntry (inl := inl) hp' B₂ di₂ si₂ dx₂ r9₂
-  refine ⟨_, _, _, _, p₁, p₂, ?_, c₁, w₁, c₂, w₂, by rw [B₁.rsp, B₂.rsp]; exact pb.rsp.symm⟩
-  simp only [finK, finPub, enter_gpr _ _ (by decide : Reg.rdi ≠ .rsp), enter_gpr _ _ (by decide : Reg.rsi ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.rdx ≠ .rsp), enter_gpr _ _ (by decide : Reg.rcx ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.r8 ≠ .rsp), enter_gpr _ _ (by decide : Reg.r9 ≠ .rsp), enter_rsp B₁.rsp,
-    enter_rsp B₂.rsp, di₁, di₂, si₁, si₂, dx₁, dx₂, cx₁, cx₂, r8₁, r8₂, r9₁, r9₂, K, AL, pb.rdi, pb.rsi, pb.r9,
-    pb.st, pb.len, pb.tg, pb.rsp, SP, enter_mxcsr, B₁.mx, B₂.mx, pb.mx, and_self]
 
 end
 
@@ -561,14 +476,6 @@ theorem text_rel (inl : Bool) (A : AadFn) (T : ToFn M) :
 
 end
 
-/-- The streaming path, in two runs. -/
-theorem stream_rel {M : CtxMode} {s₀ s₀' : State} (hp : SG M s₀) (hp' : SG M s₀') (pb : Pub s₀ s₀') (inl : Bool)
-    (I : InitFn) (A : AadFn) (T : ToFn M) (F : FinFn) :
-    RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) (stream I.fn A.fn T.fn F.fn inl) fun _ _ => True := by
-  unfold stream
-  exact RelCT.seq (init_rel hp hp' pb inl I) (RelCT.seq (aadArgs_rel hp hp' pb) (RelCT.seq (aad_rel hp hp' pb inl A)
-    (RelCT.seq (text_rel hp hp' pb inl A T) (RelCT.seq (finArgs_rel hp hp' pb) (fin_rel hp hp' pb inl F)))))
-
 end VG.Proof.AesGcm.X86_64.Gather
 
 end
@@ -598,22 +505,6 @@ open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesGcm.X86_64 VG.Impl.AesGcm.X86_64.S
 open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
 open VG.Proof.ChaCha20Poly1305.X86_64.Gather (Eq2 TT)
 open VG.Proof.AesGcm.X86_64 (rel_block_split)
-
-/-- A comparison of a register with an immediate accesses no memory. -/
-theorem rel_cmpImm {P : State → State → Prop} (d : Reg) (k : Nat) :
-    RelCT isa P (.block [.alu .cmp d (imm k)]) fun _ _ => True := by
-  have h0 : ∀ s s' t, execBlock isa [.alu .cmp d (imm k)] s = some (s', t) → t = [] := by
-    intro s s' t h
-    simp only [execBlock] at h
-    split at h
-    · cases h
-    · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.2]; rfl
-  intro s₁ s₂ t₁ t₂ s₁' s₂' _ e₁ e₂
-  cases e₁ with
-  | block h₁ =>
-    cases e₂ with
-    | block h₂ => exact ⟨by rw [h0 _ _ _ h₁, h0 _ _ _ h₂], trivial⟩
 
 /-- Related runs, from relating each pair of states. -/
 theorem rel_of_eq2 {P : State → State → Prop} {c : Prog isa}
@@ -702,66 +593,6 @@ theorem copySeal_rel (S : SealFn M) (hL : L s₀ < 2 ^ 63) {σ₁ σ₂ : State}
     (B₂.regs m₂' cs₂ rd₂ wr₂ y₂) ⟨di₂, si₂', dx₂', cx₂, r8₂, r9₂', ax₂, r10₂, r11₂''⟩
 
 end
-
-/-- `sealGatherG_ct`, in two runs from states the entry states are but for
-`rax`, `r10`, `r11` and the flags (`Same`). -/
-theorem sealGatherG_rel {M : CtxMode} {q : Nat} {quick fast test short : Prog isa} (go : State → Bool)
-    (hgo : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → go s₀' = go s₀)
-    (hquick : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' →
-      RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) quick fun s₁ s₂ =>
-        (E2 s₀ s₁ ∧ s₁.gpr .r11 = W s₀ ∧ s₁.cf = some (decide (L s₀ < q))) ∧
-        (E2 s₀' s₂ ∧ s₂.gpr .r11 = W s₀' ∧ s₂.cf = some (decide (L s₀' < q))))
-    (hfast : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → L s₀ < q → ∀ {σ₁ σ₂ : State},
-      E2 s₀ σ₁ → σ₁.gpr .r11 = W s₀ → E2 s₀' σ₂ → σ₂.gpr .r11 = W s₀' → RelCT isa (Eq2 σ₁ σ₂) fast TT)
-    (htest : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' →
-      RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) test fun s₁ s₂ =>
-        (E2 s₀ s₁ ∧ s₁.gpr .r11 = W s₀ ∧ s₁.cf = some (go s₀)) ∧
-        (E2 s₀' s₂ ∧ s₂.gpr .r11 = W s₀' ∧ s₂.cf = some (go s₀')))
-    (hshort : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → go s₀ = true → ∀ {σ₁ σ₂ : State},
-      E2 s₀ σ₁ → σ₁.gpr .r11 = W s₀ → E2 s₀' σ₂ → σ₂.gpr .r11 = W s₀' → RelCT isa (Eq2 σ₁ σ₂) short TT)
-    (inl : Bool) (I : InitFn) (A : AadFn) (T : ToFn M) (F : FinFn)
-    {s₀ s₀' : State} (hp : SG M s₀) (hp' : SG M s₀') (pb : Pub s₀ s₀') :
-    RelCT isa (fun a b => Same s₀ a ∧ Same s₀' b) (sealGather quick fast test short I.fn A.fn T.fn F.fn inl)
-      fun _ _ => True := by
-  have eg := hgo hp hp' pb
-  unfold sealGather gatherRest
-  refine RelCT.seq (entry1_rel hp hp' pb) (RelCT.seq (entry2_rel hp hp' pb) (RelCT.seq (hquick hp hp' pb)
-    (RelCT.ite (fun _ _ h => by simp only [eval, h.1.2.2, h.2.2.2, pb.eL]) ?_
-      ((RelCT.seq (htest hp hp' pb)
-        (RelCT.ite (fun _ _ h => by simp only [eval, h.1.2.2, h.2.2.2, eg]) ?_
-          ((stream_rel hp hp' pb inl I A T F).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h))).mono
-        (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h))))
-  · refine rel_of_eq2 fun σ₁ σ₂ ⟨⟨⟨E₁, r₁, c₁⟩, ⟨E₂, r₂, c₂⟩⟩, ev⟩ => ?_
-    have e : L s₀ < q := by simp only [eval, c₁] at ev; simpa using ev
-    exact hfast hp hp' pb e E₁ r₁ E₂ r₂
-  refine rel_of_eq2 fun σ₁ σ₂ ⟨⟨⟨E₁, r₁, c₁⟩, ⟨E₂, r₂, c₂⟩⟩, ev⟩ => ?_
-  have e : go s₀ = true := by simp only [eval, c₁] at ev; simpa using ev
-  exact hshort hp hp' pb e E₁ r₁ E₂ r₂
-
-/-- `vg_aes_gcm_seal_gather`, running `fast` for a text shorter than `q`
-bytes (as `quick` sets `CF`), and otherwise `short` when `test` sets `CF` (to
-`go` of the arguments, which two runs with the same public data agree on), is
-constant time, if `quick`, `fast`, `test` and `short` are. -/
-theorem sealGatherG_ct {M : CtxMode} {q : Nat} {quick fast test short : Prog isa} (go : State → Bool)
-    (hgo : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → go s₀' = go s₀)
-    (hquick : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' →
-      RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) quick fun s₁ s₂ =>
-        (E2 s₀ s₁ ∧ s₁.gpr .r11 = W s₀ ∧ s₁.cf = some (decide (L s₀ < q))) ∧
-        (E2 s₀' s₂ ∧ s₂.gpr .r11 = W s₀' ∧ s₂.cf = some (decide (L s₀' < q))))
-    (hfast : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → L s₀ < q → ∀ {σ₁ σ₂ : State},
-      E2 s₀ σ₁ → σ₁.gpr .r11 = W s₀ → E2 s₀' σ₂ → σ₂.gpr .r11 = W s₀' → RelCT isa (Eq2 σ₁ σ₂) fast TT)
-    (htest : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' →
-      RelCT isa (fun s₁ s₂ => E2 s₀ s₁ ∧ E2 s₀' s₂) test fun s₁ s₂ =>
-        (E2 s₀ s₁ ∧ s₁.gpr .r11 = W s₀ ∧ s₁.cf = some (go s₀)) ∧
-        (E2 s₀' s₂ ∧ s₂.gpr .r11 = W s₀' ∧ s₂.cf = some (go s₀')))
-    (hshort : ∀ {s₀ s₀' : State}, SG M s₀ → SG M s₀' → Pub s₀ s₀' → go s₀ = true → ∀ {σ₁ σ₂ : State},
-      E2 s₀ σ₁ → σ₁.gpr .r11 = W s₀ → E2 s₀' σ₂ → σ₂.gpr .r11 = W s₀' → RelCT isa (Eq2 σ₁ σ₂) short TT)
-    (inl : Bool) (I : InitFn) (A : AadFn) (T : ToFn M) (F : FinFn) :
-    ConstantTime isa (Proof.AesGcm.sealGatherX86_64M M).pre Proof.AesGcm.sealGatherPub
-      (sealGather quick fast test short I.fn A.fn T.fn F.fn inl) :=
-  ct_of_rel (k := Proof.AesGcm.sealGatherX86_64M M) fun _ _ h h' hq =>
-    (sealGatherG_rel go hgo hquick hfast htest hshort inl I A T F (SG.ofM h) (SG.ofM h') (Pub.of hq)).mono
-      (fun _ _ e => by obtain ⟨rfl, rfl⟩ := e; exact ⟨Same.refl _, Same.refl _⟩) fun _ _ e => e
 
 /-- The short path of `copySeal S` below `t` bytes, in two runs. -/
 theorem sealShort_rel {M : CtxMode} (S : SealFn M) {t : Nat} {s₀ s₀' : State} (hp : SG M s₀) (hp' : SG M s₀')

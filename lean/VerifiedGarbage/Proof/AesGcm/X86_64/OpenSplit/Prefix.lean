@@ -1184,20 +1184,6 @@ theorem encryptHash_ok {aliasOK compact : Bool} (hp : BT M s aliasOK compact) (g
     rw [cm, h.hashKey, h.y, h.out] at y
     exact y
 
-theorem encryptPrepared_wp {aligned : Bool} {p : Prog isa} {minimum : Nat} (cut : (minimum = 2 ∨ minimum = 5) ∨ minimum = 16)
-    (hpce : ∀ t, Proof.Gcm.X86_64.Stitch.SPreTo M t minimum → WP isa p t (Proof.Gcm.X86_64.Stitch.EPostTo t))
-    (g : GhashImpl) (v : Proof.Aes.X86_64.Ctr32ToImpl) :
-    WP isa (Impl.AesGcm.X86_64.BlocksToDec.encryptPrepared ⟨v.callee.name, v.callee.code⟩ g.fn p aligned minimum) s (Done s) := by
-  refine WP.seq (WP.mono (entry_ok hp) fun _ ⟨a,b,c,d,e,f,k⟩ => ?_)
-  refine WP.seq (WP.mono (stitchFrom_ok (aligned := aligned) hp cut hpce a b c d e f k) fun _ mid => ?_)
-  refine WP.seq (WP.mono (BlocksTo.tailHead_ok hp mid) fun _ ⟨mid', hz, _⟩ => ?_)
-  refine WP.ite (decide (n s - qf s minimum = 0)) (by simp only [eval, hz]) (fun he => ?_) (fun he => ?_)
-  · exact WP.block_nil (BlocksTo.done_of hp mid' (by simpa using he))
-  · have hq : qf s minimum = 0 := by
-      unfold qf at *; split at he <;> simp_all
-    rw [hq] at mid'
-    exact WP.seq (WP.mono (encryptCtr_ok hp v mid') fun _ h => encryptHash_ok hp g h)
-
 /-- The blocks, from `MidD s 0 0`: hashed at `src`, then decrypted from
 `src` to `dst`. -/
 theorem tailTo_ok (g : GhashImpl) (v : Proof.Aes.X86_64.Ctr32ToImpl) {st : State} (h : MidD s 0 0 st) :
@@ -1526,44 +1512,6 @@ theorem encryptCalls_rel {a b compact : Bool} (hp : BT M s₀ a compact) (hp' : 
   exact RelCT.seq e (gh.mono (fun _ _ h => h.2) fun _ _ h => h)
 
 end
-
-theorem encryptPrepared_ct {M : CtxMode} {aligned : Bool} {piece : Prog isa}
-    {minimum : Nat} (cut : (minimum = 2 ∨ minimum = 5) ∨ minimum = 16)
-    (ok : ∀ t, Proof.Gcm.X86_64.Stitch.SPreTo M t minimum → WP isa piece t (Proof.Gcm.X86_64.Stitch.EPostTo t))
-    (pc : PieceTo piece aligned true minimum)
-    (g : GhashImpl) (v : Proof.Aes.X86_64.Ctr32ToImpl) :
-    ConstantTime isa (Proof.AesGcm.encryptBlocksToX86_64M M).pre Proof.AesGcm.blocksToPub
-      (Impl.AesGcm.X86_64.BlocksToDec.encryptPrepared ⟨v.callee.name, v.callee.code⟩ g.fn piece aligned minimum) := by
-  refine ct_of_rel fun s₀ s₀' h h' hq => ?_
-  have hp := BT.ofM h
-  have hp' := BT.ofM h'
-  have pb := Pub.of hq
-  have ag : ∀ s₁ s₂, ((∀ r ∈ .r11 :: BlocksTo.args, s₁.gpr r = s₂.gpr r) ∧ EntryPost s₀ s₁ ∧ EntryPost s₀' s₂) →
-      ∀ r ∈ [Reg.r10, .r11, .rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp], s₁.gpr r = s₂.gpr r := by
-    intro s₁ s₂ E r hr
-    rcases List.mem_cons.mp hr with rfl | hr
-    · rw [E.2.1.2.1, E.2.2.2.1, pb.dst]
-    · exact E.1 r hr
-  have pieceRel := rel_wp (rel_regs _ [.rsp] false ag pc.ct) (fun _ _ h => h.2)
-    (fun _ h => stitchFrom_ok hp cut ok h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2.1 h.2.2.2.2.2.2)
-    (fun _ h => stitchFrom_ok hp' cut ok h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2.1 h.2.2.2.2.2.2)
-  have a := rel_wp (rel_r11 (l₀ := headB) (l := headB.tail) rfl
-      (P := fun x y => Mid s₀ (qf s₀ minimum) (qf s₀ minimum) x ∧ Mid s₀' (qf s₀' minimum) (qf s₀' minimum) y) [.rsp] [.rsp] (by simp)
-      (fun _ _ h => BlocksTo.mid_rsp pb h.1 h.2) (fun _ _ h => BlocksTo.mid_hS hp hp' pb h.1 h.2) tailHead_check)
-    (fun _ _ h => h) (G₁ := BlocksTo.TH s₀ (qf s₀ minimum)) (G₂ := BlocksTo.TH s₀' (qf s₀' minimum))
-    (fun _ h => WP.mono (BlocksTo.tailHead_ok hp h) fun _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)
-    (fun _ h => WP.mono (BlocksTo.tailHead_ok hp' h) fun _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)
-  refine RelCT.seq (entry_rel hp hp' pb) (RelCT.seq pieceRel (RelCT.seq (a.mono (fun _ _ h => h.2) fun _ _ h => h)
-    (rel_ite_e (fun _ _ h => by rw [h.2.1.2.1, h.2.2.2.1]; simp only [qf, pb.en]; rfl) ?_ ?_)))
-  · exact (rel_taint [] (fun _ _ _ r hr => by cases hr) empty_check).mono (fun _ _ h => h) fun _ _ h => h
-  intro s₁ s₂ t₁ t₂ s₁' s₂' E e₁ e₂
-  obtain ⟨⟨-, ⟨m₁,z₁,_⟩, ⟨m₂,z₂,_⟩⟩, hz⟩ := E
-  have q : qf s₀ minimum = 0 := by
-    rw [hz] at z₁; unfold qf at *; split at z₁ <;> simp_all
-  have q' : qf s₀' minimum = 0 := by simpa only [qf, pb.en] using q
-  rw [q] at m₁
-  rw [q'] at m₂
-  exact encryptCalls_rel hp hp' pb g v _ _ _ _ _ _ ⟨m₁,m₂⟩ e₁ e₂
 
 theorem decryptTo_ct {M : CtxMode} (g : GhashImpl) (v : Proof.Aes.X86_64.Ctr32ToImpl) :
     ConstantTime isa (Proof.AesGcm.decryptBlocksToX86_64M M).pre Proof.AesGcm.blocksToPub

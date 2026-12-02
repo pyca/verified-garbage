@@ -198,9 +198,6 @@ theorem prepare_ok {s₀ : State} (hw : InRegions s₀.wr (s₀.gpr .rdi) 1024)
   · rw [rd, rd₆, rd₅, rd₄, f₃.rd, rd₂, rd₁]
   · rw [wr, wr₆, wr₅, wr₄']
 
-theorem prepare_verified : Verified X86_64.target prepare (Proof.Gcm.preparePowersContract X86_64.abi) :=
-  verified_of prepare (fun _ hw hwrap => prepare_ok hw hwrap) (by decide +kernel) Prepare.prepareZ_ct
-
 /-- `prepare` after setting the count to 48, on the prepared key context. -/
 theorem prepareFlagged_verified :
     Verified X86_64.target (Impl.Gcm.X86_64.Flag.prepareFlagged 48 prepare) (Spec.Gcm.prepareContract X86_64.abi) :=

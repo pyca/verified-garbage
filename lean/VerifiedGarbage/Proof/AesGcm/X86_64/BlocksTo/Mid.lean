@@ -119,9 +119,6 @@ theorem BT.layout {M : CtxMode} {s : State} {aliasOK compact : Bool} (hp : BT M 
   · exact Or.inr hp.r_d
   · exact hp.r_d
 
-theorem BT.buffers {M : CtxMode} {s : State} (hp : BT M s) : BT M s true :=
-  { hp with r_d := hp.layout }
-
 theorem BT.ofM {M : CtxMode} {s : State} (h : Proof.AesGcm.blocksToPreM M s) : BT M s := by
   simp only [Proof.AesGcm.blocksToPreM, Proof.AesGcm.args, Proof.AesGcm.arg, Proof.AesGcm.ret,
     Proof.AesGcm.stk24, Proof.AesGcm.rounds] at h

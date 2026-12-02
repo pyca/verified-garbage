@@ -1922,10 +1922,6 @@ namespace VG.Proof.AesGcm.X86
 
 variable {N : Nat}
 
-/-- The CPU features of the functions calling both (here, not in
-`Callee.lean`, to keep `List.dedup`'s imports out of the proofs). -/
-def GcmImpl.features (v : GcmImpl) : List String := (v.ctr.features ++ v.gh.features).dedup
-
 variable {vg : GcmImpl}
 
 open VG VG.X86 VG.Impl.AesGcm.X86

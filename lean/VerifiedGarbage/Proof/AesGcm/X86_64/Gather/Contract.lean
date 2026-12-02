@@ -52,22 +52,6 @@ def sealGatherScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contrac
       Proof.AesGcm.sealGatherRoundsPost A.ptrBits ctx rounds nonce nonceLen aad aadLen src srcCount dst len tag)
     (writeArgs := true) (stack := stack)
 
-/-- `vg_aes_gcm_seal_gather_precomputed` with `scratch: *mut [u64; 23]`. -/
-def sealGatherPrecomputedScratchSig : Sig where
-  params := [("ctx", .array false .u64 128), ("rounds", .int .usize true),
-    ("nonce", .slice false .u8 "nonce_len"), ("aad", .slice false .u8 "aad_len"),
-    ("src", .slices .u8 "src_count"), ("dst", .slice true .u8 "len"),
-    ("tag", .array true .u8 16), ("scratch", .array true .u64 23)]
-
-/-- `Proof.Gcm.sealGatherPrecomputedContract`, whatever `scratch` is. -/
-def sealGatherPrecomputedScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sealGatherPrecomputedScratchSig.contract A
-    (pre := fun ctx rounds nonce nonceLen aad aadLen src srcCount dst len tag _scratch =>
-      Proof.Gcm.sealGatherPrecomputedPre A.ptrBits ctx rounds nonce nonceLen aad aadLen src srcCount dst len tag)
-    (post := fun ctx rounds nonce nonceLen aad aadLen src srcCount dst len tag _scratch =>
-      Proof.AesGcm.sealGatherRoundsPost A.ptrBits ctx rounds nonce nonceLen aad aadLen src srcCount dst len tag)
-    (writeArgs := true) (stack := stack)
-
 /-- The stack the code uses: the frame of the three arguments of
 `vg_aes_gcm_stream_encrypt_to`, its return address and its 4856 bytes. -/
 abbrev stkG (s : State) : Region := below (s.gpr .rsp) 4888
@@ -121,11 +105,5 @@ def sealGatherPostG (s s' : State) : Prop :=
       (bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat) (gathered 64 s.mem (arg s 0) (arg s 1).toNat)
       (bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat) =
     (bytesAt s'.mem (arg s 2) (arg s 3).toNat, bytesAt s'.mem (arg s 4) 16)
-
-/-- `vg_aes_gcm_seal_gather`, for a key context of kind `M`. -/
-def sealGatherX86_64M (M : CtxMode) : Contract isa where
-  pre := sealGatherPreM M
-  post := sealGatherPostG
-  pub := sealGatherPub
 
 end VG.Proof.AesGcm

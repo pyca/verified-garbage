@@ -250,61 +250,6 @@ omit hp in
 theorem st_sub : ∀ r ∈ [stR s], ∃ t ∈ wR s, r.Sub t := fun r hr => by
   simp only [List.mem_singleton] at hr; subst hr; exact ⟨wkR s, by simp, stR_sub⟩
 
-/-! ## `vg_aes_gcm_stream_init` -/
-
-/-- What the call of `vg_aes_gcm_stream_init` needs. -/
-theorem initEntry {inl : Bool} {ap : BitVec 64} {i : Nat} {st : State} (h : Base s ap i st) (h_di : st.gpr .rdi = K s)
-    (h_si : st.gpr .rsi = Nn s) (h_dx : st.gpr .rdx = s.gpr .rcx) (h_cx : st.gpr .rcx = St s) :
-    initK.pre ((enter inl st).withRegions [⟨K s, 256⟩, nR s] [stR s]) ∧
-      Covers ([⟨K s, 256⟩, nR s] ++ [stR s]) (st.rd ++ st.wr) ∧ Covers [stR s] st.wr := by
-  have wsp := hp.w_sp
-  have wsp' := hp.w_sp'
-  have hw := hp.w_w
-  have kS : Region.Sub ⟨K s, 256⟩ (kR M s) := Region.sub_prefix M.ge
-  have hst : (St s).toNat = (W s).toNat + 104 := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 104) (by decide)]; omega_arith
-  have hsp8 : (SP s - BitVec.ofNat 64 8).toNat = (SP s).toNat - 8 := toNat_sub_ofNat (by omega_arith)
-  have hpre : initK.pre ((enter inl st).withRegions [⟨K s, 256⟩, nR s] [stR s]) := by
-    simp only [initK, initPre, Proof.AesGcm.ret, enter_gpr _ _ (by decide : Reg.rdi ≠ .rsp),
-      enter_gpr _ _ (by decide : Reg.rsi ≠ .rsp), enter_gpr _ _ (by decide : Reg.rdx ≠ .rsp),
-      enter_gpr _ _ (by decide : Reg.rcx ≠ .rsp), enter_rsp h.rsp, h_di, h_si, h_dx, h_cx, State.withRegions_rd,
-      State.withRegions_wr]
-    exact ⟨trivial, trivial, (hp.k_w.sub_left kS).sub_right stR_sub, hp.n_w.sub_right stR_sub,
-      (hp.b_k.sub_left ret_sub).sub_right kS, hp.b_n.sub_left ret_sub, (hp.b_w.sub_left ret_sub).sub_right stR_sub,
-      (hp.b_k.sub_left (stk_sub' (by decide))).sub_right kS, hp.b_n.sub_left (stk_sub' (by decide)),
-      (hp.b_w.sub_left (stk_sub' (by decide))).sub_right stR_sub,
-      by have := hp.w_k; have := M.ge; omega_arith, hp.w_n, by rw [hst]; omega_arith, by rw [hsp8]; omega_arith, by rw [hsp8]; omega_arith⟩
-  have hc : Covers ([⟨K s, 256⟩, nR s] ++ [stR s]) (st.rd ++ st.wr) := by
-    rw [h.rd, h.wr, hp.rd, hp.wr]
-    exact covers_cons' (StreamTo.covers_prefix (L := M.len) (by simp) M.ge) (covers_cons' (covers_of_mem (by simp))
-      (covers_cons' (StreamTo.covers_off (k := 184) (d := 104) (m := 80) (by simp) (by decide) (by decide)) covers_nil'))
-  have hw' : Covers [stR s] st.wr := by
-    rw [h.wr, hp.wr]
-    exact covers_cons' (StreamTo.covers_off (k := 184) (d := 104) (m := 80) (by simp) (by decide) (by decide)) covers_nil'
-  exact ⟨hpre, hc, hw'⟩
-
-/-- The call of `vg_aes_gcm_stream_init(ctx, nonce, nonce_len, state)` on the
-state in `work`. -/
-theorem initCall_ok (inl : Bool) (F : InitFn) {st : State} (h : Base s (AL s) 0 st) (h_di : st.gpr .rdi = K s)
-    (h_si : st.gpr .rsi = Nn s) (h_dx : st.gpr .rdx = s.gpr .rcx) (h_cx : st.gpr .rcx = St s) :
-    WP isa (Impl.AesGcm.X86_64.SealGather.callOr inl F.fn) st (Mid s (AL s) 0 []) := by
-  obtain ⟨hpre, hc, hw'⟩ := initEntry (inl := inl) hp h h_di h_si h_dx h_cx
-  refine WP.mono_mx (callOr_mx inl F) (callOr0_ok inl F (by decide) h.rsp (by have := hp.w_sp; omega_arith) hpre hc hw') fun st' ⟨hcs, hrd, hwr, hf, s₂, hm, hpost⟩ hmx' => ?_
-  have fU := enter_frame (inl := inl) h.rsp (by have := hp.w_sp; omega_arith) h.frame [⟨K s, 256⟩, nR s] [stR s]
-  rw [State.withRegions_mem] at fU
-  simp only [initK, Proof.AesGcm.streamInitX86_64, State.withRegions_mem,
-    enter_gpr _ _ (by decide : Reg.rdi ≠ .rsp), enter_gpr _ _ (by decide : Reg.rsi ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.rdx ≠ .rsp), enter_gpr _ _ (by decide : Reg.rcx ≠ .rsp), h_di, h_si, h_dx, h_cx,
-    hk_eq hp fU] at hpost
-  rw [show (s.gpr .rcx).toNat = NL s from rfl, iv_eq hp fU] at hpost
-  have hB := h.after hp hcs hrd hwr hmx' hf st_sub fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact kpR_stR
-  refine ⟨hB, Nat.zero_le _, ?_, ?_⟩
-  · rw [ct_zero]
-    exact streamRepr_frame hm (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hp.b_w.symm.sub_left stR_sub) (hpost _)
-  · rw [gl_zero, ct_zero]; rfl
-
 /-! ## `vg_aes_gcm_stream_aad` -/
 
 /-- What the call of `vg_aes_gcm_stream_aad` needs. -/
@@ -382,84 +327,6 @@ theorem aadCall_ok (inl : Bool) (F : AadFn) {ap : BitVec 64} {A : List Byte} {D 
     exact streamRepr_frame hm (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hp.b_w.symm.sub_left stR_sub) sr₁,
     by rw [gl_zero, ct_zero]; rfl⟩
-
-/-! ## `vg_aes_gcm_stream_finish` -/
-
-/-- What the call of `vg_aes_gcm_stream_finish` needs. -/
-theorem finEntry {inl : Bool} {ap : BitVec 64} {i : Nat} {st : State} (h : Base s ap i st)
-    (h_di : st.gpr .rdi = K s) (h_si : st.gpr .rsi = s.gpr .rsi) (h_dx : st.gpr .rdx = St s)
-    (h_9 : st.gpr .r9 = Tg s) :
-    finK.pre ((enter inl st).withRegions [⟨K s, 256⟩] [stR s, tgR s]) ∧
-      Covers ([⟨K s, 256⟩] ++ [stR s, tgR s]) (st.rd ++ st.wr) ∧ Covers [stR s, tgR s] st.wr := by
-  have wsp := hp.w_sp
-  have wsp' := hp.w_sp'
-  have hw := hp.w_w
-  have kS : Region.Sub ⟨K s, 256⟩ (kR M s) := Region.sub_prefix M.ge
-  have hst : (St s).toNat = (W s).toNat + 104 := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 104) (by decide)]; omega_arith
-  have hsp8 : (SP s - BitVec.ofNat 64 8).toNat = (SP s).toNat - 8 := toNat_sub_ofNat (by omega_arith)
-  have hpre : finK.pre ((enter inl st).withRegions [⟨K s, 256⟩] [stR s, tgR s]) := by
-    simp only [finK, finPre, Proof.AesGcm.ret, Proof.AesGcm.rounds, enter_gpr _ _ (by decide : Reg.rdi ≠ .rsp),
-      enter_gpr _ _ (by decide : Reg.rsi ≠ .rsp), enter_gpr _ _ (by decide : Reg.rdx ≠ .rsp),
-      enter_gpr _ _ (by decide : Reg.r9 ≠ .rsp), enter_rsp h.rsp, h_di, h_si, h_dx, h_9,
-      State.withRegions_rd, State.withRegions_wr]
-    exact ⟨trivial, trivial, (hp.k_w.sub_left kS).sub_right stR_sub, hp.k_t.sub_left kS,
-      hp.t_w.symm.sub_left stR_sub,
-      (hp.b_k.sub_left ret_sub).sub_right kS, (hp.b_w.sub_left ret_sub).sub_right stR_sub, hp.b_t.sub_left ret_sub,
-      (hp.b_k.sub_left (stk_sub' (by decide))).sub_right kS, (hp.b_w.sub_left (stk_sub' (by decide))).sub_right stR_sub,
-      hp.b_t.sub_left (stk_sub' (by decide)),
-      by have := hp.w_k; have := M.ge; omega_arith, by rw [hst]; omega_arith, hp.w_t, by rw [hsp8]; omega_arith, by rw [hsp8]; omega_arith,
-      hp.rounds⟩
-  have cSt : Covers [stR s] (s.rd ++ s.wr) := by
-    rw [hp.wr]
-    exact covers_left (covers_cons' (StreamTo.covers_off (k := 184) (d := 104) (m := 80) (by simp) (by decide)
-      (by decide)) covers_nil')
-  have hw' : Covers [stR s, tgR s] st.wr := by
-    rw [h.wr, hp.wr]
-    exact covers_cons' (StreamTo.covers_off (k := 184) (d := 104) (m := 80) (by simp) (by decide) (by decide))
-      (covers_cons' (covers_of_mem (by simp)) covers_nil')
-  have hc : Covers ([⟨K s, 256⟩] ++ [stR s, tgR s]) (st.rd ++ st.wr) := by
-    refine covers_cons' ?_ (covers_left hw')
-    rw [h.rd, h.wr, hp.rd]; exact covers_left' (StreamTo.covers_prefix (L := M.len) (by simp) M.ge)
-  exact ⟨hpre, hc, hw'⟩
-
-/-- The call of `vg_aes_gcm_stream_finish(ctx, rounds, state, aad_len,
-text_len, tag)` on the state in `work`, representing the message with the
-additional data and the ciphertext `C`. -/
-theorem finCall_ok (inl : Bool) (F : FinFn) {ap : BitVec 64} {i : Nat} {C : List Byte} {st : State} (h : Base s ap i st)
-    (hsr : StreamRepr st.mem (St s) (ciph s) (hk s) (iv s) (ad s) C) (hC : C.length = L s)
-    (h_di : st.gpr .rdi = K s) (h_si : st.gpr .rsi = s.gpr .rsi) (h_dx : st.gpr .rdx = St s)
-    (h_cx : st.gpr .rcx = AL s) (h_8 : st.gpr .r8 = stackArg s 3) (h_9 : st.gpr .r9 = Tg s) :
-    WP isa (Impl.AesGcm.X86_64.SealGather.callOr inl F.fn) st fun st' => Base s ap i st' ∧
-      Frame [stR s, tgR s, tR s] st.mem st'.mem ∧
-      bytesAt st'.mem (Tg s) 16 = fullTag (ciph s) (hk s) (iv s) (ad s) C := by
-  obtain ⟨hpre, hc, hw'⟩ := finEntry (inl := inl) hp h h_di h_si h_dx h_9
-  refine WP.mono_mx (callOr_mx inl F) (callOr0_ok inl F (by decide) h.rsp (by have := hp.w_sp; omega_arith) hpre hc hw') fun st' ⟨hcs, hrd, hwr, hf, s₂, hm, hpost⟩ hmx' => ?_
-  have fU := enter_frame (inl := inl) h.rsp (by have := hp.w_sp; omega_arith) h.frame [⟨K s, 256⟩] [stR s, tgR s]
-  have fK := enter_keep (inl := inl) h.rsp (by have := hp.w_sp; omega_arith) [⟨K s, 256⟩] [stR s, tgR s]
-  rw [State.withRegions_mem] at fU fK
-  simp only [finK, Proof.AesGcm.streamFinishX86_64, State.withRegions_mem,
-    enter_gpr _ _ (by decide : Reg.rdi ≠ .rsp), enter_gpr _ _ (by decide : Reg.rsi ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.rdx ≠ .rsp), enter_gpr _ _ (by decide : Reg.rcx ≠ .rsp),
-    enter_gpr _ _ (by decide : Reg.r8 ≠ .rsp), enter_gpr _ _ (by decide : Reg.r9 ≠ .rsp), h_di, h_si, h_dx, h_cx,
-    h_8, h_9, ciph_eq hp fU, hk_eq hp fU] at hpost
-  have sr₀ : StreamRepr (enter inl st).mem (St s) (ciph s) (hk s) (iv s) (ad s) C :=
-    streamRepr_frame fK (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hp.b_w.symm.sub_left stR_sub) hsr
-  have hB := h.after hp hcs hrd hwr hmx' hf (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact ⟨wkR s, by simp, stR_sub⟩
-      · exact ⟨tgR s, by simp, fun _ h => h⟩)
-    fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact kpR_stR
-      · exact hp.t_w.symm.sub_left kpR_sub
-  refine ⟨hB, hf, ?_⟩
-  rw [bytesAt_frame hm (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hp.b_t.symm)
-    (by decide)]
-  exact hpost (iv s) (ad s) C sr₀ (by rw [Cmac.bytesAt_length, ofNat_toNat]) (by rw [hC])
 
 end
 
@@ -802,28 +669,6 @@ section
 variable {M : CtxMode} {s : State} (hp : SG M s)
 include hp
 
-/-- The arguments of `vg_aes_gcm_stream_aad(ctx, state, 0, aad, aad_len)`. -/
-theorem aadArgs_ok {ap : BitVec 64} {i : Nat} {st : State} (h : Base s ap i st) :
-    WP isa (.block aadArgs) st fun st' =>
-      st'.gpr .rdi = K s ∧ st'.gpr .rsi = St s ∧ st'.gpr .rdx = BitVec.ofNat 64 0 ∧ st'.gpr .rcx = Ad s ∧
-      st'.gpr .r8 = AL s ∧ (∀ r ∈ calleeSaved, st'.gpr r = st.gpr r) ∧ st'.mem = st.mem ∧
-      st'.rd = st.rd ∧ st'.wr = st.wr := by
-  obtain ⟨a₅, e₅⟩ := h.w hp
-  have r₀ := h.slot hp (d := 0) (by decide)
-  have r₂ := h.slot hp (d := 16) (by decide)
-  have r₃ := h.slot hp (d := 24) (by decide)
-  have hz : BitVec.setWidth 64 (BitVec.ofNat 32 0) = BitVec.ofNat 64 0 := by decide
-  have i104 := imm_eq (n := 104) (by decide)
-  apply WP.of_runBlock
-  refine ⟨_, by
-    simp only [aadArgs, gCtx, gState, gAad, gAlen, imm]
-    xrun [a₅, e₅, r₀, r₂, r₃, h.kept.ctx, h.kept.aad, h.kept.alen, hz, i104], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals try (simp [gpr_setReg, gpr_arithFlags]; done)
-  · intro r hr
-    simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_arithFlags]
-  all_goals simp [mem_arithFlags, mem_setReg, rd_arithFlags, rd_setReg, wr_arithFlags, wr_setReg]
-
 /-- The length of the text, `ZF` if 0. -/
 theorem textLen_ok {ap : BitVec 64} {i : Nat} {st : State} (h : Base s ap i st) :
     WP isa (.block textLen) st fun st' =>
@@ -1018,31 +863,6 @@ theorem sliceNext_ok {ap : BitVec 64} {i : Nat} (hi : i < Cnt s) {st : State} (h
       fun d h₂ => Offset.contains_base _ h₂ (by omega_using [h₂])
     exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 72 (by decide))).writeW
       (List.mem_singleton_self _) _ (c 56 (by decide))).writeW (List.mem_singleton_self _) _ (c 64 (by decide))
-  · intro r hr
-    simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_arithFlags]
-  all_goals simp [mem_arithFlags, mem_setReg, rd_arithFlags, rd_setReg, wr_arithFlags, wr_setReg]
-
-/-- The arguments of `vg_aes_gcm_stream_finish(ctx, rounds, state, aad_len,
-len, tag)`. -/
-theorem finArgs_ok {ap : BitVec 64} {i : Nat} {st : State} (h : Base s ap i st) :
-    WP isa (.block finArgs) st fun st' =>
-      st'.gpr .rdi = K s ∧ st'.gpr .rsi = s.gpr .rsi ∧ st'.gpr .rdx = St s ∧ st'.gpr .rcx = AL s ∧
-      st'.gpr .r8 = stackArg s 3 ∧ st'.gpr .r9 = Tg s ∧
-      (∀ r ∈ calleeSaved, st'.gpr r = st.gpr r) ∧ st'.mem = st.mem ∧ st'.rd = st.rd ∧ st'.wr = st.wr := by
-  obtain ⟨a₅, e₅⟩ := h.w hp
-  have r₀ := h.slot hp (d := 0) (by decide)
-  have r₁ := h.slot hp (d := 8) (by decide)
-  have r₃ := h.slot hp (d := 24) (by decide)
-  have r₅ := h.slot hp (d := 40) (by decide)
-  have r₆ := h.slot hp (d := 48) (by decide)
-  have i104 := imm_eq (n := 104) (by decide)
-  apply WP.of_runBlock
-  refine ⟨_, by
-    simp only [finArgs, gCtx, gRounds, gState, gAlen, gLen, gTag, imm]
-    xrun [a₅, e₅, r₀, r₁, r₃, r₅, r₆, h.kept.ctx, h.kept.rounds, h.kept.alen, h.kept.len, h.kept.tag, i104],
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals try (simp [gpr_setReg, gpr_arithFlags]; done)
   · intro r hr
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_arithFlags]
@@ -1571,26 +1391,9 @@ open VG.Proof.Gcm (padA)
 
 /-! ## What holds between the pieces -/
 
-/-- After the first entry block. -/
-def E1 (s : State) (s₁ : State) : Prop :=
-  (s₁.gpr .r11 = W s ∧ (∀ r, r ≠ .r11 → r ≠ .rax → r ≠ .r10 → s₁.gpr r = s.gpr r) ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 0) 64 = K s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 8) 64 = s.gpr .rsi ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 16) 64 = Ad s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 24) 64 = AL s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 56) 64 = Src s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 64) 64 = stackArg s 1 ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 80) 64 = AL s ∧
-    Frame [kpR s] s.mem s₁.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr) ∧ s₁.mxcsr = s.mxcsr
-
 /-- Before the call of `vg_aes_gcm_stream_init`. -/
 def E2 (s : State) (st : State) : Prop :=
   Base s (AL s) 0 st ∧ st.gpr .rdi = K s ∧ st.gpr .rsi = Nn s ∧ st.gpr .rdx = s.gpr .rcx ∧ st.gpr .rcx = St s
-
-/-- Before the call of `vg_aes_gcm_stream_aad` on the additional data. -/
-def P4 (s : State) (st : State) : Prop :=
-  Mid s (AL s) 0 [] st ∧ st.gpr .rdi = K s ∧ st.gpr .rsi = St s ∧ st.gpr .rdx = BitVec.ofNat 64 0 ∧
-    st.gpr .rcx = Ad s ∧ st.gpr .r8 = AL s
 
 /-- After the length of the text. -/
 def T1 (s : State) (st : State) : Prop :=
@@ -1630,11 +1433,6 @@ def Fin (s : State) (st : State) : Prop :=
   ∃ ap i, Base s ap i st ∧ StreamRepr st.mem (St s) (ciph s) (hk s) (iv s) (ad s) (ct s (Cnt s)) ∧
     bytesAt st.mem (Dst s) (L s) = ct s (Cnt s)
 
-/-- `Fin`, with the arguments of `vg_aes_gcm_stream_finish`. -/
-def P7 (s : State) (st : State) : Prop :=
-  Fin s st ∧ st.gpr .rdi = K s ∧ st.gpr .rsi = s.gpr .rsi ∧ st.gpr .rdx = St s ∧ st.gpr .rcx = AL s ∧
-    st.gpr .r8 = stackArg s 3 ∧ st.gpr .r9 = Tg s
-
 theorem length_ad (s : State) : (ad s).length = (AL s).toNat := Cmac.bytesAt_length _ _ _
 
 theorem al_eq (s : State) : AL s = BitVec.ofNat 64 (ad s).length := by rw [length_ad, ofNat_toNat]
@@ -1652,28 +1450,6 @@ variable {M : CtxMode} {s : State} (hp : SG M s)
 include hp
 
 /-! ## The pieces -/
-
-theorem w_entry2 {st : State} (h : E1 s st) : WP isa (.block entry2) st (E2 s) := by
-  obtain ⟨⟨h11, hg, c₀, c₁, c₂, c₃, c₇, c₈, c₁₀, f₁, rd₁, wr₁⟩, mx₁⟩ := h
-  exact WP.mono_mx (by decide) (entry2_ok hp h11 hg c₀ c₁ c₂ c₃ c₇ c₈ c₁₀ f₁ rd₁ wr₁)
-    fun _ ⟨k, f₂, di, si, dx, cx, _, sp, cs, rd₂, wr₂⟩ mx₂ =>
-      ⟨⟨sp, cs, rd₂, wr₂, k, frame_kpR f₂, mx₂.trans mx₁⟩, di, si, dx, cx⟩
-
-theorem w_init (inl : Bool) (I : InitFn) {st : State} (h : E2 s st) :
-    WP isa (callOr inl I.fn) st (Mid s (AL s) 0 []) :=
-  initCall_ok hp inl I h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2
-
-theorem w_aadArgs {st : State} (h : Mid s (AL s) 0 [] st) : WP isa (.block aadArgs) st (P4 s) :=
-  WP.mono_mx (by decide) (aadArgs_ok hp h.toBase) fun _ ⟨di, si, dx, cx, r8, cs, m, rd, wr⟩ mxw =>
-    ⟨h.regs m cs rd wr mxw, di, si, dx, cx, r8⟩
-
-theorem w_aad (inl : Bool) (A : AadFn) {st : State} (h : P4 s st) :
-    WP isa (callOr inl A.fn) st (Mid s (AL s) 0 (ad s)) := by
-  obtain ⟨M₄, di, si, dx, cx, r8⟩ := h
-  refine WP.mono (aadCall_ok hp inl A M₄ (hp.a_w.symm.sub_left stR_sub) hp.b_a
-    (covers_of_mem (by rw [hp.rd]; simp)) hp.w_ad (AL s).isLt di si dx cx (by rw [r8, ofNat_toNat]))
-    fun _ M₅ => ?_
-  rwa [List.nil_append, ad_eq hp M₄.frame] at M₅
 
 theorem w_textLen {st : State} (h : Mid s (AL s) 0 (ad s) st) : WP isa (.block textLen) st (T1 s) :=
   WP.mono_mx (by decide) (textLen_ok hp h.toBase) fun _ ⟨r11, z, cs, m, rd, wr⟩ mxw => ⟨h.regs m cs rd wr mxw, r11, z⟩
@@ -1777,31 +1553,6 @@ theorem w_sliceNext {ap : BitVec 64} {A : List Byte} {i : Nat} (hi : i < Cnt s) 
   exact bytesAt_frame f₃ (one_kpR ((hp.d_w.symm.sub_left kpR_sub).sub_right
     (Region.sub_prefix (gl_succ s i ▸ gsl)))) (by rw [gl_succ]; omega_using [hL, gsl])
 
-/-- Slice `i`, from `Mid s ap i`: `Mid s ap (i + 1)`, and `ZF` if it was the last. -/
-theorem slice_ok (T : ToFn M) {ap : BitVec 64} {A : List Byte} (hap : ap = BitVec.ofNat 64 A.length)
-    {i : Nat} (hi : i < Cnt s) {st : State} (h : Mid s ap i A st) :
-    WP isa (.seq (.block sliceArgs) (.seq (.frame (.push [.rax, .r10, .rax]) (.call T.fn.name T.fn.code)
-      (.pop .rax 3)) (.block sliceNext))) st fun st' =>
-      Mid s ap (i + 1) A st' ∧ st'.zf = some (decide (Cnt s - (i + 1) = 0)) :=
-  WP.seq (WP.mono (w_sliceArgs hp hi h) fun _ h₁ => WP.seq (WP.mono (w_sliceCall hp T hap hi h₁)
-    fun _ h₂ => w_sliceNext hp hi h₂))
-
-/-- The slices, from `Mid s ap 0`: `Mid s ap (Cnt s)`. -/
-theorem slices_ok (T : ToFn M) {ap : BitVec 64} {A : List Byte} (hap : ap = BitVec.ofNat 64 A.length) {st : State}
-    (h : Mid s ap 0 A st) : WP isa (slices T.fn) st (Mid s ap (Cnt s) A) := by
-  unfold slices
-  refine WP.seq (WP.mono (w_leftTest hp h) fun s₁ ⟨M₁, z⟩ => ?_)
-  refine WP.ite (decide (Cnt s - 0 = 0)) (by simp only [eval, z]) (fun e => ?_) (fun e => ?_)
-  · have hC : Cnt s = 0 := by simpa using e
-    exact WP.block_nil (hC ▸ M₁)
-  obtain hC : 0 < Cnt s := by simp at e; omega_using [e]
-  refine WP.loop (fun n st => ∃ i, i < Cnt s ∧ n = Cnt s - i ∧ Mid s ap i A st)
-    (fun n st ⟨i, hi, hn, hM⟩ => WP.mono (slice_ok hp T hap hi hM) fun st' ⟨hM', z'⟩ => ?_) (Cnt s) s₁
-    ⟨0, hC, rfl, M₁⟩
-  by_cases e' : Cnt s - (i + 1) = 0
-  · exact .inl ⟨by simp [eval, z', e'], (show i + 1 = Cnt s by omega_using [hi, e']) ▸ hM'⟩
-  · exact .inr ⟨by simp [eval, z', e'], Cnt s - (i + 1), by omega_using [hi, hn], i + 1, by omega_using [e'], rfl, hM'⟩
-
 /-- The encryption of all the slices, with no text. -/
 theorem ct_cnt_nil (hL : L s = 0) : ct s (Cnt s) = [] :=
   List.eq_nil_of_length_eq_zero (by rw [length_ct, hp.glen, hL])
@@ -1816,73 +1567,6 @@ theorem fin_none {st : State} (h : T1 s st) (hL : L s = 0) : Fin s st := by
 theorem fin_slices {st : State} (h : Mid s (apP s) (Cnt s) (padA (ad s)) st) (hL : L s ≠ 0) : Fin s st :=
   ⟨_, _, h.toBase, Proof.Gcm.streamRepr_padded (fun hc => hL (by
     rw [← hp.glen, ← length_ct, hc]; rfl)) h.sr, by rw [← hp.glen]; exact h.out⟩
-
-/-- The text: none, or the additional data padded to a whole block, then the
-slices. -/
-theorem text_ok (inl : Bool) (A : AadFn) (T : ToFn M) {st : State} (h : Mid s (AL s) 0 (ad s) st) :
-    WP isa (text A.fn T.fn inl) st (Fin s) := by
-  unfold text
-  refine WP.seq (WP.mono (w_textLen hp h) fun s₁ h₁ => ?_)
-  refine WP.ite (decide (L s = 0)) (by simp only [eval, h₁.2.2]) (fun e => ?_) (fun e => ?_)
-  · exact WP.block_nil (fin_none hp h₁ (by simpa using e))
-  obtain hL : L s ≠ 0 := by simpa using e
-  refine WP.seq (WP.mono (w_padLen hp h₁) fun s₂ h₂ => ?_)
-  refine WP.seq (WP.mono (Q := Mid s (apP s) 0 (padA (ad s))) ?_ fun s₃ M₃ =>
-    WP.mono (slices_ok hp T rfl M₃) fun _ M₄ => fin_slices hp M₄ hL)
-  refine WP.ite (decide ((AL s).toNat % 16 = 0)) (by simp only [eval, h₂.2.2.2.2]) (fun e₂ => ?_) (fun e₂ => ?_)
-  · exact WP.block_nil (pad_none h₂ (by simpa using e₂))
-  obtain hr : (AL s).toNat % 16 ≠ 0 := by simpa using e₂
-  exact WP.seq (WP.mono (w_padArgs hp h₂) fun _ h₃ => w_padCall hp inl A h₃ hr)
-
-theorem w_finArgs {st : State} (h : Fin s st) : WP isa (.block finArgs) st (P7 s) := by
-  obtain ⟨ap, i, B, sr, out⟩ := h
-  exact WP.mono_mx (by decide) (finArgs_ok hp B) fun _ ⟨di, si, dx, cx, r8, r9, cs, m, rd, wr⟩ mxw =>
-    ⟨⟨ap, i, B.regs m cs rd wr mxw, m ▸ sr, m ▸ out⟩, di, si, dx, cx, r8, r9⟩
-
-theorem w_fin (inl : Bool) (F : FinFn) {st : State} (h : P7 s st) : WP isa (callOr inl F.fn) st (Done s) := by
-  obtain ⟨⟨ap, i, B₇, sr₆, out₆⟩, di, si, dx, cx, r8, r9⟩ := h
-  obtain hC : (ct s (Cnt s)).length = L s := by rw [length_ct, hp.glen]
-  refine WP.mono (finCall_ok hp inl F B₇ sr₆ hC di si dx cx r8 r9) fun s₈ ⟨B₈, f₈, tag⟩ => ?_
-  obtain hL : L s < 2 ^ 64 := (stackArg s 3).isLt
-  obtain hdst : bytesAt s₈.mem (Dst s) (L s) = ct s (Cnt s) := by
-    rw [← out₆]
-    refine bytesAt_frame f₈ (fun r hr => ?_) (Nat.le_of_lt hL)
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    · exact hp.d_w.sub_right stR_sub
-    · exact hp.d_t
-    · exact hp.b_d.symm
-  refine ⟨⟨B₈.saved, B₈.frame.readW (Region.contains_self _ _) (ret_disj hp) (by decide)⟩, ?_⟩
-  show Spec.Gcm.encryptWith (ciph s) (hk s) 16 (iv s) (pt s (Cnt s)) (ad s) =
-    (bytesAt s₈.mem (Dst s) (L s), bytesAt s₈.mem (Tg s) 16)
-  rw [Proof.Gcm.encryptWith_eq, hdst, tag]
-
-/-- The streaming path, from the call of `vg_aes_gcm_stream_init` on. -/
-theorem stream_wp (inl : Bool) (I : InitFn) (A : AadFn) (T : ToFn M) (F : FinFn) {st : State} (h₂ : E2 s st) :
-    WP isa (stream I.fn A.fn T.fn F.fn inl) st (Done s) := by
-  unfold stream
-  exact WP.seq (WP.mono (w_init hp inl I h₂) fun _ h₃ => WP.seq (WP.mono (w_aadArgs hp h₃) fun _ h₄ =>
-    WP.seq (WP.mono (w_aad hp inl A h₄) fun _ h₅ => WP.seq (WP.mono (text_ok hp inl A T h₅) fun _ h₆ =>
-      WP.seq (WP.mono (w_finArgs hp h₆) fun _ h₇ => w_fin hp inl F h₇)))))
-
-/-- `vg_aes_gcm_seal_gather`: `fast` for a text shorter than `q` bytes (as
-`quick` sets `CF`), and otherwise `short` when
-`test` sets `CF` (to `go`), and otherwise `I`, `A`, `T` and `F`. -/
-theorem sealGatherG_wp {q : Nat} {quick fast test short : Prog isa} {go : Bool}
-    (hquick : ∀ st, E2 s st → WP isa quick st fun st' =>
-      E2 s st' ∧ st'.gpr .r11 = W s ∧ st'.cf = some (decide (L s < q)))
-    (hfast : L s < q → ∀ st, E2 s st → st.gpr .r11 = W s → WP isa fast st (Done s))
-    (htest : ∀ st, E2 s st → WP isa test st fun st' => E2 s st' ∧ st'.gpr .r11 = W s ∧ st'.cf = some go)
-    (hshort : go = true → ∀ st, E2 s st → st.gpr .r11 = W s → WP isa short st (Done s))
-    (inl : Bool) (I : InitFn) (A : AadFn) (T : ToFn M) (F : FinFn) {st : State} (hs : Same s st) :
-    WP isa (sealGather quick fast test short I.fn A.fn T.fn F.fn inl) st (Done s) := by
-  unfold sealGather gatherRest
-  refine WP.seq (WP.mono_mx (by decide) (entry1_ok hp hs) fun _ h₁ hm =>
-    WP.seq (WP.mono (w_entry2 hp ⟨h₁, hm.trans hs.mx⟩) fun _ h₂ =>
-    WP.seq (WP.mono (hquick _ h₂) fun σ ⟨E₀, r₀, c₀⟩ => ?_)))
-  refine WP.ite (decide (L s < q)) (by simp only [eval, c₀]) (fun e => hfast (by simpa using e) σ E₀ r₀)
-    (fun _ => WP.seq (WP.mono (htest _ E₀) fun st ⟨E, r11, cf⟩ => ?_))
-  exact WP.ite go (by simp only [eval, cf]) (fun e => hshort e st E r11) (fun _ => stream_wp hp inl I A T F E)
 
 end
 

@@ -655,21 +655,4 @@ theorem sealCall_ok {s : State} (hp : SealToPre s) (gh : Gh8Ok) :
     simp only [List.mem_append, not_or] at hr
     exact (h.gpr r hr.1).trans (s.callEntry_gpr hr.2)
 
-/-- The existing in-place seal initializes the source cursor and then uses the same callee. -/
-theorem sealInPlace_ok {s : State} (hp : KPre s) (gh : Gh8Ok) :
-    WP isa sealInPlace s (fun t => EPost s t (kRegsT true ++ linkRegs)) := by
-  let u := s.write .x .x15 (dp s)
-  have ru : runBlock isa [.addImm .x .x15 .x23 0] s = some u := by
-    rw [runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_nil]
-    simp [u, dp, State.read, Size.bits]
-  have pk : KPre u := ⟨hp.rounds, hp.nb1, hp.k_in, hp.y_in, hp.c_in, hp.d_in, hp.t_in, hp.d_k, hp.d_y,
-    hp.d_c, hp.d_t, hp.y_c, hp.wrap_d, hp.wrap_k, hp.wrap_t, hp.wrap_s, hp.tbl⟩
-  have pu : SealToPre u := ⟨pk, Proof.Aes.AArch64.Aese.inRegions_wr (s := s) hp.d_in, Or.inl rfl, hp.wrap_d⟩
-  refine WP.seq (WP.of_runBlock ⟨u, ru, WP.mono (sealCall_ok pu gh) fun t z => ?_⟩)
-  refine ⟨z.data, z.ctr, z.y, z.frame, ?_, z.sp, z.rd, z.wr⟩
-  intro r h
-  have h' : r ∉ kRegsT true ∧ r ∉ linkRegs := by simpa only [List.mem_append, not_or] using h
-  have h15 : r ≠ .x15 := fun e => h'.1 (e ▸ List.mem_cons_self)
-  exact (z.gpr r h).trans (gpr_write_of_ne _ _ _ h15)
-
 end VG.Proof.Gcm.AArch64.Stitch

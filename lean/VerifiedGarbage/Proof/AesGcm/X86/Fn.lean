@@ -115,10 +115,6 @@ theorem KeepEnv.argIn {W SP : BitVec 32} {n : Nat} {s : State} (h : KeepEnv N W 
     InRegions (s.rd ++ s.wr) (argA SP i) 4 :=
   h.rA _ _ ⟨_, List.mem_singleton_self _, argA_contains hi h.fa⟩
 
-theorem KeepEnv.argW {W SP : BitVec 32} {n : Nat} {s : State} (h : KeepEnv N W SP n s) {i : Nat} (hi : i < n)
-    {o : Nat} (ho : o + 4 ≤ 768) : (⟨argA SP i, 4⟩ : Region).Disjoint ⟨w64 W + BitVec.ofNat 64 o, 4⟩ :=
-  (h.aw.sub_left (argA_sub hi h.fa)).sub_right (Lay.wSub ho h.big)
-
 /-- Read a single ABI word into a workspace slot. The input may be above a private frame. -/
 theorem keep_readable {W SP : BitVec 32} {s : State} {i o : Nat}
     (esp : s.gpr .esp = SP) (ebp : s.gpr .ebp = W) (fw : W.toNat + N ≤ 2^32)
@@ -133,14 +129,6 @@ theorem keep_readable {W SP : BitVec 32} {s : State} {i o : Nat}
   · mems []
   · intro r hr; simp only [gpr_setMem, gpr_setReg_of_ne _ _ hr]
   all_goals rfl
-
-/-- `keep i o`. -/
-theorem keep_ok {W SP : BitVec 32} {n : Nat} {s : State} (h : KeepEnv N W SP n s) {i o : Nat} (hi : i < n)
-    (ho : o + 4 ≤ 768) :
-    ∃ s', runBlock isa (keep i o) s = some s' ∧
-      s'.mem = s.mem.writeW (w64 W + BitVec.ofNat 64 o) (s.mem.readW (argA SP i) 32) ∧
-      (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
-  keep_readable h.esp h.ebp h.fw h.wW (h.argIn hi) (Nat.le_trans ho h.big)
 
 /-- The slot of `p`'s copy. -/
 abbrev keepR (W : BitVec 32) (p : Nat × Nat) : Region := ⟨w64 W + BitVec.ofNat 64 p.2, 4⟩

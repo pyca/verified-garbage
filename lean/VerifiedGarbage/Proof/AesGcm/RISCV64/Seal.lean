@@ -436,21 +436,6 @@ theorem oneTagAbsorb_ok_with {invoke : Prog isa} {H : Block} {a : List Byte} {D 
   exact k s₄ fl.env fl.hH hw (rd₄.trans (k₃.rd.trans (rd₂.trans k₁.rd)))
     (wr₄.trans (k₃.wr.trans (wr₂.trans k₁.wr))) f₄
 
-theorem oneTagAbsorb_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {H : Block} {a : List Byte} {D : Addr} {s : State}
-    (he : Env V sp s) (hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H)
-    (hab : Absorbed s.mem (V .s1 + BitVec.ofNat 64 16) (V .s1 + BitVec.ofNat 64 32) H (a ++ zeros (padLen a.length)))
-    (hd : DataOk (V .s1) (V .s0) s D (V .s11).toNat)
-    (hDs : s.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    {tail : Prog isa} {post : State → Prop}
-    (k : ∀ t, Env V sp t → blockAt t.mem (V .s2+BitVec.ofNat 64 240)=H →
-      blockAt t.mem (V .s1+BitVec.ofNat 64 16)=ghash H (blocks (padded a (bytesAt s.mem D (V .s11).toNat))) →
-      t.rd=s.rd → t.wr=s.wr →
-      Frame (absFrame (V .s1) (V .s0) 16 sp ++ tFrame (V .s1) (V .s0) 16 sp) s.mem t.mem →
-      WP isa tail t post) :
-    WP isa (.seq (.block dataArgs) (.seq (absorb 16) (.seq (.block [.logicImm .and .s6 .s11 15])
-      (.seq (flush 16) tail)))) s post :=
-  oneTagAbsorb_ok_with L he hH hab hd hDs k (ordinaryFramedHashAction _ _ _)
-
 /-- `oneTag o`, or with the round keys bitsliced (`bs`), from the buffer at `V s7`. -/
 theorem oneTagB_ok_with {invoke : Prog isa} {bs : Bool} {o R : Nat} (ho : o = 0 ∨ o = 112) {H : Block}
     {a : List Byte} {D : Addr} {s : State}

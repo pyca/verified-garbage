@@ -195,28 +195,6 @@ def sealGatherRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract
   sealGatherSig.contract A (pre := sealGatherPre A.ptrBits) (post := sealGatherRoundsPost A.ptrBits)
     (writeArgs := true) (stack := stack)
 
-/-- `sealGatherRoundsContract`, with the larger key context. -/
-def sealGatherPrecomputedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.sealGatherPrecomputedSig.contract A (pre := Proof.Gcm.sealGatherPrecomputedPre A.ptrBits)
-    (post := sealGatherRoundsPost A.ptrBits) (writeArgs := true) (stack := stack)
-
-/-- `openRoundsPost`, with the larger key context; it may leak what `openRoundsContract`
-may (`openLeak`). -/
-def openPrecomputedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.openPrecomputedSig.contract A (pre := Proof.Gcm.openPrecomputedPre A.ptrBits)
-    (post := openRoundsPost A.ptrBits)
-    (writeArgs := true) (stack := stack) (leak := some (openLeak A.ptrBits))
-
-/-- `streamEncryptRoundsPost`, with the larger key context. -/
-def streamEncryptPrecomputedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.streamCryptPrecomputedSig.contract A (pre := Proof.Gcm.streamTextPrecomputedPre A.ptrBits)
-    (post := streamEncryptRoundsPost A.ptrBits) (writeArgs := true) (stack := stack)
-
-/-- `streamDecryptRoundsPost`, with the larger key context. -/
-def streamDecryptPrecomputedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.streamCryptPrecomputedSig.contract A (pre := Proof.Gcm.streamTextPrecomputedPre A.ptrBits)
-    (post := streamDecryptRoundsPost A.ptrBits) (writeArgs := true) (stack := stack)
-
 /-- The unchanged `openRoundsContract` postcondition with prepared powers. -/
 def openPreparedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   Proof.Gcm.openPrecomputedSig.contract A (pre := Proof.Gcm.openPowersPre A.ptrBits)
@@ -233,12 +211,6 @@ def streamEncryptPreparedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0)
 def streamDecryptPreparedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   Proof.Gcm.streamCryptPrecomputedSig.contract A (pre := Proof.Gcm.streamCryptPowersPre A.ptrBits)
     (post := streamDecryptRoundsPost A.ptrBits)
-    (writeArgs := true) (stack := stack)
-
-/-- The unchanged `sealGatherRoundsContract` postcondition with prepared powers. -/
-def sealGatherPreparedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.sealGatherPrecomputedSig.contract A (pre := Proof.Gcm.sealGatherPowersPre A.ptrBits)
-    (post := sealGatherRoundsPost A.ptrBits)
     (writeArgs := true) (stack := stack)
 
 /-- A context of 24 prepared pairs holds the first 8. -/
@@ -267,12 +239,6 @@ def streamEncryptPrepared16RoundsContract {M : ISA} (A : Abi M) (stack : Nat := 
 def streamDecryptPrepared16RoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   Proof.Gcm.streamCryptPrecomputedSig.contract A (pre := Proof.Gcm.streamCryptPrepared16Pre A.ptrBits)
     (post := streamDecryptRoundsPost A.ptrBits)
-    (writeArgs := true) (stack := stack)
-
-/-- The unchanged `sealGatherRoundsContract` postcondition with 16 prepared powers. -/
-def sealGatherPrepared16RoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.sealGatherPrecomputedSig.contract A (pre := Proof.Gcm.sealGatherPrepared16Pre A.ptrBits)
-    (post := sealGatherRoundsPost A.ptrBits)
     (writeArgs := true) (stack := stack)
 
 /-- `openRoundsPost`, which does not depend on `pw`. -/
@@ -360,21 +326,6 @@ theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (openRoundsContract A stack)) : Verified T c (Spec.Gcm.openContract A stack) :=
   h.post_mono (openPost_imp _)
 
-/-- `Proof.Gcm.openPrecomputedContract` from `openPrecomputedRoundsContract`. -/
-theorem openPrecomputed_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openPrecomputedRoundsContract A stack)) : Verified T c (Proof.Gcm.openPrecomputedContract A stack) :=
-  h.post_mono (openPost_imp _)
-
-/-- `Proof.Gcm.openPrepared16Contract` from `openPrepared16RoundsContract`. -/
-theorem openPrepared16_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openPrepared16RoundsContract A stack)) : Verified T c (Proof.Gcm.openPrepared16Contract A stack) :=
-  h.post_mono (openPost_imp _)
-
-/-- `Proof.Gcm.openPowersContract` from `openPreparedRoundsContract`. -/
-theorem openPrepared_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openPreparedRoundsContract A stack)) : Verified T c (Proof.Gcm.openPowersContract A stack) :=
-  h.post_mono (openPost_imp _)
-
 /-- `Proof.Gcm.openWithPowersContract` from `openWithPowersRoundsContract`. -/
 theorem openWithPowers_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (openWithPowersRoundsContract A stack)) : Verified T c (Proof.Gcm.openWithPowersContract A stack) :=
@@ -385,59 +336,14 @@ theorem sealGather_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : 
     (h : Verified T c (sealGatherRoundsContract A stack)) : Verified T c (Spec.Gcm.sealGatherContract A stack) :=
   h.post_mono (sealGatherPost_imp _)
 
-/-- `Proof.Gcm.sealGatherPrecomputedContract` from `sealGatherPrecomputedRoundsContract`. -/
-theorem sealGatherPrecomputed_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (sealGatherPrecomputedRoundsContract A stack)) : Verified T c (Proof.Gcm.sealGatherPrecomputedContract A stack) :=
-  h.post_mono (sealGatherPost_imp _)
-
-/-- `Proof.Gcm.sealGatherPrepared16Contract` from `sealGatherPrepared16RoundsContract`. -/
-theorem sealGatherPrepared16_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (sealGatherPrepared16RoundsContract A stack)) : Verified T c (Proof.Gcm.sealGatherPrepared16Contract A stack) :=
-  h.post_mono (sealGatherPost_imp _)
-
-/-- `Proof.Gcm.sealGatherPowersContract` from `sealGatherPreparedRoundsContract`. -/
-theorem sealGatherPrepared_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (sealGatherPreparedRoundsContract A stack)) : Verified T c (Proof.Gcm.sealGatherPowersContract A stack) :=
-  h.post_mono (sealGatherPost_imp _)
-
 /-- `Spec.Gcm.streamDecryptContract` from `streamDecryptRoundsContract`. -/
 theorem streamDecrypt_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (streamDecryptRoundsContract A stack)) : Verified T c (Spec.Gcm.streamDecryptContract A stack) :=
   h.post_mono (streamDecryptPost_imp _)
 
-/-- `Proof.Gcm.streamDecryptPrecomputedContract` from `streamDecryptPrecomputedRoundsContract`. -/
-theorem streamDecryptPrecomputed_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (streamDecryptPrecomputedRoundsContract A stack)) : Verified T c (Proof.Gcm.streamDecryptPrecomputedContract A stack) :=
-  h.post_mono (streamDecryptPost_imp _)
-
-/-- `Proof.Gcm.streamDecryptPrepared16Contract` from `streamDecryptPrepared16RoundsContract`. -/
-theorem streamDecryptPrepared16_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (streamDecryptPrepared16RoundsContract A stack)) : Verified T c (Proof.Gcm.streamDecryptPrepared16Contract A stack) :=
-  h.post_mono (streamDecryptPost_imp _)
-
-/-- `Proof.Gcm.streamDecryptPowersContract` from `streamDecryptPreparedRoundsContract`. -/
-theorem streamDecryptPrepared_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (streamDecryptPreparedRoundsContract A stack)) : Verified T c (Proof.Gcm.streamDecryptPowersContract A stack) :=
-  h.post_mono (streamDecryptPost_imp _)
-
 /-- `Spec.Gcm.streamEncryptContract` from `streamEncryptRoundsContract`. -/
 theorem streamEncrypt_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (streamEncryptRoundsContract A stack)) : Verified T c (Spec.Gcm.streamEncryptContract A stack) :=
-  h.post_mono (streamEncryptPost_imp _)
-
-/-- `Proof.Gcm.streamEncryptPrecomputedContract` from `streamEncryptPrecomputedRoundsContract`. -/
-theorem streamEncryptPrecomputed_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (streamEncryptPrecomputedRoundsContract A stack)) : Verified T c (Proof.Gcm.streamEncryptPrecomputedContract A stack) :=
-  h.post_mono (streamEncryptPost_imp _)
-
-/-- `Proof.Gcm.streamEncryptPrepared16Contract` from `streamEncryptPrepared16RoundsContract`. -/
-theorem streamEncryptPrepared16_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (streamEncryptPrepared16RoundsContract A stack)) : Verified T c (Proof.Gcm.streamEncryptPrepared16Contract A stack) :=
-  h.post_mono (streamEncryptPost_imp _)
-
-/-- `Proof.Gcm.streamEncryptPowersContract` from `streamEncryptPreparedRoundsContract`. -/
-theorem streamEncryptPrepared_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (streamEncryptPreparedRoundsContract A stack)) : Verified T c (Proof.Gcm.streamEncryptPowersContract A stack) :=
   h.post_mono (streamEncryptPost_imp _)
 
 /-- `Spec.Gcm.streamFinishContract` from `streamFinishRoundsContract`. -/

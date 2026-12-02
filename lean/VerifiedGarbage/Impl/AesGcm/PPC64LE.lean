@@ -474,9 +474,6 @@ def openGoodWith (dec : Prog isa) : Prog isa :=
   (.seq (.ite (.zero .d .r19) (.block []) dec)
     (.block [mov .r3 .r19])))))))
 
-/-- `openGoodWith`, decrypting the data in place. -/
-def openGood : Prog isa := openGoodWith oneCrypt
-
 /-- `open`'s body, with `dec` decrypting the data once the tag is right:
 `oneCrypt` in place (`open`), or from the data to a destination
 (`Impl/AesGcm/PPC64LE/OpenTo.lean`). -/

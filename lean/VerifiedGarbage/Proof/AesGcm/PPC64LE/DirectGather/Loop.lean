@@ -518,9 +518,4 @@ theorem pieces_exact [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsu
         exact nn hz
       simpa only [eval,State.read,Size.bits,BitVec.setWidth_eq,Option.some.injEq] using (bne_iff_ne.mpr nonzero)
 
-theorem pieces_wp [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    {a : LoopArgs} {entry s : State} (h : LoopInput a entry) (start : LoopAt a entry 0 0 s) :
-    WP isa pieces s (fun t => ∃ b, LoopAt a entry a.count b t) :=
-  WP.mono (pieces_exact h start) fun _ q => ⟨_,q⟩
-
 end VG.Proof.AesGcm.PPC64LE.DirectGather

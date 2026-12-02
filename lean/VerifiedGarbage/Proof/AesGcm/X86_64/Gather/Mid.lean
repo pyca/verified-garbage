@@ -232,9 +232,6 @@ theorem keep_a {m m' : Mem} (hf : Frame (wR s ++ [tR s]) m m') {i : Nat} (hi : i
     · exact (Offset.disjoint_below (SP s) (n := 4888) (d := 8 * (i + 1)) (k := 8)
         (by have := hp.w_sp'; omega_using [hi])).sub_left (fun _ h => h)) (by decide)
 
-omit hp in
-theorem arg_eq (i : Nat) : s.mem.readW (SP s + BitVec.ofNat 64 (8 * (i + 1))) 64 = stackArg s i := rfl
-
 /-- The return address is apart from what the code writes. -/
 theorem ret_disj : ∀ r ∈ wR s ++ [tR s], (⟨SP s, 8⟩ : Region).Disjoint r := by
   intro r hr
@@ -260,132 +257,8 @@ structure Same (s st : State) : Prop where
 omit hp in
 theorem Same.refl (s : State) : Same s s := ⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The first entry block: `work` into `r11`, and the arguments in registers
-kept, with `src` and `src_count`. -/
-theorem entry1_ok {st : State} (hs : Same s st) : WP isa (.block entry1) st fun s₁ => s₁.gpr .r11 = W s ∧
-    (∀ r, r ≠ .r11 → r ≠ .rax → r ≠ .r10 → s₁.gpr r = s.gpr r) ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 0) 64 = K s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 8) 64 = s.gpr .rsi ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 16) 64 = Ad s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 24) 64 = AL s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 56) 64 = Src s ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 64) 64 = stackArg s 1 ∧
-    s₁.mem.readW (W s + BitVec.ofNat 64 80) 64 = AL s ∧
-    Frame [kpR s] s.mem s₁.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
-  have sp : st.gpr .rsp = s.gpr .rsp := hs.gpr _ (by decide) (by decide) (by decide)
-  have w : ∀ d, d + 8 ≤ 104 → InRegions st.wr (W s + BitVec.ofNat 64 d) (64 / 8) := fun d h => by
-    rw [hs.wr]; exact w_in hp (by omega_using [h])
-  have a₀ : InRegions (st.rd ++ st.wr) (st.gpr .rsp + BitVec.ofNat 64 8) 8 := by
-    rw [hs.rd, hs.wr, sp]; exact a_in hp (i := 0) (by decide)
-  have a₁ : InRegions (st.rd ++ st.wr) (st.gpr .rsp + BitVec.ofNat 64 16) 8 := by
-    rw [hs.rd, hs.wr, sp]; exact a_in hp (i := 1) (by decide)
-  have a₅ : InRegions (st.rd ++ st.wr) (st.gpr .rsp + BitVec.ofNat 64 48) 8 := by
-    rw [hs.rd, hs.wr, sp]; exact a_in hp (i := 5) (by decide)
-  have e₀ : st.mem.readW (st.gpr .rsp + BitVec.ofNat 64 8) 64 = stackArg s 0 := by rw [hs.mem, sp]; rfl
-  have e₁ : st.mem.readW (st.gpr .rsp + BitVec.ofNat 64 16) 64 = stackArg s 1 := by rw [hs.mem, sp]; rfl
-  have e₅ : st.mem.readW (st.gpr .rsp + BitVec.ofNat 64 48) 64 = W s := by rw [hs.mem, sp]; rfl
-  have gdi : st.gpr .rdi = s.gpr .rdi := hs.gpr _ (by decide) (by decide) (by decide)
-  have gsi : st.gpr .rsi = s.gpr .rsi := hs.gpr _ (by decide) (by decide) (by decide)
-  have g8 : st.gpr .r8 = s.gpr .r8 := hs.gpr _ (by decide) (by decide) (by decide)
-  have g9 : st.gpr .r9 = s.gpr .r9 := hs.gpr _ (by decide) (by decide) (by decide)
-  rw [← hs.mem, ← hs.rd, ← hs.wr]
-  apply WP.of_runBlock
-  refine ⟨_, by
-    simp only [entry1, gCtx, gRounds, gAad, gAlen, gAlenP, gDesc, gLeft]
-    xrun [a₀, a₁, a₅, e₀, e₁, e₅, w 0 (by decide), w 8 (by decide), w 16 (by decide), w 24 (by decide),
-      w 80 (by decide), w 56 (by decide), w 64 (by decide)],
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [gpr_setReg]
-  · intro r hr hr' hr''; simp [gpr_setReg, hr, hr', hr'']; exact hs.gpr r hr' hr'' hr
-  all_goals try simp only [gdi, gsi, g8, g9]
-  all_goals try simp (disch := decide) only [gpr_setReg, ite_true, reduceCtorEq, ↓reduceIte,
-    Mem.readW_writeW_self64, readW_writeW_off]
-  · have c : ∀ d, d + 8 ≤ 104 → (kpR s).Contains (W s + BitVec.ofNat 64 d) (64 / 8) :=
-      fun d h₂ => Offset.contains_base _ h₂ (by omega_using [h₂])
-    exact (((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 0 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 8 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 16 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 24 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 80 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 56 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 64 (by decide))
-
 omit hp in
 theorem gl_zero : gl s 0 = 0 := by simp [gl, gatheredLen, Sig.listed]
-
-/-- The second entry block: `dst`, `len` and `tag` kept, nothing done, the
-zeros, and the arguments of `vg_aes_gcm_stream_init(ctx, nonce, nonce_len,
-state)`. -/
-theorem entry2_ok {s₁ : State} (h11 : s₁.gpr .r11 = W s)
-    (hg : ∀ r, r ≠ .r11 → r ≠ .rax → r ≠ .r10 → s₁.gpr r = s.gpr r)
-    (c₀ : s₁.mem.readW (W s + BitVec.ofNat 64 0) 64 = K s)
-    (c₁ : s₁.mem.readW (W s + BitVec.ofNat 64 8) 64 = s.gpr .rsi)
-    (c₂ : s₁.mem.readW (W s + BitVec.ofNat 64 16) 64 = Ad s)
-    (c₃ : s₁.mem.readW (W s + BitVec.ofNat 64 24) 64 = AL s)
-    (c₇ : s₁.mem.readW (W s + BitVec.ofNat 64 56) 64 = Src s)
-    (c₈ : s₁.mem.readW (W s + BitVec.ofNat 64 64) 64 = stackArg s 1)
-    (c₁₀ : s₁.mem.readW (W s + BitVec.ofNat 64 80) 64 = AL s)
-    (hf : Frame [kpR s] s.mem s₁.mem) (hrd : s₁.rd = s.rd) (hwr : s₁.wr = s.wr) :
-    WP isa (.block entry2) s₁ fun s₂ => Kept s (AL s) 0 s₂.mem ∧ Frame [kpR s] s.mem s₂.mem ∧
-      s₂.gpr .rdi = K s ∧ s₂.gpr .rsi = Nn s ∧ s₂.gpr .rdx = s.gpr .rcx ∧ s₂.gpr .rcx = St s ∧
-      s₂.gpr .r11 = W s ∧ s₂.gpr .rsp = SP s ∧ (∀ r ∈ calleeSaved, s₂.gpr r = s.gpr r) ∧
-      s₂.rd = s.rd ∧ s₂.wr = s.wr := by
-  have w : ∀ d, d + 8 ≤ 104 → InRegions s₁.wr (W s + BitVec.ofNat 64 d) (64 / 8) := fun d h => by
-    rw [hwr]; exact w_in hp (by omega_using [h])
-  have hsp : s₁.gpr .rsp = SP s := hg _ (by decide) (by decide) (by decide)
-  have aIn : ∀ i, i < 6 → InRegions (s₁.rd ++ s₁.wr) (s₁.gpr .rsp + BitVec.ofNat 64 (8 * (i + 1))) 8 :=
-    fun i hi => by rw [hrd, hwr, hsp]; exact a_in hp hi
-  have aEq : ∀ i, i < 6 → s₁.mem.readW (s₁.gpr .rsp + BitVec.ofNat 64 (8 * (i + 1))) 64 = stackArg s i :=
-    fun i hi => by
-      rw [hsp]
-      refine (hf.readW (r := ⟨SP s + BitVec.ofNat 64 (8 * (i + 1)), 8⟩) (Region.contains_self _ _)
-        (fun r hr => ?_) (by decide)).trans (arg_eq i)
-      simp only [List.mem_singleton] at hr; subst hr
-      have e : SP s + BitVec.ofNat 64 (8 * (i + 1)) = SP s + BitVec.ofNat 64 8 + BitVec.ofNat 64 (8 * i) := by
-        rw [BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; omega_using []
-      exact (hp.w_a.symm.sub_left (by rw [e]; exact Offset.sub_base _ (by omega_using [hi]))).sub_right kpR_sub
-  have a₂ := aIn 2 (by decide)
-  have a₃ := aIn 3 (by decide)
-  have a₄ := aIn 4 (by decide)
-  have e₂ := aEq 2 (by decide)
-  have e₃ := aEq 3 (by decide)
-  have e₄ := aEq 4 (by decide)
-  simp only [Nat.reduceMul, Nat.reduceAdd] at a₂ a₃ a₄ e₂ e₃ e₄
-  have hz : BitVec.setWidth 64 (BitVec.ofNat 32 0) = BitVec.ofNat 64 0 := by decide
-  have i104 := imm_eq (n := 104) (by decide)
-  apply WP.of_runBlock
-  refine ⟨_, by
-    simp only [entry2, gDst, gLen, gTag, gOff, gZero, gState, imm]
-    xrun [a₂, a₃, a₄, e₂, e₃, e₄, h11, hz, i104, w 32 (by decide), w 40 (by decide), w 48 (by decide),
-      w 72 (by decide), w 88 (by decide), w 96 (by decide)],
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?cs, ?_, ?_⟩
-  case cs =>
-    intro r hr
-    simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ↓reduceIte] <;>
-      exact hg _ (by decide) (by decide) (by decide)
-  all_goals try simp (disch := decide) only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, ite_true,
-    reduceCtorEq, ↓reduceIte, Mem.readW_writeW_self64, readW_writeW_off, c₀, c₁, c₂, c₃, c₇, c₈, c₁₀]
-  · simp
-  · rw [Nat.sub_zero]; exact (ofNat_toNat _).symm
-  · rw [gl_zero]
-  · rfl
-  · rfl
-  · have c : ∀ d, d + 8 ≤ 104 → (kpR s).Contains (W s + BitVec.ofNat 64 d) (64 / 8) :=
-      fun d h₂ => Offset.contains_base _ h₂ (by omega_using [h₂])
-    exact (((((((hf.writeW (List.mem_singleton_self _) _ (c 32 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 40 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 48 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 72 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 88 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 96 (by decide))))
-  · exact hg _ (by decide) (by decide) (by decide)
-  · exact hg _ (by decide) (by decide) (by decide)
-  · exact hg _ (by decide) (by decide) (by decide)
-  · exact h11
-  · exact hsp
-  all_goals simp [rd_arithFlags, rd_setReg, wr_arithFlags, wr_setReg, hrd, hwr]
 
 end
 
@@ -494,8 +367,6 @@ theorem apart_of {r : Region} (hd : r.Disjoint (dR s)) (ht : r.Disjoint (tgR s))
   exacts [hd, ht, hw, hb.symm]
 
 theorem k_apart : Apart (kR M s) s := apart_of hp.k_d hp.k_t hp.k_w hp.b_k
-theorem n_apart : Apart (nR s) s := apart_of hp.n_d hp.n_t hp.n_w hp.b_n
-theorem a_apart : Apart (aR s) s := apart_of hp.a_d hp.a_t hp.a_w hp.b_a
 theorem ds_apart : Apart (dsR s) s := apart_of hp.ds_d hp.ds_t hp.ds_w hp.b_ds
 theorem ls_apart {r : Region} (hr : r ∈ lsR s) : Apart r s :=
   apart_of (hp.ls r hr).1 (hp.ls r hr).2.1 (hp.ls r hr).2.2 (hp.b_ls r hr)
@@ -511,12 +382,6 @@ theorem ciph_eq {m : Mem} (hf : Frame (wR s ++ [tR s]) s.mem m) : ctxCiph m (K s
 theorem hk_eq {m : Mem} (hf : Frame (wR s ++ [tR s]) s.mem m) : ctxH m (K s) = hk s := by
   simp only [hk, ctxH]
   exact blockAt_frame hf fun r hr => (k_apart hp r hr).sub_left (Offset.sub_base _ (by have := M.ge; omega))
-
-theorem iv_eq {m : Mem} (hf : Frame (wR s ++ [tR s]) s.mem m) : bytesAt m (Nn s) (NL s) = iv s :=
-  bytesAt_frame hf (n_apart hp) (by have := hp.w_n; omega_using [this])
-
-theorem ad_eq {m : Mem} (hf : Frame (wR s ++ [tR s]) s.mem m) : bytesAt m (Ad s) (AL s).toNat = ad s :=
-  bytesAt_frame hf (a_apart hp) (by have := hp.w_ad; omega_using [])
 
 /-- The descriptors, through a frame of the regions written and the stack. -/
 theorem desc_eq {m : Mem} (hf : Frame (wR s ++ [tR s]) s.mem m) {j : Nat} (hj : j + 8 ≤ Cnt s * 16) :

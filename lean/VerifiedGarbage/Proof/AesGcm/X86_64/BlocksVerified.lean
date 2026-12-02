@@ -134,10 +134,6 @@ theorem ctrCallWith_ready (leaf : Prog isa)
     exact R₂.frame f₃ (fun r hr => (apart_kR' hp (q := q) (by omega_using [hq])).ctr r hr) (fun r hr => (apart_a hp (q := q) (by omega_using [hq])).ctr r hr)
       (g.saved _ (by decide)) g.rd g.wr)
 
-theorem ctrCall_ready (c : Ctr32Impl) {q : Nat} {st : State} (h : Ready s q st) (hq : q < n s) :
-    WP isa (ctrCall ⟨c.callee.name, c.callee.code⟩) st (Ready s q) :=
-  ctrCallWith_ready hp _ (ctr_call c) h hq
-
 /-- `Ready` after `ghCall`. -/
 theorem ghCall_ready (g : GhashImpl) {q : Nat} {st : State} (h : Ready s q st) (hq : q < n s) :
     WP isa (ghCall g.fn) st (Ready s q) :=

@@ -37,11 +37,4 @@ theorem mul_zero_right (x : Block) : mul x 0 = 0 := by
 
 theorem hpow_zero_succ (k : Nat) : hpow 0 (k + 1) = 0 := mul_zero_right _
 
-/-- Memory of zeros holds the powers of its hash subkey, zero. -/
-theorem powersRepr_zero (p : Addr) : Spec.Gcm.PowersRepr (fun _ => 0) p := by
-  intro k _
-  have z : ∀ q : Addr, blockAt (fun _ => 0) q = 0 := fun q => by
-    simp [blockAt, Spec.Aes.bytesAt, Spec.Gcm.ofBytes]; decide
-  rw [Spec.Gcm.ctxH, z, z, hpow_zero_succ]
-
 end VG.Proof.AesGcm.X86_64
