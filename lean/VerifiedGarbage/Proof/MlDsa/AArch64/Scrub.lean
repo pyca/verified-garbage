@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
@@ -407,7 +409,7 @@ private theorem pkTr_all {q : Instr → Bool} (c : Impl.Sha3.AArch64.Callee) (p 
     (hs : sideAll q (Impl.Sha3.AArch64.Stream.squeezeWith c) = true) :
     sideAll q (Impl.MlDsa.AArch64.PkTr.pkTrWith c p) = true := by
   simp only [Impl.MlDsa.AArch64.PkTr.pkTrWith, Impl.MlDsa.AArch64.KeyGen.shake256With,
-    Impl.MlKem.AArch64.hashWith, Impl.MlKem.AArch64.absorbsWith, Impl.MlKem.AArch64.squeezesWith,
+    Impl.MlKem.AArch64.hashWith, Impl.MlKem.AArch64.absorbsWith, Impl.MlKem.AArch64.squeezesWith, Impl.Sha3.AArch64.callAs,
     sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, ha, hp, hs, and_self]
 
@@ -424,7 +426,7 @@ theorem pkTr_side (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
     (pkTr_all v.callee p (sideAll_union_left (pkTr_own p)) (absorbWith_side v (by decide))
       (padWith_side v (by decide)) (squeezeWith_side v (by decide))) (by decide)
   simp only [Impl.MlDsa.AArch64.PkTr.pkTrWith, Impl.MlDsa.AArch64.KeyGen.shake256With,
-    Impl.MlKem.AArch64.hashWith, Impl.MlKem.AArch64.absorbsWith, Impl.MlKem.AArch64.squeezesWith,
+    Impl.MlKem.AArch64.hashWith, Impl.MlKem.AArch64.absorbsWith, Impl.MlKem.AArch64.squeezesWith, Impl.Sha3.AArch64.callAs,
     Code.aarch64Depth, v.absorb_depth, v.pad_depth, v.squeeze_depth]
   decide
 
@@ -814,29 +816,197 @@ private theorem blocks_side (n : String) (code : Prog isa) (h : v.callee.blocks 
 private theorem blocks_depth (n : String) (code : Prog isa) (h : v.callee.blocks = some (n, code)) :
     code.aarch64Depth = 0 := Proof.Sha3.AArch64.fdepth_of_noFrames (v.blocksNoFrames n code h)
 
+/-! `vg_mldsa<n>_keygen`'s code as generated, which calls functions by their
+addresses in its frame, and the form that calls them by name (`Via`). -/
+
+section Via
+open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.KeyGen.Optimized
+open VG.Impl.MlDsa.AArch64.Call VG.Impl.MlDsa.AArch64.Optimized
+open VG.Impl.MlKem.AArch64 (Piece absorbsWith squeezesWith)
+open VG.Proof.Sha3.AArch64 (Via)
+
+variable {L : List String} {d : Nat}
+
+private theorem via_as (k : Nat) {n : String} {b : Prog isa} (via : Bool) (h : via = true → L[k]? = some n) :
+    Via L 0 (Impl.Sha3.AArch64.callAs false (8 * k) n b) (Impl.Sha3.AArch64.callAs via (8 * k) n b) := by
+  cases via
+  · exact .refl
+  · have := Via.byAddr (L := L) (d := 0) (b := b) (h rfl)
+    rwa [Nat.zero_add] at this
+
+private theorem via_seqR {f g : Nat → Prog isa} (h : ∀ i, Via L d (f i) (g i)) :
+    ∀ n a, Via L d (seqR f a n) (seqR g a n)
+  | 0, _ => .refl
+  | n + 1, a => .seq (h a) (via_seqR h n (a + 1))
+
+/-- `L` holds the functions of the sponge where it calls them by address. -/
+def SpongeIn (L : List String) (sfx : String) (via : Bool) : Prop :=
+  via = true → L[2]? = some ("vg_keccak_absorb_scratch" ++ sfx) ∧ L[3]? = some ("vg_keccak_pad_scratch" ++ sfx) ∧
+    L[4]? = some ("vg_keccak_squeeze_scratch" ++ sfx)
+
+variable (c : Impl.Sha3.AArch64.Callee) {via : Bool} (hs : SpongeIn L c.suffix via)
+include hs
+
+private theorem via_absorbs {sc : Reg} {st wk rate : Nat} (ps : List Piece) (first : Bool) :
+    Via L 0 (absorbsWith c sc st wk rate first ps) (absorbsWith c sc st wk rate first ps via) := by
+  induction ps generalizing first with
+  | nil => exact .refl
+  | cons _ _ ih =>
+    have h₂ := via_as (b := Impl.Sha3.AArch64.Stream.absorbWith c) 2 via fun h => (hs h).1
+    exact Via.seq Via.refl (Via.seq h₂ (ih false))
+
+private theorem via_squeezes {sc : Reg} {st wk rate : Nat} (ps : List Piece) (first : Bool) :
+    Via L 0 (squeezesWith c sc st wk rate first ps) (squeezesWith c sc st wk rate first ps via) := by
+  induction ps generalizing first with
+  | nil => exact .refl
+  | cons _ _ ih =>
+    have h₂ := via_as (b := Impl.Sha3.AArch64.Stream.squeezeWith c) 4 via fun h => (hs h).2.2
+    exact Via.seq Via.refl (Via.seq h₂ (ih false))
+
+private theorem via_shake (ins outs : List Piece) :
+    Via L 0 (shake256With c ins outs) (shake256With c ins outs via) :=
+  .seq .refl (.seq (via_absorbs c hs ins true) (.seq .refl
+    (.seq (via_as 3 via fun h => (hs h).2.1) (via_squeezes c hs outs true))))
+
+omit hs in
+private theorem via_bounded (h : L[0]? = some (Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3)) (η : Nat) :
+    Via L 0 (BoundedFour.sampler c.pairedSha3 true η) (BoundedFour.sampler c.pairedSha3 true η true) :=
+  have x {p r : Reg} {o : Nat} : Via L 0 (Impl.Sha3.AArch64.Neon.X2.call c.pairedSha3 p r o)
+      (Impl.Sha3.AArch64.Neon.X2.call c.pairedSha3 p r o true) :=
+    .seq .refl (.seq (via_as 0 true fun _ => h) .refl)
+  have q {p a b : Reg} : Via L 0 (BoundedFour.pair c.pairedSha3 p a b) (BoundedFour.pair c.pairedSha3 p a b true) :=
+    .seq x .refl
+  have two (off : Nat) : Via L 0 (BoundedFour.squeezeTwo c.pairedSha3 off) (BoundedFour.squeezeTwo c.pairedSha3 off true) :=
+    .seq .refl (.loop (.seq q (.seq q .refl)))
+  .seq .refl (.seq (two 0) (.seq .refl (.seq .refl (.seq (.ite .refl (.seq (two 272) .refl)) .refl))))
+
+open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
+omit hs in
+private theorem keyGen_via {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    Via (keyGenAddrs c p) 0 (keyGenWith c p) (keyGenWith c p true) := by
+  have h₀ : (keyGenAddrs c p)[0]? = some (Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3) := rfl
+  have h₁ : (keyGenAddrs c p)[1]? = some ("vg_mldsa_rej_ntt_poly4" ++ c.suffix) := rfl
+  have hs : SpongeIn (keyGenAddrs c p) c.suffix (true && !twoLeft p) := by
+    intro h
+    rcases hp with rfl | rfl | rfl
+    · exact ⟨rfl, rfl, rfl⟩
+    · exact absurd h (by decide)
+    · exact ⟨rfl, rfl, rfl⟩
+  have hb : ∀ r : Nat, Via (keyGenAddrs c p) 0
+      (callAt (boundedFourSymbol p.η) (BoundedFour.sampler c.pairedSha3 true p.η)
+        [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p r)),(.x2,.ptr (sc (oR4 p)))])
+      (callAt (boundedFourSymbol p.η) (BoundedFour.sampler c.pairedSha3 true p.η true)
+        [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p r)),(.x2,.ptr (sc (oR4 p)))]) :=
+    fun _ => .seq .refl (.call (via_bounded c h₀ p.η))
+  have hsec : Via (keyGenAddrs c p) 0 (secretsWith c p) (secretsWith c p true) := by
+    refine .seq (via_seqR (fun g => .seq .refl (.seq (hb (4 * g)) .refl)) _ _) ?_
+    split
+    · exact .seq .refl (.seq (hb _) .refl)
+    · exact .refl
+  have hmat : Via (keyGenAddrs c p) 0
+      (matrixWith c.pairedSha3 Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code (primitives c) p)
+      (matrixWith c.pairedSha3 Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code (primitives c) p true) := by
+    refine .seq .refl (.seq (via_seqR (fun g => .seq .refl (.seq (.seq .refl (via_as 1 true fun _ => h₁)) .refl)) _ _) ?_)
+    rcases hp with rfl | rfl | rfl
+    · rw [ite_eq_right (by simp [mlDsa44]), ite_eq_right (by simp [mlDsa44])]; exact .refl
+    · by_cases hc : c.pairedSha3 = true
+      · rw [ite_eq_left ⟨hc, rfl⟩, ite_eq_left ⟨hc, rfl⟩]
+        refine .seq .refl (.seq (.seq .refl (via_as 2 true fun _ => ?_)) .refl)
+        show some (if c.pairedSha3 then _ else _) = _
+        rw [ite_eq_left hc]
+      · rw [ite_eq_right (fun h => hc h.1), ite_eq_right (fun h => hc h.1)]
+        refine via_seqR (fun e => .seq .refl (.seq (.seq .refl (via_as 2 true fun _ => ?_)) .refl)) _ _
+        show some (if c.pairedSha3 then _ else _) = _
+        rw [ite_eq_right hc]; rfl
+    · rw [ite_eq_right (by simp [mlDsa87]), ite_eq_right (by simp [mlDsa87])]; exact .refl
+  exact .seq (.seq .refl (.seq (.seq .refl (.seq (via_shake c hs _ _) .refl)) (.seq hmat hsec)))
+    (.seq (.seq .refl (.seq .refl (.seq .refl (.seq .refl (via_shake c hs _ _))))) .refl)
+
+end Via
+
+open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs keyGenStack) in
 /-- `vg_mldsa<n>_keygen` over `v`, as emitted. -/
-theorem keyGen {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+theorem keyGen {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {f : String} {fs : List String}
+    (ha : keyGenAddrs v.callee p = f :: fs)
+    (hF : 16 + Impl.Sha3.AArch64.frameDS (keyGenAddrs v.callee p).length 0 = keyGenStack p)
+    (hW : keyGenStack p = 64 ∨ keyGenStack p = 80) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee p)
-      (keyGenContract p (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) 16) 32 := by
+      (keyGenContract p ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns (f :: fs)) (keyGenStack p)) 32 := by
   obtain ⟨hs, hd⟩ := keyGen_sd v.callee (perm_side v) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
     (blocks_side v) (blocks_depth v) hp
-  exact verifiedScrubbedClearAllC (Proof.MlDsa.AArch64.KeyGen.Optimized.keyGen_verified v hp)
-    (Scrub.keyGenOk_consts _ 16 _ _) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
+  have hv := Proof.MlDsa.AArch64.KeyGen.Optimized.keyGen_verified v hp
+  have hF' : Impl.Sha3.AArch64.frameDS (keyGenAddrs v.callee p).length 0 < 4096 := by omega
+  have hsat := Proof.MlDsa.AArch64.KeyGen.Optimized.keyGen_sat hp (.inr hW)
+  have hsat' : (keyGenContract p (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts)
+      (16 + Impl.Sha3.AArch64.frameDS (keyGenAddrs v.callee p).length 0)).pre
+        (Proof.MlDsa.AArch64.KeyGen.Optimized.keyGenSat p) := by rw [hF]; exact hsat
+  have hlen : 8 * (keyGenAddrs v.callee p).length ≤ 64 := by
+    have := Proof.Sha3.AArch64.frameDS_ge (keyGenAddrs v.callee p).length 0
+    omega
+  have hvia := keyGen_via v.callee hp
+  have hr := Proof.Sha3.AArch64.Verified.via (L := keyGenAddrs v.callee p)
+    (Proof.Sha3.AArch64.Verified.dL_nil hv) hvia (Proof.Sha3.AArch64.okI_of_sideAll hs) (by omega)
+    ⟨_, Proof.Sha3.AArch64.f_bodyPreK (R := []) (by simp) (Nat.le_of_ble_eq_true rfl) rfl hF'
+      (s := Proof.MlDsa.AArch64.KeyGen.Optimized.keyGenSat p) (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h) hsat'⟩
+  have he := Proof.Sha3.AArch64.Verified.entryS
+    (name := s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core" ++ if Impl.MlDsa.AArch64.KeyGen.Optimized.twoLeft p then v.callee.suffix else "")
+    (R := []) (f := f) (fs := fs) ha (by simp) hr (Nat.le_of_ble_eq_true rfl) rfl hF'
+    (by rw [hvia.depth]; omega)
+    (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h)
+    (fun vs m₁ m₂ m' x hlen hb h => by
+      match vs, hlen with
+      | [seed, pk, sk, sc], _ =>
+        simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have h' : Outcome (fun b => keyGenInternal p b (Spec.Sha3.bytesAt m₁ seed 32)) x
+          (Spec.Sha3.bytesAt m' pk p.pkLen, Spec.Sha3.bytesAt m' sk p.skLen) := h
+        rw [← Scrub.bytesAt_of (Nat.le_refl _) hb.1] at h'
+        exact h')
+    (fun vs m m₁ m₂ x hlen _ hb h => by
+      match vs, hlen with
+      | [seed, pk, sk, sc], _ =>
+        simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have h' : Outcome (fun b => keyGenInternal p b (Spec.Sha3.bytesAt m seed 32)) x
+          (Spec.Sha3.bytesAt m₁ pk p.pkLen, Spec.Sha3.bytesAt m₁ sk p.skLen) := h
+        rw [← Scrub.bytesAt_of (Nat.le_refl _) hb.2.1, ← Scrub.bytesAt_of (Nat.le_refl _) hb.2.2.1] at h'
+        exact h')
+    (Proof.Sha3.AArch64.sat_fnsA ⟨_, hsat'⟩)
+    (fun vs m₁ m₂ hlen hb => by
+      match vs, hlen with
+      | [seed, pk, sk, sc], _ =>
+        simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have e : Spec.Sha3.bytesAt m₂ seed 32 = Spec.Sha3.bytesAt m₁ seed 32 :=
+          Scrub.bytesAt_of (Nat.le_refl _) hb.1
+        exact (congrArg (keyGenLeak p) e).symm)
+  have hWp : 0 < keyGenStack p ∧ keyGenStack p < 4096 ∧ keyGenStack p % 16 = 0 := by
+    rcases hW with h | h <;> rw [h] <;> decide
+  exact Proof.Sha3.AArch64.verifiedScrubbedEntryS hvia (hF ▸ he)
+    (let h := Scrub.keyGenOk_consts p (keyGenStack p) _ _ hWp.1
+     ⟨h.sp, h.post, fun _ _ hp => h.pub _ _ (Proof.Sha3.AArch64.pub_fnsA hp).1⟩) hWp
+    (by omega) hs (by decide) (fun s₁ s₂ hp m hm => (Proof.Sha3.AArch64.pub_fnsA hp).2 m (ha ▸ hm))
 
+open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 theorem keyGen44 :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa44)
-      (keyGenContract mlDsa44 (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) 16) 32 :=
-  keyGen v (.inl rfl)
+      (keyGenContract mlDsa44 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
+        (keyGenAddrs v.callee mlDsa44)) 80) 32 :=
+  keyGen v (.inl rfl) rfl (by rw [show (keyGenAddrs v.callee mlDsa44).length = 5 from rfl]; decide) (.inr rfl)
 
+open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 theorem keyGen65 :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa65)
-      (keyGenContract mlDsa65 (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) 16) 32 :=
-  keyGen v (.inr (.inl rfl))
+      (keyGenContract mlDsa65 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
+        (keyGenAddrs v.callee mlDsa65)) 64) 32 :=
+  keyGen v (.inr (.inl rfl)) rfl (by rw [show (keyGenAddrs v.callee mlDsa65).length = 3 from rfl]; decide) (.inl rfl)
 
+open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 theorem keyGen87 :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa87)
-      (keyGenContract mlDsa87 (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) 16) 32 :=
-  keyGen v (.inr (.inr rfl))
+      (keyGenContract mlDsa87 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
+        (keyGenAddrs v.callee mlDsa87)) 80) 32 :=
+  keyGen v (.inr (.inr rfl)) rfl (by rw [show (keyGenAddrs v.callee mlDsa87).length = 5 from rfl]; decide) (.inr rfl)
 
 open VG.Proof.MlDsa.AArch64.PreparedKey (rawSignK rawVerifyK messageSignK messageVerifyK)
 

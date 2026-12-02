@@ -177,7 +177,7 @@ open VG.Proof.MlDsa.AArch64.Optimized
 /-- This form covers both four fresh lanes and the three-lane duplicated tail. -/
 def groupCode (c : Impl.Sha3.AArch64.Callee) (p : Params) (r n : Nat) : Prog isa :=
  .seq (.block (secretSeedsCode (fun i=>r+secretLane n i))) <|
- .seq (callAt (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.boundedFourSymbol c p.η)
+ .seq (callAt (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.boundedFourSymbol p.η)
    (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η)
    (BoundedFour.samplerArgs (sc 1408) (sP p r) (sc (oR4 p)))) (.block and24)
 

@@ -17,6 +17,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.ExpandMask
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 
 -- separate module: the functions as emitted name code of the modules above, which do not import one another
 
@@ -43,6 +44,7 @@ namespace VG.Impl.MlDsa.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64 (scrubAllC Clear)
 open VG.Spec.MlDsa (Params)
+open VG.Impl.Sha3.AArch64 (entryS)
 
 /-- The primitives signing calls, over `c`. -/
 def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims where
@@ -59,9 +61,26 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
   bitUnpack := Impl.MlDsa.AArch64.Pack.bitUnpack
   hintBitPack := Impl.MlDsa.AArch64.Pack.hintBitPack
 
-/-- `vg_mldsa<n>_keygen`. -/
+/-- The functions key generation calls by their addresses in its frame
+(`callAs`): the two-state permutation, which the samplers of the secrets
+share, and those of which each implementation of the permutation has its own. -/
+def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
+  [Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3, "vg_mldsa_rej_ntt_poly4" ++ c.suffix] ++
+    if KeyGen.Optimized.twoLeft p then
+      [if c.pairedSha3 then "vg_mldsa_rej_ntt_poly2_sha3" else "vg_mldsa_rej_ntt_poly" ++ c.suffix]
+    else
+      ["vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
+        "vg_keccak_squeeze_scratch" ++ c.suffix]
+
+/-- The stack `vg_mldsa<n>_keygen` uses: its code's 16 bytes and its frame. -/
+def keyGenStack (p : Params) : Nat := if KeyGen.Optimized.twoLeft p then 64 else 80
+
+/-- `vg_mldsa<n>_keygen`: its code is the same for every implementation of the
+permutation (of ML-DSA-65's, for each kind of paired sampler). -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  scrubAllC 16 32 Clear.all (KeyGen.Optimized.keyGenWith c p)
+  scrubAllC (keyGenStack p) 32 Clear.all
+    (entryS (keyGenAddrs c p) [] (s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core" ++ if KeyGen.Optimized.twoLeft p then c.suffix else "")
+      (KeyGen.Optimized.keyGenWith c p (via := true)))
 
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared`: signing a message
 representative, with the key's bytes or a prepared key. -/
