@@ -106,10 +106,39 @@ def prodCall (P : ProdField) (o a b : Nat) : Prog isa :=
   .seq (.block [.addImm .x (prodO P.n) .x0 o, .addImm .x (prodA P.n) .x0 a, .addImm .x (prodB P.n) .x0 b])
     (.call P.name (prodBody P))
 
-/-- A field operation, a call for a product. -/
+/-- `vg_add<n>_mod`: `[o] = [a] + [b] mod m`, through the pointers (of no one field: the modulus
+is read from its slot). -/
+def sumBody (P : ProdField) : Prog isa := .block (addR (prodMod P 0) (prodO P.n) (prodA P.n) (prodB P.n))
+
+/-- `vg_sub<n>_mod`: `[o] = [a] - [b] mod m`, as `sumBody`. -/
+def diffBody (P : ProdField) : Prog isa := .block (subR (prodMod P 0) (prodO P.n) (prodA P.n) (prodB P.n))
+
+/-- The names of `sumBody` and `diffBody`. -/
+def sumName (P : ProdField) : String :=
+  if P.mo = 64 then
+    if P.n = 4 then "vg_add4_mod" else if P.n = 5 then "vg_add5_mod" else if P.n = 6 then "vg_add6_mod" else "vg_add8_mod"
+  else "vg_add5_mod_n"
+def diffName (P : ProdField) : String :=
+  if P.mo = 64 then
+    if P.n = 4 then "vg_sub4_mod" else if P.n = 5 then "vg_sub5_mod" else if P.n = 6 then "vg_sub6_mod" else "vg_sub8_mod"
+  else "vg_sub5_mod_n"
+
+/-- A call of `sumBody` or `diffBody`. -/
+def sumCall (P : ProdField) (o a b : Nat) : Prog isa :=
+  .seq (.block [.addImm .x (prodO P.n) .x0 o, .addImm .x (prodA P.n) .x0 a, .addImm .x (prodB P.n) .x0 b])
+    (.call (sumName P) (sumBody P))
+def diffCall (P : ProdField) (o a b : Nat) : Prog isa :=
+  .seq (.block [.addImm .x (prodO P.n) .x0 o, .addImm .x (prodA P.n) .x0 a, .addImm .x (prodB P.n) .x0 b])
+    (.call (diffName P) (diffBody P))
+
+/-- Whether a sum's offsets are immediates of additions. -/
+def sumFits (o a b : Nat) : Bool := decide (o < 4096) && decide (a < 4096) && decide (b < 4096)
+
+/-- A field operation, a call for a product, and for a sum or difference at offsets a call can take. -/
 def opShared (P : ProdField) (M : Mod) : FOp → Prog isa
   | .mul o a b => prodCall P o a b
-  | op => .block (opCode M op)
+  | .add o a b => if sumFits o a b then sumCall P o a b else .block (opCode M (.add o a b))
+  | .sub o a b => if sumFits o a b then diffCall P o a b else .block (opCode M (.sub o a b))
 
 /-- Whether the offsets of a program's products are immediates of additions. -/
 def prodSlots (ops : List FOp) : Bool := ops.all fun
