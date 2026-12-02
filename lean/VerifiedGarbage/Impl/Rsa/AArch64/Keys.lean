@@ -408,11 +408,17 @@ def batchFinishS (iF iA iM iT : Nat) : List (Prog isa) :=
 def inverseBS (iU iV iX₁ iX₂ iM iT : Nat) : Prog isa :=
   seqs (batches iU iV iX₁ iX₂ iM :: batchFinishS iV iX₂ iM iT)
 
+/-- `inverseBits`, called for key derivation's arrays. -/
+def inverseBitsC (iU iV iX₁ iX₂ iM iT : Nat) : Prog isa :=
+  if iU = 2 ∧ iV = 3 ∧ iX₁ = 6 ∧ iX₂ = 7 ∧ iM = 9 ∧ iT = 8 then
+    linked .v30 (.call "vg_rsa_keygen_inverse_bits" (inverseBits 2 3 6 7 9 8)) 1
+  else inverseBits iU iV iX₁ iX₂ iM iT
+
 /-- `inverse u v x₁ x₂ m t`: `[v] = gcd(a, m)` and `[x₂] a ≡ [v] (mod m)`
 for `[u] = a` and the odd `[m] = [v]`. -/
 def inverse (iU iV iX₁ iX₂ iM iT : Nat) : Prog isa :=
   .seq (.block (ws ++ [.lsr .x .x3 .x12 21]))
-    (.ite (.zero .x .x3) (inverseB iU iV iX₁ iX₂ iM iT) (inverseBits iU iV iX₁ iX₂ iM iT))
+    (.ite (.zero .x .x3) (inverseB iU iV iX₁ iX₂ iM iT) (inverseBitsC iU iV iX₁ iX₂ iM iT))
 
 /-- `x12 := ⌈max(a, b) / 8⌉` for the byte lengths `a`, `b` in the header
 slots `sA`, `sB`, without a branch: `a - ((a - b) & mask)`, the mask all ones

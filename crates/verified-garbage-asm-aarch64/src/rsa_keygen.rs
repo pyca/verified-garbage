@@ -169,5 +169,9 @@ pub(crate) mod vg_rsa_keygen_candidate;
 pub(crate) mod vg_rsa_keygen_inverse;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_keygen_inverse_bits.rs"]
+pub(crate) mod vg_rsa_keygen_inverse_bits;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_keygen_key.rs"]
 pub(crate) mod vg_rsa_keygen_key;

@@ -38,6 +38,7 @@ import VerifiedGarbage.Proof.Rsa.Divstep.OddInput
 import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Divstep.RowWord
 import VerifiedGarbage.Proof.Rsa.AArch64.Inv
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
 import VerifiedGarbage.Proof.Rsa.AArch64.KeyLoops
 import VerifiedGarbage.Proof.Bignum.AArch64.Row
 import VerifiedGarbage.Proof.Framework.AArch64.Call
@@ -4299,6 +4300,22 @@ theorem keep_restore {s t : State} (k : Keep [.x1, .x2, .x3, .x4, .x5, .x6, .x7,
     · subst e2; exact h2
     exact k.gpr r (by revert hr e1 e2; cases r <;> decide), k.rd, k.wr, k.sp, k.vcs⟩
 
+/-- `inverseBitsC`: what `inverseBits` does. -/
+theorem inverseBitsC_ok {iU iV iX₁ iX₂ iM iT : Nat} {s : State} {B : Addr} {P : State → Prop}
+    (h : WP isa (inverseBits iU iV iX₁ iX₂ iM iT) s P)
+    (hP : ∀ t, P t → t.gpr .x0 = B ∧ Keep (.x11 :: .x12 :: stepRegs) s t) :
+    WP isa (inverseBitsC iU iV iX₁ iX₂ iM iT) s fun t => ∃ t', P t' ∧ t.mem = t'.mem ∧ t.gpr .x0 = B ∧
+      Keep (.x11 :: .x12 :: stepRegs) s t := by
+  unfold inverseBitsC
+  split
+  · rename_i heq
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+    exact WP.mono (WP.of_inlK lanes (b := inverseBits 2 3 6 7 9 8) (by kernel_rfl) (by kernel_rfl) h)
+      fun t ⟨t', hp, he, hx⟩ => ⟨t', hp, he.mem,
+        (he.gpr .x0 (by decide) (by decide) (by decide)).trans (hP t' hp).1,
+        keep_of_end he hx lanes_free (by decide) (by decide) (hP t' hp).2⟩
+  · exact WP.mono h fun t ht => ⟨t, ht, rfl, hP t ht⟩
+
 /-- `inverse u v x₁ x₂ m t`, at the header's width `w`: by batches of
 divsteps (`inverseB_ok`) for `w < 2^21`, else bit by bit (`inverseBits_ok`):
 `[v] = gcd(a, m)`, `m ∣ [x₂] a - [v]` and `[x₂] < m` for `[u] = a` and the
@@ -4363,10 +4380,11 @@ theorem inverse_ok {s : State} {B : Addr} {Z w : Nat} {iU iV iX₁ iX₂ iM iT :
       exact ⟨v1, by rw [v1]; exact v2, v3⟩
   · -- Bit by bit.
     obtain h₂ : Ws s₂ B Z w := h.congr (rs := []) (by rw [hm₂]; exact Frm.refl _ _ _) (by simp) k12 (by decide)
-    refine WP.mono (inverseBits_ok h₂ hU hV hX₁ hX₂ hM hT dUV dUX₁ dUX₂ dUM dUT dVX₁ dVX₂ dVM dVT dX dX₁M dX₁T
+    refine WP.mono (inverseBitsC_ok (inverseBits_ok h₂ hU hV hX₁ hX₂ hM hT dUV dUX₁ dUX₂ dUM dUT dVX₁ dVX₂ dVM dVT dX dX₁M dX₁T
       dX₂M dX₂T dMT (by rw [hm₂]; exact hU0) (by rw [hm₂]; exact hVM) (by rw [hm₂]; exact hX1)
-      (by rw [hm₂]; exact hX2) ((k₂.gpr .x12 (by decide)).trans h12₁) ((k₂.gpr .x11 (by decide)).trans h11₁))
-      fun t ⟨t0, fr, kt, val⟩ => ?_
+      (by rw [hm₂]; exact hX2) ((k₂.gpr .x12 (by decide)).trans h12₁) ((k₂.gpr .x11 (by decide)).trans h11₁)) fun t h => ⟨h.1, h.2.2.1⟩)
+      fun t ⟨t', ⟨_, fr, _, val⟩, hm', t0, kt⟩ => ?_
+    rw [← hm'] at fr val
     rw [hm₂] at fr val
     refine ⟨t0, Frm.widen fr fun r hr => ?_, (k12.trans kt).mono (by decide), val⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
