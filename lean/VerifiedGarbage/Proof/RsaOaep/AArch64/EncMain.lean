@@ -348,9 +348,9 @@ include hH in
 theorem encEm_ok {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash x) {f : Fns} {L : ELay} (hL : L.Ok)
     (hP : 16 ≤ L.P) (hD : L.D = Hl.D) {g : Reg → BitVec 64} {vv : VReg → BitVec 128} {m₀ : Mem} {t : State}
     (hc : Ctx L g vv m₀ t) {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem L.Q L.scr V W)
-    (hS : Slots L W) (hk : 2 * Hl.D + 2 + L.ml.toNat ≤ L.k.toNat) {p : Addr}
+    (hS : Slots L W) (h11 : W 11 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + L.ml.toNat ≤ L.k.toNat) {p : Addr}
     (T : Table.Tab Hl.stream f L.Q L.scr p (arg 8) t) :
-    WP isa (encEm Hl f) t fun t' => Ctx L g vv m₀ t' ∧ ∃ V', Rep t'.mem L.Q L.scr V' (upd W 32 p) ∧
+    WP isa (encEm f) t fun t' => Ctx L g vv m₀ t' ∧ ∃ V', Rep t'.mem L.Q L.scr V' (upd W 32 p) ∧
       EmAt V' L.k.toNat Hl.D (Spec.Rsa.bytesAt m₀ L.sd Hl.D)
         (Hs.hash (Spec.Rsa.bytesAt m₀ L.lab L.labl.toNat)) (Spec.Rsa.bytesAt m₀ L.msg L.ml.toNat) L.ml.toNat := by
   obtain ⟨-, hzF, -, hzDF, hD0⟩ := sizes hH
@@ -381,7 +381,7 @@ theorem encEm_ok {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash x)
   refine WP.seq (WP.mono (Table.wp_sy (clearEm_ok (hc.lay hL hP R hS.scr) R)) fun t1 ⟨⟨_, S1, R1⟩, sy1⟩ => ?_)
   have hc1 := hc.step hL hP S1 nil_ws
   -- The seed.
-  refine WP.seq (WP.mono (Table.wp_sy (copySeed_ok (hc1.lay hL hP R1 hS.scr) R1 (H := Hl) hS.sd hD0 hD64
+  refine WP.seq (WP.mono (Table.wp_sy (copySeed_ok (hc1.lay hL hP R1 hS.scr) R1 h11 hS.sd hD0 hD64
     (fun i hi => inRd hc1 (by simp) (Offset.contains_base L.sd (d := i) (n := 1) (k := L.D) (by omega_arith)
       (by have := hL.bR _ (ro_SD L); simp only at this; omega_arith)))
     (fun i hi j hj => hsdS i hi _ (by unfold oEm; omega_arith)))) fun t2 ⟨⟨_, S2, R2⟩, sy2⟩ => ?_)
@@ -399,7 +399,7 @@ theorem encEm_ok {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash x)
   simp only at hlab
   rw [hlab] at hV3'
   -- `lHash` after the seed.
-  refine WP.seq (WP.mono (copyLh_ok (hc3.lay hL hP R3 hS'.scr) R3 (H := Hl) hD0 hD64) fun t4 ⟨_, S4, R4⟩ => ?_)
+  refine WP.seq (WP.mono (copyLh_ok (hc3.lay hL hP R3 hS'.scr) R3 (D := Hl.D) (by simp [upd, h11]) hD0 hD64) fun t4 ⟨_, S4, R4⟩ => ?_)
   have hc4 := hc3.step hL hP S4 nil_ws
   -- `0x01` and the message.
   refine WP.mono (putMsg_ok (hc4.lay hL hP R4 hS'.scr) R4 hk3 hm3 hS'.msg (by omega_arith) hk1024
