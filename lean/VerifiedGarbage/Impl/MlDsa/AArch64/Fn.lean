@@ -89,12 +89,27 @@ def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared
     (PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.suffix)
       (PreparedKey.Sign.withCache c (signPrims c) p) p prepared)
 
-/-- `vg_<module>_sign_message`, or `vg_<module>_sign_message_prepared`. -/
+/-- The functions the message wrappers call by their addresses in their frame
+(`callAs`): the sponge's, and the function on `μ`, `f`. -/
+def messageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) : List String :=
+  ["vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
+    "vg_keccak_squeeze_scratch" ++ c.suffix, f]
+
+/-- The name of the function on `μ` that `vg_<module>_sign_message` calls. -/
+def signName (c : Impl.Sha3.AArch64.Callee) (module : String) (prepared : Bool) : String :=
+  (if prepared then s!"vg_{module}_sign_prepared" else s!"vg_{module}_sign") ++ c.suffix
+
+/-- The name of the function on `μ` that `vg_<module>_verify_message_cached` calls. -/
+def verifyName (c : Impl.Sha3.AArch64.Callee) (module : String) (prepared : Bool) : String :=
+  (if prepared then s!"vg_{module}_verify_prepared" else s!"vg_{module}_verify") ++ c.suffix
+
+/-- `vg_<module>_sign_message`, or `vg_<module>_sign_message_prepared`:
+their code is the same for every implementation of the permutation, and for
+prepared keys. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 64 32 Clear.all
-    (Message.signMessage c
-      ((if prepared then s!"vg_{module}_sign_prepared" else s!"vg_{module}_sign") ++ c.suffix)
-      (sign c p module prepared) p)
+  scrubAllC 112 32 Clear.all
+    (entryS (messageAddrs c (signName c module prepared)) [] s!"vg_{module}_sign_message_core"
+      (Message.signMessage c (signName c module prepared) (sign c p module prepared) p (via := true)))
 
 /-- `vg_<module>_verify`, or `vg_<module>_verify_prepared`: verifying a
 signature of a message representative, with the key's bytes or a prepared
@@ -105,12 +120,11 @@ def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepar
       (PreparedKey.Verify.withCache c (KeyGen.primsWith c) p) p prepared)
 
 /-- `vg_<module>_verify_message_cached`, or
-`vg_<module>_verify_message_prepared`. -/
+`vg_<module>_verify_message_prepared`: as `signMessage`. -/
 def verifyMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) :
     Prog isa :=
-  scrubAllC 64 32 Clear.all
-    (Optimized.verifyMessageCached c
-      ((if prepared then s!"vg_{module}_verify_prepared" else s!"vg_{module}_verify") ++ c.suffix)
-      (verify c p module prepared) p)
+  scrubAllC 112 32 Clear.all
+    (entryS (messageAddrs c (verifyName c module prepared)) [] s!"vg_{module}_verify_message_core"
+      (Optimized.verifyMessageCached c (verifyName c module prepared) (verify c p module prepared) p (via := true)))
 
 end VG.Impl.MlDsa.AArch64.Fn

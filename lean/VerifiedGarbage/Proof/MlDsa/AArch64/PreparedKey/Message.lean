@@ -106,8 +106,8 @@ open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Proof.MlDsa.Message
 open VG.Impl.MlDsa.AArch64.Message
 
-def messageSignK (p : Params) (prepared : Bool) (A : Abi isa) : Contract isa :=
-  if prepared then preparedSignMessageContract p A 64 else signMessageContract p A 64
+def messageSignK (p : Params) (prepared : Bool) (A : Abi isa) (W : Nat := 64) : Contract isa :=
+  if prepared then preparedSignMessageContract p A W else signMessageContract p A W
 
 def messageSignRd (p : Params) (prepared : Bool) (s : State) : List Region :=
   [⟨s.gpr .x0, rawSignBytes p prepared⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩,
@@ -838,37 +838,37 @@ def messageSignSat (p : Params) (prepared : Bool) (m : Mem) : State where
     ⟨1048576,3904⟩,⟨1052480,3904⟩,⟨1056384,4096⟩]
   wr := [⟨0x40000,p.sigLen⟩,⟨0x400000,Message.mScrLen p⟩]
 
-theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Mem)
+theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
     (hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
     (hp' : ∀ i < 512, m.readW (1056384 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Paired.expandedWords.getD i 0) :
-    StaticRoots 64 (messageSignSat p prepared m) ∧ PairedRoots 64 (messageSignSat p prepared m) := by
-  obtain forward : StaticTable 64 "VG_MLDSA_NTT_EXPANDED"
+    StaticRoots W (messageSignSat p prepared m) ∧ PairedRoots W (messageSignSat p prepared m) := by
+  obtain forward : StaticTable W "VG_MLDSA_NTT_EXPANDED"
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords (messageSignSat p prepared m) := by
     refine ⟨hf, by dsimp [messageSignSat]; decide, ?_, ?_,
-      by apply Region.disjoint_of_sep; dsimp [messageSignSat]; decide,
+      by rcases hW with rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageSignSat]; decide),
       by rw [show (messageSignSat p prepared m).syms "VG_MLDSA_NTT_EXPANDED" = 1048576 from by dsimp [messageSignSat]]; decide⟩
     · exact Covers.one ⟨⟨1048576,3904⟩, by simp [messageSignSat], Region.contains_self _ _⟩
     · rcases hp with rfl | rfl | rfl
       all_goals
         simp only [messageSignSat,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
         exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
-  obtain inverse : StaticTable 64 "VG_MLDSA_INV_FOLDED"
+  obtain inverse : StaticTable W "VG_MLDSA_INV_FOLDED"
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords (messageSignSat p prepared m) := by
     refine ⟨hi, by dsimp [messageSignSat]; decide, ?_, ?_,
-      by apply Region.disjoint_of_sep; dsimp [messageSignSat]; decide,
+      by rcases hW with rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageSignSat]; decide),
       by rw [show (messageSignSat p prepared m).syms "VG_MLDSA_INV_FOLDED" = 1052480 from by dsimp [messageSignSat]]; decide⟩
     · exact Covers.one ⟨⟨1052480,3904⟩, by simp [messageSignSat], Region.contains_self _ _⟩
     · rcases hp with rfl | rfl | rfl
       all_goals
         simp only [messageSignSat,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
         exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
-  obtain pair : PairedRoots 64 (messageSignSat p prepared m) := by
+  obtain pair : PairedRoots W (messageSignSat p prepared m) := by
     refine ⟨hp', by dsimp [messageSignSat]; decide, ?_, ?_,
-      by apply Region.disjoint_of_sep; dsimp [messageSignSat]; decide,
+      by rcases hW with rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageSignSat]; decide),
       by rw [show (messageSignSat p prepared m).syms "VG_MLDSA_INV_PAIR" = 1056384 from by dsimp [messageSignSat]]; decide⟩
     · exact Covers.one ⟨⟨1056384,4096⟩, by simp [messageSignSat], Region.contains_self _ _⟩
     · rcases hp with rfl | rfl | rfl
@@ -878,12 +878,12 @@ theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Me
   exact ⟨⟨forward,inverse⟩,pair⟩
 
 
-theorem message_sign_pre_extend {p : Params} {prepared : Bool} {s : State}
-    (h : (messageSignK p prepared abi).pre (s.withRegions (messageSignRd p prepared s) s.wr))
-    (hr : StaticRoots 64 s) (rp : PairedRoots 64 s)
+theorem message_sign_pre_extend {p : Params} {prepared : Bool} {W : Nat} (hW : W = 64 ∨ W = 112) {s : State}
+    (h : (messageSignK p prepared abi W).pre (s.withRegions (messageSignRd p prepared s) s.wr))
+    (hr : StaticRoots W s) (rp : PairedRoots W s)
     (hd : s.rd = messageSignRd p prepared s ++ signRootRd s) :
-    (messageSignK p prepared (abi.withConsts pairedSignRootConsts)).pre s := by
-  cases prepared
+    (messageSignK p prepared (abi.withConsts pairedSignRootConsts) W).pre s := by
+  rcases hW with rfl | rfl <;> cases prepared
   all_goals
     simp only [messageSignK,Bool.false_eq_true,↓reduceIte] at h ⊢
     sig_pre [signMessageContract,signMessageSig,preparedSignMessageContract,preparedSignMessageSig,
@@ -897,15 +897,15 @@ theorem message_sign_pre_extend {p : Params} {prepared : Bool} {s : State}
       rp.fit,rp.writable,rp.stack,hr.forward.aligned,hr.inverse.aligned,rp.aligned,by rw [hd]; rfl,
       wr,d1,d2,d3,d4,d5,d6,d7,d8,d9,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,tail⟩
 
-theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem)
+theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
     (hp' : ∀ i < 512,m.readW (1056384 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Paired.expandedWords.getD i 0)
     (cache : PreparedSecretKey p m 0x10000) :
-    (messageSignK p prepared (abi.withConsts pairedSignRootConsts)).pre (messageSignSat p prepared m) := by
-  obtain roots := messageSignSat_roots p hp prepared m hf hi hp'
-  apply message_sign_pre_extend ?_ roots.1 roots.2 rfl
-  cases prepared
+    (messageSignK p prepared (abi.withConsts pairedSignRootConsts) W).pre (messageSignSat p prepared m) := by
+  obtain roots := messageSignSat_roots p hp prepared m hW hf hi hp'
+  apply message_sign_pre_extend hW ?_ roots.1 roots.2 rfl
+  rcases hW with rfl | rfl <;> cases prepared
   all_goals
     simp only [messageSignK,Bool.false_eq_true,↓reduceIte]
     sig_pre [signMessageContract,signMessageSig,preparedSignMessageContract,preparedSignMessageSig,
@@ -918,8 +918,8 @@ theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem)
       | (rcases hp with rfl | rfl | rfl <;>
           first | exact Region.disjoint_of_sep (by decide) | decide +kernel)
 
-theorem message_sign_sat {p : Params} (hp : Ok3 p) (prepared : Bool) :
-    ∃ s,(messageSignK p prepared (abi.withConsts pairedSignRootConsts)).pre s := by
+theorem message_sign_sat {p : Params} (hp : Ok3 p) (prepared : Bool) {W : Nat} (hW : W = 64 ∨ W = 112) :
+    ∃ s,(messageSignK p prepared (abi.withConsts pairedSignRootConsts) W).pre s := by
   obtain roots := pairedRoots_entry (by decide) (pairedSign_sat hp)
   let m := (pairedSignSat p).mem
   obtain ⟨_,t,he,_,post⟩ := secret_correct hp (prepSecretWithTables p m) (prepSecretWithTables_pre hp m)
@@ -927,7 +927,7 @@ theorem message_sign_sat {p : Params} (hp : Ok3 p) (prepared : Bool) :
   obtain forward := secret_preparation_preserves_roots hp he (base := 1048576) (.inl rfl)
   obtain inverse := secret_preparation_preserves_roots hp he (base := 1052480) (.inr (.inl rfl))
   obtain pair := secret_preparation_preserves_roots hp he (base := 1056384) (.inr (.inr rfl))
-  exact ⟨messageSignSat p prepared t.mem,messageSignSat_pre hp prepared t.mem
+  exact ⟨messageSignSat p prepared t.mem,messageSignSat_pre hp prepared t.mem hW
     (fun i hi' => (forward i (by omega_using [hi'])).trans (roots.2.1.forward.held i hi'))
     (fun i hi' => (inverse i (by omega_using [hi'])).trans (roots.2.1.inverse.held i hi'))
     (fun i hi' => (pair i hi').trans (roots.2.2.held i hi')) post.2⟩
@@ -937,7 +937,7 @@ theorem message_sign_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params} 
     Verified target (signMessage v.callee n code p)
       (messageSignK p prepared (abi.withConsts pairedSignRootConsts)) :=
   ⟨(fun _ h => let ⟨tr,t,he,ha,hq⟩ := message_sign_correct v hp hS h; ⟨tr,t,he,ha,hq⟩),
-    message_sign_ct v hS hp,message_sign_sat hp prepared⟩
+    message_sign_ct v hS hp,message_sign_sat hp prepared (.inl rfl)⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -969,8 +969,8 @@ open VG.Proof.MlDsa.AArch64.Message
 open VG.Impl.MlDsa.AArch64.Message
 open VG.Spec.Sha3 (bytesAt)
 
-def messageVerifyK (p : Params) (prepared : Bool) (A : Abi isa) : Contract isa :=
-  if prepared then preparedVerifyMessageContract p A 64 else verifyMessageCachedContract p A 64
+def messageVerifyK (p : Params) (prepared : Bool) (A : Abi isa) (W : Nat := 64) : Contract isa :=
+  if prepared then preparedVerifyMessageContract p A W else verifyMessageCachedContract p A W
 
 def messageVerifyRd (p : Params) (prepared : Bool) (s : State) : List Region :=
   [⟨s.gpr .x0,rawVerifyBytes p prepared⟩,⟨s.gpr .x1,(s.gpr .x2).toNat⟩,
@@ -1724,12 +1724,12 @@ def messageVerifySat (p : Params) (prepared : Bool) (m : Mem) : State where
     [⟨1048576,3904⟩,⟨1052480,3904⟩]
   wr := [⟨0x400000,mScrLen p⟩]
 
-theorem message_verify_pre_extend {p : Params} {prepared : Bool} {s : State}
-    (h : (messageVerifyK p prepared abi).pre (s.withRegions (messageVerifyRd p prepared s) s.wr))
-    (hr : StaticRoots 64 s)
+theorem message_verify_pre_extend {p : Params} {prepared : Bool} {W : Nat} (hW : W = 64 ∨ W = 112) {s : State}
+    (h : (messageVerifyK p prepared abi W).pre (s.withRegions (messageVerifyRd p prepared s) s.wr))
+    (hr : StaticRoots W s)
     (hd : s.rd = messageVerifyRd p prepared s ++ verifyRootRd s) :
-    (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s := by
-  cases prepared
+    (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) W).pre s := by
+  rcases hW with rfl | rfl <;> cases prepared
   all_goals
     simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte,Verify.OptimizedSelected.selectedAbi] at h ⊢
     sig_pre [verifyMessageCachedContract,verifyMessageCachedSig,preparedVerifyMessageContract,preparedVerifyMessageSig,
@@ -1743,13 +1743,13 @@ theorem message_verify_pre_extend {p : Params} {prepared : Bool} {s : State}
         hr.forward.aligned,hr.inverse.aligned,by rw [hd];rfl,
         wr,d1,d2,d3,d4,d5,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,n6,tail⟩
 
-theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem)
+theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
     (cache : PreparedPublicKey p m 0x10000)
     (digest : bytesAt m 0x8000 64 = pkTr (bytesAt m 0x10000 p.pkLen)) :
-    (messageVerifyK p prepared abi).pre
+    (messageVerifyK p prepared abi W).pre
       ((messageVerifySat p prepared m).withRegions
         (messageVerifyRd p prepared (messageVerifySat p prepared m)) (messageVerifySat p prepared m).wr) := by
-  cases prepared
+  rcases hW with rfl | rfl <;> cases prepared
   all_goals
     simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte]
     sig_pre [verifyMessageCachedContract,verifyMessageCachedSig,preparedVerifyMessageContract,preparedVerifyMessageSig,
@@ -1762,14 +1762,14 @@ theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (prepared : Bool) (m : M
       | (rcases hp with rfl | rfl | rfl <;>
           first | exact Region.disjoint_of_sep (by decide) | decide +kernel)
 
-theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Mem)
+theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
- : StaticRoots 64 (messageVerifySat p prepared m) := by
-  obtain forward : StaticTable 64 "VG_MLDSA_NTT_EXPANDED" Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords
+ : StaticRoots W (messageVerifySat p prepared m) := by
+  obtain forward : StaticTable W "VG_MLDSA_NTT_EXPANDED" Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords
       (messageVerifySat p prepared m) := by
     refine ⟨hf,by dsimp [messageVerifySat];decide,?_,?_,
-      by apply Region.disjoint_of_sep;dsimp [messageVerifySat];decide,
+      by rcases hW with rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageVerifySat];decide),
       by rw [show (messageVerifySat p prepared m).syms "VG_MLDSA_NTT_EXPANDED" = 1048576 from by dsimp [messageVerifySat]]; decide⟩
     · exact Covers.one ⟨⟨1048576,3904⟩,by simp [messageVerifySat],Region.contains_self _ _⟩
     · intro R hR
@@ -1777,10 +1777,10 @@ theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : 
       subst R
       simp only [messageVerifySat]
       rcases hp with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-  obtain inverse : StaticTable 64 "VG_MLDSA_INV_FOLDED" Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords
+  obtain inverse : StaticTable W "VG_MLDSA_INV_FOLDED" Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords
       (messageVerifySat p prepared m) := by
     refine ⟨hi,by dsimp [messageVerifySat];decide,?_,?_,
-      by apply Region.disjoint_of_sep;dsimp [messageVerifySat];decide,
+      by rcases hW with rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageVerifySat];decide),
       by rw [show (messageVerifySat p prepared m).syms "VG_MLDSA_INV_FOLDED" = 1052480 from by dsimp [messageVerifySat]]; decide⟩
     · exact Covers.one ⟨⟨1052480,3904⟩,by simp [messageVerifySat],Region.contains_self _ _⟩
     · intro R hR
@@ -1790,14 +1790,14 @@ theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : 
       rcases hp with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   exact ⟨forward,inverse⟩
 
-theorem messageVerifySat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem)
+theorem messageVerifySat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
     (cache : PreparedPublicKey p m 0x10000)
     (digest : bytesAt m 0x8000 64 = pkTr (bytesAt m 0x10000 p.pkLen)) :
-    (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre (messageVerifySat p prepared m) := by
-  apply message_verify_pre_extend (messageVerifySat_bare hp prepared m cache digest)
-    (messageVerifySat_roots p hp prepared m hf hi)
+    (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) W).pre (messageVerifySat p prepared m) := by
+  apply message_verify_pre_extend hW (messageVerifySat_bare hp prepared m hW cache digest)
+    (messageVerifySat_roots p hp prepared m hW hf hi)
   rfl
 
 theorem public_preparation_preserves_digest {p : Params} (hp : Ok3 p) {m : Mem} {t : State} {tr : List Leak}
@@ -1812,8 +1812,8 @@ theorem public_preparation_preserves_digest {p : Params} (hp : Ok3 p) {m : Mem} 
   all_goals
     rcases hp with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
 
-theorem message_verify_sat {p : Params} (hp : Ok3 p) (prepared : Bool) :
-    ∃ s,(messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s := by
+theorem message_verify_sat {p : Params} (hp : Ok3 p) (prepared : Bool) {W : Nat} (hW : W = 64 ∨ W = 112) :
+    ∃ s,(messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) W).pre s := by
   obtain src := RootedCachedVerify.cachedPre_of (RootedCachedVerify.verify_sat hp)
   let m := (RootedCachedVerify.verifySat p).mem
   obtain ⟨_,t,he,_,post⟩ := public_correct hp (prepWithTables p m) (prepWithTables_pre hp m)
@@ -1824,7 +1824,7 @@ theorem message_verify_sat {p : Params} (hp : Ok3 p) (prepared : Bool) :
     exact src.digest
   obtain forward := public_preparation_preserves_roots hp he (base := 1048576) (.inl rfl)
   obtain inverse := public_preparation_preserves_roots hp he (base := 1052480) (.inr rfl)
-  exact ⟨messageVerifySat p prepared t.mem,messageVerifySat_pre hp prepared t.mem
+  exact ⟨messageVerifySat p prepared t.mem,messageVerifySat_pre hp prepared t.mem hW
     (fun i hi' => (forward i hi').trans (src.roots.forward.held i hi'))
     (fun i hi' => (inverse i hi').trans (src.roots.inverse.held i hi')) post.2 digest⟩
 
@@ -1833,7 +1833,7 @@ theorem message_verify_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params
     Verified target (verifyMessageCached v.callee n code p)
       (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)) :=
   ⟨(fun _ h => let ⟨tr,t,he,ha,hq⟩ := message_verify_correct v hp hV h; ⟨tr,t,he,ha,hq⟩),
-    message_verify_ct v hV hp,message_verify_sat hp prepared⟩
+    message_verify_ct v hV hp,message_verify_sat hp prepared (.inl rfl)⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 

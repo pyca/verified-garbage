@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Impl.MlKem.AArch64.Compress
 public import VerifiedGarbage.Impl.MlKem.AArch64.Top
+public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 
 /-!
 # ML-DSA on AArch64: `vg_mldsa{44,65,87}_sign_message` and the message wrappers' pieces
@@ -29,7 +30,10 @@ bytes of `sk` at 64, and calls `vg_mldsa*_sign(sk, μ, rnd, sig, scratch)`.
 Each call's arguments are moved into their registers from the saved
 arguments (a slot, or a slot plus an offset), as offsets from `x28` or
 immediates, or from `x0` (the position the previous sponge function
-returned). Every address and branch depends only on the pointers and the
+returned). With `via` the calls are by the addresses the caller's frame holds, of the
+sponge functions (absorb, pad, squeeze) and of the function on `μ`.
+
+Every address and branch depends only on the pointers and the
 lengths, and the calls' own leakage.
 -/
 @[expose] public section
@@ -103,8 +107,10 @@ def Arg.mov (d : Reg) : Arg → List Instr
 /-- Move the arguments into their registers, in order. -/
 def setArgs (as : List (Reg × Arg)) : List Instr := as.flatMap fun (d, a) => a.mov d
 
-/-- A call of `f`, named `n`, with the arguments `as`. -/
-def callA (n : String) (f : Prog isa) (as : List (Reg × Arg)) : Prog isa := .seq (.block (setArgs as)) (.call n f)
+/-- A call of `f`, named `n`, with the arguments `as`: by its name, or
+(`via`) by the address at `sp + off`. -/
+def callA (n : String) (f : Prog isa) (as : List (Reg × Arg)) (via : Bool := false) (off : Nat := 0) : Prog isa :=
+  .seq (.block (setArgs as)) (Impl.Sha3.AArch64.callAs via off n f)
 
 /-! ## The sponge -/
 
@@ -115,25 +121,25 @@ variable (c : Impl.Sha3.AArch64.Callee)
 def zeroSt : List Instr := Impl.MlKem.AArch64.zeroState .x28 oST
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block (rate 136). -/
-def kabs (src len pos : Arg) : Prog isa :=
+def kabs (src len pos : Arg) (via : Bool := false) : Prog isa :=
   callA ("vg_keccak_absorb_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.absorbWith c)
-    [(.x2, pos), (.x0, .off oST), (.x1, .imm 136), (.x3, src), (.x4, len), (.x5, .off oKS)]
+    [(.x2, pos), (.x0, .off oST), (.x1, .imm 136), (.x3, src), (.x4, len), (.x5, .off oKS)] via 0
 
 /-- Pad at the position `pos`, with the suffix of SHAKE. -/
-def kpad (pos : Arg) : Prog isa :=
+def kpad (pos : Arg) (via : Bool := false) : Prog isa :=
   callA ("vg_keccak_pad_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.padWith c)
-    [(.x2, pos), (.x0, .off oST), (.x1, .imm 136), (.x3, .imm 0x1f), (.x4, .off oKS)]
+    [(.x2, pos), (.x0, .off oST), (.x1, .imm 136), (.x3, .imm 0x1f), (.x4, .off oKS)] via 8
 
 /-- Squeeze 64 bytes from position 0 to `μ`. -/
-def ksqz : Prog isa :=
+def ksqz (via : Bool := false) : Prog isa :=
   callA ("vg_keccak_squeeze_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.squeezeWith c)
-    [(.x0, .off oST), (.x1, .imm 136), (.x2, .imm 0), (.x3, .off oMU), (.x4, .imm 64), (.x5, .off oKS)]
+    [(.x0, .off oST), (.x1, .imm 136), (.x2, .imm 0), (.x3, .off oMU), (.x4, .imm 64), (.x5, .off oKS)] via 16
 
 /-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
-def muHash (tr : Arg) : Prog isa :=
-  .seq (.block zeroSt) (.seq (kabs c tr (.imm 64) (.imm 0)) (.seq (kabs c (.off oHdr) (.imm 2) (.imm 64))
-    (.seq (kabs c (.slot fCtx) (.slot fCtxLen) (.imm 66)) (.seq (kabs c (.slot fMsg) (.slot fLen) .ret)
-      (.seq (kpad c .ret) (ksqz c))))))
+def muHash (tr : Arg) (via : Bool := false) : Prog isa :=
+  .seq (.block zeroSt) (.seq (kabs c tr (.imm 64) (.imm 0) via) (.seq (kabs c (.off oHdr) (.imm 2) (.imm 64) via)
+    (.seq (kabs c (.slot fCtx) (.slot fCtxLen) (.imm 66) via) (.seq (kabs c (.slot fMsg) (.slot fLen) .ret via)
+      (.seq (kpad c .ret via) (ksqz c via))))))
 
 end
 
@@ -151,9 +157,10 @@ def signSaves : List (Reg × Nat) :=
 
 /-- `vg_mldsa*_sign_message` for the parameter set `p`, with the Keccak
 permutation `c`, calling the signing function on `μ` `f`, named `n`. -/
-def signMessage (c : Impl.Sha3.AArch64.Callee) (n : String) (f : Prog isa) (p : Params) : Prog isa :=
+def signMessage (c : Impl.Sha3.AArch64.Callee) (n : String) (f : Prog isa) (p : Params) (via : Bool := false) :
+    Prog isa :=
   top (enter .x7 p signSaves)
-    (.seq (muHash c (.slotOff fKey 64))
-      (callA n f [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig), (.x4, .slot fScr)]))
+    (.seq (muHash c (.slotOff fKey 64) via)
+      (callA n f [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig), (.x4, .slot fScr)] via 24))
 
 end VG.Impl.MlDsa.AArch64.Message
