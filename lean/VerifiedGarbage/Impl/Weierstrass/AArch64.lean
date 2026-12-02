@@ -270,6 +270,17 @@ def fprogL (f : Option String) (M : Mod) (ops : List FOp) (v : VReg := .v29) (l 
       else fprogB M ops
   | none => fprogB M ops
 
+/-- `fprogOnce`, its products calls of the function `f` for products of four words, where it is
+given and the field has no shared product, around which the link is kept in `v29` once. -/
+def fprogOnceL (f : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
+  match f, prodField? M with
+  | some f, none =>
+    if regsFit M ops then
+      .seq (.block [.vop (.ins .d2 .v29 0 .x30)])
+        (.seq (progs (ops.map (opProgL f M))) (.block [.umov .x .x30 .v29 0]))
+    else fprogOnce M ops
+  | _, _ => fprogOnce M ops
+
 /-- `[o] = [a]` if the mask `x3` is zero, `[b]` if it is all ones, `n`
 words, through `x1` and `x2`. -/
 def sel : Nat → Nat → Nat → Nat → List Instr

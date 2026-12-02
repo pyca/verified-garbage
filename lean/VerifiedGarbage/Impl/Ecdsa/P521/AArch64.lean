@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombCall
 public import VerifiedGarbage.Impl.P521.CombTable7
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.WindowJ
 
 /-! # ECDSA over P-521 on AArch64: nine-word field elements and scalars -/
 
@@ -16,9 +17,15 @@ open VG.AArch64
 def p521 : Cfg := ⟨9, Spec.P521.curve, Impl.P521.p521Comb7, Impl.P521.p521Comb7Start, "VG_P521_COMB", true,
   some Impl.Weierstrass.Inverse.p521, none⟩
 
-/-- The comb (`Cfg.combP`): the body of `vg_p521_comb`, which signatures and
-public keys call. -/
-def combP521 : Prog isa := p521.combP
+/-- The comb's complete addition, a call of `vg_p521_window_add` (ECDH's window's, whose `R` is the
+comb's `A`). -/
+def combAddP521 : Prog isa :=
+  Weierstrass.AArch64.WinCfg.addRE (p521.winCfg RM SS) (some "vg_p521_window_add")
+    (some ⟨"vg_p521_add_mod_p", "vg_p521_sub_mod_p"⟩)
+
+/-- The comb, its additions calls: the body of `vg_p521_comb`, which signatures and public keys
+call. -/
+def combP521 : Prog isa := p521.combCfg.combWith false combAddP521
 
 /-- `[k]G`, by a call of `vg_p521_comb`: `x30` kept in lane 0 of `v27`, which the comb does not write. -/
 def gMulP521 : Prog isa := combCall "vg_p521_comb" (.vec .v27) combP521
