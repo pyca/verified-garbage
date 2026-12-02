@@ -638,9 +638,8 @@ vg_ecdsa_p384_verify_digits:
 	str x1, [x0, #760]
 	str x1, [x0, #768]
 	str x1, [x0, #776]
-	movz x1, #1, lsl #0
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #65534, lsl #0
+	movk x1, #0, lsl #16
 	str x1, [x0, #784]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -1381,9 +1380,8 @@ vg_ecdsa_p384_verify_digits:
 	str x1, [x0, #760]
 	str x1, [x0, #768]
 	str x1, [x0, #776]
-	movz x1, #1, lsl #0
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #65534, lsl #0
+	movk x1, #0, lsl #16
 	str x1, [x0, #784]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16

@@ -269,7 +269,7 @@ private theorem setWords_ok {base : Addr} : ∀ (f : Nat) (ws : List (Nat × Bit
     have hsub : ∀ {p : Nat × BitVec 64 → Bool}, ∀ w ∈ ws.filter p, w ∈ (o, v) :: ws :=
       fun w hw => List.mem_cons_of_mem _ (List.mem_filter.mp hw).1
     rw [Cfg.setWords, WP.block_append_iff]
-    refine WP.mono (const64_ok t .x1 v) fun t₁ ⟨v₁, k₁⟩ => ?_
+    refine WP.mono (constShort_ok t .x1 v) fun t₁ ⟨v₁, k₁⟩ => ?_
     have hs₁ := hs.of_keeps k₁ (by decide)
     have hos : ∀ q ∈ o :: (ws.filter (·.2 == v)).map (·.1), (q, v) ∈ (o, v) :: ws := fun q hq => by
       rcases List.mem_cons.mp hq with rfl | hq

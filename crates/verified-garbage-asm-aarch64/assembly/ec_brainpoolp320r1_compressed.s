@@ -297,10 +297,7 @@ vg_ec_brainpoolp320r1_compress_public_key:
 	movk x1, #12378, lsl #32
 	movk x1, #1648, lsl #48
 	str x1, [x0, #520]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1824]
 	movz x1, #21241, lsl #0
 	movk x1, #29755, lsl #16

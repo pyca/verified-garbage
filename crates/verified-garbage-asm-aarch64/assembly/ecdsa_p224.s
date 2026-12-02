@@ -106,10 +106,7 @@ vg_ecdsa_p224_verify:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #72]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #80]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -119,15 +116,11 @@ vg_ecdsa_p224_verify:
 	movk x1, #10565, lsl #32
 	movk x1, #5085, lsl #48
 	str x1, [x0, #96]
-	movz x1, #61502, lsl #0
+	movn x1, #4033, lsl #0
 	movk x1, #57528, lsl #16
 	movk x1, #5794, lsl #32
-	movk x1, #65535, lsl #48
 	str x1, [x0, #104]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #112]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -146,10 +139,7 @@ vg_ecdsa_p224_verify:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #224]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #232]
 	movz x1, #0, lsl #48
 	str x1, [x0, #240]
@@ -160,10 +150,7 @@ vg_ecdsa_p224_verify:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #264]
-	movz x1, #65532, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #3, lsl #0
 	str x1, [x0, #272]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
@@ -260,10 +247,7 @@ vg_ecdsa_p224_verify:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #544]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #552]
 	movz x1, #0, lsl #48
 	str x1, [x0, #560]
@@ -273,10 +257,7 @@ vg_ecdsa_p224_verify:
 	str x1, [x0, #584]
 	str x1, [x0, #592]
 	str x1, [x0, #600]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1472]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
@@ -326,9 +307,8 @@ vg_ecdsa_p224_verify:
 	rev x5, x5
 	lsr x5, x5, #32
 	str x5, [x0, #1048]
-	movz x1, #1, lsl #0
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #65534, lsl #0
+	movk x1, #0, lsl #16
 	str x1, [x0, #1312]
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
@@ -629,10 +609,7 @@ vg_ecdsa_p224_verify:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #576]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #584]
 	movz x1, #0, lsl #48
 	str x1, [x0, #592]
@@ -858,10 +835,7 @@ vg_ecdsa_p224_verify:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #544]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #552]
 	movz x1, #0, lsl #48
 	str x1, [x0, #560]
@@ -1019,9 +993,8 @@ vg_ecdsa_p224_verify:
 	str x1, [x0, #592]
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
-	movz x1, #1, lsl #0
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #65534, lsl #0
+	movk x1, #0, lsl #16
 	str x1, [x0, #1152]
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
