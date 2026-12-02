@@ -515,6 +515,10 @@ pub(crate) mod vg_mlkem768_decaps_body_x2_sha3_keccak_sha3;
 pub(crate) mod vg_mlkem768_decaps_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem768_enc_rest_6.rs"]
+pub(crate) mod vg_mlkem768_enc_rest_6;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_encaps_body.rs"]
 pub(crate) mod vg_mlkem768_encaps_body;
 
@@ -557,6 +561,10 @@ pub(crate) mod vg_mlkem768_keygen_body_x2_sha3_keccak_sha3;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_keygen_core.rs"]
 pub(crate) mod vg_mlkem768_keygen_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_last_prf_3.rs"]
+pub(crate) mod vg_mlkem768_last_prf_3;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3.rs"]

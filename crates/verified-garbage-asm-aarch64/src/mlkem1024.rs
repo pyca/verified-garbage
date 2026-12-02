@@ -531,6 +531,10 @@ pub(crate) mod vg_mlkem1024_decaps_core;
 pub(crate) mod vg_mlkem1024_decode_decompress;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_enc_rest_9.rs"]
+pub(crate) mod vg_mlkem1024_enc_rest_9;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_encaps_body.rs"]
 pub(crate) mod vg_mlkem1024_encaps_body;
 
@@ -573,6 +577,10 @@ pub(crate) mod vg_mlkem1024_keygen_body_x2_sha3_keccak_sha3;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_keygen_core.rs"]
 pub(crate) mod vg_mlkem1024_keygen_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_pair_14.rs"]
+pub(crate) mod vg_mlkem1024_pair_14;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3.rs"]
