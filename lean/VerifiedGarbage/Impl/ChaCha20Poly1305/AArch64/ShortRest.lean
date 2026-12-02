@@ -88,7 +88,7 @@ def openAfter (c : XorCallee) : Prog isa :=
 prologue, then `Short.lean`'s code up to 256 bytes and this file's above. -/
 def sealMain (c : XorCallee) : Prog isa :=
   .seq (Short.prologue c.sve)
-  (.seq (.block split) (.ite (.zero .x .x9) Short.sealAfter (sealAfter c)))
+  (.seq (.block split) (.ite (.zero .x .x9) (Short.sealAfter c.sve) (sealAfter c)))
 
 /-- `open` up to the tag computed, for `lo ≤ len ≤ 511`. -/
 def openMain (c : XorCallee) : Prog isa :=

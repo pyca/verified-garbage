@@ -1748,9 +1748,9 @@ theorem prologue_keepsV (sve : Bool) : (Short.prologue sve).allInstrs keepsV = t
   cases sve <;> lit_decide
 
 /-- After the prologue. -/
-theorem sealAfter_ok {s₀ s₁ : State} (hp : APre true s₀) (hL256 : L s₀ ≤ 256) (h₁ : PostP true s₀ s₁)
+theorem sealAfter_ok {call : Bool} {s₀ s₁ : State} (hp : APre true s₀) (hL256 : L s₀ ≤ 256) (h₁ : PostP true s₀ s₁)
     (v₁ : ∀ r ∈ preservedV, (s₁.v r).extractLsb' 0 64 = (s₀.v r).extractLsb' 0 64) :
-    WP isa Short.sealAfter s₁ (MainS s₀) := by
+    WP isa (Short.sealAfter call) s₁ (MainS s₀) := by
   obtain hL' := (Nat.le_of_lt (s₀.gpr .x5).isLt)
   obtain hAL := (Nat.le_of_lt (s₀.gpr .x3).isLt)
   unfold Short.sealAfter
@@ -1766,7 +1766,17 @@ theorem sealAfter_ok {s₀ s₁ : State} (hp : APre true s₀) (hL256 : L s₀ �
   obtain i₃ : Inv true s₀ s₃ := i₂.step k₃ (oR_inv hp).1 (oR_inv hp).2
   obtain ct₃ := ct_eq D₂ K₂ x₃
   rw [op_true] at ct₃
-  refine WP.mono (WP.preservedV (Fused.macCall_ok hp (srcA hp) (srcD hp) i₃) (by lit_decide))
+  obtain w : WP isa (Fused.mac call) s₃ fun s' => (Kept (macR s₀) s₃ s' ∧
+      ∀ key msg, Repr s₃.mem (off (cx s₀) 448) key msg →
+        Repr s'.mem (off (cx s₀) 448) key (msg ++
+          ((bytesAt s₃.mem (ad s₀) (AL s₀) ++ pad16 (bytesAt s₃.mem (ad s₀) (AL s₀))) ++
+          ((bytesAt s₃.mem (dp s₀) (L s₀) ++ pad16 (bytesAt s₃.mem (dp s₀) (L s₀))) ++
+            bytesAt s₃.mem (off (cx s₀) 0) 16)))) ∧
+      ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s₃.v r).extractLsb' 0 64 := by
+    cases call
+    · exact WP.preservedV (Fused.macAll_ok hp (srcA hp) (srcD hp) i₃) (by lit_decide)
+    · exact WP.preservedV (Fused.macCall_ok hp (srcA hp) (srcD hp) i₃) (by lit_decide)
+  refine WP.mono w
     fun s₄ ⟨⟨k₄, r₄⟩, v₄⟩ => ?_
   obtain i₄ := mac_inv i₃ k₄
   obtain R₄ := r₄ (otk s₀) [] (Repr.frame k₃.frame (by rdisj_all) (Repr.frame k₂.frame (by rdisj_all) h₁.poly))

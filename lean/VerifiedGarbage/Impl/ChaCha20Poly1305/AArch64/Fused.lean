@@ -54,4 +54,7 @@ def macAll : Prog isa :=
 /-- `macAll`, a function of its own, which its callers' registers hold the arguments of. -/
 def macCall : Prog isa := .call "vg_chacha20_poly1305_mac" macAll
 
+/-- `macAll`, called or in place. -/
+def mac (call : Bool) : Prog isa := cond call macCall macAll
+
 end VG.Impl.ChaCha20Poly1305.AArch64.Fused

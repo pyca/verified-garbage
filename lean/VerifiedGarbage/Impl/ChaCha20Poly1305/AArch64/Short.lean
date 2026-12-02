@@ -126,11 +126,11 @@ def xorKsFrom (to : Bool) (k : Nat) : Prog isa :=
 def xorKs (to : Bool) : Prog isa := xorKsFrom to 128
 
 /-- `seal` but for the tag, after the prologue: the data encrypted, then
-the MAC's input absorbed in one pass (`Fused.macAll`). -/
-def sealAfter : Prog isa :=
+the MAC's input absorbed in one pass (`Fused.mac`, called where that costs nothing). -/
+def sealAfter (call : Bool) : Prog isa :=
   .seq (.block lengths)
   (.seq (xorKs false)
-    Fused.macCall)
+    (Fused.mac call))
 
 /-- `open` up to the tag computed, after the prologue. -/
 def openAfter : Prog isa :=
