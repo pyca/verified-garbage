@@ -439,8 +439,7 @@ structure DescentUpdatePost (c : Cfg) (base : Addr) (s s' : State) : Prop where
 theorem descentUpdate_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ descentFields, sv c base s i < c.C.p) :
-    WP isa (Impl.Weierstrass.AArch64.fprogB c.MP'
-      (Impl.EcKey.Compressed.AArch64.descentOps c)) s (DescentUpdatePost c base s) := by
+    WP isa (Impl.EcKey.Compressed.AArch64.descentUpdate c) s (DescentUpdatePost c base s) := by
   have h7 := hc.n10
   obtain hL : Lay c.MP' size (· ∈ descentFields.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain hAl : Aligned c.MP' (· ∈ descentFields.map c.sl) := ⟨fun x hx => by
@@ -452,8 +451,9 @@ theorem descentUpdate_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
     intro x hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     exact hlt i hi
+  unfold Impl.EcKey.Compressed.AArch64.descentUpdate
   rw [descentOps_eq]
-  refine WP.mono (fprogB_ok hL hAl (unitMod_pow_two hc.p_odd (64 * c.n)) _ I
+  refine WP.mono (fprogL_ok (by decide) hL hAl (unitMod_pow_two hc.p_odd (64 * c.n)) _ I
     (fun op hop x hx => ?_) (by
       intro op hop
       apply Low.of_call
@@ -539,7 +539,7 @@ theorem descentBody_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j
   have hn := hs.nowrap
   change WP isa (.seq (Impl.EcKey.Compressed.AArch64.descentPower c)
     (.seq (.block (Impl.EcKey.Compressed.AArch64.descentChoose c))
-      (Impl.Weierstrass.AArch64.fprogB c.MP' (Impl.EcKey.Compressed.AArch64.descentOps c)))) s _
+      (Impl.EcKey.Compressed.AArch64.descentUpdate c))) s _
   refine WP.seq (WP.mono (descentPower_ok hc hs hM (hlt _ (by simp)) hj hj' hword)
     fun s₁ ⟨k₁, U₁, lt₁, v₁⟩ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (x0_not_powClob _)
@@ -968,8 +968,8 @@ materialize_shared baseline := code
  theorem body_no_v27 : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody p224),
     vclobbers i .v27 = false := by
   obtain h : (Impl.EcKey.Compressed.AArch64.descentBody p224).allInstrs
-      (fun i => (vdstOf i).isNone) = true := by lit_decide
-  exact fun i hi => vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ h) i hi) _
+      (fun i => !vclobbers i .v27) = true := by lit_decide
+  exact fun i hi => (Bool.not_eq_true' _).mp (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ h) i hi)
 
 theorem stepCall : StepCall p224 := fun _ _ =>
   ⟨.inl (by decide), by decide, by lit_decide, by lit_decide, by lit_decide⟩
