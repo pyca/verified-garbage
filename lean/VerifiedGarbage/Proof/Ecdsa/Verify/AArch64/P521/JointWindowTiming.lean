@@ -20,7 +20,7 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
  (hL : NafLay P521Joint.K 8192) (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hC : Law C)
  (hM3 : AM3 C) (hpn : C.p<2^(64*P521Joint.K.M.n)) (hone_lt : P521Joint.K.one<C.p)
  (hone : toM C.p (2^(64*P521Joint.K.M.n)) P521Joint.K.one=1)
- (hc : WindowChecks P521Joint.K)
+ (hc : WindowChecks P521Joint.K (some P521Joint.lin))
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  (hO : PrimeOrder C) (hn17 : 17≤C.n) {P G : Point C} (hP : onCurve C P=true) (hG : onCurve C G=true)
  (hv : v<2^(64*P521Joint.K.M.n)) (hu : u<2^(64*P521Joint.K.M.n)) {E : Nat→Fe C}
@@ -40,10 +40,10 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
   -- The table.
   have hPz : P521Joint.K.P.z ∈ winRo P521Joint.K := by simp [winRo]
   obtain ⟨tr1, E1, p1⟩ := table_relCT hL hp hc.table _ _ _ _ _ _ pair e1 f1
-  obtain ⟨_, _, x1, S1⟩ := table_ok hL hp hC hM3 hO hn17 hP hs₁ hM₁ hF₁
+  obtain ⟨_, _, x1, S1⟩ := table_ok hL hc.table.lin hp hC hM3 hO hn17 hP hs₁ hM₁ hF₁
     ((pair.left.val _ hPz).trans hz1)
   obtain ⟨_, rfl⟩ := Exec.det e1 x1
-  obtain ⟨_, _, y1, T1⟩ := table_ok hL hp hC hM3 hO hn17 hP hs₂ hM₂ hF₂
+  obtain ⟨_, _, y1, T1⟩ := table_ok hL hc.table.lin hp hC hM3 hO hn17 hP hs₂ hM₂ hF₂
     ((pair.right.val _ hPz).trans hz1)
   obtain ⟨_, rfl⟩ := Exec.det f1 y1
   -- The cache, from which each run's loop goes on.

@@ -102,7 +102,7 @@ theorem cacheOne_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Na
     (winOther_mem t2s) (List.mem_singleton_self _)) fun u₁ ⟨k₁, I₁⟩ => ?_)
   -- `t0 = z²`, `t1 = z³`.
   rw [cube_eq]
-  refine WP.seq (WP.mono (coZ_ok hL hp (coZσ_ren hW) cubeN_out cubeN_reads I₁
+  refine WP.seq (WP.mono (coZ_ok hL hp (coZσ_ren hW) cubeN_out cubeN_reads (F := none) (fun _ h => by cases h) I₁
     (by intro i hi; simp at hi; subst hi; exact List.mem_cons_self ..)) fun u₂ ⟨k₂, U₂, I₂, e₂⟩ => ?_)
   have ve : ∀ i ∈ [2, 3], coZσ K i ∈ (cubeN.map (FOp.rename (coZσ K))).map FOp.out := by
     intro i hi

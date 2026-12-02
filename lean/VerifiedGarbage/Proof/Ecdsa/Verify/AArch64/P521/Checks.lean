@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
+meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
@@ -168,11 +170,15 @@ theorem add_checks : AddCChecks Kq Kq.D Kq.E Kq.R := {
     tail := by reg_ct [.x0]
     infinity := by reg_ct [.x0] }
 
+theorem table_lin : PubNaf.TableLin Kq (some P521Joint.lin) where
+  dblu := fun G h => by obtain rfl := Option.some.inj h; decide +kernel
+  zaddu := fun G h => by obtain rfl := Option.some.inj h; decide +kernel
+
 theorem dblu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
-    Exec isa (fprogB Kq.M (PubNaf.dbluOps Kq)) s tr t → t.gpr r = s.gpr r := by
+    Exec isa (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.dbluOps Kq)) s tr t → t.gpr r = s.gpr r := by
   -- Both registers in one evaluation of the code.
-  have h : ([Reg.x19, .x20].all fun r => topAll (keepsReg r) (fprogB Kq.M (PubNaf.dbluOps Kq)) &&
-      ((fprogB Kq.M (PubNaf.dbluOps Kq)).calls.all fun nb =>
+  have h : ([Reg.x19, .x20].all fun r => topAll (keepsReg r) (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.dbluOps Kq)) &&
+      ((WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.dbluOps Kq)).calls.all fun nb =>
         (straight nb.2).any (restores r) || nb.2.allInstrs (keepsReg r))) = true := by decide +kernel
   intro r hr s t tr he
   have hh := List.all_eq_true.mp h r hr
@@ -181,10 +187,10 @@ theorem dblu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
   rcases hr with rfl | rfl <;> exact gpr_top (by decide) he hh.1 hh.2
 
 theorem zaddu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
-    Exec isa (fprogB Kq.M (PubNaf.zadduOps Kq)) s tr t → t.gpr r = s.gpr r := by
+    Exec isa (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.zadduOps Kq)) s tr t → t.gpr r = s.gpr r := by
   -- Both registers in one evaluation of the code.
-  have h : ([Reg.x19, .x20].all fun r => topAll (keepsReg r) (fprogB Kq.M (PubNaf.zadduOps Kq)) &&
-      ((fprogB Kq.M (PubNaf.zadduOps Kq)).calls.all fun nb =>
+  have h : ([Reg.x19, .x20].all fun r => topAll (keepsReg r) (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.zadduOps Kq)) &&
+      ((WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.zadduOps Kq)).calls.all fun nb =>
         (straight nb.2).any (restores r) || nb.2.allInstrs (keepsReg r))) = true := by decide +kernel
   intro r hr s t tr he
   have hh := List.all_eq_true.mp h r hr
@@ -192,8 +198,9 @@ theorem zaddu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl <;> exact gpr_top (by decide) he hh.1 hh.2
 
-theorem window_checks : PubNaf.WindowChecks Kq where
+theorem window_checks : PubNaf.WindowChecks Kq (some P521Joint.lin) where
   table := {
+    lin := table_lin
     copyP := by reg_ct [.x0]
     ptr := by reg_ct [.x0]
     store := by reg_ct [.x0, .x20]

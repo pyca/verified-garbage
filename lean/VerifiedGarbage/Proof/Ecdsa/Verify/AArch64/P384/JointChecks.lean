@@ -585,7 +585,7 @@ theorem prep9_checks : PubNafWide.Prep9Checks P384Joint.KG (p384.sl U) where
 theorem prep5_checks : PubNaf.PrepChecks P384Joint.K (p384.sl V) :=
   P384.prep_checks
 
-theorem window_checks : PubNaf.WindowChecks P384Joint.K := P384.window_checks
+theorem window_checks : PubNaf.WindowChecks P384Joint.K (some P384Joint.lin) := P384.window_checks
 
 theorem double_ct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
     P384Joint.double := by reg_ct [.x0]

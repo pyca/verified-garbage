@@ -799,7 +799,7 @@ theorem window_ok {C : Curve} {base : Addr} {u v : Nat} (hL : NafLay P384Joint.K
         (add (mul u G) (mul v P)) := by
   have hn := hs.nowrap
   rw [P384Joint.window]
-  refine WP.seq (WP.mono_syms (table_ok hL hp hC hM3 hO hn17 hP hs hM hF hz1) fun s₁ S₁ sy₁ => ?_)
+  refine WP.seq (WP.mono_syms (table_ok hL window_checks.table.lin hp hC hM3 hO hn17 hP hs hM hF hz1) fun s₁ S₁ sy₁ => ?_)
   -- The cache, from which the loop goes on.
   refine WP.seq (WP.mono_syms (cacheTo_ok hL hp S₁.scr S₁.mod S₁.tbl 8 (Nat.le_refl _))
     fun s₂ ⟨sc₂, k₂, U₂, M₂, T₂, C₂⟩ sy₂ => ?_)
@@ -1952,7 +1952,7 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
  (hL : NafLay P384Joint.K 8192) (hp : UnitMod C.p (2^(64*P384Joint.K.M.n))) (hC : Law C)
  (hM3 : AM3 C) (hpn : C.p<2^(64*P384Joint.K.M.n)) (hone_lt : P384Joint.K.one<C.p)
  (hone : toM C.p (2^(64*P384Joint.K.M.n)) P384Joint.K.one=1)
- (hc : WindowChecks P384Joint.K)
+ (hc : WindowChecks P384Joint.K (some P384Joint.lin))
  (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.D P384Joint.K.E P384Joint.K.R)
@@ -1974,10 +1974,10 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
   -- The table.
   have hPz : P384Joint.K.P.z ∈ winRo P384Joint.K := by simp [winRo]
   obtain ⟨tr1, E1, p1⟩ := table_relCT hL hp hc.table _ _ _ _ _ _ pair e1 f1
-  obtain ⟨_, _, x1, S1⟩ := table_ok hL hp hC hM3 hO hn17 hP hs₁ hM₁ hF₁
+  obtain ⟨_, _, x1, S1⟩ := table_ok hL hc.table.lin hp hC hM3 hO hn17 hP hs₁ hM₁ hF₁
     ((pair.left.val _ hPz).trans hz1)
   obtain ⟨_, rfl⟩ := Exec.det e1 x1
-  obtain ⟨_, _, y1, T1⟩ := table_ok hL hp hC hM3 hO hn17 hP hs₂ hM₂ hF₂
+  obtain ⟨_, _, y1, T1⟩ := table_ok hL hc.table.lin hp hC hM3 hO hn17 hP hs₂ hM₂ hF₂
     ((pair.right.val _ hPz).trans hz1)
   obtain ⟨_, rfl⟩ := Exec.det f1 y1
   -- The cache, from which each run's loop goes on.
@@ -2074,7 +2074,7 @@ theorem jointMul_relCT (hc : CfgOk p384) (hC : Law p384.C)
  (hO : PrimeOrder p384.C) (hn17 : 17≤p384.C.n)
  (h9 : PubNafWide.Prep9Checks P384Joint.KG (p384.sl U))
  (h5 : PubNaf.PrepChecks P384Joint.K (p384.sl V))
- (hwin : WindowChecks P384Joint.K)
+ (hwin : WindowChecks P384Joint.K (some P384Joint.lin))
  (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.D P384Joint.K.E P384Joint.K.R)
@@ -2152,7 +2152,7 @@ theorem points_relCT (hc : CfgOk p384) (hC : Law p384.C)
  (hT : CombOkW p384.C 9 1 P384Joint.p384v.tbl P384Joint.p384v.start)
  (h9 : PubNafWide.Prep9Checks P384Joint.KG (p384.sl U))
  (h5 : PubNaf.PrepChecks P384Joint.K (p384.sl V))
- (hwin : WindowChecks P384Joint.K)
+ (hwin : WindowChecks P384Joint.K (some P384Joint.lin))
  (hD : ∀ base, DblSpec P384Joint.K p384.C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.R (dblVR P384Joint.K))
  (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) P384Joint.double)
  (mixed : JacMixedChecks P384Joint.K P384Joint.K.D P384Joint.K.E P384Joint.K.R)

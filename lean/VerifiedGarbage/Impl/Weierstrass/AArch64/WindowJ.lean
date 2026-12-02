@@ -190,12 +190,16 @@ def opLin (F : LinFns) (M : Mod) : FOp → Prog isa
 /-- The operations of the complete addition `D = R + E`, its sums and differences calls. -/
 def addLin (F : LinFns) : Prog isa := progs ((rcb3 K.S K.R K.E K.D).map (opLin F K.M))
 
-/-- The complete addition `D = R + E`: for `F`, its sums and differences are calls, the link kept
-in `v30` around them all. -/
-def addBody (F : Option LinFns) : Prog isa :=
+/-- The operations `ops`: for `F`, their sums and differences are calls, the link kept in `v30`
+around them all. -/
+def linProg (F : Option LinFns) (M : Mod) (ops : List FOp) : Prog isa :=
   match F with
-  | some F => .seq (.block [.vop (.ins .d2 .v30 0 .x30)]) (.seq (addLin K F) (.block [.umov .x .x30 .v30 0]))
-  | none => fprogB K.M (rcb3 K.S K.R K.E K.D)
+  | some F => .seq (.block [.vop (.ins .d2 .v30 0 .x30)])
+      (.seq (progs (ops.map (opLin F M))) (.block [.umov .x .x30 .v30 0]))
+  | none => fprogB M ops
+
+/-- The complete addition `D = R + E`, by `linProg`. -/
+def addBody (F : Option LinFns) : Prog isa := linProg F K.M (rcb3 K.S K.R K.E K.D)
 
 /-- `addBody` (whose calls keep their link in `v29`), inline or a call of the function `name`. -/
 def addRE (ca : Option String) (F : Option LinFns := none) : Prog isa :=

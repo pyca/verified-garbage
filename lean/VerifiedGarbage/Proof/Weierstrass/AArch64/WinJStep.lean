@@ -1244,6 +1244,41 @@ theorem progsLin_ok {F : WinCfg.LinFns} {M : Mod} {base : Addr} {size m : Nat} [
     rw [k₂.mem x (fun w hw => hx w (List.mem_cons_of_mem _ hw)) ht,
       k₁.mem x (fun w hw => hx w (by rw [List.mem_singleton.mp hw]; exact List.mem_cons_self ..)) ht]
 
+/-- The operations, the link kept around them. -/
+theorem linProg_ok {F : Option WinCfg.LinFns} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl) (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp)
+    (hf : ∀ G, F = some G → (progs (ops.map (WinCfg.opLin G M))).allInstrs (fun i => !vclobbers i .v30) = true)
+    {V : List Nat} {E : Nat → Fin m} {s : State}
+    (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
+    (hLow : ∀ op ∈ ops, Low M (op.out :: op.ins)) (hR : readsOk ops V = true) :
+    WP isa (WinCfg.linProg F M ops) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
+  cases F with
+  | none => exact fprogB_ok (share := false) hL hAl hm ops hI hS hLow hR
+  | some G =>
+    have hv := hf G rfl
+    rw [Code.allInstrs_eq] at hv
+    unfold WinCfg.linProg
+    refine WP.seq (WP.mono (insOf_ok [(.x30, .v30, 0)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, al, _⟩ => ?_)
+    have ka : KeepRegs [] s a := ⟨fun r _ => congrFun ag r, ard, awr, asp⟩
+    have Ia := hI.of_mem (hI.scr.of_keepRegs ka (by decide)) am
+    obtain ⟨tr, t, et, kt, It⟩ := progsLin_ok (F := G) hL hAl hm ops Ia hS hLow hR
+    have keep : t.v .v30 = a.v .v30 := Exec.vec (fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi) et
+    refine WP.seq ⟨tr, t, et, ?_⟩
+    refine WP.mono (umovOf_ok [(.x30, .v30, 0)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+    have h30 : z.gpr .x30 = s.gpr .x30 := by
+      rw [zl (.x30, .v30, 0) (by simp)]
+      show laneOf t .v30 0 = _
+      rw [laneOf, keep]
+      exact al (.x30, .v30, 0) (by simp)
+    have Iz := It.of_mem (It.scr.of_keepRegs (rs := [.x30])
+      ⟨fun r hr => zg r (by simpa using hr), zrd, zwr, zsp⟩ (by decide)) zm
+    refine ⟨⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp),
+      fun x hx ht => by rw [zm, kt.mem x hx ht, am]⟩, Iz⟩
+    by_cases h : r = .x30
+    · rw [h, h30]
+    · rw [zg r (by simpa using h), kt.gpr r hr h, ag]
+
 /-- The complete addition's body adds. -/
 theorem addBody_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {F : Option WinCfg.LinFns}
@@ -1253,46 +1288,22 @@ theorem addBody_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Win
   have hSl : ∀ x ∈ rcbW K.S K.D ++ rcbR K.S K.R K.E, x ∈ winSlots K := fun x hx => List.mem_append_left _ (rcbRE_lo K x hx)
   have hLow := hA.low (rcbRE_lo K)
   have hAp : RcbApart K.S K.R K.E K.D := hL.rcbApart_D (Or.inr rfl)
-  cases F with
-  | none => exact rcb3_ok (share := false) hL.lay hA.al hp hAp hSl hLow hI hV
-  | some G =>
-    have hv := hf G rfl
-    rw [Code.allInstrs_eq] at hv
-    unfold WinCfg.addBody
-    refine WP.seq (WP.mono (insOf_ok [(.x30, .v30, 0)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, al, _⟩ => ?_)
-    have ka : KeepRegs [] s a := ⟨fun r _ => congrFun ag r, ard, awr, asp⟩
-    have Ia := hI.of_mem (hI.scr.of_keepRegs ka (by decide)) am
-    have W := progsLin_ok (F := G) hL.lay hA.al hp (rcb3 K.S K.R K.E K.D) Ia
-      (fun op hop x hx => hSl x (by rw [rcb3_eq] at hop; exact ofN_slots op hop x hx))
-      (fun op hop => hLow.imp id fun h x hx => h x (by rw [rcb3_eq] at hop; exact ofN_slots op hop x hx))
-      (by rw [rcb3_eq]; exact readsOk_mono (ofN_readsOk rcb3N_ok _ _ _ _) hV)
-    obtain ⟨tr, t, et, kt, It⟩ := W
-    have keep : t.v .v30 = a.v .v30 := Exec.vec (fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi) et
-    refine WP.seq ⟨tr, t, et, ?_⟩
-    refine WP.mono (umovOf_ok [(.x30, .v30, 0)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
-    have h30 : z.gpr .x30 = s.gpr .x30 := by
-      rw [zl (.x30, .v30, 0) (by simp)]
-      show laneOf t .v30 0 = _
-      rw [laneOf, keep]
-      exact al (.x30, .v30, 0) (by simp)
-    have hw : ∀ w ∈ (rcb3 K.S K.R K.E K.D).map FOp.out, w ∈ rcbW K.S K.D := fun w hw => by
-      obtain ⟨op, hop, rfl⟩ := List.mem_map.mp hw
-      rw [rcb3_eq] at hop
-      exact ofN_out rcb3N_ok op hop
-    have Iz := It.of_mem (It.scr.of_keepRegs (rs := [.x30])
-      ⟨fun r hr => zg r (by simpa using hr), zrd, zwr, zsp⟩ (by decide)) zm
-    refine ⟨⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp),
-      fun x hx ht => by rw [zm, kt.mem x (fun w h => hx w (hw w h)) ht, am]⟩, Iz.sub fun x hx => ?_, ?_⟩
-    · by_cases h : r = .x30
-      · rw [h, h30]
-      · rw [zg r (by simpa using h), kt.gpr r hr h, ag]
-    · rw [mem_validAfter]
-      rcases List.mem_append.mp hx with hx | hx
-      · exact Or.inr (by rw [rcb3_eq]; exact ofN_out_mem rcb3N_ok hx)
-      · exact Or.inl hx
-    · rw [rcb3_eq]
-      exact (congr (congrArg Prod.mk (ofN_run rcb3N_ok hAp E 6)) (congr (congrArg Prod.mk (ofN_run rcb3N_ok hAp E 7))
-        (ofN_run rcb3N_ok hAp E 8))).trans (rcb3N_run _)
+  refine WP.mono (linProg_ok hL.lay hA.al hp (rcb3 K.S K.R K.E K.D) hf hI
+    (fun op hop x hx => hSl x (by rw [rcb3_eq] at hop; exact ofN_slots op hop x hx))
+    (fun op hop => hLow.imp id fun h x hx => h x (by rw [rcb3_eq] at hop; exact ofN_slots op hop x hx))
+    (by rw [rcb3_eq]; exact readsOk_mono (ofN_readsOk rcb3N_ok _ _ _ _) hV))
+    fun z ⟨kz, Iz⟩ => ⟨⟨kz.gpr, kz.rd, kz.wr, kz.sp, fun x hx ht => kz.mem x (fun w h => hx w ?_) ht⟩,
+      Iz.sub fun x hx => ?_, ?_⟩
+  · obtain ⟨op, hop, rfl⟩ := List.mem_map.mp h
+    rw [rcb3_eq] at hop
+    exact ofN_out rcb3N_ok op hop
+  · rw [mem_validAfter]
+    rcases List.mem_append.mp hx with hx | hx
+    · exact Or.inr (by rw [rcb3_eq]; exact ofN_out_mem rcb3N_ok hx)
+    · exact Or.inl hx
+  · rw [rcb3_eq]
+    exact (congr (congrArg Prod.mk (ofN_run rcb3N_ok hAp E 6)) (congr (congrArg Prod.mk (ofN_run rcb3N_ok hAp E 7))
+      (ofN_run rcb3N_ok hAp E 8))).trans (rcb3N_run _)
 
 /-- What a window's calls need: callees that do not write the register the link is in. -/
 structure CallsOk (K : WinCfg) (sl : Option (List Instr)) (f : WinCfg.Calls) : Prop where

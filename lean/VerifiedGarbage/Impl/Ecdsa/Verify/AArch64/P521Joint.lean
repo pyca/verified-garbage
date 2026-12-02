@@ -34,10 +34,12 @@ def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
   (.seq fixedEntry <| .seq (.block (copyPt 9 K.D K.R)) (jacMixedAdd K double K.D K.E K.R)) (.block [])
 def digitsBody : Prog isa := .seq (PubNaf.digitR K double) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p521_verify_digits" digitsBody
+/-- The functions of the table's sums and differences, the complete addition's of ECDH's window. -/
+def lin : WinCfg.LinFns := ⟨"vg_p521_add_mod_p", "vg_p521_sub_mod_p"⟩
 def step : Prog isa := .seq (.block [decCounter]) <|
  .seq double digits
 def window : Prog isa :=
- .seq (PubNaf.table K) <| .seq (PubNaf.cache K) <|
+ .seq (PubNaf.table K (some lin)) <| .seq (PubNaf.cache K) <|
  .seq (.block (infinity K K.R ++ [.movz .x .x19 576 0])) <|
  .seq digits <| .seq (.loop step (.nonzero .x .x19)) (PubNaf.finish K)
 def points : Prog isa := .seq prep7 <| .seq (PubNaf.prep K (p521.sl V)) window
