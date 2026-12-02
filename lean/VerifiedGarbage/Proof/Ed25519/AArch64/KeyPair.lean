@@ -295,6 +295,17 @@ theorem base_step [VG.Proof.Ed25519.AArch64.Divstep.Sound] (hc : Ctx L g vec m�
     fun u' ⟨hu', hp⟩ => ⟨hu', ?_⟩
   rw [hp, hm, Spec.Ed25519.scalarBase, hs]
 
+theorem wipe_step (hc : Ctx L g vec m₀ t) (hL : L.Ok) :
+    WP isa (.block wipe) t fun u => Ctx L g vec m₀ u ∧
+      Spec.Ed25519.bytesAt u.mem L.out 32 = Spec.Ed25519.bytesAt t.mem L.out 32 := by
+  refine WP.mono (Whole.Ctx.zeroWords hc (start := 4) (count := 28) (by decide)) fun u ⟨hu, hf, _⟩ => ⟨hu, ?_⟩
+  unfold Spec.Ed25519.bytesAt
+  refine List.map_congr_left fun i hi => hf.bytes (R := L.OUT) ?_
+    (by change 32 ≤ 2 ^ 64; decide) (List.mem_range.mp hi)
+  rintro r hr
+  rw [List.mem_singleton.mp hr]
+  exact (hL.ko.sub_left (Offset.sub_base _ (by decide : 8 * 4 + 8 * 28 ≤ 336))).symm
+
 end VG.Proof.Ed25519.AArch64.PublicKey
 end
 
@@ -389,7 +400,8 @@ theorem bodyFrom_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] {first : Prog isa} 
         Spec.Ed25519.encodePoint (Spec.Ed25519.pointMul (Spec.Ed25519.prune D) Spec.Ed25519.basePoint) := by
   refine WP.seq (WP.mono_syms hfirst fun u ⟨hu, hh⟩ su => ?_)
   refine WP.seq (WP.mono_syms (prune_step hu hh) fun u' ⟨hu', hs⟩ su' => ?_)
-  exact base_step hu' hL ha hs (by rw [su', su]; exact hsy)
+  refine WP.seq (WP.mono (base_step hu' hL ha hs (by rw [su', su]; exact hsy)) fun u'' ⟨hu'', hp⟩ => ?_)
+  exact WP.mono (wipe_step hu'' hL) fun w ⟨hw, hm⟩ => ⟨hw, hm.trans hp⟩
 
 end VG.Proof.Ed25519.AArch64.PublicKey
 end
@@ -506,6 +518,12 @@ theorem prune_ct : RelCT isa (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True)
     exact WP.mono_syms (prune_step hc (digest := Spec.Ed25519.bytesAt t.mem (L.E + 192) 64) rfl)
       fun _ ⟨hu, _⟩ sy => ⟨hu, sy ▸ hy, trivial⟩
 
+theorem wipe_ct (hL : L.Ok) : RelCT isa (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) (.block wipe)
+    (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) := by
+  refine Whole.rel_wp (Whole.block_rel (fun _ _ h => h.1.1.sp.trans h.2.1.sp.symm) (by taint_decide)) ?_ ?_
+  · intro t ⟨hc, hy, _⟩; exact WP.mono_syms (wipe_step hc hL) fun _ ⟨hu, _⟩ sy => ⟨hu, sy ▸ hy, trivial⟩
+  · intro t ⟨hc, hy, _⟩; exact WP.mono_syms (wipe_step hc hL) fun _ ⟨hu, _⟩ sy => ⟨hu, sy ▸ hy, trivial⟩
+
 /-- The public key after a first step related to itself, as the copy of a cached digest is. -/
 theorem bodyFrom_ct [VG.Proof.Ed25519.AArch64.Divstep.Sound] {first : Prog isa}
     (hfirst : RelCT isa (Two L g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) first
@@ -516,7 +534,7 @@ theorem bodyFrom_ct [VG.Proof.Ed25519.AArch64.Divstep.Sound] {first : Prog isa}
   have b := setup_ct (g₁ := g₁) (g₂ := g₂) (v₁ := v₁) (v₂ := v₂) hL ha hb baseValues
     (by decide) (by simp [baseValues, Whole.valid]) (by simp [baseValues])
     (by decide) (by taint_decide)
-  exact hfirst.seq (prune_ct.seq (b.seq (base_ct hL ha hb)))
+  exact hfirst.seq (prune_ct.seq ((b.seq (base_ct hL ha hb)).seq (wipe_ct hL)))
 
 theorem lay_eq {n : Nat} {post : State → State → Prop} {s t : State}
     (hp : (pkLocalWith n post).pub s t) : lay n s = lay n t := by

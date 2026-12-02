@@ -68,6 +68,90 @@ vg_ed25519_public_key_expanded:
 	ldr x2, [sp, #272]
 	add x2, x2, #0
 	bl {vg_ed25519_scalar_base}
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #32]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #40]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #48]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #56]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #64]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #72]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #80]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #88]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #96]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #104]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #112]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #120]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #128]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #136]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #144]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #152]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #160]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #168]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #176]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #184]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #192]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #200]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #208]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #216]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #224]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #232]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #240]
+	add x15, sp, #0
+	movz x14, #0, lsl #0
+	str x14, [x15, #248]
 	add sp, sp, #320
 	ldr x30, [sp], #16
 	ret
