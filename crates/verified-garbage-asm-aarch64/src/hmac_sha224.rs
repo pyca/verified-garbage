@@ -79,7 +79,7 @@ b 21b
         vg_sha224_init = sym super::sha256::vg_sha224_init,
         vg_hmac_keys_32_64 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_32_64::vg_hmac_keys_32_64,
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
         vg_sha256_update_scratch_sha2 = sym super::sha256::vg_sha256_update_scratch_sha2::vg_sha256_update_scratch_sha2,
         vg_sha256_finalize_scratch_sha2 = sym super::sha256::vg_sha256_finalize_scratch_sha2::vg_sha256_finalize_scratch_sha2,
         vg_hmac_sha224_init_scratch_sha2 = sym super::hmac_sha224::vg_hmac_sha224_init_scratch_sha2::vg_hmac_sha224_init_scratch_sha2,
@@ -131,7 +131,7 @@ cbnz x10, 20b
 .p2align 6",
         vg_sha256_finalize_scratch_sha2 = sym super::sha256::vg_sha256_finalize_scratch_sha2::vg_sha256_finalize_scratch_sha2,
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -207,7 +207,7 @@ b 21b
         vg_sha224_init = sym super::sha256::vg_sha224_init,
         vg_hmac_keys_32_64 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_32_64::vg_hmac_keys_32_64,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
         vg_hmac_sha224_init_scratch = sym super::hmac_sha224::vg_hmac_sha224_init_scratch::vg_hmac_sha224_init_scratch,
@@ -255,7 +255,7 @@ cbnz x10, 20b
 .p2align 6",
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 

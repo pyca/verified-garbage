@@ -383,7 +383,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_mlkem768_keygen_body = sym super::mlkem768::vg_mlkem768_keygen_body::vg_mlkem768_keygen_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -420,7 +420,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -459,7 +459,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -494,7 +494,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_mlkem768_decaps_body = sym super::mlkem768::vg_mlkem768_decaps_body::vg_mlkem768_decaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 

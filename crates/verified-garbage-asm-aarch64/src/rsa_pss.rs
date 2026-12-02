@@ -138,7 +138,7 @@ cbnz x10, 220b
         vg_rsa_pss_sha1_encode = sym super::rsa_pss::vg_rsa_pss_sha1_encode::vg_rsa_pss_sha1_encode,
         vg_rsa_pss_md5_encode = sym super::rsa_pss::vg_rsa_pss_md5_encode::vg_rsa_pss_md5_encode,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -253,7 +253,7 @@ cbnz x10, 216b
         vg_rsa_pss_sha224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha224_check_encoding::vg_rsa_pss_sha224_check_encoding,
         vg_rsa_pss_sha1_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha1_check_encoding::vg_rsa_pss_sha1_check_encoding,
         vg_rsa_pss_md5_check_encoding = sym super::rsa_pss::vg_rsa_pss_md5_check_encoding::vg_rsa_pss_md5_check_encoding,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 

@@ -732,7 +732,7 @@ cbnz x10, 211b
 .inst 0x910a03ff,0xd65f03c0
 .p2align 6",
         vg_ecdsa_p256_sign_k = sym super::ecdsa_p256::vg_ecdsa_p256_sign_k::vg_ecdsa_p256_sign_k,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 

@@ -31,7 +31,7 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9135c3ff,0xd65f03c0
 .p2align 6",
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -68,7 +68,7 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x3d80013f,0x913c43ff,0xd65f03c0
 .p2align 6",
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -123,6 +123,6 @@ bl {vg_clear_regs}
 cbnz x10, 24b
 .inst 0x912303ff,0xd65f03c0
 .p2align 6",
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }

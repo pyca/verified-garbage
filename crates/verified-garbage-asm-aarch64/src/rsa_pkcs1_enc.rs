@@ -80,7 +80,7 @@ cbnz x10, 25b
 .inst 0x913b03ff,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2 = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -157,7 +157,7 @@ cbnz x10, 25b
 .inst 0x913b03ff,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body::vg_rsa_pkcs1_decrypt_precomputed_body,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -236,6 +236,6 @@ cbnz x10, 29b
 .inst 0x3d80013f,0x3d80053f,0x912283ff,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::aes_gcm_siv::vg_clear_regs::vg_clear_regs,
     )
 }
