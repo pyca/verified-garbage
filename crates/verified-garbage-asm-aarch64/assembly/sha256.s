@@ -317,14 +317,6 @@ vg_sha224_digest_sha2:
 	ldr w9, [x19, #24]
 	rev w9, w9
 	str w9, [x21, #24]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
 	add x16, sp, #208
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -668,14 +660,6 @@ vg_sha224_digest:
 	ldr w9, [x19, #24]
 	rev w9, w9
 	str w9, [x21, #24]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
 	add x16, sp, #208
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -1185,14 +1169,6 @@ vg_sha256_digest_sha2:
 	rev32 v1.16b, v1.16b
 	str q0, [x21, #0]
 	str q1, [x21, #16]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
 	add x16, sp, #208
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -1691,14 +1667,6 @@ vg_sha256_digest:
 	rev32 v1.16b, v1.16b
 	str q0, [x21, #0]
 	str q1, [x21, #16]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
 	add x16, sp, #208
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]

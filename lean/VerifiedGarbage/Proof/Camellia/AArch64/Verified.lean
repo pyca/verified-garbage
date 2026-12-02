@@ -7,7 +7,7 @@ import VerifiedGarbage.Proof.Modes.AArch64.Ecb
 import VerifiedGarbage.Proof.Modes.AArch64.Steps
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -18,7 +18,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Camellia.AArch64.Link
 meta import VerifiedGarbage.Proof.Framework.RegSet
 meta import VerifiedGarbage.Proof.Camellia.Scratch
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
 meta import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -35,8 +35,8 @@ for each direction (`dirCoreSpec`), which calls the bitsliced code that CTR
 and CBC decryption call. `ecb_verified`: `ecb dir` is correct and constant
 time, by the taint analysis: the pointers, `rounds`, `n` and the stack pointer are
 public, and so is everything the code computes from them, which it keeps
-in registers. `ecb_framed` runs it with its working space on the stack, zeroed
-on return: 3344 bytes, the 418 words of the scratch buffer.
+in registers. `ecb_framed` runs it with its working space on the stack:
+3344 bytes, the 418 words of the scratch buffer, which its cleanup zeroes.
 -/
 
 @[expose] public section
@@ -158,13 +158,13 @@ theorem ecbFrameSat_pre (d : Spec.Camellia.Direction) :
 
 /-- ECB in the direction `dir`, with its working space on the stack. -/
 theorem ecb_framed (dir : Dir) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x4 418 (ecb dir))
-      (Spec.Camellia.ecbContract AArch64.abi (specDir dir) 3344) :=
-  Proof.Camellia.ecb_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.ecbSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x4 (ecb dir))
+      (Proof.Camellia.ecbContractSk AArch64.abi (specDir dir) 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.ecbSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Spec.Camellia.ecbPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.ecbPostSk (specDir dir) AArch64.abi.ptrBits) (wa := false) (stack := 0)
     (bytes := 3344) (by rw [← Proof.Camellia.ecbScratchContract_eq]; exact ecb_verified dir)
-    (by decide) (by decide) (by decide) (Proof.Camellia.ecbPostOut_local _ _) (ecbFrameSat_pre _)
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.ecbPostOut_local _ _ vs m m₁ m₂ r hl hb h) (ecbFrameSat_pre _)
 
 end VG.Proof.Camellia.AArch64

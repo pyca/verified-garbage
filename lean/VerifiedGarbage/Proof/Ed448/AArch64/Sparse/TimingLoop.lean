@@ -61,7 +61,7 @@ private theorem double_analysis : ∃ h,((taintS [baseSym]).check (Taint.ofRegs 
     VG.Impl.Ed448.AArch64.Point56.doubleCall h).isSome=true:=by
   apply exists_isSome_of_eraseT
   simp only [Code.eraseT,VG.Impl.Ed448.AArch64.Point56.doubleCall,fnCall,
-    VG.Impl.Ed448.AArch64.Point56.doubleFn,asFn,ops_eraseT]
+    VG.Impl.Ed448.AArch64.Point56.doubleFn,asFn]
   refine ⟨?h,?g⟩
   case g => taint_decide
 

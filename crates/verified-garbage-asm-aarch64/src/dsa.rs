@@ -3701,10 +3701,6 @@ pub(crate) mod vg_dsa_domain_shape;
 pub(crate) mod vg_dsa_finish;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_generated_domain_check.rs"]
-pub(crate) mod vg_dsa_generated_domain_check;
-
-#[rustfmt::skip]
 #[path = "internal/vg_dsa_generator_1024.rs"]
 pub(crate) mod vg_dsa_generator_1024;
 

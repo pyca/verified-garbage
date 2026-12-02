@@ -18,14 +18,8 @@ vg_pbkdf2_hmac_sha1_iterate_core:
 	add x21, x4, #188
 	add x23, x3, #0
 	add x24, x2, #0
-	ldr w9, [x1, #0]
-	str w9, [x21, #0]
-	ldr w9, [x1, #4]
-	str w9, [x21, #4]
-	ldr w9, [x1, #8]
-	str w9, [x21, #8]
-	ldr w9, [x1, #12]
-	str w9, [x21, #12]
+	ldp x9, x10, [x1, #0]
+	stp x9, x10, [x21, #0]
 	ldr w9, [x1, #16]
 	str w9, [x21, #16]
 	movz x9, #128, lsl #0

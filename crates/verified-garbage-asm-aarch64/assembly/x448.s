@@ -406,7 +406,7 @@ vg_x448_base:
 	str x4, [x3, #752]
 	ldr x4, [x3, #1144]
 	str x4, [x3, #760]
-	movz w1, #4, lsl #0
+	movz w19, #4, lsl #0
 22:
 	ldr x4, [x3, #448]
 	str x4, [x3, #832]
@@ -458,8 +458,8 @@ vg_x448_base:
 	str x4, [x3, #1144]
 	add x0, x3, #0
 	bl {vg_ed448_r56_point_add}
-	sub x1, x1, #1
-	cbnz x1, 22b
+	sub x19, x19, #1
+	cbnz x19, 22b
 	ldr x4, [x3, #64]
 	str x4, [x3, #832]
 	ldr x4, [x3, #72]

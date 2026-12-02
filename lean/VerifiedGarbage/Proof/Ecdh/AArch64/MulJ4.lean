@@ -79,8 +79,8 @@ theorem invJSpec (hc : CfgOk c) {base : Addr}
 the inversion's. -/
 abbrev mulJ4W (c : Cfg) : List (Nat × Nat) := winX c ++ (slW c (otherI ++ tblI ++ [TMP]) ++ chainWc c)
 
-/-- `[d]P` by `windowJ`, then the power: `MulOk`, for `c.padd = none`. -/
-theorem mulJ4_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C) (hpadd : c.padd = none)
+/-- `[d]P` by `windowJ`, then the power: `MulOk`. -/
+theorem mulJ4_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C)
     (hbd : 16 * ((2 ^ (64 * c.n) + 135) / 256) + 8 < c.C.n)
     (hw : ∀ w ∈ chainWc c, w = ((winQ c).M.tmp, 8 * c.n) ∨
       ((winQ c).M.mo + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ (winQ c).M.mo) ∧
@@ -89,8 +89,9 @@ theorem mulJ4_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C) (hpadd : c.
     (hx : ∀ r ∈ [Reg.x20, .x26, .x27, .x28], r ∉ invJClob c.n ∧ r ∉ clob c.n)
     {dd : Option (Prog isa)} (hD : ∀ base, DblsOk (winQ c) c.C base size dd)
     {ma : Option (Prog isa)} (hMa : ∀ base, MaddOk (winQ c) c.C base size ma)
-    {sl : Option (List Instr)} (hS : SelOk (winQ c) size (WinCfg.selOf (winQ c) sl)) :
-    MulOk c (Impl.Ecdh.AArch64.Cfg.mulJ4 c dd ma sl) := by
+    {sl : Option (List Instr)} (hS : SelOk (winQ c) size (WinCfg.selOf (winQ c) sl))
+    {f : WinCfg.Calls} (hf : CallsOk (winQ c) sl f) :
+    MulOk c (Impl.Ecdh.AArch64.Cfg.mulJ4 c dd ma sl f) := by
   intro base s hs g F P hP hpx hpy hrep rest R h
   have h0 := hc.n0
   have h7 := hc.n10
@@ -176,8 +177,7 @@ theorem mulJ4_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C) (hpadd : c.
   refine WP.seq (WP.mono (windowJ_ok (winLayQ hc) (winAQ hc) hpR hC hc.am3 hO hP hP0 hc.p_lt (hmont 1)
     (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) (invJSpec hc hw hb) hRC hx0
     hs₂ hM₂ hF (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) hJ2
-    (by rw [hJ]; exact winE_two_bound (by omega_arith) hk hbd) (winAddOk hc)
-    (by rw [hpadd]; trivial) (by rw [hpadd]; trivial) (by rw [hpadd]; trivial) (hD base) (hMa base) hS)
+    (by rw [hJ]; exact winE_two_bound (by omega_arith) hk hbd) (hD base) (hMa base) hS hf)
     fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => ?_)
   rw [winW_eq] at U₃
   rw [hJ, Nat.add_sub_cancel] at R₃

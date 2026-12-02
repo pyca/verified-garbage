@@ -14,7 +14,7 @@ public import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -31,7 +31,7 @@ meta import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 meta import VerifiedGarbage.Proof.Framework.Scratch
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
 meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -47,8 +47,8 @@ results (`Proof.Modes.cfbEncFinal_of_bytes`, …,
 `Proof.Modes.ofbFinal_of_bytes`). `cfbEncryptFinal_verified`, …:
 each is correct and constant time, by the taint analysis, as the
 whole-block functions are; `cfbEncryptFinal_framed`, … run them with their
-working space on the stack, zeroed on return: 560 bytes, the 70 words of the
-scratch buffer.
+working space on the stack: 560 bytes, the 70 words of the scratch buffer,
+which their cleanup zeroes.
 -/
 
 @[expose] public section
@@ -180,21 +180,23 @@ theorem cfbDecFinalFrameSat_pre : ∃ s, (Spec.TripleDes.cfbDecryptFinalContract
 
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 cfbEncryptFinal)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 560 .x4 cfbEncryptFinal)
       (Spec.TripleDes.cfbEncryptFinalContract AArch64.abi 560) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.cfbFinalSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 70) (post := Proof.Modes.encFinalPost ciphAt 8 AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 560) cfbEncryptFinal_verified
-    (by decide) (by decide) (by decide) (Proof.Modes.encFinalPost_local _) cfbEncFinalFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Modes.encFinalPost_local _ vs m m₁ m₂ r hl hb h) cfbEncFinalFrameSat_pre
 
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 cfbDecryptFinal)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 560 .x4 cfbDecryptFinal)
       (Spec.TripleDes.cfbDecryptFinalContract AArch64.abi 560) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.cfbFinalSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 70) (post := Proof.Modes.decFinalPost ciphAt 8 AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 560) cfbDecryptFinal_verified
-    (by decide) (by decide) (by decide) (Proof.Modes.decFinalPost_local _) cfbDecFinalFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Modes.decFinalPost_local _ vs m m₁ m₂ r hl hb h) cfbDecFinalFrameSat_pre
 
 /-! ## OFB of a message's last piece -/
 
@@ -229,11 +231,12 @@ theorem ofbFinalFrameSat_pre : ∃ s, (Spec.TripleDes.ofbFinalContract AArch64.a
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 ofbFinal)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 560 .x4 ofbFinal)
       (Spec.TripleDes.ofbFinalContract AArch64.abi 560) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.ofbFinalSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 70) (post := Proof.Modes.ofbFinalPost ciphAt 8 AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 560) ofbFinal_verified
-    (by decide) (by decide) (by decide) (Proof.Modes.ofbFinalPost_local _) ofbFinalFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Modes.ofbFinalPost_local _ vs m m₁ m₂ r hl hb h) ofbFinalFrameSat_pre
 
 end VG.Proof.TripleDes.AArch64

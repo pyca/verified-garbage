@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.X448.AArch64.Base.AddDefs
+public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.MulSlots
 public import VerifiedGarbage.Impl.X448.AArch64.Base
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 
@@ -64,6 +65,9 @@ theorem addOps_eq (x1 y1 z1 x2 y2 z2 : Index) :
      .mul (slot y1.val) (slot (13 : Index).val) (slot (16 : Index).val),
      .mul (slot z1.val) (slot (15 : Index).val) (slot (11 : Index).val)] := rfl
 
+open VG.Impl.X448.AArch64.Fast (opsR)
+open VG.Proof.Ed448.AArch64.Point56 (RKeep mulOpR addSubOpR subOpR smallOpR)
+
 section
 variable {s : State} {base : Addr}
 
@@ -72,9 +76,9 @@ variable {s : State} {base : Addr}
 theorem addOps_ok (x1 y1 z1 x2 y2 z2 : Index) (hx1 : x1.val < 10) (hy1 : y1.val < 10) (hz1 : z1.val < 10)
     (hx2 : x2.val < 10) (hy2 : y2.val < 10) (hz2 : z2.val < 10) (hxy : x1 ≠ y1) (hzx : z1 ≠ x1)
     (hzy : z1 ≠ y1) (hs : Scr s base) (hb : BEnv s.mem base) (h19 : Bnd Mb s.mem base (slot (19 : Index).val)) :
-    WP isa (ops (Impl.X448.AArch64.Base.addOps (slot x1.val) (slot y1.val) (slot z1.val) (slot x2.val)
+    WP isa (opsR (Impl.X448.AArch64.Base.addOps (slot x1.val) (slot y1.val) (slot z1.val) (slot x2.val)
         (slot y2.val) (slot z2.val))) s fun t =>
-      FKeep base s t ∧ BEnv t.mem base ∧ Same base (temps ++ [x1, y1, z1]) s.mem t.mem ∧
+      RKeep base s t ∧ BEnv t.mem base ∧ Same base (temps ++ [x1, y1, z1]) s.mem t.mem ∧
       Bnd Mb t.mem base (slot x1.val) ∧ Bnd Mb t.mem base (slot y1.val) ∧ Bnd Mb t.mem base (slot z1.val) ∧
       EV t.mem base = genEnv x1 y1 z1 x2 y2 z2 (EV s.mem base) := by
   -- Every temporary differs from every point slot.
@@ -84,34 +88,34 @@ theorem addOps_ok (x1 y1 z1 x2 y2 z2 : Index) (hx1 : x1.val < 10) (hy1 : y1.val 
     rw [List.mem_singleton] at h; exact n hi k hk h.symm
   have nn' : ∀ {i j : Index}, i ≠ j → i ∉ [j] := fun h hm => h (List.mem_singleton.mp hm)
   rw [addOps_eq]
-  refine mulOp hs hb 10 z1 z2 (Or.inr (n hz2 10 (by decide))) fun t1 k1 b1 _ s1 e1 => ?_
+  refine mulOpR hs hb 10 z1 z2 (Or.inr (n hz2 10 (by decide))) fun t1 k1 b1 _ s1 e1 => ?_
   have hs1 := k1.scr hs
-  refine mulOp hs1 b1 11 10 10 (Or.inl rfl) fun t2 k2 b2 m2 s2 e2 => ?_
+  refine mulOpR hs1 b1 11 10 10 (Or.inl rfl) fun t2 k2 b2 m2 s2 e2 => ?_
   have hs2 := k2.scr hs1
-  refine mulOp hs2 b2 12 x1 x2 (Or.inr (n hx2 12 (by decide))) fun t3 k3 b3 m3 s3 e3 => ?_
+  refine mulOpR hs2 b2 12 x1 x2 (Or.inr (n hx2 12 (by decide))) fun t3 k3 b3 m3 s3 e3 => ?_
   have hs3 := k3.scr hs2
-  refine mulOp hs3 b3 13 y1 y2 (Or.inr (n hy2 13 (by decide))) fun t4 k4 b4 m4 s4 e4 => ?_
+  refine mulOpR hs3 b3 13 y1 y2 (Or.inr (n hy2 13 (by decide))) fun t4 k4 b4 m4 s4 e4 => ?_
   have hs4 := k4.scr hs3
-  refine mulOp hs4 b4 14 12 13 (Or.inr (by decide)) fun t5 k5 b5 m5 s5 e5 => ?_
+  refine mulOpR hs4 b4 14 12 13 (Or.inr (by decide)) fun t5 k5 b5 m5 s5 e5 => ?_
   have hs5 := k5.scr hs4
   have m2' : Bnd Mb t5.mem base (slot (11 : Index).val) :=
     s5.bnd (by decide) (s4.bnd (by decide) (s3.bnd (by decide) m2))
-  refine smallOp (o := 15) (a := 11) (e := 14) hs5 b5 m2' fun t6 k6 b6 s6 e6 => ?_
+  refine smallOpR (o := 15) (a := 11) (e := 14) hs5 b5 m2' fun t6 k6 b6 s6 e6 => ?_
   have hs6 := k6.scr hs5
   have z6 : Bnd Mb t6.mem base (slot (19 : Index).val) :=
     s6.bnd (by decide) (s5.bnd (by decide) (s4.bnd (by decide) (s3.bnd (by decide) (s2.bnd (by decide)
       (s1.bnd (by decide) h19)))))
-  refine subOp (o := 16) (a := 19) (b := 14) hs6 b6 z6 (s6.bnd (by decide) m5) (by decide) (by decide)
+  refine subOpR (o := 16) (a := 19) (b := 14) hs6 b6 z6 (s6.bnd (by decide) m5) (by decide) (by decide)
     fun t7 k7 b7 s7 e7 => ?_
   have hs7 := k7.scr hs6
-  refine smallOp (o := 11) (a := 11) (e := 16) hs7 b7 (s7.bnd (by decide) (s6.bnd (by decide) m2'))
+  refine smallOpR (o := 11) (a := 11) (e := 16) hs7 b7 (s7.bnd (by decide) (s6.bnd (by decide) m2'))
     fun t8 k8 b8 s8 e8 => ?_
   have hs8 := k8.scr hs7
-  refine mulOp hs8 b8 14 x1 y2 (Or.inr (n hy2 14 (by decide))) fun t9 k9 b9 m9 s9 e9 => ?_
+  refine mulOpR hs8 b8 14 x1 y2 (Or.inr (n hy2 14 (by decide))) fun t9 k9 b9 m9 s9 e9 => ?_
   have hs9 := k9.scr hs8
-  refine mulOp hs9 b9 16 y1 x2 (Or.inr (n hx2 16 (by decide))) fun t10 k10 b10 m10 s10 e10 => ?_
+  refine mulOpR hs9 b9 16 y1 x2 (Or.inr (n hx2 16 (by decide))) fun t10 k10 b10 m10 s10 e10 => ?_
   have hs10 := k10.scr hs9
-  refine addSubOp (o₁ := 17) (o₂ := 18) (a := 14) (b := 16) hs10 b10 (s10.bnd (by decide) m9) m10
+  refine addSubOpR (o₁ := 17) (o₂ := 18) (a := 14) (b := 16) hs10 b10 (s10.bnd (by decide) m9) m10
     (by decide) (by decide) (by decide) (by decide) (by decide) fun t11 k11 b11 s11 e11 => ?_
   have hs11 := k11.scr hs10
   have m4' : Bnd Mb t11.mem base (slot (13 : Index).val) :=
@@ -120,18 +124,18 @@ theorem addOps_ok (x1 y1 z1 x2 y2 z2 : Index) (hx1 : x1.val < 10) (hy1 : y1.val 
   have m3' : Bnd Mb t11.mem base (slot (12 : Index).val) :=
     s11.bnd (by decide) (s10.bnd (by decide) (s9.bnd (by decide) (s8.bnd (by decide) (s7.bnd (by decide)
       (s6.bnd (by decide) (s5.bnd (by decide) (s4.bnd (by decide) m3)))))))
-  refine addSubOp (o₁ := 14) (o₂ := 16) (a := 13) (b := 12) hs11 b11 m4' m3'
+  refine addSubOpR (o₁ := 14) (o₂ := 16) (a := 13) (b := 12) hs11 b11 m4' m3'
     (by decide) (by decide) (by decide) (by decide) (by decide) fun t12 k12 b12 s12 e12 => ?_
   have hs12 := k12.scr hs11
-  refine mulOp hs12 b12 12 10 15 (Or.inr (by decide)) fun t13 k13 b13 _ s13 e13 => ?_
+  refine mulOpR hs12 b12 12 10 15 (Or.inr (by decide)) fun t13 k13 b13 _ s13 e13 => ?_
   have hs13 := k13.scr hs12
-  refine mulOp hs13 b13 x1 12 17 (Or.inr (n hx1 17 (by decide)).symm) fun t14 k14 b14 m14 s14 e14 => ?_
+  refine mulOpR hs13 b13 x1 12 17 (Or.inr (n hx1 17 (by decide)).symm) fun t14 k14 b14 m14 s14 e14 => ?_
   have hs14 := k14.scr hs13
-  refine mulOp hs14 b14 13 10 11 (Or.inr (by decide)) fun t15 k15 b15 _ s15 e15 => ?_
+  refine mulOpR hs14 b14 13 10 11 (Or.inr (by decide)) fun t15 k15 b15 _ s15 e15 => ?_
   have hs15 := k15.scr hs14
-  refine mulOp hs15 b15 y1 13 16 (Or.inr (n hy1 16 (by decide)).symm) fun t16 k16 b16 m16 s16 e16 => ?_
+  refine mulOpR hs15 b15 y1 13 16 (Or.inr (n hy1 16 (by decide)).symm) fun t16 k16 b16 m16 s16 e16 => ?_
   have hs16 := k16.scr hs15
-  refine mulOp hs16 b16 z1 15 11 (Or.inr (n hz1 11 (by decide)).symm) fun t17 k17 b17 m17 s17 e17 => ?_
+  refine mulOpR hs16 b16 z1 15 11 (Or.inr (n hz1 11 (by decide)).symm) fun t17 k17 b17 m17 s17 e17 => ?_
   refine WP.block_nil ⟨k1.trans (k2.trans (k3.trans (k4.trans (k5.trans (k6.trans (k7.trans (k8.trans
     (k9.trans (k10.trans (k11.trans (k12.trans (k13.trans (k14.trans (k15.trans (k16.trans k17))))))))))))))),
     b17, ?_, ?_, ?_, m17, ?_⟩

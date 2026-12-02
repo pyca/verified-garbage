@@ -13,7 +13,7 @@ public import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Camellia.AArch64.Link
@@ -29,7 +29,7 @@ meta import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 meta import VerifiedGarbage.Proof.Framework.Scratch
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
 meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 
@@ -45,8 +45,8 @@ the specification's results (`Proof.Modes.cfbEncFinal_of_bytes`, …,
 correct and constant time, by the taint analysis, as the whole-block
 functions are, for the subkeys at `schedule`
 (`Proof.Camellia.cfbEncFinalScratchContract`); `cfbEncryptFinal_framed`, …
-run them with their working space on the stack, zeroed on return: 3344
-bytes, the 418 words of the scratch buffer, and meet the contracts for every
+run them with their working space on the stack: 3344 bytes, the
+418 words of the scratch buffer, which their cleanup zeroes, and meet the contracts for every
 key whose subkeys those are (`Proof.Camellia.cfbEncryptFinal_of_sk`).
 -/
 
@@ -174,25 +174,25 @@ theorem cfbDecryptFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptFinalCont
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 cfbEncryptFinal)
-      (Spec.Camellia.cfbEncryptFinalContract AArch64.abi 3344) :=
-  Proof.Camellia.cfbEncryptFinal_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 cfbEncryptFinal)
+      (Proof.Camellia.cfbEncryptFinalContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Spec.Camellia.cfbFinalPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.cfbEncryptFinalPostSk AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) cfbEncryptFinal_verified
-    (by decide) (by decide) (by decide) (Proof.Camellia.cfbEncryptFinalPostOut_local _) cfbEncryptFinalFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.cfbEncryptFinalPostOut_local _ vs m m₁ m₂ r hl hb h) cfbEncryptFinalFrameSat_pre
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 cfbDecryptFinal)
-      (Spec.Camellia.cfbDecryptFinalContract AArch64.abi 3344) :=
-  Proof.Camellia.cfbDecryptFinal_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 cfbDecryptFinal)
+      (Proof.Camellia.cfbDecryptFinalContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Spec.Camellia.cfbFinalPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.cfbDecryptFinalPostSk AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) cfbDecryptFinal_verified
-    (by decide) (by decide) (by decide) (Proof.Camellia.cfbDecryptFinalPostOut_local _) cfbDecryptFinalFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.cfbDecryptFinalPostOut_local _ vs m m₁ m₂ r hl hb h) cfbDecryptFinalFrameSat_pre
 
 /-! ## OFB of a message's last piece -/
 
@@ -230,13 +230,13 @@ theorem ofbFinalFrameSat_pre : ∃ s, (Proof.Camellia.ofbFinalContractSk AArch64
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 ofbFinal)
-      (Spec.Camellia.ofbFinalContract AArch64.abi 3344) :=
-  Proof.Camellia.ofbFinal_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.ofbFinalSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 ofbFinal)
+      (Proof.Camellia.ofbFinalContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Spec.Camellia.ofbFinalPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.ofbFinalPostSk AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) ofbFinal_verified
-    (by decide) (by decide) (by decide) (Proof.Camellia.ofbFinalPostOut_local _) ofbFinalFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.ofbFinalPostOut_local _ vs m m₁ m₂ r hl hb h) ofbFinalFrameSat_pre
 
 end VG.Proof.Camellia.AArch64

@@ -82,7 +82,7 @@ private theorem key_body_analysis : ∃ h,((taintS [baseSym]).check (Taint.ofReg
       (.seq (.ite (.nonzero .x .x21) negateSelected (.block [])) VG.Impl.Ed448.AArch64.Point56.addCall)) h).isSome=true:=by
   apply exists_isSome_of_eraseT
   simp only [Code.eraseT,VG.Impl.Ed448.AArch64.Point56.addCall,fnCall,
-    VG.Impl.Ed448.AArch64.Point56.addFn,asFn,ops_eraseT]
+    VG.Impl.Ed448.AArch64.Point56.addFn,asFn]
   refine ⟨?h,?g⟩
   case g => taint_decide
 

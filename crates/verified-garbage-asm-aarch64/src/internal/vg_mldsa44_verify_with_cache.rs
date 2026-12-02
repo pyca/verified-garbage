@@ -132,7 +132,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2900000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd28a0000,0x8b000380,0xd28a8001,0x8b010381,0xd2900002,0x8b020382,0x528e8003,0x72a00023
-bl {vg_mldsa_usehint_pack6}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2900000,0x8b000380,0xd2840001,0x8b010381,0xd28c8002,0x8b020382
 bl {vg_mldsa_montgomery_dot4}
 cbnz x22, 212f
@@ -154,7 +154,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2900000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd28a1800,0x8b000380,0xd28b0001,0x8b010381,0xd2900002,0x8b020382,0x528e8003,0x72a00023
-bl {vg_mldsa_usehint_pack6}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2900000,0x8b000380,0xd2860001,0x8b010381,0xd28c8002,0x8b020382
 bl {vg_mldsa_montgomery_dot4}
 cbnz x22, 215f
@@ -176,7 +176,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2900000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd28a3000,0x8b000380,0xd28b8001,0x8b010381,0xd2900002,0x8b020382,0x528e8003,0x72a00023
-bl {vg_mldsa_usehint_pack6}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2900000,0x8b000380,0xd2880001,0x8b010381,0xd28c8002,0x8b020382
 bl {vg_mldsa_montgomery_dot4}
 cbnz x22, 218f
@@ -198,7 +198,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2900000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd28a4800,0x8b000380,0xd28c0001,0x8b010381,0xd2900002,0x8b020382,0x528e8003,0x72a00023
-bl {vg_mldsa_usehint_pack6}
+bl {vg_mldsa_usehint_pack}
 .inst 0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409
 .inst 0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002
 .inst 0x91000380,0xd2801101,0x91032385,0x91000343,0xd2800804
@@ -230,7 +230,7 @@ cbnz x2, 221b
         vg_mldsa_montgomery_product = sym crate::mldsa44::vg_mldsa_montgomery_product::vg_mldsa_montgomery_product,
         vg_mldsa_sub = sym crate::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_montgomery_inv_ntt = sym crate::mldsa44::vg_mldsa_montgomery_inv_ntt::vg_mldsa_montgomery_inv_ntt,
-        vg_mldsa_usehint_pack6 = sym crate::mldsa44::vg_mldsa_usehint_pack6::vg_mldsa_usehint_pack6,
+        vg_mldsa_usehint_pack = sym crate::mldsa44::vg_mldsa_usehint_pack::vg_mldsa_usehint_pack,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

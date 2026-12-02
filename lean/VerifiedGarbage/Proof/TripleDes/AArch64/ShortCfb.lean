@@ -17,7 +17,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Taint
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
@@ -420,11 +420,12 @@ theorem cfb64Decrypt_verified :
 
 /-- CFB64 decryption with its working space on the stack. -/
 theorem cfb64Decrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 1120 .x4 140 cfb64Decrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 1120 .x4 cfb64Decrypt)
       (Spec.TripleDes.cfbDecryptContract AArch64.abi 1120) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.TripleDes.cfbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.TripleDes.cfbSig) (nm := "scratch") (e := .u64)
     (n := 140) (post := Proof.TripleDes.cfbDecPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 1120) cfb64Decrypt_verified
-    (by decide) (by decide) (by decide) (Proof.TripleDes.cfbDecPostOut_local _) cfbDecFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.TripleDes.cfbDecPostOut_local _ vs m m₁ m₂ r hl hb h) cfbDecFrameSat_pre
 
 end VG.Proof.TripleDes.AArch64.Short.Cbc.Cfb

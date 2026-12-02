@@ -1233,5 +1233,5 @@ pub(crate) mod vg_mldsa_sub;
 pub(crate) mod vg_mldsa_unpack_t1;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_usehint_pack6.rs"]
-pub(crate) mod vg_mldsa_usehint_pack6;
+#[path = "internal/vg_mldsa_usehint_pack.rs"]
+pub(crate) mod vg_mldsa_usehint_pack;

@@ -23,7 +23,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Straight
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Seed.AArch64.Lit
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 
 /-! ### `Seed.AArch64.KeyRound`, which only this module used -/
@@ -911,9 +911,8 @@ end
 # SEED on AArch64, with its working space on the stack
 
 Key expansion runs its code, proved with the working space as an argument,
-in a frame that allocates it and zeroes it after the code
-(`Verified.stackScratchWiped`), since it holds the key and the round keys:
-the 976 bytes of the working space. The code uses no other stack. ECB does
+in a frame that allocates it (`Verified.stackScratch`), 976 bytes, which its
+cleanup zeroes, since it holds the key and the round keys. The code uses no other stack. ECB does
 the same around calls of the blocks functions (`EcbCall.lean`).
 -/
 
@@ -925,12 +924,11 @@ open VG VG.AArch64
 
 theorem expandKey_framed :
     Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackScratchWiped 976 .x2 122 Impl.Seed.AArch64.expandKey)
+      (Impl.StackScratch.AArch64.withStackScratch 976 .x2 Impl.Seed.AArch64.expandKey)
       (Spec.Seed.expandKeyContract AArch64.abi 976) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Seed.expandKeySig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Seed.expandKeySig) (nm := "scratch") (e := .u64)
     (n := 122) (post := Proof.Seed.expandKeyPost AArch64.abi.ptrBits) (wa := false) (stack := 0)
-    (bytes := 976) expandKey_verified (by decide) (by decide) (by decide)
-    (Proof.Seed.expandKeyPostOut_local _)
-    (AArch64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+    (bytes := 976) expandKey_verified (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Seed.expandKeyPostOut_local _ vs m m₁ m₂ r hl hb h) (AArch64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 end VG.Proof.Seed.AArch64

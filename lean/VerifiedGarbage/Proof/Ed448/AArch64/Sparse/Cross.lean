@@ -208,7 +208,7 @@ theorem cross_ok {s:State} {base:Addr} (hs:Scr s base) (hb:BEnv s.mem base)
     have kb:Keeps crossClob t5 t8:=((crossClob_clob k6).trans (crossClob_clob k7)).trans
       (k8.mono (by intro r hr;simp only [List.mem_singleton] at hr;subst r;decide))
     exact ((ka.trans kb).trans ((crossClob_ckeep k9).trans (crossClob_ckeep k10))).trans
-      (kf.regs.mono (by intro r hr;exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ hr))))
+      (kf.regs.mono (by decide))
   · have o58:Outside2 base 64 2816 ACC 1152 t4.mem t8.mem:=fun x a _ => by
       rw [o8 x (by simp only [slot] at a ⊢;omega_arith),o7 x (by simp only [slot] at a ⊢;omega_arith),
         o6 x (by simp only [slot] at a ⊢;omega_arith),f5 x (by simp only [slot] at a ⊢;omega_arith)]

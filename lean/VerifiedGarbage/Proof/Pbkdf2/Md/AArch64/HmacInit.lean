@@ -502,7 +502,7 @@ own proof (`compressAt_rel`).
 namespace VG.Proof.Pbkdf2.AArch64
 
 open VG VG.AArch64
-open VG.Impl.Pbkdf2.AArch64 (Params loadKey xorW compressBlock body prologue epilogue main iterate)
+open VG.Impl.Pbkdf2.AArch64 (Params loadKey compressBlock body prologue epilogue main iterate)
 open VG.Impl.MdStream.AArch64 (mov)
 open VG.Proof.MdStream (Md)
 open VG.Proof.MdStream.AArch64 (wp_mov eval_zero ofNat_beq_zero)
@@ -522,7 +522,7 @@ structure Checks (P : Params) (D : Nat) : Prop where
   mid : ∃ hc, (taint.check (Taint.ofRegs regsS)
     (.block (Impl.Pbkdf2.AArch64.digest P D ++ loadKey P (P.N + P.B))) hc).isSome = true
   fin : ∃ hc, (taint.check (Taint.ofRegs regsS) (.block (Impl.Pbkdf2.AArch64.digest P D ++
-    (List.range (D / 4)).flatMap xorW ++ [.subImm .x .x24 .x24 1])) hc).isSome = true
+    Impl.Pbkdf2.AArch64.xorD D ++ [.subImm .x .x24 .x24 1])) hc).isSome = true
   epi : ∃ hc, (taint.check (Taint.ofRegs [.x20]) (.block (epilogue P)) hc).isSome = true
   ite : ∃ hc, (taint.check (Taint.ofRegs []) (.block []) hc).isSome = true
 
@@ -581,8 +581,8 @@ theorem load_st (hR : H.Reloc) {o : Nat} (ho : o + P.N ≤ 2 * (P.N + P.B)) (ho4
   have := hz.NL
   rw [← List.append_nil (loadKey P o)]
   exact load_ok hz hp hR h.toRegs ho ho4 fun s' g rd wr sp f _ => WP.block_nil
-    ⟨h.toRegs.write (fun r hr => g r (ne9 r hr)) rd wr sp (frame_scr (a := P.so + 56) (by omega_arith) f),
-      (g _ (by decide)).trans h.x24,
+    ⟨h.toRegs.write (fun r hr => g r (ne9 r hr) (ne10 r hr)) rd wr sp (frame_scr (a := P.so + 56) (by omega_arith) f),
+      (g _ (by decide) (by decide)).trans h.x24,
       (Memory.frame_bytesAt f (fun r hr => blk_disj hz (by omega_arith) r (by simp at hr; simp [hr])) (by omega_arith)).trans
         h.pad⟩
 
@@ -655,7 +655,7 @@ theorem body_rel (hs : Shape H) (hR : H.Reloc) {name : String} {code : Prog isa}
       (fun _ _ h => h) fun _ _ h => h.2
   have fin : RelCT isa (fun s s' => St P D W H s₀ (BitVec.ofNat 64 (r + 1)) s ∧
         St P D W H s₀' (BitVec.ofNat 64 (r + 1)) s')
-      (.block (Impl.Pbkdf2.AArch64.digest P D ++ (List.range (D / 4)).flatMap xorW ++ [.subImm .x .x24 .x24 1]))
+      (.block (Impl.Pbkdf2.AArch64.digest P D ++ Impl.Pbkdf2.AArch64.xorD D ++ [.subImm .x .x24 .x24 1]))
       fun _ _ => True :=
     RelCT.taint (A := taint) (Taint.ofRegs regsS) (fun _ _ h => St.agree hq h.1 h.2) hfi
   have c := cmp_rel hz hp hp' hq (v := BitVec.ofNat 64 (r + 1)) hf hc (name := name)

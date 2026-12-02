@@ -41,10 +41,13 @@ def advance : List Instr :=
 def body (middle : Nat) : Prog isa :=
   .seq (.block absorb) (.seq (tail middle) (.block advance))
 
+/-- The block loop, its head on a 64-byte boundary: AES-192's otherwise ran up
+to 6% slower at some addresses of the function. -/
+def loop (middle : Nat) : Prog isa :=
+  .seq (.block [.align 6]) (.loop (body middle) (.nonzero .x .x4))
+
 def loops : Prog isa :=
-  .ite (.zero .x .x6) (.loop (body 8) (.nonzero .x .x4))
-    (.ite (.zero .x .x7) (.loop (body 10) (.nonzero .x .x4))
-      (.loop (body 12) (.nonzero .x .x4)))
+  .ite (.zero .x .x6) (loop 8) (.ite (.zero .x .x7) (loop 10) (loop 12))
 
 def update : Prog isa :=
   .ite (.zero .x .x4) (.block [])

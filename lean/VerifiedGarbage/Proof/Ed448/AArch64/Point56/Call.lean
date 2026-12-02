@@ -42,17 +42,17 @@ theorem genEnv_pt (e : Env) :
       VG.Proof.X448.AArch64.Base.genPt (VG.Proof.X448.AArch64.Base.pt e 3 4 5)
         (VG.Proof.X448.AArch64.Base.pt e 6 7 8) (e 19) := rfl
 
-/-- What a call keeps: every register but `x30` and the field operations' (`fclob`, which has
+/-- What a call keeps: every register but `rs` (`x1`, `x30` and the field operations' (`fclob`, which has
 `x0`, `x16` and `x17`), the stack pointer, the memory outside the slots and the products'
 coefficients, and the low halves of `v8`–`v15`. -/
-structure CKeep (base : Addr) (s t : State) : Prop where
-  regs : Keeps (.x30 :: fclob) s t
+structure CKeep (base : Addr) (s t : State) (rs : List Reg := .x1 :: .x30 :: fclob) : Prop where
+  regs : Keeps rs s t
   sp : t.sp = s.sp
   mem : Outside2 base 64 2816 ACC 1152 s.mem t.mem
   v : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
 
-theorem CKeep.scr {base : Addr} {s t : State} (h : CKeep base s t) (hs : Scr s base) : Scr t base :=
-  hs.of_keeps h.regs (by decide)
+theorem CKeep.scr {base : Addr} {s t : State} {rs : List Reg} (h : CKeep base s t rs) (hs : Scr s base)
+    (hr : .x3 ∉ rs ∧ .x12 ∉ rs := by decide) : Scr t base := hs.of_keeps h.regs hr
 
 /-- The contract of a call, from the function's own proof: from `ws` (`base`) in `x0` and every
 slot's limbs below `Ib`, and `P` of the memory, `FnPost` with `Q` of the memories. -/
@@ -68,13 +68,13 @@ def fnK (c : Bool) (rs : List Reg) (base : Addr) (P : Mem → Prop) (Q : Mem →
 outside the slots and the products' coefficients. -/
 theorem fnCall_ok {name : String} {c : Bool} {rs : List Reg} {fn : Prog isa} {base : Addr}
     {P : Mem → Prop} {Q : Mem → Mem → Prop}
-    (hrs : ∀ r, r ∉ .x30 :: fclob → r ∉ rs ∨ r ∈ (keptRegs c).map Prod.fst)
+    {K : List Reg} (hK : ∀ r ∈ [Reg.x0, .x16, .x17, .x30], r ∈ K) (hrs : ∀ r, r ∉ K → r ∉ rs ∨ r ∈ (keptRegs c).map Prod.fst)
     (hpk : ∀ r ∈ preserved, r ∉ rs ∨ r ∈ (keptRegs c).map Prod.fst)
     (hfn : ∀ t, FnPre t → t.gpr .x0 = base → P t.mem → WP isa fn t fun u => FnPost c rs t u (Q t.mem))
     (hframe : ∀ m m', Q m m' → Outside2 base 64 2816 ACC 1152 m m')
     (hkv : fn.allInstrs keepsV = true) (hnf : fn.noFrames = true)
     {s : State} (hs : Scr s base) (hb : BEnv s.mem base) (hp : P s.mem) :
-    WP isa (fnCall name fn) s fun t => CKeep base s t ∧ Q s.mem t.mem := by
+    WP isa (fnCall name fn) s fun t => CKeep base s t K ∧ Q s.mem t.mem := by
   have hpres : ∀ r ∈ preserved, (r ∉ rs ∨ r ∈ (keptRegs c).map Prod.fst) ∧ r ≠ .x3 ∧ r ≠ .x12 :=
     fun r hr => ⟨hpk r hr, by revert hr; cases r <;> decide,
       by revert hr; cases r <;> decide⟩
@@ -116,56 +116,37 @@ theorem fnCall_ok {name : String} {c : Bool} {rs : List Reg} {fn : Prog isa} {ba
   by_cases e12 : r = .x12
   · subst e12; rw [h12, hs.mask]
   have hl : r ∉ VG.AArch64.linkRegs := by
-    simp only [List.mem_cons, not_or] at hr
     simp only [VG.AArch64.linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
-    refine ⟨?_, ?_, hr.1⟩ <;> intro h <;> subst h <;> exact absurd hr.2 (by decide)
-  have h0 : r ≠ .x0 := fun h => by subst h; exact hr (by decide)
+    refine ⟨?_, ?_, ?_⟩ <;> intro h <;> subst h <;> exact hr (hK _ (by decide))
+  have h0 : r ≠ .x0 := fun h => by subst h; exact hr (hK _ (by decide))
   rw [hg r (hrs r hr) e3 e12, State.callEntry_gpr _ hl, gk r h0]
-
-/-- The memory outside the slots and the products' coefficients, from the stores. -/
-theorem outside2_of {ok : Nat → Bool} (hok : ∀ d, ok d = true → 64 ≤ d ∧ d + 8 ≤ 2880 ∨ 3584 ≤ d ∧ d + 8 ≤ 4736)
-    {base : Addr} {m m' : Mem}
-    (h : ∀ a, Unstored ok base a → m' a = m a) : Outside2 base 64 2816 ACC 1152 m m' := by
-  intro a h1 h2
-  refine h a fun d hd => ?_
-  have := hok d hd
-  simp only [ACC] at h2
-  rw [show a - (base + BitVec.ofNat 64 d) = (a - base) - BitVec.ofNat 64 d by
-    exact Offset.sub_add_eq a base _]
-  rw [BitVec.toNat_sub, BitVec.toNat_ofNat]
-  simp only [ofs] at h1 h2
-  have : (a - base).toNat < 2 ^ 64 := (a - base).isLt
-  omega_arith
-
-theorem dblOk_slots : ∀ d, dblOk d = true → 64 ≤ d ∧ d + 8 ≤ 2880 ∨ 3584 ≤ d ∧ d + 8 ≤ 4736 := by
-  intro d hd; simp only [dblOk, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hd; omega_using [hd]
 
 /-- **A call of `vg_ed448_r56_point_double`**, as the inlined doubling. -/
 theorem doubleCall_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     (hz : Bnd Mb s.mem base (slot 5)) :
     WP isa Point56.doubleCall s fun t => CKeep base s t ∧ PtMem base (dblEnv 3 4 5) s.mem t.mem :=
-  fnCall_ok (c := false) (P := fun m => Bnd Mb m base (slot 5)) (fun r hr => .inl fun h => hr (List.mem_cons_of_mem _ h)) (by decide)
+  fnCall_ok (c := false) (rs := Point56.rclob) (K := .x1 :: .x30 :: fclob) (P := fun m => Bnd Mb m base (slot 5)) (by decide) (fun r hr => .inl hr) (by decide)
     (fun t ht h0 hp => by
       refine WP.mono (doubleFn_ok ht (by rw [h0]; exact hp)) fun u hu => ?_
       rw [h0] at hu; exact hu)
-    (fun m m' hq => outside2_of dblOk_slots hq.2.2.2.2.2.2) doubleFn_keepsV
+    (fun m m' hq => hq.2.2.2.2.2.2) doubleFn_keepsV
     (by decide +kernel) hs hb hz
 
 /-- **A call of `vg_ed448_r56_point_add`**, as the inlined addition. -/
 theorem addCall_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     (hz : Bnd Mb s.mem base (slot 19)) :
     WP isa Point56.addCall s fun t => CKeep base s t ∧ PtMem base (genEnv 3 4 5 6 7 8) s.mem t.mem :=
-  fnCall_ok (c := false) (P := fun m => Bnd Mb m base (slot 19)) (fun r hr => .inl fun h => hr (List.mem_cons_of_mem _ h)) (by decide)
+  fnCall_ok (c := false) (rs := Point56.rclob) (K := .x1 :: .x30 :: fclob) (P := fun m => Bnd Mb m base (slot 19)) (by decide) (fun r hr => .inl hr) (by decide)
     (fun t ht h0 hp => by
       refine WP.mono (addFn_ok ht (by rw [h0]; exact hp)) fun u hu => ?_
       rw [h0] at hu; exact hu)
-    (fun m m' hq => outside2_of dblOk_slots hq.2.2.2.2.2.2) addFn_keepsV
+    (fun m m' hq => hq.2.2.2.2.2.2) addFn_keepsV
     (by decide +kernel) hs hb hz
 
 /-- **A call of `vg_gf448_r56_pow_p34`**, as the inlined power. -/
 theorem powCall_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) :
-    WP isa Point56.powCall s fun t => CKeep base s t ∧ PowMem base s.mem t.mem :=
-  fnCall_ok (c := true) (rs := Point56.pclob) (P := fun _ => True) (fun r hr => by
+    WP isa Point56.powCall s fun t => CKeep base s t (.x30 :: fclob) ∧ PowMem base s.mem t.mem :=
+  fnCall_ok (c := true) (rs := Point56.pclob) (K := .x30 :: fclob) (P := fun _ => True) (by decide) (fun r hr => by
       by_cases h19 : r = .x19
       · exact .inr (by rw [h19]; decide)
       refine .inl fun h' => hr ?_

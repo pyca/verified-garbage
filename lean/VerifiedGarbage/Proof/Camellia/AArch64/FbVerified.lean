@@ -6,7 +6,7 @@ import VerifiedGarbage.Proof.Modes.AArch64.CfbDec.Whole
 import VerifiedGarbage.Proof.Modes.AArch64.Steps
 public import VerifiedGarbage.Proof.Camellia.FbScratch
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -19,7 +19,7 @@ meta import VerifiedGarbage.Proof.Camellia.AArch64.Link
 meta import VerifiedGarbage.Proof.Modes.AArch64.Fb
 meta import VerifiedGarbage.Proof.Camellia.FbScratch
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
 meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -45,8 +45,8 @@ is correct and constant time, by the taint analysis with public values in
 vector registers (`VectorTaint`): the pointers, `rounds`, `n` and the stack
 pointer are public, and so is everything the code computes from them, which
 it keeps in registers (the IV's address in `x19` across the core); the IV is secret. `ofb_framed`, … run them with
-their working space on the stack, zeroed on return: 3344 bytes, the 418
-words of the scratch buffer.
+their working space on the stack: 3344 bytes, the 418 words of the
+scratch buffer, which their cleanup zeroes.
 -/
 
 @[expose] public section
@@ -293,35 +293,35 @@ theorem cfbDecryptFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptContractSk AAr
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 ofb)
-      (Spec.Camellia.ofbContract AArch64.abi 3344) :=
-  Proof.Camellia.ofb_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.ofbSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 ofb)
+      (Proof.Camellia.ofbContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.ofbSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Spec.Camellia.ofbPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.ofbPostSk AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) (by rw [← Proof.Camellia.ofbScratchContract_eq]; exact ofb_verified)
-    (by decide) (by decide) (by decide) (Proof.Camellia.ofbPostOut_local _) ofbFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.ofbPostOut_local _ vs m m₁ m₂ r hl hb h) ofbFrameSat_pre
 
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 cfbEncrypt)
-      (Spec.Camellia.cfbEncryptContract AArch64.abi 3344) :=
-  Proof.Camellia.cfbEncrypt_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 cfbEncrypt)
+      (Proof.Camellia.cfbEncryptContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Spec.Camellia.cfbPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.cfbEncryptPostSk AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) (by rw [← Proof.Camellia.cfbEncScratchContract_eq]; exact cfbEncrypt_verified)
-    (by decide) (by decide) (by decide) (Proof.Camellia.cfbEncryptPostOut_local _) cfbEncryptFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.cfbEncryptPostOut_local _ vs m m₁ m₂ r hl hb h) cfbEncryptFrameSat_pre
 
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x5 418 cfbDecrypt)
-      (Spec.Camellia.cfbDecryptContract AArch64.abi 3344) :=
-  Proof.Camellia.cfbDecrypt_of_sk <|
-  AArch64.Verified.stackScratchWiped (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3344 .x5 cfbDecrypt)
+      (Proof.Camellia.cfbDecryptContractSk AArch64.abi 3344) :=
+  AArch64.Verified.stackScratch (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
     (n := 418) (pre := Spec.Camellia.cfbPre AArch64.abi.ptrBits)
     (post := Proof.Camellia.cfbDecryptPostSk AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3344) (by rw [← Proof.Camellia.cfbDecScratchContract_eq]; exact cfbDecrypt_verified)
-    (by decide) (by decide) (by decide) (Proof.Camellia.cfbDecryptPostOut_local _) cfbDecryptFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Camellia.cfbDecryptPostOut_local _ vs m m₁ m₂ r hl hb h) cfbDecryptFrameSat_pre
 
 end VG.Proof.Camellia.AArch64

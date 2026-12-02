@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Scrub.AArch64
+public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Impl.TripleDes.AArch64.Cbc
 public import VerifiedGarbage.Impl.TripleDes.AArch64.ExpandKey
@@ -12,9 +12,8 @@ public import VerifiedGarbage.TCB.AArch64.Isa
 /-!
 # TripleDes on AArch64: the functions as emitted
 
-Each function is its code, then its cleanup: the registers it leaves secrets
-in are cleared and, where it leaves any there, its stack is zeroed, so that
-it returns without secret residue (`Proof/TripleDes/AArch64/`).
+Each function is its code, then its cleanup (`scrubOfC`): the registers it may
+write are cleared and its stack is zeroed, by a loop, so that it returns without secret residue (`Proof/TripleDes/AArch64/`).
 -/
 
 @[expose] public section
@@ -26,74 +25,50 @@ open VG.Impl.Scrub.AArch64
 
 /-- `vg_triple_des_cbc_decrypt_chained`. -/
 def cbcDecryptChained : Prog isa :=
-  withClears [.x5, .x6, .x8, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30, .v31] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 1120 .x4 140 Impl.TripleDes.AArch64.Short.cbcDecryptChained)
+  scrubOfC 1120 0 (Impl.StackScratch.AArch64.withStackScratch 1120 .x4 Impl.TripleDes.AArch64.Short.cbcDecryptChained)
 
 /-- `vg_triple_des_cbc_encrypt_chained`. -/
 def cbcEncryptChained : Prog isa :=
-  withClears [.x5, .x6, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 464 .x4 58 Impl.TripleDes.AArch64.TablesCbc.encrypt)
+  scrubOfC 464 0 (Impl.StackScratch.AArch64.withStackScratch 464 .x4 Impl.TripleDes.AArch64.TablesCbc.encrypt)
 
 /-- `vg_triple_des_cfb8_decrypt`. -/
 def cfb8Decrypt : Prog isa :=
-  withClears [.x6, .x7, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.cfb8Decrypt)
+  scrubOfC 560 0 (Impl.StackScratch.AArch64.withStackScratch 560 .x4 Impl.TripleDes.AArch64.cfb8Decrypt)
 
 /-- `vg_triple_des_cfb8_encrypt`. -/
 def cfb8Encrypt : Prog isa :=
-  withClears [.x6, .x7, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.cfb8Encrypt)
+  scrubOfC 560 0 (Impl.StackScratch.AArch64.withStackScratch 560 .x4 Impl.TripleDes.AArch64.cfb8Encrypt)
 
 /-- `vg_triple_des_cfb64_decrypt`. -/
 def cfbDecrypt : Prog isa :=
-  withClears [.x5, .x6, .x8, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30, .v31] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 1120 .x4 140 Impl.TripleDes.AArch64.Short.cfb64Decrypt)
+  scrubOfC 1120 0 (Impl.StackScratch.AArch64.withStackScratch 1120 .x4 Impl.TripleDes.AArch64.Short.cfb64Decrypt)
 
 /-- `vg_triple_des_cfb64_decrypt_final`. -/
 def cfbDecryptFinal : Prog isa :=
-  withClears [.x6, .x7, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.cfbDecryptFinal)
+  scrubOfC 560 0 (Impl.StackScratch.AArch64.withStackScratch 560 .x4 Impl.TripleDes.AArch64.cfbDecryptFinal)
 
 /-- `vg_triple_des_cfb64_encrypt`. -/
 def cfbEncrypt : Prog isa :=
-  withClears [.x6, .x7, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.cfbEncrypt)
+  scrubOfC 560 0 (Impl.StackScratch.AArch64.withStackScratch 560 .x4 Impl.TripleDes.AArch64.cfbEncrypt)
 
 /-- `vg_triple_des_cfb64_encrypt_final`. -/
 def cfbEncryptFinal : Prog isa :=
-  withClears [.x6, .x7, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.cfbEncryptFinal)
+  scrubOfC 560 0 (Impl.StackScratch.AArch64.withStackScratch 560 .x4 Impl.TripleDes.AArch64.cfbEncryptFinal)
 
 /-- `vg_triple_des_ecb_decrypt`. -/
 def ecbDecrypt : Prog isa :=
-  withClears [.x5, .x6, .x9, .x10, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30, .v31] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 1024 .x3 128 Impl.TripleDes.AArch64.Short.ecbDecrypt)
+  scrubOfC 1024 0 (Impl.StackScratch.AArch64.withStackScratch 1024 .x3 Impl.TripleDes.AArch64.Short.ecbDecrypt)
 
 /-- `vg_triple_des_ecb_encrypt`. -/
 def ecbEncrypt : Prog isa :=
-  withClears [.x5, .x6, .x9, .x10, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30, .v31] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 1024 .x3 128 Impl.TripleDes.AArch64.Short.ecbEncrypt)
+  scrubOfC 1024 0 (Impl.StackScratch.AArch64.withStackScratch 1024 .x3 Impl.TripleDes.AArch64.Short.ecbEncrypt)
 
 /-- `vg_triple_des_ofb`. -/
 def ofb : Prog isa :=
-  withClears [.x6, .x7, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.ofb)
+  scrubOfC 560 0 (Impl.StackScratch.AArch64.withStackScratch 560 .x4 Impl.TripleDes.AArch64.ofb)
 
 /-- `vg_triple_des_ofb_final`. -/
 def ofbFinal : Prog isa :=
-  withClears [.x6, .x7, .x9, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 560 .x4 70 Impl.TripleDes.AArch64.ofbFinal)
+  scrubOfC 560 0 (Impl.StackScratch.AArch64.withStackScratch 560 .x4 Impl.TripleDes.AArch64.ofbFinal)
 
 end VG.Impl.TripleDes.AArch64.Fn

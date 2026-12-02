@@ -56,7 +56,7 @@ namespace VG.Impl.Pbkdf2.Md.AArch64
 open VG.AArch64
 open VG.Impl.MdStream.AArch64 (mov compressAt)
 open VG.Impl.Sha3.AArch64 (callAs)
-open VG.Impl.Pbkdf2.AArch64 (Params cp32)
+open VG.Impl.Pbkdf2.AArch64 (Params copyW copyB)
 
 /-! ## The streaming functions, as we call them -/
 
@@ -156,30 +156,6 @@ use `so + 48` bytes of working space, and `finalize` writes the `N`-byte
 digest of the hash value. -/
 def stream : Stream :=
   ⟨H.P.B, H.S, H.D, H.P.N, (H.P.so + 48) / 8, H.initN, H.initC, H.updN, H.updC, H.finN, H.finC⟩
-
-/-- `n` 32-bit words from `[src + so]` to `[dst + d]`. -/
-def copy32 (src : Reg) (so : Nat) (dst : Reg) (d n : Nat) : List Instr :=
-  (List.range n).flatMap (cp32 src dst so d)
-
-/-- 16-byte word `k` from `[src + o₁]` to `[dst + o₂]`, through `x9` and
-`x10`: a pair (`ldp`, `stp`) where the offset allows one, two 64-bit words
-otherwise. -/
-def cp128 (src dst : Reg) (o₁ o₂ k : Nat) : List Instr :=
-  (if o₁ + 16 * k ≤ 496 then ([.ldp .x9 .x10 src (o₁ + 16 * k)] : List Instr)
-    else [.ldr .x .x9 src (o₁ + 16 * k), .ldr .x .x10 src (o₁ + 16 * k + 8)]) ++
-  (if o₂ + 16 * k ≤ 496 then ([.stp .x9 .x10 dst (o₂ + 16 * k)] : List Instr)
-    else [.str .x .x9 dst (o₂ + 16 * k), .str .x .x10 dst (o₂ + 16 * k + 8)])
-
-/-- `n` bytes (a multiple of 4) from `[src + so]` to `[dst + d]`: when both
-offsets are multiples of 8 and `wide`, 16 at a time (`cp128`), then 8 and
-4; otherwise 32-bit words. A compression function's 16-byte load of a word
-`stp` wrote then reads a single store. -/
-def copyW (wide : Bool) (src : Reg) (so : Nat) (dst : Reg) (d n : Nat) : List Instr :=
-  if wide ∧ so % 8 = 0 ∧ d % 8 = 0 then
-    (List.range (n / 16)).flatMap (cp128 src dst so d) ++
-      ((if n % 16 ≥ 8 then [.ldr .x .x9 src (so + 16 * (n / 16)), .str .x .x9 dst (d + 16 * (n / 16))] else []) ++
-      (if n % 8 = 4 then cp32 src dst (so + (n - 4)) (d + (n - 4)) 0 else []) : List Instr)
-  else copy32 src so dst d (n / 4)
 
 /-! ## HMAC's `init`
 
@@ -415,7 +391,7 @@ def initArgs : List Instr := [.addImm .x .x0 .x23 H.st0O, .addImm .x .x1 .x23 H.
 
 /-- The inner state copied, and `update`'s arguments: the copy and the salt. -/
 def saltArgs : List Instr :=
-  copy32 .x23 H.st0O .x23 H.stSO (H.S / 4) ++
+  copyB .x23 H.st0O .x23 H.stSO H.S ++
     ([.addImm .x .x0 .x23 H.stSO, .movz .x .x1 (BitVec.ofNat 16 H.P.B) 0, mov .x2 .x21, mov .x3 .x22,
       mov .x4 .x23] : List Instr)
 
@@ -440,7 +416,7 @@ def outLoop : Prog isa :=
 /-- The salted inner state copied to the working state, `INT (i)`, and `update`'s
 arguments: the working state and `INT (i)`. -/
 def intArgs : List Instr :=
-  copy32 .x23 H.stSO .x23 H.stWO (H.S / 4) ++
+  copyB .x23 H.stSO .x23 H.stWO H.S ++
     ([.rev32 .x9 .x19, .str .w .x9 .x23 H.intO, .addImm .x .x0 .x23 H.stWO, .addImm .x .x1 .x20 H.P.B,
       .addImm .x .x2 .x23 H.intO, .movz .x .x3 4 0, mov .x4 .x23] : List Instr)
 
@@ -453,7 +429,7 @@ def finArgs : List Instr :=
 /-- `U` copied to `T`, and `iterate`'s arguments: the key's states, `U`, `c - 1` and
 `T`. -/
 def iterArgs : List Instr :=
-  copy32 .x23 H.uO .x23 H.tO (H.D / 4) ++
+  copyB .x23 H.uO .x23 H.tO H.D ++
     ([.addImm .x .x0 .x23 H.st0O, .addImm .x .x1 .x23 H.uO, .ldr .x .x2 .x23 H.cO, .addImm .x .x3 .x23 H.tO,
       mov .x4 .x23] : List Instr)
 
