@@ -6,7 +6,7 @@ import VerifiedGarbage.Proof.Modes.AArch64.CfbDec.Whole
 import VerifiedGarbage.Proof.Modes.AArch64.Steps
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 public import VerifiedGarbage.Proof.Seed.FbScratch
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Seed.AArch64.ModesLit
 public import VerifiedGarbage.Spec.Seed.Cfb
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -19,7 +19,7 @@ meta import VerifiedGarbage.Proof.Modes.AArch64.CfbDec.Whole
 meta import VerifiedGarbage.Proof.Modes.AArch64.Steps
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 meta import VerifiedGarbage.Proof.Seed.FbScratch
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Proof.Seed.AArch64.ModesLit
 meta import VerifiedGarbage.Spec.Seed.Cfb
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -44,8 +44,8 @@ is everything the code computes from them, which it keeps in registers (in
 CFB decryption, the data's address and the blocks left in `v29` and `v30`
 across the batch, which uses no vector instruction); the tables and
 constants of the one-block core are public, and the IV is secret. `ofb_framed`, …
-run them with their working space on the stack, zeroed on return: 1456
-bytes, the 182 words of the scratch buffer.
+run them with their working space on the stack: 1456 bytes, the 182
+words of the scratch buffer, which their cleanup zeroes.
 `cfbDecrypt_wp`: fewer than six blocks over the one-block core
 (`cfbDecryptSerial_wp`), as CFB encryption; otherwise the generic batched
 CFB decryption over `dirCoreSpec .encrypt` (`cfbDecryptBatch_wp`),
@@ -302,29 +302,32 @@ theorem cfbDecFrameSat_pre : ∃ s, (Spec.Seed.cfbDecryptContract AArch64.abi 14
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 1456 .x4 182 ofb)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 1456 .x4 ofb)
       (Spec.Seed.ofbContract AArch64.abi 1456) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Seed.ofbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Seed.ofbSig) (nm := "scratch") (e := .u64)
     (n := 182) (post := Proof.Seed.ofbPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 1456) ofb_verified
-    (by decide) (by decide) (by decide) (Proof.Seed.ofbPostOut_local _) ofbFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Seed.ofbPostOut_local _ vs m m₁ m₂ r hl hb h) ofbFrameSat_pre
 
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 1456 .x4 182 cfbEncrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 1456 .x4 cfbEncrypt)
       (Spec.Seed.cfbEncryptContract AArch64.abi 1456) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
     (n := 182) (post := Proof.Seed.cfbEncPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 1456) cfbEncrypt_verified
-    (by decide) (by decide) (by decide) (Proof.Seed.cfbEncPostOut_local _) cfbEncFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Seed.cfbEncPostOut_local _ vs m m₁ m₂ r hl hb h) cfbEncFrameSat_pre
 
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 1456 .x4 182 cfbDecrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 1456 .x4 cfbDecrypt)
       (Spec.Seed.cfbDecryptContract AArch64.abi 1456) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
     (n := 182) (post := Proof.Seed.cfbDecPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 1456) cfbDecrypt_verified
-    (by decide) (by decide) (by decide) (Proof.Seed.cfbDecPostOut_local _) cfbDecFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Seed.cfbDecPostOut_local _ vs m m₁ m₂ r hl hb h) cfbDecFrameSat_pre
 
 end VG.Proof.Seed.AArch64

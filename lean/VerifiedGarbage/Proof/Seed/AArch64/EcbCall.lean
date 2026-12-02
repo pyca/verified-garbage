@@ -17,7 +17,7 @@ import VerifiedGarbage.Proof.Modes.AArch64.Steps
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.Seed.ModeBytes
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -39,7 +39,7 @@ meta import VerifiedGarbage.Proof.Modes.AArch64.Steps
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.Covers
 meta import VerifiedGarbage.Proof.Seed.ModeBytes
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -282,11 +282,11 @@ theorem ecbFew_verified (d : Spec.Seed.Direction) :
 /-- `vg_seed_ecb_encrypt` and `vg_seed_ecb_decrypt`: the code in a frame
 allocating the working space, 1472 bytes of stack in all. -/
 theorem ecbFew_framed (d : Spec.Seed.Direction) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 1456 .x3 182 (ecbFew d))
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 1456 .x3 (ecbFew d))
       (Spec.Seed.ecbContract AArch64.abi d 1472) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Seed.ecbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Seed.ecbSig) (nm := "scratch") (e := .u64)
     (n := 182) (post := Spec.Seed.ecbPost d AArch64.abi.ptrBits) (wa := true) (stack := 16)
-    (bytes := 1456) (ecbFew_verified d) (by decide) (by decide) (by decide) (Proof.Seed.ecbPostOut_local _ d)
-    (AArch64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+    (bytes := 1456) (ecbFew_verified d) (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Seed.ecbPostOut_local _ d vs m m₁ m₂ r hl hb h) (AArch64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 end VG.Proof.Seed.AArch64
