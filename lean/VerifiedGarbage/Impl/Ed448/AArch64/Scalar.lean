@@ -21,9 +21,8 @@ out of 448 bits exactly when `n ≥ L`, and the sum or `n` selected into
 `x5–x11`, from the top word down, with the mask `sbcs` makes of the carry.
 
 Multiply-add copies its inputs to the working space as eight words each
-(the top one a byte), forms `r + k s` in sixteen words by product scanning
-(`columns`), with `r` as the products of its words and a word one, and
-reduces them as above.
+(the top one a byte), `r` where the result will be, adds `k s` to it a word of
+`k` at a time (`row`), into sixteen words, and reduces them as above.
 
 Every step runs for all words, independent of their values, with `mul`,
 `umulh`, additions, shifts and masks: no division instruction, no branch but
@@ -155,8 +154,7 @@ def scalarReduce : Prog isa :=
 
 /-! ## Multiply-add -/
 
-/-- Where `k` and `r` (the left operands), `s` and a word one (the right
-operands), and the sixteen words of `r + k s` are. -/
+/-- Where `k`, `s`, and the sixteen words of `r + k s` are, `r` first. -/
 def XK : Nat := 64
 def YS : Nat := 192
 def ACC : Nat := 320
@@ -166,34 +164,27 @@ def copy57 (src : Reg) (o : Nat) : List Instr :=
   (List.range 7).flatMap (fun i => [.ldr .x .x5 src (8 * i), .str .x .x5 .x4 (o + 8 * i)]) ++
     [.ldrb .x5 src 56, .str .x .x5 .x4 (o + 56)]
 
-/-- The operands: `k` then `r` at `XK`, `s` then one at `YS`, and the base
-into `x2`. -/
+/-- The operands: `k` at `XK`, `r` at `ACC`, `s` at `YS`, and the base into `x2`. -/
 def operands : List Instr :=
-  copy57 .x2 XK ++ copy57 .x1 (XK + 64) ++ copy57 .x3 YS ++
-    [.movz .x .x5 1 0, .str .x .x5 .x4 (YS + 64), mov .x2 .x4]
+  copy57 .x2 XK ++ copy57 .x1 ACC ++ copy57 .x3 YS ++ [mov .x2 .x4]
 
-/-- The accumulator of column `k`: three of `x5–x7`, rotating. -/
-def accR (k : Nat) : Nat → Reg := fun n => [Reg.x5, .x6, .x7].getD ((k + n) % 3) .x5
+/-- Word `j` of a row: the accumulator's word plus `x12` times word `j` of `s` plus the carry in
+`x6`, which becomes the carry out. -/
+def rowStep (j : Nat) : List Instr :=
+  [.ldr .x .x13 .x2 (YS + 8 * j), .mul .x .x14 .x12 .x13, .umulh .x15 .x12 .x13,
+    .ldr .x .x7 .x1 (ACC + 8 * j), .adds .x .x14 .x14 .x6, .adc .x .x15 .x15 Z,
+    .adds .x .x14 .x14 .x7, .adc .x .x6 .x15 Z, .str .x .x14 .x1 (ACC + 8 * j)]
 
-/-- `a₀ a₁ a₂ += x_i · y_j`, loading both operands. -/
-def term (a0 a1 a2 : Reg) (i j : Nat) : List Instr :=
-  [.ldr .x .x12 .x2 (XK + 8 * i), .ldr .x .x13 .x2 (YS + 8 * j), .mul .x .x14 .x12 .x13,
-    .umulh .x15 .x12 .x13, .adds .x a0 a0 .x14, .adcs .x a1 a1 .x15, .adc .x a2 a2 Z]
-
-/-- The terms of column `k`: `k_i s_j` for `i + j = k`, and `r_k · 1`. -/
-def mulCol (k : Nat) : List (Nat × Nat) :=
-  ((List.range 8).filter fun i => k - i < 8 ∧ i ≤ k).map (fun i => (i, k - i)) ++
-    if k < 8 then [(8 + k, 8)] else []
-
-/-- Column `k`: its terms, then its low word stored at `ACC + 8k` and cleared. -/
-def column (k : Nat) : List Instr :=
-  (mulCol k).flatMap (fun t => term (accR k 0) (accR k 1) (accR k 2) t.1 t.2) ++
-    [.str .x (accR k 0) .x2 (ACC + 8 * k), .movz .x (accR k 0) 0 0]
+/-- A row: `s` times the word of `k` at `x1 + XK` added to the accumulator's words from
+`x1 + ACC`, the carry stored as a ninth; then the pointer `x1` moved up a word, and the counter
+`x3` down. -/
+def row : List Instr :=
+  ([.ldr .x .x12 .x1 XK, .movz .x .x6 0 0] : List Instr) ++ (List.range 8).flatMap rowStep ++
+    ([.str .x .x6 .x1 (ACC + 64), .addImm .x .x1 .x1 8, .subImm .x .x3 .x3 1] : List Instr)
 
 /-- `r + k s` into the sixteen words at `ACC`. -/
-def columns : List Instr :=
-  [.movz .x Z 0 0, .movz .x .x5 0 0, .movz .x .x6 0 0, .movz .x .x7 0 0] ++
-    (List.range 16).flatMap column
+def product : Prog isa :=
+  .seq (.block [.movz .x Z 0 0, mov .x1 .x2, .movz .x .x3 8 0]) (.loop (.block row) (.nonzero .x .x3))
 
 /-- The loop over the words at `ACC`, with a zero remainder. -/
 def accInit : List Instr :=
@@ -201,7 +192,7 @@ def accInit : List Instr :=
 
 /-- `vg_ed448_scalar_mul_add(out = x0, r = x1, k = x2, s = x3, scratch = x4)`. -/
 def scalarMulAdd : Prog isa :=
-  .seq (.block (saveRegs .x4 ++ operands ++ columns ++ consts ++ accInit)) <|
+  .seq (.block (saveRegs .x4 ++ operands)) <| .seq product <| .seq (.block (consts ++ accInit)) <|
     .seq scalarLoop (.block finish)
 
 end VG.Impl.Ed448.AArch64
