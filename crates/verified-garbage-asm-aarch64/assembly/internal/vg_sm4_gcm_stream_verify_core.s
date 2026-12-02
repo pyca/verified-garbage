@@ -111,7 +111,7 @@ vg_sm4_gcm_stream_verify_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x19, #96
-	umov x16, v8.d[0]
+	ldr x16, [sp, #768]
 	blr x16
 	lsl x9, x26, #3
 	rev x9, x9
@@ -124,7 +124,7 @@ vg_sm4_gcm_stream_verify_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x19, #96
-	umov x16, v8.d[0]
+	ldr x16, [sp, #768]
 	blr x16
 	ldr x9, [x20, #16]
 	str x9, [x19, #112]
@@ -134,7 +134,8 @@ vg_sm4_gcm_stream_verify_core:
 	add x1, x20, #0
 	add x2, x19, #112
 	movz x3, #1, lsl #0
-	bl {vg_sm4_ctr32}
+	ldr x16, [sp, #776]
+	blr x16
 	lsr x9, x28, #4
 	cbz x9, 219f
 	ldr x9, [x19, #112]
