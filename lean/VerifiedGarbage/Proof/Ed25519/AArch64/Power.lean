@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ed25519.AArch64.Power
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Field
 public import VerifiedGarbage.Proof.Ed25519.RootPower
 public import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -60,30 +61,6 @@ theorem ISpec.append {base : Addr} {l₁ l₂ : List Instr} {f g : Env → Env}
 /-- A slot of the inversion's: 14 to 17. -/
 abbrev ISlot (o : Slot) : Prop := 14 ≤ o.val ∧ o.val < 18
 
-/-- A multiplication into a slot of the inversion's, which also keeps `x19`. -/
-theorem mulI_ok {s : State} {base : Addr} (hs : Scr s base large) (o a b : Slot) (ho : ISlot o) :
-    WP isa (.block (fieldMul (offset o) (offset a) (offset b))) s fun s' =>
-      IKeep base s s' ∧ s'.gpr .x19 = s.gpr .x19 ∧ env s'.mem base = opMul o a b (env s.mem base) :=
-  WP.mono (mul_ok hs (slot_rangeWith (large := large) o) (slot_rangeWith (large := large) a) (slot_rangeWith (large := large) b)) fun _ ⟨h, e⟩ =>
-    ⟨⟨fun r hr _ => h.gpr r hr, h.rd, h.wr, h.sp, h.mem.mono (by simp only [offset]; omega) (by simp only [offset]; omega)⟩,
-      h.gpr _ (by decide), by rw [env_update o h.mem, e]; rfl⟩
-
-theorem mulI (base : Addr) (o a b : Slot) (ho : ISlot o) :
-    ISpec (large := large) base (.block (fieldMul (offset o) (offset a) (offset b))) (opMul o a b) := fun _ hs =>
-  WP.mono (mulI_ok hs o a b ho) fun _ ⟨k, _, e⟩ => ⟨k, e⟩
-
-/-- A squaring into a slot of the inversion's, which also keeps `x19`. -/
-theorem sqrI_ok {s : State} {base : Addr} (hs : Scr s base large) (o a : Slot) (ho : ISlot o) :
-    WP isa (.block (fieldSqr (offset o) (offset a))) s fun s' =>
-      IKeep base s s' ∧ s'.gpr .x19 = s.gpr .x19 ∧ env s'.mem base = opMul o a a (env s.mem base) :=
-  WP.mono (sqr_ok hs (slot_rangeWith (large := large) o) (slot_rangeWith (large := large) a)) fun _ ⟨h, e⟩ =>
-    ⟨⟨fun r hr _ => h.gpr r hr, h.rd, h.wr, h.sp, h.mem.mono (by simp only [offset]; omega) (by simp only [offset]; omega)⟩,
-      h.gpr _ (by decide), by rw [env_update o h.mem, e]; rfl⟩
-
-theorem sqrI (base : Addr) (o a : Slot) (ho : ISlot o) :
-    ISpec (large := large) base (.block (fieldSqr (offset o) (offset a))) (opMul o a a) := fun _ hs =>
-  WP.mono (sqrI_ok hs o a ho) fun _ ⟨k, _, e⟩ => ⟨k, e⟩
-
 /-! ## Runs of squarings -/
 
 theorem decX19_ok {s : State} {k : Nat} (hb : s.gpr .x19 = BitVec.ofNat 64 (k + 1)) :
@@ -107,63 +84,255 @@ theorem counter_nonzero {k : Nat} (hk : k < 2 ^ 64) :
     simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hk, show (0 : BitVec 64).toNat = 0 from rfl] at he'
     exact h he'
 
-/-- Slot `o` becomes slot `a` squared `n` times. -/
+/-! ## The product and the squarings, in registers -/
+
+open VG.AArch64.CallLink (Leaf)
+open Word64 VG.Proof.X25519
+
+/-- The element of the words x4–x7, and of x12–x15. -/
+abbrev lo (s : State) : Nat := val4 (s.gpr .x4) (s.gpr .x5) (s.gpr .x6) (s.gpr .x7)
+abbrev mid (s : State) : Nat := val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15)
+
+theorem keeps_callEntry {rs : List Reg} {s t : State} (h : Keeps rs s.callEntry t)
+    (h16 : .x16 ∈ rs) (h17 : .x17 ∈ rs) (h30 : .x30 ∈ rs) : Keeps rs s t := by
+  refine ⟨fun r hr => ?_, h.mem, h.rd, h.wr, h.sp⟩
+  rw [h.gpr r hr, State.callEntry_gpr _ (by
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨by rintro rfl; exact hr h16, by rintro rfl; exact hr h17, by rintro rfl; exact hr h30⟩)]
+
+theorem mulFn_leaf : Leaf [] mulFn := by constructor <;> decide +kernel
+theorem sqrnFn_leaf : Leaf [] sqrnFn := by constructor <;> decide +kernel
+
+/-- **A call of `vg_gf25519_r64_mul`.** -/
+theorem mulCall_ok (s : State) :
+    WP isa mulCall s fun t =>
+      toFe (lo t) = toFe (val4 (s.gpr .x3) (s.gpr .x11) (s.gpr .x20) (s.gpr .x24) * mid s) ∧
+      lo t < 2 ^ 255 + 2 ^ 135 ∧ Keeps (.x30 :: clob) s t := by
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf mulFn_leaf (Q := fun t =>
+      toFe (lo t) = toFe (val4 (s.gpr .x3) (s.gpr .x11) (s.gpr .x20) (s.gpr .x24) * mid s) ∧
+      lo t < 2 ^ 255 + 2 ^ 135 ∧ Keeps (.x30 :: clob) s.callEntry t) ?_)
+    fun t ⟨⟨h1, h2, h3⟩, _⟩ => ⟨h1, h2, keeps_callEntry h3 (by decide) (by decide) (by decide)⟩
+  rw [mulFn, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (zeroReg_ok _ .x10) fun a ⟨hz, ka⟩ => ?_
+  obtain e : ∀ r ∈ [Reg.x3, .x11, .x20, .x24, .x12, .x13, .x14, .x15], a.gpr r = s.gpr r := fun r hr => by
+    rw [ka.gpr r (by revert hr; revert r; decide), State.callEntry_gpr _ (by revert hr; revert r; decide)]
+  rw [WP.block_append_iff]
+  refine WP.mono (mulRegs_ok hz (B := mid s) (by
+    rw [e .x12 (by decide), e .x13 (by decide), e .x14 (by decide), e .x15 (by decide)])) fun b ⟨eb, kb⟩ => ?_
+  refine WP.mono (reduceWide_ok b ((kb.gpr _ (by decide)).trans hz)) fun t ⟨et, _, kt, bt⟩ => ?_
+  refine ⟨?_, bt, (ka.mono (by decide)).trans ((kb.mono (by decide)).trans (kt.mono (by decide)))⟩
+  rw [et, eb, e .x3 (by decide), e .x11 (by decide), e .x20 (by decide), e .x24 (by decide)]
+
+theorem movs_ok (s : State) :
+    WP isa (.block [mov .x12 .x4, mov .x13 .x5, mov .x14 .x6, mov .x15 .x7]) s fun t =>
+      mid t = lo s ∧ lo t = lo s ∧ Keeps [.x12, .x13, .x14, .x15] s t := by
+  apply WP.of_runBlock
+  simp only [mid, lo, mov, runBlock_cons, runStep_some, runBlock_nil, exec, read_x,
+    show (0 : Nat) < 4096 from by decide, ite_true, BitVec.add_zero, RegUpd.gpr_write, BitVec.setWidth_eq,
+    ite_false, reduceCtorEq, Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, trivial, ⟨fun q hq => ?_, rfl, rfl, rfl, rfl⟩⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+  simp only [RegUpd.gpr_write, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2, ite_false]
+
+/-- The squarings left, `x19 = m`, of `n`. -/
+theorem sqrLoop_ok {s₀ : State} (x : Spec.X25519.Fe) (n : Nat) (hn : n < 2 ^ 32) :
+    ∀ m s, 1 ≤ m → m ≤ n → Keeps (.x19 :: clob) s₀ s → s.gpr .x10 = 0 → s.gpr .x19 = BitVec.ofNat 64 m →
+      toFe (mid s) = sqn x (n - m) →
+      WP isa (.loop (.block sqrBody) (.nonzero .x .x19)) s fun t =>
+        toFe (lo t) = sqn x n ∧ mid t = lo t ∧ Keeps (.x19 :: clob) s₀ t := by
+  intro m s h1 h2 hk hz hb he
+  refine WP.loop (M := isa) (Inv := fun m (s : State) => 1 ≤ m ∧ m ≤ n ∧ Keeps (.x19 :: clob) s₀ s ∧
+    s.gpr .x10 = 0 ∧ s.gpr .x19 = BitVec.ofNat 64 m ∧ toFe (mid s) = sqn x (n - m)) ?_ m s ⟨h1, h2, hk, hz, hb, he⟩
+  intro m s ⟨h1, h2, hk, hz, hb, he⟩
+  obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_using [h1]⟩
+  rw [show sqrBody = sqrRegs ++ (reduceWide ++ (([mov .x12 .x4, mov .x13 .x5, mov .x14 .x6, mov .x15 .x7] : List Instr) ++
+    ([.subImm .x .x19 .x19 1] : List Instr))) by simp only [sqrBody, List.append_assoc, List.cons_append, List.nil_append],
+    WP.block_append_iff]
+  refine WP.mono (sqrRegs_ok s hz) fun a ⟨ea, ka⟩ => ?_
+  have za : a.gpr .x10 = 0 := (ka.gpr _ (by decide)).trans hz
+  rw [WP.block_append_iff]
+  refine WP.mono (reduceWide_ok a za) fun b ⟨eb, zb, kb, _⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (movs_ok b) fun c ⟨mc, lc, kc⟩ => ?_
+  refine WP.mono (decX19_ok (k := m) (by
+    rw [kc.gpr _ (by decide), kb.gpr _ (by decide), ka.gpr _ (by decide), hb])) fun t ⟨ct, kt⟩ => ?_
+  have lt' : lo t = lo b := by
+    rw [← lc]; simp only [lo, kt.gpr .x4 (by decide), kt.gpr .x5 (by decide), kt.gpr .x6 (by decide), kt.gpr .x7 (by decide)]
+  have mt : mid t = lo b := by
+    rw [← mc]; simp only [mid, kt.gpr .x12 (by decide), kt.gpr .x13 (by decide), kt.gpr .x14 (by decide), kt.gpr .x15 (by decide)]
+  have k : Keeps (.x19 :: clob) s₀ t := hk.trans ((ka.mono (by decide)).trans ((kb.mono (by decide)).trans
+    ((kc.mono (by decide)).trans (kt.mono (by decide)))))
+  have v : toFe (lo b) = sqn x (n - m) := by
+    rw [eb, ea, toFe_mul rfl, he, show n - m = (n - (m + 1)) + 1 by omega_using [h2]]
+    rfl
+  simp only [eval, read_x, ct, counter_nonzero (by omega_using [hn, h2] : m < 2 ^ 64)]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact .inl ⟨rfl, by rw [lt', v, Nat.sub_zero], by rw [mt, lt'], k⟩
+  · exact .inr ⟨by simp only [decide_eq_true (by omega_using [hm] : m ≠ 0)], m, by omega_using [],
+      by omega_using [hm], by omega_using [h2], k,
+      by rw [kt.gpr _ (by decide), kc.gpr _ (by decide)]; exact zb, rfl, by rw [mt, v]⟩
+
+/-- **A call of `vg_gf25519_r64_sqrn`.** -/
+theorem sqrnCall_ok {s : State} {n : Nat} (h1 : 1 ≤ n) (hn : n < 2 ^ 32) (h19 : s.gpr .x19 = BitVec.ofNat 64 n) :
+    WP isa sqrnCall s fun t =>
+      toFe (lo t) = sqn (toFe (mid s)) n ∧ mid t = lo t ∧ Keeps (.x19 :: .x30 :: clob) s t := by
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf sqrnFn_leaf (Q := fun t =>
+      toFe (lo t) = sqn (toFe (mid s)) n ∧ mid t = lo t ∧ Keeps (.x19 :: .x30 :: clob) s.callEntry t) ?_)
+    fun t ⟨⟨h1, h2, h3⟩, _⟩ => ⟨h1, h2, keeps_callEntry h3 (by decide) (by decide) (by decide)⟩
+  rw [sqrnFn]
+  refine WP.seq (WP.mono (zeroReg_ok _ .x10) fun a ⟨hz, ka⟩ => ?_)
+  obtain e : ∀ r ∈ [Reg.x19, .x12, .x13, .x14, .x15], a.gpr r = s.gpr r := fun r hr => by
+    rw [ka.gpr r (by revert hr; revert r; decide), State.callEntry_gpr _ (by revert hr; revert r; decide)]
+  refine WP.mono (sqrLoop_ok (s₀ := s.callEntry) (toFe (mid s)) n hn n a h1 (Nat.le_refl _) (ka.mono (by decide)) hz
+    ((e .x19 (by decide)).trans h19) (by
+      rw [Nat.sub_self]
+      simp only [mid, e .x12 (by decide), e .x13 (by decide), e .x14 (by decide), e .x15 (by decide)]
+      rfl)) fun t ⟨h1, h2, h3⟩ => ⟨h1, h2, h3.mono (by decide)⟩
+
+/-! ## What a call keeps -/
+
+/-- `IKeep`, but for the return address. -/
+structure LKeep (base : Addr) (s s' : State) : Prop where
+  gpr : ∀ r, r ∉ clob → r ≠ .x19 → r ≠ .x30 → s'.gpr r = s.gpr r
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  sp : s'.sp = s.sp
+  mem : Outside base 512 128 s.mem s'.mem
+
+theorem LKeep.trans {base : Addr} {s₁ s₂ s₃ : State} (h₁ : LKeep base s₁ s₂)
+    (h₂ : LKeep base s₂ s₃) : LKeep base s₁ s₃ :=
+  ⟨fun r hr hb h30 => (h₂.gpr r hr hb h30).trans (h₁.gpr r hr hb h30), h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr,
+    h₂.sp.trans h₁.sp, h₁.mem.trans h₂.mem⟩
+
+theorem LKeep.scr {base : Addr} {s s' : State} (h : LKeep base s s') (hs : Scr s base large) :
+    Scr s' base large :=
+  ⟨(h.gpr _ (by decide) (by decide) (by decide)).trans hs.x0, h.wr ▸ hs.wr, hs.nowrap⟩
+
+theorem LKeep.of_keeps {base : Addr} {rs : List Reg} {s t : State} (h : Keeps rs s t)
+    (hr : ∀ r ∈ rs, r ∈ .x19 :: .x30 :: clob) : LKeep base s t :=
+  ⟨fun r h1 h19 h30 => h.gpr r fun hm => by
+      have := hr r hm
+      simp only [List.mem_cons] at this
+      rcases this with h | h | h
+      exacts [h19 h, h30 h, h1 h], h.rd, h.wr, h.sp, by rw [h.mem]; exact Outside.refl _ _ _ _⟩
+
+/-- `c` changes the slots by `f`, and keeps everything else (`LKeep`). -/
+def LSpec (base : Addr) (c : Prog isa) (f : Env → Env) : Prop :=
+  ∀ s, Scr s base large → WP isa c s fun s' => LKeep base s s' ∧ env s'.mem base = f (env s.mem base)
+
+theorem LSpec.seq {base : Addr} {c₁ c₂ : Prog isa} {f g : Env → Env} (h₁ : LSpec (large := large) base c₁ f)
+    (h₂ : LSpec (large := large) base c₂ g) : LSpec (large := large) base (.seq c₁ c₂) fun e => g (f e) := fun s hs =>
+  WP.seq (WP.mono (h₁ s hs) fun _ ⟨k₁, e₁⟩ =>
+    WP.mono (h₂ _ (k₁.scr hs)) fun _ ⟨k₂, e₂⟩ => ⟨k₁.trans k₂, by rw [e₂, e₁]⟩)
+
+/-- Code whose calls change the return address, with it kept in a lane of `v31`. -/
+theorem linked_spec (base : Addr) {p : Prog isa} {f : Env → Env} (h : LSpec (large := large) base p f)
+    (hv : ∀ i ∈ instrs p, vclobbers i .v31 = false) : ISpec (large := large) base (linked p) f := by
+  intro s hs
+  unfold linked
+  rw [WP.seq_iff]
+  refine WP.mono (insOf_ok [(.x30, .v31, 0)] s (by decide) (by decide))
+    fun s₁ ⟨g₁, m₁, r₁, w₁, sp₁, l₁, _⟩ => ?_
+  rw [WP.seq_iff]
+  obtain ⟨tr, t, he, hk, hev⟩ := h s₁ ⟨by rw [g₁]; exact hs.x0, by rw [w₁]; exact hs.wr, hs.nowrap⟩
+  refine ⟨tr, t, he, ?_⟩
+  refine WP.mono (umovOf_ok [(.x30, .v31, 0)] t (by decide) (by decide))
+    fun u ⟨um, ur, uw, usp, uls, uoth⟩ => ?_
+  refine ⟨⟨fun r hr h19 => ?_, by rw [ur, hk.rd, r₁], by rw [uw, hk.wr, w₁], by rw [usp, hk.sp, sp₁],
+    by rw [um, ← m₁]; exact hk.mem⟩, by rw [um, hev, m₁]⟩
+  by_cases h30 : r = .x30
+  · rw [h30, uls _ List.mem_cons_self, ← l₁ _ List.mem_cons_self]
+    exact congrArg (BitVec.extractLsb' (64 * 0) 64) (Exec.vec hv he)
+  · rw [uoth r (by simpa using h30), hk.gpr r hr h19 h30, g₁]
+
+/-- A slot becomes another one squared `n` times. -/
 def opSqn (o a : Slot) (n : Nat) (e : Env) : Env := Fun.update e o (sqn (e a) n)
 
-theorem opMul_update (o : Slot) (e : Env) (v : Spec.X25519.Fe) :
-    opMul o o o (Fun.update e o v) = Fun.update e o (v * v) := by
-  simp only [opMul, Fun.update_self, Fun.update_idem]
+/-- A slot becomes another one squared `n` times, and multiplied by a third. -/
+def opSqrMul (o a b : Slot) (n : Nat) (e : Env) : Env := Fun.update e o (e b * sqn (e a) n)
 
-/-- The loop of `sqn`, with the counter `x19 = m` and slot `o` squared
-`n - m` times since `s₀`. -/
-theorem sqLoop_ok {s₀ : State} {base : Addr} (hs₀ : Scr s₀ base large) (o : Slot) (ho : ISlot o)
-    (x : Spec.X25519.Fe) (n : Nat) (hn : n < 2 ^ 32) :
-    ∀ m s, 1 ≤ m → m < n → IKeep base s₀ s → s.gpr .x19 = BitVec.ofNat 64 m →
-      env s.mem base = Fun.update (env s₀.mem base) o (sqn x (n - m)) →
-      WP isa (.loop (.block (fieldSqr (offset o) (offset o) ++
-          ([.subImm .x .x19 .x19 1] : List Instr))) (.nonzero .x .x19)) s fun s' =>
-        IKeep base s₀ s' ∧ env s'.mem base = Fun.update (env s₀.mem base) o (sqn x n) := by
+/-- The words x4–x7, stored. -/
+theorem storeLo {s₀ s : State} {base : Addr} (hs₀ : Scr s₀ base large) (o : Slot) (ho : ISlot o) (k : LKeep base s₀ s)
+    (hm : s.mem = s₀.mem) :
+    WP isa (.block (store4 (offset o))) s fun t => LKeep base s₀ t ∧
+      env t.mem base = Fun.update (env s₀.mem base) o (toFe (lo s)) := by
   have _hcap := workSize_le large
-  have _hmin := workSize_ge large
-  intro m s h1 h2 hk hb he
-  refine WP.loop (M := isa) (Inv := fun m (s : State) => 1 ≤ m ∧ m < n ∧ IKeep base s₀ s ∧
-    s.gpr .x19 = BitVec.ofNat 64 m ∧
-    env s.mem base = Fun.update (env s₀.mem base) o (sqn x (n - m))) ?_ m s ⟨h1, h2, hk, hb, he⟩
-  intro m s ⟨h1, h2, hk, hb, he⟩
-  obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_using [h1]⟩
-  rw [WP.block_append_iff]
-  refine WP.mono (sqrI_ok (hk.scr hs₀) o o ho) fun s1 ⟨k1, b1, e1⟩ => ?_
-  refine WP.mono (decX19_ok (b1.trans hb)) fun s2 ⟨b2, kdec⟩ => ?_
-  have k2 : IKeep base s₀ s2 := hk.trans (k1.trans ⟨fun r _ hr => kdec.gpr r (by simpa only [List.mem_singleton] using hr), kdec.rd, kdec.wr, kdec.sp,
-    by rw [kdec.mem]; exact Outside.refl _ _ _ _⟩)
-  have e2 : env s2.mem base = Fun.update (env s₀.mem base) o (sqn x (n - m)) := by
-    rw [kdec.mem, e1, he, opMul_update]
-    congr 2
-    rw [show n - m = (n - (m + 1)) + 1 by omega_using [h2]]
+  have r := slot_rangeWith (large := large) o
+  refine WP.mono (store4_ok (k.scr hs₀) r) fun t ht => ?_
+  subst ht
+  have hr := r.2
+  have hout : Outside base (offset o) 32 s₀.mem (st4 s.mem base (offset o) (s.gpr .x4) (s.gpr .x5) (s.gpr .x6) (s.gpr .x7)) := by
+    rw [← hm]; exact st4_outside _ _ (by omega_using [hr, _hcap]) _ _ _ _
+  refine ⟨⟨k.gpr, k.rd, k.wr, k.sp, hout.mono (by simp only [offset]; omega) (by simp only [offset]; omega)⟩, ?_⟩
+  rw [env_update o hout]
+  simp only [F]
+  rw [fe_st4 _ _ (by omega_using [hr, _hcap])]
+
+theorem movzX19_ok (s : State) {n : Nat} (hn : n < 2 ^ 16) :
+    WP isa (.block [.movz .w .x19 (BitVec.ofNat 16 n) 0]) s fun t =>
+      t.gpr .x19 = BitVec.ofNat 64 n ∧ Keeps [.x19] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec,
+    show 16 * 0 < Size.w.bits from by decide, ite_true, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ⟨fun q hq => ?_, rfl, rfl, rfl, rfl⟩⟩
+  · rw [RegUpd.gpr_write_self]
+    apply BitVec.eq_of_toNat_eq
+    simp only [Nat.mul_zero, BitVec.shiftLeft_zero, BitVec.toNat_setWidth, BitVec.toNat_ofNat, Size.bits]
+    omega_using [hn]
+  · exact RegUpd.gpr_write_of_ne _ _ _ (by simpa only [List.mem_singleton] using hq)
+
+theorem sqrTo_ok {s : State} {base : Addr} (hs : Scr s base large) (a : Slot) {n : Nat} (h1 : 1 ≤ n) (hn : n < 2 ^ 16) :
+    WP isa (sqrTo (offset a) n) s fun t =>
+      toFe (lo t) = sqn (env s.mem base a) n ∧ mid t = lo t ∧ LKeep base s t ∧ t.mem = s.mem := by
+  rw [sqrTo, WP.seq_iff, WP.block_append_iff]
+  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) a) (by decide)) fun b ⟨b0, b1, b2, b3, kb⟩ => ?_
+  refine WP.mono (movzX19_ok b hn) fun c ⟨c19, kc⟩ => ?_
+  refine WP.mono (sqrnCall_ok h1 (by omega_using [hn]) c19) fun t ⟨et, mt, kt⟩ => ⟨?_, mt, ?_, ?_⟩
+  · rw [et]
+    simp only [mid, kc.gpr .x12 (by decide), kc.gpr .x13 (by decide), kc.gpr .x14 (by decide), kc.gpr .x15 (by decide),
+      b0, b1, b2, b3]
     rfl
-  simp only [eval, read_x, b2, counter_nonzero (by omega_using [hn, h2] : m < 2 ^ 64)]
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · exact .inl ⟨rfl, k2, by rw [e2, Nat.sub_zero]⟩
-  · exact .inr ⟨by simp only [decide_eq_true (by omega_using [hm] : m ≠ 0)], m, by omega_using [],
-      by omega_using [hm], by omega_using [h2], k2, rfl, e2⟩
+  · exact (LKeep.of_keeps kb (by decide)).trans ((LKeep.of_keeps kc (by decide)).trans (LKeep.of_keeps kt (by decide)))
+  · rw [kt.mem, kc.mem, kb.mem]
 
-/-- `sqn o a n`: slot `o` becomes slot `a` squared `n` times (`o` may be `a`). -/
-theorem sqnI (base : Addr) (o a : Slot) (ho : ISlot o) (n : Nat) (hn : 2 ≤ n)
-    (hn' : n < 2 ^ 32) :
-    ISpec (large := large) base (Impl.Ed25519.AArch64.sqn (offset o) (offset a) n) (opSqn o a n) := by
-  have _hcap := workSize_le large
-  have _hmin := workSize_ge large
-  intro s hs
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (sqrI_ok hs o a ho) fun s1 ⟨k1, _, e1⟩ => ?_
-  refine WP.mono (const64_ok s1 .x19 (BitVec.ofNat 64 (n - 1))) fun s2 ⟨b2, kdec⟩ => ?_
-  have k2 : IKeep base s s2 := k1.trans ⟨fun r _ hr => kdec.gpr r (by simpa only [List.mem_singleton] using hr), kdec.rd, kdec.wr, kdec.sp,
-    by rw [kdec.mem]; exact Outside.refl _ _ _ _⟩
-  refine sqLoop_ok hs o ho (env s.mem base a) n hn' (n - 1) s2 (by omega_using [hn]) (by omega_using [hn]) k2 b2 ?_
-  rw [kdec.mem, e1, show n - (n - 1) = 1 by omega_using [hn]]
+theorem mulTo_ok {s : State} {base : Addr} (hs : Scr s base large) (o a : Slot) (ho : ISlot o) :
+    WP isa (mulTo (offset o) (offset a)) s fun t => LKeep base s t ∧
+      env t.mem base = Fun.update (env s.mem base) o (env s.mem base a * toFe (mid s)) := by
+  rw [mulTo, WP.seq_iff]
+  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) a) (by decide)) fun b ⟨b0, b1, b2, b3, kb⟩ => ?_
+  rw [WP.seq_iff]
+  refine WP.mono (mulCall_ok b) fun c ⟨ec, _, kc⟩ => ?_
+  refine WP.mono (storeLo hs o ho ((LKeep.of_keeps kb (by decide)).trans (LKeep.of_keeps kc (by decide)))
+    (by rw [kc.mem, kb.mem])) fun t ⟨k, e⟩ => ⟨k, ?_⟩
+  rw [e, ec, b0, b1, b2, b3, toFe_mul rfl]
+  simp only [mid, kb.gpr .x12 (by decide), kb.gpr .x13 (by decide), kb.gpr .x14 (by decide), kb.gpr .x15 (by decide)]
   rfl
 
+theorem sqrN_spec (base : Addr) (o a : Slot) (ho : ISlot o) (n : Nat) (h1 : 1 ≤ n) (hn : n < 2 ^ 16) :
+    LSpec (large := large) base (sqrN (offset o) (offset a) n) (opSqn o a n) := fun s hs => by
+  rw [sqrN, WP.seq_iff]
+  refine WP.mono (sqrTo_ok hs a h1 hn) fun b ⟨eb, _, kb, mb⟩ => ?_
+  refine WP.mono (storeLo hs o ho kb mb) fun t ⟨k, e⟩ => ⟨k, ?_⟩
+  rw [e, eb]
+  rfl
+
+theorem sqrMul_spec (base : Addr) (o a b : Slot) (ho : ISlot o) (n : Nat) (h1 : 1 ≤ n) (hn : n < 2 ^ 16) :
+    LSpec (large := large) base (sqrMul (offset o) (offset a) n (offset b)) (opSqrMul o a b n) := fun s hs => by
+  rw [sqrMul, WP.seq_iff]
+  refine WP.mono (sqrTo_ok hs a h1 hn) fun c ⟨ec, mc, kc, hc⟩ => ?_
+  refine WP.mono (mulTo_ok (kc.scr hs) o b ho) fun t ⟨k, e⟩ => ⟨kc.trans k, ?_⟩
+  rw [e, mc, ec, hc]
+  rfl
+
+theorem mulC_spec (base : Addr) (o a b : Slot) (ho : ISlot o) :
+    LSpec (large := large) base (mulC (offset o) (offset a) (offset b)) (opMul o a b) := fun s hs => by
+  rw [mulC, WP.seq_iff]
+  refine WP.mono (loads_ok hs (slot_rangeWith (large := large) b) (by decide)) fun c ⟨c0, c1, c2, c3, kc⟩ => ?_
+  have k : LKeep base s c := LKeep.of_keeps kc (by decide)
+  refine WP.mono (mulTo_ok (k.scr hs) o a ho) fun t ⟨kt, e⟩ => ⟨k.trans kt, ?_⟩
+  rw [e, kc.mem]
+  simp only [mid, c0, c1, c2, c3]
+  rfl
 
 end VG.Proof.Ed25519.AArch64
 end
@@ -175,37 +344,25 @@ variable {large : Bool}
 open VG VG.AArch64 VG.Impl.Ed25519.AArch64
 
 def power250Env (e : Env) : Env :=
-  opMul 15 16 15 (opSqn 16 16 50 (opMul 16 17 16 (opSqn 17 16 100
-    (opMul 16 16 15 (opSqn 16 15 50 (opMul 15 16 15 (opSqn 16 16 10 (opMul 16 17 16 (opSqn 17 16 20
-    (opMul 16 16 15 (opSqn 16 15 10 (opMul 15 16 15 (opSqn 16 15 5 (opMul 15 15 16
-    (opMul 16 14 14 (opMul 14 14 15 (opMul 15 2 15 (opMul 15 15 15 (opMul 15 14 14
-    (opMul 14 2 2 e))))))))))))))))))))
+  opSqrMul 15 16 15 50 (opSqrMul 16 16 16 100 (opSqrMul 16 15 15 50 (opSqrMul 15 16 15 10
+    (opSqrMul 16 16 16 20 (opSqrMul 16 15 15 10 (opSqrMul 15 15 15 5 (opSqrMul 15 14 15 1
+    (opMul 14 14 15 (opSqrMul 15 14 2 2 (opSqn 14 2 1 e))))))))))
 
-theorem power250_spec (base : Addr) : ISpec (large := large) base power250 power250Env := by
+theorem power250_spec (base : Addr) : LSpec (large := large) base power250 power250Env := by
   have _hcap := workSize_le large
   have _hmin := workSize_ge large
-  have h : ISpec (large := large) base _ _ :=
-    (sqrI base 14 2 ⟨by decide, by decide⟩).seq <|
-    ((sqrI base 15 14 ⟨by decide, by decide⟩).append
-      (sqrI base 15 15 ⟨by decide, by decide⟩)).seq <|
-    ((((mulI base 15 2 15 ⟨by decide, by decide⟩).append
-      (mulI base 14 14 15 ⟨by decide, by decide⟩)).append
-      (sqrI base 16 14 ⟨by decide, by decide⟩)).append
-      (mulI base 15 15 16 ⟨by decide, by decide⟩)).seq <|
-    (sqnI base 16 15 ⟨by decide, by decide⟩ 5 (by decide) (by decide)).seq <|
-    (mulI base 15 16 15 ⟨by decide, by decide⟩).seq <|
-    (sqnI base 16 15 ⟨by decide, by decide⟩ 10 (by decide) (by decide)).seq <|
-    (mulI base 16 16 15 ⟨by decide, by decide⟩).seq <|
-    (sqnI base 17 16 ⟨by decide, by decide⟩ 20 (by decide) (by decide)).seq <|
-    (mulI base 16 17 16 ⟨by decide, by decide⟩).seq <|
-    (sqnI base 16 16 ⟨by decide, by decide⟩ 10 (by decide) (by decide)).seq <|
-    (mulI base 15 16 15 ⟨by decide, by decide⟩).seq <|
-    (sqnI base 16 15 ⟨by decide, by decide⟩ 50 (by decide) (by decide)).seq <|
-    (mulI base 16 16 15 ⟨by decide, by decide⟩).seq <|
-    (sqnI base 17 16 ⟨by decide, by decide⟩ 100 (by decide) (by decide)).seq <|
-    (mulI base 16 17 16 ⟨by decide, by decide⟩).seq <|
-    (sqnI base 16 16 ⟨by decide, by decide⟩ 50 (by decide) (by decide)).seq <|
-    (mulI base 15 16 15 ⟨by decide, by decide⟩)
+  have h : LSpec (large := large) base _ _ :=
+    (sqrN_spec base 14 2 ⟨by decide, by decide⟩ 1 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 15 14 2 ⟨by decide, by decide⟩ 2 (by decide) (by decide)).seq <|
+    (mulC_spec base 14 14 15 ⟨by decide, by decide⟩).seq <|
+    (sqrMul_spec base 15 14 15 ⟨by decide, by decide⟩ 1 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 15 15 15 ⟨by decide, by decide⟩ 5 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 16 15 15 ⟨by decide, by decide⟩ 10 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 16 16 16 ⟨by decide, by decide⟩ 20 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 15 16 15 ⟨by decide, by decide⟩ 10 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 16 15 15 ⟨by decide, by decide⟩ 50 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 16 16 16 ⟨by decide, by decide⟩ 100 (by decide) (by decide)).seq <|
+    (sqrMul_spec base 15 16 15 ⟨by decide, by decide⟩ 50 (by decide) (by decide))
   exact h
 
 /-! ## `vg_gf25519_r64_pow250` as a function, and its calls -/
@@ -246,7 +403,8 @@ theorem powFn_ok {s : State} {base : Addr} (hs : Scr s base false) :
   · obtain ⟨k, hk', rfl⟩ := List.mem_map.mp hm'
     rw [uls k hk', tl k hk']
   · have h19 : r ≠ .x19 := fun h => hm' (by rw [h]; decide)
-    rw [uoth r hm', hk.gpr r (hr'.resolve_right hm') h19, hg]
+    have h30 : r ≠ .x30 := fun h => hm' (by rw [h]; decide)
+    rw [uoth r hm', hk.gpr r (hr'.resolve_right hm') h19 h30, hg]
 
 theorem powFn_keepsV : powFn.allInstrs keepsV = true := by decide +kernel
 
@@ -304,17 +462,42 @@ theorem powCall_spec (base : Addr) : ISpec (large := large) base powCall power25
       exact ⟨fun h => hr (by rw [h]; decide), fun h => hr (by rw [h]; decide), h30⟩
     rw [uoth r (by simpa using h30), hg r hr, State.callEntry_gpr _ hl, g₁]
 
-def rootEnv (e : Env) : Env := opMul 15 15 2 (opSqn 15 15 2 (power250Env e))
+def rootEnv (e : Env) : Env := opSqrMul 15 15 2 2 (power250Env e)
 
-theorem rootPower_spec (base : Addr) : ISpec (large := large) base Impl.Ed25519.AArch64.rootPower rootEnv := by
-  have _hcap := workSize_le large
-  have _hmin := workSize_ge large
-  have h : ISpec (large := large) base _ _ := (powCall_spec base).seq ((sqnI base 15 15 ⟨by decide, by decide⟩ 2 (by decide) (by decide)).seq
-    (mulI base 15 15 2 ⟨by decide, by decide⟩))
-  exact h
+theorem sqrMul_v31 : ∀ i ∈ instrs (sqrMul T1 T1 2 Z2), vclobbers i .v31 = false := fun i hi => by
+  have h := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact (by decide +kernel :
+    (sqrMul T1 T1 2 Z2).allInstrs (fun i => !vclobbers i .v31) = true)) i hi
+  simpa using h
+
+theorem rootPower_spec (base : Addr) : ISpec (large := large) base Impl.Ed25519.AArch64.rootPower rootEnv :=
+  (powCall_spec base).seq
+    (linked_spec base (sqrMul_spec base 15 15 2 ⟨by decide, by decide⟩ 2 (by decide) (by decide)) sqrMul_v31)
+
+open VG.Proof.X25519 (sqn pw pw_one pw_mul sqn_pw pow_pw)
+
+/-- The chain, with each squaring's product in the order it is computed in. -/
+def rootChain (z : Spec.X25519.Fe) : Spec.X25519.Fe :=
+  let t0 := sqn z 1
+  let t1 := z * sqn t0 2
+  let t0 := t0 * t1
+  let t1 := t1 * sqn t0 1
+  let t1 := t1 * sqn t1 5
+  let t2 := t1 * sqn t1 10
+  let t2 := t2 * sqn t2 20
+  let t1 := t1 * sqn t2 10
+  let t2 := t1 * sqn t1 50
+  let t2 := t2 * sqn t2 100
+  let t1 := t1 * sqn t2 50
+  z * sqn t1 2
+
+theorem rootChain_eq (z : Spec.X25519.Fe) : rootChain z = VG.Proof.Ed25519.rootPower z := by
+  rw [VG.Proof.Ed25519.rootPower_eq, pow_pw, ← congrArg rootChain (pw_one z)]
+  simp only [rootChain, pw_mul, sqn_pw]
+  exact congrArg (pw z) (by decide)
 
 theorem rootEnv_eval (e : Env) : rootEnv e 15 = VG.Proof.Ed25519.rootPower (e 2) := by
-  simp only [↓reduceIte, rootEnv, power250Env, opMul, opSqn, Fun.update_apply]
+  rw [← rootChain_eq]
+  simp only [↓reduceIte, rootEnv, power250Env, opMul, opSqn, opSqrMul, Fun.update_apply]
   rfl
 
 theorem rootPower_ok {s : State} {base : Addr} (hs : Scr s base large) :

@@ -461,6 +461,79 @@ theorem mulRows_ok {s : State} {base : Addr} (hs : Scr s base large) {a B : Nat}
   simp only [val4] at e0 e1 e2 e3 ⊢
   omega_using [e0, e1, e2, e3]
 
+theorem mov3_ok (s : State) (r : Reg) :
+    WP isa (.block [mov .x3 r]) s fun t => t.gpr .x3 = s.gpr r ∧ Keeps [.x3] s t := by
+  apply WP.of_runBlock
+  simp only [mov, runBlock_cons, runStep_some, runBlock_nil, exec, read_x,
+    show (0 : Nat) < 4096 from by decide, ite_true, BitVec.add_zero, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ⟨fun q hq => ?_, rfl, rfl, rfl, rfl⟩⟩
+  · rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+  · exact RegUpd.gpr_write_of_ne _ _ _ (by simpa only [List.mem_singleton] using hq)
+
+/-- The product of the words x3, x11, x20, x24 and x12–x15. -/
+theorem mulRegs_ok {s : State} {B : Nat} (hz : s.gpr .x10 = 0)
+    (hB : val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) = B) :
+    WP isa (.block mulRegs) s fun t =>
+      wide t = val4 (s.gpr .x3) (s.gpr .x11) (s.gpr .x20) (s.gpr .x24) * B ∧ Keeps mulRowClob s t := by
+  simp only [mulRegs, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (rowFirst_ok s hz) fun s₃ ⟨e0, k3⟩ => ?_
+  obtain K3 : Keeps mulRowClob s s₃ := k3.mono (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (mov3_ok _ .x11)
+    fun s₄ ⟨a1, k4⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (rowAcc1_ok s₄ ((K3.trans (k4.mono (by decide))).gpr _ (by decide) |>.trans hz))
+    fun s₅ ⟨e1, k5⟩ => ?_
+  obtain K5 : Keeps mulRowClob s s₅ := (K3.trans (k4.mono (by decide))).trans (k5.mono (by decide))
+  rw [WP.block_append_iff]
+  refine WP.mono (mov3_ok _ .x20)
+    fun s₆ ⟨a2, k6⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (rowAcc2_ok s₆ ((K5.trans (k6.mono (by decide))).gpr _ (by decide) |>.trans hz))
+    fun s₇ ⟨e2, k7⟩ => ?_
+  obtain K7 : Keeps mulRowClob s s₇ := (K5.trans (k6.mono (by decide))).trans (k7.mono (by decide))
+  rw [WP.block_append_iff]
+  refine WP.mono (mov3_ok _ .x24)
+    fun s₈ ⟨a3, k8⟩ => ?_
+  refine WP.mono (rowAcc3_ok s₈ ((K7.trans (k8.mono (by decide))).gpr _ (by decide) |>.trans hz))
+    fun s₉ ⟨e3, k9⟩ => ?_
+  obtain K9 : Keeps mulRowClob s s₉ := (K7.trans (k8.mono (by decide))).trans (k9.mono (by decide))
+  refine ⟨?_, K9⟩
+  -- The words of `b` at each row, and where each word of the result was last written.
+  obtain Bk : ∀ (t : State), Keeps mulRowClob s t →
+      val4 (t.gpr .x12) (t.gpr .x13) (t.gpr .x14) (t.gpr .x15) = B := by
+    intro t k
+    rw [k.gpr .x12 (by decide), k.gpr .x13 (by decide), k.gpr .x14 (by decide),
+      k.gpr .x15 (by decide), hB]
+  rw [hB] at e0
+  have h24 : s₇.gpr .x24 = s.gpr .x24 :=
+    (k7.gpr _ (by decide)).trans <| (k6.gpr _ (by decide)).trans <| (k5.gpr _ (by decide)).trans <|
+      (k4.gpr _ (by decide)).trans (k3.gpr _ (by decide))
+  have h20 : s₅.gpr .x20 = s.gpr .x20 := K5.gpr _ (by decide)
+  rw [Bk s₄ (K3.trans (k4.mono (by decide))), a1, k3.gpr .x11 (by decide), k4.gpr .x5 (by decide),
+    k4.gpr .x6 (by decide), k4.gpr .x7 (by decide), k4.gpr .x21 (by decide)] at e1
+  rw [Bk s₆ (K5.trans (k6.mono (by decide))), a2, h20, k6.gpr .x6 (by decide),
+    k6.gpr .x7 (by decide), k6.gpr .x21 (by decide), k6.gpr .x22 (by decide)] at e2
+  rw [Bk s₈ (K7.trans (k8.mono (by decide))), a3, h24, k8.gpr .x7 (by decide),
+    k8.gpr .x21 (by decide), k8.gpr .x22 (by decide), k8.gpr .x23 (by decide)] at e3
+  obtain K39 : Keeps [.x2, .x3, .x5, .x6, .x7, .x8, .x9, .x16, .x21, .x22, .x23, .x24] s₃ s₉ :=
+    (((((k4.mono (by decide)).trans (k5.mono (by decide))).trans (k6.mono (by decide))).trans
+      (k7.mono (by decide))).trans (k8.mono (by decide))).trans (k9.mono (by decide))
+  obtain K59 : Keeps [.x2, .x3, .x6, .x7, .x8, .x9, .x16, .x21, .x22, .x23, .x24] s₅ s₉ :=
+    (((k6.mono (by decide)).trans (k7.mono (by decide))).trans (k8.mono (by decide))).trans
+      (k9.mono (by decide))
+  obtain K79 : Keeps [.x2, .x3, .x7, .x8, .x9, .x16, .x21, .x22, .x23, .x24] s₇ s₉ :=
+    (k8.mono (by decide)).trans (k9.mono (by decide))
+  obtain hf : val4 (s.gpr .x3) (s.gpr .x11) (s.gpr .x20) (s.gpr .x24) * B =
+      (s.gpr .x3).toNat * B + 2 ^ 64 * ((s.gpr .x11).toNat * B) +
+        2 ^ 128 * ((s.gpr .x20).toNat * B) + 2 ^ 192 * ((s.gpr .x24).toNat * B) :=
+    fe_mul_expand4 _ _ _ _ _
+  dsimp only [wide]
+  rw [hf, K39.gpr .x4 (by decide), K59.gpr .x5 (by decide), K79.gpr .x6 (by decide)]
+  simp only [val4] at e0 e1 e2 e3 ⊢
+  omega_using [e0, e1, e2, e3]
+
 theorem mulWide_ok {s : State} {base : Addr} (hs : Scr s base large) {a b : Nat}
     (ha : FieldRange a large) (hb : FieldRange b large) (hz : s.gpr .x10 = 0) :
     WP isa (.block (mulWide a b)) s fun t =>

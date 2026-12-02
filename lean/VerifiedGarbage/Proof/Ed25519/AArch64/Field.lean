@@ -275,40 +275,48 @@ theorem sq_expand (A0 A1 A2 A3 : Nat) :
     show (2 : Nat) ^ 192 * 2 ^ 64 = 2 ^ 256 from rfl] at h
   exact h
 
+/-- The square of the words x12–x15. -/
+theorem sqrRegs_ok (s : State) (hz : s.gpr .x10 = 0) :
+    WP isa (.block sqrRegs) s fun t =>
+      wide t = val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) *
+        val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) ∧
+      Keeps [.x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x11, .x16, .x17,
+        .x21, .x22, .x23, .x24] s t := by
+  simp only [sqrRegs, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (sqrCross_ok s hz) fun s₂ ⟨e2, k2⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (sqrDouble_ok s₂ ((k2.gpr _ (by decide)).trans hz)) fun s₃ ⟨e3, k3⟩ => ?_
+  refine WP.mono (sqrDiag_ok s₃) fun s₄ ⟨c, e4, k4⟩ => ?_
+  refine ⟨?_, ((k2.mono (by decide)).trans (k3.mono (by decide))).trans (k4.mono (by decide))⟩
+  have A : ∀ (r : Reg), r ∈ [.x12, .x13, .x14, .x15] → s₃.gpr r = s.gpr r := by
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl <;>
+      exact (k3.gpr _ (by decide)).trans (k2.gpr _ (by decide))
+  rw [A .x12 (by decide), A .x13 (by decide), A .x14 (by decide), A .x15 (by decide), e3, e2] at e4
+  have hlt : val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) *
+      val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) < 2 ^ 256 * 2 ^ 256 :=
+    Nat.mul_lt_mul'' (val4_lt _ _ _ _) (val4_lt _ _ _ _)
+  have hx := sq_expand (s.gpr .x12).toNat (s.gpr .x13).toNat (s.gpr .x14).toNat (s.gpr .x15).toNat
+  dsimp only [wide]
+  rw [show val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) *
+      val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) = _ from hx]
+  rw [show val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) *
+      val4 (s.gpr .x12) (s.gpr .x13) (s.gpr .x14) (s.gpr .x15) = _ from hx] at hlt
+  omega_using [e4, hlt]
+
 theorem sqrWide_ok {s : State} {base : Addr} (hs : Scr s base large) {a : Nat}
     (ha : FieldRange a large) (hz : s.gpr .x10 = 0) :
     WP isa (.block (sqrWide a)) s fun t =>
       wide t = fe s.mem base a * fe s.mem base a ∧
       Keeps [.x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
         .x21, .x22, .x23, .x24] s t := by
-  have _hcap := workSize_le large
-  have _hmin := workSize_ge large
-  simp only [sqrWide, List.append_assoc]
-  rw [WP.block_append_iff]
+  rw [sqrWide, WP.block_append_iff]
   refine WP.mono (loads_ok hs ha (by decide)) fun s₁ ⟨a0, a1, a2, a3, k1⟩ => ?_
-  have hz1 : s₁.gpr .x10 = 0 := (k1.gpr _ (by decide)).trans hz
-  rw [WP.block_append_iff]
-  refine WP.mono (sqrCross_ok s₁ hz1) fun s₂ ⟨e2, k2⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (sqrDouble_ok s₂ ((k2.gpr _ (by decide)).trans hz1)) fun s₃ ⟨e3, k3⟩ => ?_
-  refine WP.mono (sqrDiag_ok s₃) fun s₄ ⟨c, e4, k4⟩ => ?_
-  refine ⟨?_, (((k1.mono (by decide)).trans (k2.mono (by decide))).trans
-    (k3.mono (by decide))).trans (k4.mono (by decide))⟩
-  have A : ∀ (r : Reg), r ∈ [.x12, .x13, .x14, .x15] → s₃.gpr r = s₁.gpr r := by
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;>
-      exact (k3.gpr _ (by decide)).trans (k2.gpr _ (by decide))
-  rw [A .x12 (by decide), A .x13 (by decide), A .x14 (by decide), A .x15 (by decide),
-    e3, e2, a0, a1, a2, a3] at e4
-  have hlt : fe s.mem base a * fe s.mem base a < 2 ^ 256 * 2 ^ 256 :=
-    Nat.mul_lt_mul'' (val4_lt _ _ _ _) (val4_lt _ _ _ _)
-  have hx := sq_expand (word s.mem base a).toNat (word s.mem base (a + 8)).toNat
-    (word s.mem base (a + 16)).toNat (word s.mem base (a + 24)).toNat
-  dsimp only [wide]
-  rw [show fe s.mem base a * fe s.mem base a = _ from hx]
-  rw [show fe s.mem base a * fe s.mem base a = _ from hx] at hlt
-  omega_using [e4, hlt]
+  refine WP.mono (sqrRegs_ok s₁ ((k1.gpr _ (by decide)).trans hz)) fun t ⟨e, k⟩ =>
+    ⟨?_, (k1.mono (by decide)).trans (k.mono (by decide))⟩
+  rw [e, a0, a1, a2, a3]
 
 /-- Squaring modulo p, allowing the output to alias the input. -/
 theorem sqr_okB {s : State} {base : Addr} (hs : Scr s base large) {o a : Nat}

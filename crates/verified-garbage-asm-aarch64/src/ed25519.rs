@@ -384,5 +384,13 @@ pub(crate) mod vg_ed25519_verify_equation;
 pub(crate) mod vg_gf25519_r64_invert;
 
 #[rustfmt::skip]
+#[path = "internal/vg_gf25519_r64_mul.rs"]
+pub(crate) mod vg_gf25519_r64_mul;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf25519_r64_pow250.rs"]
 pub(crate) mod vg_gf25519_r64_pow250;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_r64_sqrn.rs"]
+pub(crate) mod vg_gf25519_r64_sqrn;
