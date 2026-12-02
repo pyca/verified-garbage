@@ -141,6 +141,16 @@ def lastP (sha3 : Bool) (L : KemLay) (N₀ : Nat) (via : Bool := false) : Prog i
     .ite (.zero .x .x22) (Paired.fullSample (via := via) sha3 L false (L.k*L.k-1) true) (.block []),
     .block (Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i))]
 
+/-- Share the singleton across the hash variants and the encapsulation and
+decapsulation entry points, as `pairPCall` the pairs: `lastP` saves and
+restores its link register. -/
+def lastPCall (sha3 : Bool) (L : KemLay) (N₀ : Nat) (via : Bool := false) : Prog isa :=
+  .call (s!"vg_mlkem{256 * L.k}_last_prf_{N₀}") (lastP (via := via) sha3 L N₀)
+
+/-- The same, for a pair that computes no PRF output. -/
+def plainPairCall (sha3 : Bool) (L : KemLay) (a : Nat) (via : Bool := false) : Prog isa :=
+  .call (s!"vg_mlkem{256 * L.k}_pair_{a}") (Paired.pair (via := via) sha3 L false a true)
+
 /-! ## The matrix -/
 
 /-- The PRF outputs pair `i` computes, after the first `hp`. -/
@@ -154,9 +164,9 @@ def matrixP (sha3 : Bool) (L : KemLay) (S : Hybrid.HSrc) (between : Prog isa) (v
   seqs (((List.range (pairs L)).filter (· < hp)).map (fun i => Hybrid.pair3 (via := via) sha3 L S (2*i) i true) ++
     [between] ++
     ((List.range (pairs L)).filter (hp ≤ ·)).map (fun i =>
-      if pairCount L hp i = 0 then Paired.pair (via := via) sha3 L false (2*i) true else pairPCall (via := via) sha3 SB SS AH RB (TP L) L (2*i) (3*(i-hp)) (pairCount L hp i)) ++
+      if pairCount L hp i = 0 then plainPairCall (via := via) sha3 L (2*i) else pairPCall (via := via) sha3 SB SS AH RB (TP L) L (2*i) (3*(i-hp)) (pairCount L hp i)) ++
     (if single L then
-      [if placed L hp ≥ 3 * (pairs L - hp) + 3 then lastP (via := via) sha3 L (3 * (pairs L - hp)) else Paired.lastSample (via := via) sha3 L false true]
+      [if placed L hp ≥ 3 * (pairs L - hp) + 3 then lastPCall (via := via) sha3 L (3 * (pairs L - hp)) else Paired.lastSample (via := via) sha3 L false true]
       else []))
 
 /-! ## The noise and the encryption -/
@@ -166,27 +176,46 @@ def outBuf (L : KemLay) (N : Nat) : Prog isa :=
   seqs [.block (ptrTo .x0 .x28 (bufOff (TP L) N) ++ ptrTo .x1 .x28 (target L N)), Noise.cbdCall,
     if N < L.k then nttAtWithW (target L N) NS else .block []]
 
-/-- The noise: the buffers of the `n` PRF outputs the matrix computed, then
-`PRF₂` and `SamplePolyCBD₂` for the rest of `ŷ` and `e₁`. -/
-def noiseP (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) : Prog isa :=
-  seqs (((List.range (min n (prfs L))).map (outBuf L)) ++
-    ((List.range (2 * L.k)).filter (n ≤ ·)).map fun N =>
-      .seq (prf N (target L N)) (if N < L.k then nttAtWithW (target L N) NS else .block []))
+/-- The noise, the first `n ≥ 2k` PRF outputs in their buffers. -/
+def noiseP (L : KemLay) (n : Nat) : Prog isa := seqs ((List.range (min n (prfs L))).map (outBuf L))
 
-/-- `v`, with `e₂` at `EP` already if `e2` (`Kem16.vRest`). -/
-def vRestP (prf : Nat → Nat → Prog isa) (L : KemLay) (e2 : Bool) (ek : Reg) (eo : Nat) (m : Reg) (mo : Nat)
-    (ct : Reg) (co : Nat) : Prog isa :=
+/-- `e₂` at `EP`, by `PRF₂` with its own permutation, if it is not one of the first `n` PRF outputs. -/
+def e2P (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) : Prog isa :=
+  if prfs L ≤ n then .block [] else prf (2 * L.k) (EP L)
+
+/-- `v = NTT⁻¹(t̂ ∘ ŷ) + e₂ + Decompress₁(m)`, compressed and encoded, with `t̂` decoded
+from the key into the first row of the matrix and `e₂` at `EP`. -/
+def vRestP (L : KemLay) (ek : Reg) (eo : Nat) (m : Reg) (mo : Nat) (ct : Reg) (co : Nat) : Prog isa :=
   seqs (((List.range L.k).map fun j => dec12WAt ek (eo + 384 * j) (aOff L 0 j)) ++
     [dotAt (TP L) ((List.range L.k).map fun j => (aOff L 0 j, yOff L j)),
-    nttInvAtWithW (TP L) NS, if e2 then .block [] else prf (2 * L.k) (EP L), addWAt (TP L) (EP L),
-    widenAt (TP L) (PP L),
+    nttInvAtWithW (TP L) NS, addWAt (TP L) (EP L), widenAt (TP L) (PP L),
     ddAt m mo 1 (EP L), addAt (PP L) (EP L), L.ceLAt (PP L) L.dv ct (co + 32 * L.du * L.k)])
 
-/-- The noise, `u` and `v`, the first `n` PRF outputs in their buffers. -/
-def encryptRestP (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) (ek : Reg) (eo : Nat) (m : Reg)
-    (mo : Nat) (ct : Reg) (co : Nat) : Prog isa :=
-  .seq (noiseP prf L n) (seqs (((List.range L.k).map (uRow L ct co)) ++
-    [vRestP prf L (decide (prfs L ≤ n)) ek eo m mo ct co]))
+/-- The noise, `u` and `v`, the first `n` PRF outputs in their buffers (and `e₂` at `EP` if it
+is not one of them), `ek` at `x19` and the ciphertext at `x24`. -/
+def encryptRestP (L : KemLay) (n : Nat) : Prog isa :=
+  .seq (noiseP L n) (seqs (((List.range L.k).map (uRow L .x24 0)) ++ [vRestP L .x19 0 .x28 MB .x24 0]))
+
+/-- Where `encryptRestBody` saves its registers: past those `kemPrologue` saves. -/
+def restSave (L : KemLay) : Nat := SV L + 48
+
+/-- The registers `encryptRestBody` saves. -/
+def restOwn : List Reg := [.x30, .x24, .x19]
+
+/-- `encryptRestP`, `ek` at `x0` and the ciphertext at `x1`, keeping `restOwn`. -/
+def encryptRestBody (L : KemLay) (n : Nat) : Prog isa :=
+  .seq (.block (((List.range 3).map fun k => .str .x (restOwn.getD k .x0) .x28 (restSave L + 8 * k)) ++
+      ([mov .x19 .x0, mov .x24 .x1] : List Instr)))
+    (.seq (encryptRestP L n)
+      (.block ((List.range 3).map fun k => .ldr .x (restOwn.getD k .x0) .x28 (restSave L + 8 * k))))
+
+/-- The encryption after the matrix: `e₂` if the matrix did not compute it (`e2P`, outside the
+shared function, as it calls a Keccak backend's permutation), then one function for the
+encapsulation and the decapsulation, whose name includes every parameter that determines its code. -/
+def encryptRestCall (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) (ek : Reg) (eo : Nat) (ct : Reg)
+    (co : Nat) : Prog isa :=
+  .seq (e2P prf L n) (.seq (.block (ptrTo .x0 ek eo ++ ptrTo .x1 ct co))
+    (.call (s!"vg_mlkem{256 * L.k}_enc_rest_{n}") (encryptRestBody L n)))
 
 /-! ## Encapsulation and decapsulation -/
 
@@ -197,7 +226,7 @@ abbrev gAt (hash : FixedHashCallers.HashFn) : Prog isa := Hybrid.tailH hash
 computing PRF outputs, then the noise, `u`, `v` and the epilogue. -/
 def encaps (sha3 : Bool) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : Bool := false) : Prog isa :=
   .seq (Hybrid.startH L) (.seq (matrixP (via := via) sha3 L (Hybrid.ekSrc L) (gAt hash))
-    (.seq (encryptRestP prf L (placed L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x28 MB .x27 0)
+    (.seq (encryptRestCall prf L (placed L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x27 0)
       (.block L.kemEpilogue)))
 
 /-- `vg_mlkem<n>_encaps_h`: `encaps` after `hArgs`, which ignores `h` (`H(ek)` is hashed in the pairs
@@ -208,7 +237,7 @@ def encapsH (sha3 : Bool) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat �
 /-- Decapsulation after the matrix: re-encryption from the first `n` PRF
 outputs in their buffers, and the selection (`Kem16.deRest`). -/
 def deRestP (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) : Prog isa :=
-  seqs [encryptRestP prf L n .x25 (384 * L.k) .x28 MB .x28 (CB L), L.deCmp, .block (deSel ++ L.kemEpilogue)]
+  seqs [encryptRestCall prf L n .x25 (384 * L.k) .x28 (CB L), L.deCmp, .block (deSel ++ L.kemEpilogue)]
 
 /-- The decapsulation: `m'`, `G` and `z ‖ c` to `scratch`, the pairs hashing
 `z ‖ c`, `J(z ‖ c)` to `JB` (`Kem16.tailJ`), the pairs and singleton computing

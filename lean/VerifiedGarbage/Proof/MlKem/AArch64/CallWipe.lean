@@ -302,29 +302,29 @@ theorem using_correctP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValid
     show Noise.Rate128 _ _ _
     rw [seed_mA hp hk hB.fr]
     exact pr
-  have hn' : ∀ r ∈ noiseW P (enL P) s₀, (⟨uB.syms "VG_MLKEM_GAMMA", 512⟩ : Region).Disjoint r :=
-    fun r hr' => apart_of_covers tb.gammaApart fun a n ⟨q, hq, hc⟩ =>
-      noiseW_cov hp hr hB.b.kb a n ⟨q, by rw [List.mem_singleton.mp hq]; exact hr', hc⟩
-  refine WP.seq (WP.mono (encrypt_restP valid hp hr hc encArgs hpl (T := ekT (ekE P s₀)) (ekT_eq s₀)
-    tb.transforms e0 tb.gamma tb.gammaRead (readonly_enc hp hB.b.kb encArgs tb.gammaApart tb.gammaStack) hn' hprf
+  refine WP.seq (WP.mono (encrypt_rest_call valid hp hr hc encArgs hpl (T := ekT (ekE P s₀)) (ekT_eq s₀)
+    tb.transforms e0 tb.gamma tb.gammaRead tb.gammaApart tb.gammaStack hprf
     (h8d.of hB.b.kb.vcs (syB.trans syA)))
-    fun s₁ ⟨mN, fN, e₁, v₁⟩ => ?_)
+    fun s₁ e₁ => ?_)
   refine WP.mono (epilogue_ok hp e₁.kb) fun s' ⟨abi, x0, hm⟩ => ⟨abi, post_ofW hB.b ⟨abi, by rw [x0, e₁.x24], ?_, ?_⟩⟩
-  · rw [hm, bytesAt_frame e₁.fr (fun r hh => key_far hp (.inr hh)) (by decide)]
-    have hw := hp.wf
-    rw [bytesAt_frame fN (fun r hr' => ?_) (by decide)]
+  · rw [hm, bytesAt_frame e₁.fr (fun r hh => ?_) (by decide)]
     · exact gB.1
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl
-    · exact key_scr hp (hp.fs (by lom))
-    · exact key_scr hp (hp.fs (by lom))
-    · refine key_scr hp ?_
-      show _ ≤ P.scl
-      have := Noise.noise_fits (P := P) hr (i := P.k - 1) (by have := hw.facts; omega_using [this])
-      simp only [Impl.MlKem.AArch64.Noise.noiseOff] at this ⊢; have := hw.facts; omega_arith
+    have hw := hp.wf
+    rcases List.mem_cons.mp hh with rfl | hh
+    · exact key_scr hp (rest_fits hp hr)
+    rcases List.mem_append.mp hh with hr' | hh
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+      rcases hr' with rfl | rfl | rfl
+      · exact key_scr hp (hp.fs (by lom))
+      · exact key_scr hp (hp.fs (by lom))
+      · refine key_scr hp ?_
+        show _ ≤ P.scl
+        have := Noise.noise_fits (P := P) hr (i := P.k - 1) (by have := hw.facts; omega_using [this])
+        simp only [Impl.MlKem.AArch64.Noise.noiseOff] at this ⊢; have := hw.facts; omega_arith
+    · exact key_far hp (.inr hh)
   · rw [hm]
     exact ct_at (U := fun i => compressEncode P.du (KPke.encU P.params (aMW true P (enL P) s₀ uB.mem) (gE P s₀).2 i))
-      (fun i hi => by have := e₁.u i hi; rwa [Nat.zero_add] at this) (by rwa [Nat.zero_add] at v₁)
+      (fun i hi => by have := e₁.u i hi; rwa [Nat.zero_add] at this) (by have := e₁.v; rwa [Nat.zero_add] at this)
 
 end VG.Proof.MlKem.AArch64.Kem16P
 
@@ -376,15 +376,15 @@ theorem encapsP_ct (hash : FixedHash.HashFn) (prf : Nat → Nat → Prog isa) (h
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3,.x4])
       (Impl.MlKem.AArch64.Hybrid.startH P) h).isSome = true)
     (qg : Code.IcallsP (· = nm) (Impl.MlKem.AArch64.Kem16P.gAt hash))
-    (qc : Code.IcallsP (· = nm) (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP prf P
+    (qc : Code.IcallsP (· = nm) (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P
           (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P)))
-          .x25 0 .x28 MB .x27 0) (.block P.kemEpilogue)))
+          .x25 0 .x27 0) (.block P.kemEpilogue)))
     (hg : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
       (Code.eraseI (Impl.MlKem.AArch64.Kem16P.gAt hash)) h).isSome = true)
     (hc : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP prf P
+      (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P
         (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P)))
-        .x25 0 .x28 MB .x27 0) (.block P.kemEpilogue))) h).isSome = true) :
+        .x25 0 .x27 0) (.block P.kemEpilogue))) h).isSome = true) :
     ConstantTime isa (Proof.Sha3.AArch64.Contract.d8 nm (entryContractS (encapsAArch64S P))).pre
       (Proof.Sha3.AArch64.Contract.d8 nm (entryContractS (encapsAArch64S P))).pub
       (Impl.MlKem.AArch64.Kem16P.encaps sha3 hash prf P) := by
@@ -506,48 +506,48 @@ theorem g_icalls (c : Impl.Sha3.AArch64.Callee) :
 theorem restP768_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
     ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW c) lay768
+      (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW c) lay768
         (Impl.MlKem.AArch64.Kem16P.placed lay768 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x27 0)
         (.block lay768.kemEpilogue))) h).isSome = true := by
   taint_decide_generic c := hole using hS
 
 theorem restP768_icalls (c : Impl.Sha3.AArch64.Callee) : Code.IcallsP (· = c.name)
-    (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW c) lay768
+    (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW c) lay768
         (Impl.MlKem.AArch64.Kem16P.placed lay768 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x27 0)
         (.block lay768.kemEpilogue)) := by
-  rw [show ((.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW c) lay768
+  rw [show ((.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW c) lay768
         (Impl.MlKem.AArch64.Kem16P.placed lay768 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x27 0)
         (.block lay768.kemEpilogue)) : Prog isa) =
-    Code.fillHoles c.name c.code (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW hole) lay768
+    Code.fillHoles c.name c.code (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW hole) lay768
         (Impl.MlKem.AArch64.Kem16P.placed lay768 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc lay768))) .x25 0 .x27 0)
         (.block lay768.kemEpilogue)) by kernel_rfl]
   exact Code.icallsP_fillHoles (by decide +kernel)
 
 theorem restP1024_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
     ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW c) Impl.MlKem1024.AArch64.lay1024
+      (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW c) Impl.MlKem1024.AArch64.lay1024
         (Impl.MlKem.AArch64.Kem16P.placed Impl.MlKem1024.AArch64.lay1024 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x27 0)
         (.block Impl.MlKem1024.AArch64.lay1024.kemEpilogue))) h).isSome = true := by
   taint_decide_generic c := hole using hS
 
 theorem restP1024_icalls (c : Impl.Sha3.AArch64.Callee) : Code.IcallsP (· = c.name)
-    (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW c) Impl.MlKem1024.AArch64.lay1024
+    (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW c) Impl.MlKem1024.AArch64.lay1024
         (Impl.MlKem.AArch64.Kem16P.placed Impl.MlKem1024.AArch64.lay1024 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x27 0)
         (.block Impl.MlKem1024.AArch64.lay1024.kemEpilogue)) := by
-  rw [show ((.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW c) Impl.MlKem1024.AArch64.lay1024
+  rw [show ((.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW c) Impl.MlKem1024.AArch64.lay1024
         (Impl.MlKem.AArch64.Kem16P.placed Impl.MlKem1024.AArch64.lay1024 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x27 0)
         (.block Impl.MlKem1024.AArch64.lay1024.kemEpilogue)) : Prog isa) =
-    Code.fillHoles c.name c.code (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestP (prfW hole) Impl.MlKem1024.AArch64.lay1024
+    Code.fillHoles c.name c.code (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (prfW hole) Impl.MlKem1024.AArch64.lay1024
         (Impl.MlKem.AArch64.Kem16P.placed Impl.MlKem1024.AArch64.lay1024 (Impl.MlKem.AArch64.Hybrid.hashPairs
-          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x28 KEM.MB .x27 0)
+          (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024))) .x25 0 .x27 0)
         (.block Impl.MlKem1024.AArch64.lay1024.kemEpilogue)) by kernel_rfl]
   exact Code.icallsP_fillHoles (by decide +kernel)
 
