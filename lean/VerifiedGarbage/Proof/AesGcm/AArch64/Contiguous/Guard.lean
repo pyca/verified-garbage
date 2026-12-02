@@ -58,7 +58,7 @@ theorem room_for_bias {s : State} (h : Caller s) : (stackArg s 0).toNat + 256 < 
 
 abbrev limitCode (n : Nat) : List Instr :=
   if n=97 then [.addImm .x .x10 .x10 31,.lsr .x .x11 .x10 7] else
-  if n=225 then [.lsr .x .x11 .x10 8] else [.addImm .x .x11 .x10 225,.lsr .x .x11 .x11 10]
+  [.lsr .x .x11 .x10 8]
 
 private theorem shifted_zero (x : Addr) (sh : Nat) :
     x >>> sh = 0 ↔ x.toNat < 2^sh := by
@@ -72,29 +72,26 @@ private theorem shifted_zero (x : Addr) (sh : Nat) :
     simp only [BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
     exact Nat.div_eq_of_lt h
 
-theorem limit_ok {n : Nat} (bound : n=97 ∨ n=225 ∨ n=768) {v : Addr} (s : State)
+theorem limit_ok {n : Nat} (bound : n=97 ∨ n=225) {v : Addr} (s : State)
     (room : v.toNat+256<2^64) (load : s.gpr .x10 = if n=97 then v else v+31) :
     WP isa (.block (limitCode n)) s fun t =>
       View s t ∧ t.gpr .x10=v+31 ∧ (t.gpr .x11=0 ↔ v.toNat<n) := by
   have fit : (v+31).toNat=v.toNat+31 := by
     rw [BitVec.toNat_add,Nat.mod_eq_of_lt (by simp; omega)]; rfl
-  have fit' : (v+31+225).toNat=v.toNat+256 := by
-    rw [BitVec.toNat_add,fit,show (225:Addr).toNat=225 from rfl,Nat.mod_eq_of_lt (by omega)]
   have short : (v+31) >>> 7 = 0 ↔ v.toNat<97 := by rw [shifted_zero,fit]; omega
   have bounded : (v+31) >>> 8 = 0 ↔ v.toNat<225 := by rw [shifted_zero,fit]; omega
-  have bulk : (v+31+225) >>> 10 = 0 ↔ v.toNat<768 := by rw [shifted_zero,fit']; omega
   have run : WP isa (.block (limitCode n)) s fun t =>
       (t.gpr .x11=0 ↔ v.toNat<n) ∧ t.gpr .x10=v+31 ∧ Regs temps s t := by
-    rcases bound with rfl|rfl|rfl
+    rcases bound with rfl|rfl
     all_goals
       simp at load
       refine WP.of_runBlock ⟨_,by arun [limitCode],?_,?_,?_⟩
       · simp only [gpr_write,ite_true,BitVec.setWidth_eq,load]
-        first | exact short | exact bounded | exact bulk
+        first | exact short | exact bounded
       · simp [gpr_write,load]
       · exact ⟨by others_tac,rfl,rfl,rfl,rfl⟩
   obtain ⟨tr,t,exec,hit,x10,keep⟩ := run
-  exact ⟨tr,t,exec,⟨keep,Exec.preservedV exec (by rcases bound with rfl|rfl|rfl <;> lit_decide),
-    Exec.dit (by rcases bound with rfl|rfl|rfl <;> lit_decide) exec⟩,x10,hit⟩
+  exact ⟨tr,t,exec,⟨keep,Exec.preservedV exec (by rcases bound with rfl|rfl <;> lit_decide),
+    Exec.dit (by rcases bound with rfl|rfl <;> lit_decide) exec⟩,x10,hit⟩
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Guard

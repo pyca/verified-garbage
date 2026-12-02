@@ -719,8 +719,7 @@ theorem select_facts {v : GcmImpl} {g : GhashWithImpl} (f : Contiguous.BackendFa
     inames (select v.calls g.fn) = [] ∧ 16 * (select v.calls g.fn).aarch64Depth ≤ 2640 := by
   have hw := f.sizes
   obtain ⟨fb₁, fb₂⟩ := of_scrubSide f.fallbackSide (by omega)
-  obtain ⟨pt₁, pt₂⟩ := of_scrubSide (f.prepared true) (by omega)
-  obtain ⟨pf₁, pf₂⟩ := of_scrubSide (f.prepared false) (by omega)
+  obtain ⟨pt₁, pt₂⟩ := of_scrubSide f.prepared (by omega)
   obtain ⟨sh₁, sh₂⟩ := of_scrubSide Contiguous.shortSide (by decide)
   obtain ⟨md₁, md₂⟩ := of_scrubSide
     (show scrubSide MediumDirect.frame 752 0 Impl.AesGcm.AArch64.Fn.own [] = true by kernel_rfl) (by decide)
@@ -732,7 +731,7 @@ theorem select_facts {v : GcmImpl} {g : GhashWithImpl} (f : Contiguous.BackendFa
   · split
     all_goals refine ⟨?_, ?_⟩
     all_goals first
-      | simp only [inames, fb₁, pt₁, pf₁, sh₁, md₁, List.append_nil]; done
+      | simp only [inames, fb₁, pt₁, sh₁, md₁, List.append_nil]; done
       | simp only [Code.aarch64Depth, ← Nat.mul_max_mul_left, Nat.max_le]; omega
 
 /-- The parameters of `vg_aes_gcm_seal_contiguous` after its key context. -/

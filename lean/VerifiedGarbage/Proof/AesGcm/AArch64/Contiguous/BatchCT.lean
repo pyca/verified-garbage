@@ -52,7 +52,7 @@ theorem batches_rel {wn n : Nat} {Ctx St W SP O P : Addr} {a b : State}
     (ra : InRegions (a.rd++a.wr) (word a.sp 16) 8) (rb : InRegions (b.rd++b.wr) (word b.sp 16) 8)
     (da : a.mem.readW (word W dstO) 64 = O) (db : b.mem.readW (word W dstO) 64 = O) :
     RelCT isa (Eq2 a b) (batches forward) TT := by
-  refine Fast.stitched_rel (ea.sp.trans eb.sp.symm) reg an hn ?_
+  refine Fast.stitchedCut_rel (ea.sp.trans eb.sp.symm) reg an hn ?_
   intro u z sp rg gu mu ru wu su gz mz rz wz sz
   have keep {u a : State} (en : Env wn Ctx St W SP a)
       (g : ∀ r, r ≠ .x9 → u.gpr r = a.gpr r) (r : u.rd = a.rd) (w : u.wr = a.wr) (sp : u.sp = a.sp) :

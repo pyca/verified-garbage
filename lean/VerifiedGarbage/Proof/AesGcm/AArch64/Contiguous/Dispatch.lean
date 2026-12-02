@@ -210,25 +210,11 @@ private theorem limit_eval {n : Nat} {v : Addr} {t : State}
 private def boundedBranch (p : State → Prop) (accept : ∀ {s}, intermediate s → p s) :
     Branch intermediate bounded p (limitCode 225) (.zero .x .x11) where
   take s := decide ((stackArg s 0).toNat<225)
-  run s h := (limit_ok (.inr (.inl rfl)) s (room_for_bias h.1) h.2.2.2).mono fun t ⟨v,x10,test⟩ => by
+  run s h := (limit_ok (.inr rfl) s (room_for_bias h.1) h.2.2.2).mono fun t ⟨v,x10,test⟩ => by
     refine ⟨v,limit_eval test,?_,fun _ => accept ⟨v.standard_iff.mpr h.2.2.1,by rw [x10,v.stackArg]⟩⟩
     intro yes
     have sm := of_decide_eq_true yes
     exact ⟨v.standard_iff.mpr h.2.2.1,by rw [v.stackArg]; omega⟩
-  same := by intro a b _ _ p; rw [p.1.2.2.2.2.2.2.2.2.2 0 (by decide)]
-  trace := by
-    intro a b _ _ pub
-    exact rel_taint [] pub.1.2.2.2.2.2.2.2.2.1 (by agree_tac []) ⟨_,by taint_decide⟩
-  residue := Residue.noResidue_of_blind (by decide +kernel) _ 0
-
-private def mediumBranch :
-    Branch intermediate (prepared false) (prepared true) (limitCode 768) (.zero .x .x11) where
-  take s := decide ((stackArg s 0).toNat<768)
-  run s h := (limit_ok (.inr (.inr rfl)) s (room_for_bias h.1) h.2.2.2).mono fun t ⟨v,_,test⟩ => by
-    refine ⟨v,limit_eval test,fun _ => ⟨v.standard_iff.mpr h.2.2.1,fun e => Bool.noConfusion e⟩,?_⟩
-    intro miss
-    have big := of_decide_eq_false miss
-    exact ⟨v.standard_iff.mpr h.2.2.1,fun _ => by rw [v.stackArg]; omega⟩
   same := by intro a b _ _ p; rw [p.1.2.2.2.2.2.2.2.2.2 0 (by decide)]
   trace := by
     intro a b _ _ pub
@@ -301,11 +287,10 @@ theorem selected {v : GcmImpl} {g : GhashWithImpl} (facts : BackendFacts v g) : 
   · by_cases zero : v.calls.ctr.scratch=0
     · simp only [select,portable,zero,ite_true]
       exact (nonceBranch standard id).checked ((shortBranch intermediate id).checked (shortLeaf facts.hash)
-        ((boundedBranch intermediate id).checked (boundedLeaf facts.hash16)
-          (mediumBranch.checked (preparedLeaf facts false) (preparedLeaf facts true)))) (generalLeaf facts)
+        ((boundedBranch standard (·.1)).checked (boundedLeaf facts.hash16) (preparedLeaf facts))) (generalLeaf facts)
     · simp only [select,portable,zero,ite_false]
-      exact (nonceBranch standard id).checked ((shortBranch intermediate id).checked (shortLeaf facts.hash)
-        (mediumBranch.checked (preparedLeaf facts false) (preparedLeaf facts true))) (generalLeaf facts)
+      exact (nonceBranch standard id).checked ((shortBranch standard (·.1)).checked (shortLeaf facts.hash)
+        (preparedLeaf facts)) (generalLeaf facts)
 
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Guard

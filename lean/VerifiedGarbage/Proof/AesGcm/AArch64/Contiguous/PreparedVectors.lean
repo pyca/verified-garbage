@@ -64,15 +64,12 @@ private theorem batchVectors (forward : Bool) : VectorSafe (batches false) (batc
     (sequential (switched forward) (same _)))))
 
 open VectorSafe in
-theorem preparedVectors (v : Impl.AesGcm.AArch64.Calls) (g : Impl.AesGcm.AArch64.Fn) (f : Bool)
+theorem preparedVectors (v : Impl.AesGcm.AArch64.Calls) (g : Impl.AesGcm.AArch64.Fn)
     (check : (Impl.StackScratch.AArch64.withStackArgScratch (v.pwWn+32) 3
-      (preparedBody v.callees g f false)).allInstrs keepsV = true)
-    {s t : State} {tr : List Leak} (e : Exec isa (preparedFrame v g f) s tr t) :
+      (preparedBody v.callees g false)).allInstrs keepsV = true)
+    {s t : State} {tr : List Leak} (e : Exec isa (preparedFrame v g) s tr t) :
     ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64 := by
-  apply (framed (sequential (same _) (sequential (same _) (sequential (same _) (sequential ?_ (same _)))))) check e
-  cases f
-  · exact same _
-  · exact batchVectors _
+  exact (framed (sequential (same _) (sequential (same _) (sequential (same _) (sequential (batchVectors _) (same _)))))) check e
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Prepared
 

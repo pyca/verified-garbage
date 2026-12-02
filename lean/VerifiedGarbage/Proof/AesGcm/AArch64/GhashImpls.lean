@@ -2804,8 +2804,8 @@ open VG.Impl.AesGcm.AArch64.Contiguous
 open VG.Impl.StackScratch.AArch64 (withStackArgScratch)
 open Scrubbed
 
-private def preparedHoles (wn : Nat) (f forward : Bool) :=
-  withStackArgScratch (wn+32) 3 (preparedBody holes holeW f forward)
+private def preparedHoles (wn : Nat) (forward : Bool) :=
+  withStackArgScratch (wn+32) 3 (preparedBody holes holeW forward)
 
 /-- The saved-lane leaf borrows every caller-volatile high half. All other
 callees satisfy the ordinary, narrower cleanup certificate. -/
@@ -2836,14 +2836,11 @@ private def standaloneHoles (wn : Nat) (pmull forward : Bool) :=
 /-- What the cleanups need of the code with holes, in one evaluation: a function's frames of different
 sizes hold the same code. -/
 private theorem holesSides :
-    calleeSide (preparedHoles 1024 false false) own = true ∧
-    calleeSide (preparedHoles 1024 true false) own = true ∧
-    calleeSide (preparedHoles 2560 false false) own = true ∧
-    calleeSide (preparedHoles 2560 true false) own = true ∧
-    calleeSide (preparedHoles 768 false false) own = true ∧
-    calleeSide (preparedHoles 768 true false) own = true ∧
-    calleeSide (preparedHoles 768 true true) Clear.all = true ∧
-    calleeSide (preparedHoles 2560 true true) Clear.all = true ∧
+    calleeSide (preparedHoles 1024 false) own = true ∧
+    calleeSide (preparedHoles 2560 false) own = true ∧
+    calleeSide (preparedHoles 768 false) own = true ∧
+    calleeSide (preparedHoles 768 true) Clear.all = true ∧
+    calleeSide (preparedHoles 2560 true) Clear.all = true ∧
     calleeSide (standaloneHoles 1024 false false) own = true ∧
     calleeSide (standaloneHoles 1024 true false) own = true ∧
     calleeSide (standaloneHoles 2560 false false) own = true ∧
@@ -2854,50 +2851,36 @@ private theorem holesSides :
     calleeSide (standaloneHoles 2560 true true) Clear.all = true := by
   lit_decide
 
-theorem referenceSide (v : GcmImpl) (g : GhashWithImpl) (f : Bool) :
-    scrubSide (withStackArgScratch (v.calls.pwWn+32) 3 (preparedBody v.callees g.fn f false))
+theorem referenceSide (v : GcmImpl) (g : GhashWithImpl) :
+    scrubSide (withStackArgScratch (v.calls.pwWn+32) 3 (preparedBody v.callees g.fn false))
       (v.calls.pwWn+32) 0 own [] = true := by
   have hw : FnOk (.call g.fn.name g.fn.code) := ⟨g.fnOk.side,g.fnOk.depth⟩
-  rcases pw_cases v.callsOk with ⟨_,w|w⟩|⟨_,w|w⟩ <;> rw [w] <;> cases f
-  · exact side_of_holes v.callsOk hw (preparedHoles 1024 false false)
+  rcases pw_cases v.callsOk with ⟨_,w|w⟩|⟨_,w|w⟩ <;> rw [w]
+  · exact side_of_holes v.callsOk hw (preparedHoles 1024 false)
       (he := holesSides.1)
-  · exact side_of_holes v.callsOk hw (preparedHoles 1024 true false)
+  · exact side_of_holes v.callsOk hw (preparedHoles 2560 false)
       (he := holesSides.2.1)
-  · exact side_of_holes v.callsOk hw (preparedHoles 2560 false false)
+  · exact side_of_holes v.callsOk hw (preparedHoles 768 false)
       (he := holesSides.2.2.1)
-  · exact side_of_holes v.callsOk hw (preparedHoles 2560 true false)
-      (he := holesSides.2.2.2.1)
-  · exact side_of_holes v.callsOk hw (preparedHoles 768 false false)
-      (he := holesSides.2.2.2.2.1)
-  · exact side_of_holes v.callsOk hw (preparedHoles 768 true false)
-      (he := holesSides.2.2.2.2.2.1)
-  · exact side_of_holes v.callsOk hw (preparedHoles 2560 false false)
-      (he := holesSides.2.2.1)
-  · exact side_of_holes v.callsOk hw (preparedHoles 2560 true false)
-      (he := holesSides.2.2.2.1)
+  · exact side_of_holes v.callsOk hw (preparedHoles 2560 false)
+      (he := holesSides.2.1)
 
-theorem preparedSide (v : GcmImpl) (g : GhashWithImpl) (f : Bool) :
-    scrubSide (preparedFrame v.calls g.fn f) (v.calls.pwWn+32) 0 (preparedClear f (!v.calls.stitch)) [] = true := by
+theorem preparedSide (v : GcmImpl) (g : GhashWithImpl) :
+    scrubSide (preparedFrame v.calls g.fn) (v.calls.pwWn+32) 0 (preparedClear (!v.calls.stitch)) [] = true := by
   have hw : FnOk (.call g.fn.name g.fn.code) := ⟨g.fnOk.side,g.fnOk.depth⟩
   cases st : v.calls.stitch with
   | true =>
     unfold preparedFrame
     rw [st]
-    cases f <;> exact referenceSide v g _
+    exact referenceSide v g
   | false =>
-    cases f with
-    | false =>
-      unfold preparedFrame
-      rw [st]
-      exact referenceSide v g false
-    | true =>
-      simp only [preparedFrame,st,Bool.not_false,preparedClear,Bool.true_and,ite_true]
-      rcases pw_cases v.callsOk with ⟨bad,_⟩|⟨_,w|w⟩
-      · simp [st] at bad
-      · rw [w]; exact forwardedSide v.callsOk hw (preparedHoles 768 true true)
-          (he := holesSides.2.2.2.2.2.2.1)
-      · rw [w]; exact forwardedSide v.callsOk hw (preparedHoles 2560 true true)
-          (he := holesSides.2.2.2.2.2.2.2.1)
+    simp only [preparedFrame,st,Bool.not_false,preparedClear,ite_true]
+    rcases pw_cases v.callsOk with ⟨bad,_⟩|⟨_,w|w⟩
+    · simp [st] at bad
+    · rw [w]; exact forwardedSide v.callsOk hw (preparedHoles 768 true)
+        (he := holesSides.2.2.2.1)
+    · rw [w]; exact forwardedSide v.callsOk hw (preparedHoles 2560 true)
+        (he := holesSides.2.2.2.2.1)
 
 private theorem standaloneReferenceSide (v : GcmImpl) :
     scrubSide (withStackArgScratch (v.calls.pwWn+32) 2 (Impl.AesGcm.AArch64.Contiguous.Standalone.bodyWith v.calls false))
@@ -2905,21 +2888,21 @@ private theorem standaloneReferenceSide (v : GcmImpl) :
   unfold Impl.AesGcm.AArch64.Contiguous.Standalone.bodyWith
   rcases pw_cases v.callsOk with ⟨_,w|w⟩|⟨_,w|w⟩ <;> rw [w] <;> cases v.calls.pmull
   · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 1024 false false)
-      (he := holesSides.2.2.2.2.2.2.2.2.1)
+      (he := holesSides.2.2.2.2.2.1)
   · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 1024 true false)
-      (he := holesSides.2.2.2.2.2.2.2.2.2.1)
+      (he := holesSides.2.2.2.2.2.2.1)
   · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 2560 false false)
-      (he := holesSides.2.2.2.2.2.2.2.2.2.2.1)
+      (he := holesSides.2.2.2.2.2.2.2.1)
   · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 2560 true false)
-      (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.1)
+      (he := holesSides.2.2.2.2.2.2.2.2.1)
   · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 768 false false)
-      (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.2.1)
+      (he := holesSides.2.2.2.2.2.2.2.2.2.1)
   · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 768 true false)
-      (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
-  · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 2560 false false)
       (he := holesSides.2.2.2.2.2.2.2.2.2.2.1)
+  · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 2560 false false)
+      (he := holesSides.2.2.2.2.2.2.2.1)
   · exact side_of_holes v.callsOk fnOk_nil (standaloneHoles 2560 true false)
-      (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.1)
+      (he := holesSides.2.2.2.2.2.2.2.2.1)
 
 private theorem standaloneSide (v : GcmImpl) :
     scrubSide (Standalone.frame v.calls) (v.calls.pwWn+32) 0
@@ -2935,9 +2918,9 @@ private theorem standaloneSide (v : GcmImpl) :
       rcases pw_cases v.callsOk with ⟨bad,_⟩|⟨_,w|w⟩
       · simp [st] at bad
       · rw [w]; exact forwardedSide v.callsOk fnOk_nil (standaloneHoles 768 true true)
-          (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+          (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.1)
       · rw [w]; exact forwardedSide v.callsOk fnOk_nil (standaloneHoles 2560 true true)
-          (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)
+          (he := holesSides.2.2.2.2.2.2.2.2.2.2.2.2)
   · simpa only [Bool.not_true,Bool.and_false,Bool.false_eq_true,ite_false] using standaloneReferenceSide v
 
 theorem scratch_le (v : GcmImpl) : v.ctr.scratch ≤ v.calls.pwWn-512 := by
@@ -2950,7 +2933,7 @@ theorem backendFacts (v : GcmImpl) (g : GhashWithImpl) : BackendFacts v g :=
   ⟨DirectGather.generalSize v.callsOk,scratch_le v,
     Standalone.body_ok v Proof.Gcm.AArch64.Pmull.mulV_keyV (fun _ => Proof.Gcm.AArch64.Stitch.gatherLaws) (scratch_le v),
     Standalone.body_rel v (fun _ => Proof.Gcm.AArch64.Stitch.gatherLaws) (scratch_le v),
-    standaloneSide v,DirectGather.keepsV_of_gatherSide (standaloneReferenceSide v),preparedSide v g,fun f => DirectGather.keepsV_of_gatherSide (referenceSide v g f),
+    standaloneSide v,DirectGather.keepsV_of_gatherSide (standaloneReferenceSide v),preparedSide v g,DirectGather.keepsV_of_gatherSide (referenceSide v g),
     DirectGather.trimmedHash_at,Proof.Gcm.AArch64.Pmull.hashEightWith_at,Proof.Gcm.AArch64.Stitch.gh8Ok,Proof.Gcm.AArch64.Pmull.mulV_keyV,
     Proof.Gcm.AArch64.Pmull.prepPow.key⟩
 

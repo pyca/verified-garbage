@@ -43,29 +43,41 @@ private theorem batchCall_ok (forward : Bool) {s : State} (hp : SealToPre s) (gh
       exact ⟨hr.1.1, hr.2⟩) }
   · exact forwardCall_ok hp gh
 
+/-- No bytes are few enough for the loop. -/
+theorem batches_skip {n : Nat} {s : State} (forward : Bool) (x26 : s.gpr .x26 = BitVec.ofNat 64 n) (hn : n < 2^64)
+    (hc : Stitch.cut n = 0) : WP isa (batches forward) s (Regs [.x9] s) := by
+  obtain ⟨b,run,nb,rb⟩ := Stitch.cut_run x26 hn
+  unfold batches Impl.AesGcm.AArch64.Stitch.stitchedCut
+  refine WP.seq (WP.of_runBlock ⟨b,run,?_⟩)
+  exact WP.ite (decide (Stitch.cut n = 0)) (Proof.Aes.AArch64.Aese.eval_zero nb (by rw [hc]; decide))
+    (fun _ => WP.block_nil rb) (fun h => absurd hc (of_decide_eq_false h))
+
 theorem batches_ok {wn R n : Nat} {Ctx St W SP D O P : Addr} {s : State}
     (forward : Bool) (L : Lay wn Ctx St W) (he : Env wn Ctx St W SP s) (gh : Gh8Ok)
     (rounds : R = 10 ∨ R = 12 ∨ R = 14) (x22 : s.gpr .x22 = BitVec.ofNat 64 R)
     (x23 : s.gpr .x23 = D) (x26 : s.gpr .x26 = BitVec.ofNat 64 n)
     (sd : DataOk wn St W s D n) (od : DataW wn Ctx St W s O n) (mode : BufferLayout D O n)
-    (hn : 128 ≤ n) (p : GhWCall s Ctx (word St 16) (word W 512) P)
+    (hc : Stitch.cut n ≠ 0) (p : GhWCall s Ctx (word St 16) (word W 512) P)
     (pw : s.mem.readW (word s.sp 16) 64 = P) (rp : InRegions (s.rd++s.wr) (word s.sp 16) 8)
     (src : s.mem.readW (word W dataO) 64 = D) (dst : s.mem.readW (word W dstO) 64 = O) :
     WP isa (batches forward) s fun t => ∃ z, BatchMidWith (kRegsT true ++ borrowed) Ctx St W D O R n (outputView s O) z ∧
       Regs [.x23] z t ∧ t.gpr .x23 = D ∧ t.gpr .x26 = BitVec.ofNat 64 n := by
-  let b := s.write .x .x9 (s.gpr .x26 >>> 7)
-  have nb : b.gpr .x9 = BitVec.ofNat 64 (n/128) := by
-    simp only [b,gpr_write,ite_true,Size.bits,BitVec.setWidth_eq,x26,Proof.Gcm.AArch64.Stitch.ushr7 sd.lt]
-  have gb (r : Reg) (hr : r ≠ .x9) : b.gpr r = s.gpr r := by simp [b,gpr_write,hr]
-  have eb := he.keep (fun r hr => gb _ (by simp only [List.mem_cons,List.not_mem_nil,or_false] at hr; rcases hr with rfl|rfl|rfl <;> decide))
-    (s' := b) rfl rfl rfl
-  unfold batches Impl.AesGcm.AArch64.Stitch.stitched
-  rw [WP.seq_iff]; refine WP.of_runBlock ⟨b,by arun [b],?_⟩
-  refine WP.ite (decide (n/128 = 0)) (Proof.Aes.AArch64.Aese.eval_zero nb (by have := sd.lt; omega))
-    (fun h => False.elim (by have := of_decide_eq_true h; omega)) (fun _ => ?_)
-  rw [List.nil_append]
-  refine WP.seq ((Stitch.pwTbl_ok (k := 16) (by decide) eb pw rp p.reads p.repr).mono ?_)
-  intro u ⟨tok,fr,gr,sp,rd,wr⟩
+  obtain ⟨b,run,nb,rb⟩ := Stitch.cut_run x26 sd.lt
+  have gb (r : Reg) (hr : r ≠ .x9) : b.gpr r = s.gpr r := rb.others r (by simpa using hr)
+  have eb := he.of_regs rb
+  have hn := (Stitch.cut_of_ne hc).2
+  unfold batches Impl.AesGcm.AArch64.Stitch.stitchedCut
+  refine WP.seq (WP.of_runBlock ⟨b,run,?_⟩)
+  refine WP.ite (decide (Stitch.cut n = 0)) (Proof.Aes.AArch64.Aese.eval_zero nb (Nat.lt_of_le_of_lt (Stitch.cut_le n) sd.lt))
+    (fun h => False.elim (hc (of_decide_eq_true h))) (fun _ => ?_)
+  have rpb : InRegions (b.rd++b.wr) (word b.sp 16) 8 := by rw [rb.rd,rb.wr,rb.sp]; exact rp
+  refine WP.seq ((Stitch.pwTbl_ok (k := 16) (by decide) eb (by rw [rb.mem,rb.sp]; exact pw) rpb
+    (by rw [rb.rd,rb.wr]; exact p.reads) (rb.mem ▸ p.repr)).mono ?_)
+  intro u ⟨tok,fr,gr,sp',rd',wr'⟩
+  have sp := sp'.trans rb.sp
+  have rd := rd'.trans rb.rd
+  have wr := wr'.trans rb.wr
+  rw [rb.mem] at fr tok
   have g (r : Reg) (h5 : r ≠ .x5) (h9 : r ≠ .x9) : u.gpr r = s.gpr r := (gr r h5).trans (gb r h9)
   have eu := he.keep (fun r hr => g _ (by simp only [List.mem_cons,List.not_mem_nil,or_false] at hr; rcases hr with rfl|rfl|rfl <;> decide)
     (by simp only [List.mem_cons,List.not_mem_nil,or_false] at hr; rcases hr with rfl|rfl|rfl <;> decide)) sp rd wr

@@ -46,20 +46,25 @@ structure Prefix (wn R n p : Nat) (Ctx St W SP D O : Addr) (x : List Byte) (iv :
   wr : t.wr = s.wr
 
 theorem prefix_ok {wn R n : Nat} {Ctx St W SP D O P : Addr} {s : State} {iv : Block} {x : List Byte}
-    (fused forward : Bool) (L : Lay wn Ctx St W) (e : Env wn Ctx St W SP s) (gh : Gh8Ok)
+    (forward : Bool) (L : Lay wn Ctx St W) (e : Env wn Ctx St W SP s) (gh : Gh8Ok)
     (r : R = 10 ∨ R = 12 ∨ R = 14) (x22 : s.gpr .x22 = BitVec.ofNat 64 R)
     (x23 : s.gpr .x23 = D) (x26 : s.gpr .x26 = BitVec.ofNat 64 n)
     (sd : DataOk wn St W s D n) (od : DataW wn Ctx St W s O n) (mode : BufferLayout D O n)
-    (hn : fused = true → 128 ≤ n) (p : GhWCall s Ctx (word St 16) (word W 512) P)
+    (p : GhWCall s Ctx (word St 16) (word W 512) P)
     (pw : s.mem.readW (word s.sp 16) 64 = P) (rp : InRegions (s.rd++s.wr) (word s.sp 16) 8)
     (src : s.mem.readW (word W dataO) 64 = D) (dst : s.mem.readW (word W dstO) 64 = O)
     (cb : blockAt s.mem (word St 48) = iv) (y : blockAt s.mem (word St 16) = ghash (ctxH s.mem Ctx) (blocks x))
     (xm : x.length % 16 = 0) :
-    WP isa (if fused then batches forward else .block []) s (Prefix wn R n (done fused n) Ctx St W SP D O x iv s) := by
-  cases fused
-  · refine WP.block_nil ⟨e,rfl,x23,x26,rfl,rfl,Proof.Gcm.ctr_zero _ _ _ _ cb,?_,Frame.refl _ _,rfl,rfl⟩
-    simpa [done,bytesAt] using y
-  · refine (batches_ok forward L e gh r x22 x23 x26 sd od mode (hn rfl) p pw rp src dst).mono ?_
+    WP isa (batches forward) s (Prefix wn R n (done n) Ctx St W SP D O x iv s) := by
+  by_cases hc : Stitch.cut n = 0
+  · refine (batches_skip forward x26 sd.lt hc).mono fun t k => ?_
+    rw [show done n = 0 from hc]
+    refine ⟨e.of_regs k,k.others _ (by decide),(k.others _ (by decide)).trans x23,(k.others _ (by decide)).trans x26,
+      k.others _ (by decide),rfl,Proof.Gcm.ctr_zero _ _ _ _ (k.mem ▸ cb),?_,k.mem ▸ Frame.refl _ _,k.rd,k.wr⟩
+    rw [k.mem]
+    simpa [bytesAt] using y
+  · refine (batches_ok forward L e gh r x22 x23 x26 sd od mode hc p pw rp src dst).mono ?_
+    have hcut := (Stitch.cut_of_ne hc).1
     intro t ⟨z,h,reg,td,tn⟩
     have hd := h.data
     have hc := h.ctr
@@ -67,7 +72,7 @@ theorem prefix_ok {wn R n : Nat} {Ctx St W SP D O P : Addr} {s : State} {iv : Bl
     change blockAt z.mem (word St 48) = Nat.repeat _ _ (blockAt s.mem (word St 48)) at hc
     obtain ⟨bytes,ctr⟩ := Proof.Gcm.ctr_wholeTo (ks := St+64) (ciph := ciphOf s.mem Ctx R) (icb := iv)
       (Proof.Gcm.ctr_zero _ _ _ _ cb) (by decide) hd hc
-    have eq : 16*(8*(n/128)) = pre n := by unfold pre; omega
+    have eq : 16*(8*(n/128)) = done n := by rw [done,hcut,pre]; omega
     rw [eq] at bytes ctr
     rw [Nat.zero_add] at ctr
     have gr (i : Reg) (hi : i ∈ [Reg.x19,.x20,.x21,.x22,.x28]) : t.gpr i = s.gpr i := by
@@ -77,11 +82,10 @@ theorem prefix_ok {wn R n : Nat} {Ctx St W SP D O P : Addr} {s : State} {iv : Bl
     have wr := reg.wr.trans h.wr
     have en := e.keep (fun i hi => gr i (by simp only [List.mem_cons,List.not_mem_nil,or_false] at hi; rcases hi with rfl|rfl|rfl <;> decide))
       (reg.sp.trans h.sp) rd wr
-    refine ⟨en,gr _ (by decide),td,tn,gr _ (by decide),reg.mem ▸ bytes,reg.mem ▸ ctr,?_,reg.mem ▸ h.frame,rd,wr⟩
+    refine ⟨en,gr _ (by decide),td,tn,gr _ (by decide),reg.mem ▸ bytes,reg.mem ▸ ctr,?_,(by rw [reg.mem,done,hcut]; exact h.frame),rd,wr⟩
     have hz := h.y
     change blockAt z.mem (word St 16) = Spec.Gcm.ghashFrom (ctxH s.mem Ctx) (blockAt s.mem (word St 16)) _ at hz
     rw [reg.mem,hz,y,Proof.Gcm.blocksAt_eq,eq,Spec.Gcm.ghash,Spec.Gcm.ghash,Proof.Gcm.blocks_append xm,Proof.Gcm.ghashFrom_append]
-    rfl
 
 theorem prefixApart {St W O : Addr} {p wn : Nat} {r : Region} (hs : r.Disjoint ⟨St,80⟩)
     (hw : r.Disjoint (workR wn W)) (ho : r.Disjoint ⟨O,p⟩) (lim : 768 ≤ wn) :
@@ -239,8 +243,8 @@ structure Ready (wn R n : Nat) (Ctx W D O P : Addr) (aad nonce : List Byte) (s :
   y : blockAt s.mem (word (word W 16) 16) = ghash (ctxH s.mem Ctx) (blocks (paddedAad aad))
   key : Fast.KeyAt (ctxH s.mem Ctx) s.mem W
 
-abbrev encPart (c : Callees) (fused forward : Bool) : Prog isa :=
-  .seq (if fused then batches forward else .block []) (.seq (.block (remainder fused)) (Impl.AesGcm.AArch64.Contiguous.Tail.finalAligned c))
+abbrev encPart (c : Callees) (forward : Bool) : Prog isa :=
+  .seq (batches forward) (.seq (.block remainder) (Impl.AesGcm.AArch64.Contiguous.Tail.finalAligned c))
 
 structure Text (wn R n p : Nat) (Ctx W D O : Addr) (aad nonce : List Byte) (s t : State) : Prop where
   env : Env wn Ctx (word W 16) W s.sp t
@@ -254,22 +258,22 @@ structure Text (wn R n p : Nat) (Ctx W D O : Addr) (aad nonce : List Byte) (s t 
   wr : t.wr = s.wr
 
 abbrev recordPrefix {wn R n : Nat} {Ctx W D O P : Addr} {s : State} {aad nonce : List Byte}
-    (_ : Ready wn R n Ctx W D O P aad nonce s) (fused : Bool) (u : State) : Prop :=
-  Prefix wn R n (done fused n) Ctx (word W 16) W s.sp D O (paddedAad aad) (inc32 (j0 (ctxH s.mem Ctx) nonce)) s u
+    (_ : Ready wn R n Ctx W D O P aad nonce s) (u : State) : Prop :=
+  Prefix wn R n (done n) Ctx (word W 16) W s.sp D O (paddedAad aad) (inc32 (j0 (ctxH s.mem Ctx) nonce)) s u
 
 theorem recordPrefix_ok {wn R n : Nat} {Ctx W D O P : Addr} {s : State} {aad nonce : List Byte}
-    (v : GcmImpl) (fused : Bool) (gh : Gh8Ok) (L : Lay wn Ctx (word W 16) W)
-    (q : Ready wn R n Ctx W D O P aad nonce s) (hn : fused = true → 128 ≤ n) :
-    WP isa (if fused then batches (!v.stitch) else .block []) s (recordPrefix q fused) :=
-  prefix_ok fused (!v.stitch) L q.env gh q.rates q.x22 q.x23 q.x26 q.src q.dst q.mode hn q.powers q.pw q.pRead q.sourceSlot
+    (v : GcmImpl) (gh : Gh8Ok) (L : Lay wn Ctx (word W 16) W)
+    (q : Ready wn R n Ctx W D O P aad nonce s) :
+    WP isa (batches (!v.stitch)) s (recordPrefix q) :=
+  prefix_ok (!v.stitch) L q.env gh q.rates q.x22 q.x23 q.x26 q.src q.dst q.mode q.powers q.pw q.pRead q.sourceSlot
     q.dstSlot q.cb q.y (by simpa only [paddedAad,List.length_append,Proof.Gcm.length_zeros] using Proof.Gcm.length_pad_mod aad.length)
 
 theorem remainingText_ok {wn R n : Nat} {Ctx W D O P : Addr} {s u : State} {aad nonce : List Byte}
-    (v : GcmImpl) (fused : Bool) (L : Lay wn Ctx (word W 16) W)
-    (q : Ready wn R n Ctx W D O P aad nonce s) (h : Prefix wn R n (done fused n) Ctx (word W 16) W s.sp D O (paddedAad aad)
+    (v : GcmImpl) (L : Lay wn Ctx (word W 16) W)
+    (q : Ready wn R n Ctx W D O P aad nonce s) (h : Prefix wn R n (done n) Ctx (word W 16) W s.sp D O (paddedAad aad)
       (inc32 (j0 (ctxH s.mem Ctx) nonce)) s u) (hv : v.ctr.scratch ≤ wn-512) :
-    WP isa (.seq (.block (remainder fused)) (Impl.AesGcm.AArch64.Contiguous.Tail.finalAligned v.callees)) u (Text wn R n (done fused n) Ctx W D O aad nonce s) := by
-  have hp := done_le fused n
+    WP isa (.seq (.block remainder) (Impl.AesGcm.AArch64.Contiguous.Tail.finalAligned v.callees)) u (Text wn R n (done n) Ctx W D O aad nonce s) := by
+  have hp := done_le n
   have lim := L.hWn
   have fu := prefix_writes hp lim.1 h.frame
   have cp := ciph_frame fu (writes_ctx L q.dst) q.rates
@@ -281,8 +285,8 @@ theorem remainingText_ok {wn R n : Nat} {Ctx W D O P : Addr} {s u : State} {aad 
   have nr : (u.gpr .x22).toNat = R := by
     rw [r22,toNat_ofNat_of_lt (by rcases q.rates with e|e|e <;> rw [e] <;> decide)]
   have ctr : Proof.Gcm.Ctr u.mem (word (word W 16) 48) (word (word W 16) 64) (ciphOf u.mem Ctx R)
-      (inc32 (j0 (ctxH s.mem Ctx) nonce)) (done fused n) := by rw [cp]; exact h.ctr
-  refine (encrypt_remainder v fused L h.env h.x23 h.x26 rr nr (q.src.of_eq h.rd h.wr) (q.dst.of_eq h.rd h.wr)
+      (inc32 (j0 (ctxH s.mem Ctx) nonce)) (done n) := by rw [cp]; exact h.ctr
+  refine (encrypt_remainder v L h.env h.x23 h.x26 rr nr (q.src.of_eq h.rd h.wr) (q.dst.of_eq h.rd h.wr)
     q.mode val ctr hv).mono ?_
   intro t ⟨r,targs,body,rd,wr⟩
   have z := prefix_join L q.rates q.src q.dst q.mode hp h body
@@ -326,14 +330,14 @@ structure Auth (wn R n j : Nat) (Ctx W D O : Addr) (aad nonce : List Byte) (s t 
   wr : t.wr = s.wr
 
 theorem Text.authInput {wn R n : Nat} {Ctx W D O P : Addr} {s t : State} {aad nonce : List Byte}
-    (fused : Bool) (L : Lay wn Ctx (word W 16) W)
+    (L : Lay wn Ctx (word W 16) W)
     (q : Ready wn R n Ctx W D O P aad nonce s) (ext : External wn n W O P s)
-    (txt : Text wn R n (done fused n) Ctx W D O aad nonce s t) :
+    (txt : Text wn R n (done n) Ctx W D O aad nonce s t) :
     t.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n ∧ blockAt t.mem (word Ctx 240) = ctxH s.mem Ctx ∧
-    (paddedAad aad ++ bytesAt t.mem O (done fused n)).length%16=0 ∧
+    (paddedAad aad ++ bytesAt t.mem O (done n)).length%16=0 ∧
     GhWCall t Ctx (word (word W 16) 16) (word W 512) P ∧ t.mem.readW (word t.sp 16) 64 = P ∧
     InRegions (t.rd++t.wr) (word t.sp 16) 8 := by
-  have hp := done_le fused n
+  have hp := done_le n
   have lim := L.hWn
   have sep := writes_external (St := word W 16) rfl ext.slotWork ext.slotOut lim.1
   have ps : t.mem.readW (word t.sp 16) 64 = P := by
@@ -346,34 +350,34 @@ theorem Text.authInput {wn R n : Nat} {Ctx W D O P : Addr} {s t : State} {aad no
       (writes_external rfl ext.powersWork ext.powersOut lim.1) (show 128 ≤ 2^64 by decide) hi) q.powers.repr
   have len := (txt.frame.readW (r := slotR W lenO) (Region.contains_self _ _) (writes_slot L (by decide) (by decide) q.dst.ok)
     (by decide)).trans q.lenSlot
-  have xm := done_mod fused n
-  have align : (paddedAad aad ++ bytesAt t.mem O (done fused n)).length % 16 = 0 := by
+  have xm := done_mod n
+  have align : (paddedAad aad ++ bytesAt t.mem O (done n)).length % 16 = 0 := by
     simp only [paddedAad,List.length_append,Proof.Gcm.length_zeros,length_bytesAt]
     have := Proof.Gcm.length_pad_mod aad.length; omega
   exact ⟨len,hH,align,call,ps,by rw [txt.env.sp,txt.rd,txt.wr]; exact q.pRead⟩
 
 theorem authenticate_ok {wn R n : Nat} {Ctx W D O P : Addr} {s t : State} {aad nonce : List Byte}
-    (v : GcmImpl) (g : GhashWithImpl) (fused : Bool) (L : Lay wn Ctx (word W 16) W)
+    (v : GcmImpl) (g : GhashWithImpl) (L : Lay wn Ctx (word W 16) W)
     (q : Ready wn R n Ctx W D O P aad nonce s) (ext : External wn n W O P s)
-    (txt : Text wn R n (done fused n) Ctx W D O aad nonce s t) :
-    let p := done fused n
-    WP isa (.seq (.block (authRemainder fused)) (authBlocks v.callees g.fn)) t
+    (txt : Text wn R n (done n) Ctx W D O aad nonce s t) :
+    let p := done n
+    WP isa (.seq (.block authRemainder) (authBlocks v.callees g.fn)) t
       (Auth wn R n (p+16*((n-p)/16)) Ctx W D O aad nonce s) := by
-  have hp := done_le fused n
+  have hp := done_le n
   have lim := L.hWn
-  have xm := done_mod fused n
-  obtain ⟨len,hH,align,call,ps,pr⟩ := txt.authInput fused L q ext
-  let j := 16*((n-done fused n)/16)
-  refine (authCall v g fused L txt.env (q.dst.ok.of_eq txt.rd txt.wr) txt.x27 len hH align call ps pr).mono ?_
+  have xm := done_mod n
+  obtain ⟨len,hH,align,call,ps,pr⟩ := txt.authInput L q ext
+  let j := 16*((n-done n)/16)
+  refine (authCall v g L txt.env (q.dst.ok.of_eq txt.rd txt.wr) txt.x27 len hH align call ps pr).mono ?_
   intro u ⟨a,ra,a26,ha,hlt,rd,wr⟩
   have od := q.dst.ok.of_eq (rd.trans txt.rd) (wr.trans txt.wr)
-  have hj : j ≤ n-done fused n := ha.le
+  have hj : j ≤ n-done n := ha.le
   have out : bytesAt u.mem O n = bytesAt t.mem O n :=
     bytesAt_frame ha.frame (data_absFrame L (.inr rfl) od) (Nat.le_of_lt od.lt)
   have math := suffixHash L od hp xm (show j%16 = 0 by unfold j; omega) hlt txt.y ha
-  have off : word (word O (done fused n)) j = word O (done fused n+j) := by
+  have off : word (word O (done n)) j = word O (done n+j) := by
     unfold word; rw [Offset.add_add]
-  have lenEq : n-done fused n-j = n-(done fused n+j) := by omega
+  have lenEq : n-done n-j = n-(done n+j) := by omega
   refine ⟨ha.env,(ha.kept _ (by decide)).trans ((ra.others _ (by decide)).trans txt.x22),ha.x23.trans off,
     ha.x24.trans (congrArg _ lenEq),(ha.kept _ (by decide)).trans a26,
     (ha.kept _ (by decide)).trans ((ra.others _ (by decide)).trans txt.x28),by omega,by omega,
@@ -483,7 +487,7 @@ theorem prefix_finish_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s t o : State} 
     (mk : MulKey) (L : Lay wn Ctx (word W 16) W) (q : Ready wn R n Ctx W D O P aad nonce s)
     (h : Prefix wn R n n Ctx (word W 16) W s.sp D O (paddedAad aad)
       (Spec.Gcm.inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx) nonce)) s t)
-    (hn : 0 < n) (hm : n%16 = 0)
+    (hm : n%16 = 0)
     (ha : aad.length < 2^64) (sv : SavedAt s.mem W o) (sp : s.sp = o.sp)
     (tag : Covers [⟨Tg,16⟩] s.wr) (x28 : s.gpr .x28 = Tg)
     (tw : (⟨Tg,16⟩ : Region).Disjoint (workR wn W)) (ot : (⟨O,n⟩ : Region).Disjoint ⟨Tg,16⟩) :
@@ -496,14 +500,12 @@ theorem prefix_finish_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s t o : State} 
   intro key
   refine (Fast.reloadAuth_ok h.env key).mono ?_
   intro u ⟨env, hk, hy, regs⟩
-  have ne : bytesAt t.mem O n ≠ [] := by
-    intro e; have len := congrArg List.length e
-    simp only [length_bytesAt, List.length_nil] at len
-    omega
   have pad : Spec.Gcm.padLen (paddedAad aad ++ bytesAt t.mem O n).length = 0 := by
     simp only [paddedAad, List.length_append, Proof.Gcm.length_zeros, length_bytesAt, Spec.Gcm.padLen]
     omega
   have padded : Proof.Gcm.padded aad (bytesAt t.mem O n) = paddedAad aad ++ bytesAt t.mem O n := by
+    by_cases ne : bytesAt t.mem O n = []
+    · rw [ne]; simp [Proof.Gcm.padded, Spec.Gcm.ghashInput, paddedAad]
     rw [Proof.Gcm.padded, Proof.Gcm.ghashInput_of_ne ne]
     change (_ ++ Spec.Gcm.zeros (Spec.Gcm.padLen (paddedAad aad ++ bytesAt t.mem O n).length)) = _
     rw [pad]; simp [Spec.Gcm.zeros]
@@ -513,60 +515,53 @@ theorem prefix_finish_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s t o : State} 
 
 abbrev tagReturn : Prog isa := .seq (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Contiguous.Tag.finish) (.block restore)
 
-abbrev afterFront (c : Callees) (gh : Fn) (fused forward : Bool) : Prog isa :=
-  .seq (if fused then batches forward else .block []) (.seq (finishPayload c gh fused) tagReturn)
+abbrev afterFront (c : Callees) (gh : Fn) (forward : Bool) : Prog isa :=
+  .seq (batches forward) (.seq (finishPayload c gh) tagReturn)
 
-/-- Shifting out the high bits tests divisibility by the stitched group's 128 bytes. -/
+/-- Whether the loop took every byte. -/
 theorem groupTest_ok {wn R n : Nat} {Ctx W D O P : Addr} {s u : State} {aad nonce : List Byte}
-    {q : Ready wn R n Ctx W D O P aad nonce s} {fused : Bool} (h : recordPrefix q fused u) :
-    WP isa (.block [.lsl .x .x9 .x26 57]) u fun t => recordPrefix q fused t ∧
-      AArch64.eval (.zero .x .x9) t = some (decide (n%128=0)) := by
-  obtain ⟨t, run, k, r⟩ : ∃ t, runBlock isa [.lsl .x .x9 .x26 57] u = some t ∧
-      t.gpr .x9 = BitVec.ofNat 64 n <<< 57 ∧ Regs [.x9] u t := by
+    {q : Ready wn R n Ctx W D O P aad nonce s} (h : recordPrefix q u) :
+    WP isa (.block (Impl.AesGcm.AArch64.Stitch.cut ++ [.sub .x .x9 .x26 .x9])) u fun t => recordPrefix q t ∧
+      AArch64.eval (.zero .x .x9) t = some (decide (n-done n=0)) := by
+  obtain ⟨a,ra,av,rr⟩ := Stitch.cut_run h.x26 q.src.lt
+  obtain ⟨t, run, k, r'⟩ : ∃ t, runBlock isa [.sub .x .x9 .x26 .x9] a = some t ∧
+      t.gpr .x9 = BitVec.ofNat 64 (n-done n) ∧ Regs [.x9] a t := by
     refine ⟨_, by arun [], ?_⟩
-    exact ⟨by simp [AArch64.RegUpd.gpr_write,h.x26], ⟨by others_tac,rfl,rfl,rfl,rfl⟩⟩
-  refine WP.of_runBlock ⟨t,run,⟨h.env.of_regs r, (r.others _ (by decide)).trans h.x22,
+    exact ⟨by simp [AArch64.RegUpd.gpr_write,rr.others .x26 (by decide),h.x26,av,Offset.ofNat_sub_ofNat (done_le n)],
+      ⟨by others_tac,rfl,rfl,rfl,rfl⟩⟩
+  have r := rr.trans r'
+  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨a,ra,WP.of_runBlock
+    ⟨t,run,⟨h.env.of_regs r, (r.others _ (by decide)).trans h.x22,
     (r.others _ (by decide)).trans h.x23,(r.others _ (by decide)).trans h.x26,(r.others _ (by decide)).trans h.x28,
-    r.mem ▸ h.bytes,r.mem ▸ h.ctr,r.mem ▸ h.auth,r.mem ▸ h.frame,r.rd.trans h.rd,r.wr.trans h.wr⟩,?_⟩
-  have zero : (BitVec.ofNat 64 n <<< 57 = 0#64) ↔ n%128=0 := by
-    rw [← BitVec.toNat_inj]
-    simp only [BitVec.toNat_shiftLeft,BitVec.toNat_ofNat,Nat.shiftLeft_eq]
-    omega
-  simp only [AArch64.eval, State.read, k, BitVec.setWidth_eq, Option.some.injEq]
-  change (_ == 0#64) = _
-  by_cases e : n%128=0
-  · rw [zero.mpr e]; simp [e]
-  · rw [beq_eq_false_iff_ne.mpr (fun eq => e (zero.mp eq))]; simp [e]
+    r.mem ▸ h.bytes,r.mem ▸ h.ctr,r.mem ▸ h.auth,r.mem ▸ h.frame,r.rd.trans h.rd,r.wr.trans h.wr⟩,
+    eval_zero k (Nat.lt_of_le_of_lt (Nat.sub_le _ _) q.src.lt)⟩⟩)
 
 theorem afterFront_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s o : State} {aad nonce : List Byte}
-    (v : GcmImpl) (g : GhashWithImpl) (fused : Bool) (gh : Gh8Ok) (mk : MulKey) (L : Lay wn Ctx (word W 16) W)
-    (q : Ready wn R n Ctx W D O P aad nonce s) (ext : External wn n W O P s) (hn : fused = true → 128 ≤ n)
+    (v : GcmImpl) (g : GhashWithImpl) (gh : Gh8Ok) (mk : MulKey) (L : Lay wn Ctx (word W 16) W)
+    (q : Ready wn R n Ctx W D O P aad nonce s) (ext : External wn n W O P s)
     (ha : aad.length < 2^64) (hv : v.ctr.scratch ≤ wn-512) (sv : SavedAt s.mem W o) (sp : s.sp = o.sp)
     (tag : Covers [⟨Tg,16⟩] s.wr) (x28 : s.gpr .x28 = Tg)
     (tw : (⟨Tg,16⟩ : Region).Disjoint (workR wn W)) (ot : (⟨O,n⟩ : Region).Disjoint ⟨Tg,16⟩) :
-    WP isa (afterFront v.callees g.fn fused (!v.stitch)) s fun z => GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
+    WP isa (afterFront v.callees g.fn (!v.stitch)) s fun z => GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
       Spec.Gcm.encryptWith (ciphOf s.mem Ctx R) (ctxH s.mem Ctx) 16 nonce (bytesAt s.mem D n) aad =
         (bytesAt z.mem O n,bytesAt z.mem Tg 16) := by
-  refine WP.seq ((recordPrefix_ok v fused gh L q hn).mono ?_)
+  refine WP.seq ((recordPrefix_ok v gh L q).mono ?_)
   intro u h
-  have normal {t : State} (f : recordPrefix q fused t) :
-      WP isa (.seq (remaining v.callees g.fn fused) tagReturn) t fun z => GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
+  have normal {t : State} (f : recordPrefix q t) :
+      WP isa (.seq (remaining v.callees g.fn) tagReturn) t fun z => GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
         Spec.Gcm.encryptWith (ciphOf s.mem Ctx R) (ctxH s.mem Ctx) 16 nonce (bytesAt s.mem D n) aad =
           (bytesAt z.mem O n,bytesAt z.mem Tg 16) := by
-    have tail := (remainingText_ok v fused L q f hv).mono fun _ txt =>
-      WP.seq ((authenticate_ok v g fused L q ext txt).mono fun _ auth => finalPart_ok mk L q auth ha sv sp tag x28 tw ot)
+    have tail := (remainingText_ok v L q f hv).mono fun _ txt =>
+      WP.seq ((authenticate_ok v g L q ext txt).mono fun _ auth => finalPart_ok mk L q auth ha sv sp tag x28 tw ot)
     simpa only [remaining, tagReturn, finalPart, finishProgram, WP.seq_iff (M := isa)] using tail
-  cases fused
-  · exact normal h
-  · change WP isa (.seq (.seq (.block [.lsl .x .x9 .x26 57]) (.ite _ _ _)) _) u _
-    rw [WP.seq_iff, WP.seq_iff]
-    refine (groupTest_ok h).mono ?_
-    intro t ⟨f,condition⟩
-    refine WP.ite _ condition (fun ok => ?_) (fun _ => (WP.seq_iff (M := isa)).mp (normal f))
-    have aligned : n%128 = 0 := of_decide_eq_true ok
-    have full : done true n = n := by change 128*(n/128)=n; omega
-    rw [recordPrefix] at f
-    rw [full] at f
-    exact (WP.seq_iff (M := isa)).mp (prefix_finish_ok mk L q f (by have := hn rfl; omega) (by omega) ha sv sp tag x28 tw ot)
+  change WP isa (.seq (.seq (.block _) (.ite _ _ _)) _) u _
+  rw [WP.seq_iff, WP.seq_iff]
+  refine (groupTest_ok h).mono ?_
+  intro t ⟨f,condition⟩
+  refine WP.ite _ condition (fun ok => ?_) (fun _ => (WP.seq_iff (M := isa)).mp (normal f))
+  have full : done n = n := Nat.le_antisymm (done_le n) (Nat.sub_eq_zero_iff_le.mp (of_decide_eq_true ok))
+  rw [recordPrefix] at f
+  rw [full] at f
+  exact (WP.seq_iff (M := isa)).mp (prefix_finish_ok mk L q f (full ▸ done_mod n) ha sv sp tag x28 tw ot)
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Prepared

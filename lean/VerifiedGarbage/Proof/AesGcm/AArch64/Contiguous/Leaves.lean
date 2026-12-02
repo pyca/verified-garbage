@@ -37,8 +37,8 @@ structure BackendFacts (v : GcmImpl) (g : GhashWithImpl) : Prop where
     (Impl.AesGcm.AArch64.Contiguous.Standalone.clear v.calls) [] = true
   fallbackVectors : (withStackArgScratch (v.calls.pwWn+32) 2
     (Impl.AesGcm.AArch64.Contiguous.Standalone.bodyWith v.calls false)).allInstrs keepsV = true
-  prepared (f : Bool) : scrubSide (preparedFrame v.calls g.fn f) (v.calls.pwWn+32) 0 (preparedClear f (!v.calls.stitch)) [] = true
-  vectors (f : Bool) : (withStackArgScratch (v.calls.pwWn+32) 3 (preparedBody v.callees g.fn f false)).allInstrs keepsV = true
+  prepared : scrubSide (preparedFrame v.calls g.fn) (v.calls.pwWn+32) 0 (preparedClear (!v.calls.stitch)) [] = true
+  vectors : (withStackArgScratch (v.calls.pwWn+32) 3 (preparedBody v.callees g.fn false)).allInstrs keepsV = true
   hash16 : DirectGather.Hash16WithOk
   hash : DirectGather.HashEightWithOk
   stitch : VG.Proof.Gcm.AArch64.Stitch.Gh8Ok
@@ -56,7 +56,6 @@ open VG.Impl.AesGcm.AArch64.Contiguous
 open VG.Impl.AesGcm.AArch64.Fn (own)
 
 def standard (s : State) : Prop := (s.gpr .x3).toNat=12 ∧ (s.gpr .x5).toNat≤16
-def prepared (fused : Bool) (s : State) : Prop := standard s ∧ (fused=true → 128 ≤ (stackArg s 0).toNat)
 def bounded (s : State) : Prop := standard s ∧ (stackArg s 0).toNat ≤ 224
 def short (s : State) : Prop := standard s ∧ (stackArg s 0).toNat ≤ 96
 
@@ -73,18 +72,18 @@ theorem shortLeaf (hash : DirectGather.HashEightWithOk) (sat : ∃ s, (leafContr
   exact Short.frame_rel hash pa.1 pb.1 pa.2.1 pb.2.1 pa.2.2.1.1 pb.2.2.1.1 pa.2.2.1.2 pb.2.2.1.2
     pa.2.2.2 pb.2.2.2 pub.1
 
-theorem preparedLeaf {v : GcmImpl} {g : GhashWithImpl} (facts : BackendFacts v g) (f : Bool) (sat : ∃ s, (leafContract (prepared f)).pre s) :
-    VerifiedScrubbed target (scrubAll (v.calls.pwWn+32) 0 (preparedClear f (!v.calls.stitch)) (preparedFrame v.calls g.fn f))
-      (leafContract (prepared f)) 0 := by
+theorem preparedLeaf {v : GcmImpl} {g : GhashWithImpl} (facts : BackendFacts v g) (sat : ∃ s, (leafContract standard).pre s) :
+    VerifiedScrubbed target (scrubAll (v.calls.pwWn+32) 0 (preparedClear (!v.calls.stitch)) (preparedFrame v.calls g.fn))
+      (leafContract standard) 0 := by
   have sz := facts.sizes
   have hv := facts.scratch
-  have side := facts.prepared f
+  have side := facts.prepared
   apply scrubLeaf (by omega) side
-  refine ⟨fun _ h => Prepared.frame_ok v g f facts.stitch facts.mul facts.preparedKey h.1 h.2.1 h.2.2.1.1 h.2.2.1.2 h.2.2.2
-    sz.1 sz.2.1 sz.2.2 hv (facts.vectors f),ct_of ?_,sat⟩
+  refine ⟨fun _ h => Prepared.frame_ok v g facts.stitch facts.mul facts.preparedKey h.1 h.2.1 h.2.2.1 h.2.2.2
+    sz.1 sz.2.1 sz.2.2 hv facts.vectors,ct_of ?_,sat⟩
   intro a b pa pb pub
-  exact Prepared.frame_rel v g f facts.stitch facts.mul facts.preparedKey pa.1 pb.1 pa.2.1 pb.2.1 pa.2.2.1.1 pb.2.2.1.1
-    pa.2.2.1.2 pb.2.2.1.2 pa.2.2.2 sz.1 sz.2.1 sz.2.2 hv pub.1
+  exact Prepared.frame_rel v g facts.stitch facts.mul facts.preparedKey pa.1 pb.1 pa.2.1 pb.2.1 pa.2.2.1 pb.2.2.1
+    pa.2.2.2 pb.2.2.2 sz.1 sz.2.1 sz.2.2 hv pub.1
 
 end VG.Proof.AesGcm.AArch64.Contiguous
 

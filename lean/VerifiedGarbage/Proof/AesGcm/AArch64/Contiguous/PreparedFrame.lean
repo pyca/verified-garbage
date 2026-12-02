@@ -129,10 +129,10 @@ theorem fromFront {wn : Nat} {W : Addr} {o a t : State} (c : Inner wn W o) (e : 
     · simp only [List.mem_singleton] at h; subst r
       exact Offset.disjoint W (.inl (by decide)) (by decide) (by decide)
 
-theorem body_ok {wn : Nat} {W : Addr} {o : State} (v : GcmImpl) (g : GhashWithImpl) (fused : Bool)
+theorem body_ok {wn : Nat} {W : Addr} {o : State} (v : GcmImpl) (g : GhashWithImpl)
     (gh : Gh8Ok) (mk : MulKey) (preparedKey : FirstPower) (c : Inner wn W o) (hv : v.ctr.scratch ≤ wn-512)
-    (hn : (o.gpr .x3).toNat = 12) (ha : (o.gpr .x5).toNat ≤ 16) (hb : fused = true → 128 ≤ nBytes o) :
-    WP isa (preparedBody v.callees g.fn fused (!v.calls.stitch)) o fun z => GprAbi o z ∧ result o z := by
+    (hn : (o.gpr .x3).toNat = 12) (ha : (o.gpr .x5).toNat ≤ 16) :
+    WP isa (preparedBody v.callees g.fn (!v.calls.stitch)) o fun z => GprAbi o z ∧ result o z := by
   refine WP.seq ((entry_ok c.hw c.args c.argsWork c.perm).mono ?_)
   intro a e
   refine WP.seq ((frontReady c e mk preparedKey ha).mono ?_)
@@ -142,7 +142,7 @@ theorem body_ok {wn : Nat} {W : Addr} {o : State} (v : GcmImpl) (g : GhashWithIm
   have wr := f.wr.trans e.wr
   have sp := f.env.sp
   have aLen : (Aad o).length < 2^64 := by rw [Aad,length_bytesAt]; exact (o.gpr .x5).isLt
-  have verified := (afterFront_ok v g fused gh mk c.lay q ext hb aLen hv saved sp (by rw [wr]; exact c.tag)
+  have verified := (afterFront_ok v g gh mk c.lay q ext aLen hv saved sp (by rw [wr]; exact c.tag)
     (f.x28.trans e.x28) c.tagWork c.dstTag).mono (Q' := fun z => GprAbi o z ∧ result o z) (by
       intro z ⟨abi,_,enc⟩
       have key := ciph_frame fr (fun r hr => by simp only [List.mem_singleton] at hr; subst r; exact c.lay.cw') c.nr
@@ -275,25 +275,23 @@ theorem entryResult {o s z : State} {wn : Nat} (e : RecordEntry o s wn) (c : Cal
     bytes (srcR o) (by simp [externalRegions]) (Nat.le_of_lt (stackArg o 0).isLt)] at post
   exact post
 
-theorem frame_ok {o : State} (v : GcmImpl) (g : GhashWithImpl) (fused : Bool) (gh : Gh8Ok) (mk : MulKey) (preparedKey : FirstPower)
+theorem frame_ok {o : State} (v : GcmImpl) (g : GhashWithImpl) (gh : Gh8Ok) (mk : MulKey) (preparedKey : FirstPower)
     (c : Caller o) (p : Powers o) (iv : (o.gpr .x3).toNat = 12) (ha : (o.gpr .x5).toNat ≤ 16)
-    (hn : fused = true → 128 ≤ nBytes o) (lo : 768 ≤ v.calls.pwWn) (hi : v.calls.pwWn ≤ 2560)
+    (lo : 768 ≤ v.calls.pwWn) (hi : v.calls.pwWn ≤ 2560)
     (align : v.calls.pwWn % 16 = 0) (hv : v.ctr.scratch ≤ v.calls.pwWn-512)
     (keep : (Impl.StackScratch.AArch64.withStackArgScratch (v.calls.pwWn+32) 3
-      (preparedBody v.callees g.fn fused false)).allInstrs keepsV = true) :
-    WP isa (preparedFrame v.calls g.fn fused) o fun t => abiPreserved o t ∧ result o t := by
-  suffices raw : WP isa (preparedFrame v.calls g.fn fused) o (fun t => GprAbi o t ∧ result o t) by
+      (preparedBody v.callees g.fn false)).allInstrs keepsV = true) :
+    WP isa (preparedFrame v.calls g.fn) o fun t => abiPreserved o t ∧ result o t := by
+  suffices raw : WP isa (preparedFrame v.calls g.fn) o (fun t => GprAbi o t ∧ result o t) by
     obtain ⟨tr,t,ex,⟨hg,hs⟩,post⟩ := raw
-    exact ⟨tr,t,ex,⟨hg,hs,preparedVectors v.calls g.fn fused keep ex⟩,post⟩
+    exact ⟨tr,t,ex,⟨hg,hs,preparedVectors v.calls g.fn keep ex⟩,post⟩
   obtain ⟨run,e⟩ := pushed c hi align
   have en := inner c p e lo iv
   apply WP.alloc ⟨by omega,by omega,by omega⟩ (by have := c.room; omega)
   refine WP.seq ⟨_,_,Exec.block run,?_⟩
   have nr := e.regs .x3 (by decide) (by decide)
   have al := e.regs .x5 (by decide) (by decide)
-  have len := e.args 0 (by decide)
-  refine (body_ok v g fused gh mk preparedKey en hv (by rw [nr]; exact iv) (by rw [al]; exact ha)
-    (by intro h; change 128 ≤ (stackArg _ 0).toNat; rw [show stackArg _ 0 = stackArg o 0 from len]; exact hn h)).mono ?_
+  refine (body_ok v g gh mk preparedKey en hv (by rw [nr]; exact iv) (by rw [al]; exact ha)).mono ?_
   intro z ⟨abi,post⟩ m u fr
   have hold : ∀ r ∈ preserved, r ≠ .x16 ∧ r ≠ .x17 := by decide
   exact ⟨⟨fun r hr => (abi.1 r hr).trans (e.regs r (hold r hr).1 (hold r hr).2),
@@ -326,11 +324,11 @@ theorem entry_rel {wn : Nat} {W : Addr} {a b : State} (ca : Inner wn W a) (cb : 
   intro x y ⟨x9,sx⟩ ⟨y9,sy⟩
   exact rel_taint [.x9] (sx.trans (sp.trans sy.symm)) (by agree_tac [x9,y9]) ⟨_,by taint_decide⟩
 
-theorem body_rel {wn : Nat} {W : Addr} {a b : State} (v : GcmImpl) (g : GhashWithImpl) (fused : Bool)
+theorem body_rel {wn : Nat} {W : Addr} {a b : State} (v : GcmImpl) (g : GhashWithImpl)
     (gh : Gh8Ok) (mk : MulKey) (preparedKey : FirstPower) (ca : Inner wn W a) (cb : Inner wn W b) (hv : v.ctr.scratch ≤ wn-512)
     (aa : (a.gpr .x5).toNat ≤ 16) (ba : (b.gpr .x5).toNat ≤ 16)
-    (hn : fused = true → 128 ≤ nBytes a) (pub : onePub 3 a b) :
-    RelCT isa (Eq2 a b) (preparedBody v.callees g.fn fused (!v.calls.stitch)) TT := by
+    (pub : onePub 3 a b) :
+    RelCT isa (Eq2 a b) (preparedBody v.callees g.fn (!v.calls.stitch)) TT := by
   obtain ⟨q0,q1,q2,_,q4,q5,q6,q7,sp,stk⟩ := pub
   have size := congrArg BitVec.toNat (stk 0 (by decide))
   refine rel_seq (entry_rel ca cb sp) (entry_ok ca.hw ca.args ca.argsWork ca.perm)
@@ -355,15 +353,15 @@ theorem body_rel {wn : Nat} {W : Addr} {a b : State} (v : GcmImpl) (g : GhashWit
   rw [← nr,← n,← q0,← q6,← q7,← pp] at y
   rw [← n,← q7,← pp] at ey
   have x28 := (ft.x28.trans (e.x28.trans (stk 1 (by decide)))).trans (fw.x28.trans f.x28).symm
-  exact record_rel v g fused gh ca.lay x y ex ey (ft.env.sp.trans (sp.trans fw.env.sp.symm)) x28 hn hv
+  exact record_rel v g gh ca.lay x y ex ey (ft.env.sp.trans (sp.trans fw.env.sp.symm)) x28 hv
 
-theorem frame_rel {a b : State} (v : GcmImpl) (g : GhashWithImpl) (fused : Bool)
+theorem frame_rel {a b : State} (v : GcmImpl) (g : GhashWithImpl)
     (gh : Gh8Ok) (mk : MulKey) (preparedKey : FirstPower) (ca : Caller a) (cb : Caller b) (pa : Powers a) (pb : Powers b)
     (ai : (a.gpr .x3).toNat = 12) (bi : (b.gpr .x3).toNat = 12)
     (aa : (a.gpr .x5).toNat ≤ 16) (ba : (b.gpr .x5).toNat ≤ 16)
-    (hn : fused = true → 128 ≤ nBytes a) (lo : 768 ≤ v.calls.pwWn) (hi : v.calls.pwWn ≤ 2560)
+    (lo : 768 ≤ v.calls.pwWn) (hi : v.calls.pwWn ≤ 2560)
     (align : v.calls.pwWn % 16 = 0) (hv : v.ctr.scratch ≤ v.calls.pwWn-512) (pub : onePub 3 a b) :
-    RelCT isa (Eq2 a b) (preparedFrame v.calls g.fn fused) TT := by
+    RelCT isa (Eq2 a b) (preparedFrame v.calls g.fn) TT := by
   let wn := v.calls.pwWn
   let u := setArgsState (wn+32) 3 (allocated (wn+32) a)
   let z := setArgsState (wn+32) 3 (allocated (wn+32) b)
@@ -387,8 +385,7 @@ theorem frame_rel {a b : State} (v : GcmImpl) (g : GhashWithImpl) (fused : Bool)
     exact ⟨by simp only [allocated,sp],rfl,rfl⟩
   · have p := inner ca pa e lo ai
     have p' := inner cb pb f lo bi
-    exact body_rel v g fused gh mk preparedKey p (base ▸ p') hv (by rw [e.regs .x5 (by decide) (by decide)]; exact aa)
-      (by rw [f.regs .x5 (by decide) (by decide)]; exact ba) (fun h => by
-        change 128 ≤ (stackArg u 0).toNat; rw [show stackArg u 0 = stackArg a 0 from e.args 0 (by decide)]; exact hn h) pub'
+    exact body_rel v g gh mk preparedKey p (base ▸ p') hv (by rw [e.regs .x5 (by decide) (by decide)]; exact aa)
+      (by rw [f.regs .x5 (by decide) (by decide)]; exact ba) pub'
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Prepared
