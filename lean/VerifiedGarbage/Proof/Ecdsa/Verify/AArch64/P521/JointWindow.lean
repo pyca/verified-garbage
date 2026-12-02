@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.JointFinish
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Window
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.CacheBuild
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.TableCoZ
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Weierstrass.Joint
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
@@ -146,7 +147,7 @@ theorem window_ok {C : Curve} {base : Addr} {u v : Nat} (hL : NafLay P521Joint.K
         (add (mul u G) (mul v P)) := by
   have hn := hs.nowrap
   rw [P521Joint.window]
-  refine WP.seq (WP.mono_syms (table_ok hL hp hC hM3 hO hn17 hP hs hM hF hz1) fun s₁ S₁ sy₁ => ?_)
+  refine WP.seq (WP.mono_syms (table_ok hL table_lin hp hC hM3 hO hn17 hP hs hM hF hz1) fun s₁ S₁ sy₁ => ?_)
   -- The cache, from which the loop goes on.
   refine WP.seq (WP.mono_syms (cacheTo_ok hL hp S₁.scr S₁.mod S₁.tbl 8 (Nat.le_refl _))
     fun s₂ ⟨sc₂, k₂, U₂, M₂, T₂, C₂⟩ sy₂ => ?_)

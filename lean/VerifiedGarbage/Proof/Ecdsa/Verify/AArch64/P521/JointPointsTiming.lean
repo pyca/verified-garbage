@@ -27,7 +27,7 @@ theorem jointMul_relCT (hc : CfgOk p521) (hC : Law p521.C)
  (hO : PrimeOrder p521.C) (hn17 : 17≤p521.C.n)
  (h7 : PubNafWide.PrepChecks P521Joint.KG (p521.sl U))
  (h5 : PubNaf.PrepChecks P521Joint.K (p521.sl V))
- (hwin : WindowChecks P521Joint.K)
+ (hwin : WindowChecks P521Joint.K (some P521Joint.lin))
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  {base T : Addr} {P : Point p521.C} {u v : Nat} (hP : onCurve p521.C P=true) :
  RelCT isa (JointWinPublic base T P u v) P521Joint.points

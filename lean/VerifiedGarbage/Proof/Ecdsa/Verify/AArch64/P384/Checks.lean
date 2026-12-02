@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
+meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafTiming
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafTiming
 import VerifiedGarbage.Impl.Ecdsa.Verify.P384.AArch64
@@ -182,19 +184,24 @@ theorem keep_of {c : Prog isa}
   · exact hh.1
   · exact hh.2
 
+theorem table_lin : PubNaf.TableLin Kq (some P384Joint.lin) where
+  dblu := fun G h => by obtain rfl := Option.some.inj h; decide +kernel
+  zaddu := fun G h => by obtain rfl := Option.some.inj h; decide +kernel
+
 /-- The checks of the window method and of its additions (`add_checks`) are one kernel
 evaluation (`taint_decide_all`): each piece is field arithmetic analysed from the same taint,
 the pointer `x0` public, which the kernel then finds again. So are the two checks that the
 table's doubling and addition keep `x19` and `x20` (`hk`), of code two of the taint checks
 have built. -/
-theorem window_checks : PubNaf.WindowChecks Kq := by
+theorem window_checks : PubNaf.WindowChecks Kq (some P384Joint.lin) := by
   refine (fun (hk :
-      (fprogB Kq.M (PubNaf.dbluOps Kq)).allInstrs
+      (WinCfg.linProg (some P384Joint.lin) Kq.M (PubNaf.dbluOps Kq)).allInstrs
           (fun i => decide (clobbers i .x19 = false ∧ clobbers i .x20 = false)) = true ∧
-        (fprogB Kq.M (PubNaf.zadduOps Kq)).allInstrs
+        (WinCfg.linProg (some P384Joint.lin) Kq.M (PubNaf.zadduOps Kq)).allInstrs
           (fun i => decide (clobbers i .x19 = false ∧ clobbers i .x20 = false)) = true) => ?_) ⟨?_, ?_⟩
   refine {
     table := {
+      lin := table_lin
       copyP := reg_ct% [.x0]
       ptr := reg_ct% [.x0]
       store := reg_ct% [.x0, .x20]
