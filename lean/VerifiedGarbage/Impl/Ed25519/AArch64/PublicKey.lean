@@ -35,12 +35,10 @@ open VG.Impl.Ed25519.AArch64.Whole (setup callWith)
 
 def baseArgs : List Instr := setup [(.x0, .caller 0 0), (.x1, .frame 32), (.x2, .caller 2 0)]
 
-def wipe : List Instr := Whole.zeroWords 4 28
-
 /-- The body after `digest`, which leaves the seed's SHA-512 digest at `frame 192`. -/
 def bodyFrom (digest : Prog isa) : Prog isa :=
   .seq digest (.seq (.block prune)
-    (.seq (callWith baseArgs "vg_ed25519_scalar_base" scalarBase) (.block wipe)))
+    (callWith baseArgs "vg_ed25519_scalar_base" scalarBase))
 
 /-- The pointers of the copy: the cached digest (the second argument) in `x1`, `frame 192`
 in `x15`. -/

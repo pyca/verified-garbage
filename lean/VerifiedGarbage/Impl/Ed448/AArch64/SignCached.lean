@@ -24,8 +24,9 @@ and 208 and the first ten bytes of `dom4(0, context)` at 0:
 * `R = [r]B`, into the first half of `out` (`vg_ed448_scalar_base`);
 * `k`, `SHAKE256(dom4(0, C) ‖ R ‖ A ‖ M, 114)` reduced modulo `L`, at 16;
 * `S = (r + k s) mod L`, into the second half of `out`, over `r`
-  (`vg_ed448_scalar_mul_add`);
-* the locals from 16 to 200 (the hash, `k` and `s`) cleared.
+  (`vg_ed448_scalar_mul_add`).
+
+The cleanup zeroes the locals with the rest of the stack.
 
 The hashes use the sponge functions, each absorption starting at the
 position the previous one returned (in `x0`), with the Keccak state at
@@ -38,7 +39,7 @@ branch depends only on the pointers and the lengths.
 namespace VG.Impl.Ed448.AArch64.SignCached
 
 open VG.AArch64
-open VG.Impl.Ed25519.AArch64.Whole (Value wrap zeroWords)
+open VG.Impl.Ed25519.AArch64.Whole (Value wrap)
 open VG.Impl.Ed448.AArch64.Whole (Src callS keep hdr zeroSt kabs kpad ksqz pruneAt)
 
 /-- Where the locals are: the header of `dom4`, the hash (then `k`), `s`,
@@ -96,15 +97,12 @@ def reduceKArgs : List (Reg × Src) := [(.x0, .val (.frame fH)), (.x1, .val (.fr
 def mulAddArgs : List (Reg × Src) :=
   [(.x0, aR), (.x1, aR), (.x2, .val (.frame fH)), (.x3, .val (.frame fS)), (.x4, .loc fScr 0)]
 
-/-- The hash, `k` and `s` cleared. -/
-def wipe : List Instr := zeroWords 2 23
-
 def body (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (.block entry) <| .seq (seedHash c via) <| .seq (.block prune) <| .seq (nonceHash c via) <|
   .seq (callS reduceRArgs "vg_ed448_scalar_reduce" scalarReduce) <|
   .seq (callS baseArgs "vg_ed448_scalar_base" scalarBase) <| .seq (chalHash c via) <|
   .seq (callS reduceKArgs "vg_ed448_scalar_reduce" scalarReduce) <|
-  .seq (callS mulAddArgs "vg_ed448_scalar_mul_add" scalarMulAdd) (.block wipe)
+  callS mulAddArgs "vg_ed448_scalar_mul_add" scalarMulAdd
 
 /-- `vg_ed448_sign_cached`, with the permutation `c`. -/
 def signCachedWith (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa := wrap (body c via)
