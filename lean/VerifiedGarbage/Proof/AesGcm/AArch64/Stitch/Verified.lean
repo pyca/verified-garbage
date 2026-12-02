@@ -36,7 +36,6 @@ theorem stitchOpenWithS_keepsV (v : GcmImpl) {to : Bool} {w : Nat} (hw : (to = f
   simp only [Impl.AesGcm.AArch64.Stitch.openWithSG, Impl.AesGcm.AArch64.Stitch.openFastSG,
     Impl.AesGcm.AArch64.Stitch.thr, Impl.AesGcm.AArch64.Fast.openFastPG, Impl.AesGcm.AArch64.Fast.openRunWithPG,
     Impl.AesGcm.AArch64.Fast.oneCryptTG, Impl.AesGcm.AArch64.Stitch.openShortFG, Impl.AesGcm.AArch64.Stitch.openShortG,
-    Impl.AesGcm.AArch64.Stitch.openShortCall, Impl.AesGcm.AArch64.Stitch.openShortCore,
     Impl.AesGcm.AArch64.Stitch.plainOutG, Impl.AesGcm.AArch64.Stitch.shortThr, Impl.AesGcm.AArch64.Stitch.shortMin,
     Impl.AesGcm.AArch64.Stitch.shortPre, Impl.AesGcm.AArch64.Stitch.textIn, Impl.AesGcm.AArch64.Stitch.copyQ,
     Impl.AesGcm.AArch64.Stitch.ctToB2, Impl.AesGcm.AArch64.Stitch.aadIn, Impl.AesGcm.AArch64.Stitch.shortAes,

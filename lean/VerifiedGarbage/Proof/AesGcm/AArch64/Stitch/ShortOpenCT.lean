@@ -53,7 +53,15 @@ open VG.Proof.Gcm.AArch64.Stitch (Gh8Ok)
 
 /-- `openShortA` after the table. -/
 abbrev openRestZ : Prog isa :=
-  .seq (.block Stitch.zeroBufs) Stitch.openShortCall
+  .seq (.block Stitch.zeroBufs)
+  (.seq Stitch.textIn
+  (.seq Stitch.ctToB2
+  (.seq Stitch.aadIn
+  (.seq (.block (Stitch.lensB ++ Stitch.shortGh ++ Stitch.shortCtr))
+  (.seq (Impl.Gcm.AArch64.Stitch.byRounds Stitch.shortAes)
+  (.seq (.block (Stitch.shortTagAt uO))
+  (.seq cmp
+    (.block [imm .x24 1, .sub .x .x24 .x24 .x10]))))))))
 
 /-- The record opens exactly when the tags are equal. -/
 theorem tagEqS_iff {Ctx Np A D Tg : Addr} {R al n tl : Nat} (hok : Spec.Gcm.tagLenOk tl = true) (s₀ : State) :

@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.OpenW
 import VerifiedGarbage.Proof.AesGcm.AArch64.Env
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -60,10 +59,16 @@ theorem resBit_ok {b : Nat} (hb : b ≤ 1) (s : State) (h10 : s.gpr .x10 = BitVe
 
 /-- `openShortG` up to the branch on the tags. -/
 def openShortA (tb : List Instr) : Prog isa :=
-  .seq (Impl.AesGcm.AArch64.Stitch.shortPre tb) Impl.AesGcm.AArch64.Stitch.openShortCall
-
-theorem openShortCore_leaf : CallLink.Leaf [] Impl.AesGcm.AArch64.Stitch.openShortCore :=
-  ⟨by decide +kernel, by decide +kernel⟩
+  .seq (Impl.AesGcm.AArch64.Stitch.shortPre tb)
+  (.seq Impl.AesGcm.AArch64.Stitch.textIn
+  (.seq Impl.AesGcm.AArch64.Stitch.ctToB2
+  (.seq Impl.AesGcm.AArch64.Stitch.aadIn
+  (.seq (.block (Impl.AesGcm.AArch64.Stitch.lensB ++ Impl.AesGcm.AArch64.Stitch.shortGh ++
+      Impl.AesGcm.AArch64.Stitch.shortCtr))
+  (.seq (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Stitch.shortAes)
+  (.seq (.block (Impl.AesGcm.AArch64.Stitch.shortTagAt uO))
+  (.seq cmp
+    (.block [imm .x24 1, .sub .x .x24 .x24 .x10]))))))))
 
 /-- The rest of `openShortG to`: the plaintext to the output if the tags are
 equal (out of place, the output zeroed if not), and the result. -/
@@ -74,6 +79,13 @@ def openShortB (to : Bool) : Prog isa :=
 theorem openShort_split (to : Bool) (tb : List Instr) :
     PEq (.seq (openShortA tb) (openShortB to)) (Impl.AesGcm.AArch64.Stitch.openShortG to tb) := by
   unfold openShortA openShortB Impl.AesGcm.AArch64.Stitch.openShortG
+  refine (PEq.assoc _ _ _).trans (PEq.seq_right _ ?_)
+  refine (PEq.assoc _ _ _).trans (PEq.seq_right _ ?_)
+  refine (PEq.assoc _ _ _).trans (PEq.seq_right _ ?_)
+  refine (PEq.assoc _ _ _).trans (PEq.seq_right _ ?_)
+  refine (PEq.assoc _ _ _).trans (PEq.seq_right _ ?_)
+  refine (PEq.assoc _ _ _).trans (PEq.seq_right _ ?_)
+  refine (PEq.assoc _ _ _).trans (PEq.seq_right _ ?_)
   exact PEq.assoc _ _ _
 
 /-- The received tag is the tag of the record. -/
@@ -163,23 +175,14 @@ theorem openShortA_ok {Wn : Nat} (gh : Gh8Ok) {tb : List Instr} {to : Bool} {Ctx
     rcases hr with rfl | rfl | rfl <;> decide)) sp₄ rd₄ wr₄
   -- The buffers zeroed.
   refine WP.mono (Stitch.zeroBufs_ok (c := c) hc6 s₄ he₄.x19 (by rw [g₄ _ (by decide), x25₅])
-    he₄.perm.w) fun s₅ ⟨m₆, g₆', sp₆, rd₆, wr₆⟩ =>
-      WP.mono (CallLink.WP.callLeaf openShortCore_leaf ?_) fun _ h => h.1
-  obtain g₆ : ∀ r, r ≠ .x9 → (hl : r ∉ linkRegs := by decide) → s₅.callEntry.gpr r = s₄.gpr r := fun r h hl => by
-    rw [State.callEntry_gpr _ hl, g₆' r h]
-  rw [← State.callEntry_mem] at m₆
-  rw [← State.callEntry_sp] at sp₆
-  rw [← State.callEntry_rd] at rd₆
-  rw [← State.callEntry_wr] at wr₆
-  generalize s₅.callEntry = s₆ at *
+    he₄.perm.w) fun s₆ ⟨m₆, g₆, sp₆, rd₆, wr₆⟩ => ?_
   obtain he₆ : Env Wn Ctx (W + BitVec.ofNat 64 16) W SP s₆ := he₄.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> exact g₆ _ (by decide)) sp₆ rd₆ wr₆
   -- What `shortLen` and the entry leave, kept since.
-  obtain k₆ : ∀ r ∉ [Reg.x5, .x9, .x10, .x11, .x12, .x24, .x25, .x26, .x27] ++ linkRegs, s₆.gpr r = t.gpr r := fun r hr => by
-    obtain ⟨hr, hl⟩ := not_or.1 (fun h => hr (List.mem_append.2 h))
+  obtain k₆ : ∀ r ∉ [Reg.x5, .x9, .x10, .x11, .x12, .x24, .x25, .x26, .x27], s₆.gpr r = t.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [g₆ _ hr.2.1 hl, g₄ _ hr.1, g₅ _ hr.2.2.2.2.2.1 hr.2.2.2.2.2.2.1 hr.2.2.2.2.2.2.2.1 hr.2.2.2.2.2.2.2.2,
+    rw [g₆ _ hr.2.1, g₄ _ hr.1, g₅ _ hr.2.2.2.2.2.1 hr.2.2.2.2.2.2.1 hr.2.2.2.2.2.2.2.1 hr.2.2.2.2.2.2.2.2,
       o₁₃ _ (by simp [hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1])]
   obtain x25₆ : s₆.gpr .x25 = BitVec.ofNat 64 (16 * c) := by rw [g₆ _ (by decide), g₄ _ (by decide), x25₅]
   obtain x26₆ : s₆.gpr .x26 = BitVec.ofNat 64 n := by rw [g₆ _ (by decide), g₄ _ (by decide), x26₅]
@@ -192,7 +195,7 @@ theorem openShortA_ok {Wn : Nat} (gh : Gh8Ok) {tb : List Instr} {to : Bool} {Ctx
   obtain x28₆ : s₆.gpr .x28 = BitVec.ofNat 64 tl := by rw [k₆ _ (by decide), o.x28]
   obtain hw : ∀ {u : State}, u.wr = s₀.wr → Covers [⟨W, Wn⟩] u.wr := fun h => by rw [h, ← o.wr₀]; exact perm.w
   -- The ciphertext, to block `p` of `B₁`.
-  unfold Impl.AesGcm.AArch64.Stitch.openShortCore Impl.AesGcm.AArch64.Stitch.textIn
+  unfold Impl.AesGcm.AArch64.Stitch.textIn
   refine WP.seq (WP.seq ?_)
   rw [WP.block_append_iff]
   obtain ⟨t₁, run₁, x11₁, g₁', m₁', _, sp₁', rd₁', wr₁'⟩ := Stitch.atP_ok (c := c) .x11

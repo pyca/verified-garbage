@@ -144,7 +144,7 @@ def openFastSG (to : Bool) (tb : List Instr) (cl : Prog isa) : Prog isa :=
 /-! ## Short records
 
 A TLS record of at most `shortMax` bytes (`seal`'s from 17 bytes) is sealed
-or opened by one pass of each part of the loops. With
+or opened by one pass of each part of the loops, with no call. With
 `n = ⌈len / 16⌉ ≤ 6` and `p = 7 − n`, two buffers of eight blocks in the
 working space:
 
@@ -279,22 +279,6 @@ def sealShort (tb : List Instr) : Prog isa :=
 def plainOutG (to : Bool) : Prog isa :=
   .seq (.block (atP .x12 b1O 1 ++ cond to [.ldr .x .x11 .x19 dstO] [mov .x11 .x27] ++ [mov .x13 .x26])) copyQ
 
-/-- What `open` and `open_to` share of that path, from the buffers zeroed: the
-ciphertext (the text) hashed from `B₂` and decrypted in `B₁`, the tag to
-`W + uO` and compared, and `x24` whether they are equal. -/
-def openShortCore : Prog isa :=
-  .seq textIn
-  (.seq ctToB2
-  (.seq aadIn
-  (.seq (.block (lensB ++ shortGh ++ shortCtr))
-  (.seq (Gcm.AArch64.Stitch.byRounds shortAes)
-  (.seq (.block (shortTagAt uO))
-  (.seq cmp
-    (.block [imm .x24 1, .sub .x .x24 .x24 .x10])))))))
-
-/-- `openShortCore`, a function of its own. -/
-def openShortCall : Prog isa := .call "vg_aes_gcm_open_short_aes_sha3" openShortCore
-
 /-- `open`'s path for a record of at most `shortMax` bytes, once the tag
 length is allowed and the received tag is at `W`: the ciphertext (the text)
 hashed from `B₂` and decrypted in `B₁`, the tag to `W + uO` and compared, and
@@ -303,9 +287,16 @@ destination, only if they are equal, `x0` then 1 and else 0; out of place
 the destination is zeroed if they are not. -/
 def openShortG (to : Bool) (tb : List Instr) : Prog isa :=
   .seq (shortPre tb)
-  (.seq openShortCall
+  (.seq textIn
+  (.seq ctToB2
+  (.seq aadIn
+  (.seq (.block (lensB ++ shortGh ++ shortCtr))
+  (.seq (Gcm.AArch64.Stitch.byRounds shortAes)
+  (.seq (.block (shortTagAt uO))
+  (.seq cmp
+  (.seq (.block [imm .x24 1, .sub .x .x24 .x24 .x10])
   (.seq (.ite (.zero .x .x24) (wipeG to) (plainOutG to))
-    (.block [mov .x0 .x24])))
+    (.block [mov .x0 .x24]))))))))))
 
 /-- `openShortG`, after the tag length is checked and the tag read. -/
 def openShortFG (to : Bool) (tb : List Instr) : Prog isa :=
