@@ -43,12 +43,19 @@ def addConst (n src dst c : Nat) : List Instr :=
   setConst (n + 1) dst c ++ loads (low n) src ++ [.movz .x (top n) 0 0] ++
     chain (.adds .x) (.adcs .x) (low n ++ [top n]) dst ++ stores (low n ++ [top n]) dst
 
-/-- `D` into entry `8 - x19` of the table, for `x19 ≤ j`: a chain of `cbz` on
-`x19 - i` for `i = j, …, 1`, and entry `8` for `x19 = 0`. -/
-def storeEntry : Nat → Prog isa
-  | 0 => .block (copyPt K.M.n (K.tblPt 8) K.D)
-  | j + 1 => .seq (.block [.subImm .x .x2 .x19 (j + 1)])
-      (.ite (.zero .x .x2) (.block (copyPt K.M.n (K.tblPt (7 - j)) K.D)) (storeEntry j))
+/-- `[x1 + o] = [src]`, `n` words, through `x4`. -/
+def storeWords (n o src : Nat) : List Instr :=
+  (List.range n).flatMap fun i => [ld .x4 (src + 8 * i), .str .x .x4 .x1 (o + 8 * i)]
+
+/-- `x1` at entry `8 - x19` of the table. -/
+def entryPtr : List Instr :=
+  [.movz .x .x2 (BitVec.ofNat 16 (24 * K.M.n)) 0, .mul .x .x2 .x19 .x2, .movz .x .x1 (BitVec.ofNat 16 (K.tblPt 8).x) 0,
+    .add .x .x1 .x0 .x1, .sub .x .x1 .x1 .x2]
+
+/-- `D` into entry `8 - x19` of the table, for `x19 ≤ 6`. -/
+def storeEntry : Prog isa :=
+  .block (entryPtr K ++ (storeWords K.M.n 0 K.D.x ++ (storeWords K.M.n (8 * K.M.n) K.D.y ++
+    storeWords K.M.n (16 * K.M.n) K.D.z)))
 
 /-- `D = E + P`: inline, or `R = P` (which the table's build leaves free)
 then `D = R + E` by a call (`addP`, or `ca`), the same sum as Algorithm 4 is
@@ -64,7 +71,7 @@ def addEP (pa : Option AddFn) (ca : Option (Prog isa) := none) : Prog isa :=
 (`[m + 1]P`), then `E = D`, and `D` into entry `m + 1`. -/
 def buildStep (pa : Option AddFn := none) (ca : Option (Prog isa) := none) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (addEP K pa ca) <|
-  .seq (.block (copyPt K.M.n K.E K.D)) (storeEntry K 6)
+  .seq (.block (copyPt K.M.n K.E K.D)) (storeEntry K)
 
 /-- The table: `[1]P = P`, then `[m + 1]P = [m]P + P` by a loop of seven
 additions into `D`, each copied into its entry (`storeEntry`). -/
