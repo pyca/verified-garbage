@@ -168,7 +168,7 @@ b 236f
 cbnz x9, 237b
 236:
 .inst 0xf94017e0,0x91000004,0xd28d3003,0x8b030000,0xd2940003,0x8b030084,0xd2801002,0xd2800283
-bl {vg_dsa_generated_domain_check}
+bl {vg_dsa_check_parameters}
 cbz x0, 238f
 .inst 0xd2800023,0xf9004fe3
 b 239f
@@ -185,6 +185,6 @@ b 239f
         vg_dsa_range_mask_one = sym crate::dsa::vg_dsa_range_mask_one::vg_dsa_range_mask_one,
         vg_dsa_public_power = sym crate::dsa::vg_dsa_public_power::vg_dsa_public_power,
         vg_dsa_finish = sym crate::dsa::vg_dsa_finish::vg_dsa_finish,
-        vg_dsa_generated_domain_check = sym crate::dsa::vg_dsa_generated_domain_check::vg_dsa_generated_domain_check,
+        vg_dsa_check_parameters = sym crate::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
     )
 }

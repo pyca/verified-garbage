@@ -16,7 +16,7 @@ def validateArgs (pLen qLen : Nat) : List Instr :=
 
 /-- Share the domain checker across the generator's parameter sizes. -/
 def validateCall (mul : Nat → Nat → Nat → Prog isa) (suffix : String) : Prog isa :=
-  .call ("vg_dsa_generated_domain_check" ++ suffix) (Generate.checkParameters mul)
+  .call ("vg_dsa_check_parameters" ++ suffix) (Generate.checkParameters mul)
 
 def validate (mul : Nat → Nat → Nat → Prog isa) (pLen qLen : Nat) (suffix : String) : Prog isa :=
   .seq (.seq (.block (validateArgs pLen qLen)) (validateCall mul suffix))
