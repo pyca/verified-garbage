@@ -33,7 +33,7 @@ def masks (P : Prims) (p : Params) : Prog isa :=
 def hashArgs (p : Params) : List (Reg × Arg) :=
   [(.x0,.ptr (.x26,0)),(.x1,.ptr (sc oW1)),(.x2,.ptr (sc oCT)),
     (.x3,.ptr t1P),(.x4,.ptr (sc oMS)),(.x5,.ptr (.x9,0)),(.x6,.ptr t4P),
-    (.x7,.imm (CommitTail.rounds (p.k*w1Len p)))]
+    (.x7,.imm (CommitTail.permutations (p.k*w1Len p)))]
 
 /-- Hash the commitment while sampling the odd mask of the next attempt. -/
 def hash (p : Params) : Prog isa :=

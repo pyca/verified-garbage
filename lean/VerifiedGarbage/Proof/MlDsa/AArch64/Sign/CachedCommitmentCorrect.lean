@@ -1041,12 +1041,12 @@ theorem hash_pre {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87) {S : Nat} {s s1 : S
     h1.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
     h1.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
     h1.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),
-    h1.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),h1.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.rounds (p.k*w1Len p)) (by simp [hashArgs]),Args.sp h1]
+    h1.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),h1.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.permutations (p.k*w1Len p)) (by simp [hashArgs]),Args.sp h1]
   simp only [hashReads,hashWrites]
   and_intros
   all_goals first
     | with_reducible rfl
-    | (unfold Impl.MlDsa.AArch64.Sign.CommitTail.rounds; with_reducible rfl)
+    | (unfold Impl.MlDsa.AArch64.Sign.CommitTail.permutations; with_reducible rfl)
     | exact True.intro
     | exact wfP_of (Lay.spS L)
     | exact resv fun _ hr=>by

@@ -758,7 +758,8 @@ open VG.Proof.MlKem.AArch64 (eval_zero eval_nonzero)
 open VG.Proof.MlDsa.AArch64.Optimized.Resident (SqueezeKeep)
 open VG.Proof.Sha3.AArch64.Blocks (xorWords)
 open VG.Impl.MlDsa.AArch64.Sign.CommitTail
-open VG.Impl.Sha3.AArch64.Sha3.Vector (unrolled)
+open VG.Impl.Sha3.AArch64.Sha3.Vector (rounds)
+open VG.Proof.Sha3.AArch64.Sha3.Vector (RcTable rounds_ok)
 
 /-- Writing a core register other than the input pointer keeps the core's
 environment. -/
@@ -793,16 +794,21 @@ theorem LoopRegs.keep {wlen k i : Nat} {work : Addr} {s t : State} {rs : List Re
 
 /-- Each permutation advances both unrelated sponge states. -/
 theorem coreRound_ok {σ s : State} {wlen i : Nat} {w1 work : Addr}
-    {A B : Spec.Sha3.State} (h : CoreState σ wlen w1 work A B i s) :
-    WP isa (.block unrolled) s fun t =>
-      RoundState σ wlen w1 work A B i i t ∧ RegKeep [.x16] s t := by
-  refine WP.mono (VG.Proof.Sha3.AArch64.Sha3.Vector.unrolled_ok h.pairs)
-    fun t ⟨hk,hg,hp⟩ => ?_
-  obtain hl : RegKeep [.x16] s t :=
-    ⟨fun r hr => hg r (fun he => hr (by simp [he])),hk.rd,hk.wr,hk.sp⟩
+    {A B : Spec.Sha3.State} (hc : CoreConfig σ wlen w1 work) (h : CoreState σ wlen w1 work A B i s) :
+    WP isa (rounds .x15) s fun t =>
+      RoundState σ wlen w1 work A B i i t ∧ RegKeep [.x16,.x17] s t := by
+  have h15 : s.gpr .x15=work+1024 := (h.keep.gpr .x15 (by decide)).trans hc.tablePtr
+  have ht : RcTable s (s.gpr .x15) := by
+    rw [h15]
+    refine hc.table.frame h.frame (fun r hr => ?_) h.keep.rd h.keep.wr
+    rw [List.mem_singleton.mp hr]
+    exact Offset.disjoint work (d:=1024) (n:=384) (e:=256) (k:=680) (by decide) (by decide) (by decide)
+  refine WP.mono (rounds_ok h.pairs ht) fun t ⟨hk,hp⟩ => ?_
+  obtain hl : RegKeep [.x16,.x17] s t :=
+    ⟨fun r hr => hk.gpr r (fun he => hr (by simp [he])) (fun he => hr (by simp [he])),hk.rd,hk.wr,hk.sp⟩
   refine ⟨⟨⟨(h.keep.trans hl).mono (by simp [coreRegs]),?_,?_,?_⟩,hp⟩,hl⟩
   · rw [hk.mem]; exact h.frame
-  · rw [hg .x5 (by decide)]; exact h.ptr
+  · rw [hl.gpr .x5 (by decide)]; exact h.ptr
   · rw [hk.mem]; exact h.output
 
 /-- Only the first five permutations serialize the independent mask stream. -/
@@ -1050,7 +1056,7 @@ theorem core_ok {σ s : State} {wlen : Nat} {w1 work : Addr} {A B : Spec.Sha3.St
   refine WP.loop (M:=isa) (CoreInv σ wlen w1 work A B) ?_ ((64+wlen)/136+1) c
     ⟨0,by omega_arith,by omega_arith,hsc,hlc⟩
   rintro k t ⟨i,hik,hk,hs,hl⟩
-  refine WP.seq (WP.mono (coreRound_ok hs) fun a ⟨ha,hka⟩ => ?_)
+  refine WP.seq (WP.mono (coreRound_ok hc hs) fun a ⟨ha,hka⟩ => ?_)
   obtain hla := hl.keep hka (by simp)
   refine WP.seq (WP.mono (coreEmit_ok hc ha hla) fun b ⟨hb,hlb⟩ => ?_)
   refine WP.seq (WP.mono (coreAbsorb_ok hc (by omega_arith) hb hlb.left) fun d ⟨hd,hkd⟩ => ?_)
@@ -1576,7 +1582,7 @@ open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Impl.MlDsa.AArch64.Sign.CommitTail
 
-def spongeRegs : List Reg := [.x5,.x6,.x7,.x8,.x10,.x11,.x12,.x13,.x16]
+def spongeRegs : List Reg := [.x5,.x6,.x7,.x8,.x10,.x11,.x12,.x13,.x16,.x17]
 
 theorem sponge_ok {s : State} {wlen : Nat} (hc : CoreConfig s wlen (s.gpr .x1) (s.gpr .x19))
     (hmu : ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 (16*j)) 16)
@@ -1596,7 +1602,8 @@ theorem sponge_ok {s : State} {wlen : Nat} (hc : CoreConfig s wlen (s.gpr .x1) (
   intro a ⟨ha,hma,h5,hp⟩
   obtain hca : CoreConfig a wlen (s.gpr .x1) (s.gpr .x19) := by
     refine ⟨hc.length,ha.gpr .x19 (by decide),(ha.gpr .x11 (by decide)).trans hc.left,
-      (ha.gpr .x14 (by decide)).trans hc.flag,?_,?_,hc.separate⟩
+      (ha.gpr .x14 (by decide)).trans hc.flag,(ha.gpr .x15 (by decide)).trans hc.tablePtr,
+      hc.table.frame (rs:=[]) (by rw [hma]; exact Frame.refl _ _) (fun _ h => by cases h) ha.rd ha.wr,?_,?_,hc.separate⟩
     · intro d n hn; rw [ha.rd,ha.wr]; exact hc.readable d n hn
     · intro d n hn; rw [ha.wr]; exact hc.writable d n hn
   obtain hstart : CoreState a wlen (s.gpr .x1) (s.gpr .x19)
@@ -1798,10 +1805,11 @@ section
 namespace VG.Proof.MlDsa.AArch64.Sign.CommitTail
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
-open VG.Proof.Sha3.AArch64 (wp_mov wp_subImm)
+open VG.Proof.Sha3.AArch64 (wp_mov wp_subImm wp_addImm)
+open VG.Proof.Sha3.AArch64.Sha3.Vector (rcStore_ok)
 open VG.Impl.MlDsa.AArch64.Sign.CommitTail
 
-def frontRegs : List Reg := [.x5,.x6,.x7,.x8,.x10,.x11,.x12,.x13,.x14,.x16,.x19,.x20,.x21]
+def frontRegs : List Reg := [.x5,.x6,.x7,.x8,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x19,.x20,.x21]
 
 structure FrontPre (wlen : Nat) (s : State) : Prop where
   length : wlen=768 ∨ wlen=1024
@@ -1830,27 +1838,50 @@ theorem front_ok {s : State} {wlen : Nat} (hp : FrontPre wlen s) :
   rw [WP.seq_iff,List.append_assoc,List.append_assoc,List.append_assoc,WP.block_append_iff]
   refine WP.mono (pro_ok (fun i hi => hp.work _ _ (by omega_using [hi]))
     (fun i hi => hp.work _ _ (by omega_using [hi]))) fun a₀ ⟨ha₀,hva₀,hsa₀,hfa₀,h19₀,h20₀,h21₀⟩ => ?_
-  rw [WP.block_append_iff]
-  refine wp_mov fun a₁ ha₁ => wp_subImm (by decide) fun a ha₂ => WP.block_nil_iff.mpr ?_
-  obtain h7 : a₀.gpr .x7=BitVec.ofNat 64 ((64+wlen)/136+1) := (ha₀.gpr .x7 (by decide)).trans hp.rounds
-  obtain ma : a.mem=a₀.mem := ha₂.mem.trans ha₁.mem
-  obtain ha : RegKeep [.x11,.x14,.x19,.x20,.x21] s a :=
-    (ha₀.trans ((RegKeep.upd ha₁).trans (RegKeep.upd ha₂))).mono (by simp)
-  obtain hsa : Saved s a.mem := by rw [ma]; exact hsa₀
-  obtain hfa : Frame [⟨s.gpr .x3,160⟩] s.mem a.mem := by rw [ma]; exact hfa₀
-  obtain other : ∀ {r : Reg}, r≠.x11 → r≠.x14 → a.gpr r=a₀.gpr r := fun h1 h2 =>
-    (ha₂.other _ h2).trans (ha₁.other _ h1)
-  obtain h19 : a.gpr .x19=s.gpr .x3 := (other (by decide) (by decide)).trans h19₀
-  obtain h20 : a.gpr .x20=s.gpr .x6 := (other (by decide) (by decide)).trans h20₀
-  obtain h21 : a.gpr .x21=s.gpr .x2 := (other (by decide) (by decide)).trans h21₀
-  obtain h11 : a.gpr .x11=BitVec.ofNat 64 ((64+wlen)/136+1) := by
-    rw [ha₂.other .x11 (by decide),ha₁.gpr,h7]
-  obtain h14 : a.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64 := by
-    rw [ha₂.gpr,ha₁.other .x7 (by decide),h7]
   obtain hsub : (Region.mk (s.gpr .x3) 160).Sub ⟨s.gpr .x3,2048⟩ := by
     simpa using Offset.sub_base (s.gpr .x3) (d:=0) (n:=160) (k:=2048) (by decide)
+  rw [WP.block_append_iff]
+  unfold config
+  rw [WP.block_append_iff]
+  refine wp_mov fun a₁ ha₁ => wp_subImm (by decide) fun a₂ ha₂ => wp_addImm (by decide) fun a₃ ha₃ => WP.block_nil_iff.mpr ?_
+  obtain h7 : a₀.gpr .x7=BitVec.ofNat 64 ((64+wlen)/136+1) := (ha₀.gpr .x7 (by decide)).trans hp.rounds
+  obtain h15₃ : a₃.gpr .x15=s.gpr .x3+1024 := by
+    rw [ha₃.gpr,ha₂.other .x19 (by decide),ha₁.other .x19 (by decide),h19₀]; rfl
+  refine WP.mono (rcStore_ok (T:=s.gpr .x3+1024) (by decide) (by decide) (by decide) (by rw [h15₃]; simp) (fun r hr => by
+    rw [ha₃.wr,ha₂.wr,ha₁.wr,ha₀.wr]
+    have := hp.work (1024+16*r) 16 (by omega_using [hr])
+    rwa [← Offset.add_add] at this)) fun a ⟨ga,va,rda,wra,spa,fra,hta⟩ => ?_
+  obtain m₃ : a₃.mem=a₀.mem := by rw [ha₃.mem,ha₂.mem,ha₁.mem]
+  rw [m₃] at fra
+  obtain hk₃ : RegKeep [.x11,.x14,.x15,.x19,.x20,.x21] s a₃ :=
+    (ha₀.trans ((RegKeep.upd ha₁).trans ((RegKeep.upd ha₂).trans (RegKeep.upd ha₃)))).mono (by simp)
+  obtain hk₄ : RegKeep [.x16] a₃ a := ⟨fun r hr => ga r (fun he => hr (by simp [he])),rda,wra,spa⟩
+  obtain ha : RegKeep [.x11,.x14,.x15,.x16,.x19,.x20,.x21] s a := (hk₃.trans hk₄).mono (by simp)
+  obtain hsa : Saved s a.mem := hsa₀.keep fra (by
+    intro r hr; rcases List.mem_singleton.mp hr with rfl
+    exact Offset.base_disjoint (s.gpr .x3) (e:=1024) (n:=384) (k:=160) (by decide) (by decide))
+  obtain hfa : Frame [⟨s.gpr .x3,2048⟩] s.mem a.mem := by
+    apply Frame.trans
+    · exact hfa₀.sub (by
+        intro r hr
+        rcases List.mem_singleton.mp hr with rfl
+        exact ⟨_,by simp,hsub⟩)
+    · exact fra.sub (by
+        intro r hr
+        rcases List.mem_singleton.mp hr with rfl
+        exact ⟨_,by simp,Offset.sub_base _ (d:=1024) (n:=384) (k:=2048) (by decide)⟩)
+  obtain other : ∀ {r : Reg}, r≠.x11 → r≠.x14 → r≠.x15 → r≠.x16 → a.gpr r=a₀.gpr r := fun h1 h2 h3 h4 =>
+    (ga _ h4).trans ((ha₃.other _ h3).trans ((ha₂.other _ h2).trans (ha₁.other _ h1)))
+  obtain h19 : a.gpr .x19=s.gpr .x3 := (other (by decide) (by decide) (by decide) (by decide)).trans h19₀
+  obtain h20 : a.gpr .x20=s.gpr .x6 := (other (by decide) (by decide) (by decide) (by decide)).trans h20₀
+  obtain h21 : a.gpr .x21=s.gpr .x2 := (other (by decide) (by decide) (by decide) (by decide)).trans h21₀
+  obtain h11 : a.gpr .x11=BitVec.ofNat 64 ((64+wlen)/136+1) := by
+    rw [ga .x11 (by decide),ha₃.other .x11 (by decide),ha₂.other .x11 (by decide),ha₁.gpr,h7]
+  obtain h14 : a.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64 := by
+    rw [ga .x14 (by decide),ha₃.other .x14 (by decide),ha₂.gpr,ha₁.other .x7 (by decide),h7]
+  obtain h15 : a.gpr .x15=s.gpr .x3+1024 := (ga .x15 (by decide)).trans h15₃
   obtain hconfig : CoreConfig a wlen (a.gpr .x1) (a.gpr .x19) := by
-    refine ⟨hp.length,rfl,h11,h14,?_,?_,?_⟩
+    refine ⟨hp.length,rfl,h11,h14,by rw [h19]; exact h15,by rw [h19]; exact hta,?_,?_,?_⟩
     · intro d n hn; rw [ha.rd,ha.wr,ha.gpr .x1 (by decide)]; exact hp.packed d n hn
     · intro d n hn; rw [ha.wr,h19]; exact hp.work d n hn
     · rw [ha.gpr .x1 (by decide),h19]
@@ -1864,26 +1895,23 @@ theorem front_ok {s : State} {wlen : Nat} (hp : FrontPre wlen s) :
   obtain hmu : Spec.Sha3.bytesAt a.mem (s.gpr .x0) 64=Spec.Sha3.bytesAt s.mem (s.gpr .x0) 64 := by
     apply Proof.MlKem.bytesAt_frame hfa ?_ (by decide)
     intro r hr; rcases List.mem_singleton.mp hr with rfl
-    exact hp.muSep.sub_right hsub
+    exact hp.muSep
   obtain hpw : Spec.Sha3.bytesAt a.mem (s.gpr .x1) wlen=Spec.Sha3.bytesAt s.mem (s.gpr .x1) wlen := by
     apply Proof.MlKem.bytesAt_frame hfa ?_ (by rcases hp.length with rfl|rfl <;> decide)
     intro r hr; rcases List.mem_singleton.mp hr with rfl
-    exact hp.packedSep.sub_right hsub
+    exact hp.packedSep
   obtain hseed : seedBytes a.mem (s.gpr .x4) (s.gpr .x5)=seedBytes s.mem (s.gpr .x4) (s.gpr .x5) := by
     obtain hb : Spec.Sha3.bytesAt a.mem (s.gpr .x4) 64=Spec.Sha3.bytesAt s.mem (s.gpr .x4) 64 :=
       Proof.MlKem.bytesAt_frame hfa (by
         intro r hr; rcases List.mem_singleton.mp hr with rfl
-        exact hp.seedSep.sub_right hsub) (by decide)
+        exact hp.seedSep) (by decide)
     unfold seedBytes
     rw [hb]
   refine ⟨(ha.trans ht).mono (by simp [frontRegs,spongeRegs]),hsa.keep_core hft,?_,
     (ht.gpr .x19 (by decide)).trans h19,(ht.gpr .x20 (by decide)).trans h20,
     (ht.gpr .x21 (by decide)).trans h21,(ht.gpr .x14 (by decide)).trans h14,_,_,hpt,?_,?_⟩
   · apply Frame.trans
-    · exact hfa.sub (by
-        intro r hr
-        rcases List.mem_singleton.mp hr with rfl
-        exact ⟨_,by simp,hsub⟩)
+    · exact hfa
     · exact hft.sub (by
         intro r hr
         rcases List.mem_singleton.mp hr with rfl
@@ -1992,7 +2020,7 @@ structure Pre (wlen olen : Nat) (s : State) : Prop extends FrontPre wlen s where
   cacheWork : (polyRegion (s.gpr .x6)).Disjoint ⟨s.gpr .x3,2048⟩
   outCache : (Region.mk (s.gpr .x2) olen).Disjoint (polyRegion (s.gpr .x6))
 
-def bodyRegs : List Reg := [.x0,.x1,.x2,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x19,.x20,.x21]
+def bodyRegs : List Reg := [.x0,.x1,.x2,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x19,.x20,.x21]
 def writes (s : State) (olen : Nat) : List Region :=
   [⟨s.gpr .x3,2048⟩,⟨s.gpr .x2,olen⟩,polyRegion (s.gpr .x6)]
 

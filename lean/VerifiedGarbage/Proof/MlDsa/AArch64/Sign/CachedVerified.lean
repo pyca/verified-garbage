@@ -1599,13 +1599,13 @@ theorem hashReady_tr {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
       hx.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
       hx.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
       hx.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),
-      hx.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),hx.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.rounds (p.k*w1Len p)) (by simp [hashArgs]),
+      hx.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),hx.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.permutations (p.k*w1Len p)) (by simp [hashArgs]),
       hy.ptr (r:=.x0) (p:=(.x26,0)) (by simp [hashArgs]),
       hy.ptr (r:=.x1) (p:=sc oW1) (by simp [hashArgs]),
       hy.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
       hy.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
       hy.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),
-      hy.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),hy.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.rounds (p.k*w1Len p)) (by simp [hashArgs]),Args.sp hx,Args.sp hy]
+      hy.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),hy.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.permutations (p.k*w1Len p)) (by simp [hashArgs]),Args.sp hx,Args.sp hy]
     exact ⟨e.2,e.pa (by decide),e.pa (by decide),e.pa (by decide),
       e.pa (by decide),e.pa (by decide),e.pa (by decide),rfl⟩
   · rw [hr,hw]; exact (hash_cov hp Ly).1

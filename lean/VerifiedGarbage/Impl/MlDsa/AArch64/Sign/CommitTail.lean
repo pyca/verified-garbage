@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Encode
 
 namespace VG.Impl.MlDsa.AArch64.Sign.CommitTail
 open VG VG.AArch64
-open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg unrolled)
+open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg rounds rcStore)
 open VG.Impl.MlKem.AArch64 (mov)
 
 def save : List Instr := (List.range 8).map (fun i => .strq (vreg (8+i)) .x3 (16*i))
@@ -49,9 +49,11 @@ def padOnly : List Instr :=
  [.movz .x .x7 31 0,.vop (.movi0 .v25),.vop (.ins .d2 .v25 0 .x7),.vop (.logic .eor .v0 .v0 .v25),
   .movz .x .x7 0x8000 3,.vop (.movi0 .v25),.vop (.ins .d2 .v25 0 .x7),.vop (.logic .eor .v16 .v16 .v25)]
 /-- The number of permutations, `(64+wlen)/136+1`. -/
-def rounds (wlen : Nat) : Nat := (64+wlen)/136+1
-/-- The number of permutations, from `x7`, to `x11`, and `x14`, zero for ML-DSA-87's nine. -/
-def config : List Instr := [mov .x11 .x7,.subImm .x .x14 .x7 9]
+def permutations (wlen : Nat) : Nat := (64+wlen)/136+1
+/-- The number of permutations, from `x7`, to `x11`, and `x14`, zero for ML-DSA-87's nine; and the
+table of the round constants, for `rounds`, to `x15`, 1024 bytes into the scratch space. -/
+def config : List Instr := ([mov .x11 .x7,.subImm .x .x14 .x7 9,.addImm .x .x15 .x19 1024] : List Instr) ++
+ rcStore .x15 0
 /-- The commitment block absorbed after a permutation, by the permutations
 left (`x11`): a full block while more than two are left, the padded tail
 before the last, none after it. ML-DSA-87's tail (`x14` is zero) has no words. -/
@@ -65,14 +67,14 @@ def epi : List Instr := [mov .x3 .x19] ++ restore ++
 five also squeeze a mask block. -/
 def core : Prog isa :=
  .seq (.block [.movz .x .x12 5 0,.addImm .x .x10 .x19 256])
- (.loop (.seq (.block unrolled) (.seq (.ite (.zero .x .x12) (.block []) (.block squeezeNext))
+ (.loop (.seq (rounds .x15) (.seq (.ite (.zero .x .x12) (.block []) (.block squeezeNext))
   (.seq absorbNext (.block [.subImm .x .x11 .x11 1])))) (.nonzero .x .x11))
 /-- The commitment: 48 bytes, or 64 for ML-DSA-87 (`x14` is zero). -/
 def outputs : Prog isa :=
  .seq (.block ([mov .x2 .x21]++output 48)) (.seq (.ite (.zero .x .x14)
   (.block [.vop (.perm .zip1 .d2 .v25 (vreg 6) (vreg 7)),.strq .v25 .x2 48]) (.block []))
   (.block [.addImm .x .x0 .x19 256,mov .x4 .x20]))
-/-- One function for ML-DSA-65 and 87: `x7` is the number of permutations (`rounds`), 7 or 9. -/
+/-- One function for ML-DSA-65 and 87: `x7` is the number of permutations (`permutations`), 7 or 9. -/
 def code : Prog isa :=
  .seq (.block (pro ++ config ++ first ++ upperInit ++ ([.addImm .x .x5 .x1 72] : List Instr)))
  (.seq core (.seq outputs
