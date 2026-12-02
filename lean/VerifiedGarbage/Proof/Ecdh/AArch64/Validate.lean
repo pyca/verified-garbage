@@ -303,7 +303,7 @@ theorem checkProg_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s ba
         have key : ∀ i ∈ curveSl, i < 45 ∧ i ≠ TMP := by decide
         exact sl_own c h7 (key i hi).1 (key i hi).2) hR)
       fun s₃ ⟨PK, I₃⟩ => ⟨s₂, Mp, curve_post hc (F₂ Mp).ap (hbp₂ Mp) PK I₃⟩
-  · refine fprogOnce_conv (K := fun s₃ => ∃ s₂, MontPost c base s s₂ ∧ CurvePost c base s₂ s₃)
+  · refine fprogOnceL_conv (K := fun s₃ => ∃ s₂, MontPost c base s s₂ ∧ CurvePost c base s₂ s₃)
       (curveLay hc) (curveAl hc) (unitMod_pow_two hc.p_odd (64 * c.n)) hs hM (fun x hx => ?_)
       (fun t z hm' hg hr hw ⟨s₂, Mp, Cp⟩ => ⟨s₂, Mp, ⟨fun r h => (hg r h).trans (Cp.gpr r h), hr.trans Cp.rd,
         hw.trans Cp.wr, hm' ▸ Cp.unch, by show wordsVal z.mem _ _ _ < _; rw [hm']; exact Cp.lt,
