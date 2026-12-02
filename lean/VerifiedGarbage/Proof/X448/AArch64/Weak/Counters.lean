@@ -34,12 +34,12 @@ theorem setCounter_ok (s : State) (k : Nat) (hk : k < 2 ^ 16) :
   rw [Nat.mod_eq_of_lt hk, Nat.mod_eq_of_lt (by omega_using [hk])]
 
 /-- Decrement the counter; the result is zero precisely on the last iteration. -/
-theorem decCounter_ok {s : State} {k : Nat} (hk : k < 2 ^ 16)
-    (hb : s.gpr .x19 = BitVec.ofNat 64 (k + 1)) :
-    WP isa (.block [.subImm .x .x19 .x19 1]) s fun s' =>
-      s'.gpr .x19 = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .x19 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
-        s'.rd = s.rd ∧ s'.wr = s.wr ∧ (s'.gpr .x19 == 0) = decide (k = 0) := by
-  have hb' : s.gpr .x19 - BitVec.ofNat 64 1 = BitVec.ofNat 64 k := by
+theorem decReg_ok {s : State} (c : Reg) {k : Nat} (hk : k < 2 ^ 16)
+    (hb : s.gpr c = BitVec.ofNat 64 (k + 1)) :
+    WP isa (.block [.subImm .x c c 1]) s fun s' =>
+      s'.gpr c = BitVec.ofNat 64 k ∧ (∀ r, r ≠ c → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+        s'.rd = s.rd ∧ s'.wr = s.wr ∧ (s'.gpr c == 0) = decide (k = 0) := by
+  have hb' : s.gpr c - BitVec.ofNat 64 1 = BitVec.ofNat 64 k := by
     rw [hb, BitVec.ofNat_add, BitVec.add_sub_cancel]
   have zero : (BitVec.ofNat 64 k == 0) = decide (k = 0) := by
     rcases Nat.eq_zero_or_pos k with rfl | h
@@ -55,5 +55,12 @@ theorem decCounter_ok {s : State} {k : Nat} (hk : k < 2 ^ 16)
     State.read, BitVec.setWidth_eq, hb', RegUpd.gpr_write_self, zero,
     Option.some.injEq, exists_eq_left']
   exact ⟨trivial, fun r hr => by simp only [RegUpd.gpr_write, hr, ite_false], rfl, rfl, rfl, trivial⟩
+
+theorem decCounter_ok {s : State} {k : Nat} (hk : k < 2 ^ 16)
+    (hb : s.gpr .x19 = BitVec.ofNat 64 (k + 1)) :
+    WP isa (.block [.subImm .x .x19 .x19 1]) s fun s' =>
+      s'.gpr .x19 = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .x19 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+        s'.rd = s.rd ∧ s'.wr = s.wr ∧ (s'.gpr .x19 == 0) = decide (k = 0) :=
+  decReg_ok .x19 hk hb
 
 end VG.Proof.X448.AArch64.Weak

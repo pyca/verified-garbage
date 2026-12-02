@@ -54,12 +54,4 @@ theorem ops_eraseT : ∀ l : List Op, Code.eraseT (ops l) = piecesProg (l.map op
   | o :: os => by
     simp only [ops, Code.eraseT, Op.code_eraseT, ops_eraseT os, List.map_cons, piecesProg]
 
-theorem sqn_eraseT (o n : Nat) : Code.eraseT (sqn o n) =
-    .seq (.block ([Instr.movz .x .x19 0 0] : List Instr))
-      (.loop (.block (sqrE ++ ([.subImm .x .x19 .x19 0] : List Instr))) (.nonzero .x .x19)) := by
-  have e := Op.code_eraseT (.mul o o o)
-  simp only [Op.code, fmul, ite_true, opErased] at e
-  simp only [sqn, Code.eraseT, List.map_append, e, List.map_cons, List.map_nil,
-    Instr.eraseT]
-
 end VG.AArch64

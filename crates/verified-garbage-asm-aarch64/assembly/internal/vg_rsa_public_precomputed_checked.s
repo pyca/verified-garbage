@@ -451,365 +451,9 @@ vg_rsa_public_precomputed_checked:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	movz x10, #0, lsl #0
-246:
-	ldr x19, [x16, #0]
-	ldr x20, [x16, #8]
-	ldr x21, [x16, #16]
-	ldr x22, [x16, #24]
-	ldr x23, [x16, #32]
-	ldr x24, [x16, #40]
-	ldr x25, [x16, #48]
-	ldr x26, [x16, #56]
-	ldr x2, [x17, #8]
-	ldr x3, [x17, #16]
-	ldr x4, [x17, #24]
-	ldr x5, [x17, #32]
-	ldr x6, [x17, #40]
-	ldr x9, [x17, #48]
-	ldr x11, [x17, #56]
-	adds x1, x7, x7
-	adc x1, x7, x7
-	ldr x27, [x8, #0]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	adc x1, x7, x7
-	ldr x27, [x8, #8]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	adc x1, x7, x7
-	ldr x27, [x8, #16]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	adc x1, x7, x7
-	ldr x27, [x8, #24]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	adc x1, x7, x7
-	ldr x27, [x8, #32]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	adc x1, x7, x7
-	ldr x27, [x8, #40]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	adc x1, x7, x7
-	ldr x27, [x8, #48]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	adc x1, x7, x7
-	ldr x27, [x8, #56]
-	ldr x13, [x17, #0]
-	mul x13, x27, x13
-	mul x14, x27, x2
-	mul x28, x27, x3
-	mul x30, x27, x4
-	adds x19, x19, x13
-	mul x13, x27, x5
-	adcs x20, x20, x14
-	mul x14, x27, x6
-	adcs x21, x21, x28
-	mul x28, x27, x9
-	adcs x22, x22, x30
-	mul x30, x27, x11
-	adcs x23, x23, x13
-	ldr x13, [x17, #0]
-	umulh x13, x27, x13
-	adcs x24, x24, x14
-	umulh x14, x27, x2
-	adcs x25, x25, x28
-	umulh x28, x27, x3
-	adcs x26, x26, x30
-	umulh x30, x27, x4
-	adc x1, x1, x7
-	str x19, [x16, #0]
-	add x16, x16, #8
-	adds x19, x20, x13
-	umulh x13, x27, x5
-	adcs x20, x21, x14
-	umulh x14, x27, x6
-	adcs x21, x22, x28
-	umulh x28, x27, x9
-	adcs x22, x23, x30
-	umulh x30, x27, x11
-	adcs x23, x24, x13
-	adcs x24, x25, x14
-	adcs x25, x26, x28
-	adcs x26, x1, x30
-	movz x1, #1, lsl #0
-	subs x1, x10, x1
-	ldr x13, [x16, #0]
-	adcs x19, x19, x13
-	ldr x13, [x16, #8]
-	adcs x20, x20, x13
-	ldr x13, [x16, #16]
-	adcs x21, x21, x13
-	ldr x13, [x16, #24]
-	adcs x22, x22, x13
-	ldr x13, [x16, #32]
-	adcs x23, x23, x13
-	ldr x13, [x16, #40]
-	adcs x24, x24, x13
-	ldr x13, [x16, #48]
-	adcs x25, x25, x13
-	ldr x13, [x16, #56]
-	adcs x26, x26, x13
-	adc x10, x7, x7
-	str x19, [x16, #0]
-	str x20, [x16, #8]
-	str x21, [x16, #16]
-	str x22, [x16, #24]
-	str x23, [x16, #32]
-	str x24, [x16, #40]
-	str x25, [x16, #48]
-	str x26, [x16, #56]
-	add x17, x17, #64
-	sub x15, x15, #1
-	cbnz x15, 246b
+	add x13, x16, #0
+	add x1, x17, #0
+	bl {vg_mont_row8}
 	add x8, x8, #64
 	sub x12, x12, #1
 	cbnz x12, 245b
@@ -868,9 +512,9 @@ vg_rsa_public_precomputed_checked:
 217:
 	ldr x3, [x0, #216]
 	sub x3, x3, #2
-	cbz x3, 247f
+	cbz x3, 246f
 	ldr x3, [x0, #216]
-	cbnz x3, 248f
+	cbnz x3, 247f
 	ldr x12, [x0, #48]
 	movz x9, #1, lsl #0
 	movz x13, #0, lsl #0
@@ -878,21 +522,21 @@ vg_rsa_public_precomputed_checked:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-250:
+249:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 250b
+	cbnz x14, 249b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
-	b 249f
-248:
+	b 248f
+247:
 	mov v31.d[0], x30
 	bl {vg_rsa_mul_6_6_7}
 	umov x30, v31.d[0]
-249:
-247:
+248:
+246:
 	ldr x8, [x0, #112]
 	ldr x1, [x0, #128]
 	ldr x9, [x0, #144]
@@ -900,28 +544,28 @@ vg_rsa_public_precomputed_checked:
 	ldr x15, [x0, #176]
 	movz x6, #7, lsl #0
 	and x2, x9, x6
-	cbz x2, 251f
+	cbz x2, 250f
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-253:
+252:
 	and x5, x2, x6
-	cbz x5, 254f
-	b 255f
-254:
+	cbz x5, 253f
+	b 254f
+253:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-255:
+254:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 253b
-	b 252f
-251:
+	cbnz x9, 252b
+	b 251f
+250:
 	add x5, x8, #0
-256:
+255:
 	ldr x3, [x5, #0]
 	and x3, x3, x15
 	rev x3, x3
@@ -929,8 +573,8 @@ vg_rsa_public_precomputed_checked:
 	str x3, [x1, #0]
 	add x5, x5, #8
 	sub x9, x9, #8
-	cbnz x9, 256b
-252:
+	cbnz x9, 255b
+251:
 	ldr x0, [x0, #176]
 	movz x3, #1, lsl #0
 	and x0, x0, x3
@@ -939,11 +583,11 @@ vg_rsa_public_precomputed_checked:
 	ldr x1, [x0, #128]
 	ldr x2, [x0, #144]
 	movz x3, #0, lsl #0
-257:
+256:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 257b
+	cbnz x2, 256b
 	movz x0, #0, lsl #0
 27:
 	b 22f
@@ -951,11 +595,11 @@ vg_rsa_public_precomputed_checked:
 	add x10, x0, #0
 	add x11, x1, #0
 	movz x12, #0, lsl #0
-258:
+257:
 	strb w12, [x10, #0]
 	add x10, x10, #1
 	sub x11, x11, #1
-	cbnz x11, 258b
+	cbnz x11, 257b
 	movz x0, #0, lsl #0
 22:
 	ret

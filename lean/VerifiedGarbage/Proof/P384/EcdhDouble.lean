@@ -477,8 +477,7 @@ end VG.Proof.P384.Linear
 
 namespace VG.Proof.P384.EcdhDouble
 
-materialize_code VG.Impl.P384.EcdhDouble.doubleRDBody
-materialize_code VG.Impl.P384.EcdhDouble.doubleDRBody
+materialize_code VG.Impl.P384.EcdhDouble.doubleBody
 
 
 open VG VG.AArch64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64 VG.Impl.P384.EcdhDouble
@@ -596,57 +595,63 @@ theorem program_ok {size m : Nat} [NeZero m] (hmp : m = p384) {Sl : Nat → Prop
 
 /-! ## The values -/
 
-/-- The steps on the slots `0, 1, …`: the ones they write first. -/
-def numbered : List Step := steps ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨6, 7, 8⟩
+/-- The slots `0 … 8` that an in-place doubling of `p` writes; another is `a`'s. -/
+def inσ (S : RcbSlots) (p : Pt) (i : Nat) : Nat := (rcbW S p).getD i S.a
+
+theorem inσ_inj {S : RcbSlots} {p : Pt} (hn : (rcbW S p).Nodup) (ha : S.a ∉ rcbW S p) {w : Nat} (hw : w < 9) (y : Nat)
+    (hy : inσ S p y = inσ S p w) : y = w := by
+  have := getD_append_inj (W := rcbW S p) (R := []) (d := S.a) hn (by simp) ha hw y (by simpa [inσ] using hy)
+  exact this
+
+/-- The steps in place on the slots `0 … 8`, the coordinates `6, 7, 8`. -/
+def numbered : List Step := steps ⟨9, 9, 0, 1, 2, 3, 4, 5⟩ ⟨6, 7, 8⟩ ⟨6, 7, 8⟩
 
 theorem numbered_run {F : Type _} [Lean.Grind.CommRing F] (E : Nat → F) :
     (runSteps numbered E 6, runSteps numbered E 7, runSteps numbered E 8) =
-      dblJF (E 11) (E 12) (E 13) := by
+      dblJF (E 6) (E 7) (E 8) := by
   simp only [numbered, steps, runSteps, List.foldl, run, FOp.run, Fun.update_apply, dblJF, smulN, Prod.mk.injEq, Nat.reduceEqDiff, ite_true,
     ite_false]
   refine ⟨?_, ?_, ?_⟩ <;> grind
 
-theorem steps_run {F : Type _} [Lean.Grind.CommRing F] {S : RcbSlots} {p o : Pt} (E : Nat → F)
-    (hAp : RcbApart S p p o) :
-    (runSteps (steps S p o) E o.x, runSteps (steps S p o) E o.y,
-      runSteps (steps S p o) E o.z) = dblJF (E p.x) (E p.y) (E p.z) := by
-  have he : steps S p o = numbered.map (rename (rcbσ S p p o)) := rfl
-  have hn : ∀ st ∈ numbered, out st < 9 := by decide
-  have hr := runSteps_rename (rcbσ S p p o) numbered E (fun st hst => hAp.inj (hn st hst))
+theorem steps_run {F : Type _} [Lean.Grind.CommRing F] {S : RcbSlots} {p : Pt} (E : Nat → F)
+    (hn : (rcbW S p).Nodup) (ha : S.a ∉ rcbW S p) :
+    (runSteps (steps S p p) E p.x, runSteps (steps S p p) E p.y,
+      runSteps (steps S p p) E p.z) = dblJF (E p.x) (E p.y) (E p.z) := by
+  have he : steps S p p = numbered.map (rename (inσ S p)) := rfl
+  have hn' : ∀ st ∈ numbered, out st < 9 := by decide
+  have hr := runSteps_rename (inσ S p) numbered E (fun st hst => inσ_inj hn ha (hn' st hst))
   rw [← he] at hr
-  have h := numbered_run fun y => E (rcbσ S p p o y)
+  have h := numbered_run fun y => E (inσ S p y)
   rw [← hr] at h
   exact h
 
 /-- The doubling's values, as the window's contract has them. -/
-theorem steps_vals {F : Type _} [Lean.Grind.CommRing F] {S : RcbSlots} {p o : Pt} (E : Nat → F) (hAp : RcbApart S p p o)
-    (b : Bool) :
-    (runSteps (steps S p o) E o.x, runSteps (steps S p o) E o.y, runSteps (steps S p o) E o.z) =
-      (runOps (dblJChoiceN b) (fun y => E (rcbσ S p p o y)) 6, runOps (dblJChoiceN b) (fun y => E (rcbσ S p p o y)) 7,
-        runOps (dblJChoiceN b) (fun y => E (rcbσ S p p o y)) 8) :=
-  (steps_run E hAp).trans (dblJChoiceN_run b fun y => E (rcbσ S p p o y)).symm
+theorem steps_vals {F : Type _} [Lean.Grind.CommRing F] {S : RcbSlots} {p : Pt} (E : Nat → F) (hn : (rcbW S p).Nodup)
+    (ha : S.a ∉ rcbW S p) (b : Bool) :
+    (runSteps (steps S p p) E p.x, runSteps (steps S p p) E p.y, runSteps (steps S p p) E p.z) =
+      (runOps (dblJChoiceN b) (fun y => E (rcbσ S p p p y)) 6, runOps (dblJChoiceN b) (fun y => E (rcbσ S p p p y)) 7,
+        runOps (dblJChoiceN b) (fun y => E (rcbσ S p p p y)) 8) :=
+  (steps_run E hn ha).trans (dblJChoiceN_run b fun y => E (rcbσ S p p p y)).symm
 
 /-! ## The window's doublings -/
 
 theorem p384_C_p : Impl.Ecdsa.AArch64.p384.C.p = p384 := by decide
 
-/-- The slots of a doubling from `p` into `o`. -/
-structure RawSlots (p o : Pt) : Prop where
-  sl : ∀ st ∈ steps K.S p o, ∀ x ∈ out st :: ins st, x ∈ winSlots K
-  out : ∀ st ∈ steps K.S p o, out st ∈ winOther K
-  read : readOk (steps K.S p o) [p.x, p.y, p.z] = true
-  apart : RcbApart K.S p p o
+/-- The slots of a doubling of `p` in place. -/
+structure RawSlots (p : Pt) : Prop where
+  sl : ∀ st ∈ steps K.S p p, ∀ x ∈ out st :: ins st, x ∈ winSlots K
+  out : ∀ st ∈ steps K.S p p, out st ∈ winOther K
+  read : readOk (steps K.S p p) [p.x, p.y, p.z] = true
+  nodup : (rcbW K.S p).Nodup
+  a : K.S.a ∉ rcbW K.S p
 
-theorem rawSlots_RD : RawSlots K.R K.D := ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+theorem rawSlots_R : RawSlots K.R := ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
   by decide +kernel⟩
 
-theorem rawSlots_DR : RawSlots K.D K.R := ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-  by decide +kernel⟩
-
-/-- The doubling from `p` into `o`, as the window's. -/
+/-- The doubling of `p` in place, as the window's. -/
 theorem raw_ok {C : Curve} (hC : C.p = p384) {base : Addr} {size : Nat} (hL : WinLay K size) (hA : WinA K)
-    (hm : UnitMod C.p (2 ^ (64 * K.M.n))) {p o : Pt} (h : RawSlots p o) {V : List Nat}
-    (hV : ∀ x ∈ [p.x, p.y, p.z], x ∈ V) : DblSpec K C base size (.block (raw p o)) p o V := by
+    (hm : UnitMod C.p (2 ^ (64 * K.M.n))) {p : Pt} (h : RawSlots p) {V : List Nat}
+    (hV : ∀ x ∈ [p.x, p.y, p.z], x ∈ V) : DblSpec K C base size (.block (raw p p)) p p V := by
   intro E s hI
   have hR : ∀ (l : List Step) {U W : List Nat}, (∀ x ∈ U, x ∈ W) → readOk l U = true → readOk l W = true := by
     intro l
@@ -659,8 +664,8 @@ theorem raw_ok {C : Curve} (hC : C.p = p384) {base : Addr} {size : Nat} (hL : Wi
       rcases List.mem_cons.mp hx with rfl | hx
       · exact List.mem_cons_self ..
       · exact List.mem_cons_of_mem _ (hUW x hx)
-  refine WP.mono (program_ok hC hL.lay hA.al hm (steps K.S p o) hI h.sl (hR _ hV h.read)) fun t ⟨k, I⟩ => ?_
-  refine ⟨⟨fun r hr => k.gpr r fun h' => hr ?_, k.rd, k.wr, k.sp⟩, ?_, runSteps (steps K.S p o) E, I.sub fun x hx => ?_, ?_⟩
+  refine WP.mono (program_ok hC hL.lay hA.al hm (steps K.S p p) hI h.sl (hR _ hV h.read)) fun t ⟨k, I⟩ => ?_
+  refine ⟨⟨fun r hr => k.gpr r fun h' => hr ?_, k.rd, k.wr, k.sp⟩, ?_, runSteps (steps K.S p p) E, I.sub fun x hx => ?_, ?_⟩
   · have : ∀ r ∈ clobX, r ∈ clob K.M.n ++ winSaved K.M.n := by decide
     exact this r h'
   · refine (ProgKeepX.mono k (W' := winOther K) fun w hw => ?_).unch
@@ -672,7 +677,7 @@ theorem raw_ok {C : Curve} (hC : C.p = p384) {base : Addr} {size : Nat} (hL : Wi
         simp only [steps, List.map_cons, List.map_nil, out, FOp.out, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
         rcases hx with rfl | rfl | rfl <;> simp)
     · exact Or.inl hx
-  · exact steps_vals E h.apart _
+  · exact steps_vals E h.nodup h.a _
 
 theorem callDouble_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     {body : Prog isa} {p o : Pt} {V : List Nat} (name : String) (hn : K.M.n = 6)
@@ -719,16 +724,12 @@ theorem callDouble_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
 /-- P-384's doublings, as the window's. -/
 theorem dblsOk {C : Curve} (hC : C.p = p384) (hL : WinLay K 8192) (hA : WinA K)
     (hm : UnitMod C.p (2 ^ (64 * K.M.n))) (base : Addr) :
-    DblsOk K C base 8192 (some (callRD, callDR)) := by
+    DblsOk K C base 8192 (some callR) := by
   intro d hd
   cases hd
-  have vec : ∀ {body : Prog isa}, body.allInstrs (fun i => !vclobbers i .v31) = true →
-      ∀ i ∈ instrs body, vclobbers i .v31 = false := fun {body} h i hi => by
+  have h : doubleBody.allInstrs (fun i => !vclobbers i .v31) = true := by lit_decide
+  exact callDouble_ok _ rfl (raw_ok hC hL hA hm rawSlots_R (by simp [dblVR])) fun i hi => by
     have h' := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact h) i hi
     simpa using h'
-  exact ⟨callDouble_ok _ rfl (raw_ok hC hL hA hm rawSlots_RD (by simp [dblVR]))
-      (vec (by show doubleRDBody.allInstrs _ = true; lit_decide)),
-    callDouble_ok _ rfl (raw_ok hC hL hA hm rawSlots_DR (by simp))
-      (vec (by show doubleDRBody.allInstrs _ = true; lit_decide))⟩
 
 end VG.Proof.P384.EcdhDouble

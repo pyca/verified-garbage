@@ -87,11 +87,6 @@ def step : Prog isa :=
 def ladder : Prog isa :=
   .seq (.block [.movz .x .x19 448 0]) (.loop step (.nonzero .x .x19))
 
-/-- Square `n` times in place, for `n > 0`. -/
-def sqn (o n : Nat) : Prog isa :=
-  .seq (.block [.movz .x .x19 (BitVec.ofNat 16 n) 0])
-    (.loop (.block (Curve448.AArch64.Fast.sqr o o ++ [.subImm .x .x19 .x19 1])) (.nonzero .x .x19))
-
 def save : List Instr := (List.range 8).map fun k => st (saved k) (SAVE + 8 * k)
 def restore : List Instr := (List.range 8).map fun k => ld (saved k) (SAVE + 8 * k)
 def vsave : List Instr := (List.range 8).map fun k => Curve448.AArch64.Neon.stq (8 + k) (VSAVE + 16 * k)

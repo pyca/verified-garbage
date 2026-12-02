@@ -201,7 +201,7 @@ theorem stepLast_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
     (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
     (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa)
     {s : State} (hI : WinInvJ K C base size k P s₀ s 1)
-    {dd : Option (Prog isa × Prog isa)} (hD : DblsOk K C base size dd) {sl : Option (List Instr)}
+    {dd : Option (Prog isa)} (hD : DblsOk K C base size dd) {sl : Option (List Instr)}
     (hS : SelOk K size (WinCfg.selOf K sl)) :
     WP isa (WinCfg.stepLast K pa dd sl) s fun s' =>
       WinSt K C base size P s₀ s' ∧
@@ -319,7 +319,7 @@ theorem windowJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
     (hk8 : 8 * geom K.J ≤ k) (hJ2 : 2 ≤ K.J) (hb : 16 * winE k K.J 2 + 8 < C.n)
     {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
     (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa)
-    (hfarI : AddFar K.M K.S IW pa) {dd : Option (Prog isa × Prog isa)} (hD : DblsOk K C base size dd)
+    (hfarI : AddFar K.M K.S IW pa) {dd : Option (Prog isa)} (hD : DblsOk K C base size dd)
     {ma : Option (Prog isa)} (hMa : MaddOk K C base size ma) {sl : Option (List Instr)}
     (hS : SelOk K size (WinCfg.selOf K sl)) :
     WP isa (WinCfg.windowJ K inv pa dd ma sl) s₀ fun s' => KeepRegs RC s₀ s' ∧

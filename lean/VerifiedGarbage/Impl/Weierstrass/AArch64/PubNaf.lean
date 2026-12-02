@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.Weierstrass.CachedJac
 fields whose products may be calls (`Mont.callOf`): the signed digits of `k`
 (width five, `64 n + 1` bytes, `prep`), a table of the eight odd multiples
 `[1]P, [3]P, …, [15]P` (`table`), and one doubling per digit, adding the
-table's entry for each nonzero digit (`step`, `stepD`). The table holds no operand
+table's entry for each nonzero digit (`step`). The table holds no operand
 of a product: `2P` is kept in `E` while the table is built, and an entry is
 copied to `E` before it is added, so the table may lie above the products'
 offsets. The table is built by co-Z arithmetic, for a `P` whose `z` is one,
@@ -166,13 +166,15 @@ def digit (K : WinCfg) : Prog isa :=
   .seq (.block (Naf.digitRead K)) <|
     .ite (.nonzero .x .x2) (.seq (signedEntry K) (addC K K.D K.E K.R)) (.block (copyPt K.M.n K.R K.D))
 
+/-- `R = R + [d]P` for the digit `d` at `x19`, through `D`. -/
+def digitR (K : WinCfg) : Prog isa :=
+  .seq (.block (Naf.digitRead K)) <|
+    .ite (.nonzero .x .x2) (.seq (.block (copyPt K.M.n K.D K.R)) (.seq (signedEntry K) (addC K K.D K.E K.R)))
+      (.block [])
+
 /-- `D = 2R`, then `R = D + [d]P` for the next digit. -/
 def step (K : WinCfg) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (fprogB K.M (dblJ K.S K.R K.D)) (digit K)
-
-/-- `step`, with the doubling `d` in place of the field program's. -/
-def stepD (K : WinCfg) (d : Prog isa) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq d (digit K)
 
 /-- `R` to projective coordinates, through `E`: `(XZ : Y : Z³)`, and
 `(0 : 1 : 0)` for the point at infinity. -/

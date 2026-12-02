@@ -203,16 +203,16 @@ theorem pbkdf2_keepsV : H.pbkdf2.allInstrs keepsV = true := by
   have hinit : H.hmacInit.allInstrs keepsV = true := hH.hmacInit_keepsV
   have hfin : H.hmacFin.allInstrs keepsV = true := hH.hmacFin_keepsV
   have hk : H.key.allInstrs keepsV = true := by
-    simp [Hash.key, Hash.keyShr, Hash.keySub, Hash.short, Hash.hashKey, Hash.hkInit,
+    simp [Impl.Sha3.AArch64.callAs, Hash.key, Hash.keyShr, Hash.keySub, Hash.short, Hash.hashKey, Hash.hkInit,
       Hash.hkUpd, Hash.hkFin, Hash.hkKey, Impl.MdStream.AArch64.mov,
       Code.allInstrs, keepsV, vdstOf, hi, hu, hf]
   have hs : H.setup.allInstrs keepsV = true := by
     rw [Code.allInstrs_eq] at hinit hu ⊢
-    simp [Hash.setup, Hash.initArgs, Hash.saltArgs, Hash.copy32, Impl.Pbkdf2.AArch64.cp32,
+    simp [Impl.Sha3.AArch64.callAs, Hash.setup, Hash.initArgs, Hash.saltArgs, Hash.copy32, Impl.Pbkdf2.AArch64.cp32,
       Impl.MdStream.AArch64.mov, instrs, keepsV, vdstOf, hinit, hu]
   have hb : H.block.allInstrs keepsV = true := by
     rw [Code.allInstrs_eq] at hu hfin ht ⊢
-    simp [Hash.block, Hash.intArgs, Hash.finArgs, Hash.iterArgs, Hash.outLen,
+    simp [Impl.Sha3.AArch64.callAs, Hash.block, show H.iterate false 32 = H.iterate from rfl, Hash.intArgs, Hash.finArgs, Hash.iterArgs, Hash.outLen,
       Hash.outLoop, Hash.advance, Hash.copy32, Impl.Pbkdf2.AArch64.cp32,
       Impl.MdStream.AArch64.mov, instrs, keepsV, vdstOf, hu, hfin, ht]
   simp [Hash.pbkdf2, Hash.entry, Hash.entryPre, Hash.entryPost, Hash.loopRegs,
@@ -236,7 +236,7 @@ theorem _root_.VG.Impl.Pbkdf2.Md.AArch64.Hash.pbkdf2_all_of_core {H : Hash} {p :
   simp only [Hash.core, Hash.pbkdf2, Hash.key, Hash.hashKey, Hash.setup, Hash.block, Hash.outLen,
     Hash.outLoop, Hash.hmacInit, Hash.initKeys, Hash.keyLoop, Hash.hmacFin, Hash.iterate, Hash.stream,
     Impl.Pbkdf2.AArch64.iterate, Impl.Pbkdf2.AArch64.main, Impl.Pbkdf2.AArch64.body,
-    Impl.Pbkdf2.AArch64.compressBlock, Impl.Pbkdf2.Md.AArch64.Stream.callInit,
+    Impl.Pbkdf2.AArch64.compressBlock, Impl.Pbkdf2.AArch64.compressAs, Impl.Sha3.AArch64.callAs, Impl.Pbkdf2.Md.AArch64.Stream.callInit,
     Impl.Pbkdf2.Md.AArch64.Stream.callFin, Impl.MdStream.AArch64.compressAt,
     Impl.MdStream.AArch64.compressWith, Code.all, hc, hi, hu, hf, List.all_nil, Bool.and_true,
     Bool.true_and] at h ⊢

@@ -28,7 +28,7 @@ def dstOf : Instr → Option Reg
   | .addSp d _ | .movk _ d .. | .ldr _ d .. | .ldrb d .. | .ldrSp d _ | .pop d | .umov _ d .. | .mrsDit d => some d
   | .ldrTbl _ d .. => some d
   | .cselc _ d .. | .csneg _ d .. => some d
-  | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .tst .. | .ccmp ..
+  | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
   | .ldp .. | .stp .. | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
@@ -68,16 +68,20 @@ def VOp.dst : VOp → VReg
   | .sm3ss1 d .. | .sm3tt _ d .. | .sm3partw1 d .. | .sm3partw2 d .. => d
   | .eor3 d .. | .bcax d .. | .rax1 d .. | .xar d .. | .xarS d .. => d
 
-/-- The vector register an instruction writes, if any. -/
+/-- The vector register an instruction writes, if any: the first of the two
+`ldpq` writes (`vclobbers`). -/
 def vdstOf : Instr → Option VReg
   | .vop op => some op.dst
-  | .ldrq d .. | .ldrqTbl d .. => some d
+  | .ldrq d .. | .ldrqTbl d .. | .ldpq d .. => some d
   | _ => none
 
 /-- Whether instruction `i` writes the vector register `r`. The lemmas about
 the vector registers code keeps are stated with it, not with `vdstOf`, which
-names only one. -/
-def vclobbers (i : Instr) (r : VReg) : Bool := vdstOf i == some r
+names only the first of `ldpq`'s. -/
+def vclobbers (i : Instr) (r : VReg) : Bool :=
+  match i with
+  | .ldpq t1 t2 _ _ => r == t1 || r == t2
+  | _ => vdstOf i == some r
 
 end VG.AArch64
 

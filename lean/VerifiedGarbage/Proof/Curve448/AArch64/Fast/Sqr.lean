@@ -750,9 +750,9 @@ def doubles : List Instr :=
   (List.range 3).flatMap (fun k => (List.range 3).flatMap fun h =>
     [.add .x Sqr.R.t (Sqr.limb h k) (Sqr.limb h k), st Sqr.R.t (KD + 24 * h + 8 * k)])
 
-theorem sqr_split (o a : Nat) :
-    sqr o a = loadA .x3 a ++ consts ++ zadds ++ doubles ++
-      columns Sqr.R .x3 a Sqr.L Sqr.H Sqr.column .x3 o ++ finish .x3 o := rfl
+theorem sqrAt_split (ra : Reg) (a : Nat) (ro : Reg) (o : Nat) :
+    sqrAt ra a ro o = loadA ra a ++ consts ++ zadds ++ doubles ++
+      columns Sqr.R .x3 0 Sqr.L Sqr.H Sqr.column ro o ++ finish ro o := rfl
 
 def zRegs : List Reg := [.x10, .x11, .x13, .x14]
 
@@ -902,18 +902,23 @@ def lv (f : Nat → Nat) (h i : Nat) : Nat := match h with
   | 1 => f (i + 4)
   | _ => f i + f (i + 4)
 
-theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
-    (ho : o + 64 ≤ ACC) (ho8 : o % 8 = 0) (ha : a + 64 ≤ ACC) (ha8 : a % 8 = 0)
-    (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
-    WP isa (.block (sqr o a)) s fun t =>
+/-- **A square** of operands each addressed by a register plus a displacement (`PtrOk`): the
+result's pointer is not among the registers the square writes, nor the operand's among those its
+loads write. -/
+theorem sqrAt_ok {s : State} {base : Addr} (hs : Scr s base) {ra ro : Reg} {da od a o : Nat}
+    (hpa : PtrOk s base ra da a) (hpo : PtrOk s base ro od o) (hra : ra ∉ aRegs) (hro : ro ∉ clob)
+    (ho : o + 64 ≤ ACC) (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
+    WP isa (.block (sqrAt ra da ro od)) s fun t =>
       (∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base a) i) ∧
       FieldMem base o s.mem t.mem ∧ Keeps clob s t := by
   have hA : ACC = 3584 := rfl
   have hKD : KD = 3648 := rfl
   let f := limbs s.mem base a
-  rw [sqr_split, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc,
+  obtain nclob : ∀ {r : Reg} {rs : List Reg}, r ∉ clob → (∀ q ∈ rs, q ∈ clob) → r ∉ rs :=
+    fun hr hs h => hr (hs _ h)
+  rw [sqrAt_split, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc,
     WP.block_append_iff]
-  refine WP.mono (loadA_ok hs (PtrOk.x3 hs ha8 (by omega_arith)) (by decide)) fun t1 ⟨a1, m1, k1⟩ => ?_
+  refine WP.mono (loadA_ok hs hpa hra) fun t1 ⟨a1, m1, k1⟩ => ?_
   obtain s1 : Scr t1 base := hs.of_keeps k1 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (consts_ok t1) fun t2 ⟨mk2, z2, m2, k2⟩ => ?_
@@ -965,11 +970,11 @@ theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
     exact ⟨fun h hh i hi => (k.1 _ (AZ_colWrites h hh i hi)).trans (pa h hh i hi),
       fun d hd hd' => (o.word hd' hd).trans (pm d hd hd')⟩
   obtain hsem : ∀ d < 4, ∀ t, P t → ∀ e,
-      sem (srcVal t base a) e (Sqr.column d) Sqr.L = reduced (rows f f 8) d ∧
-      sem (srcVal t base a) e (Sqr.column d) Sqr.H = reduced (rows f f 8) (d + 4) := by
+      sem (srcVal t base 0) e (Sqr.column d) Sqr.L = reduced (rows f f 8) d ∧
+      sem (srcVal t base 0) e (Sqr.column d) Sqr.H = reduced (rows f f 8) (d + 4) := by
     intro d hd t ⟨pa, pm⟩ e
     obtain hv : ∀ h < 3, ∀ i j, i ≤ j → j < 4 →
-        ((srcVal t base a (Sqr.src h (i, j)).1 : Nat) : Int) * (srcVal t base a (Sqr.src h (i, j)).2 : Nat) =
+        ((srcVal t base 0 (Sqr.src h (i, j)).1 : Nat) : Int) * (srcVal t base 0 (Sqr.src h (i, j)).2 : Nat) =
         (if i = j then 1 else 2) * (lv f h i : Int) * lv f h j := by
       intro h hh i j hij hj
       by_cases e : i = j
@@ -979,13 +984,16 @@ theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
       · simp only [Sqr.src, e, ite_false, srcVal, pa h hh j hj, L4 h hh j hj]
         rw [pm _ (by omega_arith) (by omega_arith), D4 h hh i (by omega_arith)]
         grind
-    refine sqrCol_ok f (srcVal t base a) ?_ ?_ ?_ e hd
+    refine sqrCol_ok f (srcVal t base 0) ?_ ?_ ?_ e hd
     · intro i j hij hj; rw [hv 0 (by decide) i j hij hj]; rfl
     · intro i j hij hj; rw [hv 1 (by decide) i j hij hj]; rfl
     · intro i j hij hj; rw [hv 2 (by decide) i j hij hj]; simp only [lv]; grind
+  obtain po4 : PtrOk t4 base ro od o := (((hpo.of_keeps k1 (nclob hro aRegs_clob)).of_keeps k2
+    (nclob hro consts_clob)).of_keeps k3 (nclob hro (by decide))).of_keeps k4 (nclob hro (by decide))
+  obtain hcol : ∀ q ∈ colWrites Sqr.R [Sqr.L, Sqr.H], q ∈ clob := by decide
   rw [WP.block_append_iff]
   refine WP.mono (columns_ok sqr_good sqr_colRegs (by decide) (by decide) (by decide) (by decide)
-    (by decide) hfit sqr_ops P hP hsem s4 (PtrOk.x3 s4 ha8 (by omega_arith)) (PtrOk.x3 s4 ho8 (by omega_arith))
+    (nclob hro hcol) hfit sqr_ops P hP hsem s4 (PtrOk.x3 (o := 0) s4 (by decide) (by decide)) po4
     ⟨fun _ _ _ _ => rfl, fun _ _ _ => rfl⟩
     (by rw [k4.1 _ (by decide), k3.1 _ (by decide)]; exact mk2)
     (by rw [k4.1 _ (by decide), k3.1 _ (by decide)]; exact z2))
@@ -993,7 +1001,7 @@ theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
   obtain lb : ∀ j < 8, (if j < 4 then chainLimb (reduced (rows f f 8)) 0 j
       else chainLimb (reduced (rows f f 8)) 4 (j - 4)) < radix := fun j _ => by
     split <;> exact Nat.mod_lt _ (by decide)
-  refine WP.mono (finish_ok i5.scr (PtrOk.x3 i5.scr ho8 (by omega_arith)) (by decide) i5.mask (stage_limbs i5)
+  refine WP.mono (finish_ok i5.scr (po4.of_keeps k5 (nclob hro hcol)) (nclob hro finish_clob) i5.mask (stage_limbs i5)
     lb (i5.cl (by decide))
     (i5.ch (by decide)) hfit.c₀ hfit.c₄)
     fun t6 ⟨v6, o6, k6⟩ => ⟨fun i hi => by rw [v6 i hi, finVal_out _ i hi], ?_, ?_⟩
@@ -1004,5 +1012,15 @@ theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
   · refine (k1.mono ?_).trans ((k2.mono ?_).trans ((k3.mono ?_).trans ((k4.mono ?_).trans
       ((k5.mono ?_).trans (k6.mono ?_)))))
     all_goals intro r hr; revert r; decide
+
+theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat}
+    (ho : o + 64 ≤ ACC) (ho8 : o % 8 = 0) (ha : a + 64 ≤ ACC) (ha8 : a % 8 = 0)
+    (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
+    WP isa (.block (sqr o a)) s fun t =>
+      (∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base a) i) ∧
+      FieldMem base o s.mem t.mem ∧ Keeps clob s t := by
+  have hA : ACC = 3584 := rfl
+  exact sqrAt_ok hs (PtrOk.x3 hs ha8 (by omega_arith)) (PtrOk.x3 hs ho8 (by omega_arith))
+    (by decide) (by decide) ho fa
 
 end VG.Proof.Curve448.AArch64.Fast

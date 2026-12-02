@@ -550,9 +550,9 @@ bl {vg_p384_mul_mod_p}
 .inst 0xd1000673,0xd2c00042,0x8b020273
 216:
 .inst 0x4e181fdf
-bl {vg_p384_window_double_rd}
+bl {vg_p384_window_double}
 .inst 0x4e183ffe,0x4e181fdf
-bl {vg_p384_window_double_dr}
+bl {vg_p384_window_double}
 .inst 0x4e183ffe,0xd2c00022,0xcb020273,0xd360fe62
 cbnz x2, 216b
 .inst 0xd37ef670,0x8b100010,0x396a4e02,0x8b020042,0x396a4a04,0x8b040042,0x8b020042,0x396a4604
@@ -997,9 +997,9 @@ cbnz x4, 215b
 .inst 0xd1000673,0xd2c00042,0x8b020273
 217:
 .inst 0x4e181fdf
-bl {vg_p384_window_double_rd}
+bl {vg_p384_window_double}
 .inst 0x4e183ffe,0x4e181fdf
-bl {vg_p384_window_double_dr}
+bl {vg_p384_window_double}
 .inst 0x4e183ffe,0xd2c00022,0xcb020273,0xd360fe62
 cbnz x2, 217b
 .inst 0x4e081fdd,0xd2806e01,0xd2805c02,0xd2806803
@@ -1287,16 +1287,11 @@ bl {vg_p384_mul_mod_p}
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_window_double_rd = sym super::ecdh_p384::vg_p384_window_double_rd::vg_p384_window_double_rd,
-        vg_p384_window_double_dr = sym super::ecdh_p384::vg_p384_window_double_dr::vg_p384_window_double_dr,
+        vg_p384_window_double = sym super::ecdh_p384::vg_p384_window_double::vg_p384_window_double,
         vg_p384_sqr_mod_p = sym super::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_window_double_dr.rs"]
-pub(crate) mod vg_p384_window_double_dr;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_window_double_rd.rs"]
-pub(crate) mod vg_p384_window_double_rd;
+#[path = "internal/vg_p384_window_double.rs"]
+pub(crate) mod vg_p384_window_double;

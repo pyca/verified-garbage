@@ -19,86 +19,43 @@ pub const VG_PBKDF2_HMAC_SHA224_SHA2_FEATURES: verified_garbage_cpu::Features = 
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 28`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the 1616 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the 1680 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224_sha2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11903ff,0x910003e7,0x9100008a,0x910000e4,0xf901a093,0xf901a494,0xf901a895,0xf901ac96
-.inst 0xf901b098,0xf901b49e,0xf901b897,0x91000097,0xf901bee5,0x51000549,0xf901c2e9,0xf901c6e6
-.inst 0x91000013,0x91000034,0x91000055,0x91000076,0xd346fe89
-cbz x9, 20f
-.inst 0xd1010289
-cbz x9, 22f
-.inst 0x9112c2e0
-bl {vg_sha224_init}
-.inst 0x9112c2e0,0xd2800001,0x91000262,0x91000283,0x910002e4
-bl {vg_sha256_update_scratch_sha2}
-.inst 0x9112c2e0,0x91000281,0x911522e2,0x910002e3
-bl {vg_sha256_finalize_scratch_sha2}
-.inst 0x911522e2,0xd2800383
-b 23f
-22:
-.inst 0x91000262,0x91000283
-23:
-b 21f
-20:
-.inst 0x91000262,0x91000283
-21:
-.inst 0x910e42e0,0x910fc2e1,0x910002e4
-bl {vg_hmac_sha224_init_scratch_sha2}
-.inst 0xb94392e9,0xb90452e9,0xb94396e9,0xb90456e9,0xb9439ae9,0xb9045ae9,0xb9439ee9,0xb9045ee9
-.inst 0xb943a2e9,0xb90462e9,0xb943a6e9,0xb90466e9,0xb943aae9,0xb9046ae9,0xb943aee9,0xb9046ee9
-.inst 0xb943b2e9,0xb90472e9,0xb943b6e9,0xb90476e9,0xb943bae9,0xb9047ae9,0xb943bee9,0xb9047ee9
-.inst 0xb943c2e9,0xb90482e9,0xb943c6e9,0xb90486e9,0xb943cae9,0xb9048ae9,0xb943cee9,0xb9048ee9
-.inst 0xb943d2e9,0xb90492e9,0xb943d6e9,0xb90496e9,0xb943dae9,0xb9049ae9,0xb943dee9,0xb9049ee9
-.inst 0xb943e2e9,0xb904a2e9,0xb943e6e9,0xb904a6e9,0xb943eae9,0xb904aae9,0xb943eee9,0xb904aee9
-.inst 0x911142e0,0xd2800801,0x910002a2,0x910002c3,0x910002e4
-bl {vg_sha256_update_scratch_sha2}
-.inst 0x910002d4,0xf941bef6,0xf941c6f5,0xd2800033
-cbz x21, 24f
-25:
-.inst 0xb94452e9,0xb904b2e9,0xb94456e9,0xb904b6e9,0xb9445ae9,0xb904bae9,0xb9445ee9,0xb904bee9
-.inst 0xb94462e9,0xb904c2e9,0xb94466e9,0xb904c6e9,0xb9446ae9,0xb904cae9,0xb9446ee9,0xb904cee9
-.inst 0xb94472e9,0xb904d2e9,0xb94476e9,0xb904d6e9,0xb9447ae9,0xb904dae9,0xb9447ee9,0xb904dee9
-.inst 0xb94482e9,0xb904e2e9,0xb94486e9,0xb904e6e9,0xb9448ae9,0xb904eae9,0xb9448ee9,0xb904eee9
-.inst 0xb94492e9,0xb904f2e9,0xb94496e9,0xb904f6e9,0xb9449ae9,0xb904fae9,0xb9449ee9,0xb904fee9
-.inst 0xb944a2e9,0xb90502e9,0xb944a6e9,0xb90506e9,0xb944aae9,0xb9050ae9,0xb944aee9,0xb9050ee9
-.inst 0x5ac00a69,0xb9056ae9,0x9112c2e0,0x91010281,0x9115a2e2,0xd2800083,0x910002e4
-bl {vg_sha256_update_scratch_sha2}
-.inst 0x9112c2e0,0x910fc2e1,0x91011282,0x911442e3,0x910002e4
-bl {vg_hmac_sha224_finalize_scratch_sha2}
-.inst 0xb94512e9,0xb9052ee9,0xb94516e9,0xb90532e9,0xb9451ae9,0xb90536e9,0xb9451ee9,0xb9053ae9
-.inst 0xb94522e9,0xb9053ee9,0xb94526e9,0xb90542e9,0xb9452ae9,0xb90546e9,0x910e42e0,0x911442e1
-.inst 0xf941c2e2,0x9114b2e3,0x910002e4
-bl {vg_pbkdf2_hmac_sha224_iterate_sha2}
-.inst 0xd280038b,0xd10072a9,0xd37ffd29
-cbz x9, 26f
-.inst 0x910002ab
-26:
-.inst 0xd2800018
-27:
-.inst 0x8b1802ec,0x3954b189,0x8b1802cd,0x390001a9,0x91000718,0xd100056b
-cbnz x11, 27b
-.inst 0x8b1802d6,0x91000673,0xcb1802b5
-cbnz x21, 25b
-24:
-.inst 0xf941a2f3,0xf941a6f4,0xf941aaf5,0xf941aef6,0xf941b2f8,0xf941b6fe,0xf941baf7,0x911903ff
-.inst 0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha256_update_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha256_update_scratch_sha2}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha256_finalize_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha256_finalize_scratch_sha2}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha224_init_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha224_init_scratch_sha2}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha224_finalize_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha224_finalize_scratch_sha2}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha256_compress_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha256_compress_sha2}")),
+        r".inst 0xf90013f0
+bl {vg_pbkdf2_hmac_sha224_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11943ff,0x6f00e41f,0x910003e9,0xd280032a
-28:
+.inst 0x9100013e,0xd2800000,0xd11a43ff,0x6f00e41f,0x910003e9,0xd280034a
+20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 28b
-.inst 0x3d80013f,0x911943ff,0xd65f03c0
+cbnz x10, 20b
+.inst 0x3d80013f,0x911a43ff,0xd65f03c0
 .p2align 6",
-        vg_sha224_init = sym super::sha256::vg_sha224_init,
+        vg_pbkdf2_hmac_sha224_core = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_core::vg_pbkdf2_hmac_sha224_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_sha256_update_scratch_sha2 = sym super::sha256::vg_sha256_update_scratch_sha2::vg_sha256_update_scratch_sha2,
         vg_sha256_finalize_scratch_sha2 = sym super::sha256::vg_sha256_finalize_scratch_sha2::vg_sha256_finalize_scratch_sha2,
         vg_hmac_sha224_init_scratch_sha2 = sym super::hmac_sha224::vg_hmac_sha224_init_scratch_sha2::vg_hmac_sha224_init_scratch_sha2,
         vg_hmac_sha224_finalize_scratch_sha2 = sym super::hmac_sha224::vg_hmac_sha224_finalize_scratch_sha2::vg_hmac_sha224_finalize_scratch_sha2,
-        vg_pbkdf2_hmac_sha224_iterate_sha2 = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_iterate_sha2::vg_pbkdf2_hmac_sha224_iterate_sha2,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
     )
 }
 
@@ -115,92 +72,49 @@ cbnz x10, 28b
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 28`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the 1616 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the 1680 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11903ff,0x910003e7,0x9100008a,0x910000e4,0xf901a093,0xf901a494,0xf901a895,0xf901ac96
-.inst 0xf901b098,0xf901b49e,0xf901b897,0x91000097,0xf901bee5,0x51000549,0xf901c2e9,0xf901c6e6
-.inst 0x91000013,0x91000034,0x91000055,0x91000076,0xd346fe89
-cbz x9, 20f
-.inst 0xd1010289
-cbz x9, 22f
-.inst 0x9112c2e0
-bl {vg_sha224_init}
-.inst 0x9112c2e0,0xd2800001,0x91000262,0x91000283,0x910002e4
-bl {vg_sha256_update_scratch}
-.inst 0x9112c2e0,0x91000281,0x911522e2,0x910002e3
-bl {vg_sha256_finalize_scratch}
-.inst 0x911522e2,0xd2800383
-b 23f
-22:
-.inst 0x91000262,0x91000283
-23:
-b 21f
-20:
-.inst 0x91000262,0x91000283
-21:
-.inst 0x910e42e0,0x910fc2e1,0x910002e4
-bl {vg_hmac_sha224_init_scratch}
-.inst 0xb94392e9,0xb90452e9,0xb94396e9,0xb90456e9,0xb9439ae9,0xb9045ae9,0xb9439ee9,0xb9045ee9
-.inst 0xb943a2e9,0xb90462e9,0xb943a6e9,0xb90466e9,0xb943aae9,0xb9046ae9,0xb943aee9,0xb9046ee9
-.inst 0xb943b2e9,0xb90472e9,0xb943b6e9,0xb90476e9,0xb943bae9,0xb9047ae9,0xb943bee9,0xb9047ee9
-.inst 0xb943c2e9,0xb90482e9,0xb943c6e9,0xb90486e9,0xb943cae9,0xb9048ae9,0xb943cee9,0xb9048ee9
-.inst 0xb943d2e9,0xb90492e9,0xb943d6e9,0xb90496e9,0xb943dae9,0xb9049ae9,0xb943dee9,0xb9049ee9
-.inst 0xb943e2e9,0xb904a2e9,0xb943e6e9,0xb904a6e9,0xb943eae9,0xb904aae9,0xb943eee9,0xb904aee9
-.inst 0x911142e0,0xd2800801,0x910002a2,0x910002c3,0x910002e4
-bl {vg_sha256_update_scratch}
-.inst 0x910002d4,0xf941bef6,0xf941c6f5,0xd2800033
-cbz x21, 24f
-25:
-.inst 0xb94452e9,0xb904b2e9,0xb94456e9,0xb904b6e9,0xb9445ae9,0xb904bae9,0xb9445ee9,0xb904bee9
-.inst 0xb94462e9,0xb904c2e9,0xb94466e9,0xb904c6e9,0xb9446ae9,0xb904cae9,0xb9446ee9,0xb904cee9
-.inst 0xb94472e9,0xb904d2e9,0xb94476e9,0xb904d6e9,0xb9447ae9,0xb904dae9,0xb9447ee9,0xb904dee9
-.inst 0xb94482e9,0xb904e2e9,0xb94486e9,0xb904e6e9,0xb9448ae9,0xb904eae9,0xb9448ee9,0xb904eee9
-.inst 0xb94492e9,0xb904f2e9,0xb94496e9,0xb904f6e9,0xb9449ae9,0xb904fae9,0xb9449ee9,0xb904fee9
-.inst 0xb944a2e9,0xb90502e9,0xb944a6e9,0xb90506e9,0xb944aae9,0xb9050ae9,0xb944aee9,0xb9050ee9
-.inst 0x5ac00a69,0xb9056ae9,0x9112c2e0,0x91010281,0x9115a2e2,0xd2800083,0x910002e4
-bl {vg_sha256_update_scratch}
-.inst 0x9112c2e0,0x910fc2e1,0x91011282,0x911442e3,0x910002e4
-bl {vg_hmac_sha224_finalize_scratch}
-.inst 0xb94512e9,0xb9052ee9,0xb94516e9,0xb90532e9,0xb9451ae9,0xb90536e9,0xb9451ee9,0xb9053ae9
-.inst 0xb94522e9,0xb9053ee9,0xb94526e9,0xb90542e9,0xb9452ae9,0xb90546e9,0x910e42e0,0x911442e1
-.inst 0xf941c2e2,0x9114b2e3,0x910002e4
-bl {vg_pbkdf2_hmac_sha224_iterate}
-.inst 0xd280038b,0xd10072a9,0xd37ffd29
-cbz x9, 26f
-.inst 0x910002ab
-26:
-.inst 0xd2800018
-27:
-.inst 0x8b1802ec,0x3954b189,0x8b1802cd,0x390001a9,0x91000718,0xd100056b
-cbnz x11, 27b
-.inst 0x8b1802d6,0x91000673,0xcb1802b5
-cbnz x21, 25b
-24:
-.inst 0xf941a2f3,0xf941a6f4,0xf941aaf5,0xf941aef6,0xf941b2f8,0xf941b6fe,0xf941baf7,0x911903ff
-.inst 0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha256_update_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha256_update_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha256_finalize_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha256_finalize_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha224_init_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha224_init_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha224_finalize_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha224_finalize_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha256_compress}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha256_compress}")),
+        r".inst 0xf90013f0
+bl {vg_pbkdf2_hmac_sha224_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11943ff,0x6f00e41f,0x910003e9,0xd280032a
-28:
+.inst 0x9100013e,0xd2800000,0xd11a43ff,0x6f00e41f,0x910003e9,0xd280034a
+20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 28b
-.inst 0x3d80013f,0x911943ff,0xd65f03c0
+cbnz x10, 20b
+.inst 0x3d80013f,0x911a43ff,0xd65f03c0
 .p2align 6",
-        vg_sha224_init = sym super::sha256::vg_sha224_init,
+        vg_pbkdf2_hmac_sha224_core = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_core::vg_pbkdf2_hmac_sha224_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
         vg_hmac_sha224_init_scratch = sym super::hmac_sha224::vg_hmac_sha224_init_scratch::vg_hmac_sha224_init_scratch,
         vg_hmac_sha224_finalize_scratch = sym super::hmac_sha224::vg_hmac_sha224_finalize_scratch::vg_hmac_sha224_finalize_scratch,
-        vg_pbkdf2_hmac_sha224_iterate = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_iterate::vg_pbkdf2_hmac_sha224_iterate,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha224_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha224_iterate;
+#[path = "internal/vg_pbkdf2_hmac_sha224_core.rs"]
+pub(crate) mod vg_pbkdf2_hmac_sha224_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha224_iterate_sha2.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha224_iterate_sha2;
+#[path = "internal/vg_pbkdf2_hmac_sha224_iterate_core.rs"]
+pub(crate) mod vg_pbkdf2_hmac_sha224_iterate_core;

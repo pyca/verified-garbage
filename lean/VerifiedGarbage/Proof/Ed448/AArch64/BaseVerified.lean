@@ -678,7 +678,7 @@ theorem scalarBase_check :
   apply exists_isSome_of_eraseT
   refine Split.exists_isSome (c' := ?c') ?s ?g
   case s =>
-    simp only [scalarBase, encode, Code.eraseT, Impl.X448.AArch64.Fast.invert, ops_eraseT, sqn_eraseT]
+    simp only [scalarBase, encode, Code.eraseT, Impl.X448.AArch64.Fast.invert, ops_eraseT]
     exact .refl _
   case g => taint_decide_sum [VG.Proof.Ed448.AArch64.CombBase.combSum, VG.Proof.Ed448.AArch64.addSum, VG.Proof.Ed448.AArch64.powSum]
 

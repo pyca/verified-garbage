@@ -317,7 +317,7 @@ theorem f_outW (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig
 end
 
 section
-variable {sig : Sig} {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+variable {sig : Sig} {c₀ : String × List (BitVec 64)} {cs K : List (String × List (BitVec 64))}
   {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
   {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
   {S : List String} {R : List (String × VReg)}
@@ -425,19 +425,86 @@ theorem f_bodyPub (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists 
   · rw [Sig.descs_of_noLists 64 _ _ hl] at hR
     exact absurd hR List.not_mem_nil
 
+/-- `abi.withConsts K`, for any list of tables: the calling convention itself
+for none (`abiK_nil`). -/
+def abiK (K : List (String × List (BitVec 64))) : Abi isa :=
+  { abi with
+    rd := fun s => s.rd.take (s.rd.length - K.length)
+    wf := fun ws n s => abi.wf ws n s ∧ ConstsOk K n s
+    pub := fun s₁ s₂ => abi.pub s₁ s₂ ∧ ∀ c ∈ K, s₁.syms c.1 = s₂.syms c.1 }
+
+/-- `pre_consts` for any list of tables. -/
+theorem pre_constsL {K : List (String × List (BitVec 64))} {st : Nat} {s : State} :
+    (sig.contract (abiK K) pre post wa st leak).pre s ↔
+      (sig.contract abi pre post wa st leak).pre (stripConsts K s) ∧ ConstsOk K st s := by
+  dsimp only [Sig.contract, abiK]
+  cases h : abi.args ((sig.words abi.ptrBits).map (·.bits abi.ptrBits)) with
+  | none => simp
+  | some vals =>
+    dsimp only
+    rw [args_stripConsts h]
+    constructor
+    · rintro ⟨⟨hw, hd, hh, ht⟩, hrd, hwr, hpw, hres, hnw, hpr⟩
+      exact ⟨⟨hw, hrd, hwr, hpw, hres, hnw, hpr⟩, hd, hh, ht⟩
+    · rintro ⟨⟨hw, hrd, hwr, hpw, hres, hnw, hpr⟩, hd, hh, ht⟩
+      exact ⟨⟨hw, hd, hh, ht⟩, hrd, hwr, hpw, hres, hnw, hpr⟩
+
+/-- `post_consts` for any list of tables. -/
+theorem post_constsL {K : List (String × List (BitVec 64))} {st : Nat} {s s' : State} :
+    (sig.contract (abiK K) pre post wa st leak).post s s' ↔
+      (sig.contract abi pre post wa st leak).post s s' := Iff.rfl
+
+/-- `pub_consts` for any list of tables. -/
+theorem pub_constsL {K : List (String × List (BitVec 64))} {st : Nat} {s₁ s₂ : State} :
+    (sig.contract (abiK K) pre post wa st leak).pub s₁ s₂ ↔
+      (sig.contract abi pre post wa st leak).pub s₁ s₂ ∧ ∀ c ∈ K, s₁.syms c.1 = s₂.syms c.1 := by
+  dsimp only [Sig.contract, abiK]
+  generalize abi.args ((sig.words abi.ptrBits).map (·.bits abi.ptrBits)) = o
+  cases o with
+  | none => simp
+  | some vals =>
+    cases leak with
+    | none =>
+      constructor
+      · rintro ⟨⟨hp, hs⟩, ha, hd⟩; exact ⟨⟨hp, ha, hd⟩, hs⟩
+      · rintro ⟨⟨hp, ha, hd⟩, hs⟩; exact ⟨⟨hp, hs⟩, ha, hd⟩
+    | some f =>
+      constructor
+      · rintro ⟨⟨⟨hp, hs⟩, hl⟩, ha, hd⟩; exact ⟨⟨⟨hp, hl⟩, ha, hd⟩, hs⟩
+      · rintro ⟨⟨⟨hp, hl⟩, ha, hd⟩, hs⟩; exact ⟨⟨⟨hp, hs⟩, hl⟩, ha, hd⟩
+
+/-- Contracts with the same parts are the same. -/
+theorem contract_ext {k k' : Contract isa} (h₁ : k.pre = k'.pre) (h₂ : k.post = k'.post) (h₃ : k.pub = k'.pub)
+    (h₄ : k.retExt = k'.retExt) : k = k' := by
+  cases k; cases k'; cases h₁; cases h₂; cases h₃; cases h₄; rfl
+
+/-- A contract under `abiK []` is the one under `abi`. -/
+theorem abiK_nil (st : Nat) :
+    sig.contract (abiK []) pre post wa st leak = sig.contract abi pre post wa st leak := by
+  have h₁ : (sig.contract (abiK []) pre post wa st leak).pre = (sig.contract abi pre post wa st leak).pre := by
+    funext s
+    refine propext (pre_constsL.trans ?_)
+    rw [show stripConsts [] s = s by simp [stripConsts, State.withRegions]]
+    exact ⟨fun h => h.1, fun h => ⟨h, by simp [Abi.constRegions], fun _ hc => (List.not_mem_nil hc).elim,
+      fun _ ht => (List.not_mem_nil ht).elim, fun _ ht => (List.not_mem_nil ht).elim⟩⟩
+  have h₂ : (sig.contract (abiK []) pre post wa st leak).pub = (sig.contract abi pre post wa st leak).pub := by
+    funext s t
+    exact propext (pub_constsL.trans ⟨fun h => h.1, fun h => ⟨h, fun _ hc => (List.not_mem_nil hc).elim⟩⟩)
+  exact contract_ext h₁ rfl h₂ rfl
+
 /-- What `abi.withConsts` says of the tables holds at the function's entry. -/
 theorem constsOk_fInner (hF : frameDS S.length R.length < 4096) {s : State}
     (hsb : stack + frameDS S.length R.length ≤ s.sp.toNat)
-    (hc : ConstsOk (c₀ :: cs) (stack + frameDS S.length R.length) s) : ConstsOk (c₀ :: cs) stack (fInner S R s) := by
+    (hc : ConstsOk K (stack + frameDS S.length R.length) s) : ConstsOk K stack (fInner S R s) := by
   obtain ⟨hd, hh, ht, hal⟩ := hc
   have hF0 := frameDS_pos S.length R.length
   have hR : below s.sp (stack + frameDS S.length R.length) ∈ abi.reserved (stack + frameDS S.length R.length) s :=
     reserved_below (by omega_using [hF0]) s
-  have hK : constRegs (c₀ :: cs) (fInner S R s) = constRegs (c₀ :: cs) s := by
+  have hK : constRegs K (fInner S R s) = constRegs K s := by
     unfold constRegs; rw [fInner_syms]
   refine ⟨by rw [hK]; exact hd, ?_, ?_, by rw [hK]; exact hal⟩
   · intro c hc i hi
-    have htc : (⟨s.syms c.1, 8 * c.2.length⟩ : Region) ∈ constRegs (c₀ :: cs) s :=
+    have htc : (⟨s.syms c.1, 8 * c.2.length⟩ : Region) ∈ constRegs K s :=
       List.mem_map.mpr ⟨c, hc, rfl⟩
     have hfr : Frame [below s.sp (frameDS S.length R.length)] s.mem (fInner S R s).mem := fSave_frame hF s
     have hb : (s.syms c.1).toNat + 8 * c.2.length ≤ 2 ^ 64 := (ht _ htc).1
@@ -450,7 +517,7 @@ theorem constsOk_fInner (hF : frameDS S.length R.length < 4096) {s : State}
       (by decide)]
     exact hh c hc i hi
   · intro t ht'
-    have ht'' : t ∈ constRegs (c₀ :: cs) s := hK ▸ ht'
+    have ht'' : t ∈ constRegs K s := hK ▸ ht'
     refine ⟨(ht t ht'').1, (ht t ht'').2.1, fun q hq => ?_⟩
     have hq' : q ∈ stackBelow (s.sp - BitVec.ofNat 64 (frameDS S.length R.length)) stack := by
       rw [← fInner_sp s]; exact hq
@@ -478,22 +545,22 @@ theorem Verified.dL_of_d8 {n : String} {c : Prog isa} {k : Contract isa}
   obtain ⟨s, hp, hd⟩ := hs
   exact ⟨s, hp, (D8_iff n s).mp hd⟩
 
-theorem f_bodyPreK (hn : (R.map (·.2)).Nodup) (hk : (sig.words abi.ptrBits).length ≤ 8)
+theorem f_bodyPreL (hn : (R.map (·.2)).Nodup) (hk : (sig.words abi.ptrBits).length ≤ 8)
     (hl : Sig.noLists sig.params = true)
     (hF : frameDS S.length R.length < 4096)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
-    {s : State} (hs : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre s) :
-    (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)).pre (fEntry S R s) := by
+    {s : State} (hs : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s) :
+    (coreS S R (sig.contract (abiK K) pre post wa stack leak)).pre (fEntry S R s) := by
   have hF0 := frameDS_pos S.length R.length
-  obtain ⟨hs₀, hc⟩ := pre_consts.mp hs
-  have hsb : stack + frameDS S.length R.length ≤ s.sp.toNat := f_sp (s := stripConsts (c₀ :: cs) s) hk hl hF0 hs₀
+  obtain ⟨hs₀, hc⟩ := pre_constsL.mp hs
+  have hsb : stack + frameDS S.length R.length ≤ s.sp.toNat := f_sp (s := stripConsts K s) hk hl hF0 hs₀
   obtain ⟨hg, hg'⟩ := frameDS_ge S.length R.length
-  refine ⟨?_, ⟨pre_consts.mpr ⟨?_, constsOk_fInner hF hsb hc⟩, ?_⟩, ?_, ?_, fun _ => ?_, fun i hi => ?_⟩
+  refine ⟨?_, ⟨pre_constsL.mpr ⟨?_, constsOk_fInner hF hsb hc⟩, ?_⟩, ?_, ?_, fun _ => ?_, fun i hi => ?_⟩
   · show some _ = some _
     rw [show (fEntry S R s).sp = _ from fSave_sp S R s]
-  · show (sig.contract abi pre post wa stack leak).pre (stripConsts (c₀ :: cs) (fInner S R s))
+  · show (sig.contract abi pre post wa stack leak).pre (stripConsts K (fInner S R s))
     rw [stripConsts_fInner]
     exact f_bodyPre hk hl hF hpre hs₀
   · exact fSave_DL S R s hn
@@ -502,7 +569,7 @@ theorem f_bodyPreK (hn : (R.map (·.2)).Nodup) (hk : (sig.words abi.ptrBits).len
     omega_using [hsb, hg, hg', this]
   · intro r hr
     rw [show (fEntry S R s).sp = _ from fSave_sp S R s]
-    exact ((f_outW (s := stripConsts (c₀ :: cs) s) hk hl hF0 hs₀ r hr).symm).sub_left
+    exact ((f_outW (s := stripConsts K s) hk hl hF0 hs₀ r hr).symm).sub_left
       (Offset.sub_base _ (by omega_using [hg, hg']))
   · rw [show (fEntry S R s).sp = _ from fSave_sp S R s, BitVec.add_zero]
     exact List.mem_cons_self ..
@@ -512,21 +579,44 @@ theorem f_bodyPreK (hn : (R.map (·.2)).Nodup) (hk : (sig.words abi.ptrBits).len
     rw [Nat.zero_add, fSave₂_sp, show (fSave₂ S R s).syms = s.syms from sRegs_syms _ R 0 _] at this
     exact this
 
-theorem f_bodyPubK {f : String} {fs : List String} (hfs : R.map (·.1) ++ S = f :: fs)
+/-- `f_bodyPreL` under `abi.withConsts`. -/
+theorem f_bodyPreK (hn : (R.map (·.2)).Nodup) (hk : (sig.words abi.ptrBits).length ≤ 8)
+    (hl : Sig.noLists sig.params = true)
+    (hF : frameDS S.length R.length < 4096)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    {s : State} (hs : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre s) :
+    (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)).pre (fEntry S R s) :=
+  f_bodyPreL hn hk hl hF hpre hs
+
+/-- `f_bodyPreL` under `abi`. -/
+theorem f_bodyPre0 (hn : (R.map (·.2)).Nodup) (hk : (sig.words abi.ptrBits).length ≤ 8)
+    (hl : Sig.noLists sig.params = true)
+    (hF : frameDS S.length R.length < 4096)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    {s : State} (hs : (sig.contract abi pre post wa (stack + frameDS S.length R.length) leak).pre s) :
+    (coreS S R (sig.contract abi pre post wa stack leak)).pre (fEntry S R s) := by
+  rw [← abiK_nil] at hs ⊢
+  exact f_bodyPreL hn hk hl hF hpre hs
+
+theorem f_bodyPubL {f : String} {fs : List String} (hfs : R.map (·.1) ++ S = f :: fs)
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hF : frameDS S.length R.length < 4096) {s₁ s₂ : State}
-    (h₁ : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre s₁)
-    (h₂ : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre s₂)
-    (hp : (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pub
+    (h₁ : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s₁)
+    (h₂ : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s₂)
+    (hp : (sig.contract ((abiK K).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pub
       s₁ s₂)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak) :
-    (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)).pub
+    (coreS S R (sig.contract (abiK K) pre post wa stack leak)).pub
       (fEntry S R s₁) (fEntry S R s₂) := by
   obtain ⟨hp', hn⟩ := pub_fnsA hp
   rw [← hfs] at hn
-  obtain ⟨hp₀, hsy⟩ := pub_consts.mp hp'
+  obtain ⟨hp₀, hsy⟩ := pub_constsL.mp hp'
   have hsp : s₁.sp = s₂.sp := ((pub_regs hk).mp hp₀).1.1.1
-  refine ⟨⟨pub_consts.mpr ⟨f_bodyPub hk hl hF (pre_consts.mp h₁).1 (pre_consts.mp h₂).1 hp₀ hleak, ?_⟩, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨pub_constsL.mpr ⟨f_bodyPub hk hl hF (pre_constsL.mp h₁).1 (pre_constsL.mp h₂).1 hp₀ hleak, ?_⟩, ?_⟩, ?_, ?_⟩
   · intro c hc
     show (fInner S R s₁).syms _ = (fInner S R s₂).syms _
     rw [fInner_syms, fInner_syms]; exact hsy c hc
@@ -565,9 +655,9 @@ theorem covers_fEntry (s : State) :
 
 /-- The call of the function, from a caller's state `s` whose precondition holds. -/
 theorem f_body_wp {name : String} {body : Prog isa} (hn : (R.map (·.2)).Nodup)
-    (hv : ∀ s, (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)).pre s →
+    (hv : ∀ s, (coreS S R (sig.contract (abiK K) pre post wa stack leak)).pre s →
       ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
-        (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)).post s s')
+        (coreS S R (sig.contract (abiK K) pre post wa stack leak)).post s s')
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hF : frameDS S.length R.length < 4096) (hd : 16 * body.aarch64Depth ≤ stack)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -577,23 +667,23 @@ theorem f_body_wp {name : String} {body : Prog isa} (hn : (R.map (·.2)).Nodup)
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
-    {s : State} (hs : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre s) :
+    {s : State} (hs : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s) :
     WP isa (.call name body) (fSave S R s) (AfterF sig post S R s) := by
   have hF0 := frameDS_pos S.length R.length
   obtain ⟨hg, hg'⟩ := frameDS_ge S.length R.length
-  have hs₀ := (pre_consts.mp hs).1
-  have hsb : stack + frameDS S.length R.length ≤ s.sp.toNat := f_sp (s := stripConsts (c₀ :: cs) s) hk hl hF0 hs₀
+  have hs₀ := (pre_constsL.mp hs).1
+  have hsb : stack + frameDS S.length R.length ≤ s.sp.toNat := f_sp (s := stripConsts K s) hk hl hF0 hs₀
   have hag : ∀ b ∈ Sig.bufs sig.params (regArgs sig s), ∀ x, b.1.Contains x 1 →
-      (fInner S R s).mem x = s.mem x := f_agree (rd := (stripConsts (c₀ :: cs) s).rd) hk hl hF hs₀
+      (fInner S R s).mem x = s.mem x := f_agree (rd := (stripConsts K s).rd) hk hl hF hs₀
   have hap : ∀ x ∈ s.wr ++ [below (s.sp - BitVec.ofNat 64 (frameDS S.length R.length)) (16 * body.aarch64Depth)],
       (below s.sp (frameDS S.length R.length)).Disjoint x := fun x hx => by
     rcases List.mem_append.mp hx with hx | hx
-    · exact (f_outW (s := stripConsts (c₀ :: cs) s) hk hl hF0 hs₀ x hx).symm
+    · exact (f_outW (s := stripConsts K s) hk hl hF0 hs₀ x hx).symm
     · simp only [List.mem_singleton] at hx; subst hx
       exact Offset.base_disjoint_below _ (by omega_using [hd, hsb, hF])
-  refine WP.callFV (k := coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)) hv
+  refine WP.callFV (k := coreS S R (sig.contract (abiK K) pre post wa stack leak)) hv
     (rd := ⟨s.sp - BitVec.ofNat 64 (frameDS S.length R.length), 8 * S.length⟩ :: s.rd) (wr := s.wr)
-    (f_bodyPreK hn hk hl hF hpre hs) (covers_fEntry s).1 (covers_fEntry s).2 ?_ (by omega_using [hd, hsb])
+    (f_bodyPreL hn hk hl hF hpre hs) (covers_fEntry s).1 (covers_fEntry s).2 ?_ (by omega_using [hd, hsb])
   intro c _ hwr hsp hfr hcs hv' hq
   rw [fSave_sp] at hfr hsp
   rw [fSave_wr] at hwr
@@ -602,21 +692,21 @@ theorem f_body_wp {name : String} {body : Prog isa} (hn : (R.map (·.2)).Nodup)
   · rw [hfr.read (fslot_contains hF s (by omega_using [hg'])) hap (by decide), fSave_read0 hF]
   · rw [hfr.read (fslot_contains hF s (by omega_using [hg', hk])) hap (by decide), fSave_readR hF s hn]
   · have hq' : (sig.contract abi pre post wa stack leak).post (fInner S R s) (c.withRegions s.rd s.wr) :=
-      (post_consts (c₀ := c₀) (cs := cs)).mp hq
+      (post_constsL (K := K)).mp hq
     rw [post_regs hk, regArgs_fInner, fInner_mem, State.withRegions_mem, State.withRegions_gpr] at hq'
     exact hpost _ _ _ _ _ (regArgs_length sig s hk) (fun b hb x hx => hag b hb x hx) hq'
 
 /-- **Code verified against `coreS S R`** of a contract under
-`abi.withConsts (c₀ :: cs)` with `stack` bytes of stack, for a function
+`abiK K` with `stack` bytes of stack, for a function
 whose arguments are all in registers, is verified against the contract
-under `(abi.withConsts (c₀ :: cs)).withFns (f :: fs)`, the functions of `R`
+under `(abiK K).withFns (f :: fs)`, the functions of `R`
 and `S`, with `frameDS` more bytes
 when called by `entryS S R`. The precondition must read the memory on entry
 (`hpre`), and the postcondition the memory on entry and on return
 (`hpost`, `hpostR`), only within the function's buffers. -/
-theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : List String}
+theorem Verified.entryL {name : String} {body : Prog isa} {f : String} {fs : List String}
     (hfs : R.map (·.1) ++ S = f :: fs) (hn : (R.map (·.2)).Nodup)
-    (h : Verified target body (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)))
+    (h : Verified target body (coreS S R (sig.contract (abiK K) pre post wa stack leak)))
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hF : frameDS S.length R.length < 4096) (hd : 16 * body.aarch64Depth ≤ stack)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -631,15 +721,15 @@ theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : Lis
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
-    (hsat : ∃ s, (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa
+    (hsat : ∃ s, (sig.contract ((abiK K).withFns (f :: fs)) pre post wa
       (stack + frameDS S.length R.length) leak).pre s)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
     Verified target (Impl.Sha3.AArch64.entryS S R name body)
-      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak) := by
+      (sig.contract ((abiK K).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak) := by
   have hF0 := frameDS_pos S.length R.length
   obtain ⟨hg, hg'⟩ := frameDS_ge S.length R.length
   have hm := saveOff_mod S.length
-  have hbody : ∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre s →
+  have hbody : ∀ s, (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s →
       WP isa (.call name body) (fSave S R s) (AfterF sig post S R s) :=
     fun s hs => f_body_wp hn h.1 hk hl hF hd hpre hpost hs
   have hlv : ∀ {σ c : State}, AfterF sig post S R σ c →
@@ -649,10 +739,10 @@ theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : Lis
     obtain ⟨hw, hp, -⟩ := hc
     rw [leaveDS_run hF (fun off h => by rw [hw, hp]; exact fslot_in hF c.rd σ h), hp]
   refine ⟨fun s hs => ?_, ?_, hsat⟩
-  · have hs' : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre s := hs
-    have hs₀ := (pre_consts.mp hs').1
-    have hsb : stack + frameDS S.length R.length ≤ s.sp.toNat := f_sp (s := stripConsts (c₀ :: cs) s) hk hl hF0 hs₀
-    have hout := f_out (s := stripConsts (c₀ :: cs) s) hk hl hF0 hs₀
+  · have hs' : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s := hs
+    have hs₀ := (pre_constsL.mp hs').1
+    have hsb : stack + frameDS S.length R.length ≤ s.sp.toNat := f_sp (s := stripConsts K s) hk hl hF0 hs₀
+    have hout := f_out (s := stripConsts K s) hk hl hF0 hs₀
     have hpw : (Sig.bufs sig.params (regArgs sig s)).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) :=
       ((pre_regs' hk hl).mp hs₀).2.2.2.1
     have w : WP isa (Impl.Sha3.AArch64.entryS S R name body) s fun g =>
@@ -686,19 +776,19 @@ theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : Lis
         simp only [List.mem_singleton] at hR; subst hR
         exact hout b hb x hx hc
     obtain ⟨t, g, he, habi, hq⟩ := w
-    exact ⟨t, g, he, habi, (post_consts (c₀ := c₀) (cs := cs)).mpr hq⟩
+    exact ⟨t, g, he, habi, (post_constsL (K := K)).mpr hq⟩
   · refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.alloc (R := fun _ _ => True) ?_)
     refine RelCT.exists_ fun σ₁ => RelCT.exists_ fun σ₂ => ?_
     by_cases hP0 :
-        (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pre σ₁ ∧
-        (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pre σ₂ ∧
-        (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pub σ₁ σ₂
+        (sig.contract ((abiK K).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pre σ₁ ∧
+        (sig.contract ((abiK K).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pre σ₂ ∧
+        (sig.contract ((abiK K).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak).pub σ₁ σ₂
     swap
     · exact RelCT.of_false fun a b hab => hP0 hab.1
     obtain ⟨h₁, h₂, hp⟩ := hP0
-    have h₁' : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre σ₁ := h₁
-    have h₂' : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + frameDS S.length R.length) leak).pre σ₂ := h₂
-    have hp₀ := (pub_consts.mp (pub_fnsA hp).1).1
+    have h₁' : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre σ₁ := h₁
+    have h₂' : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre σ₂ := h₂
+    have hp₀ := (pub_constsL.mp (pub_fnsA hp).1).1
     have hsp12 : σ₁.sp = σ₂.sp := ((pub_regs hk).mp hp₀).1.1.1
     refine RelCT.mono (P := fun a b => a = allocated (frameDS S.length R.length) σ₁ ∧ b = allocated (frameDS S.length R.length) σ₂)
       ?_ (fun a b hab => hab.2) (fun _ _ h => h)
@@ -712,14 +802,84 @@ theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : Lis
         (F₂ := AfterF sig post S R σ₂)
         (RelCT.callEx h.1 h.2.1 fun a b hab => ?_) fun a b hab => ?_) (fun _ _ h => h) (fun _ _ h => h.2)
       · obtain ⟨rfl, rfl⟩ := hab
-        exact ⟨_, σ₁.wr, _, σ₂.wr, f_bodyPreK hn hk hl hF hpre h₁', f_bodyPreK hn hk hl hF hpre h₂',
-          f_bodyPubK hfs hk hl hF h₁' h₂' hp hleak, (covers_fEntry σ₁).1, (covers_fEntry σ₁).2,
+        exact ⟨_, σ₁.wr, _, σ₂.wr, f_bodyPreL hn hk hl hF hpre h₁', f_bodyPreL hn hk hl hF hpre h₂',
+          f_bodyPubL hfs hk hl hF h₁' h₂' hp hleak, (covers_fEntry σ₁).1, (covers_fEntry σ₁).2,
           (covers_fEntry σ₂).1, (covers_fEntry σ₂).2⟩
       · obtain ⟨rfl, rfl⟩ := hab
         exact ⟨hbody σ₁ h₁', hbody σ₂ h₂'⟩
     · refine RelCT.block_of fun g₁ g₂ hg => ?_
       refine ⟨dRestore R S.length g₁, dRestore R S.length g₂, _, hlv (σ := σ₁) hg.1, ?_, trivial⟩
       rw [hlv (σ := σ₂) hg.2]; simp only [fslot, hsp12]
+
+/-- `Verified.entryL` under `abi.withConsts`. -/
+theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : List String}
+    (hfs : R.map (·.1) ++ S = f :: fs) (hn : (R.map (·.2)).Nodup)
+    (h : Verified target body (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)))
+    (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hF : frameDS S.length R.length < 4096) (hd : 16 * body.aarch64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hsat : ∃ s, (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa
+      (stack + frameDS S.length R.length) leak).pre s)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
+    Verified target (Impl.Sha3.AArch64.entryS S R name body)
+      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak) :=
+  Verified.entryL (K := c₀ :: cs) hfs hn h hk hl hF hd hpre hpost hpostR hsat hleak
+
+/-- A contract under `(abiK []).withFns` is the one under `abi.withFns`. -/
+theorem abiK_nil_fns (f : String) (fs : List String) (st : Nat) :
+    sig.contract ((abiK []).withFns (f :: fs)) pre post wa st leak =
+      sig.contract (abi.withFns (f :: fs)) pre post wa st leak := by
+  have e := abiK_nil (sig := sig) (pre := pre) (post := post) (wa := wa) (leak := leak) st
+  have h₁ : (sig.contract ((abiK []).withFns (f :: fs)) pre post wa st leak).pre =
+      (sig.contract (abi.withFns (f :: fs)) pre post wa st leak).pre := by
+    show (sig.contract (abiK []) pre post wa st leak).pre = (sig.contract abi pre post wa st leak).pre
+    rw [e]
+  have h₂ : (sig.contract ((abiK []).withFns (f :: fs)) pre post wa st leak).pub =
+      (sig.contract (abi.withFns (f :: fs)) pre post wa st leak).pub := by
+    funext s t
+    have hp : (sig.contract (abiK []) pre post wa st leak).pub s t = (sig.contract abi pre post wa st leak).pub s t := by
+      rw [e]
+    exact propext ⟨fun h => let ⟨a, b⟩ := pub_fnsA h; pub_fnsA_mk (hp.mp a) b,
+      fun h => let ⟨a, b⟩ := pub_fnsA h; pub_fnsA_mk (hp.mpr a) b⟩
+  exact contract_ext h₁ rfl h₂ rfl
+
+/-- `Verified.entryL` under `abi`. -/
+theorem Verified.entry0 {name : String} {body : Prog isa} {f : String} {fs : List String}
+    (hfs : R.map (·.1) ++ S = f :: fs) (hn : (R.map (·.2)).Nodup)
+    (h : Verified target body (coreS S R (sig.contract abi pre post wa stack leak)))
+    (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hF : frameDS S.length R.length < 4096) (hd : 16 * body.aarch64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hsat : ∃ s, (sig.contract (abi.withFns (f :: fs)) pre post wa
+      (stack + frameDS S.length R.length) leak).pre s)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
+    Verified target (Impl.Sha3.AArch64.entryS S R name body)
+      (sig.contract (abi.withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak) := by
+  rw [← abiK_nil] at h
+  rw [← abiK_nil_fns] at hsat ⊢
+  exact Verified.entryL hfs hn h hk hl hF hd hpre hpost hpostR hsat hleak
 
 /-- `Verified.callWipeC'` under `(abi.withConsts (c₀ :: cs)).withFns (f :: fs)`. -/
 theorem Verified.callWipeFns {f : String} {fs : List String} {post' : sig.Post abi.ptrBits} {name zname : String}
@@ -871,11 +1031,11 @@ theorem putAddrs_all {p : Instr → Bool} (ha : ∀ m, p (.adrSym .x16 m) = true
 
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
 /-- **A function as emitted that calls the functions `S` lists by their
-addresses in its frame**: its code, then its cleanup (`scrubAllC` of
-`Clear.all`), from the contract it meets and what the cleanup needs of the
+addresses in its frame**: its code, then its cleanup (`scrubAllC`), from the contract it meets and what the cleanup needs of the
 form `c` of its code that calls them by name: that no instruction writes PSTATE.DIT, and that it calls
 nothing indirectly. -/
 theorem verifiedScrubbedEntryS {S : List String} {name : String} {c c' : Prog isa} {k : Contract isa} {W rb : Nat}
+    {cl : Clear} (hcl : cl.WF) (hkp : cl.Keeps (Impl.Sha3.AArch64.entryS S [] name c'))
     (hvia : Via S 0 c c')
     (hv : Verified target (Impl.Sha3.AArch64.entryS S [] name c') k)
     (hok : ScrubAllOk k W rb) (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0)
@@ -883,7 +1043,7 @@ theorem verifiedScrubbedEntryS {S : List String} {name : String} {c c' : Prog is
     (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ S, s₁.syms m = s₂.syms m) :
     VerifiedScrubbed target
-      (scrubAllC W rb Clear.all (Impl.Sha3.AArch64.entryS S [] name c')) k rb := by
+      (scrubAllC W rb cl (Impl.Sha3.AArch64.entryS S [] name c')) k rb := by
   have hm := frameDS_mod16 S.length 0
   have hdc : 16 * (Impl.Sha3.AArch64.entryS S [] name c').aarch64Depth ≤ W := by
     show 16 * (max 0 (max c'.aarch64Depth 0) + frameDS S.length 0 / 16) ≤ W
@@ -896,8 +1056,8 @@ theorem verifiedScrubbedEntryS {S : List String} {name : String} {c c' : Prog is
       List.all_cons, List.all_append, List.all_nil, h,
       putAddrs_all (p := fun i => !i.writesDit) (fun _ => rfl) (fun _ => rfl) S 0]
     rfl
-  exact ⟨Verified.scrubAllC clearAll_wf hv hW hrb hok,
-    noResidue_scrubAllC clearAll_wf (clearAll_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+  exact ⟨Verified.scrubAllC hcl hv hW hrb hok,
+    noResidue_scrubAllC hcl hkp hv hW hok.sp hdc (Code.all_of_allInstrs ha)
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (hvia.inames
         (inames_of_noIcall (noIcall_of_sideAll hs)) m (by
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) hrb,

@@ -92,28 +92,22 @@ def normTbl (inv : Prog isa) : Prog isa :=
   .seq (seqRange (fun i => backStep K (8 - i)) 7) <| .seq (backOne K) <|
   .block ((List.range 8).flatMap fun i => setConst K.M.n (K.tblPt (i + 1)).z K.one)
 
-/-- `R = 2R` into `D`: the doubling's field program by `fprogB`, or the
-block `dd` gives (`Option`'s first, for `R` into `D`). -/
-def dblRD (dd : Option (Prog isa × Prog isa)) : Prog isa :=
+/-- `R = 4R`: the doubling `dd` in place twice, or the field program's from `R` into `D`
+and back. -/
+def dblTwice (dd : Option (Prog isa)) : Prog isa :=
   match dd with
-  | some d => d.1
-  | none => fprogB K.M (double K K.R K.D)
+  | some d => .seq d d
+  | none => .seq (fprogB K.M (double K K.R K.D)) (fprogB K.M (double K K.D K.R))
 
-/-- `D = 2D` into `R`, as `dblRD`. -/
-def dblDR (dd : Option (Prog isa × Prog isa)) : Prog isa :=
-  match dd with
-  | some d => d.2
-  | none => fprogB K.M (double K K.D K.R)
-
-/-- A pair of Jacobian doublings, `R` into `D` and back, then the count in
+/-- A pair of Jacobian doublings, then the count in
 the high half of `x19` less one, into `x2`, as `dbl2`. -/
-def jacPair (dd : Option (Prog isa × Prog isa)) : Prog isa :=
-  .seq (dblRD K dd) <| .seq (dblDR K dd) <|
+def jacPair (dd : Option (Prog isa)) : Prog isa :=
+  .seq (dblTwice K dd) <|
   .block [.movz .x .x2 1 2, .sub .x .x19 .x19 .x2, .lsr .x .x2 .x19 32]
 
 /-- `R = 16 R` in Jacobian coordinates: two pairs of doublings between `R`
 and `D`. -/
-def quadJ (dd : Option (Prog isa × Prog isa) := none) : Prog isa :=
+def quadJ (dd : Option (Prog isa) := none) : Prog isa :=
   .seq (.block [.movz .x .x2 2 2, .add .x .x19 .x19 .x2]) (.loop (jacPair K dd) (.nonzero .x .x2))
 
 /-- After the Jacobian addition into `D`: `D = R` where `E` is `O`, then
@@ -148,7 +142,7 @@ def entry (sl : Option (List Instr) := none) : List Instr :=
 
 /-- Iteration `j = x19 - 1 ≥ 1`: `R = 16 R + [d_j]P` in Jacobian coordinates;
 then `x4 = x19 - 1`, zero after the iteration of digit 1. -/
-def stepJ (dd : Option (Prog isa × Prog isa) := none) (ma : Option (Prog isa) := none)
+def stepJ (dd : Option (Prog isa) := none) (ma : Option (Prog isa) := none)
     (sl : Option (List Instr) := none) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (.block (entry K sl)) <|
   .seq (sumJ K ma) (.block [.subImm .x .x4 .x19 1])
@@ -162,7 +156,7 @@ def toProjR : Prog isa :=
 /-- The last iteration, `j = 0` (with `x19 = 1`): `R = 16 R` in Jacobian
 coordinates, `R` into projective coordinates, and its sum with the entry
 (affine, so projective too) by the complete formulas. -/
-def stepLast (pa : Option AddFn := none) (dd : Option (Prog isa × Prog isa) := none)
+def stepLast (pa : Option AddFn := none) (dd : Option (Prog isa) := none)
     (sl : Option (List Instr) := none) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (toProjR K) <| .seq (.block (entry K sl)) <|
   .seq (addP K.M K.S K.R K.E K.D pa) (.block (copyPt K.M.n K.R K.D))
@@ -171,7 +165,7 @@ def stepLast (pa : Option AddFn := none) (dd : Option (Prog isa × Prog isa) := 
 `k + offset J` at `K.bits` (`J ≥ 2`), with `inv` leaving `R.z^(p-2)` in
 `E.x`. The doublings are `dd`'s blocks if given, the mixed additions `ma`'s,
 the entries' selections `sl`'s. -/
-def windowJ (inv : Prog isa) (pa : Option AddFn := none) (dd : Option (Prog isa × Prog isa) := none)
+def windowJ (inv : Prog isa) (pa : Option AddFn := none) (dd : Option (Prog isa) := none)
     (ma : Option (Prog isa) := none) (sl : Option (List Instr) := none) : Prog isa :=
   .seq (build K pa) <| .seq (normTbl K inv) <| .seq (.block (init K)) <|
   .seq (.loop (stepJ K dd ma sl) (.nonzero .x .x4)) (stepLast K pa dd sl)

@@ -45,9 +45,12 @@ def keptV (cl : Clear) : List VReg :=
 
 /-- Instruction `i` writes none of the vector registers `vs`. -/
 def vkeeps (vs : RegSet VReg) (i : Instr) : Bool :=
-  match vdstOf i with
-  | none => true
-  | some w => !vs.mem w
+  match i with
+  | .ldpq t1 t2 _ _ => !vs.mem t1 && !vs.mem t2
+  | _ =>
+    match vdstOf i with
+    | none => true
+    | some w => !vs.mem w
 
 theorem vkeeps_ofList (vs : List VReg) (i : Instr) :
     vkeeps (RegSet.ofList vs) i = vs.all fun w => !vclobbers i w := by
@@ -56,6 +59,11 @@ theorem vkeeps_ofList (vs : List VReg) (i : Instr) :
     show _ ↔ ¬((RegSet.ofList vs).mem t = true)
     simp
   unfold vkeeps vclobbers
+  split
+  · rw [Bool.eq_iff_iff, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', List.all_eq_true, m, m]
+    simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
+    exact ⟨fun h w hw => ⟨fun e => h.1 (e ▸ hw), fun e => h.2 (e ▸ hw)⟩,
+      fun h => ⟨fun hd => (h _ hd).1 rfl, fun hd => (h _ hd).2 rfl⟩⟩
   cases vdstOf i with
   | none => simp
   | some d =>
@@ -69,10 +77,16 @@ theorem keepsV_of_vkeeps {vs : List VReg} {i : Instr} (h : vkeeps (RegSet.ofList
   rw [vkeeps_ofList, List.all_eq_true] at h
   have hc (v : VReg) (hm : v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]) : vclobbers i v = false := by
     simpa using h v (hv v hm)
-  have hn (v : VReg) (hm : v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]) : vdstOf i ≠ some v :=
-    vdstOf_ne_of_vclobbers (hc v hm)
   unfold keepsV
-  split <;> first | rfl | (rename_i e; exact absurd e (hn _ (by decide)))
+  split
+  · rename_i t1 t2 _ _
+    have ht (t : VReg) (hn : ∀ v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], v ≠ t) : callerV t = true := by
+      revert hn; cases t <;> decide
+    simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hc
+    rw [ht t1 fun v hm => (hc v hm).1, ht t2 fun v hm => (hc v hm).2]; rfl
+  · have hn (v : VReg) (hm : v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]) : vdstOf i ≠ some v :=
+      vdstOf_ne_of_vclobbers (hc v hm)
+    split <;> first | rfl | (rename_i e; exact absurd e (hn _ (by decide)))
 
 /-- `VOp.dst`, with its cases closed (`inline_match%`). -/
 def vopDstK : VOp → VReg := inline_match% VG.AArch64.VOp.dst
@@ -85,6 +99,7 @@ def sideFn : Instr → RegSet Reg → RegSet VReg → Bool
   | .ldp t1 t2 _ _ => fun g _ => !g.mem t1 && !g.mem t2
   | .vop op => fun _ v => !v.mem (vopDstK op)
   | .ldrq d .. | .ldrqTbl d .. => fun _ v => !v.mem d
+  | .ldpq t1 t2 _ _ => fun _ v => !v.mem t1 && !v.mem t2
   | i => match dstOf i with
     | some d => fun g _ => !g.mem d
     | none => fun _ _ => true

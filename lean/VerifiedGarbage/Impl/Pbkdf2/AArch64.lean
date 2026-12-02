@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MdStream.AArch64
+public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 
 /-!
 # PBKDF2-HMAC's iteration over a Merkle–Damgård hash function: AArch64 implementation
@@ -116,16 +117,23 @@ def xorW (k : Nat) : List Instr :=
   [.ldr .w .x9 .x21 (4 * k), .ldr .w .x10 .x23 (4 * k), .logic .eor .x .x9 .x9 .x10,
     .str .w .x9 .x23 (4 * k)]
 
+/-- `compressAt`, calling the compression function by its address at `sp + off`
+if `via` (`callS`). -/
+def compressAs (via : Bool) (off : Nat) (name : String) (code : Prog isa) : Prog isa :=
+  match via with
+  | false => compressAt name code
+  | true => .seq (.block [mov .x0 .x19, .movz .x .x2 1 0, mov .x3 .x20]) (Sha3.AArch64.callS off name code)
+
 /-- One compression of the block into the hash value. -/
-def compressBlock (name : String) (code : Prog isa) : Prog isa :=
-  .seq (.block [mov .x1 .x21]) (compressAt name code)
+def compressBlock (name : String) (code : Prog isa) (via : Bool := false) (off : Nat := 0) : Prog isa :=
+  .seq (.block [mov .x1 .x21]) (compressAs via off name code)
 
 /-- One step. -/
-def body (name : String) (code : Prog isa) : Prog isa :=
+def body (name : String) (code : Prog isa) (via : Bool := false) (off : Nat := 0) : Prog isa :=
   .seq (.block (loadKey P 0))
-  (.seq (compressBlock name code)
+  (.seq (compressBlock name code via off)
   (.seq (.block (digest P D ++ loadKey P (P.N + P.B)))
-  (.seq (compressBlock name code)
+  (.seq (compressBlock name code via off)
     (.block (digest P D ++ (List.range (D / 4)).flatMap xorW ++ ([.subImm .x .x24 .x24 1] : List Instr))))))
 
 /-- Saving our caller's registers and our return address, setting up our
@@ -140,12 +148,14 @@ def prologue : List Instr :=
 def epilogue : List Instr := .ldr .x .x30 .x20 (raO P) :: restore P.md
 
 /-- `iterate`, once `n` is zero-extended. -/
-def main (name : String) (code : Prog isa) : Prog isa :=
+def main (name : String) (code : Prog isa) (via : Bool := false) (off : Nat := 0) : Prog isa :=
   .seq (.block (prologue P D))
-  (.seq (.ite (.zero .x .x24) (.block []) (.loop (body P D name code) (.nonzero .x .x24)))
+  (.seq (.ite (.zero .x .x24) (.block []) (.loop (body P D name code via off) (.nonzero .x .x24)))
     (.block (epilogue P)))
 
-def iterate (name : String) (code : Prog isa) : Prog isa :=
-  .seq (.block [.addImm .w .x2 .x2 0]) (main P D name code)
+/-- `iterate`, which calls the compression function by its address at
+`sp + off` if `via`. -/
+def iterate (name : String) (code : Prog isa) (via : Bool := false) (off : Nat := 0) : Prog isa :=
+  .seq (.block [.addImm .w .x2 .x2 0]) (main P D name code via off)
 
 end VG.Impl.Pbkdf2.AArch64
