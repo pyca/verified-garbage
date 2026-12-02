@@ -133,7 +133,6 @@ def mulsName (f : String) : String :=
   if f = "vg_brainpoolp224r1_sqr_mul_mod_p" then "vg_brainpoolp224r1_sqr_muls_mod_p"
   else if f = "vg_brainpoolp256r1_sqr_mul_mod_p" then "vg_brainpoolp256r1_sqr_muls_mod_p"
   else if f = "vg_brainpoolp320r1_sqr_mul_mod_p" then "vg_brainpoolp320r1_sqr_muls_mod_p"
-  else if f = "vg_brainpoolp384r1_sqr_mul_mod_p" then "vg_brainpoolp384r1_sqr_muls_mod_p"
   else if f = "vg_brainpoolp512r1_sqr_mul_mod_p" then "vg_brainpoolp512r1_sqr_muls_mod_p"
   else "vg_sqr_muls_mod_p"
 
@@ -228,11 +227,13 @@ def packed : Nat → List (Nat × Nat) → List Op
       .muls (c.map fun (k, d) => (k, (d - 1) / 2)) :: packed f (l.drop c.length)
     else l.map windowOp
 
-/-- The odd powers up to `x¹⁵` in slots `0 … 7`, by `x²` in slot `8`, then the windows. -/
+/-- The odd powers up to `x¹⁵` in slots `0 … 7`, by `x²` in slot `8`, then the windows,
+packed but for six words, whose roots take one percent longer packed. -/
 def windowOps (P : ChainCfg) : List Op :=
   [.load 9, .save 0, .sq 1, .save 8, .load 9] ++
     (List.range 7).flatMap (fun i => [.mul 0 8, .save (i + 1)]) ++
-    [.load ((P.first - 1) / 2)] ++ packed P.steps.length P.steps
+    [.load ((P.first - 1) / 2)] ++
+    if P.M.n = 6 then P.steps.map windowOp else packed P.steps.length P.steps
 
 /-- The operations of `e`. -/
 def rootOps (P : ChainCfg) (e : Nat) : List Op :=
