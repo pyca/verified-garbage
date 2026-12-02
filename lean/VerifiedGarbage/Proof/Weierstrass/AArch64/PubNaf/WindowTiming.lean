@@ -694,8 +694,8 @@ theorem cache_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Na
   let F := fun (a : State) (b : State) => Scr b base size ∧ KeepRegs (nafClob K.M.n) a b ∧
     Unch base (cacheW K ++ loopW K) a.mem b.mem ∧ ModOkA K.M size C.p b.mem base ∧
     OddTbl K C base P 8 b ∧ CacheUpTo K C base 8 b
-  refine ⟨F s, F t, cacheTo_ok hL hp hp'.left.scr hp'.left.mod Ts 8 (Nat.le_refl _),
-    cacheTo_ok hL hp hp'.right.scr hp'.right.mod Tt 8 (Nat.le_refl _), fun s' t' fs ft => ?_⟩
+  refine ⟨F s, F t, cache_ok hL hp hp'.left.scr hp'.left.mod Ts,
+    cache_ok hL hp hp'.right.scr hp'.right.mod Tt, fun s' t' fs ft => ?_⟩
   obtain ⟨ss, ks, Us, Ms, -, -⟩ := fs
   obtain ⟨st, kt, Ut, Mt, -, -⟩ := ft
   have inv : ∀ {a b : State}, Inv K.M base size C.p (· ∈ winSlots K) (winRo K ++ winTblSlots K) E a →

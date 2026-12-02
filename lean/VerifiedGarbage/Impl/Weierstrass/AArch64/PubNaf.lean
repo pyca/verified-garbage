@@ -119,20 +119,28 @@ def table (K : WinCfg) (F : Option WinCfg.LinFns) : Prog isa :=
 /-- Entry `a`'s `Z²` and `Z³`, after the table. -/
 def cacheAt (K : WinCfg) (a : Nat) : Nat := K.tbl + 8 * stride K + 16 * K.M.n * (a - 1)
 
-/-- Entry `a`'s `Z²` and `Z³` into the cache, from its `z` copied to `t2`
-(products read no slot of the table) and through `t0` and `t1`. -/
-def cacheOne (K : WinCfg) (a : Nat) : Prog isa :=
-  .seq (.block (copy K.M.n K.S.t2 (K.tblPt a).z)) <|
-  .seq (fprogB K.M [.mul K.S.t0 K.S.t2 K.S.t2, .mul K.S.t1 K.S.t2 K.S.t0]) <|
-    .block (copy K.M.n (cacheAt K a) K.S.t0 ++ copy K.M.n (cacheAt K a + 8 * K.M.n) K.S.t1)
+/-- Entry `a = 9 - x19`'s `z` to `t2`, which products may read. -/
+def cacheLoad (K : WinCfg) : List Instr :=
+  ([.movz .x .x2 8 0, .sub .x .x2 .x2 .x19, .movz .x .x17 (BitVec.ofNat 16 (stride K)) 0,
+    .mul .x .x2 .x2 .x17, .add .x .x16 .x0 .x2] : List Instr) ++
+  ((List.range K.M.n).flatMap fun i => [.ldr .x .x4 .x16 (K.tbl + 16 * K.M.n + 8 * i), st .x4 (K.S.t2 + 8 * i)])
 
-/-- The cache of entries `1 … a`. -/
-def cacheTo (K : WinCfg) : Nat → Prog isa
-  | 0 => .block []
-  | a + 1 => .seq (cacheTo K a) (cacheOne K (a + 1))
+/-- `t0` and `t1` into the cache at `x20`, and the next entry. -/
+def cacheStore (K : WinCfg) : List Instr :=
+  ((List.range K.M.n).flatMap fun i => [ld .x4 (K.S.t0 + 8 * i), .str .x .x4 .x20 (cacheAt K 1 + 8 * i)]) ++
+  (((List.range K.M.n).flatMap fun i =>
+    [ld .x4 (K.S.t1 + 8 * i), .str .x .x4 .x20 (cacheAt K 1 + 8 * K.M.n + 8 * i)]) ++
+  [.addImm .x .x20 .x20 (16 * K.M.n), decCounter])
+
+/-- Entry `a = 9 - x19`'s `Z²` and `Z³` into the cache, whose entry `a` is at `x20`, through `t2`
+(its `z`), `t0` and `t1`. -/
+def cacheStep (K : WinCfg) : Prog isa :=
+  .seq (.block (cacheLoad K)) <|
+  .seq (fprogB K.M [.mul K.S.t0 K.S.t2 K.S.t2, .mul K.S.t1 K.S.t2 K.S.t0]) <| .block (cacheStore K)
 
 /-- The cache of the eight entries. -/
-def cache (K : WinCfg) : Prog isa := cacheTo K 8
+def cache (K : WinCfg) : Prog isa :=
+  .seq (.block [.addImm .x .x20 .x0 0, .movz .x .x19 8 0]) (.loop (cacheStep K) (.nonzero .x .x19))
 
 /-- Entry `x2` (`1 … 8`, of `[2 x2 - 1]P`), into `E`, and first its `Z²` and
 `Z³` into `R.y` and `R.z`, which the addition writes only after reading them. -/
