@@ -692,384 +692,72 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	ldr x1, [x0, #776]
 	str x1, [x0, #1496]
 	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #42790, lsl #0
+	movk x19, #59525, lsl #16
+	movk x19, #18691, lsl #32
+	movk x19, #9731, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #976, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #51558, lsl #0
+	movk x19, #17988, lsl #16
+	movk x19, #42732, lsl #32
+	movk x19, #50756, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #58980, lsl #0
+	movk x19, #17955, lsl #16
+	movk x19, #9576, lsl #32
+	movk x19, #26884, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #8, lsl #0
-	movz x2, #1072, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #742, lsl #0
+	movk x19, #34375, lsl #16
+	movk x19, #26086, lsl #32
+	movk x19, #35077, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #3, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #50788, lsl #0
+	movk x19, #837, lsl #16
+	movk x19, #50759, lsl #32
+	movk x19, #35526, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #9, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #26534, lsl #0
+	movk x19, #10182, lsl #16
+	movk x19, #58791, lsl #32
+	movk x19, #42437, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #3, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #1282, lsl #0
+	movk x19, #26504, lsl #16
+	movk x19, #51110, lsl #32
+	movk x19, #34406, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #17955, lsl #0
+	movk x19, #1061, lsl #16
+	movk x19, #875, lsl #32
+	movk x19, #26312, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #26662, lsl #0
+	movk x19, #26371, lsl #16
+	movk x19, #34192, lsl #32
+	movk x19, #1282, lsl #48
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #9, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #4, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #12, lsl #0
-	movz x2, #1072, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #976, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #4, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #4, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1072, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #3, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #8, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #4, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #9, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1072, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1072, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #9, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #4, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #3, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #10, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #976, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #976, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #1072, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #976, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #8, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #976, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #3, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #4, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #11, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #3, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #8, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #6, lsl #0
-	movz x2, #784, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #8, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #3, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #880, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #16, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #928, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #10, lsl #0
-	movz x2, #1072, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #5, lsl #0
-	movz x2, #1024, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2, lsl #0
-	movz x2, #736, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #7, lsl #0
-	movz x2, #832, lsl #0
-	bl {vg_brainpoolp384r1_sqr_mul_mod_p}
+	movz x19, #50666, lsl #0
+	movk x19, #18178, lsl #16
+	bl {vg_brainpoolp384r1_sqr_muls_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #3, lsl #0

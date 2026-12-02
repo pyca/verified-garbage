@@ -36,12 +36,13 @@ namespace VG.Impl.EcKey.Compressed.AArch64.Chain
 open VG VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
 /-- An operation: `acc` from or to a slot, squared `k` times, or squared `k`
-times and multiplied by a slot. Slot `9` is the base. -/
+times and multiplied by a slot, once or for each of a list. Slot `9` is the base. -/
 inductive Op
   | load (i : Nat)
   | save (i : Nat)
   | sq (k : Nat)
   | mul (k i : Nat)
+  | muls (l : List (Nat × Nat))
 
 /-- Slot `i`: the base, or one of the table's. -/
 def at' (P : ChainCfg) (i : Nat) : Nat := if i = 9 then P.base else P.slot i
@@ -120,6 +121,40 @@ def stepCall (f : String) (M : Mod) (acc k b : Nat) : Prog isa :=
       .movz .x .x2 (BitVec.ofNat 16 b) 0]) <|
     .seq (.call f (stepFn M acc)) (.block [.umov .x .x30 .v29 0])
 
+/-! ### Several operations by one call -/
+
+/-- The operations `(k, i)` in bytes, the first in the lowest: `k + 1` in five bits and `i` in three. -/
+def packOps : List (Nat × Nat) → Nat
+  | [] => 0
+  | (k, i) :: l => k + 1 + 32 * i + 256 * packOps l
+
+/-- The function of several operations that calls the function `f`. -/
+def mulsName (f : String) : String :=
+  if f = "vg_brainpoolp224r1_sqr_mul_mod_p" then "vg_brainpoolp224r1_sqr_muls_mod_p"
+  else if f = "vg_brainpoolp256r1_sqr_mul_mod_p" then "vg_brainpoolp256r1_sqr_muls_mod_p"
+  else if f = "vg_brainpoolp320r1_sqr_mul_mod_p" then "vg_brainpoolp320r1_sqr_muls_mod_p"
+  else if f = "vg_brainpoolp384r1_sqr_mul_mod_p" then "vg_brainpoolp384r1_sqr_muls_mod_p"
+  else if f = "vg_brainpoolp512r1_sqr_mul_mod_p" then "vg_brainpoolp512r1_sqr_muls_mod_p"
+  else "vg_sqr_muls_mod_p"
+
+/-- The arguments of `stepFn` for the operation in the low byte of `x19`. -/
+def mulsArgs (P : ChainCfg) : List Instr :=
+  [.movz .x .x1 31 0, .logic .and .x .x1 .x1 .x19, .lsr .x .x2 .x19 5, .movz .x .x3 7 0, .logic .and .x .x2 .x2 .x3,
+    .movz .x .x3 (BitVec.ofNat 16 (8 * P.M.n)) 0, .mul .x .x2 .x2 .x3,
+    .movz .x .x3 (BitVec.ofNat 16 P.tbl) 0, .add .x .x2 .x2 .x3]
+
+/-- `vg_<curve>_sqr_muls_mod_p(ws)`: the operations of `x19` (`packOps`), each by `stepFn`,
+with the link in lane 1 of `v29`. -/
+def mulsFn (f : String) (P : ChainCfg) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 .v29 1 .x30)]) <|
+  .seq (.loop (.seq (.block (mulsArgs P)) (.seq (.call f (stepFn P.M P.acc)) (.block [.lsr .x .x19 .x19 8])))
+    (.nonzero .x .x19)) (.block [.umov .x .x30 .v29 1])
+
+/-- The operations `l` by a call of it. -/
+def mulsCall (f : String) (P : ChainCfg) (l : List (Nat × Nat)) : Prog isa :=
+  .seq (.block (.vop (.ins .d2 .v29 0 .x30) :: const64 .x19 (BitVec.ofNat 64 (packOps l)))) <|
+    .seq (.call (mulsName f) (mulsFn f P)) (.block [.umov .x .x30 .v29 0])
+
 /-! ## Larger fields -/
 
 /-- `[o] = [a] [b] R⁻¹`, by calls of the field's functions. -/
@@ -143,11 +178,18 @@ def sqMul (P : ChainCfg) (k b : Nat) : Prog isa :=
   | some f => stepCall f P.M P.acc k b
   | none => .seq (if k = 0 then .block [] else squares P k) (prod P P.acc P.acc b)
 
+/-- The operations `l`. -/
+def mulsN (P : ChainCfg) (l : List (Nat × Nat)) : Prog isa :=
+  match stepName P.M with
+  | some f => mulsCall f P l
+  | none => progs (l.map fun (k, i) => sqMul P k (at' P i))
+
 def runOp (P : ChainCfg) : Op → Prog isa
   | .load i => .block (copy P.M.n P.acc (at' P i))
   | .save i => .block (copy P.M.n (P.slot i) P.acc)
   | .sq k => sqN P k
   | .mul k i => sqMul P k (at' P i)
+  | .muls l => mulsN P l
 
 def run (P : ChainCfg) : List Op → Prog isa
   | [] => .block []
@@ -177,11 +219,20 @@ def specialOps : List (Nat × List Op) :=
 def windowOp : Nat × Nat → Op
   | (k, d) => if d = 0 then .sq k else .mul k ((d - 1) / 2)
 
+/-- The windows, as many as eight to an operation where `packOps` can hold them, the last alone. -/
+def packed : Nat → List (Nat × Nat) → List Op
+  | 0, l => l.map windowOp
+  | f + 1, l =>
+    let c := l.dropLast.take 8
+    if c ≠ [] ∧ c.all (fun (k, d) => decide (k < 31 ∧ d ≠ 0 ∧ d < 16)) = true then
+      .muls (c.map fun (k, d) => (k, (d - 1) / 2)) :: packed f (l.drop c.length)
+    else l.map windowOp
+
 /-- The odd powers up to `x¹⁵` in slots `0 … 7`, by `x²` in slot `8`, then the windows. -/
 def windowOps (P : ChainCfg) : List Op :=
   [.load 9, .save 0, .sq 1, .save 8, .load 9] ++
     (List.range 7).flatMap (fun i => [.mul 0 8, .save (i + 1)]) ++
-    [.load ((P.first - 1) / 2)] ++ P.steps.map windowOp
+    [.load ((P.first - 1) / 2)] ++ packed P.steps.length P.steps
 
 /-- The operations of `e`. -/
 def rootOps (P : ChainCfg) (e : Nat) : List Op :=
