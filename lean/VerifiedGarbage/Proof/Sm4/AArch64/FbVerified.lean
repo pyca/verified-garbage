@@ -7,7 +7,7 @@ import VerifiedGarbage.Proof.Modes.AArch64.Steps
 public import VerifiedGarbage.Proof.Sm4.AArch64.Serial.ModeCore
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 public import VerifiedGarbage.Proof.Sm4.FbScratch
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Proof.Sm4.AArch64.ModeCore
 public import VerifiedGarbage.Spec.Sm4.Cfb
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -19,7 +19,7 @@ meta import VerifiedGarbage.Proof.Sm4.AArch64.Link
 meta import VerifiedGarbage.Proof.Modes.AArch64.Fb
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 meta import VerifiedGarbage.Proof.Sm4.FbScratch
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Proof.Sm4.AArch64.ModeCore
 meta import VerifiedGarbage.Spec.Sm4.Cfb
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -269,29 +269,32 @@ theorem cfbDecFrameSat_pre : ∃ s, (Spec.Sm4.cfbDecryptContract AArch64.abi 326
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 ofb)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 ofb)
       (Spec.Sm4.ofbContract AArch64.abi 3264) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Sm4.ofbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Sm4.ofbSig) (nm := "scratch") (e := .u64)
     (n := 408) (post := Proof.Sm4.ofbPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3264) ofb_verified
-    (by decide) (by decide) (by decide) (Proof.Sm4.ofbPostOut_local _) ofbFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Sm4.ofbPostOut_local _ vs m m₁ m₂ r hl hb h) ofbFrameSat_pre
 
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 cfbEncrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 cfbEncrypt)
       (Spec.Sm4.cfbEncryptContract AArch64.abi 3264) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
     (n := 408) (post := Proof.Sm4.cfbEncPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3264) cfbEncrypt_verified
-    (by decide) (by decide) (by decide) (Proof.Sm4.cfbEncPostOut_local _) cfbEncFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Sm4.cfbEncPostOut_local _ vs m m₁ m₂ r hl hb h) cfbEncFrameSat_pre
 
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 cfbDecrypt)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 cfbDecrypt)
       (Spec.Sm4.cfbDecryptContract AArch64.abi 3264) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
     (n := 408) (post := Proof.Sm4.cfbDecPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3264) cfbDecrypt_verified
-    (by decide) (by decide) (by decide) (Proof.Sm4.cfbDecPostOut_local _) cfbDecFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Sm4.cfbDecPostOut_local _ vs m m₁ m₂ r hl hb h) cfbDecFrameSat_pre
 
 end VG.Proof.Sm4.AArch64

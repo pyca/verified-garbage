@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Modes.AArch64.CbcEncChained
 public import VerifiedGarbage.Proof.Sm4.AArch64.FbVerified
 public import VerifiedGarbage.Proof.Sm4.AArch64.Serial.ModeCore
 public import VerifiedGarbage.Proof.Sm4.CbcScratch
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Impl.Sm4.AArch64.Cbc
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -18,7 +18,7 @@ meta import VerifiedGarbage.Proof.Modes.AArch64.CbcDecChained
 meta import VerifiedGarbage.Proof.Modes.AArch64.CbcEncChained
 meta import VerifiedGarbage.Proof.Sm4.AArch64.FbVerified
 meta import VerifiedGarbage.Proof.Sm4.CbcScratch
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 meta import VerifiedGarbage.Impl.Sm4.AArch64.Cbc
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -42,8 +42,8 @@ taint analysis with public values in vector registers (`VectorTaint`), as
 for OFB and CFB (`fbPre`, `fbTaint_agree`): the pointers, `n` and the stack
 pointer are public, and so is everything the code computes from them, which
 it keeps in registers; the IV is secret. `cbcEncryptChained_framed` and
-`cbcDecryptChained_framed` run them with their working space on the stack,
-zeroed on return: 3264 bytes, the 408 words of the scratch buffer.
+`cbcDecryptChained_framed` run them with their working space on the stack:
+3264 bytes, the 408 words of the scratch buffer, which their cleanup zeroes.
 -/
 
 @[expose] public section
@@ -170,12 +170,13 @@ theorem cbcDecFrameSat_pre : ∃ s, (Spec.Sm4.cbcDecryptChainedContract AArch64.
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 cbcDecryptChained)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 cbcDecryptChained)
       (Spec.Sm4.cbcDecryptChainedContract AArch64.abi 3264) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 408) (post := Proof.Sm4.cbcDecChainedPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3264) cbcDecryptChained_verified
-    (by decide) (by decide) (by decide) (Proof.Sm4.cbcDecChainedPostOut_local _) cbcDecFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Sm4.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl hb h) cbcDecFrameSat_pre
 
 /-! ## Encryption -/
 
@@ -215,11 +216,12 @@ theorem cbcEncFrameSat_pre : ∃ s, (Spec.Sm4.cbcEncryptChainedContract AArch64.
 
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 cbcEncryptChained)
+    Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 3264 .x4 cbcEncryptChained)
       (Spec.Sm4.cbcEncryptChainedContract AArch64.abi 3264) :=
-  AArch64.Verified.stackScratchWiped (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
+  AArch64.Verified.stackScratch (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 408) (post := Proof.Sm4.cbcEncChainedPost AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3264) cbcEncryptChained_verified
-    (by decide) (by decide) (by decide) (Proof.Sm4.cbcEncChainedPostOut_local _) cbcEncFrameSat_pre
+    (by decide) (by decide)
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Sm4.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl hb h) cbcEncFrameSat_pre
 
 end VG.Proof.Sm4.AArch64
