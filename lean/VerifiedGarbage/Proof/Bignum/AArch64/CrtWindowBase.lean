@@ -629,7 +629,7 @@ theorem product_ct : RelCT isa (Two FastW)
   apply RelCT.assoc
   exact RelCT.seq (two_piece _ WindowSetup.pins_start (by taint_decide)
     (preparation_ctx (b := 5) (by decide)))
-    (RelCT.seq (ProductEight.rows_ct (by decide) (by decide) (by decide)
+    (RelCT.seq (ProductEight.rows_ct false (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by taint_decide))
       (two_piece _ (ProductEight.pins_final 6 5) (by taint_decide) product_finish_ctx))
 

@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_pbkdf2_hmac_sha224_iterate_sha2.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_pbkdf2_hmac_sha256_iterate_core.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_pbkdf2_hmac_sha224_iterate_sha2:
+vg_pbkdf2_hmac_sha256_iterate_core:
 	add w2, w2, #0
 	str x19, [x4, #112]
 	str x20, [x4, #120]
@@ -32,16 +32,17 @@ vg_pbkdf2_hmac_sha224_iterate_sha2:
 	str w9, [x21, #20]
 	ldr w9, [x1, #24]
 	str w9, [x21, #24]
-	movz x9, #128, lsl #0
+	ldr w9, [x1, #28]
 	str w9, [x21, #28]
-	movz x9, #0, lsl #0
+	movz x9, #128, lsl #0
 	str w9, [x21, #32]
+	movz x9, #0, lsl #0
 	str w9, [x21, #36]
 	str w9, [x21, #40]
 	str w9, [x21, #44]
 	str w9, [x21, #48]
 	str w9, [x21, #52]
-	movz x22, #92, lsl #0
+	movz x22, #96, lsl #0
 	add x9, x22, x22
 	add x9, x9, x9
 	add x9, x9, x9
@@ -70,16 +71,14 @@ vg_pbkdf2_hmac_sha224_iterate_sha2:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	bl {vg_sha256_compress_sha2}
+	ldr x16, [sp, #1632]
+	blr x16
 	ldr q0, [x19, #0]
 	ldr q1, [x19, #16]
 	rev32 v0.16b, v0.16b
 	rev32 v1.16b, v1.16b
 	str q0, [x21, #0]
 	str q1, [x21, #16]
-	movz x9, #128, lsl #0
-	str w9, [x21, #28]
-	movz x9, #0, lsl #0
 	ldr w9, [x22, #96]
 	str w9, [x19, #0]
 	ldr w9, [x22, #100]
@@ -100,16 +99,14 @@ vg_pbkdf2_hmac_sha224_iterate_sha2:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	bl {vg_sha256_compress_sha2}
+	ldr x16, [sp, #1632]
+	blr x16
 	ldr q0, [x19, #0]
 	ldr q1, [x19, #16]
 	rev32 v0.16b, v0.16b
 	rev32 v1.16b, v1.16b
 	str q0, [x21, #0]
 	str q1, [x21, #16]
-	movz x9, #128, lsl #0
-	str w9, [x21, #28]
-	movz x9, #0, lsl #0
 	ldr w9, [x21, #0]
 	ldr w10, [x23, #0]
 	eor x9, x9, x10
@@ -138,6 +135,10 @@ vg_pbkdf2_hmac_sha224_iterate_sha2:
 	ldr w10, [x23, #24]
 	eor x9, x9, x10
 	str w9, [x23, #24]
+	ldr w9, [x21, #28]
+	ldr w10, [x23, #28]
+	eor x9, x9, x10
+	str w9, [x23, #28]
 	sub x24, x24, #1
 	cbnz x24, 21b
 20:

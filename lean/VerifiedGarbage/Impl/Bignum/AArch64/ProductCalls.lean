@@ -62,11 +62,15 @@ def reduce (o : Nat) : Prog isa :=
  .seq (.block (BlockedRedc.saves o))
   (.seq redc (.seq (.block (BlockedRedc.restores o ++ Square.finishBases o)) finish))
 
+/-- `ProductEight.columns`: the pointers are in `x13` and `x1`, as a call may clobber `x16` and `x17`. -/
+def row : Prog isa := .seq (.block [mov .x13 .x16, mov .x1 .x17]) (.call "vg_mont_row8"
+ (linked .v29 (.seq (.block [mov .x16 .x13, mov .x17 .x1]) (countLoop .x15 ProductEight.offBlock)) 1))
+
 /-- `ProductEight.multiply`. -/
 def multiply (o a b : Nat) : Prog isa :=
  .seq (.block (Square.squareSetup a)) (.seq WideLoops.zero
  (.seq (.block (ProductEight.saves ++ [ldh .x8 (sArr a), .lsr .x .x12 .x12 3]))
- (.seq (.loop (.seq (.block (ProductEight.rowSetup a b)) (.seq (countLoop .x15 ProductEight.offBlock)
+ (.seq (.loop (.seq (.block (ProductEight.rowSetup a b)) (.seq row
     (.block [.addImm .x .x8 .x8 64, .subImm .x .x12 .x12 1]))) (.nonzero .x .x12))
  (.seq (.block (ProductEight.restores ++ Square.squareSetup a)) (reduce o)))))
 

@@ -55,6 +55,7 @@ namespace VG.Impl.Pbkdf2.Md.AArch64
 
 open VG.AArch64
 open VG.Impl.MdStream.AArch64 (mov compressAt)
+open VG.Impl.Sha3.AArch64 (callAs)
 open VG.Impl.Pbkdf2.AArch64 (Params cp32)
 
 /-! ## The streaming functions, as we call them -/
@@ -316,7 +317,7 @@ def hmacFin : Prog isa :=
 PBKDF2's iteration over any Merkle–Damgård hash function
 (`Impl/Pbkdf2/AArch64.lean`), calling the compression function directly. -/
 
-def iterate : Prog isa := Impl.Pbkdf2.AArch64.iterate H.P H.D H.compN H.compC
+def iterate (via : Bool := false) (o : Nat := 0) : Prog isa := Impl.Pbkdf2.AArch64.iterate H.P H.D H.compN H.compC via o
 
 /-! ## `pbkdf2`
 
@@ -329,6 +330,9 @@ the salt is absorbed: `x19` = `password`, `x20` = `password_len`, `x21` =
 `salt`, `x22` = `salt_len`; then `x19` = `i`, `x20` = `salt_len`, `x21` =
 the bytes of output left, `x22` = where they go. `x23` = `scratch`, and
 `x24` is the byte index. -/
+
+/-- The functions `pbkdf2` calls by their addresses, if `via`, at `sp + o`, …. -/
+def addrs : List String := [H.updN, H.finN, H.hmacInitN, H.hmacFinN, H.compN]
 
 /-- Where our caller's registers are saved. -/
 def sv : Nat := 8 * H.W
@@ -379,13 +383,13 @@ def hkFin : List Instr := [.addImm .x .x0 .x23 H.stWO, mov .x1 .x20, .addImm .x 
 def hkKey : List Instr := [.addImm .x .x2 .x23 H.hkO, .movz .x .x3 (BitVec.ofNat 16 H.D) 0]
 
 /-- A password longer than a block: its digest, into `scratch`, is the key. -/
-def hashKey : Prog isa :=
+def hashKey (via : Bool := false) (o : Nat := 0) : Prog isa :=
   .seq (.block H.hkInit)
   (.seq (.call H.initN H.initC)
   (.seq (.block H.hkUpd)
-  (.seq (.call H.updN H.updC)
+  (.seq (callAs via o H.updN H.updC)
   (.seq (.block H.hkFin)
-  (.seq (.call H.finN H.finC)
+  (.seq (callAs via (o + 8) H.finN H.finC)
     (.block H.hkKey))))))
 
 /-- The password as the key. -/
@@ -400,10 +404,10 @@ def keySub : List Instr := [.subImm .x .x9 .x20 H.P.B]
 /-- The key (at `x2`, `x3` bytes): the password if it is at most a block
 (`password_len >> log₂ B = 0`, or `password_len = B`), otherwise its
 digest. -/
-def key : Prog isa :=
+def key (via : Bool := false) (o : Nat := 0) : Prog isa :=
   .seq (.block H.keyShr)
     (.ite (.zero .x .x9) (.block short)
-      (.seq (.block H.keySub) (.ite (.zero .x .x9) (.block short) H.hashKey)))
+      (.seq (.block H.keySub) (.ite (.zero .x .x9) (.block short) (H.hashKey via o))))
 
 /-- HMAC's `init`'s arguments: its two states, the key (already in `x2` and
 `x3`) and `scratch`. -/
@@ -416,11 +420,11 @@ def saltArgs : List Instr :=
       mov .x4 .x23] : List Instr)
 
 /-- HMAC's states for the key, then the inner one after the salt. -/
-def setup : Prog isa :=
+def setup (via : Bool := false) (o : Nat := 0) : Prog isa :=
   .seq (.block H.initArgs)
-  (.seq (.call H.hmacInitN H.hmacInit)
+  (.seq (callAs via (o + 16) H.hmacInitN H.hmacInit)
   (.seq (.block H.saltArgs)
-    (.call H.updN H.updC)))
+    (callAs via o H.updN H.updC)))
 
 /-- The registers of the loop over the blocks of the output. -/
 def loopRegs : List Instr :=
@@ -464,13 +468,13 @@ def outLen : Prog isa :=
 def advance : List Instr := [.add .x .x22 .x22 .x24, .addImm .x .x19 .x19 1, .sub .x .x21 .x21 .x24]
 
 /-- One block of the output. -/
-def block : Prog isa :=
+def block (via : Bool := false) (o : Nat := 0) (it : String := H.iterN) : Prog isa :=
   .seq (.block H.intArgs)
-  (.seq (.call H.updN H.updC)
+  (.seq (callAs via o H.updN H.updC)
   (.seq (.block H.finArgs)
-  (.seq (.call H.hmacFinN H.hmacFin)
+  (.seq (callAs via (o + 24) H.hmacFinN H.hmacFin)
   (.seq (.block H.iterArgs)
-  (.seq (.call H.iterN H.iterate)
+  (.seq (.call it (H.iterate via (o + 32)))
   (.seq H.outLen
   (.seq H.outLoop
     (.block advance))))))))
@@ -478,12 +482,15 @@ def block : Prog isa :=
 /-- Restoring our caller's registers and our return address. -/
 def exit : List Instr := H.hh.restore
 
-def pbkdf2 : Prog isa :=
+/-- `pbkdf2`. If `via`, the functions each implementation of the hash function
+has its own of (`addrs`) are called by their addresses at `sp + o`, and so is the
+compression function by `iterate`, here named `it`. -/
+def pbkdf2 (via : Bool := false) (o : Nat := 0) (it : String := H.iterN) : Prog isa :=
   .seq (.block H.entry)
-  (.seq H.key
-  (.seq H.setup
+  (.seq (H.key via o)
+  (.seq (H.setup via o)
   (.seq (.block H.loopRegs)
-  (.seq (.ite (.zero .x .x21) (.block []) (.loop H.block (.nonzero .x .x21)))
+  (.seq (.ite (.zero .x .x21) (.block []) (.loop (H.block via o it) (.nonzero .x .x21)))
     (.block H.exit)))))
 
 end Hash
