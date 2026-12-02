@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 
 /-!
 # EMSA-PKCS1-v1_5 encoding on AArch64: correctness
@@ -67,8 +68,8 @@ theorem ofNat_succ' (a : Addr) (n : Nat) :
 
 /-! ## Writing the buffer -/
 
-/-- The registers `encode` writes. -/
-def clob : List Reg := [.x0, .x11, .x12, .x13, .x14, .x15]
+/-- The registers `encode` writes, and those its call does. -/
+def clob : List Reg := [.x0, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x30]
 
 /-- The buffer has been written with `acc` so far, and `x14` points after it. -/
 def W (s₀ : State) (acc : List Byte) (s : State) : Prop :=
@@ -384,8 +385,8 @@ theorem check2_ok (s : State) {T k : Nat} (hT : T < 2 ^ 12) (h13 : s.gpr .x13 = 
         congr 1; apply BitVec.eq_of_toNat_eq; simp
       rw [eval_nonzero, e₃, e, borrow_ne (by omega_arith) (by omega_arith)]⟩
 
-theorem encode_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) :
-    WP isa Impl.RsaPkcs1Sig.AArch64.encode s₀ (EPost s₀ x k) := by
+theorem encodeBody_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) :
+    WP isa encodeBody s₀ (EPost s₀ x k) := by
   have hk := hp.hk
   have hkle := hp.kle
   let dl := (s₀.gpr .x12).toNat
@@ -395,7 +396,7 @@ theorem encode_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) 
     fun u hu hE => WP.mono (fail_ok u) fun t ⟨o, e⟩ => ⟨(hu.keep.trans o.keep).mono, by
       show EOut s₀ t (encodeId x H k)
       rw [hE]; exact ⟨e, o.mem.trans hu.mem⟩⟩
-  unfold Impl.RsaPkcs1Sig.AArch64.encode
+  unfold encodeBody
   cases hid : Hash.ofId x.toNat with
   | none =>
     have hE : encodeId x H k = none := by simp [encodeId, hid]
@@ -473,6 +474,25 @@ theorem encode_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) 
         exact ⟨hax, hm⟩
     · refine WP.ite true (by rw [hz₂]; simp [dl] at hdl ⊢; omega_arith) (fun _ => hfail t₂ hO ?_) (by simp)
       simp [encodeId, hid, Spec.RsaPkcs1Sig.encode, hHl, hdl]
+
+theorem encode_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) :
+    WP isa Impl.RsaPkcs1Sig.AArch64.encode s₀ (EPost s₀ x k) := by
+  have g : ∀ r, r ∉ linkRegs → s₀.callEntry.gpr r = s₀.gpr r := fun r hr => State.callEntry_gpr s₀ hr
+  have hp' : EPre s₀.callEntry x k := by
+    refine ⟨by rw [g _ (by decide)]; exact hp.x10, by rw [g _ (by decide)]; exact hp.hk, hp.kle, fun i hi => ?_,
+      fun j hj => ?_, fun j hj i hi => ?_⟩
+    · rw [g _ (by decide)]; exact hp.buf i hi
+    · rw [g _ (by decide)] at hj ⊢; exact hp.rd j hj
+    · rw [g _ (by decide)] at hj; rw [g _ (by decide), g _ (by decide)]; exact hp.sep j hj i hi
+  refine WP.mono (CallLink.WP.callLeaf (rs := []) (name := "vg_rsa_pkcs1_encode")
+    ⟨by decide, by lit_decide⟩ (encodeBody_ok hp')) fun u ⟨⟨hK, hout⟩, _⟩ => ⟨?_, ?_⟩
+  · refine Keep.mono (Keep.trans (rs := linkRegs) (rs' := clob) ?_ hK) (by decide)
+    exact ⟨fun r hr => g r hr, rfl, rfl, rfl, fun _ _ => rfl⟩
+  · rw [g _ (by decide), g _ (by decide), State.callEntry_mem] at hout
+    revert hout
+    cases encodeId x (Spec.Rsa.bytesAt s₀.mem (s₀.gpr .x11) (s₀.gpr .x12).toNat) k with
+    | none => exact id
+    | some em => exact fun h => ⟨h.1, by rw [h.2, g _ (by decide)]; rfl⟩
 
 /-! ## `compare` -/
 

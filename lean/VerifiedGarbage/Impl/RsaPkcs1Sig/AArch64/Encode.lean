@@ -9,15 +9,16 @@ public import VerifiedGarbage.Spec.RsaPkcs1Sig
 `encode` writes EMSA-PKCS1-v1_5-ENCODE (RFC 8017 §9.2) of a hash value to
 a buffer, as on x86-64 (`Impl/RsaPkcs1Sig/X86_64/Encode.lean`): `0x00 0x01`,
 the bytes `0xff` of `PS`, `0x00`, the hash's `DigestInfo` prefix
-(`Spec.RsaPkcs1Sig.Hash.prefix`) and the value. It is inlined into
-`vg_rsa_pkcs1_sign`, `vg_rsa_pkcs1_verify` and `vg_rsa_pkcs1_recover`.
+(`Spec.RsaPkcs1Sig.Hash.prefix`) and the value. It is a function that
+signing, verification and recovery call, `vg_rsa_pkcs1_encode`.
 
 Registers: the buffer in `x8`, its length `k` in `x9`, the hash function's
 number (`Hash.ofId`) in `w10`, the hash value in `x11` and its length in
 `x12`. It returns 1 in `x0` and writes the `k` bytes of the encoding if the
 number names a hash function, the value is as long as its values and `k` is
 at least 11 bytes more than its `DigestInfo`; it returns 0 and writes nothing
-otherwise. It writes `x0` and `x11` to `x15`.
+otherwise. It writes `x0` and `x11` to `x15`, and the call `x16`, `x17` and
+`x30`.
 
 Everything that decides a branch (the hash function's number, the lengths)
 is public; the hash value is only copied, so signing (where it is secret)
@@ -96,12 +97,15 @@ def fail : Prog isa := .block [.movz .x .x0 0 0]
 /-- EMSA-PKCS1-v1_5-ENCODE to the buffer at `x8`, returning 1 in `x0`, or
 0 if it fails: if the hash value's length `x12` is not `hLen` (`x15`), or
 `k` (`x9`) is less than `tLen + 11` (`x13 + 11`). -/
-def encode : Prog isa :=
+def encodeBody : Prog isa :=
   .seq (dispatch .x0 (fun _ h => lens h) noLens hashes 0)
     (.seq (.block [.sub .x .x0 .x12 .x15])
       (.ite (.nonzero .x .x0) fail
         (.seq (.block [.addImm .x .x0 .x13 11, .sub .x .x0 .x9 .x0, .lsr .x .x0 .x0 63])
           (.ite (.nonzero .x .x0) fail write))))
+
+/-- `encodeBody`, called. -/
+def encode : Prog isa := .call "vg_rsa_pkcs1_encode" encodeBody
 
 /-- `x12 := OR of [x14 + i] ^ [x15 + i]` for `i < x13` (at least 1): zero
 exactly when the two buffers are equal. It writes `x10` to `x15`. -/

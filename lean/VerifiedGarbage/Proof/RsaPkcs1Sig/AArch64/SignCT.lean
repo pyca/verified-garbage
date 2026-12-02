@@ -46,7 +46,7 @@ section
 /-!
 # `vg_rsa_pkcs1_sign` on AArch64: the block before `encode`
 
-`encArgs_ok`: the registers saved, `k` kept in `x19` and `out` in `x17`,
+`encArgs_ok`: the registers saved, `k` kept in `x19` and `out` in `x6`,
 and `encode`'s arguments set up (`AtEnc`).
 -/
 
@@ -60,20 +60,19 @@ open VG.Proof.RsaPkcs1Sig.AArch64 (wp_addSp wp_ldrSp wp_mov wp_movw)
 open VG.Proof.RsaPkcs1Sig.AArch64.Ver (Saved.congr)
 
 /-- Before `encode`: the registers saved in their slots, `k` in `x19`, `out`
-in `x17`, `sp` in `x16`, and `encode`'s arguments: `EM`, `k`, `hash`, the
+in `x6`, and `encode`'s arguments: `EM`, `k`, `hash`, the
 hash value and its length. -/
 structure AtEnc (s u : State) : Prop where
   sp : u.sp = fb s
   rd : u.rd = s.rd
   wr : u.wr = ⟨fb s, frameBytes⟩ :: s.wr
-  g : ∀ r, r ∉ [Reg.x8, .x9, .x10, .x11, .x12, .x16, .x17, .x19] → u.gpr r = s.gpr r
+  g : ∀ r, r ∉ [Reg.x6, .x8, .x9, .x10, .x11, .x12, .x16, .x19] → u.gpr r = s.gpr r
   x8 : u.gpr .x8 = fb s + BitVec.ofNat 64 oEM
   x9 : u.gpr .x9 = s.gpr .x3
   x10 : u.gpr .x10 = ((s.gpr .x6).setWidth 32).setWidth 64
   x11 : u.gpr .x11 = s.gpr .x7
   x12 : u.gpr .x12 = stackArg s 0
-  x16 : u.gpr .x16 = fb s
-  x17 : u.gpr .x17 = s.gpr .x0
+  x6 : u.gpr .x6 = s.gpr .x0
   x19 : u.gpr .x19 = s.gpr .x3
   v : ∀ r ∈ preservedV, (u.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
   mem : Frame [⟨fb s, frameBytes⟩] s.mem u.mem
@@ -107,9 +106,9 @@ theorem encArgs_ok {K : Nat} {s u : State} (hp : PreS K s) (hsp : u.sp = fb s) (
     have : p.1 ≠ .x16 := by revert p; decide
     rw [o₁.get p.1 (by simpa using this), hg]
   obtain g₂ : ∀ r, u₂.gpr r = u₁.gpr r := fun r => by rw [hu₂]
-  refine wp_mov fun u₃ o₃ e₃ => wp_mov fun u₄ o₄ e₄ => wp_addSp (by decide) fun u₅ o₅ e₅ =>
-    wp_mov fun u₆ o₆ e₆ => wp_movw fun u₇ o₇ e₇ => wp_mov fun u₈ o₈ e₈ => ?_
-  obtain O₈ : Only [.x19, .x17, .x8, .x9, .x10, .x11] u₂ u₈ :=
+  refine wp_mov fun u₃ o₃ e₃ => wp_addSp (by decide) fun u₄ o₄ e₄ =>
+    wp_mov fun u₅ o₅ e₅ => wp_movw fun u₆ o₆ e₆ => wp_mov fun u₇ o₇ e₇ => wp_mov fun u₈ o₈ e₈ => ?_
+  obtain O₈ : Only [.x19, .x8, .x9, .x10, .x6, .x11] u₂ u₈ :=
     (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans o₈))))).mono
   obtain sp₈ : u₈.sp = fb s := by rw [O₈.sp, hu₂]; show u₁.sp = _; rw [o₁.sp, hsp]
   obtain rd₈ : u₈.rd = s.rd := by rw [O₈.rd, hu₂]; show u₁.rd = _; rw [o₁.rd, hrd]
@@ -120,28 +119,27 @@ theorem encArgs_ok {K : Nat} {s u : State} (hp : PreS K s) (hsp : u.sp = fb s) (
     fun u₉ o₉ e₉ => wp_nil ?_
   rw [a₀, O₈.mem, arg_frame hp m₂ (by decide)] at e₉
   obtain gs : ∀ r, r ≠ .x16 → u₁.gpr r = s.gpr r := fun r h => by rw [o₁.gpr r (by simpa using h), hg]
-  refine ⟨?sp, ?rd, ?wr, ?g, ?x8, ?x9, ?x10, ?x11, ?x12, ?x16, ?x17, ?x19, ?v, ?mem, ?sv⟩
+  refine ⟨?sp, ?rd, ?wr, ?g, ?x8, ?x9, ?x10, ?x11, ?x12, ?x6, ?x19, ?v, ?mem, ?sv⟩
   case sp => rw [o₉.sp, sp₈]
   case rd => rw [o₉.rd, rd₈]
   case wr => rw [o₉.wr, wr₈]
   case g =>
     intro r hr
-    obtain sub₁ : ∀ r : Reg, r ∈ [Reg.x19, .x17, .x8, .x9, .x10, .x11] →
-        r ∈ [Reg.x8, .x9, .x10, .x11, .x12, .x16, .x17, .x19] := by decide
-    obtain sub₂ : ∀ r : Reg, r ∈ [Reg.x12] → r ∈ [Reg.x8, .x9, .x10, .x11, .x12, .x16, .x17, .x19] := by decide
+    obtain sub₁ : ∀ r : Reg, r ∈ [Reg.x19, .x8, .x9, .x10, .x6, .x11] →
+        r ∈ [Reg.x6, .x8, .x9, .x10, .x11, .x12, .x16, .x19] := by decide
+    obtain sub₂ : ∀ r : Reg, r ∈ [Reg.x12] → r ∈ [Reg.x6, .x8, .x9, .x10, .x11, .x12, .x16, .x19] := by decide
     obtain h₃ : r ≠ .x16 := fun h => hr (by subst h; decide)
     rw [o₉.gpr r fun h => hr (sub₂ r h), O₈.gpr r fun h => hr (sub₁ r h), g₂, gs r h₃]
   case x8 =>
     have : u₂.sp = fb s := by rw [hu₂]; show u₁.sp = _; rw [o₁.sp, hsp]
-    rw [o₉.get .x8, o₈.get .x8, o₇.get .x8, o₆.get .x8, e₅, o₄.sp, o₃.sp, this]
-  case x9 => rw [o₉.get .x9, o₈.get .x9, o₇.get .x9, e₆, o₅.get .x3, o₄.get .x3, o₃.get .x3, g₂, gs .x3 (by decide)]
-  case x10 => rw [o₉.get .x10, o₈.get .x10, e₇, o₆.get .x6, o₅.get .x6, o₄.get .x6, o₃.get .x6, g₂,
+    rw [o₉.get .x8, o₈.get .x8, o₇.get .x8, o₆.get .x8, o₅.get .x8, e₄, o₃.sp, this]
+  case x9 => rw [o₉.get .x9, o₈.get .x9, o₇.get .x9, o₆.get .x9, e₅, o₄.get .x3, o₃.get .x3, g₂, gs .x3 (by decide)]
+  case x10 => rw [o₉.get .x10, o₈.get .x10, o₇.get .x10, e₆, o₅.get .x6, o₄.get .x6, o₃.get .x6, g₂,
     gs .x6 (by decide)]
   case x11 => rw [o₉.get .x11, e₈, o₇.get .x7, o₆.get .x7, o₅.get .x7, o₄.get .x7, o₃.get .x7, g₂,
     gs .x7 (by decide)]
   case x12 => rw [e₉]
-  case x16 => rw [o₉.get .x16, O₈.get .x16, g₂, e₁]
-  case x17 => rw [o₉.get .x17, o₈.get .x17, o₇.get .x17, o₆.get .x17, o₅.get .x17, e₄, o₃.get .x0, g₂,
+  case x6 => rw [o₉.get .x6, o₈.get .x6, e₇, o₆.get .x0, o₅.get .x0, o₄.get .x0, o₃.get .x0, g₂,
     gs .x0 (by decide)]
   case x19 => rw [o₉.get .x19, o₈.get .x19, o₇.get .x19, o₆.get .x19, o₅.get .x19, o₄.get .x19, e₃, g₂,
     gs .x3 (by decide)]
@@ -284,7 +282,7 @@ theorem callArgsN_ok {K : Nat} {s u w : State} (hp : PreS K s) {n : Nat} (hA : A
     {em : List Byte} (hme : w.mem = writeBytes u.mem (u.gpr .x8) em) (hl : em.length = (s.gpr .x3).toNat) :
     WP isa (.block (callArgsN n)) w fun t => AtCall s em t ∧ ∀ i < n, stackArg t i = stackArg s (i + 1) := by
   have hk2 := hp.k2
-  obtain g : ∀ r, r ∉ clob → r ∉ [Reg.x8, .x9, .x10, .x11, .x12, .x16, .x17, .x19] → w.gpr r = s.gpr r :=
+  obtain g : ∀ r, r ∉ clob → r ∉ [Reg.x6, .x8, .x9, .x10, .x11, .x12, .x16, .x19] → w.gpr r = s.gpr r :=
     fun r h₁ h₂ => by rw [hK.gpr r h₁, hu.g r h₂]
   obtain fw : Frame [⟨fb s + BitVec.ofNat 64 oEM, em.length⟩] u.mem w.mem := by
     rw [hme, hu.x8]; exact frame_writeBytes _ _ _
@@ -296,48 +294,54 @@ theorem callArgsN_ok {K : Nat} {s u w : State} (hp : PreS K s) {n : Nat} (hA : A
   obtain emw : Spec.Rsa.bytesAt w.mem (fb s + BitVec.ofNat 64 oEM) (s.gpr .x3).toNat = em := by
     rw [hme, hu.x8, ← hl, bytesAt_writeBytes _ _ _ (by omega_arith)]
   unfold callArgsN
+  rw [List.cons_append]
+  refine wp_addSp (by decide) fun w₁ oW eW => ?_
+  rw [BitVec.add_zero, hK.sp, hu.sp] at eW
   rw [WP.block_append_iff]
-  refine WP.mono (copies_ok hA (v₀ := w) (by rw [hK.sp, hu.sp]) (by rw [hK.get .x16, hu.x16])
-    (by rw [hK.rd, hu.rd]) (by rw [hK.wr, hu.wr]) hmw n (Nat.le_refl _) hn₂) fun v hv => ?_
+  refine WP.mono (copies_ok hA (v₀ := w₁) (by rw [oW.sp, hK.sp, hu.sp]) eW
+    (by rw [oW.rd, hK.rd, hu.rd]) (by rw [oW.wr, hK.wr, hu.wr]) (by rw [oW.mem]; exact hmw) n (Nat.le_refl _) hn₂)
+    fun v hv => ?_
+  obtain hvm := hv.mem
+  rw [oW.mem] at hvm
   refine wp_mov fun v₁ o₁ e₁ => wp_mov fun v₂ o₂ e₂ => wp_mov fun v₃ o₃ e₃ => wp_nil ?_
   obtain O₃ : Only [.x0, .x6, .x7] v v₃ := (o₁.trans (o₂.trans o₃)).mono
-  obtain hv15 : ∀ r, r ∉ clob → r ∉ [Reg.x8, .x9, .x10, .x11, .x12, .x16, .x17, .x19] → r ≠ .x15 →
+  obtain hv15 : ∀ r, r ∉ clob → r ∉ [Reg.x6, .x8, .x9, .x10, .x11, .x12, .x16, .x19] → r ≠ .x15 →
       r ∉ [Reg.x0, .x6, .x7] → v₃.gpr r = s.gpr r := fun r h₁ h₂ h₃ h₄ => by
-    rw [O₃.gpr r h₄, hv.g r h₃, g r h₁ h₂]
+    rw [O₃.gpr r h₄, hv.g r h₃, oW.gpr r (by rw [List.mem_singleton]; rintro rfl; exact h₂ (by decide)), g r h₁ h₂]
   obtain d96 : ∀ {R : Region}, R.Disjoint ⟨fb s, 112⟩ → R.len ≤ 2 ^ 64 →
       Spec.Rsa.bytesAt v₃.mem R.base R.len = Spec.Rsa.bytesAt w.mem R.base R.len := fun hd hl' => by
-    rw [O₃.mem]; exact bytes_apart hv.mem hd hl'
+    rw [O₃.mem]; exact bytes_apart hvm hd hl'
   obtain hargs : ∀ i < n, stackArg v₃ i = stackArg s (i + 1) := fun i hi => by
     show v₃.mem.readW (v₃.sp + BitVec.ofNat 64 (8 * i)) 64 = _
-    rw [O₃.mem, O₃.sp, hv.sp, hK.sp, hu.sp, hv.args i hi]
+    rw [O₃.mem, O₃.sp, hv.sp, oW.sp, hK.sp, hu.sp, hv.args i hi]
   refine ⟨⟨?sp, ?rd, ?wr, ?x0, ?x1, ?x2, ?x3, ?x4, ?x5, ?x6, ?x7, ?x19, ?hi, ?v, ?args, ?mem, ?sv, ?em⟩, ?ex⟩
-  case sp => rw [O₃.sp, hv.sp, hK.sp, hu.sp]
-  case rd => rw [O₃.rd, hv.rd, hK.rd, hu.rd]
-  case wr => rw [O₃.wr, hv.wr, hK.wr, hu.wr]
-  case x0 => rw [o₃.get .x0, o₂.get .x0, e₁, hv.g .x17 (by decide), hK.get .x17, hu.x17]
+  case sp => rw [O₃.sp, hv.sp, oW.sp, hK.sp, hu.sp]
+  case rd => rw [O₃.rd, hv.rd, oW.rd, hK.rd, hu.rd]
+  case wr => rw [O₃.wr, hv.wr, oW.wr, hK.wr, hu.wr]
+  case x0 => rw [o₃.get .x0, o₂.get .x0, e₁, hv.g .x6 (by decide), oW.get .x6, hK.get .x6, hu.x6]
   case x1 => exact hv15 .x1 (by decide) (by decide) (by decide) (by decide)
   case x2 => exact hv15 .x2 (by decide) (by decide) (by decide) (by decide)
   case x3 => exact hv15 .x3 (by decide) (by decide) (by decide) (by decide)
   case x4 => exact hv15 .x4 (by decide) (by decide) (by decide) (by decide)
   case x5 => exact hv15 .x5 (by decide) (by decide) (by decide) (by decide)
-  case x6 => rw [o₃.get .x6, e₂, o₁.get .x8, hv.g .x8 (by decide), hK.get .x8, hu.x8]
-  case x7 => rw [e₃, o₂.get .x19, o₁.get .x19, hv.g .x19 (by decide), hK.get .x19, hu.x19]
-  case x19 => rw [O₃.get .x19, hv.g .x19 (by decide), hK.get .x19, hu.x19]
+  case x6 => rw [o₃.get .x6, e₂, o₁.get .x8, hv.g .x8 (by decide), oW.get .x8, hK.get .x8, hu.x8]
+  case x7 => rw [e₃, o₂.get .x19, o₁.get .x19, hv.g .x19 (by decide), oW.get .x19, hK.get .x19, hu.x19]
+  case x19 => rw [O₃.get .x19, hv.g .x19 (by decide), oW.get .x19, hK.get .x19, hu.x19]
   case hi =>
     intro r hr
     exact hv15 r (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide)
   case v =>
     intro r hr
-    rw [O₃.vcs r hr, hv.vc r hr, hK.vcs r hr, hu.v r hr]
+    rw [O₃.vcs r hr, hv.vc r hr, oW.vcs r hr, hK.vcs r hr, hu.v r hr]
   case args => exact fun i hi => hargs i (by omega_arith)
   case mem =>
     rw [O₃.mem]
-    exact hmw.trans (hv.mem.sub fun r hr => by
+    exact hmw.trans (hvm.sub fun r hr => by
       rw [List.mem_singleton.mp hr]
       exact ⟨⟨fb s, frameBytes⟩, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩)
   case sv =>
     rw [O₃.mem]
-    exact svw.frame_in saved_offs hv.mem fun r hr => by
+    exact svw.frame_in saved_offs hvm fun r hr => by
       rw [List.mem_singleton.mp hr]; exact Offset.disjoint_base _ (by decide) (by decide)
   case em =>
     rw [← emw]
@@ -666,7 +670,7 @@ theorem zeroSlots_ok {K : Nat} {s u w : State} (hp : PreS K s) (hu : AtEnc s u) 
   obtain O₂ : Only [.x14, .x13] w u₂ := (o₁.trans o₂).mono
   obtain midw : Mid s w := hu.mid.only (Ver.Only.of_keep hK hm)
   refine WP.mono (Rec.zeroOut_ok (p := s.gpr .x0) (n := (s.gpr .x3).toNat) (by omega_using [hk1]) (by omega_using [])
-    (by rw [o₂.get .x14, e₁, hK.get .x17, hu.x17])
+    (by rw [o₂.get .x14, e₁, hK.get .x6, hu.x6])
     (by rw [e₂, o₁.get .x19, midw.x19, BitVec.ofNat_toNat, BitVec.setWidth_eq])
     (fun i hi => by
       rw [O₂.wr, midw.wr]
@@ -838,14 +842,14 @@ theorem encArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block encArgs) fun
 theorem encode_taint (h : Pins Φ [.x8, .x9, .x10, .x11, .x12]) : RelCT isa (Two Φ) encode fun _ _ => True :=
   two_taint [.x8, .x9, .x10, .x11, .x12] h (by taint_decide)
 
-theorem zeroSlots_taint (h : Pins Φ [.x17, .x19]) : RelCT isa (Two Φ) zeroSlots fun _ _ => True :=
-  two_taint [.x17, .x19] h (by taint_decide)
+theorem zeroSlots_taint (h : Pins Φ [.x6, .x19]) : RelCT isa (Two Φ) zeroSlots fun _ _ => True :=
+  two_taint [.x6, .x19] h (by taint_decide)
 
-theorem callArgs_taint (h : Pins Φ [.x16]) : RelCT isa (Two Φ) (.block callArgs) fun _ _ => True :=
-  two_taint [.x16] h (by taint_decide)
+theorem callArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block callArgs) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
-theorem callArgsP_taint (h : Pins Φ [.x16]) : RelCT isa (Two Φ) (.block (callArgsN 14)) fun _ _ => True :=
-  two_taint [.x16] h (by taint_decide)
+theorem callArgsP_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (callArgsN 14)) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
 theorem wipe_taint (h : Pins Φ [.x19]) : RelCT isa (Two Φ) wipe fun _ _ => True :=
   two_taint [.x19] h (by taint_decide)
@@ -934,12 +938,12 @@ def JM (_ : State) : State → State → Prop := Mid
 theorem pins_and {α : Type} {Φ : α → State → Prop} {P : State → Prop} {rs : List Reg} (h : Pins Φ rs) :
     Pins (fun a s => Φ a s ∧ P s) rs := fun a s₁ s₂ h₁ h₂ => h a s₁ s₂ h₁.1 h₂.1
 
-theorem pinsW {K : Nat} : Pins (At K X JW) [.x17, .x19] := fun a w₁ w₂ ⟨s₁, h₁, u₁, j₁, k₁, _⟩
+theorem pinsW {K : Nat} : Pins (At K X JW) [.x6, .x19] := fun a w₁ w₂ ⟨s₁, h₁, u₁, j₁, k₁, _⟩
     ⟨s₂, h₂, u₂, j₂, k₂, _⟩ => by
   refine ⟨by rw [k₁.sp, k₂.sp, j₁.sp, j₂.sp, h₁.fb, h₂.fb], fun r hr => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
-  · rw [k₁.get .x17, k₂.get .x17, j₁.x17, j₂.x17, h₁.gpr (by decide), h₂.gpr (by decide)]
+  · rw [k₁.get .x6, k₂.get .x6, j₁.x6, j₂.x6, h₁.gpr (by decide), h₂.gpr (by decide)]
   · rw [k₁.get .x19, k₂.get .x19, j₁.x19, j₂.x19, h₁.gpr (by decide), h₂.gpr (by decide)]
 
 theorem pinsM {K : Nat} {J : State → State → State → Prop} (hJ : ∀ a s t, J a s t → Mid s t) :
@@ -979,7 +983,7 @@ theorem call_ct (c : PrivChecked) :
 theorem afterEncN_ct {K n : Nat} {name : String} {priv : Prog isa}
     (hA : ∀ a s, E K X a s → ArgsOk K s (n + 1)) (hn₁ : 12 ≤ n) (hn₂ : n ≤ 14)
     (hc : ∀ a s, E K X a s → CallOk s n name priv)
-    (htaint : ∀ {Φ : State → State → Prop}, Pins Φ [.x16] →
+    (htaint : ∀ {Φ : State → State → Prop}, Pins Φ [] →
       RelCT isa (Two Φ) (.block (callArgsN n)) fun _ _ => True)
     (hct : RelCT isa (Two (At K X (JC n))) (.call name priv) fun _ _ => True) :
     RelCT isa (Two (At K X JW)) (afterEncN n name priv) (Two (At K X JM)) := by
@@ -1013,8 +1017,7 @@ theorem afterEncN_ct {K n : Nat} {name : String} {priv : Prog isa}
     exact WP.mono (zeroSlots_ok h.1 hu hK hout.2) fun w' hw' => ⟨s, h, hw'.1⟩
   refine RelCT.seq (two_post (Ψ := At K X (JC n))
     (htaint fun a w₁ w₂ ⟨⟨s₁, h₁, u₁, j₁, k₁, _⟩, _⟩ ⟨⟨s₂, h₂, u₂, j₂, k₂, _⟩, _⟩ =>
-      ⟨by rw [k₁.sp, k₂.sp, j₁.sp, j₂.sp, h₁.fb, h₂.fb], fun r hr => by
-        rw [List.mem_singleton.mp hr, k₁.get .x16, k₂.get .x16, j₁.x16, j₂.x16, h₁.fb, h₂.fb]⟩)
+      ⟨by rw [k₁.sp, k₂.sp, j₁.sp, j₂.sp, h₁.fb, h₂.fb], fun _ hr => absurd hr List.not_mem_nil⟩)
     fun a w ⟨⟨s, h, u, hu, hK, hout⟩, hb⟩ => ?_) ?_
   · cases he : encOut s with
     | none =>
@@ -1034,7 +1037,7 @@ theorem afterEncN_ct {K n : Nat} {name : String} {priv : Prog isa}
 theorem codeN_ct {K n : Nat} {name : String} {priv : Prog isa}
     (hA : ∀ a s, E K X a s → ArgsOk K s (n + 1)) (hn₁ : 12 ≤ n) (hn₂ : n ≤ 14)
     (hc : ∀ a s, E K X a s → CallOk s n name priv)
-    (htaint : ∀ {Φ : State → State → Prop}, Pins Φ [.x16] →
+    (htaint : ∀ {Φ : State → State → Prop}, Pins Φ [] →
       RelCT isa (Two Φ) (.block (callArgsN n)) fun _ _ => True)
     (hct : RelCT isa (Two (At K X (JC n))) (.call name priv) fun _ _ => True) :
     RelCT isa (Two (E K X)) (codeN n name priv) fun _ _ => True := by
