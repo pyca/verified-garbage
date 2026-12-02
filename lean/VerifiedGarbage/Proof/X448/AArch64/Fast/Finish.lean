@@ -36,24 +36,19 @@ local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 def finishRegs : List Reg := .x19 :: .x20 :: fclob
 
 /-- `vg_gf448_r56_reduce_x2`'s code: `X2` (limbs below `2^118`) fully reduced. -/
-theorem reduceFn_ok {s : State} {base : Addr} (hs : Scr s base) (hc : ∀ j < 8, limbs s.mem base X2 j < 2 ^ 118) :
+theorem reduceFn_ok {s : State} {base : Addr} (hs : Scr s base) (hc : ∀ j < 8, limbs s.mem base X2 j < 2 ^ 63) :
     WP isa Impl.X448.AArch64.Fast.reduceFn s fun t =>
       VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧
       VG.Proof.X448.AArch64.fe t.mem base X2 = (VG.Proof.Curve448.AArch64.F s.mem base X2).val ∧
       FieldMem base X2 s.mem t.mem ∧ Keeps VG.Proof.X448.AArch64.workRegs s t := by
-  rw [Impl.X448.AArch64.Fast.reduceFn, WP.block_append_iff]
-  refine WP.mono (VG.Proof.Curve448.AArch64.toLegacy_ok' hs (o := X2) (by decide) (by decide) hc)
-    fun v ⟨vk, vb, vf⟩ => ?_
-  refine WP.mono (freeze_ok (hs.of_keeps vk.1 (by decide)) vb) fun t ⟨tb, tv, tm, tk⟩ => ?_
-  refine ⟨tb, ?_, vk.2.trans tm, (vk.1.mono (fun r hr => List.mem_cons_of_mem _ hr)).trans tk⟩
-  rw [tv, ← vf]
-  exact (VG.Proof.X448.toFe_val _).symm
+  rw [Impl.X448.AArch64.Fast.reduceFn]
+  exact freeze_ok hs hc
 
 /-- The registers a call of it may change. -/
 def reduceRegs : List Reg := .x17 :: VG.Proof.X448.AArch64.workRegs
 
 def reduceK (base : Addr) : Contract isa where
-  pre t := Scr t base ∧ ∀ j < 8, limbs t.mem base X2 j < 2 ^ 118
+  pre t := Scr t base ∧ ∀ j < 8, limbs t.mem base X2 j < 2 ^ 63
   post s t := VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧
     VG.Proof.X448.AArch64.fe t.mem base X2 = (VG.Proof.Curve448.AArch64.F s.mem base X2).val ∧
     FieldMem base X2 s.mem t.mem ∧ Keeps VG.Proof.X448.AArch64.workRegs s t
@@ -76,7 +71,7 @@ theorem reduceFn_noV26 : ∀ i ∈ instrs (.call "vg_gf448_r56_reduce_x2" Impl.X
   simpa using List.all_eq_true.mp h i hi
 
 /-- A call of `vg_gf448_r56_reduce_x2`. -/
-theorem reduceCall_ok {s : State} {base : Addr} (hs : Scr s base) (hc : ∀ j < 8, limbs s.mem base X2 j < 2 ^ 118) :
+theorem reduceCall_ok {s : State} {base : Addr} (hs : Scr s base) (hc : ∀ j < 8, limbs s.mem base X2 j < 2 ^ 63) :
     WP isa Impl.X448.AArch64.Fast.reduceCall s fun t =>
       VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧
       VG.Proof.X448.AArch64.fe t.mem base X2 = (VG.Proof.Curve448.AArch64.F s.mem base X2).val ∧

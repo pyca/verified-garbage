@@ -123,7 +123,7 @@ theorem decode_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (
   refine WP.seq (WP.mono (xOps_ok hs3 bd3 xo hxo) fun s4 ⟨k4, bd4, mx4, sm4, e4⟩ => ?_)
   obtain hs4 := k4.scr hs3
   -- The comparison of `v x²` with `u`, and zero in slot 13.
-  refine WP.seq (WP.mono (eqSlotsF_ok hs4 12 13 (lt118 bd4 12) (lt118 bd4 13) (by decide) (by decide))
+  refine WP.seq (WP.mono (eqSlotsF_ok hs4 12 13 (lt63 bd4 12) (lt63 bd4 13) (by decide) (by decide))
     fun s5 ⟨⟨c2, hc2, b5⟩, k5, x25⟩ => ?_)
   obtain hs5 := k5.scr hs4
   obtain bd5 : BEnv s5.mem base := bnd_check bd4 k5.mem x25

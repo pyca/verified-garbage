@@ -73,9 +73,4 @@ def cswap (x y : Nat) : List Instr := (List.range 8).flatMap fun i =>
     .logic .and .x .x7 .x7 .x6, .logic .eor .x .x4 .x4 .x7,
     .logic .eor .x .x5 .x5 .x7, st .x4 (x + 8 * i), st .x5 (y + 8 * i)]
 
-/-- Stage a weak element for canonical normalization at the output boundary. -/
-def legacyEval (o i : Nat) : List Instr := [ld .x4 (o + 8 * i), .movz .x .x5 0 0]
-def toLegacy (o : Nat) : List Instr :=
-  (List.range 8).flatMap (fun i => legacyEval o i ++ storeCoeff i) ++
-  X448.AArch64.Tail.normalize o
 end VG.Impl.Curve448.AArch64

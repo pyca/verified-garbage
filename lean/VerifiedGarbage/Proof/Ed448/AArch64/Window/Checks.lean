@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 # Ed448 verification on AArch64: comparing slots of the register-resident arithmetic
 
 Untrusted: everything here is checked by Lean. `canon` and `eqSlots`
-(`VerifyChecks.lean`) for slots whose limbs are below `2^118` (products of
+(`VerifyChecks.lean`) for slots whose limbs are below `2^63` (products of
 the register-resident arithmetic).
 -/
 
@@ -27,11 +27,11 @@ open VG.Proof.X448.AArch64.Weak (E BoundedEnv)
 open VG.Proof.X448.AArch64.Fast (reduceRegs)
 open VG.Impl.X448.AArch64 (ld st slot X2 ACC)
 
-/-- A call of `vg_gf448_r56_reduce_x2`: `X2`'s eight limbs, those of slot `a` of `m` (below `2^118`),
+/-- A call of `vg_gf448_r56_reduce_x2`: `X2`'s eight limbs, those of slot `a` of `m` (below `2^63`),
 fully reduced into `X2`, as sixteen 28-bit limbs. -/
 theorem reduceX2_ok {s : State} {base : Addr} (hs : Scr s base) {m : Mem} (a : Fin 22)
     (hv : ∀ j < 8, limbs s.mem base X2 j = limbs m base (slot a.val) j)
-    (hca : ∀ j < 8, limbs m base (slot a.val) j < 2 ^ 118) :
+    (hca : ∀ j < 8, limbs m base (slot a.val) j < 2 ^ 63) :
     WP isa Impl.X448.AArch64.Fast.reduceCall s fun t =>
       VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧ VG.Proof.X448.AArch64.fe t.mem base X2 = (E m base a).val ∧
       FieldMem base X2 s.mem t.mem ∧ Keeps reduceRegs s t := by
@@ -40,9 +40,9 @@ theorem reduceX2_ok {s : State} {base : Addr} (hs : Scr s base) {m : Mem} (a : F
   rw [tv]
   exact congrArg Fin.val (congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr hv))
 
-/-- `canon a`: slot `a` (limbs below `2^118`) fully reduced into `X2`, as sixteen 28-bit limbs. -/
+/-- `canon a`: slot `a` (limbs below `2^63`) fully reduced into `X2`, as sixteen 28-bit limbs. -/
 theorem canonF_ok {s : State} {base : Addr} (hs : Scr s base) (a : Fin 22) (ha : a ≠ 1)
-    (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 118) :
+    (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 63) :
     WP isa (canon a.val) s fun t =>
       VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧ VG.Proof.X448.AArch64.fe t.mem base X2 = (E s.mem base a).val ∧
       FieldMem base X2 s.mem t.mem ∧ Keeps reduceRegs s t := by
@@ -120,7 +120,7 @@ theorem fieldMem_can {base : Addr} {m m' : Mem} (h : FieldMem base X2 m m') {j :
 /-- The two passes of `eqSlots`, from `x8 = 2`: slot `b` fully reduced into `X2`, and slot `a`
 into `CAN`. -/
 theorem eqLoop_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
-    (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 118) (hcb : ∀ j < 8, limbs s.mem base (slot b.val) j < 2 ^ 118)
+    (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 63) (hcb : ∀ j < 8, limbs s.mem base (slot b.val) j < 2 ^ 63)
     (ha : a ≠ 1) (hb1 : b ≠ 1) (h8 : s.gpr .x8 = BitVec.ofNat 64 2) :
     WP isa (.loop (eqPass a.val b.val) (.nonzero .x .x8)) s fun t =>
       Keeps reduceRegs s t ∧ CFrame base s.mem t.mem ∧
@@ -191,7 +191,7 @@ theorem eqLoop_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
 
 /-- `eqSlots a b`: `x20 |= c`, with `c = 0` exactly when slots `a` and `b` hold the same element. -/
 theorem eqSlotsF_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
-    (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 118) (hcb : ∀ j < 8, limbs s.mem base (slot b.val) j < 2 ^ 118)
+    (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 63) (hcb : ∀ j < 8, limbs s.mem base (slot b.val) j < 2 ^ 63)
     (ha : a ≠ 1) (hb1 : b ≠ 1) :
     WP isa (eqSlots a.val b.val) s fun t =>
       (∃ c : BitVec 64, (c = 0 ↔ E s.mem base a = E s.mem base b) ∧ t.gpr .x20 = s.gpr .x20 ||| c) ∧
