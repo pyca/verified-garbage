@@ -38,7 +38,7 @@ open VG.Proof.Gcm (Ctr xorKs)
 open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt blocksAt ghash blocks)
 open VG.Proof.Gcm (blocks_append)
-open VG.Proof.Gcm.AArch64.Stitch (KPre KPreM EPost DPost TblOk Gh8Ok)
+open VG.Proof.Gcm.AArch64.Stitch (KPre KPreM EPost TblOk Gh8Ok)
 
 /-- The bytes the interleaved loop takes. -/
 abbrev pre (n : Nat) : Nat := 128 * (n / 128)
@@ -143,7 +143,7 @@ theorem kpre_of {t : State} {R : Nat} {D O : Addr} {n : Nat} {to : Bool} (he : E
       subst h
       obtain ⟨-, hdo⟩ := hm
       simp only [Gcm.AArch64.Stitch.dR, Gcm.AArch64.Stitch.oR, hnb, hop]
-      exact (hdo.sub_left (Region.sub_prefix hp)).sub_right (Region.sub_prefix hp)
+      exact .inr ((hdo.sub_left (Region.sub_prefix hp)).sub_right (Region.sub_prefix hp))
     y_c := Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)
     wrap_d := by rw [hnb]; change (t.gpr .x23).toNat + 128 * (n / 128) ≤ 2 ^ 64; have := hd.wrap; omega_arith
     wrap_o := by rw [hnb, hop]; have := ho.ok.wrap; omega_arith
@@ -304,7 +304,7 @@ theorem stitchDM_ok (gh : Gh8Ok) {H : Block} {x : List Byte} {icb : Block} {R : 
   simp only [Gcm.AArch64.Stitch.stp, Gcm.AArch64.Stitch.dp, Gcm.AArch64.Stitch.nb, Gcm.AArch64.Stitch.kc,
     Gcm.AArch64.Stitch.hk, Gcm.AArch64.Stitch.y₀, het.x20, het.x21, gt .x23 (by decide) (by decide),
     gt .x26 (by decide) (by decide), hs.x23, hs.x26, toNat_ofNat_of_lt hn, hH, hY] at py
-  refine smid_of L hs het ft gt spt rdt wrt q.data q.ctr q.frame (fun r hr _ => q.gpr r (Gcm.AArch64.Stitch.notMem_kRegsT _ hr)) q.sp q.rd q.wr ?_
+  refine smid_of L hs het ft gt spt rdt wrt q.data q.ctr q.frame (fun r hr hl => q.gpr r (fun h => (List.mem_append.1 h).elim hr hl)) q.sp q.rd q.wr ?_
   rw [py, Proof.Gcm.blocksAt_eq, show 16 * (8 * (n / 128)) = pre n by simp only [pre]; omega_arith, hD, Spec.Gcm.ghash,
     Spec.Gcm.ghash, blocks_append hs.xm, Proof.Gcm.ghashFrom_append]
 
