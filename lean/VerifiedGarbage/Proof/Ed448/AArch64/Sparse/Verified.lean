@@ -188,7 +188,7 @@ private theorem prepare_analysis : ∃ h,((taintS [baseSym]).check
     (Taint.ofRegs [.x0,.x1,.x2,.x3]) prepare h).isSome=true:=by
   apply exists_isSome_of_eraseT
   simp only [Code.eraseT,prepare,wfront,ventry,bitsAt,decodes,negA,decode,Point56.powCall,
-    fnCall,Point56.powFn,asFn,root,ops_eraseT,sqn_eraseT,List.map_append,eqSlots_eraseT,
+    fnCall,Point56.powFn,asFn,ops_eraseT,List.map_append,eqSlots_eraseT,
     normalizeKey,oddTable,tableBody,Point56.addCall,Point56.addFn,Point56.doubleCall,Point56.doubleFn]
   refine ⟨?h,?g⟩
   case g => taint_decide

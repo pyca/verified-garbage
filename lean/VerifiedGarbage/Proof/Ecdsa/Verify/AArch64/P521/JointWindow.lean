@@ -36,10 +36,10 @@ open Spec.Weierstrass
 theorem jointDoubleBy_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : NafLay K size)
     (hC : Law C) (hM3 : AM3 C)
     {P : Point C} {s₀ s : State} (hF : NafFixed K C base s₀ P k) {A : Point C} (hA : onCurve C A=true)
-    {d : Prog isa} (hd : DblSpec K C base size d K.R K.D (dblVR K)) {j : Nat}
+    {d : Prog isa} (hd : DblSpec K C base size d K.R K.R (dblVR K)) {j : Nat}
     (hj : j < 64 * K.M.n + 1) (h : JointDigitPost K C base size P s₀ s (j + 1) A) :
     WP isa (.seq (.block [decCounter]) d) s fun t =>
-      JointDoublePost K C base size P s₀ t j (Spec.Weierstrass.add A A) := by
+      JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A) := by
   have hW := hL.win
   refine WP.seq (WP.mono (decCounter_ok s (by omega_using []) (by have := hL.n6; omega_using [hj, this]) h.x19)
     fun s₁ ⟨x₁, k₁⟩ => ?_)
@@ -66,21 +66,21 @@ theorem jointDoubleBy_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (
     have n19 : Reg.x19 ∉ clob K.M.n ++ winSaved K.M.n := fun h =>
       (List.mem_append.mp h).elim (x19_not_clob _) (not_mem_winSaved (by decide))
     rw [k₂.gpr _ n19, x₁, Nat.add_sub_cancel]
-  have Dl : ∀ x ∈ [K.D.x, K.D.y, K.D.z], wordsVal s₂.mem base x K.M.n < C.p :=
+  have Dl : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₂.mem base x K.M.n < C.p :=
     fun x hx => I₂.lt x (List.mem_append_left _ hx)
-  have DJ : InvJ C (tmv C K.M.n base s₂ K.D.x) (tmv C K.M.n base s₂ K.D.y) (tmv C K.M.n base s₂ K.D.z)
+  have DJ : InvJ C (tmv C K.M.n base s₂ K.R.x) (tmv C K.M.n base s₂ K.R.y) (tmv C K.M.n base s₂ K.R.z)
       (Spec.Weierstrass.add A A) := by
-    rw [show tmv C K.M.n base s₂ K.D.x = E₂ K.D.x from I₂.val _ (by simp),
-      show tmv C K.M.n base s₂ K.D.y = E₂ K.D.y from I₂.val _ (by simp),
-      show tmv C K.M.n base s₂ K.D.z = E₂ K.D.z from I₂.val _ (by simp)]
+    rw [show tmv C K.M.n base s₂ K.R.x = E₂ K.R.x from I₂.val _ (by simp),
+      show tmv C K.M.n base s₂ K.R.y = E₂ K.R.y from I₂.val _ (by simp),
+      show tmv C K.M.n base s₂ K.R.z = E₂ K.R.z from I₂.val _ (by simp)]
     exact dJ
   exact ⟨S₂, x₂, Dl, DJ, CacheOk.unch hW hL.cache (CacheUpTo.ofMem k₁.mem h.cache) U₂ S₁.scr.nowrap⟩
 
 /-- The joint loop's doubling, called. -/
 theorem dbl_spec {C : Curve} {base : Addr} (hL : NafLay P521Joint.K 8192)
  (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) :
- DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.D (dblVR P521Joint.K) :=
- P521.callDouble_ok _ rfl (P521.doubles_ok (by decide +kernel) hL.win hL.al hp _ rfl).1 (by
+ DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K) :=
+ P521.callDouble_ok _ rfl (P521.double_spec (by decide +kernel) hL.win hL.al hp (by simp [dblVR])) (by
   intro i hi
   have h : P521Joint.doubleBody.allInstrs (fun i => !vclobbers i .v31) = true := by decide +kernel
   rw [Code.allInstrs_eq] at h
@@ -98,12 +98,12 @@ theorem digitsBody_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : Stat
  (hM3 : AM3 C) (hone : P521Joint.K.one<C.p) (hP : onCurve C P=true)
  (hA : onCurve C A=true) (hF : NafFixed P521Joint.K C base s₀ P v)
  (fixed : FixedStep C base P G s₀ u) (hj : j<577) (sym : s.syms=s₀.syms)
- (h : JointDoublePost P521Joint.K C base 8192 P s₀ s j A) :
+ (h : JointDigitPost P521Joint.K C base 8192 P s₀ s j A) :
  WP isa P521Joint.digitsBody s fun t=>
   JointDigitPost P521Joint.K C base 8192 P s₀ t j
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 7 u j)) := by
  rw [P521Joint.digitsBody]
- refine WP.seq (WP.mono_syms (jointDigit_ok hL hp hC hM3 hone hP hA h.st hF h.cache hj h.x19 h.dlt h.d)
+ refine WP.seq (WP.mono_syms (jointDigitR_ok hL hp hC hM3 hone hP hA hF hj h)
   fun a ha sy=>?_) 
  exact fixed s₀.gpr a j _ hj (hC.onCurve_add hA (Naf5.onCurve_point hC hP v j)) (sy.trans sym) ha
 
@@ -112,7 +112,7 @@ theorem digits_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : State} {
  (hM3 : AM3 C) (hone : P521Joint.K.one<C.p) (hP : onCurve C P=true)
  (hA : onCurve C A=true) (hF : NafFixed P521Joint.K C base s₀ P v)
  (fixed : FixedStep C base P G s₀ u) (hj : j<577) (sym : s.syms=s₀.syms)
- (h : JointDoublePost P521Joint.K C base 8192 P s₀ s j A) :
+ (h : JointDigitPost P521Joint.K C base 8192 P s₀ s j A) :
  WP isa P521Joint.digits s fun t=>
   JointDigitPost P521Joint.K C base 8192 P s₀ t j
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 7 u j)) := by
@@ -142,20 +142,6 @@ theorem step_ok {C : Curve} {base : Addr} {P G : Point C} {s₀ s : State} {u v 
   hF fixed (by omega_using [hj]) (sy.trans sym) ha) fun t ht=>?_
  rw [jointPoint_step hC hG hP] at ht
  exact ht
-
-/-- The public NAF's iteration with the inline doubling also works on a joint accumulator. -/
-theorem peerStep_ok {C : Curve} {base : Addr} {P A : Point C} {s₀ s : State} {v j : Nat}
- (hL : NafLay P521Joint.K 8192) (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hC : Law C)
- (hM3 : AM3 C) (hone : P521Joint.K.one<C.p) (hP : onCurve C P=true) (hA : onCurve C A=true)
- (hF : NafFixed P521Joint.K C base s₀ P v) (hj : j<576)
- (h : JointDigitPost P521Joint.K C base 8192 P s₀ s (j+1) A) :
- WP isa (PubNaf.stepD P521Joint.K P521Joint.double) s fun t=>
-  JointDigitPost P521Joint.K C base 8192 P s₀ t j (add (add A A) (Naf5.point C P v j)) := by
- rw [PubNaf.stepD]
- apply WP.assoc
- refine WP.seq (WP.mono (jointDoubleBy_ok hL hC hM3 hF hA (dbl_spec hL hp) (by change j<577; omega_using [hj]) h) fun a ha=>?_)
- exact jointDigit_ok hL hp hC hM3 hone hP (hC.onCurve_add hA hA) ha.st hF ha.cache
-  (by change j<577; omega_using [hj]) ha.x19 ha.dlt ha.d
 
 theorem loop_ok {C : Curve} {base : Addr} {P G : Point C} {s₀ s : State} {u v : Nat}
  (hL : NafLay P521Joint.K 8192) (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hC : Law C)
@@ -218,11 +204,11 @@ theorem window_ok {C : Curve} {base : Addr} {u v : Nat} (hL : NafLay P521Joint.K
   have S₂ : NSt P521Joint.K C base 8192 P s₂ s₂ := ⟨sc₂, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, M₂, T₂⟩
   have fixed₂ := fixed s₂ U₀₂ (k₂.rd.trans S₁.keep.rd) (k₂.wr.trans S₁.keep.wr) (sy₂.trans sy₁)
   apply WP.seq
-  refine WP.mono_syms (head_ok hL hone_lt F₂ S₂ C₂ hv) fun s₃ ⟨S₃,C₃,x₃,Dl₃,DJ₃⟩ sy₃ => ?_
+  refine WP.mono_syms (headR_ok hL hone_lt F₂ S₂ C₂ hv) fun s₃ ⟨S₃,C₃,x₃,Dl₃,DJ₃⟩ sy₃ => ?_
   have top := jointPoint_topB (B:=64*P521Joint.K.M.n) (u:=u) (v:=v) G P hu hv
   change jointPoint G P u v 577 = .infinity at top
-  have dj : InvJ C (tmv C P521Joint.K.M.n base s₃ P521Joint.K.D.x)
-    (tmv C P521Joint.K.M.n base s₃ P521Joint.K.D.y) (tmv C P521Joint.K.M.n base s₃ P521Joint.K.D.z)
+  have dj : InvJ C (tmv C P521Joint.K.M.n base s₃ P521Joint.K.R.x)
+    (tmv C P521Joint.K.M.n base s₃ P521Joint.K.R.y) (tmv C P521Joint.K.M.n base s₃ P521Joint.K.R.z)
     (add (jointPoint G P u v 577) (jointPoint G P u v 577)) := by
     rw [top]
     have hz := Naf5.residual_zero_top hv

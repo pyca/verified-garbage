@@ -53,20 +53,15 @@ def raw (p o : Pt) : List Instr := (steps K.S p o).flatMap Step.code
 def regs : List Reg := [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
   .x21, .x22, .x23, .x24, .x25]
 
-/-- The window's doublings, of the accumulator `R` into `D` and back. -/
-def doubleRD : List Instr := raw K.R K.D
-def doubleDR : List Instr := raw K.D K.R
-
-/-- The shared straight-line bodies, also used by ECDSA verification. -/
-def doubleRDBody : Prog isa := .block doubleRD
-def doubleDRBody : Prog isa := .block doubleDR
+/-- The doubling of the accumulator `R` in place, also used by ECDSA verification: no step reads
+a coordinate that an earlier one wrote over. -/
+def doubleBody : Prog isa := .block (raw K.R K.R)
 
 /-- Keep the outer link register in a lane the scalar doubling does not write. -/
 def callDouble (name : String) (body : Prog isa) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v31 1 .x30)])
     (.seq (.call name body) (.block [.umov .x .x30 .v31 1]))
 
-def callRD : Prog isa := callDouble "vg_p384_window_double_rd" doubleRDBody
-def callDR : Prog isa := callDouble "vg_p384_window_double_dr" doubleDRBody
+def callR : Prog isa := callDouble "vg_p384_window_double" doubleBody
 
 end VG.Impl.P384.EcdhDouble

@@ -78,7 +78,7 @@ literals: their checks (`taint_decide`) read the literals of the field's functio
 private def beforeCode : Prog isa := verifyPrefix p224
 private def afterCode : Prog isa := verifySuffixWithWindow p224 windowCallP224
 open VG.Proof.Weierstrass.AArch64 in
-private def tailCode : Prog isa := .seq (.block (publicLoads p224.combCfg)) (publicRest p224.combCfg)
+private def tailCode : Prog isa := .seq (.block (publicLoads p224.combCfg)) (publicRest p224.combCfg p224.padd)
 
 materialize_code beforeCode
 materialize_code afterCode

@@ -376,4 +376,36 @@ theorem signedEntry_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL
 theorem byteTest : ∀ b : BitVec 8,
     (b.setWidth 64 != 0) = decide (nafMagnitude b ≠ 0) := by decide +kernel
 
+/-- `D = R`. -/
+theorem copyDR_ok {K : WinCfg} {base : Addr} {size : Nat} (hL : NafLay K size) {s : State} (hs : Scr s base size) :
+    WP isa (.block (copyPt K.M.n K.D K.R)) s fun t =>
+      wordsVal t.mem base K.D.x K.M.n = wordsVal s.mem base K.R.x K.M.n ∧
+      wordsVal t.mem base K.D.y K.M.n = wordsVal s.mem base K.R.y K.M.n ∧
+      wordsVal t.mem base K.D.z K.M.n = wordsVal s.mem base K.R.z K.M.n ∧
+      KeepRegs [.x1] s t ∧ Unch base (loopW K) s.mem t.mem := by
+  have hW := hL.win
+  have wD : ∀ x ∈ [K.D.x, K.D.y, K.D.z], x ∈ winOther K := D_other K
+  have wR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ winOther K := R_other K
+  have hall : ∀ x ∈ [K.D.x, K.D.y, K.D.z, K.R.x, K.R.y, K.R.z], x ∈ winOther K := fun x hx =>
+    (List.mem_append.mp (show x ∈ [K.D.x, K.D.y, K.D.z] ++ [K.R.x, K.R.y, K.R.z] from hx)).elim (wD x) (wR x)
+  obtain ⟨-, -, -, hRD, -, -, -, -, -, -⟩ := hW.other_ne
+  have hDR : ∀ x ∈ [K.D.x, K.D.y, K.D.z], x ∉ [K.R.x, K.R.y, K.R.z] := fun x hx hr => hRD x hr (by
+    simp only [List.mem_append]
+    refine Or.inr ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> simp [rcbW])
+  obtain ⟨-, -, -, -, a5, -, -, -⟩ := rcbApart_naf hW
+  have nd := a5.nodup
+  simp only [rcbW, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at nd
+  refine WP.mono (copyPt_ok hs (o := K.D) (a := K.R) (n := K.M.n)
+    (fun x hx => hW.lay.le x (winOther_mem (hall x hx))) (fun x hx => hL.al.al.sl x (winOther_mem (hall x hx)))
+    (fun x hx y hy hxy => hW.apart₂ (winOther_ws K x (wD x hx)) (winOther_ws K y (hall y hy)) hxy) hDR
+    (by grind)) fun v ⟨e1, e2, e3, kv, Uv⟩ => ⟨e1, e2, e3, kv, Uv.mono fun w hw => ?_⟩
+  simp only [loopW, List.mem_append, List.mem_map, List.mem_singleton]
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl
+  · exact Or.inl ⟨_, wD _ (by simp), rfl⟩
+  · exact Or.inl ⟨_, wD _ (by simp), rfl⟩
+  · exact Or.inl ⟨_, wD _ (by simp), rfl⟩
+
 end VG.Proof.Weierstrass.AArch64.PubNaf

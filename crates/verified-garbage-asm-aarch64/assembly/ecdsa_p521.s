@@ -3465,36 +3465,36 @@ vg_ecdsa_p521_verify:
 	ldr x1, [x0, #1856]
 	str x1, [x0, #8048]
 	movz x1, #0, lsl #48
-	str x1, [x0, #1288]
-	str x1, [x0, #1296]
-	str x1, [x0, #1304]
-	str x1, [x0, #1312]
-	str x1, [x0, #1320]
-	str x1, [x0, #1328]
-	str x1, [x0, #1336]
-	str x1, [x0, #1344]
-	str x1, [x0, #1352]
+	str x1, [x0, #1072]
+	str x1, [x0, #1080]
+	str x1, [x0, #1088]
+	str x1, [x0, #1096]
+	str x1, [x0, #1104]
+	str x1, [x0, #1112]
+	str x1, [x0, #1120]
+	str x1, [x0, #1128]
+	str x1, [x0, #1136]
 	movz x1, #128, lsl #48
-	str x1, [x0, #1360]
+	str x1, [x0, #1144]
 	movz x1, #0, lsl #48
-	str x1, [x0, #1368]
-	str x1, [x0, #1376]
-	str x1, [x0, #1384]
-	str x1, [x0, #1392]
-	str x1, [x0, #1400]
-	str x1, [x0, #1408]
-	str x1, [x0, #1416]
-	str x1, [x0, #1424]
+	str x1, [x0, #1152]
+	str x1, [x0, #1160]
+	str x1, [x0, #1168]
+	str x1, [x0, #1176]
+	str x1, [x0, #1184]
+	str x1, [x0, #1192]
+	str x1, [x0, #1200]
+	str x1, [x0, #1208]
 	movz x1, #0, lsl #48
-	str x1, [x0, #1432]
-	str x1, [x0, #1440]
-	str x1, [x0, #1448]
-	str x1, [x0, #1456]
-	str x1, [x0, #1464]
-	str x1, [x0, #1472]
-	str x1, [x0, #1480]
-	str x1, [x0, #1488]
-	str x1, [x0, #1496]
+	str x1, [x0, #1216]
+	str x1, [x0, #1224]
+	str x1, [x0, #1232]
+	str x1, [x0, #1240]
+	str x1, [x0, #1248]
+	str x1, [x0, #1256]
+	str x1, [x0, #1264]
+	str x1, [x0, #1272]
+	str x1, [x0, #1280]
 	movz x19, #576, lsl #0
 	mov v31.d[1], x30
 	bl {vg_ecdsa_p521_verify_digits}
@@ -3502,7 +3502,7 @@ vg_ecdsa_p521_verify:
 212:
 	sub x19, x19, #1
 	mov v31.d[1], x30
-	bl {vg_p521_window_double_rd}
+	bl {vg_p521_window_double}
 	umov x30, v31.d[1]
 	mov v31.d[1], x30
 	bl {vg_ecdsa_p521_verify_digits}

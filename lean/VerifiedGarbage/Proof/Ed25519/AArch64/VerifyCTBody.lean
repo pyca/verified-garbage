@@ -805,15 +805,15 @@ theorem windowPrep_ok {s : State} {base sig challenge : Addr} {Aa : EPoint dZ}
   rw [header_env em, vd, constPoint_eval]
   exact identity_rep.proj
 
-theorem nib_tablePoint {base : Addr} {m m' : Mem} (h : Outside base 768 192 m m') {d : Nat}
-    (hd : 960 ≤ d) (hb : d + 128 ≤ 8192) : tablePoint m' base d = tablePoint m base d := by
+theorem nib_tablePoint {base : Addr} {m m' : Mem} (h : Outside base 768 256 m m') {d : Nat}
+    (hd : 1024 ≤ d) (hb : d + 128 ≤ 8192) : tablePoint m' base d = tablePoint m base d := by
   simp only [tablePoint]
   rw [Outside_F h (by omega_arith) (Or.inr (by omega_arith)), Outside_F h (by omega_arith) (Or.inr (by omega_arith)),
     Outside_F h (by omega_arith) (Or.inr (by omega_arith)), Outside_F h (by omega_arith) (Or.inr (by omega_arith))]
 
 theorem TableOf.of_nib {f : Spec.Ed25519.Point → Spec.Ed25519.Point} {base : Addr} {m m' : Mem}
-    {o : Nat} {X : EPoint dZ} (h : TableOf f m base o X) (k : Outside base 768 192 m m')
-    (ho : 960 ≤ o) (hb : o + 1920 ≤ 8192) : TableOf f m' base o X := by
+    {o : Nat} {X : EPoint dZ} (h : TableOf f m base o X) (k : Outside base 768 256 m m')
+    (ho : 1024 ≤ o) (hb : o + 1920 ≤ 8192) : TableOf f m' base o X := by
   intro j hj
   obtain ⟨q, hq, hr⟩ := h j hj
   exact ⟨q, by rw [nib_tablePoint k (by omega_arith) (by omega_arith)]; exact hq, hr⟩
@@ -880,8 +880,7 @@ theorem verifyEquationPoints_ok {s : State} {base sig challenge : Addr} {Aa Ra :
   refine WP.seq (WP.mono (windowStart_ok hs hp hc hr hf hcr hcf hA ht) fun e ⟨w0, kse, eR⟩ => ?_)
   -- The windows.
   refine WP.seq (WP.mono (skipZero_ok w0) fun f ⟨c, hc64, hc128, hf'⟩ => ?_)
-  refine WP.seq (WP.mono (windowsA_ok hc64 hc128 hf') fun g hg => ?_)
-  refine WP.seq (WP.mono (loopB_ok hg) fun h hh => ?_)
+  refine WP.seq (WP.mono (loopB_ok (by omega_arith) hc128 hf') fun h hh => ?_)
   obtain ksh := kse.trans (PowersKeep.of_byte hh.keep)
   -- The comparison with `-R`.
   refine WP.seq (WP.mono (negR_ok (ksh.scratch hs)) fun u ⟨ku, u0, u4⟩ => ?_)
@@ -1482,13 +1481,11 @@ structure WinPre (base : Addr) (K S : Nat) (A : EPoint dZ) (C : Addr) (digit : L
   digit : DigitSpec base s digit v
   bound : v < 16
 
-theorem addDigit_ct (o : Nat) (add : List Instr) (h : o = 5376 ∧ add = pointAddCachedP ∨
-    o = 5376 ∧ add = pointAddCached ∨ o = 2048 ∧ add = pointAddCachedP) :
+theorem addDigit_ct (o : Nat) (add : List Instr) (h : o = 5376 ∧ add = pointAddCached ∨ o = 2048 ∧ add = pointAddCachedP) :
     CT (fun x y => x.gpr .x0 = y.gpr .x0 ∧ x.gpr .x19 = y.gpr .x19)
       (.block (([.subImm .x .x19 .x19 1] : List Instr) ++ tableAddr o ++ pointFromTableQ ++ add))
       (fun _ _ => True) := by
-  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact CT.taint (Taint.ofRegs [.x0, .x19]) (fun _ _ h => agree2 h) (by taint_decide)
+  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact CT.taint (Taint.ofRegs [.x0, .x19]) (fun _ _ h => agree2 h) (by taint_decide)
   · exact CT.taint (Taint.ofRegs [.x0, .x19]) (fun _ _ h => agree2 h) (by taint_decide)
 
@@ -1533,12 +1530,6 @@ theorem windowWith_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digi
   rw [windowWith]
   exact seq_same (x0_ct (fun x h => h.ctx.scratch.x0) doubleWindow_ct) hw (digitAdd_ct hdig hadd)
 
-theorem windowA_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digit : List Instr} {v : Nat}
-    (hdig : DigitCT base K S A C digit) :
-    CT (fun x y => WinPre base K S A C digit v x ∧ WinPre base K S A C digit v y)
-      (windowA digit) (fun _ _ => True) :=
-  windowWith_ct hdig (addDigit_ct _ _ (.inl ⟨rfl, rfl⟩))
-
 /-- After a window of `k`, the next digit's start. -/
 theorem windowWith_next {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr}
     {digit next add : List Instr} {full : Bool} (hadd : AddSpec add cache full) {v w : Nat} {x : State}
@@ -1554,10 +1545,10 @@ theorem windowAB_ct {base : Addr} {K S : Nat} {A : EPoint dZ} {C : Addr} {digitA
       (WinPre base K S A C digitA vA y ∧ DigitSpec base y digitB vB ∧ vB < 16))
       (windowAB digitA digitB) (fun _ _ => True) := by
   rw [windowAB]
-  exact seq_same ((windowWith_ct hA (addDigit_ct _ _ (.inr (.inl ⟨rfl, rfl⟩)))).mono
+  exact seq_same ((windowWith_ct hA (addDigit_ct _ _ (.inl ⟨rfl, rfl⟩))).mono
     (fun _ _ h => ⟨h.1.1, h.2.1⟩) (fun _ _ h => h))
     (fun x h => windowWith_next pointAddCached_spec h)
-    (digitAdd_ct hB (addDigit_ct _ _ (.inr (.inr ⟨rfl, rfl⟩))))
+    (digitAdd_ct hB (addDigit_ct _ _ (.inr ⟨rfl, rfl⟩)))
 
 /-! ## Nibbles -/
 
@@ -1565,9 +1556,6 @@ theorem batchBegin_ct : CT (fun x y => x.gpr .x0 = y.gpr .x0) (.block batchBegin
   CT.taint (Taint.ofRegs [.x0]) (fun _ _ h => agree_x0 h) (by taint_decide)
 
 theorem batchTest_ct : CT (fun x y => x.gpr .x0 = y.gpr .x0) (.block batchTest) (fun _ _ => True) :=
-  CT.taint (Taint.ofRegs [.x0]) (fun _ _ h => agree_x0 h) (by taint_decide)
-
-theorem aboveLow_ct : CT (fun x y => x.gpr .x0 = y.gpr .x0) (.block aboveLow) (fun _ _ => True) :=
   CT.taint (Taint.ofRegs [.x0]) (fun _ _ h => agree_x0 h) (by taint_decide)
 
 /-- After `batchBegin`: the counter is `i`. -/
@@ -1580,27 +1568,7 @@ theorem nibBegin_ok {s₀ x : State} {base : Addr} {A : EPoint dZ} {K S i : Nat}
   have ka : ByteKeep base x a := ByteKeep.of_counter ag ar aw asp am
   exact ⟨h.ctx.of_byte ka, by rw [header_env am]; exact h.d, ⟨_, by rw [header_env am]; exact h.value⟩, av⟩
 
-theorem nibStepA_ct {base : Addr} {A : EPoint dZ} {K S i : Nat} (hi : i < 128) :
-    CT (fun x y => (∃ s₀, WinLoop s₀ base A K S (i + 1) x) ∧
-      (∃ s₀, WinLoop s₀ base A K S (i + 1) y)) nibStepA (fun _ _ => True) := by
-  let C := BitVec.ofNat 64 i
-  let v := K / 16 ^ i % 16
-  have w1 (x : State) (h : ∃ s₀, WinLoop s₀ base A K S (i + 1) x) :
-      WP isa (.block batchBegin) x (WinPre base K S A C (digitAt 768) v) := by
-    obtain ⟨s₀, h⟩ := h
-    exact WP.mono (nibBegin_ok h) fun a ⟨actx, ad, av, ac⟩ =>
-      ⟨actx, ad, av, ac, digitK actx hi ac, Nat.mod_lt _ (by decide)⟩
-  have w2 (x : State) (h : WinPre base K S A C (digitAt 768) v x) :
-      WP isa (windowA (digitAt 768)) x fun c => c.gpr .x0 = base := by
-    obtain ⟨a, ha⟩ := h.value
-    exact WP.mono (windowA_ok h.ctx h.d ha h.bound h.digit) fun _ ⟨_, _, kc⟩ =>
-      (kc.scratch h.ctx.scratch).x0
-  rw [nibStepA]
-  refine seq_same (x0_ct (fun x h => by obtain ⟨_, h⟩ := h; exact h.ctx.scratch.x0) batchBegin_ct)
-    w1 ?_
-  exact seq_same (windowA_ct digitK_ct) w2 (x0_ct (fun _ h => h) aboveLow_ct)
-
-theorem nibStepAB_ct {base : Addr} {A : EPoint dZ} {K S i : Nat} (hi : i < 64) :
+theorem nibStepAB_ct {base : Addr} {A : EPoint dZ} {K S i : Nat} (hi : i < 128) :
     CT (fun x y => (∃ s₀, WinLoop s₀ base A K S (i + 1) x) ∧
       (∃ s₀, WinLoop s₀ base A K S (i + 1) y)) nibStepAB (fun _ _ => True) := by
   let C := BitVec.ofNat 64 i
@@ -1611,7 +1579,7 @@ theorem nibStepAB_ct {base : Addr} {A : EPoint dZ} {K S i : Nat} (hi : i < 64) :
         WinPre base K S A C (digitAt 768) kv a ∧ DigitSpec base a (digitAt 896) sv ∧ sv < 16 := by
     obtain ⟨s₀, h⟩ := h
     exact WP.mono (nibBegin_ok h) fun a ⟨actx, ad, av, ac⟩ =>
-      ⟨⟨actx, ad, av, ac, digitK actx (by omega_using [hi]) ac, Nat.mod_lt _ (by decide)⟩, digitS actx hi ac,
+      ⟨⟨actx, ad, av, ac, digitK actx hi ac, Nat.mod_lt _ (by decide)⟩, digitS actx hi ac,
         Nat.mod_lt _ (by decide)⟩
   have w2 (x : State) (h : WinPre base K S A C (digitAt 768) kv x ∧
       DigitSpec base x (digitAt 896) sv ∧ sv < 16) :
@@ -1630,80 +1598,18 @@ theorem nibStepAB_ct {base : Addr} {A : EPoint dZ} {K S i : Nat} (hi : i < 64) :
 def LoopRun (R₀ : State → Prop) (base : Addr) (A : EPoint dZ) (K S c : Nat) (x : State) : Prop :=
   ∃ s₀, R₀ s₀ ∧ WinLoop s₀ base A K S c x
 
-theorem loopA_ct {R₀ : State → Prop} {base : Addr} {A : EPoint dZ} {K S : Nat} (n : Nat)
-    (hn0 : 0 < n) (hn : n ≤ 64) :
-    CT (fun x y => LoopRun R₀ base A K S (64 + n) x ∧ LoopRun R₀ base A K S (64 + n) y)
-      (.loop nibStepA (.nonzero .x .x19))
-      (fun x y => LoopRun R₀ base A K S 64 x ∧ LoopRun R₀ base A K S 64 y) := by
-  refine (CT.loop (fun n x y => (LoopRun R₀ base A K S (64 + n) x ∧
-    LoopRun R₀ base A K S (64 + n) y) ∧ 0 < n ∧ n ≤ 64) ?_ n).mono
-      (fun _ _ h => ⟨h, hn0, hn⟩) (fun _ _ h => h)
-  intro n
-  rcases n with _ | j
-  · exact CT.of_false fun _ _ h => Nat.lt_irrefl 0 h.2.1
-  by_cases hj : j < 64
-  · have hw (x : State) (h : LoopRun R₀ base A K S (64 + (j + 1)) x) :
-        WP isa nibStepA x fun u => eval (.nonzero .x .x19) u = some (decide (j ≠ 0)) ∧
-          LoopRun R₀ base A K S (64 + j) u := by
-      obtain ⟨s₀, r₀, h⟩ := h
-      exact WP.mono (stepA_ok hj h) fun u ⟨uz, hu⟩ => ⟨uz, s₀, r₀, hu⟩
-    refine (CT.wp ((nibStepA_ct (i := 64 + j) (by omega_using [hj])).mono
-      (fun x y h => ⟨by obtain ⟨s₀, _, hx⟩ := h.1.1; exact ⟨s₀, hx⟩,
-        by obtain ⟨s₀, _, hy⟩ := h.1.2; exact ⟨s₀, hy⟩⟩) (fun _ _ h => h))
-      fun x y h => ⟨hw x h.1.1, hw y h.1.2⟩).mono (fun _ _ h => h) ?_
-    intro x y ⟨_, ⟨xz, hx⟩, ⟨yz, hy⟩⟩
-    refine ⟨xz.trans yz.symm, fun he => ?_, fun he => ?_⟩
-    · have : j = 0 := by
-        by_contra hne
-        rw [xz, decide_eq_true hne] at he
-        cases he
-      subst this
-      exact ⟨hx, hy⟩
-    · have : j ≠ 0 := by
-        intro hz
-        rw [xz, hz] at he
-        cases he
-      exact ⟨j, by omega_using [], ⟨hx, hy⟩, by omega_using [this], by omega_using [hj]⟩
-  · exact CT.of_false fun _ _ h => hj (by omega)
-
-theorem windowsA_ct {R₀ : State → Prop} {base : Addr} {A : EPoint dZ} {K S c : Nat}
-    (hc64 : 64 ≤ c) (hc128 : c ≤ 128) :
-    CT (fun x y => LoopRun R₀ base A K S c x ∧ LoopRun R₀ base A K S c y) windowsA
-      (fun x y => LoopRun R₀ base A K S 64 x ∧ LoopRun R₀ base A K S 64 y) := by
-  have hw (x : State) (h : LoopRun R₀ base A K S c x) : WP isa (.block aboveLow) x fun u =>
-      eval (.nonzero .x .x19) u = some (decide (c ≠ 64)) ∧ LoopRun R₀ base A K S c u := by
-    obtain ⟨s₀, r₀, h⟩ := h
-    exact WP.mono (aboveLow_ok h.ctx.scratch c hc128 h.counter) fun u ⟨uz, ku⟩ =>
-      ⟨uz, s₀, r₀, h.of_keeps ku (by decide)⟩
-  rw [windowsA]
-  refine CT.seq ((CT.wp (x0_ct (fun x h => by obtain ⟨_, _, h⟩ := h; exact h.ctx.scratch.x0)
-    aboveLow_ct) fun x y h => ⟨hw x h.1, hw y h.2⟩).mono (fun _ _ h => h) (fun _ _ h => h.2)) ?_
-  refine CT.ite (fun x y h => h.1.1.trans h.2.1.symm) ?_ ?_
-  · obtain ⟨n, rfl⟩ : ∃ n, c = 64 + n := ⟨c - 64, by omega_using [hc64]⟩
-    by_cases hn : n = 0
-    · subst hn
-      exact CT.of_false fun x y h => by
-        have := h.2; rw [h.1.1.1] at this; cases this
-    · exact (loopA_ct n (by omega_using [hn]) (by omega_using [hc128])).mono (fun _ _ h => ⟨h.1.1.2, h.1.2.2⟩)
-        (fun _ _ h => h)
-  · refine VG.RelCT.block_nil fun x y h => ⟨h.1, ?_⟩
-    have hc : c = 64 := by
-      by_contra hne
-      have := h.2.2; rw [h.2.1.1.1, decide_eq_true hne] at this; cases this
-    subst hc
-    exact ⟨h.2.1.1.2, h.2.1.2.2⟩
-
-theorem loopB_ct {R₀ : State → Prop} {base : Addr} {A : EPoint dZ} {K S : Nat} :
-    CT (fun x y => LoopRun R₀ base A K S 64 x ∧ LoopRun R₀ base A K S 64 y)
+theorem loopB_ct {R₀ : State → Prop} {base : Addr} {A : EPoint dZ} {K S c : Nat} (hc0 : 0 < c)
+    (hc : c ≤ 128) :
+    CT (fun x y => LoopRun R₀ base A K S c x ∧ LoopRun R₀ base A K S c y)
       (.loop nibStepAB (.nonzero .x .x19))
       (fun x y => LoopRun R₀ base A K S 0 x ∧ LoopRun R₀ base A K S 0 y) := by
   refine (CT.loop (fun n x y => (LoopRun R₀ base A K S n x ∧
-    LoopRun R₀ base A K S n y) ∧ 0 < n ∧ n ≤ 64) ?_ 64).mono
-      (fun _ _ h => ⟨h, by decide, by decide⟩) (fun _ _ h => h)
+    LoopRun R₀ base A K S n y) ∧ 0 < n ∧ n ≤ 128) ?_ c).mono
+      (fun _ _ h => ⟨h, hc0, hc⟩) (fun _ _ h => h)
   intro n
   rcases n with _ | j
   · exact CT.of_false fun _ _ h => Nat.lt_irrefl 0 h.2.1
-  by_cases hj : j < 64
+  by_cases hj : j < 128
   · have hw (x : State) (h : LoopRun R₀ base A K S (j + 1) x) :
         WP isa nibStepAB x fun u => eval (.nonzero .x .x19) u = some (decide (j ≠ 0)) ∧
           LoopRun R₀ base A K S j u := by
@@ -1876,13 +1782,13 @@ theorem nibbles_ct {base sig challenge : Addr} :
         ⟨⟨h.scratch.of_keeps kt (by decide), by rw [kt.mem]; exact h.sHeader,
           by rw [kt.rd, kt.wr]; exact h.sRead, h.sFar, by rw [tv]; exact h.mask⟩, tp.trans h.sHeader⟩
   have c4 : CT (fun x y => (SNibPre base sig x ∧ x.gpr .x2 = sig) ∧ (SNibPre base sig y ∧ y.gpr .x2 = sig))
-      (.block (nibBlocks 32 896 2)) (fun _ _ => True) :=
+      (.block (nibBlocks 32 896 2 ++ sPad)) (fun _ _ => True) :=
     (CT.taint (Taint.ofRegs [.x0, .x2]) (fun _ _ h => agree2 h) (by taint_decide) :
-      CT (fun x y => x.gpr .x0 = y.gpr .x0 ∧ x.gpr .x2 = y.gpr .x2) (.block (nibBlocks 32 896 2))
+      CT (fun x y => x.gpr .x0 = y.gpr .x0 ∧ x.gpr .x2 = y.gpr .x2) (.block (nibBlocks 32 896 2 ++ sPad))
         (fun _ _ => True)).mono
       (fun x y h => ⟨h.1.1.scratch.x0.trans h.2.1.scratch.x0.symm, h.1.2.trans h.2.2.symm⟩)
       (fun _ _ h => h)
-  rw [nibbles, kNibbles, sNibbles, List.append_assoc]
+  rw [nibbles, kNibbles, sNibbles, List.append_assoc, List.append_assoc]
   exact blockAppend_ct c1 (blockAppend_ct c2 (blockAppend_ct c3 c4))
 
 /-! ## The comparison -/
@@ -2018,8 +1924,7 @@ theorem verifyEquationPoints_ct (base pk sig challenge : Addr) (pkbs rbs sbs kbs
     (fun _ _ h => h.2)) ?_
   refine CT.seq skipZero_ct ?_
   refine CT.seq (fun x y tx ty x' y' ⟨hsp, c, hc64, hc128, hx, hy⟩ ex ey =>
-    windowsA_ct hc64 hc128 x y tx ty x' y' ⟨hsp, hx, hy⟩ ex ey) ?_
-  refine CT.seq loopB_ct ?_
+    loopB_ct (by omega_using [hc64]) hc128 x y tx ty x' y' ⟨hsp, hx, hy⟩ ex ey) ?_
   exact seq_same (x0_ct (fun x h => by obtain ⟨_, _, h⟩ := h; exact h.ctx.scratch.x0) negRCT) wn
     (pointEqualRep_ct base _ _)
 

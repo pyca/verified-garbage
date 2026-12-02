@@ -226,7 +226,7 @@ def setup : Prog isa :=
 /-- `Y²` to `X2` and `X²` to `Z2`, as the ladder leaves `x₂` and `z₂`, then `Y² / X²`,
 frozen and packed to the output, and the registers restored. -/
 def finish : Prog isa :=
-  .seq (.block (codeOf [.mul X2 AY AY, .mul Z2 AX AX])) <|
+  .seq (Fast.opsK [.mul X2 AY AY, .mul Z2 AX AX]) <|
   .seq Fast.invert <| .seq (.block [.addImm .x .x1 .x20 0]) Fast.finish
 
 end VG.Impl.X448.AArch64.Base

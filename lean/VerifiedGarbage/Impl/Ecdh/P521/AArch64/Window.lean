@@ -36,15 +36,14 @@ def prepFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
   .seq (.block (WinCfg.addConst C.n (C.sl K) 3944 (WinCfg.offset 131)))
     (bits 3944 3304 (8*(C.n+1)))
 
-/-- The window's doublings, with their products inline. -/
-def doubleBodiesFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa × Prog isa :=
+/-- The window's doubling in place, with its products inline. -/
+def doubleBodyFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
   let k := config C
-  (P521.double k.M k.S k.R k.D, P521.double k.M k.S k.D k.R)
+  P521.double k.M k.S k.R k.R
 
-/-- Both window steps use the same two doubling bodies. -/
-def doublesFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa × Prog isa :=
-  let dd := doubleBodiesFor C
-  (P521.callDouble "vg_p521_window_double_rd" dd.1, P521.callDouble "vg_p521_window_double_dr" dd.2)
+/-- Both window steps call the same doubling. -/
+def doubleFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
+  P521.callDouble "vg_p521_window_double" (doubleBodyFor C)
 
 /-- The window's mixed addition, with its products inline. -/
 def maddFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
@@ -52,7 +51,7 @@ def maddFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
   P521.madd k.M k.S k.R k.E k.D
 
 def coreFor (C : VG.Impl.Ecdsa.AArch64.Cfg) : Prog isa :=
-  .seq (prepFor C) (WinCfg.windowJ (config C) (Cfg.invJ C) C.padd (some (doublesFor C)) (some (maddFor C)))
+  .seq (prepFor C) (WinCfg.windowJ (config C) (Cfg.invJ C) C.padd (some (doubleFor C)) (some (maddFor C)))
 
 abbrev core := coreFor c
 

@@ -19,84 +19,43 @@ pub const VG_PBKDF2_HMAC_SHA1_SHA2_FEATURES: verified_garbage_cpu::Features = ve
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 20`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1_sha2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11183ff,0x910003e7,0x9100008a,0x910000e4,0xf900e093,0xf900e494,0xf900e895,0xf900ec96
-.inst 0xf900f098,0xf900f49e,0xf900f897,0x91000097,0xf900fee5,0x51000549,0xf90102e9,0xf90106e6
-.inst 0x91000013,0x91000034,0x91000055,0x91000076,0xd346fe89
-cbz x9, 20f
-.inst 0xd1010289
-cbz x9, 22f
-.inst 0x910c32e0
-bl {vg_sha1_init}
-.inst 0x910c32e0,0xd2800001,0x91000262,0x91000283,0x910002e4
-bl {vg_sha1_update_scratch_sha2}
-.inst 0x910c32e0,0x91000281,0x910e22e2,0x910002e3
-bl {vg_sha1_finalize_scratch_sha2}
-.inst 0x910e22e2,0xd2800283
-b 23f
-22:
-.inst 0x91000262,0x91000283
-23:
-b 21f
-20:
-.inst 0x91000262,0x91000283
-21:
-.inst 0x910842e0,0x910992e1,0x910002e4
-bl {vg_hmac_sha1_init_scratch_sha2}
-.inst 0xb94212e9,0xb902bae9,0xb94216e9,0xb902bee9,0xb9421ae9,0xb902c2e9,0xb9421ee9,0xb902c6e9
-.inst 0xb94222e9,0xb902cae9,0xb94226e9,0xb902cee9,0xb9422ae9,0xb902d2e9,0xb9422ee9,0xb902d6e9
-.inst 0xb94232e9,0xb902dae9,0xb94236e9,0xb902dee9,0xb9423ae9,0xb902e2e9,0xb9423ee9,0xb902e6e9
-.inst 0xb94242e9,0xb902eae9,0xb94246e9,0xb902eee9,0xb9424ae9,0xb902f2e9,0xb9424ee9,0xb902f6e9
-.inst 0xb94252e9,0xb902fae9,0xb94256e9,0xb902fee9,0xb9425ae9,0xb90302e9,0xb9425ee9,0xb90306e9
-.inst 0xb94262e9,0xb9030ae9,0x910ae2e0,0xd2800801,0x910002a2,0x910002c3,0x910002e4
-bl {vg_sha1_update_scratch_sha2}
-.inst 0x910002d4,0xf940fef6,0xf94106f5,0xd2800033
-cbz x21, 24f
-25:
-.inst 0xb942bae9,0xb9030ee9,0xb942bee9,0xb90312e9,0xb942c2e9,0xb90316e9,0xb942c6e9,0xb9031ae9
-.inst 0xb942cae9,0xb9031ee9,0xb942cee9,0xb90322e9,0xb942d2e9,0xb90326e9,0xb942d6e9,0xb9032ae9
-.inst 0xb942dae9,0xb9032ee9,0xb942dee9,0xb90332e9,0xb942e2e9,0xb90336e9,0xb942e6e9,0xb9033ae9
-.inst 0xb942eae9,0xb9033ee9,0xb942eee9,0xb90342e9,0xb942f2e9,0xb90346e9,0xb942f6e9,0xb9034ae9
-.inst 0xb942fae9,0xb9034ee9,0xb942fee9,0xb90352e9,0xb94302e9,0xb90356e9,0xb94306e9,0xb9035ae9
-.inst 0xb9430ae9,0xb9035ee9,0x5ac00a69,0xb9039ee9,0x910c32e0,0x91010281,0x910e72e2,0xd2800083
-.inst 0x910002e4
-bl {vg_sha1_update_scratch_sha2}
-.inst 0x910c32e0,0x910992e1,0x91011282,0x910d82e3,0x910002e4
-bl {vg_hmac_sha1_finalize_scratch_sha2}
-.inst 0xb94362e9,0xb90376e9,0xb94366e9,0xb9037ae9,0xb9436ae9,0xb9037ee9,0xb9436ee9,0xb90382e9
-.inst 0xb94372e9,0xb90386e9,0x910842e0,0x910d82e1,0xf94102e2,0x910dd2e3,0x910002e4
-bl {vg_pbkdf2_hmac_sha1_iterate_sha2}
-.inst 0xd280028b,0xd10052a9,0xd37ffd29
-cbz x9, 26f
-.inst 0x910002ab
-26:
-.inst 0xd2800018
-27:
-.inst 0x8b1802ec,0x394dd189,0x8b1802cd,0x390001a9,0x91000718,0xd100056b
-cbnz x11, 27b
-.inst 0x8b1802d6,0x91000673,0xcb1802b5
-cbnz x21, 25b
-24:
-.inst 0xf940e2f3,0xf940e6f4,0xf940eaf5,0xf940eef6,0xf940f2f8,0xf940f6fe,0xf940faf7,0x911183ff
-.inst 0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha1_update_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha1_update_scratch_sha2}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha1_finalize_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha1_finalize_scratch_sha2}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha1_init_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha1_init_scratch_sha2}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha1_finalize_scratch_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha1_finalize_scratch_sha2}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha1_compress_sha2}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha1_compress_sha2}")),
+        r".inst 0xf90013f0
+bl {vg_pbkdf2_hmac_sha1_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd111c3ff,0x6f00e41f,0x910003e9,0xd280022a
-28:
+.inst 0x9100013e,0xd2800000,0xd112c3ff,0x6f00e41f,0x910003e9,0xd280024a
+20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 28b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9111c3ff,0xd65f03c0
+cbnz x10, 20b
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9112c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_init = sym super::sha1::vg_sha1_init,
+        vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_core::vg_pbkdf2_hmac_sha1_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_sha1_update_scratch_sha2 = sym super::sha1::vg_sha1_update_scratch_sha2::vg_sha1_update_scratch_sha2,
         vg_sha1_finalize_scratch_sha2 = sym super::sha1::vg_sha1_finalize_scratch_sha2::vg_sha1_finalize_scratch_sha2,
         vg_hmac_sha1_init_scratch_sha2 = sym super::hmac_sha1::vg_hmac_sha1_init_scratch_sha2::vg_hmac_sha1_init_scratch_sha2,
         vg_hmac_sha1_finalize_scratch_sha2 = sym super::hmac_sha1::vg_hmac_sha1_finalize_scratch_sha2::vg_hmac_sha1_finalize_scratch_sha2,
-        vg_pbkdf2_hmac_sha1_iterate_sha2 = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_iterate_sha2::vg_pbkdf2_hmac_sha1_iterate_sha2,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
     )
 }
 
@@ -113,90 +72,49 @@ cbnz x10, 28b
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 20`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd11183ff,0x910003e7,0x9100008a,0x910000e4,0xf900e093,0xf900e494,0xf900e895,0xf900ec96
-.inst 0xf900f098,0xf900f49e,0xf900f897,0x91000097,0xf900fee5,0x51000549,0xf90102e9,0xf90106e6
-.inst 0x91000013,0x91000034,0x91000055,0x91000076,0xd346fe89
-cbz x9, 20f
-.inst 0xd1010289
-cbz x9, 22f
-.inst 0x910c32e0
-bl {vg_sha1_init}
-.inst 0x910c32e0,0xd2800001,0x91000262,0x91000283,0x910002e4
-bl {vg_sha1_update_scratch}
-.inst 0x910c32e0,0x91000281,0x910e22e2,0x910002e3
-bl {vg_sha1_finalize_scratch}
-.inst 0x910e22e2,0xd2800283
-b 23f
-22:
-.inst 0x91000262,0x91000283
-23:
-b 21f
-20:
-.inst 0x91000262,0x91000283
-21:
-.inst 0x910842e0,0x910992e1,0x910002e4
-bl {vg_hmac_sha1_init_scratch}
-.inst 0xb94212e9,0xb902bae9,0xb94216e9,0xb902bee9,0xb9421ae9,0xb902c2e9,0xb9421ee9,0xb902c6e9
-.inst 0xb94222e9,0xb902cae9,0xb94226e9,0xb902cee9,0xb9422ae9,0xb902d2e9,0xb9422ee9,0xb902d6e9
-.inst 0xb94232e9,0xb902dae9,0xb94236e9,0xb902dee9,0xb9423ae9,0xb902e2e9,0xb9423ee9,0xb902e6e9
-.inst 0xb94242e9,0xb902eae9,0xb94246e9,0xb902eee9,0xb9424ae9,0xb902f2e9,0xb9424ee9,0xb902f6e9
-.inst 0xb94252e9,0xb902fae9,0xb94256e9,0xb902fee9,0xb9425ae9,0xb90302e9,0xb9425ee9,0xb90306e9
-.inst 0xb94262e9,0xb9030ae9,0x910ae2e0,0xd2800801,0x910002a2,0x910002c3,0x910002e4
-bl {vg_sha1_update_scratch}
-.inst 0x910002d4,0xf940fef6,0xf94106f5,0xd2800033
-cbz x21, 24f
-25:
-.inst 0xb942bae9,0xb9030ee9,0xb942bee9,0xb90312e9,0xb942c2e9,0xb90316e9,0xb942c6e9,0xb9031ae9
-.inst 0xb942cae9,0xb9031ee9,0xb942cee9,0xb90322e9,0xb942d2e9,0xb90326e9,0xb942d6e9,0xb9032ae9
-.inst 0xb942dae9,0xb9032ee9,0xb942dee9,0xb90332e9,0xb942e2e9,0xb90336e9,0xb942e6e9,0xb9033ae9
-.inst 0xb942eae9,0xb9033ee9,0xb942eee9,0xb90342e9,0xb942f2e9,0xb90346e9,0xb942f6e9,0xb9034ae9
-.inst 0xb942fae9,0xb9034ee9,0xb942fee9,0xb90352e9,0xb94302e9,0xb90356e9,0xb94306e9,0xb9035ae9
-.inst 0xb9430ae9,0xb9035ee9,0x5ac00a69,0xb9039ee9,0x910c32e0,0x91010281,0x910e72e2,0xd2800083
-.inst 0x910002e4
-bl {vg_sha1_update_scratch}
-.inst 0x910c32e0,0x910992e1,0x91011282,0x910d82e3,0x910002e4
-bl {vg_hmac_sha1_finalize_scratch}
-.inst 0xb94362e9,0xb90376e9,0xb94366e9,0xb9037ae9,0xb9436ae9,0xb9037ee9,0xb9436ee9,0xb90382e9
-.inst 0xb94372e9,0xb90386e9,0x910842e0,0x910d82e1,0xf94102e2,0x910dd2e3,0x910002e4
-bl {vg_pbkdf2_hmac_sha1_iterate}
-.inst 0xd280028b,0xd10052a9,0xd37ffd29
-cbz x9, 26f
-.inst 0x910002ab
-26:
-.inst 0xd2800018
-27:
-.inst 0x8b1802ec,0x394dd189,0x8b1802cd,0x390001a9,0x91000718,0xd100056b
-cbnz x11, 27b
-.inst 0x8b1802d6,0x91000673,0xcb1802b5
-cbnz x21, 25b
-24:
-.inst 0xf940e2f3,0xf940e6f4,0xf940eaf5,0xf940eef6,0xf940f2f8,0xf940f6fe,0xf940faf7,0x911183ff
-.inst 0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha1_update_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha1_update_scratch}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha1_finalize_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha1_finalize_scratch}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha1_init_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha1_init_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_hmac_sha1_finalize_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_hmac_sha1_finalize_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_sha1_compress}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_sha1_compress}")),
+        r".inst 0xf90013f0
+bl {vg_pbkdf2_hmac_sha1_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd111c3ff,0x6f00e41f,0x910003e9,0xd280022a
-28:
+.inst 0x9100013e,0xd2800000,0xd112c3ff,0x6f00e41f,0x910003e9,0xd280024a
+20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 28b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9111c3ff,0xd65f03c0
+cbnz x10, 20b
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9112c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_init = sym super::sha1::vg_sha1_init,
+        vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_core::vg_pbkdf2_hmac_sha1_core,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
         vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
         vg_hmac_sha1_init_scratch = sym super::hmac_sha1::vg_hmac_sha1_init_scratch::vg_hmac_sha1_init_scratch,
         vg_hmac_sha1_finalize_scratch = sym super::hmac_sha1::vg_hmac_sha1_finalize_scratch::vg_hmac_sha1_finalize_scratch,
-        vg_pbkdf2_hmac_sha1_iterate = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_iterate::vg_pbkdf2_hmac_sha1_iterate,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha1_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha1_iterate;
+#[path = "internal/vg_pbkdf2_hmac_sha1_core.rs"]
+pub(crate) mod vg_pbkdf2_hmac_sha1_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha1_iterate_sha2.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha1_iterate_sha2;
+#[path = "internal/vg_pbkdf2_hmac_sha1_iterate_core.rs"]
+pub(crate) mod vg_pbkdf2_hmac_sha1_iterate_core;

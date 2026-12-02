@@ -131,13 +131,13 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     split at h <;> [rename_i ho; cases h]
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨m, by simp only [ho, and_self, ite_true, State.withMem_sp, load_unreached hA hm hv, Option.map_some]; rfl, hm⟩
-  | ldp t1 t2 n off =>
+  | ldp t1 t2 n off | ldpq t1 t2 n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := h
     exact ⟨m, by simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withMem_gpr,
       load_unreached hA hm hv₁, load_unreached hA hm hv₂, Option.bind_some, Option.map_some]; rfl, hm⟩
-  | stp t1 t2 n off =>
+  | stp t1 t2 n off | stpq t1 t2 n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨s₁, h₁, h₂⟩ := h

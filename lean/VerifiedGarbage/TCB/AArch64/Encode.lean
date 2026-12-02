@@ -394,6 +394,16 @@ def Instr.encode : Instr → Option (List Nat)
   -- As `ldr`: "LDR (immediate)", unsigned offset.
   | .ldrTbl sz t n off .. => ldst (if sz == .x then 0xF9400000 else 0xB9400000) sz.bytes t.index n.index off
   | .strq t n off => ldst 0x3D800000 16 t.index n.index off
+  -- "LDP (SIMD&FP)", "STP (SIMD&FP)", 128-bit, signed offset: `10 101 1 010 L
+  -- imm7 Rt2 Rn Rt`, `imm7 = off / 16`, `off` a multiple of 16 at most 1008.
+  | .ldpq t1 t2 n off =>
+    if off % 16 = 0 ∧ off ≤ 1008 then
+      some [0xAD400000 ||| (off / 16) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
+  | .stpq t1 t2 n off =>
+    if off % 16 = 0 ∧ off ≤ 1008 then
+      some [0xAD000000 ||| (off / 16) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
   -- "UMOV": `0 Q 0 01110000 imm5 0 0111 1 Rn Rd`, `.s` (`Q = 0`) or `.d`
   -- (`Q = 1`).
   | .umov .w d n i => (imm5 .s4 i).map fun i => [0x0E003C00 ||| i * 2 ^ 16 ||| n.index * 2 ^ 5 ||| d.index]

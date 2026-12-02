@@ -1,4 +1,5 @@
 module
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointDigitsTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointLoopTiming
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WindowTiming
@@ -73,21 +74,21 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
   obtain ⟨G₂, Tc1, Cc2, kc₂, uc₂⟩ := side hs₂ hF₂ T1 fc
   have gen₁:=g₁.rebase uc₁ kc₁.rd kc₁.wr ((Exec.syms ec).trans (Exec.syms e1))
   have gen₂:=g₂.rebase uc₂ kc₂.rd kc₂.wr ((Exec.syms fc).trans (Exec.syms f1))
-  -- `D = O` and the count.
-  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := head_relCT hL hone_lt hc _ _ _ _ _ _ pc e2 f2
-  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := head_ok hL hone_lt G₁ Sc1 Cc1 hv
+  -- `R = O` and the count.
+  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := headR_relCT hL hone_lt hc _ _ _ _ _ _ pc e2 f2
+  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := headR_ok hL hone_lt G₁ Sc1 Cc1 hv
   obtain ⟨_, rfl⟩ := Exec.det e2 x2
-  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := head_ok hL hone_lt G₂ Tc1 Cc2 hv
+  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := headR_ok hL hone_lt G₂ Tc1 Cc2 hv
   obtain ⟨_, rfl⟩ := Exec.det f2 y2
   have top := jointPoint_topB (B:=64*P521Joint.K.M.n) (u:=u) (v:=v) G P hu hv
   change jointPoint G P u v 577=.infinity at top
   have hz:=Naf5.residual_zero_top hv
   change Naf5.residual v 577=0 at hz
-  have dj {a : State} (h : InvJ C (tmv C P521Joint.K.M.n base a P521Joint.K.D.x)
-    (tmv C P521Joint.K.M.n base a P521Joint.K.D.y) (tmv C P521Joint.K.M.n base a P521Joint.K.D.z)
+  have dj {a : State} (h : InvJ C (tmv C P521Joint.K.M.n base a P521Joint.K.R.x)
+    (tmv C P521Joint.K.M.n base a P521Joint.K.R.y) (tmv C P521Joint.K.M.n base a P521Joint.K.R.z)
     (mul (2*Naf5.residual v 577) P)) :
-    InvJ C (tmv C P521Joint.K.M.n base a P521Joint.K.D.x)
-    (tmv C P521Joint.K.M.n base a P521Joint.K.D.y) (tmv C P521Joint.K.M.n base a P521Joint.K.D.z)
+    InvJ C (tmv C P521Joint.K.M.n base a P521Joint.K.R.x)
+    (tmv C P521Joint.K.M.n base a P521Joint.K.R.y) (tmv C P521Joint.K.M.n base a P521Joint.K.R.z)
     (add (jointPoint G P u v 577) (jointPoint G P u v 577)) := by
       rw [top]
       rw [hz,Nat.mul_zero,Spec.Weierstrass.mul] at h
