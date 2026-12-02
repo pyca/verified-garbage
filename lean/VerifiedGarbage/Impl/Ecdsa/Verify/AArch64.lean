@@ -131,11 +131,11 @@ def final : Prog isa :=
 /-- `[u]G + [v]Q`, into `R`: `[u]G` by the comb from the table of the bits of
 `u`, `[v]Q` by ECDH's window method. `u` is public (from the digest and
 the signature), so the comb reads its entries directly, without the table
-scan of signing. -/
+scan of signing. The complete additions' function, if the curve has one, reads `b` where
+`preparePadd` copies it. -/
 def pointsWithWindow (window : Prog isa) : Prog isa :=
-  .seq (bits (c.sl U) (bitsAt c.n 0) (8 * c.n)) <| .seq (TCombCfg.comb c.combCfg true) <|
-  .seq (.block (save c)) <|
-  .seq c.preparePadd <| .seq (c.winPrep (c.sl V)) <|
+  .seq (bits (c.sl U) (bitsAt c.n 0) (8 * c.n)) <| .seq c.preparePadd <|
+  .seq (TCombCfg.comb c.combCfg true c.padd) <| .seq (.block (save c)) <| .seq (c.winPrep (c.sl V)) <|
     .seq window (sum c)
 
 /-- The default window implementation. -/
