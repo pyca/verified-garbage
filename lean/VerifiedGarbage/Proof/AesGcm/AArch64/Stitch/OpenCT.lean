@@ -103,20 +103,20 @@ theorem openBlk_ok {Wn : Nat} {H : Block} {to : Bool} {O : Addr} {s₀ t s₂ s�
     (h₂ : FFront Wn Ctx (W + BitVec.ofNat 64 16) W SP H (bytesAt t.mem Np 12) (bytesAt t.mem A al) D n t s₂)
     (g₂c : ∀ r, r ≠ .x15 → s₂c.gpr r = s₂.gpr r) (rd₂c : s₂c.rd = s₂.rd) (wr₂c : s₂c.wr = s₂.wr)
     (F₂c : Frame [workR Wn W, ⟨O, n⟩] t.mem s₂c.mem)
-    (hm : Stitch.SMid Wn Ctx (W + BitVec.ofNat 64 16) W SP H x icb R D O n (fun _ => bytesAt s₂c.mem D (Stitch.pre n))
+    (hm : Stitch.SMid Wn Ctx (W + BitVec.ofNat 64 16) W SP H x icb R D O n (fun _ => bytesAt s₂c.mem D (Stitch.cut n))
       s₂c s₂') (hin : Stitch.SInM Wn Ctx (W + BitVec.ofNat 64 16) W SP H x icb R D O n to s₂c)
     (key₂c : KeyAt H s₂c.mem W) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) :
-    WP isa (.block (Impl.AesGcm.AArch64.Stitch.whole ++ ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] : List Instr) ++
+    WP isa (.block (Impl.AesGcm.AArch64.Stitch.cut ++ ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] : List Instr) ++
         absSeg2 16)) s₂' fun s₆ => ∃ s₃ : State, ∃ X : Addr,
       MidG Wn to Ctx W SP H R n D (BitVec.ofNat 64 tl) X s₃ s₃ ∧ Frame [workR Wn W, ⟨O, n⟩] t.mem s₃.mem ∧
       s₃.rd = t.rd ∧ s₃.wr = t.wr ∧
-      Abs3 Wn Ctx (W + BitVec.ofNat 64 16) W SP s₃.gpr 16 H [] (D + BitVec.ofNat 64 (Stitch.pre n)) (n - Stitch.pre n)
+      Abs3 Wn Ctx (W + BitVec.ofNat 64 16) W SP s₃.gpr 16 H [] (D + BitVec.ofNat 64 (Stitch.cut n)) (n - Stitch.cut n)
         0 s₃.mem 0 s₆ ∧ s₆.rd = s₃.rd ∧ s₆.wr = s₃.wr := by
   have L := o.lay
   obtain hdk := dataOk_of o.dat
   have hn := hdk.lt
   have ow := o.outW
-  obtain hpn : Stitch.pre n ≤ n := Nat.mul_div_le n 128
+  obtain hpn : Stitch.cut n ≤ n := Stitch.cut_le n
   obtain g₂' : ∀ r ∈ [Reg.x19, .x22, .x23, .x26, .x27, .x28], s₂'.gpr r = s₂.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> rw [hm.gpr _ (by decide), g₂c _ (by decide)]
@@ -127,12 +127,12 @@ theorem openBlk_ok {Wn : Nat} {H : Block} {to : Bool} {O : Addr} {s₀ t s₂ s�
   obtain he₃ := hm.env.of_regs r₃
   obtain hd₃ : cond to (DataOk Wn (W + BitVec.ofNat 64 16) W s₃ D n) (DataW Wn Ctx (W + BitVec.ofNat 64 16) W s₃ D n) :=
     data_of_eq o.dat (by rw [r₃.rd, hm.rd, rd₂c, h₂.rd]) (by rw [r₃.wr, hm.wr, wr₂c, h₂.wr])
-  obtain dOP : (⟨O, Stitch.pre n⟩ : Region).Disjoint (workR Wn W) := ow.ok.w.sub_left (Region.sub_prefix hpn)
+  obtain dOP : (⟨O, Stitch.cut n⟩ : Region).Disjoint (workR Wn W) := ow.ok.w.sub_left (Region.sub_prefix hpn)
   obtain dS : ∀ {R' : Region}, R'.Disjoint ⟨W + BitVec.ofNat 64 16 + BitVec.ofNat 64 16, 16⟩ →
-      R'.Disjoint ⟨W + BitVec.ofNat 64 16 + BitVec.ofNat 64 48, 16⟩ → R'.Disjoint ⟨O, Stitch.pre n⟩ →
-      R'.Disjoint (Stitch.tblR W) → ∀ r ∈ Stitch.sFrame (W + BitVec.ofNat 64 16) W O n, R'.Disjoint r :=
+      R'.Disjoint ⟨W + BitVec.ofNat 64 16 + BitVec.ofNat 64 48, 16⟩ → R'.Disjoint ⟨O, Stitch.cut n⟩ →
+      R'.Disjoint (Stitch.tblR W) → ∀ r ∈ Stitch.cFrame (W + BitVec.ofNat 64 16) W O n, R'.Disjoint r :=
     fun h1 h2 h3 h4 r hr => by
-      simp only [Stitch.sFrame, List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [Stitch.cFrame, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact h1
       · exact h2
@@ -152,14 +152,14 @@ theorem openBlk_ok {Wn : Nat} {H : Block} {to : Bool} {O : Addr} {s₀ t s₂ s�
   obtain F₃ : Frame [workR Wn W, ⟨O, n⟩] t.mem s₃.mem := by
     rw [r₃.mem]
     refine F₂c.trans (hm.frame.sub fun r hr => ?_)
-    simp only [Stitch.sFrame, List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [Stitch.cFrame, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     · exact ⟨_, List.mem_cons_self .., stW (by decide)⟩
     · exact ⟨_, List.mem_cons_self .., stW (by decide)⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), Region.sub_prefix hpn⟩
     · exact ⟨_, List.mem_cons_self .., Lay.wSub (by omega)⟩
-  obtain hM : AbsMid Wn Ctx (W + BitVec.ofNat 64 16) W SP s₃.gpr 16 H [] (D + BitVec.ofNat 64 (Stitch.pre n))
-      (n - Stitch.pre n) 0 s₃.mem 0 s₃ :=
+  obtain hM : AbsMid Wn Ctx (W + BitVec.ofNat 64 16) W SP s₃.gpr 16 H [] (D + BitVec.ofNat 64 (Stitch.cut n))
+      (n - Stitch.cut n) 0 s₃.mem 0 s₃ :=
     ⟨he₃, fun _ _ => rfl, Nat.zero_le _, by rw [x23₃]; simp, by rw [x24₃, Nat.sub_zero], x25₃,
       (dataOk_of hd₃).drop hpn, hH₃, fun ha => by simpa [bytesAt] using ha, .inr rfl, Frame.refl _ _⟩
   refine WP.mono (WP.with_rdwr (absSeg2_ok L (.inr rfl) hM)) fun s₆ ⟨h₆, rd₆, wr₆⟩ => ?_
@@ -211,7 +211,7 @@ theorem openRunAS_relX {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (
     RelCT isa (Eq2 t₁ t₂) (openRunAS v.callees cl tb to) TT := by
   have L := o₁.lay
   obtain hn := (dataOk_of o₁.dat).lt
-  obtain hpn : Stitch.pre n ≤ n := Nat.mul_div_le n 128
+  obtain hpn : Stitch.cut n ≤ n := Stitch.cut_le n
   obtain ⟨x4₁, x5₁, x6₁, x7₁⟩ := hx₁
   obtain ⟨x4₂, x5₂, x6₂, x7₂⟩ := hx₂
   obtain hJ₁ : J0In Wn Ctx (W + BitVec.ofNat 64 16) W SP t₁.gpr (blockAt t₁.mem (Ctx + BitVec.ofNat 64 240)) Np 12 t₁ :=
@@ -269,7 +269,7 @@ theorem openRunAS_relX {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (
     · rw [I₁.x22, I₂.x22]
     · rw [I₁.x23, I₂.x23]
     · rw [I₁.x26, I₂.x26]
-  refine rel_seq (stitched_rel (by rw [he₁.sp, he₂.sp]) regs I₁.x26 hn
+  refine rel_seq (stitchedCut_rel (by rw [he₁.sp, he₂.sp]) regs I₁.x26 hn
       fun v₁ v₂ hsp' hr' g₁ m₁ r₁ w₁ sp₁ g₂ m₂ r₂ w₂ sp₂ => htbrel v₁ v₂ (by rw [sp₁, he₁.sp])
         (by rw [sp₂, he₂.sp]) hr' (fun hto => by
           subst hto
@@ -297,9 +297,9 @@ theorem openRunAS_relX {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (
   obtain hexB : ∀ r ∈ ex, (⟨W + BitVec.ofNat 64 16 + BitVec.ofNat 64 32, 16⟩ : Region).Disjoint r := fun r hr =>
     (hexW r hr).sub_left (stW (by decide))
   obtain hexK : ∀ r ∈ ex, (keyR W).Disjoint r := fun r hr => (hexW r hr).sub_left (Lay.wSub (by have : Impl.AesGcm.AArch64.Fast.hO = 288 := rfl; have : Impl.AesGcm.AArch64.Stitch.cbO = 320 := rfl; have : Impl.AesGcm.AArch64.Stitch.b1O = 768 := rfl; have : Impl.AesGcm.AArch64.Stitch.b2O = 896 := rfl; omega))
-  obtain hDd : Region.Sub ⟨D + BitVec.ofNat 64 (Stitch.pre n) + BitVec.ofNat 64 0,
-      16 * ((n - Stitch.pre n - 0) / 16)⟩ ⟨D, n⟩ :=
-    fun x hx => (Offset.sub_base D (by omega_using [hpn]) : Region.Sub ⟨D + BitVec.ofNat 64 (Stitch.pre n), n - Stitch.pre n⟩
+  obtain hDd : Region.Sub ⟨D + BitVec.ofNat 64 (Stitch.cut n) + BitVec.ofNat 64 0,
+      16 * ((n - Stitch.cut n - 0) / 16)⟩ ⟨D, n⟩ :=
+    fun x hx => (Offset.sub_base D (by omega_using [hpn]) : Region.Sub ⟨D + BitVec.ofNat 64 (Stitch.cut n), n - Stitch.cut n⟩
       ⟨D, n⟩) x (Offset.sub_base _ (by omega_using []) x hx)
   refine rel_seq (hrel a₁.call a₂.call sY sS a₁.env.sp a₂.env.sp r₁ w₁ fr₁ r₂ w₂ fr₂ hDd)
     (WP.with_rdwr (absCall2WithX_ok L (.inr rfl) (Q := fun _ => True) hexH hexB a₁
@@ -312,8 +312,8 @@ theorem openRunAS_relX {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (
   refine RelCT.seq_assoc3 (rel_seq (rel_taint [.x19, .x20, .x21, .x23, .x24, .x26] (by rw [N₁.env.sp, N₂.env.sp])
       (by agree_tac [N₁.env.x19, N₂.env.x19, N₁.env.x20, N₂.env.x20, N₁.env.x21, N₂.env.x21, b₁.x23, b₂.x23,
         b₁.x24, b₂.x24, N₁.x26, N₂.x26]) ⟨_, by taint_decide⟩)
-    (ctE'_ok L hMK (.inr rfl) N₁ b₁ l₁ (by rw [show n - (n - Stitch.pre n) = Stitch.pre n by omega_using [hpn]]) (by omega_using []))
-    (ctE'_ok L hMK (.inr rfl) N₂ b₂ l₂ (by rw [show n - (n - Stitch.pre n) = Stitch.pre n by omega_using [hpn]]) (by omega_using []))
+    (ctE'_ok L hMK (.inr rfl) N₁ b₁ l₁ (by rw [show n - (n - Stitch.cut n) = Stitch.cut n by omega_using [hpn]]) (by omega_using []))
+    (ctE'_ok L hMK (.inr rfl) N₂ b₂ l₂ (by rw [show n - (n - Stitch.cut n) = Stitch.cut n by omega_using [hpn]]) (by omega_using []))
     fun s₁₆ t₁₆ ⟨_, _, _, _, T₁, k28₁⟩ ⟨_, _, _, _, T₂, k28₂⟩ => ?_)
   refine rel_seq (rel_ctrLe v.ctr hv T₁.call T₂.call (by rw [T₁.env.sp, T₂.env.sp]))
     (tagCall_ok L v (.inr rfl) T₁) (tagCall_ok L v (.inr rfl) T₂) fun s₁₇ t₁₇ O₁ O₂ => ?_
@@ -331,11 +331,11 @@ the kept counter block. -/
 theorem failCr_ok {fr : List Region} {s s₇ : State} (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (mo : MidSG Wn false fr Ctx W SP D O Np A R nl al n tl P C₁ C₂ s s₇) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) :
     ∃ s₈, runBlock isa (([.ldrq .v0 .x19 Impl.AesGcm.AArch64.Stitch.cbO, .strq .v0 .x20 48,
-      .ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) ++ Impl.AesGcm.AArch64.Stitch.whole ++
+      .ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) ++ Impl.AesGcm.AArch64.Stitch.cut ++
       [mov .x24 .x9, imm .x25 0]) s₇ = some s₈ ∧
       CrIn Wn Ctx (W + BitVec.ofNat 64 16) W SP s₈.gpr R 0 D P s₈ ∧ s₈.gpr .x27 = s₇.gpr .x27 ∧
         s₈.gpr .x26 = BitVec.ofNat 64 n := by
-  obtain hPn : P ≤ n := mo.hP ▸ Nat.mul_div_le n 128
+  obtain hPn : P ≤ n := mo.hP ▸ Stitch.cut_le n
   have hdw : DataW Wn Ctx (W + BitVec.ofNat 64 16) W s₇ D n := mo.data
   obtain ⟨s₈, run₈, _, x23₈, x24₈, x25₈, x26₈, og₈, sp₈, rd₈, wr₈⟩ := failArgs_ok mo
   obtain he₈ : Env Wn Ctx (W + BitVec.ofNat 64 16) W SP s₈ := mo.env.keep (fun r hr => og₈ r (by
@@ -349,11 +349,11 @@ output past the first `P` bytes. -/
 theorem okCrG_ok (to : Bool) {fr : List Region} {s s₇ : State} (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (mo : MidSG Wn to fr Ctx W SP D O Np A R nl al n tl P C₁ C₂ s s₇) :
     ∃ s₈, runBlock isa (([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) ++
-      Impl.AesGcm.AArch64.Stitch.whole ++ ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] : List Instr) ++
+      Impl.AesGcm.AArch64.Stitch.cut ++ ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] : List Instr) ++
       cond to ([.ldr .x .x26 .x19 dstO, .add .x .x26 .x26 .x9] : List Instr) []) s₇ = some s₈ ∧
       CrInG Wn to Ctx (W + BitVec.ofNat 64 16) W SP s₈.gpr R P (D + BitVec.ofNat 64 P) (O + BitVec.ofNat 64 P) (n - P)
         s₈ ∧ s₈.gpr .x27 = s₇.gpr .x27 ∧ (to = false → s₈.gpr .x26 = BitVec.ofNat 64 n) ∧ s₈.wr = s₇.wr := by
-  obtain hPn : P ≤ n := mo.hP ▸ Nat.mul_div_le n 128
+  obtain hPn : P ≤ n := mo.hP ▸ Stitch.cut_le n
   obtain subR : ∀ E : Addr, Region.Sub ⟨E + BitVec.ofNat 64 P, n - P⟩ ⟨E, n⟩ := fun E => Offset.sub_base E (by
     have := mo.dataOk.wrap; omega_using [hPn])
   obtain ⟨s₈, run₈, x23₈, x24₈, x25₈, x26₈, r₈⟩ := okArgsG_ok to mo
@@ -384,7 +384,7 @@ theorem omBS_rel (v : GcmImpl) (to : Bool) (L : Lay Wn Ctx (W + BitVec.ofNat 64 
     (hx : m₁.gpr .x27 = m₂.gpr .x27) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
     RelCT isa (Eq2 m₁ m₂) (omBS v.callees to) TT := by
   obtain hWn := L.hWn
-  obtain hP16 : P % 16 = 0 := by rw [mo₁.hP]; omega_using []
+  obtain hP16 : P % 16 = 0 := by rw [mo₁.hP]; exact Stitch.cut_mod n
   obtain hlt : ∀ B : Bool, (if B then 1 else 0 : Nat) < 2 ^ 64 := fun B => by cases B <;> decide
   obtain ite_ok : ∀ {fr : List Region} {C₁ C₂ : List Byte} {s m : State},
       MidSG Wn to fr Ctx W SP D O Np A R nl al n tl P C₁ C₂ s m →
@@ -413,7 +413,7 @@ theorem omBS_rel (v : GcmImpl) (to : Bool) (L : Lay Wn Ctx (W + BitVec.ofNat 64 
         have eO : O = D := mo.out
         subst eO
         exact WP.mono (cryptAlT_ok L v (icb := 0) hc hP16 (k26 rfl) hn
-          (tail_big (by rw [kw]; exact hdw.wr) hn rfl (by have := mo.hP; omega_using [this]))) fun s₉ h₉ =>
+          (tail_big (by rw [kw]; exact hdw.wr) hn rfl (by have := mo.hP ▸ Stitch.cut_le n; omega_using [this]))) fun s₉ h₉ =>
           ⟨h₉.env.sp, by rw [h₉.kept .x27 (by decide), k27]⟩
       | true =>
         exact WP.mono (cryptAlG_ok L v true (icb := 0) hc hP16) fun s₉ h₉ =>
@@ -445,7 +445,7 @@ theorem omBS_rel (v : GcmImpl) (to : Bool) (L : Lay Wn Ctx (W + BitVec.ofNat 64 
     obtain ⟨t₈, run₈', hc₂, -, k₂, -⟩ := okCrG_ok to hR mo₂
     unfold Impl.AesGcm.AArch64.Stitch.okS
     obtain tok : ∃ h, (taint.check (Taint.ofRegs [.x19]) (.block (([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] :
-        List Instr) ++ Impl.AesGcm.AArch64.Stitch.whole ++
+        List Instr) ++ Impl.AesGcm.AArch64.Stitch.cut ++
         ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] : List Instr) ++
         cond to ([.ldr .x .x26 .x19 dstO, .add .x .x26 .x26 .x9] : List Instr) [])) h).isSome = true := by
       cases to <;> exact ⟨_, by taint_decide⟩
@@ -554,9 +554,9 @@ theorem openRunWithS_relX {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey
       hexW hexD hexO hexC (fun _ _ => trivial) (fun s' _ _ _ _ c y z r w sp f hd =>
         WP.mono (g₂ s' c y z r w sp f hd) fun _ g => ⟨g, trivial⟩) tb₂) fun _ q => q.1) fun m₁ m₂ mo₁ mo₂ => ?_)
   refine omBS_rel v to L o₁.rounds mo₁ mo₂ ?_
-  obtain hCs : ∀ m : Mem, bytesAt m D (Stitch.pre n) ++
-      bytesAt m (D + BitVec.ofNat 64 (Stitch.pre n)) (n - Stitch.pre n) = bytesAt m D n := fun m => by
-    rw [← bytesAt_add, Nat.add_sub_cancel' (Nat.mul_div_le n 128)]
+  obtain hCs : ∀ m : Mem, bytesAt m D (Stitch.cut n) ++
+      bytesAt m (D + BitVec.ofNat 64 (Stitch.cut n)) (n - Stitch.cut n) = bytesAt m D n := fun m => by
+    rw [← bytesAt_add, Nat.add_sub_cancel' (Stitch.cut_le n)]
   rw [mo₁.x27, mo₂.x27, hCs, hCs, tagBit o₁ rt₁ hok, tagBit o₂ rt₂ hok, hb]
 
 end

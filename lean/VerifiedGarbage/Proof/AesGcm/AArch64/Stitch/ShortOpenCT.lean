@@ -308,24 +308,7 @@ theorem openSelS_rel {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (gh
       rcases hσ with rfl | rfl
       · exact htb₁
       · exact htb₂
-  -- The three paths for TLS records.
-  obtain fastP : ∀ {u₁ u₂ : State} (hc : (σ₁.gpr .x5).toNat ≤ 16 ∧ (σ₁.gpr .x3).toNat = 12),
-      OpenInG Wn to (σ₁.gpr .x0) W σ₁.sp (σ₁.gpr .x2) (σ₁.gpr .x4) (σ₁.gpr .x6) O Tg (σ₁.gpr .x1).toNat
-        (σ₁.gpr .x3).toNat (σ₁.gpr .x5).toNat (σ₁.gpr .x7).toNat tl σ₁ u₁ →
-      OpenInG Wn to (σ₁.gpr .x0) W σ₁.sp (σ₁.gpr .x2) (σ₁.gpr .x4) (σ₁.gpr .x6) O Tg (σ₁.gpr .x1).toNat
-        (σ₁.gpr .x3).toNat (σ₁.gpr .x5).toNat (σ₁.gpr .x7).toNat tl σ₂ u₂ →
-      u₁.gpr .x12 = Tg → u₂.gpr .x12 = Tg →
-      (∀ r ∈ [Reg.x4, .x5, .x6, .x7], u₁.gpr r = σ₁.gpr r) → (∀ r ∈ [Reg.x4, .x5, .x6, .x7], u₂.gpr r = σ₁.gpr r) →
-      RelCT isa (Eq2 u₁ u₂) (Impl.AesGcm.AArch64.Fast.openFastPG v.callees to cl) TT :=
-    fun hc p₁ p₂ y₁ y₂ kk₁ kk₂ => rest p₁ p₂ y₁ y₂ kk₁ kk₂
-      (fun o' hσ hT hok hx => have e := regs hx
-        openRunWithG_postE cl v hMK (ex := []) o' hc.2 e.1 e.2.1 e.2.2.1 e.2.2.2 hc.1 hT hok (by simp) (by simp)
-          (by simp) fun s' _ _ _ _ c sY sS hr hw hsp hf _ => hghσ hσ s' c sY sS hr hw hsp (frame_wD hf))
-      fun q₁ q₂ rt₁ rt₂ hok hx₁ hx₂ => openRunWithG_relX v cl hMK (ex := []) (by simp) (by simp) (by simp)
-        q₁ q₂ hc.2 (regs hx₁) (regs hx₂) hc.1 rt₁ rt₂ hok hb
-        (fun s' _ _ _ _ c sY sS hr hw hsp hf _ => hgh₁ s' c sY sS hr hw hsp (frame_wD hf))
-        (fun s' _ _ _ _ c sY sS hr hw hsp hf _ => hgh₂ s' c sY sS hr hw hsp (frame_wD hf))
-        fun c₁ c₂ sY sS sp₁ sp₂ r₁ w₁ f₁ r₂ w₂ f₂ _ => hrel c₁ c₂ sY sS sp₁ sp₂ r₁ w₁ (frame_wD f₁) r₂ w₂ (frame_wD f₂)
+  -- The two paths for TLS records.
   obtain fastS : ∀ {u₁ u₂ : State} (hc : (σ₁.gpr .x5).toNat ≤ 16 ∧ (σ₁.gpr .x3).toNat = 12),
       OpenInG Wn to (σ₁.gpr .x0) W σ₁.sp (σ₁.gpr .x2) (σ₁.gpr .x4) (σ₁.gpr .x6) O Tg (σ₁.gpr .x1).toNat
         (σ₁.gpr .x3).toNat (σ₁.gpr .x5).toNat (σ₁.gpr .x7).toNat tl σ₁ u₁ →
@@ -389,10 +372,11 @@ theorem openSelS_rel {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (gh
     simp only [↓reduceIte]
     obtain x7u₁ : u₁.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₁ .x7 (by simp), ofNat_toNat']
     obtain x7u₂ : u₂.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₂ .x7 (by simp), ofNat_toNat']
-    -- `shortThr`, on the length, which is public.
+    -- `shortSel`, on the length, which is public.
     refine rel_seq (rel_taint [.x7] (by rw [v₁.env.sp, v₂.env.sp])
         (by agree_tac [kk₁ .x7 (by simp), kk₂ .x7 (by simp)]) ⟨_, by taint_decide⟩)
-      (shortThr_ok u₁ x7u₁ (by omega)) (shortThr_ok u₂ x7u₂ (by omega)) fun w₁ w₂ ⟨y9₁, s₁'⟩ ⟨y9₂, s₂'⟩ => ?_
+      (shortSel_ok u₁ x7u₁ (σ₁.gpr .x7).isLt) (shortSel_ok u₂ x7u₂ (σ₁.gpr .x7).isLt)
+      fun w₁ w₂ ⟨y9₁, s₁'⟩ ⟨y9₂, s₂'⟩ => ?_
     obtain v₁ := v₁.of_regs s₁'
     obtain v₂ := v₂.of_regs s₂'
     obtain y12₁ : w₁.gpr .x12 = Tg := by rw [s₁'.others _ (by decide), y12₁]
@@ -401,40 +385,8 @@ theorem openSelS_rel {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (gh
       rw [s₁'.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₁ r hr]
     obtain kk₂ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], w₂.gpr r = σ₁.gpr r := fun r hr => by
       rw [s₂'.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₂ r hr]
-    refine rel_ite (eval_zero y9₁ (by omega_using [])) (eval_zero y9₂ (by omega_using [])) (fun hz => ?_) (fun _ => ?_)
-    · have h96 := of_decide_eq_true hz
-      obtain x7w₁ : w₁.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₁ .x7 (by simp), ofNat_toNat']
-      obtain x7w₂ : w₂.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₂ .x7 (by simp), ofNat_toNat']
-      -- `shortMin`, on the length, which is public.
-      refine rel_seq (rel_taint [.x7] (by rw [v₁.env.sp, v₂.env.sp])
-          (by agree_tac [x7w₁, x7w₂]) ⟨_, by taint_decide⟩)
-        (shortMin_ok w₁ x7w₁ (by omega)) (shortMin_ok w₂ x7w₂ (by omega)) fun z₁ z₂ ⟨m9₁, t₁⟩ ⟨m9₂, t₂⟩ => ?_
-      obtain v₁ := v₁.of_regs t₁
-      obtain v₂ := v₂.of_regs t₂
-      obtain y12₁ : z₁.gpr .x12 = Tg := by rw [t₁.others _ (by decide), y12₁]
-      obtain y12₂ : z₂.gpr .x12 = Tg := by rw [t₂.others _ (by decide), y12₂]
-      obtain kk₁ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], z₁.gpr r = σ₁.gpr r := fun r hr => by
-        rw [t₁.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₁ r hr]
-      obtain kk₂ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], z₂.gpr r = σ₁.gpr r := fun r hr => by
-        rw [t₂.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₂ r hr]
-      exact rel_ite (eval_zero m9₁ (by omega_using [])) (eval_zero m9₂ (by omega_using []))
-        (fun _ => fastP hc v₁ v₂ y12₁ y12₂ kk₁ kk₂) (fun _ => short hc (by omega_using [h96]) v₁ v₂ y12₁ y12₂ kk₁ kk₂)
-    -- `thr`, on the length, which is public.
-    refine rel_seq (rel_taint [.x7] (by rw [v₁.env.sp, v₂.env.sp])
-        (by agree_tac [kk₁ .x7 (by simp), kk₂ .x7 (by simp)]) ⟨_, by taint_decide⟩)
-      (Stitch.thr_ok w₁) (Stitch.thr_ok w₂) fun z₁ z₂ ⟨x9₁, t₁⟩ ⟨x9₂, t₂⟩ => ?_
-    obtain e9 : z₂.gpr .x9 = BitVec.ofNat 64 (z₁.gpr .x9).toNat := by
-      rw [ofNat_toNat', x9₁, x9₂, kk₁ .x7 (by simp), kk₂ .x7 (by simp)]
-    obtain v₁ := v₁.of_regs t₁
-    obtain v₂ := v₂.of_regs t₂
-    obtain y12₁ : z₁.gpr .x12 = Tg := by rw [t₁.others _ (by decide), y12₁]
-    obtain y12₂ : z₂.gpr .x12 = Tg := by rw [t₂.others _ (by decide), y12₂]
-    obtain kk₁ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], z₁.gpr r = σ₁.gpr r := fun r hr => by
-      rw [t₁.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₁ r hr]
-    obtain kk₂ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], z₂.gpr r = σ₁.gpr r := fun r hr => by
-      rw [t₂.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₂ r hr]
-    exact rel_ite (eval_zero (a := (z₁.gpr .x9).toNat) (by rw [ofNat_toNat']) (z₁.gpr .x9).isLt)
-      (eval_zero e9 (z₁.gpr .x9).isLt) (fun _ => fastP hc v₁ v₂ y12₁ y12₂ kk₁ kk₂)
+    exact rel_ite (eval_zero y9₁ (by split <;> decide)) (eval_zero y9₂ (by split <;> decide))
+      (fun hz => short hc (shortSel_le (of_decide_eq_true hz)) v₁ v₂ y12₁ y12₂ kk₁ kk₂)
       (fun _ => fastS hc v₁ v₂ y12₁ y12₂ kk₁ kk₂)
   · unfold openRestG
     exact rest v₁ v₂ y12₁ y12₂ kk₁ kk₂ (fun o' _ hT hok _ => openMainG_post v to o' hT hok)

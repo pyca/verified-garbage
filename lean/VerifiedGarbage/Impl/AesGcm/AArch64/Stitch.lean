@@ -18,12 +18,13 @@ text encrypted (or decrypted) and hashed by the interleaved loops of
   (`Impl.Gcm.AArch64.Pmull`), loaded from `pw` (`pwTbl`). Plain `seal` and
   `open`, which would compute the powers on every call, keep `Fast.lean`'s
   path.
-* Only a text of at least `minLen` bytes takes the loops (`thr`); a shorter
-  one takes `Fast.lean`'s path, as the `_aes` functions do. Writing the
+* Only a text of at least `minLen` bytes takes the loops (`thr`, `cut`); a shorter
+  one takes `Fast.lean`'s path, as the `_aes` functions do, or `open`'s path
+  with no bytes for the loops. Writing the
   table and the loops' first and last steps cost about as much as 3.4 to 6.2
   of the loops' 128-byte steps save (measured on Neoverse N2: 600-byte texts
   slower, 1023-byte ones faster; pyca/verified-garbage#2758).
-* `open` decrypts the first bytes before it knows whether the tag is right:
+* `open` decrypts the loops' bytes before it knows whether the tag is right:
   it keeps the first counter block at `W + cbO`, and if the tag is wrong
   encrypts those bytes again from it, which leaves them as they were.
 * `open_to` (`openWithSG c true`, `openToWithPw`) is the same code out of
@@ -69,6 +70,18 @@ def thr : List Instr := [.addImm .x .x9 .x7 (1024 - minLen), .lsr .x .x9 .x9 10]
 /-- `x9 = 128 ⌊x26 / 128⌋`, the bytes the loops take. -/
 def whole : List Instr := [.lsr .x .x9 .x26 7, .lsl .x .x9 .x9 7]
 
+/-- `x9`, the bytes `open`'s loops take: 0 for a text of less than `minLen`
+bytes (or of `2⁶³ + minLen` or more), else `128 ⌊x26 / 128⌋`. The sign of
+`x26 − minLen` is spread into a mask. -/
+def cut : List Instr :=
+  [.subImm .x .x9 .x26 minLen, .lsr .x .x9 .x9 63, .subImm .x .x9 .x9 1, .logic .and .x .x9 .x9 .x26,
+    .lsr .x .x9 .x9 7, .lsl .x .x9 .x9 7]
+
+/-- The loop `l` on the first `cut` bytes at `x23`, after the table `tb`, if
+there are any. -/
+def stitchedCut (tb : List Instr) (l : Prog isa) : Prog isa :=
+  .seq (.block cut) (.ite (.zero .x .x9) (.block []) (.seq (.block tb) l))
+
 /-- The loop `l` on the first `128 ⌊x26 / 128⌋` bytes at `x23`, after `pre`
 and the table `tb`, if there are any. -/
 def stitched (pre tb : List Instr) (l : Prog isa) : Prog isa :=
@@ -103,13 +116,13 @@ destination zeroed. -/
 def failS (to : Bool) : Prog isa :=
   cond to (wipeG true)
     (.seq (.block ([.ldrq .v0 .x19 cbO, .strq .v0 .x20 48, .ldr .x .x23 .x19 dataO,
-        .ldr .x .x26 .x19 lenO] ++ whole ++ [mov .x24 .x9, imm .x25 0])) (Tail.cryptAlT c))
+        .ldr .x .x26 .x19 lenO] ++ cut ++ [mov .x24 .x9, imm .x25 0])) (Tail.cryptAlT c))
 
 /-- If the tag is right: the rest of the text decrypted, the counter going on
 from the loop's; out of place to the destination past the first bytes
 (`x26`), with `cryptAlG c true`. -/
 def okS (to : Bool) : Prog isa :=
-  .seq (.block ([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] ++ whole ++
+  .seq (.block ([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] ++ cut ++
       [.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++
       cond to [.ldr .x .x26 .x19 dstO, .add .x .x26 .x26 .x9] []))
     (cond to (cryptAlG c true) (Tail.cryptAlT c))
@@ -123,8 +136,8 @@ encrypted again, and out of place the destination is zeroed (`failS`). -/
 def openRunWithSG (to : Bool) (tb : List Instr) (cl : Prog isa) : Prog isa :=
   .seq front
   (.seq (.block (decPre to))
-  (.seq (stitched [] tb (Gcm.AArch64.Stitch.dec to))
-  (.seq (.block (whole ++ [.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++ absSeg2 16))
+  (.seq (stitchedCut tb (Gcm.AArch64.Stitch.dec to))
+  (.seq (.block (cut ++ [.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++ absSeg2 16))
   (.seq cl
   (.seq (.block (hReload ++ loadRev Y .x20 16 ++ [mov .x13 .x24, mov .x12 .x23]))
   (.seq padMulT
@@ -184,6 +197,11 @@ Neoverse N2, `sealShort` costs about as much as that path for 16 bytes, and
 less for more; `openShort`, which the model put below it, ran 50–150 more
 instructions for these, measured 1.5–8% slower on Neoverse N2 (#2865). -/
 def shortMin : List Instr := [.addImm .x .x9 .x7 15, .lsr .x .x9 .x9 5]
+
+/-- `x9`, zero exactly when the text's length `x7` is from 17 to `shortMax` bytes. -/
+def shortSel : List Instr :=
+  [.subImm .x .x10 .x7 17, .movz .x .x9 (BitVec.ofNat 16 (shortMax - 16)) 0, .subs .x .x10 .x10 .x9,
+    .movz .x .x10 0 0, .csel .x .x9 .x9 .x10]
 
 /-- The length in `x26`, the text in `x27`, the additional data's length in
 `x24` (`tb` may write `x5`), and `x25 = 16 n`: every length and pointer the
@@ -328,18 +346,15 @@ def sealWithS (k : Nat) (tb : List Instr) (cl : Prog isa) (sh : Bool := false) :
 
 /-- `vg_aes_gcm_open`, or out of place (`to`) `vg_aes_gcm_open_to`, with
 `work` the stack argument `w` (`openEntryG`): with `sh`, from 17 to
-`shortMax` bytes, `openShortFG`; otherwise below `minLen` bytes,
-`Fast.lean`'s path (as for `sealWithS`'s `sh`), and from `minLen` bytes the
-interleaved loop (`openFastSG`). Out of place, the ciphertext (`src`) is only
+`shortMax` bytes, `openShortFG`; otherwise `openFastSG`, whose interleaved loop
+takes none of a text of less than `minLen` bytes (as for `sealWithS`'s `sh`). Out of place, the ciphertext (`src`) is only
 read, the plaintext written to `dst`, which is zeroed if the tag is wrong. -/
 def openWithSG (to : Bool) (w : Nat) (tb : List Instr) (cl : Prog isa) (sh : Bool := false) : Prog isa :=
   .seq (.block (openEntryG to w))
     (.seq cond (.ite (.zero .x .x10)
       (if sh then
-        .seq (.block shortThr) (.ite (.zero .x .x9)
-          (.seq (.block shortMin) (.ite (.zero .x .x9) (openFastPG c to cl) (openShortFG to tb)))
-          (.seq (.block thr) (.ite (.zero .x .x9) (openFastPG c to cl) (openFastSG c to tb cl))))
-      else .seq (.block thr) (.ite (.zero .x .x9) (openFastPG c to cl) (openFastSG c to tb cl)))
+        .seq (.block shortSel) (.ite (.zero .x .x9) (openShortFG to tb) (openFastSG c to tb cl))
+      else openFastSG c to tb cl)
       (openRestG c to)))
 
 /-- `vg_aes_gcm_seal_with_powers`, hashing the rest by `gh`. -/

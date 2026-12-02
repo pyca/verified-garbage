@@ -105,6 +105,36 @@ theorem stitched_rel {tb : List Instr} {k : Prog isa} {u₁ u₂ : State} {n : N
   · subst h9; rw [e9 h26₁, e9 h26₂]
   · rw [RegUpd.gpr_write_of_ne _ _ _ h9, RegUpd.gpr_write_of_ne _ _ _ h9]; exact hr r hr' h9
 
+/-- `stitchedCut tb k` in two runs that agree on the arguments, given `tb`
+then `k` in two runs that agree on them and on `x9`, from states that differ
+from the runs' only in `x9`. -/
+theorem stitchedCut_rel {tb : List Instr} {k : Prog isa} {u₁ u₂ : State} {n : Nat} (hsp : u₁.sp = u₂.sp)
+    (hr : ∀ r ∈ stRegs, r ≠ .x9 → u₁.gpr r = u₂.gpr r)
+    (h26₁ : u₁.gpr .x26 = BitVec.ofNat 64 n) (hn : n < 2 ^ 64)
+    (hk : ∀ v₁ v₂ : State, v₁.sp = v₂.sp → (∀ r ∈ stRegs, v₁.gpr r = v₂.gpr r) →
+      (∀ r, r ≠ .x9 → v₁.gpr r = u₁.gpr r) → v₁.mem = u₁.mem → v₁.rd = u₁.rd → v₁.wr = u₁.wr →
+      v₁.sp = u₁.sp →
+      (∀ r, r ≠ .x9 → v₂.gpr r = u₂.gpr r) → v₂.mem = u₂.mem → v₂.rd = u₂.rd → v₂.wr = u₂.wr →
+      v₂.sp = u₂.sp →
+      RelCT isa (Eq2 v₁ v₂) (.seq (.block tb) k) TT) :
+    RelCT isa (Eq2 u₁ u₂) (Impl.AesGcm.AArch64.Stitch.stitchedCut tb k) TT := by
+  obtain h26₂ : u₂.gpr .x26 = BitVec.ofNat 64 n := by rw [← hr .x26 (by simp) (by decide), h26₁]
+  unfold Impl.AesGcm.AArch64.Stitch.stitchedCut
+  refine rel_seq (rel_taint [.x26] hsp (by agree_tac [h26₁, h26₂]) ⟨_, by taint_decide⟩)
+    (F₁ := fun v => v.gpr .x9 = BitVec.ofNat 64 (Stitch.cut n) ∧ Regs [.x9] u₁ v)
+    (F₂ := fun v => v.gpr .x9 = BitVec.ofNat 64 (Stitch.cut n) ∧ Regs [.x9] u₂ v)
+    (WP.of_runBlock (Stitch.cut_run h26₁ hn)) (WP.of_runBlock (Stitch.cut_run h26₂ hn))
+    fun v₁ v₂ ⟨e₁, r₁⟩ ⟨e₂, r₂⟩ => ?_
+  have hlt := Nat.lt_of_le_of_lt (Stitch.cut_le n) hn
+  have hsp' : v₁.sp = v₂.sp := by rw [r₁.sp, r₂.sp, hsp]
+  refine rel_ite (Proof.Aes.AArch64.Aese.eval_zero e₁ hlt) (Proof.Aes.AArch64.Aese.eval_zero e₂ hlt)
+    (fun _ => by exact rel_taint [] hsp' (by agree_tac []) ⟨_, by taint_decide⟩)
+    fun _ => hk _ _ hsp' (fun r hr' => ?_) (fun r h => r₁.others r (by simpa using h)) r₁.mem r₁.rd r₁.wr r₁.sp
+      (fun r h => r₂.others r (by simpa using h)) r₂.mem r₂.rd r₂.wr r₂.sp
+  by_cases h9 : r = .x9
+  · subst h9; rw [e₁, e₂]
+  · rw [r₁.others r (by simpa using h9), r₂.others r (by simpa using h9)]; exact hr r hr' h9
+
 section
 variable {Wn : Nat} {Ctx W SP : Addr} (L : Lay Wn Ctx (W + BitVec.ofNat 64 16) W)
 include L

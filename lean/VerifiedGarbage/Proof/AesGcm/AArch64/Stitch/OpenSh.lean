@@ -722,17 +722,36 @@ theorem failG_ok {Wn : Nat} {to : Bool} {Ctx W SP Np A D O Tg : Addr} {R nl al n
     exact WP.seq (WP.mono (failZero_ok (C := bytesAt s₀.mem O n) (F := fun m => bytesAt m O n = bytesAt s₀.mem O n)
       o o.vals.2.2.2.2 hok) fun u q => WP.block_nil q)
 
+/-- `shortSel`: `x9` is zero exactly when `17 ≤ n ≤ 96`. -/
+theorem shortSel_ok {n : Nat} (s : State) (h7 : s.gpr .x7 = BitVec.ofNat 64 n) (hn : n < 2 ^ 64) :
+    WP isa (.block Impl.AesGcm.AArch64.Stitch.shortSel) s fun s' =>
+      s'.gpr .x9 = BitVec.ofNat 64 (if 17 ≤ n ∧ n ≤ 96 then 0 else 80) ∧ Regs [.x9, .x10] s s' := by
+  refine WP.of_runBlock ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.shortSel, Impl.AesGcm.AArch64.Stitch.shortMax], ?_⟩
+  refine ⟨?_, ?_⟩
+  · simp only [gpr_write, ite_true, c_write, c_addWithCarry, h7, Size.bits, BitVec.setWidth_eq, Bool.toNat_true]
+    have hs : (BitVec.ofNat 64 n - 17#64).toNat = (2 ^ 64 - 17 + n) % 2 ^ 64 := by
+      rw [BitVec.toNat_sub, toNat_ofNat_of_lt hn]; rfl
+    rw [hs, show (~~~(BitVec.setWidth 64 80#16 <<< 0)).toNat = 2 ^ 64 - 81 by decide, gpr_addWithCarry,
+      ite_eq_right (show ¬ Reg.x9 = Reg.x10 by decide), gpr_write_self]
+    by_cases h : 17 ≤ n ∧ n ≤ 96
+    · rw [ite_eq_left h, ite_eq_right (by simp only [decide_eq_true_eq]; omega)]; rfl
+    · rw [ite_eq_right h, ite_eq_left (by simp only [decide_eq_true_eq]; omega)]; rfl
+  · refine ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp [gpr_write, gpr_addWithCarry, hr.1, hr.2]
+
+theorem shortSel_le {n : Nat} (h : (if 17 ≤ n ∧ n ≤ 96 then 0 else 80) = 0) : n ≤ 96 := by
+  split at h
+  · rename_i h'; exact h'.2
+  · exact absurd h (by decide)
+
 /-- `openWithSG c to w tb cl sh` after its entry. -/
 def openSelS (c : Callees) (to : Bool) (tb : List Instr) (cl : Prog isa) (sh : Bool) : Prog isa :=
   .seq Impl.AesGcm.AArch64.Fast.cond (.ite (.zero .x .x10)
       (if sh then
-        .seq (.block Impl.AesGcm.AArch64.Stitch.shortThr) (.ite (.zero .x .x9)
-          (.seq (.block Impl.AesGcm.AArch64.Stitch.shortMin) (.ite (.zero .x .x9)
-            (Impl.AesGcm.AArch64.Fast.openFastPG c to cl) (Impl.AesGcm.AArch64.Stitch.openShortFG to tb)))
-          (.seq (.block Impl.AesGcm.AArch64.Stitch.thr) (.ite (.zero .x .x9)
-            (Impl.AesGcm.AArch64.Fast.openFastPG c to cl) (Impl.AesGcm.AArch64.Stitch.openFastSG c to tb cl))))
-      else .seq (.block Impl.AesGcm.AArch64.Stitch.thr) (.ite (.zero .x .x9)
-        (Impl.AesGcm.AArch64.Fast.openFastPG c to cl) (Impl.AesGcm.AArch64.Stitch.openFastSG c to tb cl)))
+        .seq (.block Impl.AesGcm.AArch64.Stitch.shortSel) (.ite (.zero .x .x9)
+          (Impl.AesGcm.AArch64.Stitch.openShortFG to tb) (Impl.AesGcm.AArch64.Stitch.openFastSG c to tb cl))
+      else Impl.AesGcm.AArch64.Stitch.openFastSG c to tb cl)
       (openRestG c to))
 
 theorem openWithSG_eq (c : Callees) (to : Bool) (w : Nat) (tb : List Instr) (cl : Prog isa) (sh : Bool) :
@@ -801,15 +820,7 @@ theorem openSelS_wp {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : Proof.Gcm.AA
     rw [r₂.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx₁ r hr]
   by_cases hc : (s.gpr .x5).toNat ≤ 16 ∧ (s.gpr .x3).toNat = 12
   · refine WP.ite true (by rw [eval_zero x10₂ (by split <;> decide)]; simp [hc]) (fun _ => ?_) (fun h => by cases h)
-    -- The three paths for TLS records, once the tag is read.
-    obtain fastP : ∀ {s₄ : State}, OpenInG Wn to (s.gpr .x0) W s.sp (s.gpr .x2) (s.gpr .x4) (s.gpr .x6) O Tg
-        (s.gpr .x1).toNat (s.gpr .x3).toNat (s.gpr .x5).toNat (s.gpr .x7).toNat tl s s₄ → s₄.gpr .x12 = Tg →
-        (∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₄.gpr r = s.gpr r) →
-        WP isa (Impl.AesGcm.AArch64.Fast.openFastPG v.callees to cl) s₄ (OpenSPost to O Tg tl s) :=
-      fun o₄ x12₄ hx₄ => rest o₄ x12₄ hx₄ fun o' hT hok hx =>
-        openRunWithG_postE cl v hMK (ex := []) o' hc.2 (hx .x4 (by simp)) (by rw [hx .x5 (by simp), ofNat_toNat'])
-          (hx .x6 (by simp)) (by rw [hx .x7 (by simp), ofNat_toNat']) hc.1 hT hok (by simp) (by simp) (by simp)
-          fun s' _ _ _ _ c sY sS hr hw hsp hf _ => hgh s' c sY sS hr hw hsp (frame_wD hf)
+    -- The path for TLS records, once the tag is read.
     obtain fastS : ∀ {s₄ : State}, OpenInG Wn to (s.gpr .x0) W s.sp (s.gpr .x2) (s.gpr .x4) (s.gpr .x6) O Tg
         (s.gpr .x1).toNat (s.gpr .x3).toNat (s.gpr .x5).toNat (s.gpr .x7).toNat tl s s₄ → s₄.gpr .x12 = Tg →
         (∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₄.gpr r = s.gpr r) →
@@ -823,43 +834,23 @@ theorem openSelS_wp {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : Proof.Gcm.AA
     cases sh with
     | true =>
       simp only [↓reduceIte]
-      refine WP.seq (WP.mono (shortThr_ok (n := (s.gpr .x7).toNat) s₂ (by rw [hx₂ .x7 (by simp), ofNat_toNat'])
-        (by omega)) fun s₃ ⟨x9₃, r₃⟩ => ?_)
-      obtain o₃ := o₂.of_regs r₃
-      obtain x12₃ : s₃.gpr .x12 = Tg := by rw [r₃.others _ (by decide), x12₂]
-      obtain hx₃ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₃.gpr r = s.gpr r := fun r hr => by
-        rw [r₃.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx₂ r hr]
-      refine WP.ite _ (eval_zero x9₃ (by omega_using [])) (fun hz => ?_) (fun _ => ?_)
-      · refine WP.seq (WP.mono (shortMin_ok (n := (s.gpr .x7).toNat) s₃ (by rw [hx₃ .x7 (by simp), ofNat_toNat'])
-          (by omega)) fun s₄ ⟨x9₄, r₄⟩ => ?_)
-        obtain o₄ := o₃.of_regs r₄
-        obtain x12₄ : s₄.gpr .x12 = Tg := by rw [r₄.others _ (by decide), x12₃]
-        obtain hx₄ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₄.gpr r = s.gpr r := fun r hr => by
-          rw [r₄.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx₃ r hr]
-        refine WP.ite _ (eval_zero x9₄ (by omega_using [])) (fun _ => fastP o₄ x12₄ hx₄) (fun _ => ?_)
-        unfold Impl.AesGcm.AArch64.Stitch.openShortFG
-        refine rest o₄ x12₄ hx₄ fun o' hT hok hx => ?_
-        obtain h96 := of_decide_eq_true hz
-        rw [hc.2] at o' ⊢
-        exact openShort_post gh o' (hx .x4 (by simp)) (by rw [hx .x5 (by simp), ofNat_toNat'])
-          (hx .x6 (by simp)) (by rw [hx .x7 (by simp), ofNat_toNat']) hc.1 (by omega_using [h96]) hT hok
-          fun u he hrd hwr hf => htb u he hrd hwr hf
-      · refine WP.seq (WP.mono (Stitch.thr_ok s₃) fun s₄ ⟨_, r₄⟩ => ?_)
-        obtain o₄ := o₃.of_regs r₄
-        obtain x12₄ : s₄.gpr .x12 = Tg := by rw [r₄.others _ (by decide), x12₃]
-        obtain hx₄ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₄.gpr r = s.gpr r := fun r hr => by
-          rw [r₄.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx₃ r hr]
-        refine WP.ite _ (eval_zero (a := (s₄.gpr .x9).toNat) (by rw [ofNat_toNat']) (s₄.gpr .x9).isLt)
-          (fun _ => fastP o₄ x12₄ hx₄) (fun _ => fastS o₄ x12₄ hx₄)
-    | false =>
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      refine WP.seq (WP.mono (Stitch.thr_ok s₂) fun s₄ ⟨_, r₄⟩ => ?_)
+      refine WP.seq (WP.mono (shortSel_ok (n := (s.gpr .x7).toNat) s₂ (by rw [hx₂ .x7 (by simp), ofNat_toNat'])
+        (s.gpr .x7).isLt) fun s₄ ⟨x9₄, r₄⟩ => ?_)
       obtain o₄ := o₂.of_regs r₄
       obtain x12₄ : s₄.gpr .x12 = Tg := by rw [r₄.others _ (by decide), x12₂]
       obtain hx₄ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₄.gpr r = s.gpr r := fun r hr => by
         rw [r₄.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx₂ r hr]
-      refine WP.ite _ (eval_zero (a := (s₄.gpr .x9).toNat) (by rw [ofNat_toNat']) (s₄.gpr .x9).isLt)
-        (fun _ => fastP o₄ x12₄ hx₄) (fun _ => fastS o₄ x12₄ hx₄)
+      refine WP.ite _ (eval_zero x9₄ (by split <;> decide)) (fun hz => ?_) (fun _ => fastS o₄ x12₄ hx₄)
+      unfold Impl.AesGcm.AArch64.Stitch.openShortFG
+      refine rest o₄ x12₄ hx₄ fun o' hT hok hx => ?_
+      obtain h96 := shortSel_le (of_decide_eq_true hz)
+      rw [hc.2] at o' ⊢
+      exact openShort_post gh o' (hx .x4 (by simp)) (by rw [hx .x5 (by simp), ofNat_toNat'])
+        (hx .x6 (by simp)) (by rw [hx .x7 (by simp), ofNat_toNat']) hc.1 h96 hT hok
+        fun u he hrd hwr hf => htb u he hrd hwr hf
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      exact fastS o₂ x12₂ hx₂
   · refine WP.ite false (by rw [eval_zero x10₂ (by split <;> decide)]; simp [hc]) (fun h => by cases h) (fun _ => ?_)
     unfold openRestG
     exact rest o₂ x12₂ hx₂ fun o' hT hok _ => openMainG_post v to o' hT hok

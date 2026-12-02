@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.SealBuffers
 import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Final
+public import VerifiedGarbage.Proof.Framework.AArch64.Interleave
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.Tbl
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Crypt
 public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Steps
@@ -43,10 +44,26 @@ open VG.Proof.Gcm.AArch64.Stitch (KPre KPreM EPost TblOk Gh8Ok)
 /-- The bytes the interleaved loop takes. -/
 abbrev pre (n : Nat) : Nat := 128 * (n / 128)
 
+/-- The bytes `open`'s interleaved loop takes (`Impl.AesGcm.AArch64.Stitch.cut`). -/
+def cut (n : Nat) : Nat := if n < 768 ∨ 2 ^ 63 + 768 ≤ n then 0 else pre n
+
+theorem cut_le (n : Nat) : cut n ≤ n := by unfold cut pre; split <;> omega
+
+theorem cut_mod (n : Nat) : cut n % 16 = 0 := by unfold cut pre; split <;> omega
+
+theorem cut_of_ne {n : Nat} (h : cut n ≠ 0) : cut n = pre n ∧ 128 ≤ n := by
+  unfold cut at *; split at h
+  · exact absurd rfl h
+  · rename_i h'; exact ⟨ite_eq_right h', by omega⟩
+
 /-- What the interleaved loop writes: `Y`, the counter block, the bytes it
 takes and the table of keys. -/
 abbrev sFrame (St W D : Addr) (n : Nat) : List Region :=
   [⟨St + BitVec.ofNat 64 16, 16⟩, ⟨St + BitVec.ofNat 64 48, 16⟩, ⟨D, pre n⟩, tblR W]
+
+/-- `sFrame`, for `open`'s loop. -/
+abbrev cFrame (St W D : Addr) (n : Nat) : List Region :=
+  [⟨St + BitVec.ofNat 64 16, 16⟩, ⟨St + BitVec.ofNat 64 48, 16⟩, ⟨D, cut n⟩, tblR W]
 
 /-- `tb` writes the table of keys of `H`, from a state with the registers,
 memory and regions of `s`. -/
@@ -74,20 +91,49 @@ structure SInM (Wn : Nat) (Ctx St W SP : Addr) (H : Block) (x : List Byte) (icb 
   y : blockAt s.mem (St + BitVec.ofNat 64 16) = ghash H (blocks x)
   xm : x.length % 16 = 0
 
-/-- After the interleaved loop, from `s`: the first `pre n` bytes at `D`
+/-- After the interleaved loop, from `s`: the first `cut n` bytes at `D`
 encrypted (or decrypted) to `O`, the counter past them, and `Y` continued
 over `c`. -/
 structure SMid (Wn : Nat) (Ctx St W SP : Addr) (H : Block) (x : List Byte) (icb : Block) (R : Nat) (D O : Addr)
     (n : Nat) (c : Mem → List Byte) (s t : State) : Prop where
   env : Env Wn Ctx St W SP t
   gpr : ∀ r, r ∉ [Reg.x5, .x9, .x10, .x11, .x12, .x13, .x14, .x15] → (hl : r ∉ linkRegs := by decide) → t.gpr r = s.gpr r
-  data : bytesAt t.mem O (pre n) = xorKs (ciphOf s.mem Ctx R) icb 0 (bytesAt s.mem D (pre n))
-  ctr : Ctr t.mem (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf s.mem Ctx R) icb (pre n)
+  data : bytesAt t.mem O (cut n) = xorKs (ciphOf s.mem Ctx R) icb 0 (bytesAt s.mem D (cut n))
+  ctr : Ctr t.mem (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf s.mem Ctx R) icb (cut n)
   y : blockAt t.mem (St + BitVec.ofNat 64 16) = ghash H (blocks (x ++ c t.mem))
-  frame : Frame (sFrame St W O n) s.mem t.mem
+  frame : Frame (cFrame St W O n) s.mem t.mem
   sp : t.sp = s.sp
   rd : t.rd = s.rd
   wr : t.wr = s.wr
+
+theorem shl7 {q : Nat} (h : 128 * q < 2 ^ 64) : BitVec.ofNat 64 q <<< 7 = BitVec.ofNat 64 (128 * q) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
+    Nat.mod_eq_of_lt (show q < 2 ^ 64 by omega_arith)]
+  omega_arith
+
+/-- `cut`'s value. -/
+theorem cut_eq {n : Nat} (hn : n < 2 ^ 64) :
+    ((((BitVec.ofNat 64 n - 768#64) >>> 63 - 1#64) &&& BitVec.ofNat 64 n) >>> 7) <<< 7 = BitVec.ofNat 64 (cut n) := by
+  have hv : (BitVec.ofNat 64 n - 768#64).toNat = (2 ^ 64 - 768 + n) % 2 ^ 64 := by
+    rw [BitVec.toNat_sub, toNat_ofNat_of_lt hn]; rfl
+  have hb : (BitVec.ofNat 64 n - 768#64) >>> 63 = BitVec.ofNat 64 (if n < 768 ∨ 2 ^ 63 + 768 ≤ n then 1 else 0) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, hv, Nat.shiftRight_eq_div_pow, toNat_ofNat_of_lt (by split <;> omega)]
+    split <;> omega
+  rw [hb, cut]
+  split
+  · rw [show (BitVec.ofNat 64 1 - 1#64) = 0#64 from rfl, BitVec.zero_and]; rfl
+  · rw [show (BitVec.ofNat 64 0 - 1#64) = BitVec.allOnes 64 from rfl, BitVec.allOnes_and,
+      Gcm.AArch64.Stitch.ushr7 hn, shl7 (by have := Nat.mul_div_le n 128; omega_arith)]
+
+theorem cut_run {u : State} {n : Nat} (h26 : u.gpr .x26 = BitVec.ofNat 64 n) (hn : n < 2 ^ 64) :
+    ∃ t, runBlock isa Impl.AesGcm.AArch64.Stitch.cut u = some t ∧ t.gpr .x9 = BitVec.ofNat 64 (cut n) ∧
+      Regs [.x9] u t := by
+  refine ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.cut, Impl.AesGcm.AArch64.Stitch.minLen], ?_⟩
+  refine ⟨?_, ⟨by others_tac, rfl, rfl, rfl, rfl⟩⟩
+  simp only [gpr_write, ite_true, h26]
+  exact cut_eq hn
 
 theorem notMem_k15 {r : Reg} (h : r ∉ [Reg.x5, .x9, .x10, .x11, .x12, .x13, .x14, .x15]) :
     r ∉ Reg.x15 :: Gcm.AArch64.Stitch.kRegs := by
@@ -165,39 +211,31 @@ theorem tbl_st {d k : Nat} (h : d + k ≤ 80) : ∀ r ∈ [tblR W], (⟨St + Bit
 batches of eight blocks, given what `k` leaves from a state of `KPreM`. -/
 theorem stitch_core {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : Addr} {n : Nat} {to : Bool}
     {s : State} {tb : List Instr} (htb : TbOk Wn Ctx St W SP H tb s) (hs : SInM Wn Ctx St W SP H x icb R D O n to s)
-    {k : Prog isa} {c : Mem → List Byte} (h0 : n / 128 = 0 → ∀ m, c m = [])
-    (hk : ∀ t, KPreM t to → Env Wn Ctx St W SP t → Frame [tblR W] s.mem t.mem →
+    {k : Prog isa} {c : Mem → List Byte} (h0 : cut n = 0 → ∀ m, c m = [])
+    (hk : ∀ t, cut n = pre n → KPreM t to → Env Wn Ctx St W SP t → Frame [tblR W] s.mem t.mem →
       (∀ r, r ≠ .x5 → r ≠ .x9 → t.gpr r = s.gpr r) → t.sp = s.sp → t.rd = s.rd → t.wr = s.wr →
       WP isa k t (SMid Wn Ctx St W SP H x icb R D O n c s)) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) :
-    WP isa (Impl.AesGcm.AArch64.Stitch.stitched [] tb k) s (SMid Wn Ctx St W SP H x icb R D O n c s) := by
+    WP isa (Impl.AesGcm.AArch64.Stitch.stitchedCut tb k) s (SMid Wn Ctx St W SP H x icb R D O n c s) := by
   have hn := hs.src.lt
-  rw [Impl.AesGcm.AArch64.Stitch.stitched, WP.seq_iff, WP.block_cons_iff]
-  refine ⟨_, exec_lsr_x (sh := 7) (by decide), WP.block_nil ?_⟩
-  generalize hs₁ : s.write .x .x9 (s.read .x .x26 >>> 7) = s₁
-  have e9 : s₁.gpr .x9 = BitVec.ofNat 64 (n / 128) := by
-    rw [← hs₁, gpr_write_self]
-    simp only [State.read, BitVec.setWidth_eq, Size.bits, hs.x26]
-    exact Gcm.AArch64.Stitch.ushr7 hn
-  have g₁ : ∀ r, r ≠ .x9 → s₁.gpr r = s.gpr r := fun r h => by rw [← hs₁, gpr_write_of_ne _ _ _ h]
-  have m₁ : s₁.mem = s.mem := by rw [← hs₁, mem_write]
-  have sp₁ : s₁.sp = s.sp := by rw [← hs₁, sp_write]
-  have rd₁ : s₁.rd = s.rd := by rw [← hs₁, rd_write]
-  have wr₁ : s₁.wr = s.wr := by rw [← hs₁, wr_write]
+  obtain ⟨s₁, run₁, e9, r₁⟩ := cut_run hs.x26 hn
+  refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
+  have g₁ : ∀ r, r ≠ .x9 → s₁.gpr r = s.gpr r := fun r h => r₁.others r (by simpa using h)
+  have m₁ := r₁.mem
+  have sp₁ := r₁.sp
+  have rd₁ := r₁.rd
+  have wr₁ := r₁.wr
   have he₁ : Env Wn Ctx St W SP s₁ := hs.env.keep (fun r hr => g₁ r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> decide)) sp₁ rd₁ wr₁
-  refine WP.ite _ (Proof.Aes.AArch64.Aese.eval_zero e9 (by omega_arith)) (fun h => ?_) (fun h => ?_)
-  · have hz : n / 128 = 0 := by simpa using h
-    have hp : pre n = 0 := by simp only [pre, hz]
+  refine WP.ite _ (Proof.Aes.AArch64.Aese.eval_zero e9 (Nat.lt_of_le_of_lt (cut_le n) hn)) (fun h => ?_) (fun h => ?_)
+  · have hz : cut n = 0 := by simpa using h
     refine WP.block_nil ⟨he₁, fun r hr _ => g₁ r (by simp at hr; exact hr.2.1), ?_, ?_, ?_, ?_, sp₁, rd₁, wr₁⟩
-    · rw [hp]; rfl
-    · rw [hp, m₁]; exact Proof.Gcm.ctr_zero _ _ _ _ hs.cb
+    · rw [hz]; rfl
+    · rw [hz, m₁]; exact Proof.Gcm.ctr_zero _ _ _ _ hs.cb
     · rw [h0 hz, List.append_nil, m₁]; exact hs.y
     · rw [m₁]; exact Frame.refl _ _
-  · have h1 : 128 ≤ n := by
-      have : ¬ n / 128 = 0 := by simpa using h
-      omega_arith
-    rw [List.nil_append, WP.seq_iff]
+  · obtain ⟨hcut, h1⟩ := cut_of_ne (n := n) (by simpa using h)
+    rw [WP.seq_iff]
     refine WP.mono (htb s₁ he₁ m₁ rd₁ wr₁ g₁) fun t ⟨tok, ft, gt, spt, rdt, wrt⟩ => ?_
     rw [m₁] at ft
     have gts : ∀ r, r ≠ .x5 → r ≠ .x9 → t.gpr r = s.gpr r := fun r h5 h9 => by rw [gt r h5, g₁ r h9]
@@ -213,7 +251,7 @@ theorem stitch_core {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : A
       cases to with
       | false => exact this
       | true => exact ⟨by rw [gts _ (by decide) (by decide)]; exact this.1, this.2⟩
-    refine hk t (kpre_of L het (by rw [gts _ (by decide) (by decide), hs.x22]) hs.rounds
+    refine hk t hcut (kpre_of L het (by rw [gts _ (by decide) (by decide), hs.x22]) hs.rounds
       (by rw [gts _ (by decide) (by decide), hs.x23]) (by rw [gts _ (by decide) (by decide), hs.x26])
       (hs.src.of_eq (by rw [rdt, rd₁]) (by rw [wrt, wr₁])) (hs.out.of_eq (by rw [rdt, rd₁]) (by rw [wrt, wr₁]))
       hm h1 (hH ▸ tok)) het ft gts (by rw [spt, sp₁]) (by rw [rdt, rd₁]) (by rw [wrt, wr₁])
@@ -221,7 +259,7 @@ theorem stitch_core {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : A
 /-- `SMid`, from what the loops leave. -/
 theorem smid_of {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : Addr} {n : Nat} {to : Bool}
     {s t t' : State} {c : Mem → List Byte} (hs : SInM Wn Ctx St W SP H x icb R D O n to s)
-    (het : Env Wn Ctx St W SP t)
+    (hcut : cut n = pre n) (het : Env Wn Ctx St W SP t)
     (ft : Frame [tblR W] s.mem t.mem) (gt : ∀ r, r ≠ .x5 → r ≠ .x9 → t.gpr r = s.gpr r)
     (spt : t.sp = s.sp) (rdt : t.rd = s.rd) (wrt : t.wr = s.wr)
     (pd : blocksAt t'.mem (Gcm.AArch64.Stitch.op t to) (8 * Gcm.AArch64.Stitch.nb t) =
@@ -255,8 +293,8 @@ theorem smid_of {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : Addr}
     toNat_ofNat_of_lt hn, toNat_ofNat_of_lt (show R < 2 ^ 64 by omega_arith)] at pd pc pf
   have hk : bytesAt t.mem Ctx (16 * (R + 1)) = bytesAt s.mem Ctx (16 * (R + 1)) :=
     bytesAt_frame ft (fun r hr => (tbl_ctx L r hr).sub_left (Region.sub_prefix hRb)) (by omega_arith)
-  have hpn : pre n ≤ n := Nat.mul_div_le n 128
-  have hD : ∀ r ∈ [tblR W], (⟨D, pre n⟩ : Region).Disjoint r := fun r hr => by
+  have hpn : cut n ≤ n := cut_le n
+  have hD : ∀ r ∈ [tblR W], (⟨D, cut n⟩ : Region).Disjoint r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact (hs.src.w.sub_left (Region.sub_prefix hpn)).sub_right (Lay.wSub (by have := het.perm.hWn; omega))
   have hcb : blockAt t.mem (St + BitVec.ofNat 64 48) = icb := by
@@ -264,7 +302,7 @@ theorem smid_of {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : Addr}
   rw [hk] at pd
   obtain ⟨hd, hc⟩ := Proof.Gcm.ctr_wholeTo (ks := St + BitVec.ofNat 64 64) (ciph := ciphOf s.mem Ctx R) (icb := icb)
     (Proof.Gcm.ctr_zero _ _ _ _ hcb) (by decide) pd pc
-  rw [show 16 * (8 * (n / 128)) = pre n by simp only [pre]; omega_arith] at hd hc
+  rw [show 16 * (8 * (n / 128)) = cut n by rw [hcut, pre]; omega_arith] at hd hc
   rw [Nat.zero_add] at hc
   have g' : ∀ r, r ∉ [Reg.x5, .x9, .x10, .x11, .x12, .x13, .x14, .x15] → (hl : r ∉ linkRegs := by decide) → t'.gpr r = s.gpr r := fun r hr hl => by
     have h59 : r ≠ .x5 ∧ r ≠ .x9 := by
@@ -277,7 +315,8 @@ theorem smid_of {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : Addr}
       rcases hr with rfl | rfl | rfl <;> decide)) psp prd pwr, (fun r hr hl => g' r hr hl), ?_, hc, hy, ?_,
     by rw [psp, spt], by rw [prd, rdt], by rw [pwr, wrt]⟩
   · rw [hd, bytesAt_frame ft hD (by omega_arith)]
-  · refine (ft.mono fun r hr => ?_).trans (pf.mono fun r hr => ?_)
+  · rw [cFrame, hcut]
+    refine (ft.mono fun r hr => ?_).trans (pf.mono fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr; simp
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> simp
@@ -287,36 +326,30 @@ place. -/
 theorem stitchDM_ok (gh : Gh8Ok) {H : Block} {x : List Byte} {icb : Block} {R : Nat} {D O : Addr} {n : Nat}
     {to : Bool} {s : State} {tb : List Instr} (htb : TbOk Wn Ctx St W SP H tb s)
     (hs : SInM Wn Ctx St W SP H x icb R D O n to s) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) :
-    WP isa (Impl.AesGcm.AArch64.Stitch.stitched [] tb (Impl.Gcm.AArch64.Stitch.dec to)) s
-      (SMid Wn Ctx St W SP H x icb R D O n (fun _ => bytesAt s.mem D (pre n)) s) := by
-  refine stitch_core L htb hs (fun hz m => by simp only [pre, hz]; rfl)
-    fun t hp het ft gt spt rdt wrt => WP.mono (Gcm.AArch64.Stitch.decM_ok hp gh) fun t' q => ?_
+    WP isa (Impl.AesGcm.AArch64.Stitch.stitchedCut tb (Impl.Gcm.AArch64.Stitch.dec to)) s
+      (SMid Wn Ctx St W SP H x icb R D O n (fun _ => bytesAt s.mem D (cut n)) s) := by
+  refine stitch_core L htb hs (fun hz m => by rw [hz]; rfl)
+    fun t hcut hp het ft gt spt rdt wrt => WP.mono (Gcm.AArch64.Stitch.decM_ok hp gh) fun t' q => ?_
   have hn := hs.src.lt
   have py := q.y
   have hH : blockAt t.mem (Ctx + BitVec.ofNat 64 240) = H := by
     rw [blockAt_frame ft fun r hr => (tbl_ctx L r hr).sub_left (Lay.ctxSub (by decide)), hs.hH]
   have hY : blockAt t.mem (St + BitVec.ofNat 64 16) = ghash H (blocks x) := by
     rw [blockAt_frame ft (tbl_st L (by decide)), hs.y]
-  have hpn : pre n ≤ n := Nat.mul_div_le n 128
-  have hD : bytesAt t.mem D (pre n) = bytesAt s.mem D (pre n) := bytesAt_frame ft (fun r hr => by
+  have hpn : cut n ≤ n := cut_le n
+  have hD : bytesAt t.mem D (cut n) = bytesAt s.mem D (cut n) := bytesAt_frame ft (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact (hs.src.w.sub_left (Region.sub_prefix hpn)).sub_right (Lay.wSub (by have := L.hWn; omega))) (by omega_arith)
   simp only [Gcm.AArch64.Stitch.stp, Gcm.AArch64.Stitch.dp, Gcm.AArch64.Stitch.nb, Gcm.AArch64.Stitch.kc,
     Gcm.AArch64.Stitch.hk, Gcm.AArch64.Stitch.y₀, het.x20, het.x21, gt .x23 (by decide) (by decide),
     gt .x26 (by decide) (by decide), hs.x23, hs.x26, toNat_ofNat_of_lt hn, hH, hY] at py
-  refine smid_of L hs het ft gt spt rdt wrt q.data q.ctr q.frame (fun r hr hl => q.gpr r (fun h => (List.mem_append.1 h).elim hr hl)) q.sp q.rd q.wr ?_
-  rw [py, Proof.Gcm.blocksAt_eq, show 16 * (8 * (n / 128)) = pre n by simp only [pre]; omega_arith, hD, Spec.Gcm.ghash,
+  refine smid_of L hs hcut het ft gt spt rdt wrt q.data q.ctr q.frame (fun r hr hl => q.gpr r (fun h => (List.mem_append.1 h).elim hr hl)) q.sp q.rd q.wr ?_
+  rw [py, Proof.Gcm.blocksAt_eq, show 16 * (8 * (n / 128)) = cut n by rw [hcut, pre]; omega_arith, hD, Spec.Gcm.ghash,
     Spec.Gcm.ghash, blocks_append hs.xm, Proof.Gcm.ghashFrom_append]
 
 end
 
 /-! ## The rest's pointers and counts -/
-
-theorem shl7 {q : Nat} (h : 128 * q < 2 ^ 64) : BitVec.ofNat 64 q <<< 7 = BitVec.ofNat 64 (128 * q) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
-    Nat.mod_eq_of_lt (show q < 2 ^ 64 by omega_arith)]
-  omega_arith
 
 theorem whole_eq {u : State} {n : Nat} (h26 : u.gpr .x26 = BitVec.ofNat 64 n) (hn : n < 2 ^ 64) :
     (u.gpr .x26 >>> 7) <<< 7 = BitVec.ofNat 64 (pre n) := by
@@ -325,19 +358,24 @@ theorem whole_eq {u : State} {n : Nat} (h26 : u.gpr .x26 = BitVec.ofNat 64 n) (h
 /-- `open`'s pointers past the first bytes. -/
 theorem afterD_ok {u : State} {D : Addr} {n : Nat} (h23 : u.gpr .x23 = D)
     (h26 : u.gpr .x26 = BitVec.ofNat 64 n) (hn : n < 2 ^ 64) :
-    ∃ t, runBlock isa (Impl.AesGcm.AArch64.Stitch.whole ++
+    ∃ t, runBlock isa (Impl.AesGcm.AArch64.Stitch.cut ++
       ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, Impl.AesGcm.AArch64.imm .x25 0] : List Instr)) u = some t ∧
-      t.gpr .x23 = D + BitVec.ofNat 64 (pre n) ∧
-      t.gpr .x24 = BitVec.ofNat 64 (n - pre n) ∧ t.gpr .x25 = BitVec.ofNat 64 0 ∧
+      t.gpr .x23 = D + BitVec.ofNat 64 (cut n) ∧
+      t.gpr .x24 = BitVec.ofNat 64 (n - cut n) ∧ t.gpr .x25 = BitVec.ofNat 64 0 ∧
       Regs [.x9, .x23, .x24, .x25] u t := by
-  have e9 := whole_eq h26 hn
-  have hp : pre n ≤ n := Nat.mul_div_le n 128
-  refine ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.whole], ?_⟩
-  refine ⟨?_, ?_, ?_, ⟨by others_tac, rfl, rfl, rfl, rfl⟩⟩
-  · simp [gpr_write, e9, h23]
-  · rw [h26] at e9
-    simp [gpr_write, h26]
-    rw [e9, Offset.ofNat_sub_ofNat hp]
+  obtain ⟨u', run, e9, r⟩ := cut_run h26 hn
+  refine ⟨_, by rw [Interleave.runBlock_append, run, Option.bind_some]; arun [], ?_⟩
+  refine ⟨?_, ?_, ?_, ⟨fun q hq => ?_, ?_, ?_, ?_, ?_⟩⟩
+  · simp [gpr_write, e9, r.others .x23 (by decide), h23]
+  · simp [gpr_write, e9, r.others .x26 (by decide), h26]
+    rw [Offset.ofNat_sub_ofNat (cut_le n)]
   · simp [gpr_write]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+    simp only [gpr_write, hq, ite_false]
+    exact r.others q (by simp [hq])
+  · simp only [mem_write, r.mem]
+  · simp only [sp_write, r.sp]
+  · simp only [rd_write, r.rd]
+  · simp only [wr_write, r.wr]
 
 end VG.Proof.AesGcm.AArch64.Stitch

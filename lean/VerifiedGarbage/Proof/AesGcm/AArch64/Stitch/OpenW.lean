@@ -89,9 +89,9 @@ theorem openRunWithS_postX {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : Proof
       · exact saved_fastFrame W (hWn := hWn) r hr
       · exact (hexW r hr).sub_left (Lay.wSub (by omega))
     · exact saved_crFrame L ow r hr
-  · have hCs : bytesAt t.mem D (Stitch.pre n) ++
-        bytesAt t.mem (D + BitVec.ofNat 64 (Stitch.pre n)) (n - Stitch.pre n) = bytesAt t.mem D n := by
-      rw [← bytesAt_add, Nat.add_sub_cancel' (Nat.mul_div_le n 128)]
+  · have hCs : bytesAt t.mem D (Stitch.cut n) ++
+        bytesAt t.mem (D + BitVec.ofNat 64 (Stitch.cut n)) (n - Stitch.cut n) = bytesAt t.mem D n := by
+      rw [← bytesAt_add, Nat.add_sub_cancel' (Stitch.cut_le n)]
     rw [hCs] at x0₄ d₄
     rw [hc₃, hH₃, hN₃, hA₃, hD₃, hT₃] at x0₄ d₄
     rw [Spec.Gcm.openResult, ite_eq_left hok, Spec.Gcm.decryptWith]
