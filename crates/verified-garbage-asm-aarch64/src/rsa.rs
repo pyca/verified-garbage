@@ -3231,7 +3231,7 @@ cbnz x2, 2331b
         vg_rsa_zero_4 = sym super::rsa::vg_rsa_zero_4::vg_rsa_zero_4,
         vg_rsa_zero_5 = sym super::rsa::vg_rsa_zero_5::vg_rsa_zero_5,
         vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
-        vg_divsteps59 = sym super::rsa::vg_divsteps59::vg_divsteps59,
+        vg_divsteps59 = sym super::ec_brainpoolp224r1::vg_divsteps59::vg_divsteps59,
         vg_rsa_zero_7 = sym super::rsa::vg_rsa_zero_7::vg_rsa_zero_7,
         vg_rsa_divide_top = sym super::rsa::vg_rsa_divide_top::vg_rsa_divide_top,
         vg_rsa_sqrt_correct = sym super::rsa::vg_rsa_sqrt_correct::vg_rsa_sqrt_correct,
@@ -3894,10 +3894,6 @@ b 22f
         vg_rsa_check_dx = sym super::rsa::vg_rsa_check_dx::vg_rsa_check_dx,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_divsteps59.rs"]
-pub(crate) mod vg_divsteps59;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_check_dx.rs"]

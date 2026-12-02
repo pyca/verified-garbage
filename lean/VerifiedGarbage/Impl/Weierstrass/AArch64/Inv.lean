@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Weierstrass.AArch64
 
 /-!
@@ -124,6 +125,10 @@ def notD : List Instr := [.movz .x .x13 0 0, .sub .x .x1 .x13 .x1, .subImm .x .x
 `g` in `x2`, `x3`: `d` back in `x1` and the matrix in `x4`–`x7`. -/
 def pwords : List Instr :=
   notD ++ pchunk 15 true false ++ pchunk 15 false false ++ pchunk 15 false false ++ pchunk 14 false true ++ notD
+
+/-- `pwords`, called: every inversion by divsteps of `59` steps a batch shares it. `x30` is kept in
+`v31` meanwhile. -/
+def divsteps : Prog isa := linked .v31 (.call "vg_divsteps59" (.block pwords))
 
 /-! ## Numbers of several words in memory
 
@@ -382,7 +387,7 @@ def abUpdateS : List Instr :=
 /-- A batch, `a`, `b` signed. -/
 def batchS : Prog isa :=
   .seq (.block P.batchStart)
-    (.seq (.block pwords) (.block ((.movz .x .x12 0 0 :: P.fgUpdateAt P.sNFS P.sNGS P.sTS) ++ P.abUpdateS)))
+    (.seq divsteps (.block ((.movz .x .x12 0 0 :: P.fgUpdateAt P.sNFS P.sNGS P.sTS) ++ P.abUpdateS)))
 
 /-- A seeded inversion's end: `acc = a`, below `p`, or `-a mod p` if `f < 0`. -/
 def finishSeed : List Instr :=

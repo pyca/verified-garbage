@@ -105,11 +105,11 @@ structure BaseCfgOk (c : Cfg) : Prop where
           (c.sl nslots ≤ c.invTmp ∧ c.invTmp + 8 * c.n ≤ c.invTbl)) ∧
         c.invTmp + 8 * c.n ≤ size ∧ c.invTmp % 8 = 0 ∧ c.invTmp ≠ Mont.moAt c.n)))
   /-- The inversion's function keeps the callee-saved registers but those it saves
-  (`invKept`) and `x30`, and its code writes no vector register and opens
-  no frame. -/
+  (`invKept`) and `x30`, and its code writes neither `v29` nor the low halves of the callee-saved vector registers, and
+  opens no frame. -/
   inv_fn : c.inverse ≠ none → (∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept) ∧
-    (c.invFn (InvCfg.inv (c.invS c.MP' c.C.p))).allInstrs (fun i => (vdstOf i).isNone) = true ∧
-    (c.invFn (InvCfg.inv (c.invS c.MN' c.C.n))).allInstrs (fun i => (vdstOf i).isNone) = true ∧
+    (c.invFn (InvCfg.inv (c.invS c.MP' c.C.p))).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true ∧
+    (c.invFn (InvCfg.inv (c.invS c.MN' c.C.n))).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true ∧
     (c.invFn (InvCfg.inv (c.invS c.MP' c.C.p))).noFrames = true ∧
     (c.invFn (InvCfg.inv (c.invS c.MN' c.C.n))).noFrames = true
   padd : c.pointOps ≠ none → PaddOk c
