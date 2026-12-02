@@ -368,10 +368,22 @@ def batchFinish (iF iG iA iM iT : Nat) : List (Prog isa) :=
    .block [.umov .x .x1 .v19 0, .umov .x .x2 .v19 1,
       .vop (.movi0 .v16), .vop (.movi0 .v17), .vop (.movi0 .v18), .vop (.movi0 .v19), .vop (.movi0 .v20), .vop (.movi0 .v21), .vop (.movi0 .v22), .vop (.movi0 .v23), .vop (.movi0 .v24), .vop (.movi0 .v25), .vop (.movi0 .v26)]]
 
+/-- The batched inverse's set-up and batches. -/
+def batchesRaw (iU iV iX₁ iX₂ iM : Nat) : Prog isa :=
+  seqs (batchInit iV iU iX₂ iX₁ iM ++ [.loop (batch iV iU iX₂ iX₁ iM) (.nonzero .x .x15)])
+
+/-- `batchesRaw`, called for `vg_rsa_crt_values`' arrays: the link is kept in a
+lane nothing else of it uses, then cleared. -/
+def batches (iU iV iX₁ iX₂ iM : Nat) : Prog isa :=
+  if iU = 2 ∧ iV = 3 ∧ iX₁ = 6 ∧ iX₂ = 7 ∧ iM = 1 then
+    .seq (.block [.vop (.ins .d2 .v31 1 .x30)])
+      (.seq (.call "vg_rsa_inverse_batches" (batchesRaw 2 3 6 7 1))
+        (.block [.umov .x .x30 .v31 1, .vop (.movi0 .v31)]))
+  else batchesRaw iU iV iX₁ iX₂ iM
+
 /-- The batched inverse at the width in `x12`. -/
 def inverseBRaw (iU iV iX₁ iX₂ iM iT : Nat) : Prog isa :=
-  seqs (batchInit iV iU iX₂ iX₁ iM ++ [.loop (batch iV iU iX₂ iX₁ iM) (.nonzero .x .x15)] ++
-    batchFinish iV iU iX₂ iM iT)
+  seqs (batches iU iV iX₁ iX₂ iM :: batchFinish iV iU iX₂ iM iT)
 
 /-- The repeated key-generation inverse, preserving the caller's link in
 an otherwise unused caller-saved vector lane, then clearing that lane. -/
@@ -394,8 +406,7 @@ def batchFinishS (iF iA iM iT : Nat) : List (Prog isa) :=
 
 /-- `inverseB` without the doublings (`batchFinishS`). -/
 def inverseBS (iU iV iX₁ iX₂ iM iT : Nat) : Prog isa :=
-  seqs (batchInit iV iU iX₂ iX₁ iM ++ [.loop (batch iV iU iX₂ iX₁ iM) (.nonzero .x .x15)] ++
-    batchFinishS iV iX₂ iM iT)
+  seqs (batches iU iV iX₁ iX₂ iM :: batchFinishS iV iX₂ iM iT)
 
 /-- `inverse u v x₁ x₂ m t`: `[v] = gcd(a, m)` and `[x₂] a ≡ [v] (mod m)`
 for `[u] = a` and the odd `[m] = [v]`. -/
