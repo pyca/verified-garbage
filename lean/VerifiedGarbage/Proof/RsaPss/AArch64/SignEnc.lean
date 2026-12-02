@@ -102,24 +102,63 @@ theorem clearY_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R
 section
 variable {H : Hash} (hH : HashOK H)
 
+/-- `copyDigest`'s arguments. -/
+theorem digArgs_ok {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D)
+    {dig : Addr} (hdg : t.mem.readW (off F sDig) 64 = dig) :
+    WP isa (.block [ld .x11 sDig, .addImm .x .x14 .x20 (oY + 8), ld .x12 sHl]) t fun u =>
+      Only [.x11, .x14, .x12] t u ∧ u.gpr .x11 = dig ∧ u.gpr .x14 = off S (oY + 8) ∧
+        u.gpr .x12 = BitVec.ofNat 64 H.D :=
+  wp_ldrSp (by decide) (ld_slot L (by decide)) fun u₁ o₁ e₁ =>
+    wp_addImm (by decide) fun u₂ o₂ e₂ => wp_ldrSp (by decide)
+      (by rw [o₂.sp, o₂.rd, o₂.wr, o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide)) fun u₃ o₃ e₃ =>
+    wp_nil ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x11, o₂.get .x11, e₁, L.sp, hdg],
+      by rw [o₃.get .x14, e₂, o₁.get .x20, L.x20], by rw [e₃, o₂.mem, o₁.mem, o₂.sp, o₁.sp, L.sp, hW]⟩
+
+/-- `copySaltY`'s arguments. -/
+theorem saltYArgs_ok {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D)
+    {q x : Addr} (hq : t.mem.readW (off F sSalt) 64 = q) (hsl : t.mem.readW (off F sSaltLen) 64 = x) :
+    WP isa (.block [ld .x11 sSalt, ld .x12 sHl, .addImm .x .x14 .x20 (oY + 8), .add .x .x14 .x14 .x12,
+      ld .x12 sSaltLen]) t fun u =>
+      Only [.x11, .x14, .x12] t u ∧ u.gpr .x11 = q ∧ u.gpr .x14 = off S (oY + 8 + H.D) ∧ u.gpr .x12 = x :=
+  wp_ldrSp (by decide) (ld_slot L (by decide)) fun u₁ o₁ e₁ => wp_ldrSp (by decide)
+      (by rw [o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide)) fun uh oh eh =>
+    wp_addImm (by decide) fun u₀ o₀ e₀ => wp_add fun u₂ o₂ e₂ => wp_ldrSp (by decide)
+      (by rw [o₂.sp, o₂.rd, o₂.wr, o₀.sp, o₀.rd, o₀.wr, oh.sp, oh.rd, oh.wr, o₁.sp, o₁.rd, o₁.wr]
+          exact ld_slot L (by decide)) fun u₃ o₃ e₃ =>
+    wp_nil ⟨(o₁.trans (oh.trans (o₀.trans (o₂.trans o₃)))).mono,
+      by rw [o₃.get .x11, o₂.get .x11, o₀.get .x11, oh.get .x11, e₁, L.sp, hq],
+      by rw [o₃.get .x14, e₂, e₀, oh.get .x20, o₁.get .x20, L.x20, o₀.get .x12, eh, o₁.mem, o₁.sp, L.sp, hW, off_add],
+      by rw [e₃, o₂.mem, o₀.mem, oh.mem, o₁.mem, o₂.sp, o₀.sp, oh.sp, o₁.sp, L.sp, hsl]⟩
+
+/-- `putH`'s arguments. -/
+theorem putHArgs_ok {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D)
+    {e db : Nat} (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db)
+    (h21 : t.gpr .x21 = off S oDig) :
+    WP isa (.block [.add .x .x14 .x24 .x25, Impl.MdStream.AArch64.mov .x11 .x21, ld .x12 sHl]) t fun u =>
+      Only [.x14, .x11, .x12] t u ∧ u.gpr .x14 = off S (e + db) ∧ u.gpr .x11 = off S oDig ∧
+        u.gpr .x12 = BitVec.ofNat 64 H.D :=
+  wp_add fun u₁ o₁ e₁ => wp_mov fun u₂ o₂ e₂ => wp_ldrSp (by decide)
+    (by rw [o₂.sp, o₂.rd, o₂.wr, o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide)) fun u₃ o₃ e₃ =>
+    wp_nil ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x14, o₂.get .x14, e₁, h24, h25, off_add],
+      by rw [o₃.get .x11, e₂, o₁.get .x21, h21], by rw [e₃, o₂.mem, o₁.mem, o₂.sp, o₁.sp, L.sp, hW]⟩
+
 include hH in
 /-- `mHash` (`hLen` bytes at `dig`) after the 8 zero bytes of `Y`. -/
 theorem copyDigest_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D)
     {dig : Addr} (hdg : t.mem.readW (off F sDig) 64 = dig)
     (hr : ∀ j < H.D, InRegions (t.rd ++ t.wr) (dig + BitVec.ofNat 64 j) 1)
     (hd : Region.Disjoint ⟨dig, H.D⟩ ⟨S, oRsa⟩) :
-    WP isa (copyDigest H) t fun t' => Keep [.x11, .x14, .x12, .x15] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
+    WP isa copyDigest t fun t' => Keep [.x11, .x14, .x12, .x15] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
       Rep t'.mem S (updL V (oY + 8) (Spec.Rsa.bytesAt t.mem dig H.D)) := by
   have hD := hH.sizes.D0
   have hDN := hH.sizes.DN
   have hN := hH.N_le
   unfold copyDigest
-  refine WP.seq (WP.mono (wp_ldrSp (by decide) (ld_slot L (by decide)) fun u₁ o₁ e₁ =>
-    wp_addImm (by unfold oY; omega_using []) fun u₂ o₂ e₂ => wp_movz fun u₃ o₃ e₃ =>
-    wp_nil (Q := fun u => Only [.x11, .x14, .x12] t u ∧ u.gpr .x11 = dig ∧ u.gpr .x14 = off S (oY + 8) ∧
-      u.gpr .x12 = BitVec.ofNat 64 H.D)
-      ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x11, o₂.get .x11, e₁, L.sp, hdg],
-        by rw [o₃.get .x14, e₂, o₁.get .x20, L.x20], by rw [e₃, setWidth_ofNat16 (by omega_using [hDN, hN])]⟩)
+  refine WP.seq (WP.mono (digArgs_ok L hW hdg)
     fun u ⟨O, h11, h14, h12⟩ => ?_)
   refine WP.mono (copyIn_ok (L.congr O.sp O.wr (O.get .x20)) (O.mem ▸ R) hD (by unfold oY oRsa; omega_using [hDN, hN]) h14 h11 h12
     (by rw [O.rd, O.wr]; exact hr) hd) fun v ⟨k, f, r⟩ => ⟨(O.keep.trans k).mono, O.mem ▸ f, ?_⟩
@@ -128,23 +167,17 @@ theorem copyDigest_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte
 include hH in
 /-- The salt (`sl` bytes at `q`) after `mHash` in `Y`. -/
 theorem copySaltY_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D)
     {q : Addr} {sl : Nat} (hq : t.mem.readW (off F sSalt) 64 = q)
     (hsl : t.mem.readW (off F sSaltLen) 64 = BitVec.ofNat 64 sl) (hsl' : sl ≤ 1024)
     (hr : ∀ j < sl, InRegions (t.rd ++ t.wr) (q + BitVec.ofNat 64 j) 1)
     (hd : Region.Disjoint ⟨q, sl⟩ ⟨S, oRsa⟩) :
-    WP isa (copySaltY H) t fun t' => Keep [.x11, .x14, .x12, .x15] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
+    WP isa copySaltY t fun t' => Keep [.x11, .x14, .x12, .x15] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
       Rep t'.mem S (updL V (oY + 8 + H.D) (Spec.Rsa.bytesAt t.mem q sl)) := by
   have hDN := hH.sizes.DN
   have hN := hH.N_le
   unfold copySaltY
-  refine WP.seq (WP.mono (wp_ldrSp (by decide) (ld_slot L (by decide)) fun u₁ o₁ e₁ =>
-    wp_addImm (by unfold oY; omega_using [hDN, hN]) fun u₂ o₂ e₂ => wp_ldrSp (by decide)
-      (by rw [o₂.sp, o₂.rd, o₂.wr, o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide)) fun u₃ o₃ e₃ =>
-    wp_nil (Q := fun u => Only [.x11, .x14, .x12] t u ∧ u.gpr .x11 = q ∧ u.gpr .x14 = off S (oY + 8 + H.D) ∧
-      u.gpr .x12 = BitVec.ofNat 64 sl)
-      ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x11, o₂.get .x11, e₁, L.sp, hq],
-        by rw [o₃.get .x14, e₂, o₁.get .x20, L.x20],
-        by rw [e₃, o₂.mem, o₁.mem, o₂.sp, o₁.sp, L.sp, hsl]⟩)
+  refine WP.seq (WP.mono (saltYArgs_ok L hW hq hsl)
     fun u ⟨O, h11, h14, h12⟩ => ?_)
   refine WP.ite _ (eval_zero _ _) (fun h => ?_) (fun h => ?_)
   · rw [h12] at h
@@ -168,7 +201,8 @@ theorem copySaltY_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte}
 
 include hH in
 /-- `ℓ = 8 + hLen + sLen` into `x22`, and `nbm` into its slot. -/
-theorem signLen_ok {t : State} {F S : Addr} (L : Lay t F S) {sl : Nat}
+theorem signLen_ok {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {sl : Nat}
     (hsl : t.mem.readW (off F sSaltLen) 64 = BitVec.ofNat 64 sl) (hsl' : sl ≤ 1024) :
     WP isa (.block (signLen H)) t fun t' => Keep [.x9, .x22, .x16] t t' ∧
       t'.gpr .x22 = BitVec.ofNat 64 (8 + H.D + sl) ∧
@@ -183,17 +217,20 @@ theorem signLen_ok {t : State} {F S : Addr} (L : Lay t F S) {sl : Nat}
     · rw [show (128 : Nat) = 2 ^ 7 from rfl, Nat.log2_two_pow]; decide
   unfold signLen Impl.RsaPss.AArch64.lastBlk st
   simp only [List.cons_append, List.nil_append]
-  refine wp_ldrSp (by decide) (ld_slot L (by decide)) fun u₁ o₁ e₁ => wp_addImm (by omega_using [hDN, hN]) fun u₂ o₂ e₂ => ?_
+  refine wp_ldrSp (by decide) (ld_slot L (by decide)) fun u₁ o₁ e₁ => wp_ldrSp (by decide)
+    (by rw [o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide)) fun uh oh eh => wp_add fun u₀ o₀ e₀ =>
+    wp_addImm (by decide) fun u₂ o₂ e₂ => ?_
   refine wp_addImm (by omega_using [hL]) fun u₃ o₃ e₃ => wp_lsr hlg.2 fun u₄ o₄ e₄ => wp_addImm (by decide) fun u₅ o₅ e₅ => ?_
   refine wp_addSp (by decide) fun u₆ o₆ e₆ => ?_
-  have hsp : u₅.sp = F := by rw [o₅.sp, o₄.sp, o₃.sp, o₂.sp, o₁.sp, L.sp]
+  have hsp : u₅.sp = F := by rw [o₅.sp, o₄.sp, o₃.sp, o₂.sp, o₀.sp, oh.sp, o₁.sp, L.sp]
   refine wp_strx (by decide) (by rw [e₆, hsp, BitVec.add_zero])
-    (by rw [o₆.wr, o₅.wr, o₄.wr, o₃.wr, o₂.wr, o₁.wr]; exact L.fst (by decide)) fun u₇ m₇ => wp_nil ?_
+    (by rw [o₆.wr, o₅.wr, o₄.wr, o₃.wr, o₂.wr, o₀.wr, oh.wr, o₁.wr]; exact L.fst (by decide)) fun u₇ m₇ => wp_nil ?_
   have x22 : u₂.gpr .x22 = BitVec.ofNat 64 (8 + H.D + sl) := by
-    rw [e₂, e₁, L.sp, hsl, BitVec.ofNat_add_ofNat, Nat.add_comm sl]
-  refine ⟨(o₁.keep.trans (o₂.keep.trans (o₃.keep.trans (o₄.keep.trans (o₅.keep.trans (o₆.keep.trans
-    m₇.keep)))))).mono, by rw [m₇.gpr, o₆.get .x22, o₅.get .x22, o₄.get .x22, o₃.get .x22, x22], ?_⟩
-  rw [m₇.mem, o₆.mem, o₅.mem, o₄.mem, o₃.mem, o₂.mem, o₁.mem, o₆.get .x9, e₅, e₄, e₃, x22,
+    rw [e₂, e₀, oh.get .x9, e₁, L.sp, hsl, eh, o₁.mem, o₁.sp, L.sp, hW, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat,
+      show sl + H.D + 8 = 8 + H.D + sl by omega_using []]
+  refine ⟨(o₁.keep.trans (oh.keep.trans (o₀.keep.trans (o₂.keep.trans (o₃.keep.trans (o₄.keep.trans (o₅.keep.trans (o₆.keep.trans
+    m₇.keep)))))))).mono, by rw [m₇.gpr, o₆.get .x22, o₅.get .x22, o₄.get .x22, o₃.get .x22, x22], ?_⟩
+  rw [m₇.mem, o₆.mem, o₅.mem, o₄.mem, o₃.mem, o₂.mem, o₀.mem, oh.mem, o₁.mem, o₆.get .x9, e₅, e₄, e₃, x22,
     BitVec.ofNat_add_ofNat, lsr_val (by omega_using [hsl', hDN, hN, hL]), hlg.1, BitVec.ofNat_add_ofNat]
 
 /-- `EM`'s `k` bytes cleared. -/
@@ -288,10 +325,11 @@ theorem putSalt_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (
 include hH in
 /-- `H` (the digest at `oDig`) after `DB`, and `0xbc` at `EM`'s last byte. -/
 theorem putH_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D)
     {e db k : Nat} (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db)
     (h21 : t.gpr .x21 = off S oDig) (h23 : t.gpr .x23 = BitVec.ofNat 64 k) (he : oEm ≤ e)
     (hk : e + db + H.D + 1 = oEm + k) (hk' : k ≤ 1024) :
-    WP isa (putH H) t fun t' => Keep [.x14, .x11, .x12, .x15, .x9, .x10] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
+    WP isa putH t fun t' => Keep [.x14, .x11, .x12, .x15, .x9, .x10] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
       Rep t'.mem S (upd (updL V (e + db) ((List.range H.D).map fun i => V (oDig + i))) (oEm + k - 1) 0xbc) := by
   have hD := hH.sizes.D0
   have hDN := hH.sizes.DN
@@ -303,11 +341,7 @@ theorem putH_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R :
   refine WP.seq (WP.mono (Q := fun (v : State) => Keep [.x14, .x11, .x12, .x15] t v ∧
       Frame [⟨S, oRsa⟩] t.mem v.mem ∧ Rep v.mem S (updL V (e + db) ((List.range H.D).map fun i => V (oDig + i))))
     ?_ fun v ⟨K, Fv, Rv⟩ => ?_)
-  · refine WP.seq (WP.mono (wp_add fun u₁ o₁ e₁ => wp_mov fun u₂ o₂ e₂ => wp_movz fun u₃ o₃ e₃ =>
-      wp_nil (Q := fun (u : State) => Only [.x14, .x11, .x12] t u ∧ u.gpr .x14 = off S (e + db) ∧
-        u.gpr .x11 = off S oDig ∧ u.gpr .x12 = BitVec.ofNat 64 H.D)
-        ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x14, o₂.get .x14, e₁, h24, h25, off_add],
-          by rw [o₃.get .x11, e₂, o₁.get .x21, h21], by rw [e₃, setWidth_ofNat16 (by omega_arith)]⟩)
+  · refine WP.seq (WP.mono (putHArgs_ok L hW h24 h25 h21)
       fun u ⟨O, h14, h11, h12⟩ => ?_)
     exact WP.mono (copyWithin_ok (L.congr O.sp O.wr (O.get .x20)) (O.mem ▸ R) hD (by omega_arith) (by omega_arith)
       (by omega_arith) h14 h11 h12) fun v ⟨k', f, r⟩ => ⟨(O.keep.trans k').mono, O.mem ▸ f, r⟩

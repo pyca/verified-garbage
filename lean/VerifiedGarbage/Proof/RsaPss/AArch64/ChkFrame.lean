@@ -263,6 +263,7 @@ structure AtCT (s u : State) : Prop where
   wi : u.mem.readW (fb s + BitVec.ofNat 64 sIniH) 64 = s.mem.readW (stackArg s 0) 64
   wc : u.mem.readW (fb s + BitVec.ofNat 64 sCmpH) 64 = s.mem.readW (stackArg s 0 + BitVec.ofNat 64 24) 64
   wd : u.mem.readW (fb s + BitVec.ofNat 64 sDigH) 64 = s.mem.readW (stackArg s 0 + BitVec.ofNat 64 32) 64
+  wh : u.mem.readW (fb s + BitVec.ofNat 64 sHl) 64 = s.mem.readW (stackArg s 0 + BitVec.ofNat 64 48) 64
   sy : u.syms = s.syms
 
 /-- What `AtC` says, after writes to slots apart from its own. -/
@@ -363,49 +364,69 @@ theorem tabSlotsT_ok {D : Nat} {tsH tsG : List FnTable} {s u u₁ : State} (hp :
   obtain f₁₀ : Frame [⟨fb s, frameBytes⟩, ⟨s.gpr .x6, oRsa⟩] s.mem u₁₀.mem := by
     rw [m₁₀.mem, o₉.mem, o₈.mem]
     exact f₇.writeW (r := ⟨fb s, frameBytes⟩) (by simp) _ (Offset.contains_base _ (by decide) (by decide))
-  obtain r1 : InRegions (u₁₀.rd ++ u₁₀.wr) (u₁₀.sp + BitVec.ofNat 64 (frameBytes + 8 * 1)) 8 := by
-    rw [m₁₀.sp, sp₉, m₁₀.rd, rd₉, m₁₀.wr, ← stackArgAddr_fb]
+  refine wp_ldrx (by decide) (by rw [m₁₀.gpr, o₉.get .x9, o₈.get .x9, m₇.gpr, o₆.get .x9, o₅.get .x9, m₄.gpr, o₃.get .x9,
+      o₂.get .x9, e₁])
+    (by rw [m₁₀.rd, rd₉, m₁₀.wr, wr₉, ← hu.wr]; exact rT 48 (by decide)) fun v₁ p₁ g₁ => ?_
+  rw [mT f₁₀ 48 (by decide)] at g₁
+  refine wp_addSp (by decide) fun v₂ p₂ g₂ => ?_
+  refine wp_strx (by decide) (by rw [g₂, p₁.sp, m₁₀.sp, sp₉, BitVec.add_zero])
+    (by rw [p₂.wr, p₁.wr, m₁₀.wr, wr₉]; exact in_frame s _ (by decide)) fun v₃ n₃ => ?_
+  obtain f₃ : Frame [⟨fb s, frameBytes⟩, ⟨s.gpr .x6, oRsa⟩] s.mem v₃.mem := by
+    rw [n₃.mem, p₂.mem, p₁.mem]
+    exact f₁₀.writeW (r := ⟨fb s, frameBytes⟩) (by simp) _ (Offset.contains_base _ (by decide) (by decide))
+  obtain spv : v₃.sp = fb s := by rw [n₃.sp, p₂.sp, p₁.sp, m₁₀.sp, sp₉]
+  obtain wrv : v₃.wr = ⟨fb s, frameBytes⟩ :: s.wr := by rw [n₃.wr, p₂.wr, p₁.wr, m₁₀.wr, wr₉]
+  obtain rdv : v₃.rd = u.rd := by rw [n₃.rd, p₂.rd, p₁.rd, m₁₀.rd, rd₉]
+  obtain r1 : InRegions (v₃.rd ++ v₃.wr) (v₃.sp + BitVec.ofNat 64 (frameBytes + 8 * 1)) 8 := by
+    rw [spv, rdv, ← stackArgAddr_fb]
     have := rA 8 (by decide)
     rw [show stackArgAddr s 0 + BitVec.ofNat 64 8 = stackArgAddr s 1 by simp [stackArgAddr]] at this
-    rw [wr₉, ← hu.wr]; exact this
+    rw [wrv, ← hu.wr]; exact this
   refine wp_ldrSp (by decide) r1 fun u₁₁ o₁₁ e₁₁ => ?_
-  rw [m₁₀.sp, sp₉, ← stackArgAddr_fb, mA f₁₀ 1 (by decide)] at e₁₁
+  rw [spv, ← stackArgAddr_fb, mA f₃ 1 (by decide)] at e₁₁
   refine wp_addSp (by decide) fun u₁₂ o₁₂ e₁₂ => ?_
-  refine wp_strx (by decide) (by rw [e₁₂, o₁₁.sp, m₁₀.sp, sp₉, BitVec.add_zero])
-    (by rw [o₁₂.wr, o₁₁.wr, m₁₀.wr, wr₉]; exact in_frame s _ (by decide)) fun u₁₃ m₁₃ => wp_nil fun sy => ?_
-  obtain hm : u₁₃.mem = (((u.mem.writeW (fb s + BitVec.ofNat 64 sIniH) (s.mem.readW (stackArg s 0 + 0#64) 64)).writeW
+  refine wp_strx (by decide) (by rw [e₁₂, o₁₁.sp, spv, BitVec.add_zero])
+    (by rw [o₁₂.wr, o₁₁.wr, wrv]; exact in_frame s _ (by decide)) fun u₁₃ m₁₃ => wp_nil fun sy => ?_
+  obtain hm : u₁₃.mem = ((((u.mem.writeW (fb s + BitVec.ofNat 64 sIniH) (s.mem.readW (stackArg s 0 + 0#64) 64)).writeW
       (fb s + BitVec.ofNat 64 sCmpH) (s.mem.readW (stackArg s 0 + BitVec.ofNat 64 24) 64)).writeW
       (fb s + BitVec.ofNat 64 sDigH) (s.mem.readW (stackArg s 0 + BitVec.ofNat 64 32) 64)).writeW
+      (fb s + BitVec.ofNat 64 sHl) (s.mem.readW (stackArg s 0 + BitVec.ofNat 64 48) 64)).writeW
       (fb s + BitVec.ofNat 64 sMgfT) (stackArg s 1) := by
     obtain v1 : u₃.gpr .x10 = s.mem.readW (stackArg s 0 + 0#64) 64 := by
       rw [o₃.get .x10, e₂, o₁.mem, mT hu.mem 0 (by decide)]
     obtain v2 : u₆.gpr .x10 = s.mem.readW (stackArg s 0 + BitVec.ofNat 64 24) 64 := by rw [o₆.get .x10, e₅]
     obtain v3 : u₉.gpr .x10 = s.mem.readW (stackArg s 0 + BitVec.ofNat 64 32) 64 := by rw [o₉.get .x10, e₈]
-    rw [m₁₃.mem, o₁₂.mem, o₁₁.mem, m₁₀.mem, o₉.mem, o₈.mem, m₇.mem, o₆.mem, o₅.mem, m₄.mem, o₃.mem, o₂.mem,
-      o₁.mem, o₁₂.get .x9, e₁₁, v3, v2, v1]
+    obtain v4 : v₂.gpr .x10 = s.mem.readW (stackArg s 0 + BitVec.ofNat 64 48) 64 := by rw [p₂.get .x10, g₁]
+    rw [m₁₃.mem, o₁₂.mem, o₁₁.mem, n₃.mem, p₂.mem, p₁.mem, m₁₀.mem, o₉.mem, o₈.mem, m₇.mem, o₆.mem, o₅.mem, m₄.mem, o₃.mem, o₂.mem,
+      o₁.mem, o₁₂.get .x9, e₁₁, v4, v3, v2, v1]
   obtain K : Keep [.x9, .x10, .x16] u u₁₃ :=
-    ((((((((((((o₁.keep.trans o₂.keep).trans o₃.keep).trans m₄.keep).trans o₅.keep).trans o₆.keep).trans
-      m₇.keep).trans o₈.keep).trans o₉.keep).trans m₁₀.keep).trans o₁₁.keep).trans o₁₂.keep).trans m₁₃.keep).mono
-  obtain hds : ∀ d ∈ [sIniH, sCmpH, sDigH, sMgfT], 248 ≤ d ∧ d + 8 ≤ frameBytes ∧ (d + 8 ≤ sLo ∨ sLo + 8 ≤ d) ∧
+    (((((((((((((((o₁.keep.trans o₂.keep).trans o₃.keep).trans m₄.keep).trans o₅.keep).trans o₆.keep).trans
+      m₇.keep).trans o₈.keep).trans o₉.keep).trans m₁₀.keep).trans p₁.keep).trans p₂.keep).trans n₃.keep).trans o₁₁.keep).trans o₁₂.keep).trans m₁₃.keep).mono
+  obtain hds : ∀ d ∈ [sIniH, sCmpH, sDigH, sHl, sMgfT], 248 ≤ d ∧ d + 8 ≤ frameBytes ∧ (d + 8 ≤ sLo ∨ sLo + 8 ≤ d) ∧
       (d + 8 ≤ sC ∨ sC + 8 ≤ d) ∧ (d + 8 ≤ 264 ∨ 272 ≤ d) := by decide
-  obtain hf : Frame ([sIniH, sCmpH, sDigH, sMgfT].map fun d => (⟨fb s + BitVec.ofNat 64 d, 8⟩ : Region)) u.mem
+  obtain hf : Frame ([sIniH, sCmpH, sDigH, sHl, sMgfT].map fun d => (⟨fb s + BitVec.ofNat 64 d, 8⟩ : Region)) u.mem
       u₁₃.mem := by
     rw [hm]
-    exact ((((Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ _)).writeW (by simp) _
+    exact (((((Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ _)).writeW (by simp) _
       (Region.contains_self _ _)).writeW (by simp) _ (Region.contains_self _ _)).writeW (by simp) _
-      (Region.contains_self _ _)
+      (Region.contains_self _ _)).writeW (by simp) _ (Region.contains_self _ _)
   obtain sep : ∀ a b : Nat, b + 8 ≤ a ∨ a + 8 ≤ b → a + 8 ≤ 336 → b + 8 ≤ 336 →
       ∀ (m : Mem) (v : BitVec 64), (m.writeW (fb s + BitVec.ofNat 64 a) v).readW (fb s + BitVec.ofNat 64 b) 64 =
         m.readW (fb s + BitVec.ofNat 64 b) 64 := fun a b hab ha hb m v =>
     Mem.readW_writeW_sep (Offset.sep _ hab (by omega_using [hb]) (by omega_using [ha]))
       (by decide)
-  refine ⟨AtC.writes hu rfl K.sp K.rd K.wr (fun r hr => K.get r (by revert r; decide)) K.vcs hds hf, ?_, ?_, ?_, ?_,
+  refine ⟨AtC.writes hu rfl K.sp K.rd K.wr (fun r hr => K.get r (by revert r; decide)) K.vcs hds hf, ?_, ?_, ?_, ?_, ?_,
     sy.trans hsy⟩
   · rw [hm, Mem.readW_writeW_self64]
-  · rw [hm, sep _ _ (by decide) (by decide) (by decide), sep _ _ (by decide) (by decide) (by decide),
+  · rw [hm, sep _ _ (by decide) (by decide) (by decide),
+      sep _ _ (by decide) (by decide) (by decide),
+      sep _ _ (by decide) (by decide) (by decide),
       sep _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64, BitVec.add_zero]
-  · rw [hm, sep _ _ (by decide) (by decide) (by decide), sep _ _ (by decide) (by decide) (by decide),
-      Mem.readW_writeW_self64]
+  · rw [hm, sep _ _ (by decide) (by decide) (by decide),
+      sep _ _ (by decide) (by decide) (by decide),
+      sep _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64]
+  · rw [hm, sep _ _ (by decide) (by decide) (by decide),
+      sep _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64]
   · rw [hm, sep _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64]
 
 /-- `tabSlots`' first load: the table's address into `x9`. -/

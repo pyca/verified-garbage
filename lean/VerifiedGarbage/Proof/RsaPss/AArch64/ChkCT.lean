@@ -236,6 +236,9 @@ theorem ht : HT T.H T.dn T.f (fb a) u.mem u.syms := by
   rw [sy]
   exact h1.stepWP L0 fm
 
+/-- The slot of the digest length. -/
+theorem wh : u.mem.readW (off (fb a) sHl) 64 = BitVec.ofNat 64 D := by rw [h.hD]; exact h.ht.wh
+
 /-- Where MGF1 works, and the table of `MdHash`. -/
 theorem env : Env T.G T.g u (fb a) (scr a) (stackArg a 1) := by
   obtain ⟨s, t₀, e, h0, fm, sy, hrd, hwr⟩ := h.ex
@@ -402,47 +405,38 @@ variable {T : Tabs} {H : Hash} (hH : HashOK H)
 
 include hH in
 theorem copyDigest_vct :
-    RelCT isa (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z 0 a u) (copyDigest H)
+    RelCT isa (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z 0 a u) copyDigest
       (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z (8 + H.D) a u) := by
   have hDN := hH.sizes.DN
   have hN := hH.N_le
   refine two_post (Φ := fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z 0 a u) ?_ fun a u hu => ?_
   rotate_left
   · obtain ⟨h, p, z⟩ := hu
-    exact WP.mono_syms (copyDigest_ok hH h.L (fun _ _ => rfl) (dig := a.gpr .x0)
+    exact WP.mono_syms (copyDigest_ok hH h.L (fun _ _ => rfl) h.wh (dig := a.gpr .x0)
       h.sdig h.dig.1 h.dig.2) fun _ ⟨k, f, R⟩ sy =>
         ⟨h.keep k (nk_of (by decide)) (by decide) f (vslots_S h.L) sy, p.keep h.L rfl f, fun i hi hi' => by
           rw [R _ (by unfold oY oRsa; omega_using [hi'])]; unfold updL
           rw [ite_eq_right (by rw [bytesAt_length]; omega_using [hi])]; exact z i (by omega_using []) hi'⟩
   unfold copyDigest
-  refine RelCT.seq_block_append (M := isa) (l₁ := [ld .x11 sDig]) ?_
-  refine two_step (Ψ := fun a u => VR T H.D (vregs H.D ++ [(.x11, fun a => a.gpr .x0)]) vslots a u)
-    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp]) (by taint_decide))
-    (fun a u hu => ?_)
-    (two_taintE [.x11, .x20] (VR.pins' fun r hr => by simp at hr; rcases hr with rfl | rfl <;> simp)
-      (c' := Code.eraseOff (.seq (.block [.addImm .x .x14 .x20 (oY + 8), movi .x12 zH.D])
-        Impl.RsaPkcs1Sig.AArch64.copyLoop)) rfl (by taint_decide))
-  obtain ⟨h, _⟩ := hu
-  have nk : ∀ q ∈ vregs H.D, q.1 ∉ [Reg.x11] := nk_of (by decide)
-  unfold ld
-  refine WP.of_syms ?_
-  refine wp_ldrSp (by decide) (by rw [h.L.sp]; exact h.L.fld (by decide)) fun u' o e =>
-    wp_nil fun sy => (h.congr o.sp o.rd o.wr (o.get .x20) (fun q hq => ?_)
-      (fun q hq => by rw [o.mem]; exact h.sl q hq) sy (by rw [o.mem]; exact Frame.refl _ _))
-  rcases List.mem_append.mp hq with hq | hq
-  · rw [o.get q.1 (nk q hq)]; exact h.r q hq
-  · rw [List.mem_singleton.mp hq, e, h.L.sp]; exact h.sdig
+  refine two_step (Ψ := fun a => Rg (fb a) [(.x11, a.gpr .x0), (.x14, off (scr a) (oY + 8)), (.x12, BitVec.ofNat 64 H.D)])
+    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp]) (by taint_decide)) (fun a u h => ?_)
+    (two_taint [.x11, .x14, .x12] (pins_rg fun _ => rfl) (by taint_decide))
+  exact WP.mono (digArgs_ok h.1.L h.1.wh h.1.sdig) fun u' ⟨O, h1, h2, h3⟩ =>
+    ⟨by rw [O.sp, h.1.L.sp], by simp [h1, h2, h3]⟩
 
 include hH in
 theorem copyDb_vct :
-    RelCT isa (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z (8 + H.D) a u) (copyDb H)
+    RelCT isa (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z (8 + H.D) a u) copyDb
       (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z (8 + H.D + dbA H.D a) a u) :=
-  two_post (two_taintE [.x20, .x24, .x25] (VR.pins fun r hr => by
-      simp at hr; rcases hr with rfl | rfl | rfl <;> simp [vregs])
-    (c' := Code.eraseOff (copyDb zH)) rfl (by taint_decide))
+  two_post (two_step (Ψ := fun a => Rg (fb a) [(.x11, off (scr a) (oEm + loA a)), (.x14, off (scr a) (oY + 8 + H.D)),
+      (.x12, BitVec.ofNat 64 (dbA H.D a))])
+    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp]) (by taint_decide))
+    (fun a u h => WP.mono (copyDbArgs_ok h.1.L h.1.wh h.1.x24 h.1.x25) fun u' ⟨O, h1, h2, h3⟩ =>
+      ⟨by rw [O.sp, h.1.L.sp], by simp [h1, h2, h3]⟩)
+    (two_taint [.x11, .x14, .x12] (pins_rg fun _ => rfl) (by taint_decide)))
     fun a u ⟨h, p, z⟩ => by
       have := h.ok.db; have := h.ok.lo
-      exact WP.mono_syms (copyDb_ok hH h.L (fun _ _ => rfl) (e := oEm + loA a) (db := dbA H.D a) (by omega_arith)
+      exact WP.mono_syms (copyDb_ok hH h.L (fun _ _ => rfl) h.wh (e := oEm + loA a) (db := dbA H.D a) (by omega_arith)
         (by unfold oEm oY; omega_arith) h.x24 h.x25) fun _ ⟨k, f, R⟩ sy =>
           ⟨h.keep k (nk_of (by decide)) (by decide) f (vslots_S h.L) sy, p.keep h.L rfl f, fun i hi hi' => by
             have hDN := hH.sizes.DN; have hN := hH.N_le
@@ -454,14 +448,17 @@ def LX (D : Nat) (a u : State) : Prop := ∃ ℓ, u.gpr .x22 = BitVec.ofNat 64 �
 
 include hH in
 theorem shift_vct :
-    RelCT isa (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z (8 + H.D + dbA H.D a) a u) (shift H)
+    RelCT isa (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ PS H.D a u ∧ Z (8 + H.D + dbA H.D a) a u) shift
       (Two fun a u => VR T H.D (vregs H.D) vslots a u ∧ LX H.D a u) :=
-  two_post (two_taintE [.x20, .x25] (VR.pins fun r hr => by
-      simp at hr; rcases hr with rfl | rfl <;> simp [vregs])
-    (c' := Code.eraseOff (shift zH)) rfl (by taint_decide))
+  two_post (two_step (Ψ := fun a => Rg (fb a) [(.x28, 1#64), (.x22, BitVec.ofNat 64 10),
+      (.x13, off (scr a) (oY + 8 + H.D)), (.x25, BitVec.ofNat 64 (dbA H.D a))])
+    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp]) (by taint_decide))
+    (fun a u ⟨h, ⟨pos, _, hP⟩, _⟩ => WP.mono (shiftArgs_ok h.L h.wh hP) fun u' ⟨O, _, h1, h2, h3⟩ =>
+      ⟨by rw [O.sp, h.L.sp], by simp [h1, h2, h3, O.get .x25, h.x25]⟩)
+    (two_taint [.x28, .x22, .x13, .x25] (pins_rg fun _ => rfl) (by taint_decide)))
     fun a u ⟨h, ⟨pos, hpos, hP⟩, z⟩ => by
       have := h.ok.db; have hDN := hH.sizes.DN; have hN := hH.N_le
-      refine WP.mono_syms (shift_ok H (by omega_using [hDN, hN]) h.L (fun _ _ => rfl)
+      refine WP.mono_syms (shift_ok H (by omega_using [hDN, hN]) h.L (fun _ _ => rfl) h.wh
         (W := fun m => u.mem (off (scr a) (oY + 8 + H.D + m))) hpos (by omega_using [this]) (by unfold oY oRsa; omega_using [this])
         (fun m hm => ?_) h.x25 hP) fun _ ⟨k, f, _, x22⟩ sy =>
           ⟨h.keep k (nk_of (by decide)) (by decide) f (vslots_S h.L) sy, _, x22, by omega_using [hpos]⟩
@@ -481,7 +478,7 @@ theorem verifyNb_vct :
     (c' := Code.eraseOff (.block (verifyNb zH))) rfl (by taint_decide))
     fun a u ⟨h, ℓ, x22, hℓ⟩ => by
       have := h.ok.db
-      refine WP.mono_syms (verifyNb_ok hH h.L (db := dbA H.D a) (by omega_using [this]) h.x25) fun u' ⟨k, m⟩ sy =>
+      refine WP.mono_syms (verifyNb_ok hH h.L h.wh (db := dbA H.D a) (by omega_using [this]) h.x25) fun u' ⟨k, m⟩ sy =>
         ⟨h.congr k.sp k.rd k.wr (k.get .x20) (fun q hq => ?_) (fun q hq => ?_) sy
           (by rw [m]; exact (frame_slot _ _ sNb _).mono (by simp [mgfWr])), ℓ, by rw [k.get .x22]; exact x22, hℓ⟩
       · rw [k.get q.1 (nk_of (by decide) q hq)]; exact h.r q hq
@@ -491,20 +488,23 @@ theorem verifyNb_vct :
 
 include hH in
 theorem cmpH_vct :
-    RelCT isa (Two (VR T H.D (vregs H.D) vslots)) (cmpH H) (Two fun a t => t.sp = fb a) :=
-  two_post (two_taintE [.x21, .x24, .x25] (VR.pins' fun r hr => by
-      simp at hr; rcases hr with rfl | rfl | rfl <;> simp [vregs])
-    (c' := Code.eraseOff (cmpH zH)) rfl (by taint_decide))
+    RelCT isa (Two (VR T H.D (vregs H.D) vslots)) cmpH (Two fun a t => t.sp = fb a) :=
+  two_post (two_step (Ψ := fun a => Rg (fb a) [(.x11, off (scr a) oDig), (.x10, off (scr a) (oEm + loA a + dbA H.D a)),
+      (.x12, BitVec.ofNat 64 H.D)])
+    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.L.sp, h₂.L.sp]) (by taint_decide))
+    (fun a u h => WP.mono (cmpArgs_ok h.L h.wh h.x21 h.x24 h.x25) fun u' ⟨O, h1, h2, h3⟩ =>
+      ⟨by rw [O.sp, h.L.sp], by simp [h1, h2, h3]⟩)
+    (two_taint [.x11, .x10, .x12] (pins_rg fun _ => rfl) (by taint_decide)))
     fun a u h => by
       have := h.ok.db; have := h.ok.lo; have hDN := hH.sizes.DN; have hN := hH.N_le
-      exact WP.mono (cmpH_ok hH h.L (fun _ _ => rfl) (e := oEm + loA a) (db := dbA H.D a) (acc := u.gpr .x26)
+      exact WP.mono (cmpH_ok hH h.L (fun _ _ => rfl) h.wh (e := oEm + loA a) (db := dbA H.D a) (acc := u.gpr .x26)
         (by unfold oEm oY; omega_arith) h.x21 h.x24 h.x25 rfl) fun _ ⟨O, _⟩ => by rw [O.sp, h.L.sp]
 
 end
 
 theorem mgfXor_vct {T : Tabs} {Gs : Spec.Mgf1.Hash} (hGm : VG.Proof.Pbkdf2.Md.AArch64.Calls.StreamOK T.G)
     (hGh : ∀ x, Gs.hash x = hGm.SH.H.hash x) (hGl : Gs.len = T.G.D) (hGv : Proof.Mgf1.Valid Gs) :
-    RelCT isa (Two (VR T T.H.D (vregs T.H.D) vslots)) (mgfXor T.H T.g) (Two (VR T T.H.D (vregs T.H.D) vslots)) := by
+    RelCT isa (Two (VR T T.H.D (vregs T.H.D) vslots)) (mgfXor T.g) (Two (VR T T.H.D (vregs T.H.D) vslots)) := by
   have c1 : oEm = 2560 := rfl
   have c2 : oY = 3584 := rfl
   have hd : ∀ a : State, VOk T.H.D a → DbAt T.H.D (oEm + loA a) (dbA T.H.D a) := fun a ok => by
@@ -512,9 +512,9 @@ theorem mgfXor_vct {T : Tabs} {Gs : Spec.Mgf1.Hash} (hGm : VG.Proof.Pbkdf2.Md.AA
     exact ⟨by omega_using [], by omega_using [this], by omega_using [c1, c2, this]⟩
   refine two_post (two_map (fun a => (⟨fb a, scr a, oEm + loA a, dbA T.H.D a, stackArg a 1, a.syms T.G.initN,
       a.syms T.G.updN, a.syms T.G.finN⟩ : MA))
-    (fun a u h => ⟨h.L, hd a h.ok, h.x24, h.x25, h.env, h.names _ (by simp [Tabs.names]),
+    (fun a u h => ⟨h.L, hd a h.ok, h.x24, h.x25, h.env, h.wh, h.names _ (by simp [Tabs.names]),
       h.names _ (by simp [Tabs.names]), h.names _ (by simp [Tabs.names])⟩) (mgfXor_ct hGm (H := T.H)))
-    fun a u h => WP.mono (mgfXor_ok hGm hGh hGl hGv h.L (fun _ _ => rfl) (hd a h.ok) h.x24 h.x25 h.env)
+    fun a u h => WP.mono (mgfXor_ok (H := T.H) hGm hGh hGl hGv h.L (fun _ _ => rfl) (hd a h.ok) h.x24 h.x25 h.env h.wh)
       fun u' ⟨sp, rd, wr, cs, _, fr, sy, _⟩ => h.congr sp rd wr (cs .x20 (by decide) (by decide)) (fun q hq => ?_)
         (fun q hq => ?_) sy (fr.mono (by simp))
   · rw [cs q.1 ((by decide : ∀ r ∈ [Reg.x19, .x21, .x23, .x24, .x25], r ∈ preserved) _ (vregs_fst hq))
@@ -610,30 +610,19 @@ theorem clear_ct {T : Tabs} {D : Nat} : RelCT isa (Two (FV T D)) clearY (Two (FV
 
 variable {T : Tabs} (hH : HashOK T.H)
 include hH in
-theorem digest_ct : RelCT isa (Two (FV T T.H.D)) (copyDigest T.H) (Two (FV T T.H.D)) := by
+theorem digest_ct : RelCT isa (Two (FV T T.H.D)) copyDigest (Two (FV T T.H.D)) := by
   refine two_post (Φ := FV T T.H.D) ?_ fun a u ⟨h, hs⟩ => WP.mono_syms
-    (copyDigest_ok hH h.L (fun _ _ => rfl) h.sdig h.dig.1 h.dig.2) fun _ ⟨k, f, _⟩ sy =>
+    (copyDigest_ok hH h.L (fun _ _ => rfl) h.wh h.sdig h.dig.1 h.dig.2) fun _ ⟨k, f, _⟩ sy =>
       ⟨h.keep k (nk_of (by decide)) (by decide) f (vslots_S h.L) sy, hs⟩
   unfold copyDigest
-  refine RelCT.seq_block_append (M := isa) (l₁ := [ld .x11 sDig]) ?_
-  refine two_step (Ψ := fun a u => VR T T.H.D (vregs T.H.D ++ [(.x11, fun a => a.gpr .x0)]) vslots a u)
-    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp]) (by taint_decide))
-    (fun a u hu => ?_)
-    (two_taintE [.x11, .x20] (VR.pins' fun r hr => by simp at hr; rcases hr with rfl | rfl <;> simp)
-      (c' := Code.eraseOff (.seq (.block [.addImm .x .x14 .x20 (oY + 8), movi .x12 zH.D])
-        Impl.RsaPkcs1Sig.AArch64.copyLoop)) rfl (by taint_decide))
-  obtain ⟨h, _⟩ := hu
-  unfold ld
-  refine WP.of_syms ?_
-  refine wp_ldrSp (by decide) (ld_slot h.L (by decide)) fun u' o e =>
-    wp_nil fun sy => (h.congr o.sp o.rd o.wr (o.get .x20) (fun q hq => ?_)
-      (fun q hq => by rw [o.mem]; exact h.sl q hq) sy (by rw [o.mem]; exact Frame.refl _ _))
-  rcases List.mem_append.mp hq with hq | hq
-  · rw [o.get q.1 (nk_of (by decide) q hq)]; exact h.r q hq
-  · rw [List.mem_singleton.mp hq, e, h.L.sp]; exact h.sdig
+  refine two_step (Ψ := fun a => Rg (fb a) [(.x11, a.gpr .x0), (.x14, off (scr a) (oY + 8)), (.x12, BitVec.ofNat 64 T.H.D)])
+    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp]) (by taint_decide)) (fun a u h => ?_)
+    (two_taint [.x11, .x14, .x12] (pins_rg fun _ => rfl) (by taint_decide))
+  exact WP.mono (digArgs_ok h.1.L h.1.wh h.1.sdig) fun u' ⟨O, h1, h2, h3⟩ =>
+    ⟨by rw [O.sp, h.1.L.sp], by simp [h1, h2, h3]⟩
 
 include hH in
-theorem copy_ct : RelCT isa (Two (FV T T.H.D)) (Impl.RsaPss.AArch64.FixedSalt.copySalt T.H)
+theorem copy_ct : RelCT isa (Two (FV T T.H.D)) Impl.RsaPss.AArch64.FixedSalt.copySalt
     (Two (FV T T.H.D)) := by
   refine two_post (Φ := FV T T.H.D) ?_ fun a u ⟨h, hs⟩ => ?_
   rotate_left
@@ -641,31 +630,15 @@ theorem copy_ct : RelCT isa (Two (FV T T.H.D)) (Impl.RsaPss.AArch64.FixedSalt.co
     refine WP.mono_syms (VG.Proof.RsaPss.AArch64.FixedSalt.copySalt_ok hH h.L (fun _ _ => rfl)
       (e := oEm + loA a) (db := dbA T.H.D a) (sl := salt a) (by omega_arith) (by unfold oEm oY; omega_arith)
       (by omega_arith) (by omega_arith) h.x24 h.x25
-      (by rw [h.ssl, BitVec.ofNat_toNat, BitVec.setWidth_eq])) fun _ ⟨k, f, _⟩ sy =>
+      (by rw [h.ssl, BitVec.ofNat_toNat, BitVec.setWidth_eq]) h.wh) fun _ ⟨k, f, _⟩ sy =>
         ⟨h.keep k (nk_of (by decide)) (by decide) f (vslots_S h.L) sy, hs⟩
   unfold Impl.RsaPss.AArch64.FixedSalt.copySalt
-  refine two_step (Ψ := fun a t => t.sp = fb a ∧
-      t.gpr .x11 = off (scr a) (oEm + loA a) + BitVec.ofNat 64 (dbA T.H.D a) - a.gpr .x4 ∧
-      t.gpr .x12 = a.gpr .x4 ∧ t.gpr .x14 = off (scr a) (oY + 8 + T.H.D))
-    (two_taintE [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp])
-      (c' := Code.eraseOff (.block [.add .x .x11 .x24 .x25, ld .x12 sSaltLen,
-        .sub .x .x11 .x11 .x12, .addImm .x .x14 .x20 (oY + 8 + zH.D)])) rfl (by taint_decide))
-    (fun a u ⟨h, _⟩ => ?_) ?_
-  · refine wp_add fun u₁ o₁ e₁ => wp_ldrSp (by decide)
-      (by rw [o₁.sp, o₁.rd, o₁.wr]; exact ld_slot h.L (by decide)) fun u₂ o₂ e₂ =>
-      wp_sub fun u₃ o₃ e₃ => wp_addImm (by have := hH.sizes.DN; have := hH.N_le; unfold oY; omega_arith)
-        fun u₄ o₄ e₄ => wp_nil ?_
-    refine ⟨by rw [o₄.sp, o₃.sp, o₂.sp, o₁.sp, h.L.sp], ?_, ?_, ?_⟩
-    · rw [o₄.get .x11, e₃, o₂.get .x11, e₁, h.x24, h.x25, e₂, o₁.sp, h.L.sp, o₁.mem, h.ssl]
-    · rw [o₄.get .x12, o₃.get .x12, e₂, o₁.sp, h.L.sp, o₁.mem, h.ssl]
-    · rw [e₄, o₃.get .x20, o₂.get .x20, o₁.get .x20, h.L.x20]
-  · exact two_taint [.x11, .x12, .x14] (fun a s₁ s₂ h₁ h₂ =>
-      ⟨by rw [h₁.1, h₂.1], fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl
-        · rw [h₁.2.1, h₂.2.1]
-        · rw [h₁.2.2.1, h₂.2.2.1]
-        · rw [h₁.2.2.2, h₂.2.2.2]⟩) (by taint_decide)
+  refine two_step (Ψ := fun a => Rg (fb a) [(.x11, off (scr a) (oEm + loA a + dbA T.H.D a) - a.gpr .x4),
+      (.x14, off (scr a) (oY + 8 + T.H.D)), (.x12, a.gpr .x4)])
+    (two_taint [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp]) (by taint_decide))
+    (fun a u ⟨h, _⟩ => WP.mono (VG.Proof.RsaPss.AArch64.FixedSalt.saltArgs_ok h.L h.x24 h.x25 h.ssl h.wh)
+      fun u' ⟨O, h1, h2, h3⟩ => ⟨by rw [O.sp, h.L.sp], by simp [h1, h2, h3]⟩) ?_
+  exact two_taint [.x11, .x14, .x12] (pins_rg fun _ => rfl) (by taint_decide)
 
 def regs (D : Nat) : List (Reg × (State → BitVec 64)) :=
   vregs D ++ [(.x22, fun a => BitVec.ofNat 64 (8 + D + salt a))]
@@ -678,7 +651,7 @@ theorem len_ct : RelCT isa (Two (FV T T.H.D)) (.block (signLen T.H))
   refine two_post (two_taintE [] (pins_nil fun a s₁ s₂ h₁ h₂ => by rw [h₁.1.L.sp, h₂.1.L.sp])
     (c' := Code.eraseOff (.block (signLen zH))) rfl (by taint_decide)) fun a u ⟨h, hs⟩ => ?_
   have := h.ok.db
-  refine WP.mono_syms (signLen_ok hH h.L (sl := salt a)
+  refine WP.mono_syms (signLen_ok hH h.L h.wh (sl := salt a)
     (by rw [h.ssl, BitVec.ofNat_toNat, BitVec.setWidth_eq]) (by omega_arith)) fun u' ⟨k, x22, m⟩ sy =>
       ⟨h.congr k.sp k.rd k.wr (k.get .x20) (fun q hq => ?_) (fun q hq => ?_) sy
         (by rw [m]; exact (frame_slot _ _ sNb _).mono (by simp [mgfWr])), hs⟩
@@ -794,7 +767,7 @@ theorem check_ct {Gs : Spec.Mgf1.Hash} (hGm : VG.Proof.Pbkdf2.Md.AArch64.Calls.S
     (hGh : ∀ x, Gs.hash x = hGm.SH.H.hash x) (hGl : Gs.len = T.G.D) (hGv : Proof.Mgf1.Valid Gs)
     (hc : PssChecks T.H.P T.H.D) (hdo : DigOK T.H.P) :
     RelCT isa (Two (VR T T.H.D (vregs T.H.D) vslots))
-      (seqs [.block acc0, mgfXor T.H T.g, .block clearTop, posScan, posCheck,
+      (seqs [.block acc0, mgfXor T.g, .block clearTop, posScan, posCheck,
         Impl.RsaPss.AArch64.FixedSalt.select T.f T.H])
       (Two fun a t => t.sp = fb a) := by
   unfold seqs seqs seqs seqs seqs
@@ -872,7 +845,8 @@ theorem AtCT.of {D : Nat} {tsH tsG : List FnTable} {s u u' : State} (hp : PreC D
   exact ⟨h', by rw [slot_keep (d := sMgfT) hf (L.slotSd (by decide))]; exact h.wm,
     by rw [slot_keep (d := sIniH) hf (L.slotSd (by decide))]; exact h.wi,
     by rw [slot_keep (d := sCmpH) hf (L.slotSd (by decide))]; exact h.wc,
-    by rw [slot_keep (d := sDigH) hf (L.slotSd (by decide))]; exact h.wd, hsy.trans h.sy⟩
+    by rw [slot_keep (d := sDigH) hf (L.slotSd (by decide))]; exact h.wd,
+    by rw [slot_keep (d := sHl) hf (L.slotSd (by decide))]; exact h.wh, hsy.trans h.sy⟩
 
 section
 variable {H : Hash} (hH : HashOK H) {Gm : Impl.Pbkdf2.Md.AArch64.Stream}
@@ -889,7 +863,7 @@ theorem body_ok {tsH tsG : List FnTable} {s u : State} (hp : PreC H.D tsH tsG s)
     (hem : ∀ i < (s.gpr .x2).toNat, u.mem (off (s.gpr .x6) (oEm + i)) = (emB s).getD i 0)
     (h9 : u.gpr .x9 = BitVec.ofNat 64 (s.gpr .x2).toNat)
     (h10 : (u.gpr .x10 != 0) = decide ((s.gpr .x2).toNat < H.D + 2)) :
-    WP isa (.ite (.nonzero .x .x10) ret0 (seqs [expLen, .block (saltFits H),
+    WP isa (.ite (.nonzero .x .x10) ret0 (seqs [expLen, .block (saltFits),
       .ite (.nonzero .x .x10) ret0 (chkMain f H g)])) u fun t =>
         MidC s t ∧ (t.gpr .x0).setWidth 32 = if chkOut H.D Hs Gs s then 1 else 0 := by
   have hk1 := hp.k1; have hk2 := hp.k2
@@ -907,7 +881,8 @@ theorem body_ok {tsH tsG : List FnTable} {s u : State} (hp : PreC H.D tsH tsG s)
   have L := lay_of hp hu.e.sp hu.e.x20 hu.e.wr
   unfold seqs seqs
   refine WP.seq (WP.mono_syms (expLen_ok L hu.e.fr.any hu.e.fr.sl) fun u₁ ⟨O₁, x12₁⟩ sy₁ => ?_)
-  refine WP.seq (WP.mono_syms (saltFitsR_ok H hD (a := (s.gpr .x2).toNat) (by omega_using [hb]) (by omega_using [hk2])
+  refine WP.seq (WP.mono_syms (saltFitsR_ok H (F := fb s) (by rw [O₁.sp]; exact hu.e.sp) (by rw [O₁.rd, O₁.wr]; exact L.fld (by decide))
+    (by rw [O₁.mem]; exact (ht_of ht hu).wh) (a := (s.gpr .x2).toNat) (by omega_using [hb]) (by omega_using [hk2])
     (by rw [O₁.get .x9, h9]) x12₁) fun u₂ ⟨O₂, x9₂, x10₂⟩ sy₂ => ?_)
   have hu₂ := (hu.only O₁ sy₁).only O₂ sy₂
   have hsv : (if anyC s = 0 then s.gpr .x4 else 0).toNat =
@@ -947,7 +922,8 @@ theorem code_ok {tsH tsG : List FnTable} {s : State} (hp : PreC H.D tsH tsG s)
   refine WP.mono (tabSlots_ok hp hu (by rw [sy]; simp [allocated])) fun u₀ hu₀ => ?_
   refine WP.seq (WP.mono_syms (copyIn_okC hp hu₀.e) fun u₁ ⟨hu₁, hem, hf₁⟩ sy₁ => ?_)
   have hu₁' : AtCT s u₁ := hu₀.of hp hu₁ hf₁ sy₁
-  refine WP.seq (WP.mono_syms (fitH_ok H hD (k := (s.gpr .x2).toNat)
+  refine WP.seq (WP.mono_syms (fitH_ok H hD (F := fb s) hu₁.sp
+    ((lay_of hp hu₁.sp hu₁.x20 hu₁.wr).fld (by decide)) (ht_of ht hu₁').wh (k := (s.gpr .x2).toNat)
     (by rw [hu₁.x23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) (by omega_using [hk2])) fun u₂ ⟨O₂, x9₂, x10₂⟩ sy₂ => ?_)
   refine WP.seq (WP.mono (body_ok hH hGm hHs hHl hHv hGh hGl hGv hdo hp ht (hu₁'.only O₂ sy₂)
     (fun i hi => by rw [O₂.mem]; exact hem i hi) x9₂ x10₂) fun t ⟨m, r⟩ => ?_)
@@ -1053,7 +1029,7 @@ include hH hGh hGl hGv hc hdo in
 theorem main_ct :
     RelCT isa (Two fun a w => (∃ s, E T a s ∧ AtS T.H.D s w) ∧ isa.eval (.nonzero .x .x10) w = some false)
       (chkMain T.f T.H T.g) (Two fun a t => t.sp = fb a) := by
-  show RelCT isa _ (.seq (.block dbRegs) (seqs [.block acc0, mgfXor T.H T.g, .block clearTop, posScan, posCheck,
+  show RelCT isa _ (.seq (.block dbRegs) (seqs [.block acc0, mgfXor T.g, .block clearTop, posScan, posCheck,
     FixedSalt.select T.f T.H])) _
   refine RelCT.seq (two_post (Ψ := VR T T.H.D (vregs T.H.D) vslots)
     (two_taint [] (fun a w₁ w₂ ⟨⟨s₁, h₁, j₁⟩, _⟩ ⟨⟨s₂, h₂, j₂⟩, _⟩ =>
@@ -1122,12 +1098,13 @@ theorem code_ct : RelCT isa (Two (E T)) (checkEncoding T.f T.H T.g) fun _ _ => T
   refine RelCT.seq (two_post (Ψ := fun a u => ∃ s, E T a s ∧ AtCT s u ∧
       (∀ i < (s.gpr .x2).toNat, u.mem (off (s.gpr .x6) (oEm + i)) = (emB s).getD i 0) ∧
       u.gpr .x9 = BitVec.ofNat 64 (s.gpr .x2).toNat ∧ (u.gpr .x10 != 0) = decide ((s.gpr .x2).toNat < T.H.D + 2))
-    (two_taintE [] (fun _ _ _ ⟨s₁, h₁, j₁, _⟩ ⟨s₂, h₂, j₂, _⟩ => ⟨by rw [j₁.e.sp, j₂.e.sp, h₁.fb, h₂.fb],
+    (two_taint [] (fun _ _ _ ⟨s₁, h₁, j₁, _⟩ ⟨s₂, h₂, j₂, _⟩ => ⟨by rw [j₁.e.sp, j₂.e.sp, h₁.fb, h₂.fb],
         fun _ h => absurd h List.not_mem_nil⟩)
-      (c' := Code.eraseOff (.block (fitH zH))) rfl (by taint_decide))
+      (by taint_decide))
     fun a u ⟨s, h, hu, hem⟩ => ?_) ?_
   · have hk2 := h.1.k2
-    exact WP.mono_syms (fitH_ok T.H hD (k := (s.gpr .x2).toNat)
+    exact WP.mono_syms (fitH_ok T.H hD (F := fb s) hu.e.sp
+      ((lay_of h.1 hu.e.sp hu.e.x20 hu.e.wr).fld (by decide)) (ht_of h.2.2.1 hu).wh (k := (s.gpr .x2).toNat)
       (by rw [hu.e.x23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) (by omega_using [hk2])) fun t ⟨O, x9, x10⟩ sy =>
       ⟨s, h, hu.only O sy, fun i hi => by rw [O.mem]; exact hem i hi, x9, x10⟩
   refine RelCT.seq ?_ (two_taint (Φ := fun a t => t.sp = fb a) [] (fun a t₁ t₂ h₁ h₂ =>
@@ -1136,15 +1113,17 @@ theorem code_ct : RelCT isa (Two (E T)) (checkEncoding T.f T.H T.g) fun _ _ => T
       rw [eval_nonzero, eval_nonzero, x₁, x₂, h₁.gpr (r := .x2) (by decide), h₂.gpr (r := .x2) (by decide)])
     (ret0_ct fun a u ⟨⟨s, h, j, _⟩, _⟩ => by rw [j.e.sp, h.fb]) ?_
   refine RelCT.assoc (RelCT.seq (two_post (Ψ := fun a w => ∃ s, E T a s ∧ AtS T.H.D s w)
-    (RelCT.seq (expLen_ct fun a u ⟨⟨s, h, j, _⟩, _⟩ => ⟨s, h, j.e⟩) (two_taintE [] (fun a t₁ t₂ h₁ h₂ =>
+    (RelCT.seq (expLen_ct fun a u ⟨⟨s, h, j, _⟩, _⟩ => ⟨s, h, j.e⟩) (two_taint [] (fun a t₁ t₂ h₁ h₂ =>
       ⟨by rw [h₁, h₂], fun _ h => absurd h List.not_mem_nil⟩)
-      (c' := Code.eraseOff (.block (saltFits zH))) rfl (by taint_decide)))
+      (by taint_decide)))
     fun a u ⟨⟨s, h, j, hem, x9, x10⟩, hb⟩ => ?_) ?_)
   · rw [eval_nonzero, x10, Option.some.injEq, decide_eq_false_iff_not] at hb
     have hk2 := h.1.k2
     refine WP.seq (WP.mono_syms (expLen_ok (lay_of h.1 j.e.sp j.e.x20 j.e.wr) j.e.fr.any j.e.fr.sl)
       fun u₁ ⟨O₁, x12₁⟩ sy₁ => ?_)
-    exact WP.mono_syms (saltFitsR_ok T.H hD (a := (s.gpr .x2).toNat) (by omega_using [hb]) (by omega_using [hk2])
+    exact WP.mono_syms (saltFitsR_ok T.H (F := fb s) (by rw [O₁.sp]; exact j.e.sp)
+      (by rw [O₁.rd, O₁.wr]; exact (lay_of h.1 j.e.sp j.e.x20 j.e.wr).fld (by decide))
+      (by rw [O₁.mem]; exact (ht_of h.2.2.1 j).wh) (a := (s.gpr .x2).toNat) (by omega_using [hb]) (by omega_using [hk2])
       (by rw [O₁.get .x9, x9]) x12₁)
       fun w ⟨O₂, x9₂, x10₂⟩ sy₂ => ⟨s, h, (j.only O₁ sy₁).only O₂ sy₂,
         fun i hi => by rw [O₂.mem, O₁.mem]; exact hem i hi, x9₂, x10₂, hb⟩

@@ -42,30 +42,43 @@ open VG.Proof.Pbkdf2.Md.AArch64 (HashOK)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_add wp_sub wp_addImm wp_nil eval_zero)
 open VG.Proof.RsaPkcs1Sig.AArch64 (wp_ldrSp)
 
+/-- `copySalt`'s arguments. -/
+theorem saltArgs_ok {H : Hash} {t : State} {F S : Addr} (L : Lay t F S) {e db : Nat} {x : Addr}
+    (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db)
+    (hs : t.mem.readW (off F sSaltLen) 64 = x)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) :
+    WP isa (.block [ld .x12 sHl, .addImm .x .x14 .x20 (oY + 8), .add .x .x14 .x14 .x12, .add .x .x11 .x24 .x25,
+      ld .x12 sSaltLen, .sub .x .x11 .x11 .x12]) t fun u => Only [.x11, .x12, .x14] t u ∧
+      u.gpr .x11 = off S (e + db) - x ∧
+      u.gpr .x14 = off S (oY + 8 + H.D) ∧ u.gpr .x12 = x := by
+  refine wp_ldrSp (by decide) (ld_slot L (by decide)) fun uh oh eh => wp_addImm (by decide) fun u₀ o₀ e₀ =>
+    wp_add fun u₄ o₄ e₄ => wp_add fun u₁ o₁ e₁ => wp_ldrSp (by decide)
+    (by rw [o₁.sp, o₁.rd, o₁.wr, o₄.sp, o₄.rd, o₄.wr, o₀.sp, o₀.rd, o₀.wr, oh.sp, oh.rd, oh.wr]
+        exact ld_slot L (by decide)) fun u₂ o₂ e₂ =>
+    wp_sub fun u₃ o₃ e₃ => wp_nil ?_
+  have h2 : u₂.gpr .x12 = x := by
+    rw [e₂, o₁.sp, o₄.sp, o₀.sp, oh.sp, L.sp, o₁.mem, o₄.mem, o₀.mem, oh.mem, hs]
+  refine ⟨(oh.trans (o₀.trans (o₄.trans (o₁.trans (o₂.trans o₃))))).mono, ?_, ?_, ?_⟩
+  · rw [e₃, o₂.get .x11, e₁, o₄.get .x24, o₀.get .x24, oh.get .x24, o₄.get .x25, o₀.get .x25, oh.get .x25, h24, h25,
+      off_add, h2]
+  · rw [o₃.get .x14, o₂.get .x14, o₁.get .x14, e₄, e₀, oh.get .x20, L.x20, o₀.get .x12, eh, L.sp, hW, off_add]
+  · rw [o₃.get .x12, h2]
+
 theorem copySalt_ok {H : Hash} (hH : HashOK H) {t : State} {F S : Addr}
     (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V) {e db sl : Nat}
     (he : oEm ≤ e) (hfit : e + db ≤ oY) (hsl : sl ≤ db) (hdb : db < 1024)
     (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db)
-    (hs : t.mem.readW (off F sSaltLen) 64 = BitVec.ofNat 64 sl) :
-    WP isa (copySalt H) t fun t' => Keep [.x11, .x12, .x14, .x15] t t' ∧
+    (hs : t.mem.readW (off F sSaltLen) 64 = BitVec.ofNat 64 sl)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) :
+    WP isa copySalt t fun t' => Keep [.x11, .x12, .x14, .x15] t t' ∧
       Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
       Rep t'.mem S (updL V (oY + 8 + H.D)
         ((List.range sl).map fun i => V (e + db - sl + i))) := by
   have hDN := hH.sizes.DN
   have hN := hH.N_le
   unfold copySalt
-  refine WP.seq (WP.mono (Q := fun (u : State) => Only [.x11, .x12, .x14] t u ∧
-      u.gpr .x11 = off S (e + db - sl) ∧
-      u.gpr .x14 = off S (oY + 8 + H.D) ∧ u.gpr .x12 = BitVec.ofNat 64 sl) ?_
-    fun u ⟨O, h11, h14, h12⟩ => ?_)
-  · refine wp_add fun u₁ o₁ e₁ => wp_ldrSp (by decide)
-      (by rw [o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide)) fun u₂ o₂ e₂ =>
-      wp_sub fun u₃ o₃ e₃ => wp_addImm (by unfold oY; omega) fun u₄ o₄ e₄ => wp_nil ?_
-    refine ⟨(o₁.trans (o₂.trans (o₃.trans o₄))).mono, ?_, ?_, ?_⟩
-    · rw [o₄.get .x11, e₃, o₂.get .x11, e₁, h24, h25, off_add,
-        e₂, o₁.sp, L.sp, o₁.mem, hs, off_sub _ (by omega)]
-    · rw [e₄, o₃.get .x20, o₂.get .x20, o₁.get .x20, L.x20]
-    · rw [o₄.get .x12, o₃.get .x12, e₂, o₁.sp, L.sp, o₁.mem, hs]
+  refine WP.seq (WP.mono (saltArgs_ok L h24 h25 hs hW) fun u ⟨O, h11, h14, h12⟩ => ?_)
+  rw [off_sub _ (by omega)] at h11
   refine WP.ite _ (eval_zero _ _) (fun h => ?_) (fun h => ?_)
   · rw [h12] at h
     have h0 : sl = 0 := by
@@ -243,12 +256,27 @@ theorem posCheck_ok {t : State} {F S : Addr} (L : Lay t F S) {acc m v any sv : B
 section
 variable {H : Hash} (hH : HashOK H)
 
+/-- `copyDb`'s arguments. -/
+theorem copyDbArgs_ok {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {e db : Nat}
+    (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db) :
+    WP isa (.block [Impl.MdStream.AArch64.mov .x11 .x24, ld .x12 sHl, .addImm .x .x14 .x20 (oY + 8), .add .x .x14 .x14 .x12,
+      Impl.MdStream.AArch64.mov .x12 .x25]) t fun u => Only [.x11, .x14, .x12] t u ∧ u.gpr .x11 = off S e ∧
+      u.gpr .x14 = off S (oY + 8 + H.D) ∧ u.gpr .x12 = BitVec.ofNat 64 db :=
+  wp_mov fun u₁ o₁ e₁ => wp_ldrSp (by decide) (by rw [o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide))
+    fun uh oh eh => wp_addImm (by decide) fun u₀ o₀ e₀ => wp_add fun u₂ o₂ e₂ => wp_mov fun u₃ o₃ e₃ => wp_nil
+    ⟨(o₁.trans (oh.trans (o₀.trans (o₂.trans o₃)))).mono,
+      by rw [o₃.get .x11, o₂.get .x11, o₀.get .x11, oh.get .x11, e₁, h24],
+      by rw [o₃.get .x14, e₂, e₀, oh.get .x20, o₁.get .x20, L.x20, o₀.get .x12, eh, o₁.sp, o₁.mem, L.sp, hW, off_add],
+      by rw [e₃, o₂.get .x25, o₀.get .x25, oh.get .x25, o₁.get .x25, h25]⟩
+
 include hH in
 /-- `DB` (`db` bytes at `scratch + e`) after `mHash` in `Y`. -/
-theorem copyDb_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V) {e db : Nat}
+theorem copyDb_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {e db : Nat}
     (hdb : 0 < db) (hfit : e + db ≤ oY) (h24 : t.gpr .x24 = off S e)
     (h25 : t.gpr .x25 = BitVec.ofNat 64 db) :
-    WP isa (copyDb H) t fun t' => Keep [.x11, .x14, .x12, .x15] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
+    WP isa copyDb t fun t' => Keep [.x11, .x14, .x12, .x15] t t' ∧ Frame [⟨S, oRsa⟩] t.mem t'.mem ∧
       Rep t'.mem S (updL V (oY + 8 + H.D) ((List.range db).map fun i => V (e + i))) := by
   have hDN := hH.sizes.DN
   have hN := hH.N_le
@@ -256,17 +284,14 @@ theorem copyDb_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R
   have c2 : oY = 3584 := rfl
   have c6 : oRsa = 8192 := rfl
   unfold copyDb
-  refine WP.seq (WP.mono (Q := fun (u : State) => Only [.x11, .x14, .x12] t u ∧ u.gpr .x11 = off S e ∧
-      u.gpr .x14 = off S (oY + 8 + H.D) ∧ u.gpr .x12 = BitVec.ofNat 64 db) ?_ fun u ⟨O, h11, h14, h12⟩ => ?_)
-  · exact wp_mov fun u₁ o₁ e₁ => wp_addImm (by omega_arith) fun u₂ o₂ e₂ => wp_mov fun u₃ o₃ e₃ => wp_nil
-      ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x11, o₂.get .x11, e₁, h24],
-        by rw [o₃.get .x14, e₂, o₁.get .x20, L.x20], by rw [e₃, o₂.get .x25, o₁.get .x25, h25]⟩
+  refine WP.seq (WP.mono (copyDbArgs_ok L hW h24 h25) fun u ⟨O, h11, h14, h12⟩ => ?_)
   refine WP.mono (copyWithin_ok (L.congr O.sp O.wr (O.get .x20)) (O.mem ▸ R) hdb (by omega_arith) (by omega_arith)
     (by omega_arith) h14 h11 h12) fun v ⟨k, f, r⟩ => ⟨(O.keep.trans k).mono, O.mem ▸ f, r⟩
 
 include hH in
 /-- `nbm = ⌊(dbLen + 7 + hLen + L) / B⌋ + 1` to its slot. -/
-theorem verifyNb_ok {t : State} {F S : Addr} (L : Lay t F S) {db : Nat} (hdb : db ≤ 1024)
+theorem verifyNb_ok {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {db : Nat} (hdb : db ≤ 1024)
     (h25 : t.gpr .x25 = BitVec.ofNat 64 db) :
     WP isa (.block (verifyNb H)) t fun t' => Keep [.x9, .x16] t t' ∧
       t'.mem = t.mem.writeW (off F sNb) (BitVec.ofNat 64 ((db + 7 + H.D + H.P.L) / H.P.B + 1)) := by
@@ -280,26 +305,41 @@ theorem verifyNb_ok {t : State} {F S : Addr} (L : Lay t F S) {db : Nat} (hdb : d
     · rw [show (128 : Nat) = 2 ^ 7 from rfl, Nat.log2_two_pow]; decide
   unfold verifyNb
   simp only [List.cons_append, List.nil_append]
-  refine wp_addImm (by omega_arith) fun u₁ o₁ e₁ => wp_lsr hlg.2 fun u₂ o₂ e₂ => wp_addImm (by decide) fun u₃ o₃ e₃ => ?_
+  refine wp_ldrSp (by decide) (ld_slot L (by decide)) fun uh oh eh => wp_add fun u₀ o₀ e₀ =>
+    wp_addImm (by omega_arith) fun u₁ o₁ e₁ => wp_lsr hlg.2 fun u₂ o₂ e₂ => wp_addImm (by decide) fun u₃ o₃ e₃ => ?_
   rw [← List.append_nil (st .x9 sNb)]
-  have O₃ : Only [.x9] t u₃ := (o₁.trans (o₂.trans o₃)).mono
+  have O₃ : Only [.x9] t u₃ := (oh.trans (o₀.trans (o₁.trans (o₂.trans o₃)))).mono
   refine st_slot (by rw [O₃.sp, L.sp]) (by decide) (by rw [O₃.wr]; exact L.fst (by decide))
     (fun u₄ k₄ m₄ _ => wp_nil ⟨(O₃.keep.trans k₄).mono, ?_⟩) (by decide)
-  rw [m₄, O₃.mem, e₃, e₂, e₁, h25, BitVec.ofNat_add_ofNat, LenLoop.lsr_val (by omega_arith), hlg.1,
-    BitVec.ofNat_add_ofNat, show db + (7 + H.D + H.P.L) = db + 7 + H.D + H.P.L by omega_arith]
+  rw [m₄, O₃.mem, e₃, e₂, e₁, e₀, oh.get .x25, h25, eh, L.sp, hW, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, LenLoop.lsr_val (by omega_arith), hlg.1,
+    BitVec.ofNat_add_ofNat, show db + H.D + (7 + H.P.L) = db + 7 + H.D + H.P.L by omega_arith]
 
 /-- The OR of the first `j` values of `g`. -/
 def orF (g : Nat → BitVec 64) : Nat → BitVec 64
   | 0 => 0
   | j + 1 => orF g j ||| g j
 
+/-- `cmpH`'s arguments. -/
+theorem cmpArgs_ok {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {e db : Nat}
+    (h21 : t.gpr .x21 = off S oDig) (h24 : t.gpr .x24 = off S e) (h25 : t.gpr .x25 = BitVec.ofNat 64 db) :
+    WP isa (.block [Impl.MdStream.AArch64.mov .x11 .x21, .add .x .x10 .x24 .x25, ld .x12 sHl]) t fun u =>
+      Only [.x11, .x10, .x12] t u ∧ u.gpr .x11 = off S oDig ∧
+      u.gpr .x10 = off S (e + db) ∧ u.gpr .x12 = BitVec.ofNat 64 H.D :=
+  wp_mov fun u₁ o₁ e₁ => wp_add fun u₂ o₂ e₂ => wp_ldrSp (by decide)
+    (by rw [o₂.sp, o₂.rd, o₂.wr, o₁.sp, o₁.rd, o₁.wr]; exact ld_slot L (by decide)) fun u₃ o₃ e₃ => wp_nil
+    ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x11, o₂.get .x11, e₁, h21],
+      by rw [o₃.get .x10, e₂, o₁.get .x24, o₁.get .x25, h24, h25, off_add],
+      by rw [e₃, o₂.mem, o₁.mem, o₂.sp, o₁.sp, L.sp, hW]⟩
+
 include hH in
 /-- `acc` ORed with the digest `⊕ H` (at `DB + dbLen`), and `x0` the top bit
 of `acc - 1`. -/
-theorem cmpH_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V) {e db : Nat}
+theorem cmpH_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {e db : Nat}
     {acc : BitVec 64} (hfit : e + db + H.D ≤ oY) (h21 : t.gpr .x21 = off S oDig) (h24 : t.gpr .x24 = off S e)
     (h25 : t.gpr .x25 = BitVec.ofNat 64 db) (h26 : t.gpr .x26 = acc) :
-    WP isa (cmpH H) t fun t' => Only [.x11, .x10, .x12, .x9, .x15, .x26, .x0] t t' ∧
+    WP isa cmpH t fun t' => Only [.x11, .x10, .x12, .x9, .x15, .x26, .x0] t t' ∧
       t'.gpr .x0 = ((acc ||| orF (fun i => (V (oDig + i)).setWidth 64 ^^^ (V (e + db + i)).setWidth 64) H.D) -
         1#64) >>> 63 := by
   have hD := hH.sizes.D0
@@ -310,12 +350,7 @@ theorem cmpH_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R :
   have c6 : oRsa = 8192 := rfl
   have oz : ∀ x : BitVec 64, x ||| 0 = x := fun x => by ext i; simp
   unfold cmpH
-  refine WP.seq (WP.mono (Q := fun (u : State) => Only [.x11, .x10, .x12] t u ∧ u.gpr .x11 = off S oDig ∧
-      u.gpr .x10 = off S (e + db) ∧ u.gpr .x12 = BitVec.ofNat 64 H.D) ?_ fun u ⟨O, h11, h10, h12⟩ => ?_)
-  · exact wp_mov fun u₁ o₁ e₁ => wp_add fun u₂ o₂ e₂ => wp_movz fun u₃ o₃ e₃ => wp_nil
-      ⟨(o₁.trans (o₂.trans o₃)).mono, by rw [o₃.get .x11, o₂.get .x11, e₁, h21],
-        by rw [o₃.get .x10, e₂, o₁.get .x24, o₁.get .x25, h24, h25, off_add],
-        by rw [e₃, setWidth_ofNat16 (by omega_arith)]⟩
+  refine WP.seq (WP.mono (cmpArgs_ok L hW h21 h24 h25) fun u ⟨O, h11, h10, h12⟩ => ?_)
   have Lu : Lay u F S := L.congr O.sp O.wr (O.get .x20)
   have Ru : Rep u.mem S V := O.mem ▸ R
   refine WP.seq (WP.mono (wp_countdown (cnt := .x12) (N := H.D) (by omega_arith) hD
@@ -642,9 +677,10 @@ theorem b1_ok {H : Hash} {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → B
     (h23 : t.gpr .x23 = BitVec.ofNat 64 k) (h24 : t.gpr .x24 = off S (oEm + lo))
     (h25 : t.gpr .x25 = BitVec.ofNat 64 db) (hLo : t.mem.readW (off F sLo) 64 = BitVec.ofNat 64 lo)
     (hC : t.mem.readW (off F sC) 64 = c.setWidth 64) (hA : t.mem.readW (off F sAny) 64 = any)
-    (hS : t.mem.readW (off F sSaltLen) 64 = sv) {p : Addr} (E : Env Gm g t F S p) {rest : Prog isa}
+    (hS : t.mem.readW (off F sSaltLen) 64 = sv)
+    (hWh : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {p : Addr} (E : Env Gm g t F S p) {rest : Prog isa}
     {Q : State → Prop} (hQ : ∀ u, B1 Gs H.D t F S V k lo db c any sv u → WP isa rest u Q) :
-    WP isa (seqs [.block acc0, mgfXor H g, .block clearTop, posScan, posCheck, rest]) t Q := by
+    WP isa (seqs [.block acc0, mgfXor g, .block clearTop, posScan, posCheck, rest]) t Q := by
   have c1 : oEm = 2560 := rfl
   have c2 : oY = 3584 := rfl
   have c6 : oRsa = 8192 := rfl
@@ -658,8 +694,9 @@ theorem b1_ok {H : Hash} {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → B
   obtain R1 : Rep u1.mem S V := O1.mem ▸ R
   obtain E1 : Env Gm g u1 F S p := E.step L (by rw [O1.mem]; exact Frame.refl _ _) O1.rd O1.wr sy1
   -- The mask.
-  refine WP.seq (WP.mono (mgfXor_ok hGm hGh hGl hGv L1 R1 (e := oEm + lo) (db := db) ⟨by omega_using [], hdb, by omega_using [hk, hk2, c1, c2]⟩
-    (by rw [O1.get .x24, h24]) (by rw [O1.get .x25, h25]) E1)
+  refine WP.seq (WP.mono (mgfXor_ok (H := H) hGm hGh hGl hGv L1 R1 (e := oEm + lo) (db := db) ⟨by omega_using [], hdb, by omega_using [hk, hk2, c1, c2]⟩
+    (by rw [O1.get .x24, h24]) (by rw [O1.get .x25, h25]) E1
+    (by rw [O1.mem, hWh]))
     fun u2 ⟨sp2, rd2, wr2, cs2, v2, fr2, sy2, em2⟩ => ?_)
   obtain L2 := L1.congr sp2 wr2 (cs2 .x20 (by decide) (by decide))
   obtain F2 : Frame (mgfWr F S) t.mem u2.mem := by rw [O1.mem] at fr2; exact fr2
@@ -818,7 +855,7 @@ theorem b2_ok {u : State} {F S : Addr} (L : Lay u F S) {W : Nat → Byte} {e db 
     (hr : ∀ j < H.D, InRegions (u.rd ++ u.wr) (dig + BitVec.ofNat 64 j) 1)
     (hd : Region.Disjoint ⟨dig, H.D⟩ ⟨S, oRsa⟩) {f : MdFns} {dn : String} (hT : HT H dn f F u.mem u.syms)
     (hdo : DigOK H.P) :
-    WP isa (seqs [clearY, copyDigest H, copyDb H, shift H, .block (verifyNb H), ctHash f H, cmpH H]) u
+    WP isa (seqs [clearY, copyDigest, copyDb, shift, .block (verifyNb H), ctHash f H, cmpH]) u
       fun u' => u'.sp = u.sp ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
         (∀ r ∈ [Reg.x19, .x20, .x21, .x23, .x24, .x25], u'.gpr r = u.gpr r) ∧
         (∀ r ∈ preservedV, (u'.v r).extractLsb' 0 64 = (u.v r).extractLsb' 0 64) ∧
@@ -842,19 +879,19 @@ theorem b2_ok {u : State} {F S : Addr} (L : Lay u F S) {W : Nat → Byte} {e db 
   obtain hm1 : Spec.Rsa.bytesAt u1.mem dig H.D = Spec.Rsa.bytesAt u.mem dig H.D :=
     bytes_apartL f1 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) (by omega_arith)
   -- `mHash`.
-  refine WP.seq (WP.mono_syms (copyDigest_ok hH L1 R1 (dig := dig) (by rw [slot_keep f1 (L.slotSd (by decide)), hdg])
+  refine WP.seq (WP.mono_syms (copyDigest_ok hH L1 R1 (by rw [slot_keep f1 (L.slotSd (by decide))]; exact hT.wh) (dig := dig) (by rw [slot_keep f1 (L.slotSd (by decide)), hdg])
     (by rw [k1.rd, k1.wr]; exact hr) hd) fun u2 ⟨k2, f2, R2⟩ sy2 => ?_)
   rw [hm1] at R2
   generalize hmH : Spec.Rsa.bytesAt u.mem dig H.D = mH at R2
   obtain hml : mH.length = H.D := by rw [← hmH, VG.Proof.RsaPkcs1Sig.bytesAt_length]
   obtain L2 := L1.congr k2.sp k2.wr (k2.get .x20)
   -- `DB`.
-  refine WP.seq (WP.mono_syms (copyDb_ok hH L2 R2 (e := e) (db := db) (by omega_arith) (by omega_arith)
+  refine WP.seq (WP.mono_syms (copyDb_ok hH L2 R2 (by rw [slot_keep (f1.trans f2) (L.slotSd (by decide))]; exact hT.wh) (e := e) (db := db) (by omega_arith) (by omega_arith)
     (by rw [k2.get .x24, k1.get .x24, h24]) (by rw [k2.get .x25, k1.get .x25, h25])) fun u3 ⟨k3, f3, R3⟩ sy3 => ?_)
   obtain L3 := L2.congr k3.sp k3.wr (k3.get .x20)
   obtain F3 : Frame [⟨S, oRsa⟩] u.mem u3.mem := f1.trans (f2.trans f3)
   -- The salt to `DB`'s place.
-  refine WP.seq (WP.mono_syms (shift_ok H (by omega_arith) L3 R3 (W := fun j => W (e + j)) hpos hdb (by omega_arith)
+  refine WP.seq (WP.mono_syms (shift_ok H (by omega_arith) L3 R3 (by rw [slot_keep F3 (L.slotSd (by decide))]; exact hT.wh) (W := fun j => W (e + j)) hpos hdb (by omega_arith)
     (fun m hm => ?_) (by rw [k3.get .x25, k2.get .x25, k1.get .x25, h25])
     (by rw [slot_keep F3 (L.slotSd (by decide)), hP])) fun u4 ⟨k4, f4, R4, x22₄⟩ sy4 => ?_)
   · unfold zf
@@ -868,7 +905,7 @@ theorem b2_ok {u : State} {F S : Addr} (L : Lay u F S) {W : Nat → Byte} {e db 
       simp (disch := omega_arith) only [updL, clr, ↓ite_eq_left, ↓ite_eq_right, hml, List.length_map, List.length_range]
   obtain L4 := L3.congr k4.sp k4.wr (k4.get .x20)
   -- `nbm`.
-  refine WP.seq (WP.mono_syms (verifyNb_ok hH L4 (db := db) (by omega_arith)
+  refine WP.seq (WP.mono_syms (verifyNb_ok hH L4 (by rw [slot_keep (F3.trans f4) (L.slotSd (by decide))]; exact hT.wh) (db := db) (by omega_arith)
     (by rw [k4.get .x25, k3.get .x25, k2.get .x25, k1.get .x25, h25])) fun u5 ⟨k5, m5⟩ sy5 => ?_)
   obtain L5 := L4.congr k5.sp k5.wr (k5.get .x20)
   obtain R5 := R4.frame (m' := u5.mem) (rs := [slotR F sNb]) (by rw [m5]; exact frame_slot _ F sNb _)
@@ -897,7 +934,8 @@ theorem b2_ok {u : State} {F S : Addr} (L : Lay u F S) {W : Nat → Byte} {e db 
     exact msg_y hH hml hpos hdb (by rw [hnbB] at hi; omega_arith)
   obtain L6 := L5.congr O6.sp O6.wr (O6.cs .x20 (by decide))
   -- The comparison.
-  refine WP.mono (cmpH_ok hH L6 (V := fun o => u6.mem (off S o)) (fun _ _ => rfl) (e := e) (db := db) (acc := acc)
+  refine WP.mono (cmpH_ok hH L6 (V := fun o => u6.mem (off S o)) (fun _ _ => rfl)
+    (by rw [slot_keep (F5.trans (O6.fr.mono (by simp))) (L.slotW (by decide) (by decide) (by decide))]; exact hT.wh) (e := e) (db := db) (acc := acc)
     hfit (by rw [O6.cs .x21 (by decide), g5 .x21 (by decide), h21])
     (by rw [O6.cs .x24 (by decide), g5 .x24 (by decide), h24])
     (by rw [O6.cs .x25 (by decide), g5 .x25 (by decide), h25])
@@ -1325,7 +1363,7 @@ theorem finish_ok {u : State} {F S : Addr} (L : Lay u F S) {W : Nat → Byte} {e
   obtain hm1 : Spec.Rsa.bytesAt u1.mem dig H.D = Spec.Rsa.bytesAt u.mem dig H.D :=
     bytes_apartL f1 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) (by omega_using [hDN, hN])
   -- `mHash`.
-  refine WP.seq (WP.mono_syms (copyDigest_ok hH L1 R1 (dig := dig) (by rw [slot_keep f1 (L.slotSd (by decide)), hdg])
+  refine WP.seq (WP.mono_syms (copyDigest_ok hH L1 R1 (by rw [slot_keep f1 (L.slotSd (by decide))]; exact hT.wh) (dig := dig) (by rw [slot_keep f1 (L.slotSd (by decide)), hdg])
     (by rw [k1.rd, k1.wr]; exact hr) hd) fun u2 ⟨k2, f2, R2⟩ sy2 => ?_)
   rw [hm1] at R2
   generalize hmH : Spec.Rsa.bytesAt u.mem dig H.D = mH at R2
@@ -1336,10 +1374,11 @@ theorem finish_ok {u : State} {F S : Addr} (L : Lay u F S) {W : Nat → Byte} {e
     he (by omega_using [hfit]) (by omega_using []) hdb
     (by rw [k2.get .x24, k1.get .x24, h24])
     (by rw [k2.get .x25, k1.get .x25, h25])
-    (by rw [slot_keep F3 (L.slotSd (by decide)), hS])) fun u4 ⟨k4, f4, R4⟩ sy4 => ?_)
+    (by rw [slot_keep F3 (L.slotSd (by decide)), hS])
+    (by rw [slot_keep F3 (L.slotSd (by decide))]; exact hT.wh)) fun u4 ⟨k4, f4, R4⟩ sy4 => ?_)
   obtain L4 := L2.congr k4.sp k4.wr (k4.get .x20)
   -- `nbm`.
-  refine WP.seq (WP.mono_syms (signLen_ok hH L4 (sl := db - pos - 1)
+  refine WP.seq (WP.mono_syms (signLen_ok hH L4 (by rw [slot_keep (F3.trans f4) (L.slotSd (by decide))]; exact hT.wh) (sl := db - pos - 1)
     (by rw [slot_keep (F3.trans f4) (L.slotSd (by decide)), hS]) (by omega_using [hdb]))
     fun u5 ⟨k5, x22₅, m5⟩ sy5 => ?_)
   obtain L5 := L4.congr k5.sp k5.wr (k5.get .x20)
@@ -1369,7 +1408,8 @@ theorem finish_ok {u : State} {F S : Addr} (L : Lay u F S) {W : Nat → Byte} {e
     exact fixed_msg_y hH hml hpos hdb he hfit hEm (by rw [hnbB] at hi; omega_using [he, hfit, hpos, hdb, hD, hDN, hN, hL, hB0, hBl, c1, c2, hnb1, hnb2, hnbB, hi])
   obtain L6 := L5.congr O6.sp O6.wr (O6.cs .x20 (by decide))
   -- The comparison.
-  refine WP.mono (cmpH_ok hH L6 (V := fun o => u6.mem (off S o)) (fun _ _ => rfl) (e := e) (db := db) (acc := acc)
+  refine WP.mono (cmpH_ok hH L6 (V := fun o => u6.mem (off S o)) (fun _ _ => rfl)
+    (by rw [slot_keep (F5.trans (O6.fr.mono (by simp))) (L.slotW (by decide) (by decide) (by decide))]; exact hT.wh) (e := e) (db := db) (acc := acc)
     hfit (by rw [O6.cs .x21 (by decide), g5 .x21 (by decide), h21])
     (by rw [O6.cs .x24 (by decide), g5 .x24 (by decide), h24])
     (by rw [O6.cs .x25 (by decide), g5 .x25 (by decide), h25])
@@ -1546,7 +1586,7 @@ theorem AtC.only {s u u' : State} (h : AtC s u) {rs : List Reg} (o : Only rs u u
 /-- `AtCT` after code that writes registers other than ours. -/
 theorem AtCT.only {s u u' : State} (h : AtCT s u) {rs : List Reg} (o : Only rs u u') (hsy : u'.syms = u.syms)
     (hr : ∀ r ∈ [Reg.x19, .x20, .x21, .x23, .x1], r ∉ rs := by decide) : AtCT s u' :=
-  ⟨h.e.only o hr, o.mem ▸ h.wm, o.mem ▸ h.wi, o.mem ▸ h.wc, o.mem ▸ h.wd, hsy.trans h.sy⟩
+  ⟨h.e.only o hr, o.mem ▸ h.wm, o.mem ▸ h.wi, o.mem ▸ h.wc, o.mem ▸ h.wd, o.mem ▸ h.wh, hsy.trans h.sy⟩
 
 /-- Our part of the working space. -/
 theorem rsa_sub {D : Nat} {tsH tsG : List FnTable} {s : State} (hp : PreC D tsH tsG s) :
@@ -1649,6 +1689,7 @@ theorem ht_of {H : Hash} {dn : String} {f : MdFns} {G : Impl.Pbkdf2.Md.AArch64.S
   wi := hw.wi.trans (ht.h0.trans (by rw [hw.sy]))
   wc := hw.wc.trans (ht.h3.trans (by rw [hw.sy]))
   wd := hw.wd.trans (ht.h4.trans (by rw [hw.sy]))
+  wh := hw.wh.trans ht.h6
   fi := by rw [hw.sy]; exact ht.fi
   fc := by rw [hw.sy]; exact ht.fc
   fd := by rw [hw.sy]; exact ht.fd
@@ -1736,7 +1777,7 @@ theorem chkMain_ok {tsH tsG : List FnTable} {s u : State} (hp : PreC H.D tsH tsG
   obtain E0 := env_of hp ht hu
   have hu := hu.e
   obtain L₀ := lay_of hp hu.sp hu.x20 hu.wr
-  show WP isa (.seq (.block dbRegs) (seqs [.block acc0, mgfXor H g, .block clearTop, posScan, posCheck,
+  show WP isa (.seq (.block dbRegs) (seqs [.block acc0, mgfXor g, .block clearTop, posScan, posCheck,
     FixedSalt.select f H])) u _
   refine WP.seq (WP.mono_syms (dbRegs_ok L₀ h9 hu.lo) fun t ⟨O, x25, x24⟩ sy => ?_)
   obtain hT1 : HT H dn f (fb s) t.mem t.syms := by rw [sy, O.mem]; exact hT0
@@ -1750,9 +1791,9 @@ theorem chkMain_ok {tsH tsG : List FnTable} {s u : State} (hp : PreC H.D tsH tsG
   obtain h23 : t.gpr .x23 = BitVec.ofNat 64 k := by rw [ht.x23, ← hk, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   refine (b1_ok hGm hGh hGl hGv (H := H) L (V := fun o => t.mem (off (s.gpr .x6) o)) (fun _ _ => rfl) (k := k)
     (lo := 0) (db := k - H.D - 1) (c := cC s) (any := anyC s) (sv := s.gpr .x4) hkd (by omega_using [hfit]) hk2 (Nat.zero_le 1)
-    h23 x24 h25 ht.lo ht.c ht.fr.any ht.fr.sl E1
+    h23 x24 h25 ht.lo ht.c ht.fr.any ht.fr.sl hT1.wh E1
     (rest := Impl.RsaPss.AArch64.FixedSalt.select f H)
-    fun u B => ?_ : WP isa (seqs [.block acc0, mgfXor H g, .block clearTop, posScan, posCheck,
+    fun u B => ?_ : WP isa (seqs [.block acc0, mgfXor g, .block clearTop, posScan, posCheck,
       Impl.RsaPss.AArch64.FixedSalt.select f H]) t _)
   have gu : ∀ r ∈ [Reg.x19, .x20, .x21, .x23, .x24, .x25], u.gpr r = t.gpr r := B.cs
   obtain hslot : ∀ d, d + 8 ≤ frameBytes →
@@ -1770,7 +1811,8 @@ theorem chkMain_ok {tsH tsG : List FnTable} {s u : State} (hp : PreC H.D tsH tsG
     rw [B.sy]
     exact ⟨(hslot sIniH (by decide) (by decide) (by decide) (by decide)).trans hT1.wi,
       (hslot sCmpH (by decide) (by decide) (by decide) (by decide)).trans hT1.wc,
-      (hslot sDigH (by decide) (by decide) (by decide) (by decide)).trans hT1.wd, hT1.fi, hT1.fc, hT1.fd⟩
+      (hslot sDigH (by decide) (by decide) (by decide) (by decide)).trans hT1.wd,
+      (hslot sHl (by decide) (by decide) (by decide) (by decide)).trans hT1.wh, hT1.fi, hT1.fc, hT1.fd⟩
   obtain hrd : ∀ j < H.D, InRegions (u.rd ++ u.wr) (s.gpr .x0 + BitVec.ofNat 64 j) 1 := fun j hj => by
     rw [B.rd, B.wr, ht.rd, hp.hrd]
     exact ⟨dgR H.D s, by simp, Offset.contains_base _ (by omega_using [hj]) (by have := hp.wd; omega_using [hj, this])⟩

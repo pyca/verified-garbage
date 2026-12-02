@@ -67,10 +67,10 @@ cbz x9, 210f
 cbz x9, 212f
 .inst 0xd1001b69
 cbz x9, 214f
-bl {vg_rsa_pss_sha512_256_encode}
+bl {vg_rsa_pss_sha512_encode}
 b 215f
 214:
-bl {vg_rsa_pss_sha512_224_encode}
+bl {vg_rsa_pss_sha512_encode}
 215:
 b 213f
 212:
@@ -78,7 +78,7 @@ bl {vg_rsa_pss_sha512_encode}
 213:
 b 211f
 210:
-bl {vg_rsa_pss_sha384_encode}
+bl {vg_rsa_pss_sha512_encode}
 211:
 b 29f
 28:
@@ -86,7 +86,7 @@ bl {vg_rsa_pss_sha256_encode}
 29:
 b 27f
 26:
-bl {vg_rsa_pss_sha224_encode}
+bl {vg_rsa_pss_sha256_encode}
 27:
 b 25f
 24:
@@ -129,12 +129,8 @@ bl {vg_clear_regs}
 cbnz x10, 220b
 .inst 0x913803ff,0xd65f03c0
 .p2align 6",
-        vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
-        vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
         vg_rsa_pss_sha512_encode = sym super::rsa_pss::vg_rsa_pss_sha512_encode::vg_rsa_pss_sha512_encode,
-        vg_rsa_pss_sha384_encode = sym super::rsa_pss::vg_rsa_pss_sha384_encode::vg_rsa_pss_sha384_encode,
         vg_rsa_pss_sha256_encode = sym super::rsa_pss::vg_rsa_pss_sha256_encode::vg_rsa_pss_sha256_encode,
-        vg_rsa_pss_sha224_encode = sym super::rsa_pss::vg_rsa_pss_sha224_encode::vg_rsa_pss_sha224_encode,
         vg_rsa_pss_sha1_encode = sym super::rsa_pss::vg_rsa_pss_sha1_encode::vg_rsa_pss_sha1_encode,
         vg_rsa_pss_md5_encode = sym super::rsa_pss::vg_rsa_pss_md5_encode::vg_rsa_pss_md5_encode,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -201,10 +197,10 @@ cbz x9, 210f
 cbz x9, 212f
 .inst 0xd1001b69
 cbz x9, 214f
-bl {vg_rsa_pss_sha512_256_check_encoding}
+bl {vg_rsa_pss_sha512_check_encoding}
 b 215f
 214:
-bl {vg_rsa_pss_sha512_224_check_encoding}
+bl {vg_rsa_pss_sha512_check_encoding}
 215:
 b 213f
 212:
@@ -212,7 +208,7 @@ bl {vg_rsa_pss_sha512_check_encoding}
 213:
 b 211f
 210:
-bl {vg_rsa_pss_sha384_check_encoding}
+bl {vg_rsa_pss_sha512_check_encoding}
 211:
 b 29f
 28:
@@ -220,7 +216,7 @@ bl {vg_rsa_pss_sha256_check_encoding}
 29:
 b 27f
 26:
-bl {vg_rsa_pss_sha224_check_encoding}
+bl {vg_rsa_pss_sha256_check_encoding}
 27:
 b 25f
 24:
@@ -245,12 +241,8 @@ cbnz x10, 216b
 .inst 0x910f03ff,0xd65f03c0
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
-        vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
-        vg_rsa_pss_sha512_224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_224_check_encoding::vg_rsa_pss_sha512_224_check_encoding,
         vg_rsa_pss_sha512_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_check_encoding::vg_rsa_pss_sha512_check_encoding,
-        vg_rsa_pss_sha384_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha384_check_encoding::vg_rsa_pss_sha384_check_encoding,
         vg_rsa_pss_sha256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha256_check_encoding::vg_rsa_pss_sha256_check_encoding,
-        vg_rsa_pss_sha224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha224_check_encoding::vg_rsa_pss_sha224_check_encoding,
         vg_rsa_pss_sha1_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha1_check_encoding::vg_rsa_pss_sha1_check_encoding,
         vg_rsa_pss_md5_check_encoding = sym super::rsa_pss::vg_rsa_pss_md5_check_encoding::vg_rsa_pss_md5_check_encoding,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
@@ -274,44 +266,12 @@ pub(crate) mod vg_rsa_pss_sha1_check_encoding;
 pub(crate) mod vg_rsa_pss_sha1_encode;
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha224_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha224_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha224_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha224_encode;
-
-#[rustfmt::skip]
 #[path = "internal/vg_rsa_pss_sha256_check_encoding.rs"]
 pub(crate) mod vg_rsa_pss_sha256_check_encoding;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_pss_sha256_encode.rs"]
 pub(crate) mod vg_rsa_pss_sha256_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha384_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha384_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha384_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha384_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_224_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha512_224_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_224_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha512_224_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_256_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha512_256_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_256_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha512_256_encode;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_pss_sha512_check_encoding.rs"]

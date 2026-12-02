@@ -412,6 +412,7 @@ structure HT (H : Impl.Pbkdf2.Md.AArch64.Hash) (dn : String) (f : MdFns) (F : Ad
   wi : m.readW (off F sIniH) 64 = sy H.initN
   wc : m.readW (off F sCmpH) 64 = sy H.compN
   wd : m.readW (off F sDigH) 64 = sy dn
+  wh : m.readW (off F sHl) 64 = BitVec.ofNat 64 H.D
   fi : Finds f.init sy (sy H.initN) H.initN H.initC
   fc : Finds f.comp sy (sy H.compN) H.compN H.compC
   fd : Finds f.dig sy (sy dn) dn (Impl.MdHashTable.AArch64.digest H.P)
@@ -423,7 +424,7 @@ theorem HT.keep {H : Impl.Pbkdf2.Md.AArch64.Hash} {dn : String} {f : MdFns} {F :
   have k : ∀ d, d + 8 ≤ frameBytes → m'.readW (off F d) 64 = m.readW (off F d) 64 := fun d hd' =>
     hf.readW (r := ⟨off F d, 8⟩) (Region.contains_self _ _)
       (fun r hr => (hd r hr).sub_left (Offset.sub_base F (by unfold frameBytes at *; omega_using [hd']))) (by decide)
-  exact ⟨(k _ (by decide)).trans h.wi, (k _ (by decide)).trans h.wc, (k _ (by decide)).trans h.wd, h.fi, h.fc,
+  exact ⟨(k _ (by decide)).trans h.wi, (k _ (by decide)).trans h.wc, (k _ (by decide)).trans h.wd, (k _ (by decide)).trans h.wh, h.fi, h.fc,
     h.fd⟩
 
 end VG.Proof.RsaPss.AArch64

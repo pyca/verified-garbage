@@ -54,10 +54,11 @@ theorem mask_bit (a : Nat) (ha : a < 2 ^ 63) :
   rcases Nat.mod_two_eq_zero_or_one a with h | h <;> rw [h] <;> decide
 
 theorem shiftPass_ok (H : Hash) {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} (R : Rep t.mem S V)
+    (h13 : t.gpr .x13 = off S (oY + 8 + H.D))
     {db d a : Nat} (hdb : 0 < db) (hD : H.D ≤ 64) (hfit : oY + 8 + H.D + db + d ≤ oRsa) (ha : a < 2 ^ 63)
     (h28 : t.gpr .x28 = BitVec.ofNat 64 d) (h27 : t.gpr .x27 = BitVec.ofNat 64 a)
     (h25 : t.gpr .x25 = BitVec.ofNat 64 db) :
-    WP isa (shiftPass H) t fun t' => Keep [.x10, .x11, .x14, .x9, .x12, .x15] t t' ∧
+    WP isa shiftPass t fun t' => Keep [.x10, .x11, .x14, .x9, .x12, .x15] t t' ∧
       Frame [⟨S, oRsa⟩] t.mem t'.mem ∧ Rep t'.mem S (shV V (oY + 8 + H.D) db d (a % 2 = 1)) := by
   have c6 : oRsa = 8192 := rfl
   have c2 : oY = 3584 := rfl
@@ -66,15 +67,17 @@ theorem shiftPass_ok (H : Hash) {t : State} {F S : Addr} (L : Lay t F S) {V : Na
       u.gpr .x10 = off S (oY + 8 + H.D) ∧ u.gpr .x11 = off S (oY + 8 + H.D + d) ∧
       u.gpr .x14 = (if a % 2 = 1 then BitVec.allOnes 64 else 0#64) ∧ u.gpr .x12 = BitVec.ofNat 64 db) ?_
     fun u ⟨O, h10, h11, h14, h12⟩ => ?_)
-  · refine wp_addImm (by omega_arith) fun u₁ o₁ e₁ => wp_add fun u₂ o₂ e₂ => wp_lsr (by decide) fun u₃ o₃ e₃ =>
+  · refine wp_mov fun u₁ o₁ e₁ => wp_add fun u₂ o₂ e₂ => wp_lsr (by decide) fun u₃ o₃ e₃ =>
       wp_lsl (by decide) fun u₄ o₄ e₄ => wp_sub fun u₅ o₅ e₅ => wp_movz fun u₆ o₆ e₆ => wp_sub fun u₇ o₇ e₇ =>
-      wp_mov fun u₈ o₈ e₈ => wp_nil ⟨(o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans
+      wp_mov fun u₈ o₈ e₈ => ?_
+    obtain x10 : u₁.gpr .x10 = off S (oY + 8 + H.D) := by rw [e₁, h13]
+    obtain x27 : u₁.gpr .x27 = BitVec.ofNat 64 a := by rw [o₁.get .x27, h27]
+    refine wp_nil ⟨(o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans
         o₈))))))).mono, ?_, ?_, ?_, ?_⟩
-    · rw [o₈.get .x10, o₇.get .x10, o₆.get .x10, o₅.get .x10, o₄.get .x10, o₃.get .x10, o₂.get .x10, e₁, L.x20]
-    · rw [o₈.get .x11, o₇.get .x11, o₆.get .x11, o₅.get .x11, o₄.get .x11, o₃.get .x11, e₂, o₁.get .x28, h28, e₁,
-        L.x20, off_add]
-    · rw [o₈.get .x14, e₇, e₆, o₆.get .x14, e₅, e₄, e₃, o₂.get .x27, o₁.get .x27, h27, o₄.get .x27,
-        o₃.get .x27, o₂.get .x27, o₁.get .x27, h27, ← mask_bit a ha]
+    · rw [o₈.get .x10, o₇.get .x10, o₆.get .x10, o₅.get .x10, o₄.get .x10, o₃.get .x10, o₂.get .x10, x10]
+    · rw [o₈.get .x11, o₇.get .x11, o₆.get .x11, o₅.get .x11, o₄.get .x11, o₃.get .x11, e₂, o₁.get .x28, h28, x10, off_add]
+    · rw [o₈.get .x14, e₇, e₆, o₆.get .x14, e₅, e₄, e₃, o₂.get .x27, x27, o₄.get .x27,
+        o₃.get .x27, o₂.get .x27, x27, ← mask_bit a ha]
       rfl
     · rw [e₈, o₇.get .x25, o₆.get .x25, o₅.get .x25, o₄.get .x25, o₃.get .x25, o₂.get .x25, o₁.get .x25, h25]
   have Lu : Lay u F S := L.congr O.sp O.wr (O.get .x20)
@@ -168,12 +171,32 @@ theorem shW_step {V W : Nat → Byte} {o db A p : Nat} (hz : ∀ m < db + 512, V
   · simp only [shV, shW]
     rw [ite_eq_right (fun h => hx h.2), ite_eq_right hx, ite_eq_right hx]
 
+/-- `shift`'s start: `pos + 1`, the first distance, the number of passes, and
+`DB`'s place in `Y`. -/
+theorem shiftArgs_ok {H : Hash} {t : State} {F S : Addr} (L : Lay t F S)
+    (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {pos : Nat}
+    (hP : t.mem.readW (off F sPos) 64 = BitVec.ofNat 64 pos) :
+    WP isa (.block [ld .x27 sPos, .addImm .x .x27 .x27 1, movi .x28 1, movi .x22 10, ld .x13 sHl,
+      .add .x .x13 .x20 .x13, .addImm .x .x13 .x13 (oY + 8)]) t fun u => Only [.x27, .x28, .x22, .x13] t u ∧
+      u.gpr .x27 = BitVec.ofNat 64 (pos + 1) ∧ u.gpr .x28 = 1#64 ∧ u.gpr .x22 = BitVec.ofNat 64 10 ∧
+      u.gpr .x13 = off S (oY + 8 + H.D) := by
+  refine wp_ldrSp (by decide) (by rw [L.sp]; exact L.fld (by decide)) fun u₁ o₁ e₁ => wp_addImm (by decide) fun u₂ o₂ e₂ =>
+    wp_movz fun u₃ o₃ e₃ => wp_movz fun u₄ o₄ e₄ => wp_ldrSp (by decide)
+    (by rw [o₄.sp, o₃.sp, o₂.sp, o₁.sp, L.sp, o₄.rd, o₃.rd, o₂.rd, o₁.rd, o₄.wr, o₃.wr, o₂.wr, o₁.wr]
+        exact L.fld (by decide)) fun u₅ o₅ e₅ => wp_add fun u₆ o₆ e₆ => wp_addImm (by decide) fun u₇ o₇ e₇ =>
+    wp_nil ⟨(o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans o₇)))))).mono, ?_, ?_, ?_, ?_⟩
+  · rw [o₇.get .x27, o₆.get .x27, o₅.get .x27, o₄.get .x27, o₃.get .x27, e₂, e₁, L.sp, hP, BitVec.ofNat_add_ofNat]
+  · rw [o₇.get .x28, o₆.get .x28, o₅.get .x28, o₄.get .x28, e₃]; rfl
+  · rw [o₇.get .x22, o₆.get .x22, o₅.get .x22, e₄]; rfl
+  · rw [e₇, e₆, o₅.get .x20, o₄.get .x20, o₃.get .x20, o₂.get .x20, o₁.get .x20, L.x20, e₅, o₄.mem, o₃.mem, o₂.mem,
+      o₁.mem, o₄.sp, o₃.sp, o₂.sp, o₁.sp, L.sp, hW, off_add, Nat.add_comm H.D]
+
 theorem shift_ok (H : Hash) (hD : H.D ≤ 64) {t : State} {F S : Addr} (L : Lay t F S) {V W : Nat → Byte}
-    (R : Rep t.mem S V) {db pos : Nat} (hpos : pos < db) (hdb : db < 1024)
+    (R : Rep t.mem S V) (hW : t.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {db pos : Nat} (hpos : pos < db) (hdb : db < 1024)
     (hfit : oY + 8 + H.D + db + 512 ≤ oRsa)
     (hz : ∀ m < db + 512, V (oY + 8 + H.D + m) = zf W db m) (h25 : t.gpr .x25 = BitVec.ofNat 64 db)
     (hP : t.mem.readW (off F sPos) 64 = BitVec.ofNat 64 pos) :
-    WP isa (shift H) t fun t' => Keep [.x27, .x28, .x22, .x9, .x10, .x11, .x12, .x14, .x15] t t' ∧
+    WP isa shift t fun t' => Keep [.x27, .x28, .x22, .x13, .x9, .x10, .x11, .x12, .x14, .x15] t t' ∧
       Frame [⟨S, oRsa⟩] t.mem t'.mem ∧ Rep t'.mem S (shW V (oY + 8 + H.D) db W (pos + 1)) ∧
       t'.gpr .x22 = BitVec.ofNat 64 (8 + H.D + (db - pos - 1)) := by
   have c6 : oRsa = 8192 := rfl
@@ -181,14 +204,7 @@ theorem shift_ok (H : Hash) (hD : H.D ≤ 64) {t : State} {F S : Addr} (L : Lay 
       InRegions (u.rd ++ u.wr) (u.sp + BitVec.ofNat 64 sPos) 8 := fun hsp hrd hwr => by
     rw [hsp, hrd, hwr]; exact L.fld (by decide)
   unfold shift
-  refine WP.seq (WP.mono (Q := fun (u : State) => Only [.x27, .x28, .x22] t u ∧
-      u.gpr .x27 = BitVec.ofNat 64 (pos + 1) ∧ u.gpr .x28 = 1#64 ∧ u.gpr .x22 = BitVec.ofNat 64 10) ?_
-    fun u ⟨O, h27, h28, h22⟩ => ?_)
-  · refine wp_ldrSp (by decide) (hrP L.sp rfl rfl) fun u₁ o₁ e₁ => wp_addImm (by decide) fun u₂ o₂ e₂ =>
-      wp_movz fun u₃ o₃ e₃ => wp_movz fun u₄ o₄ e₄ => wp_nil ⟨(o₁.trans (o₂.trans (o₃.trans o₄))).mono, ?_, ?_, ?_⟩
-    · rw [o₄.get .x27, o₃.get .x27, e₂, e₁, L.sp, hP, BitVec.ofNat_add_ofNat]
-    · rw [o₄.get .x28, e₃]; rfl
-    · rw [e₄]; rfl
+  refine WP.seq (WP.mono (shiftArgs_ok L hW hP) fun u ⟨O, h27, h28, h22, h13⟩ => ?_)
   refine WP.seq (WP.mono (wp_countdown (cnt := .x22) (N := 10) (by decide) (by decide)
     (fun p v => Keep [.x27, .x28, .x22, .x9, .x10, .x11, .x12, .x14, .x15] u v ∧
       v.gpr .x27 = BitVec.ofNat 64 ((pos + 1) / 2 ^ p) ∧ v.gpr .x28 = BitVec.ofNat 64 (2 ^ p) ∧
@@ -200,7 +216,8 @@ theorem shift_ok (H : Hash) (hD : H.D ≤ 64) {t : State} {F S : Addr} (L : Lay 
     have hp9 : 2 ^ p ≤ 512 := Nat.pow_le_pow_right (by decide) (show p ≤ 9 by omega_arith)
     have Lv : Lay v F S := L.congr (by rw [hK.sp, O.sp]) (by rw [hK.wr, O.wr]) (by rw [hK.get .x20, O.get .x20])
     have h25v : v.gpr .x25 = BitVec.ofNat 64 db := by rw [hK.get .x25, O.get .x25, h25]
-    refine WP.seq (WP.mono (shiftPass_ok H Lv hR (db := db) (d := 2 ^ p) (a := (pos + 1) / 2 ^ p) (by omega_arith) hD
+    refine WP.seq (WP.mono (shiftPass_ok H Lv hR
+      (by rw [hK.get .x13, h13]) (db := db) (d := 2 ^ p) (a := (pos + 1) / 2 ^ p) (by omega_arith) hD
       (by omega_arith) (by have := Nat.div_le_self (pos + 1) (2 ^ p); omega_arith) h28' h27' h25v) fun w ⟨kw, fw, rw'⟩ => ?_)
     refine wp_lsr (by decide) fun w₁ o₁ e₁ => wp_add fun w₂ o₂ e₂ => wp_subImm (by decide) fun w₃ o₃ e₃ =>
       wp_nil ⟨⟨(hK.trans (kw.trans (o₁.keep.trans (o₂.keep.trans o₃.keep)))).mono, ?_, ?_, ?_, ?_⟩, ?_⟩
@@ -223,13 +240,22 @@ theorem shift_ok (H : Hash) (hD : H.D ≤ 64) {t : State} {F S : Addr} (L : Lay 
     rw [hmod] at hR
     have hsp : v.sp = F := by rw [hK.sp, O.sp, L.sp]
     refine wp_ldrSp (by decide) (hrP hsp (by rw [hK.rd, O.rd]) (by rw [hK.wr, O.wr])) fun w₁ o₁ e₁ =>
-      wp_sub fun w₂ o₂ e₂ => wp_subImm (by decide) fun w₃ o₃ e₃ => wp_addImm (by omega_arith) fun w₄ o₄ e₄ =>
-      wp_nil ⟨(O.keep.trans (hK.trans (o₁.keep.trans (o₂.keep.trans (o₃.keep.trans o₄.keep))))).mono,
-        by rw [o₄.mem, o₃.mem, o₂.mem, o₁.mem, ← O.mem]; exact hF, by rw [o₄.mem, o₃.mem, o₂.mem, o₁.mem]; exact hR, ?_⟩
+      wp_sub fun w₂ o₂ e₂ => wp_subImm (by decide) fun w₃ o₃ e₃ => wp_ldrSp (by decide)
+      (by rw [o₃.sp, o₂.sp, o₁.sp, hsp, o₃.rd, o₂.rd, o₁.rd, hK.rd, O.rd, o₃.wr, o₂.wr, o₁.wr, hK.wr, O.wr]
+          exact L.fld (by decide)) fun wh oh eh => wp_add fun w₀ o₀ e₀ => wp_addImm (by decide) fun w₄ o₄ e₄ =>
+      wp_nil ⟨(O.keep.trans (hK.trans (o₁.keep.trans (o₂.keep.trans (o₃.keep.trans (oh.keep.trans (o₀.keep.trans
+          o₄.keep))))))).mono,
+        by rw [o₄.mem, o₀.mem, oh.mem, o₃.mem, o₂.mem, o₁.mem, ← O.mem]; exact hF,
+        by rw [o₄.mem, o₀.mem, oh.mem, o₃.mem, o₂.mem, o₁.mem]; exact hR, ?_⟩
     have hPv : v.mem.readW (off F sPos) 64 = BitVec.ofNat 64 pos := by
       rw [← hP, slot_keep hF (L.slotSd (by decide)), O.mem]
-    rw [e₄, e₃, e₂, o₁.get .x25, hK.get .x25, O.get .x25, h25, e₁, hsp, hPv, Offset.ofNat_sub_ofNat (by omega_arith),
-      Offset.ofNat_sub_ofNat (by omega_arith), BitVec.ofNat_add_ofNat]
+    have hWv : v.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D := by
+      rw [← hW, slot_keep hF (L.slotSd (by decide)), O.mem]
+    have hl : w₃.mem.readW (w₃.sp + BitVec.ofNat 64 sHl) 64 = BitVec.ofNat 64 H.D := by
+      rw [o₃.mem, o₂.mem, o₁.mem, o₃.sp, o₂.sp, o₁.sp, hsp]; exact hWv
+    rw [e₄, e₀, oh.get .x9, eh, hl, e₃, e₂, o₁.get .x25, hK.get .x25, O.get .x25, h25, e₁, hsp, hPv,
+      Offset.ofNat_sub_ofNat (by omega_arith),
+      Offset.ofNat_sub_ofNat (by omega_arith), BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]
     congr 1; omega_arith
 
 end VG.Proof.RsaPss.AArch64

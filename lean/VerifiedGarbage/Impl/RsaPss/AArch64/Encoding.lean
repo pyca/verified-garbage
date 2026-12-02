@@ -57,18 +57,19 @@ def maskBits (r : Reg) : List Instr :=
     [movi .x12 0] ++ st .x12 sLo
 
 /-- `x10` nonzero if `emLen < hLen + 2`, and `x9 := emLen`. -/
-def fitH (H : Hash) : List Instr := [mov .x9 .x23, .subImm .x .x10 .x9 (H.D + 2), .lsr .x .x10 .x10 63]
+def fitH : List Instr :=
+  [mov .x9 .x23, ld .x10 sHl, .sub .x .x10 .x9 .x10, .subImm .x .x10 .x10 2, .lsr .x .x10 .x10 63]
 
 /-- 0 returned. -/
 def ret0 : Prog isa := .block [movi .x0 0]
 
 /-- The words of the tables to their slots: the table of `MdHash`'s `init`,
-compression function and digest (its words 0, 3 and 4), from the table at
-the stack argument 0, and the address of MGF1's table, the stack
-argument 1. -/
+compression function and digest (its words 0, 3 and 4) and its digest
+length (word 6), from the table at the stack argument 0, and the address of
+MGF1's table, the stack argument 1. -/
 def tabSlots : List Instr :=
   [arg .x9 0, .ldr .x .x10 .x9 0] ++ st .x10 sIniH ++ [.ldr .x .x10 .x9 24] ++ st .x10 sCmpH ++
-    [.ldr .x .x10 .x9 32] ++ st .x10 sDigH ++ [arg .x9 1] ++ st .x9 sMgfT
+    [.ldr .x .x10 .x9 32] ++ st .x10 sDigH ++ [.ldr .x .x10 .x9 48] ++ st .x10 sHl ++ [arg .x9 1] ++ st .x9 sMgfT
 
 /-! ## `encode`
 
@@ -91,8 +92,8 @@ variable (f : MdFns) (H : Hash) (g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns)
 def encMain : Prog isa := seqs [signEnc f H g, copyOut, .block [movi .x0 1]]
 
 def encBody : Prog isa :=
-  seqs [.block (encPrologue ++ tabSlots ++ fitH H),
-    .ite (.nonzero .x .x10) ret0 (seqs [.block ([ld .x12 sSaltLen] ++ saltFits H),
+  seqs [.block (encPrologue ++ tabSlots ++ fitH),
+    .ite (.nonzero .x .x10) ret0 (seqs [.block ([ld .x12 sSaltLen] ++ saltFits),
       .ite (.nonzero .x .x10) ret0 (encMain f H g)]),
     .block restore]
 
@@ -116,13 +117,13 @@ def copyIn : Prog isa := .seq (.block [mov .x11 .x1, .addImm .x .x14 .x20 oEm, m
 
 /-- After the checks of the lengths: verification's checks. -/
 def chkMain : Prog isa :=
-  seqs [.block dbRegs, .block acc0, mgfXor H g, .block clearTop, posScan, posCheck, FixedSalt.select f H]
+  seqs [.block dbRegs, .block acc0, mgfXor g, .block clearTop, posScan, posCheck, FixedSalt.select f H]
 
 /-- The checks of the lengths: `emLen ≥ hLen + 2`, and the expected salt
 fits. -/
 def chkBody : Prog isa :=
-  seqs [.block (chkPrologue ++ tabSlots), copyIn, .block (fitH H),
-    .ite (.nonzero .x .x10) ret0 (seqs [expLen, .block (saltFits H),
+  seqs [.block (chkPrologue ++ tabSlots), copyIn, .block fitH,
+    .ite (.nonzero .x .x10) ret0 (seqs [expLen, .block saltFits,
       .ite (.nonzero .x .x10) ret0 (chkMain f H g)]),
     .block restore]
 
@@ -169,16 +170,16 @@ def shapeOf : Nat → Impl.Pbkdf2.AArch64.Params × Nat
   | 6 => (Impl.Pbkdf2.AArch64.ofMd Impl.Sha512.AArch64.Stream.params, 28)
   | _ => (Impl.Pbkdf2.AArch64.ofMd Impl.Sha512.AArch64.Stream.params, 32)
 
-/-- The hash function of index `i`, as the code sees it: its parameters and
-digest length, all that `encode` and `checkEncoding` use of it. -/
+/-- The hash function of index `i`, as the code sees it: its parameters, all
+that `encode` and `checkEncoding` use of it, and its digest length, which
+they read from the table. -/
 def ofIdx (i : Nat) : Hash :=
   ⟨(shapeOf i).1, (shapeOf i).2, 0, "", .block [], "", .block [], "", .block [], "", .block [], "", "", "", ""⟩
 
 /-- The names of `encode` and `checkEncoding` for the hash function of index
-`i`. -/
+`i`: one for each streaming code's parameters, all that their code depends on. -/
 def hashName : Nat → String
-  | 0 => "md5" | 1 => "sha1" | 2 => "sha224" | 3 => "sha256" | 4 => "sha384" | 5 => "sha512"
-  | 6 => "sha512_224" | _ => "sha512_256"
+  | 0 => "md5" | 1 => "sha1" | 2 => "sha256" | 3 => "sha256" | _ => "sha512"
 
 def encName (i : Nat) : String := s!"vg_rsa_pss_{hashName i}_encode"
 def chkName (i : Nat) : String := s!"vg_rsa_pss_{hashName i}_check_encoding"

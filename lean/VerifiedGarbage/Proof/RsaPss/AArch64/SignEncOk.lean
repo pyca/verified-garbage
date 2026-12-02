@@ -195,8 +195,9 @@ theorem signTail_ok {u : State} {F S : Addr} (L : Lay u F S) {k lo sl db : Nat} 
     (hk : k ≤ 1024) (hkd : lo + db + H.D + 1 = k) (hfit : sl + 1 ≤ db)
     (hqR : ∀ j < sl, InRegions (u.rd ++ u.wr) (q + BitVec.ofNat 64 j) 1)
     (hqW : ∀ r ∈ mgfWr F S, Region.Disjoint ⟨q, sl⟩ r) (hh : h.length = H.D)
-    (hdig : ∀ j < H.D, u.mem (off S (oDig + j)) = h.getD j 0) {p : Addr} (E : Env Gm g u F S p) :
-    WP isa (seqs [clearEm, putSalt, putH H, mgfXor H g, .block clearTop]) u fun t' => t'.sp = u.sp ∧
+    (hdig : ∀ j < H.D, u.mem (off S (oDig + j)) = h.getD j 0)
+    (hWh : u.mem.readW (off F sHl) 64 = BitVec.ofNat 64 H.D) {p : Addr} (E : Env Gm g u F S p) :
+    WP isa (seqs [clearEm, putSalt, putH, mgfXor g, .block clearTop]) u fun t' => t'.sp = u.sp ∧
       t'.rd = u.rd ∧ t'.wr = u.wr ∧ (∀ r ∈ [Reg.x19, .x20, .x21, .x23, .x26], t'.gpr r = u.gpr r) ∧
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (u.v r).extractLsb' 0 64) ∧
       Frame (mgfWr F S) u.mem t'.mem ∧
@@ -231,7 +232,7 @@ theorem signTail_ok {u : State} {F S : Addr} (L : Lay u F S) {k lo sl db : Nat} 
   obtain L8 := L7.congr k8.sp k8.wr (k8.get .x20)
   obtain F8 : Frame (mgfWr F S) u.mem u8.mem := F7.trans (f8.mono (by simp))
   -- `H` and `0xbc`.
-  refine WP.seq (WP.mono_syms (putH_ok hH L8 R8 (e := oEm + lo) (db := db) (k := k)
+  refine WP.seq (WP.mono_syms (putH_ok hH L8 R8 (by rw [hW (by decide) (by decide) (by decide) F8, hWh]) (e := oEm + lo) (db := db) (k := k)
     (by rw [k8.get .x24, k7.get .x24, h24]) (by rw [k8.get .x25, k7.get .x25, h25])
     (by rw [k8.get .x21, k7.get .x21, h21]) (by rw [k8.get .x23, k7.get .x23, h23]) (by omega_using []) (by omega_using [hkd]) hk)
     fun u9 ⟨k9, f9, R9⟩ sy9 => ?_)
@@ -242,9 +243,10 @@ theorem signTail_ok {u : State} {F S : Addr} (L : Lay u F S) {k lo sl db : Nat} 
   -- The mask.
   obtain E9 : Env Gm g u9 F S p := E.step L F9 (by rw [k9.rd, k8.rd, k7.rd]) (by rw [k9.wr, k8.wr, k7.wr])
     (by rw [sy9, sy8, sy7])
-  refine WP.seq (WP.mono (mgfXor_ok hGm hGh hGl hGv L9 R9' (e := oEm + lo)
+  refine WP.seq (WP.mono (mgfXor_ok (H := H) hGm hGh hGl hGv L9 R9' (e := oEm + lo)
       (db := db) ⟨by omega_using [], by omega_using [hfit], by omega_using [hk, hkd, c1, c2]⟩
-    (by rw [k9.get .x24, k8.get .x24, k7.get .x24, h24]) (by rw [k9.get .x25, k8.get .x25, k7.get .x25, h25]) E9)
+    (by rw [k9.get .x24, k8.get .x24, k7.get .x24, h24]) (by rw [k9.get .x25, k8.get .x25, k7.get .x25, h25]) E9
+    (by rw [hW (by decide) (by decide) (by decide) F9, hWh]))
     fun u10 ⟨sp10, rd10, wr10, cs10, v10, fr10, _, em10⟩ => ?_)
   rw [encV_seed hsBl hkd hfit hk hD64 hh hdig'] at em10
   obtain L10 := L9.congr sp10 wr10 (cs10 .x20 (by decide) (by decide))
@@ -320,14 +322,14 @@ theorem signEnc_ok {Hs : Spec.Mgf1.Hash} (hHs : ∀ x, Hs.hash x = hH.SH.H.hash 
   obtain L2 := L1.congr k2.sp k2.wr (k2.get .x20)
   obtain F2 : Frame (mgfWr F S) t.mem u2.mem := by rw [← O1.mem]; exact f2.mono (by simp)
   -- `mHash`.
-  refine WP.seq (WP.mono_syms (copyDigest_ok hH L2 R2 (dig := dig)
+  refine WP.seq (WP.mono_syms (copyDigest_ok hH L2 R2 (by rw [hW (by decide) (by decide) (by decide) F2]; exact hT.wh) (dig := dig)
     (by rw [hW (by decide) (by decide) (by decide) F2, hdg])
     (by rw [k2.rd, k2.wr, O1.rd, O1.wr]; exact hdR) (hdW _ (by simp))) fun u3 ⟨k3, f3, R3⟩ sy3 => ?_)
   rw [bytes_apartL F2 hdW (by omega_using [hDN, hN]), hdB] at R3
   obtain L3 := L2.congr k3.sp k3.wr (k3.get .x20)
   obtain F3 : Frame (mgfWr F S) t.mem u3.mem := F2.trans (f3.mono (by simp))
   -- The salt.
-  refine WP.seq (WP.mono_syms (copySaltY_ok hH L3 R3 (q := q) (sl := sl)
+  refine WP.seq (WP.mono_syms (copySaltY_ok hH L3 R3 (by rw [hW (by decide) (by decide) (by decide) F3]; exact hT.wh) (q := q) (sl := sl)
     (by rw [hW (by decide) (by decide) (by decide) F3, hq])
     (by rw [hW (by decide) (by decide) (by decide) F3, hsl]) hsl1
     (by rw [k3.rd, k3.wr, k2.rd, k2.wr, O1.rd, O1.wr]; exact hqR) (hqW _ (by simp))) fun u4 ⟨k4, f4, R4⟩ sy4 => ?_)
@@ -335,7 +337,7 @@ theorem signEnc_ok {Hs : Spec.Mgf1.Hash} (hHs : ∀ x, Hs.hash x = hH.SH.H.hash 
   obtain L4 := L3.congr k4.sp k4.wr (k4.get .x20)
   obtain F4 : Frame (mgfWr F S) t.mem u4.mem := F3.trans (f4.mono (by simp))
   -- `ℓ` and `nbm`.
-  refine WP.seq (WP.mono_syms (signLen_ok hH L4 (sl := sl) (by rw [hW (by decide) (by decide) (by decide) F4, hsl])
+  refine WP.seq (WP.mono_syms (signLen_ok hH L4 (by rw [hW (by decide) (by decide) (by decide) F4]; exact hT.wh) (sl := sl) (by rw [hW (by decide) (by decide) (by decide) F4, hsl])
     hsl1) fun u5 ⟨k5, x22₅, m5⟩ sy5 => ?_)
   obtain L5 := L4.congr k5.sp k5.wr (k5.get .x20)
   obtain R5 := R4.frame (m' := u5.mem) (rs := [slotR F sNb]) (by rw [m5]; exact frame_slot _ F sNb _)
@@ -398,6 +400,7 @@ theorem signEnc_ok {Hs : Spec.Mgf1.Hash} (hHs : ∀ x, Hs.hash x = hH.SH.H.hash 
     hk (by omega_using [hfit, hdb]) (by omega_using [hfit, hdb])
     (by rw [O6.rd, O6.wr, k5.rd, k5.wr, k4.rd, k4.wr, k3.rd, k3.wr, k2.rd, k2.wr, O1.rd, O1.wr]; exact hqR)
     hqW hhl (fun j hj => by rw [← off_add, byte_of_bytesAt d6 hj, hHs])
+    (by rw [hW (by decide) (by decide) (by decide) F6]; exact hT.wh)
     (E.step L F6 (by rw [O6.rd, k5.rd, k4.rd, k3.rd, k2.rd, O1.rd]) (by rw [O6.wr, k5.wr, k4.wr, k3.wr, k2.wr, O1.wr])
       (by rw [sy6, hsy5])))
     fun u' ⟨sp', rd', wr', cs', v', f', em'⟩ => ⟨?_, ?_, ?_, fun r hr => ?_, fun r hr => ?_, F6.trans f', ?_⟩

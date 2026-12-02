@@ -233,11 +233,11 @@ theorem tabsAt_of {s : State} {w w' : MdHash} (hw : w ∈ vs) (hw' : w' ∈ vs) 
     (hH : Abi.tableHeld 64 s.mem pH (FnTable.words isa s (MdHashTable.AArch64.tableOf w)))
     (hG : Abi.tableHeld 64 s.mem pG (FnTable.words isa s (HashTable.AArch64.tableOf w'))) :
     TabsAt w.H (digName w) (MdHashTable.AArch64.fnsOf vs) w'.H.stream (HashTable.AArch64.fnsOf vs) pH pG s := by
-  obtain ⟨h0, h3, h4, -, -⟩ := held_tableOf hH
+  obtain ⟨h0, h3, h4, -, h6⟩ := held_tableOf hH
   obtain ⟨g0, -, g4⟩ := HashTable.AArch64.held_tableOf hG
   obtain ⟨d, d'⟩ := distinct_split hsy
   obtain ⟨fi, fc, fd⟩ := finds_of hok.1 d hw
-  refine ⟨?_, h3, h4, fi, fc, fd, HashTable.AArch64.tabOK_of hok.2.1 d' hw', g0, g4⟩
+  refine ⟨?_, h3, h4, by rw [h6, w.mgf.len], fi, fc, fd, HashTable.AArch64.tabOK_of hok.2.1 d' hw', g0, g4⟩
   rw [show pH = VG.Proof.Bignum.off pH 0 from (BitVec.add_zero pH).symm]
   exact h0
 

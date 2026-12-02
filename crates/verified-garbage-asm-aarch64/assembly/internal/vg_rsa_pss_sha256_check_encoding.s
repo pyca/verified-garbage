@@ -76,6 +76,9 @@ vg_rsa_pss_sha256_check_encoding:
 	ldr x10, [x9, #32]
 	add x16, sp, #0
 	str x10, [x16, #320]
+	ldr x10, [x9, #48]
+	add x16, sp, #0
+	str x10, [x16, #328]
 	ldr x9, [sp, #344]
 	add x16, sp, #0
 	str x9, [x16, #288]
@@ -90,7 +93,9 @@ vg_rsa_pss_sha256_check_encoding:
 	sub x12, x12, #1
 	cbnz x12, 20b
 	add x9, x23, #0
-	sub x10, x9, #34
+	ldr x10, [sp, #328]
+	sub x10, x9, x10
+	sub x10, x10, #2
 	lsr x10, x10, #63
 	cbnz x10, 21f
 	ldr x13, [sp, #264]
@@ -100,7 +105,9 @@ vg_rsa_pss_sha256_check_encoding:
 23:
 	ldr x12, [sp, #232]
 24:
-	sub x9, x9, #34
+	ldr x10, [sp, #328]
+	sub x9, x9, x10
+	sub x9, x9, #2
 	sub x10, x9, x12
 	lsr x10, x10, #63
 	lsr x13, x12, #63
@@ -134,7 +141,7 @@ vg_rsa_pss_sha256_check_encoding:
 	str x10, [x9, #96]
 	add x10, x24, x25
 	str x10, [x9, #104]
-	movz x10, #32, lsl #0
+	ldr x10, [sp, #600]
 	str x10, [x9, #112]
 	str x24, [x9, #120]
 	str x25, [x9, #128]
@@ -282,7 +289,7 @@ vg_rsa_pss_sha256_check_encoding:
 	cbnz x12, 214b
 	ldr x11, [sp, #208]
 	add x14, x20, #3592
-	movz x12, #32, lsl #0
+	ldr x12, [sp, #328]
 215:
 	ldrb w15, [x11, #0]
 	strb w15, [x14, #0]
@@ -291,7 +298,9 @@ vg_rsa_pss_sha256_check_encoding:
 	sub x12, x12, #1
 	cbnz x12, 215b
 	add x11, x24, #0
-	add x14, x20, #3624
+	ldr x12, [sp, #328]
+	add x14, x20, #3592
+	add x14, x14, x12
 	add x12, x25, #0
 216:
 	ldrb w15, [x11, #0]
@@ -304,8 +313,11 @@ vg_rsa_pss_sha256_check_encoding:
 	add x27, x27, #1
 	movz x28, #1, lsl #0
 	movz x22, #10, lsl #0
+	ldr x13, [sp, #328]
+	add x13, x20, x13
+	add x13, x13, #3592
 217:
-	add x10, x20, #3624
+	add x10, x13, #0
 	add x11, x10, x28
 	lsr x14, x27, #1
 	lsl x14, x14, #1
@@ -331,8 +343,12 @@ vg_rsa_pss_sha256_check_encoding:
 	ldr x9, [sp, #304]
 	sub x9, x25, x9
 	sub x9, x9, #1
-	add x22, x9, #40
-	add x9, x25, #47
+	ldr x22, [sp, #328]
+	add x22, x9, x22
+	add x22, x22, #8
+	ldr x9, [sp, #328]
+	add x9, x25, x9
+	add x9, x9, #15
 	lsr x9, x9, #6
 	add x9, x9, #1
 	add x16, sp, #0
@@ -432,7 +448,7 @@ vg_rsa_pss_sha256_check_encoding:
 	blr x16
 	add x11, x21, #0
 	add x10, x24, x25
-	movz x12, #32, lsl #0
+	ldr x12, [sp, #328]
 224:
 	ldrb w9, [x11, #0]
 	ldrb w15, [x10, #0]
@@ -456,7 +472,7 @@ vg_rsa_pss_sha256_check_encoding:
 	cbnz x12, 225b
 	ldr x11, [sp, #208]
 	add x14, x20, #3592
-	movz x12, #32, lsl #0
+	ldr x12, [sp, #328]
 226:
 	ldrb w15, [x11, #0]
 	strb w15, [x14, #0]
@@ -464,10 +480,12 @@ vg_rsa_pss_sha256_check_encoding:
 	add x14, x14, #1
 	sub x12, x12, #1
 	cbnz x12, 226b
+	ldr x12, [sp, #328]
+	add x14, x20, #3592
+	add x14, x14, x12
 	add x11, x24, x25
 	ldr x12, [sp, #232]
 	sub x11, x11, x12
-	add x14, x20, #3624
 	cbz x12, 227f
 228:
 	ldrb w15, [x11, #0]
@@ -478,7 +496,9 @@ vg_rsa_pss_sha256_check_encoding:
 	cbnz x12, 228b
 227:
 	ldr x9, [sp, #232]
-	add x22, x9, #40
+	ldr x22, [sp, #328]
+	add x22, x9, x22
+	add x22, x22, #8
 	add x9, x22, #8
 	lsr x9, x9, #6
 	add x9, x9, #1
@@ -579,7 +599,7 @@ vg_rsa_pss_sha256_check_encoding:
 	blr x16
 	add x11, x21, #0
 	add x10, x24, x25
-	movz x12, #32, lsl #0
+	ldr x12, [sp, #328]
 234:
 	ldrb w9, [x11, #0]
 	ldrb w15, [x10, #0]
