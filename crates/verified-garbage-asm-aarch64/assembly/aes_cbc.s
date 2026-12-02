@@ -14,18 +14,12 @@ vg_aes_cbc_decrypt_aes_sha3:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -321,18 +315,12 @@ vg_aes_cbc_decrypt_aes_sha3:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -597,18 +585,12 @@ vg_aes_cbc_decrypt_aes_sha3:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -870,18 +852,12 @@ vg_aes_cbc_decrypt_aes:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -1185,18 +1161,12 @@ vg_aes_cbc_decrypt_aes:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -1469,18 +1439,12 @@ vg_aes_cbc_decrypt_aes:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -1750,18 +1714,12 @@ vg_aes_cbc_encrypt_aes:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -1825,18 +1783,12 @@ vg_aes_cbc_encrypt_aes:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
@@ -1902,18 +1854,12 @@ vg_aes_cbc_encrypt_aes:
 	add x3, x4, #0
 	add x4, x5, #0
 	ldr q31, [x11, #0]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	ldr q18, [x0, #32]
-	ldr q19, [x0, #48]
-	ldr q20, [x0, #64]
-	ldr q21, [x0, #80]
-	ldr q22, [x0, #96]
-	ldr q23, [x0, #112]
-	ldr q24, [x0, #128]
-	ldr q25, [x0, #144]
-	ldr q26, [x0, #160]
-	ldr q27, [x0, #176]
+	ldp q16, q17, [x0, #0]
+	ldp q18, q19, [x0, #32]
+	ldp q20, q21, [x0, #64]
+	ldp q22, q23, [x0, #96]
+	ldp q24, q25, [x0, #128]
+	ldp q26, q27, [x0, #160]
 	ldr q28, [x0, #192]
 	lsl x9, x1, #4
 	add x9, x0, x9
