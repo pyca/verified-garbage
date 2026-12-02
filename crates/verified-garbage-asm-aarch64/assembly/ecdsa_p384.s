@@ -1203,18 +1203,26 @@ vg_ecdsa_p384_verify:
 	add x20, x20, #144
 	sub x19, x19, #1
 	cbnz x19, 211b
-	ldr x1, [x0, #4336]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #4344]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #4352]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #4360]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #4368]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #4376]
-	str x1, [x0, #1304]
+	add x20, x0, #0
+	movz x19, #8, lsl #0
+212:
+	movz x2, #8, lsl #0
+	sub x2, x2, x19
+	movz x17, #144, lsl #0
+	mul x2, x2, x17
+	add x16, x0, x2
+	ldr x4, [x16, #4336]
+	str x4, [x0, #1264]
+	ldr x4, [x16, #4344]
+	str x4, [x0, #1272]
+	ldr x4, [x16, #4352]
+	str x4, [x0, #1280]
+	ldr x4, [x16, #4360]
+	str x4, [x0, #1288]
+	ldr x4, [x16, #4368]
+	str x4, [x0, #1296]
+	ldr x4, [x16, #4376]
+	str x4, [x0, #1304]
 	mov v29.d[0], x30
 	movz x1, #1168, lsl #0
 	movz x2, #1264, lsl #0
@@ -1227,366 +1235,33 @@ vg_ecdsa_p384_verify:
 	movz x3, #1168, lsl #0
 	bl {vg_p384_mul_mod_p}
 	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #5392]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #5400]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #5408]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #5416]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #5424]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #5432]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #5440]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #5448]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #5456]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #5464]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #5472]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #5480]
-	ldr x1, [x0, #4480]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #4488]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #4496]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #4504]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #4512]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #4520]
-	str x1, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #5488]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #5496]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #5504]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #5512]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #5520]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #5528]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #5536]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #5544]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #5552]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #5560]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #5568]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #5576]
-	ldr x1, [x0, #4624]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #4632]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #4640]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #4648]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #4656]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #4664]
-	str x1, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #5584]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #5592]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #5600]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #5608]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #5616]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #5624]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #5632]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #5640]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #5648]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #5656]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #5664]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #5672]
-	ldr x1, [x0, #4768]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #4776]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #4784]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #4792]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #4800]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #4808]
-	str x1, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #5680]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #5688]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #5696]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #5704]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #5712]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #5720]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #5728]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #5736]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #5744]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #5752]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #5760]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #5768]
-	ldr x1, [x0, #4912]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #4920]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #4928]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #4936]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #4944]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #4952]
-	str x1, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #5776]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #5784]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #5792]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #5800]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #5808]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #5816]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #5824]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #5832]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #5840]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #5848]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #5856]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #5864]
-	ldr x1, [x0, #5056]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #5064]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #5072]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #5080]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #5088]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #5096]
-	str x1, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #5872]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #5880]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #5888]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #5896]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #5904]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #5912]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #5920]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #5928]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #5936]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #5944]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #5952]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #5960]
-	ldr x1, [x0, #5200]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #5208]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #5216]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #5224]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #5232]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #5240]
-	str x1, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #5968]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #5976]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #5984]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #5992]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #6000]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #6008]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #6016]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #6024]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #6032]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #6040]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #6048]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #6056]
-	ldr x1, [x0, #5344]
-	str x1, [x0, #1264]
-	ldr x1, [x0, #5352]
-	str x1, [x0, #1272]
-	ldr x1, [x0, #5360]
-	str x1, [x0, #1280]
-	ldr x1, [x0, #5368]
-	str x1, [x0, #1288]
-	ldr x1, [x0, #5376]
-	str x1, [x0, #1296]
-	ldr x1, [x0, #5384]
-	str x1, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x1, [x0, #1168]
-	str x1, [x0, #6064]
-	ldr x1, [x0, #1176]
-	str x1, [x0, #6072]
-	ldr x1, [x0, #1184]
-	str x1, [x0, #6080]
-	ldr x1, [x0, #1192]
-	str x1, [x0, #6088]
-	ldr x1, [x0, #1200]
-	str x1, [x0, #6096]
-	ldr x1, [x0, #1208]
-	str x1, [x0, #6104]
-	ldr x1, [x0, #1216]
-	str x1, [x0, #6112]
-	ldr x1, [x0, #1224]
-	str x1, [x0, #6120]
-	ldr x1, [x0, #1232]
-	str x1, [x0, #6128]
-	ldr x1, [x0, #1240]
-	str x1, [x0, #6136]
-	ldr x1, [x0, #1248]
-	str x1, [x0, #6144]
-	ldr x1, [x0, #1256]
-	str x1, [x0, #6152]
+	ldr x4, [x0, #1168]
+	str x4, [x20, #5392]
+	ldr x4, [x0, #1176]
+	str x4, [x20, #5400]
+	ldr x4, [x0, #1184]
+	str x4, [x20, #5408]
+	ldr x4, [x0, #1192]
+	str x4, [x20, #5416]
+	ldr x4, [x0, #1200]
+	str x4, [x20, #5424]
+	ldr x4, [x0, #1208]
+	str x4, [x20, #5432]
+	ldr x4, [x0, #1216]
+	str x4, [x20, #5440]
+	ldr x4, [x0, #1224]
+	str x4, [x20, #5448]
+	ldr x4, [x0, #1232]
+	str x4, [x20, #5456]
+	ldr x4, [x0, #1240]
+	str x4, [x20, #5464]
+	ldr x4, [x0, #1248]
+	str x4, [x20, #5472]
+	ldr x4, [x0, #1256]
+	str x4, [x20, #5480]
+	add x20, x20, #96
+	sub x19, x19, #1
+	cbnz x19, 212b
 	movz x1, #0, lsl #48
 	str x1, [x0, #736]
 	str x1, [x0, #744]
@@ -1618,7 +1293,7 @@ vg_ecdsa_p384_verify:
 	mov v30.d[1], x30
 	bl {vg_ecdsa_p384_verify_digits}
 	umov x30, v30.d[1]
-212:
+213:
 	sub x19, x19, #1
 	mov v31.d[1], x30
 	bl {vg_p384_window_double}
@@ -1626,7 +1301,7 @@ vg_ecdsa_p384_verify:
 	mov v30.d[1], x30
 	bl {vg_ecdsa_p384_verify_digits}
 	umov x30, v30.d[1]
-	cbnz x19, 212b
+	cbnz x19, 213b
 	ldr x1, [x0, #736]
 	str x1, [x0, #1024]
 	ldr x1, [x0, #744]

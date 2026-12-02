@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowQuad
 # The public NAF multiplication
 
 After the table (`table_ok`) and the `Z²` and `Z³` of its entries
-(`cacheTo_ok`): `R = O` and the count of the digits after the top one
+(`cache_ok`): `R = O` and the count of the digits after the top one
 (`headR_ok`).
 -/
 

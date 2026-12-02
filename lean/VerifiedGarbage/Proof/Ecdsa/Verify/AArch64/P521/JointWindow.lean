@@ -149,7 +149,7 @@ theorem window_ok {C : Curve} {base : Addr} {u v : Nat} (hL : NafLay P521Joint.K
   rw [P521Joint.window]
   refine WP.seq (WP.mono_syms (table_ok hL table_lin hp hC hM3 hO hn17 hP hs hM hF hz1) fun s₁ S₁ sy₁ => ?_)
   -- The cache, from which the loop goes on.
-  refine WP.seq (WP.mono_syms (cacheTo_ok hL hp S₁.scr S₁.mod S₁.tbl 8 (Nat.le_refl _))
+  refine WP.seq (WP.mono_syms (cache_ok hL hp S₁.scr S₁.mod S₁.tbl)
     fun s₂ ⟨sc₂, k₂, U₂, M₂, T₂, C₂⟩ sy₂ => ?_)
   have U₀₂ : Unch base (winW P521Joint.K ++ cacheW P521Joint.K) s.mem s₂.mem := (S₁.unch.trans U₂).mono fun w hw => by
     simp only [List.mem_append] at hw ⊢
