@@ -521,6 +521,9 @@ private theorem keepsOtherLow_lane {i : Instr} (h : keepsOtherLow i = true) {r :
     split
     · simp only [vclobbers, vdstOf, VOp.dst, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hn
       simp only [bne_iff_ne, ne_eq, Bool.or_eq_true, hn, not_false_eq_true, true_or]
+    · simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hn
+      simp only [Bool.and_eq_true, bne_iff_ne, ne_eq]
+      exact ⟨fun e => hn.1 e.symm, fun e => hn.2 e.symm⟩
     · cases hd : vdstOf _ with
       | none => rfl
       | some d =>

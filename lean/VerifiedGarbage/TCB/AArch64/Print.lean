@@ -243,6 +243,8 @@ def Instr.asm : Instr → List String
   | .ldrqTbl t n off .. => [s!"ldr {t.q}, [{n.name .x}, #{off}]"]
   | .ldrTbl sz t n off .. => [s!"ldr {t.name sz}, [{n.name .x}, #{off}]"]
   | .strq t n off => [s!"str {t.q}, [{n.name .x}, #{off}]"]
+  | .ldpq t1 t2 n off => [s!"ldp {t1.q}, {t2.q}, [{n.name .x}, #{off}]"]
+  | .stpq t1 t2 n off => [s!"stp {t1.q}, {t2.q}, [{n.name .x}, #{off}]"]
   | .umov .w d n i => [s!"umov {d.name .w}, v{n.index}.s[{i}]"]
   | .umov .x d n i => [s!"umov {d.name .x}, v{n.index}.d[{i}]"]
   | .mrsDit t => [s!"mrs {t.name .x}, DIT"]

@@ -259,7 +259,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [Taint.keepsI, Taint.gprDst, Bool.not_eq_true'] at hg
     exact le_iff.mpr ⟨Taint.set_keeps hΦF' hΦ' hg _, hΦv⟩
-  | ldrq => exact ordinary hs (none rfl)
+  | ldrq | ldpq => exact ordinary hs (none rfl)
   | ldrqTbl t n off name ws =>
     simp only [step, Option.some.injEq] at hs; subst hs
     refine le_iff.mpr ⟨hΦ', ?_⟩
