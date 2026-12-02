@@ -62,7 +62,7 @@ variable (v : Calls)
 
 /-- The implementations, as the code takes them. -/
 def callees : Callees :=
-  ⟨⟨v.ctr.name, v.ctr.code⟩, v.key, v.gh, ⟨v.ctrTo.name, v.ctrTo.code⟩⟩
+  { ctr := ⟨v.ctr.name, v.ctr.code⟩, key := v.key, gh := v.gh, ctrTo := ⟨v.ctrTo.name, v.ctrTo.code⟩ }
 
 /-- The bytes of working space of the functions: 768 over an implementation
 of counter mode that needs none, else 2560. -/

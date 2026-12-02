@@ -41,13 +41,13 @@ theorem tagInput_eq : TagInputEq := fun a n pt d => by
 
 theorem seal_keepsV (v : GcmImpl) : («seal» v.callees).allInstrs keepsV = true := by
   simp only [«seal», keys, derive, expand, polyval, absorb, absTail, absTailPre, chunk, chunkPre, chunkLen, revLoop,
-    lens, tag, tagOut, crypt, cryptBlock, cryptTail, callCtr, callKey, callGh, Impl.AesGcm.AArch64.copyLoop,
+    lens, tag, tagOut, crypt, cryptBlock, cryptTail, callCtr, Impl.Sha3.AArch64.callAs, callKey, callGh, Impl.AesGcm.AArch64.copyLoop,
     Impl.AesGcm.AArch64.xorLoop, GcmImpl.callees, Code.allInstrs, v.ctr.keepsV, v.key.keepsV, v.gh.keepsV]
   decide +kernel
 
 theorem open_keepsV (v : GcmImpl) : («open» v.callees).allInstrs keepsV = true := by
   simp only [«open», keys, derive, expand, polyval, absorb, absTail, absTailPre, chunk, chunkPre, chunkLen, revLoop,
-    lens, tag, recv, crypt, cryptBlock, cryptTail, mask, callCtr, callKey, callGh, Impl.AesGcm.AArch64.copyLoop,
+    lens, tag, recv, crypt, cryptBlock, cryptTail, mask, callCtr, Impl.Sha3.AArch64.callAs, callKey, callGh, Impl.AesGcm.AArch64.copyLoop,
     Impl.AesGcm.AArch64.xorLoop, GcmImpl.callees, Code.allInstrs, v.ctr.keepsV, v.key.keepsV, v.gh.keepsV]
   decide +kernel
 
@@ -198,7 +198,19 @@ theorem sealFrameSat_pre2288 : ∃ s, (Proof.AesGcmSiv.sealRoundsContract AArch6
     List.range.loop] [sealFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]
     using sealFrameSat
 
+theorem sealFrameSat_pre2320 : ∃ s, (Proof.AesGcmSiv.sealRoundsContract AArch64.abi 2320).pre s := by
+  implies_sat [Proof.AesGcmSiv.sealRoundsContract, Spec.GcmSiv.sealSig, Spec.GcmSiv.sealPre, Proof.AesGcmSiv.sealRoundsPost,
+    AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
+    List.range.loop] [sealFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using sealFrameSat
+
 theorem sealFrameSat_pre3824 : ∃ s, (Proof.AesGcmSiv.sealRoundsContract AArch64.abi 3824).pre s := by
+  implies_sat [Proof.AesGcmSiv.sealRoundsContract, Spec.GcmSiv.sealSig, Spec.GcmSiv.sealPre, Proof.AesGcmSiv.sealRoundsPost,
+    AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
+    List.range.loop] [sealFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using sealFrameSat
+
+theorem sealFrameSat_pre3856 : ∃ s, (Proof.AesGcmSiv.sealRoundsContract AArch64.abi 3856).pre s := by
   implies_sat [Proof.AesGcmSiv.sealRoundsContract, Spec.GcmSiv.sealSig, Spec.GcmSiv.sealPre, Proof.AesGcmSiv.sealRoundsPost,
     AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
     List.range.loop] [sealFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]
@@ -231,7 +243,19 @@ theorem openFrameSat_pre2288 : ∃ s, (Proof.AesGcmSiv.openRoundsContract AArch6
     List.range, List.range.loop] [openFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]
     using openFrameSat
 
+theorem openFrameSat_pre2320 : ∃ s, (Proof.AesGcmSiv.openRoundsContract AArch64.abi 2320).pre s := by
+  implies_sat [Proof.AesGcmSiv.openRoundsContract, Spec.GcmSiv.openSig, Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost,
+    Spec.GcmSiv.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD,
+    List.range, List.range.loop] [openFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using openFrameSat
+
 theorem openFrameSat_pre3824 : ∃ s, (Proof.AesGcmSiv.openRoundsContract AArch64.abi 3824).pre s := by
+  implies_sat [Proof.AesGcmSiv.openRoundsContract, Spec.GcmSiv.openSig, Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost,
+    Spec.GcmSiv.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD,
+    List.range, List.range.loop] [openFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using openFrameSat
+
+theorem openFrameSat_pre3856 : ∃ s, (Proof.AesGcmSiv.openRoundsContract AArch64.abi 3856).pre s := by
   implies_sat [Proof.AesGcmSiv.openRoundsContract, Spec.GcmSiv.openSig, Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost,
     Spec.GcmSiv.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD,
     List.range, List.range.loop] [openFrameSat, sealSatW, stackArg, stackArgAddr, Mem.readW, Mem.read]

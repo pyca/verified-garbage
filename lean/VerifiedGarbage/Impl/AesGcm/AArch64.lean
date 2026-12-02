@@ -91,6 +91,13 @@ structure Callees where
   key : Fn
   gh : Fn
   ctrTo : Fn
+  /-- Whether AES-GCM-SIV calls `vg_aes_ctr32` by its address, at `sp + depth` (`callAs`). -/
+  via : Bool := false
+  depth : Nat := 0
+
+/-- The implementations of `c`, `vg_aes_ctr32` called by its address, above `d` bytes of stack of
+the code that calls it. -/
+def Callees.byAddr (c : Callees) (d : Nat) : Callees := { c with via := true, depth := d }
 
 /-- `mov d, n`. -/
 def mov (d n : Reg) : Instr := .addImm .x d n 0

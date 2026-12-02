@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 public import VerifiedGarbage.Impl.AesGcm.AArch64
 
 /-!
@@ -87,7 +88,7 @@ def scrO : Nat := 1760
 
 variable (c : Callees)
 
-def callCtr : Prog isa := .call c.ctr.name c.ctr.code
+def callCtr : Prog isa := Impl.Sha3.AArch64.callAs c.via c.depth c.ctr.name c.ctr.code
 def callKey : Prog isa := .call c.key.name c.key.code
 def callGh : Prog isa := .call c.gh.name c.gh.code
 

@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.AesGcmSiv.AArch64.Stitch
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fn
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
+public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 
 /-!
 # AES-GCM-SIV on AArch64: the functions as emitted
@@ -22,9 +24,10 @@ The functions are generic over the implementations they call, as AES-GCM's
 namespace VG.Impl.AesGcmSiv.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.AesGcm.AArch64 (Calls)
+open VG.Impl.AesGcm.AArch64 (Calls Callees)
 open VG.Impl.AesGcm.AArch64.Fn (own)
-open VG.Impl.Scrub.AArch64 (scrubAll)
+open VG.Impl.Scrub.AArch64 (scrubAll scrubAllC Clear.of)
+open VG.Impl.Sha3.AArch64 (entryS)
 open VG.Impl.StackScratch.AArch64 (withStackArgScratch)
 
 /-- The bytes of working space of the functions: what they use themselves,
@@ -49,5 +52,18 @@ def «seal» (v : Calls) : Prog isa :=
 /-- `vg_aes_gcm_siv_open`, which returns 32 bits, as `seal`. -/
 def «open» (v : Calls) : Prog isa :=
   scrubAll (wn v + 16) 32 own (withStackArgScratch (wn v + 16) 0 (openCode v))
+
+/-- The function named `core` of a variant without PMULL, whose code is `F` and the same for each:
+called by `entryS` with the address of the variant's implementation of `vg_aes_ctr32` in its frame, then the cleanup, for a result of `rb` bits. -/
+def viaS (v : Calls) (core : String) (rb : Nat) (F : Callees → Prog isa) : Prog isa :=
+  let e := entryS [v.ctr.name] [] core
+    (withStackArgScratch (wn v + 16) 0 (F (v.callees.byAddr (wn v + 16))))
+  scrubAllC (wn v + 16 + 32) rb (Clear.of e) e
+
+/-- `vg_aes_gcm_siv_seal` of a variant without PMULL. -/
+def sealS (v : Calls) : Prog isa := viaS v "vg_aes_gcm_siv_seal_core" 0 AesGcmSiv.AArch64.«seal»
+
+/-- `vg_aes_gcm_siv_open` of a variant without PMULL. -/
+def openS (v : Calls) : Prog isa := viaS v "vg_aes_gcm_siv_open_core" 32 AesGcmSiv.AArch64.«open»
 
 end VG.Impl.AesGcmSiv.AArch64.Fn
