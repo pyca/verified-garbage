@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Mont.AArch64
 public import VerifiedGarbage.Impl.X448.AArch64.Field56
 public import VerifiedGarbage.Impl.X448.BaseTable
 
@@ -104,17 +105,12 @@ def addAffine (x1 y1 z1 x2 y2 : Nat) : List Instr :=
 
 /-! ## Constants -/
 
-/-- `d := v`, from immediates. -/
-def const64 (d : Reg) (v : BitVec 64) : List Instr :=
-  [.movz .x d (v.extractLsb' 0 16) 0, .movk .x d (v.extractLsb' 16 16) 1,
-   .movk .x d (v.extractLsb' 32 16) 2, .movk .x d (v.extractLsb' 48 16) 3]
-
 /-- Limb `w` of a field element, in radix `2⁵⁶`. -/
 def limb (v : Spec.X448.Fe) (w : Nat) : BitVec 64 := BitVec.ofNat 64 ((v.val >>> (56 * w)) % 2 ^ 56)
 
 /-- The slot at `o` := `v`. -/
 def constSlot (o : Nat) (v : Spec.X448.Fe) : List Instr :=
-  (List.range 8).flatMap fun w => const64 .x4 (limb v w) ++ [st .x4 (o + 8 * w)]
+  (List.range 8).flatMap fun w => Mont.AArch64.const64 .x4 (limb v w) ++ [st .x4 (o + 8 * w)]
 
 /-! ## Digits and selection -/
 

@@ -357,21 +357,9 @@ vg_x25519_base:
 	str x6, [x0, #112]
 	str x7, [x0, #120]
 	movz x4, #1, lsl #0
-	movk x4, #0, lsl #16
-	movk x4, #0, lsl #32
-	movk x4, #0, lsl #48
-	movz x5, #0, lsl #0
-	movk x5, #0, lsl #16
-	movk x5, #0, lsl #32
-	movk x5, #0, lsl #48
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x5, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	str x4, [x0, #128]
 	str x5, [x0, #136]
 	str x6, [x0, #144]

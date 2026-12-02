@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.Mont.AArch64
 public import VerifiedGarbage.Impl.X448.AArch64.Base
 public import VerifiedGarbage.Spec.Ed448
 
@@ -80,7 +81,7 @@ def bytes7 (rp : Reg) (o : Nat) : List Instr :=
 def carryK (rp : Reg) (o K : Nat) : List Instr :=
   [.movz .x .x5 0 0] ++ (List.range 8).flatMap fun i =>
     bytes7 rp (o + 7 * i) ++
-      Impl.X448.AArch64.Base.const64 .x6 (BitVec.ofNat 64 ((K >>> (56 * i)) % 2 ^ 56)) ++
+      Mont.AArch64.const64 .x6 (BitVec.ofNat 64 ((K >>> (56 * i)) % 2 ^ 56)) ++
       [.add .x .x4 .x4 .x6, .add .x .x4 .x4 .x5, .lsr .x .x5 .x4 56]
 
 /-- `x20 |= 0` exactly when the 57 bytes at `x1 + 57` are below `L`. -/

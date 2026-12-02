@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Ed448.AArch64.VerifyEquation
 public import VerifiedGarbage.Proof.X448.AArch64.Setup
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.X448.AArch64.Mem
-import VerifiedGarbage.Proof.Framework.AArch64.Tbl
+import VerifiedGarbage.Proof.X448.AArch64.Base.Const
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.X448.Bytes
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -181,7 +181,7 @@ theorem carryK_ok {s : State} {rp : Reg} {p : Addr} (hp : s.gpr rp = p)
       u.mem = s.mem ∧ Keeps [.x4, .x5, .x6, .x7] t u
   have step : ∀ n u, n < 8 → inv n u →
       WP isa (.block (bytes7 rp (o + 7 * n) ++
-        Impl.X448.AArch64.Base.const64 .x6 (BitVec.ofNat 64 ((K >>> (56 * n)) % 2 ^ 56)) ++
+        Impl.Mont.AArch64.const64 .x6 (BitVec.ofNat 64 ((K >>> (56 * n)) % 2 ^ 56)) ++
         ([.add .x .x4 .x4 .x6, .add .x .x4 .x4 .x5, .lsr .x .x5 .x4 56] : List Instr))) u (inv (n + 1)) := by
     intro n u hn ⟨uv, um, uk⟩
     have up : u.gpr rp = p := by
@@ -199,7 +199,7 @@ theorem carryK_ok {s : State} {rp : Reg} {p : Addr} (hp : s.gpr rp = p)
       rw [uk.2.1, uk.2.2, tk.2.1, tk.2.2, Nat.add_assoc]; exact hr (7 * n + j) (by omega_using [hn, hj])))
       fun v ⟨v4, vm, vk⟩ => ?_
     rw [WP.block_append_iff]
-    refine WP.mono (VG.AArch64.Tbl.const64_ok v .x6 (BitVec.ofNat 64 ((K >>> (56 * n)) % 2 ^ 56)))
+    refine WP.mono (VG.Proof.X448.AArch64.Base.const64_ok v .x6 (BitVec.ofNat 64 ((K >>> (56 * n)) % 2 ^ 56)))
       fun w ⟨w6, wg, we⟩ => ?_
     have w4 : (w.gpr .x4).toNat = chunk7 s.mem (q + BitVec.ofNat 64 (7 * n)) := by
       rw [wg _ (by decide), v4, um, Offset.add_add]
