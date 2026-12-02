@@ -271,7 +271,7 @@ theorem recordPrefix_ok {wn R n : Nat} {Ctx W D O P : Addr} {s : State} {aad non
 theorem remainingText_ok {wn R n : Nat} {Ctx W D O P : Addr} {s u : State} {aad nonce : List Byte}
     (v : GcmImpl) (L : Lay wn Ctx (word W 16) W)
     (q : Ready wn R n Ctx W D O P aad nonce s) (h : Prefix wn R n (done n) Ctx (word W 16) W s.sp D O (paddedAad aad)
-      (inc32 (j0 (ctxH s.mem Ctx) nonce)) s u) (hv : v.ctr.scratch ≤ wn-512) :
+      (inc32 (j0 (ctxH s.mem Ctx) nonce)) s u) (took : u.gpr .x9 = BitVec.ofNat 64 (done n)) (hv : v.ctr.scratch ≤ wn-512) :
     WP isa (.seq (.block remainder) (Impl.AesGcm.AArch64.Contiguous.Tail.finalAligned v.callees)) u (Text wn R n (done n) Ctx W D O aad nonce s) := by
   have hp := done_le n
   have lim := L.hWn
@@ -286,7 +286,7 @@ theorem remainingText_ok {wn R n : Nat} {Ctx W D O P : Addr} {s u : State} {aad 
     rw [r22,toNat_ofNat_of_lt (by rcases q.rates with e|e|e <;> rw [e] <;> decide)]
   have ctr : Proof.Gcm.Ctr u.mem (word (word W 16) 48) (word (word W 16) 64) (ciphOf u.mem Ctx R)
       (inc32 (j0 (ctxH s.mem Ctx) nonce)) (done n) := by rw [cp]; exact h.ctr
-  refine (encrypt_remainder v L h.env h.x23 h.x26 rr nr (q.src.of_eq h.rd h.wr) (q.dst.of_eq h.rd h.wr)
+  refine (encrypt_remainder v L h.env h.x23 h.x26 took rr nr (q.src.of_eq h.rd h.wr) (q.dst.of_eq h.rd h.wr)
     q.mode val ctr hv).mono ?_
   intro t ⟨r,targs,body,rd,wr⟩
   have z := prefix_join L q.rates q.src q.dst q.mode hp h body
@@ -333,7 +333,7 @@ theorem Text.authInput {wn R n : Nat} {Ctx W D O P : Addr} {s t : State} {aad no
     (L : Lay wn Ctx (word W 16) W)
     (q : Ready wn R n Ctx W D O P aad nonce s) (ext : External wn n W O P s)
     (txt : Text wn R n (done n) Ctx W D O aad nonce s t) :
-    t.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n ∧ blockAt t.mem (word Ctx 240) = ctxH s.mem Ctx ∧
+    t.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n ∧ t.mem.readW (word W dstO) 64 = O ∧ blockAt t.mem (word Ctx 240) = ctxH s.mem Ctx ∧
     (paddedAad aad ++ bytesAt t.mem O (done n)).length%16=0 ∧
     GhWCall t Ctx (word (word W 16) 16) (word W 512) P ∧ t.mem.readW (word t.sp 16) 64 = P ∧
     InRegions (t.rd++t.wr) (word t.sp 16) 8 := by
@@ -354,7 +354,9 @@ theorem Text.authInput {wn R n : Nat} {Ctx W D O P : Addr} {s t : State} {aad no
   have align : (paddedAad aad ++ bytesAt t.mem O (done n)).length % 16 = 0 := by
     simp only [paddedAad,List.length_append,Proof.Gcm.length_zeros,length_bytesAt]
     have := Proof.Gcm.length_pad_mod aad.length; omega
-  exact ⟨len,hH,align,call,ps,by rw [txt.env.sp,txt.rd,txt.wr]; exact q.pRead⟩
+  have out := (txt.frame.readW (r := slotR W dstO) (Region.contains_self _ _) (writes_slot L (by decide) (by decide) q.dst.ok)
+    (by decide)).trans q.dstSlot
+  exact ⟨len,out,hH,align,call,ps,by rw [txt.env.sp,txt.rd,txt.wr]; exact q.pRead⟩
 
 theorem authenticate_ok {wn R n : Nat} {Ctx W D O P : Addr} {s t : State} {aad nonce : List Byte}
     (v : GcmImpl) (g : GhashWithImpl) (L : Lay wn Ctx (word W 16) W)
@@ -366,9 +368,9 @@ theorem authenticate_ok {wn R n : Nat} {Ctx W D O P : Addr} {s t : State} {aad n
   have hp := done_le n
   have lim := L.hWn
   have xm := done_mod n
-  obtain ⟨len,hH,align,call,ps,pr⟩ := txt.authInput L q ext
+  obtain ⟨len,slotD,hH,align,call,ps,pr⟩ := txt.authInput L q ext
   let j := 16*((n-done n)/16)
-  refine (authCall v g L txt.env (q.dst.ok.of_eq txt.rd txt.wr) txt.x27 len hH align call ps pr).mono ?_
+  refine (authCall v g L txt.env (q.dst.ok.of_eq txt.rd txt.wr) txt.x27 len slotD hH align call ps pr).mono ?_
   intro u ⟨a,ra,a26,ha,hlt,rd,wr⟩
   have od := q.dst.ok.of_eq (rd.trans txt.rd) (wr.trans txt.wr)
   have hj : j ≤ n-done n := ha.le
@@ -518,23 +520,25 @@ abbrev tagReturn : Prog isa := .seq Impl.AesGcm.AArch64.Contiguous.Tag.finishCal
 abbrev afterFront (c : Callees) (gh : Fn) (forward : Bool) : Prog isa :=
   .seq (batches forward) (.seq (finishPayload c gh) tagReturn)
 
-/-- Whether the loop took every byte. -/
+/-- Whether the loop took every byte, and how many it took, in `x9`. -/
 theorem groupTest_ok {wn R n : Nat} {Ctx W D O P : Addr} {s u : State} {aad nonce : List Byte}
     {q : Ready wn R n Ctx W D O P aad nonce s} (h : recordPrefix q u) :
-    WP isa (.block (Impl.AesGcm.AArch64.Stitch.cut ++ ([.sub .x .x9 .x26 .x9] : List Instr))) u fun t => recordPrefix q t ∧
-      AArch64.eval (.zero .x .x9) t = some (decide (n-done n=0)) := by
-  obtain ⟨a,ra,av,rr⟩ := Stitch.cut_run h.x26 q.src.lt
-  obtain ⟨t, run, k, r'⟩ : ∃ t, runBlock isa [.sub .x .x9 .x26 .x9] a = some t ∧
-      t.gpr .x9 = BitVec.ofNat 64 (n-done n) ∧ Regs [.x9] a t := by
+    WP isa (.seq Impl.AesGcm.AArch64.Stitch.cut (.block [.sub .x .x10 .x26 .x9])) u fun t => recordPrefix q t ∧
+      t.gpr .x9 = BitVec.ofNat 64 (done n) ∧ AArch64.eval (.zero .x .x10) t = some (decide (n-done n=0)) := by
+  refine WP.seq ((Stitch.cut_ok h.x26 q.src.lt).mono fun a ⟨av,rr⟩ => ?_)
+  obtain ⟨t, run, k, k9, r'⟩ : ∃ t, runBlock isa [.sub .x .x10 .x26 .x9] a = some t ∧
+      t.gpr .x10 = BitVec.ofNat 64 (n-done n) ∧ t.gpr .x9 = a.gpr .x9 ∧ Regs [.x10] a t := by
     refine ⟨_, by arun [], ?_⟩
     exact ⟨by simp [AArch64.RegUpd.gpr_write,rr.others .x26 (by decide),h.x26,av,Offset.ofNat_sub_ofNat (done_le n)],
-      ⟨by others_tac,rfl,rfl,rfl,rfl⟩⟩
-  have r := rr.trans r'
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨a,ra,WP.of_runBlock
-    ⟨t,run,⟨h.env.of_regs r, (r.others _ (by decide)).trans h.x22,
+      by simp [AArch64.RegUpd.gpr_write],⟨by others_tac,rfl,rfl,rfl,rfl⟩⟩
+  have r : Regs [.x9,.x10] u t := ⟨fun q hq => by
+    simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hq
+    rw [r'.others q (by simpa using hq.2),rr.others q (by simpa using hq.1)],r'.mem.trans rr.mem,r'.sp.trans rr.sp,
+    r'.rd.trans rr.rd,r'.wr.trans rr.wr⟩
+  exact WP.of_runBlock ⟨t,run,⟨h.env.of_regs r, (r.others _ (by decide)).trans h.x22,
     (r.others _ (by decide)).trans h.x23,(r.others _ (by decide)).trans h.x26,(r.others _ (by decide)).trans h.x28,
-    r.mem ▸ h.bytes,r.mem ▸ h.ctr,r.mem ▸ h.auth,r.mem ▸ h.frame,r.rd.trans h.rd,r.wr.trans h.wr⟩,
-    eval_zero k (Nat.lt_of_le_of_lt (Nat.sub_le _ _) q.src.lt)⟩⟩)
+    r.mem ▸ h.bytes,r.mem ▸ h.ctr,r.mem ▸ h.auth,r.mem ▸ h.frame,r.rd.trans h.rd,r.wr.trans h.wr⟩,k9.trans av,
+    eval_zero k (Nat.lt_of_le_of_lt (Nat.sub_le _ _) q.src.lt)⟩
 
 theorem afterFront_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s o : State} {aad nonce : List Byte}
     (v : GcmImpl) (g : GhashWithImpl) (gh : Gh8Ok) (mk : MulKey) (L : Lay wn Ctx (word W 16) W)
@@ -547,18 +551,18 @@ theorem afterFront_ok {wn R n : Nat} {Ctx W D O P Tg : Addr} {s o : State} {aad 
         (bytesAt z.mem O n,bytesAt z.mem Tg 16) := by
   refine WP.seq ((recordPrefix_ok v gh L q).mono ?_)
   intro u h
-  have normal {t : State} (f : recordPrefix q t) :
+  have normal {t : State} (f : recordPrefix q t) (took : t.gpr .x9 = BitVec.ofNat 64 (done n)) :
       WP isa (.seq (remaining v.callees g.fn) tagReturn) t fun z => GprAbi o z ∧ Frame (recordWrites wn W O Tg n) s.mem z.mem ∧
         Spec.Gcm.encryptWith (ciphOf s.mem Ctx R) (ctxH s.mem Ctx) 16 nonce (bytesAt s.mem D n) aad =
           (bytesAt z.mem O n,bytesAt z.mem Tg 16) := by
-    have tail := (remainingText_ok v L q f hv).mono fun _ txt =>
+    have tail := (remainingText_ok v L q f took hv).mono fun _ txt =>
       WP.seq ((authenticate_ok v g L q ext txt).mono fun _ auth => finalPart_ok mk L q auth ha sv sp tag x28 tw ot)
     simpa only [remaining, tagReturn, finalPart, finishProgram, WP.seq_iff (M := isa)] using tail
-  change WP isa (.seq (.seq (.block _) (.ite _ _ _)) _) u _
+  change WP isa (.seq (.seq (.seq _ _) (.ite _ _ _)) _) u _
   rw [WP.seq_iff, WP.seq_iff]
   refine (groupTest_ok h).mono ?_
-  intro t ⟨f,condition⟩
-  refine WP.ite _ condition (fun ok => ?_) (fun _ => (WP.seq_iff (M := isa)).mp (normal f))
+  intro t ⟨f,took,condition⟩
+  refine WP.ite _ condition (fun ok => ?_) (fun _ => (WP.seq_iff (M := isa)).mp (normal f took))
   have full : done n = n := Nat.le_antisymm (done_le n) (Nat.sub_eq_zero_iff_le.mp (of_decide_eq_true ok))
   rw [recordPrefix] at f
   rw [full] at f

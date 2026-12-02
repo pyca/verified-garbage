@@ -54,8 +54,7 @@ def openRunAS : Prog isa :=
   .seq Impl.AesGcm.AArch64.Fast.front
   (.seq (.block (Impl.AesGcm.AArch64.Stitch.decPre to))
   (.seq (Impl.AesGcm.AArch64.Stitch.stitchedCut tb (Impl.Gcm.AArch64.Stitch.dec to))
-  (.seq (.block (Impl.AesGcm.AArch64.Stitch.cut ++ [.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++
-      absSeg2 16))
+  (.seq Impl.AesGcm.AArch64.Stitch.restArgs
   (.seq cl
   (.seq (.block (Impl.AesGcm.AArch64.Fast.hReload ++ Impl.Gcm.AArch64.Pmull.loadRev Y .x20 16 ++
       [mov .x13 .x24, mov .x12 .x23]))
@@ -146,16 +145,15 @@ variable {Wn : Nat} {Ctx W SP D O Np A : Addr} {R nl al n tl P : Nat} {C₁ C₂
 include L
 
 omit L in
-theorem failArgs_ok {fr : List Region} {s s₇ : State}
+/-- `failArgs`' loads. -/
+theorem failLoads_ok {fr : List Region} {s s₇ : State}
     (mo : MidSG Wn false fr Ctx W SP D O Np A R nl al n tl P C₁ C₂ s s₇) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) :
-    ∃ s₈, runBlock isa (([.ldrq .v0 .x19 Impl.AesGcm.AArch64.Stitch.cbO, .strq .v0 .x20 48,
-      .ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) ++ Impl.AesGcm.AArch64.Stitch.cut ++
-      [mov .x24 .x9, imm .x25 0]) s₇ = some s₈ ∧
-      s₈.mem = s₇.mem.write (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 48) 16
+    ∃ u, runBlock isa ([.ldrq .v0 .x19 Impl.AesGcm.AArch64.Stitch.cbO, .strq .v0 .x20 48,
+      .ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) s₇ = some u ∧
+      (u.mem = s₇.mem.write (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 48) 16
         (s₇.mem.read (W + BitVec.ofNat 64 Impl.AesGcm.AArch64.Stitch.cbO) 16) ∧
-      s₈.gpr .x23 = D ∧ s₈.gpr .x24 = BitVec.ofNat 64 P ∧ s₈.gpr .x25 = BitVec.ofNat 64 (0 % 16) ∧
-      s₈.gpr .x26 = BitVec.ofNat 64 n ∧
-      Others [.x9, .x23, .x24, .x25, .x26] s₇ s₈ ∧ s₈.sp = s₇.sp ∧ s₈.rd = s₇.rd ∧ s₈.wr = s₇.wr := by
+      u.gpr .x23 = D ∧ u.gpr .x26 = BitVec.ofNat 64 n ∧
+      Others [.x23, .x26] s₇ u ∧ u.sp = s₇.sp ∧ u.rd = s₇.rd ∧ u.wr = s₇.wr) := by
   have he := mo.env
   have hn := mo.dataOk.lt
   obtain q₀ := he.perm.wR (show 320 + 16 ≤ 512 by decide)
@@ -171,24 +169,29 @@ theorem failArgs_ok {fr : List Region} {s s₇ : State}
         s₇.mem.read (W + BitVec.ofNat 64 d) 8 := fun d h₁ h₂ => by
     rw [add_ofNat_assoc]
     exact Mem.read_write_sep (Offset.sep W (.inr (by omega_using [h₁])) (by omega) (by decide)) (by decide)
-  obtain ⟨u, run, hu⟩ : ∃ u, runBlock isa ([.ldrq .v0 .x19 Impl.AesGcm.AArch64.Stitch.cbO, .strq .v0 .x20 48,
-      .ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) s₇ = some u ∧
-      (u.mem = s₇.mem.write (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 48) 16
+  refine ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.cbO, he.x19, he.x20, q₀, q₁,
+    q₂, w₀, gpr_setV, wr_setV, rd_setV, mem_setV, sp_setV, v_setV_self], ?_⟩
+  refine ⟨?_, ?_, ?_, by others_tac, rfl, rfl, rfl⟩
+  · simp [mem_write, he.x20, Impl.AesGcm.AArch64.Stitch.cbO]
+  · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq]
+    rw [rs 232 (by decide) (by omega), e₁]
+  · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq]
+    rw [rs 240 (by decide) (by omega), e₂]
+
+omit L in
+theorem failArgs_ok {fr : List Region} {s s₇ : State}
+    (mo : MidSG Wn false fr Ctx W SP D O Np A R nl al n tl P C₁ C₂ s s₇) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) :
+    WP isa Impl.AesGcm.AArch64.Stitch.failArgs s₇ fun s₈ =>
+      s₈.mem = s₇.mem.write (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 48) 16
         (s₇.mem.read (W + BitVec.ofNat 64 Impl.AesGcm.AArch64.Stitch.cbO) 16) ∧
-      u.gpr .x23 = D ∧ u.gpr .x26 = BitVec.ofNat 64 n ∧
-      Others [.x23, .x26] s₇ u ∧ u.sp = s₇.sp ∧ u.rd = s₇.rd ∧ u.wr = s₇.wr) := by
-    refine ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.cbO, he.x19, he.x20, q₀, q₁,
-      q₂, w₀, gpr_setV, wr_setV, rd_setV, mem_setV, sp_setV, v_setV_self], ?_⟩
-    refine ⟨?_, ?_, ?_, by others_tac, rfl, rfl, rfl⟩
-    · simp [mem_write, he.x20, Impl.AesGcm.AArch64.Stitch.cbO]
-    · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq]
-      rw [rs 232 (by decide) (by omega), e₁]
-    · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq]
-      rw [rs 240 (by decide) (by omega), e₂]
-  obtain ⟨hm, h23, h26, ho, hsp, hrd, hwr⟩ := hu
-  obtain ⟨w, runw, e9, rw'⟩ := Stitch.cut_run h26 hn
-  refine ⟨_, by rw [Interleave.runBlock_append, Interleave.runBlock_append, run, Option.bind_some, runw,
-    Option.bind_some]; arun [], ?_⟩
+      s₈.gpr .x23 = D ∧ s₈.gpr .x24 = BitVec.ofNat 64 P ∧ s₈.gpr .x25 = BitVec.ofNat 64 (0 % 16) ∧
+      s₈.gpr .x26 = BitVec.ofNat 64 n ∧
+      Others [.x9, .x23, .x24, .x25, .x26] s₇ s₈ ∧ s₈.sp = s₇.sp ∧ s₈.rd = s₇.rd ∧ s₈.wr = s₇.wr := by
+  have hn := mo.dataOk.lt
+  obtain ⟨u, run, hm, h23, h26, ho, hsp, hrd, hwr⟩ := failLoads_ok mo
+  refine WP.seq (WP.of_runBlock ⟨u, run, WP.seq (WP.mono (Stitch.cut_ok h26 hn) fun w ⟨e9, rw'⟩ => ?_)⟩)
+  refine WP.run ⟨_, by arun [], rfl⟩ fun s₈ hs₈ => ?_
+  subst hs₈
   refine ⟨?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
   · simp only [mem_write, rw'.mem, hm]
   · simp [gpr_write, rw'.others .x23 (by decide), h23]
@@ -203,13 +206,27 @@ theorem failArgs_ok {fr : List Region} {s s₇ : State}
   · simp only [wr_write, rw'.wr, hwr]
 
 omit L in
+/-- `okArgs`' loads. -/
+theorem okLoads_ok {to : Bool} {fr : List Region} {s s₇ : State}
+    (mo : MidSG Wn to fr Ctx W SP D O Np A R nl al n tl P C₁ C₂ s s₇) :
+    ∃ u, runBlock isa ([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) s₇ = some u ∧
+      u.gpr .x23 = D ∧ u.gpr .x26 = BitVec.ofNat 64 n ∧ Regs [.x23, .x26] s₇ u := by
+  have he := mo.env
+  obtain q₁ := he.perm.wR (show 232 + 8 ≤ 512 by decide)
+  obtain q₂ := he.perm.wR (show 240 + 8 ≤ 512 by decide)
+  obtain e₁ : s₇.mem.read (W + 232#64) 8 = D := by
+    rw [show s₇.mem.read (W + 232#64) 8 = s₇.mem.readW (W + BitVec.ofNat 64 232) 64 from rfl, mo.sD]
+  obtain e₂ : s₇.mem.read (W + 240#64) 8 = BitVec.ofNat 64 n := by
+    rw [show s₇.mem.read (W + 240#64) 8 = s₇.mem.readW (W + BitVec.ofNat 64 240) 64 from rfl, mo.sN]
+  refine ⟨_, by arun [he.x19, q₁, q₂], ?_⟩
+  exact ⟨by simp [gpr_write, e₁], by simp [gpr_write, e₂], ⟨by others_tac, rfl, rfl, rfl, rfl⟩⟩
+
+omit L in
 /-- `okS`'s loads: the rest of the text, and out of place the output past the
 first bytes in `x26`. -/
 theorem okArgsG_ok (to : Bool) {fr : List Region} {s s₇ : State}
     (mo : MidSG Wn to fr Ctx W SP D O Np A R nl al n tl P C₁ C₂ s s₇) :
-    ∃ s₈, runBlock isa (([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr) ++
-      Impl.AesGcm.AArch64.Stitch.cut ++ ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] : List Instr) ++
-      cond to ([.ldr .x .x26 .x19 dstO, .add .x .x26 .x26 .x9] : List Instr) []) s₇ = some s₈ ∧
+    WP isa (Impl.AesGcm.AArch64.Stitch.okArgs to) s₇ fun s₈ =>
       s₈.gpr .x23 = D + BitVec.ofNat 64 P ∧ s₈.gpr .x24 = BitVec.ofNat 64 (n - P) ∧
       s₈.gpr .x25 = BitVec.ofNat 64 (P % 16) ∧
       cond to (s₈.gpr .x26 = O + BitVec.ofNat 64 P) (s₈.gpr .x26 = BitVec.ofNat 64 n) ∧
@@ -224,11 +241,8 @@ theorem okArgsG_ok (to : Bool) {fr : List Region} {s s₇ : State}
     rw [show s₇.mem.read (W + 232#64) 8 = s₇.mem.readW (W + BitVec.ofNat 64 232) 64 from rfl, mo.sD]
   obtain e₂ : s₇.mem.read (W + 240#64) 8 = BitVec.ofNat 64 n := by
     rw [show s₇.mem.read (W + 240#64) 8 = s₇.mem.readW (W + BitVec.ofNat 64 240) 64 from rfl, mo.sN]
-  obtain ⟨u, run, h23, h26, ru⟩ : ∃ u, runBlock isa ([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] : List Instr)
-      s₇ = some u ∧ u.gpr .x23 = D ∧ u.gpr .x26 = BitVec.ofNat 64 n ∧ Regs [.x23, .x26] s₇ u := by
-    refine ⟨_, by arun [he.x19, q₁, q₂], ?_⟩
-    exact ⟨by simp [gpr_write, e₁], by simp [gpr_write, e₂], ⟨by others_tac, rfl, rfl, rfl, rfl⟩⟩
-  obtain ⟨w, runw, e9, rw'⟩ := Stitch.cut_run h26 hn
+  obtain ⟨u, run, h23, h26, ru⟩ := okLoads_ok mo
+  refine WP.seq (WP.of_runBlock ⟨u, run, WP.seq (WP.mono (Stitch.cut_ok h26 hn) fun w ⟨e9, rw'⟩ => ?_)⟩)
   have rr : Regs [.x23, .x26, .x9] s₇ w :=
     Regs.trans ⟨fun r hr => ru.others r fun h => hr ((by decide : ∀ q ∈ [Reg.x23, .x26], q ∈ [Reg.x23, .x26, .x9]) r h), ru.mem, ru.sp, ru.rd, ru.wr⟩ rw'
   have w23 : w.gpr .x23 = D := by rw [rw'.others _ (by decide), h23]
@@ -236,8 +250,8 @@ theorem okArgsG_ok (to : Bool) {fr : List Region} {s s₇ : State}
   have w19 : w.gpr .x19 = W := by rw [rr.others _ (by decide), he.x19]
   cases to with
   | false =>
-    refine ⟨_, by rw [List.append_assoc, List.append_assoc, Interleave.runBlock_append, run, Option.bind_some,
-      Interleave.runBlock_append, runw, Option.bind_some]; arun [Bool.cond_false, List.append_nil], ?_⟩
+    refine WP.run ⟨_, by arun [Bool.cond_false, List.append_nil], rfl⟩ fun s₈ hs₈ => ?_
+    subst hs₈
     refine ⟨?_, ?_, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_⟩⟩
     · simp [gpr_write, w23, e9, mo.hP]
     · simp [gpr_write, w26, e9, mo.hP]
@@ -259,8 +273,8 @@ theorem okArgsG_ok (to : Bool) {fr : List Region} {s s₇ : State}
       rw [show s₇.mem.read (W + 320#64) 8 = s₇.mem.readW (W + BitVec.ofNat 64 320) 64 from rfl, ou.sO]
     rw [← rr.rd, ← rr.wr] at q₃
     rw [← rr.mem] at e₃
-    refine ⟨_, by rw [List.append_assoc, List.append_assoc, Interleave.runBlock_append, run, Option.bind_some,
-      Interleave.runBlock_append, runw, Option.bind_some]; arun [w19, q₃, dstO, Bool.cond_true], ?_⟩
+    refine WP.run ⟨_, by arun [w19, q₃, dstO, Bool.cond_true], rfl⟩ fun s₈ hs₈ => ?_
+    subst hs₈
     refine ⟨?_, ?_, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_⟩⟩
     · simp [gpr_write, w23, e9, mo.hP]
     · simp [gpr_write, w26, e9, mo.hP]
@@ -349,8 +363,7 @@ theorem omBS_ok (v : GcmImpl) (to : Bool) {fr : List Region} {s s₇ : State} (h
         subst eO
         have hdw : DataW Wn Ctx (W + BitVec.ofNat 64 16) W s₇ O n := mo.data
         simp only [Impl.AesGcm.AArch64.Stitch.failS, Bool.cond_false]
-        obtain ⟨s₈, run₈, m₈, x23₈, x24₈, x25₈, x26₈, og₈, sp₈, rd₈, wr₈⟩ := failArgs_ok mo
-        refine WP.seq (WP.of_runBlock ⟨s₈, run₈, ?_⟩)
+        refine WP.seq (WP.mono (failArgs_ok mo) fun s₈ ⟨m₈, x23₈, x24₈, x25₈, x26₈, og₈, sp₈, rd₈, wr₈⟩ => ?_)
         obtain he₈ : Env Wn Ctx (W + BitVec.ofNat 64 16) W SP s₈ := mo.env.keep (fun r hr => og₈ r (by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl <;> decide)) sp₈ rd₈ wr₈
@@ -391,8 +404,7 @@ theorem omBS_ok (v : GcmImpl) (to : Bool) {fr : List Region} {s s₇ : State} (h
     · have hB : B = true := by revert hf; cases B <;> simp
       subst hB
       unfold Impl.AesGcm.AArch64.Stitch.okS
-      obtain ⟨s₈, run₈, x23₈, x24₈, x25₈, x26₈, r₈⟩ := okArgsG_ok to mo
-      refine WP.seq (WP.of_runBlock ⟨s₈, run₈, ?_⟩)
+      refine WP.seq (WP.mono (okArgsG_ok to mo) fun s₈ ⟨x23₈, x24₈, x25₈, x26₈, r₈⟩ => ?_)
       obtain he₈ := mo.env.of_regs r₈
       obtain hctr : Ctr s₈.mem (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 48) (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 64)
           (ciphOf s₈.mem Ctx R) J P :=
@@ -740,12 +752,11 @@ theorem openRunASX_ok {Wn : Nat} (v : GcmImpl) (hMK : MulKey) (gh : Gh8Ok) {tb :
         exact ((o.out : OutIn Wn Ctx W D O n t).dd.sub_left hsubD).sub_right (Region.sub_prefix hPn)
     · exact (ddW.sub_left hsubD).sub_right (Lay.wSub (by omega))
   -- The rest's whole blocks, by `gh`.
-  rw [WP.seq_iff, WP.block_append_iff]
-  obtain ⟨s₃, run₃, x23₃, x24₃, x25₃, r₃⟩ := Stitch.afterD_ok (u := s₂') (D := D) (n := n)
-    (by rw [g₂' _ (by decide), h₂.x23]) (by rw [g₂' _ (by decide), h₂.x26]) hnlt
+  rw [WP.seq_iff]
+  refine Stitch.afterD_wp (u := s₂') (D := D) (n := n)
+    (by rw [g₂' _ (by decide), h₂.x23]) (by rw [g₂' _ (by decide), h₂.x26]) hnlt fun s₃ x23₃ x24₃ x25₃ r₃ => ?_
   rw [hP, hD'] at x23₃
   rw [hP] at x24₃
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
   obtain he₃ := hm₂.env.of_regs r₃
   obtain hdat₃ : DataOk Wn (W + BitVec.ofNat 64 16) W s₃ D' (n - P) :=
     hD' ▸ (hdk.drop hPn).of_eq (by rw [r₃.rd, hm₂.rd, rd₂c, h₂.rd]) (by rw [r₃.wr, hm₂.wr, wr₂c, h₂.wr])

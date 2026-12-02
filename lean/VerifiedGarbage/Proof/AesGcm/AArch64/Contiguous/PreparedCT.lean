@@ -27,14 +27,15 @@ theorem auth_rel {wn n : Nat} {Ctx St W SP O P : Addr} {a b : State}
     (da : DataOk wn St W a O n) (db : DataOk wn St W b O n)
     (oa : a.gpr .x27 = word O (done n)) (ob : b.gpr .x27 = word O (done n))
     (na : a.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n) (nb : b.mem.readW (word W lenO) 64 = BitVec.ofNat 64 n)
+    (sda : a.mem.readW (word W dstO) 64 = O) (sdb : b.mem.readW (word W dstO) 64 = O)
     (pa : GhWCall a Ctx (word St 16) (word W 512) P) (pb : GhWCall b Ctx (word St 16) (word W 512) P)
     (sa : a.mem.readW (word a.sp 16) 64 = P) (sb : b.mem.readW (word b.sp 16) 64 = P)
     (ra : InRegions (a.rd++a.wr) (word a.sp 16) 8) (rb : InRegions (b.rd++b.wr) (word b.sp 16) 8) :
     RelCT isa (Eq2 a b) (.seq (.block authRemainder) (authBlocks v.callees g.fn)) TT := by
   refine rel_seq (rel_taint [.x19,.x20,.x21,.x27] (ea.sp.trans eb.sp.symm)
     (by agree_tac [ea.x19,eb.x19,ea.x20,eb.x20,ea.x21,eb.x21,oa,ob]) (⟨_,by taint_decide⟩))
-    (WP.with_rdwr (authCallArgs (x := []) L ea da oa na rfl (by decide)))
-    (WP.with_rdwr (authCallArgs (x := []) L eb db ob nb rfl (by decide))) ?_
+    (WP.with_rdwr (authCallArgs (x := []) L ea da oa na sda rfl (by decide)))
+    (WP.with_rdwr (authCallArgs (x := []) L eb db ob nb sdb rfl (by decide))) ?_
   intro u z ⟨⟨_,_,_,hu,mu⟩,rd,wr⟩ ⟨⟨_,_,_,hz,mz⟩,rd',wr'⟩
   have su := hu.env.sp.trans ea.sp.symm
   have sz := hz.env.sp.trans eb.sp.symm
@@ -67,7 +68,8 @@ private theorem prefix_rel {wn R n : Nat} {Ctx W D O P : Addr} {a b : State} {aa
 private theorem text_rel {wn R n : Nat} {Ctx W D O P : Addr} {a b : State} {aa ai ba bi : List Byte}
     (v : GcmImpl) (L : Lay wn Ctx (word W 16) W)
     (x : Ready wn R n Ctx W D O P aa ai a) (y : Ready wn R n Ctx W D O P ba bi b)
-    {u z : State} (f : recordPrefix x u) (h : recordPrefix y z) (sp : a.sp = b.sp) (hv : v.ctr.scratch ≤ wn-512) :
+    {u z : State} (f : recordPrefix x u) (h : recordPrefix y z)
+    (tu : u.gpr .x9 = BitVec.ofNat 64 (done n)) (tz : z.gpr .x9 = BitVec.ofNat 64 (done n)) (sp : a.sp = b.sp) (hv : v.ctr.scratch ≤ wn-512) :
     RelCT isa (Eq2 u z) (.seq (.block remainder) (Impl.AesGcm.AArch64.Contiguous.Tail.finalAligned v.callees)) TT := by
   have slot {s u : State} {m iv : List Byte} (q : Ready wn R n Ctx W D O P m iv s)
       (f : Prefix wn R n (done n) Ctx (word W 16) W s.sp D O (paddedAad m) (Spec.Gcm.inc32 (Spec.Gcm.j0 (Spec.Gcm.ctxH s.mem Ctx) iv)) s u) :
@@ -75,10 +77,11 @@ private theorem text_rel {wn R n : Nat} {Ctx W D O P : Addr} {a b : State} {aa a
     ((prefix_writes (done_le n) L.hWn.1 f.frame).readW (r := slotR W dstO) (Region.contains_self _ _)
       (writes_slot L (by decide) (by decide) q.dst.ok) (by decide)).trans q.dstSlot
   have setup {s u : State} {m iv : List Byte} (q : Ready wn R n Ctx W D O P m iv s)
-      (f : Prefix wn R n (done n) Ctx (word W 16) W s.sp D O (paddedAad m) (Spec.Gcm.inc32 (Spec.Gcm.j0 (Spec.Gcm.ctxH s.mem Ctx) iv)) s u) :=
-    remainder_ok f.x23 f.x26 q.src.lt f.env.x19 (f.env.perm.wR (by decide)) (slot q f)
+      (f : Prefix wn R n (done n) Ctx (word W 16) W s.sp D O (paddedAad m) (Spec.Gcm.inc32 (Spec.Gcm.j0 (Spec.Gcm.ctxH s.mem Ctx) iv)) s u)
+      (took : u.gpr .x9 = BitVec.ofNat 64 (done n)) :=
+    remainder_ok f.x23 f.x26 took f.env.x19 (f.env.perm.wR (by decide)) (slot q f)
   refine rel_seq (rel_taint [.x19] (f.env.sp.trans (sp.trans h.env.sp.symm)) (by agree_tac [f.env.x19,h.env.x19])
-    (⟨_,by taint_decide⟩)) (setup x f) (setup y h) ?_
+    (⟨_,by taint_decide⟩)) (setup x f tu) (setup y h tz) ?_
   intro s t fs ht
   have build {s u t : State} {m iv : List Byte} (q : Ready wn R n Ctx W D O P m iv s)
       (f : Prefix wn R n (done n) Ctx (word W 16) W s.sp D O (paddedAad m) (Spec.Gcm.inc32 (Spec.Gcm.j0 (Spec.Gcm.ctxH s.mem Ctx) iv)) s u)
@@ -96,16 +99,17 @@ private theorem normal_rel {wn R n : Nat} {Ctx W D O P : Addr} {a b : State} {aa
     (x : Ready wn R n Ctx W D O P aa ai a) (y : Ready wn R n Ctx W D O P ba bi b)
     (ext : External wn n W O P a) (ext' : External wn n W O P b)
     (sp : a.sp = b.sp) (tag : a.gpr .x28 = b.gpr .x28)
-    {u z : State} (f : recordPrefix x u) (h : recordPrefix y z) (hv : v.ctr.scratch ≤ wn-512) :
+    {u z : State} (f : recordPrefix x u) (h : recordPrefix y z)
+    (tu : u.gpr .x9 = BitVec.ofNat 64 (done n)) (tz : z.gpr .x9 = BitVec.ofNat 64 (done n)) (hv : v.ctr.scratch ≤ wn-512) :
     RelCT isa (Eq2 u z) (.seq (remaining v.callees g.fn) tagReturn) TT := by
   apply Fast.RelCT.assoc'
   apply Fast.RelCT.assoc'
-  refine rel_seq (text_rel v L x y f h sp hv) (remainingText_ok v L x f hv) (remainingText_ok v L y h hv) ?_
+  refine rel_seq (text_rel v L x y f h tu tz sp hv) (remainingText_ok v L x f tu hv) (remainingText_ok v L y h tz hv) ?_
   intro u w f h
-  obtain ⟨nu,_,_,pu,su,ru⟩ := f.authInput L x ext
-  obtain ⟨nw,_,_,pw,sw,rw'⟩ := h.authInput L y ext'
+  obtain ⟨nu,du,_,_,pu,su,ru⟩ := f.authInput L x ext
+  obtain ⟨nw,dw,_,_,pw,sw,rw'⟩ := h.authInput L y ext'
   refine rel_seq (auth_rel v g L f.env (sp ▸ h.env) (x.dst.ok.of_eq f.rd f.wr) (y.dst.ok.of_eq h.rd h.wr)
-    f.x27 h.x27 nu nw pu pw su sw ru rw') (authenticate_ok v g L x ext f) (authenticate_ok v g L y ext' h) ?_
+    f.x27 h.x27 nu nw du dw pu pw su sw ru rw') (authenticate_ok v g L x ext f) (authenticate_ok v g L y ext' h) ?_
   intro i j m k
   have eq22 := (m.x22.trans x.x22).trans (k.x22.trans y.x22).symm
   have eq28 := m.x28.trans (tag.trans k.x28.symm)
@@ -156,7 +160,7 @@ theorem record_rel {wn R n : Nat} {Ctx W D O P : Addr} {a b : State} {aa ai ba b
   apply Fast.RelCT.assoc'
   refine rel_seq (rel_taint [.x26] (f.env.sp.trans (sp.trans h.env.sp.symm))
     (by agree_tac [f.x26,h.x26]) ⟨_,by taint_decide⟩) (groupTest_ok f) (groupTest_ok h) ?_
-  intro i j ⟨fi, ci⟩ ⟨hj, cj⟩
+  intro i j ⟨fi, ti, ci⟩ ⟨hj, tj, cj⟩
   apply branchReturn ci cj
   · intro _
     have eq22 := (fi.x22.trans x.x22).trans (hj.x22.trans y.x22).symm
@@ -166,6 +170,6 @@ theorem record_rel {wn R n : Nat} {Ctx W D O P : Addr} {a b : State} {aa ai ba b
       (fi.env.sp.trans (sp.trans hj.env.sp.symm))
       (by agree_tac [fi.env.x19,hj.env.x19,fi.env.x20,hj.env.x20,fi.env.x21,hj.env.x21,eq22,fi.x26,hj.x26,eq28])
       ⟨_,by taint_decide⟩
-  · intro _; exact normal_rel v g L x y ext ext' sp tag fi hj hv
+  · intro _; exact normal_rel v g L x y ext ext' sp tag fi hj ti tj hv
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Prepared

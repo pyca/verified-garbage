@@ -246,6 +246,10 @@ pub(crate) mod vg_aes_expand_key_scratch;
 pub(crate) mod vg_aes_expand_key_scratch_aes;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_contiguous_tag_aes.rs"]
+pub(crate) mod vg_aes_gcm_contiguous_tag_aes;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_init_core.rs"]
 pub(crate) mod vg_aes_gcm_init_core;
 

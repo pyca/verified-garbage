@@ -70,17 +70,19 @@ def thr : List Instr := [.addImm .x .x9 .x7 (1024 - minLen), .lsr .x .x9 .x9 10]
 /-- `x9 = 128 ⌊x26 / 128⌋`, the bytes the loops take. -/
 def whole : List Instr := [.lsr .x .x9 .x26 7, .lsl .x .x9 .x9 7]
 
-/-- `x9`, the bytes `open`'s loops take: 0 for a text of less than `minLen`
-bytes (or of `2⁶³ + minLen` or more), else `128 ⌊x26 / 128⌋`. The sign of
-`x26 − minLen` is spread into a mask. -/
-def cut : List Instr :=
-  [.subImm .x .x9 .x26 minLen, .lsr .x .x9 .x9 63, .subImm .x .x9 .x9 1, .logic .and .x .x9 .x9 .x26,
-    .lsr .x .x9 .x9 7, .lsl .x .x9 .x9 7]
+/-- `x9`, nonzero for a text of less than `minLen` bytes (or of
+`2⁶³ + minLen` or more): the sign of `x26 − minLen`. -/
+def few : List Instr := [.subImm .x .x9 .x26 minLen, .lsr .x .x9 .x9 63]
+
+/-- `x9`, the bytes `open`'s loops take: 0 for a text `few` is nonzero for,
+else `128 ⌊x26 / 128⌋`. A branch, which is predicted, keeps what uses it from
+waiting for `x26`. -/
+def cut : Prog isa := .seq (.block few) (.ite (.nonzero .x .x9) (.block [imm .x9 0]) (.block whole))
 
 /-- The loop `l` on the first `cut` bytes at `x23`, after the table `tb`, if
 there are any. -/
 def stitchedCut (tb : List Instr) (l : Prog isa) : Prog isa :=
-  .seq (.block cut) (.ite (.zero .x .x9) (.block []) (.seq (.block tb) l))
+  .seq (.block few) (.ite (.nonzero .x .x9) (.block []) (.seq (.block tb) l))
 
 /-- The loop `l` on the first `128 ⌊x26 / 128⌋` bytes at `x23`, after `pre`
 and the table `tb`, if there are any. -/
@@ -110,22 +112,34 @@ the loop stores. -/
 def decPre (to : Bool) : List Instr :=
   cond to [.ldr .x .x15 .x19 dstO] [.ldrq .v0 .x20 48, .strq .v0 .x19 cbO]
 
+/-- `failS`'s arguments in place: the first bytes, from the kept counter block. -/
+def failArgs : Prog isa :=
+  .seq (.block [.ldrq .v0 .x19 cbO, .strq .v0 .x20 48, .ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO])
+    (.seq cut (.block [mov .x24 .x9, imm .x25 0]))
+
 /-- If the tag is wrong: in place, the first bytes encrypted again from the
 kept counter block, which leaves them as they were; out of place, the
 destination zeroed. -/
 def failS (to : Bool) : Prog isa :=
   cond to (wipeG true)
-    (.seq (.block ([.ldrq .v0 .x19 cbO, .strq .v0 .x20 48, .ldr .x .x23 .x19 dataO,
-        .ldr .x .x26 .x19 lenO] ++ cut ++ [mov .x24 .x9, imm .x25 0])) (Tail.cryptAlT c))
+    (.seq failArgs (Tail.cryptAlT c))
+
+/-- `okS`'s arguments: the rest of the text, and out of place the output past
+the first bytes. -/
+def okArgs (to : Bool) : Prog isa :=
+  .seq (.block [.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO])
+    (.seq cut (.block ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++
+      cond to [.ldr .x .x26 .x19 dstO, .add .x .x26 .x26 .x9] [])))
+
+/-- The pointers of the rest, and the arguments of the hash of its whole blocks. -/
+def restArgs : Prog isa :=
+  .seq cut (.block ([.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++ absSeg2 16))
 
 /-- If the tag is right: the rest of the text decrypted, the counter going on
 from the loop's; out of place to the destination past the first bytes
 (`x26`), with `cryptAlG c true`. -/
 def okS (to : Bool) : Prog isa :=
-  .seq (.block ([.ldr .x .x23 .x19 dataO, .ldr .x .x26 .x19 lenO] ++ cut ++
-      [.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++
-      cond to [.ldr .x .x26 .x19 dstO, .add .x .x26 .x26 .x9] []))
-    (cond to (cryptAlG c true) (Tail.cryptAlT c))
+  .seq (okArgs to) (cond to (cryptAlG c true) (Tail.cryptAlT c))
 
 /-- `openRunWithP` with the first bytes decrypted and hashed by the
 interleaved loop: in place, over the text, the first counter block kept; out
@@ -137,7 +151,7 @@ def openRunWithSG (to : Bool) (tb : List Instr) (cl : Prog isa) : Prog isa :=
   .seq front
   (.seq (.block (decPre to))
   (.seq (stitchedCut tb (Gcm.AArch64.Stitch.dec to))
-  (.seq (.block (cut ++ [.add .x .x23 .x23 .x9, .sub .x .x24 .x26 .x9, imm .x25 0] ++ absSeg2 16))
+  (.seq restArgs
   (.seq cl
   (.seq (.block (hReload ++ loadRev Y .x20 16 ++ [mov .x13 .x24, mov .x12 .x23]))
   (.seq padMulT

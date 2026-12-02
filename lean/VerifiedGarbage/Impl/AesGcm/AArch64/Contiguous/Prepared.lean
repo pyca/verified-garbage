@@ -36,14 +36,15 @@ def batches (forward : Bool) : Prog isa :=
     .seq (batchCall forward) (.block [.ldr .x .x23 .x19 dataO])
 
 /-- Prepare the two pointers, length and zero keystream cursor of the remainder.
-x27 retains the first ciphertext byte still to be hashed. -/
+x9 holds the bytes the loop took, and x27 retains the first ciphertext byte
+still to be hashed. -/
 def remainder : List Instr :=
-  [.ldr .x .x27 .x19 dstO] ++ Stitch.cut ++ [.add .x .x23 .x23 .x9,.add .x .x27 .x27 .x9,.sub .x .x24 .x26 .x9,
+  [.ldr .x .x27 .x19 dstO,.add .x .x23 .x23 .x9,.add .x .x27 .x27 .x9,.sub .x .x24 .x26 .x9,
     mov .x26 .x27,imm .x25 0]
 
 /-- Hash precisely the remainder encrypted by the two-pointer CTR loop. -/
 def authArgs : List Instr :=
-  [.ldr .x .x26 .x19 lenO,mov .x23 .x27] ++ Stitch.cut ++ [.sub .x .x24 .x26 .x9]
+  [.ldr .x .x26 .x19 lenO,mov .x23 .x27,.ldr .x .x9 .x19 dstO,.sub .x .x9 .x27 .x9,.sub .x .x24 .x26 .x9]
 
 abbrev authRemainder := authArgs ++ absSeg2 16
 
@@ -60,8 +61,8 @@ def remaining (c : Callees) (gh : Fn) : Prog isa :=
 /-- When the last stitched batch ended on the record boundary, GHASH has
 already absorbed all ciphertext. Its accumulator can feed the tag directly. -/
 def finishPayload (c : Callees) (gh : Fn) : Prog isa :=
-  .seq (.block (Stitch.cut ++ [.sub .x .x9 .x26 .x9])) <|
-    .ite (.zero .x .x9) (.block (hReload ++ loadRev Y .x20 16)) (remaining c gh)
+  .seq (.seq Stitch.cut (.block [.sub .x .x10 .x26 .x9])) <|
+    .ite (.zero .x .x10) (.block (hReload ++ loadRev Y .x20 16)) (remaining c gh)
 
 def preparedBody (c : Callees) (gh : Fn) (forward : Bool) : Prog isa :=
   .seq (.block preparedArgs) <| .seq cachedFront <|
