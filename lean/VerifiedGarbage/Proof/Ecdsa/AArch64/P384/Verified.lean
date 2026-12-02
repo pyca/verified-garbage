@@ -130,13 +130,13 @@ theorem combJP2_correct (hc : CfgOk c) (hC : Law c.C)
     (hb : 1 ≤ c.combCfg.bits) {kmax : Nat} (hB : BoothOk c.C c.combCfg.w c.combCfg.J kmax)
     (hk : 2 ^ c.combCfg.kbytes ≤ kmax) {mc : List Instr}
     (hblk : arithmetic c.combCfg.M (maddJ c.combCfg.S c.combCfg.A c.combCfg.E c.combCfg.D) = .block mc)
-    (hck : JPChecks2 c.combCfg size mc) {sel : Prog isa} (hsel : SelCode c.combCfg sel) :
-    CombCorrect c (c.combCfg.combJP2 (fun M ops => fprogB M ops) mc sel) := by
+    (hck : JPChecks2 c.combCfg size mc) {once : Mod → List FOp → Prog isa}
+    (honce : FieldCompilerOn c.combCfg.M c.C [] once size) {sel : Prog isa} (hsel : SelCode c.combCfg sel) :
+    CombCorrect c (c.combCfg.combJP2 once mc sel) := by
   intro base k T s hs hm hf
   exact WP.mono (tcombJP2_ok (tcombLay hc.toBaseCfgOk) (combA hc.toBaseCfgOk) hcomp hX hJ hC
     hc.am3 hc.onG (tcombVals hc.toBaseCfgOk hC hT) hc.p_lt hb hB (Nat.lt_of_lt_of_le hf.k_lt hk) hblk hck
-    (FieldCompilerCorrect.on (fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR =>
-      fprogB_ok hL hAl hm ops hI hS hLo hR) _ _) (by simp) hsel hs hm hf)
+    honce (by simp) hsel hs hm hf)
     fun _ ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ hw, M, L, R⟩
 
 end VG.Proof.Ecdsa.AArch64
@@ -249,14 +249,42 @@ theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p384 s := by
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
     ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
 
+/-- The functions of `once`. -/
+def fns : WinCfg.LinFns := ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩
+
+/-- `once`, where the calls of its functions write no register the link is in. -/
+noncomputable def onceIf (M : Mod) (ops : List FOp) : Prog isa :=
+  if (progs (ops.map (WinCfg.opLin fns M))).allInstrs (fun i => !vclobbers i .v30) = true then
+    Impl.P384.CombArithmetic.once M ops
+  else fprogB M ops
+
+theorem onceIf_ok (M : Mod) (C : Curve) : FieldCompilerOn M C [] onceIf size := by
+  refine FieldCompilerCorrect.on (fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => ?_) _ _
+  unfold onceIf
+  split
+  · next h => exact linProg_ok hL hAl hm ops (fun G e => by obtain rfl := Option.some.inj e; exact h) hI hS hLo hR
+  · exact fprogB_ok hL hAl hm ops hI hS hLo hR
+
+/-- The comb's code is `onceIf`'s. -/
+theorem combBody_eq : Impl.P384.CombArithmetic.combBody =
+    p384.combCfg.combJP2 onceIf Impl.P384.CombArithmetic.mixed
+      (.call "vg_p384_comb_select" (.block p384.combCfg.select)) := by
+  have h₁ : onceIf p384.combCfg.M (maddJ p384.combCfg.S p384.combCfg.A p384.combCfg.E p384.combCfg.D) =
+      Impl.P384.CombArithmetic.once p384.combCfg.M (maddJ p384.combCfg.S p384.combCfg.A p384.combCfg.E p384.combCfg.D) :=
+    ite_eq_left (by decide +kernel)
+  have h₂ : onceIf p384.combCfg.M p384.combCfg.outOps = Impl.P384.CombArithmetic.once p384.combCfg.M p384.combCfg.outOps :=
+    ite_eq_left (by decide +kernel)
+  unfold Impl.P384.CombArithmetic.combBody TCombCfg.combJP2
+  rw [h₁, h₂]
+
 /-- The pipelined comb, and so a call of `vg_p384_comb` (`combCorrect_call`), gives what the
 signing's stages need. -/
 theorem comb_ok (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) :
     CombCorrect p384 Impl.P384.CombArithmetic.comb :=
   combCorrect_call (comb := Impl.P384.CombArithmetic.combBody)
-    (combJP2_correct (p384_ok hI) hL hT (Proof.P384.CombArithmetic.compiler_on _) (by decide) (by decide)
-      (by decide) (Proof.P384.booth hL rfl rfl) (by decide +kernel) rfl jp2_checks
+    (combBody_eq ▸ combJP2_correct (p384_ok hI) hL hT (Proof.P384.CombArithmetic.compiler_on _) (by decide) (by decide)
+      (by decide) (Proof.P384.booth hL rfl rfl) (by decide +kernel) rfl jp2_checks (onceIf_ok _ _)
       (.call _ (by lit_decide))) (by lit_decide)
 
 theorem sign_a64 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)

@@ -111,6 +111,10 @@ bl {vg_p384_mul_mod_p}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_add_mod_p.rs"]
+pub(crate) mod vg_p384_add_mod_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_comb.rs"]
 pub(crate) mod vg_p384_comb;
 
@@ -125,3 +129,7 @@ pub(crate) mod vg_p384_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_sqr_mod_p.rs"]
 pub(crate) mod vg_p384_sqr_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sub_mod_p.rs"]
+pub(crate) mod vg_p384_sub_mod_p;
