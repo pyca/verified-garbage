@@ -63,32 +63,32 @@ def aLen : Src := .loc fLen 0
 def entry : List Instr := keep .x6 fLen ++ keep .x7 fScr ++ hdr fHdr (.caller 4 0)
 
 /-- `SHAKE256(seed, 114)` into the locals at `fH`. -/
-def seedHash (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+def seedHash (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (zeroSt fScr) <|
-  .seq (kabs c fScr aSeed (.val (.const 57)) (.val (.const 0))) <|
-  .seq (kpad c fScr .ret) (ksqz c fScr (.val (.frame fH)))
+  .seq (kabs c fScr aSeed (.val (.const 57)) (.val (.const 0)) via) <|
+  .seq (kpad c fScr .ret via) (ksqz c fScr (.val (.frame fH)) via)
 
 /-- `s`, the first half of the hash pruned, at `fS`. -/
 def prune : List Instr := pruneAt fH fS
 
 /-- `SHAKE256(dom4(0, C) ‖ prefix ‖ M, 114)` into the locals at `fH`. -/
-def nonceHash (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+def nonceHash (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (zeroSt fScr) <|
-  .seq (kabs c fScr (.val (.frame fHdr)) (.val (.const 10)) (.val (.const 0))) <|
-  .seq (kabs c fScr aCtx aCtxLen .ret) <|
-  .seq (kabs c fScr (.val (.frame (fH + 57))) (.val (.const 57)) .ret) <|
-  .seq (kabs c fScr aMsg aLen .ret) <|
-  .seq (kpad c fScr .ret) (ksqz c fScr (.val (.frame fH)))
+  .seq (kabs c fScr (.val (.frame fHdr)) (.val (.const 10)) (.val (.const 0)) via) <|
+  .seq (kabs c fScr aCtx aCtxLen .ret via) <|
+  .seq (kabs c fScr (.val (.frame (fH + 57))) (.val (.const 57)) .ret via) <|
+  .seq (kabs c fScr aMsg aLen .ret via) <|
+  .seq (kpad c fScr .ret via) (ksqz c fScr (.val (.frame fH)) via)
 
 /-- `SHAKE256(dom4(0, C) ‖ R ‖ A ‖ M, 114)` into the locals at `fH`. -/
-def chalHash (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+def chalHash (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (zeroSt fScr) <|
-  .seq (kabs c fScr (.val (.frame fHdr)) (.val (.const 10)) (.val (.const 0))) <|
-  .seq (kabs c fScr aCtx aCtxLen .ret) <|
-  .seq (kabs c fScr aOut (.val (.const 57)) .ret) <|
-  .seq (kabs c fScr aPk (.val (.const 57)) .ret) <|
-  .seq (kabs c fScr aMsg aLen .ret) <|
-  .seq (kpad c fScr .ret) (ksqz c fScr (.val (.frame fH)))
+  .seq (kabs c fScr (.val (.frame fHdr)) (.val (.const 10)) (.val (.const 0)) via) <|
+  .seq (kabs c fScr aCtx aCtxLen .ret via) <|
+  .seq (kabs c fScr aOut (.val (.const 57)) .ret via) <|
+  .seq (kabs c fScr aPk (.val (.const 57)) .ret via) <|
+  .seq (kabs c fScr aMsg aLen .ret via) <|
+  .seq (kpad c fScr .ret via) (ksqz c fScr (.val (.frame fH)) via)
 
 def reduceRArgs : List (Reg × Src) := [(.x0, aR), (.x1, .val (.frame fH)), (.x2, .loc fScr 0)]
 def baseArgs : List (Reg × Src) := [(.x0, aOut), (.x1, aR), (.x2, .loc fScr 0)]
@@ -99,23 +99,23 @@ def mulAddArgs : List (Reg × Src) :=
 /-- The hash, `k` and `s` cleared. -/
 def wipe : List Instr := zeroWords 2 23
 
-def body (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  .seq (.block entry) <| .seq (seedHash c) <| .seq (.block prune) <| .seq (nonceHash c) <|
+def body (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
+  .seq (.block entry) <| .seq (seedHash c via) <| .seq (.block prune) <| .seq (nonceHash c via) <|
   .seq (callS reduceRArgs "vg_ed448_scalar_reduce" scalarReduce) <|
-  .seq (callS baseArgs "vg_ed448_scalar_base" scalarBase) <| .seq (chalHash c) <|
+  .seq (callS baseArgs "vg_ed448_scalar_base" scalarBase) <| .seq (chalHash c via) <|
   .seq (callS reduceKArgs "vg_ed448_scalar_reduce" scalarReduce) <|
   .seq (callS mulAddArgs "vg_ed448_scalar_mul_add" scalarMulAdd) (.block wipe)
 
 /-- `vg_ed448_sign_cached`, with the permutation `c`. -/
-def signCachedWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := wrap (body c)
+def signCachedWith (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa := wrap (body c via)
 
 end VG.Impl.Ed448.AArch64.SignCached
 
 namespace VG.Impl.Ed448.AArch64.Fn
 
 /-- `vg_ed448_sign_cached`: `SignCached.signCachedWith`, its registers cleared
-and its 352 bytes of stack zeroed. -/
+and its 400 bytes of stack zeroed. -/
 def signCached (c : Impl.Sha3.AArch64.Callee) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAllC 352 0 (own.union c.clear) (SignCached.signCachedWith c)
+  whole c 0 "vg_ed448_sign_cached_core" (SignCached.signCachedWith c (via := true))
 
 end VG.Impl.Ed448.AArch64.Fn

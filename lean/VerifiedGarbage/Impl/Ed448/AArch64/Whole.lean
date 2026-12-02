@@ -3,7 +3,8 @@ module
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Whole.Setup
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Whole.Wipe
 public import VerifiedGarbage.Impl.Sha3.AArch64.Stream
-public import VerifiedGarbage.Impl.Scrub.AArch64.Union
+public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 import VerifiedGarbage.Impl.Ed25519.AArch64.Whole.Entry
 
 /-!
@@ -47,9 +48,15 @@ def setSrc (r : Reg) : Src → List Instr
 /-- Set each argument, in order (a `ret` before anything writes `x0`). -/
 def setupS (args : List (Reg × Src)) : List Instr := args.flatMap fun (r, v) => setSrc r v
 
-/-- A call of `code`, named `name`, with the arguments `args`. -/
-def callS (args : List (Reg × Src)) (name : String) (code : Prog isa) : Prog isa :=
-  .seq (.block (setupS args)) (.call name code)
+/-- A call of `code`, named `name`, with the arguments `args`: by its name, or
+(`via`) by the address at `sp + off`. -/
+def callS (args : List (Reg × Src)) (name : String) (code : Prog isa) (via : Bool := false) (off : Nat := 0) :
+    Prog isa :=
+  .seq (.block (setupS args)) (Impl.Sha3.AArch64.callAs via off name code)
+
+/-- Where the address of the sponge's function `k` (absorb, pad, squeeze) is in
+the frame of `Whole.wrap`'s caller, from `sp` in that function's locals. -/
+def addrAt (k : Nat) : Nat := 336 + 8 * k
 
 /-- Keep `r` in the locals at `sp + d`. -/
 def keep (r : Reg) (d : Nat) : List Instr := [.addSp .x15 d, .str .x r .x15 0]
@@ -75,20 +82,22 @@ variable (c : Impl.Sha3.AArch64.Callee) (scr : Nat)
 def zeroSt : Prog isa := .seq (.block (setupS [(.x15, .loc scr 0)])) (.block zeroStores)
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block. -/
-def kabs (src len pos : Src) : Prog isa :=
+def kabs (src len pos : Src) (via : Bool := false) : Prog isa :=
   callS [(.x2, pos), (.x0, .loc scr 0), (.x1, .val (.const 136)), (.x3, src), (.x4, len),
     (.x5, .loc scr 256)] ("vg_keccak_absorb_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.absorbWith c)
+    via (addrAt 0)
 
 /-- Pad at the position `pos`, with the suffix of SHAKE. -/
-def kpad (pos : Src) : Prog isa :=
+def kpad (pos : Src) (via : Bool := false) : Prog isa :=
   callS [(.x2, pos), (.x0, .loc scr 0), (.x1, .val (.const 136)), (.x3, .val (.const 0x1f)),
     (.x4, .loc scr 256)] ("vg_keccak_pad_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.padWith c)
+    via (addrAt 1)
 
 /-- Squeeze 114 bytes from position 0 to `out`. -/
-def ksqz (out : Src) : Prog isa :=
+def ksqz (out : Src) (via : Bool := false) : Prog isa :=
   callS [(.x0, .loc scr 0), (.x1, .val (.const 136)), (.x2, .val (.const 0)), (.x3, out),
     (.x4, .val (.const 114)), (.x5, .loc scr 256)] ("vg_keccak_squeeze_scratch" ++ c.suffix)
-    (Impl.Sha3.AArch64.Stream.squeezeWith c)
+    (Impl.Sha3.AArch64.Stream.squeezeWith c) via (addrAt 2)
 
 end
 
@@ -119,21 +128,26 @@ end VG.Impl.Ed448.AArch64.Whole
 /-! ## The functions, as emitted
 
 `vg_ed448_public_key`, `vg_ed448_sign_cached` and `vg_ed448_verify`
-(`Impl.Ed448.AArch64.Fn`) are their code, then their cleanup
-(`Impl.Scrub.AArch64.scrubAll`): the registers they write that the calling
-convention does not preserve are cleared, but the 32 bits of `verify`'s
-result, and the 352 bytes of stack they use are zeroed, so that they return
-without secret residue. The registers are those their own instructions write,
-stated here, and those the permutation they call states it writes
-(`Callee.clear`). -/
+(`Impl.Ed448.AArch64.Fn`) call their code, which is the same for every
+permutation, with the addresses of the sponge's functions in their frame
+(`entryS`), then clean up (`Impl.Scrub.AArch64.scrubAllC`): the registers that
+the calling convention does not preserve are cleared, but the 32 bits of
+`verify`'s result, and the 400 bytes of stack they use are zeroed, so that they
+return without secret residue. -/
 
 namespace VG.Impl.Ed448.AArch64.Fn
 
-/-- The registers the three functions write themselves. -/
-def own : Impl.Scrub.AArch64.Clear :=
-  ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
-   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24,
-    .v25, .v26, .v27, .v28, .v29, .v30, .v31],
-   [.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]⟩
+open VG.AArch64
+
+/-- The sponge's functions, with the permutation `c`. -/
+def addrs (c : Impl.Sha3.AArch64.Callee) : List String :=
+  ["vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
+    "vg_keccak_squeeze_scratch" ++ c.suffix]
+
+/-- A function as emitted: the call of its code, `name`, and its cleanup, but
+for `rb` bits of its result. -/
+def whole (c : Impl.Sha3.AArch64.Callee) (rb : Nat) (name : String) (code : Prog isa) : Prog isa :=
+  Impl.Scrub.AArch64.scrubAllC 400 rb Impl.Scrub.AArch64.Clear.all
+    (Impl.Sha3.AArch64.entryS (addrs c) [] name code)
 
 end VG.Impl.Ed448.AArch64.Fn

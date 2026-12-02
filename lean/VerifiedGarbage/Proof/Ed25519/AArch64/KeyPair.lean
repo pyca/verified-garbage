@@ -626,7 +626,7 @@ def pkLocalE : Contract isa := pkLocalWith 64 fun s t => ∀ seed : List Byte, s
 
 theorem bodyE_depth : (bodyFrom copyExpanded).aarch64Depth ≤ 1 := by
   have hb := Whole.depth_zero_of_noFrames base_noFrames
-  simp only [bodyFrom, copyExpanded, Impl.Ed25519.AArch64.Whole.callWith, Code.aarch64Depth, Nat.max_le, hb]
+  simp only [bodyFrom, copyExpanded, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Code.aarch64Depth, Nat.max_le, hb]
   omega_using []
 
 theorem pkE_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] {s : State} (h : pkLocalE.pre s) :

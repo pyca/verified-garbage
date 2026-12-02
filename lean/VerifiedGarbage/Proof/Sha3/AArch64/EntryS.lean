@@ -1063,4 +1063,54 @@ theorem verifiedScrubbedEntryS {S : List String} {name : String} {c c' : Prog is
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) hrb,
     fun ty _ h => by cases ty <;> cases h⟩
 
+open VG.AArch64.Scrub in
+/-- A function as emitted: the entry of the code of which `c` is the form that
+calls functions by name, in a frame of `F` bytes, then a cleanup that clears
+every register, under `abi.withConsts`. -/
+theorem verifiedScrubbedEntryAll {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))} {f : String} {fs : List String}
+    {name : String} {c c' : Prog isa} {stack F W rb : Nat}
+    (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : stack + F = W)
+    (hv : Verified target c (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak))
+    (hvia : Via (f :: fs) 0 c c')
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ stack)
+    (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x → Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x → Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak)
+    (hsat : ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa W leak).pre s)
+    (hok : ScrubAllOk (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa W leak) W rb)
+    (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
+    VerifiedScrubbed target
+      (Impl.Scrub.AArch64.scrubAllC W rb Impl.Scrub.AArch64.Clear.all
+        (Impl.Sha3.AArch64.entryS (f :: fs) [] name c'))
+      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa W leak) rb := by
+  obtain ⟨s, hs'⟩ := hsat
+  subst hSW
+  have hl8 : 8 * (f :: fs).length ≤ F := by
+    have := frameDS_ge (f :: fs).length 0
+    rw [hF] at this
+    omega_using [this]
+  have hFl : frameDS (f :: fs).length 0 < 4096 := by rw [hF]; exact hF'
+  have hsat' : (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa
+      (stack + frameDS (f :: fs).length 0) leak).pre s := by rw [hF]; exact hs'
+  have hr := Verified.via (L := f :: fs) (Verified.dL_nil hv) hvia (okI_of_sideAll hs)
+    (by omega_using [hd, hl8, hW, hF'])
+    ⟨_, f_bodyPreK (R := []) (stack := stack) (by simp) hk hl hFl (s := s) hpre hsat'⟩
+  have he := Verified.entryS (name := name) (R := []) (stack := stack) (S := f :: fs) rfl (by simp) hr hk hl hFl
+    (by rw [hvia.depth]; exact hd) hpre hpost hpostR (sat_fnsA ⟨_, hsat'⟩) hleak
+  simp only [List.length_nil, hF] at he
+  exact verifiedScrubbedEntryS clearAll_wf (clearAll_keeps _) hvia he
+    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
+    (by rw [hF]; omega_using [hd]) hs hrb (fun s₁ s₂ hp m hm => (pub_fnsA hp).2 m hm)
+
 end VG.Proof.Sha3.AArch64

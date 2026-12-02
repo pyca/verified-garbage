@@ -1080,7 +1080,7 @@ theorem bodyE_depth (v : Whole.Backend) :
   have hb := Whole.depth_zero_of_noFrames base_noFrames
   have hm := Whole.depth_zero_of_noFrames mul_noFrames
   simp only [bodyFrom, copyExpanded, nonceCode, challengeCode, hashNonce, hashChallenge,
-    init, update, finalize, reduce, Impl.Ed25519.AArch64.Whole.callWith, Code.aarch64Depth, Nat.max_le,
+    init, update, finalize, reduce, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Code.aarch64Depth, Nat.max_le,
     Impl.Sha512.AArch64.Stream.init, hr, hb, hm]
   omega_using [hu, hf]
 
@@ -1319,7 +1319,7 @@ open VG.AArch64.Scrub in
 private theorem signExpanded_all {p : Instr → Bool} (c : Prog isa) (sfx : String)
     (h0 : sideAll p (Impl.Ed25519.AArch64.SignCached.codeExpanded (.block []) "") = true) (hc : sideAll p c = true) :
     sideAll p (Impl.Ed25519.AArch64.SignCached.codeExpanded c sfx) = true := by
-  simp only [Impl.Ed25519.AArch64.SignCached.codeExpanded, Impl.Ed25519.AArch64.SignCached.bodyFrom, Impl.Ed25519.AArch64.SignCached.nonceCode, Impl.Ed25519.AArch64.SignCached.challengeCode, Impl.Ed25519.AArch64.SignCached.hashNonce, Impl.Ed25519.AArch64.SignCached.hashChallenge, Impl.Ed25519.AArch64.SignCached.update, Impl.Ed25519.AArch64.SignCached.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.updateMain, Impl.MdStream.AArch64.updateBody, Impl.MdStream.AArch64.compressN, Impl.MdStream.AArch64.compressWith, Impl.MdStream.AArch64.finalize, Impl.MdStream.AArch64.finalizeMain, Impl.MdStream.AArch64.finalizeBody, Impl.MdStream.AArch64.compressAt, sideAll, Bool.and_eq_true] at h0 ⊢
+  simp only [Impl.Ed25519.AArch64.SignCached.codeExpanded, Impl.Ed25519.AArch64.SignCached.bodyFrom, Impl.Ed25519.AArch64.SignCached.nonceCode, Impl.Ed25519.AArch64.SignCached.challengeCode, Impl.Ed25519.AArch64.SignCached.hashNonce, Impl.Ed25519.AArch64.SignCached.hashChallenge, Impl.Ed25519.AArch64.SignCached.update, Impl.Ed25519.AArch64.SignCached.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.updateMain, Impl.MdStream.AArch64.updateBody, Impl.MdStream.AArch64.compressN, Impl.MdStream.AArch64.compressWith, Impl.MdStream.AArch64.finalize, Impl.MdStream.AArch64.finalizeMain, Impl.MdStream.AArch64.finalizeBody, Impl.MdStream.AArch64.compressAt, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
 open VG.AArch64.Scrub in
@@ -1327,7 +1327,7 @@ private theorem signExpanded_own : calleeSide (Impl.Ed25519.AArch64.SignCached.c
   kernel_rfl
 
 private theorem signExpanded_depth (v : Whole.Backend) : 16 * (Impl.Ed25519.AArch64.SignCached.codeExpanded v.code v.suffix).aarch64Depth ≤ 352 := by
-  simp only [Impl.Ed25519.AArch64.SignCached.codeExpanded, Impl.Ed25519.AArch64.SignCached.bodyFrom, Impl.Ed25519.AArch64.SignCached.nonceCode, Impl.Ed25519.AArch64.SignCached.challengeCode, Impl.Ed25519.AArch64.SignCached.hashNonce, Impl.Ed25519.AArch64.SignCached.hashChallenge, Impl.Ed25519.AArch64.SignCached.update, Impl.Ed25519.AArch64.SignCached.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.finalize, Code.aarch64Depth, Instr.frameUnits, v.updateDepth, v.finalizeDepth]
+  simp only [Impl.Ed25519.AArch64.SignCached.codeExpanded, Impl.Ed25519.AArch64.SignCached.bodyFrom, Impl.Ed25519.AArch64.SignCached.nonceCode, Impl.Ed25519.AArch64.SignCached.challengeCode, Impl.Ed25519.AArch64.SignCached.hashNonce, Impl.Ed25519.AArch64.SignCached.hashChallenge, Impl.Ed25519.AArch64.SignCached.update, Impl.Ed25519.AArch64.SignCached.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.finalize, Code.aarch64Depth, Instr.frameUnits, v.updateDepth, v.finalizeDepth]
   decide
 
 open VG.AArch64.Scrub in
