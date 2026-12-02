@@ -213,8 +213,7 @@ vg_triple_des_prep:
 	dup v5.16b, w6
 	movz x6, #192, lsl #0
 	dup v6.16b, w6
-	movz x19, #0, lsl #0
-	movk x19, #16, lsl #32
+	movz x19, #16, lsl #32
 	movk x19, #32, lsl #48
 	movz x20, #8208, lsl #0
 	movk x20, #2064, lsl #16
@@ -227,16 +226,13 @@ vg_triple_des_prep:
 	movk x22, #1282, lsl #16
 	movk x22, #2048, lsl #32
 	movk x22, #8198, lsl #48
-	movz x23, #0, lsl #0
-	movk x23, #4, lsl #16
-	movz x24, #0, lsl #0
-	movk x24, #2048, lsl #48
+	movz x23, #4, lsl #16
+	movz x24, #2048, lsl #48
 	movz x25, #257, lsl #0
 	movk x25, #512, lsl #16
 	movk x25, #1032, lsl #32
 	movk x25, #8, lsl #48
-	movz x26, #0, lsl #0
-	movk x26, #8201, lsl #16
+	movz x26, #8201, lsl #16
 	movk x26, #4096, lsl #48
 	movz x27, #4608, lsl #0
 	movk x27, #4096, lsl #16

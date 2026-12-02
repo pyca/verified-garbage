@@ -66,30 +66,19 @@ vg_aes_decrypt_blocks_neon:
 	movk x7, #65280, lsl #48
 	mov v16.d[0], x6
 	mov v16.d[1], x7
-	movz x6, #0, lsl #0
-	movk x6, #65535, lsl #16
-	movk x6, #0, lsl #32
+	movz x6, #65535, lsl #16
 	movk x6, #65535, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #65535, lsl #16
-	movk x7, #0, lsl #32
+	movz x7, #65535, lsl #16
 	movk x7, #65535, lsl #48
 	mov v17.d[0], x6
 	mov v17.d[1], x7
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #65535, lsl #32
+	movz x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #65535, lsl #32
+	movz x7, #65535, lsl #32
 	movk x7, #65535, lsl #48
 	mov v18.d[0], x6
 	mov v18.d[1], x7
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	movz x7, #65535, lsl #0
 	movk x7, #65535, lsl #16
 	movk x7, #65535, lsl #32
@@ -116,14 +105,8 @@ vg_aes_decrypt_blocks_neon:
 	movk x7, #25443, lsl #48
 	mov v21.d[0], x6
 	mov v21.d[1], x7
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
-	movz x7, #0, lsl #0
-	movk x7, #0, lsl #16
-	movk x7, #0, lsl #32
-	movk x7, #0, lsl #48
+	movz x6, #0, lsl #48
+	movz x7, #0, lsl #48
 	mov v22.d[0], x6
 	mov v22.d[1], x7
 	add x7, x5, #128
