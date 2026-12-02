@@ -972,7 +972,7 @@ materialize_shared baseline := code
   exact fun i hi => vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ h) i hi) _
 
 theorem stepCall : StepCall p224 := fun _ _ =>
-  ⟨by decide, by decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨.inl (by decide), by decide, by lit_decide, by lit_decide, by lit_decide⟩
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.P224.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :

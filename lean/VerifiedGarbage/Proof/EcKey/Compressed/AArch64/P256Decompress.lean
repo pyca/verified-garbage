@@ -64,7 +64,7 @@ materialize_shared baseline := code
  theorem root_ok : RootOk p256 ((p256.C.p + 1) / 4) := by decide +kernel
 
 theorem stepCall : StepCall p256 := fun _ _ =>
-  ⟨by decide, by decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨.inl (by decide), by decide, by lit_decide, by lit_decide, by lit_decide⟩
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.P256.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
