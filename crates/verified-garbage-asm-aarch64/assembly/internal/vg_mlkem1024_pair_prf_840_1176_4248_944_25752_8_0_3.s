@@ -13,107 +13,17 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	str x23, [x2, #1832]
 	str x30, [x2, #1840]
 	add x19, x2, #0
-	movi v0.2d, #0
-	str q0, [x19, #0]
-	str q0, [x19, #16]
-	str q0, [x19, #32]
-	str q0, [x19, #48]
-	str q0, [x19, #64]
-	str q0, [x19, #80]
-	str q0, [x19, #96]
-	str q0, [x19, #112]
-	str q0, [x19, #128]
-	str q0, [x19, #144]
-	str q0, [x19, #160]
-	str q0, [x19, #176]
-	str q0, [x19, #192]
-	str q0, [x19, #208]
-	str q0, [x19, #224]
-	str q0, [x19, #240]
-	str q0, [x19, #256]
-	str q0, [x19, #272]
-	str q0, [x19, #288]
-	str q0, [x19, #304]
-	str q0, [x19, #320]
-	str q0, [x19, #336]
-	str q0, [x19, #352]
-	str q0, [x19, #368]
-	str q0, [x19, #384]
-	ldr x6, [x28, #840]
-	dup v0.2d, x6
-	str q0, [x19, #0]
-	ldr x6, [x28, #848]
-	dup v0.2d, x6
-	str q0, [x19, #16]
-	ldr x6, [x28, #856]
-	dup v0.2d, x6
-	str q0, [x19, #32]
-	ldr x6, [x28, #864]
-	dup v0.2d, x6
-	str q0, [x19, #48]
-	movz x6, #512, lsl #0
-	movk x6, #31, lsl #16
-	movz x7, #513, lsl #0
-	movk x7, #31, lsl #16
-	dup v0.2d, x6
-	mov v0.d[1], x7
-	str q0, [x19, #64]
-	movz x6, #32768, lsl #48
-	dup v0.2d, x6
-	str q0, [x19, #320]
-	add x20, x19, #400
-	add x21, x19, #904
-	movz x22, #3, lsl #0
-	ldr x9, [x28, #944]
-	str x9, [x28, #0]
-	ldr x9, [x28, #952]
-	str x9, [x28, #8]
-	ldr x9, [x28, #960]
-	str x9, [x28, #16]
-	ldr x9, [x28, #968]
-	str x9, [x28, #24]
-	movz x9, #7936, lsl #0
-	str x9, [x28, #32]
-	movz x9, #0, lsl #0
-	str x9, [x28, #40]
-	movz x9, #0, lsl #0
-	str x9, [x28, #48]
-	movz x9, #0, lsl #0
-	str x9, [x28, #56]
-	movz x9, #0, lsl #0
-	str x9, [x28, #64]
-	movz x9, #0, lsl #0
-	str x9, [x28, #72]
-	movz x9, #0, lsl #0
-	str x9, [x28, #80]
-	movz x9, #0, lsl #0
-	str x9, [x28, #88]
-	movz x9, #0, lsl #0
-	str x9, [x28, #96]
-	movz x9, #0, lsl #0
-	str x9, [x28, #104]
-	movz x9, #0, lsl #0
-	str x9, [x28, #112]
-	movz x9, #0, lsl #0
-	str x9, [x28, #120]
-	movz x9, #32768, lsl #48
-	str x9, [x28, #128]
-	movz x9, #0, lsl #0
-	str x9, [x28, #136]
-	movz x9, #0, lsl #0
-	str x9, [x28, #144]
-	movz x9, #0, lsl #0
-	str x9, [x28, #152]
-	movz x9, #0, lsl #0
-	str x9, [x28, #160]
-	movz x9, #0, lsl #0
-	str x9, [x28, #168]
-	movz x9, #0, lsl #0
-	str x9, [x28, #176]
-	movz x9, #0, lsl #0
-	str x9, [x28, #184]
-	movz x9, #0, lsl #0
-	str x9, [x28, #192]
+	add x8, x28, #840
+	movz x9, #512, lsl #0
+	movz x10, #513, lsl #0
+	str x30, [x19, #1664]
+	bl {vg_mlkem_pair_init}
+	ldr x30, [x19, #1664]
+	add x1, x28, #944
+	movz x2, #7936, lsl #0
+	str x30, [x19, #1664]
+	bl {vg_mlkem_prf_block}
+	ldr x30, [x19, #1664]
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
@@ -125,88 +35,14 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	ldr x30, [x19, #1664]
 	movz x2, #25752, lsl #0
 	add x2, x28, x2
-	ldr x9, [x28, #0]
-	str x9, [x2, #0]
-	ldr x9, [x28, #8]
-	str x9, [x2, #8]
-	ldr x9, [x28, #16]
-	str x9, [x2, #16]
-	ldr x9, [x28, #24]
-	str x9, [x2, #24]
-	ldr x9, [x28, #32]
-	str x9, [x2, #32]
-	ldr x9, [x28, #40]
-	str x9, [x2, #40]
-	ldr x9, [x28, #48]
-	str x9, [x2, #48]
-	ldr x9, [x28, #56]
-	str x9, [x2, #56]
-	ldr x9, [x28, #64]
-	str x9, [x2, #64]
-	ldr x9, [x28, #72]
-	str x9, [x2, #72]
-	ldr x9, [x28, #80]
-	str x9, [x2, #80]
-	ldr x9, [x28, #88]
-	str x9, [x2, #88]
-	ldr x9, [x28, #96]
-	str x9, [x2, #96]
-	ldr x9, [x28, #104]
-	str x9, [x2, #104]
-	ldr x9, [x28, #112]
-	str x9, [x2, #112]
-	ldr x9, [x28, #120]
-	str x9, [x2, #120]
-	ldr x9, [x28, #944]
-	str x9, [x28, #0]
-	ldr x9, [x28, #952]
-	str x9, [x28, #8]
-	ldr x9, [x28, #960]
-	str x9, [x28, #16]
-	ldr x9, [x28, #968]
-	str x9, [x28, #24]
-	movz x9, #7937, lsl #0
-	str x9, [x28, #32]
-	movz x9, #0, lsl #0
-	str x9, [x28, #40]
-	movz x9, #0, lsl #0
-	str x9, [x28, #48]
-	movz x9, #0, lsl #0
-	str x9, [x28, #56]
-	movz x9, #0, lsl #0
-	str x9, [x28, #64]
-	movz x9, #0, lsl #0
-	str x9, [x28, #72]
-	movz x9, #0, lsl #0
-	str x9, [x28, #80]
-	movz x9, #0, lsl #0
-	str x9, [x28, #88]
-	movz x9, #0, lsl #0
-	str x9, [x28, #96]
-	movz x9, #0, lsl #0
-	str x9, [x28, #104]
-	movz x9, #0, lsl #0
-	str x9, [x28, #112]
-	movz x9, #0, lsl #0
-	str x9, [x28, #120]
-	movz x9, #32768, lsl #48
-	str x9, [x28, #128]
-	movz x9, #0, lsl #0
-	str x9, [x28, #136]
-	movz x9, #0, lsl #0
-	str x9, [x28, #144]
-	movz x9, #0, lsl #0
-	str x9, [x28, #152]
-	movz x9, #0, lsl #0
-	str x9, [x28, #160]
-	movz x9, #0, lsl #0
-	str x9, [x28, #168]
-	movz x9, #0, lsl #0
-	str x9, [x28, #176]
-	movz x9, #0, lsl #0
-	str x9, [x28, #184]
-	movz x9, #0, lsl #0
-	str x9, [x28, #192]
+	str x30, [x19, #1664]
+	bl {vg_mlkem_prf_out}
+	ldr x30, [x19, #1664]
+	add x1, x28, #944
+	movz x2, #7937, lsl #0
+	str x30, [x19, #1664]
+	bl {vg_mlkem_prf_block}
+	ldr x30, [x19, #1664]
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
@@ -218,88 +54,14 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	ldr x30, [x19, #1664]
 	movz x2, #25920, lsl #0
 	add x2, x28, x2
-	ldr x9, [x28, #0]
-	str x9, [x2, #0]
-	ldr x9, [x28, #8]
-	str x9, [x2, #8]
-	ldr x9, [x28, #16]
-	str x9, [x2, #16]
-	ldr x9, [x28, #24]
-	str x9, [x2, #24]
-	ldr x9, [x28, #32]
-	str x9, [x2, #32]
-	ldr x9, [x28, #40]
-	str x9, [x2, #40]
-	ldr x9, [x28, #48]
-	str x9, [x2, #48]
-	ldr x9, [x28, #56]
-	str x9, [x2, #56]
-	ldr x9, [x28, #64]
-	str x9, [x2, #64]
-	ldr x9, [x28, #72]
-	str x9, [x2, #72]
-	ldr x9, [x28, #80]
-	str x9, [x2, #80]
-	ldr x9, [x28, #88]
-	str x9, [x2, #88]
-	ldr x9, [x28, #96]
-	str x9, [x2, #96]
-	ldr x9, [x28, #104]
-	str x9, [x2, #104]
-	ldr x9, [x28, #112]
-	str x9, [x2, #112]
-	ldr x9, [x28, #120]
-	str x9, [x2, #120]
-	ldr x9, [x28, #944]
-	str x9, [x28, #0]
-	ldr x9, [x28, #952]
-	str x9, [x28, #8]
-	ldr x9, [x28, #960]
-	str x9, [x28, #16]
-	ldr x9, [x28, #968]
-	str x9, [x28, #24]
-	movz x9, #7938, lsl #0
-	str x9, [x28, #32]
-	movz x9, #0, lsl #0
-	str x9, [x28, #40]
-	movz x9, #0, lsl #0
-	str x9, [x28, #48]
-	movz x9, #0, lsl #0
-	str x9, [x28, #56]
-	movz x9, #0, lsl #0
-	str x9, [x28, #64]
-	movz x9, #0, lsl #0
-	str x9, [x28, #72]
-	movz x9, #0, lsl #0
-	str x9, [x28, #80]
-	movz x9, #0, lsl #0
-	str x9, [x28, #88]
-	movz x9, #0, lsl #0
-	str x9, [x28, #96]
-	movz x9, #0, lsl #0
-	str x9, [x28, #104]
-	movz x9, #0, lsl #0
-	str x9, [x28, #112]
-	movz x9, #0, lsl #0
-	str x9, [x28, #120]
-	movz x9, #32768, lsl #48
-	str x9, [x28, #128]
-	movz x9, #0, lsl #0
-	str x9, [x28, #136]
-	movz x9, #0, lsl #0
-	str x9, [x28, #144]
-	movz x9, #0, lsl #0
-	str x9, [x28, #152]
-	movz x9, #0, lsl #0
-	str x9, [x28, #160]
-	movz x9, #0, lsl #0
-	str x9, [x28, #168]
-	movz x9, #0, lsl #0
-	str x9, [x28, #176]
-	movz x9, #0, lsl #0
-	str x9, [x28, #184]
-	movz x9, #0, lsl #0
-	str x9, [x28, #192]
+	str x30, [x19, #1664]
+	bl {vg_mlkem_prf_out}
+	ldr x30, [x19, #1664]
+	add x1, x28, #944
+	movz x2, #7938, lsl #0
+	str x30, [x19, #1664]
+	bl {vg_mlkem_prf_block}
+	ldr x30, [x19, #1664]
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
@@ -311,38 +73,9 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3:
 	ldr x30, [x19, #1664]
 	movz x2, #26088, lsl #0
 	add x2, x28, x2
-	ldr x9, [x28, #0]
-	str x9, [x2, #0]
-	ldr x9, [x28, #8]
-	str x9, [x2, #8]
-	ldr x9, [x28, #16]
-	str x9, [x2, #16]
-	ldr x9, [x28, #24]
-	str x9, [x2, #24]
-	ldr x9, [x28, #32]
-	str x9, [x2, #32]
-	ldr x9, [x28, #40]
-	str x9, [x2, #40]
-	ldr x9, [x28, #48]
-	str x9, [x2, #48]
-	ldr x9, [x28, #56]
-	str x9, [x2, #56]
-	ldr x9, [x28, #64]
-	str x9, [x2, #64]
-	ldr x9, [x28, #72]
-	str x9, [x2, #72]
-	ldr x9, [x28, #80]
-	str x9, [x2, #80]
-	ldr x9, [x28, #88]
-	str x9, [x2, #88]
-	ldr x9, [x28, #96]
-	str x9, [x2, #96]
-	ldr x9, [x28, #104]
-	str x9, [x2, #104]
-	ldr x9, [x28, #112]
-	str x9, [x2, #112]
-	ldr x9, [x28, #120]
-	str x9, [x2, #120]
+	str x30, [x19, #1664]
+	bl {vg_mlkem_prf_out}
+	ldr x30, [x19, #1664]
 	movz x21, #12440, lsl #0
 	add x21, x28, x21
 	movz x23, #13464, lsl #0

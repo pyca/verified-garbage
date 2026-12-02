@@ -61,29 +61,44 @@ def target (L : KemLay) (N : Nat) : Nat :=
 /-! ## A PRF in the third state -/
 
 /-- Word `k` of `PRF₂(r, N)`'s padded block (`Noise.seedState`) to `dst + off k`,
-through `x9`: word `k` of `r` from `sd` (`RB` here, `σ` at `KG.SG` in key
-generation), `N` and the suffix `0x1f`, the final bit `0x80` of byte 135, or zero. -/
-def prfWord (sd : Nat) (dst : Reg) (off : Nat → Nat) (N k : Nat) : List Instr :=
-  if k < 4 then [.ldr .x .x9 .x28 (sd + 8 * k), .str .x .x9 dst (off k)]
-  else if k = 4 then [.movz .x .x9 (BitVec.ofNat 16 (N + 0x1f00)) 0, .str .x .x9 dst (off k)]
+through `x9`: word `k` of `r` from `rb + sd`, `N` and the suffix `0x1f` by `w4`, the
+final bit `0x80` of byte 135, or zero. -/
+def prfWordBy (rb : Reg) (sd : Nat) (w4 : Instr) (dst : Reg) (off : Nat → Nat) (k : Nat) : List Instr :=
+  if k < 4 then [.ldr .x .x9 rb (sd + 8 * k), .str .x .x9 dst (off k)]
+  else if k = 4 then [w4, .str .x .x9 dst (off k)]
   else if k = 16 then [.movz .x .x9 0x8000 3, .str .x .x9 dst (off k)]
   else [.movz .x .x9 0 0, .str .x .x9 dst (off k)]
+
+/-- `prfWordBy` with `r` at `x28 + sd` (`RB` here, `σ` at `KG.SG` in key generation) and `N`
+an immediate. -/
+def prfWord (sd : Nat) (dst : Reg) (off : Nat → Nat) (N k : Nat) : List Instr :=
+  prfWordBy .x28 sd (.movz .x .x9 (BitVec.ofNat 16 (N + 0x1f00)) 0) dst off k
 
 /-- The 25 words of `PRF₂(r, N)`'s padded block to `dst + off 0`, …. -/
 def prfWords (sd : Nat) (dst : Reg) (off : Nat → Nat) (N : Nat) : List Instr :=
   (List.range 25).flatMap (prfWord sd dst off N)
 
-/-- `PRF₂(r, N)`'s padded block into the third state at `ST`. -/
-def prfBlock (sd N : Nat) : List Instr := prfWords sd .x28 (fun k => KEM.ST + 8 * k) N
+/-- `PRF₂(r, N)`'s padded block into the third state at `ST`, `r` at `x1` and `N` and its
+suffix in `x2`. -/
+def prfBlock : List Instr :=
+  (List.range 25).flatMap (prfWordBy .x1 0 (mov .x9 .x2) .x28 (fun k => KEM.ST + 8 * k))
 
-/-- The first 128 bytes of the third state to buffer `N`, through `x2`. -/
-def prfOut (bt N : Nat) : List Instr :=
-  ptrTo .x2 .x28 (bufOff bt N) ++
-    (List.range 16).flatMap fun k => [.ldr .x .x9 .x28 (KEM.ST + 8 * k), .str .x .x9 .x2 (8 * k)]
+/-- The call of `prfBlock`, one function for all PRF slots. -/
+def prfBlockCall (sd N : Nat) : Prog isa :=
+  .seq (.block (ptrTo .x1 .x28 sd ++ [.movz .x .x2 (BitVec.ofNat 16 (N + 0x1f00)) 0]))
+    (Paired.linked "vg_mlkem_prf_block" (.block prfBlock))
+
+/-- The first 128 bytes of the third state to the buffer at `x2`. -/
+def prfOut : List Instr :=
+  (List.range 16).flatMap fun k => [.ldr .x .x9 .x28 (KEM.ST + 8 * k), .str .x .x9 .x2 (8 * k)]
+
+/-- The call of `prfOut` for buffer `N`, one function for all PRF slots. -/
+def prfOutCall (bt N : Nat) : Prog isa :=
+  .seq (.block (ptrTo .x2 .x28 (bufOff bt N))) (Paired.linked "vg_mlkem_prf_out" (.block prfOut))
 
 /-- A main squeeze computing `PRF₂(r, N)` in the third state. -/
 def slotPrf (sha3 : Bool) (sd bt N : Nat) : Prog isa :=
-  .seq (.block (prfBlock sd N)) (.seq (Hybrid.x3call sha3) (.seq Paired.squeezeTailCall (.block (prfOut bt N))))
+  .seq (prfBlockCall sd N) (.seq (Hybrid.x3call sha3) (.seq Paired.squeezeTailCall (prfOutCall bt N)))
 
 /-- Main squeeze `k` of a pair whose first `m` squeezes compute `PRF₂(r, N₀)`, …. -/
 def stepP (sha3 : Bool) (sd bt N₀ m k : Nat) : Prog isa :=
@@ -92,7 +107,7 @@ def stepP (sha3 : Bool) (sd bt N₀ m k : Nat) : Prog isa :=
 /-- A pair (`Paired.pair`, its seed at `sb`, its working space at `ss` and its
 entries at `off`) whose first `m` main squeezes compute `PRF₂(r, N₀)`, …. -/
 def pairP (sha3 : Bool) (sb ss off sd bt : Nat) (L : KemLay) (a N₀ m : Nat) : Prog isa :=
-  seqs [.block (Paired.init sb ss a (a+1) L.k),
+  seqs [Paired.initCall sb ss a (a+1) L.k,
     .seq (stepP sha3 sd bt N₀ m 0) (.seq (stepP sha3 sd bt N₀ m 1) (stepP sha3 sd bt N₀ m 2)),
     Paired.rejectBoth (off+1024*a) (off+1024*(a+1)) true,
     .ite (.zero .x .x6) (Paired.extraPairCall sha3 true) (.block []),

@@ -52,20 +52,20 @@ open VG.Spec.Sha3 (stateAt bytesAt)
 open VG.Proof.Sha3 (iterF)
 
 def prepareMCode (sha3 : Bool) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (sb ss a b j m : Nat) : Prog isa :=
-  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b L.k)) (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m)
+  .seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k) (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m)
 
 structure Prepared3 (A B : Spec.Sha3.State) (oa ob : Nat) (p outA outB table : Addr) (s t : State) : Prop where
   keep : Keep startRegs3 s t
   ready : ParseReady A B oa ob p outA outB table t
 
 theorem prepareM_ok (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {s : State} {p seed outA outB table e st : Addr} {E : List Byte}
-    {sb ss a b j m oa ob : Nat} (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0)
+    {sb ss a b j m oa ob : Nat} (hss : ss < 65536) (hsb : sb + 32 ≤ 32768)
     (h : BeginInput sb ss oa ob p seed outA outB table s) (hh : HashInput S p outA outB table e st s)
     (hb : ∀ k < m, k < 3 → 136 * (j + k) < S.len)
     (hash : stateAt s.mem st = hstate E j (dB S)) (hE : bytesAt s.mem e S.len = E) :
     WP isa (prepareMCode sha3 L S sb ss a b j m) s
       (Prepared3 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) oa ob p outA outB table s) := by
-  refine WP.mono_syms (startM_ok (sha3 := sha3) (a := a) (b := b) L S hS hss hsb h8b h.ptr h.seedPtr h.readable h.separate
+  refine WP.mono_syms (startM_ok (sha3 := sha3) (a := a) (b := b) L S hS hss hsb h.ptr h.seedPtr h.readable h.separate
     hh.lay hh.h25 hh.h28 hb hash hE) fun u ⟨ku, fu, _, u19, _, buA, buB, _, _⟩ sy => ?_
   exact ⟨ku, Context.frame3 h.context ku.rd ku.wr fu hh.tS hh.tF, u19, by rw [ku.get .x28 (by decide)]; exact h.outLeft,
     by rw [ku.get .x28 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
@@ -74,7 +74,7 @@ theorem prepareM_ok (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcO
 /-- The start of a hashing pair. -/
 theorem prepareM_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p seed outA outB table e st : Addr}
     {E₁ E₂ : List Byte} {sb ss a b j m oa ob : Nat}
-    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0)
+    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768)
     (h₁ : BeginInput sb ss oa ob p seed outA outB table σ₁) (hh₁ : HashInput S p outA outB table e st σ₁)
     (h₂ : BeginInput sb ss oa ob p seed outA outB table σ₂) (hh₂ : HashInput S p outA outB table e st σ₂)
     (hb : ∀ k < m, k < 3 → 136 * (j + k) < S.len)
@@ -85,36 +85,18 @@ theorem prepareM_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : S
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (Eq2 σ₁ σ₂) (prepareMCode sha3 L S sb ss a b j m) TT := by
   have b28 : σ₁.gpr .x28 = σ₂.gpr .x28 := by rw [hh₁.h28, hh₂.h28]
-  have initCT : RelCT isa (Eq2 σ₁ σ₂) (.block (Impl.MlKem.AArch64.Paired.init sb ss a b L.k)) TT := by
+  have initCT : RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k) TT := by
     intro t v tr ur t' v' hh et ev
     obtain ⟨rfl, rfl⟩ := hh
-    exact ⟨Paired.init_ct sb ss a b L.k _ _ _ _ _ _ trivial trivial
+    exact ⟨Paired.initCall_ct sb ss a b L.k _ _ _ _ _ _ trivial trivial
       (agree_of sp (by intro r hr; rw [List.mem_singleton.mp hr]; exact b28)) et ev, trivial⟩
-  have iw₁ {o l : Nat} (h : o + l ≤ 2048) := Noise.inScratch hh₁.lay.scratch h (by decide)
-  have iw₂ {o l : Nat} (h : o + l ≤ 2048) := Noise.inScratch hh₂.lay.scratch h (by decide)
   refine rel_seq initCT
-    (Paired.init_ok (a := a) (b := b) (k := L.k) hss hsb h8b h₁.ptr h₁.seedPtr h₁.readable
-      (fun j hj => iw₁ (by omega_using [hj])) (fun j hj => iw₁ (by omega_using [hj]))
-      (h₁.separate.sub_right (Offset.sub_base p (by decide)))
-      (h₁.separate.sub_right (Region.sub_prefix (by decide : 400 ≤ 2048)))
-      (Offset.disjoint_base p (by decide) (by decide)))
-    (Paired.init_ok (a := a) (b := b) (k := L.k) hss hsb h8b h₂.ptr h₂.seedPtr h₂.readable
-      (fun j hj => iw₂ (by omega_using [hj])) (fun j hj => iw₂ (by omega_using [hj]))
-      (h₂.separate.sub_right (Offset.sub_base p (by decide)))
-      (h₂.separate.sub_right (Region.sub_prefix (by decide : 400 ≤ 2048)))
-      (Offset.disjoint_base p (by decide) (by decide)))
-    fun u₁ u₂ ⟨ku₁, fu₁, _, h19₁, h20₁, h21₁, _, pair₁⟩ ⟨ku₂, fu₂, _, h19₂, h20₂, h21₂, _, pair₂⟩ => ?_
-  · have fi₁ : Frame [⟨p, 2048⟩] σ₁.mem u₁.mem := fu₁.sub (by
-      intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact ⟨⟨p, 2048⟩, by simp, Offset.sub_base p (by decide)⟩
-      · exact ⟨⟨p, 2048⟩, by simp, Region.sub_prefix (by decide : 400 ≤ 2048)⟩)
-    have fi₂ : Frame [⟨p, 2048⟩] σ₂.mem u₂.mem := fu₂.sub (by
-      intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact ⟨⟨p, 2048⟩, by simp, Offset.sub_base p (by decide)⟩
-      · exact ⟨⟨p, 2048⟩, by simp, Region.sub_prefix (by decide : 400 ≤ 2048)⟩)
-    have hs₁ : stateAt u₁.mem st = hstate E₁ j (dB S) := by
+    (Paired.initCall_ok (a := a) (b := b) (k := L.k) hss hsb h₁.ptr h₁.seedPtr h₁.readable
+      hh₁.lay.scratch h₁.separate)
+    (Paired.initCall_ok (a := a) (b := b) (k := L.k) hss hsb h₂.ptr h₂.seedPtr h₂.readable
+      hh₂.lay.scratch h₂.separate)
+    fun u₁ u₂ ⟨ku₁, fi₁, _, h19₁, h20₁, h21₁, _, pair₁⟩ ⟨ku₂, fi₂, _, h19₂, h20₂, h21₂, _, pair₂⟩ => ?_
+  · have hs₁ : stateAt u₁.mem st = hstate E₁ j (dB S) := by
       rw [VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame fi₁ (fun r hr => by
         rw [List.mem_singleton.mp hr]; exact hh₁.lay.dSP), hash₁]
     have hs₂ : stateAt u₂.mem st = hstate E₂ j (dB S) := by
@@ -134,7 +116,7 @@ theorem prepareM_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : S
 
 theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p seed outA outB table e st : Addr}
     {E₁ E₂ : List Byte} {sb ss a b j m oa ob : Nat}
-    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0) (hoa : oa < 65536) (hob : ob < 65536)
+    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h₁ : BeginInput sb ss oa ob p seed outA outB table σ₁) (hh₁ : HashInput S p outA outB table e st σ₁)
     (h₂ : BeginInput sb ss oa ob p seed outA outB table σ₂) (hh₂ : HashInput S p outA outB table e st σ₂)
     (hb : ∀ k < m, k < 3 → 136 * (j + k) < S.len)
@@ -153,10 +135,10 @@ theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
   have start : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (prepareMCode sha3 L S sb ss a b j m) R := by
     intro t v tr ur t' v' h et ev
     rcases h with ⟨ht, hv⟩; subst t; subst v
-    exact ⟨(prepareM_relCT (sha3 := sha3) L S hS hss hsb h8b h₁ hh₁ h₂ hh₂ hb hash₁ hE₁ hash₂ hE₂ sp habs
+    exact ⟨(prepareM_relCT (sha3 := sha3) L S hS hss hsb h₁ hh₁ h₂ hh₂ hb hash₁ hE₁ hash₂ hE₂ sp habs
         _ _ _ _ _ _ ⟨rfl, rfl⟩ et ev).1,
-      exec_post (prepareM_ok (sha3 := sha3) L S hS hss hsb h8b h₁ hh₁ hb hash₁ hE₁) et,
-      exec_post (prepareM_ok (sha3 := sha3) L S hS hss hsb h8b h₂ hh₂ hb hash₂ hE₂) ev⟩
+      exec_post (prepareM_ok (sha3 := sha3) L S hS hss hsb h₁ hh₁ hb hash₁ hE₁) et,
+      exec_post (prepareM_ok (sha3 := sha3) L S hS hss hsb h₂ hh₂ hb hash₂ hE₂) ev⟩
   have grouped : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂)
       (.seq (prepareMCode sha3 L S sb ss a b j m) (Paired.rejectBoth oa ob w16)) (fun _ _ => True) := by
     refine RelCT.seq start ?_
@@ -168,12 +150,12 @@ theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
   intro t v tr ur t' v' h et ev
   rcases h with ⟨ht, hv⟩; subst t; subst v
   exact ⟨(trace σ₁ σ₂ tr ur t' v' ⟨rfl, rfl⟩ et ev).1,
-    exec_post (beginM_ok (sha3 := sha3) L S hS hss hsb h8b hoa hob h₁ hh₁ hb hash₁ hE₁) et,
-    exec_post (beginM_ok (sha3 := sha3) L S hS hss hsb h8b hoa hob h₂ hh₂ hb hash₂ hE₂) ev⟩
+    exec_post (beginM_ok (sha3 := sha3) L S hS hss hsb hoa hob h₁ hh₁ hb hash₁ hE₁) et,
+    exec_post (beginM_ok (sha3 := sha3) L S hS hss hsb hoa hob h₂ hh₂ hb hash₂ hE₂) ev⟩
 
 theorem pairMCode_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p seed outA outB table e st : Addr}
     {E₁ E₂ : List Byte} {sb ss a j m oa ob : Nat}
-    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0) (hoa : oa < 65536) (hob : ob < 65536)
+    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h₁ : BeginInput sb ss oa ob p seed outA outB table σ₁)
     (hh₁ : HashInput S p outA outB table e st σ₁)
     (h₂ : BeginInput sb ss oa ob p seed outA outB table σ₂)
@@ -197,7 +179,7 @@ theorem pairMCode_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid
       (beginMCode sha3 L S sb ss a (a+1) j m oa ob w16) R := by
     intro t v tr ur t' v' h et ev
     rcases h with ⟨ht, hv⟩; subst t; subst v
-    have hh := beginM_relCT (sha3 := sha3) L S hS hss hsb h8b hoa hob h₁ hh₁ h₂ hh₂ hb hash₁ hE₁ hash₂ hE₂
+    have hh := beginM_relCT (sha3 := sha3) L S hS hss hsb hoa hob h₁ hh₁ h₂ hh₂ hb hash₁ hE₁ hash₂ hE₂
       sp seedA seedB habs σ₁ σ₂ tr ur t' v' ⟨rfl, rfl⟩ et ev
     exact ⟨hh.1, hh.2.1, hh.2.2, Exec.syms et, Exec.syms ev⟩
   refine RelCT.seq start ?_

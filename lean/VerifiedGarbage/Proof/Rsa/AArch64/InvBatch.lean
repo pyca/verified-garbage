@@ -2,6 +2,10 @@ module
 
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.AArch64.CallInline
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvPacked
+public import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 public import VerifiedGarbage.Proof.Divstep.SignedWords
 public import VerifiedGarbage.Proof.Divstep.Tc
 public import VerifiedGarbage.Proof.Divstep.TcS
@@ -1715,16 +1719,48 @@ theorem headTail_ok' (s : State) {S N : Nat} (hS : S < 2 ^ 32) (hN : N < 2 ^ 32)
   intro r h1 h2 h3
   simp only [h1, h2, h3, ite_false]
 
+private theorem divsteps_inl : divsteps.inl.nrm = (.block VG.Impl.Weierstrass.AArch64.pwords : Prog isa).nrm := by kernel_rfl
+private theorem divsteps_dirty : Dirty.okK [(.v17, 1)] divsteps = true := by kernel_rfl
+
+/-- The divsteps `D`, as `Weierstrass.AArch64.pwords`, but for `v17`. -/
+def DivOk (D : Prog isa) : Prop := ∀ (s : State) {d f g : Int}, |d| ≤ 2 ^ 30 → f % 2 = 1 →
+  s.gpr .x1 = BitVec.ofInt 64 d → ((s.gpr .x2).toNat : Int) % 2 ^ 64 = f % 2 ^ 64 →
+  ((s.gpr .x3).toNat : Int) % 2 ^ 64 = g % 2 ^ 64 →
+  WP isa D s fun t =>
+    (t.gpr .x1 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).d ∧
+      t.gpr .x4 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).u ∧
+      t.gpr .x5 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).v ∧
+      t.gpr .x6 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).q ∧
+      t.gpr .x7 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).r ∧
+      VG.Proof.Ed25519.AArch64.Keeps Weierstrass.AArch64.chunkRegs s t) ∧ ∀ r, r ≠ .v17 → t.v r = s.v r
+
+theorem pwords_divOk : DivOk (.block VG.Impl.Weierstrass.AArch64.pwords) := fun s _ _ _ hd hf h1 h2 h3 =>
+  WP.mono (WP.vfix (Weierstrass.AArch64.pwords_ok s hd hf h1 h2 h3) (by decide +kernel))
+    fun _ ⟨h, hv⟩ => ⟨h, fun _ _ => by rw [hv]⟩
+
+theorem divsteps_divOk : DivOk divsteps := fun s _ _ _ hd hf h1 h2 h3 => by
+  refine WP.mono (WP.of_inlK _ divsteps_inl divsteps_dirty (pwords_divOk s hd hf h1 h2 h3))
+    fun t ⟨s', ⟨⟨d₆, u₆, v₆, q₆, r₆, k'⟩, vv'⟩, he, hx⟩ => ?_
+  rw [← he.gpr _ (by decide) (by decide) (by decide)] at d₆ u₆ v₆ q₆ r₆
+  exact ⟨⟨d₆, u₆, v₆, q₆, r₆,
+    ⟨fun r hr => by
+      by_cases h30 : r = .x30
+      · rw [h30]; exact hx
+      · rw [he.gpr r (fun e => hr (e ▸ by decide)) (fun e => hr (e ▸ by decide)) h30]; exact k'.gpr r hr,
+     he.mem.trans k'.mem, he.rd.trans k'.rd, he.wr.trans k'.wr, he.sp.trans k'.sp⟩⟩,
+    fun r hr => by
+      rw [Dirty.halves (he.v r 0 (by decide) (by simp)) (he.v r 1 (by decide) (by simp [hr])), vv' r hr]⟩
+
 /-- A batch's start: `59` divsteps from `d` (lane 0 of `v18`) and the low
 words of `f` and `g` (arrays `iF`, `iG`), and `d` and the matrix into the
 lanes of `v18`, `v16` and `v17`. -/
-theorem batchHead_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z) (h0 : s.gpr .x0 = B)
+theorem batchHead_ok {D : Prog isa} (hD : DivOk D) {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z) (h0 : s.gpr .x0 = B)
     (h11 : s.gpr .x11 = BitVec.ofNat 64 (8 * (w + 2))) (h12 : s.gpr .x12 = BitVec.ofNat 64 n)
     (hn : n ≤ w) (hw : w < 2 ^ 24) (hZ : slot w 16 ≤ Z) {iF iG : Nat} (hF : iF < 16) (hG : iG < 16)
     {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf : f % 2 = 1) (hv : laneOf s .v18 0 = BitVec.ofInt 64 d)
     (hfw : ((word s.mem B (slot w iF)).toNat : Int) % 2 ^ 64 = f % 2 ^ 64)
     (hgw : ((word s.mem B (slot w iG)).toNat : Int) % 2 ^ 64 = g % 2 ^ 64) :
-    WP isa (.block (batchHead iF iG)) s fun t =>
+    WP isa (batchHead D iF iG) s fun t =>
       laneOf t .v18 0 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).d ∧
       laneOf t .v18 1 = laneOf s .v18 1 ∧
       laneOf t .v16 0 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).u ∧
@@ -1738,6 +1774,7 @@ theorem batchHead_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z) (h0 :
   obtain sF := Nat.le_trans (slot_lt (w := w) hF) hZ
   obtain sG := Nat.le_trans (slot_lt (w := w) hG) hZ
   unfold batchHead
+  refine WP.seq ?_
   simp only [List.append_assoc]
   obtain bv : ∀ j r, (Code.block (base j r) : Prog isa).allInstrs (fun i => (vdstOf i).isNone) = true := fun j r => by
     simp only [Code.allInstrs_eq, instrs, base_vnone]
@@ -1755,23 +1792,22 @@ theorem batchHead_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z) (h0 :
   obtain k14 := k13.trans k₄
   obtain e11 : s₄.gpr .x11 = BitVec.ofNat 64 (8 * (w + 2)) := (k14.gpr .x11 (by decide)).trans h11
   obtain e12 : s₄.gpr .x12 = BitVec.ofNat 64 n := (k14.gpr .x12 (by decide)).trans h12
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.x14] (Q := fun t =>
+  refine WP.mono (WP.keep [.x14] (Q := fun t =>
       t.gpr .x14 = BitVec.ofNat 64 (8 * (w + 2)) <<< 32 + BitVec.ofNat 64 n ∧ t.mem = s₄.mem ∧ t.v = s₄.v)
       (by unfold packW; brun [e11, e12, RegUpd.v_write]) (by decide) (by decide) (by decide +kernel))
-    fun s₅ ⟨⟨h14, m₅, v₅⟩, k₅⟩ => ?_)
+    fun s₅ ⟨⟨h14, m₅, v₅⟩, k₅⟩ => ?_
   obtain e2 : s₅.gpr .x2 = word s.mem B (slot w iF) := (k₅.gpr .x2 (by decide)).trans ((k₄.gpr .x2 (by decide)).trans
     ((k₃.gpr .x2 (by decide)).trans h2'))
-  refine WP.block_append_iff.mpr (WP.mono (WP.vfix (Weierstrass.AArch64.pwords_ok s₅ (g := g) hd hf
-    (by rw [k₅.gpr .x1 (by decide), h1', hv]) (by rw [e2]; exact hfw)
-    (by rw [k₅.gpr .x3 (by decide), h3']; exact hgw)) (by decide +kernel)) fun s₆ ⟨⟨d₆, u₆, v₆, q₆, r₆, k₆⟩, vv₆⟩ => ?_)
+  refine WP.seq (WP.mono (hD s₅ (g := g) hd hf (by rw [k₅.gpr .x1 (by decide), h1', hv]) (by rw [e2]; exact hfw)
+    (by rw [k₅.gpr .x3 (by decide), h3']; exact hgw)) fun s₆ ⟨⟨d₆, u₆, v₆, q₆, r₆, k₆⟩, vv₆⟩ => ?_)
   refine WP.mono (headTail_ok' s₆ (S := 8 * (w + 2)) (N := n) (by omega_arith) (by omega_arith)
     (by rw [k₆.gpr .x14 (by decide)]; exact h14)) fun t ⟨⟨l1, l2, l3, l4, l5, l6, lv, t11, t12, t15, tm⟩, kt⟩ => ?_
-  obtain v06 : s₆.v = s.v := by rw [vv₆, v₅, v₄, v₃, v₂, v₁]
-  refine ⟨by rw [l1, d₆], by rw [l2, laneOf, laneOf, v06], by rw [l3, u₆], by rw [l4, v₆], by rw [l5, q₆],
-    by rw [l6, r₆], fun r a b c => by rw [lv r a b c, v06], by rw [t11, h11], by rw [t12, h12], ?_, ?_, ?_⟩
+  obtain v06 : ∀ r, r ≠ .v17 → s₆.v r = s.v r := fun r hr => by rw [vv₆ r hr, v₅, v₄, v₃, v₂, v₁]
+  refine ⟨by rw [l1, d₆], by rw [l2, laneOf, laneOf, v06 _ (by decide)], by rw [l3, u₆], by rw [l4, v₆], by rw [l5, q₆],
+    by rw [l6, r₆], fun r a b c => by rw [lv r a b c, v06 r b], by rw [t11, h11], by rw [t12, h12], ?_, ?_, ?_⟩
   · rw [t15, k₆.gpr .x15 (by decide), k₅.gpr .x15 (by decide), k14.gpr .x15 (by decide)]
   · rw [tm, k₆.mem, m₅, m₄, m₃, m₂, m₁]
-  · have k6 : Keep Weierstrass.AArch64.chunkRegs s₅ s₆ := ⟨k₆.gpr, k₆.rd, k₆.wr, k₆.sp, fun r _ => by rw [vv₆]⟩
+  · have k6 : Keep Weierstrass.AArch64.chunkRegs s₅ s₆ := ⟨k₆.gpr, k₆.rd, k₆.wr, k₆.sp, fun r hr => by rw [vv₆ r (by rintro rfl; exact absurd hr (by decide))]⟩
     exact (((k14.trans k₅).trans k6).trans kt).mono (by decide)
 end VG.Proof.Rsa.AArch64
 
@@ -2316,12 +2352,12 @@ theorem batch_ok {C : ICfg} (hC : C.Ok) {s₀ s : State} {k : Nat} (hk : k < 3 *
   obtain lo₁ : ∀ v l, l < 2 → v ∉ [VReg.v20, .v21, .v22, .v23, .v24] → laneOf s₁ v l = laneOf s v l :=
     fun v l hl hv => o₁ v l hl (hiKs_other v l hl hv)
   obtain I1 : Scr s₁ C.B C.Z := hI.scr.congr k₁.wr
-  refine WP.seq (WP.block_append_iff.mpr (WP.mono (batchHead_ok I1 ((e₁ _).trans hI.x0) ((e₁ _).trans hI.x11)
+  refine WP.seq (WP.mono (batchHead_ok divsteps_divOk I1 ((e₁ _).trans hI.x0) ((e₁ _).trans hI.x11)
     ((e₁ _).trans hI.x12) hC.nw hC.w24 hC.hZ hC.hV hC.hU (d := (C.st k).d) (f := (C.st k).f) (g := (C.st k).g)
     dbnd fodd
     (by rw [lo₁ _ _ (by decide) (by decide)]; exact hI.d) (by rw [m₁]; exact low hI.f) (by rw [m₁]; exact low hI.g))
     fun s₂ ⟨l1, l2, l3, l4, l5, l6, lv, h11, h12, h15, hm₂, k₂⟩ =>
-      WP.mono (coefMasks4_ok s₂) fun s₃ ⟨⟨c4, c5, c6, c7, n9, n10, n19, n20, hm₃, v₃⟩, k₃⟩ => ?_))
+      WP.seq (WP.mono (coefMasks4_ok s₂) fun s₃ ⟨⟨c4, c5, c6, c7, n9, n10, n19, n20, hm₃, v₃⟩, k₃⟩ => ?_))
   obtain mem₃ : s₃.mem = s.mem := hm₃.trans (hm₂.trans m₁)
   obtain k13 := k₂.trans k₃
   obtain x0₃ : s₃.gpr .x0 = C.B := (k13.gpr .x0 (by decide)).trans ((e₁ _).trans hI.x0)
@@ -4568,12 +4604,12 @@ theorem batchG_ok {C : ICfg} (hC : C.Ok) {s₀ s : State} {k : Nat} (hk : k < 3 
   obtain lo₁ : ∀ v l, l < 2 → v ∉ [VReg.v20, .v21, .v22, .v23, .v24] → laneOf s₁ v l = laneOf s v l :=
     fun v l hl hv => o₁ v l hl (hiKs_other v l hl hv)
   obtain I1 : Scr s₁ C.B C.Z := hI.scr.congr k₁.wr
-  refine WP.seq (WP.block_append_iff.mpr (WP.mono (batchHead_ok I1 ((e₁ _).trans hI.x0) ((e₁ _).trans hI.x11)
+  refine WP.seq (WP.mono (batchHead_ok pwords_divOk I1 ((e₁ _).trans hI.x0) ((e₁ _).trans hI.x11)
     ((e₁ _).trans hI.x12) hC.nw hC.w24 hC.hZ hC.hV hC.hU (d := (C.st k).d) (f := (C.st k).f) (g := (C.st k).g)
     dbnd fodd
     (by rw [lo₁ _ _ (by decide) (by decide)]; exact hI.d) (by rw [m₁]; exact low hI.f) (by rw [m₁]; exact low hI.g))
     fun s₂ ⟨l1, _, l3, l4, l5, l6, lv, h11, h12, h15, hm₂, k₂⟩ =>
-      WP.mono (coefMasks4_ok s₂) fun s₃ ⟨⟨c4, c5, c6, c7, n9, n10, n19, n20, hm₃, v₃⟩, k₃⟩ => ?_))
+      WP.seq (WP.mono (coefMasks4_ok s₂) fun s₃ ⟨⟨c4, c5, c6, c7, n9, n10, n19, n20, hm₃, v₃⟩, k₃⟩ => ?_))
   obtain mem₃ : s₃.mem = s.mem := hm₃.trans (hm₂.trans m₁)
   obtain k13 := k₂.trans k₃
   obtain x0₃ : s₃.gpr .x0 = C.B := (k13.gpr .x0 (by decide)).trans ((e₁ _).trans hI.x0)

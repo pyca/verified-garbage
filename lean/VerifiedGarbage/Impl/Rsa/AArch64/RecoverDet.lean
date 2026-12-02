@@ -298,12 +298,12 @@ def batchInitG (iF iG iM : Nat) : List (Prog isa) := [
     ([ld .x4 .x16, .logic .orr .x .x4 .x4 .x3, st .x4 .x16] : List Instr) ++ batchCount)]
 
 /-- A gcd-only batch: 59 divsteps and `(f, g) := (u f + v g, q f + r g) / 2^59`. -/
-def batchG (iF iG : Nat) : Prog isa := seqs [
-  .block saveHi, .block (batchHead iF iG ++ coefMasks4), fgPass iF iG, .block restoreHi]
+def batchG (iF iG : Nat) (sh : Sh := .inl) : Prog isa := seqs [
+  .block saveHi, batchHead (sh.fn "vg_divsteps59" (.block VG.Impl.Weierstrass.AArch64.pwords)) iF iG, .block coefMasks4, fgPass iF iG, .block restoreHi]
 
 /-- `[f] := gcd(a, m)` (`|f|` after the batches) for `[g] = a` and `[f] = [m]`. -/
-def gcdB (iF iG iM : Nat) : Prog isa :=
-  seqs (batchInitG iF iG iM ++ [.loop (batchG iF iG) (.nonzero .x .x15), .block (signMask iF), cnegP iF,
+def gcdB (iF iG iM : Nat) (sh : Sh := .inl) : Prog isa :=
+  seqs (batchInitG iF iG iM ++ [.loop (batchG iF iG sh) (.nonzero .x .x15), .block (signMask iF), cnegP iF,
     .block [.umov .x .x1 .v19 0, .umov .x .x2 .v19 1,
       .vop (.movi0 .v16), .vop (.movi0 .v17), .vop (.movi0 .v18), .vop (.movi0 .v19), .vop (.movi0 .v20),
       .vop (.movi0 .v21), .vop (.movi0 .v22), .vop (.movi0 .v23), .vop (.movi0 .v24), .vop (.movi0 .v25),
@@ -313,7 +313,7 @@ def gcdB (iF iG iM : Nat) : Prog isa :=
 `u = 1`), and its copy into `y`. -/
 def gcd (sh : Sh := .inl) : Prog isa := seqs ([zeroS gM sh, copyA gM nU] ++ oneA gX₁ sh ++ [zeroS gX₂ sh,
   .seq (.block (ws ++ [.lsr .x .x3 .x12 21]))
-    (.ite (.zero .x .x3) (gcdB nU nXn gM) (inverseBits nXn nU gX₁ gX₂ gM gT))] ++
+    (.ite (.zero .x .x3) (gcdB nU nXn gM sh) (inverseBits nXn nU gX₁ gX₂ gM gT))] ++
   eqA gM nOne ++ [.block zeroMask, selA nU nOne, zeroS gT sh, copyA gT nU])
 
 /-! ## Products by rows -/

@@ -34,7 +34,7 @@ open VG.Proof.MlKem (polyRegion)
 
 def beginMCode (sha3 : Bool) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (sb ss a b j m oa ob : Nat)
     (w16 : Bool := false) : Prog isa :=
-  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b L.k))
+  .seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k)
     (.seq (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m)
       (Impl.MlKem.AArch64.Paired.rejectBoth oa ob w16))
 
@@ -82,14 +82,14 @@ theorem Context.frame3 {s t : State} {p a b c st sp : Addr} (h : Context p a b c
 
 theorem beginM_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State}
     {p seed outA outB table e st : Addr} {E : List Byte} {sb ss a b j m oa ob : Nat} (hS : SrcOk S)
-    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0) (hoa : oa < 65536) (hob : ob < 65536)
+    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h : Paired.BeginInput sb ss oa ob p seed outA outB table s) (hh : HashInput S p outA outB table e st s)
     (hb : ∀ k < m, k < 3 → 136 * (j + k) < S.len)
     (hash : stateAt s.mem st = hstate E j (dB S)) (hE : bytesAt s.mem e S.len = E) :
     WP isa (beginMCode sha3 L S sb ss a b j m oa ob w16) s
       (BeginMPostW w16 S (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) p outA outB table e st E j m s) := by
   have ctx := h.context
-  have combined := WP.mono_syms (startM_ok (sha3 := sha3) (a := a) (b := b) L S hS hss hsb h8b h.ptr h.seedPtr h.readable h.separate
+  have combined := WP.mono_syms (startM_ok (sha3 := sha3) (a := a) (b := b) L S hS hss hsb h.ptr h.seedPtr h.readable h.separate
     hh.lay hh.h25 hh.h28 hb hash hE)
     (R := fun u => WP isa (Impl.MlKem.AArch64.Paired.rejectBoth oa ob w16) u
       (BeginMPostW w16 S (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) p outA outB table e st E j m s))

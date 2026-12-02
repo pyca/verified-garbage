@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Rsa.AArch64.CarrySelect
 public import VerifiedGarbage.Impl.Rsa.AArch64.Crt
 public import VerifiedGarbage.Impl.Rsa.AArch64.InvBatch
@@ -278,12 +279,16 @@ def zeroTop (j : Nat) : List Instr := topAt j .x16 ++ [movi .x3 0, st .x3 .x16]
 def signMask (j : Nat) : List Instr :=
   topAt j .x16 ++ [ld .x3 .x16, .lsr .x .x3 .x3 63, movi .x7 0, .sub .x .x15 .x7 .x3]
 
-/-- A batch's start: `d` and the low words of `f` and `g`, `59` divsteps,
+/-- The `59` divsteps, called, the link register kept in the high half of
+`v17`, which the batch writes after them. -/
+def divsteps : Prog isa := linked .v17 (.call "vg_divsteps59" (.block VG.Impl.Weierstrass.AArch64.pwords)) 1
+
+/-- A batch's start: `d` and the low words of `f` and `g`, `59` divsteps (`D`),
 `d` and the matrix into `v18`, `v16`, `v17`, and the batch counted. -/
-def batchHead (iF iG : Nat) : List Instr :=
-  base iF .x2 ++ [ld .x2 .x2] ++ base iG .x3 ++ [ld .x3 .x3, .umov .x .x1 .v18 0] ++ packW ++ VG.Impl.Weierstrass.AArch64.pwords ++
-  [.vop (.ins .d2 .v18 0 .x1), .vop (.ins .d2 .v16 0 .x4), .vop (.ins .d2 .v16 1 .x5),
-    .vop (.ins .d2 .v17 0 .x6), .vop (.ins .d2 .v17 1 .x7)] ++ unpackW ++ [.subImm .x .x15 .x15 1]
+def batchHead (D : Prog isa) (iF iG : Nat) : Prog isa :=
+  .seq (.block (base iF .x2 ++ [ld .x2 .x2] ++ base iG .x3 ++ [ld .x3 .x3, .umov .x .x1 .v18 0] ++ packW))
+  (.seq D (.block ([.vop (.ins .d2 .v18 0 .x1), .vop (.ins .d2 .v16 0 .x4), .vop (.ins .d2 .v16 1 .x5),
+    .vop (.ins .d2 .v17 0 .x6), .vop (.ins .d2 .v17 1 .x7)] ++ unpackW ++ [.subImm .x .x15 .x15 1])))
 
 /-- `(f, g) := (u f + v g, q f + r g) / 2^59` in one pass. -/
 def fgPass (iF iG : Nat) : Prog isa :=
@@ -311,7 +316,7 @@ def dePass (iA iB iM : Nat) : Prog isa :=
 /-- A batch: `(f, g) := (u f + v g, q f + r g) / 2^59` and
 `(a, b) := (mredRaw (u a + v b), mredRaw (q a + r b))`. -/
 def batch (iF iG iA iB iM : Nat) : Prog isa := seqs [
-  .block saveHi, .block (batchHead iF iG ++ coefMasks4), fgPass iF iG, dePass iA iB iM, .block restoreHi]
+  .block saveHi, batchHead divsteps iF iG, .block coefMasks4, fgPass iF iG, dePass iA iB iM, .block restoreHi]
 
 /-- The start: `x1`, `x2` saved, `f = m` (its word `n` cleared),
 `g = a + (m if a is even)`, `a = 0`, `b = 1`, `-m⁻¹` and `d = 1` into
