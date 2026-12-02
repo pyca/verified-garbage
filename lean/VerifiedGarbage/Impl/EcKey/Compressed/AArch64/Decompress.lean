@@ -90,8 +90,12 @@ def descentOps (c : Cfg) : List FOp :=
 def descentCounter : List Instr :=
   [.umov .x .x19 .v27 0, decCounter]
 
+/-- Products of a round that are not squarings of the power, once a round: calls of the field's. -/
+def descentUpdate (c : Cfg) : Prog isa :=
+  fprogL (Weierstrass.AArch64.Mont.regsName c.n c.C.p) c.MP' (descentOps c)
+
 def descentBody (c : Cfg) : Prog isa :=
-  progs [descentPower c, .block (descentChoose c), fprogB c.MP' (descentOps c)]
+  progs [descentPower c, .block (descentChoose c), descentUpdate c]
 
 def descentRound (c : Cfg) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v27 0 .x19)])
