@@ -468,7 +468,7 @@ theorem stepLoopC_ok {P : ProdField} (hPf : P ∈ prodFields) {tmp acc b k : Nat
     (hk : k + 1 < 2 ^ 16) (h1 : s.gpr .x1 = BitVec.ofNat 64 (k + 1)) (h19 : s.gpr .x19 = BitVec.ofNat 64 (k + 1 + 65536 * b))
     (hlt : 1 ≤ k → wordsVal s.mem base acc P.n < m) (hltb : wordsVal s.mem base b P.n < m) :
     WP isa (stepLoopC P acc) s fun t =>
-      KeepRegs ([.x19, .x1, .x2, prodO P.n, prodA P.n, prodB P.n] ++ (.x30 :: prodM P.n ++ clob P.n)) s t ∧
+      KeepRegs (([.x19, .x1, .x2, prodO P.n, prodA P.n, prodB P.n] : List Reg) ++ (.x30 :: prodM P.n ++ clob P.n)) s t ∧
       Outside base acc (8 * P.n) s.mem t.mem ∧ wordsVal t.mem base acc P.n < m ∧
       toM m (2 ^ (64 * P.n)) (wordsVal t.mem base acc P.n) =
         sqs (toM m (2 ^ (64 * P.n)) (wordsVal s.mem base acc P.n)) k *
