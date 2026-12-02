@@ -31,6 +31,7 @@ vg_cmac_aes_update_aes:
 	eor v0.16b, v0.16b, v30.16b
 	cbz x6, 21f
 	cbz x7, 23f
+	.p2align 6
 25:
 	ldr q1, [x3, #0]
 	eor v1.16b, v1.16b, v31.16b
@@ -66,6 +67,7 @@ vg_cmac_aes_update_aes:
 	cbnz x4, 25b
 	b 24f
 23:
+	.p2align 6
 26:
 	ldr q1, [x3, #0]
 	eor v1.16b, v1.16b, v31.16b
@@ -98,6 +100,7 @@ vg_cmac_aes_update_aes:
 24:
 	b 22f
 21:
+	.p2align 6
 27:
 	ldr q1, [x3, #0]
 	eor v1.16b, v1.16b, v31.16b
