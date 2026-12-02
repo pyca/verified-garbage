@@ -1097,10 +1097,6 @@ pub(crate) mod vg_mldsa87_verify_with_cache;
 pub(crate) mod vg_mldsa87_verify_with_cache_sha3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_commit_tail87.rs"]
-pub(crate) mod vg_mldsa_commit_tail87;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot_inverse7.rs"]
 pub(crate) mod vg_mldsa_dot_inverse7;
 

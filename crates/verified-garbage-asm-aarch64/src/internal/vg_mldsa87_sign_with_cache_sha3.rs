@@ -376,8 +376,8 @@ bl {vg_mldsa_high_pack4}
 .inst 0xd2938000,0x8b000380,0x912e0381
 bl {vg_mldsa_high_pack4}
 .inst 0xf941c789,0x91003529,0x91000340,0x91200381,0x91104382,0xd2830003,0x8b030383,0x910f0384
-.inst 0x91000125,0xd2848006,0x8b060386
-bl {vg_mldsa_commit_tail87}
+.inst 0x91000125,0xd2848006,0x8b060386,0xd2800127
+bl {vg_mldsa_commit_tail}
 .inst 0x91104380,0xd2800801,0xd2800782,0xd2828003,0x8b030383,0x91300384
 bl {vg_mldsa_sample_in_ball_sha3}
 cbnz w0, 231f
@@ -535,7 +535,7 @@ bl {vg_mldsa_hint_bit_pack}
         vg_mldsa_expand_mask_poly_sha3 = sym crate::mldsa65::vg_mldsa_expand_mask_poly_sha3::vg_mldsa_expand_mask_poly_sha3,
         vg_mldsa_dot_inverse7 = sym crate::mldsa87::vg_mldsa_dot_inverse7::vg_mldsa_dot_inverse7,
         vg_mldsa_high_pack4 = sym crate::mldsa65::vg_mldsa_high_pack4::vg_mldsa_high_pack4,
-        vg_mldsa_commit_tail87 = sym crate::mldsa87::vg_mldsa_commit_tail87::vg_mldsa_commit_tail87,
+        vg_mldsa_commit_tail = sym crate::mldsa65::vg_mldsa_commit_tail::vg_mldsa_commit_tail,
         vg_mldsa_sample_in_ball_sha3 = sym crate::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
         vg_mldsa_fused_pair_z = sym crate::mldsa44::vg_mldsa_fused_pair_z::vg_mldsa_fused_pair_z,
         vg_mldsa_multiply_inverse_raw = sym crate::mldsa65::vg_mldsa_multiply_inverse_raw::vg_mldsa_multiply_inverse_raw,

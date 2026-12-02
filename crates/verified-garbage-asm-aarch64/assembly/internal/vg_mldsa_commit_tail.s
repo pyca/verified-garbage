@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mldsa_commit_tail65.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_mldsa_commit_tail.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mldsa_commit_tail65:
+vg_mldsa_commit_tail:
 	str q8, [x3, #0]
 	str q9, [x3, #16]
 	str q10, [x3, #32]
@@ -20,6 +20,8 @@ vg_mldsa_commit_tail65:
 	add x19, x3, #0
 	add x20, x6, #0
 	add x21, x2, #0
+	add x11, x7, #0
+	sub x14, x7, #9
 	ldr q0, [x0, #0]
 	ext v1.16b, v0.16b, v0.16b, #8
 	ldr q2, [x0, #16]
@@ -88,7 +90,6 @@ vg_mldsa_commit_tail65:
 	movz x7, #32768, lsl #48
 	mov v16.d[1], x7
 	add x5, x1, #72
-	movz x11, #7, lsl #0
 	movz x12, #5, lsl #0
 	add x10, x19, #256
 20:
@@ -1799,6 +1800,7 @@ vg_mldsa_commit_tail65:
 	add x5, x5, #136
 	b 24f
 23:
+	cbz x14, 25f
 	ldr x7, [x5, #0]
 	movi v25.2d, #0
 	mov v25.d[0], x7
@@ -1815,6 +1817,17 @@ vg_mldsa_commit_tail65:
 	movi v25.2d, #0
 	mov v25.d[0], x7
 	eor v16.16b, v16.16b, v25.16b
+	b 26f
+25:
+	movz x7, #31, lsl #0
+	movi v25.2d, #0
+	mov v25.d[0], x7
+	eor v0.16b, v0.16b, v25.16b
+	movz x7, #32768, lsl #48
+	movi v25.2d, #0
+	mov v25.d[0], x7
+	eor v16.16b, v16.16b, v25.16b
+26:
 24:
 22:
 	sub x11, x11, #1
@@ -1826,25 +1839,31 @@ vg_mldsa_commit_tail65:
 	str q25, [x2, #16]
 	zip1 v25.2d, v4.2d, v5.2d
 	str q25, [x2, #32]
+	cbz x14, 27f
+	b 28f
+27:
+	zip1 v25.2d, v6.2d, v7.2d
+	str q25, [x2, #48]
+28:
 	add x0, x19, #256
 	add x4, x20, #0
 	movz x1, #640, lsl #0
 	movz x13, #57345, lsl #0
 	movk x13, #127, lsl #16
 	sub x9, x1, #96
-	cbz x9, 25f
-	sub x9, x1, #128
-	cbz x9, 27f
-	sub x9, x1, #416
 	cbz x9, 29f
-	sub x9, x1, #576
+	sub x9, x1, #128
 	cbz x9, 211f
+	sub x9, x1, #416
+	cbz x9, 213f
+	sub x9, x1, #576
+	cbz x9, 215f
 	movz x12, #0, lsl #0
 	movk x12, #8, lsl #16
 	movz x15, #65535, lsl #0
 	movk x15, #15, lsl #16
 	movz x11, #128, lsl #0
-213:
+217:
 	movz x9, #0, lsl #0
 	ldrb w10, [x0, #0]
 	add x9, x9, x10
@@ -1875,15 +1894,15 @@ vg_mldsa_commit_tail65:
 	add x0, x0, #5
 	add x4, x4, #8
 	sub x11, x11, #1
-	cbnz x11, 213b
-	b 212f
-211:
+	cbnz x11, 217b
+	b 216f
+215:
 	movz x12, #0, lsl #0
 	movk x12, #2, lsl #16
 	movz x15, #65535, lsl #0
 	movk x15, #3, lsl #16
 	movz x11, #64, lsl #0
-214:
+218:
 	movz x9, #0, lsl #0
 	ldrb w10, [x0, #0]
 	add x9, x9, x10
@@ -1938,14 +1957,14 @@ vg_mldsa_commit_tail65:
 	add x0, x0, #9
 	add x4, x4, #16
 	sub x11, x11, #1
-	cbnz x11, 214b
-212:
-	b 210f
-29:
+	cbnz x11, 218b
+216:
+	b 214f
+213:
 	movz x12, #4096, lsl #0
 	movz x15, #8191, lsl #0
 	movz x11, #32, lsl #0
-215:
+219:
 	movz x9, #0, lsl #0
 	ldrb w10, [x0, #0]
 	add x9, x9, x10
@@ -2036,14 +2055,14 @@ vg_mldsa_commit_tail65:
 	add x0, x0, #13
 	add x4, x4, #32
 	sub x11, x11, #1
-	cbnz x11, 215b
-210:
-	b 28f
-27:
+	cbnz x11, 219b
+214:
+	b 212f
+211:
 	movz x12, #4, lsl #0
 	movz x15, #15, lsl #0
 	movz x11, #128, lsl #0
-216:
+220:
 	movz x9, #0, lsl #0
 	ldrb w10, [x0, #0]
 	add x9, x9, x10
@@ -2062,14 +2081,14 @@ vg_mldsa_commit_tail65:
 	add x0, x0, #1
 	add x4, x4, #8
 	sub x11, x11, #1
-	cbnz x11, 216b
-28:
-	b 26f
-25:
+	cbnz x11, 220b
+212:
+	b 210f
+29:
 	movz x12, #2, lsl #0
 	movz x15, #7, lsl #0
 	movz x11, #32, lsl #0
-217:
+221:
 	movz x9, #0, lsl #0
 	ldrb w10, [x0, #0]
 	add x9, x9, x10
@@ -2130,8 +2149,8 @@ vg_mldsa_commit_tail65:
 	add x0, x0, #3
 	add x4, x4, #32
 	sub x11, x11, #1
-	cbnz x11, 217b
-26:
+	cbnz x11, 221b
+210:
 	add x3, x19, #0
 	ldr q8, [x3, #0]
 	ldr q9, [x3, #16]

@@ -30,16 +30,15 @@ def masks (P : Prims) (p : Params) : Prog isa :=
   .seq (seqR (fun j=>Optimized.maskPairR p "vg_mldsa_expand_mask_pair_sha3" P.expandMaskPair (2*j))
     0 (p.ℓ/2)) (tailMask P p)
 
-def hashArgs (_p : Params) : List (Reg × Arg) :=
+def hashArgs (p : Params) : List (Reg × Arg) :=
   [(.x0,.ptr (.x26,0)),(.x1,.ptr (sc oW1)),(.x2,.ptr (sc oCT)),
-    (.x3,.ptr t1P),(.x4,.ptr (sc oMS)),(.x5,.ptr (.x9,0)),(.x6,.ptr t4P)]
+    (.x3,.ptr t1P),(.x4,.ptr (sc oMS)),(.x5,.ptr (.x9,0)),(.x6,.ptr t4P),
+    (.x7,.imm (CommitTail.rounds (p.k*w1Len p)))]
 
 /-- Hash the commitment while sampling the odd mask of the next attempt. -/
 def hash (p : Params) : Prog isa :=
   .seq (.block [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)])
-    (callAt (if p.ℓ=5 then "vg_mldsa_commit_tail65" else "vg_mldsa_commit_tail87")
-      (CommitTail.code (p.k*w1Len p) (cLen p))
-      (hashArgs p))
+    (callAt "vg_mldsa_commit_tail" CommitTail.code (hashArgs p))
 
 def commit (P : Prims) (p : Params) : Prog isa :=
   .seq (masks P p) (.seq (seqR (Optimized.rowW p) 0 p.k)

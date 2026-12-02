@@ -1053,8 +1053,8 @@ pub(crate) mod vg_mldsa65_verify_with_cache;
 pub(crate) mod vg_mldsa65_verify_with_cache_sha3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_commit_tail65.rs"]
-pub(crate) mod vg_mldsa_commit_tail65;
+#[path = "internal/vg_mldsa_commit_tail.rs"]
+pub(crate) mod vg_mldsa_commit_tail;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot_inverse5.rs"]
