@@ -127,106 +127,58 @@ vg_brainpoolp512r1_mul:
 	movz x19, #512, lsl #0
 21:
 	sub x19, x19, #1
-	ldr x1, [x0, #960]
-	str x1, [x0, #1344]
-	ldr x1, [x0, #968]
-	str x1, [x0, #1352]
-	ldr x1, [x0, #976]
-	str x1, [x0, #1360]
-	ldr x1, [x0, #984]
-	str x1, [x0, #1368]
-	ldr x1, [x0, #992]
-	str x1, [x0, #1376]
-	ldr x1, [x0, #1000]
-	str x1, [x0, #1384]
-	ldr x1, [x0, #1008]
-	str x1, [x0, #1392]
-	ldr x1, [x0, #1016]
-	str x1, [x0, #1400]
-	ldr x1, [x0, #1024]
-	str x1, [x0, #1408]
-	ldr x1, [x0, #1032]
-	str x1, [x0, #1416]
-	ldr x1, [x0, #1040]
-	str x1, [x0, #1424]
-	ldr x1, [x0, #1048]
-	str x1, [x0, #1432]
-	ldr x1, [x0, #1056]
-	str x1, [x0, #1440]
-	ldr x1, [x0, #1064]
-	str x1, [x0, #1448]
-	ldr x1, [x0, #1072]
-	str x1, [x0, #1456]
-	ldr x1, [x0, #1080]
-	str x1, [x0, #1464]
-	ldr x1, [x0, #1088]
-	str x1, [x0, #1472]
-	ldr x1, [x0, #1096]
-	str x1, [x0, #1480]
-	ldr x1, [x0, #1104]
-	str x1, [x0, #1488]
-	ldr x1, [x0, #1112]
-	str x1, [x0, #1496]
-	ldr x1, [x0, #1120]
-	str x1, [x0, #1504]
-	ldr x1, [x0, #1128]
-	str x1, [x0, #1512]
-	ldr x1, [x0, #1136]
-	str x1, [x0, #1520]
-	ldr x1, [x0, #1144]
-	str x1, [x0, #1528]
+	ldr q31, [x0, #960]
+	str q31, [x0, #1344]
+	ldr q31, [x0, #976]
+	str q31, [x0, #1360]
+	ldr q31, [x0, #992]
+	str q31, [x0, #1376]
+	ldr q31, [x0, #1008]
+	str q31, [x0, #1392]
+	ldr q31, [x0, #1024]
+	str q31, [x0, #1408]
+	ldr q31, [x0, #1040]
+	str q31, [x0, #1424]
+	ldr q31, [x0, #1056]
+	str q31, [x0, #1440]
+	ldr q31, [x0, #1072]
+	str q31, [x0, #1456]
+	ldr q31, [x0, #1088]
+	str q31, [x0, #1472]
+	ldr q31, [x0, #1104]
+	str q31, [x0, #1488]
+	ldr q31, [x0, #1120]
+	str q31, [x0, #1504]
+	ldr q31, [x0, #1136]
+	str q31, [x0, #1520]
 	bl {vg_brainpoolp512r1_verify_add}
 	movz x7, #0, lsl #0
 	add x16, x0, x19
 	ldrb w1, [x16, #2944]
 	sub x3, x7, x1
-	ldr x1, [x0, #256]
-	ldr x2, [x0, #1920]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1920]
+	and x1, x1, x3
 	str x1, [x0, #1344]
-	ldr x1, [x0, #264]
-	ldr x2, [x0, #1928]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1928]
+	and x1, x1, x3
 	str x1, [x0, #1352]
-	ldr x1, [x0, #272]
-	ldr x2, [x0, #1936]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1936]
+	and x1, x1, x3
 	str x1, [x0, #1360]
-	ldr x1, [x0, #280]
-	ldr x2, [x0, #1944]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1944]
+	and x1, x1, x3
 	str x1, [x0, #1368]
-	ldr x1, [x0, #288]
-	ldr x2, [x0, #1952]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1952]
+	and x1, x1, x3
 	str x1, [x0, #1376]
-	ldr x1, [x0, #296]
-	ldr x2, [x0, #1960]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1960]
+	and x1, x1, x3
 	str x1, [x0, #1384]
-	ldr x1, [x0, #304]
-	ldr x2, [x0, #1968]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1968]
+	and x1, x1, x3
 	str x1, [x0, #1392]
-	ldr x1, [x0, #312]
-	ldr x2, [x0, #1976]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1976]
+	and x1, x1, x3
 	str x1, [x0, #1400]
 	ldr x1, [x0, #384]
 	ldr x2, [x0, #1984]
@@ -276,53 +228,29 @@ vg_brainpoolp512r1_mul:
 	and x2, x2, x3
 	eor x1, x1, x2
 	str x1, [x0, #1464]
-	ldr x1, [x0, #256]
-	ldr x2, [x0, #384]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #384]
+	and x1, x1, x3
 	str x1, [x0, #1472]
-	ldr x1, [x0, #264]
-	ldr x2, [x0, #392]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #392]
+	and x1, x1, x3
 	str x1, [x0, #1480]
-	ldr x1, [x0, #272]
-	ldr x2, [x0, #400]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #400]
+	and x1, x1, x3
 	str x1, [x0, #1488]
-	ldr x1, [x0, #280]
-	ldr x2, [x0, #408]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #408]
+	and x1, x1, x3
 	str x1, [x0, #1496]
-	ldr x1, [x0, #288]
-	ldr x2, [x0, #416]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #416]
+	and x1, x1, x3
 	str x1, [x0, #1504]
-	ldr x1, [x0, #296]
-	ldr x2, [x0, #424]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #424]
+	and x1, x1, x3
 	str x1, [x0, #1512]
-	ldr x1, [x0, #304]
-	ldr x2, [x0, #432]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #432]
+	and x1, x1, x3
 	str x1, [x0, #1520]
-	ldr x1, [x0, #312]
-	ldr x2, [x0, #440]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #440]
+	and x1, x1, x3
 	str x1, [x0, #1528]
 	bl {vg_brainpoolp512r1_verify_add}
 	cbnz x19, 21b
