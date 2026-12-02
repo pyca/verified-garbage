@@ -108,12 +108,18 @@ def sampleE (e : Nat) : Prog isa :=
 /-- Scratch for the four simultaneous SHAKE streams, after the matrix. -/
 def oR4 : Nat := oP (5+4*p.k+3*p.ℓ+p.k*p.ℓ)
 
-def seedSlot4 (e j : Nat) : Prog isa :=
-  .seq (.block (lea .x10 .x28 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oRS .x10 0))
-    (.block (setB (sc (oRS4+34*j+32)) ((e+j)%p.ℓ) ++ setB (sc (oRS4+34*j+33)) ((e+j)/p.ℓ)))
+/-- `ρ` to seed slot `j`. -/
+def seedRho4 (j : Nat) : List Instr := lea .x10 .x28 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oRS .x10 0
+
+/-- `ρ` to the four seed slots, which keep it through the calls. -/
+def rhoSlots : Prog isa := .block ((List.range 4).flatMap seedRho4)
+
+/-- The two bytes after `ρ` of seed slot `j`, for entry `e + j`. -/
+def seedIdx4 (e j : Nat) : List Instr :=
+  setB (sc (oRS4+34*j+32)) ((e+j)%p.ℓ) ++ setB (sc (oRS4+34*j+33)) ((e+j)/p.ℓ)
 
 def sample4 (g : Nat) : Prog isa :=
-  .seq (seqR (seedSlot4 p (4*g)) 0 4)
+  .seq (seqR (fun j => .block (seedIdx4 p (4*g) j)) 0 4)
     (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4
       [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (5+4*p.k+3*p.ℓ+4*g))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
 
@@ -122,7 +128,7 @@ def sampleAll : Prog isa :=
 
 /-- `ρ` to four seed slots, and matrix expansion in batches of four. -/
 def expandA : Prog isa :=
-  .seq (.block (Impl.MlKem.AArch64.copy32 .x25 0 .x28 oRS)) (sampleAll P p)
+  .seq (.block (Impl.MlKem.AArch64.copy32 .x25 0 .x28 oRS)) (.seq rhoSlots (sampleAll P p))
 
 /-! ### An iteration -/
 

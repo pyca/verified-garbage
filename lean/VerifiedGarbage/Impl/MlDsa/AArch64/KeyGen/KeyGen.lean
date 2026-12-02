@@ -101,17 +101,14 @@ def copySeed4 (j : Nat) : List Instr :=
 def setSR (p : Params) (e j : Nat) : List Instr :=
   setB (sc (oSA4+34*j+32)) ((e+j)%p.ℓ) ++ setB (sc (oSA4+34*j+33)) ((e+j)/p.ℓ)
 
-def seedSlot4 (p : Params) (e j : Nat) : Prog isa :=
-  .seq (.block (copySeed4 j)) (.block (setSR p e j))
-
 def expA4 (P : Prims) (p : Params) (g : Nat) : Prog isa :=
-  .seq (seqR (seedSlot4 p (4*g)) 0 4)
+  .seq (seqR (fun j => .block (setSR p (4*g) j)) 0 4)
     (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
       (.seq (.block and24) (mask4 (aP (4*g)))))
 
 def expAll (P : Prims) (p : Params) : Prog isa :=
-  .seq (seqR (expA4 P p) 0 (p.k*p.ℓ/4))
-    (seqR (expA P p) (4*(p.k*p.ℓ/4)) (p.k*p.ℓ%4))
+  .seq (.block ((List.range 4).flatMap copySeed4)) (.seq (seqR (expA4 P p) 0 (p.k*p.ℓ/4))
+    (seqR (expA P p) (4*(p.k*p.ℓ/4)) (p.k*p.ℓ%4)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : List Instr :=

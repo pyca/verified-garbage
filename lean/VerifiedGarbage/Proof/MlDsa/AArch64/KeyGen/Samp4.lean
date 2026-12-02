@@ -74,10 +74,8 @@ open VG.Impl.MlDsa.AArch64.Call
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Spec.MlDsa (Params)
 
-theorem slot_taint (p : Params) (e : Nat) {j : Nat} (hj : j < 4) :
-    (taint.check (Taint.ofRegs [.x28]) (seedSlot4 p e j) (.seq (Taint.ofRegs [.x28,.x10]) (.block []) (.block []))).isSome = true := by
-  unfold seedSlot4 copySeed4 lea
-  rw [VG.Proof.MlDsa.KeyGen.ifp (by dsimp only [oSA4]; omega_using [hj] : oSA4+34*j < 4096)]
+theorem slot_taint (p : Params) (e j : Nat) :
+    (taint.check (Taint.ofRegs [.x28]) (.block (setSR p e j)) (.block [])).isSome = true := by
   with_unfolding_all rfl
 
 end VG.Proof.MlDsa.AArch64.KeyGen

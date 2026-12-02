@@ -110,17 +110,25 @@ theorem postDepQ {Q R T : State → State → Prop} {c : Prog isa} {F : State �
   obtain ⟨_,rfl⟩ := Exec.det ey ev
   exact ⟨ht,hq x y x' y' hp hu hv hr⟩
 
-theorem slot4_taint (p : Params) (e : Nat) {j : Nat} (hj : j < 4) :
-    (taint.check (Taint.ofRegs bases) (seedSlot4 p e j) (.seq (Taint.ofRegs (.x10::bases)) (.block []) (.block []))).isSome = true := by
-  unfold seedSlot4 lea
-  rw [ifp (by dsimp only [oRS4]; omega_using [hj] : oRS4+34*j < 4096)]
-  with_unfolding_all rfl
+/-- Two runs of `ExpandA` after `e` entries, with `ρ` in the seed slots and the same `x24`. -/
+abbrev RI (p : Params) (D e : Nat) : State → State → Prop :=
+  RR p D (fun σ s => IR p D σ e s) fun x y => x.gpr .x24 = y.gpr .x24
+
+theorem rhoSlots_tr {p : Params} (hp : p ∈ [mlDsa44,mlDsa65,mlDsa87]) {D : Nat} :
+    RelCT isa (RA p D 0) rhoSlots (RI p D 0) :=
+  stepRR (F := fun s t => t.gpr .x24 = s.gpr .x24) (fun _ _ _ h => rhoSlots_ok hp h)
+    (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.st) (by taint_decide))
+    fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
+
+theorem slot4_taint (p : Params) (e j : Nat) :
+    (taint.check (Taint.ofRegs bases) (.block (seedIdx4 p e j)) (.block [])).isSome = true := by
+  dsimp only [seedIdx4, setB]; rfl
 
 theorem slot4_tr {p : Params} {D e j : Nat} (hj : j < 4) (hc : slotChk p e j = true) :
     RelCT isa (RR p D (AS p D · e j) fun x y => x.gpr .x24 = y.gpr .x24)
-      (seedSlot4 p e j) (RR p D (AS p D · e (j+1)) fun x y => x.gpr .x24 = y.gpr .x24) :=
+      (.block (seedIdx4 p e j)) (RR p D (AS p D · e (j+1)) fun x y => x.gpr .x24 = y.gpr .x24) :=
   stepRR (F := fun s t => t.gpr .x24 = s.gpr .x24) (fun _ _ _ h => slot4_ok hj hc h)
-    (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.ia.st) (slot4_taint p e hj))
+    (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.ia.st) (slot4_taint p e j))
     fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
 
 theorem bytes136 (m : Mem) (P : Addr) : bytesAt m P 136 = bytesAt m P 34 ++ bytesAt m (P+BitVec.ofNat 64 34) 34 ++
@@ -140,10 +148,10 @@ theorem AS.seeds {p : Params} {D : Nat} {σ s : State} {e : Nat} (h : AS p D σ 
 theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat} (hc : batchChk p g = true) :
     RelCT isa (RR p D (AS p D · (4*g) 4) fun x y => x.gpr .x24 = y.gpr .x24)
       (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4 (rej4Args (sc oRS4) (pS (aBase p+4*g)) (sc (oR4 p)))) (.block and24))
-      (RA p D (4*g+4)) := by
+      (RI p D (4*g+4)) := by
   have hc' := hc
   simp only [batchChk,Bool.and_eq_true] at hc'
-  obtain ⟨⟨⟨⟨cr,_⟩,_⟩,_⟩,_⟩ := hc'
+  obtain ⟨⟨⟨⟨⟨cr,_⟩,_⟩,_⟩,_⟩,_⟩ := hc'
   refine stepRR (F := fun _ _ => True) (fun _ _ _ h => WP.mono (batch_ok hP hc h) fun _ ht => ⟨ht,trivial⟩) ?_
     (fun _ _ _ _ _ _ _ h => h)
   have calltr : RelCT isa (RR p D (AS p D · (4*g) 4) fun x y => x.gpr .x24 = y.gpr .x24)
@@ -175,7 +183,7 @@ theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat}
 
 theorem sample4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat}
     (hb : batchChk p g = true) (hs : ∀ j < 4,slotChk p (4*g) j = true) :
-    RelCT isa (RA p D (4*g)) (sample4 P p g) (RA p D (4*g+4)) := by
+    RelCT isa (RI p D (4*g)) (sample4 P p g) (RI p D (4*g+4)) := by
   unfold sample4
   refine RelCT.seq (RelCT.mono (seqR_tr (Q := fun j => RR p D (AS p D · (4*g) j) fun x y => x.gpr .x24 = y.gpr .x24) 4 0
     (fun j _ hj => slot4_tr (by omega_using [hj]) (hs j (by omega_using [hj])))) ?_ (fun _ _ h => by simpa using h)) (batch_tr hP hb)
@@ -200,14 +208,15 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : O
       fun h0 => absurd (h0.symm.trans e15) (by decide)⟩
   · obtain ⟨⟨σ₁, σ₂, _, _, _, ⟨_, h₁⟩, ⟨_, h₂⟩⟩, _⟩ := h
     rw [fx, fy, h₁, h₂]
-  · unfold sampleAll
-    have hB : RelCT isa (RA p D 0) (seqR (sample4 P p) 0 (p.k*p.ℓ/4)) (RA p D (4*(p.k*p.ℓ/4))) := by
+  · refine RelCT.seq (rhoSlots_tr hp) ?_
+    unfold sampleAll
+    have hB : RelCT isa (RI p D 0) (seqR (sample4 P p) 0 (p.k*p.ℓ/4)) (RI p D (4*(p.k*p.ℓ/4))) := by
       simpa only [Nat.zero_add,Nat.mul_zero] using
-        (seqR_tr (Q := fun g => RA p D (4*g)) (p.k*p.ℓ/4) 0 (fun g _ hg =>
+        (seqR_tr (Q := fun g => RI p D (4*g)) (p.k*p.ℓ/4) 0 (fun g _ hg =>
           sample4_tr hP (batchChk_ok p hp g (by omega_using [hg])) (fun j hj => slotChk_ok p hp (4*g) (by omega_using [hg]) j hj)))
     have htail := seqR_tr (Q := fun e => RA p D e) (p.k*p.ℓ%4) (4*(p.k*p.ℓ/4))
       (fun e _ he' => sampleE_tr hP (he e (by omega_using [he'])))
     have eqn : 4*(p.k*p.ℓ/4)+p.k*p.ℓ%4 = p.k*p.ℓ := by omega_using []
-    simpa only [eqn] using RelCT.seq hB htail
+    simpa only [eqn] using RelCT.seq (RelCT.mono hB (fun _ _ h => h) fun x y h => h.mono (fun _ _ h => h.ia) fun h => h) htail
 
 end VG.Proof.MlDsa.AArch64.Sign
