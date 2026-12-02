@@ -141,7 +141,7 @@ theorem winCopy_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Win
 theorem winAdd_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base)
-    (hlt : ∀ x ∈ rcbR K.S K.R K.E, wordsVal s.mem base x K.M.n < C.p) {pa : Option (String × Nat)}
+    (hlt : ∀ x ∈ rcbR K.S K.R K.E, wordsVal s.mem base x K.M.n < C.p) {pa : Option AddFn}
     (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa) (hr : AddReady base K.M s.mem K.S pa) :
     WP isa (.seq (addP K.M K.S K.R K.E K.D pa) (.block (copyPt K.M.n K.R K.D))) s
       (SumPostW K C base size (VG.Proof.Weierstrass.rcbAdd3 (tmv C K.M.n base s K.S.b3)
@@ -169,7 +169,7 @@ theorem sumStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
     (hltq : ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal s.mem base x K.M.n < C.p)
     (hR : Rep C (tmv C K.M.n base s K.R.x) (tmv C K.M.n base s K.R.y) (tmv C K.M.n base s K.R.z) PR)
     (hQ : Rep C (tmv C K.M.n base s K.E.x) (tmv C K.M.n base s K.E.y) (tmv C K.M.n base s K.E.z) PQ)
-    {pa : Option (String × Nat)} (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
+    {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ winSlots K) K.S K.R K.E K.D pa)
     (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (winW K) pa) :
     WP isa (.seq (addP K.M K.S K.R K.E K.D pa) (.block (copyPt K.M.n K.R K.D))) s fun s' =>
       WinSt K C base size P s₀ s' ∧ s'.gpr .x19 = s.gpr .x19 ∧

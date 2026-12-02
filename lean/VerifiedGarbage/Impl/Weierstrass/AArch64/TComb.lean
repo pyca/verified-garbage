@@ -227,7 +227,7 @@ def digit : List Instr := winIndex K.w ++ hornerBits K.bits K.w ++ magnitudeH K.
 
 /-- Iteration `j = x19 - 1` (with `x19` counting down from `J`): the entry,
 negated for a negative digit, added to `A`. -/
-def step (publicLookup : Bool := false) (pa : Option (String × Nat) := none) : Prog isa :=
+def step (publicLookup : Bool := false) (pa : Option AddFn := none) : Prog isa :=
   .seq (.block (decCounter :: K.digit ++ (if publicLookup then K.selectPublic else K.select))) <|
   .seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) <|
   .seq (addP K.M K.S K.A K.E K.D pa) <|
@@ -242,7 +242,7 @@ def init : List Instr :=
     [.movz .x .x19 (BitVec.ofNat 16 K.J) 0]
 
 /-- `[k]G` into `A`. -/
-def comb (publicLookup : Bool := false) (pa : Option (String × Nat) := none) : Prog isa :=
+def comb (publicLookup : Bool := false) (pa : Option AddFn := none) : Prog isa :=
   .seq (.block K.init) (.loop (K.step publicLookup pa) (.nonzero .x .x19))
 
 end TCombCfg

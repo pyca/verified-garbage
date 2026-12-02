@@ -48,7 +48,7 @@ private theorem with_tables_ok (c : Cfg) (h : BaseCfgOk c)
   inv_at := h.inv_at
   inv_fn := h.inv_fn
   check_fn := h.check_fn
-  padd := fun hn => ⟨(h.padd hn).n4, (h.padd hn).pres, (h.padd hn).vec, (h.padd hn).nf⟩
+  padd := fun hn => ⟨(h.padd hn).n4, (h.padd hn).pres, (h.padd hn).vec, (h.padd hn).presV, (h.padd hn).nf⟩
 
 theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg :=
   with_tables_ok brainpoolp384r1 (brainpoolp384r1_ok hI) _ _ _

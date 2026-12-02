@@ -510,8 +510,8 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
     exact (congr (congrArg Prod.mk (I₁.val _ (hD DX (by simp))))
       (congr (congrArg Prod.mk (I₁.val _ (hD DY (by simp)))) (I₁.val _ (hD DZ (by simp))))).trans t₁
   | some f =>
-    obtain ⟨name, bAt⟩ := f
-    obtain rfl := padd_bAt hp
+    obtain ⟨name, bAt, mulf⟩ := f
+    obtain rfl : bAt = c.sl EM := padd_bAt hp
     simp only [Impl.Ecdsa.Verify.AArch64.Cfg.sum, hp]
     refine WP.seq ?_
     rw [WP.block_append_iff]
@@ -576,7 +576,7 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
           i < 45 ∧ i ≠ TMP := by decide
         exact sl_own c hc.n10 (key i hi).1 (key i hi).2
     obtain hpa : AddOk c.MP' size (· ∈ sumSl.map c.sl) c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ)
-        (c.pt DX DY DZ) (some (name, c.sl EM)) := by
+        (c.pt DX DY DZ) (some ⟨name, c.sl EM, mulf⟩) := by
       have := addOk_of hc.toBaseCfgOk (Sl := (· ∈ sumSl.map c.sl))
         (lay_map_em hc.toBaseCfgOk rfl rfl rfl (l := sumSl) (by decide))
       rw [hp] at this; exact this
@@ -585,10 +585,10 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
       ⟨fun e => absurd (sl_inj c h0 (i := RX) (j := RY) e) (by decide),
         fun e => absurd (sl_inj c h0 (i := RX) (j := RZ) e) (by decide),
         fun e => absurd (sl_inj c h0 (i := RY) (j := RZ) e) (by decide)⟩
-    obtain hr : AddReady base c.MP' s₂.mem c.rcbSlots (some (name, c.sl EM)) := by
+    obtain hr : AddReady base c.MP' s₂.mem c.rcbSlots (some ⟨name, c.sl EM, mulf⟩) := by
       show sv c base s₂ EM = sv c base s₂ BM
       rw [em₂, v₂ (by decide) (by decide) (by decide) (by decide)]
-    obtain hfar : AddFar c.MP' c.rcbSlots (slW c [RX, RY, RZ]) (some (name, c.sl EM)) := fun w hw =>
+    obtain hfar : AddFar c.MP' c.rcbSlots (slW c [RX, RY, RZ]) (some ⟨name, c.sl EM, mulf⟩) := fun w hw =>
       ⟨(apart_slW (c := c) (l := [RX, RY, RZ]) (i := EM) (by decide)) w hw,
         (apart_slW (c := c) (l := [RX, RY, RZ]) (i := BM) (by decide)) w hw⟩
     refine WP.seq (WP.mono (copyAdd_ok hL hAl hpR hA
@@ -662,8 +662,8 @@ theorem preparePadd_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s 
   cases hp : c.padd with
   | none => exact WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, trivial⟩
   | some f =>
-    obtain ⟨name, bAt⟩ := f
-    obtain rfl := padd_bAt hp
+    obtain ⟨name, bAt, mulf⟩ := f
+    obtain rfl : bAt = c.sl EM := padd_bAt hp
     refine WP.mono (copySl_ok hc hs (o := EM) (a := BM) (by decide) (by decide) (by decide))
       fun t ⟨v, k, O⟩ => ?_
     have U : Unch base (slW c [EM]) s.mem t.mem := O.unch
@@ -775,8 +775,8 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
     cases hp : c.padd with
     | none => trivial
     | some f =>
-      obtain ⟨name, bAt⟩ := f
-      obtain rfl := padd_bAt hp
+      obtain ⟨name, bAt, mulf⟩ := f
+      obtain rfl : bAt = c.sl EM := padd_bAt hp
       intro w hw
       rw [winW_eq] at hw
       exact ⟨apart_append (apart_winX (c := c) (i := EM) (by decide)) (apart_slW (by decide)) w hw,
