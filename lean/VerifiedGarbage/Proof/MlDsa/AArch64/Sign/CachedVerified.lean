@@ -1501,9 +1501,7 @@ theorem cachedCommit_dle (v : Proof.Sha3.AArch64.Permutation)
   have hh : DLe 1 ((Sign.primsWith v.callee).highPack p.γ₂) := by
     rcases hp3 with rfl|rfl <;>
     (dsimp only [Sign.primsWith,Impl.MlDsa.AArch64.Optimized.HighPack.code]; dle_tac)
-  have hc : DLe 1 (Impl.MlDsa.AArch64.Sign.CommitTail.code (p.k*Impl.MlDsa.AArch64.Sign.w1Len p)
-      (Impl.MlDsa.AArch64.Sign.cLen p)) := by
-    rcases hp3 with rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
+  have hc : DLe 1 Impl.MlDsa.AArch64.Sign.CommitTail.code := ⟨by decide +kernel, by lit_decide⟩
   unfold Impl.MlDsa.AArch64.Sign.Cached.commit
   dle_tac
 
@@ -1581,10 +1579,10 @@ theorem hashRegions_eq {p : Params} {x y : State} (e : SameB x y) :
 theorem hashReady_tr {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     {S : Nat} (hS : S<2^64) {P : State→State→Prop}
     (hP : ∀x y,P x y→Lay S (sgR p) (sgW p) x ∧ Lay S (sgR p) (sgW p) y ∧ SameB x y) :
-    RelCT isa P (callAt (if p.ℓ=5 then "vg_mldsa_commit_tail65" else "vg_mldsa_commit_tail87")
-      (Impl.MlDsa.AArch64.Sign.CommitTail.code (p.k*w1Len p) (cLen p)) (hashArgs p))
+    RelCT isa P (callAt "vg_mldsa_commit_tail"
+      Impl.MlDsa.AArch64.Sign.CommitTail.code (hashArgs p))
       fun _ _=>True := by
-  have C : CalleeOk S (Impl.MlDsa.AArch64.Sign.CommitTail.code (p.k*w1Len p) (cLen p))
+  have C : CalleeOk S Impl.MlDsa.AArch64.Sign.CommitTail.code
       (commitTailContract abi (p.k*w1Len p) (cLen p) S) := by
     rcases hp with rfl|rfl
     · exact CommitTail.callee65 hS
@@ -1601,15 +1599,15 @@ theorem hashReady_tr {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
       hx.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
       hx.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
       hx.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),
-      hx.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),
+      hx.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),hx.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.rounds (p.k*w1Len p)) (by simp [hashArgs]),
       hy.ptr (r:=.x0) (p:=(.x26,0)) (by simp [hashArgs]),
       hy.ptr (r:=.x1) (p:=sc oW1) (by simp [hashArgs]),
       hy.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
       hy.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
       hy.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),
-      hy.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),Args.sp hx,Args.sp hy]
+      hy.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),hy.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.rounds (p.k*w1Len p)) (by simp [hashArgs]),Args.sp hx,Args.sp hy]
     exact ⟨e.2,e.pa (by decide),e.pa (by decide),e.pa (by decide),
-      e.pa (by decide),e.pa (by decide),e.pa (by decide)⟩
+      e.pa (by decide),e.pa (by decide),e.pa (by decide),rfl⟩
   · rw [hr,hw]; exact (hash_cov hp Ly).1
   · rw [hw]; exact (hash_cov hp Ly).2
 

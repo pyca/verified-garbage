@@ -965,7 +965,7 @@ theorem coreAbsorb_ok {σ s : State} {wlen i : Nat} {w1 work : Addr}
     {A B : Spec.Sha3.State} (hc : CoreConfig σ wlen w1 work) (hiN : i≤(64+wlen)/136)
     (h : RoundState σ wlen w1 work A B i (i+1) s)
     (h11 : s.gpr .x11=BitVec.ofNat 64 ((64+wlen)/136+1-i)) :
-    WP isa (absorbNext wlen) s fun t =>
+    WP isa absorbNext s fun t =>
       CoreState σ wlen w1 work A B (i+1) t ∧ RegKeep [.x5,.x7,.x13] s t := by
   obtain hN : (64+wlen)/136≤8 := by rcases hc.length with rfl|rfl <;> decide
   obtain hN1 : 1≤(64+wlen)/136 := by rcases hc.length with rfl|rfl <;> decide
@@ -1006,11 +1006,15 @@ theorem coreAbsorb_ok {σ s : State} {wlen i : Nat} {w1 work : Addr}
     · subst wlen
       have hi5 : i=5 := hp
       subst i
+      refine WP.ite false (by
+        rw [eval_zero,hrb.keep.gpr .x14 (by decide),hc.flag]; rfl) (fun hb => Bool.noConfusion hb) fun _ => ?_
       exact WP.mono (coreTail65_ok hc hrb) fun t ⟨ht,hk⟩ =>
         ⟨ht,(hkb.trans hk).mono (by simp)⟩
     · subst wlen
       have hi7 : i=7 := hp
       subst i
+      refine WP.ite true (by
+        rw [eval_zero,hrb.keep.gpr .x14 (by decide),hc.flag]; rfl) (fun _ => ?_) (fun hb => Bool.noConfusion hb)
       exact WP.mono (coreTail87_ok hrb) fun t ⟨ht,hk⟩ =>
         ⟨ht,(hkb.trans hk).mono (by simp)⟩
   · refine WP.ite false (by
@@ -1028,22 +1032,21 @@ def CoreInv (σ : State) (wlen : Nat) (w1 work : Addr) (A B : Spec.Sha3.State)
 /-- All the permutations: seven for ML-DSA-65, nine for ML-DSA-87, with
 only five cached-mask squeeze blocks. -/
 theorem core_ok {σ s : State} {wlen : Nat} {w1 work : Addr} {A B : Spec.Sha3.State}
-    (hc : CoreConfig σ wlen w1 work) (h : CoreState σ wlen w1 work A B 0 s) :
-    WP isa (coreFor wlen) s (CoreState σ wlen w1 work A B ((64+wlen)/136+1)) := by
+    (hc : CoreConfig σ wlen w1 work) (h : CoreState σ wlen w1 work A B 0 s) (h11 : s.gpr .x11=σ.gpr .x11) :
+    WP isa core s (CoreState σ wlen w1 work A B ((64+wlen)/136+1)) := by
   obtain hN : (64+wlen)/136≤8 := by rcases hc.length with rfl|rfl <;> decide
   obtain h19 : s.gpr .x19=work := (h.keep.gpr .x19 (by decide)).trans hc.workPtr
-  refine WP.seq (wp_movz fun a ha => wp_movz fun b hb => wp_addImm (by decide) fun c hc' =>
+  refine WP.seq (wp_movz fun b hb => wp_addImm (by decide) fun c hc' =>
     WP.block_nil ?_)
   obtain hsc : CoreState σ wlen w1 work A B 0 c :=
-    ⟨((h.toCoreEnv.upd ha (by simp [coreRegs]) (by decide)).upd hb (by simp [coreRegs])
-      (by decide)).upd hc' (by simp [coreRegs]) (by decide),
-      pairs_upd (pairs_upd (pairs_upd h.pairs ha) hb) hc'⟩
+    ⟨(h.toCoreEnv.upd hb (by simp [coreRegs]) (by decide)).upd hc' (by simp [coreRegs]) (by decide),
+      pairs_upd (pairs_upd h.pairs hb) hc'⟩
   obtain hlc : LoopRegs wlen work 0 0 c := by
     refine ⟨?_,?_,?_⟩
-    · rw [hc'.other .x11 (by decide),hb.other .x11 (by decide),ha.gpr]
-      rcases hc.length with rfl|rfl <;> rfl
+    · rw [hc'.other .x11 (by decide),hb.other .x11 (by decide),h11]
+      exact hc.left
     · rw [hc'.other .x12 (by decide),hb.gpr]; rfl
-    · rw [hc'.gpr,hb.other .x19 (by decide),ha.other .x19 (by decide),h19]; rfl
+    · rw [hc'.gpr,hb.other .x19 (by decide),h19]; rfl
   refine WP.loop (M:=isa) (CoreInv σ wlen w1 work A B) ?_ ((64+wlen)/136+1) c
     ⟨0,by omega_arith,by omega_arith,hsc,hlc⟩
   rintro k t ⟨i,hik,hk,hs,hl⟩
@@ -1579,7 +1582,7 @@ theorem sponge_ok {s : State} {wlen : Nat} (hc : CoreConfig s wlen (s.gpr .x1) (
     (hmu : ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 (16*j)) 16)
     (hseed : ∀j<8,InRegions (s.rd++s.wr) (s.gpr .x4+BitVec.ofNat 64 (8*j)) 8) :
     WP isa (.seq (.block (first++upperInit++([.addImm .x .x5 .x1 72] : List Instr)))
-      (coreFor wlen)) s fun t =>
+      core) s fun t =>
       RegKeep spongeRegs s t ∧ Frame [bufferRegion (s.gpr .x19)] s.mem t.mem ∧
       Pairs t (lowRun wlen s.mem (s.gpr .x1) (firstState s.mem (s.gpr .x0) (s.gpr .x1))
         ((64+wlen)/136+1))
@@ -1592,7 +1595,8 @@ theorem sponge_ok {s : State} {wlen : Nat} (hc : CoreConfig s wlen (s.gpr .x1) (
     (hc.readable 64 8 (by omega_using [hw])) hseed) ?_
   intro a ⟨ha,hma,h5,hp⟩
   obtain hca : CoreConfig a wlen (s.gpr .x1) (s.gpr .x19) := by
-    refine ⟨hc.length,ha.gpr .x19 (by decide),?_,?_,hc.separate⟩
+    refine ⟨hc.length,ha.gpr .x19 (by decide),(ha.gpr .x11 (by decide)).trans hc.left,
+      (ha.gpr .x14 (by decide)).trans hc.flag,?_,?_,hc.separate⟩
     · intro d n hn; rw [ha.rd,ha.wr]; exact hc.readable d n hn
     · intro d n hn; rw [ha.wr]; exact hc.writable d n hn
   obtain hstart : CoreState a wlen (s.gpr .x1) (s.gpr .x19)
@@ -1601,7 +1605,7 @@ theorem sponge_ok {s : State} {wlen : Nat} (hc : CoreConfig s wlen (s.gpr .x1) (
     refine ⟨⟨RegKeep.refl _ _,Frame.refl _ _,?_,fun _ hi => by omega⟩,hp⟩
     simp only [inputPtr,fullCount,Nat.zero_min,Nat.mul_zero,Nat.add_zero]
     exact h5
-  refine WP.mono (core_ok hca hstart) fun t ht => ?_
+  refine WP.mono (core_ok hca hstart rfl) fun t ht => ?_
   refine ⟨(ha.trans ht.keep).mono (by simp [coreRegs,spongeRegs]),?_,?_,?_⟩
   · simpa only [hma] using ht.frame
   · simpa only [hma] using ht.pairs
@@ -1794,12 +1798,14 @@ section
 namespace VG.Proof.MlDsa.AArch64.Sign.CommitTail
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
+open VG.Proof.Sha3.AArch64 (wp_mov wp_subImm)
 open VG.Impl.MlDsa.AArch64.Sign.CommitTail
 
-def frontRegs : List Reg := [.x5,.x6,.x7,.x8,.x10,.x11,.x12,.x13,.x16,.x19,.x20,.x21]
+def frontRegs : List Reg := [.x5,.x6,.x7,.x8,.x10,.x11,.x12,.x13,.x14,.x16,.x19,.x20,.x21]
 
 structure FrontPre (wlen : Nat) (s : State) : Prop where
   length : wlen=768 ∨ wlen=1024
+  rounds : s.gpr .x7=BitVec.ofNat 64 ((64+wlen)/136+1)
   mu : ∀d n,d+n≤64→InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 d) n
   packed : ∀d n,d+n≤wlen→InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 d) n
   seed : ∀d n,d+n≤64→InRegions (s.rd++s.wr) (s.gpr .x4+BitVec.ofNat 64 d) n
@@ -1811,6 +1817,7 @@ structure FrontPre (wlen : Nat) (s : State) : Prop where
 def FrontPost (wlen : Nat) (σ s : State) : Prop :=
   RegKeep frontRegs σ s ∧ Saved σ s.mem ∧ Frame [⟨σ.gpr .x3,2048⟩] σ.mem s.mem ∧
   s.gpr .x19=σ.gpr .x3 ∧ s.gpr .x20=σ.gpr .x6 ∧ s.gpr .x21=σ.gpr .x2 ∧
+  s.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64 ∧
   ∃A B,Pairs s A B ∧
     (∀d,d≤136→(Spec.Sha3.toBytes A).take d=Spec.MlDsa.H
       (Spec.Sha3.bytesAt σ.mem (σ.gpr .x0) 64++Spec.Sha3.bytesAt σ.mem (σ.gpr .x1) wlen) d) ∧
@@ -1818,15 +1825,32 @@ def FrontPost (wlen : Nat) (σ s : State) : Prop :=
       Spec.MlDsa.H (seedBytes σ.mem (σ.gpr .x4) (σ.gpr .x5)) 640
 
 theorem front_ok {s : State} {wlen : Nat} (hp : FrontPre wlen s) :
-    WP isa (.seq (.block (pro++first++upperInit++([.addImm .x .x5 .x1 72] : List Instr)))
-      (coreFor wlen)) s (FrontPost wlen s) := by
-  rw [WP.seq_iff,List.append_assoc,List.append_assoc,WP.block_append_iff]
+    WP isa (.seq (.block (pro++config++first++upperInit++([.addImm .x .x5 .x1 72] : List Instr)))
+      core) s (FrontPost wlen s) := by
+  rw [WP.seq_iff,List.append_assoc,List.append_assoc,List.append_assoc,WP.block_append_iff]
   refine WP.mono (pro_ok (fun i hi => hp.work _ _ (by omega_using [hi]))
-    (fun i hi => hp.work _ _ (by omega_using [hi]))) fun a ⟨ha,hva,hsa,hfa,h19,h20,h21⟩ => ?_
+    (fun i hi => hp.work _ _ (by omega_using [hi]))) fun a₀ ⟨ha₀,hva₀,hsa₀,hfa₀,h19₀,h20₀,h21₀⟩ => ?_
+  rw [WP.block_append_iff]
+  refine wp_mov fun a₁ ha₁ => wp_subImm (by decide) fun a ha₂ => WP.block_nil_iff.mpr ?_
+  obtain h7 : a₀.gpr .x7=BitVec.ofNat 64 ((64+wlen)/136+1) := (ha₀.gpr .x7 (by decide)).trans hp.rounds
+  obtain ma : a.mem=a₀.mem := ha₂.mem.trans ha₁.mem
+  obtain ha : RegKeep [.x11,.x14,.x19,.x20,.x21] s a :=
+    (ha₀.trans ((RegKeep.upd ha₁).trans (RegKeep.upd ha₂))).mono (by simp)
+  obtain hsa : Saved s a.mem := by rw [ma]; exact hsa₀
+  obtain hfa : Frame [⟨s.gpr .x3,160⟩] s.mem a.mem := by rw [ma]; exact hfa₀
+  obtain other : ∀ {r : Reg}, r≠.x11 → r≠.x14 → a.gpr r=a₀.gpr r := fun h1 h2 =>
+    (ha₂.other _ h2).trans (ha₁.other _ h1)
+  obtain h19 : a.gpr .x19=s.gpr .x3 := (other (by decide) (by decide)).trans h19₀
+  obtain h20 : a.gpr .x20=s.gpr .x6 := (other (by decide) (by decide)).trans h20₀
+  obtain h21 : a.gpr .x21=s.gpr .x2 := (other (by decide) (by decide)).trans h21₀
+  obtain h11 : a.gpr .x11=BitVec.ofNat 64 ((64+wlen)/136+1) := by
+    rw [ha₂.other .x11 (by decide),ha₁.gpr,h7]
+  obtain h14 : a.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64 := by
+    rw [ha₂.gpr,ha₁.other .x7 (by decide),h7]
   obtain hsub : (Region.mk (s.gpr .x3) 160).Sub ⟨s.gpr .x3,2048⟩ := by
     simpa using Offset.sub_base (s.gpr .x3) (d:=0) (n:=160) (k:=2048) (by decide)
   obtain hconfig : CoreConfig a wlen (a.gpr .x1) (a.gpr .x19) := by
-    refine ⟨hp.length,rfl,?_,?_,?_⟩
+    refine ⟨hp.length,rfl,h11,h14,?_,?_,?_⟩
     · intro d n hn; rw [ha.rd,ha.wr,ha.gpr .x1 (by decide)]; exact hp.packed d n hn
     · intro d n hn; rw [ha.wr,h19]; exact hp.work d n hn
     · rw [ha.gpr .x1 (by decide),h19]
@@ -1854,7 +1878,7 @@ theorem front_ok {s : State} {wlen : Nat} (hp : FrontPre wlen s) :
     rw [hb]
   refine ⟨(ha.trans ht).mono (by simp [frontRegs,spongeRegs]),hsa.keep_core hft,?_,
     (ht.gpr .x19 (by decide)).trans h19,(ht.gpr .x20 (by decide)).trans h20,
-    (ht.gpr .x21 (by decide)).trans h21,_,_,hpt,?_,?_⟩
+    (ht.gpr .x21 (by decide)).trans h21,(ht.gpr .x14 (by decide)).trans h14,_,_,hpt,?_,?_⟩
   · apply Frame.trans
     · exact hfa.sub (by
         intro r hr
@@ -1882,6 +1906,8 @@ namespace VG.Proof.MlDsa.AArch64.Sign.CommitTail
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3.AArch64 (wp_mov WP.cons)
+open VG.Proof.MlKem.AArch64 (eval_zero)
+open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg)
 open VG.Impl.MlDsa.AArch64.Sign.CommitTail
 open VG.Impl.MlKem.AArch64 (mov)
 
@@ -1919,6 +1945,30 @@ theorem outputStage_ok {s : State} {A B : Spec.Sha3.State} {n : Nat}
   · rw [ht.mem]
     exact ratePairs_bytes hbytes hn
 
+/-- `outputs` writes as many bytes as the parameter set's commitment has. -/
+theorem outputs_ok {s : State} {wlen olen : Nat} {Q : State → Prop}
+    (hl : (wlen=768 ∧ olen=48) ∨ (wlen=1024 ∧ olen=64))
+    (h14 : s.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64)
+    (h : WP isa (.block (outputStage olen)) s Q) : WP isa outputs s Q := by
+  have hc : ([mov .x2 .x21]++output 48 : List Instr).all (fun i => !clobbers i .x14)=true := by decide
+  have h14' : ∀ {t : List Leak} {a : State}, Exec isa (.block ([mov .x2 .x21]++output 48)) s t a →
+      a.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64 := fun e =>
+    (Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp hc i hi) e (.inr (by decide))).trans h14
+  unfold outputs
+  rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · rw [show outputStage 48=([mov .x2 .x21]++output 48)++[.addImm .x .x0 .x19 256,mov .x4 .x20] from rfl,
+      WP.block_append_iff] at h
+    obtain ⟨t,a,e,ha⟩ := h
+    refine WP.seq ⟨t,a,e,WP.seq (WP.ite false ?_ (fun hb => Bool.noConfusion hb) fun _ => WP.block_nil ha)⟩
+    rw [eval_zero,h14' e]; rfl
+  · rw [show outputStage 64=([mov .x2 .x21]++output 48)++([.vop (.perm .zip1 .d2 .v25 (vreg 6) (vreg 7)),
+      .strq .v25 .x2 48]++[.addImm .x .x0 .x19 256,mov .x4 .x20]) from rfl,
+      WP.block_append_iff] at h
+    obtain ⟨t,a,e,ha⟩ := h
+    replace ha := WP.block_append_iff.mp ha
+    refine WP.seq ⟨t,a,e,WP.seq (WP.ite true ?_ (fun _ => ha) fun hb => Bool.noConfusion hb)⟩
+    rw [eval_zero,h14' e]; rfl
+
 end VG.Proof.MlDsa.AArch64.Sign.CommitTail
 
 end
@@ -1934,7 +1984,7 @@ open VG.Proof.MlDsa.Pack (polyRegion)
 open VG.Spec.MlDsa
 
 structure Pre (wlen olen : Nat) (s : State) : Prop extends FrontPre wlen s where
-  outLength : olen=48 ∨ olen=64
+  outLength : (wlen=768 ∧ olen=48) ∨ (wlen=1024 ∧ olen=64)
   output : ∀d n,d+n≤olen→InRegions s.wr (s.gpr .x2+BitVec.ofNat 64 d) n
   cache : InRegions s.wr (s.gpr .x6) 1024
   readWork : ∀d n,d+n≤2048→InRegions (s.rd++s.wr) (s.gpr .x3+BitVec.ofNat 64 d) n
@@ -1953,12 +2003,14 @@ def BodyPost (wlen olen : Nat) (σ s : State) : Prop :=
   PolyIs s.mem (σ.gpr .x6) (toRq (bitUnpack (H (seedBytes σ.mem (σ.gpr .x4) (σ.gpr .x5)) 640) 524287 524288))
 
 theorem body_ok {σ s : State} {wlen olen : Nat} (hp : Pre wlen olen σ) (hs : FrontPost wlen σ s) :
-    WP isa (.seq (.block (outputStage olen))
+    WP isa (.seq VG.Impl.MlDsa.AArch64.Sign.CommitTail.outputs
       (.seq (.block [.movz .x .x1 640 0]) Impl.MlDsa.AArch64.Pack.bitUnpack)) s (BodyPost wlen olen σ) := by
-  obtain ⟨hk,hsv,hf,h19,h20,h21,A,B,hpAB,hhash,hbytes⟩ := hs
-  obtain hmul : 16*(olen/16)=olen := by rcases hp.outLength with rfl|rfl <;> decide
-  obtain hn : olen/16≤12 := by rcases hp.outLength with rfl|rfl <;> decide
-  rw [WP.seq_iff,← hmul]
+  obtain ⟨hk,hsv,hf,h19,h20,h21,h14,A,B,hpAB,hhash,hbytes⟩ := hs
+  obtain hmul : 16*(olen/16)=olen := by rcases hp.outLength with ⟨-,rfl⟩|⟨-,rfl⟩ <;> decide
+  obtain hn : olen/16≤12 := by rcases hp.outLength with ⟨-,rfl⟩|⟨-,rfl⟩ <;> decide
+  rw [WP.seq_iff]
+  refine outputs_ok hp.outLength h14 ?_
+  rw [← hmul]
   refine WP.mono (outputStage_ok hn hpAB (fun i hi => by
     rw [hk.wr,h21]; exact hp.output _ _ (by omega_using [hi]))) fun a ⟨ha,hfa,h0,h4,hout⟩ => ?_
   rw [hmul]
@@ -1975,7 +2027,7 @@ theorem body_ok {σ s : State} {wlen olen : Nat} (hp : Pre wlen olen σ) (hs : F
       intro r hr; rcases List.mem_singleton.mp hr with rfl
       exact hp.outWork.symm.sub_left (Offset.sub_base _ (d:=256) (n:=640) (k:=2048) (by decide))) (by decide)]
     exact hbytes
-  obtain hahash := hhash olen (by rcases hp.outLength with rfl|rfl <;> decide)
+  obtain hahash := hhash olen (by rcases hp.outLength with ⟨-,rfl⟩|⟨-,rfl⟩ <;> decide)
   rw [hahash] at hout
   refine WP.mono (parse_ok (s:=a) (by
     rw [ha.rd,ha.wr,hk.rd,hk.wr,h0]; exact hp.readWork 256 640 (by decide)) (by
@@ -2003,7 +2055,7 @@ theorem body_ok {σ s : State} {wlen olen : Nat} (hp : Pre wlen olen σ) (hs : F
   · exact (ht.gpr .x19 (by decide)).trans ((ha.gpr .x19 (by decide)).trans h19)
   · rw [Proof.MlKem.bytesAt_frame hft (by
       intro r hr; rcases List.mem_singleton.mp hr with rfl
-      exact hp.outCache) (by rcases hp.outLength with rfl|rfl <;> decide)]
+      exact hp.outCache) (by rcases hp.outLength with ⟨-,rfl⟩|⟨-,rfl⟩ <;> decide)]
     exact hout
 
 end VG.Proof.MlDsa.AArch64.Sign.CommitTail

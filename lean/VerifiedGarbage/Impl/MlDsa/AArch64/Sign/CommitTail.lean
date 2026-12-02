@@ -44,28 +44,38 @@ the blocks left. -/
 def squeezeNext : List Instr := (List.range 8).flatMap (fun i =>
  [.vop (.perm .trn2 .d2 .v26 (vreg (2*i)) (vreg (2*i+1))),.strq .v26 .x10 (16*i)]) ++
  ([.umov .x .x7 .v16 1,.str .x .x7 .x10 128,.addImm .x .x10 .x10 136,.subImm .x .x12 .x12 1] : List Instr)
-def padTail (wlen : Nat) : List Instr :=
- if wlen=768 then tail else
-  [.movz .x .x7 31 0,.vop (.movi0 .v25),.vop (.ins .d2 .v25 0 .x7),.vop (.logic .eor .v0 .v0 .v25),
-   .movz .x .x7 0x8000 3,.vop (.movi0 .v25),.vop (.ins .d2 .v25 0 .x7),.vop (.logic .eor .v16 .v16 .v25)]
+/-- The padding alone, for a message that ends at the end of a block. -/
+def padOnly : List Instr :=
+ [.movz .x .x7 31 0,.vop (.movi0 .v25),.vop (.ins .d2 .v25 0 .x7),.vop (.logic .eor .v0 .v0 .v25),
+  .movz .x .x7 0x8000 3,.vop (.movi0 .v25),.vop (.ins .d2 .v25 0 .x7),.vop (.logic .eor .v16 .v16 .v25)]
+/-- The number of permutations, `(64+wlen)/136+1`. -/
+def rounds (wlen : Nat) : Nat := (64+wlen)/136+1
+/-- The number of permutations, from `x7`, to `x11`, and `x14`, zero for ML-DSA-87's nine. -/
+def config : List Instr := [mov .x11 .x7,.subImm .x .x14 .x7 9]
 /-- The commitment block absorbed after a permutation, by the permutations
 left (`x11`): a full block while more than two are left, the padded tail
-before the last, none after it. -/
-def absorbNext (wlen : Nat) : Prog isa :=
+before the last, none after it. ML-DSA-87's tail (`x14` is zero) has no words. -/
+def absorbNext : Prog isa :=
  .seq (.block [.subImm .x .x13 .x11 1]) (.ite (.zero .x .x13) (.block [])
-  (.seq (.block [.subImm .x .x13 .x11 2]) (.ite (.zero .x .x13) (.block (padTail wlen)) (.block full))))
+  (.seq (.block [.subImm .x .x13 .x11 2]) (.ite (.zero .x .x13)
+   (.ite (.zero .x .x14) (.block padOnly) (.block tail)) (.block full))))
 def epi : List Instr := [mov .x3 .x19] ++ restore ++
  (List.range 4).map (fun i => .ldr .x saved[i]! .x3 (128+8*i))
-/-- The `(64+wlen)/136+1` permutations, one loop iteration each: the first
+/-- The permutations, as many as `x11`, one loop iteration each: the first
 five also squeeze a mask block. -/
-def coreFor (wlen : Nat) : Prog isa :=
- .seq (.block [.movz .x .x11 (BitVec.ofNat 16 ((64+wlen)/136+1)) 0,.movz .x .x12 5 0,
-  .addImm .x .x10 .x19 256])
+def core : Prog isa :=
+ .seq (.block [.movz .x .x12 5 0,.addImm .x .x10 .x19 256])
  (.loop (.seq (.block unrolled) (.seq (.ite (.zero .x .x12) (.block []) (.block squeezeNext))
-  (.seq (absorbNext wlen) (.block [.subImm .x .x11 .x11 1])))) (.nonzero .x .x11))
-def code (wlen olen : Nat) : Prog isa :=
- .seq (.block (pro ++ first ++ upperInit ++ ([.addImm .x .x5 .x1 72] : List Instr)))
- (.seq (coreFor wlen) (.seq (.block ([mov .x2 .x21]++output olen++([.addImm .x .x0 .x19 256,mov .x4 .x20] : List Instr)))
+  (.seq absorbNext (.block [.subImm .x .x11 .x11 1])))) (.nonzero .x .x11))
+/-- The commitment: 48 bytes, or 64 for ML-DSA-87 (`x14` is zero). -/
+def outputs : Prog isa :=
+ .seq (.block ([mov .x2 .x21]++output 48)) (.seq (.ite (.zero .x .x14)
+  (.block [.vop (.perm .zip1 .d2 .v25 (vreg 6) (vreg 7)),.strq .v25 .x2 48]) (.block []))
+  (.block [.addImm .x .x0 .x19 256,mov .x4 .x20]))
+/-- One function for ML-DSA-65 and 87: `x7` is the number of permutations (`rounds`), 7 or 9. -/
+def code : Prog isa :=
+ .seq (.block (pro ++ config ++ first ++ upperInit ++ ([.addImm .x .x5 .x1 72] : List Instr)))
+ (.seq core (.seq outputs
  (.seq (.seq (.block [.movz .x .x1 640 0]) VG.Impl.MlDsa.AArch64.Pack.bitUnpack) (.block epi))))
 
 end VG.Impl.MlDsa.AArch64.Sign.CommitTail

@@ -608,21 +608,14 @@ section
 namespace VG.Proof.MlDsa.AArch64.Sign.CommitTail
 open VG VG.AArch64
 
-/-- Both absorbed streams remain secret. Only the six buffer pointers
-influence the helper's fixed memory trace. The nonce value is not public. -/
-theorem code65_ct :
+/-- Both absorbed streams remain secret. Only the six buffer pointers and the
+number of permutations influence the helper's fixed memory trace. The nonce
+value is not public. -/
+theorem code_ct :
     ConstantTime isa (fun _=>True)
-      (VG.AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6]))
-      (Impl.MlDsa.AArch64.Sign.CommitTail.code 768 48) :=
-  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6])
-    (fun _ _ _ _ h=>h) (by taint_decide)
-
-/-- The longer commitment uses the same secret-input trace policy. -/
-theorem code87_ct :
-    ConstantTime isa (fun _=>True)
-      (VG.AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6]))
-      (Impl.MlDsa.AArch64.Sign.CommitTail.code 1024 64) :=
-  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6])
+      (VG.AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6,.x7]))
+      Impl.MlDsa.AArch64.Sign.CommitTail.code :=
+  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6,.x7])
     (fun _ _ _ _ h=>h) (by taint_decide)
 
 end VG.Proof.MlDsa.AArch64.Sign.CommitTail
@@ -654,14 +647,16 @@ The two sponge streams are evaluated together without changing either result. -/
 def commitTailSig (wlen olen : Nat) : Sig where
   params := [("mu",.array false .u8 64),("w1",.array false .u8 wlen),
     ("commitment",.array true .u8 olen),("scratch",.array true .u64 256),
-    ("seed",.array false .u8 64),("nonce",.int .u64 false),("mask",.array true .u32 256)]
+    ("seed",.array false .u8 64),("nonce",.int .u64 false),("mask",.array true .u32 256),
+    ("rounds",.int .u64 true)]
 
 def commitTailSeed (m : Mem) (seed : Addr) (nonce : BitVec 64) : List Byte :=
   Spec.Sha3.bytesAt m seed 64 ++ [nonce.extractLsb' 0 8,nonce.extractLsb' 8 8]
 
 def commitTailContract {M : ISA} (A : Abi M) (wlen olen : Nat) (stack : Nat := 0) : Contract M :=
   (commitTailSig wlen olen).contract A
-    (post := fun mu w1 commitment _scratch seed nonce mask m m' _ =>
+    (pre := fun _ _ _ _ _ _ _ rounds _ => rounds=BitVec.ofNat 64 ((64+wlen)/136+1))
+    (post := fun mu w1 commitment _scratch seed nonce mask _rounds m m' _ =>
       Spec.Sha3.bytesAt m' commitment olen =
         H (Spec.Sha3.bytesAt m mu 64 ++ Spec.Sha3.bytesAt m w1 wlen) olen ∧
       PolyIs m' mask (toRq (bitUnpack (H (commitTailSeed m seed nonce) 640) 524287 524288)))
@@ -865,7 +860,7 @@ theorem finish_ok {σ s : State} {wlen olen : Nat} (hp : Pre wlen olen σ)
 
 /-- Complete measured commitment-plus-mask helper, including save/restore. -/
 theorem raw_ok (σ : State) {wlen olen : Nat} (hp : Pre wlen olen σ) :
-    WP isa (code wlen olen) σ fun t => abiPreserved σ t ∧ Frame (writes σ olen) σ.mem t.mem ∧
+    WP isa code σ fun t => abiPreserved σ t ∧ Frame (writes σ olen) σ.mem t.mem ∧
       Spec.Sha3.bytesAt t.mem (σ.gpr .x2) olen=Spec.MlDsa.H
         (Spec.Sha3.bytesAt σ.mem (σ.gpr .x0) 64++Spec.Sha3.bytesAt σ.mem (σ.gpr .x1) wlen) olen ∧
       Proof.MlDsa.PolyIs t.mem (σ.gpr .x6) (Spec.MlDsa.toRq (Spec.MlDsa.bitUnpack
@@ -899,22 +894,24 @@ def kernel (wlen olen : Nat) : Contract isa where
   post s t := Spec.Sha3.bytesAt t.mem (s.gpr .x2) olen=H
     (Spec.Sha3.bytesAt s.mem (s.gpr .x0) 64++Spec.Sha3.bytesAt s.mem (s.gpr .x1) wlen) olen ∧
     PolyIs t.mem (s.gpr .x6) (toRq (bitUnpack (H (seedBytes s.mem (s.gpr .x4) (s.gpr .x5)) 640) 524287 524288))
-  pub := VG.AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6])
+  pub := VG.AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4,.x6,.x7])
 
 theorem correct (s : State) {wlen olen : Nat} (hp : (kernel wlen olen).pre s) :
-    ∃tr t,Exec isa (Impl.MlDsa.AArch64.Sign.CommitTail.code wlen olen) s tr t ∧
+    ∃tr t,Exec isa Impl.MlDsa.AArch64.Sign.CommitTail.code s tr t ∧
       abiPreserved s t ∧ (kernel wlen olen).post s t := by
   obtain ⟨tr,t,he,habi,_,hhash,hmask⟩ := raw_ok s hp
   exact ⟨tr,t,he,habi,hhash,hmask⟩
 
-theorem shared_pre {s : State} {wlen olen : Nat} (hw : wlen=768 ∨ wlen=1024)
-    (ho : olen=48 ∨ olen=64) (h : (commitTailContract AArch64.abi wlen olen).pre s) :
+theorem shared_pre {s : State} {wlen olen : Nat} (hl : (wlen=768 ∧ olen=48) ∨ (wlen=1024 ∧ olen=64))
+    (h : (commitTailContract AArch64.abi wlen olen).pre s) :
     Pre wlen olen s := by
+  have hw : wlen=768 ∨ wlen=1024 := hl.imp And.left And.left
+  have ho : olen=48 ∨ olen=64 := hl.imp And.right And.right
   sig_pre [commitTailContract,commitTailSig,AArch64.abi,AArch64.argRegs] at h
   sig_split h
   have hrd : s.rd=[⟨s.gpr .x0,64⟩,⟨s.gpr .x1,wlen⟩,⟨s.gpr .x4,64⟩] := by with_reducible assumption
   have hwr : s.wr=[⟨s.gpr .x2,olen⟩,⟨s.gpr .x3,2048⟩,⟨s.gpr .x6,1024⟩] := by with_reducible assumption
-  refine ⟨⟨hw,?_,?_,?_,?_,?_,?_,?_⟩,ho,?_,?_,?_,?_,?_,?_⟩
+  refine ⟨⟨hw,by with_reducible assumption,?_,?_,?_,?_,?_,?_,?_⟩,hl,?_,?_,?_,?_,?_,?_⟩
   · intro d n hn
     exact ⟨⟨s.gpr .x0,64⟩,by rw [hrd]; simp,Offset.contains_base _ hn (by omega_using [hn])⟩
   · intro d n hn
@@ -949,15 +946,15 @@ open VG VG.AArch64 VG.Spec.MlDsa
 def satState (wlen olen : Nat) : State where
   gpr r := match r with
     | .x0=>0x1000 | .x1=>0x2000 | .x2=>0x3000 | .x3=>0x4000
-    | .x4=>0x6000 | .x6=>0x7000 | _=>0
+    | .x4=>0x6000 | .x6=>0x7000 | .x7=>BitVec.ofNat 64 ((64+wlen)/136+1) | _=>0
   sp := 0x10000
   mem _ := 0
   rd := [⟨0x1000,64⟩,⟨0x2000,wlen⟩,⟨0x6000,64⟩]
   wr := [⟨0x3000,olen⟩,⟨0x4000,2048⟩,⟨0x7000,1024⟩]
 
-theorem implies {wlen olen : Nat} (hw : wlen=768 ∨ wlen=1024) (ho : olen=48 ∨ olen=64) :
+theorem implies {wlen olen : Nat} (hl : (wlen=768 ∧ olen=48) ∨ (wlen=1024 ∧ olen=64)) :
     (kernel wlen olen).Implies (commitTailContract AArch64.abi wlen olen) := by
-  refine { pre := fun _ h => shared_pre hw ho h, post := ?_,pub := ?_,sat := ?_ }
+  refine { pre := fun _ h => shared_pre hl h, post := ?_,pub := ?_,sat := ?_ }
   · sig_implies_post [commitTailContract,commitTailSig,kernel,seedBytes,commitTailSeed,AArch64.abi,AArch64.argRegs]
   · intro s t _ _ h
     sig_pub [commitTailContract,commitTailSig,AArch64.abi,AArch64.argRegs] at h
@@ -965,23 +962,23 @@ theorem implies {wlen olen : Nat} (hw : wlen=768 ∨ wlen=1024) (ho : olen=48 �
     refine ⟨by with_reducible assumption,?_⟩
     intro r hr
     simp only [Taint.mem_ofRegs,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl|rfl|rfl|rfl|rfl|rfl <;> with_reducible assumption
+    rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> with_reducible assumption
   · refine ⟨satState wlen olen,?_⟩
-    rcases hw with rfl|rfl <;> rcases ho with rfl|rfl
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
     all_goals
       sig_pre [commitTailContract,commitTailSig,AArch64.abi,AArch64.argRegs]
       sig_and_intros
     all_goals first | rfl | exact Region.disjoint_of_sep (by decide) | decide
 
 theorem verified65 : Verified AArch64.target
-    (Impl.MlDsa.AArch64.Sign.CommitTail.code 768 48) (commitTailContract AArch64.abi 768 48) :=
-  Verified.of_correct (fun s hp => correct s hp) (fun s t l r a b _ _ hp hs ht => code65_ct s t l r a b trivial trivial hp hs ht)
-    (implies (.inl rfl) (.inl rfl))
+    Impl.MlDsa.AArch64.Sign.CommitTail.code (commitTailContract AArch64.abi 768 48) :=
+  Verified.of_correct (fun s hp => correct s hp) (fun s t l r a b _ _ hp hs ht => code_ct s t l r a b trivial trivial hp hs ht)
+    (implies (.inl ⟨rfl,rfl⟩))
 
 theorem verified87 : Verified AArch64.target
-    (Impl.MlDsa.AArch64.Sign.CommitTail.code 1024 64) (commitTailContract AArch64.abi 1024 64) :=
-  Verified.of_correct (fun s hp => correct s hp) (fun s t l r a b _ _ hp hs ht => code87_ct s t l r a b trivial trivial hp hs ht)
-    (implies (.inr rfl) (.inr rfl))
+    Impl.MlDsa.AArch64.Sign.CommitTail.code (commitTailContract AArch64.abi 1024 64) :=
+  Verified.of_correct (fun s hp => correct s hp) (fun s t l r a b _ _ hp hs ht => code_ct s t l r a b trivial trivial hp hs ht)
+    (implies (.inr ⟨rfl,rfl⟩))
 
 end VG.Proof.MlDsa.AArch64.Sign.CommitTail
 
@@ -1002,17 +999,17 @@ namespace VG.Proof.MlDsa.AArch64.Sign.CommitTail
 open VG VG.AArch64 VG.Spec.MlDsa
 
 theorem callee65 {S : Nat} (hS : S<2^64) :
-    CalleeOk S (Impl.MlDsa.AArch64.Sign.CommitTail.code 768 48)
+    CalleeOk S Impl.MlDsa.AArch64.Sign.CommitTail.code
       (commitTailContract AArch64.abi 768 48 S) :=
   CalleeOk.of_verified hS verified65 (by omega_using []) (by
-    have h : (Impl.MlDsa.AArch64.Sign.CommitTail.code 768 48).aarch64Depth=0 := by decide
+    have h : Impl.MlDsa.AArch64.Sign.CommitTail.code.aarch64Depth=0 := by decide
     rw [h]; omega_using []) (by lit_decide)
 
 theorem callee87 {S : Nat} (hS : S<2^64) :
-    CalleeOk S (Impl.MlDsa.AArch64.Sign.CommitTail.code 1024 64)
+    CalleeOk S Impl.MlDsa.AArch64.Sign.CommitTail.code
       (commitTailContract AArch64.abi 1024 64 S) :=
   CalleeOk.of_verified hS verified87 (by omega_using []) (by
-    have h : (Impl.MlDsa.AArch64.Sign.CommitTail.code 1024 64).aarch64Depth=0 := by decide
+    have h : Impl.MlDsa.AArch64.Sign.CommitTail.code.aarch64Depth=0 := by decide
     rw [h]; omega_using []) (by lit_decide)
 
 end VG.Proof.MlDsa.AArch64.Sign.CommitTail
@@ -1044,11 +1041,12 @@ theorem hash_pre {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87) {S : Nat} {s s1 : S
     h1.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
     h1.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
     h1.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),
-    h1.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),Args.sp h1]
+    h1.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),h1.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.rounds (p.k*w1Len p)) (by simp [hashArgs]),Args.sp h1]
   simp only [hashReads,hashWrites]
   and_intros
   all_goals first
     | with_reducible rfl
+    | (unfold Impl.MlDsa.AArch64.Sign.CommitTail.rounds; with_reducible rfl)
     | exact True.intro
     | exact wfP_of (Lay.spS L)
     | exact resv fun _ hr=>by
@@ -1089,26 +1087,28 @@ theorem hashGlue_ok (p : Params) (s : State) :
   refine lea_ok (by decide) oMS fun s4 h4 e4 => ?_
   refine lea_ok (by decide) 0 fun s5 h5 e5 => ?_
   refine lea_ok (by decide) t4P.2 fun s6 h6 e6 => ?_
-  have h := (((((h0.trans h1).trans h2).trans h3).trans h4).trans h5).trans h6
+  refine movV_ok .x7 _ fun s7 h7 e7 => ?_
+  have h := ((((((h0.trans h1).trans h2).trans h3).trans h4).trans h5).trans h6).trans h7
   apply wp_nil
   refine ⟨⟨?_,h.mem⟩,h.keep.mono (by decide)⟩
   simp only [List.mem_cons,List.not_mem_nil,forall_eq_or_imp,false_implies,implies_true,and_true,
     Arg.val,pa]
   and_intros
-  · rw [h6.get .x0 (by decide),h5.get .x0 (by decide),h4.get .x0 (by decide),
+  · rw [h7.get .x0 (by decide),h6.get .x0 (by decide),h5.get .x0 (by decide),h4.get .x0 (by decide),
       h3.get .x0 (by decide),h2.get .x0 (by decide),h1.get .x0 (by decide),e0]
-  · rw [h6.get .x1 (by decide),h5.get .x1 (by decide),h4.get .x1 (by decide),
+  · rw [h7.get .x1 (by decide),h6.get .x1 (by decide),h5.get .x1 (by decide),h4.get .x1 (by decide),
       h3.get .x1 (by decide),h2.get .x1 (by decide),e1,h0.get .x28 (by decide)]
-  · rw [h6.get .x2 (by decide),h5.get .x2 (by decide),h4.get .x2 (by decide),
+  · rw [h7.get .x2 (by decide),h6.get .x2 (by decide),h5.get .x2 (by decide),h4.get .x2 (by decide),
       h3.get .x2 (by decide),e2,h1.get .x28 (by decide),h0.get .x28 (by decide)]
-  · rw [h6.get .x3 (by decide),h5.get .x3 (by decide),h4.get .x3 (by decide),e3,
+  · rw [h7.get .x3 (by decide),h6.get .x3 (by decide),h5.get .x3 (by decide),h4.get .x3 (by decide),e3,
       h2.get .x28 (by decide),h1.get .x28 (by decide),h0.get .x28 (by decide)]
-  · rw [h6.get .x4 (by decide),h5.get .x4 (by decide),e4,h3.get .x28 (by decide),
+  · rw [h7.get .x4 (by decide),h6.get .x4 (by decide),h5.get .x4 (by decide),e4,h3.get .x28 (by decide),
       h2.get .x28 (by decide),h1.get .x28 (by decide),h0.get .x28 (by decide)]
-  · rw [h6.get .x5 (by decide),e5,h4.get .x9 (by decide),h3.get .x9 (by decide),
+  · rw [h7.get .x5 (by decide),h6.get .x5 (by decide),e5,h4.get .x9 (by decide),h3.get .x9 (by decide),
       h2.get .x9 (by decide),h1.get .x9 (by decide),h0.get .x9 (by decide)]
-  · rw [e6,h5.get .x28 (by decide),h4.get .x28 (by decide),h3.get .x28 (by decide),
+  · rw [h7.get .x6 (by decide),e6,h5.get .x28 (by decide),h4.get .x28 (by decide),h3.get .x28 (by decide),
       h2.get .x28 (by decide),h1.get .x28 (by decide),h0.get .x28 (by decide)]
+  · exact e7
 
 end VG.Proof.MlDsa.AArch64.Sign.Cached
 
@@ -1163,14 +1163,14 @@ theorem hash_cov {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
 
 theorem hashReady_ok {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     {S : Nat} (hS : S<2^64) {s : State} (L : Lay S (sgR p) (sgW p) s) :
-    WP isa (callAt (if p.ℓ=5 then "vg_mldsa_commit_tail65" else "vg_mldsa_commit_tail87")
-      (Impl.MlDsa.AArch64.Sign.CommitTail.code (p.k*w1Len p) (cLen p)) (hashArgs p)) s
+    WP isa (callAt "vg_mldsa_commit_tail"
+      Impl.MlDsa.AArch64.Sign.CommitTail.code (hashArgs p)) s
       (fun s' => Post S s s' (hashWrites p s) ∧
         ∃ s1, Args (hashArgs p) s s1 ∧
           (commitTailContract abi (p.k*w1Len p) (cLen p) S).post
             (s1.callEntry.withRegions (hashReads p s) (hashWrites p s))
             (s'.withRegions (hashReads p s) (hashWrites p s))) := by
-  have C : CalleeOk S (Impl.MlDsa.AArch64.Sign.CommitTail.code (p.k*w1Len p) (cLen p))
+  have C : CalleeOk S Impl.MlDsa.AArch64.Sign.CommitTail.code
       (commitTailContract abi (p.k*w1Len p) (cLen p) S) := by
     rcases hp with rfl|rfl
     · exact CommitTail.callee65 hS
@@ -1207,8 +1207,8 @@ abbrev hashWritePtrs (p : Params) := [(sc oCT,cLen p),(t1P,2048),(t4P,1024)]
 
 theorem hashReady_post {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     {S : Nat} (hS : S<2^64) {s : State} (L : Lay S (sgR p) (sgW p) s) :
-    WP isa (callAt (if p.ℓ=5 then "vg_mldsa_commit_tail65" else "vg_mldsa_commit_tail87")
-      (Impl.MlDsa.AArch64.Sign.CommitTail.code (p.k*w1Len p) (cLen p)) (hashArgs p)) s
+    WP isa (callAt "vg_mldsa_commit_tail"
+      Impl.MlDsa.AArch64.Sign.CommitTail.code (hashArgs p)) s
       (fun u => PPostB S s u (hashWritePtrs p) ∧
         bytesAt u.mem (pa s (sc oCT)) (cLen p)=
           H (bytesAt s.mem (pa s (.x26,0)) 64 ++
@@ -1251,8 +1251,8 @@ theorem hashFrameChk {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87) :
 theorem hashReady_phase {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     {S : Nat} (hS : S<2^64) {σ s : State} {t : Nat}
     (h : PositiveICh p S σ t p.k s) :
-    WP isa (callAt (if p.ℓ=5 then "vg_mldsa_commit_tail65" else "vg_mldsa_commit_tail87")
-      (Impl.MlDsa.AArch64.Sign.CommitTail.code (p.k*w1Len p) (cLen p)) (hashArgs p)) s
+    WP isa (callAt "vg_mldsa_commit_tail"
+      Impl.MlDsa.AArch64.Sign.CommitTail.code (hashArgs p)) s
       (fun u => PositiveIC p S σ t u ∧
         PolyIs u.mem (pa u t4P)
           (toRq (bitUnpack (H (commitTailSeed s.mem (pa s (sc oMS)) (s.gpr .x9)) 640)
