@@ -26,11 +26,11 @@ open VG VG.AArch64 VG.Proof.Ed25519.Word64
 open VG.Impl.Curve448.AArch64.Fast
 open VG.Impl.X448.AArch64 (ld st)
 open VG.Proof.X448.Wide (pair low56 add128 radix)
-open VG.Proof.X448.AArch64 (Keeps Scr word off load_sc addr_word read8_eq write8_eq)
+open VG.Proof.X448.AArch64 (Keeps Scr word off load_scS addr_word read8_eq write8_eq)
 open VG.Proof.Ed25519.AArch64 (read_x)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 theorem extr56 (lo hi : BitVec 64) :
     ((hi ++ lo).extractLsb' 56 64).toNat = pair lo hi / 2 ^ 56 % 2 ^ 64 := by
@@ -56,14 +56,14 @@ theorem carryIn_ok (s : State) (a : Acc) (c : Reg) (h₁ : a.lo ≠ a.hi) (h₂ 
     simp only [read_x, RegUpd.gpr_write, RegUpd.gpr_addWithCarry, hq.1, hq.2, ite_false]
 
 /-- Store the low 56 bits of `a` at `d` and carry the rest into `c`. -/
-theorem stage_ok {s : State} {base : Addr} (hs : Scr s base x12v) (t : Reg) (a : Acc) (c : Reg)
+theorem stage_ok {s : State} {base : Addr} (hs : Scr s base x12v short) (t : Reg) (a : Acc) (c : Reg)
     {ro : Reg} {D d : Nat} (hD : s.gpr ro + BitVec.ofNat 64 D = off base d) (hD8 : D % 8 = 0)
-    (hDlt : D < 32768) (hd : d + 8 ≤ 8192) (h₁ : t ≠ a.lo) (h₂ : t ≠ a.hi) (h₄ : t ≠ ro)
+    (hDlt : D < 32768) (hd : d + 8 ≤ 8128) (h₁ : t ≠ a.lo) (h₂ : t ≠ a.hi) (h₄ : t ≠ ro)
     (hm : s.gpr MASK = BitVec.ofNat 64 (2 ^ 56 - 1)) (hlt : accVal s a < 2 ^ 120) :
     WP isa (.block [.logic .and .x t a.lo MASK, .str .x t ro D, .extr .x c a.hi a.lo 56]) s
       fun u => u.mem = s.mem.writeW (off base d) (BitVec.ofNat 64 (accVal s a % radix)) ∧
         (u.gpr c).toNat = accVal s a / radix ∧ Keeps [t, c] s u := by
-  have w := hs.write (d := d) (n := 8) hd
+  have w := hs.writeS (d := d) (n := 8) hd
   have oe : D % 8 = 0 ∧ D < 32768 := ⟨hD8, hDlt⟩
   have hv : (s.gpr a.lo &&& s.gpr MASK) = BitVec.ofNat 64 (accVal s a % radix) := by
     apply BitVec.eq_of_toNat_eq
@@ -114,8 +114,8 @@ open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Fast
 open VG.Proof.X448.Wide (rows reduced addRow addRow_at addAt)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 theorem pairs_0 : pairs 0 = [(0, 0)] := by decide
 theorem pairs_1 : pairs 1 = [(0, 1), (1, 0)] := by decide
@@ -248,15 +248,15 @@ open VG.Impl.X448.AArch64 (ld st ACC)
 open VG.Proof.X448.Wide (radix pair)
 open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside limbs)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 /-- The registers a column may write. -/
 def colWrites (R : Regs) (accs : List Acc) : List Reg := writes R accs ++ [CL, CH]
 
 /-- What the columns guarantee after `n` of them. -/
-structure ColInv (x12v : BitVec 64) (base : Addr) (o : Nat) (r : Nat → Nat) (s t : State) (n : Nat) : Prop where
-  scr : Scr t base x12v
+structure ColInv (x12v : BitVec 64) (short : Bool) (base : Addr) (o : Nat) (r : Nat → Nat) (s t : State) (n : Nat) : Prop where
+  scr : Scr t base x12v short
   mask : t.gpr MASK = BitVec.ofNat 64 (2 ^ 56 - 1)
   zero : t.gpr ZERO = 0
   out : Outside base o 64 s.mem t.mem
@@ -265,7 +265,7 @@ structure ColInv (x12v : BitVec 64) (base : Addr) (o : Nat) (r : Nat → Nat) (s
   cl : 0 < n → (t.gpr CL).toNat = chain r 0 n
   ch : 0 < n → (t.gpr CH).toNat = chain r 4 n
 
-theorem colEnd_ok {s : State} {base : Addr} (hs : Scr s base x12v) (t : Reg) (a : Acc) (c : Reg)
+theorem colEnd_ok {s : State} {base : Addr} (hs : Scr s base x12v short) (t : Reg) (a : Acc) (c : Reg)
     (first : Bool) {ro : Reg} {D o k : Nat} (hpo : PtrOk s base ro D o) (hk : k < 8) (h₁ : t ≠ a.lo)
     (h₂ : t ≠ a.hi) (h₃ : t ≠ ro)
     (h₄ : a.lo ≠ a.hi) (h₅ : a.lo ≠ ZERO) (h₆ : MASK ∉ [a.lo, a.hi]) (h₇ : a.lo ≠ .x3)
@@ -276,7 +276,7 @@ theorem colEnd_ok {s : State} {base : Addr} (hs : Scr s base x12v) (t : Reg) (a 
     WP isa (.block (colEnd t a c first ro D k)) s fun u =>
       u.mem = s.mem.writeW (off base (o + 8 * k)) (BitVec.ofNat 64 ((V + cin) % radix)) ∧
       (u.gpr c).toNat = (V + cin) / radix ∧ Keeps [a.lo, a.hi, t, c] s u := by
-  have ho : o + 64 ≤ 8192 := hpo.fit
+  have ho : o + 64 ≤ 8128 := hpo.fit
   have hal := hpo.al
   have hDl := hpo.lt
   cases first
@@ -288,7 +288,7 @@ theorem colEnd_ok {s : State} {base : Addr} (hs : Scr s base x12v) (t : Reg) (a 
       WP.block_append_iff]
     obtain hc' := hc rfl
     refine WP.mono (carryIn_ok s a c h₄ h₅ hz (by rw [hV, hc']; omega_arith)) fun u ⟨uv, um, uk⟩ => ?_
-    obtain us : Scr u base x12v := hs.of_keeps uk (by
+    obtain us : Scr u base x12v short := hs.of_keeps uk (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨⟨Ne.symm h₇, Ne.symm h₈⟩, ⟨Ne.symm h₉, Ne.symm h₁₀⟩⟩)
     obtain um' : u.gpr MASK = BitVec.ofNat 64 (2 ^ 56 - 1) := by rw [uk.1 _ h₆, hm]
@@ -321,7 +321,7 @@ abbrev ColRegs (R : Regs) (accs : List Acc) : Prop :=
   MASK ∉ colWrites R accs ∧ ZERO ∉ colWrites R accs ∧ CL ∉ writes R accs ∧ CH ∉ writes R accs ∧
   CL ≠ CH ∧ Reg.x3 ∉ [CL, CH] ∧ Reg.x12 ∉ [CL, CH]
 
-theorem word_stage {m : Mem} {base : Addr} {o k j : Nat} (ho : o + 64 ≤ 8192) (hk : k < 8)
+theorem word_stage {m : Mem} {base : Addr} {o k j : Nat} (ho : o + 64 ≤ 8128) (hk : k < 8)
     (hj : j < 8) (v : BitVec 64) :
     word (m.writeW (off base (o + 8 * k)) v) base (o + 8 * j) =
       if j = k then v else word m base (o + 8 * j) := by
@@ -330,7 +330,7 @@ theorem word_stage {m : Mem} {base : Addr} {o k j : Nat} (ho : o + 64 ≤ 8192) 
   · rw [ite_eq_left (by omega_arith), ite_eq_left h]
   · rw [ite_eq_right (by omega_arith), ite_eq_right h]
 
-theorem stage_outside (m : Mem) (base : Addr) {o k : Nat} (ho : o + 64 ≤ 8192) (hk : k < 8)
+theorem stage_outside (m : Mem) (base : Addr) {o k : Nat} (ho : o + 64 ≤ 8128) (hk : k < 8)
     (v : BitVec 64) : Outside base o 64 m (m.writeW (off base (o + 8 * k)) v) := by
   exact (writeW_outside m base v (by omega_arith)).mono (by omega_arith) (by omega_arith)
 
@@ -341,14 +341,14 @@ variable {R : Regs} {accs : List Acc} {L H : Acc} {col : Nat → List MOp} {rb r
 theorem column_ok (hG : Good R accs) (hC : ColRegs R accs) (hL : L ∈ accs) (hH : H ∈ accs)
     (hLH : L ≠ H) (hrb : rb ∉ colWrites R accs) (hro : ro ∉ colWrites R accs)
     (hfit : Fits r) {d : Nat} (hd : d < 4) (hops : (col d).all (opOk (writes R accs) accs) = true)
-    {t : State} {s : State} (hi : ColInv x12v base o r s t d) (hpb : PtrOk t base rb db b)
+    {t : State} {s : State} (hi : ColInv x12v short base o r s t d) (hpb : PtrOk t base rb db b)
     (hpo : PtrOk t base ro od o)
     (hsem : ∀ e, sem (srcVal t base b) e (col d) L = r d ∧ sem (srcVal t base b) e (col d) H = r (d + 4)) :
     WP isa (.block ((col d).flatMap (MOp.code R rb db) ++ colEnd R.t L CL (d == 0) ro od d ++
         colEnd R.t H CH (d == 0) ro od (d + 4))) t fun w =>
-      ColInv x12v base o r s w (d + 1) ∧ Keeps (colWrites R accs) t w ∧ Outside base o 64 t.mem w.mem := by
+      ColInv x12v short base o r s w (d + 1) ∧ Keeps (colWrites R accs) t w ∧ Outside base o 64 t.mem w.mem := by
   obtain ⟨hM, hZ, hCL, hCH, hCC, h3, h12⟩ := hC
-  have ho : o + 64 ≤ 8192 := hpo.fit
+  have ho : o + 64 ≤ 8128 := hpo.fit
   obtain hrbw : rb ∉ writes R accs := fun h => hrb (List.mem_append_left _ h)
   obtain hrow : ro ∉ writes R accs := fun h => hro (List.mem_append_left _ h)
   obtain nM : MASK ∉ writes R accs := fun h => hM (List.mem_append_left _ h)
@@ -360,7 +360,7 @@ theorem column_ok (hG : Good R accs) (hC : ColRegs R accs) (hL : L ∈ accs) (hH
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (mops_ok hG hrbw (col d) hops hi.scr hpb (v := srcVal t base b) (fun _ _ => rfl)
     (e := fun a => (accVal t a : Int)) (fun a _ => self_emod (pair_lt _ _))) fun u ⟨uv, um, uk⟩ => ?_
-  obtain us : Scr u base x12v := hG.scr hi.scr uk (fun _ h => h)
+  obtain us : Scr u base x12v short := hG.scr hi.scr uk (fun _ h => h)
   obtain ⟨sL, sH⟩ := hsem (fun a => (accVal t a : Int))
   obtain rL : accVal u L = r d := exact_of_emod (uv L hL) sL (by
     have := hfit.low d hd; simp only [M]; omega_arith)
@@ -397,7 +397,7 @@ theorem column_ok (hG : Good R accs) (hC : ColRegs R accs) (hL : L ∈ accs) (hH
     · exact hq (h ▸ hi_mem hL)
     · exact hq (h ▸ t_mem)
     · exact hc h
-  obtain ws : Scr w base x12v := us.of_keeps wk (by
+  obtain ws : Scr w base x12v short := us.of_keeps wk (by
     refine ⟨lnot x3w (fun e => h3 (by simp [e])), lnot x12w (fun e => h12 (by simp [e]))⟩)
   obtain wM : w.gpr MASK = BitVec.ofNat 64 (2 ^ 56 - 1) := by
     rw [wk.1 _ (lnot nM (fun e => hM (by simp [colWrites, e]))), um']
@@ -485,11 +485,11 @@ theorem columns_ok (hG : Good R accs) (hC : ColRegs R accs) (hL : L ∈ accs) (h
     (hP : ∀ t u, P t → Keeps (colWrites R accs) t u → Outside base o 64 t.mem u.mem → P u)
     (hsem : ∀ d < 4, ∀ t, P t → ∀ e,
       sem (srcVal t base b) e (col d) L = r d ∧ sem (srcVal t base b) e (col d) H = r (d + 4))
-    {s : State} (hs : Scr s base x12v) (hpb : PtrOk s base rb db b) (hpo : PtrOk s base ro od o) (hP0 : P s)
+    {s : State} (hs : Scr s base x12v short) (hpb : PtrOk s base rb db b) (hpo : PtrOk s base ro od o) (hP0 : P s)
     (hm : s.gpr MASK = BitVec.ofNat 64 (2 ^ 56 - 1)) (hz : s.gpr ZERO = 0) :
     WP isa (.block (columns R rb db L H col ro od)) s fun t =>
-      P t ∧ ColInv x12v base o r s t 4 ∧ Keeps (colWrites R accs) s t := by
-  let inv := fun n (t : State) => P t ∧ ColInv x12v base o r s t n ∧ Keeps (colWrites R accs) s t
+      P t ∧ ColInv x12v short base o r s t 4 ∧ Keeps (colWrites R accs) s t := by
+  let inv := fun n (t : State) => P t ∧ ColInv x12v short base o r s t n ∧ Keeps (colWrites R accs) s t
   refine wp_range_flatMap (M := isa) (N := 4) inv (fun n t hn ⟨tp, ti, tk⟩ => ?_) 4 (by decide) s
     ⟨hP0, ⟨hs, hm, hz, Outside.refl _ _ _ _, fun _ h => absurd h (Nat.not_lt_zero _),
       fun _ h => absurd h (Nat.not_lt_zero _), fun h => absurd h (Nat.lt_irrefl _),
@@ -525,8 +525,8 @@ open VG.Impl.X448.AArch64 (ld st ACC)
 open VG.Proof.X448.Wide (radix pair rows reduced)
 open VG.Proof.X448.AArch64 (Keeps Scr word off Outside Outside2 writeW_outside limbs FieldMem ofs)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 /-- The registers every field operation may write. -/
 def clob : List Reg :=
@@ -544,7 +544,7 @@ theorem mulAt_split (ra : Reg) (a : Nat) (rb : Reg) (b : Nat) (ro : Reg) (o : Na
       columns Mul.R rb b Mul.L Mul.H Mul.column ro o ++ finish ro o :=
   rfl
 
-theorem kakb_ok {s : State} {base : Addr} (hs : Scr s base x12v) {rb : Reg} {D b : Nat}
+theorem kakb_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {rb : Reg} {D b : Nat}
     (hp : PtrOk s base rb D b) (hb : b + 64 ≤ ACC) (hrb : rb ∉ [Reg.x10, .x11, .x13]) :
     WP isa (.block (kakb rb D)) s fun t =>
       (∀ i < 4, word t.mem base (KA + 8 * i) = s.gpr (Mul.A i) + s.gpr (Mul.A (i + 4))) ∧
@@ -562,7 +562,7 @@ theorem kakb_ok {s : State} {base : Addr} (hs : Scr s base x12v) {rb : Reg} {D b
   refine wp_range_flatMap (M := isa) (N := 4) inv (fun n t hn ⟨ta, tb, tO, tk⟩ => ?_) 4 (by decide) s
     ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
       Outside.refl _ _ _ _, Keeps.refl _ _⟩
-  obtain ts : Scr t base x12v := hs.of_keeps tk (by decide)
+  obtain ts : Scr t base x12v short := hs.of_keeps tk (by decide)
   obtain treg : ∀ i < 8, t.gpr (Mul.A i) = s.gpr (Mul.A i) := fun i hi => tk.1 _ (A_ne i hi)
   obtain tw : ∀ d, d + 8 ≤ KA → word t.mem base d = word s.mem base d := fun d hd =>
     tO.word (Or.inl hd) (by omega_arith)
@@ -593,7 +593,7 @@ theorem fits_of {f g : Nat → Nat} (hf : ∀ i < 8, f i < Ib) (hg : ∀ i < 8, 
   fits fun k _ => reduced_le (fun i hi => Nat.le_sub_one_of_lt (hf i hi))
     (fun i hi => Nat.le_sub_one_of_lt (hg i hi)) k
 
-theorem stage_limbs {base : Addr} {o : Nat} {r : Nat → Nat} {s t : State} (hi : ColInv x12v base o r s t 4) :
+theorem stage_limbs {base : Addr} {o : Nat} {r : Nat → Nat} {s t : State} (hi : ColInv x12v short base o r s t 4) :
     ∀ i < 8, (word t.mem base (o + 8 * i)).toNat =
       (if i < 4 then chainLimb r 0 i else chainLimb r 4 (i - 4)) := by
   intro i hi'
@@ -620,7 +620,7 @@ theorem finish_clob : ∀ r ∈ [Reg.x4, .x5, .x6, .x7, .x8], r ∈ clob := by d
 offsets `a`, `b` and `o` of the working space below the coefficients: the result's limbs, and
 only the result's 64 bytes and the operand sums' 64 bytes (`KA`) written. The pointers of `b` and
 `o` are not among the registers the product writes, nor `a`'s among those the operand loads write. -/
-theorem mulAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra rb ro : Reg} {da db od a b o : Nat}
+theorem mulAt_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {ra rb ro : Reg} {da db od a b o : Nat}
     (hpa : PtrOk s base ra da a) (hpb : PtrOk s base rb db b) (hpo : PtrOk s base ro od o)
     (hra : ra ∉ aRegs) (hrb : rb ∉ clob) (hro : ro ∉ clob)
     (ho : o + 64 ≤ ACC) (hb : b + 64 ≤ ACC) (hob : o + 64 ≤ b ∨ b + 64 ≤ o)
@@ -637,17 +637,17 @@ theorem mulAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra rb ro : Re
     fun hr hs h => hr (hs _ h)
   rw [mulAt_split, List.append_assoc, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (loadA_ok hs hpa hra) fun t1 ⟨a1, m1, k1⟩ => ?_
-  obtain s1 : Scr t1 base x12v := hs.of_keeps k1 (by decide)
+  obtain s1 : Scr t1 base x12v short := hs.of_keeps k1 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (consts_ok t1) fun t2 ⟨mk2, z2, m2, k2⟩ => ?_
-  obtain s2 : Scr t2 base x12v := s1.of_keeps k2 (by decide)
+  obtain s2 : Scr t2 base x12v short := s1.of_keeps k2 (by decide)
   obtain pb2 : PtrOk t2 base rb db b :=
     (hpb.of_keeps k1 (nclob hrb aRegs_clob)).of_keeps k2 (nclob hrb consts_clob)
   obtain po2 : PtrOk t2 base ro od o :=
     (hpo.of_keeps k1 (nclob hro aRegs_clob)).of_keeps k2 (nclob hro consts_clob)
   rw [WP.block_append_iff]
   refine WP.mono (kakb_ok s2 pb2 hb (nclob hrb kakb_clob)) fun t3 ⟨ka3, kb3, o3, k3⟩ => ?_
-  obtain s3 : Scr t3 base x12v := s2.of_keeps k3 (by decide)
+  obtain s3 : Scr t3 base x12v short := s2.of_keeps k3 (by decide)
   obtain pb3 : PtrOk t3 base rb db b := pb2.of_keeps k3 (nclob hrb kakb_clob)
   obtain po3 : PtrOk t3 base ro od o := po2.of_keeps k3 (nclob hro kakb_clob)
   obtain A3 : ∀ i < 8, (t3.gpr (Mul.A i)).toNat = f i := by
@@ -662,12 +662,12 @@ theorem mulAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra rb ro : Re
   obtain hfit := fits_of fa fb
   let P := fun (t : State) =>
     (∀ i < 8, t.gpr (Mul.A i) = t3.gpr (Mul.A i)) ∧
-    (∀ d, d + 8 ≤ 8192 → (d + 8 ≤ o ∨ o + 64 ≤ d) → word t.mem base d = word t3.mem base d)
+    (∀ d, d + 8 ≤ 8128 → (d + 8 ≤ o ∨ o + 64 ≤ d) → word t.mem base d = word t3.mem base d)
   obtain hP : ∀ t u, P t → Keeps (colWrites Mul.R [Mul.L, Mul.H, Mul.X, Mul.Y]) t u →
       Outside base o 64 t.mem u.mem → P u := by
     intro t u ⟨pa, pm⟩ k o
     exact ⟨fun i hi => (k.1 _ (A_colWrites i hi)).trans (pa i hi),
-      fun d hd hd' => (o.word hd' hd).trans (pm d hd hd')⟩
+      fun d hd hd' => (Outside.word o hd' (Nat.le_trans hd (by decide))).trans (pm d hd hd')⟩
   obtain hsem : ∀ d < 4, ∀ t, P t → ∀ e,
       sem (srcVal t base b) e (Mul.column d) Mul.L = reduced (rows f g 8) d ∧
       sem (srcVal t base b) e (Mul.column d) Mul.H = reduced (rows f g 8) (d + 4) := by
@@ -720,7 +720,7 @@ theorem mulAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra rb ro : Re
   · refine (k1.mono ?_).trans ((k2.mono ?_).trans ((k3.mono ?_).trans ((k4.mono ?_).trans (k5.mono ?_))))
     all_goals intro r hr; revert r; decide
 
-theorem mul_ok {s : State} {base : Addr} (hs : Scr s base x12v) {o a b : Nat}
+theorem mul_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {o a b : Nat}
     (ho : o + 64 ≤ ACC) (ho8 : o % 8 = 0) (ha : a + 64 ≤ ACC) (ha8 : a % 8 = 0)
     (hb : b + 64 ≤ ACC) (hb8 : b % 8 = 0) (hob : o + 64 ≤ b ∨ b + 64 ≤ o)
     (fa : ∀ i < 8, limbs s.mem base a i < Ib) (fb : ∀ i < 8, limbs s.mem base b i < Ib) :
@@ -756,8 +756,8 @@ open VG.Impl.X448.AArch64 (ld st ACC)
 open VG.Proof.X448.Wide (radix pair rows reduced)
 open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside limbs FieldMem ofs)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 def zadds : List Instr := (List.range 4).map fun i => .add .x (Sqr.Z i) (Sqr.A i) (Sqr.A (i + 4))
 
@@ -804,9 +804,9 @@ theorem zadds_ok (s : State) :
 theorem limb_ne : ∀ h < 3, ∀ k < 3, Sqr.limb h k ≠ Sqr.R.t ∧ Sqr.limb h k ≠ .x3 := by decide
 
 /-- One doubled limb. -/
-theorem double_ok {s : State} {base : Addr} (hs : Scr s base x12v) {h k : Nat} (hh : h < 3) (hk : k < 3) :
+theorem double_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {h k : Nat} (hh : h < 3) (hk : k < 3) :
     WP isa (.block [.add .x Sqr.R.t (Sqr.limb h k) (Sqr.limb h k), st Sqr.R.t (KD + 24 * h + 8 * k)]) s
-      fun t => (∀ d, d + 8 ≤ 8192 → (d = KD + 24 * h + 8 * k ∨ d + 8 ≤ KD + 24 * h + 8 * k ∨
+      fun t => (∀ d, d + 8 ≤ 8128 → (d = KD + 24 * h + 8 * k ∨ d + 8 ≤ KD + 24 * h + 8 * k ∨
           KD + 24 * h + 8 * k + 8 ≤ d) →
         word t.mem base d = if d = KD + 24 * h + 8 * k then
           s.gpr (Sqr.limb h k) + s.gpr (Sqr.limb h k) else word s.mem base d) ∧
@@ -816,18 +816,18 @@ theorem double_ok {s : State} {base : Addr} (hs : Scr s base x12v) {h k : Nat} (
     [Instr.add .x Sqr.R.t (Sqr.limb h k) (Sqr.limb h k)] ++ [st Sqr.R.t (KD + 24 * h + 8 * k)] from rfl,
     WP.block_append_iff]
   refine WP.mono (add_ok s _ _ _) fun u ⟨uv, um, uk⟩ => ?_
-  obtain us : Scr u base x12v := hs.of_keeps uk (by decide)
+  obtain us : Scr u base x12v short := hs.of_keeps uk (by decide)
   refine WP.mono (stw_ok us _ (d := KD + 24 * h + 8 * k) (by omega_arith) (by omega_arith))
     fun t ⟨tw, tO, tg, tr, twr⟩ => ⟨fun d hd hs' => ?_, ?_, by rw [← um]; exact tO.mono (by omega_arith) (by omega_arith)⟩
   · rw [tw d hd hs', uv, um]
   · refine ⟨fun q hq => ?_, tr.trans uk.2.1, twr.trans uk.2.2⟩
     rw [tg, uk.1 q hq]
 
-theorem doubles_ok {s : State} {base : Addr} (hs : Scr s base x12v) :
+theorem doubles_ok {s : State} {base : Addr} (hs : Scr s base x12v short) :
     WP isa (.block doubles) s fun t =>
       (∀ h < 3, ∀ k < 3, word t.mem base (KD + 24 * h + 8 * k) =
         s.gpr (Sqr.limb h k) + s.gpr (Sqr.limb h k)) ∧
-      (∀ d, d + 8 ≤ 8192 → (d + 8 ≤ KD ∨ KD + 72 ≤ d) → word t.mem base d = word s.mem base d) ∧
+      (∀ d, d + 8 ≤ 8128 → (d + 8 ≤ KD ∨ KD + 72 ≤ d) → word t.mem base d = word s.mem base d) ∧
       Keeps [Sqr.R.t] s t ∧ Outside base KD 72 s.mem t.mem := by
   have hKD : KD = 3648 := rfl
   have reg : ∀ (t : State), Keeps [Sqr.R.t] s t → ∀ h < 3, ∀ k < 3,
@@ -836,7 +836,7 @@ theorem doubles_ok {s : State} {base : Addr} (hs : Scr s base x12v) :
   let inv := fun n (t : State) =>
     (∀ k < n, ∀ h < 3, word t.mem base (KD + 24 * h + 8 * k) =
       s.gpr (Sqr.limb h k) + s.gpr (Sqr.limb h k)) ∧
-    (∀ d, d + 8 ≤ 8192 → (d + 8 ≤ KD ∨ KD + 24 * 3 ≤ d ∨
+    (∀ d, d + 8 ≤ 8128 → (d + 8 ≤ KD ∨ KD + 24 * 3 ≤ d ∨
         (∃ h < 3, ∃ k < 3, n ≤ k ∧ d = KD + 24 * h + 8 * k)) → word t.mem base d = word s.mem base d) ∧
     Keeps [Sqr.R.t] s t ∧ Outside base KD 72 s.mem t.mem
   have outer := wp_range_flatMap (M := isa) (N := 3)
@@ -851,7 +851,7 @@ theorem doubles_ok {s : State} {base : Addr} (hs : Scr s base x12v) :
       (∀ k < n, ∀ h < 3, word u.mem base (KD + 24 * h + 8 * k) =
         s.gpr (Sqr.limb h k) + s.gpr (Sqr.limb h k)) ∧
       (∀ h < m, word u.mem base (KD + 24 * h + 8 * n) = s.gpr (Sqr.limb h n) + s.gpr (Sqr.limb h n)) ∧
-      (∀ d, d + 8 ≤ 8192 → (d + 8 ≤ KD ∨ KD + 24 * 3 ≤ d ∨
+      (∀ d, d + 8 ≤ 8128 → (d + 8 ≤ KD ∨ KD + 24 * 3 ≤ d ∨
           (∃ h < 3, ∃ k < 3, n + 1 ≤ k ∧ d = KD + 24 * h + 8 * k) ∨
           (∃ h < 3, m ≤ h ∧ d = KD + 24 * h + 8 * n)) → word u.mem base d = word s.mem base d) ∧
       Keeps [Sqr.R.t] s u ∧ Outside base KD 72 s.mem u.mem
@@ -878,7 +878,7 @@ theorem doubles_ok {s : State} {base : Addr} (hs : Scr s base x12v) :
     refine WP.mono (wp_range_flatMap (M := isa) (N := 3) ininv (fun m u hm ⟨uv, uw, um, uk, uO⟩ => ?_) 3
       (by decide) t ⟨tv, fun _ h => absurd h (Nat.not_lt_zero _), fun d hd hd' => tm d hd (c0 d hd'), tk, tO⟩)
       fun u ⟨uv, uw, um, uk, uO⟩ => ⟨fun k hk h hh => ?_, fun d hd hd' => um d hd (c3 d hd'), uk, uO⟩
-    · have us : Scr u base x12v := hs.of_keeps uk (by decide)
+    · have us : Scr u base x12v short := hs.of_keeps uk (by decide)
       refine WP.mono (double_ok us hm hn) fun w ⟨ww, wk, wO⟩ => ⟨fun k hk h hh => ?_, fun h hh => ?_,
         fun d hd hd' => ?_, uk.trans wk, uO.trans wO⟩
       · rw [ww _ (by omega_arith) (by omega_arith), ite_eq_right (by omega_arith)]; exact uv k hk h hh
@@ -920,7 +920,7 @@ def lv (f : Nat → Nat) (h i : Nat) : Nat := match h with
 /-- **A square** of operands each addressed by a register plus a displacement (`PtrOk`): the
 result's pointer is not among the registers the square writes, nor the operand's among those its
 loads write. -/
-theorem sqrAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra ro : Reg} {da od a o : Nat}
+theorem sqrAt_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {ra ro : Reg} {da od a o : Nat}
     (hpa : PtrOk s base ra da a) (hpo : PtrOk s base ro od o) (hra : ra ∉ aRegs) (hro : ro ∉ clob)
     (ho : o + 64 ≤ ACC) (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
     WP isa (.block (sqrAt ra da ro od)) s fun t =>
@@ -934,15 +934,15 @@ theorem sqrAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra ro : Reg} 
   rw [sqrAt_split, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc,
     WP.block_append_iff]
   refine WP.mono (loadA_ok hs hpa hra) fun t1 ⟨a1, m1, k1⟩ => ?_
-  obtain s1 : Scr t1 base x12v := hs.of_keeps k1 (by decide)
+  obtain s1 : Scr t1 base x12v short := hs.of_keeps k1 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (consts_ok t1) fun t2 ⟨mk2, z2, m2, k2⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (zadds_ok t2) fun t3 ⟨z3, m3, k3⟩ => ?_
-  obtain s3 : Scr t3 base x12v := (s1.of_keeps k2 (by decide)).of_keeps k3 (by decide)
+  obtain s3 : Scr t3 base x12v short := (s1.of_keeps k2 (by decide)).of_keeps k3 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (doubles_ok s3) fun t4 ⟨d4, o4, k4, O4⟩ => ?_
-  obtain s4 : Scr t4 base x12v := s3.of_keeps k4 (by decide)
+  obtain s4 : Scr t4 base x12v short := s3.of_keeps k4 (by decide)
   obtain sumlt : ∀ x y : BitVec 64, x.toNat < 2 ^ 63 → y.toNat < 2 ^ 63 →
       (x + y).toNat = x.toNat + y.toNat := fun x y hx hy => by
     rw [BitVec.toNat_add, Nat.mod_eq_of_lt (by omega_arith)]
@@ -978,12 +978,12 @@ theorem sqrAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra ro : Reg} 
   obtain hfit := fits_of fa fa
   let P := fun (t : State) =>
     (∀ h < 3, ∀ i < 4, t.gpr (Sqr.limb h i) = t4.gpr (Sqr.limb h i)) ∧
-    (∀ d, d + 8 ≤ 8192 → (d + 8 ≤ o ∨ o + 64 ≤ d) → word t.mem base d = word t4.mem base d)
+    (∀ d, d + 8 ≤ 8128 → (d + 8 ≤ o ∨ o + 64 ≤ d) → word t.mem base d = word t4.mem base d)
   obtain hP : ∀ t u, P t → Keeps (colWrites Sqr.R [Sqr.L, Sqr.H]) t u →
       Outside base o 64 t.mem u.mem → P u := by
     intro t u ⟨pa, pm⟩ k o
     exact ⟨fun h hh i hi => (k.1 _ (AZ_colWrites h hh i hi)).trans (pa h hh i hi),
-      fun d hd hd' => (o.word hd' hd).trans (pm d hd hd')⟩
+      fun d hd hd' => (o.word hd' (Nat.le_trans hd (by decide))).trans (pm d hd hd')⟩
   obtain hsem : ∀ d < 4, ∀ t, P t → ∀ e,
       sem (srcVal t base 0) e (Sqr.column d) Sqr.L = reduced (rows f f 8) d ∧
       sem (srcVal t base 0) e (Sqr.column d) Sqr.H = reduced (rows f f 8) (d + 4) := by
@@ -1028,7 +1028,7 @@ theorem sqrAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) {ra ro : Reg} 
       ((k5.mono ?_).trans (k6.mono ?_)))))
     all_goals intro r hr; revert r; decide
 
-theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base x12v) {o a : Nat}
+theorem sqr_ok {s : State} {base : Addr} (hs : Scr s base x12v short) {o a : Nat}
     (ho : o + 64 ≤ ACC) (ho8 : o % 8 = 0) (ha : a + 64 ≤ ACC) (ha8 : a % 8 = 0)
     (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
     WP isa (.block (sqr o a)) s fun t =>

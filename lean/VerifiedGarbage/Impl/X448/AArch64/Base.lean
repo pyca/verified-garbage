@@ -19,8 +19,11 @@ the static `combSym` (`combWords`, 1024 bytes a table). Step `j` selects from
 table `j` the entries of `d_{2j+1}` and `d_{2j}`, sharing each candidate's
 load between the two, negates them for negative digits
 (`(x, y) ↦ (-x, y)`), and adds them to two projective accumulators, which start
-at `[G] B`: `A` (slots 0–2) for the odd digits and `B` (slots 3–5) for the even
-ones. At the end, `[k] B = 16 A + B`: four doublings and one addition, with
+at `[G] B`: `A` for the odd digits and `B` for the even ones, by calls of one function
+(`affFn`), which adds the entry in slots 6–7 to the point in slots 3–5. A slot is 128 bytes, but
+its eight limbs take only 64: `A` and its entry are at the working space (`x3`), and `B` and its
+entry in the same slots' other halves, the slots of the working space 64 bytes further, where `x3`
+points for the second call. At the end, `[k] B = 16 A + B`: four doublings and one addition, with
 the complete addition law (RFC 8032 §5.2.4).
 
 The field operations are those of the ladder (`Impl/Curve448/AArch64/Fast.lean`,
@@ -57,18 +60,14 @@ open VG.Impl.X448.AArch64.Fast (codeOf save restore)
 
 /-! ## Layout -/
 
-/-- The accumulators: `A` (odd digits) in slots 0–2, `B` (even) in slots 3–5. -/
+/-- The sum `[k] B`. -/
 def AX : Nat := slot 0
 def AY : Nat := slot 1
-def AZ : Nat := slot 2
-def BX : Nat := slot 3
-def BY : Nat := slot 4
-def BZ : Nat := slot 5
-/-- The selected entries, affine: the odd digit's in slots 6–7, the even's in 8–9. -/
+/-- The selected entries, affine: the odd digit's in slots 6–7, the even's in their other halves. -/
 def OX : Nat := slot 6
 def OY : Nat := slot 7
-def EX : Nat := slot 8
-def EY : Nat := slot 9
+def EX : Nat := slot 6 + 64
+def EY : Nat := slot 7 + 64
 /-- The additions' temporaries (slots 10–18), and zero (slot 19): with slots 20–21, every
 slot is one of the ladder's 22 (`Proof/X448/AArch64/Weak/Env.lean`). -/
 def t (i : Nat) : Nat := slot (10 + i)
@@ -102,6 +101,12 @@ def addAffine (x1 y1 z1 x2 y2 : Nat) : List Instr :=
     (Curve448.AArch64.Neon.mul2 (t 1) z1 (t 4) (t 2) z1 (t 0)) ++
   Fast.weave (codeOf [.copy z1 (t 8)])
     (Curve448.AArch64.Neon.mul2 x1 (t 1) (t 3) y1 (t 2) (t 7))
+
+/-- `vg_ed448_r56_add_affine`: the affine point in slots 6–7 added to the point in slots 3–5, with
+`ws` in `x3` and the mask in `x12`. It keeps nothing but what the field code keeps. -/
+def affFn : Prog isa := .block (addAffine (slot 3) (slot 4) (slot 5) (slot 6) (slot 7))
+
+def affCall : Prog isa := .call "vg_ed448_r56_add_affine" affFn
 
 /-! ## Constants -/
 
@@ -198,14 +203,14 @@ def negate (ox o w : Nat) : List Instr :=
 
 /-! ## The function -/
 
-/-- Step `x19 = j` of a comb of `x30` tables: both digits' entries of table `j`, negated for
-negative digits, added to their accumulators. `x9` is nonzero while another step follows. -/
+/-- One step of a comb, for `j = x19 - 1`, which it leaves in `x19`: both digits' entries of table
+`j`, negated for negative digits, added to their accumulators. -/
 def stepR : Prog isa :=
-  .seq (.block digits) <|
+  .seq (.block (.subImm .x .x19 .x19 1 :: digits)) <|
   .seq (.block select) <|
-  .block (negate OX (BITS + 4) (t 0) ++ addAffine AX AY AZ OX OY ++
-    negate EX BITS (t 0) ++ addAffine BX BY BZ EX EY ++
-    [.addImm .x .x19 .x19 1, .sub .x .x9 .x19 .x30])
+  .seq (.block (negate OX (BITS + 4) (t 0))) <| .seq affCall <|
+  .seq (.block (.addImm .x .x3 .x3 64 :: negate OX (BITS - 64) (t 0))) <| .seq affCall <|
+  .block [.subImm .x .x3 .x3 64]
 
 /-- Save the registers, keep the output pointer in `x20`, set `x12` to `2²⁸ - 1` and every slot to
 zero (44 passes of `zeroPass`, from `x5`, counted by `x6`). -/
@@ -214,10 +219,14 @@ def entry : Prog isa :=
     st .x19 0, st .x20 8, .addImm .x .x20 .x0 0] ++ save ++ Fast.vsave ++
     [.movz .x .x5 0 0, .addImm .x .x4 .x3 (slot 0)])) (.loop (.block (zeroPass .x5 .x6)) (.nonzero .x .x6))
 
-/-- Both accumulators at the affine point `g`, and the counter at 0. -/
+/-- The accumulators' `X` and `Y` at the affine point `g`, in `A`. -/
 def accs (g : Spec.X448.Fe × Spec.X448.Fe) : List Instr :=
-  constSlot AX g.1 ++ constSlot AY g.2 ++ constSlot AZ 1 ++
-    constSlot BX g.1 ++ constSlot BY g.2 ++ constSlot BZ 1 ++ [.movz .x .x19 0 0]
+  constSlot (slot 3) g.1 ++ constSlot (slot 4) g.2
+
+/-- `A`'s `Z` is 1, and `B` is `A`. -/
+def accsB : List Instr :=
+  constSlot (slot 5) 1 ++ Curve448.AArch64.copy (slot 3 + 64) (slot 3) ++
+    Curve448.AArch64.copy (slot 4 + 64) (slot 4) ++ Curve448.AArch64.copy (slot 5 + 64) (slot 5)
 
 /-- `entry` and the clamped scalar's bits. -/
 def setup : Prog isa :=

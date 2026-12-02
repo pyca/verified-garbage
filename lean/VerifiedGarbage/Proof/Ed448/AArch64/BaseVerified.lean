@@ -462,8 +462,7 @@ section
 
 Untrusted: everything here is checked by Lean. X448's comb's `entry` (the
 registers saved, every slot zeroed), the bits of all 57 bytes of the scalar
-(`bits_ok`), and both accumulators at `[G] B` for `G = 8 Σ_{j < 57} 256^j`
-(`baseG57`): `StepInv` of the comb of 57 tables, for step 0.
+(`bits_ok`): what the comb of 57 tables needs (`CombPre`).
 -/
 
 section
@@ -532,7 +531,17 @@ theorem setup_ok {s : State} {base kp : Addr} (hb : s.gpr .x2 = base) (hw : (⟨
     have := i.isLt
     rw [wt (by simp only [slot, BITS]; omega) (by simp only [slot]; omega)]
     exact zs i w hw
-  refine ⟨⟨hsb, fun i w hw => ?_, fun w hw => ?_, fun q hq => bitsb q hq, htt⟩,
+  obtain zh : ∀ i : Index, ∀ w < 8, VG.Proof.X448.AArch64.limbs t.mem (off base 64) (slot i.val) w = 0 :=
+    fun i w hw => by
+      have := i.isLt
+      rw [VG.Proof.X448.AArch64.Base.limbs_off]
+      show (word t.mem base (64 + slot i.val + 8 * w)).toNat = 0
+      rw [wt (by simp only [slot, BITS]; omega) (by simp only [slot]; omega)]
+      have hz := za (16 * i.val + 8 + w) (by omega)
+      rw [show 64 + slot i.val + 8 * w = slot 0 + 8 * (16 * i.val + 8 + w) by simp only [slot]; omega]
+      exact hz
+  refine ⟨⟨hsb, fun i w hw => ?_, fun w hw => ?_, fun i w hw => by rw [zh i w hw]; decide, zh 19,
+    fun q hq => bitsb q hq, htt⟩,
     ⟨by rw [wt (by decide) (by decide)]; exact sa.1,
       by rw [wt (by decide) (by decide)]; exact sa.2⟩,
     by rw [kb.1 _ (by decide)]; exact oa,

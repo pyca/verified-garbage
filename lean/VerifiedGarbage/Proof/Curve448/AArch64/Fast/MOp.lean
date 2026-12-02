@@ -29,8 +29,8 @@ open VG VG.AArch64 VG.Proof.Ed25519.Word64
 open VG.Proof.X448.Wide (pair)
 open VG.Proof.Ed25519.AArch64 (mulHi mul_lo_hi)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 abbrev M : Nat := 2 ^ 128
 
@@ -98,11 +98,11 @@ open VG VG.AArch64 VG.Proof.Ed25519.Word64
 open VG.Impl.Curve448.AArch64.Fast
 open VG.Impl.X448.AArch64 (ld)
 open VG.Proof.X448.Wide (pair)
-open VG.Proof.X448.AArch64 (Keeps Scr word off load_sc addr_word read8_eq write8_eq)
+open VG.Proof.X448.AArch64 (Keeps Scr word off load_scS addr_word read8_eq write8_eq)
 open VG.Proof.Ed25519.AArch64 (mulHi read_x)
 
--- What `x12` holds.
-variable {x12v : BitVec 64}
+-- What `x12` holds, and whether the working space is a short one.
+variable {x12v : BitVec 64} {short : Bool}
 
 /-- The value of an accumulator. -/
 def accVal (s : State) (a : Acc) : Nat := pair (s.gpr a.lo) (s.gpr a.hi)
@@ -147,7 +147,7 @@ abbrev Good (R : Regs) (accs : List Acc) : Prop :=
 
 def srcOk (W : List Reg) : Src → Bool
   | .reg r => !W.contains r
-  | .mem d => d % 8 == 0 && d + 8 ≤ 8192
+  | .mem d => d % 8 == 0 && d + 8 ≤ 8128
   | .arg k => k < 8
 
 def opOk (W : List Reg) (accs : List Acc) : MOp → Bool
@@ -157,11 +157,11 @@ def opOk (W : List Reg) (accs : List Acc) : MOp → Bool
 
 /-! ## The instructions -/
 
-theorem ld_ok {s : State} {base : Addr} (hs : Scr s base x12v) (r : Reg) {d : Nat}
-    (h8 : d % 8 = 0) (hd : d + 8 ≤ 8192) :
+theorem ld_ok {s : State} {base : Addr} (hs : Scr s base x12v short) (r : Reg) {d : Nat}
+    (h8 : d % 8 = 0) (hd : d + 8 ≤ 8128) :
     WP isa (.block [ld r d]) s fun t =>
       t.gpr r = word s.mem base d ∧ t.mem = s.mem ∧ Keeps [r] s t := by
-  have l := hs.read (d := d) (n := 8) hd
+  have l := hs.readS (d := d) (n := 8) hd
   have ae : d % 8 = 0 ∧ d < 32768 := ⟨h8, by omega_using [hd]⟩
   refine WP.of_runBlock ⟨_, by
     simp only [ld, runBlock_cons, runStep_some, runBlock_nil, exec, addr, Size.bytes,
@@ -181,7 +181,7 @@ structure PtrOk (s : State) (base : Addr) (r : Reg) (d o : Nat) : Prop where
   ptr : Ptr s base r d o
   al : d % 8 = 0
   lt : d + 64 ≤ 32768
-  fit : o + 64 ≤ 8192
+  fit : o + 64 ≤ 8128
 
 theorem PtrOk.keep {s t : State} {base : Addr} {r : Reg} {d o : Nat} (h : PtrOk s base r d o)
     (ht : t.gpr r = s.gpr r) : PtrOk t base r d o :=
@@ -192,17 +192,17 @@ theorem PtrOk.of_keeps {s t : State} {base : Addr} {r : Reg} {d o : Nat} (h : Pt
   h.keep (hk.1 r hr)
 
 /-- The working space's own pointer, `x3`, addresses an aligned operand at its offset. -/
-theorem PtrOk.x3 {s : State} {base : Addr} (hs : Scr s base x12v) {o : Nat} (h8 : o % 8 = 0)
-    (ho : o + 64 ≤ 8192) : PtrOk s base .x3 o o :=
+theorem PtrOk.x3 {s : State} {base : Addr} (hs : Scr s base x12v short) {o : Nat} (h8 : o % 8 = 0)
+    (ho : o + 64 ≤ 8128) : PtrOk s base .x3 o o :=
   ⟨fun e => by rw [hs.x3], h8, by omega_using [ho], ho⟩
 
 /-- A load from `rb` plus `D`, the address of byte `x` of the working space. -/
-theorem ldAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) (r rb : Reg) {D x : Nat}
+theorem ldAt_ok {s : State} {base : Addr} (hs : Scr s base x12v short) (r rb : Reg) {D x : Nat}
     (hD : s.gpr rb + BitVec.ofNat 64 D = off base x) (h8 : D % 8 = 0) (hlt : D < 32768)
-    (hx : x + 8 ≤ 8192) :
+    (hx : x + 8 ≤ 8128) :
     WP isa (.block [.ldr .x r rb D]) s fun t =>
       t.gpr r = word s.mem base x ∧ t.mem = s.mem ∧ Keeps [r] s t := by
-  have l := hs.read (d := x) (n := 8) hx
+  have l := hs.readS (d := x) (n := 8) hx
   have ae : D % 8 = 0 ∧ D < 32768 := ⟨h8, hlt⟩
   refine WP.of_runBlock ⟨_, by
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, addr, Size.bytes,
@@ -213,12 +213,12 @@ theorem ldAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) (r rb : Reg) {D
   · exact RegUpd.gpr_write_of_ne _ _ _ (fun e => hq (by simp [e]))
 
 /-- A store to `rb` plus `D`, the address of byte `x` of the working space. -/
-theorem stAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) (r rb : Reg) {D x : Nat}
+theorem stAt_ok {s : State} {base : Addr} (hs : Scr s base x12v short) (r rb : Reg) {D x : Nat}
     (hD : s.gpr rb + BitVec.ofNat 64 D = off base x) (h8 : D % 8 = 0) (hlt : D < 32768)
-    (hx : x + 8 ≤ 8192) :
+    (hx : x + 8 ≤ 8128) :
     WP isa (.block [.str .x r rb D]) s fun t =>
       t.mem = s.mem.writeW (off base x) (s.gpr r) ∧ Keeps [] s t := by
-  have w := hs.write (d := x) (n := 8) hx
+  have w := hs.writeS (d := x) (n := 8) hx
   have oe : D % 8 = 0 ∧ D < 32768 := ⟨h8, hlt⟩
   refine WP.of_runBlock ⟨_, by
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, addr, Size.bytes, read_x,
@@ -226,7 +226,7 @@ theorem stAt_ok {s : State} {base : Addr} (hs : Scr s base x12v) (r rb : Reg) {D
   exact ⟨by simp only [BitVec.setWidth_eq, write8_eq], fun _ _ => rfl, rfl, rfl⟩
 
 /-- A load of word `k` of an operand through its pointer. -/
-theorem ldPtr_ok {s : State} {base : Addr} (hs : Scr s base x12v) (r : Reg) {rb : Reg} {d o : Nat}
+theorem ldPtr_ok {s : State} {base : Addr} (hs : Scr s base x12v short) (r : Reg) {rb : Reg} {d o : Nat}
     (hp : PtrOk s base rb d o) {k : Nat} (hk : k < 8) :
     WP isa (.block [.ldr .x r rb (d + 8 * k)]) s fun t =>
       t.gpr r = word s.mem base (o + 8 * k) ∧ t.mem = s.mem ∧ Keeps [r] s t :=
@@ -317,8 +317,8 @@ theorem Good.acc (hG : Good R accs) {a : Acc} (h : a ∈ accs) :
 theorem Good.disj (hG : Good R accs) {a c : Acc} (ha : a ∈ accs) (hc : c ∈ accs) (h : a ≠ c) :
     a.lo ∉ [c.lo, c.hi] ∧ a.hi ∉ [c.lo, c.hi] := hG.2.2.2.2.1 a ha c hc h
 
-theorem Good.scr (hG : Good R accs) {s t : State} {base : Addr} (hs : Scr s base x12v) {rs : List Reg}
-    (h : Keeps rs s t) (hrs : ∀ r ∈ rs, r ∈ writes R accs) : Scr t base x12v :=
+theorem Good.scr (hG : Good R accs) {s t : State} {base : Addr} (hs : Scr s base x12v short) {rs : List Reg}
+    (h : Keeps rs s t) (hrs : ∀ r ∈ rs, r ∈ writes R accs) : Scr t base x12v short :=
   hs.of_keeps h ⟨fun e => hG.2.2.2.2.2.1 (hrs _ e), fun e => hG.2.2.2.2.2.2 (hrs _ e)⟩
 
 end
@@ -351,7 +351,7 @@ theorem upd_ne (e : Env) {a c : Acc} (v : Int) (h : c ≠ a) : upd e a v c = e c
 section
 variable {R : Regs} {accs : List Acc} {base : Addr} {rb : Reg} {db b : Nat}
 
-theorem load_ok {s : State} (hs : Scr s base x12v) (hp : PtrOk s base rb db b) (r : Reg)
+theorem load_ok {s : State} (hs : Scr s base x12v short) (hp : PtrOk s base rb db b) (r : Reg)
     {x : Src} (hx : srcOk (writes R accs) x = true) :
     WP isa (.block (x.load rb db r)) s fun t =>
       (t.gpr (x.reg? r)).toNat = srcVal s base b x ∧ t.mem = s.mem ∧ Keeps [r] s t := by
@@ -367,7 +367,7 @@ theorem load_ok {s : State} (hs : Scr s base x12v) (hp : PtrOk s base rb db b) (
       fun t ⟨h1, h2, h3⟩ => ⟨by simp only [Src.reg?, h1, srcVal], h2, h3⟩
 
 theorem loads_ok (hG : Good R accs) (hrb : rb ∉ writes R accs) {s : State}
-    (hs : Scr s base x12v) (hp : PtrOk s base rb db b) {x y : Src} (hx : srcOk (writes R accs) x = true)
+    (hs : Scr s base x12v short) (hp : PtrOk s base rb db b) {x y : Src} (hx : srcOk (writes R accs) x = true)
     (hy : srcOk (writes R accs) y = true) :
     WP isa (.block (x.load rb db R.p0 ++ y.load rb db R.p1)) s fun t =>
       (t.gpr (x.reg? R.p0)).toNat = srcVal s base b x ∧
@@ -375,7 +375,7 @@ theorem loads_ok (hG : Good R accs) (hrb : rb ∉ writes R accs) {s : State}
       Keeps [R.p0, R.p1] s t := by
   rw [WP.block_append_iff]
   refine WP.mono (load_ok hs hp R.p0 hx) fun t ⟨tx, tm, tk⟩ => ?_
-  have ts : Scr t base x12v := hG.scr hs tk (by
+  have ts : Scr t base x12v short := hG.scr hs tk (by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; exact hr ▸ p0_mem)
   have tp : PtrOk t base rb db b := hp.of_keeps tk (fun e => hrb (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at e; exact e ▸ p0_mem))
@@ -443,7 +443,7 @@ theorem other_acc (hG : Good R accs) {a c : Acc} (ha : a ∈ accs) (hc : c ∈ a
   exact ⟨fun e => (hrs _ e).elim hlo d1, fun e => (hrs _ e).elim hhi d2⟩
 
 theorem mop_ok (hG : Good R accs) (hrb : rb ∉ writes R accs) {s : State}
-    (hs : Scr s base x12v) (hp : PtrOk s base rb db b) (op : MOp) (hop : opOk (writes R accs) accs op = true)
+    (hs : Scr s base x12v short) (hp : PtrOk s base rb db b) (op : MOp) (hop : opOk (writes R accs) accs op = true)
     {v : Src → Nat} (hv : ∀ x, srcOk (writes R accs) x = true → srcVal s base b x = v x)
     {e : Env} (he : AccsEq accs s e) :
     WP isa (.block (op.code R rb db)) s fun t =>
@@ -495,7 +495,7 @@ theorem mop_ok (hG : Good R accs) (hrb : rb ∉ writes R accs) {s : State}
     simp only [MOp.code, List.append_assoc]
     rw [← List.append_assoc, WP.block_append_iff]
     refine WP.mono (loads_ok hG hrb hs hp hx hy) fun t ⟨tx, ty, tm, tk⟩ => ?_
-    have ts' : Scr t base x12v := hG.scr hs tk (by simp [p0_mem, p1_mem])
+    have ts' : Scr t base x12v short := hG.scr hs tk (by simp [p0_mem, p1_mem])
     have nx : R.t ≠ x.reg? R.p0 := by
       rcases reg?_cases (r := R.p0) hx with h | h
       · rw [h]; exact hG.1
@@ -555,7 +555,7 @@ theorem mop_ok (hG : Good R accs) (hrb : rb ∉ writes R accs) {s : State}
       · exact hi_mem hd
 
 theorem mops_ok (hG : Good R accs) (hrb : rb ∉ writes R accs) (ops : List MOp)
-    (hops : ops.all (opOk (writes R accs) accs) = true) {s : State} (hs : Scr s base x12v)
+    (hops : ops.all (opOk (writes R accs) accs) = true) {s : State} (hs : Scr s base x12v short)
     (hp : PtrOk s base rb db b)
     {v : Src → Nat} (hv : ∀ x, srcOk (writes R accs) x = true → srcVal s base b x = v x)
     {e : Env} (he : AccsEq accs s e) :

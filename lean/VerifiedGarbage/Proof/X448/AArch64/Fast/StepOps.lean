@@ -20,6 +20,9 @@ open VG.Proof.X448.AArch64.Weak (Index Env opMul)
 open VG.Proof.Curve448.AArch64.Fast (Mb Ib)
 open VG.Impl.X448.AArch64.Fast (ops)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
 /-- The slots after the step's operations (slots as in `Impl/X448/AArch64/Common.lean`), in the
@@ -40,7 +43,7 @@ theorem Same.append {base : Addr} {l₁ l₂ : List Index} {m₁ m₂ m₃ : Mem
     (h' : Same base l₂ m₂ m₃) : Same base (l₁ ++ l₂) m₁ m₃ := fun i hi j hj => by
   rw [h' i (fun e => hi (List.mem_append_right _ e)) j hj, h i (fun e => hi (List.mem_append_left _ e)) j hj]
 
-theorem mulOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a b : Index)
+theorem mulOp {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (o a b : Index)
     (hob : a = b ∨ o ≠ b)
     {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
     (h : ∀ t, FKeep base s t → BEnv t.mem base → Bnd Mb t.mem base (slot o.val) →
@@ -50,7 +53,7 @@ theorem mulOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
   refine WP.seq (WP.mono (fmulE hs hb o a b hob) fun t ⟨tk, tb, tm, ts, te⟩ => h t tk tb tm ts ?_)
   rw [te]; rfl
 
-theorem addSubOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o₁ o₂ a b : Index}
+theorem addSubOp {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) {o₁ o₂ a b : Index}
     (ha : Bnd Mb s.mem base (slot a.val)) (hb' : Bnd Mb s.mem base (slot b.val)) (h12 : o₁ ≠ o₂)
     (h1a : o₁ ≠ a) (h1b : o₁ ≠ b) (h2a : o₂ ≠ a) (h2b : o₂ ≠ b)
     {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
@@ -60,7 +63,7 @@ theorem addSubOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem ba
     WP isa (ops (.addSub (slot o₁.val) (slot o₂.val) (slot a.val) (slot b.val) :: rest)) s Q :=
   WP.seq (WP.mono (addSubE hs hb ha hb' h12 h1a h1b h2a h2b) fun t ⟨tk, tb, ts, te⟩ => h t tk tb ts te)
 
-theorem subOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o a b : Index}
+theorem subOp {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) {o a b : Index}
     (ha : Bnd Mb s.mem base (slot a.val)) (hb' : Bnd Mb s.mem base (slot b.val)) (hoa : o ≠ a) (hob : o ≠ b)
     {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
     (h : ∀ t, FKeep base s t → BEnv t.mem base → Same base [o] s.mem t.mem →
@@ -69,7 +72,7 @@ theorem subOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     WP isa (ops (.sub (slot o.val) (slot a.val) (slot b.val) :: rest)) s Q :=
   WP.seq (WP.mono (subE hs hb ha hb' hoa hob) fun t ⟨tk, tb, ts, te⟩ => h t tk tb ts te)
 
-theorem smallOp {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o a e : Index}
+theorem smallOp {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) {o a e : Index}
     (ha : Bnd Mb s.mem base (slot a.val)) {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
     (h : ∀ t, FKeep base s t → BEnv t.mem base → Same base [o] s.mem t.mem →
       EV t.mem base = Fun.update (EV s.mem base) o (EV s.mem base a + Spec.X448.a24 * EV s.mem base e) →

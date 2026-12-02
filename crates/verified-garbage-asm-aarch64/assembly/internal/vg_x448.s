@@ -350,7 +350,7 @@ vg_x448:
 	uzp1 v2.4s, v0.4s, v1.4s
 	add x11, x2, x7
 	add x13, x4, x8
-	str q2, [x3, #4096]
+	str q2, [x3, #4032]
 	add x14, x5, x9
 	add x15, x0, x0
 	and v0.16b, v3.16b, v30.16b
@@ -361,7 +361,7 @@ vg_x448:
 	uzp1 v3.4s, v0.4s, v1.4s
 	add x15, x10, x10
 	str x15, [x3, #3696]
-	str q3, [x3, #4112]
+	str q3, [x3, #4048]
 	add x15, x2, x2
 	str x15, [x3, #3656]
 	ldr q0, [x3, #1104]
@@ -383,7 +383,7 @@ vg_x448:
 	uzp1 v2.4s, v0.4s, v1.4s
 	mul x21, x6, x6
 	umulh x22, x6, x6
-	str q2, [x3, #4128]
+	str q2, [x3, #4064]
 	ldr x17, [x3, #3680]
 	mul x27, x17, x9
 	and v0.16b, v3.16b, v30.16b
@@ -394,7 +394,7 @@ vg_x448:
 	uzp1 v3.4s, v0.4s, v1.4s
 	adds x27, x27, x15
 	adc x28, x28, x16
-	str q3, [x3, #4144]
+	str q3, [x3, #4080]
 	mul x15, x10, x10
 	umulh x16, x10, x10
 	ldr q0, [x3, #1120]
@@ -416,7 +416,7 @@ vg_x448:
 	uzp1 v2.4s, v0.4s, v1.4s
 	umulh x16, x13, x13
 	adds x21, x21, x15
-	str q2, [x3, #4160]
+	str q2, [x3, #4096]
 	adc x22, x22, x16
 	adds x27, x27, x15
 	and v0.16b, v3.16b, v30.16b
@@ -427,7 +427,7 @@ vg_x448:
 	uzp1 v3.4s, v0.4s, v1.4s
 	adds x21, x21, x15
 	adc x22, x22, x16
-	str q3, [x3, #4176]
+	str q3, [x3, #4112]
 	subs x27, x27, x15
 	sbc x28, x28, x16
 	ldr q0, [x3, #1136]
@@ -449,7 +449,7 @@ vg_x448:
 	uzp1 v2.4s, v0.4s, v1.4s
 	str x15, [x3, #1216]
 	extr x23, x22, x21, #56
-	str q2, [x3, #4192]
+	str q2, [x3, #4128]
 	and x15, x27, x25
 	str x15, [x3, #1248]
 	and v0.16b, v3.16b, v30.16b
@@ -460,7 +460,7 @@ vg_x448:
 	uzp1 v3.4s, v0.4s, v1.4s
 	umulh x22, x17, x7
 	ldr x17, [x3, #3688]
-	str q3, [x3, #4208]
+	str q3, [x3, #4144]
 	mul x27, x17, x9
 	umulh x28, x17, x9
 	ldr q4, [x3, #704]
@@ -482,7 +482,7 @@ vg_x448:
 	uzp1 v6.4s, v4.4s, v5.4s
 	adds x27, x27, x15
 	adc x28, x28, x16
-	str q6, [x3, #4224]
+	str q6, [x3, #4160]
 	ldr x17, [x3, #3648]
 	mul x15, x17, x2
 	and v4.16b, v7.16b, v30.16b
@@ -493,7 +493,7 @@ vg_x448:
 	uzp1 v7.4s, v4.4s, v5.4s
 	subs x27, x27, x15
 	sbc x28, x28, x16
-	str q7, [x3, #4240]
+	str q7, [x3, #4176]
 	ldr x17, [x3, #3664]
 	mul x15, x17, x5
 	ldr q4, [x3, #720]
@@ -515,7 +515,7 @@ vg_x448:
 	uzp1 v6.4s, v4.4s, v5.4s
 	and x15, x27, x25
 	str x15, [x3, #1256]
-	str q6, [x3, #4256]
+	str q6, [x3, #4192]
 	extr x24, x28, x27, #56
 	and v4.16b, v7.16b, v30.16b
 	ldr x17, [x3, #3672]
@@ -526,7 +526,7 @@ vg_x448:
 	uzp1 v7.4s, v4.4s, v5.4s
 	umulh x16, x7, x7
 	adds x21, x21, x15
-	str q7, [x3, #4272]
+	str q7, [x3, #4208]
 	adc x22, x22, x16
 	ldr q4, [x3, #736]
 	mul x27, x9, x9
@@ -548,7 +548,7 @@ vg_x448:
 	uzp1 v6.4s, v4.4s, v5.4s
 	mul x15, x14, x14
 	umulh x16, x14, x14
-	str q6, [x3, #4288]
+	str q6, [x3, #4224]
 	adds x21, x21, x15
 	and v4.16b, v7.16b, v30.16b
 	adc x22, x22, x16
@@ -559,7 +559,7 @@ vg_x448:
 	uzp1 v7.4s, v4.4s, v5.4s
 	mul x15, x17, x4
 	umulh x16, x17, x4
-	str q7, [x3, #4304]
+	str q7, [x3, #4240]
 	adds x21, x21, x15
 	ldr q4, [x3, #752]
 	adc x22, x22, x16
@@ -581,7 +581,7 @@ vg_x448:
 	uzp1 v6.4s, v4.4s, v5.4s
 	subs x21, x21, x15
 	sbc x22, x22, x16
-	str q6, [x3, #4320]
+	str q6, [x3, #4256]
 	adds x21, x21, x23
 	and v4.16b, v7.16b, v30.16b
 	adc x22, x22, x26
@@ -592,105 +592,105 @@ vg_x448:
 	uzp1 v7.4s, v4.4s, v5.4s
 	adds x27, x27, x24
 	adc x28, x28, x26
-	str q7, [x3, #4336]
+	str q7, [x3, #4272]
 	and x15, x27, x25
-	ldr q0, [x3, #4096]
+	ldr q0, [x3, #4032]
 	str x15, [x3, #1264]
 	extr x24, x28, x27, #56
-	ldr q1, [x3, #4160]
+	ldr q1, [x3, #4096]
 	ldr x17, [x3, #3672]
 	mul x21, x17, x9
 	add v0.4s, v0.4s, v1.4s
 	umulh x22, x17, x9
-	str q0, [x3, #4352]
+	str q0, [x3, #4288]
 	ldr x17, [x3, #3680]
 	mul x15, x17, x8
-	ldr q2, [x3, #4224]
+	ldr q2, [x3, #4160]
 	umulh x16, x17, x8
 	adds x21, x21, x15
-	ldr q3, [x3, #4288]
+	ldr q3, [x3, #4224]
 	adc x22, x22, x16
 	ldr x17, [x3, #3696]
 	add v2.4s, v2.4s, v3.4s
 	mul x27, x17, x14
-	str q2, [x3, #4416]
+	str q2, [x3, #4352]
 	umulh x28, x17, x14
 	ldr x17, [x3, #3704]
-	ldr q0, [x3, #4112]
+	ldr q0, [x3, #4048]
 	mul x15, x17, x13
 	umulh x16, x17, x13
-	ldr q1, [x3, #4176]
+	ldr q1, [x3, #4112]
 	adds x27, x27, x15
 	adc x28, x28, x16
 	add v0.4s, v0.4s, v1.4s
 	ldr x17, [x3, #3648]
-	str q0, [x3, #4368]
+	str q0, [x3, #4304]
 	mul x15, x17, x5
 	umulh x16, x17, x5
-	ldr q2, [x3, #4240]
+	ldr q2, [x3, #4176]
 	adds x21, x21, x15
 	adc x22, x22, x16
-	ldr q3, [x3, #4304]
+	ldr q3, [x3, #4240]
 	subs x27, x27, x15
 	sbc x28, x28, x16
 	add v2.4s, v2.4s, v3.4s
 	ldr x17, [x3, #3656]
-	str q2, [x3, #4432]
+	str q2, [x3, #4368]
 	mul x15, x17, x4
 	umulh x16, x17, x4
-	ldr q0, [x3, #4128]
+	ldr q0, [x3, #4064]
 	adds x21, x21, x15
 	adc x22, x22, x16
-	ldr q1, [x3, #4192]
+	ldr q1, [x3, #4128]
 	subs x27, x27, x15
 	sbc x28, x28, x16
 	add v0.4s, v0.4s, v1.4s
 	adds x21, x21, x23
-	str q0, [x3, #4384]
+	str q0, [x3, #4320]
 	adc x22, x22, x26
 	and x15, x21, x25
-	ldr q2, [x3, #4256]
+	ldr q2, [x3, #4192]
 	str x15, [x3, #1240]
 	extr x23, x22, x21, #56
-	ldr q3, [x3, #4320]
+	ldr q3, [x3, #4256]
 	adds x27, x27, x24
 	adc x28, x28, x26
 	add v2.4s, v2.4s, v3.4s
 	and x15, x27, x25
-	str q2, [x3, #4448]
+	str q2, [x3, #4384]
 	str x15, [x3, #1272]
 	extr x24, x28, x27, #56
-	ldr q0, [x3, #4144]
+	ldr q0, [x3, #4080]
 	ldr x4, [x3, #1216]
 	ldr x5, [x3, #1224]
-	ldr q1, [x3, #4208]
+	ldr q1, [x3, #4144]
 	ldr x6, [x3, #1248]
 	ldr x7, [x3, #1256]
 	add v0.4s, v0.4s, v1.4s
 	add x4, x4, x24
-	str q0, [x3, #4400]
+	str q0, [x3, #4336]
 	add x6, x6, x24
 	add x6, x6, x23
-	ldr q2, [x3, #4272]
+	ldr q2, [x3, #4208]
 	lsr x8, x4, #56
 	and x4, x4, x25
-	ldr q3, [x3, #4336]
+	ldr q3, [x3, #4272]
 	add x5, x5, x8
 	lsr x8, x6, #56
 	add v2.4s, v2.4s, v3.4s
 	and x6, x6, x25
-	str q2, [x3, #4464]
+	str q2, [x3, #4400]
 	add x7, x7, x8
 	str x4, [x3, #1216]
-	ldr q0, [x3, #4224]
+	ldr q0, [x3, #4160]
 	str x5, [x3, #1224]
 	str x6, [x3, #1248]
-	ldr q1, [x3, #4240]
+	ldr q1, [x3, #4176]
 	str x7, [x3, #1256]
 	ldr x0, [x3, #832]
-	ldr q2, [x3, #4256]
+	ldr q2, [x3, #4192]
 	ldr x2, [x3, #840]
-	ldr q3, [x3, #4272]
+	ldr q3, [x3, #4208]
 	ldr x4, [x3, #848]
 	ldr x5, [x3, #856]
 	ext v4.16b, v31.16b, v0.16b, #8
@@ -707,29 +707,29 @@ vg_x448:
 	ext v8.16b, v3.16b, v31.16b, #8
 	movk x25, #255, lsl #48
 	movz x26, #0, lsl #0
-	str q4, [x3, #4480]
+	str q4, [x3, #4416]
 	add x10, x0, x6
-	str q5, [x3, #4496]
+	str q5, [x3, #4432]
 	add x11, x2, x7
 	add x13, x4, x8
-	str q6, [x3, #4512]
+	str q6, [x3, #4448]
 	add x14, x5, x9
 	add x15, x0, x0
-	str q7, [x3, #4528]
+	str q7, [x3, #4464]
 	str x15, [x3, #3648]
 	add x15, x6, x6
-	str q8, [x3, #4544]
+	str q8, [x3, #4480]
 	str x15, [x3, #3672]
-	ldr q0, [x3, #4288]
+	ldr q0, [x3, #4224]
 	add x15, x10, x10
 	str x15, [x3, #3696]
-	ldr q1, [x3, #4304]
+	ldr q1, [x3, #4240]
 	add x15, x2, x2
 	str x15, [x3, #3656]
-	ldr q2, [x3, #4320]
+	ldr q2, [x3, #4256]
 	add x15, x7, x7
 	str x15, [x3, #3680]
-	ldr q3, [x3, #4336]
+	ldr q3, [x3, #4272]
 	add x15, x11, x11
 	ext v4.16b, v31.16b, v0.16b, #8
 	str x15, [x3, #3704]
@@ -745,29 +745,29 @@ vg_x448:
 	ext v8.16b, v3.16b, v31.16b, #8
 	mul x21, x6, x6
 	umulh x22, x6, x6
-	str q4, [x3, #4560]
+	str q4, [x3, #4496]
 	ldr x17, [x3, #3680]
 	mul x27, x17, x9
-	str q5, [x3, #4576]
+	str q5, [x3, #4512]
 	umulh x28, x17, x9
 	mul x15, x8, x8
-	str q6, [x3, #4592]
+	str q6, [x3, #4528]
 	umulh x16, x8, x8
-	str q7, [x3, #4608]
+	str q7, [x3, #4544]
 	adds x27, x27, x15
 	adc x28, x28, x16
-	str q8, [x3, #4624]
+	str q8, [x3, #4560]
 	mul x15, x10, x10
 	umulh x16, x10, x10
-	ldr q0, [x3, #4416]
+	ldr q0, [x3, #4352]
 	adds x27, x27, x15
 	adc x28, x28, x16
-	ldr q1, [x3, #4432]
+	ldr q1, [x3, #4368]
 	ldr x17, [x3, #3704]
-	ldr q2, [x3, #4448]
+	ldr q2, [x3, #4384]
 	mul x15, x17, x14
 	umulh x16, x17, x14
-	ldr q3, [x3, #4464]
+	ldr q3, [x3, #4400]
 	adds x21, x21, x15
 	adc x22, x22, x16
 	ext v4.16b, v31.16b, v0.16b, #8
@@ -783,32 +783,32 @@ vg_x448:
 	adds x27, x27, x15
 	ext v8.16b, v3.16b, v31.16b, #8
 	adc x28, x28, x16
-	str q4, [x3, #4640]
+	str q4, [x3, #4576]
 	mul x15, x0, x0
 	umulh x16, x0, x0
-	str q5, [x3, #4656]
+	str q5, [x3, #4592]
 	adds x21, x21, x15
 	adc x22, x22, x16
-	str q6, [x3, #4672]
+	str q6, [x3, #4608]
 	subs x27, x27, x15
 	sbc x28, x28, x16
-	str q7, [x3, #4688]
+	str q7, [x3, #4624]
 	ldr x17, [x3, #3656]
-	str q8, [x3, #4704]
+	str q8, [x3, #4640]
 	mul x15, x17, x5
 	umulh x16, x17, x5
-	ldr q23, [x3, #4096]
+	ldr q23, [x3, #4032]
 	subs x21, x21, x15
 	sbc x22, x22, x16
-	ldr q24, [x3, #4112]
+	ldr q24, [x3, #4048]
 	mul x15, x4, x4
 	umulh x16, x4, x4
-	ldr q25, [x3, #4128]
+	ldr q25, [x3, #4064]
 	subs x21, x21, x15
-	ldr q26, [x3, #4144]
+	ldr q26, [x3, #4080]
 	sbc x22, x22, x16
 	and x15, x21, x25
-	ldr q27, [x3, #4224]
+	ldr q27, [x3, #4160]
 	str x15, [x3, #1344]
 	extr x23, x22, x21, #56
 	umull v0.2d, v23.2s, v27.2s
@@ -833,7 +833,7 @@ vg_x448:
 	umull2 v8.2d, v26.4s, v27.4s
 	adds x27, x27, x15
 	adc x28, x28, x16
-	ldr q27, [x3, #4240]
+	ldr q27, [x3, #4176]
 	ldr x17, [x3, #3712]
 	mul x15, x17, x14
 	umlal v2.2d, v23.2s, v27.2s
@@ -858,7 +858,7 @@ vg_x448:
 	umull2 v10.2d, v26.4s, v27.4s
 	ldr x17, [x3, #3664]
 	mul x15, x17, x5
-	ldr q27, [x3, #4256]
+	ldr q27, [x3, #4192]
 	umulh x16, x17, x5
 	umlal v4.2d, v23.2s, v27.2s
 	subs x21, x21, x15
@@ -882,7 +882,7 @@ vg_x448:
 	umull2 v12.2d, v26.4s, v27.4s
 	ldr x17, [x3, #3672]
 	mul x21, x17, x8
-	ldr q27, [x3, #4272]
+	ldr q27, [x3, #4208]
 	umulh x22, x17, x8
 	mul x15, x7, x7
 	umlal v6.2d, v23.2s, v27.2s
@@ -907,7 +907,7 @@ vg_x448:
 	umull2 v14.2d, v26.4s, v27.4s
 	adds x27, x27, x15
 	adc x28, x28, x16
-	ldr q27, [x3, #4480]
+	ldr q27, [x3, #4416]
 	mul x15, x14, x14
 	umulh x16, x14, x14
 	umull2 v1.2d, v23.4s, v27.4s
@@ -921,7 +921,7 @@ vg_x448:
 	umull2 v7.2d, v26.4s, v27.4s
 	mul x15, x17, x4
 	umulh x16, x17, x4
-	ldr q27, [x3, #4496]
+	ldr q27, [x3, #4432]
 	adds x21, x21, x15
 	umlal v1.2d, v23.2s, v27.2s
 	adc x22, x22, x16
@@ -945,7 +945,7 @@ vg_x448:
 	sbc x22, x22, x16
 	umull2 v9.2d, v26.4s, v27.4s
 	adds x21, x21, x23
-	ldr q27, [x3, #4512]
+	ldr q27, [x3, #4448]
 	adc x22, x22, x26
 	and x15, x21, x25
 	umlal v3.2d, v23.2s, v27.2s
@@ -970,7 +970,7 @@ vg_x448:
 	umull2 v11.2d, v26.4s, v27.4s
 	umulh x16, x17, x8
 	adds x21, x21, x15
-	ldr q27, [x3, #4528]
+	ldr q27, [x3, #4464]
 	adc x22, x22, x16
 	ldr x17, [x3, #3696]
 	umlal v5.2d, v23.2s, v27.2s
@@ -995,7 +995,7 @@ vg_x448:
 	umull2 v13.2d, v26.4s, v27.4s
 	subs x27, x27, x15
 	sbc x28, x28, x16
-	ldr q27, [x3, #4544]
+	ldr q27, [x3, #4480]
 	ldr x17, [x3, #3656]
 	umlal v7.2d, v23.2s, v27.2s
 	mul x15, x17, x4
@@ -1069,18 +1069,18 @@ vg_x448:
 	sub v15.2d, v31.2d, v7.2d
 	movk x25, #255, lsl #48
 	movz x26, #0, lsl #0
-	ldr q23, [x3, #4160]
+	ldr q23, [x3, #4096]
 	add x13, x0, x6
-	ldr q24, [x3, #4176]
+	ldr q24, [x3, #4112]
 	str x13, [x3, #3584]
 	ldr x10, [x3, #1344]
-	ldr q25, [x3, #4192]
+	ldr q25, [x3, #4128]
 	ldr x11, [x3, #1376]
 	add x10, x10, x11
-	ldr q26, [x3, #4208]
+	ldr q26, [x3, #4144]
 	str x10, [x3, #3616]
 	add x13, x2, x7
-	ldr q27, [x3, #4288]
+	ldr q27, [x3, #4224]
 	str x13, [x3, #3592]
 	umlal v0.2d, v23.2s, v27.2s
 	ldr x10, [x3, #1352]
@@ -1104,7 +1104,7 @@ vg_x448:
 	ldr x10, [x3, #1368]
 	umlal2 v8.2d, v26.4s, v27.4s
 	ldr x11, [x3, #1400]
-	ldr q27, [x3, #4304]
+	ldr q27, [x3, #4240]
 	add x10, x10, x11
 	str x10, [x3, #3640]
 	umlal v2.2d, v23.2s, v27.2s
@@ -1129,7 +1129,7 @@ vg_x448:
 	umlal2 v10.2d, v26.4s, v27.4s
 	mul x10, x9, x11
 	umulh x11, x9, x11
-	ldr q27, [x3, #4320]
+	ldr q27, [x3, #4256]
 	adds x16, x16, x10
 	adc x17, x17, x11
 	umlal v4.2d, v23.2s, v27.2s
@@ -1154,7 +1154,7 @@ vg_x448:
 	umlal2 v12.2d, v26.4s, v27.4s
 	mul x10, x13, x11
 	umulh x11, x13, x11
-	ldr q27, [x3, #4336]
+	ldr q27, [x3, #4272]
 	adds x27, x27, x10
 	umlal v6.2d, v23.2s, v27.2s
 	adc x28, x28, x11
@@ -1178,7 +1178,7 @@ vg_x448:
 	mul x10, x0, x11
 	umlal2 v14.2d, v26.4s, v27.4s
 	umulh x11, x0, x11
-	ldr q27, [x3, #4560]
+	ldr q27, [x3, #4496]
 	adds x14, x14, x10
 	adc x15, x15, x11
 	umlal2 v1.2d, v23.4s, v27.4s
@@ -1192,7 +1192,7 @@ vg_x448:
 	umlal2 v7.2d, v26.4s, v27.4s
 	subs x14, x14, x10
 	sbc x15, x15, x11
-	ldr q27, [x3, #4576]
+	ldr q27, [x3, #4512]
 	ldr x11, [x3, #1360]
 	mul x10, x4, x11
 	umlal v1.2d, v23.2s, v27.2s
@@ -1217,7 +1217,7 @@ vg_x448:
 	umlal2 v9.2d, v26.4s, v27.4s
 	str x10, [x3, #224]
 	extr x24, x17, x16, #56
-	ldr q27, [x3, #4592]
+	ldr q27, [x3, #4528]
 	ldr x11, [x3, #1384]
 	mul x14, x6, x11
 	umlal v3.2d, v23.2s, v27.2s
@@ -1241,7 +1241,7 @@ vg_x448:
 	umulh x11, x9, x11
 	umlal2 v11.2d, v26.4s, v27.4s
 	adds x16, x16, x10
-	ldr q27, [x3, #4608]
+	ldr q27, [x3, #4544]
 	adc x17, x17, x11
 	ldr x13, [x3, #3584]
 	umlal v5.2d, v23.2s, v27.2s
@@ -1266,7 +1266,7 @@ vg_x448:
 	umlal2 v13.2d, v26.4s, v27.4s
 	ldr x11, [x3, #3640]
 	mul x27, x13, x11
-	ldr q27, [x3, #4624]
+	ldr q27, [x3, #4560]
 	umulh x28, x13, x11
 	ldr x13, [x3, #3608]
 	umlal v7.2d, v23.2s, v27.2s
@@ -1280,18 +1280,18 @@ vg_x448:
 	umlal v13.2d, v26.2s, v27.2s
 	adds x14, x14, x27
 	adc x15, x15, x28
-	ldr q23, [x3, #4352]
+	ldr q23, [x3, #4288]
 	adds x16, x16, x27
 	adc x17, x17, x28
-	ldr q24, [x3, #4368]
+	ldr q24, [x3, #4304]
 	ldr x11, [x3, #1352]
-	ldr q25, [x3, #4384]
+	ldr q25, [x3, #4320]
 	mul x21, x0, x11
 	umulh x22, x0, x11
-	ldr q26, [x3, #4400]
+	ldr q26, [x3, #4336]
 	ldr x11, [x3, #1344]
 	mul x10, x2, x11
-	ldr q27, [x3, #4416]
+	ldr q27, [x3, #4352]
 	umulh x11, x2, x11
 	adds x21, x21, x10
 	umlal v8.2d, v23.2s, v27.2s
@@ -1316,7 +1316,7 @@ vg_x448:
 	umull2 v16.2d, v26.4s, v27.4s
 	umulh x11, x5, x11
 	subs x14, x14, x10
-	ldr q27, [x3, #4432]
+	ldr q27, [x3, #4368]
 	sbc x15, x15, x11
 	umlal v10.2d, v23.2s, v27.2s
 	adds x14, x14, x23
@@ -1340,7 +1340,7 @@ vg_x448:
 	umull2 v18.2d, v26.4s, v27.4s
 	umulh x15, x6, x11
 	ldr x11, [x3, #1384]
-	ldr q27, [x3, #4448]
+	ldr q27, [x3, #4384]
 	mul x10, x7, x11
 	umulh x11, x7, x11
 	umlal v12.2d, v23.2s, v27.2s
@@ -1365,7 +1365,7 @@ vg_x448:
 	umull2 v20.2d, v26.4s, v27.4s
 	mul x10, x13, x11
 	umulh x11, x13, x11
-	ldr q27, [x3, #4464]
+	ldr q27, [x3, #4400]
 	adds x16, x16, x10
 	adc x17, x17, x11
 	umlal v14.2d, v23.2s, v27.2s
@@ -1390,7 +1390,7 @@ vg_x448:
 	umull2 v22.2d, v26.4s, v27.4s
 	ldr x13, [x3, #3608]
 	ldr x11, [x3, #3640]
-	ldr q27, [x3, #4640]
+	ldr q27, [x3, #4576]
 	mul x10, x13, x11
 	umlal2 v9.2d, v23.4s, v27.4s
 	umulh x11, x13, x11
@@ -1403,7 +1403,7 @@ vg_x448:
 	ldr x11, [x3, #1360]
 	umlal2 v15.2d, v26.4s, v27.4s
 	mul x21, x0, x11
-	ldr q27, [x3, #4656]
+	ldr q27, [x3, #4592]
 	umulh x22, x0, x11
 	ldr x11, [x3, #1352]
 	umlal v9.2d, v23.2s, v27.2s
@@ -1428,7 +1428,7 @@ vg_x448:
 	umull2 v17.2d, v26.4s, v27.4s
 	sbc x17, x17, x22
 	ldr x11, [x3, #1368]
-	ldr q27, [x3, #4672]
+	ldr q27, [x3, #4608]
 	mul x10, x5, x11
 	umulh x11, x5, x11
 	umlal v11.2d, v23.2s, v27.2s
@@ -1453,7 +1453,7 @@ vg_x448:
 	umull2 v19.2d, v26.4s, v27.4s
 	ldr x11, [x3, #1400]
 	mul x14, x6, x11
-	ldr q27, [x3, #4688]
+	ldr q27, [x3, #4624]
 	umulh x15, x6, x11
 	umlal v13.2d, v23.2s, v27.2s
 	ldr x11, [x3, #1392]
@@ -1477,7 +1477,7 @@ vg_x448:
 	umulh x11, x9, x11
 	umull2 v21.2d, v26.4s, v27.4s
 	adds x14, x14, x10
-	ldr q27, [x3, #4704]
+	ldr q27, [x3, #4640]
 	adc x15, x15, x11
 	ldr x13, [x3, #3584]
 	umlal v15.2d, v23.2s, v27.2s
@@ -1856,7 +1856,7 @@ vg_x448:
 	movz x25, #65535, lsl #0
 	uzp1 v2.4s, v0.4s, v1.4s
 	movk x25, #65535, lsl #16
-	str q2, [x3, #4096]
+	str q2, [x3, #4032]
 	movk x25, #65535, lsl #32
 	and v0.16b, v3.16b, v30.16b
 	movk x25, #255, lsl #48
@@ -1865,7 +1865,7 @@ vg_x448:
 	add x10, x0, x6
 	uzp1 v3.4s, v0.4s, v1.4s
 	add x11, x2, x7
-	str q3, [x3, #4112]
+	str q3, [x3, #4048]
 	add x13, x4, x8
 	ldr q0, [x3, #1488]
 	add x14, x5, x9
@@ -1881,7 +1881,7 @@ vg_x448:
 	add x15, x10, x10
 	uzp1 v2.4s, v0.4s, v1.4s
 	str x15, [x3, #3696]
-	str q2, [x3, #4128]
+	str q2, [x3, #4064]
 	add x15, x2, x2
 	and v0.16b, v3.16b, v30.16b
 	str x15, [x3, #3656]
@@ -1890,7 +1890,7 @@ vg_x448:
 	str x15, [x3, #3680]
 	uzp1 v3.4s, v0.4s, v1.4s
 	add x15, x11, x11
-	str q3, [x3, #4144]
+	str q3, [x3, #4080]
 	str x15, [x3, #3704]
 	ldr q0, [x3, #1504]
 	add x15, x4, x4
@@ -1906,7 +1906,7 @@ vg_x448:
 	str x15, [x3, #3712]
 	uzp1 v2.4s, v0.4s, v1.4s
 	mul x21, x6, x6
-	str q2, [x3, #4160]
+	str q2, [x3, #4096]
 	umulh x22, x6, x6
 	and v0.16b, v3.16b, v30.16b
 	ldr x17, [x3, #3680]
@@ -1915,7 +1915,7 @@ vg_x448:
 	umulh x28, x17, x9
 	uzp1 v3.4s, v0.4s, v1.4s
 	mul x15, x8, x8
-	str q3, [x3, #4176]
+	str q3, [x3, #4112]
 	umulh x16, x8, x8
 	ldr q0, [x3, #1520]
 	adds x27, x27, x15
@@ -1931,7 +1931,7 @@ vg_x448:
 	adc x28, x28, x16
 	uzp1 v2.4s, v0.4s, v1.4s
 	ldr x17, [x3, #3704]
-	str q2, [x3, #4192]
+	str q2, [x3, #4128]
 	mul x15, x17, x14
 	umulh x16, x17, x14
 	and v0.16b, v3.16b, v30.16b
@@ -1940,7 +1940,7 @@ vg_x448:
 	adc x22, x22, x16
 	uzp1 v3.4s, v0.4s, v1.4s
 	adds x27, x27, x15
-	str q3, [x3, #4208]
+	str q3, [x3, #4144]
 	adc x28, x28, x16
 	ldr q4, [x3, #2112]
 	mul x15, x13, x13
@@ -1956,7 +1956,7 @@ vg_x448:
 	adc x28, x28, x16
 	uzp1 v6.4s, v4.4s, v5.4s
 	mul x15, x0, x0
-	str q6, [x3, #4224]
+	str q6, [x3, #4160]
 	umulh x16, x0, x0
 	adds x21, x21, x15
 	and v4.16b, v7.16b, v30.16b
@@ -1965,7 +1965,7 @@ vg_x448:
 	subs x27, x27, x15
 	uzp1 v7.4s, v4.4s, v5.4s
 	sbc x28, x28, x16
-	str q7, [x3, #4240]
+	str q7, [x3, #4176]
 	ldr x17, [x3, #3656]
 	ldr q4, [x3, #2128]
 	mul x15, x17, x5
@@ -1982,7 +1982,7 @@ vg_x448:
 	uzp1 v6.4s, v4.4s, v5.4s
 	subs x21, x21, x15
 	sbc x22, x22, x16
-	str q6, [x3, #4256]
+	str q6, [x3, #4192]
 	and x15, x21, x25
 	and v4.16b, v7.16b, v30.16b
 	str x15, [x3, #1984]
@@ -1990,7 +1990,7 @@ vg_x448:
 	extr x23, x22, x21, #56
 	uzp1 v7.4s, v4.4s, v5.4s
 	and x15, x27, x25
-	str q7, [x3, #4272]
+	str q7, [x3, #4208]
 	str x15, [x3, #2016]
 	ldr q4, [x3, #2144]
 	extr x24, x28, x27, #56
@@ -2007,7 +2007,7 @@ vg_x448:
 	uzp1 v6.4s, v4.4s, v5.4s
 	umulh x28, x17, x9
 	ldr x17, [x3, #3696]
-	str q6, [x3, #4288]
+	str q6, [x3, #4224]
 	mul x15, x17, x11
 	and v4.16b, v7.16b, v30.16b
 	umulh x16, x17, x11
@@ -2015,7 +2015,7 @@ vg_x448:
 	adds x27, x27, x15
 	uzp1 v7.4s, v4.4s, v5.4s
 	adc x28, x28, x16
-	str q7, [x3, #4304]
+	str q7, [x3, #4240]
 	ldr x17, [x3, #3712]
 	ldr q4, [x3, #2160]
 	mul x15, x17, x14
@@ -2032,7 +2032,7 @@ vg_x448:
 	ldr x17, [x3, #3648]
 	uzp1 v6.4s, v4.4s, v5.4s
 	mul x15, x17, x2
-	str q6, [x3, #4320]
+	str q6, [x3, #4256]
 	umulh x16, x17, x2
 	and v4.16b, v7.16b, v30.16b
 	adds x21, x21, x15
@@ -2040,82 +2040,82 @@ vg_x448:
 	adc x22, x22, x16
 	uzp1 v7.4s, v4.4s, v5.4s
 	subs x27, x27, x15
-	str q7, [x3, #4336]
+	str q7, [x3, #4272]
 	sbc x28, x28, x16
-	ldr q0, [x3, #4096]
+	ldr q0, [x3, #4032]
 	ldr x17, [x3, #3664]
-	ldr q1, [x3, #4160]
+	ldr q1, [x3, #4096]
 	mul x15, x17, x5
 	add v0.4s, v0.4s, v1.4s
 	umulh x16, x17, x5
-	str q0, [x3, #4352]
+	str q0, [x3, #4288]
 	subs x21, x21, x15
-	ldr q2, [x3, #4224]
+	ldr q2, [x3, #4160]
 	sbc x22, x22, x16
-	ldr q3, [x3, #4288]
+	ldr q3, [x3, #4224]
 	adds x21, x21, x23
 	adc x22, x22, x26
 	add v2.4s, v2.4s, v3.4s
 	and x15, x21, x25
-	str q2, [x3, #4416]
+	str q2, [x3, #4352]
 	str x15, [x3, #1992]
-	ldr q0, [x3, #4112]
+	ldr q0, [x3, #4048]
 	extr x23, x22, x21, #56
-	ldr q1, [x3, #4176]
+	ldr q1, [x3, #4112]
 	adds x27, x27, x24
 	add v0.4s, v0.4s, v1.4s
 	adc x28, x28, x26
-	str q0, [x3, #4368]
+	str q0, [x3, #4304]
 	and x15, x27, x25
-	ldr q2, [x3, #4240]
+	ldr q2, [x3, #4176]
 	str x15, [x3, #2024]
-	ldr q3, [x3, #4304]
+	ldr q3, [x3, #4240]
 	extr x24, x28, x27, #56
 	add v2.4s, v2.4s, v3.4s
 	ldr x17, [x3, #3672]
-	str q2, [x3, #4432]
+	str q2, [x3, #4368]
 	mul x21, x17, x8
-	ldr q0, [x3, #4128]
+	ldr q0, [x3, #4064]
 	umulh x22, x17, x8
 	mul x15, x7, x7
-	ldr q1, [x3, #4192]
+	ldr q1, [x3, #4128]
 	umulh x16, x7, x7
 	add v0.4s, v0.4s, v1.4s
 	adds x21, x21, x15
-	str q0, [x3, #4384]
+	str q0, [x3, #4320]
 	adc x22, x22, x16
-	ldr q2, [x3, #4256]
+	ldr q2, [x3, #4192]
 	mul x27, x9, x9
-	ldr q3, [x3, #4320]
+	ldr q3, [x3, #4256]
 	umulh x28, x9, x9
 	add v2.4s, v2.4s, v3.4s
 	ldr x17, [x3, #3696]
-	str q2, [x3, #4448]
+	str q2, [x3, #4384]
 	mul x15, x17, x13
-	ldr q0, [x3, #4144]
+	ldr q0, [x3, #4080]
 	umulh x16, x17, x13
-	ldr q1, [x3, #4208]
+	ldr q1, [x3, #4144]
 	adds x27, x27, x15
 	add v0.4s, v0.4s, v1.4s
 	adc x28, x28, x16
-	str q0, [x3, #4400]
+	str q0, [x3, #4336]
 	mul x15, x11, x11
-	ldr q2, [x3, #4272]
+	ldr q2, [x3, #4208]
 	umulh x16, x11, x11
 	adds x27, x27, x15
-	ldr q3, [x3, #4336]
+	ldr q3, [x3, #4272]
 	adc x28, x28, x16
 	add v2.4s, v2.4s, v3.4s
 	mul x15, x14, x14
-	str q2, [x3, #4464]
+	str q2, [x3, #4400]
 	umulh x16, x14, x14
-	ldr q0, [x3, #4224]
+	ldr q0, [x3, #4160]
 	adds x21, x21, x15
-	ldr q1, [x3, #4240]
+	ldr q1, [x3, #4176]
 	adc x22, x22, x16
-	ldr q2, [x3, #4256]
+	ldr q2, [x3, #4192]
 	adds x27, x27, x15
-	ldr q3, [x3, #4272]
+	ldr q3, [x3, #4208]
 	adc x28, x28, x16
 	ext v4.16b, v31.16b, v0.16b, #8
 	ldr x17, [x3, #3648]
@@ -2128,23 +2128,23 @@ vg_x448:
 	adc x22, x22, x16
 	ext v8.16b, v3.16b, v31.16b, #8
 	subs x27, x27, x15
-	str q4, [x3, #4480]
+	str q4, [x3, #4416]
 	sbc x28, x28, x16
-	str q5, [x3, #4496]
+	str q5, [x3, #4432]
 	mul x15, x2, x2
-	str q6, [x3, #4512]
+	str q6, [x3, #4448]
 	umulh x16, x2, x2
-	str q7, [x3, #4528]
+	str q7, [x3, #4464]
 	adds x21, x21, x15
-	str q8, [x3, #4544]
+	str q8, [x3, #4480]
 	adc x22, x22, x16
-	ldr q0, [x3, #4288]
+	ldr q0, [x3, #4224]
 	subs x27, x27, x15
-	ldr q1, [x3, #4304]
+	ldr q1, [x3, #4240]
 	sbc x28, x28, x16
-	ldr q2, [x3, #4320]
+	ldr q2, [x3, #4256]
 	mul x15, x5, x5
-	ldr q3, [x3, #4336]
+	ldr q3, [x3, #4272]
 	umulh x16, x5, x5
 	ext v4.16b, v31.16b, v0.16b, #8
 	subs x21, x21, x15
@@ -2157,24 +2157,24 @@ vg_x448:
 	and x15, x21, x25
 	ext v8.16b, v3.16b, v31.16b, #8
 	str x15, [x3, #2000]
-	str q4, [x3, #4560]
+	str q4, [x3, #4496]
 	extr x23, x22, x21, #56
-	str q5, [x3, #4576]
+	str q5, [x3, #4512]
 	adds x27, x27, x24
-	str q6, [x3, #4592]
+	str q6, [x3, #4528]
 	adc x28, x28, x26
-	str q7, [x3, #4608]
+	str q7, [x3, #4544]
 	and x15, x27, x25
-	str q8, [x3, #4624]
+	str q8, [x3, #4560]
 	str x15, [x3, #2032]
-	ldr q0, [x3, #4416]
+	ldr q0, [x3, #4352]
 	extr x24, x28, x27, #56
-	ldr q1, [x3, #4432]
+	ldr q1, [x3, #4368]
 	ldr x17, [x3, #3672]
-	ldr q2, [x3, #4448]
+	ldr q2, [x3, #4384]
 	mul x21, x17, x9
 	umulh x22, x17, x9
-	ldr q3, [x3, #4464]
+	ldr q3, [x3, #4400]
 	ldr x17, [x3, #3680]
 	ext v4.16b, v31.16b, v0.16b, #8
 	mul x15, x17, x8
@@ -2186,26 +2186,26 @@ vg_x448:
 	adc x22, x22, x16
 	ext v8.16b, v3.16b, v31.16b, #8
 	ldr x17, [x3, #3696]
-	str q4, [x3, #4640]
+	str q4, [x3, #4576]
 	mul x27, x17, x14
-	str q5, [x3, #4656]
+	str q5, [x3, #4592]
 	umulh x28, x17, x14
-	str q6, [x3, #4672]
+	str q6, [x3, #4608]
 	ldr x17, [x3, #3704]
-	str q7, [x3, #4688]
+	str q7, [x3, #4624]
 	mul x15, x17, x13
-	str q8, [x3, #4704]
+	str q8, [x3, #4640]
 	umulh x16, x17, x13
-	ldr q23, [x3, #4096]
+	ldr q23, [x3, #4032]
 	adds x27, x27, x15
 	adc x28, x28, x16
-	ldr q24, [x3, #4112]
+	ldr q24, [x3, #4048]
 	ldr x17, [x3, #3648]
-	ldr q25, [x3, #4128]
+	ldr q25, [x3, #4064]
 	mul x15, x17, x5
-	ldr q26, [x3, #4144]
+	ldr q26, [x3, #4080]
 	umulh x16, x17, x5
-	ldr q27, [x3, #4224]
+	ldr q27, [x3, #4160]
 	adds x21, x21, x15
 	umull v0.2d, v23.2s, v27.2s
 	adc x22, x22, x16
@@ -2224,7 +2224,7 @@ vg_x448:
 	adc x22, x22, x16
 	umull2 v8.2d, v26.4s, v27.4s
 	subs x27, x27, x15
-	ldr q27, [x3, #4240]
+	ldr q27, [x3, #4176]
 	sbc x28, x28, x16
 	umlal v2.2d, v23.2s, v27.2s
 	adds x21, x21, x23
@@ -2242,7 +2242,7 @@ vg_x448:
 	adc x28, x28, x26
 	umull2 v10.2d, v26.4s, v27.4s
 	and x15, x27, x25
-	ldr q27, [x3, #4256]
+	ldr q27, [x3, #4192]
 	str x15, [x3, #2040]
 	umlal v4.2d, v23.2s, v27.2s
 	extr x24, x28, x27, #56
@@ -2261,7 +2261,7 @@ vg_x448:
 	add x6, x6, x23
 	umull2 v12.2d, v26.4s, v27.4s
 	lsr x8, x4, #56
-	ldr q27, [x3, #4272]
+	ldr q27, [x3, #4208]
 	and x4, x4, x25
 	umlal v6.2d, v23.2s, v27.2s
 	add x5, x5, x8
@@ -2280,7 +2280,7 @@ vg_x448:
 	str x7, [x3, #2024]
 	umull2 v14.2d, v26.4s, v27.4s
 	ldr x0, [x3, #64]
-	ldr q27, [x3, #4480]
+	ldr q27, [x3, #4416]
 	ldr x2, [x3, #72]
 	umull2 v1.2d, v23.4s, v27.4s
 	ldr x4, [x3, #80]
@@ -2290,7 +2290,7 @@ vg_x448:
 	ldr x6, [x3, #96]
 	umull2 v7.2d, v26.4s, v27.4s
 	ldr x7, [x3, #104]
-	ldr q27, [x3, #4496]
+	ldr q27, [x3, #4432]
 	ldr x8, [x3, #112]
 	umlal v1.2d, v23.2s, v27.2s
 	ldr x9, [x3, #120]
@@ -2309,7 +2309,7 @@ vg_x448:
 	str x13, [x3, #3584]
 	umull2 v9.2d, v26.4s, v27.4s
 	ldr x10, [x3, #1984]
-	ldr q27, [x3, #4512]
+	ldr q27, [x3, #4448]
 	ldr x11, [x3, #2016]
 	umlal v3.2d, v23.2s, v27.2s
 	add x10, x10, x11
@@ -2328,7 +2328,7 @@ vg_x448:
 	str x10, [x3, #3624]
 	umull2 v11.2d, v26.4s, v27.4s
 	add x13, x4, x8
-	ldr q27, [x3, #4528]
+	ldr q27, [x3, #4464]
 	str x13, [x3, #3600]
 	umlal v5.2d, v23.2s, v27.2s
 	ldr x10, [x3, #2000]
@@ -2347,7 +2347,7 @@ vg_x448:
 	ldr x11, [x3, #2040]
 	umull2 v13.2d, v26.4s, v27.4s
 	add x10, x10, x11
-	ldr q27, [x3, #4544]
+	ldr q27, [x3, #4480]
 	str x10, [x3, #3640]
 	umlal v7.2d, v23.2s, v27.2s
 	ldr x11, [x3, #2016]
@@ -2403,15 +2403,15 @@ vg_x448:
 	ldr x13, [x3, #3600]
 	sub v15.2d, v31.2d, v7.2d
 	ldr x11, [x3, #3632]
-	ldr q23, [x3, #4160]
+	ldr q23, [x3, #4096]
 	mul x10, x13, x11
-	ldr q24, [x3, #4176]
+	ldr q24, [x3, #4112]
 	umulh x11, x13, x11
-	ldr q25, [x3, #4192]
+	ldr q25, [x3, #4128]
 	adds x27, x27, x10
-	ldr q26, [x3, #4208]
+	ldr q26, [x3, #4144]
 	adc x28, x28, x11
-	ldr q27, [x3, #4288]
+	ldr q27, [x3, #4224]
 	ldr x13, [x3, #3608]
 	ldr x11, [x3, #3624]
 	umlal v0.2d, v23.2s, v27.2s
@@ -2430,7 +2430,7 @@ vg_x448:
 	adds x16, x16, x27
 	umlal2 v8.2d, v26.4s, v27.4s
 	adc x17, x17, x28
-	ldr q27, [x3, #4304]
+	ldr q27, [x3, #4240]
 	ldr x11, [x3, #1984]
 	umlal v2.2d, v23.2s, v27.2s
 	mul x10, x0, x11
@@ -2449,7 +2449,7 @@ vg_x448:
 	mul x10, x2, x11
 	umlal2 v10.2d, v26.4s, v27.4s
 	umulh x11, x2, x11
-	ldr q27, [x3, #4320]
+	ldr q27, [x3, #4256]
 	subs x14, x14, x10
 	umlal v4.2d, v23.2s, v27.2s
 	sbc x15, x15, x11
@@ -2468,7 +2468,7 @@ vg_x448:
 	mul x10, x5, x11
 	umlal2 v12.2d, v26.4s, v27.4s
 	umulh x11, x5, x11
-	ldr q27, [x3, #4336]
+	ldr q27, [x3, #4272]
 	subs x14, x14, x10
 	umlal v6.2d, v23.2s, v27.2s
 	sbc x15, x15, x11
@@ -2487,7 +2487,7 @@ vg_x448:
 	ldr x11, [x3, #2024]
 	umlal2 v14.2d, v26.4s, v27.4s
 	mul x14, x6, x11
-	ldr q27, [x3, #4560]
+	ldr q27, [x3, #4496]
 	umulh x15, x6, x11
 	umlal2 v1.2d, v23.4s, v27.4s
 	ldr x11, [x3, #2016]
@@ -2497,7 +2497,7 @@ vg_x448:
 	umulh x11, x7, x11
 	umlal2 v7.2d, v26.4s, v27.4s
 	adds x14, x14, x10
-	ldr q27, [x3, #4576]
+	ldr q27, [x3, #4512]
 	adc x15, x15, x11
 	umlal v1.2d, v23.2s, v27.2s
 	ldr x11, [x3, #2040]
@@ -2516,7 +2516,7 @@ vg_x448:
 	adc x17, x17, x11
 	umlal2 v9.2d, v26.4s, v27.4s
 	ldr x13, [x3, #3584]
-	ldr q27, [x3, #4592]
+	ldr q27, [x3, #4528]
 	ldr x11, [x3, #3624]
 	umlal v3.2d, v23.2s, v27.2s
 	mul x10, x13, x11
@@ -2535,7 +2535,7 @@ vg_x448:
 	umulh x11, x13, x11
 	umlal2 v11.2d, v26.4s, v27.4s
 	adds x16, x16, x10
-	ldr q27, [x3, #4608]
+	ldr q27, [x3, #4544]
 	adc x17, x17, x11
 	umlal v5.2d, v23.2s, v27.2s
 	ldr x13, [x3, #3600]
@@ -2553,7 +2553,7 @@ vg_x448:
 	mul x10, x13, x11
 	umlal2 v13.2d, v26.4s, v27.4s
 	umulh x11, x13, x11
-	ldr q27, [x3, #4624]
+	ldr q27, [x3, #4560]
 	adds x27, x27, x10
 	umlal v7.2d, v23.2s, v27.2s
 	adc x28, x28, x11
@@ -2564,15 +2564,15 @@ vg_x448:
 	adds x16, x16, x27
 	umlal v13.2d, v26.2s, v27.2s
 	adc x17, x17, x28
-	ldr q23, [x3, #4352]
+	ldr q23, [x3, #4288]
 	ldr x11, [x3, #1992]
-	ldr q24, [x3, #4368]
+	ldr q24, [x3, #4304]
 	mul x21, x0, x11
-	ldr q25, [x3, #4384]
+	ldr q25, [x3, #4320]
 	umulh x22, x0, x11
-	ldr q26, [x3, #4400]
+	ldr q26, [x3, #4336]
 	ldr x11, [x3, #1984]
-	ldr q27, [x3, #4416]
+	ldr q27, [x3, #4352]
 	mul x10, x2, x11
 	umlal v8.2d, v23.2s, v27.2s
 	umulh x11, x2, x11
@@ -2591,7 +2591,7 @@ vg_x448:
 	ldr x11, [x3, #2008]
 	umull2 v16.2d, v26.4s, v27.4s
 	mul x10, x4, x11
-	ldr q27, [x3, #4432]
+	ldr q27, [x3, #4368]
 	umulh x11, x4, x11
 	umlal v10.2d, v23.2s, v27.2s
 	subs x14, x14, x10
@@ -2610,7 +2610,7 @@ vg_x448:
 	adds x14, x14, x23
 	umull2 v18.2d, v26.4s, v27.4s
 	adc x15, x15, x26
-	ldr q27, [x3, #4448]
+	ldr q27, [x3, #4384]
 	and x10, x14, x25
 	umlal v12.2d, v23.2s, v27.2s
 	str x10, [x3, #584]
@@ -2629,7 +2629,7 @@ vg_x448:
 	umull2 v20.2d, v26.4s, v27.4s
 	ldr x11, [x3, #2032]
 	mul x14, x6, x11
-	ldr q27, [x3, #4464]
+	ldr q27, [x3, #4400]
 	umulh x15, x6, x11
 	umlal v14.2d, v23.2s, v27.2s
 	ldr x11, [x3, #2024]
@@ -2647,7 +2647,7 @@ vg_x448:
 	mul x10, x8, x11
 	umull2 v22.2d, v26.4s, v27.4s
 	umulh x11, x8, x11
-	ldr q27, [x3, #4640]
+	ldr q27, [x3, #4576]
 	adds x14, x14, x10
 	umlal2 v9.2d, v23.4s, v27.4s
 	adc x15, x15, x11
@@ -2658,7 +2658,7 @@ vg_x448:
 	umulh x17, x9, x11
 	umlal2 v15.2d, v26.4s, v27.4s
 	ldr x13, [x3, #3584]
-	ldr q27, [x3, #4656]
+	ldr q27, [x3, #4592]
 	ldr x11, [x3, #3632]
 	umlal v9.2d, v23.2s, v27.2s
 	mul x10, x13, x11
@@ -2677,7 +2677,7 @@ vg_x448:
 	umull2 v17.2d, v26.4s, v27.4s
 	umulh x11, x13, x11
 	adds x16, x16, x10
-	ldr q27, [x3, #4672]
+	ldr q27, [x3, #4608]
 	adc x17, x17, x11
 	umlal v11.2d, v23.2s, v27.2s
 	ldr x13, [x3, #3600]
@@ -2695,7 +2695,7 @@ vg_x448:
 	ldr x13, [x3, #3608]
 	umull2 v19.2d, v26.4s, v27.4s
 	ldr x11, [x3, #3640]
-	ldr q27, [x3, #4688]
+	ldr q27, [x3, #4624]
 	mul x10, x13, x11
 	umlal v13.2d, v23.2s, v27.2s
 	umulh x11, x13, x11
@@ -2714,7 +2714,7 @@ vg_x448:
 	umulh x22, x0, x11
 	umull2 v21.2d, v26.4s, v27.4s
 	ldr x11, [x3, #1992]
-	ldr q27, [x3, #4704]
+	ldr q27, [x3, #4640]
 	mul x10, x2, x11
 	umlal v15.2d, v23.2s, v27.2s
 	umulh x11, x2, x11

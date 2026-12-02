@@ -65,11 +65,14 @@ open VG.Impl.X448.AArch64 (ld st ACC)
 open VG.Proof.X448.Wide (radix)
 open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside limbs FieldMem ofs)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 /-- Byte `x` is outside every output slot (64 bytes from each of `outs`). -/
 def Away (base : Addr) (outs : List Nat) (n : Nat) (x : Addr) : Prop :=
   ∀ o ∈ outs, ofs base x < o ∨ o + n ≤ ofs base x
 
-theorem word_congr {base : Addr} {m m' : Mem} {d : Nat} (hd : d + 8 ≤ 8192)
+theorem word_congr {base : Addr} {m m' : Mem} {d : Nat} (hd : d + 8 ≤ 8128)
     (h : ∀ x, d ≤ ofs base x → ofs base x < d + 8 → m' x = m x) : word m' base d = word m base d :=
   (Mem.readW_congr fun i hi => (h _ (by rw [VG.Proof.X448.AArch64.ofs_off base (by omega_using [hd, hi])]; omega_using [])
     (by rw [VG.Proof.X448.AArch64.ofs_off base (by omega_using [hd, hi])]; omega_using [hi])).symm).symm
@@ -77,18 +80,18 @@ theorem word_congr {base : Addr} {m m' : Mem} {d : Nat} (hd : d + 8 ≤ 8192)
 theorem limbs_loop {base : Addr} {body : Nat → List Instr} {outs : List Nat} {rs : List Reg}
     (P : State → Prop) (hP : ∀ t u, P t → Keeps rs t u → P u) (hrs : .x3 ∉ rs ∧ .x12 ∉ rs)
     (V : Nat → Nat → BitVec 64) (s : State)
-    (hstep : ∀ i < 8, ∀ t, Scr t base → P t → (∀ x, Away base outs 64 x → t.mem x = s.mem x) →
+    (hstep : ∀ i < 8, ∀ t, Scr t base 0x0fffffff short → P t → (∀ x, Away base outs 64 x → t.mem x = s.mem x) →
       WP isa (.block (body i)) t fun u =>
         (∀ o ∈ outs, word u.mem base (o + 8 * i) = V o i) ∧
         (∀ x, (∀ o ∈ outs, ofs base x < o + 8 * i ∨ o + 8 * i + 8 ≤ ofs base x) → u.mem x = t.mem x) ∧
         Keeps rs t u)
-    (hw : ∀ o ∈ outs, o + 64 ≤ 8192) (sep : ∀ o ∈ outs, ∀ o' ∈ outs, o ≠ o' → o + 64 ≤ o' ∨ o' + 64 ≤ o)
-    (hs : Scr s base) (hP0 : P s) :
+    (hw : ∀ o ∈ outs, o + 64 ≤ 8128) (sep : ∀ o ∈ outs, ∀ o' ∈ outs, o ≠ o' → o + 64 ≤ o' ∨ o' + 64 ≤ o)
+    (hs : Scr s base 0x0fffffff short) (hP0 : P s) :
     WP isa (.block ((List.range 8).flatMap body)) s fun t =>
       (∀ o ∈ outs, ∀ i < 8, word t.mem base (o + 8 * i) = V o i) ∧
       (∀ x, Away base outs 64 x → t.mem x = s.mem x) ∧ Keeps rs s t := by
   let inv := fun n (t : State) =>
-    Scr t base ∧ P t ∧ (∀ o ∈ outs, ∀ i < n, word t.mem base (o + 8 * i) = V o i) ∧
+    Scr t base 0x0fffffff short ∧ P t ∧ (∀ o ∈ outs, ∀ i < n, word t.mem base (o + 8 * i) = V o i) ∧
       (∀ x, (∀ o ∈ outs, ofs base x < o ∨ o + 8 * n ≤ ofs base x) → t.mem x = s.mem x) ∧
       Keeps rs s t
   refine WP.mono (wp_range_flatMap (M := isa) (N := 8) inv (fun n t hn ⟨ts, tp, tv, tm, tk⟩ => ?_) 8
@@ -135,6 +138,9 @@ open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside limbs Fiel
   write8_eq)
 open VG.Proof.Ed25519.AArch64 (read_x)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 def K2 : BitVec 64 := BitVec.ofNat 64 (2 ^ 57 - 2)
 def K4 : BitVec 64 := BitVec.ofNat 64 (2 ^ 57 - 4)
 
@@ -160,15 +166,15 @@ theorem twoPReg_val {t : State} (h0 : t.gpr .x0 = K2) (h2 : t.gpr .x2 = K4) (i :
   simp only [twoPReg, twoPW]; split <;> with_reducible assumption
 
 /-- Load two words, from the working space. -/
-theorem ld2 {t : State} {base : Addr} (ht : Scr t base) {d e : Nat} (hd : d % 8 = 0) (hd' : d + 8 ≤ 8192)
-    (he : e % 8 = 0) (he' : e + 8 ≤ 8192) :
+theorem ld2 {t : State} {base : Addr} (ht : Scr t base 0x0fffffff short) {d e : Nat} (hd : d % 8 = 0) (hd' : d + 8 ≤ 8128)
+    (he : e % 8 = 0) (he' : e + 8 ≤ 8128) :
     InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 d) 8 ∧
       (d % 8 = 0 ∧ d < 4096 * 8) ∧ InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 e) 8 ∧
       (e % 8 = 0 ∧ e < 4096 * 8) :=
-  ⟨ht.read hd', ⟨hd, by omega_arith⟩, ht.read he', ⟨he, by omega_arith⟩⟩
+  ⟨ht.readS hd', ⟨hd, by omega_arith⟩, ht.readS he', ⟨he, by omega_arith⟩⟩
 
-theorem subStep_ok {t : State} {base : Addr} (ht : Scr t base) {o a b i : Nat} (hi : i < 8)
-    (ho : o + 64 ≤ 8192) (ha : a + 64 ≤ 8192) (hb : b + 64 ≤ 8192) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
+theorem subStep_ok {t : State} {base : Addr} (ht : Scr t base 0x0fffffff short) {o a b i : Nat} (hi : i < 8)
+    (ho : o + 64 ≤ 8128) (ha : a + 64 ≤ 8128) (hb : b + 64 ≤ 8128) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
     (hb8 : b % 8 = 0) (h0 : t.gpr .x0 = K2) (h2 : t.gpr .x2 = K4) :
     WP isa (.block [ld .x4 (a + 8 * i), ld .x5 (b + 8 * i), .add .x .x4 .x4 (twoPReg i),
       .sub .x .x4 .x4 .x5, st .x4 (o + 8 * i)]) t fun u =>
@@ -177,7 +183,7 @@ theorem subStep_ok {t : State} {base : Addr} (ht : Scr t base) {o a b i : Nat} (
       Keeps [.x4, .x5] t u := by
   obtain ⟨ra, aa, rb, ab⟩ := ld2 ht (d := a + 8 * i) (e := b + 8 * i) (by omega_arith) (by omega_arith) (by omega_arith)
     (by omega_arith)
-  have wo := ht.write (d := o + 8 * i) (n := 8) (by omega_arith)
+  have wo := ht.writeS (d := o + 8 * i) (n := 8) (by omega_arith)
   have ao : (o + 8 * i) % 8 = 0 ∧ o + 8 * i < 4096 * 8 := ⟨by omega_arith, by omega_arith⟩
   have tw : twoPReg i ≠ .x4 ∧ twoPReg i ≠ .x5 := by simp only [twoPReg]; split <;> decide
   refine WP.of_runBlock ⟨_, by
@@ -191,16 +197,16 @@ theorem subStep_ok {t : State} {base : Addr} (ht : Scr t base) {o a b i : Nat} (
     simp only [RegUpd.gpr_write, hq.1, hq.2, ite_false]
 
 theorem away_word {base : Addr} {outs : List Nat} {m m' : Mem}
-    (h : ∀ x, Away base outs 64 x → m' x = m x) {d : Nat} (hd : d + 8 ≤ 8192)
+    (h : ∀ x, Away base outs 64 x → m' x = m x) {d : Nat} (hd : d + 8 ≤ 8128)
     (ho : ∀ o ∈ outs, d + 8 ≤ o ∨ o + 64 ≤ d) : word m' base d = word m base d :=
   word_congr hd fun x h1 h2 => h x fun o h' => by have := ho o h'; omega_arith
 
-theorem writeW_frame {base : Addr} (m : Mem) {d : Nat} (hd : d + 8 ≤ 8192) (v : BitVec 64) (x : Addr)
+theorem writeW_frame {base : Addr} (m : Mem) {d : Nat} (hd : d + 8 ≤ 8128) (v : BitVec 64) (x : Addr)
     (hx : ofs base x < d ∨ d + 8 ≤ ofs base x) : (m.writeW (off base d) v) x = m x :=
-  writeW_outside m base v hd x hx
+  writeW_outside m base v (Nat.le_trans hd (by decide)) x hx
 
-theorem sub_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
-    (ho : o + 64 ≤ 8192) (ha : a + 64 ≤ 8192) (hb : b + 64 ≤ 8192) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
+theorem sub_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {o a b : Nat}
+    (ho : o + 64 ≤ 8128) (ha : a + 64 ≤ 8128) (hb : b + 64 ≤ 8128) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
     (hb8 : b % 8 = 0) (hoa : o + 64 ≤ a ∨ a + 64 ≤ o) (hob : o + 64 ≤ b ∨ b + 64 ≤ o) :
     WP isa (.block (Impl.Curve448.AArch64.Fast.sub o a b)) s fun t =>
       (∀ i < 8, word t.mem base (o + 8 * i) =
@@ -208,7 +214,7 @@ theorem sub_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
       (∀ x, Away base [o] 64 x → t.mem x = s.mem x) ∧ Keeps [.x0, .x2, .x4, .x5] s t := by
   rw [Impl.Curve448.AArch64.Fast.sub, WP.block_append_iff]
   refine WP.mono (twoPRegs_ok s) fun t ⟨t0, t2, tm, tk⟩ => ?_
-  have ts : Scr t base := hs.of_keeps tk (by decide)
+  have ts : Scr t base 0x0fffffff short := hs.of_keeps tk (by decide)
   have := limbs_loop (base := base) (outs := [o]) (rs := [.x4, .x5])
     (body := fun i => [ld .x4 (a + 8 * i), ld .x5 (b + 8 * i), .add .x .x4 .x4 (twoPReg i),
       .sub .x .x4 .x4 .x5, st .x4 (o + 8 * i)])
@@ -225,8 +231,8 @@ theorem sub_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat}
   refine WP.mono this fun u ⟨uv, um, uk⟩ => ⟨fun i hi => by rw [uv o (by simp) i hi, tm], fun x hx => by
     rw [um x hx, tm], (tk.mono (by decide)).trans (uk.mono (by decide))⟩
 
-theorem addSubStep_ok {t : State} {base : Addr} (ht : Scr t base) {o₁ o₂ a b i : Nat} (hi : i < 8)
-    (ho₁ : o₁ + 64 ≤ 8192) (ho₂ : o₂ + 64 ≤ 8192) (ha : a + 64 ≤ 8192) (hb : b + 64 ≤ 8192)
+theorem addSubStep_ok {t : State} {base : Addr} (ht : Scr t base 0x0fffffff short) {o₁ o₂ a b i : Nat} (hi : i < 8)
+    (ho₁ : o₁ + 64 ≤ 8128) (ho₂ : o₂ + 64 ≤ 8128) (ha : a + 64 ≤ 8128) (hb : b + 64 ≤ 8128)
     (ho₁8 : o₁ % 8 = 0) (ho₂8 : o₂ % 8 = 0) (ha8 : a % 8 = 0) (hb8 : b % 8 = 0)
     (h0 : t.gpr .x0 = K2) (h2 : t.gpr .x2 = K4) :
     WP isa (.block [ld .x4 (a + 8 * i), ld .x5 (b + 8 * i), .add .x .x6 .x4 .x5, st .x6 (o₁ + 8 * i),
@@ -237,8 +243,8 @@ theorem addSubStep_ok {t : State} {base : Addr} (ht : Scr t base) {o₁ o₂ a b
       Keeps [.x4, .x5, .x6, .x7] t u := by
   obtain ⟨ra, aa, rb, ab⟩ := ld2 ht (d := a + 8 * i) (e := b + 8 * i) (by omega_arith) (by omega_arith) (by omega_arith)
     (by omega_arith)
-  have wo₁ := ht.write (d := o₁ + 8 * i) (n := 8) (by omega_arith)
-  have wo₂ := ht.write (d := o₂ + 8 * i) (n := 8) (by omega_arith)
+  have wo₁ := ht.writeS (d := o₁ + 8 * i) (n := 8) (by omega_arith)
+  have wo₂ := ht.writeS (d := o₂ + 8 * i) (n := 8) (by omega_arith)
   have ao₁ : (o₁ + 8 * i) % 8 = 0 ∧ o₁ + 8 * i < 4096 * 8 := ⟨by omega_arith, by omega_arith⟩
   have ao₂ : (o₂ + 8 * i) % 8 = 0 ∧ o₂ + 8 * i < 4096 * 8 := ⟨by omega_arith, by omega_arith⟩
   have tw : twoPReg i ≠ .x4 ∧ twoPReg i ≠ .x5 ∧ twoPReg i ≠ .x6 ∧ twoPReg i ≠ .x7 := by
@@ -254,8 +260,8 @@ theorem addSubStep_ok {t : State} {base : Addr} (ht : Scr t base) {o₁ o₂ a b
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
     simp only [RegUpd.gpr_write, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2, ite_false]
 
-theorem addSub_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ o₂ a b : Nat}
-    (ho₁ : o₁ + 64 ≤ 8192) (ho₂ : o₂ + 64 ≤ 8192) (ha : a + 64 ≤ 8192) (hb : b + 64 ≤ 8192)
+theorem addSub_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {o₁ o₂ a b : Nat}
+    (ho₁ : o₁ + 64 ≤ 8128) (ho₂ : o₂ + 64 ≤ 8128) (ha : a + 64 ≤ 8128) (hb : b + 64 ≤ 8128)
     (ho₁8 : o₁ % 8 = 0) (ho₂8 : o₂ % 8 = 0) (ha8 : a % 8 = 0) (hb8 : b % 8 = 0)
     (h12 : o₁ + 64 ≤ o₂ ∨ o₂ + 64 ≤ o₁) (h1a : o₁ + 64 ≤ a ∨ a + 64 ≤ o₁)
     (h1b : o₁ + 64 ≤ b ∨ b + 64 ≤ o₁) (h2a : o₂ + 64 ≤ a ∨ a + 64 ≤ o₂)
@@ -267,7 +273,7 @@ theorem addSub_ok {s : State} {base : Addr} (hs : Scr s base) {o₁ o₂ a b : N
       (∀ x, Away base [o₁, o₂] 64 x → t.mem x = s.mem x) ∧ Keeps [.x0, .x2, .x4, .x5, .x6, .x7] s t := by
   rw [Impl.Curve448.AArch64.Fast.addSub, WP.block_append_iff]
   refine WP.mono (twoPRegs_ok s) fun t ⟨t0, t2, tm, tk⟩ => ?_
-  have ts : Scr t base := hs.of_keeps tk (by decide)
+  have ts : Scr t base 0x0fffffff short := hs.of_keeps tk (by decide)
   have ne : o₁ ≠ o₂ := by omega_arith
   have := limbs_loop (base := base) (outs := [o₁, o₂]) (rs := [.x4, .x5, .x6, .x7])
     (body := fun i => [ld .x4 (a + 8 * i), ld .x5 (b + 8 * i), .add .x .x6 .x4 .x5, st .x6 (o₁ + 8 * i),
@@ -317,6 +323,9 @@ open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside limbs Fiel
   write8_eq mask xor_sel)
 open VG.Proof.Ed25519.AArch64 (read_x)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 def bflyBody (x2 z2 x3 z3 a b c d i : Nat) : List Instr :=
   [ld .x4 (x2 + 8 * i), ld .x7 (x3 + 8 * i), ld .x5 (z2 + 8 * i), ld .x8 (z3 + 8 * i),
     .logic .eor .x .x9 .x4 .x7, .logic .and .x .x9 .x9 .x6,
@@ -335,8 +344,8 @@ theorem butterfly_split (x2 z2 x3 z3 a b c d : Nat) :
 /-- The swapped words. -/
 def sel (sw : Bool) (p q : BitVec 64) : BitVec 64 := if sw then q else p
 
-theorem bflyStep_ok {t : State} {base : Addr} (ht : Scr t base) {x2 z2 x3 z3 a b c d i : Nat}
-    (hi : i < 8) (h : ∀ e ∈ [x2, z2, x3, z3, a, b, c, d], e + 64 ≤ 8192 ∧ e % 8 = 0)
+theorem bflyStep_ok {t : State} {base : Addr} (ht : Scr t base 0x0fffffff short) {x2 z2 x3 z3 a b c d i : Nat}
+    (hi : i < 8) (h : ∀ e ∈ [x2, z2, x3, z3, a, b, c, d], e + 64 ≤ 8128 ∧ e % 8 = 0)
     (h0 : t.gpr .x0 = K2) (h2 : t.gpr .x2 = K4) {sw : Bool} (hm : t.gpr .x6 = mask sw) :
     WP isa (.block (bflyBody x2 z2 x3 z3 a b c d i)) t fun u =>
       let X2 := sel sw (word t.mem base (x2 + 8 * i)) (word t.mem base (x3 + 8 * i))
@@ -351,7 +360,7 @@ theorem bflyStep_ok {t : State} {base : Addr} (ht : Scr t base) {x2 z2 x3 z3 a b
       InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 (e + 8 * i)) 8 ∧
       InRegions t.wr (base + BitVec.ofNat 64 (e + 8 * i)) 8 := fun e he => by
     have := h e he
-    exact ⟨by omega_using [this], by omega_using [hi, this], ht.read (by omega_using [hi, this]), ht.write (by omega_using [hi, this])⟩
+    exact ⟨by omega_using [this], by omega_using [hi, this], ht.readS (by omega_using [hi, this]), ht.writeS (by omega_using [hi, this])⟩
   obtain ⟨ax2, bx2, rx2, -⟩ := g x2 (by simp)
   obtain ⟨az2, bz2, rz2, -⟩ := g z2 (by simp)
   obtain ⟨ax3, bx3, rx3, -⟩ := g x3 (by simp)
@@ -384,7 +393,7 @@ theorem bflyStep_ok {t : State} {base : Addr} (ht : Scr t base) {x2 z2 x3 z3 a b
 abbrev Dj (x y : Nat) : Prop := x + 64 ≤ y ∨ y + 64 ≤ x
 
 theorem word_w4 (m : Mem) (base : Addr) {p q r t d : Nat} (v₁ v₂ v₃ v₄ : BitVec 64)
-    (hp : p + 8 ≤ 8192) (hq : q + 8 ≤ 8192) (hr : r + 8 ≤ 8192) (ht : t + 8 ≤ 8192) (hd : d + 8 ≤ 8192)
+    (hp : p + 8 ≤ 8128) (hq : q + 8 ≤ 8128) (hr : r + 8 ≤ 8128) (ht : t + 8 ≤ 8128) (hd : d + 8 ≤ 8128)
     (sp : d = p ∨ d + 8 ≤ p ∨ p + 8 ≤ d) (sq : d = q ∨ d + 8 ≤ q ∨ q + 8 ≤ d)
     (sr : d = r ∨ d + 8 ≤ r ∨ r + 8 ≤ d) (st' : d = t ∨ d + 8 ≤ t ∨ t + 8 ≤ d) :
     word ((((m.writeW (off base p) v₁).writeW (off base q) v₂).writeW (off base r) v₃).writeW
@@ -404,8 +413,8 @@ def bflyV (m : Mem) (base : Addr) (sw : Bool) (x2 z2 x3 z3 a b c : Nat) (o i : N
   if o = a then X2 + Z2 else if o = b then X2 + twoPW i - Z2 else if o = c then X3 + Z3
   else X3 + twoPW i - Z3
 
-theorem butterfly_ok {s : State} {base : Addr} (hs : Scr s base) {x2 z2 x3 z3 a b c d : Nat}
-    (h : ∀ e ∈ [x2, z2, x3, z3, a, b, c, d], e + 64 ≤ 8192 ∧ e % 8 = 0)
+theorem butterfly_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {x2 z2 x3 z3 a b c d : Nat}
+    (h : ∀ e ∈ [x2, z2, x3, z3, a, b, c, d], e + 64 ≤ 8128 ∧ e % 8 = 0)
     (hout : ∀ o ∈ [a, b, c, d], ∀ o' ∈ [a, b, c, d], o ≠ o' → Dj o o')
     (hin : ∀ o ∈ [a, b, c, d], ∀ e ∈ [x2, z2, x3, z3], Dj o e)
     (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d)
@@ -416,7 +425,7 @@ theorem butterfly_ok {s : State} {base : Addr} (hs : Scr s base) {x2 z2 x3 z3 a 
       Keeps [.x0, .x2, .x4, .x5, .x7, .x8, .x9, .x10, .x11, .x13] s t := by
   rw [butterfly_split, WP.block_append_iff]
   refine WP.mono (twoPRegs_ok s) fun t ⟨t0, t2, tm, tk⟩ => ?_
-  have ts : Scr t base := hs.of_keeps tk (by decide)
+  have ts : Scr t base 0x0fffffff short := hs.of_keeps tk (by decide)
   have h6 : t.gpr .x6 = mask sw := by rw [tk.1 _ (by decide), hm]
   have hb := fun e (he : e ∈ [x2, z2, x3, z3, a, b, c, d]) => h e he
   have ha' := hb a (by simp); have hb' := hb b (by simp); have hc' := hb c (by simp)
@@ -490,6 +499,9 @@ open VG.Proof.X448.AArch64 (Keeps Scr word off Outside writeW_outside limbs Fiel
   write8_eq)
 open VG.Proof.Ed25519.AArch64 (read_x)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 def smallRegs : List Reg :=
   [.x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x13, .x14, .x15, .x16, .x17, .x21, .x22, .x23, .x24]
 
@@ -545,8 +557,8 @@ theorem smallConsts_ok (s : State) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
     simp only [RegUpd.gpr_write, hq.1, hq.2, ite_false]
 
-theorem smallLimbStep_ok {t : State} {base : Addr} (ht : Scr t base) {a e i : Nat} (hi : i < 8)
-    (ha : a + 64 ≤ 8192) (he : e + 64 ≤ 8192) (ha8 : a % 8 = 0) (he8 : e % 8 = 0)
+theorem smallLimbStep_ok {t : State} {base : Addr} (ht : Scr t base 0x0fffffff short) {a e i : Nat} (hi : i < 8)
+    (ha : a + 64 ≤ 8128) (he : e + 64 ≤ 8128) (ha8 : a % 8 = 0) (he8 : e % 8 = 0)
     (h0 : t.gpr .x0 = K39) (h2 : t.gpr .x2 = K8) :
     WP isa (.block (smallLimb a e i)) t fun u =>
       u.gpr (smallX i) = word t.mem base (a + 8 * i) + word t.mem base (e + 8 * i) * K39 -
@@ -575,8 +587,8 @@ theorem smallLimbStep_ok {t : State} {base : Addr} (ht : Scr t base) {a e i : Na
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
     simp only [RegUpd.gpr_write, hq.1, hq.2.1, hq.2.2, ite_false]
 
-theorem smallLoop1_ok {s : State} {base : Addr} (hs : Scr s base) {a e : Nat}
-    (ha : a + 64 ≤ 8192) (he : e + 64 ≤ 8192) (ha8 : a % 8 = 0) (he8 : e % 8 = 0)
+theorem smallLoop1_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {a e : Nat}
+    (ha : a + 64 ≤ 8128) (he : e + 64 ≤ 8128) (ha8 : a % 8 = 0) (he8 : e % 8 = 0)
     (h0 : s.gpr .x0 = K39) (h2 : s.gpr .x2 = K8) :
     WP isa (.block ((List.range 8).flatMap (smallLimb a e))) s fun t =>
       (∀ i < 8, t.gpr (smallX i) = word s.mem base (a + 8 * i) + word s.mem base (e + 8 * i) * K39 -
@@ -590,7 +602,7 @@ theorem smallLoop1_ok {s : State} {base : Addr} (hs : Scr s base) {a e : Nat}
     t.mem = s.mem ∧ Keeps smallRegs s t
   refine wp_range_flatMap (M := isa) (N := 8) inv (fun n t hn ⟨tx, tc, tm, tk⟩ => ?_) 8 (by decide) s
     ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _), rfl, Keeps.refl _ _⟩
-  have ts : Scr t base := hs.of_keeps tk (by decide)
+  have ts : Scr t base 0x0fffffff short := hs.of_keeps tk (by decide)
   refine WP.mono (smallLimbStep_ok ts hn ha he ha8 he8 ((tk.1 _ (by decide)).trans h0)
     ((tk.1 _ (by decide)).trans h2)) fun u ⟨ux, uc, um, uk⟩ => ?_
   have nk : ∀ i < 8, i ≠ n → smallX i ∉ [Reg.x24, smallX n, smallC n] ∧
@@ -627,10 +639,10 @@ def smallOut (X C : Nat → BitVec 64) (i : Nat) : BitVec 64 :=
 
 theorem smallCX : ∀ i < 8, smallC ((i + 7) % 8) ≠ smallX i ∧ smallC 7 ≠ smallX i := by decide
 
-theorem smallStore_ok {t : State} {base : Addr} (ht : Scr t base) {o i : Nat} (hi : i < 8)
-    (ho : o + 64 ≤ 8192) (ho8 : o % 8 = 0) :
+theorem smallStore_ok {t : State} {base : Addr} (ht : Scr t base 0x0fffffff short) {o i : Nat} (hi : i < 8)
+    (ho : o + 64 ≤ 8128) (ho8 : o % 8 = 0) :
     WP isa (.block (smallStore o i)) t fun u =>
-      (∀ d, d + 8 ≤ 8192 → (d = o + 8 * i ∨ d + 8 ≤ o + 8 * i ∨ o + 8 * i + 8 ≤ d) →
+      (∀ d, d + 8 ≤ 8128 → (d = o + 8 * i ∨ d + 8 ≤ o + 8 * i ∨ o + 8 * i + 8 ≤ d) →
         word u.mem base d = if d = o + 8 * i then smallOut (fun j => t.gpr (smallX j)) (fun j => t.gpr (smallC j)) i else word t.mem base d) ∧
       Outside base (o + 8 * i) 8 t.mem u.mem ∧ Keeps [smallX i] t u := by
   obtain ⟨cx, c7⟩ := smallCX i hi
@@ -647,7 +659,7 @@ theorem smallStore_ok {t : State} {base : Addr} (ht : Scr t base) {o i : Nat} (h
     refine WP.mono (add_ok t _ _ _) fun u ⟨uv, um, uk⟩ => ?_
     rw [WP.block_append_iff]
     refine WP.mono (add_ok u _ _ _) fun v ⟨vv, vm, vk⟩ => ?_
-    have vs : Scr v base := (ht.of_keeps uk (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact ⟨Ne.symm hx3.2.2.2.1, Ne.symm hx3.2.2.2.2⟩)).of_keeps vk
+    have vs : Scr v base 0x0fffffff short := (ht.of_keeps uk (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact ⟨Ne.symm hx3.2.2.2.1, Ne.symm hx3.2.2.2.2⟩)).of_keeps vk
       (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact ⟨Ne.symm hx3.2.2.2.1, Ne.symm hx3.2.2.2.2⟩)
     refine WP.mono (stw_ok vs _ (d := o + 8 * 4) (by omega_arith) (by omega_arith))
       fun w ⟨ww, wo, wg, wr, wwr⟩ => ⟨fun d hd hs => ?_, by rw [← um, ← vm]; exact wo,
@@ -662,7 +674,7 @@ theorem smallStore_ok {t : State} {base : Addr} (ht : Scr t base) {o i : Nat} (h
         [Instr.add .x (smallX i) (smallX i) (smallC ((i + 7) % 8))] ++ [st (smallX i) (o + 8 * i)] from rfl,
       WP.block_append_iff]
     refine WP.mono (add_ok t _ _ _) fun u ⟨uv, um, uk⟩ => ?_
-    have us : Scr u base := ht.of_keeps uk (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact ⟨Ne.symm hx3.2.2.2.1, Ne.symm hx3.2.2.2.2⟩)
+    have us : Scr u base 0x0fffffff short := ht.of_keeps uk (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact ⟨Ne.symm hx3.2.2.2.1, Ne.symm hx3.2.2.2.2⟩)
     refine WP.mono (stw_ok us _ (d := o + 8 * i) (by omega_arith) (by omega_arith))
       fun w ⟨ww, wo, wg, wr, wwr⟩ => ⟨fun d hd hs => ?_, by rw [← um]; exact wo,
         ⟨fun q hq => ?_, wr.trans uk.2.1, wwr.trans uk.2.2⟩⟩
@@ -672,7 +684,7 @@ theorem smallStore_ok {t : State} {base : Addr} (ht : Scr t base) {o i : Nat} (h
       · rw [ite_eq_right e, ite_eq_right e]
     · rw [wg, uk.1 q hq]
 
-theorem smallLoop2_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : o + 64 ≤ 8192)
+theorem smallLoop2_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {o : Nat} (ho : o + 64 ≤ 8128)
     (ho8 : o % 8 = 0) :
     WP isa (.block ((List.range 8).flatMap (smallStore o))) s fun t =>
       (∀ i < 8, word t.mem base (o + 8 * i) =
@@ -687,7 +699,7 @@ theorem smallLoop2_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho 
   refine WP.mono (wp_range_flatMap (M := isa) (N := 8) inv (fun n t hn ⟨tv, tx, tc, tO, tk⟩ => ?_) 8
     (by decide) s ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ => rfl, fun _ _ => rfl,
       Outside.refl _ _ _ _, Keeps.refl _ _⟩) fun t ⟨tv, _, _, tO, tk⟩ => ⟨tv, tO, tk⟩
-  have ts : Scr t base := hs.of_keeps tk (by decide)
+  have ts : Scr t base 0x0fffffff short := hs.of_keeps tk (by decide)
   refine WP.mono (smallStore_ok ts hn ho ho8) fun u ⟨uw, uO, uk⟩ => ⟨fun i hi => ?_, fun i hi hni => ?_,
     fun i hi => ?_, ?_, tk.trans (uk.mono fun r hr => ?_)⟩
   · rw [uw _ (by omega_arith) (by omega_arith)]
@@ -711,18 +723,18 @@ theorem smallLoop2_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho 
 def smallVal (a e : Nat → Nat) (i : Nat) : Nat :=
   sl a e i + sc e ((i + 7) % 8) + if i = 4 then sc e 7 else 0
 
-theorem small_ok {s : State} {base : Addr} (hs : Scr s base) {o a e : Nat}
-    (ho : o + 64 ≤ 8192) (ha : a + 64 ≤ 8192) (he : e + 64 ≤ 8192) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
+theorem small_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {o a e : Nat}
+    (ho : o + 64 ≤ 8128) (ha : a + 64 ≤ 8128) (he : e + 64 ≤ 8128) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
     (he8 : e % 8 = 0) (fa : ∀ i < 8, limbs s.mem base a i < Mb) (fe : ∀ i < 8, limbs s.mem base e i < Ib) :
     WP isa (.block (small o a e)) s fun t =>
       (∀ i < 8, limbs t.mem base o i = smallVal (limbs s.mem base a) (limbs s.mem base e) i) ∧
       Outside base o 64 s.mem t.mem ∧ Keeps (.x0 :: .x2 :: smallRegs) s t := by
   rw [small_split, List.append_assoc, WP.block_append_iff]
   refine WP.mono (smallConsts_ok s) fun t ⟨t0, t2, tm, tk⟩ => ?_
-  have ts : Scr t base := hs.of_keeps tk (by decide)
+  have ts : Scr t base 0x0fffffff short := hs.of_keeps tk (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (smallLoop1_ok ts ha he ha8 he8 t0 t2) fun u ⟨ux, uc, um, uk⟩ => ?_
-  have us : Scr u base := ts.of_keeps uk (by decide)
+  have us : Scr u base 0x0fffffff short := ts.of_keeps uk (by decide)
   refine WP.mono (smallLoop2_ok us ho ho8) fun w ⟨wv, wo, wk⟩ => ⟨fun i hi => ?_, ?_,
     (tk.mono (by decide)).trans ((uk.mono (by decide)).trans (wk.mono (by decide)))⟩
   · have lv : ∀ j < 8, (u.gpr (smallX j)).toNat = sl (limbs s.mem base a) (limbs s.mem base e) j ∧
@@ -778,6 +790,9 @@ open VG VG.Spec.X448
 open VG.Impl.Curve448.AArch64.Fast
 open VG.Proof.X448 (toFe toFe_mul toFe_add toFe_sub toFe_congr)
 open VG.Proof.X448.Wide (radix valN valN_congr valN_add rows reduced reduced_mod rows_val)
+
+-- Whether the working space is a short one.
+variable {short : Bool}
 
 theorem Mb_le_Ib : Mb ≤ Ib := by decide
 
@@ -900,6 +915,9 @@ open VG.Proof.X448.AArch64.Weak (Index Env slot_bound slot_aligned slot_sep opMu
 open VG.Proof.Curve448.AArch64.Fast (Mb Ib)
 open VG.Proof.X448 (toFe)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 abbrev fclob := VG.Proof.Curve448.AArch64.Fast.clob
 
 /-- Limbs below `n`. -/
@@ -917,7 +935,7 @@ structure FKeep (base : Addr) (s t : State) : Prop where
 theorem FKeep.trans {base : Addr} {s t u : State} (h : FKeep base s t) (h' : FKeep base t u) :
     FKeep base s u := ⟨h.regs.trans h'.regs, h.mem.trans h'.mem⟩
 
-theorem FKeep.scr {base : Addr} {s t : State} (h : FKeep base s t) (hs : Scr s base) : Scr t base :=
+theorem FKeep.scr {base : Addr} {s t : State} (h : FKeep base s t) (hs : Scr s base 0x0fffffff short) : Scr t base 0x0fffffff short :=
   hs.of_keeps h.regs (by decide)
 
 /-- Slots other than `os` keep their limbs. -/
@@ -934,7 +952,7 @@ theorem Same.env {base : Addr} {os : List Index} {m m' : Mem} (h : Same base os 
 
 theorem slot_64 (i : Index) : slot i.val + 64 ≤ ACC := by have := slot_bound i; omega
 
-theorem slot_mem (i : Index) : slot i.val + 128 ≤ 8192 := by
+theorem slot_mem (i : Index) : slot i.val + 128 ≤ 8128 := by
   have := slot_bound i; have : ACC = 3584 := rfl; omega
 
 theorem slot_sep64 {i j : Index} (h : i ≠ j) : slot i.val + 64 ≤ slot j.val ∨ slot j.val + 64 ≤ slot i.val := by
@@ -966,7 +984,7 @@ theorem env_update {base : Addr} {s t : State} {o : Index} (hb : BEnv s.mem base
   · subst h; exact ho
   · exact (fieldMem_same hm).bnd (by simp [h]) (hb i)
 
-theorem fmulE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a b : Index)
+theorem fmulE {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (o a b : Index)
     (hob : a = b ∨ o ≠ b) :
     WP isa (.block (Impl.X448.AArch64.Fast.fmul (slot o.val) (slot a.val) (slot b.val))) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Bnd Mb t.mem base (slot o.val) ∧
@@ -1032,7 +1050,7 @@ theorem away_fieldMem {base : Addr} {o : Index} {m m' : Mem}
     (h : ∀ x, Away base [slot o.val] 64 x → m' x = m x) : FieldMem base (slot o.val) m m' :=
   fun x hx _ => h x fun o' ho' => by simp at ho'; subst ho'; omega_using [hx]
 
-theorem subE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o a b : Index}
+theorem subE {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) {o a b : Index}
     (ha : Bnd Mb s.mem base (slot a.val)) (hb' : Bnd Mb s.mem base (slot b.val)) (hoa : o ≠ a) (hob : o ≠ b) :
     WP isa (.block (Impl.Curve448.AArch64.Fast.sub (slot o.val) (slot a.val) (slot b.val))) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base [o] s.mem t.mem ∧ EV t.mem base = opSub o a b (EV s.mem base) := by
@@ -1063,7 +1081,7 @@ theorem fe_of_limbs {m : Mem} {base : Addr} {o : Nat} {f : Nat → Nat}
     VG.Proof.X448.AArch64.Weak.F m base o = toFe (VG.Proof.X448.Wide.valN f 8) :=
   congrArg toFe (VG.Proof.X448.Wide.valN_congr h)
 
-theorem addSubE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o₁ o₂ a b : Index}
+theorem addSubE {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) {o₁ o₂ a b : Index}
     (ha : Bnd Mb s.mem base (slot a.val)) (hb' : Bnd Mb s.mem base (slot b.val)) (h12 : o₁ ≠ o₂)
     (h1a : o₁ ≠ a) (h1b : o₁ ≠ b) (h2a : o₂ ≠ a) (h2b : o₂ ≠ b) :
     WP isa (.block (Impl.Curve448.AArch64.Fast.addSub (slot o₁.val) (slot o₂.val) (slot a.val)
@@ -1108,7 +1126,7 @@ theorem addSubE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem bas
         exact VG.Proof.Curve448.AArch64.Fast.sum_val _ _
       · rw [ite_eq_right e1]; exact sm.env (by simp [e1, e2])
 
-theorem smallE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o a e : Index}
+theorem smallE {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) {o a e : Index}
     (ha : Bnd Mb s.mem base (slot a.val)) :
     WP isa (.block (Impl.Curve448.AArch64.Fast.small (slot o.val) (slot a.val) (slot e.val))) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ Same base [o] s.mem t.mem ∧
@@ -1140,7 +1158,7 @@ theorem sel_slot (m : Mem) (base : Addr) (sw : Bool) (p q : Index) (i : Nat) :
       word m base (slot (if sw then q else p).val + 8 * i) := by
   cases sw <;> rfl
 
-theorem bflyE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
+theorem bflyE {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base)
     (hM : ∀ i : Index, i.val ∈ [1, 2, 3, 4] → Bnd Mb s.mem base (slot i.val))
     {sw : Bool} (hm : s.gpr .x6 = VG.Proof.X448.AArch64.mask sw) :
     WP isa (.block (Impl.Curve448.AArch64.Fast.butterfly X2 Z2 X3 Z3 A B C D)) s fun t =>
@@ -1247,7 +1265,7 @@ theorem bflyE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     rw [ite_eq_right e8]
     exact sm.env (by simp [e5, e6, e7, e8])
 
-theorem copyE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a : Index) :
+theorem copyE {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hb : BEnv s.mem base) (o a : Index) :
     WP isa (.block (Impl.Curve448.AArch64.copy (slot o.val) (slot a.val))) s fun t =>
       FKeep base s t ∧ BEnv t.mem base ∧ (∀ j < 8, limbs t.mem base (slot o.val) j = limbs s.mem base (slot a.val) j) ∧
       Same base [o] s.mem t.mem ∧ EV t.mem base = opCopy o a (EV s.mem base) := by
@@ -1255,7 +1273,7 @@ theorem copyE {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base)
     by_cases h : o = a
     · subst o; exact Or.inl rfl
     · exact Or.inr (slot_sep h)
-  refine WP.mono (VG.Proof.Curve448.AArch64.copy_ok hs (slot_mem o) (slot_mem a) (slot_aligned o)
+  refine WP.mono (VG.Proof.Curve448.AArch64.copy_ok hs (Nat.le_trans (slot_mem o) (by decide)) (Nat.le_trans (slot_mem a) (by decide)) (slot_aligned o)
     (slot_aligned a) sep) fun t ⟨tf, tm, tk⟩ => ?_
   have fm : FieldMem base (slot o.val) s.mem t.mem := VG.Proof.X448.AArch64.FieldMem.output tm
   refine ⟨⟨tk.mono (by decide), fieldMem_outside2 fm⟩, env_update hb fm (fun i hi => by

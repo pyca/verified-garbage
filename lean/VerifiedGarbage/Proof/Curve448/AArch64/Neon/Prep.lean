@@ -24,13 +24,16 @@ open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
 open VG.Proof.X448.AArch64 (Scr off ofs Outside)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 /-! ## Constants -/
 
-theorem consts_ok {s : State} {base : Addr} (hs : Scr s base) :
+theorem consts_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) :
     WP isa (.block consts) s fun t =>
       (∀ e < 2, (vdword (t.v (V 30)) e).toNat = 2 ^ 28 - 1) ∧ t.v (V 31) = 0 ∧ t.mem = s.mem ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.gpr = s.gpr ∧
-      (∀ r : VReg, r ≠ V 30 → r ≠ V 31 → t.v r = s.v r) ∧ Scr t base := by
+      (∀ r : VReg, r ≠ V 30 → r ≠ V 31 → t.v r = s.v r) ∧ Scr t base 0x0fffffff short := by
   refine WP.of_runBlock ⟨_, by
     simp only [consts, runBlock_cons, runStep_some, runBlock_nil, exec, vo, reduceVOpEval,
       Option.map_some]; rfl, ?_⟩
@@ -55,21 +58,21 @@ theorem vword_add (x y : BitVec 128) {c : Nat} (hc : c < 4) :
     (vword (VArr.s4.map2 (fun _ a b => a + b) x y) c).toNat = ((vword x c).toNat + (vword y c).toNat) % 2 ^ 32 := by
   rw [vword_map2 _ _ _ hc, BitVec.toNat_add]
 
-theorem sumChunk_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat} (hi : i < 4) :
+theorem sumChunk_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {i : Nat} (hi : i < 4) :
     WP isa (.block (sumChunk i)) s fun t =>
       (∀ c < 4, nw t.mem base (NAS + 16 * i + 4 * c) =
         (nw s.mem base (NA + 16 * i + 4 * c) + nw s.mem base (NA + 16 * (i + 4) + 4 * c)) % 2 ^ 32) ∧
       (∀ c < 4, nw t.mem base (NBS + 16 * i + 4 * c) =
         (nw s.mem base (NB + 16 * i + 4 * c) + nw s.mem base (NB + 16 * (i + 4) + 4 * c)) % 2 ^ 32) ∧
       Outside base NAS 128 s.mem t.mem ∧
-      ((∀ d, d + 4 ≤ 8192 → (d + 4 ≤ NAS + 16 * i ∨ NAS + 16 * i + 16 ≤ d) →
+      ((∀ d, d + 4 ≤ 8128 → (d + 4 ≤ NAS + 16 * i ∨ NAS + 16 * i + 16 ≤ d) →
         (d + 4 ≤ NBS + 16 * i ∨ NBS + 16 * i + 16 ≤ d) → nw t.mem base d = nw s.mem base d)) ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r : VReg, r ∉ [V 0, V 1, V 2, V 3] → t.v r = s.v r) := by
-  have hNA : NA = 4096 := rfl
-  have hNB : NB = 4224 := rfl
-  have hNAS : NAS = 4352 := rfl
-  have hNBS : NBS = 4416 := rfl
+  have hNA : NA = 4032 := rfl
+  have hNB : NB = 4160 := rfl
+  have hNAS : NAS = 4288 := rfl
+  have hNBS : NBS = 4352 := rfl
   obtain n01 : V 0 ≠ V 1 := by decide
   obtain n10 : V 1 ≠ V 0 := by decide
   obtain n02 : V 0 ≠ V 2 := by decide
@@ -84,27 +87,27 @@ theorem sumChunk_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat} (hi : 
   obtain n32 : V 3 ≠ V 2 := by decide
   simp only [sumChunk]
   refine WP.block_cons_iff.mpr ⟨_, exec_ldq hs 0 (by omega_arith) (by omega_arith), ?_⟩
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g1 1 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g1 1 (by omega_arith) (by omega_arith), ?_⟩
   case g1 => scr
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   vred
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g2 0 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g2 0 (by omega_arith) (by omega_arith), ?_⟩
   case g2 => scr
   vred
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g3 2 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g3 2 (by omega_arith) (by omega_arith), ?_⟩
   case g3 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g4 3 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g4 3 (by omega_arith) (by omega_arith), ?_⟩
   case g4 => scr
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   vred
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g5 2 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g5 2 (by omega_arith) (by omega_arith), ?_⟩
   case g5 => scr
   refine WP.block_nil_iff.mpr ?_
   vred
   simp only [setMem_gpr, setMem_rd, setMem_wr, RegUpd.gpr_setV, RegUpd.rd_setV, RegUpd.wr_setV]
   generalize hm1 : s.mem.write (off base (NAS + 16 * i)) 16 _ = m1
   obtain o1 : Outside base (NAS + 16 * i) 16 s.mem m1 := hm1 ▸ st_outside _ _ _ (by omega_arith)
-  obtain r1 : ∀ d, d + 4 ≤ 8192 → (d + 4 ≤ NAS + 16 * i ∨ NAS + 16 * i + 16 ≤ d) → nw m1 base d = nw s.mem base d :=
+  obtain r1 : ∀ d, d + 4 ≤ 8128 → (d + 4 ≤ NAS + 16 * i ∨ NAS + 16 * i + 16 ≤ d) → nw m1 base d = nw s.mem base d :=
     fun d h1 h2 => Outside.nw o1 h2 h1
   refine ⟨fun c hc => ?_, fun c hc => ?_, ?_, fun d h1 h2 h3 => ?_, trivial, trivial, trivial, fun r hr => ?_⟩
   · rw [nw_st_other _ _ _ (by omega_arith) (by omega_arith) (by omega_arith), ← hm1, nw_st _ _ _ _ hc, vword_add _ _ hc,
@@ -118,7 +121,7 @@ theorem sumChunk_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat} (hi : 
     simp only [setMem_v, RegUpd.v_setV_of_ne _ _ r0, RegUpd.v_setV_of_ne _ _ r1', RegUpd.v_setV_of_ne _ _ r2,
       RegUpd.v_setV_of_ne _ _ r3]
 
-theorem sums_ok {s : State} {base : Addr} (hs : Scr s base) :
+theorem sums_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) :
     WP isa (.block sums) s fun t =>
       (∀ i < 4, ∀ c < 4, nw t.mem base (NAS + 16 * i + 4 * c) =
         (nw s.mem base (NA + 16 * i + 4 * c) + nw s.mem base (NA + 16 * (i + 4) + 4 * c)) % 2 ^ 32) ∧
@@ -126,10 +129,10 @@ theorem sums_ok {s : State} {base : Addr} (hs : Scr s base) :
         (nw s.mem base (NB + 16 * i + 4 * c) + nw s.mem base (NB + 16 * (i + 4) + 4 * c)) % 2 ^ 32) ∧
       Outside base NAS 128 s.mem t.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r : VReg, r ∉ [V 0, V 1, V 2, V 3] → t.v r = s.v r) := by
-  have hNA : NA = 4096 := rfl
-  have hNB : NB = 4224 := rfl
-  have hNAS : NAS = 4352 := rfl
-  have hNBS : NBS = 4416 := rfl
+  have hNA : NA = 4032 := rfl
+  have hNB : NB = 4160 := rfl
+  have hNAS : NAS = 4288 := rfl
+  have hNBS : NBS = 4352 := rfl
   rw [sums_eq]
   let inv := fun n (t : State) =>
     (∀ i < n, ∀ c < 4, nw t.mem base (NAS + 16 * i + 4 * c) =
@@ -141,8 +144,8 @@ theorem sums_ok {s : State} {base : Addr} (hs : Scr s base) :
   refine WP.mono (wp_range_flatMap (M := isa) (N := 4) inv (fun n t hn ⟨ta, tb, tO, tg, tr, tw, tv⟩ => ?_) 4
     (by decide) s ⟨fun _ h => absurd h (by omega_arith), fun _ h => absurd h (by omega_arith), Outside.refl _ _ _ _,
       rfl, rfl, rfl, fun _ _ => rfl⟩) fun t ht => ht
-  obtain ht : Scr t base := scr_of hs tg tw
-  obtain same : ∀ d, d + 4 ≤ 8192 → (d + 4 ≤ NAS ∨ NAS + 128 ≤ d) → nw t.mem base d = nw s.mem base d :=
+  obtain ht : Scr t base 0x0fffffff short := scr_of hs tg tw
+  obtain same : ∀ d, d + 4 ≤ 8128 → (d + 4 ≤ NAS ∨ NAS + 128 ≤ d) → nw t.mem base d = nw s.mem base d :=
     fun d h1 h2 => Outside.nw tO h2 h1
   refine WP.mono (sumChunk_ok ht hn) fun u ⟨ua, ub, uO, uk, ug, ur, uw, uv⟩ =>
     ⟨fun i hi c hc => ?_, fun i hi c hc => ?_, tO.trans (uO.mono (by omega_arith) (by omega_arith)), ug.trans tg, ur.trans tr,
@@ -195,26 +198,26 @@ theorem shw_3 (w : Nat → Nat) (h c : Nat) :
 theorem shw_4 (w : Nat → Nat) (h c : Nat) :
     shw w h 4 c = if c < 2 then w (bHalf h + 16 * 3 + 4 * (c + 2)) else 0 := by simp [shw]
 
-theorem shiftChunk_ok {s : State} {base : Addr} (hs : Scr s base) {h : Nat} (hh : h < 3)
+theorem shiftChunk_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {h : Nat} (hh : h < 3)
     (h31 : s.v (V 31) = 0) :
     WP isa (.block (shiftChunk h)) s fun t =>
       (∀ j < 5, ∀ c < 4, nw t.mem base (NBP + 80 * h + 16 * j + 4 * c) = shw (nw s.mem base) h j c) ∧
       Outside base (NBP + 80 * h) 80 s.mem t.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r : VReg, r ∉ [V 0, V 1, V 2, V 3, V 4, V 5, V 6, V 7, V 8] → t.v r = s.v r) := by
-  have hNBP : NBP = 4480 := rfl
+  have hNBP : NBP = 4416 := rfl
   obtain ⟨b1, b2, b3⟩ := bHalf_lt h
-  have hNB : NB = 4224 := rfl
-  have hNBS : NBS = 4416 := rfl
+  have hNB : NB = 4160 := rfl
+  have hNBS : NBS = 4352 := rfl
   have ne : ∀ a < 32, ∀ b < 32, a ≠ b → V a ≠ V b := V_ne
   obtain n0_31 := ne 0 (by decide) 31 (by decide) (by decide)
   obtain n31_0 := ne 31 (by decide) 0 (by decide) (by decide)
   simp only [shiftChunk]
   refine WP.block_cons_iff.mpr ⟨_, exec_ldq hs 0 (by omega_arith) (by omega_arith), ?_⟩
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g1 1 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g1 1 (by omega_arith) (by omega_arith), ?_⟩
   case g1 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g2 2 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g2 2 (by omega_arith) (by omega_arith), ?_⟩
   case g2 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) ?g3 3 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_ldq (base := base) (short := short) ?g3 3 (by omega_arith) (by omega_arith), ?_⟩
   case g3 => scr
   simp only [RegUpd.mem_setV]
   generalize hL : s.mem.read (off base (bHalf h + 16 * 0)) 16 = L0
@@ -227,15 +230,15 @@ theorem shiftChunk_ok {s : State} {base : Addr} (hs : Scr s base) {h : Nat} (hh 
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   simp (config := {decide := true}) only [RegUpd.v_setV, ite_true, ite_false, h31]
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g4 4 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g4 4 (by omega_arith) (by omega_arith), ?_⟩
   case g4 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g5 5 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g5 5 (by omega_arith) (by omega_arith), ?_⟩
   case g5 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g6 6 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g6 6 (by omega_arith) (by omega_arith), ?_⟩
   case g6 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g7 7 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g7 7 (by omega_arith) (by omega_arith), ?_⟩
   case g7 => scr
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?g8 8 (by omega_arith) (by omega_arith), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?g8 8 (by omega_arith) (by omega_arith), ?_⟩
   case g8 => scr
   refine WP.block_nil_iff.mpr ?_
   simp (config := {decide := true}) only [RegUpd.v_setV, setMem_v, setMem_mem, RegUpd.mem_setV, ite_true,
@@ -285,14 +288,14 @@ theorem shiftChunk_ok {s : State} {base : Addr} (hs : Scr s base) {h : Nat} (hh 
     obtain ⟨r0, r1, r2, r3, r4, r5, r6, r7, r8⟩ := hr
     simp only [r0, r1, r2, r3, r4, r5, r6, r7, r8, ite_false]
 
-theorem shifted_ok {s : State} {base : Addr} (hs : Scr s base) (h31 : s.v (V 31) = 0) :
+theorem shifted_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (h31 : s.v (V 31) = 0) :
     WP isa (.block shifted) s fun t =>
       (∀ h < 3, ∀ j < 5, ∀ c < 4, nw t.mem base (NBP + 80 * h + 16 * j + 4 * c) = shw (nw s.mem base) h j c) ∧
       Outside base NBP 240 s.mem t.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r : VReg, r ∉ [V 0, V 1, V 2, V 3, V 4, V 5, V 6, V 7, V 8] → t.v r = s.v r) := by
-  have hNBP : NBP = 4480 := rfl
-  have hNB : NB = 4224 := rfl
-  have hNBS : NBS = 4416 := rfl
+  have hNBP : NBP = 4416 := rfl
+  have hNB : NB = 4160 := rfl
+  have hNBS : NBS = 4352 := rfl
   rw [shifted_eq]
   let inv := fun n (t : State) =>
     (∀ h < n, ∀ j < 5, ∀ c < 4, nw t.mem base (NBP + 80 * h + 16 * j + 4 * c) = shw (nw s.mem base) h j c) ∧
@@ -301,7 +304,7 @@ theorem shifted_ok {s : State} {base : Addr} (hs : Scr s base) (h31 : s.v (V 31)
   refine WP.mono (wp_range_flatMap (M := isa) (N := 3) inv (fun n t hn ⟨ta, tO, tg, tr, tw, tv⟩ => ?_) 3
     (by decide) s ⟨fun _ h => absurd h (by omega_arith), Outside.refl _ _ _ _, rfl, rfl, rfl, fun _ _ => rfl⟩)
     fun t ht => ht
-  obtain ht : Scr t base := scr_of hs tg tw
+  obtain ht : Scr t base 0x0fffffff short := scr_of hs tg tw
   obtain t31 : t.v (V 31) = 0 := by rw [tv _ (by decide)]; exact h31
   refine WP.mono (shiftChunk_ok ht hn t31) fun u ⟨ua, uO, ug, ur, uw, uv⟩ =>
     ⟨fun h hh j hj c hc => ?_, tO.trans (uO.mono (by omega_arith) (by omega_arith)), ug.trans tg, ur.trans tr,

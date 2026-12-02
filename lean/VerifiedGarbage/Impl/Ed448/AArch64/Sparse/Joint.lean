@@ -23,13 +23,13 @@ def magnitude : List Instr :=
 def negateSelected : Prog isa :=
   X448.AArch64.Fast.opsK [.sub (slot 6) (slot 19) (slot 6)]
 
-/-- Affine addition in place, reusing the existing interleaved point formula.
+/-- Affine addition in place, by a call of the comb's (`X448.AArch64.Base.affFn`).
 The saved GPRs occupy unused bytes beyond the runtime table and digit arrays. -/
 def addAffine : Prog isa :=
   .seq (.block ((List.range 8).map (fun i => st (X448.AArch64.Fast.saved i) (7360+8*i)) ++
-    [.movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1] ++
-    X448.AArch64.Base.addAffine (slot 3) (slot 4) (slot 5) (slot 6) (slot 7)))
-  (.block ((List.range 8).map fun i => ld (X448.AArch64.Fast.saved i) (7360+8*i)))
+    [.movz .x .x12 0xffff 0, .movk .x .x12 0x0fff 1])) <|
+  .seq X448.AArch64.Base.affCall <|
+  .block ((List.range 8).map fun i => ld (X448.AArch64.Fast.saved i) (7360+8*i))
 
 /-- Read a signature digit through an encodable pointer offset. -/
 def baseDigit : List Instr :=

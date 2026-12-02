@@ -354,7 +354,7 @@ end
 -- Formerly `VerifiedGarbage/Proof/Ed448/AArch64/Sparse/Affine.lean`, which only this module imported.
 section
 
-/-! Inline affine addition with the existing verified interleaved field formula. -/
+/-! The affine addition, by a call of the comb's. -/
 
 section
 
@@ -393,11 +393,10 @@ theorem addAffine_ok {s:State} {base:Addr} (hs:Scr s base) (hb:BEnv s.mem base)
       Bnd Mb t.mem base (slot 3) ∧ Bnd Mb t.mem base (slot 4) ∧ Bnd Mb t.mem base (slot 5) ∧
       EV t.mem base=affEnv 3 4 5 6 7 (EV s.mem base) := by
   unfold VG.Impl.Ed448.AArch64.Sparse.addAffine
-  rw [WP.seq_iff,List.append_assoc,WP.block_append_iff]
+  rw [WP.seq_iff,WP.block_append_iff]
   refine WP.mono (save_ok hs) fun a ⟨sv,fo,ag,ar,aw⟩ => ?_
   have ak:Keeps [] s a:=⟨fun _ _ => congrFun ag _,ar,aw⟩
   have ha:Scr a base:=hs.of_keeps ak (by decide)
-  rw [WP.block_append_iff]
   refine WP.mono (mask_ok ha) fun b ⟨bk,bm⟩ => ?_
   have hb':Scr b base:=ha.of_keeps bk (by decide)
   have bb:BEnv b.mem base:=by rw [bm];exact save_bounds fo hb
@@ -406,22 +405,17 @@ theorem addAffine_ok {s:State} {base:Addr} (hs:Scr s base) (hb:BEnv s.mem base)
     intro j hj
     rw [fo.limbs (Or.inl (by decide)) (by decide) (by omega)]
     exact hz j hj
-  refine WP.mono (VG.Proof.X448.AArch64.Base.addAffine_ok 3 4 5 6 7
-    (by decide) (by decide) (by decide) hb' bb bz
-    (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel))
-    (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel))
-    (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel))
-    (indeps_ops_mul2 _ _ _ _ _ _ _ (by decide +kernel)))
-    fun c ⟨ck,cb,cs,cx,cy,cz,ce⟩ => ?_
+  refine WP.seq (WP.mono (VG.Proof.X448.AArch64.Base.affCall_ok hb' bb bz)
+    fun c ⟨⟨ckr,ckm⟩,cb,cs,cx,cy,cz,ce⟩ => ?_)
   have hsv:Saved base s.gpr c.mem:=fun i hi => by
-    rw [ck.mem.word (Or.inr (by simp only [GSAVE];omega)) (Or.inr (by simp only [ACC,GSAVE];omega)) (by simp only [GSAVE];omega),bm]
+    rw [ckm.word (Or.inr (by simp only [GSAVE];omega)) (Or.inr (by simp only [ACC,GSAVE];omega)) (by simp only [GSAVE];omega),bm]
     exact sv i hi
-  refine WP.mono (restore_ok (ck.scr hb') hsv) fun t ⟨tg,tm,tk⟩ => ?_
+  refine WP.mono (restore_ok (hb'.of_keeps ckr (by decide)) hsv) fun t ⟨tg,tm,tk⟩ => ?_
   refine ⟨⟨?_,tg,?_⟩,?_,?_,?_,?_,?_,?_⟩
   · exact ((ak.mono (by decide)).trans (bk.mono (by decide))).trans
-      (ck.regs.trans (tk.mono (by decide)))
+      (ckr.trans (tk.mono (by decide)))
   · intro x hx hy hz
-    rw [tm,ck.mem x hx hy,bm,fo x hz]
+    rw [tm,ckm x hx hy,bm,fo x hz]
   · rw [tm]
     exact cb
   · intro i hi j hj

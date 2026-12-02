@@ -33,7 +33,7 @@ open VG.AArch64
 open VG.Impl.X448.AArch64 (ACC)
 
 /-- Vector working space, past the scalar code's. -/
-def NA : Nat := 4096
+def NA : Nat := 4032
 def NB : Nat := NA + 128
 def NAS : Nat := NA + 256
 def NBS : Nat := NA + 320

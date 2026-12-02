@@ -37,15 +37,18 @@ open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
 open VG.Proof.X448.AArch64 (Scr off ofs Outside)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 /-- The 32-bit word at offset `d`. -/
 abbrev nw (m : Mem) (base : Addr) (d : Nat) : Nat := (m.readW (off base d) 32).toNat
 
 theorem off_add (base : Addr) (d e : Nat) : off base d + BitVec.ofNat 64 e = off base (d + e) := by
   simp only [off, BitVec.add_assoc, ← BitVec.ofNat_add]
 
-theorem exec_ldq {s : State} {base : Addr} (hs : Scr s base) (t : Nat) {d : Nat} (h16 : d % 16 = 0)
-    (hd : d + 16 ≤ 8192) : isa.exec (ldq t d) s = some (s.setV (V t) (s.mem.read (off base d) 16)) := by
-  have hr := hs.read (d := d) (n := 16) hd
+theorem exec_ldq {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (t : Nat) {d : Nat} (h16 : d % 16 = 0)
+    (hd : d + 16 ≤ 8128) : isa.exec (ldq t d) s = some (s.setV (V t) (s.mem.read (off base d) 16)) := by
+  have hr := hs.readS (d := d) (n := 16) hd
   simp only [ldq, reduceExec, addr, show d % 16 = 0 ∧ d < 4096 * 16 from ⟨h16, by omega_using [hd]⟩, and_self, ite_true,
     Option.bind_some, State.load, hs.x3]
   rw [ite_eq_left_iff.mpr fun h => absurd hr h]
@@ -66,10 +69,10 @@ def setMem (s : State) (m : Mem) : State := { s with mem := m }
 @[simp] theorem setMem_sp (s : State) (m : Mem) : (setMem s m).sp = s.sp := rfl
 @[simp] theorem setMem_c (s : State) (m : Mem) : (setMem s m).c = s.c := rfl
 
-theorem exec_stq {s : State} {base : Addr} (hs : Scr s base) (t : Nat) {d : Nat} (h16 : d % 16 = 0)
-    (hd : d + 16 ≤ 8192) :
+theorem exec_stq {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (t : Nat) {d : Nat} (h16 : d % 16 = 0)
+    (hd : d + 16 ≤ 8128) :
     isa.exec (stq t d) s = some (setMem s (s.mem.write (off base d) 16 (s.v (V t)))) := by
-  have hw := hs.write (d := d) (n := 16) hd
+  have hw := hs.writeS (d := d) (n := 16) hd
   simp only [stq, reduceExec, addr, show d % 16 = 0 ∧ d < 4096 * 16 from ⟨h16, by omega_using [hd]⟩, and_self, ite_true,
     Option.bind_some, State.store, hs.x3]
   rw [ite_eq_left_iff.mpr fun h => absurd hw h]
@@ -79,7 +82,7 @@ theorem nw_st (m : Mem) (base : Addr) (d : Nat) (v : BitVec 128) {c : Nat} (hc :
     nw (m.write (off base d) 16 v) base (d + 4 * c) = (vword v c).toNat := by
   rw [nw, ← off_add, write16_word _ _ _ hc]
 
-theorem st_outside (m : Mem) (base : Addr) {d : Nat} (v : BitVec 128) (h : d + 16 ≤ 8192) :
+theorem st_outside (m : Mem) (base : Addr) {d : Nat} (v : BitVec 128) (h : d + 16 ≤ 8128) :
     Outside base d 16 m (m.write (off base d) 16 v) := by
   intro x hx
   apply Mem.write_apply
@@ -88,16 +91,16 @@ theorem st_outside (m : Mem) (base : Addr) {d : Nat} (v : BitVec 128) (h : d + 1
   omega_using [hx]
 
 theorem Outside.nw {base : Addr} {o n : Nat} {m m' : Mem} (h : Outside base o n m m') {d : Nat}
-    (hd : d + 4 ≤ o ∨ o + n ≤ d) (hd' : d + 4 ≤ 8192) : nw m' base d = nw m base d :=
+    (hd : d + 4 ≤ o ∨ o + n ≤ d) (hd' : d + 4 ≤ 8128) : nw m' base d = nw m base d :=
   congrArg BitVec.toNat
     (Mem.readW_congr fun i hi => (h _ (by rw [VG.Proof.X448.AArch64.ofs_off base (by omega_using [hd', hi])]; omega_using [hd, hi])).symm).symm
 
-theorem nw_st_other (m : Mem) (base : Addr) {d d' : Nat} (v : BitVec 128) (h : d + 16 ≤ 8192)
-    (h' : d' + 4 ≤ 8192) (hd : d' + 4 ≤ d ∨ d + 16 ≤ d') : nw (m.write (off base d) 16 v) base d' = nw m base d' :=
+theorem nw_st_other (m : Mem) (base : Addr) {d d' : Nat} (v : BitVec 128) (h : d + 16 ≤ 8128)
+    (h' : d' + 4 ≤ 8128) (hd : d' + 4 ≤ d ∨ d + 16 ≤ d') : nw (m.write (off base d) 16 v) base d' = nw m base d' :=
   Outside.nw (st_outside m base v h) hd h'
 
-theorem scr_of {s t : State} {base : Addr} (hs : Scr s base) (hg : t.gpr = s.gpr) (hw : t.wr = s.wr) :
-    Scr t base := ⟨by rw [hg]; exact hs.x3, by rw [hg]; exact hs.mask, hw ▸ hs.wr, hs.nowrap⟩
+theorem scr_of {s t : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (hg : t.gpr = s.gpr) (hw : t.wr = s.wr) :
+    Scr t base 0x0fffffff short := ⟨by rw [hg]; exact hs.x3, by rw [hg]; exact hs.mask, hw ▸ hs.region, hs.room⟩
 
 /-- Read vector registers through the writes after them (distinctness from the context). -/
 tactic_template "vred" : tactic =>
@@ -136,6 +139,9 @@ open VG VG.AArch64
 open VG.Impl.Curve448.AArch64.Neon
 open VG.Proof.X448.AArch64 (Scr off ofs Outside word limbs)
 
+-- Whether the working space is a short one.
+variable {short : Bool}
+
 /-- Word `c` of vector `i` of two elements' radix-2²⁸ limbs. -/
 def split (f₁ f₂ : Nat → Nat) (i c : Nat) : Nat :=
   if c = 0 then f₁ i % 2 ^ 28 else if c = 1 then f₂ i % 2 ^ 28 else if c = 2 then f₁ i / 2 ^ 28 else f₂ i / 2 ^ 28
@@ -171,8 +177,8 @@ theorem uzp_words (lo hi : BitVec 128) (c : Nat) (hc : c < 4) :
 
 /-! ## Execution -/
 
-theorem scr_setV {s : State} {base : Addr} (hs : Scr s base) (r : VReg) (x : BitVec 128) :
-    Scr (s.setV r x) base := ⟨hs.x3, hs.mask, hs.wr, hs.nowrap⟩
+theorem scr_setV {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) (r : VReg) (x : BitVec 128) :
+    Scr (s.setV r x) base 0x0fffffff short := ⟨hs.x3, hs.mask, hs.region, hs.room⟩
 
 theorem exec_vo_of {op : VOp} {s : State} {d : VReg} {x : BitVec 128} (h : op.eval s = some (d, x)) :
     isa.exec (vo op) s = some (s.setV d x) := by
@@ -214,9 +220,9 @@ theorem limb_ld (m : Mem) (base : Addr) (x k : Nat) (e : Nat) (he : e < 2) :
   omega_arith
 
 /-- What one step of `convert` does. -/
-theorem convChunk_ok {s : State} {base : Addr} (hs : Scr s base) {x₁ x₂ dst X Y P Q k : Nat} (hk : k < 4)
-    (h₁ : x₁ % 16 = 0) (h₁' : x₁ + 64 ≤ 8192) (h₂ : x₂ % 16 = 0) (h₂' : x₂ + 64 ≤ 8192)
-    (hd : dst % 16 = 0) (hd' : dst + 128 ≤ 8192)
+theorem convChunk_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {x₁ x₂ dst X Y P Q k : Nat} (hk : k < 4)
+    (h₁ : x₁ % 16 = 0) (h₁' : x₁ + 64 ≤ 8128) (h₂ : x₂ % 16 = 0) (h₂' : x₂ + 64 ≤ 8128)
+    (hd : dst % 16 = 0) (hd' : dst + 128 ≤ 8128)
     (hM : ∀ e < 2, (vdword (s.v (V 30)) e).toNat = 2 ^ 28 - 1)
     (nXY : V X ≠ V Y) (nXP : V X ≠ V P) (nXQ : V X ≠ V Q) (nYP : V Y ≠ V P) (nYQ : V Y ≠ V Q)
     (nPQ : V P ≠ V Q) (n30 : ∀ r ∈ [X, Y, P, Q], V r ≠ V 30)
@@ -228,14 +234,14 @@ theorem convChunk_ok {s : State} {base : Addr} (hs : Scr s base) {x₁ x₂ dst 
         split (limbs s.mem base x₁) (limbs s.mem base x₂) (2 * k + 1) c) ∧
       Outside base (dst + 32 * k) 32 s.mem t.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r : VReg, r ∉ [V X, V Y, V P, V Q] → t.v r = s.v r) := by
-  have e1 : x₁ + 16 * k + 16 ≤ 8192 := by omega_arith
-  have e2 : x₂ + 16 * k + 16 ≤ 8192 := by omega_arith
+  have e1 : x₁ + 16 * k + 16 ≤ 8128 := by omega_arith
+  have e2 : x₂ + 16 * k + 16 ≤ 8128 := by omega_arith
   have a1 : (x₁ + 16 * k) % 16 = 0 := by omega_arith
   have a2 : (x₂ + 16 * k) % 16 = 0 := by omega_arith
   have dP : (dst + 16 * (2 * k)) % 16 = 0 := by omega_arith
   have dQ : (dst + 16 * (2 * k + 1)) % 16 = 0 := by omega_arith
-  have dP' : dst + 16 * (2 * k) + 16 ≤ 8192 := by omega_arith
-  have dQ' : dst + 16 * (2 * k + 1) + 16 ≤ 8192 := by omega_arith
+  have dP' : dst + 16 * (2 * k) + 16 ≤ 8128 := by omega_arith
+  have dQ' : dst + 16 * (2 * k + 1) + 16 ≤ 8128 := by omega_arith
   simp only [convChunk]
   -- the loads
   refine WP.block_cons_iff.mpr ⟨_, exec_ldq hs X a1 e1, ?_⟩
@@ -265,7 +271,7 @@ theorem convChunk_ok {s : State} {base : Addr} (hs : Scr s base) {x₁ x₂ dst 
   vred
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   vred
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?h1 P dP dP', ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?h1 P dP dP', ?_⟩
   case h1 => scr
   vred
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
@@ -274,7 +280,7 @@ theorem convChunk_ok {s : State} {base : Addr} (hs : Scr s base) {x₁ x₂ dst 
   vred
   refine WP.block_cons_iff.mpr ⟨_, exec_vo_of rfl, ?_⟩
   vred
-  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) ?h2 Q dQ dQ', ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_stq (base := base) (short := short) ?h2 Q dQ dQ', ?_⟩
   case h2 => scr
   vred
   refine WP.block_nil_iff.mpr ?_
@@ -336,14 +342,14 @@ theorem split_congr {f₁ f₂ g₁ g₂ : Nat → Nat} {i : Nat} (h₁ : f₁ i
   simp only [split, h₁, h₂]
 
 theorem limbs_outside {base : Addr} {m m' : Mem} {o n x : Nat} (h : Outside base o n m m')
-    (hx : x + 64 ≤ o ∨ o + n ≤ x) (hx' : x + 64 ≤ 8192) {i : Nat} (hi : i < 8) :
+    (hx : x + 64 ≤ o ∨ o + n ≤ x) (hx' : x + 64 ≤ 8128) {i : Nat} (hi : i < 8) :
     limbs m' base x i = limbs m base x i :=
   congrArg BitVec.toNat (h.word (by omega_arith) (by omega_arith))
 
 /-- `convert x₁ x₂ dst`: the radix-2²⁸ vectors of `[x₁]` and `[x₂]` at `dst`. -/
-theorem convert_ok {s : State} {base : Addr} (hs : Scr s base) {x₁ x₂ dst X Y P Q : Nat}
-    (h₁ : x₁ % 16 = 0) (h₁' : x₁ + 64 ≤ 8192) (h₂ : x₂ % 16 = 0) (h₂' : x₂ + 64 ≤ 8192)
-    (hd : dst % 16 = 0) (hd' : dst + 128 ≤ 8192) (s₁ : x₁ + 64 ≤ dst ∨ dst + 128 ≤ x₁)
+theorem convert_ok {s : State} {base : Addr} (hs : Scr s base 0x0fffffff short) {x₁ x₂ dst X Y P Q : Nat}
+    (h₁ : x₁ % 16 = 0) (h₁' : x₁ + 64 ≤ 8128) (h₂ : x₂ % 16 = 0) (h₂' : x₂ + 64 ≤ 8128)
+    (hd : dst % 16 = 0) (hd' : dst + 128 ≤ 8128) (s₁ : x₁ + 64 ≤ dst ∨ dst + 128 ≤ x₁)
     (s₂ : x₂ + 64 ≤ dst ∨ dst + 128 ≤ x₂)
     (hM : ∀ e < 2, (vdword (s.v (V 30)) e).toNat = 2 ^ 28 - 1)
     (nXY : V X ≠ V Y) (nXP : V X ≠ V P) (nXQ : V X ≠ V Q) (nYP : V Y ≠ V P) (nYQ : V Y ≠ V Q)
@@ -363,7 +369,7 @@ theorem convert_ok {s : State} {base : Addr} (hs : Scr s base) {x₁ x₂ dst X 
   refine WP.mono (wp_range_flatMap (M := isa) (N := 4) inv (fun n t hn ⟨tw, tO, tg, tr, twr, tv⟩ => ?_) 4
     (by decide) s ⟨fun _ h => absurd h (by omega_arith), Outside.refl _ _ _ _, rfl, rfl, rfl, fun _ _ => rfl⟩)
     fun t ht => ⟨fun i hi => ht.1 i (by omega_arith), ht.2⟩
-  have ht : Scr t base := scr_of hs tg twr
+  have ht : Scr t base 0x0fffffff short := scr_of hs tg twr
   have t30 : t.v (V 30) = s.v (V 30) := tv _ (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
     exact ⟨(n30 X (by simp)).symm, (n30 Y (by simp)).symm, (n30 P (by simp)).symm, (n30 Q (by simp)).symm⟩)

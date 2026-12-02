@@ -9,7 +9,7 @@ import Mathlib.Tactic.Ring
 /-!
 # X448 of the base point on AArch64: the addition's environment is `addPt`
 
-Untrusted: everything here is checked by Lean. For the two accumulators' slots,
+Untrusted: everything here is checked by Lean. For the accumulators' slots,
 `affEnv` puts `addPt` of the accumulator and the entry (with `Z = 1`) in the
 accumulator's slots, and keeps every slot but the temporaries.
 -/
@@ -31,9 +31,7 @@ def affPt (X Y Z x y z0 : Spec.X448.Fe) : Point :=
   let g := b + Spec.X448.a24 * (z0 - c * e)
   ⟨Z * f * (X * y + Y * x), Z * g * (e - c), f * g⟩
 
-theorem affEnv_A (e : Env) : pt (affEnv 0 1 2 6 7 e) 0 1 2 = affPt (e 0) (e 1) (e 2) (e 6) (e 7) (e 19) := rfl
-
-theorem affEnv_B (e : Env) : pt (affEnv 3 4 5 8 9 e) 3 4 5 = affPt (e 3) (e 4) (e 5) (e 8) (e 9) (e 19) := rfl
+theorem affEnv_A (e : Env) : pt (affEnv 3 4 5 6 7 e) 3 4 5 = affPt (e 3) (e 4) (e 5) (e 6) (e 7) (e 19) := rfl
 
 theorem affPt_eq (X Y Z x y : Spec.X448.Fe) : affPt X Y Z x y 0 = addPt ⟨X, Y, Z⟩ ⟨x, y, 1⟩ := by
   simp only [affPt, addPt, Point.mk.injEq]

@@ -111,7 +111,7 @@ end
 end
 
 
-/-! Untrusted interface for inline affine addition. The implementation proof is
+/-! Untrusted interface for the affine addition. The implementation proof is
 passed by the registration, keeping NEON arithmetic algebra out of its callers. -/
 
 @[expose] public section
@@ -125,7 +125,7 @@ open VG.Proof.X448.AArch64.Base (affEnv)
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
 
 structure AffineKeep (base:Addr) (s t:State) : Prop where
-  regs : Keeps fclob s t
+  regs : Keeps (.x30::fclob) s t
   saved : ∀ i<8,t.gpr (VG.Impl.X448.AArch64.Fast.saved i)=s.gpr (VG.Impl.X448.AArch64.Fast.saved i)
   mem : ∀ a,(ofs base a<64 ∨ 2880≤ofs base a) →
     (ofs base a<ACC ∨ ACC+1152≤ofs base a) →
