@@ -523,7 +523,7 @@ vg_mldsa44_verify_with_cache_sha3:
 	add x2, x28, x2
 	movz w3, #29696, lsl #0
 	movk w3, #1, lsl #16
-	bl {vg_mldsa_usehint_pack6}
+	bl {vg_mldsa_usehint_pack}
 	movz x0, #32768, lsl #0
 	add x0, x28, x0
 	movz x1, #8192, lsl #0
@@ -576,7 +576,7 @@ vg_mldsa44_verify_with_cache_sha3:
 	add x2, x28, x2
 	movz w3, #29696, lsl #0
 	movk w3, #1, lsl #16
-	bl {vg_mldsa_usehint_pack6}
+	bl {vg_mldsa_usehint_pack}
 	movz x0, #32768, lsl #0
 	add x0, x28, x0
 	movz x1, #12288, lsl #0
@@ -629,7 +629,7 @@ vg_mldsa44_verify_with_cache_sha3:
 	add x2, x28, x2
 	movz w3, #29696, lsl #0
 	movk w3, #1, lsl #16
-	bl {vg_mldsa_usehint_pack6}
+	bl {vg_mldsa_usehint_pack}
 	movz x0, #32768, lsl #0
 	add x0, x28, x0
 	movz x1, #16384, lsl #0
@@ -682,7 +682,7 @@ vg_mldsa44_verify_with_cache_sha3:
 	add x2, x28, x2
 	movz w3, #29696, lsl #0
 	movk w3, #1, lsl #16
-	bl {vg_mldsa_usehint_pack6}
+	bl {vg_mldsa_usehint_pack}
 	add x0, x28, #0
 	movz x9, #0, lsl #0
 	stp x9, x9, [x0, #0]

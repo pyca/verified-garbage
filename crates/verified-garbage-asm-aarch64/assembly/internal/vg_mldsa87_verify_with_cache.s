@@ -1288,7 +1288,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	movz w0, #15360, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x28, x0
@@ -1353,7 +1353,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	movz w0, #15360, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x28, x0
@@ -1418,7 +1418,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	movz w0, #15360, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x28, x0
@@ -1484,7 +1484,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	movz w0, #15360, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x28, x0
@@ -1551,7 +1551,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	movz w0, #15360, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x28, x0
@@ -1618,7 +1618,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	movz w0, #15360, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x28, x0
@@ -1685,7 +1685,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	movz w0, #15360, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x28, x0
@@ -1752,7 +1752,7 @@ vg_mldsa87_verify_with_cache:
 	add x2, x28, x2
 	movz w3, #65280, lsl #0
 	movk w3, #3, lsl #16
-	bl {vg_mldsa_usehint_pack4}
+	bl {vg_mldsa_usehint_pack}
 	add x0, x28, #0
 	movz x9, #0, lsl #0
 	stp x9, x9, [x0, #0]

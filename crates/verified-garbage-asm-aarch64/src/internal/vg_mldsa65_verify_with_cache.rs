@@ -190,7 +190,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2988000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd2910000,0x8b000380,0xd2918001,0x8b010381,0xd2988002,0x8b020382,0x529fe003,0x72a00063
-bl {vg_mldsa_usehint_pack4}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2988000,0x8b000380,0xd2848001,0x8b010381,0xd2948002,0x8b020382
 bl {vg_mldsa_montgomery_dot5}
 cbnz x22, 217f
@@ -212,7 +212,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2988000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd2911000,0x8b000380,0xd2920001,0x8b010381,0xd2988002,0x8b020382,0x529fe003,0x72a00063
-bl {vg_mldsa_usehint_pack4}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2988000,0x8b000380,0xd2870001,0x8b010381,0xd2948002,0x8b020382
 bl {vg_mldsa_montgomery_dot5}
 cbnz x22, 220f
@@ -234,7 +234,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2988000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd2912000,0x8b000380,0xd2928001,0x8b010381,0xd2988002,0x8b020382,0x529fe003,0x72a00063
-bl {vg_mldsa_usehint_pack4}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2988000,0x8b000380,0xd2898001,0x8b010381,0xd2948002,0x8b020382
 bl {vg_mldsa_montgomery_dot5}
 cbnz x22, 223f
@@ -256,7 +256,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2988000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd2913000,0x8b000380,0xd2930001,0x8b010381,0xd2988002,0x8b020382,0x529fe003,0x72a00063
-bl {vg_mldsa_usehint_pack4}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2988000,0x8b000380,0xd28c0001,0x8b010381,0xd2948002,0x8b020382
 bl {vg_mldsa_montgomery_dot5}
 cbnz x22, 226f
@@ -278,7 +278,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2988000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd2914000,0x8b000380,0xd2938001,0x8b010381,0xd2988002,0x8b020382,0x529fe003,0x72a00063
-bl {vg_mldsa_usehint_pack4}
+bl {vg_mldsa_usehint_pack}
 .inst 0xd2988000,0x8b000380,0xd28e8001,0x8b010381,0xd2948002,0x8b020382
 bl {vg_mldsa_montgomery_dot5}
 cbnz x22, 229f
@@ -300,7 +300,7 @@ bl {vg_mldsa_sub}
 .inst 0xd2988000,0x8b000380
 bl {vg_mldsa_montgomery_inv_ntt}
 .inst 0xd2915000,0x8b000380,0xd2940001,0x8b010381,0xd2988002,0x8b020382,0x529fe003,0x72a00063
-bl {vg_mldsa_usehint_pack4}
+bl {vg_mldsa_usehint_pack}
 .inst 0x91000380,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409
 .inst 0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002
 .inst 0x91000380,0xd2801101,0x91032385,0x91000343,0xd2800804
@@ -333,7 +333,7 @@ cbnz x2, 232b
         vg_mldsa_montgomery_product = sym crate::mldsa44::vg_mldsa_montgomery_product::vg_mldsa_montgomery_product,
         vg_mldsa_sub = sym crate::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_montgomery_inv_ntt = sym crate::mldsa44::vg_mldsa_montgomery_inv_ntt::vg_mldsa_montgomery_inv_ntt,
-        vg_mldsa_usehint_pack4 = sym crate::mldsa65::vg_mldsa_usehint_pack4::vg_mldsa_usehint_pack4,
+        vg_mldsa_usehint_pack = sym crate::mldsa44::vg_mldsa_usehint_pack::vg_mldsa_usehint_pack,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
