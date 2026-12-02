@@ -45,7 +45,18 @@ pub fn bench(c: &mut Criterion) {
             dh.prime_q().map(|q| q.to_vec()),
         );
         let params = Parameters::from_components(&p, &g, q.as_deref()).unwrap();
-        let openssl_key = dh.generate_key().unwrap();
+        // A fixed private key, as long as OpenSSL's usual one. The time of an
+        // exchange depends on the key's length in bytes, and a random key is
+        // a byte shorter (2% faster) with probability 1/256, 1/8 and 1/32:
+        // the fastest of a few runs then said which side had drawn one.
+        let key_bytes = match size {
+            2048 => 32,
+            3072 => 35,
+            _ => 41,
+        };
+        let openssl_key = dh
+            .set_private_key(BigNum::from_slice(&[0x55; 41][..key_bytes]).unwrap())
+            .unwrap();
         let (x, y) = (
             openssl_key.private_key().to_vec(),
             openssl_key.public_key().to_vec(),
