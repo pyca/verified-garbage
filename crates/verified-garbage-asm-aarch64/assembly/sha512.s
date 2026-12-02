@@ -507,20 +507,6 @@ vg_sha384_digest_sha512:
 	ldr x9, [x19, #40]
 	rev x9, x9
 	str x9, [x21, #40]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -899,20 +885,6 @@ vg_sha384_digest:
 	ldr x9, [x19, #40]
 	rev x9, x9
 	str x9, [x21, #40]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -1497,20 +1469,6 @@ vg_sha512_digest_sha512:
 	ldr x9, [x19, #56]
 	rev x9, x9
 	str x9, [x21, #56]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -2082,20 +2040,6 @@ vg_sha512_digest:
 	ldr x9, [x19, #56]
 	rev x9, x9
 	str x9, [x21, #56]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -2464,20 +2408,6 @@ vg_sha512_224_digest_sha512:
 	ldr w9, [x19, #28]
 	rev w9, w9
 	str w9, [x21, #24]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -2844,20 +2774,6 @@ vg_sha512_224_digest:
 	ldr w9, [x19, #28]
 	rev w9, w9
 	str w9, [x21, #24]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -3226,20 +3142,6 @@ vg_sha512_256_digest_sha512:
 	ldr x9, [x19, #24]
 	rev x9, x9
 	str x9, [x21, #24]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
@@ -3606,20 +3508,6 @@ vg_sha512_256_digest:
 	ldr x9, [x19, #24]
 	rev x9, x9
 	str x9, [x21, #24]
-	add x16, sp, #0
-	movz x17, #0, lsl #0
-	stp x17, x17, [x16, #0]
-	stp x17, x17, [x16, #16]
-	stp x17, x17, [x16, #32]
-	stp x17, x17, [x16, #48]
-	stp x17, x17, [x16, #64]
-	stp x17, x17, [x16, #80]
-	stp x17, x17, [x16, #96]
-	stp x17, x17, [x16, #112]
-	stp x17, x17, [x16, #128]
-	stp x17, x17, [x16, #144]
-	stp x17, x17, [x16, #160]
-	stp x17, x17, [x16, #176]
 	add x16, sp, #832
 	ldp x19, x21, [x16, #0]
 	ldp x22, x25, [x16, #16]
