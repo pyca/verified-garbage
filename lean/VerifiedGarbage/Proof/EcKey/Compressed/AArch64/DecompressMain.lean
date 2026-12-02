@@ -1704,7 +1704,7 @@ theorem decompressStart_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
     {rest : Prog isa} {Q : State → Prop}
     (h : ∀ g s, DecompressStart c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.AArch64.args)
-      (.seq (.block (c.setupWith none)) rest)) s₀ Q := by
+      (.seq (c.setupP none) rest)) s₀ Q := by
   have hsz : size = 8192 := rfl
   have := hc.len8
   have := hc.len_hi
@@ -1903,7 +1903,7 @@ theorem decompressFront_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {s₀
     {rest : Prog isa} {Q : State → Prop}
     (h : ∀ g s, DecompressFront c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.AArch64.args)
-      (.seq (.block (c.setupWith none))
+      (.seq (c.setupP none)
       (.seq (.block (Impl.EcKey.Compressed.AArch64.decompressPeer c))
       (.seq (Impl.EcKey.Compressed.AArch64.rhs c) rest)))) s₀ Q := by
   apply decompressStart_ok hc hp

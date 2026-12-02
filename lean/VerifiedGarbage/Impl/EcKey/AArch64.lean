@@ -50,7 +50,7 @@ def args : List Instr := [.addImm .x .x4 .x2 0, .addImm .x .x3 .x1 0, .addImm .x
 
 /-- The signature's code up to `Z^(p-2)`. -/
 def upToPowWith (comb : Prog isa) : Prog isa :=
-  .seq (.block c.setup) <|
+  .seq (c.setupP none) <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq comb <|
   .seq c.pPow (.block [])

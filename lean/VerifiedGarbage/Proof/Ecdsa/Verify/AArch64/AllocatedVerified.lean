@@ -193,7 +193,7 @@ theorem verify_of_joint_inverse (hc : CfgOk c) {ts : String} {ws : List (BitVec 
       WP isa (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c) (.seq inverse
         (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c) rest))) s Q)
     (heq : program =
-      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) (.seq (.seq (.block (c.setupWith (some D)))
+      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) (.seq (.seq (c.setupP (some D))
       (.seq (bits (c.sl K) (bitsAt c.n 0) (8*c.n)) (.block [])))
       (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c))
       (.seq (Impl.Ecdh.AArch64.Cfg.validate c) (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c)
