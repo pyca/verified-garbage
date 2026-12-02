@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideStep
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLoopState
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPhase
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejGuard
 
@@ -237,6 +239,50 @@ theorem parse_ok (v : Nat) {s : State} {b p : Addr} {n : Nat} {L : List Zq}
   have hs := hk.stored
   rw [he] at hp hc hs
   exact ⟨hk.keep,hk.frame,hp,hc,hs⟩
+
+/-- The state the parser starts in when `parseCall` calls it. -/
+def parseEntry (s : State) : State := (s.write .x .x1 (s.gpr .x30)).callEntry
+
+theorem parseEntry_gpr (s : State) {r : Reg} (h : r∉[Reg.x1,.x16,.x17,.x30]) :
+    (parseEntry s).gpr r=s.gpr r := by
+  simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at h
+  rw [parseEntry,State.callEntry_gpr _ (by simp [linkRegs,h.2.1,h.2.2.1,h.2.2.2]),
+    RegUpd.gpr_write_of_ne _ _ _ h.1]
+
+theorem parseEntry_mem (s : State) : (parseEntry s).mem=s.mem := rfl
+theorem parseEntry_sp (s : State) : (parseEntry s).sp=s.sp := rfl
+
+theorem parseEntry_layout {s : State} {b p : Addr} {n : Nat} (h : StreamLayout s b p n) :
+    StreamLayout (parseEntry s) b p n :=
+  ⟨h.bound,h.read16,h.read4,h.write4,h.write16,h.disjoint⟩
+
+theorem parse_leaf (v : Nat) : CallLink.Leaf [.x1] (parse v) := ⟨rfl,by
+  rw [show parse v=parse 0 from rfl]; lit_decide⟩
+
+theorem parseCall_ok (v : Nat) {s : State} {b p : Addr} {n : Nat} {L : List Zq}
+    (hl : StreamLayout s b p n) (hmod : n%4=0) (hL : L.length≤256)
+    (h2 : s.gpr .x2=b) (h3 : s.gpr .x3=coeffAddr p L.length)
+    (h4 : (s.gpr .x4).toNat=256-L.length) (h5 : (s.gpr .x5).toNat=n)
+    (h9 : (s.gpr .x9).toNat=q) (hst : Stored s.mem p L) :
+    WP isa (parseCall v) s fun t => Keep parseCallRegs s t ∧ Frame [polyR p] s.mem t.mem ∧
+      t.gpr .x3=coeffAddr p (rnFold L (candidateBytes s.mem b n)).length ∧
+      (t.gpr .x4).toNat=256-(rnFold L (candidateBytes s.mem b n)).length ∧
+      Stored t.mem p (rnFold L (candidateBytes s.mem b n)) := by
+  refine CallLink.viaReg_wp (parse_leaf v) (by decide) (parse_ok v (s := parseEntry s) (L := L)
+    (parseEntry_layout hl) hmod hL ((parseEntry_gpr s (by decide)).trans h2)
+    ((parseEntry_gpr s (by decide)).trans h3) (by rw [parseEntry_gpr s (by decide)]; exact h4)
+    (by rw [parseEntry_gpr s (by decide)]; exact h5) (by rw [parseEntry_gpr s (by decide)]; exact h9) hst)
+    fun u ⟨hk,hf,hp,hc,hs⟩ => ?_
+  rw [parseEntry_mem] at hf hp hc hs
+  refine ⟨⟨fun r hr => ?_,hk.rd,hk.wr,hk.sp,hk.vcs⟩,hf,?_,?_,hs⟩
+  · by_cases h30 : r=.x30
+    · rw [h30]; exact (RegUpd.gpr_write_self _ _ _ _).trans (BitVec.setWidth_eq _)
+    · have hr' : r∉parseRegs := fun h => hr (List.mem_cons_of_mem _ h)
+      rw [RegUpd.gpr_write_of_ne _ _ _ h30,hk.get r hr',parseEntry_gpr s]
+      simp only [parseRegs,List.mem_cons,List.not_mem_nil,or_false,not_or] at hr ⊢
+      exact ⟨hr.1,by simp [hr],by simp [hr],h30⟩
+  · rw [RegUpd.gpr_write_of_ne _ _ _ (by decide)]; exact hp
+  · rw [RegUpd.gpr_write_of_ne _ _ _ (by decide)]; exact hc
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 

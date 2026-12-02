@@ -1145,6 +1145,10 @@ pub(crate) mod vg_mldsa_rej_bounded_poly4_eta2;
 pub(crate) mod vg_mldsa_rej_bounded_setup;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_rej_ntt_parse.rs"]
+pub(crate) mod vg_mldsa_rej_ntt_parse;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_ntt_poly4.rs"]
 pub(crate) mod vg_mldsa_rej_ntt_poly4;
 

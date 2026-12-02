@@ -103,7 +103,7 @@ theorem segment_ok (v n : Nat) (hn : n<65536) {s : State} {b p c : Addr} {L : Li
     (hc : (s.mem.readW c 64).toNat=256-L.length)
     (hst : Stored s.mem p L) (hsep : (polyR p).Disjoint ⟨c,8⟩) :
     WP isa (segment v n) s fun t =>
-      Keep (parseRegs++([.x24,.x25,.x26,.x27] : List Reg)) s t ∧
+      Keep (parseCallRegs++([.x24,.x25,.x26,.x27] : List Reg)) s t ∧
       t.gpr .x24=b+BitVec.ofNat 64 1008 ∧ t.gpr .x25=p+BitVec.ofNat 64 1024 ∧
       t.gpr .x26=c+BitVec.ofNat 64 8 ∧ t.gpr .x27=s.gpr .x27-BitVec.ofNat 64 1 ∧
       Frame [polyR p,⟨c,8⟩] s.mem t.mem ∧
@@ -116,7 +116,7 @@ theorem segment_ok (v n : Nat) (hn : n<65536) {s : State} {b p c : Addr} {L : Li
     · intro j hj; rw [ha.rd,ha.wr]; exact hl.read4 j hj
     · intro j hj; rw [ha.wr]; exact hl.write4 j hj
     · intro j hj; rw [ha.wr]; exact hl.write16 j hj
-  refine WP.seq (WP.mono (parse_ok v hla hmod hL h2 h3 h4 h5 h9
+  refine WP.seq (WP.mono (parseCall_ok v hla hmod hL h2 h3 h4 h5 h9
     (by rw [ha.mem]; exact hst)) fun d ⟨hd,hf,_,hcount,hstored⟩ => ?_)
   rw [ha.mem,candidateBytes_eq_bytesAt] at hcount hstored
   change (d.gpr .x4).toNat=256-(segmentResult s b n L).length at hcount

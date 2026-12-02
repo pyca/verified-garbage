@@ -14,6 +14,9 @@ open VG.Spec.MlDsa (Zq)
 
 abbrev parseRegs : List Reg := [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17]
 
+/-- What the call of the parser may write. -/
+abbrev parseCallRegs : List Reg := .x1::parseRegs
+
 structure StreamLayout (s : State) (b p : Addr) (n : Nat) : Prop where
  bound : n≤336
  read16 : ∀j,3*j+16≤3*n+4 → InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 (3*j)) 16
