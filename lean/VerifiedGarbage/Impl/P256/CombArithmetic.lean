@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.P256.VerifyArithmetic
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombJ
 
-/-! Forwarded field schedules for the secret P-256 Booth comb. -/
+/-! Forwarded field schedule of the mixed addition of the secret P-256 Booth comb. -/
 
 @[expose] public section
 
@@ -13,14 +13,13 @@ open VG VG.AArch64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 abbrev K := VG.Impl.Ecdsa.AArch64.p256.combCfg
 
 inductive Kind where
-  | mixed | out
+  | mixed
   deriving DecidableEq
 
 def operations : Kind → List FOp
   | .mixed => maddJ K.S K.A K.E K.D
-  | .out => K.outOps
 
-def kinds : List Kind := [.mixed,.out]
+def kinds : List Kind := [.mixed]
 def selected (M : Mod) (ops : List FOp) : Prop := M=K.M ∧ ops∈kinds.map operations
 instance (M : Mod) (ops : List FOp) : Decidable (selected M ops) := by
   unfold selected; infer_instance

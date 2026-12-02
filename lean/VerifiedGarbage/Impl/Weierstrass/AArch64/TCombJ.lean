@@ -124,13 +124,15 @@ def stepJP (mc : List Instr) : Prog isa :=
   .seq (.block K.finNext) <|
   .block (K.bnegY ++ [.subImm .x .x4 .x19 (K.J - 1)])
 
-/-- The comb with Booth digits, pipelined, its addition `mc` (the code of
-`arithmetic`'s `maddJ`). -/
-def combJP (arithmetic : Mod → List FOp → Prog isa) (mc : List Instr) : Prog isa :=
-  .seq (K.first (.block K.select)) <|
-  .seq (.block (K.bdigit true)) <| .seq (.block K.select) <| .seq (.block K.bnegY) <|
+/-- The comb with Booth digits, pipelined, the loop's addition `mc` (the code of
+`maddJ`). Only that is inline, woven: what runs once is in calls, the last window's addition
+and the output's conversion by `arithmetic` (calls for its products), and windows `0` and `1`'s
+entries are selected by `sel` (`K.select`, inline or called). -/
+def combJP (arithmetic : Mod → List FOp → Prog isa) (mc : List Instr) (sel : Prog isa) : Prog isa :=
+  .seq (K.first sel) <|
+  .seq (.block (K.bdigit true)) <| .seq sel <| .seq (.block K.bnegY) <|
   .seq (.loop (K.stepJP mc) (.nonzero .x .x4)) <|
-  .seq (.seq (.block mc) K.fixJ) <|
+  .seq (.seq (arithmetic K.M (maddJ K.S K.A K.E K.D)) K.fixJ) <|
     .seq (.block K.outFix) (arithmetic K.M K.outOps)
 
 /-! ### Two passes, for six-word entries
@@ -176,9 +178,7 @@ def stepJP2 (mc : List Instr) : Prog isa :=
   .seq (.block K.finNext2) <|
   .block (K.bnegY ++ [.subImm .x .x4 .x19 (K.J - 1)])
 
-/-- `combJP`, of the two passes. Only the loop's addition is `mc`, woven: what runs once is in
-calls, the last window's addition and the output's conversion by `arithmetic` (a call for each
-product), and windows `0` and `1`'s selections by `sel`. -/
+/-- `combJP`, of the two passes. -/
 def combJP2 (arithmetic : Mod → List FOp → Prog isa) (mc : List Instr) (sel : Prog isa) : Prog isa :=
   .seq (K.first sel) <|
   .seq (.block (K.bdigit true)) <| .seq sel <| .seq (.block K.bnegY) <|

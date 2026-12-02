@@ -20,11 +20,13 @@ def mixed : List Instr :=
 
 /-- The comb: the body of `vg_p256_comb`, which signatures and public keys
 call. -/
-def combBody : Prog isa := p256.combCfg.combJP CombArithmetic.program mixed
+def combBody : Prog isa :=
+  p256.combCfg.combJP (fun M ops => fprogL (Mont.regsName M.n p256.C.p) M ops) mixed
+    (.block p256.combCfg.select)
 
-/-- `[k]G`, by a call of `vg_p256_comb`: the comb calls nothing and writes no
-instruction to `x30`, so it keeps its return address itself. -/
-def comb : Prog isa := combCall "vg_p256_comb" .none combBody
+/-- `[k]G`, by a call of `vg_p256_comb`: `x30` kept in lane 1 of `v29`, of which the comb writes
+only lane 0, where its products' link is. -/
+def comb : Prog isa := combCall "vg_p256_comb" (.lane .v29) combBody
 def sign : Prog isa := p256.signWith comb
 def publicKey : Prog isa := Impl.EcKey.AArch64.Cfg.publicKeyWith p256 comb
 

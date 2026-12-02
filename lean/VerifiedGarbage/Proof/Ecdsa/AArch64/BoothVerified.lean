@@ -41,7 +41,9 @@ theorem booth_body_correct (hL : Law Spec.P256.curve) (hI : InvSounds)
     ((Forward.CombArithmetic.compiler_correct (by decide)).on _ _)
     (fun _ h => absurd h List.not_mem_nil) (by decide) hL hc.am3 hc.onG
     (tcombVals hc.toBaseCfgOk hL hT) hc.p_lt (by decide) (Proof.P256.booth hL) hf.k_lt
-    Impl.P256.Booth.program_mixed booth_checks hs hm hf)
+    Impl.P256.Booth.program_mixed booth_checks
+    (FieldCompilerCorrect.on (fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR =>
+      fprogL_ok (by decide) hL hAl hm ops hI hS hLo hR) _ _) (by simp) .inline hs hm hf)
     fun _ ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ hw, M, L, R⟩
 
 /-- So does a call of `vg_p256_comb` (`combCorrect_call`). -/

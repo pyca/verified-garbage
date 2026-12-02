@@ -485,10 +485,12 @@ theorem tcombJP_ok {arithmetic : Mod → List FOp → Prog isa} {mc : List Instr
     (hX : ∀ r ∈ X, r ∈ tcombClob K.M.n ∧ r ≠ .x19) (hJenc : K.J<4096) (hC : Law C) (hM3 : AM3 C)
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
     (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax)
-    (hblk : arithmetic K.M (maddJ K.S K.A K.E K.D) = .block mc) (hck : JPChecks K size mc) {s : State}
+    (hblk : arithmetic K.M (maddJ K.S K.A K.E K.D) = .block mc) (hck : JPChecks K size mc)
+    {once : Mod → List FOp → Prog isa} {X' : List Reg} (honce : FieldCompilerOn K.M C X' once size)
+    (hX' : ∀ r ∈ X', r ∈ tcombClob K.M.n ∧ r ≠ .x19) {sel : Prog isa} (hsel : SelCode K sel) {s : State}
     (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
-    WP isa (K.combJP arithmetic mc) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧
+    WP isa (K.combJP once mc sel) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧
       Unch base (tcombW K) s.mem s'.mem ∧ ModOkA K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
@@ -496,20 +498,19 @@ theorem tcombJP_ok {arithmetic : Mod → List FOp → Prog isa} {mc : List Instr
   have hJ3 := hck.J3
   obtain hle : ∀ x, x ∈ combSlots K.toComb → x + 8 * K.M.n ≤ size := fun x hx => hL.comb.lay.le x hx
   unfold TCombCfg.combJP
-  refine WP.seq (WP.mono (firstJ_ok hL hA hC hG hV hpn hb1 hs hM hF .inline) fun s₁ I₁ => ?_)
+  refine WP.seq (WP.mono (firstJ_ok hL hA hC hG hV hpn hb1 hs hM hF hsel) fun s₁ I₁ => ?_)
   obtain hz : wordsVal s₁.mem base K.zero K.M.n = 0 := by
     rw [I₁.unch.wordsVal (tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]))
       (by have := hle K.zero (by tcomb_mem); have := I₁.scr.nowrap; omega_arith), hF.zero]
   refine WP.seq (tentryJ_ok hL hA hC hV hpn I₁.scr I₁.mod (i := 1) (by omega_arith) I₁.x19 hb1 (c := true)
-    (Or.inl ⟨rfl, Nat.le_refl _⟩) I₁.bits hz I₁.tsym I₁.tbl hF.out (hsel := .inline) fun s₂ E₂ sy₂ => ?_)
+    (Or.inl ⟨rfl, Nat.le_refl _⟩) I₁.bits hz I₁.tsym I₁.tbl hF.out (hsel := hsel) fun s₂ E₂ sy₂ => ?_)
   obtain I₂ := I₁.after_entry hL hF E₂ sy₂
   refine WP.seq (WP.mono (combJPLoop_ok hL hA hcompiler hX hJenc hC hM3 hG hV hpn hb1 hB hk hF hblk hck I₂
     (E₂.self rfl E₂.scr)) fun s₃ ⟨I₃, E₃⟩ => ?_)
-  obtain hT := tailJ_ok hL hA hcompiler hX hJenc hC hM3 hG hV hb1 hB hk hF (j := K.J - 1) (by omega_arith)
+  obtain hT := tailJ_ok hL hA honce hX' hJenc hC hM3 hG hV hb1 hB hk hF (j := K.J - 1) (by omega_arith)
     (by omega_arith) I₃ E₃ rfl
-  rw [hblk] at hT
   refine WP.seq (WP.mono hT fun s₄ ⟨I₄, _⟩ => ?_)
   rw [show K.J - 1 + 1 = K.J by omega_arith] at I₄
-  exact tcombJOut_ok hL hA hcompiler hX hJenc hC hV hpn hB hk hs hM hF I₄
+  exact tcombJOut_ok hL hA honce hX' hJenc hC hV hpn hB hk hs hM hF I₄
 
 end VG.Proof.Weierstrass.AArch64
