@@ -697,14 +697,12 @@ end
 namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64
 
-def samplerSetup : List Instr := samplerInit++
- Impl.MlDsa.AArch64.Optimized.BoundedFour.initCounts++
- Impl.MlDsa.AArch64.Optimized.BoundedFour.tableInit true
+abbrev samplerSetup : List Instr := Impl.MlDsa.AArch64.Optimized.BoundedFour.setup true
 
 theorem samplerSetup_ok {σ : State} (hp : SamplerPre σ) :
     WP isa (.block samplerSetup) σ (Ready σ) := by
-  unfold samplerSetup
-  rw [List.append_assoc,WP.block_append_iff]
+  rw [show samplerSetup=samplerInit++(Impl.MlDsa.AArch64.Optimized.BoundedFour.initCounts++
+    Impl.MlDsa.AArch64.Optimized.BoundedFour.tableInit true) from List.append_assoc _ _ _,WP.block_append_iff]
   refine WP.mono (initFour_ok hp) fun s ⟨he,h0,h1⟩=>?_
   have hs : InitialPairs σ s := ⟨he,fun p h=>by
     rcases (show p=0∨p=1 by omega_using [h]) with rfl|rfl
@@ -979,11 +977,7 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64
 
-def maskFour : Prog isa :=
- .seq (Impl.MlDsa.AArch64.Optimized.BoundedFour.maskOne 0)
- (.seq (Impl.MlDsa.AArch64.Optimized.BoundedFour.maskOne 1)
- (.seq (Impl.MlDsa.AArch64.Optimized.BoundedFour.maskOne 2)
-       (Impl.MlDsa.AArch64.Optimized.BoundedFour.maskOne 3)))
+abbrev maskFour : Prog isa := Impl.MlDsa.AArch64.Optimized.BoundedFour.maskAll
 
 theorem maskFour_ok {s : State} {b p : Addr} (hb : s.gpr .x19=b) (hp : s.gpr .x21=p)
     (hbound : ∀i<4,(s.mem.readW (countAt b i) 64).toNat≤256)
@@ -992,7 +986,7 @@ theorem maskFour_ok {s : State} {b p : Addr} (hb : s.gpr .x19=b) (hp : s.gpr .x2
     (hw : ∀i<4,∀j<64,InRegions s.wr (outputAt p i+BitVec.ofNat 64 (16*j)) 16)
     (hsep : ∀i<4,∀j<4,(⟨countAt b i,8⟩ : Region).Disjoint (Proof.MlDsa.Sample.polyR (outputAt p j))) :
     WP isa maskFour s (fun t=>MaskRows s t b p 4) := by
-  unfold maskFour
+  unfold maskFour Impl.MlDsa.AArch64.Optimized.BoundedFour.maskAll
   refine WP.seq (WP.mono (maskRows_step (by decide) (maskRows_zero s b p) hb hp hbound hrc hr hw hsep) fun a ha=>?_)
   refine WP.seq (WP.mono (maskRows_step (by decide) ha hb hp hbound hrc hr hw hsep) fun b hb'=>?_)
   refine WP.seq (WP.mono (maskRows_step (by decide) hb' hb hp hbound hrc hr hw hsep) fun c hc=>?_)

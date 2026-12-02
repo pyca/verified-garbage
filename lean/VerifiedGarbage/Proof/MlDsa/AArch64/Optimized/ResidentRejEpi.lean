@@ -25,7 +25,7 @@ open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg)
 open VG.Impl.MlDsa.AArch64.Sample.Rej4 (restoreV oSave)
 open VG.Proof.MlDsa.AArch64.Sample.Rej4 (restoreV_step)
 
-theorem restoreV_with {v : Nat} {σ s : State} (he : Env v σ s)
+theorem restoreV_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s)
     (hr : ∀d n,d+n≤8192 → InRegions (s.rd++s.wr) (at' σ d) n) :
     WP isa (.block restoreV) s fun t => RegKeep [.x8] s t ∧ t.mem = s.mem ∧
       ∀ i < 8,vdword (t.v (vreg (8+i))) 0 = vdword (σ.v (vreg (8+i))) 0 := by
@@ -62,7 +62,7 @@ open VG.Impl.MlDsa.AArch64.Sample.Rej4 (restoreG oSave saved)
 open VG.Proof.MlDsa.AArch64.Sample.Rej4 (saved_inj)
 
 /-- Restore x20 through x28 while keeping the scratch base in x19. -/
-theorem restoreG_with {v : Nat} {σ s : State} (he : Env v σ s)
+theorem restoreG_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s)
     (hr : ∀d n,d+n≤8192 → InRegions (s.rd++s.wr) (at' σ d) n) :
     WP isa (.block restoreG) s fun t => Only (saved.drop 1) s t ∧
       ∀ i < 9,t.gpr (saved[i+1]!) = σ.gpr (saved[i+1]!) := by
@@ -107,7 +107,7 @@ open VG.Proof.MlKem.AArch64 (wp_mov wp_ldrx)
 open VG.Impl.MlDsa.AArch64.Sample.Rej4 (epi oSave saved)
 open VG.Proof.MlDsa.AArch64.Sample.Rej4 (saved_ne19)
 
-theorem epi_with {v : Nat} {σ s : State} (he : Env v σ s)
+theorem epi_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s)
     (hr : ∀d n,d+n≤8192 → InRegions (s.rd++s.wr) (at' σ d) n) :
     WP isa (.block epi) s fun t => abiPreserved σ t ∧ t.mem = s.mem ∧ t.gpr .x0 = s.gpr .x27 ∧
       t.rd = s.rd ∧ t.wr = s.wr := by

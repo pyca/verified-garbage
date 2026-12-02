@@ -857,9 +857,9 @@ private theorem via_bounded (h : L[0]? = some (Impl.Sha3.AArch64.Neon.X2.name c.
     .seq .refl (.seq (via_as 0 true fun _ => h) .refl)
   have q {p a b : Reg} : Via L 0 (BoundedFour.pair c.pairedSha3 p a b) (BoundedFour.pair c.pairedSha3 p a b true) :=
     .seq x .refl
-  have two (off : Nat) : Via L 0 (BoundedFour.squeezeTwo c.pairedSha3 off) (BoundedFour.squeezeTwo c.pairedSha3 off true) :=
+  have two : Via L 0 (BoundedFour.squeezeTwo c.pairedSha3) (BoundedFour.squeezeTwo c.pairedSha3 true) :=
     .seq .refl (.loop (.seq q (.seq q .refl)))
-  .seq .refl (.seq (two 0) (.seq .refl (.seq .refl (.seq (.ite .refl (.seq (two 272) .refl)) .refl))))
+  .seq .refl (.seq .refl (.seq (.loop (.seq two .refl)) .refl))
 
 open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 omit hs in

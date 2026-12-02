@@ -22,7 +22,7 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Sample
 
 def outputAt (p : Addr) (i : Nat) : Addr := p+BitVec.ofNat 64 (1024*i)
 def countAt (b : Addr) (i : Nat) : Addr := b+BitVec.ofNat 64 (7904+8*i)
-def inputAt (b : Addr) (i off : Nat) : Addr := b+BitVec.ofNat 64 (840+544*i+off)
+def inputAt (b : Addr) (i : Nat) : Addr := b+BitVec.ofNat 64 (840+544*i)
 def batchWrites (b p : Addr) : List Region := [⟨p,4096⟩,⟨b+7904,32⟩]
 
 theorem outputAt_sub (p : Addr) {i : Nat} (hi : i<4) :
