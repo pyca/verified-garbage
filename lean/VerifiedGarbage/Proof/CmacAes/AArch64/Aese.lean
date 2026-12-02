@@ -292,6 +292,12 @@ theorem loop_ok {n : Nat} {s₀ : State} (hp : UPreW n s₀) {middle : Nat} (hm 
   · right
     exact ⟨by rw [ev]; simp [hz], N s₀ - (k + 1), by omega_arith, k + 1, rfl, by omega_arith, h'⟩
 
+theorem alignedLoop_ok {n : Nat} {s₀ : State} (hp : UPreW n s₀) {middle : Nat} (hm : middle + 2 = R s₀)
+    {s : State} (hn : 0 < N s₀) (h : Inv s₀ 0 s) : WP isa (loop middle) s (Inv s₀ (N s₀)) := by
+  refine WP.seq ?_
+  rw [WP.block_cons_iff]
+  exact ⟨_, rfl, WP.block_nil (loop_ok hp hm hn h)⟩
+
 theorem loops_ok {n : Nat} {s₀ : State} (hp : UPreW n s₀) {s : State}
     (hn : 0 < N s₀) (h : Inv s₀ 0 s) : WP isa loops s (Inv s₀ (N s₀)) := by
   have hx6 := h.keys.x6
@@ -299,17 +305,17 @@ theorem loops_ok {n : Nat} {s₀ : State} (hp : UPreW n s₀) {s : State}
   obtain h10 | h12 | h14 := h.keys.rounds
   · rw [h10] at hx6
     exact WP.ite true (by simp only [AArch64.eval, State.read, hx6]; decide)
-      (fun _ => loop_ok hp (by omega_arith) hn h) (fun h => absurd h (by decide))
+      (fun _ => alignedLoop_ok hp (by omega_arith) hn h) (fun h => absurd h (by decide))
   · rw [h12] at hx6 hx7
     refine WP.ite false (by simp only [AArch64.eval, State.read, hx6]; decide)
       (fun h => absurd h (by decide)) fun _ => ?_
     exact WP.ite true (by simp only [AArch64.eval, State.read, hx7]; decide)
-      (fun _ => loop_ok hp (by omega_arith) hn h) (fun h => absurd h (by decide))
+      (fun _ => alignedLoop_ok hp (by omega_arith) hn h) (fun h => absurd h (by decide))
   · rw [h14] at hx6 hx7
     refine WP.ite false (by simp only [AArch64.eval, State.read, hx6]; decide)
       (fun h => absurd h (by decide)) fun _ => ?_
     exact WP.ite false (by simp only [AArch64.eval, State.read, hx7]; decide)
-      (fun h => absurd h (by decide)) (fun _ => loop_ok hp (by omega_arith) hn h)
+      (fun h => absurd h (by decide)) (fun _ => alignedLoop_ok hp (by omega_arith) hn h)
 
 theorem store_bytes (m : Mem) (p : Addr) (v : BitVec 128) :
     Spec.Aes.bytesAt (m.write p 16 v) p 16 = bytes v := by
