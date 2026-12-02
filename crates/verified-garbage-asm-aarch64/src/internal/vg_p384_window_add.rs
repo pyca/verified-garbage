@@ -100,7 +100,7 @@ bl {vg_p384_add_mod_p}
 .inst 0x4e083fde,0xd65f03c0
 .p2align 6",
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_add_mod_p = sym crate::ecdh_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
-        vg_p384_sub_mod_p = sym crate::ecdh_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
+        vg_p384_add_mod_p = sym crate::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
+        vg_p384_sub_mod_p = sym crate::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
     )
 }

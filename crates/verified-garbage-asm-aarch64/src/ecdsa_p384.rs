@@ -338,8 +338,8 @@ bl {vg_p384_mul_mod_p}
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_sqr_mod_p = sym super::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_add_mod_p = sym super::ecdh_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
-        vg_p384_sub_mod_p = sym super::ecdh_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
+        vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
+        vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
         vg_ecdsa_p384_verify_digits = sym super::ecdsa_p384::vg_ecdsa_p384_verify_digits::vg_ecdsa_p384_verify_digits,
         vg_p384_window_double = sym super::ecdh_p384::vg_p384_window_double::vg_p384_window_double,
     )
