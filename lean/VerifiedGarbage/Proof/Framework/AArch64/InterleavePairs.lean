@@ -71,12 +71,13 @@ theorem exec_ldpq_two {a b : VReg} {n : Reg} {o : Nat} (h : a ≠ b ∧ o % 16 =
   have l1 : o < 4096 * 16 := by omega_using [hb]
   have l2 : (o + 16) % 16 = 0 := by omega_using [h16]
   have l3 : o + 16 < 4096 * 16 := by omega_using [hb]
-  simp only [reduceExec, h16, l1, hab, hb, ne_eq, not_false_eq_true, and_self, ite_true, e]
+  simp only [reduceExec, addr, h16, l1, hab, hb, ne_eq, not_false_eq_true, and_self, ite_true, Option.bind_some, e]
   cases h1 : s.load (s.gpr n + BitVec.ofNat 64 o) 16 with
   | none => rfl
   | some v =>
-    simp only [Option.map_some, Option.bind_some, reduceExec, l2, l3, and_self, ite_true, RegUpd.gpr_setV,
+    simp only [Option.map_some, Option.bind_some, reduceExec, addr, l2, l3, and_self, ite_true, RegUpd.gpr_setV,
       State.load, RegUpd.mem_setV, RegUpd.rd_setV, RegUpd.wr_setV]
+    rfl
 
 theorem exec_stpq_two {a b : VReg} {n : Reg} {o : Nat} (h : o % 16 = 0 ∧ o ≤ 1008) (s : State) :
     (exec (.strq a n o) s).bind (exec (.strq b n (o + 16))) = exec (.stpq a b n o) s := by
@@ -85,7 +86,7 @@ theorem exec_stpq_two {a b : VReg} {n : Reg} {o : Nat} (h : o % 16 = 0 ∧ o ≤
   have l1 : o < 4096 * 16 := by omega_using [hb]
   have l2 : (o + 16) % 16 = 0 := by omega_using [h16]
   have l3 : o + 16 < 4096 * 16 := by omega_using [hb]
-  simp only [reduceExec, h16, l1, hb, and_self, ite_true, e]
+  simp only [reduceExec, addr, h16, l1, hb, and_self, ite_true, Option.bind_some, e]
   cases h1 : s.store (s.gpr n + BitVec.ofNat 64 o) 16 (s.v a) with
   | none => rfl
   | some t =>
@@ -94,7 +95,7 @@ theorem exec_stpq_two {a b : VReg} {n : Reg} {o : Nat} (h : o % 16 = 0 ∧ o ≤
       split at h1
       · cases h1; exact ⟨rfl, rfl⟩
       · cases h1
-    simp only [Option.bind_some, reduceExec, l2, l3, and_self, ite_true, g.1, g.2]
+    simp only [Option.bind_some, reduceExec, addr, l2, l3, and_self, ite_true, g.1, g.2]
 
 theorem exec_expand (i : Instr) (s : State) : runBlock isa (expand i) s = exec i s := by
   have one : ∀ j, runBlock isa [j] s = exec j s := fun j => by
