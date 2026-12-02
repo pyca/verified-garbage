@@ -98,6 +98,13 @@ def mulRows (a : Nat) : List Instr :=
 /-- The eight-word product of the field elements at `a` and `b`, with x10 = 0. -/
 def mulWide (a b : Nat) : List Instr := loads b .x12 .x13 .x14 .x15 ++ mulRows a
 
+/-- The eight-word product of the words x3, x11, x20, x24 and x12–x15, with x10 = 0. -/
+def mulRegs : List Instr :=
+  rowFirst .x3 .x12 .x13 .x14 .x15 .x4 .x5 .x6 .x7 .x21 ++
+    [mov .x3 .x11] ++ rowAcc .x3 .x12 .x13 .x14 .x15 .x5 .x6 .x7 .x21 .x22 ++
+    [mov .x3 .x20] ++ rowAcc .x3 .x12 .x13 .x14 .x15 .x6 .x7 .x21 .x22 .x23 ++
+    [mov .x3 .x24] ++ rowAcc .x3 .x12 .x13 .x14 .x15 .x7 .x21 .x22 .x23 .x24
+
 /-- The products `aᵢ aⱼ` (`i < j`) of the words x12–x15, at their word
 `i + j` of x4–x7, x21–x24 less one: into x5–x7, x21–x23, with x10 = 0. -/
 def sqrCross : List Instr :=
@@ -123,9 +130,11 @@ def sqrDiag : List Instr :=
     .adds .x .x5 .x5 .x2, .adcs .x .x6 .x6 .x8, .adcs .x .x7 .x7 .x9, .adcs .x .x21 .x21 .x16,
     .adcs .x .x22 .x22 .x17, .adcs .x .x23 .x23 .x3, .adc .x .x24 .x24 .x11]
 
+/-- The eight-word square of the words x12–x15, with x10 = 0. -/
+def sqrRegs : List Instr := sqrCross ++ sqrDouble ++ sqrDiag
+
 /-- The eight-word square of the field element at `a`, with x10 = 0. -/
-def sqrWide (a : Nat) : List Instr :=
-  loads a .x12 .x13 .x14 .x15 ++ sqrCross ++ sqrDouble ++ sqrDiag
+def sqrWide (a : Nat) : List Instr := loads a .x12 .x13 .x14 .x15 ++ sqrRegs
 
 /-- 38 times the high half x21–x24 of a product, with x11 = 38 and x10 = 0:
 the low halves added to x4–x7 in one carry chain (its carry into x20), the
