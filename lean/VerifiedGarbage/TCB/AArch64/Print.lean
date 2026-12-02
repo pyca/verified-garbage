@@ -223,6 +223,7 @@ def Instr.asm : Instr → List String
   | .rev32 d n => [s!"rev {d.name .w}, {n.name .w}"]
   | .rev d n => [s!"rev {d.name .x}, {n.name .x}"]
   | .movz sz d imm hw => [s!"movz {d.name sz}, #{imm.toNat}, lsl #{16 * hw}"]
+  | .movn sz d imm hw => [s!"movn {d.name sz}, #{imm.toNat}, lsl #{16 * hw}"]
   | .movk sz d imm hw => [s!"movk {d.name sz}, #{imm.toNat}, lsl #{16 * hw}"]
   | .ldr sz t n off => [s!"ldr {t.name sz}, [{n.name .x}, #{off}]"]
   | .str sz t n off => [s!"str {t.name sz}, [{n.name .x}, #{off}]"]

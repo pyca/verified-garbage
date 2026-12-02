@@ -573,6 +573,8 @@ inductive Instr
   | rev (d n : Reg)
   /-- `movz d, #imm, lsl #(16 * hw)` -/
   | movz (sz : Size) (d : Reg) (imm : BitVec 16) (hw : Nat)
+  /-- `movn d, #imm, lsl #(16 * hw)` -/
+  | movn (sz : Size) (d : Reg) (imm : BitVec 16) (hw : Nat)
   /-- `movk d, #imm, lsl #(16 * hw)` -/
   | movk (sz : Size) (d : Reg) (imm : BitVec 16) (hw : Nat)
   /-- `ldr t, [n, #off]` (LDR (immediate), unsigned offset: a multiple of the
@@ -1213,7 +1215,7 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
   X[d, destsize] = result<destsize-1:0>`, with `operand1 = X[n]`, `operand2
   = X[m]`, `operand3 = X[a]` at the operand size; "MUL" = "MADD" with `a` the
   zero register, so `operand3 = 0` (the flags are not set by either);
-* "REV" (32- and 64-bit); "MOVZ": `imm` at bit `16 * hw` of zeros; "MOVK":
+* "REV" (32- and 64-bit); "MOVZ": `imm` at bit `16 * hw` of zeros; "MOVN": its complement; "MOVK":
   `imm` into bits `16 * hw + 15 : 16 * hw` of the destination, the others
   unchanged (`hw < 2` for 32-bit, `hw < 4` for 64-bit);
 * "LDR (immediate)": the loaded value is zero-extended; "STR (immediate)":
@@ -1327,6 +1329,10 @@ def exec : Instr → State → Option State
   | .rev d n, s => some (s.write .x d (rev64 (s.read .x n)))
   | .movz sz d imm hw, s =>
     if 16 * hw < sz.bits then some (s.write sz d (imm.setWidth sz.bits <<< (16 * hw))) else none
+  -- DDI 0487 C6.2, MOVN: result = Zeros(datasize); result<pos+15:pos> =
+  -- imm16 (pos = 16 * hw); result = NOT(result); X[d] = result.
+  | .movn sz d imm hw, s =>
+    if 16 * hw < sz.bits then some (s.write sz d (~~~(imm.setWidth sz.bits <<< (16 * hw)))) else none
   | .movk sz d imm hw, s =>
     if 16 * hw < sz.bits then
       let mask : BitVec sz.bits := (0xFFFF : BitVec sz.bits) <<< (16 * hw)

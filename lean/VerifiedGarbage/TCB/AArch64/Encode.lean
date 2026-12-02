@@ -352,9 +352,12 @@ def Instr.encode : Instr → Option (List Nat)
   | .rbit sz d n => some [0x5AC00000 ||| sf sz ||| n.index * 2 ^ 5 ||| d.index]
   | .rev32 d n => some [0x5AC00800 ||| n.index * 2 ^ 5 ||| d.index]
   | .rev d n => some [0xDAC00C00 ||| n.index * 2 ^ 5 ||| d.index]
-  -- "MOVZ", "MOVK": `sf opc 100101 hw imm16 Rd`, `16 * hw < size`.
+  -- "MOVZ", "MOVN", "MOVK": `sf opc 100101 hw imm16 Rd`, `16 * hw < size`.
   | .movz sz d imm hw =>
     if 16 * hw < sz.bits then some [0x52800000 ||| sf sz ||| hw * 2 ^ 21 ||| imm.toNat * 2 ^ 5 ||| d.index]
+    else none
+  | .movn sz d imm hw =>
+    if 16 * hw < sz.bits then some [0x12800000 ||| sf sz ||| hw * 2 ^ 21 ||| imm.toNat * 2 ^ 5 ||| d.index]
     else none
   | .movk sz d imm hw =>
     if 16 * hw < sz.bits then some [0x72800000 ||| sf sz ||| hw * 2 ^ 21 ||| imm.toNat * 2 ^ 5 ||| d.index]

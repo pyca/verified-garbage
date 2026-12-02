@@ -106,7 +106,7 @@ def uses : Instr → Nat
   | .ldpq t1 t2 n _ | .stpq t1 t2 n _ => Nat.lor (vb t1) (Nat.lor (vb t2) (gb n))
   | .umov .x _ n l => hb n l
   | .umov .w _ n _ => v1 n
-  | .adrSym .. | .movz .. | .ldrSp .. | .addSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
+  | .adrSym .. | .movz .. | .movn .. | .ldrSp .. | .addSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
   | .blr _ | .push _ | .pop _ | .alloc _ | .free _ => BAD
 
 /-- What an instruction writes, whatever it was. -/
@@ -116,7 +116,7 @@ def defs : Instr → Nat
   | .add _ d _ _ | .sub _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _
   | .csneg _ d _ _ _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
   | .bicRor _ d _ _ _ | .ror _ d _ _ | .extr _ d _ _ _ | .lsr _ d _ _ | .lsl _ d _ _ | .madd _ d _ _ _ | .mul _ d _ _
-  | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _
+  | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _
   | .mrsDit d => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
@@ -884,7 +884,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case movz sz d imm hw =>
+  case movz sz d imm hw | movn sz d imm hw =>
     simp only [reduceExec] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif

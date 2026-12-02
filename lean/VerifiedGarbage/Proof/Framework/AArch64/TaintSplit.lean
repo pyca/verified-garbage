@@ -34,6 +34,7 @@ namespace VG.AArch64
 /-- The instruction with everything the scalar analysis (`Taint.step`) does not read erased. -/
 def Instr.eraseT : Instr → Instr
   | .movz sz d _ _ => .movz sz d 0 0
+  | .movn sz d _ _ => .movn sz d 0 0
   | .movk sz d _ _ => .movk sz d 0 0
   | .ldr sz t n _ => .ldr sz t n 0
   | .str sz t n _ => .str sz t n 0
