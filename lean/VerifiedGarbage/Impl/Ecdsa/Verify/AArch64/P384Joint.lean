@@ -43,12 +43,13 @@ def fixedAddress : List Instr :=
 def fixedLoad : List Instr :=
   Joint.fixedIndex cfg ++ fixedAddress ++ Joint.loadWords K.E.x 12 ++ copy 6 K.E.z (p384.sl ONEP)
 def fixedEntry : Prog isa := .seq (.block fixedLoad) (Joint.signEntry cfg)
+/-- `R = 2R`, calling the function the window of ECDH calls. -/
+def double : Prog isa := Impl.P384.EcdhDouble.callR
 def fixedDigit : Prog isa := .seq (.block (Joint.fixedRead cfg)) <|
  .ite (.nonzero .x .x2)
-  (.seq fixedEntry <| .seq (jacMixedAdd K K.R K.E K.D) (.block (copyPt 6 K.R K.D))) (.block [])
-def digitsBody : Prog isa := .seq (PubNaf.digitR K) fixedDigit
+  (.seq fixedEntry <| .seq (.block (copyPt 6 K.D K.R)) (jacMixedAdd K double K.D K.E K.R)) (.block [])
+def digitsBody : Prog isa := .seq (PubNaf.digitR K double) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p384_verify_digits" digitsBody
-def double : Prog isa := Impl.P384.EcdhDouble.callR
 def step : Prog isa := .seq (.block [decCounter]) <| .seq double digits
 def window : Prog isa :=
  .seq (PubNaf.table K) <| .seq (PubNaf.cache K) <|

@@ -29,7 +29,7 @@ section
 /-!
 # Timing of the public NAF's doubling in place
 
-`doubleRRaw_relCT`: a doubling in place that does what the field program's
+`dblR_relCT`: a doubling in place that does what the field program's
 does (`DblSpec`) and is constant-time given `x0` leaks the same trace in two
 runs with the same field values: the doubling's results are those values' doubling in both runs,
 and it writes only the loop's slots (`ro_unch`).
@@ -79,72 +79,33 @@ theorem loopLive_slots (K : WinCfg) : ∀ x ∈ loopLive K, x ∈ winSlots K := 
   · exact List.mem_append_right _ hx
   · exact winOther_mem (R_other K x hx)
 
-/-- The decrement and the doubling in place, before the digit operation. -/
-theorem doubleRRaw_relCT {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat}
-    (hL : NafLay K size) (hc : StepChecks K)
+/-- A doubling of `R` in place, for the values it computes. -/
+theorem dblR_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hW : WinLay K size)
     {d : Prog isa} (hd : DblSpec K C base size d K.R K.R (dblVR K))
-    (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) d)
-    {P : Point C} {s₀ t₀ : State}
-    (hj : j < 64 * K.M.n + 1) :
-    RelCT isa (fun s t => (∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) ∧
-      NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
-      CacheOk K C base s ∧ CacheOk K C base t ∧
-      s.gpr .x19 = BitVec.ofNat 64 (j + 1) ∧ t.gpr .x19 = BitVec.ofNat 64 (j + 1))
-      (.seq (.block [decCounter]) d)
-      (fun s t => (∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t) ∧
-        NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
-        CacheOk K C base s ∧ CacheOk K C base t ∧
-        s.gpr .x19 = BitVec.ofNat 64 j ∧ t.gpr .x19 = BitVec.ofNat 64 j) := by
-  have hW := hL.win
-  have dec : RelCT isa (fun s t => (∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) ∧
-      NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
-      CacheOk K C base s ∧ CacheOk K C base t ∧
-      s.gpr .x19 = BitVec.ofNat 64 (j + 1) ∧ t.gpr .x19 = BitVec.ofNat 64 (j + 1))
-      (.block [decCounter])
-      (fun s t => (∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) ∧
-        NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
-        CacheOk K C base s ∧ CacheOk K C base t ∧
-        s.gpr .x19 = BitVec.ofNat 64 j ∧ t.gpr .x19 = BitVec.ofNat 64 j) := by
-    intro s t ts tt s' t' ⟨⟨E, hp⟩, ss, st, cs, ct, s19, t19⟩ es et
-    obtain ⟨_, _, xs, vs, ks⟩ := decCounter_ok s (j := j + 1) (by omega_using []) (by have := hL.n6; omega_using [hj, this]) s19
-    obtain ⟨_, _, xt, vt, kt⟩ := decCounter_ok t (j := j + 1) (by omega_using []) (by have := hL.n6; omega_using [hj, this]) t19
-    obtain ⟨_, rfl⟩ := Exec.det es xs
-    obtain ⟨_, rfl⟩ := Exec.det et xt
-    have kc : ∀ r ∈ [Reg.x19], r ∈ nafClob K.M.n := fun r hr => nafClob_mem (by
-      simp only [List.mem_singleton] at hr; subst hr; simp)
-    exact ⟨hc.dec _ _ _ _ _ _ trivial trivial (agree_of hp (s19.trans t19.symm)) es et,
-      ⟨E, hp.left.of_keeps ks (by decide), hp.right.of_keeps kt (by decide),
-        ks.sp.trans (hp.sp.trans kt.sp.symm)⟩,
-      ss.regs hW ks kc (by decide), st.regs hW kt kc (by decide),
-      CacheUpTo.ofMem ks.mem cs, CacheUpTo.ofMem kt.mem ct,
-      by rw [vs, Nat.add_sub_cancel], by rw [vt, Nat.add_sub_cancel]⟩
-  apply RelCT.seq dec
-  intro s t ts tt s' t' ⟨⟨E, hp⟩, ss, st, cs, ct, s19, t19⟩ es et
+    (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) d) (E : Nat → Fe C) :
+    RelCT isa (FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E) d
+      (fun s t => ∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t) := by
+  intro s t ts tt s' t' hp es et
   have hV : ∀ x ∈ dblVR K, x ∈ loopLive K := by
     intro x hx
     simp only [dblVR, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with h | h | h | h | h | h <;> subst h <;> simp [loopLive, jacCoords, winRo]
   have he₁ := hct _ _ _ _ _ _ trivial trivial hp.public es et
   -- Each run's state after the doubling.
-  have side : ∀ {a a' : State} {ta : List Leak} {a₀ : State}, Exec isa d a ta a' →
-      Inv K.M base size C.p (· ∈ winSlots K) (loopLive K) E a → NSt K C base size P a₀ a →
-      CacheOk K C base a → a.gpr .x19 = BitVec.ofNat 64 j →
-      NSt K C base size P a₀ a' ∧ CacheOk K C base a' ∧ a'.gpr .x19 = BitVec.ofNat 64 j ∧
+  have side : ∀ {a a' : State} {ta : List Leak}, Exec isa d a ta a' →
+      Inv K.M base size C.p (· ∈ winSlots K) (loopLive K) E a →
       Unch base (loopW K) a.mem a'.mem ∧ ∃ E' : Nat → Fe C,
         Inv K.M base size C.p (· ∈ winSlots K) ([K.R.x, K.R.y, K.R.z] ++ dblVR K) E' a' ∧
         (E' K.R.x, E' K.R.y, E' K.R.z) =
           (runOps (dblJChoiceN (K.M.n == 4)) (fun y => E (rcbσ K.S K.R K.R K.R y)) 6,
             runOps (dblJChoiceN (K.M.n == 4)) (fun y => E (rcbσ K.S K.R K.R K.R y)) 7,
             runOps (dblJChoiceN (K.M.n == 4)) (fun y => E (rcbσ K.S K.R K.R K.R y)) 8) := by
-    intro a a' ta a₀ ea ia sa ca xa
-    obtain ⟨_, _, xa', ka, Ua, E', Ia, va⟩ := hd E a (ia.sub hV)
+    intro a a' ta ea ia
+    obtain ⟨_, _, xa', -, Ua, E', Ia, va⟩ := hd E a (ia.sub hV)
     obtain ⟨_, rfl⟩ := Exec.det ea xa'
-    have n19 : Reg.x19 ∉ clob K.M.n ++ winSaved K.M.n := fun h =>
-      (List.mem_append.mp h).elim (x19_not_clob _) (not_mem_winSaved (by decide))
-    exact ⟨sa.next hW Ia.scr (ka.mono fun _ h => List.mem_cons_of_mem _ (winSaved_combClob h)) Ua,
-      CacheOk.unch hW hL.cache ca Ua sa.scr.nowrap, (ka.gpr _ n19).trans xa, Ua, E', Ia, va⟩
-  obtain ⟨ss₁, cs₁, s19₁, Us, E₁, I₁, v₁⟩ := side es hp.left ss cs s19
-  obtain ⟨st₁, ct₁, t19₁, Ut, E₂, I₂, v₂⟩ := side et hp.right st ct t19
+    exact ⟨Ua, E', Ia, va⟩
+  obtain ⟨Us, E₁, I₁, v₁⟩ := side es hp.left
+  obtain ⟨Ut, E₂, I₂, v₂⟩ := side et hp.right
   have v : (E₂ K.R.x, E₂ K.R.y, E₂ K.R.z) = (E₁ K.R.x, E₁ K.R.y, E₁ K.R.z) := v₂.trans v₁.symm
   simp only [Prod.mk.injEq] at v
   -- Both runs hold the same values in the digit's slots.
@@ -184,7 +145,38 @@ theorem doubleRRaw_relCT {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat}
       rcases hx with rfl | rfl | rfl
       exacts [v.1, v.2.1, v.2.2]),
       (Exec.rdwr es).2.2.trans (hp.sp.trans (Exec.rdwr et).2.2.symm)⟩
-  exact ⟨he₁, ⟨E', pair₁⟩, ss₁, st₁, cs₁, ct₁, s19₁, t19₁⟩
+  exact ⟨he₁, E', pair₁⟩
+
+/-- The decrement and the doubling in place, before the digit operation. -/
+theorem doubleRRaw_relCT {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat}
+    (hL : NafLay K size) (hc : StepChecks K)
+    {d : Prog isa} (hd : DblSpec K C base size d K.R K.R (dblVR K))
+    (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) d)
+    {P : Point C} {s₀ t₀ : State}
+    (hj : j < 64 * K.M.n + 1) :
+    RelCT isa (fun s t => (∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) ∧
+      NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
+      CacheOk K C base s ∧ CacheOk K C base t ∧
+      s.gpr .x19 = BitVec.ofNat 64 (j + 1) ∧ t.gpr .x19 = BitVec.ofNat 64 (j + 1))
+      (.seq (.block [decCounter]) d)
+      (fun s t => ∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t) := by
+  have hW := hL.win
+  have dec : RelCT isa (fun s t => (∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) ∧
+      NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
+      CacheOk K C base s ∧ CacheOk K C base t ∧
+      s.gpr .x19 = BitVec.ofNat 64 (j + 1) ∧ t.gpr .x19 = BitVec.ofNat 64 (j + 1))
+      (.block [decCounter])
+      (fun s t => ∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) := by
+    intro s t ts tt s' t' ⟨⟨E, hp⟩, ss, st, cs, ct, s19, t19⟩ es et
+    obtain ⟨_, _, xs, vs, ks⟩ := decCounter_ok s (j := j + 1) (by omega_using []) (by have := hL.n6; omega_using [hj, this]) s19
+    obtain ⟨_, _, xt, vt, kt⟩ := decCounter_ok t (j := j + 1) (by omega_using []) (by have := hL.n6; omega_using [hj, this]) t19
+    obtain ⟨_, rfl⟩ := Exec.det es xs
+    obtain ⟨_, rfl⟩ := Exec.det et xt
+    exact ⟨hc.dec _ _ _ _ _ _ trivial trivial (agree_of hp (s19.trans t19.symm)) es et,
+      E, hp.left.of_keeps ks (by decide), hp.right.of_keeps kt (by decide),
+        ks.sp.trans (hp.sp.trans kt.sp.symm)⟩
+  apply RelCT.seq dec
+  exact RelCT.exists_ (dblR_relCT hL.win hd hct)
 
 end VG.Proof.Weierstrass.AArch64.PubNaf
 

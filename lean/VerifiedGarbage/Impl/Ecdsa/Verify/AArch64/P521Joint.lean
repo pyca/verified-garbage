@@ -25,17 +25,17 @@ def fixedLoad : List Instr :=
 def fixedEntry : Prog isa := .seq (.block fixedLoad) <|
  .seq (.block (Naf.signRead KG)) <|
  .ite (.nonzero .x .x3) (.block (VG.Impl.Mont.AArch64.sub K.M K.E.y K.zero K.E.y)) (.block [])
-def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
- .ite (.nonzero .x .x2)
-  (.seq fixedEntry <| .seq (jacMixedAdd K K.R K.E K.D) (.block (copyPt 9 K.R K.D))) (.block [])
-def digitsBody : Prog isa := .seq (PubNaf.digitR K) fixedDigit
-def digits : Prog isa := callDigits "vg_ecdsa_p521_verify_digits" digitsBody
 /-- The body of `R = 2R`, which ECDH's window calls too. -/
 def doubleBody : Prog isa := P521.double K.M K.S K.R K.R
 /-- `R = 2R`, calling the function the window of ECDH calls. -/
 def double : Prog isa := P521.callDouble "vg_p521_window_double" doubleBody
+def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
+ .ite (.nonzero .x .x2)
+  (.seq fixedEntry <| .seq (.block (copyPt 9 K.D K.R)) (jacMixedAdd K double K.D K.E K.R)) (.block [])
+def digitsBody : Prog isa := .seq (PubNaf.digitR K double) fixedDigit
+def digits : Prog isa := callDigits "vg_ecdsa_p521_verify_digits" digitsBody
 def step : Prog isa := .seq (.block [decCounter]) <|
- .seq (double) digits
+ .seq double digits
 def window : Prog isa :=
  .seq (PubNaf.table K) <| .seq (PubNaf.cache K) <|
  .seq (.block (infinity K K.R ++ [.movz .x .x19 576 0])) <|

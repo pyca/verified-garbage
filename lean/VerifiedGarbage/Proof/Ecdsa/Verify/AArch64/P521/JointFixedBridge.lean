@@ -16,7 +16,8 @@ open Spec.Weierstrass
 
 theorem fixedStep_of_source {C : Curve} {base T : Addr} {P G : Point C} {s₀ : State} {u v : Nat}
  (hL : NafLay P521Joint.K 8192) (hp : UnitMod C.p (2^(64*P521Joint.K.M.n)))
- (hC : Law C) (hM3 : AM3 C) (hone : P521Joint.K.one<C.p) (hG : onCurve C G=true)
+ (hC : Law C) (hM3 : AM3 C) (hone : P521Joint.K.one<C.p)
+ (hD : DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K)) (hG : onCurve C G=true)
  (hF : NafFixed P521Joint.K C base s₀ P v)
  (source : FixedGenerator C base 8192 G T s₀)
  (bytes : ∀j<577,s₀.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j)
@@ -34,7 +35,7 @@ theorem fixedStep_of_source {C : Curve} {base T : Addr} {P G : Point C} {s₀ : 
   unfold tmv
   rw [h.st.unch.wordsVal (by decide) (by decide)]
   exact one
- exact fixedDigit_ok hL hp hC hM3 hone hG hA ⟨hF.ro_lt, hF.zero, hF.pt, hF.digits⟩ h ho src hj gb
+ exact fixedDigit_ok hL hp hC hM3 hone hD hG hA ⟨hF.ro_lt, hF.zero, hF.pt, hF.digits⟩ h ho src hj gb
 
 /-- The concrete fixed generator discharges the loop's arithmetic callback. -/
 theorem window_source_ok {C : Curve} {base T : Addr} {u v : Nat} (hL : NafLay P521Joint.K 8192)
@@ -56,7 +57,7 @@ theorem window_source_ok {C : Curve} {base T : Addr} {u v : Nat} (hL : NafLay P5
  intro a ua rd wr sy
  have ha := hf.rebase hL ua hs.nowrap
  have src := source.unch ua (by decide) rd wr sy
- apply fixedStep_of_source hL hp hC hM3 hone hG ha src
+ apply fixedStep_of_source hL hp hC hM3 hone (dbl_spec hL hp) hG ha src
  · intro j hj
    rw [ua.byte (by
      intro w hw

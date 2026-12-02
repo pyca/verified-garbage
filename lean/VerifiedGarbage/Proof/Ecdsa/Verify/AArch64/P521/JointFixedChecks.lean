@@ -34,6 +34,6 @@ theorem fixedSign_ct : ConstantTime isa (fun _ => True)
 theorem fixedNeg_ct : FieldCT (.block (Impl.Mont.AArch64.sub P521Joint.K.M P521Joint.K.E.y P521Joint.K.zero P521Joint.K.E.y)) :=
  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h=>h) (by taint_decide)
 
-theorem fixedCopy_ct : FieldCT (.block (copyPt 9 P521Joint.K.R P521Joint.K.D)) :=
+theorem fixedCopy_ct : FieldCT (.block (copyPt 9 P521Joint.K.D P521Joint.K.R)) :=
  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h=>h) (by taint_decide)
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint
