@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.MlDsa.BoundedFourContract
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BoundedFourSqueezePast
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BoundedFourMaskFour
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Env
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFlagValue
@@ -53,11 +55,11 @@ theorem ScalarLayout.frame {s t : State} {p q : Addr} {X : List Byte} (h : Scala
   rw [hf.bytes ha (by change X.length+2≤2^64; omega_using [hs]) (by change i<X.length+2; omega_using [hi])]
   exact hx i hi
 
-structure BatchLayout (σ : State) (b p : Addr) (off : Nat) (X : Nat→List Byte) : Prop where
+structure BatchLayout (σ : State) (b p : Addr) (X : Nat→List Byte) : Prop where
  length : ∀i<4,(X i).length=272
- vector : ∀i<4,Layout σ (b+6000) (outputAt p i) (inputAt b i off) (X i)
- scalar : ∀i<4,ScalarLayout σ (outputAt p i) (inputAt b i off) (X i)
- streamsApart : ∀i<4,∀r∈batchWrites b p,(⟨inputAt b i off,(X i).length+2⟩ : Region).Disjoint r
+ vector : ∀i<4,Layout σ (b+6000) (outputAt p i) (inputAt b i) (X i)
+ scalar : ∀i<4,ScalarLayout σ (outputAt p i) (inputAt b i) (X i)
+ streamsApart : ∀i<4,∀r∈batchWrites b p,(⟨inputAt b i,(X i).length+2⟩ : Region).Disjoint r
  tableApart : ∀r∈batchWrites b p,(⟨b+6000,1024⟩ : Region).Disjoint r
  outputCount : ∀i<4,∀j<4,(polyR (outputAt p i)).Disjoint ⟨countAt b j,8⟩
  countRead : ∀i<4,InRegions (σ.rd++σ.wr) (countAt b i) 8
@@ -95,14 +97,14 @@ open VG.Proof.MlKem.AArch64
 def updateBatch (η i : Nat) (L : Nat→List Zq) (X : Nat→List Byte) : Nat→List Zq :=
  fun j=>if j=i then rbFold η (L i) (X i) else L j
 
-theorem batchStep_ok {σ s : State} {b p : Addr} {η i off : Nat} (he : η=2∨η=4)
+theorem batchStep_ok {σ s : State} {b p : Addr} {η i : Nat} (he : η=2∨η=4)
     (hi : i<4) {L : Nat→List Zq} {X : Nat→List Byte}
-    (hy : BatchLayout σ b p off X) (hs : BatchInv σ s b p L)
-    (h24 : s.gpr .x24=inputAt b i off) (h25 : s.gpr .x25=outputAt p i)
+    (hy : BatchLayout σ b p X) (hs : BatchInv σ s b p L)
+    (h24 : s.gpr .x24=inputAt b i) (h25 : s.gpr .x25=outputAt p i)
     (h26 : s.gpr .x26=countAt b i) :
     WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.parse true η) s fun t=>
       BatchInv σ t b p (updateBatch η i L X) ∧
-      t.gpr .x24=inputAt b i off+BitVec.ofNat 64 544 ∧
+      t.gpr .x24=inputAt b i+BitVec.ofNat 64 544 ∧
       t.gpr .x25=outputAt p i+BitVec.ofNat 64 1024 ∧
       t.gpr .x26=countAt b i+BitVec.ofNat 64 8 ∧ t.gpr .x27=s.gpr .x27-BitVec.ofNat 64 1 := by
   refine WP.mono (parse_ok he (hs.fields.bound i hi) (hy.length i hi)
@@ -172,9 +174,9 @@ def doneBatch (η i : Nat) (L : Nat→List Zq) (X : Nat→List Byte) : Nat→Lis
  fun j=>if j<i then rbFold η (L j) (X j) else L j
 
 /-- The batch loop before stream `i`'s parse. -/
-def BatchAt (σ : State) (b p : Addr) (η off : Nat) (L : Nat→List Zq) (X : Nat→List Byte)
+def BatchAt (σ : State) (b p : Addr) (η : Nat) (L : Nat→List Zq) (X : Nat→List Byte)
     (i : Nat) (s : State) : Prop :=
- BatchInv σ s b p (doneBatch η i L X) ∧ s.gpr .x24=inputAt b i off ∧
+ BatchInv σ s b p (doneBatch η i L X) ∧ s.gpr .x24=inputAt b i ∧
    s.gpr .x25=outputAt p i ∧ s.gpr .x26=countAt b i ∧ s.gpr .x27=BitVec.ofNat 64 (4-i)
 
 theorem BatchInv.only {σ s t : State} {b p : Addr} {L : Nat→List Zq} {rs : List Reg}
@@ -189,20 +191,19 @@ theorem BatchInv.only {σ s t : State} {b p : Addr} {L : Nat→List Zq} {rs : Li
     by rw [ht.mem]; exact h.table,
     by rw [ht.mem]; exact h.fields⟩
 
-theorem batchAt_init {σ s : State} {b p : Addr} {η off : Nat} (ho : off≤272)
+theorem batchAt_init {σ s : State} {b p : Addr} {η : Nat}
     {L : Nat→List Zq} {X : Nat→List Byte} (hs : BatchInv σ s b p L) :
-    WP isa (.block (Impl.MlDsa.AArch64.Optimized.BoundedFour.batchInit off)) s
-      (BatchAt σ b p η off L X 0) := by
+    WP isa (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.batchInit) s
+      (BatchAt σ b p η L X 0) := by
   unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.batchInit
-  refine wp_addImm (by omega_using [ho]) fun a ha ea=>wp_mov fun c hc ec=>
+  refine wp_addImm (by decide) fun a ha ea=>wp_mov fun c hc ec=>
     wp_addImm (by decide) fun d hd ed=>wp_addImm (by decide) fun e he ee=>
     wp_movz fun t ht et=>wp_nil ?_
   have hO : Only [.x24,.x25,.x26,.x27] s t :=
     ((((ha.trans hc).trans hd).trans he).trans ht).mono (by decide)
   refine ⟨(hs.only hO).congr fun j _=>by simp [doneBatch],?_,?_,?_,?_⟩
   · rw [ht.get .x24,he.get .x24,hd.get .x24,hc.get .x24,ea,hs.base]
-    change _=b+BitVec.ofNat 64 (840+544*0+off)
-    exact congrArg (fun d=>b+BitVec.ofNat 64 d) (by omega_using [])
+    rfl
   · rw [ht.get .x25,he.get .x25,hd.get .x25,ec,ha.get .x21,hs.output]
     exact (BitVec.add_zero _).symm
   · rw [ht.get .x26,ee,ed,hc.get .x19,ha.get .x19,hs.base,Offset.add_add]
@@ -211,11 +212,11 @@ theorem batchAt_init {σ s : State} {b p : Addr} {η off : Nat} (ho : off≤272)
       (by unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.counts; omega_using [])
   · rw [et]; decide
 
-theorem batchAt_step {σ s : State} {b p : Addr} {η i off : Nat} (he : η=2∨η=4) (hi : i<4)
-    {L : Nat→List Zq} {X : Nat→List Byte} (hy : BatchLayout σ b p off X)
-    (h : BatchAt σ b p η off L X i s) :
+theorem batchAt_step {σ s : State} {b p : Addr} {η i : Nat} (he : η=2∨η=4) (hi : i<4)
+    {L : Nat→List Zq} {X : Nat→List Byte} (hy : BatchLayout σ b p X)
+    (h : BatchAt σ b p η L X i s) :
     WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.parse true η) s
-      (BatchAt σ b p η off L X (i+1)) := by
+      (BatchAt σ b p η L X (i+1)) := by
   refine WP.mono (batchStep_ok he hi hy h.1 h.2.1 h.2.2.1 h.2.2.2.1)
     fun t ⟨ht,t24,t25,t26,t27⟩=>?_
   refine ⟨ht.congr fun j _=>?_,?_,?_,?_,?_⟩
@@ -243,26 +244,26 @@ private theorem ofNat_bne_zero {k : Nat} (h : k<2^64) :
     rw [show (BitVec.ofNat 64 k != 0)=true from bne_iff_ne.mpr this]
     simp [hk]
 
-theorem batchAt_eval {σ s : State} {b p : Addr} {η i off : Nat}
-    {L : Nat→List Zq} {X : Nat→List Byte} (h : BatchAt σ b p η off L X i s) :
+theorem batchAt_eval {σ s : State} {b p : Addr} {η i : Nat}
+    {L : Nat→List Zq} {X : Nat→List Byte} (h : BatchAt σ b p η L X i s) :
     isa.eval (.nonzero .x .x27) s=some (decide (4-i≠0)) := by
   show some (s.read .x .x27 != 0)=_
   have hrd : s.read .x .x27=s.gpr .x27 := rfl
   rw [hrd,h.2.2.2.2,ofNat_bne_zero (by omega_using [])]
 
-theorem BatchAt.last {σ s : State} {b p : Addr} {η off : Nat}
-    {L : Nat→List Zq} {X : Nat→List Byte} (h : BatchAt σ b p η off L X 4 s) :
+theorem BatchAt.last {σ s : State} {b p : Addr} {η : Nat}
+    {L : Nat→List Zq} {X : Nat→List Byte} (h : BatchAt σ b p η L X 4 s) :
     BatchInv σ s b p (fun i=>rbFold η (L i) (X i)) :=
   h.1.congr fun j hj=>by simp [doneBatch,hj]
 
-theorem batch_ok {σ s : State} {b p : Addr} {η off : Nat} (he : η=2∨η=4)
-    (ho : off≤272) {L : Nat→List Zq} {X : Nat→List Byte}
-    (hy : BatchLayout σ b p off X) (hs : BatchInv σ s b p L) :
-    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η off) s fun t=>
+theorem batch_ok {σ s : State} {b p : Addr} {η : Nat} (he : η=2∨η=4)
+    {L : Nat→List Zq} {X : Nat→List Byte}
+    (hy : BatchLayout σ b p X) (hs : BatchInv σ s b p L) :
+    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η) s fun t=>
       BatchInv σ t b p (fun i=>rbFold η (L i) (X i)) := by
   unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.batch
-  refine WP.seq (WP.mono (batchAt_init (η := η) (X := X) ho hs) fun e he0=>?_)
-  refine WP.loop (M := isa) (fun m t=>∃ i,i<4 ∧ m=4-i ∧ BatchAt σ b p η off L X i t)
+  refine WP.seq (WP.mono (batchAt_init (η := η) (X := X) hs) fun e he0=>?_)
+  refine WP.loop (M := isa) (fun m t=>∃ i,i<4 ∧ m=4-i ∧ BatchAt σ b p η L X i t)
     (fun m t ⟨i,hi,hm,ht⟩=>?_) 4 e ⟨0,by decide,rfl,he0⟩
   subst hm
   refine WP.mono (batchAt_step he hi hy ht) fun t' ht'=>?_
@@ -311,26 +312,26 @@ theorem squeezeLayout_covers (c : SqueezeCfg) {j : Nat} (hj : j<2) :
   · exact ⟨⟨c.out 3,272⟩,by simp [SqueezeCfg.out,SqueezeCfg.writes],hout 3⟩
   · exact ⟨X2.callR c.w,by simp [SqueezeCfg.writes],fun _ h=>h⟩
 
-theorem squeezeLayout_call {s : State} {b : Addr} {off d : Nat} (hd : d+400≤3024)
+theorem squeezeLayout_call {s : State} {b : Addr} {d : Nat} (hd : d+400≤3024)
     (hw : ∀o n,o+n≤8192→InRegions s.wr (b+BitVec.ofNat 64 o) n) :
-    Covers [pairR (b+BitVec.ofNat 64 d),X2.callR (squeezeCfg b off).w] s.wr := by
+    Covers [pairR (b+BitVec.ofNat 64 d),X2.callR (squeezeCfg b).w] s.wr := by
   refine Covers.of_forall fun r hr => ?_
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl
   · exact Covers.one (hw d 400 (by omega_arith))
   · exact Covers.one (hw 3024 136 (by decide))
 
-theorem squeezeLayout_ok {s : State} {b : Addr} {off : Nat} (ho : off≤272) (hb : s.gpr .x19=b)
+theorem squeezeLayout_ok {s : State} {b : Addr} (hb : s.gpr .x19=b)
     (hw : ∀o n,o+n≤8192→InRegions s.wr (b+BitVec.ofNat 64 o) n) :
-    SqueezeLayout s (squeezeCfg b off) :=
-  ⟨fun _ hj=>squeezeLayout_left ho hj hw,fun _ hj=>squeezeLayout_right ho hj hw,
-    fun _ hj=>squeezeLayout_apart b ho hj,
-    fun _ hi _ _ hkj hj=>squeezeLayout_past b ho hi hkj hj,
+    SqueezeLayout s (squeezeCfg b) :=
+  ⟨fun _ hj=>squeezeLayout_left hj hw,fun _ hj=>squeezeLayout_right hj hw,
+    fun _ hj=>squeezeLayout_apart b hj,
+    fun _ hi _ _ hkj hj=>squeezeLayout_past b hi hkj hj,
     fun _ hj=>squeezeLayout_covers _ hj,by rw [hb]; rfl,
-    fun _ hj=>squeezeLayout_scratch b ho hj,
-    by have h := squeezeLayout_call (off := off) (d := 0) (by decide) hw
+    fun _ hj=>squeezeLayout_scratch b hj,
+    by have h := squeezeLayout_call (d := 0) (by decide) hw
        rwa [BitVec.add_zero] at h,
-    squeezeLayout_call (off := off) (d := 400) (by decide) hw⟩
+    squeezeLayout_call (d := 400) (by decide) hw⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 
@@ -349,21 +350,21 @@ theorem sampler_work_read {σ s : State} (hp : SamplerPre σ) (hw : s.wr=σ.wr)
   obtain ⟨r,hr,hc⟩:=sampler_in_work hp hw hd
   exact ⟨r,List.mem_append_right _ hr,hc⟩
 
-theorem inputAt_sub (b : Addr) {i off : Nat} (hi : i<4) (ho : off≤272) :
-    Region.Sub (⟨inputAt b i off,274⟩ : Region) ⟨b,8192⟩ :=
-  Offset.sub_base b (d := 840+544*i+off) (n := 274) (k := 8192) (by omega_arith)
+theorem inputAt_sub (b : Addr) {i : Nat} (hi : i<4) :
+    Region.Sub (⟨inputAt b i,274⟩ : Region) ⟨b,8192⟩ :=
+  Offset.sub_base b (d := 840+544*i) (n := 274) (k := 8192) (by omega_arith)
 
 theorem samplerBatchLayout_ok {σ s : State} (hp : SamplerPre σ) (hw : s.wr=σ.wr)
-    {off : Nat} (ho : off≤272) {X : Nat→List Byte}
+    {X : Nat→List Byte}
     (hlen : ∀i<4,(X i).length=272)
-    (hbytes : ∀i<4,∀j<272,s.mem (inputAt (samplerScratch σ) i off+BitVec.ofNat 64 j)=(X i)[j]!) :
-    BatchLayout s (samplerScratch σ) (samplerOut σ) off X := by
+    (hbytes : ∀i<4,∀j<272,s.mem (inputAt (samplerScratch σ) i+BitVec.ofNat 64 j)=(X i)[j]!) :
+    BatchLayout s (samplerScratch σ) (samplerOut σ) X := by
   let b:=samplerScratch σ
   let p:=samplerOut σ
   have hstream (i : Nat) (hi : i<4) :
-      (⟨inputAt b i off,(X i).length+2⟩ : Region).Disjoint (polyR (outputAt p i)) := by
+      (⟨inputAt b i,(X i).length+2⟩ : Region).Disjoint (polyR (outputAt p i)) := by
     rw [hlen i hi]
-    exact (hp.output_work.symm.sub_left (inputAt_sub _ hi ho)).sub_right (outputAt_sub _ hi)
+    exact (hp.output_work.symm.sub_left (inputAt_sub _ hi)).sub_right (outputAt_sub _ hi)
   have htable (i : Nat) (hi : i<4) :
       (⟨b+6000,1024⟩ : Region).Disjoint (polyR (outputAt p i)) :=
     (hp.output_work.symm.sub_left (Offset.sub_base b (d := 6000) (n := 1024) (k := 8192)
@@ -382,7 +383,7 @@ theorem samplerBatchLayout_ok {σ s : State} (hp : SamplerPre σ) (hw : s.wr=σ.
     · intro j hj; exact hbytes i hi j (by simpa only [hlen i hi] using hj)
     · intro d hd
       rw [hlen i hi] at hd
-      change InRegions (s.rd++s.wr) ((b+BitVec.ofNat 64 (840+544*i+off))+BitVec.ofNat 64 d) 4
+      change InRegions (s.rd++s.wr) ((b+BitVec.ofNat 64 (840+544*i))+BitVec.ofNat 64 d) 4
       rw [Offset.add_add]
       exact sampler_work_read hp hw (by omega_arith)
     · intro m hm
@@ -400,15 +401,15 @@ theorem samplerBatchLayout_ok {σ s : State} (hp : SamplerPre σ) (hw : s.wr=σ.
     · exact (hstream i hi).sub_left (Region.sub_prefix (by omega_arith))
     · intro d hd
       rw [hlen i hi] at hd
-      change InRegions (s.rd++s.wr) ((b+BitVec.ofNat 64 (840+544*i+off))+BitVec.ofNat 64 d) 1
+      change InRegions (s.rd++s.wr) ((b+BitVec.ofNat 64 (840+544*i))+BitVec.ofNat 64 d) 1
       rw [Offset.add_add]
       exact sampler_work_read hp hw (by omega_arith)
     · intro j hj; exact hout i hi j 4 (by omega_arith)
   · intro i hi r hr
     rw [hlen i hi]
     rcases (show r=⟨p,4096⟩∨r=⟨b+7904#64,32⟩ by simpa [batchWrites] using hr) with rfl|rfl
-    · exact hp.output_work.symm.sub_left (inputAt_sub _ hi ho)
-    · exact Offset.disjoint b (d := 840+544*i+off) (e := 7904) (n := 274) (k := 32)
+    · exact hp.output_work.symm.sub_left (inputAt_sub _ hi)
+    · exact Offset.disjoint b (d := 840+544*i) (e := 7904) (n := 274) (k := 32)
         (by omega_arith) (by omega_arith) (by decide)
   · intro r hr
     rcases (show r=⟨p,4096⟩∨r=⟨b+7904#64,32⟩ by simpa [batchWrites] using hr) with rfl|rfl
@@ -434,23 +435,23 @@ open VG.Proof.Sha3.AArch64.Neon
 
 def squeezeAllRegs : List Reg := squeezeRegs++[.x22,.x23]
 
-structure SqueezePost (s t : State) (b : Addr) (off : Nat) (A : Nat→Spec.Sha3.State) : Prop where
+structure SqueezePost (s t : State) (b : Addr) (A : Nat→Spec.Sha3.State) : Prop where
  keep : RegKeep squeezeAllRegs s t
- frame : Frame (squeezeCfg b off).writes s.mem t.mem
+ frame : Frame (squeezeCfg b).writes s.mem t.mem
  first : PairAt t.mem b (Resident.permuted (A 0) 2) (Resident.permuted (A 1) 2)
  second : PairAt t.mem (b+400#64) (Resident.permuted (A 2) 2) (Resident.permuted (A 3) 2)
- streams : ∀i<4,Stream136 t.mem ((squeezeCfg b off).out i) 2 (A i)
+ streams : ∀i<4,Stream136 t.mem ((squeezeCfg b).out i) 2 (A i)
 
-theorem squeezeTwo_ok (sha3 : Bool) {s : State} {b : Addr} {off : Nat} {A : Nat→Spec.Sha3.State}
-    (ho : off≤272) (hb : s.gpr .x19=b)
+theorem squeezeTwo_ok (sha3 : Bool) {s : State} {b : Addr} {A : Nat→Spec.Sha3.State}
+    (hb : s.gpr .x19=b)
     (hP : PairAt s.mem b (A 0) (A 1)) (hQ : PairAt s.mem (b+400#64) (A 2) (A 3))
     (hw : ∀o n,o+n≤8192→InRegions s.wr (b+BitVec.ofNat 64 o) n) :
-    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo sha3 off) s fun t=>
-      SqueezePost s t b off A := by
+    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo sha3) s fun t=>
+      SqueezePost s t b A := by
   unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo
-  refine WP.seq (WP.mono (squeezeArgs_ok s ho) fun u ⟨⟨⟨h22,h23,h24,h25,h26,h27,h28,hm⟩,hk⟩,_⟩=>?_)
+  refine WP.seq (WP.mono (squeezeArgs_ok s) fun u ⟨⟨⟨h22,h23,h24,h25,h26,h27,h28,hm⟩,hk⟩,_⟩=>?_)
   rw [hb] at h22 h23 h24 h25 h26 h27
-  have hi : SqueezeInv u u (squeezeCfg b off) A 0 := by
+  have hi : SqueezeInv u u (squeezeCfg b) A 0 := by
     refine ⟨by decide,RegKeep.refl _ _,Frame.refl _ _,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
     · rw [hm]; exact hP
     · rw [hm]; exact hQ
@@ -466,7 +467,7 @@ theorem squeezeTwo_ok (sha3 : Bool) {s : State} {b : Addr} {off : Nat} {A : Nat�
     · simpa only [SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,ite_false,
         Nat.mul_zero,BitVec.ofNat_eq_ofNat,BitVec.add_zero] using h27
     · exact h28
-  have hl : SqueezeLayout u (squeezeCfg b off) := squeezeLayout_ok ho
+  have hl : SqueezeLayout u (squeezeCfg b) := squeezeLayout_ok
     (by rw [hk.gpr .x19 (by decide),hb]) (fun o n hn=>by
     rw [hk.wr]; exact hw o n hn)
   refine WP.mono (squeezeLoop_ok sha3 hl hi (by decide)) fun t ht=>?_
@@ -486,14 +487,14 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.Sha3.AArch64.Neon
 
-structure SamplerRun (σ s : State) (A : Nat→Spec.Sha3.State) (L : Nat→List Zq) : Prop where
- env : SamplerEnv σ s
+structure SamplerRun (κ : BitVec 64) (σ s : State) (A : Nat→Spec.Sha3.State) (L : Nat→List Zq) : Prop where
+ env : ResidentRej.EnvAt κ 4 σ s
  pair0 : PairAt s.mem (samplerScratch σ) (A 0) (A 1)
  pair1 : PairAt s.mem (samplerScratch σ+400#64) (A 2) (A 3)
  table : TableAt s.mem (samplerScratch σ+6000)
  fields : BatchFields s.mem (samplerScratch σ) (samplerOut σ) L
 
-theorem Ready.running {σ s : State} (h : Ready σ s) : SamplerRun σ s (samplerA σ) (fun _=>[]) := by
+theorem Ready.running {σ s : State} (h : Ready σ s) : SamplerRun (samplerSeed σ) σ s (samplerA σ) (fun _=>[]) := by
   refine ⟨h.env,?_,?_,h.table,⟨by simp,by intro i hi j hj; simp at hj,?_⟩⟩
   · have hh:=h.pair 0 (by decide)
     change PairAt s.mem (samplerScratch σ+0#64) (samplerA σ 0) (samplerA σ 1) at hh
@@ -502,16 +503,16 @@ theorem Ready.running {σ s : State} (h : Ready σ s) : SamplerRun σ s (sampler
   · exact h.pair 1 (by decide)
   · intro i hi; exact h.counts i hi
 
-theorem squeezeWrites_sub {b : Addr} {off : Nat} (ho : off≤272) {r : Region}
-    (hr : r∈(squeezeCfg b off).writes) : Region.Sub r ⟨b,4096⟩ := by
+theorem squeezeWrites_sub {b : Addr} {r : Region}
+    (hr : r∈(squeezeCfg b).writes) : Region.Sub r ⟨b,4096⟩ := by
   simp only [SqueezeCfg.writes,squeezeCfg,pairR,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact Region.sub_prefix (by decide)
   · exact Offset.sub_base b (d := 400) (n := 400) (k := 4096) (by decide)
-  · exact Offset.sub_base b (d := 840+off) (n := 272) (k := 4096) (by omega_arith)
-  · exact Offset.sub_base b (d := 1384+off) (n := 272) (k := 4096) (by omega_arith)
-  · exact Offset.sub_base b (d := 1928+off) (n := 272) (k := 4096) (by omega_arith)
-  · exact Offset.sub_base b (d := 2472+off) (n := 272) (k := 4096) (by omega_arith)
+  · exact Offset.sub_base b (d := 840) (n := 272) (k := 4096) (by omega_arith)
+  · exact Offset.sub_base b (d := 1384) (n := 272) (k := 4096) (by omega_arith)
+  · exact Offset.sub_base b (d := 1928) (n := 272) (k := 4096) (by omega_arith)
+  · exact Offset.sub_base b (d := 2472) (n := 272) (k := 4096) (by omega_arith)
   · exact Offset.sub_base b (d := 3024) (n := 136) (k := 4096) (by decide)
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
@@ -527,16 +528,15 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sample
 open VG.Proof.Sha3.AArch64.Neon
 
-theorem squeezeStage_ok (sha3 : Bool) {σ s : State} (hp : SamplerPre σ)
-    {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun σ s A L)
-    {off : Nat} (ho : off≤272) :
-    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo sha3 off) s fun t=>
-      SamplerRun σ t (fun i=>Resident.permuted (A i) 2) L ∧
-      (∀i<4,Stream136 t.mem (inputAt (samplerScratch σ) i off) 2 (A i)) := by
-  refine WP.mono (squeezeTwo_ok sha3 ho hs.env.x19 hs.pair0 hs.pair1
+theorem squeezeStage_ok {κ : BitVec 64} (sha3 : Bool) {σ s : State} (hp : SamplerPre σ)
+    {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun κ σ s A L) :
+    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo sha3) s fun t=>
+      SamplerRun κ σ t (fun i=>Resident.permuted (A i) 2) L ∧
+      (∀i<4,Stream136 t.mem (inputAt (samplerScratch σ) i) 2 (A i)) := by
+  refine WP.mono (squeezeTwo_ok sha3 hs.env.x19 hs.pair0 hs.pair1
     (fun o n h=>sampler_in_work hp hs.env.wr h)) fun t ht=>?_
-  have hlow : ∀r∈(squeezeCfg (samplerScratch σ) off).writes,
-      Region.Sub r ⟨samplerScratch σ,4096⟩ := fun _ hr=>squeezeWrites_sub ho hr
+  have hlow : ∀r∈(squeezeCfg (samplerScratch σ)).writes,
+      Region.Sub r ⟨samplerScratch σ,4096⟩ := fun _ hr=>squeezeWrites_sub hr
   have ho' : (samplerOutput σ).Disjoint (⟨samplerScratch σ,4096⟩ : Region) :=
     hp.output_work.sub_right (Region.sub_prefix (by decide))
   have htable : (⟨samplerScratch σ+6000,1024⟩ : Region).Disjoint ⟨samplerScratch σ,4096⟩ := by
@@ -563,7 +563,7 @@ theorem squeezeStage_ok (sha3 : Bool) {σ s : State} (hp : SamplerPre σ)
       rw [ht.frame.readW (Region.contains_self _ _) (fun r hr=>hc.sub_right (hlow r hr)) (by decide)]
       exact hs.fields.count i hi
   · intro i hi
-    simpa only [squeezeCfg_out _ _ hi,inputAt] using ht.streams i hi
+    simpa only [squeezeCfg_out _ hi,inputAt] using ht.streams i hi
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 
@@ -579,15 +579,15 @@ open VG.Proof.MlDsa.Sample
 open VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
-theorem batchStage_ok {η : Nat} (hη : η=2∨η=4) {σ s : State} (hp : SamplerPre σ)
-    {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun σ s A L)
-    {off : Nat} (ho : off≤272) {X : Nat→List Byte}
-    (hl : BatchLayout s (samplerScratch σ) (samplerOut σ) off X) :
-    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η off) s fun t=>
-      SamplerRun σ t A (fun i=>rbFold η (L i) (X i)) := by
+theorem batchStage_ok {κ : BitVec 64} {η : Nat} (hη : η=2∨η=4) {σ s : State} (hp : SamplerPre σ)
+    {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun κ σ s A L)
+    {X : Nat→List Byte}
+    (hl : BatchLayout s (samplerScratch σ) (samplerOut σ) X) :
+    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η) s fun t=>
+      SamplerRun κ σ t A (fun i=>rbFold η (L i) (X i)) := by
   have hi : BatchInv s s (samplerScratch σ) (samplerOut σ) L :=
     ⟨Keep.refl _ _,Frame.refl _ _,hs.env.x19,hs.env.x21,hs.table,hs.fields⟩
-  refine WP.mono (batch_ok hη ho hl hi) fun t ht=>?_
+  refine WP.mono (batch_ok hη hl hi) fun t ht=>?_
   have hcount : (⟨samplerScratch σ+7904#64,32⟩ : Region).Sub (samplerWorkspace σ) :=
     Offset.sub_base _ (d := 7904) (n := 32) (k := 8192) (by decide)
   have hout : (ResidentRej.saveR σ).Disjoint (samplerOutput σ) :=
@@ -645,18 +645,17 @@ theorem chunkBytes_get (A : Spec.Sha3.State) {i : Nat} (hi : i<272) :
     (chunkBytes A)[i]! =Proof.Sha3.byteOf (Resident.permuted A (i/136+1)) (i%136) := by
   simp only [chunkBytes,List.getElem!_eq_getElem?_getD,List.getElem?_ofFn,dite_eq_left hi,Option.getD_some]
 
-theorem sampleRound_ok (sha3 : Bool) {η : Nat} (hη : η=2∨η=4) {σ s : State}
-    (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun σ s A L)
-    {off : Nat} (ho : off≤272) :
-    WP isa (.seq (Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo sha3 off)
-      (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η off)) s fun t=>
-      SamplerRun σ t (fun i=>Resident.permuted (A i) 2) (fun i=>rbFold η (L i) (chunkBytes (A i))) := by
-  refine WP.seq (WP.mono (squeezeStage_ok sha3 hp hs ho) fun t ⟨ht,hstreams⟩=>?_)
-  have hl : BatchLayout t (samplerScratch σ) (samplerOut σ) off (fun i=>chunkBytes (A i)) :=
-    samplerBatchLayout_ok hp ht.env.wr ho (fun _ _=>chunkBytes_length _) (fun i hi j hj=>by
+theorem sampleRound_ok {κ : BitVec 64} (sha3 : Bool) {η : Nat} (hη : η=2∨η=4) {σ s : State}
+    (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun κ σ s A L) :
+    WP isa (.seq (Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo sha3)
+      (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η)) s fun t=>
+      SamplerRun κ σ t (fun i=>Resident.permuted (A i) 2) (fun i=>rbFold η (L i) (chunkBytes (A i))) := by
+  refine WP.seq (WP.mono (squeezeStage_ok sha3 hp hs) fun t ⟨ht,hstreams⟩=>?_)
+  have hl : BatchLayout t (samplerScratch σ) (samplerOut σ) (fun i=>chunkBytes (A i)) :=
+    samplerBatchLayout_ok hp ht.env.wr (fun _ _=>chunkBytes_length _) (fun i hi j hj=>by
       rw [chunkBytes_get _ hj]
       exact stream136_byte (hstreams i hi) (by omega_arith))
-  exact batchStage_ok hη hp ht ho hl
+  exact batchStage_ok hη hp ht hl
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 
@@ -681,9 +680,9 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlKem.AArch64
 
-theorem SamplerRun.only {σ s t : State} {A : Nat→Spec.Sha3.State} {L : Nat→List Zq}
-    (h : SamplerRun σ s A L) {rs : List Reg} (ht : Only rs s t)
-    (hr : ∀r∈[Reg.x19,.x20,.x21,.x30],r∉rs) : SamplerRun σ t A L := by
+theorem SamplerRun.only {κ : BitVec 64} {σ s t : State} {A : Nat→Spec.Sha3.State} {L : Nat→List Zq}
+    (h : SamplerRun κ σ s A L) {rs : List Reg} (ht : Only rs s t)
+    (hr : ∀r∈[Reg.x19,.x20,.x21,.x30],r∉rs) : SamplerRun κ σ t A L := by
   refine ⟨h.env.lowStep (rs := []) (by rw [ht.mem]; exact Frame.refl _ _) (by simp)
     ht.rd ht.wr ht.sp (fun r h=>ht.get r (hr r h)),?_,?_,?_,?_⟩ <;>
     rw [ht.mem]
@@ -707,10 +706,10 @@ theorem countFlag_zero {L : Nat→List Zq} (h : ∀i<4,(L i).length≤256) :
   · intro hz i hi
     rw [hz i hi]
 
-theorem flagsStage_ok {σ s : State} (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State}
-    {L : Nat→List Zq} (hs : SamplerRun σ s A L) :
+theorem flagsStage_ok {κ : BitVec 64} {σ s : State} (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State}
+    {L : Nat→List Zq} (hs : SamplerRun κ σ s A L) :
     WP isa (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.flags) s fun t=>
-      SamplerRun σ t A L ∧t.gpr .x27=countFlag L := by
+      SamplerRun κ σ t A L ∧t.gpr .x27=countFlag L := by
   refine WP.mono (flags_ok hs.env.x19 hs.fields.count
     (fun i hi=>sampler_work_read hp hs.env.wr (by omega_using [hi]))) fun t ⟨⟨ht,hflag⟩,_⟩=>?_
   exact ⟨hs.only ht (by decide),hflag⟩
@@ -728,8 +727,8 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sample
 open VG.Proof.MlKem.AArch64
 
-theorem SamplerRun.congr {σ s : State} {A : Nat→Spec.Sha3.State} {L K : Nat→List Zq}
-    (h : SamplerRun σ s A L) (he : ∀i<4,L i=K i) : SamplerRun σ s A K := by
+theorem SamplerRun.congr {κ : BitVec 64} {σ s : State} {A : Nat→Spec.Sha3.State} {L K : Nat→List Zq}
+    (h : SamplerRun κ σ s A L) (he : ∀i<4,L i=K i) : SamplerRun κ σ s A K := by
   refine ⟨h.env,h.pair0,h.pair1,h.table,⟨?_,?_,?_⟩⟩
   · intro i hi; rw [←he i hi]; exact h.fields.bound i hi
   · intro i hi; rw [←he i hi]; exact h.fields.stored i hi
@@ -742,32 +741,87 @@ theorem countFlag_congr {L K : Nat→List Zq} (he : ∀i<4,L i=K i) : countFlag 
   rw [he 0 (by decide),he 1 (by decide),he 2 (by decide),he 3 (by decide)]
   rfl
 
-def secondBatch (sha3 : Bool) (η : Nat) : Prog isa :=
- .ite (.zero .x .x27) (.block [])
-  (.seq (Impl.MlDsa.AArch64.Optimized.BoundedFour.squeezeTwo sha3 272)
-   (.seq (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η 272)
-    (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.flags)))
+theorem rowsFull_congr {η : Nat} {L : Nat→List Zq} {X : Nat→List Byte} (hb : ∀i<4,(L i).length≤256)
+    (hz : countFlag L=0#64) : ∀i<4,L i=rbFold η (L i) (X i) := fun i hi=>
+  (rbFold_full ((countFlag_zero hb).mp hz i hi) _).symm
 
-theorem secondBatch_ok (sha3 : Bool) {η : Nat} (hη : η=2∨η=4) {σ s : State}
-    (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State} {L : Nat→List Zq}
-    (hs : SamplerRun σ s A L) (hflag : s.gpr .x27=countFlag L) :
-    WP isa (secondBatch sha3 η) s fun t=>
-      ∃A',SamplerRun σ t A' (fun i=>rbFold η (L i) (chunkBytes (A i))) ∧
-        t.gpr .x27=countFlag (fun i=>rbFold η (L i) (chunkBytes (A i))) := by
-  unfold secondBatch
-  by_cases hz : s.gpr .x27=0#64
-  · refine WP.ite true (by rw [eval_zero,hz]; rfl) (fun _=>?_) (by simp)
-    have hfull := (countFlag_zero hs.fields.bound).mp (hflag.symm.trans hz)
-    have he : ∀i<4,L i=rbFold η (L i) (chunkBytes (A i)) := fun i hi=>
-      (rbFold_full (hfull i hi) _).symm
-    exact WP.block_nil_iff.mpr ⟨A,hs.congr he,hflag.trans (countFlag_congr he)⟩
-  · refine WP.ite false (by rw [eval_zero,show (s.gpr .x27 == 0)=false from beq_eq_false_iff_ne.mpr hz])
-      (by simp) (fun _=>?_)
-    have hc:=WP.seq (WP.mono (sampleRound_ok sha3 hη hp hs (by decide : 272≤272)) fun t ht=>
-      WP.mono (flagsStage_ok hp ht) fun u ⟨hu,hf⟩=>
-        (show ∃A',SamplerRun σ u A' (fun i=>rbFold η (L i) (chunkBytes (A i))) ∧
-          u.gpr .x27=countFlag (fun i=>rbFold η (L i) (chunkBytes (A i))) from ⟨_,hu,hf⟩))
-    simpa only [WP.seq_iff (M := isa)] using hc
+/-- A pass, with `κ` passes left before it. -/
+structure Passed (κ : BitVec 64) (σ t : State) (A : Nat→Spec.Sha3.State) (L : Nat→List Zq) : Prop where
+ run : SamplerRun (κ-1#64) σ t A L
+ flag : t.gpr .x27=countFlag L
+ more : t.gpr .x8=(κ-1#64)*countFlag L
+
+theorem passEnd_ok {κ : BitVec 64} {σ s : State} {A : Nat→Spec.Sha3.State} {L : Nat→List Zq}
+    (hs : SamplerRun κ σ s A L) (hf : s.gpr .x27=countFlag L) :
+    WP isa (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.passEnd) s fun t=>Passed κ σ t A L := by
+  refine wp_subImm (by decide) fun a ha ea=>wp_mul fun t ht et=>wp_nil ?_
+  have e20 : t.gpr .x20=κ-1#64 := by rw [ht.get .x20,ea,hs.env.x20]
+  have hm : t.mem=s.mem := ht.mem.trans ha.mem
+  refine ⟨⟨⟨by rw [ht.rd,ha.rd]; exact hs.env.rd,by rw [ht.wr,ha.wr]; exact hs.env.wr,
+    by rw [ht.sp,ha.sp]; exact hs.env.sp,by rw [ht.get .x19,ha.get .x19]; exact hs.env.x19,e20,
+    by rw [ht.get .x21,ha.get .x21]; exact hs.env.x21,
+    by rw [ht.get .x30,ha.get .x30]; exact hs.env.x30,by rw [hm]; exact hs.env.savedG,
+    by rw [hm]; exact hs.env.savedV,by rw [hm]; exact hs.env.frame⟩,by rw [hm]; exact hs.pair0,
+    by rw [hm]; exact hs.pair1,by rw [hm]; exact hs.table,by rw [hm]; exact hs.fields⟩,?_,?_⟩
+  · rw [ht.get .x27,ha.get .x27]; exact hf
+  · rw [et,ea,hs.env.x20,ha.get .x27,hf]
+
+theorem pass_ok (sha3 : Bool) {η : Nat} (hη : η=2∨η=4) {κ : BitVec 64} {σ s : State}
+    (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun κ σ s A L) :
+    WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.pass sha3 true η) s fun t=>
+      Passed κ σ t (fun i=>Resident.permuted (A i) 2) (fun i=>rbFold η (L i) (chunkBytes (A i))) := by
+  have hc:=WP.seq (WP.mono (sampleRound_ok sha3 hη hp hs) fun t ht=>
+    WP.seq (WP.mono (flagsStage_ok hp ht) fun u ⟨hu,hf⟩=>passEnd_ok hu hf))
+  unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.pass
+  simpa only [WP.seq_iff (M := isa)] using hc
+
+theorem Passed.eval {κ : BitVec 64} {σ t : State} {A : Nat→Spec.Sha3.State} {L : Nat→List Zq}
+    (h : Passed κ σ t A L) : isa.eval (.nonzero .x .x8) t=some ((κ-1#64)*countFlag L != 0) := by
+  rw [eval_nonzero,h.more]
+
+/-- The rows after both passes. -/
+def twoPasses (η : Nat) (A : Nat→Spec.Sha3.State) (L : Nat→List Zq) : Nat→List Zq :=
+ fun i=>rbFold η (rbFold η (L i) (chunkBytes (A i))) (chunkBytes (Resident.permuted (A i) 2))
+
+def Done (σ t : State) (L : Nat→List Zq) : Prop :=
+ ∃κ A',SamplerRun κ σ t A' L ∧ t.gpr .x27=countFlag L
+
+/-- The loop's states: before the first pass, and before the second if it runs. -/
+def PassInv (η : Nat) (σ : State) (A : Nat→Spec.Sha3.State) (L : Nat→List Zq) (m : Nat) (s : State) : Prop :=
+ (m=2 ∧ SamplerRun 2#64 σ s A L) ∨
+ (m=1 ∧ SamplerRun 1#64 σ s (fun i=>Resident.permuted (A i) 2) (fun i=>rbFold η (L i) (chunkBytes (A i))))
+
+theorem Passed.first {η : Nat} {σ t : State} {A : Nat→Spec.Sha3.State} {L : Nat→List Zq}
+    (h : Passed 2#64 σ t (fun i=>Resident.permuted (A i) 2) (fun i=>rbFold η (L i) (chunkBytes (A i)))) :
+    (isa.eval (.nonzero .x .x8) t=some false→Done σ t (twoPasses η A L)) ∧
+    (isa.eval (.nonzero .x .x8) t=some true→PassInv η σ A L 1 t) := by
+  rw [h.eval,show (2#64-1#64)=1#64 from rfl,BitVec.one_mul]
+  refine ⟨fun hz=>?_,fun _=>.inr ⟨rfl,h.run⟩⟩
+  have hz' : countFlag (fun i=>rbFold η (L i) (chunkBytes (A i)))=0#64 := by simpa using hz
+  have he := rowsFull_congr (η := η) (X := fun i=>chunkBytes (Resident.permuted (A i) 2)) h.run.fields.bound hz'
+  exact ⟨_,_,h.run.congr he,h.flag.trans (countFlag_congr he)⟩
+
+theorem Passed.second {η : Nat} {σ t : State} {A : Nat→Spec.Sha3.State} {L : Nat→List Zq}
+    (h : Passed 1#64 σ t (fun i=>Resident.permuted (Resident.permuted (A i) 2) 2) (twoPasses η A L)) :
+    isa.eval (.nonzero .x .x8) t=some false ∧ Done σ t (twoPasses η A L) := by
+  refine ⟨?_,_,_,h.run,h.flag⟩
+  rw [h.eval,show (1#64-1#64)=0#64 from rfl,BitVec.zero_mul]
+  rfl
+
+theorem passes_ok (sha3 : Bool) {η : Nat} (hη : η=2∨η=4) {σ s : State}
+    (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State} {L : Nat→List Zq} (hs : SamplerRun 2#64 σ s A L) :
+    WP isa (.loop (Impl.MlDsa.AArch64.Optimized.BoundedFour.pass sha3 true η) (.nonzero .x .x8)) s fun t=>
+      Done σ t (twoPasses η A L) := by
+  refine WP.loop (M := isa) (PassInv η σ A L) (fun m t ht=>?_) 2 s (.inl ⟨rfl,hs⟩)
+  rcases ht with ⟨rfl,ht⟩|⟨rfl,ht⟩
+  · refine WP.mono (pass_ok sha3 hη hp ht) fun u hu=>?_
+    cases he : isa.eval (.nonzero .x .x8) u with
+    | none => rw [hu.eval] at he; exact absurd he (by simp)
+    | some b =>
+      cases b with
+      | false => exact .inl ⟨rfl,hu.first.1 he⟩
+      | true => exact .inr ⟨rfl,1,by decide,hu.first.2 he⟩
+  · exact WP.mono (pass_ok sha3 hη hp ht) fun u hu=>.inl hu.second
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 
@@ -791,15 +845,127 @@ open VG.Proof.MlDsa.Sample
 
 def resultWord (L : List Zq) (j : Nat) : BitVec 32 := if L.length=256 then zw (L.getD j 0) else 0#32
 
-structure Sampled (σ s : State) (L : Nat→List Zq) : Prop where
- env : SamplerEnv σ s
+/-! ## The calls of the shared setup and masking -/
+
+/-- The state in which a leaf that a call keeping the link in `x12` runs starts. -/
+def leafEntry (s : State) : State := (s.write .x .x12 (s.gpr .x30)).callEntry
+
+theorem leafEntry_gpr (s : State) {r : Reg} (h : r∉[Reg.x12,.x16,.x17,.x30]) :
+    (leafEntry s).gpr r=s.gpr r := by
+  simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at h
+  rw [leafEntry,State.callEntry_gpr _ (by simp [linkRegs,h.2.1,h.2.2.1,h.2.2.2]),
+    RegUpd.gpr_write_of_ne _ _ _ h.1]
+
+theorem leafEntry_mem (s : State) : (leafEntry s).mem=s.mem := rfl
+theorem leafEntry_rd (s : State) : (leafEntry s).rd=s.rd := rfl
+theorem leafEntry_wr (s : State) : (leafEntry s).wr=s.wr := rfl
+theorem leafEntry_sp (s : State) : (leafEntry s).sp=s.sp := rfl
+theorem leafEntry_v (s : State) : (leafEntry s).v=s.v := rfl
+
+/-- `x30` restored after the leaf. -/
+abbrev relink (s u : State) : State := u.write .x .x30 (s.gpr .x30)
+
+theorem relink_gpr (s u : State) {r : Reg} (h : r≠.x30) : (relink s u).gpr r=u.gpr r :=
+  RegUpd.gpr_write_of_ne _ _ _ h
+
+theorem leafEntry_seed (σ : State) : samplerSeed (leafEntry σ)=samplerSeed σ := leafEntry_gpr σ (by decide)
+theorem leafEntry_out (σ : State) : samplerOut (leafEntry σ)=samplerOut σ := leafEntry_gpr σ (by decide)
+theorem leafEntry_scr (σ : State) : samplerScratch (leafEntry σ)=samplerScratch σ := leafEntry_gpr σ (by decide)
+
+theorem leafEntry_pre {σ : State} (hp : SamplerPre σ) : SamplerPre (leafEntry σ) := by
+  have h1 : samplerSeeds (leafEntry σ)=samplerSeeds σ := by unfold samplerSeeds; rw [leafEntry_seed]
+  have h2 : samplerOutput (leafEntry σ)=samplerOutput σ := by unfold samplerOutput; rw [leafEntry_out]
+  have h3 : samplerWorkspace (leafEntry σ)=samplerWorkspace σ := by unfold samplerWorkspace; rw [leafEntry_scr]
+  exact ⟨by rw [leafEntry_rd,h1]; exact hp.rd,by rw [leafEntry_wr,h2,h3]; exact hp.wr,
+    by rw [h1,h2]; exact hp.seed_output,by rw [h1,h3]; exact hp.seed_work,by rw [h2,h3]; exact hp.output_work⟩
+
+theorem saved_kept : ∀i<10,Impl.MlDsa.AArch64.Sample.Rej4.saved[i]!∉[Reg.x12,.x16,.x17,.x30] := by decide
+
+theorem leafEntry_ready {σ u : State} (h : Ready (leafEntry σ) u) : Ready σ (relink σ u) := by
+  have hat (o : Nat) : ResidentRej.at' (leafEntry σ) o=ResidentRej.at' σ o :=
+    congrArg (· + BitVec.ofNat 64 o) (leafEntry_scr σ)
+  have hA (i : Nat) : samplerA (leafEntry σ) i=samplerA σ i := by
+    unfold samplerA samplerSeedAt; rw [leafEntry_seed,leafEntry_mem]
+  have e := h.env
+  refine ⟨⟨⟨e.rd.trans (leafEntry_rd σ),e.wr.trans (leafEntry_wr σ),e.sp.trans (leafEntry_sp σ),?_,?_,?_,?_,?_,?_,?_⟩,?_⟩,?_,?_⟩
+  · rw [relink_gpr _ _ (by decide),e.x19]; exact leafEntry_scr σ
+  · rw [relink_gpr _ _ (by decide),e.x20]; exact leafEntry_seed σ
+  · rw [relink_gpr _ _ (by decide),e.x21]; exact leafEntry_out σ
+  · exact (RegUpd.gpr_write_self _ _ _ _).trans (BitVec.setWidth_eq _)
+  · intro i hi
+    have := e.savedG i hi
+    rw [hat,leafEntry_gpr σ (saved_kept i hi)] at this
+    exact this
+  · intro i hi
+    have := e.savedV i hi
+    rw [hat,leafEntry_v] at this
+    exact this
+  · have hf := e.frame
+    unfold ResidentRej.aR ResidentRej.scrR at hf
+    have h1 : (⟨ResidentRej.aP (leafEntry σ),1024*4⟩ : Region)=⟨ResidentRej.aP σ,1024*4⟩ := by
+      rw [show ResidentRej.aP (leafEntry σ)=ResidentRej.aP σ from leafEntry_out σ]
+    have h2 : VG.Proof.MlDsa.AArch64.Sample.Rej4.scrR (leafEntry σ)=
+        VG.Proof.MlDsa.AArch64.Sample.Rej4.scrR σ := by
+      unfold VG.Proof.MlDsa.AArch64.Sample.Rej4.scrR
+      rw [show VG.Proof.MlDsa.AArch64.Sample.Rej4.scr (leafEntry σ)=
+        VG.Proof.MlDsa.AArch64.Sample.Rej4.scr σ from leafEntry_scr σ]
+    rw [h1,h2,leafEntry_mem] at hf
+    exact hf
+  · intro p hp
+    have hh := h.pair p hp
+    rw [hA,hA,show ResidentRej.stateP (leafEntry σ) p=ResidentRej.stateP σ p from hat _] at hh
+    exact hh
+  · intro i hi
+    have hh := h.counts i hi
+    rw [show ResidentRej.scr (leafEntry σ)=ResidentRej.scr σ from leafEntry_scr σ] at hh
+    exact hh
+  · have hh := h.table
+    rw [show ResidentRej.scr (leafEntry σ)=ResidentRej.scr σ from leafEntry_scr σ] at hh
+    exact hh
+
+theorem setup_leaf : CallLink.Leaf [.x12] (.block samplerSetup) := ⟨rfl,by lit_decide⟩
+theorem mask_leaf : CallLink.Leaf [.x12] maskFour := ⟨rfl,by lit_decide⟩
+
+theorem setupCall_ok {σ : State} (hp : SamplerPre σ) :
+    WP isa (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_setup" (.block samplerSetup)) σ (Ready σ) :=
+  CallLink.viaReg_wp setup_leaf (by decide) (samplerSetup_ok (leafEntry_pre hp)) fun _ h=>leafEntry_ready h
+
+structure Sampled (κ : BitVec 64) (σ s : State) (L : Nat→List Zq) : Prop where
+ env : ResidentRej.EnvAt κ 4 σ s
  bound : ∀i<4,(L i).length≤256
  words : ∀i<4,∀j<256,coeffAt s.mem (outputAt (samplerOut σ) i) j=resultWord (L i) j
  flag : s.gpr .x27=countFlag L
 
-theorem maskStage_ok {σ s : State} (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State}
-    {L : Nat→List Zq} (hs : SamplerRun σ s A L) (hf : s.gpr .x27=countFlag L) :
-    WP isa maskFour s (fun t=>Sampled σ t L) := by
+/-- What the call of the shared masking does. -/
+structure MaskedRows (σ s : State) (b p : Addr) : Prop where
+ keep : VG.Proof.MlKem.AArch64.Keep [.x3,.x4,.x5,.x6,.x12,.x16,.x17] σ s
+ frame : Frame [⟨p,4096⟩] σ.mem s.mem
+ words : ∀i<4,∀j<256,coeffAt s.mem (outputAt p i) j=maskedWord σ.mem b p i j
+
+theorem MaskRows.relink {s t : State} {b p : Addr} (h : MaskRows (leafEntry s) t b p 4) :
+    MaskedRows s (relink s t) b p := by
+  refine ⟨⟨fun r hr=>?_,h.keep.rd,h.keep.wr,h.keep.sp,h.keep.vcs⟩,h.frame,fun i hi j hj=>?_⟩
+  · by_cases h30 : r=.x30
+    · rw [h30]; exact (RegUpd.gpr_write_self _ _ _ _).trans (BitVec.setWidth_eq _)
+    · simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr
+      rw [relink_gpr _ _ h30,h.keep.get r (by simp [hr]),leafEntry_gpr s (by simp [hr,h30])]
+  · exact (h.words i hi j hj).trans (ite_eq_left hi)
+
+theorem maskCall_ok {s : State} {b p : Addr} (hb : s.gpr .x19=b) (hp : s.gpr .x21=p)
+    (hbound : ∀i<4,(s.mem.readW (countAt b i) 64).toNat≤256)
+    (hrc : ∀i<4,InRegions (s.rd++s.wr) (countAt b i) 8)
+    (hr : ∀i<4,∀j<64,InRegions (s.rd++s.wr) (outputAt p i+BitVec.ofNat 64 (16*j)) 16)
+    (hw : ∀i<4,∀j<64,InRegions s.wr (outputAt p i+BitVec.ofNat 64 (16*j)) 16)
+    (hsep : ∀i<4,∀j<4,(⟨countAt b i,8⟩ : Region).Disjoint (Proof.MlDsa.Sample.polyR (outputAt p j))) :
+    WP isa (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_mask" maskFour) s
+      (fun t=>MaskedRows s t b p) :=
+  CallLink.viaReg_wp mask_leaf (by decide)
+    (maskFour_ok (s := leafEntry s) ((leafEntry_gpr s (by decide)).trans hb)
+      ((leafEntry_gpr s (by decide)).trans hp) hbound hrc hr hw hsep) fun _ h=>h.relink
+
+theorem maskStage_ok {κ : BitVec 64} {σ s : State} (hp : SamplerPre σ) {A : Nat→Spec.Sha3.State}
+    {L : Nat→List Zq} (hs : SamplerRun κ σ s A L) (hf : s.gpr .x27=countFlag L) :
+    WP isa (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_mask" maskFour) s (fun t=>Sampled κ σ t L) := by
   have hout (i j : Nat) (hi : i<4) (hj : j<64) :
       InRegions s.wr (outputAt (samplerOut σ) i+BitVec.ofNat 64 (16*j)) 16 := by
     rw [hs.env.wr,hp.wr]
@@ -807,7 +973,7 @@ theorem maskStage_ok {σ s : State} (hp : SamplerPre σ) {A : Nat→Spec.Sha3.St
     unfold outputAt
     rw [Offset.add_add]
     exact Offset.contains_base _ (by omega_using [hi, hj]) (by omega_using [hi, hj])
-  refine WP.mono (maskFour_ok hs.env.x19 hs.env.x21
+  refine WP.mono (maskCall_ok hs.env.x19 hs.env.x21
     (fun i hi=>by rw [hs.fields.count i hi,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega_using [])]; omega_using [])
     (fun i hi=>sampler_work_read hp hs.env.wr (by omega_using [hi]))
     (fun i hi j hj=>by obtain ⟨r,hr,hc⟩:=hout i j hi hj; exact ⟨r,List.mem_append_right _ hr,hc⟩)
@@ -825,7 +991,7 @@ theorem maskStage_ok {σ s : State} (hp : SamplerPre σ) {A : Nat→Spec.Sha3.St
         simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
         rcases hr with rfl|rfl|rfl|rfl <;> decide))
   · intro i hi j hj
-    rw [ht.words i hi j hj,ite_eq_left hi]
+    rw [ht.words i hi j hj]
     unfold maskedWord resultWord
     rw [hs.fields.count i hi]
     by_cases hfull : (L i).length=256
@@ -863,11 +1029,11 @@ structure Result (σ t : State) (L : Nat→List Zq) : Prop where
  words : ∀i<4,∀j<256,coeffAt t.mem (outputAt (samplerOut σ) i) j=resultWord (L i) j
  status : t.gpr .x0=if (∀i<4,(L i).length=256) then 1#64 else 0#64
 
-theorem finish_ok {σ s : State} (hp : SamplerPre σ) {L : Nat→List Zq} (h : Sampled σ s L) :
+theorem finish_ok {κ : BitVec 64} {σ s : State} (hp : SamplerPre σ) {L : Nat→List Zq} (h : Sampled κ σ s L) :
     WP isa (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
       Impl.MlDsa.AArch64.Sample.Rej4.epi)) s (fun t=>Result σ t L) := by
   refine wp_subImm (by decide) fun a ha ea=>wp_lsr (by decide) fun b hb eb=>?_
-  have he : SamplerEnv σ b := h.env.lowStep (rs := [])
+  have he : ResidentRej.EnvAt κ 4 σ b := h.env.lowStep (rs := [])
     (by rw [hb.mem,ha.mem]; exact Frame.refl _ _) (by simp)
     (hb.rd.trans ha.rd) (hb.wr.trans ha.wr) (hb.sp.trans ha.sp)
     (fun r hr=>by
@@ -907,23 +1073,28 @@ def sampledRows (σ : State) (η : Nat) (i : Nat) : List Zq :=
  rbFold η (rbFold η [] (chunkBytes (samplerA σ i)))
   (chunkBytes (Resident.permuted (samplerA σ i) 2))
 
-theorem wp_seq_assoc {a b c : Prog isa} {s : State} {Q : State→Prop} :
-    WP isa (.seq a (.seq b c)) s Q↔WP isa (.seq (.seq a b) c) s Q := by
-  simp only [WP.seq_iff (M := isa)]
+/-- The count of the passes takes the seeds' register. -/
+theorem countInit_ok {σ s : State} (h : Ready σ s) :
+    WP isa (.block [.movz .x .x20 2 0]) s (SamplerRun 2#64 σ · (samplerA σ) (fun _=>[])) := by
+  refine VG.Proof.MlKem.AArch64.wp_movz fun t ht et=>VG.Proof.MlKem.AArch64.wp_nil ?_
+  have hs := h.running
+  have hm := ht.mem
+  exact ⟨⟨by rw [ht.rd]; exact hs.env.rd,by rw [ht.wr]; exact hs.env.wr,
+    by rw [ht.sp]; exact hs.env.sp,by rw [ht.get .x19]; exact hs.env.x19,et,
+    by rw [ht.get .x21]; exact hs.env.x21,
+    by rw [ht.get .x30]; exact hs.env.x30,by rw [hm]; exact hs.env.savedG,
+    by rw [hm]; exact hs.env.savedV,by rw [hm]; exact hs.env.frame⟩,by rw [hm]; exact hs.pair0,
+    by rw [hm]; exact hs.pair1,by rw [hm]; exact hs.table,by rw [hm]; exact hs.fields⟩
 
 theorem sampler_machine_ok (sha3 : Bool) {η : Nat} (hη : η=2∨η=4) {σ : State}
     (hp : SamplerPre σ) :
     WP isa (Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler sha3 true η) σ
       (fun t=>Result σ t (sampledRows σ η)) := by
   unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler
-  change WP isa (.seq (.block samplerSetup) _) σ _
-  refine WP.seq (WP.mono (samplerSetup_ok hp) fun a ha=>?_)
-  rw [wp_seq_assoc]
-  refine WP.seq (WP.mono (sampleRound_ok sha3 hη hp ha.running (by decide : 0≤272)) fun b hb=>?_)
-  refine WP.seq (WP.mono (flagsStage_ok hp hb) fun c ⟨hc,hflag⟩=>?_)
-  change WP isa (.seq (secondBatch sha3 η) _) c _
-  refine WP.seq (WP.mono (secondBatch_ok sha3 hη hp hc hflag) fun d ⟨A,hd,hdf⟩=>?_)
-  change WP isa (.seq maskFour _) d _
+  refine WP.seq (WP.mono (setupCall_ok hp) fun a ha=>?_)
+  refine WP.seq (WP.mono (countInit_ok ha) fun c hc=>?_)
+  refine WP.seq (WP.mono (passes_ok sha3 hη hp hc) fun d ⟨_,A,hd,hdf⟩=>?_)
+  simp only [ite_true]
   refine WP.seq (WP.mono (maskStage_ok hp hd hdf) fun e he=>?_)
   exact finish_ok hp he
 

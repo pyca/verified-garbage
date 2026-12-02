@@ -2,10 +2,11 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt4
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejBounded
+public import VerifiedGarbage.Impl.CallLink.AArch64
 
 /-!
 Four bounded secret-polynomial samplers, in two independent pairs of SHAKE256
-lanes. Each stream consumes up to 544 bytes, in two 272-byte batches. The
+lanes. Each stream consumes up to 544 bytes, in two passes over 272 bytes. The
 four-nibble vector parser runs only with at least four output slots remaining;
 the existing scalar parser handles the final coefficient slots. Masked mode
 zeros each unsuccessful polynomial and returns the conjunction of all four
@@ -39,10 +40,10 @@ def squeezeStep (sha3 : Bool) (via : Bool := false) : Prog isa :=
  .seq (pair sha3 .x22 .x24 .x25 via) <| .seq (pair sha3 .x23 .x26 .x27 via) <|
  .block [.addImm .x .x24 .x24 136,.addImm .x .x25 .x25 136,
  .addImm .x .x26 .x26 136,.addImm .x .x27 .x27 136,.subImm .x .x28 .x28 1]
-def squeezeTwo (sha3 : Bool) (off : Nat) (via : Bool := false) : Prog isa :=
+def squeezeTwo (sha3 : Bool) (via : Bool := false) : Prog isa :=
  .seq (.block ([mov .x22 .x19,.addImm .x .x23 .x19 400,
- .addImm .x .x24 .x19 (840+off),.addImm .x .x25 .x19 (1384+off),
- .addImm .x .x26 .x19 (1928+off),.addImm .x .x27 .x19 (2472+off),
+ .addImm .x .x24 .x19 840,.addImm .x .x25 .x19 1384,
+ .addImm .x .x26 .x19 1928,.addImm .x .x27 .x19 2472,
  .movz .x .x28 2 0])) (.loop (squeezeStep sha3 via) (.nonzero .x .x28))
 def parseNext : List Instr :=
  [.str .x .x4 .x26 0,.addImm .x .x24 .x24 544,.addImm .x .x25 .x25 1024,
@@ -119,13 +120,12 @@ def parse (fast : Bool) (eta : Nat) : Prog isa :=
  .seq (.ite (.zero .x .x8) (.block [])
  (.loop (.seq (rbBody eta) (.block [.mul .x .x8 .x4 .x5])) (.nonzero .x .x8))) <|
  .block parseNext
-def batchInit (off : Nat) : List Instr :=
- [.addImm .x .x24 .x19 (840+off),mov .x25 .x21,
+def batchInit : List Instr :=
+ [.addImm .x .x24 .x19 840,mov .x25 .x21,
   .addImm .x .x26 .x19 (counts/2),.addImm .x .x26 .x26 (counts/2),.movz .x .x27 4 0]
-/-- Parses the 272 bytes at offset `off` of each stream's buffer, one stream
-per iteration. -/
-def batch (fast : Bool) (eta off : Nat) : Prog isa :=
- .seq (.block (batchInit off)) (.loop (parse fast eta) (.nonzero .x .x27))
+/-- Parses the 272 bytes of each stream's buffer, one stream per iteration. -/
+def batch (fast : Bool) (eta : Nat) : Prog isa :=
+ .seq (.block batchInit) (.loop (parse fast eta) (.nonzero .x .x27))
 def flags : List Instr := ([.ldr .x .x27 .x19 counts] : List Instr) ++
  (List.range 3).flatMap (fun k => [.ldr .x .x6 .x19 (counts+8*(k+1)),
  .logic .orr .x .x27 .x27 .x6])
@@ -135,12 +135,22 @@ def maskOne (k : Nat) : Prog isa :=
  .vop (.dup .s4 .v0 .x4),.addImm .x .x3 .x21 (1024*k),.movz .x .x5 64 0]) <|
  .loop (.block [.ldrq .v1 .x3 0,.vop (.logic .and .v1 .v1 .v0),.strq .v1 .x3 0,
  .addImm .x .x3 .x3 16,.subImm .x .x5 .x5 1]) (.nonzero .x .x5)
+/-- Saves the registers, absorbs the four seeds, and sets up the counts and the table. -/
+def setup (mask : Bool) : List Instr :=
+ Rej4.pro++Rej4.zeroStates++absorbPair 0++absorbPair 1++initCounts++tableInit mask
+/-- Zeroes each polynomial that its stream did not fill. -/
+def maskAll : Prog isa := .seq (maskOne 0) <| .seq (maskOne 1) <| .seq (maskOne 2) (maskOne 3)
+/-- The count of the passes left (`x20`), and that times the flags, which is zero when every
+stream is full or no pass is left. -/
+def passEnd : List Instr := [.subImm .x .x20 .x20 1,.mul .x .x8 .x20 .x27]
+/-- A pass over 272 bytes of each stream. -/
+def pass (sha3 mask : Bool) (eta : Nat) (via : Bool := false) : Prog isa :=
+ .seq (squeezeTwo sha3 via) <| .seq (batch mask eta) <| .seq (.block flags) (.block passEnd)
 def sampler (sha3 mask : Bool) (eta : Nat) (via : Bool := false) : Prog isa :=
- .seq (.block (Rej4.pro++Rej4.zeroStates++absorbPair 0++absorbPair 1++initCounts++tableInit mask)) <|
- .seq (squeezeTwo sha3 0 via) <| .seq (batch mask eta 0) <| .seq (.block flags) <|
- .seq (.ite (.zero .x .x27) (.block [])
-   (.seq (squeezeTwo sha3 272 via) <| .seq (batch mask eta 272) (.block flags))) <|
- .seq (if mask then .seq (maskOne 0) <| .seq (maskOne 1) <| .seq (maskOne 2) (maskOne 3) else .block []) <|
+ .seq (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_setup" (.block (setup mask))) <|
+ .seq (.block [.movz .x .x20 2 0]) <|
+ .seq (.loop (pass sha3 mask eta via) (.nonzero .x .x8)) <|
+ .seq (if mask then Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_mask" maskAll else .block []) <|
  .block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++Rej4.epi)
 
 end VG.Impl.MlDsa.AArch64.Optimized.BoundedFour

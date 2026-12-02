@@ -1133,8 +1133,16 @@ pub(crate) mod vg_mldsa_ntt_positive_from;
 pub(crate) mod vg_mldsa_power2round;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_rej_bounded_mask.rs"]
+pub(crate) mod vg_mldsa_rej_bounded_mask;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_bounded_poly4_eta2.rs"]
 pub(crate) mod vg_mldsa_rej_bounded_poly4_eta2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_rej_bounded_setup.rs"]
+pub(crate) mod vg_mldsa_rej_bounded_setup;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_ntt_poly4.rs"]

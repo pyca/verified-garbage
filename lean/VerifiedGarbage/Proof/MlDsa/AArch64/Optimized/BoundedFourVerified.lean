@@ -1051,10 +1051,10 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Sample
 
-theorem BatchAt.parseReady {σ s : State} {b p : Addr} {η i off : Nat}
+theorem BatchAt.parseReady {σ s : State} {b p : Addr} {η i : Nat}
     {L : Nat→List Zq} {X : Nat→List Byte} (hi : i<4)
-    (hy : BatchLayout σ b p off X) (h : BatchAt σ b p η off L X i s) :
-    ParseReady (b+6000) (outputAt p i) (inputAt b i off) (countAt b i) (L i) (X i) s := by
+    (hy : BatchLayout σ b p X) (h : BatchAt σ b p η L X i s) :
+    ParseReady (b+6000) (outputAt p i) (inputAt b i) (countAt b i) (L i) (X i) s := by
   have hd : doneBatch η i L X i=L i := by simp [doneBatch]
   have hs := h.1
   have hb := hs.fields.bound i hi
@@ -1067,49 +1067,49 @@ theorem BatchAt.parseReady {σ s : State} {b p : Addr} {η i off : Nat}
     h.2.1,h.2.2.1,h.2.2.2.1,by rw [hs.base],hc,
     by rw [hs.keep.rd,hs.keep.wr]; exact hy.countRead i hi⟩
 
-theorem batchAt_relCT {σ τ : State} {b p : Addr} {η i off : Nat}
+theorem batchAt_relCT {σ τ : State} {b p : Addr} {η i : Nat}
     (hη : η=2∨η=4) (hi : i<4)
     {L M : Nat→List Zq} {X Y : Nat→List Byte}
-    (sx : BatchLayout σ b p off X) (sy : BatchLayout τ b p off Y) (hsp : σ.sp=τ.sp)
+    (sx : BatchLayout σ b p X) (sy : BatchLayout τ b p Y) (hsp : σ.sp=τ.sp)
     (hl : ∀j<4,(L j).length=(M j).length)
     (hx : ∀j<4,(X j).map (hbOks η)=(Y j).map (hbOks η)) :
-    RelCT isa (fun s t=>BatchAt σ b p η off L X i s ∧ BatchAt τ b p η off M Y i t)
+    RelCT isa (fun s t=>BatchAt σ b p η L X i s ∧ BatchAt τ b p η M Y i t)
       (Impl.MlDsa.AArch64.Optimized.BoundedFour.parse true η)
-      (fun s t=>BatchAt σ b p η off L X (i+1) s ∧ BatchAt τ b p η off M Y (i+1) t) := by
+      (fun s t=>BatchAt σ b p η L X (i+1) s ∧ BatchAt τ b p η M Y (i+1) t) := by
   have hc := (parse_relCT hη (hl i hi) (hx i hi)).mono
-    (fun s t (h : BatchAt σ b p η off L X i s ∧ BatchAt τ b p η off M Y i t)=>
+    (fun s t (h : BatchAt σ b p η L X i s ∧ BatchAt τ b p η M Y i t)=>
       ⟨h.1.parseReady hi sx,h.2.parseReady hi sy,
         by rw [h.1.1.keep.sp,h.2.1.keep.sp]; exact hsp⟩)
     (fun _ _ _=>True.intro)
   exact (hc.wp (fun _ _ h=>⟨batchAt_step hη hi sx h.1,batchAt_step hη hi sy h.2⟩)).mono
     (fun _ _ h=>h) (fun _ _ h=>h.2)
 
-theorem batchInit_taint {off : Nat} (ho : off=0∨off=272) : ∃h,
+theorem batchInit_taint : ∃h,
     (taint.check (Taint.ofRegs [])
-      (.block (Impl.MlDsa.AArch64.Optimized.BoundedFour.batchInit off)) h).isSome=true := by
-  rcases ho with rfl|rfl <;> exact ⟨_,by taint_decide⟩
+      (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.batchInit) h).isSome=true := by
+  rcases with rfl|rfl <;> exact ⟨_,by taint_decide⟩
 
-theorem batch_relCT {σ τ : State} {b p : Addr} {η off : Nat}
-    (hη : η=2∨η=4) (ho : off=0∨off=272)
+theorem batch_relCT {σ τ : State} {b p : Addr} {η : Nat}
+    (hη : η=2∨η=4)
     {L M : Nat→List Zq} {X Y : Nat→List Byte}
-    (sx : BatchLayout σ b p off X) (sy : BatchLayout τ b p off Y) (hsp : σ.sp=τ.sp)
+    (sx : BatchLayout σ b p X) (sy : BatchLayout τ b p Y) (hsp : σ.sp=τ.sp)
     (hl : ∀j<4,(L j).length=(M j).length)
     (hx : ∀j<4,(X j).map (hbOks η)=(Y j).map (hbOks η)) :
     RelCT isa (fun s t=>BatchInv σ s b p L ∧ BatchInv τ t b p M)
-      (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η off)
+      (Impl.MlDsa.AArch64.Optimized.BoundedFour.batch true η)
       (fun s t=>BatchInv σ s b p (fun i=>rbFold η (L i) (X i)) ∧
         BatchInv τ t b p (fun i=>rbFold η (M i) (Y i))) := by
-  obtain ⟨_,hi⟩:=batchInit_taint ho
+  obtain ⟨_,hi⟩:=batchInit_taint
   unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.batch
-  apply RelCT.seq (R := fun s t=>BatchAt σ b p η off L X 0 s ∧ BatchAt τ b p η off M Y 0 t)
+  apply RelCT.seq (R := fun s t=>BatchAt σ b p η L X 0 s ∧ BatchAt τ b p η M Y 0 t)
   · have hc : RelCT isa (fun s t=>BatchInv σ s b p L ∧ BatchInv τ t b p M)
-        (.block (Impl.MlDsa.AArch64.Optimized.BoundedFour.batchInit off)) (fun _ _=>True) :=
+        (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.batchInit) (fun _ _=>True) :=
       RelCT.taint (A := taint) _ (fun _ _ h=>VG.Proof.MlKem.AArch64.agree_of
         (by rw [h.1.keep.sp,h.2.keep.sp]; exact hsp) (fun r hr=>by simp at hr)) hi
-    exact (hc.wp (fun s t h=>⟨batchAt_init (by omega_using [ho]) h.1,batchAt_init (by omega_using [ho]) h.2⟩)).mono
+    exact (hc.wp (fun s t h=>⟨batchAt_init h.1,batchAt_init h.2⟩)).mono
       (fun _ _ h=>h) (fun _ _ h=>h.2)
   · refine (RelCT.loop (M := isa) (fun m s t=>∃ i,i<4 ∧ m=4-i ∧
-        BatchAt σ b p η off L X i s ∧ BatchAt τ b p η off M Y i t)
+        BatchAt σ b p η L X i s ∧ BatchAt τ b p η M Y i t)
       (fun m=>?_) 4).mono (fun s t h=>⟨0,by decide,rfl,h⟩) (fun _ _ h=>h)
     apply RelCT.exists_
     intro i
@@ -1144,49 +1144,49 @@ structure SamplerBases (σ τ : State) : Prop where
  output : samplerOut σ=samplerOut τ
  sp : σ.sp=τ.sp
 
-theorem sampleRound_relCT (sha3 : Bool) {η off : Nat} (hη : η=2∨η=4) (ho : off=0∨off=272)
+theorem sampleRound_relCT {κ : BitVec 64} (sha3 : Bool) {η : Nat} (hη : η=2∨η=4)
     {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ) (hb : SamplerBases σ τ)
     {A B : Nat→Spec.Sha3.State} {L M : Nat→List Zq}
     (hl : ∀i<4,(L i).length=(M i).length)
     (hx : ∀i<4,(chunkBytes (A i)).map (hbOks η)=(chunkBytes (B i)).map (hbOks η)) :
-    RelCT isa (fun s t=>SamplerRun σ s A L ∧ SamplerRun τ t B M)
-      (.seq (squeezeTwo sha3 off) (batch true η off))
-      (fun s t=>SamplerRun σ s (fun i=>Resident.permuted (A i) 2)
+    RelCT isa (fun s t=>SamplerRun κ σ s A L ∧ SamplerRun κ τ t B M)
+      (.seq (squeezeTwo sha3) (batch true η))
+      (fun s t=>SamplerRun κ σ s (fun i=>Resident.permuted (A i) 2)
         (fun i=>rbFold η (L i) (chunkBytes (A i))) ∧
-        SamplerRun τ t (fun i=>Resident.permuted (B i) 2)
+        SamplerRun κ τ t (fun i=>Resident.permuted (B i) 2)
         (fun i=>rbFold η (M i) (chunkBytes (B i)))) := by
-  obtain ⟨_,hc⟩:=squeezeTwo_taint sha3 ho
+  obtain ⟨_,hc⟩:=squeezeTwo_taint sha3
   have cs : RelCT isa (fun (s t : State)=>s.sp=t.sp ∧ s.gpr .x19=t.gpr .x19)
-      (squeezeTwo sha3 off) (fun _ _=>True) :=
+      (squeezeTwo sha3) (fun _ _=>True) :=
     VectorTaint.relRegs [.x19] (fun _ _ h=>⟨h.1,fun r hr=>by
       rw [List.mem_singleton.mp hr]; exact h.2⟩) hc
-  have ct : RelCT isa (fun s t=>SamplerRun σ s A L ∧ SamplerRun τ t B M)
-      (.seq (squeezeTwo sha3 off) (batch true η off)) (fun _ _=>True) := by
+  have ct : RelCT isa (fun s t=>SamplerRun κ σ s A L ∧ SamplerRun κ τ t B M)
+      (.seq (squeezeTwo sha3) (batch true η)) (fun _ _=>True) := by
     intro s t tr ur u v h es et
     cases es with | seq es0 es1 =>
       cases et with | seq et0 et1 =>
         have e0:=(cs _ _ _ _ _ _ ⟨by rw [h.1.env.sp,h.2.env.sp]; exact hb.sp,
           by rw [h.1.env.x19,h.2.env.x19]; exact hb.scratch⟩ es0 et0).1
-        obtain ⟨_,_,ex,ha⟩:=squeezeStage_ok sha3 hp h.1 (by omega_using [ho] : off≤272)
-        obtain ⟨_,_,ey,hd⟩:=squeezeStage_ok sha3 hq h.2 (by omega_using [ho] : off≤272)
+        obtain ⟨_,_,ex,ha⟩:=squeezeStage_ok sha3 hp h.1
+        obtain ⟨_,_,ey,hd⟩:=squeezeStage_ok sha3 hq h.2
         obtain ⟨_,rfl⟩:=Exec.det es0 ex
         obtain ⟨_,rfl⟩:=Exec.det et0 ey
-        have lx : BatchLayout _ (samplerScratch σ) (samplerOut σ) off (fun i=>chunkBytes (A i)) :=
-          samplerBatchLayout_ok hp ha.1.env.wr (by omega_using [ho]) (fun _ _=>chunkBytes_length _)
+        have lx : BatchLayout _ (samplerScratch σ) (samplerOut σ) (fun i=>chunkBytes (A i)) :=
+          samplerBatchLayout_ok hp ha.1.env.wr (fun _ _=>chunkBytes_length _)
             (fun i hi j hj=>by rw [chunkBytes_get _ hj]; exact stream136_byte (ha.2 i hi) (by omega_using [hj]))
-        have ly : BatchLayout _ (samplerScratch τ) (samplerOut τ) off (fun i=>chunkBytes (B i)) :=
-          samplerBatchLayout_ok hq hd.1.env.wr (by omega_using [ho]) (fun _ _=>chunkBytes_length _)
+        have ly : BatchLayout _ (samplerScratch τ) (samplerOut τ) (fun i=>chunkBytes (B i)) :=
+          samplerBatchLayout_ok hq hd.1.env.wr (fun _ _=>chunkBytes_length _)
             (fun i hi j hj=>by rw [chunkBytes_get _ hj]; exact stream136_byte (hd.2 i hi) (by omega_using [hj]))
         have ia : BatchInv _ _ (samplerScratch σ) (samplerOut σ) L :=
           ⟨VG.Proof.MlKem.AArch64.Keep.refl _ _,Frame.refl _ _,ha.1.env.x19,ha.1.env.x21,ha.1.table,ha.1.fields⟩
         have ib : BatchInv _ _ (samplerScratch τ) (samplerOut τ) M :=
           ⟨VG.Proof.MlKem.AArch64.Keep.refl _ _,Frame.refl _ _,hd.1.env.x19,hd.1.env.x21,hd.1.table,hd.1.fields⟩
         rw [←hb.scratch,←hb.output] at ly ib
-        have e1:=(batch_relCT hη ho lx ly
+        have e1:=(batch_relCT hη lx ly
           (by rw [ha.1.env.sp,hd.1.env.sp]; exact hb.sp) hl hx _ _ _ _ _ _ ⟨ia,ib⟩ es1 et1).1
         exact ⟨by rw [e0,e1],trivial⟩
-  exact (ct.wp (fun _ _ h=>⟨sampleRound_ok sha3 hη hp h.1 (by omega_using [ho]),
-      sampleRound_ok sha3 hη hq h.2 (by omega_using [ho])⟩)).mono
+  exact (ct.wp (fun _ _ h=>⟨sampleRound_ok sha3 hη hp h.1,
+      sampleRound_ok sha3 hη hq h.2⟩)).mono
     (fun _ _ h=>h) (fun _ _ h=>h.2)
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
@@ -1200,9 +1200,9 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Sample
 
-structure FlaggedPair (σ τ s t : State) (A B : Nat→Spec.Sha3.State) (L M : Nat→List Zq) : Prop where
- left : SamplerRun σ s A L
- right : SamplerRun τ t B M
+structure FlaggedPair (κ : BitVec 64) (σ τ s t : State) (A B : Nat→Spec.Sha3.State) (L M : Nat→List Zq) : Prop where
+ left : SamplerRun κ σ s A L
+ right : SamplerRun κ τ t B M
  leftFlag : s.gpr .x27=countFlag L
  rightFlag : t.gpr .x27=countFlag M
 
@@ -1214,13 +1214,13 @@ theorem countFlag_length {L M : Nat→List Zq} (h : ∀i<4,(L i).length=(M i).le
   rw [h 0 (by decide),h 1 (by decide),h 2 (by decide),h 3 (by decide)]
   rfl
 
-theorem flagsStage_relCT {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ) (hb : SamplerBases σ τ)
+theorem flagsStage_relCT {κ : BitVec 64} {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ) (hb : SamplerBases σ τ)
     {A B : Nat→Spec.Sha3.State} {L M : Nat→List Zq} :
-    RelCT isa (fun s t=>SamplerRun σ s A L ∧ SamplerRun τ t B M)
+    RelCT isa (fun s t=>SamplerRun κ σ s A L ∧ SamplerRun κ τ t B M)
       (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.flags)
-      (fun s t=>FlaggedPair σ τ s t A B L M) := by
+      (fun s t=>FlaggedPair κ σ τ s t A B L M) := by
   obtain ⟨_,hc⟩:=flags_taint
-  have ct : RelCT isa (fun s t=>SamplerRun σ s A L ∧ SamplerRun τ t B M)
+  have ct : RelCT isa (fun s t=>SamplerRun κ σ s A L ∧ SamplerRun κ τ t B M)
       (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.flags) (fun _ _=>True) :=
     RelCT.taint (A := taint) _ (fun _ _ h=>VG.Proof.MlKem.AArch64.agree_of
       (by rw [h.1.env.sp,h.2.env.sp]; exact hb.sp) (fun r hr=>by
@@ -1228,33 +1228,58 @@ theorem flagsStage_relCT {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre �
   exact (ct.wp (fun _ _ h=>⟨flagsStage_ok hp h.1,flagsStage_ok hq h.2⟩)).mono
     (fun _ _ h=>h) (fun _ _ h=>⟨h.2.1.1,h.2.2.1,h.2.1.2,h.2.2.2⟩)
 
-theorem secondBatch_relCT (sha3 : Bool) {η : Nat} (hη : η=2∨η=4)
+structure PassedPair (κ : BitVec 64) (σ τ s t : State) (A B : Nat→Spec.Sha3.State) (L M : Nat→List Zq) : Prop where
+ left : Passed κ σ s A L
+ right : Passed κ τ t B M
+
+theorem pass_relCT (sha3 : Bool) {η : Nat} (hη : η=2∨η=4) {κ : BitVec 64}
     {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ) (hb : SamplerBases σ τ)
     {A B : Nat→Spec.Sha3.State} {L M : Nat→List Zq}
     (hl : ∀i<4,(L i).length=(M i).length)
     (hx : ∀i<4,(chunkBytes (A i)).map (hbOks η)=(chunkBytes (B i)).map (hbOks η)) :
-    RelCT isa (fun s t=>FlaggedPair σ τ s t A B L M) (secondBatch sha3 η)
-      (fun s t=>(∃A',SamplerRun σ s A' (fun i=>rbFold η (L i) (chunkBytes (A i))) ∧
-        s.gpr .x27=countFlag (fun i=>rbFold η (L i) (chunkBytes (A i)))) ∧
-        (∃B',SamplerRun τ t B' (fun i=>rbFold η (M i) (chunkBytes (B i))) ∧
-        t.gpr .x27=countFlag (fun i=>rbFold η (M i) (chunkBytes (B i))))) := by
-  have ct : RelCT isa (fun s t=>FlaggedPair σ τ s t A B L M) (secondBatch sha3 η)
-      (fun _ _=>True) := by
-    unfold secondBatch
-    refine RelCT.ite (fun s t h=>by
-      rw [VG.Proof.MlKem.AArch64.eval_zero,VG.Proof.MlKem.AArch64.eval_zero,
-        h.leftFlag,h.rightFlag,countFlag_length hl]) ?_ ?_
-    · have hn : ∃hint,(taint.check (Taint.ofRegs []) (.block ([] : List Instr)) hint).isSome=true:=⟨_,by taint_decide⟩
-      obtain ⟨_,hn⟩:=hn
-      exact RelCT.taint (A := taint) _ (fun _ _ h=>VG.Proof.MlKem.AArch64.agree_of
-        (by rw [h.1.left.env.sp,h.1.right.env.sp]; exact hb.sp)
-        (fun _ hr=>False.elim (List.not_mem_nil hr))) hn
-    · exact (RelCT.assoc (RelCT.seq (sampleRound_relCT sha3 hη (Or.inr rfl) hp hq hb hl hx)
-        (flagsStage_relCT hp hq hb))).mono
-          (fun _ _ h=>⟨h.1.left,h.1.right⟩) (fun _ _ _=>True.intro)
-  exact (ct.wp (fun _ _ h=>⟨secondBatch_ok sha3 hη hp h.left h.leftFlag,
-      secondBatch_ok sha3 hη hq h.right h.rightFlag⟩)).mono
-    (fun _ _ h=>h) (fun _ _ h=>h.2)
+    RelCT isa (fun s t=>SamplerRun κ σ s A L ∧ SamplerRun κ τ t B M)
+      (Impl.MlDsa.AArch64.Optimized.BoundedFour.pass sha3 true η)
+      (fun s t=>PassedPair κ σ τ s t (fun i=>Resident.permuted (A i) 2) (fun i=>Resident.permuted (B i) 2)
+        (fun i=>rbFold η (L i) (chunkBytes (A i))) (fun i=>rbFold η (M i) (chunkBytes (B i)))) := by
+  obtain ⟨_,hn⟩:=passEnd_taint
+  have he : RelCT isa (fun s t=>FlaggedPair κ σ τ s t (fun i=>Resident.permuted (A i) 2)
+      (fun i=>Resident.permuted (B i) 2) (fun i=>rbFold η (L i) (chunkBytes (A i)))
+      (fun i=>rbFold η (M i) (chunkBytes (B i)))) (.block Impl.MlDsa.AArch64.Optimized.BoundedFour.passEnd) (fun _ _=>True) :=
+    RelCT.taint (A := taint) _ (fun _ _ h=>VG.Proof.MlKem.AArch64.agree_of
+      (by rw [h.left.env.sp,h.right.env.sp]; exact hb.sp)
+      (fun _ hr=>False.elim (List.not_mem_nil hr))) hn
+  have he' := (he.wp (fun _ _ h=>⟨passEnd_ok h.left h.leftFlag,passEnd_ok h.right h.rightFlag⟩)).mono
+    (fun _ _ h=>h) (fun s t h=>(⟨h.2.1,h.2.2⟩ : PassedPair κ σ τ s t _ _ _ _))
+  exact RelCT.assoc (RelCT.seq (sampleRound_relCT sha3 hη hp hq hb hl hx)
+    (RelCT.seq (flagsStage_relCT hp hq hb) he'))
+
+theorem passes_relCT (sha3 : Bool) {η : Nat} (hη : η=2∨η=4)
+    {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ) (hb : SamplerBases σ τ)
+    {A B : Nat→Spec.Sha3.State} {L M : Nat→List Zq}
+    (hl : ∀i<4,(L i).length=(M i).length)
+    (h0 : ∀i<4,(chunkBytes (A i)).map (hbOks η)=(chunkBytes (B i)).map (hbOks η))
+    (h1 : ∀i<4,(chunkBytes (Resident.permuted (A i) 2)).map (hbOks η)=
+      (chunkBytes (Resident.permuted (B i) 2)).map (hbOks η)) :
+    RelCT isa (fun s t=>SamplerRun 2#64 σ s A L ∧ SamplerRun 2#64 τ t B M)
+      (.loop (Impl.MlDsa.AArch64.Optimized.BoundedFour.pass sha3 true η) (.nonzero .x .x8))
+      (fun s t=>Done σ s (twoPasses η A L) ∧ Done τ t (twoPasses η B M)) := by
+  have hl1 : ∀i<4,(rbFold η (L i) (chunkBytes (A i))).length=(rbFold η (M i) (chunkBytes (B i))).length :=
+    fun i hi=>rbFold_length_congr (hl i hi) (h0 i hi)
+  refine (RelCT.loop (M := isa) (fun m s t=>
+      (m=2 ∧ SamplerRun 2#64 σ s A L ∧ SamplerRun 2#64 τ t B M) ∨
+      (m=1 ∧ SamplerRun 1#64 σ s (fun i=>Resident.permuted (A i) 2) (fun i=>rbFold η (L i) (chunkBytes (A i))) ∧
+        SamplerRun 1#64 τ t (fun i=>Resident.permuted (B i) 2) (fun i=>rbFold η (M i) (chunkBytes (B i)))))
+    (fun m=>?_) 2).mono (fun s t h=>.inl ⟨rfl,h⟩) (fun _ _ h=>h)
+  intro s t tr ur s' t' h es et
+  rcases h with ⟨rfl,h⟩|⟨rfl,h⟩
+  · obtain ⟨htr,hl',hr'⟩ := pass_relCT sha3 hη hp hq hb hl h0 s t tr ur s' t' h es et
+    have hev : isa.eval (.nonzero .x .x8) s'=isa.eval (.nonzero .x .x8) t' := by
+      rw [hl'.eval,hr'.eval,countFlag_length hl1]
+    refine ⟨htr,hev,fun he=>⟨hl'.first.1 he,hr'.first.1 (hev ▸ he)⟩,fun he=>⟨1,by decide,.inr ⟨rfl,?_⟩⟩⟩
+    exact ⟨hl'.run,hr'.run⟩
+  · obtain ⟨htr,hl',hr'⟩ := pass_relCT sha3 hη hp hq hb hl1 h1 s t tr ur s' t' h es et
+    exact ⟨htr,by rw [hl'.second.1,hr'.second.1],fun _=>⟨hl'.second.2,hr'.second.2⟩,
+      fun he=>by rw [hl'.second.1] at he; exact absurd he (by simp)⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 
@@ -1269,14 +1294,14 @@ open VG VG.AArch64 VG.Spec.MlDsa
 
 theorem maskStage_relCT {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ)
     (hb : SamplerBases σ τ) {L M : Nat→List Zq} :
-    RelCT isa (fun s t=>(∃A,SamplerRun σ s A L ∧ s.gpr .x27=countFlag L) ∧
-      (∃B,SamplerRun τ t B M ∧ t.gpr .x27=countFlag M)) maskFour
-      (fun s t=>Sampled σ s L ∧ Sampled τ t M) := by
+    RelCT isa (fun s t=>Done σ s L ∧ Done τ t M)
+      (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_mask" maskFour)
+      (fun s t=>(∃κ,Sampled κ σ s L) ∧ ∃κ,Sampled κ τ t M) := by
   obtain ⟨_,hc⟩:=maskFour_taint
-  have ct : RelCT isa (fun s t=>(∃A,SamplerRun σ s A L ∧ s.gpr .x27=countFlag L) ∧
-      (∃B,SamplerRun τ t B M ∧ t.gpr .x27=countFlag M)) maskFour (fun _ _=>True) :=
+  have ct : RelCT isa (fun s t=>Done σ s L ∧ Done τ t M)
+      (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_mask" maskFour) (fun _ _=>True) :=
     RelCT.taint (A := taint) _ (fun _ _ h=>by
-      obtain ⟨⟨A,ha,haf⟩,⟨B,hb',hbf⟩⟩:=h
+      obtain ⟨⟨_,A,ha,haf⟩,⟨_,B,hb',hbf⟩⟩:=h
       apply VG.Proof.MlKem.AArch64.agree_of
       · rw [ha.env.sp,hb'.env.sp]; exact hb.sp
       · intro r hr
@@ -1284,24 +1309,26 @@ theorem maskStage_relCT {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ
         · rw [ha.env.x19,hb'.env.x19]; exact hb.scratch
         · rw [ha.env.x21,hb'.env.x21]; exact hb.output) hc
   exact (ct.wp (fun _ _ h=>by
-    obtain ⟨⟨A,ha,haf⟩,⟨B,hb',hbf⟩⟩:=h
-    exact ⟨maskStage_ok hp ha haf,maskStage_ok hq hb' hbf⟩)).mono
+    obtain ⟨⟨_,A,ha,haf⟩,⟨_,B,hb',hbf⟩⟩:=h
+    exact ⟨WP.mono (maskStage_ok hp ha haf) fun _ h=>⟨_,h⟩,WP.mono (maskStage_ok hq hb' hbf) fun _ h=>⟨_,h⟩⟩)).mono
     (fun _ _ h=>h) (fun _ _ h=>h.2)
 
 theorem finish_relCT {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ)
     (hb : SamplerBases σ τ) {L M : Nat→List Zq} :
-    RelCT isa (fun s t=>Sampled σ s L ∧ Sampled τ t M)
+    RelCT isa (fun s t=>(∃κ,Sampled κ σ s L) ∧ ∃κ,Sampled κ τ t M)
       (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
         Impl.MlDsa.AArch64.Sample.Rej4.epi))
       (fun s t=>Result σ s L ∧ Result τ t M) := by
   obtain ⟨_,hc⟩:=finish_taint
-  have ct : RelCT isa (fun s t=>Sampled σ s L ∧ Sampled τ t M)
+  have ct : RelCT isa (fun s t=>(∃κ,Sampled κ σ s L) ∧ ∃κ,Sampled κ τ t M)
       (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
         Impl.MlDsa.AArch64.Sample.Rej4.epi)) (fun _ _=>True) :=
-    RelCT.taint (A := taint) _ (fun _ _ h=>VG.Proof.MlKem.AArch64.agree_of
-      (by rw [h.1.env.sp,h.2.env.sp]; exact hb.sp) (fun r hr=>by
-        rw [List.mem_singleton.mp hr,h.1.env.x19,h.2.env.x19]; exact hb.scratch)) hc
-  exact (ct.wp (fun _ _ h=>⟨finish_ok hp h.1,finish_ok hq h.2⟩)).mono
+    RelCT.taint (A := taint) _ (fun _ _ h=>by
+      obtain ⟨⟨_,ha⟩,⟨_,hd⟩⟩:=h
+      exact VG.Proof.MlKem.AArch64.agree_of
+        (by rw [ha.env.sp,hd.env.sp]; exact hb.sp) (fun r hr=>by
+          rw [List.mem_singleton.mp hr,ha.env.x19,hd.env.x19]; exact hb.scratch)) hc
+  exact (ct.wp (fun _ _ ⟨⟨_,ha⟩,⟨_,hd⟩⟩=>⟨finish_ok hp ha,finish_ok hq hd⟩)).mono
     (fun _ _ h=>h) (fun _ _ h=>h.2)
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
@@ -1321,11 +1348,10 @@ structure SamplerPublic (η : Nat) (σ τ : State) : Prop extends SamplerBases �
 
 theorem setup_relCT {η : Nat} {σ τ : State} (hp : SamplerPre σ) (hq : SamplerPre τ)
     (hb : SamplerPublic η σ τ) :
-    RelCT isa (fun s t=>s=σ ∧ t=τ) (.block samplerSetup)
-      (fun s t=>SamplerRun σ s (samplerA σ) (fun _=>[]) ∧
-        SamplerRun τ t (samplerA τ) (fun _=>[])) := by
+    RelCT isa (fun s t=>s=σ ∧ t=τ) (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_setup" (.block samplerSetup))
+      (fun s t=>Ready σ s ∧ Ready τ t) := by
   obtain ⟨_,hc⟩:=samplerSetup_taint
-  have ct : RelCT isa (fun s t=>s=σ ∧ t=τ) (.block samplerSetup) (fun _ _=>True) :=
+  have ct : RelCT isa (fun s t=>s=σ ∧ t=τ) (Impl.CallLink.AArch64.viaReg .x12 "vg_mldsa_rej_bounded_setup" (.block samplerSetup)) (fun _ _=>True) :=
     RelCT.taint (A := taint) _ (fun _ _ h=>by
       rcases h with ⟨rfl,rfl⟩
       apply VG.Proof.MlKem.AArch64.agree_of hb.sp
@@ -1336,8 +1362,18 @@ theorem setup_relCT {η : Nat} {σ τ : State} (hp : SamplerPre σ) (hq : Sample
       · exact hb.scratch) hc
   exact (ct.wp (F₁ := Ready σ) (F₂ := Ready τ) (fun _ _ h=>by
     rcases h with ⟨rfl,rfl⟩
-    exact ⟨samplerSetup_ok hp,samplerSetup_ok hq⟩)).mono
-    (fun _ _ h=>h) (fun _ _ h=>⟨h.2.1.running,h.2.2.running⟩)
+    exact ⟨setupCall_ok hp,setupCall_ok hq⟩)).mono
+    (fun _ _ h=>h) (fun _ _ h=>h.2)
+
+theorem countInit_relCT {σ τ : State} (hb : SamplerBases σ τ) :
+    RelCT isa (fun s t=>Ready σ s ∧ Ready τ t) (.block [.movz .x .x20 2 0])
+      (fun s t=>SamplerRun 2#64 σ s (samplerA σ) (fun _=>[]) ∧
+        SamplerRun 2#64 τ t (samplerA τ) (fun _=>[])) := by
+  obtain ⟨_,hc⟩:=countInit_taint
+  have ct : RelCT isa (fun s t=>Ready σ s ∧ Ready τ t) (.block [.movz .x .x20 2 0]) (fun _ _=>True) :=
+    RelCT.taint (A := taint) _ (fun _ _ h=>VG.Proof.MlKem.AArch64.agree_of
+      (by rw [h.1.env.sp,h.2.env.sp]; exact hb.sp) (fun _ hr=>False.elim (List.not_mem_nil hr))) hc
+  exact (ct.wp (fun _ _ h=>⟨countInit_ok h.1,countInit_ok h.2⟩)).mono (fun _ _ h=>h) (fun _ _ h=>h.2)
 
 /-- All data-dependent parsing and retry decisions are determined by the
 original scalar rejection transcript; coefficient values remain secret. -/
@@ -1348,20 +1384,11 @@ theorem sampler_relCT (sha3 : Bool) {η : Nat} (hη : η=2∨η=4)
       (fun s t=>Result σ s (sampledRows σ η) ∧ Result τ t (sampledRows τ η)) := by
   have h0 := fun i hi=>(fourLeak_chunks hb.leak (i := i) hi).1
   have h1 := fun i hi=>(fourLeak_chunks hb.leak (i := i) hi).2
-  have hl : ∀i<4,(rbFold η [] (chunkBytes (samplerA σ i))).length=
-      (rbFold η [] (chunkBytes (samplerA τ i))).length := by
-    intro i hi
-    exact rbFold_length_congr rfl (h0 i hi)
   unfold Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler
-  change RelCT isa _ (.seq (.block samplerSetup) _) _
   apply RelCT.seq (setup_relCT hp hq hb)
-  apply RelCT.assoc
-  apply RelCT.seq (sampleRound_relCT sha3 hη (Or.inl rfl) hp hq hb.toSamplerBases
-    (fun _ _=>rfl) h0)
-  apply RelCT.seq (flagsStage_relCT hp hq hb.toSamplerBases)
-  change RelCT isa _ (.seq (secondBatch sha3 η) _) _
-  apply RelCT.seq (secondBatch_relCT sha3 hη hp hq hb.toSamplerBases hl h1)
-  change RelCT isa _ (.seq maskFour _) _
+  apply RelCT.seq (countInit_relCT hb.toSamplerBases)
+  apply RelCT.seq (passes_relCT sha3 hη hp hq hb.toSamplerBases (fun _ _=>rfl) h0 h1)
+  simp only [ite_true]
   exact RelCT.seq (maskStage_relCT hp hq hb.toSamplerBases)
     (finish_relCT hp hq hb.toSamplerBases)
 

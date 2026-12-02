@@ -165,27 +165,23 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64
 
-def squeezeArgs (off : Nat) : List Instr :=
+def squeezeArgs : List Instr :=
  [Impl.MlKem.AArch64.mov .x22 .x19,.addImm .x .x23 .x19 400,
- .addImm .x .x24 .x19 (840+off),.addImm .x .x25 .x19 (1384+off),
- .addImm .x .x26 .x19 (1928+off),.addImm .x .x27 .x19 (2472+off),.movz .x .x28 2 0]
+ .addImm .x .x24 .x19 840,.addImm .x .x25 .x19 1384,
+ .addImm .x .x26 .x19 1928,.addImm .x .x27 .x19 2472,.movz .x .x28 2 0]
 
-theorem squeezeArgs_ok (s : State) {off : Nat} (ho : off≤272) :
-    WP isa (.block (squeezeArgs off)) s fun t=>
+theorem squeezeArgs_ok (s : State) :
+    WP isa (.block squeezeArgs) s fun t=>
       ((t.gpr .x22=s.gpr .x19 ∧ t.gpr .x23=s.gpr .x19+400 ∧
-        t.gpr .x24=s.gpr .x19+BitVec.ofNat 64 (840+off) ∧
-        t.gpr .x25=s.gpr .x19+BitVec.ofNat 64 (1384+off) ∧
-        t.gpr .x26=s.gpr .x19+BitVec.ofNat 64 (1928+off) ∧
-        t.gpr .x27=s.gpr .x19+BitVec.ofNat 64 (2472+off) ∧ t.gpr .x28=2 ∧t.mem=s.mem) ∧
+        t.gpr .x24=s.gpr .x19+BitVec.ofNat 64 840 ∧
+        t.gpr .x25=s.gpr .x19+BitVec.ofNat 64 1384 ∧
+        t.gpr .x26=s.gpr .x19+BitVec.ofNat 64 1928 ∧
+        t.gpr .x27=s.gpr .x19+BitVec.ofNat 64 2472 ∧ t.gpr .x28=2 ∧t.mem=s.mem) ∧
         Keep [.x22,.x23,.x24,.x25,.x26,.x27,.x28] s t) ∧t.v=s.v := by
   apply WP.keepV (by rfl)
   refine VG.Proof.MlDsa.AArch64.Arith.WP.keep _ ?_ (by rfl) (hv := rfl)
   unfold squeezeArgs Impl.MlKem.AArch64.mov
-  have h0 : 840+off<4096 := by omega_using [ho]
-  have h1 : 1384+off<4096 := by omega_using [ho]
-  have h2 : 1928+off<4096 := by omega_using [ho]
-  have h3 : 2472+off<4096 := by omega_using [ho]
-  arun [h0,h1,h2,h3]
+  arun
   rfl
 
 def squeezeAdvance : List Instr :=
@@ -529,18 +525,18 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
-def squeezeCfg (b : Addr) (off : Nat) : SqueezeCfg :=
- ⟨b,b+400#64,b+BitVec.ofNat 64 (840+off),b+BitVec.ofNat 64 (1384+off),
-  b+BitVec.ofNat 64 (1928+off),b+BitVec.ofNat 64 (2472+off),
+def squeezeCfg (b : Addr) : SqueezeCfg :=
+ ⟨b,b+400#64,b+BitVec.ofNat 64 840,b+BitVec.ofNat 64 1384,
+  b+BitVec.ofNat 64 1928,b+BitVec.ofNat 64 2472,
   b+BitVec.ofNat 64 Impl.MlDsa.AArch64.Optimized.BoundedFour.oX2⟩
 
-theorem squeezeCfg_out (b : Addr) (off : Nat) {i : Nat} (hi : i<4) :
-    (squeezeCfg b off).out i=b+BitVec.ofNat 64 (840+544*i+off) := by
+theorem squeezeCfg_out (b : Addr) {i : Nat} (hi : i<4) :
+    (squeezeCfg b).out i=b+BitVec.ofNat 64 (840+544*i) := by
   rcases (show i=0∨i=1∨i=2∨i=3 by omega_arith) with rfl|rfl|rfl|rfl <;> rfl
 
-theorem squeezeCfg_at (b : Addr) (off : Nat) {i : Nat} (hi : i<4) (j : Nat) :
-    (squeezeCfg b off).at i j=b+BitVec.ofNat 64 (840+544*i+off+136*j) := by
-  rw [SqueezeCfg.at,squeezeCfg_out b off hi,BitVec.add_assoc,←BitVec.ofNat_add]
+theorem squeezeCfg_at (b : Addr) {i : Nat} (hi : i<4) (j : Nat) :
+    (squeezeCfg b).at i j=b+BitVec.ofNat 64 (840+544*i+136*j) := by
+  rw [SqueezeCfg.at,squeezeCfg_out b hi,BitVec.add_assoc,←BitVec.ofNat_add]
 
 theorem pairLayout_offsets {s : State} {b : Addr} {d a e : Nat}
     (hd : d+400≤8192) (ha : a+136≤e) (he : e+136≤8192) (hda : d+400≤a)
@@ -561,18 +557,18 @@ theorem pairLayout_offsets {s : State} {b : Addr} {d a e : Nat}
   · exact Offset.disjoint b (Or.inl hda) (by omega_arith) (by omega_arith)
   · exact Offset.disjoint b (Or.inl (by omega_arith)) (by omega_arith) (by omega_arith)
 
-theorem squeezeLayout_left {s : State} {b : Addr} {off j : Nat} (ho : off≤272) (hj : j<2)
+theorem squeezeLayout_left {s : State} {b : Addr} {j : Nat} (hj : j<2)
     (hw : ∀o n,o+n≤8192→InRegions s.wr (b+BitVec.ofNat 64 o) n) :
-    PairLayout s (squeezeCfg b off).p ((squeezeCfg b off).at 0 j) ((squeezeCfg b off).at 1 j) := by
-  rw [squeezeCfg_at _ _ (by decide),squeezeCfg_at _ _ (by decide)]
-  have hp : (squeezeCfg b off).p=b+BitVec.ofNat 64 0 := by simp [squeezeCfg]
+    PairLayout s (squeezeCfg b).p ((squeezeCfg b).at 0 j) ((squeezeCfg b).at 1 j) := by
+  rw [squeezeCfg_at _ (by decide),squeezeCfg_at _ (by decide)]
+  have hp : (squeezeCfg b).p=b+BitVec.ofNat 64 0 := by simp [squeezeCfg]
   rw [hp]
   exact pairLayout_offsets (by decide) (by omega_arith) (by omega_arith) (by omega_arith) hw
 
-theorem squeezeLayout_right {s : State} {b : Addr} {off j : Nat} (ho : off≤272) (hj : j<2)
+theorem squeezeLayout_right {s : State} {b : Addr} {j : Nat} (hj : j<2)
     (hw : ∀o n,o+n≤8192→InRegions s.wr (b+BitVec.ofNat 64 o) n) :
-    PairLayout s (squeezeCfg b off).q ((squeezeCfg b off).at 2 j) ((squeezeCfg b off).at 3 j) := by
-  rw [squeezeCfg_at _ _ (by decide),squeezeCfg_at _ _ (by decide)]
+    PairLayout s (squeezeCfg b).q ((squeezeCfg b).at 2 j) ((squeezeCfg b).at 3 j) := by
+  rw [squeezeCfg_at _ (by decide),squeezeCfg_at _ (by decide)]
   change PairLayout s (b+BitVec.ofNat 64 400) _ _
   exact pairLayout_offsets (by decide) (by omega_arith) (by omega_arith) (by omega_arith) hw
 
@@ -588,9 +584,9 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
-theorem squeezeLayout_apart (b : Addr) {off j : Nat} (ho : off≤272) (hj : j<2) :
-    ∀r∈pairWrites (squeezeCfg b off).p ((squeezeCfg b off).at 0 j) ((squeezeCfg b off).at 1 j),
-    ∀t∈pairWrites (squeezeCfg b off).q ((squeezeCfg b off).at 2 j) ((squeezeCfg b off).at 3 j),r.Disjoint t := by
+theorem squeezeLayout_apart (b : Addr) {j : Nat} (hj : j<2) :
+    ∀r∈pairWrites (squeezeCfg b).p ((squeezeCfg b).at 0 j) ((squeezeCfg b).at 1 j),
+    ∀t∈pairWrites (squeezeCfg b).q ((squeezeCfg b).at 2 j) ((squeezeCfg b).at 3 j),r.Disjoint t := by
   intro r hr t ht
   simp only [pairWrites,List.mem_cons,List.not_mem_nil,or_false] at hr ht
   rcases hr with rfl|rfl|rfl <;> rcases ht with rfl|rfl|rfl
@@ -598,35 +594,35 @@ theorem squeezeLayout_apart (b : Addr) {off j : Nat} (ho : off≤272) (hj : j<2)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 0) (n := 400) (e := 1928+off+136*j) (k := 136)
+  · have h := Offset.disjoint b (d := 0) (n := 400) (e := 1928+136*j) (k := 136)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 0) (n := 400) (e := 2472+off+136*j) (k := 136)
+  · have h := Offset.disjoint b (d := 0) (n := 400) (e := 2472+136*j) (k := 136)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+off+136*j) (n := 136) (e := 400) (k := 400)
+  · have h := Offset.disjoint b (d := 840+136*j) (n := 136) (e := 400) (k := 400)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+off+136*j) (n := 136) (e := 1928+off+136*j) (k := 136)
+  · have h := Offset.disjoint b (d := 840+136*j) (n := 136) (e := 1928+136*j) (k := 136)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+off+136*j) (n := 136) (e := 2472+off+136*j) (k := 136)
+  · have h := Offset.disjoint b (d := 840+136*j) (n := 136) (e := 2472+136*j) (k := 136)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 1384+off+136*j) (n := 136) (e := 400) (k := 400)
+  · have h := Offset.disjoint b (d := 1384+136*j) (n := 136) (e := 400) (k := 400)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 1384+off+136*j) (n := 136) (e := 1928+off+136*j) (k := 136)
+  · have h := Offset.disjoint b (d := 1384+136*j) (n := 136) (e := 1928+136*j) (k := 136)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 1384+off+136*j) (n := 136) (e := 2472+off+136*j) (k := 136)
+  · have h := Offset.disjoint b (d := 1384+136*j) (n := 136) (e := 2472+136*j) (k := 136)
       (by omega_arith) (by omega_arith) (by omega_arith)
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
@@ -645,52 +641,52 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
-theorem squeezeLayout_past (b : Addr) {off i k j : Nat} (ho : off≤272) (hi : i<4)
+theorem squeezeLayout_past (b : Addr) {i k j : Nat} (hi : i<4)
     (hkj : k<j) (hj : j<2) :
-    ∀r∈(squeezeCfg b off).stepWrites j,
-      (rateR ((squeezeCfg b off).at i k)).Disjoint r := by
+    ∀r∈(squeezeCfg b).stepWrites j,
+      (rateR ((squeezeCfg b).at i k)).Disjoint r := by
   intro r hr
-  rw [squeezeCfg_at b off hi k]
+  rw [squeezeCfg_at b hi k]
   simp only [SqueezeCfg.stepWrites,pairWrites,List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with ((rfl|rfl|rfl)|(rfl|rfl|rfl))|rfl
-  · have h := Offset.disjoint b (d := 840+544*i+off+136*k) (n := 136)
-      (e := 0) (k := 400) (by omega_using []) (by omega_using [ho, hi, hkj, hj]) (by omega_using [])
+  · have h := Offset.disjoint b (d := 840+544*i+136*k) (n := 136)
+      (e := 0) (k := 400) (by omega_using []) (by omega_using [hi, hkj, hj]) (by omega_using [])
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+544*i+off+136*k) (n := 136)
-      (e := 840+off+136*j) (k := 136) (by omega_using [hkj, hj]) (by omega_using [ho, hi, hkj, hj]) (by omega_using [ho, hj])
+  · have h := Offset.disjoint b (d := 840+544*i+136*k) (n := 136)
+      (e := 840+136*j) (k := 136) (by omega_using [hkj, hj]) (by omega_using [hi, hkj, hj]) (by omega_using [hj])
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+544*i+off+136*k) (n := 136)
-      (e := 1384+off+136*j) (k := 136) (by omega_using [hkj, hj]) (by omega_using [ho, hi, hkj, hj]) (by omega_using [ho, hj])
+  · have h := Offset.disjoint b (d := 840+544*i+136*k) (n := 136)
+      (e := 1384+136*j) (k := 136) (by omega_using [hkj, hj]) (by omega_using [hi, hkj, hj]) (by omega_using [hj])
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+544*i+off+136*k) (n := 136)
-      (e := 400) (k := 400) (by omega_using []) (by omega_using [ho, hi, hkj, hj]) (by omega_using [])
+  · have h := Offset.disjoint b (d := 840+544*i+136*k) (n := 136)
+      (e := 400) (k := 400) (by omega_using []) (by omega_using [hi, hkj, hj]) (by omega_using [])
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+544*i+off+136*k) (n := 136)
-      (e := 1928+off+136*j) (k := 136) (by omega_using [hkj, hj]) (by omega_using [ho, hi, hkj, hj]) (by omega_using [ho, hj])
+  · have h := Offset.disjoint b (d := 840+544*i+136*k) (n := 136)
+      (e := 1928+136*j) (k := 136) (by omega_using [hkj, hj]) (by omega_using [hi, hkj, hj]) (by omega_using [hj])
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · have h := Offset.disjoint b (d := 840+544*i+off+136*k) (n := 136)
-      (e := 2472+off+136*j) (k := 136) (by omega_using [hi, hkj]) (by omega_using [ho, hi, hkj, hj]) (by omega_using [ho, hj])
+  · have h := Offset.disjoint b (d := 840+544*i+136*k) (n := 136)
+      (e := 2472+136*j) (k := 136) (by omega_using [hi, hkj]) (by omega_using [hi, hkj, hj]) (by omega_using [hj])
     simpa only [pairR,rateR,SqueezeCfg.at,SqueezeCfg.out,squeezeCfg,Nat.reduceEqDiff,
       ite_true,ite_false,BitVec.add_assoc,←BitVec.ofNat_add,BitVec.add_zero] using h
-  · exact Offset.disjoint b (d := 840+544*i+off+136*k) (n := 136)
+  · exact Offset.disjoint b (d := 840+544*i+136*k) (n := 136)
       (e := Impl.MlDsa.AArch64.Optimized.BoundedFour.oX2) (k := 136)
-      (by simp only [Impl.MlDsa.AArch64.Optimized.BoundedFour.oX2]; omega_using [ho, hi, hkj, hj]) (by omega_using [ho, hi, hkj, hj]) (by decide)
+      (by simp only [Impl.MlDsa.AArch64.Optimized.BoundedFour.oX2]; omega_using [hi, hkj, hj]) (by omega_using [hi, hkj, hj]) (by decide)
 
 /-- The pairs' writes miss `vg_keccak_f1600_x2`'s working space. -/
-theorem squeezeLayout_scratch (b : Addr) {off j : Nat} (ho : off≤272) (hj : j<2) :
-    ∀r∈pairWrites (squeezeCfg b off).p ((squeezeCfg b off).at 0 j) ((squeezeCfg b off).at 1 j)++
-      pairWrites (squeezeCfg b off).q ((squeezeCfg b off).at 2 j) ((squeezeCfg b off).at 3 j),
-      r.Disjoint (X2.callR (squeezeCfg b off).w) := by
+theorem squeezeLayout_scratch (b : Addr) {j : Nat} (hj : j<2) :
+    ∀r∈pairWrites (squeezeCfg b).p ((squeezeCfg b).at 0 j) ((squeezeCfg b).at 1 j)++
+      pairWrites (squeezeCfg b).q ((squeezeCfg b).at 2 j) ((squeezeCfg b).at 3 j),
+      r.Disjoint (X2.callR (squeezeCfg b).w) := by
   intro r hr
-  rw [squeezeCfg_at b off (by decide : 0<4),squeezeCfg_at b off (by decide : 1<4),
-    squeezeCfg_at b off (by decide : 2<4),squeezeCfg_at b off (by decide : 3<4)] at hr
+  rw [squeezeCfg_at b (by decide : 0<4),squeezeCfg_at b (by decide : 1<4),
+    squeezeCfg_at b (by decide : 2<4),squeezeCfg_at b (by decide : 3<4)] at hr
   simp only [pairWrites,List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hr
-  have hw : X2.callR (squeezeCfg b off).w = ⟨b+BitVec.ofNat 64 3024,136⟩ := rfl
+  have hw : X2.callR (squeezeCfg b).w = ⟨b+BitVec.ofNat 64 3024,136⟩ := rfl
   rw [hw]
   have hrate (d : Nat) (hd : d+136≤3024) :
       Region.Disjoint (rateR (b+BitVec.ofNat 64 d)) ⟨b+BitVec.ofNat 64 3024,136⟩ :=
@@ -698,10 +694,10 @@ theorem squeezeLayout_scratch (b : Addr) {off j : Nat} (ho : off≤272) (hj : j<
   rcases hr with (rfl|rfl|rfl)|(rfl|rfl|rfl)
   · have h := Offset.disjoint b (d := 0) (n := 400) (e := 3024) (k := 136) (by decide) (by decide) (by decide)
     simpa only [pairR,squeezeCfg,BitVec.add_zero] using h
-  · exact hrate _ (by omega_using [ho, hj])
-  · exact hrate _ (by omega_using [ho, hj])
+  · exact hrate _ (by omega_using [hj])
+  · exact hrate _ (by omega_using [hj])
   · exact Offset.disjoint b (d := 400) (n := 400) (e := 3024) (k := 136) (by decide) (by decide) (by decide)
-  · exact hrate _ (by omega_using [ho, hj])
-  · exact hrate _ (by omega_using [ho, hj])
+  · exact hrate _ (by omega_using [hj])
+  · exact hrate _ (by omega_using [hj])
 
 end VG.Proof.MlDsa.AArch64.Optimized.BoundedFour
