@@ -125,7 +125,7 @@ bl {vg_brainpoolp256r1_mul4_mod_n}
 .inst 0xf9401418,0xf9401819,0xf9401c1e,0xd2800021,0x8a010060,0xd65f03c0
 .p2align 6",
         vg_brainpoolp256r1_setup = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
-        vg_brainpoolp256r1_verify_add = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_verify_add::vg_brainpoolp256r1_verify_add,
+        vg_brainpoolp256r1_verify_add = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_verify_add::vg_brainpoolp256r1_verify_add,
         vg_inv4 = sym crate::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_brainpoolp256r1_prod = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_prod::vg_brainpoolp256r1_prod,
         vg_brainpoolp256r1_mul4_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul4_mod_n::vg_brainpoolp256r1_mul4_mod_n,

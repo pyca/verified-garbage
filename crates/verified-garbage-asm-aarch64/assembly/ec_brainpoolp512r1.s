@@ -88,85 +88,45 @@ vg_ec_brainpoolp512r1_public_key:
 	movk x1, #2689, lsl #16
 	movk x1, #10860, lsl #32
 	movk x1, #51409, lsl #48
-	str x1, [x0, #512]
+	str x1, [x0, #832]
 	movz x1, #18455, lsl #0
 	movk x1, #33576, lsl #16
 	movk x1, #11304, lsl #32
 	movk x1, #55632, lsl #48
-	str x1, [x0, #520]
+	str x1, [x0, #840]
 	movz x1, #60695, lsl #0
 	movk x1, #41457, lsl #16
 	movk x1, #19415, lsl #32
 	movk x1, #62837, lsl #48
-	str x1, [x0, #528]
+	str x1, [x0, #848]
 	movz x1, #53701, lsl #0
 	movk x1, #11680, lsl #16
 	movk x1, #63417, lsl #32
 	movk x1, #55404, lsl #48
-	str x1, [x0, #536]
+	str x1, [x0, #856]
 	movz x1, #25641, lsl #0
 	movk x1, #35379, lsl #16
 	movk x1, #34913, lsl #32
 	movk x1, #61756, lsl #48
-	str x1, [x0, #544]
+	str x1, [x0, #864]
 	movz x1, #46665, lsl #0
 	movk x1, #37757, lsl #16
 	movk x1, #31057, lsl #32
 	movk x1, #39006, lsl #48
-	str x1, [x0, #552]
+	str x1, [x0, #872]
 	movz x1, #992, lsl #0
 	movk x1, #61271, lsl #16
 	movk x1, #20800, lsl #32
 	movk x1, #60564, lsl #48
-	str x1, [x0, #560]
+	str x1, [x0, #880]
 	movz x1, #59242, lsl #0
 	movk x1, #63857, lsl #16
 	movk x1, #25955, lsl #32
 	movk x1, #37890, lsl #48
-	str x1, [x0, #568]
+	str x1, [x0, #888]
 	mov v29.d[0], x30
 	bl {vg_brainpoolp512r1_mul}
 	umov x30, v29.d[0]
-	movz x1, #10804, lsl #0
-	movk x1, #8425, lsl #16
-	movk x1, #33686, lsl #32
-	movk x1, #20606, lsl #48
-	str x1, [x0, #512]
-	movz x1, #23092, lsl #0
-	movk x1, #58766, lsl #16
-	movk x1, #25543, lsl #32
-	movk x1, #155, lsl #48
-	str x1, [x0, #520]
-	movz x1, #9386, lsl #0
-	movk x1, #11655, lsl #16
-	movk x1, #42070, lsl #32
-	movk x1, #57707, lsl #48
-	str x1, [x0, #528]
-	movz x1, #48642, lsl #0
-	movk x1, #39031, lsl #16
-	movk x1, #12520, lsl #32
-	movk x1, #51006, lsl #48
-	str x1, [x0, #536]
-	movz x1, #9267, lsl #0
-	movk x1, #65058, lsl #16
-	movk x1, #3171, lsl #32
-	movk x1, #38880, lsl #48
-	str x1, [x0, #544]
-	movz x1, #55325, lsl #0
-	movk x1, #27927, lsl #16
-	movk x1, #22444, lsl #32
-	movk x1, #52186, lsl #48
-	str x1, [x0, #552]
-	movz x1, #43682, lsl #0
-	movk x1, #2997, lsl #16
-	movk x1, #4773, lsl #32
-	movk x1, #25635, lsl #48
-	str x1, [x0, #560]
-	movz x1, #36519, lsl #0
-	movk x1, #18206, lsl #16
-	movk x1, #43956, lsl #32
-	movk x1, #27210, lsl #48
-	str x1, [x0, #568]
 	ldr x1, [x0, #64]
 	str x1, [x0, #5104]
 	ldr x1, [x0, #72]
