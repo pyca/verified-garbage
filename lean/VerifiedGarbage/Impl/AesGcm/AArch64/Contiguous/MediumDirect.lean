@@ -19,10 +19,17 @@ def zeroAuth : List Instr :=
 def cursors : List Instr :=
   [ptr .x1 .x19 (Medium.keyO+16), mov .x2 .x28] ++ Stitch.atP .x3 (Medium.authO+128) 1
 
-def body : Prog isa :=
-  .seq (.block (shortSetupAt Medium.work)) <| .seq (.block zeroAuth) <| .seq (Medium.aadWith true) <| .seq stream <|
+/-- The sealing of a bounded record, once the caller's registers are saved. -/
+def core : Prog isa :=
+  .seq (.block zeroAuth) <| .seq (Medium.aadWith true) <| .seq stream <|
   .seq (.block cursors) <| .seq (shortPieceWith [mov .x0 .x27, mov .x12 .x26]) <|
-  .seq (.block [.ldrSp .x5 (Medium.work+16)]) <| Medium.finishCached (Medium.work+8)
+  .seq (.block [.ldrSp .x5 (Medium.work+16)]) <| .seq (Medium.finishPrefix (Medium.work+8)) (.block [.strq .v16 .x10 0])
+
+/-- `core` with `c` for it. -/
+def bodyWith (c : Prog isa) : Prog isa :=
+  .seq (.block (shortSetupAt Medium.work)) <| .seq c (.block restore)
+
+def body : Prog isa := bodyWith (.call "vg_aes_gcm_seal_contiguous_medium_aes" core)
 
 def frame : Prog isa := .frame (.alloc Medium.work) body (.free Medium.work)
 

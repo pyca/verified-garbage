@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.MediumDirect
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Short
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumBody
@@ -690,6 +692,18 @@ theorem loadPowers {o s t : State} (c : Caller o) (key : Prepared.Powers o)
           · exact List.mem_singleton.mp hr ▸ key.dst)
       (by change (128:Nat) ≤ 2^64; decide) hi) key.repr
 
+/-- The record with its call in place. -/
+def inlineBody : Prog isa :=
+  .seq (.block (shortSetupAt Medium.work)) <|
+  .seq (.block Impl.AesGcm.AArch64.Contiguous.MediumDirect.zeroAuth) <| .seq (Medium.aadWith true) <|
+  .seq Impl.AesGcm.AArch64.Contiguous.MediumDirect.stream <|
+  .seq (.block Impl.AesGcm.AArch64.Contiguous.MediumDirect.cursors) <|
+  .seq (shortPieceWith [Impl.AesGcm.AArch64.mov .x0 .x27, Impl.AesGcm.AArch64.mov .x12 .x26]) <|
+  .seq (.block [.ldrSp .x5 (Medium.work+16)]) <| Medium.finishCached (Medium.work+8)
+
+theorem body_inl : Impl.AesGcm.AArch64.Contiguous.MediumDirect.body.inl.nrm = inlineBody.nrm := by kernel_rfl
+theorem body_okM : Dirty.okM Impl.AesGcm.AArch64.Contiguous.MediumDirect.body = true := by kernel_rfl
+
 theorem frame_ok (hash : Hash16WithOk) {o : State}
     (c : Caller o) (pw : Prepared.Powers o) (iv : NL o=12) (al : AL o≤16) (hn : len o≤224)
     (keep : frame.allInstrs keepsV = true) :
@@ -697,6 +711,15 @@ theorem frame_ok (hash : Hash16WithOk) {o : State}
   apply WP.withPreservedV (hc := keep)
   apply WP.alloc (by decide) (by change 752 ≤ o.sp.toNat; have := c.room; omega)
   have front := prefix_ok c hn al
+  refine (WP.of_inlM (Q := fun t => (out o).post o t ∧ (∀ r ∈ preserved, t.gpr r = o.gpr r) ∧ t.sp = Mid.base o)
+    body_inl body_okM ?_).mono fun r ⟨t,⟨post,g,sp⟩,e⟩ m v fr => ?_
+  swap
+  · refine ⟨⟨fun q hq => (e.gpr q ((by decide : ∀ q ∈ preserved, q ≠ .x16) q hq)
+        ((by decide : ∀ q ∈ preserved, q ≠ .x17) q hq)).trans (g q hq),?_⟩,?_⟩
+    · change r.sp+BitVec.ofNat 64 Medium.work = o.sp
+      rw [e.sp,sp]; exact BitVec.sub_add_cancel _ _
+    · rw [e.mem] at fr
+      exact result_frame c (by decide) post fr
   refine WP.seq ((WP.seq_iff.mp front).mono fun _ w => WP.seq ((WP.seq_iff.mp w).mono fun _ w => WP.seq (w.mono ?_)))
   intro u ⟨header,input,acc⟩
   refine WP.seq ((WP.seq_iff.mp (ready c iv hn header input acc)).mono fun _ w => WP.seq (w.mono ?_))
@@ -707,9 +730,7 @@ theorem frame_ok (hash : Hash16WithOk) {o : State}
   intro u ⟨p,pc,_⟩
   refine (mediumFinishWith_ok (cached := true) (.inl rfl) hash o u (Mid.base o) _ p
     (fun _ => pc) (fun _ => ⟨rfl,hn⟩)).mono ?_
-  intro t ⟨post,g,sp,_,_,_⟩ _ _ fr
-  exact ⟨⟨g,by change t.sp+BitVec.ofNat 64 Medium.work = o.sp; rw [sp]; exact BitVec.sub_add_cancel _ _⟩,
-    result_frame c (by decide) post fr⟩
+  exact fun t ⟨post,g,sp,_,_,_⟩ => ⟨post,g,sp⟩
 
 end VG.Proof.AesGcm.AArch64.Contiguous.MediumDirect
 
@@ -733,8 +754,8 @@ theorem frame_rel (hash : Hash16WithOk) {a b : State} (ca : Caller a) (cb : Call
     (an : len a ≤ 224) (bn : len b ≤ 224) (pub : onePub 3 a b) :
     RelCT isa (Eq2 a b) frame TT := by
   apply RelCT.alloc (R := TT)
-  suffices body : RelCT isa (Eq2 (allocated Medium.work a) (allocated Medium.work b)) body TT from
-    body.mono (by rintro x y ⟨_,_,⟨rfl,rfl⟩,rfl,rfl⟩; exact ⟨rfl,rfl⟩) (fun _ _ h => h)
+  suffices body : RelCT isa (Eq2 (allocated Medium.work a) (allocated Medium.work b)) inlineBody TT from
+    (RelCT.of_inlM body_inl body_okM body).mono (by rintro x y ⟨_,_,⟨rfl,rfl⟩,rfl,rfl⟩; exact ⟨rfl,rfl⟩) (fun _ _ h => h)
   obtain ⟨q0,q1,q2,_,q4,q5,q6,q7,qsp,stk⟩ := pub
   have w : Mid.base a = Mid.base b := by simp only [Mid.base,qsp]
   have n : len a = len b := congrArg BitVec.toNat (stk 0 (by decide))
@@ -746,7 +767,7 @@ theorem frame_rel (hash : Hash16WithOk) {a b : State} (ca : Caller a) (cb : Call
     intro u v ⟨p,p4⟩ ⟨q,q4'⟩
     exact rel_taint [.x4,.x19,.x24,.x25] (p.sp.trans (w.trans q.sp.symm))
       (by agree_tac [p4,q4',Ad,q4,p.x19,q.x19,p.x24,q.x24,p.x25,q.x25,al,w,n]) ⟨_,by taint_decide⟩
-  unfold Impl.AesGcm.AArch64.Contiguous.MediumDirect.body
+  unfold inlineBody
   apply VG.RelCT.assoc
   apply VG.RelCT.assoc
   refine rel_seq (Fast.RelCT.assoc' preRel) (VG.WP.assoc' (prefix_ok ca an aa))

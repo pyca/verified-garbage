@@ -13,14 +13,21 @@ gather descriptor. The public contiguous ABI already supplies its length. -/
 def directPointers : List Instr := [ptr .x1 .x19 (DirectGather.streamO+16),mov .x2 .x7] ++
     Stitch.atP .x3 DirectGather.authO 1
 
-def shortRecordBody : Prog isa :=
-  let k := DirectGather.shortWork
-  .seq (.block (DirectGather.shortSetupAt k)) <| .seq (.block DirectGather.shortZero) <|
+/-- The sealing of a short record, once the caller's registers are saved. -/
+def shortRecordCore : Prog isa :=
+  .seq (.block DirectGather.shortZero) <|
     .seq DirectGather.shortAad <| .seq (VG.Impl.Gcm.AArch64.Stitch.byRounds (DirectGather.shortKeys 0)) <|
     .seq (.block directPointers) <| .seq (DirectGather.shortPieceWith [mov .x0 .x6,mov .x12 .x26]) <|
-    .seq (.block [.ldrSp .x5 (k+16)]) <|
+    .seq (.block [.ldrSp .x5 (DirectGather.shortWork+16)]) <|
     .block (DirectGather.shortLengths ++ DirectGather.shortHashWith DirectGather.authO DirectGather.hashEightWith ++
-      DirectGather.shortTagAt (k+8) ++ restore)
+      DirectGather.shortTagAt (DirectGather.shortWork+8))
+
+/-- `shortRecordCore` with `core` for it. -/
+def shortRecordWith (core : Prog isa) : Prog isa :=
+  .seq (.block (DirectGather.shortSetupAt DirectGather.shortWork)) <| .seq core (.block restore)
+
+def shortRecordBody : Prog isa :=
+  shortRecordWith (.call "vg_aes_gcm_seal_contiguous_short_aes" shortRecordCore)
 
 def shortFrame : Prog isa :=
   .frame (.alloc DirectGather.shortWork) shortRecordBody (.free DirectGather.shortWork)

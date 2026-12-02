@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.Bounded
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.General
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.LeafCT
@@ -265,12 +267,34 @@ theorem loadPowers {o s t : State} (c : Caller o) (key : Prepared.Powers o)
           · exact List.mem_singleton.mp hr ▸ key.dst)
       (by change (128:Nat) ≤ 2^64; decide) hi) key.repr
 
+/-- The record with its call in place. -/
+def inlineBody : Prog isa :=
+  let k := shortWork
+  .seq (.block (shortSetupAt k)) <| .seq (.block shortZero) <|
+    .seq shortAad <| .seq (VG.Impl.Gcm.AArch64.Stitch.byRounds (shortKeys 0)) <|
+    .seq (.block directPointers) <| .seq (shortPieceWith [Impl.AesGcm.AArch64.mov .x0 .x6,Impl.AesGcm.AArch64.mov .x12 .x26]) <|
+    .seq (.block [.ldrSp .x5 (k+16)]) <|
+    .block (shortLengths ++ shortHashWith authO hashEightWith ++
+      shortTagAt (k+8) ++ Impl.AesGcm.AArch64.restore)
+
+theorem body_inl : shortRecordBody.inl.nrm = inlineBody.nrm := by kernel_rfl
+theorem body_okM : Dirty.okM shortRecordBody = true := by kernel_rfl
+
 theorem frame_ok (hash : HashEightWithOk) {o : State} (c : Caller o) (pw : Prepared.Powers o) (iv : NL o = 12) (al : AL o ≤ 16)
     (hn : len o ≤ 96) (keep : shortFrame.allInstrs keepsV = true) :
     WP isa shortFrame o fun t => abiPreserved o t ∧ result o t := by
   apply WP.withPreservedV (hc := keep)
   apply WP.alloc (by decide) (by change 368 ≤ o.sp.toNat; have := c.room; omega)
   have front := prefix_ok c hn al
+  refine (WP.of_inlM (Q := fun t => (out o).post o t ∧ (∀ r ∈ preserved, t.gpr r = o.gpr r) ∧ t.sp = base o)
+    body_inl body_okM ?_).mono fun r ⟨t,⟨post,g,sp⟩,e⟩ m v fr => ?_
+  swap
+  · refine ⟨⟨fun q hq => (e.gpr q ((by decide : ∀ q ∈ preserved, q ≠ .x16) q hq)
+        ((by decide : ∀ q ∈ preserved, q ≠ .x17) q hq)).trans (g q hq),?_⟩,?_⟩
+    · change r.sp+BitVec.ofNat 64 shortWork = o.sp
+      rw [e.sp,sp]; exact BitVec.sub_add_cancel _ _
+    · rw [e.mem] at fr
+      exact result_frame c (by decide) post fr
   refine WP.seq ((WP.seq_iff.mp front).mono fun _ w => WP.seq ((WP.seq_iff.mp w).mono fun _ w => WP.seq (w.mono ?_)))
   intro u ⟨header,input⟩
   refine WP.seq ((WP.seq_iff.mp (ready c iv hn header input)).mono fun _ w => WP.seq (w.mono ?_))
@@ -280,8 +304,6 @@ theorem frame_ok (hash : HashEightWithOk) {o : State} (c : Caller o) (pw : Prepa
   refine WP.seq ((loadPowers c pw hn al h cursor).mono ?_)
   intro u ⟨p,pc,_⟩
   refine (shortFinishUsing_ok (cached := true) (.inl rfl) hash o u (base o) _ p (fun _ => pc)).mono ?_
-  intro t ⟨post,g,sp,_,_,_⟩ m v fr
-  exact ⟨⟨g,by change t.sp+BitVec.ofNat 64 shortWork = o.sp; rw [sp]; exact BitVec.sub_add_cancel _ _⟩,
-    result_frame c (by decide) post fr⟩
+  exact fun t ⟨post,g,sp,_,_,_⟩ => ⟨post,g,sp⟩
 
 end VG.Proof.AesGcm.AArch64.Contiguous.Short

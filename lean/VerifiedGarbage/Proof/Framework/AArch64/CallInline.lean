@@ -994,6 +994,15 @@ theorem sub_bit {a b : Nat} (h : sub a b = true) {k : Nat} (hk : a.testBit k = t
   rw [← e, Nat.testBit_and, Bool.and_eq_true] at hk
   exact hk.2
 
+theorem sub_of_bits {a b : Nat} (h : ∀ k, a.testBit k = true → b.testBit k = true) : sub a b = true := by
+  have e : Nat.land a b = a := Nat.eq_of_testBit_eq fun k => by
+    rw [show Nat.land a b = a &&& b from rfl, Nat.testBit_and]
+    cases hk : a.testBit k
+    · rfl
+    · rw [h k hk]; rfl
+  rw [sub, e]
+  exact Nat.beq_refl a
+
 theorem hasV_lb {D : Nat} {v : Lane} (h : sub (lb v) D = true) : hasV D v.1 v.2 = true :=
   sub_bit h (by rw [lb, testBit_hb]; simp)
 
@@ -1506,9 +1515,86 @@ theorem postOk_sig {vs : List Lane} {sig : Sig} {pre : Curry (sig.words abi.ptrB
       show (if r.dit then 1 else 0) = (if s'.dit then 1 else 0); rw [he.dit]
     simpa only [e1, e2, e3] using h
 
+/-! ## Code whose link register is saved in memory -/
+
+/-- The state before code that need not keep `x30`, which is saved elsewhere. -/
+def initM : T := ⟨BAD, 1, 0, 0⟩
+
+/-- What a call leaves unknown but `x30`. -/
+def CALLM : Nat := 0x20030000
+
+/-- `c` may be run as its inlined form: the analysis succeeds, and leaves dirty only what a call does, and
+not `x30`, which the code has loaded. -/
+noncomputable def okM (c : Prog isa) : Bool :=
+  (chk c initM).any fun a => sub a.D (Nat.lor BAD CALLM)
+
+/-- `r` is `s` but for what calls leave unknown, and `x30` the same. -/
+structure EndM (r s : State) : Prop where
+  gpr : ∀ q, q ≠ .x16 → q ≠ .x17 → r.gpr q = s.gpr q
+  v : r.v = s.v
+  sp : r.sp = s.sp
+  dit : r.dit = s.dit
+  mem : r.mem = s.mem
+  rd : r.rd = s.rd
+  wr : r.wr = s.wr
+
+theorem endM_of {D : Nat} {r s : State} (hs : Sim D r s) (h : sub D (Nat.lor BAD CALLM) = true) : EndM r s := by
+  have e := end_of (vs := []) (by simp) hs (sub_of_bits fun k hk => by
+    have := sub_bit h hk
+    rw [show Nat.lor BAD CALLM = BAD ||| CALLM from rfl, Nat.testBit_or, Bool.or_eq_true] at this
+    exact lor_l (this.elim lor_l fun h => lor_r (by
+      rw [show CALL = CALLM ||| X30 from rfl, Nat.testBit_or, h]; rfl)))
+  refine ⟨fun q h1 h2 => hs.gpr q ?_, funext fun w => halves (e.v w 0 (by decide) (by simp)) (e.v w 1 (by decide) (by simp)),
+    e.sp, e.dit, e.mem, e.rd, e.wr⟩
+  rw [Bool.eq_false_iff]
+  intro hq
+  have := sub_bit h hq
+  revert this; cases q <;> simp at h1 h2 <;> decide
+
+theorem ok_initM (s : State) : Ok (s.gpr .x30) initM s :=
+  ⟨by rfl, fun w l hw => by simp [initM] at hw, fun w l hw => by simp [initM] at hw, fun h => by simp [initM] at h,
+    fun v _ hv => absurd (show lb v = 1 from hv.symm) (Nat.ne_of_gt (lb_big v))⟩
+
+/-- A run of the code with its calls in place gives one of the code, which leaks the same and ends in the same
+state, but for what calls leave unknown. -/
+theorem _root_.VG.AArch64.Exec.of_inlM {c : Prog isa} (h : okM c = true) {s s' : State}
+    {t : List Leak} (he : Exec isa c.inl s t s') : ∃ r, Exec isa c s t r ∧ EndM r s' := by
+  simp only [okM] at h
+  cases hc : chk c initM with
+  | none => rw [hc] at h; cases h
+  | some a =>
+    rw [hc, Option.any_some] at h
+    obtain ⟨r, e, o⟩ := (chk_runs c hc).out (s.gpr .x30) s t s' s he (Sim.refl _ _) (ok_initM s)
+    exact ⟨r, e, endM_of o.sim h⟩
+
+/-- A run of the code gives one of the code with its calls in place, which leaks the same. -/
+theorem _root_.VG.AArch64.Exec.to_inlM {c : Prog isa} (h : okM c = true) {s s' : State}
+    {t : List Leak} (he : Exec isa c s t s') : ∃ r, Exec isa c.inl s t r := by
+  simp only [okM] at h
+  cases hc : chk c initM with
+  | none => rw [hc] at h; cases h
+  | some a => exact (chk_runs c hc).back _ _ _ _ _ he (Sim.refl _ _) (ok_initM s)
+
 end VG.AArch64.Dirty
 
 namespace VG.AArch64
+
+/-- What code that saves the link register in memory does, from what it does with its calls in place. -/
+theorem WP.of_inlM {c b : Prog isa} (hb : c.inl.nrm = b.nrm) (hc : Dirty.okM c = true)
+    {s : State} {Q : State → Prop} (h : WP isa b s Q) : WP isa c s fun r => ∃ s', Q s' ∧ Dirty.EndM r s' := by
+  obtain ⟨t, s', he, hq⟩ := h
+  obtain ⟨r, er, hend⟩ := Exec.of_inlM hc ((Exec.nrm _).mp (hb ▸ (Exec.nrm _).mpr he))
+  exact ⟨t, r, er, s', hq, hend⟩
+
+/-- Two runs of code that saves the link register in memory leak the same, if two of the code with its calls in
+place do. -/
+theorem RelCT.of_inlM {c b : Prog isa} (hb : c.inl.nrm = b.nrm) (hc : Dirty.okM c = true)
+    {P : State → State → Prop} (h : RelCT isa P b fun _ _ => True) : RelCT isa P c fun _ _ => True := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+  obtain ⟨r₁, g₁⟩ := Exec.to_inlM hc e₁
+  obtain ⟨r₂, g₂⟩ := Exec.to_inlM hc e₂
+  exact ⟨(h _ _ _ _ _ _ hp ((Exec.nrm _).mp (hb ▸ (Exec.nrm _).mpr g₁))
+    ((Exec.nrm _).mp (hb ▸ (Exec.nrm _).mpr g₂))).1, trivial⟩
 
 /-- Code is verified if the code with its calls in place, which `b` is, is. -/
 theorem Verified.of_inl {c b : Prog isa} {k : Contract isa} (vs : List Dirty.Lane) (hv : Verified target b k)

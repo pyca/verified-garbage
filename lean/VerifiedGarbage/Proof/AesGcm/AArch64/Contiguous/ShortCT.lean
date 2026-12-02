@@ -27,8 +27,8 @@ theorem frame_rel (hash : HashEightWithOk) {a b : State} (ca : Caller a) (cb : C
     (an : len a ≤ 96) (bn : len b ≤ 96) (pub : onePub 3 a b) :
     RelCT isa (Eq2 a b) shortFrame TT := by
   apply RelCT.alloc (R := TT)
-  suffices body : RelCT isa (Eq2 (allocated shortWork a) (allocated shortWork b)) shortRecordBody TT from
-    body.mono (by rintro x y ⟨_,_,⟨rfl,rfl⟩,rfl,rfl⟩; exact ⟨rfl,rfl⟩) (fun _ _ h => h)
+  suffices body : RelCT isa (Eq2 (allocated shortWork a) (allocated shortWork b)) inlineBody TT from
+    (RelCT.of_inlM body_inl body_okM body).mono (by rintro x y ⟨_,_,⟨rfl,rfl⟩,rfl,rfl⟩; exact ⟨rfl,rfl⟩) (fun _ _ h => h)
   obtain ⟨q0,q1,q2,_,q4,q5,q6,q7,qsp,stk⟩ := pub
   have w : base a = base b := by simp only [base,qsp]
   have n : len a = len b := congrArg BitVec.toNat (stk 0 (by decide))
@@ -40,7 +40,7 @@ theorem frame_rel (hash : HashEightWithOk) {a b : State} (ca : Caller a) (cb : C
     intro u v ⟨p,p4⟩ ⟨q,q4'⟩
     exact rel_taint [.x4,.x19,.x24,.x25] (p.sp.trans (w.trans q.sp.symm))
       (by agree_tac [p4,q4',Ad,q4,p.x19,q.x19,p.x24,q.x24,p.x25,q.x25,al,w,n]) ⟨_,by taint_decide⟩
-  unfold shortRecordBody
+  unfold inlineBody
   apply VG.RelCT.assoc
   apply VG.RelCT.assoc
   refine rel_seq (Fast.RelCT.assoc' preRel) (VG.WP.assoc' (prefix_ok ca an aa))
