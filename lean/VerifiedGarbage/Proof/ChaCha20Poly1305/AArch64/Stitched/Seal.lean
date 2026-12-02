@@ -28,6 +28,7 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.Save
 import VerifiedGarbage.Proof.ChaCha20Poly1305.Spec
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -327,14 +328,14 @@ theorem zeroStores_ok {c : Addr} {j : Nat} (hj : j ≤ 16) {s : State} (hx3 : s.
 theorem zero_ok {c : Addr} {s : State} (hx3 : s.gpr .x3 = c)
     (hw : ∀ a, a + 16 ≤ 256 → InRegions s.wr (c + BitVec.ofNat 64 a) 16) :
     WP isa (.block (([.vop (.logic .eor .v28 .v28 .v28)] : List Instr) ++
-        (List.range 16).map (fun i => .strq .v28 .x3 (16 * i)))) s fun s' =>
+        Short.fillAt .v28 .x3 0 16)) s fun s' =>
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       (∀ r, r ≠ .v28 → s'.v r = s.v r) ∧ Zeroed c 16 s.mem s'.mem := by
   refine WP.block_cons_iff.mpr ⟨s.setV .v28 (s.v .v28 ^^^ s.v .v28), rfl, ?_⟩
   have hv : (s.setV .v28 (s.v .v28 ^^^ s.v .v28)).v .v28 = 0 := by
     rw [RegUpd.v_setV_self, BitVec.xor_self]; rfl
-  refine WP.mono (zeroStores_ok (j := 16) (Nat.le_refl _) (by rw [RegUpd.gpr_setV]; exact hx3) hv
-    (by rw [RegUpd.wr_setV]; exact hw)) fun s' ⟨g, z⟩ => ⟨by rw [g.gpr, RegUpd.gpr_setV],
+  refine WP.mono (Interleave.WP.of_expand (is := Short.fillAt .v28 .x3 0 16) (zeroStores_ok (j := 16) (Nat.le_refl _) (by rw [RegUpd.gpr_setV]; exact hx3) hv
+    (by rw [RegUpd.wr_setV]; exact hw))) fun s' ⟨g, z⟩ => ⟨by rw [g.gpr, RegUpd.gpr_setV],
       by rw [g.rd, RegUpd.rd_setV], by rw [g.wr, RegUpd.wr_setV], by rw [g.sp, RegUpd.sp_setV],
       fun r hr => by rw [g.v, RegUpd.v_setV_of_ne (s := s) _ hr], z⟩
 
