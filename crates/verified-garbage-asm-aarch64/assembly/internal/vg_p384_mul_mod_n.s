@@ -29,10 +29,7 @@ vg_p384_mul_mod_n:
 	movk x1, #19841, lsl #32
 	movk x1, #51043, lsl #48
 	str x1, [x0, #4016]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #4024]
 	str x1, [x0, #4032]
 	str x1, [x0, #4040]

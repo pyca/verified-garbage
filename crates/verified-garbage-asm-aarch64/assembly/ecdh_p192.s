@@ -48,20 +48,11 @@ vg_ecdh_p192:
 	str x5, [x0, #1136]
 	movz x5, #0, lsl #48
 	str x5, [x0, #1144]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #64]
-	movz x1, #65534, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #1, lsl #0
 	str x1, [x0, #72]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #80]
 	movz x1, #0, lsl #48
 	str x1, [x0, #88]
@@ -70,15 +61,10 @@ vg_ecdh_p192:
 	movk x1, #51633, lsl #32
 	movk x1, #5227, lsl #48
 	str x1, [x0, #96]
-	movz x1, #63542, lsl #0
+	movn x1, #1993, lsl #0
 	movk x1, #39390, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
 	str x1, [x0, #104]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #112]
 	movz x1, #0, lsl #48
 	str x1, [x0, #120]
@@ -100,20 +86,11 @@ vg_ecdh_p192:
 	str x1, [x0, #240]
 	movz x1, #0, lsl #48
 	str x1, [x0, #248]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #256]
-	movz x1, #65531, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #4, lsl #0
 	str x1, [x0, #264]
-	movz x1, #65532, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #3, lsl #0
 	str x1, [x0, #272]
 	movz x1, #0, lsl #48
 	str x1, [x0, #280]
@@ -214,10 +191,7 @@ vg_ecdh_p192:
 	str x1, [x0, #584]
 	str x1, [x0, #592]
 	str x1, [x0, #600]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1472]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0

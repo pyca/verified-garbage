@@ -246,10 +246,7 @@ vg_ec_brainpoolp256r1_compress_public_key:
 	movk x1, #62831, lsl #32
 	movk x1, #49561, lsl #48
 	str x1, [x0, #432]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1472]
 	movz x1, #23404, lsl #0
 	movk x1, #42566, lsl #16

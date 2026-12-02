@@ -53,10 +53,7 @@ vg_p224_comb:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #576]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #584]
 	movz x1, #0, lsl #48
 	str x1, [x0, #592]

@@ -70,13 +70,31 @@ def const64 (r : Reg) (v : BitVec 64) : List Instr :=
   else if v.extractLsb' 32 16 ≠ 0 then .movz .x r (v.extractLsb' 32 16) 2 :: movkNz r v 3
   else [.movz .x r (v.extractLsb' 48 16) 3]
 
+/-- Sets halfword `k` of `r` to `v`'s, if it is not all ones. -/
+def movkNo (r : Reg) (v : BitVec 64) (k : Nat) : List Instr :=
+  if (~~~v).extractLsb' (16 * k) 16 = 0 then [] else [.movk .x r (v.extractLsb' (16 * k) 16) k]
+
+/-- `r = v`, by a `movn` of its lowest halfword that is not all ones (its
+highest if there is none) and `movk`s of the others that are not. -/
+def constN (r : Reg) (v : BitVec 64) : List Instr :=
+  if (~~~v).extractLsb' 0 16 ≠ 0 then
+    .movn .x r ((~~~v).extractLsb' 0 16) 0 :: (movkNo r v 1 ++ movkNo r v 2 ++ movkNo r v 3)
+  else if (~~~v).extractLsb' 16 16 ≠ 0 then
+    .movn .x r ((~~~v).extractLsb' 16 16) 1 :: (movkNo r v 2 ++ movkNo r v 3)
+  else if (~~~v).extractLsb' 32 16 ≠ 0 then .movn .x r ((~~~v).extractLsb' 32 16) 2 :: movkNo r v 3
+  else [.movn .x r ((~~~v).extractLsb' 48 16) 3]
+
+/-- `r = v`, by the shorter of `const64` and `constN`. -/
+def constShort (r : Reg) (v : BitVec 64) : List Instr :=
+  if (constN r v).length < (const64 r v).length then constN r v else const64 r v
+
 /-- Word `j` of `x`. -/
 def constWord (x j : Nat) : BitVec 64 := BitVec.ofNat 64 (x >>> (64 * j))
 
 /-- `[x0 + o + 8 j]` = word `j` of `x`, through `x1`, which holds the word
 before it: built only where it differs. -/
 def constStep (o x j : Nat) : List Instr :=
-  (if j ≠ 0 ∧ constWord x j = constWord x (j - 1) then [] else const64 .x1 (constWord x j)) ++
+  (if j ≠ 0 ∧ constWord x j = constWord x (j - 1) then [] else constShort .x1 (constWord x j)) ++
     [st .x1 (o + 8 * j)]
 
 /-- `x7 = 0`, for the carries. -/

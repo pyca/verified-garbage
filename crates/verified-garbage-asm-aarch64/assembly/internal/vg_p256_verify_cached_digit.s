@@ -169,10 +169,7 @@ vg_p256_verify_cached_digit:
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #648]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #656]
 	movz x1, #65534, lsl #0
 	movk x1, #65535, lsl #16

@@ -229,10 +229,7 @@ vg_brainpoolp224r1_setup:
 	movk x1, #45636, lsl #32
 	movk x1, #7231, lsl #48
 	str x1, [x0, #432]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	movk x1, #65535, lsl #32
-	movk x1, #65535, lsl #48
+	movn x1, #0, lsl #48
 	str x1, [x0, #1472]
 	ret
 	.p2align 6
