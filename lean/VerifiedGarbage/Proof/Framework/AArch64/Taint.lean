@@ -66,7 +66,7 @@ def stepFn : Instr → Step
   | .umaddl d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
   | .addImm _ d n _ | .subImm _ d n _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
   | .rev d n | .clz _ d n | .rbit _ d n => ⟨fun τ => some (set τ d (pub τ n))⟩
-  | .addSp d _ | .movz _ d _ _ => ⟨fun τ => some (set τ d true)⟩
+  | .addSp d _ | .movz _ d _ _ | .movn _ d _ _ => ⟨fun τ => some (set τ d true)⟩
   | .movk _ d _ _ => ⟨fun τ => some (set τ d (pub τ d))⟩
   | .ldr _ t n _ | .ldrb t n _ => ⟨fun τ => if pub τ n then some (set τ t false) else none⟩
   -- The stack pointer is public, and memory secret.
@@ -313,7 +313,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .x d fun hp => by rw [ha.read hp]⟩
-  | movz sz d imm hw =>
+  | movz sz d imm hw | movn sz d imm hw =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂

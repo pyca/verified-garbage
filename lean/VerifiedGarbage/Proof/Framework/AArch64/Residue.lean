@@ -68,7 +68,7 @@ def regOnly : Instr → Bool
   | .csel .. | .tst .. | .cselc .. | .csneg .. | .addImm .. | .subImm ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
-  | .rev .. | .movz .. | .movk .. | .addSp .. | .vop .. | .umov .. | .align ..
+  | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .vop .. | .umov .. | .align ..
   | .mrsDit .. | .msrDitImm .. | .barrier .. => true
   | _ => false
 
