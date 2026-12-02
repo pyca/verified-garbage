@@ -1845,7 +1845,8 @@ vg_mldsa87_sign_with_cache_sha3:
 	add x5, x9, #0
 	movz x6, #9216, lsl #0
 	add x6, x28, x6
-	bl {vg_mldsa_commit_tail87}
+	movz x7, #9, lsl #0
+	bl {vg_mldsa_commit_tail}
 	add x0, x28, #1040
 	movz x1, #64, lsl #0
 	movz x2, #60, lsl #0

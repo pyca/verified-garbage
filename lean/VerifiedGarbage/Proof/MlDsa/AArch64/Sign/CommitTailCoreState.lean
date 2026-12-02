@@ -605,6 +605,8 @@ def bufferRegion (work : Addr) : Region := ⟨bufferBase work,680⟩
 structure CoreConfig (σ : State) (wlen : Nat) (w1 work : Addr) : Prop where
   length : wlen=768 ∨ wlen=1024
   workPtr : σ.gpr .x19=work
+  left : σ.gpr .x11=BitVec.ofNat 64 ((64+wlen)/136+1)
+  flag : σ.gpr .x14=BitVec.ofNat 64 ((64+wlen)/136+1)-9#64
   readable : ∀d n,d+n≤wlen→InRegions (σ.rd++σ.wr) (w1+BitVec.ofNat 64 d) n
   writable : ∀d n,d+n≤2048→InRegions σ.wr (work+BitVec.ofNat 64 d) n
   separate : (Region.mk w1 wlen).Disjoint (bufferRegion work)
