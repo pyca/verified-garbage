@@ -9,6 +9,10 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.AArch64.Tbl
+import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
 # ML-DSA on AArch64: the blocks between calls
@@ -23,8 +27,8 @@ ML-KEM's `copy32`), and the AND of a callee's result into `x24` (`and24_ok`).
 namespace VG.Proof.MlDsa.AArch64
 
 open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
-open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_movz wp_strb)
+open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea oIdx idxBytes setIdx4)
+open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_movz wp_strb wp_lsr)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## 32-bit operations -/
@@ -76,6 +80,102 @@ theorem setB_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S r
   refine ⟨postB_of_keep k₂ (by decide) ?_, k₂, m₂⟩
   rw [m₂]
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+
+/-! ## The index bytes of four seeds -/
+
+/-- The bytes `setIdx4` writes. -/
+def idxWs : List (Ptr × Nat) :=
+  (List.range 4).flatMap fun j => [(sc (oIdx j), 1), (sc (oIdx j + 1), 1)]
+
+/-- The index bytes can be written, each seed's keeping those before it. -/
+def idxChk (rbs wbs : List (Reg × Nat)) : Bool :=
+  (List.range 4).all fun j => inB wbs (sc (oIdx j)) 1 && inB wbs (sc (oIdx j + 1)) 1 &&
+    (List.range j).all fun k =>
+      keepB rbs wbs [(sc (oIdx j), 1), (sc (oIdx j + 1), 1)] (sc (oIdx k)) 2
+
+theorem bytesAt_pair (m : Mem) (a : Addr) (x y : Byte) :
+    bytesAt ((m.writeW a x).writeW (a + BitVec.ofNat 64 1) y) a 2 = [x, y] := by
+  have hne : a + BitVec.ofNat 64 0 ≠ a + BitVec.ofNat 64 1 :=
+    Offset.add_ofNat_ne a (by decide) (by decide) (by decide)
+  rw [BitVec.add_zero] at hne
+  rw [show 2 = 1 + 1 from rfl, Proof.MlKem.bytesAt_add, bytesAt_one, bytesAt_one, writeW8_self,
+    Proof.MlKem.writeW8_apply, Proof.MlDsa.KeyGen.ifn hne, writeW8_self]
+  rfl
+
+/-- The two bytes of seed `j` that `setIdx4` writes, from `x9`'s value `v`. -/
+def idxPair (v : BitVec 64) (j : Nat) : List Byte :=
+  [(v >>> (16 * j)).setWidth 8, (v >>> (16 * j + 8)).setWidth 8]
+
+structure IdxInv (S : Nat) (σ : State) (v : BitVec 64) (j : Nat) (s : State) : Prop where
+  keep : Keep [.x9, .x16, .x17, .x30] σ s
+  frame : Frame (idxWs.map (toR σ)) σ.mem s.mem
+  x9 : s.gpr .x9 = v >>> (16 * j)
+  done : ∀ k < j, bytesAt s.mem (pa s (sc (oIdx k))) 2 = idxPair v k
+
+theorem idxStep_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {σ : State} (L : Lay S rbs wbs σ)
+    (hc : idxChk rbs wbs = true) {v : BitVec 64} {j : Nat} (hj : j < 4) {s : State} (h : IdxInv S σ v j s) :
+    WP isa (.block [.strb .x9 .x28 (oIdx j), .lsr .x .x9 .x9 8, .strb .x9 .x28 (oIdx j + 1), .lsr .x .x9 .x9 8]) s
+      (IdxInv S σ v (j + 1)) := by
+  simp only [idxChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
+  obtain ⟨⟨w1, w2⟩, hk⟩ := hc j hj
+  have P0 : PPostB S σ s idxWs := postB_of_keep h.keep (by decide) h.frame
+  have Ls := L.post P0
+  have ho : oIdx j + 1 < 4096 := by unfold oIdx; omega_using [hj]
+  have x28 : s.gpr .x28 = σ.gpr .x28 := h.keep.get .x28
+  have ep (o : Nat) : pa s (sc o) = pa σ (sc o) := by rw [pa, pa, x28]
+  have ea : pa s (sc (oIdx j + 1)) = pa s (sc (oIdx j)) + BitVec.ofNat 64 1 := by
+    rw [pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
+  refine wp_strb (a := pa s (sc (oIdx j))) (by omega_using [ho]) rfl (Ls.inW w1) fun s₁ h₁ =>
+    wp_lsr (by decide) fun s₂ h₂ e₂ =>
+    wp_strb (a := pa s (sc (oIdx j + 1))) ho (by rw [h₂.get .x28, h₁.gpr]) (by rw [h₂.wr, h₁.wr]; exact Ls.inW w2)
+    fun s₃ h₃ => wp_lsr (by decide) fun s₄ h₄ e₄ => wp_nil ?_
+  have hm : s₄.mem = (s.mem.writeW (pa s (sc (oIdx j))) ((v >>> (16 * j)).setWidth 8)).writeW
+      (pa s (sc (oIdx j)) + BitVec.ofNat 64 1) ((v >>> (16 * j + 8)).setWidth 8) := by
+    rw [h₄.mem, h₃.mem, h₂.mem, h₁.mem, e₂, h₁.gpr, h.x9, ea, ← BitVec.shiftRight_add]
+  have k : Keep [.x9] s s₄ := (((h₁.keep.trans h₂.keep).trans h₃.keep).trans h₄.keep).mono (by simp)
+  have hmem1 : (sc (oIdx j), 1) ∈ idxWs := List.mem_flatMap.mpr ⟨j, List.mem_range.mpr hj, by simp⟩
+  have hmem2 : (sc (oIdx j + 1), 1) ∈ idxWs := List.mem_flatMap.mpr ⟨j, List.mem_range.mpr hj, by simp⟩
+  have P : PPostB S s s₄ [(sc (oIdx j), 1), (sc (oIdx j + 1), 1)] := postB_of_keep k (by decide) (by
+    rw [hm, ← ea]
+    exact Frame.writeW (Frame.writeW (Frame.refl _ _) (r := ⟨pa s (sc (oIdx j)), 1⟩) (List.mem_cons_self ..) _
+      (Region.contains_self _ _)) (r := ⟨pa s (sc (oIdx j + 1)), 1⟩)
+      (List.mem_cons_of_mem _ (List.mem_singleton_self _)) _ (Region.contains_self _ _))
+  refine ⟨(h.keep.trans k).mono (by simp), ?_, ?_, fun i hi => ?_⟩
+  · rw [hm]
+    refine (h.frame.writeW (List.mem_map_of_mem hmem1) _ ?_).writeW (List.mem_map_of_mem hmem2) _ ?_
+    · rw [ep]; exact Region.contains_self _ _
+    · rw [← ea, ep]; exact Region.contains_self _ _
+  · rw [e₄, h₃.gpr, e₂, h₁.gpr, h.x9, ← BitVec.shiftRight_add, ← BitVec.shiftRight_add]; rfl
+  · by_cases e : i = j
+    · subst e
+      rw [P.pa (by change Reg.x28 ∈ keptRegs; decide), hm, bytesAt_pair]; rfl
+    · rw [Ls.keepBytes P (hk i (by omega_using [hi, e]))]
+      exact h.done i (by omega_using [hi, e])
+
+theorem setIdx4_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
+    (hc : idxChk rbs wbs = true) (l e : Nat) :
+    WP isa (setIdx4 l e) s fun t => PPostB S s t idxWs ∧ Keep [.x9, .x16, .x17, .x30] s t ∧
+      ∀ j < 4, bytesAt t.mem (pa s (sc (oIdx j))) 2 = idxPair (BitVec.ofNat 64 (idxBytes l e)) j := by
+  unfold setIdx4
+  refine WP.seq (WP.mono (VG.AArch64.Tbl.const64_ok s .x9 _) fun u ⟨e9, g, hs⟩ => ?_)
+  have hu : Keep [.x9] s u := ⟨fun r hr => g r (by simpa using hr), by rw [hs], by rw [hs], by rw [hs],
+    fun _ _ => by rw [hs]⟩
+  have hce : Keep [.x16, .x17, .x30] u u.callEntry :=
+    ⟨fun _ h => State.callEntry_gpr u h, rfl, rfl, rfl, fun _ _ => rfl⟩
+  have hum : u.mem = s.mem := by rw [hs]
+  have h0 : IdxInv S s (BitVec.ofNat 64 (idxBytes l e)) 0 u.callEntry :=
+    ⟨(hu.trans hce).mono (by simp), by rw [State.callEntry_mem, hum]; exact Frame.refl _ _,
+      by rw [State.callEntry_gpr u (by decide), e9]; rfl, fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf (rs := []) ⟨by decide, by decide⟩
+    (wp_range_flatMap (M := isa) (N := 4) (IdxInv S s _) (fun _ _ hj h => idxStep_ok L hc hj h) 4 (Nat.le_refl _) _ h0))
+    fun t ⟨h, _⟩ => ?_
+  have P : PPostB S s t idxWs := postB_of_keep h.keep (by decide) h.frame
+  exact ⟨P, h.keep, fun j hj => by
+    rw [← P.pa (by change Reg.x28 ∈ keptRegs; decide)]; exact h.done j hj⟩
+
+theorem idxBytes_ok : ∀ l ∈ [4, 5, 7], ∀ e < 56, ∀ j < 4,
+    idxPair (BitVec.ofNat 64 (idxBytes l e)) j = [BitVec.ofNat 8 ((e + j) % l), BitVec.ofNat 8 ((e + j) / l)] := by
+  decide +kernel
 
 /-! ## Copies of 32 bytes -/
 

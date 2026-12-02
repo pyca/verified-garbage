@@ -161,6 +161,34 @@ theorem slot4_ok {p : Params} {D : Nat} {σ : State} {e j : Nat} (hj : j < 4)
   · rw [L.keepBytes hp (ckprev k (by omega_using [hk, heq]))]
     exact h.done k (by omega_using [hk, heq])
 
+/-- What the indices of the four entries from `e` need of the layout. -/
+def slots4Chk (p : Params) (e : Nat) : Bool :=
+  stChk p idxWs && keepB (sgR p) (sgW p) idxWs (sc oRS) 32 && famChk (sgR p) (sgW p) idxWs (aBase p) e &&
+    idxChk (sgR p) (sgW p) &&
+    (List.range 4).all (fun k => keepB (sgR p) (sgW p) idxWs (sc (oRS4+34*k)) 32) &&
+    decide (p.ℓ ∈ [4,5,7] ∧ e < 56)
+
+theorem slots4Chk_ok : ∀ p ∈ [mlDsa44,mlDsa65,mlDsa87],∀ e < p.k*p.ℓ,slots4Chk p e = true := by
+  decide +kernel
+
+theorem slots4_ok {p : Params} {D : Nat} {σ : State} {e : Nat} (hc : slots4Chk p e = true)
+    {s : State} (h : IR p D σ e s) :
+    WP isa (setIdx4 p.ℓ e) s fun t => AS p D σ e 4 t ∧ t.gpr .x24 = s.gpr .x24 := by
+  simp only [slots4Chk,Bool.and_eq_true,List.all_eq_true,List.mem_range,decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨cst,crs⟩,cfam⟩,cidx⟩,ckrho⟩,hl,he⟩ := hc
+  have L := h.ia.st.lay
+  refine WP.mono (setIdx4_ok L cidx p.ℓ e) fun t ⟨hp,k,hb⟩ => ?_
+  have h24 : t.gpr .x24 = s.gpr .x24 := k.get .x24
+  have hrho : ∀ k < 4,bytesAt t.mem (pa t (sc (oRS4+34*k))) 32 = rhoOf p σ := fun k hk => by
+    rw [L.keepBytes hp (ckrho k hk)]; exact h.rho k hk
+  refine ⟨⟨⟨h.ia.keep hp cst crs cfam h24,hrho⟩,fun k hk => ?_⟩,h24⟩
+  have b := hb k hk
+  rw [idxBytes_ok p.ℓ hl e he k hk,← hp.pa (by change Reg.x28 ∈ keptRegs; decide)] at b
+  rw [VG.Proof.MlKem.bytesAt_add _ _ 32 2,hrho k hk,pa_sc_add]
+  refine (congrArg (_ ++ ·) b).trans ?_
+  rw [seedE,Sign.aSeed,integerToBytes_one,integerToBytes_one,List.append_assoc]
+  rfl
+
 end VG.Proof.MlDsa.AArch64.Sign
 
 end
@@ -378,13 +406,10 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Sign
 
 theorem sample4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {g : Nat}
-    (hb : batchChk p g = true) (hs : ∀ j < 4,slotChk p (4*g) j = true) {s : State} (h : IR p D σ (4*g) s) :
+    (hb : batchChk p g = true) (hs : slots4Chk p (4*g) = true) {s : State} (h : IR p D σ (4*g) s) :
     WP isa (sample4 P p g) s (IR p D σ (4*g+4)) := by
   unfold sample4
-  refine WP.seq (WP.mono (seqR_ok (I := AS p D σ (4*g)) 4 0
-    (fun j _ hj s h => WP.mono (slot4_ok (by omega_using [hj]) (hs j (by omega_using [hj])) h) fun _ ht => ht.1)
-    s ⟨h,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩) fun t ht => ?_)
-  exact batch_ok hP hb (by simpa using ht)
+  exact WP.seq (WP.mono (slots4_ok hs h) fun t ht => batch_ok hP hb ht.1)
 
 theorem sampleAll_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p)
     (hc : aChk p = true) {σ s : State} (h : IR p D σ 0 s) :
@@ -396,7 +421,7 @@ theorem sampleAll_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 :
   unfold sampleAll
   refine WP.seq (WP.mono (seqR_ok (I := fun g => IR p D σ (4*g)) (p.k*p.ℓ/4) 0
     (fun g _ hg s h => sample4_ok hP (batchChk_ok p hp g (by omega_using [hg]))
-      (fun j hj => slotChk_ok p hp (4*g) (by omega_using [hg]) j hj) h) s h) fun t ht => ?_)
+      (slots4Chk_ok p hp (4*g) (by omega_using [hg])) h) s h) fun t ht => ?_)
   have htail := seqR_ok (I := IA p D σ) (p.k*p.ℓ%4) (4*(p.k*p.ℓ/4))
     (fun e _ he' s h => sampleE_ok hP (he e (by omega_using [he'])) h) t (by simpa only [Nat.zero_add] using ht.ia)
   have eqn : 4*(p.k*p.ℓ/4)+p.k*p.ℓ%4 = p.k*p.ℓ := by omega_using []

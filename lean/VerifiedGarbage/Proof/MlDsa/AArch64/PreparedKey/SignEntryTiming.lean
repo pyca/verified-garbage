@@ -547,10 +547,7 @@ theorem vcall4_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF :
 theorem expA4_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : VPiece p S (VRs p · (4*g)) (VRs p · (4*g+4)) (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4 P p g) := by
   unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4
-  refine VPiece.seq (VPiece.mono
-    (VPiece.seqR (I := fun j σ s => VS p σ (4*g) j s) 4 0 (fun j _ hj => vslot_piece hF (by omega_using [hg, hj]) (by omega_using [hj])))
-      (fun _ _ _ h => ⟨h,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩)
-      (fun _ _ _ h => by simpa using h)) (vcall4_piece hP hF hg)
+  exact VPiece.seq (vslots_piece hF (by omega_using [hg])) (vcall4_piece hP hF hg)
 
 end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
 

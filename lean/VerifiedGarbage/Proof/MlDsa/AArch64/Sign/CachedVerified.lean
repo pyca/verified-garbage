@@ -307,7 +307,7 @@ open VG.Proof.MlDsa.Sign
       s (IA mlDsa65 D σ 30) := by
   refine WP.seq (WP.mono (seqR_ok (I:=fun g=>IR mlDsa65 D σ (4*g)) 7 0
     (fun g _ hg s hs=>sample4_ok hP (batchChk_ok mlDsa65 (by simp) g (by change g<7; omega_using [hg]))
-      (fun j hj=>slotChk_ok mlDsa65 (by simp) (4*g) (by change 4*g<30; omega_using [hg]) j hj) hs)
+      (slots4Chk_ok mlDsa65 (by simp) (4*g) (by change 4*g<30; omega_using [hg])) hs)
     s h) fun t ht=>?_)
   exact tail_ok hP (by simpa using ht)
 
@@ -555,7 +555,7 @@ theorem expandA65_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) (hc : aChk mlDsa65
       simpa only [Nat.zero_add,Nat.mul_zero] using
         (seqR_tr (Q:=fun g=>RI mlDsa65 D (4*g)) 7 0 (fun g _ hg=>
           sample4_tr hP (batchChk_ok mlDsa65 hp g (by change g<7; omega_using [hg]))
-            (fun j hj=>slotChk_ok mlDsa65 hp (4*g) (by change 4*g<30; omega_using [hg]) j hj)))
+            (slots4Chk_ok mlDsa65 hp (4*g) (by change 4*g<30; omega_using [hg]))))
     exact RelCT.seq hB (tail_tr hP)
 
 theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params}

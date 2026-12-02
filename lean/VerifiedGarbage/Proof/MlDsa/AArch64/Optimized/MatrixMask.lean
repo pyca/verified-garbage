@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BoundedFourInitWord
 public import VerifiedGarbage.Proof.MlDsa.Sample.Mem
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
@@ -235,9 +236,9 @@ open VG.Proof.MlKem.AArch64
 open VG.Impl.MlDsa.AArch64.Call (Ptr lea)
 open VG.Proof.MlDsa.AArch64.Optimized.BoundedFour (InitKeep)
 
+def head : List Instr := [.movz .x .x8 0 0,.sub .w .x8 .x8 .x0,.vop (.dup .s4 .v0 .x8)]
 abbrev scalar : List Instr := [.movz .x .x8 0 0,.sub .w .x8 .x8 .x0]
 def footer (a : Ptr) (N : Nat) : List Instr := lea .x1 a.1 a.2 ++ [.movz .x .x2 (BitVec.ofNat 16 N) 0]
-def setup (a : Ptr) (N : Nat) : List Instr := scalar ++ [.vop (.dup .s4 .v0 .x8)] ++ footer a N
 
 def resultMask (s : State) : BitVec 128 :=
   if (s.gpr .x0).setWidth 32=1 then ~~~0#128 else 0#128
@@ -271,25 +272,15 @@ theorem footer_ok {s : State} {a : Ptr} (ha : a.1∈VG.Proof.MlDsa.AArch64.keptR
   simp only [BitVec.toNat_setWidth,BitVec.toNat_ofNat]
   omega_arith
 
-theorem setup_ok {s : State} {a : Ptr} (ha : a.1∈VG.Proof.MlDsa.AArch64.keptRegs)
-    {N : Nat} (hN : N<65536) (hr : (s.gpr .x0).setWidth 32=0 ∨ (s.gpr .x0).setWidth 32=1) :
-    WP isa (.block (setup a N)) s fun t =>
-      InitKeep [.x1,.x2,.x8,.x9] [.v0] s t ∧ t.gpr .x1=pa s a ∧
-      t.gpr .x2=BitVec.ofNat 64 N ∧ t.v .v0=resultMask s := by
-  unfold setup
-  rw [List.append_assoc,WP.block_append_iff]
+theorem head_ok {s : State} (hr : (s.gpr .x0).setWidth 32=0 ∨ (s.gpr .x0).setWidth 32=1) :
+    WP isa (.block head) s fun t => InitKeep [.x8] [.v0] s t ∧ t.v .v0=resultMask s := by
+  rw [show head=scalar ++ [.vop (.dup .s4 .v0 .x8)] from rfl,WP.block_append_iff]
   refine WP.mono (scalar_ok s) fun b ⟨⟨⟨h8,hm⟩,hb⟩,hv⟩ => ?_
-  simp only [List.cons_append,List.nil_append]
-  refine wp_vop (d := .v0) rfl fun c hc => ?_
-  refine WP.mono (footer_ok ha hN) fun t ⟨⟨⟨hp,h2,htm⟩,ht⟩,htv⟩ => ?_
-  refine ⟨⟨((hb.trans (hc.keep (by decide))).trans ht).mono (by decide),?_,?_⟩,?_,h2,?_⟩
-  · rw [htm,hc.mem,hm]
+  refine wp_vop (d := .v0) rfl fun c hc => wp_nil ?_
+  refine ⟨⟨(hb.trans (hc.keep (by decide))).mono (by decide),by rw [hc.mem,hm],?_⟩,?_⟩
   · intro r hr
-    rw [htv,hc.other r (by simpa using hr),hv]
-  · have h8 : a.1∉[Reg.x8] := by
-      intro h; rw [List.mem_singleton.mp h] at ha; revert ha; decide
-    rw [hp,pa,hc.gpr,hb.get a.1 h8]
-  · rw [htv,hc.v,h8]
+    rw [hc.other r (by simpa using hr),hv]
+  · rw [hc.v,h8]
     unfold resultMask
     rcases hr with h | h <;> rw [h] <;> rfl
 
@@ -313,25 +304,42 @@ theorem mask_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State}
     (hw : inB wbs a (64*N)=true) (hin : inB (rbs++wbs) a (64*N)=true)
     (hr : (s.gpr .x0).setWidth 32=0 ∨ (s.gpr .x0).setWidth 32=1) :
     WP isa (code a (16*N)) s fun t => PPostB S s t [(a,64*N)] ∧
-      Keep [.x1,.x2,.x8,.x9] s t ∧ ∀i<16*N,coeffAt t.mem (pa s a) i=
+      Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s t ∧ ∀i<16*N,coeffAt t.mem (pa s a) i=
         if (s.gpr .x0).setWidth 32=1 then coeffAt s.mem (pa s a) i else 0 := by
-  have hcode : code a (16*N)=.seq (.block (setup a N)) (.loop (.block body) (.nonzero .x .x2)) := by
-    simp only [code,setup,scalar,footer,Nat.mul_div_cancel_left _ (by decide : 0<16),List.append_assoc]
-    rfl
+  have hcode : code a (16*N)=.seq (.block (footer a N)) (.call "vg_mldsa_mask_polys" leaf) := by
+    simp only [code,footer,Nat.mul_div_cancel_left _ (by decide : 0<16)]
   rw [hcode]
   apply WP.seq
-  refine WP.mono (setup_ok (L.ptrBs hin) (by omega_arith) hr) fun u ⟨hu,hp,hc,hv⟩ => ?_
+  refine WP.mono (footer_ok (L.ptrBs hin) (by omega_arith)) fun w ⟨⟨⟨hp,hc,hwm⟩,hw0⟩,_⟩ => ?_
+  have hx0 : w.gpr .x0=s.gpr .x0 := hw0.get .x0
+  have hce : Keep [.x16,.x17,.x30] w w.callEntry :=
+    ⟨fun _ h => State.callEntry_gpr w h,rfl,rfl,rfl,fun _ _ => rfl⟩
+  have hsc : Keep [.x1,.x2,.x9,.x16,.x17,.x30] s w.callEntry := (hw0.trans hce).mono (by decide)
+  have hcx : w.callEntry.gpr .x0=s.gpr .x0 := (State.callEntry_gpr w (by decide)).trans hx0
+  have hrc : (w.callEntry.gpr .x0).setWidth 32=0 ∨ (w.callEntry.gpr .x0).setWidth 32=1 := by rw [hcx]; exact hr
+  have hcp : w.callEntry.gpr .x1=pa s a := (State.callEntry_gpr w (by decide)).trans hp
+  have hcc : w.callEntry.gpr .x2=BitVec.ofNat 64 N := (State.callEntry_gpr w (by decide)).trans hc
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf (rs := []) ⟨by decide,by decide⟩ (Q := fun t => _) ?_) fun t h => h.1
+  unfold leaf
+  apply WP.seq
+  refine WP.mono (head_ok hrc) fun u ⟨hu,hv⟩ => ?_
+  have hus : Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s u := (hsc.trans hu.keep).mono (by decide)
+  have hum : u.mem=s.mem := by rw [hu.mem,State.callEntry_mem,hwm]
+  have hmask : resultMask w.callEntry=resultMask s := by unfold resultMask; rw [hcx]
+  rw [hmask] at hv
+  have hp : u.gpr .x1=pa s a := (hu.keep.get .x1).trans hcp
+  have hc : u.gpr .x2=BitVec.ofNat 64 N := (hu.keep.get .x2).trans hcc
   have hr' i (hi : i<4*N) : InRegions (u.rd++u.wr) (pa s a+BitVec.ofNat 64 (16*i)) 16 := by
-    rw [hu.keep.rd,hu.keep.wr]
+    rw [hus.rd,hus.wr]
     exact VG.Proof.MlKem.AArch64.in_rd_wr (inRegions_sub (L.inW hw) (by omega_arith) (by omega_arith))
   have hw' i (hi : i<4*N) : InRegions u.wr (pa s a+BitVec.ofNat 64 (16*i)) 16 := by
-    rw [hu.keep.wr]
+    rw [hus.wr]
     exact inRegions_sub (L.inW hw) (by omega_arith) (by omega_arith)
   have hi : LoopInv u u (pa s a) (resultMask s) N 0 :=
     ⟨by omega_arith,Keep.refl _ _,fun _ _ => rfl,rfl,by simpa using hp,by simpa using hc,hv⟩
   refine WP.mono (loop_ok hi hpos hN hr' hw') fun t ht => ?_
-  have hk : Keep [.x1,.x2,.x8,.x9] s t := (hu.keep.trans ht.keep).mono (by decide)
-  have hm : t.mem=maskRun s.mem (pa s a) (resultMask s) (4*N) := by rw [ht.mem,hu.mem]
+  have hk : Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s t := (hus.trans ht.keep).mono (by decide)
+  have hm : t.mem=maskRun s.mem (pa s a) (resultMask s) (4*N) := by rw [ht.mem,hum]
   have hf : Frame [⟨pa s a,64*N⟩] s.mem t.mem := by
     rw [hm]
     exact maskRun_frame _ _ _ (Nat.le_refl _) hN
