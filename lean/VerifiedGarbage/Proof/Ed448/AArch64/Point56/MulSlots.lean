@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
 public import VerifiedGarbage.Impl.X448.AArch64.Field56
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 public import VerifiedGarbage.Proof.X448.AArch64.Fast.Chain
@@ -76,21 +77,98 @@ abbrev MulPost (s u : State) : Prop :=
         (limbs s.mem (s.gpr .x0) (s.gpr .x3).toNat) i) ∧
     Outside2 (s.gpr .x0) (s.gpr .x1).toNat 64 KA 64 s.mem u.mem
 
-/-- The pointers, `ws` in `x3` and the mask in `x12`. -/
+/-! ## The product and the square, through pointers -/
+
+open VG.AArch64.CallLink (Leaf)
+
+/-- The mask. -/
+theorem mask_ok (s : State) :
+    WP isa (.block Point56.mask) s fun t => t.gpr .x12 = 0x0fffffff ∧
+      (∀ r, r ≠ .x12 → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  apply WP.of_runBlock
+  simp only [Point56.mask, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits,
+    Nat.reduceMul, Nat.reduceLT, ite_true, RegUpd.gpr_write, BitVec.setWidth_eq,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨by decide, fun r h => ?_, rfl, rfl, rfl⟩
+  simp only [h, ite_false]
+
+theorem prodFn_leaf : Leaf [] Point56.prodFn := by
+  constructor <;> decide +kernel
+
+theorem squareFn_leaf : Leaf [.x12] Point56.squareFn := by
+  constructor <;> decide +kernel
+
+theorem callEntry_scr {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) :
+    Scr s.callEntry base m :=
+  ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hs.x3,
+    by rw [State.callEntry_gpr _ (by decide)]; exact hs.mask, hs.wr, hs.nowrap⟩
+
+/-- What a call keeps from what its code keeps: not `x30`, nor (in `clob`) `x16` and `x17`. -/
+theorem keeps_callEntry {rs : List Reg} {s t : State} (h : Keeps rs s.callEntry t)
+    (h16 : .x16 ∈ rs) (h17 : .x17 ∈ rs) (h30 : .x30 ∈ rs) : Keeps rs s t := by
+  refine ⟨fun r hr => ?_, h.2.1, h.2.2⟩
+  rw [h.1 r hr, State.callEntry_gpr _ (by
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨fun e => hr (e ▸ h16), fun e => hr (e ▸ h17), fun e => hr (e ▸ h30)⟩)]
+
+/-- **A call of `vg_gf448_r56_prod`.** -/
+theorem prodCall_ok {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {a b o : Nat}
+    (hpa : PtrOk s base .x10 0 a) (hpb : PtrOk s base .x12 0 b) (hpo : PtrOk s base .x1 0 o)
+    (ho : o + 64 ≤ ACC) (hb : b + 64 ≤ ACC) (hob : o + 64 ≤ b ∨ b + 64 ≤ o)
+    (fa : ∀ i < 8, limbs s.mem base a i < Ib) (fb : ∀ i < 8, limbs s.mem base b i < Ib) :
+    WP isa Point56.prodCall s fun t =>
+      ((∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base b) i) ∧
+        Outside2 base o 64 KA 64 s.mem t.mem) ∧ Keeps (.x12 :: .x30 :: clob) s t ∧
+      t.gpr .x12 = 0x0fffffff := by
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf prodFn_leaf (Q := fun t =>
+    ((∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base b) i) ∧
+      Outside2 base o 64 KA 64 s.mem t.mem) ∧ Keeps (.x12 :: .x30 :: clob) s.callEntry t ∧
+      t.gpr .x12 = 0x0fffffff) ?_)
+    fun t ⟨⟨h1, h2, h3⟩, _⟩ => ⟨h1, keeps_callEntry h2 (by decide) (by decide) (by decide), h3⟩
+  rw [Point56.prodFn, WP.block_append_iff]
+  have hk : ∀ r ∈ [Reg.x10, .x12, .x1], s.callEntry.gpr r = s.gpr r := fun r hr =>
+    State.callEntry_gpr _ (by revert hr; revert r; decide)
+  refine WP.mono (mulAt_ok (callEntry_scr hs) (hpa.keep (hk _ (by decide))) (hpb.keep (hk _ (by decide)))
+    (hpo.keep (hk _ (by decide))) (by decide) (by decide) (by decide) ho hb hob fa fb)
+    fun t ⟨tl, tm, tk⟩ => ?_
+  refine WP.mono (mask_ok t) fun u ⟨u12, ug, um, ur, uw⟩ => ?_
+  refine ⟨⟨by rw [um]; exact tl, by rw [um]; exact tm⟩, ⟨fun r hr => ?_, by rw [ur]; exact tk.2.1,
+    by rw [uw]; exact tk.2.2⟩, u12⟩
+  simp only [List.mem_cons, not_or] at hr
+  rw [ug r hr.1, tk.1 r (by simpa only [List.mem_cons, not_or] using hr.2.2)]
+
+/-- **A call of `vg_gf448_r56_square`.** -/
+theorem squareCall_ok {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {a o : Nat}
+    (hpa : PtrOk s base .x10 0 a) (hpo : PtrOk s base .x1 0 o)
+    (ho : o + 64 ≤ ACC) (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
+    WP isa Point56.squareCall s fun t =>
+      (∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base a) i) ∧
+      FieldMem base o s.mem t.mem ∧ Keeps (.x30 :: clob) s t := by
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf squareFn_leaf (Q := fun t =>
+    (∀ i < 8, limbs t.mem base o i = prodOut (limbs s.mem base a) (limbs s.mem base a) i) ∧
+      FieldMem base o s.mem t.mem ∧ Keeps (.x30 :: clob) s.callEntry t) ?_)
+    fun t ⟨⟨h1, h2, h3⟩, _⟩ => ⟨h1, h2, keeps_callEntry h3 (by decide) (by decide) (by decide)⟩
+  have hk : ∀ r ∈ [Reg.x10, .x1], s.callEntry.gpr r = s.gpr r := fun r hr =>
+    State.callEntry_gpr _ (by revert hr; revert r; decide)
+  refine WP.mono (sqrAt_ok (callEntry_scr hs) (hpa.keep (hk _ (by decide))) (hpo.keep (hk _ (by decide)))
+    (by decide) (by decide) ho fa) fun t ⟨tl, tm, tk⟩ =>
+      ⟨tl, tm, tk.mono fun r h => List.mem_cons_of_mem _ h⟩
+
+/-- The pointers, and `ws` in `x3`. -/
 theorem mulSetup_ok (s : State) :
     WP isa (.block Point56.mulSetup) s fun t =>
-      t.gpr .x10 = s.gpr .x0 + s.gpr .x2 ∧ t.gpr .x30 = s.gpr .x0 + s.gpr .x3 ∧
-      t.gpr .x1 = s.gpr .x0 + s.gpr .x1 ∧ t.gpr .x3 = s.gpr .x0 ∧ t.gpr .x12 = 0x0fffffff ∧
-      (∀ r, r ∉ [.x10, .x30, .x1, .x3, .x12] → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧
+      t.gpr .x10 = s.gpr .x0 + s.gpr .x2 ∧ t.gpr .x12 = s.gpr .x0 + s.gpr .x3 ∧
+      t.gpr .x1 = s.gpr .x0 + s.gpr .x1 ∧ t.gpr .x3 = s.gpr .x0 ∧
+      (∀ r, r ∉ [.x10, .x1, .x3, .x12] → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
   apply WP.of_runBlock
   simp only [Point56.mulSetup, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits,
-    show (0 : Nat) < 4096 from by decide, Nat.reduceMul, Nat.reduceLT, ite_true, BitVec.shiftLeft_zero,
+    show (0 : Nat) < 4096 from by decide, ite_true,
     RegUpd.gpr_write, BitVec.setWidth_eq, BitVec.add_zero, ite_false, reduceCtorEq,
     Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, trivial, trivial, by decide, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨trivial, trivial, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
+  simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
 
 /-- A pointer `ws + x` to the element at offset `x` of the working space. -/
 theorem ptrOk_of {s : State} {ws x : Addr} {r : Reg} (hr : s.gpr r = ws + x)
@@ -106,12 +184,11 @@ theorem mulKept_nodup_lanes : (Point56.mulKept.map fun k => (k.2.1, k.2.2)).Nodu
 theorem mulKept_nodup : (Point56.mulKept.map Prod.fst).Nodup := by decide
 
 /-- The product writes no vector register. -/
-theorem mulAt_noV' : (.block (mulAt .x10 0 .x30 0 .x1 0) : Prog isa).allInstrs
-    (fun i => vdstOf i == none) = true := by decide +kernel
+theorem prodCall_noV' : Point56.prodCall.allInstrs (fun i => vdstOf i == none) = true := by
+  decide +kernel
 
-theorem mulAt_noV : ∀ i ∈ instrs (.block (mulAt .x10 0 .x30 0 .x1 0) : Prog isa),
-    vdstOf i = none := fun i hi => by
-  have h := mulAt_noV'
+theorem prodCall_noV : ∀ i ∈ instrs Point56.prodCall, vdstOf i = none := fun i hi => by
+  have h := prodCall_noV'
   rw [Code.allInstrs_eq] at h
   simpa using List.all_eq_true.mp h i hi
 
@@ -121,31 +198,30 @@ theorem mulFn_ok {s : State} (h : MulPre s) : WP isa Point56.mulFn s fun u => Mu
   rw [WP.seq_iff, WP.block_append_iff]
   refine WP.mono (insOf_ok Point56.mulKept s mulKept_lanes mulKept_nodup_lanes)
     fun s₀ ⟨hg, hm, hr, hw, hsp, hls, _⟩ => ?_
-  refine WP.mono (mulSetup_ok s₀) fun s₁ ⟨g10, g30, g1, g3, g12, gk, gm, gr, gw, gsp, gv⟩ => ?_
-  rw [hg] at g10 g30 g1 g3 gk
-  have hs : Scr s₁ (s.gpr .x0) := ⟨g3, g12, by rw [gw, hw]; exact h.wr, h.nowrap⟩
+  refine WP.mono (mulSetup_ok s₀) fun s₁ ⟨g10, g12, g1, g3, gk, gm, gr, gw, gsp, gv⟩ => ?_
+  rw [hg] at g10 g12 g1 g3 gk
+  have hs : Scr s₁ (s.gpr .x0) (s₁.gpr .x12) := ⟨g3, rfl, by rw [gw, hw]; exact h.wr, h.nowrap⟩
   have hA : ACC = 3584 := rfl
   have pa : PtrOk s₁ (s.gpr .x0) .x10 0 (s.gpr .x2).toNat := ptrOk_of g10 (by have := h.a; omega_using [hA, this])
-  have pb : PtrOk s₁ (s.gpr .x0) .x30 0 (s.gpr .x3).toNat := ptrOk_of g30 (by have := h.b; omega_using [hA, this])
+  have pb : PtrOk s₁ (s.gpr .x0) .x12 0 (s.gpr .x3).toNat := ptrOk_of g12 (by have := h.b; omega_using [hA, this])
   have po : PtrOk s₁ (s.gpr .x0) .x1 0 (s.gpr .x1).toNat := ptrOk_of g1 (by have := h.o; omega_using [hA, this])
   have fa : ∀ i < 8, limbs s₁.mem (s.gpr .x0) (s.gpr .x2).toNat i < Ib := by
     rw [gm, hm]; exact h.fa
   have fb : ∀ i < 8, limbs s₁.mem (s.gpr .x0) (s.gpr .x3).toNat i < Ib := by
     rw [gm, hm]; exact h.fb
   rw [WP.seq_iff]
-  obtain ⟨tb, t, he, tv, tm, tk⟩ := mulAt_ok hs pa pb po (by decide) (by decide) (by decide) h.o h.b h.ob
-    fa fb
+  obtain ⟨tb, t, he, ⟨tv, tm⟩, tk, t12⟩ := prodCall_ok hs pa pb po h.o h.b h.ob fa fb
   refine ⟨tb, t, he, ?_⟩
   have tl : ∀ k ∈ Point56.mulKept, laneOf t k.2.1 k.2.2 = s.gpr k.1 := fun k hk' => by
-    have hv' : ∀ i ∈ instrs (.block (mulAt .x10 0 .x30 0 .x1 0) : Prog isa),
-        vclobbers i k.2.1 = false := fun i hi => vclobbers_of_none (mulAt_noV i hi) _
+    have hv' : ∀ i ∈ instrs Point56.prodCall,
+        vclobbers i k.2.1 = false := fun i hi => vclobbers_of_none (prodCall_noV i hi) _
     rw [laneOf, Exec.vec hv' he, gv, ← laneOf, hls k hk']
   refine WP.mono (umovOf_ok Point56.mulKept t mulKept_lanes mulKept_nodup)
     fun u ⟨um, ur, uw, usp, uls, uoth⟩ => ?_
   have kept3 : .x3 ∉ Point56.mulKept.map Prod.fst := by decide
   have kept12 : .x12 ∉ Point56.mulKept.map Prod.fst := by decide
   refine ⟨fun r hr' => ?_, by rw [uoth _ kept3, tk.1 _ (by decide), g3],
-    by rw [uoth _ kept12, tk.1 _ (by decide), g12], by rw [ur, tk.2.1, gr, hr],
+    by rw [uoth _ kept12, t12], by rw [ur, tk.2.1, gr, hr],
     by rw [uw, tk.2.2, gw, hw], by rw [usp, Exec.sp he, gsp, hsp], ?_, ?_⟩
   · by_cases hm' : r ∈ Point56.mulKept.map Prod.fst
     · obtain ⟨k, hk', rfl⟩ := List.mem_map.mp hm'
@@ -155,9 +231,9 @@ theorem mulFn_ok {s : State} (h : MulPre s) : WP isa Point56.mulFn s fun u => Mu
       obtain ⟨h1, h3, h12, hc⟩ := hr''
       have h10 : r ≠ .x10 := fun e => hc (by rw [e]; decide)
       have h30 : r ≠ .x30 := fun e => hm' (by rw [e]; decide)
-      rw [uoth r hm', tk.1 r hc, gk r (by
+      rw [uoth r hm', tk.1 r (by simp only [List.mem_cons, not_or]; exact ⟨h12, h30, hc⟩), gk r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-        exact ⟨h10, h30, h1, h3, h12⟩)]
+        exact ⟨h10, h1, h3, h12⟩)]
   · intro i hi
     rw [um, tv i hi, gm, hm]
   · rw [um, ← hm, ← gm]; exact tm
@@ -176,24 +252,21 @@ structure SqrPre (s : State) : Prop where
   n1 : 1 ≤ (s.gpr .x3).toNat
   n : (s.gpr .x3).toNat < 2 ^ 16
 
-/-- The pointers, the counter, `ws` in `x3` and the mask in `x12`. -/
+/-- The pointers, the counter, and `ws` in `x3`. -/
 theorem sqrSetup_ok (s : State) :
     WP isa (.block Point56.sqrSetup) s fun t =>
-      t.gpr .x10 = s.gpr .x0 + s.gpr .x2 ∧ t.gpr .x30 = s.gpr .x3 ∧
-      t.gpr .x1 = s.gpr .x0 + s.gpr .x1 ∧ t.gpr .x3 = s.gpr .x0 ∧ t.gpr .x12 = 0x0fffffff ∧
-      (∀ r, r ∉ [.x10, .x30, .x1, .x3, .x12] → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧
+      t.gpr .x10 = s.gpr .x0 + s.gpr .x2 ∧ t.gpr .x12 = s.gpr .x3 ∧
+      t.gpr .x1 = s.gpr .x0 + s.gpr .x1 ∧ t.gpr .x3 = s.gpr .x0 ∧
+      (∀ r, r ∉ [.x10, .x1, .x3, .x12] → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
   apply WP.of_runBlock
   simp only [Point56.sqrSetup, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits,
-    show (0 : Nat) < 4096 from by decide, Nat.reduceMul, Nat.reduceLT, ite_true, BitVec.shiftLeft_zero,
+    show (0 : Nat) < 4096 from by decide, ite_true,
     RegUpd.gpr_write, BitVec.setWidth_eq, BitVec.add_zero, ite_false, reduceCtorEq,
     Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, trivial, trivial, by decide, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨trivial, trivial, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
-
-theorem sqrStep_split : Point56.sqrStep = sqrAt .x10 0 .x1 0 ++
-    (([.addImm .x .x10 .x1 0] : List Instr) ++ ([.subImm .x .x30 .x30 1] : List Instr)) := rfl
+  simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
 
 /-- The operand's pointer becomes the result's. -/
 theorem movPtr_ok (s : State) :
@@ -211,16 +284,19 @@ def SqrLimbs (m m' : Mem) (base : Addr) (o a n : Nat) : Prop :=
   (∀ i < 8, limbs m' base o i < Mb) ∧ toFe (valN (limbs m' base o) 8) =
     VG.Proof.X448.sqn (toFe (valN (limbs m base a) 8)) n
 
+theorem sqrEnd_split : (.block [.addImm .x .x10 .x1 0, .subImm .x .x12 .x12 1] : Prog isa) =
+    .block (([.addImm .x .x10 .x1 0] : List Instr) ++ ([.subImm .x .x12 .x12 1] : List Instr)) := rfl
+
 /-- **The loop**: `n` squares. -/
-theorem sqrLoop_ok {s : State} {base : Addr} (hs : Scr s base) {o a n : Nat} (hn : 1 ≤ n)
-    (hn' : n < 2 ^ 16) (hc : s.gpr .x30 = BitVec.ofNat 64 n)
+theorem sqrLoop_ok {s : State} {base : Addr} {m₀ : BitVec 64} (hs : Scr s base m₀) {o a n : Nat} (hn : 1 ≤ n)
+    (hn' : n < 2 ^ 16) (hc : s.gpr .x12 = BitVec.ofNat 64 n)
     (ha : PtrOk s base .x10 0 a) (ho : PtrOk s base .x1 0 o) (ho' : o + 64 ≤ ACC)
     (fa : ∀ i < 8, limbs s.mem base a i < Ib) :
-    WP isa (.loop (.block Point56.sqrStep) (.nonzero .x .x30)) s fun t =>
+    WP isa (.loop Point56.sqrStep (.nonzero .x .x12)) s fun t =>
       SqrLimbs s.mem t.mem base o a n ∧ FieldMem base o s.mem t.mem ∧
-        Keeps (.x30 :: clob) s t := by
-  let inv := fun m (u : State) => 1 ≤ m ∧ m ≤ n ∧ u.gpr .x30 = BitVec.ofNat 64 m ∧
-    Keeps (.x30 :: clob) s u ∧ FieldMem base o s.mem u.mem ∧
+        Keeps (.x12 :: .x30 :: clob) s t := by
+  let inv := fun m (u : State) => 1 ≤ m ∧ m ≤ n ∧ u.gpr .x12 = BitVec.ofNat 64 m ∧
+    Keeps (.x12 :: .x30 :: clob) s u ∧ FieldMem base o s.mem u.mem ∧
     ∃ a', PtrOk u base .x10 0 a' ∧ (∀ i < 8, limbs u.mem base a' i < Ib) ∧
       toFe (valN (limbs u.mem base a') 8) =
         VG.Proof.X448.sqn (toFe (valN (limbs s.mem base a) 8)) (n - m)
@@ -228,17 +304,17 @@ theorem sqrLoop_ok {s : State} {base : Addr} (hs : Scr s base) {o a n : Nat} (hn
     a, ha, fa, by rw [Nat.sub_self]; rfl⟩
   intro m u ⟨hm, hm', cu, ku, fu, a', pu, bu, eu⟩
   obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_using [hm]⟩
-  have su : Scr u base := hs.of_keeps ku (by decide)
-  rw [sqrStep_split, WP.block_append_iff]
-  refine WP.mono (sqrAt_ok su pu (ho.of_keeps ku (by decide)) (by decide) (by decide) ho' bu)
-    fun v ⟨lv, fv, kv⟩ => ?_
-  rw [WP.block_append_iff]
+  have su : Scr u base (u.gpr .x12) :=
+    ⟨(ku.1 _ (by decide)).trans hs.x3, rfl, ku.2.2 ▸ hs.wr, hs.nowrap⟩
+  rw [Point56.sqrStep, WP.seq_iff]
+  refine WP.mono (squareCall_ok su pu (ho.of_keeps ku (by decide)) ho' bu) fun v ⟨lv, fv, kv⟩ => ?_
+  rw [sqrEnd_split, WP.block_append_iff]
   refine WP.mono (movPtr_ok v) fun w ⟨w10, wg, wm, wr, ww⟩ => ?_
-  have c : w.gpr .x30 = BitVec.ofNat 64 (m + 1) := by
+  have c : w.gpr .x12 = BitVec.ofNat 64 (m + 1) := by
     rw [wg _ (by decide), kv.1 _ (by decide), cu]
-  refine WP.mono (VG.Proof.X448.AArch64.Weak.decReg_ok .x30 (by omega_using [hn', hm']) c)
+  refine WP.mono (VG.Proof.X448.AArch64.Weak.decReg_ok .x12 (by omega_using [hn', hm']) c)
     fun x ⟨cx, xg, xm, xr, xw, xz⟩ => ?_
-  have kx : Keeps (.x30 :: clob) s x := by
+  have kx : Keeps (.x12 :: .x30 :: clob) s x := by
     refine ku.trans ((kv.mono fun r h => List.mem_cons_of_mem _ h).trans ⟨fun r hr => ?_, ?_, ?_⟩)
     · rw [xg r (fun h => hr (h ▸ List.mem_cons_self)), wg r (fun h => hr (h ▸ by decide))]
     · rw [xr, wr]
@@ -265,10 +341,10 @@ theorem sqrLoop_ok {s : State} {base : Addr} (hs : Scr s base) {o a n : Nat} (hn
       pw.al, pw.lt, pw.fit⟩
 
 /-- The squares write no vector register. -/
-theorem sqrLoop_noV' : (.loop (.block Point56.sqrStep) (.nonzero .x .x30) : Prog isa).allInstrs
+theorem sqrLoop_noV' : (.loop Point56.sqrStep (.nonzero .x .x12) : Prog isa).allInstrs
     (fun i => vdstOf i == none) = true := by decide +kernel
 
-theorem sqrLoop_noV : ∀ i ∈ instrs (.loop (.block Point56.sqrStep) (.nonzero .x .x30) : Prog isa),
+theorem sqrLoop_noV : ∀ i ∈ instrs (.loop Point56.sqrStep (.nonzero .x .x12) : Prog isa),
     vdstOf i = none := fun i hi => by
   have h := sqrLoop_noV'
   rw [Code.allInstrs_eq] at h
@@ -287,42 +363,53 @@ theorem sqrFn_ok {s : State} (h : SqrPre s) : WP isa Point56.sqrFn s fun u => Sq
   rw [WP.seq_iff, WP.block_append_iff]
   refine WP.mono (insOf_ok Point56.mulKept s mulKept_lanes mulKept_nodup_lanes)
     fun s₀ ⟨hg, hm, hr, hw, hsp, hls, _⟩ => ?_
-  refine WP.mono (sqrSetup_ok s₀) fun s₁ ⟨g10, g30, g1, g3, g12, gk, gm, gr, gw, gsp, gv⟩ => ?_
-  rw [hg] at g10 g30 g1 g3 gk
-  have hs : Scr s₁ (s.gpr .x0) := ⟨g3, g12, by rw [gw, hw]; exact h.wr, h.nowrap⟩
+  refine WP.mono (sqrSetup_ok s₀) fun s₁ ⟨g10, g12, g1, g3, gk, gm, gr, gw, gsp, gv⟩ => ?_
+  rw [hg] at g10 g12 g1 g3 gk
+  have hs : Scr s₁ (s.gpr .x0) (s₁.gpr .x12) := ⟨g3, rfl, by rw [gw, hw]; exact h.wr, h.nowrap⟩
   have hA : ACC = 3584 := rfl
   have pa : PtrOk s₁ (s.gpr .x0) .x10 0 (s.gpr .x2).toNat := ptrOk_of g10 (by have := h.a; omega_using [hA, this])
   have po : PtrOk s₁ (s.gpr .x0) .x1 0 (s.gpr .x1).toNat := ptrOk_of g1 (by have := h.o; omega_using [hA, this])
   have fa : ∀ i < 8, limbs s₁.mem (s.gpr .x0) (s.gpr .x2).toNat i < Ib := by
     rw [gm, hm]; exact h.fa
-  have hc : s₁.gpr .x30 = BitVec.ofNat 64 (s.gpr .x3).toNat := by rw [g30, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hc : s₁.gpr .x12 = BitVec.ofNat 64 (s.gpr .x3).toNat := by rw [g12, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   rw [WP.seq_iff]
   obtain ⟨tb, t, he, tv, tm, tk⟩ := sqrLoop_ok hs h.n1 h.n hc pa po h.o fa
   refine ⟨tb, t, he, ?_⟩
   have tl : ∀ k ∈ Point56.mulKept, laneOf t k.2.1 k.2.2 = s.gpr k.1 := fun k hk' => by
-    have hv' : ∀ i ∈ instrs (.loop (.block Point56.sqrStep) (.nonzero .x .x30) : Prog isa),
+    have hv' : ∀ i ∈ instrs (.loop Point56.sqrStep (.nonzero .x .x12) : Prog isa),
         vclobbers i k.2.1 = false := fun i hi => vclobbers_of_none (sqrLoop_noV i hi) _
     rw [laneOf, Exec.vec hv' he, gv, ← laneOf, hls k hk']
-  refine WP.mono (umovOf_ok Point56.mulKept t mulKept_lanes mulKept_nodup)
+  show WP isa (.block (Point56.mask ++ Point56.mulKept.map fun k => .umov .x k.1 k.2.1 k.2.2)) t _
+  rw [WP.block_append_iff]
+  have hm12 : WP isa (.block Point56.mask) t fun t' => t'.gpr .x12 = 0x0fffffff ∧
+      (∀ r, r ≠ .x12 → t'.gpr r = t.gpr r) ∧ t'.mem = t.mem ∧ t'.rd = t.rd ∧ t'.wr = t.wr := mask_ok t
+  obtain ⟨tc, t', he', t12, tg', tm', tr', tw'⟩ := hm12
+  refine ⟨tc, t', he', ?_⟩
+  have tl' : ∀ k ∈ Point56.mulKept, laneOf t' k.2.1 k.2.2 = s.gpr k.1 := fun k hk' => by
+    rw [← tl k hk', laneOf, laneOf, Exec.vec (c := .block Point56.mask) (fun i hi => by
+      rcases List.mem_cons.mp hi with rfl | hi
+      · exact vclobbers_of_none rfl _
+      · rw [List.mem_singleton.mp hi]; exact vclobbers_of_none rfl _) he']
+  refine WP.mono (umovOf_ok Point56.mulKept t' mulKept_lanes mulKept_nodup)
     fun u ⟨um, ur, uw, usp, uls, uoth⟩ => ?_
   have kept3 : .x3 ∉ Point56.mulKept.map Prod.fst := by decide
   have kept12 : .x12 ∉ Point56.mulKept.map Prod.fst := by decide
-  refine ⟨fun r hr' => ?_, by rw [uoth _ kept3, tk.1 _ (by decide), g3],
-    by rw [uoth _ kept12, tk.1 _ (by decide), g12], by rw [ur, tk.2.1, gr, hr],
-    by rw [uw, tk.2.2, gw, hw], by rw [usp, Exec.sp he, gsp, hsp], ?_, ?_⟩
+  refine ⟨fun r hr' => ?_, by rw [uoth _ kept3, tg' _ (by decide), tk.1 _ (by decide), g3],
+    by rw [uoth _ kept12, t12], by rw [ur, tr', tk.2.1, gr, hr],
+    by rw [uw, tw', tk.2.2, gw, hw], by rw [usp, Exec.sp he', Exec.sp he, gsp, hsp], ?_, ?_⟩
   · by_cases hm' : r ∈ Point56.mulKept.map Prod.fst
     · obtain ⟨k, hk', rfl⟩ := List.mem_map.mp hm'
-      rw [uls k hk', tl k hk']
+      rw [uls k hk', tl' k hk']
     · have hr'' := hr'.resolve_right hm'
       simp only [mulClob, List.mem_cons, not_or] at hr''
       obtain ⟨h1, h3, h12, hcl⟩ := hr''
       have h10 : r ≠ .x10 := fun e => hcl (by rw [e]; decide)
       have h30 : r ≠ .x30 := fun e => hm' (by rw [e]; decide)
-      rw [uoth r hm', tk.1 r (by simp only [List.mem_cons, not_or]; exact ⟨h30, hcl⟩), gk r (by
+      rw [uoth r hm', tg' r h12, tk.1 r (by simp only [List.mem_cons, not_or]; exact ⟨h12, h30, hcl⟩), gk r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-        exact ⟨h10, h30, h1, h3, h12⟩)]
-  · rw [um, ← hm, ← gm]; exact tv
-  · rw [um, ← hm, ← gm]; exact tm
+        exact ⟨h10, h1, h3, h12⟩)]
+  · rw [um, tm', ← hm, ← gm]; exact tv
+  · rw [um, tm', ← hm, ← gm]; exact tm
 
 end VG.Proof.Ed448.AArch64.Point56
 
@@ -735,6 +822,156 @@ theorem subOpK {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base
     WP isa (opsK (.sub (slot o.val) (slot a.val) (slot b.val) :: rest)) s Q :=
   WP.seq (WP.mono (VG.Proof.X448.AArch64.Fast.subE hs hb ha hb' hoa hob) fun t ⟨tk, tb, ts, te⟩ =>
     h t tk tb ts te)
+
+/-! ## Operations with calls through pointers -/
+
+open VG.Impl.X448.AArch64.Fast (opsR)
+open VG.Proof.Curve448.AArch64.Fast (PtrOk)
+
+/-- What an operation with calls through pointers keeps: `x1` and `x30` may change too. -/
+structure RKeep (base : Addr) (s t : State) : Prop where
+  regs : Keeps (.x1 :: .x30 :: fclob) s t
+  mem : Outside2 base 64 2816 ACC 1152 s.mem t.mem
+
+theorem RKeep.trans {base : Addr} {s t u : State} (h : RKeep base s t) (h' : RKeep base t u) :
+    RKeep base s u := ⟨h.regs.trans h'.regs, h.mem.trans h'.mem⟩
+
+theorem RKeep.scr {base : Addr} {s t : State} (h : RKeep base s t) (hs : Scr s base) : Scr t base :=
+  hs.of_keeps h.regs (by decide)
+
+theorem RKeep.of_fkeep {base : Addr} {s t : State} (h : FKeep base s t) : RKeep base s t :=
+  ⟨h.regs.mono fun _ hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr), h.mem⟩
+
+/-- The pointers of slots. -/
+theorem ptr_of_addImm {s : State} {base : Addr} (hs : Scr s base) {r : Reg} (i : Index) {t : State}
+    (h : t.gpr r = s.gpr .x3 + BitVec.ofNat 64 (slot i.val)) : PtrOk t base r 0 (slot i.val) := by
+  have hi := i.isLt
+  refine ⟨fun e => ?_, rfl, by decide, by simp only [slot]; omega_using [hi]⟩
+  rw [h, hs.x3, Nat.zero_add]
+  simp only [VG.Proof.X448.AArch64.off, Offset.add_add]
+
+theorem prodPtrs_ok (s : State) (o a b : Index) :
+    WP isa (.block [.addImm .x .x10 .x3 (slot a.val), .addImm .x .x12 .x3 (slot b.val),
+        .addImm .x .x1 .x3 (slot o.val)]) s fun t =>
+      t.gpr .x10 = s.gpr .x3 + BitVec.ofNat 64 (slot a.val) ∧
+      t.gpr .x12 = s.gpr .x3 + BitVec.ofNat 64 (slot b.val) ∧
+      t.gpr .x1 = s.gpr .x3 + BitVec.ofNat 64 (slot o.val) ∧
+      Keeps [.x10, .x12, .x1] s t ∧ t.mem = s.mem := by
+  have ho := o.isLt; have ha := a.isLt; have hb := b.isLt
+  have h : ∀ i : Index, slot i.val < 4096 := fun i => by
+    have := i.isLt; simp only [slot]; omega_using [this]
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits, h, ite_true,
+    RegUpd.gpr_write, BitVec.setWidth_eq, ite_false, reduceCtorEq,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, trivial, trivial, ⟨fun r hr => ?_, rfl, rfl⟩, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [hr.1, hr.2.1, hr.2.2, RegUpd.gpr_write, ite_false]
+
+theorem squarePtrs_ok (s : State) (o a : Index) :
+    WP isa (.block [.addImm .x .x10 .x3 (slot a.val), .addImm .x .x1 .x3 (slot o.val)]) s fun t =>
+      t.gpr .x10 = s.gpr .x3 + BitVec.ofNat 64 (slot a.val) ∧
+      t.gpr .x1 = s.gpr .x3 + BitVec.ofNat 64 (slot o.val) ∧
+      Keeps [.x10, .x1] s t ∧ t.mem = s.mem := by
+  have h : ∀ i : Index, slot i.val < 4096 := fun i => by
+    have := i.isLt; simp only [slot]; omega_using [this]
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits, h, ite_true,
+    RegUpd.gpr_write, BitVec.setWidth_eq, ite_false, reduceCtorEq,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, trivial, ⟨fun r hr => ?_, rfl, rfl⟩, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [hr.1, hr.2, RegUpd.gpr_write, ite_false]
+
+/-- What a product of slots does to them. -/
+theorem prod_slots {s t : State} {base : Addr} (hb : BEnv s.mem base) {o a b : Index}
+    (tv : ∀ i < 8, limbs t.mem base (slot o.val) i =
+      prodOut (limbs s.mem base (slot a.val)) (limbs s.mem base (slot b.val)) i)
+    (fm : FieldMem base (slot o.val) s.mem t.mem) :
+    BEnv t.mem base ∧ Bnd Mb t.mem base (slot o.val) ∧ Same base [o] s.mem t.mem ∧
+      EV t.mem base = Fun.update (EV s.mem base) o (EV s.mem base a * EV s.mem base b) := by
+  have bo : Bnd Mb t.mem base (slot o.val) := fun i hi => by
+    rw [tv i hi]; exact VG.Proof.Curve448.AArch64.Fast.prod_bound (hb a) (hb b) i hi
+  refine ⟨env_update hb fm (fun i hi =>
+    Nat.lt_of_lt_of_le (bo i hi) VG.Proof.Curve448.AArch64.Fast.Mb_le_Ib), bo, fieldMem_same fm, ?_⟩
+  rw [VG.Proof.X448.AArch64.Weak.E_update fm]
+  refine congrArg (Fun.update _ o) ?_
+  change VG.Proof.X448.toFe _ = VG.Proof.X448.toFe _ * VG.Proof.X448.toFe _
+  rw [VG.Proof.X448.Wide.valN_congr tv]
+  exact VG.Proof.Curve448.AArch64.Fast.prod_val _ _
+
+/-- A product in `opsR`, as the inlined one (`mulOp`). -/
+theorem mulOpR {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (o a b : Index)
+    (hob : a = b ∨ o ≠ b)
+    {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
+    (h : ∀ t, RKeep base s t → BEnv t.mem base → Bnd Mb t.mem base (slot o.val) →
+      Same base [o] s.mem t.mem →
+      EV t.mem base = Fun.update (EV s.mem base) o (EV s.mem base a * EV s.mem base b) →
+      WP isa (opsR rest) t Q) :
+    WP isa (opsR (.mul (slot o.val) (slot a.val) (slot b.val) :: rest)) s Q := by
+  have hA : ACC = 3584 := rfl
+  simp only [opsR, Impl.X448.AArch64.Fast.Op.progR]
+  split
+  · rename_i hab
+    obtain rfl : a = b := VG.Proof.X448.AArch64.Fast.slot_inj hab
+    refine WP.seq (WP.seq (WP.mono (squarePtrs_ok s o a) fun t ⟨t10, t1, tk, tm⟩ => ?_))
+    have st : Scr t base := hs.of_keeps tk (by decide)
+    refine WP.mono (squareCall_ok st (ptr_of_addImm hs a t10) (ptr_of_addImm hs o t1) (slot_64 o)
+      (by rw [tm]; exact hb a)) fun u ⟨ul, um, uk⟩ => ?_
+    rw [tm] at ul um
+    obtain ⟨b', m', s', e'⟩ := prod_slots hb ul um
+    exact h u ⟨(tk.mono (by decide)).trans (uk.mono (by decide)),
+      VG.Proof.X448.AArch64.Fast.fieldMem_outside2 um⟩ b' m' s' e'
+  · rename_i hab
+    have hob' : o ≠ b := hob.resolve_left fun e => hab (e ▸ rfl)
+    refine WP.seq (WP.seq (WP.mono (prodPtrs_ok s o a b) fun t ⟨t10, t12, t1, tk, tm⟩ => ?_))
+    have st : Scr t base (t.gpr .x12) :=
+      ⟨(tk.1 _ (by decide)).trans hs.x3, rfl, tk.2.2 ▸ hs.wr, hs.nowrap⟩
+    refine WP.mono (prodCall_ok st (ptr_of_addImm hs a t10) (ptr_of_addImm hs b t12) (ptr_of_addImm hs o t1)
+      (slot_64 o) (slot_64 b) (slot_sep64 hob') (by rw [tm]; exact hb a) (by rw [tm]; exact hb b))
+      fun u ⟨⟨ul, um⟩, uk, u12⟩ => ?_
+    rw [tm] at ul um
+    have fm : FieldMem base (slot o.val) s.mem u.mem := fun x h1 h2 =>
+      um x (by omega_using [h1]) (by have : VG.Impl.Curve448.AArch64.Fast.KA = 3584 := rfl; omega_using [hA, h2, this])
+    obtain ⟨b', m', s', e'⟩ := prod_slots hb ul fm
+    refine h u ⟨⟨fun r hr => ?_, uk.2.1.trans tk.2.1, uk.2.2.trans tk.2.2⟩,
+      VG.Proof.X448.AArch64.Fast.fieldMem_outside2 fm⟩ b' m' s' e'
+    by_cases h12 : r = .x12
+    · rw [h12, u12, hs.mask]
+    · simp only [List.mem_cons, not_or] at hr
+      rw [uk.1 r (by simp only [List.mem_cons, not_or]; exact ⟨h12, hr.2.1, hr.2.2⟩), tk.1 r (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+        exact ⟨fun e => hr.2.2 (by rw [e]; decide), h12, hr.1⟩)]
+
+theorem addSubOpR {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o₁ o₂ a b : Index}
+    (ha : Bnd Mb s.mem base (slot a.val)) (hb' : Bnd Mb s.mem base (slot b.val)) (h12 : o₁ ≠ o₂)
+    (h1a : o₁ ≠ a) (h1b : o₁ ≠ b) (h2a : o₂ ≠ a) (h2b : o₂ ≠ b)
+    {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
+    (h : ∀ t, RKeep base s t → BEnv t.mem base → Same base [o₁, o₂] s.mem t.mem →
+      EV t.mem base = Fun.update (Fun.update (EV s.mem base) o₁ (EV s.mem base a + EV s.mem base b))
+        o₂ (EV s.mem base a - EV s.mem base b) → WP isa (opsR rest) t Q) :
+    WP isa (opsR (.addSub (slot o₁.val) (slot o₂.val) (slot a.val) (slot b.val) :: rest)) s Q :=
+  WP.seq (WP.mono (VG.Proof.X448.AArch64.Fast.addSubE hs hb ha hb' h12 h1a h1b h2a h2b)
+    fun t ⟨tk, tb, ts, te⟩ => h t (.of_fkeep tk) tb ts te)
+
+theorem subOpR {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o a b : Index}
+    (ha : Bnd Mb s.mem base (slot a.val)) (hb' : Bnd Mb s.mem base (slot b.val)) (hoa : o ≠ a) (hob : o ≠ b)
+    {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
+    (h : ∀ t, RKeep base s t → BEnv t.mem base → Same base [o] s.mem t.mem →
+      EV t.mem base = Fun.update (EV s.mem base) o (EV s.mem base a - EV s.mem base b) →
+      WP isa (opsR rest) t Q) :
+    WP isa (opsR (.sub (slot o.val) (slot a.val) (slot b.val) :: rest)) s Q :=
+  WP.seq (WP.mono (VG.Proof.X448.AArch64.Fast.subE hs hb ha hb' hoa hob)
+    fun t ⟨tk, tb, ts, te⟩ => h t (.of_fkeep tk) tb ts te)
+
+theorem smallOpR {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) {o a e : Index}
+    (ha : Bnd Mb s.mem base (slot a.val)) {rest : List Impl.X448.AArch64.Fast.Op} {Q : State → Prop}
+    (h : ∀ t, RKeep base s t → BEnv t.mem base → Same base [o] s.mem t.mem →
+      EV t.mem base = Fun.update (EV s.mem base) o (EV s.mem base a + Spec.X448.a24 * EV s.mem base e) →
+      WP isa (opsR rest) t Q) :
+    WP isa (opsR (.small (slot o.val) (slot a.val) (slot e.val) :: rest)) s Q :=
+  WP.seq (WP.mono (VG.Proof.X448.AArch64.Fast.smallE hs hb ha)
+    fun t ⟨tk, tb, ts, te⟩ => h t (.of_fkeep tk) tb ts te)
 
 /-! ## Chains with calls -/
 

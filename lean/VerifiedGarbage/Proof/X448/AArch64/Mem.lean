@@ -46,14 +46,16 @@ theorem Keeps.then {rs rs' : List Reg} {s t u : State} (h : Keeps rs s t) (h' : 
   (h.mono (fun _ hr => List.mem_append_left _ hr)).trans
     (h'.mono (fun _ hr => List.mem_append_right _ hr))
 
-structure Scr (s : State) (base : Addr) : Prop where
+/-- The working space at `base`, in `x3`, and `m` in `x12`: the mask `2²⁸ - 1`, but where a
+product takes a pointer there. -/
+structure Scr (s : State) (base : Addr) (m : BitVec 64 := 0x0fffffff) : Prop where
   x3 : s.gpr .x3 = base
-  mask : s.gpr .x12 = 0x0fffffff
+  mask : s.gpr .x12 = m
   wr : (⟨base, 8192⟩ : Region) ∈ s.wr
   nowrap : base.toNat + 8192 ≤ 2 ^ 64
 
-theorem Scr.of_keeps {rs : List Reg} {s s' : State} {base : Addr} (hs : Scr s base)
-    (h : Keeps rs s s') (hr : .x3 ∉ rs ∧ .x12 ∉ rs) : Scr s' base :=
+theorem Scr.of_keeps {rs : List Reg} {s s' : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m)
+    (h : Keeps rs s s') (hr : .x3 ∉ rs ∧ .x12 ∉ rs) : Scr s' base m :=
   ⟨(h.1 _ hr.1).trans hs.x3, (h.1 _ hr.2).trans hs.mask, h.2.2 ▸ hs.wr, hs.nowrap⟩
 
 theorem addr_word (s : State) (r : Reg) {d : Nat} (hd : d + 8 ≤ 8192) (ha : d % 8 = 0) :
@@ -64,14 +66,14 @@ theorem contains_sc {base : Addr} {d n : Nat} (h : d + n ≤ 8192) :
     (⟨base, 8192⟩ : Region).Contains (off base d) n :=
   Offset.contains_base base h (by omega_using [h])
 
-theorem Scr.read {s : State} {base : Addr} (hs : Scr s base) {d n : Nat} (hd : d + n ≤ 8192) :
+theorem Scr.read {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {d n : Nat} (hd : d + n ≤ 8192) :
     InRegions (s.rd ++ s.wr) (off base d) n :=
   ⟨_, List.mem_append_right _ hs.wr, contains_sc hd⟩
 
-theorem Scr.write {s : State} {base : Addr} (hs : Scr s base) {d n : Nat} (hd : d + n ≤ 8192) :
+theorem Scr.write {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {d n : Nat} (hd : d + n ≤ 8192) :
     InRegions s.wr (off base d) n := ⟨_, hs.wr, contains_sc hd⟩
 
-theorem load_sc {s : State} {base : Addr} (hs : Scr s base) {d : Nat} (hd : d + 8 ≤ 8192) :
+theorem load_sc {s : State} {base : Addr} {m : BitVec 64} (hs : Scr s base m) {d : Nat} (hd : d + 8 ≤ 8192) :
     s.load (off base d) 8 = some (word s.mem base d) := by
   rw [State.load, ite_eq_left (hs.read hd)]
   rfl

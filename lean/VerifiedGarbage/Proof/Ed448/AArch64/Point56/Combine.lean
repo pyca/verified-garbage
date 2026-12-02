@@ -2016,7 +2016,7 @@ theorem copy3_ok {s₀ s : State} {base : Addr} (h : MFrame s₀ base s) (o a : 
 
 /-- The point in slots 3–5 added to the point in slots 6–8, by a call. -/
 theorem addC_ok {s₀ s : State} {base : Addr} (h : MFrame s₀ base s) :
-    WP isa addCall s fun t => MFrame s₀ base t ∧ Keeps (.x30 :: VG.Proof.X448.AArch64.Fast.fclob) s t ∧
+    WP isa addCall s fun t => MFrame s₀ base t ∧ Keeps (.x1 :: .x30 :: VG.Proof.X448.AArch64.Fast.fclob) s t ∧
       pt (EV t.mem base) 3 4 5 = addPt (pt (EV s.mem base) 3 4 5) (pt (EV s.mem base) 6 7 8) ∧
       (∀ i : Index, i.val < 3 → EV t.mem base i = EV s.mem base i) := by
   refine WP.mono (addCall_ok h.scr h.env (zero_env h.zero).2) fun t ⟨k, b, sm, _, _, _, e, _⟩ => ?_
@@ -2027,8 +2027,8 @@ theorem addC_ok {s₀ s : State} {base : Addr} (h : MFrame s₀ base s) :
     h.mem.trans k.mem⟩, k.regs, ?_, fun i hi => Same.env sm (nt i hi)⟩
   rw [e, genEnv_pt, (zero_env h.zero).1, genPt_eq]
 
-theorem setX1_ok (s : State) :
-    WP isa (.block [.movz .w .x1 4 0]) s fun t => t.gpr .x1 = BitVec.ofNat 64 4 ∧ Keeps [.x1] s t ∧ t.mem = s.mem := by
+theorem setX19_ok (s : State) :
+    WP isa (.block [.movz .w .x19 4 0]) s fun t => t.gpr .x19 = BitVec.ofNat 64 4 ∧ Keeps [.x19] s t ∧ t.mem = s.mem := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec,
     show 16 * 0 < Size.w.bits from by decide, ite_true, Option.some.injEq, exists_eq_left']
@@ -2036,37 +2036,37 @@ theorem setX1_ok (s : State) :
   · rw [RegUpd.gpr_write_self]; rfl
   · exact RegUpd.gpr_write_of_ne _ _ _ (by simpa only [List.mem_singleton] using hr)
 
-private theorem dec_x1 : ∀ n < 4, BitVec.ofNat 64 (n + 1) - BitVec.ofNat 64 1 = BitVec.ofNat 64 n ∧
+private theorem dec_x19 : ∀ n < 4, BitVec.ofNat 64 (n + 1) - BitVec.ofNat 64 1 = BitVec.ofNat 64 n ∧
     (BitVec.ofNat 64 n != 0) = decide (n ≠ 0) := by decide
 
-theorem decX1_ok (s : State) {n : Nat} (hn : n < 4) (hc : s.gpr .x1 = BitVec.ofNat 64 (n + 1)) :
-    WP isa (.block [.subImm .x .x1 .x1 1]) s fun t =>
-      t.gpr .x1 = BitVec.ofNat 64 n ∧ Keeps [.x1] s t ∧ t.mem = s.mem ∧
-        (t.gpr .x1 != 0) = decide (n ≠ 0) := by
+theorem decX19_ok (s : State) {n : Nat} (hn : n < 4) (hc : s.gpr .x19 = BitVec.ofNat 64 (n + 1)) :
+    WP isa (.block [.subImm .x .x19 .x19 1]) s fun t =>
+      t.gpr .x19 = BitVec.ofNat 64 n ∧ Keeps [.x19] s t ∧ t.mem = s.mem ∧
+        (t.gpr .x19 != 0) = decide (n ≠ 0) := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits,
     show (1 : Nat) < 4096 from by decide, ite_true, RegUpd.gpr_write_self, BitVec.setWidth_eq, hc,
-    (dec_x1 n hn).1, Option.some.injEq, exists_eq_left']
+    (dec_x19 n hn).1, Option.some.injEq, exists_eq_left']
   exact ⟨trivial, ⟨fun r hr => RegUpd.gpr_write_of_ne _ _ _ (by simpa using hr), rfl, rfl⟩, rfl,
-    (dec_x1 n hn).2⟩
+    (dec_x19 n hn).2⟩
 
 /-- The doublings' state with `m` of them left: `A` in slots 3–5, `B` in 0–2. -/
 structure DInv (s₀ : State) (base : Addr) (v w : ℤ) (m : Nat) (s : State) : Prop where
   frame : MFrame s₀ base s
-  counter : s.gpr .x1 = BitVec.ofNat 64 m
+  counter : s.gpr .x19 = BitVec.ofNat 64 m
   a : Rep (pt (EV s.mem base) 3 4 5) ((2 ^ (4 - m) * v) • baseAff)
   b : Rep (pt (EV s.mem base) 0 1 2) (w • baseAff)
 
 theorem dbl_ok {s₀ s : State} {base : Addr} {v w : ℤ} {m : Nat} (hm : 1 ≤ m) (hm4 : m ≤ 4)
     (h : DInv s₀ base v w m s) :
-    WP isa (.seq (.block (copy3 6 3)) (.seq addCall (.block [.subImm .x .x1 .x1 1]))) s
-      fun t => DInv s₀ base v w (m - 1) t ∧ (t.gpr .x1 != 0) = decide (m - 1 ≠ 0) := by
+    WP isa (.seq (.block (copy3 6 3)) (.seq addCall (.block [.subImm .x .x19 .x19 1]))) s
+      fun t => DInv s₀ base v w (m - 1) t ∧ (t.gpr .x19 != 0) = decide (m - 1 ≠ 0) := by
   refine WP.seq (WP.mono (copy3_ok h.frame 6 3 (by decide) (by decide) (by decide))
     fun t1 ⟨f1, p1, k1, g1⟩ => ?_)
   obtain e1 : ∀ i : Index, i.val < 6 → EV t1.mem base i = EV s.mem base i := fun i hi =>
     congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr (k1 i (.inl hi)))
   refine WP.seq (WP.mono (addC_ok f1) fun t2 ⟨f2, kk2, q2, b2⟩ => ?_)
-  refine WP.mono (decX1_ok (n := m - 1) t2 (by omega_arith) (by
+  refine WP.mono (decX19_ok (n := m - 1) t2 (by omega_arith) (by
       rw [kk2.1 _ (by decide), g1.1 _ (by decide), h.counter]; congr 1; omega_arith))
     fun u ⟨uc, uk, um, uz⟩ => ⟨⟨f2.keeps uk (by decide) (by decide) um, uc, ?_, ?_⟩, uz⟩
   · rw [um, q2]
@@ -2101,7 +2101,7 @@ theorem combineMid_ok {s₀ s : State} {base : Addr} {v w : ℤ} (f0 : MFrame s�
   refine WP.mono (copy3_ok f1 0 3 (by decide) (by decide) (by decide)) fun t2 ⟨f2, p2, k2, _⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (copy3_ok f2 3 6 (by decide) (by decide) (by decide)) fun t3 ⟨f3, p3, k3, _⟩ => ?_
-  refine WP.mono (setX1_ok t3) fun t4 ⟨c4, kk4, m4⟩ => ?_
+  refine WP.mono (setX19_ok t3) fun t4 ⟨c4, kk4, m4⟩ => ?_
   have p1' : pt (EV t1.mem base) 6 7 8 = pt (EV s.mem base) 0 1 2 := p1
   have p2' : pt (EV t2.mem base) 0 1 2 = pt (EV t1.mem base) 3 4 5 := p2
   have p3' : pt (EV t3.mem base) 3 4 5 = pt (EV t2.mem base) 6 7 8 := p3
