@@ -130,12 +130,13 @@ theorem combJP2_correct (hc : CfgOk c) (hC : Law c.C)
     (hb : 1 ≤ c.combCfg.bits) {kmax : Nat} (hB : BoothOk c.C c.combCfg.w c.combCfg.J kmax)
     (hk : 2 ^ c.combCfg.kbytes ≤ kmax) {mc : List Instr}
     (hblk : arithmetic c.combCfg.M (maddJ c.combCfg.S c.combCfg.A c.combCfg.E c.combCfg.D) = .block mc)
-    (hck : JPChecks2 c.combCfg size mc) :
-    CombCorrect c (c.combCfg.combJP2 arithmetic mc) := by
+    (hck : JPChecks2 c.combCfg size mc) {sel : Prog isa} (hsel : SelCode c.combCfg sel) :
+    CombCorrect c (c.combCfg.combJP2 (fun M ops => fprogB M ops) mc sel) := by
   intro base k T s hs hm hf
   exact WP.mono (tcombJP2_ok (tcombLay hc.toBaseCfgOk) (combA hc.toBaseCfgOk) hcomp hX hJ hC
     hc.am3 hc.onG (tcombVals hc.toBaseCfgOk hC hT) hc.p_lt hb hB (Nat.lt_of_lt_of_le hf.k_lt hk) hblk hck
-    hs hm hf)
+    (FieldCompilerCorrect.on (fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR =>
+      fprogB_ok hL hAl hm ops hI hS hLo hR) _ _) (by simp) hsel hs hm hf)
     fun _ ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ hw, M, L, R⟩
 
 end VG.Proof.Ecdsa.AArch64
@@ -255,7 +256,8 @@ theorem comb_ok (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64
     CombCorrect p384 Impl.P384.CombArithmetic.comb :=
   combCorrect_call (comb := Impl.P384.CombArithmetic.combBody)
     (combJP2_correct (p384_ok hI) hL hT (Proof.P384.CombArithmetic.compiler_on _) (by decide) (by decide)
-      (by decide) (Proof.P384.booth hL rfl rfl) (by decide +kernel) rfl jp2_checks) (by lit_decide)
+      (by decide) (Proof.P384.booth hL rfl rfl) (by decide +kernel) rfl jp2_checks
+      (.call _ (by lit_decide))) (by lit_decide)
 
 theorem sign_a64 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) (s : State)

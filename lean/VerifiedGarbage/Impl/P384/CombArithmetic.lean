@@ -28,9 +28,11 @@ def mixed : List Instr :=
   (maddJ K.S K.A K.E K.D).flatMap Ops.op
 
 /-- The comb of P-384's signatures and public keys: by Jacobian mixed
-additions, each woven with the next window's selection in two passes; the
-body of `vg_p384_comb`. -/
-def combBody : Prog isa := Impl.Ecdsa.AArch64.p384.combCfg.combJP2 program mixed
+additions, each but the last woven with the next window's selection in two
+passes; the body of `vg_p384_comb`. -/
+def combBody : Prog isa :=
+  let K := Impl.Ecdsa.AArch64.p384.combCfg
+  K.combJP2 (fun M ops => Impl.Weierstrass.AArch64.fprogB M ops) mixed (.call "vg_p384_comb_select" (.block K.select))
 
 /-- `[k]G`, by a call of `vg_p384_comb`: `x30` kept in lane 0 of `v27`, which
 the comb does not write. -/
