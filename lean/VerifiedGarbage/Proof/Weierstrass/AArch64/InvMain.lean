@@ -45,7 +45,7 @@ open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
 
 /-- The registers the inversion writes, within a power's. -/
 theorem invClob_sub {n : Nat} (h4 : 4 ≤ n) (h7 : n < 10) :
-    ∀ r ∈ [Reg.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17, .x19],
+    ∀ r ∈ [Reg.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19],
       r ∈ powClob n := by
   obtain rfl | rfl | rfl | rfl | rfl | rfl : n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 := by omega_using [h4, h7]
   all_goals decide
@@ -301,7 +301,7 @@ theorem loopS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) 
     (hI : IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat X c 0) s) (h19 : s.gpr .x19 = BitVec.ofNat 64 P.B) :
     WP isa (.loop P.batchS (.nonzero .x .x19)) s fun t =>
       IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat X c P.B) t ∧
-      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17, .x19] s t ∧
+      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19] s t ∧
       Unch base (batchWS P) s.mem t.mem := by
   have hn := hs.nowrap
   obtain hmt := hL.mo_tbl; have hmo := hM.mo; have n4 := hL.n4
@@ -309,7 +309,7 @@ theorem loopS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) 
   refine countLoop_ok (n := P.B) (by omega_using [hB])
     (Inv := fun j t => IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat X c (P.B - j)) t ∧
       t.gpr .x19 = BitVec.ofNat 64 j ∧ Scr t base size ∧ ModOkA P.M size m t.mem base ∧
-      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17, .x19] s t ∧
+      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19] s t ∧
       Unch base (batchWS P) s.mem t.mem)
     (fun j t hj1 hjB ⟨It, xt, St, Mt, Kt, Ut⟩ => ?_) (fun t ⟨It, _, _, _, Kt, Ut⟩ => ⟨by simpa using It, Kt, Ut⟩)
     hB1 ⟨by rw [Nat.sub_self]; exact hI, h19, hs, hM, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _⟩
