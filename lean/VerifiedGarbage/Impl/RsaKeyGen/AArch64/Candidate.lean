@@ -163,20 +163,70 @@ def trialEntry (j : Nat) : List (Prog isa) := [
   .block [movi .x4 1, .subs .x .x3 .x2 .x4, .csel .x .x5 .x7 .x8, .logic .eor .x .x3 .x2 .x13,
     .subs .x .x3 .x3 .x4, .csel .x .x6 .x7 .x8, .logic .orr .x .x5 .x5 .x6, .logic .orr .x .x1 .x1 .x5]]
 
-/-- Store word `i` of the table at `[x9 + 8 i]`. -/
-def tabStore (i : Nat) : List Instr :=
-  [.movz .x .x3 (BitVec.ofNat 16 (tabWord i)) 0, .movk .x .x3 (BitVec.ofNat 16 (tabWord i / 2 ^ 16)) 1,
-    .movk .x .x3 (BitVec.ofNat 16 (tabWord i / 2 ^ 32)) 2, .movk .x .x3 (BitVec.ofNat 16 (tabWord i / 2 ^ 48)) 3,
-    st .x3 .x9 (8 * i)]
+/-! ### The table
+
+An entry is the one before it and a gap, 2 to 32 but for one of 34 and around
+the second 3: half the gap less one is a nibble. A constant holds 16 of them,
+for four words, word `i`'s in the `i`-th nibbles of its 16-bit lanes, and
+`vg_prime_table_words` makes the words: the prefix sums of a word's gaps are the
+lanes of a product, added to the entry before the word in every lane. -/
+
+/-- The entry before entry `e`, as the gaps count. -/
+def tabPrev (e : Nat) : Nat := if e = 0 then 1 else if e = 512 then tabEntry 510 else tabEntry (e - 1)
+
+/-- The nibble of entry `e`. -/
+def tabNib (e : Nat) : Nat := min 15 ((tabEntry e - tabPrev e) / 2 - 1)
+
+/-- The nibbles of words `m` to `m + 3`. -/
+def tabNibs (m : Nat) : Nat :=
+  ((List.range 16).foldl (fun a e => a + tabNib (4 * m + e) * 2 ^ (16 * (e % 4) + 4 * (e / 4))) 0)
+
+/-- What the table writer does: four words of a constant of nibbles, the last `k` words dropped
+and the entry before the next one, or a word. -/
+inductive TabOp
+  | words (c : Nat)
+  | back (k p : Nat)
+  | raw (w : Nat)
+
+def tabOps : List TabOp :=
+  (List.range 14).map (fun i => .words (tabNibs (4 * i))) ++ ([.back 2 (tabEntry 215 + 2)] : List TabOp) ++
+    (List.range 19).map (fun i => .words (tabNibs (54 + 4 * i))) ++
+    ([.back 3 (tabEntry 510), .raw (tabWord 127)] : List TabOp) ++
+    (List.range 32).map (fun i => .words (tabNibs (128 + 4 * i)))
+
+/-- `r = W`. -/
+def tabConst (r : Reg) (W : Nat) : List Instr :=
+  [.movz .x r (BitVec.ofNat 16 W) 0, .movk .x r (BitVec.ofNat 16 (W / 2 ^ 16)) 1,
+    .movk .x r (BitVec.ofNat 16 (W / 2 ^ 32)) 2, .movk .x r (BitVec.ofNat 16 (W / 2 ^ 48)) 3]
+
+/-- Word `i` of the constant in `x3`, at `[x2 + 8 i]`, the entry before it in the lanes of `x5`. -/
+def tabStep (i : Nat) : List Instr :=
+  [.logic .and .x .x6 .x3 .x7, .lsr .x .x3 .x3 4, .add .x .x6 .x6 .x8, .mul .x .x6 .x6 .x10, .lsr .x .x13 .x6 48,
+    .mul .x .x13 .x13 .x8, .add .x .x6 .x5 .x6, st .x6 .x2 (8 * i), .add .x .x5 .x5 .x13]
+
+/-- `vg_prime_table_words`. -/
+def tabLeaf : List Instr := (List.range 4).flatMap tabStep ++ ([.addImm .x .x2 .x2 32] : List Instr)
+
+def tabOp : TabOp → Prog isa
+  | .words c => .seq (.block (tabConst .x3 c)) (.call "vg_prime_table_words" (.block tabLeaf))
+  | .back k p => .block [.subImm .x .x2 .x2 (8 * k), movi .x5 p, .mul .x .x5 .x5 .x8]
+  | .raw w => .block (tabConst .x3 w ++ ([st .x3 .x2, next .x2] : List Instr))
+
+/-- The masks, the nibbles' and 1 and 2 in every lane. -/
+def tabMask : Nat := 0x000F000F000F000F
+def tabOnes : Nat := 0x0001000100010001
+def tabTwos : Nat := 0x0002000200020002
 
 /-- The table, at `x9`. -/
-def tabWrite : List Instr := (List.range 256).flatMap tabStore
+def tabWrite : Prog isa :=
+  .seq (.block (([mov .x2 .x9, mov .x15 .x30] : List Instr) ++ tabConst .x7 tabMask ++ tabConst .x8 tabOnes ++
+    tabConst .x10 tabTwos ++ ([mov .x5 .x8] : List Instr)))
+    (.seq (seqs (tabOps.map tabOp)) (.block [mov .x30 .x15]))
 
-/-- The unrolled table writer, shared by RSA, DSA and FFDH. The leaf only
-writes `x3`; `x4` saves the return address across its call. -/
+/-- The table writer, shared by RSA, DSA and FFDH; `x4` saves the return address across its call. -/
 def tabWriteShared : Prog isa :=
   .seq (.block [mov .x4 .x30])
-    (.seq (.call "vg_prime_table_write" (.block tabWrite)) (.block [mov .x30 .x4]))
+    (.seq (.call "vg_prime_table_write" tabWrite) (.block [mov .x30 .x4]))
 
 /-- The trial division's counts and masks, after the table is written. -/
 def trialInit : List Instr :=
