@@ -150,11 +150,15 @@ def orderCheck : Prog isa := seqs (Crt.copyArr aX aT ++
 
 /-- `Y := g^x`, and the mask of `g^q = 1` into `sMaskX`, for `g` and `x`
 the call's operands and the domain's `q`. -/
-def power (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs ([
+def powerBody (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs ([
   Arithmetic.constants mul, Arithmetic.load aX arg argLen, Arithmetic.encodePower mul] ++ tableInit ++ [
   .block expInit, digits mul,
   combine mul 8, orderCheck,
   combine mul 0] ++ Crt.copyArr aY aT)
+
+/-- `powerBody`, called, the link register kept in `v28`. -/
+def power (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+  linked .v28 (.call "vg_dsa_shared_power" (powerBody mul))
 
 /-- `output := base^exponent mod p`, and `g^q = 1` into the acceptance
 mask: `exponent` is secret, of `q`'s length. -/
