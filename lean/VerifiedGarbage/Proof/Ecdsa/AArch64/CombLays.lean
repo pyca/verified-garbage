@@ -42,27 +42,39 @@ theorem zw_le {c : Cfg} (hn : 0 < c.n) : 8 * c.combCfg.zw ≤ 64 * c.n := by
   show 8 * ((7 * ((64 * c.n + 6) / 7) - 64 * c.n + 7) / 8) ≤ 64 * c.n
   omega_arith
 
-theorem combLay (hc : BaseCfgOk c) : CombLay c.combCfg.toComb size := by
+/-- The comb's configuration with another negation scratch. -/
+abbrev combNegAt (c : Cfg) (i : Nat) : TCombCfg := { c.combCfg with neg := c.sl i }
+
+theorem combAtW_eq (c : Cfg) (i : Nat) : combW (combNegAt c i).toComb = slW c [RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2,
+    T3, T4, T5, DX, DY, DZ, TMP] := rfl
+
+theorem combAtSlots_eq (c : Cfg) (i : Nat) : combSlots (combNegAt c i).toComb = [AP, BM, ZERO, RX, RY, RZ, TX, TY,
+    TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ].map c.sl := rfl
+
+theorem combLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : CombLay (combNegAt c i).toComb size := by
   have hn := hc.n0
   have h7 := hc.n10
-  have hJ : c.combCfg.toComb.J = Cfg.combJ c.n := by rw [TCombCfg.toComb_J]; rfl
+  have hJ : (combNegAt c i).toComb.J = Cfg.combJ c.n := by rw [TCombCfg.toComb_J]; rfl
   have hb := bitsAt0_le c h7
   refine ⟨?_, rcbApart_of hn (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ])
       (lr := [AP, BM, RX, RY, RZ, TX, TY, TZ]) rfl rfl (by decide) (by decide), ?_,
-    map_sl_nodup hn (l := [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ])
-      (by decide), ⟨by rw [hJ]; unfold Cfg.combJ; omega_arith, by rw [hJ]; unfold Cfg.combJ; omega_arith⟩, ?_, ?_, ?_⟩
-  · exact lay_map hc rfl rfl rfl (l := [AP, BM, ZERO, RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3,
-      T4, T5, DX, DY, DZ]) (by decide)
+    map_sl_nodup hn (l := [RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ])
+      (by rcases hi with rfl | rfl <;> decide) (hl := by rcases hi with rfl | rfl <;> decide), ⟨by rw [hJ]; unfold Cfg.combJ; omega_arith, by rw [hJ]; unfold Cfg.combJ; omega_arith⟩, ?_, ?_, ?_⟩
+  · exact lay_map hc rfl rfl rfl (l := [AP, BM, ZERO, RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3,
+      T4, T5, DX, DY, DZ]) (hl := by rcases hi with rfl | rfl <;> decide)
   · exact map_sl_disj hn (l₁ := [AP, BM, ZERO])
-      (l₂ := [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (by decide)
+      (l₂ := [RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ])
+      (by rcases hi with rfl | rfl <;> decide) (h₂ := by rcases hi with rfl | rfl <;> decide)
   · rw [hJ]; show bitsAt c.n 0 + 4 * ((64 * c.n + 6) / 7) ≤ 8192; omega_arith
   · show bitsAt c.n 0 + 3 < 4096; omega_arith
   · intro w hw
-    rw [combW_eq] at hw
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-    have hl : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP], i < 45 := by
-      decide
-    exact sl_bits0 c (hl i hi) (by rw [hJ]; unfold Cfg.combJ; omega_arith)
+    rw [combAtW_eq] at hw
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
+    have hl : ∀ x ∈ [RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP], x < 45 := by
+      rcases hi with rfl | rfl <;> decide
+    exact sl_bits0 c (hl x hx) (by rw [hJ]; unfold Cfg.combJ; omega_arith)
+
+theorem combLay (hc : BaseCfgOk c) : CombLay c.combCfg.toComb size := combLayAt hc (.inl rfl)
 
 /-- The comb's additions, inline or by calls. -/
 theorem combAddOk (hc : BaseCfgOk c) :
@@ -78,21 +90,21 @@ theorem combCfg_exy (c : Cfg) : c.combCfg.E.y = c.combCfg.E.x + 8 * c.combCfg.M.
   show 64 + 8 * c.n * 21 = 64 + 8 * c.n * 20 + 8 * c.n
   rw [Nat.mul_succ]; omega_arith
 
-theorem tcombLay (hc : BaseCfgOk c) : TCombLay c.combCfg size := by
+theorem tcombLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : TCombLay (combNegAt c i) size := by
   have hn := hc.n0
   have h7 := hc.n10
   have hb := bitsAt_le c h7 (j := 1) (by decide)
   have hb4 := bitsAt0_le c h7
   have hb0 : bitsAt c.n 1 = bitsAt c.n 0 + 64 * c.n := by rw [bitsAt_eq, bitsAt_eq]; omega_arith
-  have hz := zw_le hn
-  have hl : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP], i < 45 := by
-    decide
-  have hk : c.combCfg.kbytes = 64 * c.n := rfl
-  have hbits : c.combCfg.bits = bitsAt c.n 0 := rfl
-  have hw : c.combCfg.w = 7 := rfl
-  have hJ : c.combCfg.J = (64 * c.n + 6) / 7 := rfl
+  have hz : 8 * (combNegAt c i).zw ≤ 64 * c.n := zw_le hn
+  have hl : ∀ x ∈ [RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP], x < 45 := by
+    rcases hi with rfl | rfl <;> decide
+  have hk : (combNegAt c i).kbytes = 64 * c.n := rfl
+  have hbits : (combNegAt c i).bits = bitsAt c.n 0 := rfl
+  have hw : (combNegAt c i).w = 7 := rfl
+  have hJ : (combNegAt c i).J = (64 * c.n + 6) / 7 := rfl
   have h4 := hc.n4
-  refine ⟨combLay hc, ⟨by rw [hw]; decide, by rw [hw]; decide⟩, ?_, ?_, ?_, ?_, ?_, ?_, by show c.n ≤ 9; omega_arith,
+  refine ⟨combLayAt hc hi, ⟨by rw [hw]; decide, by rw [hw]; decide⟩, ?_, ?_, ?_, ?_, ?_, ?_, by show c.n ≤ 9; omega_arith,
     fun h => ⟨by have : c.n % 2 = 1 := h; show 5 ≤ c.n; omega_arith,
       by show 64 + 8 * c.n * 21 = 64 + 8 * c.n * 20 + 8 * c.n; rw [Nat.mul_succ]; omega_arith⟩,
     ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
@@ -101,42 +113,46 @@ theorem tcombLay (hc : BaseCfgOk c) : TCombLay c.combCfg size := by
   · rw [hbits, hk, ← hb0]; exact bitsAt_mod8 c 1
   · rw [hbits, hw, hJ]; omega_arith
   · intro w hw
-    rw [combW_eq] at hw
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+    rw [combAtW_eq] at hw
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
     rw [hbits, hk]
-    have : 8 * c.combCfg.zw ≤ 8 := by
+    have : 8 * (combNegAt c i).zw ≤ 8 := by
       show 8 * ((7 * ((64 * c.n + 6) / 7) - 64 * c.n + 7) / 8) ≤ 8; omega_arith
-    exact (sl_bits0 c (hl i hi) (L := 64 * c.n + 8 * c.combCfg.zw) (by omega_arith)).imp
+    exact (sl_bits0 c (hl x hx) (L := 64 * c.n + 8 * (combNegAt c i).zw) (by omega_arith)).imp
       (fun h => by omega_arith) id
   · intro x hx
     rw [hbits, hk]
     simp only [List.mem_cons] at hx
     rcases hx with rfl | hx
     · exact Or.inr (sl_below_bits c (i := MP) (by decide) 0 _)
-    · rw [combSlots_eq] at hx
-      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-      have : ∀ i ∈ [AP, BM, ZERO, RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ],
-        i < 45 ∧ i ≠ TMP := by decide
-      exact Or.inr (sl_below_bits c (this i hi).1 0 _ (this i hi).2)
+    · rw [combAtSlots_eq] at hx
+      obtain ⟨x, hx', rfl⟩ := List.mem_map.mp hx
+      have : ∀ x ∈ [AP, BM, ZERO, RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ],
+        x < 45 ∧ x ≠ TMP := by rcases hi with rfl | rfl <;> decide
+      exact Or.inr (sl_below_bits c (this x hx').1 0 _ (this x hx').2)
   · show (64 + 8 * c.n * 20) % 16 = 0; omega_arith
   · intro h; have : c.n % 2 = 0 := h; show (64 + 8 * c.n * 21) % 16 = 0; omega_arith
   · show 16 * c.n * 2 ^ (7 - 1) ≤ 32768; omega_arith
   · show 16 * c.n * 2 ^ (7 - 1) < 65536; omega_arith
 
-theorem combA (hc : BaseCfgOk c) : CombA c.combCfg.toComb where
+theorem tcombLay (hc : BaseCfgOk c) : TCombLay c.combCfg size := tcombLayAt hc (.inl rfl)
+
+theorem combAAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : CombA (combNegAt c i).toComb where
   sl := by
-    rw [combSlots_eq]
+    rw [combAtSlots_eq]
     intro x hx
-    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
-    exact sl_mod8 c i
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
+    exact sl_mod8 c y
   mod := MP'_A c
   call f m' h := by
     refine ⟨(hc.call_p f m' h).2, fun x hx => ?_⟩
-    rw [combSlots_eq] at hx
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    have : ∀ i ∈ [AP, BM, ZERO, RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ],
-      i < 45 ∧ i ≠ TMP := by decide
-    exact sl_own c hc.n10 (this i hi).1 (this i hi).2
+    rw [combAtSlots_eq] at hx
+    obtain ⟨x, hx', rfl⟩ := List.mem_map.mp hx
+    have : ∀ x ∈ [AP, BM, ZERO, RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ],
+      x < 45 ∧ x ≠ TMP := by rcases hi with rfl | rfl <;> decide
+    exact sl_own c hc.n10 (this x hx').1 (this x hx').2
+
+theorem combA (hc : BaseCfgOk c) : CombA c.combCfg.toComb := combAAt hc (.inl rfl)
 
 theorem mont_lt (hc : BaseCfgOk c) (x : Nat) : c.mont x < c.C.p :=
   Nat.mod_lt _ (by have := hc.p_ge; omega_arith)
@@ -202,9 +218,9 @@ theorem fixedOk_tcombW : FixedOk c (tcombW c.combCfg) := by
   rw [List.mem_singleton.mp hw]
   exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (i := 12) (by decide) 0 _))
 
-/-- What the signature's comb (`Cfg.combP`) writes: the comb's ranges, and
-`EM`'s slot, where it may copy `b`. -/
-def combPW (c : Cfg) : List (Nat × Nat) := tcombW c.combCfg ++ slW c [EM]
+/-- What the signature's comb (`Cfg.combP`) writes: the comb's ranges,
+`EM`'s slot, where it may copy `b`, and `EXPP`'s, where it may keep `3b`. -/
+def combPW (c : Cfg) : List (Nat × Nat) := tcombW c.combCfg ++ slW c [EM, EXPP]
 
 theorem fixedOk_combPW : FixedOk c (combPW c) := fixedOk_tcombW.append (fixedOk_slW (by decide))
 
@@ -216,7 +232,7 @@ theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m 
   rw [combPW, tcombW_eq] at hu
   refine hu.word (fun w hw => ?_) (by omega_arith)
   rcases apart_append (apart_append (apart_slW (c := c) (i := FLAG) (by decide))
-    (apart_zw (c := c) (i := FLAG) (by decide))) (apart_slW (c := c) (i := FLAG) (l := [EM]) (by decide))
+    (apart_zw (c := c) (i := FLAG) (by decide))) (apart_slW (c := c) (i := FLAG) (l := [EM, EXPP]) (by decide))
     w hw with h | h
   · exact Or.inl (by omega_arith)
   · exact Or.inr h
@@ -224,12 +240,12 @@ theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m 
 /-- A slot apart from what the signature's comb writes. -/
 theorem sv_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m')
     (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45)
-    (hl : i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM]) :
+    (hl : i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM, EXPP]) :
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
   rw [combPW, tcombW_eq] at hu
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hl
   exact sv_unch hu h7 hn hi (apart_append (apart_append (apart_slW (by simp [hl]))
-    (apart_zw hi)) (apart_slW (l := [EM]) (by simp [hl])))
+    (apart_zw hi)) (apart_slW (l := [EM, EXPP]) (by simp [hl])))
 
 theorem combClob_regs : ∀ n < 10, Reg.x0 ∉ combClob n ∧ Reg.x20 ∉ combClob n := by
   unfold combClob maskRegs clob acc; decide

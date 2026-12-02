@@ -31,10 +31,10 @@ meta import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
 import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7
 import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7Shape
-import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombGeneral
+import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
 meta import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombGeneral
+meta import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 
@@ -83,15 +83,8 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg where
   padd := fun h => absurd rfl h
 
 theorem correct (hC : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
-    CombCorrect combCfg comb := by
-  have hc := cfg_ok hI
-  intro base k T s hs hm hf
-  exact WP.mono (generalComb_ok (tcombLay hc) (combA hc) hC b3 (mont_lt hc _)
-    (by
-      show toM combCfg.C.p (2 ^ (64 * combCfg.n)) (combCfg.mont (3 * combCfg.C.b)) = _
-      rw [toM_cmont hc]; rfl) hc.onG
-    (tcombVals hc hC (Proof.BrainpoolP224r1.combOk7 hC)) hc.p_lt hs hm hf (show combCfg.n ≤ 8 by decide) (combCfg_exy _))
-    fun s' ⟨K,U,M,L,R⟩ => ⟨K,U.mono fun w hw => List.mem_append_left _ hw,M,L,R⟩
+    CombCorrect combCfg comb :=
+  generalCombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP224r1.combOk7 hC)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb
 

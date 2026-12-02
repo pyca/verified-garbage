@@ -28,12 +28,12 @@ namespace VG.Impl.Ecdsa.Verify.AArch64.JointTable
 open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64
 open VG.Impl.Ecdh.AArch64 (PX PY)
-open VG.Impl.Ecdsa.Verify.AArch64 (U V UX UY UZ)
+open VG.Impl.Ecdsa.Verify.AArch64 (U V)
 
 variable (c : Ecdsa.AArch64.Cfg)
 
 abbrev resultPt : Pt := c.pt RX RY RZ
-abbrev entry : Pt := c.pt UX UY UZ
+abbrev entry : Pt := c.pt TX TY TZ
 /-- The table of `u`'s bits, a byte each. -/
 abbrev bitsU : Nat := 2944
 /-- The table of `v`'s bits. -/
