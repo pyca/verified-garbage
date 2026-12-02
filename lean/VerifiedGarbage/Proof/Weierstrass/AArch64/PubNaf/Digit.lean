@@ -114,7 +114,7 @@ theorem entry_ok {K : WinCfg} {size : Nat} (hL : NafLay K size) {s : State} {bas
   refine WP.mono (cacheAddr_ok (c := 16 * K.M.n) hs.x0 h2 ha1 (by omega_using [hn0, h6, tx, tz, ty', tz', ez, rz, clo, ctop, hle, aRyEx, aRyEy, aRyEz, aRzEx, aRzEy, aRzEz, hm8, hm8', hmul])) fun s₁ ⟨h16, h2', k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (ldOff_ok (p := 16 * K.M.n * (a - 1)) (o := cacheAt K 1) (dst := K.R.y) (n := 2 * K.M.n)
+  refine WP.mono (ldOff_ok (by decide) (p := 16 * K.M.n * (a - 1)) (o := cacheAt K 1) (dst := K.R.y) (n := 2 * K.M.n)
     hs₁ h16 (by omega_using [ha1, ha8, hn, hn0, h6, tx, tz, ty', tz', ez, rz, e8, r8, t8, c8, clo, ctop, hle, exy, exz, rxy, rxz, aRyEx, aRyEy, aRyEz, aRzEx, aRzEy, aRzEz, hm8, hm8', hmul]) r8 c8 (by omega_using [ha1, ha8, hn, hn0, h6, tx, tz, ty', tz', ez, rz, c8, clo, ctop, hle, aRyEx, aRyEy, aRyEz, aRzEx, aRzEy, aRzEz, hm8, hm8', hmul]) (Or.inl (by omega_using [ha1, ha8, hn, hn0, h6, tx, tz, ty', tz', ez, rz, e8, r8, t8, c8, clo, ctop, hle, exy, exz, rxy, rxz, aRyEx, aRyEy, aRyEz, aRzEx, aRzEy, aRzEz, hm8, hm8', hmul])) (2 * K.M.n) (Nat.le_refl _))
     fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
@@ -123,7 +123,7 @@ theorem entry_ok {K : WinCfg} {size : Nat} (hL : NafLay K size) {s : State} {bas
   refine WP.mono (entryAddr2_ok K (a := a) hs₂.x0 ((k₂.gpr _ (by decide)).trans h2') hst)
     fun s₃ ⟨h16', k₃⟩ => ?_
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
-  refine WP.mono (ldOff_ok (p := stride K * (a - 1)) (o := K.tbl) (dst := K.E.x) (n := 3 * K.M.n) hs₃ h16'
+  refine WP.mono (ldOff_ok (by decide) (p := stride K * (a - 1)) (o := K.tbl) (dst := K.E.x) (n := 3 * K.M.n) hs₃ h16'
     (by omega_using [ha1, ha8, hn, hn0, h6, tx, tz, ty', tz', ez, rz, e8, r8, t8, c8, clo, ctop, hle, exy, exz, rxy, rxz, aRyEx, aRyEy, aRyEz, aRzEx, aRzEy, aRzEz, hm8, hm8', hmul]) e8 t8 (by rw [hstr]; omega_using [hle, hmul]) (by rw [hstr]; omega_using [hn0, tx, tz, exz, hm8']) (3 * K.M.n) (Nat.le_refl _))
     fun t ⟨e, kt, O⟩ => ⟨fun c hc => ?_, fun c hc => ?_, ?_, ?_⟩
   · have := coord_words (n := K.M.n) hc (dst := K.E.x) (src := stride K * (a - 1) + K.tbl) e

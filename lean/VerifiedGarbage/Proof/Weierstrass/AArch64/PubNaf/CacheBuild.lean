@@ -108,7 +108,7 @@ theorem cacheLoad_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : N
   have hs₂ := (hs.of_keeps k₁ (by decide)).of_keeps k₂ (by decide)
   have m₂ : s₂.mem = u.mem := k₂.mem.trans k₁.mem
   rw [ez] at lz hap
-  refine WP.mono (ldOff_ok hs₂ x16₂ (dst := K.S.t2) (n := K.M.n) (hW.lay.le _ (winOther_mem t2s))
+  refine WP.mono (ldOff_ok (by decide) hs₂ x16₂ (dst := K.S.t2) (n := K.M.n) (hW.lay.le _ (winOther_mem t2s))
     (hL.al.sl _ (winOther_mem t2s)) (o := K.tbl + 16 * K.M.n) (by omega_arith) (by omega_arith)
     (by omega_arith) K.M.n (Nat.le_refl _)) fun t ⟨e, k₃, O⟩ => ?_
   have ev : wordsVal t.mem base K.S.t2 K.M.n = wordsVal u.mem base (K.tblPt a).z K.M.n := by
@@ -209,14 +209,14 @@ theorem cacheStep_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : N
   have cal := hC.al
   unfold cacheStore
   rw [WP.block_append_iff]
-  refine WP.mono (stOff_ok sc₂ x20₂ (o := cacheAt K 1) (src := K.S.t0) (n := K.M.n) cal
+  refine WP.mono (stOff_ok (by decide) sc₂ x20₂ (o := cacheAt K 1) (src := K.S.t0) (n := K.M.n) cal
     (by omega_arith) le0 al0 (by omega_arith) K.M.n (Nat.le_refl _)) fun u₃ ⟨f₃, k₃, O₃⟩ => ?_
   rw [pa] at O₃
   have w₃ : wordsVal u₃.mem base (cacheAt K a) K.M.n = wordsVal u₂.mem base K.S.t0 K.M.n :=
     wordsVal_of_words₂ _ _ _ fun i hi => by rw [← pa]; exact f₃ i hi
   have sc₃ := sc₂.of_keepRegs k₃ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (stOff_ok sc₃ ((k₃.gpr _ (by decide)).trans x20₂) (o := cacheAt K 1 + 8 * K.M.n)
+  refine WP.mono (stOff_ok (by decide) sc₃ ((k₃.gpr _ (by decide)).trans x20₂) (o := cacheAt K 1 + 8 * K.M.n)
     (src := K.S.t1) (n := K.M.n) (by omega_arith)
     (by omega_arith) le1 al1 (by omega_arith) K.M.n (Nat.le_refl _)) fun u₄ ⟨f₄, k₄, O₄⟩ => ?_
   rw [pb] at O₄

@@ -26,14 +26,14 @@ open VG.Impl.Weierstrass.AArch64.PubNaf
 open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps read_x)
 
-/-- `k` words from `x16 + o` (`x16 = base + p`) to `dst`, apart. -/
-theorem ldOff_ok {s : State} {base : Addr} {size p o dst n : Nat}
-    (hs : Scr s base size) (hp : s.gpr .x16 = off base p)
+/-- `k` words from `q + o` (`q = base + p`) to `dst`, apart. -/
+theorem ldOff_ok {q : Reg} (h4 : q ∉ [Reg.x4]) {s : State} {base : Addr} {size p o dst n : Nat}
+    (hs : Scr s base size) (hp : s.gpr q = off base p)
     (hd : dst + 8 * n ≤ size) (hd8 : dst % 8 = 0) (ho8 : o % 8 = 0)
     (hsrc : p + o + 8 * n ≤ size)
     (hap : dst + 8 * n ≤ p + o ∨ p + o + 8 * n ≤ dst) :
     ∀ k ≤ n, WP isa (.block ((List.range k).flatMap fun i =>
-      [.ldr .x .x4 .x16 (o + 8 * i), st .x4 (dst + 8 * i)])) s fun t =>
+      [.ldr .x .x4 q (o + 8 * i), st .x4 (dst + 8 * i)])) s fun t =>
       (∀ i < k, word t.mem base (dst + 8 * i) = word s.mem base (p + o + 8 * i)) ∧
       KeepRegs [.x4] s t ∧ Outside base dst (8 * k) s.mem t.mem
   | 0, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _),
@@ -41,7 +41,7 @@ theorem ldOff_ok {s : State} {base : Addr} {size p o dst n : Nat}
   | k + 1, hk => by
     have hn := hs.nowrap
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
-    refine WP.mono (ldOff_ok hs hp hd hd8 ho8 hsrc hap k (by omega_using [hk])) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
+    refine WP.mono (ldOff_ok h4 hs hp hd hd8 ho8 hsrc hap k (by omega_using [hk])) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
     have hs₁ := hs.of_keepRegs k₁ (by decide)
     rw [← List.singleton_append, WP.block_append_iff]
     have ha : off base p + BitVec.ofNat 64 (o + 8 * k) = off base (p + o + 8 * k) := by
@@ -49,7 +49,7 @@ theorem ldOff_ok {s : State} {base : Addr} {size p o dst n : Nat}
     have hr : InRegions (s₁.rd ++ s₁.wr) (off base p + BitVec.ofNat 64 (o + 8 * k)) 8 := by
       rw [ha]
       exact ⟨_, List.mem_append_right _ hs₁.wr, hs₁.contains (by omega_using [hsrc, hk]) (by decide)⟩
-    refine WP.mono (direct_load (by rw [k₁.gpr _ (by decide), hp])
+    refine WP.mono (direct_load (by rw [k₁.gpr _ h4, hp])
       (o := o + 8 * k) (by have := hs.enc; omega_using [ho8, hsrc, hk, this]) hr) fun s₂ ⟨e₂, k₂, _⟩ => ?_
     have hs₂ := hs₁.of_keeps k₂ (by decide)
     refine WP.mono (st_ok hs₂ (d := dst + 8 * k) (by omega_using [hd, hk]) (by omega_using [hd8]) .x4) fun t et => ?_
@@ -71,28 +71,28 @@ theorem ldOff_ok {s : State} {base : Addr} {size p o dst n : Nat}
       rw [← k₂.mem]
       exact O₂.mono (by omega_using []) (by omega_using [])
 
-/-- One store through `x20 + o`. -/
-theorem stOffWord_ok {s : State} {base : Addr} {size p o : Nat}
-    (hs : Scr s base size) (hp : s.gpr .x20 = off base p) (ho8 : o % 8 = 0)
+/-- One store through `q + o`. -/
+theorem stOffWord_ok {q : Reg} {s : State} {base : Addr} {size p o : Nat}
+    (hs : Scr s base size) (hp : s.gpr q = off base p) (ho8 : o % 8 = 0)
     (hd : p + o + 8 ≤ size) :
-    WP isa (.block [.str .x .x4 .x20 o]) s fun t =>
+    WP isa (.block [.str .x .x4 q o]) s fun t =>
       t = {s with mem := s.mem.writeW (off base (p + o)) (s.gpr .x4)} := by
-  have ha : s.gpr .x20 + BitVec.ofNat 64 o = off base (p + o) := by
+  have ha : s.gpr q + BitVec.ofNat 64 o = off base (p + o) := by
     rw [hp]; simp [off, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-  have hr : InRegions s.wr (s.gpr .x20 + BitVec.ofNat 64 o) 8 := by
+  have hr : InRegions s.wr (s.gpr q + BitVec.ofNat 64 o) 8 := by
     rw [ha]; exact ⟨_, hs.wr, hs.contains hd (by decide)⟩
   have he : o % 8 = 0 ∧ o < 32768 := by have := hs.enc; omega_using [ho8, hd, this]
   apply WP.of_runBlock
   simp only [runBlock_cons, exec_str_x he hr, ha, runStep_some, runBlock_nil,
     Option.some.injEq, exists_eq_left']
 
-/-- `k` words from `src` to `x20 + o` (`x20 = base + p`), apart. -/
-theorem stOff_ok {s : State} {base : Addr} {size src p o n : Nat}
-    (hs : Scr s base size) (hp : s.gpr .x20 = off base p) (ho8 : o % 8 = 0)
+/-- `k` words from `src` to `q + o` (`q = base + p`), apart. -/
+theorem stOff_ok {q : Reg} (h4 : q ∉ [Reg.x4]) {s : State} {base : Addr} {size src p o n : Nat}
+    (hs : Scr s base size) (hp : s.gpr q = off base p) (ho8 : o % 8 = 0)
     (hd : p + o + 8 * n ≤ size) (hsrc : src + 8 * n ≤ size) (hs8 : src % 8 = 0)
     (hap : p + o + 8 * n ≤ src ∨ src + 8 * n ≤ p + o) :
     ∀ k ≤ n, WP isa (.block ((List.range k).flatMap fun i =>
-      [ld .x4 (src + 8 * i), .str .x .x4 .x20 (o + 8 * i)])) s fun t =>
+      [ld .x4 (src + 8 * i), .str .x .x4 q (o + 8 * i)])) s fun t =>
       (∀ i < k, word t.mem base (p + o + 8 * i) = word s.mem base (src + 8 * i)) ∧
       KeepRegs [.x4] s t ∧ Outside base (p + o) (8 * k) s.mem t.mem
   | 0, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _),
@@ -100,12 +100,12 @@ theorem stOff_ok {s : State} {base : Addr} {size src p o n : Nat}
   | k + 1, hk => by
     have hn := hs.nowrap
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
-    refine WP.mono (stOff_ok hs hp ho8 hd hsrc hs8 hap k (by omega_using [hk])) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
+    refine WP.mono (stOff_ok h4 hs hp ho8 hd hsrc hs8 hap k (by omega_using [hk])) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
     have hs₁ := hs.of_keepRegs k₁ (by decide)
     rw [← List.singleton_append, WP.block_append_iff]
     refine WP.mono (ld_ok hs₁ (d := src + 8 * k) (by omega_using [hsrc, hk]) (by omega_using [hs8]) .x4) fun s₂ ⟨e₂, k₂, _⟩ => ?_
     have hs₂ := hs₁.of_keeps k₂ (by decide)
-    have h20 : s₂.gpr .x20 = off base p := by rw [k₂.gpr _ (by decide), k₁.gpr _ (by decide), hp]
+    have h20 : s₂.gpr q = off base p := by rw [k₂.gpr _ h4, k₁.gpr _ h4, hp]
     refine WP.mono (stOffWord_ok hs₂ h20 (o := o + 8 * k) (by omega_using [ho8]) (by omega_using [hd, hk])) fun t et => ?_
     have mt : t.mem = s₂.mem.writeW (off base (p + o + 8 * k)) (s₂.gpr .x4) := by
       rw [et, Nat.add_assoc]

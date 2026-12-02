@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.CopyKeep
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
+import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Copy
+import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombSelectV
 import VerifiedGarbage.Proof.Mont.AArch64.P521
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
@@ -338,21 +340,163 @@ theorem slotMul1_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Wi
       ∀ x ∈ winSlots K, x ≠ o → wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n :=
   slotMul_ok hL hA hp hs hM ho ha hb hla hlb
 
+/-- A call with the link kept (`callKept`): what `body` does, for a `body` that changes neither
+`v` nor `x30`. `K` is what the caller sees kept. -/
+theorem callKept_ok {v : VReg} {name : String} {body : Prog isa} (hv : ∀ i ∈ instrs body, vclobbers i v = false)
+    {RC : List Reg} (h16 : Reg.x16 ∈ RC) (h17 : Reg.x17 ∈ RC) (h30 : Reg.x30 ∉ RC) {s : State}
+    {Q : State → State → Prop}
+    (hb : ∀ a : State, (∀ r, r ∉ linkRegs → a.gpr r = s.gpr r) → a.mem = s.mem → a.rd = s.rd → a.wr = s.wr →
+      a.sp = s.sp → WP isa body a fun t => KeepRegs RC a t ∧ Q a t)
+    {R : State → Prop}
+    (hR : ∀ a t z, a.mem = s.mem → KeepRegs RC s z → Q a t → z.mem = t.mem → (∀ r, r ≠ .x30 → z.gpr r = t.gpr r) →
+      (∀ r, r ∉ linkRegs → a.gpr r = s.gpr r) → R z) :
+    WP isa (WinCfg.callKept v name body) s R := by
+  unfold WinCfg.callKept
+  refine WP.seq (WP.mono (insOf_ok [(.x30, v, 0)] s (by simp) (by simp)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ => ?_)
+  have ac : ∀ r, r ∉ linkRegs → a.callEntry.gpr r = s.gpr r := fun r hr => by
+    rw [State.callEntry_gpr a hr, ag]
+  obtain ⟨tr, t, et, kt, q⟩ := hb a.callEntry ac am ard awr asp
+  have keep18 := Exec.vec hv et
+  have ret : isa.ret a.callEntry t = some t := by
+    simp only [isa, VG.AArch64.ret, kt.gpr _ h30, ite_true]
+  refine WP.seq (show WP isa (.call name body) a _ from ⟨_, t, Exec.call (call_callEntry a) et ret, ?_⟩)
+  refine WP.mono (umovOf_ok [(.x30, v, 0)] t (by simp) (by simp)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+  refine hR a.callEntry t z am ⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr),
+    zsp.trans (kt.sp.trans asp)⟩ q zm (fun r hr => zg r (by simpa using hr)) ac
+  by_cases heq : r = .x30
+  · subst r
+    rw [zl (.x30, v, 0) (by simp)]
+    change laneOf t v 0 = _
+    rw [laneOf, keep18]
+    exact alane (.x30, v, 0) (by simp)
+  · rw [zg r (by simpa using heq), kt.gpr r hr, ac r fun h => ?_]
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with h | h | h
+    · exact hr (h ▸ h16)
+    · exact hr (h ▸ h17)
+    · exact heq h
+
+theorem x30_not_clob (n : Nat) : Reg.x30 ∉ clob n := fun h => absurd (mem_clobAll h) (by decide)
+
+/-- `x1` at the slot. -/
+theorem tblPtr_ok {s : State} {base : Addr} (h0 : s.gpr .x0 = base) {x : Nat} (hx : x < 65536) :
+    WP isa (.block (WinCfg.tblPtr x)) s fun t => t.gpr .x1 = off base x ∧ Keeps [.x1] s t := by
+  apply WP.of_runBlock
+  simp only [WinCfg.tblPtr, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, RegUpd.gpr_write,
+    BitVec.setWidth_eq, Size.bits, show 16 * 0 < 64 from by decide,
+    ite_true, ite_false, reduceCtorEq, h0, Option.some.injEq, exists_eq_left']
+  have hw : BitVec.setWidth 64 (BitVec.ofNat 16 x) = BitVec.ofNat 64 x := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    omega_using [hx]
+  refine ⟨by simp only [Nat.mul_zero, BitVec.shiftLeft_zero, hw, off], ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  simp only [RegUpd.gpr_write, hr, ite_false]
+
+/-- What a copy between a slot `o` and another leaves, in the words of `slotCopy_ok`. -/
+abbrev SlotPost (K : WinCfg) (C : Curve) (base : Addr) (size o a : Nat) (s s' : State) : Prop :=
+  Scr s' base size ∧ KeepRegs (clob K.M.n) s s' ∧
+    Unch base (winW K) s.mem s'.mem ∧ ModOkA K.M size C.p s'.mem base ∧
+    wordsVal s'.mem base o K.M.n = wordsVal s.mem base a K.M.n ∧
+    ∀ x ∈ winSlots K, x ≠ o → wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n
+
+theorem slotPost_of {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
+    {s s' : State} (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base) {o a : Nat}
+    (ho : o ∈ winWs K) (hk : KeepRegs (clob K.M.n) s s') (hO : Outside base o (8 * K.M.n) s.mem s'.mem)
+    (hv : wordsVal s'.mem base o K.M.n = wordsVal s.mem base a K.M.n) : SlotPost K C base size o a s s' := by
+  have hn := hs.nowrap
+  obtain hoS := winWs_slots K o ho
+  obtain U : Unch base (winW K) s.mem s'.mem := hO.unch.mono fun w hw => by
+    rw [List.mem_singleton.mp hw]
+    simp only [winW, List.mem_append, List.mem_map]
+    exact Or.inl ⟨o, ho, rfl⟩
+  refine ⟨hs.of_keepRegs hk (x0_not_clob' _), hk, U, hM.unch U (winW_mo hL hM) hn, hv, fun x hx hxo => ?_⟩
+  exact hO.unch.wordsVal (fun w hw => by rw [List.mem_singleton.mp hw]; exact hL.lay.apart x o hx hoS hxo)
+    (by have := hL.lay.le x hx; omega_arith)
+
+/-- A slot of the table into `D.y`, inline or called. -/
+theorem loadTbl_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
+    (hA : WinA K) (F : Option WinCfg.TblFns) {s : State} (hs : Scr s base size)
+    (hM : ModOkA K.M size C.p s.mem base) {a : Nat} (hD : K.D.y ∈ winWs K) (ha : a ∈ winSlots K) (hoa : K.D.y ≠ a) :
+    WP isa (WinCfg.loadTbl K F a) s (SlotPost K C base size K.D.y a s) := by
+  cases F with
+  | none => exact slotCopy_ok hL hA hs hM hD ha hoa
+  | some F =>
+    have hDS := winWs_slots K _ hD
+    have sep := hL.lay.apart _ _ hDS ha hoa
+    have la := hL.lay.le a ha
+    have henc := hs.enc
+    refine WP.seq (WP.mono (tblPtr_ok hs.x0 (x := a) (by omega_using [la, henc])) fun q ⟨q1, kq⟩ => ?_)
+    have hq : Scr q base size := hs.of_keeps kq (by decide)
+    have kq' : KeepRegs (clob K.M.n) s q := (Keeps.regs kq).mono fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; simp [clob]
+    refine callKept_ok (RC := clob K.M.n)
+      (Q := fun u t => wordsVal t.mem base K.D.y K.M.n = wordsVal u.mem base a K.M.n ∧
+        Outside base K.D.y (8 * K.M.n) u.mem t.mem)
+      (fun i hi => by
+        simp only [WinCfg.loadBody, instrs, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
+        obtain ⟨j, _, rfl | rfl⟩ := hi <;> rfl)
+      (by simp [clob]) (by simp [clob]) (x30_not_clob _)
+      (fun u ag am ard awr asp => ?_) fun u t z am kz ⟨v, O⟩ zm zg ag => ?_
+    · have hu : Scr u base size := ⟨(ag _ (by decide)).trans hq.x0, awr ▸ hq.wr, hq.nowrap, hq.enc⟩
+      have e := PubNaf.ldOff_ok (q := .x1) (by decide) hu ((ag _ (by decide)).trans q1) (dst := K.D.y) (n := K.M.n) (o := 0)
+        (hL.lay.le _ hDS) (hA.sl _ hDS) rfl (by omega_using [la]) (by omega_using [sep]) K.M.n (Nat.le_refl _)
+      simp only [Nat.zero_add] at e
+      refine WP.mono e fun t ⟨w, kt, O⟩ => ⟨kt.mono fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; simp [clob], wordsVal_of_words₂ _ _ _ fun i hi => w i hi, O⟩
+    · refine slotPost_of hL hs hM hD (kq'.trans kz) ?_ ?_
+      · rw [zm, ← kq.mem, ← am]; exact O
+      · rw [zm, v, am, kq.mem]
+
+/-- `D.y` into a slot of the table, inline or called. -/
+theorem storeTbl_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
+    (hA : WinA K) (F : Option WinCfg.TblFns) {s : State} (hs : Scr s base size)
+    (hM : ModOkA K.M size C.p s.mem base) {x : Nat} (hx : x ∈ winWs K) (hD : K.D.y ∈ winSlots K) (hxy : x ≠ K.D.y) :
+    WP isa (WinCfg.storeTbl K F x) s (SlotPost K C base size x K.D.y s) := by
+  cases F with
+  | none => exact slotCopy_ok hL hA hs hM hx hD hxy
+  | some F =>
+    have hxS := winWs_slots K _ hx
+    have sep := hL.lay.apart _ _ hxS hD hxy
+    have la := hL.lay.le x hxS
+    have henc := hs.enc
+    refine WP.seq (WP.mono (tblPtr_ok hs.x0 (x := x) (by omega_using [la, henc])) fun q ⟨q1, kq⟩ => ?_)
+    have hq : Scr q base size := hs.of_keeps kq (by decide)
+    have kq' : KeepRegs (clob K.M.n) s q := (Keeps.regs kq).mono fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; simp [clob]
+    refine callKept_ok (RC := clob K.M.n)
+      (Q := fun u t => wordsVal t.mem base x K.M.n = wordsVal u.mem base K.D.y K.M.n ∧
+        Outside base x (8 * K.M.n) u.mem t.mem)
+      (fun i hi => by
+        simp only [WinCfg.storeBody, instrs, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
+        obtain ⟨j, _, rfl | rfl⟩ := hi <;> rfl)
+      (by simp [clob]) (by simp [clob]) (x30_not_clob _)
+      (fun u ag am ard awr asp => ?_) fun u t z am kz ⟨v, O⟩ zm zg ag => ?_
+    · have hu : Scr u base size := ⟨(ag _ (by decide)).trans hq.x0, awr ▸ hq.wr, hq.nowrap, hq.enc⟩
+      have e := PubNaf.stOff_ok (q := .x1) (by decide) hu ((ag _ (by decide)).trans q1) (o := 0) (src := K.D.y) (n := K.M.n)
+        rfl (by omega_using [la]) (hL.lay.le _ hD) (hA.sl _ hD) (by omega_using [sep]) K.M.n (Nat.le_refl _)
+      simp only [Nat.zero_add, Nat.add_zero] at e
+      refine WP.mono e fun t ⟨w, kt, O⟩ => ⟨kt.mono fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; simp [clob], wordsVal_of_words₂ _ _ _ fun i hi => w i hi, O⟩
+    · refine slotPost_of hL hs hM hx (kq'.trans kz) ?_ ?_
+      · rw [zm, ← kq.mem, ← am]; exact O
+      · rw [zm, v, am, kq.mem]
+
 /-- `o = a [b]` through `D.y` (`mulTb`): the slots but `o` and `D.y` keep
 their numbers. -/
 theorem mulTb_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base) {o a b : Nat} (ho : o ∈ winOther K) (ha : a ∈ winOther K)
     (hb : b ∈ winSlots K) (hay : a ≠ K.D.y) (hby : b ≠ K.D.y) (hla : wordsVal s.mem base a K.M.n < C.p)
-    (hlb : wordsVal s.mem base b K.M.n < C.p) :
-    WP isa (WinCfg.mulTb K o a b) s fun s' => Scr s' base size ∧
+    (hlb : wordsVal s.mem base b K.M.n < C.p) {F : Option WinCfg.TblFns} :
+    WP isa (WinCfg.mulTb K F o a b) s fun s' => Scr s' base size ∧
       KeepRegs (clob K.M.n) s s' ∧ Unch base (winW K) s.mem s'.mem ∧
       ModOkA K.M size C.p s'.mem base ∧ wordsVal s'.mem base o K.M.n < C.p ∧
       tmv C K.M.n base s' o = tmv C K.M.n base s a * tmv C K.M.n base s b ∧
       ∀ x ∈ winSlots K, x ≠ o → x ≠ K.D.y → wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n := by
   obtain Dy : K.D.y ∈ winWs K := winOther_ws K _ (by win_mem)
   obtain haS := winOther_mem ha
-  refine WP.seq (WP.mono (slotCopy_ok hL hA hs hM Dy hb hby.symm) fun s₁ ⟨s₁s, k₁, U₁, M₁, v₁, e₁⟩ => ?_)
+  refine WP.seq (WP.mono (loadTbl_ok hL hA F hs hM Dy hb hby.symm) fun s₁ ⟨s₁s, k₁, U₁, M₁, v₁, e₁⟩ => ?_)
   refine WP.mono (slotMul1_ok hL hA hp s₁s M₁ ho (List.mem_append_right _ ha)
     (List.mem_append_right _ (by win_mem)) (by rw [e₁ a haS hay]; exact hla)
     (by rw [v₁]; exact hlb)) fun s₂ ⟨s₂s, k₂, U₂, M₂, l₂, v₂, e₂⟩ => ?_
@@ -366,8 +510,8 @@ theorem mulTx_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLa
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base) {x d : Nat} (hx : x ∈ winWs K) (hdo : d ∈ winOther K)
     (hxy : x ≠ K.D.y) (hdy : d ≠ K.D.y) (hlx : wordsVal s.mem base x K.M.n < C.p)
-    (hld : wordsVal s.mem base d K.M.n < C.p) :
-    WP isa (WinCfg.mulTx K x d) s fun s' => Scr s' base size ∧
+    (hld : wordsVal s.mem base d K.M.n < C.p) {F : Option WinCfg.TblFns} :
+    WP isa (WinCfg.mulTx K F x d) s fun s' => Scr s' base size ∧
       KeepRegs (clob K.M.n) s s' ∧ Unch base (winW K) s.mem s'.mem ∧
       ModOkA K.M size C.p s'.mem base ∧ wordsVal s'.mem base x K.M.n < C.p ∧
       tmv C K.M.n base s' x = tmv C K.M.n base s x * tmv C K.M.n base s d ∧
@@ -376,11 +520,11 @@ theorem mulTx_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLa
   obtain DyS := winWs_slots K _ Dy
   obtain xS := winWs_slots K _ hx
   obtain hd := winOther_mem hdo
-  refine WP.seq (WP.mono (slotCopy_ok hL hA hs hM Dy xS hxy.symm) fun s₁ ⟨s₁s, k₁, U₁, M₁, v₁, e₁⟩ => ?_)
+  refine WP.seq (WP.mono (loadTbl_ok hL hA F hs hM Dy xS hxy.symm) fun s₁ ⟨s₁s, k₁, U₁, M₁, v₁, e₁⟩ => ?_)
   refine WP.seq (WP.mono (slotMul1_ok hL hA hp s₁s M₁ (by win_mem) (List.mem_append_right _ (by win_mem))
     (List.mem_append_right _ hdo) (by rw [v₁]; exact hlx)
     (by rw [e₁ d hd hdy]; exact hld)) fun s₂ ⟨s₂s, k₂, U₂, M₂, l₂, v₂, e₂⟩ => ?_)
-  refine WP.mono (slotCopy_ok hL hA s₂s M₂ hx DyS hxy) fun s₃ ⟨s₃s, k₃, U₃, M₃, v₃, e₃⟩ => ?_
+  refine WP.mono (storeTbl_ok hL hA F s₂s M₂ hx DyS hxy) fun s₃ ⟨s₃s, k₃, U₃, M₃, v₃, e₃⟩ => ?_
   refine ⟨s₃s, k₁.trans (k₂.trans k₃), (U₁.trans (U₂.trans U₃)).mono fun w hw => ?_, M₃,
     by rw [v₃]; exact l₂, ?_, fun y hy hyx hyy => ?_⟩
   · simp only [List.mem_append] at hw; rcases hw with hw | hw | hw <;> exact hw
@@ -437,8 +581,8 @@ theorem prod0_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLa
 /-- `c_2 … c_8`, from the table's `Z`. -/
 theorem prod_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {P : Point C} {s₀ s₁ : State} (hT : TblOk K C base P 8 s₀)
-    (I₀ : PreInv K C base size s₀ 0 s₁) :
-    WP isa (WinCfg.seqRange (WinCfg.prodStep K) 7) s₁ (PreInv K C base size s₀ 7) := by
+    (I₀ : PreInv K C base size s₀ 0 s₁) {F : Option WinCfg.TblFns} :
+    WP isa (WinCfg.seqRange (WinCfg.prodStep K F) 7) s₁ (PreInv K C base size s₀ 7) := by
   refine seqRange_ok (N := 7) (fun i hi t I => ?_) 7 (Nat.le_refl _) s₁ I₀
   obtain hsa := tz_same hL (m := i + 2) (by omega_arith) (by omega_arith)
   obtain ltb : wordsVal t.mem base (K.tblPt (i + 2)).z K.M.n < C.p := by
@@ -563,8 +707,8 @@ structure BackInv (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (u₀ : St
 theorem back_step {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {u₀ : State} {X Y Z : Nat → Fe C}
     (B : BackStart K C base u₀ X Y Z) {i : Nat} (hi : i < 7) {t : State}
-    (I : BackInv K C base size u₀ X Y Z i t) :
-    WP isa (WinCfg.backStep K (8 - i)) t (BackInv K C base size u₀ X Y Z (i + 1)) := by
+    (I : BackInv K C base size u₀ X Y Z i t) {F : Option WinCfg.TblFns} :
+    WP isa (WinCfg.backStep K F (8 - i)) t (BackInv K C base size u₀ X Y Z (i + 1)) := by
   generalize hm : 8 - i = m
   have hm2 : 2 ≤ m := by omega_arith
   have hm8 : m ≤ 8 := by omega_arith
@@ -674,8 +818,8 @@ theorem back_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {u₀ : State} {X Y Z : Nat → Fe C}
     (B : BackStart K C base u₀ X Y Z) (hs : Scr u₀ base size) (hM : ModOkA K.M size C.p u₀.mem base)
     (hel : wordsVal u₀.mem base K.E.x K.M.n < C.p)
-    (hev : tmv C K.M.n base u₀ K.E.x = cprod Z 8 ^ (C.p - 2)) :
-    WP isa (WinCfg.seqRange (fun i => WinCfg.backStep K (8 - i)) 7) u₀
+    (hev : tmv C K.M.n base u₀ K.E.x = cprod Z 8 ^ (C.p - 2)) {F : Option WinCfg.TblFns} :
+    WP isa (WinCfg.seqRange (fun i => WinCfg.backStep K F (8 - i)) 7) u₀
       (BackInv K C base size u₀ X Y Z 7) :=
   seqRange_ok (N := 7) (fun i hi t I => back_step hL hA hp hC B hi I) 7 (Nat.le_refl _) u₀
     ⟨hs, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, hM, hel, hev, fun j hj hj' => absurd hj' (by omega_arith),
@@ -684,8 +828,8 @@ theorem back_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay
 /-- Entry `1`, by `E.x = Z_1^(p-2)`: every entry's `X` and `Y` by its `Z^(p-2)`. -/
 theorem backOne_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {u₀ : State} {X Y Z : Nat → Fe C}
-    (B : BackStart K C base u₀ X Y Z) {t : State} (I : BackInv K C base size u₀ X Y Z 7 t) :
-    WP isa (WinCfg.backOne K) t fun t => Scr t base size ∧
+    (B : BackStart K C base u₀ X Y Z) {t : State} (I : BackInv K C base size u₀ X Y Z 7 t) {F : Option WinCfg.TblFns} :
+    WP isa (WinCfg.backOne K F) t fun t => Scr t base size ∧
       KeepRegs (clob K.M.n) u₀ t ∧ Unch base (winW K) u₀.mem t.mem ∧ ModOkA K.M size C.p t.mem base ∧
       ∀ j, 1 ≤ j → j ≤ 8 →
         wordsVal t.mem base (K.tblPt j).x K.M.n < C.p ∧ wordsVal t.mem base (K.tblPt j).y K.M.n < C.p ∧
@@ -820,8 +964,8 @@ theorem normTbl_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Win
     (hne : ∀ m, 1 ≤ m → m ≤ 8 → mul m P ≠ .infinity) {inv : Prog isa} {RC : List Reg}
     {IW : List (Nat × Nat)} (hI : InvSpecW K C base size inv RC IW) (hRC : ∀ r ∈ clob K.M.n, r ∈ RC)
     (hx1 : Reg.x1 ∈ RC) (hx0 : Reg.x0 ∉ RC) {s : State} (hs : Scr s base size)
-    (hM : ModOkA K.M size C.p s.mem base) (hT : TblOk K C base P 8 s) :
-    WP isa (WinCfg.normTbl K inv) s fun s' => Scr s' base size ∧ KeepRegs RC s s' ∧
+    (hM : ModOkA K.M size C.p s.mem base) (hT : TblOk K C base P 8 s) {F : Option WinCfg.TblFns} :
+    WP isa (WinCfg.normTbl K inv F) s fun s' => Scr s' base size ∧ KeepRegs RC s s' ∧
       Unch base (winW K ++ IW) s.mem s'.mem ∧ ModOkA K.M size C.p s'.mem base ∧
       TblOkR K C base (RepA C) P 8 s' := by
   have hn := hs.nowrap
@@ -995,44 +1139,6 @@ def DblsOk (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (dd : Option (Pro
   ∀ d, dd = some d → DblSpec K C base size d K.R K.R (dblVR K)
 
 /-! ## Calls -/
-
-/-- A call with the link kept (`callKept`): what `body` does, for a `body` that changes neither
-`v` nor `x30`. `K` is what the caller sees kept. -/
-theorem callKept_ok {v : VReg} {name : String} {body : Prog isa} (hv : ∀ i ∈ instrs body, vclobbers i v = false)
-    {RC : List Reg} (h16 : Reg.x16 ∈ RC) (h17 : Reg.x17 ∈ RC) (h30 : Reg.x30 ∉ RC) {s : State}
-    {Q : State → State → Prop}
-    (hb : ∀ a : State, (∀ r, r ∉ linkRegs → a.gpr r = s.gpr r) → a.mem = s.mem → a.rd = s.rd → a.wr = s.wr →
-      a.sp = s.sp → WP isa body a fun t => KeepRegs RC a t ∧ Q a t)
-    {R : State → Prop}
-    (hR : ∀ a t z, a.mem = s.mem → KeepRegs RC s z → Q a t → z.mem = t.mem → (∀ r, r ≠ .x30 → z.gpr r = t.gpr r) →
-      (∀ r, r ∉ linkRegs → a.gpr r = s.gpr r) → R z) :
-    WP isa (WinCfg.callKept v name body) s R := by
-  unfold WinCfg.callKept
-  refine WP.seq (WP.mono (insOf_ok [(.x30, v, 0)] s (by simp) (by simp)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ => ?_)
-  have ac : ∀ r, r ∉ linkRegs → a.callEntry.gpr r = s.gpr r := fun r hr => by
-    rw [State.callEntry_gpr a hr, ag]
-  obtain ⟨tr, t, et, kt, q⟩ := hb a.callEntry ac am ard awr asp
-  have keep18 := Exec.vec hv et
-  have ret : isa.ret a.callEntry t = some t := by
-    simp only [isa, VG.AArch64.ret, kt.gpr _ h30, ite_true]
-  refine WP.seq (show WP isa (.call name body) a _ from ⟨_, t, Exec.call (call_callEntry a) et ret, ?_⟩)
-  refine WP.mono (umovOf_ok [(.x30, v, 0)] t (by simp) (by simp)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
-  refine hR a.callEntry t z am ⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr),
-    zsp.trans (kt.sp.trans asp)⟩ q zm (fun r hr => zg r (by simpa using hr)) ac
-  by_cases heq : r = .x30
-  · subst r
-    rw [zl (.x30, v, 0) (by simp)]
-    change laneOf t v 0 = _
-    rw [laneOf, keep18]
-    exact alane (.x30, v, 0) (by simp)
-  · rw [zg r (by simpa using heq), kt.gpr r hr, ac r fun h => ?_]
-    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with h | h | h
-    · exact hr (h ▸ h16)
-    · exact hr (h ▸ h17)
-    · exact heq h
-
-theorem x30_not_clob (n : Nat) : Reg.x30 ∉ clob n := fun h => absurd (mem_clobAll h) (by decide)
 
 theorem x30_not_combClob (n : Nat) : Reg.x30 ∉ combClob n := fun h => by
   simp only [combClob, List.cons_append, List.mem_cons, List.mem_append, reduceCtorEq, false_or] at h

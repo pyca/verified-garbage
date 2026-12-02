@@ -527,11 +527,13 @@ theorem ecdh_a64 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch6
   have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p384) :=
     keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p384) (by lit_decide)
   have hf : Weierstrass.AArch64.CallsOk Impl.P384.EcdhDouble.K (some Impl.P384.EcdhSelect.sel)
-      ⟨some "vg_p384_window_add", some ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩, some "vg_p384_window_entry"⟩ := ⟨fun _ => by lit_decide, fun _ h => (by cases h; lit_decide), fun _ => by lit_decide⟩
+      ⟨some "vg_p384_window_add", some ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩, some "vg_p384_window_entry",
+        some ⟨"vg_p384_window_load", "vg_p384_window_store"⟩⟩ := ⟨fun _ => by lit_decide, fun _ h => (by cases h; lit_decide), fun _ => by lit_decide⟩
   have hm : Ecdh.AArch64.MulOk p384 (Cfg.mulJ4 p384
       (some Impl.P384.EcdhDouble.callR)
       (some (.block Impl.P384.EcdhMadd.madd)) (some Impl.P384.EcdhSelect.sel)
-      ⟨some "vg_p384_window_add", some ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩, some "vg_p384_window_entry"⟩) :=
+      ⟨some "vg_p384_window_add", some ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩, some "vg_p384_window_entry",
+        some ⟨"vg_p384_window_load", "vg_p384_window_store"⟩⟩) :=
     Ecdh.AArch64.mulJ4_ok (p384_ok hI) hL hO (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel)
       (P384.EcdhDouble.dblsOk P384.EcdhDouble.p384_C_p (Ecdh.AArch64.winLayQ (p384_ok hI)) (Ecdh.AArch64.winAQ (p384_ok hI))
