@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ed25519.AArch64.FieldMemory
 public import VerifiedGarbage.Impl.Ed25519.AArch64.PointEncode
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Scalar
 public import VerifiedGarbage.Impl.Ed25519.CombTable16
+public import VerifiedGarbage.Impl.CallLink.AArch64
 
 /-!
 # Ed25519 on AArch64: base-point multiplication
@@ -175,8 +176,12 @@ def combStart : Spec.Ed25519.Point :=
 def combInit : List Instr :=
   constPoint combStart ++ ([.movz .w .x10 0 0, .adrSym .x1 combSym, .movz .w .x19 0 0] : List Instr)
 
-/-- `[s]B` into slots 0–3, from the scalar's nibbles. -/
-def combMultiply : Prog isa := .seq (.block combInit) (.loop (.block combStep) (.nonzero .x .x8))
+/-- `vg_ed25519_comb`: `[s]B` into slots 0–3, from the scalar's nibbles, which X25519's base-point
+multiplication calls too. -/
+def combFn : Prog isa := .seq (.block combInit) (.loop (.block combStep) (.nonzero .x .x8))
+
+/-- A call of `vg_ed25519_comb`, with the return address kept in `v0`, which it does not write. -/
+def combMultiply : Prog isa := CallLink.AArch64.viaVec .v0 "vg_ed25519_comb" combFn
 
 /-! ## The function -/
 
