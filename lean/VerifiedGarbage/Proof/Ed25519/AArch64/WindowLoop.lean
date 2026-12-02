@@ -42,10 +42,10 @@ def signedX (x : Spec.X25519.Fe) (b : Bool) : Spec.X25519.Fe :=
   if (x.val % 2 == 1) == b then x else 0 - x
 
 theorem recoverSuccess_ok {s : State} {base : Addr} (hs : Scr s base) :
-    WP isa (.block recoverSuccess) s fun t => Keep base s t ∧ t.gpr .x8 = 1 ∧
+    WP isa recoverSuccess s fun t => Keep base s t ∧ t.gpr .x8 = 1 ∧
       point (env t.mem base) 0 1 2 3 = recoveredPoint (env s.mem base 0) (env s.mem base 1) := by
-  rw [recoverSuccess, WP.block_append_iff]
-  refine WP.mono (fieldCode_ok recoverSuccessOps hs) fun a ⟨ka, va⟩ => ?_
+  rw [recoverSuccess, WP.seq_iff]
+  refine WP.mono (fieldCalls_ok recoverSuccessOps hs) fun a ⟨ka, va⟩ => ?_
   refine WP.mono (returnFlag_ok a true) fun t ⟨tr, kt⟩ => ?_
   refine ⟨ka.trans (Keep.of_keeps kt (by decide)), tr, ?_⟩
   rw [kt.mem, va]
@@ -651,8 +651,8 @@ theorem pointEqual_ok {s : State} {base : Addr} (hs : Scr s base) :
         (point (env s.mem base) 4 5 6 7)) := by
   rw [Impl.Ed25519.AArch64.pointEqual]
   apply WP.seq
-  rw [WP.block_append_iff]
-  refine WP.mono (fieldCode_ok pointEqualOps hs) fun a ⟨ka, va⟩ => ?_
+  rw [WP.seq_iff]
+  refine WP.mono (fieldCalls_ok pointEqualOps hs) fun a ⟨ka, va⟩ => ?_
   refine WP.mono (fieldEqual_ok (ka.scr hs) 8 9) fun b ⟨bz, kb, be⟩ => ?_
   have kab := ka.trans kb
   have bx : (b.gpr .x8 == 0) = decide (env s.mem base 0 * env s.mem base 6 = env s.mem base 4 * env s.mem base 2) := by

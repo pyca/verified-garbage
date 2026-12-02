@@ -24,7 +24,7 @@ def verifyScalar : List Instr :=
 def pointEqualOps : List FieldOp := [.mul 8 0 6, .mul 9 4 2, .mul 10 1 6, .mul 11 5 2]
 
 def pointEqual : Prog isa :=
-  .seq (.block (fieldCode pointEqualOps ++ fieldEqual 8 9)) (.ite (.zero .x .x8)
+  .seq (.seq (fieldCalls pointEqualOps) (.block (fieldEqual 8 9))) (.ite (.zero .x .x8)
     (.seq (.block (fieldEqual 10 11))
       (.ite (.zero .x .x8) (.block [.movz .w .x8 1 0]) recoverInvalid)) recoverInvalid)
 

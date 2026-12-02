@@ -318,14 +318,14 @@ theorem PowersKeep.of_tableKeep {base : Addr} {s t : State} {o n : Nat} (h : Tab
 
 theorem storeCached_ok {s : State} {base : Addr} (hs : Scr s base) (j : Nat) (hj : j < 15)
     (hc : s.gpr .x19 = BitVec.ofNat 64 j) (hd : env s.mem base 16 = Spec.Ed25519.d) :
-    WP isa (.block storeCached) s fun t =>
+    WP isa storeCached s fun t =>
       tablePoint t.mem base (5376 + 128 * j) = cache (point (env s.mem base) 0 1 2 3) ∧
       point (env t.mem base) 0 1 2 3 = point (env s.mem base) 0 1 2 3 ∧
       point (env t.mem base) 4 5 6 7 = point (env s.mem base) 4 5 6 7 ∧
       env t.mem base 16 = env s.mem base 16 ∧ t.gpr .x19 = s.gpr .x19 ∧
       PowersKeep base (5376 + 128 * j) 128 s t := by
-  rw [storeCached, List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (fieldCode_ok (savePointOps ++ cacheOps) hs) fun a ⟨ka, va⟩ => ?_
+  rw [storeCached, WP.seq_iff, List.append_assoc]
+  refine WP.mono (fieldCalls_ok (savePointOps ++ cacheOps) hs) fun a ⟨ka, va⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (tableAddr_ok (ka.scr hs).x0 5376 j (by omega_arith) ((ka.gpr _ (by decide)).trans hc))
     fun b ⟨bp, kb⟩ => ?_
@@ -372,7 +372,7 @@ theorem aTableBody_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {n : Nat} (
     rw [vc, pointAddCached_q]
   obtain cd : env c.mem base 16 = Spec.Ed25519.d := by
     rw [vc, pointAddCached_high _ 16 (by decide)]; exact h.d
-  rw [WP.block_append_iff]
+  rw [WP.seq_iff]
   refine WP.mono (storeCached_ok (kc.scr h.scratch) n hn ((kc.gpr _ (by decide)).trans h.counter) cd)
     fun d ⟨dt, d0, d4, d16, d19, kd⟩ => ?_
   refine WP.mono (aNext_ok d n hn (d19.trans
@@ -395,17 +395,15 @@ theorem aTableBody_ok {s₀ s : State} {base : Addr} {A : EPoint dZ} {n : Nat} (
 
 theorem aTableInit_ok {s : State} {base : Addr} {A : EPoint dZ} (hs : Scr s base)
     (hd : env s.mem base 16 = Spec.Ed25519.d) (hA : Rep (tablePoint s.mem base 7424) A) :
-    WP isa (.block aTableInit) s (ATableInv s base A 1) := by
-  rw [aTableInit, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc,
-    WP.block_append_iff]
+    WP isa aTableInit s (ATableInv s base A 1) := by
+  rw [aTableInit, WP.seq_iff, List.append_assoc, WP.block_append_iff]
   refine WP.mono (pointTableRead_ok hs 7424 (by decide) (by decide)) fun a ⟨ka, ap, ah⟩ => ?_
-  rw [WP.block_append_iff]
   refine WP.mono (tableIndexZero_ok a) fun b ⟨bz, kb⟩ => ?_
   obtain kab := (PowersKeep.of_counter ka : PowersKeep base 5376 1920 s a).trans
     (PowersKeep.of_keeps kb (by decide))
   obtain bd : env b.mem base 16 = Spec.Ed25519.d := by rw [kb.mem, ah 16 (by decide)]; exact hd
   obtain bA : Rep (point (env b.mem base) 0 1 2 3) A := by rw [kb.mem, ap]; exact hA
-  rw [WP.block_append_iff]
+  rw [WP.seq_iff]
   refine WP.mono (storeCached_ok (kab.scratch hs) 0 (by decide) bz bd) fun c ⟨ct, c0, _, c16, c19, kc⟩ => ?_
   obtain kac := kab.trans (kc.mono (by omega_arith) (by omega_arith))
   rw [WP.block_append_iff]
@@ -942,13 +940,13 @@ theorem recoverCandidate_ok {s : State} {base : Addr} (hs : Scr s base) :
       env t.mem base 11 = rootV (env s.mem base 1) * rootX (env s.mem base 1) * rootX (env s.mem base 1) ∧
       env t.mem base 12 = 0 - rootU (env s.mem base 1) := by
   rw [recoverCandidate]
-  refine WP.seq (WP.mono (fieldCode_ok recoverInitOps hs) fun a ⟨ka, va⟩ => ?_)
+  refine WP.seq (WP.mono (fieldCalls_ok recoverInitOps hs) fun a ⟨ka, va⟩ => ?_)
   refine WP.seq (WP.mono (rootPower_ok (ka.scr hs)) fun b ⟨kb, vb⟩ => ?_)
   have kbr : CounterKeep base a b := ⟨kb.gpr, kb.rd, kb.wr, kb.sp, kb.mem.mono (by decide) (by decide)⟩
   have be : ∀ i : Slot, i.val < 14 → env b.mem base i = env a.mem base i := by
     intro i hi
     exact Outside_F kb.mem (by simp only [offset]; omega_using []) (Or.inl (by simp only [offset]; omega_using [hi]))
-  refine WP.mono (fieldCode_ok recoverFinishOps (kbr.scr (ka.scr hs))) fun t ⟨kt, vt⟩ => ?_
+  refine WP.mono (fieldCalls_ok recoverFinishOps (kbr.scr (ka.scr hs))) fun t ⟨kt, vt⟩ => ?_
   have ay := (recoverInit_eval (env s.mem base)).1
   have au := (recoverInit_eval (env s.mem base)).2.1
   have av := (recoverInit_eval (env s.mem base)).2.2.1
@@ -1049,7 +1047,7 @@ theorem recoverPoint_ok {s : State} {base : Addr} (hs : Scr s base)
       0 - rootU (env s.mem base 1))) (by simp only [eval, read_x, dz, ce 11 (by decide), ce 12 (by decide), avx, anu])
     · intro ht
       have ht' := of_decide_eq_true ht
-      refine WP.seq (WP.mono (fieldCode_ok [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] (kacd.scr hs))
+      refine WP.seq (WP.mono (fieldCalls_ok [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] (kacd.scr hs))
         fun e ⟨ke, ve⟩ => ?_)
       have ex : env e.mem base 0 = rootX (env s.mem base 1) * Spec.Ed25519.sqrtM1 := by
         rw [ve]; change env d.mem base 0 * Spec.Ed25519.sqrtM1 = _; rw [dx]
@@ -1332,7 +1330,7 @@ theorem negateBlock_ct (base : Addr) :
 
 theorem successBlock_ct (base : Addr) :
     CT (fun s t => s.gpr .x0 = base ∧ t.gpr .x0 = base)
-      (.block recoverSuccess) (fun _ _ => True) := by
+      recoverSuccess (fun _ _ => True) := by
   apply CT.taint (Taint.ofRegs [.x0]) _ (by taint_decide)
   exact fun _ _ h => x0_agree h.1 h.2
 
@@ -1358,13 +1356,13 @@ namespace VG.Proof.Ed25519.AArch64
 open VG VG.AArch64 VG.Impl.Ed25519.AArch64
 
 theorem equalFirst_ok {s : State} {base : Addr} (hs : Scr s base) :
-    WP isa (.block (fieldCode pointEqualOps ++ fieldEqual 8 9)) s fun t =>
+    WP isa (.seq (fieldCalls pointEqualOps) (.block (fieldEqual 8 9))) s fun t =>
       Keep base s t ∧
       eval (.zero .x .x8) t = some (decide (env s.mem base 0 * env s.mem base 6 = env s.mem base 4 * env s.mem base 2)) ∧
       env t.mem base 10 = env s.mem base 1 * env s.mem base 6 ∧
       env t.mem base 11 = env s.mem base 5 * env s.mem base 2 := by
-  rw [WP.block_append_iff]
-  refine WP.mono (fieldCode_ok pointEqualOps hs) fun a ⟨ka, va⟩ => ?_
+  rw [WP.seq_iff]
+  refine WP.mono (fieldCalls_ok pointEqualOps hs) fun a ⟨ka, va⟩ => ?_
   refine WP.mono (fieldEqual_ok (ka.scr hs) 8 9) fun t ⟨tz, kt, te⟩ => ?_
   refine ⟨ka.trans kt, ?_, ?_, ?_⟩
   · change some (t.gpr .x8 == 0) = _
@@ -1801,10 +1799,10 @@ theorem pointEqualRep_ct (base : Addr) (P Q : EPoint dZ) :
     CT (fun s t => EqRepPre base P Q s ∧ EqRepPre base P Q t)
       Impl.Ed25519.AArch64.pointEqual (fun _ _ => True) := by
   have ht : CT (fun s t => EqRepPre base P Q s ∧ EqRepPre base P Q t)
-      (.block (fieldCode pointEqualOps ++ fieldEqual 8 9)) (fun _ _ => True) :=
+      (.seq (fieldCalls pointEqualOps) (.block (fieldEqual 8 9))) (fun _ _ => True) :=
     CT.taint (Taint.ofRegs [.x0]) (fun _ _ h => x0_agree h.1.1.x0 h.2.1.x0) (by taint_decide)
   have hw (s : State) (h : EqRepPre base P Q s) :
-      WP isa (.block (fieldCode pointEqualOps ++ fieldEqual 8 9)) s fun t =>
+      WP isa (.seq (fieldCalls pointEqualOps) (.block (fieldEqual 8 9))) s fun t =>
         Scr t base ∧ eval (.zero .x .x8) t = some (decide (P.x = Q.x)) ∧
           (env t.mem base 10 = env t.mem base 11 ↔ P.y = Q.y) := by
     refine WP.mono (equalFirst_ok h.1) fun t ⟨kt, tz, tu, tv⟩ => ?_
@@ -1960,7 +1958,7 @@ theorem parityBlock_ok {s : State} {base : Addr} (hs : Scr s base)
 theorem adjustTail_ct (base : Addr) :
     CT (fun x y => Scr x base ∧ Scr y base ∧ eval (.zero .x .x8) x = eval (.zero .x .x8) y)
       (.seq (.ite (.zero .x .x8) (.block []) (.block (fieldCode [.const 5 0, .sub 0 5 0])))
-        (.block recoverSuccess)) (fun _ _ => True) := by
+        recoverSuccess) (fun _ _ => True) := by
   refine CT.seq (R := fun x y => x.gpr .x0 = base ∧ y.gpr .x0 = base)
     (CT.ite (fun _ _ h => h.2.2) ?_ ?_) (successBlock_ct base)
   · have ht : CT (fun _ _ => True) (.block []) (fun _ _ => True) := by
@@ -2081,16 +2079,16 @@ theorem rootCheck_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) (minus : Bool
 
 theorem rootAdjustSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
     CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.seq (.block (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) recoverSign)
+      (.seq (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) recoverSign)
       (fun _ _ => True) := by
   have ht : CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.block (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (fun _ _ => True) := by
+      (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) (fun _ _ => True) := by
     apply CT.taint (Taint.ofRegs [.x0]) _ (by taint_decide)
     exact fun _ _ h => x0_agree h.1.1.x0 h.2.1.x0
   have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (.block (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) s fun t =>
+      WP isa (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) s fun t =>
         SignCTPre base b (x * Spec.Ed25519.sqrtM1) t := by
-    refine WP.mono (fieldCode_ok [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] h.1) fun t ⟨kt, te⟩ => ?_
+    refine WP.mono (fieldCalls_ok [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] h.1) fun t ⟨kt, te⟩ => ?_
     refine ⟨kt.scr h.1, (kt.gpr _ (by decide)).trans h.2.1, ?_⟩
     rw [te]
     change env s.mem base 0 * Spec.Ed25519.sqrtM1 = _
@@ -2102,7 +2100,7 @@ theorem rootAdjustSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
 theorem recoverMinus_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
     CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
       (.seq (.block (fieldEqual 11 12)) (.ite (.zero .x .x8)
-        (.seq (.block (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) recoverSign) recoverInvalid))
+        (.seq (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) recoverSign) recoverInvalid))
       (fun _ _ => True) := by
   refine CT.seq (rootCheck_ct base b y true) (CT.ite ?_ ?_ ?_)
   · exact fun _ _ h => h.1.2.trans h.2.2.symm
@@ -2114,7 +2112,7 @@ theorem recoverChecks_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
     CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
       (.seq (.block (fieldEqual 11 6)) (.ite (.zero .x .x8) recoverSign
         (.seq (.block (fieldEqual 11 12)) (.ite (.zero .x .x8)
-          (.seq (.block (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) recoverSign) recoverInvalid))))
+          (.seq (fieldCalls [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) recoverSign) recoverInvalid))))
       (fun _ _ => True) := by
   refine CT.seq (rootCheck_ct base b y false) (CT.ite ?_ ?_ ?_)
   · exact fun _ _ h => h.1.2.trans h.2.2.symm

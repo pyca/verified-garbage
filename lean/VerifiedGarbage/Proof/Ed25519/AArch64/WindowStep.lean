@@ -472,10 +472,10 @@ theorem dblOps_true (e : Env) :
 /-- After a doubling without `T` from `e`, its `E` and `H` (slots 11 and 14) give `T`. -/
 theorem dblT_ok {s : State} {base : Addr} (hs : Scr s base) {e : Env} {a : EPoint dZ}
     (ha : RepP (point e 0 1 2 3) a) (he : env s.mem base = evalOps (dblOps false) e) :
-    WP isa (.block (fieldCode [.mul 3 11 14])) s fun u => Keep base s u ∧
+    WP isa (fieldCalls [.mul 3 11 14]) s fun u => Keep base s u ∧
       Rep (point (env u.mem base) 0 1 2 3) (a + a) ∧
       ∀ i : Slot, 16 ≤ i.val → env u.mem base i = env s.mem base i := by
-  refine WP.mono (fieldCode_ok _ hs) fun u ⟨ku, vu⟩ =>
+  refine WP.mono (fieldCalls_ok _ hs) fun u ⟨ku, vu⟩ =>
     ⟨ku, ?_, fun i hi => by rw [vu]; exact point_ops_high _ (by decide) _ i hi⟩
   rw [vu, he, dblOps_true, (dblOps_eval e).1]
   exact dblPoint_rep ha
