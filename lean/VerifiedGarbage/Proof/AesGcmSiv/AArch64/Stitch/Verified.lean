@@ -1562,7 +1562,7 @@ open VG.Proof.Gcm.AArch64.Stitch (Gh8Ok)
 theorem seal_keepsV (e3 : Bool) (v : GcmImpl) : (Stitch.«seal» e3 v.callees).allInstrs keepsV = true := by
   cases e3 <;>
   simp only [Stitch.«seal», keys, derive, expand, Stitch.polyval, Stitch.polyData, Stitch.ifBatch, absorb, absTail,
-    absTailPre, chunk, chunkPre, chunkLen, revLoop, lens, tag, tagOut, Stitch.crypt, Stitch.cryptRest, cryptBlock,
+    absTailPre, chunk, chunkPre, chunkPreCode, chunkLen, revLoop, lens, tag, tagOut, Stitch.crypt, Stitch.cryptRest, cryptBlock,
     cryptTail, callCtr, callKey, callGh, Impl.AesGcm.AArch64.copyLoop, Impl.AesGcm.AArch64.xorLoop,
     Stitch.ghLoop, Stitch.tblCall, Stitch.ctrCall, Stitch.ctrLoop, Impl.Gcm.AArch64.Stitch.byRounds, GcmImpl.callees, Code.allInstrs,
     v.ctr.keepsV, v.key.keepsV, v.gh.keepsV]
@@ -1571,7 +1571,7 @@ theorem seal_keepsV (e3 : Bool) (v : GcmImpl) : (Stitch.«seal» e3 v.callees).a
 theorem open_keepsV (e3 : Bool) (v : GcmImpl) : (Stitch.«open» e3 v.callees).allInstrs keepsV = true := by
   cases e3 <;>
   simp only [Stitch.«open», keys, derive, expand, Stitch.openData, Stitch.ifBatch, absorb, absTail, absTailPre, chunk,
-    chunkPre, chunkLen, revLoop, lens, tag, recv, Stitch.cryptRest, cryptBlock, cryptTail, mask, callCtr, callKey,
+    chunkPre, chunkPreCode, chunkLen, revLoop, lens, tag, recv, Stitch.cryptRest, cryptBlock, cryptTail, mask, callCtr, callKey,
     callGh, Impl.AesGcm.AArch64.copyLoop, Impl.AesGcm.AArch64.xorLoop, Stitch.openBatches, Stitch.tblCall, Stitch.ctrCall, Stitch.ctrLoop, Stitch.openLoop,
     Impl.Gcm.AArch64.Stitch.byRounds, GcmImpl.callees, Code.allInstrs, v.ctr.keepsV, v.key.keepsV, v.gh.keepsV]
   all_goals decide +kernel

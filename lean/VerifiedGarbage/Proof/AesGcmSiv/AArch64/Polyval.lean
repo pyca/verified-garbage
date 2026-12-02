@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.Cmac.Block
 public import VerifiedGarbage.Proof.GcmSiv.Words
 public import VerifiedGarbage.Proof.AesGcmSiv.AArch64.Derive
@@ -258,9 +259,9 @@ structure ChunkPre (p : Prm) (Q : Addr) (m k : Nat) (t t₅ : State) : Prop wher
   out : Spec.Gcm.blocksAt t₅.mem (p.W + BitVec.ofNat 64 480) k = elemsAt t.mem Q k
 
 /-- The pieces of a chunk before its call. -/
-theorem chunkPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {m : Nat} (hm : m < 2 ^ 64)
+theorem chunkPreCode_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {m : Nat} (hm : m < 2 ^ 64)
     (h16 : 16 ≤ m) (hQ : Src p t Q (16 * (m / 16))) (h27 : t.gpr .x27 = Q) (h28 : t.gpr .x28 = BitVec.ofNat 64 m) :
-    WP isa chunkPre t (ChunkPre p Q m (min (m / 16) 64) t) := by
+    WP isa chunkPreCode t (ChunkPre p Q m (min (m / 16) 64) t) := by
   obtain hWn := L.hWn
   have hw := L.ww
   refine WP.seq (WP.mono (chunkLen_ok hm h28) fun t₁ ⟨x10₁, ho₁, m₁, sp₁, rd₁, wr₁⟩ => ?_)
@@ -323,6 +324,20 @@ theorem chunkPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {
     congr 2; omega_arith
   · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq, x28₃, x10₃, ofNat_lsl]
     rw [ofNat_sub (by omega_arith) hm]; congr 2; omega_arith
+
+theorem chunkPre_leaf : CallLink.Leaf [] chunkPreCode := ⟨by lit_decide, by lit_decide⟩
+
+/-- The call of the pieces of a chunk before `vg_ghash`'s. -/
+theorem chunkPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {m : Nat} (hm : m < 2 ^ 64)
+    (h16 : 16 ≤ m) (hQ : Src p t Q (16 * (m / 16))) (h27 : t.gpr .x27 = Q) (h28 : t.gpr .x28 = BitVec.ofNat 64 m) :
+    WP isa chunkPre t (ChunkPre p Q m (min (m / 16) 64) t) := by
+  have g : ∀ r, (hl : r ∉ linkRegs := by decide) → t.callEntry.gpr r = t.gpr r := fun _ hl => t.callEntry_gpr hl
+  obtain E' : Env p t.callEntry := E.keep (fun r hr => by
+    simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact g _) rfl rfl rfl
+  refine WP.mono (CallLink.WP.callLeaf chunkPre_leaf
+    (chunkPreCode_ok L E' hm h16 (hQ.of_eq rfl rfl) ((g _).trans h27) ((g _).trans h28))) fun u ⟨c, _⟩ => ?_
+  exact ⟨c.call, c.env, c.rd, c.wr, c.x27, c.x28, c.frame, c.out⟩
 
 theorem chunk_ok (v : GcmImpl) {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : Addr} {m : Nat}
     (hm : m < 2 ^ 64) (h16 : 16 ≤ m) (hQ : Src p t Q (16 * (m / 16))) (h27 : t.gpr .x27 = Q)

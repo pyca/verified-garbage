@@ -169,10 +169,13 @@ def chunkArgs : List Instr :=
 
 /-- Up to 64 of the whole blocks of the `x28` bytes at `x27` reversed at
 `W + 480`, `x27` and `x28` past them, and the arguments of `vg_ghash`. -/
-def chunkPre : Prog isa :=
+def chunkPreCode : Prog isa :=
   .seq chunkLen
   (.seq (.block [mov .x11 .x27, ptr .x14 .x19 revO, mov .x15 .x10])
   (.seq revLoop (.block chunkArgs)))
+
+/-- `chunkPreCode`, a function of its own. -/
+def chunkPre : Prog isa := .call "vg_aes_gcm_siv_chunk" chunkPreCode
 
 /-- Up to 64 of the whole blocks of the `x28` bytes at `x27`, reversed and
 absorbed; `x27` and `x28` past them, and `x9` their number of whole blocks
