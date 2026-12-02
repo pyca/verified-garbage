@@ -292,7 +292,7 @@ open VG.Impl.MlDsa.AArch64.Call
 open VG.Proof.MlDsa.Sign
 
  theorem tail_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {σ s : State}
-    (h : IA mlDsa65 D σ 28 s) :
+    (h : IR mlDsa65 D σ 28 s) :
     WP isa (Impl.MlDsa.AArch64.Sign.CachedMatrix.tail mlDsa65) s (IA mlDsa65 D σ 30) := by
   unfold Impl.MlDsa.AArch64.Sign.CachedMatrix.tail
   refine WP.seq (WP.mono (seqR_ok (I:=AS mlDsa65 D σ 28) 2 0
@@ -302,10 +302,10 @@ open VG.Proof.MlDsa.Sign
   exact twoBatch_ok hP (show twoChk mlDsa65 28=true by decide) (by simpa using ht)
 
  theorem sampleAll65_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {σ s : State}
-    (h : IA mlDsa65 D σ 0 s) :
+    (h : IR mlDsa65 D σ 0 s) :
     WP isa (.seq (seqR (sample4 P mlDsa65) 0 7) (Impl.MlDsa.AArch64.Sign.CachedMatrix.tail mlDsa65))
       s (IA mlDsa65 D σ 30) := by
-  refine WP.seq (WP.mono (seqR_ok (I:=fun g=>IA mlDsa65 D σ (4*g)) 7 0
+  refine WP.seq (WP.mono (seqR_ok (I:=fun g=>IR mlDsa65 D σ (4*g)) 7 0
     (fun g _ hg s hs=>sample4_ok hP (batchChk_ok mlDsa65 (by simp) g (by change g<7; omega_using [hg]))
       (fun j hj=>slotChk_ok mlDsa65 (by simp) (4*g) (by change 4*g<30; omega_using [hg]) j hj) hs)
     s h) fun t ht=>?_)
@@ -323,9 +323,9 @@ open VG.Proof.MlDsa.Sign
     refine WP.seq (WP.mono (copyP_ok hs.lay hcp) fun s1 ⟨hP1,hcs1,hb⟩=>?_)
     have S1 := hs.step hP1 hst
     have e15 : s1.gpr .x24=1 := by rw [hcs1.get .x24,h15]
-    exact sampleAll65_ok hP ⟨S1,by rw [hP1.pa (by decide),hb,rhoOf,←hs.sk,VG.Proof.MlKem.bytesAt_take _ _ hsk],
+    refine WP.seq (WP.mono (rhoSlots_ok (by simp) ⟨S1,by rw [hP1.pa (by decide),hb,rhoOf,←hs.sk,VG.Proof.MlKem.bytesAt_take _ _ hsk],
       .inr e15,fun _=>⟨fun _ h=>absurd h (Nat.not_lt_zero _),fun _ h=>absurd h (Nat.not_lt_zero _)⟩,
-      fun h0=>absurd (h0.symm.trans e15) (by decide)⟩
+      fun h0=>absurd (h0.symm.trans e15) (by decide)⟩) fun t ht=>sampleAll65_ok hP ht.1)
   · exact Sign.expandA_ok hP (.inr (.inr rfl)) hc hs h15
 
 end VG.Proof.MlDsa.AArch64.Sign.CachedMatrix
@@ -519,7 +519,7 @@ open VG.Impl.MlDsa.AArch64.Call
 open VG.Proof.MlDsa.Sign
 
 theorem tail_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) :
-    RelCT isa (RA mlDsa65 D 28) (Impl.MlDsa.AArch64.Sign.CachedMatrix.tail mlDsa65)
+    RelCT isa (RI mlDsa65 D 28) (Impl.MlDsa.AArch64.Sign.CachedMatrix.tail mlDsa65)
       (RA mlDsa65 D 30) := by
   unfold Impl.MlDsa.AArch64.Sign.CachedMatrix.tail
   rw [show 4*(mlDsa65.k*mlDsa65.ℓ/4)=28 by decide]
@@ -550,9 +550,10 @@ theorem expandA65_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) (hc : aChk mlDsa65
       fun h0 => absurd (h0.symm.trans e15) (by decide)⟩
   · obtain ⟨⟨σ₁, σ₂, _, _, _, ⟨_, h₁⟩, ⟨_, h₂⟩⟩, _⟩ := h
     rw [fx, fy, h₁, h₂]
-  · have hB : RelCT isa (RA mlDsa65 D 0) (seqR (sample4 P mlDsa65) 0 7) (RA mlDsa65 D 28) := by
+  · refine RelCT.seq (rhoSlots_tr hp) ?_
+    have hB : RelCT isa (RI mlDsa65 D 0) (seqR (sample4 P mlDsa65) 0 7) (RI mlDsa65 D 28) := by
       simpa only [Nat.zero_add,Nat.mul_zero] using
-        (seqR_tr (Q:=fun g=>RA mlDsa65 D (4*g)) 7 0 (fun g _ hg=>
+        (seqR_tr (Q:=fun g=>RI mlDsa65 D (4*g)) 7 0 (fun g _ hg=>
           sample4_tr hP (batchChk_ok mlDsa65 hp g (by change g<7; omega_using [hg]))
             (fun j hj=>slotChk_ok mlDsa65 hp (4*g) (by change 4*g<30; omega_using [hg]) j hj)))
     exact RelCT.seq hB (tail_tr hP)

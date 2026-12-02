@@ -39,10 +39,6 @@ vg_mldsa44_sign_with_cache_sha3:
 	str x9, [x10, #16]
 	ldr x9, [x28, #944]
 	str x9, [x10, #24]
-	movz x9, #0, lsl #0
-	strb w9, [x28, #1440]
-	movz x9, #0, lsl #0
-	strb w9, [x28, #1441]
 	add x10, x28, #1442
 	ldr x9, [x28, #920]
 	str x9, [x10, #0]
@@ -52,10 +48,6 @@ vg_mldsa44_sign_with_cache_sha3:
 	str x9, [x10, #16]
 	ldr x9, [x28, #944]
 	str x9, [x10, #24]
-	movz x9, #1, lsl #0
-	strb w9, [x28, #1474]
-	movz x9, #0, lsl #0
-	strb w9, [x28, #1475]
 	add x10, x28, #1476
 	ldr x9, [x28, #920]
 	str x9, [x10, #0]
@@ -65,10 +57,6 @@ vg_mldsa44_sign_with_cache_sha3:
 	str x9, [x10, #16]
 	ldr x9, [x28, #944]
 	str x9, [x10, #24]
-	movz x9, #2, lsl #0
-	strb w9, [x28, #1508]
-	movz x9, #0, lsl #0
-	strb w9, [x28, #1509]
 	add x10, x28, #1510
 	ldr x9, [x28, #920]
 	str x9, [x10, #0]
@@ -78,6 +66,18 @@ vg_mldsa44_sign_with_cache_sha3:
 	str x9, [x10, #16]
 	ldr x9, [x28, #944]
 	str x9, [x10, #24]
+	movz x9, #0, lsl #0
+	strb w9, [x28, #1440]
+	movz x9, #0, lsl #0
+	strb w9, [x28, #1441]
+	movz x9, #1, lsl #0
+	strb w9, [x28, #1474]
+	movz x9, #0, lsl #0
+	strb w9, [x28, #1475]
+	movz x9, #2, lsl #0
+	strb w9, [x28, #1508]
+	movz x9, #0, lsl #0
+	strb w9, [x28, #1509]
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1542]
 	movz x9, #0, lsl #0
@@ -89,54 +89,18 @@ vg_mldsa44_sign_with_cache_sha3:
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
-	add x10, x28, #1408
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #0, lsl #0
 	strb w9, [x28, #1440]
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1441]
-	add x10, x28, #1442
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1474]
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1475]
-	add x10, x28, #1476
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1508]
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1509]
-	add x10, x28, #1510
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1542]
 	movz x9, #1, lsl #0
@@ -148,54 +112,18 @@ vg_mldsa44_sign_with_cache_sha3:
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
-	add x10, x28, #1408
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #0, lsl #0
 	strb w9, [x28, #1440]
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1441]
-	add x10, x28, #1442
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1474]
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1475]
-	add x10, x28, #1476
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1508]
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1509]
-	add x10, x28, #1510
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1542]
 	movz x9, #2, lsl #0
@@ -207,54 +135,18 @@ vg_mldsa44_sign_with_cache_sha3:
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly4_sha3}
 	and w24, w24, w0
-	add x10, x28, #1408
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #0, lsl #0
 	strb w9, [x28, #1440]
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1441]
-	add x10, x28, #1442
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #1, lsl #0
 	strb w9, [x28, #1474]
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1475]
-	add x10, x28, #1476
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #2, lsl #0
 	strb w9, [x28, #1508]
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1509]
-	add x10, x28, #1510
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1542]
 	movz x9, #3, lsl #0

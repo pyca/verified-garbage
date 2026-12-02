@@ -445,7 +445,7 @@ open VG.Proof.MlDsa.KeyGen (masked_one masked_zero)
 theorem vcall4_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {σ : State} (hp : vPre p S σ) {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) {s : State} (h : VS p σ (4*g) 4 s) :
     WP isa (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
-      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024))) s (VA p σ (4*g+4)) := by
+      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024))) s (VRs p σ (4*g+4)) := by
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
   obtain L := h.va.vz.vc.lay hF hp
   refine WP.seq (WP.mono (rej4At_ok hP.s64 hP.rej4 L
@@ -470,8 +470,9 @@ theorem vcall4_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VF
   obtain e3 : ∀ k,pa s3 (aP (4*g+k)) = poly4 (pa s (aP (4*g))) k := fun k => by rw [pa_poly4,sc_pa hP13]
   obtain ⟨q,hq,h1,h0⟩ := h.va.ok
   obtain hA : ∀ e' < 4*g,polyAt s3.mem (pa s3 (aP e')) = polyAt s.mem (pa s (aP e')) := fun e' he' => L.keepPolyAt hP13 (by vlay)
-  refine ⟨h.va.vz.keep hF hp hP13 (by vzchk hF),h.va.nok,by rw [L.keepBytes hP13 (by vlayd)]; exact h.va.rho,
-    fun e' he' => ?_,q && ((s2.gpr .x0).setWidth 32 == 1),?_,fun hq' e' he' => ?_,fun hq' => ?_⟩
+  refine ⟨⟨h.va.vz.keep hF hp hP13 (by vzchk hF),h.va.nok,by rw [L.keepBytes hP13 (by vlayd)]; exact h.va.rho,
+    fun e' he' => ?_,q && ((s2.gpr .x0).setWidth 32 == 1),?_,fun hq' e' he' => ?_,fun hq' => ?_⟩,
+    fun k hk => by rw [L.keepBytes hP13 (by vlayd)]; exact h.vr.pre k hk⟩
   · by_cases hlt : e' < 4*g
     · exact L.keepRed hP13 (by vlay) (h.va.red e' hlt)
     · obtain ⟨k,rfl⟩ : ∃ k,e'=4*g+k := ⟨e'-4*g,by omega_using [hlt]⟩
@@ -522,7 +523,7 @@ theorem matrixMask_taint : ∀j<80,∀n∈[256,512,1024],
   decide +kernel
 
 theorem vcall4_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : VPiece p S (VS p · (4*g) 4) (VA p · (4*g+4))
+    {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : VPiece p S (VS p · (4*g) 4) (VRs p · (4*g+4))
       (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g))) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024))) := by
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
   refine ⟨fun _ _ hp h => vcall4_ok hP hF hp hg h,
@@ -544,10 +545,10 @@ theorem vcall4_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF :
     (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) tail
 
 theorem expA4_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : VPiece p S (VA p · (4*g)) (VA p · (4*g+4)) (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4 P p g) := by
+    {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : VPiece p S (VRs p · (4*g)) (VRs p · (4*g+4)) (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4 P p g) := by
   unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4
   refine VPiece.seq (VPiece.mono
-    (VPiece.seqR (I := fun j σ s => VS p σ (4*g) j s) 4 0 (fun j _ hj => vslot_piece hF hg (by omega_using [hj])))
+    (VPiece.seqR (I := fun j σ s => VS p σ (4*g) j s) 4 0 (fun j _ hj => vslot_piece hF (by omega_using [hg, hj]) (by omega_using [hj])))
       (fun _ _ _ h => ⟨h,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩)
       (fun _ _ _ h => by simpa using h)) (vcall4_piece hP hF hg)
 
@@ -573,33 +574,6 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.KeyGen (masked_one masked_zero)
 
 open VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-
-theorem vslot2_ok {p : Params} (hF : VFacts p) {S : Nat} {σ : State} (hp : vPre p S σ)
-    {e j : Nat} (he : e+2 ≤ p.k*p.ℓ) (hj : j < 2) {s : State} (h : VS p σ e j s) :
-    WP isa (seedSlot4 p e j) s (VS p σ e (j+1)) := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
-  obtain L := h.va.vz.vc.lay hF hp
-  unfold seedSlot4
-  refine WP.seq (WP.mono (copySeed4_generic L (by vlayd) (by vlayd) (by vlayd)) fun s1 ⟨hP1,hk1,hb1⟩ => ?_)
-  obtain h1 := h.va.keep hF hp hP1 (by vachk hF) (hk1.get .x24)
-  obtain L1 := h1.vz.vc.lay hF hp
-  unfold setSR
-  refine WP.mono (vsetTwo_ok L1 (o := oSA4+34*j+32) (a := (e+j)%p.ℓ) (b := (e+j)/p.ℓ)
-    (by dsimp only [oSA4]; omega_arith) (by vlayd) (by vlayd)) fun t ⟨hP2,hk2,hb2⟩ => ?_
-  refine ⟨h1.keep hF hp hP2 (by vachk hF) (hk2.get .x24),fun k hk => ?_⟩
-  by_cases heq : k = j
-  · subst k
-    rw [bytes34,L1.keepBytes hP2 (by vlayd),sc_pa hP2,sc_pa hP1,hb1,h.va.rho,
-      sc_add,← sc_pa hP1,hb2,seedOf,Proof.MlDsa.Verify.aSeed,integerToBytes_one,integerToBytes_one,List.append_assoc]
-    rfl
-  · rw [L1.keepBytes hP2 (by vlayd),L.keepBytes hP1 (by vlayd)]
-    exact h.done k (by omega_arith)
-
-theorem vslot2_piece {p : Params} (hF : VFacts p) {S e j : Nat} (he : e+2 ≤ p.k*p.ℓ) (hj : j < 2) :
-    VPiece p S (VS p · e j) (VS p · e (j+1)) (seedSlot4 p e j) :=
-  ⟨fun _ _ hp h => vslot2_ok hF hp he hj h,
-    vrel_of (Q := VTwo p S) (taintRel [.x28] (fun _ _ h => VTwo.x28 h) (slot_taint p e (by omega_arith)))
-      fun _ _ _ _ hp hp' hq h h' => vc_two hF hp hp' hq h.va.vz.vc h'.va.vz.vc⟩
 
 theorem vseed2_eq {p : Params} {σ : State} {e : Nat} {s : State} (h : VS p σ e 2 s) {k : Nat} (hk : k < 2) :
     seed4 s.mem (pa s (sc oSA4)) k = seedOf p σ (e+k) := by
@@ -963,12 +937,12 @@ private theorem twoCallee {S : Nat} (hS : S<2^64) :
 
 theorem tail2_vpiece {S : Nat} (hS : S<2^64) {p : Params} (hF : VFacts p)
     (hmod : p.k*p.ℓ%4=2) :
-    VPiece p S (VA p · (4*(p.k*p.ℓ/4))) (VA p · (4*(p.k*p.ℓ/4)+2))
+    VPiece p S (VRs p · (4*(p.k*p.ℓ/4))) (VA p · (4*(p.k*p.ℓ/4)+2))
       (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.tail2 p) := by
   unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.tail2
   refine VPiece.seq (VPiece.mono
     (VPiece.seqR (I := fun j σ s=>VS p σ (4*(p.k*p.ℓ/4)) j s) 2 0
-      (fun j _ hj=>vslot2_piece hF (by omega) (by omega)))
+      (fun j _ hj=>vslot_piece hF (by omega) (by omega)))
     (fun _ _ _ h=>⟨h,fun _ h=>False.elim (Nat.not_lt_zero _ h)⟩)
     (fun _ _ _ h=>by simpa using h)) (vcall2_piece hS (twoCallee hS) hF (by omega))
 
@@ -976,10 +950,11 @@ theorem expAll_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF 
     VPiece p S (VA p · 0) (VA p · (p.k*p.ℓ))
       (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expAll P p) := by
   unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expAll
-  obtain hB : VPiece p S (VA p · 0) (VA p · (4*(p.k*p.ℓ/4)))
+  refine (vrhos_piece hF).seq ?_
+  obtain hB : VPiece p S (VRs p · 0) (VRs p · (4*(p.k*p.ℓ/4)))
       (seqR (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4 P p) 0 (p.k*p.ℓ/4)) := by
     simpa only [Nat.zero_add,Nat.mul_zero] using
-      (VPiece.seqR (I := fun g σ s=>VA p σ (4*g) s) (p.k*p.ℓ/4) 0
+      (VPiece.seqR (I := fun g σ s=>VRs p σ (4*g) s) (p.k*p.ℓ/4) 0
         (fun g _ hg=>expA4_vpiece hP hF (by omega)))
   split
   · rename_i he
@@ -987,7 +962,7 @@ theorem expAll_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF 
       (fun _ _ _ h=>h) (fun _ _ _ h=>?_)
     obtain eq : 4*(p.k*p.ℓ/4)+2=p.k*p.ℓ := by omega
     simpa only [eq] using h
-  · refine VPiece.mono (VPiece.seq hB
+  · refine VPiece.mono (VPiece.seq (VPiece.mono hB (fun _ _ _ h=>h) fun _ _ _ h=>h.va)
       (VPiece.seqR (I := fun e σ s=>VA p σ e s) (p.k*p.ℓ%4) (4*(p.k*p.ℓ/4))
         (fun e _ he=>expA_vpiece hP hF (by omega)))) (fun _ _ _ h=>h) (fun _ _ _ h=>?_)
     obtain eq : 4*(p.k*p.ℓ/4)+p.k*p.ℓ%4=p.k*p.ℓ := by omega

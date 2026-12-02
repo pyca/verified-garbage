@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Prims
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Blocks
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -25,16 +26,14 @@ open VG.Proof.MlKem.AArch64 (Keep Only)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-def seedCopy4 (j : Nat) : List Instr := lea .x10 .x28 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oRS .x10 0
-
 theorem copySeed4_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
     {j : Nat} (hsrc : inB (rbs++wbs) (sc oRS) 32 = true)
     (hdst : inB wbs (sc (oRS4+34*j)) 32 = true)
     (hsep : sepB rbs wbs (sc oRS) 32 (sc (oRS4+34*j)) 32 = true) :
-    WP isa (.block (seedCopy4 j)) s fun t =>
+    WP isa (.block (seedRho4 j)) s fun t =>
       PPostB S s t [(sc (oRS4+34*j),32)] ∧ Keep [.x9,.x10] s t ∧
         bytesAt t.mem (pa s (sc (oRS4+34*j))) 32 = bytesAt s.mem (pa s (sc oRS)) 32 := by
-  unfold seedCopy4
+  unfold seedRho4
   refine lea_ok (by decide) _ fun s1 h1 e1 => ?_
   have eD : s1.gpr .x10 = pa s (sc (oRS4+34*j)) := e1
   have hin : Covers [⟨s.gpr .x28+BitVec.ofNat 64 oRS,32⟩] (s1.rd++s1.wr) := by
@@ -67,21 +66,36 @@ open VG.Proof.MlKem.AArch64 (Keep Only)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-structure AS (p : Params) (D : Nat) (σ : State) (e j : Nat) (s : State) : Prop where
+/-- `IA`, and `ρ` in the four seed slots. -/
+structure IR (p : Params) (D : Nat) (σ : State) (e : Nat) (s : State) : Prop where
   ia : IA p D σ e s
+  rho : ∀ k < 4,bytesAt s.mem (pa s (sc (oRS4+34*k))) 32 = rhoOf p σ
+
+structure AS (p : Params) (D : Nat) (σ : State) (e j : Nat) (s : State) : Prop where
+  ir : IR p D σ e s
   done : ∀ k < j,bytesAt s.mem (pa s (sc (oRS4+34*k))) 34 = seedE p σ (e+k)
 
+theorem AS.ia {p : Params} {D : Nat} {σ : State} {e j : Nat} {s : State} (h : AS p D σ e j s) : IA p D σ e s := h.ir.ia
+
 def slotChk (p : Params) (e j : Nat) : Bool :=
-  let ws : List (Ptr × Nat) := [(sc (oRS4+34*j),32),(sc (oRS4+34*j+32),1),(sc (oRS4+34*j+33),1)]
-  inB (sgB p) (sc oRS) 32 && inB (sgW p) (sc (oRS4+34*j)) 32 &&
-    sepB (sgR p) (sgW p) (sc oRS) 32 (sc (oRS4+34*j)) 32 && stChk p ws &&
-    keepB (sgR p) (sgW p) ws (sc oRS) 32 && famChk (sgR p) (sgW p) ws (aBase p) e &&
+  let ws : List (Ptr × Nat) := [(sc (oRS4+34*j+32),1),(sc (oRS4+34*j+33),1)]
+  stChk p ws && keepB (sgR p) (sgW p) ws (sc oRS) 32 && famChk (sgR p) (sgW p) ws (aBase p) e &&
     inB (sgW p) (sc (oRS4+34*j+32)) 1 && inB (sgW p) (sc (oRS4+34*j+33)) 1 &&
     keepB (sgR p) (sgW p) [(sc (oRS4+34*j+33),1)] (sc (oRS4+34*j+32)) 1 &&
-    keepB (sgR p) (sgW p) [(sc (oRS4+34*j+32),1),(sc (oRS4+34*j+33),1)] (sc (oRS4+34*j)) 32 &&
+    (List.range 4).all (fun k => keepB (sgR p) (sgW p) ws (sc (oRS4+34*k)) 32) &&
     (List.range j).all (fun k => keepB (sgR p) (sgW p) ws (sc (oRS4+34*k)) 34)
 
 theorem slotChk_ok : ∀ p ∈ [mlDsa44,mlDsa65,mlDsa87],∀ e < p.k*p.ℓ,∀ j < 4,slotChk p e j = true := by
+  decide +kernel
+
+def rhoChk (p : Params) (j : Nat) : Bool :=
+  let ws : List (Ptr × Nat) := [(sc (oRS4+34*j),32)]
+  inB (sgR p++sgW p) (sc oRS) 32 && inB (sgW p) (sc (oRS4+34*j)) 32 &&
+    sepB (sgR p) (sgW p) (sc oRS) 32 (sc (oRS4+34*j)) 32 && stChk p ws &&
+    keepB (sgR p) (sgW p) ws (sc oRS) 32 && famChk (sgR p) (sgW p) ws (aBase p) 0 &&
+    (List.range j).all (fun k => keepB (sgR p) (sgW p) ws (sc (oRS4+34*k)) 32)
+
+theorem rhoChk_ok : ∀ p ∈ [mlDsa44,mlDsa65,mlDsa87],∀ j < 4,rhoChk p j = true := by
   decide +kernel
 
 theorem IA.keep {p : Params} {D : Nat} {σ s t : State} {e : Nat} (h : IA p D σ e s)
@@ -92,34 +106,55 @@ theorem IA.keep {p : Params} {D : Nat} {σ s t : State} {e : Nat} (h : IA p D σ
     fun ht => let ⟨ok,fam⟩ := h.ok (h24 ▸ ht); ⟨ok,Fam.keep h.st.lay hp hf fam⟩,
     fun ht => h.bad (h24 ▸ ht)⟩
 
-theorem slot4_ok {p : Params} {D : Nat} {σ : State} {e j : Nat} (hj : j < 4)
-    (hc : slotChk p e j = true) {s : State} (h : AS p D σ e j s) :
-    WP isa (seedSlot4 p e j) s fun t => AS p D σ e (j+1) t ∧ t.gpr .x24 = s.gpr .x24 := by
-  simp only [slotChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨csrc,cdst⟩,csep⟩,cst⟩,crs⟩,cfam⟩,cw1⟩,cw2⟩,ck12⟩,ck32⟩,ckprev⟩ := hc
+/-- `ρ` in the seed slots below `j`. -/
+structure RhoS (p : Params) (D : Nat) (σ : State) (j : Nat) (s : State) : Prop where
+  ia : IA p D σ 0 s
+  done : ∀ k < j,bytesAt s.mem (pa s (sc (oRS4+34*k))) 32 = rhoOf p σ
+
+theorem rho4_ok {p : Params} {D : Nat} {σ : State} {j : Nat}
+    (hc : rhoChk p j = true) {s : State} (h : RhoS p D σ j s) :
+    WP isa (.block (seedRho4 j)) s fun t => RhoS p D σ (j+1) t ∧ t.gpr .x24 = s.gpr .x24 := by
+  simp only [rhoChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
+  obtain ⟨⟨⟨⟨⟨⟨csrc,cdst⟩,csep⟩,cst⟩,crs⟩,cfam⟩,ckprev⟩ := hc
   have L := h.ia.st.lay
-  unfold seedSlot4
-  change WP isa (.seq (.block (seedCopy4 j)) _) s _
-  refine WP.seq (WP.mono (copySeed4_ok L csrc cdst csep) fun s1 ⟨hP1,k1,b1⟩ => ?_)
-  rw [WP.block_append_iff]
-  refine WP.mono (setB_ok (L.post hP1) (p := sc (oRS4+34*j+32)) (v := (e+j)%p.ℓ)
-    (by dsimp only [oRS4]; omega_using [hj]) cw1 (by change Reg.x28 ∈ keptRegs; decide)) fun s2 ⟨hP2,k2,m2⟩ => ?_
-  refine WP.mono (setB_ok ((L.post hP1).post hP2) (p := sc (oRS4+34*j+33)) (v := (e+j)/p.ℓ)
-    (by dsimp only [oRS4]; omega_using [hj]) cw2 (by change Reg.x28 ∈ keptRegs; decide)) fun t ⟨hP3,k3,m3⟩ => ?_
-  have hp12 := PPostB.trans hP1 hP2 (ws := [(sc (oRS4+34*j),32),(sc (oRS4+34*j+32),1)])
-    (by simp [sc,keptRegs]) (by simp) (by simp)
-  have hp := PPostB.trans hp12 hP3 (ws := [(sc (oRS4+34*j),32),(sc (oRS4+34*j+32),1),(sc (oRS4+34*j+33),1)])
-    (by simp [sc,keptRegs]) (by simp) (by simp)
-  have h24 : t.gpr .x24 = s.gpr .x24 := by rw [k3.get .x24,k2.get .x24,k1.get .x24]
-  refine ⟨⟨h.ia.keep hp cst crs cfam h24,fun k hk => ?_⟩,h24⟩
+  refine WP.mono (copySeed4_ok L csrc cdst csep) fun t ⟨hP,k,b⟩ => ?_
+  have h24 : t.gpr .x24 = s.gpr .x24 := k.get .x24
+  refine ⟨⟨h.ia.keep hP cst crs cfam h24,fun k hk => ?_⟩,h24⟩
   by_cases heq : k = j
   · subst k
-    have hrho : bytesAt t.mem (pa t (sc (oRS4+34*j))) 32 = rhoOf p σ := by
-      have hp23 := PPostB.trans hP2 hP3 (ws := [(sc (oRS4+34*j+32),1),(sc (oRS4+34*j+33),1)])
-        (by simp [sc,keptRegs]) (by simp) (by simp)
-      rw [(L.post hP1).keepBytes hp23 ck32,hP1.pa (by change Reg.x28 ∈ keptRegs; decide),b1,h.ia.rs]
-    refine seed34 hrho ?_ ?_
-    · rw [pa_sc_add,((L.post hP1).post hP2).keepBytes hP3 ck12,m2,hP2.pa (by change Reg.x28 ∈ keptRegs; decide)]
+    rw [hP.pa (by change Reg.x28 ∈ keptRegs; decide),b,h.ia.rs]
+  · rw [L.keepBytes hP (ckprev k (by omega_using [hk, heq]))]
+    exact h.done k (by omega_using [hk, heq])
+
+theorem rhoSlots_ok {p : Params} (hp : p ∈ [mlDsa44,mlDsa65,mlDsa87]) {D : Nat} {σ s : State} (h : IA p D σ 0 s) :
+    WP isa rhoSlots s fun t => IR p D σ 0 t ∧ t.gpr .x24 = s.gpr .x24 :=
+  WP.mono (wp_range_flatMap (M := isa) (N := 4) (fun j t => RhoS p D σ j t ∧ t.gpr .x24 = s.gpr .x24)
+    (fun j t hj ht => WP.mono (rho4_ok (rhoChk_ok p hp j hj) ht.1) fun _ hu => ⟨hu.1,hu.2.trans ht.2⟩)
+    4 (by omega_using []) s ⟨⟨h,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩,rfl⟩)
+    fun t ht => ⟨⟨ht.1.ia,ht.1.done⟩,ht.2⟩
+
+theorem slot4_ok {p : Params} {D : Nat} {σ : State} {e j : Nat} (hj : j < 4)
+    (hc : slotChk p e j = true) {s : State} (h : AS p D σ e j s) :
+    WP isa (.block (seedIdx4 p e j)) s fun t => AS p D σ e (j+1) t ∧ t.gpr .x24 = s.gpr .x24 := by
+  simp only [slotChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨cst,crs⟩,cfam⟩,cw1⟩,cw2⟩,ck12⟩,ckrho⟩,ckprev⟩ := hc
+  have L := h.ia.st.lay
+  unfold seedIdx4
+  rw [WP.block_append_iff]
+  refine WP.mono (setB_ok L (p := sc (oRS4+34*j+32)) (v := (e+j)%p.ℓ)
+    (by dsimp only [oRS4]; omega_using [hj]) cw1 (by change Reg.x28 ∈ keptRegs; decide)) fun s2 ⟨hP2,k2,m2⟩ => ?_
+  refine WP.mono (setB_ok (L.post hP2) (p := sc (oRS4+34*j+33)) (v := (e+j)/p.ℓ)
+    (by dsimp only [oRS4]; omega_using [hj]) cw2 (by change Reg.x28 ∈ keptRegs; decide)) fun t ⟨hP3,k3,m3⟩ => ?_
+  have hp := PPostB.trans hP2 hP3 (ws := [(sc (oRS4+34*j+32),1),(sc (oRS4+34*j+33),1)])
+    (by simp [sc,keptRegs]) (by simp) (by simp)
+  have h24 : t.gpr .x24 = s.gpr .x24 := by rw [k3.get .x24,k2.get .x24]
+  have hrho : ∀ k < 4,bytesAt t.mem (pa t (sc (oRS4+34*k))) 32 = rhoOf p σ := fun k hk => by
+    rw [L.keepBytes hp (ckrho k hk)]; exact h.ir.rho k hk
+  refine ⟨⟨⟨h.ia.keep hp cst crs cfam h24,hrho⟩,fun k hk => ?_⟩,h24⟩
+  by_cases heq : k = j
+  · subst k
+    refine seed34 (hrho j hj) ?_ ?_
+    · rw [pa_sc_add,(L.post hP2).keepBytes hP3 ck12,m2,hP2.pa (by change Reg.x28 ∈ keptRegs; decide)]
       exact bytes1_write _ _ _
     · rw [pa_sc_add,m3,hP3.pa (by change Reg.x28 ∈ keptRegs; decide)]
       exact bytes1_write _ _ _
@@ -270,7 +305,8 @@ def batchChk (p : Params) (g : Nat) : Bool :=
   let a := pS (aBase p+4*g)
   let ws : List (Ptr × Nat) := [(a,4096),(sc (oR4 p),8192)]
   rej4Chk (sgR p) (sgW p) (sc oRS4) a (sc (oR4 p)) && stChk p ws && stChk p [] &&
-    keepB (sgR p) (sgW p) ws (sc oRS) 32 && famChk (sgR p) (sgW p) ws (aBase p) (4*g)
+    keepB (sgR p) (sgW p) ws (sc oRS) 32 && famChk (sgR p) (sgW p) ws (aBase p) (4*g) &&
+    (List.range 4).all (fun k => keepB (sgR p) (sgW p) ws (sc (oRS4+34*k)) 32)
 
 theorem batchChk_ok : ∀ p ∈ [mlDsa44,mlDsa65,mlDsa87],∀ g < p.k*p.ℓ/4,batchChk p g = true := by decide +kernel
 
@@ -283,9 +319,9 @@ theorem batch_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : Sta
     (hc : batchChk p g = true) {s : State} (h : AS p D σ (4*g) 4 s) :
     WP isa (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4
       (rej4Args (sc oRS4) (pS (aBase p+4*g)) (sc (oR4 p)))) (.block and24)) s
-      (IA p D σ (4*g+4)) := by
-  simp only [batchChk,Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨cr,cst⟩,c0⟩,crs⟩,cfam⟩ := hc
+      (IR p D σ (4*g+4)) := by
+  simp only [batchChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
+  obtain ⟨⟨⟨⟨⟨cr,cst⟩,c0⟩,crs⟩,cfam⟩,crho⟩ := hc
   refine WP.seq (WP.mono (rej4Call_ok hP h.ia.st.lay cr) fun s1 ⟨hp,h24,hred,hout,hmax⟩ => ?_)
   have S1 := h.ia.st.step hp cst
   refine WP.mono (and24_ok s1) fun t ⟨kt,et⟩ => ?_
@@ -293,8 +329,9 @@ theorem batch_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : Sta
   have hr : (s1.gpr .x0).setWidth 32 = 1 ∨ (s1.gpr .x0).setWidth 32 = 0 := by
     rcases hout with ⟨h1,_⟩ | ⟨h0,_⟩; exacts [.inl h1,.inr h0]
   have et' : t.gpr .x24 = BitVec.setWidth 64 ((s.gpr .x24).setWidth 32 &&& (s1.gpr .x0).setWidth 32) := by rw [et,h24]
-  refine ⟨S1.step hpt c0,by rw [kt.mem,hpt.pa (by decide),h.ia.st.lay.keepBytes hp crs]; exact h.ia.rs,
-    ?_,fun ht => ?_,fun ht => ?_⟩
+  refine ⟨⟨S1.step hpt c0,by rw [kt.mem,hpt.pa (by decide),h.ia.st.lay.keepBytes hp crs]; exact h.ia.rs,
+    ?_,fun ht => ?_,fun ht => ?_⟩,fun k hk => by
+      rw [kt.mem,hpt.pa (by change Reg.x28 ∈ keptRegs; decide),h.ia.st.lay.keepBytes hp (crho k hk)]; exact h.ir.rho k hk⟩
   · rw [et']
     rcases h.ia.r01 with e0 | e0 <;> rcases hr with e1 | e1 <;> rw [e0,e1] <;> decide
   · have hs : s.gpr .x24 = 1 ∧ (s1.gpr .x0).setWidth 32 = 1 := by
@@ -341,8 +378,8 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Sign
 
 theorem sample4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {g : Nat}
-    (hb : batchChk p g = true) (hs : ∀ j < 4,slotChk p (4*g) j = true) {s : State} (h : IA p D σ (4*g) s) :
-    WP isa (sample4 P p g) s (IA p D σ (4*g+4)) := by
+    (hb : batchChk p g = true) (hs : ∀ j < 4,slotChk p (4*g) j = true) {s : State} (h : IR p D σ (4*g) s) :
+    WP isa (sample4 P p g) s (IR p D σ (4*g+4)) := by
   unfold sample4
   refine WP.seq (WP.mono (seqR_ok (I := AS p D σ (4*g)) 4 0
     (fun j _ hj s h => WP.mono (slot4_ok (by omega_using [hj]) (hs j (by omega_using [hj])) h) fun _ ht => ht.1)
@@ -350,18 +387,18 @@ theorem sample4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : S
   exact batch_ok hP hb (by simpa using ht)
 
 theorem sampleAll_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p)
-    (hc : aChk p = true) {σ s : State} (h : IA p D σ 0 s) :
+    (hc : aChk p = true) {σ s : State} (h : IR p D σ 0 s) :
     WP isa (sampleAll P p) s (IA p D σ (p.k*p.ℓ)) := by
   have hp : p ∈ [mlDsa44,mlDsa65,mlDsa87] := by rcases h3 with rfl | rfl | rfl <;> simp
   have he : ∀ e < p.k*p.ℓ,eChk p e = true := by
     simp only [aChk,Bool.and_eq_true,List.all_eq_true,List.mem_range,decide_eq_true_eq] at hc
     exact hc.1.1.1
   unfold sampleAll
-  refine WP.seq (WP.mono (seqR_ok (I := fun g => IA p D σ (4*g)) (p.k*p.ℓ/4) 0
+  refine WP.seq (WP.mono (seqR_ok (I := fun g => IR p D σ (4*g)) (p.k*p.ℓ/4) 0
     (fun g _ hg s h => sample4_ok hP (batchChk_ok p hp g (by omega_using [hg]))
       (fun j hj => slotChk_ok p hp (4*g) (by omega_using [hg]) j hj) h) s h) fun t ht => ?_)
   have htail := seqR_ok (I := IA p D σ) (p.k*p.ℓ%4) (4*(p.k*p.ℓ/4))
-    (fun e _ he' s h => sampleE_ok hP (he e (by omega_using [he'])) h) t (by simpa only [Nat.zero_add] using ht)
+    (fun e _ he' s h => sampleE_ok hP (he e (by omega_using [he'])) h) t (by simpa only [Nat.zero_add] using ht.ia)
   have eqn : 4*(p.k*p.ℓ/4)+p.k*p.ℓ%4 = p.k*p.ℓ := by omega_using []
   simpa only [eqn] using htail
 
@@ -374,8 +411,8 @@ theorem expandA_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : O
   refine WP.seq (WP.mono (copyP_ok hs.lay hcp) fun s1 ⟨hP1,hcs1,hb⟩ => ?_)
   have S1 := hs.step hP1 hst
   have e15 : s1.gpr .x24 = 1 := by rw [hcs1.get .x24,h15]
-  exact sampleAll_ok hP h3 hc ⟨S1,by rw [hP1.pa (by decide),hb,rhoOf,← hs.sk,VG.Proof.MlKem.bytesAt_take _ _ hsk],
+  refine WP.seq (WP.mono (rhoSlots_ok (by rcases h3 with rfl | rfl | rfl <;> simp) ⟨S1,by rw [hP1.pa (by decide),hb,rhoOf,← hs.sk,VG.Proof.MlKem.bytesAt_take _ _ hsk],
     .inr e15,fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩,
-    fun h0 => absurd (h0.symm.trans e15) (by decide)⟩
+    fun h0 => absurd (h0.symm.trans e15) (by decide)⟩) fun t ht => sampleAll_ok hP h3 hc ht.1)
 
 end VG.Proof.MlDsa.AArch64.Sign
