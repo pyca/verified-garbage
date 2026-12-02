@@ -1223,6 +1223,14 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov v30.d[1], x23
 	mov v27.d[0], x24
 	mov v27.d[1], x25
+	ldr x14, [x0, #64]
+	ldr x15, [x0, #72]
+	ldr x24, [x0, #80]
+	ldr x25, [x0, #88]
+	movz x6, #35257, lsl #0
+	movk x6, #52989, lsl #16
+	movk x6, #21904, lsl #32
+	movk x6, #50855, lsl #48
 	add x21, x0, #1152
 	add x22, x0, #1056
 	add x23, x0, #1152
@@ -1239,6 +1247,14 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov v30.d[1], x23
 	mov v27.d[0], x24
 	mov v27.d[1], x25
+	ldr x14, [x0, #64]
+	ldr x15, [x0, #72]
+	ldr x24, [x0, #80]
+	ldr x25, [x0, #88]
+	movz x6, #35257, lsl #0
+	movk x6, #52989, lsl #16
+	movk x6, #21904, lsl #32
+	movk x6, #50855, lsl #48
 	add x21, x0, #1184
 	add x22, x0, #1152
 	add x23, x0, #576

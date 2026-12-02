@@ -5,19 +5,11 @@
 // gives.
 
 vg_brainpoolp224r1_prod:
-	ldr x14, [x0, #64]
-	ldr x15, [x0, #72]
-	ldr x24, [x0, #80]
-	ldr x25, [x0, #88]
 	movz x7, #0, lsl #0
 	ldr x4, [x23, #0]
 	ldr x5, [x23, #8]
 	ldr x16, [x23, #16]
 	ldr x17, [x23, #24]
-	movz x6, #49409, lsl #0
-	movk x6, #57673, lsl #16
-	movk x6, #8554, lsl #32
-	movk x6, #57933, lsl #48
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	ldr x1, [x22, #0]

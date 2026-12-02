@@ -87,9 +87,19 @@ words leaves. -/
 def prodM (n : Nat) : List Reg :=
   if n = 4 then [.x14, .x15, .x24, .x25] else if n = 5 then [.x15, .x24, .x25] else if n = 6 then [.x24, .x25] else []
 
-/-- `vg_<curve>_prod`: `[o] = [a] [b] R⁻¹ mod p`, through the pointers. -/
+/-- `vg_<curve>_prod`: `[o] = [a] [b] R⁻¹ mod p`, through the pointers; of four words, with the
+modulus and its constant in registers (`prodLoad`). -/
 def prodBody (P : ProdField) : Prog isa :=
-  .block (mulKeep (prodMod P 0) (prodA P.n) (prodB P.n) (prodO P.n) (prodM P.n) 0 0 0)
+  .block (if P.n = 4 then mulHeld (prodMod P 0) (prodA P.n) (prodB P.n) (prodO P.n) (prodM P.n) 0 0 0
+    else mulKeep (prodMod P 0) (prodA P.n) (prodB P.n) (prodO P.n) (prodM P.n) 0 0 0)
+
+/-- What a program loads once for its products of four words: the modulus's words, and its constant.
+Its sums and differences write none of these registers. -/
+def prodLoad (P : ProdField) : List Instr :=
+  if P.n = 4 then loadsR .x0 (prodM P.n) P.mo ++ const64 .x6 (BitVec.ofNat 64 P.minv) else []
+
+/-- The registers of `prodLoad`. -/
+def prodHeld (n : Nat) : List Reg := if n = 4 then .x6 :: prodM n else []
 
 /-- A call of the product. -/
 def prodCall (P : ProdField) (o a b : Nat) : Prog isa :=
@@ -180,7 +190,7 @@ def blocks : List (List Instr) → Prog isa
 
 /-- A field program whose products are calls of the field's shared product. -/
 def fprogShared (P : ProdField) (M : Mod) (ops : List FOp) : Prog isa :=
-  .seq (.block ((prodKept P.n).map fun k => .vop (.ins .d2 k.2.1 k.2.2 k.1))) <|
+  .seq (.block (((prodKept P.n).map fun k => .vop (.ins .d2 k.2.1 k.2.2 k.1)) ++ prodLoad P)) <|
   .seq (progs (ops.map (opShared P M)))
     (.block ((prodKept P.n).map fun k => .umov .x k.1 k.2.1 k.2.2))
 

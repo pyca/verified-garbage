@@ -35,4 +35,10 @@ def mulKeep (M : Mod) (ra rb ro : Reg) (ms : List Reg) (o a b : Nat) : List Inst
   loadsR .x0 ms M.mo ++ mulSetup M rb b ++ (List.range M.n).flatMap (roundRegs M ra rb ms a b) ++
     csubR M low (win M.n M.n M.n) ++ storesR ro low o
 
+/-- `mulKeep` where `ms` holds the modulus's first words, and `x6` its `minv`, already. -/
+def mulHeld (M : Mod) (ra rb ro : Reg) (ms : List Reg) (o a b : Nat) : List Instr :=
+  let low := (List.range M.n).map (win M.n M.n)
+  zero7 :: (loadsR rb (bRegs.take M.n) b ++ zeros (accClear M.n)) ++
+    (List.range M.n).flatMap (roundRegs M ra rb ms a b) ++ csubR M low (win M.n M.n M.n) ++ storesR ro low o
+
 end VG.Impl.Mont.AArch64
