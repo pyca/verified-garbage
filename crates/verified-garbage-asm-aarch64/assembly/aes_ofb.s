@@ -178,10 +178,8 @@ vg_aes_ofb_final_aes:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -366,10 +364,8 @@ vg_aes_ofb_final_neon:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -545,10 +541,8 @@ vg_aes_ofb_final:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6

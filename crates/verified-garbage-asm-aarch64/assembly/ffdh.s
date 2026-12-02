@@ -689,10 +689,8 @@ vg_ffdh_generate_key_search_cached:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -6772,8 +6770,7 @@ vg_ffdh_generate_parameters:
 	sub sp, sp, #32
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
+	stp q31, q31, [x9, #0]
 	add sp, sp, #32
 	ret
 	.p2align 6

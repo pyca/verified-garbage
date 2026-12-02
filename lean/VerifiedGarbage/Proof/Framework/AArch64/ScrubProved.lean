@@ -350,7 +350,7 @@ theorem sideAll_scrubG {b : Bool} {W rb : Nat} {cl : Clear} {c : Prog isa}
       · rfl
       rcases List.mem_cons.mp hi with rfl | hi
       · rfl
-      exact hst _ i hi
+      exact scrubFillL_all (p := fun i => (!i.writesDit) = true) (fun _ => rfl) (fun _ => rfl) _ _ i hi
 
 theorem sideAll_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa}
     (hc : sideAll (fun i => !i.writesDit) c = true) :

@@ -32,10 +32,8 @@ vg_mldsa44_keygen_sha3:
 	sub sp, sp, #80
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
 	ret
@@ -69,10 +67,8 @@ vg_mldsa44_keygen:
 	sub sp, sp, #80
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
 	ret
@@ -267,10 +263,8 @@ vg_mldsa44_prepare_verifying_key:
 	sub sp, sp, #80
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
 	ret
@@ -433,10 +427,8 @@ vg_mldsa44_prepare_signing_key:
 	sub sp, sp, #80
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
 	ret
@@ -455,10 +447,8 @@ vg_mldsa44_sign_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -476,10 +466,8 @@ vg_mldsa44_sign_prepared_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -497,10 +485,8 @@ vg_mldsa44_sign:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -518,10 +504,8 @@ vg_mldsa44_sign_prepared:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -622,10 +606,8 @@ vg_mldsa44_sign_message_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -726,10 +708,8 @@ vg_mldsa44_sign_message_prepared_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -830,10 +810,8 @@ vg_mldsa44_sign_message:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -934,10 +912,8 @@ vg_mldsa44_sign_message_prepared:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -955,10 +931,8 @@ vg_mldsa44_verify_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -976,10 +950,8 @@ vg_mldsa44_verify_prepared_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -997,10 +969,8 @@ vg_mldsa44_verify:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -1018,10 +988,8 @@ vg_mldsa44_verify_prepared:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -1120,10 +1088,8 @@ vg_mldsa44_verify_message_cached_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -1222,10 +1188,8 @@ vg_mldsa44_verify_message_prepared_sha3:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -1324,10 +1288,8 @@ vg_mldsa44_verify_message_cached:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
@@ -1426,10 +1388,8 @@ vg_mldsa44_verify_message_prepared:
 	sub sp, sp, #64
 	movi v31.2d, #0
 	add x9, sp, #0
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
+	stp q31, q31, [x9, #0]
+	stp q31, q31, [x9, #32]
 	add sp, sp, #64
 	ret
 	.p2align 6
