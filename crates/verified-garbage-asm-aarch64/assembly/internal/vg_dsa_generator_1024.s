@@ -543,7 +543,7 @@ vg_dsa_generator_1024:
 	add x4, x4, x3
 	movz x2, #128, lsl #0
 	movz x3, #20, lsl #0
-	bl {vg_dsa_generated_domain_check}
+	bl {vg_dsa_check_parameters}
 	cbz x0, 238f
 	movz x3, #1, lsl #0
 	str x3, [sp, #152]
