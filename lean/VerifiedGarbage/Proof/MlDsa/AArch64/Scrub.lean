@@ -982,7 +982,7 @@ theorem keyGen {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {
         exact (congrArg (keyGenLeak p) e).symm)
   have hWp : 0 < keyGenStack p ∧ keyGenStack p < 4096 ∧ keyGenStack p % 16 = 0 := by
     rcases hW with h | h <;> rw [h] <;> decide
-  exact Proof.Sha3.AArch64.verifiedScrubbedEntryS hvia (hF ▸ he)
+  exact Proof.Sha3.AArch64.verifiedScrubbedEntryS AArch64.Scrub.clearAll_wf (AArch64.Scrub.clearAll_keeps _) hvia (hF ▸ he)
     (let h := Scrub.keyGenOk_consts p (keyGenStack p) _ _ hWp.1
      ⟨h.sp, h.post, fun _ _ hp => h.pub _ _ (Proof.Sha3.AArch64.pub_fnsA hp).1⟩) hWp
     (by omega) hs (by decide) (fun s₁ s₂ hp m hm => (Proof.Sha3.AArch64.pub_fnsA hp).2 m (ha ▸ hm))

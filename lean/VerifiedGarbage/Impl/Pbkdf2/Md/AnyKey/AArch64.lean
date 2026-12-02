@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 public import VerifiedGarbage.Impl.StackScratch.AArch64
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 
 /-!
 # HMAC's `init` for a key of any length over any Merkle–Damgård hash function: AArch64 implementation
@@ -122,6 +123,16 @@ def hmacFin (H : Hash) : Prog isa :=
 /-- `vg_pbkdf2_hmac_<hash>`, with its working space in a frame of its own. -/
 def pbkdf2 (H : Hash) : Prog isa :=
   scrubOfC (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x7 H.pbkdf2)
+
+/-- `vg_pbkdf2_hmac_<n>`, for a hash function with several implementations:
+one function, `vg_pbkdf2_hmac_<n>_core`, with its working space in a frame of
+its own, serves them all (and one `iterate`), calling the functions of which each
+has its own by the addresses in this function's frame. -/
+def pbkdf2Shared (n : String) (H : Hash) : Prog isa :=
+  scrubOfC (16 + 8 * H.anyW + Sha3.AArch64.frameDS H.addrs.length 0) 0
+    (Sha3.AArch64.entryS H.addrs [] s!"vg_pbkdf2_hmac_{n}_core"
+      (withStackScratch (8 * H.anyW) .x7
+        (H.pbkdf2 true (8 * H.anyW) s!"vg_pbkdf2_hmac_{n}_iterate_core")))
 
 end Fn
 

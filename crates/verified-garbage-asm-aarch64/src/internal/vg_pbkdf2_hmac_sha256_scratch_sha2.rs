@@ -77,6 +77,6 @@ cbnz x21, 25b
         vg_sha256_finalize_scratch_sha2 = sym crate::sha256::vg_sha256_finalize_scratch_sha2::vg_sha256_finalize_scratch_sha2,
         vg_hmac_sha256_init_scratch_sha2 = sym crate::hmac_sha256::vg_hmac_sha256_init_scratch_sha2::vg_hmac_sha256_init_scratch_sha2,
         vg_hmac_sha256_finalize_scratch_sha2 = sym crate::hmac_sha256::vg_hmac_sha256_finalize_scratch_sha2::vg_hmac_sha256_finalize_scratch_sha2,
-        vg_pbkdf2_hmac_sha256_iterate_sha2 = sym crate::pbkdf2_sha256::vg_pbkdf2_hmac_sha256_iterate_sha2::vg_pbkdf2_hmac_sha256_iterate_sha2,
+        vg_pbkdf2_hmac_sha256_iterate_sha2 = sym crate::scrypt::vg_pbkdf2_hmac_sha256_iterate_sha2::vg_pbkdf2_hmac_sha256_iterate_sha2,
     )
 }

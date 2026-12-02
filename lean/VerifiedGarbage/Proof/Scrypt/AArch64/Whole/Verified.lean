@@ -1834,7 +1834,7 @@ open VG.Proof.Pbkdf2.Md.AArch64 (hmacInit_fdepth hmacFin_fdepth iterate_fdepth)
 /-- How deeply frames nest in `pbkdf2`. -/
 theorem pbkdf2_fdepth {H : Hash} (hi : H.initC.aarch64Depth ≤ 1) (hu : H.updC.aarch64Depth ≤ 1)
     (hf : H.finC.aarch64Depth ≤ 1) (hc : H.compC.noFrames = true) : H.pbkdf2.aarch64Depth ≤ 1 := by
-  simp only [Hash.pbkdf2, Hash.key, Hash.hashKey, Hash.setup, Hash.block, Hash.outLen, Hash.outLoop,
+  simp only [Impl.Sha3.AArch64.callAs, show ∀ o, H.iterate false o = H.iterate from fun _ => rfl, Hash.pbkdf2, Hash.key, Hash.hashKey, Hash.setup, Hash.block, Hash.outLen, Hash.outLoop,
     Code.aarch64Depth, Nat.max_le, Nat.zero_le, and_true, true_and]
   exact ⟨⟨hi, hu, hf⟩, ⟨hmacInit_fdepth hi hc, hu⟩, hu, hmacFin_fdepth hf hc, iterate_fdepth hc⟩
 
