@@ -1826,10 +1826,6 @@ theorem encToWith_ok (M : CtxMode) {su : List Instr}
     StitchToOkM M (encToWith su) 1 := fun s₀ hp _ =>
   encBuffersWith_ok M hsu s₀ hp
 
-/-- Out of place, the setup computing the powers, for any key context. -/
-theorem stitchTo_ok (M : CtxMode) : StitchToOkM M encTo 1 :=
-  encToWith_ok M fun _ hp => setup_ok hp.base
-
 /-- Out of place with a prepared key context. -/
 theorem stitchToR_okN (np : Nat) (hn : 8 ≤ np ∧ np ≤ 24 := by decide) :
     StitchToOkM (CtxMode.preparedN np hn) encToR 1 :=

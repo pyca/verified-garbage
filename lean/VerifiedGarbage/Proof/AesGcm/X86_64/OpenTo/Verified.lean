@@ -21,12 +21,10 @@ import VerifiedGarbage.Proof.Aes.X86_64.Lit
 
 Untrusted: everything here is checked by Lean. The code's static facts (no
 load of `mxcsr`, `rsp` written only in its frame, 2728 bytes of stack: its
-frame of 88 and the call's), and the contracts of `Proof/AesGcm/RoundsTo.lean`
-on this target, with 2728 bytes of stack, which imply the one the proof is
-written against (`toK`), for the key contexts of `vg_aes_gcm_prepare`
-(`openToPrepared_verified`) and of `vg_aes_gcm_prepare16`
-(`openToPrepared16_verified`), and for a flagged one
-(`openToFlagged_verified`). On the key context of `vg_aes_gcm_init`,
+frame of 88 and the call's), and, for a flagged key context, the contract
+`Flag.openToFlaggedRoundsContract` on this target, with 2728 bytes of stack,
+which the one the proof is written against (`toK`) implies (`flagged_implies`,
+`openToFlagged_verified`). On the key context of `vg_aes_gcm_init`,
 `vg_aes_gcm_open_to` decrypts in one pass (`OpenToSplit`).
 -/
 

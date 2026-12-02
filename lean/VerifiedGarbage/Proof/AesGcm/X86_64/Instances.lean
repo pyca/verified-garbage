@@ -1,7 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.Alias
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ScrubStub
+public import VerifiedGarbage.Impl.AesGcm.X86_64
 
 public import VerifiedGarbage.Proof.Gcm.PrecomputedContract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Flag
@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Flagged
 public import VerifiedGarbage.Proof.Gcm.PreparedPowers
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.BlkCall
+public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Seal
 public import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Context
 import Mathlib.Data.List.Basic
 public import Aesop.BuiltinRules
@@ -20,7 +21,6 @@ public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Callee
 public import VerifiedGarbage.Proof.Gcm.PreparedContract
 public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.FrontFast
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.StreamTo
 public import VerifiedGarbage.Proof.AesGcm.X86_64.VerifiedP
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Variant
 public import VerifiedGarbage.Proof.AesGcm.X86_64.GhashImpls
@@ -51,7 +51,6 @@ import VerifiedGarbage.Proof.Framework.TaintBatch
 public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.Verified
 public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamClrVerified
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Verified
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Fn
 import VerifiedGarbage.Proof.AesGcm.X86_64.Short.SealFin
 public import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx8.Ok
 import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx8.Ct
@@ -59,7 +58,6 @@ import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Ok
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Gather
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.BlocksVerified
 public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksVerifiedP
 public import VerifiedGarbage.Proof.Gcm.Prepared16Contract
@@ -72,11 +70,7 @@ import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Verified
-import VerifiedGarbage.Proof.AesGcm.ScratchPreparedTo
-public import VerifiedGarbage.Proof.AesGcm.ScratchPrepared16To
-public import VerifiedGarbage.Impl.AesGcm.X86_64.StreamTo
 import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.CT
-public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.Contract
 import VerifiedGarbage.Proof.AesSiv.X86_64.Verified
 import VerifiedGarbage.Proof.AesGcm.ScratchGather
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Contract
@@ -91,6 +85,10 @@ public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Contract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Piece
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.Call
 import VerifiedGarbage.Proof.Framework.X86_64.WidenArray
+public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
+public import VerifiedGarbage.Proof.Gcm.SealGather
+public import VerifiedGarbage.Proof.Framework.X86_64.Frame
 
 /-! ### `AesGcm.X86_64.Short.Field`, which only this module used -/
 
@@ -739,9 +737,8 @@ end
 The interleaved loops a variant names, with their proofs (which import the
 algebra of `Proof/Gcm/Poly.lean`, so that the variants need not), the
 implementations a variant names, resolved (`GcmVariant.impl`), and the
-instances of the functions its callers call (`sealFn`, `toFn`, `openFn`, …),
-with their proofs, for `Generic/AesGcm/X86_64/AesGcm.lean`; and the lengths at which
-`vg_aes_gcm_seal_gather` changes path (`copyBelow`, `splitFrom`).
+instances of the functions its callers call (`blkR`, `sealLeafR`, `openFnF`,
+…), with their proofs, for `Generic/AesGcm/X86_64/AesGcm.lean`.
 -/
 
 @[expose] public section
@@ -779,14 +776,6 @@ with their proof, if they read the powers of the hash subkey from it. -/
 def StitchPart.implP (p : StitchPart) : Option (StitchCode Proof.Gcm.X86_64.Stitch.CtxMode.powers) :=
   p.pieceP.map fun q => ⟨p.name.encP, p.name.decP, false, false, false, false, false, p.name.encP, p.name.decP,
     p.name.okP, Proof.Gcm.X86_64.Stitch.StitchOkSmall.of16 _ _ _, q.enc, q.dec, q.enc, q.dec⟩
-
-/-- The out-of-place loops named `n` interleave counter mode and GHASH
-correctly. -/
-theorem StitchToName.ok : (n : StitchToName) → (M : Proof.Gcm.X86_64.Stitch.CtxMode) →
-    Proof.Gcm.X86_64.Stitch.StitchToOkM M n.enc (if n.full then 1 else 16)
-  | .vaes, M => Proof.Gcm.X86_64.StitchTo.stitchTo_ok M
-  | .vaesAvx512, M => Proof.Gcm.X86_64.StitchZTo.stitchTo_ok M
-  | .aesniAvx, M => Proof.Gcm.X86_64.StitchAvx8.stitchTo_ok M
 
 /-- The implementations a variant calls. -/
 def GcmVariant.impl (v : GcmVariant) : GcmImpl :=
@@ -944,8 +933,8 @@ The 256-bit interleaved loops (`StitchName.vaes`) and the 128-bit ones
 pairs of a prepared key context (`StitchR.stitchR_okN 8`,
 `StitchAvx8.stitchR_okN 8`); `stitchR16` and `stitchToR16` give them, with
 that proof, for the variants that name them,
-and `blkR16` and `blkToR16` the instances of the functions their callers
-call, as `blkR`, …, `shortFnR` do for the 48 powers. -/
+and `blkR16` and `sealLeafR16` the instances of the functions their callers
+call, as `blkR` and `sealLeafR` do for the 48 powers. -/
 
 section Prepared16
 
@@ -1141,32 +1130,19 @@ theorem openToCode_keyed (v : GcmVariant) :
     Verified X86_64.target (openToCode v) (VG.Proof.AesGcm.Flag.openToRoundsContract X86_64.abi (openToStack v)) :=
   Flag.openTo_of_base2776 (openToCode_verified v)
 
-/-- The stack `openToCodeR` uses. -/
+/-- The stack `openToCodeF` uses. -/
 def openToStackR (v : GcmVariant) : Nat := if v.stitchToDecR.isSome then 2776 else 2728
 
 /-- The stack of `vg_aes_gcm_open_to_prepared` of a variant whose loops read
 16 powers. -/
 def openToStackR16 (v : GcmVariant) : Nat := if v.stitchToDecR16.isSome then 2776 else 2728
 
-/-! ## The prepared contracts of every implementation
-
-The implementations that read only the key context of `vg_aes_gcm_init`
-(256 bytes) are proven against the contracts of the `*_prepared` functions,
-whose 1024-byte context begins with it (`Verified.widenFirstArray`); those
-that read its first sixteen prepared powers (`*_prepared16`) are proven
-against them too, as `PreparedPowersRepr` implies `PreparedPowers16Repr`.
-So every implementation has the prepared functions, and their dispatchers a
-baseline. -/
-
-/-! ## From sixteen prepared powers -/
-
-/-! ## The prepared functions, by the flag -/
-
 /-! ### On a prepared key context whose powers are present
 
 `vg_aes_gcm_open_to_prepared`'s code for when the powers are present calls
-`vg_aes_gcm_open_prepared` itself, which tests the flag again, so that the
-code of `open` on the powers is in one function. The loops that read the
+`vg_aes_gcm_open_prepared`'s code, as an internal function of its own
+(`vg_aes_gcm_open_prepared<suffix>_core`), which tests the flag again, so
+that the code of `open` on the powers is in one function. The loops that read the
 powers are proven for a context of 1024 bytes holding them, and so read them
 from the 1032-byte context whose count is at least 48 (`Proof.Gcm.X86_64.Stitch.CtxMode.flagged`). -/
 
@@ -1295,7 +1271,7 @@ theorem openToCodeF_spAll (v : GcmVariant) :
 def openToStackF (v : GcmVariant) : Nat := max (openToStackR v) (openToStack v)
 
 /-- `vg_aes_gcm_open_to_prepared` of a variant whose loops read the 48 powers: by
-the count, its code calling `vg_aes_gcm_open_prepared`, or `openToCode` on
+the count, its code calling `vg_aes_gcm_open_prepared<suffix>_core`, or `openToCode` on
 the key context, which decrypts in one pass with the variant's
 out-of-place counter mode. Both branches are proven at the larger of their
 stacks. -/
@@ -1319,9 +1295,9 @@ theorem openToCodeR_onFlag_spAll (v : GcmVariant) :
 
 /-! ### `seal_gather` on a prepared key context whose powers are present
 
-Its code for when the powers are present calls `vg_aes_gcm_seal_prepared` and,
-through its encryption out of place, `vg_aes_gcm_stream_encrypt_prepared` by
-their public names, as `open_to` calls `vg_aes_gcm_open_prepared`. -/
+Its code for when the powers are present seals whole blocks with the
+variant's internal `vg_aes_gcm_seal_blocks_prepared<suffix>` (`sealLeafF`),
+where it has one, which reads the powers without testing the flag again. -/
 
 def sealLeafF (v : GcmVariant) : Option (BlocksTo.SealFn Proof.Gcm.X86_64.Stitch.CtxMode.flagged) :=
   selectSealLeaf v ("vg_aes_gcm_seal_blocks_prepared" ++ v.impl.suffix) v.stitchToR.isSome
@@ -1348,9 +1324,9 @@ theorem streamEncryptCodeF_spAll (v : GcmVariant) :
 /-! ### The 16 powers, on a context whose count is at least 16
 
 The same for the implementations whose loops read 16 powers: their
-`open_to` and `seal_gather` call their `vg_aes_gcm_open_prepared`,
-`vg_aes_gcm_seal_prepared` and `vg_aes_gcm_stream_encrypt_prepared` by their
-public names, which test the count against 16 again. -/
+`open_to` calls their `vg_aes_gcm_open_prepared<suffix>_core`, and their
+`seal_gather` seals whole blocks with
+`vg_aes_gcm_seal_blocks_prepared16<suffix>` (`sealLeafF16`). -/
 
 open Gcm.X86_64.Stitch (SPreM SPreTo) in
 section
@@ -1483,7 +1459,7 @@ theorem openToCodeF16_spAll (v : GcmVariant) (r : R16 v) :
 def openToStackF16 (v : GcmVariant) : Nat := max (openToStackR16 v) (openToStack v)
 
 /-- `vg_aes_gcm_open_to_prepared` of a variant whose loops read 16 powers: by
-the count, its code calling `vg_aes_gcm_open_prepared`, or `openToCode` on
+the count, its code calling `vg_aes_gcm_open_prepared<suffix>_core`, or `openToCode` on
 the key context, which decrypts in one pass with the variant's
 out-of-place counter mode. Both branches are proven at the larger of their
 stacks. -/

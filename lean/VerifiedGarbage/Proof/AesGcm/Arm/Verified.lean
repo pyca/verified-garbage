@@ -650,19 +650,6 @@ theorem streamVerify_verified [VG.Proof.Gcm.Arm.GhashLaw] :
           Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
           [vSat, mkSat, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read] using vSat }
 
-/-- A state satisfying `vg_aes_gcm_seal`'s precondition (with no nonce, additional data or
-data, `tag` at `0x4000` and `work` at 0). -/
-def oSat : State :=
-  mkSat4 (fun r => match r with | .r0 => 0x1000 | .r1 => 10 | .r2 => 0x2000 | _ => 0)
-    [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0, 0⟩, ⟨0x8000, 24⟩] [⟨0, 0⟩, ⟨0x4000, 16⟩, ⟨0, 2560⟩]
-
-theorem seal_verified [VG.Proof.Gcm.Arm.GhashLaw] : Verified Arm.target «seal» (Proof.AesGcm.sealScratchContract Arm.abi 8) :=
-  Verified.of_correct (fun _ hs => seal_wp hs) seal_ct (by
-    sig_implies [Proof.AesGcm.sealScratchContract, Proof.AesGcm.sealScratchSig, Spec.Gcm.sealPre,
-      Proof.AesGcm.sealRoundsPost, sealArm, sealPreArm, onePub, bel, arg, args, arg64, roundsOk, Arm.abi, Arm.argRegs,
-      Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
-      [oSat, mkSat4, mkSat, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read] using oSat)
-
 /-- A state satisfying `vg_aes_gcm_open`'s precondition (with no nonce, additional data, data
 or tag, and `work` at 0). -/
 def opSat : State :=

@@ -113,12 +113,6 @@ says. -/
 section
 open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
 
-/-- `vg_aes_gcm_seal`, for a key context of kind `M`. -/
-def sealX86_64M (M : CtxMode) : Contract isa where
-  pre s := sealPre M.len s ∧ M.ok s.mem (s.gpr .rdi)
-  post := sealX86_64.post
-  pub := sealX86_64.pub
-
 /-- `vg_aes_gcm_open`, for a key context of kind `M`. -/
 def openX86_64M (M : CtxMode) : Contract isa where
   pre s := openPre M.len s ∧ M.ok s.mem (s.gpr .rdi)

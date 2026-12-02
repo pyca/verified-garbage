@@ -4,8 +4,6 @@ public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 
 public import VerifiedGarbage.Impl.AesGcm.X86_64
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Short
-public import VerifiedGarbage.Impl.AesGcm.X86_64.SealFin
-public import VerifiedGarbage.Impl.AesGcm.X86_64.FastSeal
 public import VerifiedGarbage.Impl.AesGcm.X86_64.FastOpen
 public import VerifiedGarbage.Impl.Gcm.X86_64.Flag
 public import VerifiedGarbage.Impl.AesGcm.X86_64.OpenToSplit
@@ -56,11 +54,6 @@ def streamVerify (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
 `short` and `fin` are the variant's (`GcmImpl.short`, `GcmImpl.fin`); `cp`
 are the callees with the whole-blocks functions on prepared powers, and `t`
 the count of powers that chooses them (`Impl.Gcm.X86_64.Flag.onFlag`). -/
-
-/-- `vg_aes_gcm_seal`'s code calling `c` (`GcmImpl.sealCode`). -/
-def sealCode (short fin : Bool) (c : Callees) : Prog isa :=
-  if short then Impl.AesGcm.X86_64.Short.«seal» c
-  else if fin then Impl.AesGcm.X86_64.SealFin.«seal» c else Impl.AesGcm.X86_64.«seal» c
 
 /-- `vg_aes_gcm_open`'s code calling `c` (`GcmImpl.openCode`). -/
 def openCode (short : Bool) (c : Callees) : Prog isa :=

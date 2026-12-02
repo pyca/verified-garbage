@@ -8,15 +8,13 @@ import VerifiedGarbage.Proof.Framework.InstancePriority
 import VerifiedGarbage.Proof.Framework.GetElem
 
 /-!
-# GCM streaming, out of place: whole blocks on the state
+# GCM streaming, out of place: whole blocks of counter mode
 
-Untrusted: everything here is checked by Lean. A streaming state that
-represents a message whose ciphertext so far is a whole number of blocks
-(nonempty, or after additional data of whole blocks) keeps representing it
-with more whole blocks of ciphertext when its counter block (`St + 48`) and
-GHASH accumulator (`St + 16`) are advanced over them, as
-`vg_aes_gcm_encrypt_blocks_to` does, reading the plaintext from one buffer
-and writing the ciphertext to another (`streamRepr_blocksTo`).
+Untrusted: everything here is checked by Lean. Whole blocks encrypted in
+counter mode from the plaintext at `sp` to `dp`, from a counter block `n`
+bytes into the keystream (`n` a multiple of 16), are the bytes of `xorKs`
+from `n` (`ctr_wholeTo_bytes`), and advance the counter (`Ctr`) by as many
+blocks (`ctr_wholeTo`).
 -/
 
 @[expose] public section
@@ -57,48 +55,5 @@ theorem ctr_wholeTo {m m' : Mem} {cb ks sp dp : Addr} {ciph : Block → Block} {
   refine ⟨?_, ?_, fun h1 => absurd (by omega_using [h0]) h1⟩
   · exact ctr_wholeTo_bytes h0 (hcb ▸ hd)
   · rw [hc, hcb, ← repeat_add]; congr 1; omega_using [h0]
-
-theorem length_ghashInput_mod {a c : List Byte} (hc : c ≠ [] ∨ a.length % 16 = 0) (h0 : c.length % 16 = 0) :
-    (ghashInput a c).length % 16 = 0 := by
-  by_cases e : c = []
-  · subst e; simp only [ghashInput, ite_true]; exact hc.resolve_left (fun h => h rfl)
-  · rw [ghashInput_of_ne e]
-    simp only [List.length_append, zeros, List.length_replicate, padLen]
-    omega_using [h0]
-
-/-- The input to GHASH of `c ++ e`, for `e ≠ []`, after a nonempty `c` or
-additional data `a` of whole blocks, which need no padding. -/
-theorem ghashInput_append' {a c e : List Byte} (hc : c ≠ [] ∨ a.length % 16 = 0) (he : e ≠ []) :
-    ghashInput a (c ++ e) = ghashInput a c ++ e := by
-  rw [ghashInput_append _ _ _ he]
-  by_cases h : c = []
-  · subst h
-    simp [ghashInput, zeros, padLen_of_mod (hc.resolve_left (fun h => h rfl))]
-  · simp only [h, ite_false]
-
-/-- A state whose ciphertext so far `c` is a whole number of blocks, and
-nonempty or after additional data of whole blocks (so that GHASH has absorbed
-all of its input, with no padding to come), its counter block and GHASH accumulator advanced over `nb ≥ 1` blocks
-encrypted from `sp` to `dp` (and `J₀` kept): it represents the message with
-their ciphertext appended, the plaintext at `sp` encrypted as the
-continuation of `c`. -/
-theorem streamRepr_blocksTo {m m' : Mem} {St sp dp : Addr} {ciph : Block → Block} {h : Block}
-    {iv a c : List Byte} {nb : Nat} (hr : StreamRepr m St ciph h iv a c) (hc : c ≠ [] ∨ a.length % 16 = 0)
-    (h0 : c.length % 16 = 0)
-    (hnb : nb ≠ 0) (hJ : blockAt m' St = blockAt m St)
-    (hd : blocksAt m' dp nb = ctr32 ciph (blockAt m (St + 48)) (blocksAt m sp nb))
-    (hC : blockAt m' (St + 48) = Nat.repeat inc32 nb (blockAt m (St + 48)))
-    (hY : blockAt m' (St + 16) = ghashFrom h (blockAt m (St + 16)) (blocksAt m' dp nb)) :
-    bytesAt m' dp (16 * nb) = xorKs ciph (inc32 (j0 h iv)) c.length (bytesAt m sp (16 * nb)) ∧
-      StreamRepr m' St ciph h iv a (c ++ bytesAt m' dp (16 * nb)) := by
-  obtain ⟨hj, habs, hctr⟩ := streamRepr_iff.mp hr
-  obtain ⟨e₁, c₁⟩ := ctr_wholeTo hctr h0 hd hC
-  have hx0 := length_ghashInput_mod (a := a) hc h0
-  have hne : bytesAt m' dp (16 * nb) ≠ [] := by
-    intro e; have := congrArg List.length e; rw [Cmac.bytesAt_length] at this; simp at this; omega_using [hnb, this]
-  refine ⟨e₁, streamRepr_iff.mpr ⟨hJ.trans hj, ?_, ?_⟩⟩
-  · rw [ghashInput_append' hc hne]
-    exact absorb_whole habs hx0 (by rw [Cmac.bytesAt_length]; omega_using []) (by rw [hY, blocksAt_eq])
-  · rw [List.length_append, Cmac.bytesAt_length]; exact c₁
 
 end VG.Proof.Gcm

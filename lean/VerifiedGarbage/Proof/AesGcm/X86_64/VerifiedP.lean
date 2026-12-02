@@ -43,61 +43,6 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 
-/-! ### `AesGcm.X86_64.InitPCT`, which only this module used -/
-
-section
-
-/-! ### `AesGcm.X86_64.InitP`, which only this module used -/
-
-section
-
-/-!
-# AES-GCM on x86-64: `vg_aes_gcm_init_precomputed`
-
-Untrusted: everything here is checked by Lean. `init`'s code (`initWith_wp`),
-then the hash subkey `H` copied to `ctx + 256` (`powStart_ok`), which is
-`H¹` (`hpow_one`), and `H²`–`H⁴⁸` after it, each `vg_ghash` from a zero
-block over the one before it: `(0 ⊕ Hᵏ) • H = Hᵏ⁺¹` (`powStep_ok`).
--/
-
-@[expose] public section
-
-set_option linter.unusedSimpArgs false
-
-namespace VG.Proof.AesGcm.X86_64
-
-open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesGcm.X86_64 VG.WriteBytes
-open VG.Spec.Aes (bytesAt)
-open VG.Spec.Gcm (Block blockAt blocksAt hpow mul ghashFrom)
-
-/-- The regions of `vg_aes_gcm_init_precomputed`: the key context of 1024
-bytes at `Ctx`, the working space at `W`, the return address at `SP` and the
-stack below it. -/
-structure IPLay (Ctx W SP : Addr) : Prop where
-  cw : Ctx.toNat + 1024 ≤ 2 ^ 64
-  ww : W.toNat + 2560 ≤ 2 ^ 64
-  cs : (⟨Ctx, 1024⟩ : Region).Disjoint ⟨W, 2560⟩
-  kc : (below SP 8).Disjoint ⟨Ctx, 1024⟩
-  ks : (below SP 8).Disjoint ⟨W, 2560⟩
-  rc : (⟨SP, 8⟩ : Region).Disjoint ⟨Ctx, 1024⟩
-  rs : (⟨SP, 8⟩ : Region).Disjoint ⟨W, 2560⟩
-
-theorem IPLay.of {s : State} (hp : Proof.AesGcm.initPreL 1024 s) :
-    IPLay (s.gpr .rdx) (s.gpr .rcx) (s.gpr .rsp) ∧ Covers [⟨s.gpr .rdx, 1024⟩] s.wr ∧
-      Covers [⟨s.gpr .rcx, 2560⟩] s.wr := by
-  simp only [Proof.AesGcm.initPreL, Proof.AesGcm.ret, Proof.AesGcm.stk] at hp
-  obtain ⟨-, hwr, -, -, d_cs, r_c, r_s, -, k_c, k_s, wc, ws, -⟩ := hp
-  exact ⟨⟨wc, ws, d_cs, k_c, k_s, r_c, r_s⟩, by rw [hwr]; exact covers_of_mem (List.mem_cons_self ..),
-    by rw [hwr]; exact covers_of_mem (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩
-
-end VG.Proof.AesGcm.X86_64
-
-end
-
-end
-
-end
-
 /-!
 # AES-GCM on x86-64, for a key context of either kind
 

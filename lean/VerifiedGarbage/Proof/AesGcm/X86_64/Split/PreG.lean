@@ -8,12 +8,10 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # AES-GCM `seal_split` on x86-64: what a prefix leaves
 
-Untrusted: everything here is checked by Lean. `PPostG … q` is what the code
-before `body` leaves for any number `q` of whole blocks it encrypts: the
-first `16 q` bytes of the plaintext `src[0..sl] ‖ dst[sl..len]`
-(`splitPt`) encrypted at `dst` from the counter block and absorbed, the rest
-of the plaintext after them, and the data from them on kept. `prefix`
-leaves it for `q = ⌊sl / 16⌋` (`PPost.toG`, `prefixOk`).
+Untrusted: everything here is checked by Lean. What the code before `body`
+may write (`ppListG`), and the regions apart from it: one apart from `W`,
+the data and the 56 bytes below `SP` (`pp_outG`), and the slots of `W` it
+leaves (`pp_wG`).
 -/
 
 @[expose] public section

@@ -113,19 +113,6 @@ theorem LocalMem.read {size : Fin 753} {s t : State} (h : LocalMem size s t) :
   rw [h.rd,h.wr]
   exact Covers.append (Covers.refl _) (Covers.of_mem fun _ hr => List.mem_cons_of_mem _ hr)
 
-theorem LocalMem.arg {size : Fin 753} {s t : State} (h : LocalMem size s t) {extra : List Region} (l : BoundedLay s extra) (i : Nat) (hi : i < 3) :
-    t.mem.readW (base size s + BitVec.ofNat 64 (size.val+8*i)) 64 = stackArg s i := by
-  rw [scratchArg]
-  change t.mem.read _ 8 = s.mem.read _ 8
-  apply h.frame.read (r := argR s)
-  · exact stackArg_contains s i hi
-  · intro q hq
-    simp only [List.mem_singleton] at hq
-    subst q
-    apply Region.Disjoint.sub_right _ (scratch_sub size s)
-    exact l.barg.symm
-  · decide
-
 theorem LocalMem.scratchWr {size : Fin 753} {s t : State} (h : LocalMem size s t) : Covers [scratch size s] t.wr :=
   Covers.of_mem fun r hr => by rw [h.wr]; exact List.mem_cons.mpr (.inl (List.mem_singleton.mp hr))
 
@@ -776,11 +763,6 @@ theorem KeysPhaseOut.saved {o s t : State} (h : KeysPhaseOut o s t) (hs : SavedA
     SavedAt t.mem (base o) o :=
   hs.frame h.frame (by simpa only [List.mem_singleton, forall_eq] using
     (Offset.disjoint_base (base o) (d := 128) (n := 88) (k := 112) (by decide) (by decide)))
-
-theorem KeysPhaseOut.auth {o s t : State} (h : KeysPhaseOut o s t) :
-    bytesAt t.mem (base o+224#64) 112 = bytesAt s.mem (base o+224#64) 112 :=
-  bytesAt_frame h.frame (by simpa only [List.mem_singleton, forall_eq] using
-    (Offset.disjoint_base (base o) (d := 224) (n := 112) (k := 112) (by decide) (by decide))) (by decide)
 
 theorem shortKeysPhaseFor (o s : State) (rounds : VG.Proof.AesGcm.AArch64.rounds (o.gpr .x1))
     (readNonce : Covers [nR o] (o.rd ++ o.wr)) (readKeys : Covers [kR .plain o] (o.rd ++ o.wr))

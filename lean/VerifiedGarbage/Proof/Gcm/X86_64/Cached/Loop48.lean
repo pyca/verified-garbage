@@ -224,13 +224,6 @@ theorem loopER_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (h
       EInv s₀ P e s' ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' :=
   WP.mono (loopERM_ok (Stitch.SPre.toM hp) hf hI.toM hcf hCache) fun _ ⟨e, he, h, hk⟩ => ⟨e, he, h.toEInv, hk⟩
 
-theorem loopE_ok {s₀ : State} (hp : SPre s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block} (hf : FinOk (hk s₀) P) {e : Nat} {s : State}
-    (hI : EInv s₀ P e s) (hcf : s.cf = some (decide (nb s₀ - 16 * (e - 1) < 32)))
-    (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s) :
-    WP isa (.ite .b (.block []) (.loop body .ae)) s fun s' => ∃ e, nb s₀ = 16 * e ∧ EInv s₀ P e s' :=
-  WP.mono (loopER_ok hp hf hI hcf hCache) fun _ ⟨e, he, hI', _⟩ =>
-    ⟨e, by have := hI'.a.le; have := hI'.one; omega_arith, hI'⟩
-
 theorem dbody48_keeps (ix : Bool) : (dbody48 ix).all Instr.keepsH = true := by
   obtain h0 := batch_keeps 0 (gq48 0) (gq48_keeps 0) ix
   obtain h1 := batch_keeps 4 (gq48 1) (gq48_keeps 1) ix
@@ -373,29 +366,5 @@ theorem bigDRestM_ok {ix : Bool} {s₀ : State} (hp : Stitch.LPre ix s₀) {P : 
       rw [f₃.mem, h, hT2],
     p₃, by rw [f₃.zlane _ (by decide) 0 (by decide)]; exact hI₂.y,
     fun l h1 h4 => by rw [f₃.zlane _ (by decide) l h4]; exact hI₂.y1 l h1 h4⟩
-
-theorem dbody48_ok {s₀ : State} (hp : SPre s₀) {T : Nat → Nat → Nat → Block} (hT : FinOk48 (hk s₀) T) {e : Nat}
-    (he : 16 * (e + 3) ≤ nb s₀) {s : State} (hI : DInv3 s₀ T e s)
-    (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s) :
-    WP isa dbody48 s fun s' => DInv3 s₀ T (e + 3) s' ∧ s'.cf = some (decide (nb s₀ - 16 * (e + 3) < 48)) ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' :=
-  WP.mono (dbody48M_ok (Stitch.SPre.toM hp) hT he hI.toM hCache) fun _ ⟨h, hc, hk⟩ => ⟨h.toDInv3, hc, hk⟩
-
-theorem loopD48_ok {s₀ : State} (hp : SPre s₀) {T : Nat → Nat → Nat → Block} (hT : FinOk48 (hk s₀) T) {s : State}
-    (hI : DInv3 s₀ T 0 s) (h48 : 48 ≤ nb s₀)
-    (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s) :
-    WP isa (.loop dbody48 .ae) s fun s' => ∃ e, nb s₀ - 16 * e < 48 ∧ DInv3 s₀ T e s' ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' :=
-  WP.mono (loopD48M_ok (Stitch.SPre.toM hp) hT hI.toM h48 hCache) fun _ ⟨e, he, h, hk⟩ => ⟨e, he, h.toDInv3, hk⟩
-
-theorem bigDRest_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} {T : Nat → Nat → Nat → Block}
-    (hT : FinOk48 (hk s₀) T) (hT2 : ∀ k l, T 2 k l = P k l) (h96 : 96 ≤ nb s₀) {s s₁ : State}
-    (hI : DInv s₀ P 0 s) (hA₁ : AInv s₀ (16 * 0) s₁)
-    (hv₁ : ∀ g < 3, ∀ k < 4, ∀ l < 4, s₁.mem.readW (pp s₀ + BitVec.ofNat 64 (tab g + 64 * k + 16 * l)) 128 = T g k l)
-    (hm₁ : ∀ l < 4, s₁.mem.readW (pp s₀ + BitVec.ofNat 64 (832 + 16 * l)) 128 = poly) (hg₁ : s₁.gpr = s.gpr)
-    (hl₁ : ∀ l < 4, s₁.zlane .xmm2 l = s.zlane .xmm2 l)
-    (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s₁) :
-    WP isa (.seq (.loop dbody48 .ae) (.block [.vmovdqu32Load .xmm1 (at_ .r11 832)])) s₁
-      fun s' => ∃ e, DInv s₀ P e s' ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' :=
-  WP.mono (bigDRestM_ok (Stitch.SPre.toM hp) hT hT2 h96 hI.toM hA₁.toM hv₁ hm₁ hg₁ hl₁ hCache)
-    fun _ ⟨e, h, hk⟩ => ⟨e, h.toDInv, hk⟩
 
 end VG.Proof.Gcm.X86_64.StitchZH

@@ -34,8 +34,7 @@ open VG.Spec.Gcm (Block blockAt blocksAt ghashInput zeros padLen)
 open VG.Proof.Gcm (Absorbed Ctr xorKs)
 
 /-- The 16 bytes of `T` in `W`, the padded additional data, if `t` (as
-`streamText` writes them; `streamTextS` pads in the state, and writes
-none of them). -/
+`streamText` writes them), and none otherwise. -/
 abbrev tReg (W : Addr) (t : Bool) : Region := ⟨W + BitVec.ofNat 64 96, if t then 16 else 0⟩
 
 /-- What `streamText` writes (`T` in `W` if `t`). -/

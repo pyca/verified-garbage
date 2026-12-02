@@ -490,13 +490,6 @@ theorem sch_frame {s₀ : State} (hp : SPre s₀) {m : Mem} (hf : Frame [cR s₀
   · exact hp.d_k.symm.sub_left (Region.sub_prefix hn)
   · exact hp.p_k.symm.sub_left (Region.sub_prefix hn)
 
-theorem AInv.keys {s₀ : State} (hp : SPre s₀) {c : Nat} {s : State} (hI : AInv s₀ c s) :
-    Keys (nr s₀) (sch s₀) s :=
-  ⟨by rw [hI.rdi, sch_frame hp hI.frame], by rcases hp.rounds with h | h | h <;> omega_using [h],
-    fun j hj => by
-      rw [hI.rd, hI.wr, hI.rdi]
-      exact in_sub_int hp.k_in (by rcases hp.rounds with h | h | h <;> omega_using [hj, h])⟩
-
 theorem batch_ok {s₀ : State} (hp : SPre s₀) (g : Nat → List Instr) (G : List XReg)
     (hG : ∀ r ∈ G, r ≠ .xmm1 ∧ r ∉ aregs)
     (Q : Nat → State → Prop)

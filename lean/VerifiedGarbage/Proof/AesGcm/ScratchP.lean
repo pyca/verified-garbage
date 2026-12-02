@@ -9,12 +9,11 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # AES-GCM's `_precomputed` functions with their working space as an argument
 
-`sealPrecomputedScratchContract`, … are the shared contracts of
-`Spec/Gcm/Precomputed.lean` with a `work` or `scratch` buffer of 2560 bytes
-appended, whatever it holds, as `Scratch.lean`'s are of the others. Their
-pre- and postconditions read the memory on entry only within the function's
-buffers: the key context's powers of its hash subkey are in its 1024 bytes
-(`powersRepr_congr`).
+`openPrecomputedScratchSig` and `streamCryptPrecomputedScratchSig` are the
+signatures of the functions of `Spec/Gcm/Precomputed.lean` with a `work` or
+`scratch` buffer of 2560 bytes appended, as `Scratch.lean`'s are of the
+others. Their contracts' postconditions read the memory on entry only within
+the function's buffers (`openPrecomputedPost_local`, …).
 -/
 
 @[expose] public section

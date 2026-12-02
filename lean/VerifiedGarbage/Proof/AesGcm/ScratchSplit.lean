@@ -10,17 +10,11 @@ import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 
 /-!
-# AES-GCM `seal_split` with its working space as an argument
+# AES-GCM: a seal of a text whose prefix is elsewhere reads only its buffers
 
-Untrusted: everything here is checked by Lean. `vg_aes_gcm_seal_split` and
-its precomputed and prepared forms keep their working space in a frame of
-their own (`Verified.stackArgScratch`), around code proved with it as an
-argument: `sealSplitScratchContract`, … are the shared contracts with a
-2560-byte `work` buffer appended, whatever it holds. The frame copies the
-arguments passed on the stack, which needs the pre- and postconditions to
-read the memory on entry only within the function's buffers
-(`sealSplitPre_local`, `sealSplitPost_local`, …): the key context, the
-nonce, the additional data, `src` and `dst`.
+Untrusted: everything here is checked by Lean. Its postcondition reads the
+memory on entry only within the key context, the nonce, the additional data,
+`src` and `dst` (`post_local`).
 -/
 
 @[expose] public section
@@ -31,21 +25,9 @@ open VG.Spec.Gcm Proof.Gcm
 
 variable (pb : Nat)
 
-theorem sealSplitPre_local : ∀ vs m₁ m₂, vs.length = (sealSplitSig.words pb).length →
-    (∀ b ∈ Sig.bufs sealSplitSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (sealSplitSig.words pb) (sealSplitPre pb) vs m₁ →
-      Curry.apply (sealSplitSig.words pb) (sealSplitPre pb) vs m₂ := by
-  intro vs _ _ hlen _ h
-  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 10) hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 10
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  exact h
-
-/-- `sealSplitPost` reads the memory on entry only within the buffers, for a
-key context of `cl ≥ 256` bytes. -/
+/-- The postcondition of a seal of `src` then the rest of `dst` reads the
+memory on entry only within the buffers, for a key context of `cl ≥ 256`
+bytes. -/
 private theorem post_local {cl : Nat} (hcl : 256 ≤ cl) {m₁ m₂ m' : Mem}
     {ctx rd nonce nl aad al src sl dst len tag : BitVec 64}
     (hc : ∀ i < cl, m₂ (ctx + BitVec.ofNat 64 i) = m₁ (ctx + BitVec.ofNat 64 i))
@@ -82,81 +64,5 @@ private theorem post_local {cl : Nat} (hcl : 256 ≤ cl) {m₁ m₂ m' : Mem}
     bytesAt_congr (p := dst) (n := (len.setWidth pb).toNat) fun i hi => hd i (by
       rw [BitVec.toNat_setWidth] at hi; omega_arith)]
   exact h hr hle
-
-theorem sealSplitPost_local : ∀ vs m₁ m₂ m' r, vs.length = (sealSplitSig.words pb).length →
-    (∀ b ∈ Sig.bufs sealSplitSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (sealSplitSig.words pb) (sealSplitPost pb) vs m₁ m' r →
-      Curry.apply (sealSplitSig.words pb) (sealSplitPost pb) vs m₂ m' r := by
-  intro vs m₁ m₂ m' r hlen hb h
-  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 10) hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨rd, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨src, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨sl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨dst, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [sealSplitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealSplitPost pb) _ m₁ m' r at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealSplitPost pb) _ m₂ m' r
-  dsimp only [Curry.apply, sealSplitPost, ArgWord.ofRaw] at h ⊢
-  exact post_local pb (Nat.le_refl _) (agree_of hb.1) (agree_of hb.2.1) (agree_of hb.2.2.1)
-    (agree_of hb.2.2.2.1) (agree_of hb.2.2.2.2.1) h
-
-/-- `sealSplitPost` reads the memory on return only within the buffers. -/
-theorem sealSplitPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (sealSplitSig.words pb).length →
-    (∀ b ∈ Sig.bufs sealSplitSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (sealSplitSig.words pb) (sealSplitPost pb) vs m m₁ r →
-      Curry.apply (sealSplitSig.words pb) (sealSplitPost pb) vs m m₂ r := by
-  intro vs m m₁ m₂ r hlen hb h
-  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 10) hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 7
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain ⟨dst, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [sealSplitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealSplitPost pb) _ m m₁ r at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealSplitPost pb) _ m m₂ r
-  dsimp only [Curry.apply, sealSplitPost, ArgWord.ofRaw] at h ⊢
-  intro hr hle
-  have := Nat.mod_le len.toNat (2 ^ pb)
-  rw [bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := dst) (n := (len.setWidth pb).toNat) fun i hi =>
-      agree_of hb.2.2.2.2.1 i (by rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi]),
-    bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := tag) (n := 16) fun i hi =>
-      agree_of hb.2.2.2.2.2 i (by omega_using [hi])]
-  exact h hr hle
-
 
 end VG.Proof.AesGcm

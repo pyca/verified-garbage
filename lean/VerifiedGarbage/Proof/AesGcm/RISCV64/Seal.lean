@@ -26,16 +26,16 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Run
 section
 
 /-!
-# AES-GCM on RISC-V: the pieces of `vg_aes_gcm_seal_bitsliced` and `vg_aes_gcm_open_bitsliced`
+# AES-GCM on RISC-V: the pieces of the one-shot functions
 
 Untrusted: everything here is checked by Lean. As on ARMv7
-(`Proof/AesGcm/Arm/CTCrypt.lean`): both keep a streaming state at `W + 16`;
+(`Proof/AesGcm/Arm/CTCrypt.lean`): they keep a streaming state at `W + 16`;
 `oneAad` writes `J₀` and absorbs the additional data, padded (`oneAad_ok`),
 `oneCrypt` runs counter mode over the data from the first counter block
 (`oneCryptB_ok`), and `oneTag o` absorbs the data as ciphertext, padded, then
 the lengths block, and writes the tag to `W + o` (`oneTagB_ok`). The pieces
-are stated for an environment `Env V sp s`, whose registers the entries of
-`seal` and `open` fill, and the addresses of the additional data and the
+are stated for an environment `Env V sp s`, whose registers their entries
+fill, and the addresses of the additional data and the
 data, `A` and `D`, which they keep in `W` (at `aadO` and `dataO`).
 -/
 
@@ -523,12 +523,11 @@ end
 end
 
 /-!
-# AES-GCM on RISC-V: the entry of `vg_aes_gcm_seal_bitsliced`
+# AES-GCM on RISC-V: the entry of the one-shot functions
 
 Untrusted: everything here is checked by Lean. As on ARMv7
-(`Proof/AesGcm/Arm/CTCrypt.lean`): the entry, `oneAad`, `oneCrypt`, `oneTag 0`
-and the tag copied out to `tag` (`sealBs_wp`, `OneBs.lean`): the layout the
-entry gives and what it keeps.
+(`Proof/AesGcm/Arm/CTCrypt.lean`): the layout the entry gives and what it
+keeps.
 -/
 
 @[expose] public section

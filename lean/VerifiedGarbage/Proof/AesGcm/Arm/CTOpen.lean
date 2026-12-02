@@ -1497,44 +1497,6 @@ theorem one_entry_agree {n wi : Nat} {rs : List Reg} (hrs : ∀ r ∈ rs, r = .r
     h0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 qa (one_hw h0) (one_hw h0') fun r hr => ?_
   rcases hrs r hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
 
-theorem seal_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : sealArm.pre s₀) (h0' : sealArm.pre s₀') (hq : sealArm.pub s₀ s₀') :
-    RelCT isa (fun a b => a = s₀ ∧ b = s₀') «seal» fun _ _ => True := by
-  obtain h6 : onePre 6 5 s₀ := sealPreArm.one h0
-  obtain h6' : onePre 6 5 s₀' := sealPreArm.one h0'
-  have hq6 : onePub 6 s₀ s₀' := hq
-  obtain ⟨q₀, q₁, q₂, q₃, q₄, qa⟩ := id hq6
-  obtain L := oneLay h6
-  have spf := h6.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have spf' := h6'.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  obtain ⟨-, hwr, -, -, -, -, -, -, -, -, -, -, -, -, tW, -, -, -, -, -, -, -, -, -, -, -, -, fT, -⟩ := h0
-  obtain ⟨-, hwr', -, -, -, -, -, -, -, -, -, -, -, -, tW', -, -, -, -, -, -, -, -, -, -, -, -, fT', -⟩ := h0'
-  obtain a := rel_agree (F := fun s => s = s₀) (F' := fun s => s = s₀') (G := SO1 6 5 s₀) (G' := SO1 6 5 s₀')
-    (argTaint [.r0, .r1, .r2, .r3] (4 * 6)) (c := .block (oneEntry 20))
-    (one_entry_agree (by simp) h6 h6' hq6) ⟨_, by taint_decide⟩
-    (fun s e => by rw [e]; exact one1_wp h6 (by decide) (by decide) fun _ h => h)
-    (fun s e => by rw [e]; exact one1_wp h6' (by decide) (by decide) fun _ h => h)
-  -- the tag copied out
-  let W : State → Prop := fun s => s.gpr .r11 = arg s₀ 5
-  obtain c := rel_agree (F := OF 6 5 s₀ s₀) (F' := OF 6 5 s₀ s₀') (G := W) (G' := W) (argTaint [.r11] (4 * 6))
-    (c := .block tagOut)
-    (fun s s' ⟨_, he, hk⟩ ⟨_, he', hk'⟩ => hk.agree hk' q₀ spf qa (one_hw h6) (one_hw h6') fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [he.r11, he'.r11]) ⟨_, by taint_decide⟩
-    (fun s ⟨_, he, hk⟩ => tagOut_wp L (by decide) he hk spf h6.1.2.2.2 (by rw [hwr]; simp) fT
-      (tW.sub_right (Region.sub_prefix (by decide))))
-    (fun s ⟨_, he, hk⟩ => tagOut_wp L (by decide) he hk spf' h6'.1.2.2.2 (by rw [hwr']; simp) fT'
-      (by rw [qa 5 (by decide)]; exact tW'.sub_right (Region.sub_prefix (by decide))))
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
-  obtain d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore)
-    (Taint.ofRegs [.r11]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      rw [h.1, h.2]) hB
-  exact a.seq ((oneAad_rel h6 h6' hq6 (by decide) (by decide)).seq ((oneCrypt_rel h6 h6' hq6 (by decide) (by decide)
-    (by rw [hwr]; simp) (by rw [hwr']; simp)).seq
-    ((oneTag_rel h6 h6' hq6 (by decide) (by decide) (.inl rfl)).seq (c.seq d))))
-
-theorem seal_ct [VG.Proof.Gcm.Arm.GhashLaw] : ConstantTime isa sealArm.pre sealArm.pub «seal» :=
-  fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (seal_rel h₁ h₂ hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
-
 /-! ## `open` -/
 
 theorem openRes_isSome {to : Bool} {t : State} (hok : Spec.Gcm.tagLenOk (arg t (oLi to)).toNat = true) :

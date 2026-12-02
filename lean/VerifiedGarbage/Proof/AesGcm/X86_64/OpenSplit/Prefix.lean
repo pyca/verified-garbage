@@ -1672,13 +1672,11 @@ end
 /-!
 # AES-GCM `open_split` on x86-64: the whole blocks at `src`
 
-Untrusted: everything here is checked by Lean. `Impl.AesGcm.X86_64.OpenSplit.prefix`, `seal_split`'s
-`prefix` with a call of `vg_aes_gcm_decrypt_blocks_to` in place of
-`vg_aes_gcm_encrypt_blocks_to` and no copy (`prefixD_ok`): from the same
-state as `Split.prefix_ok` (`Split.PP`), with `Y` continued over the
-ciphertext at `src`, which the call absorbs (`preCallToDec_ok`), rather than
-over what it writes (`Mid2D`), and the bytes left at `src` kept as the data
-(`restS_ok`, `PPostD`).
+Untrusted: everything here is checked by Lean. `Impl.AesGcm.X86_64.OpenSplit.prefix`,
+the call of a whole-blocks function (`BlkToDecFn`) on the whole blocks at
+`src` (`prefixD_ok`): from `Split.PP`, with `Y` continued over the
+ciphertext at `src`, which the call absorbs (`preCallToDec_ok`, `Mid2D`),
+and the bytes left at `src` kept as the data (`restS_ok`, `PPostD`).
 -/
 
 @[expose] public section

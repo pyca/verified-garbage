@@ -26,7 +26,7 @@ code proved with it as an argument: the contracts of
 whatever it holds (`Sig.scratchContract`). The frame copies the arguments
 passed on the stack, which needs the pre- and postconditions and the leak to
 read the memory on entry only within the function's buffers
-(`openToPreparedPre_local`, `openToRoundsPost_local`, `openToLeak_local`):
+(`openToPre_local`, `openToRoundsPostBase_local`, `openToLeakBase_local`, …):
 the key context, the nonce, the additional data, `src` and the tag.
 -/
 

@@ -14,11 +14,9 @@ import VerifiedGarbage.Proof.Framework.TaintBatch
 import VerifiedGarbage.Proof.AesGcm.X86_64.CTBase
 import VerifiedGarbage.Proof.AesGcm.X86_64.Callee
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
-import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.CopyLoop
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.CopyCT
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.CTBase
-meta import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.CopyLoop
 meta import VerifiedGarbage.Impl.AesGcm.X86_64
 meta import VerifiedGarbage.Impl.AesGcm.X86_64.SealGather
 meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -31,7 +29,6 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
 meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.BlkCall
 import VerifiedGarbage.Proof.Framework.X86_64.CallSp
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Fn
 import VerifiedGarbage.Proof.Cmac.Stream
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Scratch
@@ -43,7 +40,6 @@ import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Impl.Aes.X86_64.Alloc
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.BlkCall
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallSp
-meta import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Fn
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Env
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Callee
 meta import VerifiedGarbage.Proof.Cmac.Stream
@@ -58,6 +54,16 @@ meta import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Contract
 meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Impl.Aes.X86_64.Alloc
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
+public import VerifiedGarbage.Proof.Gcm.SealGather
+public import VerifiedGarbage.Proof.Framework.X86_64.Frame
+public import VerifiedGarbage.Proof.Gcm.PrecomputedContract
+public import VerifiedGarbage.Proof.AesGcm.Rounds
+meta import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
+meta import VerifiedGarbage.Proof.Gcm.SealGather
+meta import VerifiedGarbage.Proof.Framework.X86_64.Frame
+meta import VerifiedGarbage.Proof.Gcm.PrecomputedContract
+meta import VerifiedGarbage.Proof.AesGcm.Rounds
 
 /-! ### `AesGcm.X86_64.Gather.SplitCT`, which this module and modules that import it used -/
 
@@ -72,15 +78,11 @@ section
 section
 
 /-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: a short copy, to `vg_aes_gcm_seal_split`
+# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: the first slice
 
-Untrusted: everything here is checked by Lean. What each block of the path
-of a text whose slices after the first are fewer than `t` bytes does, from
-the arguments kept in `work`: the test (`splitTest_wp`), the nonce and the
-first slice kept, and the gathering's registers for the slices after it
-(`splitEntry_ok`, `splitFirst_ok`, `splitKeep_ok`), what the gathering
-needs (`splitGatherPre`) and leaves (`split_after`), and the arguments of
-`vg_aes_gcm_seal_split` (`splitArgs_ok`).
+Untrusted: everything here is checked by Lean. The slices skipped before
+those after the first (`k0`: the first, if any), and the first slice's
+length (`fl`, `fl_eq`).
 -/
 
 @[expose] public section
@@ -105,7 +107,6 @@ variable (s : State)
 abbrev k0 : Nat := if Cnt s = 0 then 0 else 1
 /-- The first slice's length (0 if there is none) and address (the descriptors' if none). -/
 abbrev fl : Nat := gl s (k0 s)
-abbrev fb : Addr := if Cnt s = 0 then Src s else sb s 0
 
 theorem k0_le : k0 s ≤ Cnt s := by unfold k0; split <;> omega_arith
 
@@ -116,87 +117,20 @@ theorem fl_eq : fl s = if Cnt s = 0 then 0 else sl s 0 := by
 
 end
 
-/-! ## The test -/
-
-section
-variable {M : CtxMode} {s : State} (hp : SG M s)
-include hp
-
-theorem fl_le : fl s ≤ L s := gl_le hp (k0_le s)
-
-end
-
-/-! ## The nonce and the first slice kept -/
-
-/-- `CBase`, with the first slice's address and length kept in the
-streaming state's slots after the nonce. -/
-structure PBase (s : State) (st : State) : Prop extends CBase s st where
-  first : st.mem.readW (St s + BitVec.ofNat 64 16) 64 = fb s
-  firstLen : st.mem.readW (St s + BitVec.ofNat 64 24) 64 = BitVec.ofNat 64 (fl s)
-
-section
-variable {M : CtxMode} {s : State} (hp : SG M s)
-include hp
-
-/-- `PBase`, with the slices after the first gathered in the output after it. -/
-structure SPBase (s : State) (st : State) : Prop extends PBase s st where
-  out : bytesAt st.mem (Dst s + BitVec.ofNat 64 (fl s)) (L s - fl s) =
-    gathered 64 s.mem (Src s + BitVec.ofNat 64 (16 * k0 s)) (Cnt s - k0 s)
-
-end
-
 end VG.Proof.AesGcm.X86_64.Gather
 
 end
 
 end
 
-/-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: the call of `vg_aes_gcm_seal_split`
-
-Untrusted: everything here is checked by Lean. The call of
-`vg_aes_gcm_seal_split` on the first slice where it is and the slices after
-it gathered in the output after it, with `src`, `src_len`, `dst`, `len` and
-`tag` pushed for it and `ctx` and `rounds` loaded from `work` above them
-(`splitCall_ok`): what it needs, from the layout of the entry state `s`
-(`splitPre_of`), and that what it leaves is what `vg_aes_gcm_seal_gather`
-must (`Done`); and the whole path of such a text (`copySplit_wp`).
--/
-
-@[expose] public section
-
-set_option linter.unusedSimpArgs false
-
-namespace VG.Proof.AesGcm.X86_64.Gather
-
-open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesGcm.X86_64 VG.Impl.AesGcm.X86_64.SealGather
-open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
-open VG.Spec.Aes (bytesAt)
-open VG.Spec.Gcm (gathered)
-open VG.Proof.AesGcm.X86_64.StreamTo (covers_cons' covers_nil' sub_add_ofNat stackArg_entry)
-
-/-- `SPBase` through code that changes no memory, `rsp` or callee-saved register. -/
-theorem SPBase.regs {s st st' : State} (h : SPBase s st) (hm : st'.mem = st.mem)
-    (hcs : ∀ r ∈ calleeSaved, st'.gpr r = st.gpr r) (hrd : st'.rd = st.rd) (hwr : st'.wr = st.wr)
-    (hmx : st'.mxcsr = st.mxcsr) : SPBase s st' :=
-  ⟨⟨⟨h.toBase.regs hm hcs hrd hwr hmx, hm ▸ h.nonce, hm ▸ h.nonceLen⟩, hm ▸ h.first, hm ▸ h.firstLen⟩, hm ▸ h.out⟩
-
-end VG.Proof.AesGcm.X86_64.Gather
-
-end
-
 end
 
 /-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: constant time of a short copy to `vg_aes_gcm_seal_split`
+# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: the first slice in two runs
 
 Untrusted: everything here is checked by Lean. Two runs from states with the
-same public arguments and descriptors test the same number of bytes after
-the first slice, whose length is in a descriptor (`splitTest_rel`), and so
-take the same path; a short one copies the slices after the first and calls
-`vg_aes_gcm_seal_split` with the same public arguments in both
-(`copySplit_rel`), from states the correctness proof describes, related as
-`CopyCT.lean` relates them (`Eq2`).
+same public arguments and descriptors skip the same slices (`Pub.eK0`) and
+have a first slice of the same length (`Pub.eFl`).
 -/
 
 @[expose] public section
@@ -242,7 +176,7 @@ run (`frontTest_wp`) and in two runs with the same public arguments
 entry state but for `rax`, `r10`, `r11` and the flags (`Same`). The test
 only chooses between paths that are correct for any text, so `frontGo` is
 what the code computes, not a statement of it; what the path it chooses
-needs follows from it (`front_facts`).
+needs follows from it (`front_limits`).
 -/
 
 @[expose] public section
@@ -307,13 +241,6 @@ structure FrontRead (s : State) : Prop where
   sizeR : Cnt s ≠ 0 → InRegions (s.rd ++ s.wr) (Src s + BitVec.ofNat 64 8) 8
   size : Cnt s ≠ 0 → s.mem.readW (Src s + BitVec.ofNat 64 8) 64 = BitVec.ofNat 64 (fl s)
   le : fl s ≤ L s
-
-theorem SG.frontRead {M : CtxMode} {s : State} (hp : SG M s) : FrontRead s := by
-  refine ⟨fun _ h => a_in hp h, fun hc => ?_, fun hc => ?_, fl_le hp⟩
-  · rw [hp.rd]
-    exact ⟨dsR s, by simp, Offset.contains_base _ (by omega_arith) (by have := hp.w_ds; omega_arith)⟩
-  · simp only [fl_eq, hc, ↓reduceIte]
-    simp [sl, ofNat_toNat]
 
 section
 variable {s : State} (hp : FrontRead s)
@@ -495,110 +422,3 @@ end VG.Proof.AesGcm.X86_64.Gather
 end
 
 end
-
-
-/-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: a TLS record's text from the entry
-
-Untrusted: everything here is checked by Lean. The path `frontFast` of a
-text `frontTest` passes (a 12-byte nonce, one or two slices, at most 16
-bytes after the first: `front_facts`), from a state `Same` as the entry:
-`ctx` and `rounds` kept in `work` (`fastEntry_ok`), the second slice, if
-any, copied to the output after the first, one byte at a time
-(`fastCopy_wp`), and the call of `vg_aes_gcm_seal_split` from the first
-slice where it is (`frontFast_wp`), by the proofs of `copySplit`'s
-(`splitCall_ok`).
--/
-
-@[expose] public section
-
-set_option linter.unusedSimpArgs false
-
-namespace VG.Proof.AesGcm.X86_64.Gather
-
-open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.AesGcm.X86_64 VG.Impl.AesGcm.X86_64.SealGather VG.WriteBytes
-open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
-open VG.Spec.Aes (bytesAt)
-open VG.Spec.Gcm (gathered)
-open VG.Proof.AesGcm.X86_64 (length_bytesAt bytesAt_frame sub_beq imm_eq)
-open VG.Proof.AesGcm.X86_64.Short (CopyPre)
-open VG.Proof.ChaCha20Poly1305.X86_64.Gather (ofNat_beq_zero)
-
-/-- The fast path's state between its blocks: the stack, the callee-saved
-registers, the regions and the arguments of `vg_aes_gcm_seal_split` in
-registers as on entry, the memory as on entry but where the code writes, and
-`ctx` and `rounds` in `work`. -/
-structure FBase (s st : State) : Prop where
-  rsp : st.gpr .rsp = SP s
-  saved : ∀ r ∈ calleeSaved, st.gpr r = s.gpr r
-  rd : st.rd = s.rd
-  wr : st.wr = s.wr
-  frame : Frame (wR s ++ [tR s]) s.mem st.mem
-  ctx : st.mem.readW (W s + BitVec.ofNat 64 0) 64 = K s
-  rounds : st.mem.readW (W s + BitVec.ofNat 64 8) 64 = s.gpr .rsi
-  rdx : st.gpr .rdx = Nn s
-  r8 : st.gpr .r8 = Ad s
-  r9 : st.gpr .r9 = AL s
-  mx : st.mxcsr = s.mxcsr
-
-/-- `FBase` through code that changes no memory and writes none of its
-registers. -/
-theorem FBase.regs {s st st' : State} (h : FBase s st) (hm : st'.mem = st.mem)
-    (g : ∀ r, r ∈ calleeSaved ∨ r = .rdx ∨ r = .r8 ∨ r = .r9 → st'.gpr r = st.gpr r) (hrd : st'.rd = st.rd)
-    (hwr : st'.wr = st.wr) (hmx : st'.mxcsr = st.mxcsr := by rfl) : FBase s st' :=
-  ⟨by rw [g _ (Or.inl (by decide)), h.rsp], fun r hr => by rw [g r (Or.inl hr), h.saved r hr], hrd.trans h.rd,
-    hwr.trans h.wr, hm ▸ h.frame, hm ▸ h.ctx, hm ▸ h.rounds, by rw [g _ (by simp), h.rdx],
-    by rw [g _ (by simp), h.r8], by rw [g _ (by simp), h.r9], hmx.trans h.mx⟩
-
-section
-variable {M : CtxMode} {s : State} (hp : SG M s)
-include hp
-
-/-- `ctx` and `rounds` kept, the first descriptor in `r10`, and `ZF` if there
-is one slice. -/
-theorem fastEntry_ok {st : State} (hs : Same s st) :
-    WP isa (.block fastEntry) st fun s₁ => FBase s s₁ ∧ s₁.gpr .r10 = Src s ∧
-      s₁.zf = some (decide (Cnt s = 1)) := by
-  have sp := same_rsp hs
-  obtain ⟨a₀, e₀⟩ := same_a hp.frontRead hs (i := 0) (by decide)
-  obtain ⟨a₁, e₁⟩ := same_a hp.frontRead hs (i := 1) (by decide)
-  obtain ⟨a₅, e₅⟩ := same_a hp.frontRead hs (i := 5) (by decide)
-  have w : ∀ d, d + 8 ≤ 104 → InRegions st.wr (W s + BitVec.ofNat 64 d) (64 / 8) := fun d h => by
-    rw [hs.wr]; exact w_in hp (by omega_arith)
-  have gdi : st.gpr .rdi = K s := hs.gpr _ (by decide) (by decide) (by decide)
-  have gsi : st.gpr .rsi = s.gpr .rsi := hs.gpr _ (by decide) (by decide) (by decide)
-  have hC : Cnt s < 2 ^ 64 := (stackArg s 1).isLt
-  have hz : ((stackArg s 1 - BitVec.ofNat 64 1) == 0) = decide (Cnt s = 1) := by
-    rw [← ofNat_toNat (stackArg s 1)]
-    exact sub_beq (by omega_arith) (by decide)
-  have i1 := imm_eq (n := 1) (by decide)
-  apply WP.of_runBlock
-  refine ⟨_, by
-    simp only [fastEntry, gCtx, gRounds]
-    xrun [a₀, e₀, a₁, e₁, a₅, e₅, w 0 (by decide), w 8 (by decide), gdi, gsi, i1], ?_, ?_, ?_⟩
-  · refine ⟨?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hs.mx⟩
-    · simp [gpr_setReg, gpr_arithFlags, sp]
-    · have a : r ≠ .rax := by intro e; subst e; simp [calleeSaved] at hr
-      have b : r ≠ .r10 := by intro e; subst e; simp [calleeSaved] at hr
-      have c : r ≠ .r11 := by intro e; subst e; simp [calleeSaved] at hr
-      simp [gpr_setReg, gpr_arithFlags, a, b, c]; exact hs.gpr r a b c
-    · simp [rd_setReg, rd_arithFlags, hs.rd]
-    · simp [wr_setReg, wr_arithFlags, hs.wr]
-    · have c : ∀ d, d + 8 ≤ 104 → (kpR s).Contains (W s + BitVec.ofNat 64 d) (64 / 8) :=
-        fun d h₂ => Offset.contains_base _ h₂ (by omega_arith)
-      simp only [mem_setReg, mem_arithFlags]
-      rw [← hs.mem]
-      exact frame_kpR (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 0 (by decide))).writeW
-        (List.mem_singleton_self _) _ (c 8 (by decide)))
-    all_goals simp (disch := decide) only [mem_setReg, mem_arithFlags, gpr_setReg, gpr_arithFlags, reduceCtorEq,
-      ↓reduceIte, Mem.readW_writeW_self64, readW_writeW_off]
-    · exact hs.gpr _ (by decide) (by decide) (by decide)
-    · exact hs.gpr _ (by decide) (by decide) (by decide)
-    · exact hs.gpr _ (by decide) (by decide) (by decide)
-  · simp [gpr_setReg, gpr_arithFlags]
-  · simp only [zf_arithFlags]
-    rw [hz]
-
-end
-
-end VG.Proof.AesGcm.X86_64.Gather

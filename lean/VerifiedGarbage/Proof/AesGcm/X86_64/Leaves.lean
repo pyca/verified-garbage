@@ -3,6 +3,7 @@ import VerifiedGarbage.Proof.AesGcm.X86_64.GatherWipe
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Short
 import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousMasks
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousEntryCT
+public import VerifiedGarbage.Proof.AesGcm.X86_64.CTBase
 import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedReady
 import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedGuard
 
@@ -37,7 +38,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.ResidueTaintSound
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 public import VerifiedGarbage.Proof.Variants.AesGcm.X86_64.AesNiPclmulAvx
 public import VerifiedGarbage.Proof.Variants.AesGcm.X86_64.VaesVpclmulAvx512
-public import VerifiedGarbage.Impl.AesGcm.X86_64.StreamClr
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Blocks.Base
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
@@ -72,7 +72,7 @@ section
 open VG.Impl.StackScratch.X86_64 (withStackArgScratch)
 open VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 
-/-! ## `vg_aes_gcm_seal_prepared_aesni_pclmul` -/
+/-! ## The postconditions of the streaming functions on a prepared key context -/
 
 section
 open VG.X86_64.Scrub
@@ -116,14 +116,7 @@ theorem streamDecryptPreparedOut (stack : Nat) :
 
 end
 
-/-! ## The streaming functions over callees that need working space
-
-`vg_ghash` and `vg_aes_ctr32` of the baseline implementations write secrets
-in their working space, at `W + 512`. The streaming functions of the variants
-that call them call `vg_ghash_w` and `vg_aes_ctr32_w` instead, which zero it
-before they return (`GhashImpl.wipe`, `Ctr32Impl.wipe`), and whole-blocks
-functions that zero the working space they give those callees before they
-return (`BlkFn.wipeS`). -/
+/-! ## `vg_aes_gcm_open_prepared` -/
 
 open Gcm.X86_64.Stitch (CtxMode)
 
@@ -1131,15 +1124,10 @@ theorem openToR16_scrubbed (v : GcmVariant) (r : R16 v) :
 end VG.Proof.AesGcm.X86_64
 
 /-!
-## AES-GCM's `vg_aes_gcm_seal_gather_prepared` on x86-64, without secret residue
+## AES-GCM on x86-64: stubs, and what the registrations bind
 
-`vg_aes_gcm_seal_gather_prepared` calls `vg_aes_gcm_seal` (`sealFn`),
-`vg_aes_gcm_seal_split` (`splitFn`) and the streaming functions (`initFn`,
-`aadFn`, `toFn`, `finFn`), which call the callees, the whole-blocks
-functions and their out-of-place forms (`blkTo`). Each is evaluated once
-over stubs of what it calls (`calleeSide_of_fill`), for each kind of
-interleaved loops where its code depends on them, and the function over
-stubs of the first (`verifiedScrubbedAllFill`), at the level `GcmVariant.lvG`.
+A function with no code (`fnStub`), which the proofs below put in place of
+what a function calls, to evaluate the function once over it.
 -/
 
 namespace VG.Proof.AesGcm.X86_64

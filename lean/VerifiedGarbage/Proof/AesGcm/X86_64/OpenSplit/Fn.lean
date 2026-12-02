@@ -75,11 +75,10 @@ section
 /-!
 # AES-GCM `open_split` on x86-64: `prefix` in constant time
 
-Untrusted: everything here is checked by Lean. `OpenSplit.prefix`, as
-`Split.prefix_ct` for `seal_split`'s, with the call of
-`vg_aes_gcm_decrypt_blocks_to` and no copy (`prefixD_ct`): the same blocks,
-checked by the taint analysis, and the same branch on the public length,
-with `Mid2D` in place of `Mid2` after the call, which gets the same public
+Untrusted: everything here is checked by Lean. `OpenSplit.prefix`, with its
+call of a whole-blocks function (`BlkToDecFn`) (`prefixD_ct`): the blocks of
+`SealSplit` around it, checked by the taint analysis, and the branch on the
+public length, with `Mid2D` after the call, which gets the same public
 arguments in both runs (`callD_rel`).
 -/
 

@@ -42,11 +42,9 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
 /-!
 # Preparing a key context's powers in place: the contract on the registers
 
-`prepareX86_64`, `vg_aes_gcm_prepare`'s contract on the registers; the
-constant time of its implementation (`prepareZ_ct`): only the context's
-address affects timing; and `verified_of`, which proves `Verified` for any
-code that writes the prepared powers and nothing else (`PrepOk`); likewise
-for `vg_aes_gcm_prepare16` (`prepare16X86_64`, `verified_ofW`). The field,
+`prepareX86_64`, `vg_aes_gcm_prepare`'s contract on the registers, and
+`verified_of`, which proves `Verified` for any code that writes the prepared
+powers and nothing else (`PrepOk`). The field,
 where each implementation's powers are proven, is in `Stitch/Ok.lean`,
 `PrepareAvx/Ok.lean` and `PrepareZ.lean`, so that its algebra reaches no new
 module.

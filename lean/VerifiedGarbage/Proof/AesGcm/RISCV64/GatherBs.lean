@@ -150,9 +150,6 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (ctxCiph ctxH encryptWith gathered gatheredLen CtxSlicedRepr)
 /-! ## The arguments and the layout -/
 
-theorem covers_mem {rs rs' : List Region} (h : ∀ r ∈ rs, r ∈ rs') : Covers rs rs' :=
-  Covers.of_sub fun r hr => ⟨r, h r hr, 0, (BitVec.add_zero _).symm, by omega_arith⟩
-
 section
 variable (s : State)
 

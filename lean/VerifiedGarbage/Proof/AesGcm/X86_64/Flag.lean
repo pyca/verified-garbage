@@ -372,7 +372,7 @@ theorem streamDecrypt_onFlag16 {c₁ c₂ : Prog isa}
     Verified target (Impl.Gcm.X86_64.Flag.onFlag 16 c₁ c₂) (AesGcm.Flag.streamDecryptRoundsContract abi 2608) :=
   streamDecrypt_ofB (Or.inl rfl) (streamDecrypt_onFlag16B h₁ h₂)
 
-/-! ## `sealGather` -/
+/-! ## `vg_aes_gcm_seal_gather_prepared` -/
 
 def gatherSatF : State :=
   { Gather.gatherFrameSat with rd := [⟨0x1000, 1032⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x4000, 0⟩, ⟨0x9008, 40⟩] }

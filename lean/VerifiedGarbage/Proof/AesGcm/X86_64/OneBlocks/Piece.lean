@@ -155,16 +155,6 @@ theorem sub (h : CtxExt M Ctx St W SP D n s) {D' : Addr} {n' : Nat}
     (hs : Region.Sub ⟨D', n'⟩ ⟨D, n⟩) : CtxExt M Ctx St W SP D' n' s :=
   ⟨h.w, h.cs, h.cw, h.cd.sub_right hs, h.ct, h.cov, h.ok⟩
 
-/-- From `seal`'s precondition, for a key context of kind `M`. -/
-theorem ofSeal {s : State} (hp : Proof.AesGcm.sealPre M.len s) (hok : M.ok s.mem (s.gpr .rdi)) :
-    CtxExt M (s.gpr .rdi) (stackArg s 3 + BitVec.ofNat 64 16) (stackArg s 3) (s.gpr .rsp) (stackArg s 0)
-      (stackArg s 1).toNat s := by
-  simp only [Proof.AesGcm.sealPre, Proof.AesGcm.oneLay, Proof.AesGcm.stk24, Proof.AesGcm.ret, Proof.AesGcm.args,
-    Proof.AesGcm.arg] at hp
-  obtain ⟨hrd, -, ⟨d_cd, d_cw, -, -, -, -, -, -, -, -, -, t_c, -, -, -, -, wc, -⟩, -⟩ := hp
-  exact ⟨wc, d_cw.sub_right (Lay.wSub (by decide)), d_cw, d_cd, t_c,
-    by rw [hrd]; exact covers_of_mem (List.mem_append_left _ (List.mem_cons_self ..)), hok⟩
-
 /-- From `open`'s precondition, for a key context of kind `M`. -/
 theorem ofOpen {s : State} (hp : Proof.AesGcm.openPre M.len s) (hok : M.ok s.mem (s.gpr .rdi)) :
     CtxExt M (s.gpr .rdi) (stackArg s 4 + BitVec.ofNat 64 16) (stackArg s 4) (s.gpr .rsp) (stackArg s 0)

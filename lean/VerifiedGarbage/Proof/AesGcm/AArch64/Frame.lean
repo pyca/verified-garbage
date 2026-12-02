@@ -97,18 +97,6 @@ theorem verFrameSat_pre : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract AArch6
   implies_sat [Proof.AesGcm.streamVerifyRoundsContract, Spec.Gcm.streamVerifySig, Spec.Gcm.streamVerifyPre,
     Proof.AesGcm.streamVerifyRoundsPost, AArch64.abi, AArch64.argRegs] [verFrameSat, verSat] using verFrameSat
 
-/-- A state satisfying `vg_aes_gcm_seal`'s precondition, without the working
-space: `tag` at 0, its one stack argument. -/
-def sealFrameSat : State :=
-  { sealSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x8000, 8⟩],
-                 wr := [⟨0x4000, 0⟩, ⟨0, 16⟩] }
-
-theorem sealFrameSat_pre : ∃ s, (Proof.AesGcm.sealRoundsContract AArch64.abi 2576).pre s := by
-  implies_sat [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Spec.Gcm.sealPre, Proof.AesGcm.sealRoundsPost,
-    AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
-    List.range.loop] [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
-    using sealFrameSat
-
 /-- A state satisfying `vg_aes_gcm_open`'s precondition, without the working
 space: `tag` at 0 and `tag_len` 0, its two stack arguments. -/
 def openFrameSat : State :=

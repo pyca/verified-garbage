@@ -85,24 +85,23 @@ and vector register the calling convention does not preserve, and no high
 half of v8–v15. -/
 def own : Clear := ⟨allGprs, allVecs, []⟩
 
-/-- `vg_aes_gcm_seal`'s code: with the path for the records of TLS where
+/-- `vg_aes_gcm_open`'s code: with the path for the records of TLS where
 PMULL is there. -/
-def sealCode (v : Calls) : Prog isa :=
-  if v.pmull then Fast.«seal» v.callees else AesGcm.AArch64.«seal» v.callees
-
-/-- `vg_aes_gcm_open`'s code, as `sealCode`. -/
 def openCode (v : Calls) : Prog isa :=
   if v.pmull then Fast.«open» v.callees else AesGcm.AArch64.«open» v.callees
 
-/-- `vg_aes_gcm_open_to`'s code, as `sealCode`. -/
+/-- `vg_aes_gcm_open_to`'s code: with the path for the records of TLS where
+PMULL is there. -/
 def openToCode (v : Calls) : Prog isa :=
   if v.pmull then Fast.openTo v.callees else openG v.callees true 4
 
-/-- `vg_aes_gcm_open_with_powers`'s code, as `sealPwCode`. -/
+/-- `vg_aes_gcm_open_with_powers`'s code: the interleaved loops where
+`v.stitch`. -/
 def openPwCode (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   if v.stitch then Stitch.openWithPw v.callees w else Fast.openWithPw v.callees w
 
-/-- `vg_aes_gcm_open_to_with_powers`'s code, as `sealPwCode`. -/
+/-- `vg_aes_gcm_open_to_with_powers`'s code: the interleaved loops where
+`v.stitch`. -/
 def openToPwCode (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   if v.stitch then Stitch.openToWithPw v.callees w else Fast.openToWithPw v.callees w
 
@@ -129,10 +128,6 @@ def streamFinish (v : Calls) : Prog isa :=
 /-- `vg_aes_gcm_stream_verify`, which returns 32 bits. -/
 def streamVerify (v : Calls) : Prog isa :=
   scrubAll v.wn 32 own (withStackScratch v.wn .x7 (AesGcm.AArch64.streamVerify v.callees))
-
-/-- `vg_aes_gcm_seal`: its working space after a copy of its stack argument. -/
-def «seal» (v : Calls) : Prog isa :=
-  scrubAll (v.wn + 16) 0 own (withStackArgScratch (v.wn + 16) 1 (sealCode v))
 
 /-- `vg_aes_gcm_init`. -/
 def init (v : Calls) : Prog isa :=

@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Short.CT
-public import VerifiedGarbage.Impl.AesGcm.X86_64.SealFin
+public import VerifiedGarbage.Impl.AesGcm.X86_64.Short
 import VerifiedGarbage.Proof.AesGcm.X86_64.FnCT
 import VerifiedGarbage.Proof.AesGcm.X86_64.SealCT
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Short.CT
@@ -168,12 +168,10 @@ end
 /-!
 # AES-GCM on x86-64: `seal` ending without calls, with AES-NI
 
-Untrusted: everything here is checked by Lean. `SealFin.seal` is the other
-instances' body up to the whole blocks, then `Short.finishWith
-Short.finKsA`: it leaves what `sealRun_ok` does (`Short.sealRunF_ok`, with
-`finKsA_ksOk`), in two runs too (`Short.sealRunF_rel`, with `finKsA_rel`),
-loads no `mxcsr`, never writes `rsp` and uses as much stack as the other
-instances, and so preserves what the ABI says (`sealFM_correct`).
+Untrusted: everything here is checked by Lean. The other instances' body up
+to the whole blocks, then `Short.finishWith Short.finKsA`, leaves
+`SealRunPost` (`Short.sealRunF_ok`, with `finKsA_ksOk`), in two runs too
+(`Short.sealRunF_rel`, with `finKsA_rel`).
 -/
 
 @[expose] public section

@@ -32,12 +32,12 @@ space appended (`Proof/AesGcm/ScratchOpenTo.lean`) and 152 bytes of stack
 (its frame of 88, the call's return address and the 56 bytes of
 `vg_aes_gcm_open_split`), and so, in a frame of 2624 bytes holding its
 working space (`Verified.stackArgScratch`), those contracts with 2776 bytes
-of stack (`openToSplitPrepared_framed`). `openToSel` chooses on entry between
-`open_to` by a copy (`OpenTo.openToPrepared_verified`, 2728 bytes) and that
+of stack (`openToSplitFlagged_framed`). `openToSel` chooses on entry between
+`open_to` by a copy (`OpenTo.openToFlagged_verified`, 2728 bytes) and that
 frame (`Verified.entryBranch`): the comparison of `len` with the threshold
 writes only `rax` and the flags, which no contract reads (`Same`), and leaks
 only the address of `len`; the branch depends only on `len`, which is public
-(`openToSelPrepared_verified`, `openToSelPrepared16_verified`). For a key
+(`openToSelFlagged_verified`). For a key
 context of `vg_aes_gcm_init`, `vg_aes_gcm_open_to` is that frame whatever the
 length (`openToSplitBase_framed`).
 -/
@@ -277,8 +277,8 @@ theorem toPub_flaggedS {t : Nat} {s₁ s₂ : State} (hp : (Proof.AesGcm.Flag.op
   | 6, _ => exact a₆
   | n + 7, h => exact absurd h (by omega_using [])
 
-/-- A state satisfying the precondition of `openToSplit`: `OpenTo.toSatP`, with
-`work` at `0x7000`. -/
+/-- A state satisfying the precondition of `openToSplit`, with `work` at
+`0x7000`. -/
 def toSatSF : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 10 | .rdx => 0x2000 | .r8 => 0x3000 | .rsp => 0x9000 | _ => 0

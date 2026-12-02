@@ -61,14 +61,11 @@ meta import VerifiedGarbage.Proof.Gcm.Stream
 section
 
 /-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: constant time of the path of a TLS record's text
+# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: constant time of the test of a TLS record's text
 
 Untrusted: everything here is checked by Lean. Two runs from entry states with
 the same public arguments and descriptors take the same path through
-`frontTest` (`frontTest_rel`) and, for a TLS record's text, through
-`frontFast` (`frontFast_rel`), whose addresses are public arguments or read
-from the descriptors (each load of an address split from its use, as
-`Gather/SplitCT.lean` does).
+`frontTest` (`frontTest_rel`).
 -/
 
 @[expose] public section
@@ -172,19 +169,12 @@ end
 end
 
 /-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: `Verified`
+# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: states satisfying the contracts
 
-Untrusted: everything here is checked by Lean. Correctness and constant time
-of `vg_aes_gcm_seal_gather` calling any `vg_aes_gcm_stream_init`,
-`vg_aes_gcm_stream_aad`, `vg_aes_gcm_stream_encrypt_to` and
-`vg_aes_gcm_stream_finish` (`CallFn`), its code's static facts (no load of
-`mxcsr`, `rsp` written only in frames, 4888 bytes of stack), the shared
-contracts with a `scratch` buffer appended (`sealGatherScratchContract`),
-and the shared contracts of `Spec/Gcm/OutOfPlace.lean` in a frame of 240
-bytes holding the working space (`Verified.stackArgScratchL`): its 184
-bytes, a copy of the five other stack arguments, and 16 more, for 5128
-bytes of stack in all; for the key contexts of `vg_aes_gcm_init` and
-`vg_aes_gcm_init_precomputed`.
+Untrusted: everything here is checked by Lean. States satisfying the
+precondition of `vg_aes_gcm_seal_gather` with its working space
+(`gatherSat`) and without it (`gatherFrameSat`), and so its contract with
+5128 bytes of stack (`gatherFrameSat_pre`).
 -/
 
 @[expose] public section
@@ -202,35 +192,6 @@ open VG.Proof.AesSiv.X86_64 (filter_true' filter_false' filterMap_some' filterMa
 
 theorem stackArgs_six (s : State) : List.map (stackArg s) (List.range 6) =
     [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3, stackArg s 4, stackArg s 5] := rfl
-
-set_option linter.unusedSimpArgs false in
-theorem gatherPre_of {s : State} (h : (Proof.AesGcm.sealGatherScratchContract X86_64.abi 4888).pre s) :
-    Proof.AesGcm.sealGatherPreM CtxMode.base s := by
-  sig_pre [Proof.AesGcm.sealGatherScratchContract, Proof.AesGcm.sealGatherScratchSig, Spec.Gcm.sealGatherPre,
-    X86_64.abi, X86_64.argRegs, stackArgs_six, List.append_eq] at h
-  rw [Sig.pairFacts, Sig.pairFacts, Sig.pairFacts, pairFacts_ro _ (by simp)] at h
-  simp only [List.map_append, List.filter_append, List.filter_map, List.map_map, List.filterMap_append,
-    List.filterMap_map, List.map_cons, List.map_nil, List.filter_cons, List.filter_nil, Function.comp_def,
-    Bool.not_false, Bool.false_eq_true, ite_true, ite_false, filter_true', filter_false', filterMap_some',
-    filterMap_none', List.map_id', Sig.conj_cons, Sig.conj_append, Sig.conj_map, Bool.cond_false, Bool.cond_true,
-    List.filterMap_cons, List.filterMap_nil, List.append_nil, List.nil_append, Sig.conj, Bool.true_or, Bool.or_true,
-    Bool.false_or, Bool.or_false, List.cons_append, List.singleton_append, Sig.descRegion] at h
-  -- the conjuncts in one step each level (`sig_split`), not a `cases` for each of the fifty names
-  sig_split h
-  rename_i w₁ w₂ rd wr g₁ _ _ _ rdd rt rw g₂ ok on oa od ot ow g₃ hr
-  sig_split g₁
-  rename_i kd kt kw nd nt nw ad at_ aw dt dw dds dd tw tds tt wds wl
-  sig_split g₂
-  rename_i _ _ bk bn ba bd bt bw bds bl
-  obtain ⟨dl, da⟩ := dd
-  obtain ⟨tl, ta⟩ := tt
-  obtain ⟨ods, ol⟩ := g₃
-  simp only [Proof.AesGcm.sealGatherPreM, Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, Proof.AesGcm.stkG,
-    Proof.AesGcm.slicesG, Proof.AesGcm.rounds, VG.X86_64.below, CtxMode.base]
-  simp only [show (2 * (64 / 8) : Nat) = 16 from rfl] at *
-  exact ⟨rd, wr, kd, kt, kw, nd, nt, nw, ad, at_, aw, dds.symm, tds.symm, wds.symm,
-    fun r hr' => ⟨(dl r hr').symm, (tl r hr').symm, (wl r hr').symm⟩, dt, dw, tw, da, ta, g₁, rdd, rt, rw,
-    bk, bn, ba, bds, bl, bd, bt, bw, ok, on, oa, ods, ol, od, ot, ow, w₁, w₂, hr, h, trivial⟩
 
 /-- A state satisfying the precondition of `vg_aes_gcm_seal_gather` with its
 working space: no slices, no nonce, additional data or text; the tag at

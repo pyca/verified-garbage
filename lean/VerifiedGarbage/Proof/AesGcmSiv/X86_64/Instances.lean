@@ -580,13 +580,6 @@ theorem openWith_spSafe (v : GcmImpl) (wide : Bool) :
   | some lp => exact openS_spSafe v (ecbOf v) wide (loopsOf_ok v h).2
   | none => exact open_spSafe v (ecbOf v) wide
 
-/-- The code of `seal` for `v`. -/
-def sealCode (v : GcmImpl) : Prog X86_64.isa := sealWith v (sivWide v) (loopsOf v)
-
-theorem sealCode_framed (v : GcmImpl) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (sealCode v))
-      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856) := sealWith_framed v _
-
 /-- Whether `v`'s `seal` and `open` have instances with the AVX2 copies
 (`_avx2`), which the CPUs with AVX2 run at every length: not the code in
 registers (`sivReg`), which copies nothing, nor with VAES and VPCLMULQDQ

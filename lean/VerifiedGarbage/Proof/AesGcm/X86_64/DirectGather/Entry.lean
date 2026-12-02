@@ -49,12 +49,6 @@ theorem front (hc : 256 ≤ M.len) : FrontRead s := by
   · simp [fl_eq, hn, sl]
   · exact h.glen ▸ gl_mono s (k0_le s)
 
-theorem entry_wp (hc : 256 ≤ M.len) :
-    WP isa (.block (oneEntry 48 24 32)) s (OneEntry s (K s) (W s) (SP s) (Ad s) (Dst s) (L s)) := by
-  have c := h.oneCtx hc
-  exact WP.mono (oneEntryAt_okL (id := 2) (il := 3) (by decide) (by decide) c rfl rfl rfl rfl rfl rfl
-    (c.args 5 (by decide))) fun _ e => e.1
-
 /-- Stack arguments are preserved by nonce initialization and AAD absorption. -/
 theorem stack_word {t : State}
     (fr : Frame [⟨W s, 2560⟩, below (SP s) 8] s.mem t.mem)

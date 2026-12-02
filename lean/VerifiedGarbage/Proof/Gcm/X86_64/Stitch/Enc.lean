@@ -673,11 +673,6 @@ theorem loopE_from_ok {s₀ : State} (hm : nb s₀ % 16 = 0) {P : Nat → Nat �
     WP isa (.ite .b (.block []) (.loop body .ae)) s fun s' => ∃ e, nb s₀ = 16 * e ∧ EInv s₀ P e s' :=
   WP.mono (loopEM_from_ok hm hp.toM hf hI.toM hcf) fun _ ⟨e, he, h⟩ => ⟨e, he, h.toEInv⟩
 
-theorem loopE_ok {s₀ : State} (hp : SPre s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {s : State}
-    (hI : EInv s₀ P 1 s) (hcf : s.cf = some (decide (nb s₀ - 16 * (1 - 1) < 32))) :
-    WP isa (.ite .b (.block []) (.loop body .ae)) s fun s' => ∃ e, nb s₀ = 16 * e ∧ EInv s₀ P e s' :=
-  loopE_from_ok hm hp hf hI hcf
-
 theorem final_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {e : Nat}
     (he : nb s₀ = 16 * e) {s : State} (hI : EInv s₀ P e s) :
     WP isa (.block (storeCtr ++ lastG ++ storeY)) s (EPost s₀) :=

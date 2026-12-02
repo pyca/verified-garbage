@@ -858,12 +858,12 @@ end
 end
 
 /-!
-# AES-GCM on RISC-V: the pieces of `vg_aes_gcm_seal_bitsliced`'s constant time
+# AES-GCM on RISC-V: the pieces of the one-shot functions' constant time
 
 Untrusted: everything here is checked by Lean. The entry loads `W` from the
 stack argument at `sp + 8`, a public address, and then saves our caller's
 registers through it: its head is checked on its own, and the rest from the
-arguments and `W` (`oneHead_ct`). The pieces follow (`CTOne.lean`), with the
+arguments and `W` (`oneHead24_taint`, `oneHead40_taint`). The pieces follow (`CTOne.lean`), with the
 tag's address `T` in `s9`, which the environment pins, and, between them,
 the additional data absorbed, for `oneTag 0`.
 -/
@@ -925,17 +925,8 @@ theorem oneHead24_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs 
 theorem oneHead40_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [])
     (.block [.addSp .t1 0, .load .d .t1 .t1 40]) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem oneRest_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint
-    (Taint.ofRegs [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t1]) (.block oneRest) h).isSome = true :=
-  ⟨_, by taint_decide⟩
-
 section
 variable {c W sp : Addr} {R : Nat} {Np : Addr} {n : Nat} {Ad A D Ln T : BitVec 64}
-
-/-- `OneI`, with the tag's address `T` in `s9`, which the state may write,
-and the data, which it may write too. -/
-def OneT (c W sp : Addr) (R : Nat) (Np : Addr) (n : Nat) (Ad A D Ln T : BitVec 64) (s : State) : Prop :=
-  OneI c W sp R Np n Ad A D Ln s ∧ s.gpr .s9 = T ∧ Covers [⟨T, 16⟩] s.wr ∧ OD false c W D D Ln s
 
 /-- Between `oneAad` and `oneTag`: the additional data `a` absorbed and padded. -/
 def OneAbs (c W : Addr) (A : BitVec 64) (s : State) : Prop :=

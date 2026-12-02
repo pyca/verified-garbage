@@ -50,8 +50,4 @@ structure StitchToCode (M : CtxMode) (aligned : Bool := false) where
   ok : StitchToOkM M enc (if full then 1 else 16)
   P : PieceTo enc aligned full
 
-/-- Whether the loop of `st`, if any, takes all the blocks. -/
-def encFullTo {M : Gcm.X86_64.Stitch.CtxMode} {aligned : Bool} (st : Option (StitchToCode M aligned)) : Bool :=
-  st.any (·.full)
-
 end VG.Proof.AesGcm.X86_64

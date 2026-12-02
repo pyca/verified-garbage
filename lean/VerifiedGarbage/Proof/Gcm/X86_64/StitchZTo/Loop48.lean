@@ -12,11 +12,11 @@ import VerifiedGarbage.Proof.Framework.Lit
 /-!
 # The out-of-place AVX-512 loop: 48 blocks at a time
 
-As `StitchZ/Loop48.lean` does in place, and by its proofs: `bigRestTo_ok`,
-`bigTo_ok` and `encTailGTo_ok` are `StitchZ.bigRestM_ok`, `bigM_ok` and
-`encTailGM_ok` for the output at `r10`. `encTailGTo_ok` is the loop after
-the setup, for any code `bigC` of 256 blocks on that ends in `EInvTo`
-(`bigTo_ok`, and `bigPTo_ok` in `StitchZTo/LoopP.lean`).
+As `StitchZ/Loop48.lean` does in place, and by its proofs: `bigRestTo_ok`
+and `encTailGTo_ok` are `StitchZ.bigRestM_ok` and `encTailGM_ok` for the
+output at `r10`. `encTailGTo_ok` is the loop after the setup, for any code
+`bigC` of 256 blocks on that ends in `EInvTo` (`bigPTo_ok`, in
+`StitchR/Ok.lean`).
 -/
 
 @[expose] public section
@@ -84,13 +84,6 @@ theorem bigRestTo_ok {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) {P : Nat 
     WP isa bigRestTo s₁ fun s' => ∃ e, EInvTo s₀ P e s' :=
   WP.mono (StitchZ.bigRestM_ok hp.toM hf hT hT2 h96 hI.toM hA₁.toM hv₁ hm₁ hg₁ hl₁)
     fun _ ⟨e, h⟩ => ⟨e, h.toTo⟩
-
-/-- `bigTo`: from the first group encrypted to all but up to two groups, all
-but the last encrypted group hashed. -/
-theorem bigTo_ok {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) {P : Nat → Nat → Block} (hf : FinOk (hk s₀) P)
-    (hT : FinOk48 (hk s₀) (T48 P)) (h96 : 96 ≤ nb s₀) {s : State} (hI : EInvTo s₀ P 1 s) :
-    WP isa bigTo s fun s' => ∃ e, EInvTo s₀ P e s' :=
-  WP.mono (StitchZ.bigM_ok hp.toM hf hT h96 hI.toM) fun _ ⟨e, h⟩ => ⟨e, h.toTo⟩
 
 /-- The encryption after the setup, for any code `bigC` from `t` blocks on. -/
 theorem encTailGTo_ok {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block}

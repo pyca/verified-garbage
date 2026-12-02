@@ -895,12 +895,12 @@ end
 end
 
 /-!
-# AES-GCM on AArch64: `vg_ghash_neon`, `vg_ghash_aes`, `vg_ghash_prepared8_aes` and `vg_ghash_with_powers_aes`
+# AES-GCM on AArch64: `vg_ghash_neon`, `vg_ghash_aes` and `vg_ghash_with_powers_aes`
 
 Untrusted: everything here is checked by Lean. The `GhashImpl`s of
 `vg_ghash_neon` (with the arithmetic its proof takes as a
-hypothesis, `Neon.arith`) and `vg_ghash_aes` and the `GhashPreparedImpl` of
-`vg_ghash_prepared8_aes`, from their proofs, apart from `Callee.lean`: only
+hypothesis, `Neon.arith`) and `vg_ghash_aes`, and the `GhashWithImpl` of
+`vg_ghash_with_powers_aes`, from their proofs, apart from `Callee.lean`: only
 the variants need them, and their proofs import the algebra of
 `Proof/Gcm/Poly.lean`, which the rest of the AES-GCM proofs then need not
 import. So does `gh8Ok`, which
@@ -1376,14 +1376,6 @@ namespace VG.Proof.AesGcm.AArch64
 
 open VG VG.AArch64
 
-/-- `vg_ghash_prepared8_aes`, with PMULL. -/
-def GhashPreparedImpl.aes : GhashPreparedImpl where
-  fn := ⟨"vg_ghash_prepared8_aes", Impl.Gcm.AArch64.Pmull.ghashP⟩
-  noFrames := by decide +kernel
-  ok := Proof.Gcm.AArch64.Pmull.ghashP_correct
-  ct := Proof.Gcm.AArch64.Pmull.ghashP_ct
-  keepsV := by decide +kernel
-
 /-- `vg_ghash_with_powers_aes`, with PMULL. -/
 def GhashWithImpl.aes : GhashWithImpl where
   fn := ⟨"vg_ghash_with_powers_aes", Impl.Gcm.AArch64.Pmull.ghashW⟩
@@ -1407,7 +1399,6 @@ def aes : GhashImpl where
   suffix := "_aes"
   features := ["aes"]
   pmull := true
-  prepared := some .aes
   withPowers := some .aes
 
 /-- `vg_ghash_neon`, with the `pmull` of bytes, which AdvSIMD has without

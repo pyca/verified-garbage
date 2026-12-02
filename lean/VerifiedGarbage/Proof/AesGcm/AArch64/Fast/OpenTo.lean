@@ -214,21 +214,6 @@ theorem fastOpenToWithE_keepsV (v : GcmImpl) {w : Nat} (hw : w = 4 ∨ w = 5) {c
     v.gh.keepsV, hcl] <;>
   decide +kernel
 
-open VG.Proof.AesGcm.AArch64.Gather in
-/-- `openWithEG c true w` has no frames of its own. -/
-theorem fastOpenToWithE_depth0 (v : GcmImpl) {w : Nat} (hw : w = 4 ∨ w = 5) {cl : Prog isa}
-    (hcl : cl.aarch64Depth = 0) :
-    (Impl.AesGcm.AArch64.Fast.openWithEG v.callees true w cl).aarch64Depth = 0 := by
-  rcases hw with rfl | rfl <;>
-  simp only [Impl.AesGcm.AArch64.Fast.openWithEG, Impl.AesGcm.AArch64.Fast.openFastPG,
-    Impl.AesGcm.AArch64.Fast.openRunWithPG, Impl.AesGcm.AArch64.Fast.oneCryptTG, Impl.AesGcm.AArch64.Fast.front,
-    Impl.AesGcm.AArch64.Fast.cond, Impl.AesGcm.AArch64.Fast.padMul, Impl.AesGcm.AArch64.Fast.padMulT,
-    openEntryG, openRestG, openMainG, oneCryptG, cryptAlG, crArgsG, ctrCallG, crTailG, wipeG, wipeLoop, crArgs,
-    tagLenOk, tagIn, cmpSeg, cmp, cmp16, j0, j0hash, oneAad, absorbAl, decAbs, fo, textAbs, finBody, tag,
-    crSeg2, crTail, ctrCall, ghCall, absorb, absSeg1, absTail, minK, copy, copyB, Impl.AesGcm.AArch64.xor,
-    padSeg, flush, lens, GcmImpl.callees, Bool.cond_true, Code.aarch64Depth, depth_of_noFrames v.ctr.noFrames,
-    depth_of_noFrames v.ctr.toNoFrames, depth_of_noFrames v.gh.noFrames, hcl] <;> decide
-
 section
 variable (v : GcmImpl) (hMK : MulKey)
 include hMK
@@ -553,21 +538,6 @@ theorem openToPw_framedW (v : GcmImpl) (g : GhashWithImpl) (hMK : MulKey) {Wn : 
     (Proof.AesGcm.openToWithPowersPost_local _)
     (Proof.AesGcm.openToWithPowersPostOut_local _) (openToFrameSatPw_preW (by omega))
     (hleak := Proof.AesGcm.openToWithPowersLeak_local _)
-
-open VG.Proof.AesGcm.AArch64.Gather in
-/-- The frames of `Fast.openToWithPw`, in its frame of 2608 bytes, use at
-most those. -/
-theorem openToPw_depth (v : GcmImpl) (g : GhashWithImpl) :
-    16 * (Impl.StackScratch.AArch64.withStackArgScratch 2608 5
-      (Impl.AesGcm.AArch64.Fast.openToWithPw v.callees g.fn)).aarch64Depth ≤ 2608 := by
-  simp only [Impl.StackScratch.AArch64.withStackArgScratch, Impl.AesGcm.AArch64.Fast.openToWithPw,
-    Code.aarch64Depth, Instr.frameUnits, fastOpenToWithE_depth0 v (.inr rfl)
-      (cl := Impl.AesGcm.AArch64.Fast.pwSel v.callees 32 g.fn)
-      (by simp only [Impl.AesGcm.AArch64.Fast.pwSel, Impl.AesGcm.AArch64.Fast.pwCall, Code.aarch64Depth,
-        GcmImpl.callees, depth_of_noFrames v.gh.noFrames, depth_of_noFrames g.noFrames]; decide)]
-  decide
-
-/-! ## The code chosen per implementation -/
 
 end VG.Proof.AesGcm.AArch64.Fast
 

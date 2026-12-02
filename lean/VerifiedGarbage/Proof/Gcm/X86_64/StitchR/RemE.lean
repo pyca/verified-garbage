@@ -336,8 +336,8 @@ computes the keystream of eight or sixteen blocks to `scratch + 256`
 (`ksSel_ok`), then encrypts each block and hashes its ciphertext, the first
 alone if their number is odd and the rest two at a time (`remMidC_ok`,
 `RemPairE.lean`), adds the products of the two lanes, reduces them into `Y`,
-clears the keystream (`zeroKs_ok`) and stores `Y`. `encTailR_ok` is `encR`
-after its setup.
+clears the keystream (`zeroKs_ok`) and stores `Y`. `loopER_ok` is `encR`'s
+loop, and `tailER_ok` is `tailE` once it has stopped.
 
 `remD_okF` does the same for decryption, from the state the decryption loop
 stops in with `r9` raised by 16 (`DInvR`), hashing the blocks as read

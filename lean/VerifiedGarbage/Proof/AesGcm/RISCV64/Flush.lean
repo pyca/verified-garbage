@@ -37,7 +37,7 @@ section
 /-!
 # AES-GCM on RISC-V: GHASH over blocks of the state, `T` or the data
 
-Untrusted: everything here is checked by Lean. As on PPC64LE: `ghCall_ok`
+Untrusted: everything here is checked by Lean. As on PPC64LE: `ghCall_ok_with`
 is a call of `vg_ghash` from a state whose registers are its arguments (the
 hash subkey at `ctx + 240`, the accumulator at `st + yo`, the working space
 at `W + 512`), and `ghash1 yo b o` continues the accumulator over the block

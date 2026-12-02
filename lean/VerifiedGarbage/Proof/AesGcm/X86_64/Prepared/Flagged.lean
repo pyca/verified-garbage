@@ -2,18 +2,16 @@ module
 
 -- separate module: the proofs, which need none of the variants' instances (`Instances.lean`), so that a change to them does not rebuild them
 public import VerifiedGarbage.Proof.AesGcm.Flag
+public import VerifiedGarbage.Impl.AesGcm.X86_64
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Flag
-public import VerifiedGarbage.Proof.AesGcm.ScratchPreparedTo
 public import VerifiedGarbage.Proof.Gcm.PreparedContract
 public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
-public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.Contract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Contract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.Verified
 import VerifiedGarbage.Proof.AesGcm.ScratchGather
 import VerifiedGarbage.Proof.AesGcm.Scratch
 import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.BlkCall
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Fn
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.FrontFast
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Callee
 public import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Context
@@ -22,23 +20,28 @@ import VerifiedGarbage.Proof.Aes.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import Mathlib.Data.List.Basic
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Verified
-public import VerifiedGarbage.Impl.AesGcm.X86_64.StreamTo
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.CT
 import VerifiedGarbage.Proof.AesSiv.X86_64.Verified
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
+public import VerifiedGarbage.Proof.Gcm.SealGather
+public import VerifiedGarbage.Proof.Framework.X86_64.Frame
+public import VerifiedGarbage.Proof.Gcm.PrecomputedContract
+public import VerifiedGarbage.Proof.AesGcm.Rounds
 
 /-!
 # AES-GCM x86-64: `seal_gather` on a prepared key context whose powers are present
 
-`vg_aes_gcm_seal_gather_prepared`'s code for when the flag says the powers
-are present calls `vg_aes_gcm_seal_prepared` and, through its encryption
-out of place, `vg_aes_gcm_stream_encrypt_prepared` by their public names,
-whose code tests the flag again: so the code of each on the powers is in one
-function. These are the contracts of that code and of the internal functions
-it calls, on the 1032-byte prepared key context whose count is at least 48 and
-which holds the powers (`Proof.AesGcm.Flag.FlaggedPowers`), and their proofs
-(`(CtxMode.flaggedT t)`), as `Prepared/*.lean` has them for the 1024-byte one.
+`vg_aes_gcm_seal_gather_prepared` tests the flag of its prepared key
+context: where the powers are present, its code reads them (`DirectGather`),
+sealing whole blocks with the variant's internal
+`vg_aes_gcm_seal_blocks_prepared<suffix>` where it has one. This is the
+contract of that code, on the 1032-byte prepared key context whose count is
+at least `t` and which holds the powers (`Proof.AesGcm.Flag.FlaggedPowers`),
+that its pre- and postconditions read the memory only within the buffers,
+a state that meets it, and the function by the flag (`sealGather_onFlagF`).
 -/
 
 @[expose] public section

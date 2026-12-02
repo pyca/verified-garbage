@@ -17,9 +17,9 @@ import VerifiedGarbage.Proof.Aes.X86_64.AesNi.ExpandKey
 /-!
 # AES-GCM on x86-64 with AVX-512: the end of a long `seal`
 
-Untrusted: everything here is checked by Lean. After `oneBlocks`, `finish`
-(`Impl.AesGcm.X86_64.Short`) leaves what `oneCrypt` and `oneTag 0` do
-(`sealBody_ok`), without calls: `H'` and `H'²` (`ShortFacts.finPow`, from
+Untrusted: everything here is checked by Lean. After `oneBlocks`, `finishWith`
+(`Impl.AesGcm.X86_64.Short`) ends `seal` as `oneCrypt` and `oneTag 0` do,
+without calls: `H'` and `H'²` (`ShortFacts.finPow`, from
 `Pow.lean`, which imports the field's algebra), the
 keystream of `J₀` and of the counter block (`finKs_ok`), the bytes left
 encrypted in place and copied to `G[0]` (`xorText_ok`), the lengths block at
@@ -418,9 +418,9 @@ theorem finTest_ok {Ctx St W SP : Addr} {r : Nat} (hr : r < 2 ^ 64) (s : State) 
   · intro g hg; simp [gpr_setReg, gpr_arithFlags, hg]
   all_goals rfl
 
-/-! ## The ends of `finish` -/
+/-! ## The ends of `finishWith` -/
 
-/-- What both ends of `finish` start from: `H'` and `H'²`, the slots of `W`,
+/-- What both ends of `finishWith` start from: `H'` and `H'²`, the slots of `W`,
 and the `r ≤ 16` bytes left at `D`. -/
 structure FinPre (Ctx W SP : Addr) (H : Block) (al n r : Nat) (D : Addr) (s : State) : Prop where
   env : Env Ctx (W + BitVec.ofNat 64 16) W SP s
@@ -676,7 +676,7 @@ theorem finNoTail_ok {Ctx W SP D : Addr} {H : Block} {al n r : Nat} {s : State} 
         blockAt s.mem (W + BitVec.ofNat 64 1024) := by
   exact finStaged_ok false P.env P.x0 P.x1 P.h1 P.h2 P.alen P.tlen
 
-/-! ## `oneBlocks` and `finish` -/
+/-! ## `oneBlocks` and `finishWith` -/
 
 open VG.Spec.Gcm (ghashFrom zeros padLen toBytes ofBytes)
 open VG.Proof.Gcm (Absorbed xorKs lensBlock padded)
@@ -702,7 +702,7 @@ variable {Ctx W SP : Addr} (L : Lay Ctx (W + BitVec.ofNat 64 16) W SP)
 include L
 
 omit L in
-/-- `finish`'s end, after `H'` and `H'²` (from `s₃` to `s₄`): the keystream of
+/-- `finishWith`'s end, after `H'` and `H'²` (from `s₃` to `s₄`): the keystream of
 `ks`, the `r ≤ 16` bytes left after `q` whole blocks encrypted (at `s₃`), and
 the tag. `finishF_ok` takes it after `oneBlocks`, and `finishP` with `q = 0`. -/
 theorem finRestFrom_ok (tail : Prog isa) {ks : Prog isa} (hks : KsOk ks) {R : Nat} {D S : Addr} {n al N q r : Nat} {H icb : Block}
@@ -896,7 +896,8 @@ theorem finRest_ok {ks : Prog isa} (hks : KsOk ks) {R : Nat} {D : Addr} {n al N 
   exact finRestFrom_ok _ hks h hnr hr16 f₃ hR₃ hc₃ hJ₃ h.data.ok.w hw₃ hcb₃ ab₃ ht₃ tl₃ dat₃ Plen hal₃
     he₄ m₄ rd₄ wr₄ x0 x1 h1 h2 (fun fp _ _ _ => finTail_ok fp)
 
-/-- The body of `seal` with `finishWith ks`: what `sealBody_ok` leaves. -/
+/-- The body of `seal` with `finishWith ks`: the text encrypted in place and
+the tag at `W`. -/
 theorem finishF_ok (hF : ShortFacts) {ks : Prog isa} (hks : KsOk ks) {R : Nat} {D : Addr} {n al N : Nat} {H icb : Block} {a : List Byte} {s s₃ : State}
     (h : ObPre M Ctx W SP R D n s) (he₃ : Env Ctx (W + BitVec.ofNat 64 16) W SP s₃) (rd₃ : s₃.rd = s.rd)
     (wr₃ : s₃.wr = s.wr)

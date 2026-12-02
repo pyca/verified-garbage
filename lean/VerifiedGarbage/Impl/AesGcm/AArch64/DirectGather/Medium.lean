@@ -13,12 +13,6 @@ def work := 752
 def keyO := 224
 def authO := 480
 
-abbrev setup := shortSetupAt (work+8)
-
-/-- Zero both the CTR input and the right-aligned GHASH record, including the accumulator. -/
-def zero : List Instr :=
-  .vop (.movi0 .v0) :: (List.range 33).map fun i => .strq .v0 .x19 (keyO+16*i)
-
 /-- With a known nonempty AAD the copy can start immediately at the word-count test. -/
 def aadWith (early : Bool) : Prog isa :=
   let args := .block (Stitch.atP .x11 (authO+128) 0 ++ [mov .x12 .x4, mov .x13 .x24])
@@ -27,18 +21,11 @@ def aadWith (early : Bool) : Prog isa :=
       (.seq args (.seq (.block [.lsr .x .x14 .x13 2]) (.ite (.zero .x .x14) copyLoop copyW)))
   else .seq args copy
 
-abbrev aad := aadWith false
-
 def seed : List Instr :=
   [.ldr .x .x9 .x23 0, .ldr .w .x10 .x23 8, .vop (.ins .d2 .v31 0 .x9),
    .vop (.ins .s4 .v31 2 .x10), .movz .w .x12 256 1, .vop (.ins .s4 .v31 3 .x12),
    .strq .v31 .x19 0, mov .x0 .x21, mov .x1 .x22, mov .x2 .x19,
    ptr .x3 .x19 keyO, .lsr .x .x4 .x25 4, .addImm .x .x4 .x4 1, ptr .x5 .x19 (work-16), mov .x27 .x6, mov .x28 .x7]
-
-def keys (c : Callees) : Prog isa := .seq (.block seed) (ctrCall c)
-
-def cursors : List Instr :=
-  [mov .x6 .x27, mov .x7 .x28, ptr .x1 .x19 (keyO+16), .ldrSp .x2 work] ++ Stitch.atP .x3 (authO+128) 1
 
 def lengths := Stitch.lengthsAt (authO + 240)
 
@@ -52,12 +39,6 @@ def hash16 : List Instr :=
 def tagOut (tagOff : Nat := work+16) := writeTag keyO tagOff
 
 def finish (tagOff : Nat := work+16) : List Instr := lengths ++ (hashArgs ++ hash16) ++ tagOut tagOff ++ restore
-
-def bodyWith (c : Callees) (endCode : Prog isa) : Prog isa :=
-  .seq (.block setup) <| .seq (.block zero) <| .seq aad <| .seq (keys c) <|
-  .seq (.block cursors) <| .seq shortLoop endCode
-
-abbrev body (c : Callees) := bodyWith c (.block finish)
 
 /-- All records use the same right-aligned sixteen-slot transcript. A record
 of at most 128 bytes has six leading zero blocks. Up to 160 bytes it has four.

@@ -636,15 +636,13 @@ end
 end
 
 /-!
-# AES-GCM `seal_split`'s path for TLS records: at most 16 bytes left
+# AES-GCM on x86-64 from a prepared key context: at most 16 bytes left
 
-Untrusted: everything here is checked by Lean. `Fast.tail` ends `seal_split`
-for the at most 16 bytes left after `prefix` without `oneBlocks`: the total
-length put back (`fixTlen_ok`), `H'` and `H'²` loaded from the prepared key
-context (`finPowP_ok`, which `ShortFacts.pp1` and `pp2` make multiply as `H`
-and `H²`), and `finish`'s end for no whole blocks (`Short.finRest_ok` with
-`q = 0`). It leaves what `SealSplit.body` does (`Split.body_ok`): `tail_ok`;
-and so does `Fast.run`'s choice between them on the bytes left (`fbody_ok`).
+Untrusted: everything here is checked by Lean. `Short.finishP` loads `H'`
+and `H'²` from the prepared key context (`finPowP_ok`, which `ShortFacts.pp1`
+and `pp2` make multiply as `H` and `H²`), and then ends as
+`Short.finishWith` does for no whole blocks (`Short.finRest_ok` with
+`q = 0`).
 -/
 
 @[expose] public section
@@ -724,13 +722,11 @@ end
 end
 
 /-!
-# AES-GCM `seal_split`'s path for TLS records: at most 16 bytes left, in two runs
+# AES-GCM on x86-64 from a prepared key context: at most 16 bytes left, in two runs
 
 Untrusted: everything here is checked by Lean. `Short.finishP` loads `H'`
 and `H'²` from the key context's address, which is public, and then ends as
-`Short.finishWith` does (`Short.finRest_rel`): `finishP_rel`. Two runs test
-the same public number of bytes left, so `Fast.run` takes `Fast.tail` in
-both or `SealSplit.body` in both (`fbody_rel`).
+`Short.finishWith` does (`Short.finRest_rel`): `finishP_rel`.
 -/
 
 @[expose] public section

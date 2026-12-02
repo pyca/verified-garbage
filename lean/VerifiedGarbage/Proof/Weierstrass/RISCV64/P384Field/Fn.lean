@@ -731,7 +731,7 @@ end VG.Proof.Weierstrass.RISCV64.P384Field
 
 `sumWith ks ++ csubTail` stores `x mod m` at `[t2]` for the number
 `x = X + 2³⁸⁴ XC` below `2m` (`csubWith_ok`): the words of `x + (2³⁸⁴ - m)`
-with carries, stored at `[t2]` (`sumWith_ok`), whose carry out of 384 bits or
+with carries, stored at `[t2]` (`sums_ok`), whose carry out of 384 bits or
 `XC` is `x ≥ m`, then the stored words or `x`'s by that mask (`sels_ok`).
 -/
 

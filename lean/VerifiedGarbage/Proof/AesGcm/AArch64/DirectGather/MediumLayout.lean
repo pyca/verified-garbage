@@ -22,9 +22,7 @@ abbrev size : Fin 753 := ⟨Medium.work,by decide⟩
 abbrev base (s : State) := s.sp - BitVec.ofNat 64 Medium.work
 abbrev scratch (s : State) : Region := ⟨base s,Medium.work⟩
 abbrev LocalMem := Compact.LocalMem size
-abbrev scratch_sub := Compact.scratch_sub size
 abbrev scratchArg := Compact.scratchArg size
-abbrev textOff (s : State) := Medium.authO+240-16*blocks s
 
 structure Cursors (s t : State) : Prop where
   d : t.gpr .x2 = Dst s

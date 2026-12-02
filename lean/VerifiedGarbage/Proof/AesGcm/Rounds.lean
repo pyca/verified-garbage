@@ -27,26 +27,6 @@ namespace VG.Proof.AesGcm
 open VG.Spec
 open VG.Spec.Gcm
 
-/-- For `rounds` of 10, 12 or 14, with the key context at `ctx`: the `len`
-bytes at `data` are encrypted, with the IV the `nonce_len` bytes at `nonce`
-and the `aad_len` bytes of additional data at `aad` (GCM-AE, `encryptWith`),
-and the 16-byte tag is at `tag`. -/
-def sealRoundsPost (pb : Nat) : sealSig.Post pb :=
-  fun ctx rounds nonce nonceLen aad aadLen data len tag m m' _ =>
-    (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) →
-    encryptWith (ctxCiph m ctx rounds.toNat) (ctxH m ctx) 16 (Aes.bytesAt m nonce nonceLen.toNat)
-        (Aes.bytesAt m data len.toNat) (Aes.bytesAt m aad aadLen.toNat) =
-      (Aes.bytesAt m' data len.toNat, Aes.bytesAt m' tag 16)
-
-/-- For `rounds` of 10, 12 or 14, with the key context at `ctx`: encrypts the
-`len` bytes at `data` in place, with the IV the `nonce_len` bytes at `nonce`
-and the `aad_len` bytes of additional data at `aad` (GCM-AE, `encryptWith`),
-and writes the 16-byte tag to `tag`. -/
-def sealRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sealSig.contract A (pre := sealPre A.ptrBits) (post := sealRoundsPost A.ptrBits)
-    (writeArgs := true)
-    (stack := stack)
-
 /-- For `rounds` of 10, 12 or 14, with the key context at `ctx` and the
 received tag the `tag_len` bytes at `tag`: if `tag_len` is a tag length
 `tagLenOk` allows and the tag is that of the `len` bytes of ciphertext at
@@ -179,8 +159,7 @@ def streamVerifyRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contra
 of `len` bytes in all listed by `src`: the `len` bytes at `dst` are the
 encryption of their concatenation (`gathered`), with the IV the `nonce_len`
 bytes at `nonce` and the `aad_len` bytes of additional data at `aad`
-(GCM-AE, `encryptWith`), and the 16-byte tag is at `tag`. (`sealRoundsPost`, with
-the plaintext gathered from `src` and the ciphertext written to `dst`.) -/
+(GCM-AE, `encryptWith`), and the 16-byte tag is at `tag`. -/
 def sealGatherRoundsPost (pb : Nat) : sealGatherSig.Post pb :=
   fun ctx rounds nonce nonceLen aad aadLen src srcCount dst len tag m m' _ =>
     (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) →

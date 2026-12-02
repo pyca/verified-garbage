@@ -43,11 +43,8 @@ section
 Untrusted: everything here is checked by Lean. `FinRel` states what
 constant time needs of the end of `seal_split`: two runs from states that
 hold the same public slots of `W`, the total length `N` in its slot, leak the
-same trace. `Short.finish_rel` proves it of `Short.finishWith`
-(`finRel_finishWith`), `oneCrypt_rel` and `oneTag_rel` of
-`SealSplit.finCalls` (`finRel_calls`). Before it, `oneBlocks` keeps the
-total length kept at `auxO` (`oneBlocks_aux`), and `fixTlen` puts it back
-(`fixTlen_oneS`).
+same trace. Before it, `oneBlocks` keeps the total length at `auxO`
+(`oneBlocks_aux`), and `fixTlen` puts it back (`fixTlen_oneS`).
 -/
 
 @[expose] public section
@@ -125,15 +122,14 @@ end
 end
 
 /-!
-# AES-GCM `seal_split` on x86-64: constant time
+# AES-GCM on x86-64: a text whose prefix is elsewhere, in constant time
 
-Untrusted: everything here is checked by Lean. Two runs from states with the
-same public arguments go through the same pieces: `prefix`'s blocks are
-checked by the taint analysis from `W` (and the pointers they address), its
-branches are on the number of whole blocks and of bytes left of `src_len`,
-which is public, and its call gets the same public arguments in both runs
-(`prefix_ct`); `body` runs `oneBlocks` and the end as `seal` does, a word
-lower (`body_ct`).
+Untrusted: everything here is checked by Lean. The blocks around the call on
+the whole blocks at `src` are checked by the taint analysis from `W`
+(`preTest_check`, `preArgs_check`, `fixTlen_check`), and what they leave in
+each run, before a branch on the number of whole blocks of `src_len`, which
+is public (`g₁_wp`, `g₂_wp`, `mid2_zero`); `body` runs `oneBlocks` and the
+end as `seal` does, a word lower (`body_ct`).
 -/
 
 @[expose] public section
@@ -153,14 +149,10 @@ theorem preTest_check : ∃ hc, (taint.check (Taint.ofRegs [.r15]) (.block SealS
 theorem preArgs_check :
     ∃ hc, (taint.check (Taint.ofRegs [.r13, .r14, .r15]) (.block SealSplit.preArgs) hc).isSome = true :=
   ⟨_, by taint_decide⟩
-theorem copyArgs_check : ∃ hc, (taint.check (Taint.ofRegs [.r15]) (.block SealSplit.copyArgs) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
-theorem rest_check : ∃ hc, (taint.check (Taint.ofRegs [.r15]) (.block SealSplit.rest) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
 theorem fixTlen_check : ∃ hc, (taint.check (Taint.ofRegs [.r15]) (.block SealSplit.fixTlen) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
-/-! ## `prefix`, in each run -/
+/-! ## Before the call on the whole blocks, in each run -/
 
 section
 variable {M : CtxMode} {Ctx W SP D S : Addr} {R n sl : Nat} {σ : State} (h : PP M Ctx W SP D S R n sl σ)
@@ -184,16 +176,6 @@ def G₂ (Ctx W SP D S : Addr) (R sl : Nat) (σ s : State) : Prop :=
     s.gpr .r9 = BitVec.ofNat 64 (sl / 16) ∧ s.gpr .r10 = BitVec.ofNat 64 (sl / 16) ∧ s.gpr .r11 = D ∧
     s.gpr .rax = W + BitVec.ofNat 64 448 ∧ s.mem = σ.mem ∧ s.rd = σ.rd ∧ s.wr = σ.wr
 
-/-- After `copyArgs`. -/
-def G₃ (Ctx W SP D S : Addr) (R sl : Nat) (σ s : State) : Prop :=
-  Mid2 Ctx W SP D S R sl σ s ∧ s.gpr .rcx = BitVec.ofNat 64 (sl % 16) ∧
-    s.gpr .rsi = S + BitVec.ofNat 64 (16 * (sl / 16)) ∧ s.gpr .rdi = D + BitVec.ofNat 64 (16 * (sl / 16)) ∧
-    s.zf = some (decide (sl % 16 = 0))
-
-/-- After the bytes left copied: what the end needs. -/
-def G₄ (Ctx W SP : Addr) (σ s : State) : Prop :=
-  Env Ctx (W + BitVec.ofNat 64 16) W SP s ∧ s.rd = σ.rd ∧ s.wr = σ.wr
-
 theorem g₁_wp : WP isa (.block SealSplit.preTest) σ (G₁ Ctx W SP sl σ) := by
   have := h.sl_le; have := h.data.ok.lt
   refine WP.mono (pre1_ok (sl := sl) (by omega_arith) h.env h.slen) fun s₁ ⟨ax₁, zf₁, g₁, m₁, rd₁, wr₁⟩ => ?_
@@ -216,86 +198,6 @@ theorem mid2_zero {s : State} (g : G₁ Ctx W SP sl σ s) (h0 : sl / 16 = 0) : M
   · rw [h0, m]; rfl
   · rw [h0, m]; rfl
   · rw [h0, m]; rfl
-
-theorem g₃_wp {s : State} (H : Mid2 Ctx W SP D S R sl σ s) :
-    WP isa (.block SealSplit.copyArgs) s (G₃ Ctx W SP D S R sl σ) := by
-  have hn := h.data.ok.lt
-  have hsl := h.sl_le
-  have kp : ∀ d, 128 ≤ d → d + 8 ≤ 448 → s.mem.readW (W + BitVec.ofNat 64 d) 64 = σ.mem.readW (W + BitVec.ofNat 64 d) 64 :=
-    fun d h₁ h₂ => H.frame.readW (Region.contains_self _ _) (slot_disj h (q := sl / 16) (by omega_arith) h₁ h₂) (by decide)
-  refine WP.mono (pre3_ok (D := D) (S := S) (sl := sl) (by omega_arith) H.env (by rw [kp 200 (by decide) (by decide)]; exact h.dat)
-    (by rw [kp 224 (by decide) (by decide)]; exact h.src) (by rw [kp 192 (by decide) (by decide)]; exact h.slen))
-    fun s₃ ⟨cx₃, si₃, di₃, zf₃, g₃, m₃, rd₃, wr₃⟩ => ?_
-  exact ⟨⟨H.env.keep g₃ rd₃ wr₃, rd₃.trans H.rd, wr₃.trans H.wr, by rw [m₃]; exact H.frame, by rw [m₃]; exact H.blocks,
-    by rw [m₃]; exact H.ctr, by rw [m₃]; exact H.y⟩, cx₃, si₃, di₃, zf₃⟩
-
-theorem g₄_copy_wp (h0 : sl % 16 ≠ 0) {s : State} (g : G₃ Ctx W SP D S R sl σ s) :
-    WP isa copyLoop s (G₄ Ctx W SP σ) := by
-  obtain ⟨H, cx₃, si₃, di₃, -⟩ := g
-  have hn := h.data.ok.lt
-  have hsl := h.sl_le
-  have e1 : 16 * (sl / 16) + sl % 16 ≤ sl := by omega_arith
-  have e2 : 16 * (sl / 16) + sl % 16 ≤ n := by omega_arith
-  have sl64 : sl < 2 ^ 64 := by omega_arith
-  have c1 : Covers [⟨S + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩] (s.rd ++ s.wr) := by
-    rw [H.rd, H.wr]; exact covers_off' h.srcCov e1 sl64
-  have c2 : Covers [⟨D + BitVec.ofNat 64 (16 * (sl / 16)), sl % 16⟩] s.wr := by
-    rw [H.wr]; exact covers_off' h.data.wr e2 hn
-  have hlp : LoopPre s (S + BitVec.ofNat 64 (16 * (sl / 16))) (D + BitVec.ofNat 64 (16 * (sl / 16))) (sl % 16) :=
-    ⟨si₃, di₃, cx₃, by omega_arith, by omega_arith, c1, c2,
-      (h.sD.sub_left (Offset.sub_base S (by omega_arith))).sub_right (Offset.sub_base D (by omega_arith))⟩
-  refine WP.mono (copyLoop_ok s hlp) fun s₄ ⟨_, g₄, rd₄, wr₄⟩ => ⟨H.env.keep (fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact g₄ _ (by decide) (by decide)) rd₄ wr₄,
-    rd₄.trans H.rd, wr₄.trans H.wr⟩
-
-omit h in
-/-- `rest` runs from any state with the environment. -/
-theorem rest_runs {s : State} (he : Env Ctx (W + BitVec.ofNat 64 16) W SP s) :
-    WP isa (.block SealSplit.rest) s fun _ => True := by
-  have r192 := he.perm.wR (show 192 + 8 ≤ 2560 by decide)
-  have r208 := he.perm.wR (show 208 + 8 ≤ 2560 by decide)
-  have r200 := he.perm.wR (show 200 + 8 ≤ 2560 by decide)
-  have w216 := he.perm.wW (show 216 + 8 ≤ 2560 by decide)
-  have w208 := he.perm.wW (show 208 + 8 ≤ 2560 by decide)
-  have w200 := he.perm.wW (show 200 + 8 ≤ 2560 by decide)
-  unfold SealSplit.rest
-  exact WP.of_runBlock ⟨_, by xrun [he.r15, r192, r208, r200, w216, w208, w200], trivial⟩
-
-end
-
-/-! ## `prefix`, in two runs -/
-
-section
-variable {M : CtxMode} {Ctx W SP D S : Addr} {R n sl : Nat} {σ σ' : State}
-  (h : PP M Ctx W SP D S R n sl σ) (h' : PP M Ctx W SP D S R n sl σ')
-include h h'
-
-/-- After `prefix`'s call (or none): the bytes left copied, and `rest`. -/
-theorem tail_rel :
-    RelCT isa (fun a b => Mid2 Ctx W SP D S R sl σ a ∧ Mid2 Ctx W SP D S R sl σ' b)
-      (.seq (.block SealSplit.copyArgs) (.seq (.ite .e (.block []) copyLoop) (.block SealSplit.rest)))
-      fun _ _ => True := by
-  have r15 : ∀ {s₁ s₂ : State}, Env Ctx (W + BitVec.ofNat 64 16) W SP s₁ → Env Ctx (W + BitVec.ofNat 64 16) W SP s₂ →
-      ∀ r ∈ [Reg.r15], s₁.gpr r = s₂.gpr r := fun e₁ e₂ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; rw [e₁.r15, e₂.r15]
-  refine RelCT.seq (step [.r15] copyArgs_check (F₁ := Mid2 Ctx W SP D S R sl σ) (F₂ := Mid2 Ctx W SP D S R sl σ')
-    (fun _ _ g => r15 g.1.env g.2.env) (fun _ _ g => g) (fun _ g => g₃_wp h g) (fun _ g => g₃_wp h' g)) ?_
-  refine RelCT.seq (R := fun a b => G₄ Ctx W SP σ a ∧ G₄ Ctx W SP σ' b)
-    (RelCT.ite (fun _ _ g => by simp only [eval, g.1.2.2.2.2, g.2.2.2.2.2]) ?_ ?_) ?_
-  · exact skip_rel fun _ _ g => ⟨⟨g.1.1.1.env, g.1.1.1.rd, g.1.1.1.wr⟩, ⟨g.1.2.1.env, g.1.2.1.rd, g.1.2.1.wr⟩⟩
-  · refine StreamTo.RelCT.of_imp (sl % 16 ≠ 0) (fun _ _ g => by
-      have e := g.2; simp only [eval, g.1.1.2.2.2.2] at e; simpa using e) fun h0 => ?_
-    refine step [.rsi, .rdi, .rcx] copy_check (F₁ := G₃ Ctx W SP D S R sl σ) (F₂ := G₃ Ctx W SP D S R sl σ')
-      (fun _ _ g r hr => ?_) (fun _ _ g => g.1) (fun _ g => g₄_copy_wp h h0 g) (fun _ g => g₄_copy_wp h' h0 g)
-    obtain ⟨⟨-, cx₁, si₁, di₁, -⟩, ⟨-, cx₂, si₂, di₂, -⟩⟩ := g.1
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    · rw [si₁, si₂]
-    · rw [di₁, di₂]
-    · rw [cx₁, cx₂]
-  exact (step [.r15] rest_check (F₁ := G₄ Ctx W SP σ) (F₂ := G₄ Ctx W SP σ') (fun _ _ g => r15 g.1.1 g.2.1)
-    (fun _ _ g => g) (fun _ g => rest_runs g.1) (fun _ g => rest_runs g.1)).mono (fun _ _ g => g) fun _ _ _ => trivial
 
 end
 

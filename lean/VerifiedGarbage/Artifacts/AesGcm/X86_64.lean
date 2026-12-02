@@ -5,7 +5,6 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Gcm.Contract
 public import VerifiedGarbage.Spec.Gcm.Contiguous
 public import VerifiedGarbage.Spec.Gcm.Prepared
-import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.Alias
 import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedGather
 import VerifiedGarbage.Proof.AesGcm.X86_64.Instances
 import VerifiedGarbage.Proof.Aes.X86_64.Variant
@@ -19,8 +18,6 @@ import VerifiedGarbage.Proof.Gcm.X86_64.PrepareScrub
 import VerifiedGarbage.Proof.AesGcm.X86_64.Scrub
 import VerifiedGarbage.Proof.AesGcm.X86_64.Leaves
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Short
-import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Gather
-import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.StreamTo
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Verified
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.BlocksVerified
 import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksVerifiedP

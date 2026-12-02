@@ -277,20 +277,17 @@ end
 # The blocks after the last group, encrypted two at a time
 
 `StitchR.remE` encrypts the `r` blocks after the last group of the 256-bit
-loop as `StitchZH.remLoop_ok` does one at a time, but in pairs, as
-`RemPair.lean` decrypts them: the first alone if `r` is odd
-(`StitchZH.remStep_ok`, in the lower lanes, which clears the upper lanes of
-what it writes: `oddStepE_ok`), then two at a time, one in each lane
-(`remPairE`, `pairStepE_ok`), the products of the ciphertext of block `i + l`
-in lane `l`. The blocks are read at `src`, which may be another buffer than
-the one they are written to. `RInvPE` is `StitchZH.RInv` with the products of
-both lanes added; `foldLanesE_ok` adds them into the lower lanes, where
-`RInv` has them.
+loop in pairs, as `remPairD` decrypts them: the first alone if `r` is odd,
+then two at a time, one in each lane (`remPairE`), the products of the
+ciphertext of block `i + l` in lane `l`. The blocks are read at `src`, which
+may be another buffer than the one they are written to (`pairMemE_ok`).
 
-`remE` and `remD` read the powers from the key context instead (`OkC`,
-`RInvC`, `RInvPC`, whatever blocks they hash), with the steps of encryption
+`remE` and `remD` read the powers from the key context (`OkC`, `RInvC`,
+`RInvPC`, whatever blocks they hash), with the steps of encryption
 (`oneStepC_ok`, `pairStepC_ok`) or of decryption (`oneStepDC_ok`,
-`pairStepDC_ok`) composed alike (`remMidG_ok`).
+`pairStepDC_ok`) composed alike (`remMidG_ok`). `RInvPC` is `RInvC` with the
+products of both lanes added; `foldLanesC_ok` adds them into the lower lanes,
+where `RInvC` has them.
 -/
 
 @[expose] public section
@@ -403,7 +400,8 @@ abbrev _root_.VG.Proof.Gcm.X86_64.StitchZH.REnv.aC (E : REnv) (j : Nat) : Addr :
 /-- That power. -/
 abbrev _root_.VG.Proof.Gcm.X86_64.StitchZH.REnv.TC (E : REnv) (j : Nat) : BitVec 128 := E.m.readW (E.aC j) 128
 
-/-- `REnv.Ok` and `Ok2`, with the powers at `aC` and `rax` at `W + 16 r`. -/
+/-- `REnv.Ok`, with the powers at `aC`, `rax` at `W + 16 r`, and the regions
+of two blocks at a time (`inS2` … `inW2`). -/
 structure OkC (E : REnv) : Prop where
   r1 : 1 ≤ E.r
   r15 : E.r ≤ 15
@@ -444,7 +442,7 @@ structure RInvC (E : REnv) (V : Nat → Block) (i : Nat) (t : State) : Prop wher
   m0 : t.lane .xmm0 0 = revMask
   m1 : t.lane .xmm1 0 = poly
 
-/-- `RInvPE`, with `rax` moved and the powers at `aC`. -/
+/-- `RInvC`, with the products of both lanes added. -/
 structure RInvPC (E : REnv) (V : Nat → Block) (i : Nat) (t : State) : Prop where
   le : i ≤ E.r
   r10 : t.gpr .r10 = BitVec.ofNat 64 (16 * i)
