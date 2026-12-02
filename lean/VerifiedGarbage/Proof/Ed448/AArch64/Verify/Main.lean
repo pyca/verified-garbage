@@ -98,7 +98,7 @@ theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch6
   have hs := v.squeeze_depth
   have hr := VG.Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames VG.Proof.Ed448.AArch64.Whole.reduce_noFrames
   have he := VG.Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames VG.Proof.Ed448.AArch64.Sparse.verifyEquation_noFrames
-  simp only [body, Impl.Ed448.AArch64.Verify.hash, Impl.Ed448.AArch64.Whole.zeroSt,
+  simp only [Impl.Sha3.AArch64.callAs, body, Impl.Ed448.AArch64.Verify.hash, Impl.Ed448.AArch64.Whole.zeroSt,
     Impl.Ed448.AArch64.Whole.kabs, Impl.Ed448.AArch64.Whole.kpad, Impl.Ed448.AArch64.Whole.ksqz,
     Impl.Ed448.AArch64.Whole.callS, Code.aarch64Depth, Nat.max_le, ha, hp, hs, hr, he]
   omega_using []

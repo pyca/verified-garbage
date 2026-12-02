@@ -52,36 +52,36 @@ def aSig : Src := .val (.caller 5 0)
 def entry : List Instr := keep .x6 fScr ++ hdr fHdr (.caller 2 0)
 
 /-- `H(dom4(0, context) ‖ R ‖ A ‖ M)` into the locals at `fH`. -/
-def hash (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+def hash (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (zeroSt fScr) <|
-  .seq (kabs c fScr (.val (.frame fHdr)) (.val (.const 10)) (.val (.const 0))) <|
-  .seq (kabs c fScr aCtx aCtxLen .ret) <|
-  .seq (kabs c fScr aSig (.val (.const 57)) .ret) <|
-  .seq (kabs c fScr aPk (.val (.const 57)) .ret) <|
-  .seq (kabs c fScr aMsg aLen .ret) <|
-  .seq (kpad c fScr .ret) (ksqz c fScr (.val (.frame fH)))
+  .seq (kabs c fScr (.val (.frame fHdr)) (.val (.const 10)) (.val (.const 0)) via) <|
+  .seq (kabs c fScr aCtx aCtxLen .ret via) <|
+  .seq (kabs c fScr aSig (.val (.const 57)) .ret via) <|
+  .seq (kabs c fScr aPk (.val (.const 57)) .ret via) <|
+  .seq (kabs c fScr aMsg aLen .ret via) <|
+  .seq (kpad c fScr .ret via) (ksqz c fScr (.val (.frame fH)) via)
 
 def reduceArgs : List (Reg × Src) := [(.x0, .val (.frame fK)), (.x1, .val (.frame fH)), (.x2, .loc fScr 0)]
 def equationArgs : List (Reg × Src) :=
   [(.x0, aPk), (.x1, aSig), (.x2, .val (.frame fK)), (.x3, .loc fScr 0)]
 
-def body (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  .seq (.block entry) <| .seq (hash c) <|
+def body (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
+  .seq (.block entry) <| .seq (hash c via) <|
     .seq (callS reduceArgs "vg_ed448_scalar_reduce" scalarReduce)
       (callS equationArgs "vg_ed448_verify_equation" Sparse.verifyEquation)
 
 /-- `vg_ed448_verify`, with the permutation `c`. -/
-def verifyWith (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+def verifyWith (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (.block [.lsr .x .x9 .x2 8])
-    (.ite (.zero .x .x9) (wrap (body c)) (.block [.movz .x .x0 0 0]))
+    (.ite (.zero .x .x9) (wrap (body c via)) (.block [.movz .x .x0 0 0]))
 
 end VG.Impl.Ed448.AArch64.Verify
 
 namespace VG.Impl.Ed448.AArch64.Fn
 
 /-- `vg_ed448_verify`: `Verify.verifyWith`, its registers cleared but its
-result, and its 352 bytes of stack zeroed. -/
+result, and its 400 bytes of stack zeroed. -/
 def verify (c : Impl.Sha3.AArch64.Callee) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAllC 352 32 (own.union c.clear) (Verify.verifyWith c)
+  whole c 32 "vg_ed448_verify_core" (Verify.verifyWith c (via := true))
 
 end VG.Impl.Ed448.AArch64.Fn

@@ -30,7 +30,7 @@ namespace VG.Impl.Ed448.AArch64.PublicKey
 
 open VG.AArch64
 open VG.Impl.Ed25519.AArch64.Whole (setup callWith zeroWords wrap)
-open VG.Impl.Ed448.AArch64.Whole (zeroStores)
+open VG.Impl.Ed448.AArch64.Whole (zeroStores addrAt)
 
 /-- Where the hash is, in the frame, and the sponge functions' working space, in `scratch`. -/
 def hashAt : Nat := 128
@@ -58,13 +58,14 @@ def squeezeArgs : List Instr := setup
 def baseArgs : List Instr := setup [(.x0, .caller 0 0), (.x1, .frame 0), (.x2, .caller 2 0)]
 
 /-- `SHAKE256(seed, 114)` into the frame, with the permutation `c`. -/
-def hash (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+def hash (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
   .seq (.block zeroArgs) <| .seq (.block zeroStores) <|
   .seq (callWith absorbArgs ("vg_keccak_absorb_scratch" ++ c.suffix)
-    (Impl.Sha3.AArch64.Stream.absorbWith c)) <|
-  .seq (callWith padArgs ("vg_keccak_pad_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.padWith c))
+    (Impl.Sha3.AArch64.Stream.absorbWith c) via (addrAt 0)) <|
+  .seq (callWith padArgs ("vg_keccak_pad_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.padWith c)
+    via (addrAt 1))
     (callWith squeezeArgs ("vg_keccak_squeeze_scratch" ++ c.suffix)
-      (Impl.Sha3.AArch64.Stream.squeezeWith c))
+      (Impl.Sha3.AArch64.Stream.squeezeWith c) via (addrAt 2))
 
 /-- Pruning (`Spec.Ed448.prune`): the hash, pruned, as the scalar at the bottom of the frame. -/
 def prune : List Instr := Impl.Ed448.AArch64.Whole.pruneAt hashAt 0
@@ -72,20 +73,20 @@ def prune : List Instr := Impl.Ed448.AArch64.Whole.pruneAt hashAt 0
 /-- The scalar and the hash in the frame, cleared. -/
 def wipe : List Instr := zeroWords 0 32
 
-def body (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  .seq (hash c) <| .seq (.block prune) <|
+def body (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa :=
+  .seq (hash c via) <| .seq (.block prune) <|
     .seq (callWith baseArgs "vg_ed448_scalar_base" scalarBase) (.block wipe)
 
 /-- `vg_ed448_public_key`, with the permutation `c`. -/
-def publicKeyWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := wrap (body c)
+def publicKeyWith (c : Impl.Sha3.AArch64.Callee) (via : Bool := false) : Prog isa := wrap (body c via)
 
 end VG.Impl.Ed448.AArch64.PublicKey
 
 namespace VG.Impl.Ed448.AArch64.Fn
 
 /-- `vg_ed448_public_key`: `PublicKey.publicKeyWith`, its registers cleared and
-its 352 bytes of stack zeroed. -/
+its 400 bytes of stack zeroed. -/
 def publicKey (c : Impl.Sha3.AArch64.Callee) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAllC 352 0 (own.union c.clear) (PublicKey.publicKeyWith c)
+  whole c 0 "vg_ed448_public_key_core" (PublicKey.publicKeyWith c (via := true))
 
 end VG.Impl.Ed448.AArch64.Fn

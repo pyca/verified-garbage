@@ -412,7 +412,7 @@ def satState : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {s : State} (hsp : 352 ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 400) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x0, 57⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
       ⟨s.gpr .x5, 114⟩, ⟨s.syms baseSym, 8 * baseWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x6, 8192⟩])
@@ -420,38 +420,46 @@ theorem spec_pre {s : State} (hsp : 352 ≤ s.sp.toNat)
       s.mem.readW (s.syms baseSym + BitVec.ofNat 64 (8 * i)) 64 = baseWords.getD i 0)
     (hfit : (s.syms baseSym).toNat + 8 * baseWords.length ≤ 2 ^ 64)
     (hdw : ∀ r ∈ s.wr, Region.Disjoint ⟨s.syms baseSym, 8 * baseWords.length⟩ r)
-    (hds : Region.Disjoint ⟨s.syms baseSym, 8 * baseWords.length⟩ ⟨s.sp - 352#64, 352⟩)
+    (hds : Region.Disjoint ⟨s.syms baseSym, 8 * baseWords.length⟩ ⟨s.sp - BitVec.ofNat 64 W, W⟩)
     (hal : (s.syms baseSym).toNat % 64 = 0)
     (hrest : (⟨s.gpr .x0, 57⟩ : Region).Disjoint ⟨s.gpr .x6, 8192⟩ ∧
       (⟨s.gpr .x1, (s.gpr .x2).toNat⟩ : Region).Disjoint ⟨s.gpr .x6, 8192⟩ ∧
       (⟨s.gpr .x3, (s.gpr .x4).toNat⟩ : Region).Disjoint ⟨s.gpr .x6, 8192⟩ ∧
       (⟨s.gpr .x5, 114⟩ : Region).Disjoint ⟨s.gpr .x6, 8192⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x0, 57⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x5, 114⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x6, 8192⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x0, 57⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x5, 114⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x6, 8192⟩ ∧
       (s.gpr .x0).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64 ∧
       (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64 ∧ (s.gpr .x5).toNat + 114 ≤ 2 ^ 64 ∧
       (s.gpr .x6).toNat + 8192 ≤ 2 ^ 64) :
-    (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 352).pre s := by
-  sig_pre [Spec.Ed448.verifyContract, Spec.Ed448.verifySig,
-    Spec.Ed448.scratchWords, AArch64.abi, AArch64.argRegs,
-    VG.Proof.Ed448.AArch64.Sparse.baseConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
-    stackBelow]
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14⟩ := hrest
-  exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
-    r8, r9, r10, r11, r12, r13, r14⟩
+    (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) W).pre s := by
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Ed448.verifyContract, Spec.Ed448.verifySig,
+      Spec.Ed448.scratchWords, AArch64.abi, AArch64.argRegs,
+      VG.Proof.Ed448.AArch64.Sparse.baseConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
+      stackBelow]
+    obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14⟩ := hrest
+    exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
+      r8, r9, r10, r11, r12, r13, r14⟩
 
-theorem sat : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 352).pre s := by
+theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 400) : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) W).pre s := by
   have hl := baseWords_length
-  refine ⟨satState, spec_pre (by decide) (by rw [hl]; rfl) rfl satMem_held (by rw [hl]; decide) ?_
-    (by rw [hl]; exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
+  refine ⟨satState, spec_pre hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMem_held (by rw [hl]; decide) ?_
+    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
   · rw [hl]
     simp only [satState, List.mem_cons, List.not_mem_nil, or_false]
     rintro r rfl; exact Region.disjoint_of_sep (by decide)
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals first | exact Region.disjoint_of_sep (by decide) | decide
+    all_goals first
+      | exact Region.disjoint_of_sep (by decide)
+      | decide
+      | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+
+theorem sat : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 352).pre s :=
+  sat_of (.inl rfl)
 
 private theorem byteMap_inj : ∀ {xs ys:List Byte},xs.map (·.toNat)=ys.map (·.toNat) → xs=ys
   | [],[],_ => rfl

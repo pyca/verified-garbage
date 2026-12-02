@@ -1073,7 +1073,7 @@ theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch6
   have hr := VG.Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames VG.Proof.Ed448.AArch64.Whole.reduce_noFrames
   have hb := VG.Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames VG.Proof.Ed448.AArch64.Whole.base_noFrames
   have hm := VG.Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames VG.Proof.Ed448.AArch64.Whole.mulAdd_noFrames
-  simp only [body, seedHash, nonceHash, chalHash, Impl.Ed448.AArch64.Whole.zeroSt,
+  simp only [Impl.Sha3.AArch64.callAs, body, seedHash, nonceHash, chalHash, Impl.Ed448.AArch64.Whole.zeroSt,
     Impl.Ed448.AArch64.Whole.kabs, Impl.Ed448.AArch64.Whole.kpad, Impl.Ed448.AArch64.Whole.ksqz,
     Impl.Ed448.AArch64.Whole.callS, Code.aarch64Depth, Nat.max_le, ha, hp, hs, hr, hb, hm]
   omega_using []
@@ -1480,7 +1480,7 @@ def satState : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {s : State} (hsp : 352 ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 400) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x1, 57⟩, ⟨s.gpr .x2, 57⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
       ⟨s.gpr .x5, (s.gpr .x6).toNat⟩, ⟨s.syms combSym, 8 * combWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x0, 114⟩, ⟨s.gpr .x7, 8192⟩])
@@ -1488,7 +1488,7 @@ theorem spec_pre {s : State} (hsp : 352 ≤ s.sp.toNat)
       s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * i)) 64 = combWords.getD i 0)
     (hfit : (s.syms combSym).toNat + 8 * combWords.length ≤ 2 ^ 64)
     (hdw : ∀ r ∈ s.wr, Region.Disjoint ⟨s.syms combSym, 8 * combWords.length⟩ r)
-    (hds : Region.Disjoint ⟨s.syms combSym, 8 * combWords.length⟩ ⟨s.sp - 352#64, 352⟩)
+    (hds : Region.Disjoint ⟨s.syms combSym, 8 * combWords.length⟩ ⟨s.sp - BitVec.ofNat 64 W, W⟩)
     (hal : (s.syms combSym).toNat % 64 = 0)
     (hrest : (⟨s.gpr .x0, 114⟩ : Region).Disjoint ⟨s.gpr .x1, 57⟩ ∧
       (⟨s.gpr .x0, 114⟩ : Region).Disjoint ⟨s.gpr .x2, 57⟩ ∧
@@ -1499,44 +1499,52 @@ theorem spec_pre {s : State} (hsp : 352 ≤ s.sp.toNat)
       (⟨s.gpr .x2, 57⟩ : Region).Disjoint ⟨s.gpr .x7, 8192⟩ ∧
       (⟨s.gpr .x3, (s.gpr .x4).toNat⟩ : Region).Disjoint ⟨s.gpr .x7, 8192⟩ ∧
       (⟨s.gpr .x5, (s.gpr .x6).toNat⟩ : Region).Disjoint ⟨s.gpr .x7, 8192⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x0, 114⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x1, 57⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x2, 57⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x5, (s.gpr .x6).toNat⟩ ∧
-      (⟨s.sp - 352#64, 352⟩ : Region).Disjoint ⟨s.gpr .x7, 8192⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x0, 114⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x1, 57⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x2, 57⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x5, (s.gpr .x6).toNat⟩ ∧
+      (⟨s.sp - BitVec.ofNat 64 W, W⟩ : Region).Disjoint ⟨s.gpr .x7, 8192⟩ ∧
       (s.gpr .x0).toNat + 114 ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + 57 ≤ 2 ^ 64 ∧
       (s.gpr .x2).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64 ∧
       (s.gpr .x5).toNat + (s.gpr .x6).toNat ≤ 2 ^ 64 ∧ (s.gpr .x7).toNat + 8192 ≤ 2 ^ 64)
     (hpk : Spec.Ed448.bytesAt s.mem (s.gpr .x2) 57 =
       Spec.Ed448.publicKey (Spec.Ed448.bytesAt s.mem (s.gpr .x1) 57))
     (hcl : (s.gpr .x4).toNat ≤ 255) :
-    (Spec.Ed448.signCachedContract (AArch64.abi.withConsts combConsts) 352).pre s := by
-  sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
-    Spec.Ed448.scratchWords, AArch64.abi, AArch64.argRegs,
-    VG.Proof.X448.AArch64.Base.combConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
-    stackBelow]
-  exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, hrest.1, hrest.2.1, hrest.2.2.1,
-    hrest.2.2.2.1, hrest.2.2.2.2.1, hrest.2.2.2.2.2.1, hrest.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.1,
-    hrest.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.1,
-    hrest.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2, hpk, hcl⟩
+    (Spec.Ed448.signCachedContract (AArch64.abi.withConsts combConsts) W).pre s := by
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
+      Spec.Ed448.scratchWords, AArch64.abi, AArch64.argRegs,
+      VG.Proof.X448.AArch64.Base.combConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
+      stackBelow]
+    exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, hrest.1, hrest.2.1, hrest.2.2.1,
+      hrest.2.2.2.1, hrest.2.2.2.2.1, hrest.2.2.2.2.2.1, hrest.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.1,
+      hrest.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.1,
+      hrest.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+      hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+      hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+      hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+      hrest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2, hpk, hcl⟩
 
-theorem sat : ∃ s, (Spec.Ed448.signCachedContract (AArch64.abi.withConsts combConsts) 352).pre s := by
+theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 400) : ∃ s, (Spec.Ed448.signCachedContract (AArch64.abi.withConsts combConsts) W).pre s := by
   have hl := combWords_length
-  refine ⟨satState, spec_pre (by decide) (by rw [hl]; rfl) rfl satMemT_held (by rw [hl]; decide) ?_
-    (by rw [hl]; exact Region.disjoint_of_sep (by decide)) (by decide) ?_ ?_ (by decide)⟩
+  refine ⟨satState, spec_pre hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMemT_held (by rw [hl]; decide) ?_
+    (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_ ?_ (by decide)⟩
   · rw [hl]
     simp only [satState, List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals first | exact Region.disjoint_of_sep (by decide) | decide
+    all_goals first
+      | exact Region.disjoint_of_sep (by decide)
+      | decide
+      | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
   · change Spec.Ed448.bytesAt satMemT 0x3000 57 = Spec.Ed448.publicKey (Spec.Ed448.bytesAt satMemT 0x2000 57)
     rw [satT_bytes (by decide), satT_bytes (by decide), sat_seed, sat_key]
     rfl
+
+theorem sat : ∃ s, (Spec.Ed448.signCachedContract (AArch64.abi.withConsts combConsts) 352).pre s :=
+  sat_of (.inl rfl)
 
 theorem signCached_implies : scLocal.Implies
     (Spec.Ed448.signCachedContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts) 352) where
