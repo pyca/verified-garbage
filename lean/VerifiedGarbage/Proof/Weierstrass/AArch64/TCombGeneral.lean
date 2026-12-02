@@ -35,7 +35,7 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass Spec.Weierstrass
 
 structure GeneralSumPost (K : CombCfg) (C : Curve) (b : Fin C.p) (base : Addr) (size : Nat) (s s' : State) : Prop where
   scr : Scr s' base size
-  keep : KeepRegs (clob K.M.n) s s'
+  keep : KeepRegs (.x30 :: clob K.M.n) s s'
   unch : Unch base (combW K) s.mem s'.mem
   lt : ∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p
   val : (tmv C K.M.n base s' K.A.x, tmv C K.M.n base s' K.A.y, tmv C K.M.n base s' K.A.z) =
@@ -50,7 +50,7 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
     (hlt : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, wordsVal s.mem base x K.M.n < C.p)
     (hApart : RcbApart { K.S with b3 := K.neg } K.A K.E K.D) :
     WP isa (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true) (.block (copyPt K.M.n K.A K.D))) s
-      (GeneralSumPost K C (tmv C K.M.n base s K.neg) base size s) := by
+      fun s' => s'.gpr .x30 = s.gpr .x30 ∧ GeneralSumPost K C (tmv C K.M.n base s K.neg) base size s s' := by
   have hn := hs.nowrap
   obtain hR : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, x ∈ combSlots K := by
     intro x hx
@@ -118,10 +118,11 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
     rw [O₄.wordsVal ayz bAy, e₃, O₂.wordsVal dyax bDy]
   obtain wz : wordsVal s₄.mem base K.A.z K.M.n = wordsVal s₁.mem base K.D.z K.M.n := by
     rw [e₄, O₃.wordsVal dzay bDz, O₂.wordsVal dzax bDz]
-  refine ⟨hs₃.of_keepRegs k₄ (by decide), ?_, ?_, ?_, ?_⟩
-  · have c1 : ∀ r ∈ [Reg.x1], r ∈ clob K.M.n := by intro r hr; simp at hr; subst hr; simp [clob]
-    exact ((⟨k₁.gpr, k₁.rd, k₁.wr, k₁.sp⟩ : KeepRegs (clob K.M.n) s s₁).trans
-      ((k₂.mono c1).trans ((k₃.mono c1).trans (k₄.mono c1))))
+  have c1 : ∀ r ∈ [Reg.x1], r ∈ clob K.M.n := by intro r hr; simp at hr; subst hr; simp [clob]
+  obtain kA : KeepRegs (clob K.M.n) s s₄ := (⟨k₁.gpr, k₁.rd, k₁.wr, k₁.sp⟩ : KeepRegs (clob K.M.n) s s₁).trans
+    ((k₂.mono c1).trans ((k₃.mono c1).trans (k₄.mono c1)))
+  refine ⟨kA.gpr _ (fun h => absurd (mem_clobAll h) (by decide)), hs₃.of_keepRegs k₄ (by decide),
+    kA.mono fun _ h => List.mem_cons_of_mem _ h, ?_, ?_, ?_⟩
   · refine (k₁.unch.trans (O₂.unch.trans (O₃.unch.trans O₄.unch))).mono ?_
     intro w hw
     simp only [combW, combWs, rcbW, List.map_append, List.map_cons, List.map_nil, List.mem_append,
@@ -138,15 +139,34 @@ theorem generalSumCore_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (
     rw [wx, wy, wz, I₁.val _ hDx, I₁.val _ hDy, I₁.val _ hDz]
 
 
+/-- The addition's slots are apart, with `3b` in the negation scratch. -/
+theorem generalApart {K : CombCfg} {size : Nat} (hL : CombLay K size) :
+    RcbApart { K.S with b3 := K.neg } K.A K.E K.D := by
+  refine ⟨hL.add.nodup, ?_⟩
+  intro x hx
+  simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hL.add.apart _ (by simp [rcbR])
+  · have hnd := hL.nodup
+    simp only [combWs, rcbW, List.cons_append, List.nil_append, List.nodup_cons,
+      List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd ⊢
+    grind
+  all_goals exact hL.add.apart _ (by simp [rcbR])
+
+/-- Code that adds `E` to `A` as `generalSumCore_ok` says, with the numbers it
+reads in slots. -/
+def GeneralSumOk (K : CombCfg) (C : Curve) (size : Nat) (sum : Prog isa) : Prop :=
+  ∀ {base : Addr} {s : State}, Scr s base size → ModOkA K.M size C.p s.mem base →
+    (∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, wordsVal s.mem base x K.M.n < C.p) →
+    WP isa sum s (GeneralSumPost K C (tmv C K.M.n base s K.neg) base size s)
+
 /-- Refresh `3b` in the negation scratch, then add with the general formula. -/
-theorem generalSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat}
-    (hL : CombLay K size) (hA : CombA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
-    (hpn : C.p < 2 ^ (64 * K.M.n)) (hb : b < C.p)
+theorem generalSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat} {sum : Prog isa}
+    (hL : CombLay K size) (hA : CombA K)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) (hb : b < C.p) (hsum : GeneralSumOk K C size sum)
     {s : State} (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base)
     (hlt : ∀ x ∈ rcbR K.S K.A K.E, wordsVal s.mem base x K.M.n < C.p) :
-    WP isa (.seq (.block (setConst K.M.n K.neg b))
-      (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true)
-        (.block (copyPt K.M.n K.A K.D)))) s
+    WP isa (.seq (.block (setConst K.M.n K.neg b)) sum) s
       (GeneralSumPost K C (toM C.p (2 ^ (64 * K.M.n)) b) base size s) := by
   have hn := hs.nowrap
   obtain hnS : K.neg ∈ combSlots K := by comb_mem
@@ -164,17 +184,6 @@ theorem generalSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat}
     apply hL.lay.apart x K.neg _ hnS (hne x hx)
     simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> comb_mem
-  obtain hApart : RcbApart { K.S with b3 := K.neg } K.A K.E K.D := by
-    refine ⟨hL.add.nodup, ?_⟩
-    intro x hx
-    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hL.add.apart _ (by simp [rcbR])
-    · have hnd := hL.nodup
-      simp only [combWs, rcbW, List.cons_append, List.nil_append, List.nodup_cons,
-        List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd ⊢
-      grind
-    all_goals exact hL.add.apart _ (by simp [rcbR])
   refine WP.seq (WP.mono (setConst_ok hs (n := K.M.n) (o := K.neg) (x := b)
     (hL.lay.le _ hnS) (hA.sl _ hnS) (Nat.lt_trans hb hpn)) fun s₁ ⟨e₁,k₁,O₁⟩ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
@@ -198,7 +207,7 @@ theorem generalSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat}
     · rw [read₁ _ (by simp [rcbR])]; exact hlt _ (by simp [rcbR])
     · rw [e₁]; exact hb
     all_goals (rw [read₁ _ (by simp [rcbR])]; exact hlt _ (by simp [rcbR]))
-  refine WP.mono (generalSumCore_ok hL hA hp hs₁ hm₁ hl₁ hApart) fun s₂ h₂ => ?_
+  refine WP.mono (hsum hs₁ hm₁ hl₁) fun s₂ h₂ => ?_
   refine ⟨h₂.scr, ?_, ?_, h₂.lt, ?_⟩
   · exact (k₁.mono fun r hr => by
       obtain rfl := List.mem_singleton.mp hr; simp [clob]).trans h₂.keep
@@ -553,8 +562,9 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    (hn8 : K.M.n ≤ 8) (hxy : K.E.y = K.E.x + 8 * K.M.n) :
-    WP isa (K.generalStep b3) s fun s' =>
+    (hn8 : K.M.n ≤ 8) (hxy : K.E.y = K.E.x + 8 * K.M.n)
+    {sum : Prog isa} (hsum : GeneralSumOk K.toComb C size sum) :
+    WP isa (K.generalStep b3 sum) s fun s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
         s'.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
   have hn := hI.scr.nowrap
@@ -629,7 +639,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
   unfold TCombCfg.generalSum
-  refine WP.mono (generalSum_ok hL.comb hA hV.unit hpn hb E₃.scr hM₃ hlt₃) fun s₄ S₄ => ?_
+  refine WP.mono (generalSum_ok hL.comb hA hpn hb hsum E₃.scr hM₃ hlt₃) fun s₄ S₄ => ?_
   dsimp only [TCombCfg.toComb] at S₄
   obtain ta : tmv C K.M.n base s₃ K.S.a = Fin.ofNat C.p C.a := by
     show toM _ _ _ = _; rw [hro _ (by simp [combRo, TCombCfg.toComb])]; exact hF.a
@@ -658,7 +668,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
       else negPt (combPtW C K.w (j - 1) (2 ^ (K.w - 1) - combWin K.w k (j - 1)))) := rfl
   rw [hsp, hadd] at hR
   obtain hx₄ : s₄.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
-    rw [S₄.keep.gpr _ (x19_not_clob _), E₃.x19, b₁]
+    rw [S₄.keep.gpr _ (fun h => (List.mem_cons.mp h).elim (by decide) (x19_not_clob _)), E₃.x19, b₁]
   obtain U₄ : Unch base (combW K.toComb) s.mem s₄.mem := (U₁₃.trans S₄.unch).mono fun w hw => by
     rcases List.mem_append.mp hw with hw | hw <;> exact hw
   intro sy₄
@@ -666,7 +676,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     hM₃.unch S₄.unch (combW_mo hL.comb hM₃) hn, S₄.lt, hR, fun t ht => ?_, ?_,
     by rw [sy₄]; exact hI.tsym⟩, hx₄⟩
   · refine (((hI.keep.trans ((Keeps.regs k₁).mono ?_)).trans E₃.keep).trans
-      (S₄.keep.mono fun r hr => ?_))
+      (S₄.keep.mono fun r hr => (List.mem_cons.mp hr).elim (fun h => by subst h; simp [tcombClob]) fun hr => ?_))
     · intro r hr; simp only [List.mem_singleton] at hr; subst hr
       exact combClob_tcombClob _ (by simp [combClob])
     · exact combClob_tcombClob _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
@@ -691,8 +701,9 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    (hn8 : K.M.n ≤ 8) (hxy : K.E.y = K.E.x + 8 * K.M.n) :
-    WP isa (K.generalComb b3) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
+    (hn8 : K.M.n ≤ 8) (hxy : K.E.y = K.E.x + 8 * K.M.n)
+    {sum : Prog isa} (hsum : GeneralSumOk K.toComb C size sum) :
+    WP isa (K.generalComb b3 sum) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
       ModOkA K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
@@ -706,7 +717,7 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
 
   exact countLoop_ok (Inv := fun j s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s' j) (n := K.J)
-    (by omega_using [hJ]) (fun j s' h1 h2 hi => generalStep_ok hL hA hC b3 hb hbm hG hV hpn hF h1 h2 hi hn8 hxy)
+    (by omega_using [hJ]) (fun j s' h1 h2 hi => generalStep_ok hL hA hC b3 hb hbm hG hV hpn hF h1 h2 hi hn8 hxy hsum)
     (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, by rw [← combEW_zero hk]; exact hi.rep⟩)
     hJ.1 I₆
 

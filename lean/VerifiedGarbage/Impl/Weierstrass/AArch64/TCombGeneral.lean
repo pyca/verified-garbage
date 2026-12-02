@@ -54,16 +54,20 @@ def selectL (K : TCombCfg) : Prog isa :=
   .seq (.loop (.block K.selBodyL) (.nonzero .x .x17)) <|
   .block ((List.range K.M.n).map (fun i => .strq ((selL K.M.n).acc.getD i .v0) .x0 (K.E.x + 16 * i)) ++ K.selZ)
 
-def generalSum (K : TCombCfg) (b3 : Nat) : Prog isa :=
-  .seq (.block (setConst K.M.n K.neg b3))
-    (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true)
-      (.block (copyPt K.M.n K.A K.D)))
+/-- `A = A + E` by the complete addition into `D`, with `3b` at `neg`. -/
+def generalAdd (K : TCombCfg) : Prog isa :=
+  .seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true)
+    (.block (copyPt K.M.n K.A K.D))
 
-def generalStep (K : TCombCfg) (b3 : Nat) : Prog isa :=
+/-- `3b` at `neg`, then `sum`, which does what `generalAdd` does. -/
+def generalSum (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
+  .seq (.block (setConst K.M.n K.neg b3)) sum
+
+def generalStep (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
   .seq (.block (decCounter :: K.digit)) <| .seq K.selectL <|
-    .seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) (K.generalSum b3)
+    .seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) (K.generalSum b3 sum)
 
-def generalComb (K : TCombCfg) (b3 : Nat) : Prog isa :=
-  .seq (.block K.init) (.loop (K.generalStep b3) (.nonzero .x .x19))
+def generalComb (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
+  .seq (.block K.init) (.loop (K.generalStep b3 sum) (.nonzero .x .x19))
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg

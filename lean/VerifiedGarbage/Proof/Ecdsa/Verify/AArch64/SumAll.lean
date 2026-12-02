@@ -18,8 +18,8 @@ import Batteries.Logic
 # General complete addition for ECDSA verification on AArch64: for every configuration
 
 `sum c` is `Impl.Ecdsa.Verify.AArch64.<Curve>.sum c`, which each curve's module
-states, the same, for every configuration: the complete addition of `U` and
-`R` with `a` and `3 b` (at `EXPP`), into `R`. `sum_full_ok` is its contract,
+states, the same, for every configuration: the complete addition of `R` and
+`T` with `a` and `3 b` (at `EXPP`), into `R`. `sum_full_ok` is its contract,
 which `<Curve>/Sum.lean` restates for its own `sum`.
 -/
 
@@ -38,16 +38,23 @@ abbrev slots := GeneralSum.slots
 abbrev inlineSum := GeneralSum.inlineSum
 abbrev sum := GeneralSum.sum
 
-abbrev sumR : List Nat := [AP, EXPP, UX, UY, UZ, RX, RY, RZ]
+abbrev sumR : List Nat := [AP, EXPP, RX, RY, RZ, TX, TY, TZ]
 abbrev sumSl : List Nat := sumR ++ [T0, T1, T2, T3, T4, T5, DX, DY, DZ]
 
 /-- The slots `sum` writes: not `EM` or `T`, which the shared `sumW` (of the
 addition by a call of `padd`) includes. -/
 abbrev sumW : List Nat := [T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, RX, RY, RZ]
 
+/-- Algorithm 1 is symmetric in the points it adds. -/
+private theorem rcbAdd_swap {F : Type} [Lean.Grind.CommRing F] (a b X1 Y1 Z1 X2 Y2 Z2 : F) :
+    rcbAdd a b X1 Y1 Z1 X2 Y2 Z2 = rcbAdd a b X2 Y2 Z2 X1 Y1 Z1 := by
+  have m : ∀ x y : F, x * y = y * x := Lean.Grind.CommRing.mul_comm
+  simp only [rcbAdd]
+  rw [m X1 X2, m Y1 Y2, m Z1 Z2, m (X1 + Y1), m (X1 + Z1), m (Y1 + Z1)]
+
 /-- The addition's formula on numbered slots is Algorithm 1. -/
 theorem formula_eq (c : VG.Impl.Ecdsa.AArch64.Cfg) : ∃ N, NumOk N ∧
-    GeneralSum.formula c = ofN N (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) (c.pt DX DY DZ) ∧
+    GeneralSum.formula c = ofN N (slots c) (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ) ∧
     ∀ e : Nat → Fe c.C, (c.C.a = 0 → e 9 = 0) → (runOps N e 6, runOps N e 7, runOps N e 8) =
       rcbAdd (e 9) (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := by
   unfold GeneralSum.formula
@@ -64,14 +71,14 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
       ModOkA c.MP' size c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p ∧ sv c base s' RY < c.C.p) ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
         rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl EXPP))
-          (tmv c.C c.n base s (c.sl UX)) (tmv c.C c.n base s (c.sl UY)) (tmv c.C c.n base s (c.sl UZ))
+          (tmv c.C c.n base s (c.sl TX)) (tmv c.C c.n base s (c.sl TY)) (tmv c.C c.n base s (c.sl TZ))
           (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hL : Lay c.MP' size (· ∈ sumSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
-  have hA : RcbApart (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) (c.pt DX DY DZ) :=
+  have hA : RcbApart (slots c) (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ) :=
     rcbApart_of h0 (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (lr := sumR) rfl rfl (by decide)
       (by decide)
   have hI : Inv c.MP' base size c.C.p (· ∈ sumSl.map c.sl) (sumR.map c.sl)
@@ -86,9 +93,9 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
   have hAl : Aligned c.MP' (· ∈ sumSl.map c.sl) := ⟨fun x hx => by
     obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx; exact sl_mod8 c i, MP'_A c,
     fun f m' h => (hc.call_p f m' h).2⟩
-  have hLow : Low c.MP' (rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ)) :=
+  have hLow : Low c.MP' (rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt RX RY RZ) (c.pt TX TY TZ)) :=
     Low.of_call fun _ _ _ x hx => by
-      rw [show rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) =
+      rw [show rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt RX RY RZ) (c.pt TX TY TZ) =
         ([T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR).map c.sl from rfl] at hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
       have key : ∀ i ∈ [T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR, i < 45 ∧ i ≠ TMP := by decide
@@ -103,7 +110,7 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
       · exact fprogL_ok (by decide) hL hAl hpR ops hI hS hLo hR
       · exact fprogB_ok hL hAl hpR ops hI hS hLo hR)
     hN hA (fun x hx => ?_) hLow hI (fun x hx => hx)) fun s₁ ⟨k₁, I₁, t₁⟩ => ?_)
-  · rw [show rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) =
+  · rw [show rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt RX RY RZ) (c.pt TX TY TZ) =
       ([T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR).map c.sl from rfl] at hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     have sub : ∀ i ∈ [T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR, i ∈ sumSl := by decide
@@ -162,7 +169,7 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
     have vz := I₁.val _ (hD DZ (by simp))
     show (toM _ _ (sv c base s₄ RX), toM _ _ (sv c base s₄ RY), toM _ _ (sv c base s₄ RZ)) = _
     rw [x₄, y₄, z₄]
-    exact (congr (congrArg Prod.mk vx) (congr (congrArg Prod.mk vy) vz)).trans (t₁.trans (runN _ ha0))
+    exact (congr (congrArg Prod.mk vx) (congr (congrArg Prod.mk vy) vz)).trans ((t₁.trans (runN _ ha0)).trans (rcbAdd_swap ..))
 
 theorem sum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
     (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
@@ -172,7 +179,7 @@ theorem sum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s bas
       ModOkA c.MP' size c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p ∧ sv c base s' RY < c.C.p) ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
         rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl EXPP))
-          (tmv c.C c.n base s (c.sl UX)) (tmv c.C c.n base s (c.sl UY)) (tmv c.C c.n base s (c.sl UZ))
+          (tmv c.C c.n base s (c.sl TX)) (tmv c.C c.n base s (c.sl TY)) (tmv c.C c.n base s (c.sl TZ))
           (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) := by
   rw [sum, GeneralSum.sum]
   split

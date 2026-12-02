@@ -25,7 +25,6 @@ open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Spec.Weierstrass
-open VG.Impl.Ecdsa.Verify.AArch64 (UX UY UZ)
 open VG.Impl.Ecdsa.Verify.AArch64.BrainpoolP256r1
 open VG.Impl.Ecdsa.Verify.AArch64.BrainpoolP256r1.Joint
 

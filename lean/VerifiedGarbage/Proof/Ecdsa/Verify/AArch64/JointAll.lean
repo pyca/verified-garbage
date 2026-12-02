@@ -63,7 +63,7 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.JointKit
 open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64 VG.Spec.Weierstrass
-open VG.Impl.Ecdsa.Verify.AArch64 (U V UX UY UZ RM')
+open VG.Impl.Ecdsa.Verify.AArch64 (U V RM')
 open VG.Impl.Ecdh.AArch64 (PX PY)
 open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
 open VG.Proof.Ecdsa.Verify.AArch64.BrainpoolP512r1.Joint
@@ -101,7 +101,7 @@ theorem Kit.n_le (c : Cfg) [Kit c] : c.n ≤ 8 := by
 /-! ## The programs -/
 
 abbrev resultPt (c : Cfg) : Pt := c.pt RX RY RZ
-abbrev entry (c : Cfg) : Pt := c.pt UX UY UZ
+abbrev entry (c : Cfg) : Pt := c.pt TX TY TZ
 /-- The table of `u`'s bits, a byte each. -/
 abbrev bitsU : Nat := 2944
 /-- The table of `v`'s bits. -/
@@ -302,12 +302,12 @@ theorem sum_points {base : Addr} {s : State} (hc : BaseCfgOk c) (hC : Law c.C)
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hal
     · exact hbl
-    · exact hp.1 _ (by jd c)
-    · exact hp.1 _ (by jd c)
-    · exact hp.1 _ (by jd c)
     · exact hq.1 _ (by jd c)
     · exact hq.1 _ (by jd c)
     · exact hq.1 _ (by jd c)
+    · exact hp.1 _ (by jd c)
+    · exact hp.1 _ (by jd c)
+    · exact hp.1 _ (by jd c)
   obtain ⟨trace,t,he,ht,rd,wr,unch,_,bounds,result⟩ := sum_full_ok hc hs (fun h => ha.trans (by rw [h]; rfl)) hm hi
   refine ⟨trace,t,he,⟨ht.x0.trans hs.x0.symm,rd,wr,VG.AArch64.Exec.sp he,unch⟩,⟨?_,?_⟩,Exec.gpr Kit.sum_counter he⟩
   · intro o ho

@@ -23,11 +23,11 @@ namespace VG.Impl.Ecdsa.Verify.AArch64.BrainpoolP320r1.Joint
 open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64
 open VG.Impl.Ecdh.AArch64 (PX PY)
-open VG.Impl.Ecdsa.Verify.AArch64 (U V UX UY UZ)
+open VG.Impl.Ecdsa.Verify.AArch64 (U V)
 
 abbrev cfg := brainpoolp320r1
 abbrev resultPt : Pt := cfg.pt RX RY RZ
-abbrev entry : Pt := cfg.pt UX UY UZ
+abbrev entry : Pt := cfg.pt TX TY TZ
 abbrev bitsU : Nat := 2944
 abbrev bitsV : Nat := 3264
 abbrev tableAt : Nat := 5280

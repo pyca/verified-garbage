@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP512r1.AArch64.Comb
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP512r1.Config
 import VerifiedGarbage.Proof.BrainpoolP512r1.Comb7
-import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombGeneral
+import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 
 /-! # brainpoolP512r1 signing: the general-curve comb computes [k]G -/
 
@@ -53,19 +53,8 @@ private theorem with_tables_ok (c : Cfg) (h : BaseCfgOk c)
 theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg :=
   with_tables_ok brainpoolp512r1 (brainpoolp512r1_ok hI) _ _ _
 
-private theorem correct_of (c : Cfg) (hc : BaseCfgOk c) (hC : Law c.C) (hn8 : c.n ≤ 8)
-    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) :
-    CombCorrect c (c.combCfg.generalComb (c.mont (3 * c.C.b))) := by
-  intro base k T s hs hm hf
-  exact WP.mono (generalComb_ok (tcombLay hc) (combA hc) hC (c.mont (3 * c.C.b)) (mont_lt hc _)
-    (by
-      show toM c.C.p (2 ^ (64 * c.n)) (c.mont (3 * c.C.b)) = _
-      rw [toM_cmont hc]) hc.onG
-    (tcombVals hc hC hT) hc.p_lt hs hm hf hn8 (combCfg_exy c))
-    fun s' ⟨K,U,M,L,R⟩ => ⟨K,U.mono fun w hw => List.mem_append_left _ hw,M,L,R⟩
-
 theorem correct (hC : Law Spec.BrainpoolP512r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  correct_of combCfg (cfg_ok hI) hC (by decide) (Proof.BrainpoolP512r1.combOk7 hC)
+  generalCombCorrect (cfg_ok hI) hC (by decide) (by decide +kernel) (by decide) (Proof.BrainpoolP512r1.combOk7 hC)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP512r1.Comb
