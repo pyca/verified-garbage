@@ -42,8 +42,8 @@ theorem affine_of_rep_one {C : Curve} (hC : Law C) {X Y : Fe C} {P : Point C} (h
     rw [Lean.Grind.Semiring.mul_one] at hx hy
     rw [hx, hy]
 
-/-- What `(Cfg.qMulL c name)` writes: the call's, and `EXPP`'s slot. -/
-abbrev qW (c : Cfg) : List (Nat × Nat) := slW c [EXPP] ++ ladderGW c
+/-- What it writes: the call's. -/
+abbrev qW (c : Cfg) : List (Nat × Nat) := ladderGW c
 
 theorem qMul_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : String)
     {P : Point c.C} (hP : onCurve c.C P = true)
@@ -58,40 +58,18 @@ theorem qMul_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : Str
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX))
         (tmv c.C c.n base s' (c.sl RY))
-        (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) P) ∧
-      sv c base s' EXPP = c.mont (3 * c.C.b) := by
-  have hn := hs.nowrap
-  have h7 := hc.n10
-  have hp3 := hc.p_ge
+        (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) P) := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  refine WP.seq (WP.mono (setConst_ok hs (n := c.n) (o := c.sl EXPP)
-    (x := c.mont (3 * c.C.b)) (sl_le c h7 (by decide)) (sl_mod8 c EXPP)
-    (Nat.lt_trans (Nat.mod_lt _ (by omega_using [hp3])) hc.p_lt))
-    fun s₁ ⟨b₁, K₁, O₁⟩ => ?_)
-  have U₁ : Unch base (slW c [EXPP]) s.mem s₁.mem := O₁.unch
-  have hs₁ := hs.of_keepRegs K₁ (by decide)
-  have F₁ := F.unch h7 hn (fixedOk_slW (l := [EXPP]) (by decide)) U₁
-  have e₁ : ∀ {i}, i < 45 → i ≠ EXPP → sv c base s₁ i = sv c base s i :=
-    fun hi he => sv_unch U₁ h7 hn hi (apart_slW (by simpa using he))
-  have eP : ∀ {i}, i < 45 → i ≠ EXPP →
-      tmv c.C c.n base s₁ (c.sl i) = tmv c.C c.n base s (c.sl i) :=
-    fun hi he => congrArg (fun x => toM c.C.p (2 ^ (64 * c.n)) x) (e₁ hi he)
   have hone : tmv c.C c.n base s (c.sl ONEP) = 1 := by
     show toM _ _ (wordsVal s.mem base (c.sl ONEP) c.n) = 1
     rw [F.onep]; exact toM_one hpR
   rw [hone] at hG
   have hPe := affine_of_rep_one hC hG
-  have hPe₁ : P = .affine (tmv c.C c.n base s₁ (c.sl PX)) (tmv c.C c.n base s₁ (c.sl PY)) := by
-    show P = .affine (tmv c.C c.n base s₁ (c.sl PX)) (tmv c.C c.n base s₁ (c.sl PY))
-    rw [eP (i := PX) (by decide) (by decide), eP (i := PY) (by decide) (by decide)]; exact hPe
-  refine WP.mono (mulAt_ok hc (.inl hk.n4) hk.tmp hk.lay hk.la hC hk.v hk.nf
+  refine WP.mono (gMulAt_ok hc (.inl hk.n4) hk.a0 hC hk.v hk.nf
     (name := name) (px := PX) (py := PY) (by decide) (by decide)
-    (by decide) (by decide) (by decide) hs₁ F₁ (by rw [e₁ (by decide) (by decide)]; exact hpx)
-    (by rw [e₁ (by decide) (by decide)]; exact hpy) (by rw [← hPe₁]; exact hP))
-    fun s' ⟨K, U, F', M, L, R⟩ => ⟨(K₁.mono (by rw [hk.n4]; decide)).trans K, U₁.trans U, F', M, L, ?_, ?_⟩
-  · rw [← hPe₁, e₁ (by decide) (by decide)] at R; exact R
-  · exact (sv_unch U h7 hn (i := EXPP) (by decide)
-      (apart_append (apart_slW (by decide)) (apart_mulWF hk.tmp (by decide) (by decide)))).trans b₁
+    (by decide) (by decide) (by decide) hs F hpx
+    hpy (by rw [← hPe]; exact hP))
+    fun s' ⟨K, U, F', M, L, R⟩ => ⟨K, U, F', M, L, by rw [← hPe] at R; exact R⟩
 
 
 structure LadPost (c : Cfg) (base : Addr) (g : Reg → BitVec 64) (P : Point c.C) (k : Nat) (s s' : State) : Prop where
@@ -121,7 +99,7 @@ theorem ladPow_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : S
   have hn := hs.nowrap
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   refine WP.seq (WP.mono (qMul_ok hc hk hC name hP hs F hpx hpy hrep)
-    fun s₃ ⟨K₃, U₃, F₃, M₃, L₃, R₃, _⟩ => ?_)
+    fun s₃ ⟨K₃, U₃, F₃, M₃, L₃, R₃⟩ => ?_)
   have hs₃ := hs.of_keepRegs K₃ (x0_not_powClob h7)
   have rz₃ : wordsVal s₃.mem base (c.sl RZ) c.n < c.C.p := L₃ _ (by simp)
   refine WP.seq (WP.mono (pPow_ok hc hs₃ M₃ rz₃)
@@ -215,12 +193,9 @@ theorem exchange_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name :
     fun hi hl ha => by
       obtain s₁ : ∀ x ∈ [EXPP], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
         DZ, TMP] := by decide
-      obtain s₂ : ∀ x ∈ [BM], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
-        DZ, TMP] := by decide
       obtain s₃ : ∀ x ∈ [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
         x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := by decide
-      exact apart_append (apart_slW (fun h => hl (s₁ _ h)) ha)
-        (apart_append (apart_slW (fun h => hl (s₂ _ h)) ha) (apart_mulWF hk.tmp hi (fun h => hl (s₃ _ h)) ha))
+      exact apart_append (apart_slW (fun h => hl (s₁ _ h)) ha) (apart_gMulW hi (fun h => hl (s₃ _ h)) ha)
   obtain e₅ : ∀ {i}, i < 45 → i ∉ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
       DZ, TMP] → i ∉ [ACC, TMP] →
       sv c (s₀.gpr .x3) s₅ i = sv c (s₀.gpr .x3) s₄ i :=

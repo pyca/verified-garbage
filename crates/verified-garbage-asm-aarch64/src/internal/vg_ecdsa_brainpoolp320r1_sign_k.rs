@@ -145,7 +145,7 @@ bl {vg_brainpoolp320r1_prod_n}
 .inst 0xd65f03c0
 .p2align 6",
         vg_brainpoolp320r1_setup = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
-        vg_brainpoolp320r1_verify_add = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_verify_add::vg_brainpoolp320r1_verify_add,
+        vg_brainpoolp320r1_verify_add = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_verify_add::vg_brainpoolp320r1_verify_add,
         vg_inv5 = sym crate::ec_brainpoolp320r1::vg_inv5::vg_inv5,
         vg_brainpoolp320r1_prod = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_prod::vg_brainpoolp320r1_prod,
         vg_brainpoolp320r1_prod_n = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_prod_n::vg_brainpoolp320r1_prod_n,

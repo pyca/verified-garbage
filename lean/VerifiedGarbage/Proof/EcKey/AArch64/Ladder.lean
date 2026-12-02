@@ -119,7 +119,7 @@ theorem publicKeyWithStage_ok {c : Cfg} (hc : BaseCfgOk c) (hC : Law c.C)
 /-- `[d]G` by a call of the curve's ladder `name`. -/
 theorem publicKey_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : String)
     {s₀ : State} (hp : PkPre c s₀) :
-    WP isa (Impl.EcKey.AArch64.Cfg.publicKeyWith c (c.mulAt name GX GY)) s₀ fun s' =>
+    WP isa (Impl.EcKey.AArch64.Cfg.publicKeyWith c (Impl.Ecdsa.Verify.AArch64.GeneralMul.mulAt c name GX GY)) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' :=
   publicKeyWithStage_ok hc hC _
     (fun S => ladderStage₂ hc hk hC name S fun _ S₂ => WP.block_nil S₂) hp

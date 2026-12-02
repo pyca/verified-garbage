@@ -39,8 +39,8 @@ theorem affine_of_rep_one {C : Curve} (hC : Law C) {X Y : Fe C} {P : Point C} (h
     rw [Lean.Grind.Semiring.mul_one] at hx hy
     rw [hx, hy]
 
-/-- What `qMul` writes: the call's, and `EXPP`'s slot. -/
-abbrev qW : List (Nat × Nat) := slW brainpoolp320r1 [EXPP] ++ gW
+/-- What it writes: the call's. -/
+abbrev qW : List (Nat × Nat) := gW
 
 theorem qMul_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C)
     {P : Point brainpoolp320r1.C} (hP : onCurve brainpoolp320r1.C P = true)
@@ -55,39 +55,18 @@ theorem qMul_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C)
       (∀ x ∈ [brainpoolp320r1.sl RX, brainpoolp320r1.sl RY, brainpoolp320r1.sl RZ], wordsVal s'.mem base x brainpoolp320r1.n < brainpoolp320r1.C.p) ∧
       Rep brainpoolp320r1.C (tmv brainpoolp320r1.C brainpoolp320r1.n base s' (brainpoolp320r1.sl RX))
         (tmv brainpoolp320r1.C brainpoolp320r1.n base s' (brainpoolp320r1.sl RY))
-        (tmv brainpoolp320r1.C brainpoolp320r1.n base s' (brainpoolp320r1.sl RZ)) (mul (sv brainpoolp320r1 base s K) P) ∧
-      sv brainpoolp320r1 base s' EXPP = brainpoolp320r1.mont (3 * brainpoolp320r1.C.b) := by
-  have hn := hs.nowrap
-  have h7 := hc.n10
-  have hp3 := hc.p_ge
+        (tmv brainpoolp320r1.C brainpoolp320r1.n base s' (brainpoolp320r1.sl RZ)) (mul (sv brainpoolp320r1 base s K) P) := by
   have hpR := unitMod_pow_two hc.p_odd (64 * brainpoolp320r1.n)
-  refine WP.seq (WP.mono (setConst_ok hs (n := 5) (o := brainpoolp320r1.sl EXPP)
-    (x := brainpoolp320r1.mont (3 * brainpoolp320r1.C.b)) (by decide) (by decide) (by decide +kernel))
-    fun s₁ ⟨b₁, K₁, O₁⟩ => ?_)
-  have U₁ : Unch base (slW brainpoolp320r1 [EXPP]) s.mem s₁.mem := O₁.unch
-  have hs₁ := hs.of_keepRegs K₁ (by decide)
-  have F₁ := F.unch h7 hn (fixedOk_slW (l := [EXPP]) (by decide)) U₁
-  have e₁ : ∀ {i}, i < 45 → i ≠ EXPP → sv brainpoolp320r1 base s₁ i = sv brainpoolp320r1 base s i :=
-    fun hi he => sv_unch U₁ h7 hn hi (apart_slW (by simpa using he))
-  have eP : ∀ {i}, i < 45 → i ≠ EXPP →
-      tmv brainpoolp320r1.C brainpoolp320r1.n base s₁ (brainpoolp320r1.sl i) = tmv brainpoolp320r1.C brainpoolp320r1.n base s (brainpoolp320r1.sl i) :=
-    fun hi he => congrArg (fun x => toM brainpoolp320r1.C.p (2 ^ (64 * brainpoolp320r1.n)) x) (e₁ hi he)
   have hone : tmv brainpoolp320r1.C brainpoolp320r1.n base s (brainpoolp320r1.sl ONEP) = 1 := by
     show toM _ _ (wordsVal s.mem base (brainpoolp320r1.sl ONEP) brainpoolp320r1.n) = 1
     rw [F.onep]; exact toM_one (m := brainpoolp320r1.C.p) (R := 2 ^ (64 * brainpoolp320r1.n)) hpR
   rw [hone] at hG
   have hPe := affine_of_rep_one hC hG
-  have hPe₁ : P = .affine (tmv brainpoolp320r1.C brainpoolp320r1.n base s₁ (brainpoolp320r1.sl PX)) (tmv brainpoolp320r1.C brainpoolp320r1.n base s₁ (brainpoolp320r1.sl PY)) := by
-    show P = .affine (tmv brainpoolp320r1.C brainpoolp320r1.n base s₁ (brainpoolp320r1.sl PX)) (tmv brainpoolp320r1.C brainpoolp320r1.n base s₁ (brainpoolp320r1.sl PY))
-    rw [eP (i := PX) (by decide) (by decide), eP (i := PY) (by decide) (by decide)]; exact hPe
-  refine WP.mono (mulAt_ok hc (.inr (.inl rfl)) (.inl (by decide)) ladLayM ladAM hC mulFn_v mulFn_nf
+  refine WP.mono (gMulAt_ok hc (.inr (.inl rfl)) (by decide) hC mulFn_v mulFn_nf
     (name := "vg_brainpoolp320r1_mul") (px := PX) (py := PY) (by decide) (by decide)
-    (by decide) (by decide) (by decide) hs₁ F₁ (by rw [e₁ (by decide) (by decide)]; exact hpx)
-    (by rw [e₁ (by decide) (by decide)]; exact hpy) (by rw [← hPe₁]; exact hP))
-    fun s' ⟨K, U, F', M, L, R⟩ => ⟨(K₁.mono (by decide)).trans K, U₁.trans U, F', M, L, ?_, ?_⟩
-  · rw [← hPe₁, e₁ (by decide) (by decide)] at R; exact R
-  · exact (sv_unch U h7 hn (i := EXPP) (by decide)
-      (apart_append (apart_slW (by decide)) (apart_mulWF (.inl (by decide)) (by decide) (by decide)))).trans b₁
+    (by decide) (by decide) (by decide) hs F hpx
+    hpy (by rw [← hPe]; exact hP))
+    fun s' ⟨K, U, F', M, L, R⟩ => ⟨K, U, F', M, L, by rw [← hPe] at R; exact R⟩
 
 end VG.Proof.Ecdh.AArch64.BrainpoolP320r1
 
@@ -135,7 +114,7 @@ theorem ladPow_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C) 
   have hn := hs.nowrap
   have hpR := unitMod_pow_two hc.p_odd (64 * brainpoolp320r1.n)
   refine WP.seq (WP.mono (qMul_ok hc hC hP hs F hpx hpy hrep)
-    fun s₃ ⟨K₃, U₃, F₃, M₃, L₃, R₃, _⟩ => ?_)
+    fun s₃ ⟨K₃, U₃, F₃, M₃, L₃, R₃⟩ => ?_)
   have hs₃ := hs.of_keepRegs K₃ (x0_not_powClob h7)
   have rz₃ : wordsVal s₃.mem base (brainpoolp320r1.sl RZ) brainpoolp320r1.n < brainpoolp320r1.C.p := L₃ _ (by simp)
   refine WP.seq (WP.mono (pPow_ok hc hs₃ M₃ rz₃)
@@ -242,12 +221,9 @@ theorem exchange_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C
     fun hi hl ha => by
       obtain s₁ : ∀ x ∈ [EXPP], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
         DZ, TMP] := by decide
-      obtain s₂ : ∀ x ∈ [BM], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
-        DZ, TMP] := by decide
       obtain s₃ : ∀ x ∈ [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
         x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := by decide
-      exact apart_append (apart_slW (fun h => hl (s₁ _ h)) ha)
-        (apart_append (apart_slW (fun h => hl (s₂ _ h)) ha) (apart_mulWF (.inl (by decide)) hi (fun h => hl (s₃ _ h)) ha))
+      exact apart_append (apart_slW (fun h => hl (s₁ _ h)) ha) (apart_gMulW hi (fun h => hl (s₃ _ h)) ha)
   obtain e₅ : ∀ {i}, i < 45 → i ∉ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
       DZ, TMP] → i ∉ [ACC, TMP] →
       sv brainpoolp320r1 (s₀.gpr .x3) s₅ i = sv brainpoolp320r1 (s₀.gpr .x3) s₄ i :=

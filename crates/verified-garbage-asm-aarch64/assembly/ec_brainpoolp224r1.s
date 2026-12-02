@@ -72,41 +72,23 @@ vg_ec_brainpoolp224r1_public_key:
 	movk x1, #24583, lsl #16
 	movk x1, #24170, lsl #32
 	movk x1, #25650, lsl #48
-	str x1, [x0, #288]
+	str x1, [x0, #448]
 	movz x1, #35898, lsl #0
 	movk x1, #56908, lsl #16
 	movk x1, #12252, lsl #32
 	movk x1, #29880, lsl #48
-	str x1, [x0, #296]
+	str x1, [x0, #456]
 	movz x1, #14260, lsl #0
 	movk x1, #16689, lsl #16
 	movk x1, #2477, lsl #32
 	movk x1, #47090, lsl #48
-	str x1, [x0, #304]
+	str x1, [x0, #464]
 	movz x1, #44840, lsl #0
 	movk x1, #6637, lsl #16
-	str x1, [x0, #312]
+	str x1, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_brainpoolp224r1_mul}
 	umov x30, v29.d[0]
-	movz x1, #50480, lsl #0
-	movk x1, #40858, lsl #16
-	movk x1, #41674, lsl #32
-	movk x1, #43353, lsl #48
-	str x1, [x0, #288]
-	movz x1, #12592, lsl #0
-	movk x1, #34041, lsl #16
-	movk x1, #44321, lsl #32
-	movk x1, #63704, lsl #48
-	str x1, [x0, #296]
-	movz x1, #8861, lsl #0
-	movk x1, #9155, lsl #16
-	movk x1, #53265, lsl #32
-	movk x1, #18961, lsl #48
-	str x1, [x0, #304]
-	movz x1, #41286, lsl #0
-	movk x1, #20623, lsl #16
-	str x1, [x0, #312]
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
 	ldr x1, [x0, #72]

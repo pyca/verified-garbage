@@ -80,65 +80,35 @@ vg_ec_brainpoolp384r1_public_key:
 	movk x1, #53586, lsl #16
 	movk x1, #63914, lsl #32
 	movk x1, #54730, lsl #48
-	str x1, [x0, #400]
+	str x1, [x0, #640]
 	movz x1, #5431, lsl #0
 	movk x1, #53489, lsl #16
 	movk x1, #16430, lsl #32
 	movk x1, #62905, lsl #48
-	str x1, [x0, #408]
+	str x1, [x0, #648]
 	movz x1, #15210, lsl #0
 	movk x1, #26029, lsl #16
 	movk x1, #10802, lsl #32
 	movk x1, #22123, lsl #48
-	str x1, [x0, #416]
+	str x1, [x0, #656]
 	movz x1, #42454, lsl #0
 	movk x1, #3603, lsl #16
 	movk x1, #14190, lsl #32
 	movk x1, #12436, lsl #48
-	str x1, [x0, #424]
+	str x1, [x0, #664]
 	movz x1, #11832, lsl #0
 	movk x1, #9345, lsl #16
 	movk x1, #37895, lsl #32
 	movk x1, #29244, lsl #48
-	str x1, [x0, #432]
+	str x1, [x0, #672]
 	movz x1, #9942, lsl #0
 	movk x1, #5531, lsl #16
 	movk x1, #20078, lsl #32
 	movk x1, #17152, lsl #48
-	str x1, [x0, #440]
+	str x1, [x0, #680]
 	mov v29.d[0], x30
 	bl {vg_brainpoolp384r1_mul}
 	umov x30, v29.d[0]
-	movz x1, #57709, lsl #0
-	movk x1, #200, lsl #16
-	movk x1, #65002, lsl #32
-	movk x1, #7941, lsl #48
-	str x1, [x0, #400]
-	movz x1, #4067, lsl #0
-	movk x1, #8282, lsl #16
-	movk x1, #63432, lsl #32
-	movk x1, #13870, lsl #48
-	str x1, [x0, #408]
-	movz x1, #28378, lsl #0
-	movk x1, #63265, lsl #16
-	movk x1, #22211, lsl #32
-	movk x1, #52660, lsl #48
-	str x1, [x0, #416]
-	movz x1, #65240, lsl #0
-	movk x1, #65143, lsl #16
-	movk x1, #14375, lsl #32
-	movk x1, #5953, lsl #48
-	str x1, [x0, #424]
-	movz x1, #9565, lsl #0
-	movk x1, #53709, lsl #16
-	movk x1, #22145, lsl #32
-	movk x1, #11059, lsl #48
-	str x1, [x0, #432]
-	movz x1, #34474, lsl #0
-	movk x1, #59462, lsl #16
-	movk x1, #52986, lsl #32
-	movk x1, #17725, lsl #48
-	str x1, [x0, #440]
 	ldr x1, [x0, #64]
 	str x1, [x0, #3816]
 	ldr x1, [x0, #72]
