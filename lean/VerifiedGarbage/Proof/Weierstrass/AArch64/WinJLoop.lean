@@ -243,7 +243,7 @@ theorem stepLast_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
       (tmv C K.M.n base s₇ K.R.z) (mul (16 * winE k K.J 1) P) := by
     rw [tmv_congr (eR _ (by simp)), tmv_congr (eR _ (by simp)), tmv_congr (eR _ (by simp))]; exact r₅
   refine WP.mono (sumWith_ok hL hA hC hM3 hF S₇.toSt (hC.onCurve_mul hP _) (onCurve_winPt hC hP k 0)
-    lt₇ E₇.lt rep₇ E₇.rep.1 (addRE_at hL hA hp hf.add _)) fun s₉ ⟨S₉, _, l₉, r₉⟩ => ⟨S₉, l₉, ?_⟩
+    lt₇ E₇.lt rep₇ E₇.rep.1 (addRE_at hL hA hp hf.lin hf.add _)) fun s₉ ⟨S₉, _, l₉, r₉⟩ => ⟨S₉, l₉, ?_⟩
   obtain hadd := win_add hC hP (k := k) (J := K.J) (j := 0) hk8 (by omega_arith)
   rw [hadd] at r₉
   exact r₉
@@ -341,7 +341,7 @@ theorem windowJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
   refine WP.seq (WP.mono (build_ok hL hA hp hC hM3 hP hs hM hF₀ (pa := none) trivial trivial trivial
     fun a h t => by
       obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
-      exact addRE_at hL hA hp hf.add t) fun sb B => ?_)
+      exact addRE_at hL hA hp hf.lin hf.add t) fun sb B => ?_)
   refine WP.seq (WP.mono (normTbl_ok hL hA hp hC hpn hone_lt hone hne hI cc
       (cc _ (by simp [clob])) hx0 B.scr B.mod B.tbl)
     fun s ⟨hs', Kn, Un, hM', T⟩ => ?_)

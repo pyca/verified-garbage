@@ -377,6 +377,11 @@ def mulR (M : Mod) (ra rb ro : Reg) (o a b : Nat) : List Instr :=
 /-- `[o] = [a] [b] R⁻¹ mod m` (`o` may be `a` or `b`). -/
 def mul (M : Mod) (o a b : Nat) : List Instr := mulR M .x0 .x0 .x0 o a b
 
+/-- `chain` with the operand at `[rn + b]`. -/
+def chainR (rn : Reg) (op op' : Reg → Reg → Reg → Instr) : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, b => [.ldr .x .x2 rn b, op t t .x2] ++ chainR rn op' op' ts (b + 8)
+
 /-- `ts op= [b]`, word by word through `x2`, with `op` on the first word and
 `op'` on the others (`adds` and `adcs`, `subs` and `sbcs`). -/
 def chain (op op' : Reg → Reg → Reg → Instr) : List Reg → Nat → List Instr
@@ -403,5 +408,15 @@ def addMasked (first : Bool) : List Reg → Nat → List Instr
 def sub (M : Mod) (o a b : Nat) : List Instr :=
   zero7 :: loads (low M.n) a ++ chain (.subs .x) (.sbcs .x) (low M.n) b ++
     ([.sbc .x .x17 .x7 .x7] : List Instr) ++ addMasked true (low M.n) M.mo ++ stores (low M.n) o
+
+/-- `[ro] = [ra] + [rb] mod m`, through pointers. -/
+def addR (M : Mod) (ro ra rb : Reg) : List Instr :=
+  zero7 :: loadsR ra (low M.n) 0 ++ chainR rb (.adds .x) (.adcs .x) (low M.n) 0 ++
+    ([.adc .x (top M.n) .x7 .x7] : List Instr) ++ csubR M (low M.n) (top M.n) ++ storesR ro (low M.n) 0
+
+/-- `[ro] = [ra] - [rb] mod m`, through pointers. -/
+def subR (M : Mod) (ro ra rb : Reg) : List Instr :=
+  zero7 :: loadsR ra (low M.n) 0 ++ chainR rb (.subs .x) (.sbcs .x) (low M.n) 0 ++
+    ([.sbc .x .x17 .x7 .x7] : List Instr) ++ addMasked true (low M.n) M.mo ++ storesR ro (low M.n) 0
 
 end VG.Impl.Mont.AArch64

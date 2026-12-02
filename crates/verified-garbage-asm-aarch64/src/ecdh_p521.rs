@@ -1103,7 +1103,7 @@ bl {vg_p521_mul_mod_p}
 .inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
 .inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e410
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e418,0x6f00e419
-.inst 0x6f00e41a,0x6f00e41c,0x6f00e41d,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x6f00e41a,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_window_add = sym super::ecdh_p521::vg_p521_window_add::vg_p521_window_add,
@@ -1115,6 +1115,14 @@ bl {vg_p521_mul_mod_p}
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_add_mod_p.rs"]
+pub(crate) mod vg_p521_add_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_sub_mod_p.rs"]
+pub(crate) mod vg_p521_sub_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_window_add.rs"]

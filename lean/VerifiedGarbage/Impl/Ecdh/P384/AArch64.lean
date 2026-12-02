@@ -24,7 +24,7 @@ def exchangeP384 : Prog isa :=
   Cfg.exchangeJ4 Impl.Ecdsa.AArch64.p384
     (some Impl.P384.EcdhDouble.callR)
     (some (.block Impl.P384.EcdhMadd.madd)) (some Impl.P384.EcdhSelect.sel)
-    ⟨some "vg_p384_window_add", some "vg_p384_window_entry"⟩
+    ⟨some "vg_p384_window_add", some ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩, some "vg_p384_window_entry"⟩
 
 end VG.Impl.Ecdh.AArch64
 
