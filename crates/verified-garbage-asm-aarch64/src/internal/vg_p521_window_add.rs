@@ -100,7 +100,7 @@ bl {vg_p521_add_mod_p}
 .inst 0x4e083fde,0xd65f03c0
 .p2align 6",
         vg_p521_prod_mod_p = sym crate::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
-        vg_p521_add_mod_p = sym crate::ecdh_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
-        vg_p521_sub_mod_p = sym crate::ecdh_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
+        vg_p521_add_mod_p = sym crate::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
+        vg_p521_sub_mod_p = sym crate::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
     )
 }
