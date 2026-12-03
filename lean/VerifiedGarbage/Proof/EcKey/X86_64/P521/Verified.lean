@@ -65,7 +65,7 @@ def pkX86_64 : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 66⟩
     let scratch : Region := ⟨s.gpr .rdx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, ⟨s.syms "VG_P521_COMB", 764928⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, ⟨s.syms "VG_P521_COMB", 691200⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
       (s.gpr .rdi).toNat + 133 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch, ret]
@@ -86,13 +86,13 @@ def satState : State where
   sf := none
   of := none
   mem := satMem
-  rd := [⟨0x2000, 66⟩, ⟨0x100000, 764928⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x100000, 691200⟩]
   wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 66⟩, ⟨s.syms "VG_P521_COMB", 764928⟩])
+    (hrd : s.rd = [⟨s.gpr .rsi, 66⟩, ⟨s.syms "VG_P521_COMB", 691200⟩])
     (hw : s.wr = [⟨s.gpr .rdi, 133⟩, ⟨s.gpr .rdx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 133⟩ ⟨s.gpr .rsi, 66⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rdi, 133⟩ ⟨s.gpr .rdx, 8192⟩)
@@ -166,7 +166,7 @@ end
 
 P-521 is a curve the proof supports (`p521_ok`, and `Law` for its group law,
 its comb's tables and `InvSounds` for its inversions, which the registration
-file supplies: `Proof.P521.law`, `Proof.P521.combOk7` and the variant's
+file supplies: `Proof.P521.law`, `Proof.P521.combOk75` and the variant's
 `inv`), so `publicKey_ok` gives the
 contract's postcondition; the callee-saved registers are restored, `rsp` is
 never written, and every store is to `out` or `scratch`, which the return
@@ -219,10 +219,10 @@ theorem pk_inlineOk : publicKeyP521.InlineOkN 2 = true := by lit_decide
 theorem pk_inlineAll : publicKeyP521.inlineAll = publicKeyI p521 := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyP521.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p521) (p521_ok hI).toBaseCfgOk hL (p521_tbls hT)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p521) (p521_ok hI).toBaseCfgOk hL (p521_tbls hL hT)
     (pre_of hs) p521_mulBase
   rw [← pk_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
@@ -289,7 +289,7 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521.combConsts) 16) :=
@@ -303,7 +303,7 @@ theorem publicKey_codeSp : (publicKeyP521).all (fun i => !VG.X86_64.isa.writesSp
 /-- `vg_ec_p521_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521
       (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 16) 32 :=

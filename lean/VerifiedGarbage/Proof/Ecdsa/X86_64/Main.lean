@@ -36,7 +36,7 @@ structure St₂ (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : St
   e : sv c base s E = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .rdx) c.C.len) >>> shAt c hs E
   flag : word s.mem base (c.sl FLAG) = BitVec.allOnes 64
   t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
-  rep : Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
+  rep : kv c s₀ < c.C.n → Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
     (tmv c.C c.n base s (c.sl RZ)) (mul (kv c s₀) (G c.C))
   acc_lt : sv c base s ACC < c.C.p
   acc : toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) = tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2)
@@ -85,7 +85,7 @@ theorem stage₂ (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : Co
     rw [tbl_unch U₆ h7 hn (j := 2) (by decide) ht (tbl_apart_pwW (by decide) ht),
       tbl_unch U₅ h7 hn (j := 2) (by decide) ht (tbl_apart_gWA (Or.inr rfl) ht)]
     exact hS.t₂ t ht
-  · show Rep c.C (toM _ _ (sv c (s₀.gpr .r8) s₆ RX)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RY)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RZ)) _
+  · show _ → Rep c.C (toM _ _ (sv c (s₀.gpr .r8) s₆ RX)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RY)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RZ)) _
     rw [r₆ (i := RX) (by decide) (by decide), r₆ (i := RY) (by decide) (by decide),
       r₆ (i := RZ) (by decide) (by decide)]
     exact R₅
@@ -99,7 +99,7 @@ theorem stage₂ (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : Co
 structure St₃ (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extends Keep c s₀ base s where
   d : sv c base s D = dv c s₀
   e : sv c base s E = ev c s₀
-  rep : Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
+  rep : kv c s₀ < c.C.n → Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
     (tmv c.C c.n base s (c.sl RZ)) (mul (kv c s₀) (G c.C))
   x_lt : sv c base s X < c.C.p
   x : Fin.ofNat c.C.p (sv c base s X) =
@@ -222,9 +222,16 @@ theorem stage₄ (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : Pre c s�
   refine WP.mono (finish_ok hc hs₁₂ hrsi hw (hb ▸ hp.out_sc) hp.out_fit F₁₂.saved _ hflag)
     fun s' ⟨bytes, rax, saved, _⟩ => ⟨saved, ?_⟩
   -- The specification.
-  obtain hsig := signWith_eq hC (C := c.C) (d := dv c s₀) (e := ev c s₀) (k := kv c s₀) hS.rep hS.x_lt hS.x
-    (s := wordsVal s₁₁.mem base (c.sl SS) c.n) ss_lt (by
-      rw [ss, trm, tdm, tem, acc₁₀, hS.acc, hS.rr, hS.d, hS.e, Lean.Grind.AddCommMonoid.add_comm])
+  obtain hsig : Spec.Ecdsa.signWith c.C (dv c s₀) (ev c s₀) (kv c s₀) =
+      if 1 ≤ dv c s₀ ∧ dv c s₀ < c.C.n ∧ 1 ≤ kv c s₀ ∧ kv c s₀ < c.C.n ∧ sv c base s X % c.C.n ≠ 0 ∧
+        wordsVal s₁₁.mem base (c.sl SS) c.n ≠ 0
+      then some (sv c base s X % c.C.n, wordsVal s₁₁.mem base (c.sl SS) c.n) else none := by
+    by_cases hk : kv c s₀ < c.C.n
+    · exact signWith_eq hC (hS.rep hk) hS.x_lt hS.x ss_lt (by
+        rw [ss, trm, tdm, tem, acc₁₀, hS.acc, hS.rr, hS.d, hS.e, Lean.Grind.AddCommMonoid.add_comm])
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => hk h.2.2.2.1)]
+      unfold Spec.Ecdsa.signWith
+      rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => hk h.2.2.2)]
   unfold SignPost
   rw [hashToInt_eq c, hsig]
   rw [ss₁₂, rr₁₂, hS.rr] at bytes

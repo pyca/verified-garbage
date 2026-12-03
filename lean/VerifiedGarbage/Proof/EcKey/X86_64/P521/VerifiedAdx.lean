@@ -80,10 +80,10 @@ theorem pk_inlineOk_adx : publicKeyP521Adx.InlineOkN 2 = true := by lit_decide
 theorem pk_inlineAll_adx : publicKeyP521Adx.inlineAll = publicKeyI p521x := by kernel_rfl
 
 theorem pk_x86_adx (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyP521Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p521x) (p521x_ok hI).toBaseCfgOk hL (p521x_tbls hT)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p521x) (p521x_ok hI).toBaseCfgOk hL (p521x_tbls hL hT)
     (pre_of_x hs) p521x_mulBase
   rw [← pk_inlineAll_adx] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_adx
@@ -125,7 +125,7 @@ theorem pk_ct_adx : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP521Adx 
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
 theorem pk_verified_adx (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP521Adx
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521.combConsts) 16) :=
@@ -139,7 +139,7 @@ theorem publicKeyAdx_codeSp : (publicKeyP521Adx).all (fun i => !VG.X86_64.isa.wr
 /-- `vg_ec_p521_public_key_adx` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521Adx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
 theorem publicKeyAdx_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Adx
       (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 16) 32 :=

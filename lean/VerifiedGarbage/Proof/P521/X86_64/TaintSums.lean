@@ -51,7 +51,7 @@ open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X
 open VG.Proof.Weierstrass.X86_64
 
 /-- The comb's loop. -/
-def combG : Prog isa := .loop (p521.combCfg p521d).step .ne
+def combG : Prog isa := .loop (p521.combCfg p521d).stepJ .ne
 
 /-- The inversion's batches mod `p`. -/
 def invP : Prog isa := .loop p521.invP.batch .ne
