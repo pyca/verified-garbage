@@ -176,7 +176,7 @@ cbnz x20, 216b
 .inst 0xf9408033,0xf9408434,0xf940883e,0xf9408c3b
 26:
 .inst 0xd65f03c0
-.p2align 6",
+.p2align 12",
         vg_chacha20_keystream8_sve2 = sym crate::chacha20::vg_chacha20_keystream8_sve2::vg_chacha20_keystream8_sve2,
         vg_chacha20_finish = sym crate::chacha20::vg_chacha20_finish::vg_chacha20_finish,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
