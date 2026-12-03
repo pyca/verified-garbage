@@ -17,7 +17,6 @@ cbnz x5, 20f
 .inst 0x91000081,0xf900907e
 21:
 bl {vg_chacha20_keystream8_sve2}
-bl {vg_chacha20_finish}
 .inst 0xb9403004,0x11002084,0xb9003004,0x91080021,0xd1080042,0xd346fc45,0xd10020a5,0xd37ffca5
 .inst 0x9108037b
 cbz x5, 21b
@@ -178,7 +177,6 @@ cbnz x20, 216b
 .inst 0xd65f03c0
 .p2align 6",
         vg_chacha20_keystream8_sve2 = sym crate::chacha20::vg_chacha20_keystream8_sve2::vg_chacha20_keystream8_sve2,
-        vg_chacha20_finish = sym crate::chacha20::vg_chacha20_finish::vg_chacha20_finish,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
     )
 }
