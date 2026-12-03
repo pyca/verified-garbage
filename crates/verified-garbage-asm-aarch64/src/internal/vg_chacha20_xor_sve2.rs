@@ -15,6 +15,7 @@ pub(crate) unsafe extern "C" fn vg_chacha20_xor_sve2() {
 cbnz x5, 20f
 .inst 0xf9008074,0xf9008473,0xf900887a,0xf9008c7b,0x91000074,0x3d802068,0x3d802469,0x9100003b
 .inst 0x91000081,0xf900907e
+.p2align 6
 21:
 bl {vg_chacha20_keystream8_sve2}
 bl {vg_chacha20_finish}
