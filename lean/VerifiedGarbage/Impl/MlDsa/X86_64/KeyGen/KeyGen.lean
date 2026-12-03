@@ -22,8 +22,7 @@ results of the samplers in `r15`, and saves its caller's values of them
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200, the saved registers at 840 (as ML-KEM's);
 `k` and `ℓ` at 896 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the
-seed of `RejNTTPoly` at 1152 (`oSA`, 34 bytes) and of `RejBoundedPoly` at
-1216 (`oSB`, 66 bytes); the four seeds of `vg_mldsa_rej_ntt_poly4` at 1408
+seed of `RejBoundedPoly` at 1216 (`oSB`, 66 bytes); the four seeds of `vg_mldsa_rej_ntt_poly4` at 1408
 (`oSA4`, 136 bytes); the working space of the primitives at 2048
 (2048 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]`
 is polynomial `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`,
@@ -35,7 +34,7 @@ of four calls of `vg_mldsa_rej_bounded_poly` (2 KiB each, and what
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`, four consecutive entries at a time
    (`vg_mldsa_rej_ntt_poly4`, from the seeds at `oSA4`, each `ρ` with its
-   entry's indices) and the last `kℓ mod 4` one at a time, and
+   entry's indices), the last four again if `kℓ` is not a multiple of 4, and
    `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandA`, `ExpandS`), the hashes
    of four consecutive entries of which `vg_mldsa_bounded_streams4` starts at
    once, where the variant does (`r14` is whether it did). After each
@@ -65,7 +64,6 @@ open VG.Spec.MlDsa (Params bitlen)
 
 def oKL : Nat := 896
 def oHX : Nat := 1024
-def oSA : Nat := 1152
 def oSB : Nat := 1216
 def oSA4 : Nat := 1408
 /-- Polynomial `j`. -/
@@ -111,9 +109,6 @@ def dotInvAt (sfx : String) (c : Prog isa) (count : Nat) (h f g : Ptr) (cl : Cal
 def addAt (sfx : String) (c : Prog isa) (f g : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ lea .rsi g)) (cl 2 ("vg_mldsa_add" ++ sfx) c)
 
-def rejNttAt (c : Prog isa) (seed a : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi seed ++ lea .rsi a ++ lea .rdx (sc oSS))) (.call "vg_mldsa_rej_ntt_poly" c)
-
 def rej4At (c : Prog isa) (sfx : String) (a w : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi (sc oSA4) ++ lea .rsi a ++ lea .rdx w)) (cl 3 ("vg_mldsa_rej_ntt_poly4" ++ sfx) c)
 
@@ -145,32 +140,29 @@ def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
 
 def pro : List Instr := topPro .rcx [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx)]
 
-/-- `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, `ρ` to the seed of `RejNTTPoly`, and
-`ρ′ ‖ 0` to that of `RejBoundedPoly`. -/
+/-- `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, `ρ′ ‖ 0` to the seed of `RejBoundedPoly`, and
+`ρ` to the four of `vg_mldsa_rej_ntt_poly4`. -/
 def seeds (p : Params) : Prog isa :=
   .seq (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ))
     (.seq (hashAt [((.rbp, 0), 32), (sc oKL, 2)] 136 0x1f (sc oHX) 128)
-      (.seq (copy (sc oSA) (sc oHX) 32) (.seq (copy (sc oSB) (sc (oHX + 32)) 64) (.seq (.block (setB (sc (oSB + 65)) 0))
+      (.seq (copy (sc oSB) (sc (oHX + 32)) 64) (.seq (.block (setB (sc (oSB + 65)) 0))
         (.seq (copy (sc oSA4) (sc oHX) 32) (.seq (copy (sc (oSA4 + 34)) (sc oHX) 32)
-          (.seq (copy (sc (oSA4 + 68)) (sc oHX) 32) (copy (sc (oSA4 + 102)) (sc oHX) 32))))))))
-
-/-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
-def expA (P : Prims) (p : Params) (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (.seq (rejNttAt P.rejNtt (sc oSA) (aP e)) (mask (aP e)))
+          (.seq (copy (sc (oSA4 + 68)) (sc oHX) 32) (copy (sc (oSA4 + 102)) (sc oHX) 32)))))))
 
 /-- The indices of entry `e + k` of `Â` to seed `k` of `oSA4`. -/
 def setSR (p : Params) (e k : Nat) : List Instr :=
   setB (sc (oSA4 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oSA4 + 34 * k + 32 + 1)) ((e + k) / p.ℓ)
 
-/-- Entries `4g, …, 4g + 3` of `Â`. -/
-def expA4 (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (.block (setSR p (4 * g) 0)) (.seq (.block (setSR p (4 * g) 1)) (.seq (.block (setSR p (4 * g) 2))
-    (.seq (.block (setSR p (4 * g) 3)) (.seq (rej4At P.rej4 P.sfx (aP (4 * g)) (sc (oR4 p)) cl) (mask (aP (4 * g)) 1024)))))
+/-- Entries `e, …, e + 3` of `Â`. -/
+def expA4 (P : Prims) (p : Params) (e : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (setSR p e 0)) (.seq (.block (setSR p e 1)) (.seq (.block (setSR p e 2))
+    (.seq (.block (setSR p e 3)) (.seq (rej4At P.rej4 P.sfx (aP e) (sc (oR4 p)) cl) (mask (aP e) 1024)))))
 
-/-- The entries of `Â`: four at a time, then the last `kℓ mod 4` one at a time. -/
+/-- The entries of `Â`: four at a time, then, if there are any left, the last four, sampling again
+some done already. -/
 def expAll (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
-  .seq (seqR (expA4 P p · cl) 0 (p.k * p.ℓ / 4)) (seqR (expA P p) (4 * (p.k * p.ℓ / 4)) (p.k * p.ℓ % 4))
+  .seq (seqR (fun g => expA4 P p (4 * g) cl) 0 (p.k * p.ℓ / 4))
+    (seqR (fun _ => expA4 P p (p.k * p.ℓ - 4) cl) 0 ((p.k * p.ℓ % 4 + 3) / 4))
 
 /-- The working space of the sampler of entry `r` of `s₁ ‖ s₂`. -/
 abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR4 p + 2048 * (r % 4))

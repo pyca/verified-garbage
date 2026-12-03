@@ -17,12 +17,11 @@ keeps `scratch` in `rbx`, `sk` in `rbp`, `mu` in `r12`, `rnd` in `r13` and
 computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
 `prepared = 0`.
 
-1. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
-   to each of the four seeds at `RS4`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
-   for the `kℓ` entries: four consecutive entries at a time
-   (`vg_mldsa_rej_ntt_poly4`, each seed at `RS4` with its entry's indices),
-   then the last `kℓ mod 4` one at a time, with `r15` the AND of the
-   results. If one failed (`r15 = 0`), it returns 0 at once.
+1. `ρ` (the first 32 bytes of `sk`) to each of the four seeds at `RS4`, and
+   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries: four consecutive
+   entries at a time (`vg_mldsa_rej_ntt_poly4`, each seed at `RS4` with its
+   entry's indices), the last four sampled again where `4 ∤ kℓ`, with `r15`
+   the AND of the results. If one failed (`r15 = 0`), it returns 0 at once.
 2. `ŝ₁`, `ŝ₂` and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of
    `sk`, or, with a prepared key, their copies from it (`decodeOrCopy`);
    and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
@@ -42,8 +41,8 @@ computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
    iterations.
 4. If `r15 = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
 
-Only the calls of `vg_mldsa_rej_ntt_poly` and `vg_mldsa_rej_ntt_poly4`
-(whose seeds are `ρ` and two indices), and the branch on their results, depend on `ρ`; only the calls of
+Only the calls of `vg_mldsa_rej_ntt_poly4` (whose seeds are `ρ` and two
+indices), and the branch on their results, depend on `ρ`; only the calls of
 `vg_mldsa_sample_in_ball`, and the branch on their results, on `c̃`; only
 the branches on the validity checks on which of them rejected the
 iteration, and at which polynomial, if one did (`signRejectTag`), and only the call
@@ -116,10 +115,6 @@ end
 section
 variable (P : Prims) (p : Params)
 
-/-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`, with `ρ` at `RS`. -/
-def sampleE (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ))) (rejAt P (aP p (e / p.ℓ) (e % p.ℓ)))
-
 /-- `ρ` to seed `k` of `RS4`. -/
 def cpR4 (k : Nat) : Prog isa := copy (sc (oRS4 + 34 * k)) (.rbp, 0) 32
 
@@ -127,16 +122,16 @@ def cpR4 (k : Nat) : Prog isa := copy (sc (oRS4 + 34 * k)) (.rbp, 0) 32
 def setSR (e k : Nat) : List Instr :=
   setB (sc (oRS4 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oRS4 + 34 * k + 33)) ((e + k) / p.ℓ)
 
-/-- Entries `4g, …, 4g + 3` of `Â`. -/
-def sample4 (g : Nat) : Prog isa :=
-  .seq (.block (setSR p (4 * g) 0)) (.seq (.block (setSR p (4 * g) 1)) (.seq (.block (setSR p (4 * g) 2))
-    (.seq (.block (setSR p (4 * g) 3)) (rej4At P (aE p (4 * g)) (r4P p)))))
+/-- Entries `e, …, e + 3` of `Â`. -/
+def sample4 (e : Nat) : Prog isa :=
+  .seq (.block (setSR p e 0)) (.seq (.block (setSR p e 1)) (.seq (.block (setSR p e 2))
+    (.seq (.block (setSR p e 3)) (rej4At P (aE p e) (r4P p)))))
 
-/-- `ρ` to `RS` and to the four seeds of `RS4`, and the `kℓ` entries of `Â`: four at a time, then
-the last `kℓ mod 4` one at a time. -/
+/-- `ρ` to the four seeds of `RS4`, and the `kℓ` entries of `Â`: four at a time, then, if there are
+any left, the last four, sampling again some done already. -/
 def expandA : Prog isa :=
-  .seq (copy (sc oRS) (.rbp, 0) 32) (.seq (seqR cpR4 0 4)
-    (.seq (seqR (sample4 P p) 0 (p.k * p.ℓ / 4)) (seqR (sampleE P p) (4 * (p.k * p.ℓ / 4)) (p.k * p.ℓ % 4))))
+  .seq (seqR cpR4 0 4) (.seq (seqR (fun g => sample4 P p (4 * g)) 0 (p.k * p.ℓ / 4))
+    (seqR (fun _ => sample4 P p (p.k * p.ℓ - 4)) 0 ((p.k * p.ℓ % 4 + 3) / 4)))
 
 /-- `ŝ₁[r]`. -/
 def decS1 (r : Nat) : Prog isa :=

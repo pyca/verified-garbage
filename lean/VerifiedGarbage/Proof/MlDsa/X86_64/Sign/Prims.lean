@@ -92,7 +92,6 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   mul : Callee (fun S => productContract P.montgomery X86_64.abi S) D P.mul
   add : Callee (fun S => addContract X86_64.abi S) D P.add
   sub : Callee (fun S => subContract X86_64.abi S) D P.sub
-  rejNTT : Callee (fun S => rejNTTContract X86_64.abi S) D P.rejNTT
   expandMask : Callee (fun S => expandMaskContract X86_64.abi S) D P.expandMask
   ball : Callee (fun S => sampleInBallContract X86_64.abi S) D P.ball
   highBits : Callee (fun S => highBitsContract X86_64.abi S) D P.highBits
@@ -106,11 +105,6 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   rej4 : Callee (fun S => rejNTT4Contract X86_64.abi S) D P.rej4
   expandMask4 : Callee (fun S => expandMask4Contract X86_64.abi S) D P.expandMask4
   dotInv : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotInverseContract c X86_64.abi S) D (P.dotInv c)
-  /-- `vg_mldsa_rej_ntt_poly`'s result depends only on its public data (its seed). -/
-  rejRet : RetPub (rejNTTContract X86_64.abi rejNTT.S) P.rejNTT
-  /-- `vg_mldsa_rej_ntt_poly` succeeds only if `RejNTTPoly` finishes within `maxBounds`. -/
-  rejMax : ∀ s t s', (rejNTTContract X86_64.abi rejNTT.S).pre s → Exec isa P.rejNTT s t s' →
-    (s'.gpr .rax).setWidth 32 = 1 → (rejNTTPoly maxBounds.rejNTT (bytesAt s.mem (s.gpr .rdi) 34)).isSome
   /-- `vg_mldsa_rej_ntt_poly4`'s result depends only on its public data (its seeds). -/
   rej4Ret : RetPub (rejNTT4Contract X86_64.abi rej4.S) P.rej4
   /-- `vg_mldsa_rej_ntt_poly4` succeeds only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/

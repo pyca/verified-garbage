@@ -24,7 +24,6 @@ open VG.X86_64
 def prims : Prims where
   ntt := Arith.ntt
   add := Arith.add
-  rejNtt := Sample.rejNTTShort
   rejBounded := Sample.rejBoundedShort
   power2Round := Round.power2Round
   simpleBitPack := Pack.simpleBitPack

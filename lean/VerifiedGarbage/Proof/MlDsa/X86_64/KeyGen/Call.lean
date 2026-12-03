@@ -93,7 +93,6 @@ structure Callee4 (c : Prog isa) : Prop where
 structure PrimsOk (P : Prims) : Prop where
   ntt : Callee P.ntt (fun stk => Proof.MlDsa.nttContract X86_64.abi stk)
   add : Callee P.add (fun stk => Proof.MlDsa.addContract X86_64.abi stk)
-  rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.rejNTTContract X86_64.abi stk)
   rejBounded : Callee P.rejBounded (fun stk => Sample.rejBoundedContract X86_64.abi stk)
   power2Round : Callee P.power2Round (fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
@@ -784,78 +783,6 @@ theorem p2rAt_tr {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2Roun
   sig_pub [Contract.mxFree, Proof.MlDsa.power2RoundContract, Proof.MlDsa.power2RoundSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hv1.1, hv1.2.1, hv1.2.2, hv2.1, hv2.2.1, hv2.2.2, keep_rsp k1, keep_rsp k2, T.rsp, T.pa hbt, T.pa hb1,
     T.pa hb0, and_self]
-
-end
-
-/-! ## `RejNTTPoly` -/
-
-section
-variable {p : Params} {sd a : Ptr} (hsd : PtrOk sd) (ha : PtrOk a)
-  (h1 : sepB (kgB p) sd 34 a 1024 = true) (h2 : sepB (kgB p) sd 34 (sc oSS) 2048 = true)
-  (h3 : sepB (kgB p) a 1024 (sc oSS) 2048 = true)
-  (w1 : inB (kgW p) a 1024 = true) (w2 : inB (kgW p) (sc oSS) 2048 = true)
-
-include h1 h2 h3 in
-theorem rejNtt_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (hv : s1.gpr .rdi = pa s sd ∧ s1.gpr .rsi = pa s a ∧ s1.gpr .rdx = pa s (sc oSS)) (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Proof.MlDsa.rejNTTContract X86_64.abi stk).pre
-      (s1.callEntry.withRegions [⟨pa s sd, 34⟩] [⟨pa s a, 1024⟩, ⟨pa s (sc oSS), 2048⟩]) := by
-  obtain ⟨_, _, _⟩ := sepB_spec h1
-  obtain ⟨_, _, _⟩ := sepB_spec h3
-  have L := S.lay
-  have hsp := keep_rsp k
-  sig_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [Sig.conj_cons, and_assoc]
-  simp only [hv.1, hv.2.1, hv.2.2]
-  cpre L hsp S.h24
-  · rcases stk with _ | n
-    · trivial
-    · exact ceWf hsp S.h24 hstk
-  · rcases stk with _ | n
-    · trivial
-    · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
-        Sig.conj_cons, Sig.conj]
-      cpre L hsp S.h24
-
-include hsd ha h1 h2 h3 w1 w2 in
-theorem rejNttAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTTContract X86_64.abi stk)
-    {s : State} (S : Site p s) :
-    WP isa (rejNttAt c sd a) s fun s' => Post s s' [⟨pa s a, 1024⟩, ⟨pa s (sc oSS), 2048⟩] ∧ MX s' = MX s ∧
-      ((s'.gpr .rax).setWidth 32 = 1 → Proof.MlDsa.Reduced s'.mem (pa s a)) ∧
-      Spec.MlDsa.Outcome (fun b => Spec.MlDsa.rejNTTPoly b.rejNTT (bytesAt s.mem (pa s sd) 34))
-        ((s'.gpr .rax).setWidth 32) (Proof.MlDsa.polyAt s'.mem (pa s a)) := by
-  obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have L := S.lay
-  refine WP.mono (primOk hc (noLd_append (noLd_append (lea_noLd _ _) (lea_noLd _ _)) (lea_noLd _ _))
-    (glue3_ok hsd ha (sc_ok oSS (by decide)) s) (fun stk hs s1 hv _ k => rejNtt_pre h1 h2 h3 hs S hv k)
-    (covers_rww L i1 w1 w2) (covers2 L w1 w2))
-    fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, hg₂, hpost⟩ => ⟨hP, hx, ?_⟩
-  have hsp := keep_rsp k
-  sig_post [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, X86_64.abi, VG.X86_64.argRegs] at hpost
-  simp only [hv.1, hv.2.1, hm₂, hg₂ .rax (by decide)] at hpost
-  rwa [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD i1), hm] at hpost
-
-include hsd ha h1 h2 h3 w1 w2 in
-theorem rejNttAt_tr {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTTContract X86_64.abi stk)
-    (hbs : sd.1 ∈ kgRegs) (hba : a.1 ∈ kgRegs) :
-    RelCT isa (fun x y => Two p x y ∧ bytesAt x.mem (pa x sd) 34 = bytesAt y.mem (pa y sd) 34)
-      (rejNttAt c sd a) fun _ _ => True := by
-  obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have g := fun x => glue3_ok hsd ha (sc_ok oSS (by decide)) x
-  refine primTr hc (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
-    (fun x y _ => ⟨g x, g y⟩)
-    fun stk hs x y x1 y1 ⟨T, e⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, rejNtt_pre h1 h2 h3 hs T.sx hv1 k1, rejNtt_pre h1 h2 h3 hs T.sy hv2 k2, ?_,
-        by rw [k1.2.1, k1.2.2]; exact covers_rww T.sx.lay i1 w1 w2, by rw [k1.2.2]; exact covers2 T.sx.lay w1 w2,
-        by rw [k2.2.1, k2.2.2]; exact covers_rww T.sy.lay i1 w1 w2, by rw [k2.2.2]; exact covers2 T.sy.lay w1 w2,
-        by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hv1.1, hv1.2.1, hv1.2.2, hv2.1, hv2.2.1, hv2.2.2, T.pa hbs, T.pa hba, T.pa (q := sc oSS) (by decide),
-    and_true]
-  refine ⟨by rw [keep_rsp k1, keep_rsp k2, T.rsp], ?_⟩
-  rw [T.pa hbs] at e
-  rw [ce_bytesAt' (by decide) (by rw [keep_rsp k1, ← T.pa hbs]; exact T.sx.lay.stkD i1),
-    ce_bytesAt' (by decide) (by rw [keep_rsp k2]; exact T.sy.lay.stkD i1), hm1, hm2, e]
 
 end
 
