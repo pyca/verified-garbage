@@ -267,7 +267,7 @@ theorem bBody_ok (s : State) {aP : Addr} {c : IPoly} {i : Nat} {τ : Nat} {h : A
   have hsi2 : s2.gpr .rsi = s.gpr .rsi := by rw [k2.gpr (by decide), hg1]
   have hcx2 : s2.gpr .rcx = s.gpr .rcx := by rw [k2.gpr (by decide), hg1]
   exact ⟨by rw [k3.gpr (by decide), hdi2], by rw [hm3]; exact hst2, by rw [hm3]; exact hf2,
-    by rw [k3.gpr (by decide), h92], by rw [hsi3, hsi2, sx1'], by rw [hcx3, hcx2], by rw [hz3, hcx2],
+    by rw [k3.gpr (by decide), h92], by rw [hsi3, hsi2, show BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 1 by decide], by rw [hcx3, hcx2], by rw [hz3, hcx2],
     ((k1.trans k2).trans k3).mono (by simp)⟩
 
 end VG.Proof.MlDsa.X86_64.Sample

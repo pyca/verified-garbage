@@ -1,31 +1,37 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Common
+public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa_rej_bounded_poly`
 
 `rejBoundedShort(seed = rdi, eta = esi, a = rdx, scratch = rcx) -> eax` (see
 `Common.lean` for the layout) squeezes 272 bytes of SHAKE256 of the 66 bytes
-of the seed (2 blocks), which the first 272 iterations of `RejBoundedPoly`'s
-loop take a byte at a time; if fewer than 256 coefficients were accepted, it
-squeezes 272 more bytes of the same stream, to 544 (4 blocks; the least
-bound of FIPS 204 Appendix C is 481 bytes, the contract's largest 1088), and
-resumes the loop for the other 272 (`rbContinue`). Each `η` has its own
-code (`rbShort η`, chosen by a branch on the public `η`). The loop has `rsi`
-at the byte of the iteration, `rdi` = `j`, the number of coefficients sampled,
-and `rcx` counting down: while `j < 256`, each half-byte `b` of the byte (low
-first, in `rdx`) that `CoeffFromHalfByte` accepts (`b < 15` for `η = 2`,
-`b < 9` for `η = 4`) gives the coefficient `η - (b mod 5)` or `η - b`,
-stored modulo `q` to `a[j]` (and `j` incremented; the high half-byte only if
-`j < 256` still). It returns `j >> 8`: 1 if `j = 256`, and 0 otherwise.
+of the seed (2 blocks) to `scratch + 840`, and samples from them in two steps,
+neither of which branches on a half-byte:
 
-The coefficient is computed without a branch or a table (`rbVal`): `b mod 5`
-by subtracting 10 and then 5 where they are no greater, `sub` setting CF when
-they are greater and `sbb` making it a mask, and `q` added under a mask to
-`η - (b mod 5)` if it is negative. So the loop's branches and the addresses
-of its stores depend only on which half-bytes are accepted (and `j`, which
-counts them), which the contract lets it leak, not on the coefficients.
+1. `rbLoop` copies the half-bytes that `CoeffFromHalfByte` accepts (`b < 15`
+   for `η = 2`, `b < 9` for `η = 4`), each to a word of the list at
+   `r9 = scratch + 1384`, in their order. It stores every half-byte at the end
+   of the list, `rdi` words long, and then makes the list longer by the carry
+   of the comparison with the bound (`rbNib`), so that the next half-byte
+   overwrites one that is not accepted. Each iteration takes a few bytes
+   (`u`), and the loop ends once there are 256 half-bytes, or no more bytes:
+   the list has at most 255 half-bytes before an iteration, and so at most
+   263 after it.
+2. `rbExpand` makes the first 256 half-bytes `b` coefficients, eight at a time:
+   `η - (b mod 5)` or `η - b`, modulo `q`, to the 256 doublewords at `a`.
+
+If the 272 bytes have fewer than 256 half-bytes to accept, `rbMore` squeezes
+272 more of the same stream, to 544 (4 blocks; the least bound of FIPS 204
+Appendix C is 481 bytes, the contract's largest 1088), and continues the list
+with theirs. Each `η` has its own code (`rbShort η`, chosen by a branch on the
+public `η`). It returns whether there are 256 coefficients.
+
+The addresses of the stores and the number of iterations depend only on which
+half-bytes are accepted, which the contract lets it leak, not on the
+coefficients.
 -/
 
 @[expose] public section
@@ -33,69 +39,94 @@ counts them), which the contract lets it leak, not on the coefficients.
 namespace VG.Impl.MlDsa.X86_64.Sample
 
 open VG.X86_64
-open VG.Impl.MlKem.X86_64 (at_)
-
-/-- `rdx ← rdx - s` if `s ≤ rdx`, with `r8` as a mask. -/
-def csub (s : BitVec 32) : List Instr :=
-  [.alu32 .sub .rdx (.imm s), .alu32 .sbb .r8 (.reg .r8), .alu32 .and .r8 (.imm s), .alu32 .add .rdx (.reg .r8)]
-
-/-- `r8 ← (η - rdx) mod q`, for `rdx ≤ q + η`, with `rdx` as a mask. -/
-def etaSub (η : BitVec 32) : List Instr :=
-  [.mov32 .r8 (.imm η), .alu32 .sub .r8 (.reg .rdx), .alu32 .sbb .rdx (.reg .rdx), .alu32 .and .rdx (.imm qImm),
-    .alu32 .add .r8 (.reg .rdx)]
-
-/-- The coefficient of an accepted half-byte `rdx`, modulo `q`, in `r8`:
-`η - (b mod 5)` for `η = 2`, `η - b` for `η = 4`. -/
-def rbVal : Nat → List Instr
-  | 2 => csub 10 ++ csub 5 ++ etaSub 2
-  | _ => etaSub 4
+open VG.Impl.MlKem.X86_64 (at_ xb xmov bcast)
 
 /-- The half-bytes `CoeffFromHalfByte` accepts: those less than this. -/
 def rbBound : Nat → BitVec 32
   | 2 => 15
   | _ => 9
 
-/-- Store the coefficient of the half-byte `rdx` to `a[j]` if it is accepted. -/
-def rbTry (η : Nat) : Prog isa :=
-  .seq (.block [.alu32 .cmp .rdx (.imm (rbBound η))])
-    (.ite .b (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) (.block []))
+/-- Where the accepted half-bytes are kept, in `scratch`. -/
+def oNib : Nat := 1384
 
-/-- The byte at `rsi` in `rax`, its low half-byte in `rdx`, and `j < 256` in CF. -/
-def rbLoad : List Instr :=
-  [.movzx8 .rax (at_ .rsi 0), .mov32 .rdx (.reg .rax), .alu32 .and .rdx (.imm 15), .alu .cmp .rdi (.imm 256)]
+/-- The half-byte `r` to the end of the list, kept there if it is accepted. -/
+def rbNib (η : Nat) (r : Reg) : List Instr :=
+  [.store16 { base := .r9, index := some .rdi, scale := 2 } r, .alu32 .cmp r (.imm (rbBound η)), .alu .adc .rdi (.imm 0)]
 
-/-- The high half-byte in `rdx`, and `j < 256` in CF. -/
-def rbHi : List Instr := [.shift32 .shr .rax 4, .mov32 .rdx (.reg .rax), .alu .cmp .rdi (.imm 256)]
+/-- The low half-byte of byte `k` of the iteration in `rdx`, and the high one in `rax`. -/
+def rbLoad (k : Nat) : List Instr :=
+  [.movzx8 .rax (at_ .rsi k), .mov32 .rdx (.reg .rax), .alu32 .and .rdx (.imm 15), .shift32 .shr .rax 4]
 
-def rbBody (η : Nat) : Prog isa :=
-  .seq (.block rbLoad)
-    (.seq (.ite .b (.seq (rbTry η) (.seq (.block rbHi) (.ite .b (rbTry η) (.block [])))) (.block []))
-      (.block [.alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]))
+/-- The two half-bytes of byte `k` of the iteration. -/
+def rbByte (η k : Nat) : Prog isa :=
+  .seq (.block (rbLoad k)) (.seq (.block (rbNib η .rdx)) (.block (rbNib η .rax)))
 
-/-- The loop, from the XOF output at `scratch + 840`. -/
-def rbLoopCount (η count : Nat) : Prog isa :=
-  .seq (.block [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm 840), .mov32 .rdi (.imm 0)])
-    (.seq (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 count))]) (.loop (rbBody η) .ne))
+/-- The half-bytes of the `n` bytes from byte `k` of the iteration. -/
+def rbBytes (η : Nat) : Nat → Nat → Prog isa
+  | 0, _ => .block []
+  | n + 1, k => .seq (rbByte η k) (rbBytes η n (k + 1))
+
+/-- The step over `u` bytes, with ZF set if there are 256 half-bytes or no more bytes. -/
+def rbStepEnd (u : Nat) : List Instr :=
+  [.alu .add .rsi (.imm (BitVec.ofNat 32 u)), .alu .sub .rcx (.imm (BitVec.ofNat 32 u)), .alu .cmp .rdi (.imm 256),
+    .alu .sbb .rax (.reg .rax), .alu .and .rax (.reg .rcx)]
+
+/-- The accepted half-bytes of the `rcx` bytes at `rsi`, until there are 256, `u` bytes at a time. -/
+def rbLoop (η u : Nat) : Prog isa := .loop (.seq (rbBytes η u 0) (.block (rbStepEnd u))) .ne
+
+/-- The pointers and the count of `rbLoop`, for the 272 bytes at `scratch + off`. -/
+def rbArgs (off : Nat) : List Instr :=
+  [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 off)), .mov .r9 (.reg .rbx),
+    .alu .add .r9 (.imm (BitVec.ofNat 32 oNib)), .mov32 .rcx (.imm 272)]
+
+/-- Squeeze 272 more bytes of the same stream, and continue the list. -/
+def rbMore (η : Nat) : Prog isa :=
+  .seq (.block saveCount) (.seq (squeezeMore 136 1112 272)
+    (.seq (.block (rbArgs 1112 ++ ([.mov .rdi (.mem (at_ .rbx 2016))] : List Instr))) (rbLoop η 1)))
+
+/-- `xmm0 ← xmm0 - s` in the words that are more than `g`. -/
+def rbSub (g s : XReg) : List Instr := [xmov .xmm1 .xmm0, xb .pcmpgtw .xmm1 g, xb .pand .xmm1 s, xb .psubw .xmm0 .xmm1]
+
+/-- The constants of `rbExpand` in every word. -/
+def rbConsts : Nat → List Instr
+  | 2 => bcast .xmm4 0x00020002 ++ bcast .xmm5 0xE001E001 ++ bcast .xmm6 0x007F007F ++
+      bcast .xmm7 0x00090009 ++ bcast .xmm8 0x000A000A ++ bcast .xmm9 0x00040004 ++ bcast .xmm10 0x00050005
+  | _ => bcast .xmm4 0x00040004 ++ bcast .xmm5 0xE001E001 ++ bcast .xmm6 0x007F007F
+
+/-- `xmm0 ← xmm0 mod 5` for `η = 2`. -/
+def rbMod : Nat → List Instr
+  | 2 => rbSub .xmm7 .xmm8 ++ rbSub .xmm9 .xmm10
+  | _ => []
+
+/-- `η - xmm0` modulo `q`: the low words in `xmm1`, the high ones in `xmm2`. -/
+def rbEta : List Instr :=
+  [xmov .xmm1 .xmm4, xb .psubw .xmm1 .xmm0, xmov .xmm2 .xmm1, .xop (.shift .psraw .xmm2 15), xmov .xmm3 .xmm2,
+    xb .pand .xmm3 .xmm5, xb .paddw .xmm1 .xmm3, xb .pand .xmm2 .xmm6]
+
+/-- Eight half-bytes at `rsi` to coefficients at `rdx`. -/
+def rbExpandBody (η : Nat) : List Instr :=
+  ([.movdquLoad .xmm0 (at_ .rsi 0)] : List Instr) ++ rbMod η ++ rbEta ++
+    ([xmov .xmm0 .xmm1, xb .punpcklwd .xmm0 .xmm2, xb .punpckhwd .xmm1 .xmm2, .movdquStore (at_ .rdx 0) .xmm0,
+      .movdquStore (at_ .rdx 16) .xmm1, .alu .add .rsi (.imm 16), .alu .add .rdx (.imm 32), .alu .sub .rcx (.imm 1)] :
+      List Instr)
+
+/-- The first 256 half-bytes to the coefficients at `rbp`. -/
+def rbExpand (η : Nat) : Prog isa :=
+  .seq (.block (rbConsts η ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)), .mov .rdx (.reg .rbp),
+      .mov32 .rcx (.imm 32)] : List Instr)))
+    (.loop (.block (rbExpandBody η)) .ne)
 
 /-- Save the ordinary sampler layout. -/
 def rbShortPro : List Instr :=
   [.store (at_ .rcx 2024) .rbx, .store (at_ .rcx 2032) .rbp, .store (at_ .rcx 2040) .r12,
     .mov .rbx (.reg .rcx), .mov .rbp (.reg .rdx), .mov .rcx (.reg .rdi), .mov32 .r8 (.imm 66)]
 
-/-- Append the remaining SHAKE bytes and resume at the accepted coefficient
-count, using the same parser and the existing four-block bound. -/
-def rbContinueArgs (η : Nat) : Prog isa :=
-  .seq (.block saveCount) (.seq (squeezeMore 136 1112 272) (.block (resumeArgs 1112 272 ++ [.mov32 .r12 (.imm (BitVec.ofNat 32 η))])))
-
-def rbContinue (η : Nat) : Prog isa :=
-  .seq (rbContinueArgs η) (.seq (.loop (rbBody η) .ne) (.block (retJ ++ epi)))
-
-/-- Sample two blocks first; if needed, continue the same SHAKE stream and
-coefficient list to the original four-block bound. -/
+/-- The sampler for `η`. -/
 def rbShort (η : Nat) : Prog isa :=
-  .seq (.block rbShortPro) (.seq (spongeStream 136 272) (.seq (rbLoopCount η 272)
-    (.seq (.block [.alu .cmp .rdi (.imm 256)])
-      (.ite .e (.block (retJ ++ epi)) (rbContinue η)))))
+  .seq (.block rbShortPro) (.seq (spongeStream 136 272)
+    (.seq (.block (rbArgs 840 ++ ([.alu32 .xor .rdi (.reg .rdi)] : List Instr))) (.seq (rbLoop η 4)
+      (.seq (.block [.alu .cmp .rdi (.imm 256)]) (.seq (.ite .b (rbMore η) (.block []))
+        (.seq (rbExpand η) (.block (retJ ++ epi))))))))
 
 def rejBoundedShort : Prog isa :=
   .seq (.block [.alu32 .cmp .rsi (.imm 2)]) (.ite .e (rbShort 2) (rbShort 4))

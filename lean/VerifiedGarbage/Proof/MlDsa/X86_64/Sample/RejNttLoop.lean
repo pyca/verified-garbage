@@ -109,25 +109,33 @@ theorem retJ_ok (s : State) :
   xrun
 
 omit hp in
-theorem ret_val {x : BitVec 64} {j : Nat} (hx : x = BitVec.ofNat 64 j) (hj : j ≤ 256) :
-    (x >>> 8).setWidth 32 = if j = 256 then 1 else 0 := by
+theorem ret_val {x : BitVec 64} {j : Nat} (hx : x = BitVec.ofNat 64 j) (hj : j < 512) :
+    (x >>> 8).setWidth 32 = if 256 ≤ j then 1 else 0 := by
   subst hx
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_setWidth, shr_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := j) (by omega_using [hj])]
   split
-  · subst j; rfl
+  · rw [show j / 2 ^ 8 = 1 by omega_arith]; rfl
   · rw [Nat.div_eq_of_lt (by omega_arith)]; rfl
 
 /-- The end of a sampling function that returns whether `j` (in `rdi`) is 256. -/
-theorem retEpi_ok {s : State} (he : Env P σ s) {j : Nat} (hdi : s.gpr .rdi = BitVec.ofNat 64 j) (hj : j ≤ 256) :
+theorem retEpi_le {s : State} (he : Env P σ s) {j : Nat} (hdi : s.gpr .rdi = BitVec.ofNat 64 j) (hj : j < 512) :
     WP isa (.block (retJ ++ epi)) s fun s' =>
-      (s'.gpr .rax).setWidth 32 = (if j = 256 then 1 else 0) ∧ s'.mem = s.mem ∧ gprPreserved σ s' := by
+      (s'.gpr .rax).setWidth 32 = (if 256 ≤ j then 1 else 0) ∧ s'.mem = s.mem ∧ gprPreserved σ s' := by
   rw [WP.block_append_iff]
   refine WP.mono (retJ_ok s) fun s1 ⟨⟨hax, hm1⟩, k1⟩ => ?_
   have he1 := he.keep hm1 (k1.mono (by decide))
   refine WP.mono (epi_ok hp he1) fun s2 ⟨⟨hbx, hbp, h12, hm2⟩, k2⟩ =>
     ⟨by rw [k2.gpr (by decide), hax, ret_val hdi hj], by rw [hm2, hm1], ?_⟩
   exact gpr_end hp he hbx hbp h12 ((k1.trans k2).mono (rs' := [.rax, .rbp, .r12, .rbx]) (by simp)) (hm2.trans hm1)
+
+theorem retEpi_ok {s : State} (he : Env P σ s) {j : Nat} (hdi : s.gpr .rdi = BitVec.ofNat 64 j) (hj : j ≤ 256) :
+    WP isa (.block (retJ ++ epi)) s fun s' =>
+      (s'.gpr .rax).setWidth 32 = (if j = 256 then 1 else 0) ∧ s'.mem = s.mem ∧ gprPreserved σ s' := by
+  have e : (256 ≤ j) = (j = 256) := propext ⟨fun h => Nat.le_antisymm hj h, fun h => Nat.le_of_eq h.symm⟩
+  have := retEpi_le hp he hdi (by omega_using [hj])
+  simp only [e] at this
+  exact this
 
 end
 
