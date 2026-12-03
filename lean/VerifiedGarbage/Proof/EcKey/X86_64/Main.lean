@@ -544,16 +544,7 @@ theorem publicKey_okI (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ 
       toM c.C.p (2 ^ (64 * c.n)) (sv c (s₀.gpr .rdx) s₂ RZ) ^ (c.C.p - 2) := by rw [hy, acc]
   obtain hz := toM_eq_zero_iff hpR (x := sv c (s₀.gpr .rdx) s₂ RZ) (by rw [sv₂]; exact S₂.rz_lt)
   unfold PkPost
-  obtain hpk : Spec.EcKey.publicKey c.C (dk c s₀) =
-      if 1 ≤ dk c s₀ ∧ dk c s₀ < c.C.n then
-        (if toM c.C.p (2 ^ (64 * c.n)) (sv c (s₀.gpr .rdx) s₂ RZ) = 0 then some .infinity
-          else some (.affine ⟨xv, hxl⟩ ⟨yv, hyl⟩)) else none := by
-    by_cases hd : dk c s₀ < c.C.n
-    · exact publicKey_eq hC (hR hd) hxl hxX hyl hyY
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => hd h.2)]
-      unfold Spec.EcKey.publicKey
-      rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => hd h.2)]
-  rw [hpk]
+  rw [publicKey_eq_of_lt hC hR hxl hxX hyl hyY]
   by_cases hd : 1 ≤ dk c s₀ ∧ dk c s₀ < c.C.n
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
     by_cases h0 : sv c (s₀.gpr .rdx) s₂ RZ = 0

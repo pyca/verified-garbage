@@ -43,7 +43,7 @@ structure St₂ (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : St
   d : sv c base s D = dv c s₀ >>> shAt c hs D
   e : sv c base s E = ev c s₀ >>> shAt c hs E
   flag : word s.mem base (c.sl FLAG) = BitVec.allOnes 64
-  rep : Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
+  rep : kv c s₀ < c.C.n → Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
     (tmv c.C c.n base s (c.sl RZ)) (mul (kv c s₀) (G c.C))
   acc_lt : sv c base s ACC < c.C.p
   acc : toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) = tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2)
@@ -60,9 +60,9 @@ def CombCorrect (c : Cfg) (code : Prog isa) : Prop :=
       ModOkA c.combCfg.M size c.C.p s'.mem base ∧
       (∀ x ∈ [c.combCfg.A.x,c.combCfg.A.y,c.combCfg.A.z],
         wordsVal s'.mem base x c.combCfg.M.n < c.C.p) ∧
-      Rep c.C (tmv c.C c.combCfg.M.n base s' c.combCfg.A.x)
+      (k < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base s' c.combCfg.A.x)
         (tmv c.C c.combCfg.M.n base s' c.combCfg.A.y)
-        (tmv c.C c.combCfg.M.n base s' c.combCfg.A.z) (mul k (G c.C))
+        (tmv c.C c.combCfg.M.n base s' c.combCfg.A.z) (mul k (G c.C)))
 
 theorem combCorrect (hc : CfgOk c) (hC : Law c.C)
     (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) :
@@ -75,7 +75,8 @@ theorem combCorrect (hc : CfgOk c) (hC : Law c.C)
     rw [h] at hpa
     exact WP.mono (tcomb_ok (publicLookup := false) (tcombLay hc) (combA hc) hC hc.am3 hc.onG
       (tcombVals hc hC hT) hc.p_lt hs hm hf hpa trivial trivial)
-      fun s' ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ hw, M, L, R⟩
+      fun s' ⟨K, U, M, L, R⟩ =>
+        ⟨K, U.mono fun w hw => List.mem_append_left _ (List.mem_append_left _ hw), M, L, fun _ => R⟩
   · next f h =>
     obtain ⟨name, bAt, mulf⟩ := f
     obtain rfl : bAt = c.sl EM := padd_bAt h
@@ -123,7 +124,7 @@ theorem combCorrect (hc : CfgOk c) (hC : Law c.C)
       hm.unch U₁ (apart_slW (c := c) (i := MP) (l := [EM]) (by decide)) hn
     refine WP.mono (tcomb_ok (publicLookup := false) (tcombLay hc) (combA hc) hC hc.am3 hc.onG
       (tcombVals hc hC hT) hc.p_lt hs₁ hm₁ hf₁ hpa hr hfar) fun s' ⟨K, U, M, L, R⟩ =>
-        ⟨(k₁.mono fun r hr => ?_).trans K, (U₁.trans U).mono fun w hw => ?_, M, L, R⟩
+        ⟨(k₁.mono fun r hr => ?_).trans K, (U₁.trans U).mono fun w hw => List.mem_append_left _ ?_, M, L, fun _ => R⟩
     · simp only [List.mem_singleton] at hr; subst hr; simp [tcombClob, combClob, maskRegs]
     · rcases List.mem_append.mp hw with hw | hw
       · exact List.mem_append_right _ (List.mem_singleton.mp hw ▸ List.mem_cons_self ..)
@@ -175,7 +176,7 @@ theorem stage₂_with (hc : BaseCfgOk c) (comb : Prog isa) (hcomb : CombCorrect 
     by rw [flag_unch_chain hc U₆ h7 h0 hn, flag_unch_combP U₅ h7 h0 hn, hS.flag], ?_, lt₆, ?_,
     ?_⟩
   · rw [K₆.gpr _ (x20_not_powClob h7), K₅.gpr _ (x20_not_tcombClob hc.n10), hS.x20]
-  · show Rep c.C (toM _ _ (sv c base s₆ RX)) (toM _ _ (sv c base s₆ RY)) (toM _ _ (sv c base s₆ RZ)) _
+  · show _ → Rep c.C (toM _ _ (sv c base s₆ RX)) (toM _ _ (sv c base s₆ RY)) (toM _ _ (sv c base s₆ RZ)) _
     rw [r₆ (i := RX) (by decide) (by decide), r₆ (i := RY) (by decide) (by decide),
       r₆ (i := RZ) (by decide) (by decide)]
     exact R₅
@@ -195,7 +196,7 @@ theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.
 structure St₃ (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extends Keep c s₀ base s where
   d : sv c base s D = dv c s₀
   e : sv c base s E = ev c s₀ >>> c.sh
-  rep : Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
+  rep : kv c s₀ < c.C.n → Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
     (tmv c.C c.n base s (c.sl RZ)) (mul (kv c s₀) (G c.C))
   x_lt : sv c base s X < c.C.p
   x : Fin.ofNat c.C.p (sv c base s X) =
@@ -314,7 +315,7 @@ theorem stage₄ (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : SignOutp
   refine WP.mono (finish_ok hc hs₁₂ hx20 hp.out_fit hw (hb ▸ hp.out_sc) F₁₂.saved _ hflag)
     fun s' ⟨bytes, ret, saved, _⟩ => ⟨saved, ?_⟩
   -- The specification.
-  obtain hsig := signWith_eq hC (C := c.C) (d := dv c s₀) (e := ev c s₀ >>> c.sh) (k := kv c s₀) hS.rep hS.x_lt hS.x
+  obtain hsig := signWith_eq_of_lt hC (C := c.C) (d := dv c s₀) (e := ev c s₀ >>> c.sh) (k := kv c s₀) hS.rep hS.x_lt hS.x
     (s := wordsVal s₁₁.mem base (c.sl SS) c.n) ss_lt (by
       rw [ss, trm, tdm, tem, acc₁₀, hS.acc, hS.rr, hS.d, hS.e, Lean.Grind.AddCommMonoid.add_comm])
   unfold SignPost

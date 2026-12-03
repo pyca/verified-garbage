@@ -65,7 +65,7 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64 Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
 theorem points_ok (hc : CfgOk p521) (hC : Law p521.C) (hO : PrimeOrder p521.C)
- (hn : 17≤p521.C.n) (hT : CombOkW p521.C 7 83 p521.tbl p521.start)
+ (hn : 17≤p521.C.n) (hT : CombOkW p521.C 7 75 p521.tbl p521.start)
  {s₀ s : State} {base : Addr} {g : Reg→BitVec 64} (hm : Mid p521 s₀ base g s)
  (ht : TblPre p521 s₀ (s₀.syms p521.tsym) base)
  {P : Point p521.C} (hP : onCurve p521.C P=true)

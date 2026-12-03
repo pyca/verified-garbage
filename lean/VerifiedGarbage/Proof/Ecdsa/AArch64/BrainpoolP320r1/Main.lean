@@ -45,10 +45,10 @@ theorem stage₂ (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C)
     by rw [flag_unch_chain hc U₆ h7 h0 hn, flag_unch_gMulW U₅ h7 h0 hn (by decide), hS.flag], ?_, lt₆, ?_,
     ?_⟩
   · rw [K₆.gpr _ (x20_not_powClob h7), K₅.gpr _ (x20_not_powClob h7), hS.x20]
-  · show Rep brainpoolp320r1.C (toM _ _ (sv brainpoolp320r1 base s₆ RX)) (toM _ _ (sv brainpoolp320r1 base s₆ RY)) (toM _ _ (sv brainpoolp320r1 base s₆ RZ)) _
+  · show _ → Rep brainpoolp320r1.C (toM _ _ (sv brainpoolp320r1 base s₆ RX)) (toM _ _ (sv brainpoolp320r1 base s₆ RY)) (toM _ _ (sv brainpoolp320r1 base s₆ RZ)) _
     rw [r₆ (i := RX) (by decide) (by decide), r₆ (i := RY) (by decide) (by decide),
       r₆ (i := RZ) (by decide) (by decide)]
-    exact R₅
+    exact fun _ => R₅
   · show _ = toM _ _ (sv brainpoolp320r1 base s₆ RZ) ^ _
     rw [r₆ (i := RZ) (by decide) (by decide)]
     exact v₆

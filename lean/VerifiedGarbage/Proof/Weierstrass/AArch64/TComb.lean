@@ -154,7 +154,7 @@ structure TCombLay (K : TCombCfg) (size : Nat) : Prop where
   w : 4 ≤ K.w ∧ K.w < 9
   kbytes : K.kbytes ≤ K.w * K.J
   bits : K.bits + K.kbytes + 8 * K.zw ≤ size
-  bits8 : (K.bits + K.kbytes) % 8 = 0
+  bits8 : 0 < K.zw → (K.bits + K.kbytes) % 8 = 0
   bitsw : K.bits + K.w * K.J ≤ 4096
   bits_w : ∀ w ∈ combW K.toComb, K.bits + K.kbytes + 8 * K.zw ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
   bits_sl : ∀ x ∈ K.M.mo :: combSlots K.toComb,
@@ -829,16 +829,17 @@ theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} 
 
 /-- Zero stored to the `m` words at `o`. -/
 theorem zstores_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : s.gpr .x7 = 0)
-    {o : Nat} (ho8 : o % 8 = 0) : ∀ m, o + 8 * m ≤ size →
+    {o : Nat} : ∀ m, (0 < m → o % 8 = 0) → o + 8 * m ≤ size →
     WP isa (.block ((List.range m).map fun i => st .x7 (o + 8 * i))) s fun s' =>
       KeepRegs [] s s' ∧ Outside base o (8 * m) s.mem s'.mem ∧
         ∀ d < 8 * m, s'.mem (off base (o + d)) = 0
-  | 0, _ => WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Outside.refl _ _ _ _,
+  | 0, _, _ => WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Outside.refl _ _ _ _,
       fun d hd => absurd hd (by omega_using [])⟩
-  | m + 1, hm => by
+  | m + 1, h8, hm => by
     have hn := hs.nowrap
+    have ho8 := h8 (Nat.succ_pos m)
     rw [List.range_succ, List.map_append, WP.block_append_iff]
-    refine WP.mono (zstores_ok hs hz ho8 m (by omega_using [hm])) fun s₁ h₁ => ?_
+    refine WP.mono (zstores_ok hs hz m (fun _ => ho8) (by omega_using [hm])) fun s₁ h₁ => ?_
     obtain ⟨k₁, O₁, z₁⟩ := h₁
     obtain hs₁ := hs.of_keepRegs k₁ (by simp)
     refine WP.mono (st_ok hs₁ (d := o + 8 * m) (by omega_using [hm]) (by omega_using [ho8]) .x7) fun s₂ h₂ => ?_
@@ -916,7 +917,7 @@ theorem tcomb_init_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T
   obtain ⟨z₄, k₄⟩ := h₄
   obtain hs₄ := hs₃.of_keeps k₄ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (zstores_ok hs₄ z₄ hL.bits8 K.zw hL.bits) fun s₅ h₅ => ?_
+  refine WP.mono (zstores_ok hs₄ z₄ K.zw hL.bits8 hL.bits) fun s₅ h₅ => ?_
   obtain ⟨k₅, O₅, z₅⟩ := h₅
   obtain hs₅ := hs₄.of_keepRegs k₅ (by simp)
   refine WP.mono (setCounter_ok s₅ (j := K.J) (by omega_using [hJ])) fun s₆ h₆ => ?_

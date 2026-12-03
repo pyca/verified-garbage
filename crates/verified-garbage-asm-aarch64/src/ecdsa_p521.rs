@@ -402,7 +402,7 @@ bl {vg_p521_prod_mod_p}
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
-        vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
+        vg_p521_sqr_mod_p = sym super::ec_p521::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_prod_mod_p = sym super::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,

@@ -145,6 +145,10 @@ pub(crate) mod vg_p521_add_mod_p;
 pub(crate) mod vg_p521_comb;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_comb_select.rs"]
+pub(crate) mod vg_p521_comb_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]
 pub(crate) mod vg_p521_mul_mod_p;
 
@@ -153,9 +157,9 @@ pub(crate) mod vg_p521_mul_mod_p;
 pub(crate) mod vg_p521_prod_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_sub_mod_p.rs"]
-pub(crate) mod vg_p521_sub_mod_p;
+#[path = "internal/vg_p521_sqr_mod_p.rs"]
+pub(crate) mod vg_p521_sqr_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_window_add.rs"]
-pub(crate) mod vg_p521_window_add;
+#[path = "internal/vg_p521_sub_mod_p.rs"]
+pub(crate) mod vg_p521_sub_mod_p;

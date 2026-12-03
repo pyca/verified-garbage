@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P521
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P521Decompress
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P521.AArch64.Law
-import VerifiedGarbage.Proof.P521.Comb7
+import VerifiedGarbage.Proof.P521.Comb75
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # P-521 public keys (FIPS 186-5 §A.2) on AArch64 -/
@@ -28,7 +28,7 @@ public def artifacts : List (Artifact AArch64.target) := [
     verified := Proof.EcKey.Compressed.AArch64.P521Decompress.scrubbed hasLaw.law hasLaw.inv },
   Spec.EcKey.P521.publicKeyApi.artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.publicKeyP521
-    verified := Proof.EcKey.AArch64.P521.pk_scrubbed hasLaw.law hasLaw.inv (Proof.P521.combOk7 hasLaw.law) }]
+    verified := Proof.EcKey.AArch64.P521.pk_scrubbed hasLaw.law hasLaw.inv (Proof.P521.combOk75 hasLaw.law) }]
 
 spec_apis artifacts
 

@@ -53,8 +53,8 @@ theorem generalCombCorrect (hc : BaseCfgOk c) (hC : Law c.C) (hn8 : c.n ≤ 8) (
       rw [toM_cmont hc]) hc.onG
     ⟨hV.len, hV.lenH, hV.tbl_lt, hV.unit, hV.one_lt, hV.one, hV.entry, hV.start_lt, hV.start⟩ hc.p_lt hs hm
     ⟨hf.a, hf.b, hf.ro_lt, hf.zero, hf.bits, hf.k_lt, hf.tsym, hf.tbl, hf.out⟩ hn8 (combCfg_exy c) (sumOk hc ha))
-    fun s' ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => ?_, M, L, R⟩
-  rw [combPW, tcombW_eq]
+    fun s' ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ ?_, M, L, fun _ => R⟩
+  rw [tcombW_eq]
   have hw : w ∈ slW c [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
     [(bitsAt c.n 0 + 64 * c.n, 8 * c.combCfg.zw)] := hw
   simp only [List.map_cons, List.map_nil, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢

@@ -222,16 +222,9 @@ theorem stage₄ (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : Pre c s�
   refine WP.mono (finish_ok hc hs₁₂ hrsi hw (hb ▸ hp.out_sc) hp.out_fit F₁₂.saved _ hflag)
     fun s' ⟨bytes, rax, saved, _⟩ => ⟨saved, ?_⟩
   -- The specification.
-  obtain hsig : Spec.Ecdsa.signWith c.C (dv c s₀) (ev c s₀) (kv c s₀) =
-      if 1 ≤ dv c s₀ ∧ dv c s₀ < c.C.n ∧ 1 ≤ kv c s₀ ∧ kv c s₀ < c.C.n ∧ sv c base s X % c.C.n ≠ 0 ∧
-        wordsVal s₁₁.mem base (c.sl SS) c.n ≠ 0
-      then some (sv c base s X % c.C.n, wordsVal s₁₁.mem base (c.sl SS) c.n) else none := by
-    by_cases hk : kv c s₀ < c.C.n
-    · exact signWith_eq hC (hS.rep hk) hS.x_lt hS.x ss_lt (by
-        rw [ss, trm, tdm, tem, acc₁₀, hS.acc, hS.rr, hS.d, hS.e, Lean.Grind.AddCommMonoid.add_comm])
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => hk h.2.2.2.1)]
-      unfold Spec.Ecdsa.signWith
-      rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => hk h.2.2.2)]
+  obtain hsig := signWith_eq_of_lt hC (C := c.C) (d := dv c s₀) (e := ev c s₀) (k := kv c s₀) hS.rep hS.x_lt hS.x
+    (s := wordsVal s₁₁.mem base (c.sl SS) c.n) ss_lt (by
+      rw [ss, trm, tdm, tem, acc₁₀, hS.acc, hS.rr, hS.d, hS.e, Lean.Grind.AddCommMonoid.add_comm])
   unfold SignPost
   rw [hashToInt_eq c, hsig]
   rw [ss₁₂, rr₁₂, hS.rr] at bytes
