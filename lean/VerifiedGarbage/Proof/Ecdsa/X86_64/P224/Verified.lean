@@ -229,7 +229,7 @@ theorem p224_ok (hI : InvSounds) : CfgOk p224 where
   nbits_le := by decide
   mask h := absurd h (by decide)
   sh := by rw [p224_sh]; decide
-  comb d h := by cases h; exact ⟨by decide, by decide, by decide⟩
+  comb d h := by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
   inv _ := ⟨by decide, @hI _ _ (by
     show IsPrime Spec.P224.curve.p
     rw [show Spec.P224.curve.p = 26959946667150639794667015087019630673557916260026308143510066298881 by decide +kernel]

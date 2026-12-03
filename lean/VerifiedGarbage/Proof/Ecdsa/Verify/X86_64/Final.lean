@@ -549,7 +549,7 @@ theorem pointsL_ok (hm : c.mul = none) (hc : BaseCfgOk c) (hC : Law c.C) (hT : C
     by rw [v₆ (i := K) (by decide) (by decide) (by decide), hM.k], fun h9 t ht => ?_, ?_,
     by rw [v₆ (by decide) (by decide) (by decide)]; exact hM.rm_lt,
     by rw [v₆ (by decide) (by decide) (by decide)]; exact hM.rm, rx₆, rz₆,
-    ⟨_, _, _, _, _, _, q₂, V₅.q, by
+    ⟨_, _, _, _, _, _, q₂ hM.u_lt, V₅.q, by
       rw [t₆, tR₅ (by decide), tR₅ (by decide), ha, hb, tu (by decide) (by decide) ux₃,
         tu (by decide) (by decide) uy₃, tu (by decide) (by decide) uz₃]⟩, ?_⟩
   · rw [tbl_unch UW h7 hn (j := 1) (by decide) ht (apart_append (fun w hw => by

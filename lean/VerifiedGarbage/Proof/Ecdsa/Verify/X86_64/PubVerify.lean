@@ -13,7 +13,8 @@ open VG.Impl.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64
 
 /-- `pubVerify` is none of `CfgOk`'s business. -/
 theorem cfgOk_pubVerify {c : Cfg} (h : CfgOk c) (b : Bool) : CfgOk { c with pubVerify := b } :=
-  { h with comb := fun d hd => ⟨(h.comb d hd).w,(h.comb d hd).cover,(h.comb d hd).w9⟩ }
+  { h with comb := fun d hd => ⟨(h.comb d hd).w,(h.comb d hd).cover,(h.comb d hd).bits,
+    (h.comb d hd).n_le,(h.comb d hd).w9⟩ }
 
 /-- A curve's facts hold without its comb, with a table for verification's
 generator digits (`Cfg.gtab`) in its place: no fact reads the latter. -/

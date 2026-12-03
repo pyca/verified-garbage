@@ -7,12 +7,12 @@ public import VerifiedGarbage.Spec.P521
 import VerifiedGarbage.Proof.Weierstrass.GroupOrder
 import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.P521.Point
+import VerifiedGarbage.Proof.P521.Order
 
 /-!
 # P-521 has prime order
 
-The kernel evaluates the ladder for `n` from `G` (`ladRep_n`), whose `Z` is
-zero, so `[n]G = O` (`mul_n`); `n` is prime (`Prime.lean`), the curve has no
+`[n]G = O` (`mul_n`, from `Order.lean`); `n` is prime (`Prime.lean`), the curve has no
 point of order 2 (`Curve.lean`), and `2p + 1 < 3n`, so the group of points
 has `n` elements, and every point but `O` has order `n`
 (`Weierstrass.primeOrder_of`), which the window method in Jacobian
@@ -27,12 +27,7 @@ namespace VG.Proof.P521
 
 open Spec.Weierstrass Weierstrass
 
-theorem ladRep_n : (ladRep Spec.P521.curve (Fin.ofNat _ Spec.P521.curve.gx)
-    (Fin.ofNat _ Spec.P521.curve.gy) 1 Spec.P521.curve.n 521 521).2.2 = 0 := by
-  decide +kernel
-
-theorem mul_n : mul Spec.P521.curve.n (G Spec.P521.curve) = .infinity :=
-  mul_n_of_ladRep law onCurve_G (by decide +kernel) ladRep_n
+theorem mul_n : mul Spec.P521.curve.n (G Spec.P521.curve) = .infinity := mul_n_of law
 
 theorem primeOrder : PrimeOrder Spec.P521.curve := by
   haveI : Fact Spec.P521.curve.p.Prime := ⟨curve_p_prime⟩

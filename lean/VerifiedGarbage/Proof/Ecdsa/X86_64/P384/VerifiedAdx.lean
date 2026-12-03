@@ -84,7 +84,7 @@ theorem p384x_ok (hI : InvSounds) : CfgOk p384x where
   nbits_le := by decide
   mask h := absurd h (by decide)
   sh := by rw [p384x_sh]; decide
-  comb d h := by cases h; exact ⟨by decide, by decide, by decide⟩
+  comb d h := by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
   inv _ := ⟨by decide, @hI _ _ (by
     show IsPrime Spec.P384.curve.p
     rw [show Spec.P384.curve.p =

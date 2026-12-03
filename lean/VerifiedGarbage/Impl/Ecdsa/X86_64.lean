@@ -201,6 +201,11 @@ structure Cfg where
   the window method (`Impl.Ecdh.X86_64.Cfg.maskK`); a `d` it changes is out
   of range, and its result is discarded. -/
   nbits : Nat := 8 * C.len
+  /-- The bits of the scalar that the comb reads: all of its words', but for a
+  curve whose `n` has fewer bits than its words (P-521), as many as `n` has.
+  The comb then computes `[k mod 2^combBits]G`; a `k` that changes is out of
+  range, and the result discarded. -/
+  combBits : Nat := 64 * n
   /-- For a curve with `vg_<curve>_mul` (`mul`), whether its ladder's
   additions are calls of `vg_<curve>_add_complete` (`addCompleteFn`), the
   complete addition its comb and windows call, and its callers run it inline
@@ -292,8 +297,8 @@ def ladderCfg : LadderCfg where
   bits := bitsAt c.n 0
   nbits := 64 * c.n
 
-/-- The comb's digits: `combJ` of `w` bits cover the scalar's `64 n`. -/
-def combJ (w : Nat) : Nat := (64 * c.n + w - 1) / w
+/-- The comb's digits: `combJ` of `w` bits cover the scalar's `combBits`. -/
+def combJ (w : Nat) : Nat := (c.combBits + w - 1) / w
 
 /-- The comb for `[k]G`, into `R`, from the table of the bits of `k` and the
 curve's tables of constants, the `static` `d.tsym` (`Artifact.consts`), with
@@ -309,7 +314,7 @@ def combCfg (d : CombData) : TCombCfg where
   neg := c.sl PT
   zero := c.sl ZERO
   bits := bitsAt c.n 0
-  kbytes := 64 * c.n
+  kbytes := c.combBits
   tsym := d.tsym
   w := d.w
   J := c.combJ d.w

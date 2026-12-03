@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
-public import VerifiedGarbage.Impl.P521.CombTable7
+public import VerifiedGarbage.Impl.P521.CombTable75
 
 /-! # ECDSA over P-521 on x86-64: nine-word field elements and scalars -/
 
@@ -18,7 +18,8 @@ a call of `vg_p521_mul_base` (`Cfg.mulBase`), which calls the products, and
 def p521 : Cfg where
   n := 9
   C := Spec.P521.curve
-  comb := some ⟨7, Impl.P521.p521Comb7, Impl.P521.p521Comb7Start, "VG_P521_COMB", false, false⟩
+  comb := some ⟨7, Impl.P521.p521Comb75, Impl.P521.p521Comb75Start, "VG_P521_COMB", true, false⟩
+  combBits := 521
   fastN := true
   pubVerify := true
   nbits := 521

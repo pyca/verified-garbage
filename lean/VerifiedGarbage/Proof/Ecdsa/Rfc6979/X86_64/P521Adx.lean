@@ -69,7 +69,7 @@ theorem p521_bits : Impl.Ecdsa.X86_64.signP521.allInstrs (hasBits (bMx + bSp + b
 /-- P-521, with the group law `hL`, the comb's tables `hT` and the inversions'
 soundness `hI`. -/
 def p521 (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.X86_64.p521
   inst := Spec.Ecdsa.P521.inst
@@ -125,7 +125,7 @@ theorem p521x_bits : Impl.Ecdsa.X86_64.signP521Adx.allInstrs (hasBits (bMx + bSp
 /-- P-521 with BMI2 and ADX, with the group law `hL`, the comb's tables `hT`
 and the inversions' soundness `hI`. -/
 def p521x (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.X86_64.p521x
   inst := Spec.Ecdsa.P521.inst
@@ -147,14 +147,14 @@ def p521x (hL : Weierstrass.Law Spec.P521.curve)
 
 /-- P-521 with BMI2 and ADX (`adx`) or without. -/
 def p521Of (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve :=
   bif adx then p521x hL hT hI else p521 hL hT hI
 
 
 /-- `vg_ecdsa_p521_sign` (`_adx`, with BMI2 and ADX), with the tables of `vs`. -/
 theorem p521T_verified (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds)
     (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.X86_64.names vs) :
     Verified X86_64.target (signCodeT (p521Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
@@ -168,12 +168,12 @@ theorem p521T_verified (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve)
 
 /-! ## The function as emitted -/
 
-theorem p521_stub (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve) (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p521Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries := by
+theorem p521_stub (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve) (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p521Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries := by
   cases adx <;> (dsimp only [SignStub, cfgS, cfgT, p521Of, cond, p521, p521x]; exact ⟨by lit_decide, by lit_decide⟩)
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
-theorem p521T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve) (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.X86_64.names vs)
+theorem p521T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve) (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p521Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs))
       (specK Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.X86_64.p521.combConsts vs) 32 :=
@@ -184,7 +184,7 @@ theorem p521T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve) (hT :
       spSafe := signCode_sp _ _ _ }
     (signOut _ Impl.Ecdsa.X86_64.p521.combConsts _ _) rfl rfl hu (p521_stub adx hL hT hI)
 
-theorem p521T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve) (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
+theorem p521T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P521.curve) (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
     (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p521Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)

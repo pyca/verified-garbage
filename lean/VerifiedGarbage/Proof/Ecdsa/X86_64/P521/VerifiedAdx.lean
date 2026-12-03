@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.P521.X86_64.TaintSumsAdx
 import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
 import VerifiedGarbage.Proof.P521.Prime
+import VerifiedGarbage.Proof.P521.Order
 import VerifiedGarbage.Proof.P521.Point
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -82,7 +83,7 @@ theorem p521x_ok (hI : InvSounds) : CfgOk p521x where
   nbits_le := by decide
   mask _ := ⟨by decide, by decide⟩
   sh := by rw [p521x_sh]; decide
-  comb d h := by cases h; exact ⟨by decide, by decide, by decide⟩
+  comb d h := by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
   inv _ := ⟨by decide, @hI _ _ (by
     show IsPrime Spec.P521.curve.p
     rw [show Spec.P521.curve.p =
@@ -97,8 +98,9 @@ theorem p521x_ok (hI : InvSounds) : CfgOk p521x where
   even _ h := absurd h (by decide)
   inverse _ := ⟨by decide, rfl⟩
 
-theorem p521x_tbls (hT : CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) :
-    CombTbls p521x := fun d h => by cases h; exact ⟨hT, fun h => absurd h (by decide)⟩
+theorem p521x_tbls (hL : Law Spec.P521.curve)
+    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+    CombTbls p521x := fun d h => by cases h; exact ⟨hT, fun _ => Proof.P521.booth hL rfl rfl⟩
 
 theorem pre_of_x {s : State} (h : signX86_64.pre s) : Pre p521x s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
@@ -122,11 +124,11 @@ theorem p521x_mulBase : MulBaseOkI p521x :=
 theorem sign_inlineAll_adx : signP521Adx.inlineAll = signI p521x := by kernel_rfl
 
 theorem sign_x86_adx (hL : Law Spec.P521.curve)
-    (hT : CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signP521Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p521x) (p521x_ok hI).toBaseCfgOk hL (p521x_tbls hT)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p521x) (p521x_ok hI).toBaseCfgOk hL (p521x_tbls hL hT)
     (pre_of_x hs) p521x_mulBase
   rw [← sign_inlineAll_adx] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_adx
@@ -170,7 +172,7 @@ theorem sign_ct_adx : ConstantTime isa signX86_64.pre signX86_64.pub signP521Adx
 
 /-- `sign_call_x86` with BMI2 and ADX. -/
 theorem sign_call_x86_adx (hL : Law Spec.P521.curve)
-    (hT : CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
     ∃ t s', Exec isa signP521Adx s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
   ok_of_inlineAll (k := signX86_64) sign_inlineOk_adx (by decide) (sign_x86_adx hL hT hI)

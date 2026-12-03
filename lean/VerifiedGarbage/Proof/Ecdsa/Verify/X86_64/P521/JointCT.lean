@@ -51,7 +51,7 @@ def verifyX86_64 : Contract X86_64.isa where
     let sig : Region := ⟨s.gpr .rdx, 132⟩
     let scratch : Region := ⟨s.gpr .rcx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [pk, digest, sig, ⟨s.syms "VG_P521_COMB", 764928⟩] ∧ s.wr = [scratch] ∧
+    s.rd = [pk, digest, sig, ⟨s.syms "VG_P521_COMB", 691200⟩] ∧ s.wr = [scratch] ∧
       pk.Disjoint scratch ∧ digest.Disjoint scratch ∧ sig.Disjoint scratch ∧ ret.Disjoint scratch ∧
       (s.gpr .rcx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [scratch, ret]
   post s s' := (s'.gpr .rax).setWidth 32 = if vf s.mem (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) then 1 else 0
@@ -68,14 +68,14 @@ def satState : State where
   sf := none
   of := none
   mem := satMem
-  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 764928⟩]
+  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 691200⟩]
   wr := [⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre {s : State}
     (hrd : s.rd = [⟨s.gpr .rdi, 133⟩, ⟨s.gpr .rsi, 66⟩, ⟨s.gpr .rdx, 132⟩,
-      ⟨s.syms "VG_P521_COMB", 764928⟩])
+      ⟨s.syms "VG_P521_COMB", 691200⟩])
     (hw : s.wr = [⟨s.gpr .rcx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 133⟩ ⟨s.gpr .rcx, 8192⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rsi, 66⟩ ⟨s.gpr .rcx, 8192⟩)
@@ -161,7 +161,7 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.P521.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P521 VG.Proof.Weierstrass VG.Proof.Ecdh.X86_64
 
 /-- The comb's data, as `p521.comb` has it. -/
-def p521Table : CombData := ⟨7,Impl.P521.p521Comb7,Impl.P521.p521Comb7Start,"VG_P521_COMB",false,false⟩
+def p521Table : CombData := ⟨7,Impl.P521.p521Comb75,Impl.P521.p521Comb75Start,"VG_P521_COMB",true, false⟩
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p521 s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
@@ -245,7 +245,7 @@ open VG.Proof.Ecdsa.X86_64.P521 (p521_ok p521x_ok p521_tbls p521x_tbls)
 
 section
 variable (hL : Law Spec.P521.curve)
-    (hT : CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : InvSounds)
 include hL hT hI
 

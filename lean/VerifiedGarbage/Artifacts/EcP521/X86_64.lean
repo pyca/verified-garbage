@@ -8,7 +8,7 @@ public import VerifiedGarbage.Spec.EcKey.Validate
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
-import VerifiedGarbage.Proof.P521.Comb7
+import VerifiedGarbage.Proof.P521.Comb75
 import VerifiedGarbage.Impl.EcKey.P521.X86_64
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Lit
@@ -125,12 +125,12 @@ public def artifacts : List (Artifact X86_64.target) :=
   Compressed.artifacts ++ [
   Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
     { code := Impl.EcKey.X86_64.Fn.publicKeyP521
-      verified := Proof.EcKey.X86_64.P521.publicKey_scrubbed hasLaw.law (Proof.P521.combOk7 hasLaw.law) hasLaw.inv
+      verified := Proof.EcKey.X86_64.P521.publicKey_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P521.publicKey_spSafe },
   Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
     { suffix := "_adx"
       code := Impl.EcKey.X86_64.Fn.publicKeyP521Adx
-      verified := Proof.EcKey.X86_64.P521.publicKeyAdx_scrubbed hasLaw.law (Proof.P521.combOk7 hasLaw.law) hasLaw.inv
+      verified := Proof.EcKey.X86_64.P521.publicKeyAdx_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P521.publicKeyAdx_spSafe }] ++
   Validate.artifacts
 

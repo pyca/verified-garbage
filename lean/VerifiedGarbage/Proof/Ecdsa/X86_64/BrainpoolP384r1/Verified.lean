@@ -210,7 +210,7 @@ theorem brainpoolp384r1S_ok (hI : InvSounds) : BaseCfgOk brainpoolp384r1S where
 
 /-- The comb's digits of 7 bits, 55 of them, cover the scalar's 384 bits. -/
 theorem brainpoolp384r1S_comb : CombOk brainpoolp384r1S brainpoolp384r1Comb :=
-  ⟨by decide, by decide, by decide⟩
+  ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp384r1S s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit⟩ := h
