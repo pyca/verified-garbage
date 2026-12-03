@@ -65,53 +65,61 @@ vg_mldsa_rej_bounded_poly:
 	mov r12, rax
 	mov rsi, rbx
 	add rsi, 840
-	mov edi, 0
+	mov r9, rbx
+	add r9, 1384
 	mov ecx, 272
+	xor edi, edi
 22:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
+	shr eax, 4
+	mov WORD PTR [r9+rdi*2], dx
+	cmp edx, 9
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 9
+	adc rdi, 0
+	movzx eax, BYTE PTR [rsi+1]
+	mov edx, eax
+	and edx, 15
+	shr eax, 4
+	mov WORD PTR [r9+rdi*2], dx
+	cmp edx, 9
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 9
+	adc rdi, 0
+	movzx eax, BYTE PTR [rsi+2]
+	mov edx, eax
+	and edx, 15
+	shr eax, 4
+	mov WORD PTR [r9+rdi*2], dx
+	cmp edx, 9
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 9
+	adc rdi, 0
+	movzx eax, BYTE PTR [rsi+3]
+	mov edx, eax
+	and edx, 15
+	shr eax, 4
+	mov WORD PTR [r9+rdi*2], dx
+	cmp edx, 9
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 9
+	adc rdi, 0
+	add rsi, 4
+	sub rcx, 4
+	cmp rdi, 256
+	sbb rax, rax
+	and rax, rcx
+	jne 22b
 	cmp rdi, 256
 	jb 23f
 	jmp 24f
 23:
-	cmp edx, 9
-	jb 25f
-	jmp 26f
-25:
-	mov r8d, 4
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-26:
-	shr eax, 4
-	mov edx, eax
-	cmp rdi, 256
-	jb 27f
-	jmp 28f
-27:
-	cmp edx, 9
-	jb 29f
-	jmp 210f
-29:
-	mov r8d, 4
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-210:
-28:
-24:
-	add rsi, 1
-	sub rcx, 1
-	jne 22b
-	cmp rdi, 256
-	je 211f
 	mov QWORD PTR [rbx+2016], rdi
 	mov rdi, rbx
 	mov esi, 136
@@ -122,67 +130,67 @@ vg_mldsa_rej_bounded_poly:
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rbx+2016]
 	mov rsi, rbx
 	add rsi, 1112
+	mov r9, rbx
+	add r9, 1384
 	mov ecx, 272
-	mov r12d, 4
-213:
+	mov rdi, QWORD PTR [rbx+2016]
+25:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
-	cmp rdi, 256
-	jb 214f
-	jmp 215f
-214:
-	cmp edx, 9
-	jb 216f
-	jmp 217f
-216:
-	mov r8d, 4
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-217:
 	shr eax, 4
-	mov edx, eax
-	cmp rdi, 256
-	jb 218f
-	jmp 219f
-218:
+	mov WORD PTR [r9+rdi*2], dx
 	cmp edx, 9
-	jb 220f
-	jmp 221f
-220:
-	mov r8d, 4
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-221:
-219:
-215:
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 9
+	adc rdi, 0
 	add rsi, 1
 	sub rcx, 1
-	jne 213b
+	cmp rdi, 256
+	sbb rax, rax
+	and rax, rcx
+	jne 25b
+24:
+	mov eax, 262148
+	movq xmm4, rax
+	pshufd xmm4, xmm4, 0
+	mov eax, -536748031
+	movq xmm5, rax
+	pshufd xmm5, xmm5, 0
+	mov eax, 8323199
+	movq xmm6, rax
+	pshufd xmm6, xmm6, 0
+	mov rsi, rbx
+	add rsi, 1384
+	mov rdx, rbp
+	mov ecx, 32
+26:
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqa xmm1, xmm4
+	psubw xmm1, xmm0
+	movdqa xmm2, xmm1
+	psraw xmm2, 15
+	movdqa xmm3, xmm2
+	pand xmm3, xmm5
+	paddw xmm1, xmm3
+	pand xmm2, xmm6
+	movdqa xmm0, xmm1
+	punpcklwd xmm0, xmm2
+	punpckhwd xmm1, xmm2
+	movdqu XMMWORD PTR [rdx], xmm0
+	movdqu XMMWORD PTR [rdx+16], xmm1
+	add rsi, 16
+	add rdx, 32
+	sub rcx, 1
+	jne 26b
 	mov rax, rdi
 	shr rax, 8
 	mov rbp, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
-	jmp 212f
-211:
-	mov rax, rdi
-	shr rax, 8
-	mov rbp, QWORD PTR [rbx+2032]
-	mov r12, QWORD PTR [rbx+2040]
-	mov rbx, QWORD PTR [rbx+2024]
-212:
 	jmp 21f
 20:
 	mov QWORD PTR [rcx+2024], rbx
@@ -243,69 +251,61 @@ vg_mldsa_rej_bounded_poly:
 	mov r12, rax
 	mov rsi, rbx
 	add rsi, 840
-	mov edi, 0
+	mov r9, rbx
+	add r9, 1384
 	mov ecx, 272
-222:
+	xor edi, edi
+27:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
-	cmp rdi, 256
-	jb 223f
-	jmp 224f
-223:
-	cmp edx, 15
-	jb 225f
-	jmp 226f
-225:
-	sub edx, 10
-	sbb r8d, r8d
-	and r8d, 10
-	add edx, r8d
-	sub edx, 5
-	sbb r8d, r8d
-	and r8d, 5
-	add edx, r8d
-	mov r8d, 2
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-226:
 	shr eax, 4
-	mov edx, eax
-	cmp rdi, 256
-	jb 227f
-	jmp 228f
-227:
+	mov WORD PTR [r9+rdi*2], dx
 	cmp edx, 15
-	jb 229f
-	jmp 230f
-229:
-	sub edx, 10
-	sbb r8d, r8d
-	and r8d, 10
-	add edx, r8d
-	sub edx, 5
-	sbb r8d, r8d
-	and r8d, 5
-	add edx, r8d
-	mov r8d, 2
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-230:
-228:
-224:
-	add rsi, 1
-	sub rcx, 1
-	jne 222b
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 15
+	adc rdi, 0
+	movzx eax, BYTE PTR [rsi+1]
+	mov edx, eax
+	and edx, 15
+	shr eax, 4
+	mov WORD PTR [r9+rdi*2], dx
+	cmp edx, 15
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 15
+	adc rdi, 0
+	movzx eax, BYTE PTR [rsi+2]
+	mov edx, eax
+	and edx, 15
+	shr eax, 4
+	mov WORD PTR [r9+rdi*2], dx
+	cmp edx, 15
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 15
+	adc rdi, 0
+	movzx eax, BYTE PTR [rsi+3]
+	mov edx, eax
+	and edx, 15
+	shr eax, 4
+	mov WORD PTR [r9+rdi*2], dx
+	cmp edx, 15
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 15
+	adc rdi, 0
+	add rsi, 4
+	sub rcx, 4
 	cmp rdi, 256
-	je 231f
+	sbb rax, rax
+	and rax, rcx
+	jne 27b
+	cmp rdi, 256
+	jb 28f
+	jmp 29f
+28:
 	mov QWORD PTR [rbx+2016], rdi
 	mov rdi, rbx
 	mov esi, 136
@@ -316,83 +316,87 @@ vg_mldsa_rej_bounded_poly:
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rbx+2016]
 	mov rsi, rbx
 	add rsi, 1112
+	mov r9, rbx
+	add r9, 1384
 	mov ecx, 272
-	mov r12d, 2
-233:
+	mov rdi, QWORD PTR [rbx+2016]
+210:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
-	cmp rdi, 256
-	jb 234f
-	jmp 235f
-234:
-	cmp edx, 15
-	jb 236f
-	jmp 237f
-236:
-	sub edx, 10
-	sbb r8d, r8d
-	and r8d, 10
-	add edx, r8d
-	sub edx, 5
-	sbb r8d, r8d
-	and r8d, 5
-	add edx, r8d
-	mov r8d, 2
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-237:
 	shr eax, 4
-	mov edx, eax
-	cmp rdi, 256
-	jb 238f
-	jmp 239f
-238:
+	mov WORD PTR [r9+rdi*2], dx
 	cmp edx, 15
-	jb 240f
-	jmp 241f
-240:
-	sub edx, 10
-	sbb r8d, r8d
-	and r8d, 10
-	add edx, r8d
-	sub edx, 5
-	sbb r8d, r8d
-	and r8d, 5
-	add edx, r8d
-	mov r8d, 2
-	sub r8d, edx
-	sbb edx, edx
-	and edx, 8380417
-	add r8d, edx
-	mov DWORD PTR [rbp+rdi*4], r8d
-	add rdi, 1
-241:
-239:
-235:
+	adc rdi, 0
+	mov WORD PTR [r9+rdi*2], ax
+	cmp eax, 15
+	adc rdi, 0
 	add rsi, 1
 	sub rcx, 1
-	jne 233b
+	cmp rdi, 256
+	sbb rax, rax
+	and rax, rcx
+	jne 210b
+29:
+	mov eax, 131074
+	movq xmm4, rax
+	pshufd xmm4, xmm4, 0
+	mov eax, -536748031
+	movq xmm5, rax
+	pshufd xmm5, xmm5, 0
+	mov eax, 8323199
+	movq xmm6, rax
+	pshufd xmm6, xmm6, 0
+	mov eax, 589833
+	movq xmm7, rax
+	pshufd xmm7, xmm7, 0
+	mov eax, 655370
+	movq xmm8, rax
+	pshufd xmm8, xmm8, 0
+	mov eax, 262148
+	movq xmm9, rax
+	pshufd xmm9, xmm9, 0
+	mov eax, 327685
+	movq xmm10, rax
+	pshufd xmm10, xmm10, 0
+	mov rsi, rbx
+	add rsi, 1384
+	mov rdx, rbp
+	mov ecx, 32
+211:
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqa xmm1, xmm0
+	pcmpgtw xmm1, xmm7
+	pand xmm1, xmm8
+	psubw xmm0, xmm1
+	movdqa xmm1, xmm0
+	pcmpgtw xmm1, xmm9
+	pand xmm1, xmm10
+	psubw xmm0, xmm1
+	movdqa xmm1, xmm4
+	psubw xmm1, xmm0
+	movdqa xmm2, xmm1
+	psraw xmm2, 15
+	movdqa xmm3, xmm2
+	pand xmm3, xmm5
+	paddw xmm1, xmm3
+	pand xmm2, xmm6
+	movdqa xmm0, xmm1
+	punpcklwd xmm0, xmm2
+	punpckhwd xmm1, xmm2
+	movdqu XMMWORD PTR [rdx], xmm0
+	movdqu XMMWORD PTR [rdx+16], xmm1
+	add rsi, 16
+	add rdx, 32
+	sub rcx, 1
+	jne 211b
 	mov rax, rdi
 	shr rax, 8
 	mov rbp, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
-	jmp 232f
-231:
-	mov rax, rdi
-	shr rax, 8
-	mov rbp, QWORD PTR [rbx+2032]
-	mov r12, QWORD PTR [rbx+2040]
-	mov rbx, QWORD PTR [rbx+2024]
-232:
 21:
 	ret
 	.p2align 6

@@ -85,6 +85,9 @@ open VG.Proof.MlDsa (coeffAt)
 /-! ## Values -/
 
 /-- `(g - x) mod q`, computed with a mask from the borrow. -/
+def etaF (g x : BitVec 32) : BitVec 32 :=
+  g - x + (0#32 - BitVec.setWidth 32 (BitVec.ofBool (decide (g.toNat < x.toNat))) &&& qImm)
+
 theorem etaF_eq {g x : BitVec 32} (hg : g.toNat < q) (hx : x.toNat < q + g.toNat) :
     etaF g x = zw (ofInt ((g.toNat : Int) - x.toNat)) := by
   apply BitVec.eq_of_toNat_eq

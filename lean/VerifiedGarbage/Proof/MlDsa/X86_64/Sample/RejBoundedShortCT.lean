@@ -3,38 +3,25 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedShort
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.SpongeStreamCT
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttCT
-import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttLoop
+import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedShort
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttCT
-meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttLoop
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBounded
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedLoop
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBounded
-meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedLoop
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 
-/-! ### `MlDsa.X86_64.Sample.RejBoundedCT`, which this module and modules that import it used -/
-
-section
+-- separate module: the relational proofs cost more to check than their imports.
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa_rej_bounded_poly`, constant time but for which half-bytes it accepts
 
 Two runs whose leaks agree (which half-bytes of the first 1088 bytes of output
 are accepted, `rejBoundedLeak`) and whose pointers and `η` agree leak the
-same: the prologue and the blocks around the loop by the taint analysis, the
-sponge by `sponge_ct`, and the loop by relating the two runs iteration by
-iteration. At iteration `t`, both runs have sampled as many coefficients (the
-number depends only on which half-bytes were accepted, `rbFold_length_congr`),
-and the byte to read has its half-bytes accepted alike (`leak_hbOks`): so each
-branch goes the same way, and each store goes to the same address. The
-coefficients themselves are computed and stored by code that the taint
-analysis proves leaks nothing of them (`tryTrace`).
+same: the sponge by `stream_ct` and `more_ct`, and the loops by relating the
+two runs half-byte by half-byte. Both runs have as many half-bytes in the list
+at each point (`pub_len`), so each store goes to the same address and each loop
+ends at the same byte. The coefficients are made by code that the taint
+analysis proves leaks nothing of them.
 -/
 
 @[expose] public section
@@ -45,383 +32,7 @@ open VG VG.X86_64
 open VG.Proof.MlKem.X86_64
 open VG.Impl.MlDsa.X86_64.Sample
 open VG.Proof.MlDsa.Sample
-open VG.Spec.MlDsa (Zq q H halfByteOk)
-open VG.Spec.Sha3 (bytesAt)
-
-namespace RejBoundedCT
-
-theorem halfByteOk_eq {η : Nat} (hη : η = 2 ∨ η = 4) (b : Nat) :
-    halfByteOk η b = if b < rbB η then 1 else 0 := by
-  unfold halfByteOk
-  rw [coeffFromHalfByte_eq hη]
-  by_cases h : b < rbB η <;> simp [h]
-
-/-- Half-bytes accepted alike. -/
-theorem lt_rbB_congr {η : Nat} (hη : η = 2 ∨ η = 4) {b₁ b₂ : Nat} (h : halfByteOk η b₁ = halfByteOk η b₂) :
-    decide (b₁ < rbB η) = decide (b₂ < rbB η) := by
-  rw [halfByteOk_eq hη, halfByteOk_eq hη] at h
-  by_cases h₁ : b₁ < rbB η <;> by_cases h₂ : b₂ < rbB η <;> simp [h₁, h₂] at h ⊢
-
-/-! ## A try -/
-
-/-- The trace of a try depends only on `rbp`, `rdi` and whether the
-half-byte is accepted. -/
-theorem tryTrace {η : Nat} (hη : η = 2 ∨ η = 4) {h1 : VG.Taint.Hint X86_64.Taint.T}
-    (c1 : (taint.check (X86_64.Taint.ofRegs []) (.block [.alu32 .cmp .rdx (.imm (rbBound η))]) h1).isSome = true)
-    {h2 : VG.Taint.Hint X86_64.Taint.T}
-    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi])
-      (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) h2).isSome = true)
-    {h3 : VG.Taint.Hint X86_64.Taint.T} (c3 : (taint.check (X86_64.Taint.ofRegs []) (.block []) h3).isSome = true) :
-    RelCT isa (fun s₁ s₂ => s₁.gpr .rbp = s₂.gpr .rbp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧
-      decide (((s₁.gpr .rdx).setWidth 32).toNat < rbB η) = decide (((s₂.gpr .rdx).setWidth 32).toNat < rbB η))
-      (rbTry η) fun _ _ => True := by
-  refine RelCT.seq (R := fun (s₁ s₂ : State) => s₁.cf = s₂.cf ∧ s₁.gpr .rbp = s₂.gpr .rbp ∧ s₁.gpr .rdi = s₂.gpr .rdi)
-    (RelCT.postDep (F := fun (x x' : State) => x'.cf = some (decide (((x.gpr .rdx).setWidth 32).toNat < rbB η)) ∧
-        x'.gpr = x.gpr)
-      (taintRel [] nil_regs c1)
-      (fun x y _ => ⟨WP.mono (rbCmp_ok hη x) fun _ h => ⟨h.1, h.2.2.1⟩,
-        WP.mono (rbCmp_ok hη y) fun _ h => ⟨h.1, h.2.2.1⟩⟩)
-      fun x y x' y' ⟨e1, e2, e3⟩ ⟨f1, g1⟩ ⟨f2, g2⟩ => ⟨by rw [f1, f2, e3], by rw [g1, g2, e1], by rw [g1, g2, e2]⟩) ?_
-  exact RelCT.ite (fun x y h => h.1)
-    (taintRel [.rbp, .rdi] (fun x y h r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      exacts [h.1.2.1, h.1.2.2]) c2)
-    (taintRel [] nil_regs c3)
-
-/-- What a try does, from `s`, for any of its hypotheses. -/
-def TryPost (η : Nat) (s s' : State) : Prop :=
-  ∀ aP L b, TryPre s aP L → b < 16 → (s.gpr .rdx).setWidth 32 = BitVec.ofNat 32 b →
-    s'.gpr .rdi = BitVec.ofNat 64 (hbTry η L b).length ∧ Stored s'.mem aP (hbTry η L b) ∧
-      Frame [pR aP] s.mem s'.mem ∧ Keep [.rdx, .r8, .rdi] s s'
-
-theorem rbTry_all {η : Nat} (hη : η = 2 ∨ η = 4) (s : State)
-    (hne : ∃ aP L b, TryPre s aP L ∧ b < 16 ∧ (s.gpr .rdx).setWidth 32 = BitVec.ofNat 32 b) :
-    WP isa (rbTry η) s (TryPost η s) := by
-  have := WP.all' (Pre := fun p : Addr × List Zq × Nat =>
-      TryPre s p.1 p.2.1 ∧ p.2.2 < 16 ∧ (s.gpr .rdx).setWidth 32 = BitVec.ofNat 32 p.2.2)
-    (Q := fun p s' => s'.gpr .rdi = BitVec.ofNat 64 (hbTry η p.2.1 p.2.2).length ∧
-      Stored s'.mem p.1 (hbTry η p.2.1 p.2.2) ∧ Frame [pR p.1] s.mem s'.mem ∧ Keep [.rdx, .r8, .rdi] s s')
-    (fun p h => rbTry_ok hη s h.1 h.2.1 h.2.2) (by obtain ⟨aP, L, b, h⟩ := hne; exact ⟨(aP, L, b), h⟩)
-  exact WP.mono this fun s' h aP L b hp hb hd => h (aP, L, b) ⟨hp, hb, hd⟩
-
-/-- Two runs before a try: as many coefficients sampled, and the half-bytes
-in `rdx` accepted alike. -/
-def TRel (η : Nat) (s₁ s₂ : State) : Prop :=
-  ∃ aP L₁ L₂ b₁ b₂, L₁.length = L₂.length ∧ TryPre s₁ aP L₁ ∧ TryPre s₂ aP L₂ ∧ b₁ < 16 ∧ b₂ < 16 ∧
-    (s₁.gpr .rdx).setWidth 32 = BitVec.ofNat 32 b₁ ∧ (s₂.gpr .rdx).setWidth 32 = BitVec.ofNat 32 b₂ ∧
-    halfByteOk η b₁ = halfByteOk η b₂
-
-/-- A try, from runs related by `P`, which implies `TRel`: the final states
-are related through initial ones. -/
-theorem try_ct {η : Nat} (hη : η = 2 ∨ η = 4) {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-    (c1 : (taint.check (X86_64.Taint.ofRegs []) (.block [.alu32 .cmp .rdx (.imm (rbBound η))]) h1).isSome = true)
-    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi])
-      (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) h2).isSome = true)
-    (c3 : (taint.check (X86_64.Taint.ofRegs []) (.block []) h3).isSome = true)
-    {P : State → State → Prop} (hP : ∀ s₁ s₂, P s₁ s₂ → TRel η s₁ s₂) :
-    RelCT isa P (rbTry η) fun s₁' s₂' => ∃ s₁ s₂, P s₁ s₂ ∧ TryPost η s₁ s₁' ∧ TryPost η s₂ s₂' :=
-  RelCT.mono (RelCT.wpDep (RelCT.mono (tryTrace hη c1 c2 c3) (fun s₁ s₂ h => by
-      obtain ⟨aP, L₁, L₂, b₁, b₂, hl, t₁, t₂, hb₁, hb₂, d₁, d₂, hok⟩ := hP s₁ s₂ h
-      have e₁ : ((s₁.gpr .rdx).setWidth 32).toNat = b₁ := by rw [d₁, BitVec.toNat_ofNat]; omega_arith
-      have e₂ : ((s₂.gpr .rdx).setWidth 32).toNat = b₂ := by rw [d₂, BitVec.toNat_ofNat]; omega_arith
-      exact ⟨by rw [t₁.rbp, t₂.rbp], by rw [t₁.rdi, t₂.rdi, hl], by rw [e₁, e₂]; exact lt_rbB_congr hη hok⟩)
-      (fun _ _ h => h))
-    (F := TryPost η) fun s₁ s₂ h => by
-      obtain ⟨aP, L₁, L₂, b₁, b₂, _, t₁, t₂, hb₁, hb₂, d₁, d₂, _⟩ := hP s₁ s₂ h
-      exact ⟨rbTry_all hη s₁ ⟨aP, L₁, b₁, t₁, hb₁, d₁⟩, rbTry_all hη s₂ ⟨aP, L₂, b₂, t₂, hb₂, d₂⟩⟩)
-    (fun _ _ h => h) fun _ _ ⟨_, s₁, s₂, h, f₁, f₂⟩ => ⟨s₁, s₂, h, f₁, f₂⟩
-
-/-! ## An iteration -/
-
-/-- The hypotheses of `rbBody_ok`. -/
-structure BPre (s : State) (aP : Addr) (L : List Zq) : Prop where
-  rbp : s.gpr .rbp = aP
-  rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
-  len : L.length ≤ 256
-  wr : CoeffsWr s.wr aP
-  st : Stored s.mem aP L
-  r0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 1
-
-/-- Two runs at the start of an iteration, with as many coefficients sampled
-and bytes to read whose half-bytes are accepted alike. -/
-def BRel (η : Nat) (s₁ s₂ : State) : Prop :=
-  ∃ aP L₁ L₂, L₁.length = L₂.length ∧ BPre s₁ aP L₁ ∧ BPre s₂ aP L₂ ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rcx = s₂.gpr .rcx ∧ hbOks η (s₁.mem (s₁.gpr .rsi)) = hbOks η (s₂.mem (s₂.gpr .rsi))
-
-/-- The facts of a run after the loads. -/
-structure MPre (s : State) (aP : Addr) (L : List Zq) (z : Byte) : Prop where
-  rbp : s.gpr .rbp = aP
-  rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
-  len : L.length ≤ 256
-  wr : CoeffsWr s.wr aP
-  st : Stored s.mem aP L
-  cf : s.cf = some (decide (L.length < 256))
-  rax : s.gpr .rax = BitVec.setWidth 64 z
-  rdx : (s.gpr .rdx).setWidth 32 = BitVec.ofNat 32 (z.toNat % 16)
-
-/-- After the loads. -/
-def R1 (η : Nat) (s₁ s₂ : State) : Prop :=
-  ∃ (aP : Addr) (L₁ L₂ : List Zq) (z₁ z₂ : Byte), L₁.length = L₂.length ∧ MPre s₁ aP L₁ z₁ ∧ MPre s₂ aP L₂ z₂ ∧
-    hbOks η z₁ = hbOks η z₂ ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsi = s₂.gpr .rsi
-
-theorem load_ct (η : Nat) : RelCT isa (BRel η) (.block rbLoad) (R1 η) := by
-  refine RelCT.postDep (F := fun (x x' : State) =>
-      (x'.gpr .rax = BitVec.setWidth 64 (x.mem (x.gpr .rsi)) ∧
-        (x'.gpr .rdx).setWidth 32 = BitVec.ofNat 32 ((x.mem (x.gpr .rsi)).toNat % 16) ∧
-        x'.cf = some (decide ((x.gpr .rdi).toNat < 256)) ∧ x'.mem = x.mem ∧ x'.gpr .rdi = x.gpr .rdi) ∧
-      Keep [.rax, .rdx, .rdi] x x')
-    (taintRel [.rsi] (fun x y ⟨_, _, _, _, _, _, esi, _⟩ r hr => by simp at hr; subst hr; exact esi)
-      (by taint_decide))
-    (fun x y ⟨_, _, _, _, p1, p2, _⟩ => ⟨rbLoad_ok x p1.r0, rbLoad_ok y p2.r0⟩) ?_
-  intro x y x' y' ⟨aP, L₁, L₂, hl, p1, p2, esi, ecx, hok⟩ ⟨⟨ha, hd, hc, hm, hdi⟩, k⟩ ⟨⟨ha', hd', hc', hm', hdi'⟩, k'⟩
-  have mp : ∀ {s s' : State} {L : List Zq}, BPre s aP L → s'.gpr .rax = BitVec.setWidth 64 (s.mem (s.gpr .rsi)) →
-      (s'.gpr .rdx).setWidth 32 = BitVec.ofNat 32 ((s.mem (s.gpr .rsi)).toNat % 16) →
-      s'.cf = some (decide ((s.gpr .rdi).toNat < 256)) → s'.mem = s.mem → s'.gpr .rdi = s.gpr .rdi →
-      Keep [.rax, .rdx, .rdi] s s' → MPre s' aP L (s.mem (s.gpr .rsi)) :=
-    fun {s s' L} p a d c m di kk => ⟨by rw [kk.gpr (by decide), p.rbp], by rw [di, p.rdi], p.len,
-      by rw [kk.2.2]; exact p.wr, by rw [m]; exact p.st, by rw [c, p.rdi, ofNat64_toNat (by have := p.len; omega_arith)],
-      a, d⟩
-  exact ⟨aP, L₁, L₂, _, _, hl, mp p1 ha hd hc hm hdi k, mp p2 ha' hd' hc' hm' hdi' k', hok,
-    by rw [k.gpr (by decide), k'.gpr (by decide), ecx], by rw [k.gpr (by decide), k'.gpr (by decide), esi]⟩
-
-/-- After the first try. -/
-def R2 (η : Nat) (s₁ s₂ : State) : Prop :=
-  ∃ (aP : Addr) (L₁ L₂ : List Zq) (z₁ z₂ : Byte), L₁.length = L₂.length ∧ L₁.length ≤ 256 ∧ L₂.length ≤ 256 ∧
-    s₁.gpr .rbp = aP ∧ s₂.gpr .rbp = aP ∧ s₁.gpr .rdi = BitVec.ofNat 64 L₁.length ∧
-    s₂.gpr .rdi = BitVec.ofNat 64 L₂.length ∧ CoeffsWr s₁.wr aP ∧ CoeffsWr s₂.wr aP ∧ Stored s₁.mem aP L₁ ∧
-    Stored s₂.mem aP L₂ ∧ s₁.gpr .rax = BitVec.setWidth 64 z₁ ∧ s₂.gpr .rax = BitVec.setWidth 64 z₂ ∧
-    halfByteOk η (z₁.toNat / 16) = halfByteOk η (z₂.toNat / 16) ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧
-    s₁.gpr .rsi = s₂.gpr .rsi
-
-/-- Two runs before the second try (with `j < 256` in CF). -/
-def R3 (η : Nat) (s₁ s₂ : State) : Prop :=
-  ∃ aP L₁ L₂ b₁ b₂, L₁.length = L₂.length ∧ L₁.length ≤ 256 ∧
-    s₁.gpr .rbp = aP ∧ s₂.gpr .rbp = aP ∧ s₁.gpr .rdi = BitVec.ofNat 64 L₁.length ∧
-    s₂.gpr .rdi = BitVec.ofNat 64 L₂.length ∧ CoeffsWr s₁.wr aP ∧ CoeffsWr s₂.wr aP ∧ Stored s₁.mem aP L₁ ∧
-    Stored s₂.mem aP L₂ ∧ b₁ < 16 ∧ b₂ < 16 ∧ (s₁.gpr .rdx).setWidth 32 = BitVec.ofNat 32 b₁ ∧
-    (s₂.gpr .rdx).setWidth 32 = BitVec.ofNat 32 b₂ ∧ halfByteOk η b₁ = halfByteOk η b₂ ∧
-    s₁.cf = some (decide (L₁.length < 256)) ∧ s₂.cf = some (decide (L₂.length < 256)) ∧
-    s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsi = s₂.gpr .rsi
-
-theorem hbTry_length_eq {η : Nat} {L₁ L₂ : List Zq} (hl : L₁.length = L₂.length) {b₁ b₂ : Nat}
-    (hok : halfByteOk η b₁ = halfByteOk η b₂) : (hbTry η L₁ b₁).length = (hbTry η L₂ b₂).length := by
-  rw [hbTry_length, hbTry_length, hl, hok]
-
-section
-variable {η : Nat} (hη : η = 2 ∨ η = 4) {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-  (c1 : (taint.check (X86_64.Taint.ofRegs []) (.block [.alu32 .cmp .rdx (.imm (rbBound η))]) h1).isSome = true)
-  (c2 : (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi])
-    (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) h2).isSome = true)
-  (c3 : (taint.check (X86_64.Taint.ofRegs []) (.block []) h3).isSome = true)
-include hη c1 c2 c3
-
-theorem try1_ct : RelCT isa (fun s₁ s₂ => R1 η s₁ s₂ ∧ isa.eval .b s₁ = some true) (rbTry η) (R2 η) := by
-  have hlt : ∀ {s₁ s₂}, (R1 η s₁ s₂ ∧ isa.eval .b s₁ = some true) → ∃ aP L₁ L₂ z₁ z₂, L₁.length = L₂.length ∧
-      MPre s₁ aP L₁ z₁ ∧ MPre s₂ aP L₂ z₂ ∧ hbOks η z₁ = hbOks η z₂ ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧
-      s₁.gpr .rsi = s₂.gpr .rsi ∧ L₁.length < 256 := fun {s₁ s₂} ⟨⟨aP, L₁, L₂, z₁, z₂, hl, m₁, m₂, hok, e⟩, hb⟩ => by
-    have : s₁.cf = some true := hb
-    rw [m₁.cf] at this
-    exact ⟨aP, L₁, L₂, z₁, z₂, hl, m₁, m₂, hok, e.1, e.2, by simpa using this⟩
-  refine RelCT.mono (try_ct hη c1 c2 c3 fun s₁ s₂ h => ?_) (fun _ _ h => h) ?_
-  · obtain ⟨aP, L₁, L₂, z₁, z₂, hl, m₁, m₂, hok, _, _, hl1⟩ := hlt h
-    simp only [hbOks, Prod.mk.injEq] at hok
-    exact ⟨aP, L₁, L₂, _, _, hl, ⟨m₁.rbp, m₁.rdi, hl1, m₁.wr, m₁.st⟩, ⟨m₂.rbp, m₂.rdi, by omega_arith, m₂.wr, m₂.st⟩,
-      Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide), m₁.rdx, m₂.rdx, hok.1⟩
-  · intro s₁' s₂' ⟨s₁, s₂, h, f₁, f₂⟩
-    obtain ⟨aP, L₁, L₂, z₁, z₂, hl, m₁, m₂, hok, ecx, esi, hl1⟩ := hlt h
-    simp only [hbOks, Prod.mk.injEq] at hok
-    obtain ⟨d₁, st₁, _, k₁⟩ := f₁ aP L₁ _ ⟨m₁.rbp, m₁.rdi, hl1, m₁.wr, m₁.st⟩ (Nat.mod_lt _ (by decide)) m₁.rdx
-    obtain ⟨d₂, st₂, _, k₂⟩ := f₂ aP L₂ _ ⟨m₂.rbp, m₂.rdi, by omega_arith, m₂.wr, m₂.st⟩ (Nat.mod_lt _ (by decide)) m₂.rdx
-    exact ⟨aP, _, _, z₁, z₂, hbTry_length_eq hl hok.1, hbTry_length_le hl1 _, hbTry_length_le (by omega_arith) _,
-      by rw [k₁.gpr (by decide), m₁.rbp], by rw [k₂.gpr (by decide), m₂.rbp], d₁, d₂,
-      by rw [k₁.2.2]; exact m₁.wr, by rw [k₂.2.2]; exact m₂.wr, st₁, st₂,
-      by rw [k₁.gpr (by decide), m₁.rax], by rw [k₂.gpr (by decide), m₂.rax], hok.2,
-      by rw [k₁.gpr (by decide), k₂.gpr (by decide), ecx], by rw [k₁.gpr (by decide), k₂.gpr (by decide), esi]⟩
-
-omit hη c1 c2 c3 in
-theorem hi_ct : RelCT isa (R2 η) (.block rbHi) (R3 η) := by
-  refine RelCT.postDep (F := fun (x x' : State) => ∀ z : Byte, x.gpr .rax = BitVec.setWidth 64 z →
-      ((x'.gpr .rdx).setWidth 32 = BitVec.ofNat 32 (z.toNat / 16) ∧
-        x'.cf = some (decide ((x.gpr .rdi).toNat < 256)) ∧ x'.mem = x.mem ∧ x'.gpr .rdi = x.gpr .rdi) ∧
-      Keep [.rax, .rdx, .rdi] x x')
-    (taintRel [] nil_regs (by taint_decide)) (fun x y h => ?_) ?_
-  · obtain ⟨_, _, _, z₁, z₂, _, _, _, _, _, _, _, _, _, _, _, a₁, a₂, _⟩ := h
-    exact ⟨WP.all' (fun z hz => rbHi_ok x hz) ⟨z₁, a₁⟩, WP.all' (fun z hz => rbHi_ok y hz) ⟨z₂, a₂⟩⟩
-  · intro x y x' y' ⟨aP, L₁, L₂, z₁, z₂, hl, l₁, l₂, b₁, b₂, d₁, d₂, w₁, w₂, st₁, st₂, a₁, a₂, hok, ecx, esi⟩ f₁ f₂
-    obtain ⟨⟨hd₁, hc₁, hm₁, hdi₁⟩, k₁⟩ := f₁ z₁ a₁
-    obtain ⟨⟨hd₂, hc₂, hm₂, hdi₂⟩, k₂⟩ := f₂ z₂ a₂
-    exact ⟨aP, L₁, L₂, _, _, hl, l₁, by rw [k₁.gpr (by decide), b₁], by rw [k₂.gpr (by decide), b₂],
-      by rw [hdi₁, d₁], by rw [hdi₂, d₂], by rw [k₁.2.2]; exact w₁, by rw [k₂.2.2]; exact w₂,
-      by rw [hm₁]; exact st₁, by rw [hm₂]; exact st₂, by have := z₁.isLt; omega_arith, by have := z₂.isLt; omega_arith,
-      hd₁, hd₂, hok, by rw [hc₁, d₁, ofNat64_toNat (by omega_arith)], by rw [hc₂, d₂, ofNat64_toNat (by omega_arith)],
-      by rw [k₁.gpr (by decide), k₂.gpr (by decide), ecx], by rw [k₁.gpr (by decide), k₂.gpr (by decide), esi]⟩
-
-theorem ite2_ct : RelCT isa (R3 η) (.ite .b (rbTry η) (.block []))
-    fun s₁ s₂ => s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsi = s₂.gpr .rsi := by
-  refine RelCT.ite (fun x y h => ?_) ?_ ?_
-  · obtain ⟨_, _, _, _, _, hl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, c₁, c₂, _⟩ := h
-    show x.cf = y.cf; rw [c₁, c₂, hl]
-  · refine RelCT.mono (try_ct hη c1 c2 c3 fun s₁ s₂ h => ?_) (fun _ _ h => h) ?_
-    · obtain ⟨⟨aP, L₁, L₂, b₁, b₂, hl, _, p₁, p₂, d₁, d₂, w₁, w₂, st₁, st₂, hb₁, hb₂, x₁, x₂, hok, c₁, _⟩, hb⟩ := h
-      have hl1 : L₁.length < 256 := by
-        have : s₁.cf = some true := hb
-        rw [c₁] at this; simpa using this
-      exact ⟨aP, L₁, L₂, b₁, b₂, hl, ⟨p₁, d₁, hl1, w₁, st₁⟩, ⟨p₂, d₂, by omega_arith, w₂, st₂⟩, hb₁, hb₂, x₁, x₂, hok⟩
-    · intro s₁' s₂' ⟨s₁, s₂, ⟨⟨aP, L₁, L₂, b₁, b₂, hl, _, p₁, p₂, d₁, d₂, w₁, w₂, st₁, st₂, hb₁, hb₂, x₁, x₂, _, c₁, _,
-        ecx, esi⟩, hb⟩, f₁, f₂⟩
-      have hl1 : L₁.length < 256 := by
-        have : s₁.cf = some true := hb
-        rw [c₁] at this; simpa using this
-      obtain ⟨_, _, _, k₁⟩ := f₁ aP L₁ b₁ ⟨p₁, d₁, hl1, w₁, st₁⟩ hb₁ x₁
-      obtain ⟨_, _, _, k₂⟩ := f₂ aP L₂ b₂ ⟨p₂, d₂, by omega_arith, w₂, st₂⟩ hb₂ x₂
-      exact ⟨by rw [k₁.gpr (by decide), k₂.gpr (by decide), ecx], by rw [k₁.gpr (by decide), k₂.gpr (by decide), esi]⟩
-  · refine RelCT.postDep (F := fun (x x' : State) => x' = x) (taintRel [] nil_regs (by taint_decide))
-      (fun x y _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) ?_
-    intro x y x' y' ⟨⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, ecx, esi⟩, _⟩ f1 f2
-    rw [f1, f2]; exact ⟨ecx, esi⟩
-
-theorem mid_ct : RelCT isa (R1 η)
-    (.ite .b (.seq (rbTry η) (.seq (.block rbHi) (.ite .b (rbTry η) (.block [])))) (.block []))
-    fun s₁ s₂ => s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsi = s₂.gpr .rsi := by
-  refine RelCT.ite (fun x y ⟨_, _, _, _, _, hl, m₁, m₂, _⟩ => by show x.cf = y.cf; rw [m₁.cf, m₂.cf, hl]) ?_ ?_
-  · exact RelCT.seq (try1_ct hη c1 c2 c3) (RelCT.seq hi_ct (ite2_ct hη c1 c2 c3))
-  · refine RelCT.postDep (F := fun (x x' : State) => x' = x) (taintRel [] nil_regs (by taint_decide))
-      (fun x y _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) ?_
-    intro x y x' y' ⟨⟨_, _, _, _, _, _, _, _, _, ecx, esi⟩, _⟩ f1 f2
-    rw [f1, f2]; exact ⟨ecx, esi⟩
-
-omit hη c1 c2 c3 in
-theorem step_ct : RelCT isa (fun s₁ s₂ => s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsi = s₂.gpr .rsi)
-    (.block [.alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) fun s₁ s₂ => s₁.zf = s₂.zf :=
-  RelCT.postDep (F := fun (x x' : State) => x'.zf = some (x.gpr .rcx - 1 == 0))
-    (taintRel [] nil_regs (by taint_decide))
-    (fun x y _ => ⟨WP.mono (step_ok x 1) fun _ h => h.1.2.2.1, WP.mono (step_ok y 1) fun _ h => h.1.2.2.1⟩)
-    fun x y x' y' e f1 f2 => by rw [f1, f2, e.1]
-
-theorem body_ct : RelCT isa (BRel η) (rbBody η) fun s₁ s₂ => s₁.zf = s₂.zf :=
-  RelCT.seq (load_ct η) (RelCT.seq (mid_ct hη c1 c2 c3) step_ct)
-
-end
-
-end RejBoundedCT
-
-/-! ## The whole function -/
-
-namespace RejBounded
-
-open RejBoundedCT
-
-section
-variable {σ₁ σ₂ : State} (hq : rbK.pub σ₁ σ₂)
-include hq
-
-theorem pub_eta : etaOf σ₁ = etaOf σ₂ := by simp only [etaOf, hq.2.1]
-theorem pub_sp : spOf σ₁ = spOf σ₂ := by simp only [spOf, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1]
-theorem pub_aP : σ₁.gpr .rdx = σ₂.gpr .rdx := hq.2.2.1
-
-theorem spPub : SpPub (spOf σ₁) (spOf σ₂) σ₁ σ₂ :=
-  ⟨hq.1, rfl, hq.2.2.2.1, hq.2.2.1, by simp only [hq.2.1], hq.2.2.2.2.1⟩
-
-/-- The half-bytes of the output are accepted alike in both runs. -/
-theorem pub_oks : (X σ₁).map (hbOks (etaOf σ₁)) = (X σ₂).map (hbOks (etaOf σ₁)) := by
-  have h := hq.2.2.2.2.2
-  rw [← pub_eta hq] at h
-  exact leak_hbOks h (B := 544) (by decide)
-
-theorem pub_len (t : Nat) : (Lt σ₁ t).length = (Lt σ₂ t).length := by
-  simp only [Lt]
-  rw [← pub_eta hq]
-  exact rbFold_length_congr rfl (by rw [List.map_take, List.map_take, pub_oks hq])
-
-theorem pub_ok {t : Nat} (ht : t < 544) :
-    hbOks (etaOf σ₁) ((X σ₁).getD t 0) = hbOks (etaOf σ₁) ((X σ₂).getD t 0) := by
-  have h := congrArg (fun L => L[t]?) (pub_oks hq)
-  simp only [List.getElem?_map, List.getElem?_eq_getElem (show t < (X σ₁).length by rw [X_length]; exact ht),
-    List.getElem?_eq_getElem (show t < (X σ₂).length by rw [X_length]; exact ht), Option.map_some,
-    Option.some.injEq] at h
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-    List.getElem?_eq_getElem (show t < (X σ₁).length by rw [X_length]; exact ht),
-    List.getElem?_eq_getElem (show t < (X σ₂).length by rw [X_length]; exact ht)]
-  exact h
-
-end
-
-/-- Two runs at iteration `t` of the loop for `η`, `n = 544 - t` iterations
-from the end. -/
-def LI (η n : Nat) (s₁ s₂ : State) : Prop :=
-  ∃ σ₁ σ₂ t, rbK.pre σ₁ ∧ rbK.pre σ₂ ∧ rbK.pub σ₁ σ₂ ∧ etaOf σ₁ = η ∧ n = 544 - t ∧ t < 544 ∧
-    LAt σ₁ t s₁ ∧ LAt σ₂ t s₂
-
-theorem bpre {σ : State} (hp : rbK.pre σ) {t : Nat} (ht : t < 544) {s : State} (h : LAt σ t s) :
-    BPre s (σ.gpr .rdx) (Lt σ t) :=
-  ⟨h.env.rbp, h.rdi, Lt_length_le t, .of_mem (by rw [h.env.wr, hp.2.1]; simp), h.stored,
-    by rw [h.rsi, at_add]; exact inScrRd (spOk hp) h.env (by omega_arith)⟩
-
-theorem li_brel {η n : Nat} {s₁ s₂ : State} (h : LI η n s₁ s₂) : BRel η s₁ s₂ := by
-  obtain ⟨σ₁, σ₂, t, p₁, p₂, hq, he, _, ht, l₁, l₂⟩ := h
-  subst he
-  refine ⟨σ₁.gpr .rdx, Lt σ₁ t, Lt σ₂ t, pub_len hq t, bpre p₁ ht l₁, by rw [pub_aP hq]; exact bpre p₂ ht l₂,
-    by rw [l₁.rsi, l₂.rsi, pub_sp hq], by rw [l₁.rcx, l₂.rcx], ?_⟩
-  rw [out_byte l₁ ht, out_byte l₂ ht]
-  exact pub_ok hq ht
-
-theorem lat_step' {σ : State} (hp : rbK.pre σ) {η t : Nat} (he : etaOf σ = η) {s : State} (ht : t < 544)
-    (h : LAt σ t s) :
-    WP isa (rbBody η) s fun s' => LAt σ (t + 1) s' ∧ s'.zf = some (BitVec.ofNat 64 (544 - t) - 1 == 0) := by
-  subst he; exact lat_step hp ht h
-
-section
-variable {η : Nat} (hη : η = 2 ∨ η = 4) {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-  (c1 : (taint.check (X86_64.Taint.ofRegs []) (.block [.alu32 .cmp .rdx (.imm (rbBound η))]) h1).isSome = true)
-  (c2 : (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi])
-    (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) h2).isSome = true)
-  (c3 : (taint.check (X86_64.Taint.ofRegs []) (.block []) h3).isSome = true)
-include hη c1 c2 c3
-
-theorem loop_ct (n : Nat) :
-    RelCT isa (LI η n) (.loop (rbBody η) .ne) (Rel2 rbK.pre rbK.pub fun σ s => LAt σ 544 s) := by
-  refine RelCT.loop (M := isa) (LI η) (fun n => ?_) n
-  refine RelCT.postDep (F := fun (x x' : State) => ∀ p : State × Nat, rbK.pre p.1 ∧ etaOf p.1 = η ∧ p.2 < 544 ∧
-      LAt p.1 p.2 x → LAt p.1 (p.2 + 1) x' ∧ x'.zf = some (BitVec.ofNat 64 (544 - p.2) - 1 == 0))
-    (RelCT.mono (body_ct hη c1 c2 c3) (fun x y h => li_brel h) fun _ _ _ => trivial) (fun x y h => ?_) ?_
-  · obtain ⟨σ₁, σ₂, t, p₁, p₂, hq, he, _, ht, l₁, l₂⟩ := h
-    exact ⟨WP.all' (fun p hp' => lat_step' hp'.1 hp'.2.1 hp'.2.2.1 hp'.2.2.2) ⟨(σ₁, t), p₁, he, ht, l₁⟩,
-      WP.all' (fun p hp' => lat_step' hp'.1 hp'.2.1 hp'.2.2.1 hp'.2.2.2)
-        ⟨(σ₂, t), p₂, by rw [← pub_eta hq, he], ht, l₂⟩⟩
-  · intro x y x' y' ⟨σ₁, σ₂, t, p₁, p₂, hq, he, hn, ht, l₁, l₂⟩ f₁ f₂
-    obtain ⟨l₁', z₁⟩ := f₁ (σ₁, t) ⟨p₁, he, ht, l₁⟩
-    obtain ⟨l₂', z₂⟩ := f₂ (σ₂, t) ⟨p₂, by rw [← pub_eta hq, he], ht, l₂⟩
-    have ez : (BitVec.ofNat 64 (544 - t) - 1 == 0) = decide (t + 1 = 544) := by
-      rw [ofNat64_pred (by omega_arith) (by omega_arith), ofNat64_beq_zero (by omega_arith)]
-      exact decide_eq_decide.mpr (by omega_arith)
-    rw [ez] at z₁ z₂
-    refine ⟨by show x'.zf.map _ = y'.zf.map _; rw [z₁, z₂], fun hf => ?_, fun ht' => ?_⟩
-    · have : t + 1 = 544 := by
-        have : x'.zf.map (!·) = some false := hf
-        rw [z₁] at this; simpa using this
-      rw [this] at l₁' l₂'
-      exact ⟨σ₁, σ₂, p₁, p₂, hq, l₁', l₂'⟩
-    · have : t + 1 ≠ 544 := by
-        have : x'.zf.map (!·) = some true := ht'
-        rw [z₁] at this; simpa using this
-      exact ⟨544 - (t + 1), by omega_arith, σ₁, σ₂, t + 1, p₁, p₂, hq, he, rfl, by omega_arith, l₁', l₂'⟩
-
-omit hη c1 c2 c3 in
-theorem hpub : ∀ σ₁ σ₂, rbK.pre σ₁ → rbK.pre σ₂ → rbK.pub σ₁ σ₂ → SpPub (spOf σ₁) (spOf σ₂) σ₁ σ₂ :=
-  fun _ _ _ _ hq => spPub hq
-
-end
-
-end RejBounded
-
-end VG.Proof.MlDsa.X86_64.Sample
-
-namespace VG.Proof.MlDsa.X86_64.Sample
-
-open VG VG.X86_64
-open VG.Proof.MlDsa.Sample
-open VG.Spec.MlDsa (H)
+open VG.Spec.MlDsa (Zq H)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- A state satisfying the precondition. -/
@@ -436,253 +47,210 @@ def rbSat : State where
   rd := [⟨0x1000, 66⟩]
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
-end VG.Proof.MlDsa.X86_64.Sample
-
-end
-
-end
-
--- separate module: the relational proofs cost more to check than their imports.
-
-/-! # The staged small-secret sampler: constant time -/
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.X86_64.Sample
-
-open VG VG.X86_64
-open VG.Proof.MlKem.X86_64
-open VG.Impl.MlDsa.X86_64.Sample
-open VG.Proof.MlDsa.Sample
-open VG.Spec.MlDsa (Zq H)
-open VG.Spec.Sha3 (bytesAt)
-
 namespace RejBoundedShort
 
-variable {pos : BitVec 64}
-
-open RejBoundedCT
+open RejBounded
 
 section
 variable {σ₁ σ₂ : State} (hq : rbK.pub σ₁ σ₂)
 include hq
 
 theorem pub_eta : etaOf σ₁ = etaOf σ₂ := by simp only [etaOf, hq.2.1]
-theorem pub_sp : spOf σ₁ pos = spOf σ₂ pos := congrArg (fun P : Sp => {P with prm := pos}) (RejBounded.pub_sp hq)
-theorem pub_aP : σ₁.gpr .rdx = σ₂.gpr .rdx := hq.2.2.1
 
-theorem spPub : SpPub (spOf σ₁ pos) (spOf σ₂ pos) σ₁ σ₂ :=
+theorem spPub {pos : BitVec 64} : SpPub (spOf σ₁ pos) (spOf σ₂ pos) σ₁ σ₂ :=
   ⟨hq.1, rfl, hq.2.2.2.1, hq.2.2.1, rfl, hq.2.2.2.2.1⟩
 
 theorem initPub : SpongeStream.Public (spInit σ₁) (spInit σ₂) σ₁ σ₂ :=
   ⟨hq.1, rfl, hq.2.2.2.1, hq.2.2.1, hq.2.2.2.2.1⟩
 
 /-- The half-bytes of the output are accepted alike in both runs. -/
-theorem pub_oks : (X σ₁).map (hbOks (etaOf σ₁)) = (X σ₂).map (hbOks (etaOf σ₁)) := by
+theorem pub_oks {t : Nat} (ht : t ≤ 1088) : (H (B σ₁) t).map (hbOks (etaOf σ₁)) = (H (B σ₂) t).map (hbOks (etaOf σ₁)) := by
   have h := hq.2.2.2.2.2
   rw [← pub_eta hq] at h
-  exact leak_hbOks h (B := 272) (by decide)
+  exact leak_hbOks h ht
 
-theorem pub_len (t : Nat) : (Lt σ₁ t).length = (Lt σ₂ t).length := by
-  simp only [Lt]
-  rw [← pub_eta hq]
-  exact rbFold_length_congr rfl (by rw [List.map_take, List.map_take, pub_oks hq])
+theorem pub_len (p : rbK.pre σ₁) {t : Nat} (ht : t ≤ 1088) : (Ac σ₁ t).length = (Ac σ₂ t).length := by
+  rw [Ac, Ac, ← pub_eta hq]
+  exact foldl_length_congr (eta p) rfl (pub_oks hq ht)
 
-theorem pub_ok {t : Nat} (ht : t < 272) :
-    hbOks (etaOf σ₁) ((X σ₁).getD t 0) = hbOks (etaOf σ₁) ((X σ₂).getD t 0) := by
-  have h := congrArg (fun L => L[t]?) (pub_oks hq)
-  simp only [List.getElem?_map, List.getElem?_eq_getElem (show t < (X σ₁).length by rw [X_length]; exact ht),
-    List.getElem?_eq_getElem (show t < (X σ₂).length by rw [X_length]; exact ht), Option.map_some,
+theorem pub_ok {t : Nat} (ht : t < 1088) : hbOks (etaOf σ₁) (Zb σ₁ t) = hbOks (etaOf σ₁) (Zb σ₂ t) := by
+  have h := congrArg (fun L => L[t]?) (pub_oks hq (t := t + 1) ht)
+  have l₁ : t < (H (B σ₁) (t + 1)).length := by rw [H_length]; exact Nat.lt_succ_self t
+  have l₂ : t < (H (B σ₂) (t + 1)).length := by rw [H_length]; exact Nat.lt_succ_self t
+  simp only [List.getElem?_map, List.getElem?_eq_getElem l₁, List.getElem?_eq_getElem l₂, Option.map_some,
     Option.some.injEq] at h
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-    List.getElem?_eq_getElem (show t < (X σ₁).length by rw [X_length]; exact ht),
-    List.getElem?_eq_getElem (show t < (X σ₂).length by rw [X_length]; exact ht)]
+  rw [Zb, Zb, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem l₁, List.getElem?_eq_getElem l₂]
   exact h
 
 end
 
-/-- Two runs at iteration `t` of the loop for `η`, `n = 272 - t` iterations
-from the end. -/
-def LI (pos : BitVec 64) (η n : Nat) (s₁ s₂ : State) : Prop :=
-  ∃ σ₁ σ₂ t, rbK.pre σ₁ ∧ rbK.pre σ₂ ∧ rbK.pub σ₁ σ₂ ∧ etaOf σ₁ = η ∧ n = 272 - t ∧ t < 272 ∧
-    LAt σ₁ pos t s₁ ∧ LAt σ₂ pos t s₂
+/-- Two runs of a call with `η`, each in `I`. -/
+abbrev RR (η : Nat) (I : State → State → Prop) : State → State → Prop :=
+  Rel2 rbK.pre rbK.pub fun σ s => etaOf σ = η ∧ I σ s
 
-theorem bpre {σ : State} (hp : rbK.pre σ) {t : Nat} (ht : t < 272) {s : State} (h : LAt σ pos t s) :
-    BPre s (σ.gpr .rdx) (Lt σ t) :=
-  ⟨h.env.rbp, h.rdi, Lt_length_le t, .of_mem (by rw [h.env.wr, hp.2.1]; simp), h.stored,
-    by rw [h.rsi, at_add]; exact inScrRd (spOk hp) h.env (by omega_arith)⟩
-
-theorem li_brel {η n : Nat} {s₁ s₂ : State} (h : LI pos η n s₁ s₂) : BRel η s₁ s₂ := by
-  obtain ⟨σ₁, σ₂, t, p₁, p₂, hq, he, _, ht, l₁, l₂⟩ := h
-  subst he
-  refine ⟨σ₁.gpr .rdx, Lt σ₁ t, Lt σ₂ t, pub_len hq t, bpre p₁ ht l₁, by rw [pub_aP hq]; exact bpre p₂ ht l₂,
-    by rw [l₁.rsi, l₂.rsi, pub_sp hq], by rw [l₁.rcx, l₂.rcx], ?_⟩
-  rw [out_byte l₁ ht, out_byte l₂ ht]
-  exact pub_ok hq ht
-
-theorem lat_step' {σ : State} (hp : rbK.pre σ) {η t : Nat} (he : etaOf σ = η) {s : State} (ht : t < 272)
-    (h : LAt σ pos t s) :
-    WP isa (rbBody η) s fun s' => LAt σ pos (t + 1) s' ∧ s'.zf = some (BitVec.ofNat 64 (272 - t) - 1 == 0) := by
-  subst he; exact lat_step hp ht h
+/-- As `relInv`, for a given `η`. -/
+theorem relI {η : Nat} {I I' : State → State → Prop} {c : Prog isa}
+    (hw : ∀ σ s, rbK.pre σ → etaOf σ = η → I σ s → WP isa c s (I' σ)) (ht : RelCT isa (RR η I) c fun _ _ => True) :
+    RelCT isa (RR η I) c (RR η I') :=
+  relInv (fun σ s hp h => WP.mono (hw σ s hp h.1 h.2) fun _ h' => ⟨h.1, h'⟩) ht
 
 section
-variable {η : Nat} (hη : η = 2 ∨ η = 4) {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-  (c1 : (taint.check (X86_64.Taint.ofRegs []) (.block [.alu32 .cmp .rdx (.imm (rbBound η))]) h1).isSome = true)
-  (c2 : (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi])
-    (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) h2).isSome = true)
-  (c3 : (taint.check (X86_64.Taint.ofRegs []) (.block []) h3).isSome = true)
-include hη c1 c2 c3
+variable {pos : BitVec 64} {η M t₀ : Nat} (hη : η = 2 ∨ η = 4) (hM : M ≤ 544)
+include hη hM
 
-theorem loop_ct (n : Nat) :
-    RelCT isa (LI pos η n) (.loop (rbBody η) .ne) (Rel2 rbK.pre rbK.pub fun σ s => etaOf σ = η ∧ LAt σ pos 272 s) := by
-  refine RelCT.loop (M := isa) (LI pos η) (fun n => ?_) n
-  refine RelCT.postDep (F := fun (x x' : State) => ∀ p : State × Nat, rbK.pre p.1 ∧ etaOf p.1 = η ∧ p.2 < 272 ∧
-      LAt p.1 pos p.2 x → LAt p.1 pos (p.2 + 1) x' ∧ x'.zf = some (BitVec.ofNat 64 (272 - p.2) - 1 == 0))
-    (RelCT.mono (body_ct hη c1 c2 c3) (fun x y h => li_brel h) fun _ _ _ => trivial) (fun x y h => ?_) ?_
-  · obtain ⟨σ₁, σ₂, t, p₁, p₂, hq, he, _, ht, l₁, l₂⟩ := h
-    exact ⟨WP.all' (fun p hp' => lat_step' hp'.1 hp'.2.1 hp'.2.2.1 hp'.2.2.2) ⟨(σ₁, t), p₁, he, ht, l₁⟩,
-      WP.all' (fun p hp' => lat_step' hp'.1 hp'.2.1 hp'.2.2.1 hp'.2.2.2)
-        ⟨(σ₂, t), p₂, by rw [← pub_eta hq, he], ht, l₂⟩⟩
-  · intro x y x' y' ⟨σ₁, σ₂, t, p₁, p₂, hq, he, hn, ht, l₁, l₂⟩ f₁ f₂
-    obtain ⟨l₁', z₁⟩ := f₁ (σ₁, t) ⟨p₁, he, ht, l₁⟩
-    obtain ⟨l₂', z₂⟩ := f₂ (σ₂, t) ⟨p₂, by rw [← pub_eta hq, he], ht, l₂⟩
-    have ez : (BitVec.ofNat 64 (272 - t) - 1 == 0) = decide (t + 1 = 272) := by
-      rw [ofNat64_pred (by omega_arith) (by omega_arith), ofNat64_beq_zero (by omega_arith)]
-      exact decide_eq_decide.mpr (by omega_arith)
-    rw [ez] at z₁ z₂
-    refine ⟨by show x'.zf.map _ = y'.zf.map _; rw [z₁, z₂], fun hf => ?_, fun ht' => ?_⟩
-    · have : t + 1 = 272 := by
-        have : x'.zf.map (!·) = some false := hf
-        rw [z₁] at this; simpa using this
-      rw [this] at l₁' l₂'
-      exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨he, l₁'⟩, ⟨by rw [← pub_eta hq]; exact he, l₂'⟩⟩
-    · have : t + 1 ≠ 272 := by
-        have : x'.zf.map (!·) = some true := ht'
-        rw [z₁] at this; simpa using this
-      exact ⟨272 - (t + 1), by omega_arith, σ₁, σ₂, t + 1, p₁, p₂, hq, he, rfl, by omega_arith, l₁', l₂'⟩
+omit hη hM in
+/-- A half-byte, with lists as long. -/
+theorem nib_tr {r : Reg} (hη : η = 2 ∨ η = 4) (hr : r = .rax ∨ r = .rdx) {A : State → List Nat} {I : State → State → Prop}
+    (hI : ∀ σ s, I σ s → PB σ pos M t₀ (A σ) s)
+    (hl : ∀ σ₁ σ₂, rbK.pre σ₁ → rbK.pub σ₁ σ₂ → etaOf σ₁ = η → (A σ₁).length = (A σ₂).length) :
+    RelCT isa (RR η I) (.block (rbNib η r)) fun _ _ => True := by
+  have hc : ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs [.r9, .rdi]) (.block (rbNib η r)) h).isSome = true := by
+    rcases hη with rfl | rfl <;> rcases hr with rfl | rfl <;> exact ⟨_, by taint_decide⟩
+  obtain ⟨_, hc⟩ := hc
+  refine taintRel [.r9, .rdi] (fun x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ r hr => ?_) hc
+  have i₁ := hI _ _ h₁.2
+  have i₂ := hI _ _ h₂.2
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · rw [i₁.r9, i₂.r9]; exact at_pub (spPub hq) _
+  · rw [i₁.rdi, i₂.rdi, hl σ₁ σ₂ p₁ hq h₁.1]
 
-/-- After the first block of the loop's setup. -/
-def IA (σ : State) (pos : BitVec 64) (s : State) : Prop :=
-  Env (spOf σ pos) σ s ∧ bytesAt s.mem ((spOf σ pos).at' 840) 272 = X σ ∧ s.gpr .rsi = (spOf σ pos).at' 840 ∧
-    s.gpr .rdi = 0 ∧ SpongeStream.Stream 136 272 (spOf σ pos) σ pos s
+/-- A byte. -/
+theorem byte_ct {k : Nat} (hk : k < 4) (ht : t₀ + k < M) :
+    RelCT isa (RR η fun σ s => (Ac σ (t₀ + k)).length < 263 ∧ PB σ pos M t₀ (Ac σ (t₀ + k)) s) (rbByte η k)
+      (fun _ _ => True) := by
+  have hld : ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs [.rsi]) (.block (rbLoad k)) h).isSome = true := by
+    have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega_using [hk]
+    rcases this with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
+  obtain ⟨_, hld⟩ := hld
+  refine RelCT.seq (relI (I' := fun σ s => (Ac σ (t₀ + k)).length < 263 ∧ PB σ pos M t₀ (Ac σ (t₀ + k)) s ∧
+      s.gpr .rdx = BitVec.ofNat 64 ((Zb σ (t₀ + k)).toNat % 16) ∧ s.gpr .rax = BitVec.ofNat 64 ((Zb σ (t₀ + k)).toNat / 16))
+    (fun σ s hp _ h => WP.mono (load_ok hp h.2 hM ht) fun _ h' => ⟨h.1, h'⟩)
+    (taintRel [.rsi] (fun x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ r hr => by
+      simp only [List.mem_singleton] at hr
+      subst hr
+      rw [h₁.2.2.rsi, h₂.2.2.rsi]; exact at_pub (spPub hq) _) hld)) ?_
+  refine RelCT.seq (relI (I' := fun σ s => PB σ pos M t₀ (hbA η (Ac σ (t₀ + k)) ((Zb σ (t₀ + k)).toNat % 16)) s)
+    (fun σ s hp e h => by
+      subst e
+      exact WP.mono (nib_ok hp (.inr rfl) h.2.1 hM (by omega_using [h]) (Nat.mod_lt _ (by decide)) h.2.2.1) fun _ h' => h'.1)
+    (nib_tr hη (.inr rfl) (fun _ _ h => h.2.1) fun _ _ p hq _ => pub_len hq p (by omega_using [hM, ht]))) ?_
+  refine nib_tr hη (.inl rfl) (fun _ _ h => h) fun σ₁ σ₂ p hq e => ?_
+  have ho := pub_ok hq (t := t₀ + k) (by omega_using [hM, ht])
+  rw [e] at ho
+  simp only [hbOks, Prod.mk.injEq] at ho
+  rw [hbA_length hη, hbA_length hη, pub_len hq p (by omega_using [hM, ht]), ho.1]
 
-omit hη c1 c2 c3 in
-theorem latB {σ s : State} (h : IA σ pos s) : WP isa (.block [.mov32 .rcx (.imm 272)]) s (LAt σ pos 0) := by
-  refine WP.mono (WP.keep [.rcx] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rcx = BitVec.ofNat 64 272)
-    (by xrun) (by decide)) fun s2 ⟨⟨hm2, hcx⟩, k2⟩ => ?_
-  exact ⟨h.1.keep hm2 (k2.mono (by decide)), by rw [hm2]; exact h.2.1, by rw [k2.gpr (by decide), h.2.2.1]; simp,
-    by rw [k2.gpr (by decide), h.2.2.2.1]; rfl, hcx, by rw [hm2]; exact stored_nil _ _, h.2.2.2.2.mem_eq hm2⟩
+omit hη hM in
+theorem nil_ct {P : State → State → Prop} : RelCT isa P (.block []) fun _ _ => True :=
+  taintRel [] nil_regs (by taint_decide)
 
-omit hη c1 c2 c3 in
-theorem hok : ∀ σ, rbK.pre σ → SpOk (spOf σ pos) σ := fun _ hp => spOk hp
-
-omit hη c1 c2 c3 in
-theorem hpub : ∀ σ₁ σ₂, rbK.pre σ₁ → rbK.pre σ₂ → rbK.pub σ₁ σ₂ → SpPub (spOf σ₁ pos) (spOf σ₂ pos) σ₁ σ₂ :=
-  fun _ _ _ _ hq => spPub hq
-
-/-- The loop for `η`, in runs of a call with that `η`. -/
-theorem rbLoop_ct : RelCT isa (Rel2 rbK.pre rbK.pub fun σ s => etaOf σ = η ∧ J6 136 272 (spOf σ pos) σ s ∧ SpongeStream.Stream 136 272 (spOf σ pos) σ pos s)
-    (rbLoopCount η 272) (Rel2 rbK.pre rbK.pub fun σ s => etaOf σ = η ∧ LAt σ pos 272 s) := by
-  refine RelCT.seq (relInv (I' := fun σ s => etaOf σ = η ∧ IA σ pos s) (fun σ s _ h => WP.mono (lat0 h.2.1 h.2.2) fun _ h' =>
-      ⟨h.1, h'⟩)
-    (taintSp (f := fun σ => spOf σ pos) hpub (J := fun P σ s => etaOf σ = η ∧ J6 136 272 P σ s ∧ SpongeStream.Stream 136 272 P σ pos s) (fun _ _ h => h.2.1.env) []
-      nil_regs (by taint_decide)))
-    (RelCT.seq (RelCT.mono (relInv (I' := fun σ s => etaOf σ = η ∧ LAt σ pos 0 s)
-        (fun σ s _ h => WP.mono (latB h.2) fun _ h' => ⟨h.1, h'⟩)
-        (taintSp (f := fun σ => spOf σ pos) hpub (J := fun P σ s => etaOf σ = η ∧ Env P σ s ∧
-          bytesAt s.mem (P.at' 840) 272 = X σ ∧ s.gpr .rsi = P.at' 840 ∧ s.gpr .rdi = 0 ∧ SpongeStream.Stream 136 272 P σ pos s)
-          (fun _ _ h => h.2.1) [] nil_regs (by taint_decide)))
-      (fun _ _ h => h) fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, ⟨he, l₁⟩, ⟨_, l₂⟩⟩ =>
-        ⟨σ₁, σ₂, 0, p₁, p₂, hq, he, rfl, by omega_arith, l₁, l₂⟩)
-      (loop_ct hη c1 c2 c3 272))
+/-- The bytes of an iteration. -/
+theorem bytes_ct : ∀ (n k : Nat), k + n ≤ 4 → t₀ + k + n ≤ M →
+    RelCT isa (RR η fun σ s => (Ac σ (t₀ + k)).length + 2 * n ≤ 264 ∧ PB σ pos M t₀ (Ac σ (t₀ + k)) s) (rbBytes η n k)
+      (fun _ _ => True)
+  | 0, _, _, _ => nil_ct
+  | n + 1, k, hk, ht => by
+    refine RelCT.seq (R := RR η fun σ s => (Ac σ (t₀ + (k + 1))).length + 2 * n ≤ 264 ∧ PB σ pos M t₀ (Ac σ (t₀ + (k + 1))) s)
+      (relI (fun σ s hp e h => ?_) (RelCT.mono (byte_ct hη hM (k := k) (by omega_using [hk]) (by omega_using [ht]))
+        (fun x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, by omega_using [h₁], h₁.2.2⟩,
+          ⟨h₂.1, by omega_using [h₂], h₂.2.2⟩⟩) fun _ _ h => h))
+      (bytes_ct n (k + 1) (by omega_using [hk]) (by omega_using [ht]))
+    subst e
+    have hl := ac_length_succ σ (t₀ + k)
+    exact WP.mono (byte_ok hp h.2 hM (by omega_using [ht]) (by omega_using [h])) fun _ h' =>
+      ⟨by rw [← Nat.add_assoc]; omega_using [h, hl], h'⟩
 
 end
 
-
-/-- The entry comparison preserves every part of the sampler's public input. -/
-theorem entry_pub {σ₁ σ₂ x y : State} (hq : rbK.pub σ₁ σ₂)
-    (h₁ : Entry σ₁ x) (h₂ : Entry σ₂ y) : rbK.pub x y := by
-  refine ⟨h₁.seed.trans (hq.1.trans h₂.seed.symm), h₁.eta.trans (hq.2.1.trans h₂.eta.symm),
-    h₁.out.trans (hq.2.2.1.trans h₂.out.symm), h₁.scratch.trans (hq.2.2.2.1.trans h₂.scratch.symm),
-    (h₁.preserved.1 _ (by decide)).trans (hq.2.2.2.2.1.trans (h₂.preserved.1 _ (by decide)).symm), ?_⟩
-  show Spec.MlDsa.rejBoundedLeak (etaOf x) (bytesAt x.mem (x.gpr .rdi) 66) =
-    Spec.MlDsa.rejBoundedLeak (etaOf y) (bytesAt y.mem (y.gpr .rdi) 66)
-  rw [etaOf, etaOf, h₁.eta, h₂.eta, h₁.seed, h₂.seed, h₁.bytes, h₂.bytes]
-  exact hq.2.2.2.2.2
-
-/-- The prefix state, after testing whether it filled the polynomial. -/
-structure Ready (σ : State) (pos : BitVec 64) (s : State) : Prop where
-  lat : LAt σ pos 272 s
-  zf : s.zf = some (BitVec.ofNat 64 (Lt σ 272).length == 256)
-
-abbrev RR (η : Nat) (I : State → State → Prop) :=
-  Rel2 rbK.pre rbK.pub fun σ s => etaOf σ = η ∧ I σ s
-
-theorem ready_ok {σ s : State} (h : LAt σ pos 272 s) :
-    WP isa (.block [.alu .cmp .rdi (.imm 256)]) s (Ready σ pos) := by
-  refine WP.mono (WP.keep [.rdi] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rdi = s.gpr .rdi ∧
-      s'.zf = some (s.gpr .rdi - 256 == 0)) (by xrun; rfl) (by decide))
-    fun s' ⟨⟨hm, hd, hz⟩, hk⟩ => ?_
-  refine ⟨⟨h.env.keep hm (hk.mono (by decide)), by rw [hm]; exact h.out,
-    (hk.gpr (by decide)).trans h.rsi, hd.trans h.rdi, (hk.gpr (by decide)).trans h.rcx,
-    by rw [hm]; exact h.stored, h.stream.mem_eq hm⟩, ?_⟩
-  rw [hz, h.rdi]
-  refine congrArg _ ?_
-  rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, BitVec.sub_eq_iff_eq_add]
-  rfl
-
-theorem cmp_ct {η : Nat} : RelCT isa (RR η fun σ => LAt σ pos 272)
-    (.block [.alu .cmp .rdi (.imm 256)]) (RR η fun σ => Ready σ pos) :=
-  relInv (fun _ _ _ h => WP.mono (ready_ok h.2) fun _ h' => ⟨h.1, h'⟩)
-    (taintRel [] nil_regs (by taint_decide))
-
-theorem continue_ct {η : Nat} (hη : η = 2 ∨ η = 4) :
-    RelCT isa (RR η fun σ => Ready σ pos) (rbContinue η) (fun _ _ => True) := by
-  have hints : ∃ h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T,
-      (taint.check (X86_64.Taint.ofRegs []) (.block [.alu32 .cmp .rdx (.imm (rbBound η))]) h1).isSome = true ∧
-      (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi])
-        (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) h2).isSome = true ∧
-      (taint.check (X86_64.Taint.ofRegs []) (.block []) h3).isSome = true := by
-    rcases hη with rfl | rfl <;> exact ⟨_, _, _, by taint_decide, by taint_decide, by taint_decide⟩
-  obtain ⟨_, _, _, c1, c2, c3⟩ := hints
-  have resume_hint : ∃ hc : VG.Taint.Hint X86_64.Taint.T,
-      (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .rsp])
-        (.block (resumeArgs 1112 272 ++ [.mov32 .r12 (.imm (BitVec.ofNat 32 η))])) hc).isSome = true := by
-    rcases hη with rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  obtain ⟨_, hresume⟩ := resume_hint
-
-  refine RelCT.seq (relInv (I' := fun σ s => etaOf σ = η ∧ RejBounded.LAt σ 272 s)
-    (fun σ s hp h => WP.mono (by simpa only [h.1] using continue_args_ok hp h.2.lat) fun _ h' => ⟨h.1, h'⟩) ?_)
-    (RelCT.seq (RelCT.mono (RejBounded.loop_ct hη c1 c2 c3 272) ?_ (fun _ _ h => h)) ?_)
-  · refine RelCT.seq (RelCT.mono (SpongeStream.count_ct hok hpub (rate := 136) (done := 272) (pos := pos)) ?_ (fun _ _ h => h))
-      (RelCT.seq (SpongeStream.more_ct hok hpub (rate := 136) (offset := 1112) (len := 272) (done := 272) (pos := pos)
-        (.inl rfl) (by decide) (fun _ _ => rfl) (by decide) (by taint_decide))
-        (taintSp hpub (J := fun P σ s => Env P σ s) (fun _ _ h => h) [] nil_regs hresume))
-    intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
-    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.2.lat.env, h₁.2.lat.stream⟩, ⟨h₂.2.lat.env, h₂.2.lat.stream⟩⟩
-  · intro x y ⟨σ₁, σ₂, p₁, p₂, hq, ⟨he, l₁⟩, ⟨_, l₂⟩⟩
-    exact ⟨σ₁, σ₂, 272, p₁, p₂, hq, he, rfl, by decide, l₁, l₂⟩
-  · exact taintSp RejBounded.hpub (c := .block (retJ ++ epi))
-      (J := fun _ σ s => RejBounded.LAt σ 544 s)
-      (fun _ _ h => h.env) [] nil_regs (by taint_decide)
-
-theorem finish_ct {η : Nat} (hη : η = 2 ∨ η = 4) : RelCT isa (RR η fun σ => LAt σ pos 272)
-    (.seq (.block [.alu .cmp .rdi (.imm 256)])
-      (.ite .e (.block (retJ ++ epi)) (rbContinue η))) (fun _ _ => True) := by
-  refine RelCT.seq cmp_ct (RelCT.ite (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ => ?_) ?_ ?_)
-  · show x.zf = y.zf
-    rw [h₁.2.zf, h₂.2.zf, pub_len hq]
-  · exact RelCT.mono (taintSp hpub (J := fun _ σ s => etaOf σ = η ∧ Ready σ pos s)
-      (fun _ _ h => h.2.lat.env) [] nil_regs (by taint_decide)) (fun _ _ h => h.1) (fun _ _ h => h)
-  · exact RelCT.mono (continue_ct hη) (fun _ _ h => h.1) (fun _ _ h => h)
+/-! ## The loops -/
 
 section
-variable {η : Nat} (hη : η = 2 ∨ η = 4) {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-  (c1 : (taint.check (X86_64.Taint.ofRegs []) (.block [.alu32 .cmp .rdx (.imm (rbBound η))]) h1).isSome = true)
-  (c2 : (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi])
-    (.block (rbVal η ++ ([.store32 aJ .r8, .alu .add .rdi (.imm 1)] : List Instr))) h2).isSome = true)
-  (c3 : (taint.check (X86_64.Taint.ofRegs []) (.block []) h3).isSome = true)
-include hη c1 c2 c3
+variable {pos : BitVec 64} {η M u : Nat} (hη : η = 2 ∨ η = 4) (hM : M ≤ 544) (hu : u = 4 ∨ u = 1)
+include hη hM hu
+
+/-- An iteration. -/
+theorem body_ct (t : Nat) : RelCT isa (RR η (fun σ => LS σ pos M u t)) (.seq (rbBytes η u 0) (.block (rbStepEnd u)))
+    (RR η fun σ s => (∃ s₀, LS σ pos M u t s₀) ∧ PB σ pos M (t + u) (Ac σ (t + u)) s ∧
+      s.zf = some (decide (Lst σ M (t + u)))) := by
+  have hu4 : u ≤ 4 := by omega_using [hu]
+  refine relI (fun σ s hp e h => by
+    subst e; exact WP.mono (body_ok hp h.toPB hM h.add_le hu4 h.len) fun _ h' => ⟨⟨s, h⟩, h'⟩) ?_
+  have hst : ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs []) (.block (rbStepEnd u)) h).isSome = true := by
+    rcases hu with rfl | rfl <;> exact ⟨_, by taint_decide⟩
+  obtain ⟨_, hst⟩ := hst
+  by_cases ht : t + u ≤ M
+  · refine RelCT.seq (R := fun _ _ => True) (RelCT.mono (bytes_ct hη hM (t₀ := t) (pos := pos) u 0 (by omega_using [hu4]) ht) ?_
+      fun _ _ h => h) (taintRel [] nil_regs hst)
+    intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
+    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, by have := h₁.2.len; rw [Nat.add_zero]; omega_using [this, hu4], h₁.2.toPB⟩,
+      ⟨h₂.1, by have := h₂.2.len; rw [Nat.add_zero]; omega_using [this, hu4], h₂.2.toPB⟩⟩
+  · exact RelCT.of_false fun _ _ ⟨_, _, _, _, _, h, _⟩ => ht h.2.add_le
+
+/-- A loop: both runs end at the same byte. -/
+theorem loop_ct (t : Nat) : RelCT isa (RR η (fun σ => LS σ pos M u t)) (rbLoop η u) fun x y => ∃ t', RR η (fun σ => LE σ pos M t') x y := by
+  have hu4 : u ≤ 4 := by omega_using [hu]
+  have hu0 : 0 < u := by omega_using [hu]
+  refine RelCT.mono (RelCT.loop (M := isa) (fun n x y => ∃ t, n = M - t ∧ RR η (fun σ => LS σ pos M u t) x y) (fun n => ?_) (M - t))
+    (fun _ _ h => ⟨t, rfl, h⟩) fun _ _ h => h
+  refine RelCT.exists_ fun t => ?_
+  by_cases hn : n = M - t
+  swap
+  · exact RelCT.of_false fun _ _ h => hn h.1
+  refine RelCT.mono (body_ct hη hM hu t) (fun _ _ h => h.2) ?_
+  intro x y ⟨σ₁, σ₂, p₁, p₂, hq, ⟨e₁, ⟨s₁, l₁⟩, b₁, z₁⟩, ⟨e₂, ⟨s₂, l₂⟩, b₂, z₂⟩⟩
+  have hle := l₁.add_le
+  have hlst : Lst σ₁ M (t + u) ↔ Lst σ₂ M (t + u) := by rw [Lst, Lst, pub_len hq p₁ (by omega_using [hle, hM])]
+  have ev₁ : isa.eval .ne x = some (!decide (Lst σ₁ M (t + u))) := congrArg (Option.map (!·)) z₁
+  have ev₂ : isa.eval .ne y = some (!decide (Lst σ₂ M (t + u))) := congrArg (Option.map (!·)) z₂
+  refine ⟨by rw [ev₁, ev₂, decide_eq_decide.mpr hlst], fun hf => ?_, fun ht => ?_⟩
+  · have hl : Lst σ₁ M (t + u) := Decidable.byContradiction fun hl => by rw [ev₁, decide_eq_false hl] at hf; cases hf
+    exact ⟨t + u, σ₁, σ₂, p₁, p₂, hq, ⟨e₁, l₁.last hu4 b₁ hl⟩, ⟨e₂, l₂.last hu4 b₂ (hlst.mp hl)⟩⟩
+  · have hl : ¬ Lst σ₁ M (t + u) := fun hl => by rw [ev₁, decide_eq_true hl] at ht; cases ht
+    exact ⟨M - (t + u), by have := l₁.lt; omega_using [this, hn, hu0], t + u, rfl, σ₁, σ₂, p₁, p₂, hq, ⟨e₁, l₁.next b₁ hl⟩,
+      ⟨e₂, l₂.next b₂ (fun h => hl (hlst.mpr h))⟩⟩
+
+end
+
+/-! ## The function -/
+
+section
+variable {pos : BitVec 64} {η : Nat} (hη : η = 2 ∨ η = 4)
+include hη
+
+/-- The continuation. -/
+theorem cont_ct {t : Nat} : RelCT isa (RR η fun σ s => LE σ pos 272 t s ∧ (Ac σ t).length < 256) (rbMore η)
+    (RR η fun σ s => ∃ A, Dn σ pos A s) := by
+  have hok : ∀ σ, rbK.pre σ → SpOk (spOf σ pos) σ := fun _ hp => spOk hp
+  have hpub : ∀ σ₁ σ₂, rbK.pre σ₁ → rbK.pre σ₂ → rbK.pub σ₁ σ₂ → SpPub (spOf σ₁ pos) (spOf σ₂ pos) σ₁ σ₂ := fun _ _ _ _ hq => spPub hq
+  have e272 : ∀ {σ s}, LE σ pos 272 t s ∧ (Ac σ t).length < 256 → t = 272 := fun h => h.1.lst.resolve_left (Nat.not_le_of_lt h.2)
+  refine RelCT.seq (relI (I' := fun σ s => Cn σ pos 272 s ∧ SpongeStream.Stream 136 272 (spOf σ pos) σ pos s)
+    (fun σ s hp _ h => by obtain rfl := e272 h; exact count_ok hp h.1 h.2)
+    (RelCT.mono (SpongeStream.count_ct hok hpub (rate := 136) (done := 272) (pos := pos)) ?_ fun _ _ _ => trivial)) ?_
+  · intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
+    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.2.1.env, h₁.2.1.stream rfl⟩, ⟨h₂.2.1.env, h₂.2.1.stream rfl⟩⟩
+  refine RelCT.seq (relI (I' := fun σ s => Cn σ pos 544 s) (fun σ s hp _ h => more_ok hp h.1 h.2)
+    (RelCT.mono (SpongeStream.more_ct hok hpub (rate := 136) (offset := 1112) (len := 272) (done := 272) (pos := pos)
+      (.inl rfl) (by decide) (fun _ _ => rfl) (by decide) (by taint_decide)) ?_ fun _ _ _ => trivial)) ?_
+  · intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
+    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.2.1.env, h₁.2.2⟩, ⟨h₂.2.1.env, h₂.2.2⟩⟩
+  refine RelCT.seq (relI (I' := fun σ => LS σ pos 544 1 272) (fun σ s hp _ h => resume_ok hp h)
+    (taintSp hpub (J := fun _ σ s => etaOf σ = η ∧ Cn σ pos 544 s) (fun _ _ h => h.2.env) [] nil_regs (by taint_decide))) ?_
+  refine RelCT.mono (loop_ct hη (Nat.le_refl _) (.inr rfl) 272) (fun _ _ h => h) ?_
+  intro x y ⟨t', σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
+  exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, _, done p₁ h₁.2 (Nat.le_refl _) (.inl rfl)⟩, ⟨h₂.1, _, done p₂ h₂.2 (Nat.le_refl _) (.inl rfl)⟩⟩
+
+/-- From the list on. -/
+theorem end_ct : RelCT isa (RR η fun σ s => ∃ A, Dn σ pos A s) (.seq (rbExpand η) (.block (retJ ++ epi))) (fun _ _ => True) := by
+  have hc : ∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs (([.rbx, .rbp, .r12, .rsp] : List Reg) ++ []))
+      (.seq (rbExpand η) (.block (retJ ++ epi))) h).isSome = true := by
+    rcases hη with rfl | rfl <;> exact ⟨_, by taint_decide⟩
+  obtain ⟨_, hc⟩ := hc
+  exact taintSp (f := fun σ => spOf σ pos) (fun _ _ _ _ hq => spPub hq) (J := fun _ σ s => etaOf σ = η ∧ ∃ A, Dn σ pos A s)
+    (fun _ _ ⟨_, _, h⟩ => h.env) [] nil_regs hc
 
 /-- The body for a fixed public parameter. -/
 theorem short_ct : ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub (rbShort η) := by
@@ -697,17 +265,53 @@ theorem short_ct : ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK
     (.inl rfl) (by decide) (by taint_decide) (by taint_decide) (by taint_decide)) ?_
   apply RelCT.exists_
   intro pos
-  refine RelCT.seq (RelCT.mono (rbLoop_ct (pos := pos) hη c1 c2 c3) ?_ (fun _ _ h => h)) (finish_ct hη)
-  intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
-  exact ⟨σ₁, σ₂, p₁.1, p₂.1, hq, ⟨p₁.2, h₁⟩, ⟨p₂.2, h₂⟩⟩
+  refine RelCT.mono (P := RR η fun σ s => J6 136 272 (spOf σ pos) σ s ∧ SpongeStream.Stream 136 272 (spOf σ pos) σ pos s)
+    (Q := fun _ _ => True) ?_ (fun x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁.1, p₂.1, hq, ⟨p₁.2, h₁⟩, ⟨p₂.2, h₂⟩⟩)
+    (fun _ _ h => h)
+  refine RelCT.seq (relI (I' := fun σ => LS σ pos 272 4 0) (fun σ s _ _ h => start_ok h.1 h.2)
+    (taintRel [] nil_regs (by taint_decide))) (RelCT.seq (loop_ct hη (by decide) (.inl rfl) 0) ?_)
+  apply RelCT.exists_
+  intro t
+  refine RelCT.seq (relI (I' := fun σ s => LE σ pos 272 t s ∧ s.cf = some (decide ((Ac σ t).length < 256)))
+    (fun σ s _ _ h => cmp_ok h) (taintRel [] nil_regs (by taint_decide)))
+    (RelCT.seq (RelCT.ite (fun x y ⟨σ₁, σ₂, p₁, _, hq, h₁, h₂⟩ => ?_) ?_ ?_) (end_ct (pos := pos) hη))
+  · show x.cf = y.cf
+    rw [h₁.2.2, h₂.2.2, pub_len hq p₁ (Nat.le_trans h₁.2.1.le (by decide))]
+  · refine RelCT.mono (cont_ct hη (t := t)) ?_ (fun _ _ h => h)
+    intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
+    have hb : x.cf = some true := hb
+    have hl : (Ac σ₁ t).length < 256 := by rw [h₁.2.2] at hb; exact of_decide_eq_true (Option.some.inj hb)
+    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, h₁.2.1, hl⟩,
+      ⟨h₂.1, h₂.2.1, by rw [← pub_len hq p₁ (Nat.le_trans h₁.2.1.le (by decide))]; exact hl⟩⟩
+  · refine RelCT.mono (RelCT.postDep (Q := RR η fun σ s => ∃ A, Dn σ pos A s) (F := fun x x' : State => x' = x)
+      (taintRel [] nil_regs (by taint_decide))
+      (fun x y _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) ?_) (fun _ _ h => h) (fun _ _ h => h)
+    intro x y x' y' ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩ f₁ f₂
+    subst f₁ f₂
+    have hb : x'.cf = some false := hb
+    have hl : 256 ≤ (Ac σ₁ t).length := by
+      rw [h₁.2.2] at hb; exact Nat.le_of_not_lt (of_decide_eq_false (Option.some.inj hb))
+    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, _, done p₁ h₁.2.1 (by decide) (.inr hl)⟩, ⟨h₂.1, _, done p₂ h₂.2.1 (by decide)
+      (.inr (by rw [← pub_len hq p₁ (Nat.le_trans h₁.2.1.le (by decide))]; exact hl))⟩⟩
 
 /-- A relational wrapper for the two fixed-parameter bodies. -/
 theorem short_rel : RelCT isa (fun x y => rbK.pre x ∧ rbK.pre y ∧ rbK.pub x y ∧
     etaOf x = η ∧ etaOf y = η) (rbShort η) (fun _ _ => True) := by
   intro x y t₁ t₂ x' y' ⟨p₁, p₂, hq, e₁, e₂⟩ h₁ h₂
-  exact ⟨short_ct hη c1 c2 c3 x y t₁ t₂ x' y' ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hq h₁ h₂, trivial⟩
+  exact ⟨short_ct hη x y t₁ t₂ x' y' ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hq h₁ h₂, trivial⟩
 
 end
+
+/-- The entry comparison preserves every part of the sampler's public input. -/
+theorem entry_pub {σ₁ σ₂ x y : State} (hq : rbK.pub σ₁ σ₂)
+    (h₁ : Entry σ₁ x) (h₂ : Entry σ₂ y) : rbK.pub x y := by
+  refine ⟨h₁.seed.trans (hq.1.trans h₂.seed.symm), h₁.eta.trans (hq.2.1.trans h₂.eta.symm),
+    h₁.out.trans (hq.2.2.1.trans h₂.out.symm), h₁.scratch.trans (hq.2.2.2.1.trans h₂.scratch.symm),
+    (h₁.preserved.1 _ (by decide)).trans (hq.2.2.2.2.1.trans (h₂.preserved.1 _ (by decide)).symm), ?_⟩
+  show Spec.MlDsa.rejBoundedLeak (etaOf x) (bytesAt x.mem (x.gpr .rdi) 66) =
+    Spec.MlDsa.rejBoundedLeak (etaOf y) (bytesAt y.mem (y.gpr .rdi) 66)
+  rw [etaOf, etaOf, h₁.eta, h₂.eta, h₁.seed, h₂.seed, h₁.bytes, h₂.bytes]
+  exact hq.2.2.2.2.2
 
 /-- Both branches use only the sampler's existing public input and leak. -/
 theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
@@ -716,7 +320,7 @@ theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
     (taintRel [] nil_regs (by taint_decide))) (RelCT.ite
       (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ => by
         show x.zf = y.zf; rw [h₁.2, h₂.2, hq.2.1]) ?_ ?_))
-  · refine RelCT.mono (short_rel (.inl rfl) (by taint_decide) (by taint_decide) (by taint_decide)) ?_ (fun _ _ h => h)
+  · refine RelCT.mono (short_rel (.inl rfl)) ?_ (fun _ _ h => h)
     intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
     have he : etaOf σ₁ = 2 := by
       rcases eta p₁ with h2 | h4
@@ -729,7 +333,7 @@ theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
     exact ⟨h₁.1.pre, h₂.1.pre, entry_pub hq h₁.1 h₂.1,
       (congrArg BitVec.toNat h₁.1.eta).trans he,
       (congrArg BitVec.toNat h₂.1.eta).trans ((pub_eta hq).symm.trans he)⟩
-  · refine RelCT.mono (short_rel (.inr rfl) (by taint_decide) (by taint_decide) (by taint_decide)) ?_ (fun _ _ h => h)
+  · refine RelCT.mono (short_rel (.inr rfl)) ?_ (fun _ _ h => h)
     intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
     have he : etaOf σ₁ = 4 := by
       rcases eta p₁ with h2 | h4
