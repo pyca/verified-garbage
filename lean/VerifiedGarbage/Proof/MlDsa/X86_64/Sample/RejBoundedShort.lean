@@ -53,18 +53,56 @@ section
 variable {σ : State} {pos : BitVec 64} (hp : rbK.pre σ)
 include hp
 
+omit hp in
+/-- After the prologue. -/
+structure P0 (σ s : State) : Prop where
+  j : J0 (spInit σ) σ s
+  zf : s.zf = some ((σ.gpr .r8).setWidth 32 - 0 == 0)
+  ready : (σ.gpr .r8).setWidth 32 = 0 ∨ Started s.mem (σ.gpr .rcx) (B σ)
+
 theorem initOk : SpOk (spInit σ) σ := spOk hp
 
-theorem pro_ok : WP isa (.block rbShortPro) σ (J0 (spInit σ) σ) := by
+theorem pro_ok : WP isa (.block rbShortPro) σ (P0 σ) := by
   have hsp := initOk hp
   refine WP.mono (WP.keep [.rbx, .rbp, .rcx, .r8] (Q := fun s =>
-      s.mem = ((σ.mem.writeW ((spInit σ).at' 2024) (σ.gpr .rbx)).writeW ((spInit σ).at' 2032) (σ.gpr .rbp)).writeW
+      s.zf = some ((σ.gpr .r8).setWidth 32 - 0 == 0) ∧ s.mem = ((σ.mem.writeW ((spInit σ).at' 2024) (σ.gpr .rbx)).writeW ((spInit σ).at' 2032) (σ.gpr .rbp)).writeW
         ((spInit σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .rbp = σ.gpr .rdx ∧
         s.gpr .rcx = σ.gpr .rdi ∧ s.gpr .r8 = BitVec.ofNat 64 66)
     (by unfold rbShortPro; xrun [inScrσ hsp (a := 2024) (n := 8) (by decide),
       inScrσ hsp (a := 2032) (n := 8) (by decide), inScrσ hsp (a := 2040) (n := 8) (by decide), sx66])
-    (by decide)) fun s ⟨⟨hm, hb, hp, hc, h8⟩, hk⟩ =>
-      pro_J0 hm hb hp (hk.gpr (by decide)) hc h8 (hk.mono (by decide))
+    (by decide)) fun s ⟨⟨hz, hm, hb, hbp, hc, h8⟩, hk⟩ =>
+      ⟨pro_J0 hm hb hbp (hk.gpr (by decide)) hc h8 (hk.mono (by decide)), hz, hp.2.2.2.2.2.2.2.2.2.2.2.2.2.imp_right fun h => ?_⟩
+  have hf : Frame [⟨(spInit σ).at' 2024, 24⟩] σ.mem s.mem := by
+    rw [hm]
+    exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains _ (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains _ (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains _ (by decide) (by decide) (by decide))
+  exact h.frame hf (by simpa using disj_scr0 (P := spInit σ) (n := 200) (b := 2024) (m := 24) (by decide) (by decide))
+    (by simpa using disj_scr (P := spInit σ) (a := 840) (n := 272) (b := 2024) (m := 24) (by decide) (by decide))
+
+omit hp in
+/-- The output is there. -/
+theorem have_ok {s : State} (h : P0 σ s) (h0 : (σ.gpr .r8).setWidth 32 ≠ 0) : WP isa (.block [.mov32 .r12 (.imm 136)]) s fun t =>
+    J6 136 272 (spOf σ 136) σ t ∧ SpongeStream.Stream 136 272 (spOf σ 136) σ 136 t := by
+  have hs := h.ready.resolve_left h0
+  refine WP.mono (WP.keep [.r12] (Q := fun t => t.mem = s.mem ∧ t.gpr .r12 = 136) (by xrun) (by rfl)) fun t ⟨⟨hm, h12⟩, hk⟩ =>
+    ⟨⟨SpongeStream.env_param h.j.env hm (hk.mono (by decide)) h12, ?_⟩, by decide, fun d => ?_⟩
+  · rw [hm]; exact hs.out.trans (H_eq _ _)
+  · rw [hm]
+    show Spec.Sha3.squeezeFrom 136 (Spec.Sha3.stateAt s.mem (σ.gpr .rcx)) 136 d = _
+    rw [hs.st, Proof.Sha3.squeezeFrom_iterF (by decide) (by decide)]
+
+omit hp in
+theorem P0.zf_iff {s : State} (h : P0 σ s) : s.zf = some (decide ((σ.gpr .r8).setWidth 32 = 0)) := by
+  rw [h.zf]; simp [BEq.beq]
+
+theorem src_ok {s : State} (h : P0 σ s) : WP isa rbStream s fun s' =>
+    ∃ pos, J6 136 272 (spOf σ pos) σ s' ∧ SpongeStream.Stream 136 272 (spOf σ pos) σ pos s' := by
+  by_cases h0 : (σ.gpr .r8).setWidth 32 = 0
+  · exact WP.ite true (by show s.zf = _; rw [h.zf_iff, decide_eq_true h0]) (fun _ => SpongeStream.stream_ok (initOk hp) (rate := 136) (outlen := 272)
+      (.inl rfl) (by decide) h.j) (fun e => Bool.noConfusion e)
+  · exact WP.ite false (by show s.zf = _; rw [h.zf_iff, decide_eq_false h0]) (fun e => Bool.noConfusion e)
+      fun _ => WP.mono (have_ok h h0) fun _ h' => ⟨136, h'⟩
 
 /-! ## The loop -/
 
@@ -290,7 +328,7 @@ theorem short_correct {η : Nat} (hη : etaOf σ = η) :
     WP isa (rbShort η) σ fun s' => rbK.post σ s' ∧ gprPreserved σ s' := by
   subst η
   refine WP.seq (WP.mono (pro_ok hp) fun _ h0 =>
-    WP.seq (WP.mono (SpongeStream.stream_ok (initOk hp) (rate := 136) (outlen := 272) (.inl rfl) (by decide) h0)
+    WP.seq (WP.mono (src_ok hp h0)
       fun _ ⟨pos, h1, hs⟩ => WP.seq (WP.mono (start_ok h1 hs) fun _ h2 =>
         WP.seq (WP.mono (loop_ok hp (by decide) (by decide) (by decide) h2) fun _ ⟨t, h3⟩ =>
           WP.seq (WP.mono (cmp_ok h3) fun s4 ⟨h4, hc⟩ => WP.seq (WP.mono (Q := fun s' => ∃ A, Dn σ pos A s') ?_
@@ -310,6 +348,7 @@ structure Entry (σ s : State) : Prop where
   eta : (s.gpr .rsi).setWidth 32 = (σ.gpr .rsi).setWidth 32
   out : s.gpr .rdx = σ.gpr .rdx
   scratch : s.gpr .rcx = σ.gpr .rcx
+  ready : s.gpr .r8 = σ.gpr .r8
   bytes : bytesAt s.mem (σ.gpr .rdi) 66 = B σ
   preserved : gprPreserved σ s
 
@@ -338,9 +377,9 @@ theorem entry_cmp_ok : WP isa (.block [.alu32 .cmp .rsi (.imm 2)]) σ fun s =>
     by_cases hr : r = .rsi
     · subst hr; exact hsi
     · exact hk.gpr (by simp [hr])
-  refine ⟨⟨?_, hg _, congrArg (BitVec.setWidth 32) (hg _), hg _, hg _, by rw [hm],
+  refine ⟨⟨?_, hg _, congrArg (BitVec.setWidth 32) (hg _), hg _, hg _, hg _, by rw [hm],
     ⟨fun r _ => hg r, by rw [hm]⟩⟩, hz⟩
-  simpa only [rbK, etaOf, retR, hk.2.1, hk.2.2, hg] using hp
+  simpa only [rbK, etaOf, retR, hk.2.1, hk.2.2, hg, hm] using hp
 
 end
 

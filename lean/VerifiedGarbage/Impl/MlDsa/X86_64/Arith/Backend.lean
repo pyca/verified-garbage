@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.AddSub
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Round
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejNtt4
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask4
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Streams4
 
 /-!
 # ML-DSA on x86-64: implementations of the polynomial arithmetic
@@ -15,8 +16,9 @@ Key generation, signing and verification call the polynomial arithmetic of
 one implementation, a `Backend`: the code of `vg_mldsa_ntt`,
 `vg_mldsa_inv_ntt`, `vg_mldsa_multiply_ntt`, `vg_mldsa_multiply_add_ntt`,
 `vg_mldsa_add` and `vg_mldsa_sub`, of `vg_mldsa_high_bits`, `vg_mldsa_low_bits`,
-`vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_use_hint`, and of `vg_mldsa_rej_ntt_poly4` and
-`vg_mldsa_expand_mask_poly4` (which sample four polynomials at once), whose names end with `sfx` (e.g.
+`vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_use_hint`, and of `vg_mldsa_rej_ntt_poly4`,
+`vg_mldsa_expand_mask_poly4` (which sample four polynomials at once) and
+`vg_mldsa_bounded_streams4` (which may start the hashes of four), whose names end with `sfx` (e.g.
 `_avx2`; nothing for the SSE2 code, `sse2`). Each is a variant of the
 interface `MlDsaArith` on x86-64 (`Variants/MlDsaArith/X86_64/`), and the
 functions that call them are emitted once for each
@@ -44,6 +46,7 @@ structure Backend where
   useHint : Prog isa
   rej4 : Prog isa
   expandMask4 : Prog isa
+  streams4 : Prog isa
   /-- What the names of its functions, and of those calling them, end with. -/
   sfx : String
   /-- Whether products and the inverse transform use Montgomery scaling. -/
@@ -52,7 +55,7 @@ structure Backend where
   dotInv4 : Prog isa
   dotInv5 : Prog isa
   dotInv7 : Prog isa
-  /-- What the names of its functions but the samplers (`rej4`, `expandMask4`) end
+  /-- What the names of its functions but the samplers (`rej4`, `expandMask4`, `streams4`) end
   with: `sfx` but for an implementation that differs from another only in its samplers,
   whose other functions it shares, under that other's names. -/
   asfx : String
@@ -61,7 +64,7 @@ structure Backend where
 def Backend.sse2 : Backend :=
   ⟨Arith.ntt, Arith.nttInv, Arith.mul, Arith.mulAdd, Arith.add, Arith.sub, Round.highBits,
     Round.lowBits, Round.normLt, Round.makeHint, Round.useHint, Sample.Rej4.rejNTT4,
-    Sample.Mask4.expandMask4, "", false, dotInvSse2 4, dotInvSse2 5,
+    Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotInvSse2 4, dotInvSse2 5,
     dotInvSse2 7, ""⟩
 
 /-- `vg_mldsa_dot_inverse{c}`, for `c` of 4, 5 and 7. -/
@@ -73,6 +76,6 @@ backend never write `rsp` (and load MXCSR only to restore it) evaluate in
 its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], ""⟩
+    .block [], .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], ""⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

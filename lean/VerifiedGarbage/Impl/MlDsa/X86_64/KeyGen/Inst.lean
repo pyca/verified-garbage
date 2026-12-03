@@ -30,6 +30,7 @@ def prims : Prims where
   simpleBitPack := Pack.simpleBitPack
   bitPack := Pack.bitPack
   rej4 := Sample.Rej4.rejNTT4
+  streams4 := Sample.Streams4.streams4
   dotInv4 := Arith.dotInvSse2 4
   dotInv5 := Arith.dotInvSse2 5
   dotInv7 := Arith.dotInvSse2 7
@@ -40,6 +41,7 @@ def primsWith (B : Arith.Backend) : Prims :=
     ntt := B.ntt
     add := B.add
     rej4 := B.rej4
+    streams4 := B.streams4
     dotInv4 := B.dotInv4
     dotInv5 := B.dotInv5
     dotInv7 := B.dotInv7

@@ -270,6 +270,13 @@ vg_mldsa44_keygen_shared:
 	add rdi, 16384
 	mov ecx, 256
 	call {vg_mldsa_mask}
+	mov rdi, rbx
+	add rdi, 1216
+	mov esi, 0
+	mov rdx, rbx
+	add rdx, 31744
+	call QWORD PTR [rsp+40]
+	mov r14d, eax
 	xor eax, eax
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -278,7 +285,8 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 20480
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 31744
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx
@@ -293,7 +301,8 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 21504
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 33792
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx
@@ -308,7 +317,8 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 22528
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 35840
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx
@@ -323,13 +333,21 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 23552
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 37888
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 23552
 	mov ecx, 64
 	call {vg_mldsa_mask}
+	mov rdi, rbx
+	add rdi, 1216
+	mov esi, 4
+	mov rdx, rbx
+	add rdx, 31744
+	call QWORD PTR [rsp+40]
+	mov r14d, eax
 	mov eax, 4
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -338,7 +356,8 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 24576
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 31744
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx
@@ -353,7 +372,8 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 25600
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 33792
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx
@@ -368,7 +388,8 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 26624
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 35840
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx
@@ -383,7 +404,8 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 27648
 	mov rcx, rbx
-	add rcx, 2048
+	add rcx, 37888
+	mov r8d, r14d
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
 	mov rdi, rbx

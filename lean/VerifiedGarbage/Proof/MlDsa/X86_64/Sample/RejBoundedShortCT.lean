@@ -65,7 +65,7 @@ theorem initPub : SpongeStream.Public (spInit σ₁) (spInit σ₂) σ₁ σ₂ 
 
 /-- The half-bytes of the output are accepted alike in both runs. -/
 theorem pub_oks {t : Nat} (ht : t ≤ 1088) : (H (B σ₁) t).map (hbOks (etaOf σ₁)) = (H (B σ₂) t).map (hbOks (etaOf σ₁)) := by
-  have h := hq.2.2.2.2.2
+  have h := hq.2.2.2.2.2.1
   rw [← pub_eta hq] at h
   exact leak_hbOks h ht
 
@@ -252,17 +252,35 @@ theorem end_ct : RelCT isa (RR η fun σ s => ∃ A, Dn σ pos A s) (.seq (rbExp
   exact taintSp (f := fun σ => spOf σ pos) (fun _ _ _ _ hq => spPub hq) (J := fun _ σ s => etaOf σ = η ∧ ∃ A, Dn σ pos A s)
     (fun _ _ ⟨_, _, h⟩ => h.env) [] nil_regs hc
 
+omit hη in
+/-- Two runs squeeze the output, or both have it. -/
+theorem src_ct : RelCT isa (Rel2 (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub P0) rbStream fun x y => ∃ pos,
+    Rel2 (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub (fun σ s => J6 136 272 (spOf σ pos) σ s ∧
+      SpongeStream.Stream 136 272 (spOf σ pos) σ pos s) x y := by
+  refine RelCT.ite (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ => ?_) ?_ ?_
+  · show x.zf = y.zf
+    rw [h₁.zf_iff, h₂.zf_iff, hq.2.2.2.2.2.2]
+  · refine RelCT.mono (SpongeStream.stream_ct (fun _ h => initOk h.1) (fun _ _ _ _ h => initPub h)
+      (.inl rfl) (by decide) (by taint_decide) (by taint_decide) (by taint_decide)) ?_ (fun _ _ h => h)
+    exact fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, _⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, h₁.j, h₂.j⟩
+  · refine RelCT.mono (relInv (I := fun σ s => P0 σ s ∧ (σ.gpr .r8).setWidth 32 ≠ 0) (fun _ _ _ h => have_ok h.1 h.2)
+      (taintRel [] nil_regs (by taint_decide))) ?_ (fun _ _ h => ⟨136, h⟩)
+    intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
+    have hb : x.zf = some false := hb
+    rw [h₁.zf_iff] at hb
+    have h0 := of_decide_eq_false (Option.some.inj hb)
+    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁, h0⟩, ⟨h₂, by rw [← hq.2.2.2.2.2.2]; exact h0⟩⟩
+
 /-- The body for a fixed public parameter. -/
 theorem short_ct : ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub (rbShort η) := by
-  refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ => J0 (spInit σ) σ)
+  refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := P0)
     (fun σ s hp h => by subst h; exact pro_ok hp.1)
     (taintRel [.rdi, .rdx, .rcx, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
       subst h₁ h₂
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       exacts [hq.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1]) (by taint_decide))) ?_)
-  refine RelCT.seq (SpongeStream.stream_ct (fun _ h => initOk h.1) (fun _ _ _ _ h => initPub h)
-    (.inl rfl) (by decide) (by taint_decide) (by taint_decide) (by taint_decide)) ?_
+  refine RelCT.seq src_ct ?_
   apply RelCT.exists_
   intro pos
   refine RelCT.mono (P := RR η fun σ s => J6 136 272 (spOf σ pos) σ s ∧ SpongeStream.Stream 136 272 (spOf σ pos) σ pos s)
@@ -307,11 +325,12 @@ theorem entry_pub {σ₁ σ₂ x y : State} (hq : rbK.pub σ₁ σ₂)
     (h₁ : Entry σ₁ x) (h₂ : Entry σ₂ y) : rbK.pub x y := by
   refine ⟨h₁.seed.trans (hq.1.trans h₂.seed.symm), h₁.eta.trans (hq.2.1.trans h₂.eta.symm),
     h₁.out.trans (hq.2.2.1.trans h₂.out.symm), h₁.scratch.trans (hq.2.2.2.1.trans h₂.scratch.symm),
-    (h₁.preserved.1 _ (by decide)).trans (hq.2.2.2.2.1.trans (h₂.preserved.1 _ (by decide)).symm), ?_⟩
+    (h₁.preserved.1 _ (by decide)).trans (hq.2.2.2.2.1.trans (h₂.preserved.1 _ (by decide)).symm), ?_,
+    by rw [h₁.ready, h₂.ready]; exact hq.2.2.2.2.2.2⟩
   show Spec.MlDsa.rejBoundedLeak (etaOf x) (bytesAt x.mem (x.gpr .rdi) 66) =
     Spec.MlDsa.rejBoundedLeak (etaOf y) (bytesAt y.mem (y.gpr .rdi) 66)
   rw [etaOf, etaOf, h₁.eta, h₂.eta, h₁.seed, h₂.seed, h₁.bytes, h₂.bytes]
-  exact hq.2.2.2.2.2
+  exact hq.2.2.2.2.2.1
 
 /-- Both branches use only the sampler's existing public input and leak. -/
 theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
@@ -348,13 +367,13 @@ theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
       (congrArg BitVec.toNat h₂.1.eta).trans ((pub_eta hq).symm.trans he)⟩
 
 theorem verified :
-    Verified X86_64.target Impl.MlDsa.X86_64.Sample.rejBoundedShort (Proof.MlDsa.rejBoundedContract X86_64.abi 16) :=
+    Verified X86_64.target Impl.MlDsa.X86_64.Sample.rejBoundedShort (Sample.rejBoundedContract X86_64.abi 16) :=
   Verified.of_correct correct ct
-    { pre := by sig_implies_pre [Proof.MlDsa.rejBoundedContract, Proof.MlDsa.rejBoundedSig, rbK, X86_64.abi,
+    { pre := by sig_implies_pre [Sample.rejBoundedContract, Sample.rejBoundedSig, rbK, X86_64.abi,
         X86_64.argRegs]
       post := by
         intro s s' _ h
-        sig_post [Proof.MlDsa.rejBoundedContract, Proof.MlDsa.rejBoundedSig, rbK, X86_64.abi, X86_64.argRegs]
+        sig_post [Sample.rejBoundedContract, Sample.rejBoundedSig, rbK, X86_64.abi, X86_64.argRegs]
         dsimp only [rbK] at h
         obtain ⟨hr, hp⟩ := h
         by_cases hf : (rbFold (etaOf s) [] (H (bytesAt s.mem (s.gpr .rdi) 66) 544)).length = 256
@@ -370,11 +389,18 @@ theorem verified :
               rw [rejBounded_none _ (B := 544) (by decide) hf]; rfl⟩⟩
       pub := by
         intro s₁ s₂ _ _ h
-        sig_pub [Proof.MlDsa.rejBoundedContract, Proof.MlDsa.rejBoundedSig, rbK, X86_64.abi, X86_64.argRegs] at h
-        obtain ⟨hsp, hb, hdi, hsi, hdx, hcx⟩ := h
-        exact ⟨hdi, hsi, hdx, hcx, hsp, hb⟩
-      sat := by sig_implies_sat [Proof.MlDsa.rejBoundedContract, Proof.MlDsa.rejBoundedSig, rbK, X86_64.abi,
-        X86_64.argRegs] [rbSat] using rbSat }
+        sig_pub [Sample.rejBoundedContract, Sample.rejBoundedSig, rbK, X86_64.abi, X86_64.argRegs] at h
+        obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8⟩ := h
+        exact ⟨hdi, hsi, hdx, hcx, hsp, hb, h8⟩
+      sat := by
+        refine ⟨rbSat, ?_⟩
+        sig_pre [Sample.rejBoundedContract, Sample.rejBoundedSig, rbK, X86_64.abi, X86_64.argRegs]
+        sig_and_intros
+        all_goals first
+          | rfl
+          | decide
+          | exact Region.disjoint_of_sep (by decide)
+          | exact .inl rfl }
 
 end RejBoundedShort
 end VG.Proof.MlDsa.X86_64.Sample

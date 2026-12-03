@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Lay
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Started
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
@@ -93,11 +94,12 @@ structure PrimsOk (P : Prims) : Prop where
   ntt : Callee P.ntt (fun stk => Proof.MlDsa.nttContract X86_64.abi stk)
   add : Callee P.add (fun stk => Proof.MlDsa.addContract X86_64.abi stk)
   rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.rejNTTContract X86_64.abi stk)
-  rejBounded : Callee P.rejBounded (fun stk => Proof.MlDsa.rejBoundedContract X86_64.abi stk)
+  rejBounded : Callee P.rejBounded (fun stk => Sample.rejBoundedContract X86_64.abi stk)
   power2Round : Callee P.power2Round (fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
   rej4 : Callee4 P.rej4
+  streams4 : ∃ v, Callee P.streams4 (fun stk => Sample.streams4Contract v X86_64.abi stk)
   dotInv : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (P.dotInv c) (fun stk => Proof.MlDsa.dotInverseContract c X86_64.abi stk)
 
 /-! ## MXCSR -/
@@ -270,6 +272,10 @@ abbrev ceM (s1 : State) : Mem := s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)
 theorem ceM_bytes {q : Addr} (h : (below (s1.gpr .rsp) 32).Disjoint ⟨q, 1024⟩) :
     ∀ k < 1024, ceM s1 (q + BitVec.ofNat 64 k) = s1.mem (q + BitVec.ofNat 64 k) :=
   fun _ hk => callEntry_bytes s1 (R := ⟨q, 1024⟩) (k16 s1 h) (show 1024 ≤ 2 ^ 64 by decide) hk
+
+theorem ceM_bytesN {q : Addr} {n : Nat} (hn : n ≤ 2 ^ 64) (h : (below (s1.gpr .rsp) 32).Disjoint ⟨q, n⟩) :
+    ∀ k < n, ceM s1 (q + BitVec.ofNat 64 k) = s1.mem (q + BitVec.ofNat 64 k) :=
+  fun _ hk => callEntry_bytes s1 (R := ⟨q, n⟩) (k16 s1 h) hn hk
 
 theorem ce_polyAt {q : Addr} (h : (below (s1.gpr .rsp) 32).Disjoint ⟨q, 1024⟩) :
     Proof.MlDsa.polyAt (ceM s1) q = Proof.MlDsa.polyAt s1.mem q := Proof.MlDsa.KeyGen.polyAt_congr (ceM_bytes h)
@@ -942,9 +948,19 @@ theorem w32_toNat {v : Nat} (h : v < 2 ^ 32) : (BitVec.setWidth 32 (BitVec.ofNat
 theorem w64_toNat {v : Nat} (h : v < 2 ^ 32) : (BitVec.ofNat 64 v).toNat = v := by
   simp only [BitVec.toNat_ofNat]; omega_using [h]
 
+theorem glueS4_ok {a b : Ptr} (v : Nat) (hv : v < 2 ^ 32) (ha : PtrOk a) (hb : PtrOk b) (s : State) :
+    WP isa (.block (lea .rdi a ++ imm .rsi v ++ lea .rdx b)) s fun s1 =>
+      ((s1.gpr .rdi = pa s a ∧ s1.gpr .rsi = BitVec.ofNat 64 v ∧ s1.gpr .rdx = pa s b) ∧ s1.mem = s.mem) ∧
+        Keep MlKem.X86_64.argRegs s s1 := by
+  refine WP.keep _ ?_ (by rfl)
+  unfold lea imm
+  xrun [sx_ofNat ha.off, sx_ofNat hb.off, imm_eq hv, hb.ne (r := .rdi) (by decide),
+    hb.ne (r := .rsi) (by decide), List.cons_append, List.nil_append]
+
 theorem glueRB_ok {a b c : Ptr} (v : Nat) (hv : v < 2 ^ 32) (ha : PtrOk a) (hb : PtrOk b) (hc : PtrOk c) (s : State) :
-    WP isa (.block (lea .rdi a ++ imm .rsi v ++ lea .rdx b ++ lea .rcx c)) s fun s1 =>
-      ((s1.gpr .rdi = pa s a ∧ s1.gpr .rsi = BitVec.ofNat 64 v ∧ s1.gpr .rdx = pa s b ∧ s1.gpr .rcx = pa s c) ∧
+    WP isa (.block (lea .rdi a ++ imm .rsi v ++ lea .rdx b ++ lea .rcx c ++ ([.mov32 .r8 (.reg .r14)] : List Instr))) s
+      fun s1 => ((s1.gpr .rdi = pa s a ∧ s1.gpr .rsi = BitVec.ofNat 64 v ∧ s1.gpr .rdx = pa s b ∧ s1.gpr .rcx = pa s c ∧
+        s1.gpr .r8 = ((s.gpr .r14).setWidth 32).setWidth 64) ∧
         s1.mem = s.mem) ∧ Keep MlKem.X86_64.argRegs s s1 := by
   refine WP.keep _ ?_ (by rfl)
   unfold lea imm
@@ -971,29 +987,26 @@ theorem glueBP_ok {a b : Ptr} (u v w : Nat) (hu : u < 2 ^ 32) (hv : v < 2 ^ 32) 
   xrun [sx_ofNat ha.off, sx_ofNat hb.off, imm_eq hu, imm_eq hv, imm_eq hw, hb.ne (r := .rdi) (by decide),
     hb.ne (r := .rsi) (by decide), hb.ne (r := .rdx) (by decide), List.cons_append, List.nil_append]
 
-/-! ## `RejBoundedPoly` -/
+/-! ## `vg_mldsa_bounded_streams4` -/
 
 section
-variable {p : Params} {sd a : Ptr} {eta : Nat} (heta : eta = 2 ∨ eta = 4) (hsd : PtrOk sd) (ha : PtrOk a)
-  (h1 : sepB (kgB p) sd 66 a 1024 = true) (h2 : sepB (kgB p) sd 66 (sc oSS) 2048 = true)
-  (h3 : sepB (kgB p) a 1024 (sc oSS) 2048 = true)
-  (w1 : inB (kgW p) a 1024 = true) (w2 : inB (kgW p) (sc oSS) 2048 = true)
+variable {p : Params} {sd w : Ptr} {r : Nat} (hr : r + 4 ≤ 256) (hsd : PtrOk sd) (hw : PtrOk w)
+  (h1 : sepB (kgB p) sd 64 w 10560 = true) (w1 : inB (kgW p) w 10560 = true)
 
-theorem eta_lt (heta : eta = 2 ∨ eta = 4) : eta < 2 ^ 32 := by omega_using [heta]
+theorem r_lt (hr : r + 4 ≤ 256) : r < 2 ^ 32 := by omega_using [hr]
 
-include heta h1 h2 h3 in
-theorem rejB_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (hv : s1.gpr .rdi = pa s sd ∧ s1.gpr .rsi = BitVec.ofNat 64 eta ∧ s1.gpr .rdx = pa s a ∧
-      s1.gpr .rcx = pa s (sc oSS)) (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Proof.MlDsa.rejBoundedContract X86_64.abi stk).pre
-      (s1.callEntry.withRegions [⟨pa s sd, 66⟩] [⟨pa s a, 1024⟩, ⟨pa s (sc oSS), 2048⟩]) := by
+include hr h1 in
+theorem s4_pre {v : Bool} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
+    (hv : s1.gpr .rdi = pa s sd ∧ s1.gpr .rsi = BitVec.ofNat 64 r ∧ s1.gpr .rdx = pa s w)
+    (k : Keep MlKem.X86_64.argRegs s s1) :
+    (Sample.streams4Contract v X86_64.abi stk).pre
+      (s1.callEntry.withRegions [⟨pa s sd, 64⟩] [⟨pa s w, 10560⟩]) := by
   obtain ⟨_, _, _⟩ := sepB_spec h1
-  obtain ⟨_, _, _⟩ := sepB_spec h3
   have L := S.lay
   have hsp := keep_rsp k
-  sig_pre [Proof.MlDsa.rejBoundedContract, Proof.MlDsa.rejBoundedSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pre [Sample.streams4Contract, Sample.streams4Sig, X86_64.abi, VG.X86_64.argRegs]
   simp only [Sig.conj_cons, and_assoc]
-  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2, w32_toNat (eta_lt heta)]
+  simp only [hv.1, hv.2.1, hv.2.2, w32_toNat (r_lt hr)]
   cpre L hsp S.h24
   · rcases stk with _ | n
     · trivial
@@ -1003,45 +1016,142 @@ theorem rejB_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
     · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
         Sig.conj_cons, Sig.conj]
       cpre L hsp S.h24
-  exact heta
+  exact Nat.le_sub_of_add_le hr
 
-include heta hsd ha h1 h2 h3 w1 w2 in
-theorem rejBAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejBoundedContract X86_64.abi stk)
-    {s : State} (S : Site p s) :
-    WP isa (rejBoundedAt c sd eta a) s fun s' => Post s s' [⟨pa s a, 1024⟩, ⟨pa s (sc oSS), 2048⟩] ∧ MX s' = MX s ∧
+include hr hsd hw h1 w1 in
+theorem s4At_ok {v : Bool} {c : Prog isa} {sfx : String}
+    (hc : Callee c fun stk => Sample.streams4Contract v X86_64.abi stk) {s : State} (S : Site p s) :
+    WP isa (streams4At c sfx sd r w) s fun s' => Post s s' [⟨pa s w, 10560⟩] ∧ MX s' = MX s ∧
+      (s'.gpr .rax).setWidth 32 = (if v then 1 else 0 : BitVec 32) ∧ (v = true → ∀ k < 4,
+        Sample.Started s'.mem (pa s w + BitVec.ofNat 64 (2048 * k))
+          (Sample.seedR (bytesAt s.mem (pa s sd) 64) (r + k))) := by
+  obtain ⟨i1, _, _⟩ := sepB_spec h1
+  have L := S.lay
+  refine WP.mono (primOk hc (noLd_append (noLd_append (lea_noLd _ _) (imm_noLd _ _)) (lea_noLd _ _))
+    (glueS4_ok r (r_lt hr) hsd hw s) (fun stk hs s1 hv _ k => s4_pre hr h1 hs S hv k)
+    (covers_rw L i1 w1)
+    (Covers.cons (L.cW w1) Covers.nil))
+    fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, hg₂, hpost⟩ => ⟨hP, hx, ?_⟩
+  have hsp := keep_rsp k
+  sig_post [Sample.streams4Contract, Sample.streams4Sig, X86_64.abi, VG.X86_64.argRegs] at hpost
+  simp only [hv.1, hv.2.1, hv.2.2, hm₂, hg₂ .rax (by decide), w32_toNat (r_lt hr)] at hpost
+  rwa [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD i1), hm] at hpost
+
+include hr hsd hw h1 w1 in
+theorem s4At_tr {v : Bool} {c : Prog isa} {sfx : String}
+    (hc : Callee c fun stk => Sample.streams4Contract v X86_64.abi stk) (hbs : sd.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs) :
+    RelCT isa (Two p) (streams4At c sfx sd r w) fun _ _ => True := by
+  obtain ⟨i1, _, _⟩ := sepB_spec h1
+  have g := fun x => glueS4_ok r (r_lt hr) hsd hw x
+  refine primTr hc (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
+    (fun x y _ => ⟨g x, g y⟩)
+    fun stk hs x y x1 y1 T ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
+      ⟨_, _, _, _, s4_pre hr h1 hs T.sx hv1 k1, s4_pre hr h1 hs T.sy hv2 k2, ?_,
+        by rw [k1.2.1, k1.2.2]; exact covers_rw T.sx.lay i1 w1, by rw [k1.2.2]; exact Covers.cons (T.sx.lay.cW w1) Covers.nil,
+        by rw [k2.2.1, k2.2.2]; exact covers_rw T.sy.lay i1 w1, by rw [k2.2.2]; exact Covers.cons (T.sy.lay.cW w1) Covers.nil,
+        by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
+  sig_pub [Contract.mxFree, Sample.streams4Contract, Sample.streams4Sig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [hv1.1, hv1.2.1, hv1.2.2, hv2.1, hv2.2.1, hv2.2.2, T.pa hbs, T.pa hbw, and_true]
+  rw [keep_rsp k1, keep_rsp k2, T.rsp]
+
+end
+
+/-! ## `RejBoundedPoly` -/
+
+section
+variable {p : Params} {sd a w : Ptr} {eta : Nat} (heta : eta = 2 ∨ eta = 4) (hsd : PtrOk sd) (ha : PtrOk a) (hw : PtrOk w)
+  (h1 : sepB (kgB p) sd 66 a 1024 = true) (h2 : sepB (kgB p) sd 66 w 2048 = true)
+  (h3 : sepB (kgB p) a 1024 w 2048 = true)
+  (w1 : inB (kgW p) a 1024 = true) (w2 : inB (kgW p) w 2048 = true)
+
+/-- `r14d` is 1 if `v`, with the working space at `w` started with the seed at `sd`, and 0 otherwise. -/
+structure Ready (v : Bool) (sd w : Ptr) (s : State) : Prop where
+  r14 : (s.gpr .r14).setWidth 32 = (if v then 1 else 0 : BitVec 32)
+  st : v = true → Sample.Started s.mem (pa s w) (bytesAt s.mem (pa s sd) 66)
+
+theorem r8_noLd : ∀ i ∈ ([.mov32 .r8 (.reg .r14)] : List Instr), loadsMxcsr i = false := by
+  intro i hi; simp only [List.mem_singleton] at hi; subst hi; rfl
+
+theorem r8_nomem : ∀ i ∈ ([.mov32 .r8 (.reg .r14)] : List Instr), ∀ s, isa.addrs i s = [] := by
+  intro i hi s; simp only [List.mem_singleton] at hi; subst hi; rfl
+
+theorem w32_w64 (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by
+  simp only [BitVec.setWidth_setWidth_of_le _ (show 32 ≤ 64 by decide), BitVec.setWidth_eq]
+
+theorem eta_lt (heta : eta = 2 ∨ eta = 4) : eta < 2 ^ 32 := by omega_using [heta]
+
+include heta h1 h2 h3 in
+theorem rejB_pre {v : Bool} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
+    (R : Ready v sd w s)
+    (hv : s1.gpr .rdi = pa s sd ∧ s1.gpr .rsi = BitVec.ofNat 64 eta ∧ s1.gpr .rdx = pa s a ∧
+      s1.gpr .rcx = pa s w ∧ s1.gpr .r8 = ((s.gpr .r14).setWidth 32).setWidth 64) (hm : s1.mem = s.mem)
+    (k : Keep MlKem.X86_64.argRegs s s1) :
+    (Sample.rejBoundedContract X86_64.abi stk).pre
+      (s1.callEntry.withRegions [⟨pa s sd, 66⟩] [⟨pa s a, 1024⟩, ⟨pa s w, 2048⟩]) := by
+  obtain ⟨_, _, _⟩ := sepB_spec h1
+  obtain ⟨_, _, _⟩ := sepB_spec h3
+  have L := S.lay
+  have hsp := keep_rsp k
+  sig_pre [Sample.rejBoundedContract, Sample.rejBoundedSig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [Sig.conj_cons, and_assoc]
+  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2.1, hv.2.2.2.2, w32_toNat (eta_lt heta), w32_w64]
+  cpre L hsp S.h24
+  · rcases stk with _ | n
+    · trivial
+    · exact ceWf hsp S.h24 hstk
+  · rcases stk with _ | n
+    · trivial
+    · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
+        Sig.conj_cons, Sig.conj]
+      cpre L hsp S.h24
+  · exact heta
+  · cases v
+    · exact .inl (R.r14.trans rfl)
+    · refine .inr ?_
+      have hst := (R.st rfl).congr fun k hk => (ceM_bytesN (s1 := s1) (q := pa s w) (n := 2048) (by decide)
+        (by rw [hsp]; exact L.stkD ‹inB (kgB p) w 2048 = true›) k hk).trans (by rw [hm])
+      rw [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD ‹inB (kgB p) sd 66 = true›),
+        show bytesAt s1.mem (pa s sd) 66 = bytesAt s.mem (pa s sd) 66 by rw [hm]]
+      exact hst
+
+include heta hsd ha hw h1 h2 h3 w1 w2 in
+theorem rejBAt_ok {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedContract X86_64.abi stk)
+    {v : Bool} {s : State} (S : Site p s) (R : Ready v sd w s) :
+    WP isa (rejBoundedAt c sd eta a w) s fun s' => Post s s' [⟨pa s a, 1024⟩, ⟨pa s w, 2048⟩] ∧ MX s' = MX s ∧
       ((s'.gpr .rax).setWidth 32 = 1 → Proof.MlDsa.Reduced s'.mem (pa s a)) ∧
       Spec.MlDsa.Outcome (fun b => (Spec.MlDsa.rejBoundedPoly eta b.rejBounded (bytesAt s.mem (pa s sd) 66)).map
         Spec.MlDsa.toRq) ((s'.gpr .rax).setWidth 32) (Proof.MlDsa.polyAt s'.mem (pa s a)) := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have L := S.lay
-  refine WP.mono (primOk hc (noLd_append (noLd_append (noLd_append (lea_noLd _ _) (imm_noLd _ _)) (lea_noLd _ _))
-      (lea_noLd _ _))
-    (glueRB_ok eta (eta_lt heta) hsd ha (sc_ok oSS (by decide)) s) (fun stk hs s1 hv _ k => rejB_pre heta h1 h2 h3 hs S hv k)
+  refine WP.mono (primOk hc (noLd_append (noLd_append (noLd_append (noLd_append (lea_noLd _ _) (imm_noLd _ _)) (lea_noLd _ _))
+      (lea_noLd _ _)) r8_noLd)
+    (glueRB_ok eta (eta_lt heta) hsd ha hw s) (fun stk hs s1 hv hm k => rejB_pre heta h1 h2 h3 hs S R hv hm k)
     (covers_rww L i1 w1 w2) (covers2 L w1 w2))
     fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, hg₂, hpost⟩ => ⟨hP, hx, ?_⟩
   have hsp := keep_rsp k
-  sig_post [Proof.MlDsa.rejBoundedContract, Proof.MlDsa.rejBoundedSig, X86_64.abi, VG.X86_64.argRegs] at hpost
+  sig_post [Sample.rejBoundedContract, Sample.rejBoundedSig, X86_64.abi, VG.X86_64.argRegs] at hpost
   simp only [hv.1, hv.2.1, hv.2.2.1, hm₂, hg₂ .rax (by decide), w32_toNat (eta_lt heta)] at hpost
   rwa [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
-include heta hsd ha h1 h2 h3 w1 w2 in
-theorem rejBAt_tr {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejBoundedContract X86_64.abi stk)
-    (hbs : sd.1 ∈ kgRegs) (hba : a.1 ∈ kgRegs) :
-    RelCT isa (fun x y => Two p x y ∧ Spec.MlDsa.rejBoundedLeak eta (bytesAt x.mem (pa x sd) 66) =
-      Spec.MlDsa.rejBoundedLeak eta (bytesAt y.mem (pa y sd) 66)) (rejBoundedAt c sd eta a) fun _ _ => True := by
+include heta hsd ha hw h1 h2 h3 w1 w2 in
+theorem rejBAt_tr {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedContract X86_64.abi stk)
+    (hbs : sd.1 ∈ kgRegs) (hba : a.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs)
+    {v : Bool} :
+    RelCT isa (fun x y => Two p x y ∧ Ready v sd w x ∧ Ready v sd w y ∧ Spec.MlDsa.rejBoundedLeak eta (bytesAt x.mem (pa x sd) 66) =
+      Spec.MlDsa.rejBoundedLeak eta (bytesAt y.mem (pa y sd) 66)) (rejBoundedAt c sd eta a w) fun _ _ => True := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have g := fun x => glueRB_ok eta (eta_lt heta) hsd ha (sc_ok oSS (by decide)) x
-  refine primTr hc (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
-      (lea_nomem _ _))
+  have g := fun x => glueRB_ok eta (eta_lt heta) hsd ha hw x
+  refine primTr hc (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
+      (lea_nomem _ _)) r8_nomem)
     (fun x y _ => ⟨g x, g y⟩)
-    fun stk hs x y x1 y1 ⟨T, e⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, rejB_pre heta h1 h2 h3 hs T.sx hv1 k1, rejB_pre heta h1 h2 h3 hs T.sy hv2 k2, ?_,
+    fun stk hs x y x1 y1 ⟨T, Rx, Ry, e⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
+      ⟨_, _, _, _, rejB_pre heta h1 h2 h3 hs T.sx Rx hv1 hm1 k1, rejB_pre heta h1 h2 h3 hs T.sy Ry hv2 hm2 k2, ?_,
         by rw [k1.2.1, k1.2.2]; exact covers_rww T.sx.lay i1 w1 w2, by rw [k1.2.2]; exact covers2 T.sx.lay w1 w2,
         by rw [k2.2.1, k2.2.2]; exact covers_rww T.sy.lay i1 w1 w2, by rw [k2.2.2]; exact covers2 T.sy.lay w1 w2,
         by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Proof.MlDsa.rejBoundedContract, Proof.MlDsa.rejBoundedSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2, T.pa hbs, T.pa hba,
-    T.pa (q := sc oSS) (by decide), w32_toNat (eta_lt heta), and_true]
+  sig_pub [Contract.mxFree, Sample.rejBoundedContract, Sample.rejBoundedSig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2.1, hv1.2.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2.1, hv2.2.2.2.2, T.pa hbs, T.pa hba,
+    T.pa hbw, Rx.r14, Ry.r14, w32_toNat (eta_lt heta), and_true]
   refine ⟨by rw [keep_rsp k1, keep_rsp k2, T.rsp], ?_⟩
   rw [T.pa hbs] at e
   rw [ce_bytesAt' (by decide) (by rw [keep_rsp k1, ← T.pa hbs]; exact T.sx.lay.stkD i1),

@@ -14,6 +14,8 @@ vg_mldsa65_keygen_avx512:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_rej_ntt_poly4_avx512}
 	mov QWORD PTR [rsp+24], rax
+	lea rax, {vg_mldsa_bounded_streams4_avx512}
+	mov QWORD PTR [rsp+32], rax
 	call {vg_mldsa65_keygen_shared}
 	lea rsp, [rsp+40]
 	vpxor xmm0, xmm0, xmm0
@@ -78,6 +80,8 @@ vg_mldsa65_keygen_avx2:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_rej_ntt_poly4_avx2}
 	mov QWORD PTR [rsp+24], rax
+	lea rax, {vg_mldsa_bounded_streams4_avx2}
+	mov QWORD PTR [rsp+32], rax
 	call {vg_mldsa65_keygen_shared}
 	lea rsp, [rsp+40]
 	vpxor xmm0, xmm0, xmm0
@@ -126,6 +130,8 @@ vg_mldsa65_keygen:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_rej_ntt_poly4}
 	mov QWORD PTR [rsp+24], rax
+	lea rax, {vg_mldsa_bounded_streams4}
+	mov QWORD PTR [rsp+32], rax
 	call {vg_mldsa65_keygen_shared}
 	lea rsp, [rsp+40]
 	pxor xmm0, xmm0

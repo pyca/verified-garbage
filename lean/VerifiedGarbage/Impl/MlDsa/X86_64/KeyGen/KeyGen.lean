@@ -28,13 +28,17 @@ seed of `RejNTTPoly` at 1152 (`oSA`, 34 bytes) and of `RejBoundedPoly` at
 (2048 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]`
 is polynomial `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`,
 `s₂[i]` polynomial `kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after
-them; then the working space of `vg_mldsa_rej_ntt_poly4` (8 KiB, `oR4`).
+them; then the working space of `vg_mldsa_rej_ntt_poly4` (8 KiB, `oR4`) and
+of four calls of `vg_mldsa_rej_bounded_poly` (2 KiB each, and what
+`vg_mldsa_bounded_streams4`, which starts them, needs after them).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`, four consecutive entries at a time
    (`vg_mldsa_rej_ntt_poly4`, from the seeds at `oSA4`, each `ρ` with its
    entry's indices) and the last `kℓ mod 4` one at a time, and
-   `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandA`, `ExpandS`). After each
+   `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandA`, `ExpandS`), the hashes
+   of four consecutive entries of which `vg_mldsa_bounded_streams4` starts at
+   once, where the variant does (`r14` is whether it did). After each
    call, `r15 ← r15 ∧ result`, and the polynomials it sampled are ANDed with
    `-result` (`mask`): they are zero if the sampler failed, so that every
    polynomial is reduced, and small, whatever the samplers return, without a
@@ -88,8 +92,8 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
 /-- How the functions that differ between the variants are called: which of
-them (0–3: `vg_mldsa_ntt`, `vg_mldsa_dot_inverse*`, `vg_mldsa_add`,
-`vg_mldsa_rej_ntt_poly4`), its name and its code. -/
+them (0–4: `vg_mldsa_ntt`, `vg_mldsa_dot_inverse*`, `vg_mldsa_add`,
+`vg_mldsa_rej_ntt_poly4`, `vg_mldsa_bounded_streams4`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -113,8 +117,12 @@ def rejNttAt (c : Prog isa) (seed a : Ptr) : Prog isa :=
 def rej4At (c : Prog isa) (sfx : String) (a w : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi (sc oSA4) ++ lea .rsi a ++ lea .rdx w)) (cl 3 ("vg_mldsa_rej_ntt_poly4" ++ sfx) c)
 
-def rejBoundedAt (c : Prog isa) (seed : Ptr) (eta : Nat) (a : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi seed ++ imm .rsi eta ++ lea .rdx a ++ lea .rcx (sc oSS)))
+def streams4At (c : Prog isa) (sfx : String) (seed : Ptr) (r : Nat) (w : Ptr) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi seed ++ imm .rsi r ++ lea .rdx w)) (cl 4 ("vg_mldsa_bounded_streams4" ++ sfx) c)
+
+/-- `r14` is whether the working space at `w` is ready. -/
+def rejBoundedAt (c : Prog isa) (seed : Ptr) (eta : Nat) (a w : Ptr) : Prog isa :=
+  .seq (.block (lea .rdi seed ++ imm .rsi eta ++ lea .rdx a ++ lea .rcx w ++ ([.mov32 .r8 (.reg .r14)] : List Instr)))
     (.call "vg_mldsa_rej_bounded_poly" c)
 
 def power2RoundAt (c : Prog isa) (t t1 t0 : Ptr) : Prog isa :=
@@ -164,10 +172,21 @@ def expA4 (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa 
 def expAll (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
   .seq (seqR (expA4 P p · cl) 0 (p.k * p.ℓ / 4)) (seqR (expA P p) (4 * (p.k * p.ℓ / 4)) (p.k * p.ℓ % 4))
 
+/-- The working space of the sampler of entry `r` of `s₁ ‖ s₂`. -/
+abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR4 p + 2048 * (r % 4))
+
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
   .seq (.block (setB (sc (oSB + 64)) r))
-    (.seq (rejBoundedAt P.rejBounded (sc oSB) p.η (sP p r)) (mask (sP p r)))
+    (.seq (rejBoundedAt P.rejBounded (sc oSB) p.η (sP p r) (wP p r)) (mask (sP p r)))
+
+/-- Starts the hashes of entries `4g, …, 4g + 3` of `s₁ ‖ s₂`, or not, and whether it did to `r14`. -/
+def startS (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (streams4At P.streams4 P.sfx (sc oSB) (4 * g) (sc (oR4 p)) cl) (.block [.mov32 .r14 (.reg .rax)])
+
+/-- Entries `4g, …, 4g + 3` of `s₁ ‖ s₂`, those there are. -/
+def expS4 (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (startS P p g cl) (seqR (expS P p) (4 * g) (min 4 (p.ℓ + p.k - 4 * g)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : Prog isa :=
@@ -200,14 +219,14 @@ def rest (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 those that differ between the variants by `cl`. -/
 def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
   .seq (.block pro) (.seq (seeds p) (.seq (expAll P p cl)
-    (.seq (seqR (expS P p) 0 (p.ℓ + p.k)) (.seq (rest P p cl) (.block topEpi)))))
+    (.seq (seqR (expS4 P p · cl) 0 ((p.ℓ + p.k + 3) / 4)) (.seq (rest P p cl) (.block topEpi)))))
 
 /-! ## The code every variant shares -/
 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (p : Params) : List String :=
   ["vg_mldsa_ntt" ++ P.asfx, Sign.dotInvName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly4" ++ P.sfx]
+    "vg_mldsa_rej_ntt_poly4" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx]
 
 /-- Calls through the slots, which are above the return address. -/
 abbrev slots : Caller := fun i n c =>
