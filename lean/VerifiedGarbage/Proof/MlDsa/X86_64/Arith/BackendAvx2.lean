@@ -734,7 +734,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 
 /-- The AVX2 code. -/
 theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
@@ -769,6 +769,8 @@ def ArithImpl.avx2 : ArithImpl where
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask4) (by lit_decide)
         ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,
           by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+      streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
+        (by lit_decide)⟩
       dotInv := fun c hc => by
         rcases hc with rfl | rfl | rfl
         · exact FnOk.of Arith.YDot.verified4 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
@@ -782,12 +784,13 @@ def ArithImpl.avx2 : ArithImpl where
 abbrev avx512Backend : Backend := { Backend.avx2Combined with
     rej4 := Impl.MlDsa.X86_64.Sample.Rej5.rejNTT4Avx2 true
     expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
+    streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
     sfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
-/-- AVX2 arithmetic with the AVX-512VL four-state permutation in both samplers: its other
+/-- AVX2 arithmetic with the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they
 are emitted once, and the callers that call no sampler are not instantiated for it
 (`Proof/Variants/MlDsaArith/X86_64.lean`, `samplerFreeVariants`). -/
@@ -795,6 +798,7 @@ def ArithImpl.avx512 : ArithImpl where
   code := { Backend.avx2Combined with
     rej4 := Impl.MlDsa.X86_64.Sample.Rej5.rejNTT4Avx2 true
     expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
+    streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
     sfx := "_avx512" }
   ok := { ArithImpl.avx2.ok with
     rej4 :=
@@ -804,7 +808,9 @@ def ArithImpl.avx512 : ArithImpl where
     expandMask4 :=
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true) (by lit_decide)
       ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,
-        by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩ }
+        by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+    streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
+      (by lit_decide)⟩ }
   features := ["avx", "avx2", "avx512f", "avx512vl"]
   level := .evex
   sides := avx512_sides

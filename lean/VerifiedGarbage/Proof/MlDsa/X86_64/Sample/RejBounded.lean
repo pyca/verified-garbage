@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 public import VerifiedGarbage.Proof.MlDsa.Sample.RejBounded
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.SpongeStream
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedLoop
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Started
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttLoop
 import VerifiedGarbage.Proof.Framework.Offset
@@ -32,8 +33,8 @@ open VG.Spec.Sha3 (bytesAt)
 /-- `η`, the `u32` argument in `esi`. -/
 abbrev etaOf (s : State) : Nat := ((s.gpr .rsi).setWidth 32).toNat
 
-/-- `vg_mldsa_rej_bounded_poly(seed = rdi, eta = esi, a = rdx, scratch = rcx) -> eax`, with
-16 bytes of stack below `rsp`. -/
+/-- `vg_mldsa_rej_bounded_poly(seed = rdi, eta = esi, a = rdx, scratch = rcx, ready = r8d) -> eax`,
+with 16 bytes of stack below `rsp`. -/
 def rbK : Contract isa where
   pre s :=
     s.rd = [⟨s.gpr .rdi, 66⟩] ∧ s.wr = [pR (s.gpr .rdx), ⟨s.gpr .rcx, 2048⟩] ∧
@@ -43,7 +44,8 @@ def rbK : Contract isa where
     (retR s).Disjoint ⟨s.gpr .rcx, 2048⟩ ∧
     (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdi, 66⟩ ∧ (below (s.gpr .rsp) 16).Disjoint (pR (s.gpr .rdx)) ∧
     (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rcx, 2048⟩ ∧ (s.gpr .rcx).toNat + 2048 ≤ 2 ^ 64 ∧
-    (etaOf s = 2 ∨ etaOf s = 4)
+    (etaOf s = 2 ∨ etaOf s = 4) ∧
+    ((s.gpr .r8).setWidth 32 = 0 ∨ Started s.mem (s.gpr .rcx) (bytesAt s.mem (s.gpr .rdi) 66))
   post s s' :=
     (s'.gpr .rax).setWidth 32 =
         (if (rbFold (etaOf s) [] (H (bytesAt s.mem (s.gpr .rdi) 66) 544)).length = 256 then 1 else 0) ∧
@@ -52,7 +54,8 @@ def rbK : Contract isa where
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ (s₁.gpr .rsi).setWidth 32 = (s₂.gpr .rsi).setWidth 32 ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧
     Spec.MlDsa.rejBoundedLeak (etaOf s₁) (bytesAt s₁.mem (s₁.gpr .rdi) 66) =
-      Spec.MlDsa.rejBoundedLeak (etaOf s₂) (bytesAt s₂.mem (s₂.gpr .rdi) 66)
+      Spec.MlDsa.rejBoundedLeak (etaOf s₂) (bytesAt s₂.mem (s₂.gpr .rdi) 66) ∧
+    (s₁.gpr .r8).setWidth 32 = (s₂.gpr .r8).setWidth 32
 
 namespace RejBounded
 
@@ -110,7 +113,7 @@ theorem spOk : SpOk (spOf σ pos) σ :=
     hp.2.2.2.2.2.2.2.2.1, hp.2.2.2.2.2.2.2.2.2.1, hp.2.2.2.2.2.2.2.2.2.2.1, hp.2.2.2.2.2.2.2.2.2.2.2.1,
     by show (66 : Nat) < 2 ^ 64; decide⟩
 
-theorem eta : etaOf σ = 2 ∨ etaOf σ = 4 := hp.2.2.2.2.2.2.2.2.2.2.2.2
+theorem eta : etaOf σ = 2 ∨ etaOf σ = 4 := hp.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 omit hp in
 theorem sx66 : BitVec.signExtend 64 (66 : BitVec 32) = BitVec.ofNat 64 66 := by decide

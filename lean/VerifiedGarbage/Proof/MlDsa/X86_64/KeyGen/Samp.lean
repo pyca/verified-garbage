@@ -288,9 +288,35 @@ theorem sbSeed {p : Params} {s s' : State} (L : Lay kgR (kgW p) s) {r : Nat} (hr
     List.append_assoc]
   rfl
 
-theorem expS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
-    {r : Nat} (hr : r < p.ℓ + p.k) {s : State} (h : KSamp p σ (p.k * p.ℓ) r s) :
-    WP isa (expS P p r) s (KSamp p σ (p.k * p.ℓ) (r + 1)) := by
+theorem started_frame {p : Params} {s s' : State} (L : Lay kgR (kgW p) s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
+    {q : Ptr} (hc : keepB (kgB p) ws q 2048 = true) {B : List Byte} (h : Sample.Started s.mem (pa s q) B) :
+    Sample.Started s'.mem (pa s' q) B := by
+  have hb := L.keepBytes hP hc
+  rw [hP.pa (keepB_cs hc)] at hb ⊢
+  refine h.congr fun k hk => ?_
+  have : (bytesAt s'.mem (pa s q) 2048)[k]! = (bytesAt s.mem (pa s q) 2048)[k]! := by rw [hb]
+  rwa [Proof.MlKem.bytesAt_getElem! _ _ hk, Proof.MlKem.bytesAt_getElem! _ _ hk] at this
+
+/-- Before entry `r` of `s₁ ‖ s₂`, of group `g`: `r14d` is 1 if `v`, with the working space of each of the
+group's samplers that are left started, and 0 otherwise. -/
+structure KSt (v : Bool) (p : Params) (σ : State) (g r : Nat) (s : State) : Prop where
+  ks : KSamp p σ (p.k * p.ℓ) r s
+  r14 : (s.gpr .r14).setWidth 32 = (if v then 1 else 0 : BitVec 32)
+  st : v = true → ∀ k < 4, r ≤ 4 * g + k → Sample.Started s.mem (pa s (sc (oR4 p + 2048 * k))) (seedS (rho'Of p σ) (4 * g + k))
+
+theorem k1_wP {p : Params} (hF : PFacts p) (r : Nat) : k1Chk p [(wP p r, 2048)] = true := by
+  have := hF.k; have := hF.l
+  exact k1Chk_rbx (by simp only [oR4, oP, VG.Impl.MlKem.X86_64.oSS]; omega_using [])
+    (by simp only [scrLen, Spec.MlDsa.scratchWords, oR4, oP]; omega_using [])
+
+theorem expS_ok {v : Bool} {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
+    {g j : Nat} (hj : j < 4) (hr : 4 * g + j < p.ℓ + p.k) {s : State} (h' : KSt v p σ g (4 * g + j) s) :
+    WP isa (expS P p (4 * g + j)) s (KSt v p σ g (4 * g + j + 1)) := by
+  obtain ⟨r, hrj⟩ : ∃ r, r = 4 * g + j := ⟨_, rfl⟩
+  obtain h := h'.ks
+  obtain hw : wP p r = sc (oR4 p + 2048 * j) := by
+    rw [wP, hrj, show (4 * g + j) % 4 = j by omega_using [hj]]
+  rw [← hrj] at h hr ⊢
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
   obtain L := h.k1.kc.lay hF hp
   unfold expS
@@ -303,11 +329,15 @@ theorem expS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
     · layd
   obtain S₁ := h₁.k1.kc.site hF hp
   obtain hseed := sbSeed L (by omega_using [hr, hl, hk]) hP₁ hb₁ h.k1.sb h.k1.z
-  refine WP.seq (WP.mono (rejBAt_ok (sd := sc oSB) (a := sP p r) (eta_of hF) (sc_ok _ (by decide))
-    (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejBounded S₁)
+  obtain hR : Ready v (sc oSB) (wP p r) s₁ := ⟨by rw [hP₁.b.bs .r14 (by decide)]; exact h'.r14, fun hv => by
+    rw [hseed, hw, hrj]
+    exact started_frame L hP₁.b (by layd) (h'.st hv j hj (Nat.le_refl _))⟩
+  refine WP.seq (WP.mono (rejBAt_ok (sd := sc oSB) (a := sP p r) (w := wP p r) (eta_of hF) (sc_ok _ (by decide))
+    (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (sc_ok _ (by simp only [oR4, oP]; omega_using [hkl, hl, hk]))
+    (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejBounded S₁ hR)
     fun s₂ ⟨hP₂, hx₂, hred, hout⟩ => ?_)
   rw [hseed] at hout
-  have hP₂' : PPostB s₁ s₂ [(sP p r, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 2048)] := hP₂.b
+  have hP₂' : PPostB s₁ s₂ [(sP p r, 1024), (wP p r, 2048)] := hP₂.b
   obtain L₂ := S₁.lay.post hP₂' (kgB_bases p)
   obtain hr01 := outcome_01 hout
   refine WP.mono (mask_ok L₂ (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
@@ -322,7 +352,14 @@ theorem expS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   obtain h15₂ : s₂.gpr .r15 = s₁.gpr .r15 := hP₂.cs .r15 (by decide)
   rw [h15₂, r15_and (good_01 hG) hr01] at h15
   obtain k1 := h₁.k1.step hF hp hP₁₃ (hx₃.trans hx₂)
-    (k1Chk_append (ws₁ := [_, _]) (k1Chk_append (ws₁ := [_]) (k1_sP hF hr) (k1_ss hF)) (k1_sP hF hr))
+    (k1Chk_append (ws₁ := [_, _]) (k1Chk_append (ws₁ := [_]) (k1_sP hF hr) (k1_wP hF r)) (k1_sP hF hr))
+  refine ⟨?_, by rw [hP₁₃.bs .r14 (by decide)]; exact hR.r14, fun hv k hk4 hrk => started_frame L₁ hP₁₃ ?_
+    (started_frame L hP₁.b (by layd) (h'.st hv k hk4 (by omega_using [hrk, hrj])))⟩
+  rotate_left
+  · rw [hw]
+    have hjk : j < k := by omega_using [hrk, hrj]
+    clear hj
+    layd
   obtain kA : ∀ e' < p.k * p.ℓ, PolyIs s₃.mem (pa s₃ (aP e')) (A e') := fun e' he' =>
     polyIs_frame' L₁ hP₁₃ (by layk) (hA e' he')
   obtain kS : ∀ r' < r, PolyIs s₃.mem (pa s₃ (sP p r')) (toRq (S r')) ∧ Small p.η (S r') := fun r' hr' =>
@@ -372,36 +409,107 @@ theorem expS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
 theorem setS_taint : ∀ v < 16, (taint.check (X86_64.Taint.ofRegs [.rbx]) (.block (setB (sc (oSB + 64)) v))
     (.block [])).isSome = true := by decide +kernel
 
-theorem expS_tr {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r : Nat} (hr : r < p.ℓ + p.k) :
-    RelCT isa (R p (KSamp p · (p.k * p.ℓ) r)) (expS P p r) fun _ _ => True := by
+theorem expS_tr {v : Bool} {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {g j : Nat} (hj : j < 4)
+    (hr : 4 * g + j < p.ℓ + p.k) : RelCT isa (R p (KSt v p · g (4 * g + j))) (expS P p (4 * g + j)) fun _ _ => True := by
+  obtain ⟨r, hrj⟩ : ∃ r, r = 4 * g + j := ⟨_, rfl⟩
+  obtain hw : wP p r = sc (oR4 p + 2048 * j) := by
+    rw [wP, hrj, show (4 * g + j) % 4 = j by omega_using [hj]]
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  refine rel_of (Q := fun x y => Two p x y ∧ ∃ ρ₁ ρ₂ : List Byte, bytesAt x.mem (pa x (sc oSB)) 64 = ρ₁ ∧
-      bytesAt x.mem (pa x (sc (oSB + 65))) 1 = [0] ∧ bytesAt y.mem (pa y (sc oSB)) 64 = ρ₂ ∧
-      bytesAt y.mem (pa y (sc (oSB + 65))) 1 = [0] ∧
+  let B := fun (ρ : List Byte) (x : State) => bytesAt x.mem (pa x (sc oSB)) 64 = ρ ∧
+      bytesAt x.mem (pa x (sc (oSB + 65))) 1 = [0] ∧ (x.gpr .r14).setWidth 32 = (if v then 1 else 0 : BitVec 32) ∧
+      (v = true → Sample.Started x.mem (pa x (wP p r)) (seedS ρ r))
+  refine rel_of (Q := fun x y => Two p x y ∧ ∃ ρ₁ ρ₂ : List Byte, B ρ₁ x ∧ B ρ₂ y ∧
       Spec.MlDsa.rejBoundedLeak p.η (seedS ρ₁ r) = Spec.MlDsa.rejBoundedLeak p.η (seedS ρ₂ r))
-    ?_ fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ⟨kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc, _, _, h₁.k1.sb, h₁.k1.z, h₂.k1.sb,
-      h₂.k1.z, rej_pub pub hr⟩
+    ?_ fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ⟨kc_two hF p₁ p₂ pub h₁.ks.k1.kc h₂.ks.k1.kc, _, _,
+      ⟨h₁.ks.k1.sb, h₁.ks.k1.z, h₁.r14, fun hv => by rw [hw, hrj]; exact h₁.st hv j hj (Nat.le_refl _)⟩,
+      ⟨h₂.ks.k1.sb, h₂.ks.k1.z, h₂.r14, fun hv => by rw [hw, hrj]; exact h₂.st hv j hj (Nat.le_refl _)⟩,
+      rej_pub pub (by rw [hrj]; exact hr)⟩
+  rw [← hrj] at hr ⊢
   unfold expS
-  let F := fun (x x' : State) => (∃ W, PostB x x' W) ∧ ∀ ρ' : List Byte, bytesAt x.mem (pa x (sc oSB)) 64 = ρ' →
-    bytesAt x.mem (pa x (sc (oSB + 65))) 1 = [0] → bytesAt x'.mem (pa x' (sc oSB)) 66 = seedS ρ' r
+  let F := fun (x x' : State) => (∃ W, PostB x x' W) ∧ ∀ ρ' : List Byte, B ρ' x →
+    bytesAt x'.mem (pa x' (sc oSB)) 66 = seedS ρ' r ∧ Ready v (sc oSB) (wP p r) x'
   obtain hF1 : ∀ x, Site p x → WP isa (.block (setB (sc (oSB + 64)) r)) x (F x) := fun x S =>
     WP.mono (WP.mx (noLd_spec (setB_noLd _ _)) (setB_okL S.lay (p := sc (oSB + 64)) (v := r) (by decide) (by omega_using [hr, hl, hk])
-      (by layd))) fun x' ⟨⟨hP₁, hb⟩, _⟩ => ⟨⟨_, hP₁.b⟩, fun _ h64 h65 => sbSeed S.lay (by omega_using [hr, hl, hk]) hP₁ hb h64 h65⟩
+      (by layd))) fun x' ⟨⟨hP₁, hb⟩, _⟩ => ⟨⟨_, hP₁.b⟩, fun _ ⟨h64, h65, h14, hst⟩ => by
+        have hsd := sbSeed S.lay (by omega_using [hr, hl, hk]) hP₁ hb h64 h65
+        exact ⟨hsd, by rw [hP₁.b.bs .r14 (by decide)]; exact h14, fun hv => by
+          rw [hsd]; exact started_frame S.lay hP₁.b (by rw [hw]; layd) (hst hv)⟩⟩
   refine RelCT.seq (RelCT.postDep (taintRel [.rbx] (fun x y h => two_rbx h.1) (setS_taint _ (by omega_using [hr, hl, hk])))
     (F := F) (fun x y h => ⟨hF1 x h.1.sx, hF1 y h.1.sy⟩)
-    (Q := fun x y => Two p x y ∧ Spec.MlDsa.rejBoundedLeak p.η (bytesAt x.mem (pa x (sc oSB)) 66) =
+    (Q := fun x y => Two p x y ∧ Ready v (sc oSB) (wP p r) x ∧ Ready v (sc oSB) (wP p r) y ∧
+      Spec.MlDsa.rejBoundedLeak p.η (bytesAt x.mem (pa x (sc oSB)) 66) =
       Spec.MlDsa.rejBoundedLeak p.η (bytesAt y.mem (pa y (sc oSB)) 66))
-    fun x y x' y' ⟨T, _, _, a1, a2, a3, a4, a5⟩ ⟨⟨_, hx⟩, bx⟩ ⟨⟨_, hy⟩, by'⟩ =>
-      ⟨T.post hx hy, by rw [bx _ a1 a2, by' _ a3 a4, a5]⟩) ?_
-  obtain ok := fun x (S : Site p x) => WP.mono (rejBAt_ok (sd := sc oSB) (a := sP p r) (eta_of hF) (sc_ok _ (by decide))
-    (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejBounded S)
+    fun x y x' y' ⟨T, _, _, a1, a2, a3⟩ ⟨⟨_, hx⟩, bx⟩ ⟨⟨_, hy⟩, by'⟩ =>
+      ⟨T.post hx hy, (bx _ a1).2, (by' _ a2).2, by rw [(bx _ a1).1, (by' _ a2).1, a3]⟩) ?_
+  obtain ow := sc_ok (oR4 p + 2048 * (r % 4)) (by simp only [oR4, oP]; omega_using [hkl, hl, hk])
+  obtain ok := fun x (S : Site p x) (R : Ready v (sc oSB) (wP p r) x) =>
+    WP.mono (rejBAt_ok (sd := sc oSB) (a := sP p r) (w := wP p r) (eta_of hF) (sc_ok _ (by decide))
+    (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) ow (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejBounded S R)
     fun _ h => (⟨_, h.1.b⟩ : ∃ W, PostB x _ W)
   exact RelCT.seq (RelCT.two (fun _ _ h => h.1) (rejBAt_tr (eta_of hF) (sc_ok _ (by decide))
-      (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejBounded
-      (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide))
-      fun x y h => ⟨ok x h.1.sx, ok y h.1.sy⟩)
+      (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) ow (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejBounded
+      (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide))
+      fun x y h => ⟨ok x h.1.sx h.2.1, ok y h.1.sy h.2.2.1⟩)
     (mask_tr (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
       (by decide) fun x y h => ⟨h.pa (show Reg.rbx ∈ kgRegs by decide), h.rsp⟩)
+
+/-! ## The hashes of four entries of `s₁ ‖ s₂` -/
+
+/-- `KSamp` does not read `r14`. -/
+theorem KSamp.r14 {p : Params} {σ : State} {e r : Nat} {s s' : State} (h : KSamp p σ e r s) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) (hm : s'.mem = s.mem) (hx : MX s' = MX s) (hg : ∀ q : Reg, q ≠ .r14 → s'.gpr q = s.gpr q) :
+    KSamp p σ e r s' := by
+  obtain hsc : ∀ o, pa s' (sc o) = pa s (sc o) := fun o => by
+    show s'.gpr .rbx + _ = s.gpr .rbx + _; rw [hg _ (by decide)]
+  obtain ⟨A, S, hA, hS, hG⟩ := h.ex
+  obtain ⟨⟨T, xi, mx⟩, h1, h2, h3, h4, h5⟩ := h.k1
+  refine ⟨⟨⟨⟨hrd.trans T.rd, hwr.trans T.wr, (hg _ (by decide)).trans T.rsp, fun q hq => ?_, fun k hk => ?_,
+      by rw [hm]; exact T.ret⟩, ?_, hx.trans mx⟩, ?_, ?_, ?_, ?_, fun k hk => ?_⟩, A, S, fun e' he' => ?_,
+    fun r' hr' => ?_, by rw [hg _ (by decide)]; exact hG⟩
+  · rw [hg _ (by revert q; decide)]; exact T.regs q hq
+  · rw [hm, hsc]; exact T.saved k hk
+  · rw [hm, show pa s' (.rbp, 0) = pa s (.rbp, 0) by show s'.gpr .rbp + _ = s.gpr .rbp + _; rw [hg _ (by decide)]]; exact xi
+  · rw [hm, hsc]; exact h1
+  · rw [hm, hsc]; exact h2
+  · rw [hm, hsc]; exact h3
+  · rw [hm, hsc]; exact h4
+  · rw [hm, hsc]; exact h5 k hk
+  · rw [hm, hsc]; exact hA e' he'
+  · rw [hm, hsc]; exact hS r' hr'
+
+theorem startS_piece {v : Bool} {P : Prims} (hv : Callee P.streams4 fun stk => Sample.streams4Contract v X86_64.abi stk)
+    {p : Params} (hF : PFacts p) {g : Nat} (hg : 4 * g < p.ℓ + p.k) :
+    Piece p (KSamp p · (p.k * p.ℓ) (4 * g)) (KSt v p · g (4 * g)) (startS P p g) := by
+  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
+  obtain hr : 4 * g + 4 ≤ 256 := by omega_using [hg, hl, hk]
+  obtain ow := sc_ok (oR4 p) (by simp only [oR4, oP]; omega_using [hkl, hl, hk])
+  obtain h1 : sepB (kgB p) (sc oSB) 64 (sc (oR4 p)) 10560 = true := by layd
+  obtain w1 : inB (kgW p) (sc (oR4 p)) 10560 = true := by layd
+  refine ⟨fun σ s hp h => ?_, ?_⟩
+  · have S := h.k1.kc.site hF hp
+    unfold startS
+    refine WP.seq (WP.mono (s4At_ok hr (sc_ok _ (by decide)) ow h1 w1 hv S) fun s₁ ⟨hP₀, hx₁, ha, hst⟩ => ?_)
+    have hP₁ : PPost s s₁ [(sc (oR4 p), 10560)] := hP₀
+    obtain h₁ : KSamp p σ (p.k * p.ℓ) (4 * g) s₁ := by
+      refine h.keep hF hp hP₁.b hx₁ ?_ (fun e' he' => ?_) (fun r' hr' => ?_) (hP₁.cs .r15 (by decide))
+      · layd
+      · layd
+      · layd
+    refine WP.mono (WP.mx (c := .block [.mov32 .r14 (.reg .rax)]) (by simp [instrs, loadsMxcsr]) (WP.keep [.r14] (Q := fun s' => s'.mem = s₁.mem ∧
+      s'.gpr .r14 = ((s₁.gpr .rax).setWidth 32).setWidth 64) (by xrun) (by decide))) fun s₂ ⟨⟨⟨hm, h14⟩, k⟩, hx⟩ => ?_
+    have hsc : ∀ o, pa s₂ (sc o) = pa s₁ (sc o) := fun o => by
+      show s₂.gpr .rbx + _ = s₁.gpr .rbx + _; rw [k.gpr (by decide)]
+    refine ⟨h₁.r14 k.2.1 k.2.2 hm hx fun q hq => k.gpr (by simpa using hq), by rw [h14, w32_w64, ha],
+      fun hv k hk4 _ => ?_⟩
+    rw [hm, hsc, hP₁.pa rbx_cs, seedS_eq _ (by omega_using [hr, hk4])]
+    have := hst hv k hk4
+    rw [h.k1.sb] at this
+    rwa [show pa s (sc (oR4 p)) + BitVec.ofNat 64 (2048 * k) = pa s (sc (oR4 p + 2048 * k)) from off_add _ _ _] at this
+  · unfold startS
+    refine rel_of (Q := Two p) (RelCT.seq (s4At_tr hr (sc_ok _ (by decide)) ow h1 w1 hv (show Reg.rbx ∈ kgRegs by decide)
+      (show Reg.rbx ∈ kgRegs by decide)) (block_nomem_tr fun i hi _ => ?_))
+      fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc
+    simp only [List.mem_singleton] at hi; subst hi; rfl
 
 /-! ## The pieces -/
 
@@ -409,9 +517,14 @@ theorem expA_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e 
     Piece p (KSamp p · e 0) (KSamp p · (e + 1) 0) (expA P p e) :=
   ⟨fun _ _ hp h => expA_ok hP hF hp he h, expA_tr hP hF he⟩
 
-theorem expS_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r : Nat} (hr : r < p.ℓ + p.k) :
-    Piece p (KSamp p · (p.k * p.ℓ) r) (KSamp p · (p.k * p.ℓ) (r + 1)) (expS P p r) :=
-  ⟨fun _ _ hp h => expS_ok hP hF hp hr h, expS_tr hP hF hr⟩
+theorem expS4_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {g : Nat} (hg : 4 * g < p.ℓ + p.k) :
+    Piece p (KSamp p · (p.k * p.ℓ) (4 * g)) (KSamp p · (p.k * p.ℓ) (4 * g + min 4 (p.ℓ + p.k - 4 * g))) (expS4 P p g) := by
+  obtain ⟨v, hv⟩ := hP.streams4
+  refine (startS_piece hv hF hg).seq (Piece.mono (Piece.seqR (I := fun r σ s => KSt v p σ g r s) _ _ fun r h₁ h₂ => ?_)
+    (fun _ _ _ h => h) fun _ _ _ h => h.ks)
+  obtain ⟨j, rfl⟩ : ∃ j, r = 4 * g + j := ⟨r - 4 * g, by omega_using [h₁]⟩
+  exact ⟨fun _ _ hp h => expS_ok hP hF hp (by omega_using [h₂]) (by omega_using [h₂]) h,
+    expS_tr hP hF (by omega_using [h₂]) (by omega_using [h₂])⟩
 
 theorem KSamp.zero {p : Params} {σ s : State} (h : K1 p σ s) (h15 : s.gpr .r15 = 1) : KSamp p σ 0 0 s :=
   ⟨h, fun _ => Vector.replicate 256 0, fun _ => Vector.replicate 256 0, fun _ h => absurd h (Nat.not_lt_zero _),
@@ -421,9 +534,13 @@ theorem KSamp.zero {p : Params} {σ s : State} (h : K1 p σ s) (h15 : s.gpr .r15
 /-- The entries of `s₁ ‖ s₂`. -/
 theorem sampS_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
     Piece p (fun σ s => KSamp p σ (p.k * p.ℓ) 0 s) (fun σ s => KSamp p σ (p.k * p.ℓ) (p.ℓ + p.k) s)
-      (seqR (expS P p) 0 (p.ℓ + p.k)) := by
-  refine Piece.mono (Piece.seqR (I := fun r σ s => KSamp p σ (p.k * p.ℓ) r s) (p.ℓ + p.k) 0
-    fun r _ hr => expS_piece hP hF (by omega_using [hr])) (fun _ _ _ h => h) fun σ s _ h => ?_
-  simpa using h
+      (seqR (expS4 P p ·) 0 ((p.ℓ + p.k + 3) / 4)) := by
+  refine Piece.mono (Piece.seqR (I := fun g σ s => KSamp p σ (p.k * p.ℓ) (min (4 * g) (p.ℓ + p.k)) s) ((p.ℓ + p.k + 3) / 4) 0
+    fun g _ hg => Piece.mono (expS4_piece hP hF (g := g) (by omega_using [hg])) (fun _ _ _ h => ?_) fun _ _ _ h => ?_)
+    (fun _ _ _ h => ?_) fun σ s _ h => ?_
+  · rwa [show min (4 * g) (p.ℓ + p.k) = 4 * g by omega_using [hg]] at h
+  · rwa [show 4 * g + min 4 (p.ℓ + p.k - 4 * g) = min (4 * (g + 1)) (p.ℓ + p.k) by omega_using [hg]] at h
+  · rwa [show min (4 * 0) (p.ℓ + p.k) = 0 by omega_using []]
+  · rwa [show min (4 * (0 + (p.ℓ + p.k + 3) / 4)) (p.ℓ + p.k) = p.ℓ + p.k by omega_using []] at h
 
 end VG.Proof.MlDsa.X86_64.KeyGen

@@ -56,6 +56,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_use_hint", "vg_mldsa_use_hint" ++ B.asfx, B.useHint),
   ("vg_mldsa_rej_ntt_poly4", "vg_mldsa_rej_ntt_poly4" ++ B.sfx, B.rej4),
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
+  ("vg_mldsa_bounded_streams4", "vg_mldsa_bounded_streams4" ++ B.sfx, B.streams4),
   (Impl.MlDsa.X86_64.Sign.dotInvName 4, Impl.MlDsa.X86_64.Sign.dotInvName 4 ++ B.asfx, B.dotInv4),
   (Impl.MlDsa.X86_64.Sign.dotInvName 5, Impl.MlDsa.X86_64.Sign.dotInvName 5 ++ B.asfx, B.dotInv5),
   (Impl.MlDsa.X86_64.Sign.dotInvName 7, Impl.MlDsa.X86_64.Sign.dotInvName 7 ++ B.asfx, B.dotInv7)]
@@ -76,9 +77,9 @@ theorem sigma_side (v : ArithImpl) :
     ∀ f g d, sigma v.code f = some (g, d) → calleeSide (.call g d) v.level.level (stubStack f) = true := by
   intro f g d h
   have hm := mem_of_lookup h
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
 
 /-! ### Key generation, through slots -/
@@ -101,8 +102,12 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
       (slots 2 ("vg_mldsa_add" ++ P.asfx) c) := fun c => .slot _ (.tail _ (.tail _ (.head _)))
   have h₃ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 3 ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) c)
       (slots 3 ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) c) := fun c => .slot _ (.tail _ (.tail _ (.tail _ (.head _))))
+  have h₄ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c)
+      (slots 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c) :=
+    fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
   unfold shared Impl.MlDsa.X86_64.KeyGen.keyGen Impl.MlDsa.X86_64.KeyGen.expAll Impl.MlDsa.X86_64.KeyGen.rest
-  refine .seq (.refl _) (.seq (.refl _) (.seq (.seq (slotted_seqR (fun g => ?_) _ _) (.refl _)) (.seq (.refl _)
+  refine .seq (.refl _) (.seq (.refl _) (.seq (.seq (slotted_seqR (fun g => ?_) _ _) (.refl _))
+    (.seq (slotted_seqR (fun g => .seq (.seq (.seq (.refl _) (h₄ _)) (.refl _)) (.refl _)) _ _)
     (.seq (.seq (.refl _) (.seq (.refl _) (.seq (slotted_seqR (fun j => ?_) _ _)
       (.seq (slotted_seqR (fun i => ?_) _ _) (.refl _))))) (.refl _)))))
   · exact .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _)))))

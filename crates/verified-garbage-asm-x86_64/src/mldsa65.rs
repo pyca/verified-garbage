@@ -35,6 +35,8 @@ lea rax, [rip + {vg_mldsa_add_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx512}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_bounded_streams4_avx512}]
+.base64 "SIlEJCA="
 call {vg_mldsa65_keygen_shared}
 .base64 "SI1kJCjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjWQkuMX+f0QkKMX+f0QkCEyJHCRIjWQkSEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
@@ -43,6 +45,7 @@ call {vg_mldsa65_keygen_shared}
         vg_mldsa_dot_inverse5_avx2 = sym super::mldsa65::vg_mldsa_dot_inverse5_avx2::vg_mldsa_dot_inverse5_avx2,
         vg_mldsa_add_avx2 = sym super::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
         vg_mldsa_rej_ntt_poly4_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx512::vg_mldsa_rej_ntt_poly4_avx512,
+        vg_mldsa_bounded_streams4_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx512::vg_mldsa_bounded_streams4_avx512,
     )
 }
 
@@ -78,6 +81,8 @@ lea rax, [rip + {vg_mldsa_add_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_bounded_streams4_avx2}]
+.base64 "SIlEJCA="
 call {vg_mldsa65_keygen_shared}
 .base64 "SI1kJCjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjWQkuMX+f0QkKMX+f0QkCEyJHCRIjWQkSEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
@@ -86,6 +91,7 @@ call {vg_mldsa65_keygen_shared}
         vg_mldsa_dot_inverse5_avx2 = sym super::mldsa65::vg_mldsa_dot_inverse5_avx2::vg_mldsa_dot_inverse5_avx2,
         vg_mldsa_add_avx2 = sym super::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
         vg_mldsa_rej_ntt_poly4_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
+        vg_mldsa_bounded_streams4_avx2 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx2::vg_mldsa_bounded_streams4_avx2,
     )
 }
 
@@ -117,6 +123,8 @@ lea rax, [rip + {vg_mldsa_add}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly4}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_bounded_streams4}]
+.base64 "SIlEJCA="
 call {vg_mldsa65_keygen_shared}
 .base64 "SI1kJChmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkuPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjWQkSEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
@@ -125,6 +133,7 @@ call {vg_mldsa65_keygen_shared}
         vg_mldsa_dot_inverse5 = sym super::mldsa65::vg_mldsa_dot_inverse5::vg_mldsa_dot_inverse5,
         vg_mldsa_add = sym super::mldsa44::vg_mldsa_add::vg_mldsa_add,
         vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
+        vg_mldsa_bounded_streams4 = sym super::mldsa44::vg_mldsa_bounded_streams4::vg_mldsa_bounded_streams4,
     )
 }
 

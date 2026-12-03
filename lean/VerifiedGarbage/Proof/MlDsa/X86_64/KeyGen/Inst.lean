@@ -210,6 +210,7 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
   bitPack := (have h := nospMx_of (c := prims.bitPack) (by decide +kernel)
     ⟨⟨0, by decide, Pack.bitPack_verified⟩, h.1, h.2, by decide +kernel⟩ : Callee prims.bitPack _)
   rej4 := ⟨v.ok.rej4.ver, v.ok.rej4.nosp, v.ok.rej4.mx, v.ok.rej4.depth⟩
+  streams4 := v.ok.streams4.imp fun _ h => calleeOf h
   dotInv := fun c hc => calleeOf (v.ok.dotInv c hc)
 
 /-! For any implementation of the polynomial arithmetic, that key
@@ -218,7 +219,7 @@ function of it empty (`keyGen_same`, as `sign_same`). -/
 
 theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
     (h5 : mc B.add = true) (h6 : mc B.rej4 = true) (h7 : mc B.dotInv4 = true) (h8 : mc B.dotInv5 = true)
-    (h9 : mc B.dotInv7 = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
+    (h9 : mc B.dotInv7 = true) (h10 : mc B.streams4 = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
   have hd : mc ((primsWith B).dotInv p.ℓ) = true := by
     unfold Prims.dotInv; split
     · exact h7
@@ -246,7 +247,7 @@ theorem keyGen_spSafe : (keyGen (primsWith v.code) p).all (fun i => !isa.writesS
   Code.all_of_allInstrs (Same.ok (keyGen_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
     (Code.allInstrs_of_all v.ok.add.sp) (Code.allInstrs_of_all v.ok.rej4.sp)
     (Code.allInstrs_of_all (v.ok.dotInv 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dotInv 5 (.inr (.inl rfl))).sp)
-    (Code.allInstrs_of_all (v.ok.dotInv 7 (.inr (.inr rfl))).sp) p) (keyGen0_sp hp))
+    (Code.allInstrs_of_all (v.ok.dotInv 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp) p) (keyGen0_sp hp))
 
 theorem keyGen_verifiedWith :
     Verified X86_64.target (keyGen (primsWith v.code) p) (Spec.MlDsa.keyGenContract p X86_64.abi 32) :=

@@ -48,5 +48,7 @@ materialize_code Sample.Rej5.rejNTT4Avx2False := Sample.Rej5.rejNTT4Avx2 false
 materialize_code Sample.Rej5.rejNTT4Avx2True := Sample.Rej5.rejNTT4Avx2 true
 materialize_code Sample.Mask4.expandMask4Avx2False := Sample.Mask4.expandMask4Avx2 false
 materialize_code Sample.Mask4.expandMask4Avx2True := Sample.Mask4.expandMask4Avx2 true
+materialize_code Sample.Streams4.streams4Avx2False := Sample.Streams4.streams4Avx2 false
+materialize_code Sample.Streams4.streams4Avx2True := Sample.Streams4.streams4Avx2 true
 
 end VG

@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.NormLt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.UseHint
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Streams4
 public import VerifiedGarbage.Proof.MlKem.X86_64.ArithOk
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej4Top
@@ -1127,6 +1128,7 @@ structure BackendOk (B : Backend) : Prop where
   useHint : FnOk (fun S => Proof.MlDsa.useHintContract X86_64.abi S) B.useHint
   rej4 : Rej4Ok B.rej4
   expandMask4 : Mask4Ok B.expandMask4
+  streams4 : ∃ v, FnOk (fun S => Proof.MlDsa.X86_64.Sample.streams4Contract v X86_64.abi S) B.streams4
   dotInv : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → FnOk (fun S => Proof.MlDsa.dotInverseContract c X86_64.abi S) (B.dotInv c)
 
 /-- What the cleanup of a function that calls the functions of the backend
@@ -1147,6 +1149,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   useHint : X86_64.Scrub.calleeSide B.useHint k 24 = true
   rej4 : X86_64.Scrub.calleeSide B.rej4 k 24 = true
   expandMask4 : X86_64.Scrub.calleeSide B.expandMask4 k 24 = true
+  streams4 : X86_64.Scrub.calleeSide B.streams4 k 24 = true
   dotInv4 : X86_64.Scrub.calleeSide B.dotInv4 k 24 = true
   dotInv5 : X86_64.Scrub.calleeSide B.dotInv5 k 24 = true
   dotInv7 : X86_64.Scrub.calleeSide B.dotInv7 k 24 = true
@@ -1188,7 +1191,7 @@ theorem FnOk.of_bits {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86
   have h' := fnOkB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- The tests of the SSE2 code's functions, in one declaration: sixteen
+/-- The tests of the SSE2 code's functions, in one declaration: seventeen
 functions, of four tests each. -/
 theorem sse2_checks :
     fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧ fnOkB 2 Backend.sse2.mul = true ∧
@@ -1197,12 +1200,13 @@ theorem sse2_checks :
     fnOkB 2 Backend.sse2.normLt = true ∧ fnOkB 2 Backend.sse2.makeHint = true ∧
     fnOkB 2 Backend.sse2.useHint = true ∧ fnOkB 3 Backend.sse2.rej4 = true ∧
     fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 (Backend.sse2.dotInv 4) = true ∧
-    fnOkB 2 (Backend.sse2.dotInv 5) = true ∧ fnOkB 2 (Backend.sse2.dotInv 7) = true := by
+    fnOkB 2 (Backend.sse2.dotInv 5) = true ∧ fnOkB 2 (Backend.sse2.dotInv 7) = true ∧
+    fnOkB 2 Backend.sse2.streams4 = true := by
   decide +kernel
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -1224,11 +1228,12 @@ def ArithImpl.sse2 : ArithImpl where
       expandMask4 :=
         have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1
         ⟨Mask4.expandMask4_verified, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
+      streams4 := ⟨false, FnOk.of_bits Streams4.streams4_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2⟩
       dotInv := fun c hc => by
         rcases hc with rfl | rfl | rfl
         · exact FnOk.of_bits Arith.DotS.verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
         · exact FnOk.of_bits Arith.DotS.verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 }
+        · exact FnOk.of_bits Arith.DotS.verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 }
   features := []
   level := .sse
   sides := sse2_sides

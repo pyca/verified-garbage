@@ -7,6 +7,7 @@
 vg_mldsa_rej_bounded_poly:
 	cmp esi, 2
 	je 20f
+	cmp r8d, 0
 	mov QWORD PTR [rcx+2024], rbx
 	mov QWORD PTR [rcx+2032], rbp
 	mov QWORD PTR [rcx+2040], r12
@@ -14,6 +15,10 @@ vg_mldsa_rej_bounded_poly:
 	mov rbp, rdx
 	mov rcx, rdi
 	mov r8d, 66
+	je 22f
+	mov r12d, 136
+	jmp 23f
+22:
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
@@ -63,13 +68,14 @@ vg_mldsa_rej_bounded_poly:
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
 	mov r12, rax
+23:
 	mov rsi, rbx
 	add rsi, 840
 	mov r9, rbx
 	add r9, 1384
 	mov ecx, 272
 	xor edi, edi
-22:
+24:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
@@ -115,11 +121,11 @@ vg_mldsa_rej_bounded_poly:
 	cmp rdi, 256
 	sbb rax, rax
 	and rax, rcx
-	jne 22b
+	jne 24b
 	cmp rdi, 256
-	jb 23f
-	jmp 24f
-23:
+	jb 25f
+	jmp 26f
+25:
 	mov QWORD PTR [rbx+2016], rdi
 	mov rdi, rbx
 	mov esi, 136
@@ -136,7 +142,7 @@ vg_mldsa_rej_bounded_poly:
 	add r9, 1384
 	mov ecx, 272
 	mov rdi, QWORD PTR [rbx+2016]
-25:
+27:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
@@ -152,8 +158,8 @@ vg_mldsa_rej_bounded_poly:
 	cmp rdi, 256
 	sbb rax, rax
 	and rax, rcx
-	jne 25b
-24:
+	jne 27b
+26:
 	mov eax, 262148
 	movq xmm4, rax
 	pshufd xmm4, xmm4, 0
@@ -167,7 +173,7 @@ vg_mldsa_rej_bounded_poly:
 	add rsi, 1384
 	mov rdx, rbp
 	mov ecx, 32
-26:
+28:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqa xmm1, xmm4
 	psubw xmm1, xmm0
@@ -185,7 +191,7 @@ vg_mldsa_rej_bounded_poly:
 	add rsi, 16
 	add rdx, 32
 	sub rcx, 1
-	jne 26b
+	jne 28b
 	mov rax, rdi
 	shr rax, 8
 	mov rbp, QWORD PTR [rbx+2032]
@@ -193,6 +199,7 @@ vg_mldsa_rej_bounded_poly:
 	mov rbx, QWORD PTR [rbx+2024]
 	jmp 21f
 20:
+	cmp r8d, 0
 	mov QWORD PTR [rcx+2024], rbx
 	mov QWORD PTR [rcx+2032], rbp
 	mov QWORD PTR [rcx+2040], r12
@@ -200,6 +207,10 @@ vg_mldsa_rej_bounded_poly:
 	mov rbp, rdx
 	mov rcx, rdi
 	mov r8d, 66
+	je 29f
+	mov r12d, 136
+	jmp 210f
+29:
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
@@ -249,13 +260,14 @@ vg_mldsa_rej_bounded_poly:
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
 	mov r12, rax
+210:
 	mov rsi, rbx
 	add rsi, 840
 	mov r9, rbx
 	add r9, 1384
 	mov ecx, 272
 	xor edi, edi
-27:
+211:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
@@ -301,11 +313,11 @@ vg_mldsa_rej_bounded_poly:
 	cmp rdi, 256
 	sbb rax, rax
 	and rax, rcx
-	jne 27b
+	jne 211b
 	cmp rdi, 256
-	jb 28f
-	jmp 29f
-28:
+	jb 212f
+	jmp 213f
+212:
 	mov QWORD PTR [rbx+2016], rdi
 	mov rdi, rbx
 	mov esi, 136
@@ -322,7 +334,7 @@ vg_mldsa_rej_bounded_poly:
 	add r9, 1384
 	mov ecx, 272
 	mov rdi, QWORD PTR [rbx+2016]
-210:
+214:
 	movzx eax, BYTE PTR [rsi]
 	mov edx, eax
 	and edx, 15
@@ -338,8 +350,8 @@ vg_mldsa_rej_bounded_poly:
 	cmp rdi, 256
 	sbb rax, rax
 	and rax, rcx
-	jne 210b
-29:
+	jne 214b
+213:
 	mov eax, 131074
 	movq xmm4, rax
 	pshufd xmm4, xmm4, 0
@@ -365,7 +377,7 @@ vg_mldsa_rej_bounded_poly:
 	add rsi, 1384
 	mov rdx, rbp
 	mov ecx, 32
-211:
+215:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqa xmm1, xmm0
 	pcmpgtw xmm1, xmm7
@@ -391,7 +403,7 @@ vg_mldsa_rej_bounded_poly:
 	add rsi, 16
 	add rdx, 32
 	sub rcx, 1
-	jne 211b
+	jne 215b
 	mov rax, rdi
 	shr rax, 8
 	mov rbp, QWORD PTR [rbx+2032]

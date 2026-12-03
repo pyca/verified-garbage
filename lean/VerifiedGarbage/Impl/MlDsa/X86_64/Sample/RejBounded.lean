@@ -6,10 +6,11 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd
 /-!
 # ML-DSA on x86-64: `vg_mldsa_rej_bounded_poly`
 
-`rejBoundedShort(seed = rdi, eta = esi, a = rdx, scratch = rcx) -> eax` (see
-`Common.lean` for the layout) squeezes 272 bytes of SHAKE256 of the 66 bytes
-of the seed (2 blocks) to `scratch + 840`, and samples from them in two steps,
-neither of which branches on a half-byte:
+`rejBoundedShort(seed = rdi, eta = esi, a = rdx, scratch = rcx, ready = r8d)
+-> eax` (see `Common.lean` for the layout) squeezes 272 bytes of SHAKE256 of
+the 66 bytes of the seed (2 blocks) to `scratch + 840`, unless `ready` says
+that they and the Keccak state are there (`Streams4.lean`), and samples from
+them in two steps, neither of which branches on a half-byte:
 
 1. `rbLoop` copies the half-bytes that `CoeffFromHalfByte` accepts (`b < 15`
    for `η = 2`, `b < 9` for `η = 4`), each to a word of the list at
@@ -118,12 +119,15 @@ def rbExpand (η : Nat) : Prog isa :=
 
 /-- Save the ordinary sampler layout. -/
 def rbShortPro : List Instr :=
-  [.store (at_ .rcx 2024) .rbx, .store (at_ .rcx 2032) .rbp, .store (at_ .rcx 2040) .r12,
+  [.alu32 .cmp .r8 (.imm 0), .store (at_ .rcx 2024) .rbx, .store (at_ .rcx 2032) .rbp, .store (at_ .rcx 2040) .r12,
     .mov .rbx (.reg .rcx), .mov .rbp (.reg .rdx), .mov .rcx (.reg .rdi), .mov32 .r8 (.imm 66)]
+
+/-- The first 272 bytes of output, unless they are there. -/
+def rbStream : Prog isa := .ite .e (spongeStream 136 272) (.block [.mov32 .r12 (.imm 136)])
 
 /-- The sampler for `η`. -/
 def rbShort (η : Nat) : Prog isa :=
-  .seq (.block rbShortPro) (.seq (spongeStream 136 272)
+  .seq (.block rbShortPro) (.seq rbStream
     (.seq (.block (rbArgs 840 ++ ([.alu32 .xor .rdi (.reg .rdi)] : List Instr))) (.seq (rbLoop η 4)
       (.seq (.block [.alu .cmp .rdi (.imm 256)]) (.seq (.ite .b (rbMore η) (.block []))
         (.seq (rbExpand η) (.block (retJ ++ epi))))))))
