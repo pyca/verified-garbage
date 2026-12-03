@@ -38,9 +38,15 @@ def scheduled (sve : Bool) : List Op → Prog isa
 def roundOps : List Op := interleave Rows6.roundOps (Mixed5.roundOps ++ Mixed5.roundOps)
 def parallelRound (sve : Bool) : Prog isa := scheduled sve roundOps
 
+/-- What `phase` runs first with SVE2, whose loop's speed depends on where its
+head is and on the instructions just before it: Neoverse N2 otherwise took up
+to 2.5% longer over 16 KiB. The head is 16 bytes into a 64-byte line. -/
+def lead (sve : Bool) : List Instr :=
+  if sve then [.align 6, .movz .x .x1 5 0, .movz .x .x1 5 0, .movz .x .x1 5 0] else []
+
 /-- Keep one phase in the instruction cache; x1 is free until the scalar spill. -/
 def phase (sve : Bool) (restore : Reg) : Prog isa :=
-  .seq (.block [.movz .x .x1 5 0])
+  .seq (.block (lead sve ++ ([.movz .x .x1 5 0] : List Instr)))
     (.seq (.loop (.seq (parallelRound sve) (.block [.subImm .x .x1 .x1 1])) (.nonzero .x .x1))
       (.block [.addImm .x .x1 restore 0]))
 

@@ -78,6 +78,10 @@ vg_chacha20_keystream8_sve2:
 	ldr w15, [x0, #52]
 	ldr w16, [x0, #56]
 	ldr w17, [x0, #60]
+	.p2align 6
+	movz x1, #5, lsl #0
+	movz x1, #5, lsl #0
+	movz x1, #5, lsl #0
 	movz x1, #5, lsl #0
 20:
 	add v0.4s, v0.4s, v1.4s
@@ -477,6 +481,10 @@ vg_chacha20_keystream8_sve2:
 	ldr w15, [x0, #52]
 	ldr w16, [x0, #56]
 	ldr w17, [x0, #60]
+	.p2align 6
+	movz x1, #5, lsl #0
+	movz x1, #5, lsl #0
+	movz x1, #5, lsl #0
 	movz x1, #5, lsl #0
 21:
 	add v0.4s, v0.4s, v1.4s
