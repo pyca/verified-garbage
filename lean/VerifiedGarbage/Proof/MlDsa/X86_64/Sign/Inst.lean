@@ -49,7 +49,6 @@ def prims : Prims where
   mul := Impl.MlDsa.X86_64.Arith.mul
   add := Impl.MlDsa.X86_64.Arith.add
   sub := Impl.MlDsa.X86_64.Arith.sub
-  rejNTT := Impl.MlDsa.X86_64.Sample.rejNTTShort
   expandMask := Impl.MlDsa.X86_64.Sample.expandMask
   ball := Impl.MlDsa.X86_64.Sample.sampleInBall
   highBits := Impl.MlDsa.X86_64.Round.highBits
@@ -99,24 +98,6 @@ abbrev signStack : Nat := 32
 section
 open VG.Proof.MlDsa.X86_64.Sample VG.Proof.MlDsa.Sample
 
-theorem rn_pre (s : State) (h : (rejNTTContract X86_64.abi 16).pre s) : rnK.pre s := by
-  revert s h
-  sig_implies_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, X86_64.abi, X86_64.argRegs]
-
-theorem rn_pub (s₁ s₂ : State) (h : (rejNTTContract X86_64.abi 16).pub s₁ s₂) :
-    bytesAt s₁.mem (s₁.gpr .rdi) 34 = bytesAt s₂.mem (s₂.gpr .rdi) 34 := by
-  sig_pub [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, X86_64.abi, X86_64.argRegs] at h
-  obtain ⟨_, hb, hdi, _, _⟩ := h
-  exact VG.Proof.MlDsa.Sign.leakBytes_inj hb
-
-theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract X86_64.abi 16).pre s)
-    (e : Exec isa Impl.MlDsa.X86_64.Sample.rejNTTShort s tr s') :
-    (s'.gpr .rax).setWidth 32 =
-      if (rnFold [] (G (bytesAt s.mem (s.gpr .rdi) 34) 1008)).length = 256 then 1 else 0 := by
-  obtain ⟨_, _, e', _, hq⟩ := RejNttShort.correct s (rn_pre s h)
-  obtain ⟨-, rfl⟩ := Exec.det e e'
-  exact hq.1
-
 theorem sb_pre (s : State) (h : (sampleInBallContract X86_64.abi 16).pre s) : sbK.pre s := by
   revert s h
   sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, X86_64.abi, X86_64.argRegs]
@@ -154,8 +135,6 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
   mul := calleeOf v.ok.mul
   add := calleeOf v.ok.add
   sub := calleeOf v.ok.sub
-  rejNTT := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.rejNTT) (by decide +kernel)
-    ⟨16, by decide, Proof.MlDsa.X86_64.Sample.RejNttShort.verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.rejNTT)
   expandMask := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.expandMask) (by decide +kernel)
     ⟨16, by decide, Proof.MlDsa.X86_64.Sample.expandMask_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.expandMask)
   ball := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.ball) (by decide +kernel)
@@ -172,14 +151,6 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
     ⟨0, by decide, Proof.MlDsa.X86_64.Pack.bitUnpack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.bitUnpack)
   hintBitPack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.hintBitPack) (by decide +kernel)
     ⟨0, by decide, Proof.MlDsa.X86_64.Pack.hintBitPack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.hintBitPack)
-  rejRet := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
-    ⟨Proof.MlDsa.X86_64.Sample.RejNttShort.verified.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
-      show _ = _ by rw [rn_ret h₁ e₁, rn_ret h₂ e₂, rn_pub s₁ s₂ hp]⟩)
-  rejMax := fun s t s' h e h1 => by
-    rw [rn_ret h e] at h1
-    by_cases hf : (VG.Proof.MlDsa.Sample.rnFold [] (G (bytesAt s.mem (s.gpr .rdi) 34) 1008)).length = 256
-    · rw [rejNTTPoly_mono (show 1008 ≤ maxBounds.rejNTT by decide) (VG.Proof.MlDsa.Sample.rejNTT_some hf)]; rfl
-    · rw [ifn hf] at h1; exact absurd h1.symm one_ne_zero32
   rej4 := ⟨24, by decide, v.ok.rej4.ver, v.ok.rej4.nosp, v.ok.rej4.mx, by
     have := v.ok.rej4.depth
     show 8 * (v.code.rej4.depth + 1) ≤ signStack

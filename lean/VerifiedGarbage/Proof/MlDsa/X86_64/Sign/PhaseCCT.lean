@@ -19,10 +19,9 @@ section
 /-!
 # ML-DSA signing on x86-64: `ExpandA`, four entries at a time
 
-`ρ` to `RS` and to each of the four seeds at `RS4` (`IA4`); then, for each
-group of four entries `4g, …, 4g + 3`, their indices to the seeds (`GS`,
-`slot_ok`) and one call of `vg_mldsa_rej_ntt_poly4`, ANDed into `r15`
-(`call4_ok`); then the last `kℓ mod 4` entries one at a time (`sampleE_ok`).
+`ρ` to each of the four seeds at `RS4` (`IA4`); then, for each group of four
+entries `e, …, e + 3`, their indices to the seeds (`GS`, `slot_ok`) and one
+call of `vg_mldsa_rej_ntt_poly4`, ANDed into `r15` (`call4_ok`).
 Each step keeps `IA` (`expandA_ok`).
 -/
 
@@ -51,9 +50,9 @@ structure GS (p : Params) (D : Nat) (SL : List String) (σ : State) (e j : Nat) 
 /-! ## Pieces that keep `IA` -/
 
 theorem IA.step {p : Params} {D : Nat} {σ : State} {e : Nat} {s s' : State} (h : IA p D SL σ e s)
-    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hst : stChk p ws = true) (hk : keepB (sgB p) ws (sc oRS) 32 = true)
+    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hst : stChk p ws = true)
     (hf : famChk (sgB p) ws (aBase p) e = true) (e15 : s'.gpr .r15 = s.gpr .r15) : IA p D SL σ e s' := by
-  refine ⟨h.st.step hP hst, (h.st.lay.keepBytes hP hk).trans h.rs, by rw [e15]; exact h.r01, fun h1 => ?_,
+  refine ⟨h.st.step hP hst, by rw [e15]; exact h.r01, fun h1 => ?_,
     fun h0 => h.bad (by rw [← e15]; exact h0)⟩
   obtain ⟨ok, fam⟩ := h.ok (by rw [← e15]; exact h1)
   exact ⟨ok, Fam.keep h.st.lay hP hf fam⟩
@@ -67,10 +66,10 @@ theorem rs4Chk_spec {p : Params} {ws : List (Ptr × Nat)} {n : Nat} (h : rs4Chk 
   List.all_eq_true.mp h k (List.mem_range.mpr hk)
 
 theorem IA4.step {p : Params} {D : Nat} {σ : State} {e : Nat} {s s' : State} (h : IA4 p D SL σ e s)
-    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hst : stChk p ws = true) (hk : keepB (sgB p) ws (sc oRS) 32 = true)
+    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hst : stChk p ws = true)
     (hf : famChk (sgB p) ws (aBase p) e = true) (h4 : rs4Chk p ws 32 = true) (e15 : s'.gpr .r15 = s.gpr .r15) :
     IA4 p D SL σ e s' :=
-  ⟨h.ia.step hP hst hk hf e15, fun k hk => (h.ia.st.lay.keepBytes hP (rs4Chk_spec h4 hk)).trans (h.rs4 k hk)⟩
+  ⟨h.ia.step hP hst hf e15, fun k hk => (h.ia.st.lay.keepBytes hP (rs4Chk_spec h4 hk)).trans (h.rs4 k hk)⟩
 
 /-! ## The seeds of a group -/
 
@@ -79,7 +78,7 @@ def slotChk (p : Params) (e j : Nat) : Bool :=
   let w1 : List (Ptr × Nat) := [(sc (oRS4 + 34 * j + 32), 1)]
   let w2 : List (Ptr × Nat) := [(sc (oRS4 + 34 * j + 33), 1)]
   stChk p w1 && stChk p w2 && inB (sgW p) (sc (oRS4 + 34 * j + 32)) 1 && inB (sgW p) (sc (oRS4 + 34 * j + 33)) 1 &&
-    keepB (sgB p) w1 (sc oRS) 32 && keepB (sgB p) w2 (sc oRS) 32 && famChk (sgB p) w1 (aBase p) e &&
+    famChk (sgB p) w1 (aBase p) e &&
     famChk (sgB p) w2 (aBase p) e && rs4Chk p w1 32 && rs4Chk p w2 32 &&
     keepB (sgB p) w2 (sc (oRS4 + 34 * j + 32)) 1 &&
     (List.range j).all (fun k => keepB (sgB p) w1 (sc (oRS4 + 34 * k)) 34 && keepB (sgB p) w2 (sc (oRS4 + 34 * k)) 34) &&
@@ -88,16 +87,16 @@ def slotChk (p : Params) (e j : Nat) : Bool :=
 theorem slot_ok {p : Params} {D : Nat} {σ : State} {e j : Nat} (hj4 : j < 4) (hc : slotChk p e j = true) {s : State}
     (h : GS p D SL σ e j s) : WP isa (.block (setSR p e j)) s fun s' => GS p D SL σ e (j + 1) s' ∧ s'.gpr .r15 = s.gpr .r15 := by
   simp only [slotChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, w1⟩, w2⟩, k1⟩, k2⟩, f1⟩, f2⟩, r1⟩, r2⟩, k12⟩, kd⟩, hj⟩, hi⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, w1⟩, w2⟩, f1⟩, f2⟩, r1⟩, r2⟩, k12⟩, kd⟩, hj⟩, hi⟩ := hc
   have L := h.ia4.ia.st.lay
   unfold setSR
   rw [WP.block_append_iff]
   refine WP.mono (setB_okB L (show Reg.rbx ≠ .rax by decide) hj w1) fun s1 ⟨hP1, hcs1, hm1⟩ => ?_
   have e1 : s1.gpr .r15 = s.gpr .r15 := hcs1 _ (by decide)
-  have I1 := h.ia4.step hP1 c1 k1 f1 r1 e1
+  have I1 := h.ia4.step hP1 c1 f1 r1 e1
   refine WP.mono (setB_okB I1.ia.st.lay (show Reg.rbx ≠ .rax by decide) hi w2) fun s2 ⟨hP2, hcs2, hm2⟩ => ?_
   have e2 : s2.gpr .r15 = s1.gpr .r15 := hcs2 _ (by decide)
-  have I2 := I1.step hP2 c2 k2 f2 r2 e2
+  have I2 := I1.step hP2 c2 f2 r2 e2
   refine ⟨⟨I2, fun k hk => ?_⟩, e2.trans e1⟩
   rcases (by omega_using [hk] : k < j ∨ k = j) with hk' | rfl
   · have kk := List.all_eq_true.mp kd k (List.mem_range.mpr hk')
@@ -122,7 +121,7 @@ theorem seed4_eq {p : Params} {D : Nat} {σ : State} {e : Nat} {s : State} (h : 
 /-- What the call of a group needs of the layout. -/
 def callChk (p : Params) (e : Nat) : Bool :=
   let w3 : List (Ptr × Nat) := [(pS (aBase p + e), 4096), (r4P p, 8192)]
-  stChk p w3 && stChk p [] && keepB (sgB p) w3 (sc oRS) 32 && rs4Chk p w3 32 && famChk (sgB p) w3 (aBase p) e &&
+  decide (e + 4 ≤ p.k * p.ℓ) && stChk p w3 && stChk p [] && rs4Chk p w3 32 && famChk (sgB p) w3 (aBase p) e &&
     rej4Chk (sgB p) (sgW p) (pS (aBase p + e)) (r4P p)
 
 /-- What the call of group `e` leaves. -/
@@ -150,10 +149,11 @@ theorem callG_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : 
 theorem and4_ok {p : Params} {D : Nat} {σ : State} {e : Nat} (hc : callChk p e = true) {s : State}
     (hJ : J4 p D SL e σ s) : WP isa (.block [.alu32 .and .r15 (.reg .rax)]) s (IA4 p D SL σ (e + 4)) := by
   simp only [callChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨c3, c0⟩, k3⟩, r3⟩, f3⟩, _⟩ := hc
+  obtain ⟨⟨⟨⟨⟨ce, c3⟩, c0⟩, r3⟩, f3⟩, _⟩ := hc
+  have ce := of_decide_eq_true ce
   obtain ⟨s₀, h, hP3, hcs3, hred, hout, hmax⟩ := hJ
   have L := h.ia4.ia.st.lay
-  have I1 := h.ia4.step hP3 c3 k3 f3 r3 (hcs3 _ (by decide))
+  have I1 := h.ia4.step hP3 c3 f3 r3 (hcs3 _ (by decide))
   refine WP.mono_syms (and15_ok s) fun s4 ⟨h15, hm4, k4⟩ hy4 => ?_
   have hP4 : PPostB D s s4 [] := (postB15 k4 hm4 _ hy4).1
   rw [hcs3 _ (by decide)] at h15
@@ -163,8 +163,7 @@ theorem and4_ok {p : Params} {D : Nat} {σ : State} {e : Nat} (hc : callChk p e 
   have hb4 : s4.gpr .rbx = s₀.gpr .rbx := by rw [hP4.bs _ (by decide), hP3.bs _ (by decide)]
   have epa : ∀ q : Ptr, q.1 = .rbx → pa s4 q = pa s₀ q := fun q hq => by simp only [pa, hq, hb4]
   have hia := h.ia4.ia
-  refine ⟨⟨I1.ia.st.step hP4 c0, ?_, ?_, fun h1 => ?_, fun h0 => ?_⟩, fun k hk => ?_⟩
-  · rw [hm4, epa _ rfl, ← hP3.pa (by decide), I1.ia.rs]
+  refine ⟨⟨I1.ia.st.step hP4 c0, ?_, fun h1 => ?_, fun h0 => ?_⟩, fun k hk => ?_⟩
   · rw [h15]
     rcases hia.r01 with e0 | e0 <;> rcases hr with e1 | e1 <;> rw [e0, e1] <;> decide
   · have hs : s₀.gpr .r15 = 1 ∧ (s.gpr .rax).setWidth 32 = 1 := by
@@ -190,13 +189,12 @@ theorem and4_ok {p : Params} {D : Nat} {σ : State} {e : Nat} (hc : callChk p e 
         · rw [hs.2] at h0; cases h0
   · rw [h15] at h0
     rcases hia.r01 with e0 | e0
-    · obtain ⟨e', he', hn⟩ := hia.bad e0
-      exact ⟨e', by omega_using [he'], hn⟩
+    · exact hia.bad e0
     · rcases hr with e1 | e1
       · rw [e0, e1] at h0; exact absurd h0 (by decide)
       · rcases hout with ⟨h1, _⟩ | ⟨_, k, hk, hn⟩
         · rw [e1] at h1; cases h1
-        · exact ⟨e + k, by omega_using [hk], by rw [← seed4_eq h hk]; exact hn⟩
+        · exact ⟨e + k, by omega_using [hk, ce], by rw [← seed4_eq h hk]; exact hn⟩
   · rw [hm4, epa _ rfl, ← hP3.pa (show Reg.rbx ∈ bases by decide)]; exact I1.rs4 k hk
 
 theorem call4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {e : Nat}
@@ -226,9 +224,13 @@ theorem GS.seeds {p : Params} {D : Nat} {σ : State} {e : Nat} {s : State} (h : 
 def g4Chk (p : Params) (e : Nat) : Bool :=
   slotChk p e 0 && slotChk p e 1 && slotChk p e 2 && slotChk p e 3 && callChk p e
 
-theorem sample4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {g : Nat}
-    (hc : g4Chk p (4 * g) = true) {s : State} (h : IA4 p D SL σ (4 * g) s) :
-    WP isa (sample4 P p g) s (IA4 p D SL σ (4 * g + 4)) := by
+theorem g4Chk_le {p : Params} {e : Nat} (h : g4Chk p e = true) : 4 ≤ p.k * p.ℓ := by
+  simp only [g4Chk, callChk, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact Nat.le_trans (Nat.le_add_left 4 e) h.2.1.1.1.1.1
+
+theorem sample4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {e : Nat}
+    (hc : g4Chk p e = true) {s : State} (h : IA4 p D SL σ e s) :
+    WP isa (sample4 P p e) s (IA4 p D SL σ (e + 4)) := by
   simp only [g4Chk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨s0, s1⟩, s2⟩, s3⟩, cc⟩ := hc
   unfold sample4
@@ -249,56 +251,69 @@ theorem copyRho_ok {p : Params} {D : Nat} {σ : State} {o : Nat}
   WP.mono (copy_okB hs.lay hc) fun _ ⟨hP1, hcs1, hb⟩ => ⟨hs.step hP1 hst, hP1,
     by rw [hP1.pa (show Reg.rbx ∈ bases by decide), hb, rhoOf, ← hs.sk, VG.Proof.MlKem.bytesAt_take _ _ hsk], hcs1 _ (by decide)⟩
 
-/-- After `ρ` to `RS` and to the first `j` seeds of `RS4`. -/
+/-- After `ρ` to the first `j` seeds of `RS4`. -/
 structure ICopy (p : Params) (D : Nat) (SL : List String) (σ : State) (j : Nat) (s : State) : Prop where
   st : St p D SL σ s
-  rs : bytesAt s.mem (pa s (sc oRS)) 32 = rhoOf p σ
   rs4 : ∀ k < j, bytesAt s.mem (pa s (sc (oRS4 + 34 * k))) 32 = rhoOf p σ
   r15 : s.gpr .r15 = 1
 
 /-- What the copy of `ρ` to seed `j` of `RS4` needs of the layout. -/
 def cpChk (p : Params) (j : Nat) : Bool :=
   copyChk (sgB p) (sgW p) (sc (oRS4 + 34 * j)) (.rbp, 0) 32 && stChk p [(sc (oRS4 + 34 * j), 32)] &&
-    keepB (sgB p) [(sc (oRS4 + 34 * j), 32)] (sc oRS) 32 &&
     (List.range j).all fun k => keepB (sgB p) [(sc (oRS4 + 34 * j), 32)] (sc (oRS4 + 34 * k)) 32
 
 theorem cpR4_ok {p : Params} {D : Nat} {σ : State} {j : Nat} (hc : cpChk p j = true) (hsk : 32 ≤ p.skLen) {s : State}
     (h : ICopy p D SL σ j s) : WP isa (cpR4 j) s (ICopy p D SL σ (j + 1)) := by
   simp only [cpChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨hcp, hst⟩, k0⟩, kk⟩ := hc
+  obtain ⟨⟨hcp, hst⟩, kk⟩ := hc
   refine WP.mono (copyRho_ok hcp hst hsk h.st) fun s1 ⟨S1, hP1, hb, e15⟩ =>
-    ⟨S1, (h.st.lay.keepBytes hP1 k0).trans h.rs, fun k hk => ?_, e15.trans h.r15⟩
+    ⟨S1, fun k hk => ?_, e15.trans h.r15⟩
   rcases (by omega_using [hk] : k < j ∨ k = j) with hk' | rfl
   · exact (h.st.lay.keepBytes hP1 (List.all_eq_true.mp kk k (List.mem_range.mpr hk'))).trans (h.rs4 k hk')
   · exact hb
 
 /-- What `ExpandA` needs of the layout. -/
 def aChk (p : Params) : Bool :=
-  (List.range (p.k * p.ℓ)).all (eChk p) && copyChk (sgB p) (sgW p) (sc oRS) (.rbp, 0) 32 &&
-    stChk p [(sc oRS, 32)] && decide (32 ≤ p.skLen) && (List.range 4).all (cpChk p) &&
-    (List.range (p.k * p.ℓ / 4)).all fun g => g4Chk p (4 * g)
+  decide (32 ≤ p.skLen) && (List.range 4).all (cpChk p) &&
+    ((List.range (p.k * p.ℓ / 4)).all fun g => g4Chk p (4 * g)) && g4Chk p (p.k * p.ℓ - 4)
 
 theorem aChk_ok {p : Params} (h : Ok3 p) : aChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel
 
 theorem ICopy.ia4 {p : Params} {D : Nat} {σ s : State} (h : ICopy p D SL σ 4 s) : IA4 p D SL σ 0 s :=
-  ⟨⟨h.st, h.rs, .inr h.r15, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
+  ⟨⟨h.st, .inr h.r15, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
     fun h0 => absurd (h0.symm.trans h.r15) (by decide)⟩, h.rs4⟩
+
+/-- After more entries, also after fewer. -/
+theorem IA4.le {p : Params} {D : Nat} {σ : State} {d e : Nat} {s : State} (h : IA4 p D SL σ d s) (he : e ≤ d) :
+    IA4 p D SL σ e s :=
+  ⟨⟨h.ia.st, h.ia.r01, fun h1 => ⟨fun e' he' => (h.ia.ok h1).1 e' (Nat.lt_of_lt_of_le he' he),
+    fun j hj => (h.ia.ok h1).2 j (Nat.lt_of_lt_of_le hj he)⟩, h.ia.bad⟩, h.rs4⟩
+
+/-- What the last groups of four entries need: none, or the last four. -/
+theorem tail_eq {N n : Nat} (hn : (N % 4 + 3) / 4 = n) (h4 : 4 ≤ N) :
+    N - 4 * n ≤ 4 * (N / 4) ∧ N - 4 * n + 4 * n = N ∧ ∀ k < n, N - 4 * n + 4 * k = N - 4 ∧ N - 4 * n + 4 * (k + 1) = N - 4 + 4 := by
+  refine ⟨by omega_using [hn, h4], by omega_using [hn, h4], fun k hk => ⟨by omega_using [hn, hk], by omega_using [hn, hk]⟩⟩
 
 theorem expandA_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) {σ s : State}
     (hs : St p D SL σ s) (h15 : s.gpr .r15 = 1) : WP isa (Impl.MlDsa.X86_64.Sign.expandA P p) s (IA p D SL σ (p.k * p.ℓ)) := by
   simp only [aChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨he, hcp⟩, hst⟩, hsk⟩, hc4⟩, hg⟩ := hc
+  obtain ⟨⟨⟨hsk, hc4⟩, hg⟩, ht⟩ := hc
+  have h4 := g4Chk_le ht
   unfold Impl.MlDsa.X86_64.Sign.expandA
-  refine WP.seq (WP.mono (copyRho_ok hcp hst hsk hs) fun s1 ⟨S1, _, hb, e15⟩ => ?_)
-  have I0 : ICopy p D SL σ 0 s1 := ⟨S1, hb, fun _ h => absurd h (Nat.not_lt_zero _), e15.trans h15⟩
   refine WP.seq (WP.mono (seqR_ok (f := cpR4) (I := ICopy p D SL σ) 4 0
-    (fun k _ hk s h => cpR4_ok (hc4 k (by omega_using [hk])) hsk h) s1 I0) fun s2 h2 => ?_)
-  refine WP.seq (WP.mono (seqR_ok (f := sample4 P p) (I := fun g => IA4 p D SL σ (4 * g)) (p.k * p.ℓ / 4) 0
+    (fun k _ hk s h => cpR4_ok (hc4 k (by omega_using [hk])) hsk h) s ⟨hs, fun _ h => absurd h (Nat.not_lt_zero _), h15⟩)
+    fun s2 h2 => ?_)
+  refine WP.seq (WP.mono (seqR_ok (f := fun g => sample4 P p (4 * g)) (I := fun g => IA4 p D SL σ (4 * g)) (p.k * p.ℓ / 4) 0
     (fun g _ hg' s h => sample4_ok hP (hg g (by omega_using [hg'])) h) s2 h2.ia4) fun s3 h3 => ?_)
-  have := seqR_ok (f := sampleE P p) (I := IA p D SL σ) (p.k * p.ℓ % 4) (4 * (p.k * p.ℓ / 4))
-    (fun k h1 hk s h => sampleE_ok hP (he k (by omega_using [hk])) h) s3 (by rw [Nat.zero_add] at h3; exact h3.ia)
-  rwa [show 4 * (p.k * p.ℓ / 4) + p.k * p.ℓ % 4 = p.k * p.ℓ by omega_using []] at this
+  rw [Nat.zero_add] at h3
+  generalize hn : (p.k * p.ℓ % 4 + 3) / 4 = n
+  obtain ⟨t1, t2, t3⟩ := tail_eq hn h4
+  refine WP.mono (seqR_ok (f := fun _ => sample4 P p (p.k * p.ℓ - 4)) (I := fun k => IA4 p D SL σ (p.k * p.ℓ - 4 * n + 4 * k)) n 0
+    (fun k _ hk s h => ?_) s3 (h3.le t1)) fun s4 h4 => ?_
+  · obtain ⟨e1, e2⟩ := t3 k (by omega_using [hk])
+    rw [e1] at h; rw [e2]; exact sample4_ok hP ht h
+  · rw [Nat.zero_add, t2] at h4; exact h4.ia
 
 end VG.Proof.MlDsa.X86_64.Sign
 

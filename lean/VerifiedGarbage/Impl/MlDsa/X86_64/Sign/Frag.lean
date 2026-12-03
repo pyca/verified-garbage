@@ -37,7 +37,6 @@ structure Prims where
   mul : Prog isa
   add : Prog isa
   sub : Prog isa
-  rejNTT : Prog isa
   expandMask : Prog isa
   ball : Prog isa
   highBits : Prog isa
@@ -73,7 +72,7 @@ The Keccak state at 0 (200 bytes) and the sponge functions' working space
 at 200 (640 bytes); the caller's callee-saved registers at 840 (48 bytes);
 the iterations left (`CNT`), the counter `κ` (`KAP`) and the number of 1s
 of the hint (`ONES`) at 888, 896 and 904 (8 bytes each); the seed of
-`RejNTTPoly` (`RS`, 34 bytes) at 912; the seed of `ExpandMask` (`MS`,
+`ExpandMask` (`MS`,
 `ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64 bytes) at 1040; the four
 seeds of `vg_mldsa_rej_ntt_poly4` (`RS4`, 136 bytes) at 1152; the four
 seeds of `vg_mldsa_expand_mask_poly4` (`MS4`, 264 bytes) at 1296; the
@@ -85,7 +84,6 @@ def oSV : Nat := 840
 def oCNT : Nat := 888
 def oKAP : Nat := 896
 def oONES : Nat := 904
-def oRS : Nat := 912
 def oMS : Nat := 960
 def oCT : Nat := 1040
 def oRS4 : Nat := 1152
@@ -222,11 +220,6 @@ def mulAt (h f g : Ptr) : Prog isa := callV P.viaSlots 3 ((if P.montgomery then 
 def addAt (f g : Ptr) : Prog isa := callV P.viaSlots 4 ("vg_mldsa_add" ++ P.asfx) P.add [.ptr f, .ptr g]
 
 def subAt (f g : Ptr) : Prog isa := callV P.viaSlots 5 ("vg_mldsa_sub" ++ P.asfx) P.sub [.ptr f, .ptr g]
-
-/-- `RejNTTPoly` of the seed at `RS` to `a`, and `r15 ← r15 ∧ result`. -/
-def rejAt (a : Ptr) : Prog isa :=
-  .seq (callP "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr a, .ptr (sc oPS)])
-    (.block [.alu32 .and .r15 (.reg .rax)])
 
 /-- `RejNTTPoly` of the four seeds at `RS4` to the four polynomials from `a`, with the working
 space `w`, and `r15 ← r15 ∧ result`. -/

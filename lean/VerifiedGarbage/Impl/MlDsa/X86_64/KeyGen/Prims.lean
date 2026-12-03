@@ -24,8 +24,6 @@ structure Prims where
   ntt : Prog isa
   /-- `vg_mldsa_add` -/
   add : Prog isa
-  /-- `vg_mldsa_rej_ntt_poly` -/
-  rejNtt : Prog isa
   /-- `vg_mldsa_rej_bounded_poly` -/
   rejBounded : Prog isa
   /-- `vg_mldsa_power2round` -/

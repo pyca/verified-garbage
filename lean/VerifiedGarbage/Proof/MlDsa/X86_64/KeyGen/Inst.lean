@@ -199,8 +199,6 @@ theorem calleeOf {k : Nat → Contract isa} {c : Prog isa} (h : FnOk k c) : Call
 theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
   ntt := calleeOf v.ok.ntt
   add := calleeOf v.ok.add
-  rejNtt := (have h := nospMx_of (c := prims.rejNtt) (by decide +kernel)
-    ⟨⟨16, by decide, Sample.RejNttShort.verified⟩, h.1, h.2, by decide +kernel⟩ : Callee prims.rejNtt _)
   rejBounded := (have h := nospMx_of (c := prims.rejBounded) (by decide +kernel)
     ⟨⟨16, by decide, Sample.RejBoundedShort.verified⟩, h.1, h.2, by decide +kernel⟩ : Callee prims.rejBounded _)
   power2Round := (have h := nospMx_of (c := prims.power2Round) (by decide +kernel)

@@ -85,10 +85,10 @@ vg_mldsa87_keygen_shared:
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
 	mov rdi, rbx
-	add rdi, 1152
+	add rdi, 1216
 	mov rsi, rbx
-	add rsi, 1024
-	mov ecx, 4
+	add rsi, 1056
+	mov ecx, 8
 20:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -96,11 +96,13 @@ vg_mldsa87_keygen_shared:
 	add rsi, 8
 	sub rcx, 1
 	jne 20b
+	xor eax, eax
+	mov BYTE PTR [rbx+1281], al
 	mov rdi, rbx
-	add rdi, 1216
+	add rdi, 1408
 	mov rsi, rbx
-	add rsi, 1056
-	mov ecx, 8
+	add rsi, 1024
+	mov ecx, 4
 21:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -108,10 +110,8 @@ vg_mldsa87_keygen_shared:
 	add rsi, 8
 	sub rcx, 1
 	jne 21b
-	xor eax, eax
-	mov BYTE PTR [rbx+1281], al
 	mov rdi, rbx
-	add rdi, 1408
+	add rdi, 1442
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
@@ -123,7 +123,7 @@ vg_mldsa87_keygen_shared:
 	sub rcx, 1
 	jne 22b
 	mov rdi, rbx
-	add rdi, 1442
+	add rdi, 1476
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
@@ -135,7 +135,7 @@ vg_mldsa87_keygen_shared:
 	sub rcx, 1
 	jne 23b
 	mov rdi, rbx
-	add rdi, 1476
+	add rdi, 1510
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
@@ -146,18 +146,6 @@ vg_mldsa87_keygen_shared:
 	add rsi, 8
 	sub rcx, 1
 	jne 24b
-	mov rdi, rbx
-	add rdi, 1510
-	mov rsi, rbx
-	add rsi, 1024
-	mov ecx, 4
-25:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 25b
 	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	xor eax, eax
@@ -823,6 +811,18 @@ vg_mldsa87_keygen_shared:
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
+25:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 25b
+	mov rdi, r13
+	add rdi, 0
+	mov rsi, rbx
+	add rsi, 1024
+	mov ecx, 4
 26:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -831,9 +831,9 @@ vg_mldsa87_keygen_shared:
 	sub rcx, 1
 	jne 26b
 	mov rdi, r13
-	add rdi, 0
+	add rdi, 32
 	mov rsi, rbx
-	add rsi, 1024
+	add rsi, 1120
 	mov ecx, 4
 27:
 	mov rax, QWORD PTR [rsi]
@@ -842,18 +842,6 @@ vg_mldsa87_keygen_shared:
 	add rsi, 8
 	sub rcx, 1
 	jne 27b
-	mov rdi, r13
-	add rdi, 32
-	mov rsi, rbx
-	add rsi, 1120
-	mov ecx, 4
-28:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 28b
 	mov rdi, rbx
 	add rdi, 61440
 	mov esi, 2

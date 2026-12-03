@@ -105,12 +105,14 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
   have h₄ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c)
       (slots 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c) :=
     fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
+  have h : ∀ e, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.expA4 P p e)
+      (Impl.MlDsa.X86_64.KeyGen.expA4 P p e slots) := fun e =>
+    .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _)))))
   unfold shared Impl.MlDsa.X86_64.KeyGen.keyGen Impl.MlDsa.X86_64.KeyGen.expAll Impl.MlDsa.X86_64.KeyGen.rest
-  refine .seq (.refl _) (.seq (.refl _) (.seq (.seq (slotted_seqR (fun g => ?_) _ _) (.refl _))
+  refine .seq (.refl _) (.seq (.refl _) (.seq (.seq (slotted_seqR (fun g => h _) _ _) (slotted_seqR (fun _ => h _) _ _))
     (.seq (slotted_seqR (fun g => .seq (.seq (.seq (.refl _) (h₄ _)) (.refl _)) (.refl _)) _ _)
     (.seq (.seq (.refl _) (.seq (.refl _) (.seq (slotted_seqR (fun j => ?_) _ _)
       (.seq (slotted_seqR (fun i => ?_) _ _) (.refl _))))) (.refl _)))))
-  · exact .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _)))))
   · exact .seq (.refl _) (h₀ _)
   · exact .seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₂ _)) (.refl _))
 
