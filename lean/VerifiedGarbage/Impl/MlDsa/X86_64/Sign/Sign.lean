@@ -41,8 +41,8 @@ computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
    iterations.
 4. If `r15 = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
 
-Only the calls of `vg_mldsa_rej_ntt_poly` and `vg_mldsa_rej_ntt_poly4`
-(whose seeds are `ρ` and two indices), and the branch on their results, depend on `ρ`; only the calls of
+Only the calls of `vg_mldsa_rej_ntt_poly4` (whose seeds are `ρ` and two
+indices), and the branch on their results, depend on `ρ`; only the calls of
 `vg_mldsa_sample_in_ball`, and the branch on their results, on `c̃`; only
 the branches on the validity checks on which of them rejected the
 iteration, and at which polynomial, if one did (`signRejectTag`), and only the call
