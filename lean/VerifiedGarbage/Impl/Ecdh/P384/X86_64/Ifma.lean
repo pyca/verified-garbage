@@ -14,16 +14,16 @@ namespace VG.Impl.Ecdh.X86_64
 open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
 /-- `[d]P` for P-384, with the loop in vectors. -/
-def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) : Prog isa :=
+def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block (Cfg.maskK p384x)) <| .seq (Cfg.jwinPrepO p384x (2 * p384x.C.n)) <|
-  .seq (Impl.Fe48.X86_64.P384.vwindow (Cfg.jwinCfgO p384x) (Cfg.invJAProg p384x) (2 * (p384x.R * p384x.R) % p384x.C.p) Impl.Fe48.X86_64.P384.rInv a)
+  .seq (Impl.Fe48.X86_64.P384.vwindow (Cfg.jwinCfgO p384x) (Cfg.invJAProg p384x) (2 * (p384x.R * p384x.R) % p384x.C.p) Impl.Fe48.X86_64.P384.rInv a f)
     (.block (Cfg.fixSign p384x))
 
 /-- `vg_ecdh_p384_ifma`. -/
-def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .ifma)
+def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma))
 
 /-- `vg_ecdh_p384_avx2`. -/
-def exchangeP384Avx2 : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .avx2)
+def exchangeP384Avx2 : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2))
 
 end VG.Impl.Ecdh.X86_64
 

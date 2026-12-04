@@ -36,8 +36,8 @@ def jset : Prog isa :=
   .seq (sqr4 a) (.block (set1 8 SLOTS a ++ [.mov32 .r15 (.imm 1)]))
 
 /-- The entry in its slot added to the accumulator, or the accumulator set to it if it is the first (`r15` zero). -/
-def addOrSet : Prog isa :=
-  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e (jset a) (add a)) (.block (load 8 SLOTS a))
+def addOrSet (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e (jset a) (f "add" (add a))) (.block (load 8 SLOTS a))
 
 /-- The limbs of the words of `x` and `y` where `rdx` is in lanes 0 and 1 of `ymm0`–`ymm7`, those of `y` with the sign in `r9`. -/
 def limbsV : List Instr :=
@@ -85,8 +85,9 @@ def gPass (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma) : Prog isa :=
   .seq (mul4 a) <| .seq (.block (saveE a)) add
 
 /-- A digit of each scalar: the accumulator doubled, and their points added. -/
-def jstep (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma) : Prog isa :=
-  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (dbl a) <|
+def jstep (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (f "double" (dbl a)) <|
   .seq (qPass J c add a) <| .seq (gPass c add a) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The accumulator's slots zero. -/
@@ -102,10 +103,11 @@ def jinit (c : Joint.Cfg) (ri : Nat) (a : Vec := .ifma) : List Instr :=
 
 /-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`: in vectors, or where that leaves `Z` zero by `win`. -/
 def jwindow (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2 ri u v : Nat) (win : Prog isa)
-    (a : Vec := .ifma) (add : Prog isa := addOrSet a) : Prog isa :=
-  .seq (vtab J 7 inv ri a) <| .seq (Joint.prep c u v) <|
+    (a : Vec := .ifma) (add : Prog isa := addOrSet a)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (vtab J 7 inv ri a f) <| .seq (Joint.prep c u v) <|
   .seq (.block (jinit c ri a)) <|
-  .seq (.loop (jstep J c add a) .ne) <| .seq (outR J r2 a) <|
+  .seq (.loop (jstep J c add a f) .ne) <| .seq (outR J r2 a f) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) (.ite .e win (.block []))
 
 end

@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Ecdh.X86_64.P384.LitIfma
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Ecdh.X86_64.P384.Contract
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacA
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOdd
@@ -147,13 +148,13 @@ theorem mulQP384Vec_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384x (mulQJW p
   d := apart_append (mulQJ_w (p384x_ok hI)).d (by cases A <;> decide)
   flag := apart_append (mulQJ_w (p384x_ok hI)).flag (by cases A <;> decide)
 
-theorem ecdh_inlineOk_ifma : exchangeP384Ifma.InlineOk = true := by lit_decide
-
-theorem ecdh_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP384Ifma.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of (exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs))
-    (fun _ _ => post_of_x) ecdh_inlineOk_ifma (by lit_decide) hs
+/-- What the proof of `Verified` needs of an exchange's code: its calls are nested two deep (the parts of the window
+method call the products), and inlined at every depth it is the code the proofs run. -/
+structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
+  ok : code.InlineOkN 2 = true
+  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x (mulQP384Vec A)).inline
+  mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
+  ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
 
 theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Ifma := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedIfma) taintS_eraseInv
@@ -168,14 +169,6 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP3
   · exact h4
   · exact h0
 
-theorem ecdh_inlineOk_avx2 : exchangeP384Avx2.InlineOk = true := by lit_decide
-
-theorem ecdh_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP384Avx2.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of (exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs))
-    (fun _ _ => post_of_x) ecdh_inlineOk_avx2 (by lit_decide) hs
-
 theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Avx2 := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAvx2) taintS_eraseInv
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl ?_ rfl (by taint_decide)
@@ -189,6 +182,18 @@ theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP3
   · exact h4
   · exact h0
 
+theorem vecCode_ifma : VecCode .ifma exchangeP384Ifma where
+  ok := by lit_decide
+  all := by kernel_rfl
+  mxcsr := by lit_decide
+  ct := ecdh_ct_ifma
+
+theorem vecCode_avx2 : VecCode .avx2 exchangeP384Avx2 where
+  ok := by lit_decide
+  all := by kernel_rfl
+  mxcsr := by lit_decide
+  ct := ecdh_ct_avx2
+
 theorem implies16 :
     ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
   implies.stack_abi (by
@@ -196,26 +201,23 @@ theorem implies16 :
       Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
   obtain ⟨-, hwr, -⟩ := implies16.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre16 hs) (p := s.gpr .rdi) (n := 48)
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 48)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem ecdh_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    Verified X86_64.target exchangeP384Ifma (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
-  Verified.of_inline_ct ecdh_inlineOk_ifma (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma implies16
-    (fun _ h => Sig.clear_of_pre16 h) ecdh_patch16
-
-theorem ecdh_verified_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    Verified X86_64.target exchangeP384Avx2 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
-  Verified.of_inline_ct ecdh_inlineOk_avx2 (ecdh_x86_avx2 hL hI hO hK) ecdh_ct_avx2 implies16
-    (fun _ h => Sig.clear_of_pre16 h) ecdh_patch16
+    Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
+  Verified.of_inlineAll_ct h.ok (by decide)
+    (fun s hs => ecdh_abi_of
+      (by rw [h.all]; exact exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs))
+      (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
+    h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 
 /-! ## Without secret residue -/
 
@@ -230,7 +232,7 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weier
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384Ifma
       stack := 16
-      verified := ecdh_verified_ifma hL hI hO hK
+      verified := ecdh_verified_vec vecCode_ifma hL hI hO hK
       spSafe := exchangeIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
 theorem exchangeIfma_spSafe :
@@ -248,7 +250,7 @@ theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weier
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384Avx2
       stack := 16
-      verified := ecdh_verified_avx2 hL hI hO hK
+      verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
       spSafe := exchangeAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
 theorem exchangeAvx2_spSafe :

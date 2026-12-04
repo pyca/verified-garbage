@@ -97,16 +97,15 @@ theorem ecdh_inlineOk : exchangeP384.InlineOk = true := by lit_decide
 
 /-- The exchange `code` of the curve `c`, P-384 with any multiplication, meets the contract if it meets
 the proof's postcondition, restoring the callee-saved registers. -/
-theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
-    (h : WP isa code.inline s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
-    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hi : code.InlineOk = true)
-    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
+theorem ecdh_abi_of {c : Cfg} {code : Prog isa} {s : State}
+    (h : WP isa code s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
+    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hsp : ∀ i ∈ instrs code, Taint.clobbers i .rsp = false)
+    (hn : code.noCalls = true) (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpo⟩ := h
-  have hsp := Code.clobbers_rsp_of_inlineOk hi
-  have F := (Exec.regions he (Code.noCalls_inline hi)).2.2
+  have F := (Exec.regions he hn).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; exact hm) he
+  refine ⟨t, s', he, abiPreserved_of_exec hm he
     ⟨fun r hr => ?_, ?_⟩, hpost _ _ hpo⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -123,6 +122,14 @@ theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
       rintro r (rfl | rfl)
       · exact hro
       · exact hrs) (by decide)
+
+/-- `ecdh_abi_of` for code whose calls are inlined. -/
+theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
+    (h : WP isa code.inline s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
+    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hi : code.InlineOk = true)
+    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_abi_of h hpost (Code.clobbers_rsp_of_inlineOk hi) (Code.noCalls_inline hi) (by rw [Code.allInstrs_inline]; exact hm) hs
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
