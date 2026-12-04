@@ -72,6 +72,7 @@ impl PrivateKey {
     pub const SIZE: usize = 56;
 
     /// A new private key: 56 random bytes from the operating system.
+    #[cfg(feature = "getrandom")]
     pub fn generate() -> Result<Self, XdhError> {
         let mut bytes = [0u8; 56];
         getrandom::fill(&mut bytes).map_err(|_| XdhError::Randomness)?;
@@ -130,6 +131,7 @@ impl PublicKey {
     }
 }
 
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 mod tests {
     use super::{PrivateKey, PublicKey};

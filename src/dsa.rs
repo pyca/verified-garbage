@@ -24,10 +24,14 @@ use alloc::{vec, vec::Vec};
 use core::fmt;
 use core::sync::atomic::{AtomicU8, Ordering};
 
+#[cfg(feature = "getrandom")]
 use crate::arch::dispatch::dsa::{
     vg_dsa_sign_random_prevalidated_auto, vg_dsa_validate_private_key_auto,
+};
+use crate::arch::dispatch::dsa::{
     vg_dsa_validate_public_key_auto, vg_dsa_verify_prevalidated_auto,
 };
+#[cfg(feature = "getrandom")]
 use crate::entropy::{self, Step, Stop};
 use crate::error::InvalidSignature;
 use crate::zeroize::{Zeroable, zeroize};
@@ -185,6 +189,7 @@ impl PublicKey {
 }
 
 /// An owned DSA private key. Debug output never includes its scalar.
+#[cfg(feature = "getrandom")]
 pub struct PrivateKey {
     public: PublicKey,
     packed: Secret<u8>,
@@ -193,6 +198,7 @@ pub struct PrivateKey {
     validated: AtomicU8,
 }
 
+#[cfg(feature = "getrandom")]
 impl fmt::Debug for PrivateKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PrivateKey")
@@ -202,6 +208,7 @@ impl fmt::Debug for PrivateKey {
     }
 }
 
+#[cfg(feature = "getrandom")]
 impl PrivateKey {
     /// Import big-endian `p`, `q`, `g`, `y` and `x`. `x` must have `q`'s
     /// width. Signing checks that `g^x mod p = y` and validates the domain's
@@ -340,11 +347,15 @@ impl PrivateKey {
     }
 }
 
+#[cfg(feature = "getrandom")]
 mod keygen;
+#[cfg(feature = "getrandom")]
 mod parameters;
 
+#[cfg(feature = "getrandom")]
 pub use parameters::Parameters;
 
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 #[path = "dsa/tests.rs"]
 mod tests;

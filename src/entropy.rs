@@ -9,7 +9,8 @@
         all(target_arch = "powerpc64", target_endian = "little"),
         target_arch = "riscv64"
     ),
-    feature = "alloc"
+    feature = "alloc",
+    feature = "getrandom"
 ))]
 
 use crate::zeroize::zeroize;

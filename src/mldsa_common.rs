@@ -244,6 +244,7 @@ macro_rules! ml_dsa {
             /// with 32 bytes of randomness from the operating system. Fails
             /// with [`MlDsaError::ContextTooLong`] if `ctx` is longer than 255
             /// bytes.
+            #[cfg(feature = "getrandom")]
             pub fn sign(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], MlDsaError> {
                 let mut rnd = [0u8; 32];
                 getrandom::fill(&mut rnd).map_err(|_| MlDsaError::Randomness)?;
@@ -506,6 +507,7 @@ macro_rules! ml_dsa {
             }
 
             #[doc = concat!("What [`", stringify!($SigningKey), "::sign`] gives with the key it was prepared from.")]
+            #[cfg(feature = "getrandom")]
             pub fn sign(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], MlDsaError> {
                 let mut rnd = [0u8; 32];
                 getrandom::fill(&mut rnd).map_err(|_| MlDsaError::Randomness)?;
@@ -568,7 +570,10 @@ mod tests {
         let sig = key.sign_deterministic(b"msg", &[0; 255]).unwrap();
         let vk = key.verifying_key();
         assert_eq!(vk.verify(b"msg", &[0; 255], &sig), Ok(()));
-        assert_eq!(key.sign(b"msg", &[0; 256]), Err(MlDsaError::ContextTooLong));
+        assert_eq!(
+            key.sign_deterministic(b"msg", &[0; 256]),
+            Err(MlDsaError::ContextTooLong)
+        );
         assert_eq!(vk.verify(b"msg", &[0; 256], &sig), Err(InvalidSignature));
     }
 }

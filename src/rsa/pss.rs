@@ -22,16 +22,17 @@
 
 mod table;
 
-use alloc::vec;
-use alloc::vec::Vec;
+#[cfg(feature = "getrandom")]
+use alloc::{vec, vec::Vec};
 use core::fmt;
 
-use crate::arch::dispatch::rsa_pss::{
-    vg_rsa_pss_sign_precomputed_auto, vg_rsa_pss_verify_precomputed_auto,
-};
+use crate::arch::dispatch::rsa_pss::vg_rsa_pss_verify_precomputed_auto;
 use crate::error::InvalidSignature;
-use crate::rsa::{PrivateKey, PublicKey};
-use crate::zeroize::zeroize;
+use crate::rsa::PublicKey;
+#[cfg(feature = "getrandom")]
+use crate::{
+    arch::dispatch::rsa_pss::vg_rsa_pss_sign_precomputed_auto, rsa::PrivateKey, zeroize::zeroize,
+};
 
 /// A hash function RSASSA-PSS can use (`VG.Spec.Mgf1.Hash`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,6 +122,7 @@ fn with_tables(hash: Hash, mgf1_hash: Hash) -> (MdTable, MdTable) {
 
 /// The words of working space the functions need for an `n_len`-byte
 /// modulus (`VG.Spec.RsaPss.scratchWords`).
+#[cfg(feature = "getrandom")]
 pub(crate) fn scratch_words(n_len: usize) -> usize {
     crate::rsa::scratch_words(n_len) + 1024
 }
@@ -131,6 +133,7 @@ pub(crate) fn public_scratch_words(n_len: usize) -> usize {
     crate::rsa::public_scratch_words(n_len) + 1024
 }
 
+#[cfg(feature = "getrandom")]
 impl PrivateKey {
     /// RSASSA-PSS-SIGN (RFC 8017 §8.1.1) of the hash value `digest` of the hash
     /// function `hash`, with MGF1 over `mgf1_hash` and a salt of `salt_len`
@@ -158,6 +161,7 @@ impl PrivateKey {
 }
 
 /// The signature of `digest` with the salt `salt`.
+#[cfg(feature = "getrandom")]
 fn sign_with(
     dit: crate::dit::Dit<'_>,
     key: &PrivateKey,
@@ -295,6 +299,7 @@ impl PublicKey {
     }
 }
 
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 mod tests {
     use super::{Error, Hash, InvalidSignature, SaltLength};

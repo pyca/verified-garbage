@@ -99,6 +99,7 @@ macro_rules! ml_kem {
             /// `ML-KEM.Encaps` (FIPS 203 Algorithm 20): a shared secret key
             /// and its ciphertext, with 32 bytes of randomness from the
             /// operating system.
+            #[cfg(feature = "getrandom")]
             pub fn encapsulate(&self) -> Result<([u8; 32], [u8; $ct]), MlKemError> {
                 let mut m = [0u8; 32];
                 getrandom::fill(&mut m).map_err(|_| MlKemError::Randomness)?;

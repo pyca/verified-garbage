@@ -11,6 +11,8 @@
 #![no_std]
 #![deny(missing_docs)]
 #![deny(unsafe_op_in_unsafe_fn)]
+// The documentation links to functions that only `getrandom` builds.
+#![cfg_attr(not(feature = "getrandom"), allow(rustdoc::broken_intra_doc_links))]
 
 #[cfg(feature = "alloc")]
 extern crate alloc;

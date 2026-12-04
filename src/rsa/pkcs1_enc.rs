@@ -29,12 +29,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
-use crate::arch::dispatch::rsa_pkcs1_enc::{
-    vg_rsa_pkcs1_decrypt_precomputed_auto, vg_rsa_pkcs1_encrypt_random_auto,
+use crate::arch::dispatch::rsa_pkcs1_enc::vg_rsa_pkcs1_decrypt_precomputed_auto;
+use crate::rsa::{PrivateKey, scratch_words};
+#[cfg(feature = "getrandom")]
+use crate::{
+    arch::dispatch::rsa_pkcs1_enc::vg_rsa_pkcs1_encrypt_random_auto,
+    entropy::{self, Step, Stop},
+    rsa::{PublicKey, public_scratch_words},
+    zeroize::zeroize,
 };
-use crate::entropy::{self, Step, Stop};
-use crate::rsa::{PrivateKey, PublicKey, public_scratch_words, scratch_words};
-use crate::zeroize::zeroize;
 
 /// Why an encryption or a decryption was refused. An invalid padding is
 /// never one of them.
@@ -71,10 +74,12 @@ impl fmt::Display for Error {
 impl core::error::Error for Error {}
 
 /// The operating system's random bytes.
+#[cfg(feature = "getrandom")]
 fn os_random(buf: &mut [u8]) -> Result<(), Error> {
     getrandom::fill(buf).map_err(|_| Error::Randomness)
 }
 
+#[cfg(feature = "getrandom")]
 impl PublicKey {
     /// RSAES-PKCS1-V1_5-ENCRYPT (RFC 8017 §7.2.1): encrypts `plaintext`, of at
     /// most [`modulus_len`](PublicKey::modulus_len)` - 11` bytes, with `key`,
@@ -251,6 +256,7 @@ impl PrivateKey {
     }
 }
 
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 mod tests {
     use super::{Error, Vec, os_random, vec};

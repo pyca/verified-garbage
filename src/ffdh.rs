@@ -27,8 +27,11 @@
 
 mod arithmetic;
 mod domain;
+#[cfg(feature = "getrandom")]
 mod generation;
+#[cfg(feature = "getrandom")]
 mod precomputed;
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 mod vetted_tests;
 
@@ -131,6 +134,7 @@ impl Parameters {
     /// generator 2 or 5. The result omits q, as PKCS #3/OpenSSL does.
     /// Miller–Rabin uses 64 independent uniform witnesses through 2048 bits
     /// and 128 above. There is no primality certificate.
+    #[cfg(feature = "getrandom")]
     pub fn generate(bits: usize, generator: u32) -> Result<Self, Error> {
         crate::dit::enter!(dit);
         generation::parameters(dit, bits, generator, getrandom::fill)
@@ -166,6 +170,7 @@ impl Parameters {
     /// Generate a private key, rejecting degenerate public values and retrying.
     /// Exact RFC 3526/7919 safe-prime groups with generator 2 use the RFC 7919
     /// shorter-exponent bounds. Other domains sample uniformly in 1..q, or 1..p-1 when q is absent.
+    #[cfg(feature = "getrandom")]
     pub fn generate_private_key(&self) -> Result<PrivateKey, Error> {
         crate::dit::enter!(dit);
         self.generate_with(dit, getrandom::fill)
@@ -175,6 +180,7 @@ impl Parameters {
     /// and its public value, retries up to 128 times for an in-range scalar
     /// and up to 128 times for a public value that is not degenerate, and
     /// asks for the random bytes each attempt needs.
+    #[cfg(feature = "getrandom")]
     fn generate_with<E>(
         &self,
         dit: crate::dit::Dit<'_>,
@@ -348,6 +354,7 @@ impl PrivateKey {
     }
 }
 
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 mod tests {
     use super::{Error, Parameters, PrivateKey, PublicKey, zeroize};
