@@ -161,26 +161,6 @@ vg_brainpoolp320r1_setup:
 	mov QWORD PTR [rdi+528], rax
 	movabs rax, 3216054880213119048
 	mov QWORD PTR [rdi+536], rax
-	movabs rax, -228537125615489499
-	mov QWORD PTR [rdi+544], rax
-	movabs rax, 5733849700882443304
-	mov QWORD PTR [rdi+552], rax
-	movabs rax, -463923920581161489
-	mov QWORD PTR [rdi+560], rax
-	movabs rax, -2216764567927529371
-	mov QWORD PTR [rdi+568], rax
-	movabs rax, -3216054880213119049
-	mov QWORD PTR [rdi+576], rax
-	movabs rax, -8750118750519979249
-	mov QWORD PTR [rdi+584], rax
-	movabs rax, 3262909366265075945
-	mov QWORD PTR [rdi+592], rax
-	movabs rax, -463923925956488541
-	mov QWORD PTR [rdi+600], rax
-	movabs rax, -2216764567927529371
-	mov QWORD PTR [rdi+608], rax
-	movabs rax, -3216054880213119049
-	mov QWORD PTR [rdi+616], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+624], rax
 	mov QWORD PTR [rdi+632], rax

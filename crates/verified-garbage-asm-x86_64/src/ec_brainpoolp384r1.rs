@@ -22,8 +22,6 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp384r1_public_key(out: *mut 
     core::arch::naked_asm!(
         r#".base64 "SYnQSInxSIny"
 call {vg_brainpoolp384r1_setup}
-call {vg_brainpoolp384r1_bits_p}
-call {vg_brainpoolp384r1_bits_n}
 .base64 "SIuHwAEAAEiJh+ACAABIi4fIAQAASImH6AIAAEiLh9ABAABIiYfwAgAASIuH2AEAAEiJh/gCAABIi4fgAQAASImHAAMAAEiLh+gBAABIiYcIAwAASIuH8AEAAEiJhxADAABIi4f4AQAASImHGAMAAEiLhwACAABIiYcgAwAASIuHCAIAAEiJhygDAABIi4cQAgAASImHMAMAAEiLhxgCAABIiYc4AwAAZkgPbsNmSA9uzWZJD27UZkkPbt1mSQ9u5mZJD27vMds="
 20:
 .base64 "D7aEHxAGAABIicJIg+IBiJTfsAgAAEiJwkjR6kiD4gGIlN+xCAAASInCSMHqAkiD4gGIlN+yCAAASInCSMHqA0iD4gGIlN+zCAAASInCSMHqBEiD4gGIlN+0CAAASInCSMHqBUiD4gGIlN+1CAAASInCSMHqBkiD4gGIlN+2CAAASInCSMHqB0iD4gGIlN+3CAAASIPDAUiD+zA="
@@ -46,8 +44,6 @@ call {vg_brainpoolp384r1_mul_p}
 .base64 "TIm3UAgAAEyJv1gIAABMiYdgCAAATImPaAgAAEyJl3AIAABMiZ94CAAASIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAAuAQAAABIIciIBkiLh9AGAABIIchID8hIiUYpSIuH2AYAAEghyEgPyEiJRiFIi4fgBgAASCHISA/ISIlGGUiLh+gGAABIIchID8hIiUYRSIuH8AYAAEghyEgPyEiJRglIi4f4BgAASCHISA/ISIlGAUiLh1AIAABIIchID8hIiUZZSIuHWAgAAEghyEgPyEiJRlFIi4dgCAAASCHISA/ISIlGSUiLh2gIAABIIchID8hIiUZBSIuHcAgAAEghyEgPyEiJRjlIi4d4CAAASCHISA/ISIlGMUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4TIkcJEiNZCT4TIkcJEiNZCQISI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
-        vg_brainpoolp384r1_bits_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_bits_p::vg_brainpoolp384r1_bits_p,
-        vg_brainpoolp384r1_bits_n = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_bits_n::vg_brainpoolp384r1_bits_n,
         vg_brainpoolp384r1_add_complete = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_complete::vg_brainpoolp384r1_add_complete,
         vg_brainpoolp384r1_inv_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_inv_mod_p::vg_brainpoolp384r1_inv_mod_p,
         vg_brainpoolp384r1_affine_x = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_affine_x::vg_brainpoolp384r1_affine_x,
@@ -62,14 +58,6 @@ pub(crate) mod vg_brainpoolp384r1_add_complete;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_affine_x.rs"]
 pub(crate) mod vg_brainpoolp384r1_affine_x;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_bits_n.rs"]
-pub(crate) mod vg_brainpoolp384r1_bits_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_bits_p.rs"]
-pub(crate) mod vg_brainpoolp384r1_bits_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_inv_ab.rs"]

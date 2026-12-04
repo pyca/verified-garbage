@@ -150,12 +150,11 @@ theorem p256_ok (hI : InvSounds) : CfgOk p256 where
   sh := by rw [p256_sh]; decide
   comb d h := by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
   inv _ := ⟨by decide, @hI _ p256.C.p_ne_zero Proof.P256.p_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n _ _ := ⟨@hI _ p256.C.n_ne_zero Proof.P256.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ p256.C.n_ne_zero Proof.P256.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel
   comb_am3 := fun _ _ => by unfold AM3; decide +kernel
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
-  inverse _ := ⟨by decide, rfl⟩
 
 /-- `[k]G` is a call of `vg_p256_mul_base`, which calls the products
 of its last addition. -/

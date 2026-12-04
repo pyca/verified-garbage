@@ -9,8 +9,6 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_brainpoolp320r1_setup}
-	call {vg_brainpoolp320r1_bits_p}
-	call {vg_brainpoolp320r1_bits_n}
 	mov rax, QWORD PTR [rdi+384]
 	mov QWORD PTR [rdi+624], rax
 	mov rax, QWORD PTR [rdi+392]

@@ -47,8 +47,6 @@ vg_ecdh_p521_ifma:
 	add rbx, 1
 	cmp rbx, 72
 	jne 20b
-	call {vg_p521_bits_p}
-	call {vg_p521_bits_n}
 	call {vg_p521_peer}
 	call {vg_p521_check_point_adx}
 	mov r8, QWORD PTR [rdi+2360]
@@ -4313,8 +4311,6 @@ vg_ecdh_p521:
 	add rbx, 1
 	cmp rbx, 72
 	jne 20b
-	call {vg_p521_bits_p}
-	call {vg_p521_bits_n}
 	call {vg_p521_peer}
 	call {vg_p521_check_point}
 	mov r8, QWORD PTR [rdi+2360]
@@ -12009,8 +12005,6 @@ vg_ecdh_p521_adx:
 	add rbx, 1
 	cmp rbx, 72
 	jne 20b
-	call {vg_p521_bits_p}
-	call {vg_p521_bits_n}
 	call {vg_p521_peer}
 	call {vg_p521_check_point_adx}
 	mov r8, QWORD PTR [rdi+2360]

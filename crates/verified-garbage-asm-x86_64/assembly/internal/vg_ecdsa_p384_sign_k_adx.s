@@ -6,8 +6,6 @@
 
 vg_ecdsa_p384_sign_k_adx:
 	call {vg_p384_setup}
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	call {vg_p384_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+880], rax

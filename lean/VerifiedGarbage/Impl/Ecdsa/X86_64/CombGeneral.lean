@@ -64,8 +64,6 @@ def gMulGIC (d : CombData) : Prog isa := .call c.combGFn (c.gMulGI d)
 def signGW (gm : Prog isa) : Prog isa :=
   .seq (c.setupC (some E)) <|
   .seq (c.kBitsIf false) <|
-  .seq c.bitsP <|
-  .seq c.bitsN <|
   .seq gm <|
   .seq c.pPow <|
   .seq c.middle <|

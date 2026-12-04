@@ -122,7 +122,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Weierstrass.X86_64
 
 def jointPrefix (c : Cfg) : Prog isa :=
   .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) <|
-  .seq (Impl.Ecdh.X86_64.Cfg.prefix' c (some D)) <|
+  .seq (Impl.Ecdh.X86_64.Cfg.prefix' c (some D) true) <|
   .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) <|
   .seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) <|
   .seq (Impl.Ecdh.X86_64.Cfg.check c).inline <|

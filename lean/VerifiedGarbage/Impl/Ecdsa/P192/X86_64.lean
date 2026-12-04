@@ -13,7 +13,6 @@ open VG.X86_64
 def p192 : Cfg where
   n := 4
   C := Spec.P192.curve
-  fastN := true
   windows := false
   mul := some Impl.Weierstrass.Mul.p192
   mulAdd := true

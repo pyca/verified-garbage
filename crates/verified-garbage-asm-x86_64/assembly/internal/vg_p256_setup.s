@@ -132,22 +132,6 @@ vg_p256_setup:
 	mov QWORD PTR [rdi+432], rax
 	mov eax, -1
 	mov QWORD PTR [rdi+440], rax
-	mov rax, -3
-	mov QWORD PTR [rdi+448], rax
-	mov eax, -1
-	mov QWORD PTR [rdi+456], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+464], rax
-	movabs rax, -4294967295
-	mov QWORD PTR [rdi+472], rax
-	movabs rax, -884452912994769585
-	mov QWORD PTR [rdi+480], rax
-	movabs rax, -4834901526196019580
-	mov QWORD PTR [rdi+488], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+496], rax
-	movabs rax, -4294967296
-	mov QWORD PTR [rdi+504], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+520], rax

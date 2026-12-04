@@ -248,38 +248,6 @@ vg_brainpoolp512r1_setup:
 	mov QWORD PTR [rdi+816], rax
 	movabs rax, 6134573700119673716
 	mov QWORD PTR [rdi+824], rax
-	movabs rax, 2930260431521597681
-	mov QWORD PTR [rdi+832], rax
-	movabs rax, 2918894611604883077
-	mov QWORD PTR [rdi+840], rax
-	movabs rax, -5850843135254232858
-	mov QWORD PTR [rdi+848], rax
-	movabs rax, 9029043254863489090
-	mov QWORD PTR [rdi+856], rax
-	movabs rax, -2998380533618898831
-	mov QWORD PTR [rdi+864], rax
-	movabs rax, -3805385882173058546
-	mov QWORD PTR [rdi+872], rax
-	movabs rax, 4599554755319692295
-	mov QWORD PTR [rdi+880], rax
-	movabs rax, -6134573700119673717
-	mov QWORD PTR [rdi+888], rax
-	movabs rax, -5366154943270420377
-	mov QWORD PTR [rdi+896], rax
-	movabs rax, 2139723849122306781
-	mov QWORD PTR [rdi+904], rax
-	movabs rax, 4721568021488603207
-	mov QWORD PTR [rdi+912], rax
-	movabs rax, 6142448377308718617
-	mov QWORD PTR [rdi+920], rax
-	movabs rax, -2998380533618898832
-	mov QWORD PTR [rdi+928], rax
-	movabs rax, -3805385882173058546
-	mov QWORD PTR [rdi+936], rax
-	movabs rax, 4599554755319692295
-	mov QWORD PTR [rdi+944], rax
-	movabs rax, -6134573700119673717
-	mov QWORD PTR [rdi+952], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+960], rax
 	mov QWORD PTR [rdi+968], rax

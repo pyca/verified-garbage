@@ -36,7 +36,7 @@ def shareV (c : Impl.Ecdsa.X86_64.Cfg) (part : String) (b : Prog isa) : Prog isa
 /-- Verification by the public joint method, with `pts` for the code of `R = [u]G + [v]Q`;
 the parts that do not depend on `pts` by `shareV`. -/
 def jointVerifyWith (c : Impl.Ecdsa.X86_64.Cfg) (pts : Prog isa) : Prog isa :=
-  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D)) <|
+  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D) true) <|
   .seq (.block (loadS c)) <|
   .seq (Impl.Ecdh.X86_64.Cfg.peerC c) <| .seq (Impl.Ecdh.X86_64.Cfg.check c) <|
   .seq (shareV c "scalars" (scalars c)) <| .seq c.nPow <| .seq (shareV c "uv" (uv c)) <|
@@ -45,7 +45,7 @@ def jointVerifyWith (c : Impl.Ecdsa.X86_64.Cfg) (pts : Prog isa) : Prog isa :=
 /-- `jointVerifyWith` with its parts inline, whether or not they are shared: the
 code its proofs run. -/
 def jointVerifyU (c : Impl.Ecdsa.X86_64.Cfg) (pts : Prog isa) : Prog isa :=
-  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D)) <|
+  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D) true) <|
   .seq (.block (loadS c)) <|
   .seq (Impl.Ecdh.X86_64.Cfg.peerC c) <| .seq (Impl.Ecdh.X86_64.Cfg.check c) <|
   .seq (scalars c) <| .seq c.nPow <| .seq (uv c) <| .seq pts (jointTail c)

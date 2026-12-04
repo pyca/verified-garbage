@@ -27,8 +27,6 @@ call {vg_brainpoolp320r1_setup}
 20:
 .base64 "D7aEHxgFAABIicJIg+IBiJTfSAcAAEiJwkjR6kiD4gGIlN9JBwAASInCSMHqAkiD4gGIlN9KBwAASInCSMHqA0iD4gGIlN9LBwAASInCSMHqBEiD4gGIlN9MBwAASInCSMHqBUiD4gGIlN9NBwAASInCSMHqBkiD4gGIlN9OBwAASInCSMHqB0iD4gGIlN9PBwAASIPDAUiD+yg="
 jne 20b
-call {vg_brainpoolp320r1_bits_p}
-call {vg_brainpoolp320r1_bits_n}
 call {vg_brainpoolp320r1_peer}
 call {vg_brainpoolp320r1_check_point}
 .base64 "SIuHMAYAAEiJh3ACAABIi4c4BgAASImHeAIAAEiLh0AGAABIiYeAAgAASIuHSAYAAEiJh4gCAABIi4dQBgAASImHkAIAAEiLh/gGAABIiYeYAgAASIuHAAcAAEiJh6ACAABIi4cIBwAASImHqAIAAEiLhxAHAABIiYewAgAASIuHGAcAAEiJh7gCAABmSA9uw2ZID27NZkkPbtRmSQ9u3WZJD27mZkkPbu8x2w=="
@@ -49,8 +47,6 @@ call {vg_brainpoolp320r1_affine_x}
 .base64 "SIuXQAUAAEgrV2hIi5dIBQAASBtXcEiLl1AFAABIG1d4SIuXWAUAAEgbl4AAAABIi5dgBQAASBuXiAAAAEgZwEiJxUiLl0AFAABIC5dIBQAASAuXUAUAAEgLl1gFAABIC5dgBQAAMclIKdFIGdJIIepIi4cgBwAASCHQSImHIAcAAEiLl8ACAABIC5fIAgAASAuX0AIAAEgLl9gCAABIC5fgAgAAMclIKdFIGdJIi4cgBwAASCHQSImHIAcAAEiLjyAHAABIi4e4BQAASCHISA/ISIlGIEiLh8AFAABIIchID8hIiUYYSIuHyAUAAEghyEgPyEiJRhBIi4fQBQAASCHISA/ISIlGCEiLh9gFAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQk+EyJHCRIjWQkCEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
-        vg_brainpoolp320r1_bits_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_bits_p::vg_brainpoolp320r1_bits_p,
-        vg_brainpoolp320r1_bits_n = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_bits_n::vg_brainpoolp320r1_bits_n,
         vg_brainpoolp320r1_peer = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_peer::vg_brainpoolp320r1_peer,
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
         vg_brainpoolp320r1_add_complete = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_complete::vg_brainpoolp320r1_add_complete,

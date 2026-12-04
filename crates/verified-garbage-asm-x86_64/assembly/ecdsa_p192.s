@@ -158,45 +158,6 @@ vg_ecdsa_p192_verify:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p192_setup}
-	xor ebx, ebx
-24:
-	movzx eax, BYTE PTR [rdi+rbx*1+1056]
-	mov rdx, rax
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1504], dl
-	mov rdx, rax
-	shr rdx, 1
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1505], dl
-	mov rdx, rax
-	shr rdx, 2
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1506], dl
-	mov rdx, rax
-	shr rdx, 3
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1507], dl
-	mov rdx, rax
-	shr rdx, 4
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1508], dl
-	mov rdx, rax
-	shr rdx, 5
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1509], dl
-	mov rdx, rax
-	shr rdx, 6
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1510], dl
-	mov rdx, rax
-	shr rdx, 7
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+1511], dl
-	add rbx, 1
-	cmp rbx, 32
-	jne 24b
-	call {vg_p192_bits_p}
-	call {vg_p192_bits_n}
 	mov rax, QWORD PTR [r10+16]
 	bswap rax
 	mov QWORD PTR [rdi+1024], rax
@@ -367,7 +328,7 @@ vg_ecdsa_p192_verify:
 	movq xmm4, r14
 	movq xmm5, r15
 	xor ebx, ebx
-25:
+24:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
 	and rdx, 1
@@ -402,7 +363,7 @@ vg_ecdsa_p192_verify:
 	mov BYTE PTR [rdi+rbx*8+1511], dl
 	add rbx, 1
 	cmp rbx, 32
-	jne 25b
+	jne 24b
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+992], rax
 	mov rax, QWORD PTR [rdi+520]
@@ -452,7 +413,7 @@ vg_ecdsa_p192_verify:
 	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	mov ebx, 256
-26:
+25:
 	sub rbx, 1
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+704], rax
@@ -604,7 +565,7 @@ vg_ecdsa_p192_verify:
 	xor rax, rdx
 	mov QWORD PTR [rdi+600], rax
 	test rbx, rbx
-	jne 26b
+	jne 25b
 	movq rbx, xmm0
 	movq rbp, xmm1
 	movq r12, xmm2
@@ -683,7 +644,7 @@ vg_ecdsa_p192_verify:
 	movq xmm4, r14
 	movq xmm5, r15
 	xor ebx, ebx
-27:
+26:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
 	and rdx, 1
@@ -718,7 +679,7 @@ vg_ecdsa_p192_verify:
 	mov BYTE PTR [rdi+rbx*8+1511], dl
 	add rbx, 1
 	cmp rbx, 32
-	jne 27b
+	jne 26b
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+992], rax
 	mov rax, QWORD PTR [rdi+520]
@@ -768,7 +729,7 @@ vg_ecdsa_p192_verify:
 	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	mov ebx, 256
-28:
+27:
 	sub rbx, 1
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+704], rax
@@ -920,7 +881,7 @@ vg_ecdsa_p192_verify:
 	xor rax, rdx
 	mov QWORD PTR [rdi+600], rax
 	test rbx, rbx
-	jne 28b
+	jne 27b
 	movq rbx, xmm0
 	movq rbp, xmm1
 	movq r12, xmm2

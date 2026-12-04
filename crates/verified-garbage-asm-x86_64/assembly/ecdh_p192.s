@@ -47,8 +47,6 @@ vg_ecdh_p192:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	call {vg_p192_bits_p}
-	call {vg_p192_bits_n}
 	call {vg_p192_peer}
 	call {vg_p192_check_point}
 	mov rax, QWORD PTR [rdi+1280]

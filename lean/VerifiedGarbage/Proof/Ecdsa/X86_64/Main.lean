@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.Scalar
 with `d` and `k`, for any curve the proof of the code supports (`CfgOk`)
 whose group law the proofs support (`Law`), with its comb's tables, if
 any, right (`CombTbls`), and restores the callee-saved registers. Four
-stages, each a lemma: the setup and the tables of bits (`stage₁`, in
+stages, each a lemma: the setup and the table of `k`'s bits (`stage₁`, in
 `Stages.lean`), `[k]G` (`gMulK_ok`) and `Z^(p-2)` (`stage₂`, `pPow_ok`), `x`,
 `r`, the checks and `k^(n-2)` (`stage₃`, `nPow_ok`), and `s`, its check and the result
 (`stage₄`); `signWith_eq` connects what they compute to the specification.
@@ -35,7 +35,6 @@ structure St₂ (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : St
   d : sv c base s D = dv c s₀ >>> shAt c hs D
   e : sv c base s E = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .rdx) c.C.len) >>> shAt c hs E
   flag : word s.mem base (c.sl FLAG) = BitVec.allOnes 64
-  t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
   rep : kv c s₀ < c.C.n → Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
     (tmv c.C c.n base s (c.sl RZ)) (mul (kv c s₀) (G c.C))
   acc_lt : sv c base s ACC < c.C.p
@@ -57,11 +56,7 @@ theorem stage₂ (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : Co
   obtain hs₅ := hS.scr.of_keepRegs K₅ (rdi_not_powClob _)
   obtain F₅ := F.unch h7 hn fixedOk_gWA U₅
   refine WP.seq (WP.mono (pPow_ok hc hs₅ M₅
-    (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))) F₅.onep
-    (fun h9 t ht => by
-      show s₅.mem (off (s₀.gpr .r8) (bitsAt c.n 1 + t)) = _
-      rw [tbl_unch U₅ h7 hn (j := 1) (by decide) ht (tbl_apart_gWA (Or.inl rfl) ht)]
-      exact hS.t₁ h9 t ht)) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
+    (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))))) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
   obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → i ≠ TT →
       i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] →
       sv c (s₀.gpr .r8) s₆ i = sv c (s₀.gpr .r8) s i := fun hi h₁ h₃ h₂ =>
@@ -78,13 +73,9 @@ theorem stage₂ (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : Co
     by rw [e₆ (by decide) (by decide) (by decide) (by decide), hS.k],
     by rw [e₆ (by decide) (by decide) (by decide) (by decide), hS.d],
     by rw [e₆ (by decide) (by decide) (by decide) (by decide), hS.e],
-    by rw [flag_unch_pwW U₆ h7 h0 hn, flag_unch_gWA U₅ h7 h0 hn, hS.flag], ?_, ?_, lt₆, ?_,
+    by rw [flag_unch_pwW U₆ h7 h0 hn, flag_unch_gWA U₅ h7 h0 hn, hS.flag], ?_, lt₆, ?_,
     ?_⟩
   · rw [K₆.gpr _ (rsi_not_invClob _), K₅.gpr _ (rsi_not_powClob _), hS.rsi]
-  · intro t ht
-    rw [tbl_unch U₆ h7 hn (j := 2) (by decide) ht (tbl_apart_pwW (by decide) ht),
-      tbl_unch U₅ h7 hn (j := 2) (by decide) ht (tbl_apart_gWA (Or.inr rfl) ht)]
-    exact hS.t₂ t ht
   · show _ → Rep c.C (toM _ _ (sv c (s₀.gpr .r8) s₆ RX)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RY)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RZ)) _
     rw [r₆ (i := RX) (by decide) (by decide), r₆ (i := RY) (by decide) (by decide),
       r₆ (i := RZ) (by decide) (by decide)]
@@ -134,12 +125,7 @@ theorem stage₃ (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {s : State} (hS
   obtain e₇ : ∀ {i}, i < 45 → i ∉ [XM, X, RR, KM, TMP] → sv c base s₇ i = sv c base s i := fun hi hl =>
     sv_unch Mp.unch h7 hn hi (apart_slW hl)
   refine WP.seq (WP.mono (nPow_ok hc hs₈ (modN_of hc F₈.mn)
-    (lt_of_eq_of_lt (e₈ (i := KM) (by decide) (by decide)) Mp.km_lt) F₈.onen
-    (fun t ht => by
-      show s₈.mem (off base (bitsAt c.n 2 + t)) = _
-      rw [tbl_unch O₈.unch h7 hn (j := 2) (by decide) ht (tbl_apart_flag h0 2 t),
-        tbl_unch Mp.unch h7 hn (j := 2) (by decide) ht (tbl_apart_slW (by decide) 2 t ht)]
-      exact hS.t₂ t ht)) fun s₉ ⟨K₉, U₉, lt₉, v₉⟩ => h s₉ ?_)
+    (lt_of_eq_of_lt (e₈ (i := KM) (by decide) (by decide)) Mp.km_lt)) fun s₉ ⟨K₉, U₉, lt₉, v₉⟩ => h s₉ ?_)
   obtain e₉ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₉ i = sv c base s₈ i := fun hi hl =>
     sv_unch U₉ h7 hn hi (apart_pwW hi hl)
   -- The slots `middle` and the power do not write.
@@ -248,17 +234,15 @@ theorem kBitsIf_inline (c : Cfg) (b : Bool) : (c.kBitsIf b).inline = c.kBitsIf b
 
 /-- The signature inlined: only `[k]G` and the inversions call functions. -/
 theorem sign_inline (c : Cfg) : c.sign.inline = .seq (.block c.setup) (.seq c.kBits
-    (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
-    (.seq c.gMulKC.inline (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline))))))) := by
-  show Code.seq _ (Code.seq c.kBits.inline (Code.seq _ (Code.seq _ (Code.seq _
-    (Code.seq c.pPow.inline (Code.seq c.middle.inline (Code.seq c.nPow.inline c.scalar.inline))))))) = _
+    (.seq c.gMulKC.inline (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline))))) := by
+  show Code.seq _ (Code.seq c.kBits.inline (Code.seq _
+    (Code.seq c.pPow.inline (Code.seq c.middle.inline (Code.seq c.nPow.inline c.scalar.inline))))) = _
   rw [Cfg.kBits, kBitsIf_inline]
   rfl
 
 /-- The signature as the proofs run it: inlined, with `[k]G` as `gMulKCI`. -/
 def signI (c : Cfg) : Prog isa := .seq (.block c.setup) (.seq c.kBits
-    (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
-    (.seq (gMulKCI c) (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline)))))))
+    (.seq (gMulKCI c) (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline)))))
 
 /-- Where `vg_<curve>_mul_base` calls nothing, the signature inlined is `signI`. -/
 theorem sign_inline_signI {c : Cfg} (hmb : MulBaseOk c) : c.sign.inline = signI c := by

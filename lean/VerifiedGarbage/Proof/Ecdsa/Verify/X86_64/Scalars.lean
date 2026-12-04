@@ -41,10 +41,6 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s 
   rx : sv c base s RX = 0
   ry : sv c base s RY = c.mont 1
   rz : sv c base s RZ = 0
-  /-- The bits of `p - 2`, which only the power for more than nine words reads
-  (for nine, the second table holds the products' temporary area). -/
-  t₁ : ¬ c.n ≤ 9 → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) =
-    if (c.C.p - 2).testBit t then 1 else 0
   flag : word s.mem base (c.sl FLAG) =
     mask (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n))
   px_lt : sv c base s PX < c.C.p
@@ -173,12 +169,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
   obtain sm₃ : toM c.C.n (2 ^ (64 * c.n)) (sv c base s₃ SM') = Fin.ofNat c.C.n (sigS c s₀) := by
     rw [toM_r2 hnR (by rw [e₃, show sv c base s₂ R2N = _ from F₂.r2n]), v₂ (by decide) (by decide), hF.pt]
   -- `w = s^(n-2)`.
-  refine WP.seq (WP.mono_syms (nPow_ok hc hs₃ M₃ lt₃ F₃.onen
-    (fun t ht => by
-      show s₃.mem (off base (bitsAt c.n 2 + t)) = _
-      rw [tbl_unch U₃ h7 hn (j := 2) (by decide) ht (tbl_apart_slW (by decide) 2 t ht),
-        tbl_unch U₂ h7 hn (j := 2) (by decide) ht (tbl_apart_flag h0 2 t)]
-      exact hF.t₂ t ht)) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ sy₄ => ?_)
+  refine WP.seq (WP.mono_syms (nPow_ok hc hs₃ M₃ lt₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ sy₄ => ?_)
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_invClob _)
   obtain F₄ := F₃.unch h7 hn fixedOk_pwW U₄
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₄ i = sv c base s₃ i := fun hi hl =>
@@ -255,7 +246,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
     by rw [a (i := K) (by decide) (by decide) (by decide), hF.k],
     by rw [a (i := RX) (by decide) (by decide) (by decide), hF.rx],
     by rw [a (i := RY) (by decide) (by decide) (by decide), hF.ry],
-    by rw [a (i := RZ) (by decide) (by decide) (by decide), hF.rz], fun h9 t ht => ?_, ?_,
+    by rw [a (i := RZ) (by decide) (by decide) (by decide), hF.rz], ?_,
     by rw [a (i := PX) (by decide) (by decide) (by decide)]; exact hF.px_lt,
     by rw [a (i := PY) (by decide) (by decide) (by decide)]; exact hF.py_lt,
     by rw [a (i := PX) (by decide) (by decide) (by decide)]; exact hF.px,
@@ -276,7 +267,6 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
       v₆ (by decide) (by decide) (by decide)]; exact lt₅,
     by rw [v₁₀ (by decide) (by decide) (by decide), v₉ (by decide) (by decide) (by decide),
       v₈ (by decide) (by decide) (by decide), v₇ (by decide) (by decide) (by decide)]; exact em₆⟩
-  · exact False.elim (h9 (by omega_using [h7]))
   · rw [flag_unch_of U' h7 h0 hn (apart_append (apart_slW (by decide)) (apart_pwA (by decide)))]
     exact flag₂
   · refine unch_whole (hF.unch.trans UW) fun w hw => ?_

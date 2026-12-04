@@ -304,7 +304,7 @@ open VG.Impl.Ecdh.X86_64 (PX PY)
 /-- Joint verification inlined: only the points and the tail call functions. -/
 theorem jointVerifyU_inline (c : Cfg) (pts : Prog isa) :
     (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts).inline =
-    .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (Impl.Ecdh.X86_64.Cfg.prefix' c (some D))
+    .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (Impl.Ecdh.X86_64.Cfg.prefix' c (some D) true)
       (.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
       (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline
       (.seq c.nPow.inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline

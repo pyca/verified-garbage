@@ -47,8 +47,6 @@ vg_ecdh_brainpoolp384r1:
 	add rbx, 1
 	cmp rbx, 48
 	jne 20b
-	call {vg_brainpoolp384r1_bits_p}
-	call {vg_brainpoolp384r1_bits_n}
 	call {vg_brainpoolp384r1_peer}
 	call {vg_brainpoolp384r1_check_point}
 	mov rax, QWORD PTR [rdi+1888]

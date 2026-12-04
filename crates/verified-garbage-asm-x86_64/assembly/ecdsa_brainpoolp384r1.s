@@ -206,45 +206,6 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_brainpoolp384r1_setup}
-	xor ebx, ebx
-24:
-	movzx eax, BYTE PTR [rdi+rbx*1+1552]
-	mov rdx, rax
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2224], dl
-	mov rdx, rax
-	shr rdx, 1
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2225], dl
-	mov rdx, rax
-	shr rdx, 2
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2226], dl
-	mov rdx, rax
-	shr rdx, 3
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2227], dl
-	mov rdx, rax
-	shr rdx, 4
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2228], dl
-	mov rdx, rax
-	shr rdx, 5
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2229], dl
-	mov rdx, rax
-	shr rdx, 6
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2230], dl
-	mov rdx, rax
-	shr rdx, 7
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2231], dl
-	add rbx, 1
-	cmp rbx, 48
-	jne 24b
-	call {vg_brainpoolp384r1_bits_p}
-	call {vg_brainpoolp384r1_bits_n}
 	mov rax, QWORD PTR [r10+40]
 	bswap rax
 	mov QWORD PTR [rdi+1504], rax
@@ -384,7 +345,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+1776], r10
 	mov QWORD PTR [rdi+1784], r11
 	xor ebx, ebx
-25:
+24:
 	movzx eax, BYTE PTR [rdi+rbx*1+1696]
 	mov rdx, rax
 	and rdx, 1
@@ -419,7 +380,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov BYTE PTR [rdi+rbx*8+2231], dl
 	add rbx, 1
 	cmp rbx, 48
-	jne 25b
+	jne 24b
 	call {vg_brainpoolp384r1_comb_g}
 	mov rax, QWORD PTR [rdi+736]
 	mov QWORD PTR [rdi+2032], rax
@@ -514,7 +475,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	adc r8, 0
 	mov QWORD PTR [rdi+3520], r8
 	xor ebx, ebx
-26:
+25:
 	movzx eax, BYTE PTR [rdi+rbx*1+3472]
 	mov rdx, rax
 	and rdx, 1
@@ -549,7 +510,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov BYTE PTR [rdi+rbx*8+3575], dl
 	add rbx, 1
 	cmp rbx, 56
-	jne 26b
+	jne 25b
 	mov rax, QWORD PTR [rdi+1888]
 	mov QWORD PTR [rdi+4096], rax
 	mov rax, QWORD PTR [rdi+1896]
@@ -623,7 +584,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov rax, QWORD PTR [rdi+344]
 	mov QWORD PTR [rdi+1160], rax
 	mov ebx, 7
-27:
+26:
 	sub rbx, 1
 	movabs rax, -3041344086283733004
 	mov QWORD PTR [rdi+1504], rax
@@ -711,17 +672,17 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+1160], rax
 	cmp rbx, 6
-	je 28f
+	je 27f
 	cmp rbx, 5
-	je 210f
+	je 29f
 	cmp rbx, 4
-	je 212f
+	je 211f
 	cmp rbx, 3
-	je 214f
+	je 213f
 	cmp rbx, 2
-	je 216f
+	je 215f
 	cmp rbx, 1
-	je 218f
+	je 217f
 	mov rax, QWORD PTR [rdi+880]
 	mov QWORD PTR [rdi+5104], rax
 	mov rax, QWORD PTR [rdi+888]
@@ -758,8 +719,8 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+5232], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+5240], rax
-	jmp 219f
-218:
+	jmp 218f
+217:
 	mov rax, QWORD PTR [rdi+880]
 	mov QWORD PTR [rdi+4960], rax
 	mov rax, QWORD PTR [rdi+888]
@@ -796,9 +757,9 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+5088], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+5096], rax
-219:
-	jmp 217f
-216:
+218:
+	jmp 216f
+215:
 	mov rax, QWORD PTR [rdi+880]
 	mov QWORD PTR [rdi+4816], rax
 	mov rax, QWORD PTR [rdi+888]
@@ -835,9 +796,9 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+4944], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+4952], rax
-217:
-	jmp 215f
-214:
+216:
+	jmp 214f
+213:
 	mov rax, QWORD PTR [rdi+880]
 	mov QWORD PTR [rdi+4672], rax
 	mov rax, QWORD PTR [rdi+888]
@@ -874,9 +835,9 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+4800], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+4808], rax
-215:
-	jmp 213f
-212:
+214:
+	jmp 212f
+211:
 	mov rax, QWORD PTR [rdi+880]
 	mov QWORD PTR [rdi+4528], rax
 	mov rax, QWORD PTR [rdi+888]
@@ -913,9 +874,9 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+4656], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+4664], rax
-213:
-	jmp 211f
-210:
+212:
+	jmp 210f
+29:
 	mov rax, QWORD PTR [rdi+880]
 	mov QWORD PTR [rdi+4384], rax
 	mov rax, QWORD PTR [rdi+888]
@@ -952,9 +913,9 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+4512], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+4520], rax
-211:
-	jmp 29f
-28:
+210:
+	jmp 28f
+27:
 	mov rax, QWORD PTR [rdi+880]
 	mov QWORD PTR [rdi+4240], rax
 	mov rax, QWORD PTR [rdi+888]
@@ -991,9 +952,9 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+4368], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+4376], rax
-29:
+28:
 	test rbx, rbx
-	jne 27b
+	jne 26b
 	xor eax, eax
 	mov QWORD PTR [rdi+736], rax
 	mov QWORD PTR [rdi+744], rax
@@ -1021,7 +982,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+864], rax
 	mov QWORD PTR [rdi+872], rax
 	mov ebx, 97
-220:
+219:
 	sub rbx, 1
 	mov r8, 736
 	mov r9, 832
@@ -1090,7 +1051,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+1152], r12
 	mov QWORD PTR [rdi+1160], r13
 	add rbx, 8192
-221:
+220:
 	mov r8, 1024
 	mov r9, 1024
 	call {vg_brainpoolp384r1_mul_p}
@@ -2491,7 +2452,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+1112], r13
 	sub rbx, 4096
 	cmp rbx, 4096
-	jae 221b
+	jae 220b
 	mov r8, 1024
 	mov r9, 1120
 	call {vg_brainpoolp384r1_mul_p}
@@ -3074,7 +3035,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+872], rax
 	test rbx, rbx
-	jne 220b
+	jne 219b
 	mov rax, QWORD PTR [rdi+2032]
 	mov QWORD PTR [rdi+1024], rax
 	mov rax, QWORD PTR [rdi+2040]

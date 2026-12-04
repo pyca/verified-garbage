@@ -15,7 +15,7 @@ for a curve of `n` 64-bit words, from the code of ECDSA's signature
 
 1. `scratch` to `r8`, `peer` to `r9`, `d`'s pointer to `rcx` (the
    signature's `k`) and `peer + 1` to `rdx` (its hash); then the
-   signature's setup and tables of bits, unchanged: `d` is read into the
+   signature's setup and table of bits, unchanged: `d` is read into the
    slots of `k` and `d`, the peer's `x` into that of the hash;
 2. `R² mod p` and `b R mod p` to slots of their own, the peer's `y` to
    another, and into the flag the masks of the peer's first byte being
@@ -28,7 +28,7 @@ for a curve of `n` 64-bit words, from the code of ECDSA's signature
 5. `[d]P` by signed 4-bit windows for up to nine words (`WinCfg.window`, its
    table of `[1 … 8]P` past the tables of bits, with `b R mod p`
    for the complete addition for `a = -3`), else by the signature's ladder,
-   and `Z^(p-2)` by its inversion (or power);
+   and `Z^(p-2)` by its inversion;
 6. `x = X Z^(p-2)`, out of Montgomery's form, and the masks of `d` in
    `[1, n-1]` and `Z ≠ 0` into the flag, which selects `x` or zeros for
    `out` (big-endian) and is returned as 0 or 1.
@@ -76,18 +76,14 @@ def args : List Instr :=
   [.mov .r8 (.reg .rcx), .mov .r9 (.reg .rdx), .mov .rcx (.reg .rsi), .alu .add .rdx (.imm 1)]
 
 /-- The signature's setup, shifting slot `hs` if any (`none` here; the
-hash's slot in signature verification), and tables of bits. -/
-def prefix' (hs : Option Nat) : Prog isa :=
-  .seq (.block (c.setupWith hs)) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
+hash's slot in signature verification), and the table of `k`'s bits, unless
+`skip`. -/
+def prefix' (hs : Option Nat) (skip : Bool := false) : Prog isa :=
+  .seq (.block (c.setupWith hs)) (.seq (c.kBitsIf skip) (.block []))
 
-/-- `prefix'`, its setup and the tables of the bits of `p - 2` and `n - 2` calls of the
-functions that the curve's functions share. Inlined, it is `prefix'`. -/
-def prefixC (hs : Option Nat) : Prog isa :=
-  .seq (c.setupC hs) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <| .seq c.bitsP <| .seq c.bitsN (.block [])
+/-- `prefix'`, its setup a call of the function that the curve's functions share. Inlined, it is `prefix'`. -/
+def prefixC (hs : Option Nat) (skip : Bool := false) : Prog isa :=
+  .seq (c.setupC hs) (.seq (c.kBitsIf skip) (.block []))
 
 /-- The constants ECDH adds to the signature's. -/
 def consts : List (Nat × Nat) := [(R2P, c.R * c.R % c.C.p), (BP, c.mont c.C.b)]
@@ -264,7 +260,7 @@ def invJA : InvCfg := .ofMod c.MP' (jwinCfg c).E.x (c.sl RZ) (bitsAt c.n 2) c.C.
 
 /-- The words of the window's table of bits within the working area of
 `vg_<curve>_inv_mod_p` (`bitsAt c.n 3`, `64 n + 64` bytes), which the call
-keeps in the table of the bits of `n - 2`, which ECDH does not read. -/
+keeps in the third table of bits (`bitsAt c.n 2`). -/
 def invJAWords : Nat := (bitsAt c.n 3 + (64 * c.n + 64) - c.sl WB) / 8
 
 /-- Where the call keeps `PT`'s slot, which `vg_<curve>_inv_mod_p` writes:
@@ -272,7 +268,7 @@ past those words. -/
 def invJAPt : Nat := bitsAt c.n 2 + 8 * invJAWords c
 
 /-- `[RZ]^(p-2)` into `x` by a call of `vg_<curve>_inv_mod_p` (`Cfg.pPow`,
-`[ACC] = [RZ]^(p-2)`), keeping in the table of the bits of `n - 2` the bytes
+`[ACC] = [RZ]^(p-2)`), keeping in the third table of bits the bytes
 of the window's table of bits that the function's own working space covers,
 and `PT`, which it writes, then `ACC` into `x`. -/
 def invCallTo (x : Nat) : Prog isa :=
@@ -301,8 +297,8 @@ made affine by one inversion (`WinCfg.windowJ`): for nine words, whose
 16-entry table of the 5-bit windows would not fit in the working space. -/
 
 /-- The inversion of `mulQJ4`'s table: `R.z^(p-2)` into the entry's `x`
-(`TX`), its working area over the table of the bits of `n - 2`, which ECDH
-does not read (and which ends below the window's table of bits for three
+(`TX`), its working area over the third table of bits
+(which ends below the window's table of bits for three
 words or more). -/
 def invWin : InvCfg := .ofMod c.MP' (c.sl TX) (c.sl RZ) (bitsAt c.n 2) c.C.p
 

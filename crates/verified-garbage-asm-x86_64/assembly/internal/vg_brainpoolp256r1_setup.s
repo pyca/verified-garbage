@@ -132,22 +132,6 @@ vg_brainpoolp256r1_setup:
 	mov QWORD PTR [rdi+432], rax
 	movabs rax, 6198263861319128643
 	mov QWORD PTR [rdi+440], rax
-	movabs rax, 2311270323689771893
-	mov QWORD PTR [rdi+448], rax
-	movabs rax, 7943213001558335528
-	mov QWORD PTR [rdi+456], rax
-	movabs rax, 4496292894210231666
-	mov QWORD PTR [rdi+464], rax
-	movabs rax, -6198263861319128644
-	mov QWORD PTR [rdi+472], rax
-	movabs rax, -8061990328899971419
-	mov QWORD PTR [rdi+480], rax
-	movabs rax, -8342501991185799433
-	mov QWORD PTR [rdi+488], rax
-	movabs rax, 4496292894210231665
-	mov QWORD PTR [rdi+496], rax
-	movabs rax, -6198263861319128644
-	mov QWORD PTR [rdi+504], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+520], rax

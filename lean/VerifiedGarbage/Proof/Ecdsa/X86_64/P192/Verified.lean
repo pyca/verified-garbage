@@ -143,11 +143,10 @@ theorem p192_ok (hI : InvSounds) : BaseCfgOk p192 where
     rw [show Spec.P192.curve.p = 6277101735386680763835789423207666416083908700390324961279 by decide +kernel]
     exact Proof.P192.prime_6277101735386680763835789423207666416083908700390324961279),
     InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n _ _ := ⟨@hI _ p192.C.n_ne_zero Proof.P192.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ p192.C.n_ne_zero Proof.P192.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun h => by cases h
   comb_am3 := fun _ h => by cases h
   even _ := by decide
-  inverse _ := ⟨by decide, rfl⟩
 
 theorem p192_tbls : CombTbls p192 := fun _ h => by cases h
 

@@ -314,34 +314,6 @@ vg_p521_setup_e:
 	mov QWORD PTR [rdi+904], rax
 	mov QWORD PTR [rdi+912], rax
 	mov QWORD PTR [rdi+920], rax
-	mov rax, -3
-	mov QWORD PTR [rdi+928], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+936], rax
-	mov QWORD PTR [rdi+944], rax
-	mov QWORD PTR [rdi+952], rax
-	mov QWORD PTR [rdi+960], rax
-	mov QWORD PTR [rdi+968], rax
-	mov QWORD PTR [rdi+976], rax
-	mov QWORD PTR [rdi+984], rax
-	mov eax, 511
-	mov QWORD PTR [rdi+992], rax
-	movabs rax, -4940528924288850937
-	mov QWORD PTR [rdi+1000], rax
-	movabs rax, 4302566813442262958
-	mov QWORD PTR [rdi+1008], rax
-	movabs rax, 9208736750959699408
-	mov QWORD PTR [rdi+1016], rax
-	movabs rax, 5874531763869423211
-	mov QWORD PTR [rdi+1024], rax
-	mov rax, -6
-	mov QWORD PTR [rdi+1032], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+1040], rax
-	mov QWORD PTR [rdi+1048], rax
-	mov QWORD PTR [rdi+1056], rax
-	mov eax, 511
-	mov QWORD PTR [rdi+1064], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+1072], rax
 	mov QWORD PTR [rdi+1080], rax

@@ -17,7 +17,6 @@ def p224 : Cfg where
   n := 4
   C := Spec.P224.curve
   comb := some ⟨7, Impl.P224.p224Comb7, Impl.P224.p224Comb7Start, "VG_P224_COMB", false, false⟩
-  fastN := true
   mulBase := some Impl.Weierstrass.MulBase.p224
   inverse := some Impl.Weierstrass.Inverse.p224
   invShared := true

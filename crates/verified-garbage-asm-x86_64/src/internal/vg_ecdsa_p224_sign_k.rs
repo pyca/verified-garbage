@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p224_sign_k() {
     core::arch::naked_asm!(
         r#"call {vg_p224_setup}
-call {vg_p224_bits_p}
-call {vg_p224_bits_n}
 call {vg_p224_mul_base}
 .base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAAEjHwP////9IiYeAAAAAuAEAAABIiYcABAAASLgAAPz//v8DAEiJhwgEAABIuAAAAAAAAAQASImHEAQAALgAAPj/SImHGAQAAA=="
 call {vg_inv4}
@@ -37,8 +35,6 @@ call {vg_p224_mul_n}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYUSIuHyAQAAEghyEgPyEiJRgxIi4fQBAAASCHISA/ISIlGBEiLh9gEAABIIchIicJIweoYiBZIicJIweoQiFYBSInCSMHqCIhWAkiJwohWA0iLh6AFAABIIchID8hIiUYwSIuHqAUAAEghyEgPyEiJRihIi4ewBQAASCHISA/ISIlGIEiLh7gFAABIIchIicJIweoYiFYcSInCSMHqEIhWHUiJwkjB6giIVh5IicKIVh9IichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyjD"
 .p2align 6"#,
         vg_p224_setup = sym crate::ec_p224::vg_p224_setup::vg_p224_setup,
-        vg_p224_bits_p = sym crate::ec_p224::vg_p224_bits_p::vg_p224_bits_p,
-        vg_p224_bits_n = sym crate::ec_p224::vg_p224_bits_n::vg_p224_bits_n,
         vg_p224_mul_base = sym crate::ec_p224::vg_p224_mul_base::vg_p224_mul_base,
         vg_inv4 = sym crate::ec_p192::vg_inv4::vg_inv4,
         vg_p224_affine_x = sym crate::ec_p224::vg_p224_affine_x::vg_p224_affine_x,

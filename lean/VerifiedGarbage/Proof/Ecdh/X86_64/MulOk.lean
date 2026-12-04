@@ -57,7 +57,6 @@ def MulOk (c : Cfg) (mq : Prog isa) (W : List (Nat × Nat)) : Prop :=
     sv c base s RX = 0 → sv c base s RY = c.mont 1 → sv c base s RZ = 0 →
     ∀ {k : Nat}, sv c base s K = k → k < 2 ^ (8 * c.C.len) →
     (∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) →
-    (¬ c.n ≤ 9 → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0) →
     ∀ {rest : Prog isa} {R : State → Prop}, (∀ s', MulPostW c W base P k s s' → WP isa rest s' R) →
     WP isa (.seq mq.inline (.seq c.pPow.inline rest)) s R
 
@@ -75,8 +74,8 @@ abbrev mulQW (c : Cfg) : List (Nat × Nat) :=
 theorem mulQ_ok (hc : BaseCfgOk c) (hC : Law c.C) (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
       (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none)) :
     MulOk c (Impl.Ecdh.X86_64.Cfg.mulQ c) (mulQW c) :=
-  fun hs _ F hbp _ hP hpx hpy hrep hrx hry hrz _ hk hk8 ht₀ ht₁ _ _ h =>
-    mulPow_ok hc hC hs F hbp hP hpx hpy hrep hrx hry hrz hk hk8 ht₀ ht₁ hm fun s' L =>
+  fun hs _ F hbp _ hP hpx hpy hrep hrx hry hrz _ hk hk8 ht₀ _ _ h =>
+    mulPow_ok hc hC hs F hbp hP hpx hpy hrep hrx hry hrz hk hk8 ht₀ hm fun s' L =>
       h s' ⟨L.scr, L.gpr _ (rsi_not_invClob _), L.rd, L.wr, L.unch,
         fun _ hn => L.q (Nat.lt_of_lt_of_le hn hc.n_bits), L.acc_lt, L.acc, L.rz_lt⟩
 

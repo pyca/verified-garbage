@@ -410,19 +410,17 @@ theorem args_ok (s : State) :
 /-- The public key inlined: only `[k]G` and the inversion call functions. -/
 theorem publicKey_inline (c : Cfg) : (Impl.EcKey.X86_64.Cfg.publicKey c).inline =
     .seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
-      (.seq c.kBits (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.seq c.gMulKC.inline (.seq c.pPow.inline (.block [])))))))
+      (.seq c.kBits (.seq c.gMulKC.inline (.seq c.pPow.inline (.block [])))))
       (Impl.EcKey.X86_64.Cfg.middle c).inline) := by
-  show Code.seq _ (Code.seq (Code.seq _ (Code.seq c.kBits.inline (Code.seq _ (Code.seq _ (Code.seq _
-    (Code.seq c.pPow.inline _)))))) (Impl.EcKey.X86_64.Cfg.middle c).inline) = _
+  show Code.seq _ (Code.seq (Code.seq _ (Code.seq c.kBits.inline (Code.seq _
+    (Code.seq c.pPow.inline _)))) (Impl.EcKey.X86_64.Cfg.middle c).inline) = _
   rw [Cfg.kBits, kBitsIf_inline]
   rfl
 
 /-- The public key as the proofs run it: inlined, with `[k]G` as `gMulKCI`. -/
 def publicKeyI (c : Cfg) : Prog isa :=
   .seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
-    (.seq c.kBits (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-    (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.seq (gMulKCI c) (.seq c.pPow.inline (.block [])))))))
+    (.seq c.kBits (.seq (gMulKCI c) (.seq c.pPow.inline (.block [])))))
     (Impl.EcKey.X86_64.Cfg.middle c).inline)
 
 /-- Where `vg_<curve>_mul_base` calls nothing, the public key inlined is `publicKeyI`. -/
@@ -436,8 +434,7 @@ theorem publicKey_okI (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ 
     WP isa (publicKeyI c) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' := by
   show WP isa (.seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
-    (.seq c.kBits (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-    (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.seq (gMulKCI c) (.seq c.pPow.inline (.block [])))))))
+    (.seq c.kBits (.seq (gMulKCI c) (.seq c.pPow.inline (.block [])))))
     (Impl.EcKey.X86_64.Cfg.middle c).inline)) s₀ _
   have h0 := hc.n0
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)

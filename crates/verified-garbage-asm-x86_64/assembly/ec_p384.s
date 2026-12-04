@@ -9,8 +9,6 @@ vg_ec_p384_public_key:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p384_setup}
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	call {vg_p384_mul_base}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+880], rax
@@ -213,8 +211,6 @@ vg_ec_p384_public_key_adx:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p384_setup}
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	call {vg_p384_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+880], rax

@@ -9,8 +9,6 @@ vg_ec_p224_public_key:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p224_setup}
-	call {vg_p224_bits_p}
-	call {vg_p224_bits_n}
 	call {vg_p224_mul_base}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+608], rax

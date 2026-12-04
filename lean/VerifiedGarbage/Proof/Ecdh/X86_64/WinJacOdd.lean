@@ -261,7 +261,7 @@ theorem mulQJE_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (h
           (tmv c.C (jwQO c).M.n base s' (jwQO c).R.y) (tmv c.C (jwQO c).M.n base s' (jwQO c).R.z) (mul k P))) :
     MulOk c (.seq (.block (Impl.Ecdh.X86_64.Cfg.maskK c)) (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO c (m * c.C.n))
       (.seq wnd (.block (Impl.Ecdh.X86_64.Cfg.fixSign c))))) (mulQJW c ++ V) := by
-  intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ ht₁ rest R h
+  intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ rest R h
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -429,7 +429,7 @@ theorem mulQJE_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (h
     show sv c base s₇ RZ < _
     rw [r47 (i := RZ) (by decide) (by decide)]
     exact L₄ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-  refine WP.seq (WP.mono (pPow_ok hc hs₇ hM₇ rz₇ F₇.onep (fun h9 => absurd (by rcases h46 with h | h <;> omega_arith) h9))
+  refine WP.seq (WP.mono (pPow_ok hc hs₇ hM₇ rz₇)
     fun s₈ ⟨K₈, U₈, lt₈, v₈⟩ => h s₈ ?_)
   obtain r₈ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₈ i = sv c base s₇ i := fun hi h₁ =>
     sv_unch U₈ h7 hn hi (apart_pwW hi h₁)

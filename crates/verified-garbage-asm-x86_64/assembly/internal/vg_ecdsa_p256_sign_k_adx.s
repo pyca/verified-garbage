@@ -6,8 +6,6 @@
 
 vg_ecdsa_p256_sign_k_adx:
 	call {vg_p256_setup}
-	call {vg_p256_bits_p}
-	call {vg_p256_bits_n}
 	call {vg_p256_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+608], rax

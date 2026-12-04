@@ -403,7 +403,6 @@ theorem ladPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrx : sv c base s RX = 0) (hry : sv c base s RY = c.mont 1) (hrz : sv c base s RZ = 0)
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0)
-    (ht₁ : ¬ c.n ≤ 9 → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0)
     {rest : Prog isa} {R : State → Prop} (h : ∀ s', LadPost c base Q s s' → WP isa rest s' R) :
     WP isa (.seq (ladder (Impl.Ecdh.X86_64.Cfg.ladderQ c)).inline (.seq c.pPow.inline rest)) s R := by
   have h0 := hc.n0
@@ -440,11 +439,7 @@ theorem ladPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   obtain F₅ := F.unch h7 hn (fixedOk_slW (by decide)) U₅
   obtain rz₅ : wordsVal s₅.mem base (c.sl RZ) c.n < c.C.p :=
     L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-  refine WP.seq (WP.mono (pPow_ok hc hs₅ M₅ rz₅ F₅.onep
-    (fun h9 t ht => by
-      show s₅.mem (off base (bitsAt c.n 1 + t)) = _
-      rw [tbl_unch U₅ h7 hn (j := 1) (by decide) ht (tbl_apart_slW (by decide) 1 t ht)]
-      exact ht₁ h9 t ht)) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
+  refine WP.seq (WP.mono (pPow_ok hc hs₅ M₅ rz₅) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
   obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
     sv_unch U₆ h7 hn hi (apart_pwW hi h₁)
   refine ⟨hs₅.of_keepRegs K₆ (rdi_not_invClob _), fun r hr => by
