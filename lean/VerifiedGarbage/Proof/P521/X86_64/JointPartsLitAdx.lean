@@ -1,10 +1,12 @@
 module
 public import VerifiedGarbage.Impl.P521.X86_64.Joint
+public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Impl.P521.X86_64.Joint
+meta import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -27,8 +29,7 @@ checked once here, and both read them.
 namespace VG.Proof.P521.X86_64
 open VG VG.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
 
-materialize_code jointDoubleAdxCode :=
-  fprogB publicJointAdx.K.M (dblJMul publicJointAdx.K.S publicJointAdx.K.R publicJointAdx.K.D)
+materialize_code Impl.Ecdsa.Verify.X86_64.jointDoubleP521Adx
 materialize_code jointCacheAdxCode := Joint.cacheCode publicJointAdx
 
 end VG.Proof.P521.X86_64

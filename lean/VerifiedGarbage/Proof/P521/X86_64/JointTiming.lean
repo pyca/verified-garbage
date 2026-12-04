@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointFixedDigitTiming
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.FastNafTiming
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64
 public import VerifiedGarbage.Impl.P521.X86_64.Joint
+public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 import VerifiedGarbage.Proof.P521.X86_64.JointPartsLit
 import VerifiedGarbage.Proof.P521.X86_64.JointPartsLitAdx
 import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
@@ -13,6 +14,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JointFixedDigitTiming
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FastNafTiming
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64
 meta import VerifiedGarbage.Impl.P521.X86_64.Joint
+meta import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 meta import VerifiedGarbage.Proof.P521.X86_64.JointPartsLit
 meta import VerifiedGarbage.Proof.P521.X86_64.JointPartsLitAdx
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
@@ -169,8 +171,7 @@ theorem fastGenerator_adx_checks : FastPrepChecks 9 (p521x.sl U) 3304 7 := fastG
 theorem jointDouble_ct : ScratchCT (fprogB publicJoint.K.M (dblJMul publicJoint.K.S publicJoint.K.R publicJoint.K.D)).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem jointDouble_adx_ct :
-    ScratchCT (fprogB publicJointAdx.K.M (dblJMul publicJointAdx.K.S publicJointAdx.K.R publicJointAdx.K.D)).inline :=
+theorem jointDouble_adx_ct : ScratchCT jointDoubleP521Adx.inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 end VG.Proof.P521.X86_64
