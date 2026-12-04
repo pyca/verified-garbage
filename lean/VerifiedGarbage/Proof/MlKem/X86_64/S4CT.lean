@@ -826,14 +826,15 @@ theorem tail4_ct {fast : Bool} : RelCT isa (R4W w16 fun σ s => P1W w16 σ 4 s) 
     (taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact env_rbx hq h₁.env h₂.env) (by taint_decide)))
 
-theorem ct {fast : Bool} :
-    ConstantTime isa (sample4KW w16).pre (sample4KW w16).pub (Impl.MlKem.X86_64.Sample4.sampleNTT4Avx2 fast w16) := by
-  refine relStart (Q := fun _ _ => True) (RelCT.seq start_ct (RelCT.seq (sq_ct (fast := fast))
-    (RelCT.seq tab_ct ?_)))
-  refine RelCT.seq (run1_ct (K := 0) (by decide) (by taint_decide)) ?_
+theorem fin4_ct {fast : Bool} : RelCT isa (R4W w16 fun σ s => SqTW w16 σ 0 3 s) (fin4 fast w16) (fun _ _ => True) := by
+  refine RelCT.seq tab_ct (RelCT.seq (run1_ct (K := 0) (by decide) (by taint_decide)) ?_)
   refine RelCT.seq (run1_ct (K := 1) (by decide) (by taint_decide)) ?_
   refine RelCT.seq (run1_ct (K := 2) (by decide) (by taint_decide)) ?_
   refine RelCT.seq (run1_ct (K := 3) (by decide) (by taint_decide)) ?_
   exact tail4_ct
+
+theorem ct {fast : Bool} :
+    ConstantTime isa (sample4KW w16).pre (sample4KW w16).pub (Impl.MlKem.X86_64.Sample4.sampleNTT4Avx2 fast w16) :=
+  relStart (Q := fun _ _ => True) (RelCT.seq start_ct (RelCT.seq (sq_ct (fast := fast)) fin4_ct))
 
 end VG.Proof.MlKem.X86_64.S4

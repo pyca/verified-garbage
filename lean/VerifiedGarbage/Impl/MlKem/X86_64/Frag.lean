@@ -386,6 +386,8 @@ structure Callee4 where
   batchP16 : Option (Prog isa)
   /-- The products of K-PKE that go with `s16`. -/
   mul : KMul
+  /-- Whether matrices of 16 entries are sampled eight at a time (`Sample8.lean`), with AVX-512. -/
+  s8 : Bool
 
 /-- A distinct internal symbol for this implementation's matrix/hash fragment. -/
 def Callee4.hashName (c : Callee4) : String :=
@@ -411,19 +413,19 @@ def Callee4.hashBlocks (c : Callee4) (b : Nat → Prog isa) (m : Nat) : String �
   else (n, b m)
 
 def Callee4.scalar : Callee4 := ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, prfsScalar, .sse, none,
-  none, none, none, .avx2⟩
+  none, none, none, .avx2, false⟩
 /-- Four-way sampling with AVX2, with 16-bit coefficients; the functions of
 `u32`s, which callers run only without `s16`, are the baseline's sampler. -/
 def Callee4.avx2 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w), .sse16,
     some ("vg_mlkem16_sample_ntt4_avx2", Sample4.ntt4C false),
-    some (Sample4.sampleHC false), some (Sample4.sampleHMC false), some (Sample4.samplePC false), .avx2⟩
+    some (Sample4.sampleHC false), some (Sample4.sampleHMC false), some (Sample4.samplePC false), .avx2, false⟩
 
 /-- Four-way sampling with AVX-512VL quadword rotates. -/
 def Callee4.avx512 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w true), .sse16,
     some ("vg_mlkem16_sample_ntt4_avx512", Sample4.ntt4C true),
-    some (Sample4.sampleHC true), some (Sample4.sampleHMC true), some (Sample4.samplePC true), .avx512⟩
+    some (Sample4.sampleHC true), some (Sample4.sampleHMC true), some (Sample4.samplePC true), .avx512, true⟩
 
 /-- `SampleNTT` of the four seeds at `scratch` to the four polynomials from
 `a`, with the working space `scr` (8192 bytes), and `r15 ← r15 ∧ result`. -/

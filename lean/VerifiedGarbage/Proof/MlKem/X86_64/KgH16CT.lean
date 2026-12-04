@@ -2119,7 +2119,7 @@ theorem frag0_tr (v : Sample4Impl) {p : Prog isa} (hpb : v.callee.batchP16 = som
       fun _ _ _ _ h hx hy => ⟨h.1.post (kgB_bases K.L) hx.1 hy.1, hx.2, hy.2⟩) ?_
     have st : ∀ J < 4, RelCT isa (RQ kgR (kgW K.L) ρ K.L.k 0 J)
         (seedAt J ((0 + J) / 3) ((0 + J) % 3)) (RQ kgR (kgW K.L) ρ K.L.k 0 (J + 1)) := fun J hJ => by
-      have := seed_tr (kgB_bases K.L) (ρ := ρ) (n := K.L.k) (e₀ := 0) (K := J) (by omega_using [hJ]) hJ
+      have := seed_tr (kgB_bases K.L) (ρ := ρ) (n := K.L.k) (e₀ := 0) (K := J) (by omega_using [hJ]) (Nat.lt_of_lt_of_le hJ (by decide))
         (by rw [k3]; omega_using [hJ]) (by rw [k3]; omega_using []) (hsd J hJ).1
       rwa [show (0 + J) / K.L.k = (0 + J) / 3 by rw [k3], show (0 + J) % K.L.k = (0 + J) % 3 by rw [k3]] at this
     refine RelCT.seq (st 0 (by decide)) (RelCT.seq (st 1 (by decide)) (RelCT.seq (st 2 (by decide))
@@ -2185,7 +2185,7 @@ theorem frag_tr (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM1
       fun _ _ _ _ h hx hy => ⟨h.1.post (kgB_bases K.L) hx.1 hy.1, hx.2, hy.2⟩) ?_
     have st : ∀ J < 4, RelCT isa (RQ kgR (kgW K.L) ρ K.L.k (3 * i) J)
         (seedAt J ((3 * i + J) / 3) ((3 * i + J) % 3)) (RQ kgR (kgW K.L) ρ K.L.k (3 * i) (J + 1)) := fun J hJ => by
-      have := seed_tr (kgB_bases K.L) (ρ := ρ) (n := K.L.k) (e₀ := 3 * i) (K := J) (by omega_using [hi, hJ]) hJ
+      have := seed_tr (kgB_bases K.L) (ρ := ρ) (n := K.L.k) (e₀ := 3 * i) (K := J) (by omega_using [hi, hJ]) (Nat.lt_of_lt_of_le hJ (by decide))
         (by rw [k3]; omega_using [hi, hJ]) (by rw [k3]; omega_using []) (hsd J hJ).1
       rwa [show (3 * i + J) / K.L.k = (3 * i + J) / 3 by rw [k3],
         show (3 * i + J) % K.L.k = (3 * i + J) % 3 by rw [k3]] at this

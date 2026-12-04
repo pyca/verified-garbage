@@ -65,7 +65,7 @@ theorem keyGen1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
     intro i h1 h2
     exact keyGenSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v kg16Wf1024 hm
       (keyGen16_1024_ctl v m hS) (SpSafe.of_all (keyGen16_1024_sp v m hS))
-      (xdLe_spec (by s16_xd v c hS kpke1024)) (keyGenImp1024.pre s hs) he h1
+      (xdLe_spec (by s16_xd v c hS kpke1024; exact mat1024_xd v m hS)) (keyGenImp1024.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
 theorem encapsH1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
@@ -81,7 +81,7 @@ theorem encapsH1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
     intro i h1 h2
     exact encapsHSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v ec16Wf1024 hm
       (encapsH16_1024_ctl v m hS) (SpSafe.of_all (encapsH16_1024_sp v m hS))
-      (xdLe_spec (by s16_xd v c hS kpke1024)) (encapsHImp1024.pre s hs) he h1
+      (xdLe_spec (by s16_xd v c hS kpke1024; exact mat1024_xd v m hS)) (encapsHImp1024.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
 theorem encaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
@@ -316,11 +316,11 @@ theorem decaps_xd (v : Sample4Impl) : (decaps v.callee).x86_64Depth ≤ 32 :=
 
 theorem keyGen1024_xd (v : Sample4Impl) : (keyGen1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (keyGenSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c S => by s16_xd v c S MlKem1024.X86_64.kpke1024) (by s4_xd v))
+    (fun m c S => by s16_xd v c S MlKem1024.X86_64.kpke1024; exact MlKem1024.X86_64.mat1024_xd v m S) (by s4_xd v))
 
 theorem encapsH1024_xd (v : Sample4Impl) : (encapsH1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsHSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c S => by s16_xd v c S MlKem1024.X86_64.kpke1024) (by s4_xd v))
+    (fun m c S => by s16_xd v c S MlKem1024.X86_64.kpke1024; exact MlKem1024.X86_64.mat1024_xd v m S) (by s4_xd v))
 
 theorem encaps1024_xd (v : Sample4Impl) : (encaps1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsSel_of (P := fun c => xdLe 32 c = true) v
