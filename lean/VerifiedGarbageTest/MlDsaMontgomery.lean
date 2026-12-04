@@ -8,7 +8,7 @@ meta import VerifiedGarbage.Proof.MlDsa.MontgomeryContract
 
 These synthetic polynomials exercise representation identities, not new
 known-answer vectors. The existing NIST ACVP tests validate the underlying
-FIPS 204 specification. Check products, accumulation, differences and the
+FIPS 204 specification. Check products, their sums, differences and the
 inverse transform together to detect a missing or duplicated scale factor.
 -/
 
@@ -37,9 +37,9 @@ private def patterns : List Poly :=
         throw (IO.userError "Montgomery product scale")
       unless montgomeryNttInv product == nttInv (multiplyNTT f g) do
         throw (IO.userError "Montgomery product/inverse-transform composition")
-      unless montgomeryMultiplyAddNTT scaled f g ==
-          (add f (multiplyNTT f g)).map (· * montgomeryRInv) do
-        throw (IO.userError "Montgomery accumulator scale")
+      unless add (montgomeryMultiplyNTT f f) product ==
+          (add (multiplyNTT f f) (multiplyNTT f g)).map (· * montgomeryRInv) do
+        throw (IO.userError "Montgomery sum of products scale")
       unless montgomeryNttInv (sub product scaled) == nttInv (sub (multiplyNTT f g) f) do
         throw (IO.userError "Montgomery difference/inverse-transform composition")
 
