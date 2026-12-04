@@ -40,7 +40,7 @@ def artifactsFor (v : ArithImpl) : List (Artifact X86_64.target) := [
     spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen87_spSafe v }]
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.MlDsaArith.X86_64.variants.flatMap fun v => artifactsFor v
+  VG.Proof.Variants.MlDsaArith.X86_64.transformVariants.flatMap fun v => artifactsFor v
 
 end VG.Artifacts.MlDsa.X86_64.KeyGen
 
