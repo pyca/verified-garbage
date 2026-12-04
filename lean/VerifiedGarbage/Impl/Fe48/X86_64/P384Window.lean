@@ -13,6 +13,9 @@ with the accumulator in vectors (`P384.lean`), and a table of affine points,
 not in Montgomery's form, that the vectors make too (`vtab`): `2 P` is added
 to `P`, then to each sum, with one `Z` for both (co-Z additions, `tadd`), and
 one inversion gives every sum's `Z⁻¹`, the last sum first (`tback`).
+
+ECDH and verification share the longest parts of this code, each a function of its own (`part`): a definition's `f` makes
+them functions, or leaves them in place, as the proofs run them.
 -/
 
 @[expose] public section
@@ -31,6 +34,10 @@ def rInv : Nat := 18347988932192546165325175210933220536061189714951630595430491
 
 section
 variable (a : Vec := .ifma)
+
+/-- A part of the code as a function of its own, which ECDH and verification share. -/
+def part (n : String) (c : Prog isa) : Prog isa :=
+  .call (match a with | .ifma => "vg_p384_" ++ n ++ "_ifma" | .avx2 => "vg_p384_" ++ n ++ "_avx2") c
 
 /-- `ymm0`–`ymm7` squared. -/
 def sqr4 : Prog isa :=
@@ -97,12 +104,12 @@ def first (K : JacWinCfg) (a : Vec := .ifma) : Prog isa :=
 
 /-- Iteration `j = rbx - 1`: `R = 32 R + [d_j]P`. The entry is made first, so that its words are in memory when the
 addition loads them. -/
-def step (K : JacWinCfg) (a : Vec := .ifma) : Prog isa :=
+def step (K : JacWinCfg) (a : Vec := .ifma) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA)) <|
   .seq (.block K.tc.negY) <|
   .seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS a ++ [.mov32 .r11 (.imm 5)])) <|
-  .seq (.loop (.seq (dbl a) (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
-  .seq (add a) (.block [.alu .test .rbx (.reg .rbx)])
+  .seq (.loop (.seq (f "double" (dbl a)) (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
+  .seq (f "add" (add a)) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The odd limbs of lane `l` of slot `ST` as words, and what is above them in `r14`. -/
 def packO (l : Nat) : List Instr :=
@@ -123,9 +130,10 @@ def pack (M : Mod) (l o : Nat) : List Instr :=
   csub M [.r8, .r9, .r10, .r11, .r12, .r13] .r14 ++ stores [.r8, .r9, .r10, .r11, .r12, .r13] o
 
 /-- `R` from the accumulator, `(4 X, 8 Y, 2 Z)` in Montgomery's form (`r2 = 2 R² mod p`). -/
-def outR (K : JacWinCfg) (r2 : Nat) (a : Vec := .ifma) : Prog isa :=
-  .seq (.block (out1 8 SLOTS a ++ carE a ++ save ST a ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.x ++ pack K.M 1 K.R.y ++
-    pack K.M 2 K.R.z ++ setConst K.M.n K.D.y r2))
+def outR (K : JacWinCfg) (r2 : Nat) (a : Vec := .ifma)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (f "result" (.block (out1 8 SLOTS a ++ carE a ++ save ST a ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.x ++ pack K.M 1 K.R.y ++
+    pack K.M 2 K.R.z ++ setConst K.M.n K.D.y r2)))
     (fprogB K.M [.mul K.R.x K.R.x K.D.y, .mul K.R.y K.R.y K.D.y, .mul K.R.z K.R.z K.D.y])
 
 /-- The blocks' constants. -/
@@ -151,9 +159,10 @@ def tadd : Prog isa := .seq (mul4 a) <| .seq (.block (tadd1 8 SLOTS a)) <| .seq 
 
 /-- The sums `3 P`, `5 P`, …, of which there are `n`, each as `[X, Y, u, _]` where its `Z` is the one before's times `u`,
 256 bytes each from `K.tbl`. -/
-def tfwd (K : JacWinCfg) (n : Nat) (a : Vec := .ifma) : Prog isa :=
-  .seq (.block ((List.range 8).map fun i => a.lds 8 SLOTS i SE i)) <| .seq (tdbl a) <| .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) <|
-  .loop (.seq (tadd a) (.block (tptr K.tbl ++ tput a ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 n))]))) .ne
+def tfwd (K : JacWinCfg) (n : Nat) (a : Vec := .ifma)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block ((List.range 8).map fun i => a.lds 8 SLOTS i SE i)) <| .seq (f "table_double" (tdbl a)) <| .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) <|
+  .loop (.seq (f "table_add" (tadd a)) (.block (tptr K.tbl ++ tput a ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 n))]))) .ne
 
 /-- The two coordinates at `D` to entry `rbx + 2` of the table. -/
 def tent (K : JacWinCfg) : List Instr :=
@@ -166,23 +175,26 @@ def taff : Prog isa := .seq (.block (tback1 8 SLOTS a)) <| .seq (mul4 a) <| .seq
 
 /-- The sums in affine coordinates, the last first, from the inverse of the last's `Z` in lane 0 of slot `SE`. The entry
 of a sum is written over sums that were already read. -/
-def tback (K : JacWinCfg) (n : Nat) (a : Vec := .ifma) : Prog isa :=
+def tback (K : JacWinCfg) (n : Nat) (a : Vec := .ifma)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))]) <|
-  .loop (.seq (.block ([.alu .sub .rbx (.imm 1)] ++ ptr ++ tptr K.tbl ++ tget a)) <| .seq (taff a) <|
+  .loop (f "table_entry" <| .seq (.block ([.alu .sub .rbx (.imm 1)] ++ ptr ++ tptr K.tbl ++ tget a)) <| .seq (taff a) <|
     .block (carE a ++ save ST a ++ [.vop .vzeroupper] ++ pack K.M 0 K.D.x ++ pack K.M 1 K.D.y ++ tent K ++ [.alu .test .rbx (.reg .rbx)])) .ne
 
 /-- The table of `P`, `3 P`, …, `(2 n + 1) P` in affine coordinates and not in Montgomery's form (`ri = R⁻¹ mod p`). -/
-def vtab (K : JacWinCfg) (n : Nat) (inv : Prog isa) (ri : Nat) (a : Vec := .ifma) : Prog isa :=
+def vtab (K : JacWinCfg) (n : Nat) (inv : Prog isa) (ri : Nat) (a : Vec := .ifma)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block (setConst K.M.n K.D.y 1)) <|
   .seq (fprogB K.M [.mul K.R.x K.P.x K.D.y, .mul K.R.y K.P.y K.D.y]) <| .seq (consts a) <|
-  .seq (.block (ptr ++ zeroE a ++ entry K.R.x ++ [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax])) <| .seq (tfwd K n a) <|
-  .seq (.block (tz 8 SLOTS a ++ carE a ++ save ST a ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.z)) <|
+  .seq (.block (ptr ++ zeroE a ++ entry K.R.x ++ [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax])) <| .seq (tfwd K n a f) <|
+  .seq (f "table_z" (.block (tz 8 SLOTS a ++ carE a ++ save ST a ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.z))) <|
   .seq inv <| .seq (.block (setConst K.M.n K.D.y ri)) <| .seq (fprogB K.M [.mul K.E.x K.E.x K.D.y]) <| .seq (consts a) <|
-  .seq (.block (limbs6 K.E.x 0)) <| .seq (tback K n a) (.block (copy 12 (K.ent 1 0) K.R.x))
+  .seq (.block (limbs6 K.E.x 0)) <| .seq (tback K n a f) (.block (copy 12 (K.ent 1 0) K.R.x))
 
 /-- `[k]P` into `R`, in projective coordinates. -/
-def vwindow (K : JacWinCfg) (inv : Prog isa) (r2 ri : Nat) (a : Vec := .ifma) : Prog isa :=
-  .seq (vtab K 15 inv ri a) <| .seq (first K a) <| .seq (.loop (step K a) .ne) <| .seq (outR K r2 a) <|
+def vwindow (K : JacWinCfg) (inv : Prog isa) (r2 ri : Nat) (a : Vec := .ifma)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (vtab K 15 inv ri a f) <| .seq (first K a) <| .seq (.loop (step K a f) .ne) <| .seq (outR K r2 a f) <|
   .seq (.block K.tc.outFix) (coldB K.coldFn K.M K.tc.outOps)
 
 end
