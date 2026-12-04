@@ -66,13 +66,13 @@ call {vg_mlkem16_cbd2_avx2}
 .base64 "SInfSIHHgE0AAEiJ3kiBxgAkAAA="
 call {vg_mlkem16_cbd2_avx2}
 .base64 "TInvSIPHAEiJ3kiBxgBQAABIidpIgcIAXAAASInZSIHBACIAAEmJ2EmBwABoAAA="
-call {vg_mlkem768_kpke_keygen_ntt}
+call {vg_mlkem768_kpke_keygen_ntt_avx512}
 .base64 "RYX/"
 jne 28f
 jmp 29f
 28:
 .base64 "TInnSIPHAEiJ3kiBxgAQAABIidpIgcIAUAAASInZSIHBAFwAAEmJ2EmBwABoAAA="
-call {vg_mlkem768_kpke_keygen_row}
+call {vg_mlkem768_kpke_keygen_row_avx512}
 29:
 .base64 "SInfSIHHCEsAAEyJ5kiDxgC5IgAAAA=="
 210:
@@ -101,7 +101,7 @@ jne 215f
 jmp 216f
 215:
 .base64 "TInnSIHHgAEAAEiJ3kiBxgAWAABIidpIgcIAUAAASInZSIHBAGAAAEmJ2EmBwABoAAA="
-call {vg_mlkem768_kpke_keygen_row}
+call {vg_mlkem768_kpke_keygen_row_avx512}
 216:
 .base64 "SInfSIHHCEsAAEyJ5kiBxhABAAC5MwAAAA=="
 217:
@@ -130,7 +130,7 @@ jne 222f
 jmp 223f
 222:
 .base64 "TInnSIHHAAMAAEiJ3kiBxgAcAABIidpIgcIAUAAASInZSIHBAGQAAEmJ2EmBwABoAAA="
-call {vg_mlkem768_kpke_keygen_row}
+call {vg_mlkem768_kpke_keygen_row_avx512}
 .base64 "TInnSIHHgAQAAEiJ3kiBxgAEAAC5BAAAAA=="
 224:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
@@ -161,8 +161,8 @@ jne 227b
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem16_cbd2_avx2 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx2::vg_mlkem16_cbd2_avx2,
         vg_mlkem16_sample_prf_avx512 = sym crate::mlkem768::vg_mlkem16_sample_prf_avx512::vg_mlkem16_sample_prf_avx512,
-        vg_mlkem768_kpke_keygen_ntt = sym crate::mlkem768::vg_mlkem768_kpke_keygen_ntt::vg_mlkem768_kpke_keygen_ntt,
-        vg_mlkem768_kpke_keygen_row = sym crate::mlkem768::vg_mlkem768_kpke_keygen_row::vg_mlkem768_kpke_keygen_row,
+        vg_mlkem768_kpke_keygen_ntt_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_keygen_ntt_avx512::vg_mlkem768_kpke_keygen_ntt_avx512,
+        vg_mlkem768_kpke_keygen_row_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_keygen_row_avx512::vg_mlkem768_kpke_keygen_row_avx512,
         vg_mlkem16_sample_hash2_avx512 = sym crate::mlkem768::vg_mlkem16_sample_hash2_avx512::vg_mlkem16_sample_hash2_avx512,
         vg_mlkem16_sample_hash_avx512 = sym crate::mlkem1024::vg_mlkem16_sample_hash_avx512::vg_mlkem16_sample_hash_avx512,
     )

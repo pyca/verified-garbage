@@ -32,7 +32,7 @@ section
 /-!
 # ML-KEM on x86-64: `vg_mlkem*_kpke_keygen_ntt`
 
-The contract (`kgNttK`) and the steps of `KpkeKgRows.kgNtt`: the prologue
+The steps of `KpkeKgRows.kgNtt`: the prologue
 saves the callee-saved registers in `scratch` (`KpkeMul.slots`) and keeps
 the pointers in registers; `s` widened to `u32`s in `s` (`widenIn_ok`);
 `keygen_mul`'s first loop in the MXCSR region (`step_ok`, as
@@ -51,67 +51,7 @@ open DecMul (in_c sub_c sub_c0 sub_v)
 open EncMul (hiR sub_hi in_vec)
 open KgMul (vv_dis vr_dis vc0_dis vc_dis)
 
-/-- `vg_mlkem*_kpke_keygen_ntt(dk = rdi, s = rsi, e = rdx, se = rcx, scratch = r8)` of rank `k`. -/
-def kgNttK (k : Nat) : Contract isa where
-  pre s :=
-    s.rd = [⟨s.gpr .rcx, 1024 * k⟩] ∧
-    s.wr = [⟨s.gpr .rdi, 384 * k⟩, ⟨s.gpr .rsi, 1024 * k⟩, ⟨s.gpr .rdx, 1024 * k⟩, ⟨s.gpr .r8, 4096⟩] ∧
-    Region.Disjoint ⟨s.gpr .rdi, 384 * k⟩ ⟨s.gpr .rsi, 1024 * k⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdi, 384 * k⟩ ⟨s.gpr .rdx, 1024 * k⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdi, 384 * k⟩ ⟨s.gpr .rcx, 1024 * k⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdi, 384 * k⟩ ⟨s.gpr .r8, 4096⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsi, 1024 * k⟩ ⟨s.gpr .rdx, 1024 * k⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsi, 1024 * k⟩ ⟨s.gpr .rcx, 1024 * k⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsi, 1024 * k⟩ ⟨s.gpr .r8, 4096⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdx, 1024 * k⟩ ⟨s.gpr .rcx, 1024 * k⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdx, 1024 * k⟩ ⟨s.gpr .r8, 4096⟩ ∧
-    Region.Disjoint ⟨s.gpr .rcx, 1024 * k⟩ ⟨s.gpr .r8, 4096⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .rdi, 384 * k⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, 1024 * k⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .rdx, 1024 * k⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, 1024 * k⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .r8, 4096⟩ ∧
-    (s.gpr .rdi).toNat + 384 * k ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 1024 * k ≤ 2 ^ 64 ∧
-    (s.gpr .rdx).toNat + 1024 * k ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + 1024 * k ≤ 2 ^ 64 ∧
-    (s.gpr .r8).toNat + 4096 ≤ 2 ^ 64 ∧
-    VecReducedW 16 s.mem (s.gpr .rcx) (2 * k)
-  post s s' :=
-    let ŝ := (vecAtW 16 s.mem (s.gpr .rcx) k).map ntt
-    VecIs s'.mem (s.gpr .rsi) k ŝ ∧
-      VecIs s'.mem (s.gpr .rdx) k ((vecAtW 16 s.mem (s.gpr .rcx + BitVec.ofNat 64 (512 * k)) k).map ntt) ∧
-      bytesAt s'.mem (s.gpr .rdi) (384 * k) = encodeVec ŝ
-  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
-    s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp
-
 namespace KgNtt
-
-/-- The facts of the precondition, by name. -/
-structure EP (k : Nat) (σ : State) : Prop where
-  rd : σ.rd = [⟨σ.gpr .rcx, 1024 * k⟩]
-  wr : σ.wr = [⟨σ.gpr .rdi, 384 * k⟩, vR (σ.gpr .rsi) k, vR (σ.gpr .rdx) k, cR (σ.gpr .r8)]
-  dS : Region.Disjoint ⟨σ.gpr .rdi, 384 * k⟩ (vR (σ.gpr .rsi) k)
-  dE : Region.Disjoint ⟨σ.gpr .rdi, 384 * k⟩ (vR (σ.gpr .rdx) k)
-  dR : Region.Disjoint ⟨σ.gpr .rdi, 384 * k⟩ ⟨σ.gpr .rcx, 1024 * k⟩
-  dC : Region.Disjoint ⟨σ.gpr .rdi, 384 * k⟩ (cR (σ.gpr .r8))
-  sE : Region.Disjoint (vR (σ.gpr .rsi) k) (vR (σ.gpr .rdx) k)
-  sR : Region.Disjoint (vR (σ.gpr .rsi) k) ⟨σ.gpr .rcx, 1024 * k⟩
-  sC : Region.Disjoint (vR (σ.gpr .rsi) k) (cR (σ.gpr .r8))
-  eR : Region.Disjoint (vR (σ.gpr .rdx) k) ⟨σ.gpr .rcx, 1024 * k⟩
-  eC : Region.Disjoint (vR (σ.gpr .rdx) k) (cR (σ.gpr .r8))
-  rC : Region.Disjoint ⟨σ.gpr .rcx, 1024 * k⟩ (cR (σ.gpr .r8))
-  xD : (retR σ).Disjoint ⟨σ.gpr .rdi, 384 * k⟩
-  xS : (retR σ).Disjoint (vR (σ.gpr .rsi) k)
-  xE : (retR σ).Disjoint (vR (σ.gpr .rdx) k)
-  xR : (retR σ).Disjoint ⟨σ.gpr .rcx, 1024 * k⟩
-  xC : (retR σ).Disjoint (cR (σ.gpr .r8))
-  nD : (σ.gpr .rdi).toNat + 384 * k ≤ 2 ^ 64
-  nS : (σ.gpr .rsi).toNat + 1024 * k ≤ 2 ^ 64
-  nE : (σ.gpr .rdx).toNat + 1024 * k ≤ 2 ^ 64
-  nR : (σ.gpr .rcx).toNat + 1024 * k ≤ 2 ^ 64
-  nC : (σ.gpr .r8).toNat + 4096 ≤ 2 ^ 64
-  red : VecReducedW 16 σ.mem (σ.gpr .rcx) (2 * k)
-
-theorem ep {k : Nat} {σ : State} (hp : (kgNttK k).pre σ) : EP k σ :=
-  let ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22⟩ := hp
-  ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22⟩
 
 /-- Polynomial `j` of `se`, as on entry. -/
 abbrev wid (σ : State) (j : Nat) : Poly := polyAtW 16 σ.mem (σ.gpr .rcx + BitVec.ofNat 64 (512 * j))
@@ -515,8 +455,8 @@ theorem enc_ok {A : Prims} (hA : PrimsOk A) (hn : A.enc12.noCalls = true) (hk : 
 end
 
 theorem kgNtt_wp {A : Prims} (hA : PrimsOk A) (hn : A.enc12.noCalls = true) {L : Kem} (hk : L.k = 3 ∨ L.k = 4)
-    {σ : State} (hp : (kgNttK L.k).pre σ) :
-    WP isa (KpkeKgRows.kgNtt L A) σ fun s' => gprPreserved σ s' ∧ (kgNttK L.k).post σ s' := by
+    {σ : State} (hp : (kgNttK .u32 L.k).pre σ) :
+    WP isa (KpkeKgRows.kgNtt L A) σ fun s' => gprPreserved σ s' ∧ (kgNttK .u32 L.k).post σ s' := by
   obtain E := ep hp
   obtain hk4 : L.k ≤ 4 := by omega_arith
   have nS := E.nS
@@ -552,11 +492,11 @@ theorem kgNtt_wp {A : Prims} (hA : PrimsOk A) (hn : A.enc12.noCalls = true) {L :
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     exacts [E.xC, E.xS, E.xE, E.xD]
-  · refine ⟨by rw [List.length_map, vecAtW_length], fun i hi => ?_⟩
-    rw [hm', KgMul.getD_get _ (by rw [List.length_map, vecAtW_length]; exact hi), EncMulY.vecAtW16_map_get _ _ hi]
+  · intro i hi
+    rw [hm']
     exact h5.shat i hi
-  · refine ⟨by rw [List.length_map, vecAtW_length], fun i hi => ?_⟩
-    rw [hm', KgMul.getD_get _ (by rw [List.length_map, vecAtW_length]; exact hi), EncMulY.vecAtW16_map_get _ _ hi]
+  · intro i hi
+    rw [hm', Nat.mul_add, BitVec.ofNat_add, ← BitVec.add_assoc]
     exact h5.ehat i hi
   · show bytesAt _ _ _ = _
     rw [hm']
@@ -601,9 +541,9 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- The two functions of K-PKE key generation a row at a time of the
 parameter set `L`: each one's contract, met by its code. -/
-structure KgRowsOk (L : Kem) : Prop where
-  ntt : CalleeOk (kgNttK L.k) (KpkeKgRows.kgNtt L .avx2)
-  row : CalleeOk (kgRowK L.k) (KpkeKgRows.kgRow L .avx2)
+structure KgRowsOk (V : KgRep) (L : Kem) (M : KMul) : Prop where
+  ntt : CalleeOk (kgNttK V L.k) (M.kgNtt L)
+  row : CalleeOk (kgRowK V L.k) (M.kgRow L)
 
 /-! ## `vg_mlkem*_kpke_keygen_ntt` -/
 
@@ -635,11 +575,11 @@ structure KgNttH (k : Nat) (dk s e se z : Ptr) (st : State) : Prop where
     (st.rd ++ st.wr)
   wc : Covers [⟨pa st dk, 384 * k⟩, vR (pa st s) k, vR (pa st e) k, cR (pa st z)] st.wr
 
-theorem knPre {k : Nat} {dk s e se z : Ptr} {st s1 : State} (H : KgNttH k dk s e se z st)
+theorem knPre {V : KgRep} {k : Nat} {dk s e se z : Ptr} {st s1 : State} (H : KgNttH k dk s e se z st)
     (hv : s1.gpr .rdi = pa st dk ∧ s1.gpr .rsi = pa st s ∧ s1.gpr .rdx = pa st e ∧ s1.gpr .rcx = pa st se ∧
       s1.gpr .r8 = pa st z)
     (hm : s1.mem = st.mem) (k1 : Keep argRegs st s1) :
-    (kgNttK k).pre (s1.callEntry.withRegions [⟨pa st se, 1024 * k⟩]
+    (kgNttK V k).pre (s1.callEntry.withRegions [⟨pa st se, 1024 * k⟩]
       [⟨pa st dk, 384 * k⟩, vR (pa st s) k, vR (pa st e) k, cR (pa st z)]) := by
   have hsp : s1.gpr .rsp = st.gpr .rsp := k1.gpr (by decide)
   simp only [kgNttK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
@@ -655,15 +595,15 @@ theorem knPre {k : Nat} {dk s e se z : Ptr} {st s1 : State} (H : KgNttH k dk s e
   exact H.red
 
 section
-variable {L : Kem} (hK : KgRowsOk L)
+variable {V : KgRep} {L : Kem} {M : KMul} (hK : KgRowsOk V L M)
 include hK
 
 theorem kgNttAt_ok {dk s e se z : Ptr} (hs : NA s) (he : NA e) (hse : NA se) (hz : NA z) {st : State}
     (H : KgNttH L.k dk s e se z st) :
-    WP isa (L.kgNttAt dk s e se z) st fun s' =>
+    WP isa (L.kgNttAt M dk s e se z) st fun s' =>
       Post st s' [⟨pa st dk, 384 * L.k⟩, vR (pa st s) L.k, vR (pa st e) L.k, cR (pa st z)] ∧
-      VecIs s'.mem (pa st s) L.k ((vecAtW 16 st.mem (pa st se) L.k).map ntt) ∧
-      VecIs s'.mem (pa st e) L.k ((vecAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * L.k)) L.k).map ntt) ∧
+      (∀ j < L.k, V.S s'.mem (pa st s + BitVec.ofNat 64 (1024 * j)) (ntt (polyAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * j))))) ∧
+      (∀ j < L.k, V.E s'.mem (pa st e + BitVec.ofNat 64 (1024 * j)) (ntt (polyAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * (L.k + j)))))) ∧
       bytesAt s'.mem (pa st dk) (384 * L.k) = encodeVec ((vecAtW 16 st.mem (pa st se) L.k).map ntt) := by
   refine WP.mono (glueCall_ok hK.ntt.ok hK.ntt.nosp (by rw [hK.ntt.depth]; decide)
     (kmGlue_ok dk s e se z H.off hs he hse hz st) (fun s1 hv hm k => knPre H hv hm k) H.c H.wc)
@@ -673,21 +613,20 @@ theorem kgNttAt_ok {dk s e se z : Ptr} (hs : NA s) (he : NA e) (hse : NA se) (hz
   have eS : vecAtW 16 s1.callEntry.mem (pa st se) L.k = vecAtW 16 st.mem (pa st se) L.k :=
     vecAtW16_congr fun i hi =>
       (ce_mem s1 (n := 1024 * L.k) (by omega_using [hR]) (by rw [hsp]; exact H.kR) i (by omega_using [hi])).trans (by rw [hm])
-  have eE : vecAtW 16 s1.callEntry.mem (pa st se + BitVec.ofNat 64 (512 * L.k)) L.k =
-      vecAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * L.k)) L.k :=
-    vecAtW16_congr fun i hi => by
+  have eP : ∀ N < 2 * L.k, polyAtW 16 s1.callEntry.mem (pa st se + BitVec.ofNat 64 (512 * N)) = polyAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * N)) :=
+    fun N hN => polyAtW16_congr fun i hi => by
       rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-      exact (ce_mem s1 (n := 1024 * L.k) (by omega_using [hR]) (by rw [hsp]; exact H.kR) _ (by omega_using [hi])).trans (by rw [hm])
+      exact (ce_mem s1 (n := 1024 * L.k) (by omega_using [hR]) (by rw [hsp]; exact H.kR) _ (by omega_using [hi, hN])).trans (by rw [hm])
   simp only [kgNttK, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
-    ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hV.2.2.2.1, hm₂, eS, eE] at hq
-  exact hq
+    ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hV.2.2.2.1, hm₂, eS] at hq
+  exact ⟨fun j hj => by rw [← eP j (by omega_using [hj])]; exact hq.1 j hj, fun j hj => by rw [← eP (L.k + j) (by omega_using [hj])]; exact hq.2.1 j hj, hq.2.2⟩
 
 theorem kgNttAt_tr {dk s e se z : Ptr} (hs : NA s) (he : NA e) (hse : NA se) (hz : NA z) :
     RelCT isa (fun x y' => KgNttH L.k dk s e se z x ∧ KgNttH L.k dk s e se z y' ∧ x.gpr dk.1 = y'.gpr dk.1 ∧
       x.gpr s.1 = y'.gpr s.1 ∧ x.gpr e.1 = y'.gpr e.1 ∧ x.gpr se.1 = y'.gpr se.1 ∧ x.gpr z.1 = y'.gpr z.1 ∧
       x.gpr .rsp = y'.gpr .rsp)
-      (L.kgNttAt dk s e se z) fun _ _ => True :=
+      (L.kgNttAt M dk s e se z) fun _ _ => True :=
   glueCall_tr hK.ntt.ok hK.ntt.ct (V := fun x x1 => ((x1.gpr .rdi = pa x dk ∧
       x1.gpr .rsi = pa x s ∧ x1.gpr .rdx = pa x e ∧ x1.gpr .rcx = pa x se ∧ x1.gpr .r8 = pa x z) ∧
       x1.mem = x.mem) ∧ Keep argRegs x x1)
@@ -710,11 +649,11 @@ end
 /-! ## `vg_mlkem*_kpke_keygen_row` -/
 
 /-- What a call of `vg_mlkem*_kpke_keygen_row` of rank `k` needs. -/
-structure KgRowH (k : Nat) (ek a s e z : Ptr) (st : State) : Prop where
+structure KgRowH (V : KgRep) (k : Nat) (ek a s e z : Ptr) (st : State) : Prop where
   off : ek.2 < 2 ^ 31 ∧ a.2 < 2 ^ 31 ∧ s.2 < 2 ^ 31 ∧ e.2 < 2 ^ 31 ∧ z.2 < 2 ^ 31
   redA : VecReducedW 16 st.mem (pa st a) k
-  redS : VecReduced st.mem (pa st s) k
-  redE : Reduced st.mem (pa st e)
+  repS : ∃ f : Nat → Poly, ∀ j < k, V.S st.mem (pa st s + BitVec.ofNat 64 (1024 * j)) (f j)
+  repE : ∃ g, V.E st.mem (pa st e) g
   kA : Region.Disjoint ⟨pa st ek, 384⟩ ⟨pa st a, 512 * k⟩
   kS : Region.Disjoint ⟨pa st ek, 384⟩ (vR (pa st s) k)
   kE : Region.Disjoint ⟨pa st ek, 384⟩ (pR (pa st e))
@@ -738,11 +677,11 @@ structure KgRowH (k : Nat) (ek a s e z : Ptr) (st : State) : Prop where
     (st.rd ++ st.wr)
   wc : Covers [⟨pa st ek, 384⟩, pR (pa st e), cR (pa st z)] st.wr
 
-theorem krPre {k : Nat} {ek a s e z : Ptr} {st s1 : State} (H : KgRowH k ek a s e z st)
+theorem krPre {V : KgRep} {k : Nat} {ek a s e z : Ptr} {st s1 : State} (H : KgRowH V k ek a s e z st)
     (hv : s1.gpr .rdi = pa st ek ∧ s1.gpr .rsi = pa st a ∧ s1.gpr .rdx = pa st s ∧ s1.gpr .rcx = pa st e ∧
       s1.gpr .r8 = pa st z)
     (hm : s1.mem = st.mem) (k1 : Keep argRegs st s1) :
-    (kgRowK k).pre (s1.callEntry.withRegions [⟨pa st a, 512 * k⟩, vR (pa st s) k]
+    (kgRowK V k).pre (s1.callEntry.withRegions [⟨pa st a, 512 * k⟩, vR (pa st s) k]
       [⟨pa st ek, 384⟩, pR (pa st e), cR (pa st z)]) := by
   have hsp : s1.gpr .rsp = st.gpr .rsp := k1.gpr (by decide)
   simp only [kgRowK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
@@ -752,23 +691,26 @@ theorem krPre {k : Nat} {ek a s e z : Ptr} {st s1 : State} (H : KgRowH k ek a s 
   refine ⟨trivial, trivial, H.kA, H.kS, H.kE, H.kC, H.aE, H.aC, H.sE, H.sC, H.eC,
     ret_disj s1 (by rw [hsp]; exact H.xK), ret_disj s1 (by rw [hsp]; exact H.xA),
     ret_disj s1 (by rw [hsp]; exact H.xS), ret_disj s1 (by rw [hsp]; exact H.xE),
-    ret_disj s1 (by rw [hsp]; exact H.xZ), H.nK, H.nA, H.nS, H.nE, H.nZ, ?_, fun i hi => ?_, ?_⟩
+    ret_disj s1 (by rw [hsp]; exact H.xZ), H.nK, H.nA, H.nS, H.nE, H.nZ, ?_, ?_, ?_⟩
   · rw [vecReducedW16_congr (fun i hi => (ce_mem s1 (n := 512 * k) (by have := H.nA; omega_using [this])
       (by rw [hsp]; exact H.xA) i hi).trans (by rw [hm]))]
     exact H.redA
-  · rw [ce_reduced s1 (by rw [hsp]; exact H.xS.sub_right (DecMul.sub_v _ hi)), hm]; exact H.redS i hi
-  · rw [ce_reduced s1 (by rw [hsp]; exact H.xE), hm]; exact H.redE
+  · obtain ⟨f, hf⟩ := H.repS
+    exact ⟨f, fun j hj => V.congS (fun i hi => (ce_mem s1 (n := 1024) (by decide) (by rw [hsp]; exact H.xS.sub_right (DecMul.sub_v _ hj)) i hi).trans
+      (by rw [hm])) (hf j hj)⟩
+  · obtain ⟨g, hg⟩ := H.repE
+    exact ⟨g, V.congE (fun i hi => (ce_mem s1 (n := 1024) (by decide) (by rw [hsp]; exact H.xE) i hi).trans (by rw [hm])) hg⟩
 
 section
-variable {L : Kem} (hK : KgRowsOk L)
+variable {V : KgRep} {L : Kem} {M : KMul} (hK : KgRowsOk V L M)
 include hK
 
 theorem kgRowAt_ok {ek a s e z : Ptr} (ha : NA a) (hs : NA s) (he : NA e) (hz : NA z) {st : State}
-    (H : KgRowH L.k ek a s e z st) :
-    WP isa (L.kgRowAt ek a s e z) st fun s' =>
+    (H : KgRowH V L.k ek a s e z st) :
+    WP isa (L.kgRowAt M ek a s e z) st fun s' =>
       Post st s' [⟨pa st ek, 384⟩, pR (pa st e), cR (pa st z)] ∧
-      bytesAt s'.mem (pa st ek) 384 =
-        encode12 (add (dot (vecAtW 16 st.mem (pa st a) L.k) (vecAt st.mem (pa st s) L.k)) (polyAt st.mem (pa st e))) := by
+      ∀ (f : Nat → Poly) (g : Poly), (∀ j < L.k, V.S st.mem (pa st s + BitVec.ofNat 64 (1024 * j)) (f j)) → V.E st.mem (pa st e) g →
+        bytesAt s'.mem (pa st ek) 384 = encode12 (add (dot (vecAtW 16 st.mem (pa st a) L.k) ((List.range L.k).map f)) g) := by
   refine WP.mono (glueCall_ok hK.row.ok hK.row.nosp (by rw [hK.row.depth]; decide)
     (kmGlue_ok ek a s e z H.off ha hs he hz st) (fun s1 hv hm k => krPre H hv hm k) H.c H.wc)
     fun s' ⟨hpost, s1, hV, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, ?_⟩
@@ -779,15 +721,17 @@ theorem kgRowAt_ok {ek a s e z : Ptr} (ha : NA a) (hs : NA s) (he : NA e) (hz : 
       (ce_mem s1 (n := 512 * L.k) (by omega_using [hA]) (by rw [hsp]; exact H.xA) i hi).trans (by rw [hm])
   simp only [kgRowK, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
-    ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hV.2.2.2.1, hm₂, eA,
-    ce_vecAt s1 (by rw [hsp]; exact H.xS), ce_polyAt s1 (by rw [hsp]; exact H.xE), hm] at hq
-  exact hq
+    ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hV.2.2.2.1, hm₂, eA] at hq
+  exact fun f g hf hg => hq f g
+    (fun j hj => V.congS (fun i hi => (ce_mem s1 (n := 1024) (by decide) (by rw [hsp]; exact H.xS.sub_right (DecMul.sub_v _ hj)) i hi).trans
+      (by rw [hm])) (hf j hj))
+    (V.congE (fun i hi => (ce_mem s1 (n := 1024) (by decide) (by rw [hsp]; exact H.xE) i hi).trans (by rw [hm])) hg)
 
 theorem kgRowAt_tr {ek a s e z : Ptr} (ha : NA a) (hs : NA s) (he : NA e) (hz : NA z) :
-    RelCT isa (fun x y' => KgRowH L.k ek a s e z x ∧ KgRowH L.k ek a s e z y' ∧ x.gpr ek.1 = y'.gpr ek.1 ∧
+    RelCT isa (fun x y' => KgRowH V L.k ek a s e z x ∧ KgRowH V L.k ek a s e z y' ∧ x.gpr ek.1 = y'.gpr ek.1 ∧
       x.gpr a.1 = y'.gpr a.1 ∧ x.gpr s.1 = y'.gpr s.1 ∧ x.gpr e.1 = y'.gpr e.1 ∧ x.gpr z.1 = y'.gpr z.1 ∧
       x.gpr .rsp = y'.gpr .rsp)
-      (L.kgRowAt ek a s e z) fun _ _ => True :=
+      (L.kgRowAt M ek a s e z) fun _ _ => True :=
   glueCall_tr hK.row.ok hK.row.ct (V := fun x x1 => ((x1.gpr .rdi = pa x ek ∧
       x1.gpr .rsi = pa x a ∧ x1.gpr .rdx = pa x s ∧ x1.gpr .rcx = pa x e ∧ x1.gpr .r8 = pa x z) ∧
       x1.mem = x.mem) ∧ Keep argRegs x x1)
@@ -842,13 +786,13 @@ theorem KgNttH.of {k : Nat} {dk s e se z : Ptr} (hc : knChk (rbs ++ wbs) wbs k d
       (covers_cons (La.cR hrd) (covers_cons (La.cR hrs) (covers_cons (La.cR hre) (covers_cons (La.cR hrz) covers_nil)))),
     covers_cons (La.cW hwd) (covers_cons (La.cW hws) (covers_cons (La.cW hwe) (covers_cons (La.cW hwz) covers_nil)))⟩
 
-theorem KgRowH.of {k : Nat} {ek a s e z : Ptr} (hc : krChk (rbs ++ wbs) wbs k ek a s e z = true)
-    (redA : VecReducedW 16 st.mem (pa st a) k) (redS : VecReduced st.mem (pa st s) k)
-    (redE : Reduced st.mem (pa st e)) : KgRowH k ek a s e z st := by
+theorem KgRowH.of {V : KgRep} {k : Nat} {ek a s e z : Ptr} (hc : krChk (rbs ++ wbs) wbs k ek a s e z = true)
+    (redA : VecReducedW 16 st.mem (pa st a) k) (repS : ∃ f : Nat → Poly, ∀ j < k, V.S st.mem (pa st s + BitVec.ofNat 64 (1024 * j)) (f j))
+    (repE : ∃ g, V.E st.mem (pa st e) g) : KgRowH V k ek a s e z st := by
   simp only [krChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hok, hrk⟩, hwk⟩, ⟨hoa, hra⟩⟩, ⟨hos, hrs⟩⟩, ⟨⟨hoe, hre⟩, hwe⟩⟩, ⟨⟨hoz, hrz⟩, hwz⟩⟩,
     s1⟩, s2⟩, s3⟩, s4⟩, s5⟩, s6⟩, s7⟩, s8⟩, s9⟩ := hc
-  exact ⟨⟨hok, hoa, hos, hoe, hoz⟩, redA, redS, redE, La.disj s1, La.disj s2, La.disj s3, La.disj s4,
+  exact ⟨⟨hok, hoa, hos, hoe, hoz⟩, redA, repS, repE, La.disj s1, La.disj s2, La.disj s3, La.disj s4,
     La.disj s5, La.disj s6, La.disj s7, La.disj s8, La.disj s9, La.stkD hrk, La.stkD hra, La.stkD hrs,
     La.stkD hre, La.stkD hrz, La.nwp hrk, La.nwp hra, La.nwp hrs, La.nwp hre, La.nwp hrz,
     covers_append (covers_cons (La.cR hra) (covers_cons (La.cR hrs) covers_nil))
@@ -872,16 +816,16 @@ theorem krChk_in {bs wbs : List (Reg × Nat)} {k : Nat} {ek a s e z : Ptr} (hc :
   exact ⟨wrOk_in h1, rdOk_in h2, rdOk_in h3, wrOk_in h4, wrOk_in h5⟩
 
 section
-variable {L : Kem} (hK : KgRowsOk L) {rbs wbs : List (Reg × Nat)}
+variable {V : KgRep} {L : Kem} {M : KMul} (hK : KgRowsOk V L M) {rbs wbs : List (Reg × Nat)}
 include hK
 
 theorem kgNttAt_okL {st : State} (La : Lay rbs wbs st) {dk s e se z : Ptr} (hs : NA s) (he : NA e) (hse : NA se)
     (hz : NA z) (hc : knChk (rbs ++ wbs) wbs L.k dk s e se z = true)
     (red : VecReducedW 16 st.mem (pa st se) (2 * L.k)) :
-    WP isa (L.kgNttAt dk s e se z) st fun s' =>
+    WP isa (L.kgNttAt M dk s e se z) st fun s' =>
       PPost st s' [(dk, 384 * L.k), (s, 1024 * L.k), (e, 1024 * L.k), (z, 4096)] ∧
-      VecIs s'.mem (pa st s) L.k ((vecAtW 16 st.mem (pa st se) L.k).map ntt) ∧
-      VecIs s'.mem (pa st e) L.k ((vecAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * L.k)) L.k).map ntt) ∧
+      (∀ j < L.k, V.S s'.mem (pa st s + BitVec.ofNat 64 (1024 * j)) (ntt (polyAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * j))))) ∧
+      (∀ j < L.k, V.E s'.mem (pa st e + BitVec.ofNat 64 (1024 * j)) (ntt (polyAtW 16 st.mem (pa st se + BitVec.ofNat 64 (512 * (L.k + j)))))) ∧
       bytesAt s'.mem (pa st dk) (384 * L.k) = encodeVec ((vecAtW 16 st.mem (pa st se) L.k).map ntt) :=
   kgNttAt_ok hK hs he hse hz (KgNttH.of La hc red)
 
@@ -889,26 +833,28 @@ theorem kgNttAt_trL {dk s e se z : Ptr} (hs : NA s) (he : NA e) (hse : NA se) (h
     (hc : knChk (rbs ++ wbs) wbs L.k dk s e se z = true) :
     RelCT isa (fun x y' => LRel rbs wbs x y' ∧ VecReducedW 16 x.mem (pa x se) (2 * L.k) ∧
       VecReducedW 16 y'.mem (pa y' se) (2 * L.k))
-      (L.kgNttAt dk s e se z) fun _ _ => True :=
+      (L.kgNttAt M dk s e se z) fun _ _ => True :=
   RelCT.mono (kgNttAt_tr hK hs he hse hz) (fun _ _ ⟨e, r1, r2⟩ =>
     ⟨KgNttH.of e.1 hc r1, KgNttH.of e.2.1 hc r2, e.eq (knChk_in hc).1, e.eq (knChk_in hc).2.1,
       e.eq (knChk_in hc).2.2.1, e.eq (knChk_in hc).2.2.2.1, e.eq (knChk_in hc).2.2.2.2, e.2.2.2⟩) fun _ _ _ => trivial
 
 theorem kgRowAt_okL {st : State} (La : Lay rbs wbs st) {ek a s e z : Ptr} (ha : NA a) (hs : NA s) (he : NA e)
     (hz : NA z) (hc : krChk (rbs ++ wbs) wbs L.k ek a s e z = true)
-    (redA : VecReducedW 16 st.mem (pa st a) L.k) (redS : VecReduced st.mem (pa st s) L.k)
-    (redE : Reduced st.mem (pa st e)) :
-    WP isa (L.kgRowAt ek a s e z) st fun s' => PPost st s' [(ek, 384), (e, 1024), (z, 4096)] ∧
-      bytesAt s'.mem (pa st ek) 384 =
-        encode12 (add (dot (vecAtW 16 st.mem (pa st a) L.k) (vecAt st.mem (pa st s) L.k)) (polyAt st.mem (pa st e))) :=
-  kgRowAt_ok hK ha hs he hz (KgRowH.of La hc redA redS redE)
+    (redA : VecReducedW 16 st.mem (pa st a) L.k) (repS : ∃ f : Nat → Poly, ∀ j < L.k, V.S st.mem (pa st s + BitVec.ofNat 64 (1024 * j)) (f j))
+    (repE : ∃ g, V.E st.mem (pa st e) g) :
+    WP isa (L.kgRowAt M ek a s e z) st fun s' => PPost st s' [(ek, 384), (e, 1024), (z, 4096)] ∧
+      ∀ (f : Nat → Poly) (g : Poly), (∀ j < L.k, V.S st.mem (pa st s + BitVec.ofNat 64 (1024 * j)) (f j)) → V.E st.mem (pa st e) g →
+        bytesAt s'.mem (pa st ek) 384 = encode12 (add (dot (vecAtW 16 st.mem (pa st a) L.k) ((List.range L.k).map f)) g) :=
+  kgRowAt_ok hK ha hs he hz (KgRowH.of La hc redA repS repE)
 
 theorem kgRowAt_trL {ek a s e z : Ptr} (ha : NA a) (hs : NA s) (he : NA e) (hz : NA z)
     (hc : krChk (rbs ++ wbs) wbs L.k ek a s e z = true) :
     RelCT isa (fun x y' => LRel rbs wbs x y' ∧
-      (VecReducedW 16 x.mem (pa x a) L.k ∧ VecReduced x.mem (pa x s) L.k ∧ Reduced x.mem (pa x e)) ∧
-      (VecReducedW 16 y'.mem (pa y' a) L.k ∧ VecReduced y'.mem (pa y' s) L.k ∧ Reduced y'.mem (pa y' e)))
-      (L.kgRowAt ek a s e z) fun _ _ => True :=
+      (VecReducedW 16 x.mem (pa x a) L.k ∧ (∃ f : Nat → Poly, ∀ j < L.k, V.S x.mem (pa x s + BitVec.ofNat 64 (1024 * j)) (f j)) ∧
+        ∃ g, V.E x.mem (pa x e) g) ∧
+      (VecReducedW 16 y'.mem (pa y' a) L.k ∧ (∃ f : Nat → Poly, ∀ j < L.k, V.S y'.mem (pa y' s + BitVec.ofNat 64 (1024 * j)) (f j)) ∧
+        ∃ g, V.E y'.mem (pa y' e) g))
+      (L.kgRowAt M ek a s e z) fun _ _ => True :=
   RelCT.mono (kgRowAt_tr hK ha hs he hz) (fun _ _ ⟨e, ⟨r1, r2, r3⟩, r4, r5, r6⟩ =>
     ⟨KgRowH.of e.1 hc r1 r2 r3, KgRowH.of e.2.1 hc r4 r5 r6, e.eq (krChk_in hc).1, e.eq (krChk_in hc).2.1,
       e.eq (krChk_in hc).2.2.1, e.eq (krChk_in hc).2.2.2.1, e.eq (krChk_in hc).2.2.2.2, e.2.2.2⟩) fun _ _ _ => trivial
@@ -1074,47 +1020,57 @@ def hAbs : Nat → Nat
   | _ => 5
 
 /-- Before row `i` of `t̂`, with the first `e` entries of `Â` sampled. -/
-structure KH (K : Kem16) (σ : State) (i e : Nat) (s : State) : Prop where
+structure KH (K : Kem16) (V : KgRep) (σ : State) (i e : Nat) (s : State) : Prop where
   kc : KC σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = rhoK K.L σ
-  sh : ∀ j < 3, PolyIs s.mem (pa s (shP j)) (KPke.kgS K.L.p (kgD σ) j)
-  eh : ∀ j < 3, i ≤ j → PolyIs s.mem (pa s (ehP j)) (KPke.kgE K.L.p (kgD σ) j)
+  sh : ∀ j < 3, V.S s.mem (pa s (shP j)) (KPke.kgS K.L.p (kgD σ) j)
+  eh : ∀ j < 3, i ≤ j → V.E s.mem (pa s (ehP j)) (KPke.kgE K.L.p (kgD σ) j)
   dk : bytesAt s.mem (pa s (.r13, 0)) 1152 = KPke.dkPKE K.L.p (kgD σ)
   mat : MatB16 K.L.k K.oA (rhoK K.L σ) e s
   ok : allOk K.L.k (rhoK K.L σ) e → (∀ j < i, bytesAt s.mem (pa s (ekP j)) 384 = tRow K.L σ j) ∧
     stateAt s.mem (pa s (hsP K)) = HSponge.hstate (ekK K.L σ) (hAbs (e / 3))
 
+theorem KgRep.keepS (V : KgRep) {rbs wbs : List (Reg × Nat)} {us : List (Ptr × Nat)} {s s' : State} {p : Ptr} {f : Poly} (L : Lay rbs wbs s)
+    (hP : PPostB s s' us) (hc : keepB (rbs ++ wbs) us p 1024 = true) (h : V.S s.mem (pa s p) f) : V.S s'.mem (pa s' p) f := by
+  rw [hP.pa (keepB_cs hc)]
+  exact V.congS (bytes_frame hP.frame (L.fdisj hc) (by decide)) h
+
+theorem KgRep.keepE (V : KgRep) {rbs wbs : List (Reg × Nat)} {us : List (Ptr × Nat)} {s s' : State} {p : Ptr} {f : Poly} (L : Lay rbs wbs s)
+    (hP : PPostB s s' us) (hc : keepB (rbs ++ wbs) us p 1024 = true) (h : V.E s.mem (pa s p) f) : V.E s'.mem (pa s' p) f := by
+  rw [hP.pa (keepB_cs hc)]
+  exact V.congE (bytes_frame hP.frame (L.fdisj hc) (by decide)) h
+
 /-- What holds of the regions besides `Â`, `ek` and the sponge, from `ê[i]` on. -/
-structure KS (K : Kem16) (σ : State) (i : Nat) (s : State) : Prop where
+structure KS (K : Kem16) (V : KgRep) (σ : State) (i : Nat) (s : State) : Prop where
   kc : KC σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = rhoK K.L σ
-  sh : ∀ j < 3, PolyIs s.mem (pa s (shP j)) (KPke.kgS K.L.p (kgD σ) j)
-  eh : ∀ j < 3, i ≤ j → PolyIs s.mem (pa s (ehP j)) (KPke.kgE K.L.p (kgD σ) j)
+  sh : ∀ j < 3, V.S s.mem (pa s (shP j)) (KPke.kgS K.L.p (kgD σ) j)
+  eh : ∀ j < 3, i ≤ j → V.E s.mem (pa s (ehP j)) (KPke.kgE K.L.p (kgD σ) j)
   dk : bytesAt s.mem (pa s (.r13, 0)) 1152 = KPke.dkPKE K.L.p (kgD σ)
 
-theorem KH.ks {i e : Nat} {σ s : State} (h : KH K σ i e s) : KS K σ i s := ⟨h.kc, h.rho, h.sb, h.sh, h.eh, h.dk⟩
+theorem KH.ks {V : KgRep} {i e : Nat} {σ s : State} (h : KH K V σ i e s) : KS K V σ i s := ⟨h.kc, h.rho, h.sb, h.sh, h.eh, h.dk⟩
 
-theorem KH.of {i e : Nat} {σ s : State} (h : KS K σ i s) (hm : MatB16 K.L.k K.oA (rhoK K.L σ) e s)
+theorem KH.of {V : KgRep} {i e : Nat} {σ s : State} (h : KS K V σ i s) (hm : MatB16 K.L.k K.oA (rhoK K.L σ) e s)
     (ho : allOk K.L.k (rhoK K.L σ) e → (∀ j < i, bytesAt s.mem (pa s (ekP j)) 384 = tRow K.L σ j) ∧
-      stateAt s.mem (pa s (hsP K)) = HSponge.hstate (ekK K.L σ) (hAbs (e / 3))) : KH K σ i e s :=
+      stateAt s.mem (pa s (hsP K)) = HSponge.hstate (ekK K.L σ) (hAbs (e / 3))) : KH K V σ i e s :=
   ⟨h.kc, h.rho, h.sb, h.sh, h.eh, h.dk, hm, ho⟩
 
 /-- `ρ`, `ŝ`, `ê` from `ie` on, and `dk_PKE`. -/
 abbrev statR (ie : Nat) : List (Ptr × Nat) := baseR ++ shR ++ ehR ie ++ dkR
 
 section
-variable (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {V : KgRep} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- A piece that writes `ws`, keeps the regions of `rs` and `r15`, keeps
 the facts about them. -/
-theorem KH.keepG {i i' e : Nat} (hi : i ≤ i') {s s' : State} (h : KH K σ i e s) {ws : List (Ptr × Nat)}
+theorem KH.keepG {i i' e : Nat} (hi : i ≤ i') {s s' : State} (h : KH K V σ i e s) {ws : List (Ptr × Nat)}
     (hP : PPostB s s' ws) (h15 : s'.gpr .r15 = s.gpr .r15) (hkc : kcChk K.L ws = true)
     (hk : ∀ r ∈ liveG K i' i e, keepB (kgB K.L) ws r.1 r.2 = true)
     (hrow : allOk K.L.k (rhoK K.L σ) e → ∀ j, i ≤ j → j < i' → bytesAt s'.mem (pa s' (ekP j)) 384 = tRow K.L σ j)
-    (hhs : allOk K.L.k (rhoK K.L σ) e → keepB (kgB K.L) ws (hsP K) 200 = true) : KH K σ i' e s' := by
+    (hhs : allOk K.L.k (rhoK K.L σ) e → keepB (kgB K.L) ws (hsP K) 200 = true) : KH K V σ i' e s' := by
   have L₀ := h.kc.lay W.toKgWfB hp
   have m : ∀ r, r ∈ liveG K i' i e → keepB (kgB K.L) ws r.1 r.2 = true := hk
   have mB : ∀ r ∈ baseR, r ∈ liveG K i' i e := fun r h =>
@@ -1126,13 +1082,13 @@ theorem KH.keepG {i i' e : Nat} (hi : i ≤ i') {s s' : State} (h : KH K σ i e 
     fun ho => ⟨fun j hj => ?_, ?_⟩⟩
   · rw [L₀.keepBytes hP (m (sc oG, 32) (mB _ (by simp)))]; exact h.rho
   · rw [L₀.keepBytes hP (m (sc oSB, 32) (mB _ (by simp)))]; exact h.sb
-  · exact L₀.keepPoly hP (m _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
+  · exact KgRep.keepS V L₀ hP (m _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
       (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩)))))))
       (h.sh j hj)
   · have hm : (ehP j, 1024) ∈ liveG K i' i e := List.mem_append_left _ (List.mem_append_left _
       (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.2 ⟨j - i', List.mem_range.2 (by omega_using [hj, hij]),
         by rw [Nat.add_sub_cancel' hij]⟩))))
-    exact L₀.keepPoly hP (m _ hm) (h.eh j hj (by omega_using [hi, hij]))
+    exact KgRep.keepE V L₀ hP (m _ hm) (h.eh j hj (by omega_using [hi, hij]))
   · rw [L₀.keepBytes hP (m _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
       (List.mem_singleton_self _)))))]; exact h.dk
   · by_cases hji : j < i
@@ -1141,29 +1097,29 @@ theorem KH.keepG {i i' e : Nat} (hi : i ≤ i') {s s' : State} (h : KH K σ i e 
     · exact hrow ho j (by omega_using [hji]) hj
   · rw [EkF.stateAt_keep L₀ hP (hhs ho)]; exact (h.ok ho).2
 
-theorem KS.keep {i i' : Nat} (hi : i ≤ i') {s s' : State} (h : KS K σ i s) {ws : List (Ptr × Nat)}
+theorem KS.keep {i i' : Nat} (hi : i ≤ i') {s s' : State} (h : KS K V σ i s) {ws : List (Ptr × Nat)}
     (hP : PPostB s s' ws) (hkc : kcChk K.L ws = true)
-    (hk : ∀ r ∈ statR i', keepB (kgB K.L) ws r.1 r.2 = true) : KS K σ i' s' := by
+    (hk : ∀ r ∈ statR i', keepB (kgB K.L) ws r.1 r.2 = true) : KS K V σ i' s' := by
   have L₀ := h.kc.lay W.toKgWfB hp
   refine ⟨h.kc.step W.toKgWfB hp hP hkc, ?_, ?_, fun j hj => ?_, fun j hj hij => ?_, ?_⟩
   · rw [L₀.keepBytes hP (hk (sc oG, 32) (by simp))]; exact h.rho
   · rw [L₀.keepBytes hP (hk (sc oSB, 32) (by simp))]; exact h.sb
-  · exact L₀.keepPoly hP (hk _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+  · exact KgRep.keepS V L₀ hP (hk _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
       (List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩))))) (h.sh j hj)
-  · exact L₀.keepPoly hP (hk (ehP j, 1024) (List.mem_append_left _ (List.mem_append_right _
+  · exact KgRep.keepE V L₀ hP (hk (ehP j, 1024) (List.mem_append_left _ (List.mem_append_right _
       (List.mem_map.2 ⟨j - i', List.mem_range.2 (by omega_using [hj, hij]), by rw [Nat.add_sub_cancel' hij]⟩)))) (h.eh j hj (by omega_using [hi, hij]))
   · rw [L₀.keepBytes hP (hk _ (List.mem_append_right _ (List.mem_singleton_self _)))]; exact h.dk
 
-theorem KH.keep {i e : Nat} {s s' : State} (h : KH K σ i e s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
+theorem KH.keep {i e : Nat} {s s' : State} (h : KH K V σ i e s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
     (h15 : s'.gpr .r15 = s.gpr .r15) (hkc : kcChk K.L ws = true)
     (hk : ∀ r ∈ liveR K i e, keepB (kgB K.L) ws r.1 r.2 = true)
-    (hhs : allOk K.L.k (rhoK K.L σ) e → keepB (kgB K.L) ws (hsP K) 200 = true) : KH K σ i e s' :=
+    (hhs : allOk K.L.k (rhoK K.L σ) e → keepB (kgB K.L) ws (hsP K) 200 = true) : KH K V σ i e s' :=
   h.keepG W hp (Nat.le_refl _) hP h15 hkc hk (fun _ _ h₁ h₂ => absurd h₂ (by omega_using [h₁])) hhs
 
 end
 
 section
-variable (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- The outputs of `PRF₂` from `PRF₂(σ, 2)` on. -/
@@ -1205,11 +1161,6 @@ theorem se_ok {A : Arith} (hA : ArithOk A) {N : Nat} (hN : N < 6) (h2 : 2 ≤ N)
     · exact hp₁
 
 end
-
-theorem vecIs_get {m : Mem} {p : Addr} {f : Nat → Poly} (h : VecIs m p 3 ((List.range 3).map f)) {j : Nat}
-    (hj : j < 3) : PolyIs m (p + BitVec.ofNat 64 (1024 * j)) (f j) := by
-  have := h.2 j hj
-  simpa [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj] using this
 
 end KeyGenH
 
@@ -1365,13 +1316,13 @@ theorem pa_add (s : State) (r : Reg) (o d : Nat) : pa s (r, o) + BitVec.ofNat 64
 theorem ekK_length {L : Kem} (σ : State) : (ekK L σ).length = L.ekLen := KPke.ekPKE_length _ _
 
 section
-variable {K : Kem16} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- The blocks of `ek` that the fragment of row `i` absorbs, to `HB`. -/
-theorem cp_ok {i : Nat} (hi : i < 3) {s : State} (h : KH K σ i (3 * i) s) :
+theorem cp_ok {i : Nat} (hi : i < 3) {s : State} (h : KH K V σ i (3 * i) s) :
     WP isa (if (hm i).1 = 0 then .block [] else copy (sc (Encaps16.oHB K)) (.r12, 136 * (hm i).2) (136 * (hm i).1)) s
-      fun s' => KH K σ i (3 * i) s' ∧ (allOk K.L.k (rhoK K.L σ) (3 * i) →
+      fun s' => KH K V σ i (3 * i) s' ∧ (allOk K.L.k (rhoK K.L σ) (3 * i) →
         bytesAt s'.mem (pa s' (hbP K)) (136 * (hm i).1) = ((ekK K.L σ).drop (136 * (hm i).2)).take (136 * (hm i).1)) := by
   obtain ⟨e2, e21, hb, hm3⟩ := hm_spec i hi
   by_cases h0 : (hm i).1 = 0
@@ -1396,14 +1347,14 @@ theorem cp_ok {i : Nat} (hi : i < 3) {s : State} (h : KH K σ i (3 * i) s) :
     exact this.symm
 
 /-- While the seeds of the fragment of row `i` are written. -/
-structure SI (K : Kem16) (σ : State) (i J : Nat) (s : State) : Prop where
-  kh : KH K σ i (3 * i) s
+structure SI (K : Kem16) (V : KgRep) (σ : State) (i J : Nat) (s : State) : Prop where
+  kh : KH K V σ i (3 * i) s
   sd : SeedsIs (rhoK K.L σ) K.L.k (3 * i) J s
   hb : allOk K.L.k (rhoK K.L σ) (3 * i) →
     bytesAt s.mem (pa s (hbP K)) (136 * (hm i).1) = ((ekK K.L σ).drop (136 * (hm i).2)).take (136 * (hm i).1)
 
-theorem seedI_ok {i : Nat} (hi : i < 3) {J : Nat} (hJ : J < 4) {s : State} (h : SI K σ i J s) :
-    WP isa (seedAt J ((3 * i + J) / K.L.k) ((3 * i + J) % K.L.k)) s (SI K σ i (J + 1)) := by
+theorem seedI_ok {i : Nat} (hi : i < 3) {J : Nat} (hJ : J < 4) {s : State} (h : SI K V σ i J s) :
+    WP isa (seedAt J ((3 * i + J) / K.L.k) ((3 * i + J) % K.L.k)) s (SI K V σ i (J + 1)) := by
   obtain hsd := W.sd i hi
   simp only [sdChk, List.all_eq_true, List.mem_range, Bool.and_eq_true] at hsd
   obtain ⟨hs, hk⟩ := hsd J hJ
@@ -1418,14 +1369,14 @@ theorem seedI_ok {i : Nat} (hi : i < 3) {J : Nat} (hJ : J < 4) {s : State} (h : 
 end
 
 section
-variable {K : Kem16} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- The sampling of the fragment of row `i`: entries `3i` to `3i + 2` of `Â`,
 and the blocks of `ek` absorbed. -/
 theorem sm_ok (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {i : Nat} (hi : i < 3)
-    {s : State} (h : SI K σ i 4 s) :
-    WP isa (Encaps.sampleHAt (v.callee.hashBlocks b (hm i).1).1 (v.callee.hashBlocks b (hm i).1).2 (sc (K.oA + 512 * (3 * i))) (sc K.oW)) s (KH K σ i (3 * i + 3)) := by
+    {s : State} (h : SI K V σ i 4 s) :
+    WP isa (Encaps.sampleHAt (v.callee.hashBlocks b (hm i).1).1 (v.callee.hashBlocks b (hm i).1).2 (sc (K.oA + 512 * (3 * i))) (sc K.oW)) s (KH K V σ i (3 * i + 3)) := by
   obtain ⟨e2, e21, hbd, hm3⟩ := hm_spec i hi
   obtain hsm := W.sm i hi
   simp only [smChk, Bool.and_eq_true] at hsm
@@ -1483,17 +1434,17 @@ theorem r15_no {k : Nat} {ρ : List Byte} {e : Nat} {r : BitVec 64} (h : r = if 
   exact absurd he (by decide)
 
 /-- With an entry failed, the rows are not needed. -/
-theorem KH.skip {K : Kem16} {σ s : State} {i e : Nat} (h : KH K σ i e s) (ho : ¬ allOk K.L.k (rhoK K.L σ) e) :
-    KH K σ (i + 1) e s :=
+theorem KH.skip {K : Kem16} {V : KgRep} {σ s : State} {i e : Nat} (h : KH K V σ i e s) (ho : ¬ allOk K.L.k (rhoK K.L σ) e) :
+    KH K V σ (i + 1) e s :=
   ⟨h.kc, h.rho, h.sb, h.sh, fun j hj hij => h.eh j hj (by omega_using [hij]), h.dk, h.mat, fun h' => absurd h' ho⟩
 
 section
-variable {K : Kem16} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- Row `i` of `t̂`, encoded to `ek`. -/
-theorem row_ok (hK : KgRowsOk K.L) {i : Nat} (hi : i < 3) {s : State} (h : KH K σ i (3 * i + 3) s)
-    (ho : allOk K.L.k (rhoK K.L σ) (3 * i + 3)) : WP isa (rowAt K i) s (KH K σ (i + 1) (3 * i + 3)) := by
+theorem row_ok (hK : KgRowsOk V K.L M) {i : Nat} (hi : i < 3) {s : State} (h : KH K V σ i (3 * i + 3) s)
+    (ho : allOk K.L.k (rhoK K.L σ) (3 * i + 3)) : WP isa (rowAt K M i) s (KH K V σ (i + 1) (3 * i + 3)) := by
   have k3 := W.k3
   obtain hc := W.rw i hi
   simp only [rwChk, Bool.and_eq_true] at hc
@@ -1512,30 +1463,26 @@ theorem row_ok (hK : KgRowsOk K.L) {i : Nat} (hi : i < 3) {s : State} (h : KH K 
     rwa [show K.oA + 512 * (3 * i + j) = K.oA + 512 * (3 * i) + 512 * j by omega_using []] at this
   obtain redA : VecReducedW 16 s.mem (pa s (aP K (3 * i))) K.L.k := fun j hj => by
     rw [aP, sc_w16]; exact (hA j (by omega_using [k3, hj])).1
-  obtain redS : VecReduced s.mem (pa s (sc oSH)) K.L.k := fun j hj => by
-    rw [pa_off]; exact (h.sh j (by omega_using [k3, hj])).1
-  obtain ep : rowAt K i = K.L.kgRowAt (ekP i) (aP K (3 * i)) (sc oSH) (ehP i) (sc oZK) := by
+  obtain eS : ∀ j < K.L.k, V.S s.mem (pa s (sc oSH) + BitVec.ofNat 64 (1024 * j)) (KPke.kgS K.L.p (kgD σ) j) := fun j hj => by
+    rw [pa_off]; exact h.sh j (by omega_using [k3, hj])
+  obtain ep : rowAt K M i = K.L.kgRowAt M (ekP i) (aP K (3 * i)) (sc oSH) (ehP i) (sc oZK) := by
     rw [rowAt, k3]
   rw [ep]
-  refine WP.mono (kgRowAt_okL hK L₀ rbx_na rbx_na rbx_na rbx_na hkr redA redS (h.eh i hi (Nat.le_refl _)).1)
+  refine WP.mono (kgRowAt_okL hK L₀ rbx_na rbx_na rbx_na rbx_na hkr redA ⟨_, eS⟩ ⟨_, h.eh i hi (Nat.le_refl _)⟩)
     fun s' ⟨hP, hb⟩ => ?_
   refine h.keepG W hp (Nat.le_succ _) hP.b (hP.cs .r15 (by decide)) hkc (fun r hr' => hr r (List.mem_append_left _ hr'))
     (fun _ j hj hj' => ?_) (fun _ => hr (hsP K, 200) (List.mem_append_right _ (List.mem_singleton_self _)))
   obtain rfl : j = i := by omega_using [hj, hj']
-  rw [hP.pa r12_cs, hb]
+  rw [hP.pa r12_cs, hb _ _ eS (h.eh j hi (Nat.le_refl _))]
   obtain eA : vecAtW 16 s.mem (pa s (aP K (3 * j))) K.L.k = (List.range 3).map (aHat (rhoK K.L σ) j) := by
     rw [k3]; simp only [vecAtW]
     refine List.map_congr_left fun t ht => ?_
     rw [aP, sc_w16]; exact (hA t (List.mem_range.mp ht)).2
-  obtain eS : vecAt s.mem (pa s (sc oSH)) K.L.k = (List.range 3).map (KPke.kgS K.L.p (kgD σ)) := by
-    rw [k3]; simp only [vecAt]
-    refine List.map_congr_left fun t ht => ?_
-    rw [pa_off]; exact (h.sh t (List.mem_range.mp ht)).2
-  rw [eA, eS, (h.eh j hi (Nat.le_refl _)).2, KPke.dot_eq_dotK, tRow, KPke.kgT, show K.L.p.k = 3 from k3]
+  rw [eA, k3, KPke.dot_eq_dotK, tRow, KPke.kgT, show K.L.p.k = 3 from k3]
 
 /-- Row `i`, if every `SampleNTT` so far succeeded. -/
-theorem rowIf_ok (hK : KgRowsOk K.L) {i : Nat} (hi : i < 3) {s : State} (h : KH K σ i (3 * i + 3) s) :
-    WP isa (ifOk (rowAt K i)) s (KH K σ (i + 1) (3 * i + 3)) := by
+theorem rowIf_ok (hK : KgRowsOk V K.L M) {i : Nat} (hi : i < 3) {s : State} (h : KH K V σ i (3 * i + 3) s) :
+    WP isa (ifOk (rowAt K M i)) s (KH K V σ (i + 1) (3 * i + 3)) := by
   obtain hf := W.flg i hi
   simp only [Bool.and_eq_true] at hf
   obtain ⟨hkc, hr⟩ := keepAll_spec hf.1
@@ -1547,19 +1494,19 @@ theorem rowIf_ok (hK : KgRowsOk K.L) {i : Nat} (hi : i < 3) {s : State} (h : KH 
 end
 
 section
-variable {K : Kem16} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- The fragment of row `i`: entries `3i` to `3i + 2` of `Â`, and the blocks
 of `ek` that the rows before it wrote absorbed. -/
 theorem frag_ok (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {i : Nat} (hi : i < 3)
-    {s : State} (h : KH K σ i (3 * i) s) : WP isa (frag K v.callee b i) s (KH K σ i (3 * i + 3)) := by
+    {s : State} (h : KH K V σ i (3 * i) s) : WP isa (frag K v.callee b i) s (KH K V σ i (3 * i + 3)) := by
   have k3 := W.k3
-  obtain sd : ∀ J < 4, ∀ t, SI K σ i J t → WP isa (seedAt J ((3 * i + J) / 3) ((3 * i + J) % 3)) t (SI K σ i (J + 1)) :=
+  obtain sd : ∀ J < 4, ∀ t, SI K V σ i J t → WP isa (seedAt J ((3 * i + J) / 3) ((3 * i + J) % 3)) t (SI K V σ i (J + 1)) :=
     fun J hJ t ht => by have := seedI_ok W hp hi hJ ht; rwa [k3] at this
   unfold frag
   refine WP.seq (WP.mono (cp_ok W hp hi h) fun s₁ ⟨h₁, hb₁⟩ => ?_)
-  obtain i₁ : SI K σ i 0 s₁ := ⟨h₁, ⟨h₁.sb, fun _ h => absurd h (Nat.not_lt_zero _)⟩, hb₁⟩
+  obtain i₁ : SI K V σ i 0 s₁ := ⟨h₁, ⟨h₁.sb, fun _ h => absurd h (Nat.not_lt_zero _)⟩, hb₁⟩
   obtain s0 := sd 0 (by decide) s₁ i₁
   rw [show (3 * i + 0) / 3 = i by omega_using [], show (3 * i + 0) % 3 = 0 by omega_using []] at s0
   refine WP.seq (WP.mono s0 fun s₂ i₂ => ?_)
@@ -1585,11 +1532,11 @@ theorem stateAt_of_bytes {m m' : Mem} {p q : Addr} (h : bytesAt m p 200 = bytesA
     simpa [bytesAt, List.getElem?_map, List.getElem?_range hi] using this
 
 section
-variable {K : Kem16} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- `ρ` to `ek`, `ek` to `dk`, `H(ek)` from the sponge's state, and `z`. -/
-theorem tail_ok {s : State} (h : KH K σ 3 9 s) (ho : allOk K.L.k (rhoK K.L σ) 9) :
+theorem tail_ok {s : State} (h : KH K V σ 3 9 s) (ho : allOk K.L.k (rhoK K.L σ) 9) :
     WP isa (tail K) s (KFin K.L σ) := by
   have k3 := W.k3
   have hek := W.ek
@@ -1703,12 +1650,12 @@ theorem tail_ok {s : State} (h : KH K σ 3 9 s) (ho : allOk K.L.k (rhoK K.L σ) 
 end
 
 section
-variable {K : Kem16} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 /-- The last row and the tail, if every `SampleNTT` succeeded. -/
-theorem last_ok (hK : KgRowsOk K.L) {s : State} (h₅ : KH K σ 2 9 s) :
-    WP isa (ifOk (.seq (rowAt K 2) (tail K))) s (KEnd K.L σ) := by
+theorem last_ok (hK : KgRowsOk V K.L M) {s : State} (h₅ : KH K V σ 2 9 s) :
+    WP isa (ifOk (.seq (rowAt K M 2) (tail K))) s (KEnd K.L σ) := by
   have k3 := W.k3
   obtain hf := W.flg 2 (by decide)
   simp only [Bool.and_eq_true] at hf
@@ -1748,7 +1695,7 @@ structure KG (K : Kem16) (σ : State) (n0 : Nat) (hz : Bool) (s : State) : Prop 
   hs : hz = true → stateAt s.mem (pa s (hsP K)) = HSponge.hstate (ekK K.L σ) 0
 
 section
-variable {K : Kem16} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
+variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
 theorem KM.keep {s s' : State} (h : KM K σ s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
@@ -1871,7 +1818,7 @@ theorem cbdP_ok {A : Arith} (hA : ArithOk A) {N : Nat} (hN : N < 2) {s : State} 
     exact h.hs rfl
 
 /-- `vg_mlkem768_kpke_keygen_ntt`: `ŝ`, `ê` and `dk_PKE`; before row 0's `t̂`. -/
-theorem nttG_ok (hK : KgRowsOk K.L) {s : State} (h : KG K σ 2 true s) : WP isa (nttAt K) s (KH K σ 0 3) := by
+theorem nttG_ok (hK : KgRowsOk V K.L M) {s : State} (h : KG K σ 2 true s) : WP isa (nttAt K M) s (KH K V σ 0 3) := by
   have hc := W.nt
   simp only [Bool.and_eq_true] at hc
   obtain ⟨hkc, hr⟩ := keepAll_spec hc.2
@@ -1889,16 +1836,7 @@ theorem nttG_ok (hK : KgRowsOk K.L) {s : State} (h : KG K σ 2 true s) : WP isa 
     refine List.map_congr_left fun j hj => ?_
     simp only [Function.comp, KPke.kgS]
     rw [sc_w16, (se j (by have := List.mem_range.mp hj; omega_using [this])).2]
-  obtain eE : (vecAtW 16 s.mem (pa s (sc K.oR) + BitVec.ofNat 64 (512 * K.L.k)) K.L.k).map ntt =
-      (List.range 3).map (KPke.kgE K.L.p (kgD σ)) := by
-    rw [k3]; simp only [vecAtW, List.map_map]
-    refine List.map_congr_left fun j hj => ?_
-    simp only [Function.comp, KPke.kgE]
-    rw [w16_off, pa_off, show K.oR + (512 * 3 + 512 * j) = K.oR + 512 * (3 + j) by omega_using []]
-    have := (se (3 + j) (by have := List.mem_range.mp hj; omega_using [this])).2
-    rw [Top16.rP] at this
-    rw [this, show K.L.p.k = 3 from k3]
-  rw [eS, k3] at hS; rw [eE, k3] at hE; rw [eS, k3] at hD
+  rw [eS, k3] at hD; rw [k3] at hS hE
   obtain hA : ∀ e' < 3, keepB (kgB K.L) ntW (aP K e') 512 = true := fun e' he' =>
     hr (aP K e', 512) (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.2 ⟨e', List.mem_range.2 he', rfl⟩)))
   refine ⟨h.kc.step W.toKgWfB hp hP.b (by rw [k3]; exact hkc), ?_, ?_, fun j hj => ?_, fun j hj _ => ?_, ?_,
@@ -1907,15 +1845,19 @@ theorem nttG_ok (hK : KgRowsOk K.L) {s : State} (h : KG K σ 2 true s) : WP isa 
     fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), ?_⟩⟩
   · rw [L₀.keepBytes hP.b (by rw [k3]; exact hr (sc oG, 32) (by simp))]; exact h.rho
   · rw [L₀.keepBytes hP.b (by rw [k3]; exact hr (sc oSB, 32) (by simp))]; exact h.sb
-  · rw [hP.pa rbx_cs, ← pa_off]; exact vecIs_get hS hj
-  · rw [hP.pa rbx_cs, ← pa_off]; exact vecIs_get hE hj
+  · have := hS j hj
+    rw [sc_w16, (se j (by omega_using [hj])).2, pa_off] at this
+    rw [hP.pa rbx_cs]; exact this
+  · have := hE j hj
+    rw [sc_w16, (se (3 + j) (by omega_using [hj])).2, pa_off] at this
+    rw [hP.pa rbx_cs, KPke.kgE, show K.L.p.k = 3 from k3]; exact this
   · rw [hP.pa r13_cs, hD, KPke.dkPKE, KPke.catK_eq, show K.L.p.k = 3 from k3]
     simp only [encodeVec, List.flatMap_map]
   · rw [EkF.stateAt_keep L₀ hP.b (by rw [k3]; exact hr (hsP K, 200) (List.mem_append_right _ (List.mem_singleton_self _)))]
     exact h.hs rfl
 
 /-- The rows, and the tail if every `SampleNTT` succeeded. -/
-theorem rows_ok (hK : KgRowsOk K.L) (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+theorem rows_ok (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
     {p : Prog isa} (hpb : v.callee.batchP16 = some p) {s : State} (h : KN K 6 σ s) :
     WP isa (rows K v.callee b p) s (KEnd K.L σ) := by
   unfold rows
@@ -1931,7 +1873,7 @@ theorem rows_ok (hK : KgRowsOk K.L) (v : Sample4Impl) {b : Nat → Prog isa} (hb
 
 end
 
-theorem kemKeyGenH16_correct {K : Kem16} (hK : KgRowsOk K.L) (v : Sample4Impl) (W : KgH16Wf K)
+theorem kemKeyGenH16_correct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) (W : KgH16Wf K)
     {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {p : Prog isa}
     (hpb : v.callee.batchP16 = some p) (hctl : ctlOk (kemKeyGenH16 K v.callee b p) = true) (σ : State) (hp : (keyGenK K.L).pre σ) :
     ∃ t s', Exec isa (kemKeyGenH16 K v.callee b p) σ t s' ∧ abiPreserved σ s' ∧ (keyGenK K.L).post σ s' := by
@@ -1940,7 +1882,7 @@ theorem kemKeyGenH16_correct {K : Kem16} (hK : KgRowsOk K.L) (v : Sample4Impl) (
       WP.seq (WP.mono (prfs_ok W hp v h₂ h15') fun s₃ h₃ =>
         WP.seq (WP.mono (seqR_ok (I := fun k => KN K k σ) 4 2 (fun k hk hk' s hs => se_ok W hp v.arith (by omega_using [hk']) hk hs)
             s₃ h₃) fun s₄ h₄ =>
-          WP.seq (WP.mono (rows_ok W hp hK v hb hpb h₄) fun s₆ h₆ =>
+          WP.seq (WP.mono (rows_ok W hp v hK hb hpb h₄) fun s₆ h₆ =>
             WP.mono (topEpi_ok h₆.kc.top (h₆.hin W.toKgWfB hp)) fun s₇ ⟨hr, hg, hm⟩ =>
               (⟨hg, post_of W.toKgWfB h₆ hr hm⟩ : gprPreserved σ s₇ ∧ (keyGenK K.L).post σ s₇))))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
@@ -2022,7 +1964,7 @@ structure KgH16T : Prop where
 variable {K}
 
 section
-variable (W : KgH16Wf K)
+variable {V : KgRep} {M : KMul} (W : KgH16Wf K)
 include W
 
 /-- A piece whose taint check from the pointers passes. -/
@@ -2064,7 +2006,7 @@ theorem cbdP_tr (v : Sample4Impl) {N : Nat} (hN : N < 2) :
       have h := W.cP N hN; simp only [Bool.and_eq_true] at h; exact h.1))
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_lrel W.toKgWfB p₁ p₂ pub h₁.kc h₂.kc
 
-theorem nttG_tr (hK : KgRowsOk K.L) : RelCT isa (R K.L (KG K · 2 true)) (nttAt K) fun _ _ => True := by
+theorem nttG_tr (hK : KgRowsOk V K.L M) : RelCT isa (R K.L (KG K · 2 true)) (nttAt K M) fun _ _ => True := by
   have Wb := W.toKgWfB
   have k3 := W.k3
   have hc := W.nt
@@ -2085,7 +2027,7 @@ abbrev KNρ (K : Kem16) (ρ : List Byte) (x : State) : Prop :=
   ∃ σ, (keyGenK K.L).pre σ ∧ KN K 6 σ x ∧ rhoK K.L σ = ρ
 
 section
-variable (W : KgH16Wf K) (T : KgH16T K)
+variable {V : KgRep} {M : KMul} (W : KgH16Wf K) (T : KgH16T K)
 include W T
 
 theorem frag0_tr (v : Sample4Impl) {p : Prog isa} (hpb : v.callee.batchP16 = some p) :
@@ -2138,15 +2080,15 @@ end
 /-! ## The rows -/
 
 /-- Before the fragment of row `i`, for the seed `ρ` of `Â`. -/
-abbrev KHρ (K : Kem16) (ρ : List Byte) (i : Nat) (x : State) : Prop :=
-  ∃ σ, (keyGenK K.L).pre σ ∧ KH K σ i (3 * i) x ∧ rhoK K.L σ = ρ
+abbrev KHρ (K : Kem16) (V : KgRep) (ρ : List Byte) (i : Nat) (x : State) : Prop :=
+  ∃ σ, (keyGenK K.L).pre σ ∧ KH K V σ i (3 * i) x ∧ rhoK K.L σ = ρ
 
 section
-variable (W : KgH16Wf K) (T : KgH16T K)
+variable {V : KgRep} {M : KMul} (W : KgH16Wf K) (T : KgH16T K)
 include W T
 
 theorem frag_tr (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {i : Nat} (hi : i < 3) :
-    RelCT isa (R K.L fun σ s => KH K σ i (3 * i) s) (frag K v.callee b i) fun _ _ => True := by
+    RelCT isa (R K.L fun σ s => KH K V σ i (3 * i) s) (frag K v.callee b i) fun _ _ => True := by
   have Wb := W.toKgWfB
   have k3 := W.k3
   obtain ⟨e2, e21, hbd, hm3⟩ := hm_spec i hi
@@ -2156,10 +2098,10 @@ theorem frag_tr (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM1
   simp only [smChk, Bool.and_eq_true] at hsm
   have c4 := hsm.1
   have hcp := W.cp i hi
-  refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel kgR (kgW K.L) x y ∧ KHρ K ρ i x ∧ KHρ K ρ i y)
+  refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel kgR (kgW K.L) x y ∧ KHρ K V ρ i x ∧ KHρ K V ρ i y)
     (Q := fun _ _ => True) fun ρ => ?_) ?_ fun _ _ _ => trivial
   · unfold frag
-    have hok : ∀ x, KHρ K ρ i x →
+    have hok : ∀ x, KHρ K V ρ i x →
         WP isa (if (hm i).1 = 0 then .block [] else copy (sc (Encaps16.oHB K)) (.r12, 136 * (hm i).2) (136 * (hm i).1))
           x fun x' => PPostB x x' [(hbP K, 136 * (hm i).1)] ∧ SeedsIs ρ K.L.k (3 * i) 0 x' := by
       rintro x ⟨σ, hp, h, e⟩
@@ -2210,20 +2152,24 @@ theorem frag_tr (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM1
 end
 
 section
-variable (W : KgH16Wf K)
+variable {V : KgRep} {M : KMul} (W : KgH16Wf K)
 include W
 
-/-- What a call of row `i` needs reduced, once every `SampleNTT` so far succeeded. -/
-theorem KH.redRow {σ s : State} {i : Nat} (hi : i < 3) (h : KH K σ i (3 * i + 3) s)
+/-- What a call of row `i` needs of its inputs. -/
+abbrev RowRed (K : Kem16) (V : KgRep) (i : Nat) (s : State) : Prop :=
+  VecReducedW 16 s.mem (pa s (aP K (3 * i))) K.L.k ∧ (∃ f : Nat → Poly, ∀ j < K.L.k, V.S s.mem (pa s (sc oSH) + BitVec.ofNat 64 (1024 * j)) (f j)) ∧
+    ∃ g, V.E s.mem (pa s (ehP i)) g
+
+/-- What a call of row `i` needs, once every `SampleNTT` so far succeeded. -/
+theorem KH.redRow {σ s : State} {i : Nat} (hi : i < 3) (h : KH K V σ i (3 * i + 3) s)
     (ho : allOk K.L.k (rhoK K.L σ) (3 * i + 3)) :
-    VecReducedW 16 s.mem (pa s (aP K (3 * i))) K.L.k ∧ VecReduced s.mem (pa s (sc oSH)) K.L.k ∧
-      Reduced s.mem (pa s (ehP i)) := by
+    RowRed K V i s := by
   have k3 := W.k3
-  refine ⟨fun j hj => ?_, fun j hj => ?_, (h.eh i hi (Nat.le_refl _)).1⟩
+  refine ⟨fun j hj => ?_, ⟨KPke.kgS K.L.p (kgD σ), fun j hj => ?_⟩, _, h.eh i hi (Nat.le_refl _)⟩
   · have := h.mat.mat (3 * i + j) (by rw [k3] at hj; omega_using [hj]) _ (aHat_part ho (e' := 3 * i + j) (by rw [k3] at hj; omega_using [hj]))
     rw [aP, sc_w16, show K.oA + 512 * (3 * i) + 512 * j = K.oA + 512 * (3 * i + j) by omega_using []]
     exact this.1
-  · rw [pa_off]; exact (h.sh j (by omega_using [k3, hj])).1
+  · rw [pa_off]; exact h.sh j (by omega_using [k3, hj])
 
 /-- The last 504 bytes of `ek` absorbed, `H(ek)` and the rest of the keys, from the pointers. -/
 theorem tail_trL (T : KgH16T K) : RelCT isa (LRel kgR (kgW K.L)) (tail K) fun _ _ => True := by
@@ -2263,20 +2209,17 @@ theorem tail_trL (T : KgH16T K) : RelCT isa (LRel kgR (kgW K.L)) (tail K) fun _ 
 end
 
 section
-variable (W : KgH16Wf K)
+variable {V : KgRep} {M : KMul} (W : KgH16Wf K)
 include W
 
 /-- The relation of two runs on entry to row `i`, after the test of `r15`. -/
-abbrev RowRel (K : Kem16) (i : Nat) (x y : State) : Prop :=
-  ∃ x₀ y₀, R K.L (fun σ s => KH K σ i (3 * i + 3) s) x₀ y₀ ∧ PPost x₀ x [] ∧ PPost y₀ y [] ∧
+abbrev RowRel (K : Kem16) (V : KgRep) (i : Nat) (x y : State) : Prop :=
+  ∃ x₀ y₀, R K.L (fun σ s => KH K V σ i (3 * i + 3) s) x₀ y₀ ∧ PPost x₀ x [] ∧ PPost y₀ y [] ∧
     (x₀.gpr .r15).setWidth 32 ≠ 0
 
-theorem rowRel_of {i : Nat} (hi : i < 3) {x y : State} (h : RowRel K i x y) :
+theorem rowRel_of {i : Nat} (hi : i < 3) {x y : State} (h : RowRel K V i x y) :
     LRel kgR (kgW K.L) x y ∧
-      (VecReducedW 16 x.mem (pa x (aP K (3 * i))) K.L.k ∧ VecReduced x.mem (pa x (sc oSH)) K.L.k ∧
-        Reduced x.mem (pa x (ehP i))) ∧
-      (VecReducedW 16 y.mem (pa y (aP K (3 * i))) K.L.k ∧ VecReduced y.mem (pa y (sc oSH)) K.L.k ∧
-        Reduced y.mem (pa y (ehP i))) := by
+      RowRed K V i x ∧ RowRed K V i y := by
   obtain ⟨x₀, y₀, ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, hx, hy, hne⟩ := h
   have hf := W.flg i hi
   simp only [Bool.and_eq_true] at hf
@@ -2287,14 +2230,14 @@ theorem rowRel_of {i : Nat} (hi : i < 3) {x y : State} (h : RowRel K i x y) :
   have o₂ : allOk K.L.k (rhoK K.L σ₂) (3 * i + 3) := by rw [← rho_pub pub]; exact o₁
   exact ⟨kc_lrel W.toKgWfB p₁ p₂ pub k₁.kc k₂.kc, k₁.redRow W hi o₁, k₂.redRow W hi o₂⟩
 
-theorem rowL_tr (hK : KgRowsOk K.L) {i : Nat} (hi : i < 3) :
-    RelCT isa (RowRel K i) (rowAt K i) (LRel kgR (kgW K.L)) := by
+theorem rowL_tr (hK : KgRowsOk V K.L M) {i : Nat} (hi : i < 3) :
+    RelCT isa (RowRel K V i) (rowAt K M i) (LRel kgR (kgW K.L)) := by
   have k3 := W.k3
   have hc := W.rw i hi
   simp only [rwChk, Bool.and_eq_true] at hc
   have hkr : krChk (kgB K.L) (kgW K.L) K.L.k (ekP i) (aP K (3 * i)) (sc oSH) (ehP i) (sc oZK) = true := by
     rw [k3]; exact hc.1
-  have ep : rowAt K i = K.L.kgRowAt (ekP i) (aP K (3 * i)) (sc oSH) (ehP i) (sc oZK) := by rw [rowAt, k3]
+  have ep : rowAt K M i = K.L.kgRowAt M (ekP i) (aP K (3 * i)) (sc oSH) (ehP i) (sc oZK) := by rw [rowAt, k3]
   rw [ep]
   refine RelCT.postDep (RelCT.mono (kgRowAt_trL hK rbx_na rbx_na rbx_na rbx_na hkr)
       (fun x y h => rowRel_of W hi h) fun _ _ _ => trivial) (F := fun x x' => ∃ W, Post x x' W)
@@ -2304,22 +2247,22 @@ theorem rowL_tr (hK : KgRowsOk K.L) {i : Nat} (hi : i < 3) :
     WP.mono (kgRowAt_okL hK L.2.1 rbx_na rbx_na rbx_na rbx_na hkr a₂ s₂ e₂) fun _ h => ⟨_, h.1⟩⟩
 
 omit W in
-theorem r15_eq {i : Nat} {x y : State} (h : R K.L (fun σ s => KH K σ i (3 * i + 3) s) x y) :
+theorem r15_eq {i : Nat} {x y : State} (h : R K.L (fun σ s => KH K V σ i (3 * i + 3) s) x y) :
     (x.gpr .r15).setWidth 32 = (y.gpr .r15).setWidth 32 := by
   obtain ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ := h
   rw [h₁.mat.r15, h₂.mat.r15, rho_pub pub]
 
-theorem rowIf_tr (hK : KgRowsOk K.L) {i : Nat} (hi : i < 3) :
-    RelCT isa (R K.L fun σ s => KH K σ i (3 * i + 3) s) (ifOk (rowAt K i)) fun _ _ => True :=
+theorem rowIf_tr (hK : KgRowsOk V K.L M) {i : Nat} (hi : i < 3) :
+    RelCT isa (R K.L fun σ s => KH K V σ i (3 * i + 3) s) (ifOk (rowAt K M i)) fun _ _ => True :=
   ifOk_tr (fun _ _ h => r15_eq h) (RelCT.mono (rowL_tr W hK hi) (fun _ _ h => h) fun _ _ _ => trivial)
     fun _ _ _ => trivial
 
-theorem lastIf_tr (hK : KgRowsOk K.L) (T : KgH16T K) :
-    RelCT isa (R K.L fun σ s => KH K σ 2 9 s) (ifOk (.seq (rowAt K 2) (tail K))) fun _ _ => True :=
+theorem lastIf_tr (hK : KgRowsOk V K.L M) (T : KgH16T K) :
+    RelCT isa (R K.L fun σ s => KH K V σ 2 9 s) (ifOk (.seq (rowAt K M 2) (tail K))) fun _ _ => True :=
   ifOk_tr (fun _ _ h => r15_eq (i := 2) h) (RelCT.seq (rowL_tr W hK (i := 2) (by decide)) (tail_trL W T))
     fun _ _ _ => trivial
 
-theorem rows_tr (hK : KgRowsOk K.L) (T : KgH16T K) (v : Sample4Impl) {b : Nat → Prog isa}
+theorem rows_tr (T : KgH16T K) (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa}
     (hb : v.callee.batchHM16 = some b) {p : Prog isa} (hpb : v.callee.batchP16 = some p) :
     RelCT isa (R K.L (KN K 6)) (KeyGenH16.rows K v.callee b p) (R K.L (KEnd K.L)) := by
   unfold KeyGenH16.rows
@@ -2330,15 +2273,15 @@ theorem rows_tr (hK : KgRowsOk K.L) (T : KgH16T K) (v : Sample4Impl) {b : Nat �
     (fun σ s hp hs => cbdP_ok W hp v.arith (N := 0) (by decide) hs) (cbdP_tr W v (N := 0) (by decide))) ?_
   refine RelCT.seq (relInv (I' := fun σ s => KG K σ (1 + 1) true s)
     (fun σ s hp hs => cbdP_ok W hp v.arith (N := 1) (by decide) hs) (cbdP_tr W v (N := 1) (by decide))) ?_
-  refine RelCT.seq (relInv (I' := fun σ s => KH K σ 0 (3 * 0 + 3) s)
+  refine RelCT.seq (relInv (I' := fun σ s => KH K V σ 0 (3 * 0 + 3) s)
     (fun σ s hp hs => nttG_ok W hp hK hs) (nttG_tr W hK)) ?_
-  refine RelCT.seq (relInv (I' := fun σ s => KH K σ (0 + 1) (3 * 0 + 3) s)
+  refine RelCT.seq (relInv (I' := fun σ s => KH K V σ (0 + 1) (3 * 0 + 3) s)
     (fun σ s hp hs => rowIf_ok W hp hK (i := 0) (by decide) hs) (rowIf_tr W hK (i := 0) (by decide))) ?_
-  refine RelCT.seq (relInv (I' := fun σ s => KH K σ 1 (3 * 1 + 3) s)
+  refine RelCT.seq (relInv (I' := fun σ s => KH K V σ 1 (3 * 1 + 3) s)
     (fun σ s hp hs => frag_ok W hp v hb (i := 1) (by decide) hs) (frag_tr W T v hb (i := 1) (by decide))) ?_
-  refine RelCT.seq (relInv (I' := fun σ s => KH K σ (1 + 1) (3 * 1 + 3) s)
+  refine RelCT.seq (relInv (I' := fun σ s => KH K V σ (1 + 1) (3 * 1 + 3) s)
     (fun σ s hp hs => rowIf_ok W hp hK (i := 1) (by decide) hs) (rowIf_tr W hK (i := 1) (by decide))) ?_
-  refine RelCT.seq (relInv (I' := fun σ s => KH K σ 2 9 s)
+  refine RelCT.seq (relInv (I' := fun σ s => KH K V σ 2 9 s)
     (fun σ s hp hs => frag_ok W hp v hb (i := 2) (by decide) hs) (frag_tr W T v hb (i := 2) (by decide))) ?_
   exact relInv (I' := KEnd K.L) (fun σ s hp hs => last_ok W hp hK hs) (lastIf_tr W hK T)
 
@@ -2347,7 +2290,7 @@ end
 end KeyGenH
 
 open KeyGen KeyGenH in
-theorem kemKeyGenH16_ct {K : Kem16} (hK : KgRowsOk K.L) (v : Sample4Impl) (W : KgH16Wf K) (T : KgH16T K)
+theorem kemKeyGenH16_ct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) (W : KgH16Wf K) (T : KgH16T K)
     {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {p : Prog isa}
     (hpb : v.callee.batchP16 = some p) :
     ConstantTime isa (keyGenK K.L).pre (keyGenK K.L).pub (kemKeyGenH16 K v.callee b p) := by
@@ -2360,7 +2303,7 @@ theorem kemKeyGenH16_ct {K : Kem16} (hK : KgRowsOk K.L) (v : Sample4Impl) (W : K
     (fun σ s hp hs => gRho_ok Wb hp hs.1 hs.2) (gRho_tr Wb)) ?_
   refine RelCT.seq (prfs_tr W v) ?_
   refine RelCT.seq (se_tr W v) ?_
-  refine RelCT.seq (rows_tr W hK T v hb hpb) ?_
+  refine RelCT.seq (rows_tr W T v hK hb hpb) ?_
   exact RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial
 
 end VG.Proof.MlKem.X86_64

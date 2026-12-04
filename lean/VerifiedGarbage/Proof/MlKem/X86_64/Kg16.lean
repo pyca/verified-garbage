@@ -873,8 +873,8 @@ theorem KRest16.redS {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
   rw [sc_w16]; exact (h.se N hN).1
 
 /-- `t̂` and `ŝ`, encoded to the keys. -/
-theorem core_ok (hK : KpkeOk K.L) {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
-    WP isa (K.L.kpkeKgAt (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) s (KFinPre K.L σ) := by
+theorem core_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+    WP isa (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) s (KFinPre K.L σ) := by
   have L₀ := h.kc.lay W hp
   refine WP.mono (kpkeKgAt_okL hK L₀ r13_na rbx_na rbx_na rbx_na W.kp h.redA h.redS)
     fun s' ⟨hP, hek, hdk⟩ => ?_
@@ -890,14 +890,14 @@ theorem core_ok (hK : KpkeOk K.L) {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
   · rw [hP.pa r13_cs, hdk, hc.2]
 
 /-- `ŝ`, `t̂` encoded to the keys, and the keys' last pieces. -/
-theorem tail_ok (hK : KpkeOk K.L) {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
-    WP isa (kgTail K) s (KFin K.L σ) :=
+theorem tail_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+    WP isa (kgTail K M) s (KFin K.L σ) :=
   WP.seq (WP.mono (core_ok W hp hK h) fun _ h' => fin_ok W hp h')
 
 end
 
-theorem tail_tr {K : Kem16} (hK : KpkeOk K.L) (W : Kg16Wf K) :
-    RelCT isa (Rel2 (keyGenK K.L).pre (keyGenK K.L).pub (KRest16 K (2 * K.L.k))) (kgTail K) fun _ _ => True := by
+theorem tail_tr {K : Kem16} (hK : KpkeOk K.L) {M : KMul} (W : Kg16Wf K) :
+    RelCT isa (Rel2 (keyGenK K.L).pre (keyGenK K.L).pub (KRest16 K (2 * K.L.k))) (kgTail K M) fun _ _ => True := by
   unfold kgTail
   refine RelCT.seq (relInv (I' := KFinPre K.L) (fun σ s hp hs => core_ok W hp hK hs)
     (rel2_of (kpkeKgAt_trL hK r13_na rbx_na rbx_na rbx_na W.kp)

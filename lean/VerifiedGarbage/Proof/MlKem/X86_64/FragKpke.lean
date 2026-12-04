@@ -31,7 +31,7 @@ theorem ce_mem (st : State) {p : Addr} {n : Nat} (hn : n ≤ 2 ^ 64) (h : (below
 
 /-- The calls of the K-PKE functions: each one's contract, met by its code. -/
 structure KpkeOk (L : Kem) : Prop where
-  kg : CalleeOk (kpkeKgK L) (kpkeKg L .avx2 keygenMul16Y)
+  kg : ∀ {M : KMul}, CalleeOk (kpkeKgK L) (M.kg L)
   enc : ∀ {M : KMul}, CalleeOk (kpkeEncK L) (M.enc L)
   dec : ∀ {M : KMul}, CalleeOk (kpkeDecK L) (M.dec L)
 
@@ -93,13 +93,13 @@ theorem kpPre {L : Kem} {ek dk a se z : Ptr} {st s1 : State} (H : KpkeKgH L ek d
 abbrev sHatW (m : Mem) (se : Addr) (k : Nat) : List Poly := (vecAtW 16 m se k).map ntt
 abbrev eHatW (m : Mem) (se : Addr) (k : Nat) : List Poly := (vecAtW 16 m (se + BitVec.ofNat 64 (512 * k)) k).map ntt
 
-theorem kpkeKgAt_ok {L : Kem} (hK : KpkeOk L) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
+theorem kpkeKgAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
     {st : State} (H : KpkeKgH L ek dk a se z st) :
-    WP isa (L.kpkeKgAt ek dk a se z) st fun s' => Post st s' (kpWr L st ek dk se z) ∧
+    WP isa (L.kpkeKgAt M ek dk a se z) st fun s' => Post st s' (kpWr L st ek dk se z) ∧
       bytesAt s'.mem (pa st ek) (384 * L.k) = encodeVec (addVec (mulMatVec (matAtW 16 st.mem (pa st a) L.k)
         (sHatW st.mem (pa st se) L.k)) (eHatW st.mem (pa st se) L.k)) ∧
       bytesAt s'.mem (pa st dk) (384 * L.k) = encodeVec (sHatW st.mem (pa st se) L.k) := by
-  refine WP.mono (glueCall_ok hK.kg.ok hK.kg.nosp (by rw [hK.kg.depth]; decide)
+  refine WP.mono (glueCall_ok (hK.kg (M := M)).ok hK.kg.nosp (by rw [hK.kg.depth]; decide)
     (kmGlue_ok ek dk a se z H.off hd ha hs hz st) (fun s1 hv hm k => kpPre H hv hm k) H.c H.wc)
     fun s' ⟨hpost, s1, hV, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, ?_⟩
   have hsp : s1.gpr .rsp = st.gpr .rsp := k.gpr (by decide)
@@ -120,13 +120,13 @@ theorem kpkeKgAt_ok {L : Kem} (hK : KpkeOk L) {ek dk a se z : Ptr} (hd : NA dk) 
     ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hV.2.2.2.1, hm₂, eA, eS, eE] at hq
   exact hq
 
-theorem kpkeKgAt_tr {L : Kem} (hK : KpkeOk L) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
+theorem kpkeKgAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
     (hz : NA z) :
     RelCT isa (fun x y' => KpkeKgH L ek dk a se z x ∧ KpkeKgH L ek dk a se z y' ∧ x.gpr ek.1 = y'.gpr ek.1 ∧
       x.gpr dk.1 = y'.gpr dk.1 ∧ x.gpr a.1 = y'.gpr a.1 ∧ x.gpr se.1 = y'.gpr se.1 ∧ x.gpr z.1 = y'.gpr z.1 ∧
       x.gpr .rsp = y'.gpr .rsp)
-      (L.kpkeKgAt ek dk a se z) fun _ _ => True :=
-  glueCall_tr hK.kg.ok hK.kg.ct (V := fun x x1 => ((x1.gpr .rdi = pa x ek ∧
+      (L.kpkeKgAt M ek dk a se z) fun _ _ => True :=
+  glueCall_tr (hK.kg (M := M)).ok hK.kg.ct (V := fun x x1 => ((x1.gpr .rdi = pa x ek ∧
       x1.gpr .rsi = pa x dk ∧ x1.gpr .rdx = pa x a ∧ x1.gpr .rcx = pa x se ∧ x1.gpr .r8 = pa x z) ∧
       x1.mem = x.mem) ∧ Keep argRegs x x1)
     (block_nomem_tr (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _))
@@ -410,22 +410,22 @@ section
 variable {L : Kem} (hK : KpkeOk L) {rbs wbs : List (Reg × Nat)}
 include hK
 
-theorem kpkeKgAt_okL {st : State} (La : Lay rbs wbs st) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
+theorem kpkeKgAt_okL {M : KMul} {st : State} (La : Lay rbs wbs st) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
     (hz : NA z) (hc : kpChk (rbs ++ wbs) wbs L ek dk a se z = true)
     (redA : VecReducedW 16 st.mem (pa st a) (L.k * L.k)) (redSE : VecReducedW 16 st.mem (pa st se) (2 * L.k)) :
-    WP isa (L.kpkeKgAt ek dk a se z) st fun s' =>
+    WP isa (L.kpkeKgAt M ek dk a se z) st fun s' =>
       PPost st s' [(ek, 384 * L.k), (dk, 384 * L.k), (se, 1024 * L.k), (z, kScrE)] ∧
       bytesAt s'.mem (pa st ek) (384 * L.k) = encodeVec (addVec (mulMatVec (matAtW 16 st.mem (pa st a) L.k)
         (sHatW st.mem (pa st se) L.k)) (eHatW st.mem (pa st se) L.k)) ∧
       bytesAt s'.mem (pa st dk) (384 * L.k) = encodeVec (sHatW st.mem (pa st se) L.k) :=
   kpkeKgAt_ok hK hd ha hs hz (KpkeKgH.of La hc redA redSE)
 
-theorem kpkeKgAt_trL {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
+theorem kpkeKgAt_trL {M : KMul} {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
     (hc : kpChk (rbs ++ wbs) wbs L ek dk a se z = true) :
     RelCT isa (fun x y' => LRel rbs wbs x y' ∧
       (VecReducedW 16 x.mem (pa x a) (L.k * L.k) ∧ VecReducedW 16 x.mem (pa x se) (2 * L.k)) ∧
       (VecReducedW 16 y'.mem (pa y' a) (L.k * L.k) ∧ VecReducedW 16 y'.mem (pa y' se) (2 * L.k)))
-      (L.kpkeKgAt ek dk a se z) fun _ _ => True :=
+      (L.kpkeKgAt M ek dk a se z) fun _ _ => True :=
   RelCT.mono (kpkeKgAt_tr hK hd ha hs hz) (fun _ _ ⟨e, ⟨r1, r2⟩, r3, r4⟩ =>
     ⟨KpkeKgH.of e.1 hc r1 r2, KpkeKgH.of e.2.1 hc r3 r4, e.eq (kpChk_in hc).1, e.eq (kpChk_in hc).2.1,
       e.eq (kpChk_in hc).2.2.1, e.eq (kpChk_in hc).2.2.2.1, e.eq (kpChk_in hc).2.2.2.2, e.2.2.2⟩) fun _ _ _ => trivial

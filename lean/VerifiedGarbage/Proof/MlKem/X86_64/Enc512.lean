@@ -70,7 +70,7 @@ structure PC (w : Nat) (s : State) : Prop where
   c10 : ∀ e < 32, s.zword .xmm10 e = BitVec.ofNat 16 (if w - 16 * e % w < 16 then 2 ^ (w - 16 * e % w) else 0)
   c11 : ∀ e < 32, s.zword .xmm11 e = BitVec.ofNat 16 (if 2 * w - 16 * e % w < 16 then 2 ^ (2 * w - 16 * e % w) else 0)
 
-theorem pack_ok {w o N : Nat} {p f : Nat → Nat} {s : State} (hc : PC w s) (hr : PR w p o) (ho : o + 6 ≤ 162)
+theorem pack_ok {w o N : Nat} {p f : Nat → Nat} {s : State} (hc : PC w s) (hr : PR w p o) (ho : o + 6 ≤ 165)
     (h9 : s.gpr .r9 = s.syms zTbl) (hw : 8 ≤ w) (hw' : w ≤ 12) (hN : w * N ≤ 512)
     (hf : ∀ i < N, (s.zword .xmm0 (p i % 32)).toNat = f i ∧ f i < 2 ^ w) :
     WP isa (.block (pack (o + 3))) s fun s' => Same [.xmm1, .xmm2, .xmm3] s s' ∧
@@ -299,7 +299,7 @@ theorem cWords_ok {d : Nat} (hd : DS d) {s : State} (hc : KC d s) {v : Nat → Z
   obtain ⟨p10, p11, p4, p5⟩ := pr_rows
   by_cases h10 : d < 10
   · have hd' : d = 4 ∨ d = 5 := by rcases hd with rfl | rfl | h | h <;> omega
-    have hr : PR (2 * d) (2 * ·) (cRow d + 4) ∧ cRow d + 4 + 6 ≤ 162 := by rcases hd' with rfl | rfl <;> [exact ⟨p4, by decide⟩; exact ⟨p5, by decide⟩]
+    have hr : PR (2 * d) (2 * ·) (cRow d + 4) ∧ cRow d + 4 + 6 ≤ 165 := by rcases hd' with rfl | rfl <;> [exact ⟨p4, by decide⟩; exact ⟨p5, by decide⟩]
     rw [ite_eq_left h10]
     have hpc := k1.pc
     rw [ite_eq_left h10] at hpc
@@ -325,7 +325,7 @@ theorem cWords_ok {d : Nat} (hd : DS d) {s : State} (hc : KC d s) {v : Nat → Z
         · rw [show 2 * (P / (2 * 4)) + 1 = P / 4 by omega, show P % (2 * 4) - 4 = P % 4 by omega]
         · rw [show 2 * (P / (2 * 5)) + 1 = P / 5 by omega, show P % (2 * 5) - 5 = P % 5 by omega]
   · have hd' : d = 10 ∨ d = 11 := by rcases hd with h | h | h | h <;> omega
-    have hr : PR d id (cRow d + 4) ∧ cRow d + 4 + 6 ≤ 162 := by rcases hd' with rfl | rfl <;> [exact ⟨p10, by decide⟩; exact ⟨p11, by decide⟩]
+    have hr : PR d id (cRow d + 4) ∧ cRow d + 4 + 6 ≤ 165 := by rcases hd' with rfl | rfl <;> [exact ⟨p10, by decide⟩; exact ⟨p11, by decide⟩]
     rw [ite_eq_right h10]
     have hpc := k1.pc
     rw [ite_eq_right h10] at hpc
@@ -345,20 +345,19 @@ theorem foldl_bytes (g : Nat → Byte) (D : Addr) : ∀ (r : Nat) (m : Mem), r <
         have := congrArg BitVec.toNat ((BitVec.add_right_inj _).mp e)
         rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat] at this; omega)), foldl_bytes g D r m (by omega) j (by omega)]
 
-theorem kSt_ok {n : Nat} (hn : State.bOn (BitVec.ofNat 64 (2 ^ n - 1)) = List.range n) (hn' : n ≤ 64) {s : State} (ha : s.gpr .rax = BitVec.ofNat 64 (2 ^ n - 1))
-    (hw : (Covers [⟨s.gpr .r11, n⟩] s.wr)) :
-    WP isa (.block [.kStore8 (at_ .r11 0) .rax .xmm1]) s fun s' => ∃ m, s' = { s with mem := m } ∧ Frame [⟨s.gpr .r11, n⟩] s.mem m ∧
-      ∀ j < n, m (s.gpr .r11 + BitVec.ofNat 64 j) = (s.zmm .xmm1).extractLsb' (8 * j) 8 := by
-  have ea : s.ea (at_ .r11 0) = s.gpr .r11 := by rw [ea_at, add_ofNat_zero]
-  have hj : ∀ j ∈ List.range n, (⟨s.gpr .r11, n⟩ : Region).Contains (s.gpr .r11 + BitVec.ofNat 64 j) 1 := fun j h =>
+theorem kSt_ok {n : Nat} (hn : State.bOn (BitVec.ofNat 64 (2 ^ n - 1)) = List.range n) (hn' : n ≤ 64) {o c : Reg} {x : XReg} {s : State}
+    (ha : s.gpr c = BitVec.ofNat 64 (2 ^ n - 1)) (hw : (Covers [⟨s.gpr o, n⟩] s.wr)) :
+    WP isa (.block [.kStore8 (at_ o 0) c x]) s fun s' => ∃ m, s' = { s with mem := m } ∧ Frame [⟨s.gpr o, n⟩] s.mem m ∧
+      ∀ j < n, m (s.gpr o + BitVec.ofNat 64 j) = (s.zmm x).extractLsb' (8 * j) 8 := by
+  have ea : s.ea (at_ o 0) = s.gpr o := by rw [ea_at, add_ofNat_zero]
+  have hj : ∀ j ∈ List.range n, (⟨s.gpr o, n⟩ : Region).Contains (s.gpr o + BitVec.ofNat 64 j) 1 := fun j h =>
     Offset.contains_base _ (List.mem_range.mp h) (by have := List.mem_range.mp h; omega)
-  refine WP.block_cons_iff.mpr ⟨{ s with mem := (List.range n).foldl (fun m j => m.writeW (s.gpr .r11 + BitVec.ofNat 64 j)
-    ((s.zmm .xmm1).extractLsb' (8 * j) 8)) s.mem }, ?_, WP.block_nil ⟨_, rfl, ?_, fun j hj => ?_⟩⟩
+  refine WP.block_cons_iff.mpr ⟨{ s with mem := (List.range n).foldl (fun m j => m.writeW (s.gpr o + BitVec.ofNat 64 j) ((s.zmm x).extractLsb' (8 * j) 8)) s.mem }, ?_, WP.block_nil ⟨_, rfl, ?_, fun j hj => ?_⟩⟩
   rotate_left
-  · exact foldl_bwrites_frame (fun j => (s.zmm .xmm1).extractLsb' (8 * j) 8) (List.range n) (fun j h => ⟨_, List.mem_singleton_self _, hj j h⟩) (Frame.refl _ _)
-  · exact foldl_bytes (fun j => (s.zmm .xmm1).extractLsb' (8 * j) 8) _ n _ (by omega) j hj
+  · exact foldl_bwrites_frame (fun j => (s.zmm x).extractLsb' (8 * j) 8) (List.range n) (fun j h => ⟨_, List.mem_singleton_self _, hj j h⟩) (Frame.refl _ _)
+  · exact foldl_bytes (fun j => (s.zmm x).extractLsb' (8 * j) 8) _ n _ (by omega) j hj
   · simp only [exec, State.storeMasked512B, ea, ha, hn]
-    exact ifp (show ∀ j ∈ List.range n, InRegions s.wr (s.gpr .r11 + BitVec.ofNat 64 j) 1 from
+    exact ifp (show ∀ j ∈ List.range n, InRegions s.wr (s.gpr o + BitVec.ofNat 64 j) 1 from
       fun j h => hw _ _ ⟨_, List.mem_singleton_self _, hj j h⟩) _ _
 
 /-! ## A polynomial of the ciphertext -/
@@ -540,16 +539,12 @@ theorem cRows_ok {d : Nat} (hd : DS d) {s : State} (h9 : s.gpr .r9 = s.syms zTbl
   · rename_i h
     exact WP.block_nil (fin ⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩ fun h' => absurd h' h)
 
-/-- The bytes of a polynomial of the ciphertext, from their bits. -/
-theorem c_bytes {d : Nat} (hd : 0 < d) {m : Mem} {out : Addr} {V : Poly}
-    (h : ∀ P < 32 * d * 8, (m (out + BitVec.ofNat 64 (P / 8))).getLsbD (P % 8) = (Spec.MlKem.compress d V[P / d]!).testBit (P % d)) :
-    bytesAt m out (32 * d) = Spec.MlKem.compressEncode d V := by
-  have hF : ∀ a ∈ (V.map (Spec.MlKem.compress d)).toList, a < 2 ^ d := fun a ha => by
-    rw [Vector.toList_map] at ha
-    obtain ⟨x, _, rfl⟩ := List.mem_map.mp ha
-    exact Nat.mod_lt _ (Nat.two_pow_pos d)
+/-- `ByteEncode_d`, from its bits. -/
+theorem enc_bytes {d : Nat} (hd : 0 < d) {m : Mem} {out : Addr} {F : Vector Nat Spec.MlKem.n} (hF : ∀ a ∈ F.toList, a < 2 ^ d)
+    (h : ∀ P < 32 * d * 8, (m (out + BitVec.ofNat 64 (P / 8))).getLsbD (P % 8) = (F[P / d]!).testBit (P % d)) :
+    bytesAt m out (32 * d) = Spec.MlKem.byteEncode d F := by
   refine VG.Proof.MlKem.bytesAt_eq! (VG.Proof.MlKem.byteEncode_length d _) fun k hk => ?_
-  rw [Spec.MlKem.compressEncode, VG.Proof.MlKem.byteEncode_getElem hd hF hk]
+  rw [VG.Proof.MlKem.byteEncode_getElem hd hF hk]
   apply BitVec.eq_of_getLsbD_eq
   intro j hj
   have hb := h (8 * k + j) (by omega)
@@ -557,8 +552,19 @@ theorem c_bytes {d : Nat} (hd : 0 < d) {m : Mem} {out : Addr} {V : Poly}
   rw [hb, BitVec.getLsbD_ofNat, Nat.testBit_eq_decide_div_mod_eq (x := _ / _), Nat.div_div_eq_div_mul, ← Nat.pow_add, VG.Proof.MlKem.digits_bit hd hF, decide_eq_true hj, Bool.true_and,
     Nat.testBit_eq_decide_div_mod_eq]
   have hn : (8 * k + j) / d < 256 := Nat.div_lt_of_lt_mul (by omega)
-  rw [List.getD_eq_getElem?_getD, Vector.toList_map, List.getElem?_map, List.getElem?_eq_getElem (by rw [Vector.length_toList]; exact hn), getElem!_pos V _ hn]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [Vector.length_toList]; exact hn), getElem!_pos F _ hn]
   simp
+
+/-- The bytes of a polynomial of the ciphertext, from their bits. -/
+theorem c_bytes {d : Nat} (hd : 0 < d) {m : Mem} {out : Addr} {V : Poly}
+    (h : ∀ P < 32 * d * 8, (m (out + BitVec.ofNat 64 (P / 8))).getLsbD (P % 8) = (Spec.MlKem.compress d V[P / d]!).testBit (P % d)) :
+    bytesAt m out (32 * d) = Spec.MlKem.compressEncode d V := by
+  refine enc_bytes hd (fun a ha => ?_) fun P hP => ?_
+  · rw [Vector.toList_map] at ha
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp ha
+    exact Nat.mod_lt _ (Nat.two_pow_pos d)
+  · have hn : P / d < 256 := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm 32, Nat.mul_assoc] at hP; exact hP)
+    rw [h P hP, getElem!_pos V _ hn, getElem!_pos (V.map (Spec.MlKem.compress d)) _ hn, Vector.getElem_map]
 
 /-! ## `μ` -/
 

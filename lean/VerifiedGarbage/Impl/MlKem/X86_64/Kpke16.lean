@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.X86_64.Kem
 public import VerifiedGarbage.Impl.MlKem.X86_64.Arith16
-public import VerifiedGarbage.Impl.MlKem.X86_64.Enc512
+public import VerifiedGarbage.Impl.MlKem.X86_64.Kg512
 public import VerifiedGarbage.Impl.MlKem.X86_64.Frag
 
 /-!
@@ -233,15 +233,20 @@ def kpkeKg (L : Kem) (A : Prims) (mul : Nat → Prog isa) : Prog isa := .seq (kp
 
 /-! ## Calls of the K-PKE functions -/
 
-/-- `vg_mlkem*_kpke_keygen(ek, dk, a, se, scratch)`. -/
-def Kem.kpkeKgAt (L : Kem) (ek dk a se z : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi ek ++ lea .rsi dk ++ lea .rdx a ++ lea .rcx se ++ lea .r8 z))
-    (.call (L.p.fn "kpke_keygen") (kpkeKg L .avx2 keygenMul16Y))
-
-/-- What the names of `vg_mlkem*_kpke_encrypt` and `vg_mlkem*_kpke_decrypt` end with. -/
+/-- What the names of the K-PKE functions end with. -/
 def KMul.encS : KMul → String
   | .avx2 => ""
   | .avx512 => "_avx512"
+
+/-- The code of `vg_mlkem*_kpke_keygen` of the parameter set `L`. -/
+def KMul.kg (L : Kem) : KMul → Prog isa
+  | .avx2 => kpkeKg L .avx2 keygenMul16Y
+  | .avx512 => Z.keygen L.k
+
+/-- `vg_mlkem*_kpke_keygen(ek, dk, a, se, scratch)`. -/
+def Kem.kpkeKgAt (L : Kem) (M : KMul) (ek dk a se z : Ptr) : Prog isa :=
+  .seq (.block (lea .rdi ek ++ lea .rsi dk ++ lea .rdx a ++ lea .rcx se ++ lea .r8 z))
+    (.call (L.p.fn "kpke_keygen" ++ M.encS) (M.kg L))
 
 /-- The code of `vg_mlkem*_kpke_encrypt` of the parameter set `L`. -/
 def KMul.enc (L : Kem) : KMul → Prog isa

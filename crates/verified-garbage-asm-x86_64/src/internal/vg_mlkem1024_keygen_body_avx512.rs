@@ -136,7 +136,7 @@ call {vg_mlkem16_cbd2_avx2}
 .base64 "SInfSIHHgGUAAEiJ3kiBxgA+AAA="
 call {vg_mlkem16_cbd2_avx2}
 .base64 "TInnSIPHAEyJ7kiDxgBIidpIgcIAEAAASInZSIHBADAAAEmJ2EmBwABCAAA="
-call {vg_mlkem1024_kpke_keygen}
+call {vg_mlkem1024_kpke_keygen_avx512}
 .base64 "TInnSIHHAAYAAEiJ3kiBxgAEAAC5BAAAAA=="
 221:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
@@ -165,6 +165,6 @@ jne 223b
         vg_mlkem16_sample8_squeeze_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_squeeze_avx512::vg_mlkem16_sample8_squeeze_avx512,
         vg_mlkem16_sample8_fin_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_fin_avx512::vg_mlkem16_sample8_fin_avx512,
         vg_mlkem16_cbd2_avx2 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx2::vg_mlkem16_cbd2_avx2,
-        vg_mlkem1024_kpke_keygen = sym crate::mlkem1024::vg_mlkem1024_kpke_keygen::vg_mlkem1024_kpke_keygen,
+        vg_mlkem1024_kpke_keygen_avx512 = sym crate::mlkem1024::vg_mlkem1024_kpke_keygen_avx512::vg_mlkem1024_kpke_keygen_avx512,
     )
 }

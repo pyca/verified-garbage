@@ -942,7 +942,7 @@ vg_mlkem1024_keygen_body_avx512:
 	add rcx, 12288
 	mov r8, rbx
 	add r8, 16896
-	call {vg_mlkem1024_kpke_keygen}
+	call {vg_mlkem1024_kpke_keygen_avx512}
 	mov rdi, r12
 	add rdi, 1536
 	mov rsi, rbx

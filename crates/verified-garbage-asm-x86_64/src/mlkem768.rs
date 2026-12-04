@@ -712,5 +712,13 @@ pub(crate) mod vg_mlkem768_kpke_encrypt_avx512;
 pub(crate) mod vg_mlkem768_kpke_keygen_ntt;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem768_kpke_keygen_ntt_avx512.rs"]
+pub(crate) mod vg_mlkem768_kpke_keygen_ntt_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_kpke_keygen_row.rs"]
 pub(crate) mod vg_mlkem768_kpke_keygen_row;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_kpke_keygen_row_avx512.rs"]
+pub(crate) mod vg_mlkem768_kpke_keygen_row_avx512;
