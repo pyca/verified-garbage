@@ -29,7 +29,7 @@ section
 
 open VG VG.X86_64
 open VG.Proof.Bignum.X86_64.Ifma (qv)
-open VG.Proof.Poly1305.X86_64.Avx2 (sel4 sel4_lt)
+open VG.Proof.Poly1305.X86_64.Avx2 (sel4 sel4_lt lo32)
 open VG.Proof.X25519.X86_64.Ifma (mad52 mad52_toNat)
 open VG.Impl.Rsa.X86_64.CrtIfma (vreg)
 
@@ -61,6 +61,7 @@ def T.int (E : Env) : T → Nat → Int
   | .mask a j0 j1 j2 j3, k => if 64 ≤ pick4 j0 j1 j2 j3 k then a.int E k else a.int E k % 2 ^ pick4 j0 j1 j2 j3 k
   | .blend a b m, k => if m.testBit k then b.int E k else a.int E k
   | .perm a o, k => a.int E (sel4 o k)
+  | .mul a b, k => a.int E k * b.int E k
   | .mad false c a b, k => c.int E k + a.int E k % 2 ^ 52 * (b.int E k % 2 ^ 52) % 2 ^ 52
   | .mad true c a b, k => c.int E k + a.int E k % 2 ^ 52 * (b.int E k % 2 ^ 52) / 2 ^ 52
   | .slr a n j, k => a.int E k * 2 ^ n % 2 ^ 64 / 2 ^ j
@@ -96,6 +97,8 @@ def T.iv (B : Bnds) : T → Nat → Option (Int × Int)
     else some (0, 2 ^ pick4 j0 j1 j2 j3 k - 1)
   | .blend a b m, k => if m.testBit k then b.iv B k else a.iv B k
   | .perm a o, k => a.iv B (sel4 o k)
+  | .mul a b, k => (a.iv B k).bind fun x => (b.iv B k).bind fun y =>
+    if 0 ≤ x.1 ∧ x.2 < 2 ^ 32 ∧ 0 ≤ y.1 ∧ y.2 < 2 ^ 32 then some (0, x.2 * y.2) else none
   | .mad false c a b, k => (c.iv B k).bind fun x => (a.iv B k).bind fun _ => (b.iv B k).map fun _ =>
     (x.1, x.2 + (2 ^ 52 - 1))
   | .mad true c a b, k => (c.iv B k).bind fun x => (a.iv B k).bind fun y => (b.iv B k).map fun z =>
@@ -170,6 +173,12 @@ noncomputable def ivMad (h : Bool) (c a b : Option (Nat × Nat)) : Option (Nat �
       (ivIf (Bool.rec false (Nat.ble ivO u'') (Nat.ble ivO u')) l
         (Nat.add u (Nat.div (Nat.mul (capN l' u') (capN l'' u'')) (2 ^ 52)))) h
 
+noncomputable def ivMul (a b : Option (Nat × Nat)) : Option (Nat × Nat) :=
+  ivBind a fun l h => ivBind b fun l' h' =>
+    ivIf (Bool.rec false (Bool.rec false (Nat.blt h' (ivO + 2 ^ 32)) (Nat.blt h (ivO + 2 ^ 32)))
+        (Bool.rec false (Bool.rec false (Nat.ble ivO l') (Nat.ble ivO l)) (Bool.rec false (Nat.ble ivO h') (Nat.ble ivO h))))
+      ivO (Nat.add (Nat.mul (Nat.sub h ivO) (Nat.sub h' ivO)) ivO)
+
 noncomputable def ivSlr (a : Option (Nat × Nat)) (j : Nat) : Option (Nat × Nat) :=
   ivBind a fun _ _ => some (ivO, Nat.add (Nat.div (2 ^ 64 - 1) (Nat.pow 2 j)) ivO)
 
@@ -185,6 +194,7 @@ noncomputable def T.ivN (B : Bnds) (t : T) : Nat → Option (Nat × Nat) :=
     (fun _ _ a b k => ivSub (a k) (b k)) (fun _ n a k => ivShl (a k) n) (fun _ n a k => ivShr (a k) n)
     (fun _ n a k => ivSra (a k) n) (fun _ j0 j1 j2 j3 a k => ivMask (a k) (pick4 j0 j1 j2 j3 k))
     (fun _ _ m a b k => Bool.rec (a k) (b k) (m.testBit k)) (fun _ o a k => a (sel4 o k))
+    (fun _ _ a b k => ivMul (a k) (b k))
     (fun h _ _ _ c a b k => ivMad h (c k) (a k) (b k)) (fun _ _ j a k => ivSlr (a k) j)
     (fun _ _ _ c a b k => ivSel (c k) (a k) (b k)) t
 
@@ -378,6 +388,25 @@ theorem T.ivN_ok (B : Bnds) : ∀ (t : T) (k : Nat) {x : Nat × Nat}, t.ivN B k 
     | true => exact ihb k (by simpa only [T.ivN, hm] using e)
     | false => exact iha k (by simpa only [T.ivN, hm] using e)
   | perm a o iha => exact fun k x e => iha (sel4 o k) e
+  | mul a b iha ihb =>
+    intro k x e
+    have e : ivMul (T.ivN B a k) (T.ivN B b k) = some x := e
+    obtain ⟨l, h, ea, e⟩ := ivBind_some e
+    obtain ⟨l', h', eb, e⟩ := ivBind_some e
+    obtain ⟨c, rfl⟩ := ivIf_some e
+    simp only [bool_rec_and, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at c
+    obtain ⟨y, hy, r1, r2⟩ := iha k ea
+    obtain ⟨z, hz, s1, s2⟩ := ihb k eb
+    simp only at r1 r2 s1 s2
+    refine ⟨(0, y.2 * z.2), ?_, ?_, ?_⟩
+    · rw [T.iv, hy, hz]
+      exact ite_eq_left ⟨by omega_using [r1, c], by omega_using [r2, c], by omega_using [s1, c], by omega_using [s2, c]⟩
+    · show (0 : Int) = (ivO : Int) - ivO
+      omega_using []
+    · show y.2 * z.2 = (((h - ivO) * (h' - ivO) + ivO : Nat) : Int) - ivO
+      rw [show y.2 = ((h - ivO : Nat) : Int) by omega_using [r2, c], show z.2 = ((h' - ivO : Nat) : Int) by omega_using [s2, c],
+        ← Int.natCast_mul]
+      omega_using []
   | mad hi c a b ihc iha ihb =>
     intro k x e
     have e : ivMad hi (T.ivN B c k) (T.ivN B a k) (T.ivN B b k) = some x := e
@@ -541,6 +570,20 @@ theorem R64.mad {c a b : BitVec 64} {C A B : Int} (hc : R64 c C) (ha : R64 a A) 
   generalize M * N = Q
   cases h <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega_using [hc]
 
+theorem R64.mul {x y : BitVec 64} {X Y : Int} (hx : R64 x X) (hy : R64 y Y) (x0 : 0 ≤ X) (x1 : X < 2 ^ 32) (y0 : 0 ≤ Y)
+    (y1 : Y < 2 ^ 32) : R64 (lo32 x * lo32 y) (X * Y) := by
+  have lo (x : BitVec 64) (X : Int) (hx : R64 x X) (h0 : 0 ≤ X) (h1 : X < 2 ^ 32) : ((lo32 x).toNat : Int) = X := by
+    have e := hx.nat h0 (by omega_using [h1])
+    have : (lo32 x).toNat = x.toNat % 2 ^ 32 := by
+      simp only [lo32, BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
+      omega_using []
+    omega_using [this, e, h1]
+  have ex := lo x X hx x0 x1
+  have ey := lo y Y hy y0 y1
+  subst ex ey
+  rw [R64, BitVec.toNat_mul, ← Int.natCast_mul]
+  omega_using []
+
 theorem R64.slr {x : BitVec 64} {X : Int} (hx : R64 x X) (n j : Nat) :
     R64 ((x <<< n) >>> j) (X * 2 ^ n % 2 ^ 64 / 2 ^ j) := by
   have h1 : R64 (x <<< n) (X * 2 ^ n % 2 ^ 64) := by
@@ -680,6 +723,20 @@ theorem iv_ok {s₀ : State} {B : Bnds} (hB : EnvOK s₀ B) :
   | perm a o iha =>
     intro k iv hk h
     exact iha (sel4 o k) iv (sel4_lt _ _) h
+  | mul a b iha ihb =>
+    intro k iv hk h
+    simp only [T.iv, Option.bind_eq_some_iff] at h
+    obtain ⟨x, hx, y, hy, h⟩ := h
+    split at h
+    case isFalse => cases h
+    rename_i hr
+    cases h
+    obtain ⟨ra, la, ua⟩ := iha k x hk hx
+    obtain ⟨rb, lb, ub⟩ := ihb k y hk hy
+    have a0 := Int.le_trans hr.1 la
+    have b0 := Int.le_trans hr.2.2.1 lb
+    exact ⟨ra.mul rb a0 (Int.lt_of_le_of_lt ua hr.2.1) b0 (Int.lt_of_le_of_lt ub hr.2.2.2), Int.mul_nonneg a0 b0,
+      Int.mul_le_mul ua ub b0 (Int.le_trans a0 ua)⟩
   | mad hh c a b ihc iha ihb =>
     intro k iv hk h
     cases hh with

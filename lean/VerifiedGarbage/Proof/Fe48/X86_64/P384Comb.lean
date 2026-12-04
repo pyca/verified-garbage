@@ -52,7 +52,7 @@ def rho : Fin p := Fin.ofNat p rInv
 abbrev cK : List Ent := Fe48.X86_64.Comb.cK 8 102
 abbrev cX (A : J3 p) : Fin p → Fin p → Fin p → Fin p → Nat → Fin p := Fe48.X86_64.Comb.cX rho A
 
-theorem mok : MaddOk par0 p 8 3264 102 SLOTS carI car2I sqrI mulI where
+theorem mok : MaddOk par0 p 8 [(3264, 32)] 102 SLOTS (carI ++ sqrI) (car2I ++ mulI) where
   fld := pts.fld0
   len := rfl
   al := rfl
@@ -311,16 +311,18 @@ variable {base T : Addr}
 def Mk (base : Addr) (z : Bool) (m : Mem) : Prop := ∀ i < 4, Mont.word m base (3536 + 8 * i) = sg z
 
 theorem Mk.ctx {s : State} (hc : CR base s) {z : Bool} (h : Mk base z s.mem) : Ctx (kPar par0 z) s :=
-  ctxG_ok hc.scr (cst := kwLit ++ List.replicate 4 (if z then 2 ^ 64 - 1 else 0)) (by cases z <;> decide) hc.r10 fun i hi => by
+  ctxG_ok (A := .ifma) hc.scr (cst := kwLit ++ List.replicate 4 (if z then 2 ^ 64 - 1 else 0)) (by cases z <;> decide) hc.r10 (fun i hi => by
     have hi : i < 34 := by cases z <;> exact hi
     by_cases h3 : i < 30
     · rw [hc.kok i h3]
-      exact congrArg _ (by rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h3])
+      refine congrArg _ ?_
+      show kwLit.getD i 0 = _
+      rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h3]
     · have e := h (i - 30) (by omega)
       rw [show 3536 + 8 * (i - 30) = 3296 + 8 * i by omega] at e
       rw [e]
       clear e h
-      rcases (by omega : i = 30 ∨ i = 31 ∨ i = 32 ∨ i = 33) with rfl | rfl | rfl | rfl <;> cases z <;> decide
+      rcases (by omega : i = 30 ∨ i = 31 ∨ i = 32 ∨ i = 33) with rfl | rfl | rfl | rfl <;> cases z <;> decide) (by decide) (fun _ h => absurd h List.not_mem_nil)
 
 /-- What the loop writes. -/
 def lpW : List (Nat × Nat) := (3536, 32) :: cW
@@ -650,7 +652,7 @@ theorem slots6 {M : Impl.Mont.Mod} (h : MP M) : Lay M 8192 (· ∈ [736, 784, 83
   · rw [h.n, h.mo]; decide
   · rw [h.n, h.tmp]; decide
 
-theorem ou_run : Run par0 8 3264 cK (ouB 8 SLOTS) one4 := by decide +kernel
+theorem ou_run : Run par0 8 8 [(3264, 32)] cK (ouB 8 SLOTS) one4 := by decide +kernel
 
 /-- What the conversion writes. -/
 def oW : List (Nat × Nat) := [(736, 192), (2240, 1056), (4048, 48)]
@@ -679,12 +681,12 @@ theorem toR_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hc : CR base s) (hM :
     simp only [toR, Code.inline, List.append_assoc]; rfl
   have hn := hc.scr.nowrap
   have hp0 : 0 < p := by decide +kernel
-  have Cs : Ctx par s := hc.ctx.lo (lo := 2496) (by decide)
+  have Cs : Ctx par s := hc.ctx.zs (by decide) (by decide)
   rw [e0]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (ln_ok Cs hc.scr.rdi (by decide) hH) fun a ⟨va, ha⟩ => ?_
-  have Fa : Fr base 8192 oW s a := (Fr.refl hc.scr).vs va (by simp [oW])
+  have Fa : Fr base 8192 oW s a := (Fr.refl hc.scr).vs va (by simp [oW, xz])
   rw [WP.block_append_iff]
   refine WP.mono (vz_ok a) fun b ⟨bm, kb⟩ => ?_
   have Fb := Fa.regs kb (by decide) bm
@@ -734,7 +736,7 @@ theorem conv_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hc : CR base s) (hM 
       tm base t.mem 736 = rho * rho * (A.X * (A.Z * A.Z * A.Z)) ∧ tm base t.mem 784 = rho * rho * (A.Y * (A.Z * A.Z)) ∧
         tm base t.mem 832 = rho * rho * (A.Z * A.Z * (A.Z * A.Z * A.Z)) := by
   obtain ⟨o0, o1, o2⟩ := ouX 8 SLOTS rho A R P x y
-  have h1 : WP isa (seqC carI car2I sqrI mulI (ouB 8 SLOTS)) s _ := run_ok pts.fld0 (by decide) ou_run hc.ctx hA (fun _ _ => rfl)
+  have h1 : WP isa (seqC (carI ++ sqrI) (car2I ++ mulI) (ouB 8 SLOTS)) s _ := run_ok pts.fld0 (by decide) ou_run hc.ctx hA (fun _ _ => rfl)
   refine WP.seq (WP.mono (WP.seq_iff.1 h1) fun a ha => WP.seq (WP.mono ha fun b ⟨vb, _, Hb⟩ => ?_))
   have lb : CK base [] s b := .vs hc.scr.rdi vb
   have rb := hc.ck lb (by decide)

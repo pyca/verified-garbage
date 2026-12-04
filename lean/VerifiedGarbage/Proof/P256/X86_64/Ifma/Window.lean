@@ -68,9 +68,9 @@ theorem kwords_length : kwords.length = 220 := by decide +kernel
 
 /-- The blocks' constants in the working space are apart from the vectors' slots. -/
 theorem sep_pool {base : Addr} {d : Nat} (hd : d + 32 ≤ 1760) :
-    Mem.Sep (base + BitVec.ofNat 64 KB + BitVec.ofNat 64 d) 32 (base + BitVec.ofNat 64 par.lo) (par.win - par.lo) := by
+    Mem.Sep (base + BitVec.ofNat 64 KB + BitVec.ofNat 64 d) 32 (base + BitVec.ofNat 64 slo) (par.win - slo) := by
   intro x hx hy
-  have hlo : par.lo = 5056 := rfl
+  have hlo : slo = 5056 := rfl
   have hwin : par.win = 5920 := rfl
   rw [Offset.add_add, Offset.lt_iff x base (by simp only [KB]; omega_using [hd])] at hx
   rw [Offset.lt_iff x base (by omega_using [hy, hwin])] at hy
@@ -223,7 +223,7 @@ theorem vinit_ok {c : Joint.Cfg} {base T : Addr} {size u v : Nat} {G Q : Point C
     exact ⟨⟨base, size⟩, List.mem_append_right _ hsf.wr,
       Region.contains_off (Region.contains_self base size) (by simp only [KB]; omega_using [hpool, hd])⟩
   obtain hca : Ctx par a := by
-    refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => ?_, fun b d _ _ hd => ?_, fun d hd => ?_, fun d hd => ?_,
+    refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => ?_, fun b d _ _ hd => all1 ?_, fun d hd => ?_, fun d hd => all1 ?_,
       fun i hi => ?_, by decide⟩
     · rw [ka.wr, ka.gpr .rdi (by decide), hsf.rdi]
       have hwin : par.win = 5920 := rfl

@@ -28,16 +28,16 @@ def base : Nat := 3328
 
 /-- The slots are from `3328` of the working space, the first, which most blocks only read, before `3680`, and the products' own
 from `4736`. -/
-def par0 : Par := ⟨.r10, kwLit, fun _ => 0, 5280, 3328, 0⟩
-def par : Par := { par0 with lo := 3680 }
+def par0 : Par := ⟨.r10, kwLit, fun _ => 0, 5280, [(3328, 1952)], 0⟩
+def par : Par := { par0 with zs := [(3680, 1600)] }
 
-theorem fld : FldOk par p 11 4736 carI car2I sqrI mulI :=
+theorem fld : FldOk par p 11 [(4736, 544)] carI car2I sqrI mulI :=
   ⟨by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-theorem pts : PtOk par par0 p 11 4736 136 base carI car2I sqrI mulI where
-  fld := fld
-  fld0 := ⟨by decide, by decide, by decide, by decide, fld.car, fld.car2a, fld.car2b, fld.sqr, fld.mul⟩
-  al := by decide
+theorem pts : PtOk par par0 p 11 [(4736, 544)] 136 base (carI ++ sqrI) (car2I ++ mulI) where
+  fld := fld.prods
+  fld0 := (⟨by decide, by decide, by decide, by decide, fld.car, fld.car2a, fld.car2b, fld.sqr, fld.mul⟩ : FldOk par0 p 11 [(4736, 544)] carI car2I sqrI mulI).prods
+  hal := by decide
   dbl := by decide +kernel
   add := by decide +kernel
   load := by decide +kernel

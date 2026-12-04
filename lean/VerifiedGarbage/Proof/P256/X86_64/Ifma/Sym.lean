@@ -33,7 +33,7 @@ open VG.Proof.Bignum.X86_64.AmmSym (baseOff baseOff_ok)
 open VG.Proof.Bignum.X86_64.Ifma (vi vreg_vi vi_lt vi_inj qv qv_setVy qword256_lanes qword_lane256 qword256_madd
   lane_app0 lane_app1 gpr_setVy)
 open VG.Proof.Poly1305.X86_64.Avx2 (qword_app0 qword_app1 qword_paddq qword_psrlq qword_psllq mod2_lt qword256_eq qword256_cat
-  qword_and qword256_perm sel4 sel4_lt)
+  qword_and qword256_perm sel4 sel4_lt lo32 qword_pmuludq qw qw_lane qw_vpblendd pick2)
 open VG.Proof.X25519.X86_64.Ifma (mad52 qword_madd52 qword_psubq)
 open VG.Impl.Rsa.X86_64.CrtIfma (vreg)
 
@@ -67,6 +67,8 @@ inductive T
   | blend (a b : T) (m : Nat)
   /-- `vpermq`: quadword `sel4 o k` of `a`. -/
   | perm (a : T) (o : Nat)
+  /-- The product of the low halves. -/
+  | mul (a b : T)
   /-- `vpmadd52luq`, `vpmadd52huq` (`h`). -/
   | mad (h : Bool) (c a b : T)
   /-- Shifted left by `n` (in 64 bits), then right by `k`. -/
@@ -87,6 +89,7 @@ def T.eval (s₀ : State) : T → Nat → BitVec 64
   | .mask a j0 j1 j2 j3, k => a.eval s₀ k &&& BitVec.ofNat 64 (2 ^ pick4 j0 j1 j2 j3 k - 1)
   | .blend a b m, k => if m.testBit k then b.eval s₀ k else a.eval s₀ k
   | .perm a o, k => a.eval s₀ (sel4 o k)
+  | .mul a b, k => lo32 (a.eval s₀ k) * lo32 (b.eval s₀ k)
   | .mad h c a b, k => mad52 h (c.eval s₀ k) (a.eval s₀ k) (b.eval s₀ k)
   | .slr a n j, k => (a.eval s₀ k <<< n) >>> j
   | .sel c a b, k => (c.eval s₀ k &&& b.eval s₀ k) ||| (~~~c.eval s₀ k &&& a.eval s₀ k)
@@ -108,10 +111,26 @@ structure Par where
   cst : List Nat
   lim : Reg → Nat
   win : Nat
-  /-- The stores are from `lo` of the working space. -/
-  lo : Nat
+  /-- The parts of the working space that the stores are in: where each starts, and its length. -/
+  zs : List (Nat × Nat)
   /-- The offsets of the working space that are loaded from and stored to, modulo 32. -/
   al : Nat
+
+/-- Whether the 32 bytes at `o` are in one of the parts `zs`. -/
+def inZ (zs : List (Nat × Nat)) (o : Nat) : Bool := zs.any fun z => Nat.ble z.1 o && Nat.ble (o + 32) (z.1 + z.2)
+
+theorem inZ_ok {zs : List (Nat × Nat)} {o : Nat} (h : inZ zs o = true) : ∃ z ∈ zs, z.1 ≤ o ∧ o + 32 ≤ z.1 + z.2 := by
+  obtain ⟨z, hz, h⟩ := List.any_eq_true.1 h
+  simp only [Bool.and_eq_true, Nat.ble_eq] at h
+  exact ⟨z, hz, h⟩
+
+/-- The parts `ys` are in the parts `zs`. -/
+def SubZ (zs ys : List (Nat × Nat)) : Prop := ∀ y ∈ ys, ∃ z ∈ zs, z.1 ≤ y.1 ∧ y.1 + y.2 ≤ z.1 + z.2
+
+instance (zs ys : List (Nat × Nat)) : Decidable (SubZ zs ys) := inferInstanceAs (Decidable (∀ y ∈ ys, ∃ z ∈ zs, _))
+
+/-- What is true of the only part. -/
+theorem all1 {p : Nat × Nat → Prop} {z : Nat × Nat} (h : p z) : ∀ y ∈ [z], p y := fun _ hy => List.mem_singleton.1 hy ▸ h
 
 /-- The terms of the thirty-two vector registers (by number), and the stores
 into the working space, the last first: the offset and what was stored. -/
@@ -194,13 +213,43 @@ def VSym.eop (σ : VSym) : EOp → Option VSym
   | .vpmadd52 h d a b => some (σ.set d (.mad h (σ.get d) (σ.get a) (σ.get b)))
   | _ => none
 
+/-- The result of an AVX2 instruction of two operands. -/
+def binT : VBinOp → T → T → Option T
+  | .vpaddq, a, b => some (.add a b)
+  | .vpsubq, a, b => some (.sub a b)
+  | .vpmuludq, a, b => some (.mul a b)
+  | .vpand, a, b => (maskOf b).map fun j => .mask a j.1 j.2.1 j.2.2.1 j.2.2.2
+  | _, _, _ => none
+
+/-- The quadwords of the second operand that `vpblendd` takes, where they are whole. -/
+def blendQ (n : Nat) : Option Nat :=
+  (List.range 16).find? fun m => (if m.testBit 0 then 3 else 0) + (if m.testBit 1 then 12 else 0) + (if m.testBit 2 then 48 else 0) +
+    (if m.testBit 3 then 192 else 0) == n
+
+/-- AVX2 instructions. -/
+def VSym.vop (σ : VSym) : VOp → Option VSym
+  | .vbin .vpxor .l256 d a b => if a = b then some (σ.set (.lo d) (.lit 0 0 0 0)) else none
+  | .vbin op .l256 d a b => (binT op (σ.get (.lo a)) (σ.get (.lo b))).map (σ.set (.lo d))
+  | .vshift .psrlq .l256 d a n => if n.toNat < 64 then some (σ.set (.lo d) (shrOf (σ.get (.lo a)) n.toNat)) else none
+  | .vshift .psllq .l256 d a n => if n.toNat < 64 then some (σ.set (.lo d) (.shl (σ.get (.lo a)) n.toNat)) else none
+  | .vpermq d a o => some (σ.set (.lo d) (.perm (σ.get (.lo a)) o.toNat))
+  | .vpblendd .l256 d a b n => (blendQ n.toNat).map fun m => σ.set (.lo d) (.blend (σ.get (.lo a)) (σ.get (.lo b)) m)
+  | .vmovdqa .l256 d a => some (σ.set (.lo d) (σ.get (.lo a)))
+  | _ => none
+
 /-- One instruction. -/
 def VSym.step (P : Par) (σ : VSym) : Instr → Option VSym
   | .eop o => σ.eop o
   | .evLoad d m => (σ.src P m).map fun t => σ.set d t
   | .evMadd52Load h d a m => (σ.src P m).map fun t => σ.set d (.mad h (σ.get d) (σ.get a) t)
   | .evStore m r => (baseOff m).bind fun bo =>
-    if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ P.lo ≤ bo.2 then some { σ with st := (bo.2, σ.get r) :: σ.st }
+    if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then some { σ with st := (bo.2, σ.get r) :: σ.st }
+    else none
+  | .vop o => σ.vop o
+  | .vbinLoad op .l256 d a m => (σ.src P m).bind fun t => (binT op (σ.get (.lo a)) t).map (σ.set (.lo d))
+  | .vmovdquLoad .l256 d m => (σ.src P m).map fun t => σ.set (.lo d) t
+  | .vmovdquStore .l256 m r => (baseOff m).bind fun bo =>
+    if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then some { σ with st := (bo.2, σ.get (.lo r)) :: σ.st }
     else none
   | _ => none
 
@@ -236,13 +285,29 @@ def VSym.eact : EOp → Act T (List (Nat × T))
   | .vpmadd52 h d a b => .r3 (vi d) (vi d) (vi a) (vi b) fun _ w x y => some (.mad h w x y)
   | _ => .bad
 
+/-- `VSym.vop`, as an `Act`. -/
+def VSym.vact : VOp → Act T (List (Nat × T))
+  | .vbin .vpxor .l256 d a b => if a = b then .r0 (vi (.lo d)) fun _ => some (.lit 0 0 0 0) else .bad
+  | .vbin op .l256 d a b => .r2 (vi (.lo d)) (vi (.lo a)) (vi (.lo b)) fun _ x y => binT op x y
+  | .vshift .psrlq .l256 d a n => if n.toNat < 64 then .r1 (vi (.lo d)) (vi (.lo a)) fun _ x => some (shrOf x n.toNat) else .bad
+  | .vshift .psllq .l256 d a n => if n.toNat < 64 then .r1 (vi (.lo d)) (vi (.lo a)) fun _ x => some (.shl x n.toNat) else .bad
+  | .vpermq d a o => .r1 (vi (.lo d)) (vi (.lo a)) fun _ x => some (.perm x o.toNat)
+  | .vpblendd .l256 d a b n => .r2 (vi (.lo d)) (vi (.lo a)) (vi (.lo b)) fun _ x y => (blendQ n.toNat).map fun m => .blend x y m
+  | .vmovdqa .l256 d a => .r1 (vi (.lo d)) (vi (.lo a)) fun _ x => some x
+  | _ => .bad
+
 /-- `VSym.step`, as an `Act`. -/
 def VSym.act (P : Par) : Instr → Act T (List (Nat × T))
   | .eop o => VSym.eact o
   | .evLoad d m => .r0 (vi d) fun st => srcOf P st m
   | .evMadd52Load h d a m => .r2 (vi d) (vi d) (vi a) fun st w x => (srcOf P st m).map fun t => .mad h w x t
   | .evStore m r => .s1 (vi r) fun st x => (baseOff m).bind fun bo =>
-    if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ P.lo ≤ bo.2 then some ((bo.2, x) :: st) else none
+    if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then some ((bo.2, x) :: st) else none
+  | .vop o => VSym.vact o
+  | .vbinLoad op .l256 d a m => .r1 (vi (.lo d)) (vi (.lo a)) fun st x => (srcOf P st m).bind fun t => binT op x t
+  | .vmovdquLoad .l256 d m => .r0 (vi (.lo d)) fun st => srcOf P st m
+  | .vmovdquStore .l256 m r => .s1 (vi (.lo r)) fun st x => (baseOff m).bind fun bo =>
+    if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then some ((bo.2, x) :: st) else none
   | _ => .bad
 
 theorem VSym.eact_below (o : EOp) : (VSym.eact o).Below (2 ^ 5) := by
@@ -251,14 +316,26 @@ theorem VSym.eact_below (o : EOp) : (VSym.eact o).Below (2 ^ 5) := by
     | trivial | exact vi_lt _ | exact ⟨vi_lt _, vi_lt _⟩ | exact ⟨vi_lt _, vi_lt _, vi_lt _⟩
     | exact ⟨vi_lt _, vi_lt _, vi_lt _, vi_lt _⟩
 
+theorem VSym.vact_below (o : VOp) : (VSym.vact o).Below (2 ^ 5) := by
+  unfold VSym.vact
+  split <;> (try split) <;> first
+    | trivial | exact vi_lt _ | exact ⟨vi_lt _, vi_lt _⟩ | exact ⟨vi_lt _, vi_lt _, vi_lt _⟩
+
 theorem VSym.act_below (P : Par) (i : Instr) : (VSym.act P i).Below (2 ^ 5) := by
   unfold VSym.act
   split <;> first
-    | trivial | exact VSym.eact_below _ | exact vi_lt _ | exact ⟨vi_lt _, vi_lt _, vi_lt _⟩
+    | trivial | exact VSym.eact_below _ | exact VSym.vact_below _ | exact vi_lt _ | exact ⟨vi_lt _, vi_lt _⟩ | exact ⟨vi_lt _, vi_lt _, vi_lt _⟩
 
 theorem VSym.eop_act (g : Nat → T) (st : List (Nat × T)) (o : EOp) :
     (VSym.mk g st).eop o = ((VSym.eact o).app g st).map fun p => ⟨p.1, p.2⟩ := by
   unfold VSym.eop VSym.eact
+  split <;> first
+    | rfl | (split <;> rfl)
+    | (simp only [Act.app, Option.map_map]; rfl)
+
+theorem VSym.vop_act (g : Nat → T) (st : List (Nat × T)) (o : VOp) :
+    (VSym.mk g st).vop o = ((VSym.vact o).app g st).map fun p => ⟨p.1, p.2⟩ := by
+  unfold VSym.vop VSym.vact
   split <;> first
     | rfl | (split <;> rfl)
     | (simp only [Act.app, Option.map_map]; rfl)
@@ -274,6 +351,17 @@ theorem VSym.step_act (P : Par) (g : Nat → T) (st : List (Nat × T)) (i : Inst
     cases baseOff _ with
     | none => rfl
     | some bo => simp only [Option.bind_some]; split <;> rfl
+  · exact VSym.vop_act g st _
+  · rename_i op d a m
+    simp only [Act.app, Option.map_map, VSym.src, srcOf]
+    cases (baseOff m).bind _ with
+    | none => rfl
+    | some t => simp only [Option.bind_some]; rfl
+  · simp only [Act.app, Option.map_map]; rfl
+  · simp only [Act.app, Option.map_map]
+    cases baseOff _ with
+    | none => rfl
+    | some bo => simp only [Option.bind_some]; split <;> rfl
   · rfl
 
 /-- `k t`, with `t` evaluated. -/
@@ -282,7 +370,7 @@ noncomputable def T.seq {β : Type} (t : T) (k : T → β) : β :=
     (fun b d k => k (.ld b d)) (fun a b _ _ k => k (.add a b)) (fun a b _ _ k => k (.sub a b))
     (fun a n _ k => k (.shl a n)) (fun a n _ k => k (.shr a n)) (fun a n _ k => k (.sra a n))
     (fun a j0 j1 j2 j3 _ k => k (.mask a j0 j1 j2 j3)) (fun a b m _ _ k => k (.blend a b m))
-    (fun a o _ k => k (.perm a o)) (fun h c a b _ _ _ k => k (.mad h c a b)) (fun a n j _ k => k (.slr a n j))
+    (fun a o _ k => k (.perm a o)) (fun a b _ _ k => k (.mul a b)) (fun h c a b _ _ _ k => k (.mad h c a b)) (fun a n j _ k => k (.slr a n j))
     (fun c a b _ _ _ k => k (.sel c a b)) t k
 
 theorem T.seq_eq {β : Type} (t : T) (k : T → β) : t.seq k = k t := by cases t <;> rfl
@@ -319,7 +407,7 @@ structure SRel (P : Par) (σ : VSym) (s₀ s : State) : Prop where
   eq : vm s₀ s = s
   mem : s.mem = stores s₀ σ.st
   al : ∀ e ∈ σ.st, e.1 % 32 = P.al ∧ e.1 + 32 ≤ P.win
-  lo : ∀ e ∈ σ.st, P.lo ≤ e.1
+  lo : ∀ e ∈ σ.st, inZ P.zs e.1 = true
 
 theorem SRel.gpr {P : Par} {σ : VSym} {s₀ s : State} (h : SRel P σ s₀ s) : s.gpr = s₀.gpr := by
   rw [← h.eq]; rfl
@@ -360,30 +448,31 @@ structure Ctx (P : Par) (s₀ : State) : Prop where
   rd : ∀ b d, b ≠ .rdi → b ≠ P.cb → d + 32 ≤ P.lim b →
     InRegions (s₀.rd ++ s₀.wr) (s₀.gpr b + BitVec.ofNat 64 d) 32
   sep : ∀ b d, b ≠ .rdi → b ≠ P.cb → d + 32 ≤ P.lim b →
-    Mem.Sep (s₀.gpr b + BitVec.ofNat 64 d) 32 (s₀.gpr .rdi + BitVec.ofNat 64 P.lo) (P.win - P.lo)
+    ∀ z ∈ P.zs, Mem.Sep (s₀.gpr b + BitVec.ofNat 64 d) 32 (s₀.gpr .rdi + BitVec.ofNat 64 z.1) z.2
   crd : ∀ d, d + 32 ≤ 8 * P.cst.length → InRegions (s₀.rd ++ s₀.wr) (s₀.gpr P.cb + BitVec.ofNat 64 d) 32
-  csep : ∀ d, d + 32 ≤ 8 * P.cst.length → Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 d) 32 (s₀.gpr .rdi + BitVec.ofNat 64 P.lo) (P.win - P.lo)
+  csep : ∀ d, d + 32 ≤ 8 * P.cst.length →
+    ∀ z ∈ P.zs, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 d) 32 (s₀.gpr .rdi + BitVec.ofNat 64 z.1) z.2
   cst : ∀ i, i < P.cst.length →
     s₀.mem.readW (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 (P.cst.getD i 0)
   cb : P.cb ≠ .rdi
 
 /-- A quadword of 32 bytes apart from the stores' part of the working space, after the stores. -/
 theorem stores_sep {P : Par} {s₀ : State} {a : Addr}
-    (hs : Mem.Sep a 32 (s₀.gpr .rdi + BitVec.ofNat 64 P.lo) (P.win - P.lo)) (hw : P.win < 2 ^ 62)
+    (hs : ∀ z ∈ P.zs, Mem.Sep a 32 (s₀.gpr .rdi + BitVec.ofNat 64 z.1) z.2) (hw : P.win < 2 ^ 62)
     {k : Nat} (hk : k < 4) :
-    ∀ (st : List (Nat × T)), (∀ e ∈ st, e.1 % 32 = P.al ∧ e.1 + 32 ≤ P.win) → (∀ e ∈ st, P.lo ≤ e.1) →
+    ∀ (st : List (Nat × T)), (∀ e ∈ st, e.1 % 32 = P.al ∧ e.1 + 32 ≤ P.win) → (∀ e ∈ st, inZ P.zs e.1 = true) →
       (stores s₀ st).readW (a + BitVec.ofNat 64 (8 * k)) 64 = s₀.mem.readW (a + BitVec.ofNat 64 (8 * k)) 64
   | [], _, _ => rfl
   | (e, t) :: st, he, hl => by
     have he0 := he (e, t) List.mem_cons_self
-    have hl0 := hl (e, t) List.mem_cons_self
+    obtain ⟨z, hz, hl0⟩ := inZ_ok (hl (e, t) List.mem_cons_self)
     simp only [stores]
     rw [Mem.readW_writeW_sep (w := 64) (w' := 256) ?_ (by decide)]
     · exact stores_sep hs hw hk st (fun x hx => he x (List.mem_cons_of_mem _ hx))
         (fun x hx => hl x (List.mem_cons_of_mem _ hx))
     · intro x hx hy
       simp only [Nat.reduceDiv] at hx hy
-      refine hs x ?_ ?_
+      refine hs z hz x ?_ ?_
       · simp only [Offset.sub_add_eq, Offset.toNat_sub_ofNat] at hx
         have := (x - a).isLt
         omega_using [hk, hx]
@@ -572,6 +661,166 @@ theorem selOf_eval (s₀ : State) (c a b : T) {k : Nat} (hk : k < 4) :
     | _ => simp [blendOf] at hm
   · rfl
 
+theorem setV_lo (s : State) (d : XReg) (x y : BitVec 128) : s.setV .l256 d x y = s.setVy (.lo d) (y ++ x) := by
+  simp only [State.setVy, lane_app0, lane_app1]
+
+theorem qv_lane (s : State) (r : XReg) {k : Nat} (hk : k < 4) : qword (s.lane r (k / 2)) (k % 2) = qv s (.lo r) k := by
+  show _ = qword256 (s.ymmHi r ++ s.xmm r) k
+  rw [qword256_eq]
+  rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> simp only [Nat.reduceDiv, Nat.reduceMul, lane_app0, lane_app1] <;> rfl
+
+/-- A quadword of two lanes. -/
+theorem qword256_two (f : Nat → BitVec 128) {k : Nat} (hk : k < 4) : qword256 (f 1 ++ f 0) k = qword (f (k / 2)) (k % 2) := by
+  rw [qword256_eq]
+  rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> simp only [Nat.reduceDiv, Nat.reduceMul, lane_app0, lane_app1]
+
+theorem mask_eval {s₀ : State} {b : T} {j : Nat × Nat × Nat × Nat} (hj : maskOf b = some j) {k : Nat} (hk : k < 4) :
+    b.eval s₀ k = BitVec.ofNat 64 (2 ^ pick4 j.1 j.2.1 j.2.2.1 j.2.2.2 k - 1) := by
+  cases b with
+  | lit w0 w1 w2 w3 =>
+    simp only [maskOf, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hj
+    obtain ⟨x, hx, y, hy, z, hz, u, hu, rfl⟩ := hj
+    simp only [T.eval]
+    rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> simp only [pick4]
+    · rw [maskBits_ok hx]
+    · rw [maskBits_ok hy]
+    · rw [maskBits_ok hz]
+    · rw [maskBits_ok hu]
+  | _ => simp [maskOf] at hj
+
+/-- The quadwords of `binT`'s terms. -/
+theorem binT_ok {s₀ : State} {op : VBinOp} {a b t : T} (e : binT op a b = some t) {x y : BitVec 128} {k i : Nat} (hi : i < 2) (hk : k < 4)
+    (hx : qword x i = a.eval s₀ k) (hy : qword y i = b.eval s₀ k) : qword (op.sse.eval x y) i = t.eval s₀ k := by
+  unfold binT at e
+  split at e
+  · cases e; simp only [VBinOp.sse, T.eval]; rw [qword_paddq _ _ hi, hx, hy]
+  · cases e; simp only [VBinOp.sse, T.eval]; rw [qword_psubq _ _ hi, hx, hy]
+  · cases e; simp only [VBinOp.sse, T.eval]; rw [qword_pmuludq _ _ hi, hx, hy]
+  · obtain ⟨j, hj, rfl⟩ := Option.map_eq_some_iff.1 e
+    simp only [VBinOp.sse, XBinOp.eval, T.eval]
+    rw [qword_and, hx, hy, mask_eval hj hk]
+  · cases e
+
+theorem blendQ_ok {n m : Nat} (h : blendQ n = some m) (a b : BitVec 64) {k : Nat} (hk : k < 4) :
+    pick2 a b (n.testBit (2 * k)) (n.testBit (2 * k + 1)) = if m.testBit k then b else a := by
+  have h1 := List.find?_some h
+  have h2 := List.mem_range.1 (List.mem_of_find?_eq_some h)
+  simp only [beq_iff_eq] at h1
+  subst h1
+  have key : ∀ m < 16, ∀ k < 4, ∀ c < 2, ((if m.testBit 0 then 3 else 0) + (if m.testBit 1 then 12 else 0) + (if m.testBit 2 then 48 else 0) +
+    (if m.testBit 3 then 192 else 0)).testBit (2 * k + c) = m.testBit k := by decide
+  rw [key m h2 k hk 1 (by decide), show 2 * k = 2 * k + 0 from rfl, key m h2 k hk 0 (by decide)]
+  have cat (x : BitVec 64) : x.extractLsb' 32 32 ++ x.extractLsb' 0 32 = x := by
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    rw [BitVec.getLsbD_append]
+    by_cases h : j < 32
+    · simp [h]
+    · simp [h, show 32 + (j - 32) = j by omega, show j - 32 < 32 by omega]
+  cases m.testBit k with
+  | false => exact cat a
+  | true => exact cat b
+
+theorem vop_ok {P : Par} {s₀ : State} {σ σ' : VSym} {s : State} (h : SRel P σ s₀ s) {o : VOp} (e : σ.vop o = some σ') :
+    SRel P σ' s₀ (o.exec s) := by
+  have hR : ∀ a k, k < 4 → qword (s.lane a (k / 2)) (k % 2) = (σ.get (.lo a)).eval s₀ k := fun a k hk => (qv_lane s a hk).trans (h.reg _ k hk)
+  unfold VSym.vop at e
+  split at e
+  · rename_i d a b
+    split at e
+    case isFalse => cases e
+    rename_i hab
+    cases e
+    subst hab
+    simp only [VOp.exec]
+    rw [setV_lo]
+    refine h.set fun k hk => ?_
+    rw [qword256_two (fun i => VBinOp.sse .vpxor |>.eval (s.lane a i) (s.lane a i)) hk]
+    simp only [VBinOp.sse, XBinOp.eval, BitVec.xor_self]
+    rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> simp [qword, T.eval, pick4]
+  · rename_i op d a b _
+    obtain ⟨t, ht, e⟩ := Option.map_eq_some_iff.1 e
+    cases e
+    simp only [VOp.exec]
+    rw [setV_lo]
+    refine h.set fun k hk => ?_
+    rw [qword256_two (fun i => op.sse.eval (s.lane a i) (s.lane b i)) hk]
+    exact binT_ok ht (mod2_lt k) hk (hR a k hk) (hR b k hk)
+  · rename_i d a n
+    split at e
+    case isFalse => cases e
+    rename_i hn
+    cases e
+    simp only [VOp.exec]
+    rw [setV_lo]
+    refine h.set fun k hk => ?_
+    rw [qword256_two (fun i => XShiftOp.eval .psrlq (s.lane a i) n) hk, qword_psrlq _ hn (mod2_lt k), shrOf_eval, hR a k hk]
+  · rename_i d a n
+    split at e
+    case isFalse => cases e
+    rename_i hn
+    cases e
+    simp only [VOp.exec]
+    rw [setV_lo]
+    refine h.set fun k hk => ?_
+    rw [qword256_two (fun i => XShiftOp.eval .psllq (s.lane a i) n) hk, qword_psllq _ hn (mod2_lt k), hR a k hk]; rfl
+  · rename_i d a o
+    cases e
+    refine h.set (d := .lo d) (v := permQwords (s.ymm a) o) fun k hk => ?_
+    rw [qword256_perm _ _ hk]
+    exact h.reg (.lo a) _ (sel4_lt _ _)
+  · rename_i d a b n
+    obtain ⟨m, hm, e⟩ := Option.map_eq_some_iff.1 e
+    cases e
+    have q := fun k hk => qw_vpblendd s d a b d n (k := k) hk
+    simp only [VOp.exec] at q ⊢
+    rw [setV_lo] at q ⊢
+    refine h.set fun k hk => ?_
+    have q := q k hk
+    simp only [ite_true] at q
+    rw [blendQ_ok hm _ _ hk] at q
+    have e1 (r : XReg) (t : State) : qw t r k = qv t (.lo r) k := by
+      rw [← qw_lane]; exact qv_lane t r hk
+    rw [e1, e1, e1, qv_setVy, ite_eq_left rfl, h.reg _ k hk, h.reg _ k hk] at q
+    exact q
+  · rename_i d a
+    cases e
+    simp only [VOp.exec]
+    rw [setV_lo]
+    refine h.set fun k hk => ?_
+    rw [qword256_two (fun i => s.lane a i) hk, hR a k hk]
+  · cases e
+
+theorem store_ok {P : Par} {s₀ : State} (hc : Ctx P s₀) {σ σ' : VSym} {s : State} (h : SRel P σ s₀ s) {m : MemOp} {r : VReg}
+    (e : ((baseOff m).bind fun bo => if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then
+      some { σ with st := (bo.2, σ.get r) :: σ.st } else none) = some σ') : ∃ s', s.store256 (s.ea m) (s.vy r) = some s' ∧ SRel P σ' s₀ s' := by
+  obtain ⟨⟨b, o⟩, hbo, e⟩ := Option.bind_eq_some_iff.1 e
+  dsimp only at e
+  split at e
+  case isFalse => cases e
+  rename_i ho
+  obtain ⟨hb, ho1, ho2, ho3⟩ := ho
+  subst hb
+  cases e
+  have ea : s.ea m = s₀.gpr .rdi + BitVec.ofNat 64 o := by rw [baseOff_ok hbo, h.gpr]
+  have hin : InRegions s.wr (s₀.gpr .rdi + BitVec.ofNat 64 o) 32 := by rw [h.wr]; exact hc.win o ho2
+  refine ⟨{ s with mem := s.mem.writeW (s₀.gpr .rdi + BitVec.ofNat 64 o) (s.vy r) },
+    by simp only [ea, State.store256, hin, ite_true], ?_⟩
+  refine ⟨fun r' k hk => h.reg r' k hk, ?_, ?_, ?_, ?_⟩
+  · rw [← h.eq]; rfl
+  · simp only [stores]
+    rw [← h.mem]
+    congr 1
+    refine VG.Proof.X25519.X86_64.Ifma.eq_of_qword256 fun k hk => ?_
+    rw [qword256_val _ _ hk]; exact h.reg r k hk
+  · intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact ⟨ho1, ho2⟩
+    · exact h.al x hx
+  · intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact ho3
+    · exact h.lo x hx
+
 theorem sstep_ok {P : Par} {s₀ : State} (hc : Ctx P s₀) {σ σ' : VSym} {s : State}
     (h : SRel P σ s₀ s) {i : Instr} (e : σ.step P i = some σ') :
     ∃ s', exec i s = some s' ∧ SRel P σ' s₀ s' := by
@@ -698,34 +947,31 @@ theorem sstep_ok {P : Par} {s₀ : State} (hc : Ctx P s₀) {σ σ' : VSym} {s :
     rw [qword256_madd _ _ _ _ hk]
     simp only [T.eval]
     rw [← qv, ← qv, hR d k hk, hR a k hk, hq k hk]
-  · rename_i m r
-    obtain ⟨⟨b, o⟩, hbo, e⟩ := Option.bind_eq_some_iff.1 e
-    dsimp only at e
-    split at e
-    case isFalse => cases e
-    rename_i ho
-    obtain ⟨hb, ho1, ho2, ho3⟩ := ho
-    subst hb
+  · obtain ⟨s', e1, e2⟩ := store_ok hc h e
+    exact ⟨s', e1, e2⟩
+  · exact ⟨_, rfl, vop_ok h e⟩
+  · rename_i op d a m
+    obtain ⟨t, ht, e⟩ := Option.bind_eq_some_iff.1 e
+    obtain ⟨u, hu, e⟩ := Option.map_eq_some_iff.1 e
     cases e
-    have ea : s.ea m = s₀.gpr .rdi + BitVec.ofNat 64 o := by rw [baseOff_ok hbo, h.gpr]
-    have hin : InRegions s.wr (s₀.gpr .rdi + BitVec.ofNat 64 o) 32 := by rw [h.wr]; exact hc.win o ho2
-    refine ⟨{ s with mem := s.mem.writeW (s₀.gpr .rdi + BitVec.ofNat 64 o) (s.vy r) },
-      by simp only [exec, ea, State.store256, hin, ite_true], ?_⟩
-    refine ⟨fun r' k hk => h.reg r' k hk, ?_, ?_, ?_, ?_⟩
-    · rw [← h.eq]; rfl
-    · simp only [stores]
-      rw [← h.mem]
-      congr 1
-      refine VG.Proof.X25519.X86_64.Ifma.eq_of_qword256 fun k hk => ?_
-      rw [qword256_val _ _ hk]; exact (hR r k hk).symm
-    · intro x hx
-      rcases List.mem_cons.1 hx with rfl | hx
-      · exact ⟨ho1, ho2⟩
-      · exact h.al x hx
-    · intro x hx
-      rcases List.mem_cons.1 hx with rfl | hx
-      · exact ho3
-      · exact h.lo x hx
+    obtain ⟨hin, hq⟩ := src_ok hc h ht
+    refine ⟨s.setV .l256 d (op.sse.eval (s.lane a 0) ((s.mem.readW (s.ea m) 256).extractLsb' 0 128))
+      (op.sse.eval (s.lane a 1) ((s.mem.readW (s.ea m) 256).extractLsb' 128 128)),
+      by simp only [exec, State.load256, hin, ite_true, Option.map_some], ?_⟩
+    generalize s.mem.readW (s.ea m) 256 = v at hq ⊢
+    rw [setV_lo]
+    refine h.set fun k hk => ?_
+    rw [show ((0 : Nat)) = 128 * 0 from rfl, qword256_two (fun i => op.sse.eval (s.lane a i) (v.extractLsb' (128 * i) 128)) hk]
+    exact binT_ok hu (mod2_lt k) hk ((qv_lane s a hk).trans (h.reg _ k hk)) ((qword_lane256 v k).trans (hq k hk))
+  · rename_i d m
+    obtain ⟨t, ht, e⟩ := Option.map_eq_some_iff.1 e
+    cases e
+    obtain ⟨hin, hq⟩ := src_ok hc h ht
+    refine ⟨s.setVy (.lo d) (s.mem.readW (s.ea m) 256),
+      by simp only [exec, State.load256, hin, ite_true, Option.map_some]; rfl, ?_⟩
+    exact h.set hq
+  · obtain ⟨s', e1, e2⟩ := store_ok hc h e
+    exact ⟨s', e1, e2⟩
   · cases e
 
 /-- A block of instructions. -/

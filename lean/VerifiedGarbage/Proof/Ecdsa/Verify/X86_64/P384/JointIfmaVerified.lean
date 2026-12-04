@@ -73,7 +73,7 @@ abbrev points384IfmaI : Prog isa :=
     (p384vx.sl U) (p384vx.sl V) (Joint.window publicJointAdxF (jointDoubleAdx publicJointAdxF.K))
 
 /-- The working space. -/
-theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384vx.sl U) (p384vx.sl V) eV where
+theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384vx.sl U) (p384vx.sl V) (eV .ifma) where
   vl := Ecdh.X86_64.P384.vLay hI
   jl := { n := rfl, g9 := rfl, sz := by decide, tbl := by decide, live := by decide +kernel, mo := by decide, bits := by decide +kernel }
   zero := rfl
@@ -89,7 +89,7 @@ theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384v
   tri := by decide
   out := { live := by decide +kernel, mo := by decide +kernel, bits := by decide +kernel, sz := by decide +kernel }
 
-theorem jw_frame : FrameLayout p384vx (jwWr (jwQO p384x) publicJointAdxF eV) := by
+theorem jw_frame : FrameLayout p384vx (jwWr (jwQO p384x) publicJointAdxF (eV .ifma)) := by
   constructor
   · unfold VG.Proof.Ecdsa.X86_64.FixedOk
     decide +kernel

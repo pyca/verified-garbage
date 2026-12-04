@@ -736,7 +736,7 @@ theorem toW_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192)
   rw [e0]
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono (lanes_ok (q := 169) (sp := 4736) (lo := par.lo) (H := 2 ^ 48 + 2 ^ 17) rfl (by decide) (by decide) (Nat.le_refl _) (by decide) carOut save_chk (by decide) hc hs.rdi
+  refine WP.mono (lanes_ok (q := 169) (yb := 11) (P := par) (zs := [(4736, 544)]) (ys := [(3680, 1600)]) (H := 2 ^ 48 + 2 ^ 17) rfl (by decide) (by decide) (by decide) (by decide) (by decide) carOut save_chk (by decide) hc hs.rdi
     (by decide) h4) fun a ⟨va, ha⟩ => ?_
   have Fa : Fr base wW s a := (Fr.refl hs).next (rs := []) ⟨fun r _ => by rw [va.gpr], va.rd, va.wr⟩ (by decide) (W' := [(3680, 1600)])
     (by have := va.mem; rw [hs.rdi] at this; exact this) (by simp [wW])
@@ -807,14 +807,14 @@ theorem ctxG_ok {base : Addr} {kb : Nat} {s : State} (hs : Scr s base 8192) (h10
     (hk : ∀ i < cst.length, word s.mem base (kb + 8 * i) = BitVec.ofNat 64 (cst.getD i 0)) : Ctx { par0 with cst } s := by
   have hn := hs.nowrap
   refine ⟨fun d hd => ?_, (by decide : 5280 < 2 ^ 62), fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega),
-    fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd => ?_, fun i hi => ?_, (by decide : Reg.r10 ≠ .rdi)⟩
+    fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd => all1 ?_, fun i hi => ?_, (by decide : Reg.r10 ≠ .rdi)⟩
   · rw [hs.rdi]; exact in_wr hs (by have : d + 32 ≤ 5280 := hd; omega) (by decide)
   · dsimp only at hd
     show InRegions _ (s.gpr .r10 + _) 32
     rw [h10, Offset.add_add]
     exact in_rd hs (by omega) (by decide)
   · dsimp only at hd
-    show Mem.Sep (s.gpr .r10 + _) 32 (s.gpr .rdi + BitVec.ofNat 64 3328) (5280 - 3328)
+    show Mem.Sep (s.gpr .r10 + _) 32 (s.gpr .rdi + BitVec.ofNat 64 3328) 1952
     rw [h10, hs.rdi, Offset.add_add]
     exact Offset.sep base (by omega) (by omega) (by omega)
   · show s.mem.readW (s.gpr .r10 + _) 64 = _
@@ -828,7 +828,7 @@ theorem ctx0_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + Bi
   ctxC_ok hs h10 (cst := kwLit) (by decide) hk
 
 theorem ctx_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 2440) (hk : KOk base s.mem) : Ctx par s :=
-  (ctx0_ok hs h10 hk).lo (lo := 3680) (by decide)
+  (ctx0_ok hs h10 hk).zs (by decide) (by decide)
 
 /-- The constants, as a number. -/
 theorem kat_of {kb : Nat} {m : Mem} (h : wordsVal m base kb 34 = knum) : KAt base kb m := by
@@ -868,7 +868,7 @@ theorem tput_ok {s : State} (hs : Scr s base 8192) {o : Nat} (ho : o + 352 ≤ 8
     (hd : s.gpr .rdx = base + BitVec.ofNat 64 o) :
     WP isa (.block tput) s fun t => Cp s t ∧ Unch base [(o, 352)] s.mem t.mem ∧
       ∀ i < 11, ∀ k < 4, word t.mem base (o + 32 * i + 8 * k) = word s.mem base (4384 + 32 * i + 8 * k) :=
-  vc_ok hs (by omega) ho (by omega) (fun i => (sl 11 SLOTS Impl.Fe48.X86_64.ST i, at_ .rdx (32 * i))) (fun i hi t ht => ⟨sl_ea hs i ht, by
+  vc_ok (A := .ifma) hs (by omega) ho (by omega) (fun i => (sl 11 SLOTS Impl.Fe48.X86_64.ST i, at_ .rdx (32 * i))) (fun i hi t ht => ⟨sl_ea hs i ht, by
     rw [ea_at, congrFun ht, hd, Offset.add_add]⟩) 11 (Nat.le_refl _)
 
 /-- And from there. -/
@@ -876,7 +876,7 @@ theorem tget_ok {s : State} (hs : Scr s base 8192) {o : Nat} (ho : o + 352 ≤ 8
     (hd : s.gpr .rdx = base + BitVec.ofNat 64 o) :
     WP isa (.block tget) s fun t => Cp s t ∧ Unch base [(4384, 352)] s.mem t.mem ∧
       ∀ i < 11, ∀ k < 4, word t.mem base (4384 + 32 * i + 8 * k) = word s.mem base (o + 32 * i + 8 * k) :=
-  vc_ok hs ho (by omega) (by omega) (fun i => (at_ .rdx (32 * i), sl 11 SLOTS Impl.Fe48.X86_64.ST i)) (fun i hi t ht => ⟨by
+  vc_ok (A := .ifma) hs ho (by omega) (by omega) (fun i => (at_ .rdx (32 * i), sl 11 SLOTS Impl.Fe48.X86_64.ST i)) (fun i hi t ht => ⟨by
     rw [ea_at, congrFun ht, hd, Offset.add_add], sl_ea hs i ht⟩) 11 (Nat.le_refl _)
 
 /-- The sums `j < i`, as the slot was. -/
@@ -919,8 +919,8 @@ theorem getE_ok {s : State} (hc : Ctx par s) {x y : Fin p} (hH : Holds 0 11 s xy
       exact one_term _ _⟩
 
 /-- The blocks, with their products in place. -/
-def tdblC : Prog isa := seqC carI car2I sqrI mulI (tdblB 11 136 P521.base)
-def taddC : Prog isa := seqC carI car2I sqrI mulI (taddB 11 136 P521.base)
+def tdblC : Prog isa := seqC (carI ++ sqrI) (car2I ++ mulI) (tdblB 11 136 P521.base)
+def taddC : Prog isa := seqC (carI ++ sqrI) (car2I ++ mulI) (taddB 11 136 P521.base)
 
 /-- What the forward pass writes. -/
 def fW : List (Nat × Nat) := [(3328, 1952), (5728, 2464)]
@@ -1025,7 +1025,7 @@ theorem ent_ok {s : State} (hc : Ctx par s) (hdi : s.gpr .rdi = base) {r : Nat �
   have := h' c hc
   rcases (by omega : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3) with rfl | rfl | rfl | rfl <;> exact (ment_hd hd (by decide)).1 this
 
-def taffC : Prog isa := seqC carI car2I sqrI mulI (taffB 11 136 P521.base)
+def taffC : Prog isa := seqC (carI ++ sqrI) (car2I ++ mulI) (taffB 11 136 P521.base)
 
 /-- Before the sums `j - 1`, …: the inverse of the `Z` of the last of them, and the entries of the others. -/
 structure BInv (base : Addr) (P : Point Cv) (x y : Fin p) (s₀ : State) (j : Nat) (t : State) : Prop where
@@ -1562,7 +1562,7 @@ theorem neg_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + Bit
     have ⟨o1, o2⟩ := neg_out h hy
     refine ⟨by
       have := v.mem
-      rw [hs.rdi, show (negPar m).win = 5280 from rfl, show (negPar m).lo = 3328 from rfl] at this
+      rw [hs.rdi, show (negPar m).zs = [(3328, 1952)] from rfl] at this
       exact this, ⟨fun r _ => by rw [v.gpr], v.rd, v.wr⟩, o1.congr fun i hi => ?_, o2.congr fun i hi => ?_⟩
     · have hi : i < 4 := hi
       rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> rfl
@@ -1605,8 +1605,8 @@ structure LInv (base : Addr) (P : Point Cv) (k : Nat) (s₀ : State) (j : Nat) (
   ptr : t.gpr .r10 = base + BitVec.ofNat 64 2440
   acc : AccS (KIn k) (mul (Odd.oS 131 k j) P) t
 
-def dblC : Prog isa := seqC carI car2I sqrI mulI (dblB 11 136 P521.base)
-def addC : Prog isa := seqC carI car2I sqrI mulI (addB 11 136 P521.base)
+def dblC : Prog isa := seqC (carI ++ sqrI) (car2I ++ mulI) (dblB 11 136 P521.base)
+def addC : Prog isa := seqC (carI ++ sqrI) (car2I ++ mulI) (addB 11 136 P521.base)
 
 /-- The accumulator in the registers and slots, as a doubling takes it. -/
 def AccK (v : Prop) (Q : Point Cv) (t : State) : Prop :=

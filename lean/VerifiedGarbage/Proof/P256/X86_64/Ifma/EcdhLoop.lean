@@ -196,14 +196,14 @@ theorem ectx {t : State} {base : Addr} {size : Nat} (hwr : (⟨base, size⟩ : R
     (hx₀ : x₀ + 96 ≤ 5504) (hdx : t.gpr .rdx = base + BitVec.ofNat 64 z₀) (hz₀ : z₀ + 64 ≤ 5504)
     (h9 : t.gpr .r9 = t.gpr .r10 + BitVec.ofNat 64 (32 * poolLit.idxOf (K4.lanes (if false = true then 3 else 0))))
     (hk : ∀ i, i < 220 → t.mem.readW (base + BitVec.ofNat 64 (EKB + 8 * i)) 64 = kwords.getD i 0) : Ctx par t := by
-  have hlo : par.lo = 5056 := rfl
+  have hlo : slo = 5056 := rfl
   have hwin : par.win = 5920 := rfl
   have hreg (d n : Nat) (hd : d + n ≤ size) (hn : 0 < n) :
       InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 d) n :=
     ⟨⟨base, size⟩, List.mem_append_right _ hwr, Offset.contains_base base hd (by omega_using [hnw, hd, hn])⟩
   have k0 := kb0
   rw [par_cst_length] at k0
-  refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => ?_, fun b d _ _ hd => ?_, fun d hd => ?_, fun d hd => ?_,
+  refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => ?_, fun b d _ _ hd => all1 ?_, fun d hd => ?_, fun d hd => all1 ?_,
     fun i hi => ?_, by decide⟩
   · rw [hdi, Offset.add_add]
     exact ⟨⟨base, size⟩, hwr, Offset.contains_base base (by simp only [EO]; omega_using [hsz, hwin, hd]) (by simp only [EO]; omega_using [hwin, hd])⟩
@@ -220,7 +220,8 @@ theorem ectx {t : State} {base : Addr} {size : Nat} (hwr : (⟨base, size⟩ : R
       have hd' : d + 32 ≤ 32 := hd
       rw [h9, h10, Offset.add_add, Offset.add_add]; exact hreg _ _ (by simp only [EKB]; omega_using [hsz, k0, hd']) (by decide)
     rw [lim_other h1 h2 h3] at hd; omega
-  · rw [hdi, Offset.add_add, hlo, hwin]
+  · rw [hdi, Offset.add_add]
+    show Mem.Sep _ _ (base + BitVec.ofNat 64 (EO + 5056)) 864
     by_cases h1 : b = .rcx
     · subst h1
       have hd' : d + 32 ≤ 96 := hd
@@ -243,7 +244,8 @@ theorem ectx {t : State} {base : Addr} {size : Nat} (hwr : (⟨base, size⟩ : R
     rw [h10, Offset.add_add]; exact hreg _ _ (by simp only [EKB]; omega_using [hsz, hd]) (by decide)
   · rw [par_cst_length] at hd
     show Mem.Sep (t.gpr .r10 + _) 32 _ _
-    rw [h10, hdi, Offset.add_add, Offset.add_add, hlo, hwin]
+    rw [h10, hdi, Offset.add_add, Offset.add_add]
+    show Mem.Sep _ _ (base + BitVec.ofNat 64 (EO + 5056)) 864
     exact Offset.sep base (Or.inr (by simp only [EO, EKB]; omega_using [])) (by simp only [EKB]; omega_using [hd])
       (by simp only [EO]; omega_using [])
   · rw [par_cst_length] at hi

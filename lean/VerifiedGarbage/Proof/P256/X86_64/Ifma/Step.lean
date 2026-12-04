@@ -63,13 +63,18 @@ def tops : Ops Id T where
   zero := .lit 0 0 0 0
   const c := klit c
 
+/-- Where the slots start. -/
+def slo : Nat := 5056
+
 /-- What the blocks run with: their constants at `r10`; the words of a
 point's three coordinates at `rcx` and of two more field elements at `rdx`,
 and the mask of an entry's sign at `r9`; and the working space at `rdi`, to the end of the slots, which
 are from `5056` of it. -/
 def par : Par :=
   ⟨.r10, poolLit.flatMap fun k => [k.w0, k.w1, k.w2, k.w3],
-    fun r => if r = .rcx then 96 else if r = .rdx then 64 else if r = .r9 then 32 else 0, 5920, 5056, 0⟩
+    fun r => if r = .rcx then 96 else if r = .rdx then 64 else if r = .r9 then 32 else 0, 5920, [(slo, 864)], 0⟩
+
+theorem mem_zs : (slo, par.win - slo) ∈ par.zs := List.mem_singleton_self _
 
 /-- The offset of a slot in the working space. -/
 def slotOff (i : Nat) : Nat := cfg.sbase + 32 * i

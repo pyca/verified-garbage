@@ -314,7 +314,7 @@ theorem gPass_ok {c : Joint.Cfg} {base T : Addr} {size u v j : Nat} {G Q : Point
   have hn := hV.n
   have hdi := h.field.scr.rdi
   have hnw := h.field.scr.nowrap
-  have hlo : par.lo = 5056 := rfl
+  have hlo : slo = 5056 := rfl
   have hwin : par.win = 5920 := rfl
   have hbig := hV.big
   rw [gPass, gBody]
