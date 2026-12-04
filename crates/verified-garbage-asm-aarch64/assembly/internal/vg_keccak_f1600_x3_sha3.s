@@ -5,7 +5,6 @@
 // gives.
 
 vg_keccak_f1600_x3_sha3:
-	sub sp, sp, #128
 	str q8, [x2, #0]
 	str q9, [x2, #16]
 	str q10, [x2, #32]
@@ -14,20 +13,6 @@ vg_keccak_f1600_x3_sha3:
 	str q13, [x2, #80]
 	str q14, [x2, #96]
 	str q15, [x2, #112]
-	str x19, [sp, #0]
-	str x20, [sp, #8]
-	str x21, [sp, #16]
-	str x22, [sp, #24]
-	str x23, [sp, #32]
-	str x24, [sp, #40]
-	str x25, [sp, #48]
-	str x26, [sp, #56]
-	str x27, [sp, #64]
-	str x28, [sp, #72]
-	str x30, [sp, #80]
-	str x0, [sp, #88]
-	str x1, [sp, #96]
-	str x2, [sp, #104]
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
 	ldr q2, [x0, #32]
@@ -53,6 +38,19 @@ vg_keccak_f1600_x3_sha3:
 	ldr q22, [x0, #352]
 	ldr q23, [x0, #368]
 	ldr q24, [x0, #384]
+	str x19, [x0, #224]
+	str x20, [x0, #232]
+	str x21, [x0, #240]
+	str x22, [x0, #248]
+	str x23, [x0, #256]
+	str x24, [x0, #264]
+	str x25, [x0, #272]
+	str x26, [x0, #280]
+	str x27, [x0, #288]
+	str x28, [x0, #296]
+	str x30, [x0, #304]
+	str x1, [x0, #312]
+	str x2, [x0, #320]
 	adrp x16, {VG_KECCAK_RC}
 	add x16, x16, {VG_KECCAK_RC}
 	ldr q31, [x16, #0]
@@ -80,7 +78,7 @@ vg_keccak_f1600_x3_sha3:
 	ldr q31, [x16, #176]
 	str q31, [x0, #208]
 	movz x16, #12, lsl #0
-	str x16, [sp, #112]
+	str x16, [x0, #24]
 	add x30, x0, #0
 	ldr x0, [x1, #0]
 	ldr x2, [x1, #16]
@@ -532,12 +530,12 @@ vg_keccak_f1600_x3_sha3:
 	ldr x16, [x30, #40]
 	eor v0.16b, v0.16b, v31.16b
 	eor x0, x0, x16
-	add x30, x30, #16
-	ldr x16, [sp, #112]
+	ldr x16, [x30, #24]
 	sub x16, x16, #1
-	str x16, [sp, #112]
+	str x16, [x30, #40]
+	add x30, x30, #16
 	cbnz x16, 20b
-	ldr x16, [sp, #96]
+	ldr x16, [x30, #120]
 	str x0, [x16, #0]
 	str x1, [x16, #8]
 	str x2, [x16, #16]
@@ -563,7 +561,19 @@ vg_keccak_f1600_x3_sha3:
 	str x25, [x16, #176]
 	str x26, [x16, #184]
 	str x27, [x16, #192]
-	ldr x0, [sp, #88]
+	sub x0, x30, #192
+	ldr x2, [x0, #320]
+	ldr x19, [x0, #224]
+	ldr x20, [x0, #232]
+	ldr x21, [x0, #240]
+	ldr x22, [x0, #248]
+	ldr x23, [x0, #256]
+	ldr x24, [x0, #264]
+	ldr x25, [x0, #272]
+	ldr x26, [x0, #280]
+	ldr x27, [x0, #288]
+	ldr x28, [x0, #296]
+	ldr x30, [x0, #304]
 	str q0, [x0, #0]
 	str q1, [x0, #16]
 	str q2, [x0, #32]
@@ -589,7 +599,6 @@ vg_keccak_f1600_x3_sha3:
 	str q22, [x0, #352]
 	str q23, [x0, #368]
 	str q24, [x0, #384]
-	ldr x2, [sp, #104]
 	ldr q8, [x2, #0]
 	ldr q9, [x2, #16]
 	ldr q10, [x2, #32]
@@ -598,17 +607,5 @@ vg_keccak_f1600_x3_sha3:
 	ldr q13, [x2, #80]
 	ldr q14, [x2, #96]
 	ldr q15, [x2, #112]
-	ldr x19, [sp, #0]
-	ldr x20, [sp, #8]
-	ldr x21, [sp, #16]
-	ldr x22, [sp, #24]
-	ldr x23, [sp, #32]
-	ldr x24, [sp, #40]
-	ldr x25, [sp, #48]
-	ldr x26, [sp, #56]
-	ldr x27, [sp, #64]
-	ldr x28, [sp, #72]
-	ldr x30, [sp, #80]
-	add sp, sp, #128
 	ret
 	.p2align 6
