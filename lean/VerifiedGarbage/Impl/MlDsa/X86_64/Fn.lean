@@ -61,9 +61,9 @@ def verifyShared (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
 
 /-- `vg_mldsa*_verify` or `vg_mldsa*_verify_prepared` as emitted: it calls `e`,
 which every variant shares and which calls the verification `n`, with the
-addresses of `P`'s functions from word 11 of its frame of 152 bytes. -/
+addresses of `P`'s functions from word 11 of its frame of 168 bytes. -/
 def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
-  scrubAll v 32 200 (ForwardCall.X86_64.forwardAt 152 11 (Verify.slotNames P p) e
+  scrubAll v 32 216 (ForwardCall.X86_64.forwardAt 168 11 (Verify.slotNames P p) e
     (Verify.entry n (verifyShared P p) flag))
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared` as emitted:
@@ -71,7 +71,7 @@ it calls `e`, which every variant shares and which calls the verification
 `n`, with the addresses of `P`'s functions above its two stack arguments. -/
 def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 320 (ForwardCall.X86_64.forwardS 88 2 (Verify.slotNames P p) e
+  scrubAll v 32 336 (ForwardCall.X86_64.forwardS 104 2 (Verify.slotNames P p) e
     (Message.verifyMessageCached n (verifyShared P p) p flag))
 
 /-- `vg_mldsa*_prepare_verifying_key` as emitted. -/

@@ -13,18 +13,48 @@ pub(crate) unsafe extern "sysv64" fn vg_mldsa_bit_unpack_avx2() {
     core::arch::naked_asm!(
         r#".base64 "iclMicaB+QAAAgA="
 je 20f
+.base64 "gfkAAAgA"
+je 22f
+.base64 "gfkAEAAA"
+je 24f
+.base64 "g/kE"
+je 26f
 lea rax, [rip + {VG_MLDSA_UNPACK_TBL}]
-.base64 "xf5vUEDF/m9YYLj//w8AxOH5buDE4n1Y5LgAAAgAxOH5bujE4n1Y7bgB4H8AxOH5bvDE4n1Y9rkgAAAA"
+.base64 "xf5vEMX+b1gguAcAAADE4flu4MTifVjkuAIAAADE4flu6MTifVjtuAHgfwDE4flu8MTifVj2uSAAAAA="
+28:
+.base64 "D7ZHAkjB4BBED7cfTAHYxOH5bsAPtkcCSMHgEEQPtx9MAdjE4fluyMTjfTjBAcTifQDCxOJ9RcPF/dvExdX6wMX1cuAfxfXbzsX9/sHF/n8GSIPHA0iDxiBIg+kB"
+jne 28b
+jmp 27f
+26:
+lea rax, [rip + {VG_MLDSA_UNPACK_TBL}]
+.base64 "xf5vUEDF/m9YYLgPAAAAxOH5buDE4n1Y5LgEAAAAxOH5bujE4n1Y7bgB4H8AxOH5bvDE4n1Y9rkgAAAA"
+29:
+.base64 "iwfE4fluwIsHxOH5bsjE4304wQHE4n0AwsTifUXDxf3bxMXV+sDF9XLgH8X1287F/f7Bxf5/BkiDxwRIg8YgSIPpAQ=="
+jne 29b
+27:
+jmp 25f
+24:
+lea rax, [rip + {VG_MLDSA_UNPACK_TBL}]
+.base64 "xf5vkMAAAADF/m+Y4AAAALj/HwAAxOH5buDE4n1Y5LgAEAAAxOH5bujE4n1Y7bgB4H8AxOH5bvDE4n1Y9rkgAAAA"
+210:
+.base64 "SIsHxOH5bsBIi0cFxOH5bsjE4304wQHE4n0AwsTifUXDxf3bxMXV+sDF9XLgH8X1287F/f7Bxf5/BkiDxw1Ig8YgSIPpAQ=="
+jne 210b
+25:
+jmp 23f
 22:
+lea rax, [rip + {VG_MLDSA_UNPACK_TBL}]
+.base64 "xf5vkEABAADF/m+YYAEAALj//w8AxOH5buDE4n1Y5LgAAAgAxOH5bujE4n1Y7bgB4H8AxOH5bvDE4n1Y9rkgAAAA"
+211:
 .base64 "xfpvB8X6b08ExON9OMEBxOJ9AMLE4n1Fw8X928TF1frAxfVy4B/F9dvOxf3+wcX+fwZIg8cUSIPGIEiD6QE="
-jne 22b
+jne 211b
+23:
 jmp 21f
 20:
 lea rax, [rip + {VG_MLDSA_UNPACK_TBL}]
-.base64 "xf5vEMX+b1gguP//AwDE4flu4MTifVjkuAAAAgDE4flu6MTifVjtuAHgfwDE4flu8MTifVj2uSAAAAA="
-23:
+.base64 "xf5vkAABAADF/m+YIAEAALj//wMAxOH5buDE4n1Y5LgAAAIAxOH5bujE4n1Y7bgB4H8AxOH5bvDE4n1Y9rkgAAAA"
+212:
 .base64 "xfpvB8X6b08CxON9OMEBxOJ9AMLE4n1Fw8X928TF1frAxfVy4B/F9dvOxf3+wcX+fwZIg8cSSIPGIEiD6QE="
-jne 23b
+jne 212b
 21:
 .base64 "xfh3ww=="
 .p2align 6"#,

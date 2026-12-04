@@ -75,7 +75,7 @@ def hint : Prog isa :=
 
 /-- `z[i]`, and `r15 ← r15 ∧ (‖z[i]‖∞ < γ₁ - β)`. -/
 def zOne (i : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (bitUnpackAt P (.r13, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i))
+  .seq (bitUnpackAt P (.r13, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i) cl)
     (.seq (normLtAt P (pZ i) (p.γ₁ - p.β) cl) (.block and15))
 
 /-- Where `vg_mldsa_rej_ntt_poly8` works: after the last row of `Â`. -/
@@ -112,7 +112,7 @@ def dot (r : Nat) (cl : Caller := direct) : Prog isa :=
 at `pk` if the flag is set, and otherwise unpacked from `pk` and transformed. -/
 def keyRow (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block testFlag) (.ite .ne (Impl.MlDsa.X86_64.Sign.copy pT (.rbp, p.pkLen + 1024 * r) 1024)
-    (.seq (unpackT1At P (.rbp, 32 + 320 * r) pT) (nttAt P pT cl)))
+    (.seq (unpackT1At P (.rbp, 32 + 320 * r) pT cl) (nttAt P pT cl)))
 
 /-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) (cl : Caller := direct) : Prog isa :=
@@ -140,7 +140,7 @@ def slotNames : List String :=
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     Sign.dotName p.ℓ ++ P.asfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx]
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx]
 
 /-- Calls through slots `d` bytes above `rsp`. -/
 abbrev slots (d : Nat) : Caller := fun i n c =>

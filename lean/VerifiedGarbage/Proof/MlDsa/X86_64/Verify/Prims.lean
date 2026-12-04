@@ -6,7 +6,6 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Verified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttShortCT
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.BallCT
 import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.SimpleBitPack
-import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.HintUnpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
@@ -64,6 +63,8 @@ def primsWith (B : Arith.Backend) : Prims :=
     sub := B.sub
     normLt := B.normLt
     useHint := B.useHint
+    bitUnpack := B.bitUnpack
+    unpackT1 := B.unpackT1
     rej8 := B.rej8
     sfx := B.sfx
     asfx := B.asfx
@@ -97,14 +98,8 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
     (Code.all_of_spTest (by lit_decide)) :
     CalleeOk prims.simpleBitPack _)
-  bitUnpack := (CalleeOk.of_verified Proof.MlDsa.X86_64.Pack.bitUnpack_verified (by decide)
-    (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
-    (Code.all_of_spTest (by lit_decide)) :
-    CalleeOk prims.bitUnpack _)
-  unpackT1 := (CalleeOk.of_verified Proof.MlDsa.X86_64.Pack.unpackT1_verified (by decide)
-    (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
-    (Code.all_of_spTest (by lit_decide)) :
-    CalleeOk prims.unpackT1 _)
+  bitUnpack := calleeOf v.ok.bitUnpack
+  unpackT1 := calleeOf v.ok.unpackT1
   hintUnpack := (CalleeOk.of_verified Proof.MlDsa.X86_64.Pack.hintBitUnpack_verified (by decide)
     (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
     (Code.all_of_spTest (by lit_decide)) :

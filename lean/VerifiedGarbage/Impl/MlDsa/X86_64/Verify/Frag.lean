@@ -87,8 +87,8 @@ def glue : List (Reg × Arg) → List Instr
   | (d, a) :: as => a.instrs d ++ glue as
 
 /-- How the functions that differ between the variants are called: which of
-them (0–7: `vg_mldsa_ntt`, `_inv_ntt`, `_multiply_ntt`, `_dot{ℓ}`,
-`_sub`, `_use_hint`, `_norm_lt`, `_rej_ntt_poly4`), its name and its code. -/
+them (0–9: `vg_mldsa_ntt`, `_inv_ntt`, `_multiply_ntt`, `_dot{ℓ}`,
+`_sub`, `_use_hint`, `_norm_lt`, `_rej_ntt_poly8`, `_bit_unpack`, `_unpack_t1`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -198,12 +198,12 @@ def sbpAt (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
   callAt "vg_mldsa_simple_bit_pack" P.simpleBitPack
     [(.rdi, .ptr f), (.rsi, .imm b), (.rdx, .ptr out), (.rcx, .imm len)]
 
-def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) : Prog isa :=
-  callAt "vg_mldsa_bit_unpack" P.bitUnpack
-    [(.rdi, .ptr v), (.rsi, .imm len), (.rdx, .imm a), (.rcx, .imm b), (.r8, .ptr f)]
+def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_bit_unpack" ++ P.asfx) P.bitUnpack
+    [(.rdi, .ptr v), (.rsi, .imm len), (.rdx, .imm a), (.rcx, .imm b), (.r8, .ptr f)] (cl 8)
 
-def unpackT1At (v f : Ptr) : Prog isa :=
-  callAt "vg_mldsa_unpack_t1" P.unpackT1 [(.rdi, .ptr v), (.rsi, .ptr f)]
+def unpackT1At (v f : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_unpack_t1" ++ P.asfx) P.unpackT1 [(.rdi, .ptr v), (.rsi, .ptr f)] (cl 9)
 
 def hintUnpackAt (y : Ptr) (len omega : Nat) (h : Ptr) (hlen : Nat) : Prog isa :=
   callAt "vg_mldsa_hint_bit_unpack" P.hintUnpack
