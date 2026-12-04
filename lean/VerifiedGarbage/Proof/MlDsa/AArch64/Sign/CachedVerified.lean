@@ -41,21 +41,18 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.Block
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedZ
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedHints
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZ
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZCheck
 import Mathlib.Tactic.FinCases
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedHints
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
 meta import VerifiedGarbage.Proof.Framework.AArch64.Syms
 meta import VerifiedGarbage.Proof.Framework.Block
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedZ
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZ
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZCheck
 meta import Mathlib.Tactic.FinCases
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedHints
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsPrologue
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
@@ -703,18 +700,6 @@ theorem keep_nil {p : Params} (hp : Ok3 p) :
     keepB (sgR p) (sgW p) [] t4P 1024=true := by
   rcases hp with rfl|rfl|rfl <;> decide
 
-theorem keep_zpair {p : Params} {r : Nat} (hp : Ok3 p) (hr : r+1<p.ℓ) :
-    keepB (sgR p) (sgW p) (pairedZWrites p r) t4P 1024=true := by
-  have hh : ∀r<p.ℓ, keepB (sgR p) (sgW p) (pairedZWrites p r) t4P 1024=true := by
-    rcases hp with rfl|rfl|rfl <;> decide
-  exact hh r (by omega_using [hr])
-
-theorem keep_lowpair {p : Params} {i : Nat} (hp : Ok3 p) (hi : i+1<p.k) :
-    keepB (sgR p) (sgW p) (pairedLowWrites p i) t4P 1024=true := by
-  have hh : ∀i<p.k, keepB (sgR p) (sgW p) (pairedLowWrites p i) t4P 1024=true := by
-    rcases hp with rfl|rfl|rfl <;> decide
-  exact hh i (by omega_using [hi])
-
 theorem keep_hintpair {p : Params} {i : Nat} (hp : Ok3 p) (hi : i+1<p.k) :
     keepB (sgR p) (sgW p) (pairedHintWrites i) t4P 1024=true := by
   have hh : ∀i<p.k, keepB (sgR p) (sgW p) (pairedHintWrites i) t4P 1024=true := by
@@ -722,7 +707,7 @@ theorem keep_hintpair {p : Params} {i : Nat} (hp : Ok3 p) (hi : i+1<p.k) :
   exact hh i (by omega_using [hi])
 
 theorem keep_product {p : Params} (hp : Ok3 p) :
-    keepB (sgR p) (sgW p) [(t1P,1024),(sc oPS,1024)] t4P 1024=true := by
+    keepB (sgR p) (sgW p) [(t1P,1024)] t4P 1024=true := by
   rcases hp with rfl|rfl|rfl <;> decide
 
 theorem keep_z {p : Params} {r : Nat} (hp : Ok3 p) (hr : r<p.ℓ) :
@@ -770,31 +755,46 @@ theorem both {c : Prog isa} {s : State} {Q R : State → Prop}
 theorem challenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (roots : Roots p S f s) (h : PositiveIB p S σ t s)
     (h1 : (s.gpr .x0).setWidth 32=1) :
-    WP isa (callAt "vg_mldsa_ntt_positive" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
-      (positiveNttArgs cP)) s fun u=>PositiveChallenge p S σ t u ∧ Roots p S f u := by
+    WP isa (windowsAt cP) s fun u=>PositiveChallenge p S σ t u ∧ Roots p S f u := by
   refine both (positiveChallenge_ok hp h h1) ?_
   have hc := positiveChallengeChk_ok hp
-  simp only [positiveChallengeChk,Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨hr,hw⟩,_⟩,_⟩ := hc
-  obtain ⟨hf,_⟩ := h.ok h1
-  have ht : ForwardRoots s (pa s cP) :=
-    ⟨h.c.masks.l.k.d.roots.nttTableAt (h.c.masks.l.st.lay.inW hw),h.c.masks.l.k.d.roots.forward.readable⟩
-  refine WP.mono_syms (positiveNttAt_layout h.c.masks.l.st.lay hr hw ht hf.1)
+  simp only [positiveChallengeChk,Bool.and_eq_true,decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨hw,_⟩,_⟩,_⟩,hτ⟩ := hc
+  obtain ⟨hf,hsampled⟩ := h.ok h1
+  refine WP.mono_syms (windowsAt_ok h.c.masks.l.st.lay hw (chal_of hp hsampled) hτ hf)
     fun u ⟨hpu,_,_⟩ hy=>?_
-  exact roots.step_layout h.c.masks.l.st.lay hpu hy (by simpa using hw)
+  simp only [winChk,Bool.and_eq_true] at hw
+  exact roots.step_layout h.c.masks.l.st.lay hpu hy (by simpa using hw.1.1.1)
     (by rcases hp with rfl|rfl|rfl <;> decide)
+
+theorem hintChallenge_rooted_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
+    (hp : Ok3 p) (roots : Roots p S f s) (h : PositiveIR p S σ t p.k s) :
+    WP isa (callAt "vg_mldsa_ntt_positive" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
+      (positiveNttArgs cP)) s fun u=>PositiveIH p S σ t 0 u ∧ Roots p S f u := by
+  refine both (hintChallenge_ok hp h) ?_
+  have hc := hintChallengeChk_ok hp
+  simp only [hintChallengeChk,Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨hr,hw⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩ := hc
+  have L := h.1.b.l.st.lay
+  have ht : ForwardRoots s (pa s cP) :=
+    ⟨h.1.b.l.k.d.roots.nttTableAt (L.inW hw),h.1.b.l.k.d.roots.forward.readable⟩
+  refine WP.mono_syms (positiveNttAt_layout L hr hw ht h.1.b.c.1) fun u ⟨hpu,_,_⟩ hy=>?_
+  exact roots.step_layout L hpu hy (by simpa using hw) (by rcases hp with rfl|rfl|rfl <;> decide)
 
 theorem init_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (hc : ksChk p=true) (roots : Roots p S f s)
     (h : PositiveChallenge p S σ t s) :
     WP isa (.block kInit) s fun u=>PositiveIZ p S σ t 0 u ∧ Roots p S f u := by
   refine both (positiveChecksInit_ok hp hc h) ?_
-  refine ksChk_spec hc fun _ _ _ c4 c5 _ _ _ _ _ _ _ _ c13 _ _ _ _ _ _ _ _ _ _ _ _ _ _=>?_
-  have b : PositiveKB p S σ t s := ⟨h.c.masks.l,h.ct,h.challenge,h.sampled⟩
+  refine ksChk_spec hc fun c4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _=>?_
+  have hk := kwInitChk_ok hp
+  simp only [kwInitChk,Bool.and_eq_true,decide_eq_true_eq] at hk
+  have b : PositiveKW p S σ t s :=
+    ⟨h.c.masks.l,h.ct,h.challenge,h.sampled,⟨chal_of hp h.sampled,hk.2⟩,h.win⟩
   rw [WP.block_append_iff]
   refine WP.mono_syms (positiveFlagInit s) fun u ⟨hu,_⟩ hsu=>?_
   have hpu : PPostB S s u [] := postB24 hu []
-  have bu := b.step hpu hsu c13 (by simp)
+  have bu := b.step hpu hsu hk.1.1 (by simp)
   have ru := roots.step_layout b.l.st.lay hpu hsu (by simp) (keep_nil hp)
   refine WP.mono_syms (setQ_ok bu.l.st.lay (by decide) (by decide) c4 (by decide))
     fun v ⟨hpv,_,_⟩ huv=>?_
@@ -806,7 +806,7 @@ theorem ones_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (h : PositiveIH p S σ t p.k s) :
     WP isa (.block (onesOk p)) s fun u=>PositiveKO p S σ t u ∧ Roots p S f u := by
   refine both (positiveOnesOk_ok hc h) ?_
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ _ _ _ c8 _ _ _ _ _ _ _ _ _ _ _ hω _ _ _ _ _=>?_
+  refine ksChk_spec hc fun _ _ _ _ c8 _ _ _ _ _ _ _ _ _ _ _ hω _ _ _ _ _=>?_
   refine WP.mono_syms (onesOk_run p hω s (h.1.b.l.st.lay.inR c8))
     fun u ⟨⟨_,hm⟩,k⟩ hy=>?_
   have hpu : PPostB S s u [] := postB_of_keep k (by decide) (by rw [hm]; exact Frame.refl _ _)
@@ -818,7 +818,7 @@ theorem branch_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     WP isa (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))) s fun u=>
       (PositiveEP p S σ t u ∨ PositiveEF p S σ t u) ∧ Roots p S f u := by
   refine both (positiveKBranch_ok hp hc h) ?_
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ _ _ _ _ c9 c10 _ _ _ _ _ _ _ _ _ _ hl _ _ _ c23=>?_
+  refine ksChk_spec hc fun _ _ _ _ _ c9 c10 _ _ _ _ _ _ _ _ _ _ hl _ _ _ c23=>?_
   have L := h.b.l.st.lay
   refine ifOkElse_ok (fun _=>?_) fun _=>?_
   · refine WP.mono_syms (setQ_ok L (by decide) (by decide) c9 (by decide)) fun u ⟨hpu,_,_⟩ hy=>?_
@@ -840,7 +840,7 @@ theorem reject_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (fail : ¬ PassV p σ (p.ℓ*t)) (flag : s.gpr .x24=0) :
     WP isa (.block (kapAdd p)) s fun u=>PositiveEF p S σ t u ∧ Roots p S f u := by
   refine both (positiveReject_ok hp hc h sampled fail flag) ?_
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ _ _ _ _ _ c10 _ _ _ _ _ _ _ _ _ _ hl _ _ _ c23=>?_
+  refine ksChk_spec hc fun _ _ _ _ _ _ c10 _ _ _ _ _ _ _ _ _ _ hl _ _ _ c23=>?_
   have L := h.st.lay
   refine WP.mono_syms (kapAdd_ok p hl s (L.inW c10) (L.inR c23)) fun u ⟨hm,k⟩ hy=>?_
   have hf : Frame [⟨pa s (sc oKAP),8⟩] s.mem u.mem := by
@@ -872,72 +872,6 @@ open VG.Impl.MlDsa.AArch64.Sign
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc)
 open VG.Proof.MlDsa.AArch64.Optimized
 
-theorem optimizedZ_pair_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
-    (hp : Ok3 p) (hr : r+1<p.ℓ) (roots : Roots p S f s) (h : PositiveIZ p S σ t r s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zPair p r) s fun u =>
-      PositiveIZ p S σ t (r+2) u ∧ Roots p S f u := by
-  have checks := pairedZChk_ok hp r (by omega_using [hr]) hr
-  simp only [pairedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at checks
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hc,hs⟩,hy⟩,hw⟩,hwy⟩,hww⟩,hcy⟩,hcw⟩,hsy⟩,hsw⟩,hyw⟩,hB⟩,hz⟩,hys⟩,he⟩,hye⟩,hws⟩ := checks
-  obtain ⟨h,hflag⟩ := h
-  have hdata : ∀j<2,PolyIs s.mem (pairPolyPtr (pa s (yP p r)) j) (Yv p σ (p.ℓ*t) (r+j)) := by
-    intro j hj
-    rw [paired_pS_addr]
-    simpa only [Nat.add_assoc] using h.y j (by omega_using [hr, hj])
-  have hsecret : ∀j<2,PosPolyIs s.mem (pairPolyPtr (pa s (s1P p r)) j) (S1v p σ (r+j)) := by
-    intro j hj
-    rw [paired_pS_addr]
-    simpa only [Nat.add_assoc] using h.b.l.k.d.s1 (r+j) (by omega_using [hr, hj])
-  have hprod : pairedProductsReduced s.mem (pa s cP) (pa s (s1P p r)) :=
-    ⟨h.b.c.bound,fun j hj => (hsecret j hj).bound⟩
-  have hsum : ∀j<2,add (polyAt s.mem (pairPolyPtr (pa s (yP p r)) j))
-      (pairedProduct s.mem (pa s cP) (pa s (s1P p r)) j)=Zv p σ (p.ℓ*t) (r+j) := by
-    intro j hj
-    rw [(hdata j hj).2]
-    simp only [pairedProduct,h.b.c.value,(hsecret j hj).value]
-    rfl
-  have ready := pairedZReady_layout h.b.l.st.lay roots.roots hc hs hy hw hwy hww hcy hcw hsy hsw hyw
-    hprod (fun j hj => (hdata j hj).1) hB.1 hB.2
-  unfold Impl.MlDsa.AArch64.Sign.Optimized.zPair
-  refine WP.seq (WP.mono_syms (pairedZAt_layout (gamma:=p.γ₁) h.b.l.st.lay hc hs hy hw ready)
-    fun a ⟨hpa,h24,hfields,hret⟩ hsa => ?_)
-  have ra := roots.step_layout h.b.l.st.lay hpa hsa hws (keep_zpair hp hr)
-  have hznew : ∀j<2,SignedPl a (yBase p+(r+j)) (Zv p σ (p.ℓ*t) (r+j)) (-(q:Int)+1) ((q:Int)-1) := by
-    intro j hj
-    have hv := hfields j hj
-    rw [hsum j hj,paired_pS_addr] at hv
-    change SignedPolyIs a.mem (pa a (pS (yBase p+(r+j)))) _ _ _
-    rw [hpa.pa (by simp)]
-    simpa only [Nat.add_assoc] using hv
-  simp only [zfam,Bool.and_eq_true] at hz
-  have zold := h.z.keep h.b.l.st.lay hpa hz.1.1.2
-  have zall : SignedFam a (yBase p) (r+2) (Zv p σ (p.ℓ*t)) (-(q:Int)+1) ((q:Int)-1) := by
-    have h0 := hznew 0 (by decide)
-    have h1 := hznew 1 (by decide)
-    simpa only [Nat.add_zero,Nat.add_assoc] using (zold.snoc (by simpa only [Nat.add_zero] using h0)).snoc h1
-  have yshift : Fam s (yBase p+(r+2)) (p.ℓ-(r+2)) (fun j => Yv p σ (p.ℓ*t) (r+2+j)) := by
-    simpa only [show r+1+1=r+2 by omega_using []] using ((h.y.shift (by omega_using [hr])).shift (by omega_using [hr]))
-  have ytail := yshift.keep h.b.l.st.lay hpa hys
-  have ha : PositiveIZb p S σ t (r+2) a :=
-    ⟨h.b.step hpa hsa hz.1.1.1 hws,zall,ytail,
-      h.w.keep h.b.l.st.lay hpa hz.1.2,(h.b.l.st.lay.keepW hpa hz.2).trans h.ones⟩
-  have ret : (a.gpr .x0).setWidth 32=if normRq ((List.range 2).map fun j => Zv p σ (p.ℓ*t) (r+j))<p.γ₁-p.β then 1 else 0 := by
-    have heq : ((List.range 2).map fun j =>
-        add (polyAt s.mem (pairPolyPtr (pa s (yP p r)) j)) (pairedProduct s.mem (pa s cP) (pa s (s1P p r)) j))
-        = (List.range 2).map (fun j => Zv p σ (p.ℓ*t) (r+j)) := by
-      apply List.map_congr_left
-      intro j hj
-      exact hsum j (List.mem_range.mp hj)
-    rw [heq] at hret
-    exact hret
-  refine WP.mono_syms (and24_ok a) fun u ⟨hku,hfu⟩ hsu => ?_
-  have hpu : PPostB S a u [] := postB24 hku []
-  refine ⟨⟨ha.step hpu hsu he hye (by simp),?_⟩,ra.step_layout ha.b.l.st.lay hpu hsu (by simp) (keep_nil hp)⟩
-  rw [hfu,bit_and (h24.trans hflag) ret]
-  apply bit_congr
-  rw [pairedZ_norm (by omega_using [hB] : 0<p.γ₁-p.β)]
-  exact pairedZ_prefix
-
 end VG.Proof.MlDsa.AArch64.Sign.CachedChecks
 
 end
@@ -958,11 +892,10 @@ theorem optimizedZ_rooted_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s (fun u => PositiveIZ p S σ t (r+1) u ∧ Roots p S f u) := by
   have hc := optimizedZChk_ok hp r hr
   simp only [optimizedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩,hcs⟩ := hc
   obtain ⟨h,hflag⟩ := h
   unfold Impl.MlDsa.AArch64.Sign.Optimized.zR
-  refine WP.seq (WP.mono_syms (responseProduct_ok ⟨h.b.l.st,h.b.l.k.d.roots⟩
-    (responseProductChk_z hp r hr) h.b.c (h.b.l.k.d.s1 r hr)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
+  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s1 r hr)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
   have ra := roots.step_layout h.b.l.st.lay hpa hsa hwp (keep_product hp)
   have ha := h.step hpa hsa zp yp hwp
   have hy : PolyIs a.mem (pa a (yP p r)) (Yv p σ (p.ℓ*t) r) := by
@@ -1088,13 +1021,12 @@ theorem optimizedR0_rooted_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.r0R p i) s (fun u=>PositiveIR p S σ t (i+1) u ∧ Roots p S f u) := by
   have hc := optimizedR0Chk_ok hp i hi
   simp only [optimizedR0Chk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨cl,hgb⟩,rp⟩,wp⟩,rr⟩,wr⟩,re⟩,we⟩,hwp⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨cl,hgb⟩,rp⟩,wp⟩,rr⟩,wr⟩,re⟩,we⟩,hwp⟩,hcs⟩ := hc
   simp only [subLowNormChk,Bool.and_eq_true] at cl
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hwr,hcr⟩,hlr⟩,hww⟩,hwl⟩,hwc⟩,hwo⟩,hco⟩,_⟩ := cl
   obtain ⟨h,hflag⟩ := h
   unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R
-  refine WP.seq (WP.mono_syms (responseProduct_ok ⟨h.b.l.st,h.b.l.k.d.roots⟩
-    (responseProductChk_r0 hp i hi) h.b.c (h.b.l.k.d.s2 i hi)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
+  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s2 i hi)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
   have ra := roots.step_layout h.b.l.st.lay hpa hsa hwp (keep_product hp)
   have ha := h.step hpa hsa rp wp hwp
   have hw : PolyIs a.mem (pa a (wP p i)) (Wv p σ (p.ℓ*t) i) := by
@@ -1132,84 +1064,6 @@ theorem optimizedR0_rooted_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
   exact bit_congr ⟨fun ⟨⟨a,b⟩,c⟩=>⟨a,forall_lt_succ.mp ⟨b,c⟩⟩,
     fun ⟨a,b⟩=>⟨⟨a,(forall_lt_succ.mpr b).1⟩,(forall_lt_succ.mpr b).2⟩⟩
 
-
-theorem optimizedR0_pair_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (hp : Ok3 p) (hi : i+1<p.k) (roots : Roots p S f s) (h : PositiveIR p S σ t i s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.r0Pair p i) s fun u =>
-      PositiveIR p S σ t (i+2) u ∧ Roots p S f u := by
-  have checks := pairedR0Chk_ok hp i (by omega_arith) hi
-  simp only [pairedR0Chk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at checks
-  obtain ⟨⟨⟨⟨⟨⟨cl,hgb⟩,rr⟩,wr⟩,re⟩,we⟩,hws⟩ := checks
-  simp only [pairedLowChk,Bool.and_eq_true] at cl
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hc,hs⟩,ho⟩,hl⟩,hw⟩,hwo⟩,hwl⟩,hww⟩,hco⟩,hcl⟩,hcw⟩,hso⟩,hsl⟩,hsw⟩,hol⟩,how⟩,hlw⟩,_⟩ := cl
-  obtain ⟨h,hflag⟩ := h
-  have hdata : ∀j<2,PolyIs s.mem (pairPolyPtr (pa s (wP p i)) j) (Wv p σ (p.ℓ*t) (i+j)) := by
-    intro j hj
-    rw [paired_pS_addr]
-    simpa only [Nat.add_assoc] using h.w j (by omega_arith)
-  have hsecret : ∀j<2,PosPolyIs s.mem (pairPolyPtr (pa s (s2P p i)) j) (S2v p σ (i+j)) := by
-    intro j hj
-    rw [paired_pS_addr]
-    simpa only [Nat.add_assoc] using h.b.l.k.d.s2 (i+j) (by omega_arith)
-  have hprod : pairedProductsReduced s.mem (pa s cP) (pa s (s2P p i)) :=
-    ⟨h.b.c.bound,fun j hj => (hsecret j hj).bound⟩
-  have hdiff : ∀j<2,pairedDifference s.mem (pa s cP) (pa s (s2P p i)) (pa s (wP p i)) j=
-      W'v p σ (p.ℓ*t) (i+j) := by
-    intro j hj
-    simp only [pairedDifference,pairedProduct,(hdata j hj).2,h.b.c.value,(hsecret j hj).value]
-    rfl
-  have hsep : ∀r∈[⟨pa s (wP p i),2048⟩,⟨pa s (hP i),2048⟩,⟨pa s t1P,2176⟩],
-      (⟨s.syms "VG_MLDSA_INV_PAIR",4096⟩:Region).Disjoint r := by
-    intro r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl|rfl|rfl
-    · exact roots.roots.apart_write (h.b.l.st.lay.inW hwo)
-    · exact roots.roots.apart_write (h.b.l.st.lay.inW hwl)
-    · exact roots.roots.apart_write (h.b.l.st.lay.inW hww)
-  have ready := pairedLowReady_layout h.b.l.st.lay hc hs ho hl hw hwo hwl hww
-    hco hcl hcw hso hsl hsw hol how hlw roots.roots.held roots.roots.fit hsep roots.roots.readable
-    hprod (fun j hj => (hdata j hj).1) hgb.1 hgb.2.1 hgb.2.2 roots.roots.aligned
-  unfold Impl.MlDsa.AArch64.Sign.Optimized.r0Pair
-  refine WP.seq (WP.mono_syms (pairedLowAt_layout h.b.l.st.lay hc hs ho hl hw ready)
-    fun a ⟨hpa,h24,hpost⟩ hsa => ?_)
-  have ra := roots.step_layout h.b.l.st.lay hpa hsa hws (keep_lowpair hp hi)
-  obtain ⟨fields,ret⟩ := hpost.field (VG.Proof.MlDsa.AArch64.Round.isG_of_mem hgb.1) hdiff
-  have hhigh : ∀j<2,NatPl a (wBase p+(i+j)) (WHighv p σ (p.ℓ*t) (i+j)) := by
-    intro j hj
-    have hv := (fields j hj).1
-    rw [paired_pS_addr] at hv
-    change NatPolyIs a.mem (pa a (pS (wBase p+(i+j)))) _
-    rw [hpa.pa (by simp)]
-    simpa only [Nat.add_assoc] using hv
-  have hlow : ∀j<2,SignedPl a (5+(i+j)) (R0v p σ (p.ℓ*t) (i+j)) (-(p.γ₂:Int)) p.γ₂ := by
-    intro j hj
-    have hv := (fields j hj).2
-    rw [paired_pS_addr] at hv
-    change SignedPolyIs a.mem (pa a (pS (5+(i+j)))) _ _ _
-    rw [hpa.pa (by simp)]
-    simpa only [Nat.add_assoc,pairedLowPoly,R0v,VG.Proof.MlDsa.Sign.r0F] using hv
-  simp only [positiveRfam,Bool.and_eq_true] at rr
-  have highold := h.high.keep h.b.l.st.lay hpa rr.1.1.2
-  have lowold := h.low.keep h.b.l.st.lay hpa rr.1.2
-  have highall : NatFam a (wBase p) (i+2) (WHighv p σ (p.ℓ*t)) := by
-    simpa only [Nat.add_zero,Nat.add_assoc] using
-      (highold.snoc (by simpa only [Nat.add_zero] using hhigh 0 (by decide))).snoc (hhigh 1 (by decide))
-  have lowall : SignedFam a 5 (i+2) (R0v p σ (p.ℓ*t)) (-(p.γ₂:Int)) p.γ₂ := by
-    simpa only [Nat.add_zero,Nat.add_assoc] using
-      (lowold.snoc (by simpa only [Nat.add_zero] using hlow 0 (by decide))).snoc (hlow 1 (by decide))
-  have wshift : Fam s (wBase p+(i+2)) (p.k-(i+2)) (fun j=>Wv p σ (p.ℓ*t) (i+2+j)) := by
-    simpa only [show i+1+1=i+2 by omega_arith] using ((h.w.shift (by omega_arith)).shift (by omega_arith))
-  have ha : PositiveIRb p S σ t (i+2) a :=
-    ⟨h.b.step hpa hsa rr.1.1.1.1 hws,h.z.keep h.b.l.st.lay hpa rr.1.1.1.2,
-      highall,lowall,wshift.keep h.b.l.st.lay hpa wr,(h.b.l.st.lay.keepW hpa rr.2).trans h.ones⟩
-  refine WP.mono_syms (and24_ok a) fun u ⟨hku,hfu⟩ hsu => ?_
-  have hpu : PPostB S a u [] := postB24 hku []
-  refine ⟨⟨ha.step hpu hsu re we (by simp),?_⟩,ra.step_layout ha.b.l.st.lay hpu hsu (by simp) (keep_nil hp)⟩
-  rw [hfu,bit_and (h24.trans hflag) ret]
-  apply bit_congr
-  change ((ZOk p σ (p.ℓ*t) ∧ ∀j<i,normRq [R0v p σ (p.ℓ*t) j]<p.γ₂-p.β) ∧
-    normRq ((List.range 2).map fun j=>R0v p σ (p.ℓ*t) (i+j))<p.γ₂-p.β) ↔ _
-  rw [pairedZ_norm (by omega : 0<p.γ₂-p.β),and_assoc,pairedZ_prefix]
 
 end VG.Proof.MlDsa.AArch64.Sign.CachedChecks
 
@@ -1313,24 +1167,23 @@ theorem checks_ok {p : Params} {S : Nat} {σ s : State} {t : Nat} {f : Poly}
   unfold Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks
   refine WP.seq (WP.seq (WP.mono (challenge_ok hp ⟨roots,cache⟩ h h1) fun a ha=>?_))
   refine WP.seq (WP.mono (init_ok hp hc ha.2 ha.1) fun b hb=>?_)
-  refine WP.mono (earlyPairedSeq_ok (I:=fun r u=>PositiveIZ p S σ t r u ∧ Roots p S f u) p.ℓ 0
-    (fun r _ hr s h=>optimizedZ_rooted_ok hp (by omega_using [hr]) h.2 h.1)
-    (fun r _ hr s h=>optimizedZ_pair_ok hp (by omega_using [hr]) h.2 h.1) b hb) fun c ⟨nz,_,hnz,hz,hdz⟩=>?_
+  refine WP.mono (seqOk_ok (I:=fun r u=>PositiveIZ p S σ t r u ∧ Roots p S f u) p.ℓ 0
+    (fun r _ hr s h=>optimizedZ_rooted_ok hp (by omega_using [hr]) h.2 h.1) b hb) fun c ⟨nz,_,hnz,hz,hdz⟩=>?_
   rw [Nat.zero_add] at hnz hdz
   have zflag:=PositiveIZ.done hnz hz.1 hdz
   refine ifOkElse_ok (fun hzpass=>?_) fun hzfail=>?_
   · have he:nz=p.ℓ:=hdz.resolve_right hzpass
     subst he
-    refine WP.seq (WP.mono (earlyPairedSeq_ok (I:=fun r u=>PositiveIR p S σ t r u ∧ Roots p S f u) p.k 0
-      (fun r _ hr s h=>optimizedR0_rooted_ok hp (by omega_using [hr]) h.2 h.1)
-      (fun r _ hr s h=>optimizedR0_pair_ok hp (by omega_using [hr]) h.2 h.1) c ⟨positiveIR_of_IZ hz.1,hz.2⟩)
+    refine WP.seq (WP.mono (seqOk_ok (I:=fun r u=>PositiveIR p S σ t r u ∧ Roots p S f u) p.k 0
+      (fun r _ hr s h=>optimizedR0_rooted_ok hp (by omega_using [hr]) h.2 h.1) c ⟨positiveIR_of_IZ hz.1,hz.2⟩)
       fun d ⟨nr,_,hnr,hr,hdr⟩=>?_)
     rw [Nat.zero_add] at hnr hdr
     have rflag:=PositiveIR.done hnr hr.1 hdr
     refine ifOkElse_ok (fun hrpass=>?_) fun hrfail=>?_
     · have he:nr=p.k:=hdr.resolve_right hrpass
       subst he
-      refine WP.seq (WP.mono (optimizedHint_paired_vector_ok hp hr.2 (positiveIH_of_IR hr.1)) fun e he=>?_)
+      refine WP.seq (WP.mono (hintChallenge_rooted_ok hp hr.2 hr.1) fun c' hc'=>?_)
+      refine WP.seq (WP.mono (optimizedHint_paired_vector_ok hp hc'.2 hc'.1) fun e he=>?_)
       refine WP.seq (WP.mono (ones_ok hp hc he.2 he.1) fun a ha=>?_)
       exact WP.mono (branch_ok hp hc ha.2 ha.1) fun u hu=>⟨hu.1,hu.2.roots,hu.2.cache⟩
     · have flag : d.gpr .x24=0 := by
@@ -1505,29 +1358,15 @@ theorem cachedCommit_dle (v : Proof.Sha3.AArch64.Permutation)
   unfold Impl.MlDsa.AArch64.Sign.Cached.commit
   dle_tac
 
-theorem cachedSignWith_dle (v : Proof.Sha3.AArch64.Permutation)
-    {p : Spec.MlDsa.Params} (hp3 : p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87)
-    {checks : Prog isa} (hchecks : DLe 1 checks) :
-    DLe 1 (Impl.MlDsa.AArch64.Sign.Cached.signWith v.callee (Sign.primsWith v.callee) p checks) := by
-  have C := Sign.prims_okWith (keccak := v)
-  have hc := cachedCommit_dle v hp3
-  have hi := pairedInitialization_dle v p
-  have hb := pairedBall_dle v p
-  have hr := DLe.of_fd C.rejNTT.fd C.rejNTT.nd
-  have hr4 := DLe.of_fd C.rej4.fd C.rej4.nd
-  have hrtwo : DLe 1 Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code := ⟨by decide +kernel, by lit_decide⟩
-  have hp := DLe.of_fd C.bitPack.fd C.bitPack.nd
-  have hh := DLe.of_fd C.hintBitPack.fd C.hintBitPack.nd
-  have hn : DLe 1 Impl.MlDsa.AArch64.Optimized.Response.canonicalize := ⟨by decide +kernel, by lit_decide⟩
-  unfold Impl.MlDsa.AArch64.Sign.Cached.signWith
-  unfold Impl.MlDsa.AArch64.Sign.CachedMatrix.expandA
-  split <;> dle_tac
-
-theorem cachedPairedSignWith_dle (v : Proof.Sha3.AArch64.Permutation)
+theorem cachedSignLoop_dle (v : Proof.Sha3.AArch64.Permutation)
     {p : Spec.MlDsa.Params} (hp : p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) :
-    DLe 1 (Impl.MlDsa.AArch64.Sign.Cached.signWith v.callee (Sign.primsWith v.callee) p
-      (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) :=
-  cachedSignWith_dle v hp (pairedChecks_dle p)
+    DLe 1 (Impl.MlDsa.AArch64.Sign.Cached.signLoop (Sign.primsWith v.callee) p
+      (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) := by
+  have hc := cachedCommit_dle v hp
+  have hb := pairedBall_dle v p
+  have hk := pairedChecks_dle p
+  unfold Impl.MlDsa.AArch64.Sign.Cached.signLoop Impl.MlDsa.AArch64.Sign.Cached.iter
+  dle_tac
 
 end VG.Proof.MlDsa.AArch64.Message
 
@@ -1764,7 +1603,7 @@ theorem iter_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
   have hp3 : Ok3 p := by rcases hp with h|h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h)
   have hchecks : PairedChecksCT p S (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
     intro t ht
-    apply positivePairedChecks_tr hp3 (ksChk_ok hp3) h16 hP.s64
+    apply positivePairedChecks_tr hp3 (ksChk_ok hp3) h16 hP.s64 fun _ _ he=>leq_ct he ht
     intro σ τ he hs ht'
     exact leq_prefixAgree (paramsOk hp3) he ht hs ht'
   intro x y tx ty x' y' hr ex ey

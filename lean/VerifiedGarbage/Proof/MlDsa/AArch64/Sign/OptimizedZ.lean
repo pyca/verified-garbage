@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedResponse
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedResponseState
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZCheck
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
@@ -13,7 +14,7 @@ open VG.Impl.MlDsa.AArch64.Call (sc)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 def optimizedZChk (p : Params) (r : Nat) : Bool :=
-  let wp := [(t1P,1024),(sc oPS,1024)]
+  let wp := [(t1P,1024)]
   let wz := [(yP p r,1024)]
   inB (sgB p) (yP p r) 1024 && inB (sgB p) t1P 1024 &&
   inB (sgW p) (yP p r) 1024 && sepB (sgR p) (sgW p) (yP p r) 1024 t1P 1024 &&
@@ -21,7 +22,7 @@ def optimizedZChk (p : Params) (r : Nat) : Bool :=
   zfam p wp r && famChk (sgR p) (sgW p) wp (yBase p+r) (p.ℓ-r) &&
   zfam p wz r && famChk (sgR p) (sgW p) wz (yBase p+(r+1)) (p.ℓ-(r+1)) &&
   zfam p [] (r+1) && famChk (sgR p) (sgW p) [] (yBase p+(r+1)) (p.ℓ-(r+1)) &&
-  wp.all (fun w => inB (sgW p) w.1 w.2)
+  wp.all (fun w => inB (sgW p) w.1 w.2) && csChk p (sgR p) (sgW p) t1P (s1P p r)
 
 theorem optimizedZChk_ok {p : Params} (hp : Ok3 p) : ∀r<p.ℓ,optimizedZChk p r=true := by
   rcases hp with rfl | rfl | rfl <;> decide +kernel
@@ -31,11 +32,10 @@ theorem optimizedZ_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s (PositiveIZ p S σ t (r+1)) := by
   have hc := optimizedZChk_ok hp r hr
   simp only [optimizedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩,hcs⟩ := hc
   obtain ⟨h,hflag⟩ := h
   unfold Impl.MlDsa.AArch64.Sign.Optimized.zR
-  refine WP.seq (WP.mono_syms (responseProduct_ok ⟨h.b.l.st,h.b.l.k.d.roots⟩
-    (responseProductChk_z hp r hr) h.b.c (h.b.l.k.d.s1 r hr)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
+  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s1 r hr)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
   have ha := h.step hpa hsa zp yp hwp
   have hy : PolyIs a.mem (pa a (yP p r)) (Yv p σ (p.ℓ*t) r) := by
     have hv := ha.y 0 (by omega_using [hr])

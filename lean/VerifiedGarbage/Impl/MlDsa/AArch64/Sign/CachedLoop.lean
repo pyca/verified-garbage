@@ -20,10 +20,4 @@ def signLoop (P : Prims) (p : Params) (checks : Prog isa) : Prog isa :=
   .seq (.block (setQ (sc oKAP) 0++setQ (sc oCNT) 814))
     (.loop (iter P p checks) (.nonzero .x .x9))
 
-def restWith (c : VG.Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (checks : Prog isa) : Prog isa :=
-  .seq (positiveDecodeWith c P p) (.seq (signLoop P p checks) (ifOk (Optimized.output P p)))
-
-def signWith (c : VG.Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (checks : Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq (CachedMatrix.expandA P p) (.seq (ifOk (restWith c P p checks)) (.block epi)))
-
 end VG.Impl.MlDsa.AArch64.Sign.Cached

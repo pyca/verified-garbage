@@ -454,7 +454,6 @@ end
 
 end
 
-
 /-! ## From `CanonicalizeCorrect.lean` -/
 
 @[expose] public section
@@ -602,8 +601,6 @@ end
 end
 
 end
-
-/-! ## From `OptimizedCanonicalize.lean` -/
 
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/CanonicalizeCallTiming.lean`, which only this module imported.
 section
@@ -907,7 +904,7 @@ structure PositiveKO (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) :
 theorem positiveKBranch_ok {D : Nat} {p : Params} (hp : Ok3 p) (hc : ksChk p = true) {σ : State} {t : Nat} {s : State}
     (h : PositiveKO p D σ t s) :
     WP isa (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))) s fun s' => PositiveEP p D σ t s' ∨ PositiveEF p D σ t s' := by
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ _ _ _ _ c9 c10 _ c14 c15 _ _ c18 c19 c20 c21 _ hl _ _ _ c23 => ?_
+  refine ksChk_spec hc fun _ _ _ _ _ c9 c10 _ c14 c15 _ _ c18 c19 c20 c21 _ hl _ _ _ c23 => ?_
   have B7 := h.b
   have L7 := B7.l.st.lay
   refine ifOkElse_ok (fun hne => ?_) fun he => ?_
@@ -935,7 +932,7 @@ theorem positiveReject_ok {D : Nat} {p : Params} (hp : Ok3 p) (hc : ksChk p = tr
     (sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome)
     (fail : ¬ PassV p σ (p.ℓ*t)) (flag : s.gpr .x24 = 0) :
     WP isa (.block (kapAdd p)) s (PositiveEF p D σ t) := by
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ _ _ _ _ _ c10 _ _ _ _ _ _ c19 c20 _ _ hl _ _ _ c23 => ?_
+  refine ksChk_spec hc fun _ _ _ _ _ _ c10 _ _ _ _ _ _ c19 c20 _ _ hl _ _ _ c23 => ?_
   have L := h.st.lay
   refine WP.mono_syms (kapAdd_ok p hl s (L.inW c10) (L.inR c23)) fun u ⟨hm,k⟩ hy => ?_
   have hf : Frame [⟨pa s (sc oKAP),8⟩] s.mem u.mem := by

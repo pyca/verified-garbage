@@ -48,16 +48,35 @@ def addWindowsSig : Sig where
   params := [("f", .array true .u32 256), ("w", .array false .u32 61), ("e", .array false .u8 768),
     ("tau", .int .u64 true), ("group", .int .u64 true), ("bias", .int .u64 true)]
 
-/-- The preconditions of `vg_mldsa_add_windows`: the offsets are of windows of
-the table, and the sums of `group` windows fit in bytes, and of `tau` in words. -/
-structure WindowsPre (m : Mem) (f w e : Addr) (tau group bias : Nat) : Prop where
-  red : Reduced m f
+/-- The offsets at `w` are of windows of the table at `e`, and the sums of
+`group` windows fit in bytes, and of `tau` in words. -/
+structure WinsPre (m : Mem) (w e : Addr) (tau group bias : Nat) : Prop where
   tau0 : 0 < tau
   tau61 : tau ≤ 61
   group0 : 0 < group
   bias : bias ≤ 4096
   off : ∀ i < tau, (coeffAt m w i).toNat ≤ 512
   fits : ∃ b, group * b ≤ 255 ∧ tau * b ≤ 4096 ∧ ∀ i < 768, (m (e + BitVec.ofNat 64 i)).toNat ≤ b
+
+/-- A bound of the bytes of every window. -/
+theorem WinsPre.byte_le {m : Mem} {w e : Addr} {tau group bias : Nat} (h : WinsPre m w e tau group bias) :
+    ∃ b, group * b ≤ 255 ∧ tau * b ≤ 4096 ∧ ∀ i < tau, ∀ j < 256, winByte m e (coeffAt m w i).toNat j ≤ b := by
+  obtain ⟨b, h1, h2, h3⟩ := h.fits
+  exact ⟨b, h1, h2, fun i hi j hj => h3 _ (by have := h.off i hi; omega)⟩
+
+theorem WinsPre.sum_le {m : Mem} {w e : Addr} {tau group bias n : Nat} (h : WinsPre m w e tau group bias) (hn : n ≤ tau) :
+    ∀ j < 256, winSum m w e n j ≤ 4096 := fun j hj => by
+  obtain ⟨b, _, h2, h3⟩ := h.byte_le
+  exact Nat.le_trans (sumNat_le fun i hi => h3 i (Nat.lt_of_lt_of_le hi hn) j hj) (Nat.le_trans (Nat.mul_le_mul_right b hn) h2)
+
+theorem WinsPre.group_le {m : Mem} {w e : Addr} {tau group bias n g : Nat} (h : WinsPre m w e tau group bias) (hn : n + g ≤ tau) (hg : g ≤ group) :
+    ∀ j < 256, sumNat (fun i => winByte m e (coeffAt m w (n + i)).toNat j) g ≤ 255 := fun j hj => by
+  obtain ⟨b, h1, _, h3⟩ := h.byte_le
+  exact Nat.le_trans (sumNat_le fun i hi => h3 (n + i) (by omega) j hj) (Nat.le_trans (Nat.mul_le_mul_right b hg) h1)
+
+/-- The preconditions of `vg_mldsa_add_windows`. -/
+structure WindowsPre (m : Mem) (f w e : Addr) (tau group bias : Nat) : Prop extends WinsPre m w e tau group bias where
+  red : Reduced m f
 
 /-- Adds the sum of `tau` windows of the table at `e`, less `bias`, to the
 polynomial at `f`. May leak the offsets of the windows. -/
@@ -66,6 +85,19 @@ def addWindowsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (pre := fun f w e tau group bias m => WindowsPre m f w e tau.toNat group.toNat bias.toNat)
     (post := fun f w e tau _group bias m m' _ => ∀ j < 256, (coeffAt m' f j).toNat =
       ((coeffAt m f j).toNat + winSum m w e tau.toNat j + q - bias.toNat) % q)
+    (writeArgs := true)
+    (stack := stack)
+    (leak := some fun _f w _e tau _group _bias m => leakBytes (bytesAt m w (4 * tau.toNat)))
+
+/-- `vg_mldsa_sum_windows(f: *mut [u32; 256], w: *const [u32; 61], e: *const [u8; 768], tau: u64, group: u64, bias: u64)`. -/
+def sumWindowsSig : Sig := addWindowsSig
+
+/-- Writes the sum of `tau` windows of the table at `e`, less `bias`, as the
+signed coefficients of `f`. May leak the offsets of the windows. -/
+def sumWindowsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  sumWindowsSig.contract A
+    (pre := fun _f w e tau group bias m => WinsPre m w e tau.toNat group.toNat bias.toNat)
+    (post := fun f w e tau _group bias m m' _ => ∀ j < 256, (coeffAt m' f j).toInt = (winSum m w e tau.toNat j : Int) - bias.toNat)
     (writeArgs := true)
     (stack := stack)
     (leak := some fun _f w _e tau _group _bias m => leakBytes (bytesAt m w (4 * tau.toNat)))

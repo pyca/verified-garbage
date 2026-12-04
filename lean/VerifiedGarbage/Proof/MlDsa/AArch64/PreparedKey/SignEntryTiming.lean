@@ -1833,7 +1833,7 @@ open VG.Impl.MlDsa.AArch64.Sign
 theorem selectedPairedChecks_tr {p : Params} (hp : Ok3 p) :
     PairedChecksCT p 16 (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
   intro t ht
-  apply positivePairedChecks_tr hp (ksChk_ok hp) (by decide) (by decide)
+  apply positivePairedChecks_tr hp (ksChk_ok hp) (by decide) (by decide) fun _ _ he=>leq_ct he ht
   intro σ τ he hs ht'
   exact leq_prefixAgree (paramsOk hp) he ht hs ht'
 
@@ -2099,15 +2099,6 @@ open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Message
 open VG.Impl.MlDsa.AArch64.Sign
 
-theorem left_dle {d : Nat} {a b : Prog isa} (h : DLe d (.seq a b)) : DLe d a :=
-  ⟨(Nat.max_le.mp h.le).1, by have := h.nd; simp only [Code.all, Bool.and_eq_true] at this; exact this.1⟩
-
-theorem right_dle {d : Nat} {a b : Prog isa} (h : DLe d (.seq a b)) : DLe d b :=
-  ⟨(Nat.max_le.mp h.le).2, by have := h.nd; simp only [Code.all, Bool.and_eq_true] at this; exact this.2⟩
-
-theorem then_dle {d : Nat} {c : isa.Cond} {a b : Prog isa} (h : DLe d (.ite c a b)) : DLe d a :=
-  ⟨(Nat.max_le.mp h.le).1, by have := h.nd; simp only [Code.all, Bool.and_eq_true] at this; exact this.1⟩
-
 theorem selectedLoop_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p) :
     DLe 1 (selectedLoop v p) := by
   unfold selectedLoop
@@ -2120,18 +2111,15 @@ theorem selectedLoop_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (h
       · subst p; exact absurd rfl hk
       · exact .inl h65
       · exact .inr h87
-    obtain h := cachedPairedSignWith_dle v hp'
-    exact left_dle (right_dle (then_dle (left_dle (right_dle (right_dle h)))))
-  · have h := pairedSignWith_dle v hp
-    exact left_dle (right_dle (then_dle (left_dle (right_dle (right_dle h)))))
+    exact cachedSignLoop_dle v hp'
+  · exact pairedSignLoop_dle v hp
 
 theorem core_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p) :
     DLe 1 (Impl.MlDsa.AArch64.PreparedKey.Sign.core v.callee (primsWith v.callee) p) := by
   obtain he : DLe 1 (selectedExpansion v p) := .of_fd (selectedExpansion_depth v p) (selectedExpansion_noDit v p)
   obtain hl := selectedLoop_dle v hp
-  obtain hi := initialization_dle v p
-  obtain old := pairedSignWith_dle v hp
-  obtain hout := right_dle (right_dle (then_dle (left_dle (right_dle (right_dle old)))))
+  obtain hi := initialization_dle v hp
+  have hout : DLe 1 (ifOk (Optimized.output (primsWith v.callee) p)) := .ite (output_dle v p) (.block _ rfl)
   change DLe 1 (.seq (.block pro) (.seq (selectedExpansion v p)
     (.seq (ifOk (.seq (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee (primsWith v.callee) p)
       (.seq (selectedLoop v p) (ifOk (Optimized.output (primsWith v.callee) p))))) (.block epi))))
@@ -2455,18 +2443,10 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Call (seqR)
 open VG.Impl.MlDsa.AArch64.Sign
 
-theorem restoreSecrets_tr (p : Params) :
+theorem restoreT0_tr (p : Params) :
     RelCT isa (SameIn [.x21, .x28])
-      (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreSecrets p) (SameIn [.x21, .x28]) := by
-  unfold Impl.MlDsa.AArch64.PreparedKey.Sign.restoreSecrets
-  refine RelCT.seq (R := SameIn [.x21, .x28]) ?_
-    (RelCT.seq (R := SameIn [.x21, .x28]) ?_ ?_)
-  · exact seqR_tr (Q := fun _ => SameIn [.x21, .x28]) p.ℓ 0
-      (fun _ _ _ => copy_cache_tr _ _)
-  · exact seqR_tr (Q := fun _ => SameIn [.x21, .x28]) p.k 0
-      (fun _ _ _ => copy_cache_tr _ _)
-  · exact seqR_tr (Q := fun _ => SameIn [.x21, .x28]) p.k 0
-      (fun _ _ _ => copy_cache_tr _ _)
+      (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreT0 p) (SameIn [.x21, .x28]) :=
+  seqR_tr (Q := fun _ => SameIn [.x21, .x28]) p.k 0 (fun _ _ _ => copy_cache_tr _ _)
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -2483,48 +2463,57 @@ def CachedIM (p : Params) (S : Nat) (σ s : State) : Prop :=
 def CachedInitRel (p : Params) (S : Nat) (E : State → State → Prop) (x y : State) : Prop :=
   RootRS p S E (CachedIM p S) x y ∧ SameIn [.x21, .x22] x y
 
+theorem cachedTables_tr {S : Nat} {p : Params} (hp : Ok3 p) (h16 : 16 ≤ S) {E : State → State → Prop} :
+    RelCT isa (CachedInitRel p S E) (secretTables p) fun x y =>
+      RootRS p S E (CachedID p S) x y ∧ SameIn [.x21, .x22] x y := by
+  intro x y tx ty x' y' h ex ey
+  have ht := secretTables_tr (S := S) (E := E) (dChk_ok hp) _ _ _ _ _ _
+    ⟨h.1.1.mono (fun _ _ h => h) (fun _ _ h => ⟨h.1, h.2.1, by intro j hj; omega, by intro j hj; omega,
+      by intro j hj; omega⟩), h.1.2⟩ ex ey
+  obtain ⟨σ, τ, hs, ht', hpub, he, hx, hy⟩ := h.1.1
+  obtain ⟨_, u, eu, hu⟩ := cachedTables_ok hp h16 hx.1 hx.2.1 hx.2.2
+  obtain ⟨_, v, ev, hv⟩ := cachedTables_ok hp h16 hy.1 hy.2.1 hy.2.2
+  obtain ⟨_, rfl⟩ := Exec.det ex eu
+  obtain ⟨_, rfl⟩ := Exec.det ey ev
+  refine ⟨ht.1, ⟨⟨σ, τ, hs, ht', hpub, he, hu, hv⟩, ht.2.2⟩, fun r hr => ?_, (lrel_of hpub hu.1.im.st hv.1.im.st).sp⟩
+  have hk : r ∈ untouched := by revert r; decide
+  rw [hu.1.im.st.top.cs r hk, hv.1.im.st.top.cs r hk, ← hx.1.st.top.cs r hk, ← hy.1.st.top.cs r hk]
+  exact h.2.1 r hr
+
 theorem initialization_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) {E : State → State → Prop} :
+    (hp : Ok3 p) (h16 : 16 ≤ S) {E : State → State → Prop} :
     RelCT isa (CachedInitRel p S E)
       (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization keccak.callee P p)
       (RootRS p S E (PositiveIK p S)) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.initialization
-  refine RelCT.ite ?_ ?_ ?_
+  refine RelCT.seq (cachedTables_tr hp h16) (RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ p.k p.k))
+    (RelCT.ite ?_ ?_ ?_) (positiveSeed_tr hP hp))
   · intro x y h
-    obtain he := h.2.1 .x22 (by simp)
     change some (x.gpr .x22 != 0) = some (y.gpr .x22 != 0)
-    rw [he]
-  · refine RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ p.k p.k)) ?_ ?_
-    · intro x y tx ty x' y' h ex ey
-      obtain ⟨⟨hr, hm⟩, hflag⟩ := h
-      obtain ⟨σ, τ, hs, ht, hpub, he, hx, hy⟩ := hr.1
-      obtain hxflag : x.gpr .x22 ≠ 0 := by
-        change some (x.gpr .x22 != 0) = some true at hflag
-        exact bne_iff_ne.mp (Option.some.inj hflag)
-      obtain hyflag : y.gpr .x22 ≠ 0 := by rw [← hm.1 .x22 (by simp)]; exact hxflag
-      obtain layout := lrel_of hpub hx.1.st hy.1.st
-      obtain hbases : SameIn [.x21, .x28] x y := by
-        refine ⟨fun r hr' => ?_, layout.sp⟩
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-        rcases hr' with rfl | rfl
-        · exact hm.1 .x21 (by simp)
-        · exact layout.regs .x28 (by decide)
-      obtain trace := (restoreSecrets_tr p _ _ _ _ _ _ hbases ex ey).1
-      obtain ⟨_, u, eu, hu⟩ := restoreSecrets_ok (dChk_ok hp)
-        ⟨hx.1, hx.2.1, by simp [PosFam], by simp [PosFam], by simp [PosFam]⟩ (hx.2.2 hxflag)
-      obtain ⟨_, v, ev, hv⟩ := restoreSecrets_ok (dChk_ok hp)
-        ⟨hy.1, hy.2.1, by simp [PosFam], by simp [PosFam], by simp [PosFam]⟩ (hy.2.2 hyflag)
-      obtain ⟨_, rfl⟩ := Exec.det ex eu
-      obtain ⟨_, rfl⟩ := Exec.det ey ev
-      exact ⟨trace, ⟨σ, τ, hs, ht, hpub, he, hu.1, hv.1⟩, by
-        simpa only [RootSymbolsEq, VG.AArch64.Exec.syms ex, VG.AArch64.Exec.syms ey] using hr.2⟩
-    · apply liftRootT (fun _ _ h => ⟨h.im.st, h.roots⟩)
-        (fun _ _ _ h => positiveSeed_ok hP hp h)
-      exact vector_lrel_tr (fun _ _ h => h.1) keccak.mldsaSignDecodeTaint.choose_spec
-  · apply RelCT.mono (positiveInitialization_tr hP hp)
-    · intro x y h
-      exact ⟨h.1.1.1.mono (fun _ _ he => he) (fun _ _ hi => ⟨hi.1, hi.2.1⟩), h.1.1.2⟩
-    · intro _ _ h; exact h
+    rw [h.2.1 .x22 (by simp)]
+  · intro x y tx ty x' y' h ex ey
+    obtain ⟨⟨hr, hm⟩, hflag⟩ := h
+    obtain ⟨σ, τ, hs, ht, hpub, he, hx, hy⟩ := hr.1
+    obtain hxflag : x.gpr .x22 ≠ 0 := by
+      change some (x.gpr .x22 != 0) = some true at hflag
+      exact bne_iff_ne.mp (Option.some.inj hflag)
+    obtain hyflag : y.gpr .x22 ≠ 0 := by rw [← hm.1 .x22 (by simp)]; exact hxflag
+    obtain layout := lrel_of hpub hx.1.im.st hy.1.im.st
+    obtain hbases : SameIn [.x21, .x28] x y := by
+      refine ⟨fun r hr' => ?_, layout.sp⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+      rcases hr' with rfl | rfl
+      · exact hm.1 .x21 (by simp)
+      · exact layout.regs .x28 (by decide)
+    obtain trace := (restoreT0_tr p _ _ _ _ _ _ hbases ex ey).1
+    obtain ⟨_, u, eu, hu⟩ := restoreT0_ok (dChk_ok hp) hx.1 (hx.2 hxflag)
+    obtain ⟨_, v, ev, hv⟩ := restoreT0_ok (dChk_ok hp) hy.1 (hy.2 hyflag)
+    obtain ⟨_, rfl⟩ := Exec.det ex eu
+    obtain ⟨_, rfl⟩ := Exec.det ey ev
+    exact ⟨trace, ⟨σ, τ, hs, ht, hpub, he, hu, hv⟩, by
+      simpa only [RootSymbolsEq, VG.AArch64.Exec.syms ex, VG.AArch64.Exec.syms ey] using hr.2⟩
+  · exact RelCT.mono (decodeT0_tr hP (dChk_ok hp))
+      (fun _ _ h => ⟨h.1.1.1.mono (fun _ _ he => he) (fun _ _ hi => hi.1), h.1.1.2⟩) (fun _ _ h => h)
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -2586,12 +2575,12 @@ theorem rest_tr (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p
       (RootRS p 16 (LeakEq p 0) (FS p 16)) := by
   obtain hd : 16 * (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee
       (primsWith v.callee) p).aarch64Depth ≤ 16 := by
-    have := (initialization_dle v p).le
+    have := (initialization_dle v hp).le
     omega_using [this]
   refine RelCT.seq (R := PairedRS p 16 (LeakEq p 0) (PositiveIK p 16)) ?_
     (afterInitialization_tr v hp)
   exact RelCT.mono
-    (withPaired_tr hd (by decide) (initialization_tr (keccak := v) (prims_okWith (keccak := v)) hp))
+    (withPaired_tr hd (by decide) (initialization_tr (keccak := v) (prims_okWith (keccak := v)) hp (by decide)))
     (fun _ _ h => h) (fun _ _ h => PairedRS.of_root h.1 h.2.1 h.2.2.1 h.2.2.2)
 
 end VG.Proof.MlDsa.AArch64.PreparedKey

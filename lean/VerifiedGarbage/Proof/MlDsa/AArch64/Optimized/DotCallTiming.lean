@@ -12,7 +12,6 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.DotInverse
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFive
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductBank
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseCore
@@ -29,11 +28,9 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseMemoryCorrect
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InnerBank
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTraversal
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.InverseTable
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductMemory
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotField
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.SliceFrame
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductBatch
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductLoad
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Dot
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -44,6 +41,49 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Vec
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.DotInverse
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
+public import VerifiedGarbage.TCB.AArch64.Isa
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (VChg)
+open VG.Impl.MlDsa.AArch64.Optimized
+
+def productTemps : List VReg := [.v16,.v17,.v18,.v19,.v20]
+def productClobs (ops : List (VReg × Nat)) : List VReg := productTemps ++ ops.map Prod.fst
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
+
+end
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (VChg)
+open VG.Impl.MlDsa.AArch64.Optimized
+
+def inverseProductOps : List (VReg × Nat) :=
+  (List.range 8).map fun j => (Inverse.vr j,16*j)
+
+theorem inverseProduct_safe {j : Nat} (hj : j<8) :
+    Inverse.vr j∉productTemps ∧ Inverse.vr j≠.v30 ∧ Inverse.vr j≠.v31 := by
+  have h : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 ∨ j=7 := by omega_using [hj]
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
+
+end
 
 /-! ### `MlDsa.AArch64.Optimized.DotTiming`, which only this module used -/
 

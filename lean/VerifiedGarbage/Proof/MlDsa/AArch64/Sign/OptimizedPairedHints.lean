@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedZ
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 import Mathlib.Tactic.FinCases
@@ -50,6 +49,439 @@ import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseLowWord
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedResponseState
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZCheck
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductLoad
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Residue
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseZ
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Butterfly
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseMath
+public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Spec.MlDsa
+import VerifiedGarbage.Proof.MlDsa.Sign.Iter
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Paired
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Paired
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Paired
+meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
+
+section
+
+/-! ### `MlDsa.AArch64.Sign.OptimizedPairedZLayout`, which this module and modules that import it used -/
+
+section
+
+/-! ### `MlDsa.AArch64.Optimized.PairedZCallTiming`, which this module and modules that import it used -/
+
+section
+
+/-! ### `MlDsa.AArch64.Optimized.PairedTiming`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Paired
+
+/-- Hint values, counts and norm results do not affect the pair trace. -/
+theorem h_ct : ConstantTime isa (fun _ => True)
+    (Taint.AgreeS ["VG_MLDSA_INV_PAIR"] (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4]))
+    code :=
+  VG.Taint.constantTime (A := taintS ["VG_MLDSA_INV_PAIR"])
+    (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4]) (fun _ _ _ _ h => h) (by taint_decide)
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+end
+
+/-! ### `MlDsa.AArch64.Optimized.PairedPassOutput`, which this module and modules that import it used -/
+
+section
+
+/-! ## From `PairedPassRead.lean` -/
+
+@[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.AArch64
+
+/-- Different strided iterations touch disjoint output vectors. -/
+theorem checkSlice_sep (out : Addr) {u k : Nat} (hu : u<8) (hk : k<8) (hne : k≠u)
+    (i j : Fin 2 × Fin 8) :
+    Mem.Sep (checkAddr (out+BitVec.ofNat 64 (16*k)) i) 16
+      (checkAddr (out+BitVec.ofNat 64 (16*u)) j) 16 := by
+  simp only [checkAddr,BitVec.add_assoc,←BitVec.ofNat_add]
+  exact Offset.sep out (by omega_using [hu, hk, hne]) (by omega_using [hk]) (by omega_using [hu])
+
+/-- A final-pass prefix has not overwritten vectors belonging to later slices. -/
+theorem finalPass_read_future (work out aux : Addr) (c : CheckConstants)
+    (d : CheckData) {u k : Nat} (hu : u≤k) (hk : k<8) (i : Fin 2 × Fin 8) :
+    (finalPassData work out aux c d u).mem.read (checkAddr (out+BitVec.ofNat 64 (16*k)) i) 16=
+      d.mem.read (checkAddr (out+BitVec.ofNat 64 (16*k)) i) 16 := by
+  induction u with
+  | zero => rfl
+  | succ u ih =>
+    rw [finalPassData,checkRun_read_other _ _ _ _ _ _ _
+      (fun j _ => checkSlice_sep out (by omega_using [hk, hu]) hk (by omega_using [hu]) i j),ih (by omega_using [hu])]
+
+/-- Auxiliary input reads survive all final-pass output writes. -/
+theorem finalPass_read_aux (work out aux : Addr) (c : CheckConstants)
+    (d : CheckData) {u k : Nat} (hu : u≤8) (hk : k<8) (i : Fin 2 × Fin 8)
+    (hd : (⟨aux,2048⟩ : Region).Disjoint ⟨out,2048⟩) :
+    (finalPassData work out aux c d u).mem.read (checkAddr (aux+BitVec.ofNat 64 (16*k)) i) 16=
+      d.mem.read (checkAddr (aux+BitVec.ofNat 64 (16*k)) i) 16 := by
+  apply (finalPass_frame work out aux c d hu).read (r:=⟨aux,2048⟩)
+  · simp only [checkAddr,BitVec.add_assoc,←BitVec.ofNat_add]
+    exact Offset.contains_base aux (by omega_using [hk]) (by omega_using [hk])
+  · intro r hr
+    simp only [List.mem_singleton] at hr
+    subst r
+    exact hd
+  · decide
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+/-! ## From `PairedPassOutput.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.AArch64
+
+theorem allChecks_mem (i : Fin 2 × Fin 8) : i∈allChecks := pairIndices_mem i
+
+theorem allChecks_nodup : allChecks.Nodup := by decide +kernel
+
+theorem checkAddr_contains (base : Addr) {u : Nat} (hu : u<8) (i : Fin 2 × Fin 8) :
+    (⟨base,2048⟩ : Region).Contains (checkAddr (base+BitVec.ofNat 64 (16*u)) i) 16 := by
+  simp only [checkAddr,BitVec.add_assoc,←BitVec.ofNat_add]
+  exact Offset.contains_base base (by omega_using [hu]) (by omega_using [hu])
+
+/-- Every written vector has its exact final value, even when later slices
+have run; inputs are read from the original memory and raw inverse bank. -/
+theorem finalPass_read_written (work out aux : Addr) (c : CheckConstants)
+    (d : CheckData) {n k : Nat} (hn : n≤8) (hk : k<n) (i : Fin 2 × Fin 8)
+    (hw : (⟨work,2048⟩ : Region).Disjoint ⟨out,2048⟩)
+    (ha : (⟨aux,2048⟩ : Region).Disjoint ⟨out,2048⟩) :
+    (finalPassData work out aux c d n).mem.read (checkAddr (out+BitVec.ofNat 64 (16*k)) i) 16=
+      checkOutput ((Inverse.rawFinalValues (readPair d.mem (work+BitVec.ofNat 64 (16*k)) 128 i.1))[i.2.val])
+        (d.mem.read (checkAddr (out+BitVec.ofNat 64 (16*k)) i) 16)
+        (d.mem.read (checkAddr (aux+BitVec.ofNat 64 (16*k)) i) 16) c := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases he : k=n
+    · subst k
+      rw [finalPass_step work out aux c d (by omega_using [hn]) hw]
+      rw [checkRun_read_slot _ _ _ _ _ _ i (allChecks_mem i) allChecks_nodup
+        (fun j _ hne => checkAddr_sep _ hne)
+        (fun j _ => ha.sep (checkAddr_contains aux (by omega_using [hn]) i) (checkAddr_contains out (by omega_using [hn]) j))]
+      rw [finalPass_read_future work out aux c d (Nat.le_refl _) (by omega_using [hn]) i,
+        finalPass_read_aux work out aux c d (by omega_using [hn]) (by omega_using [hn]) i ha]
+    · rw [finalPassData,checkRun_read_other _ _ _ _ _ _ _
+        (fun j _ => checkSlice_sep out (by omega_using [hn]) (by omega_using [hn, hk]) he i j)]
+      exact ih (by omega_using [hn]) (by omega_using [hk, he])
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+end
+
+end
+
+/-! ### `MlDsa.AArch64.Optimized.PairedCoordinates`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.AArch64 VG.Spec.MlDsa
+
+/-- The final paired pass visits each coefficient in the public strided order. -/
+theorem checkAddr_coeff (m : Mem) (out : Addr) (u : Nat) (i : Fin 2 × Fin 8)
+    {e : Nat} (he : e<4) :
+    vword (m.read (checkAddr (out+BitVec.ofNat 64 (16*u)) i) 16) e=
+      coeffAt m (pairPolyPtr out i.1.val) (4*u+32*i.2.val+e) := by
+  rw [VG.Proof.MlDsa.AArch64.Arith.Neon.vword_read16 _ _ he]
+  simp only [checkAddr,coeffAt,pairPolyPtr,BitVec.add_assoc,←BitVec.ofNat_add]
+  rw [show 16*u+(1024*i.1.val+128*i.2.val)+4*e=
+    1024*i.1.val+4*(4*u+32*i.2.val+e) by omega_using []]
+
+theorem paired_coordinate {k : Nat} (hk : k<n) :
+    k=4*(k%32/4)+32*(k/32)+k%4 ∧ k%32/4<8 ∧ k/32<8 ∧ k%4<4 := by
+  change k<256 at hk
+  omega_using [hk]
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+end
+
+/-! ### `MlDsa.AArch64.Optimized.PairedCheckCoverage`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.Spec.MlDsa
+
+theorem checkCoverage (P : Nat → Nat → Prop) :
+    (∀e<4,∀u<8,∀i:Fin 2 × Fin 8,P i.1.val (4*u+32*i.2.val+e)) ↔
+      ∀j<2,∀k<n,P j k := by
+  constructor
+  · intro hall j hj k hk
+    obtain ⟨heq,hu,hi,he⟩ := paired_coordinate hk
+    have h := hall _ he _ hu (⟨j,hj⟩,⟨k/32,hi⟩)
+    simpa only [←heq] using h
+  · intro hall e he u hu i
+    exact hall i.1.val i.1.isLt _ (by change 4*u+32*i.2.val+e<256; omega_using [he, hu])
+
+theorem paired_norm_iff (f : Nat → Poly) {B : Nat} (hB : 0<B) :
+    normRq ((List.range 2).map f)<B ↔ ∀j<2,∀k<n,normZq (f j)[k]!<B := by
+  rw [VG.Proof.MlDsa.Sign.normRq_lt_iff _ hB]
+  simp only [List.forall_mem_map,List.mem_range]
+  apply forall_congr'
+  intro j
+  apply forall_congr'
+  intro _
+  exact VG.Proof.MlDsa.Round.normRq_lt _ _
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+end
+
+/-! ### `MlDsa.AArch64.Optimized.PairedMaskSemantic`, which this module and modules that import it used -/
+
+section
+
+/-! ## From `PairedPassFlags.lean` -/
+
+@[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.AArch64
+
+def passMask (work : Addr) (c : CheckConstants)
+    (m : Mem) (k : Nat) (i : Fin 2 × Fin 8) (e : Nat) : BitVec 32 :=
+  checkMask ((Inverse.rawFinalValues (readPair m (work+BitVec.ofNat 64 (16*k)) 128 i.1))[i.2.val]) c e
+
+/-- A final-pass lane accepts exactly when every original coefficient check
+accepts, together with its incoming rejection accumulator. -/
+theorem finalPass_flag_zero_iff (work out aux : Addr) (c : CheckConstants)
+    (d : CheckData) {n : Nat} (hn : n≤8)
+    (hw : (⟨work,2048⟩ : Region).Disjoint ⟨out,2048⟩) {e : Nat} (he : e<4) :
+    vword (finalPassData work out aux c d n).flags e=0 ↔
+      vword d.flags e=0 ∧ ∀k<n,∀i,passMask work c d.mem k i e=0 := by
+  induction n with
+  | zero => simp only [finalPassData,Nat.not_lt_zero,false_implies,forall_const,and_true]
+  | succ n ih =>
+    rw [finalPass_step work out aux c d (by omega_using [hn]) hw,
+      checkRun_flag_zero_iff _ _ _ _ _ _ he,ih (by omega_using [hn])]
+    have hlast : (∀i∈allChecks,
+        checkMask ((Inverse.rawFinalValues (readPair d.mem (work+BitVec.ofNat 64 (16*n)) 128 i.1))[i.2.val]) c e=0) ↔
+        ∀i,passMask work c d.mem n i e=0 := by
+      simp only [allChecks_mem,true_implies,passMask]
+    rw [hlast]
+    constructor
+    · rintro ⟨⟨h0,hprev⟩,hlast⟩
+      refine ⟨h0,fun k hk i => ?_⟩
+      by_cases hkn : k<n
+      · exact hprev k hkn i
+      · have heq : k=n := by omega_using [hk, hkn]
+        subst k
+        exact hlast i
+    · rintro ⟨h0,hall⟩
+      exact ⟨⟨h0,fun k hk => hall k (by omega_using [hk])⟩,hall n (by omega_using [])⟩
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+/-! ## From `PairedMaskSemantic.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Proof.MlDsa.AArch64.Optimized.Response
+
+theorem normMask_zero {x : BitVec 32} {B : Nat} (hB : 1≤B) (hB' : B≤524288)
+    (hl : -8380417<x.toInt) (hh : x.toInt<8380417) :
+    normMask x (BitVec.ofNat 32 (B-1)) (BitVec.ofNat 32 (2*B-1))=0 ↔
+      -(B:Int)<x.toInt ∧ x.toInt<(B:Int) := by
+  rw [normMask_value hB hB' hl hh]
+  split
+  · rename_i h
+    exact ⟨fun _ => h,fun _ => rfl⟩
+  · rename_i h
+    exact ⟨fun hz => False.elim ((by decide : (-1 : BitVec 32)≠0) hz),
+      fun hx => False.elim (h hx)⟩
+
+/-- The hint path checks the inverse product itself against the strict bound. -/
+theorem hMask_zero {b : BitVec 32} {B : Nat}
+    (hb : -8380417<b.toInt ∧ b.toInt<2*8380417) (hB : 1≤B) (hB' : B≤524288) :
+    normMask (reduceWord b) (BitVec.ofNat 32 (B-1)) (BitVec.ofNat 32 (2*B-1))=0 ↔
+      normZq (ofInt b.toInt)<B := by
+  have hi := reduceWord_int b (by omega_using [hb]) (by omega_using [hb])
+  have bounds := reduce32_bounds (by omega_using [hb] : -2*8380417<b.toInt)
+    (by omega_using [hb] : b.toInt<3*8380417)
+  rw [normMask_zero hB hB' (by rw [hi]; omega_using [bounds]) (by rw [hi]; omega_using [bounds]),hi]
+  exact (reduce32_norm_iff _ _ (by omega_using [hb]) (by omega_using [hb]) hB').symm
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+end
+
+end
+
+/-! ### `MlDsa.AArch64.Optimized.PairedZStoredField`, which this module and modules that import it used -/
+
+section
+
+/-! ### `MlDsa.AArch64.Optimized.ResponseHintField`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Response
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Proof.MlDsa.AArch64.Round
+
+theorem hint_cancel (r c : Zq) : r+c+(-c)=r := by
+  apply Fin.ext
+  rw [VG.Proof.MlDsa.Arith.val_add',VG.Proof.MlDsa.Arith.val_add',VG.Proof.MlDsa.Arith.val_neg]
+  have hr := r.isLt
+  have hc := c.isLt
+  simp only [q] at *
+  omega_using []
+
+theorem hint_makeHint {g : Nat} (hg : IsG g) (r : Zq) (c : Int)
+    (hc : -4202495≤c ∧ c≤4210685) :
+    makeHint g (-ofInt c) (r+ofInt c)=
+      decide (hintPredicate g (lowBits g r+c) (highBits g r)) := by
+  unfold makeHint
+  rw [hint_cancel]
+  simp only [hint_high_change hg r c hc]
+
+theorem hintWord_field {g : Nat} (hg : IsG g) (r : Zq) (raw lo high : BitVec 32)
+    (hrl : -8380417<raw.toInt) (hrh : raw.toInt<2*8380417)
+    (hl : lo.toInt=lowBits g r) (hh : high.toInt=highBits g r) :
+    hintWord (BitVec.ofNat 32 g) (reduceWord raw+lo) high=
+      if makeHint g (-ofInt (reduce32 raw.toInt)) (r+ofInt (reduce32 raw.toInt)) then 1 else 0 := by
+  have hb := reduce32_bounds (by omega_using [hrl] : -2*8380417<raw.toInt) (by omega_using [hrh] : raw.toInt<3*8380417)
+  have hi := reduceWord_int raw (by omega_using [hrl]) (by omega_using [hrh])
+  have hlo := lowBits_bounds hg r
+  have hgb : 1≤g ∧ g≤524288 := by rcases hg with rfl | rfl <;> decide
+  have hadd := addWord_int (reduceWord raw) lo (by rw [hi,hl]; omega_using [hb, hlo, hgb]) (by rw [hi,hl]; omega_using [hb, hlo, hgb])
+  have hsum : (reduceWord raw+lo).toInt=lowBits g r+reduce32 raw.toInt := by rw [hadd,hi,hl]; omega_using []
+  rw [hintWord_value hgb.1 hgb.2 _ _ (by rw [hsum]; omega_using [hb, hlo, hgb]) (by rw [hsum]; omega_using [hb, hlo, hgb]),
+    hsum,hh,hint_makeHint hg r _ hb]
+  simp only [decide_eq_true_eq]
+
+/-- Reduction changes only the integer representative of the challenge product. -/
+theorem reduce32_field (x : Int) : ofInt (reduce32 x)=ofInt x := by
+  apply Fin.ext
+  have h1 := VG.Proof.MlDsa.KeyGen.ofInt_val (reduce32 x)
+  have h2 := VG.Proof.MlDsa.KeyGen.ofInt_val x
+  have h3 := reduce32_mod x
+  omega_using [h1, h2, h3]
+
+theorem hintWord_raw_field {g : Nat} (hg : IsG g) (r : Zq) (raw lo high : BitVec 32)
+    (hrl : -8380417<raw.toInt) (hrh : raw.toInt<2*8380417)
+    (hl : lo.toInt=lowBits g r) (hh : high.toInt=highBits g r) :
+    hintWord (BitVec.ofNat 32 g) (reduceWord raw+lo) high=
+      BitVec.ofNat 32 (makeHint g (-ofInt raw.toInt) (r+ofInt raw.toInt)).toNat := by
+  rw [hintWord_field hg r raw lo high hrl hrh hl hh,reduce32_field]
+  cases makeHint g (-ofInt raw.toInt) (r+ofInt raw.toInt) <;> rfl
+
+end VG.Proof.MlDsa.AArch64.Optimized.Response
+
+end
+
+end
+
+@[expose] public section
+
+/-! ## From `PairedZStoredField.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
+open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
+
+theorem firstPass_checkInput_read {m : Mem} {work challenge secret out : Addr} {u : Nat}
+    (hu : u<8) (i : Fin 2 × Fin 8)
+    (hd : (⟨out,2048⟩ : Region).Disjoint ⟨work,2048⟩) :
+    (firstPassMem m work challenge secret 8).read (checkAddr (out+BitVec.ofNat 64 (16*u)) i) 16=
+      m.read (checkAddr (out+BitVec.ofNat 64 (16*u)) i) 16 := by
+  exact (firstPass_frame (m:=m) (a:=challenge) (b:=secret) (by decide : 8≤8)).read
+    (checkAddr_contains out hu i)
+    (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact hd) (by decide)
+
+end VG.Proof.MlDsa.AArch64.Optimized.Paired
+
+end
+
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Sign
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Impl.MlDsa.AArch64.Sign
+open VG.Impl.MlDsa.AArch64.Call (Ptr sc)
+open VG.Proof.MlDsa.AArch64.Optimized
+
+theorem paired_pS_addr (s : State) (b j : Nat) :
+    pairPolyPtr (pa s (pS b)) j=pa s (pS (b+j)) := by
+  simp only [pairPolyPtr,pa,oP,Nat.mul_add,BitVec.ofNat_add,BitVec.add_assoc]
+
+theorem pairedZ_norm {f : Nat → Poly} {r B : Nat} (hB : 0<B) :
+    normRq ((List.range 2).map fun j => f (r+j))<B ↔ ∀j<2,normRq [f (r+j)]<B := by
+  rw [VG.Proof.MlDsa.Sign.normRq_lt_iff _ hB]
+  simp only [List.mem_map,List.mem_range,forall_exists_index,and_imp]
+  constructor
+  · intro h j hj; exact h _ j hj rfl
+  · intro h f j hj he; subst f; exact h j hj
+
+theorem pairedZ_prefix {P : Nat → Prop} {r : Nat} :
+    ((∀j<r,P j) ∧ ∀j<2,P (r+j)) ↔ ∀j<r+2,P j := by
+  constructor
+  · rintro ⟨h,t⟩ j hj
+    by_cases h0 : j<r
+    · exact h j h0
+    · have := t (j-r) (by omega_using [hj]); simpa only [Nat.add_sub_of_le (by omega_using [h0] : r≤j)] using this
+  · intro h; exact ⟨fun j hj => h j (by omega_using [hj]),fun j hj => h (r+j) (by omega_using [hj])⟩
+
+end VG.Proof.MlDsa.AArch64.Sign
+
+end
+
+end
+
+end
+
+end
 
 /-! ### `MlDsa.AArch64.Sign.OptimizedPairedHintRow`, which this module and modules that import it used -/
 
@@ -166,7 +598,6 @@ end
 
 end
 
-
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Response
@@ -214,8 +645,6 @@ end
 
 end
 
-/-! ## From `PairedHAllFields.lean` -/
-
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/PairedHStoredField.lean`, which only this module imported.
 section
 
@@ -238,7 +667,7 @@ theorem hPass_stored_field {m : Mem} {work challenge secret out aux : Addr} {u e
     (hy : ∀j<2,ResponseDecomposed m (pairPolyPtr out j) (pairPolyPtr aux j) g)
     (flags count : BitVec 128) :
     let d : CheckData := ⟨firstPassMem m work challenge secret 8,flags,count⟩
-    coeffAt (finalPassData true work out aux c d 8).mem
+    coeffAt (finalPassData work out aux c d 8).mem
       (pairPolyPtr out i.1.val) (4*u+32*i.2.val+e)=
       BitVec.ofNat 32 (pairedHintPoly m challenge secret out aux g i.1.val)[4*u+32*i.2.val+e]!.toNat := by
   dsimp only
@@ -246,8 +675,8 @@ theorem hPass_stored_field {m : Mem} {work challenge secret out aux : Addr} {u e
   have hr := rawFinal_field hu hc hs i.1 (Inverse.positiveReduced_is hp.1)
     (Inverse.positiveReduced_is (hp.2 i.1.val i.1.isLt)) i.2 he
   rw [←checkAddr_coeff _ out u i he,
-    finalPass_read_written true work out aux c _ (by decide : 8≤8) hu i ho hd]
-  simp only [checkOutput,ite_true,laneVector_word _ he]
+    finalPass_read_written work out aux c _ (by decide : 8≤8) hu i ho hd]
+  simp only [checkOutput,laneVector_word _ he]
   rw [firstPass_checkInput_read hu i ho.symm,firstPass_checkInput_read hu i ha.symm,
     checkAddr_coeff _ _ _ _ he,checkAddr_coeff _ _ _ _ he,hgamma]
   have hpj := hy i.1.val i.1.isLt _ hk
@@ -423,13 +852,13 @@ open VG.Proof.MlDsa.AArch64.Optimized.Response
 /-- The hint counter adds exactly the vector emitted by this check. -/
 theorem checkStep_count (raw : BitVec 128) (out aux : Addr) (c : CheckConstants)
     (d : CheckData) {e : Nat} (he : e<4) :
-    vword (checkStep true raw out aux c d).count e=vword d.count e+
-      vword (checkOutput true raw (d.mem.read out 16) (d.mem.read aux 16) c) e := by
-  simp only [checkStep,checkOutput,ite_true,laneVector_word _ he]
+    vword (checkStep raw out aux c d).count e=vword d.count e+
+      vword (checkOutput raw (d.mem.read out 16) (d.mem.read aux 16) c) e := by
+  simp only [checkStep,checkOutput,laneVector_word _ he]
 
 def hintSum (v : Values) (out aux : Addr) (c : CheckConstants) (m : Mem) (e : Nat)
     (js : List (Fin 2 × Fin 8)) : BitVec 32 :=
-  (js.map fun i => vword (checkOutput true ((v i.1)[i.2.val])
+  (js.map fun i => vword (checkOutput ((v i.1)[i.2.val])
     (m.read (checkAddr out i) 16) (m.read (checkAddr aux i) 16) c) e).sum
 
 /-- The count of a check sequence is the sum of its original-input outputs. -/
@@ -437,7 +866,7 @@ theorem checkRun_count (v : Values) (out aux : Addr) (c : CheckConstants)
     (d : CheckData) (js : List (Fin 2 × Fin 8)) (hn : js.Nodup)
     (ha : ∀i∈js,∀j∈js,Mem.Sep (checkAddr aux i) 16 (checkAddr out j) 16)
     {e : Nat} (he : e<4) :
-    vword (checkRun true v out aux c d js).count e=vword d.count e+hintSum v out aux c d.mem e js := by
+    vword (checkRun v out aux c d js).count e=vword d.count e+hintSum v out aux c d.mem e js := by
   induction js generalizing d with
   | nil =>
     simp only [checkRun,hintSum,List.map_nil,List.sum_nil]
@@ -447,15 +876,15 @@ theorem checkRun_count (v : Values) (out aux : Addr) (c : CheckConstants)
     rw [checkRun,ih _ hn'.2 (fun j hj k hk => ha j (List.mem_cons_of_mem _ hj) k (List.mem_cons_of_mem _ hk)),
       checkStep_count _ _ _ _ _ he]
     have hread (j : Fin 2 × Fin 8) (hj : j∈js) :
-        checkOutput true ((v j.1)[j.2.val])
-          ((checkStep true ((v i.1)[i.2.val]) (checkAddr out i) (checkAddr aux i) c d).mem.read (checkAddr out j) 16)
-          ((checkStep true ((v i.1)[i.2.val]) (checkAddr out i) (checkAddr aux i) c d).mem.read (checkAddr aux j) 16) c=
-        checkOutput true ((v j.1)[j.2.val]) (d.mem.read (checkAddr out j) 16) (d.mem.read (checkAddr aux j) 16) c := by
+        checkOutput ((v j.1)[j.2.val])
+          ((checkStep ((v i.1)[i.2.val]) (checkAddr out i) (checkAddr aux i) c d).mem.read (checkAddr out j) 16)
+          ((checkStep ((v i.1)[i.2.val]) (checkAddr out i) (checkAddr aux i) c d).mem.read (checkAddr aux j) 16) c=
+        checkOutput ((v j.1)[j.2.val]) (d.mem.read (checkAddr out j) 16) (d.mem.read (checkAddr aux j) 16) c := by
       have ho := checkAddr_sep out (i:=j) (j:=i) (by intro h; subst i; exact hn'.1 hj)
       simp only [checkStep]
       rw [Mem.read_write_sep ho (by decide),Mem.read_write_sep (ha j (List.mem_cons_of_mem _ hj) i (by simp)) (by decide)]
     have hs : hintSum v out aux c
-        (checkStep true ((v i.1)[i.2.val]) (checkAddr out i) (checkAddr aux i) c d).mem e js=
+        (checkStep ((v i.1)[i.2.val]) (checkAddr out i) (checkAddr aux i) c d).mem e js=
         hintSum v out aux c d.mem e js := by
       unfold hintSum
       apply congrArg (fun xs : List (BitVec 32) => xs.sum)
@@ -491,7 +920,7 @@ theorem hPass_all_fields {m : Mem} {work challenge secret out aux : Addr} {g : N
     (hy : ∀j<2,ResponseDecomposed m (pairPolyPtr out j) (pairPolyPtr aux j) g)
     (flags count : BitVec 128) :
     let d : CheckData := ⟨firstPassMem m work challenge secret 8,flags,count⟩
-    HintIs (finalPassData true work out aux c d 8).mem out 2
+    HintIs (finalPassData work out aux c d 8).mem out 2
       ((List.range 2).map fun j => pairedHintPoly m challenge secret out aux g j) := by
   dsimp only
   refine ⟨by simp,?_⟩
@@ -499,7 +928,7 @@ theorem hPass_all_fields {m : Mem} {work challenge secret out aux : Addr} {g : N
   obtain ⟨heq,hu,hi,he⟩ := paired_coordinate hk
   have hv := hPass_stored_field hu he hg (⟨j,hj⟩,⟨k/32,hi⟩) c (hgamma _ he)
     hc hs ho ha hd hp hy flags count
-  have hv' : coeffAt (finalPassData true work out aux c
+  have hv' : coeffAt (finalPassData work out aux c
       ⟨firstPassMem m work challenge secret 8,flags,count⟩ 8).mem (pairPolyPtr out j) k=
       BitVec.ofNat 32 (pairedHintPoly m challenge secret out aux g j)[k]!.toNat := by
     simpa only [←heq] using hv
@@ -583,7 +1012,7 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
-theorem hLane_norm {m : Mem} {work challenge secret out : Addr} {u e B : Nat}
+theorem hLane_norm {m : Mem} {work challenge secret : Addr} {u e B : Nat}
     (hu : u<8) (he : e<4) (i : Fin 2 × Fin 8) (c : CheckConstants)
     (hlower : vword c.lower e=BitVec.ofNat 32 (B-1))
     (hwidth : vword c.width e=BitVec.ofNat 32 (2*B-1))
@@ -591,11 +1020,11 @@ theorem hLane_norm {m : Mem} {work challenge secret out : Addr} {u e B : Nat}
     (hc : (⟨challenge,1024⟩ : Region).Disjoint ⟨work,2048⟩)
     (hs : (⟨secret,2048⟩ : Region).Disjoint ⟨work,2048⟩)
     (hp : pairedProductsReduced m challenge secret) :
-    passMask true work out c (firstPassMem m work challenge secret 8) u i e=0 ↔
+    passMask work c (firstPassMem m work challenge secret 8) u i e=0 ↔
       normZq (pairedProduct m challenge secret i.1.val)[4*u+32*i.2.val+e]!<B := by
   have hr := rawFinal_field hu hc hs i.1 (Inverse.positiveReduced_is hp.1)
     (Inverse.positiveReduced_is (hp.2 i.1.val i.1.isLt)) i.2 he
-  simp only [passMask,checkMask,ite_true,hlower,hwidth]
+  simp only [passMask,checkMask,hlower,hwidth]
   rw [hMask_zero ⟨hr.1,hr.2.1⟩ hB hB',hr.2.2]
   rfl
 
@@ -676,7 +1105,7 @@ theorem hOutput_field {m : Mem} {work challenge secret out aux : Addr} {u e g : 
     (hp : pairedProductsReduced m challenge secret)
     (hy : ∀j<2,ResponseDecomposed m (pairPolyPtr out j) (pairPolyPtr aux j) g) :
     let mem := firstPassMem m work challenge secret 8
-    (vword (checkOutput true
+    (vword (checkOutput
       ((Inverse.rawFinalValues (readPair mem (work+BitVec.ofNat 64 (16*u)) 128 i.1))[i.2.val])
       (mem.read (checkAddr (out+BitVec.ofNat 64 (16*u)) i) 16)
       (mem.read (checkAddr (aux+BitVec.ofNat 64 (16*u)) i) 16) c) e).toNat=
@@ -685,7 +1114,7 @@ theorem hOutput_field {m : Mem} {work challenge secret out aux : Addr} {u e g : 
   have h := hPass_stored_field hu he hg i c hgamma hc hs ho ha hd hp hy 0 0
   dsimp only at h
   rw [←checkAddr_coeff _ out u i he,
-    finalPass_read_written true work out aux c _ (by decide : 8≤8) hu i ho hd] at h
+    finalPass_read_written work out aux c _ (by decide : 8≤8) hu i ho hd] at h
   rw [h,BitVec.toNat_ofNat,Nat.mod_eq_of_lt]
   have hb := (pairedHintPoly m challenge secret out aux g i.1.val)[4*u+32*i.2.val+e]!.toNat_le
   omega_arith
@@ -726,18 +1155,18 @@ theorem HintSpecPre.access {s : State} (h : HintSpecPre s) : EntryAccess s := by
     exact accessRegion (by rw [h.wr]; simp) ho (by decide)
 
 theorem pairedHint_machine {s : State} (h : HintSpecPre s) :
-    WP isa (selected .h) s fun t =>
+    WP isa (code) s fun t =>
       ∃a u,Arguments s a ∧ Frame [⟨s.gpr .x4+BitVec.ofNat 64 2048,128⟩] s.mem a.mem ∧
-        Prepared a u ∧ CheckSetup true a u ∧ Keep entryRegs s t ∧
-        let d := finalPassData true (s.gpr .x4) (s.gpr .x2) (s.gpr .x3) (constantsAt u) (dataAt u) 8
-        t.mem=d.mem ∧ t.gpr .x0=dataReturn .h d := by
+        Prepared a u ∧ CheckSetup a u ∧ Keep entryRegs s t ∧
+        let d := finalPassData (s.gpr .x4) (s.gpr .x2) (s.gpr .x3) (constantsAt u) (dataAt u) 8
+        t.mem=d.mem ∧ t.gpr .x0=Response.hintFinishValue d.count d.flags := by
   have htw := h.tableSep (⟨s.gpr .x4,2176⟩:Region) (by rw [h.wr]; simp)
   have htd := h.tableSep (⟨s.gpr .x2,2048⟩:Region) (by rw [h.wr]; simp)
-  exact selected_check_ok true h.access h.table.words
+  exact pairCode_ok h.access h.table.words
     (htw.sub_right (Region.sub_prefix (by decide)))
     (htw.sub_right (Offset.sub_base _ (by decide))) htd
     (h.dataWork.symm.sub_left (Offset.sub_base _ (by decide))) (by
-      intro _ off ho
+      intro off ho
       exact accessRegion (by rw [h.rd]; simp) ho (by decide))
 
 end VG.Proof.MlDsa.AArch64.Optimized.Paired
@@ -768,7 +1197,7 @@ theorem pairedHint_public {s t : State}
 
 theorem pairedHint_contract_ct : ConstantTime isa
     (pairedHintContract (abi.withConsts pairedConsts)).pre
-    (pairedHintContract (abi.withConsts pairedConsts)).pub (selected .h) := by
+    (pairedHintContract (abi.withConsts pairedConsts)).pub (code) := by
   intro s t tr1 tr2 s' t' _ _ hp he hf
   exact h_ct s t tr1 tr2 s' t' trivial trivial (pairedHint_public hp) he hf
 
@@ -795,19 +1224,19 @@ theorem finalPass_count (work out aux : Addr) (c : CheckConstants) (d : CheckDat
     {n : Nat} (hn : n≤8)
     (hw : (⟨work,2048⟩ : Region).Disjoint ⟨out,2048⟩)
     (ha : (⟨aux,2048⟩ : Region).Disjoint ⟨out,2048⟩) {e : Nat} (he : e<4) :
-    vword (finalPassData true work out aux c d n).count e=
+    vword (finalPassData work out aux c d n).count e=
       vword d.count e+passHintSum work out aux c d.mem e n := by
   induction n with
   | zero => exact (BitVec.add_zero _).symm
   | succ n ih =>
-    rw [finalPass_step true work out aux c d (by omega_arith) hw,
+    rw [finalPass_step work out aux c d (by omega_arith) hw,
       checkRun_count _ _ _ _ _ _ allChecks_nodup
         (fun i _ j _ => ha.sep (checkAddr_contains aux (by omega_arith) i) (checkAddr_contains out (by omega_arith) j)) he,
       ih (by omega_arith)]
     have hs : hintSum
         (fun p => Inverse.rawFinalValues (readPair d.mem (work+BitVec.ofNat 64 (16*n)) 128 p))
         (out+BitVec.ofNat 64 (16*n)) (aux+BitVec.ofNat 64 (16*n)) c
-        (finalPassData true work out aux c d n).mem e allChecks=
+        (finalPassData work out aux c d n).mem e allChecks=
       hintSum
         (fun p => Inverse.rawFinalValues (readPair d.mem (work+BitVec.ofNat 64 (16*n)) 128 p))
         (out+BitVec.ofNat 64 (16*n)) (aux+BitVec.ofNat 64 (16*n)) c d.mem e allChecks := by
@@ -815,8 +1244,8 @@ theorem finalPass_count (work out aux : Addr) (c : CheckConstants) (d : CheckDat
       apply congrArg (fun xs : List (BitVec 32) => xs.sum)
       apply List.map_congr_left
       intro i _
-      rw [finalPass_read_future true work out aux c d (Nat.le_refl n) (by omega_arith) i,
-        finalPass_read_aux true work out aux c d (by omega_arith) (by omega_arith) i ha]
+      rw [finalPass_read_future work out aux c d (Nat.le_refl n) (by omega_arith) i,
+        finalPass_read_aux work out aux c d (by omega_arith) (by omega_arith) i ha]
     rw [hs,passHintSum]
     exact BitVec.add_assoc _ _ _
 
@@ -867,7 +1296,7 @@ theorem hPass_norm_complete {m : Mem} {work challenge secret out aux : Addr} {B 
     (ho : (⟨work,2048⟩ : Region).Disjoint ⟨out,2048⟩)
     (hp : pairedProductsReduced m challenge secret) (count : BitVec 128) :
     let d : CheckData := ⟨firstPassMem m work challenge secret 8,0,count⟩
-    (∀e<4,vword (finalPassData true work out aux c d 8).flags e=0) ↔
+    (∀e<4,vword (finalPassData work out aux c d 8).flags e=0) ↔
       normRq ((List.range 2).map fun j => pairedProduct m challenge secret j)<B := by
   dsimp only
   rw [paired_norm_iff _ (by omega_arith),←checkCoverage]
@@ -875,7 +1304,7 @@ theorem hPass_norm_complete {m : Mem} {work challenge secret out aux : Addr} {B 
   intro e
   apply forall_congr'
   intro he
-  rw [finalPass_flag_zero_iff true work out aux c _ (by decide : 8≤8) ho he]
+  rw [finalPass_flag_zero_iff work out aux c _ (by decide : 8≤8) ho he]
   have hz : vword (0 : BitVec 128) e=0 := by simp [vword]
   simp only [hz,true_and]
   apply forall_congr'
@@ -899,8 +1328,8 @@ open VG VG.AArch64
 open VG.Proof.MlDsa.AArch64.Optimized.Response
 
 theorem checkOutput_bit (raw low high : BitVec 128) (c : CheckConstants)
-    {e : Nat} (he : e<4) : (vword (checkOutput true raw low high c) e).toNat≤1 := by
-  simp only [checkOutput,ite_true,laneVector_word _ he]
+    {e : Nat} (he : e<4) : (vword (checkOutput raw low high c) e).toNat≤1 := by
+  simp only [checkOutput,laneVector_word _ he]
   exact hintWord_bit _ _ _
 
 /-- A bounded list of bits has an exact natural sum in its 32-bit accumulator. -/
@@ -921,7 +1350,7 @@ theorem hintSum_bound (v : Values) (out aux : Addr) (c : CheckConstants) (m : Me
     {e : Nat} (he : e<4) : (hintSum v out aux c m e allChecks).toNat≤16 := by
   unfold hintSum
   have h := bitSum_value
-    (allChecks.map fun i => vword (checkOutput true ((v i.1)[i.2.val])
+    (allChecks.map fun i => vword (checkOutput ((v i.1)[i.2.val])
       (m.read (checkAddr out i) 16) (m.read (checkAddr aux i) 16) c) e)
     (by rw [List.length_map]; decide)
     (by intro x hx; obtain ⟨i,_,rfl⟩ := List.mem_map.mp hx; exact checkOutput_bit _ _ _ _ he)
@@ -1098,7 +1527,7 @@ theorem hPass_count_complete {m : Mem} {work challenge secret out aux : Addr} {g
     (hy : ∀j<2,ResponseDecomposed m (pairPolyPtr out j) (pairPolyPtr aux j) g)
     (flags : BitVec 128) :
     let d : CheckData := ⟨firstPassMem m work challenge secret 8,flags,0⟩
-    sumN 4 (fun e => (vword (finalPassData true work out aux c d 8).count e).toNat)=
+    sumN 4 (fun e => (vword (finalPassData work out aux c d 8).count e).toNat)=
       hintOnes ((List.range 2).map fun j => pairedHintPoly m challenge secret out aux g j) := by
   dsimp only
   rw [hintOnes_pair_sum,←pairedHintSum_order]
@@ -1141,7 +1570,7 @@ theorem hPass_return {m : Mem} {work challenge secret out aux : Addr} {g : Nat}
     (hp : pairedProductsReduced m challenge secret)
     (hy : ∀j<2,ResponseDecomposed m (pairPolyPtr out j) (pairPolyPtr aux j) g) :
     let d : CheckData := ⟨firstPassMem m work challenge secret 8,0,0⟩
-    let result := finalPassData true work out aux c d 8
+    let result := finalPassData work out aux c d 8
     hintFinishValue result.count result.flags=BitVec.ofNat 64
       (hintOnes ((List.range 2).map fun j => pairedHintPoly m challenge secret out aux g j)+
         if normRq ((List.range 2).map fun j => pairedProduct m challenge secret j)<g then 4294967296 else 0) := by
@@ -1149,12 +1578,12 @@ theorem hPass_return {m : Mem} {work challenge secret out aux : Addr} {g : Nat}
   have hgb : 1≤g ∧ g≤524288 := by rcases hg with rfl|rfl <;> decide
   have hnorm := hPass_norm_complete (aux:=aux) c hlower hwidth hgb.1 hgb.2 hc hs ho hp 0
   dsimp only at hnorm
-  have hfinish : finishValue (finalPassData true work out aux c
+  have hfinish : finishValue (finalPassData work out aux c
       ⟨firstPassMem m work challenge secret 8,0,0⟩ 8).flags=
       if normRq ((List.range 2).map fun j => pairedProduct m challenge secret j)<g then 1 else 0 := by
-    rw [finishValue_accept _ (finalPass_masks _ _ _ _ _ _ _ (by intro e he; left; simp [vword])),hnorm]
+    rw [finishValue_accept _ (finalPass_masks _ _ _ _ _ _ (by intro e he; left; simp [vword])),hnorm]
     split <;> simp_all only
-  have hbound : ∀e<4,(vword (finalPassData true work out aux c
+  have hbound : ∀e<4,(vword (finalPassData work out aux c
       ⟨firstPassMem m work challenge secret 8,0,0⟩ 8).count e).toNat≤128 := by
     intro e he
     rw [finalPass_count work out aux c _ (by decide : 8≤8) ho hd he]
@@ -1191,7 +1620,7 @@ structure HResult (s t : State) : Prop where
       then 4294967296 else 0)
 
 theorem pairedHint_functional {s : State} (h : HintSpecPre s) :
-    WP isa (selected .h) s (HResult s) := by
+    WP isa (code) s (HResult s) := by
   refine WP.mono (pairedHint_machine h) fun t ⟨a,u,ha,hf,hp,hl,ht,hmem,hret⟩ => ?_
   have hg : Round.IsG (Round.arg32 s .x5) := by
     simpa [or_comm,gamma2s,Round.IsG,VG.Impl.MlDsa.AArch64.Round.g32,
@@ -1200,11 +1629,11 @@ theorem pairedHint_functional {s : State} (h : HintSpecPre s) :
   have hframe := hintEntry_frame h hf
   have hdata : dataAt u=⟨firstPassMem a.mem (s.gpr .x4) (s.gpr .x0) (s.gpr .x1) 8,0,0⟩ := by
     unfold dataAt
-    rw [hp.mem,ha.work,ha.common,ha.secret,hl.flags,hl.count rfl]
+    rw [hp.mem,ha.work,ha.common,ha.secret,hl.flags,hl.count]
   have hgamma : ∀e<4,vword (constantsAt u).gamma e=BitVec.ofNat 32 (Round.arg32 s .x5) := by
     intro e he
     change vword (u.v .v11) e=_
-    rw [hl.gamma rfl e he,ha.gamma]
+    rw [hl.gamma e he,ha.gamma]
     simp only [Round.arg32,BitVec.ofNat_toNat,BitVec.setWidth_eq]
   have hlower : ∀e<4,vword (constantsAt u).lower e=BitVec.ofNat 32 (Round.arg32 s .x5-1) := by
     intro e he
@@ -1262,7 +1691,7 @@ theorem pairedHint_post {s t : State} (h : HResult s t) :
 
 theorem pairedHint_correct (s : State)
     (h : (pairedHintContract (abi.withConsts pairedConsts)).pre s) :
-    ∃tr t,Exec isa (selected .h) s tr t ∧ abiPreserved s t ∧
+    ∃tr t,Exec isa (code) s tr t ∧ abiPreserved s t ∧
       (pairedHintContract (abi.withConsts pairedConsts)).post s t := by
   obtain ⟨tr,t,he,hr⟩ := pairedHint_functional (pairedHint_pre h)
   exact ⟨tr,t,he,entryKeep_abi hr.keep,pairedHint_post hr⟩
@@ -1281,7 +1710,7 @@ open VG.Impl.MlDsa.AArch64.Optimized.Paired
 
 /-- Exact paired hint generation, all-path hint outputs/counts and strict
 product norm, with the original ABI and public-input timing policy. -/
-theorem pairedHint_verified : Verified target (selected .h)
+theorem pairedHint_verified : Verified target (code)
     (pairedHintContract (abi.withConsts pairedConsts)) :=
   ⟨pairedHint_correct,pairedHint_contract_ct,⟨hintSat,pairedHint_sat⟩⟩
 
@@ -1292,7 +1721,6 @@ end
 end
 
 end
-
 
 /-! ## From `PairedHintCall.lean` -/
 
@@ -1306,7 +1734,7 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr Arg callAt)
 open VG.Impl.MlDsa.AArch64.Optimized.Paired
 
 theorem pairedHint_callee (S : Nat) :
-    CalleeOk S (selected .h) (pairedHintContract (abi.withConsts pairedConsts)) := by
+    CalleeOk S (code) (pairedHintContract (abi.withConsts pairedConsts)) := by
   refine CalleeOk.of_ct pairedHint_verified.1 pairedHint_verified.2.1 (by lit_decide) (fun _ _ h => h) ?_
   change 0≤S
   exact Nat.zero_le _
@@ -1375,7 +1803,7 @@ theorem pairedHintAt_ok {S : Nat} (hS : S<2^64) {nm : String} {s : State}
     (hc : (Arg.ptr c).Ok) (hs : (Arg.ptr secret).Ok) (hy : (Arg.ptr y).Ok)
     (hu : (Arg.ptr high).Ok) (hw : (Arg.ptr work).Ok)
     (h : PairedHintReady c secret y high work gamma s) :
-    WP isa (callAt nm (selected .h) (pairedHintArgs c secret y high work gamma)) s fun t =>
+    WP isa (callAt nm (code) (pairedHintArgs c secret y high work gamma)) s fun t =>
       Post S s t [⟨pa s y,2048⟩,⟨pa s work,2176⟩] ∧
       HintIs t.mem (pa s y) 2 ((List.range 2).map fun j => pairedHintPoly s.mem (pa s c) (pa s secret) (pa s y) (pa s high) gamma j) ∧
       t.gpr .x0=BitVec.ofNat 64 (hintOnes ((List.range 2).map fun j => pairedHintPoly s.mem (pa s c) (pa s secret) (pa s y) (pa s high) gamma j)+
@@ -1408,7 +1836,7 @@ theorem pairedHintAt_tr {S : Nat} {nm : String} {c secret out high work : Ptr} {
     (hQ : ∀x y,Q x y → PairedHintReady c secret out high work gamma x ∧ PairedHintReady c secret out high work gamma y ∧
       pa x c=pa y c ∧ pa x secret=pa y secret ∧ pa x out=pa y out ∧ pa x high=pa y high ∧
       pa x work=pa y work ∧ x.sp=y.sp ∧ x.syms "VG_MLDSA_INV_PAIR"=y.syms "VG_MLDSA_INV_PAIR") :
-    RelCT isa Q (callAt nm (selected .h) (pairedHintArgs c secret out high work gamma)) fun _ _ => True := by
+    RelCT isa Q (callAt nm (code) (pairedHintArgs c secret out high work gamma)) fun _ _ => True := by
   refine callAtSyms_tr (pairedHint_callee S) (pairedHintArgs_ok hc hs ho hu hw) (by simp)
     fun x y x1 y1 hp h1 h2 hy1 hy2 => ?_
   obtain ⟨rx,ry,ec,es,eo,eu,ew,esp,et⟩ := hQ x y hp
@@ -1468,7 +1896,6 @@ end
 end
 
 end
-
 
 /-! ## From `OptimizedPairedHintLayout.lean` -/
 
@@ -1542,7 +1969,7 @@ theorem pairedHintAt_field_layout {S : Nat} {rbs wbs : List (Reg × Nat)} {s : S
     (hlo : ∀j<2,SignedPolyIs s.mem (pairPolyPtr (pa s low) j)
       ((f j).map fun r=>ofInt (lowBits g r)) (-(g:Int)) g)
     (hhi : ∀j<2,NatPolyIs s.mem (pairPolyPtr (pa s high) j) ((f j).map fun r=>(highBits g r).toNat)) :
-    WP isa (callAt "vg_mldsa_fused_pair_h" (VG.Impl.MlDsa.AArch64.Optimized.Paired.selected .h)
+    WP isa (callAt "vg_mldsa_fused_pair_h" VG.Impl.MlDsa.AArch64.Optimized.Paired.code
       (Paired.pairedHintArgs c secret low high work g)) s fun t =>
       let hints := (List.range 2).map fun j => Vector.zipWith (fun ci fi=>makeHint g (-ci) (fi+ci))
         (nttInv (multiplyNTT ch (sk j))) (f j)

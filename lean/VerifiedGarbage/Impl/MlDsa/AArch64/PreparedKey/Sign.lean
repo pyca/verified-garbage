@@ -3,7 +3,9 @@ module
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.CachedLoop
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedRest
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 
 /-! # Shared signing body for ordinary and prepared ML-DSA keys -/
 
@@ -15,16 +17,12 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 namespace Sign
 open VG.Impl.MlDsa.AArch64.Sign
 
-def restoreSecrets (p : Params) : Prog isa :=
-  .seq (seqR (fun i => copy (s1P p i) (.x21, 1024 * i) 1024) 0 p.ℓ)
-    (.seq (seqR (fun i => copy (s2P p i) (.x21, 1024 * (p.ℓ + i)) 1024) 0 p.k)
-      (seqR (fun i => copy (t0P p i) (.x21, 1024 * (p.ℓ + p.k + i)) 1024) 0 p.k))
+/-- `t̂₀` from the prepared key. -/
+def restoreT0 (p : Params) : Prog isa :=
+  seqR (fun i => copy (t0P p i) (.x21, 1024 * (p.ℓ + p.k + i)) 1024) 0 p.k
 
 def initialization (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  .ite (.nonzero .x .x22)
-    (.seq (restoreSecrets p)
-      (shakeAtWith c [⟨.x25, 32, 32⟩, ⟨.x27, 0, 32⟩, ⟨.x26, 0, 64⟩] ⟨.x28, oMS, 64⟩))
-    (positiveDecodeWith c P p)
+  .seq (secretTables p) (.seq (.ite (.nonzero .x .x22) (restoreT0 p) (decodeT0 P p)) (maskSeed c))
 
 def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   let checks := Optimized.pairedChecks p

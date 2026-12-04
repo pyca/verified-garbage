@@ -14,7 +14,7 @@ The values the checks of an iteration compute: `c = SampleInBall(c̃)`
 (`cV`), `z[r]`, `r₀[i]`, `ct₀[i]` and the hints `h[i]` (`Zv`, `R0v`, `CT0v`,
 `Hv`), whether the iteration passes (`PassV`, `passV_iff`), and the number
 of 1s of the hints (`onesSum`, against `ω`); and the layout checks of the
-checks' pieces (`bChk`, `zChk`, `rChk`, `hChk2`, `ksChk`).
+checks' pieces (`bChk`, `kbChk`, `ksChk`).
 -/
 
 @[expose] public section
@@ -107,44 +107,25 @@ theorem Fam.zero {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) :
 def kbChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
   ilChk p ws && keepB (sgR p) (sgW p) ws (sc oCT) (cLen p) && keepB (sgR p) (sgW p) ws cP 1024
 
+/-- The windows of the challenge are kept too. -/
+def kwChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
+  kbChk p ws && keepB (sgR p) (sgW p) ws (sc oPS) 244
+
+theorem chal_of {p : Params} (hp : Ok3 p) {σ : State} {κ : Nat}
+    (h : (sampleInBall p.τ maxBounds.ball (CTv p σ κ)).isSome) : Chal p.τ (cV p σ κ) := by
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp h
+  rw [cV, hc]
+  exact sampleInBall_chal (by rcases hp with rfl | rfl | rfl <;> decide) hc
+
 /-! ## `z` -/
 
 def zfam (p : Params) (ws : List (Ptr × Nat)) (r : Nat) : Bool :=
-  kbChk p ws && famChk (sgR p) (sgW p) ws (yBase p) r && famChk (sgR p) (sgW p) ws (wBase p) p.k && keepB (sgR p) (sgW p) ws (sc oONES) 8
-
-/-- What `z[r]` needs of the layout. -/
-def zChk (p : Params) (r : Nat) : Bool :=
-  let w1 : List (Ptr × Nat) := [(t1P, 1024)]
-  let w2 : List (Ptr × Nat) := [(t1P, 1024), (sc oPS, 1024)]
-  let w3 : List (Ptr × Nat) := [(yP p r, 1024)]
-  mulChk (sgR p) (sgW p) t1P cP (s1P p r) && ipChkS (sgR p) (sgW p) t1P && accChk (sgR p) (sgW p) (yP p r) t1P &&
-    normChk (sgB p) (yP p r) && zfam p w1 r && zfam p w2 r && zfam p w3 r && zfam p [] (r + 1) &&
-    famChk (sgR p) (sgW p) w1 (yBase p + r) (p.ℓ - r) && famChk (sgR p) (sgW p) w2 (yBase p + r) (p.ℓ - r) &&
-    famChk (sgR p) (sgW p) w3 (yBase p + (r + 1)) (p.ℓ - (r + 1)) && famChk (sgR p) (sgW p) [] (yBase p + (r + 1)) (p.ℓ - (r + 1)) &&
-    famChk (sgR p) (sgW p) w3 (yBase p) r && keepB (sgR p) (sgW p) w1 (s1P p r) 1024 && decide (p.γ₁ - p.β < 2 ^ 32) &&
-    decide (r < p.ℓ)
+  kwChk p ws && famChk (sgR p) (sgW p) ws (yBase p) r && famChk (sgR p) (sgW p) ws (wBase p) p.k && keepB (sgR p) (sgW p) ws (sc oONES) 8
 
 /-! ## `r₀` -/
 
 /-- `z` passed. -/
 abbrev ZOk (p : Params) (σ : State) (κ : Nat) : Prop := ∀ j < p.ℓ, normRq [Zv p σ κ j] < p.γ₁ - p.β
-
-def rfam (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
-  kbChk p ws && famChk (sgR p) (sgW p) ws (yBase p) p.ℓ && famChk (sgR p) (sgW p) ws (wBase p) i && keepB (sgR p) (sgW p) ws (sc oONES) 8
-
-/-- What `r₀[i]` needs of the layout. -/
-def rChk (p : Params) (i : Nat) : Bool :=
-  let w1 : List (Ptr × Nat) := [(t1P, 1024)]
-  let w2 : List (Ptr × Nat) := [(t1P, 1024), (sc oPS, 1024)]
-  let w3 : List (Ptr × Nat) := [(wP p i, 1024)]
-  let w4 : List (Ptr × Nat) := [(t2P, 1024)]
-  mulChk (sgR p) (sgW p) t1P cP (s2P p i) && ipChkS (sgR p) (sgW p) t1P && accChk (sgR p) (sgW p) (wP p i) t1P &&
-    rwChk (sgR p) (sgW p) (wP p i) 1024 t2P 1024 && normChk (sgB p) t2P && rfam p w1 i && rfam p w2 i &&
-    rfam p w3 i && rfam p w4 (i + 1) && rfam p [] (i + 1) &&
-    famChk (sgR p) (sgW p) w1 (wBase p + i) (p.k - i) && famChk (sgR p) (sgW p) w2 (wBase p + i) (p.k - i) &&
-    famChk (sgR p) (sgW p) w3 (wBase p + (i + 1)) (p.k - (i + 1)) && famChk (sgR p) (sgW p) w4 (wBase p + (i + 1)) (p.k - (i + 1)) &&
-    famChk (sgR p) (sgW p) [] (wBase p + (i + 1)) (p.k - (i + 1)) && keepB (sgR p) (sgW p) w4 (wP p i) 1024 &&
-    decide (p.γ₂ - p.β < 2 ^ 32) && decide (p.γ₂ ∈ gamma2s) && decide (i < p.k)
 
 /-! ## Hints and their 1s -/
 
@@ -196,10 +177,6 @@ theorem onesSum_succ (f : Nat → Vector Bool n) (i : Nat) : onesSum f (i + 1) =
 /-- `r₀` passed. -/
 abbrev R0Ok (p : Params) (σ : State) (κ : Nat) : Prop := ∀ j < p.k, normRq [R0v p σ κ j] < p.γ₂ - p.β
 
-def hfam (p : Params) (ws : List (Ptr × Nat)) (a c : Nat) : Bool :=
-  kbChk p ws && famChk (sgR p) (sgW p) ws (yBase p) p.ℓ && famChk (sgR p) (sgW p) ws (wBase p) a &&
-    famChk (sgR p) (sgW p) ws (wBase p + a) (p.k - a) && famChk (sgR p) (sgW p) ws 5 c
-
 theorem ones32 {m : Mem} {a : Addr} {x : Nat} (h : m.readW a 64 = BitVec.ofNat 64 x) :
     (m.readW a 64).setWidth 32 = BitVec.ofNat 32 x := by
   rw [h]
@@ -210,28 +187,6 @@ theorem ones32 {m : Mem} {a : Addr} {x : Nat} (h : m.readW a 64 = BitVec.ofNat 6
 theorem sw_ofNat {n : Nat} (h : n < 2 ^ 32) : BitVec.setWidth 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt (by omega_arith)]
-
-/-- What `h[i]` needs of the layout. -/
-def hChk2 (p : Params) (i : Nat) : Bool :=
-  let w1 : List (Ptr × Nat) := [(t3P, 1024)]
-  let w2 : List (Ptr × Nat) := [(t3P, 1024), (sc oPS, 1024)]
-  let w4 : List (Ptr × Nat) := [(t4P, 1024)]
-  let w5 : List (Ptr × Nat) := [(wP p i, 1024)]
-  let w7 : List (Ptr × Nat) := [(hP i, 1024)]
-  let w8 : List (Ptr × Nat) := [(sc oONES, 8)]
-  mulChk (sgR p) (sgW p) t3P cP (t0P p i) && ipChkS (sgR p) (sgW p) t3P && normChk (sgB p) t3P &&
-    copyChk (sgR p) (sgW p) t4P (wP p i) 1024 && accChk (sgR p) (sgW p) (wP p i) t3P &&
-    accChk (sgR p) (sgW p) t4P (wP p i) && hintChk (sgR p) (sgW p) t4P (wP p i) (hP i) &&
-    hfam p w1 i i && hfam p w2 i i && hfam p [] i i && hfam p w4 i i &&
-    (kbChk p w5 && famChk (sgR p) (sgW p) w5 (yBase p) p.ℓ && famChk (sgR p) (sgW p) w5 5 i) &&
-    hfam p w4 (i + 1) i && hfam p w7 (i + 1) i && hfam p w8 (i + 1) (i + 1) &&
-    famChk (sgR p) (sgW p) w5 (wBase p) i && famChk (sgR p) (sgW p) w5 (wBase p + (i + 1)) (p.k - (i + 1)) &&
-    keepB (sgR p) (sgW p) w1 (sc oONES) 8 && keepB (sgR p) (sgW p) w2 (sc oONES) 8 && keepB (sgR p) (sgW p) [] (sc oONES) 8 &&
-    keepB (sgR p) (sgW p) w4 (sc oONES) 8 && keepB (sgR p) (sgW p) w5 (sc oONES) 8 && keepB (sgR p) (sgW p) w7 (sc oONES) 8 &&
-    keepB (sgR p) (sgW p) [] t3P 1024 && keepB (sgR p) (sgW p) w4 t3P 1024 &&
-    keepB (sgR p) (sgW p) w5 t4P 1024 && keepB (sgR p) (sgW p) w1 (t0P p i) 1024 &&
-    inB (sgB p) (sc oONES) 8 && inB (sgW p) (sc oONES) 8 &&
-    decide (p.γ₂ < 2 ^ 32) && decide (p.γ₂ ∈ gamma2s) && decide (i < p.k) && decide (256 * p.k < 2 ^ 32)
 
 /-! ## `ω` -/
 
@@ -253,11 +208,9 @@ theorem sign_bit {S w : Nat} (hS : S < 2 ^ 32) (hw : w < 2 ^ 31) :
 
 /-- What the checks need of the layout. -/
 def ksChk (p : Params) : Bool :=
-  ipChkS (sgR p) (sgW p) cP && icwChk p [(cP, 1024), (sc oPS, 1024)] p.k &&
-    keepB (sgR p) (sgW p) [(cP, 1024), (sc oPS, 1024)] (sc oCT) (cLen p) && inB (sgW p) (sc oONES) 8 &&
+  inB (sgW p) (sc oONES) 8 &&
     kbChk p [(sc oONES, 8)] && famChk (sgR p) (sgW p) [(sc oONES, 8)] (yBase p) p.ℓ &&
     famChk (sgR p) (sgW p) [(sc oONES, 8)] (wBase p) p.k &&
-    (List.range p.ℓ).all (zChk p) && (List.range p.k).all (rChk p) && (List.range p.k).all (hChk2 p) &&
     inB (sgB p) (sc oONES) 8 && inB (sgW p) (sc oCNT) 8 && inB (sgW p) (sc oKAP) 8 &&
     kbChk p [] &&
     famChk (sgR p) (sgW p) [(sc oCNT, 8)] (yBase p) p.ℓ && famChk (sgR p) (sgW p) [(sc oCNT, 8)] 5 p.k &&
@@ -280,12 +233,9 @@ theorem passV_iff {p : Params} {σ : State} {κ : Nat} :
       PassV p σ κ :=
   ⟨fun ⟨⟨⟨a, b⟩, c⟩, d⟩ => ⟨a, b, c, Nat.le_of_lt_succ d⟩, fun ⟨a, b, c, d⟩ => ⟨⟨⟨a, b⟩, c⟩, Nat.lt_succ_of_le d⟩⟩
 
-theorem ksChk_spec {p : Params} (hc : ksChk p = true) : ∀ {Q : Prop}, (ipChkS (sgR p) (sgW p) cP = true →
-    icwChk p [(cP, 1024), (sc oPS, 1024)] p.k = true →
-    keepB (sgR p) (sgW p) [(cP, 1024), (sc oPS, 1024)] (sc oCT) (cLen p) = true → inB (sgW p) (sc oONES) 8 = true →
+theorem ksChk_spec {p : Params} (hc : ksChk p = true) : ∀ {Q : Prop}, (inB (sgW p) (sc oONES) 8 = true →
     kbChk p [(sc oONES, 8)] = true → famChk (sgR p) (sgW p) [(sc oONES, 8)] (yBase p) p.ℓ = true →
     famChk (sgR p) (sgW p) [(sc oONES, 8)] (wBase p) p.k = true →
-    (∀ r < p.ℓ, zChk p r = true) → (∀ i < p.k, rChk p i = true) → (∀ i < p.k, hChk2 p i = true) →
     inB (sgB p) (sc oONES) 8 = true → inB (sgW p) (sc oCNT) 8 = true → inB (sgW p) (sc oKAP) 8 = true →
     kbChk p [] = true → famChk (sgR p) (sgW p) [(sc oCNT, 8)] (yBase p) p.ℓ = true →
     famChk (sgR p) (sgW p) [(sc oCNT, 8)] 5 p.k = true → famChk (sgR p) (sgW p) [] (yBase p) p.ℓ = true →
@@ -294,9 +244,9 @@ theorem ksChk_spec {p : Params} (hc : ksChk p = true) : ∀ {Q : Prop}, (ipChkS 
     p.ω + 1 < 4096 → p.ℓ < 4096 → 256 * p.k < 2 ^ 32 → 0 < p.ℓ → famChk (sgR p) (sgW p) [] (wBase p) p.k = true →
     inB (sgB p) (sc oKAP) 8 = true → Q) → Q := by
   intro Q k
-  simp only [ksChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩, c7⟩, hz⟩, hr⟩, hh⟩, c8⟩, c9⟩, c10⟩, c13⟩, c14⟩, c15⟩, c16⟩, c17⟩, c18⟩, c19⟩, c20⟩, c21⟩, hω⟩, hl⟩, hk⟩, hl0⟩, c22⟩, c23⟩ := hc
-  exact k c1 c2 c3 c4 c5 c6 c7 hz hr hh c8 c9 c10 c13 c14 c15 c16 c17 c18 c19 c20 c21 hω hl hk hl0 c22 c23
+  simp only [ksChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c4, c5⟩, c6⟩, c7⟩, c8⟩, c9⟩, c10⟩, c13⟩, c14⟩, c15⟩, c16⟩, c17⟩, c18⟩, c19⟩, c20⟩, c21⟩, hω⟩, hl⟩, hk⟩, hl0⟩, c22⟩, c23⟩ := hc
+  exact k c4 c5 c6 c7 c8 c9 c10 c13 c14 c15 c16 c17 c18 c19 c20 c21 hω hl hk hl0 c22 c23
 
 /-- `x24 ← 1`, `ONES ← 0`. -/
 abbrev kInit : List Instr := [.movz .x .x24 1 0] ++ setQ (sc oONES) 0

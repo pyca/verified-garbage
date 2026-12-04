@@ -64,44 +64,27 @@ def finalBody : List Instr :=
  finalStore ++ ([.addImm .x .x2 .x2 16,.subImm .x .x12 .x12 1] : List Instr)
 end VG.Impl.MlDsa.AArch64.Optimized.PairedBase
 namespace VG.Impl.MlDsa.AArch64.Optimized.Paired
-open VG.Impl.MlDsa.AArch64.Round
 open VG.Impl.MlDsa.AArch64.Optimized.PairedBase
-inductive Kind | z | r0 | h deriving BEq
 def vc (r : VReg) (n : Nat) : List Instr := movW .x9 n ++ ([.vop (.dup .s4 r .x9)] : List Instr)
 def saved : List VReg := [.v8,.v9,.v10,.v11,.v12,.v13,.v14,.v15]
 def save : List Instr := saved.zipIdx.flatMap fun (r,i) => [.strq r .x0 (2048+16*i)]
 def pro : List Instr :=
  [mov .x13 .x0,mov .x14 .x1,mov .x15 .x2,mov .x16 .x3,mov .x8 .x6,mov .x17 .x5,mov .x0 .x4] ++ save ++
  ([.adrSym .x1 "VG_MLDSA_INV_PAIR"] : List Instr)
-def constants (kind : Kind) (g : Nat) : List Instr :=
+def constants : List Instr :=
  vc .v8 (2^22) ++ vc .v10 1 ++ ([.vop (.dup .s4 .v9 .x8),
  .vop (.sub .s4 .v9 .v9 .v10),.vop (.dup .s4 .v10 .x8),
  .vop (.add .s4 .v10 .v10 .v9),.vop (.movi0 .v30)] : List Instr) ++
- (match kind with
- | .z => []
- | .r0 => vc .v11 127 ++ vc .v12 (dMul g) ++ vc .v13 (2^(dShift g-1)) ++ vc .v14 (if g==261888 then 15 else dMod g) ++ vc .v15 (2*g)
- | .h => [.vop (.dup .s4 .v11 .x17),.vop (.movi0 .v13),
- .vop (.sub .s4 .v12 .v13 .v11),.vop (.movi0 .v14)])
+ ([.vop (.dup .s4 .v11 .x17),.vop (.movi0 .v13),
+ .vop (.sub .s4 .v12 .v13 .v11),.vop (.movi0 .v14)] : List Instr)
 def reduce : List Instr := [.vop (.add .s4 .v25 .v24 .v8),
  .vop (.shift .sshr .s4 .v25 .v25 23),.vop (.mls .v24 .v25 .v31)]
 def norm : List Instr := [.vop (.add .s4 .v25 .v24 .v9),.vop (.umin .v25 .v25 .v10),
  .vop (.cmeq .s4 .v25 .v25 .v10),.vop (.logic .orr .v30 .v30 .v25)]
-def check (kind : Kind) (g p j : Nat) : List Instr :=
+def check (p j : Nat) : List Instr :=
  let d := vr (8*p+j)
  let off := 1024*p+128*j
- match kind with
- | .z => ([.ldrq .v27 .x15 off,.vop (.add .s4 .v24 d .v27)] : List Instr) ++ reduce ++
- ([.strq .v24 .x15 off] : List Instr) ++ norm
- | .r0 => ([.ldrq .v27 .x15 off,.vop (.sub .s4 .v24 .v27 d)] : List Instr) ++ reduce ++
- ([.vop (.shift .sshr .s4 .v25 .v24 31),.vop (.logic .and .v25 .v25 .v31),
- .vop (.add .s4 .v24 .v24 .v25),
- .vop (.add .s4 .v26 .v24 .v11),.vop (.shift .ushr .s4 .v26 .v26 7),
- .vop (.mul .v26 .v26 .v12),.vop (.add .s4 .v26 .v26 .v13),
- .vop (.shift .ushr .s4 .v26 .v26 (dShift g))] : List Instr) ++
- (if g==261888 then [.vop (.logic .and .v26 .v26 .v14)] else
- [.vop (.sub .s4 .v25 .v26 .v14),.vop (.shift .sshr .s4 .v25 .v25 31),.vop (.logic .and .v26 .v26 .v25)]) ++ ([.strq .v26 .x15 off,
- .vop (.mls .v24 .v26 .v15)] : List Instr) ++ reduce ++ ([.strq .v24 .x16 off] : List Instr) ++ norm
- | .h => ([.vop (.mov .v24 d)] : List Instr) ++ reduce ++ norm ++
+ ([.vop (.mov .v24 d)] : List Instr) ++ reduce ++ norm ++
  ([.ldrq .v27 .x15 off,.ldrq .v26 .x16 off,.vop (.add .s4 .v24 .v24 .v27),
  .vop (.sub .s4 .v25 .v11 .v24),.vop (.sub .s4 .v28 .v24 .v12),
  .vop (.logic .orr .v25 .v25 .v28),.vop (.shift .sshr .s4 .v25 .v25 31),
@@ -109,55 +92,24 @@ def check (kind : Kind) (g p j : Nat) : List Instr :=
  .vop (.logic .bic .v28 .v28 .v26),.vop (.logic .orr .v25 .v25 .v28),
  .vop (.shift .ushr .s4 .v25 .v25 31),.strq .v25 .x15 off,
  .vop (.add .s4 .v14 .v14 .v25)] : List Instr)
-def r0Lane (g : Nat) (raw a t h other : VReg) (off : Nat) : List Instr :=
- ([.ldrq other .x15 off,.vop (.sub .s4 a other raw),
- .vop (.add .s4 t a .v8),.vop (.shift .sshr .s4 t t 23),.vop (.mls a t .v31),
- .vop (.shift .sshr .s4 t a 31),.vop (.logic .and t t .v31),.vop (.add .s4 a a t),
- .vop (.add .s4 h a .v11),.vop (.shift .ushr .s4 h h 7),
- .vop (.mul h h .v12),.vop (.add .s4 h h .v13),.vop (.shift .ushr .s4 h h (dShift g))] : List Instr) ++
- (if g==261888 then [.vop (.logic .and h h .v14)] else
- [.vop (.sub .s4 t h .v14),.vop (.shift .sshr .s4 t t 31),.vop (.logic .and h h t)]) ++
- ([.strq h .x15 off,.vop (.mls a h .v15),
- .vop (.add .s4 t a .v8),.vop (.shift .sshr .s4 t t 23),.vop (.mls a t .v31),.strq a .x16 off,
- .vop (.add .s4 t a .v9),.vop (.umin t t .v10),.vop (.cmeq .s4 t t .v10),.vop (.logic .orr .v30 .v30 t)] : List Instr)
-def r0Pair (g p j : Nat) : List Instr :=
- let d0 := vr (8*p+2*j)
- let d1 := vr (8*p+2*j+1)
- let a := r0Lane g d0 .v24 .v25 .v26 .v27 (1024*p+256*j)
- let b := r0Lane g d1 d0 d1 .v28 .v29 (1024*p+256*j+128)
- (a.zip b).flatMap fun (x,y) => [x,y]
-def finalPaired (g : Nat) : List Instr :=
+def final : List Instr :=
  VG.Impl.MlDsa.AArch64.Optimized.PairedBase.finalBody.take (VG.Impl.MlDsa.AArch64.Optimized.PairedBase.finalBody.length-VG.Impl.MlDsa.AArch64.Optimized.PairedBase.finalStore.length-2) ++
- ([0,1].flatMap fun p => (List.range 4).flatMap fun j => r0Pair g p j) ++
+ ([0,1].flatMap fun p => (List.range 8).flatMap fun j => check p j) ++
  ([.addImm .x .x2 .x2 16,.addImm .x .x15 .x15 16,.addImm .x .x16 .x16 16,.subImm .x .x12 .x12 1] : List Instr)
-def final (kind : Kind) (g : Nat) : List Instr :=
- VG.Impl.MlDsa.AArch64.Optimized.PairedBase.finalBody.take (VG.Impl.MlDsa.AArch64.Optimized.PairedBase.finalBody.length-VG.Impl.MlDsa.AArch64.Optimized.PairedBase.finalStore.length-2) ++
- ([0,1].flatMap fun p => (List.range 8).flatMap fun j => check kind g p j) ++
- ([.addImm .x .x2 .x2 16,.addImm .x .x15 .x15 16,.addImm .x .x16 .x16 16,.subImm .x .x12 .x12 1] : List Instr)
-def finish (kind : Kind) : List Instr :=
+def finish : List Instr :=
  ([.umov .w .x0 .v30 0,.umov .w .x9 .v30 1,.logic .orr .w .x0 .x0 .x9,
  .umov .w .x9 .v30 2,.logic .orr .w .x0 .x0 .x9,.umov .w .x9 .v30 3,
  .logic .orr .w .x0 .x0 .x9,.addImm .w .x0 .x0 1] : List Instr) ++
- (if kind==.h then [.lsl .x .x0 .x0 32,
+ ([.lsl .x .x0 .x0 32,
  .umov .w .x9 .v14 0,.umov .w .x10 .v14 1,.add .w .x9 .x9 .x10,
  .umov .w .x10 .v14 2,.add .w .x9 .x9 .x10,.umov .w .x10 .v14 3,
- .add .w .x9 .x9 .x10,.logic .orr .x .x0 .x0 .x9] else []) ++
+ .add .w .x9 .x9 .x10,.logic .orr .x .x0 .x0 .x9] : List Instr) ++
  saved.zipIdx.map (fun (r,i) => .ldrq r .x2 (1920+16*i))
-def kernel (kind : Kind) (g : Nat) : Prog isa :=
+def kernel : Prog isa :=
  .seq (.block (movW .x10 4236238847 ++ ([.vop (.dup .s4 .v30 .x10)] : List Instr) ++
  movW .x9 8380417 ++ ([.vop (.dup .s4 .v31 .x9),.movz .x .x11 8 0] : List Instr))) <|
  .seq (.loop (.block VG.Impl.MlDsa.AArch64.Optimized.PairedBase.firstBlock) (.nonzero .x .x11)) <|
- .seq (.block (([.subImm .x .x0 .x0 1024,mov .x2 .x0,.movz .x .x12 8 0] : List Instr) ++ constants kind g)) <|
- .seq (.loop (.block (final kind g)) (.nonzero .x .x12)) (.block (finish kind))
-def code (kind : Kind) : Prog isa := .seq (.block pro)
- (if kind==.r0 then zext .x17 <| onGamma .x17 .x7 (kernel kind) else kernel kind 0)
-def kernelPaired (g : Nat) : Prog isa :=
- .seq (.block (movW .x10 4236238847 ++ ([.vop (.dup .s4 .v30 .x10)] : List Instr) ++
- movW .x9 8380417 ++ ([.vop (.dup .s4 .v31 .x9),.movz .x .x11 8 0] : List Instr))) <|
- .seq (.loop (.block VG.Impl.MlDsa.AArch64.Optimized.PairedBase.firstBlock) (.nonzero .x .x11)) <|
- .seq (.block (([.subImm .x .x0 .x0 1024,mov .x2 .x0,.movz .x .x12 8 0] : List Instr) ++ constants .r0 g)) <|
- .seq (.loop (.block (finalPaired g)) (.nonzero .x .x12)) (.block (finish .r0))
-def codePaired : Prog isa := .seq (.block pro) (zext .x17 <| onGamma .x17 .x7 kernelPaired)
-/-- Selected response kernel: only the r0 final checks are interleaved. -/
-def selected (kind : Kind) : Prog isa := if kind == .r0 then codePaired else code kind
+ .seq (.block (([.subImm .x .x0 .x0 1024,mov .x2 .x0,.movz .x .x12 8 0] : List Instr) ++ constants)) <|
+ .seq (.loop (.block final) (.nonzero .x .x12)) (.block finish)
+def code : Prog isa := .seq (.block pro) kernel
 end VG.Impl.MlDsa.AArch64.Optimized.Paired

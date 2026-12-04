@@ -53,9 +53,6 @@ theorem StepFrame.mono {rs rt : List VReg} {s t : State} (h : StepFrame rs s t)
     (hm : ∀r∈rs,r∈rt) : StepFrame rt s t :=
   ⟨h.gpr,h.rd,h.wr,h.sp,fun r hr => h.vec r (fun hs => hr (hm r hs))⟩
 
-theorem StepFrame.ofKeep {rs : List VReg} {s t : State} (h : Response.StepKeep rs s t) : StepFrame rs s t :=
-  ⟨funext fun r => h.keep.get r (by simp), h.keep.rd, h.keep.wr, h.keep.sp,h.vec⟩
-
 end VG.Proof.MlDsa.AArch64.Optimized.Paired
 
 end
@@ -82,24 +79,23 @@ structure CheckConstants where
   lower : BitVec 128
   width : BitVec 128
 
-/-- The exact scalar-vector state after one measured z or h check. The memory
+/-- The exact scalar-vector state after one check of a hint. The memory
 reads deliberately use the current memory, so the model requires no nonalias premise. -/
-def checkStep (hint : Bool) (raw : BitVec 128) (out aux : Addr)
+def checkStep (raw : BitVec 128) (out aux : Addr)
     (c : CheckConstants) (d : CheckData) : CheckData :=
   let low := d.mem.read out 16
   let high := d.mem.read aux 16
-  let reduced := fun e => reduceWord (if hint then vword raw e else vword raw e+vword low e)
-  let output := fun e => if hint then
-    hintWord (vword c.gamma e) (reduced e+vword low e) (vword high e) else reduced e
+  let reduced := fun e => reduceWord (vword raw e)
+  let output := fun e => hintWord (vword c.gamma e) (reduced e+vword low e) (vword high e)
   { mem := d.mem.write out 16 (laneVector output)
     flags := laneVector fun e => vword d.flags e ||| normMask (reduced e) (vword c.lower e) (vword c.width e)
-    count := if hint then laneVector (fun e => vword d.count e+output e) else d.count }
+    count := laneVector fun e => vword d.count e+output e }
 
-def checkRun (hint : Bool) (v : Values) (out aux : Addr) (c : CheckConstants)
+def checkRun (v : Values) (out aux : Addr) (c : CheckConstants)
     (d : CheckData) : List (Fin 2 × Fin 8) → CheckData
   | [] => d
-  | (p,j)::js => checkRun hint v out aux c
-      (checkStep hint ((v p)[j.val])
+  | (p,j)::js => checkRun v out aux c
+      (checkStep ((v p)[j.val])
         (out+BitVec.ofNat 64 (1024*p.val+128*j.val))
         (aux+BitVec.ofNat 64 (1024*p.val+128*j.val)) c d) js
 
@@ -170,7 +166,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.Paired
 end
 
 end
-
 
 /-! ## From `PairedRawNorm.lean` -/
 
@@ -256,61 +251,6 @@ theorem hintVector_ok {s : State} {rest : List Instr} {Q : State → Prop}
     hd.get .v24 (by decide),hc.get .v24 (by decide),hb.get .v24 (by decide),ha.get .v24 (by decide),
     hd.get .v12 (by decide),hc.get .v12 (by decide),hb.get .v12 (by decide),ha.get .v12 (by decide),hn e he]
   rfl
-
-end VG.Proof.MlDsa.AArch64.Optimized.Paired
-
-end
-
-/-! ## From `PairedZ.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg wp_vop wp_ldrq wp_strq)
-open VG.Proof.MlDsa.AArch64.Optimized.Response (StepKeep laneVector laneVector_word reduceWord normMask)
-
-def zInput (s : State) (raw : VReg) (off e : Nat) : BitVec 32 :=
-  reduceWord (vword (s.v raw) e+vword (s.mem.read (s.gpr .x15+BitVec.ofNat 64 off) 16) e)
-def zLane (raw : VReg) (off : Nat) : List Instr :=
-  ([.ldrq .v27 .x15 off,.vop (.add .s4 .v24 raw .v27)] : List Instr) ++
-  VG.Impl.MlDsa.AArch64.Optimized.Paired.reduce ++ [.strq .v24 .x15 off] ++
-  VG.Impl.MlDsa.AArch64.Optimized.Paired.norm
-
-theorem zLane_ok {s : State} (raw : VReg) (hne : raw≠.v27) {off : Nat}
-    (ho : off%16=0 ∧ off<65536)
-    (hr : InRegions (s.rd++s.wr) (s.gpr .x15+BitVec.ofNat 64 off) 16)
-    (hw : InRegions s.wr (s.gpr .x15+BitVec.ofNat 64 off) 16)
-    (hq : ∀e<4,vword (s.v .v31) e=8380417#32)
-    (hc : ∀e<4,vword (s.v .v8) e=4194304#32)
-    {rest : List Instr} {Q : State → Prop}
-    (k : ∀t,StepKeep [.v24,.v25,.v27,.v30] s t →
-      t.mem=s.mem.write (s.gpr .x15+BitVec.ofNat 64 off) 16 (laneVector (zInput s raw off)) →
-      (∀e<4,vword (t.v .v30) e=vword (s.v .v30) e |||
-        normMask (zInput s raw off e) (vword (s.v .v9) e) (vword (s.v .v10) e)) →
-      WP isa (.block rest) t Q) : WP isa (.block (zLane raw off++rest)) s Q := by
-  unfold zLane
-  simp only [List.append_assoc,List.cons_append,List.nil_append]
-  refine wp_ldrq ho rfl hr fun a ha => wp_vop (d:=.v24) rfl fun b hb => ?_
-  have hpre : VChg [.v27,.v24] s b := ha.chg.trans hb.chg
-  refine reduce_ok (by intro e he; rw [hpre.get .v31 (by decide)]; exact hq e he)
-    (by intro e he; rw [hpre.get .v8 (by decide)]; exact hc e he) fun c hcc hv => ?_
-  have hh : VChg [.v24,.v25,.v27] s c := (hpre.trans hcc).mono (by decide)
-  have hval : c.v .v24=laneVector (zInput s raw off) := by
-    apply vec_ext
-    intro e he
-    rw [laneVector_word _ he,hv e he,hb.v,VG.AArch64.vword_map2 _ _ _ he,
-      ha.get raw hne,ha.v]
-    rfl
-  refine wp_strq ho rfl (by simpa only [hh.wr,hh.gpr] using hw) fun d hd => ?_
-  refine norm_ok fun t ht hn => ?_
-  refine k t ?_ ?_ ?_
-  · exact (((StepKeep.ofChg hh (by decide)).trans (StepKeep.ofMem hd)).trans
-      (StepKeep.ofChg ht (by decide))).mono (by decide)
-  · rw [ht.mem,hd.mem,hh.mem,hh.gpr,hval]
-  · intro e he
-    rw [hn e he,hd.v,hh.get .v30 (by decide),hh.get .v9 (by decide),
-      hh.get .v10 (by decide),hval,laneVector_word _ he]
 
 end VG.Proof.MlDsa.AArch64.Optimized.Paired
 
@@ -427,9 +367,7 @@ open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Optimized.PairedBase
 open VG.Impl.MlDsa.AArch64.Optimized.Paired
 
-theorem zCheck_eq (g p j : Nat) : check .z g p j=zLane (vr (8*p+j)) (1024*p+128*j) := rfl
-
-theorem hCheck_eq (g p j : Nat) : check .h g p j=hintLane (vr (8*p+j)) (1024*p+128*j) := rfl
+theorem hCheck_eq (p j : Nat) : check p j=hintLane (vr (8*p+j)) (1024*p+128*j) := rfl
 
 theorem finalPrefix_eq : finalBody.take (finalBody.length-finalStore.length-2)=finalLoads++finalArithmetic := by
   kernel_rfl
@@ -442,7 +380,6 @@ end
 
 end
 
-
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/PairedCheckStep.lean`, which only this module imported.
 section
 
@@ -453,44 +390,32 @@ open VG VG.AArch64
 open VG.Proof.MlDsa.AArch64.Optimized.Response (laneVector laneVector_word)
 
 def checkRegs : List VReg := [.v14,.v24,.v25,.v26,.v27,.v28,.v30]
-def checkCode (hint : Bool) (raw : VReg) (off : Nat) : List Instr :=
-  if hint then hintLane raw off else zLane raw off
 
 theorem checkData_ext {a b : CheckData} (hm : a.mem=b.mem) (hf : a.flags=b.flags) (hc : a.count=b.count) : a=b := by
   cases a; cases b; cases hm; cases hf; cases hc; rfl
 
-theorem checkStep_ok (hint : Bool) (raw : VReg) (hne : raw≠.v27)
+theorem checkStep_ok (raw : VReg)
     {s : State} {off : Nat} (ho : off%16=0 ∧ off<65536)
     (hl : InRegions (s.rd++s.wr) (s.gpr .x15+BitVec.ofNat 64 off) 16)
-    (hh : hint=true → InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 off) 16)
+    (hh : InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 off) 16)
     (hw : InRegions s.wr (s.gpr .x15+BitVec.ofNat 64 off) 16)
     (hq : ∀e<4,vword (s.v .v31) e=8380417#32)
     (hc : ∀e<4,vword (s.v .v8) e=4194304#32)
-    (hn : hint=true → ∀e<4,vword (s.v .v12) e= -vword (s.v .v11) e)
-    (hz : hint=true → ∀e<4,vword (s.v .v13) e=0)
+    (hn : ∀e<4,vword (s.v .v12) e= -vword (s.v .v11) e)
+    (hz : ∀e<4,vword (s.v .v13) e=0)
     {rest : List Instr} {Q : State → Prop}
-    (k : ∀t,StepFrame checkRegs s t → dataAt t=checkStep hint (s.v raw)
+    (k : ∀t,StepFrame checkRegs s t → dataAt t=checkStep (s.v raw)
       (s.gpr .x15+BitVec.ofNat 64 off) (s.gpr .x16+BitVec.ofNat 64 off) (constantsAt s) (dataAt s) →
-      WP isa (.block rest) t Q) : WP isa (.block (checkCode hint raw off++rest)) s Q := by
-  cases hint with
-  | false =>
-    refine zLane_ok raw hne ho hl hw hq hc fun t ht hm hf => k t ((StepFrame.ofKeep ht).mono (by decide)) ?_
-    apply checkData_ext
-    · exact hm
-    · apply vec_ext
-      intro e he
-      simpa only [checkStep,dataAt,constantsAt,Bool.false_eq_true,ite_false,laneVector_word _ he,zInput] using hf e he
-    · exact ht.vec .v14 (by decide)
-  | true =>
-    refine hintLane_ok raw ho hl (hh rfl) hw hq hc (hn rfl) (hz rfl) fun t ht hm hcount hf => k t (ht.mono (by decide)) ?_
-    apply checkData_ext
-    · exact hm
-    · apply vec_ext
-      intro e he
-      simpa only [checkStep,dataAt,constantsAt,ite_true,laneVector_word _ he] using hf e he
-    · apply vec_ext
-      intro e he
-      simpa only [checkStep,dataAt,constantsAt,ite_true,laneVector_word _ he,hintOutput] using hcount e he
+      WP isa (.block rest) t Q) : WP isa (.block (hintLane raw off++rest)) s Q := by
+  refine hintLane_ok raw ho hl hh hw hq hc hn hz fun t ht hm hcount hf => k t (ht.mono (by decide)) ?_
+  apply checkData_ext
+  · exact hm
+  · apply vec_ext
+    intro e he
+    simpa only [checkStep,dataAt,constantsAt,laneVector_word _ he] using hf e he
+  · apply vec_ext
+    intro e he
+    simpa only [checkStep,dataAt,constantsAt,laneVector_word _ he,hintOutput] using hcount e he
 
 end VG.Proof.MlDsa.AArch64.Optimized.Paired
 end
@@ -505,14 +430,14 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 
-structure CheckReady (hint : Bool) (s : State) : Prop where
+structure CheckReady (s : State) : Prop where
   q : ∀e<4,vword (s.v .v31) e=8380417#32
   bias : ∀e<4,vword (s.v .v8) e=4194304#32
-  neg : hint=true → ∀e<4,vword (s.v .v12) e= -vword (s.v .v11) e
-  zero : hint=true → ∀e<4,vword (s.v .v13) e=0
+  neg : ∀e<4,vword (s.v .v12) e= -vword (s.v .v11) e
+  zero : ∀e<4,vword (s.v .v13) e=0
 
-theorem CheckReady.frame {hint : Bool} {s t : State} (h : CheckReady hint s)
-    (hf : StepFrame checkRegs s t) : CheckReady hint t := by
+theorem CheckReady.frame {s t : State} (h : CheckReady s)
+    (hf : StepFrame checkRegs s t) : CheckReady t := by
   refine ⟨?_,?_,?_,?_⟩
   · rw [hf.vec .v31 (by decide)]; exact h.q
   · rw [hf.vec .v8 (by decide)]; exact h.bias
@@ -528,27 +453,25 @@ theorem Banks.checkFrame {s t : State} {v : Values} (h : Banks s v) (hf : StepFr
   rw [hf.vec _ ((show ∀p:Fin 2,∀j:Fin 8,(bankRegs p)[j.val]∉checkRegs by decide) p j)]
   exact h p j
 
-def checkRunCode (hint : Bool) (js : List (Fin 2 × Fin 8)) : List Instr :=
-  js.flatMap fun (p,j) => checkCode hint (bankRegs p)[j.val] (1024*p.val+128*j.val)
+def checkRunCode (js : List (Fin 2 × Fin 8)) : List Instr :=
+  js.flatMap fun (p,j) => hintLane (bankRegs p)[j.val] (1024*p.val+128*j.val)
 
-theorem checkRun_ok (hint : Bool) (js : List (Fin 2 × Fin 8))
+theorem checkRun_ok (js : List (Fin 2 × Fin 8))
     {s : State} {rest : List Instr} {Q : State → Prop} {v : Values}
-    (hv : Banks s v) (hc : CheckReady hint s)
+    (hv : Banks s v) (hc : CheckReady s)
     (hr : ∀p:Fin 2,∀j:Fin 8,
       InRegions (s.rd++s.wr) (s.gpr .x15+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16 ∧
-      (hint=true → InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16) ∧
+      (InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16) ∧
       InRegions s.wr (s.gpr .x15+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16)
     (k : ∀t,StepFrame checkRegs s t →
-      dataAt t=checkRun hint v (s.gpr .x15) (s.gpr .x16) (constantsAt s) (dataAt s) js →
+      dataAt t=checkRun v (s.gpr .x15) (s.gpr .x16) (constantsAt s) (dataAt s) js →
       WP isa (.block rest) t Q) :
-    WP isa (.block (checkRunCode hint js++rest)) s Q := by
+    WP isa (.block (checkRunCode js++rest)) s Q := by
   induction js generalizing s with
   | nil => exact k s ⟨rfl,rfl,rfl,rfl,fun _ _ => rfl⟩ rfl
   | cons op js ih =>
     simp only [checkRunCode,List.flatMap_cons,List.append_assoc]
-    have hn : (bankRegs op.1)[op.2.val]≠.v27 :=
-      (show ∀p:Fin 2,∀j:Fin 8,(bankRegs p)[j.val]≠.v27 by decide) op.1 op.2
-    refine checkStep_ok hint _ hn (by constructor <;> omega_using [])
+    refine checkStep_ok _ (by constructor <;> omega_using [])
       (hr op.1 op.2).1 (hr op.1 op.2).2.1 (hr op.1 op.2).2.2
       hc.q hc.bias hc.neg hc.zero fun a ha hda => ?_
     refine ih (hv.checkFrame ha) (hc.frame ha) ?_ fun t ht hdt => ?_
@@ -569,16 +492,16 @@ open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg)
 
 def allChecks : List (Fin 2 × Fin 8) := (List.finRange 2).flatMap fun p => (List.finRange 8).map fun j => (p,j)
-def finalCheckCode (hint : Bool) : List Instr := finalLoads++finalArithmetic++checkRunCode hint allChecks
+def finalCheckCode : List Instr := finalLoads++finalArithmetic++checkRunCode allChecks
 
 def rawPairAt (s : State) : Values := fun p => Inverse.rawFinalValues (readPair s.mem (s.gpr .x2) 128 p)
-def finalCheckData (hint : Bool) (s : State) : CheckData :=
-  checkRun hint (rawPairAt s) (s.gpr .x15) (s.gpr .x16) (constantsAt s) (dataAt s) allChecks
+def finalCheckData (s : State) : CheckData :=
+  checkRun (rawPairAt s) (s.gpr .x15) (s.gpr .x16) (constantsAt s) (dataAt s) allChecks
 
 def finalCheckRegs : List VReg := stageRunRegs++checkRegs
 
-theorem checkReady_arithmetic {hint : Bool} {s t : State} (h : CheckReady hint s)
-    (hf : VChg stageRunRegs s t) : CheckReady hint t := by
+theorem checkReady_arithmetic {s t : State} (h : CheckReady s)
+    (hf : VChg stageRunRegs s t) : CheckReady t := by
   refine ⟨?_,?_,?_,?_⟩
   · rw [hf.get .v31 (by decide)]; exact h.q
   · rw [hf.get .v8 (by decide)]; exact h.bias
@@ -593,21 +516,21 @@ theorem dataAt_arithmetic {s t : State} (hf : VChg stageRunRegs s t) : dataAt t=
   unfold dataAt
   rw [hf.mem,hf.get .v30 (by decide),hf.get .v14 (by decide)]
 
-theorem finalCheck_ok (hint : Bool) {s : State} {rest : List Instr} {Q : State → Prop}
+theorem finalCheck_ok {s : State} {rest : List Instr} {Q : State → Prop}
     (hr : ∀p:Fin 2,∀j:Fin 8,InRegions (s.rd++s.wr)
       (s.gpr .x2+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16)
     (ht : ∀i:Fin 7,RootReady s (32*i.val) (Inverse.finalZ i.val))
-    (hs : RootReady s 224 (fun _ => 16382)) (hc : CheckReady hint s)
+    (hs : RootReady s 224 (fun _ => 16382)) (hc : CheckReady s)
     (hw : ∀p:Fin 2,∀j:Fin 8,
       InRegions (s.rd++s.wr) (s.gpr .x15+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16 ∧
-      (hint=true → InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16) ∧
+      (InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16) ∧
       InRegions s.wr (s.gpr .x15+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16)
-    (k : ∀t,StepFrame finalCheckRegs s t → dataAt t=finalCheckData hint s →
+    (k : ∀t,StepFrame finalCheckRegs s t → dataAt t=finalCheckData s →
       WP isa (.block rest) t Q) :
-    WP isa (.block (finalCheckCode hint++rest)) s Q := by
+    WP isa (.block (finalCheckCode++rest)) s Q := by
   simp only [finalCheckCode,List.append_assoc]
   refine finalLoadArithmetic_ok hr ht hs hc.q fun a ha va => ?_
-  refine checkRun_ok hint allChecks va (checkReady_arithmetic hc ha) ?_ fun t hct hd => ?_
+  refine checkRun_ok allChecks va (checkReady_arithmetic hc ha) ?_ fun t hct hd => ?_
   · simpa only [ha.rd,ha.wr,ha.gpr] using hw
   · refine k t ((StepFrame.ofChg ha).trans hct) ?_
     unfold finalCheckData rawPairAt
@@ -624,33 +547,33 @@ end
 namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 
-theorem checkRun_frame (hint : Bool) (v : Values) (out aux : Addr) (c : CheckConstants)
+theorem checkRun_frame (v : Values) (out aux : Addr) (c : CheckConstants)
     (d : CheckData) (js : List (Fin 2 × Fin 8)) {W : List Region} {r : Region}
     {m : Mem} (hr : r∈W)
     (hc : ∀p:Fin 2,∀j:Fin 8,r.Contains (out+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16)
-    (hf : Frame W m d.mem) : Frame W m (checkRun hint v out aux c d js).mem := by
+    (hf : Frame W m d.mem) : Frame W m (checkRun v out aux c d js).mem := by
   induction js generalizing d with
   | nil => exact hf
   | cons op js ih =>
     simp only [checkRun]
     exact ih _ (hf.write hr _ (hc op.1 op.2))
 
-def finalPassData (hint : Bool) (work out aux : Addr) (c : CheckConstants)
+def finalPassData (work out aux : Addr) (c : CheckConstants)
     (d : CheckData) : Nat → CheckData
   | 0 => d
   | u+1 =>
-    let prev := finalPassData hint work out aux c d u
+    let prev := finalPassData work out aux c d u
     let v := fun p => Inverse.rawFinalValues (readPair prev.mem (work+BitVec.ofNat 64 (16*u)) 128 p)
-    checkRun hint v (out+BitVec.ofNat 64 (16*u)) (aux+BitVec.ofNat 64 (16*u)) c prev allChecks
+    checkRun v (out+BitVec.ofNat 64 (16*u)) (aux+BitVec.ofNat 64 (16*u)) c prev allChecks
 
-theorem finalPass_frame (hint : Bool) (work out aux : Addr) (c : CheckConstants)
+theorem finalPass_frame (work out aux : Addr) (c : CheckConstants)
     (d : CheckData) {u : Nat} (hu : u≤8) :
-    Frame [⟨out,2048⟩] d.mem (finalPassData hint work out aux c d u).mem := by
+    Frame [⟨out,2048⟩] d.mem (finalPassData work out aux c d u).mem := by
   induction u with
   | zero => exact Frame.refl _ _
   | succ u ih =>
     simp only [finalPassData]
-    refine checkRun_frame _ _ _ _ _ _ _ (r:=⟨out,2048⟩) (by simp) ?_ (ih (by omega_using [hu]))
+    refine checkRun_frame _ _ _ _ _ _ (r:=⟨out,2048⟩) (by simp) ?_ (ih (by omega_using [hu]))
     intro p j
     rw [BitVec.add_assoc,← BitVec.ofNat_add]
     exact Offset.contains_base out (by omega_using [hu]) (by omega_using [hu])

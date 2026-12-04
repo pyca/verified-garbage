@@ -125,15 +125,4 @@ theorem EntryAccess.save {s : State} (h : EntryAccess s) :
   obtain ⟨i,rfl⟩ := (extraSlots_mem _ _).mp hp
   exact h.workWrite _ (by omega_using [])
 
-theorem KernelAccess.gamma {s t : State} (h : KernelAccess s)
-    (hk : Keep [.x17,.x7] s t) : KernelAccess t := by
-  constructor
-  · simpa only [hk.rd,hk.wr,hk.get .x1 (by decide)] using h.table
-  · simpa only [hk.rd,hk.wr,hk.get .x13 (by decide)] using h.common
-  · simpa only [hk.rd,hk.wr,hk.get .x14 (by decide)] using h.secret
-  · simpa only [hk.rd,hk.wr,hk.get .x0 (by decide)] using h.workRead
-  · simpa only [hk.wr,hk.get .x0 (by decide)] using h.workWrite
-  · simpa only [hk.rd,hk.wr,hk.get .x15 (by decide)] using h.dataRead
-  · simpa only [hk.wr,hk.get .x15 (by decide)] using h.dataWrite
-
 end VG.Proof.MlDsa.AArch64.Optimized.Paired

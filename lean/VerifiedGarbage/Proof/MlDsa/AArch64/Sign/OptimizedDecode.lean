@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedDecode
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseD
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
@@ -16,13 +16,13 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr Arg callAt)
 open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Spec.Sha3 (bytesAt)
 
-/-- The matrix remains canonical while secret transforms retain their
-positive representatives, ready for the fused multiply/inverse kernels. -/
+/-- `Â`, the first `a` tables of `s₁` and `b` of `s₂`, and `c` polynomials of `t̂₀`, which keep
+the positive representatives of their transforms. -/
 structure PositiveID (p : Params) (S : Nat) (σ : State) (a b c : Nat) (s : State) : Prop where
   im : IM p S σ s
   roots : StaticRoots S s
-  s1 : PosFam s (s1Base p) a (S1v p σ)
-  s2 : PosFam s (s2Base p) b (S2v p σ)
+  s1 : TFam s p.η (s1Base p) a (S1b p σ)
+  s2 : TFam s p.η (s2Base p) b (S2b p σ)
   t0 : PosFam s (t0Base p) c (T0v p σ)
 
 theorem PositiveID.step {p : Params} {S : Nat} {σ s t : State} {a b c : Nat}
@@ -62,27 +62,50 @@ theorem positiveDecode_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
   exact hq2
 
 section
+variable {p : Params} {S : Nat} {σ s : State}
+
+/-- The table of the `sLen p` bytes at `src` of the private key, in slot `j`. -/
+theorem smallTable_step {a b : Nat} {src : Ptr} {j : Nat} (hc : tbChk p a b src j=true) (h : PositiveID p S σ a b 0 s) :
+    WP isa (smallTableAt p src (pS j)) s fun t => PositiveID p S σ a b 0 t ∧
+      TabAt t p.η j (bytesAt s.mem (pa s src) (32*bitlen (p.η+p.η))) := by
+  simp only [tbChk,Bool.and_eq_true] at hc
+  have hw := hc.1
+  simp only [tabChk,Bool.and_eq_true] at hw
+  refine WP.mono_syms (smallTableAt_ok h.im.st.lay hc.1) fun t ⟨hP,ht⟩ hy =>
+    ⟨h.step hP hy hc.2 (by simpa using hw.1.1.1.1),?_⟩
+  show TableOf 1024 t.mem (pa t (pS j)) _ _
+  rw [hP.pa (pS_bases j)]
+  exact ht
+
+theorem tableS1_ok (hc : dChk p=true) {r : Nat} (hr : r<p.ℓ) (hs : PositiveID p S σ r 0 0 s) :
+    WP isa (smallTableAt p (.x25,skS1 p r) (s1P p r)) s (PositiveID p S σ (r+1) 0 0) := by
+  obtain ⟨c,ck⟩ := (dChk_spec hc).1 r hr
+  refine WP.mono (smallTable_step c hs) fun t ⟨I,hq⟩ => ⟨I.im,I.roots,I.s1.snoc ?_,I.s2,I.t0⟩
+  rw [← sLen_eq,sk_slice hs.im.st ck] at hq
+  exact hq
+
+theorem tableS2_ok (hc : dChk p=true) {i : Nat} (hi : i<p.k) (hs : PositiveID p S σ p.ℓ i 0 s) :
+    WP isa (smallTableAt p (.x25,skS2 p i) (s2P p i)) s (PositiveID p S σ p.ℓ (i+1) 0) := by
+  obtain ⟨c,ck⟩ := (dChk_spec hc).2.1 i hi
+  refine WP.mono (smallTable_step c hs) fun t ⟨I,hq⟩ => ⟨I.im,I.roots,I.s1,I.s2.snoc ?_,I.t0⟩
+  rw [← sLen_eq,sk_slice hs.im.st ck] at hq
+  exact hq
+
+/-- The tables of `s₁` and `s₂`. -/
+theorem secretTables_ok (hc : dChk p=true) (hs : PositiveID p S σ 0 0 0 s) :
+    WP isa (secretTables p) s (PositiveID p S σ p.ℓ p.k 0) := by
+  refine WP.seq (WP.mono (seqR_ok (I := fun r s => PositiveID p S σ r 0 0 s) p.ℓ 0
+    (fun r _ hr s h => tableS1_ok hc (by omega_using [hr]) h) s hs) fun s1 h1 => ?_)
+  simp only [Nat.zero_add] at h1
+  simpa only [Nat.zero_add] using seqR_ok (I := fun i s => PositiveID p S σ p.ℓ i 0 s) p.k 0
+    (fun i _ hi s h => tableS2_ok hc (by omega_using [hi]) h) s1 h1
+
+end
+
+section
 variable {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
   (hc : dChk p=true) {σ s : State}
 include hP hc
-
-theorem positiveDecodeS1_ok {r : Nat} (hr : r<p.ℓ) (hs : PositiveID p S σ r 0 0 s) :
-    WP isa (positiveDecode P (.x25,skS1 p r) (sLen p) p.η p.η (s1Base p+r)) s
-      (PositiveID p S σ (r+1) 0 0) := by
-  obtain ⟨c,ck⟩ := (dChk_spec hc).1 r hr
-  refine WP.mono (positiveDecode_ok hP (dChk_spec hc).2.2.2.2.2.2.1 (sLen_eq p) c hs)
-    fun t ⟨I,hq⟩ => ⟨I.im,I.roots,I.s1.snoc ?_,I.s2,I.t0⟩
-  rw [sk_slice hs.im.st ck] at hq
-  exact hq
-
-theorem positiveDecodeS2_ok {i : Nat} (hi : i<p.k) (hs : PositiveID p S σ p.ℓ i 0 s) :
-    WP isa (positiveDecode P (.x25,skS2 p i) (sLen p) p.η p.η (s2Base p+i)) s
-      (PositiveID p S σ p.ℓ (i+1) 0) := by
-  obtain ⟨c,ck⟩ := (dChk_spec hc).2.1 i hi
-  refine WP.mono (positiveDecode_ok hP (dChk_spec hc).2.2.2.2.2.2.1 (sLen_eq p) c hs)
-    fun t ⟨I,hq⟩ => ⟨I.im,I.roots,I.s1,I.s2.snoc ?_,I.t0⟩
-  rw [sk_slice hs.im.st ck] at hq
-  exact hq
 
 theorem positiveDecodeT0_ok {i : Nat} (hi : i<p.k) (hs : PositiveID p S σ p.ℓ p.k i s) :
     WP isa (positiveDecode P (.x25,skT0 p i) 416 4095 4096 (t0Base p+i)) s
@@ -95,22 +118,12 @@ theorem positiveDecodeT0_ok {i : Nat} (hi : i<p.k) (hs : PositiveID p S σ p.ℓ
   rw [sk_slice hs.im.st ck,e] at hq
   exact hq
 
-
-theorem positiveDecodeSecrets_ok (hs : PositiveID p S σ 0 0 0 s) :
-    WP isa (.seq
-      (VG.Impl.MlDsa.AArch64.Call.seqR (fun r => positiveDecode P (.x25,skS1 p r)
-        (sLen p) p.η p.η (s1Base p+r)) 0 p.ℓ)
-      (.seq (VG.Impl.MlDsa.AArch64.Call.seqR (fun i => positiveDecode P (.x25,skS2 p i)
-        (sLen p) p.η p.η (s2Base p+i)) 0 p.k)
-        (VG.Impl.MlDsa.AArch64.Call.seqR (fun i => positiveDecode P (.x25,skT0 p i)
-          416 4095 4096 (t0Base p+i)) 0 p.k))) s (PositiveID p S σ p.ℓ p.k p.k) := by
-  refine WP.seq (WP.mono (seqR_ok (I := fun r s => PositiveID p S σ r 0 0 s) p.ℓ 0
-    (fun r _ hr s h => positiveDecodeS1_ok hP hc (by omega_using [hr]) h) s hs) fun s1 h1 => ?_)
-  simp only [Nat.zero_add] at h1
-  refine WP.seq (WP.mono (seqR_ok (I := fun i s => PositiveID p S σ p.ℓ i 0 s) p.k 0
-    (fun i _ hi s h => positiveDecodeS2_ok hP hc (by omega_using [hi]) h) s1 h1) fun s2 h2 => ?_)
-  simp only [Nat.zero_add] at h2
-  simpa only [Nat.zero_add] using seqR_ok (I := fun i s => PositiveID p S σ p.ℓ p.k i s) p.k 0 (fun i _ hi s h => positiveDecodeT0_ok hP hc (by omega_using [hi]) h) s2 h2
+/-- `t̂₀`. -/
+theorem decodeT0_ok (hs : PositiveID p S σ p.ℓ p.k 0 s) :
+    WP isa (decodeT0 P p) s (PositiveID p S σ p.ℓ p.k p.k) := by
+  unfold decodeT0
+  simpa only [Nat.zero_add] using seqR_ok (I := fun i s => PositiveID p S σ p.ℓ p.k i s) p.k 0
+    (fun i _ hi s h => positiveDecodeT0_ok hP hc (by omega_using [hi]) h) s hs
 
 end
 

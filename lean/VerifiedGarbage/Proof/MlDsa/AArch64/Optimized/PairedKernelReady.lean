@@ -1,6 +1,5 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductInit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedMiddle
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFirstLoop
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedLowLoop
@@ -12,10 +11,39 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.MlKem.Arith
 import Mathlib.Data.List.Basic
-
-/-! ## From `PairedFinalReturn.lean` -/
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackInit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSetup
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductLoad
+import VerifiedGarbage.Proof.Framework.Block
 
 @[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Keep wp_scalar wp_vop)
+
+theorem productConst_ok (s : State) :
+    WP isa (.block (VG.Impl.MlDsa.AArch64.Arith.movW .x10 4236238847 ++
+      ([.vop (.dup .s4 .v30 .x10)] : List Instr))) s fun t =>
+    Keep [.x10] s t ∧ t.mem=s.mem ∧ t.v .v30=HighPack.repeatedWord 4236238847 := by
+  refine wp_scalar (by rfl) (VG.Proof.MlDsa.AArch64.Arith.movW_ok .x10 _ s)
+    fun a ⟨⟨ha,hm⟩,hk⟩ hv => ?_
+  refine wp_vop (d := .v30) rfl fun t ht => WP.block_nil_iff.mpr ?_
+  refine ⟨?_,by rw [ht.mem,hm],?_⟩
+  · refine ⟨by intro r hr; rw [ht.gpr,hk.gpr r hr],by rw [ht.rd,hk.rd],
+      by rw [ht.wr,hk.wr],by rw [ht.sp,hk.sp],?_⟩
+    intro r hr
+    rw [ht.other r (by intro he; subst r; simp [preservedV] at hr),hv]
+  · rw [ht.v,ha]
+    change ofVWords _ _ _ _ = HighPack.repeatedWord _
+    simp only [BitVec.setWidth_setWidth_of_le _ (by decide : 32≤64),BitVec.setWidth_eq,HighPack.repeatedWord]
+    rfl
+
+end VG.Proof.MlDsa.AArch64.Optimized.Inverse
+
+end
 
 section
 
@@ -24,12 +52,12 @@ open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Optimized.Paired
 open VG.Proof.MlKem.AArch64 (Keep)
 
-def finalKernel (hint : Bool) : Prog isa :=
-  .seq (.loop (.block (finalCheckCode hint++finalAdvance)) (.nonzero .x .x12))
-    (.block (finish (if hint then .h else .z)))
+def finalKernel : Prog isa :=
+  .seq (.loop (.block (finalCheckCode++finalAdvance)) (.nonzero .x .x12))
+    (.block finish)
 
 /-- Exact final inverse/check traversal followed by return and ABI restore. -/
-theorem finalKernel_ok (hint : Bool) {s₀ s : State} {table work : Addr}
+theorem finalKernel_ok {s₀ s : State} {table work : Addr}
     {gr : List Reg} {vr : List VReg}
     (hf : CallFrame gr vr s₀ s) (hs : Saved s.mem work s₀.v)
     (hwork : s.gpr .x2=work)
@@ -39,27 +67,27 @@ theorem finalKernel_ok (hint : Bool) {s₀ s : State} {table work : Addr}
     (ht : PairedTable.Words s.mem table)
     (hd : (⟨table,4096⟩:Region).Disjoint ⟨s.gpr .x15,2048⟩)
     (hx : s.gpr .x1=table+BitVec.ofNat 64 3840)
-    (hcount : s.gpr .x12=8) (hc : CheckReady hint s)
+    (hcount : s.gpr .x12=8) (hc : CheckReady s)
     (hrt : ∀off,off+16≤4096 → InRegions (s.rd++s.wr) (table+BitVec.ofNat 64 off) 16)
     (hr : ∀u<8,∀p:Fin 2,∀j:Fin 8,InRegions (s.rd++s.wr)
       ((s.gpr .x2+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16)
     (hw : ∀u<8,∀p:Fin 2,∀j:Fin 8,
       InRegions (s.rd++s.wr) ((s.gpr .x15+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16 ∧
-      (hint=true → InRegions (s.rd++s.wr) ((s.gpr .x16+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16) ∧
+      (InRegions (s.rd++s.wr) ((s.gpr .x16+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16) ∧
       InRegions s.wr ((s.gpr .x15+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (1024*p.val+128*j.val)) 16) :
-    WP isa (finalKernel hint) s fun t =>
-      let d := finalPassData hint work (s.gpr .x15) (s.gpr .x16) (constantsAt s) (dataAt s) 8
+    WP isa finalKernel s fun t =>
+      let d := finalPassData work (s.gpr .x15) (s.gpr .x16) (constantsAt s) (dataAt s) 8
       Keep ((gr++finalGprs)++([.x0,.x9,.x10] : List Reg)) s₀ t ∧
-      t.mem=d.mem ∧ t.gpr .x0=dataReturn (if hint then .h else .z) d := by
+      t.mem=d.mem ∧ t.gpr .x0=Response.hintFinishValue d.count d.flags := by
   unfold finalKernel
-  refine loop_finish_ok _ hf hs (vs := finalCheckRegs) (writes := [⟨s.gpr .x15,2048⟩])
+  refine loop_finish_ok hf hs (vs := finalCheckRegs) (writes := [⟨s.gpr .x15,2048⟩])
     (by simpa only [List.mem_singleton,forall_eq] using hsd) hrs ?_
-  refine WP.mono (finalLoop_ok hint ht hd hx hcount hc hrt hr hw)
+  refine WP.mono (finalLoop_ok ht hd hx hcount hc hrt hr hw)
     fun t ⟨hft,h2,_,_,hdata⟩ => ?_
   refine ⟨hft,by simpa only [hwork,show (128:Addr)=BitVec.ofNat 64 128 by rfl] using h2,by simpa only [hwork] using hdata,?_⟩
   change Frame _ _ (dataAt t).mem
   rw [hdata]
-  exact finalPass_frame _ _ _ _ _ _ (by decide)
+  exact finalPass_frame _ _ _ _ _ (by decide)
 
 end VG.Proof.MlDsa.AArch64.Optimized.Paired
 
@@ -139,35 +167,32 @@ open VG.Impl.MlDsa.AArch64.Optimized.Paired
 open VG.Proof.MlDsa.AArch64.Optimized.HighPack (SetupKeep)
 open VG.Proof.MlDsa.AArch64.Optimized.Response (setup_mono)
 
-structure CheckSetup (hint : Bool) (s t : State) : Prop where
-  ready : CheckReady hint t
+structure CheckSetup (s t : State) : Prop where
+  ready : CheckReady t
   flags : t.v .v30=0
-  count : hint=true → t.v .v14=0
-  gamma : hint=true → ∀e<4,vword (t.v .v11) e=(s.gpr .x17).setWidth 32
+  count : t.v .v14=0
+  gamma : ∀e<4,vword (t.v .v11) e=(s.gpr .x17).setWidth 32
   lower : ∀e<4,vword (t.v .v9) e=(s.gpr .x8).setWidth 32-1
   width : ∀e<4,vword (t.v .v10) e=(s.gpr .x8).setWidth 32+((s.gpr .x8).setWidth 32-1)
 
-theorem checkConstants_ok (hint : Bool) (g : Nat) (s : State)
+theorem checkConstants_ok (s : State)
     (hq : ∀e<4,vword (s.v .v31) e=8380417#32) :
-    WP isa (.block (constants (if hint then .h else .z) g)) s fun t =>
-      SetupKeep constantRegs s t ∧ CheckSetup hint s t := by
-  cases hint
-  · refine WP.mono (zConstants_ok g s hq) fun t ⟨hf,hc,hf0,hl,hw⟩ => ?_
-    exact ⟨setup_mono hf (by decide),⟨hc,hf0,by simp,by simp,hl,hw⟩⟩
-  · refine WP.mono (hConstants_ok g s hq) fun t ⟨hf,hc,hf0,hn,hg,hl,hw⟩ => ?_
-    exact ⟨hf,⟨hc,hf0,fun _ => hn,fun _ => hg,hl,hw⟩⟩
+    WP isa (.block constants) s fun t =>
+      SetupKeep constantRegs s t ∧ CheckSetup s t := by
+  refine WP.mono (hConstants_ok s hq) fun t ⟨hf,hc,hf0,hn,hg,hl,hw⟩ => ?_
+  exact ⟨hf,⟨hc,hf0,hn,hg,hl,hw⟩⟩
 
 def middleRegs : List Reg := [.x0,.x2,.x9,.x12]
 
-theorem checkMiddle_ok (hint : Bool) (g : Nat) (s : State)
+theorem checkMiddle_ok (s : State)
     (hq : ∀e<4,vword (s.v .v31) e=8380417#32) :
-    WP isa (.block (middleMoves++constants (if hint then .h else .z) g)) s fun t =>
+    WP isa (.block (middleMoves++constants)) s fun t =>
       CallFrame middleRegs constantRegs s t ∧ t.mem=s.mem ∧
       t.gpr .x0=s.gpr .x0-1024 ∧ t.gpr .x2=s.gpr .x0-1024 ∧ t.gpr .x12=8 ∧
-      CheckSetup hint s t := by
+      CheckSetup s t := by
   rw [WP.block_append_iff]
   refine WP.mono (middleMoves_ok s) fun a ⟨⟨⟨h0,h2,h12,hm⟩,hk⟩,hv⟩ => ?_
-  refine WP.mono (checkConstants_ok hint g a (by rw [hv]; exact hq)) fun t ⟨ht,hc⟩ => ?_
+  refine WP.mono (checkConstants_ok a (by rw [hv]; exact hq)) fun t ⟨ht,hc⟩ => ?_
   refine ⟨((CallFrame.ofKeep hk hv).trans (setup_callFrame ht)).mono (by decide) (by simp),
     ht.mem.trans hm,(ht.gpr .x0 (by decide)).trans h0,(ht.gpr .x2 (by decide)).trans h2,
     (ht.gpr .x12 (by decide)).trans h12,?_⟩
@@ -225,41 +250,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.Paired
 
 end
 
-/-! ## From `PairedLowSetup.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
-open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.Paired
-
-structure LowSetup (g : Nat) (s t : State) : Prop where
-  ready : LowReady g t
-  flags : t.v .v30=0
-  scale : ∀e<4,vword (t.v .v15) e=BitVec.ofNat 32 (2*g)
-  lower : ∀e<4,vword (t.v .v9) e=(s.gpr .x8).setWidth 32-1
-  width : ∀e<4,vword (t.v .v10) e=(s.gpr .x8).setWidth 32+((s.gpr .x8).setWidth 32-1)
-
-theorem lowMiddle_ok (g : Nat) (hg : VG.Proof.MlDsa.AArch64.Round.IsG g) (s : State)
-    (hq : ∀e<4,vword (s.v .v31) e=8380417#32) :
-    WP isa (.block (middleMoves++constants .r0 g)) s fun t =>
-      CallFrame middleRegs constantRegs s t ∧ t.mem=s.mem ∧
-      t.gpr .x0=s.gpr .x0-1024 ∧ t.gpr .x2=s.gpr .x0-1024 ∧ t.gpr .x12=8 ∧
-      LowSetup g s t := by
-  rw [WP.block_append_iff]
-  refine WP.mono (middleMoves_ok s) fun a ⟨⟨⟨h0,h2,h12,hm⟩,hk⟩,hv⟩ => ?_
-  refine WP.mono (r0Constants_ok g hg a (by rw [hv]; exact hq)) fun t ⟨ht,hc,hflag,hs,hl,hw⟩ => ?_
-  refine ⟨((CallFrame.ofKeep hk hv).trans (setup_callFrame ht)).mono (by decide) (by simp),
-    ht.mem.trans hm,(ht.gpr .x0 (by decide)).trans h0,(ht.gpr .x2 (by decide)).trans h2,
-    (ht.gpr .x12 (by decide)).trans h12,?_⟩
-  refine ⟨hc,hflag,hs,?_,?_⟩
-  · simpa only [hk.get .x8 (by decide)] using hl
-  · simpa only [hk.get .x8 (by decide)] using hw
-
-end VG.Proof.MlDsa.AArch64.Optimized.Paired
-
-end
-
 /-! ## From `PairedKernelSplit.lean` -/
 
 section
@@ -269,33 +259,15 @@ open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Optimized.Paired
 
 /-- Only reassociate the measured blocks; no scheduling or arithmetic changes. -/
-theorem checkKernel_wp (hint : Bool) (g : Nat) {s : State} {Q : State→Prop}
+theorem checkKernel_wp {s : State} {Q : State→Prop}
     (h : WP isa (.seq firstKernel (.seq
-      (.block (middleMoves++constants (if hint then .h else .z) g)) (finalKernel hint))) s Q) :
-    WP isa (kernel (if hint then .h else .z) g) s Q := by
-  have he : kernel (if hint then .h else .z) g=
+      (.block (middleMoves++constants)) finalKernel)) s Q) :
+    WP isa kernel s Q := by
+  have he : kernel=
       .seq (.block init) (.seq
       (.loop (.block VG.Impl.MlDsa.AArch64.Optimized.PairedBase.firstBlock) (.nonzero .x .x11))
-      (.seq (.block (middleMoves++constants (if hint then .h else .z) g)) (finalKernel hint))) := by
-    cases hint
-    · rw [show (if false then Kind.h else Kind.z)=Kind.z by rfl]
-      simp only [kernel,finalKernel,final_z_eq,init,middleMoves,
-        VG.Impl.MlDsa.AArch64.Optimized.Paired.vc,List.append_assoc]
-      rfl
-    · rw [show (if true then Kind.h else Kind.z)=Kind.h by rfl]
-      simp only [kernel,finalKernel,final_h_eq,init,middleMoves,
-        VG.Impl.MlDsa.AArch64.Optimized.Paired.vc,List.append_assoc]
-      rfl
-  rw [he]
-  exact WP.assoc h
-
-theorem lowKernel_wp (g : Nat) {s : State} {Q : State→Prop}
-    (h : WP isa (.seq firstKernel (.seq (.block (middleMoves++constants .r0 g)) (lowKernel g))) s Q) :
-    WP isa (kernelPaired g) s Q := by
-  have he : kernelPaired g=.seq (.block init) (.seq
-      (.loop (.block VG.Impl.MlDsa.AArch64.Optimized.PairedBase.firstBlock) (.nonzero .x .x11))
-      (.seq (.block (middleMoves++constants .r0 g)) (lowKernel g))) := by
-    simp only [kernelPaired,lowKernel,final_r0_eq,init,middleMoves,
+      (.seq (.block (middleMoves++constants)) finalKernel)) := by
+    simp only [kernel,finalKernel,final_eq,init,middleMoves,
       VG.Impl.MlDsa.AArch64.Optimized.Paired.vc,List.append_assoc]
     rfl
   rw [he]

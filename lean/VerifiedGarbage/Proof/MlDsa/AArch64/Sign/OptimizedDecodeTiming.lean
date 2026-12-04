@@ -72,33 +72,37 @@ theorem liftRootT {p : Params} {S : Nat} {E I J : State → State → Prop} {cod
   obtain ⟨_,rfl⟩ := Exec.det ey ev
   exact ⟨htrace,⟨σ,τ,hσ,hτ,hpub,he,hu,hv⟩,by simpa only [RootSymbolsEq,VG.AArch64.Exec.syms ex,VG.AArch64.Exec.syms ey] using h.2⟩
 
-/-- Decoding all three secret vectors leaks only the established public
-layout and artifact addresses. The transformed coefficients remain secret. -/
-theorem positiveDecodeSecrets_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hc : dChk p=true) {E : State → State → Prop} :
-    RelCT isa (RootRS p S E (PositiveID p S · 0 0 0))
-      (.seq
-        (seqR (fun r => positiveDecode P (.x25,skS1 p r) (sLen p) p.η p.η (s1Base p+r)) 0 p.ℓ)
-        (.seq (seqR (fun i => positiveDecode P (.x25,skS2 p i) (sLen p) p.η p.η (s2Base p+i)) 0 p.k)
-          (seqR (fun i => positiveDecode P (.x25,skT0 p i) 416 4095 4096 (t0Base p+i)) 0 p.k)))
-      (RootRS p S E (PositiveID p S · p.ℓ p.k p.k)) := by
+/-- The tables of the secret vectors leak only the public layout. -/
+theorem secretTables_tr {S : Nat} {p : Params} (hc : dChk p=true) {E : State → State → Prop} :
+    RelCT isa (RootRS p S E (PositiveID p S · 0 0 0)) (secretTables p) (RootRS p S E (PositiveID p S · p.ℓ p.k 0)) := by
   have hs := dChk_spec hc
-  refine RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ 0 0)) ?_
-    (RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ p.k 0)) ?_ ?_)
+  have step {a b : Nat} {o j : Nat} (h : tbChk p a b (.x25,o) j=true) :
+      RelCT isa (fun x y => LRel S (sgR p) (sgW p) x y ∧ StaticRoots S x ∧ StaticRoots S y ∧ RootSymbolsEq x y)
+        (smallTableAt p (.x25,o) (pS j)) fun _ _ => True := by
+    simp only [tbChk,Bool.and_eq_true] at h
+    exact RelCT.mono (smallTableAt_tr h.1 ⟨by change Reg.x25∈bases; decide,by change Reg.x28∈bases; decide⟩)
+      (fun _ _ h => h.1) fun _ _ h => h
+  refine RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ 0 0)) ?_ ?_
   · simpa only [Nat.zero_add] using
       seqR_tr (Q := fun r => RootRS p S E (PositiveID p S · r 0 0)) p.ℓ 0
         (fun r _ hr => liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩)
-          (fun _ _ _ h => positiveDecodeS1_ok hP hc (by omega_using [hr]) h)
-          (positiveDecode_tr hP hs.2.2.2.2.2.2.1 (sLen_eq p) (hs.1 r (by omega_using [hr])).1))
+          (fun _ _ _ h => tableS1_ok hc (by omega_using [hr]) h) (step (hs.1 r (by omega_using [hr])).1))
   · simpa only [Nat.zero_add] using
       seqR_tr (Q := fun i => RootRS p S E (PositiveID p S · p.ℓ i 0)) p.k 0
         (fun i _ hi => liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩)
-          (fun _ _ _ h => positiveDecodeS2_ok hP hc (by omega_using [hi]) h)
-          (positiveDecode_tr hP hs.2.2.2.2.2.2.1 (sLen_eq p) (hs.2.1 i (by omega_using [hi])).1))
-  · simpa only [Nat.zero_add] using
-      seqR_tr (Q := fun i => RootRS p S E (PositiveID p S · p.ℓ p.k i)) p.k 0
-        (fun i _ hi => liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩)
-          (fun _ _ _ h => positiveDecodeT0_ok hP hc (by omega_using [hi]) h)
-          (positiveDecode_tr hP (by decide) (by decide) (hs.2.2.1 i (by omega_using [hi])).1))
+          (fun _ _ _ h => tableS2_ok hc (by omega_using [hi]) h) (step (hs.2.1 i (by omega_using [hi])).1))
+
+/-- Decoding `t̂₀` leaks only the public layout and artifact addresses. -/
+theorem decodeT0_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
+    (hc : dChk p=true) {E : State → State → Prop} :
+    RelCT isa (RootRS p S E (PositiveID p S · p.ℓ p.k 0)) (decodeT0 P p)
+      (RootRS p S E (PositiveID p S · p.ℓ p.k p.k)) := by
+  have hs := dChk_spec hc
+  unfold decodeT0
+  simpa only [Nat.zero_add] using
+    seqR_tr (Q := fun i => RootRS p S E (PositiveID p S · p.ℓ p.k i)) p.k 0
+      (fun i _ hi => liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩)
+        (fun _ _ _ h => positiveDecodeT0_ok hP hc (by omega_using [hi]) h)
+        (positiveDecode_tr hP (by decide) (by decide) (hs.2.2.1 i (by omega_using [hi])).1))
 
 end VG.Proof.MlDsa.AArch64.Sign

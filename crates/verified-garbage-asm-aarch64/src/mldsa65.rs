@@ -1073,10 +1073,6 @@ pub(crate) mod vg_mldsa_high_pack4;
 pub(crate) mod vg_mldsa_montgomery_dot5;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_multiply_inverse_raw.rs"]
-pub(crate) mod vg_mldsa_multiply_inverse_raw;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_bounded_poly4_eta4.rs"]
 pub(crate) mod vg_mldsa_rej_bounded_poly4_eta4;
 
@@ -1089,5 +1085,5 @@ pub(crate) mod vg_mldsa_rej_ntt_poly;
 pub(crate) mod vg_mldsa_rej_ntt_poly2_sha3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_signed_add_norm.rs"]
-pub(crate) mod vg_mldsa_signed_add_norm;
+#[path = "internal/vg_mldsa_small_table4.rs"]
+pub(crate) mod vg_mldsa_small_table4;
