@@ -1,0 +1,258 @@
+module
+
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+public import VerifiedGarbage.Spec.Ecdh.P521
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
+public import VerifiedGarbage.Impl.Ecdh.P521.X86_64.Ifma
+public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
+public import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Contract
+import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedAdx
+public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOdd
+import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx
+import VerifiedGarbage.Proof.Weierstrass.JacMadd
+public import VerifiedGarbage.Proof.Fe48.X86_64.P521Win
+import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
+import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
+import VerifiedGarbage.Proof.Framework.Registration
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitIfma
+import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Verified
+import VerifiedGarbage.Proof.Weierstrass.X86_64.MxcsrInline
+import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
+meta import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
+meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
+meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitIfma
+meta import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedAdx
+meta import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Contract
+meta import VerifiedGarbage.Proof.Ecdh.X86_64.Main
+meta import VerifiedGarbage.Spec.Ecdh.P521
+
+@[expose] public section
+
+namespace VG.Proof.Ecdh.X86_64.P521
+
+open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass
+open VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdh.X86_64
+open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass
+open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P521
+open VG.Proof.X25519.X86_64 (Keeps)
+open VG.Proof.Fe48.X86_64.P521 (Fr MP InvOk tabW vwindow_ok KIn tm Cv)
+open VG.Spec.P521 (p)
+
+attribute [local irreducible] VG.Spec.P521.p
+
+theorem mp : MP p521x.MP' := ⟨rfl, rfl, rfl⟩
+
+theorem n9 : p521x.n = 9 := rfl
+theorem cp : p521x.C.p = p := rfl
+
+/-! Between the configuration's numbers and P-521's, without evaluating them. -/
+
+theorem one9 {n m x : Nat} (hn : n = 9) (hm : m = p) : x = 2 ^ (64 * n) % m ↔ x = 2 ^ (64 * 9) % p := by
+  subst hn hm; exact Iff.rfl
+
+theorem pow9 {n m : Nat} [NeZero m] (hn : n = 9) (hm : m = p) {a b : Nat} (h : toM m (2 ^ (64 * n)) a = toM m (2 ^ (64 * n)) b ^ (m - 2)) :
+    toM p (2 ^ (64 * 9)) a = toM p (2 ^ (64 * 9)) b ^ (p - 2) := by
+  subst hn hm; exact h
+
+theorem lt9 {n x : Nat} (hn : n = 9) (h : x < 2 ^ (64 * n)) : x < 2 ^ (64 * 9) := by
+  subst hn; exact h
+
+/-- The power, as the window method takes it. -/
+theorem invOk (hI : Weierstrass.X86_64.InvSounds) (base : Addr) : InvOk p521x.MP' p521x.pPow base := by
+  intro s hs hM hB hO
+  refine WP.mono (pPow_ok (c := p521x) (p521x_ok hI).toBaseCfgOk hs hM hB ((one9 n9 cp).2 hO) fun h => absurd (by decide) h) fun t ⟨k, U, l, v⟩ => ?_
+  exact ⟨k, U.cover (by decide), l, pow9 n9 cp v⟩
+
+/-- What the multiplication writes. -/
+def mW : List (Nat × Nat) := (2296, 72) :: tabW
+
+/-- The scalar, as an odd number: itself, or `n` less it. -/
+theorem odd_ok (hI : Weierstrass.X86_64.InvSounds) {base : Addr} {s : State} (hs : Scr s base 8192) {k : Nat} (hk : sv p521x base s K = k) (hk8 : k < 2 ^ (8 * p521x.C.len)) :
+    WP isa (.block (Impl.Ecdh.X86_64.Cfg.maskK p521x ++ oddScalar 9 p521x.C.n (p521x.sl K) Impl.Fe48.X86_64.P521.S1)) s fun t =>
+      Scr t base 8192 ∧ KeepRegs [.rax, .rcx, .rdx, .r8] s t ∧ Unch base [(2296, 72), (1704, 72)] s.mem t.mem ∧
+        (k < p521x.C.n → wordsVal t.mem base 2296 9 = OddWin.oddK p521x.C.n k) := by
+  rw [WP.block_append_iff]
+  refine WP.mono (maskK_ok (p521x_ok hI).toBaseCfgOk hs (by rw [hk]; exact hk8)) fun a ⟨sa, ka, ea, Ua⟩ => ?_
+  refine WP.mono (oddScalar_ok sa (n := 9) (nv := p521x.C.n) (k := p521x.sl K) (t := 1704) (by decide) (by decide) (by decide) (by decide) (lt9 n9 (p521x_ok hI).n_lt)) fun t ⟨⟨tv, l, e, et⟩, kt, Ut⟩ => ?_
+  refine ⟨sa.of_keepRegs kt (by decide), (ka.mono (by decide)).trans kt, (Ua.trans Ut).cover (by decide), fun hn => ?_⟩
+  have e1 : wordsVal a.mem base (p521x.sl K) 9 = k := by
+    refine ea.trans ?_
+    rw [hk]; exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hn (p521x_ok hI).n_bits)
+  rw [e1] at e et
+  refine et.trans ?_
+  unfold OddWin.oddK
+  split
+  · rfl
+  · omega
+
+/-- `R`'s `y` negated for an even scalar. -/
+theorem fix_ok (hI : Weierstrass.X86_64.InvSounds) {base : Addr} {s : State} (hs : Scr s base 8192) {g : Reg → BitVec 64} (F : Fixed p521x base g s.mem)
+    (hy : wordsVal s.mem base 1144 9 < p) {b : Bool} (hb : s.mem (off base 3304) = if b then 1 else 0) :
+    WP isa (.block (Impl.Ecdh.X86_64.Cfg.fixSign p521x)) s fun t => Scr t base 8192 ∧ KeepRegs (clob 9) s t ∧ Unch base [(2224, 72), (4024, 72), (1144, 72)] s.mem t.mem ∧
+      wordsVal t.mem base 1144 9 = if b then wordsVal s.mem base 1144 9 else (0 + p - wordsVal s.mem base 1144 9) % p := by
+  have hM := modP_of (p521x_ok hI).toBaseCfgOk F.mp
+  have hz : wordsVal s.mem base (p521x.sl ZERO) 9 = 0 := F.zero
+  simp only [Impl.Ecdh.X86_64.Cfg.fixSign, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (sub_ok hs hM (o := p521x.sl PT) (a := p521x.sl ZERO) (b := p521x.sl RY) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by refine lt_of_eq_of_lt hz ?_; exact Nat.lt_trans Nat.zero_lt_one Fe48.X86_64.P521.one_lt_p) hy) fun a ⟨ka, ea⟩ => ?_
+  have sa := ka.scr hs
+  have Ua : Unch base [(2224, 72), (4024, 72)] s.mem a.mem := ka.unch
+  rw [WP.block_append_iff]
+  refine WP.mono (byteMask_ok sa (x := bitsAt p521x.n 0) (b := b) (by decide) ((Ua.byte (by decide) (by decide)).trans hb)) fun c ⟨c1, kc⟩ => ?_
+  have sc := sa.of_keeps kc (by decide)
+  refine WP.mono (sel_ok (!b) 9 sc c1 (o := p521x.sl RY) (a := p521x.sl RY) (b := p521x.sl PT) (by decide) (by decide) (by decide) (by decide) (by decide)) fun t ⟨et, kt, Ot⟩ => ?_
+  refine ⟨sc.of_keepRegs kt (by decide), ?_, (Ua.trans (by rw [← kc.2.1]; exact Ot.unch)).cover (by decide), ?_⟩
+  · exact (⟨ka.gpr, ka.rd, ka.wr⟩ : KeepRegs (clob 9) s a).trans (((Keeps.regs kc).mono (by decide)).trans (kt.mono (by decide)))
+  · refine et.trans ?_
+    rw [kc.2.1]
+    have e1 : wordsVal a.mem base (p521x.sl RY) 9 = wordsVal s.mem base 1144 9 := Ua.wordsVal (by decide) (by decide)
+    have e2 : wordsVal a.mem base (p521x.sl PT) 9 = (0 + p - wordsVal s.mem base 1144 9) % p :=
+      ea.trans (congrArg (fun z => (z + p - wordsVal s.mem base 1144 9) % p) hz)
+    rw [e1, e2]
+    cases b <;> rfl
+
+theorem tmv9 {C : Curve} {n : Nat} {base : Addr} {s t : State} {x : Nat} (h : wordsVal t.mem base x n = wordsVal s.mem base x n) :
+    tmv C n base t x = tmv C n base s x := by
+  show toM _ _ _ = toM _ _ _; rw [h]
+
+theorem tm9 {n : Nat} (hn : n = 9) {base : Addr} {s : State} {x : Nat} : tmv Cv n base s x = tm base s.mem x := by
+  subst hn; rfl
+
+theorem tm_eq {base : Addr} {m m' : Mem} {x : Nat} (h : wordsVal m' base x 9 = wordsVal m base x 9) : tm base m' x = tm base m x := by
+  unfold tm; rw [h]
+
+/-- A point whose `Z` is one. -/
+theorem of_one {C : Curve} {X Y Z : Fe C} {P : Point C} (h : Rep C X Y Z P) (hz : Z = 1) (h1 : (1 : Fe C) ≠ 0) : InvJ C X Y 1 P ∧ P ≠ .infinity := by
+  subst hz
+  refine ⟨InvJ.of_rep01 h (Or.inl rfl), fun e => ?_⟩
+  subst e
+  exact h1 h.2.2
+
+theorem tm_one {C : Curve} (hp : C.p % 2 = 1) {n : Nat} {base : Addr} {s : State} {x : Nat} (h : wordsVal s.mem base x n = 2 ^ (64 * n) % C.p) :
+    tmv C n base s x = 1 := by
+  show toM _ _ _ = _
+  rw [h]; exact toM_one (unitMod_pow_two hp _)
+
+/-- The sign `fixSign` gives `R` turns the odd scalar's multiple into the scalar's. -/
+theorem rep_fix {C : Curve} (hC : Law C) (hK : KilledByN C) {n : Nat} {base : Addr} {b d : State} {x y z k : Nat} {P : Point C} (hP : onCurve C P = true)
+    (hx : wordsVal d.mem base x n = wordsVal b.mem base x n) (hz : wordsVal d.mem base z n = wordsVal b.mem base z n)
+    (hy : wordsVal d.mem base y n = if k.testBit 0 then wordsVal b.mem base y n else (0 + C.p - wordsVal b.mem base y n) % C.p)
+    (hl : wordsVal b.mem base y n < C.p) (h1 : 1 ≤ k) (hn : k < C.n)
+    (hq : Rep C (tmv C n base b x) (tmv C n base b y) (tmv C n base b z) (mul (OddWin.oddK C.n k) P)) :
+    Rep C (tmv C n base d x) (tmv C n base d y) (tmv C n base d z) (mul k P) := by
+  rw [OddWin.mul_oddK hC hP (hK P hP) h1 (Nat.le_of_lt hn)] at hq
+  rw [tmv9 hx, tmv9 hz]
+  show Rep _ _ (toM _ _ _) _ _
+  rw [hy, Nat.testBit_zero]
+  by_cases hk2 : k % 2 = 1
+  · simp only [hk2, decide_true, ↓reduceIte] at hq ⊢
+    exact hq
+  · simp only [hk2, decide_false, Bool.false_eq_true, ↓reduceIte] at hq ⊢
+    rw [toM_sub (by omega), toM_zero]
+    have := hq.negY
+    rw [negPt_negPt] at this
+    rw [show (0 : Fe C) - toM C.p (2 ^ (64 * n)) (wordsVal b.mem base y n) = -toM C.p (2 ^ (64 * n)) (wordsVal b.mem base y n) by grind]
+    exact this
+
+theorem pow_tm {C : Curve} {n : Nat} {base : Addr} {c d : State} {x z : Nat} (hz : wordsVal d.mem base z n = wordsVal c.mem base z n)
+    (h : toM C.p (2 ^ (64 * n)) (wordsVal d.mem base x n) = toM C.p (2 ^ (64 * n)) (wordsVal c.mem base z n) ^ (C.p - 2)) :
+    toM C.p (2 ^ (64 * n)) (wordsVal d.mem base x n) = tmv C n base d z ^ (C.p - 2) := by
+  rw [tmv9 hz]; exact h
+
+theorem mulQP521Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.curve)
+    (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) : MulOk p521x mulQP521Ifma mW := by
+  intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ ht₁ rest R h
+  have hc := (p521x_ok hI).toBaseCfgOk
+  have h7 : p521x.n < 10 := by decide
+  have e0 : mulQP521Ifma.inline = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p521x ++ oddScalar 9 p521x.C.n (p521x.sl K) Impl.Fe48.X86_64.P521.S1))
+      (.seq (Impl.Fe48.X86_64.P521.vwindow p521x.MP' p521x.pPow).inline (.block (Impl.Ecdh.X86_64.Cfg.fixSign p521x))) := rfl
+  rw [e0]
+  refine WP.seq (WP.seq (WP.mono (odd_ok hI hs hk hk8) fun a ⟨sa, ka, Ua, ea⟩ => ?_))
+  have Fa := F.unch h7 hs.nowrap (by unfold FixedOk; decide) Ua
+  have h10 : (1 : Fe Cv) ≠ 0 := by decide +kernel
+  have ez : tmv Cv p521x.n base s (p521x.sl ONEP) = 1 := tm_one hc.p_odd F.onep
+  obtain ⟨hj, hP0⟩ := of_one (C := Cv) hrep ez h10
+  have ex : wordsVal a.mem base 2800 9 = wordsVal s.mem base 2800 9 := Ua.wordsVal (by decide) (by decide)
+  have ey : wordsVal a.mem base 3160 9 = wordsVal s.mem base 3160 9 := Ua.wordsVal (by decide) (by decide)
+  have hj' : InvJ Cv (tm base a.mem 2800) (tm base a.mem 3160) 1 P := by
+    rw [tm_eq ex, tm_eq ey, ← tm9 (s := s) n9, ← tm9 (s := s) n9]; exact hj
+  refine WP.seq (WP.mono (vwindow_ok mp (invOk hI base) hL hO (p521x_ok hI).am3 (by decide +kernel) hP hP0 sa (modP_of hc Fa.mp)
+    (by rw [ex]; exact hpx) (by rw [ey]; exact hpy) hj' ((one9 n9 cp).1 Fa.onep) rfl) fun b ⟨fb, Mb, lb, rb⟩ => ?_)
+  have Fb := Fa.unch h7 hs.nowrap (by unfold FixedOk; decide) fb.unch
+  have tb : b.mem (off base 3304) = if k.testBit 0 then 1 else 0 :=
+    ((fb.unch.byte (by decide) (by decide)).trans (Ua.byte (by decide) (by decide))).trans (ht₀ 0 (by decide))
+  refine WP.mono (fix_ok hI fb.scr Fb (lb _ (by simp)) tb) fun c ⟨sc, kc, Uc, ec⟩ => ?_
+  have Fc := Fb.unch h7 hs.nowrap (by unfold FixedOk; decide) Uc
+  have zc : wordsVal c.mem base 1216 9 = wordsVal b.mem base 1216 9 := Uc.wordsVal (by decide) (by decide)
+  have xc : wordsVal c.mem base 1072 9 = wordsVal b.mem base 1072 9 := Uc.wordsVal (by decide) (by decide)
+  have rz : wordsVal c.mem base 1216 9 < p := by rw [zc]; exact lb _ (by simp)
+  refine WP.seq (WP.mono (pPow_ok hc sc (modP_of hc Fc.mp) rz Fc.onep fun h => absurd (by decide) h) fun d ⟨kd, Ud, ld, vd⟩ => h d ?_)
+  have kk := ((ka.mono (by decide)).trans fb.keep).trans ((kc.mono (by decide)).trans kd)
+  have xd : wordsVal d.mem base 1072 9 = wordsVal c.mem base 1072 9 := Ud.wordsVal (by decide) (by decide)
+  have yd : wordsVal d.mem base 1144 9 = wordsVal c.mem base 1144 9 := Ud.wordsVal (by decide) (by decide)
+  have zd : wordsVal d.mem base 1216 9 = wordsVal c.mem base 1216 9 := Ud.wordsVal (by decide) (by decide)
+  refine ⟨sc.of_keepRegs kd (by decide), kk.gpr _ (by decide), kk.rd, kk.wr, ((Ua.trans fb.unch).trans (Uc.trans Ud)).cover (by decide), fun h1 hn => ?_, ld, ?_, ?_⟩
+  · have e := ea hn
+    have q := rb (by rw [e]; exact ⟨OddWin.oddK_odd (by decide +kernel) (Nat.le_of_lt hn), (OddWin.oddK_lt h1 hn).2⟩)
+    rw [e, ← tm9 (s := b) n9, ← tm9 (s := b) n9, ← tm9 (s := b) n9] at q
+    exact rep_fix hL hK hP (xd.trans xc) (zd.trans zc) (yd.trans ec) (lb 1144 (by simp)) h1 hn q
+  · exact pow_tm zd vd
+  · exact lt_of_eq_of_lt zd rz
+
+theorem mulW : MulW p521x mW := ⟨by unfold FixedOk; decide, by decide, by decide⟩
+
+theorem ecdh_inlineOk_ifma : exchangeP521Ifma.InlineOk = true := by lit_decide
+
+theorem ecdh_x86_ifma (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa exchangeP521Ifma.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of (exchangeWith_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Ifma_ok hI hL hO hK) (mulW) (pre_of_x hs))
+    (fun _ _ => post_of_x) ecdh_inlineOk_ifma (by lit_decide) hs
+
+theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521Ifma := by
+  refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedIfma) taintS_eraseInv
+    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl ?_ rfl (by taint_decide)
+  intro s₁ s₂ _ _ ⟨h0, h1, h2, h3, h4⟩
+  refine Taint.agree_ofRegs fun r hr => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact h1
+  · exact h2
+  · exact h3
+  · exact h4
+  · exact h0
+
+theorem ecdh_verified_ifma (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
+    Verified X86_64.target exchangeP521Ifma (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8) :=
+  Verified.of_inline_ct ecdh_inlineOk_ifma (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma implies8
+    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+
+/-! ## Without secret residue -/
+
+theorem exchangeIfma_codeSp : exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  sp_safe
+
+/-- `vg_ecdh_p521_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Ifma`), its cleanup included,
+meets its contract in constant time and returns without secret residue. -/
+theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 8) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
+    { code := exchangeP521Ifma
+      stack := 8
+      verified := ecdh_verified_ifma hL hI hO hK
+      spSafe := exchangeIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
+
+theorem exchangeIfma_spSafe :
+    Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+
+end VG.Proof.Ecdh.X86_64.P521

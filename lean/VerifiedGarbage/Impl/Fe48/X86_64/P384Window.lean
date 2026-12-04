@@ -32,12 +32,12 @@ def mul4 : Prog isa := .call "vg_p384_mul4_ifma" (.block (car2I ++ mulI))
 
 /-- The accumulator doubled. -/
 def dbl : Prog isa :=
-  .seq sqr4 <| .seq (.block (dbl1 SLOTS)) <| .seq sqr4 <| .seq (.block (dbl2 SLOTS)) <| .seq sqr4 (.block (dbl3 SLOTS))
+  .seq sqr4 <| .seq (.block (dbl1 8 SLOTS)) <| .seq sqr4 <| .seq (.block (dbl2 8 SLOTS)) <| .seq sqr4 (.block (dbl3 8 SLOTS))
 
 /-- The entry in its slot added to the accumulator. -/
 def add : Prog isa :=
-  .seq (.block (add1 SLOTS)) <| .seq mul4 <| .seq (.block (add2 SLOTS)) <| .seq mul4 <| .seq (.block (add3 SLOTS)) <|
-  .seq mul4 <| .seq (.block (add4 SLOTS)) <| .seq mul4 (.block (add5 SLOTS))
+  .seq (.block (add1 8 SLOTS)) <| .seq mul4 <| .seq (.block (add2 8 SLOTS)) <| .seq mul4 <| .seq (.block (add3 8 SLOTS)) <|
+  .seq mul4 <| .seq (.block (add4 8 SLOTS)) <| .seq mul4 (.block (add5 8 SLOTS))
 
 /-- Where limb `i` of lane `l` of slot `f` is. -/
 def la (f l i : Nat) : Nat := SLOTS + (256 * f + 32 * i) + 8 * l
@@ -63,22 +63,11 @@ def entry (a : Nat) : List Instr :=
 /-- `r10` at the constants. -/
 def ptr : List Instr := [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))]
 
-/-- After the square of the first entry `(x, y, 0, 1)`: the accumulator. -/
-def set1 (base : Nat) : List Instr := limbs [mk 28 2, mk 30 4, mk 31 8] fun i =>
-  [lds base 16 SE i, prm 17 16 0 0 0 0, pxr 18, psb 17 18 17, prm 19 16 3 3 3 3, bl 17 19 31, sts base SA i 17,
-   prm 20 i 0 0 0 0, psb 21 20 19, pad 22 21 21, pad 21 21 22, pad 21 21 21, prm 22 16 1 1 1 1, pad 22 22 22, pad 23 22 19,
-   bl 21 22 28, bl 21 20 30, bl 21 23 31, sts base SB i 21]
-
-/-- `(2 X, 4 Y, Z, Z)`. -/
-def out1 (base : Nat) : List Instr := limbs [mk 29 1, mk 30 2] fun i =>
-  [lds base 16 SA i, prm 16 16 2 2 2 2, pxr 17, psb 17 17 16, pad 17 17 17, lds base 18 SB i, prm 19 18 3 3 3 3,
-   prm 20 18 1 1 1 1, psb i 19 20, pad 20 20 20, bl i 17 29, bl i 20 30]
-
 /-- `ymm0`–`ymm7` into slot `f`. -/
-def save (f : Nat) : List Instr := (List.range 8).map fun i => sts SLOTS f i i
+def save (f : Nat) : List Instr := (List.range 8).map fun i => sts 8 SLOTS f i i
 
 /-- The entry's slot zero. -/
-def zeroE : List Instr := pxr 0 :: (List.range 8).map fun i => sts SLOTS SE i 0
+def zeroE : List Instr := pxr 0 :: (List.range 8).map fun i => sts 8 SLOTS SE i 0
 
 /-- The constants as a number. -/
 def knum : Nat := kwords.foldr (fun w a => w + 2 ^ 64 * a) 0
@@ -86,16 +75,16 @@ def knum : Nat := kwords.foldr (fun w a => w + 2 ^ 64 * a) 0
 /-- The first entry as the accumulator. -/
 def first (K : JacWinCfg) : Prog isa :=
   .seq (.block (ptr ++ zeroE ++ entry K.tbl ++
-    [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] ++ (List.range 8).map fun i => lds SLOTS i SE i)) <|
+    [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] ++ (List.range 8).map fun i => lds 8 SLOTS i SE i)) <|
   .seq sqr4 <|
-  .block (set1 SLOTS ++ [.alu32 .xor .rax (.reg .rax), .store (sc (la SE 3 0)) .rax, .mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))])
+  .block (set1 8 SLOTS ++ [.alu32 .xor .rax (.reg .rax), .store (sc (la SE 3 0)) .rax, .mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))])
 
 /-- Iteration `j = rbx - 1`: `R = 32 R + [d_j]P`. The entry is made first, so that its words are in memory when the
 addition loads them. -/
 def step (K : JacWinCfg) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA)) <|
   .seq (.block K.tc.negY) <|
-  .seq (.block (entry K.E.x ++ ptr ++ load SLOTS ++ [.mov32 .r11 (.imm 5)])) <|
+  .seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS ++ [.mov32 .r11 (.imm 5)])) <|
   .seq (.loop (.seq dbl (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
   .seq add (.block [.alu .test .rbx (.reg .rbx)])
 
@@ -119,7 +108,7 @@ def pack (M : Mod) (l o : Nat) : List Instr :=
 
 /-- `R` from the accumulator, `(4 X, 8 Y, 2 Z)` in Montgomery's form (`r2 = 2 R² mod p`). -/
 def outR (K : JacWinCfg) (r2 : Nat) : Prog isa :=
-  .seq (.block (out1 SLOTS ++ carI ++ save ST ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.x ++ pack K.M 1 K.R.y ++
+  .seq (.block (out1 8 SLOTS ++ carI ++ save ST ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.x ++ pack K.M 1 K.R.y ++
     pack K.M 2 K.R.z ++ setConst K.M.n K.D.y r2))
     (fprogB K.M [.mul K.R.x K.R.x K.D.y, .mul K.R.y K.R.y K.D.y, .mul K.R.z K.R.z K.D.y])
 
@@ -131,22 +120,22 @@ def tptr (o : Nat) : List Instr :=
   [.mov .rdx (.reg .rbx), .shift .shl .rdx 8, .alu .add .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 o))]
 
 /-- Slot `ST` to where `rdx` is. -/
-def tput : List Instr := (List.range 8).flatMap fun i => [lds SLOTS 16 ST i, .evStore (at_ .rdx (32 * i)) (v 16)]
+def tput : List Instr := (List.range 8).flatMap fun i => [lds 8 SLOTS 22 ST i, .evStore (at_ .rdx (32 * i)) (v 22)]
 
 /-- Slot `ST` from where `rdx` is. -/
-def tget : List Instr := (List.range 8).flatMap fun i => [.evLoad (v 16) (at_ .rdx (32 * i)), sts SLOTS ST i 16]
+def tget : List Instr := (List.range 8).flatMap fun i => [.evLoad (v 22) (at_ .rdx (32 * i)), sts 8 SLOTS ST i 22]
 
 /-- `2 P` and `P` with one `Z`, from `(x, y, 0, 1)`. -/
 def tdbl : Prog isa :=
-  .seq sqr4 <| .seq (.block (tdbl1 SLOTS)) <| .seq mul4 <| .seq (.block (tdbl2 SLOTS)) <| .seq mul4 (.block (tdbl3 SLOTS))
+  .seq sqr4 <| .seq (.block (tdbl1 8 SLOTS)) <| .seq mul4 <| .seq (.block (tdbl2 8 SLOTS)) <| .seq mul4 (.block (tdbl3 8 SLOTS))
 
 /-- `2 P` and the next sum. -/
-def tadd : Prog isa := .seq mul4 <| .seq (.block (tadd1 SLOTS)) <| .seq mul4 (.block (tadd2 SLOTS))
+def tadd : Prog isa := .seq mul4 <| .seq (.block (tadd1 8 SLOTS)) <| .seq mul4 (.block (tadd2 8 SLOTS))
 
 /-- The sums `3 P`, `5 P`, …, of which there are `n`, each as `[X, Y, u, _]` where its `Z` is the one before's times `u`,
 256 bytes each from `K.tbl`. -/
 def tfwd (K : JacWinCfg) (n : Nat) : Prog isa :=
-  .seq (.block ((List.range 8).map fun i => lds SLOTS i SE i)) <| .seq tdbl <| .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) <|
+  .seq (.block ((List.range 8).map fun i => lds 8 SLOTS i SE i)) <| .seq tdbl <| .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) <|
   .loop (.seq tadd (.block (tptr K.tbl ++ tput ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 n))]))) .ne
 
 /-- The two coordinates at `D` to entry `rbx + 2` of the table. -/
@@ -156,7 +145,7 @@ def tent (K : JacWinCfg) : List Instr :=
   (List.range 12).flatMap fun i => [.mov .rax (.mem (sc (K.D.x + 8 * i))), .store (at_ .rdx (8 * i)) .rax]
 
 /-- A sum in affine coordinates. -/
-def taff : Prog isa := .seq (.block (tback1 SLOTS)) <| .seq mul4 <| .seq (.block (tback2 SLOTS)) mul4
+def taff : Prog isa := .seq (.block (tback1 8 SLOTS)) <| .seq mul4 <| .seq (.block (tback2 8 SLOTS)) mul4
 
 /-- The sums in affine coordinates, the last first, from the inverse of the last's `Z` in lane 0 of slot `SE`. The entry
 of a sum is written over sums that were already read. -/
@@ -170,7 +159,7 @@ def vtab (K : JacWinCfg) (n : Nat) (inv : Prog isa) (ri : Nat) : Prog isa :=
   .seq (.block (setConst K.M.n K.D.y 1)) <|
   .seq (fprogB K.M [.mul K.R.x K.P.x K.D.y, .mul K.R.y K.P.y K.D.y]) <| .seq consts <|
   .seq (.block (ptr ++ zeroE ++ entry K.R.x ++ [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax])) <| .seq (tfwd K n) <|
-  .seq (.block (tz SLOTS ++ carI ++ save ST ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.z)) <|
+  .seq (.block (tz 8 SLOTS ++ carI ++ save ST ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.z)) <|
   .seq inv <| .seq (.block (setConst K.M.n K.D.y ri)) <| .seq (fprogB K.M [.mul K.E.x K.E.x K.D.y]) <| .seq consts <|
   .seq (.block (limbs6 K.E.x 0)) <| .seq (tback K n) (.block (copy 12 (K.ent 1 0) K.R.x))
 

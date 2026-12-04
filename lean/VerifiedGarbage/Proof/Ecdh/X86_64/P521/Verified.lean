@@ -78,20 +78,19 @@ budget. -/
 
 theorem ecdh_inlineOk : exchangeP521.InlineOk = true := by lit_decide
 
-theorem ecdh_noCalls : exchangeP521.inline.noCalls = true := Code.noCalls_inline ecdh_inlineOk
-
-theorem ecdh_mxcsr : exchangeP521.inline.allInstrs (fun i => !loadsMxcsr i) = true := by
-  rw [Code.allInstrs_inline]; lit_decide
-
-theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP521.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
-    (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs)
-  have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk
-  have F := (Exec.regions he ecdh_noCalls).2.2
+/-- The exchange `code` of the curve `c`, P-521 with any multiplication, meets the contract if it meets
+the proof's postcondition, restoring the callee-saved registers. -/
+theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
+    (h : WP isa code.inline s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
+    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hi : code.InlineOk = true)
+    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpo⟩ := h
+  have hsp := Code.clobbers_rsp_of_inlineOk hi
+  have F := (Exec.regions he (Code.noCalls_inline hi)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec ecdh_mxcsr he ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
+  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; exact hm) he
+    ⟨fun r hr => ?_, ?_⟩, hpost _ _ hpo⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
@@ -107,6 +106,13 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64
       rintro r (rfl | rfl)
       · exact hro
       · exact hrs) (by decide)
+
+theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa exchangeP521.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of (exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
+      (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs))
+    (fun _ _ => post_of) ecdh_inlineOk (by lit_decide) hs
 
 theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521 := by
   obtain ⟨_, hc⟩ : ∃ h, (taintS.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) exchangeP521 h).isSome = true := by

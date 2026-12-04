@@ -9,6 +9,9 @@ import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Verified
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Lit
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedAdx
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitAdx
+import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedIfma
+import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitIfma
+import VerifiedGarbage.Impl.Ecdh.P521.X86_64.Ifma
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P521.X86_64.TaintSumsWin
@@ -44,6 +47,11 @@ namespace VG.Artifacts.EcdhP521.X86_64
 open VG.Proof.P521.X86_64 (hasLaw)
 
 public def artifacts : List (Artifact X86_64.target) := [
+  Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
+    { suffix := "_ifma"
+      code := Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
+      verified := Proof.Ecdh.X86_64.P521.exchangeIfma_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
+      spSafe := Proof.Ecdh.X86_64.P521.exchangeIfma_spSafe },
   Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
     { code := Impl.Ecdh.X86_64.Fn.exchangeP521
       verified := Proof.Ecdh.X86_64.P521.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime

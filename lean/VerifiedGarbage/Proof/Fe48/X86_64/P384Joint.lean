@@ -42,7 +42,7 @@ namespace VG.Proof.Fe48.X86_64.P384
 
 open VG VG.X86_64
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
-open VG.Impl.Fe48.X86_64.P384
+open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384
 open VG.Impl.Mont.X86_64 (sc)
 open VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Fe48.X86_64 VG.Proof.P256.X86_64.Ifma
@@ -157,7 +157,7 @@ theorem rawL_val (m : Mem) (A : Addr) (o : Nat) {i : Nat} (hi : i < 8) :
   · rw [ite_eq_right h7, e (6 * i) (by omega), show 8 * (6 * i) = 48 * i by omega]
     omega
 
-theorem sum_aux (q : Nat → Nat) (h : ∀ i, q (i + 1) = q i / 2 ^ 48) (h8 : q 8 = 0) (f : Nat → Int) (hf : ∀ i < 8, f i = (q i % 2 ^ 48 : Nat)) : num48 f 8 = q 0 := by
+theorem sum_aux (q : Nat → Nat) (h : ∀ i, q (i + 1) = q i / 2 ^ 48) (h8 : q 8 = 0) (f : Nat → Int) (hf : ∀ i < 8, f i = (q i % 2 ^ 48 : Nat)) : numL f 8 = q 0 := by
   show f 0 + 2 ^ 48 * (f 1 + 2 ^ 48 * (f 2 + 2 ^ 48 * (f 3 + 2 ^ 48 * (f 4 + 2 ^ 48 * (f 5 + 2 ^ 48 * (f 6 + 2 ^ 48 * (f 7 + 2 ^ 48 * 0))))))) = _
   rw [hf 0 (by decide), hf 1 (by decide), hf 2 (by decide), hf 3 (by decide), hf 4 (by decide), hf 5 (by decide), hf 6 (by decide), hf 7 (by decide)]
   have e1 := h 0; have e2 := h 1; have e3 := h 2; have e4 := h 3; have e5 := h 4; have e6 := h 5; have e7 := h 6; have e8 := h 7
@@ -165,7 +165,7 @@ theorem sum_aux (q : Nat → Nat) (h : ∀ i, q (i + 1) = q i / 2 ^ 48) (h8 : q 
   omega
 
 /-- The eight limbs' sum. -/
-theorem sum_limbs {V : Nat} (hV : V < 2 ^ (64 * 6)) (f : Nat → Int) (hf : ∀ i < 8, f i = (V / 2 ^ (48 * i) % 2 ^ 48 : Nat)) : num48 f 8 = V := by
+theorem sum_limbs {V : Nat} (hV : V < 2 ^ (64 * 6)) (f : Nat → Int) (hf : ∀ i < 8, f i = (V / 2 ^ (48 * i) % 2 ^ 48 : Nat)) : numL f 8 = V := by
   have := sum_aux (fun i => V / 2 ^ (48 * i)) (fun i => by
     show V / 2 ^ (48 * (i + 1)) = V / 2 ^ (48 * i) / 2 ^ 48
     rw [Nat.div_div_eq_div_mul, ← Nat.pow_add, Nat.mul_add]) (Nat.div_eq_of_lt (by rw [show 48 * 8 = 64 * 6 from rfl]; exact hV)) f hf
@@ -343,8 +343,8 @@ theorem limbs_hold {m : Mem} {A : Addr} {b : Bool} {t : State} (h : ∀ i < 8, �
       rw [e i hi k hk4]; unfold limL
       rw [ite_eq_right (by omega), ite_eq_right (by omega)]; rfl
     refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e2 j hj]; decide, ?_⟩
-    have : nR 8 t 0 k = num48 (fun _ => 0) 8 := sum48_congr fun j hj => e2 j (List.mem_range.1 hj)
-    rw [this, show num48 (fun _ => 0) 8 = 0 by decide]; exact ofI_zero
+    have : nR 8 t 0 k = numL (fun _ => 0) 8 := sumL_congr fun j hj => e2 j (List.mem_range.1 hj)
+    rw [this, show numL (fun _ => 0) 8 = 0 by decide]; exact ofI_zero
   intro i hi
   rcases VG.X86_64.cases4 hi with rfl | rfl | rfl | rfl
   · refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e j hj 0 (by decide), e0]; have := lt 0 j; omega, ?_⟩
@@ -357,14 +357,14 @@ theorem limbs_hold {m : Mem} {A : Addr} {b : Bool} {t : State} (h : ∀ i < 8, �
     cases b with
     | false =>
       have h1 : nR 8 t 0 1 = (wordsVal m A 48 6 : Nat) := by
-        rw [← hs]; exact sum48_congr fun j hj => by rw [e j (List.mem_range.1 hj) 1 (by decide), e1]; rfl
+        rw [← hs]; exact sumL_congr fun j hj => by rw [e j (List.mem_range.1 hj) 1 (by decide), e1]; rfl
       rw [h1, ofI_natCast]; rfl
     | true =>
       have h1 : nR 8 t 0 1 = 0 + (-1) * (wordsVal m A 48 6 : Nat) := by
         rw [← hs]
-        have := sum48_lin (fun _ => 0) (fun i => ((rawL m A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) (-1) (List.range 8)
+        have := sumL_lin (fun _ => 0) (fun i => ((rawL m A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) (-1) (wds 8) (List.range 8)
         refine Eq.trans ?_ this
-        exact sum48_congr fun j hj => by rw [e j (List.mem_range.1 hj) 1 (by decide), e1]; simp only [ite_true]; omega
+        exact sumL_congr fun j hj => by rw [e j (List.mem_range.1 hj) 1 (by decide), e1]; simp only [ite_true]; omega
       rw [h1, show (0 : Int) + (-1) * (wordsVal m A 48 6 : Nat) = 0 - (wordsVal m A 48 6 : Nat) by omega, ofI_sub, ofI_natCast]
       show ofI p 0 - _ = -_
       rw [ofI_zero]
@@ -465,13 +465,8 @@ variable {base : Addr} {size : Nat}
 
 /-- The accumulator's slots into the registers. -/
 theorem load_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {X Y Z : Fin p} (hH : Holds 0 8 s accS fun i => accX X Y Z (i + 4)) :
-    WP isa (.block (load SLOTS)) s fun t => Vs par s t ∧ Holds 0 8 t accK (accX X Y Z) := by
-  have hc := ctx_ok h.scr hz h.r10 h.kok
-  refine WP.mono (lin_ok (by decide) hc hH load_chk) fun t ⟨⟨_, r⟩, ht⟩ => ⟨r.vs hc.small, holds_le ht (by decide) ?_⟩
-  intro i hi
-  have hi : i < 10 := hi
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [outX, loadO, evF, accX, fin1, Fin.one_mul]
+    WP isa (.block (load 8 SLOTS)) s fun t => Vs par s t ∧ Holds 0 8 t accK (accX X Y Z) := by
+  exact WP.mono (pts.load_ok (ctx_ok h.scr hz h.r10 h.kok) hH) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 /-- The limbs of the entry's last lane zero but the first. -/
 theorem zl_ok {s : State} (hs : Scr s base size) (hz : 3536 ≤ size) (hax : s.gpr .rax = 0) : ∀ n ≤ 7,
@@ -501,8 +496,8 @@ theorem jset_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fi
     WP isa jset.inline s fun t => LK base [.rax, .r15] s t ∧ t.gpr .r15 = 1 ∧ Holds 0 8 t accS fun i => accX x y 1 (i + 4) := by
   have hn := h.scr.nowrap
   have e0 : jset.inline = .seq (.block ((([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ (((List.range 7).map fun i => .store (sc (la SE 3 (i + 1))) .rax) ++
-    (([.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] : List Instr) ++ (List.range 8).map fun i => lds SLOTS i SE i)))))
-    (.seq (.block (carI ++ sqrI)) (.block (set1 SLOTS ++ [.mov32 .r15 (.imm 1)]))) := by
+    (([.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] : List Instr) ++ (List.range 8).map fun i => lds 8 SLOTS i SE i)))))
+    (.seq (.block (carI ++ sqrI)) (.block (set1 8 SLOTS ++ [.mov32 .r15 (.imm 1)]))) := by
     simp only [jset, Code.inline, List.append_assoc]; rfl
   rw [e0]
   apply WP.seq
@@ -525,7 +520,7 @@ theorem jset_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fi
     rw [Uc.word (by simp; omega) (by omega)]; exact zb j (by omega)⟩
   have hW : ∀ w ∈ ((2264, 8) :: (List.range 7).map fun i => (2264 + 32 * (i + 1), 8)), w.1 % 32 = 24 ∧ w.2 = 8 ∧ 2240 ≤ w.1 ∧ w.1 + w.2 ≤ 2496 := by decide
   have kl (l : Nat) (hl : l < 3) {z : Fin p} (h' : Hd 0 8 s ⟨102, l, 1⟩ z) : Hd 0 8 c ⟨102, l, 1⟩ z :=
-    hd_unch h.scr.rdi sc'.rdi U ⟨(by decide : 32 ≤ 102), (by decide : 102 ≤ 126), (by dsimp only; omega)⟩ (fun w hw j hj => by
+    hd_unch h.scr.rdi sc'.rdi U ⟨(by decide : 32 ≤ 102), (by decide : 102 + 8 ≤ 2 ^ 20), (by dsimp only; omega)⟩ (fun w hw j hj => by
       have := hW w hw; dsimp only; omega) h'
   have Hc : Holds 0 8 c fstK (xyX x y) := lt4 (kl 0 (by decide) (hE 0 (by decide))) (kl 1 (by decide) (hE 1 (by decide))) (kl 2 (by decide) (hE 2 (by decide)))
     (L3.hd sc'.rdi (by decide) (by decide))
@@ -553,7 +548,7 @@ theorem jset_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fi
 
 theorem addOrSet_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fin p} (hE : E4 x y s) {acc : Acc3} (hA : AccS s acc) :
     WP isa addOrSet.inline s fun t => LK base [.rax, .r15] s t ∧ AccSt t (accAdd x y acc) := by
-  have e0 : addOrSet.inline = .seq (.block [.alu .test .r15 (.reg .r15)]) (.seq (.ite .e jset.inline addC) (.block (load SLOTS))) := rfl
+  have e0 : addOrSet.inline = .seq (.block [.alu .test .r15 (.reg .r15)]) (.seq (.ite .e jset.inline addC) (.block (load 8 SLOTS))) := rfl
   rw [e0]
   apply WP.seq
   have ht : WP isa (.block [.alu .test .r15 (.reg .r15)]) s fun t => (t.zf = some (decide (s.gpr .r15 = 0)) ∧ t.mem = s.mem) ∧ KeepRegs [] s t := by
@@ -869,7 +864,7 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [hn] at this
     dsimp only at this
     omega
-  refine WP.mono (VG.Proof.Fe48.X86_64.P384.vk rfl (nafRead_ok h.scr hbytes hb (hc.input.peer j (by rw [hn]; omega)))) fun a ⟨⟨a8, az, ka⟩, av⟩ => ?_
+  refine WP.mono (VG.Proof.Fe48.X86_64.vk rfl (nafRead_ok h.scr hbytes hb (hc.input.peer j (by rw [hn]; omega)))) fun a ⟨⟨a8, az, ka⟩, av⟩ => ?_
   have ka' : KeepRegs [.r8] s a := Keeps.regs ka
   have la : LK base pR s a := (LK.regs ka' ka.2.1).mono (by decide)
   have ra := h.lk la (by decide)
@@ -894,12 +889,12 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [← hm]
     apply WP.seq
     rw [WP.block_append_iff]
-    refine WP.mono (VG.Proof.Fe48.X86_64.P384.vk rfl sm) fun b ⟨⟨⟨⟨b8, b9⟩, bm⟩, kb⟩, bv⟩ => ?_
+    refine WP.mono (VG.Proof.Fe48.X86_64.vk rfl sm) fun b ⟨⟨⟨⟨b8, b9⟩, bm⟩, kb⟩, bv⟩ => ?_
     have lb : LK base pR a b := (LK.regs kb bm).mono (by decide)
     have rb := ra.lk lb (by decide)
     have Ab := Aa.vk bv bm kb (by decide)
     rw [WP.block_append_iff]
-    refine WP.mono (VG.Proof.Fe48.X86_64.P384.vk rfl (qAddr_ok J ht.2.2 b (m := m) (by omega) (by omega) (by rw [b8, hM]))) fun d ⟨⟨⟨dd, dm⟩, kd⟩, dv⟩ => ?_
+    refine WP.mono (VG.Proof.Fe48.X86_64.vk rfl (qAddr_ok J ht.2.2 b (m := m) (by omega) (by omega) (by rw [b8, hM]))) fun d ⟨⟨⟨dd, dm⟩, kd⟩, dv⟩ => ?_
     have ld : LK base pR b d := (LK.regs kd dm).mono (by decide)
     have rd := rb.lk ld (by decide)
     have Ad := Ab.vk dv dm kd (by decide)
@@ -970,7 +965,7 @@ theorem out_ok' (hz : 6080 ≤ size) (hri : ri < p) {s : State} (h : Rdy base si
     have hb' := hb i hi
     generalize (one4 ++ accT).getD i .zero = q at *
     have e' : ∀ j < 8, pl 0 a (q.b + j) q.k = pl 0 s (q.b + j) q.k := fun j hj => e _ _ (by omega)
-    exact ⟨fun j hj => by rw [e' j hj]; exact h'.bd j hj, by rw [← h'.val]; exact congrArg _ (sum48_congr fun j hj => e' j (List.mem_range.1 hj))⟩
+    exact ⟨fun j hj => by rw [e' j hj]; exact h'.bd j hj, by rw [← h'.val]; exact congrArg _ (sumL_congr fun j hj => e' j (List.mem_range.1 hj))⟩
   have H : Holds 0 8 a (one4 ++ ([⟨8, 0, 1⟩, ⟨8, 1, 1⟩, ⟨8, 2, 1⟩, ⟨8, 3, 1⟩] ++ accT))
       fun i => if i < 4 then rsX x y acc i else if i < 8 then Fin.ofNat p ri else rsX x y acc (i - 4) := by
     intro i hi
@@ -1057,7 +1052,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [← hadd]; simp only [gPass, Code.inline, List.append_assoc, mul4]
   rw [e0]
   apply WP.seq
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk (by rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_left h9]; rfl) (gRead_ok hL h.scr hc hj hb)) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk (by rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_left h9]; rfl) (gRead_ok hL h.scr hc hj hb)) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
   have ka' : KeepRegs [.r8] s a := Keeps.regs ka
   have la : LK base pR s a := (LK.regs ka' ka.2.1).mono (by decide)
   have ra := h.lk la (by decide)
@@ -1091,12 +1086,12 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     generalize FastNaf.negative 9 u j = N at *
     apply WP.seq
     rw [WP.block_append_iff]
-    refine WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk rfl sm) fun b ⟨⟨⟨⟨b8, b9⟩, bm⟩, kb⟩, bv⟩ sb => ?_
+    refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl sm) fun b ⟨⟨⟨⟨b8, b9⟩, bm⟩, kb⟩, bv⟩ sb => ?_
     have lb : LK base pR a b := (LK.regs kb bm).mono (by decide)
     have rb := ra.lk lb (by decide)
     have Ab := Aa.vk bv bm kb (by decide)
     rw [WP.block_append_iff]
-    refine WP.mono (VG.Proof.Fe48.X86_64.P384.vk (by rw [hn]; rfl) (jointFixedAddress_ok (s := b) (n := c.K.M.n) (T := T) (tsym := c.tsym) (a := M) (by omega) (by omega) (by omega) b8
+    refine WP.mono (VG.Proof.Fe48.X86_64.vk (by rw [hn]; rfl) (jointFixedAddress_ok (s := b) (n := c.K.M.n) (T := T) (tsym := c.tsym) (a := M) (by omega) (by omega) (by omega) b8
       (by rw [sb, sa]; exact hrow.symbol))) fun d ⟨⟨dd, kd'⟩, dv⟩ => ?_
     have kd : KeepRegs [.rax, .rcx, .rdx] b d := Keeps.regs kd'
     have dm := kd'.2.1
@@ -1283,7 +1278,7 @@ theorem jstep_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
   have hz' : 3536 ≤ size := by omega
   have hr : .rdi ∉ .rbx :: pR ∧ .r10 ∉ .rbx :: pR := by decide
   apply WP.seq
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk rfl (decRbx_ok s (by omega) (by omega) h.rbx)) fun a ⟨⟨ab, ka⟩, av⟩ sa => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (decRbx_ok s (by omega) (by omega) h.rbx)) fun a ⟨⟨ab, ka⟩, av⟩ sa => ?_
   have la : LK base (.rbx :: pR) s a := (LK.regs (Keeps.regs ka) ka.2.1).mono (by decide)
   have ia := h.lk hL la hr sa (h.acc.vk av ka.2.1 (Keeps.regs ka) (by decide)) ab
   apply WP.seq
@@ -1295,7 +1290,7 @@ theorem jstep_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
   apply WP.seq
   refine WP.mono_syms (gPass_ok hadd hL hri hrv id.rdy id.core hj id.rbx id.acc) fun e ⟨le, Ae⟩ se => ?_
   have ie := id.lk hL le (by decide) se Ae ((le.keep.gpr .rbx (by decide)).trans id.rbx)
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk rfl (testRbx_ok e (by omega) ie.rbx)) fun f ⟨⟨fz, kf⟩, fv⟩ sf => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (testRbx_ok e (by omega) ie.rbx)) fun f ⟨⟨fz, kf⟩, fv⟩ sf => ?_
   have lf : LK base [] e f := LK.regs (Keeps.regs kf) kf.2.1
   refine ⟨⟨ie.lk hL lf (by simp) sf (ie.acc.vk fv kf.2.1 (Keeps.regs kf) (by simp)) ((kf.1 .rbx (by simp)).trans ie.rbx), fz⟩, ?_⟩
   exact (((la.trans (lb.mono (by simp))).trans (ld.mono (by decide))).trans (le.mono (by decide))).trans (lf.mono (by simp))
@@ -1324,7 +1319,7 @@ theorem jloop_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
 
 def zeroJ : List Out := accK.map fun e => ⟨e.b, e.k, []⟩
 
-theorem zeroA_chk : linChk par0 8 [] zeroJ (zeroA ++ load SLOTS) = some () := by decide +kernel
+theorem zeroA_chk : linChk par0 8 [] zeroJ (zeroA ++ load 8 SLOTS) = some () := by decide +kernel
 
 theorem accX_zero (i : Nat) : accX (0 : Fin p) 0 0 i = 0 := by
   unfold accX
@@ -1373,7 +1368,7 @@ theorem jinit_ok (hL : JLay J c size) (hR : JApart c size [(RI, 64)]) (hT : J.tb
     rw [accX_zero]
     have hi : i < 10 := hi
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-  refine WP.mono (VG.Proof.Fe48.X86_64.P384.vk rfl (ctr_ok d (N := 64 * c.K.M.n + 1) (by rw [hL.n]; decide))) fun t ⟨⟨⟨⟨t15, tb⟩, tm⟩, kt⟩, tv⟩ => ?_
+  refine WP.mono (VG.Proof.Fe48.X86_64.vk rfl (ctr_ok d (N := 64 * c.K.M.n + 1) (by rw [hL.n]; decide))) fun t ⟨⟨⟨⟨t15, tb⟩, tm⟩, kt⟩, tv⟩ => ?_
   have lt : LK base [.r15, .rbx] d t := .regs kt tm
   have l : LK base [.r10, .r15, .rbx] a t := ((lb.mono (by simp)).trans (ld.mono (by simp))).trans (lt.mono (by simp))
   have U : Unch base ((RI, 64) :: lW) s.mem t.mem := Oa.unch.trans l.unch
@@ -1406,7 +1401,7 @@ namespace VG.Proof.Fe48.X86_64.P384
 open VG VG.X86_64
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
-open VG.Impl.Fe48.X86_64.P384
+open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384
 open VG.Impl.Mont.X86_64 (sc)
 open VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Fe48.X86_64
@@ -1697,13 +1692,13 @@ theorem jqRead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s 
   have hbytes : c.K.bits + j < size := by
     have := (hL.bits (c.K.bits, 64 * c.K.M.n + 1) (by simp)).2
     rw [hn] at this; dsimp only at this; omega
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk rfl (nafRead_ok h.rdy.scr hbytes h.rbx (h.core.input.peer j (by rw [hn]; omega)))) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (nafRead_ok h.rdy.scr hbytes h.rbx (h.core.input.peer j (by rw [hn]; omega)))) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
   exact ⟨h.lk hL (LK.regs (Keeps.regs ka) ka.2.1) (by decide) sa (h.acc.vk av ka.2.1 (Keeps.regs ka) (by decide)) ((ka.1 .rbx (by decide)).trans h.rbx), a8, az⟩
 
 theorem jgRead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
     WP isa (.block (Joint.fixedRead c)) s
       (JRd J c base T size u v ri Q row Tq E j acc ((FastNaf.word u j).setWidth 64) (decide (FastNaf.magnitude 9 u j = 0))) := by
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk (by rw [Joint.fixedRead, ite_eq_left hL.g9]; rfl) (gRead_ok hL h.rdy.scr h.core hj h.rbx)) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk (by rw [Joint.fixedRead, ite_eq_left hL.g9]; rfl) (gRead_ok hL h.rdy.scr h.core hj h.rbx)) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
   exact ⟨h.lk hL (LK.regs (Keeps.regs ka) ka.2.1) (by decide) sa (h.acc.vk av ka.2.1 (Keeps.regs ka) (by decide)) ((ka.1 .rbx (by decide)).trans h.rbx), a8, az⟩
 
 theorem JRd.regs {j : Nat} {acc : Acc3} {x : BitVec 64} {z : Bool} {s t : State}
@@ -1769,14 +1764,14 @@ theorem jhead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s :
     WP isa (.seq (.block [.alu .sub .rbx (.imm 1)]) dbl.inline) s (JInv J c base T size u v ri Q row Tq E j (accDbl acc)) := by
   have hz := hL.sz
   apply WP.seq
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk rfl (decRbx_ok s (by omega) (by omega) h.rbx)) fun a ⟨⟨ab, ka⟩, av⟩ sa => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (decRbx_ok s (by omega) (by omega) h.rbx)) fun a ⟨⟨ab, ka⟩, av⟩ sa => ?_
   have ia := h.lk hL (LK.regs (Keeps.regs ka) ka.2.1) (by decide) sa (h.acc.vk av ka.2.1 (Keeps.regs ka) (by decide)) ab
   exact WP.mono_syms (accDbl_ok (by omega) ia.rdy ia.acc) fun b ⟨lb, Ab⟩ sb => ia.lk hL lb (by simp) sb Ab ((lb.keep.gpr .rbx (by simp)).trans ab)
 
 /-- The test of the counter. -/
 theorem jtest_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
     WP isa (.block [.alu .test .rbx (.reg .rbx)]) s fun t => JInv J c base T size u v ri Q row Tq E j acc t ∧ t.zf = some (decide (j = 0)) :=
-  WP.mono_syms (VG.Proof.Fe48.X86_64.P384.vk rfl (testRbx_ok s (by omega) h.rbx)) fun _ ⟨⟨fz, kf⟩, fv⟩ sf =>
+  WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (testRbx_ok s (by omega) h.rbx)) fun _ ⟨⟨fz, kf⟩, fv⟩ sf =>
     ⟨h.lk hL (LK.regs (Keeps.regs kf) kf.2.1) (by simp) sf (h.acc.vk fv kf.2.1 (Keeps.regs kf) (by simp)) ((kf.1 .rbx (by simp)).trans h.rbx), fz⟩
 
 /-- A digit of each scalar, in two runs. -/

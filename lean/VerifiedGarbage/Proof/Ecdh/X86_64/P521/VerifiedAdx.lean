@@ -77,36 +77,12 @@ budget. -/
 
 theorem ecdh_inlineOk_adx : exchangeP521Adx.InlineOk = true := by lit_decide
 
-theorem ecdh_noCalls_adx : exchangeP521Adx.inline.noCalls = true := Code.noCalls_inline ecdh_inlineOk_adx
-
-theorem ecdh_mxcsr_adx : exchangeP521Adx.inline.allInstrs (fun i => !loadsMxcsr i) = true := by
-  rw [Code.allInstrs_inline]; lit_decide
-
 theorem ecdh_x86_adx (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP521Adx.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchangeWith_ok (c := p521x) (p521x_ok hI).toBaseCfgOk hL
-    (mulQJ4_ok (p521x_ok hI) (by decide) hL hO (by decide +kernel))
-    (mulQJ4_w (p521x_ok hI)) (pre_of_x hs)
-  have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk_adx
-  have F := (Exec.regions he ecdh_noCalls_adx).2.2
-  obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec ecdh_mxcsr_adx he ⟨fun r hr => ?_, ?_⟩, post_of_x hpost⟩
-  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact Exec.gpr hsp he
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-  · rw [hwr] at F
-    exact F.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      rintro r (rfl | rfl)
-      · exact hro
-      · exact hrs) (by decide)
+    ∃ t s', Exec isa exchangeP521Adx.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of (exchangeWith_ok (c := p521x) (p521x_ok hI).toBaseCfgOk hL
+      (mulQJ4_ok (p521x_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521x_ok hI)) (pre_of_x hs))
+    (fun _ _ => post_of_x) ecdh_inlineOk_adx (by lit_decide) hs
 
 theorem ecdh_ct_adx : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521Adx := by
   obtain ⟨_, hc⟩ : ∃ h, (taintS.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) exchangeP521Adx h).isSome = true := by

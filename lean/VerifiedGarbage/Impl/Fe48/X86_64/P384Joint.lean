@@ -29,12 +29,12 @@ def RI : Nat := 6016
 /-- The accumulator set to the entry in its slot. -/
 def jset : Prog isa :=
   .seq (.block ([.alu32 .xor .rax (.reg .rax)] ++ ((List.range 7).map fun i => .store (sc (la SE 3 (i + 1))) .rax) ++
-    [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] ++ (List.range 8).map fun i => lds SLOTS i SE i)) <|
-  .seq sqr4 (.block (set1 SLOTS ++ [.mov32 .r15 (.imm 1)]))
+    [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] ++ (List.range 8).map fun i => lds 8 SLOTS i SE i)) <|
+  .seq sqr4 (.block (set1 8 SLOTS ++ [.mov32 .r15 (.imm 1)]))
 
 /-- The entry in its slot added to the accumulator, or the accumulator set to it if it is the first (`r15` zero). -/
 def addOrSet : Prog isa :=
-  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e jset add) (.block (load SLOTS))
+  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e jset add) (.block (load 8 SLOTS))
 
 /-- The magnitude of the digit in `r8`, of `w` bits, and `r9` all ones if it is below zero, else zero. -/
 def signMag (w : Nat) : List Instr :=
@@ -51,7 +51,7 @@ def limbsV : List Instr :=
     [bl i 17 29, pan i i 28, .eop (.bin .vpxorq (v i) (v i) (v 30)), psb i i 30]
 
 /-- `ymm0`–`ymm7` to the entry's slot. -/
-def saveE : List Instr := (List.range 8).map fun i => sts SLOTS SE i i
+def saveE : List Instr := (List.range 8).map fun i => sts 8 SLOTS SE i i
 
 /-- `rdx` at the entry of the odd multiple of `Q` whose magnitude is in `r8`: `J.tbl + 120 (r8 - 1)`. -/
 def qAddr (J : JacWinCfg) : List Instr :=
@@ -76,14 +76,14 @@ def jstep (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
   .seq (qPass J c add) <| .seq (gPass c add) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The accumulator's slots zero. -/
-def zeroA : List Instr := pxr 0 :: ((List.range 8).map fun i => sts SLOTS SA i 0) ++ (List.range 8).map fun i => sts SLOTS SB i 0
+def zeroA : List Instr := pxr 0 :: ((List.range 8).map fun i => sts 8 SLOTS SA i 0) ++ (List.range 8).map fun i => sts 8 SLOTS SB i 0
 
 /-- The limbs of `x`, as a number of words. -/
 def limbWords (x : Nat) : Nat := (List.range 8).foldl (fun a i => a + 2 ^ (64 * i) * (x / 2 ^ (48 * i) % 2 ^ 48)) 0
 
 /-- What the loop starts from: the limbs of `ri`, the constants' address, no accumulator yet, and the counter. -/
 def jinit (c : Joint.Cfg) (ri : Nat) : List Instr :=
-  setConst 8 RI (limbWords ri) ++ ptr ++ zeroA ++ load SLOTS ++
+  setConst 8 RI (limbWords ri) ++ ptr ++ zeroA ++ load 8 SLOTS ++
     [.alu32 .xor .r15 (.reg .r15), .mov32 .rbx (.imm (BitVec.ofNat 32 (64 * c.K.M.n + 1)))]
 
 /-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`: in vectors, or where that leaves `Z` zero by `win`. -/
