@@ -7,7 +7,7 @@ public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
 import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Scrub
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvInterface
 import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
-import VerifiedGarbage.Proof.P521.Comb7
+import VerifiedGarbage.Proof.P521.Comb75
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
 import VerifiedGarbage.Impl.Ecdsa.Verify.P521.AArch64
 import VerifiedGarbage.Proof.Framework.Registration
@@ -119,7 +119,7 @@ def artifacts : List (Artifact AArch64.target) := [
   Spec.Ecdsa.Rfc6979.Curves.p521SignApi.artifact AArch64.target {
     tables := [("hmac", tables variants)]
     code := Impl.Ecdsa.Rfc6979.AArch64.Fn.p521 hashes
-    verified := Proof.Ecdsa.Rfc6979.AArch64.p521Sign_scrubbed hasLaw.law hasLaw.inv (Proof.P521.combOk7 hasLaw.law) }]
+    verified := Proof.Ecdsa.Rfc6979.AArch64.p521Sign_scrubbed hasLaw.law hasLaw.inv (Proof.P521.combOk75 hasLaw.law) }]
 
 end VG.Artifacts.EcdsaP521.AArch64.Rfc6979
 
@@ -130,7 +130,7 @@ open VG.Proof.P521.AArch64 (hasLaw)
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Ecdsa.P521.verifyHashApi.artifact AArch64.target {
     code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521
-    verified := Proof.Ecdsa.Rfc6979.AArch64.p521Verify hasLaw.law hasLaw.prime hasLaw.inv (Proof.P521.combOk7 hasLaw.law) }] ++
+    verified := Proof.Ecdsa.Rfc6979.AArch64.p521Verify hasLaw.law hasLaw.prime hasLaw.inv (Proof.P521.combOk75 hasLaw.law) }] ++
   Rfc6979.artifacts
 
 spec_apis artifacts

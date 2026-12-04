@@ -90,7 +90,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 66⟩, ⟨0x100000, 764928⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x100000, 691200⟩]
   wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -171,7 +171,7 @@ theorem post_of {s s' : State} (h : PkPost p521 s s') : pkAArch64.post s s' := b
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 theorem pk_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (s : State)
     (hs : pkAArch64.pre s) :
     ∃ t s', Exec isa publicKeyP521 s t s' ∧ abiPreserved s s' ∧ pkAArch64.post s s' := by
@@ -193,7 +193,7 @@ theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
       simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩) (by taint_decide)
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) :
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
     Verified AArch64.target publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) :=
   Verified.of_correct (pk_a64 hL hI hT) pk_ct implies
@@ -202,7 +202,7 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AAr
 (`Impl.EcKey.AArch64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) :
+    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)

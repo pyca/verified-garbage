@@ -83,6 +83,23 @@ def outFix : List Instr :=
 def outOps : List FOp :=
   [.mul K.A.x K.A.x K.A.z,.mul K.S.t0 K.A.z K.A.z,.mul K.A.z K.S.t0 K.A.z]
 
+/-! ### One window at a time
+
+For an entry that neither pipelined loop below takes: the entry is selected,
+then added. -/
+
+/-- Window `j = x19`: its entry in `E` (`sel`, the selection, inline or called), then `maddJ` by
+`arithmetic` and `fixJ`. -/
+def stepJS (arithmetic : Mod → List FOp → Prog isa) (sel : Prog isa) : Prog isa :=
+  .seq (.block (K.bdigit true)) <| .seq sel <| .seq (.block K.bnegY) <|
+    .seq (arithmetic K.M (maddJ K.S K.A K.E K.D)) K.fixJ
+
+/-- The comb with Booth digits, a window at a time. -/
+def combJS (arithmetic : Mod → List FOp → Prog isa) (sel : Prog isa) : Prog isa :=
+  .seq (K.first sel) <|
+  .seq (.loop (K.stepJS arithmetic sel) (.nonzero .x .x4)) <|
+    .seq (.block K.outFix) (arithmetic K.M K.outOps)
+
 /-! ### The pipelined comb
 
 Each window's entry is selected by loading every entry of its table into

@@ -15,7 +15,7 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64 Spec.Weierstrass
 
 theorem points_relCT (hc : CfgOk p521) (hC : Law p521.C)
  (hO : PrimeOrder p521.C) (hn : 17≤p521.C.n)
- (hT : CombOkW p521.C 7 83 p521.tbl p521.start)
+ (hT : CombOkW p521.C 7 75 p521.tbl p521.start)
  (h7 : PubNafWide.PrepChecks P521Joint.KG (p521.sl U))
  (h5 : PubNaf.PrepChecks P521Joint.K (p521.sl V))
  (hwin : WindowChecks P521Joint.K (some P521Joint.lin))

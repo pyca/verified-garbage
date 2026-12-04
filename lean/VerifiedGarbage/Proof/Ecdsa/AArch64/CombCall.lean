@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombCall
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.FprogJ
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
@@ -140,22 +142,22 @@ theorem combPost_of {c : Cfg} {base : Addr} {k : Nat} {s s₀ s₂ u : State}
       ModOkA c.combCfg.M size c.C.p s₂.mem base ∧
       (∀ x ∈ [c.combCfg.A.x,c.combCfg.A.y,c.combCfg.A.z],
         wordsVal s₂.mem base x c.combCfg.M.n < c.C.p) ∧
-      Rep c.C (tmv c.C c.combCfg.M.n base s₂ c.combCfg.A.x)
+      (k < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base s₂ c.combCfg.A.x)
         (tmv c.C c.combCfg.M.n base s₂ c.combCfg.A.y)
-        (tmv c.C c.combCfg.M.n base s₂ c.combCfg.A.z) (mul k (G c.C))) :
+        (tmv c.C c.combCfg.M.n base s₂ c.combCfg.A.z) (mul k (G c.C)))) :
     KeepRegs (tcombClob c.combCfg.M.n) s u ∧
       Unch base (combPW c) s.mem u.mem ∧
       ModOkA c.combCfg.M size c.C.p u.mem base ∧
       (∀ x ∈ [c.combCfg.A.x,c.combCfg.A.y,c.combCfg.A.z],
         wordsVal u.mem base x c.combCfg.M.n < c.C.p) ∧
-      Rep c.C (tmv c.C c.combCfg.M.n base u c.combCfg.A.x)
+      (k < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base u c.combCfg.A.x)
         (tmv c.C c.combCfg.M.n base u c.combCfg.A.y)
-        (tmv c.C c.combCfg.M.n base u c.combCfg.A.z) (mul k (G c.C)) := by
+        (tmv c.C c.combCfg.M.n base u c.combCfg.A.z) (mul k (G c.C))) := by
   obtain ⟨K, U, M, L, R⟩ := h
   refine ⟨⟨fun r hr => by rw [K₂ r hr, K.gpr r hr, K₀ r hr], by rw [hrd₂, K.rd, hrd₀],
     by rw [hwr₂, K.wr, hwr₀], by rw [hsp₂, K.sp, hsp₀]⟩, by rw [hm₂, ← hm₀]; exact U,
     by rw [hm₂]; exact M, by rw [hm₂]; exact L, ?_⟩
-  show Rep c.C (toM _ _ (wordsVal u.mem _ _ _)) (toM _ _ (wordsVal u.mem _ _ _))
+  show _ → Rep c.C (toM _ _ (wordsVal u.mem _ _ _)) (toM _ _ (wordsVal u.mem _ _ _))
     (toM _ _ (wordsVal u.mem _ _ _)) _
   rw [hm₂]; exact R
 
@@ -253,5 +255,21 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
       (State.callEntry_rd s) (State.callEntry_wr s) (State.callEntry_sp s) (State.callEntry_mem s)
       (fun q hq => RegUpd.gpr_write_of_ne _ _ _ (fun e : q = .x30 => hq (by rw [e]; simp [tcombClob])))
       rfl rfl rfl rfl h⟩
+
+/-! ### The comb's field operations by calls -/
+
+/-- `WinCfg.linProg`, the products, sums and differences by the functions `F`, where their
+calls write no register the link is in. -/
+noncomputable def linIf (F : WinCfg.LinFns) (M : Mod) (ops : List FOp) : Prog isa :=
+  if (progs (ops.map (WinCfg.opLin F M))).allInstrs (fun i => !vclobbers i .v30) = true then
+    WinCfg.linProg (some F) M ops
+  else fprogB M ops
+
+theorem linIf_ok (F : WinCfg.LinFns) (M : Mod) (C : Curve) : FieldCompilerOn M C [] (linIf F) size := by
+  refine FieldCompilerCorrect.on (fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => ?_) _ _
+  unfold linIf
+  split
+  · next h => exact linProg_ok hL hAl hm ops (fun G e => by obtain rfl := Option.some.inj e; exact h) hI hS hLo hR
+  · exact fprogB_ok hL hAl hm ops hI hS hLo hR
 
 end VG.Proof.Ecdsa.AArch64

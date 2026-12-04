@@ -551,7 +551,7 @@ theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
       toM c.C.p (2 ^ (64 * c.n)) (sv c (s₀.gpr .x2) s₂ RZ) ^ (c.C.p - 2) := by rw [hy, acc]
   obtain hz := toM_eq_zero_iff hpR (x := sv c (s₀.gpr .x2) s₂ RZ) (by rw [sv₂]; exact S₂.rz_lt)
   unfold PkPost
-  rw [publicKey_eq hC hR hxl hxX hyl hyY]
+  rw [publicKey_eq_of_lt hC hR hxl hxX hyl hyY]
   by_cases hd : 1 ≤ dk c s₀ ∧ dk c s₀ < c.C.n
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
     by_cases h0 : sv c (s₀.gpr .x2) s₂ RZ = 0

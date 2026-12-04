@@ -22,8 +22,6 @@ every instruction): the literal of the code (`materialize_code`,
 
 namespace VG
 
-materialize_code combAddLinP521 := Impl.Weierstrass.AArch64.WinCfg.addLin (Impl.Ecdsa.AArch64.p521.winCfg Impl.Ecdsa.AArch64.RM Impl.Ecdsa.AArch64.SS) ⟨"vg_p521_add_mod_p", "vg_p521_sub_mod_p"⟩
-materialize_code combAddBodyP521 := Impl.Weierstrass.AArch64.WinCfg.addBody (Impl.Ecdsa.AArch64.p521.winCfg Impl.Ecdsa.AArch64.RM Impl.Ecdsa.AArch64.SS) (some ⟨"vg_p521_add_mod_p", "vg_p521_sub_mod_p"⟩)
 materialize_code Impl.Ecdsa.AArch64.combP521
 materialize_code Impl.Ecdsa.AArch64.signP521
 

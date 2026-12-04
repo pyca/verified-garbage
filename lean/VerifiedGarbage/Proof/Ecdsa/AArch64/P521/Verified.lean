@@ -25,12 +25,16 @@ meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 meta import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLays
-import VerifiedGarbage.Proof.Ecdh.AArch64.Window
+import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombJ
+import VerifiedGarbage.Proof.P521.Order
+import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLays
-meta import VerifiedGarbage.Proof.Ecdh.AArch64.Window
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombJ
+meta import VerifiedGarbage.Proof.P521.Order
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
 
@@ -116,33 +120,145 @@ theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p521 s := by
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
     ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
 
-/-- The comb whose additions are the window's (`addRE`) does what the comb does. -/
-theorem combWin_correct {c : Cfg} (hc : CfgOk c) (hC : Weierstrass.Law c.C)
-    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) {ca : Option String} {F : Option WinCfg.LinFns}
-    (hl : ∀ G, F = some G → (WinCfg.addLin (c.winCfg RM SS) G).allInstrs (fun i => !vclobbers i .v30) = true)
-    (hf : ca ≠ none → (WinCfg.addBody (c.winCfg RM SS) F).allInstrs (fun i => !vclobbers i .v31) = true) :
-    CombCorrect c (c.combCfg.combWith false (WinCfg.addRE (c.winCfg RM SS) ca F)) := by
-  intro base k T s hs hm hf'
-  have hV := tcombVals hc hC hT
-  exact WP.mono (tcombWith_ok (publicLookup := false) (tcombLay hc) (combA hc) hC hc.am3 hc.onG hV
-    hc.p_lt hs hm hf' (Sl := (· ∈ winSlots (c.winCfg RM SS)))
-    (fun x hx => List.mem_append_left _ (rcbRE_lo (c.winCfg RM SS) x (List.mem_append_right _ hx)))
-    fun t _ => addRE_at (K := c.winCfg RM SS) (Ecdh.AArch64.winLayQ hc) (Ecdh.AArch64.winAQ hc) hV.unit hl hf t)
-    fun s' ⟨K, U, M, L, R⟩ => ⟨K, U.mono fun w hw => List.mem_append_left _ hw, M, L, R⟩
+/-- The functions of the comb's field operations. -/
+def fns : WinCfg.LinFns := ⟨"vg_p521_add_mod_p", "vg_p521_sub_mod_p"⟩
 
-/-- The comb whose additions are calls of `vg_p521_window_add`. -/
+/-- The comb's code is `linIf`'s. -/
+private theorem combJS_eq (sel : Prog isa) : comb521.combJS combArith521 sel = comb521.combJS (linIf fns) sel := by
+  have h₁ : linIf fns comb521.M (maddJ comb521.S comb521.A comb521.E comb521.D) =
+      combArith521 comb521.M (maddJ comb521.S comb521.A comb521.E comb521.D) := ite_eq_left (by decide +kernel)
+  have h₂ : linIf fns comb521.M comb521.outOps = combArith521 comb521.M comb521.outOps :=
+    ite_eq_left (by decide +kernel)
+  unfold TCombCfg.combJS TCombCfg.stepJS
+  rw [h₁, h₂]
+
+/-- The comb's layout: `p521.combCfg`'s, with fewer digits. -/
+theorem comb521_lay (hc : BaseCfgOk p521) : TCombLay comb521 size := by
+  have L := tcombLay hc
+  exact {
+    comb := { lay := L.comb.lay, add := L.comb.add, ro := L.comb.ro, nodup := L.comb.nodup
+              J := by rw [TCombCfg.toComb_J]; decide
+              bits := by rw [TCombCfg.toComb_J]; decide
+              bits4 := L.comb.bits4
+              bits_w := by
+                intro w hw
+                have := L.comb.bits_w w hw
+                rw [TCombCfg.toComb_J] at this ⊢
+                have e : 4 * comb521.J ≤ 4 * p521.combCfg.J := by decide
+                exact this.imp (fun h => Nat.le_trans (Nat.add_le_add_left e _) h) id }
+    w := L.w, kbytes := by decide, bits := by decide, bits8 := fun h => absurd h (by decide), bitsw := by decide
+    bits_w := by decide +kernel, bits_sl := by decide +kernel, n8 := L.n8, n2 := L.n2, e16 := L.e16, tbl := L.tbl }
+
+/-- Zero stored to the `m` bytes at `o`. -/
+theorem zbytes_ok {s : State} {base : Addr} (hs : Scr s base size) (hz : s.gpr .x7 = 0) {o : Nat} (ho : o + 4 ≤ 4096) :
+    ∀ m ≤ 4, WP isa (.block ((List.range m).map fun i => .strb .x7 .x0 (o + i))) s fun s' =>
+      KeepRegs [] s s' ∧ Outside base o m s.mem s'.mem ∧ ∀ d < m, s'.mem (off base (o + d)) = 0
+  | 0, _ => WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Outside.refl _ _ _ _,
+      fun d hd => absurd hd (by omega_using [])⟩
+  | m + 1, hm => by
+    have hn := hs.nowrap
+    have hsz : size = 8192 := rfl
+    rw [List.range_succ, List.map_append, WP.block_append_iff]
+    refine WP.mono (zbytes_ok hs hz ho m (by omega_using [hm])) fun s₁ ⟨k₁, O₁, z₁⟩ => ?_
+    obtain hs₁ := hs.of_keepRegs k₁ (by simp)
+    refine WP.mono (strb_ok s₁ (t := .x7) (n := .x0) (off := o + m) (by omega_using [hm, ho])
+      ⟨_, hs₁.wr, hs₁.x0 ▸ hs₁.contains (by omega_using [hm, ho, hsz]) (by decide)⟩) fun s₂ h₂ => ?_
+    subst h₂
+    obtain hx7 : s₁.gpr .x7 = 0 := (k₁.gpr _ (by simp)).trans hz
+    rw [hx7, hs₁.x0]
+    have Ow := writeW8_outside s₁.mem base (d := o + m) (BitVec.ofNat 8 (0 : BitVec 64).toNat) (by omega_using [hm, ho])
+    refine ⟨⟨k₁.gpr, k₁.rd, k₁.wr, k₁.sp⟩, fun x hx => (Ow x (by omega_using [hx])).trans (O₁ x (by omega_using [hx])),
+      fun d hd => ?_⟩
+    by_cases h : d = m
+    · subst h; exact writeW8_self _ _ _
+    · exact (Ow _ (by rw [ofs_off0 base (by omega_using [hd, hm, ho])]; omega_using [hd, h])).trans
+        (z₁ d (by omega_using [hd, h]))
+
+/-- `tcombJS_ok` for `J` digits of `kbytes` bits of the scalar, for any curve, so that nothing
+evaluates a curve's powers. -/
+private theorem combJS_ok {c : Cfg} (hc : CfgOk c) (hC : Law c.C) {kbytes J : Nat}
+    (hL : TCombLay { c.combCfg with kbytes := kbytes, J := J } size) {arithmetic : Mod → List FOp → Prog isa}
+    (hcomp : FieldCompilerOn c.combCfg.M c.C [] arithmetic size) (hJ : J < 4096) (hb : 1 ≤ c.combCfg.bits)
+    (hT : CombOkW c.C Cfg.combW J c.tbl c.start) {kmax : Nat} (hB : BoothOk c.C Cfg.combW J kmax)
+    {k : Nat} (hk : k < kmax) {sel : Prog isa} (hsel : SelCode { c.combCfg with kbytes := kbytes, J := J } sel)
+    {base : Addr} {T : Addr} {s : State} (hs : Scr s base size) (hm : ModOkA c.combCfg.M size c.C.p s.mem base)
+    (hf : TCombFixed { c.combCfg with kbytes := kbytes, J := J } c.C base size s k T c.combWords) :
+    WP isa (TCombCfg.combJS { c.combCfg with kbytes := kbytes, J := J } arithmetic sel) s fun s' =>
+      KeepRegs (tcombClob c.combCfg.M.n) s s' ∧
+      Unch base (tcombW { c.combCfg with kbytes := kbytes, J := J }) s.mem s'.mem ∧
+      ModOkA c.combCfg.M size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.combCfg.A.x, c.combCfg.A.y, c.combCfg.A.z], wordsVal s'.mem base x c.combCfg.M.n < c.C.p) ∧
+      Rep c.C (tmv c.C c.combCfg.M.n base s' c.combCfg.A.x) (tmv c.C c.combCfg.M.n base s' c.combCfg.A.y)
+        (tmv c.C c.combCfg.M.n base s' c.combCfg.A.z) (mul k (G c.C)) := by
+  have A := combA hc.toBaseCfgOk
+  exact tcombJS_ok hL ⟨A.sl, A.mod, A.call⟩ hcomp (by simp) hJ hC hc.am3 hc.onG
+    (tcombValsJ hc.toBaseCfgOk hC kbytes hT) hc.p_lt hb hB hk hsel hs hm hf
+
+/-- The comb does what `CombCorrect` asks: it computes `[k mod 2⁵²¹]G`. -/
 theorem combP521_correct (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW p521.C Cfg.combW (Cfg.combJ p521.n) p521.tbl p521.start) : CombCorrect p521 combP521 :=
-  combWin_correct (p521_ok hI) hL hT (fun G h => by obtain rfl := Option.some.inj h; lit_decide)
-    (fun _ => by lit_decide)
+    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+    CombCorrect p521 combP521 := by
+  intro base k T s hs hm hf
+  have hc := p521_ok hI
+  -- A variable, so that no one evaluates the power.
+  obtain ⟨n, hn521⟩ : ∃ n, n = 521 := ⟨_, rfl⟩
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  have hn9 : p521.n = 9 := rfl
+  have hb : comb521.bits = bitsAt p521.n 0 := rfl
+  have hb4 : comb521.bits + 576 ≤ 4096 := by decide
+  unfold combP521 clearTop521
+  refine WP.seq ?_
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine WP.mono_syms (zero7_ok s) fun s₁ ⟨z₁, k₁⟩ sy₁ => ?_
+  obtain hs₁ := hs.of_keeps k₁ (by decide)
+  refine WP.mono_syms (zbytes_ok hs₁ z₁ (o := comb521.bits + 521) (by omega_using [hb4]) 4 (Nat.le_refl _))
+    fun s₂ ⟨k₂, O₂, z₂⟩ sy₂ => ?_
+  rw [k₁.mem] at O₂
+  obtain hs₂ := hs₁.of_keepRegs k₂ (by simp)
+  obtain U₂ : Unch base [(bitsAt p521.n 0, 64 * p521.n)] s.mem s₂.mem :=
+    O₂.unch.cover fun w hw => by
+      rw [List.mem_singleton.mp hw]
+      exact ⟨_, List.mem_singleton_self _, by show _ ≤ comb521.bits + 521; omega_using [hb],
+        by show comb521.bits + 521 + 4 ≤ _; omega_using [hb, hn9]⟩
+  obtain hm₂ : ModOkA comb521.M size p521.C.p s₂.mem base := hm.unch U₂ (apart_tbl (i := MP) (by decide) 0 h7) hn
+  have hk' : ∀ b, n ≤ b → k % 2 ^ n < 2 ^ b := fun b h =>
+    Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos n)) (Nat.pow_le_pow_right (by decide) h)
+  obtain hf₂ : TCombFixed comb521 p521.C base size s₂ (k % 2 ^ n) T p521.combWords := by
+    refine tcombFixed_bits (kbytes := comb521.kbytes) (J := comb521.J) hc.toBaseCfgOk hn hf U₂ (by rw [k₂.rd, k₁.rd]) (by rw [k₂.wr, k₁.wr]) (by rw [sy₂, sy₁])
+      (fun t ht => ?_)
+      (hk' comb521.kbytes (by rw [hn521]; decide))
+    have ht : t < 525 := ht
+    rw [Nat.testBit_mod_two_pow, ← hb]
+    by_cases h : t < n
+    · rw [O₂ _ (by rw [ofs_off0 base (by omega_using [hb4, h, hn521])]; omega_using [h, hn521]), decide_eq_true h, Bool.true_and]
+      exact hf.bits t (by show t < 576; omega_using [h, hn521])
+    · have := z₂ (t - 521) (by omega_using [ht, h, hn521])
+      rw [show comb521.bits + 521 + (t - 521) = comb521.bits + t by omega_using [h, hn521]] at this
+      rw [this, decide_eq_false h]; rfl
+  rw [combJS_eq]
+  refine WP.mono (combJS_ok hc hL (comb521_lay hc.toBaseCfgOk) (linIf_ok fns _ _) (by decide) (by decide) hT
+    (Proof.P521.booth hL rfl hn521) (Nat.mod_lt _ (Nat.two_pow_pos n)) (.call _ (by lit_decide)) hs₂ hm₂ hf₂)
+    fun s' ⟨K, U, M, L, R⟩ => ⟨?_, ?_, M, L, fun h => ?_⟩
+  · refine ((Keeps.regs k₁).mono fun r hr => ?_).trans ((k₂.mono fun r hr => absurd hr List.not_mem_nil).trans K)
+    rw [List.mem_singleton.mp hr]; simp [tcombClob, combClob, clob]
+  · refine (U₂.trans U).cover fun w hw => ?_
+    rcases List.mem_append.mp hw with hw | hw
+    · exact ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩
+    · rcases List.mem_append.mp hw with hw | hw
+      · exact ⟨w, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hw)), Nat.le_refl _, Nat.le_refl _⟩
+      · rw [List.mem_singleton.mp hw]
+        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by decide, by decide⟩
+  · rw [Nat.mod_eq_of_lt (Nat.lt_trans h (by rw [hn521]; decide +kernel))] at R
+    exact R
 
 /-- A call of `vg_p521_comb` does what the comb does (`combCorrect_call`). -/
 theorem gMulP521_correct (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW p521.C Cfg.combW (Cfg.combJ p521.n) p521.tbl p521.start) : CombCorrect p521 gMulP521 :=
+    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) : CombCorrect p521 gMulP521 :=
   combCorrect_call (comb := combP521) (combP521_correct hL hI hT) (by lit_decide)
 
 theorem sign_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P521.curve 7 83 Impl.P521.p521Comb7 Impl.P521.p521Comb7Start) (s : State)
+    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (s : State)
     (hs : signAArch64.pre s) :
     ∃ t s', Exec isa signP521 s t s' ∧ abiPreserved s s' ∧ signAArch64.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-521's

@@ -325,7 +325,7 @@ b 217f
 213:
 .inst 0xd65f03c0
 .p2align 6",
-        vg_p521_sqr_mod_p = sym crate::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
+        vg_p521_sqr_mod_p = sym crate::ec_p521::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_prod_mod_p = sym crate::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_p521_window_double = sym crate::ecdh_p521::vg_p521_window_double::vg_p521_window_double,
         VG_P521_COMB = sym crate::consts::VG_P521_COMB,

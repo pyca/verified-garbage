@@ -1024,17 +1024,21 @@ bl {vg_p521_mul_mod_p}
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
-        vg_p521_window_add = sym super::ec_p521::vg_p521_window_add::vg_p521_window_add,
+        vg_p521_window_add = sym super::ecdh_p521::vg_p521_window_add::vg_p521_window_add,
         vg_p521_window_load = sym super::ecdh_p521::vg_p521_window_load::vg_p521_window_load,
         vg_p521_prod_mod_p = sym super::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_window_store = sym super::ecdh_p521::vg_p521_window_store::vg_p521_window_store,
         vg_p521_window_double = sym super::ecdh_p521::vg_p521_window_double::vg_p521_window_double,
         vg_p521_window_entry = sym super::ecdh_p521::vg_p521_window_entry::vg_p521_window_entry,
-        vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
+        vg_p521_sqr_mod_p = sym super::ec_p521::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_window_add.rs"]
+pub(crate) mod vg_p521_window_add;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_window_double.rs"]

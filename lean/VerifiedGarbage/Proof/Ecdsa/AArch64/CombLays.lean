@@ -110,7 +110,7 @@ theorem tcombLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : TCo
     ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
   · rw [hk, hw, hJ]; omega_arith
   · rw [hbits, hk]; show _ ≤ 8192; omega_arith
-  · rw [hbits, hk, ← hb0]; exact bitsAt_mod8 c 1
+  · intro _; rw [hbits, hk, ← hb0]; exact bitsAt_mod8 c 1
   · rw [hbits, hw, hJ]; omega_arith
   · intro w hw
     rw [combAtW_eq] at hw
@@ -157,9 +157,10 @@ theorem combA (hc : BaseCfgOk c) : CombA c.combCfg.toComb := combAAt hc (.inl rf
 theorem mont_lt (hc : BaseCfgOk c) (x : Nat) : c.mont x < c.C.p :=
   Nat.mod_lt _ (by have := hc.p_ge; omega_arith)
 
-/-- The comb's constants, from its tables' facts. -/
-theorem tcombVals (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) :
-    TCombVals c.combCfg c.C c.tbl where
+/-- The comb's constants for `J` digits, from its tables' facts. -/
+theorem tcombValsJ (hc : BaseCfgOk c) (hC : Law c.C) (kbytes : Nat) {J : Nat}
+    (hT : CombOkW c.C Cfg.combW J c.tbl c.start) :
+    TCombVals { c.combCfg with kbytes := kbytes, J := J } c.C c.tbl where
   len := hT.len
   lenH := hT.lenH
   tbl_lt := hT.lt
@@ -175,9 +176,14 @@ theorem tcombVals (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombOkW c.C Cfg.combW 
   start := by
     show Rep c.C (toM c.C.p (2 ^ (64 * c.n)) (c.mont c.start.1))
       (toM c.C.p (2 ^ (64 * c.n)) (c.mont c.start.2)) 1 _
-    rw [toM_cmont hc, toM_cmont hc, show c.combCfg.H = 2 ^ (Cfg.combW - 1) from rfl,
-      show c.combCfg.w = Cfg.combW from rfl, show c.combCfg.J = Cfg.combJ c.n from rfl, hT.start]
+    rw [toM_cmont hc, toM_cmont hc]
+    show Rep c.C _ _ 1 (mul (2 ^ (Cfg.combW - 1) * geomW Cfg.combW J) (G c.C))
+    rw [hT.start]
     exact rep_affine' hC _ _
+
+/-- The comb's constants, from its tables' facts. -/
+theorem tcombVals (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) :
+    TCombVals c.combCfg c.C c.tbl := tcombValsJ hc hC (64 * c.n) hT
 
 /-- The tables, from the arguments' facts, at a state whose regions are the
 arguments' and whose memory changed only in the working space. -/
@@ -219,10 +225,13 @@ theorem fixedOk_tcombW : FixedOk c (tcombW c.combCfg) := by
   exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (i := 12) (by decide) 0 _))
 
 /-- What the signature's comb (`Cfg.combP`) writes: the comb's ranges,
-`EM`'s slot, where it may copy `b`, and `EXPP`'s, where it may keep `3b`. -/
-def combPW (c : Cfg) : List (Nat × Nat) := tcombW c.combCfg ++ slW c [EM, EXPP]
+`EM`'s slot, where it may copy `b`, `EXPP`'s, where it may keep `3b`, and the
+table of the scalar's bits, whose top it may clear. -/
+def combPW (c : Cfg) : List (Nat × Nat) :=
+  tcombW c.combCfg ++ slW c [EM, EXPP] ++ [(bitsAt c.n 0, 64 * c.n)]
 
-theorem fixedOk_combPW : FixedOk c (combPW c) := fixedOk_tcombW.append (fixedOk_slW (by decide))
+theorem fixedOk_combPW : FixedOk c (combPW c) :=
+  (fixedOk_tcombW.append (fixedOk_slW (by decide))).append (fixedOk_tbl 0)
 
 /-- The flag word apart from what the signature's comb writes. -/
 theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m')
@@ -231,9 +240,9 @@ theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m 
   have hF := sl_le c h7 (i := FLAG) (by decide)
   rw [combPW, tcombW_eq] at hu
   refine hu.word (fun w hw => ?_) (by omega_arith)
-  rcases apart_append (apart_append (apart_slW (c := c) (i := FLAG) (by decide))
-    (apart_zw (c := c) (i := FLAG) (by decide))) (apart_slW (c := c) (i := FLAG) (l := [EM, EXPP]) (by decide))
-    w hw with h | h
+  rcases apart_append (apart_append (apart_append (apart_slW (c := c) (i := FLAG) (by decide))
+    (apart_zw (c := c) (i := FLAG) (by decide))) (apart_slW (c := c) (i := FLAG) (l := [EM, EXPP]) (by decide)))
+    (apart_tbl (c := c) (i := FLAG) (by decide) 0 h7) w hw with h | h
   · exact Or.inl (by omega_arith)
   · exact Or.inr h
 
@@ -244,8 +253,36 @@ theorem sv_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m'
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
   rw [combPW, tcombW_eq] at hu
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hl
-  exact sv_unch hu h7 hn hi (apart_append (apart_append (apart_slW (by simp [hl]))
-    (apart_zw hi)) (apart_slW (l := [EM, EXPP]) (by simp [hl])))
+  exact sv_unch hu h7 hn hi (apart_append (apart_append (apart_append (apart_slW (by simp [hl]))
+    (apart_zw hi)) (apart_slW (l := [EM, EXPP]) (by simp [hl]))) (apart_tbl hi 0 h7))
+
+/-- The comb's facts for `J` digits of the `kbytes` low bits of `k`, after only the table of bits
+changed. -/
+theorem tcombFixed_bits (hc : BaseCfgOk c) {base : Addr} {s s' : State} {k k' kbytes J : Nat} {T : Addr}
+    {ws : List (BitVec 64)} (hn : base.toNat + size ≤ 2 ^ 64) (hf : TCombFixed c.combCfg c.C base size s k T ws)
+    (U : Unch base [(bitsAt c.n 0, 64 * c.n)] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hsy : s'.syms = s.syms)
+    (hb : ∀ t < kbytes, s'.mem (off base (bitsAt c.n 0 + t)) = if k'.testBit t then 1 else 0)
+    (hk : k' < 2 ^ kbytes) :
+    TCombFixed { c.combCfg with kbytes := kbytes, J := J } c.C base size s' k' T ws := by
+  have h7 := hc.n10
+  obtain svu : ∀ i, i < 45 → wordsVal s'.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n :=
+    fun i hi => sv_unch U h7 hn hi (apart_tbl hi 0 h7)
+  obtain tv : ∀ i, i < 45 → tmv c.C c.n base s' (c.sl i) = tmv c.C c.n base s (c.sl i) :=
+    fun i hi => by show toM _ _ _ = toM _ _ _; rw [svu i hi]
+  refine ⟨(tv AP (by decide)).trans hf.a, (tv BM (by decide)).trans hf.b, fun x hx => ?_,
+    (svu ZERO (by decide)).trans hf.zero, hb, hk, by rw [hsy]; exact hf.tsym,
+    TblMem.of_unch hf.tbl (by rw [hrd, hwr]) U (fun w hw => ?_) hf.out, hf.out⟩
+  · have := hf.ro_lt x hx
+    simp only [combRo, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · show wordsVal s'.mem base (c.sl AP) c.n < _; rw [svu AP (by decide)]; exact this
+    · show wordsVal s'.mem base (c.sl BM) c.n < _; rw [svu BM (by decide)]; exact this
+    · show wordsVal s'.mem base (c.sl ZERO) c.n < _; rw [svu ZERO (by decide)]; exact this
+  · rw [List.mem_singleton.mp hw]
+    have := bitsAt0_le c h7
+    have hs : size = 8192 := rfl
+    dsimp only; omega_arith
 
 theorem combClob_regs : ∀ n < 10, Reg.x0 ∉ combClob n ∧ Reg.x20 ∉ combClob n := by
   unfold combClob maskRegs clob acc; decide
