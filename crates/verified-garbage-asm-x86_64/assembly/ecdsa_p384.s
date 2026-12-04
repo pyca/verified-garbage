@@ -670,162 +670,154 @@ vg_ecdsa_p384_verify_ifma:
 	vpermq ymm17, ymm0, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm8, ymm8, ymm8
+	vpsubq ymm19, ymm8, ymm19
+	vpsubq ymm8, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2752], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2240]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm0, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2240]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm0, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm8, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2496], ymm16
 	vmovdqa64 ymm0, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm8, ymm20
+	vpternlogq ymm8, ymm17, ymm31, 216
+	vpternlogq ymm8, ymm18, ymm28, 216
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2528]
 	vpermq ymm17, ymm1, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm9, ymm9, ymm9
+	vpsubq ymm19, ymm9, ymm19
+	vpsubq ymm9, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2784], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2272]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm1, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2272]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm1, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm9, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2528], ymm16
 	vmovdqa64 ymm1, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm9, ymm20
+	vpternlogq ymm9, ymm17, ymm31, 216
+	vpternlogq ymm9, ymm18, ymm28, 216
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2560]
 	vpermq ymm17, ymm2, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm10, ymm10, ymm10
+	vpsubq ymm19, ymm10, ymm19
+	vpsubq ymm10, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2816], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2304]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm2, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2304]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm2, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm10, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2560], ymm16
 	vmovdqa64 ymm2, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm10, ymm20
+	vpternlogq ymm10, ymm17, ymm31, 216
+	vpternlogq ymm10, ymm18, ymm28, 216
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2592]
 	vpermq ymm17, ymm3, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm11, ymm11, ymm11
+	vpsubq ymm19, ymm11, ymm19
+	vpsubq ymm11, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2848], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2336]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm3, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2336]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm3, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm11, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2592], ymm16
 	vmovdqa64 ymm3, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm11, ymm20
+	vpternlogq ymm11, ymm17, ymm31, 216
+	vpternlogq ymm11, ymm18, ymm28, 216
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2624]
 	vpermq ymm17, ymm4, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm12, ymm12, ymm12
+	vpsubq ymm19, ymm12, ymm19
+	vpsubq ymm12, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2880], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2368]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm4, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2368]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm4, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm12, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2624], ymm16
 	vmovdqa64 ymm4, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm12, ymm20
+	vpternlogq ymm12, ymm17, ymm31, 216
+	vpternlogq ymm12, ymm18, ymm28, 216
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2656]
 	vpermq ymm17, ymm5, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm13, ymm13, ymm13
+	vpsubq ymm19, ymm13, ymm19
+	vpsubq ymm13, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2912], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2400]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm5, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2400]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm5, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm13, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2656], ymm16
 	vmovdqa64 ymm5, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm13, ymm20
+	vpternlogq ymm13, ymm17, ymm31, 216
+	vpternlogq ymm13, ymm18, ymm28, 216
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2688]
 	vpermq ymm17, ymm6, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm14, ymm14, ymm14
+	vpsubq ymm19, ymm14, ymm19
+	vpsubq ymm14, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2944], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2432]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm6, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2432]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm6, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm14, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2688], ymm16
 	vmovdqa64 ymm6, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm14, ymm20
+	vpternlogq ymm14, ymm17, ymm31, 216
+	vpternlogq ymm14, ymm18, ymm28, 216
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2720]
 	vpermq ymm17, ymm7, 0
 	vpermq ymm18, ymm16, 0
 	vpaddq ymm19, ymm17, ymm18
-	vpxorq ymm20, ymm20, ymm20
-	vpsubq ymm19, ymm20, ymm19
-	vpsubq ymm20, ymm19, ymm18
+	vpxorq ymm15, ymm15, ymm15
+	vpsubq ymm19, ymm15, ymm19
+	vpsubq ymm15, ymm19, ymm18
 	vmovdqu64 YMMWORD PTR [rdi+2976], ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2464]
-	vpermq ymm21, ymm21, 85
-	vpaddq ymm21, ymm21, ymm21
-	vpermq ymm22, ymm7, 85
-	vpermq ymm23, ymm16, 170
-	vpternlogq ymm16, ymm20, ymm29, 216
-	vpternlogq ymm16, ymm21, ymm28, 216
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2464]
+	vpermq ymm20, ymm20, 85
+	vpaddq ymm20, ymm20, ymm20
+	vpermq ymm17, ymm7, 85
+	vpermq ymm18, ymm16, 170
+	vpternlogq ymm16, ymm15, ymm29, 216
+	vpternlogq ymm16, ymm20, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2720], ymm16
 	vmovdqa64 ymm7, ymm16
-	vpternlogq ymm20, ymm22, ymm31, 216
-	vpternlogq ymm20, ymm23, ymm28, 216
-	vmovdqa64 ymm15, ymm20
+	vpternlogq ymm15, ymm17, ymm31, 216
+	vpternlogq ymm15, ymm18, ymm28, 216
 	xor ebx, ebx
 25:
 	call {vg_p384_mul4_ifma}
@@ -837,312 +829,280 @@ vg_ecdsa_p384_verify_ifma:
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2496]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2752]
-	vmovdqa64 ymm8, ymm20
-	vpternlogq ymm8, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3008], ymm21
-	vpternlogq ymm0, ymm20, ymm30, 216
+	vpsubq ymm8, ymm16, ymm18
+	vpternlogq ymm0, ymm8, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2496]
 	vmovdqu64 YMMWORD PTR [rdi+2496], ymm0
-	vmovdqa64 ymm0, ymm22
+	vpermq ymm0, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2752]
+	vpternlogq ymm0, ymm20, ymm29, 216
+	vpternlogq ymm0, ymm8, ymm30, 216
+	vpternlogq ymm8, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3008], ymm19
 	vpermq ymm16, ymm1, 85
 	vpermq ymm17, ymm1, 170
 	vpermq ymm18, ymm1, 0
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2528]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2784]
-	vmovdqa64 ymm9, ymm20
-	vpternlogq ymm9, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3040], ymm21
-	vpternlogq ymm1, ymm20, ymm30, 216
+	vpsubq ymm9, ymm16, ymm18
+	vpternlogq ymm1, ymm9, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2528]
 	vmovdqu64 YMMWORD PTR [rdi+2528], ymm1
-	vmovdqa64 ymm1, ymm22
+	vpermq ymm1, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2784]
+	vpternlogq ymm1, ymm20, ymm29, 216
+	vpternlogq ymm1, ymm9, ymm30, 216
+	vpternlogq ymm9, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3040], ymm19
 	vpermq ymm16, ymm2, 85
 	vpermq ymm17, ymm2, 170
 	vpermq ymm18, ymm2, 0
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2560]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2816]
-	vmovdqa64 ymm10, ymm20
-	vpternlogq ymm10, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3072], ymm21
-	vpternlogq ymm2, ymm20, ymm30, 216
+	vpsubq ymm10, ymm16, ymm18
+	vpternlogq ymm2, ymm10, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2560]
 	vmovdqu64 YMMWORD PTR [rdi+2560], ymm2
-	vmovdqa64 ymm2, ymm22
+	vpermq ymm2, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2816]
+	vpternlogq ymm2, ymm20, ymm29, 216
+	vpternlogq ymm2, ymm10, ymm30, 216
+	vpternlogq ymm10, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3072], ymm19
 	vpermq ymm16, ymm3, 85
 	vpermq ymm17, ymm3, 170
 	vpermq ymm18, ymm3, 0
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2592]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2848]
-	vmovdqa64 ymm11, ymm20
-	vpternlogq ymm11, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3104], ymm21
-	vpternlogq ymm3, ymm20, ymm30, 216
+	vpsubq ymm11, ymm16, ymm18
+	vpternlogq ymm3, ymm11, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2592]
 	vmovdqu64 YMMWORD PTR [rdi+2592], ymm3
-	vmovdqa64 ymm3, ymm22
+	vpermq ymm3, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2848]
+	vpternlogq ymm3, ymm20, ymm29, 216
+	vpternlogq ymm3, ymm11, ymm30, 216
+	vpternlogq ymm11, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3104], ymm19
 	vpermq ymm16, ymm4, 85
 	vpermq ymm17, ymm4, 170
 	vpermq ymm18, ymm4, 0
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2624]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2880]
-	vmovdqa64 ymm12, ymm20
-	vpternlogq ymm12, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3136], ymm21
-	vpternlogq ymm4, ymm20, ymm30, 216
+	vpsubq ymm12, ymm16, ymm18
+	vpternlogq ymm4, ymm12, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2624]
 	vmovdqu64 YMMWORD PTR [rdi+2624], ymm4
-	vmovdqa64 ymm4, ymm22
+	vpermq ymm4, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2880]
+	vpternlogq ymm4, ymm20, ymm29, 216
+	vpternlogq ymm4, ymm12, ymm30, 216
+	vpternlogq ymm12, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3136], ymm19
 	vpermq ymm16, ymm5, 85
 	vpermq ymm17, ymm5, 170
 	vpermq ymm18, ymm5, 0
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2656]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2912]
-	vmovdqa64 ymm13, ymm20
-	vpternlogq ymm13, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3168], ymm21
-	vpternlogq ymm5, ymm20, ymm30, 216
+	vpsubq ymm13, ymm16, ymm18
+	vpternlogq ymm5, ymm13, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2656]
 	vmovdqu64 YMMWORD PTR [rdi+2656], ymm5
-	vmovdqa64 ymm5, ymm22
+	vpermq ymm5, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2912]
+	vpternlogq ymm5, ymm20, ymm29, 216
+	vpternlogq ymm5, ymm13, ymm30, 216
+	vpternlogq ymm13, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3168], ymm19
 	vpermq ymm16, ymm6, 85
 	vpermq ymm17, ymm6, 170
 	vpermq ymm18, ymm6, 0
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2688]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2944]
-	vmovdqa64 ymm14, ymm20
-	vpternlogq ymm14, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3200], ymm21
-	vpternlogq ymm6, ymm20, ymm30, 216
+	vpsubq ymm14, ymm16, ymm18
+	vpternlogq ymm6, ymm14, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2688]
 	vmovdqu64 YMMWORD PTR [rdi+2688], ymm6
-	vmovdqa64 ymm6, ymm22
+	vpermq ymm6, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2944]
+	vpternlogq ymm6, ymm20, ymm29, 216
+	vpternlogq ymm6, ymm14, ymm30, 216
+	vpternlogq ymm14, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3200], ymm19
 	vpermq ymm16, ymm7, 85
 	vpermq ymm17, ymm7, 170
 	vpermq ymm18, ymm7, 0
 	vpsubq ymm18, ymm18, ymm16
 	vpsubq ymm18, ymm18, ymm16
 	vpaddq ymm18, ymm18, ymm17
-	vpsubq ymm20, ymm16, ymm18
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+2720]
-	vpermq ymm22, ymm21, 0
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+2976]
-	vmovdqa64 ymm15, ymm20
-	vpternlogq ymm15, ymm17, ymm29, 216
-	vpternlogq ymm22, ymm23, ymm29, 216
-	vpternlogq ymm22, ymm20, ymm30, 216
-	vpternlogq ymm21, ymm18, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+3232], ymm21
-	vpternlogq ymm7, ymm20, ymm30, 216
+	vpsubq ymm15, ymm16, ymm18
+	vpternlogq ymm7, ymm15, ymm30, 216
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+2720]
 	vmovdqu64 YMMWORD PTR [rdi+2720], ymm7
-	vmovdqa64 ymm7, ymm22
+	vpermq ymm7, ymm19, 0
+	vmovdqu64 ymm20, YMMWORD PTR [rdi+2976]
+	vpternlogq ymm7, ymm20, ymm29, 216
+	vpternlogq ymm7, ymm15, ymm30, 216
+	vpternlogq ymm15, ymm17, ymm29, 216
+	vpternlogq ymm19, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+3232], ymm19
 	call {vg_p384_mul4_ifma}
 	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
 	vpermq ymm16, ymm0, 0
 	vpermq ymm17, ymm0, 85
-	vpermq ymm18, ymm0, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3008]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3008], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2496]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2496], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm8, ymm18
+	vpermq ymm8, ymm0, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3008]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3008], ymm19
+	vmovdqu64 ymm0, YMMWORD PTR [rdi+2496]
+	vpternlogq ymm0, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2496], ymm0
+	vpermq ymm19, ymm0, 170
+	vpternlogq ymm8, ymm18, ymm29, 216
+	vpternlogq ymm8, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2752], ymm16
-	vmovdqa64 ymm0, ymm22
 	vpermq ymm16, ymm1, 0
 	vpermq ymm17, ymm1, 85
-	vpermq ymm18, ymm1, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3040]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3040], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2528]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2528], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm9, ymm18
+	vpermq ymm9, ymm1, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3040]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3040], ymm19
+	vmovdqu64 ymm1, YMMWORD PTR [rdi+2528]
+	vpternlogq ymm1, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2528], ymm1
+	vpermq ymm19, ymm1, 170
+	vpternlogq ymm9, ymm18, ymm29, 216
+	vpternlogq ymm9, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2784], ymm16
-	vmovdqa64 ymm1, ymm22
 	vpermq ymm16, ymm2, 0
 	vpermq ymm17, ymm2, 85
-	vpermq ymm18, ymm2, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3072]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3072], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2560]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2560], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm10, ymm18
+	vpermq ymm10, ymm2, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3072]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3072], ymm19
+	vmovdqu64 ymm2, YMMWORD PTR [rdi+2560]
+	vpternlogq ymm2, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2560], ymm2
+	vpermq ymm19, ymm2, 170
+	vpternlogq ymm10, ymm18, ymm29, 216
+	vpternlogq ymm10, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2816], ymm16
-	vmovdqa64 ymm2, ymm22
 	vpermq ymm16, ymm3, 0
 	vpermq ymm17, ymm3, 85
-	vpermq ymm18, ymm3, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3104]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3104], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2592]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2592], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm11, ymm18
+	vpermq ymm11, ymm3, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3104]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3104], ymm19
+	vmovdqu64 ymm3, YMMWORD PTR [rdi+2592]
+	vpternlogq ymm3, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2592], ymm3
+	vpermq ymm19, ymm3, 170
+	vpternlogq ymm11, ymm18, ymm29, 216
+	vpternlogq ymm11, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2848], ymm16
-	vmovdqa64 ymm3, ymm22
 	vpermq ymm16, ymm4, 0
 	vpermq ymm17, ymm4, 85
-	vpermq ymm18, ymm4, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3136]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3136], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2624]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2624], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm12, ymm18
+	vpermq ymm12, ymm4, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3136]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3136], ymm19
+	vmovdqu64 ymm4, YMMWORD PTR [rdi+2624]
+	vpternlogq ymm4, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2624], ymm4
+	vpermq ymm19, ymm4, 170
+	vpternlogq ymm12, ymm18, ymm29, 216
+	vpternlogq ymm12, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2880], ymm16
-	vmovdqa64 ymm4, ymm22
 	vpermq ymm16, ymm5, 0
 	vpermq ymm17, ymm5, 85
-	vpermq ymm18, ymm5, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3168]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3168], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2656]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2656], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm13, ymm18
+	vpermq ymm13, ymm5, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3168]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3168], ymm19
+	vmovdqu64 ymm5, YMMWORD PTR [rdi+2656]
+	vpternlogq ymm5, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2656], ymm5
+	vpermq ymm19, ymm5, 170
+	vpternlogq ymm13, ymm18, ymm29, 216
+	vpternlogq ymm13, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2912], ymm16
-	vmovdqa64 ymm5, ymm22
 	vpermq ymm16, ymm6, 0
 	vpermq ymm17, ymm6, 85
-	vpermq ymm18, ymm6, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3200]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3200], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2688]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2688], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm14, ymm18
+	vpermq ymm14, ymm6, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3200]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3200], ymm19
+	vmovdqu64 ymm6, YMMWORD PTR [rdi+2688]
+	vpternlogq ymm6, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2688], ymm6
+	vpermq ymm19, ymm6, 170
+	vpternlogq ymm14, ymm18, ymm29, 216
+	vpternlogq ymm14, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2944], ymm16
-	vmovdqa64 ymm6, ymm22
 	vpermq ymm16, ymm7, 0
 	vpermq ymm17, ymm7, 85
-	vpermq ymm18, ymm7, 170
-	vpsubq ymm19, ymm17, ymm16
-	vpsubq ymm20, ymm16, ymm19
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+3232]
-	vpternlogq ymm21, ymm19, ymm30, 216
-	vmovdqu64 YMMWORD PTR [rdi+3232], ymm21
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+2720]
-	vpternlogq ymm22, ymm20, ymm29, 216
-	vmovdqu64 YMMWORD PTR [rdi+2720], ymm22
-	vpermq ymm24, ymm22, 170
-	vpternlogq ymm18, ymm20, ymm29, 216
-	vpternlogq ymm18, ymm24, ymm28, 216
-	vmovdqa64 ymm15, ymm18
+	vpermq ymm15, ymm7, 170
+	vpsubq ymm17, ymm17, ymm16
+	vpsubq ymm18, ymm16, ymm17
+	vmovdqu64 ymm19, YMMWORD PTR [rdi+3232]
+	vpternlogq ymm19, ymm17, ymm30, 216
+	vmovdqu64 YMMWORD PTR [rdi+3232], ymm19
+	vmovdqu64 ymm7, YMMWORD PTR [rdi+2720]
+	vpternlogq ymm7, ymm18, ymm29, 216
+	vmovdqu64 YMMWORD PTR [rdi+2720], ymm7
+	vpermq ymm19, ymm7, 170
+	vpternlogq ymm15, ymm18, ymm29, 216
+	vpternlogq ymm15, ymm19, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+2976], ymm16
-	vmovdqa64 ymm7, ymm22
 	mov rdx, rbx
 	shl rdx, 8
 	add rdx, rdi
 	add rdx, 4096
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3008]
-	vmovdqu64 YMMWORD PTR [rdx], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3040]
-	vmovdqu64 YMMWORD PTR [rdx+32], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3072]
-	vmovdqu64 YMMWORD PTR [rdx+64], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3104]
-	vmovdqu64 YMMWORD PTR [rdx+96], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3136]
-	vmovdqu64 YMMWORD PTR [rdx+128], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3168]
-	vmovdqu64 YMMWORD PTR [rdx+160], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3200]
-	vmovdqu64 YMMWORD PTR [rdx+192], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+3232]
-	vmovdqu64 YMMWORD PTR [rdx+224], ymm16
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3008]
+	vmovdqu64 YMMWORD PTR [rdx], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3040]
+	vmovdqu64 YMMWORD PTR [rdx+32], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3072]
+	vmovdqu64 YMMWORD PTR [rdx+64], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3104]
+	vmovdqu64 YMMWORD PTR [rdx+96], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3136]
+	vmovdqu64 YMMWORD PTR [rdx+128], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3168]
+	vmovdqu64 YMMWORD PTR [rdx+160], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3200]
+	vmovdqu64 YMMWORD PTR [rdx+192], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdi+3232]
+	vmovdqu64 YMMWORD PTR [rdx+224], ymm22
 	add rbx, 1
 	cmp rbx, 7
 	jne 25b
@@ -1573,22 +1533,22 @@ vg_ecdsa_p384_verify_ifma:
 	shl rdx, 8
 	add rdx, rdi
 	add rdx, 4096
-	vmovdqu64 ymm16, YMMWORD PTR [rdx]
-	vmovdqu64 YMMWORD PTR [rdi+3008], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdx+32]
-	vmovdqu64 YMMWORD PTR [rdi+3040], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdx+64]
-	vmovdqu64 YMMWORD PTR [rdi+3072], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdx+96]
-	vmovdqu64 YMMWORD PTR [rdi+3104], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdx+128]
-	vmovdqu64 YMMWORD PTR [rdi+3136], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdx+160]
-	vmovdqu64 YMMWORD PTR [rdi+3168], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdx+192]
-	vmovdqu64 YMMWORD PTR [rdi+3200], ymm16
-	vmovdqu64 ymm16, YMMWORD PTR [rdx+224]
-	vmovdqu64 YMMWORD PTR [rdi+3232], ymm16
+	vmovdqu64 ymm22, YMMWORD PTR [rdx]
+	vmovdqu64 YMMWORD PTR [rdi+3008], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdx+32]
+	vmovdqu64 YMMWORD PTR [rdi+3040], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdx+64]
+	vmovdqu64 YMMWORD PTR [rdi+3072], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdx+96]
+	vmovdqu64 YMMWORD PTR [rdi+3104], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdx+128]
+	vmovdqu64 YMMWORD PTR [rdi+3136], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdx+160]
+	vmovdqu64 YMMWORD PTR [rdi+3168], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdx+192]
+	vmovdqu64 YMMWORD PTR [rdi+3200], ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [rdx+224]
+	vmovdqu64 YMMWORD PTR [rdi+3232], ymm22
 	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
 	vmovdqu64 ymm0, YMMWORD PTR [rdi+2240]
 	vpermq ymm0, ymm0, 0
@@ -2295,357 +2255,357 @@ vg_ecdsa_p384_verify_ifma:
 	call {vg_p384_sqr4_ifma}
 	vmovdqu64 ymm30, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm31, YMMWORD PTR [r10+152]
-	vpermq ymm10, ymm0, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2496]
+	vpermq ymm8, ymm0, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2496]
 	vmovdqu64 YMMWORD PTR [rdi+3008], ymm0
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm0, ymm0, ymm10
-	vpsubq ymm0, ymm0, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm0, ymm0, ymm8
+	vpsubq ymm0, ymm0, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2496], ymm0
-	vpermq ymm10, ymm1, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2528]
+	vpermq ymm8, ymm1, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2528]
 	vmovdqu64 YMMWORD PTR [rdi+3040], ymm1
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm1, ymm1, ymm10
-	vpsubq ymm1, ymm1, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm1, ymm1, ymm8
+	vpsubq ymm1, ymm1, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2528], ymm1
-	vpermq ymm10, ymm2, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2560]
+	vpermq ymm8, ymm2, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2560]
 	vmovdqu64 YMMWORD PTR [rdi+3072], ymm2
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm2, ymm2, ymm10
-	vpsubq ymm2, ymm2, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm2, ymm2, ymm8
+	vpsubq ymm2, ymm2, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2560], ymm2
-	vpermq ymm10, ymm3, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2592]
+	vpermq ymm8, ymm3, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2592]
 	vmovdqu64 YMMWORD PTR [rdi+3104], ymm3
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm3, ymm3, ymm10
-	vpsubq ymm3, ymm3, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm3, ymm3, ymm8
+	vpsubq ymm3, ymm3, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2592], ymm3
-	vpermq ymm10, ymm4, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2624]
+	vpermq ymm8, ymm4, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2624]
 	vmovdqu64 YMMWORD PTR [rdi+3136], ymm4
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm4, ymm4, ymm10
-	vpsubq ymm4, ymm4, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm4, ymm4, ymm8
+	vpsubq ymm4, ymm4, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2624], ymm4
-	vpermq ymm10, ymm5, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2656]
+	vpermq ymm8, ymm5, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2656]
 	vmovdqu64 YMMWORD PTR [rdi+3168], ymm5
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm5, ymm5, ymm10
-	vpsubq ymm5, ymm5, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm5, ymm5, ymm8
+	vpsubq ymm5, ymm5, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2656], ymm5
-	vpermq ymm10, ymm6, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2688]
+	vpermq ymm8, ymm6, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2688]
 	vmovdqu64 YMMWORD PTR [rdi+3200], ymm6
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm6, ymm6, ymm10
-	vpsubq ymm6, ymm6, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm6, ymm6, ymm8
+	vpsubq ymm6, ymm6, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2688], ymm6
-	vpermq ymm10, ymm7, 85
-	vmovdqu64 ymm11, YMMWORD PTR [rdi+2720]
+	vpermq ymm8, ymm7, 85
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+2720]
 	vmovdqu64 YMMWORD PTR [rdi+3232], ymm7
-	vpandq ymm10, ymm10, ymm30
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm7, ymm7, ymm10
-	vpsubq ymm7, ymm7, ymm11
+	vpandq ymm8, ymm8, ymm30
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm7, ymm7, ymm8
+	vpsubq ymm7, ymm7, ymm9
 	vmovdqu64 YMMWORD PTR [rdi+2720], ymm7
 	call {vg_p384_sqr4_ifma}
 	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm31, YMMWORD PTR [r10+128]
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2752]
-	vpermq ymm12, ymm0, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3008]
-	vpsubq ymm10, ymm0, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2496]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3008], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm0, ymm30, 216
-	vmovdqa64 ymm0, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2496], ymm10
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2784]
-	vpermq ymm12, ymm1, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3040]
-	vpsubq ymm10, ymm1, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2528]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3040], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm1, ymm30, 216
-	vmovdqa64 ymm1, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2528], ymm10
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2816]
-	vpermq ymm12, ymm2, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3072]
-	vpsubq ymm10, ymm2, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2560]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3072], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm2, ymm30, 216
-	vmovdqa64 ymm2, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2560], ymm10
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2848]
-	vpermq ymm12, ymm3, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3104]
-	vpsubq ymm10, ymm3, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2592]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3104], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm3, ymm30, 216
-	vmovdqa64 ymm3, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2592], ymm10
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2880]
-	vpermq ymm12, ymm4, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3136]
-	vpsubq ymm10, ymm4, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2624]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3136], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm4, ymm30, 216
-	vmovdqa64 ymm4, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2624], ymm10
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2912]
-	vpermq ymm12, ymm5, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3168]
-	vpsubq ymm10, ymm5, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2656]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3168], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm5, ymm30, 216
-	vmovdqa64 ymm5, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2656], ymm10
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2944]
-	vpermq ymm12, ymm6, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3200]
-	vpsubq ymm10, ymm6, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2688]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3200], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm6, ymm30, 216
-	vmovdqa64 ymm6, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2688], ymm10
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+2976]
-	vpermq ymm12, ymm7, 85
-	vmovdqu64 ymm13, YMMWORD PTR [rdi+3232]
-	vpsubq ymm10, ymm7, ymm16
-	vpermq ymm13, ymm13, 0
-	vpermq ymm10, ymm10, 170
-	vmovdqu64 ymm14, YMMWORD PTR [rdi+2720]
-	vpsllq ymm15, ymm12, 3
-	vpsubq ymm10, ymm10, ymm12
-	vpandq ymm14, ymm14, ymm30
-	vpaddq ymm15, ymm15, ymm13
-	vpaddq ymm11, ymm10, ymm10
-	vpsubq ymm15, ymm15, ymm14
-	vpaddq ymm10, ymm11, ymm11
-	vmovdqu64 YMMWORD PTR [rdi+3232], ymm15
-	vpandq ymm11, ymm11, ymm31
-	vpsubq ymm10, ymm10, ymm13
-	vpandq ymm16, ymm16, ymm29
-	vpaddq ymm10, ymm10, ymm11
-	vpaddq ymm10, ymm10, ymm16
-	vpternlogq ymm10, ymm7, ymm30, 216
-	vmovdqa64 ymm7, ymm10
-	vmovdqu64 YMMWORD PTR [rdi+2720], ymm10
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2752]
+	vpermq ymm10, ymm0, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3008]
+	vpsubq ymm8, ymm0, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2496]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3008], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm0, ymm30, 216
+	vmovdqa64 ymm0, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2496], ymm8
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2784]
+	vpermq ymm10, ymm1, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3040]
+	vpsubq ymm8, ymm1, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2528]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3040], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm1, ymm30, 216
+	vmovdqa64 ymm1, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2528], ymm8
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2816]
+	vpermq ymm10, ymm2, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3072]
+	vpsubq ymm8, ymm2, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2560]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3072], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm2, ymm30, 216
+	vmovdqa64 ymm2, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2560], ymm8
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2848]
+	vpermq ymm10, ymm3, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3104]
+	vpsubq ymm8, ymm3, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2592]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3104], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm3, ymm30, 216
+	vmovdqa64 ymm3, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2592], ymm8
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2880]
+	vpermq ymm10, ymm4, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3136]
+	vpsubq ymm8, ymm4, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2624]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3136], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm4, ymm30, 216
+	vmovdqa64 ymm4, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2624], ymm8
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2912]
+	vpermq ymm10, ymm5, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3168]
+	vpsubq ymm8, ymm5, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2656]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3168], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm5, ymm30, 216
+	vmovdqa64 ymm5, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2656], ymm8
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2944]
+	vpermq ymm10, ymm6, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3200]
+	vpsubq ymm8, ymm6, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2688]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3200], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm6, ymm30, 216
+	vmovdqa64 ymm6, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2688], ymm8
+	vmovdqu64 ymm14, YMMWORD PTR [rdi+2976]
+	vpermq ymm10, ymm7, 85
+	vmovdqu64 ymm11, YMMWORD PTR [rdi+3232]
+	vpsubq ymm8, ymm7, ymm14
+	vpermq ymm11, ymm11, 0
+	vpermq ymm8, ymm8, 170
+	vmovdqu64 ymm12, YMMWORD PTR [rdi+2720]
+	vpsllq ymm13, ymm10, 3
+	vpsubq ymm8, ymm8, ymm10
+	vpandq ymm12, ymm12, ymm30
+	vpaddq ymm13, ymm13, ymm11
+	vpaddq ymm9, ymm8, ymm8
+	vpsubq ymm13, ymm13, ymm12
+	vpaddq ymm8, ymm9, ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3232], ymm13
+	vpandq ymm9, ymm9, ymm31
+	vpsubq ymm8, ymm8, ymm11
+	vpandq ymm14, ymm14, ymm29
+	vpaddq ymm8, ymm8, ymm9
+	vpaddq ymm8, ymm8, ymm14
+	vpternlogq ymm8, ymm7, ymm30, 216
+	vmovdqa64 ymm7, ymm8
+	vmovdqu64 YMMWORD PTR [rdi+2720], ymm8
 	call {vg_p384_sqr4_ifma}
 	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+168]
-	vpermq ymm10, ymm0, 2
-	vpermq ymm11, ymm0, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3008]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm0, ymm13, ymm30, 216
+	vpermq ymm8, ymm0, 2
+	vpermq ymm9, ymm0, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3008]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm0, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2752], ymm0
-	vmovdqa64 ymm0, ymm13
-	vpermq ymm10, ymm1, 2
-	vpermq ymm11, ymm1, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3040]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm1, ymm13, ymm30, 216
+	vmovdqa64 ymm0, ymm11
+	vpermq ymm8, ymm1, 2
+	vpermq ymm9, ymm1, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3040]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm1, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2784], ymm1
-	vmovdqa64 ymm1, ymm13
-	vpermq ymm10, ymm2, 2
-	vpermq ymm11, ymm2, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3072]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm2, ymm13, ymm30, 216
+	vmovdqa64 ymm1, ymm11
+	vpermq ymm8, ymm2, 2
+	vpermq ymm9, ymm2, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3072]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm2, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2816], ymm2
-	vmovdqa64 ymm2, ymm13
-	vpermq ymm10, ymm3, 2
-	vpermq ymm11, ymm3, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3104]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm3, ymm13, ymm30, 216
+	vmovdqa64 ymm2, ymm11
+	vpermq ymm8, ymm3, 2
+	vpermq ymm9, ymm3, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3104]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm3, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2848], ymm3
-	vmovdqa64 ymm3, ymm13
-	vpermq ymm10, ymm4, 2
-	vpermq ymm11, ymm4, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3136]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm4, ymm13, ymm30, 216
+	vmovdqa64 ymm3, ymm11
+	vpermq ymm8, ymm4, 2
+	vpermq ymm9, ymm4, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3136]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm4, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2880], ymm4
-	vmovdqa64 ymm4, ymm13
-	vpermq ymm10, ymm5, 2
-	vpermq ymm11, ymm5, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3168]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm5, ymm13, ymm30, 216
+	vmovdqa64 ymm4, ymm11
+	vpermq ymm8, ymm5, 2
+	vpermq ymm9, ymm5, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3168]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm5, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2912], ymm5
-	vmovdqa64 ymm5, ymm13
-	vpermq ymm10, ymm6, 2
-	vpermq ymm11, ymm6, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3200]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm6, ymm13, ymm30, 216
+	vmovdqa64 ymm5, ymm11
+	vpermq ymm8, ymm6, 2
+	vpermq ymm9, ymm6, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3200]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm6, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2944], ymm6
-	vmovdqa64 ymm6, ymm13
-	vpermq ymm10, ymm7, 2
-	vpermq ymm11, ymm7, 87
-	vmovdqu64 ymm12, YMMWORD PTR [rdi+3232]
-	vpsubq ymm10, ymm10, ymm11
-	vpsubq ymm13, ymm10, ymm12
-	vpaddq ymm12, ymm10, ymm10
-	vpaddq ymm10, ymm12, ymm12
-	vpaddq ymm12, ymm12, ymm10
-	vpternlogq ymm13, ymm12, ymm29, 216
-	vpternlogq ymm7, ymm13, ymm30, 216
+	vmovdqa64 ymm6, ymm11
+	vpermq ymm8, ymm7, 2
+	vpermq ymm9, ymm7, 87
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+3232]
+	vpsubq ymm8, ymm8, ymm9
+	vpsubq ymm11, ymm8, ymm10
+	vpaddq ymm10, ymm8, ymm8
+	vpaddq ymm8, ymm10, ymm10
+	vpaddq ymm10, ymm10, ymm8
+	vpternlogq ymm11, ymm10, ymm29, 216
+	vpternlogq ymm7, ymm11, ymm30, 216
 	vmovdqu64 YMMWORD PTR [rdi+2976], ymm7
-	vmovdqa64 ymm7, ymm13
+	vmovdqa64 ymm7, ymm11
 	movzx r8d, BYTE PTR [rdi+rbx*1+3568]
 	test r8, r8
 	je 216f

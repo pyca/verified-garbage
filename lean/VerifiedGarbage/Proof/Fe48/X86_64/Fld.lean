@@ -794,9 +794,15 @@ noncomputable def AV.seq {β : Type} (v : AV) (k : AV → β) : β :=
 
 theorem AV.seq_eq {β : Type} (v : AV) (k : AV → β) : v.seq k = k v := T.seq_eq _ _
 
-/-- The sum of the registers' forms, register `i`'s times `2^(48 i)`. -/
-noncomputable def sumA (R : List Nat) (t : Tree AV) : LF :=
-  List.rec (motive := fun _ => LF) [] (fun r _ ih => t.get r fun v => LF.add v.lf (LF.smul (2 ^ 48) ih)) R
+/-- The bits of the first limb, for limbs of `W` bits, and of 48 past them. -/
+noncomputable def wd (W : List Nat) : Nat := List.rec 48 (fun w _ _ => w) W
+/-- Those of the limbs after the first. -/
+noncomputable def wtl (W : List Nat) : List Nat := List.rec [] (fun _ W _ => W) W
+
+/-- The sum of the registers' forms, each times two to the bits of the limbs before. -/
+noncomputable def sumA (W R : List Nat) (t : Tree AV) : LF :=
+  List.rec (motive := fun _ => List Nat → LF) (fun _ => [])
+    (fun r _ ih W => t.get r fun v => LF.add v.lf (LF.smul (2 ^ wd W) (ih (wtl W)))) R W
 
 /-- Whether every coefficient is a multiple of `M`. -/
 noncomputable def allM (M : Nat) (a : LF) : Bool :=
@@ -807,19 +813,27 @@ noncomputable def within (lo hi : Nat) (x : Option (Nat × Nat)) : Bool :=
   Option.rec false (fun p => bif Nat.ble lo p.1 then Nat.ble p.2 hi else false) x
 
 /-- Whether the registers `R` stand for the negation of `neg`, modulo `M`, within `[lo, hi]` (with `ivO` added). -/
-noncomputable def chk (M : Nat) (neg : LF) (R : List Nat) (lo hi : Nat) (t : Tree AV) : Option Unit :=
-  bif allM M (LF.add (sumA R t) neg) then
+noncomputable def chk (M : Nat) (neg : LF) (W R : List Nat) (lo hi : Nat) (t : Tree AV) : Option Unit :=
+  bif allM M (LF.add (sumA W R t) neg) then
     (bif List.rec (motive := fun _ => Bool) true (fun r _ ih => bif t.get r (fun v => within lo hi v.iv) then ih else false) R then some () else none)
   else none
 
 /-- The check of a block. -/
-noncomputable def check (P : Par) (M : Nat) (l h : Nat → Int) (neg : LF) (R : List Nat) (lo hi : Nat) (is : List Instr) : Option Unit :=
-  SymRun.run AV.seq (actA P M) (num 32 is) (Tree.ofFn 5 fun r => av0 l h (r % 32)) [] fun t _ => chk M neg R lo hi t
+noncomputable def check (P : Par) (M : Nat) (l h : Nat → Int) (neg : LF) (W R : List Nat) (lo hi : Nat) (is : List Instr) : Option Unit :=
+  SymRun.run AV.seq (actA P M) (num 32 is) (Tree.ofFn 5 fun r => av0 l h (r % 32)) [] fun t _ => chk M neg W R lo hi t
 
-/-- `Σ 2^(48 i) f (R i)`. -/
-def sum48 (f : Nat → Int) : List Nat → Int
+/-- The sum of `f r` for the `r` in `R`, each times two to the bits of the limbs before, of which there are `W`. -/
+noncomputable def sumL (W : List Nat) (f : Nat → Int) : List Nat → Int
   | [] => 0
-  | r :: R => f r + 2 ^ 48 * sum48 f R
+  | r :: R => f r + 2 ^ wd W * sumL (wtl W) f R
+
+theorem sumL_congr {f g : Nat → Int} : ∀ {W R : List Nat}, (∀ r ∈ R, f r = g r) → sumL W f R = sumL W g R
+  | _, [], _ => rfl
+  | W, r :: R, h => by
+    show f r + 2 ^ wd W * sumL (wtl W) f R = g r + 2 ^ wd W * sumL (wtl W) g R
+    rw [h r List.mem_cons_self, sumL_congr fun r hr => h r (List.mem_cons_of_mem _ hr)]
+
+theorem pow_cast (n : Nat) : ((2 ^ n : Nat) : Int) = 2 ^ n := by simp
 
 theorem allM_ok {M : Nat} {v : Nat → Int} : ∀ {a : LF}, allM M a = true → (M : Int) ∣ ev v a
   | [], _ => Int.dvd_zero _
@@ -845,17 +859,17 @@ theorem av0_inv {l h : Nat → Int} {r : Nat} (hr : r < 32) (ht : tr r = .reg r)
     rw [Int.one_mul]; rfl
 
 theorem sumA_ok {t : Tree AV} {g : Nat → AV} (ht : t.Holds 5 g) (hg : ∀ r, Inv s₀ B M tr (g r) k) :
-    ∀ R : List Nat, (∀ r ∈ R, r < 32) → (M : Int) ∣ sum48 (fun r => (g r).t.int (envOf s₀) k) R -
-      ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) (sumA R t)
-  | [], _ => Int.dvd_zero _
-  | r :: R, hR => by
-    have ih := sumA_ok ht hg R fun r h => hR r (List.mem_cons_of_mem _ h)
-    have e : sumA (r :: R) t = LF.add (g r).lf (LF.smul (2 ^ 48) (sumA R t)) :=
-      Tree.get_eq 5 ht (hR r List.mem_cons_self) fun v => LF.add v.lf (LF.smul (2 ^ 48) (sumA R t))
+    ∀ W R : List Nat, (∀ r ∈ R, r < 32) → (M : Int) ∣ sumL W (fun r => (g r).t.int (envOf s₀) k) R -
+      ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) (sumA W R t)
+  | _, [], _ => Int.dvd_zero _
+  | W, r :: R, hR => by
+    have ih := sumA_ok ht hg (wtl W) R fun r h => hR r (List.mem_cons_of_mem _ h)
+    have e : sumA W (r :: R) t = LF.add (g r).lf (LF.smul (2 ^ wd W) (sumA (wtl W) R t)) :=
+      Tree.get_eq 5 ht (hR r List.mem_cons_self) fun v => LF.add v.lf (LF.smul (2 ^ wd W) (sumA (wtl W) R t))
     rw [e, ev_add, ev_smul]
-    exact dvd_eq (Int.dvd_add (hg r).lf (Int.dvd_mul_of_dvd_right (b := 2 ^ 48) ih)) (by
-      show (g r).t.int _ k + 2 ^ 48 * sum48 _ R - (_ + ((2 ^ 48 : Nat) : Int) * _) = _
-      rw [Int.mul_sub, show ((2 ^ 48 : Nat) : Int) = 2 ^ 48 from rfl]; omega)
+    exact dvd_eq (Int.dvd_add (hg r).lf (Int.dvd_mul_of_dvd_right (b := 2 ^ wd W) ih)) (by
+      show (g r).t.int _ k + 2 ^ wd W * sumL _ _ R - (_ + ((2 ^ wd W : Nat) : Int) * _) = _
+      rw [Int.mul_sub, pow_cast]; omega)
 
 theorem within_ok {lo hi : Nat} {x : Option (Nat × Nat)} (h : within lo hi x = true) : ∃ p, x = some p ∧ lo ≤ p.1 ∧ p.2 ≤ hi := by
   cases x with
@@ -867,11 +881,11 @@ theorem within_ok {lo hi : Nat} {x : Option (Nat × Nat)} (h : within lo hi x = 
     | true => rw [e] at h; exact ⟨p, rfl, Nat.ble_eq.mp e, Nat.ble_eq.mp h⟩
 
 /-- What a checked block does: modulo `M`, the registers `R` are, as limbs, the negation of `neg`, within the bounds. -/
-theorem check_wp {P : Par} {M : Nat} (hM : 1 ≤ M) {l h : Nat → Int} {neg : LF} {R : List Nat} {lo hi : Nat}
+theorem check_wp {P : Par} {M : Nat} (hM : 1 ≤ M) {l h : Nat → Int} {neg : LF} {W R : List Nat} {lo hi : Nat}
     {is : List Instr} {s₀ : State} (hc : Ctx P s₀) (hB : EnvOK s₀ (bnds l h)) (hR : ∀ r ∈ R, r < 32)
-    (hlo : ivO - 2 ^ 63 ≤ lo) (hhi : hi < ivO + 2 ^ 63) (e : check P M l h neg R lo hi is = some ()) :
+    (hlo : ivO - 2 ^ 63 ≤ lo) (hhi : hi < ivO + 2 ^ 63) (e : check P M l h neg W R lo hi is = some ()) :
     WP isa (.block is) s₀ fun s => ∃ σ, SRel P σ s₀ s ∧ ∀ k, k < 4 →
-      (∃ V, (M : Int) ∣ sum48 (fun r => (envOf s).v r k) R + ev (val (fun i => (envOf s₀).v i k) V) neg) ∧
+      (∃ V, (M : Int) ∣ sumL W (fun r => (envOf s).v r k) R + ev (val (fun i => (envOf s₀).v i k) V) neg) ∧
       ∀ r ∈ R, (lo : Int) - ivO ≤ (envOf s).v r k ∧ (envOf s).v r k ≤ (hi : Int) - ivO := by
   obtain ⟨g, st, t, h1, h2, h3⟩ := SymRun.run_sound AV.seq_eq (actA_below P M) (num 32 is) (SymRun.Tree.holds_ofFn 5 fun r => av0 l h (r % 32)) e
   obtain ⟨tr, ht, ht0⟩ := tr_exists P M is 32 .reg (fun r => av0 l h (r % 32)) []
@@ -884,7 +898,7 @@ theorem check_wp {P : Par} {M : Nat} (hM : 1 ≤ M) {l h : Nat → Int} {neg : L
       exact (SRel.init P s₀).reg r k hk, rfl, rfl, fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil⟩
   refine WP.mono (srun_ok hc is hi0 h4) fun s hs => ⟨_, hs, fun k hk => ?_⟩
   unfold chk at h3
-  cases c1 : allM M (LF.add (sumA R t) neg) with
+  cases c1 : allM M (LF.add (sumA W R t) neg) with
   | false => rw [c1] at h3; cases h3
   | true =>
     rw [c1] at h3
@@ -920,16 +934,10 @@ theorem check_wp {P : Par} {M : Nat} (hM : 1 ≤ M) {l h : Nat → Int} {neg : L
               · omega_using [l2, r2, e3]
             · exact ih (fun r h => hR r (List.mem_cons_of_mem _ h)) c2 r' h'
       refine ⟨⟨fun i => (tr i).int (envOf s₀) k, ?_⟩, fun r hr => (hb r hr).2⟩
-      have a1 := sumA_ok h2 (fun r => h5 r k hk) R hR
+      have a1 := sumA_ok h2 (fun r => h5 r k hk) W R hR
       have a2 := allM_ok (v := val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) c1
       rw [ev_add] at a2
-      have : ∀ R : List Nat, (∀ r ∈ R, (envOf s).v r k = (g r).t.int (envOf s₀) k) →
-          sum48 (fun r => (envOf s).v r k) R = sum48 (fun r => (g r).t.int (envOf s₀) k) R := by
-        intro R h
-        induction R with
-        | nil => rfl
-        | cons r R ih => simp only [sum48]; rw [h r List.mem_cons_self, ih fun r h' => h r (List.mem_cons_of_mem _ h')]
-      rw [this R fun r hr => (hb r hr).1]
+      rw [sumL_congr fun r hr => (hb r hr).1]
       exact dvd_eq (Int.dvd_add a1 a2) (by omega)
 
 end VG.Proof.Fe48.X86_64
@@ -1123,13 +1131,16 @@ structure Tm where
   c : Nat := 1
   s : Bool := false
 
-/-- The places' numbers: `Σ 2^(48 i) f i`. -/
-def num48 (f : Nat → Int) (n : Nat) : Int := sum48 f (List.range n)
+/-- The bits of the limbs of a field of `n` limbs: P-521's eleven are of its `⌈521 i / 11⌉`th bit and on, and the others' of 48. -/
+def wds (n : Nat) : List Nat := bif Nat.beq n 11 then [48, 47, 48, 47, 47, 48, 47, 47, 48, 47, 47] else []
+
+/-- The number of the limbs `f i`. -/
+noncomputable def numL (f : Nat → Int) (n : Nat) : Int := sumL (wds n) f (List.range n)
 
 /-- The place and lane of an element hold the limbs of `x`. -/
 structure Hd {m : Nat} [NeZero m] (al n : Nat) (s : State) (a : Ent) (x : Fin m) : Prop where
   bd : ∀ j < n, -(a.u * 2 ^ 57 : Nat) ≤ pl al s (a.b + j) a.k ∧ pl al s (a.b + j) a.k ≤ (a.u * 2 ^ 57 : Nat)
-  val : ofI m (num48 (fun j => pl al s (a.b + j) a.k) n) = x
+  val : ofI m (numL (fun j => pl al s (a.b + j) a.k) n) = x
 
 def Ent.zero : Ent := ⟨0, 0, 0⟩
 
@@ -1166,34 +1177,28 @@ theorem evF_congr {m : Nat} [NeZero m] {x y : Nat → Fin m} : ∀ {l : List Tm}
     unfold evF
     rw [h t List.mem_cons_self, evF_congr fun t ht => h t (List.mem_cons_of_mem _ ht)]
 
-theorem sum48_congr {f g : Nat → Int} : ∀ {R : List Nat}, (∀ r ∈ R, f r = g r) → sum48 f R = sum48 g R
-  | [], _ => rfl
-  | r :: R, h => by
-    show f r + 2 ^ 48 * sum48 f R = g r + 2 ^ 48 * sum48 g R
-    rw [h r List.mem_cons_self, sum48_congr fun r hr => h r (List.mem_cons_of_mem _ hr)]
-
-theorem sum48_lin (f g : Nat → Int) (c : Int) : ∀ R : List Nat, sum48 (fun r => f r + c * g r) R = sum48 f R + c * sum48 g R
-  | [] => by simp only [sum48]; omega
-  | r :: R => by
-    show f r + c * g r + 2 ^ 48 * sum48 (fun r => f r + c * g r) R = f r + 2 ^ 48 * sum48 f R + c * (g r + 2 ^ 48 * sum48 g R)
-    rw [sum48_lin f g c R]
+theorem sumL_lin (f g : Nat → Int) (c : Int) : ∀ W R : List Nat, sumL W (fun r => f r + c * g r) R = sumL W f R + c * sumL W g R
+  | _, [] => by simp only [sumL]; omega
+  | W, r :: R => by
+    show f r + c * g r + 2 ^ wd W * sumL (wtl W) (fun r => f r + c * g r) R = f r + 2 ^ wd W * sumL (wtl W) f R + c * (g r + 2 ^ wd W * sumL (wtl W) g R)
+    rw [sumL_lin f g c _ R]
     grind
 
-theorem sum48_evI (g : Nat → Nat → Int) (l : List Tm) (R : List Nat) :
-    sum48 (fun j => evI (g j) l) R = evI (fun i => sum48 (fun j => g j i) R) l := by
+theorem sumL_evI (g : Nat → Nat → Int) (l : List Tm) (W R : List Nat) :
+    sumL W (fun j => evI (g j) l) R = evI (fun i => sumL W (fun j => g j i) R) l := by
   induction l with
   | nil =>
     simp only [evI]
-    induction R with
+    induction R generalizing W with
     | nil => rfl
-    | cons r R ih => show 0 + 2 ^ 48 * sum48 (fun _ => 0) R = 0; rw [ih]; rfl
+    | cons r R ih => show 0 + 2 ^ wd W * sumL (wtl W) (fun _ => 0) R = 0; rw [ih, Int.mul_zero]; rfl
   | cons t l ih =>
     simp only [evI]
     cases t.s with
-    | false => rw [← ih]; exact sum48_lin _ _ _ R
+    | false => rw [← ih]; exact sumL_lin _ _ _ _ R
     | true =>
       rw [← ih]
-      have := sum48_lin (fun j => evI (g j) l) (fun j => g j t.i) (-(t.c : Int)) R
+      have := sumL_lin (fun j => evI (g j) l) (fun j => g j t.i) (-(t.c : Int)) W R
       simp only [Int.neg_mul, ← Int.sub_eq_add_neg] at this
       exact this
 
@@ -1364,8 +1369,8 @@ theorem lin_ok {m : Nat} [NeZero m] {P : Par} {n : Nat} {K : List Ent} {x : Nat 
       have q : pl P.al s (o.b + j) o.k = _ := r.int (by omega) (by omega)
       rw [q]; exact ⟨rfl, b⟩
     refine ⟨fun j hj => (hv j hj).2, ?_⟩
-    show ofI m (sum48 (fun j => pl P.al s (o.b + j) o.k) (List.range n)) = _
-    rw [sum48_congr fun j hj => (hv j (List.mem_range.1 hj)).1, sum48_evI, evF_ofI]
+    show ofI m (sumL (wds n) (fun j => pl P.al s (o.b + j) o.k) (List.range n)) = _
+    rw [sumL_congr fun j hj => (hv j (List.mem_range.1 hj)).1, sumL_evI, evF_ofI]
     exact evF_congr fun t ht => (hH t.i (a3 t ht).1).val
   intro i hi
   simp only [outK, List.length_map] at hi
@@ -1485,43 +1490,44 @@ theorem _root_.VG.Proof.P256.X86_64.Ifma.Ctx.vs {P : Par} {s₀ s : State} (hc :
 /-! ## Products as linear forms -/
 
 /-- `c` times the number in the registers `R`. -/
-noncomputable def linR (c : Nat) (R : List Nat) : LF :=
-  List.rec (motive := fun _ => LF) [] (fun r _ ih => (kIn r, c) :: LF.smul (2 ^ 48) ih) R
+noncomputable def linR (c : Nat) (W R : List Nat) : LF :=
+  List.rec (motive := fun _ => List Nat → LF) (fun _ => []) (fun r _ ih W => (kIn r, c) :: LF.smul (2 ^ wd W) (ih (wtl W))) R W
 
 /-- `c` times the register `r` times the number in the registers `R`. -/
-noncomputable def mulRow (c r : Nat) (R : List Nat) : LF :=
-  List.rec (motive := fun _ => LF) [] (fun r' _ ih => LF.add [(kPr (min r r') (max r r'), c)] (LF.smul (2 ^ 48) ih)) R
+noncomputable def mulRow (c r : Nat) (W R : List Nat) : LF :=
+  List.rec (motive := fun _ => List Nat → LF) (fun _ => [])
+    (fun r' _ ih W => LF.add [(kPr (min r r') (max r r'), c)] (LF.smul (2 ^ wd W) (ih (wtl W)))) R W
 
 /-- `c` times the numbers in the registers `R` and `R'`. -/
-noncomputable def mulR (c : Nat) (R R' : List Nat) : LF :=
-  List.rec (motive := fun _ => LF) [] (fun r _ ih => LF.add (mulRow c r R') (LF.smul (2 ^ 48) ih)) R
+noncomputable def mulR (c : Nat) (V W R R' : List Nat) : LF :=
+  List.rec (motive := fun _ => List Nat → LF) (fun _ => []) (fun r _ ih W => LF.add (mulRow c r V R') (LF.smul (2 ^ wd W) (ih (wtl W)))) R W
 
-theorem linR_ok {x V : Nat → Int} (c : Nat) : ∀ {R : List Nat}, (∀ r ∈ R, r < 32) → ev (val x V) (linR c R) = c * sum48 x R
-  | [], _ => by show (0 : Int) = c * 0; omega
-  | r :: R, h => by
-    show c * val x V (kIn r) + ev (val x V) (LF.smul (2 ^ 48) (linR c R)) = c * (x r + 2 ^ 48 * sum48 x R)
-    rw [ev_smul, val_in (h r List.mem_cons_self), linR_ok c fun r h' => h r (List.mem_cons_of_mem _ h'),
-      show ((2 ^ 48 : Nat) : Int) = 2 ^ 48 from rfl]
+theorem linR_ok {x V : Nat → Int} (c : Nat) : ∀ {W R : List Nat}, (∀ r ∈ R, r < 32) → ev (val x V) (linR c W R) = c * sumL W x R
+  | _, [], _ => by show (0 : Int) = c * 0; omega
+  | W, r :: R, h => by
+    show c * val x V (kIn r) + ev (val x V) (LF.smul (2 ^ wd W) (linR c (wtl W) R)) = c * (x r + 2 ^ wd W * sumL (wtl W) x R)
+    rw [ev_smul, val_in (h r List.mem_cons_self), linR_ok c fun r h' => h r (List.mem_cons_of_mem _ h'), pow_cast]
     grind
 
-theorem mulRow_ok {x V : Nat → Int} (c : Nat) {r : Nat} (hr : r < 32) : ∀ {R : List Nat}, (∀ r ∈ R, r < 32) →
-    ev (val x V) (mulRow c r R) = c * (x r * sum48 x R)
-  | [], _ => by show (0 : Int) = c * (x r * 0); rw [Int.mul_zero, Int.mul_zero]
-  | r' :: R, h => by
+theorem mulRow_ok {x V : Nat → Int} (c : Nat) {r : Nat} (hr : r < 32) : ∀ {W R : List Nat}, (∀ r ∈ R, r < 32) →
+    ev (val x V) (mulRow c r W R) = c * (x r * sumL W x R)
+  | _, [], _ => by show (0 : Int) = c * (x r * 0); rw [Int.mul_zero, Int.mul_zero]
+  | W, r' :: R, h => by
     have h0 := h r' List.mem_cons_self
-    show ev (val x V) (LF.add [(kPr (min r r') (max r r'), c)] (LF.smul (2 ^ 48) (mulRow c r R))) = c * (x r * (x r' + 2 ^ 48 * sum48 x R))
+    show ev (val x V) (LF.add [(kPr (min r r') (max r r'), c)] (LF.smul (2 ^ wd W) (mulRow c r (wtl W) R))) =
+      c * (x r * (x r' + 2 ^ wd W * sumL (wtl W) x R))
     rw [ev_add, ev_smul, mulRow_ok c hr fun r h' => h r (List.mem_cons_of_mem _ h')]
     simp only [ev]
-    rw [val_pr (by omega) (by omega), min_max_mul, show ((2 ^ 48 : Nat) : Int) = 2 ^ 48 from rfl]
+    rw [val_pr (by omega) (by omega), min_max_mul, pow_cast]
     grind
 
-theorem mulR_ok {x V : Nat → Int} (c : Nat) {R' : List Nat} (h' : ∀ r ∈ R', r < 32) : ∀ {R : List Nat}, (∀ r ∈ R, r < 32) →
-    ev (val x V) (mulR c R R') = c * (sum48 x R * sum48 x R')
-  | [], _ => by show (0 : Int) = c * (0 * _); rw [Int.zero_mul, Int.mul_zero]
-  | r :: R, h => by
-    show ev (val x V) (LF.add (mulRow c r R') (LF.smul (2 ^ 48) (mulR c R R'))) = c * ((x r + 2 ^ 48 * sum48 x R) * sum48 x R')
-    rw [ev_add, ev_smul, mulRow_ok c (h r List.mem_cons_self) h', mulR_ok c h' fun r h' => h r (List.mem_cons_of_mem _ h'),
-      show ((2 ^ 48 : Nat) : Int) = 2 ^ 48 from rfl]
+theorem mulR_ok {x V : Nat → Int} (c : Nat) {W' R' : List Nat} (h' : ∀ r ∈ R', r < 32) : ∀ {W R : List Nat}, (∀ r ∈ R, r < 32) →
+    ev (val x V) (mulR c W' W R R') = c * (sumL W x R * sumL W' x R')
+  | _, [], _ => by show (0 : Int) = c * (0 * _); rw [Int.zero_mul, Int.mul_zero]
+  | W, r :: R, h => by
+    show ev (val x V) (LF.add (mulRow c r W' R') (LF.smul (2 ^ wd W) (mulR c W' (wtl W) R R'))) =
+      c * ((x r + 2 ^ wd W * sumL (wtl W) x R) * sumL W' x R')
+    rw [ev_add, ev_smul, mulRow_ok c (h r List.mem_cons_self) h', mulR_ok c h' fun r h' => h r (List.mem_cons_of_mem _ h'), pow_cast]
     grind
 
 /-! ## Blocks of limbs in registers -/
@@ -1529,11 +1535,12 @@ theorem mulR_ok {x V : Nat → Int} (c : Nat) {R' : List Nat} (h' : ∀ r ∈ R'
 /-- The `n` registers from `o`. -/
 def rg (o n : Nat) : List Nat := (List.range n).map (Nat.add o)
 
-theorem sum48_rg (f : Nat → Int) (o n : Nat) : sum48 f (rg o n) = num48 (fun j => f (o + j)) n := by
-  unfold num48 rg
-  induction List.range n with
+theorem sumL_rg (f : Nat → Int) (o n : Nat) : sumL (wds n) f (rg o n) = numL (fun j => f (o + j)) n := by
+  unfold numL rg
+  generalize wds n = W
+  induction List.range n generalizing W with
   | nil => rfl
-  | cons r R ih => show f (o + r) + 2 ^ 48 * _ = f (o + r) + 2 ^ 48 * _; rw [ih]
+  | cons r R ih => show f (o + r) + 2 ^ wd _ * _ = f (o + r) + 2 ^ wd _ * _; rw [ih]
 
 /-- Bounds of the first `N` registers. -/
 def bd (N : Nat) (lo d : Int) (r : Nat) : Int := bif Nat.blt r N then lo else d
@@ -1574,12 +1581,12 @@ theorem ofI_dvd {m : Nat} [NeZero m] {a b : Int} (h : (m : Int) ∣ a + ((m - 1 
   rw [show a = b + (q - b) * m by grind, ofI_add_mul]
 
 /-- The registers' number `o`, lane `k`. -/
-def nR (n : Nat) (s : State) (o k : Nat) : Int := num48 (fun j => (envOf s).v (o + j) k) n
+noncomputable def nR (n : Nat) (s : State) (o k : Nat) : Int := numL (fun j => (envOf s).v (o + j) k) n
 
 /-- A checked block's result is the number in the registers from `o'` of before. -/
 theorem carry_ok {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {lo hi : Int} {L H : Nat} {is : List Instr} {s₀ : State} (hc : Ctx P s₀)
     (hw : Within N lo hi s₀) (ho : o + n ≤ 32) (hL : ivO - 2 ^ 63 ≤ L) (hH : H < ivO + 2 ^ 63)
-    (e : check P m (bd N lo (-2 ^ 63)) (bd N hi (2 ^ 63 - 1)) (linR (m - 1) (rg o n)) (rg o n) L H is = some ()) :
+    (e : check P m (bd N lo (-2 ^ 63)) (bd N hi (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg o n)) (wds n) (rg o n) L H is = some ()) :
     WP isa (.block is) s₀ fun s => Vs P s₀ s ∧ ∀ k < 4, ofI m (nR n s o k) = ofI m (nR n s₀ o k) ∧
       ∀ j < n, (L : Int) - ivO ≤ (envOf s).v (o + j) k ∧ (envOf s).v (o + j) k ≤ (H : Int) - ivO := by
   have hr : ∀ r ∈ rg o n, r < 32 := by
@@ -1589,13 +1596,13 @@ theorem carry_ok {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {lo hi : Int} {L H
     show o + j < 32; omega
   refine WP.mono (check_wp (Nat.pos_of_ne_zero (NeZero.ne m)) hc hw.env hr hL hH e) fun s ⟨σ, hs, h⟩ => ⟨hs.vs hc.small, fun k hk => ?_⟩
   obtain ⟨⟨V, h1⟩, h2⟩ := h k hk
-  rw [linR_ok _ hr, sum48_rg, sum48_rg] at h1
+  rw [linR_ok _ hr, sumL_rg, sumL_rg] at h1
   exact ⟨ofI_dvd h1, fun j hj => h2 (o + j) (List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩)⟩
 
 /-- A checked block's result is the product of the numbers in the registers from `0` and `o`. -/
 theorem prod_ok {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {lo hi : Int} {L H : Nat} {is : List Instr} {s₀ : State} (hc : Ctx P s₀)
     (hw : Within N lo hi s₀) (ho : o + n ≤ 32) (hL : ivO - 2 ^ 63 ≤ L) (hH : H < ivO + 2 ^ 63)
-    (e : check P m (bd N lo (-2 ^ 63)) (bd N hi (2 ^ 63 - 1)) (mulR (m - 1) (rg 0 n) (rg o n)) (rg 0 n) L H is = some ()) :
+    (e : check P m (bd N lo (-2 ^ 63)) (bd N hi (2 ^ 63 - 1)) (mulR (m - 1) (wds n) (wds n) (rg 0 n) (rg o n)) (wds n) (rg 0 n) L H is = some ()) :
     WP isa (.block is) s₀ fun s => Vs P s₀ s ∧ ∀ k < 4, ofI m (nR n s 0 k) = ofI m (nR n s₀ 0 k) * ofI m (nR n s₀ o k) ∧
       ∀ j < n, (L : Int) - ivO ≤ (envOf s).v (0 + j) k ∧ (envOf s).v (0 + j) k ≤ (H : Int) - ivO := by
   have hr {o : Nat} (ho : o + n ≤ 32) : ∀ r ∈ rg o n, r < 32 := by
@@ -1606,7 +1613,7 @@ theorem prod_ok {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {lo hi : Int} {L H 
   have h0 := hr (o := 0) (by omega)
   refine WP.mono (check_wp (Nat.pos_of_ne_zero (NeZero.ne m)) hc hw.env h0 hL hH e) fun s ⟨σ, hs, h⟩ => ⟨hs.vs hc.small, fun k hk => ?_⟩
   obtain ⟨⟨V, h1⟩, h2⟩ := h k hk
-  rw [mulR_ok _ (hr ho) h0, sum48_rg, sum48_rg, sum48_rg] at h1
+  rw [mulR_ok _ (hr ho) h0, sumL_rg, sumL_rg, sumL_rg] at h1
   exact ⟨(ofI_dvd h1).trans (ofI_mul _ _), fun j hj => h2 (0 + j) (List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩)⟩
 
 /-! ## Field elements -/
@@ -1615,7 +1622,7 @@ theorem hd_reg {m : Nat} [NeZero m] {al n o k u : Nat} {s : State} {x : Fin m} (
     Hd al n s ⟨o, k, u⟩ x ↔ (∀ j < n, -(u * 2 ^ 57 : Nat) ≤ (envOf s).v (o + j) k ∧ (envOf s).v (o + j) k ≤ (u * 2 ^ 57 : Nat)) ∧
       ofI m (nR n s o k) = x := by
   have e : ∀ j < n, pl al s (o + j) k = (envOf s).v (o + j) k := fun j hj => pl_reg al s (by omega) k
-  have e' : num48 (fun j => pl al s (o + j) k) n = nR n s o k := sum48_congr fun j hj => e j (List.mem_range.1 hj)
+  have e' : numL (fun j => pl al s (o + j) k) n = nR n s o k := sumL_congr fun j hj => e j (List.mem_range.1 hj)
   constructor
   · intro h
     refine ⟨fun j hj => ?_, e' ▸ h.val⟩
@@ -1624,7 +1631,7 @@ theorem hd_reg {m : Nat} [NeZero m] {al n o k u : Nat} {s : State} {x : Fin m} (
     refine ⟨fun j hj => ?_, ?_⟩
     · show _ ≤ pl al s (o + j) k ∧ pl al s (o + j) k ≤ _
       rw [e j hj]; exact h.1 j hj
-    · show ofI m (num48 (fun j => pl al s (o + j) k) n) = x
+    · show ofI m (numL (fun j => pl al s (o + j) k) n) = x
       rw [e']; exact h.2
 
 /-- An element in a slot before `sp`. -/
@@ -1654,7 +1661,7 @@ theorem Hd.keep {m : Nat} [NeZero m] {P : Par} {n sp : Nat} {s₀ s : State} {a 
     omega
   refine ⟨fun j hj => ?_, ?_⟩
   · rw [e j hj]; exact H.bd j hj
-  · rw [← H.val]; exact congrArg _ (sum48_congr fun j hj => e j (List.mem_range.1 hj))
+  · rw [← H.val]; exact congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))
 
 /-- The first `c` elements are in the registers, four in each vector, and the others in slots before `sp`. -/
 structure Args (al n sp c : Nat) (K : List Ent) : Prop where
@@ -1675,15 +1682,15 @@ structure FldOk (P : Par) (m n sp : Nat) (car car2 sqr mul : List Instr) : Prop 
   hlo : P.lo ≤ sp
   hwin : sp ≤ P.win
   cst : 4 ≤ P.cst.length
-  car : check { P with lo := sp } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (rg 0 n)) (rg 0 n)
+  car : check { P with lo := sp } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg 0 n)) (wds n) (rg 0 n)
     ivO (ivO + 2 ^ 49) car = some ()
-  car2a : check { P with lo := sp } m (bd (2 * n) (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd (2 * n) (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (rg 0 n)) (rg 0 n)
+  car2a : check { P with lo := sp } m (bd (2 * n) (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd (2 * n) (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg 0 n)) (wds n) (rg 0 n)
     ivO (ivO + 2 ^ 49) car2 = some ()
-  car2b : check { P with lo := sp } m (bd (2 * n) (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd (2 * n) (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (rg n n)) (rg n n)
+  car2b : check { P with lo := sp } m (bd (2 * n) (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd (2 * n) (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg n n)) (wds n) (rg n n)
     ivO (ivO + 2 ^ 49) car2 = some ()
-  sqr : check { P with lo := sp } m (bd n 0 (-2 ^ 63)) (bd n (2 ^ 49) (2 ^ 63 - 1)) (mulR (m - 1) (rg 0 n) (rg 0 n)) (rg 0 n)
+  sqr : check { P with lo := sp } m (bd n 0 (-2 ^ 63)) (bd n (2 ^ 49) (2 ^ 63 - 1)) (mulR (m - 1) (wds n) (wds n) (rg 0 n) (rg 0 n)) (wds n) (rg 0 n)
     (ivO - 2 ^ 57) (ivO + 2 ^ 57) sqr = some ()
-  mul : check { P with lo := sp } m (bd (2 * n) 0 (-2 ^ 63)) (bd (2 * n) (2 ^ 49) (2 ^ 63 - 1)) (mulR (m - 1) (rg 0 n) (rg n n)) (rg 0 n)
+  mul : check { P with lo := sp } m (bd (2 * n) 0 (-2 ^ 63)) (bd (2 * n) (2 ^ 49) (2 ^ 63 - 1)) (mulR (m - 1) (wds n) (wds n) (rg 0 n) (rg n n)) (wds n) (rg 0 n)
     (ivO - 2 ^ 57) (ivO + 2 ^ 57) mul = some ()
 
 theorem holds_prod {m : Nat} [NeZero m] {P : Par} {n sp c : Nat} {s₀ s : State} {K : List Ent} {x : Nat → Fin m} {y : Nat → Fin m}
