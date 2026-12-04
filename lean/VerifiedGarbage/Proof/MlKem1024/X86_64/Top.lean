@@ -71,10 +71,10 @@ code they share once. -/
 theorem kpke1024_checks :
     ((kpkeKg kem1024 .avx2 keygenMul16Y).allInstrs (hasBits (bSp + bNs)) &&
       (kpkeKg kem1024 .avx2 keygenMul16Y).depth == 0 && ctlOk (kpkeKg kem1024 .avx2 keygenMul16Y)) = true ∧
-    ((kpkeEnc kem1024 .avx2 encryptMul16Y).allInstrs (hasBits (bSp + bNs)) &&
-      (kpkeEnc kem1024 .avx2 encryptMul16Y).depth == 0 && ctlOk (kpkeEnc kem1024 .avx2 encryptMul16Y)) = true ∧
-    ((kpkeEnc kem1024 .avx2 Z.encryptMul).allInstrs (hasBits (bSp + bNs)) &&
-      (kpkeEnc kem1024 .avx2 Z.encryptMul).depth == 0 && ctlOk (kpkeEnc kem1024 .avx2 Z.encryptMul)) = true ∧
+    ((KMul.avx2.enc kem1024).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx2.enc kem1024).depth == 0 && ctlOk (KMul.avx2.enc kem1024)) = true ∧
+    ((KMul.avx512.enc kem1024).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx512.enc kem1024).depth == 0 && ctlOk (KMul.avx512.enc kem1024)) = true ∧
     ((KMul.avx2.dec kem1024).allInstrs (hasBits (bSp + bNs)) &&
       (KMul.avx2.dec kem1024).depth == 0 && ctlOk (KMul.avx2.dec kem1024)) = true ∧
     ((KMul.avx512.dec kem1024).allInstrs (hasBits (bSp + bNs)) &&

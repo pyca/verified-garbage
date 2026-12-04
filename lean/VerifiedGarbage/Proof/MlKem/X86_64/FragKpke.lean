@@ -32,7 +32,7 @@ theorem ce_mem (st : State) {p : Addr} {n : Nat} (hn : n ≤ 2 ^ 64) (h : (below
 /-- The calls of the K-PKE functions: each one's contract, met by its code. -/
 structure KpkeOk (L : Kem) : Prop where
   kg : CalleeOk (kpkeKgK L) (kpkeKg L .avx2 keygenMul16Y)
-  enc : ∀ {M : KMul}, CalleeOk (kpkeEncK L) (kpkeEnc L .avx2 M.enc)
+  enc : ∀ {M : KMul}, CalleeOk (kpkeEncK L) (M.enc L)
   dec : ∀ {M : KMul}, CalleeOk (kpkeDecK L) (M.dec L)
 
 /-- What a call of `vg_mlkem*_kpke_keygen` of the parameter set `L` needs. -/

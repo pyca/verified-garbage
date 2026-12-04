@@ -968,7 +968,7 @@ elab "closedP_in " v:ident p:ident : tactic => withMainContext do
     let e ← elabTerm x none
     if g.containsFVar e.fvarId! then throwError "the goal mentions {e}"
   let calls := [``Impl.MlKem.X86_64.kemEncapsHP16, ``Impl.MlKem.X86_64.EncapsHP16.encrypt,
-    ``Impl.MlKem.X86_64.Kem.kpkeEncAt, ``Impl.MlKem.X86_64.kpkeEnc]
+    ``Impl.MlKem.X86_64.Kem.kpkeEncAt, ``Impl.MlKem.X86_64.kpkeEnc, ``Impl.MlKem.X86_64.KMul.enc]
   if (g.find? fun e => e.isConst && calls.contains e.constName!).isSome then
     throwError "the goal calls the K-PKE functions"
 
@@ -1064,10 +1064,10 @@ code they share once. -/
 theorem kpke768_checks :
     ((kpkeKg kem768 .avx2 keygenMul16Y).allInstrs (hasBits (bSp + bNs)) &&
       (kpkeKg kem768 .avx2 keygenMul16Y).depth == 0 && ctlOk (kpkeKg kem768 .avx2 keygenMul16Y)) = true ∧
-    ((kpkeEnc kem768 .avx2 encryptMul16Y).allInstrs (hasBits (bSp + bNs)) &&
-      (kpkeEnc kem768 .avx2 encryptMul16Y).depth == 0 && ctlOk (kpkeEnc kem768 .avx2 encryptMul16Y)) = true ∧
-    ((kpkeEnc kem768 .avx2 Z.encryptMul).allInstrs (hasBits (bSp + bNs)) &&
-      (kpkeEnc kem768 .avx2 Z.encryptMul).depth == 0 && ctlOk (kpkeEnc kem768 .avx2 Z.encryptMul)) = true ∧
+    ((KMul.avx2.enc kem768).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx2.enc kem768).depth == 0 && ctlOk (KMul.avx2.enc kem768)) = true ∧
+    ((KMul.avx512.enc kem768).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx512.enc kem768).depth == 0 && ctlOk (KMul.avx512.enc kem768)) = true ∧
     ((KMul.avx2.dec kem768).allInstrs (hasBits (bSp + bNs)) &&
       (KMul.avx2.dec kem768).depth == 0 && ctlOk (KMul.avx2.dec kem768)) = true ∧
     ((KMul.avx512.dec kem768).allInstrs (hasBits (bSp + bNs)) &&

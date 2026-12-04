@@ -40,7 +40,7 @@ theorem KpkeOk.narrow {L : Kem} (h : KpkeOk L) (n : Nat) : KpkeOk (narrowL L n) 
     exact h.kg
   enc := fun {M} => by
     rw [show kpkeEncK (narrowL L n) = kpkeEncK L from rfl,
-      show kpkeEnc (narrowL L n) .avx2 M.enc = kpkeEnc L .avx2 M.enc from rfl]
+      show M.enc (narrowL L n) = M.enc L by cases M <;> rfl]
     exact h.enc
   dec := fun {M} => by
     rw [show kpkeDecK (narrowL L n) = kpkeDecK L from rfl, show M.dec (narrowL L n) = M.dec L by cases M <;> rfl]

@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlKem.X86_64.Ntt
 
 /-!
-# ML-KEM on x86-64: the products of K-PKE with AVX-512
+# ML-KEM on x86-64: the transforms and products of K-PKE with AVX-512
 
 A polynomial is in eight registers, 32 signed words in each, in `(-b q, b q)`
 for a `b` that grows with the layers. A word `x` times the zeta `ζ` is a
@@ -84,6 +84,20 @@ def frows (d o : Nat) : List (List Cst) :=
 /-- `Decompress_d` of the low `d` bits of each place. -/
 def drow (d : Nat) : List Cst := row32w fun y => .w ((3329 * (y % 2 ^ d) + 2 ^ (d - 1)) / 2 ^ d)
 
+/-- The rows that put values of `w` bits next to each other, of which word `p i` holds the `i`-th: how far down the first
+one in each word is moved, what moves the next two up, and the places of the three (`pack`). -/
+def prows (w : Nat) (p : Nat → Nat) : List (List Cst) :=
+  let b := fun j => w * (16 * j / w + 1) - 16 * j
+  [row32w fun j => .w (16 * j % w), row32w fun j => .w (if b j < 16 then 2 ^ b j else 0),
+    row32w fun j => .w (if b j + w < 16 then 2 ^ (b j + w) else 0)] ++
+  (List.range 3).map fun i => row32w fun j => .w (p (16 * j / w + i) % 32)
+
+/-- The rows of `Compress_d`: `1664 · 2⁻ᵈ`, `2ᵈ` times `2¹⁶` and that times `q⁻¹`, and a mask. -/
+def crows (d : Nat) : List (List Cst) :=
+  let z := 2 ^ d * R % 3329
+  [row32w fun _ => .w (1664 * 1665 ^ d % 3329), row32w fun _ => .w z, row32w fun _ => .w (z * 62209 % 65536),
+    row32w fun _ => .w (2 ^ d - 1)]
+
 /-- The rows of the table, 32 words each:
 * 0: `q`;
 * 1, 3, 5, 7: the permutations of `NTT`, and of `NTT⁻¹`: its first layer's,
@@ -92,13 +106,15 @@ def drow (d : Nat) : List Cst := row32w fun y => .w ((3329 * (y % 2 ^ d) + 2 ^ (
 * 17 to 30: zetas 1 to 7;
 * 31 to 62: the zetas of the layers with `len` of 16, 8, 4 and 2, for each two registers;
 * 63 to 78: what each register of `ĝ` is multiplied by for `(g₀, g₁ γ)`;
-* 79 and 80: the words of a register, each in a doubleword, in two registers;
-  81: their mask; 82: ones; 83: `q⁻¹ mod 2¹⁶`; 84: `q` in doublewords;
+* 79: 1664; 80: 2; 81: 1665; 82: ones; 83: `q⁻¹ mod 2¹⁶`; 84: `q` in doublewords;
 * 85, 90, 95 and 100: values of 10, 11, 4 and 5 bits (`frows`), each with
   `2¹⁶⁻ᵈ` or `Decompress_d`; 105: of 12 bits, and 109: the first two of these
   rows for the last 48 of 64 bytes;
 * 111: `2q`; 112: `2¹⁵`; 113: `2¹² - 1`; 114 and 115: what `Compress₁` compares
-  with; 116 and 117: the places of the bits of `m`, and their masks. -/
+  with; 116 and 117: the places of the bits of `m`, and their masks;
+* 118, 128, 138 and 148: `Compress_d` of 10, 11, 4 and 5 bits (`crows`), and what puts its values next to each
+  other (`prows`); 158 and 159: 1 and `2ᵈ`, for pairs of those of 4 and of 5 bits;
+* 160 and 161: the words of `m` with each bit, and what moves it to the top. -/
 def rows : List (List Cst) :=
   [row32w fun _ => .w 3329] ++ ixrows rot ++ ixrows (fun p => unrot (31 - p)) ++ ixrows (fun p => 31 - unrot p) ++
   ixrows unrot ++ zrows (fun _ => 128) ++ zrows (fun _ => 131) ++ zrows (fun _ => 129) ++ zrows (fun _ => 130) ++
@@ -106,12 +122,15 @@ def rows : List (List Cst) :=
   (List.range 4).flatMap (fun l => (List.range 4).flatMap fun j =>
     zrows fun i => 8 * 2 ^ l + 2 * 2 ^ l * j + i / 2 % (2 * 2 ^ l)) ++
   (List.range 8).flatMap (fun b => zrows fun i => if i % 2 = 0 then 131 else 132 + 16 * b + i / 2) ++
-  [row32w fun i => .w (i / 2), row32w fun i => .w (16 + i / 2), row32w fun i => .w (if i % 2 = 0 then 65535 else 0),
+  [row32w fun _ => .w 1664, row32w fun _ => .w 2, row32w fun _ => .w 1665,
     row32w fun _ => .w 1, row32w fun _ => .w 62209, row32w fun i => .w (if i % 2 = 0 then 3329 else 0)] ++
   frows 10 0 ++ [row32w fun _ => .w 64] ++ frows 11 0 ++ [row32w fun _ => .w 32] ++ frows 4 24 ++ [drow 4] ++
   frows 5 22 ++ [drow 5] ++ frows 12 0 ++ (frows 12 8).take 2 ++
   [row32w fun _ => .w 6658, row32w fun _ => .w 32768, row32w fun _ => .w 4095, row32w fun _ => .w 832, row32w fun _ => .w 2497,
-    row32w fun e => .w (e / 2 + 16 * (e % 2)), row32w fun e => .w (2 ^ (e / 2))]
+    row32w fun e => .w (e / 2 + 16 * (e % 2)), row32w fun e => .w (2 ^ (e / 2))] ++
+  crows 10 ++ prows 10 id ++ crows 11 ++ prows 11 id ++ crows 4 ++ prows 8 (2 * ·) ++ crows 5 ++ prows 10 (2 * ·) ++
+  [row32w fun e => .w (if e % 2 = 0 then 1 else 16), row32w fun e => .w (if e % 2 = 0 then 1 else 32),
+    row32w fun e => .w (e / 16), row32w fun e => .w (2 ^ (15 - e % 16))]
 
 /-- The table. -/
 def zTab : List (BitVec 64) := rows.flatMap fun r => (List.range 8).map fun j =>
@@ -230,13 +249,6 @@ def fin (i : Nat) (m : Regs) : List Instr × Regs :=
   ([zb .vpsubw t b a, zb .vpaddw a a b] ++ mt a b .xmm11 .xmm12 ++ mt t b .xmm13 .xmm14,
     (m.set (i + 4) t).set 8 b)
 
-/-- The words of register `b` in `[0, q)`, as doublewords to `p`. -/
-def outW (p : Reg) (b : Nat) (m : Regs) : List Instr × Regs :=
-  let x := m.at b; let t := m.at 8
-  ([zb .vpmulhw t x .xmm14, zb .vpandq t t .xmm15, zb .vpaddw x x t, .zop (.vpermw t .xmm11 x),
-    .zop (.vpermw x .xmm12 x), zb .vpandq t t .xmm13, zb .vpandq x x .xmm13,
-    .vmovdqu32Store (at_ p (128 * b)) t, .vmovdqu32Store (at_ p (128 * b + 64)) x], m)
-
 /-- The seven layers. -/
 def nttInvL : List (Regs → List Instr × Regs) :=
   [ix 3] ++ (List.range 4).map (fun j => inv false j (55 + 2 * (3 - j))) ++ [ix 7] ++
@@ -246,10 +258,6 @@ def nttInvL : List (Regs → List Instr × Regs) :=
   [zz 29, (gs · 0 1), zz 27, (gs · 2 3), zz 25, (gs · 4 5), zz 23, (gs · 6 7),
    zz 21, (gs · 0 2), (gs · 1 3), zz 19, (gs · 4 6), (gs · 5 7), red 0, zz 13, ix 15] ++
   (List.range 4).map fin
-
-/-- `NTT⁻¹` of the polynomial of words at `p`, to its 1024 bytes as `u32`s. -/
-def nttInv (p : Reg) : List Instr :=
-  load8 p ++ (pieces regs0 (nttInvL ++ [keep [zrow .xmm11 79, zrow .xmm12 80, zrow .xmm13 81, zrow .xmm14 82]] ++ (List.range 8).map (outW p))).1
 
 /-! ## Products -/
 
@@ -270,12 +278,6 @@ def sumOut (p : Reg) : List Instr :=
     zb .vpmaddwd .xmm2 .xmm2 .xmm14, zb .vpsubd .xmm3 .xmm3 .xmm1, zb .vpsubd .xmm4 .xmm4 .xmm2,
     .zop (.vprold .xmm3 .xmm3 16), zb .vporq .xmm3 .xmm3 .xmm4, .vmovdqu32Store (ax p 0) .xmm3]
 
-/-- The words of 32 `u32`s at `[rdx + 2 rax + o]` (`rdx` moves) to `xmm0`. -/
-def pack (o : Nat) : List Instr :=
-  [.vmovdqu32Load .xmm0 (ax .rdx o), .vmovdqu32Load .xmm2 (ax .rdx (o + 64)), zmov .xmm1 .xmm0,
-    .zop (.vpermt2d .xmm1 .xmm12 .xmm2), .zop (.vpermt2d .xmm0 .xmm11 .xmm2), .zop (.vprold .xmm1 .xmm1 16),
-    zb .vporq .xmm0 .xmm0 .xmm1]
-
 /-- The eight registers of a row. -/
 def rowLoop (body : List Instr) : Prog isa :=
   .seq (.block [.mov32 .rax (.imm 0)]) (rcxLoop 8 (body ++ [.alu .add .rax (.imm 64)]))
@@ -286,31 +288,11 @@ def row (sa k : Nat) : Prog isa :=
   rowLoop ((List.range k).flatMap (fun j => .vmovdqu32Load .xmm0 (ax .rsi (sa * j)) :: term .r8 (1024 * j) (j == 0)) ++
     sumOut .rdi)
 
-/-- That of the `k` polynomials of `u32`s from `rdx`. -/
-def row32 (k : Nat) : Prog isa :=
-  rowLoop ((List.range k).flatMap (fun j => pack (1024 * j) ++ term .r8 (1024 * j) (j == 0)) ++
-    sumOut .rdi ++ [.alu .add .rdx (.imm 64)])
-
 /-- A loop of `n` iterations, counted in `r10`. -/
 def r10Loop (n : Nat) (c : Prog isa) : Prog isa :=
   .seq (.block [.mov32 .r10 (.imm (BitVec.ofNat 32 n))]) (.loop (.seq c (.block [.alu .sub .r10 (.imm 1)])) .ne)
 
 /-- A polynomial of words at `[rcx]` to its factor at `[r11]`, and the next ones. -/
 def nttGB : Prog isa := .block (nttG .rcx .r11 ++ [.alu .add .rcx (.imm 512), .alu .add .r11 (.imm 1024)])
-
-/-- The inverse transform of the polynomial at `[rdi]`, and the next one. -/
-def nttInvB : Prog isa := .block (nttInv .rdi ++ [.alu .add .rdi (.imm 1024)])
-
-/-- `encrypt_mul`. -/
-def encryptMul (k : Nat) : Prog isa :=
-  .seq (.block (pro ++ [.mov .r11 (.reg .r8)])) <|
-  .seq (r10Loop k nttGB) <|
-  .seq (.block [zrow .xmm13 83, zrow .xmm14 84]) <|
-  .seq (r10Loop k (.seq (row (512 * k) k) (.block [.alu .add .rsi (.imm 512), .alu .add .rdi (.imm 1024)]))) <|
-  .seq (.block [zrow .xmm11 7, zrow .xmm12 8]) <|
-  .seq (row32 k) <|
-  .seq (.block [.alu .sub .rdi (.imm (BitVec.ofNat 32 (1024 * k)))]) <|
-  .seq (r10Loop (k + 1) nttInvB)
-    (.block [.vop .vzeroupper])
 
 end VG.Impl.MlKem.X86_64.Z
