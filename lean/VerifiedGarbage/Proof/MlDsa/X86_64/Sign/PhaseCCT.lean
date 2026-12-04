@@ -832,8 +832,8 @@ theorem famP_yhP (p : Params) (j : Nat) : famP (yhP p 0) j = yhP p j := by
 /-- What `w[i]` needs of the layout. -/
 def wChk (p : Params) (i : Nat) : Bool :=
   let w := pS (wBase p + i)
-  dotChk (sgB p) (sgW p) w (aP p i 0) (yhP p 0) p.ℓ && icwChk p [(w, 1024), (sc oPS, 1024)] i &&
-    decide (p.ℓ = 4 ∨ p.ℓ = 5 ∨ p.ℓ = 7)
+  dotChk (sgB p) (sgW p) w (aP p i 0) (yhP p 0) p.ℓ && icwChk p [(w, 1024)] i && ipChk (sgB p) (sgW p) w &&
+    icwChk p [(w, 1024), (sc oPS, 1024)] i && decide (p.ℓ = 4 ∨ p.ℓ = 5 ∨ p.ℓ = 7)
 
 /-- `Â[i, j]`, reduced, for `j < ℓ`. -/
 theorem rowA {p : Params} {D : Nat} {σ : State} {t i : Nat} (hi : i < p.k) {s : State} (I : ICw p D SL σ t i s)
@@ -848,17 +848,20 @@ theorem rowW_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : D
     (hc : wChk p i = true) (hi : i < p.k) {s : State} (h : ICw p D SL σ t i s) :
     WP isa (rowW P p i) s (ICw p D SL σ t (i + 1)) := by
   simp only [wChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨cd, c2⟩, hl⟩ := hc
+  obtain ⟨⟨⟨⟨cd, c1⟩, ci⟩, c2⟩, hl⟩ := hc
   unfold rowW
-  refine WP.mono (dotAt_ok (hP.dotInv p.ℓ hl) hd h.l.st.lay cd
+  refine WP.seq (WP.mono (dotAt_ok (hP.dot p.ℓ hl) hd h.l.st.lay cd
     (fun j hj => by rw [famP_aP]; exact (rowA hi h hj).1) (fun j hj => by rw [famP_yhP]; exact (h.yh j hj).1))
-    fun s3 ⟨hP3, _, hq3⟩ => ?_
-  have I3 := h.step hP3 c2
+    fun s2 ⟨hP2, _, hq2⟩ => ?_)
+  have I2 := h.step hP2 c1
+  refine WP.mono (ipAt_ok (t := inverse P.montgomery) hP.invNtt hP.sl.invNtt I2.l.st.lay ci
+    (by rw [hP2.pa (pS_bases _)]; exact hq2.1)) fun s3 ⟨hP3, _, hq3⟩ => ?_
+  have I3 := I2.step hP3 c2
   refine ⟨I3.l, I3.y, I3.yh, Fam.snoc I3.w ?_⟩
   show PolyIs _ _ _
   rw [hP3.pa (pS_bases _)]
-  rw [VG.Proof.MlDsa.Arith.dotNTT_congr (fun j hj => by rw [famP_aP, (rowA hi h hj).2])
-    (fun j hj => by rw [famP_yhP, (h.yh j hj).2])] at hq3
+  rw [hP2.pa (pS_bases _), hq2.2, inverse_encode, ← hP2.pa (pS_bases _), VG.Proof.MlDsa.Arith.dotNTT_congr
+    (fun j hj => by rw [famP_aP, (rowA hi h hj).2]) (fun j hj => by rw [famP_yhP, (h.yh j hj).2])] at hq3
   exact hq3
 
 /-! ## `w₁` and `c̃` -/
@@ -1157,12 +1160,17 @@ theorem rowW_trL {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) 
     RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (∃ σ, ICw p D SL σ t i x) ∧ ∃ σ, ICw p D SL σ t i y) (rowW P p i)
       fun _ _ => True := by
   simp only [wChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨cd, _⟩, hl⟩ := hc
+  obtain ⟨⟨⟨⟨cd, _⟩, ci⟩, _⟩, hl⟩ := hc
   unfold rowW
-  exact RelCT.mono (dotAt_tr (hP.dotInv p.ℓ hl) hd cd) (fun x y ⟨R, ⟨_, I₁⟩, ⟨_, I₂⟩⟩ =>
-    ⟨R, ⟨fun j hj => by rw [famP_aP]; exact (rowA hi I₁ hj).1, fun j hj => by rw [famP_yhP]; exact (I₁.yh j hj).1⟩,
-      ⟨fun j hj => by rw [famP_aP]; exact (rowA hi I₂ hj).1, fun j hj => by rw [famP_yhP]; exact (I₂.yh j hj).1⟩⟩)
-    fun _ _ h => h
+  refine seqL (J := fun s => Reduced s.mem (pa s (wP p i))) ?_ ?_ (ipAt_tr (t := inverse P.montgomery) hP.invNtt hP.sl.invNtt ci)
+  · exact RelCT.mono (dotAt_tr (hP.dot p.ℓ hl) hd cd) (fun x y ⟨R, ⟨_, I₁⟩, ⟨_, I₂⟩⟩ =>
+      ⟨R, ⟨fun j hj => by rw [famP_aP]; exact (rowA hi I₁ hj).1, fun j hj => by rw [famP_yhP]; exact (I₁.yh j hj).1⟩,
+        ⟨fun j hj => by rw [famP_aP]; exact (rowA hi I₂ hj).1, fun j hj => by rw [famP_yhP]; exact (I₂.yh j hj).1⟩⟩)
+      fun _ _ h => h
+  · rintro x L ⟨σ, I⟩
+    exact WP.mono (dotAt_ok (hP.dot p.ℓ hl) hd L cd
+      (fun j hj => by rw [famP_aP]; exact (rowA hi I hj).1) (fun j hj => by rw [famP_yhP]; exact (I.yh j hj).1))
+      fun x' ⟨hP', _, hq⟩ => ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases _)]; exact hq.1⟩
 
 /-! ## `w₁` -/
 

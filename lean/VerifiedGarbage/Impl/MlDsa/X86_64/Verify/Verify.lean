@@ -142,7 +142,7 @@ def verify (cl : Caller := direct) : Prog isa := .seq (.block proF) (.seq (body 
 def slotNames : List String :=
   ["vg_mldsa_ntt" ++ P.asfx, (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx,
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
-    dotName p.ℓ ++ P.asfx,
+    Sign.dotName p.ℓ ++ P.asfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly4" ++ P.sfx]
 

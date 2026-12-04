@@ -30,9 +30,10 @@ def prims : Prims where
   bitPack := Pack.bitPack
   rej4 := Sample.Rej4.rejNTT4
   streams4 := Sample.Streams4.streams4
-  dotInv4 := Arith.dotInvSse2 4
-  dotInv5 := Arith.dotInvSse2 5
-  dotInv7 := Arith.dotInvSse2 7
+  dot4 := Arith.dotSse2 4
+  dot5 := Arith.dotSse2 5
+  dot7 := Arith.dotSse2 7
+  invNtt := Arith.nttInv
 
 /-- The primitives, with the polynomial arithmetic of `B`. -/
 def primsWith (B : Arith.Backend) : Prims :=
@@ -41,9 +42,11 @@ def primsWith (B : Arith.Backend) : Prims :=
     add := B.add
     rej4 := B.rej4
     streams4 := B.streams4
-    dotInv4 := B.dotInv4
-    dotInv5 := B.dotInv5
-    dotInv7 := B.dotInv7
+    dot4 := B.dot4
+    dot5 := B.dot5
+    dot7 := B.dot7
+    invNtt := B.invNtt
+    montgomery := B.montgomery
     sfx := B.sfx
     asfx := B.asfx }
 

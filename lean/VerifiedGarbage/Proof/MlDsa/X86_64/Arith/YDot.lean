@@ -733,13 +733,13 @@ end
 end
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_dot_inverse{c}_avx2`
+# ML-DSA on x86-64: `vg_mldsa_dot{c}_avx2`
 
 Each of the 32 iterations of the loop sums, in each lane, the `c` products
 of eight coefficients of `a[j]` and `b[j]` in quadwords (`dotMac`, `macs_ok`)
 and reduces them (`dotRed`, `dot_lane`), storing the sums times `2⁻³²`
-(`step`); then the inverse NTT with Montgomery scaling (`body_ok`) cancels
-the factor (`Representation.inverse_encode`).
+(`step`), which the inverse NTT with Montgomery scaling cancels
+(`Representation.inverse_encode`).
 -/
 
 @[expose] public section
@@ -967,104 +967,6 @@ theorem dotOut_eq {m m' : VG.Mem} {a b : Addr} {c : Nat}
   rw [Montgomery.scale_get, dotNTT_get (A := fun j => famV m' a j k) (B := fun j => famV m' b j k) hk
     (fun j hj => by rw [polyAt_get _ _ hk, famV, ha j hj k hk]) (fun j hj => by rw [polyAt_get _ _ hk, famV, hb j hj k hk])]
   rfl
-
-theorem correct {c : Nat} (hc7 : c ≤ 7)
-    (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .rsi]) (dotInvAvx2 c) = true)
-    (hctl : ctlOk (dotInvAvx2 c) = true) (s : State) (hs : (dotK c).pre s) :
-    ∃ t s', Exec isa (dotInvAvx2 c) s t s' ∧ abiPreserved s s' ∧ (dotK c).post s s' := by
-  obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, r1, r2, pa, pb⟩ := hs
-  obtain hwo : pR (s.gpr .rdi) ∈ s.wr := by rw [hwr]; simp
-  obtain hws : pR (s.gpr .rcx) ∈ s.wr := by rw [hwr]; simp
-  obtain hW : WP isa (dotInvAvx2 c) s fun s' => PolyIs s'.mem (s.gpr .rdi) (Spec.MlDsa.nttInv (Proof.MlDsa.dotNTT
-      (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
-      (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c)) ∧
-      Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s.mem s'.mem := by
-    refine WP.seq (WP.mono (Q := fun (w : State) => w.gpr .r10 = s.gpr .rsi ∧ w.gpr .rsi = s.gpr .rcx ∧
-        GOnly [.r10, .rsi] s w ∧ w.ymmHi = s.ymmHi)
-      (by vrund; exact ⟨by gonlyd, rfl⟩) fun w ⟨h10, hsi, og, hy⟩ => ?_)
-    refine WP.mono (noMx_ok (sP := s.gpr .rcx) (Q := fun u => PolyIs u.mem (s.gpr .rdi) (Spec.MlDsa.nttInv
-        (Proof.MlDsa.dotNTT (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
-          (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c)) ∧
-        Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s.mem u.mem) (fun s1 k1 f1 => ?_))
-      fun s' ⟨s2, ⟨hP, hf⟩, hf', _⟩ => ⟨?_, ?_⟩
-    rotate_left
-    · exact polyIs_frame hf' (fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact d3.sub_right (mx_sub' _)) hP
-    · exact hf.trans (frame_fs hf' fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact .inr (mx_sub' _))
-    obtain hdi1 : s1.gpr .rdi = s.gpr .rdi := by rw [k1.gpr (by decide), og.keep.gpr (by decide)]
-    obtain hsi1 : s1.gpr .rsi = s.gpr .rcx := by rw [k1.gpr (by decide), hsi]
-    obtain h101 : s1.gpr .r10 = s.gpr .rsi := by rw [k1.gpr (by decide), h10]
-    obtain hdx1 : s1.gpr .rdx = s.gpr .rdx := by rw [k1.gpr (by decide), og.keep.gpr (by decide)]
-    obtain wr1 : s1.wr = s.wr := by rw [k1.2.2, og.keep.2.2]
-    obtain rd1 : s1.rd = s.rd := by rw [k1.2.1, og.keep.2.1]
-    obtain hm : ∀ p : Addr, (pR (s.gpr .rcx)).Disjoint (famR p c) → ∀ j < c, ∀ k < 256,
-        coeffAt s1.mem (p + BitVec.ofNat 64 (1024 * j)) k = coeffAt s.mem (p + BitVec.ofNat 64 (1024 * j)) k :=
-      fun p hd j hj k hk => by
-        rw [coeffAt_frame f1 (fun r hr => by
-          rw [List.mem_singleton.mp hr]; exact (hd.sub_right (fam_sub p hj)).symm.sub_right (mx_sub' _))
-          (by rw [n_eq]; exact hk), og.mem]
-    refine WP.seq ?_
-    rw [WP.block_append_iff]
-    refine WP.mono (yconsts_ok s1) fun s2 ⟨c2, k2, m2, _, _⟩ => ?_
-    obtain hdi2 : s2.gpr .rdi = s.gpr .rdi := by rw [k2.gpr (by decide), hdi1]
-    refine WP.mono (Q := fun (s3 : State) => s3.gpr .r8 = s.gpr .rdi ∧ GOnly [.r8] s2 s3 ∧ s3.ymmHi = s2.ymmHi)
-      (by vrund [hdi2]; exact ⟨by gonlyd, rfl⟩) fun s3 ⟨h8, og3, hy3⟩ => ?_
-    obtain c3 : YConsts s3 := ylanes_gpr (s := s2) (GOnly.lane og3 hy3) (YOnly.refl [] s2) c2 (by decide) (by decide)
-    obtain k13 : Keep [.rax, .r8] s1 s3 := (k2.trans og3.keep).mono (by simp)
-    obtain m3 : s3.mem = s1.mem := by rw [og3.mem, m2]
-    obtain hr : ∀ p : Addr, famR p c ∈ s.rd → ∀ j < c, ∀ k, k + 8 ≤ 256 →
-        InRegions (s3.rd ++ s3.wr) (coeffAddr (p + BitVec.ofNat 64 (1024 * j)) k) 32 := fun p hp j hj k hk =>
-      ⟨famR p c, by rw [k13.2.1, rd1]; exact List.mem_append_left _ hp, by
-        rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc7, hj, hk])⟩
-    refine WP.seq (WP.mono (pass_ok (s₀ := s3) hc7 (by rw [k13.2.2, wr1]; exact hwo)
-      (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
-      (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
-      (fun j hj k hk => by rw [famV, m3, hm _ d4 j hj k hk]; exact pa j hj k (by rw [n_eq]; exact hk))
-      (fun j hj k hk => by rw [famV, m3, hm _ d5 j hj k hk]; exact pb j hj k (by rw [n_eq]; exact hk))
-      h8 (by rw [k13.gpr (by decide), h101]) (by rw [k13.gpr (by decide), hdx1]) c3) fun u ⟨hP, ku, fu⟩ => ?_)
-    refine WP.mono (MontgomeryInv.body_ok (by rw [ku.gpr (by decide), k13.gpr (by decide), hdi1])
-      (by rw [ku.gpr (by decide), k13.gpr (by decide), hsi1]) hP
-      (by rw [ku.2.2, k13.2.2, wr1]; exact hwo) (by rw [ku.2.2, k13.2.2, wr1]; exact hws) d3) fun v ⟨hv, fv⟩ => ⟨?_, ?_⟩
-    · have e : Proof.MlDsa.montgomeryNttInv (Representation.encode true (Proof.MlDsa.dotNTT
-          (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
-          (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c)) = _ :=
-        Representation.inverse_encode true _
-      rw [dotOut_eq (m := s.mem) (fun j hj k hk => by rw [m3, hm _ d4 j hj k hk])
-        (fun j hj k hk => by rw [m3, hm _ d5 j hj k hk]), e] at hv
-      exact hv
-    · have f1' : Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s.mem s1.mem := by
-        rw [← og.mem]; exact frame_fs f1 fun r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; exact .inr (mx_sub' _)
-      obtain fu' : Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s1.mem u.mem := by
-        rw [← m3]; exact frame_fs fu fun r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; exact .inl fun _ h => h
-      exact (f1'.trans fu').trans fv
-  obtain ⟨tr, s', he, ⟨hP, hf⟩, hk2⟩ := WP.keep [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .rsi] hW (writesOnly_of hk)
-  exact ⟨tr, s', he, abiPreserved_of_ctl hctl he (gprPreserved_of hk2 (by decide) hf (by simpa using ⟨r1, r2⟩)), hP⟩
-
-theorem ct4 : ConstantTime isa (dotK 4).pre (dotK 4).pub (dotInvAvx2 4) :=
-  VG.Taint.constantTime (A := taint) dotτ (dot_agree 4) (by taint_decide)
-
-theorem ct5 : ConstantTime isa (dotK 5).pre (dotK 5).pub (dotInvAvx2 5) :=
-  VG.Taint.constantTime (A := taint) dotτ (dot_agree 5) (by taint_decide)
-
-theorem ct7 : ConstantTime isa (dotK 7).pre (dotK 7).pub (dotInvAvx2 7) :=
-  VG.Taint.constantTime (A := taint) dotτ (dot_agree 7) (by taint_decide)
-
-theorem verified4 : Verified X86_64.target (dotInvAvx2 4) (Proof.MlDsa.dotInverseContract 4 X86_64.abi) :=
-  Verified.of_correct (correct (by decide) (by decide +kernel) (by decide +kernel)) ct4
-    (by dot_implies dotSat 4)
-
-theorem verified5 : Verified X86_64.target (dotInvAvx2 5) (Proof.MlDsa.dotInverseContract 5 X86_64.abi) :=
-  Verified.of_correct (correct (by decide) (by decide +kernel) (by decide +kernel)) ct5
-    (by dot_implies dotSat 5)
-
-theorem verified7 : Verified X86_64.target (dotInvAvx2 7) (Proof.MlDsa.dotInverseContract 7 X86_64.abi) :=
-  Verified.of_correct (correct (by decide) (by decide +kernel) (by decide +kernel)) ct7
-    (by dot_implies dotSat 7)
-
-/-! ## The sum alone -/
 
 theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
     (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (dotAvx2 c) = true)

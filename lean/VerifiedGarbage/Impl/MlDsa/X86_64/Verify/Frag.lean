@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.X86_64.Sample
 public import VerifiedGarbage.Impl.MlDsa.X86_64.MaskFn
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
 
 /-!
 # ML-DSA on x86-64: the pieces of `vg_mldsa*_verify`
@@ -180,14 +181,9 @@ def mulAt (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Prims.dot (c : Nat) : Prog isa := if c = 4 then P.dot4 else if c = 5 then P.dot5 else P.dot7
 
-/-- The name of `vg_mldsa_dot{c}`, written out (the kernel evaluates code, and
-`toString` on `Nat` is well-founded recursion). -/
-abbrev dotName (c : Nat) : String :=
-  if c = 4 then "vg_mldsa_dot4" else if c = 5 then "vg_mldsa_dot5" else "vg_mldsa_dot7"
-
 /-- The sum of the products of the `c` polynomials from `f` and the `c` from `g`, to `h`. -/
 def dotAt (c : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt (dotName c ++ P.asfx) (P.dot c) [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 3)
+  callAt (Sign.dotName c ++ P.asfx) (P.dot c) [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 3)
 
 def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_sub" ++ P.asfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)] (cl 4)
 

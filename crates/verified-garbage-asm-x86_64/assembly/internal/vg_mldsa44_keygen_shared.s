@@ -526,9 +526,12 @@ vg_mldsa44_keygen_shared:
 	add rsi, 4096
 	mov rdx, rbx
 	add rdx, 20480
-	mov rcx, rbx
-	add rcx, 2048
 	call QWORD PTR [rsp+16]
+	mov rdi, rbx
+	add rdi, 28672
+	mov rsi, rbx
+	add rsi, 2048
+	call QWORD PTR [rsp+48]
 	mov rdi, rbx
 	add rdi, 28672
 	mov rsi, rbx
@@ -562,9 +565,12 @@ vg_mldsa44_keygen_shared:
 	add rsi, 8192
 	mov rdx, rbx
 	add rdx, 20480
-	mov rcx, rbx
-	add rcx, 2048
 	call QWORD PTR [rsp+16]
+	mov rdi, rbx
+	add rdi, 28672
+	mov rsi, rbx
+	add rsi, 2048
+	call QWORD PTR [rsp+48]
 	mov rdi, rbx
 	add rdi, 28672
 	mov rsi, rbx
@@ -598,9 +604,12 @@ vg_mldsa44_keygen_shared:
 	add rsi, 12288
 	mov rdx, rbx
 	add rdx, 20480
-	mov rcx, rbx
-	add rcx, 2048
 	call QWORD PTR [rsp+16]
+	mov rdi, rbx
+	add rdi, 28672
+	mov rsi, rbx
+	add rsi, 2048
+	call QWORD PTR [rsp+48]
 	mov rdi, rbx
 	add rdi, 28672
 	mov rsi, rbx
@@ -634,9 +643,12 @@ vg_mldsa44_keygen_shared:
 	add rsi, 16384
 	mov rdx, rbx
 	add rdx, 20480
-	mov rcx, rbx
-	add rcx, 2048
 	call QWORD PTR [rsp+16]
+	mov rdi, rbx
+	add rdi, 28672
+	mov rsi, rbx
+	add rsi, 2048
+	call QWORD PTR [rsp+48]
 	mov rdi, rbx
 	add rdi, 28672
 	mov rsi, rbx

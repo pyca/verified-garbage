@@ -15,10 +15,7 @@ seven products is below `63 q² < 2³² q`, so one Montgomery reduction of each
 quadword (`vredc`), merged as in `vmont`, leaves the sum times `2⁻³²` below
 `2 q`, which `vcsub` reduces (`dotRed`).
 
-`vg_mldsa_dot_inverse{c}` then inverts the NTT of the sum.
-
-The SSE2 code (`dotSse2`, `dotInvSse2`), whose inverse NTT is not scaled, multiplies
-each sum by `2⁶⁴ mod q` (in `xmm11`, `mulPro`) with `vmont` (`dotPlain`), which
+The SSE2 code (`dotSse2`), whose inverse NTT is not scaled, multiplies each sum by `2⁶⁴ mod q` (in `xmm11`, `mulPro`) with `vmont` (`dotPlain`), which
 cancels the `2⁻³²`.
 -/
 
@@ -59,10 +56,5 @@ def dotBodyS (c : Nat) : List Instr :=
 /-- `vg_mldsa_dot{c}`: the sum of the `c` products. -/
 def dotSse2 (c : Nat) : Prog isa :=
   .seq (.block (mulPro ++ [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi)])) (rcxLoop 64 (dotBodyS c))
-
-/-- `vg_mldsa_dot_inverse{c}`: the sum of the `c` products, then `NTT⁻¹`. -/
-def dotInvSse2 (c : Nat) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .rsi), .mov .rsi (.reg .rcx)]) <|
-    .seq (.block (mulPro ++ [.mov .r8 (.reg .rdi)])) (.seq (rcxLoop 64 (dotBodyS c)) nttInvBody)
 
 end VG.Impl.MlDsa.X86_64.Arith

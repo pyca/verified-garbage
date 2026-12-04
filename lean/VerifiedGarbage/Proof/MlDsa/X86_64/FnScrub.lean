@@ -56,12 +56,9 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_rej_ntt_poly4", "vg_mldsa_rej_ntt_poly4" ++ B.sfx, B.rej4),
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
   ("vg_mldsa_bounded_streams4", "vg_mldsa_bounded_streams4" ++ B.sfx, B.streams4),
-  (Impl.MlDsa.X86_64.Verify.dotName 4, Impl.MlDsa.X86_64.Verify.dotName 4 ++ B.asfx, B.dot4),
-  (Impl.MlDsa.X86_64.Verify.dotName 5, Impl.MlDsa.X86_64.Verify.dotName 5 ++ B.asfx, B.dot5),
-  (Impl.MlDsa.X86_64.Verify.dotName 7, Impl.MlDsa.X86_64.Verify.dotName 7 ++ B.asfx, B.dot7),
-  (Impl.MlDsa.X86_64.Sign.dotInvName 4, Impl.MlDsa.X86_64.Sign.dotInvName 4 ++ B.asfx, B.dotInv4),
-  (Impl.MlDsa.X86_64.Sign.dotInvName 5, Impl.MlDsa.X86_64.Sign.dotInvName 5 ++ B.asfx, B.dotInv5),
-  (Impl.MlDsa.X86_64.Sign.dotInvName 7, Impl.MlDsa.X86_64.Sign.dotInvName 7 ++ B.asfx, B.dotInv7)]
+  (Impl.MlDsa.X86_64.Sign.dotName 4, Impl.MlDsa.X86_64.Sign.dotName 4 ++ B.asfx, B.dot4),
+  (Impl.MlDsa.X86_64.Sign.dotName 5, Impl.MlDsa.X86_64.Sign.dotName 5 ++ B.asfx, B.dot5),
+  (Impl.MlDsa.X86_64.Sign.dotName 7, Impl.MlDsa.X86_64.Sign.dotName 7 ++ B.asfx, B.dot7)]
 
 /-- The backend `B`'s functions, by the names the stub's code calls them by (`table`). -/
 def sigma (B : Impl.MlDsa.X86_64.Arith.Backend) (f : String) : Option (String × Prog isa) := (table B).lookup f
@@ -79,9 +76,9 @@ theorem sigma_side (v : ArithImpl) :
     ∀ f g d, sigma v.code f = some (g, d) → calleeSide (.call g d) v.level.level (stubStack f) = true := by
   intro f g d h
   have hm := mem_of_lookup h
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
 
 /-! ### Key generation, through slots -/
@@ -98,8 +95,8 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
     Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.keyGen P p) (shared P p) := by
   have h₀ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 0 ("vg_mldsa_ntt" ++ P.asfx) c)
       (slots 0 ("vg_mldsa_ntt" ++ P.asfx) c) := fun c => .slot _ (.head _)
-  have h₁ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 1 (Impl.MlDsa.X86_64.Sign.dotInvName p.ℓ ++ P.asfx) c)
-      (slots 1 (Impl.MlDsa.X86_64.Sign.dotInvName p.ℓ ++ P.asfx) c) := fun c => .slot _ (.tail _ (.head _))
+  have h₁ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.asfx) c)
+      (slots 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.asfx) c) := fun c => .slot _ (.tail _ (.head _))
   have h₂ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 2 ("vg_mldsa_add" ++ P.asfx) c)
       (slots 2 ("vg_mldsa_add" ++ P.asfx) c) := fun c => .slot _ (.tail _ (.tail _ (.head _)))
   have h₃ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 3 ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) c)
@@ -107,6 +104,8 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
   have h₄ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c)
       (slots 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c) :=
     fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
+  have h₅ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 5 P.invNttName c) (slots 5 P.invNttName c) :=
+    fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
   have h : ∀ e, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.expA4 P p e)
       (Impl.MlDsa.X86_64.KeyGen.expA4 P p e slots) := fun e =>
     .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _)))))
@@ -116,12 +115,12 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
     (.seq (.seq (.refl _) (.seq (.refl _) (.seq (slotted_seqR (fun j => ?_) _ _)
       (.seq (slotted_seqR (fun i => ?_) _ _) (.refl _))))) (.refl _)))))
   · exact .seq (.refl _) (h₀ _)
-  · exact .seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₂ _)) (.refl _))
+  · exact .seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₅ _)) (.seq (.seq (.refl _) (h₂ _)) (.refl _)))
 
 theorem keyGen_sat {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
-    ∃ s, (Spec.MlDsa.keyGenContract p X86_64.abi 80).pre s := by
-  have hc : Sig.check abi (Spec.MlDsa.keyGenSig p) true 80 (satRegs (Spec.MlDsa.keyGenSig p)) = true := by
+    ∃ s, (Spec.MlDsa.keyGenContract p X86_64.abi 96).pre s := by
+  have hc : Sig.check abi (Spec.MlDsa.keyGenSig p) true 96 (satRegs (Spec.MlDsa.keyGenSig p)) = true := by
     rcases hp with rfl | rfl | rfl <;> decide +kernel
   exact sat_regs (sig := Spec.MlDsa.keyGenSig p) (pre := fun _ _ _ _ _ => True)
     (post := fun _ _ _ _ _ _ _ => True) (by show 4 ≤ 6; decide) (by decide) hc trivial
@@ -133,8 +132,8 @@ theorem keyGen_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (n : String)
       fillCallsG (sigma v.code) (Impl.MlDsa.X86_64.KeyGen.keyGen (primsWith stub) p))
     (ha : stubCalleeG (Impl.MlDsa.X86_64.KeyGen.keyGen (primsWith stub) p) VecLevel.sse.level stubStack 32 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen n v.level v.code p)
-      (Spec.MlDsa.keyGenContract p (X86_64.abi.withFns (slotNames (primsWith v.code) p)) 80) 32 := by
-  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := 40) v.level
+      (Spec.MlDsa.keyGenContract p (X86_64.abi.withFns (slotNames (primsWith v.code) p)) 96) 32 := by
+  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := 56) v.level
     (Proof.MlDsa.X86_64.KeyGen.keyGen_verifiedWith v hp) (keyGen_slotted _ p)
     (Proof.MlDsa.X86_64.KeyGen.keyGen_spSafe v hp)
     (calleeSide_of_fillG (he ▸ fillG_of (sigma_side v) _) (Nat.zero_le _) ha) (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
@@ -184,7 +183,7 @@ and returns without secret residue. -/
 theorem keyGen44_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" v.level v.code Spec.MlDsa.mlDsa44)
       (Spec.MlDsa.keyGen44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code) Spec.MlDsa.mlDsa44)) 80) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code) Spec.MlDsa.mlDsa44)) 96) 32 :=
   keyGen_scrubbed v _ (.inl rfl) (keyGen44_eq v) keyGen44_stub
 
 theorem keyGen44_spSafe (v : ArithImpl) :
@@ -271,7 +270,7 @@ and returns without secret residue. -/
 theorem keyGen65_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa65_keygen_shared" v.level v.code Spec.MlDsa.mlDsa65)
       (Spec.MlDsa.keyGen65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code) Spec.MlDsa.mlDsa65)) 80) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code) Spec.MlDsa.mlDsa65)) 96) 32 :=
   keyGen_scrubbed v _ (.inr (.inl rfl)) (keyGen65_eq v) keyGen65_stub
 
 theorem keyGen65_spSafe (v : ArithImpl) :
@@ -358,7 +357,7 @@ and returns without secret residue. -/
 theorem keyGen87_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa87_keygen_shared" v.level v.code Spec.MlDsa.mlDsa87)
       (Spec.MlDsa.keyGen87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code) Spec.MlDsa.mlDsa87)) 80) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code) Spec.MlDsa.mlDsa87)) 96) 32 :=
   keyGen_scrubbed v _ (.inr (.inr rfl)) (keyGen87_eq v) keyGen87_stub
 
 theorem keyGen87_spSafe (v : ArithImpl) :

@@ -5,10 +5,10 @@
 // gives.
 
 vg_mldsa65_keygen_avx512:
-	lea rsp, [rsp-40]
+	lea rsp, [rsp-56]
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_mldsa_dot_inverse5_avx2}
+	lea rax, {vg_mldsa_dot5_avx2}
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_add_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -16,8 +16,10 @@ vg_mldsa65_keygen_avx512:
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_bounded_streams4_avx512}
 	mov QWORD PTR [rsp+32], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
+	mov QWORD PTR [rsp+40], rax
 	call {vg_mldsa65_keygen_shared}
-	lea rsp, [rsp+40]
+	lea rsp, [rsp+56]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -53,11 +55,12 @@ vg_mldsa65_keygen_avx512:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-72]
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	lea rsp, [rsp-88]
+	vmovdqu YMMWORD PTR [rsp+56], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+72]
+	lea rsp, [rsp+88]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -71,10 +74,10 @@ vg_mldsa65_keygen_avx512:
 	.p2align 6
 
 vg_mldsa65_keygen_avx2:
-	lea rsp, [rsp-40]
+	lea rsp, [rsp-56]
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_mldsa_dot_inverse5_avx2}
+	lea rax, {vg_mldsa_dot5_avx2}
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_add_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -82,8 +85,10 @@ vg_mldsa65_keygen_avx2:
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_bounded_streams4_avx2}
 	mov QWORD PTR [rsp+32], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
+	mov QWORD PTR [rsp+40], rax
 	call {vg_mldsa65_keygen_shared}
-	lea rsp, [rsp+40]
+	lea rsp, [rsp+56]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -103,11 +108,12 @@ vg_mldsa65_keygen_avx2:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-72]
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	lea rsp, [rsp-88]
+	vmovdqu YMMWORD PTR [rsp+56], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+72]
+	lea rsp, [rsp+88]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -121,10 +127,10 @@ vg_mldsa65_keygen_avx2:
 	.p2align 6
 
 vg_mldsa65_keygen:
-	lea rsp, [rsp-40]
+	lea rsp, [rsp-56]
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_mldsa_dot_inverse5}
+	lea rax, {vg_mldsa_dot5}
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_add}
 	mov QWORD PTR [rsp+16], rax
@@ -132,8 +138,10 @@ vg_mldsa65_keygen:
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_bounded_streams4}
 	mov QWORD PTR [rsp+32], rax
+	lea rax, {vg_mldsa_inv_ntt}
+	mov QWORD PTR [rsp+40], rax
 	call {vg_mldsa65_keygen_shared}
-	lea rsp, [rsp+40]
+	lea rsp, [rsp+56]
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -153,13 +161,14 @@ vg_mldsa65_keygen:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-72]
+	lea rsp, [rsp-88]
+	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+72]
+	lea rsp, [rsp+88]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx

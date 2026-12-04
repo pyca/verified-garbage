@@ -207,22 +207,6 @@ theorem addr_fam (p : Addr) (k j : Nat) :
 /-- A family of `c` polynomials. -/
 abbrev famR (p : Addr) (c : Nat) : Region := ⟨p, 1024 * c⟩
 
-/-- `vg_mldsa_dot_inverse{c}(out = rdi, a = rsi, b = rdx, scratch = rcx)`. -/
-def dotK (c : Nat) : Contract isa where
-  pre s :=
-    s.rd = [famR (s.gpr .rsi) c, famR (s.gpr .rdx) c] ∧ s.wr = [pR (s.gpr .rdi), pR (s.gpr .rcx)] ∧
-    (pR (s.gpr .rdi)).Disjoint (famR (s.gpr .rsi) c) ∧ (pR (s.gpr .rdi)).Disjoint (famR (s.gpr .rdx) c) ∧
-    (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rcx)) ∧ (pR (s.gpr .rcx)).Disjoint (famR (s.gpr .rsi) c) ∧
-    (pR (s.gpr .rcx)).Disjoint (famR (s.gpr .rdx) c) ∧ (retR s).Disjoint (pR (s.gpr .rdi)) ∧
-    (retR s).Disjoint (pR (s.gpr .rcx)) ∧
-    (∀ j < c, Proof.MlDsa.PositiveReduced s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j))) ∧
-    (∀ j < c, Proof.MlDsa.PositiveReduced s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)))
-  post s s' := PolyIs s'.mem (s.gpr .rdi) (Spec.MlDsa.nttInv (Proof.MlDsa.dotNTT
-    (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
-    (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c))
-  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
-    s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp
-
 /-- `vg_mldsa_dot{c}(out = rdi, a = rsi, b = rdx)`. -/
 def sumK (mont : Bool) (c : Nat) : Contract isa where
   pre s :=
@@ -242,9 +226,6 @@ theorem fam_sub (p : Addr) {c j : Nat} (hj : j < c) : Region.Sub (pR (p + BitVec
   VG.Offset.sub_base p (by rw [show 1024 * c = 1024 * (c - 1) + 1024 by omega_using [hj]]; omega_using [hj])
 
 /-- The pointers and `rsp` are public. -/
-def dotτ : X86_64.Taint.T := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]
-
-/-- The pointers and `rsp` are public. -/
 def sumτ : X86_64.Taint.T := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]
 
 theorem sum_agree (mont : Bool) (c : Nat) (s₁ s₂ : State) (_ : (sumK mont c).pre s₁) (_ : (sumK mont c).pre s₂)
@@ -254,24 +235,17 @@ theorem sum_agree (mont : Bool) (c : Nat) (s₁ s₂ : State) (_ : (sumK mont c)
     rcases hr with rfl | rfl | rfl | rfl
     exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2]
 
-theorem dot_agree (c : Nat) (s₁ s₂ : State) (_ : (dotK c).pre s₁) (_ : (dotK c).pre s₂)
-    (hp : (dotK c).pub s₁ s₂) : X86_64.Taint.Agree dotτ s₁ s₂ :=
-  X86_64.Taint.agree_ofRegs fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
-    exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1, hp.2.2.2.2]
-
 /-- A state satisfying the precondition. -/
 def dotSat (c : Nat) : State where
   gpr r := match r with
-    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x4000 | .rcx => 0x6000 | .rsp => 0x8000 | _ => 0
+    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x4000 | .rsp => 0x8000 | _ => 0
   cf := none
   zf := none
   sf := none
   of := none
   mem _ := 0
   rd := [⟨0x2000, 1024 * c⟩, ⟨0x4000, 1024 * c⟩]
-  wr := [⟨0x1000, 1024⟩, ⟨0x6000, 1024⟩]
+  wr := [⟨0x1000, 1024⟩]
 
 /-- The implication from `dotContract c`, for a literal `c`. -/
 tactic_template "sum_implies " c:term : tactic => `(tactic| exact
@@ -279,23 +253,8 @@ tactic_template "sum_implies " c:term : tactic => `(tactic| exact
     post := by sig_implies_post [Representation.dotContract, Representation.dotSig, sumK, X86_64.abi, X86_64.argRegs]
     pub := by sig_implies_pub [Representation.dotContract, Representation.dotSig, sumK, X86_64.abi, X86_64.argRegs]
     sat := by
-      refine ⟨{ dotSat $c with wr := [⟨0x1000, 1024⟩] }, ?_⟩
+      refine ⟨dotSat $c, ?_⟩
       sig_pre [Representation.dotContract, Representation.dotSig, sumK, X86_64.abi, X86_64.argRegs]
-      and_intros
-      all_goals first
-        | rfl
-        | decide
-        | exact Region.disjoint_of_sep (by decide)
-        | (intro _ _ i hi; exact Nat.lt_trans (reduced_zero _ i hi) (by decide)) })
-
-/-- The implication from `dotInverseContract c`, for a literal `c`. -/
-tactic_template "dot_implies " w:term : tactic => `(tactic| exact
-  { pre := by sig_implies_pre [Proof.MlDsa.dotInverseContract, Proof.MlDsa.dotInverseSig, dotK, X86_64.abi, X86_64.argRegs]
-    post := by sig_implies_post [Proof.MlDsa.dotInverseContract, Proof.MlDsa.dotInverseSig, dotK, X86_64.abi, X86_64.argRegs]
-    pub := by sig_implies_pub [Proof.MlDsa.dotInverseContract, Proof.MlDsa.dotInverseSig, dotK, X86_64.abi, X86_64.argRegs]
-    sat := by
-      refine ⟨$w, ?_⟩
-      sig_pre [Proof.MlDsa.dotInverseContract, Proof.MlDsa.dotInverseSig, dotK, X86_64.abi, X86_64.argRegs]
       and_intros
       all_goals first
         | rfl

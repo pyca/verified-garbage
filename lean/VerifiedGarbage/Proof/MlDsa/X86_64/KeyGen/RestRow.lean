@@ -587,19 +587,19 @@ variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} 
 include hP hF hp hi
 
 
-/-- `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j])`. -/
+/-- `t = Σⱼ Â[i, j] ŝ₁[j]`. -/
 theorem dot_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State} (h : KR p σ A S R (p.ℓ + p.k) p.ℓ i s) :
-    WP isa (dotInvAt P.asfx (P.dotInv p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0)) s fun s' =>
-      KR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s' := by
+    WP isa (dotAt P.asfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0)) s fun s' =>
+      KR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs p (fun A S => encode P.montgomery (dotK p A S i p.ℓ)) A S s' := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have hx0 := idx_lt (j := 0) hi (by omega_arith)
   rw [Nat.add_zero] at hx0
   have S₀ := h.kc.site hF hp
-  refine WP.mono (dotInvAt_ok (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith))
-    (sc_ok _ (by simp only [oP]; omega_arith)) (by layd) (hP.dotInv p.ℓ (l457 hF)) S₀
+  refine WP.mono (dotAt_ok (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith))
+    (sc_ok _ (by simp only [oP]; omega_arith)) (by layd) (hP.dot p.ℓ (l457 hF)) S₀
     (fun j hj => (h.famA hi hj).1) (fun j hj => (h.famS hj).1)) fun s' ⟨hP', hx, hb⟩ => ?_
-  have hP'' : PPostB s s' [(tP p, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 1024)] := hP'.b
-  refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_inv hF hi), ?_⟩
+  have hP'' : PPostB s s' [(tP p, 1024)] := hP'.b
+  refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_t hF hi), ?_⟩
   rw [tIs, hP''.pa (p := tP p) rbx_bases]
   have he : Proof.MlDsa.dotNTT (fun j => polyAt s.mem (pa s (famP (aP (p.ℓ * i)) j)))
       (fun j => polyAt s.mem (pa s (famP (sP p 0) j))) p.ℓ = dotK p A S i p.ℓ := by
@@ -609,6 +609,22 @@ theorem dot_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State
     dsimp only
     rw [(h.famA hi hj).2, (h.famS hj).2]
   rwa [he] at hb
+
+/-- `t = NTT⁻¹(t)`. -/
+theorem inv_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
+    (h : KR p σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => encode P.montgomery (dotK p A S i p.ℓ)) A S s) :
+    WP isa (invNttAt P.invNttName P.invNtt (tP p)) s fun s' =>
+      KR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s' := by
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
+  dsimp only [tIs] at ht
+  have S₀ := h.kc.site hF hp
+  unfold invNttAt
+  refine WP.mono (ipAt_ok (t := inverse P.montgomery) (f := tP p) (tP_ok hF) (by layd) (by layd) (by layd) hP.invNtt S₀ ht.1)
+    fun s' ⟨hP', hx, hb⟩ => ?_
+  have hP'' : PPostB s s' [(tP p, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 1024)] := hP'.b
+  refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_inv hF hi), ?_⟩
+  rw [tIs, hP''.pa (p := tP p) rbx_bases, ← inverse_encode P.montgomery, ← ht.2]
+  exact hb
 
 /-- `t = t + s₂[i]`. -/
 theorem addS2_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
@@ -711,8 +727,8 @@ section
 variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k)
 include hP hF hi
 
-theorem dot_piece : Piece p (KRx p (p.ℓ + p.k) p.ℓ i) (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ)))
-    (dotInvAt P.asfx (P.dotInv p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0)) := by
+theorem dot_piece : Piece p (KRx p (p.ℓ + p.k) p.ℓ i) (RowI p i (tIs p fun A S => encode P.montgomery (dotK p A S i p.ℓ)))
+    (dotAt P.asfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have hx0 := idx_lt (j := 0) hi (by omega_arith)
   rw [Nat.add_zero] at hx0
@@ -723,8 +739,18 @@ theorem dot_piece : Piece p (KRx p (p.ℓ + p.k) p.ℓ i) (RowI p i (tIs p fun A
     ?_ fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ =>
       ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, ⟨fun j hj => (h₁.famA hi hj).1, fun j hj => (h₁.famS hj).1⟩,
         ⟨fun j hj => (h₂.famA hi hj).1, fun j hj => (h₂.famS hj).1⟩⟩
-  exact dotInvAt_tr (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith)) (sc_ok _ (by simp only [oP]; omega_arith))
-    (by layd) (hP.dotInv p.ℓ (l457 hF)) (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide)
+  exact dotAt_tr (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith)) (sc_ok _ (by simp only [oP]; omega_arith))
+    (by layd) (hP.dot p.ℓ (l457 hF)) (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide)
+    (show Reg.rbx ∈ kgRegs by decide)
+
+theorem inv_piece : Piece p (RowI p i (tIs p fun A S => encode P.montgomery (dotK p A S i p.ℓ)))
+    (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ))) (invNttAt P.invNttName P.invNtt (tP p)) := by
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
+  refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (inv_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h⟩, ?_⟩
+  refine rel_of (Q := fun x y => Two p x y ∧ Reduced x.mem (pa x (tP p)) ∧ Reduced y.mem (pa y (tP p))) ?_
+    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ => ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, t₁.1, t₂.1⟩
+  unfold invNttAt
+  exact ipAt_tr (t := inverse P.montgomery) (f := tP p) (tP_ok hF) (by layd) (by layd) (by layd) hP.invNtt
     (show Reg.rbx ∈ kgRegs by decide)
 
 theorem addS2_piece : Piece p (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ)))
