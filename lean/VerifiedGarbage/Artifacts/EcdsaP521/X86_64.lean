@@ -125,7 +125,7 @@ open VG.Proof.P521.X86_64 (hasLaw)
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { suffix := "_ifma"
-      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 104
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 112
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_spSafe },
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
