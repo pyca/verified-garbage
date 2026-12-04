@@ -95,18 +95,19 @@ theorem exchangeP384_inline : exchangeP384.inline =
 
 theorem ecdh_inlineOk : exchangeP384.InlineOk = true := by lit_decide
 
-theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP384.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchangeWith_ok (p384_ok hI) hL
-    (mulQJP384_ok (p384_ok hI) rfl rfl hL hO) (mulQJA_w (p384_ok hI)) (pre_of hs)
-  have he : Exec isa exchangeP384.inline s t s' := by
-    rw [exchangeP384_inline]; exact he
-  have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk
-  have F := (Exec.regions he (Code.noCalls_inline ecdh_inlineOk)).2.2
+/-- The exchange `code` of the curve `c`, P-384 with any multiplication, meets the contract if it meets
+the proof's postcondition, restoring the callee-saved registers. -/
+theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
+    (h : WP isa code.inline s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
+    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hi : code.InlineOk = true)
+    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpo⟩ := h
+  have hsp := Code.clobbers_rsp_of_inlineOk hi
+  have F := (Exec.regions he (Code.noCalls_inline hi)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he
-    ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
+  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; exact hm) he
+    ⟨fun r hr => ?_, ?_⟩, hpost _ _ hpo⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
@@ -122,6 +123,14 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64
       rintro r (rfl | rfl)
       · exact hro
       · exact hrs) (by decide)
+
+theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa exchangeP384.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of (by
+    rw [exchangeP384_inline]
+    exact exchangeWith_ok (p384_ok hI) hL (mulQJP384_ok (p384_ok hI) rfl rfl hL hO) (mulQJA_w (p384_ok hI)) (pre_of hs))
+    (fun _ _ => post_of) ecdh_inlineOk (by lit_decide) hs
 
 /-- Constant time by the analysis of the code without its displacements
 (`exchangeErased`, `LitErase.lean`), from a taint that knows no region bases. -/

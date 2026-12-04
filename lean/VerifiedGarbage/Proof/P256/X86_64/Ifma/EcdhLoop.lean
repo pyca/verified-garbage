@@ -318,27 +318,6 @@ structure EVLay (K : JacWinCfg) (size : Nat) : Prop where
   mo : K.M.mo + 32 ≤ 5472
   T : K.T + 160 ≤ 5472
 
-/-- What the window method reads and never writes is kept where memory changes apart from it. -/
-theorem fixedO_unch {K : JacWinCfg} {size : Nat} (hL : JacWinLay K size) {base : Addr} {s s' : State}
-    {P : Point Cv} {k : Nat} (hF : JacWinFixedO K Cv base s P k) {W : List (Nat × Nat)}
-    (hU : Unch base W s.mem s'.mem) (hn : base.toNat + size ≤ 2 ^ 64)
-    (hro : ∀ x ∈ jwRo K, ∀ w ∈ W, x + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
-    (hb : ∀ w ∈ W, K.bits + 5 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits) : JacWinFixedO K Cv base s' P k := by
-  obtain ro : ∀ x ∈ jwRo K, wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n := fun x hx =>
-    hU.wordsVal (hro x hx) (by have := hL.le (ro_mem hx); omega_using [hn, this])
-  obtain tv : ∀ x ∈ jwRo K, tmv Cv K.M.n base s' x = tmv Cv K.M.n base s x := fun x hx => by
-    show toM _ _ _ = toM _ _ _; rw [ro x hx]
-  refine ⟨⟨by rw [ro _ (by jw_mem)]; exact hF.zero, fun x hx => ?_, ?_, ?_⟩, fun t ht => ?_⟩
-  · have hx' : x ∈ jwRo K := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl <;> jw_mem
-    rw [ro x hx']; exact hF.ro_lt x hx
-  · rw [tv _ (by jw_mem), tv _ (by jw_mem), tv _ (by jw_mem)]; exact hF.pt
-  · rw [tv _ (by jw_mem)]; exact hF.pz
-  · have hbl := hL.bits
-    rw [hU.byte (fun w hw => by have := hb w hw; omega_using [ht, this]) (by omega_using [hn, ht, hbl])]
-    exact hF.bits t ht
-
 /-- What the loop needs of memory, wherever `rdi` is: the working space, the modulus, what the window
 method reads, its table, and the blocks' constants. -/
 structure EMem (K : JacWinCfg) (base : Addr) (size : Nat) (P : Point Cv) (k : Nat) (t : State) : Prop where

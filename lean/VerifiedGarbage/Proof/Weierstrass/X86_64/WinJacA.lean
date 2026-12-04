@@ -250,9 +250,9 @@ structure PreInvJ (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (s₀ :
     wordsVal t.mem base x K.M.n = wordsVal s₀.mem base x K.M.n
 
 /-- `c_2 … c_16`, from the table's `Z`. -/
-theorem prodJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {base : Addr} {P : Point C}
+theorem prodJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {base : Addr} {pt : Nat → Point C}
     {s₀ : State} (hs : Scr s₀ base size) (hM : ModOkW K.M size C.p s₀.mem base)
-    (hT : JTblOk K C base P 16 s₀) :
+    (hT : ∀ m, 1 ≤ m → m ≤ 16 → JPt C K.M.n base s₀ (entS K m) (pt m)) :
     WP isa (fprogB K.M K.prodOps).inline s₀ (PreInvJ K C base size s₀ 15) := by
   rw [JacWinCfg.prodOps, map_eq_flatMapJ]
   obtain I₀ : PreInvJ K C base size s₀ 0 s₀ :=
@@ -665,19 +665,19 @@ theorem InvSpecJ.mo {inv : Prog isa} {base : Addr} {IW : List (Nat × Nat)}
 def JTblOne (K : JacWinCfg) (base : Addr) (s : State) : Prop :=
   ∀ m, 1 ≤ m → m ≤ 16 → wordsVal s.mem base (entS K m 2) K.M.n = K.one
 
-/-- The table into affine coordinates: still Jacobian triples of `[m]P` with
-their powers, with `Z` (and so `Z²`, `Z³`) one. -/
-theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
-    (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p) (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1)
+/-- The entries' `X` and `Y` into affine coordinates, for any table of points: the products, the inversion
+and the products back, before any code `rest`. -/
+theorem normXY_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {pt : Nat → Point C}
     {inv : Prog isa} {IW : List (Nat × Nat)} {base : Addr} (hI : InvSpecJ K C base size inv IW) {s : State} (hs : Scr s base size)
-    (hM : ModOkW K.M size C.p s.mem base) (hT : JTblOk K C base P 16 s) :
-    WP isa (K.normA inv).inline s fun s' => Scr s' base size ∧ KeepRegs (invClob K.M.n) s s' ∧
-      Unch base (jwW K ++ IW) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
-      JTblOk K C base P 16 s' ∧ JTblOne K base s' := by
+    (hM : ModOkW K.M size C.p s.mem base) (hT : ∀ m, 1 ≤ m → m ≤ 16 → JPt C K.M.n base s (entS K m) (pt m))
+    {rest : Prog isa} {Q : State → Prop}
+    (hr : ∀ v, Scr v base size → KeepRegs (invClob K.M.n) s v → Unch base (jwW K ++ IW) s.mem v.mem →
+      ModOkW K.M size C.p v.mem base → (∀ m, 1 ≤ m → m ≤ 16 → wordsVal v.mem base (K.ent m 0) K.M.n < C.p ∧
+        wordsVal v.mem base (K.ent m 1) K.M.n < C.p ∧
+        InvJ C (tmv C K.M.n base v (K.ent m 0)) (tmv C K.M.n base v (K.ent m 1)) 1 (pt m)) → WP isa rest v Q) :
+    WP isa (.seq (fprogB K.M K.prodOps).inline (.seq inv.inline (.seq (fprogB K.M K.normOps).inline rest))) s Q := by
   have hn := hs.nowrap
   have h1p : (1 : Fe C) ≠ 0 := hC.one_ne_zero
-  rw [JacWinCfg.normA]
-  simp only [Code.inline]
   refine WP.seq (WP.mono (prodJ_ok hL hp hs hM hT) fun t I => ?_)
   refine WP.seq (WP.mono (hI.ok t I.scr I.mod (I.lt 16 (by decide) (by decide)))
     fun u₀ ⟨Ku, Uu, lu, vu⟩ => ?_)
@@ -718,15 +718,45 @@ theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
   obtain hev : tmv C K.M.n base u₀ K.E.x = cprod (tzJ K C base s) 16 ^ (C.p - 2) := by
     rw [vu]; exact congrArg (· ^ (C.p - 2)) (I.val 16 (by decide) (Nat.le_refl _))
   refine WP.seq (WP.mono (backJ_ok hL hp hC B hsu Mu lu hev) fun v ⟨sv, kv, Uv, Mv, dv⟩ => ?_)
+  refine hr v sv ((I.keep.mono fun r h => List.mem_cons_of_mem _ (mem_powClob_of_clob h)).trans (Ku.trans (kv.mono fun r h =>
+      List.mem_cons_of_mem _ (mem_powClob_of_clob h)))) ((I.unch.trans (Uu.trans Uv)).mono fun x hx => by
+      simp only [List.mem_append] at hx ⊢; rcases hx with hx | hx | hx <;> simp [hx]) Mv fun m h1 h16 => ?_
+  obtain ⟨l0, l1, v0, v1⟩ := dv m h1 h16
+  refine ⟨l0, l1, ?_⟩
+  obtain J : InvJ C (tmv C K.M.n base s (K.ent m 0)) (tmv C K.M.n base s (K.ent m 1))
+      (tmv C K.M.n base s (entS K m 2)) (pt m) := (hT m h1 h16).jac
+  obtain Z0 := (hT m h1 h16).z
+  dsimp only at v0 v1
+  generalize hz : tmv C K.M.n base s (entS K m 2) = Z at J Z0
+  have hz' : tzJ K C base s m = Z := hz
+  rw [hz'] at v0 v1
+  obtain hf := hC.fermat Z0
+  generalize Z ^ (C.p - 2) = zi at v0 v1 hf
+  obtain zi0 : zi ≠ 0 := fun h => h1p (by rw [← hf, h, Fin.mul_zero])
+  rw [v0, v1]
+  exact J.rescale hC zi0 h1p (by simp only [Fin.mul_one]) (by simp only [Fin.mul_one]) (by rw [Fin.mul_one, hf])
+
+/-- The table into affine coordinates: still Jacobian triples of `[m]P` with
+their powers, with `Z` (and so `Z²`, `Z³`) one. -/
+theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
+    (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p) (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1)
+    {inv : Prog isa} {IW : List (Nat × Nat)} {base : Addr} (hI : InvSpecJ K C base size inv IW) {s : State} (hs : Scr s base size)
+    (hM : ModOkW K.M size C.p s.mem base) (hT : JTblOk K C base P 16 s) :
+    WP isa (K.normA inv).inline s fun s' => Scr s' base size ∧ KeepRegs (invClob K.M.n) s s' ∧
+      Unch base (jwW K ++ IW) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
+      JTblOk K C base P 16 s' ∧ JTblOne K base s' := by
+  have hn := hs.nowrap
+  have h1p : (1 : Fe C) ≠ 0 := hC.one_ne_zero
+  rw [JacWinCfg.normA]
+  simp only [Code.inline]
+  refine normXY_ok hL hp hC hI hs hM hT fun v sv kv Uv Mv dv => ?_
   refine WP.mono (onesJ_ok hL (x := K.one) (Nat.lt_trans hone_lt hpn) 48 (Nat.le_refl _) v sv)
     fun w ⟨sw, kw, Uw, ow, ew⟩ => ?_
   obtain c1 : ∀ r ∈ [Reg.rax], r ∈ invClob K.M.n := by
     intro r hr; simp only [List.mem_singleton] at hr; subst hr; simp [invClob, powClob, clob]
-  obtain c2 : ∀ r ∈ clob K.M.n, r ∈ invClob K.M.n := fun r h =>
-    List.mem_cons_of_mem _ (mem_powClob_of_clob h)
   obtain U : Unch base (jwW K ++ IW) s.mem w.mem :=
-    (I.unch.trans (Uu.trans (Uv.trans Uw))).mono fun x hx => by
-      simp only [List.mem_append] at hx ⊢; rcases hx with hx | hx | hx | hx <;> simp [hx]
+    (Uv.trans Uw).mono fun x hx => by
+      simp only [List.mem_append] at hx ⊢; rcases hx with (hx | hx) | hx <;> simp [hx]
   -- `Z`, `Z²`, `Z³` one.
   obtain one3 : ∀ m, 1 ≤ m → m ≤ 16 → ∀ c, 2 ≤ c → c < 5 → wordsVal w.mem base (K.ent m c) K.M.n = K.one :=
     fun m h1 h16 c h2 h5 => by
@@ -737,23 +767,13 @@ theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
       wordsVal v.mem base (K.ent m c) K.M.n := fun m h1 h16 c hc =>
     ew _ (ent_slots (K := K) h1 h16 (by omega_arith)) fun j hj =>
       ent_ne hL h1 (by omega_arith) (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
-  refine ⟨sw, ((I.keep.mono c2).trans Ku).trans ((kv.mono c2).trans (kw.mono c1)), U,
+  refine ⟨sw, kv.trans (kw.mono c1), U,
     Mv.unch Uw (hL.w_mo Mv) hn, fun m h1 h16 => ?_, fun m h1 h16 => one3 m h1 h16 2 (by decide) (by decide)⟩
-  obtain ⟨l0, l1, v0, v1⟩ := dv m h1 h16
+  obtain ⟨l0, l1, J⟩ := dv m h1 h16
   obtain ex := xy m h1 h16 0 (by decide)
   obtain ey := xy m h1 h16 1 (by decide)
   obtain to1 : ∀ c, 2 ≤ c → c < 5 → tmv C K.M.n base w (K.ent m c) = 1 := fun c h2 h5 => by
     show toM _ _ _ = 1; rw [one3 m h1 h16 c h2 h5]; exact hone
-  obtain J : InvJ C (tmv C K.M.n base s (K.ent m 0)) (tmv C K.M.n base s (K.ent m 1))
-      (tmv C K.M.n base s (entS K m 2)) (mul m P) := (hT m h1 h16).jac
-  obtain Z0 := (hT m h1 h16).z
-  dsimp only at v0 v1
-  generalize hz : tmv C K.M.n base s (entS K m 2) = Z at J Z0
-  have hz' : tzJ K C base s m = Z := hz
-  rw [hz'] at v0 v1
-  obtain hf := hC.fermat Z0
-  generalize Z ^ (C.p - 2) = zi at v0 v1 hf
-  obtain zi0 : zi ≠ 0 := fun h => h1p (by rw [← hf, h, Fin.mul_zero])
   refine ⟨fun c hc => ?_, ?_, ?_, ?_, ?_⟩
   · rcases (show c = 0 ∨ c = 1 ∨ (2 ≤ c ∧ c < 5) by omega_arith) with rfl | rfl | ⟨h2, h5⟩
     · show wordsVal _ base (K.ent m 0) _ < _; rw [ex]; exact l0
@@ -761,8 +781,8 @@ theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
     · show wordsVal _ base (K.ent m c) _ < _; rw [one3 m h1 h16 c h2 h5]; exact hone_lt
   · show InvJ C (tmv C K.M.n base w (K.ent m 0)) (tmv C K.M.n base w (K.ent m 1))
       (tmv C K.M.n base w (K.ent m 2)) _
-    rw [tmv_congr ex, tmv_congr ey, v0, v1, to1 2 (by decide) (by decide)]
-    exact J.rescale hC zi0 h1p (by simp only [Fin.mul_one]) (by simp only [Fin.mul_one]) (by rw [Fin.mul_one, hf])
+    rw [tmv_congr ex, tmv_congr ey, to1 2 (by decide) (by decide)]
+    exact J
   · show tmv C K.M.n base w (K.ent m 2) ≠ 0
     rw [to1 2 (by decide) (by decide)]; exact h1p
   · show tmv C K.M.n base w (K.ent m 3) = tmv C K.M.n base w (K.ent m 2) * tmv C K.M.n base w (K.ent m 2)
