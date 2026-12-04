@@ -222,4 +222,40 @@ def at1000 : State := { sat with gpr := fun r => if r = .rdx then 0x1000 else 0 
 #guard (X86_64.exec (vld { base := .rdx, disp := 8 })
   { sat with gpr := fun r => if r = .rdx then 0x0FF8 else 0 }).isNone
 
+/-! ## `vmovdqu32Tbl`: eight words of a table into a `zmm` register -/
+
+/-- The table `[16, 17, …, 31]`. -/
+def ztbl : List (BitVec 64) := (List.range 16).map fun j => BitVec.ofNat 64 (16 + j)
+
+def zld (m : MemOp) : Instr := .vmovdqu32Tbl .xmm3 m name ztbl
+
+/-- `zmm3` after the load: words `j` to `j + 7`, the first in bits 63:0. -/
+def words (j : Nat) : BitVec 512 :=
+  (List.range 8).foldl (fun v k => v ||| BitVec.ofNat 512 ((16 + j + k) <<< (64 * k))) 0
+
+-- Printed and encoded as any `vmovdqu32` load (GNU as 2.42); needs AVX-512F; carries its table.
+#guard Instr.asm (zld { base := .rdx, disp := 64 }) == ["vmovdqu32 zmm3, ZMMWORD PTR [rdx+64]"]
+#guard Instr.encode (zld { base := .rdx, disp := 64 }) == some [[0x62, 0xf1, 0x7e, 0x48, 0x6f, 0x5a, 0x01]]
+#guard Instr.encode (.vmovdqu32Tbl .xmm11 { base := .r9, index := some .r8, disp := 40 } name ztbl) ==
+  some [[0x62, 0x11, 0x7e, 0x48, 0x6f, 0x9c, 0x01, 0x28, 0x00, 0x00, 0x00]]
+#guard (zld { base := .rdx }).requires == ["avx512f"]
+#guard isa.writesSp (zld { base := .rdx }) == false
+#guard printer.tables (zld { base := .rdx }) == [(name, ztbl)]
+-- The access is observed as the offset, wherever the table is.
+#guard addrs (zld { base := .rdx, disp := 32 }) at1000 == [32]
+#guard addrs (zld { base := .rdx, disp := 32 })
+  { sat with gpr := fun r => if r = .rdx then 0x2000 else 0 } == [32]
+-- The 64 bytes at the offset, little-endian, as `vmovdqu32Load` reads them from memory.
+#guard ((X86_64.exec (zld { base := .rdx, disp := 64 }) at1000).map fun t => t.zmm .xmm3) == some (words 8)
+#guard ((X86_64.exec (zld { base := .rdx, index := some .rcx, scale := 8 })
+  { sat with gpr := fun r => if r = .rdx then 0x1000 else if r = .rcx then 1 else 0 }).map
+    fun t => t.zmm .xmm3) == some (words 1)
+-- Past the table, between its words, below it, and from a base not holding its address: faults.
+#guard (X86_64.exec (zld { base := .rdx, disp := 72 }) at1000).isNone
+#guard (X86_64.exec (zld { base := .rdx, disp := 4 }) at1000).isNone
+#guard (X86_64.exec (zld { base := .rdx, disp := -8 })
+  { sat with gpr := fun r => if r = .rdx then 0x1008 else 0 }).isNone
+#guard (X86_64.exec (zld { base := .rdx, disp := 8 })
+  { sat with gpr := fun r => if r = .rdx then 0x0FF8 else 0 }).isNone
+
 end VG.Test.TableInstrX86_64

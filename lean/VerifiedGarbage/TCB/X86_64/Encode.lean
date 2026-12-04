@@ -399,7 +399,8 @@ def VOp.encode : VOp → Option (List Nat)
 VPUNPCKLDQ/VPUNPCKHDQ, `0F.W1 6C`/`6D` VPUNPCKLQDQ/VPUNPCKHQDQ, `0F.W1 D4`
 VPADDQ, `0F.W1 F4` VPMULUDQ, `0F.W1 DB` VPANDQ, `0F.W1 EB` VPORQ, `0F.W1
 DF` VPANDNQ, `0F38.WIG DC`–`DF` VAESENC, VAESENCLAST, VAESDEC,
-VAESDECLAST, `0F38.WIG 00` VPSHUFB, `0F.W1 FB` VPSUBQ). -/
+VAESDECLAST, `0F38.WIG 00` VPSHUFB, `0F.W1 FB` VPSUBQ, `0F38.W1 28` VPMULDQ,
+`0F.W0 FA` VPSUBD, `0F38.W0 3B` VPMINUD). -/
 def ZBinOp.opc : ZBinOp → Nat × Nat × Bool
   | .vpaddd => (1, 0xFE, false) | .vpxord => (1, 0xEF, false)
   | .vpunpckldq => (1, 0x62, false) | .vpunpckhdq => (1, 0x6A, false)
@@ -409,6 +410,7 @@ def ZBinOp.opc : ZBinOp → Nat × Nat × Bool
   | .vaesenc => (2, 0xDC, false) | .vaesenclast => (2, 0xDD, false)
   | .vaesdec => (2, 0xDE, false) | .vaesdeclast => (2, 0xDF, false)
   | .vpshufb => (2, 0x00, false) | .vpsubq => (1, 0xFB, true)
+  | .vpmuldq => (2, 0x28, true) | .vpsubd => (1, 0xFA, false) | .vpminud => (2, 0x3B, false)
 
 /-- The bytes of an `EVEX.512` instruction between registers. -/
 def ZOp.encode : ZOp → Option (List Nat)
@@ -449,6 +451,9 @@ def ZOp.encode : ZOp → Option (List Nat)
   -- destination `xmm1` in `r/m`).
   | .vpermw d a b => evex 1 2 true 2 (xreg a) 0x8D (xreg d) (.reg (xreg b))
   | .vpsrlvw d a b => evex 1 2 true 2 (xreg a) 0x10 (xreg d) (.reg (xreg b))
+  -- "VPERMT2W/VPERMT2D/…" (`EVEX.512.66.0F38.W0 7E /r`: `zmm1` in `reg`, the
+  -- indices `zmm2` in `vvvv`, `zmm3` in `r/m`).
+  | .vpermt2d d a b => evex 1 2 false 2 (xreg a) 0x7E (xreg d) (.reg (xreg b))
   | .vextracti32x4 d s n => evex 1 3 false 2 0 0x39 (xreg s) (.reg (xreg d)) (imm := [n.toNat])
 
 /-- Whether a register of `Evex.lean` is one of `xmm0`–`xmm15`. -/
@@ -611,7 +616,7 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- `N = 4`), the broadcast form of VPADDD (`EVEX.512.66.0F.W0 FE /r`, `b =
   -- 1`, `N = 4`), the memory forms of VPMADD52LUQ/VPMADD52HUQ
   -- (`EVEX.256.66.0F38.W1 B4`/`B5 /r`, Full: `N = 32`).
-  | .vmovdqu32Load d m => (evex 2 1 false 2 0 0x6F (xreg d) (.mem m) 64).map ([·])
+  | .vmovdqu32Load d m | .vmovdqu32Tbl d m .. => (evex 2 1 false 2 0 0x6F (xreg d) (.mem m) 64).map ([·])
   | .vmovdqu32Store m r => (evex 2 1 false 2 0 0x7F (xreg r) (.mem m) 64).map ([·])
   | .vbroadcasti32x4 d m => (evex 1 2 false 2 0 0x5A (xreg d) (.mem m) 16).map ([·])
   | .vbroadcasti32x4H d m => (evex 1 2 false 2 0 0x5A (hreg d) (.mem m) 16).map ([·])
