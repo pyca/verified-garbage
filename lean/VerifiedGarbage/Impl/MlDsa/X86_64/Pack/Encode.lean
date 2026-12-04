@@ -1,22 +1,24 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Stream
+public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`, `vg_mldsa_bit_unpack` and `vg_mldsa_unpack_t1`
 
 Each branches on its public width argument to a loop of `Stream.lean` for
-that width `d`, with groups of `c` coefficients and `nb` bytes: `(d, c, nb)`
-is `(3, 8, 3)`, `(4, 2, 1)` (`(4, 4, 2)` when unpacking, so that each load
-of a field stays in its group), `(6, 4, 3)`, `(10, 4, 5)`, `(13, 8, 13)`,
-`(18, 4, 9)` or `(20, 2, 5)`.
+that width `d`: `packVecLoop` when packing at most 13 bits, and otherwise
+one with groups of `c` coefficients and `nb` bytes, whose `(d, c, nb)`
+is `(3, 8, 3)`, `(4, 4, 2)`, `(10, 4, 5)`, `(13, 8, 13)`, `(18, 4, 9)` or
+`(20, 2, 5)`.
 
 * `simpleBitPack(f = rdi, b = esi, out = rdx, len = rcx)` (`out` moved to
   `r8`): the value of a coefficient is the coefficient.
 * `bitPack(f = rdi, a = esi, b = edx, out = rcx, len = r8)` (`out` moved to
   `r8`): the value of a reduced coefficient `x` is `b - (x mod± q)`, which
   is `b - x` if `x ≤ b` and `b - x + q` otherwise: `b - x` in 32 bits, and
-  `q` added where the subtraction borrows (`sbb` makes the borrow a mask).
+  `q` added where the subtraction borrows (`sbb`, or `psrad` of the
+  difference's sign, makes the borrow a mask).
 * `bitUnpack(v = rdi, len = rsi, a = edx, b = ecx, f = r8)` (`f` moved to
   `rsi`): the coefficient of a field `x` is `b - x` modulo `q`, computed the
   same way.
@@ -31,6 +33,7 @@ Every address and branch depends only on the pointers and the widths.
 namespace VG.Impl.MlDsa.X86_64.Pack
 
 open VG.X86_64
+open VG.Impl.MlKem.X86_64 (xb xmov bcast)
 
 /-- `p` if the low 32 bits of `r` are `v`, else `e`. -/
 def sel (r : Reg) (v : Nat) (p e : Prog isa) : Prog isa :=
@@ -38,12 +41,12 @@ def sel (r : Reg) (v : Nat) (p e : Prog isa) : Prog isa :=
 
 /-! ## `vg_mldsa_simple_bit_pack` -/
 
-/-- Coefficient `j` of the group at `rdi`, into `rax`. -/
-def sbpLd (j : Nat) : List Instr := [.mov32 .rax (.mem (at_ .rdi (4 * j)))]
+/-- Coefficients `4k, …, 4k + 3` of the group at `rdi`, into `xmm0`. -/
+def sbpVld (k : Nat) : List Instr := [.movdquLoad .xmm0 (at_ .rdi (16 * k))]
 
 def simpleBitPack : Prog isa :=
   .seq (.block [.mov32 .rsi (.reg .rsi), .mov .r8 (.reg .rdx)])
-    (sel .rsi 15 (packLoop sbpLd 4 2 1) (sel .rsi 43 (packLoop sbpLd 6 4 3) (packLoop sbpLd 10 4 5)))
+    (sel .rsi 15 (packVecLoop [] sbpVld 4) (sel .rsi 43 (packVecLoop [] sbpVld 6) (packVecLoop [] sbpVld 10)))
 
 /-! ## `vg_mldsa_bit_pack` -/
 
@@ -53,11 +56,20 @@ def bpLd (B : Nat) (j : Nat) : List Instr :=
   [.mov32 .rax (.imm (BitVec.ofNat 32 B)), .alu32 .sub .rax (.mem (at_ .rdi (4 * j))),
     .alu32 .sbb .r11 (.reg .r11), .alu32 .and .r11 (.imm qImm), .alu32 .add .rax (.reg .r11)]
 
+/-- `b` (for `b = B`) and `q` in the doublewords of `xmm4` and `xmm5`. -/
+def bpPre (B : Nat) : List Instr := bcast .xmm4 (BitVec.ofNat 32 B) ++ bcast .xmm5 qImm
+
+/-- `b - (x mod± q)` of coefficients `4k, …, 4k + 3` of the group at `rdi`,
+into `xmm0`. -/
+def bpVld (k : Nat) : List Instr :=
+  [xmov .xmm0 .xmm4, .movdquLoad .xmm1 (at_ .rdi (16 * k)), xb .psubd .xmm0 .xmm1, xmov .xmm1 .xmm0,
+    .xop (.shift .psrad .xmm1 31), xb .pand .xmm1 .xmm5, xb .paddd .xmm0 .xmm1]
+
 def bitPack : Prog isa :=
   .seq (.block [.mov32 .rdx (.reg .rdx), .mov .r8 (.reg .rcx)])
-    (sel .rdx 2 (packLoop (bpLd 2) 3 8 3)
-      (sel .rdx 4 (packLoop (bpLd 4) 4 2 1)
-        (sel .rdx 4096 (packLoop (bpLd 4096) 13 8 13)
+    (sel .rdx 2 (packVecLoop (bpPre 2) bpVld 3)
+      (sel .rdx 4 (packVecLoop (bpPre 4) bpVld 4)
+        (sel .rdx 4096 (packVecLoop (bpPre 4096) bpVld 13)
           (sel .rdx 131072 (packLoop (bpLd 131072) 18 4 9) (packLoop (bpLd 524288) 20 2 5)))))
 
 /-! ## `vg_mldsa_bit_unpack` -/

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.X86_64.Isa
+public import VerifiedGarbage.Impl.MlKem.X86_64.Vec
 
 /-!
 # ML-DSA on x86-64: packing and unpacking `d`-bit fields
@@ -25,7 +26,14 @@ through the accumulator `r10`, in a schedule that depends only on `d`:
   shifted right by its offset `d·j - 8·o` and masked to `d` bits (into
   `rax`), `fin j` turns it into the coefficient and stores it.
 
-In packing, `r10` never holds more than `d + 7` bits. Every address and branch depends
+* `packVec vld d` (for `d ≤ 13`, the same pointers): eight coefficients are
+  `d` bytes. `vld k` puts the values of four into the doublewords of `xmm0`,
+  and `packQuad` makes one number of at most 52 bits of them: a shift of each
+  quadword joins two values, and one of a general register the two pairs.
+  The two numbers of the group are joined in `r10` (and `rax`, where they
+  are more than 8 bytes) and stored.
+
+In `packBody`, `r10` never holds more than `d + 7` bits. Every address and branch depends
 only on the pointers and `d`.
 -/
 
@@ -34,6 +42,7 @@ only on the pointers and `d`.
 namespace VG.Impl.MlDsa.X86_64.Pack
 
 open VG.X86_64
+open VG.Impl.MlKem.X86_64 (xb xmov)
 
 /-- `[b + d]`. -/
 def at_ (b : Reg) (d : Nat) : MemOp := { base := b, disp := d }
@@ -60,6 +69,37 @@ def packBody (ld : Nat → List Instr) (d c nb : Nat) : List Instr :=
   ([.mov32 .r10 (.imm 0)] : List Instr) ++ (List.range c).flatMap (packCoef ld d) ++
     ([.alu .add .rdi (.imm (BitVec.ofNat 32 (4 * c))), .alu .add .r8 (.imm (BitVec.ofNat 32 nb)),
       .alu .sub .rcx (.imm 1)] : List Instr)
+
+/-! ### Four values at a time -/
+
+/-- The number whose base-`2ᵈ` digits are the doublewords of `xmm0`, into
+`r`. Uses `xmm1` and `r11`. -/
+def packQuad (d : Nat) (r : Reg) : List Instr :=
+  [xmov .xmm1 .xmm0, .xop (.shift .psrlq .xmm1 (BitVec.ofNat 8 (32 - d))), xb .por .xmm0 .xmm1, .movqR r .xmm0,
+    xb .punpckhqdq .xmm0 .xmm0, .movqR .r11 .xmm0, .mov32 r (.reg r), .mov32 .r11 (.reg .r11),
+    .shift .shl .r11 (2 * d), .alu .add r (.reg .r11)]
+
+/-- The low `n` bytes of `r`, for `2 ≤ n ≤ 6`, to `[r8 + t]`. -/
+def packStore (r : Reg) (t : Nat) : Nat → List Instr
+  | 2 => [.store16 (at_ .r8 t) r]
+  | 3 => [.store16 (at_ .r8 t) r, .shift .shr r 16, .store8 (at_ .r8 (t + 2)) r]
+  | 4 => [.store32 (at_ .r8 t) r]
+  | 5 => [.store32 (at_ .r8 t) r, .shift .shr r 32, .store8 (at_ .r8 (t + 4)) r]
+  | _ => [.store32 (at_ .r8 t) r, .shift .shr r 32, .store16 (at_ .r8 (t + 4)) r]
+
+/-- The `d` bytes of `r10 + 2⁴ᵈ · rax`, to `[r8]`. Uses `r11`. -/
+def packJoin (d : Nat) : List Instr :=
+  if d ≤ 8 then [.shift .shl .rax (4 * d), .alu .add .r10 (.reg .rax)] ++ packStore .r10 0 d
+  else [.mov .r11 (.reg .rax), .shift .shl .r11 (4 * d), .alu .add .r10 (.reg .r11), .store (at_ .r8 0) .r10,
+    .shift .shr .rax (64 - 4 * d)] ++ packStore .rax 8 (d - 8)
+
+def packVec (vld : Nat → List Instr) (d : Nat) : List Instr :=
+  vld 0 ++ packQuad d .r10 ++ vld 1 ++ packQuad d .rax ++ packJoin d ++
+    ([.alu .add .rdi (.imm 32), .alu .add .r8 (.imm (BitVec.ofNat 32 d)), .alu .sub .rcx (.imm 1)] : List Instr)
+
+/-- All the groups of eight, after `pre`. -/
+def packVecLoop (pre : List Instr) (vld : Nat → List Instr) (d : Nat) : Prog isa :=
+  .seq (.block (pre ++ ([.mov32 .rcx (.imm 32)] : List Instr))) (.loop (.block (packVec vld d)) .ne)
 
 /-- All the groups. -/
 def packLoop (ld : Nat → List Instr) (d c nb : Nat) : Prog isa :=

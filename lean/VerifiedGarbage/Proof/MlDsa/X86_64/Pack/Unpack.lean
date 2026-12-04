@@ -81,7 +81,7 @@ theorem bu_wp {s₀ : State} (hp : bitUnpackK.pre s₀) :
     obtain hy := field_lt (inNum s₀.mem (s₀.gpr .rdi) d) d i hs.d20
     have hy' := hy
     unfold inNum at hy'
-    rw [hc i hi, buWord, subModQ_toNat (by rw [BitVec.toNat_ofNat]; omega_using [hB19, hq]) (by rw [BitVec.toNat_ofNat]; omega_using [hq, hy]),
+    rw [hc i hi, buWord, subModQ_ok _ _ (by rw [BitVec.toNat_ofNat]; omega_using [hB19, hq]) (by rw [BitVec.toNat_ofNat]; omega_using [hq, hy]),
       BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show B < 2 ^ 32 by omega_using [hB19]),
       Nat.mod_eq_of_lt (show _ < 2 ^ 32 by omega_using [hy]), toRq, Vector.getElem_map, bitUnpack_get _ _ _ hi,
       hlen, hB, hd, ofInt_sub (by omega_using [hq, hy'])]
