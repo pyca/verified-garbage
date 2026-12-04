@@ -1077,14 +1077,6 @@ pub(crate) mod vg_mldsa_expand_mask_poly;
 pub(crate) mod vg_mldsa_fused_pair_h;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_fused_pair_r0.rs"]
-pub(crate) mod vg_mldsa_fused_pair_r0;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_fused_pair_z.rs"]
-pub(crate) mod vg_mldsa_fused_pair_z;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_high_pack6.rs"]
 pub(crate) mod vg_mldsa_high_pack6;
 
@@ -1169,12 +1161,28 @@ pub(crate) mod vg_mldsa_sample_in_ball_sha3;
 pub(crate) mod vg_mldsa_seed_indices;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_signed_add_norm.rs"]
+pub(crate) mod vg_mldsa_signed_add_norm;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_signed_sub_low_norm.rs"]
+pub(crate) mod vg_mldsa_signed_sub_low_norm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_simple_bit_pack.rs"]
 pub(crate) mod vg_mldsa_simple_bit_pack;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_small_table2.rs"]
+pub(crate) mod vg_mldsa_small_table2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_sub.rs"]
 pub(crate) mod vg_mldsa_sub;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_sum_windows.rs"]
+pub(crate) mod vg_mldsa_sum_windows;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_unpack_t1.rs"]
@@ -1183,3 +1191,7 @@ pub(crate) mod vg_mldsa_unpack_t1;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_usehint_pack.rs"]
 pub(crate) mod vg_mldsa_usehint_pack;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_windows.rs"]
+pub(crate) mod vg_mldsa_windows;

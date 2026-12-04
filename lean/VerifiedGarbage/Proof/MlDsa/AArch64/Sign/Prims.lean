@@ -286,10 +286,6 @@ theorem maskAtK_tr {S : Nat} {P : Prims} (C : CalleeOk S P.expandMask (expandMas
 
 /-! ## `MakeHint` -/
 
-def hintChk (rbs wbs : List (Reg × Nat)) (z r h : Ptr) : Bool :=
-  sepB rbs wbs z 1024 h 1024 && sepB rbs wbs r 1024 h 1024 && inB (rbs ++ wbs) z 1024 &&
-    inB (rbs ++ wbs) r 1024 && inB (rbs ++ wbs) h 1024 && inB wbs h 1024
-
 /-! ## `HintBitPack` -/
 
 abbrev hbpArgs (h : Ptr) (hlen omega : Nat) (y : Ptr) (len : Nat) : List (Reg × Arg) :=
@@ -558,9 +554,6 @@ theorem ballCall_tr {P : Prims} (hP : PrimsOk P D) {len tau : Nat} {c : Ptr} (hp
     (fun _ _ ⟨R, hb⟩ => ⟨R.lx, R.ly, hb, R.same⟩) x y t₁ t₂ x' y' hq e₁ e₂
 
 /-! ## Norms -/
-
-/-- What a call of `vg_mldsa_norm_lt` on `f` needs of the layout. -/
-abbrev normChk (bs : List (Reg × Nat)) (f : Ptr) : Bool := inB bs f 1024
 
 /-! ## Encodings -/
 

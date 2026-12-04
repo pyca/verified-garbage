@@ -4,7 +4,9 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Tactic.FinCases
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedRest
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inv
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
@@ -117,13 +119,30 @@ theorem pairedBall_dle (v : Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Para
   have hb := DLe.of_fd (Sign.prims_okWith (keccak := v)).ball.fd (Sign.prims_okWith (keccak := v)).ball.nd
   dle_tac
 
-theorem pairedInitialization_dle (v : Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Params) :
-    DLe 1 (Impl.MlDsa.AArch64.Sign.positiveDecodeWith v.callee (Sign.primsWith v.callee) p) := by
+theorem secretTables_dle {p : Spec.MlDsa.Params} (hp : Sign.Ok3 p) :
+    DLe 1 (Impl.MlDsa.AArch64.Sign.secretTables p) := by
+  have h2 : DLe 1 (Impl.MlDsa.AArch64.Optimized.Small.smallTable 2) := ⟨by decide +kernel, by lit_decide⟩
+  have h4 : DLe 1 (Impl.MlDsa.AArch64.Optimized.Small.smallTable 4) := ⟨by decide +kernel, by lit_decide⟩
+  have h (v t) : DLe 1 (Impl.MlDsa.AArch64.Sign.smallTableAt p v t) := by
+    refine DLe.seq (by dle_tac) ?_
+    rcases hp with rfl|rfl|rfl
+    · exact DLe.call _ h2
+    · exact DLe.call _ h4
+    · exact DLe.call _ h2
+  exact DLe.seq (DLe.seqR (fun _ => h _ _) _ _) (DLe.seqR (fun _ => h _ _) _ _)
+
+theorem decodeT0_dle (v : Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Params) :
+    DLe 1 (Impl.MlDsa.AArch64.Sign.decodeT0 (Sign.primsWith v.callee) p) := by
   have C := Sign.prims_okWith (keccak:=v)
   have hu := DLe.of_fd C.bitUnpack.fd C.bitUnpack.nd
   have hn : DLe 1 Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt := ⟨by decide +kernel, by lit_decide⟩
+  unfold Impl.MlDsa.AArch64.Sign.decodeT0
+  dle_tac
+
+theorem maskSeed_dle (v : Proof.Sha3.AArch64.Permutation) :
+    DLe 1 (Impl.MlDsa.AArch64.Sign.maskSeed v.callee) := by
   obtain ⟨ha,hp,hs⟩ := keccak_dle v
-  unfold Impl.MlDsa.AArch64.Sign.positiveDecodeWith
+  unfold Impl.MlDsa.AArch64.Sign.maskSeed
   dle_tac
 
 end VG.Proof.MlDsa.AArch64.Message
@@ -139,55 +158,41 @@ end
 namespace VG.Proof.MlDsa.AArch64.Message
 open VG VG.AArch64
 
-theorem earlyPairedSeq_dle {one two : Nat → Prog isa}
-    (h1 : ∀ k, DLe 1 (one k)) (h2 : ∀ k, DLe 1 (two k)) :
-    ∀ n a, DLe 1 (Impl.MlDsa.AArch64.Sign.Optimized.seqPairedOk one two a n)
+theorem seqOk_dle {c : Nat → Prog isa} (h : ∀ k, DLe 1 (c k)) :
+    ∀ n a, DLe 1 (Impl.MlDsa.AArch64.Sign.Optimized.seqOk c a n)
   | 0,_ => DLe.block [] rfl
-  | 1,a => h1 a
-  | n+2,a => DLe.seq (h2 a)
-      (DLe.ite (earlyPairedSeq_dle h1 h2 n (a+2)) (DLe.block [] rfl))
+  | n+1,a => DLe.seq (h a) (DLe.ite (seqOk_dle h n (a+1)) (DLe.block [] rfl))
 
 theorem pairedChecks_dle (p : Spec.MlDsa.Params) :
     DLe 1 (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
   have hn : DLe 1 Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt := ⟨by decide +kernel, by lit_decide⟩
-  have hm : DLe 1 (Impl.MlDsa.AArch64.Optimized.MultiplyInverse.staticCode true) := ⟨by decide +kernel, by lit_decide⟩
+  have hw : DLe 1 Impl.MlDsa.AArch64.Optimized.Small.windows := ⟨by decide +kernel, by lit_decide⟩
+  have hs : DLe 1 Impl.MlDsa.AArch64.Optimized.Small.sumWindows := ⟨by decide +kernel, by lit_decide⟩
   have hz : DLe 1 Impl.MlDsa.AArch64.Optimized.Response.addNorm := ⟨by decide +kernel, by lit_decide⟩
   have hl : DLe 1 Impl.MlDsa.AArch64.Optimized.Response.subLowNorm := ⟨by decide +kernel, by lit_decide⟩
-  have pz : DLe 1 (Impl.MlDsa.AArch64.Optimized.Paired.selected .z) := ⟨by decide +kernel, by lit_decide⟩
-  have pr : DLe 1 (Impl.MlDsa.AArch64.Optimized.Paired.selected .r0) := ⟨by decide +kernel, by lit_decide⟩
-  have ph : DLe 1 (Impl.MlDsa.AArch64.Optimized.Paired.selected .h) := ⟨by decide +kernel, by lit_decide⟩
+  have ph : DLe 1 Impl.MlDsa.AArch64.Optimized.Paired.code := ⟨by decide +kernel, by lit_decide⟩
   unfold Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks
   dle_tac
-  · apply earlyPairedSeq_dle
-    · intro r
-      unfold Impl.MlDsa.AArch64.Sign.Optimized.zR
-      dle_tac
-    · intro r
-      unfold Impl.MlDsa.AArch64.Sign.Optimized.zPair
-      dle_tac
-  · apply earlyPairedSeq_dle
-    · intro r
-      unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R
-      dle_tac
-    · intro r
-      unfold Impl.MlDsa.AArch64.Sign.Optimized.r0Pair
-      dle_tac
+  · exact seqOk_dle (fun r => by unfold Impl.MlDsa.AArch64.Sign.Optimized.zR; dle_tac) _ _
+  · exact seqOk_dle (fun r => by unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R; dle_tac) _ _
 
-theorem pairedSignWith_dle (v : Proof.Sha3.AArch64.Permutation)
+theorem pairedSignLoop_dle (v : Proof.Sha3.AArch64.Permutation)
     {p : Spec.MlDsa.Params} (hp3 : Sign.Ok3 p) :
-    DLe 1 (Impl.MlDsa.AArch64.Sign.Optimized.signWith v.callee (Sign.primsWith v.callee) p
+    DLe 1 (Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith v.callee (Sign.primsWith v.callee) p
       (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) := by
-  have C := Sign.prims_okWith (keccak:=v)
-  have hinit := pairedInitialization_dle v p
   have hcommit := pairedCommit_dle v hp3
   have hb := pairedBall_dle v p
   have hc := pairedChecks_dle p
-  have hr := DLe.of_fd C.rejNTT.fd C.rejNTT.nd
-  have hr4 := DLe.of_fd C.rej4.fd C.rej4.nd
+  unfold Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith Impl.MlDsa.AArch64.Sign.Optimized.iterWith
+  dle_tac
+
+theorem output_dle (v : Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Params) :
+    DLe 1 (Impl.MlDsa.AArch64.Sign.Optimized.output (Sign.primsWith v.callee) p) := by
+  have C := Sign.prims_okWith (keccak:=v)
   have hbp := DLe.of_fd C.bitPack.fd C.bitPack.nd
   have hhp := DLe.of_fd C.hintBitPack.fd C.hintBitPack.nd
   have hn : DLe 1 Impl.MlDsa.AArch64.Optimized.Response.canonicalize := ⟨by decide +kernel, by lit_decide⟩
-  unfold Impl.MlDsa.AArch64.Sign.Optimized.signWith
+  unfold Impl.MlDsa.AArch64.Sign.Optimized.output
   dle_tac
 
 end VG.Proof.MlDsa.AArch64.Message

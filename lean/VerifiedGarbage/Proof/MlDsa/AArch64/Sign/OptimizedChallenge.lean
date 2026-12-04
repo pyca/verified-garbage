@@ -45,37 +45,36 @@ theorem positiveBall_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     · rw [h0] at e; cases e
     · exact Option.map_eq_none_iff.mp hn
 
-/-- Successful challenge sampling, transformed for the fused response calls. -/
+/-- The sampled challenge and its windows. -/
 structure PositiveChallenge (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
   c : PositiveICw p S σ t p.k s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
-  challenge : PosPl s 0 (ntt (toRq (cV p σ (p.ℓ*t))))
+  challenge : Pl s 0 (toRq (cV p σ (p.ℓ*t)))
   sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome
+  win : WinAt s.mem (pa s (sc oPS)) (cV p σ (p.ℓ*t))
 
 def positiveChallengeChk (p : Params) : Bool :=
-  inB (sgB p) cP 1024 && inB (sgW p) cP 1024 &&
-  icwChk p [(cP,1024)] p.k && keepB (sgR p) (sgW p) [(cP,1024)] (sc oCT) (cLen p)
+  winChk (sgR p) (sgW p) cP && icwChk p [(sc oPS,244)] p.k &&
+  keepB (sgR p) (sgW p) [(sc oPS,244)] (sc oCT) (cLen p) && keepB (sgR p) (sgW p) [(sc oPS,244)] cP 1024 &&
+  decide (p.τ≤60)
 
 theorem positiveChallengeChk_ok {p : Params} (hp : Ok3 p) : positiveChallengeChk p=true := by
   rcases hp with rfl | rfl | rfl <;> decide +kernel
 
 theorem positiveChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (h : PositiveIB p S σ t s) (h1 : (s.gpr .x0).setWidth 32=1) :
-    WP isa (callAt "vg_mldsa_ntt_positive" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
-      (positiveNttArgs cP)) s (PositiveChallenge p S σ t) := by
+    WP isa (windowsAt cP) s (PositiveChallenge p S σ t) := by
   have hc := positiveChallengeChk_ok hp
-  simp only [positiveChallengeChk,Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨hr,hw⟩,hk⟩,hct⟩ := hc
+  simp only [positiveChallengeChk,Bool.and_eq_true,decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨hw,hk⟩,hct⟩,hcP⟩,hτ⟩ := hc
   obtain ⟨hf,hsampled⟩ := h.ok h1
-  have ht : ForwardRoots s (pa s cP) :=
-    ⟨h.c.masks.l.k.d.roots.nttTableAt (h.c.masks.l.st.lay.inW hw),h.c.masks.l.k.d.roots.forward.readable⟩
-  refine WP.mono_syms (positiveNttAt_layout h.c.masks.l.st.lay hr hw ht hf.1)
-    fun u ⟨hPu,_,hv⟩ hy => ?_
-  refine ⟨h.c.step hPu hy hk (by simpa using hw),
-    by rw [h.c.masks.l.st.lay.keepBytes hPu hct,h.ct],?_,hsampled⟩
-  change PosPolyIs u.mem (pa u cP) _
-  rw [hPu.pa (by decide)]
-  rw [hf.2] at hv
+  have L := h.c.masks.l.st.lay
+  have hw' := hw
+  simp only [winChk,Bool.and_eq_true] at hw'
+  refine WP.mono_syms (windowsAt_ok L hw (chal_of hp hsampled) hτ hf) fun u ⟨hP,_,hv⟩ hy => ?_
+  refine ⟨h.c.step hP hy hk (by simpa using hw'.1.1.1),(L.keepBytes hP hct).trans h.ct,
+    L.keepPoly hP hcP hf,hsampled,?_⟩
+  rw [hP.pa (by decide)]
   exact hv
 
 end VG.Proof.MlDsa.AArch64.Sign

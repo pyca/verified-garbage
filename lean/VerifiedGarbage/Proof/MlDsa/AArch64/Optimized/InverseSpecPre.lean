@@ -34,21 +34,6 @@ theorem inverseSat_held : ∀ i<488,
   exact constMem_held 65536 expandedWords (by rw [InverseTable.expandedWords_length]; decide)
     i (by rw [InverseTable.expandedWords_length]; exact hi)
 
-theorem inverseSat_reduced : Reduced inverseSat.mem 4096 := by
-  intro i hi
-  simp only [inverseSat,coeffAt,Mem.readW,BitVec.setWidth_eq]
-  rw [Mem.read_eq_of_bytes (v := (0#32)) ?_]
-  · decide
-  · intro j hj
-    have ha : ¬ ((4096+BitVec.ofNat 64 (4*i)+BitVec.ofNat 64 j)-65536).toNat<8*expandedWords.length := by
-      rw [InverseTable.expandedWords_length]
-      have hi' : i<256 := hi
-      simp only [BitVec.toNat_sub,BitVec.toNat_add,BitVec.toNat_ofNat,show (4096:BitVec 64).toNat=4096 by decide,
-        show (65536:BitVec 64).toNat=65536 by decide]
-      omega_using [hj, hi']
-    simp only [constMem,ha,ite_false]
-    simp
-
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
 
 end

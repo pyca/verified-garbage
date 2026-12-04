@@ -20,7 +20,8 @@ import VerifiedGarbage.Proof.Framework.CallLay
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotField
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductMemory
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductLoad
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Pro
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
@@ -41,7 +42,6 @@ meta import VerifiedGarbage.Proof.Framework.CallLay
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotField
 meta import VerifiedGarbage.Proof.MlDsa.Arith.Mem
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductMemory
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Pro
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem
 meta import VerifiedGarbage.Proof.MlDsa.FusedInverseContract

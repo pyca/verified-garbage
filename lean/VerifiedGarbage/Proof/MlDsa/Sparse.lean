@@ -276,26 +276,30 @@ theorem mulR_neg (c s : Nat → Zq) (j : Nat) : mulR c (fun i => -s i) j = -mulR
     split <;> grind
   grind
 
-/-- What `vg_mldsa_add_windows` writes, in `R_q`. -/
-theorem addWindows_get {m m' : Mem} {f w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
-    (hs : WinOf m e b s) (hb : b * τ ≤ q)
-    (hp : ∀ j < 256, (coeffAt m' f j).toNat = ((coeffAt m f j).toNat + winSum m w e τ j + q - b * τ) % q) :
-    Reduced m' f ∧ ∀ j < 256, (polyAt m' f)[j]! = (polyAt m f)[j]! + mulR ((toRq c)[·]!) s j := by
-  refine ⟨fun j hj => by rw [hp j hj]; exact Nat.mod_lt _ (by decide), fun j hj => ?_⟩
+/-- The sum of a challenge's windows, in `R_q`. -/
+theorem winSum_get {m : Mem} {w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
+    (hs : WinOf m e b s) {j : Nat} (hj : j < 256) : ofNat (winSum m w e τ j) = ofNat (b * τ) + mulR ((toRq c)[·]!) s j := by
   have h := windows_sum hs (fun i => (toRq c)[i]!) (fun i hi => by
     rw [toRq_get c hi]
     rcases hc.co i hi with e | e | e <;> rw [e]
     · exact .inl rfl
     · exact .inr (.inl rfl)
     · exact .inr (.inr rfl)) hj 256 (Nat.le_refl _)
-  rw [polyAt_get m' f hj, polyAt_get m f hj, hp j hj]
   have e : winSum m w e τ j = sumNat (fun k => winByte m e ((winOffs (chal c) 256).getD k 0) j) (winOffs (chal c) 256).length := by
     unfold winSum
     rw [hc.len]
     exact sumNat_congr fun k hk => by rw [hw k (by rw [hc.len]; exact hk)]
-  rw [show winOffs (fun i => ((toRq c)[i]!).val) 256 = winOffs (chal c) 256 from rfl, ← e, hc.len] at h
-  unfold mulR
-  generalize sumN _ 256 = M at h ⊢
+  rwa [show winOffs (fun i => ((toRq c)[i]!).val) 256 = winOffs (chal c) 256 from rfl, ← e, hc.len] at h
+
+/-- What `vg_mldsa_add_windows` writes, in `R_q`. -/
+theorem addWindows_get {m m' : Mem} {f w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
+    (hs : WinOf m e b s) (hb : b * τ ≤ q)
+    (hp : ∀ j < 256, (coeffAt m' f j).toNat = ((coeffAt m f j).toNat + winSum m w e τ j + q - b * τ) % q) :
+    Reduced m' f ∧ ∀ j < 256, (polyAt m' f)[j]! = (polyAt m f)[j]! + mulR ((toRq c)[·]!) s j := by
+  refine ⟨fun j hj => by rw [hp j hj]; exact Nat.mod_lt _ (by decide), fun j hj => ?_⟩
+  have h := winSum_get hc hw hs hj
+  rw [polyAt_get m' f hj, polyAt_get m f hj, hp j hj]
+  generalize mulR _ s j = M at h ⊢
   generalize winSum m w _ τ j = S at h ⊢
   generalize (coeffAt m f j).toNat = x
   have h1 : ofNat (b * τ) + M + ofNat (x + S + q - b * τ) = ofNat (b * τ) + (ofNat x + M) + M := by
@@ -341,19 +345,27 @@ theorem TableOf.le {m : Mem} {e : Addr} {η : Nat} {l : List Byte} (hη : η = 2
   dsimp only at h
   split at h <;> omega_using [h, hb, this]
 
+/-- The windows of a table and a challenge. -/
+theorem winsPre {m : Mem} {w e : Addr} {τ η group : Nat} {c : IPoly} {l : List Byte} (hη : η = 2 ∨ η = 4)
+    (hc : Chal τ c) (hw : WinAt m w c) (hs : TableOf 1024 m e (tabB η) fun i => (bitUnpack l η η)[i]!)
+    (hg : 0 < τ ∧ τ ≤ 61 ∧ 0 < group ∧ tabB η * τ ≤ 4096 ∧ group * (2 * tabB η) ≤ 255 ∧ τ * (2 * tabB η) ≤ 4096) :
+    WinsPre m w e τ group (tabB η * τ) ∧ WinsPre m w (e + 256) τ group (tabB η * τ) := by
+  have off : ∀ i < τ, (coeffAt m w i).toNat ≤ 512 := fun i hi => by
+    rw [← hc.len] at hi
+    rw [hw i hi, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+    exact winOffs_le _ 256 (Nat.le_refl _) _ (List.getElem_mem hi)
+  refine ⟨⟨hg.1, hg.2.1, hg.2.2.1, hg.2.2.2.1, off, _, hg.2.2.2.2.1, hg.2.2.2.2.2, fun i hi => hs.le hη (Nat.lt_trans hi (by decide))⟩,
+    ⟨hg.1, hg.2.1, hg.2.2.1, hg.2.2.2.1, off, _, hg.2.2.2.2.1, hg.2.2.2.2.2, fun i hi => ?_⟩⟩
+  rw [show e + 256 + BitVec.ofNat 64 i = e + BitVec.ofNat 64 (256 + i) by rw [BitVec.ofNat_add, BitVec.add_assoc]; rfl]
+  exact hs.le hη (by omega_using [hi])
+
 /-- `vg_mldsa_add_windows`'s preconditions, of a table and a challenge. -/
 theorem windowsPre {m : Mem} {f w e : Addr} {τ η group : Nat} {c : IPoly} {l : List Byte} (hη : η = 2 ∨ η = 4)
     (hf : Reduced m f) (hc : Chal τ c) (hw : WinAt m w c) (hs : TableOf 1024 m e (tabB η) fun i => (bitUnpack l η η)[i]!)
     (hg : 0 < τ ∧ τ ≤ 61 ∧ 0 < group ∧ tabB η * τ ≤ 4096 ∧ group * (2 * tabB η) ≤ 255 ∧ τ * (2 * tabB η) ≤ 4096) :
     WindowsPre m f w e τ group (tabB η * τ) ∧ WindowsPre m f w (e + 256) τ group (tabB η * τ) := by
-  have off : ∀ i < τ, (coeffAt m w i).toNat ≤ 512 := fun i hi => by
-    rw [← hc.len] at hi
-    rw [hw i hi, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
-    exact winOffs_le _ 256 (Nat.le_refl _) _ (List.getElem_mem hi)
-  refine ⟨⟨hf, hg.1, hg.2.1, hg.2.2.1, hg.2.2.2.1, off, _, hg.2.2.2.2.1, hg.2.2.2.2.2, fun i hi => hs.le hη (Nat.lt_trans hi (by decide))⟩,
-    ⟨hf, hg.1, hg.2.1, hg.2.2.1, hg.2.2.2.1, off, _, hg.2.2.2.2.1, hg.2.2.2.2.2, fun i hi => ?_⟩⟩
-  rw [show e + 256 + BitVec.ofNat 64 i = e + BitVec.ofNat 64 (256 + i) by rw [BitVec.ofNat_add, BitVec.add_assoc]; rfl]
-  exact hs.le hη (by omega_using [hi])
+  have := winsPre hη hc hw hs hg
+  exact ⟨⟨this.1, hf⟩, ⟨this.2, hf⟩⟩
 
 /-- A challenge in memory. -/
 theorem Chal.at {m : Mem} {p : Addr} {τ : Nat} {c : IPoly} (hc : Chal τ c) (hτ : τ ≤ 60) (h : PolyIs m p (toRq c)) : ChalAt m p := by

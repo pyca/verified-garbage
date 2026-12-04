@@ -40,7 +40,7 @@ abbrev WHighv (p : Params) (σ : State) (κ i : Nat) : Vector Nat n :=
   (W'v p σ κ i).map fun c=>(highBits p.γ₂ c).toNat
 
 structure PositiveIRb (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop where
-  b : PositiveKB p S σ t s
+  b : PositiveKW p S σ t s
   z : SignedFam s (yBase p) p.ℓ (Zv p σ (p.ℓ*t)) (-(q:Int)+1) ((q:Int)-1)
   high : NatFam s (wBase p) i (WHighv p σ (p.ℓ*t))
   low : SignedFam s 5 i (R0v p σ (p.ℓ*t)) (-(p.γ₂:Int)) p.γ₂
@@ -52,7 +52,7 @@ def PositiveIR (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Pro
     s.gpr .x24=bit (ZOk p σ (p.ℓ*t) ∧ ∀j<i,normRq [R0v p σ (p.ℓ*t) j]<p.γ₂-p.β)
 
 def positiveRfam (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
-  kbChk p ws && famChk (sgR p) (sgW p) ws (yBase p) p.ℓ &&
+  kwChk p ws && famChk (sgR p) (sgW p) ws (yBase p) p.ℓ &&
   famChk (sgR p) (sgW p) ws (wBase p) i && famChk (sgR p) (sgW p) ws 5 i &&
   keepB (sgR p) (sgW p) ws (sc oONES) 8
 

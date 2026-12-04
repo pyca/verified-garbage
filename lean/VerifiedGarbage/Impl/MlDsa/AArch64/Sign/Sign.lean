@@ -9,8 +9,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
 
 The constants of a parameter set `p`, the layout of `scratch`, and pieces of
 code, as calls of the primitives `P` and the sponge functions (`Frag.lean`),
-from which the signing functions (`Optimized.signWith`,
-`Sign/OptimizedRest.lean`) are built: `ML-DSA.Sign_internal(sk, M′, rnd)`
+from which the signing functions (`PreparedKey/Sign.lean`) are built: `ML-DSA.Sign_internal(sk, M′, rnd)`
 (FIPS 204 Algorithm 7) with the message representative `μ` given
 (`Spec.MlDsa.signMu`). They keep `scratch` in `x28`, `sk` in `x25`, `mu` in
 `x26`, `rnd` in `x27` and `sig` in `x23`. Signing goes:
@@ -18,15 +17,15 @@ from which the signing functions (`Optimized.signWith`,
 1. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries, with `w24` the
    AND of the results. If one failed (`w24 = 0`), it returns 0 at once.
-2. `ŝ₁`, `ŝ₂` and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of
-   `sk`; and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
+2. The tables of `s₁` and `s₂` (`Windows.lean`); `t̂₀`, the `NTT` of the
+   `BitUnpack` of its pieces of `sk`, or copied from a prepared key; and
+   `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
    with the counter `κ` at `KAP`: the commitment (`y ← ExpandMask(ρ″, κ)`,
    `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`, and `c̃ = H(μ ‖ w1Encode(HighBits(w)), λ/4)`
-   at `CT`), then `c = SampleInBall(c̃)` and, if it succeeded, every validity
-   check of the iteration, combined without a branch into `w24`: the norms
-   of `z = y + NTT⁻¹(ĉ ŝ₁)`, of `r₀ = LowBits(w - NTT⁻¹(ĉ ŝ₂))` and of
-   `ct₀ = NTT⁻¹(ĉ t̂₀)`, and the number of 1s of the hint
+   at `CT`), then `c = SampleInBall(c̃)` and, if it succeeded, the validity
+   checks of the iteration, until one fails, into `w24`: the norms
+   of `z = y + c s₁`, of `r₀ = LowBits(w - c s₂)` and of `ct₀ = NTT⁻¹(ĉ t̂₀)`, and the number of 1s of the hint
    `h = MakeHint(-ct₀, w - cs₂ + ct₀)`. The loop ends when `SampleInBall`
    fails (with `w24 = 0`), when the checks pass (`w24 = 1`), or after 814
    iterations.
@@ -34,8 +33,9 @@ from which the signing functions (`Optimized.signWith`,
 
 Only the calls of `vg_mldsa_rej_ntt_poly` (whose seeds are `ρ` and two
 indices), and the branch on their results, depend on `ρ`; only the calls of
-`vg_mldsa_sample_in_ball`, and the branch on their results, on `c̃`; only
-the branch on the validity checks on whether they passed, and only the call
+`vg_mldsa_sample_in_ball`, and the branch on their results, and the windows
+read (`Optimized/Small.lean`), on `c̃`; only
+the branches on the validity checks on whether they passed, and only the call
 of `vg_mldsa_hint_bit_pack` on the hint of the signature. Every other
 address and branch depends only on the pointers.
 -/
@@ -77,13 +77,12 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 /-! ## The polynomials of the working space
 
 `ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), `ŝ₁` (`ℓ`), `ŝ₂` (`k`), `t̂₀` (`k`) and `Â` (`kℓ`, row by row). -/
+`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `t̂₀` (`k`) and `Â`
+(`kℓ`, row by row). -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
 abbrev t1P : Ptr := pS 1
-abbrev t2P : Ptr := pS 2
-abbrev t3P : Ptr := pS 3
 abbrev t4P : Ptr := pS 4
 abbrev hP (i : Nat) : Ptr := pS (5 + i)
 abbrev yP (r : Nat) : Ptr := pS (5 + p.k + r)

@@ -6,7 +6,9 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Batch
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseRawFinalSlice
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFinalSlice
+public import VerifiedGarbage.TCB.AArch64.Isa
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Basic
 public import Aesop.BuiltinRules

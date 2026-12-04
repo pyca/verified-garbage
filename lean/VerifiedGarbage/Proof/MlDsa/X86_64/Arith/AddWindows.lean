@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
 public import VerifiedGarbage.Proof.MlDsa.SmallContract
+import VerifiedGarbage.Proof.MlDsa.SmallBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YBase
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -16,6 +17,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
 meta import VerifiedGarbage.Proof.MlDsa.SmallContract
+meta import VerifiedGarbage.Proof.MlDsa.SmallBits
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YBase
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -561,15 +563,6 @@ theorem word_mem (m : Mem) (a : Addr) {w : Nat} (hw : w < 8) : (word (m.readW a 
   have := (m.readW (a + BitVec.ofNat 64 (2 * w)) 16).isLt
   omega_using []
 
-theorem contains_off {r : Region} {a : Addr} {N k n : Nat} (h : r.Contains a N) (hk : k + n ≤ N) : r.Contains (a + BitVec.ofNat 64 k) n := by
-  unfold Region.Contains at h ⊢
-  rw [show a + BitVec.ofNat 64 k - r.base = a - r.base + BitVec.ofNat 64 k by
-    rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 k), ← BitVec.add_assoc],
-    BitVec.toNat_add, BitVec.toNat_ofNat]
-  have := Nat.mod_le ((a - r.base).toNat + k % 2 ^ 64) (2 ^ 64)
-  have := Nat.mod_le k (2 ^ 64)
-  omega_using [h, hk]
-
 theorem word_psrlw8 (a : BitVec 128) {i : Nat} (hi : i < 8) : word (XShiftOp.eval .psrlw a 8) i = word a i >>> 8 := by
   simp only [XShiftOp.eval, show ¬ 15 < (8 : BitVec 8).toNat by decide, ite_false]
   exact word_ofWords _ hi
@@ -597,7 +590,7 @@ theorem wins_ok {A B : Nat → Nat} {c0 : Nat} {s : State} (hc0 : c0 + 64 * Ln y
     refine WP.mono (opM_ok (y := y) (op := .paddw) rfl (rA_ne m hm4).1 (by
       rw [o1.gpr, o1.rd, o1.wr]
       obtain ⟨r, hr, hc⟩ := hr
-      exact ⟨r, hr, contains_off hc (by omega_using [hb])⟩)) fun s2 ⟨A2, o2⟩ => ⟨fun k hk => ?_, o1.trans o2⟩
+      exact ⟨r, hr, SmallBits.contains_off hc (by omega_using [hb])⟩)) fun s2 ⟨A2, o2⟩ => ⟨fun k hk => ?_, o1.trans o2⟩
     by_cases e : k = m
     · subst e
       intro l hl w hw
@@ -852,20 +845,11 @@ theorem winA_ok {i : Nat} (hi : i < tau σ) {s : State} (h : Env σ y t v s) (hs
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]
 
 omit ht in
-/-- A bound of the bytes of every window. -/
-theorem T_le : ∃ b, grp σ * b ≤ 255 ∧ tau σ * b ≤ 4096 ∧ ∀ i < tau σ, ∀ j < 256, T σ i j ≤ b := by
-  obtain ⟨b, h1, h2, h3⟩ := hp.2.2.2.2.2.fits
-  exact ⟨b, h1, h2, fun i hi j hj => h3 _ (by have := off_le hp hi; omega_using [this, hj])⟩
+theorem S_le {n : Nat} (hn : n ≤ tau σ) : ∀ j < 256, S σ n j ≤ 4096 := hp.2.2.2.2.2.sum_le hn
 
 omit ht in
-theorem S_le {n : Nat} (hn : n ≤ tau σ) : ∀ j < 256, S σ n j ≤ 4096 := fun j hj => by
-  obtain ⟨b, _, h2, h3⟩ := T_le hp
-  exact Nat.le_trans (Proof.MlDsa.sumNat_le fun i hi => h3 i (Nat.lt_of_lt_of_le hi hn) j hj) (Nat.le_trans (Nat.mul_le_mul_right b hn) h2)
-
-omit ht in
-theorem G_le {n g : Nat} (hn : n + g ≤ tau σ) (hg : g ≤ grp σ) : ∀ j < 256, sumNat (fun i => T σ (n + i) j) g ≤ 255 := fun j hj => by
-  obtain ⟨b, h1, _, h3⟩ := T_le hp
-  exact Nat.le_trans (Proof.MlDsa.sumNat_le fun i hi => h3 (n + i) (by omega_using [hi, hn]) j hj) (Nat.le_trans (Nat.mul_le_mul_right b hg) h1)
+theorem G_le {n g : Nat} (hn : n + g ≤ tau σ) (hg : g ≤ grp σ) : ∀ j < 256, sumNat (fun i => T σ (n + i) j) g ≤ 255 :=
+  hp.2.2.2.2.2.group_le hn hg
 
 omit hp ht in
 theorem rA_regs : (∀ r ∈ [XReg.xmm12, .xmm14, .xmm15], r ∉ (List.range 4).flatMap fun k => [rA k, XReg.xmm13]) ∧
@@ -1310,7 +1294,7 @@ theorem verified (y : Bool) : Verified X86_64.target (addWindows y) (Proof.MlDsa
         | rfl
         | decide
         | exact Region.disjoint_of_sep (by decide)
-        | exact ⟨reduced_zero _, by decide, by decide, by decide, by decide, fun _ _ => by simp only [coeffAt, Mem.readW, read_zero]; decide,
-            0, by decide, by decide, fun _ _ => Nat.le_refl 0⟩ }
+        | exact ⟨⟨by decide, by decide, by decide, by decide, fun _ _ => by simp only [coeffAt, Mem.readW, read_zero]; decide,
+            0, by decide, by decide, fun _ _ => Nat.le_refl 0⟩, reduced_zero _⟩ }
 
 end VG.Proof.MlDsa.X86_64.Arith.AddWindows

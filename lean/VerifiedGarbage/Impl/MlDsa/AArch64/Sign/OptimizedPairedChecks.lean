@@ -2,8 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedHints
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedLow
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedZ
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLow
 
 @[expose] public section
 
@@ -11,25 +10,23 @@ namespace VG.Impl.MlDsa.AArch64.Sign.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Call
 
-/-- Check fused polynomial pairs until one fails; an odd tail uses the
-single-polynomial helper. Both polynomials of each reached pair are complete. -/
-def seqPairedOk (one two : Nat → Prog isa) (a : Nat) : Nat → Prog isa
+/-- The checks `c a`, …, until one fails. -/
+def seqOk (c : Nat → Prog isa) (a : Nat) : Nat → Prog isa
   | 0 => .block []
-  | 1 => one a
-  | n+2 => .seq (two a) (ifOk (seqPairedOk one two (a+2) n))
+  | n+1 => .seq (c a) (ifOk (seqOk c (a+1) n))
 
-/-- Stop at the first failing response or low-part pair, preserving the
-fused inverse transforms. Every coefficient of each reached pair is checked. -/
+/-- Stop at the first polynomial of `z` or of the low parts that fails, every
+coefficient of which is checked. Only the hints need `ĉ`. -/
 def pairedChecks (p : Params) : Prog isa :=
-  .seq (.seq (callAt "vg_mldsa_ntt_positive" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
-      [(.x0,.ptr cP)])
-    (.seq (.block (([.movz .x .x24 1 0] : List Instr)++setQ (sc oONES) 0)) (seqPairedOk (zR p) (zPair p) 0 p.ℓ)))
+  .seq (.seq (windowsAt cP)
+    (.seq (.block (([.movz .x .x24 1 0] : List Instr)++setQ (sc oONES) 0)) (seqOk (zR p) 0 p.ℓ)))
     (ifOkElse
-      (.seq (seqPairedOk (r0R p) (r0Pair p) 0 p.k)
+      (.seq (seqOk (r0R p) 0 p.k)
         (ifOkElse
-          (.seq (hintPairedVector p)
-            (.seq (.block (onesOk p))
-              (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p)))))
+          (.seq (callAt "vg_mldsa_ntt_positive" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt [(.x0,.ptr cP)])
+            (.seq (hintPairedVector p)
+              (.seq (.block (onesOk p))
+                (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))))))
           (.block (kapAdd p))))
       (.block (kapAdd p)))
 
