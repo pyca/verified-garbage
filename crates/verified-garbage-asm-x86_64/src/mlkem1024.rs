@@ -708,6 +708,10 @@ pub(crate) mod vg_mlkem16_sample8_squeeze_avx512;
 pub(crate) mod vg_mlkem16_sample8_start_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample8_step_avx512.rs"]
+pub(crate) mod vg_mlkem16_sample8_step_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_fin_avx512.rs"]
 pub(crate) mod vg_mlkem16_sample_fin_avx512;
 

@@ -227,6 +227,7 @@ tactic_template "kgh_xd " v:ident b:ident p:ident B:ident P:ident hR:ident : tac
 functions (`hK`). -/
 tactic_template "ecp_xd " v:ident p:ident P:ident hK:ident : tactic =>
   `(tactic| repeat' (first
+    | with_reducible apply rows_of (P := fun c => xdLe _ c = true)
     | (closedP_in $v $p; decide +kernel)
     | with_reducible exact xdLe_block _ | with_reducible exact xdLe_batchP $P (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call

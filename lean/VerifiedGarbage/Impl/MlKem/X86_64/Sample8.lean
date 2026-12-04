@@ -20,6 +20,14 @@ own, by three functions:
 * `fin(seeds = rdi, a = rsi, scratch = rdx) -> eax` is the rest of that
   function, from the three blocks: it returns the polynomials of a group.
 
+Where only six seeds are needed, the two fourth states compute `PRF₂(σ, 1)`,
+…, `PRF₂(σ, 6)`, one in each of them for every permutation:
+
+* `squeezeP8(p = rdi, q = rsi, σ = rdx)` is `squeeze8` with those, which it
+  leaves in the buffers of the fourth states;
+* `fin3(seeds = rdi, a = rsi, scratch = rdx) -> eax` is `fin` for the first
+  three seeds of a group.
+
 Every address and branch of the first two depends only on the pointers.
 -/
 
@@ -39,19 +47,53 @@ def ext (p d : Reg) : List Instr :=
   (List.range 4).flatMap fun k => (List.range 21).flatMap fun i =>
     [.mov .rax (.mem (at_ p (32 * i + 8 * k))), .store (at_ d (504 * k + 8 * i)) .rax]
 
-/-- Permute the eight states, and squeeze a block of each to `r8` and `r9`; `r10` counts down. -/
+/-- Permute the eight states of `rdi` and `rsi`, and squeeze a block of each to `r8` and `r9`. -/
 def step8 : Prog isa :=
   .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 oRc))])
     (.seq Impl.Sha3.X86_64.X4R.permute8R (.block (ext .rdi .r8 ++ ext .rsi .r9 ++
-      ([.alu .add .r8 (.imm 168), .alu .add .r9 (.imm 168), .alu .sub .r10 (.imm 1)] : List Instr))))
+      ([.alu .add .r8 (.imm 168), .alu .add .r9 (.imm 168)] : List Instr))))
+
+/-- `step8` as a call of a function, which `squeeze8` and `squeezeP8` share. -/
+def stepCall : Prog isa := .call "vg_mlkem16_sample8_step_avx512" step8
+
+/-- The registers of `step8`, and the count of three squeezes in `r10`. -/
+def init8 : List Instr :=
+  [.mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 oBuf)), .mov .r8 (.reg .rcx),
+    .mov .r9 (.reg .rsi), .alu .add .r9 (.imm (BitVec.ofNat 32 oBuf)), .mov32 .r10 (.imm 3)]
 
 /-- Three blocks of each of the eight states. -/
-def squeeze8 : Prog isa :=
-  .seq (.block [.mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 oBuf)), .mov .r8 (.reg .rcx),
-      .mov .r9 (.reg .rsi), .alu .add .r9 (.imm (BitVec.ofNat 32 oBuf)), .mov32 .r10 (.imm 3)])
-    (.loop step8 .ne)
+def squeeze8 (st : Prog isa := stepCall) : Prog isa :=
+  .seq (.block init8) (.loop (.seq st (.block [.alu .sub .r10 (.imm 1)])) .ne)
 
 /-- The polynomials of four seeds, from three blocks of each. -/
 def fin : Prog isa := .seq (.block pro) finCall
+
+/-! ## Three seeds in each group, and outputs of `PRF₂`
+
+`squeezeP8(p = rdi, q = rsi, σ = rdx)` is `squeeze8` for groups of three
+seeds: in each squeeze the fourth state of each group computes
+`PRF₂(σ, N)`, as `Sample4.sampleP`'s does, for `N` from 1 to 3 in the first
+group and from 4 to 6 in the second. The block of the fourth state, which
+no seed reads, starts with the output. `fin3` is `fin` for such a group. -/
+
+/-- Lane `j` of the padded block of `σ ‖ N` to the fourth state of `p`, with `σ` at `r11`, and
+lane 4 (`N` and SHAKE's suffix) `v` less `r10`. -/
+def plane (p : Reg) (v j : Nat) : List Instr :=
+  (if j < 4 then [.mov .rax (.mem (at_ .r11 (8 * j)))]
+    else if j = 4 then [.mov32 .rax (.imm (BitVec.ofNat 32 v)), .alu .sub .rax (.reg .r10)]
+    else if j = 16 then [.movImm64 .rax 0x8000000000000000#64]
+    else [.alu32 .xor .rax (.reg .rax)]) ++ ([.store (at_ p (32 * j + 24)) .rax] : List Instr)
+
+/-- The fourth state of `p`: the padded block of `σ ‖ N`. -/
+def pload (p : Reg) (v : Nat) : List Instr := (List.range 25).flatMap (plane p v)
+
+/-- Three blocks of each of the eight states, the fourth of each group computing `PRF₂(σ, N)`. -/
+def squeezeP8 (st : Prog isa := stepCall) : Prog isa :=
+  .seq (.block (.mov .r11 (.reg .rdx) :: init8))
+    (.loop (.seq (.block (pload .rdi 0x1f04 ++ pload .rsi 0x1f07))
+      (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne)
+
+/-- The polynomials of three seeds, from three blocks of each. -/
+def fin3 : Prog isa := .seq (.block pro) (tailCall true)
 
 end VG.Impl.MlKem.X86_64.Sample8

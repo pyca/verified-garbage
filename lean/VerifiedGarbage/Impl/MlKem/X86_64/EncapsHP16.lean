@@ -28,8 +28,10 @@ generation's first row does), rather than four at a time after the matrix:
 So the nine entries of `Â` and the seven outputs of `PRF₂` take nine
 permutations of four Keccak states, where `kemEncapsH16` takes eight, the
 three of the ninth entry's sampling on its own, and two of the four
-instances of `PRF₂` at once. The outputs of `PRF₂` are computed whether or
-not a `SampleNTT` fails.
+instances of `PRF₂` at once. With the functions of eight states
+(`Callee4.s8`), the first two rows are one (`pair`): three permutations of
+eight states rather than six of four. The outputs of `PRF₂` are computed
+whether or not a `SampleNTT` fails.
 -/
 
 @[expose] public section
@@ -65,12 +67,33 @@ def frag (A : Arith) (n : String) (p : Prog isa) (i : Nat) : Prog isa :=
       (.seq (Encaps.samplePAt n p (pf i) (Top16.aP K (3 * i)) (sc K.oW))
         (seqR (cbdP K A i) 0 (pn i)))))))
 
+/-- `SamplePolyCBD₂(PRF₂(r, 1 + j))` to polynomial `1 + j`, from the output of
+the eight-way squeezes, which the fourth state of the first group (`j < 3`)
+or of the second has in its buffer. -/
+def cbd8 (A : Arith) (j : Nat) : Prog isa :=
+  cbd2_16At A (sc (K.oW + 8192 * (j / 3) + (Sample4.oBuf + 504 * 3 + 168 * (j % 3)))) (Top16.rP K (1 + j))
+
+/-- Rows 0 and 1 of `Â` with eight Keccak states: the seeds (of which entry 3's
+is also the fourth of the first group), the squeezes of their six entries and of
+`PRF₂(r, 1)`, …, `PRF₂(r, 6)`, the polynomials sampled from those before the
+working space they are in is used again, and the entries. -/
+def pair (A : Arith) : Prog isa :=
+  .seq (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8)
+    (.seq (start16 0 K.oA K.oW) (.seq (start16 102 (K.oA + 1536) (K.oW + 8192)) (.seq (squeezeP16 K.oW (oG + 32))
+      (.seq (seqR (cbd8 K A) 0 6) (.seq (fin3At 0 K.oA K.oW) (fin3At 102 (K.oA + 1536) (K.oW + 8192)))))))
+
+/-- The rows of `Â` and the noise: the first two at once if the implementation has
+the functions of eight states. -/
+def rows (c : Callee4) (p : Prog isa) : Prog isa :=
+  if c.s8 = true then .seq (pair K c.arith) (frag K c.arith c.prfName p 2)
+  else seqR (frag K c.arith c.prfName p) 0 K.L.k
+
 /-- K-PKE.Encrypt of the key at `E` and the message at `M`, with the
 randomness at `G + 32`, to `Cp`: `ρ` to `SB`, the rows of `Â` with the
 noise, and the rest if every `SampleNTT` succeeded. -/
 def encrypt (c : Callee4) (p : Prog isa) (E Cp : Ptr) : Prog isa :=
   .seq (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32)
-    (.seq (seqR (frag K c.arith c.prfName p) 0 K.L.k) (ifOk (K.L.kpkeEncAt c.mul Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))))
+    (.seq (rows K c p) (ifOk (K.L.kpkeEncAt c.mul Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))))
 
 end EncapsHP16
 
