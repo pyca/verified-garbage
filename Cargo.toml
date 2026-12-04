@@ -25,7 +25,7 @@ targets = [
 ]
 
 [features]
-default = ["std"]
+default = ["std", "getrandom"]
 # Everything that allocates, through the `alloc` crate: Argon2, scrypt, RSA,
 # DSA and FFDH.
 alloc = []
@@ -37,6 +37,12 @@ alloc = []
 # by. A `no_std` user builds with `default-features = false` and
 # `features = ["alloc"]`, or neither.
 std = ["alloc", "verified-garbage-cpu/std"]
+# Everything that draws random bytes from the operating system, through the
+# `getrandom` crate: generating keys and parameters, randomized signing,
+# encryption and encapsulation, and DSA's private keys, which only sign. It
+# needs neither `std` nor `alloc`, and neither enables it, so that a user of
+# the rest does not depend on that crate.
+getrandom = ["dep:getrandom"]
 # Lets the `VG_CPU_FEATURES` environment variable restrict the CPU features
 # the library uses (see `crates/verified-garbage-cpu/src/detect.rs`), to
 # test and benchmark every implementation on one machine. Reading the
@@ -48,16 +54,15 @@ cpu-features-env = ["std", "verified-garbage-cpu/env"]
 # time depends on how many candidates the draws reject: the benchmarks run
 # them on fixed tapes, so that every run does the same work. Only the
 # benchmarks (`bench/Cargo.toml`) enable it; nothing else, tests included,
-# may need it.
-internal-bench = []
+# may need it. The searches are only built with `getrandom`.
+internal-bench = ["getrandom"]
 
 [lints]
 workspace = true
 
 [dependencies]
-# Randomness from the operating system, for generating keys and for
-# randomized signing, encryption and encapsulation.
-getrandom = "0.4"
+# Randomness from the operating system (the `getrandom` feature).
+getrandom = { version = "0.4", optional = true }
 # `Features`, the sets of CPU features that the generated `_FEATURES`
 # constants name, and their detection, which the generated dispatchers and
 # `src/cpu.rs` ask.
@@ -118,13 +123,16 @@ verified-garbage-asm-x86_64 = { path = "crates/verified-garbage-asm-x86_64", ver
 [workspace.lints.clippy]
 wildcard_imports = "deny"
 
+# Many of the tests generate keys, or sign or encrypt with random bytes.
 [[test]]
 name = "tests"
 path = "tests/main.rs"
+required-features = ["getrandom"]
 
 [[test]]
 name = "cavp"
 path = "tests/cavp.rs"
+required-features = ["getrandom"]
 
 [dev-dependencies]
 # Parsing the JSON test vector files (`tests/json.rs` reads them into Rust

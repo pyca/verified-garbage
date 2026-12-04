@@ -2,10 +2,13 @@
 //! generation and the exchange.
 
 use super::arithmetic::scalar;
-use crate::arch::dispatch::ffdh::vg_ffdh_key_generation_init_auto;
 use crate::arch::dispatch::ffdh::{
     vg_ffdh_check_domain_auto, vg_ffdh_check_private_auto, vg_ffdh_check_public_auto,
-    vg_ffdh_derive_public_auto, vg_ffdh_exchange_auto, vg_ffdh_generate_key_search_cached_auto,
+    vg_ffdh_derive_public_auto, vg_ffdh_exchange_auto,
+};
+#[cfg(feature = "getrandom")]
+use crate::arch::dispatch::ffdh::{
+    vg_ffdh_generate_key_search_cached_auto, vg_ffdh_key_generation_init_auto,
 };
 use crate::rsa::Scratch;
 
@@ -19,6 +22,7 @@ fn scratch(p_len: usize) -> Scratch {
 pub(super) struct Domain {
     bytes: alloc::vec::Vec<u8>,
     p_len: usize,
+    #[cfg(feature = "getrandom")]
     precomputed: super::precomputed::Precomputed,
 }
 
@@ -60,14 +64,17 @@ impl Domain {
         if ok != 1 {
             return None;
         }
+        #[cfg(feature = "getrandom")]
         let precomputed = super::precomputed::Precomputed::new(dit, &bytes, p_len, &mut ws);
         Some(Self {
             bytes,
             p_len,
+            #[cfg(feature = "getrandom")]
             precomputed,
         })
     }
 
+    #[cfg(feature = "getrandom")]
     pub(super) fn exponent_len(&self) -> usize {
         self.precomputed.exponent_len()
     }
@@ -150,6 +157,7 @@ impl Domain {
     /// The key-generation controller's 16 words for this domain: the
     /// rejection budgets, `p_len` and the first request, then private
     /// working space (`vg_ffdh_key_generation_init`).
+    #[cfg(feature = "getrandom")]
     pub(super) fn key_state(&self, dit: crate::dit::Dit<'_>) -> [u64; 16] {
         let mut state = [0; 16];
         // SAFETY: `state` is 16 writable words, a Rust object of its own.
@@ -164,6 +172,7 @@ impl Domain {
     /// entropy), the bytes of the tape consumed and the next request.
     /// It calls `vg_ffdh_generate_key_search_cached`, given the public
     /// context `new` computed.
+    #[cfg(feature = "getrandom")]
     pub(super) fn key_search(
         &self,
         dit: crate::dit::Dit<'_>,
@@ -247,6 +256,7 @@ impl Domain {
     }
 }
 
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 mod cache_tests {
     use super::Domain;

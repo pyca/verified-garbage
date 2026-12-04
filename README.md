@@ -69,6 +69,10 @@ It needs Rust 1.95 or later. Its Cargo features are:
   architecture. Without it, AArch64 uses only those the code is compiled for.
 * `alloc` (on with `std`): the algorithms that allocate (Argon2, scrypt, RSA,
   DSA and FFDH), without `std`.
+* `getrandom` (on by default): everything that draws random bytes from the
+  operating system: generating keys and parameters, randomized signing,
+  encryption and encapsulation, and DSA's private keys. Without it, the library
+  does not depend on the `getrandom` crate.
 * `cpu-features-env`: the environment variable `VG_CPU_FEATURES` restricts the
   CPU features used, for testing.
 

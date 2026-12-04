@@ -17,7 +17,8 @@
         target_arch = "powerpc64",
         target_arch = "riscv64"
     ),
-    feature = "alloc"
+    feature = "alloc",
+    feature = "getrandom"
 ))]
 
 use alloc::vec;

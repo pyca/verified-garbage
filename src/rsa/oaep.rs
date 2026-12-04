@@ -24,11 +24,13 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
-use crate::arch::dispatch::rsa_oaep::{
-    vg_rsa_oaep_decrypt_precomputed_auto, vg_rsa_oaep_encrypt_precomputed_auto,
+use crate::arch::dispatch::rsa_oaep::vg_rsa_oaep_decrypt_precomputed_auto;
+use crate::rsa::PrivateKey;
+#[cfg(feature = "getrandom")]
+use crate::{
+    arch::dispatch::rsa_oaep::vg_rsa_oaep_encrypt_precomputed_auto, rsa::PublicKey,
+    zeroize::zeroize,
 };
-use crate::rsa::{PrivateKey, PublicKey};
-use crate::zeroize::zeroize;
 
 /// A hash function supported by RSA OAEP, for the label or MGF1.
 ///
@@ -105,12 +107,14 @@ impl fmt::Display for Error {
 impl core::error::Error for Error {}
 
 /// The operating system's random bytes.
+#[cfg(feature = "getrandom")]
 fn os_random(buf: &mut [u8]) -> Result<(), Error> {
     getrandom::fill(buf).map_err(|_| Error::Randomness)
 }
 
 /// The words of working space encryption needs for an `n_len`-byte modulus
 /// (`VG.Spec.RsaPss.publicScratchWords`, which OAEP's contracts share).
+#[cfg(feature = "getrandom")]
 fn public_scratch_words(n_len: usize) -> usize {
     crate::rsa::public_scratch_words(n_len) + 1024
 }
@@ -132,6 +136,7 @@ fn with_tables(hash: Hash, mgf1_hash: Hash) -> (Table, Table) {
     (table::table(hash), table::table(mgf1_hash))
 }
 
+#[cfg(feature = "getrandom")]
 impl PublicKey {
     /// RSAES-OAEP-ENCRYPT (RFC 8017 §7.1.1) with the hash function `hash` and
     /// MGF1 over `mgf1_hash`: encrypts `plaintext`, of at most
@@ -172,6 +177,7 @@ impl PublicKey {
 /// `vg_rsa_oaep_encrypt_precomputed` with the label's hash function `hash`
 /// (its table and digest length) and MGF1's `mgf1`, and a seed from
 /// `random`.
+#[cfg(feature = "getrandom")]
 fn encrypt_with(
     key: &PublicKey,
     plaintext: &[u8],
@@ -331,6 +337,7 @@ fn decrypt_with(
     }
 }
 
+#[cfg(feature = "getrandom")]
 #[cfg(test)]
 mod tests {
     use super::{Error, Hash, vec};
