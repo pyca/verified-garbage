@@ -2,8 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.X86_64.Kem
 public import VerifiedGarbage.Impl.MlKem.X86_64.Arith16
-public import VerifiedGarbage.Impl.MlKem.X86_64.Avx512
-public import VerifiedGarbage.Impl.MlKem.X86_64.Dec512
+public import VerifiedGarbage.Impl.MlKem.X86_64.Enc512
 public import VerifiedGarbage.Impl.MlKem.X86_64.Frag
 
 /-!
@@ -244,15 +243,15 @@ def KMul.encS : KMul → String
   | .avx2 => ""
   | .avx512 => "_avx512"
 
-/-- The code of `vg_mlkem*_encrypt_mul` (reading `Â` as `u16`s). -/
-def KMul.enc : KMul → Nat → Prog isa
-  | .avx2 => encryptMul16Y
-  | .avx512 => Z.encryptMul
+/-- The code of `vg_mlkem*_kpke_encrypt` of the parameter set `L`. -/
+def KMul.enc (L : Kem) : KMul → Prog isa
+  | .avx2 => kpkeEnc L .avx2 encryptMul16Y
+  | .avx512 => Z.encrypt L.k L.du L.dv
 
 /-- `vg_mlkem*_kpke_encrypt(ct, a, t, r, m, scratch)`. -/
 def Kem.kpkeEncAt (L : Kem) (M : KMul) (ct a t r m z : Ptr) : Prog isa :=
   .seq (.block (lea .rdi ct ++ lea .rsi a ++ lea .rdx t ++ lea .rcx r ++ lea .r8 m ++ lea .r9 z))
-    (.call (L.p.fn "kpke_encrypt" ++ M.encS) (kpkeEnc L .avx2 M.enc))
+    (.call (L.p.fn "kpke_encrypt" ++ M.encS) (M.enc L))
 
 /-- The code of `vg_mlkem*_kpke_decrypt` of the parameter set `L`. -/
 def KMul.dec (L : Kem) : KMul → Prog isa

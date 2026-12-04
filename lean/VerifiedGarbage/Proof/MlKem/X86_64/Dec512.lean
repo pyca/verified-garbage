@@ -205,7 +205,7 @@ theorem uW_rep {d : Nat} (hd : d = 10 ∨ d = 11) {x : BitVec 16} : Rep 1 (uW d 
 /-- A word of the table. -/
 abbrev rowW (k e : Nat) : BitVec 16 := BitVec.ofNat 16 ((rows.getD k []).getD e default).val
 
-theorem zrows_ok : ∀ (l : List (XReg × Nat)) {s : State}, (l.map (·.1)).Nodup → (∀ p ∈ l, p.2 < 118) → s.gpr .r9 = s.syms zTbl →
+theorem zrows_ok : ∀ (l : List (XReg × Nat)) {s : State}, (l.map (·.1)).Nodup → (∀ p ∈ l, p.2 < 162) → s.gpr .r9 = s.syms zTbl →
     WP isa (.block (l.map fun p => zrow p.1 p.2)) s fun s' => Same (l.map (·.1)) s s' ∧
       ∀ p ∈ l, ∀ e < 32, s'.zword p.1 e = rowW p.2 e
   | [], s, _, _, _ => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ h => absurd h List.not_mem_nil⟩
@@ -610,7 +610,7 @@ theorem sRows_ok {s : State} (h9 : s.gpr .r9 = s.syms zTbl) (hq : ∀ e < 32, s.
   · rw [v11 e he, (one_rows e he).2.1.1]
   · rw [u1.other _ (by decide) e he]; exact hq e he
   · rw [v13 e he]; exact (const_rows.1 e he).2
-  · rw [v14 _ (by omega), v14 _ (by omega)]; exact (const_rows.2 d hd).1
+  · rw [v14 _ (by omega), v14 _ (by omega)]; exact const_rows.2 d hd
 
 /-- `ŝ^⊺ ∘ NTT(u')`. -/
 abbrev wH (L : Kem) (s : State) : Poly := dotK (dcS (skB L s)) (uH L s) L.k
