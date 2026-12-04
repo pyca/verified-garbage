@@ -16,8 +16,7 @@ import VerifiedGarbage.Proof.Ecdh.X86_64.P384.VerifiedAdx
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacA
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOdd
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
-public import VerifiedGarbage.Proof.Fe48.X86_64.P384Loop
-import VerifiedGarbage.Proof.Fe48.X86_64.P384Win
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Win
 import VerifiedGarbage.Proof.Ecdh.X86_64.P384.Verified
 import VerifiedGarbage.Proof.Weierstrass.X86_64.MxcsrInline
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -59,6 +58,12 @@ theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
   tmp := by decide
   mo := by decide
   bits := by decide
+  ry := by decide
+  dy := by decide
+  imm := by decide
+  tv := by decide
+  tt := by decide
+  mt := by decide
 
 /-- The inversion of the table, for the odd windows' configuration. -/
 theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {base : Addr}
@@ -76,13 +81,23 @@ theorem oneO {c : Cfg} (hc : CfgOk c) :
   rw [toM_cmont hc]; rfl
 
 /-- What the window method writes besides its slots. -/
-def eV : List (Nat × Nat) := (2240, 1296) :: invJACallW p384x
+def eV : List (Nat × Nat) := (2240, 1296) :: (4096, 3840) :: (880, 96) :: invJACallW p384x
+
+theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384x) eV (invJACallW p384x) where
+  v := List.mem_cons_self
+  t := List.mem_cons_of_mem _ List.mem_cons_self
+  d := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  i := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))
+  mo := by decide +kernel
+  ro := by decide +kernel
+  bits := by decide +kernel
+  it := by decide +kernel
 
 /-- The curve's constants as `vwindow_ok` states them. -/
 theorem mulQP384Ifma_eq : mulQP384Ifma = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384x))
     (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384x (2 * p384x.C.n))
       (.seq (Impl.Fe48.X86_64.P384.vwindow (jwQO p384x) (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
-          (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n) % Proof.Fe48.X86_64.P384.Cv.p))
+          (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Ecdh.X86_64.p384Ri)
         (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384x)))) := by kernel_rfl
 
 theorem n_lt2 : 2 ^ (64 * p384x.n) + 2 * p384x.C.n ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384x - 1) := by
@@ -101,8 +116,8 @@ theorem mulQP384Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.La
   have h4 := oneO (p384x_ok hI)
   have h5 : (jwQO p384x).one < Spec.P384.curve.p := Nat.mod_lt _ (Nat.lt_of_lt_of_le (by decide) (p384x_ok hI).p_ge)
   have h6 := invSpecJO (p384x_ok hI) rfl nofun (base := base) (by decide +kernel)
-  have h7 : (jwQO p384x).buildOC.inline = (jwQO p384x).buildO.inline := by kernel_rfl
-  have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 h2 hL (p384x_ok hI).am3 hO (by decide +kernel) h3 h5 h4 h7 hP hkJ h6 hs hM hF
+  have h7 := Proof.Fe48.X86_64.P384.toM_ri h2 (ri := Impl.Ecdh.X86_64.p384Ri) (by decide +kernel)
+  have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384x_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 hs hM hF
   refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, fun hk => e hk⟩
 
 /-- What the multiplication writes keeps the constants, `d` and the flag (`MulW`). -/
