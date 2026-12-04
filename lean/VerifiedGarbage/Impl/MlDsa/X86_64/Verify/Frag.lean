@@ -156,15 +156,17 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
+  /-- What those of the NTT and its inverse end with (`Arith.Backend.nsfx`). -/
+  nsfx : String := asfx
   montgomery : Bool := false
 
 section
 variable (P : Prims)
 
-def nttAt (f : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_ntt" ++ P.asfx) P.ntt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 0)
+def nttAt (f : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_ntt" ++ P.nsfx) P.ntt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 0)
 
 def invNttAt (f : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx) P.invNtt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 1)
+  callAt ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) P.invNtt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 1)
 
 def mulAt (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) P.mul [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 2)

@@ -43,8 +43,8 @@ def stubStack : String → Nat := fun _ => 32
 /-- The backend `B`'s functions, by the names the stub's code calls them by:
 each with the name the code over `B` calls it by. -/
 def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog isa) := [
-  ("vg_mldsa_ntt", "vg_mldsa_ntt" ++ B.asfx, B.ntt),
-  ("vg_mldsa_inv_ntt", (if B.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ B.asfx, B.invNtt),
+  ("vg_mldsa_ntt", "vg_mldsa_ntt" ++ B.nsfx, B.ntt),
+  ("vg_mldsa_inv_ntt", (if B.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ B.nsfx, B.invNtt),
   ("vg_mldsa_multiply_ntt", (if B.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ B.asfx, B.mul),
   ("vg_mldsa_add", "vg_mldsa_add" ++ B.asfx, B.add),
   ("vg_mldsa_sub", "vg_mldsa_sub" ++ B.asfx, B.sub),
@@ -98,8 +98,8 @@ theorem slotted_seqR {sl : List (Nat × String)} {f g : Nat → Prog isa} (h : �
 
 theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
     Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.keyGen P p) (shared P p) := by
-  have h₀ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 0 ("vg_mldsa_ntt" ++ P.asfx) c)
-      (slots 0 ("vg_mldsa_ntt" ++ P.asfx) c) := fun c => .slot _ (.head _)
+  have h₀ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 0 ("vg_mldsa_ntt" ++ P.nsfx) c)
+      (slots 0 ("vg_mldsa_ntt" ++ P.nsfx) c) := fun c => .slot _ (.head _)
   have h₁ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.asfx) c)
       (slots 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.asfx) c) := fun c => .slot _ (.tail _ (.head _))
   have h₂ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 2 ("vg_mldsa_add" ++ P.asfx) c)

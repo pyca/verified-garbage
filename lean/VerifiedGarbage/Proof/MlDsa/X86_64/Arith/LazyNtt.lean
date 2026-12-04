@@ -1668,17 +1668,17 @@ theorem ynttBody_ok {t : Poly → Poly} {s s1 : State} (hs : (inPlaceK t).pre s)
   exacts [.inr (mx_sub' _), .inl fun _ h => h]
 
 /-- The body, and the ABI. -/
-theorem ymx_correct {t : Poly → Poly} {l : Prog isa} (s : State) (hs : (inPlaceK t).pre s)
-    (hctl : ctlOk (.seq (.block ypro) l : Prog isa) = true)
+theorem ymx_correct {t : Poly → Poly} {c : Prog isa} (s : State) (hs : (inPlaceK t).pre s)
+    (hctl : ctlOk c = true)
     (hk' : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r9, .r11])
-      (.seq (.block ypro) l : Prog isa) = true)
+      c = true)
     (hl : ∀ s1, Keep [.rax, .r11] s s1 → Frame [mxR (s.gpr .rsi)] s.mem s1.mem →
-      WP isa (.seq (.block ypro) l) s1 fun s' => PolyIs s'.mem (s.gpr .rdi) (t (polyAt s.mem (s.gpr .rdi))) ∧
+      WP isa c s1 fun s' => PolyIs s'.mem (s.gpr .rdi) (t (polyAt s.mem (s.gpr .rdi))) ∧
         Frame [pR (s.gpr .rdi), pR (s.gpr .rsi)] s.mem s'.mem) :
-    ∃ tr s', Exec isa (.seq (.block ypro) l : Prog isa) s tr s' ∧
+    ∃ tr s', Exec isa c s tr s' ∧
       abiPreserved s s' ∧ (inPlaceK t).post s s' := by
   have hd : (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi)) := hs.2.2.1
-  have hW := noMx_ok (c := .seq (.block ypro) l) hl
+  have hW := noMx_ok hl
   obtain ⟨tr, s', he, ⟨s2, ⟨hP, hf⟩, hf', -⟩, hk⟩ := WP.keep [.rax, .rcx, .rdx, .r8, .r9, .r11] hW (writesOnly_of hk')
   refine ⟨tr, s', he, abiPreserved_of_ctl hctl he (gprPreserved_of hk (by decide)
     (hf.trans (hf'.sub fun r hr => ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), ?_⟩))

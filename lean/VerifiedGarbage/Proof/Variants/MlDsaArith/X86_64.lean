@@ -21,11 +21,10 @@ emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
 def variants := [avx512, avx2, sse2]
 
-/-- The implementations of the arithmetic but the samplers, best first: those
-of `variants` but `avx512`, which differs from `avx2` only in its samplers
-(`rej8`, `expandMask4`), for the functions that call no sampler (the
-preparation of keys; their instances for `avx512` would be `avx2`'s), each
-with the residue analysis of those functions over it. -/
+/-- The implementations for the functions that call no sampler (the preparation
+of keys), best first, each with the residue analysis of those functions over
+it: those of `variants` but `avx512`, which would speed up only their
+transforms, a small part of using a prepared key, for twice their code. -/
 def samplerFreeVariants : List Proof.MlDsa.X86_64.PreparedKey.Scrub.PrepImpl :=
   [Proof.MlDsa.X86_64.PreparedKey.Scrub.avx2, Proof.MlDsa.X86_64.PreparedKey.Scrub.sse2]
 

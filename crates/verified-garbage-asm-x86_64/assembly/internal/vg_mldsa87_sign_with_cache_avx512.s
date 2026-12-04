@@ -6,9 +6,9 @@
 
 vg_mldsa87_sign_with_cache_avx512:
 	lea rsp, [rsp-136]
-	lea rax, {vg_mldsa_ntt_avx2}
+	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_dot7_avx2}
 	mov QWORD PTR [rsp+16], rax
