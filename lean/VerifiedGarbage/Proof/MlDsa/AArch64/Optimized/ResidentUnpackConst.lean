@@ -218,6 +218,12 @@ def vectorValue (xs : List Nat) : BitVec 128 :=
   setLane (setLane (setLane (ofVWords a a a a) 32 1 (BitVec.ofNat 32 xs[1]!))
     32 2 (BitVec.ofNat 32 xs[2]!)) 32 3 (BitVec.ofNat 32 xs[3]!)
 
+theorem splatConst_ok (s : State) (d : VReg) (v : Nat) :
+    WP isa (.block (Unpack.splat d v)) s fun t => ConstKeep d s t ∧ ∀ e<4, vword (t.v d) e=BitVec.ofNat 32 v := by
+  refine WP.mono (dupConst_ok s d _) fun t ht => ⟨ht.1,fun e he => ?_⟩
+  rw [ht.2,vword_ofVWords _ _ _ _ he,BitVec.setWidth_ofNat_of_le (by decide : 32≤64)]
+  rcases (show e=0 ∨ e=1 ∨ e=2 ∨ e=3 by omega_using [he]) with rfl | rfl | rfl | rfl <;> rfl
+
 theorem vectorConst_ok (s : State) (d : VReg) (xs : List Nat) :
     WP isa (.block (Unpack.vector d xs)) s fun t => ConstKeep d s t ∧ t.v d=vectorValue xs := by
   let head := Impl.MlKem.AArch64.movImm .x9 (BitVec.ofNat 64 xs[0]!) ++
