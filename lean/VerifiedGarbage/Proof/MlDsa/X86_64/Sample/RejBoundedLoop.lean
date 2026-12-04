@@ -165,7 +165,7 @@ theorem wds_nil (m : Mem) (p : Addr) : Wds m p [] := fun _ h => absurd h (Nat.no
 
 /-- The list is unchanged by writes apart from it. -/
 theorem Wds.frame {m m' : Mem} {p : Addr} {A : List Nat} (h : Wds m p A) {rs : List Region} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, (⟨p, 528⟩ : Region).Disjoint r) (hA : A.length ≤ 264) : Wds m' p A := fun i hi => by
+    (hd : ∀ r ∈ rs, (⟨p, 544⟩ : Region).Disjoint r) (hA : A.length ≤ 272) : Wds m' p A := fun i hi => by
   rw [hf.readW (Offset.contains_base p (by omega_using [hA, hi]) (by omega_using [hA, hi])) hd (by decide)]
   exact h i hi
 
@@ -243,20 +243,19 @@ theorem rbLoad_ok (k : Nat) (s : State) (h : InRegions (s.rd ++ s.wr) (s.gpr .rs
     omega_using [hz]
 
 /-- The end of an iteration of `u` bytes. -/
-theorem rbStepEnd_ok {u c a : Nat} (hu : u < 2 ^ 31) (hc : u ≤ c) (hc' : c < 2 ^ 32) (ha : a < 2 ^ 32) (s : State)
+theorem rbEnd_ok {u c a : Nat} (hu : u < 2 ^ 31) (hc : u ≤ c) (hc' : c < 2 ^ 32) (ha : a < 2 ^ 32) (s : State)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 a) (hcx : s.gpr .rcx = BitVec.ofNat 64 c) :
-    WP isa (.block (rbStepEnd u)) s fun s' =>
-      (s'.gpr .rsi = s.gpr .rsi + BitVec.ofNat 64 u ∧ s'.gpr .rcx = BitVec.ofNat 64 (c - u) ∧
-        s'.gpr .rdi = s.gpr .rdi ∧ s'.mem = s.mem ∧ s'.zf = some (decide (256 ≤ a ∨ c = u))) ∧
-      Keep [.rsi, .rcx, .rdi, .rax] s s' := by
+    WP isa (.block (rbEnd u)) s fun s' => (s'.gpr .rcx = BitVec.ofNat 64 (c - u) ∧
+        s'.gpr .rdi = s.gpr .rdi ∧ s'.mem = s.mem ∧ s'.zf = some (decide (256 ≤ a ∨ c = u)) ∧
+        (∀ x l, s'.lane x l = s.lane x l) ∧ s'.syms = s.syms) ∧ Keep [.rcx, .rdi, .rax] s s' := by
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by rfl))
-  unfold rbStepEnd
+  unfold rbEnd
   xrun [hdi, hcx, sx_ofNat hu]
   have e : BitVec.ofNat 64 c - BitVec.ofNat 64 u = BitVec.ofNat 64 (c - u) := by
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega_using [hc, hc']
-  refine ⟨e, ?_⟩
+  refine ⟨e, ?_, fun _ _ => rfl, rfl⟩
   rw [e, show (BitVec.signExtend 64 (256 : BitVec 32)).toNat = 256 from rfl, ofNat64_toNat (by omega_using [ha])]
   by_cases h : a < 256
   · rw [decide_eq_true h, show (0#64 - BitVec.setWidth 64 (BitVec.ofBool true)) = BitVec.allOnes 64 from rfl,
@@ -265,6 +264,19 @@ theorem rbStepEnd_ok {u c a : Nat} (hu : u < 2 ^ 31) (hc : u ≤ c) (hc' : c < 2
   · rw [decide_eq_false h, show (0#64 - BitVec.setWidth 64 (BitVec.ofBool false)) = 0#64 from rfl, BitVec.zero_and,
       decide_eq_true (Or.inl (Nat.le_of_not_lt h))]
     rfl
+
+theorem rbStepEnd_ok {u c a : Nat} (hu : u < 2 ^ 31) (hc : u ≤ c) (hc' : c < 2 ^ 32) (ha : a < 2 ^ 32) (s : State)
+    (hdi : s.gpr .rdi = BitVec.ofNat 64 a) (hcx : s.gpr .rcx = BitVec.ofNat 64 c) :
+    WP isa (.block (rbStepEnd u)) s fun s' =>
+      (s'.gpr .rsi = s.gpr .rsi + BitVec.ofNat 64 u ∧ s'.gpr .rcx = BitVec.ofNat 64 (c - u) ∧
+        s'.gpr .rdi = s.gpr .rdi ∧ s'.mem = s.mem ∧ s'.zf = some (decide (256 ≤ a ∨ c = u))) ∧
+      Keep [.rsi, .rcx, .rdi, .rax] s s' := by
+  rw [show rbStepEnd u = ([.alu .add .rsi (.imm (BitVec.ofNat 32 u))] : List Instr) ++ rbEnd u from rfl, WP.block_append_iff]
+  refine WP.mono (WP.keep [.rsi] (Q := fun s' => s'.gpr .rsi = s.gpr .rsi + BitVec.ofNat 64 u ∧ s'.mem = s.mem)
+    (by xrun [sx_ofNat hu]) (Proof.MlKem.X86_64.writesOnly_of (by rfl))) fun s1 ⟨⟨hsi, hm⟩, k1⟩ => ?_
+  refine WP.mono (rbEnd_ok hu hc hc' ha s1 ((k1.gpr (by decide)).trans hdi) ((k1.gpr (by decide)).trans hcx))
+    fun s2 ⟨⟨hc2, hd2, hm2, hz, _⟩, k2⟩ => ⟨⟨(k2.gpr (by decide)).trans hsi, hc2, hd2.trans (k1.gpr (by decide)),
+      hm2.trans hm, hz⟩, (k1.trans k2).mono (by decide)⟩
 
 /-! ## The coefficients of the half-bytes -/
 

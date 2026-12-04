@@ -190,30 +190,47 @@ theorem body_ct (t : Nat) : RelCT isa (RR η (fun σ => LS σ pos M u t)) (.seq 
       ⟨h₂.1, by have := h₂.2.len; rw [Nat.add_zero]; omega_using [this, hu4], h₂.2.toPB⟩⟩
   · exact RelCT.of_false fun _ _ ⟨_, _, _, _, _, h, _⟩ => ht h.2.add_le
 
-/-- A loop: both runs end at the same byte. -/
-theorem loop_ct (t : Nat) : RelCT isa (RR η (fun σ => LS σ pos M u t)) (rbLoop η u) fun x y => ∃ t', RR η (fun σ => LE σ pos M t') x y := by
-  have hu4 : u ≤ 4 := by omega_using [hu]
-  have hu0 : 0 < u := by omega_using [hu]
-  refine RelCT.mono (RelCT.loop (M := isa) (fun n x y => ∃ t, n = M - t ∧ RR η (fun σ => LS σ pos M u t) x y) (fun n => ?_) (M - t))
-    (fun _ _ h => ⟨t, rfl, h⟩) fun _ _ h => h
+end
+
+/-- A loop: both runs end at the same byte, if an iteration does what `body_ct` says. -/
+theorem loopGen_ct {pos : BitVec 64} {η M u : Nat} (hM : M ≤ 544) (hu : u ≤ 8) (hu0 : 0 < u) {I : State → State → Prop}
+    {body : Prog isa} (hb : ∀ t, RelCT isa (RR η fun σ s => LS σ pos M u t s ∧ I σ s) body
+      (RR η fun σ s => ((∃ s₀, LS σ pos M u t s₀) ∧ PB σ pos M (t + u) (Ac σ (t + u)) s ∧
+        s.zf = some (decide (Lst σ M (t + u)))) ∧ I σ s)) (t : Nat) :
+    RelCT isa (RR η fun σ s => LS σ pos M u t s ∧ I σ s) (.loop body .ne) fun x y => ∃ t', RR η (fun σ => LE σ pos M t') x y := by
+  refine RelCT.mono (RelCT.loop (M := isa) (fun n x y => ∃ t, n = M - t ∧ RR η (fun σ s => LS σ pos M u t s ∧ I σ s) x y)
+    (fun n => ?_) (M - t)) (fun _ _ h => ⟨t, rfl, h⟩) fun _ _ h => h
   refine RelCT.exists_ fun t => ?_
   by_cases hn : n = M - t
   swap
   · exact RelCT.of_false fun _ _ h => hn h.1
-  refine RelCT.mono (body_ct hη hM hu t) (fun _ _ h => h.2) ?_
-  intro x y ⟨σ₁, σ₂, p₁, p₂, hq, ⟨e₁, ⟨s₁, l₁⟩, b₁, z₁⟩, ⟨e₂, ⟨s₂, l₂⟩, b₂, z₂⟩⟩
+  refine RelCT.mono (hb t) (fun _ _ h => h.2) ?_
+  intro x y ⟨σ₁, σ₂, p₁, p₂, hq, ⟨e₁, ⟨⟨s₁, l₁⟩, b₁, z₁⟩, i₁⟩, ⟨e₂, ⟨⟨s₂, l₂⟩, b₂, z₂⟩, i₂⟩⟩
   have hle := l₁.add_le
   have hlst : Lst σ₁ M (t + u) ↔ Lst σ₂ M (t + u) := by rw [Lst, Lst, pub_len hq p₁ (by omega_using [hle, hM])]
   have ev₁ : isa.eval .ne x = some (!decide (Lst σ₁ M (t + u))) := congrArg (Option.map (!·)) z₁
   have ev₂ : isa.eval .ne y = some (!decide (Lst σ₂ M (t + u))) := congrArg (Option.map (!·)) z₂
   refine ⟨by rw [ev₁, ev₂, decide_eq_decide.mpr hlst], fun hf => ?_, fun ht => ?_⟩
   · have hl : Lst σ₁ M (t + u) := Decidable.byContradiction fun hl => by rw [ev₁, decide_eq_false hl] at hf; cases hf
-    exact ⟨t + u, σ₁, σ₂, p₁, p₂, hq, ⟨e₁, l₁.last hu4 b₁ hl⟩, ⟨e₂, l₂.last hu4 b₂ (hlst.mp hl)⟩⟩
+    exact ⟨t + u, σ₁, σ₂, p₁, p₂, hq, ⟨e₁, l₁.last hu b₁ hl⟩, ⟨e₂, l₂.last hu b₂ (hlst.mp hl)⟩⟩
   · have hl : ¬ Lst σ₁ M (t + u) := fun hl => by rw [ev₁, decide_eq_true hl] at ht; cases ht
-    exact ⟨M - (t + u), by have := l₁.lt; omega_using [this, hn, hu0], t + u, rfl, σ₁, σ₂, p₁, p₂, hq, ⟨e₁, l₁.next b₁ hl⟩,
-      ⟨e₂, l₂.next b₂ (fun h => hl (hlst.mpr h))⟩⟩
+    exact ⟨M - (t + u), by have := l₁.lt; omega_using [this, hn, hu0], t + u, rfl, σ₁, σ₂, p₁, p₂, hq,
+      ⟨e₁, l₁.next b₁ hl, i₁⟩, ⟨e₂, l₂.next b₂ (fun h => hl (hlst.mpr h)), i₂⟩⟩
 
-end
+theorem loop_ct {pos : BitVec 64} {η M u : Nat} (hη : η = 2 ∨ η = 4) (hM : M ≤ 544) (hu : u = 4 ∨ u = 1) (t : Nat) :
+    RelCT isa (RR η (fun σ => LS σ pos M u t)) (rbLoop η u) fun x y => ∃ t', RR η (fun σ => LE σ pos M t') x y :=
+  RelCT.mono (loopGen_ct (I := fun _ _ => True) hM (by omega_using [hu]) (by omega_using [hu])
+      (fun t => RelCT.mono (body_ct hη hM hu t)
+        (fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, h₁.2.1⟩, ⟨h₂.1, h₂.2.1⟩⟩)
+        fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, h₁.2, trivial⟩, ⟨h₂.1, h₂.2, trivial⟩⟩) t)
+    (fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, h₁.2, trivial⟩, ⟨h₂.1, h₂.2, trivial⟩⟩)
+    fun _ _ h => h
+
+/-- The scalar first loop. -/
+theorem first_ct {η : Nat} (hη : η = 2 ∨ η = 4) (pos : BitVec 64) :
+    RelCT isa (RR η fun σ => LS σ pos 272 8 0) (rbLoop η 4) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y :=
+  RelCT.mono (loop_ct hη (by decide) (.inl rfl) 0) (fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq,
+    ⟨h₁.1, h₁.2.toPB, by decide, h₁.2.lt, h₁.2.len⟩, ⟨h₂.1, h₂.2.toPB, by decide, h₂.2.lt, h₂.2.len⟩⟩) fun _ _ h => h
 
 /-! ## The function -/
 
@@ -272,7 +289,9 @@ theorem src_ct : RelCT isa (Rel2 (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pu
     exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁, h0⟩, ⟨h₂, by rw [← hq.2.2.2.2.2.2]; exact h0⟩⟩
 
 /-- The body for a fixed public parameter. -/
-theorem short_ct : ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub (rbShort η) := by
+theorem short_ct {first : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0) first
+      fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) :
+    ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub (rbShort first η) := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := P0)
     (fun σ s hp h => by subst h; exact pro_ok hp.1)
     (taintRel [.rdi, .rdx, .rcx, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
@@ -286,8 +305,8 @@ theorem short_ct : ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK
   refine RelCT.mono (P := RR η fun σ s => J6 136 272 (spOf σ pos) σ s ∧ SpongeStream.Stream 136 272 (spOf σ pos) σ pos s)
     (Q := fun _ _ => True) ?_ (fun x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁.1, p₂.1, hq, ⟨p₁.2, h₁⟩, ⟨p₂.2, h₂⟩⟩)
     (fun _ _ h => h)
-  refine RelCT.seq (relI (I' := fun σ => LS σ pos 272 4 0) (fun σ s _ _ h => start_ok h.1 h.2)
-    (taintRel [] nil_regs (by taint_decide))) (RelCT.seq (loop_ct hη (by decide) (.inl rfl) 0) ?_)
+  refine RelCT.seq (relI (I' := fun σ => LS σ pos 272 8 0) (fun σ s _ _ h => start_ok h.1 h.2)
+    (taintRel [] nil_regs (by taint_decide))) (RelCT.seq (hf pos) ?_)
   apply RelCT.exists_
   intro t
   refine RelCT.seq (relI (I' := fun σ s => LE σ pos 272 t s ∧ s.cf = some (decide ((Ac σ t).length < 256)))
@@ -313,10 +332,11 @@ theorem short_ct : ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK
       (.inr (by rw [← pub_len hq p₁ (Nat.le_trans h₁.2.1.le (by decide))]; exact hl))⟩⟩
 
 /-- A relational wrapper for the two fixed-parameter bodies. -/
-theorem short_rel : RelCT isa (fun x y => rbK.pre x ∧ rbK.pre y ∧ rbK.pub x y ∧
-    etaOf x = η ∧ etaOf y = η) (rbShort η) (fun _ _ => True) := by
+theorem short_rel {first : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0) first
+      fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) : RelCT isa (fun x y => rbK.pre x ∧ rbK.pre y ∧ rbK.pub x y ∧
+    etaOf x = η ∧ etaOf y = η) (rbShort first η) (fun _ _ => True) := by
   intro x y t₁ t₂ x' y' ⟨p₁, p₂, hq, e₁, e₂⟩ h₁ h₂
-  exact ⟨short_ct hη x y t₁ t₂ x' y' ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hq h₁ h₂, trivial⟩
+  exact ⟨short_ct hη hf x y t₁ t₂ x' y' ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hq h₁ h₂, trivial⟩
 
 end
 
@@ -333,13 +353,15 @@ theorem entry_pub {σ₁ σ₂ x y : State} (hq : rbK.pub σ₁ σ₂)
   exact hq.2.2.2.2.2.1
 
 /-- Both branches use only the sampler's existing public input and leak. -/
-theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
+theorem ct {first : Nat → Prog isa} (hf : ∀ η, η = 2 ∨ η = 4 → ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0)
+      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) :
+    ConstantTime isa rbK.pre rbK.pub (rejBoundedWith first) := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => Entry σ s ∧ s.zf = some ((σ.gpr .rsi).setWidth 32 - 2 == 0))
     (fun σ s hp h => by subst h; exact entry_cmp_ok hp)
     (taintRel [] nil_regs (by taint_decide))) (RelCT.ite
       (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ => by
         show x.zf = y.zf; rw [h₁.2, h₂.2, hq.2.1]) ?_ ?_))
-  · refine RelCT.mono (short_rel (.inl rfl)) ?_ (fun _ _ h => h)
+  · refine RelCT.mono (short_rel (.inl rfl) (hf 2 (.inl rfl))) ?_ (fun _ _ h => h)
     intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
     have he : etaOf σ₁ = 2 := by
       rcases eta p₁ with h2 | h4
@@ -352,7 +374,7 @@ theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
     exact ⟨h₁.1.pre, h₂.1.pre, entry_pub hq h₁.1 h₂.1,
       (congrArg BitVec.toNat h₁.1.eta).trans he,
       (congrArg BitVec.toNat h₂.1.eta).trans ((pub_eta hq).symm.trans he)⟩
-  · refine RelCT.mono (short_rel (.inr rfl)) ?_ (fun _ _ h => h)
+  · refine RelCT.mono (short_rel (.inr rfl) (hf 4 (.inr rfl))) ?_ (fun _ _ h => h)
     intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
     have he : etaOf σ₁ = 4 := by
       rcases eta p₁ with h2 | h4
@@ -366,9 +388,13 @@ theorem ct : ConstantTime isa rbK.pre rbK.pub rejBoundedShort := by
       (congrArg BitVec.toNat h₁.1.eta).trans he,
       (congrArg BitVec.toNat h₂.1.eta).trans ((pub_eta hq).symm.trans he)⟩
 
-theorem verified :
-    Verified X86_64.target Impl.MlDsa.X86_64.Sample.rejBoundedShort (Sample.rejBoundedContract X86_64.abi 16) :=
-  Verified.of_correct correct ct
+theorem verifiedWith {first : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre σ → LS σ pos 272 8 0 s →
+      WP isa (first (etaOf σ)) s fun s' => ∃ t, LE σ pos 272 t s')
+    (hx : (rejBoundedWith first).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hct : ∀ η, η = 2 ∨ η = 4 → ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0)
+      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) :
+    Verified X86_64.target (rejBoundedWith first) (Sample.rejBoundedContract X86_64.abi 16) :=
+  Verified.of_correct (correct hf hx) (ct hct)
     { pre := by sig_implies_pre [Sample.rejBoundedContract, Sample.rejBoundedSig, rbK, X86_64.abi,
         X86_64.argRegs]
       post := by
@@ -401,6 +427,10 @@ theorem verified :
           | decide
           | exact Region.disjoint_of_sep (by decide)
           | exact .inl rfl }
+
+theorem verified :
+    Verified X86_64.target Impl.MlDsa.X86_64.Sample.rejBoundedShort (Sample.rejBoundedContract X86_64.abi 16) :=
+  verifiedWith (fun _ _ _ hp h => first_ok hp h) mx_short fun _ hη pos => first_ct hη pos
 
 end RejBoundedShort
 end VG.Proof.MlDsa.X86_64.Sample

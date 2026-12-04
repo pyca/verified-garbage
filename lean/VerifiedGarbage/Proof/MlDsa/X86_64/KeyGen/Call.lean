@@ -1025,9 +1025,9 @@ theorem rejB_pre {v : Bool} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : 
       exact hst
 
 include heta hsd ha hw h1 h2 h3 w1 w2 in
-theorem rejBAt_ok {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedContract X86_64.abi stk)
+theorem rejBAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedContract X86_64.abi stk)
     {v : Bool} {s : State} (S : Site p s) (R : Ready v sd w s) :
-    WP isa (rejBoundedAt c sd eta a w) s fun s' => Post s s' [⟨pa s a, 1024⟩, ⟨pa s w, 2048⟩] ∧ MX s' = MX s ∧
+    WP isa (rejBoundedAt sfx c sd eta a w) s fun s' => Post s s' [⟨pa s a, 1024⟩, ⟨pa s w, 2048⟩] ∧ MX s' = MX s ∧
       ((s'.gpr .rax).setWidth 32 = 1 → Proof.MlDsa.Reduced s'.mem (pa s a)) ∧
       Spec.MlDsa.Outcome (fun b => (Spec.MlDsa.rejBoundedPoly eta b.rejBounded (bytesAt s.mem (pa s sd) 66)).map
         Spec.MlDsa.toRq) ((s'.gpr .rax).setWidth 32) (Proof.MlDsa.polyAt s'.mem (pa s a)) := by
@@ -1044,11 +1044,11 @@ theorem rejBAt_ok {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedCont
   rwa [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
 include heta hsd ha hw h1 h2 h3 w1 w2 in
-theorem rejBAt_tr {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedContract X86_64.abi stk)
+theorem rejBAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedContract X86_64.abi stk)
     (hbs : sd.1 ∈ kgRegs) (hba : a.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs)
     {v : Bool} :
     RelCT isa (fun x y => Two p x y ∧ Ready v sd w x ∧ Ready v sd w y ∧ Spec.MlDsa.rejBoundedLeak eta (bytesAt x.mem (pa x sd) 66) =
-      Spec.MlDsa.rejBoundedLeak eta (bytesAt y.mem (pa y sd) 66)) (rejBoundedAt c sd eta a w) fun _ _ => True := by
+      Spec.MlDsa.rejBoundedLeak eta (bytesAt y.mem (pa y sd) 66)) (rejBoundedAt sfx c sd eta a w) fun _ _ => True := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have g := fun x => glueRB_ok eta (eta_lt heta) hsd ha hw x
   refine primTr hc (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))

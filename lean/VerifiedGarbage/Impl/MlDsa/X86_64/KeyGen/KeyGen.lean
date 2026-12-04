@@ -90,9 +90,10 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
 /-- How the functions that differ between the variants are called: which of
-them (0–8: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_add`,
+them (0–9: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_add`,
 `vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams4`, the inverse NTT,
-`vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`, `vg_mldsa_power2round`), its name and its code. -/
+`vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`, `vg_mldsa_power2round`,
+`vg_mldsa_rej_bounded_poly`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -122,9 +123,9 @@ def streams4At (c : Prog isa) (sfx : String) (seed : Ptr) (r : Nat) (w : Ptr) (c
   .seq (.block (lea .rdi seed ++ imm .rsi r ++ lea .rdx w)) (cl 4 ("vg_mldsa_bounded_streams4" ++ sfx) c)
 
 /-- `r14` is whether the working space at `w` is ready. -/
-def rejBoundedAt (c : Prog isa) (seed : Ptr) (eta : Nat) (a w : Ptr) : Prog isa :=
+def rejBoundedAt (sfx : String) (c : Prog isa) (seed : Ptr) (eta : Nat) (a w : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi seed ++ imm .rsi eta ++ lea .rdx a ++ lea .rcx w ++ ([.mov32 .r8 (.reg .r14)] : List Instr)))
-    (.call "vg_mldsa_rej_bounded_poly" c)
+    (cl 9 ("vg_mldsa_rej_bounded_poly" ++ sfx) c)
 
 def power2RoundAt (sfx : String) (c : Prog isa) (t t1 t0 : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi t ++ lea .rsi t1 ++ lea .rdx t0)) (cl 8 ("vg_mldsa_power2round" ++ sfx) c)
@@ -177,9 +178,9 @@ def expAll (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR8 p + 2048 * (r % 4))
 
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
-def expS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
+def expS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setB (sc (oSB + 64)) r))
-    (.seq (rejBoundedAt P.rejBounded (sc oSB) p.η (sP p r) (wP p r)) (mask (sP p r)))
+    (.seq (rejBoundedAt P.asfx P.rejBounded (sc oSB) p.η (sP p r) (wP p r) cl) (mask (sP p r)))
 
 /-- Starts the hashes of entries `4g, …, 4g + 3` of `s₁ ‖ s₂`, or not, and whether it did to `r14`. -/
 def startS (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
@@ -187,7 +188,7 @@ def startS (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa
 
 /-- Entries `4g, …, 4g + 3` of `s₁ ‖ s₂`, those there are. -/
 def expS4 (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (startS P p g cl) (seqR (expS P p) (4 * g) (min 4 (p.ℓ + p.k - 4 * g)))
+  .seq (startS P p g cl) (seqR (expS P p · cl) (4 * g) (min 4 (p.ℓ + p.k - 4 * g)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : Prog isa :=
@@ -230,7 +231,7 @@ def slotNames (P : Prims) (p : Params) : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx, Sign.dotName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName,
     "vg_mldsa_simple_bit_pack" ++ P.asfx, "vg_mldsa_bit_pack" ++ P.asfx,
-    "vg_mldsa_power2round" ++ P.asfx]
+    "vg_mldsa_power2round" ++ P.asfx, "vg_mldsa_rej_bounded_poly" ++ P.asfx]
 
 /-- Calls through the slots, which are above the return address. -/
 abbrev slots : Caller := fun i n c =>
@@ -242,6 +243,6 @@ def shared (P : Prims) (p : Params) : Prog isa := keyGen P p slots
 /-- A variant's entry: the addresses of its functions in the slots, then the
 shared code, called as `n`. -/
 def entry (n : String) (P : Prims) (p : Params) : Prog isa :=
-  VG.Impl.ForwardCall.X86_64.forwardAt 72 0 (slotNames P p) n (shared P p)
+  VG.Impl.ForwardCall.X86_64.forwardAt 88 0 (slotNames P p) n (shared P p)
 
 end VG.Impl.MlDsa.X86_64.KeyGen

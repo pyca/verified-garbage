@@ -69,37 +69,21 @@ jmp 212f
 .base64 "QSHHSInfSIHHADAAALkAAgAA"
 call {vg_mldsa_mask}
 212:
-.base64 "SInfSIHHwAQAAL4AAAAASInaSIHCAHwAAP9UJChBicYxwIiDAAUAAEiJ30iBx8AEAAC+AgAAAEiJ2kiBwgBQAABIidlIgcEAfAAARYnw"
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAFAAALlAAAAA"
+.base64 "SInfSIHHwAQAAL4AAAAASInaSIHCAHwAAP9UJChBicYxwIiDAAUAAEiJ30iBx8AEAAC+AgAAAEiJ2kiBwgBQAABIidlIgcEAfAAARYnw/1QkUEEhx0iJ30iBxwBQAAC5QAAAAA=="
 call {vg_mldsa_mask}
-.base64 "uAEAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAVAAASInZSIHBAIQAAEWJ8A=="
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAFQAALlAAAAA"
+.base64 "uAEAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAVAAASInZSIHBAIQAAEWJ8P9UJFBBIcdIid9IgccAVAAAuUAAAAA="
 call {vg_mldsa_mask}
-.base64 "uAIAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAWAAASInZSIHBAIwAAEWJ8A=="
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAFgAALlAAAAA"
+.base64 "uAIAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAWAAASInZSIHBAIwAAEWJ8P9UJFBBIcdIid9IgccAWAAAuUAAAAA="
 call {vg_mldsa_mask}
-.base64 "uAMAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAXAAASInZSIHBAJQAAEWJ8A=="
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAFwAALlAAAAA"
+.base64 "uAMAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAXAAASInZSIHBAJQAAEWJ8P9UJFBBIcdIid9IgccAXAAAuUAAAAA="
 call {vg_mldsa_mask}
-.base64 "SInfSIHHwAQAAL4EAAAASInaSIHCAHwAAP9UJChBica4BAAAAIiDAAUAAEiJ30iBx8AEAAC+AgAAAEiJ2kiBwgBgAABIidlIgcEAfAAARYnw"
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAGAAALlAAAAA"
+.base64 "SInfSIHHwAQAAL4EAAAASInaSIHCAHwAAP9UJChBica4BAAAAIiDAAUAAEiJ30iBx8AEAAC+AgAAAEiJ2kiBwgBgAABIidlIgcEAfAAARYnw/1QkUEEhx0iJ30iBxwBgAAC5QAAAAA=="
 call {vg_mldsa_mask}
-.base64 "uAUAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAZAAASInZSIHBAIQAAEWJ8A=="
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAGQAALlAAAAA"
+.base64 "uAUAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAZAAASInZSIHBAIQAAEWJ8P9UJFBBIcdIid9IgccAZAAAuUAAAAA="
 call {vg_mldsa_mask}
-.base64 "uAYAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAaAAASInZSIHBAIwAAEWJ8A=="
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAGgAALlAAAAA"
+.base64 "uAYAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAaAAASInZSIHBAIwAAEWJ8P9UJFBBIcdIid9IgccAaAAAuUAAAAA="
 call {vg_mldsa_mask}
-.base64 "uAcAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAbAAASInZSIHBAJQAAEWJ8A=="
-call {vg_mldsa_rej_bounded_poly}
-.base64 "QSHHSInfSIHHAGwAALlAAAAA"
+.base64 "uAcAAACIgwAFAABIid9IgcfABAAAvgIAAABIidpIgcIAbAAASInZSIHBAJQAAEWJ8P9UJFBBIcdIid9IgccAbAAAuUAAAAA="
 call {vg_mldsa_mask}
 .base64 "TInnSIPHAEiJ3kiBxgAEAAC5BAAAAA=="
 213:
@@ -125,6 +109,5 @@ call {vg_keccak_squeeze_scratch}
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
-        vg_mldsa_rej_bounded_poly = sym crate::mldsa44::vg_mldsa_rej_bounded_poly::vg_mldsa_rej_bounded_poly,
     )
 }

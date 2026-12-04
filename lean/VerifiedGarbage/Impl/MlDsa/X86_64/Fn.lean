@@ -28,10 +28,10 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.MlDsa.keyGenApi p`'s function as emitted, over the arithmetic `B`: it
 stores the addresses of `B`'s functions and calls the code every variant
-shares, `n`. Its frame (72 bytes), its call (8) and `n` (32) use 112 bytes of
+shares, `n`. Its frame (88 bytes), its call (8) and `n` (32) use 128 bytes of
 stack. -/
 def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 32 112 (KeyGen.entry n (KeyGen.primsWith B) p)
+  scrubAll v 32 128 (KeyGen.entry n (KeyGen.primsWith B) p)
 
 /-- `vg_mldsa*_pk_tr` as emitted. -/
 def pkTr (p : Spec.MlDsa.Params) : Prog isa := scrubAll .sse 0 32 (PkTr.pkTr p)

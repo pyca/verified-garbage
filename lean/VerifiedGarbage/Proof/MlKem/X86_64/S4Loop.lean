@@ -296,11 +296,11 @@ theorem vec2a_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) {s�
     WP isa (.block vputA) s₁ fun s₂ => VPW w16 σ s₀ K b t s₂ ∧ s₂.gpr .r10 = s₁.gpr .r10 := by
   subst hw
   obtain ⟨s, h, hl, hf⟩ := hi
-  obtain ⟨hax, h0, c₁, -, -, wr₁, sy₁, g₁⟩ := id hf
+  obtain ⟨hax, h0, -, -, -, wr₁, sy₁, g₁⟩ := id hf
   obtain hdi : (s₁.gpr .rdi).toNat = (Lt σ K (b + t)).length := by
     rw [g₁ _ (by decide), h.rdi, ofNat64_toNat (by omega_arith)]
   obtain hbp : s₁.gpr .rbp = poly4W true (aP σ) K := by rw [g₁ _ (by decide), h.rbp]
-  exact WP.mono (vputA_ok c₁ h0 hax (by rw [g₁ _ (by decide), sy₁]; exact h.lb.tab) (by rw [hdi]; omega_arith)
+  exact WP.mono (vputA_ok h0 hax (by rw [g₁ _ (by decide), sy₁]; exact h.lb.tab) (by rw [hdi]; omega_arith)
     (by rw [hbp, hdi]; exact out_reg hp rfl hK h wr₁ (by omega_arith)))
     fun s₂ hv => ⟨⟨s, s₁, h, hl, hf, hv⟩, hv.gpr _ (by decide) (by decide) (by decide)⟩
 
@@ -310,7 +310,7 @@ theorem vec2b_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) (ht
     WP isa (.block vputB) s₂ fun s' =>
       LAtW w16 σ s₀ K b (t + 8) s' ∧ VC s' ∧ s'.gpr .r10 = s₂.gpr .r10 := by
   subst hw
-  obtain ⟨s, s₁, h, hl, ⟨-, -, -, m₁, rd₁, wr₁, sy₁, g₁⟩, hv⟩ := hi
+  obtain ⟨s, s₁, h, hl, ⟨-, -, c₁, m₁, rd₁, wr₁, sy₁, g₁⟩, hv⟩ := hi
   obtain hc0 : ∀ k < 8, candN (fun i => (byteY (s.mem.readW (s.gpr .rsi) 256) i).toNat) (8 * 0 + k) =
       cand4 (xofByte (B σ K)) (3 * (b + t)) k := fun k hk => by
     rw [vcand_eq ht hbt h (by omega_arith), show (8 * 0 + k) / 8 = 0 by omega_arith, show (8 * 0 + k) % 8 = k by omega_arith,
@@ -320,16 +320,17 @@ theorem vec2b_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) (ht
     rw [vcand_eq ht hbt h (by omega_arith), show (8 * 1 + k) / 8 = 1 by omega_arith, show (8 * 1 + k) % 8 = k by omega_arith, Nat.mul_one]
   obtain hA0 := acc4_length (xofByte (B σ K)) (3 * (b + t))
   obtain hA1 := acc4_length (xofByte (B σ K)) (3 * (b + t) + 12)
-  obtain e0 : cntL (s.mem.readW (s.gpr .rsi) 256) 0 = (acc4 (xofByte (B σ K)) (3 * (b + t))).length := by
-    rw [cntL, acc_mask hc0, List.length_map]
-  obtain e1 : cntL (s.mem.readW (s.gpr .rsi) 256) 1 = (acc4 (xofByte (B σ K)) (3 * (b + t) + 12)).length := by
-    rw [cntL, acc_mask hc1, List.length_map]
+  obtain e0 : (VG.Impl.MlKem.X86_64.Sample4.setBits (maskL (s.mem.readW (s.gpr .rsi) 256) 0)).length = (acc4 (xofByte (B σ K)) (3 * (b + t))).length := by
+    rw [acc_mask hc0, List.length_map]
+  obtain e1 : (VG.Impl.MlKem.X86_64.Sample4.setBits (maskL (s.mem.readW (s.gpr .rsi) 256) 1)).length = (acc4 (xofByte (B σ K)) (3 * (b + t) + 12)).length := by
+    rw [acc_mask hc1, List.length_map]
   obtain hdi : (s₁.gpr .rdi).toNat = (Lt σ K (b + t)).length := by
     rw [g₁ _ (by decide), h.rdi, ofNat64_toNat (by omega_arith)]
   obtain hbp : s₁.gpr .rbp = poly4W true (aP σ) K := by rw [g₁ _ (by decide), h.rbp]
-  refine WP.mono (vputB_ok hv (by rw [g₁ _ (by decide), sy₁]; exact h.lb.tab) (by rw [hdi]; omega_arith)
+  refine WP.mono (vputB_gen (n := 24) (by decide) (by decide) (by decide) (bsum_lt _ 8) hv
+    (by rw [g₁ _ (by decide), sy₁]; exact h.lb.tab) (by rw [hdi]; omega_arith)
     (by rw [hbp, hdi, e0]; exact out_reg hp rfl hK h wr₁ (by omega_arith)))
-    fun s₂ ⟨hm₂, hdi₂, hsi₂, c₂, rd₂, wr₂, sy₂, g₂⟩ => ?_
+    fun s₂ ⟨hm₂, hdi₂, hsi₂, l₂, rd₂, wr₂, sy₂, g₂⟩ => ?_
   rw [hbp, hdi, e0, m₁] at hm₂
   rw [hdi, e0, e1] at hdi₂
   obtain hL8 : Lt σ K (b + (t + 8)) = Lt σ K (b + t) ++ acc4 (xofByte (B σ K)) (3 * (b + t)) ++
@@ -350,12 +351,12 @@ theorem vec2b_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) (ht
   obtain gk : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rdi → r ≠ .rsi → s₂.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [g₂ r h1 h2 h3 h4, g₁ r h1]
   refine ⟨⟨h.lb.poly hp hK hf (rd₂.trans rd₁) (wr₂.trans wr₁) (fun r hr => gk r ?_ ?_ ?_ ?_) (sy₂.trans sy₁), ?_, ?_,
-    by rw [gk _ (by decide) (by decide) (by decide) (by decide), h.rbp], by rw [hL8, hm₂]; exact st1⟩, c₂,
+    by rw [gk _ (by decide) (by decide) (by decide) (by decide), h.rbp], by rw [hL8, hm₂]; exact st1⟩, c₁.of l₂,
     by rw [gk _ (by decide) (by decide) (by decide) (by decide), hv.gpr _ (by decide) (by decide) (by decide),
       g₁ _ (by decide)]⟩
   all_goals try (simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-  · rw [hsi₂, g₁ _ (by decide), h.rsi, show (24 : BitVec 64) = BitVec.ofNat 64 24 from rfl, Offset.add_add]
+  · rw [hsi₂, g₁ _ (by decide), h.rsi, show (24 : BitVec 32).signExtend 64 = BitVec.ofNat 64 24 from rfl, Offset.add_add]
     exact congrArg (fun x => at' σ (oBuf + 504 * K) + BitVec.ofNat 64 x) (by omega_arith)
   · rw [hL8]
     apply BitVec.eq_of_toNat_eq

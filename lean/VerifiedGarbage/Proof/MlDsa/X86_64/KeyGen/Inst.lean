@@ -37,8 +37,7 @@ theorem calleeOf {k : Nat → Contract isa} {c : Prog isa} (h : FnOk k c) : Call
 theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
   ntt := calleeOf v.ok.ntt
   add := calleeOf v.ok.add
-  rejBounded := (have h := nospMx_of (c := prims.rejBounded) (by decide +kernel)
-    ⟨⟨16, by decide, Sample.RejBoundedShort.verified⟩, h.1, h.2, by decide +kernel⟩ : Callee prims.rejBounded _)
+  rejBounded := ⟨⟨16, by decide, v.ok.rejBounded.ver⟩, v.ok.rejBounded.nosp, v.ok.rejBounded.mx, v.ok.rejBounded.depth⟩
   power2Round := calleeOf v.ok.power2Round
   simpleBitPack := calleeOf v.ok.simpleBitPack
   bitPack := calleeOf v.ok.bitPack
@@ -56,7 +55,7 @@ theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h
     (h5 : mc B.add = true) (h6 : mc B.rej8 = true) (h7 : mc B.dot4 = true) (h8 : mc B.dot5 = true)
     (h9 : mc B.dot7 = true) (h10 : mc B.streams4 = true) (h11 : mc B.invNtt = true)
     (h12 : mc B.simpleBitPack = true) (h13 : mc B.bitPack = true)
-    (h14 : mc B.power2Round = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
+    (h14 : mc B.power2Round = true) (h15 : mc B.rejBounded = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
   have hd : mc ((primsWith B).dot p.ℓ) = true := by
     unfold Prims.dot; split
     · exact h7
@@ -86,7 +85,7 @@ theorem keyGen_spSafe : (keyGen (primsWith v.code) p).all (fun i => !isa.writesS
     (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
     (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.simpleBitPack.sp) (Code.allInstrs_of_all v.ok.bitPack.sp)
-    (Code.allInstrs_of_all v.ok.power2Round.sp) p) (keyGen0_sp hp))
+    (Code.allInstrs_of_all v.ok.power2Round.sp) (Code.allInstrs_of_all v.ok.rejBounded.sp) p) (keyGen0_sp hp))
 
 theorem keyGen_verifiedWith :
     Verified X86_64.target (keyGen (primsWith v.code) p) (Spec.MlDsa.keyGenContract p X86_64.abi 32) :=

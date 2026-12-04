@@ -21,12 +21,12 @@ pub const VG_MLDSA87_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_avx512(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 11392]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJLg="
+        r#".base64 "SI1kJKg="
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_dot7_avx2}]
@@ -45,8 +45,10 @@ lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_power2round_avx2}]
 .base64 "SIlEJEA="
+lea rax, [rip + {vg_mldsa_rej_bounded_poly_avx2}]
+.base64 "SIlEJEg="
 call {vg_mldsa87_keygen_shared}
-.base64 "SI1kJEjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjWQkmMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjWQkaEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjWQkiMX+f0QkWMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjWQkeEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
@@ -58,6 +60,7 @@ call {vg_mldsa87_keygen_shared}
         vg_mldsa_simple_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_simple_bit_pack_avx2::vg_mldsa_simple_bit_pack_avx2,
         vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
         vg_mldsa_power2round_avx2 = sym super::mldsa44::vg_mldsa_power2round_avx2::vg_mldsa_power2round_avx2,
+        vg_mldsa_rej_bounded_poly_avx2 = sym super::mldsa44::vg_mldsa_rej_bounded_poly_avx2::vg_mldsa_rej_bounded_poly_avx2,
     )
 }
 
@@ -79,12 +82,12 @@ pub const VG_MLDSA87_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Features = veri
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_avx2(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 11392]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJLg="
+        r#".base64 "SI1kJKg="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_dot7_avx2}]
@@ -103,8 +106,10 @@ lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_power2round_avx2}]
 .base64 "SIlEJEA="
+lea rax, [rip + {vg_mldsa_rej_bounded_poly_avx2}]
+.base64 "SIlEJEg="
 call {vg_mldsa87_keygen_shared}
-.base64 "SI1kJEjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjWQkmMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjWQkaEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjWQkiMX+f0QkWMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjWQkeEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
@@ -116,6 +121,7 @@ call {vg_mldsa87_keygen_shared}
         vg_mldsa_simple_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_simple_bit_pack_avx2::vg_mldsa_simple_bit_pack_avx2,
         vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
         vg_mldsa_power2round_avx2 = sym super::mldsa44::vg_mldsa_power2round_avx2::vg_mldsa_power2round_avx2,
+        vg_mldsa_rej_bounded_poly_avx2 = sym super::mldsa44::vg_mldsa_rej_bounded_poly_avx2::vg_mldsa_rej_bounded_poly_avx2,
     )
 }
 
@@ -134,11 +140,11 @@ call {vg_mldsa87_keygen_shared}
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 11392]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJLg="
+        r#".base64 "SI1kJKg="
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_dot7}]
@@ -157,8 +163,10 @@ lea rax, [rip + {vg_mldsa_bit_pack}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_power2round}]
 .base64 "SIlEJEA="
+lea rax, [rip + {vg_mldsa_rej_bounded_poly}]
+.base64 "SIlEJEg="
 call {vg_mldsa87_keygen_shared}
-.base64 "SI1kJEhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkmPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjWQkaEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SI1kJFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkiPMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjWQkeEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -170,6 +178,7 @@ call {vg_mldsa87_keygen_shared}
         vg_mldsa_simple_bit_pack = sym super::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
         vg_mldsa_bit_pack = sym super::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
         vg_mldsa_power2round = sym super::mldsa44::vg_mldsa_power2round::vg_mldsa_power2round,
+        vg_mldsa_rej_bounded_poly = sym super::mldsa44::vg_mldsa_rej_bounded_poly::vg_mldsa_rej_bounded_poly,
     )
 }
 

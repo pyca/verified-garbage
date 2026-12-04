@@ -45,6 +45,7 @@ def primsWith (B : Arith.Backend) : Prims :=
     simpleBitPack := B.simpleBitPack
     bitPack := B.bitPack
     power2Round := B.power2Round
+    rejBounded := B.rejBounded
     dot4 := B.dot4
     dot5 := B.dot5
     dot7 := B.dot7

@@ -320,7 +320,6 @@ theorem vpw_regs {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {s₀₁ 
       g₂ _ (by decide), l₁.rbp, l₂.rbp, pub_aP hq]
   · apply BitVec.eq_of_toNat_eq
     have d₁ := p₁.rdi; have d₂ := p₂.rdi
-    unfold cntL at d₁ d₂
     rw [d₁, d₂, g₁ _ (by decide), g₂ _ (by decide), l₁.rdi, l₂.rdi, maskL_eq ht hbt l₁ (l := 0) (by decide),
       maskL_eq ht hbt l₂ (l := 0) (by decide), pub_B hq hK, pub_Lt hq hK]
   · rw [p₁.gpr _ (by decide) (by decide) (by decide), p₂.gpr _ (by decide) (by decide) (by decide), g₁ _ (by decide),

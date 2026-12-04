@@ -407,7 +407,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 49152
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 34816
@@ -423,7 +423,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 51200
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 35840
@@ -439,7 +439,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 53248
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 36864
@@ -455,7 +455,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 55296
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 37888
@@ -478,7 +478,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 49152
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 38912
@@ -494,7 +494,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 51200
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 39936
@@ -510,7 +510,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 53248
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 40960
@@ -526,7 +526,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 55296
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 41984
@@ -549,7 +549,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 49152
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 43008
@@ -565,7 +565,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 51200
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 44032
@@ -581,7 +581,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 53248
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 45056
