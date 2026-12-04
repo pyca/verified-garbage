@@ -93,6 +93,8 @@ def pcmpeqd (x : BitVec 128) : BitVec 128 :=
 #guard bin .pmulhrsw == 0x00010000fedd0000fedc000110d421d2#128
 #guard bin .pcmpgtw == 0x00000000ffffffff00000000ffff0000#128
 #guard bin .packsswb == 0xffff80007fff7f7f80807f7f80807f7f#128
+#guard bin .pmuldq == 0xff6e5d4c80000000086a1c970b88d780#128
+#guard bin .pminud == 0x89abcdef012345677fffffff12345678#128
 #guard bin .packssdw == 0xffff80007fff7fff80007fff80007fff#128
 #guard bin .punpcklwd == 0x7ffffedcffffba981234765456783210#128
 #guard bin .punpckhwd == 0xffff89abffffcdef8000012300004567#128
@@ -349,6 +351,10 @@ def stored (v : BitVec 32) : State :=
 #guard Instr.asm (.xop (.bin .pmaddwd .xmm9 .xmm10)) == ["pmaddwd xmm9, xmm10"]
 #guard Instr.asm (.xop (.bin .pmulhrsw .xmm1 .xmm2)) == ["pmulhrsw xmm1, xmm2"]
 #guard Instr.asm (.xop (.bin .pcmpgtw .xmm3 .xmm15)) == ["pcmpgtw xmm3, xmm15"]
+#guard Instr.asm (.xop (.bin .pmuldq .xmm3 .xmm15)) == ["pmuldq xmm3, xmm15"]
+#guard Instr.asm (.xop (.bin .pminud .xmm9 .xmm2)) == ["pminud xmm9, xmm2"]
+#guard Instr.encode (.xop (.bin .pmuldq .xmm3 .xmm15)) == some [[0x66, 0x41, 0x0f, 0x38, 0x28, 0xdf]]
+#guard Instr.encode (.xop (.bin .pminud .xmm9 .xmm2)) == some [[0x66, 0x44, 0x0f, 0x38, 0x3b, 0xca]]
 #guard Instr.asm (.xop (.pblendw .xmm4 .xmm5 165)) == ["pblendw xmm4, xmm5, 165"]
 #guard Instr.asm (.xop (.bin .packssdw .xmm11 .xmm12)) == ["packssdw xmm11, xmm12"]
 #guard Instr.asm (.xop (.bin .punpcklwd .xmm13 .xmm14)) == ["punpcklwd xmm13, xmm14"]
@@ -377,6 +383,7 @@ def stored (v : BitVec 32) : State :=
 #guard [XBinOp.sha1msg1, .sha1msg2, .sha1nexte].all fun op =>
   isa.requires (.xop (.bin op .xmm1 .xmm2)) == ["sha"]
 #guard isa.requires (.xop (.sha1rnds4 .xmm1 .xmm2 0)) == ["sha"]
+#guard [XBinOp.pmuldq, .pminud].all fun op => isa.requires (.xop (.bin op .xmm1 .xmm2)) == ["sse4.1"]
 #guard [XBinOp.pand, .pandn, .paddq, .psubq, .pmuludq, .pcmpeqd].all fun op =>
   isa.requires (.xop (.bin op .xmm1 .xmm2)) == []
 #guard [XBinOp.paddw, .psubw, .psubd, .pmullw, .pmulhw, .packssdw, .punpcklwd, .punpckhwd,

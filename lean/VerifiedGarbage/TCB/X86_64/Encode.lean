@@ -273,7 +273,7 @@ def XBinOp.opc : XBinOp → Nat × Nat × Nat
   | .pmaddwd => (1, 1, 0xF5) | .pmulhrsw => (1, 2, 0x0B) | .pcmpgtw => (1, 1, 0x65)
   | .packsswb => (1, 1, 0x63) | .aesenc => (1, 2, 0xDC) | .aesenclast => (1, 2, 0xDD)
   | .aesdec => (1, 2, 0xDE) | .aesdeclast => (1, 2, 0xDF) | .aesimc => (1, 2, 0xDB)
-  | .pcmpeqd => (1, 1, 0x76)
+  | .pcmpeqd => (1, 1, 0x76) | .pmuldq => (1, 2, 0x28) | .pminud => (1, 2, 0x3B)
 
 /-- The opcode and `/digit` of each shift by an immediate (`66 0F 71`, `72`,
 `73`): "PSLLW/PSLLD/PSLLQ" (`/6`), "PSRLW/PSRLD/PSRLQ" (`/2`),
@@ -318,6 +318,7 @@ def VBinOp.opc : VBinOp → Nat × Nat × Nat × Bool
   | .vpsubq => (1, 1, 0xFB, false) | .vaesenc => (1, 2, 0xDC, false)
   | .vaesenclast => (1, 2, 0xDD, false) | .vaesdec => (1, 2, 0xDE, false)
   | .vaesdeclast => (1, 2, 0xDF, false) | .vpcmpeqd => (1, 1, 0x76, true)
+  | .vpmuldq => (1, 2, 0x28, false) | .vpminud => (1, 2, 0x3B, false)
 
 /-- `op dst, src1, src2` of a VEX instruction of `pp`, `map` and opcode `o`
 between registers 0–15, its sources swapped when it is commutative and that

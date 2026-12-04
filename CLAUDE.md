@@ -222,8 +222,8 @@ own changes are rebuilt either way, on top of the restored build.
   `plugins`, or edit `TCB/AuditBase.lean` but with `ci/audit_base.py`.
 * Never add instructions with operand-dependent timing (e.g. `div`) to an ISA
   model.
-* On x86-64, `pmuludq`, `pmullw`, `pmulhw`, `pmaddwd`, `pmulhrsw`, their VEX
-  forms, `vpmadd52luq` and `vpmadd52huq` may only take secret operands
+* On x86-64, `pmuludq`, `pmuldq`, `pmullw`, `pmulhw`, `pmaddwd`, `pmulhrsw`,
+  their VEX forms, `vpmadd52luq` and `vpmadd52huq` may only take secret operands
   between Intel's MXCSR prologue and epilogue (`stmxcsr`, `ldmxcsr` of
   `0x1FBF`, `lfence`, … `lfence`, `ldmxcsr` of the saved value), which the
   proofs do not check: see "MCDT" in
