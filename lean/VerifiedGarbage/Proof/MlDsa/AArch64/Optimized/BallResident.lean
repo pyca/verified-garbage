@@ -1,9 +1,10 @@
 module
 
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Depth
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallCorrect
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitialTiming
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Backend
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.BallDispatch
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
@@ -14,7 +15,7 @@ import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallCorrect
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitialTiming
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Backend
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.BallDispatch
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
@@ -59,15 +60,6 @@ open VG.Proof.MlDsa.AArch64.Sample.Ball (CStored)
   intro j hj
   rw [h₁ j (List.mem_range.mp hj),h₂ j (List.mem_range.mp hj)]
 
-structure ChunkReady (a b : Addr) (c : Spec.MlDsa.IPoly) (i : Nat) (w : BitVec 64)
-    (L : List Byte) (s : State) : Prop where
-  parser : Parser a c i w s
-  x2 : s.gpr .x2=b
-  x5 : (s.gpr .x5).toNat=L.length
-  buf : ∀j<L.length,s.mem (b+BitVec.ofNat 64 j)=L.getD j 0
-  reads : Covers [⟨b,L.length⟩,polyR a] (s.rd++s.wr)
-  writes : Covers [polyR a] s.wr
-
  theorem chunk_relCT {τ i : Nat} {h : Array Bool} {a b : Addr} {c : Spec.MlDsa.IPoly} {w : BitVec 64}
     {L : List Byte} (hlen : 0<L.length) (hmax : L.length<2^64) (hi : i≤256)
     (hsep : (⟨b,L.length⟩ : Region).Disjoint (polyR a))
@@ -111,90 +103,9 @@ end
 
 end
 
-/-! ## From `BallSecondPrefix.lean` -/
+/-! ## From `BallSecondTiming.lean` -/
 
 @[expose] public section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64
-open VG.Proof.MlDsa.AArch64.Sample
-open VG.Proof.MlDsa.Sample
-open VG.Spec.Sha3 (bytesAt stateAt)
-
-def secondPrefix (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  .seq (.block (([.str .x .x9 .x25 1800,.str .x .x10 .x25 1808,.str .x .x11 .x25 1816] : List VG.AArch64.Instr) ++ args))
-    (.seq (.call ("vg_keccak_squeeze_scratch"++c.suffix) (Impl.Sha3.AArch64.Stream.squeezeWith c)) (.block restore))
-
-structure PrefixPost (P : Sp) (σ : State) (c : Spec.MlDsa.IPoly) (i : Nat) (w : BitVec 64) (Y : List Byte) (s : State) : Prop where
-  env : Env P σ s
-  ready : ChunkReady P.a (P.at' 840) c i w Y s
-
-theorem secondPrefix_ok (v : Proof.Sha3.AArch64.Permutation) {P : Sp} {σ s : State}
-    {i : Nat} {c : Spec.MlDsa.IPoly} {w : BitVec 64} {Y : List Byte}
-    (hp : SpOk P σ) (he : Env P σ s) (hparser : Parser P.a c i w s)
-    (hY : Y.length=136) (hpos : (s.gpr .x0).toNat≤136)
-    (hn : Spec.Sha3.squeezeFrom 136 (stateAt s.mem P.scr) (s.gpr .x0).toNat 136=Y)
-    : WP isa (secondPrefix v.callee) s (PrefixPost P σ c i w Y) := by
-  unfold secondPrefix
-  refine WP.seq (WP.block_append (M := isa) (l₁ := ([.str .x .x9 .x25 1800,.str .x .x10 .x25 1808,.str .x .x11 .x25 1816] : List VG.AArch64.Instr))
-    (l₂ := args) (WP.mono (save_ok (s := s) (p := P.scr) he.x25 (fun d hd => inScr hp he.wr (by
-      rcases mem3 hd with rfl | rfl | rfl <;> omega_using []))) fun t ⟨kt,ft,sv⟩ => ?_))
-  have et := env_saved hp he kt ft
-  have ct : VG.Proof.MlDsa.AArch64.Sample.Ball.CStored t.mem P.a c := stored_frame hparser.stored ft (by
-    intro r hr; rcases mem3 hr with rfl|rfl|rfl <;> exact a_scr' hp (by decide))
-  have st : stateAt t.mem P.scr=stateAt s.mem P.scr := state_frame ft (by
-    intro r hr
-    have sep (d : Nat) (hd : 200≤d) (hd2 : d+8≤2048) :
-        Region.Disjoint ⟨P.scr,200⟩ ⟨P.at' d,8⟩ := by
-      simpa only [at_zero] using (disj_scr (P := P) (a := 0) (n := 200) (b := d) (m := 8) (.inl hd) (by decide) hd2)
-    rcases mem3 hr with rfl|rfl|rfl <;> exact sep _ (by decide) (by decide))
-  refine WP.mono (args_ok et.x25) fun u ⟨ku,ua⟩ => ?_
-  have eu := et.keep ku.keep ku.mem
-  refine WP.seq (WP.mono (resume_call_ok v (c := c) (Y := Y) (w9 := s.gpr .x9) (w10 := s.gpr .x10) (w11 := s.gpr .x11) hp eu ua
-    (by rw [kt.get .x0]; exact hpos)
-    (by rw [ku.mem,st,kt.get .x0]; exact hn)
-    (by exact ⟨by rw [ku.mem]; exact sv.r9,by rw [ku.mem]; exact sv.r10,by rw [ku.mem]; exact sv.r11⟩) (by simpa only [ku.mem] using ct)) fun t₂ ⟨et₂,sv₂,ct₂,ot₂⟩ => ?_)
-  refine WP.mono (restore_ok et₂.x25 sv₂ (fun d hd => inScrRd hp et₂.rd et₂.wr (by
-    rcases mem3 hd with rfl | rfl | rfl <;> omega_using []))) fun t₃ ⟨kr,rr⟩ => ?_
-  have er := et₂.keep kr.keep kr.mem
-  have pr : Parser P.a c i w t₃ := ⟨er.x26,rr.x9.trans hparser.x9,
-    by rw [rr.x10,hparser.x10],by rw [rr.x11,hparser.x11],rr.x12,rr.x15,by rw [kr.mem]; exact ct₂⟩
-  refine ⟨er,pr,rr.x2,?_,?_,?_,?_⟩
-  · rw [hY]; exact rr.x5
-  · intro j hj
-    rw [kr.mem,← ot₂,MlKem.bytesAt_getD _ _ (by rw [hY] at hj; exact hj)]
-  · rw [regions hp er]
-    refine Covers.of_sub fun r hr => ?_
-    rcases mem2 hr with rfl|rfl
-    · exact ⟨P.scrR,by simp,840,rfl,by change 840+Y.length≤2048; rw [hY]; decide⟩
-    · exact ⟨polyR P.a,by simp,0,(ptr_zero _).symm,by simp⟩
-  · rw [er.wr,hp.wr]
-    exact Covers.of_sub fun r hr => by
-      rw [List.mem_singleton.mp hr]
-      exact ⟨polyR P.a,by simp,0,(ptr_zero _).symm,by simp⟩
-end VG.Proof.MlDsa.AArch64.Optimized.Ball
-
-end
-
-/-! ## From `BallSecondChecks.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
-open VG VG.AArch64
-open VG.Proof.Sha3.AArch64.Sha3
-
-def PrefixTiming (c : Impl.Sha3.AArch64.Callee) : Prop :=
-  RelCT isa (VectorTaint.Agree (VectorTaint.ofRegs [.x0,.x25])) (secondPrefix c) (fun _ _ => True)
-
-end VG.Proof.MlDsa.AArch64.Optimized.Ball
-
-end
-
-/-! ## From `BallSecondTiming.lean` -/
 
 section
 
@@ -212,7 +123,7 @@ structure SecondReady (P : Sp) (σ : State) (c : Spec.MlDsa.IPoly) (i : Nat)
   pos : (s.gpr .x0).toNat≤136
   next : Spec.Sha3.squeezeFrom 136 (stateAt s.mem P.scr) (s.gpr .x0).toNat 136=Y
 
- theorem second_relCT (v : Proof.Sha3.AArch64.Permutation) (hc : PrefixTiming v.callee)
+ theorem second_relCT (v : Proof.Sha3.AArch64.Permutation)
     {P : Sp} {σ₁ σ₂ : State} {τ i : Nat} {h : Array Bool} {c : Spec.MlDsa.IPoly}
     {w : BitVec 64} {Y : List Byte} (hp₁ : SpOk P σ₁) (hp₂ : SpOk P σ₂)
     (hi : i≤256) (hY : Y.length=136)
@@ -221,29 +132,24 @@ structure SecondReady (P : Sp) (σ : State) (c : Spec.MlDsa.IPoly) (i : Nat)
       s.sp=t.sp ∧ s.gpr .x0=t.gpr .x0)
       (Impl.MlDsa.AArch64.Optimized.Ball.second v.callee) (fun _ _ => True) := by
   intro s t ts tt u z ⟨hs,ht,hsp,h0⟩ es et
-  cases es with | seq eb es =>
-   cases es with | seq ec es =>
-    cases es with | seq er el =>
-     cases et with | seq fb et =>
-      cases et with | seq fc et =>
-       cases et with | seq fr fl =>
-        have ep := Exec.seq eb (Exec.seq ec er)
-        have fp := Exec.seq fb (Exec.seq fc fr)
-        have hp := hc _ _ _ _ _ _ (by
-          refine ⟨agree_of hsp (fun r hr => ?_),fun r hr => by simp [VectorTaint.ofRegs,RegSet.mem_ofList] at hr⟩
-          rcases mem2 hr with rfl|rfl
-          · exact h0
-          · exact hs.env.x25.trans ht.env.x25.symm) ep fp
-        obtain ⟨_,_,eq₁,h₁⟩ := secondPrefix_ok v hp₁ hs.env hs.parser hY hs.pos hs.next
-        obtain ⟨_,_,eq₂,h₂⟩ := secondPrefix_ok v hp₂ ht.env ht.parser hY ht.pos ht.next
-        obtain ⟨_,rfl⟩ := Exec.det ep eq₁
-        obtain ⟨_,rfl⟩ := Exec.det fp eq₂
-        have he := chunk_relCT (τ := τ) (h := h) (by rw [hY]; decide) (by rw [hY]; decide) hi
-          (by rw [hY]; exact (a_scr' hp₁ (by decide)).symm) hsign _ _ _ _ _ _
-          ⟨h₁.ready,h₂.ready,by rw [h₁.env.sp,h₂.env.sp,← hs.env.sp,← ht.env.sp]; exact hsp⟩ el fl
-        refine ⟨?_,trivial⟩
-        have hh := congr (congrArg (fun xs ys : List Leak => xs ++ ys) hp.1) he.1
-        simpa only [List.append_assoc] using hh
+  obtain ⟨hint,hh⟩ := v.mldsaBallNextTaint
+  cases es with | seq ep el =>
+   cases et with | seq fp fl =>
+    have hp := RelCT.taint (A := VectorTaint.taint) _ (fun _ _ h => h) hh _ _ _ _ _ _ (by
+      refine ⟨agree_of hsp (fun r hr => ?_),fun r hr => by simp [VectorTaint.ofRegs,RegSet.mem_ofList] at hr⟩
+      rcases mem4 hr with rfl|rfl|rfl|rfl
+      · exact h0
+      · exact hs.env.x25.trans ht.env.x25.symm
+      · exact hs.env.x26.trans ht.env.x26.symm
+      · exact hs.env.x27.trans ht.env.x27.symm) ep fp
+    obtain ⟨_,_,eq₁,h₁⟩ := next_ok v hp₁ hs.env hs.parser hY hs.pos hs.next
+    obtain ⟨_,_,eq₂,h₂⟩ := next_ok v hp₂ ht.env ht.parser hY ht.pos ht.next
+    obtain ⟨_,rfl⟩ := Exec.det ep eq₁
+    obtain ⟨_,rfl⟩ := Exec.det fp eq₂
+    have he := chunk_relCT (τ := τ) (h := h) (by rw [hY]; decide) (by rw [hY]; decide) hi
+      (by rw [hY]; exact (a_scr' hp₁ (by decide)).symm) hsign _ _ _ _ _ _
+      ⟨h₁.ready,h₂.ready,by rw [h₁.env.sp,h₂.env.sp,← hs.env.sp,← ht.env.sp]; exact hsp⟩ el fl
+    exact ⟨congr (congrArg (fun xs ys : List Leak => xs ++ ys) hp.1) he.1,trivial⟩
 end VG.Proof.MlDsa.AArch64.Optimized.Ball
 
 end
@@ -259,7 +165,7 @@ open VG.Proof.MlDsa.AArch64.Sample
 open VG.Proof.MlDsa.Sample
 open VG.Proof.MlDsa.AArch64.Sample.Ball (spOf pub_eq W)
 
- theorem branch_timing (v : Proof.Sha3.AArch64.Permutation) (hc : PrefixTiming v.callee) :
+ theorem branch_timing (v : Proof.Sha3.AArch64.Permutation) :
     RelCT isa (CursorPair Initial)
       (.ite (.zero .x .x11) (.block []) (Impl.MlDsa.AArch64.Optimized.Ball.second v.callee))
       (fun _ _ => True) := by
@@ -279,7 +185,7 @@ open VG.Proof.MlDsa.AArch64.Sample.Ball (spOf pub_eq W)
     rw [← pub_eq hq,← tau_eq hq,← first_eq hq] at pp₂
     have nx₂ := h₂.next
     rw [← pub_eq hq,← tail_eq hq] at nx₂
-    exact second_relCT v hc (τ := tauOf σ₁) (h := signs (firstBytes σ₁))
+    exact second_relCT v (τ := tauOf σ₁) (h := signs (firstBytes σ₁))
       (i := (ballFold (tauOf σ₁) (firstBytes σ₁)).2)
       (c := (ballFold (tauOf σ₁) (firstBytes σ₁)).1)
       (w := W (firstBytes σ₁) >>> ((ballFold (tauOf σ₁) (firstBytes σ₁)).2-(256-tauOf σ₁)))
@@ -295,12 +201,12 @@ open VG.Proof.MlDsa.AArch64.Sample.Ball (spOf pub_eq W)
       ⟨⟨h₁.env,h₁.parser,h₁.pos,h₁.next⟩,⟨e₂,pp₂,h₂.pos,nx₂⟩,
         by rw [h₁.env.sp,h₂.env.sp,hq.2.2.2.2.2.1],h0⟩ es et
 
- theorem branch_step (v : Proof.Sha3.AArch64.Permutation) (hc : PrefixTiming v.callee) :
+ theorem branch_step (v : Proof.Sha3.AArch64.Permutation) :
     RelCT isa (CursorPair Initial)
       (.ite (.zero .x .x11) (.block []) (Impl.MlDsa.AArch64.Optimized.Ball.second v.callee))
       (Rel2 sbK.pre sbK.pub Sample.Ball.LP) := by
   intro s t ts tt u z hh es et
-  have he := branch_timing v hc _ _ _ _ _ _ hh es et
+  have he := branch_timing v _ _ _ _ _ _ hh es et
   obtain ⟨σ₁,σ₂,p₁,p₂,hq,h₁,h₂,_⟩ := hh
   obtain ⟨_,_,e₁,f₁⟩ := branch_ok v p₁ h₁
   obtain ⟨_,_,e₂,f₂⟩ := branch_ok v p₂ h₂
@@ -320,8 +226,7 @@ open VG VG.AArch64
 open VG.Proof.MlDsa.AArch64.Sample
 open VG.Proof.MlDsa.AArch64.Sample.Ball (spOf pub_eq)
 
- theorem ctWith (v : Proof.Sha3.AArch64.Permutation) (hs : SpongeCursor v.callee)
-    (hp : PrefixTiming v.callee) :
+ theorem ctWith (v : Proof.Sha3.AArch64.Permutation) :
     ConstantTime isa sbK.pre sbK.pub (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee) := by
   refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono (Q := fun _ _ => True)
     (P := Rel2 sbK.pre sbK.pub fun σ s => s=σ)
@@ -333,9 +238,9 @@ open VG.Proof.MlDsa.AArch64.Sample.Ball (spOf pub_eq)
       refine ⟨hq.2.2.2.2.2.1,fun r hr => ?_⟩
       rcases mem4 hr with rfl|rfl|rfl|rfl
       exacts [hq.1,hq.2.1,hq.2.2.2.1,hq.2.2.2.2.1]) (by taint_decide)) ?_
-  refine RelCT.seq (sponge_step v hs) ?_
+  refine RelCT.seq (sponge_step v) ?_
   refine RelCT.assoc (RelCT.seq initial_step ?_)
-  refine RelCT.seq (branch_step v hp) ?_
+  refine RelCT.seq (branch_step v) ?_
   exact relTaint [.x25] (fun σ₁ σ₂ s₁ s₂ _ _ hq h₁ h₂ => ⟨by rw [h₁.env.sp,h₂.env.sp,hq.2.2.2.2.2.1],
     fun r hr => by rw [List.mem_singleton.mp hr,h₁.env.x25,h₂.env.x25,pub_eq hq]⟩) (by taint_decide)
 
@@ -354,9 +259,9 @@ open VG.Proof.MlDsa.Sample
 open VG.Spec.MlDsa (H)
 open VG.Spec.Sha3 (bytesAt)
 
-theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) (hc : SpongeCursor v.callee) (ht : PrefixTiming v.callee) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee)
+theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee)
     (Proof.MlDsa.sampleInBallContract AArch64.abi 16) :=
-  Verified.of_correct (correctWith v) (ctWith v hc ht)
+  Verified.of_correct (correctWith v) (ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
         AArch64.abi, AArch64.argRegs]
       post := by
@@ -385,41 +290,18 @@ theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) (hc : Spo
       sat := by sig_implies_sat [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
         AArch64.abi, AArch64.argRegs] [sbSat] using sbSat }
 
-end VG.Proof.MlDsa.AArch64.Optimized.Ball
+open VG.Impl.MlDsa.AArch64.Optimized.Ball
 
-end
+theorem codeWith_depth (v : Proof.Sha3.AArch64.Permutation) : (codeWith v.callee).aarch64Depth=1 := by
+  simp only [codeWith,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
+    Code.aarch64Depth,sponge_depth v,v.squeeze_depth,Nat.max_self,Nat.max_zero,Nat.zero_max]
 
-/-! ## From `BallResident.lean` -/
+theorem codeWith_noDit (v : Proof.Sha3.AArch64.Permutation) :
+    (codeWith v.callee).all (fun i => !i.touchesDit) = true := by
+  simp only [codeWith,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
+    Code.all,sponge_noDit v,v.squeeze_noDit,Bool.true_and]
+  decide
 
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
-open VG VG.AArch64
-open VG.Proof.Sha3.AArch64.Sha3.Vector
-open VG.Impl.Sha3.AArch64.Sha3.Vector (callee)
-
-taint_summary residentFirstSponge : VectorTaint.taint SpongePublic
-  (Impl.MlDsa.AArch64.Sample.spongeWith callee 136 136)
-  using Sums.absorb Sums.pad Sums.squeeze
-
-theorem resident_spongeCursor : SpongeCursor callee := by
-  obtain ⟨hint,τ,hcheck,hpost,_⟩ := residentFirstSponge SpongePublic (by decide)
-  have hlo : VectorTaint.taint.le (VectorTaint.ofRegs [.x0]) τ=true :=
-    Taint.Mono.le_R (A := VectorTaint.taint) (by decide) hpost
-  intro s t ts tt u v hp hs ht
-  obtain ⟨he,ha⟩ := Taint.check_sound hcheck hp hs ht
-  have hh := VectorTaint.taint.le_sound hlo ha
-  exact ⟨he,hh.1.2 .x0 (by decide)⟩
-
-theorem resident_prefixTiming : PrefixTiming callee := by
-  have hh : ∃hint,(VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x25]) (secondPrefix callee) hint).isSome=true := by sponge_taint_decide Sums
-  obtain ⟨hint,hh⟩ := hh
-  exact RelCT.taint (A := VectorTaint.taint) _ (fun _ _ h => h) hh
-
-theorem resident_verified : Verified AArch64.target
-    (Impl.MlDsa.AArch64.Optimized.Ball.codeWith callee)
-    (Proof.MlDsa.sampleInBallContract AArch64.abi 16) :=
-  sampleInBall_verifiedWith backend resident_spongeCursor resident_prefixTiming
 end VG.Proof.MlDsa.AArch64.Optimized.Ball
 
 end

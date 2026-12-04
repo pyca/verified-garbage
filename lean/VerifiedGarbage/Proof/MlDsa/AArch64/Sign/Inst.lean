@@ -24,9 +24,9 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.NormLt
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSelected
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallSelected
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackVerified
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.BallDispatch
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 import Std.Tactic.BVDecide.Normalize.Prop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTailReadyTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
@@ -68,13 +68,14 @@ open VG.Spec.Sha3 (bytesAt)
 /-- The AArch64 implementations of the primitives. -/
 def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   suffix := c.suffix
+  pairSuffix := c.pairSuffix
   ntt := Impl.MlDsa.AArch64.Arith.Neon.ntt
   rej4 := Impl.MlDsa.AArch64.Optimized.ResidentRej.selected c.pairedSha3
   rejNTT := Impl.MlDsa.AArch64.Sample.rejNTTWith c
   expandMask := Impl.MlDsa.AArch64.Sample.expandMaskWith c
   pairedMask := c.pairedSha3
   expandMaskPair := Impl.MlDsa.AArch64.Optimized.ResidentMask.raw
-  ball := Impl.MlDsa.AArch64.Optimized.Ball.selected c
+  ball := Impl.MlDsa.AArch64.Optimized.Ball.codeWith c
   highPack := Impl.MlDsa.AArch64.Optimized.HighPack.code
   bitPack := Impl.MlDsa.AArch64.Optimized.KeygenPack.signed
   bitUnpack := Impl.MlDsa.AArch64.Pack.bitUnpack
@@ -138,10 +139,10 @@ theorem sb_pub (s₁ s₂ : State) (h : (sampleInBallContract AArch64.abi 16).pu
   exact ⟨by rw [tauOf, tauOf, hx2], VG.Proof.MlKem.map_toNat_inj hb⟩
 
 theorem sb_ret {s s' : State} {tr : List Leak} (h : (sampleInBallContract AArch64.abi 16).pre s)
-    (e : Exec isa (Impl.MlDsa.AArch64.Optimized.Ball.selected keccak.callee) s tr s') :
+    (e : Exec isa (Impl.MlDsa.AArch64.Optimized.Ball.codeWith keccak.callee) s tr s') :
     (s'.gpr .x0).setWidth 32 =
       if (ballFold (tauOf s) (H (bytesAt s.mem (s.gpr .x0) (s.gpr .x1).toNat) 272)).2 = 256 then 1 else 0 := by
-  obtain ⟨_, _, e', _, hq⟩ := Optimized.Ball.selected_correct keccak s (sb_pre s h)
+  obtain ⟨_, _, e', _, hq⟩ := Optimized.Ball.correctWith keccak s (sb_pre s h)
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact hq.1
 
@@ -176,8 +177,8 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) signStack where
   expandMask := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Sample.expandMask_verifiedWith keccak) (by decide)
     (by simp [primsWith, signStack, Sample.expandMask_depth keccak]) (VG.Proof.MlDsa.AArch64.Sample.expandMask_noDit keccak)
   expandMaskPair := Optimized.ResidentMask.pair_callee (by decide)
-  ball := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Optimized.Ball.selected_verified keccak) (by decide)
-    (by simp [primsWith, signStack, Optimized.Ball.selected_depth keccak]) (VG.Proof.MlDsa.AArch64.Optimized.Ball.selected_noDit keccak)
+  ball := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Optimized.Ball.sampleInBall_verifiedWith keccak) (by decide)
+    (by simp [primsWith, signStack, Optimized.Ball.codeWith_depth keccak]) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
   highPack := by
     intro g hg
     exact CalleeOk.of_verified (S := signStack) (by decide)
@@ -199,9 +200,9 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) signStack where
     by_cases hf : (VG.Proof.MlDsa.Sample.rnFold [] (G (bytesAt s.mem (s.gpr .x0) 34) 1008)).length = 256
     · rw [rejNTTPoly_mono (show 1008 ≤ maxBounds.rejNTT by decide) (VG.Proof.MlDsa.Sample.rejNTT_some hf)]; rfl
     · rw [ifn hf] at h1; exact absurd h1.symm one_ne_zero32
-  ballRet := RetPub.of_noDit (Optimized.Ball.selected_noDit keccak) (fun _ d h => pre_withDit d h)
+  ballRet := RetPub.of_noDit (Optimized.Ball.codeWith_noDit keccak) (fun _ d h => pre_withDit d h)
     fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
-    ⟨(Proof.MlDsa.AArch64.Optimized.Ball.selected_verified keccak).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
+    ⟨(Proof.MlDsa.AArch64.Optimized.Ball.sampleInBall_verifiedWith keccak).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
       show _ = _ by rw [sb_ret h₁ e₁, sb_ret h₂ e₂, (sb_pub s₁ s₂ hp).1, (sb_pub s₁ s₂ hp).2]⟩
   ballMax := fun s t s' h e h1 => by
     rw [sb_ret h e] at h1

@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejSelected
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.HighPack
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.BallDispatch
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Encode
@@ -49,13 +49,14 @@ open VG.Impl.Sha3.AArch64 (entryS)
 /-- The primitives signing calls, over `c`. -/
 def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims where
   suffix := c.suffix
+  pairSuffix := c.pairSuffix
   ntt := Impl.MlDsa.AArch64.Arith.Neon.ntt
   rej4 := Impl.MlDsa.AArch64.Optimized.ResidentRej.selected c.pairedSha3
   rejNTT := Impl.MlDsa.AArch64.Sample.rejNTTWith c
   expandMask := Impl.MlDsa.AArch64.Sample.expandMaskWith c
   pairedMask := c.pairedSha3
   expandMaskPair := Impl.MlDsa.AArch64.Optimized.ResidentMask.raw
-  ball := Impl.MlDsa.AArch64.Optimized.Ball.selected c
+  ball := Impl.MlDsa.AArch64.Optimized.Ball.codeWith c
   highPack := Impl.MlDsa.AArch64.Optimized.HighPack.code
   bitPack := Impl.MlDsa.AArch64.Optimized.KeygenPack.signed
   bitUnpack := Impl.MlDsa.AArch64.Pack.bitUnpack
@@ -65,7 +66,7 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
 (`callAs`): the two-state permutation, which the samplers of the secrets
 share, and those of which each implementation of the permutation has its own. -/
 def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
-  [Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3, "vg_mldsa_rej_ntt_poly4" ++ c.suffix] ++
+  [Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3, "vg_mldsa_rej_ntt_poly4" ++ c.pairSuffix] ++
     if KeyGen.Optimized.twoLeft p then
       [if c.pairedSha3 then "vg_mldsa_rej_ntt_poly2_sha3" else "vg_mldsa_rej_ntt_poly" ++ c.suffix]
     else
@@ -79,14 +80,14 @@ def keyGenStack (p : Params) : Nat := if KeyGen.Optimized.twoLeft p then 64 else
 permutation (of ML-DSA-65's, for each kind of paired sampler). -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
   scrubAllC (keyGenStack p) 32 Clear.all
-    (entryS (keyGenAddrs c p) [] (s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core" ++ if KeyGen.Optimized.twoLeft p then c.suffix else "")
+    (entryS (keyGenAddrs c p) [] (s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core" ++ if KeyGen.Optimized.twoLeft p then c.fnSuffix else "")
       (KeyGen.Optimized.keyGenWith c p (via := true)))
 
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared`: signing a message
 representative, with the key's bytes or a prepared key. -/
 def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
   scrubAllC 64 32 Clear.all
-    (PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.suffix)
+    (PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.fnSuffix)
       (PreparedKey.Sign.withCache c (signPrims c) p) p prepared)
 
 /-- The functions the message wrappers call by their addresses in their frame
@@ -97,11 +98,11 @@ def messageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) : List String :=
 
 /-- The name of the function on `μ` that `vg_<module>_sign_message` calls. -/
 def signName (c : Impl.Sha3.AArch64.Callee) (module : String) (prepared : Bool) : String :=
-  (if prepared then s!"vg_{module}_sign_prepared" else s!"vg_{module}_sign") ++ c.suffix
+  (if prepared then s!"vg_{module}_sign_prepared" else s!"vg_{module}_sign") ++ c.fnSuffix
 
 /-- The name of the function on `μ` that `vg_<module>_verify_message_cached` calls. -/
 def verifyName (c : Impl.Sha3.AArch64.Callee) (module : String) (prepared : Bool) : String :=
-  (if prepared then s!"vg_{module}_verify_prepared" else s!"vg_{module}_verify") ++ c.suffix
+  (if prepared then s!"vg_{module}_verify_prepared" else s!"vg_{module}_verify") ++ c.fnSuffix
 
 /-- `vg_<module>_sign_message`, or `vg_<module>_sign_message_prepared`:
 their code is the same for every implementation of the permutation, and for
@@ -116,7 +117,7 @@ signature of a message representative, with the key's bytes or a prepared
 key. -/
 def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
   scrubAllC 64 32 Clear.all
-    (PreparedKey.Verify.entry (s!"vg_{module}_verify_with_cache" ++ c.suffix)
+    (PreparedKey.Verify.entry (s!"vg_{module}_verify_with_cache" ++ c.fnSuffix)
       (PreparedKey.Verify.withCache c (KeyGen.primsWith c) p) p prepared)
 
 /-- `vg_<module>_verify_message_cached`, or
