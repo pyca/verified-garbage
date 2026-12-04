@@ -1,0 +1,27 @@
+module
+
+public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
+public import VerifiedGarbage.Impl.Ecdh.X86_64
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521Joint
+
+/-!
+# ECDSA verification over P-521 on x86-64 with AVX512_IFMA
+
+The public joint method (`Cfg.jointVerifyWith`) with the table of `Q`'s odd multiples and the loop over the
+digits of both scalars in vectors (`jwindow`), and where that does not apply `vg_ecdsa_p521_verify_adx`'s
+points, a call of the same function.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.Ecdsa.Verify.X86_64
+open VG.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
+
+/-- `R = [u]G + [v]Q`. -/
+def points521Ifma : Prog isa :=
+  Impl.Fe48.X86_64.P521.jwindow publicJointAdx p521x.MP' p521x.pPow (p521x.sl U) (p521x.sl V) (p521x.sl TT) (p521x.sl SM) pointsP521Adx
+    (.call "vg_p521_add_ifma" Impl.Fe48.X86_64.P521.addOrSet)
+
+def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521x points521Ifma
+
+end VG.Impl.Ecdsa.Verify.X86_64

@@ -57,8 +57,9 @@ def Cfg.signP521With (c : Cfg) : Prog isa :=
 def signP521 : Prog isa := p521.signP521With
 
 /-- P-521 multiplying modulo `p` with BMI2 and ADX (`Mod.adx`), and selecting
-the comb's entries with AVX2 (`TCombCfg.avx2`). -/
-def p521x : Cfg := { p521 with adx := true, avx2 := true }
+the comb's entries with AVX2 (`TCombCfg.avx2`), with the parts of the verification that do not
+compute the points calls of functions its AVX512_IFMA variant shares (`verifyShared`). -/
+def p521x : Cfg := { p521 with adx := true, avx2 := true, verifyShared := true }
 
 /-- `vg_ecdsa_p521_sign_adx`. -/
 def signP521Adx : Prog isa := p521x.signP521With

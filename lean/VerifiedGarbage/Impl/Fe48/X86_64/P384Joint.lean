@@ -36,11 +36,6 @@ def jset : Prog isa :=
 def addOrSet : Prog isa :=
   .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e jset add) (.block (load 8 SLOTS))
 
-/-- The magnitude of the digit in `r8`, of `w` bits, and `r9` all ones if it is below zero, else zero. -/
-def signMag (w : Nat) : List Instr :=
-  [.mov .rax (.reg .r8), .shift .shr .rax (w - 1), .alu32 .xor .r9 (.reg .r9), .alu .sub .r9 (.reg .rax),
-    .alu .xor .r8 (.reg .r9), .alu .sub .r8 (.reg .r9), .alu .and .r8 (.imm (BitVec.ofNat 32 (2 ^ w - 1)))]
-
 /-- The limbs of the words of `x` and `y` where `rdx` is in lanes 0 and 1 of `ymm0`–`ymm7`, those of `y` with the sign in `r9`. -/
 def limbsV : List Instr :=
   [.eop (.vmovq (v 30) .r9), prm 30 30 1 0 1 1, mk 29 2, mk 28 3, .evLoad (v 27) (at_ .r10 96), pan 28 28 27] ++
