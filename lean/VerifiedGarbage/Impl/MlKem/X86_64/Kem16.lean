@@ -49,8 +49,11 @@ abbrev aP (e : Nat) : Ptr := sc (K.oA + 512 * e)
 abbrev prfO (N : Nat) : Ptr := sc (K.oPR + 128 * N)
 abbrev rP (N : Nat) : Ptr := sc (K.oR + 512 * N)
 
-/-- The `k²` entries of `Â`, with the samplers `p` (an implementation's `Callee4.s16`). -/
-def mat (p : String × Prog isa) : Prog isa := samples16 p K.L.k K.oA (sc K.oW)
+/-- The `k²` entries of `Â`, with the samplers `p` (an implementation's `Callee4.s16`),
+or, if there are 16 and `s8`, eight at a time. -/
+def mat (s8 : Bool) (p : String × Prog isa) : Prog isa :=
+  if K.L.k = 4 ∧ s8 = true then .seq (oct16 4 0 K.oA K.oW) (oct16 4 8 (K.oA + 4096) K.oW)
+  else samples16 p K.L.k K.oA (sc K.oW)
 
 /-- `SamplePolyCBD₂(PRF₂(σ, N))` to polynomial `N`. -/
 def cbdN (A : Arith) (N : Nat) : Prog isa := cbd2_16At A (prfO K N) (rP K N)
@@ -67,8 +70,8 @@ def kgTail : Prog isa :=
 def kgRest (c : Callee4) : Prog isa := .seq (noise K c (2 * K.L.k)) (kgTail K)
 
 /-- `ρ` to `SB`, from the key at `E`, and `Â`. -/
-def encMat (p : String × Prog isa) (E : Ptr) : Prog isa :=
-  .seq (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) (mat K p)
+def encMat (s8 : Bool) (p : String × Prog isa) (E : Ptr) : Prog isa :=
+  .seq (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) (mat K s8 p)
 
 /-- K-PKE.Encrypt after `Â`, of the key at `E` and the message at `M`, to `Cp`. -/
 def encRest (c : Callee4) (E Cp : Ptr) : Prog isa :=
@@ -76,7 +79,7 @@ def encRest (c : Callee4) (E Cp : Ptr) : Prog isa :=
 
 /-- K-PKE.Encrypt of the key at `E` and the message at `M`, with the randomness at `G + 32`, to `Cp`. -/
 def encrypt (c : Callee4) (p : String × Prog isa) (E Cp : Ptr) : Prog isa :=
-  .seq (encMat K p E) (ifOk (encRest K c E Cp))
+  .seq (encMat K c.s8 p E) (ifOk (encRest K c E Cp))
 
 end Top16
 
@@ -84,7 +87,7 @@ open KeyGen Top16 in
 /-- The key generation of the parameter set of `K`, with 16-bit polynomials,
 with the samplers `p` and the rest of the implementation `c`. -/
 def kemKeyGen16 (K : Kem16) (c : Callee4) (p : String × Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq (gRho K.L) (.seq (mat K p) (.seq (ifOk (kgRest K c)) (.block topEpi))))
+  .seq (.block pro) (.seq (gRho K.L) (.seq (mat K c.s8 p) (.seq (ifOk (kgRest K c)) (.block topEpi))))
 
 open EncapsH in
 /-- The encapsulation of the parameter set of `K` with `H(ek)` given, with

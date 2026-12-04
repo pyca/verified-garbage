@@ -572,7 +572,7 @@ theorem fragP_tr (v : Sample4Impl) {p : Prog isa} (hpb : v.callee.batchP16 = som
       show (3 * i + J) % 3 = (3 * i + J) % K.L.k by rw [k3]]
     refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => RQ (ecR K.L) (ecW K.L) ρ K.L.k (3 * i) J x y)
       (Q := fun _ _ => True) fun ρ => RelCT.mono (seed_tr (ecB_bases K.L) (ρ := ρ) (n := K.L.k) (e₀ := 3 * i)
-        (K := J) (by omega_using [hi, hJ]) hJ (by rw [k3]; omega_using [hi, hJ]) (by rw [k3]; omega_using []) (hsd J hJ).1.1) (fun _ _ h => h)
+        (K := J) (by omega_using [hi, hJ]) (Nat.lt_of_lt_of_le hJ (by decide)) (by rw [k3]; omega_using [hi, hJ]) (by rw [k3]; omega_using []) (hsd J hJ).1.1) (fun _ _ h => h)
         fun _ _ _ => trivial) ?_ fun _ _ h => h
     · intro x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩
       refine ⟨ρE K σ₁, lrelP V (eI fun _ _ (h : FS V.toEcWfB _ i J _) => h.fp.ei) σ₁ σ₂ x y p₁ p₂ pub h₁ h₂, h₁.sd, ?_⟩

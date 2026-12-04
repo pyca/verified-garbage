@@ -197,17 +197,50 @@ def decaps1024Sat : State where
 polynomials, for any 16-bit sampler `c`: `Top` proves the functions, and
 `Written` what they write, from these. -/
 
+/-- The matrix, eight entries at a time. -/
+abbrev mat8 : Prog isa :=
+  .seq (oct16 4 0 kem1024w.oA kem1024w.oW) (oct16 4 8 (kem1024w.oA + 4096) kem1024w.oW)
+
+theorem mat1024_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
+    ctlOk (Top16.mat kem1024w v.callee.s8 (m, c)) = true := by
+  generalize v.callee.s8 = s8
+  cases s8
+  · s16_ctl v c S kpke1024
+  · exact (by decide +kernel : ctlOk mat8 = true)
+
+theorem mat1024_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
+    (Top16.mat kem1024w v.callee.s8 (m, c)).all (fun i => !isa.writesSp i) = true := by
+  generalize v.callee.s8 = s8
+  cases s8
+  · s16_sp v c S kpke1024
+  · exact (Code.all_of_spTest (by decide +kernel) : mat8.all (fun i => !isa.writesSp i) = true)
+
+theorem mat1024_xd (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
+    xdLe 32 (Top16.mat kem1024w v.callee.s8 (m, c)) = true := by
+  generalize v.callee.s8 = s8
+  cases s8
+  · s16_xd v c S kpke1024
+  · exact (by decide +kernel : xdLe 32 mat8 = true)
+
 theorem keyGen16_1024_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
-    ctlOk (kemKeyGen16 kem1024w v.callee (m, c)) = true := by s16_ctl v c S kpke1024
+    ctlOk (kemKeyGen16 kem1024w v.callee (m, c)) = true := by
+  s16_ctl v c S kpke1024
+  exact mat1024_ctl v m S
 
 theorem keyGen16_1024_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
-    (kemKeyGen16 kem1024w v.callee (m, c)).all (fun i => !isa.writesSp i) = true := by s16_sp v c S kpke1024
+    (kemKeyGen16 kem1024w v.callee (m, c)).all (fun i => !isa.writesSp i) = true := by
+  s16_sp v c S kpke1024
+  exact mat1024_sp v m S
 
 theorem encapsH16_1024_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
-    ctlOk (kemEncapsH16 kem1024w v.callee (m, c)) = true := by s16_ctl v c S kpke1024
+    ctlOk (kemEncapsH16 kem1024w v.callee (m, c)) = true := by
+  s16_ctl v c S kpke1024
+  exact mat1024_ctl v m S
 
 theorem encapsH16_1024_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
-    (kemEncapsH16 kem1024w v.callee (m, c)).all (fun i => !isa.writesSp i) = true := by s16_sp v c S kpke1024
+    (kemEncapsH16 kem1024w v.callee (m, c)).all (fun i => !isa.writesSp i) = true := by
+  s16_sp v c S kpke1024
+  exact mat1024_sp v m S
 
 theorem encaps16_1024_ctl (v : Sample4Impl) (m : String) {c b : Prog isa} (S : S16Ok c) (B : BatchHOk16 b) :
     ctlOk (kemEncaps16 kem1024w v.callee (m, c) b) = true := by ek16_ctl v c b S B kpke1024

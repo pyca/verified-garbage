@@ -172,8 +172,13 @@ def sampleP (fast : Bool) (sq : Prog isa := squeeze fast)
 
 They call `squeezeCall`, and those of three seeds `tailCall`. -/
 
+/-- `fin4` with AVX-512 and 16-bit coefficients, as a call of a function,
+which `vg_mlkem16_sample_ntt4_avx512` and `Sample8.fin` share. -/
+def finCall : Prog isa := .call "vg_mlkem16_sample_fin_avx512" (fin4 true true (squeezeCall true))
+
 /-- `vg_mlkem16_sample_ntt4_avx2` and `_avx512`. -/
-def ntt4C (fast : Bool) : Prog isa := sampleNTT4Avx2 fast true (squeezeCall fast)
+def ntt4C (fast : Bool) : Prog isa :=
+  sampleNTT4Avx2 fast true (squeezeCall fast) (bif fast then finCall else fin4 fast true (squeezeCall fast))
 
 /-- `vg_mlkem16_sample_hash_avx2` and `_avx512`. -/
 def sampleHC (fast : Bool) : Prog isa := sampleH fast true (squeezeCall fast) (tailCall fast)

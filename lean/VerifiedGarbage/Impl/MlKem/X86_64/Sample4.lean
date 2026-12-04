@@ -382,11 +382,15 @@ def tail4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze
   .seq (.block (cntFlags ++ ([.alu32 .cmp .r14 (.imm 0)] : List Instr)))
     (.seq (.ite .e (more4 fast w16 sq) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
 
+/-- The sampling from the first three blocks of each seed's output, and the return. -/
+def fin4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (.block tabAddr)
+    (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (.seq (run1 3 w16 fast) (tail4 fast w16 sq)))))
+
 /-- `vg_mlkem16_sample_ntt4_avx2` (`w16`, with `squeezeCall` for `sq`). -/
-def sampleNTT4Avx2 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4))
-    (.seq (squeezes 0 3 fast sq) (.seq (.block tabAddr)
-      (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (.seq (run1 3 w16 fast) (tail4 fast w16 sq)))))))
+def sampleNTT4Avx2 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast)
+    (fin : Prog isa := fin4 fast w16 sq) : Prog isa :=
+  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (squeezes 0 3 fast sq) fin)
 
 /-- `vg_mlkem_sample_ntt` on seed `k`, and `r14 ← r14 ∧ result`. -/
 def callK (k : Nat) (w16 : Bool := false) : Prog isa :=
