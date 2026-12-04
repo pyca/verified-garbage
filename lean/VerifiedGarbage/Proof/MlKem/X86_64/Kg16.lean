@@ -1419,25 +1419,25 @@ end
 /-! ### Two groups of three seeds -/
 
 section
-open S8 (Sq3 PO squeezeP8K fin3K)
+open S8 (Sq3 KO PO squeezeG8K fin3K)
 
-/-- The checks of `squeezeP16`. -/
+/-- The checks of `squeezeG16`. -/
 def sqPChk (bs wbs : List (Reg × Nat)) (oz os : Nat) : Bool :=
   wrOk bs wbs (sc oz) 4384 && wrOk bs wbs (sc (oz + 8192)) 4384 && sepB bs (sc oz) 4384 (sc (oz + 8192)) 4384 &&
-    (rdOk bs (sc os) 32 && sepB bs (sc os) 32 (sc oz) 4384 && sepB bs (sc os) 32 (sc (oz + 8192)) 4384)
+    (rdOk bs (sc os) 64 && sepB bs (sc os) 64 (sc oz) 4384 && sepB bs (sc os) 64 (sc (oz + 8192)) 4384)
 
-/-- What `squeezeP16` needs of the regions. -/
+/-- What `squeezeG16` needs of the regions. -/
 structure SqP (oz os : Nat) (s : State) : Prop where
   oA : oz < 2 ^ 31
   oB : oz + 8192 < 2 ^ 31
   oS : os < 2 ^ 31
   ab : Region.Disjoint ⟨pa s (sc oz), 4384⟩ ⟨pa s (sc (oz + 8192)), 4384⟩
-  sa : Region.Disjoint ⟨pa s (sc os), 32⟩ ⟨pa s (sc oz), 4384⟩
-  sb : Region.Disjoint ⟨pa s (sc os), 32⟩ ⟨pa s (sc (oz + 8192)), 4384⟩
+  sa : Region.Disjoint ⟨pa s (sc os), 64⟩ ⟨pa s (sc oz), 4384⟩
+  sb : Region.Disjoint ⟨pa s (sc os), 64⟩ ⟨pa s (sc (oz + 8192)), 4384⟩
   kA : (below (s.gpr .rsp) 32).Disjoint ⟨pa s (sc oz), 4384⟩
   kB : (below (s.gpr .rsp) 32).Disjoint ⟨pa s (sc (oz + 8192)), 4384⟩
-  kS : (below (s.gpr .rsp) 32).Disjoint ⟨pa s (sc os), 32⟩
-  c : Covers ([⟨pa s (sc os), 32⟩] ++ [⟨pa s (sc oz), 4384⟩, ⟨pa s (sc (oz + 8192)), 4384⟩]) (s.rd ++ s.wr)
+  kS : (below (s.gpr .rsp) 32).Disjoint ⟨pa s (sc os), 64⟩
+  c : Covers ([⟨pa s (sc os), 64⟩] ++ [⟨pa s (sc oz), 4384⟩, ⟨pa s (sc (oz + 8192)), 4384⟩]) (s.rd ++ s.wr)
   w : Covers [⟨pa s (sc oz), 4384⟩, ⟨pa s (sc (oz + 8192)), 4384⟩] s.wr
 
 theorem SqP.of {s : State} (L : Lay rbs wbs s) {oz os : Nat} (hc : sqPChk (rbs ++ wbs) wbs oz os = true) : SqP oz os s := by
@@ -1451,39 +1451,40 @@ theorem sqPPre {oz os : Nat} {s s1 : State} (h : SqP oz os s) {BA BB : Nat → L
     (qb : Sq3 s.mem (pa s (sc (oz + 8192))) BB 0)
     (hv : s1.gpr .rdi = pa s (sc oz) ∧ s1.gpr .rsi = pa s (sc (oz + 8192)) ∧ s1.gpr .rdx = pa s (sc os)) (hm : s1.mem = s.mem)
     (k : Keep argRegs s s1) :
-    (squeezeP8K BA BB).pre (s1.callEntry.withRegions [⟨pa s (sc os), 32⟩]
+    (squeezeG8K BA BB).pre (s1.callEntry.withRegions [⟨pa s (sc os), 64⟩]
       [⟨pa s (sc oz), 4384⟩, ⟨pa s (sc (oz + 8192)), 4384⟩]) := by
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have d1 := h.kA
   have d2 := h.kB
   have d3 := h.kS
   rw [← hsp] at d1 d2 d3
-  simp only [squeezeP8K, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
+  simp only [squeezeG8K, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
     hv.1, hv.2.1, hv.2.2]
   exact ⟨trivial, trivial, h.ab, ⟨ret_disj s1 d1, ret_disj s1 d2, stk_disj8 s1 d1, stk_disj8 s1 d2⟩, ⟨stk_disj8 s1 d3, h.sa, h.sb⟩,
     ce_sq s1 (by decide) (by decide) d1 (by rw [hm]; exact qa), ce_sq s1 (by decide) (by decide) d2 (by rw [hm]; exact qb)⟩
 
-theorem squeezeP16_ok {oz os : Nat} {s : State} (h : SqP oz os s) {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34)
+theorem squeezeG16_ok {oz os : Nat} {s : State} (h : SqP oz os s) {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34)
     (hB : ∀ k, (BB k).length = 34) (qa : Sq3 s.mem (pa s (sc oz)) BA 0) (qb : Sq3 s.mem (pa s (sc (oz + 8192))) BB 0) :
-    WP isa (squeezeP16 oz os) s fun s' => PPost s s' (sqW oz) ∧
+    WP isa (squeezeG16 oz os) s fun s' => PPost s s' (sqW oz) ∧
       (Sq3 s'.mem (pa s' (sc oz)) BA 3 ∧ Sq3 s'.mem (pa s' (sc (oz + 8192))) BB 3) ∧
-      PO s'.mem (pa s' (sc oz)) (bytesAt s.mem (pa s (sc os)) 32) 1 3 ∧
-      PO s'.mem (pa s' (sc (oz + 8192))) (bytesAt s.mem (pa s (sc os)) 32) 4 3 := by
-  have F := S8.squeezeP8_fn hA hB
+      KO s'.mem (pa s' (sc oz)) (bytesAt s.mem (pa s (sc os)) 64) ∧
+      PO s'.mem (pa s' (sc oz)) (Spec.MlKem.G (bytesAt s.mem (pa s (sc os)) 64)).2 2 3 ∧
+      PO s'.mem (pa s' (sc (oz + 8192))) (Spec.MlKem.G (bytesAt s.mem (pa s (sc os)) 64)).2 4 3 := by
+  have F := S8.squeezeG8_fn hA hB
   refine WP.mono (glueCall_ok F.ok F.nosp F.depth_le (s8Glue_ok oz (oz + 8192) os h.oA h.oB h.oS s)
     (fun s1 hv hm k => sqPPre h qa qb hv hm k) h.c h.w) fun s' ⟨hP, s1, hV, hm, k1, s₂, hm₂, _, hq⟩ => ⟨hP, ?_⟩
   rw [hP.pa rbx_cs, hP.pa rbx_cs]
-  simp only [squeezeP8K, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
+  simp only [squeezeG8K, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), hV.1, hV.2.1, hV.2.2, hm₂,
-    ce_bytesAt s1 (n := 32) (by decide) (by rw [k1.gpr (r := .rsp) (by decide)]; exact h.kS), hm] at hq
+    ce_bytesAt s1 (n := 64) (by decide) (by rw [k1.gpr (r := .rsp) (by decide)]; exact h.kS), hm] at hq
   exact hq
 
-theorem squeezeP16_tr {oz os : Nat} {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34) (hB : ∀ k, (BB k).length = 34) :
+theorem squeezeG16_tr {oz os : Nat} {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34) (hB : ∀ k, (BB k).length = 34) :
     RelCT isa (fun x y => (SqP oz os x ∧ Sq3 x.mem (pa x (sc oz)) BA 0 ∧ Sq3 x.mem (pa x (sc (oz + 8192))) BB 0) ∧
         (SqP oz os y ∧ Sq3 y.mem (pa y (sc oz)) BA 0 ∧ Sq3 y.mem (pa y (sc (oz + 8192))) BB 0) ∧
-        x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (squeezeP16 oz os) fun _ _ => True := by
-  have F := S8.squeezeP8_fn hA hB
+        x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (squeezeG16 oz os) fun _ _ => True := by
+  have F := S8.squeezeG8_fn hA hB
   refine glueCall_tr F.ok F.ct (block_nomem_tr (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _)))
     (fun x y ⟨⟨hx, _⟩, ⟨hy, _⟩, _⟩ => ⟨s8Glue_ok oz (oz + 8192) os hx.oA hx.oB hx.oS x, s8Glue_ok oz (oz + 8192) os hy.oA hy.oB hy.oS y⟩) ?_
   rintro x y x1 y1 ⟨⟨hx, ax, bx⟩, ⟨hy, ay, byy⟩, e1, e2⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩
@@ -1491,7 +1492,7 @@ theorem squeezeP16_tr {oz os : Nat} {BA BB : Nat → List Byte} (hA : ∀ k, (BA
   have hs2 : y1.gpr .rsp = y.gpr .rsp := k2.gpr (by decide)
   refine ⟨_, _, _, _, sqPPre hx ax bx hv1 hm1 k1, sqPPre hy ay byy hv2 hm2 k2, ?_, by rw [k1.2.1, k1.2.2]; exact hx.c,
     by rw [k1.2.2]; exact hx.w, by rw [k2.2.1, k2.2.2]; exact hy.c, by rw [k2.2.2]; exact hy.w, by rw [hs1, hs2, e2]⟩
-  simp only [squeezeP8K, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
+  simp only [squeezeG8K, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rdx ≠ .rsp), hv1.1, hv1.2.1, hv1.2.2, hv2.1, hv2.2.1, hv2.2.2,
     pa, e1, hs1, hs2, e2, and_self]
 

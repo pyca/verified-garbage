@@ -1204,8 +1204,8 @@ theorem hashBlocks_batch (v : Sample4Impl) {b : Nat → Prog isa} (B : ∀ m ≤
   · simp only [ite_eq_right h3]
     exact B m hm
 
-/-- What the fragment computing `m` outputs of `PRF₂`, from `PRF₂(σ, N₀)`, leaves. -/
-structure SHPostP16 (N₀ m oa oz : Nat) (s s' : State) : Prop where
+/-- What the fragment computing outputs of `PRF₂`, from `PRF₂(σ, N₀)`, and `G` with `g`, leaves. -/
+structure SHPostP16 (g : Bool) (N₀ oa oz : Nat) (s s' : State) : Prop where
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   cs : ∀ r ∈ calleeSaved, r ≠ .r15 → s'.gpr r = s.gpr r
@@ -1213,10 +1213,9 @@ structure SHPostP16 (N₀ m oa oz : Nat) (s s' : State) : Prop where
   r15 : s'.gpr .r15 = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&& (if all3_16 s.mem (pa s (sc 0)) then 1 else 0))
   res : ∀ k < 3, ∀ f, sampleNTT minIterations (seed4 s.mem (pa s (sc 0)) k) = some f →
     PolyIsW 16 s'.mem (poly4W true (pa s (sc oa)) k) f
-  pout : ∀ N < m, bytesAt s'.mem (pa s (sc oz) + BitVec.ofNat 64 (Sample4.oPO + 128 * N)) 128 =
-    prf 2 (bytesAt s.mem (pa s (sc oz) + BitVec.ofNat 64 Sample4.oPS) 32) (BitVec.ofNat 8 (N₀ + N))
+  pout : POut g N₀ (pa s (sc oz)) s.mem s'.mem
 
-theorem SHPostP16.b {N₀ m oa oz : Nat} {s s' : State} (h : SHPostP16 N₀ m oa oz s s') :
+theorem SHPostP16.b {g : Bool} {N₀ oa oz : Nat} {s s' : State} (h : SHPostP16 g N₀ oa oz s s') :
     PPostB s s' [(sc oa, 2048), (sc oz, 8192)] :=
   ⟨h.rd, h.wr, fun r hr => h.cs r (by
       simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1242,11 +1241,11 @@ theorem spGlue_ok {N₀ : Nat} (hN : N₀ + 3 ≤ 256) (oa oz : Nat) (ha : oa < 
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega_using [hN]
 
-/-- The function computing `PRF₂(σ, N₀)`, `PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`, called
+/-- The function computing `PRF₂(σ, N₀)`, `PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`, or with `g` `G` first, called
 on the seeds at `scratch`, to the polynomials from `sc oa`. -/
-theorem samplePAt_ok {n : String} {N₀ m : Nat} {b : Prog isa} (hb : BatchPOk16 b) (hN : N₀ + 3 ≤ 256) (hm3 : m ≤ 3)
+theorem samplePAt_ok {n : String} {g : Bool} {N₀ : Nat} {b : Prog isa} (hb : BatchPOk16 b g) (hN : N₀ + 3 ≤ 256)
     {oa oz : Nat} {s : State} (h : SHH16 oa oz s) :
-    WP isa (Encaps.samplePAt n b N₀ (sc oa) (sc oz)) s (SHPostP16 N₀ m oa oz s) := by
+    WP isa (Encaps.samplePAt n b N₀ (sc oa) (sc oz)) s (SHPostP16 g N₀ oa oz s) := by
   have hd : 8 * b.depth ≤ 16 := by
     rw [← x86_64Depth_noSp hb.nosp]; exact hb.xd
   refine WP.seq (WP.mono (spGlue_ok hN oa oz h.offA h.offZ s) fun s1 ⟨⟨hv, hm⟩, k, h9⟩ => ?_)
@@ -1261,10 +1260,10 @@ theorem samplePAt_ok {n : String} {N₀ m : Nat} {b : Prog isa} (hb : BatchPOk16
     unfold seed4
     rw [ce_bytesAt s1 (n := 34) (by decide) (by
       rw [hsp]; exact h.kS.sub_right (Offset.sub_base _ (by omega_using [hj]))), hm]
-  have hps : bytesAt s1.callEntry.mem (pa s (sc oz) + BitVec.ofNat 64 Sample4.oPS) 32 =
-      bytesAt s.mem (pa s (sc oz) + BitVec.ofNat 64 Sample4.oPS) 32 := by
-    rw [ce_bytesAt s1 (n := 32) (by decide) (by
-      rw [hsp]; exact h.kZ.sub_right (Offset.sub_base _ (by decide))), hm]
+  have hps : ∀ n ≤ 64, bytesAt s1.callEntry.mem (pa s (sc oz) + BitVec.ofNat 64 Sample4.oPS) n =
+      bytesAt s.mem (pa s (sc oz) + BitVec.ofNat 64 Sample4.oPS) n := fun n hn => by
+    rw [ce_bytesAt s1 (n := n) (by omega_using [hn]) (by
+      rw [hsp]; exact h.kZ.sub_right (Offset.sub_base _ (by simp only [Sample4.oPS]; omega_using [hn]))), hm]
   simp only [samplePK, SH.Post3, State.withRegions_gpr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), hv.1, hv.2.1, hv.2.2, hm₂] at hpost
@@ -1272,13 +1271,13 @@ theorem samplePAt_ok {n : String} {N₀ m : Nat} {b : Prog isa} (hb : BatchPOk16
   rw [hg₂ .rax (by decide), range_all_congr fun j hj =>
     congrArg (fun B => (sampleNTT minIterations B).isSome) (hsd j hj)] at hax
   refine ⟨k3.2.1.trans (hrd.trans k.2.1), k3.2.2.trans (hwr.trans k.2.2), fun r hr h15' => ?_, ?_, ?_,
-    fun j hj f hjf => ?_, fun N hNm => ?_⟩
+    fun j hj f hjf => ?_, ?_⟩
   · rw [k3.gpr (by simpa using h15'), hcs r hr, k.gpr (argRegs_cs r hr)]
   · rw [hm3', ← hm, ← hsp]
     exact Frame.below_mono hf (by omega_using [hd]) (by omega_using [])
   · rw [h15, hcs .r15 (by decide), k.gpr (by decide), hax]
   · rw [hm3']; exact hres j hj f (by rw [hsd j hj]; exact hjf)
-  · rw [hm3', ← hps]; exact hpo N (by omega_using [hNm, hm3])
+  · rw [hm3']; exact POut.entry hpo hps
 
 namespace KeyGenH
 
@@ -1757,7 +1756,7 @@ theorem frag0_ok (v : Sample4Impl) {p : Prog isa} (hb : v.callee.batchP16 = some
   obtain ⟨hkc, hr⟩ := keepAll_spec hsm.2
   obtain L₅ := i₅.km.kc.lay W.toKgWfB hp
   rw [Top16.aP, Nat.mul_zero, Nat.add_zero]
-  refine WP.mono (samplePAt_ok (m := 2) (v.batchP16 p hb) (by decide) (by decide) (SHH16.of L₅ hsm.1)) fun s₆ h₆ => ?_
+  refine WP.mono (samplePAt_ok (v.batchP16 p hb) (by decide) (SHH16.of L₅ hsm.1)) fun s₆ h₆ => ?_
   obtain km₆ := i₅.km.keep W hp h₆.b hkc hr
   refine ⟨km₆, fun _ h => absurd h (Nat.not_lt_zero _), ?_, fun N hN => ?_, fun h => absurd h (by decide)⟩
   · have m₀ := MatB16.zero K.L.k K.oA (rhoK K.L σ) i₅.r15
@@ -1767,7 +1766,7 @@ theorem frag0_ok (v : Sample4Impl) {p : Prog isa} (hb : v.callee.batchP16 = some
         (seed4_eq i₅.sd (k := k) (by omega_using [hk]))]
     · have := h₆.res t ht f (by rw [seed4_eq i₅.sd (by omega_using [ht])]; simpa using hf)
       rwa [poly4W, pBytes_true, pa_off] at this
-  · have e := h₆.pout N hN
+  · have e := h₆.pout N (by omega_using [hN])
     rw [pa_off, pa_off, i₅.ps, Nat.zero_add] at e
     rw [h₆.b.pa rbx_bases, poP, Nat.add_assoc]; exact e
 
@@ -1914,7 +1913,7 @@ open VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
 /-- Two runs of a call of the function computing outputs of `PRF₂`, from the same seeds and pointers. -/
-theorem samplePAt_tr {n : String} {N₀ : Nat} {b : Prog isa} (hb : BatchPOk16 b) (hN : N₀ + 3 ≤ 256) {oa oz : Nat} :
+theorem samplePAt_tr {n : String} {g : Bool} {N₀ : Nat} {b : Prog isa} (hb : BatchPOk16 b g) (hN : N₀ + 3 ≤ 256) {oa oz : Nat} :
     RelCT isa (fun x y => SHH16 oa oz x ∧ SHH16 oa oz y ∧ x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp ∧
       bytesAt x.mem (pa x (sc 0)) 136 = bytesAt y.mem (pa y (sc 0)) 136)
       (Encaps.samplePAt n b N₀ (sc oa) (sc oz)) fun _ _ => True := by

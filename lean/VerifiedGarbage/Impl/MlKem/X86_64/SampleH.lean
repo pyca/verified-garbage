@@ -138,16 +138,16 @@ scratch space, past what the sampling and the sponge of `H` use. -/
 def oPS : Nat := 6920
 def oPO : Nat := 7424
 
-/-- Lane `j` of the fourth state: of the padded block of `σ ‖ N`, with lane
-4 (`N` and SHAKE's suffix) in `r9`. -/
-def plane (j : Nat) : List Instr :=
-  if j < 4 then [.mov .rax (.mem (at_ .rbx (oPS + 8 * j))), .store (at_ .rbx (32 * j + 24)) .rax]
+/-- Lane `j` of the fourth state: of the padded block of `σ ‖ N`, with `σ` at
+`scratch + os` and lane 4 (`N` and SHAKE's suffix) in `r9`. -/
+def plane (os j : Nat) : List Instr :=
+  if j < 4 then [.mov .rax (.mem (at_ .rbx (os + 8 * j))), .store (at_ .rbx (32 * j + 24)) .rax]
   else if j = 4 then [.store (at_ .rbx (32 * 4 + 24)) .r9]
   else if j = 16 then [.movImm64 .rax 0x8000000000000000#64, .store (at_ .rbx (32 * 16 + 24)) .rax]
   else [.alu32 .xor .rax (.reg .rax), .store (at_ .rbx (32 * j + 24)) .rax]
 
 /-- The fourth state: the padded block of `σ ‖ N`. -/
-def pload : List Instr := (List.range 25).flatMap plane
+def pload (os : Nat := oPS) : List Instr := (List.range 25).flatMap (plane os)
 
 /-- The first 128 bytes of the fourth state to `r8`, `r8` to the next
 output and `r9` to the next `N`. -/
@@ -156,8 +156,8 @@ def pext : List Instr :=
     [.alu .add .r8 (.imm 128), .alu .add .r9 (.imm 1)]
 
 /-- A squeeze with an output of `PRF₂` in the fourth state. -/
-def squeezeP (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
-  .seq (.block pload) (.seq sq (.block pext))
+def squeezeP (fast : Bool := false) (sq : Prog isa := squeeze fast) (os : Nat := oPS) : Prog isa :=
+  .seq (.block (pload os)) (.seq sq (.block pext))
 
 /-- Three entries of the matrix, with 16-bit coefficients, and `PRF₂(σ, N₀)`,
 `PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`, one in each of the three squeezes, to
@@ -167,6 +167,39 @@ def sampleP (fast : Bool) (sq : Prog isa := squeeze fast)
   .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++
       [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))]))
     (.seq (blocks oBuf 168 3 (squeezeP fast sq)) tl)
+
+/-! ## `G`, and outputs of `PRF₂` of its result
+
+`sampleG` is `sampleP` but for the first of the three squeezes, in which the
+fourth state computes `G(m)` (SHA3-512, rate 72) of the 64 bytes at
+`scratch + oPS`: `(K, r)`, 64 bytes, at `scratch + oPO`. The two others compute
+`PRF₂(r, N₀ + 1)` and `PRF₂(r, N₀ + 2)`. -/
+
+/-- Lane `j` of the fourth state: of the padded block of `G`'s input. -/
+def gplane (j : Nat) : List Instr :=
+  if j < 8 then [.mov .rax (.mem (at_ .rbx (oPS + 8 * j))), .store (at_ .rbx (32 * j + 24)) .rax]
+  else if j = 8 then [.movImm64 .rax 0x8000000000000006#64, .store (at_ .rbx (32 * 8 + 24)) .rax]
+  else [.alu32 .xor .rax (.reg .rax), .store (at_ .rbx (32 * j + 24)) .rax]
+
+/-- The fourth state: the padded block of `G`'s input. -/
+def gload : List Instr := (List.range 25).flatMap gplane
+
+/-- A squeeze with `G` in the fourth state. -/
+def squeezeG (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (.block gload) (.seq sq (.block pext))
+
+/-- The three squeezes, the first with `G` and the others with `PRF₂` of its result. -/
+def squeezesG (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (blocks oBuf 168 1 (squeezeG fast sq)) (blocks (oBuf + 168) 168 2 (squeezeP fast sq (oPO + 32)))
+
+/-- Three entries of the matrix, with 16-bit coefficients, `(K, r) = G` of the 64 bytes at
+`scratch + oPS` to `scratch + oPO`, and `PRF₂(r, N₀ + 1)` and `PRF₂(r, N₀ + 2)` to
+`scratch + oPO + 128` and `+ 256`, from `0x1f00 + N₀` in `r9`. -/
+def sampleG (fast : Bool) (sq : Prog isa := squeeze fast)
+    (tl : Prog isa := sampleTail fast true sq) : Prog isa :=
+  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++
+      [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))]))
+    (.seq (squeezesG fast sq) tl)
 
 /-! ## The samplers as emitted
 
@@ -188,5 +221,8 @@ def sampleHMC (fast : Bool) (m : Nat) : Prog isa := sampleHM fast m (squeezeCall
 
 /-- `vg_mlkem16_sample_prf_avx2` and `_avx512`. -/
 def samplePC (fast : Bool) : Prog isa := sampleP fast (squeezeCall fast) (tailCall fast)
+
+/-- `vg_mlkem16_sample_g_avx2` (and its code with AVX-512, which no caller has). -/
+def sampleGC (fast : Bool) : Prog isa := sampleG fast (squeezeCall fast) (tailCall fast)
 
 end VG.Impl.MlKem.X86_64.Sample4

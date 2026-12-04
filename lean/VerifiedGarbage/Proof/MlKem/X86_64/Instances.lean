@@ -30,7 +30,7 @@ theorem keyGen_spSafe (v : Sample4Impl) :
 
 theorem encapsH_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.encapsH v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  encapsHPSel_sp v (fun p P => by ecp_sp v p P kpke768)
+  encapsHPSel_sp v (fun g p G P => by ecp_sp v g p G P kpke768)
     (encapsHSel_sp v (fun _ c S => by s16_sp v c S kpke768) (by s4_sp v))
 
 theorem encaps_spSafe (v : Sample4Impl) :

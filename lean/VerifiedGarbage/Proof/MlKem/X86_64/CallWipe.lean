@@ -202,7 +202,7 @@ tactic_template "s4_xd " v:ident : tactic =>
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
     | (code_whnf; with_reducible apply xdLe_call)))
 
-theorem xdLe_batchP {k : Nat} {name : String} {b : Prog isa} (B : BatchPOk16 b) (hk : 24 ≤ k) :
+theorem xdLe_batchP {k : Nat} {name : String} {g : Bool} {b : Prog isa} (B : BatchPOk16 b g) (hk : 24 ≤ k) :
     xdLe k (.call name b) = true := by
   apply xdLe_of_le
   simp only [Code.x86_64Depth]
@@ -223,16 +223,16 @@ tactic_template "kgh_xd " v:ident b:ident p:ident B:ident P:ident hR:ident : tac
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
     | (code_whnf; with_reducible apply xdLe_call)))
 
-/-- As `s4_xd`, for encapsulation with the fragment `p` (`P`) and the K-PKE
+/-- As `s4_xd`, for encapsulation with the fragments `g` and `p` (`G`, `P`) and the K-PKE
 functions (`hK`). -/
-tactic_template "ecp_xd " v:ident p:ident P:ident hK:ident : tactic =>
+tactic_template "ecp_xd " v:ident g:ident p:ident G:ident P:ident hK:ident : tactic =>
   `(tactic| repeat' (first
     | with_reducible apply rows_of (P := fun c => xdLe _ c = true)
-    | (closedP_in $v $p; decide +kernel)
-    | with_reducible exact xdLe_block _ | with_reducible exact xdLe_batchP $P (by decide)
+    | (closedP_in $v $g $p; decide +kernel)
+    | with_reducible exact xdLe_block _ | with_reducible exact xdLe_batchP $G (by decide) | with_reducible exact xdLe_batchP $P (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call
     | with_reducible apply xdLe_callee ($hK).enc
-    | (code_whnf; closedP_in $v $p; decide +kernel)
+    | (code_whnf; closedP_in $v $g $p; decide +kernel)
     | with_reducible apply xdLe_callee ($v).arith.cbd16
     | with_reducible exact xdLe_seqR_zero _ _ | with_reducible apply xdLe_seqR_succ
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
@@ -287,16 +287,6 @@ theorem keyGenHSel_of (v : Sample4Impl) {P : Prog isa → Prop}
   | none, _ => exact h
   | some _, none => exact h
 
-theorem encapsHPSel_of (v : Sample4Impl) {P : Prog isa → Prop}
-    (hP : ∀ p : Prog isa, BatchPOk16 p →
-      P (kemEncapsHP16 kem768w v.callee p))
-    (h : P (kemEncapsHSel kem768w v.callee)) : P (kemEncapsHPSel v.callee) := by
-  unfold kemEncapsHPSel
-  match hs : v.callee.s16, hpb : v.callee.batchP16 with
-  | some _, some p => exact hP p (v.batchP16 p hpb)
-  | none, _ => exact h
-  | some _, none => exact h
-
 /-! The calls and frames of each function use at most 32 bytes of stack. -/
 
 theorem keyGen_xd (v : Sample4Impl) : (keyGen v.callee).x86_64Depth ≤ 32 :=
@@ -304,7 +294,7 @@ theorem keyGen_xd (v : Sample4Impl) : (keyGen v.callee).x86_64Depth ≤ 32 :=
     (keyGenSel_of (P := fun c => xdLe 32 c = true) v (fun _ c S => by s16_xd v c S kpke768) (by s4_xd v)))
 
 theorem encapsH_xd (v : Sample4Impl) : (encapsH v.callee).x86_64Depth ≤ 32 :=
-  xdLe_spec (encapsHPSel_of (P := fun c => xdLe 32 c = true) v (fun p P => by ecp_xd v p P kpke768)
+  xdLe_spec (encapsHPSel_of (P := fun c => xdLe 32 c = true) v (fun g p G P => by ecp_xd v g p G P kpke768)
     (encapsHSel_of (P := fun c => xdLe 32 c = true) v (fun _ c S => by s16_xd v c S kpke768) (by s4_xd v)))
 
 theorem encaps_xd (v : Sample4Impl) : (encaps v.callee).x86_64Depth ≤ 32 :=

@@ -40,7 +40,7 @@ from `a`, with the working space `scr`, and `r15 ← r15 ∧ result`. -/
 def sampleHAt (n : String) (b : Prog isa) (a scr : Ptr) : Prog isa :=
   .seq (.block (lea .rdi (sc 0) ++ lea .rsi a ++ lea .rdx scr)) (.seq (.call n b) (.block [.alu32 .and .r15 (.reg .rax)]))
 
-/-- A call of `p` (`Sample4.sampleP`, named `n`) on the four seeds at `scratch` and
+/-- A call of `p` (`Sample4.sampleP` or `Sample4.sampleG`, named `n`) on the four seeds at `scratch` and
 the polynomials from `a`, with the working space `scr`, for the outputs of `PRF₂` from
 `N₀`, and `r15 ← r15 ∧ result`. -/
 def samplePAt (n : String) (p : Prog isa) (N₀ : Nat) (a scr : Ptr) : Prog isa :=

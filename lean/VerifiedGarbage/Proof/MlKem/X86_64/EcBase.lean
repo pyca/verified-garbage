@@ -241,23 +241,29 @@ theorem EC.step {s s' : State} (h : EC L σ s) {ws : List (Ptr × Nat)}
 
 end
 
-/-- What `K-PKE.Encrypt` keeps: `EC`, and `K` at `G`. -/
-structure ECK (L : Kem) (σ s : State) : Prop where
+/-- `EC`, and `k` at `G`. -/
+structure ECKg (L : Kem) (σ : State) (k : List Byte) (s : State) : Prop where
   ec : EC L σ s
-  k : bytesAt s.mem (pa s (sc oG)) 32 = (ecG L σ).1
+  k : bytesAt s.mem (pa s (sc oG)) 32 = k
 
-theorem ECK.step {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {s s' : State} (h : ECK L σ s)
-    {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (hc : eckChk L ws = true) : ECK L σ s' := by
+/-- What `K-PKE.Encrypt` keeps: `EC`, and `K` at `G`. -/
+abbrev ECK (L : Kem) (σ s : State) : Prop := ECKg L σ (ecG L σ).1 s
+
+theorem ECKg.step {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {k : List Byte} {s s' : State}
+    (h : ECKg L σ k s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (hc : eckChk L ws = true) : ECKg L σ k s' := by
   simp only [eckChk, Bool.and_eq_true] at hc
   exact ⟨h.ec.step W hp hP hc.1, by rw [(h.ec.lay W hp).keepBytes hP hc.2]; exact h.k⟩
 
-/-- The context of `K-PKE.Encrypt` in a run from `σ`. -/
-def ecC {L : Kem} (W : EcWfB L) (σ : State) : Ctx (ecR L) (ecW L) where
-  Out s := (encapsK L).pre σ ∧ ECK L σ s
+/-- The context of the code in a run from `σ` with `k` at `G`. -/
+def ecCg {L : Kem} (W : EcWfB L) (σ : State) (k : List Byte) : Ctx (ecR L) (ecW L) where
+  Out s := (encapsK L).pre σ ∧ ECKg L σ k s
   chk := eckChk L
   bs := ecB_bases L
   lay h := h.2.ec.lay W h.1
   step h hP hc := ⟨h.1, h.2.step W h.1 hP hc⟩
+
+/-- The context of `K-PKE.Encrypt` in a run from `σ`. -/
+abbrev ecC {L : Kem} (W : EcWfB L) (σ : State) : Ctx (ecR L) (ecW L) := ecCg W σ (ecG L σ).1
 
 /-- The context of `K-PKE.Encrypt` in any run. -/
 def ecCA {L : Kem} (W : EcWfB L) : Ctx (ecR L) (ecW L) where
