@@ -45,6 +45,10 @@ fn load_pkcs8(pkcs8: &PrivatePkcs8KeyDer<'_>) -> Result<Box<dyn SigningKey>, Err
     if key.version > 1 {
         return Err(Error::General("unsupported PKCS#8 version".into()));
     }
+    // RFC 5958 §2: a key with a public key is version 1 (v2).
+    if key.version == 0 && key.public_key.is_some() {
+        return Err(bad_key("PKCS#8 version (with a public key)"));
+    }
     let params = key.algorithm.params;
     let public_key = key
         .public_key
@@ -58,16 +62,21 @@ fn load_pkcs8(pkcs8: &PrivatePkcs8KeyDer<'_>) -> Result<Box<dyn SigningKey>, Err
             if params.is_some_and(|p| p.full_data() != [0x05, 0x00]) {
                 return Err(bad_key("RSA key parameters"));
             }
-            Ok(Box::new(RsaSigningKey::from_pkcs1(key.private_key)?))
+            let key = RsaSigningKey::from_pkcs1(key.private_key)?;
+            if public_key.is_some_and(|pk| pk != key.public_key) {
+                return Err(bad_key("RSA key (public key mismatch)"));
+            }
+            Ok(Box::new(key))
         }
         der::EC_PUBLIC_KEY => {
             let curve = params
                 .and_then(|p| p.parse::<asn1::ObjectIdentifier>().ok())
                 .ok_or_else(|| bad_key("EC key parameters"))?;
-            Ok(Box::new(EcdsaSigner::from_sec1(
-                key.private_key,
-                Some(&curve),
-            )?))
+            let key = EcdsaSigner::from_sec1(key.private_key, Some(&curve))?;
+            if public_key.is_some_and(|pk| pk != key.key.public_key()) {
+                return Err(bad_key("EC key (public key mismatch)"));
+            }
+            Ok(Box::new(key))
         }
         der::ED25519 if params.is_none() => {
             let seed = asn1::parse_single::<&[u8]>(key.private_key)
@@ -255,6 +264,17 @@ enum EcdsaKey {
     P256(ec::PrivateKey<P256>, [u8; 65]),
     P384(ec::PrivateKey<P384>, [u8; 97]),
     P521(ec::PrivateKey<P521>, [u8; 133]),
+}
+
+impl EcdsaKey {
+    /// The public key, as an uncompressed point.
+    fn public_key(&self) -> &[u8] {
+        match self {
+            Self::P256(_, q) => q,
+            Self::P384(_, q) => q,
+            Self::P521(_, q) => q,
+        }
+    }
 }
 
 /// A [`SigningKey`] and [`Signer`] implementation for ECDSA.
@@ -684,7 +704,8 @@ mod tests {
     }
 
     /// An RSA key loads as PKCS #1, and as PKCS #8 with its parameters NULL
-    /// or absent, and signs with every RSA scheme.
+    /// or absent, and with its public key or none, and signs with every RSA
+    /// scheme.
     #[test]
     fn rsa_signs() {
         let (pkcs1, public_key) = rsa_key(|_| {});
@@ -701,6 +722,13 @@ mod tests {
             PrivateKeyDer::Pkcs1(PrivatePkcs1KeyDer::from(pkcs1.clone())),
             pkcs8(0, der::RSA_ENCRYPTION, Some(null), &pkcs1, None),
             pkcs8(0, der::RSA_ENCRYPTION, None, &pkcs1, None),
+            pkcs8(
+                1,
+                der::RSA_ENCRYPTION,
+                Some(null),
+                &pkcs1,
+                Some(bits(&public_key)),
+            ),
         ] {
             signs(&*load_private_key(&der).unwrap(), &public_key, &schemes);
         }
@@ -709,11 +737,13 @@ mod tests {
     /// An RSA key does not load if it is no `RSAPrivateKey`, has more than
     /// two primes (version 1), a modulus shorter than 2048 bits, values that
     /// are not one key's (a CRT coefficient that is not q's inverse modulo
-    /// p), or, in PKCS #8, parameters other than NULL or a version above 1.
+    /// p), or, in PKCS #8, parameters other than NULL, a version above 1 or
+    /// another public key.
     #[test]
     fn rsa_rejects() {
         let pkcs1 = |der: Vec<u8>| PrivateKeyDer::Pkcs1(PrivatePkcs1KeyDer::from(der));
-        let (key, _) = rsa_key(|_| {});
+        let (key, mut other) = rsa_key(|_| {});
+        *other.last_mut().unwrap() ^= 1;
         let (multi_prime, _) = rsa_key(|k| k.version = 1);
         let (short, _) = rsa_key(|k| k.n = k.e);
         let (inconsistent, _) = rsa_key(|k| k.qinv = k.dp);
@@ -724,15 +754,17 @@ mod tests {
         let curve: &[u8] = &oid(&der::SECP256R1);
         fails(pkcs8(0, der::RSA_ENCRYPTION, Some(curve), &key, None));
         fails(pkcs8(2, der::RSA_ENCRYPTION, None, &key, None));
+        let other = Some(bits(&other));
+        fails(pkcs8(1, der::RSA_ENCRYPTION, None, &key, other));
     }
 
     /// An ECDSA key of each curve loads as SEC 1 with its curve (and its
-    /// public key or not), and as PKCS #8 with the curve in either or both,
-    /// and signs with its curve's scheme; it does not load with another
-    /// version than 1, another curve in PKCS #8 than in SEC 1, no curve, a
-    /// public key that is not its own (or a bit string with unused bits), a
-    /// private key of another length or
-    /// out of range, or a curve the provider does not have, and not if it
+    /// public key or not), and as PKCS #8 with the curve in either or both
+    /// (and its public key in either or both), and signs with its curve's
+    /// scheme; it does not load with another version than 1, another curve in
+    /// PKCS #8 than in SEC 1, no curve, a public key in either that is not its
+    /// own (or a bit string with unused bits), a private key of another length
+    /// or out of range, or a curve the provider does not have, and not if it
     /// is no `ECPrivateKey`.
     #[test]
     fn ecdsa() {
@@ -750,11 +782,15 @@ mod tests {
                     pkcs8(0, der::EC_PUBLIC_KEY, curve, sec1, None)
                 };
                 let curve: &[u8] = &oid(&$oid);
+                let with_public_key =
+                    |sec1: &[u8], pk| pkcs8(1, der::EC_PUBLIC_KEY, Some(curve), sec1, Some(pk));
                 for der in [
                     sec1_der(sec1(1, &d, Some($oid), Some(bits(&q)))),
                     sec1_der(sec1(1, &d, Some($oid), None)),
                     ec(Some(curve), &sec1(1, &d, None, Some(bits(&q)))),
                     ec(Some(curve), &sec1(1, &d, Some($oid), None)),
+                    with_public_key(&sec1(1, &d, None, None), bits(&q)),
+                    with_public_key(&sec1(1, &d, None, Some(bits(&q))), bits(&q)),
                 ] {
                     signs(&*load_private_key(&der).unwrap(), &q, &[$scheme]);
                 }
@@ -767,6 +803,8 @@ mod tests {
                 fails(sec1_der(sec1(1, &d, None, None)));
                 fails(sec1_der(sec1(1, &d, Some($oid), Some(bits(&other_q)))));
                 fails(sec1_der(sec1(1, &d, Some($oid), Some(unused_bit()))));
+                fails(with_public_key(&sec1(1, &d, None, None), bits(&other_q)));
+                fails(with_public_key(&sec1(1, &d, None, None), unused_bit()));
                 fails(sec1_der(sec1(1, &d[1..], Some($oid), None)));
                 fails(sec1_der(sec1(1, &too_large, Some($oid), None)));
                 fails(ec(Some(curve), &sec1(1, &d, Some($oid), None)[1..]));
@@ -886,12 +924,17 @@ mod tests {
 
     /// A PKCS #8 key does not load if it is not DER of one, or of an
     /// algorithm the provider does not sign with (P-256's OID, which names a
-    /// curve, not a key's algorithm).
+    /// curve, not a key's algorithm), or of version 0 with a public key, even
+    /// its own.
     #[test]
     fn pkcs8_rejects() {
         let seed = asn1::write_single(&&[7u8; 32][..]).unwrap();
         let err = fails(pkcs8(0, der::SECP256R1, None, &seed, None));
         assert!(format!("{err}").contains("failed to parse private key as"));
+        let key = ed25519::SigningKey::from_seed(&[7u8; 32]);
+        let public_key = Some(bits(key.verifying_key().as_bytes()));
+        let err = fails(pkcs8(0, der::ED25519, None, &seed, public_key));
+        assert!(format!("{err}").contains("PKCS#8 version (with a public key)"));
         fails(PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(seed)));
     }
 
