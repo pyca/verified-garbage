@@ -22,15 +22,14 @@ that it can be proven for any implementations of them.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 (200 bytes) and
 the sponge functions' working space at 200 (640 bytes); the caller's
-callee-saved registers at 840 (48 bytes); the seed of `RejNTTPoly` (`SB`,
-34 bytes) at 896; `w1Encode(w′₁)` at 1024 (at most 1024 bytes); the
-recomputed commitment hash `c̃′` at 2048 (at most 64 bytes); the four seeds
-of `vg_mldsa_rej_ntt_poly4` (`SB4`, 136 bytes) at 2560; the working
+callee-saved registers at 840 (48 bytes); `w1Encode(w′₁)` at 1024 (at most
+1024 bytes); the recomputed commitment hash `c̃′` at 2048 (at most 64
+bytes); the seeds of `vg_mldsa_rej_ntt_poly8` (`SB8`, 272 bytes) at 2560; the working
 space of the primitives at 4096 (2048 bytes); and polynomials of 1024 bytes
 from 8192 (`P j`): the hint `h` (polynomials 0 to 7, of which the first
 `k`), `z` (8 to 14), `c` (15), two temporaries (16, 17), `w′` (18), `w′₁`
 (19), and `Â[r, s]` (`20 + ℓr + s`, entry `ℓr + s` of `Â` in order), then the
-working space of `vg_mldsa_rej_ntt_poly4` (8 KiB, from polynomial `20 + 8k`, after
+working space of `vg_mldsa_rej_ntt_poly8` (9 KiB, from polynomial `20 + 8k`, after
 `Â` for every `ℓ` ≤ 8).
 -/
 
@@ -47,10 +46,9 @@ abbrev Ptr := Reg × Nat
 /-! ## The layout of the working space -/
 
 def oSV : Nat := 840
-def oSB : Nat := 896
 def oB : Nat := 1024
 def oCT : Nat := 2048
-def oSB4 : Nat := 2560
+def oSB8 : Nat := 2560
 def oSS : Nat := 4096
 /-- Polynomial `j`. -/
 def oP (j : Nat) : Nat := 8192 + 1024 * j
@@ -151,7 +149,6 @@ structure Prims where
   dot5 : Prog isa
   dot7 : Prog isa
   sub : Prog isa
-  rejNtt : Prog isa
   ball : Prog isa
   useHint : Prog isa
   simpleBitPack : Prog isa
@@ -159,7 +156,7 @@ structure Prims where
   unpackT1 : Prog isa
   hintUnpack : Prog isa
   normLt : Prog isa
-  rej4 : Prog isa
+  rej8 : Prog isa
   /-- What the names of the polynomial arithmetic's functions end with (`Arith.Backend`). -/
   sfx : String := ""
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
@@ -187,8 +184,8 @@ def dotAt (c : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
 
 def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_sub" ++ P.asfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)] (cl 4)
 
-def rej4At (a w : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) P.rej4 [(.rdi, .ptr (sc oSB4)), (.rsi, .ptr a), (.rdx, .ptr w)] (cl 7)
+def rej8At (a w : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [(.rdi, .ptr (sc oSB8)), (.rsi, .ptr a), (.rdx, .ptr w)] (cl 7)
 
 def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt "vg_mldsa_sample_in_ball" P.ball
@@ -233,9 +230,9 @@ def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=
   .seq call (.seq (.block and15) (mask a))
 
-/-- The same for a call that samples the four polynomials from `a`. -/
-def sampled4 (call : Prog isa) (a : Ptr) : Prog isa :=
-  .seq call (.seq (.block and15) (mask a 1024))
+/-- The same for a call that samples the eight polynomials from `a`. -/
+def sampled8 (call : Prog isa) (a : Ptr) : Prog isa :=
+  .seq call (.seq (.block and15) (mask a 2048))
 
 /-- `c` if `r15 ≠ 0`. -/
 def ifOk (c : Prog isa) : Prog isa :=

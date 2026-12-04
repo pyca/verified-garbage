@@ -28,7 +28,7 @@ def prims : Prims where
   power2Round := Round.power2Round
   simpleBitPack := Pack.simpleBitPack
   bitPack := Pack.bitPack
-  rej4 := Sample.Rej4.rejNTT4
+  rej8 := Sample.Rej8.rej8 none
   streams4 := Sample.Streams4.streams4
   dot4 := Arith.dotSse2 4
   dot5 := Arith.dotSse2 5
@@ -40,7 +40,7 @@ def primsWith (B : Arith.Backend) : Prims :=
   { prims with
     ntt := B.ntt
     add := B.add
-    rej4 := B.rej4
+    rej8 := B.rej8
     streams4 := B.streams4
     dot4 := B.dot4
     dot5 := B.dot5

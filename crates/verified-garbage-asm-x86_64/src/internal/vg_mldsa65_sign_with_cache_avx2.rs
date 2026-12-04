@@ -24,7 +24,7 @@ lea rax, [rip + {vg_mldsa_add_avx2}]
 .base64 "SIlEJCA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJCg="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_expand_mask_poly4_avx2}]
 .base64 "SIlEJDg="
@@ -46,7 +46,7 @@ call {vg_mldsa65_sign_with_cache_body}
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym crate::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
         vg_mldsa_add_avx2 = sym crate::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
         vg_mldsa_sub_avx2 = sym crate::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
-        vg_mldsa_rej_ntt_poly4_avx2 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
+        vg_mldsa_rej_ntt_poly8_avx2 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
         vg_mldsa_expand_mask_poly4_avx2 = sym crate::mldsa44::vg_mldsa_expand_mask_poly4_avx2::vg_mldsa_expand_mask_poly4_avx2,
         vg_mldsa_high_bits_avx2 = sym crate::mldsa44::vg_mldsa_high_bits_avx2::vg_mldsa_high_bits_avx2,
         vg_mldsa_low_bits_avx2 = sym crate::mldsa44::vg_mldsa_low_bits_avx2::vg_mldsa_low_bits_avx2,

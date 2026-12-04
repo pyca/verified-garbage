@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejNtt5
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Avx2
 
@@ -200,7 +199,7 @@ def subAvx2 : Prog isa :=
 /-- The AVX2 code. -/
 def Backend.avx2 : Backend :=
   ⟨nttAvx2, nttInvAvx2, mulAvx2, addAvx2, subAvx2, Round.highBitsAvx2,
-    Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.useHintAvx2, Sample.Rej5.rejNTT4Avx2,
+    Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.useHintAvx2, Sample.Rej8.rej8 (some false),
     Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", false, .block [], .block [], .block [], "_avx2"⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

@@ -18,7 +18,7 @@ vg_mldsa44_sign_with_cache:
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_sub}
 	mov QWORD PTR [rsp+40], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4}
+	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_expand_mask_poly4}
 	mov QWORD PTR [rsp+56], rax

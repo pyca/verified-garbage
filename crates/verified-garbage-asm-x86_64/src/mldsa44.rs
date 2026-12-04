@@ -33,7 +33,7 @@ lea rax, [rip + {vg_mldsa_dot4_avx2}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_add_avx2}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx512}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4_avx512}]
 .base64 "SIlEJCA="
@@ -46,7 +46,7 @@ call {vg_mldsa44_keygen_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_dot4_avx2 = sym super::mldsa44::vg_mldsa_dot4_avx2::vg_mldsa_dot4_avx2,
         vg_mldsa_add_avx2 = sym super::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
-        vg_mldsa_rej_ntt_poly4_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx512::vg_mldsa_rej_ntt_poly4_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bounded_streams4_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx512::vg_mldsa_bounded_streams4_avx512,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
     )
@@ -82,7 +82,7 @@ lea rax, [rip + {vg_mldsa_dot4_avx2}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_add_avx2}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4_avx2}]
 .base64 "SIlEJCA="
@@ -95,7 +95,7 @@ call {vg_mldsa44_keygen_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_dot4_avx2 = sym super::mldsa44::vg_mldsa_dot4_avx2::vg_mldsa_dot4_avx2,
         vg_mldsa_add_avx2 = sym super::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
-        vg_mldsa_rej_ntt_poly4_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
+        vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
         vg_mldsa_bounded_streams4_avx2 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx2::vg_mldsa_bounded_streams4_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
     )
@@ -127,7 +127,7 @@ lea rax, [rip + {vg_mldsa_dot4}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_add}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4}]
 .base64 "SIlEJCA="
@@ -140,7 +140,7 @@ call {vg_mldsa44_keygen_shared}
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_dot4 = sym super::mldsa44::vg_mldsa_dot4::vg_mldsa_dot4,
         vg_mldsa_add = sym super::mldsa44::vg_mldsa_add::vg_mldsa_add,
-        vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
+        vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
         vg_mldsa_bounded_streams4 = sym super::mldsa44::vg_mldsa_bounded_streams4::vg_mldsa_bounded_streams4,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
     )
@@ -988,7 +988,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx512}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJJAAAAA="
 call {vg_mldsa44_verify_shared}
 .base64 "SI2kJJgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkQP///8X+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJMAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
@@ -1001,7 +1001,7 @@ call {vg_mldsa44_verify_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx512::vg_mldsa_rej_ntt_poly4_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
     )
 }
 
@@ -1043,7 +1043,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx512}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJJAAAAA="
 call {vg_mldsa44_verify_prepared_shared}
 .base64 "SI2kJJgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkQP///8X+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJMAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
@@ -1056,7 +1056,7 @@ call {vg_mldsa44_verify_prepared_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx512::vg_mldsa_rej_ntt_poly4_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
     )
 }
 
@@ -1097,7 +1097,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 .base64 "SImEJJAAAAA="
 call {vg_mldsa44_verify_shared}
 .base64 "SI2kJJgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkQP///8X+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJMAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
@@ -1110,7 +1110,7 @@ call {vg_mldsa44_verify_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
+        vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
     )
 }
 
@@ -1152,7 +1152,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 .base64 "SImEJJAAAAA="
 call {vg_mldsa44_verify_prepared_shared}
 .base64 "SI2kJJgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkQP///8X+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJMAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
@@ -1165,7 +1165,7 @@ call {vg_mldsa44_verify_prepared_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
+        vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
     )
 }
 
@@ -1202,7 +1202,7 @@ lea rax, [rip + {vg_mldsa_use_hint}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_norm_lt}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 .base64 "SImEJJAAAAA="
 call {vg_mldsa44_verify_shared}
 .base64 "SI2kJJgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkQP////MPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSI2kJMAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
@@ -1215,7 +1215,7 @@ call {vg_mldsa44_verify_shared}
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
-        vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
+        vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
     )
 }
 
@@ -1253,7 +1253,7 @@ lea rax, [rip + {vg_mldsa_use_hint}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_norm_lt}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 .base64 "SImEJJAAAAA="
 call {vg_mldsa44_verify_prepared_shared}
 .base64 "SI2kJJgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkQP////MPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSI2kJMAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
@@ -1266,7 +1266,7 @@ call {vg_mldsa44_verify_prepared_shared}
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
-        vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
+        vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
     )
 }
 
@@ -1310,7 +1310,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx512}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEg="
 call {vg_mldsa44_verify_message_cached_shared}
 .base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkyP7//8X+f4QkGAEAAMX+f4Qk+AAAAMX+f4Qk2AAAAMX+f4QkuAAAAMX+f4QkmAAAAMX+f0QkeMX+f0QkWMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjaQkOAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
@@ -1323,7 +1323,7 @@ call {vg_mldsa44_verify_message_cached_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx512::vg_mldsa_rej_ntt_poly4_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
     )
 }
 
@@ -1368,7 +1368,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx512}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEg="
 call {vg_mldsa44_verify_message_prepared_shared}
 .base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkyP7//8X+f4QkGAEAAMX+f4Qk+AAAAMX+f4Qk2AAAAMX+f4QkuAAAAMX+f4QkmAAAAMX+f0QkeMX+f0QkWMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjaQkOAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
@@ -1381,7 +1381,7 @@ call {vg_mldsa44_verify_message_prepared_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx512::vg_mldsa_rej_ntt_poly4_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
     )
 }
 
@@ -1425,7 +1425,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 .base64 "SIlEJEg="
 call {vg_mldsa44_verify_message_cached_shared}
 .base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkyP7//8X+f4QkGAEAAMX+f4Qk+AAAAMX+f4Qk2AAAAMX+f4QkuAAAAMX+f4QkmAAAAMX+f0QkeMX+f0QkWMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjaQkOAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
@@ -1438,7 +1438,7 @@ call {vg_mldsa44_verify_message_cached_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
+        vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
     )
 }
 
@@ -1483,7 +1483,7 @@ lea rax, [rip + {vg_mldsa_use_hint_avx2}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 .base64 "SIlEJEg="
 call {vg_mldsa44_verify_message_prepared_shared}
 .base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkyP7//8X+f4QkGAEAAMX+f4Qk+AAAAMX+f4Qk2AAAAMX+f4QkuAAAAMX+f4QkmAAAAMX+f0QkeMX+f0QkWMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjaQkOAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
@@ -1496,7 +1496,7 @@ call {vg_mldsa44_verify_message_prepared_shared}
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_rej_ntt_poly4_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
+        vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
     )
 }
 
@@ -1536,7 +1536,7 @@ lea rax, [rip + {vg_mldsa_use_hint}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_norm_lt}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 .base64 "SIlEJEg="
 call {vg_mldsa44_verify_message_cached_shared}
 .base64 "SI1kJFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkyP7///MPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjaQkOAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
@@ -1549,7 +1549,7 @@ call {vg_mldsa44_verify_message_cached_shared}
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
-        vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
+        vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
     )
 }
 
@@ -1590,7 +1590,7 @@ lea rax, [rip + {vg_mldsa_use_hint}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_norm_lt}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly4}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 .base64 "SIlEJEg="
 call {vg_mldsa44_verify_message_prepared_shared}
 .base64 "SI1kJFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkyP7///MPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjaQkOAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
@@ -1603,7 +1603,7 @@ call {vg_mldsa44_verify_message_prepared_shared}
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
-        vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
+        vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
     )
 }
 
@@ -1776,20 +1776,24 @@ pub(crate) mod vg_mldsa_power2round;
 pub(crate) mod vg_mldsa_rej_bounded_poly;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_rej_ntt_parse.rs"]
+pub(crate) mod vg_mldsa_rej_ntt_parse;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_ntt_poly.rs"]
 pub(crate) mod vg_mldsa_rej_ntt_poly;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly4.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly4;
+#[path = "internal/vg_mldsa_rej_ntt_poly8.rs"]
+pub(crate) mod vg_mldsa_rej_ntt_poly8;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly4_avx2.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly4_avx2;
+#[path = "internal/vg_mldsa_rej_ntt_poly8_avx2.rs"]
+pub(crate) mod vg_mldsa_rej_ntt_poly8_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly4_avx512.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly4_avx512;
+#[path = "internal/vg_mldsa_rej_ntt_poly8_avx512.rs"]
+pub(crate) mod vg_mldsa_rej_ntt_poly8_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_sample_in_ball.rs"]
@@ -1818,3 +1822,11 @@ pub(crate) mod vg_mldsa_use_hint;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_use_hint_avx2.rs"]
 pub(crate) mod vg_mldsa_use_hint_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_shake128_34x4_avx2.rs"]
+pub(crate) mod vg_shake128_34x4_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_shake128_34x8_avx512.rs"]
+pub(crate) mod vg_shake128_34x8_avx512;

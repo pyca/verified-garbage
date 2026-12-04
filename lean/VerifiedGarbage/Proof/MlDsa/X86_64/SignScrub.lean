@@ -12,7 +12,7 @@ public import VerifiedGarbage.Proof.MlDsa.DecideAt
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Mask
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.RestRow
-public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp4
+public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp8
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Top
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PkTr
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
@@ -112,7 +112,7 @@ the body over the stub calls them by, with the names it calls them by. -/
 def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (ℓ : Nat) : List (String × String × Prog isa) :=
   (Impl.MlDsa.X86_64.Sign.slotNames (primsWith stub true) ℓ).zip
     ((Impl.MlDsa.X86_64.Sign.slotNames (primsWith B true) ℓ).zip
-      [B.ntt, B.invNtt, (primsWith B true).dot ℓ, B.mul, B.add, B.sub, B.rej4, B.expandMask4,
+      [B.ntt, B.invNtt, (primsWith B true).dot ℓ, B.mul, B.add, B.sub, B.rej8, B.expandMask4,
         B.highBits, B.lowBits, B.normLt, B.makeHint])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/

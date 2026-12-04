@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Lay
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Started
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
@@ -81,10 +82,10 @@ structure Callee (c : Prog isa) (k : Nat → Contract isa) : Prop where
   mx : c.allInstrs (fun i => !touchesMxcsr i) = true
   depth : c.depth ≤ 2
 
-/-- `vg_mldsa_rej_ntt_poly4`: verified with 24 bytes of stack, never writing `rsp` but by calls nested at
+/-- `vg_mldsa_rej_ntt_poly8`: verified with 24 bytes of stack, never writing `rsp` but by calls nested at
 most three deep. -/
-structure Callee4 (c : Prog isa) : Prop where
-  verified : Verified X86_64.target c (Proof.MlDsa.rejNTT4Contract X86_64.abi 24)
+structure Callee8 (c : Prog isa) : Prop where
+  verified : Verified X86_64.target c (Proof.MlDsa.rejNTT8Contract X86_64.abi 24)
   nosp : NoSp c
   mx : c.allInstrs (fun i => !touchesMxcsr i) = true
   depth : c.depth ≤ 3
@@ -97,7 +98,7 @@ structure PrimsOk (P : Prims) : Prop where
   power2Round : Callee P.power2Round (fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
-  rej4 : Callee4 P.rej4
+  rej8 : Callee8 P.rej8
   streams4 : ∃ v, Callee P.streams4 (fun stk => Sample.streams4Contract v X86_64.abi stk)
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     Callee (P.dot c) (fun stk => Proof.MlDsa.Arith.Representation.dotContract c P.montgomery X86_64.abi stk)
@@ -766,56 +767,56 @@ theorem p2rAt_tr {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2Roun
 
 end
 
-/-! ## `RejNTTPoly` four times -/
+/-! ## `RejNTTPoly` eight times -/
 
 section
 variable {p : Params} {a w : Ptr} (ha : PtrOk a) (hw : PtrOk w)
-  (h1 : sepB (kgB p) (sc oSA4) 136 a 4096 = true) (h2 : sepB (kgB p) (sc oSA4) 136 w 8192 = true)
-  (h3 : sepB (kgB p) a 4096 w 8192 = true)
-  (w1 : inB (kgW p) a 4096 = true) (w2 : inB (kgW p) w 8192 = true)
+  (h1 : sepB (kgB p) (sc oSA8) 272 a 8192 = true) (h2 : sepB (kgB p) (sc oSA8) 272 w 9216 = true)
+  (h3 : sepB (kgB p) a 8192 w 9216 = true)
+  (w1 : inB (kgW p) a 8192 = true) (w2 : inB (kgW p) w 9216 = true)
 
 include h1 h2 h3 in
-theorem rej4_pre {s s1 : State} (S : Site p s)
-    (hv : s1.gpr .rdi = pa s (sc oSA4) ∧ s1.gpr .rsi = pa s a ∧ s1.gpr .rdx = pa s w)
+theorem rej8_pre {s s1 : State} (S : Site p s)
+    (hv : s1.gpr .rdi = pa s (sc oSA8) ∧ s1.gpr .rsi = pa s a ∧ s1.gpr .rdx = pa s w)
     (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Proof.MlDsa.rejNTT4Contract X86_64.abi 24).pre
-      (s1.callEntry.withRegions [⟨pa s (sc oSA4), 136⟩] [⟨pa s a, 4096⟩, ⟨pa s w, 8192⟩]) := by
+    (Proof.MlDsa.rejNTT8Contract X86_64.abi 24).pre
+      (s1.callEntry.withRegions [⟨pa s (sc oSA8), 272⟩] [⟨pa s a, 8192⟩, ⟨pa s w, 9216⟩]) := by
   obtain ⟨i1, i2, _⟩ := sepB_spec h1
   obtain ⟨_, i3, _⟩ := sepB_spec h3
   have L := S.lay
   have hsp := keep_rsp k
-  sig_pre [Proof.MlDsa.rejNTT4Contract, Proof.MlDsa.rejNTT4Sig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pre [Proof.MlDsa.rejNTT8Contract, Proof.MlDsa.rejNTT8Sig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hv.1, hv.2.1, hv.2.2]
   exact ⟨ceWf24 hsp S.h32, trivial, trivial, L.disj h1, L.disj h2, L.disj h3, ceD1 L hsp i1, ceD1 L hsp i2,
     ceD1 L hsp i3, ceD24 L hsp i1, ceD24 L hsp i2, ceD24 L hsp i3, L.nwp i1, L.nwp i2, L.nwp i3⟩
 
 include ha hw h1 h2 h3 w1 w2 in
-theorem rej4At_ok {c : Prog isa} {sfx : String} (hc : Callee4 c) {s : State} (S : Site p s) :
-    WP isa (rej4At c sfx a w) s fun s' => Post s s' [⟨pa s a, 4096⟩, ⟨pa s w, 8192⟩] ∧ MX s' = MX s ∧
-      ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 4, Proof.MlDsa.Reduced s'.mem (Proof.MlDsa.poly4 (pa s a) k)) ∧
-      (((s'.gpr .rax).setWidth 32 = 1 ∧ ∀ k < 4, ∃ b : Spec.MlDsa.Bounds,
-          Spec.MlDsa.rejNTTPoly b.rejNTT (Proof.MlDsa.seed4 s.mem (pa s (sc oSA4)) k) =
+theorem rej8At_ok {c : Prog isa} {sfx : String} (hc : Callee8 c) {s : State} (S : Site p s) :
+    WP isa (rej8At c sfx a w) s fun s' => Post s s' [⟨pa s a, 8192⟩, ⟨pa s w, 9216⟩] ∧ MX s' = MX s ∧
+      ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8, Proof.MlDsa.Reduced s'.mem (Proof.MlDsa.poly4 (pa s a) k)) ∧
+      (((s'.gpr .rax).setWidth 32 = 1 ∧ ∀ k < 8, ∃ b : Spec.MlDsa.Bounds,
+          Spec.MlDsa.rejNTTPoly b.rejNTT (Proof.MlDsa.seed4 s.mem (pa s (sc oSA8)) k) =
             some (Proof.MlDsa.polyAt s'.mem (Proof.MlDsa.poly4 (pa s a) k))) ∨
-        ((s'.gpr .rax).setWidth 32 = 0 ∧ ∃ k < 4,
-          Spec.MlDsa.rejNTTPoly Spec.MlDsa.minBounds.rejNTT (Proof.MlDsa.seed4 s.mem (pa s (sc oSA4)) k) = none)) := by
+        ((s'.gpr .rax).setWidth 32 = 0 ∧ ∃ k < 8,
+          Spec.MlDsa.rejNTTPoly Spec.MlDsa.minBounds.rejNTT (Proof.MlDsa.seed4 s.mem (pa s (sc oSA8)) k) = none)) := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have L := S.lay
   refine WP.mono (glueCallMx_ok hc.verified.1 hc.nosp hc.depth
     (noLd_append (noLd_append (lea_noLd _ _) (lea_noLd _ _)) (lea_noLd _ _))
-    (glue3_ok (sc_ok oSA4 (by decide)) ha hw s) (fun s1 hv _ k => rej4_pre h1 h2 h3 S hv k)
+    (glue3_ok (sc_ok oSA8 (by decide)) ha hw s) (fun s1 hv _ k => rej8_pre h1 h2 h3 S hv k)
     (covers_rww L i1 w1 w2) (covers2 L w1 w2))
     fun s' ⟨hP, hx, s1, hv, hm, k, s₂, hm₂, hg₂, hpost⟩ => ⟨hP, hx, ?_⟩
   have hsp := keep_rsp k
-  sig_post [Proof.MlDsa.rejNTT4Contract, Proof.MlDsa.rejNTT4Sig, X86_64.abi, VG.X86_64.argRegs] at hpost
+  sig_post [Proof.MlDsa.rejNTT8Contract, Proof.MlDsa.rejNTT8Sig, X86_64.abi, VG.X86_64.argRegs] at hpost
   simp only [hv.1, hv.2.1, hm₂, hg₂ .rax (by decide)] at hpost
-  have hseed : ∀ k < 4, Proof.MlDsa.seed4 (ceM s1) (pa s (sc oSA4)) k = Proof.MlDsa.seed4 s.mem (pa s (sc oSA4)) k :=
+  have hseed : ∀ k < 8, Proof.MlDsa.seed4 (ceM s1) (pa s (sc oSA8)) k = Proof.MlDsa.seed4 s.mem (pa s (sc oSA8)) k :=
     fun k hk => by
       unfold Proof.MlDsa.seed4
       rw [← hm]
       refine Proof.MlKem.bytesAt_congr fun i hi => ?_
       rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-      exact callEntry_bytes s1 (R := ⟨pa s (sc oSA4), 136⟩) (k16 s1 (by rw [hsp]; exact L.stkD i1))
-        (show 136 ≤ 2 ^ 64 by decide) (show 34 * k + i < 136 by omega_using [hk, hi])
+      exact callEntry_bytes s1 (R := ⟨pa s (sc oSA8), 272⟩) (k16 s1 (by rw [hsp]; exact L.stkD i1))
+        (show 272 ≤ 2 ^ 64 by decide) (show 34 * k + i < 272 by omega_using [hk, hi])
   obtain ⟨hr, ho⟩ := hpost
   refine ⟨hr, ?_⟩
   rcases ho with ⟨h1', hb⟩ | ⟨h0, k, hk, hn⟩
@@ -823,26 +824,26 @@ theorem rej4At_ok {c : Prog isa} {sfx : String} (hc : Callee4 c) {s : State} (S 
   · exact .inr ⟨h0, k, hk, by rw [← hseed k hk]; exact hn⟩
 
 include ha hw h1 h2 h3 w1 w2 in
-theorem rej4At_tr {c : Prog isa} {sfx : String} (hc : Callee4 c) (hba : a.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs) :
-    RelCT isa (fun x y => Two p x y ∧ bytesAt x.mem (pa x (sc oSA4)) 136 = bytesAt y.mem (pa y (sc oSA4)) 136)
-      (rej4At c sfx a w) fun _ _ => True := by
+theorem rej8At_tr {c : Prog isa} {sfx : String} (hc : Callee8 c) (hba : a.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs) :
+    RelCT isa (fun x y => Two p x y ∧ bytesAt x.mem (pa x (sc oSA8)) 272 = bytesAt y.mem (pa y (sc oSA8)) 272)
+      (rej8At c sfx a w) fun _ _ => True := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have g := fun x => glue3_ok (sc_ok oSA4 (by decide)) ha hw x
-  refine glueCall_tr (k := (Proof.MlDsa.rejNTT4Contract X86_64.abi 24).mxFree) hc.verified.1
+  have g := fun x => glue3_ok (sc_ok oSA8 (by decide)) ha hw x
+  refine glueCall_tr (k := (Proof.MlDsa.rejNTT8Contract X86_64.abi 24).mxFree) hc.verified.1
     (Contract.ct_mxFree hc.mx hc.verified.2.1 fun _ _ h => h)
     (moves_tr (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _)))
     (fun x y _ => ⟨g x, g y⟩)
     fun x y x1 y1 ⟨T, e⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, rej4_pre h1 h2 h3 T.sx hv1 k1, rej4_pre h1 h2 h3 T.sy hv2 k2, ?_,
+      ⟨_, _, _, _, rej8_pre h1 h2 h3 T.sx hv1 k1, rej8_pre h1 h2 h3 T.sy hv2 k2, ?_,
         by rw [k1.2.1, k1.2.2]; exact covers_rww T.sx.lay i1 w1 w2, by rw [k1.2.2]; exact covers2 T.sx.lay w1 w2,
         by rw [k2.2.1, k2.2.2]; exact covers_rww T.sy.lay i1 w1 w2, by rw [k2.2.2]; exact covers2 T.sy.lay w1 w2,
         by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Proof.MlDsa.rejNTT4Contract, Proof.MlDsa.rejNTT4Sig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pub [Contract.mxFree, Proof.MlDsa.rejNTT8Contract, Proof.MlDsa.rejNTT8Sig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hv1.1, hv1.2.1, hv1.2.2, hv2.1, hv2.2.1, hv2.2.2, T.pa hba, T.pa hbw,
-    T.pa (q := sc oSA4) (by decide), and_true]
+    T.pa (q := sc oSA8) (by decide), and_true]
   refine ⟨by rw [keep_rsp k1, keep_rsp k2, T.rsp], ?_⟩
-  rw [T.pa (q := sc oSA4) (by decide)] at e
-  rw [ce_bytesAt' (by decide) (by rw [keep_rsp k1, ← T.pa (q := sc oSA4) (by decide)]; exact T.sx.lay.stkD i1),
+  rw [T.pa (q := sc oSA8) (by decide)] at e
+  rw [ce_bytesAt' (by decide) (by rw [keep_rsp k1, ← T.pa (q := sc oSA8) (by decide)]; exact T.sx.lay.stkD i1),
     ce_bytesAt' (by decide) (by rw [keep_rsp k2]; exact T.sy.lay.stkD i1), hm1, hm2, e]
 
 end

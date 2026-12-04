@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Glue
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 import VerifiedGarbage.Proof.Framework.AddrArith
 
@@ -60,7 +61,7 @@ theorem SlotsOk.add : P.viaSlots = true → SL[4]? = some ("vg_mldsa_add" ++ P.a
 theorem SlotsOk.sub : P.viaSlots = true → SL[5]? = some ("vg_mldsa_sub" ++ P.asfx) :=
   fun hv => (h 5 (by decide) hv).trans rfl
 
-theorem SlotsOk.rej4 : P.viaSlots = true → SL[6]? = some ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) :=
+theorem SlotsOk.rej8 : P.viaSlots = true → SL[6]? = some ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :=
   fun hv => (h 6 (by decide) hv).trans rfl
 
 theorem SlotsOk.mask4 : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx) :=
@@ -102,14 +103,14 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   bitPack : Callee (fun S => bitPackContract X86_64.abi S) D P.bitPack
   bitUnpack : Callee (fun S => bitUnpackContract X86_64.abi S) D P.bitUnpack
   hintBitPack : Callee (fun S => hintBitPackContract X86_64.abi S) D P.hintBitPack
-  rej4 : Callee (fun S => rejNTT4Contract X86_64.abi S) D P.rej4
+  rej8 : Callee (fun S => rejNTT8Contract X86_64.abi S) D P.rej8
   expandMask4 : Callee (fun S => expandMask4Contract X86_64.abi S) D P.expandMask4
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c)
-  /-- `vg_mldsa_rej_ntt_poly4`'s result depends only on its public data (its seeds). -/
-  rej4Ret : RetPub (rejNTT4Contract X86_64.abi rej4.S) P.rej4
-  /-- `vg_mldsa_rej_ntt_poly4` succeeds only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/
-  rej4Max : ∀ s t s', (rejNTT4Contract X86_64.abi rej4.S).pre s → Exec isa P.rej4 s t s' →
-    (s'.gpr .rax).setWidth 32 = 1 → ∀ k < 4, (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (s.gpr .rdi) k)).isSome
+  /-- `vg_mldsa_rej_ntt_poly8`'s result depends only on its public data (its seeds). -/
+  rej8Ret : RetPub (rejNTT8Contract X86_64.abi rej8.S) P.rej8
+  /-- `vg_mldsa_rej_ntt_poly8` succeeds only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/
+  rej8Max : ∀ s t s', (rejNTT8Contract X86_64.abi rej8.S).pre s → Exec isa P.rej8 s t s' →
+    (s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8, (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (s.gpr .rdi) k)).isSome
   /-- `vg_mldsa_sample_in_ball`'s result depends only on its public data (`c̃`). -/
   ballRet : RetPub (sampleInBallContract X86_64.abi ball.S) P.ball
   /-- `vg_mldsa_sample_in_ball` succeeds only if `SampleInBall` finishes within `maxBounds`. -/

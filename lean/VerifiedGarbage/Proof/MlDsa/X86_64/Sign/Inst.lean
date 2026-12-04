@@ -59,7 +59,7 @@ def prims : Prims where
   bitPack := Impl.MlDsa.X86_64.Pack.bitPack
   bitUnpack := Impl.MlDsa.X86_64.Pack.bitUnpack
   hintBitPack := Impl.MlDsa.X86_64.Pack.hintBitPack
-  rej4 := Impl.MlDsa.X86_64.Sample.Rej4.rejNTT4
+  rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 none
   expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4
 
 /-- The primitives, with the polynomial arithmetic of `B`, called by their
@@ -72,7 +72,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     mul := B.mul
     add := B.add
     sub := B.sub
-    rej4 := B.rej4
+    rej8 := B.rej8
     expandMask4 := B.expandMask4
     highBits := B.highBits
     lowBits := B.lowBits
@@ -151,23 +151,23 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
     ⟨0, by decide, Proof.MlDsa.X86_64.Pack.bitUnpack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.bitUnpack)
   hintBitPack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.hintBitPack) (by decide +kernel)
     ⟨0, by decide, Proof.MlDsa.X86_64.Pack.hintBitPack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.hintBitPack)
-  rej4 := ⟨24, by decide, v.ok.rej4.ver, v.ok.rej4.nosp, v.ok.rej4.mx, by
-    have := v.ok.rej4.depth
-    show 8 * (v.code.rej4.depth + 1) ≤ signStack
+  rej8 := ⟨24, by decide, v.ok.rej8.ver, v.ok.rej8.nosp, v.ok.rej8.mx, by
+    have := v.ok.rej8.depth
+    show 8 * (v.code.rej8.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
   expandMask4 := ⟨24, by decide, v.ok.expandMask4.ver, v.ok.expandMask4.nosp, v.ok.expandMask4.mx, by
     have := v.ok.expandMask4.depth
     show 8 * (v.code.expandMask4.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
   dot := fun c hc => calleeOf (v.ok.dot c hc)
-  rej4Ret := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
-    ⟨v.ok.rej4.ver.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
+  rej8Ret := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
+    ⟨v.ok.rej8.ver.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
       show _ = _ by
-        rw [v.ok.rej4.ret _ _ _ h₁ e₁, v.ok.rej4.ret _ _ _ h₂ e₂]
-        exact Proof.MlDsa.X86_64.Rej4.rej4Res_congr (Proof.MlDsa.X86_64.Rej4.r4_pub s₁ s₂ hp)⟩)
-  rej4Max := fun s t s' h e h1 k hk => by
-    rw [v.ok.rej4.ret _ _ _ h e] at h1
-    exact Proof.MlDsa.X86_64.Rej4.rej4Res_max h1 hk (by decide)
+        rw [v.ok.rej8.ret _ _ _ h₁ e₁, v.ok.rej8.ret _ _ _ h₂ e₂]
+        exact Proof.MlDsa.X86_64.Rej8.rej8Res_congr (Proof.MlDsa.X86_64.Rej8.r8_pub s₁ s₂ hp)⟩)
+  rej8Max := fun s t s' h e h1 k hk => by
+    rw [v.ok.rej8.ret _ _ _ h e] at h1
+    exact Proof.MlDsa.X86_64.Rej8.rej8Res_max h1 hk (by decide)
   ballRet := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
     ⟨Proof.MlDsa.X86_64.Sample.sampleInBall_verified.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
       show _ = _ by rw [sb_ret h₁ e₁, sb_ret h₂ e₂, (sb_pub s₁ s₂ hp).1, (sb_pub s₁ s₂ hp).2]⟩)

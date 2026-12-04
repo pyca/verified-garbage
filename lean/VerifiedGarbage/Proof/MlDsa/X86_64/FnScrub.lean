@@ -53,7 +53,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_norm_lt", "vg_mldsa_norm_lt" ++ B.asfx, B.normLt),
   ("vg_mldsa_make_hint", "vg_mldsa_make_hint" ++ B.asfx, B.makeHint),
   ("vg_mldsa_use_hint", "vg_mldsa_use_hint" ++ B.asfx, B.useHint),
-  ("vg_mldsa_rej_ntt_poly4", "vg_mldsa_rej_ntt_poly4" ++ B.sfx, B.rej4),
+  ("vg_mldsa_rej_ntt_poly8", "vg_mldsa_rej_ntt_poly8" ++ B.sfx, B.rej8),
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
   ("vg_mldsa_bounded_streams4", "vg_mldsa_bounded_streams4" ++ B.sfx, B.streams4),
   (Impl.MlDsa.X86_64.Sign.dotName 4, Impl.MlDsa.X86_64.Sign.dotName 4 ++ B.asfx, B.dot4),
@@ -99,16 +99,16 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
       (slots 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.asfx) c) := fun c => .slot _ (.tail _ (.head _))
   have h₂ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 2 ("vg_mldsa_add" ++ P.asfx) c)
       (slots 2 ("vg_mldsa_add" ++ P.asfx) c) := fun c => .slot _ (.tail _ (.tail _ (.head _)))
-  have h₃ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 3 ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) c)
-      (slots 3 ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) c) := fun c => .slot _ (.tail _ (.tail _ (.tail _ (.head _))))
+  have h₃ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) c)
+      (slots 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) c) := fun c => .slot _ (.tail _ (.tail _ (.tail _ (.head _))))
   have h₄ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c)
       (slots 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c) :=
     fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
   have h₅ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 5 P.invNttName c) (slots 5 P.invNttName c) :=
     fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
-  have h : ∀ e, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.expA4 P p e)
-      (Impl.MlDsa.X86_64.KeyGen.expA4 P p e slots) := fun e =>
-    .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _)))))
+  have h : ∀ e, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.expA8 P p e)
+      (Impl.MlDsa.X86_64.KeyGen.expA8 P p e slots) := fun e =>
+    .seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _))
   unfold shared Impl.MlDsa.X86_64.KeyGen.keyGen Impl.MlDsa.X86_64.KeyGen.expAll Impl.MlDsa.X86_64.KeyGen.rest
   refine .seq (.refl _) (.seq (.refl _) (.seq (.seq (slotted_seqR (fun g => h _) _ _) (slotted_seqR (fun _ => h _) _ _))
     (.seq (slotted_seqR (fun g => .seq (.seq (.seq (.refl _) (h₄ _)) (.refl _)) (.refl _)) _ _)

@@ -51,8 +51,8 @@ mod vg_gcm_consts;
 pub use vg_gcm_consts::VG_GCM_CONSTS;
 
 #[rustfmt::skip]
-mod vg_mldsa_rej_tbl;
-pub use vg_mldsa_rej_tbl::VG_MLDSA_REJ_TBL;
+mod vg_mldsa_parse_tbl;
+pub use vg_mldsa_parse_tbl::VG_MLDSA_PARSE_TBL;
 
 #[rustfmt::skip]
 mod vg_mldsa_zetas;

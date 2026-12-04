@@ -4,18 +4,16 @@ import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx2Lit
+import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YUse
-public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejNtt5
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.MlDsa.Sample.Rej4
 public import VerifiedGarbage.Proof.Sha3.X86_64.Round
 public import VerifiedGarbage.TCB.X86_64.Target
-import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej5CT
-import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej4CT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YBase
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx2
 public import VerifiedGarbage.Proof.Framework.X86_64.LaneSse
@@ -673,30 +671,6 @@ end
 
 end
 
-/-! ### `MlDsa.X86_64.Sample.Rej5Verified`, which only this module used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.X86_64.Rej4.Segment
-
-open VG VG.X86_64
-
-theorem rejNTT4Avx2_verified {fast : Bool} : Verified X86_64.target (Impl.MlDsa.X86_64.Sample.Rej5.rejNTT4Avx2 fast)
-    (Proof.MlDsa.rejNTT4Contract X86_64.abi 24) := rej4_verified _ (correct (fast := fast)) ct
-
-theorem rejNTT4Avx2_ret {fast : Bool} {s s' : State} {t : List Leak} (h : (Proof.MlDsa.rejNTT4Contract X86_64.abi 24).pre s)
-    (e : Exec isa (Impl.MlDsa.X86_64.Sample.Rej5.rejNTT4Avx2 fast) s t s') :
-    (s'.gpr .rax).setWidth 32 = rej4Res s.mem (s.gpr .rdi) := rej4_ret (correct (fast := fast)) h e
-
-end VG.Proof.MlDsa.X86_64.Rej4.Segment
-
-end
-
-end
-
-
 /-!
 # ML-DSA on x86-64: the polynomial arithmetic with AVX2, as an `ArithImpl`
 
@@ -737,10 +711,10 @@ def ArithImpl.avx2 : ArithImpl where
         (by lit_decide)
       useHint := FnOk.of Round.useHintY_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
-      rej4 :=
-        have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.rej4) (by lit_decide)
-        ⟨Rej4.Segment.rejNTT4Avx2_verified, h.1, h.2, by lit_decide,
-          by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej4.Segment.rejNTT4Avx2_ret⟩
+      rej8 :=
+        have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.rej8) (by lit_decide)
+        ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
+          by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
       expandMask4 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask4) (by lit_decide)
         ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,
@@ -758,7 +732,7 @@ def ArithImpl.avx2 : ArithImpl where
 
 /-- The AVX-512 code's backend. -/
 abbrev avx512Backend : Backend := { Backend.avx2Combined with
-    rej4 := Impl.MlDsa.X86_64.Sample.Rej5.rejNTT4Avx2 true
+    rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
     expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
     streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
     sfx := "_avx512" }
@@ -772,15 +746,15 @@ are emitted once, and the callers that call no sampler are not instantiated for 
 (`Proof/Variants/MlDsaArith/X86_64.lean`, `samplerFreeVariants`). -/
 def ArithImpl.avx512 : ArithImpl where
   code := { Backend.avx2Combined with
-    rej4 := Impl.MlDsa.X86_64.Sample.Rej5.rejNTT4Avx2 true
+    rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
     expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
     streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
     sfx := "_avx512" }
   ok := { ArithImpl.avx2.ok with
-    rej4 :=
-      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej5.rejNTT4Avx2 true) (by lit_decide)
-      ⟨Rej4.Segment.rejNTT4Avx2_verified, h.1, h.2, by lit_decide,
-        by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej4.Segment.rejNTT4Avx2_ret⟩
+    rej8 :=
+      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)) (by lit_decide)
+      ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
+        by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
     expandMask4 :=
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true) (by lit_decide)
       ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,

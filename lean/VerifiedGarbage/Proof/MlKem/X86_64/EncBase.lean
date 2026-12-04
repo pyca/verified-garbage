@@ -46,7 +46,6 @@ meta import VerifiedGarbage.Proof.MlKem.X86_64.KgMulV
 meta import VerifiedGarbage.Proof.MlKem.X86_64.MulAvx2
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Tab
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
-meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Verified
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VPack

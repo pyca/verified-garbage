@@ -11,7 +11,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
-public import VerifiedGarbage.Proof.MlDsa.Contract
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Frag
 import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -603,7 +603,7 @@ that its buffers are apart from its return address and the 16 bytes of stack
 below it, and from each other, and that they read on entry as they did before
 the call (`Ent`). And what the callees must be (`CalleeOk`): correct and
 constant time under their contracts with 16 bytes of stack (24 for
-`vg_mldsa_rej_ntt_poly4`), not writing the stack pointer, calling at most
+`vg_mldsa_rej_ntt_poly8`), not writing the stack pointer, calling at most
 three deep, and never loading MXCSR.
 -/
 

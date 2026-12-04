@@ -23,7 +23,7 @@ def variants := [avx512, avx2, sse2]
 
 /-- The implementations of the arithmetic but the samplers, best first: those
 of `variants` but `avx512`, which differs from `avx2` only in its samplers
-(`rej4`, `expandMask4`), for the functions that call no sampler (the
+(`rej8`, `expandMask4`), for the functions that call no sampler (the
 preparation of keys; their instances for `avx512` would be `avx2`'s), each
 with the residue analysis of those functions over it. -/
 def samplerFreeVariants : List Proof.MlDsa.X86_64.PreparedKey.Scrub.PrepImpl :=
