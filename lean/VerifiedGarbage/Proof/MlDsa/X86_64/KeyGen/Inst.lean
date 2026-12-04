@@ -206,6 +206,7 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
   simpleBitPack := calleeOf v.ok.simpleBitPack
   bitPack := calleeOf v.ok.bitPack
   rej8 := ⟨v.ok.rej8.ver, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth⟩
+  rej8Ret := v.ok.rej8.retPub
   streams4 := v.ok.streams4.imp fun _ h => calleeOf h
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   invNtt := calleeOf v.ok.invNtt

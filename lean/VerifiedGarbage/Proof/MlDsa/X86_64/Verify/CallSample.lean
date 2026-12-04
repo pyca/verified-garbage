@@ -97,12 +97,13 @@ theorem rej8At_ok {P : Prims} (C : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 2
   · exact .inl ⟨h1', fun k hk => by rw [← L.wseed4 c4 _ hk]; exact hb k hk⟩
   · exact .inr ⟨h0, k, hk, by rw [← L.wseed4 c4 _ hk]; exact hn⟩
 
-theorem rej8At_tr {P : Prims} (C : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 24)) {rbs wbs : List (Reg × Nat)}
+theorem rej8At_tr {P : Prims} (C : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 24))
+    (hr : RetPub (rejNTT8Contract X86_64.abi 24) P.rej8) {rbs wbs : List (Reg × Nat)}
     (hS : LayOk (rbs ++ wbs)) {a w : Ptr} (hc : rej8Chk (rbs ++ wbs) wbs a w = true) {Q : State → State → Prop}
     (hQ : ∀ x y, Q x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧ SameB x y ∧
       bytesAt x.mem (pa x (sc oSB8)) 272 = bytesAt y.mem (pa y (sc oSB8)) 272) :
-    RelCT isa Q (rej8At P a w) fun _ _ => True := by
-  refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (rej8_args hS hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
+    RelCT isa Q (rej8At P a w) fun x y => res x = res y := by
+  refine callAtRet_tr C.okMx (hr.mxFree C.mx fun _ _ h => h) (rej8_args hS hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
   intro x y x1 y1 hp h1 h2
   obtain ⟨Lx, Ly, e, eb⟩ := hQ x y hp
   refine ⟨_, _, _, _, rej8_pre Lx hc h1, rej8_pre Ly hc h2, ?_, (rej8_cov Lx hc).1, (rej8_cov Lx hc).2,

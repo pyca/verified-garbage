@@ -40,6 +40,7 @@ structure PrimsOk (P : Prims) : Prop where
   hintUnpack : CalleeOk P.hintUnpack (hintBitUnpackContract X86_64.abi 16)
   normLt : CalleeOk P.normLt (normLtContract X86_64.abi 16)
   rej8 : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 24)
+  rej8Ret : RetPub (rejNTT8Contract X86_64.abi 24) P.rej8
 
 /-- What holds of `vg_mldsa_dot4`, `5` and `7` holds of `P.dot c` for any `c`. -/
 theorem dot_any {P : Prims} {q : Prog isa → Prop} (h : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → q (P.dot c)) (c : Nat) :

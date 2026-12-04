@@ -417,6 +417,34 @@ theorem sampled_ok {call : Prog isa} {rbs wbs : List (Reg × Nat)} {s : State} (
     · rw [h1] at h0; cases h0
     · exact hn
 
+theorem testA_ok (s : State) :
+    WP isa (.block [.alu32 .test .rax (.reg .rax)]) s fun s₁ => (s₁.mem = s.mem ∧
+      s₁.gpr .rax = s.gpr .rax ∧ s₁.zf = some (res s == 0)) ∧ Keep [.rax] s s₁ :=
+  WP.mono (WP.keep [.rax] (Q := fun s₁ => s₁.mem = s.mem ∧ s₁.gpr .rax = s.gpr .rax ∧
+      s₁.zf = some ((res s &&& res s) == 0)) (by xrun) (by decide))
+    fun _ ⟨⟨hm, ha, hz⟩, k⟩ => ⟨⟨hm, ha, by rw [hz, BitVec.and_self]⟩, k⟩
+
+/-- `maskN_ok` for `maskPub`, which masks only if `eax` is 0. -/
+theorem maskPub_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr} {N : Nat} (hN0 : 0 < N)
+    (hN4 : N % 4 = 0) (hN : N < 2 ^ 29) (hi : inB (rbs ++ wbs) a (4 * N) = true) (hw : inB wbs a (4 * N) = true)
+    (hr : res s = 1 ∨ res s = 0) :
+    WP isa (maskPub a N) s fun s' => PPostB s s' [(a, 4 * N)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+      ∀ i < N, coeffAt s'.mem (pa s a) i = coeffAt s.mem (pa s a) i &&& (0 - (s.gpr .rax).setWidth 32) := by
+  unfold maskPub
+  refine WP.seq (WP.mono (testA_ok s) fun s₁ ⟨⟨hm, ha, hz⟩, k⟩ => ?_)
+  have hP : PPostB s s₁ [] := postB_of_keep k (by decide) (by rw [hm]; exact Frame.refl _ _)
+  rcases hr with h1 | h0
+  · refine WP.ite (M := isa) false (show s₁.zf = _ by rw [hz, h1]; rfl) (fun h => Bool.noConfusion h) fun _ =>
+      WP.block_nil ⟨hP.mono fun _ h => absurd h List.not_mem_nil, k.gpr (by decide), fun i _ => ?_⟩
+    rw [hm, show (s.gpr .rax).setWidth 32 = 1 from h1, show (0 : BitVec 32) - 1 = BitVec.allOnes 32 by decide, BitVec.and_allOnes]
+  · refine WP.ite (M := isa) true (show s₁.zf = _ by rw [hz, h0]; rfl) (fun _ => ?_) fun h => Bool.noConfusion h
+    have hab := ptr_bs L.ok hi
+    refine WP.mono (maskN_ok (L.post hP) hN0 hN4 hN hi hw) fun s₂ ⟨hP₂, h15, hc⟩ => ⟨?_, h15.trans (k.gpr (by decide)), ?_⟩
+    · exact PPostB.trans hP hP₂ (by simp only [List.mem_singleton, forall_eq]; exact hab)
+        (fun _ h => absurd h List.not_mem_nil) fun _ h => h
+    · rw [hP.pa hab, hm, ha] at hc
+      exact hc
+
 theorem coeffAt_poly4 (m : Mem) (p : Addr) (k j : Nat) : coeffAt m (poly4 p k) j = coeffAt m p (256 * k + j) := by
   unfold coeffAt poly4
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 1024 * k + 4 * j = 4 * (256 * k + j) by omega_using []]
@@ -446,7 +474,8 @@ theorem sampled8_ok {call : Prog isa} {rbs wbs : List (Reg × Nat)} {s : State} 
   have L₂ := L₁.post hP₂
   have e₂ : pa s₂ a = pa s₁ a := hP₂.pa hab
   have hax : (s₂.gpr .rax).setWidth 32 = res s₁ := by rw [k₂.gpr (by decide)]
-  refine WP.mono (maskN_ok L₂ (N := 2048) (by decide) (by decide) (by decide) hi hw) fun s₃ ⟨hP₃, h15₃, hc₃⟩ => ?_
+  refine WP.mono (maskPub_ok L₂ (N := 2048) (by decide) (by decide) (by decide) hi hw (by rw [res, hax]; exact hr))
+    fun s₃ ⟨hP₃, h15₃, hc₃⟩ => ?_
   have hsub : ∀ w ∈ [(a, 4 * 2048)], w ∈ ws := by simp only [List.mem_singleton, forall_eq]; exact haw
   have hcs : ∀ w ∈ [(a, 4 * 2048)], w.1.1 ∈ bases := by simp only [List.mem_singleton, forall_eq]; exact hab
   have hP₁₂ : PPostB s s₂ ws := PPostB.trans hP₁ hP₂ (fun _ h => absurd h List.not_mem_nil) (fun w hw => hw)

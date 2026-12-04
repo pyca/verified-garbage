@@ -114,7 +114,7 @@ theorem bounds {ρ : Nat → List Byte} {x : Nat → Poly} : ∀ n : Nat, (∀ k
 
 theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
     {e : Nat} (hg : e + 8 ≤ p.k * p.ℓ) {s : State} (h : GS p σ e 8 s) :
-    WP isa (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p))) (mask (aP e) 2048)) s
+    WP isa (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p))) (maskPub (aP e) 2048)) s
       (KSamp p σ (e + 8) 0) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have S := h.ks.k1.kc.site hF hp
@@ -127,9 +127,11 @@ theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   have hr01 : (s₂.gpr .rax).setWidth 32 = 0 ∨ (s₂.gpr .rax).setWidth 32 = 1 := by
     rcases hout with ⟨h1, _⟩ | ⟨h0, _⟩
     exacts [.inr h1, .inl h0]
-  refine WP.mono (maskN_ok L₂ (a := aP e) (N := 2048) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
-    (show Reg.rbx ≠ .r15 by decide) (by decide) (by decide)
-    (by decide) (by layd) hr01) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
+  obtain ⟨A, S', hA, _, hG⟩ := h.ks.ex
+  have h15₂ : s₂.gpr .r15 = s.gpr .r15 := hP₂.cs .r15 (by decide)
+  refine WP.mono (maskPub_ok L₂ (a := aP e) (N := 2048) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
+    (show Reg.rbx ≠ .r15 by decide) rbx_bases (by decide) (by decide)
+    (by decide) (by layd) hr01 (by rw [h15₂]; exact good_01 hG)) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(aP e, 4 * 2048)] := hP₃
   have hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
   have e₂ : pa s₂ (aP e) = pa s (aP e) := hP₂'.pa rbx_bases
@@ -140,8 +142,6 @@ theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   -- Entry `4g + k` is polynomial `k` from `aP (4g)`.
   have e₃ : ∀ k, pa s₃ (aP (e + k)) = poly4 (pa s (aP e)) k := fun k => by
     rw [pa_poly4]; exact hP₁₃.pa rbx_bases
-  obtain ⟨A, S', hA, _, hG⟩ := h.ks.ex
-  have h15₂ : s₂.gpr .r15 = s.gpr .r15 := hP₂.cs .r15 (by decide)
   rw [h15₂, r15_and (good_01 hG) hr01] at h15
   have ka : k1Chk p [(aP e, 8192)] = true := k1Chk_rbx (by simp only [oP, VG.Impl.MlKem.X86_64.oSS]; omega_using [])
     (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_using [hg])
@@ -186,7 +186,7 @@ theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
 theorem call_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e : Nat}
     (hg : e + 8 ≤ p.k * p.ℓ) :
     Piece p (GS p · e 8) (KSamp p · (e + 8) 0)
-      (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p))) (mask (aP e) 2048)) := by
+      (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p))) (maskPub (aP e) 2048)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   refine ⟨fun _ _ hp h => call_ok hP hF hp hg h, rel_of (Q := fun x y => Two p x y ∧
       bytesAt x.mem (pa x (sc oSA8)) 272 = bytesAt y.mem (pa y (sc oSA8)) 272) ?_
@@ -195,12 +195,13 @@ theorem call_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e 
   have ok := fun x (S : Site p x) => WP.mono (rej8At_ok (a := aP e) (w := sc (oR8 p)) (sfx := P.sfx)
     (sc_ok _ (by simp only [oP]; omega_using [hg, hkl])) (sc_ok _ (by simp only [oR8, oP]; omega_using [hkl, hl, hk])) (by layd) (by layd) (by layd)
     (by layd) (by layd) hP.rej8 S) fun _ h => (⟨_, h.1.b⟩ : ∃ W, PostB x _ W)
-  exact RelCT.seq (RelCT.two (fun _ _ h => h.1) (rej8At_tr (sfx := P.sfx) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
-      (sc_ok _ (by simp only [oR8, oP]; omega_using [hkl, hl, hk])) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rej8
+  exact RelCT.seq (RelCT.twoAnd (fun _ _ h => h.1) (rej8At_tr (sfx := P.sfx) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
+      (sc_ok _ (by simp only [oR8, oP]; omega_using [hkl, hl, hk])) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rej8 hP.rej8Ret
       (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide))
       fun x y h => ⟨ok x h.1.sx, ok y h.1.sy⟩)
-    (mask_tr (a := aP e) (N := 2048) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
-      (show Reg.rbx ≠ .r15 by decide) (by decide) fun x y h => ⟨h.pa (show Reg.rbx ∈ kgRegs by decide), h.rsp⟩)
+    (maskPub_tr (a := aP e) (N := 2048) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
+      (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .rax by decide) (by decide)
+      fun x y h => ⟨h.1.pa (show Reg.rbx ∈ kgRegs by decide), h.1.rsp, h.2⟩)
 
 /-! ## The pieces -/
 

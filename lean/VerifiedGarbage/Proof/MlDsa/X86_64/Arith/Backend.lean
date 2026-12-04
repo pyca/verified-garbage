@@ -668,9 +668,15 @@ structure Rej8Ok (c : Prog isa) : Prop where
   ctl : ctlOk c = true
   sp : c.all (fun i => !isa.writesSp i) = true
   /-- Its result is whether each seed has 256 coefficients in its first 1008 bytes of output, as
-  every implementation's, which signing branches on. -/
+  every implementation's, which its callers branch on. -/
   ret : ∀ s t s', (Proof.MlDsa.rejNTT8Contract X86_64.abi 24).pre s → Exec isa c s t s' →
     (s'.gpr .rax).setWidth 32 = Rej8.rej8Res s.mem (s.gpr .rdi)
+
+/-- The result depends only on the seeds, which are public. -/
+theorem Rej8Ok.retPub {c : Prog isa} (h : Rej8Ok c) : RetPub (Proof.MlDsa.rejNTT8Contract X86_64.abi 24) c := by
+  exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
+    ⟨h.ver.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
+      show _ = _ by rw [h.ret _ _ _ h₁ e₁, h.ret _ _ _ h₂ e₂]; exact Rej8.rej8Res_congr (Rej8.r8_pub s₁ s₂ hp)⟩)
 
 /-- What a caller needs of `vg_mldsa_expand_mask_poly4`, which calls three
 deep and takes 24 bytes of stack. -/

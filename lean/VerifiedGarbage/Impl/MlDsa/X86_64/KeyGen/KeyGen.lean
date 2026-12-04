@@ -41,7 +41,8 @@ of four calls of `vg_mldsa_rej_bounded_poly` (2 KiB each, and what
    call, `r15 ← r15 ∧ result`, and the polynomials it sampled are ANDed with
    `-result` (`mask`): they are zero if the sampler failed, so that every
    polynomial is reduced, and small, whatever the samplers return, without a
-   branch.
+   branch. Only the result for `Â`, from the public `ρ`, is branched on
+   (`maskPub`), so that nothing is masked if it is 1.
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
 4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, the sum in one
    call (`vg_mldsa_dot{ℓ}`), `Power2Round`, and `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
@@ -141,6 +142,10 @@ def bitPackAt (sfx : String) (c : Prog isa) (f : Ptr) (a b : Nat) (out : Ptr) (l
 def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
   .seq (.block (.alu32 .and .r15 (.reg .rax) :: (lea .rdi a ++ imm .rcx (N / 4)))) maskCall
 
+/-- `mask` where `eax` is public: the coefficients only if it is 0, since 1 leaves them as they are. -/
+def maskPub (a : Ptr) (N : Nat) : Prog isa :=
+  .seq (.block [.alu32 .test .rax (.reg .rax)]) (.ite .e (mask a N) (.block []))
+
 /-! ## The pieces -/
 
 def pro : List Instr := topPro .rcx [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx)]
@@ -160,7 +165,7 @@ def setSR (p : Params) (e k : Nat) : List Instr :=
 /-- Entries `e, …, e + 7` of `Â`. -/
 def expA8 (P : Prims) (p : Params) (e : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (seqR (fun j => .block (setSR p e j)) 0 8)
-    (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p)) cl) (mask (aP e) 2048))
+    (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p)) cl) (maskPub (aP e) 2048))
 
 /-- The entries of `Â`: eight at a time, then, if there are any left, the last eight, sampling again
 some done already. -/

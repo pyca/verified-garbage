@@ -549,6 +549,28 @@ theorem callAt_tr {n : String} {c : Prog isa} {k : Contract isa}
         by rw [h2.2.2.1, h2.2.2.2]; exact c₂, by rw [h2.2.2.2]; exact w₂,
         by rw [h1.2.gpr (by decide), h2.2.gpr (by decide), e]⟩)
 
+/-- The trace of the moves then a call, from two runs where the moves are
+the same and the callee's public data agree, and the same result, if it is
+public in the callee's own runs. -/
+theorem callAtRet_tr {n : String} {c : Prog isa} {k : Contract isa}
+    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    (hr : RetPub k c) {as : List (Reg × Arg)} (hok : ∀ a ∈ as, a.2.Ok ∧ a.1 ∈ argRegs)
+    (hnd : (as.map (·.1)).Nodup) {P : State → State → Prop}
+    (hP : ∀ x y x1 y1, P x y → Args as x x1 → Args as y y1 → ∃ rd₁ wr₁ rd₂ wr₂ : List Region,
+      k.pre (x1.callEntry.withRegions rd₁ wr₁) ∧ k.pre (y1.callEntry.withRegions rd₂ wr₂) ∧
+      k.pub (x1.callEntry.withRegions rd₁ wr₁) (y1.callEntry.withRegions rd₂ wr₂) ∧
+      Covers (rd₁ ++ wr₁) (x.rd ++ x.wr) ∧ Covers wr₁ x.wr ∧
+      Covers (rd₂ ++ wr₂) (y.rd ++ y.wr) ∧ Covers wr₂ y.wr ∧ x.gpr .rsp = y.gpr .rsp) :
+    RelCT isa P (callAt n c as) fun s₁ s₂ => (s₁.gpr .rax).setWidth 32 = (s₂.gpr .rax).setWidth 32 :=
+  RelCT.seq (RelCT.postDep (Q := fun x1 y1 => ∃ x y, P x y ∧ Args as x x1 ∧ Args as y y1)
+      (block_nomem_tr (glue_nomem as)) (fun x y _ => ⟨glue_ok' hok hnd x, glue_ok' hok hnd y⟩)
+      fun x y _ _ hp h1 h2 => ⟨x, y, hp, h1, h2⟩)
+    (RelCT.callRet hv hr fun x1 y1 ⟨x, y, hp, h1, h2⟩ => by
+      obtain ⟨rd₁, wr₁, rd₂, wr₂, p₁, p₂, pub, c₁, w₁, c₂, w₂, e⟩ := hP x y x1 y1 hp h1 h2
+      exact ⟨rd₁, wr₁, rd₂, wr₂, p₁, p₂, pub, by rw [h1.2.2.1, h1.2.2.2]; exact c₁, by rw [h1.2.2.2]; exact w₁,
+        by rw [h2.2.2.1, h2.2.2.2]; exact c₂, by rw [h2.2.2.2]; exact w₂,
+        by rw [h1.2.gpr (by decide), h2.2.gpr (by decide), e]⟩)
+
 /-! ## The callee's stack -/
 
 theorem stackBelow_sub (sp : Addr) {n : Nat} (hn : n ≤ 16) :

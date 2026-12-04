@@ -156,6 +156,14 @@ theorem RelCT.two {p : Params} {c : Prog isa} {P : State → State → Prop} (hP
     RelCT isa P c (Two p) :=
   RelCT.postDep htr (F := fun x x' => ∃ W, PostB x x' W) hok fun x y _ _ h ⟨_, hx⟩ ⟨_, hy⟩ => (hP x y h).post hx hy
 
+/-- `RelCT.two`, with what else relates the two runs after it. -/
+theorem RelCT.twoAnd {p : Params} {c : Prog isa} {P Q : State → State → Prop} (hP : ∀ x y, P x y → Two p x y)
+    (htr : RelCT isa P c Q)
+    (hok : ∀ x y, P x y → WP isa c x (fun x' => ∃ W, PostB x x' W) ∧ WP isa c y (fun y' => ∃ W, PostB y y' W)) :
+    RelCT isa P c fun x y => Two p x y ∧ Q x y :=
+  fun _ _ _ _ _ _ hp e₁ e₂ => have h := htr _ _ _ _ _ _ hp e₁ e₂
+    ⟨h.1, (RelCT.two hP (RelCT.mono htr (fun _ _ h => h) fun _ _ _ => trivial) hok _ _ _ _ _ _ hp e₁ e₂).2, h.2⟩
+
 /-! ## An entry of `s₁ ‖ s₂` -/
 
 theorem seedS_eq (ρ' : List Byte) {r : Nat} (hr : r < 256) : seedS ρ' r = ρ' ++ [BitVec.ofNat 8 r, 0] := by

@@ -230,9 +230,13 @@ def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=
   .seq call (.seq (.block and15) (mask a))
 
-/-- The same for a call that samples the eight polynomials from `a`. -/
+/-- `mask` where `eax` is public: only if it is 0, since 1 leaves the coefficients as they are. -/
+def maskPub (a : Ptr) (N : Nat) : Prog isa :=
+  .seq (.block [.alu32 .test .rax (.reg .rax)]) (.ite .e (mask a N) (.block []))
+
+/-- The same for a call that samples the eight polynomials from `a`, whose result is public. -/
 def sampled8 (call : Prog isa) (a : Ptr) : Prog isa :=
-  .seq call (.seq (.block and15) (mask a 2048))
+  .seq call (.seq (.block and15) (maskPub a 2048))
 
 /-- `c` if `r15 ≠ 0`. -/
 def ifOk (c : Prog isa) : Prog isa :=
