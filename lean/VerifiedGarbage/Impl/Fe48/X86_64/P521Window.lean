@@ -53,6 +53,10 @@ def TB : Nat := 5376
 
 /-! ## Points -/
 
+/-- A part of the code as a function of its own, which ECDH and verification share: a definition's `f` makes its longest
+parts functions, or leaves them in place, as the proofs run them. -/
+def part (n : String) (c : Prog isa) : Prog isa := .call ("vg_p521_" ++ n ++ "_ifma") c
+
 /-- `ymm0`–`ymm10` squared. -/
 def sqr4 : Prog isa := .call "vg_p521_sqr4_ifma" (.block (carI ++ sqrI))
 /-- `ymm0`–`ymm10` by `ymm11`–`ymm21`. -/
@@ -182,16 +186,16 @@ def neg : List Instr := limbs 11 [.evLoad (v 30) (at_ .r10 240)] fun i =>
   [lds 11 SLOTS 16 SE i, pxr 17, psb 17 17 16, bl 16 17 30, sts 11 SLOTS SE i 16]
 
 /-- Iteration `j = rbx - 1`: `R = 16 R + [d_j]P`. -/
-def step : Prog isa :=
+def step (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ digit ++ selPassY SLOTS 8 352 11 (qY 22) ++ neg ++ load 11 SLOTS ++
     ([.mov32 .r11 (.imm 4)] : List Instr))) <|
-  .seq (.loop (.seq dbl (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
-  .seq add (.block [.alu .test .rbx (.reg .rbx)])
+  .seq (.loop (.seq (f "double" dbl) (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
+  .seq (f "add" add) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- `[k]P` into `R`, in projective coordinates, for the odd `k` at `KS`. -/
-def vwindow (M : Mod) (inv : Prog isa) : Prog isa :=
-  .seq (vtab M inv) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 524 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
-  .seq (.loop step .ne) <| .seq (.block (out1 11 SLOTS)) <| .seq (toW M) <|
+def vwindow (M : Mod) (inv : Prog isa) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (f "table" (vtab M inv)) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 524 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
+  .seq (.loop (step f) .ne) <| .seq (.block (out1 11 SLOTS)) <| .seq (toW M) <|
   fprogB M [.mul RX RX RZ, .mul S1 RZ RZ, .mul RZ S1 RZ]
 
 end VG.Impl.Fe48.X86_64.P521

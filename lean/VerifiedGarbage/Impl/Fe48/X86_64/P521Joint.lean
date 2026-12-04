@@ -30,8 +30,8 @@ def jset : Prog isa :=
   .seq sqr4 (.block (set1 11 SLOTS ++ [.mov32 .r15 (.imm 1)]))
 
 /-- The entry in its slot added to the accumulator, or the accumulator set to it if it is the first (`r15` zero). -/
-def addOrSet : Prog isa :=
-  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e jset add) (.block (load 11 SLOTS))
+def addOrSet (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e jset (f "add" add)) (.block (load 11 SLOTS))
 
 /-- `rdx` at the entry of the odd multiple of `Q` whose magnitude is in `r8`. -/
 def qAddr : List Instr :=
@@ -71,8 +71,8 @@ def gPass (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
   .seq (.block (signMag 8 ++ Joint.fixedAddress c.K.M.n c.tsym ++ gEnt ++ saveE)) add
 
 /-- A digit of each scalar: the accumulator doubled, and their points added. -/
-def jstep (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
-  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq dbl <|
+def jstep (c : Joint.Cfg) (add : Prog isa) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (f "double" dbl) <|
   .seq (qPass c add) <| .seq (gPass c add) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The accumulator's slots zero. -/
@@ -87,11 +87,12 @@ def jinit : List Instr :=
 def digitsAt (c : Joint.Cfg) : Joint.Cfg := { c with gBits := 1072, K := { c.K with bits := 1656 } }
 
 /-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`, copied to `u'` and `v'`: in vectors, or where that leaves `Z` zero by `win`. -/
-def jwindow (c : Joint.Cfg) (M : Mod) (inv : Prog isa) (u v u' v' : Nat) (win : Prog isa) (add : Prog isa := addOrSet) : Prog isa :=
+def jwindow (c : Joint.Cfg) (M : Mod) (inv : Prog isa) (u v u' v' : Nat) (win : Prog isa) (add : Prog isa := addOrSet)
+    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block (copy 9 u' u ++ copy 9 v' v)) <|
-  .seq (vtab M inv) <| .seq (ent0 M) <| .seq (Joint.prep (digitsAt c) u' v') <|
+  .seq (f "table" (vtab M inv)) <| .seq (ent0 M) <| .seq (Joint.prep (digitsAt c) u' v') <|
   .seq (.block jinit) <|
-  .seq (.loop (jstep (digitsAt c) add) .ne) <| .seq (.block (out1 11 SLOTS)) <| .seq (toW M) <|
+  .seq (.loop (jstep (digitsAt c) add f) .ne) <| .seq (.block (out1 11 SLOTS)) <| .seq (toW M) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n RZ)) (.ite .e (.seq (.block (copy 9 u u' ++ copy 9 v v')) win) (.block []))
 
 end VG.Impl.Fe48.X86_64.P521

@@ -223,6 +223,23 @@ theorem implies16 :
   ⟨fun _ hs => Sig.pre_stack0_le hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
     fun _ _ _ _ hp => hp, ⟨satState, sat_spec16⟩⟩
 
+theorem sat_spec24 :
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 24).pre satState := by
+  have held : ∀ i < p521W.length, satState.mem.readW (satState.syms "VG_P521_COMB" +
+      BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 := satMem_held
+  sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
+    Spec.P521.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p521_combConsts,
+    Abi.withConsts, p521_constRegions, Abi.constsHeld, stackBelow]
+  sig_and_intros
+  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+
+/-- The contract with 24 bytes of stack, for the calls' return addresses
+(the points have a function of their own). -/
+theorem implies24 :
+    verifyK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 24) :=
+  ⟨fun _ hs => Sig.pre_stack0_le hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
+    fun _ _ _ _ hp => hp, ⟨satState, sat_spec24⟩⟩
+
 section
 variable (hL : Weierstrass.Law Spec.P521.curve)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)

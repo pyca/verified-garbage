@@ -17,10 +17,10 @@ points, a call of the same function.
 namespace VG.Impl.Ecdsa.Verify.X86_64
 open VG.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
-/-- `R = [u]G + [v]Q`. -/
+/-- `R = [u]G + [v]Q`, with ECDH's functions (`part`) for the table and for the parts of the loop. -/
 def points521Ifma : Prog isa :=
   Impl.Fe48.X86_64.P521.jwindow publicJointAdx p521x.MP' p521x.pPow (p521x.sl U) (p521x.sl V) (p521x.sl TT) (p521x.sl SM) pointsP521Adx
-    (.call "vg_p521_add_ifma" Impl.Fe48.X86_64.P521.addOrSet)
+    (Impl.Fe48.X86_64.P521.part "add_or_set" (Impl.Fe48.X86_64.P521.addOrSet Impl.Fe48.X86_64.P521.part)) Impl.Fe48.X86_64.P521.part
 
 def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521x points521Ifma
 

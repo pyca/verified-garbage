@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Spec.Ecdh.P521
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
@@ -208,13 +209,21 @@ theorem mulQP521Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.
 
 theorem mulW : MulW p521x mW := ⟨by unfold FixedOk; decide, by decide, by decide⟩
 
-theorem ecdh_inlineOk_ifma : exchangeP521Ifma.InlineOk = true := by lit_decide
+/-- Calls are nested two deep: the parts that ECDH shares with verification call the products. -/
+theorem ecdh_inlineOk_ifma : exchangeP521Ifma.InlineOkN 2 = true := by lit_decide
+
+/-- Inlined at every depth, the code the proofs run. -/
+theorem ecdh_inlineAll_ifma :
+    exchangeP521Ifma.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521x mulQP521Ifma).inline := by kernel_rfl
 
 theorem ecdh_x86_ifma (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP521Ifma.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of (exchangeWith_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Ifma_ok hI hL hO hK) (mulW) (pre_of_x hs))
-    (fun _ _ => post_of_x) ecdh_inlineOk_ifma (by lit_decide) hs
+    ∃ t s', Exec isa exchangeP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_abi_of (by
+      rw [ecdh_inlineAll_ifma]
+      exact exchangeWith_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Ifma_ok hI hL hO hK) (mulW) (pre_of_x hs))
+    (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk_ifma) (Code.noCalls_inlineAll ecdh_inlineOk_ifma)
+    (Code.allInstrs_inlineAll (by lit_decide)) hs
 
 theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521Ifma := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedIfma) taintS_eraseInv
@@ -229,11 +238,27 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP5
   · exact h4
   · exact h0
 
+theorem implies16 :
+    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16) :=
+  implies.stack16_abi (by
+    sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+      Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, satState] [satState] using satState)
+
+/-- The output is apart from the calls' return addresses. -/
+theorem ecdh_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 66)
+    (by rw [hwr]; simp) (by decide)
+  simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
+
 theorem ecdh_verified_ifma (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    Verified X86_64.target exchangeP521Ifma (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8) :=
-  Verified.of_inline_ct ecdh_inlineOk_ifma (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+    Verified X86_64.target exchangeP521Ifma (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16) :=
+  Verified.of_inlineAll_ct ecdh_inlineOk_ifma (by decide) (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 
 /-! ## Without secret residue -/
 
@@ -244,10 +269,10 @@ theorem exchangeIfma_codeSp : exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writ
 meets its contract in constant time and returns without secret residue. -/
 theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521Ifma
-      stack := 8
+      stack := 16
       verified := ecdh_verified_ifma hL hI hO hK
       spSafe := exchangeIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
