@@ -128,10 +128,11 @@ pub fn detected() -> Features {
 /// never without the `env` Cargo feature, or if it is unset, empty or
 /// `none`. A dispatcher that chooses an implementation only for some
 /// compilation targets also chooses it where this says the tests ask for
-/// it (`lean/VerifiedGarbage/TCB/Rust.lean`, `Rank.vendor`).
+/// it (`lean/VerifiedGarbage/TCB/Rust.lean`, `Rank.vendor`). Without `env` it is
+/// a constant, so that an implementation for another target is not linked.
 #[inline]
 pub fn requested(f: Features) -> bool {
-    f.0 != 0 && (state() >> 32) as u32 & f.0 == f.0
+    cfg!(feature = "env") && f.0 != 0 && (state() >> 32) as u32 & f.0 == f.0
 }
 
 /// Whether the compilation target enables every feature of `f`
