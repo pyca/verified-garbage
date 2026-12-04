@@ -51,6 +51,8 @@ import VerifiedGarbage.Proof.Idea.KeyBits
 import VerifiedGarbage.Proof.Idea.Memory
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import Batteries.Data.List.Lemmas
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
@@ -280,9 +282,11 @@ section
 
 Each decryption subkey is a copy, the negation or the inverse of an
 encryption subkey (`invertKey_getD`, `Impl.Idea.invOp`), computed into
-`rdx` (`invWord_ok`; the inverse by a loop of fifteen steps of
-`t := (t ⊙ t) ⊙ a`, `invLoop_ok`), placed in its 16 bits of `r10`
-(`invPlace`), and stored a quadword at a time (`invQuad_ok`).
+`rdx` (`invWord_ok`), placed in its 16 bits of `r10` (`invPlace`), and stored a
+quadword at a time (`invQuad_ok`). The inverse (`inverse_ok`) is
+`a ^ (2¹⁶ - 1)`, from `a ^ (2ⁿ - 1)` for `n` = 1, 2, 4, 8 (`dblLoop_ok`), each squared
+`n` times (`sqLoop_ok`). The proofs run the code with the inverse's inline, and
+`invertKey`, which calls it, meets its contract by `Verified.of_inlineAll_ct`.
 -/
 
 @[expose] public section
@@ -292,7 +296,7 @@ namespace VG.Proof.Idea.X86_64
 open VG VG.X86_64 VG.Impl.Idea.X86_64 VG.Impl.Idea
 
 /-- The registers computing a decryption subkey writes. -/
-abbrev invWrites : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r11]
+abbrev invWrites : List Reg := [.rax, .rcx, .rdx, .r9, .r11]
 
 theorem loadKey_run (z : Spec.Idea.Schedule) (r : Reg) {k : Nat} (hk : k < 52) (t : State)
     (hz : KeyOk z t) :
@@ -322,100 +326,226 @@ theorem loadKey_run (z : Spec.Idea.Schedule) (r : Reg) {k : Nat} (hk : k < 52) (
     simp only [List.mem_singleton] at hq
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hq, ite_false]
 
-theorem invStep_run (t : State) :
-    ∃ t', runBlock isa invStep t = some t' ∧
-      t'.gpr .r9 = (Spec.Idea.mul (Spec.Idea.mul ((t.gpr .r9).setWidth 16) ((t.gpr .r9).setWidth 16))
-        ((t.gpr .r8).setWidth 16)).setWidth 64 ∧
-      t'.gpr .rcx = t.gpr .rcx - 1 ∧ t'.zf = some (t.gpr .rcx - 1 == 0) ∧
-      Keep [.rax, .rcx, .rdx, .r9] t t' := by
-  have h₁ : runBlock isa [.mov .rax (.reg .r9), .mov .rdx (.reg .r9)] t =
-      some ((t.setReg .rax (t.gpr .r9)).setReg .rdx (t.gpr .r9)) := by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, isa, Option.map_some,
-      RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]
-  obtain ⟨t₂, h₂, v₂, e₂⟩ := mul_run ((t.setReg .rax (t.gpr .r9)).setReg .rdx (t.gpr .r9))
-  have h₃ : runBlock isa [.mov .rax (.reg .rdx), .mov .rdx (.reg .r8)] t₂ =
-      some ((t₂.setReg .rax (t₂.gpr .rdx)).setReg .rdx (t₂.gpr .r8)) := by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, isa, Option.map_some,
-      RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]
-  obtain ⟨t₄, h₄, v₄, e₄⟩ := mul_run ((t₂.setReg .rax (t₂.gpr .rdx)).setReg .rdx (t₂.gpr .r8))
-  obtain ⟨t₅, h₅, r9₅, rcx₅, zf₅, e₅⟩ : ∃ t₅, runBlock isa [.mov .r9 (.reg .rdx), .alu .sub .rcx (.imm 1)] t₄ =
-      some t₅ ∧ t₅.gpr .r9 = t₄.gpr .rdx ∧ t₅.gpr .rcx = t₄.gpr .rcx - 1 ∧
-      t₅.zf = some (t₄.gpr .rcx - 1 == 0) ∧ Keep [.rcx, .r9] t₄ t₅ := by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, isa,
-      Option.map_some, Option.bind_some, signExtend_one, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
-      RegUpd.zf_setReg, RegUpd.zf_arithFlags, reduceCtorEq, ↓reduceIte, Option.some.injEq,
-      exists_eq_left', true_and]
-    refine keep_reg_of (fun q hq => ?_) rfl rfl rfl
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hq.1, hq.2, ite_false]
-  have r8₂ : t₂.gpr .r8 = t.gpr .r8 := by
-    rw [e₂.reg .r8 (by decide)]; rfl
-  have rcx₄ : t₄.gpr .rcx = t.gpr .rcx := by
-    rw [e₄.reg .rcx (by decide)]
-    show t₂.gpr .rcx = _
-    rw [e₂.reg .rcx (by decide)]; rfl
-  refine ⟨t₅, run_append (run_append (run_append (run_append h₁ h₂) h₃) h₄) h₅, ?_, ?_, ?_, ?_⟩
-  · rw [r9₅, v₄, RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_self,
-      RegUpd.gpr_setReg_self, v₂, RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_self,
-      RegUpd.gpr_setReg_self, setWidth_setWidth16, r8₂]
-  · rw [rcx₅, rcx₄]
-  · rw [zf₅, rcx₄]
-  · refine ⟨fun q hq => ?_, ?_, ?_, ?_⟩
-    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-      rw [e₅.reg q (by simp [hq.2.1, hq.2.2.2]), e₄.reg q (by simp [hq.1, hq.2.2.1]),
-        RegUpd.gpr_setReg_of_ne _ _ hq.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hq.1,
-        e₂.reg q (by simp [hq.1, hq.2.2.1]), RegUpd.gpr_setReg_of_ne _ _ hq.2.2.1,
-        RegUpd.gpr_setReg_of_ne _ _ hq.1]
-    · rw [e₅.mem, e₄.mem]; exact e₂.mem
-    · rw [e₅.rd, e₄.rd]; exact e₂.rd
-    · rw [e₅.wr, e₄.wr]; exact e₂.wr
+/-- The product `p` of two residues modulo 2¹⁶ + 1, as `mulRes` reduces it. -/
+theorem reduceBorrow (p : Nat) (hp : p ≤ 2 ^ 32) :
+    (BitVec.ofNat 64 p &&& (65535 : BitVec 64)) - BitVec.ofNat 64 p >>> 16 +
+      ((0 - (BitVec.ofBool (decide ((BitVec.ofNat 64 p &&& (65535 : BitVec 64)).toNat <
+        (BitVec.ofNat 64 p >>> 16).toNat))).setWidth 64) &&& (65537 : BitVec 64)) = BitVec.ofNat 64 (p % 65537) := by
+  have hlo : (BitVec.ofNat 64 p &&& (65535 : BitVec 64)).toNat = p % 65536 := by
+    rw [mask_toNat _ _ rfl, BitVec.toNat_ofNat]; omega_arith
+  have hhi : (BitVec.ofNat 64 p >>> 16).toNat = p / 65536 := by
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]; omega_arith
+  apply BitVec.eq_of_toNat_eq
+  by_cases h : p % 65536 < p / 65536
+  · rw [hlo, hhi, decide_eq_true h, show (0 - (BitVec.ofBool true).setWidth 64 : BitVec 64) &&& 65537 = 65537 from by decide,
+      BitVec.toNat_add, BitVec.toNat_sub, hlo, hhi, BitVec.toNat_ofNat, show (65537 : BitVec 64).toNat = 65537 from rfl]
+    have hd := Nat.div_add_mod p 65536
+    have hH : p / 65536 ≤ 65536 := Nat.div_le_of_le_mul hp
+    generalize p / 65536 = H at hd hH h ⊢
+    generalize p % 65536 = L at hd h ⊢
+    subst hd
+    rw [show 65536 * H + L = 65537 * (H - 1) + (L + 65537 - H) by omega_using [h, hH], Nat.mul_add_mod,
+      Nat.mod_eq_of_lt (show L + 65537 - H < 65537 by omega_using [h])]
+    omega_using [h, hH]
+  · rw [hlo, hhi, decide_eq_false h, show (0 - (BitVec.ofBool false).setWidth 64 : BitVec 64) &&& 65537 = 0 from by decide,
+      show ∀ z : BitVec 64, z + 0 = z from BitVec.add_zero, BitVec.toNat_sub, hlo, hhi, BitVec.toNat_ofNat]
+    omega_arith
 
-/-- `c` steps remain: `r9` holds `chain a (15 - c)` in its low word. -/
-structure InvLoop (a : Spec.Idea.Word) (t₀ : State) (c : Nat) (t : State) : Prop where
+theorem signExtend_fermat : BitVec.signExtend 64 (65537 : BitVec 32) = 65537 := by decide
+
+theorem mulRes_run {src : Reg} {x y : Nat} (hx : x ≤ 65536) (hy : y ≤ 65536) (t : State)
+    (hrdx : t.gpr .rdx = BitVec.ofNat 64 x) (hs : t.gpr src = BitVec.ofNat 64 y) :
+    ∃ t', runBlock isa (mulRes src) t = some t' ∧ t'.gpr .rdx = BitVec.ofNat 64 (x * y % 65537) ∧
+      Keep [.rax, .rdx] t t' := by
+  simp only [mulRes, runBlock_cons, runStep_some, runBlock_nil, reduceExec, execAlu, execShift, execImul,
+    readSrc, isa, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, RegUpd.cf_setReg, RegUpd.cf_arithFlags,
+    ↓reduceIte, reduceCtorEq, Nat.reduceLeDiff, and_self, Option.map_some, signExtend_fermat,
+    signExtend_mask, BitVec.ofInt_mul, BitVec.ofInt_toInt, Option.bind_some, Option.some.injEq, exists_eq_left',
+    hrdx, hs, ← BitVec.ofNat_mul, BitVec.sub_self]
+  refine ⟨reduceBorrow (x * y) (Nat.le_trans (Nat.mul_le_mul hx hy) (by decide)), fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2, ite_false]
+
+
+/-- `a ^ e` modulo 2¹⁶ + 1, for `a` a word's residue. -/
+def pw (a : Spec.Idea.Word) (e : Nat) : Nat := Spec.Idea.residue a ^ e % 65537
+
+theorem pw_le (a : Spec.Idea.Word) (e : Nat) : pw a e ≤ 65536 := Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+
+theorem pw_mul (a : Spec.Idea.Word) (e f : Nat) : pw a e * pw a f % 65537 = pw a (e + f) := by
+  rw [pw, pw, pw, ← Nat.mul_mod, ← Nat.pow_add]
+
+theorem pw_inv (a : Spec.Idea.Word) : (BitVec.ofNat 64 (pw a (2 ^ 16 - 1))).setWidth 16 = Spec.Idea.inv a := by
+  rw [Spec.Idea.inv, powMod_eq, show 2 ^ 16 + 1 = 65537 from rfl, pw]
+  exact BitVec.setWidth_ofNat_of_le (by decide) _
+
+/-- The registers `inverse` writes. -/
+abbrev inverseWrites : List Reg := [.rax, .rcx, .rdx, .r9, .r11]
+
+/-- `c` squarings remain of `n`, from `a ^ e`. -/
+structure SqLoop (a : Spec.Idea.Word) (e n : Nat) (t₀ : State) (c : Nat) (t : State) : Prop where
   pos : 1 ≤ c
-  le : c ≤ 15
-  rcx : t.gpr .rcx = BitVec.ofNat 64 c
-  r8 : (t.gpr .r8).setWidth 16 = a
-  r9 : (t.gpr .r9).setWidth 16 = chain a (15 - c)
-  keep : Keep [.rax, .rcx, .rdx, .r9] t₀ t
+  le : c ≤ n
+  r11 : t.gpr .r11 = BitVec.ofNat 64 c
+  rdx : t.gpr .rdx = BitVec.ofNat 64 (pw a (e * 2 ^ (n - c)))
+  keep : Keep [.rax, .rdx, .r11] t₀ t
 
-theorem invLoop_ok (a : Spec.Idea.Word) (t₀ : State) (c : Nat) (t : State) (hi : InvLoop a t₀ c t) :
-    WP isa (.loop (.block invStep) .ne) t (fun t' =>
-      t'.gpr .r9 = (Spec.Idea.inv a).setWidth 64 ∧ Keep [.rax, .rcx, .rdx, .r9] t₀ t') := by
-  refine WP.loop (M := isa) (InvLoop a t₀) (fun c t hi => ?_) c t hi
-  obtain ⟨t', h', r9', rcx', zf', e'⟩ := invStep_run t
-  refine WP.of_runBlock ⟨t', h', ?_⟩
-  have hv : t'.gpr .r9 = (chain a (15 - c + 1)).setWidth 64 := by
-    rw [r9', hi.r9, hi.r8]; rfl
-  have hc : t.gpr .rcx - 1 = BitVec.ofNat 64 (c - 1) := by
-    rw [hi.rcx]
+theorem dec_run (t : State) :
+    runBlock isa [.alu .sub .r11 (.imm 1)] t =
+      some ((arithFlags t (t.gpr .r11 - 1) ((t.gpr .r11).toNat < 1) (subOverflow (t.gpr .r11) 1 (t.gpr .r11 - 1))).setReg .r11
+        (t.gpr .r11 - 1)) := by
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, isa, Option.bind_some, signExtend_one]
+  rfl
+
+theorem sqLoop_ok (a : Spec.Idea.Word) (e n : Nat) (hn : n < 2 ^ 32) (t₀ : State) (c : Nat) (t : State)
+    (hi : SqLoop a e n t₀ c t) :
+    WP isa (.loop (.block (mulRes .rdx ++ ([.alu .sub .r11 (.imm 1)] : List Instr))) .ne) t (fun t' =>
+      t'.gpr .rdx = BitVec.ofNat 64 (pw a (e * 2 ^ n)) ∧ Keep [.rax, .rdx, .r11] t₀ t') := by
+  refine WP.loop (M := isa) (SqLoop a e n t₀) (fun c t hi => ?_) c t hi
+  obtain ⟨t₁, h₁, v₁, e₁⟩ := mulRes_run (src := .rdx) (pw_le a _) (pw_le a _) t hi.rdx hi.rdx
+  refine WP.of_runBlock ⟨_, run_append h₁ (dec_run t₁), ?_⟩
+  have hpos := hi.pos; have hle := hi.le
+  have r11₁ : t₁.gpr .r11 - 1 = BitVec.ofNat 64 (c - 1) := by
+    rw [e₁.reg .r11 (by decide), hi.r11]
     apply BitVec.eq_of_toNat_eq
-    have := hi.pos; have := hi.le
     simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, show (1 : BitVec 64).toNat = 1 from rfl]
     omega_arith
-  have keep' : Keep [.rax, .rcx, .rdx, .r9] t₀ t' := hi.keep.trans e'
+  have hv : t₁.gpr .rdx = BitVec.ofNat 64 (pw a (e * 2 ^ (n - c + 1))) := by
+    rw [v₁, pw_mul, Nat.pow_succ, ← Nat.mul_assoc, Nat.mul_two]
+  have keep' : Keep [.rax, .rdx, .r11] t₀ ((arithFlags t₁ (t₁.gpr .r11 - 1) ((t₁.gpr .r11).toNat < 1)
+      (subOverflow (t₁.gpr .r11) 1 (t₁.gpr .r11 - 1))).setReg .r11 (t₁.gpr .r11 - 1)) :=
+    hi.keep.trans ((e₁.mono (by decide)).trans (keep_reg_of (fun q hq => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+      simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hq.2.2, ite_false]) rfl rfl rfl))
+  rw [r11₁] at keep' ⊢
+  simp only [eval, RegUpd.zf_setReg, RegUpd.zf_arithFlags, Option.map_some, Option.some.injEq]
   by_cases hlast : c = 1
-  · subst hlast
-    left
-    refine ⟨?_, ?_, keep'⟩
-    · simp only [eval, zf', hc]; rfl
-    · rw [hv, show 15 - 1 + 1 = 15 from rfl, chain_inv]
+  · left
+    subst hlast
+    refine ⟨by decide, ?_, keep'⟩
+    rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_arithFlags, hv, show n - 1 + 1 = n by omega_using [hle]]
   · right
-    have := hi.pos; have := hi.le
-    refine ⟨?_, c - 1, by omega_arith, by omega_arith, by omega_using [this], rcx'.trans hc, ?_, ?_, keep'⟩
-    · simp only [eval, zf', hc, Option.map_some, Option.some.injEq]
-      have h : (BitVec.ofNat 64 (c - 1) == 0) = false := by
+    refine ⟨?_, c - 1, by omega_using [hpos], by omega_using [hpos, hlast], by omega_using [hle], ?_, ?_, keep'⟩
+    · have h : (BitVec.ofNat 64 (c - 1) == 0) = false := by
         simp only [beq_eq_false_iff_ne, ne_eq]
         intro h
         have := congrArg BitVec.toNat h
         simp only [BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at this
         omega_arith
       rw [h]; rfl
-    · rw [e'.reg .r8 (by decide)]; exact hi.r8
-    · rw [hv, setWidth_setWidth16, show 15 - c + 1 = 15 - (c - 1) by omega_arith]
+    · exact RegUpd.gpr_setReg_self _ _ _
+    · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_arithFlags, hv,
+        show n - c + 1 = n - (c - 1) by omega_using [hpos, hle]]
+
+
+/-- `k` doublings of `n` done: `rcx` is `n = 2ᵏ`, and `rdx` is `a ^ (2ⁿ - 1)`. -/
+structure DblLoop (a : Spec.Idea.Word) (t₀ : State) (c : Nat) (t : State) : Prop where
+  pos : 1 ≤ c
+  le : c ≤ 4
+  rcx : t.gpr .rcx = BitVec.ofNat 64 (2 ^ (4 - c))
+  rdx : t.gpr .rdx = BitVec.ofNat 64 (pw a (2 ^ 2 ^ (4 - c) - 1))
+  keep : Keep inverseWrites t₀ t
+
+theorem tail_dbl (t : State) :
+    ∃ t', runBlock isa [.alu .add .rcx (.reg .rcx), .alu .cmp .rcx (.imm 16)] t = some t' ∧
+      t'.gpr .rcx = t.gpr .rcx + t.gpr .rcx ∧ t'.zf = some (t.gpr .rcx + t.gpr .rcx - 16 == 0) ∧
+      Keep [.rcx] t t' := by
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, isa, Option.bind_some,
+    show BitVec.signExtend 64 (16 : BitVec 32) = 16 by decide, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+    RegUpd.zf_arithFlags, ↓reduceIte, Option.some.injEq, exists_eq_left', true_and]
+  refine keep_reg_of (fun q hq => ?_) rfl rfl rfl
+  simp only [List.mem_singleton] at hq
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hq, ite_false]
+
+theorem two_pow_le : ∀ c < 5, 1 ≤ c → 2 ^ (4 - c) ≤ 8 ∧ 2 ^ (4 - c) + 2 ^ (4 - c) = 2 ^ (4 - (c - 1)) := by decide
+
+theorem dblLoop_ok (a : Spec.Idea.Word) (t₀ : State) (c : Nat) (t : State) (hi : DblLoop a t₀ c t) :
+    WP isa (.loop
+        (.seq (.block [.mov .r9 (.reg .rdx), .mov .r11 (.reg .rcx)])
+          (.seq (.loop (.block (mulRes .rdx ++ ([.alu .sub .r11 (.imm 1)] : List Instr))) .ne)
+            (.block (mulRes .r9 ++ ([.alu .add .rcx (.reg .rcx), .alu .cmp .rcx (.imm 16)] : List Instr)))))
+        .ne) t (fun t' =>
+      t'.gpr .rdx = BitVec.ofNat 64 (pw a (2 ^ 16 - 1)) ∧ Keep inverseWrites t₀ t') := by
+  refine WP.loop (M := isa) (DblLoop a t₀) (fun c t hi => ?_) c t hi
+  obtain ⟨hn8, hnn⟩ := two_pow_le c (Nat.lt_succ_of_le hi.le) hi.pos
+  have hpos := hi.pos; have hle := hi.le; have hrcx := hi.rcx; have hrdx := hi.rdx
+  have hn0 := Nat.two_pow_pos (4 - c)
+  generalize hn : 2 ^ (4 - c) = n at hn8 hnn hrcx hrdx hn0
+  have hp1 := Nat.one_le_two_pow (n := n)
+  have he : (2 ^ n - 1) * 2 ^ n + (2 ^ n - 1) = 2 ^ (n + n) - 1 := by
+    rw [Nat.pow_add, Nat.sub_mul, Nat.one_mul]
+    have := Nat.mul_le_mul_right (2 ^ n) hp1
+    omega_using [this, hp1]
+  apply WP.seq
+  refine WP.of_runBlock ⟨(t.setReg .r9 (t.gpr .rdx)).setReg .r11 (t.gpr .rcx), by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, isa, Option.map_some,
+      RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte], ?_⟩
+  apply WP.seq
+  refine WP.mono (sqLoop_ok a (2 ^ n - 1) n (by omega_using [hn8]) _ n _ ⟨hn0, Nat.le_refl _, ?_, ?_,
+    fun _ _ => rfl, rfl, rfl, rfl⟩) fun t₂ ⟨v₂, e₂⟩ => ?_
+  · rw [RegUpd.gpr_setReg_self, hrcx]
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_of_ne _ _ (by decide), hrdx, Nat.sub_self,
+      Nat.pow_zero, Nat.mul_one]
+  obtain ⟨t₃, h₃, v₃, e₃⟩ := mulRes_run (src := .r9) (pw_le a _) (pw_le a (2 ^ n - 1)) t₂ v₂ (by
+    rw [e₂.reg .r9 (by decide), RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_self, hrdx])
+  obtain ⟨t₄, h₄, rcx₄, zf₄, e₄⟩ := tail_dbl t₃
+  refine WP.of_runBlock ⟨t₄, run_append h₃ h₄, ?_⟩
+  have rcx₃ : t₃.gpr .rcx + t₃.gpr .rcx = BitVec.ofNat 64 (n + n) := by
+    rw [e₃.reg .rcx (by decide), e₂.reg .rcx (by decide), RegUpd.gpr_setReg_of_ne _ _ (by decide),
+      RegUpd.gpr_setReg_of_ne _ _ (by decide), hrcx, BitVec.ofNat_add]
+  have rdx₄ : t₄.gpr .rdx = BitVec.ofNat 64 (pw a (2 ^ (n + n) - 1)) := by
+    rw [e₄.reg .rdx (by decide), v₃, pw_mul, he]
+  have keep₁ : Keep inverseWrites t ((t.setReg .r9 (t.gpr .rdx)).setReg .r11 (t.gpr .rcx)) :=
+    keep_reg_of (fun q hq => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+      rw [RegUpd.gpr_setReg_of_ne _ _ hq.2.2.2.2, RegUpd.gpr_setReg_of_ne _ _ hq.2.2.2.1]) rfl rfl rfl
+  have keep' : Keep inverseWrites t₀ t₄ := hi.keep.trans (keep₁.trans ((e₂.mono (by decide)).trans
+    ((e₃.mono (by decide)).trans (e₄.mono (by decide)))))
+  rw [rcx₃] at rcx₄ zf₄
+  rw [hnn] at rcx₄ zf₄ rdx₄
+  clear he hnn hn hn0 hn8 hp1 hrcx hrdx v₂ e₂ v₃ e₃ h₃ h₄ rcx₃ e₄ keep₁
+  by_cases hlast : c = 1
+  · left
+    subst hlast
+    rw [show 2 ^ (4 - (1 - 1)) = 16 from rfl] at rdx₄
+    exact ⟨by simp only [eval, zf₄]; decide, rdx₄, keep'⟩
+  · right
+    refine ⟨?_, c - 1, by omega_using [hpos], ⟨by omega_using [hpos, hlast], by omega_using [hle], rcx₄, rdx₄, keep'⟩⟩
+    simp only [eval, zf₄]
+    have : ∀ c < 5, 1 ≤ c → c ≠ 1 → (Option.map (!·) (some (BitVec.ofNat 64 (2 ^ (4 - (c - 1))) - 16 == 0))) = some true := by
+      decide
+    exact this c (Nat.lt_succ_of_le hle) hpos hlast
+
+theorem inverse_ok (t : State) :
+    WP isa inverse t (fun t' => t'.gpr .rdx = (Spec.Idea.inv ((t.gpr .rdx).setWidth 16)).setWidth 64 ∧
+      Keep inverseWrites t t') := by
+  obtain ⟨t₁, h₁, rdx₁, rcx₁, e₁⟩ : ∃ t₁, runBlock isa [.alu .sub .rdx (.imm 1), .alu .and .rdx (.imm 0xffff),
+      .alu .add .rdx (.imm 1), .mov32 .rcx (.imm 1)] t = some t₁ ∧
+      t₁.gpr .rdx = ((t.gpr .rdx - 1) &&& 65535) + 1 ∧ t₁.gpr .rcx = 1 ∧ Keep [.rcx, .rdx] t t₁ := by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, readSrc32, isa, signExtend_one,
+      signExtend_mask, Option.map_some, Option.bind_some, State.setReg32, RegUpd.gpr_setReg,
+      reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left', true_and]
+    refine ⟨by rfl, keep_reg_of (fun q hq => ?_) rfl rfl rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hq.1, hq.2, ite_false]
+  apply WP.seq
+  refine WP.of_runBlock ⟨t₁, h₁, ?_⟩
+  apply WP.seq
+  refine WP.mono (dblLoop_ok ((t.gpr .rdx).setWidth 16) t₁ 4 t₁ ⟨by decide, by decide, rcx₁, ?_,
+    fun _ _ => rfl, rfl, rfl, rfl⟩) fun t₂ ⟨v₂, e₂⟩ => ?_
+  · apply BitVec.eq_of_toNat_eq
+    rw [rdx₁, prep_toNat _ _ rfl, BitVec.toNat_ofNat, show 2 ^ 2 ^ (4 - 4) - 1 = 1 from rfl, pw, Nat.pow_one]
+    have := residue_le ((t.gpr .rdx).setWidth 16)
+    omega_using [this]
+  · refine WP.of_runBlock ⟨(arithFlags t₂ (t₂.gpr .rdx &&& 65535) false false).setReg .rdx (t₂.gpr .rdx &&& 65535), by
+      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, isa, Option.bind_some,
+        signExtend_mask], ?_, ?_⟩
+    · rw [RegUpd.gpr_setReg_self, mask_setWidth, v₂, pw_inv]
+    · refine (e₁.mono (by decide)).trans (e₂.trans ⟨fun q hq => ?_, rfl, rfl, rfl⟩)
+      rw [RegUpd.gpr_setReg_of_ne _ _ (by intro h; subst h; exact hq (by decide))]; rfl
 
 theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) (hz : KeyOk z t) :
-    WP isa (invWord n) t (fun t' =>
+    WP isa (invWord inverse n) t (fun t' =>
       t'.gpr .rdx = ((Spec.Idea.invertKey z).getD n 0).setWidth 64 ∧ Keep invWrites t t') := by
   rw [invertKey_getD z hn]
   have hk := invOp_lt hn
@@ -448,26 +578,10 @@ theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) 
     · exact (e₁.mono (by decide)).trans (e₂.mono (by decide))
   | inv =>
     apply WP.seq
-    obtain ⟨t₁, h₁, v₁, e₁⟩ := loadKey_run z .r8 hk t hz
-    obtain ⟨t₂, h₂, r8₂, r9₂, rcx₂, e₂⟩ : ∃ t₂, runBlock isa [.mov .r9 (.reg .r8), .mov32 .rcx (.imm 15)] t₁ =
-        some t₂ ∧ t₂.gpr .r8 = t₁.gpr .r8 ∧ t₂.gpr .r9 = t₁.gpr .r8 ∧ t₂.gpr .rcx = 15 ∧
-        Keep [.r9, .rcx] t₁ t₂ := by
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, isa,
-        Option.map_some, State.setReg32, RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte,
-        Option.some.injEq, exists_eq_left', true_and]
-      refine ⟨by rfl, keep_reg_of (fun q hq => ?_) rfl rfl rfl⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-      simp only [RegUpd.gpr_setReg, hq.1, hq.2, ite_false]
-    refine WP.of_runBlock ⟨t₂, run_append h₁ h₂, ?_⟩
-    apply WP.seq
-    refine WP.mono (invLoop_ok (z.getD k 0) t₂ 15 t₂ ⟨by decide, by decide, rcx₂, by rw [r8₂, v₁],
-      by rw [r9₂, v₁]; rfl, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩) fun t₃ ⟨r9₃, e₃⟩ => ?_
-    refine WP.of_runBlock ⟨t₃.setReg .rdx (t₃.gpr .r9), by
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, isa, Option.map_some], ?_, ?_⟩
-    · rw [RegUpd.gpr_setReg_self, r9₃]; rfl
-    · refine (e₁.mono (by decide)).trans ((e₂.mono (by decide)).trans ((e₃.mono (by decide)).trans
-        ⟨fun q hq => ?_, rfl, rfl, rfl⟩))
-      exact RegUpd.gpr_setReg_of_ne _ _ (by intro h; subst h; exact hq (by decide))
+    obtain ⟨t₁, h₁, v₁, e₁⟩ := loadKey_run z .rdx hk t hz
+    refine WP.of_runBlock ⟨t₁, h₁, WP.mono (inverse_ok t₁) fun t₂ ⟨v₂, e₂⟩ => ⟨?_, ?_⟩⟩
+    · rw [v₂, v₁]; rfl
+    · exact (e₁.mono (by decide)).trans e₂
 
 /-- Decryption subkey `n` of `z`. -/
 abbrev dk (z : Spec.Idea.Schedule) (n : Nat) : Spec.Idea.Word := (Spec.Idea.invertKey z).getD n 0
@@ -521,12 +635,12 @@ theorem invPlace_run (z : Spec.Idea.Schedule) (q i : Nat) (hi : i < 4) (t : Stat
       simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
 
 /-- The registers computing a quadword of decryption subkeys writes. -/
-abbrev quadWrites : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11]
+abbrev quadWrites : List Reg := [.rax, .rcx, .rdx, .r9, .r10, .r11]
 
 theorem quadWord_ok (z : Spec.Idea.Schedule) (q i : Nat) (hq : q < 13) (hi : i < 4) (t : State)
     (hz : KeyOk z t) (hacc : i = 0 ∨ Acc z q i t) {rest : Prog isa} {Q : State → Prop}
     (hrest : ∀ t', Acc z q (i + 1) t' → Keep quadWrites t t' → WP isa rest t' Q) :
-    WP isa (.seq (invWord (4 * q + i)) (.seq (.block (invPlace (4 * q + i))) rest)) t Q := by
+    WP isa (.seq (invWord inverse (4 * q + i)) (.seq (.block (invPlace (4 * q + i))) rest)) t Q := by
   apply WP.seq
   refine WP.mono (invWord_ok z (by omega_using [hq, hi]) t hz) fun t₁ ⟨v₁, e₁⟩ => ?_
   apply WP.seq
@@ -564,7 +678,7 @@ theorem QInv.keyOk {s₀ t : State} {q : Nat} (hp : InvPre s₀) (hi : QInv s₀
     exact hp.sep.sub_right (Region.sub_prefix (by omega_using [hq]))) (by decide))] at h
 
 theorem invQuad_ok (s₀ : State) (hp : InvPre s₀) (q : Nat) (hq : q < 13) (t : State)
-    (hi : QInv s₀ q t) : WP isa (invQuad q) t (QInv s₀ (q + 1)) := by
+    (hi : QInv s₀ q t) : WP isa (invQuad inverse q) t (QInv s₀ (q + 1)) := by
   have hz := hi.keyOk hp (by omega_using [hq])
   simp only [invQuad, show List.range 4 = [0, 1, 2, 3] from rfl, List.foldr_cons, List.foldr_nil]
   refine quadWord_ok _ q 0 hq (by decide) t hz (Or.inl rfl) fun t₁ a₁ e₁ => ?_
@@ -603,7 +717,7 @@ theorem invQuad_ok (s₀ : State) (hp : InvPre s₀) (q : Nat) (hq : q < 13) (t 
 
 /-- Quadwords `q … q + n - 1`. -/
 def quads (q n : Nat) : Prog isa :=
-  (List.range' q n).foldr (fun q rest => .seq (invQuad q) rest) (.block [])
+  (List.range' q n).foldr (fun q rest => .seq (invQuad inverse q) rest) (.block [])
 
 theorem quads_ok (s₀ : State) (hp : InvPre s₀) :
     ∀ n q, q + n = 13 → ∀ t, QInv s₀ q t → WP isa (quads q n) t (QInv s₀ 13)
@@ -616,7 +730,7 @@ theorem quads_ok (s₀ : State) (hp : InvPre s₀) :
     exact WP.mono (invQuad_ok s₀ hp q (by omega_using [h]) t hi) fun t₁ h₁ =>
       quads_ok s₀ hp n (q + 1) (by omega_using [h]) t₁ h₁
 
-theorem invertKey_eq : invertKey = quads 0 13 := rfl
+theorem invertKey_inlineAll : invertKey.inlineAll = quads 0 13 := by kernel_rfl
 
 /-- `vg_idea_invert_key` on x86-64. -/
 def invertContract : Contract isa where
@@ -627,15 +741,15 @@ def invertContract : Contract isa where
     s.rd = [sched] ∧ s.wr = [out] ∧ sched.Disjoint out ∧ ret.Disjoint out
   post s s' := Spec.Idea.scheduleAt s'.mem (s.gpr .rsi) =
     Spec.Idea.invertKey (Spec.Idea.scheduleAt s.mem (s.gpr .rdi))
-  pub := PublicRegs [.rdi, .rsi]
+  pub := PublicRegs [.rdi, .rsi, .rsp]
 
 theorem invert_correct (s : State) (hs : invertContract.pre s) :
-    ∃ t s', Exec isa invertKey s t s' ∧ abiPreserved s s' ∧ invertContract.post s s' := by
+    ∃ t s', Exec isa invertKey.inlineAll s t s' ∧ abiPreserved s s' ∧ invertContract.post s s' := by
   obtain ⟨hrd, hwr, hsep, hret⟩ := hs
   have hp : InvPre s := ⟨by rw [hrd]; simp, by rw [hwr]; simp, hsep⟩
   obtain ⟨tr, s', he, hi⟩ := quads_ok s hp 13 0 rfl s ⟨rfl, rfl, rfl, rfl, fun _ _ => rfl,
     Frame.refl _ _, fun i hi => absurd hi (by omega_using [])⟩
-  rw [← invertKey_eq] at he
+  rw [← invertKey_inlineAll] at he
   refine ⟨tr, s', he, abiPreserved_of_exec (by lit_decide) he ⟨fun r hr => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact hi.regs _ (by decide)
@@ -662,10 +776,23 @@ def invertSat : State where
   rd := [⟨0x1000, 104⟩]
   wr := [⟨0x2000, 104⟩]
 
-theorem invertKey_verified : Verified target invertKey (Spec.Idea.invertKeyContract abi) := by
-  refine Verified.of_correct invert_correct (invertKey_constantTime _) ?_
+theorem publicRegs_three (s₁ s₂ : State) : PublicRegs [.rdi, .rsi, .rsp] s₁ s₂ ↔
+    s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp := by
+  simp [PublicRegs]
+
+theorem invert_implies : invertContract.Implies (Spec.Idea.invertKeyContract abi 8) := by
   sig_implies [Spec.Idea.invertKeyContract, Spec.Idea.invertKeySig, Spec.Idea.invertKeyPost, abi,
-    argRegs, invertContract, publicRegs_two] [invertSat] using invertSat
+    argRegs, invertContract, publicRegs_three] [invertSat] using invertSat
+
+theorem invertKey_verified : Verified target invertKey (Spec.Idea.invertKeyContract abi 8) :=
+  Verified.of_inlineAll_ct (d := 1) (by lit_decide) (by decide) invert_correct (invertKey_constantTime _)
+    invert_implies (fun _ h => Sig.clearN_of_pre (d := 0) h) (fun s b hv u hs hp => by
+      obtain ⟨-, hwr, -, -⟩ := invert_implies.pre s hs
+      have hc := Sig.clearN_of_pre (d := 0) hs
+      refine Eq.trans (scheduleAt_congr fun i hi => ?_) hp
+      have hn := hc ⟨s.gpr .rsi, 104⟩ (by rw [hwr]; simp) (s.gpr .rsi + BitVec.ofNat 64 i)
+        (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi]))
+      simp only [State.patch, overlay, hn, ite_false])
 
 end VG.Proof.Idea.X86_64
 
@@ -920,7 +1047,7 @@ theorem expandKey_codeSp : (Impl.Idea.X86_64.expandKey).all (fun i => !VG.X86_64
 (`taint_decide_sels`), which analyses the code they share once. -/
 theorem residue :
     SelResidue Spec.Idea.expandKeyApi.sig 0 [] [] expandKeyCode ∧
-    SelResidue Spec.Idea.invertKeyApi.sig 0 [] [] invertKeyCode ∧
+    SelResidue Spec.Idea.invertKeyApi.sig 8 [] [] invertKeyCode ∧
     SelResidue Spec.Idea.ecbApi.sig 24 [] [(0, 2)] ecbCode ∧
     SelResidue Spec.Idea.cbcEncryptChainedApi.sig 192 [] [(8, 1)] cbcEncryptCode ∧
     SelResidue Spec.Idea.cbcDecryptChainedApi.sig 192 [] [(8, 1)] cbcDecryptCode ∧
@@ -952,10 +1079,10 @@ theorem invertKey_codeSp : (Impl.Idea.X86_64.invertKey).all (fun i => !VG.X86_64
 /-- `Spec.Idea.invertKeyApi`'s function as emitted (`Impl.Idea.X86_64.Fn.invertKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem invertKey_scrubbed :
-    VerifiedScrubbed target Impl.Idea.X86_64.Fn.invertKey (Spec.Idea.invertKeyApi.contract X86_64.abi 0) 0 :=
+    VerifiedScrubbed target Impl.Idea.X86_64.Fn.invertKey (Spec.Idea.invertKeyApi.contract X86_64.abi 8) 0 :=
   verifiedScrubbedSel (api := Spec.Idea.invertKeyApi)
     { code := invertKeyCode
-      stack := 0
+      stack := 8
       verified := Proof.Idea.X86_64.invertKey_verified
       spSafe := invertKey_codeSp }
     .sse [] (invertKeyOut _) (RScrub.pubOk_nil _) residue.2.1.choose_spec

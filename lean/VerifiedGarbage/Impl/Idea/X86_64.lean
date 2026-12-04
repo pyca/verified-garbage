@@ -27,8 +27,12 @@ time (`mov`, `ror`, `and` with a mask, `xor`), and stores it.
 ## `vg_idea_invert_key` (`schedule = rdi`, `inverse = rsi`)
 
 Each decryption subkey is a copy, the negation or the ⊙-inverse of an
-encryption subkey (`invOp`). The inverse of `a` is `a ^ (2¹⁶ - 1)`: fifteen
-iterations of `t := (t ⊙ t) ⊙ a` from `t = a`, a loop with a public count.
+encryption subkey (`invOp`). The inverses, 18 of them, share one function
+(`inverse`), which computes `a ^ (2¹⁶ - 1)` from `a` by 15 squarings and 4
+multiplications: `a ^ (2²ⁿ - 1)` is `a ^ (2ⁿ - 1)` squared `n` times, times
+`a ^ (2ⁿ - 1)`. It works on residues in `0 … 2¹⁶`, which a product's reduction
+gives back (`mulRes`), so only `a` is prepared as `mulCode` prepares its
+operands. The loop counts are public.
 
 ## `vg_idea_ecb` (`schedule = rdi`, `data = rsi`, `n = rdx`, scratch `rcx`)
 
@@ -88,20 +92,35 @@ def loadKey (r : Reg) (k : Nat) : List Instr :=
   if k ≤ 48 then [.mov r (.mem (at_ .rdi (2 * k)))]
   else [.mov r (.mem (at_ .rdi 96)), .shift .shr r (16 * (k - 48))]
 
-/-- `t := (t ⊙ t) ⊙ a` with `t = r9`, `a = r8`, and the count in `rcx`. -/
-def invStep : List Instr :=
-  ([.mov .rax (.reg .r9), .mov .rdx (.reg .r9)] : List Instr) ++ mulCode ++
-  ([.mov .rax (.reg .rdx), .mov .rdx (.reg .r8)] : List Instr) ++ mulCode ++
-  ([.mov .r9 (.reg .rdx), .alu .sub .rcx (.imm 1)] : List Instr)
+/-- `rdx := rdx * src mod 2¹⁶ + 1`, for `rdx` and `src` at most 2¹⁶, clobbering
+`rax`: the product's low 16 bits less the rest of it, plus `2¹⁶ + 1` if that
+borrows. -/
+def mulRes (src : Reg) : List Instr := [
+  .imul .rdx src,
+  .mov .rax (.reg .rdx), .alu .and .rdx (.imm 0xffff), .shift .shr .rax 16,
+  .alu .sub .rdx (.reg .rax),
+  .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 0x10001), .alu .add .rdx (.reg .rax)]
 
-/-- Decryption subkey `n` into `rdx`, zero-extended. -/
-def invWord (n : Nat) : Prog isa :=
+/-- `rdx := rdx⁻¹` (of its low 16 bits; zero-extended). With `rcx` `n`, `rdx` is
+`a ^ (2ⁿ - 1)`; `r9` keeps it while `r11` counts the `n` squarings. -/
+def inverse : Prog isa :=
+  .seq (.block [.alu .sub .rdx (.imm 1), .alu .and .rdx (.imm 0xffff), .alu .add .rdx (.imm 1),
+      .mov32 .rcx (.imm 1)])
+    (.seq
+      (.loop
+        (.seq (.block [.mov .r9 (.reg .rdx), .mov .r11 (.reg .rcx)])
+          (.seq (.loop (.block (mulRes .rdx ++ ([.alu .sub .r11 (.imm 1)] : List Instr))) .ne)
+            (.block (mulRes .r9 ++ ([.alu .add .rcx (.reg .rcx), .alu .cmp .rcx (.imm 16)] : List Instr)))))
+        .ne)
+      (.block [.alu .and .rdx (.imm 0xffff)]))
+
+/-- Decryption subkey `n` into `rdx`, zero-extended, with `inv` for `inverse`. -/
+def invWord (inv : Prog isa) (n : Nat) : Prog isa :=
   match invOp n with
   | (.copy, k) => .block (loadKey .rdx k ++ ([.alu .and .rdx (.imm 0xffff)] : List Instr))
   | (.neg, k) => .block (loadKey .r11 k ++
       ([.alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .r11), .alu .and .rdx (.imm 0xffff)] : List Instr))
-  | (.inv, k) => .seq (.block (loadKey .r8 k ++ ([.mov .r9 (.reg .r8), .mov32 .rcx (.imm 15)] : List Instr)))
-      (.seq (.loop (.block invStep) .ne) (.block [.mov .rdx (.reg .r9)]))
+  | (.inv, k) => .seq (.block (loadKey .rdx k)) inv
 
 /-- Decryption subkey `n` into its place in `r10`. -/
 def invPlace (n : Nat) : List Instr :=
@@ -109,12 +128,16 @@ def invPlace (n : Nat) : List Instr :=
   else [.shift .shl .rdx (16 * (n % 4)), .alu .or .r10 (.reg .rdx)]
 
 /-- Decryption subkeys `4q … 4q + 3`, stored. -/
-def invQuad (q : Nat) : Prog isa :=
-  (List.range 4).foldr (fun i rest => .seq (invWord (4 * q + i)) (.seq (.block (invPlace (4 * q + i))) rest))
+def invQuad (inv : Prog isa) (q : Nat) : Prog isa :=
+  (List.range 4).foldr (fun i rest => .seq (invWord inv (4 * q + i)) (.seq (.block (invPlace (4 * q + i))) rest))
     (.block [.store (at_ .rsi (8 * q)) .r10])
 
-def invertKey : Prog isa :=
-  (List.range 13).foldr (fun q rest => .seq (invQuad q) rest) (.block [])
+/-- The decryption subkeys, with `inv` for `inverse`. -/
+def invertKeyWith (inv : Prog isa) : Prog isa :=
+  (List.range 13).foldr (fun q rest => .seq (invQuad inv q) rest) (.block [])
+
+/-- The decryption subkeys, calling `inverse`. -/
+def invertKey : Prog isa := invertKeyWith (.call "vg_idea_inverse" inverse)
 
 /-! ## ECB -/
 
