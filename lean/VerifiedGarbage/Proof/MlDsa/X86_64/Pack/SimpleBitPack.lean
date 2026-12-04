@@ -20,6 +20,9 @@ import VerifiedGarbage.Proof.MlDsa.Pack.Stream
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.MlKem.X86_64.CompressEncode
 import VerifiedGarbage.Proof.Mont.Read
+import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
+import VerifiedGarbage.Proof.MlKem.X86_64.VLay
+import VerifiedGarbage.Proof.Framework.X86_64.StraightY
 meta import VerifiedGarbage.Proof.MlDsa.Pack.Bits
 meta import VerifiedGarbage.Proof.MlDsa.Pack.Mem
 meta import VerifiedGarbage.Proof.MlKem.Mem
@@ -518,9 +521,300 @@ end
 end
 
 /-!
+# ML-DSA on x86-64: packing four values at a time
+
+`packVec_ok`: a group of `packVec` is the number whose base-`2ᵈ` digits are
+the eight values (`GroupOk`, which `packBody` meets too), for any `vld`
+that loads four values (`VldOk`).
+-/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.X86_64.Pack
+
+open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Pack
+open VG.Impl.MlKem.X86_64 (xb xmov)
+open VG.Proof.MlKem.X86_64 (Keep WP.keep Written shr_toNat xmm_setXmm Written.append toNat_setWidth64
+  add_ofNat_zero sx_ofNat)
+open VG.Proof.MlKem (digits digits_cons digits_nil ofNat8_eq mod_pow_div_mod)
+
+/-- `w = 8n` bits stored at `o`. -/
+theorem written_writeW (m : Mem) (o : Addr) {w n : Nat} (hw : w = 8 * n) (X : BitVec w) :
+    Written m (m.writeW o X) o n fun j => BitVec.ofNat 8 (X.toNat / 2 ^ (8 * j)) := by
+  subst hw
+  intro x
+  simp only [Mem.writeW, Mem.write, Nat.mul_div_cancel_left n (show 0 < 8 by decide)]
+  split
+  · apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.extractLsb'_toNat, BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    rw [Nat.mod_eq_of_lt (a := X.toNat) (by rw [Nat.mul_div_cancel_left n (by decide)]; exact X.isLt)]
+  · rfl
+
+/-- Only `xmm0` and `xmm1` changed of the SSE registers. -/
+def Keep01 (s s' : State) : Prop := ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → s'.xmm r = s.xmm r
+
+theorem Keep01.refl (s : State) : Keep01 s s := fun _ _ _ => rfl
+theorem Keep01.trans {s₁ s₂ s₃ : State} (h : Keep01 s₁ s₂) (h' : Keep01 s₂ s₃) : Keep01 s₁ s₃ :=
+  fun r h0 h1 => (h' r h0 h1).trans (h r h0 h1)
+
+/-- The low half of `x | x >> (32 - d)`, for a quadword of two values. -/
+theorem pair_toNat {d : Nat} (hd : d ≤ 16) {x : BitVec 64} (h0 : x.toNat % 2 ^ 32 < 2 ^ d) (h1 : x.toNat / 2 ^ 32 < 2 ^ d) :
+    (BitVec.setWidth 32 (x ||| x >>> (32 - d))).toNat = x.toNat % 2 ^ 32 + 2 ^ d * (x.toNat / 2 ^ 32) := by
+  have e : 2 ^ 32 = 2 ^ (32 - d) * 2 ^ d := by rw [← Nat.pow_add]; congr 1; omega_arith
+  have hp : 2 ^ d ≤ 2 ^ (32 - d) := Nat.pow_le_pow_right (by decide) (by omega_arith)
+  have hs : x.toNat / 2 ^ (32 - d) = 2 ^ d * (x.toNat / 2 ^ 32) := by
+    conv => lhs; rw [← Nat.mod_add_div x.toNat (2 ^ 32), show 2 ^ 32 * (x.toNat / 2 ^ 32) = 2 ^ (32 - d) * (2 ^ d * (x.toNat / 2 ^ 32)) by rw [← Nat.mul_assoc, ← e]]
+    rw [Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt (by omega_arith), Nat.zero_add]
+  have hl : 2 ^ d * (x.toNat / 2 ^ 32) < 2 ^ 32 := by
+    refine Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left h1 (Nat.two_pow_pos _)) ?_
+    rw [← Nat.pow_add]; exact Nat.pow_le_pow_right (by decide) (by omega_arith)
+  rw [BitVec.toNat_setWidth, BitVec.toNat_or, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hs, Nat.or_mod_two_pow,
+    Nat.mod_eq_of_lt hl, Nat.or_comm, ← Nat.two_pow_add_eq_or_of_lt h0, Nat.add_comm]
+
+theorem qword_pair {x : BitVec 128} {i : Nat} :
+    (qword x i).toNat % 2 ^ 32 = (dword x (2 * i)).toNat ∧ (qword x i).toNat / 2 ^ 32 = (dword x (2 * i + 1)).toNat := by
+  rw [Arith.dword_lo, Arith.dword_hi]
+  constructor
+  · rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
+  · rw [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, 
+      Nat.mod_eq_of_lt (a := (qword x i).toNat / 2 ^ 32) (Nat.div_lt_of_lt_mul (by exact (qword x i).isLt))]
+
+/-- The four doublewords of `xmm0` as one number. -/
+def quad (d : Nat) (x : BitVec 128) : Nat :=
+  (dword x 0).toNat + 2 ^ d * (dword x 1).toNat + 2 ^ (2 * d) * ((dword x 2).toNat + 2 ^ d * (dword x 3).toNat)
+
+theorem add_mul_lt {A B m k : Nat} (hA : A < 2 ^ m) (hB : B < 2 ^ m) (hk : 2 * m ≤ k) : A + 2 ^ m * B < 2 ^ k := by
+  have h := Nat.mul_le_mul_left (2 ^ m) (Nat.succ_le_of_lt hB)
+  rw [Nat.mul_succ, ← Nat.pow_add, ← Nat.two_mul] at h
+  exact Nat.lt_of_lt_of_le (by omega_arith) (Nat.le_trans h (Nat.pow_le_pow_right (by decide) hk))
+
+theorem add_shl_mod {A B m : Nat} (hA : A < 2 ^ m) (hB : B < 2 ^ m) (hm : 2 * m ≤ 64) :
+    (A + 2 ^ m * B % 2 ^ 64) % 2 ^ 64 = A + 2 ^ m * B := by
+  have := add_mul_lt hA hB hm
+  rw [Nat.add_mod_mod, Nat.mod_eq_of_lt this]
+
+theorem qword_punpckhqdq0 (a b : BitVec 128) : qword (XBinOp.eval .punpckhqdq a b) 0 = qword a 1 := by
+  simp only [XBinOp.eval]
+  exact Arith.qword_app0 _ _
+
+theorem packQuad_ok {d : Nat} (hd1 : 1 ≤ d) (hd : d ≤ 13) {r : Reg} (hr : r = .r10 ∨ r = .rax) (s : State)
+    (h : ∀ j < 4, (dword (s.xmm .xmm0) j).toNat < 2 ^ d) :
+    WP isa (.block (packQuad d r)) s fun s' =>
+      ((s'.gpr r).toNat = quad d (s.xmm .xmm0) ∧ s'.mem = s.mem ∧ Keep01 s s') ∧ Keep [r, .r11] s s' := by
+  refine WP.keep _ ?_ (by rcases hr with rfl | rfl <;> rfl)
+  have hr11 : r ≠ .r11 := by rcases hr with rfl | rfl <;> decide
+  unfold packQuad
+  vrunm [eval_movdqa, hr11, hr11.symm, execShift, show 1 ≤ 2 * d by omega_arith, show 2 * d ≤ 63 by omega_arith]
+  refine ⟨?_, fun r' h0 h1 => by
+    simp only [xmm_setXmm, RegUpd.xmm_setReg, RegUpd.xmm_setFlags, h0, h1, ite_false]⟩
+  have hp : ∀ i < 2, (BitVec.setWidth 64 (BitVec.setWidth 32 (qword (XBinOp.eval .por (s.xmm .xmm0)
+      (XShiftOp.eval .psrlq (s.xmm .xmm0) (BitVec.ofNat 8 (32 - d)))) i))).toNat =
+      (dword (s.xmm .xmm0) (2 * i)).toNat + 2 ^ d * (dword (s.xmm .xmm0) (2 * i + 1)).toNat := fun i hi => by
+    have hn : (BitVec.ofNat 8 (32 - d)).toNat = 32 - d := by rw [BitVec.toNat_ofNat]; omega_arith
+    obtain ⟨e0, e1⟩ := @qword_pair (s.xmm .xmm0) i
+    rw [XBinOp.eval, StraightY.qword_or, StraightY.qword_psrlq _ (by rw [hn]; omega_arith) hi, hn, toNat_setWidth64,
+      pair_toNat (by omega_arith) (by rw [e0]; exact h _ (by omega_arith)) (by rw [e1]; exact h _ (by omega_arith)), e0, e1]
+  have hl : ∀ i < 2, (dword (s.xmm .xmm0) (2 * i)).toNat + 2 ^ d * (dword (s.xmm .xmm0) (2 * i + 1)).toNat < 2 ^ (2 * d) :=
+    fun i hi => add_mul_lt (h _ (by omega_arith)) (h _ (by omega_arith)) (Nat.le_refl _)
+  have h0 := hl 0 (by decide)
+  have h1 := hl 1 (by decide)
+  rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+  change ((BitVec.setWidth 64 (BitVec.setWidth 32 (qword _ 0))).toNat +
+    (BitVec.setWidth 64 (BitVec.setWidth 32 (qword _ 0))).toNat * _ % _) % _ = _
+  rw [hp 0 (by decide), qword_punpckhqdq0, hp 1 (by decide), quad, Nat.mul_comm _ (2 ^ (2 * d))]
+  generalize (dword (s.xmm .xmm0) (2 * 0)).toNat + _ = A at h0 ⊢
+  generalize (dword (s.xmm .xmm0) (2 * 1)).toNat + _ = B at h1 ⊢
+  exact add_shl_mod h0 h1 (by omega_arith)
+
+theorem written_low (m : Mem) (o : Addr) (X : BitVec 64) {w n : Nat} (hw : w = 8 * n) :
+    Written m (m.writeW o (BitVec.setWidth w X)) o n (bytesOf X.toNat) :=
+  (written_writeW m o hw _).congr fun j hj => ofNat8_eq (by
+    subst hw
+    rw [BitVec.toNat_setWidth]
+    exact mod_pow_div_mod (c := 8) _ (by omega_arith))
+
+theorem written_two (m : Mem) (o : Addr) (X : BitVec 64) {w a v b : Nat} (hw : w = 8 * a) (hv : v = 8 * b) (hab : a + b ≤ 8) :
+    Written m ((m.writeW o (BitVec.setWidth w X)).writeW (o + BitVec.ofNat 64 a) (BitVec.setWidth v (X >>> w))) o (a + b)
+      (bytesOf X.toNat) :=
+  ((written_low m o X hw).append (written_low _ _ (X >>> w) hv) (by omega_arith)).congr fun j hj => by
+    split
+    · rfl
+    · refine congrArg (BitVec.ofNat 8) ?_
+      rw [shr_toNat, Nat.div_div_eq_div_mul, ← Nat.pow_add, hw]
+      congr 2; omega_arith
+
+/-- The low `n` bytes of `r`. -/
+theorem packStore_ok {r : Reg} (hr : r = .r10 ∨ r = .rax) {n : Nat} (hn : 2 ≤ n ∧ n ≤ 6) (t : Nat) (s : State)
+    (hout : ∀ u k, t ≤ u → u + k ≤ t + n → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 u) k) :
+    WP isa (.block (packStore r t n)) s fun s' =>
+      (Written s.mem s'.mem (s.gpr .r8 + BitVec.ofNat 64 t) n (bytesOf (s.gpr r).toNat) ∧ s'.xmm = s.xmm) ∧ Keep [r] s s' := by
+  have e1 : ∀ k, s.gpr .r8 + BitVec.ofNat 64 (t + k) = s.gpr .r8 + BitVec.ofNat 64 t + BitVec.ofNat 64 k := fun k => by
+    rw [BitVec.ofNat_add, BitVec.add_assoc]
+  have r8 : Reg.r8 ≠ r := by rcases hr with rfl | rfl <;> decide
+  obtain h | h | h | h | h : n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 := by omega_arith
+  all_goals
+    subst h
+    refine WP.keep _ ?_ (by rcases hr with rfl | rfl <;> rfl)
+    unfold packStore
+  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 2 (by omega_arith) (by omega_arith)]
+    exact written_low _ _ _ rfl
+  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 2 (by omega_arith) (by omega_arith), hout (t + 2) 1 (by omega_arith) (by omega_arith)]
+    rw [e1]
+    exact written_two _ _ _ (a := 2) (b := 1) rfl rfl (by decide)
+  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith)]
+    exact written_low _ _ _ rfl
+  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith), hout (t + 4) 1 (by omega_arith) (by omega_arith)]
+    rw [e1]
+    exact written_two _ _ _ (a := 4) (b := 1) rfl rfl (by decide)
+  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith), hout (t + 4) 2 (by omega_arith) (by omega_arith)]
+    rw [e1]
+    exact written_two _ _ _ (a := 4) (b := 2) rfl rfl (by decide)
+
+theorem packJoin_ok {d : Nat} (hd : 2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 13) (s : State)
+    (hx : (s.gpr .r10).toNat < 2 ^ (4 * d)) (hy : (s.gpr .rax).toNat < 2 ^ (4 * d))
+    (hout : ∀ u k, u + k ≤ d → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 u) k) :
+    WP isa (.block (packJoin d)) s fun s' =>
+      (Written s.mem s'.mem (s.gpr .r8) d (bytesOf ((s.gpr .r10).toNat + 2 ^ (4 * d) * (s.gpr .rax).toNat)) ∧
+        s'.xmm = s.xmm) ∧ Keep [.rax, .r10, .r11] s s' := by
+  have hp : 2 ^ (4 * d) * 2 ^ (64 - 4 * d) = 2 ^ 64 := by rw [← Nat.pow_add]; congr 1; omega_arith
+  generalize hX : (s.gpr .r10).toNat = X at hx ⊢
+  generalize hY : (s.gpr .rax).toNat = Y at hy ⊢
+  unfold packJoin
+  rcases hd with hd | hd
+  · rw [ite_eq_left (by omega_arith), WP.block_append_iff]
+    refine WP.mono (Q := fun s' : State => ((s'.gpr .r10).toNat = X + 2 ^ (4 * d) * Y ∧ s'.mem = s.mem ∧ s'.xmm = s.xmm) ∧
+      Keep [.rax, .r10] s s') (WP.keep _ ?_ (by rfl)) fun s₁ ⟨⟨h₁, m₁, x₁⟩, k₁⟩ => ?_
+    · vrunm [execShift, show 1 ≤ 4 * d by omega_arith, show 4 * d ≤ 63 by omega_arith]
+      rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, hX, hY, Nat.mul_comm, add_shl_mod hx hy (by omega_arith)]
+    · have r8 : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr (by decide)
+      refine WP.mono (packStore_ok (.inl rfl) hd 0 s₁ fun u k _ h => by rw [k₁.2.2, r8]; exact hout u k (by omega_arith))
+        fun s₂ ⟨⟨w₂, x₂⟩, k₂⟩ => ⟨⟨?_, x₂.trans x₁⟩, (k₁.trans k₂).mono (by decide)⟩
+      rw [m₁, r8, h₁, add_ofNat_zero] at w₂
+      exact w₂
+  · have h08 : InRegions s.wr (s.gpr .r8) 8 := by
+      have := hout 0 8 (by omega_arith)
+      rwa [add_ofNat_zero] at this
+    rw [ite_eq_right (by omega_arith), WP.block_append_iff]
+    refine WP.mono (Q := fun s' : State => ((s'.gpr .rax).toNat = (X + 2 ^ (4 * d) * Y) / 2 ^ 64 ∧
+      Written s.mem s'.mem (s.gpr .r8) 8 (bytesOf (X + 2 ^ (4 * d) * Y)) ∧ s'.xmm = s.xmm) ∧
+      Keep [.rax, .r10, .r11] s s') (WP.keep _ ?_ (by rfl)) fun s₁ ⟨⟨h₁, m₁, x₁⟩, k₁⟩ => ?_
+    · vrunm [ea_at', execShift, show 1 ≤ 4 * d by omega_arith, show 4 * d ≤ 63 by omega_arith, h08,
+        show 1 ≤ 64 - 4 * d by omega_arith, show 64 - 4 * d ≤ 63 by omega_arith]
+      refine ⟨?_, (written_writeW _ _ (w := 64) (n := 8) rfl _).congr fun j hj => ofNat8_eq ?_⟩
+      · rw [shr_toNat, hY, ← hp, ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (Nat.two_pow_pos _),
+          Nat.div_eq_of_lt hx, Nat.zero_add]
+      · rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, hX, hY, Nat.mul_comm, Nat.add_mod_mod]
+        exact mod_pow_div_mod (c := 8) _ (by omega_arith)
+    · have r8 : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr (by decide)
+      refine WP.mono (packStore_ok (.inr rfl) (n := d - 8) (by omega_arith) 8 s₁ fun u k _ h => by rw [k₁.2.2, r8]; exact hout u k (by omega_arith))
+        fun s₂ ⟨⟨w₂, x₂⟩, k₂⟩ => ⟨⟨?_, x₂.trans x₁⟩, (k₁.trans k₂).mono (by decide)⟩
+      rw [r8, h₁] at w₂
+      have := m₁.append w₂ (by omega_using [hd])
+      rw [show 8 + (d - 8) = d by omega_arith] at this
+      refine this.congr fun j hj => ?_
+      split
+      · rfl
+      · refine congrArg (BitVec.ofNat 8) ?_
+        rw [Nat.div_div_eq_div_mul, ← Nat.pow_add]
+        congr 2; omega_arith
+
+theorem quad_lt {d : Nat} {x : BitVec 128} (h : ∀ j < 4, (dword x j).toNat < 2 ^ d) : quad d x < 2 ^ (4 * d) :=
+  add_mul_lt (add_mul_lt (h 0 (by decide)) (h 1 (by decide)) (Nat.le_refl _))
+    (add_mul_lt (h 2 (by decide)) (h 3 (by decide)) (Nat.le_refl _)) (by omega_arith)
+
+theorem vtail_ok (nb : Nat) (hb : nb < 2 ^ 31) (s : State) :
+    WP isa (.block [.alu .add .rdi (.imm 32), .alu .add .r8 (.imm (BitVec.ofNat 32 nb)), .alu .sub .rcx (.imm 1)]) s fun s' =>
+      (s'.gpr .rdi = s.gpr .rdi + BitVec.ofNat 64 (4 * 8) ∧ s'.gpr .r8 = s.gpr .r8 + BitVec.ofNat 64 nb ∧
+        s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) ∧ s'.mem = s.mem ∧ s'.xmm = s.xmm) ∧
+      Keep [.rdi, .r8, .rcx] s s' := by
+  refine WP.keep _ ?_ (by rfl)
+  vrunm [show BitVec.signExtend 64 (32 : BitVec 32) = 32 by decide, sx_ofNat hb]
+  rfl
+
+/-- `vld k` loads into `xmm0` the values `F` of the four words at `rdi + 16k`. -/
+def VldOk (vld : Nat → List Instr) (F : BitVec 32 → Nat) (I : State → Prop) : Prop :=
+  ∀ k s, I s → InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (16 * k)) 16 →
+    WP isa (.block (vld k)) s fun s' =>
+      ((∀ j < 4, (dword (s'.xmm .xmm0) j).toNat = F (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (4 * (4 * k + j))) 32)) ∧
+        s'.mem = s.mem ∧ Keep01 s s') ∧ Keep [] s s'
+
+/-- What the loop needs of the code of a group. -/
+def GroupOk (body : List Instr) (F : BitVec 32 → Nat) (d c nb : Nat) (I : State → Prop) : Prop :=
+  ∀ s, I s → (∀ u k, u + k ≤ 4 * c → InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 u) k) →
+    (∀ u k, u + k ≤ nb → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 u) k) →
+    (∀ j < c, Region.Disjoint ⟨s.gpr .rdi + BitVec.ofNat 64 (4 * j), 4⟩ ⟨s.gpr .r8, nb⟩) →
+    (∀ j < c, F (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (4 * j)) 32) < 2 ^ d) →
+    WP isa (.block body) s fun s' =>
+      (Written s.mem s'.mem (s.gpr .r8) nb (bytesOf (digits d ((List.range c).map fun j =>
+          F (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (4 * j)) 32)))) ∧
+        s'.gpr .rdi = s.gpr .rdi + BitVec.ofNat 64 (4 * c) ∧ s'.gpr .r8 = s.gpr .r8 + BitVec.ofNat 64 nb ∧
+        s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) ∧ I s') ∧
+        Keep [.rax, .rcx, .rdi, .r8, .r10, .r11] s s'
+
+theorem digits8 (d : Nat) (V : Nat → Nat) : digits d ((List.range 8).map V) =
+    V 0 + 2 ^ d * V 1 + 2 ^ (2 * d) * (V 2 + 2 ^ d * V 3) +
+      2 ^ (4 * d) * (V 4 + 2 ^ d * V 5 + 2 ^ (2 * d) * (V 6 + 2 ^ d * V 7)) := by
+  show digits d [V 0, V 1, V 2, V 3, V 4, V 5, V 6, V 7] = _
+  simp only [digits_cons, digits_nil]
+  have e2 : 2 ^ (2 * d) = 2 ^ d * 2 ^ d := by rw [Nat.two_mul, Nat.pow_add]
+  have e4 : 2 ^ (4 * d) = 2 ^ d * 2 ^ d * (2 ^ d * 2 ^ d) := by rw [← e2, ← Nat.pow_add]; congr 1; omega_arith
+  rw [e4, e2]
+  clear e2 e4
+  generalize 2 ^ d = p
+  grind
+
+theorem packBody_group {ld : Nat → List Instr} {F : BitVec 32 → Nat} (hld : LdOk ld F) {d c nb : Nat}
+    (hd : d ≤ 20) (hdc : d * c = 8 * nb) (hc : c ≤ 8) : GroupOk (packBody ld d c nb) F d c nb fun _ => True :=
+  fun s _ hin hout hsep hF => WP.mono (packBody_ok hld hd hdc hc s (fun j hj => hin _ 4 (by omega_arith))
+    (fun t ht => hout t 1 (by omega_arith)) hsep hF) fun _ ⟨w, di, r8, cx, z, k⟩ => ⟨⟨w, di, r8, cx, z, trivial⟩, k⟩
+
+theorem packVec_ok {vld : Nat → List Instr} {F : BitVec 32 → Nat} {I : State → Prop} (hv : VldOk vld F I)
+    (hI : ∀ s s', Keep01 s s' → I s → I s') {d : Nat} (hd : 2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 13) :
+    GroupOk (packVec vld d) F d 8 d I := by
+  intro s hs hin hout _ hF
+  unfold packVec
+  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (hv 0 s hs (hin 0 16 (by decide))) fun s₁ ⟨⟨v₁, m₁, x₁⟩, k₁⟩ => ?_
+  have q₁ : ∀ j < 4, (dword (s₁.xmm .xmm0) j).toNat < 2 ^ d := fun j hj => by rw [v₁ j hj]; exact hF _ (by omega_arith)
+  refine WP.mono (packQuad_ok (by omega_arith) (by omega_arith) (.inl rfl) s₁ q₁) fun s₂ ⟨⟨v₂, m₂, x₂⟩, k₂⟩ => ?_
+  have di₂ : s₂.gpr .rdi = s.gpr .rdi := by rw [k₂.gpr (by decide), k₁.gpr (by decide)]
+  refine WP.mono (hv 1 s₂ (hI _ _ (x₁.trans x₂) hs) (by
+    rw [k₂.2.1, k₂.2.2, k₁.2.1, k₁.2.2, di₂]; exact hin 16 16 (by decide))) fun s₃ ⟨⟨v₃, m₃, x₃⟩, k₃⟩ => ?_
+  rw [m₂, m₁, di₂] at v₃
+  have q₃ : ∀ j < 4, (dword (s₃.xmm .xmm0) j).toNat < 2 ^ d := fun j hj => by rw [v₃ j hj]; exact hF _ (by omega_arith)
+  refine WP.mono (packQuad_ok (by omega_arith) (by omega_arith) (.inr rfl) s₃ q₃) fun s₄ ⟨⟨v₄, m₄, x₄⟩, k₄⟩ => ?_
+  have h10 : (s₄.gpr .r10).toNat = quad d (s₁.xmm .xmm0) := by rw [k₄.gpr (by decide), k₃.gpr (by decide), v₂]
+  have k₁₄ := ((k₁.trans k₂).trans k₃).trans k₄
+  have r8 : s₄.gpr .r8 = s.gpr .r8 := k₁₄.gpr (by decide)
+  refine WP.mono (packJoin_ok hd s₄ (by rw [h10]; exact quad_lt q₁) (by rw [v₄]; exact quad_lt q₃)
+    fun u k h => by rw [k₁₄.2.2, r8]; exact hout u k h) fun s₅ ⟨⟨w₅, x₅⟩, k₅⟩ => ?_
+  refine WP.mono (vtail_ok d (by omega_arith) s₅) fun s₆ ⟨⟨di₆, r8₆, cx₆, z₆, m₆, x₆⟩, k₆⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · rw [m₄, m₃, m₂, m₁, r8, h10, v₄] at w₅
+    rw [m₆]
+    refine w₅.congr fun j _ => congrArg (fun G => bytesOf G j) ?_
+    simp only [quad, v₁ 0 (by decide), v₁ 1 (by decide), v₁ 2 (by decide), v₁ 3 (by decide), v₃ 0 (by decide),
+      v₃ 1 (by decide), v₃ 2 (by decide), v₃ 3 (by decide), Nat.mul_zero, Nat.zero_add, Nat.mul_one, Nat.reduceAdd, Nat.reduceMul]
+    exact (digits8 d fun j => F (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (4 * j)) 32)).symm
+  · rw [di₆, k₅.gpr (by decide), k₁₄.gpr (by decide)]
+  · rw [r8₆, k₅.gpr (by decide), r8]
+  · rw [cx₆, k₅.gpr (by decide), k₁₄.gpr (by decide)]
+  · rw [z₆, k₅.gpr (by decide), k₁₄.gpr (by decide)]
+  · refine hI s s₆ ?_ hs
+    intro r h0 h1
+    rw [x₆, x₅]
+    exact ((x₁.trans x₂).trans (x₃.trans x₄)) r h0 h1
+  · exact ((k₁₄.trans k₅).trans k₆).mono (by decide)
+
+end VG.Proof.MlDsa.X86_64.Pack
+
+end
+
+/-!
 # ML-DSA on x86-64: the loops over the groups
 
-`packLoop_ok`: the loop of `packBody` writes the packing of the values of the
+`groups_ok`: the loop of a body that is `GroupOk` writes the packing of the values of the
 256 coefficients at `f`; `unpackLoop_ok`: the loop of `unpackBody` writes, for
 each field of the bytes at `v`, `fin`'s coefficient of it. Both for any width
 and any `ld` or `fin`, from the group lemmas of `Stream.lean`.
@@ -535,7 +829,7 @@ open VG.Spec.MlDsa (bitsToBytes)
 open VG.Proof.MlDsa (coeffAt)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.X86_64 (Keep Keep.refl Keep.trans Keep.mono Keep.gpr Written Written.step ptr_step
-  wp_counted WP.keep)
+  wp_counted wp_countdown WP.keep)
 open VG.Proof.MlKem (digits take_drop_eq bytesAt_getD bytesAt_eq! bytesAt_length bytes_map_take_drop)
 open VG.Proof.MlDsa.Pack
 
@@ -577,15 +871,16 @@ abbrev unpackRegs : List Reg := [.rax, .rcx, .rsi, .rdi, .r10, .r11]
 /-! ## Packing -/
 
 section
-variable {ld : Nat → List Instr} {F : BitVec 32 → Nat} (hld : LdOk ld F) {d c nb : Nat} (hs : Shape d c nb)
+variable {body : List Instr} {F : BitVec 32 → Nat} {I : State → Prop} {d c nb : Nat} (hG : GroupOk body F d c nb I)
+  (hs : Shape d c nb)
   {f o : Addr} {s₀ sE : State} (hin : polyRegion f ∈ s₀.rd ++ s₀.wr) (hout : (⟨o, 32 * d⟩ : Region) ∈ s₀.wr)
   (hsep : Region.Disjoint (polyRegion f) ⟨o, 32 * d⟩) (hF : ∀ i < 256, F (coeffAt s₀.mem f i) < 2 ^ d)
-include hld hs hin hout hsep hF
+include hG hs hin hout hsep hF
 
 /-- The values of the coefficients. -/
 abbrev vals (F : BitVec 32 → Nat) (m : Mem) (f : Addr) : List Nat := (List.range 256).map fun i => F (coeffAt m f i)
 
-omit hld hs hin hout hsep hF in
+omit hG hs hin hout hsep hF in
 theorem vals_lt {d : Nat} {m : Mem} {f : Addr} (hF : ∀ i < 256, F (coeffAt m f i) < 2 ^ d) :
     ∀ a ∈ vals F m f, a < 2 ^ d := fun a ha => by
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp ha; exact hF i (List.mem_range.mp hi)
@@ -599,10 +894,11 @@ structure PInv (i : Nat) (s : State) : Prop where
   frame : Frame [⟨o, 32 * d⟩] s₀.mem s.mem
   done : ∀ k < nb * i, s.mem (o + BitVec.ofNat 64 k) = (bitsToBytes (fieldBits d (vals F s₀.mem f)))[k]!
   keep : Keep packRegs sE s
+  inv : I s
 
-theorem packStep {i : Nat} (hi : i < 256 / c) {s : State} (hI : PInv (f := f) (o := o) (s₀ := s₀) (sE := sE) (F := F) (d := d) (c := c) (nb := nb) i s) :
-    WP isa (.block (packBody ld d c nb)) s fun s' =>
-      PInv (f := f) (o := o) (s₀ := s₀) (sE := sE) (F := F) (d := d) (c := c) (nb := nb) (i + 1) s' ∧
+theorem packStep {i : Nat} (hi : i < 256 / c) {s : State} (hI : PInv (f := f) (o := o) (s₀ := s₀) (sE := sE) (F := F) (I := I) (d := d) (c := c) (nb := nb) i s) :
+    WP isa (.block body) s fun s' =>
+      PInv (f := f) (o := o) (s₀ := s₀) (sE := sE) (F := F) (I := I) (d := d) (c := c) (nb := nb) (i + 1) s' ∧
         s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) := by
   obtain ⟨hci, hbi⟩ := hs.group hi
   have hnb := hs.nb20
@@ -617,14 +913,16 @@ theorem packStep {i : Nat} (hi : i < 256 / c) {s : State} (hI : PInv (f := f) (o
       rw [ha j hj]
       exact coeffAt_frame hI.frame (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hsep)
         (by omega_arith)
-  refine WP.mono (packBody_ok hld hs.d20 hs.dc hs.c8 s
-    (fun j hj => by rw [ha j hj, hI.rd, hI.wr]; exact inRegions_of hin (coeff_contains f (by omega_arith)))
-    (fun t ht => by rw [hb, hI.wr]; exact inRegions_of hout (Offset.contains_base o (by omega_arith) (by omega_arith)))
+  refine WP.mono (hG s hI.inv
+    (fun u k hu => by
+      rw [hI.rdi, off_add, hI.rd, hI.wr, Nat.mul_assoc]
+      exact inRegions_of hin (Offset.contains_base f (by omega_arith) (by omega_arith)))
+    (fun t k ht => by rw [hb, hI.wr]; exact inRegions_of hout (Offset.contains_base o (by omega_arith) (by omega_arith)))
     (fun j hj => by
       rw [ha j hj, hI.r8]
       exact (hsep.sub_left (Offset.sub_base f (by omega_arith))).sub_right (Offset.sub_base o (by omega_arith)))
     (fun j hj => by rw [hw j hj]; exact hF _ (by omega_arith)))
-    fun s' ⟨hW, di', r8', cx', z', k'⟩ => ⟨?_, cx', z'⟩
+    fun s' ⟨⟨hW, di', r8', cx', z', i'⟩, k'⟩ => ⟨?_, cx', z'⟩
   have hW' : Written s.mem s'.mem (o + BitVec.ofNat 64 (nb * i)) nb
       fun t => (bitsToBytes (fieldBits d (vals F s₀.mem f)))[nb * i + t]! := by
     rw [← hI.r8]
@@ -637,34 +935,48 @@ theorem packStep {i : Nat} (hi : i < 256 / c) {s : State} (hI : PInv (f := f) (o
     rfl
   obtain ⟨hf', hd'⟩ := Written.step hI.frame hI.done hW' hbi (by omega_arith)
   refine ⟨?_, ?_, ?_, ?_, hf', fun k hk => hd' k (by rw [Nat.mul_succ] at hk; omega_arith),
-    (hI.keep.trans k').mono (by decide)⟩
+    (hI.keep.trans k').mono (by decide), i'⟩
   · rw [di', hI.rdi]; exact ptr_step _ i (4 * c)
   · rw [r8', hI.r8]; exact ptr_step _ i nb
   · rw [k'.2.1, hI.rd]
   · rw [k'.2.2, hI.wr]
 
-theorem packLoop_ok {s : State} (hdi : s.gpr .rdi = f) (h8 : s.gpr .r8 = o) (hrd : s.rd = s₀.rd)
+/-- The loop over the groups, after `pre`, which sets its counter and `I`. -/
+theorem groups_ok {pre : List Instr} {s : State}
+    (hpre : WP isa (.block pre) s fun s' =>
+      (s'.gpr .rcx = BitVec.ofNat 64 (256 / c) ∧ s'.mem = s.mem ∧ I s') ∧ Keep [.rax, .rcx] s s')
+    (hdi : s.gpr .rdi = f) (h8 : s.gpr .r8 = o) (hrd : s.rd = s₀.rd)
     (hwr : s.wr = s₀.wr) (hm : s.mem = s₀.mem) :
-    WP isa (packLoop ld d c nb) s fun s' =>
+    WP isa (.seq (.block pre) (.loop (.block body) .ne)) s fun s' =>
       bytesAt s'.mem o (32 * d) = bitsToBytes (fieldBits d (vals F s₀.mem f)) ∧
         Frame [⟨o, 32 * d⟩] s₀.mem s'.mem ∧ Keep packRegs s s' := by
   have h0 := hs.c0
   have hN : 256 / c ≤ 256 := Nat.div_le_self _ _
   have hN0 : 0 < 256 / c := Nat.div_pos (by have := hs.c8; omega_arith) h0
-  refine WP.mono (wp_counted (N := 256 / c)
-    (v := BitVec.ofNat 32 (256 / c)) (by rw [BitVec.toNat_ofNat]; omega_arith) hN0
-    (PInv (f := f) (o := o) (s₀ := s₀) (sE := s) (F := F) (d := d) (c := c) (nb := nb))
-    (fun s₂ m₂ k₂ => ⟨?_, ?_, ?_, ?_, ?_, fun k hk => absurd hk (by omega_arith), k₂.mono (by decide)⟩)
-    fun i hi s hI => packStep hld hs hin hout hsep hF hi hI)
-    fun s' hI => ⟨?_, hI.frame, hI.keep⟩
+  refine WP.seq (WP.mono hpre fun s₂ ⟨⟨cx₂, m₂, i₂⟩, k₂⟩ => ?_)
+  refine wp_countdown (N := 256 / c) (by omega_arith) hN0
+    (PInv (f := f) (o := o) (s₀ := s₀) (sE := s) (F := F) (I := I) (d := d) (c := c) (nb := nb))
+    (fun i hi s hI _ => packStep hG hs hin hout hsep hF hi hI)
+    (fun s' hI => ⟨bytesAt_eq! (pack_length d _ (by simp)) fun k hk => hI.done k (by rw [hs.bN]; exact hk),
+      hI.frame, hI.keep⟩)
+    ⟨?_, ?_, ?_, ?_, ?_, fun k hk => absurd hk (by omega_arith), k₂.mono (by decide), i₂⟩ cx₂
   · rw [k₂.gpr (by decide), hdi]; simp
   · rw [k₂.gpr (by decide), h8]; simp
   · rw [k₂.2.1, hrd]
   · rw [k₂.2.2, hwr]
   · rw [m₂, hm]; exact Frame.refl _ _
-  · exact bytesAt_eq! (pack_length d _ (by simp)) fun k hk => hI.done k (by rw [hs.bN]; exact hk)
 
 end
+
+/-- The start of `packLoop`. -/
+theorem packPre_ok (c : Nat) (s : State) :
+    WP isa (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 (256 / c)))]) s fun s' =>
+      (s'.gpr .rcx = BitVec.ofNat 64 (256 / c) ∧ s'.mem = s.mem ∧ True) ∧ Keep [.rax, .rcx] s s' := by
+  have hN : 256 / c ≤ 256 := Nat.div_le_self _ _
+  refine WP.keep _ ?_ (by rfl)
+  xrun
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega_arith
 
 /-! ## Unpacking -/
 
@@ -773,7 +1085,7 @@ end
 /-!
 # ML-DSA on x86-64: `vg_mldsa_simple_bit_pack`
 
-The loop is proven once for every width (`packLoop_ok`), and the function by
+The loop is proven once for every width (`groups_ok`), and the function by
 its three cases.
 -/
 
@@ -785,14 +1097,16 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Pack
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.X86_64 (Keep Keep.refl Keep.trans Keep.mono Keep.gpr WP.keep retR pR dArg regsLo agree_regsLo
-  gprPreserved_of toNat_setWidth64 read_zero)
+  gprPreserved_of read_zero xmm_setXmm)
 open VG.Proof.MlDsa.Pack
 
-theorem sbpLd_ok : LdOk sbpLd BitVec.toNat := fun j s hin => by
+theorem sbpVld_ok : VldOk sbpVld BitVec.toNat fun _ => True := fun k s _ hin => by
   refine WP.keep _ ?_ (by rfl)
-  unfold sbpLd
-  xrun [ea_at', hin]
-  rw [toNat_setWidth64]
+  unfold sbpVld
+  vrunm [ea_at', hin]
+  refine ⟨fun j hj => ?_, fun r h0 _ => by simp only [xmm_setXmm, h0, ite_false]⟩
+  rw [dword_readW _ _ hj, off_add]
+  congr 4; omega_arith
 
 /-- A value at most `b` is less than `2 ^ bitlen b`. -/
 theorem lt_bitlen {x b : Nat} (h : x ≤ b) : x < 2 ^ bitlen b := Nat.lt_of_le_of_lt h Nat.lt_log2_self
@@ -807,16 +1121,16 @@ theorem sbp_wp {s₀ : State} (hp : simpleBitPackK.pre s₀) :
     WP isa Impl.MlDsa.X86_64.Pack.simpleBitPack s₀ fun s' =>
       simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
   obtain ⟨hrd, hwr, hsep, -, -, hb, hlen, hle⟩ := hp
-  have go : ∀ {d c nb : Nat}, Shape d c nb → bitlen (dArg s₀ .rsi) = d → ∀ s : State,
+  have go : ∀ {d : Nat}, Shape d 8 d → (2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 13) → bitlen (dArg s₀ .rsi) = d → ∀ s : State,
       s.gpr .rdi = s₀.gpr .rdi → s.gpr .r8 = s₀.gpr .rdx → s.rd = s₀.rd → s.wr = s₀.wr → s.mem = s₀.mem →
-      WP isa (packLoop sbpLd d c nb) s fun s' =>
+      WP isa (packVecLoop [] sbpVld d) s fun s' =>
         simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
-    intro d c nb hs hd s h1 h2 h3 h4 h5
+    intro d hs hw hd s h1 h2 h3 h4 h5
     rw [hd] at hlen
-    refine WP.mono (packLoop_ok sbpLd_ok hs (f := s₀.gpr .rdi) (o := s₀.gpr .rdx) (s₀ := s₀)
+    refine WP.mono (groups_ok (packVec_ok sbpVld_ok (fun _ _ _ h => h) hw) hs (f := s₀.gpr .rdi) (o := s₀.gpr .rdx) (s₀ := s₀)
       (by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _))
       (by rw [hwr, hlen]; exact List.mem_singleton_self _) (by rw [← hlen]; exact hsep)
-      (fun i hi => by rw [← hd]; exact lt_bitlen (hle i hi)) h1 h2 h3 h4 h5)
+      (fun i hi => by rw [← hd]; exact lt_bitlen (hle i hi)) (WP.keep _ (by xrun [List.nil_append]) (by rfl)) h1 h2 h3 h4 h5)
       fun s' ⟨hB, hf, _⟩ => ⟨?_, by rw [hlen]; exact hf⟩
     show bytesAt s'.mem (s₀.gpr .rdx) (s₀.gpr .rcx).toNat = simpleBitPack _ _
     rw [hlen, hB, simpleBitPack_eq, natPolyAt_toList, hd]
@@ -825,14 +1139,14 @@ theorem sbp_wp {s₀ : State} (hp : simpleBitPackK.pre s₀) :
   have di₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr (by decide)
   refine sel_ok .rsi 15 _ _ s₁ (fun s₂ ⟨g₂, m₂, rd₂, wr₂⟩ h => ?_) (fun s₂ ⟨g₂, m₂, rd₂, wr₂⟩ h => ?_)
   · have e : dArg s₀ .rsi = 15 := by rw [← si₁, lo_of_eq h]
-    exact go (d := 4) (c := 2) (nb := 1) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩
+    exact go (d := 4) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ (by decide)
       (by rw [e]; decide) s₂
       (by rw [g₂, di₁]) (by rw [g₂, r8₁]) (by rw [rd₂, k₁.2.1]) (by rw [wr₂, k₁.2.2]) (by rw [m₂, m₁])
   have n15 : dArg s₀ .rsi ≠ 15 := by rw [← si₁]; exact lo_ne h
   have ds₂ : dArg s₂ .rsi = dArg s₀ .rsi := by unfold dArg; rw [g₂]; exact si₁
   refine sel_ok .rsi 43 _ _ s₂ (fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ h => ?_) (fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ h => ?_)
   · have e : dArg s₀ .rsi = 43 := by rw [← ds₂, lo_of_eq h]
-    exact go (d := 6) (c := 4) (nb := 3) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩
+    exact go (d := 6) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ (by decide)
       (by rw [e]; decide) s₃
       (by rw [g₃, g₂, di₁]) (by rw [g₃, g₂, r8₁]) (by rw [rd₃, rd₂, k₁.2.1]) (by rw [wr₃, wr₂, k₁.2.2])
       (by rw [m₃, m₂, m₁])
@@ -843,7 +1157,7 @@ theorem sbp_wp {s₀ : State} (hp : simpleBitPackK.pre s₀) :
       · exact e
       · exact absurd e n43
       · exact absurd e n15
-    exact go (d := 10) (c := 4) (nb := 5) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩
+    exact go (d := 10) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ (by decide)
       (by rw [e]; decide) s₃
       (by rw [g₃, g₂, di₁]) (by rw [g₃, g₂, r8₁]) (by rw [rd₃, rd₂, k₁.2.1]) (by rw [wr₃, wr₂, k₁.2.2])
       (by rw [m₃, m₂, m₁])
