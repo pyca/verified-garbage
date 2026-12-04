@@ -33,7 +33,7 @@ theorem ce_mem (st : State) {p : Addr} {n : Nat} (hn : n ≤ 2 ^ 64) (h : (below
 structure KpkeOk (L : Kem) : Prop where
   kg : CalleeOk (kpkeKgK L) (kpkeKg L .avx2 keygenMul16Y)
   enc : ∀ {M : KMul}, CalleeOk (kpkeEncK L) (kpkeEnc L .avx2 M.enc)
-  dec : CalleeOk (kpkeDecK L) (kpkeDec L .avx2 Kpke16.dmInnerY)
+  dec : ∀ {M : KMul}, CalleeOk (kpkeDecK L) (M.dec L)
 
 /-- What a call of `vg_mlkem*_kpke_keygen` of the parameter set `L` needs. -/
 structure KpkeKgH (L : Kem) (ek dk a se z : Ptr) (st : State) : Prop where
@@ -334,9 +334,9 @@ theorem kdPre {L : Kem} {m s ct z : Ptr} {st s1 : State} (H : KpkeDecH L m s ct 
     ret_disj s1 (by rw [hsp]; exact H.kM), ret_disj s1 (by rw [hsp]; exact H.kS),
     ret_disj s1 (by rw [hsp]; exact H.kC), ret_disj s1 (by rw [hsp]; exact H.kZ), H.nM, H.nS, H.nC, H.nZ⟩
 
-theorem kpkeDecAt_ok {L : Kem} (hK : KpkeOk L) {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) {st : State}
+theorem kpkeDecAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) {st : State}
     (H : KpkeDecH L m s ct z st) :
-    WP isa (L.kpkeDecAt m s ct z) st fun s' => Post st s' (kdWr st m z) ∧
+    WP isa (L.kpkeDecAt M m s ct z) st fun s' => Post st s' (kdWr st m z) ∧
       bytesAt s'.mem (pa st m) 32 =
         kpkeDecrypt L.p (bytesAt st.mem (pa st s) (384 * L.k)) (bytesAt st.mem (pa st ct) L.ctLen) := by
   refine WP.mono (glueCall_ok hK.dec.ok hK.dec.nosp (by rw [hK.dec.depth]; decide)
@@ -351,10 +351,10 @@ theorem kpkeDecAt_ok {L : Kem} (hK : KpkeOk L) {m s ct z : Ptr} (hs : NA s) (hc 
     bytesAt_congr (ce_mem s1 (n := L.ctLen) (by omega_using [hC]) (by rw [hsp]; exact H.kC)), hm] at hq
   exact hq
 
-theorem kpkeDecAt_tr {L : Kem} (hK : KpkeOk L) {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) :
+theorem kpkeDecAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) :
     RelCT isa (fun x y' => KpkeDecH L m s ct z x ∧ KpkeDecH L m s ct z y' ∧ x.gpr m.1 = y'.gpr m.1 ∧
       x.gpr s.1 = y'.gpr s.1 ∧ x.gpr ct.1 = y'.gpr ct.1 ∧ x.gpr z.1 = y'.gpr z.1 ∧ x.gpr .rsp = y'.gpr .rsp)
-      (L.kpkeDecAt m s ct z) fun _ _ => True :=
+      (L.kpkeDecAt M m s ct z) fun _ _ => True :=
   glueCall_tr hK.dec.ok hK.dec.ct (V := fun x x1 => ((x1.gpr .rdi = pa x m ∧ x1.gpr .rsi = pa x s ∧
       x1.gpr .rdx = pa x ct ∧ x1.gpr .rcx = pa x z) ∧ x1.mem = x.mem) ∧ Keep argRegs x x1)
     (block_nomem_tr (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _))
@@ -520,16 +520,16 @@ theorem kpkeEncAt_trL {M : KMul} {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (h
       e.eq (keChk_in hc).2.2.1, e.eq (keChk_in hc).2.2.2.1, e.eq (keChk_in hc).2.2.2.2.1,
       e.eq (keChk_in hc).2.2.2.2.2, e.2.2.2⟩) fun _ _ _ => trivial
 
-theorem kpkeDecAt_okL {st : State} (La : Lay rbs wbs st) {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
+theorem kpkeDecAt_okL {st : State} (La : Lay rbs wbs st) {M : KMul} {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
     (hc : kdChk (rbs ++ wbs) wbs L m s ct z = true) :
-    WP isa (L.kpkeDecAt m s ct z) st fun s' => PPost st s' [(m, 32), (z, kScr)] ∧
+    WP isa (L.kpkeDecAt M m s ct z) st fun s' => PPost st s' [(m, 32), (z, kScr)] ∧
       bytesAt s'.mem (pa st m) 32 =
         kpkeDecrypt L.p (bytesAt st.mem (pa st s) (384 * L.k)) (bytesAt st.mem (pa st ct) L.ctLen) :=
   kpkeDecAt_ok hK hs hct hz (KpkeDecH.of La hc)
 
-theorem kpkeDecAt_trL {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
+theorem kpkeDecAt_trL {M : KMul} {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
     (hc : kdChk (rbs ++ wbs) wbs L m s ct z = true) :
-    RelCT isa (LRel rbs wbs) (L.kpkeDecAt m s ct z) fun _ _ => True :=
+    RelCT isa (LRel rbs wbs) (L.kpkeDecAt M m s ct z) fun _ _ => True :=
   RelCT.mono (kpkeDecAt_tr hK hs hct hz) (fun _ _ e =>
     ⟨KpkeDecH.of e.1 hc, KpkeDecH.of e.2.1 hc, e.eq (kdChk_in hc).1, e.eq (kdChk_in hc).2.1,
       e.eq (kdChk_in hc).2.2.1, e.eq (kdChk_in hc).2.2.2, e.2.2.2⟩) fun _ _ _ => trivial

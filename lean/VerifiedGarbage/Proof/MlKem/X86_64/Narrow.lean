@@ -42,9 +42,8 @@ theorem KpkeOk.narrow {L : Kem} (h : KpkeOk L) (n : Nat) : KpkeOk (narrowL L n) 
     rw [show kpkeEncK (narrowL L n) = kpkeEncK L from rfl,
       show kpkeEnc (narrowL L n) .avx2 M.enc = kpkeEnc L .avx2 M.enc from rfl]
     exact h.enc
-  dec := by
-    rw [show kpkeDecK (narrowL L n) = kpkeDecK L from rfl,
-      show kpkeDec (narrowL L n) .avx2 Kpke16.dmInnerY = kpkeDec L .avx2 Kpke16.dmInnerY from rfl]
+  dec := fun {M} => by
+    rw [show kpkeDecK (narrowL L n) = kpkeDecK L from rfl, show M.dec (narrowL L n) = M.dec L by cases M <;> rfl]
     exact h.dec
 
 /-! ## Narrowing a precondition -/
