@@ -265,7 +265,7 @@ theorem pointG_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hc : CR bas
   rw [WP.block_append_iff]
   have w0 : wordsVal f.mem (f.gpr .rdx) 0 6 = _ := wv 0 (Or.inl rfl)
   have w1 : wordsVal f.mem (f.gpr .rdx) 48 6 = _ := wv 6 (Or.inr rfl)
-  refine WP.mono (limbsV_ok hf.scr (by decide) hf.r10 hf.kok (b := decide (bcar 7 k (j + 1) = 1)) ?_ fun o ho => by
+  refine WP.mono (limbsV_ok1 hf.scr (by decide) hf.r10 hf.kok (b := decide (bcar 7 k (j + 1) = 1)) ?_ fun o ho => by
     rw [fd', Offset.add_add]; exact in_rd hf.scr (by omega) (by decide)) fun g ⟨⟨gg, gm, gr, gw⟩, He⟩ => ?_
   · rw [kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact a9
   have He := limbs_hold He

@@ -45,9 +45,9 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
 /-!
-# ECDSA verification over P-384 on x86-64 with AVX512_IFMA: `Verified`
+# ECDSA verification over P-384 on x86-64 with AVX512_IFMA and AVX2: `Verified`
 
-The joint verifier with `jwindow` for its points meets the contract of `vg_ecdsa_p384_verify`, as the other
+The joint verifiers with `jwindow` for its points meet the contract of `vg_ecdsa_p384_verify`, as the other
 joint verifiers do (`JointVerified.lean`).
 -/
 
@@ -66,49 +66,50 @@ open VG.Proof.Fe48.X86_64 (JSt GTab)
 open VG.Proof.Fe48.X86_64.P384 (JWLay JChecks Cv jwWr ofNat_rinv)
 open VG.Proof.Ecdh.X86_64.P384 (eV)
 
+variable {A : Impl.Fe48.X86_64.Vec}
+
 /-- The points' code, with its calls inlined but those of the products. -/
-abbrev points384IfmaI : Prog isa :=
+abbrev points384VecI (A : Impl.Fe48.X86_64.Vec) : Prog isa :=
   jwindow (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
     (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) rInv
-    (p384vx.sl U) (p384vx.sl V) (Joint.window publicJointAdxF (jointDoubleAdx publicJointAdxF.K))
+    (p384vx.sl U) (p384vx.sl V) (Joint.window publicJointAdxF (jointDoubleAdx publicJointAdxF.K)) A
 
 /-- The working space. -/
-theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384vx.sl U) (p384vx.sl V) (eV .ifma) where
+theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384vx.sl U) (p384vx.sl V) (eV A) A where
   vl := Ecdh.X86_64.P384.vLay hI
-  jl := { n := rfl, g9 := rfl, sz := by decide, tbl := by decide, live := by decide +kernel, mo := by decide, bits := by decide +kernel }
+  jl :=
+    { n := rfl, g9 := rfl, sz := by decide, tbl := by decide, wz := by cases A <;> decide, xt := by cases A <;> decide
+      xr := by cases A <;> decide, ap := by cases A <;> exact { live := by decide +kernel, mo := by decide +kernel, bits := by decide +kernel, sz := by decide +kernel } }
   zero := rfl
   pt := rfl
   res := rfl
   tmp := rfl
   mod := modOkW_of rfl rfl rfl rfl fun _ h => h
-  live := by decide +kernel
-  mo := by decide +kernel
-  sz := by decide +kernel
+  live := by cases A <;> decide +kernel
+  mo := by cases A <;> decide +kernel
+  sz := by cases A <;> decide +kernel
   prep := by decide +kernel
   ri := { live := by decide +kernel, mo := by decide +kernel, bits := by decide +kernel, sz := by decide +kernel }
   tri := by decide
-  out := { live := by decide +kernel, mo := by decide +kernel, bits := by decide +kernel, sz := by decide +kernel }
+  out := by cases A <;> exact { live := by decide +kernel, mo := by decide +kernel, bits := by decide +kernel, sz := by decide +kernel }
 
-theorem jw_frame : FrameLayout p384vx (jwWr (jwQO p384x) publicJointAdxF (eV .ifma)) := by
-  constructor
-  · unfold VG.Proof.Ecdsa.X86_64.FixedOk
-    decide +kernel
-  · decide +kernel
-  · decide +kernel
+theorem jw_frame : FrameLayout p384vx (jwWr (jwQO p384x) publicJointAdxF (eV A) A) := by
+  cases A <;> constructor
+  all_goals first | (unfold VG.Proof.Ecdsa.X86_64.FixedOk; decide +kernel) | decide +kernel
 
 /-- The taint checks of the loop in vectors and what is around it. -/
-theorem jw_checks : JChecks (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
+theorem jw_checks : JChecks A (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
     (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) rInv where
-  tab := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  init := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  head := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
-  qRead := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
-  qBody := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
-  gRead := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
-  gBody := VG.Taint.constantTime (A := taintSym ["VG_P384_GTAB"]) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
-  test := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rbx]) (fun _ _ _ _ h => h) (by taint_decide)
-  out := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10]) (fun _ _ _ _ h => h) (by taint_decide)
-  zero := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+  tab := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+  init := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+  head := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
+  qRead := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
+  qBody := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
+  gRead := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
+  gBody := by cases A <;> exact VG.Taint.constantTime (A := taintSym ["VG_P384_GTAB"]) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
+  test := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rbx]) (fun _ _ _ _ h => h) (by taint_decide)
+  out := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10]) (fun _ _ _ _ h => h) (by taint_decide)
+  zero := by cases A <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 section
 variable (hL : Law Spec.P384.curve)
@@ -138,7 +139,7 @@ theorem points384_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx 
     (h : Mid p384vx s₀ (s₀.gpr .rcx) g s) {Q : Point p384vx.C} (hQ : onCurve p384vx.C Q = true)
     (hq : Rep p384vx.C (tmv p384vx.C p384vx.n (s₀.gpr .rcx) s (p384vx.sl PX))
       (tmv p384vx.C p384vx.n (s₀.gpr .rcx) s (p384vx.sl PY)) (tmv p384vx.C p384vx.n (s₀.gpr .rcx) s (p384vx.sl ONEP)) Q) :
-    WP isa points384IfmaI.inline s (JointPointsPost p384vx s₀ s g Q) := by
+    WP isa (points384VecI A).inline s (JointPointsPost p384vx s₀ s g Q) := by
   have hcc := p384vx_ok hI
   have hc := hcc.toBaseCfgOk
   have hG : JointGTable p384vx publicJointAdxF p384GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
@@ -163,7 +164,7 @@ theorem points384_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx 
 theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p384vx t₀)
     (pub : JointPublic p384vx p384GTab s₀ t₀) :
     RelCT isa (fun s t => (∃ g, Mid p384vx s₀ (s₀.gpr .rcx) g s) ∧ (∃ h, Mid p384vx t₀ (t₀.gpr .rcx) h t))
-      points384IfmaI.inline (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t) := by
+      (points384VecI A).inline (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t) := by
   intro s t ls lt s' t' ⟨⟨g, hs⟩, ⟨h, ht⟩⟩ es et
   have hcc := p384vx_ok hI
   have hc := hcc.toBaseCfgOk
@@ -212,15 +213,15 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
   exact post.1.trans post.2.symm
 
 /-- The joint verifier with `jwindow` is constant time between runs from the same public inputs. -/
-theorem jointVerify_p384_ifma_public_ct :
-    ConstantTime isa (VPre p384vx) (JointPublic p384vx p384GTab) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx points384IfmaI).inline := by
+theorem jointVerify_p384_vec_public_ct :
+    ConstantTime isa (VPre p384vx) (JointPublic p384vx p384GTab) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A)).inline := by
   refine jointVerifyWith_ct_of_points (p384vx_ok hI) joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub
   exact points384_relCT hL hT hI hO ps pt pub
 
 /-- The joint verifier with `jwindow` meets the verifier's functional specification. -/
-theorem jointVerify_p384_ifma_ok {s : State} (hp : VPre p384vx s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx points384IfmaI).inline s fun t =>
+theorem jointVerify_p384_vec_ok {s : State} (hp : VPre p384vx s) :
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A)).inline s fun t =>
       (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p384vx s t := by
   refine jointVerifyWith_ok (p384vx_ok hI).toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
@@ -230,24 +231,37 @@ end
 
 /-! ## `Verified` -/
 
-open VG.Impl.Ecdsa.Verify.X86_64 (jointVerifyP384Ifma)
+open VG.Impl.Ecdsa.Verify.X86_64 (jointVerifyP384Ifma jointVerifyP384Avx2)
 
 /-- `jointVerifyP384Ifma` without its displacements, as a literal of shared blocks. -/
 def jointVerifyP384IfmaErased : Prog isa := Code.erase jointVerifyP384Ifma
 
 materialize_shared jointVerifyP384IfmaErased
 
-theorem jointVerifyP384Ifma_inlineOk : jointVerifyP384Ifma.InlineOkN 4 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP384IfmaErased.InlineOkN 4 = true by lit_decide)
+/-- `jointVerifyP384Avx2` without its displacements, as a literal of shared blocks. -/
+def jointVerifyP384Avx2Erased : Prog isa := Code.erase jointVerifyP384Avx2
+
+materialize_shared jointVerifyP384Avx2Erased
 
 /-- The code the proofs run, with every call inlined. -/
-abbrev jointVerifyP384IfmaF : Prog isa := Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx points384IfmaI
+abbrev jointVerifyP384VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa :=
+  Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A)
 
-theorem jointVerifyP384Ifma_inlineAll : jointVerifyP384Ifma.inlineAll = jointVerifyP384IfmaF.inline := by kernel_rfl
+/-- What the proof of `Verified` needs of a verifier's code. -/
+structure VecCode (A : Impl.Fe48.X86_64.Vec) (core : Prog isa) : Prop where
+  ok : core.InlineOkN 4 = true
+  all : core.inlineAll = (jointVerifyP384VecF A).inline
+  rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true
 
-theorem jointVerifyP384Ifma_rspMxcsr :
-    jointVerifyP384Ifma.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
-  Code.rspMxcsr_of_erase (show jointVerifyP384IfmaErased.allInstrs _ = true by lit_decide)
+theorem vecCode_ifma : VecCode .ifma jointVerifyP384Ifma where
+  ok := Code.inlineOkN_of_erase (show jointVerifyP384IfmaErased.InlineOkN 4 = true by lit_decide)
+  all := by kernel_rfl
+  rsp := Code.rspMxcsr_of_erase (show jointVerifyP384IfmaErased.allInstrs _ = true by lit_decide)
+
+theorem vecCode_avx2 : VecCode .avx2 jointVerifyP384Avx2 where
+  ok := Code.inlineOkN_of_erase (show jointVerifyP384Avx2Erased.InlineOkN 4 = true by lit_decide)
+  all := by kernel_rfl
+  rsp := Code.rspMxcsr_of_erase (show jointVerifyP384Avx2Erased.allInstrs _ = true by lit_decide)
 
 section
 variable (hL : Law Spec.P384.curve)
@@ -255,37 +269,33 @@ variable (hL : Law Spec.P384.curve)
     (hI : InvSounds) (hO : PrimeOrder Spec.P384.curve)
 include hL hT hI hO
 
-theorem jointVerify_x86_ifma (s : State) (hs : verifyX86_64.pre s) :
-    ∃ t s', Exec isa jointVerifyP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
-  rw [jointVerifyP384Ifma_inlineAll]
-  exact verify_abi_of_wp hs (jointVerify_p384_ifma_ok hL hT hI hO (pre_of_x hs))
-    (by rw [← jointVerifyP384Ifma_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP384Ifma_rspMxcsr)
-    (by rw [← jointVerifyP384Ifma_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP384Ifma_inlineOk)
-
-theorem jointVerify_ifma_ct :
+theorem jointVerify_vec_ct :
     ConstantTime isa
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts)).pub
-      jointVerifyP384IfmaF.inline := by
+      (jointVerifyP384VecF A).inline := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
-  exact jointVerify_p384_ifma_public_ct hL hT hI hO _ _ _ _ _ _
+  exact jointVerify_p384_vec_public_ct hL hT hI hO _ _ _ _ _ _
     (pre_of_x (implies.pre _ pre₁)) (pre_of_x (implies.pre _ pre₂))
     (show JointPublic p384vx p384GTab s₁ s₂ from { jointPublic_of_spec pub with }) e₁ e₂
 
-theorem jointVerify_verified_ifma : Verified X86_64.target jointVerifyP384Ifma
+theorem jointVerify_verified_vec {core : Prog isa} (h : VecCode A core) : Verified X86_64.target core
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 32) :=
-  Verified.of_inlineAll (k₀ := verifyK₀) jointVerifyP384Ifma_inlineOk (by decide)
-    (fun s hs => jointVerify_x86_ifma hL hT hI hO s (implies.pre _ hs))
-    (by rw [jointVerifyP384Ifma_inlineAll]; exact jointVerify_ifma_ct hL hT hI hO) implies32
+  Verified.of_inlineAll (k₀ := verifyK₀) h.ok (by decide)
+    (fun s hs => by
+      rw [h.all]
+      exact verify_abi_of_wp (implies.pre _ hs) (jointVerify_p384_vec_ok hL hT hI hO (pre_of_x (implies.pre _ hs)))
+        (by rw [← h.all]; exact Code.allInstrs_inlineAll h.rsp) (by rw [← h.all]; exact Code.noCalls_inlineAll h.ok))
+    (by rw [h.all]; exact jointVerify_vec_ct hL hT hI hO) implies32
     (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) (fun _ _ _ _ _ hp => hp)
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
-/-- `vg_ecdsa_p384_verify_ifma`, taking the hash function's output: `jointVerify_verified_ifma`,
+/-- `vg_ecdsa_p384_verify_ifma`, taking the hash function's output: `jointVerify_verified_vec`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified_ifma : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Ifma)
     (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384v.combConsts) 120) :=
-  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide) (jointVerify_verified_ifma hL hT hI hO)
+  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide) (jointVerify_verified_vec hL hT hI hO vecCode_ifma)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) sat_spec32 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -309,6 +319,36 @@ theorem verifyHashIfma_scrubbed :
 omit hL hT hI hO in
 theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Ifma 120).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHashIfma_codeSp
+
+/-- `vg_ecdsa_p384_verify_avx2`, taking the hash function's output: `jointVerify_verified_vec`,
+run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
+theorem verifyHash_verified_avx2 : Verified X86_64.target
+    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Avx2)
+    (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384v.combConsts) 120) :=
+  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide) (jointVerify_verified_vec hL hT hI hO vecCode_avx2)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (Hash.hashSat_cons (by decide) sat_spec32 (by decide) fun r hr => by
+      simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+
+omit hL hT hI hO in
+theorem verifyHashAvx2_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Avx2).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  sp_safe
+
+/-- `vg_ecdsa_p384_verify_avx2` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx`), its cleanup included,
+meets its contract in constant time and returns without secret residue. -/
+theorem verifyHashAvx2_scrubbed :
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2 120)
+      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 120) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi)
+    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Avx2
+      stack := 120
+      verified := verifyHash_verified_avx2 hL hT hI hO
+      spSafe := verifyHashAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 120 Spec.Ecdsa.P384.inst Impl.P384.X86_64.p384v.combConsts)
+
+omit hL hT hI hO in
+theorem verifyHashAvx2_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2 120).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  X86_64.Scrub.scrubKs_spSafe verifyHashAvx2_codeSp
 
 end
 

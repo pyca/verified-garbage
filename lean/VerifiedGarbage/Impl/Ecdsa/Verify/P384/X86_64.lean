@@ -17,12 +17,8 @@ open VG.X86_64 VG.Impl.P384.X86_64 VG.Impl.Weierstrass.X86_64
 def jointVerifyP384 : Prog isa := Cfg.jointVerify p384v publicJoint (.call "vg_p384_double_in" (jointDouble publicJoint.K))
 
 /-- The loop over the scalars' digits (`Joint.window`) with BMI2 and ADX: a call of the function
-that the AVX512_IFMA variant shares. -/
+that the AVX512_IFMA and AVX2 variants share, where their own loop does not apply. -/
 def windowP384Adx : Prog isa :=
   .call "vg_p384_joint_adx" (Joint.window publicJointAdx (.call "vg_p384_double_in_adx" (jointDoubleAdx publicJointAdx.K)))
-
-/-- `vg_ecdsa_p384_verify_adx`. -/
-def jointVerifyP384Adx : Prog isa :=
-  Cfg.jointVerifyWith p384vx (.seq (Joint.prep publicJointAdx (p384vx.sl U) (p384vx.sl V)) windowP384Adx)
 
 end VG.Impl.Ecdsa.Verify.X86_64

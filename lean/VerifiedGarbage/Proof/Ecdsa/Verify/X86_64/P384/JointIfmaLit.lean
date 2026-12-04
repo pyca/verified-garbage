@@ -17,7 +17,7 @@ meta import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
 /-!
-# ECDSA verification over P-384 on x86-64 with AVX512_IFMA: the code as a literal
+# ECDSA verification over P-384 on x86-64 with AVX512_IFMA and AVX2: the code as literals
 -/
 
 @[expose] public section
@@ -25,5 +25,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.Lit
 namespace VG
 
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Ifma
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2
 
 end VG
