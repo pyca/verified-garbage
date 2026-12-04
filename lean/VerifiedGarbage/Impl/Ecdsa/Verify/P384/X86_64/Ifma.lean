@@ -20,7 +20,7 @@ open VG.X86_64 VG.Impl.P384.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_
 /-- `R = [u]G + [v]Q`. -/
 def points384Ifma : Prog isa :=
   Impl.Fe48.X86_64.P384.jwindow (Impl.Ecdh.X86_64.Cfg.jwinCfgO p384x) publicJointAdx (Impl.Ecdh.X86_64.Cfg.invJAProg p384x)
-    (2 * (p384x.R * p384x.R) % p384x.C.p) Impl.Ecdh.X86_64.p384Ri (p384vx.sl U) (p384vx.sl V) windowP384Adx
+    (2 * (p384x.R * p384x.R) % p384x.C.p) Impl.Fe48.X86_64.P384.rInv (p384vx.sl U) (p384vx.sl V) windowP384Adx
     (.call "vg_p384_add_ifma" Impl.Fe48.X86_64.P384.addOrSet)
 
 def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vx points384Ifma

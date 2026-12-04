@@ -97,7 +97,7 @@ theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384x) eV (invJACallW p384x) where
 theorem mulQP384Ifma_eq : mulQP384Ifma = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384x))
     (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384x (2 * p384x.C.n))
       (.seq (Impl.Fe48.X86_64.P384.vwindow (jwQO p384x) (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
-          (2 * (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Ecdh.X86_64.p384Ri)
+          (2 * (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Fe48.X86_64.P384.rInv)
         (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384x)))) := by kernel_rfl
 
 theorem n_lt2 : 2 ^ (64 * p384x.n) + 2 * p384x.C.n ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384x - 1) := by
@@ -116,7 +116,7 @@ theorem mulQP384Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.La
   have h4 := oneO (p384x_ok hI)
   have h5 : (jwQO p384x).one < Spec.P384.curve.p := Nat.mod_lt _ (Nat.lt_of_lt_of_le (by decide) (p384x_ok hI).p_ge)
   have h6 := invSpecJO (p384x_ok hI) rfl nofun (base := base) (by decide +kernel)
-  have h7 := Proof.Fe48.X86_64.P384.toM_ri h2 (ri := Impl.Ecdh.X86_64.p384Ri) (by decide +kernel)
+  have h7 := Proof.Fe48.X86_64.P384.toM_ri h2 (ri := Impl.Fe48.X86_64.P384.rInv) (by decide +kernel)
   have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384x_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 hs hM hF
   refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, fun hk => e hk⟩
 

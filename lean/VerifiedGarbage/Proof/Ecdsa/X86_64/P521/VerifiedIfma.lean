@@ -49,7 +49,8 @@ namespace VG.Proof.Ecdsa.X86_64.P521
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass VG.Impl.Ecdsa.X86_64
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass
 open VG.Proof.Fe48.X86_64.P521 (MP tm Cv)
-open VG.Proof.Fe48.X86_64.P521.Comb (Tab Hyp Far fW comb_ok words_eq)
+open VG.Proof.Fe48.X86_64.Comb (Hyp words_eq)
+open VG.Proof.Fe48.X86_64.P521.Comb (Tab fW comb_ok)
 open VG.Spec.P521 (p)
 
 attribute [local irreducible] VG.Spec.P521.p
@@ -88,7 +89,7 @@ theorem tab_of {base T : Addr} {s : State} (hs : s.syms "VG_P521_COMB" = T) (hp 
 
 theorem booth_521 (hL : Law Cv) : BoothOk Cv 7 75 (2 ^ 521) := Proof.P521.booth (J := 75) (k := 521) hL rfl rfl
 
-theorem hyp_of (hL : Law Cv) (hT : CombOkW Cv 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (ha : AM3 Cv) {k : Nat} (h : k % 2 = 1) (hk : k < 2 ^ 521) : Hyp xy k where
+theorem hyp_of (hL : Law Cv) (hT : CombOkW Cv 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (ha : AM3 Cv) {k : Nat} (h : k % 2 = 1) (hk : k < 2 ^ 521) : Hyp Cv 75 (2 ^ 521) xy k where
   law := hL
   am3 := ha
   gen := Proof.P521.onCurve_G

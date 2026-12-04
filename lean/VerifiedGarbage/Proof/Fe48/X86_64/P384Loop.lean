@@ -136,27 +136,29 @@ theorem KOk.unch {base : Addr} {m m' : Mem} (h : KOk base m) {W : List (Nat × N
     (hW : ∀ w ∈ W, 3536 ≤ w.1 ∨ w.1 + w.2 ≤ 3296) : KOk base m' := fun i hi => by
   rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega), h i hi]
 
-theorem ctx0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : 3536 ≤ size)
-    (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : KOk base s.mem) : Ctx par0 s := by
+theorem ctxG_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {cst : List Nat} (hz : 3296 + 8 * cst.length ≤ size)
+    (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : ∀ i < cst.length, word s.mem base (3296 + 8 * i) = BitVec.ofNat 64 (cst.getD i 0)) : Ctx { par0 with cst } s := by
   have hn := hs.nowrap
-  have hcst : par0.cst.length = 30 := rfl
   have hin : ∀ d n, d + n ≤ size → 0 < n → InRegions s.wr (base + BitVec.ofNat 64 d) n := fun d n hd h0 =>
     ⟨⟨base, size⟩, hs.wr, Offset.contains_base base hd (by omega)⟩
-  refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega),
-    fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd => ?_, fun i hi => ?_, by decide⟩
+  refine ⟨fun d hd => ?_, (by decide : 3296 < 2 ^ 62), fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega),
+    fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd => ?_, fun i hi => ?_, (by decide : Reg.r10 ≠ .rdi)⟩
   · rw [hs.rdi]; exact hin _ _ (by have : d + 32 ≤ 3296 := hd; omega) (by decide)
-  · rw [hcst] at hd
+  · dsimp only at hd
     show InRegions _ (s.gpr .r10 + _) 32
     rw [h10, Offset.add_add]
     obtain ⟨r, hr, hc⟩ := hin (3296 + d) 32 (by omega) (by decide)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  · rw [hcst] at hd
+  · dsimp only at hd
     show Mem.Sep (s.gpr .r10 + _) 32 (s.gpr .rdi + BitVec.ofNat 64 2240) (3296 - 2240)
     rw [h10, hs.rdi, Offset.add_add]
     exact Offset.sep base (Or.inr (by omega)) (by omega) (by omega)
-  · rw [hcst] at hi
-    show s.mem.readW (s.gpr .r10 + _) 64 = _
+  · show s.mem.readW (s.gpr .r10 + _) 64 = _
     rw [h10, Offset.add_add]; exact hk i hi
+
+theorem ctx0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : 3536 ≤ size)
+    (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : KOk base s.mem) : Ctx par0 s :=
+  ctxG_ok hs (cst := kwLit) hz h10 hk
 
 theorem ctx_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : 3536 ≤ size)
     (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : KOk base s.mem) : Ctx par s :=

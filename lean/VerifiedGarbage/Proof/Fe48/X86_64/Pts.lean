@@ -19,6 +19,8 @@ import VerifiedGarbage.Proof.Weierstrass.JacAdd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Unch
 import VerifiedGarbage.Proof.Mont.X86_64.MulPX
 import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Bignum.PackedRead
+import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 import VerifiedGarbage.Proof.Framework.X86_64.ZVecKeep
 
@@ -978,5 +980,31 @@ theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q sp lo H : N
   exact ht l hl i (List.mem_range.1 hi)
 
 end
+
+open VG.Proof.Mont.X86_64 in
+theorem in_wr {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d n : Nat} (hd : d + n ≤ size) (hn : 0 < n) : InRegions s.wr (base + BitVec.ofNat 64 d) n :=
+  ⟨_, hs.wr, Offset.contains_base base hd (by have := hs.nowrap; omega)⟩
+
+open VG.Proof.Mont.X86_64 in
+theorem in_rd {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d n : Nat} (hd : d + n ≤ size) (hn : 0 < n) : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 d) n :=
+  let ⟨r, h, c⟩ := in_wr hs hd hn; ⟨r, List.mem_append_right _ h, c⟩
+
+open VG.Proof.Mont VG.Proof.Mont.X86_64 in
+/-- A word from any byte of a number. -/
+theorem uword {m : Mem} {base : Addr} {d b n : Nat} (hb : b + 8 ≤ 8 * n) :
+    (Mont.word m base (d + b)).toNat = wordsVal m base d n / 2 ^ (8 * b) % 2 ^ 64 := by
+  rw [VG.Proof.Bignum.wordsVal_read]
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow]
+  by_cases hi : i < 64
+  · rw [decide_eq_true hi, Bool.true_and, ← BitVec.getLsbD, ← BitVec.getLsbD, getLsbD_read m (off base d) (n := 8 * n) (by omega)]
+    show (Mont.word m base (d + b)).getLsbD i = _
+    unfold Mont.word Mem.readW
+    rw [BitVec.getLsbD_setWidth, decide_eq_true hi, Bool.true_and, getLsbD_read m _ (n := 64 / 8) (by omega), show (i + 8 * b) / 8 = b + i / 8 by omega,
+      show (i + 8 * b) % 8 = i % 8 by omega]
+    unfold off
+    rw [Offset.add_add, Offset.add_add, Nat.add_assoc]
+  · rw [decide_eq_false hi, Bool.false_and]; exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (BitVec.isLt _) (Nat.pow_le_pow_right (by decide) (by omega)))
 
 end VG.Proof.Fe48.X86_64

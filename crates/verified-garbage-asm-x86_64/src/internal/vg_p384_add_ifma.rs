@@ -30,7 +30,7 @@ call {vg_p384_sqr4_ifma}
 21:
 .base64 "YvH+KG9HVsTj/QDA1GLx/ihvT1fE4/0AydRi8f4ob1dYxOP9ANLUYvH+KG9fWcTj/QDb1GLx/ihvZ1rE4/0A5NRi8f4ob29bxOP9AO3UYvH+KG93XMTj/QD21GLx/ihvf13E4/0A/9TD"
 .p2align 6"#,
-        vg_p384_mul4_ifma = sym crate::ecdh_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
+        vg_p384_mul4_ifma = sym crate::ec_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
         vg_p384_sqr4_ifma = sym crate::ecdh_p384::vg_p384_sqr4_ifma::vg_p384_sqr4_ifma,
     )
 }

@@ -25,6 +25,9 @@ open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.W
 def SLOTS : Nat := 2240
 def KB : Nat := 3296
 
+/-- `2^-384` modulo `p`. -/
+def rInv : Nat := 183479889321925461653251752109332205360611897149516305954304919627392402791260477631193651879713439593005062
+
 /-- `ymm0`–`ymm7` squared. -/
 def sqr4 : Prog isa := .call "vg_p384_sqr4_ifma" (.block (carI ++ sqrI))
 /-- `ymm0`–`ymm7` by `ymm8`–`ymm15`. -/
