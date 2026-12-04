@@ -92,7 +92,7 @@ def segmentNext : List Instr :=
  [.str .x .x4 .x26 0,.addImm .x .x24 .x24 1008,.addImm .x .x25 .x25 1024,
   .addImm .x .x26 .x26 8,.subImm .x .x27 .x27 1]
 
-/-- The parser, which the samplers of two and four matrix streams share. -/
+/-- The parser of a stream. -/
 def parseCall (v : Nat) : Prog isa :=
  Impl.CallLink.AArch64.viaReg .x1 "vg_mldsa_rej_ntt_parse" (parse v)
 

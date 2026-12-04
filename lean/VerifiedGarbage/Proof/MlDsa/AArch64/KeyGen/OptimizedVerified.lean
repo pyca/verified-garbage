@@ -12,11 +12,9 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
-public import VerifiedGarbage.Proof.MlDsa.RejNTT2Contract
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedMatrix
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedCallTwo
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call4
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp4
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
 import VerifiedGarbage.Proof.MlDsa.DecideAt
@@ -43,20 +41,16 @@ import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp4
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 meta import Init.Data.Nat.Bitwise.Basic
 meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTailReadyTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
 import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
 meta import VerifiedGarbage.Proof.MlKem.Mem
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTailReadyTiming
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.TCB.Axioms
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
@@ -66,7 +60,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedDot
 import VerifiedGarbage.Proof.MlKem.Arith
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
@@ -74,7 +68,7 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Lit
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
 
 /-! ### `MlDsa.AArch64.KeyGen.OptimizedRestState`, which only this module used -/
 
@@ -745,7 +739,7 @@ open VG.Impl.MlDsa.AArch64.Call
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
 
-/-- The four copies of the public matrix seed survive all row samplers. -/
+/-- The three copies of the public matrix seed survive all row samplers. -/
 def MatrixPrefixes (p : Params) (σ : State) (n : Nat) (s : State) : Prop :=
   ∀k<n,bytesAt s.mem (pa s (sc (oSA4+34*k))) 32=rhoOf p σ
 
@@ -758,12 +752,12 @@ theorem MatrixPrefixes.keep {p : Params} {S : Nat} {σ s t : State} {n : Nat}
   exact h k hk
 
 theorem matrixCopy_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
-    (hp : kgPre p S σ) {e j : Nat} (he : e≤p.k*p.ℓ) (hj : j<4)
+    (hp : kgPre p S σ) {e j : Nat} (he : e≤p.k*p.ℓ) (hj : j<3)
     (hs : KSamp p σ e 0 s) (hr : MatrixPrefixes p σ j s) :
-    WP isa (.block (copySeed4 j)) s fun t => KSamp p σ e 0 t ∧ MatrixPrefixes p σ (j+1) t := by
+    WP isa (.block (copySeed j)) s fun t => KSamp p σ e 0 t ∧ MatrixPrefixes p σ (j+1) t := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := hs.k1.kc.lay hF hp
-  refine WP.mono (copySeed4_ok hF L hj) fun t ⟨ht,hkeep,hbytes⟩ => ?_
+  refine WP.mono (copySeed_ok hF L hj) fun t ⟨ht,hkeep,hbytes⟩ => ?_
   refine ⟨hs.keep hF hp ht (by unfold k1Chk kcChk; layd) (fun k hk => by layd)
     (fun _ h => False.elim (Nat.not_lt_zero _ h)) (hkeep.get .x24),?_⟩
   intro k hk
@@ -775,43 +769,22 @@ theorem matrixCopy_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
 
 theorem matrixPrefixes_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
     (hp : kgPre p S σ) (hs : KSamp p σ 0 0 s) :
-    WP isa (.block ((List.range 4).flatMap copySeed4)) s fun t =>
-      KSamp p σ 0 0 t ∧ MatrixPrefixes p σ 4 t := by
-  exact wp_range_flatMap (M := isa) (N := 4)
+    WP isa (.block ((List.range 3).flatMap copySeed)) s fun t =>
+      KSamp p σ 0 0 t ∧ MatrixPrefixes p σ 3 t := by
+  exact wp_range_flatMap (M := isa) (N := 3)
     (fun j t => KSamp p σ 0 0 t ∧ MatrixPrefixes p σ j t)
     (fun j t hj ht => matrixCopy_ok hF hp (Nat.zero_le _) hj ht.1 ht.2)
-    4 (by omega_using []) s ⟨hs,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
-
-/-- Updating the two row/column bytes leaves the hoisted seed prefix intact. -/
-theorem matrixNonce_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
-    (hp : kgPre p S σ) {e j : Nat} (he : e+j<p.k*p.ℓ) (hj : j<4)
-    (hs : GS p σ e j s) (hr : MatrixPrefixes p σ 4 s) :
-    WP isa (.block (setSR p e j)) s fun t => GS p σ e (j+1) t ∧ MatrixPrefixes p σ 4 t := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have L := hs.ks.k1.kc.lay hF hp
-  unfold setSR
-  refine WP.mono (setTwo_ok L (o := oSA4+34*j+32) (a := (e+j)%p.ℓ) (b := (e+j)/p.ℓ)
-    (by dsimp only [oSA4]; omega_using [hj]) (by layd) (by layd)) fun t ⟨ht,hkeep,hbytes⟩ => ?_
-  refine ⟨⟨hs.ks.keep hF hp ht (by unfold k1Chk kcChk; layd) (fun k hk => by lay)
-    (fun _ h => False.elim (Nat.not_lt_zero _ h)) (hkeep.get .x24),?_⟩,
-    hr.keep L ht (fun k hk => by layd)⟩
-  intro k hk
-  by_cases hkj : k=j
-  · subst k
-    rw [bytes34,L.keepBytes ht (by layd),hr j hj,sc_add,sc_pa ht,hbytes,
-      Proof.MlDsa.KeyGen.seedA_eq]
-  · rw [L.keepBytes ht (by layd)]
-    exact hs.done k (by omega_using [hk, hkj])
+    3 (by omega_using []) s ⟨hs,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
 
 theorem matrixIdx_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
-    (hp : kgPre p S σ) {e : Nat} (he : e+4≤p.k*p.ℓ)
-    (hs : KSamp p σ e 0 s) (hr : MatrixPrefixes p σ 4 s) :
-    WP isa (setIdx4 p.ℓ e) s fun t => GS p σ e 4 t ∧ MatrixPrefixes p σ 4 t := by
+    (hp : kgPre p S σ) {e : Nat} (he : e+3≤p.k*p.ℓ)
+    (hs : KSamp p σ e 0 s) (hr : MatrixPrefixes p σ 3 s) :
+    WP isa (setIdx3 p.ℓ e) s fun t => GS p σ e 3 t ∧ MatrixPrefixes p σ 3 t := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := hs.k1.kc.lay hF hp
   have hl' : p.ℓ ∈ [4,5,7] ∧ p.k*p.ℓ ≤ 56 := by layd
-  refine WP.mono (setIdx4_ok L (by layd) p.ℓ e) fun t ⟨ht,hkeep,hb⟩ => ?_
-  have hr' : MatrixPrefixes p σ 4 t := hr.keep L ht (fun k hk => by layd)
+  refine WP.mono (setIdx3_ok L (by layd) p.ℓ e) fun t ⟨ht,hkeep,hb⟩ => ?_
+  have hr' : MatrixPrefixes p σ 3 t := hr.keep L ht (fun k hk => by layd)
   refine ⟨⟨hs.keep hF hp ht (by unfold k1Chk kcChk; layd)
     (fun k hk => by
       have hk : k < p.k*p.ℓ := Nat.lt_of_lt_of_le hk (by omega_using [he])
@@ -823,9 +796,9 @@ theorem matrixIdx_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
   rw [bytes34,hr' k hk,sc_add,Proof.MlDsa.KeyGen.seedA_eq]
   exact congrArg (_ ++ ·) b
 
-theorem matrixIdx_piece {p : Params} (hF : PFacts p) {S e : Nat} (he : e+4≤p.k*p.ℓ) :
-    Piece p S (fun σ s => KSamp p σ e 0 s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => GS p σ e 4 s ∧ MatrixPrefixes p σ 4 s) (setIdx4 p.ℓ e) := by
+theorem matrixIdx_piece {p : Params} (hF : PFacts p) {S e : Nat} (he : e+3≤p.k*p.ℓ) :
+    Piece p S (fun σ s => KSamp p σ e 0 s ∧ MatrixPrefixes p σ 3 s)
+      (fun σ s => GS p σ e 3 s ∧ MatrixPrefixes p σ 3 s) (setIdx3 p.ℓ e) := by
   refine ⟨fun _ _ hp h => matrixIdx_ok hF hp he h.1 h.2,rel_of (Q := Two p S) ?_ ?_⟩
   · exact taintRel [.x28] (fun _ _ h => Two.x28 h) (slots_taint p.ℓ e)
   · intro σ τ x y hp hq pub hx hy
@@ -833,19 +806,9 @@ theorem matrixIdx_piece {p : Params} (hF : PFacts p) {S e : Nat} (he : e+4≤p.k
 
 theorem matrixPrefixes_tr {Q : State → State → Prop}
     (hq : ∀x y,Q x y → x.sp=y.sp ∧ x.gpr .x28=y.gpr .x28) :
-    RelCT isa Q (.block ((List.range 4).flatMap copySeed4)) fun _ _ => True := by
+    RelCT isa Q (.block ((List.range 3).flatMap copySeed)) fun _ _ => True := by
   apply taintRel [.x28] (fun x y h => ⟨(hq x y h).1,?_⟩)
     (by taint_decide)
-  intro r hr
-  obtain rfl := List.mem_singleton.mp hr
-  exact (hq x y h).2
-
-theorem matrixNonce_tr (p : Params) (e j : Nat) {Q : State → State → Prop}
-    (hq : ∀x y,Q x y → x.sp=y.sp ∧ x.gpr .x28=y.gpr .x28) :
-    RelCT isa Q (.block (setSR p e j)) fun _ _ => True := by
-  apply taintRel [.x28] (fun x y h => ⟨(hq x y h).1,?_⟩)
-    (show (taint.check (Taint.ofRegs [.x28]) (.block (setSR p e j)) (.block [])).isSome=true from by
-      with_unfolding_all rfl)
   intro r hr
   obtain rfl := List.mem_singleton.mp hr
   exact (hq x y h).2
@@ -878,15 +841,15 @@ open VG.Proof.MlDsa (coeffAt polyAt Reduced PolyIs poly4 seed4)
 open VG.Proof.MlDsa.KeyGen (seedA ifp ifn masked_one masked_zero)
 open VG.Spec.Sha3 (bytesAt)
 
-theorem matrixFour_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
-    {σ : State} (hp : kgPre p S σ) {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) {s : State}
-    (h : GS p σ (4*g) 4 s) (hr : MatrixPrefixes p σ 4 s) :
-    WP isa (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
-      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024))) s (fun t => KSamp p σ (4*g+4) 0 t ∧ MatrixPrefixes p σ 4 t) := by
+theorem matrixThree_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
+    {σ : State} (hp : kgPre p S σ) {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) {s : State}
+    (h : GS p σ (3*g) 3 s) (hr : MatrixPrefixes p σ 3 s) :
+    WP isa (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g)))
+      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (3*g)) 768))) s (fun t => KSamp p σ (3*g+3) 0 t ∧ MatrixPrefixes p σ 3 t) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.ks.k1.kc.lay hF hp
-  refine WP.seq (WP.mono (rej4At_ok hP.s64 hP.rej4 L
-    (seed := sc oSA4) (a := aP (4*g)) (ss := sc (oR4 p)) (by unfold rej4Chk; layd))
+  refine WP.seq (WP.mono (rej3At_ok hP.s64 hP.rej3 L
+    (seed := sc oSA4) (a := aP (3*g)) (ss := sc (oR4 p)) (by unfold rej3Chk; layd))
     fun s2 ⟨hP2,h24,hred,hout⟩ => ?_)
   have L2 := L.post hP2
   have hr01 : (s2.gpr .x0).setWidth 32 = 0 ∨ (s2.gpr .x0).setWidth 32 = 1 := by
@@ -898,163 +861,54 @@ theorem matrixFour_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF 
   have L20 := L2.post hP20
   have hr20 : (s20.gpr .x0).setWidth 32 = 0 ∨ (s20.gpr .x0).setWidth 32 = 1 := by
     rw [h20.get .x0]; exact hr01
-  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L20 (a := aP (4*g)) (N := 64) (by decide) (by decide) (by layd) (by layd) hr20)
+  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L20 (a := aP (3*g)) (N := 48) (by decide) (by decide) (by layd) (by layd) hr20)
     fun s3 ⟨hP3,k3,hco⟩ => ?_
   have hP23 := PPostB.app hP20 hP3 (sc_bases _ (by simp))
   have hP13 := PPostB.app hP2 hP23 (sc_bases _ (by simp))
   refine ⟨?_,hr.keep L hP13 (fun k hk => by layd)⟩
-  have e2 : pa s2 (aP (4*g)) = pa s (aP (4*g)) := sc_pa hP2 _
-  have e20 : pa s20 (aP (4*g)) = pa s2 (aP (4*g)) := sc_pa hP20 _
+  have e2 : pa s2 (aP (3*g)) = pa s (aP (3*g)) := sc_pa hP2 _
+  have e20 : pa s20 (aP (3*g)) = pa s2 (aP (3*g)) := sc_pa hP20 _
   rw [h20.get .x0,e20,e2,h20.mem] at hco
-  have hco4 : ∀ k < 4, ∀ i < 256,coeffAt s3.mem (poly4 (pa s (aP (4*g))) k) i =
-      if (s2.gpr .x0).setWidth 32 = 1 then coeffAt s2.mem (poly4 (pa s (aP (4*g))) k) i else 0 :=
+  have hco3 : ∀ k < 3, ∀ i < 256,coeffAt s3.mem (poly4 (pa s (aP (3*g))) k) i =
+      if (s2.gpr .x0).setWidth 32 = 1 then coeffAt s2.mem (poly4 (pa s (aP (3*g))) k) i else 0 :=
     fun k hk i hi => by rw [coeffAt_poly4,coeffAt_poly4]; exact hco _ (by omega_using [hk, hi])
-  have e3 : ∀ k,pa s3 (aP (4*g+k)) = poly4 (pa s (aP (4*g))) k := fun k => by
+  have e3 : ∀ k,pa s3 (aP (3*g+k)) = poly4 (pa s (aP (3*g))) k := fun k => by
     rw [pa_poly4,sc_pa hP13]
   obtain ⟨A,S',hA,_,hG⟩ := h.ks.ex
   have h24' : s3.gpr .x24 = if s.gpr .x24 = 1 ∧ (s2.gpr .x0).setWidth 32 = 1 then 1 else 0 := by
     rw [k3.get .x24,e24,h24,Proof.MlDsa.KeyGen.and01 (good_01 hG) hr01]
   refine ⟨h.ks.k1.step hF hp hP13 (by unfold k1Chk kcChk; layd),
-    fun e' => if e' < 4*g then A e' else polyAt s3.mem (pa s3 (aP e')),S',
+    fun e' => if e' < 3*g then A e' else polyAt s3.mem (pa s3 (aP e')),S',
     fun e' he' => ?_,fun _ h => False.elim (Nat.not_lt_zero _ h),?_⟩
   · dsimp only
-    by_cases hlt : e' < 4*g
+    by_cases hlt : e' < 3*g
     · rw [ifp hlt]
       exact L.keepPoly hP13 (by lay) (hA e' hlt)
     · rw [ifn hlt]
       refine ⟨?_,rfl⟩
-      obtain ⟨k,rfl⟩ : ∃ k,e' = 4*g+k := ⟨e'-4*g,by omega_using [hlt]⟩
+      obtain ⟨k,rfl⟩ : ∃ k,e' = 3*g+k := ⟨e'-3*g,by omega_using [hlt]⟩
       rw [e3]
       by_cases h1 : (s2.gpr .x0).setWidth 32 = 1
-      · exact (masked_one h1 (hco4 k (by omega_using [he']))).2 (hred h1 k (by omega_using [he']))
-      · exact (masked_zero h1 (hco4 k (by omega_using [he']))).1
+      · exact (masked_one h1 (hco3 k (by omega_using [he']))).2 (hred h1 k (by omega_using [he']))
+      · exact (masked_zero h1 (hco3 k (by omega_using [he']))).1
   · rw [h24']
     rcases hG with ⟨h1,b,hb,_⟩ | ⟨h0,hn⟩
-    · rcases hout with ⟨ho,hb4⟩ | ⟨ho,k,hk,hn⟩
-      · obtain ⟨n,hn⟩ := bound4 hb4
+    · rcases hout with ⟨ho,hb3⟩ | ⟨ho,k,hk,hn⟩
+      · obtain ⟨n,hn⟩ := bound3 hb3
         refine .inl ⟨by rw [ifp ⟨h1,ho⟩],{ b with rejNTT := max b.rejNTT n },fun e' he' => ?_,
           fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
         dsimp only
-        by_cases hlt : e' < 4*g
+        by_cases hlt : e' < 3*g
         · rw [ifp hlt]
           exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_left _ _) (hb e' hlt)
         · rw [ifn hlt]
-          obtain ⟨k,rfl⟩ : ∃ k,e' = 4*g+k := ⟨e'-4*g,by omega_using [hlt]⟩
-          have hk : k < 4 := by omega_using [he']
-          rw [e3,(masked_one ho (hco4 k hk)).1,← seed4_eq h hk]
+          obtain ⟨k,rfl⟩ : ∃ k,e' = 3*g+k := ⟨e'-3*g,by omega_using [hlt]⟩
+          have hk : k < 3 := by omega_using [he']
+          rw [e3,(masked_one ho (hco3 k hk)).1,← seed3_eq h hk]
           exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_right _ _) (hn k hk)
       · rw [ifn (fun h => by rw [h.2] at ho; exact absurd ho (by decide))]
-        rw [seed4_eq h hk] at hn
-        have hq : (4*g+k)/p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm p.ℓ p.k]; omega_using [hg, hk])
-        exact .inr ⟨rfl,Proof.MlDsa.KeyGen.keyGenInternal_none_A hq (Nat.mod_lt _ (by omega_using [hl])) hn⟩
-    · rw [ifn (fun h => by rw [h.1] at h0; exact absurd h0 (by decide))]
-      exact .inr ⟨rfl,hn⟩
-
-end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.KeyGen.OptimizedMatrixTwo`, which only this module used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-open VG.Impl.MlDsa.AArch64.Call
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params Poly rejNTTPoly minBounds)
-open VG.Proof.MlDsa (coeffAt polyAt Reduced PolyIs poly4 seed4)
-open VG.Proof.MlDsa.KeyGen (seedA ifp ifn masked_one masked_zero)
-open VG.Spec.Sha3 (bytesAt)
-
-theorem seed2_eq {p : Params} {σ : State} {e : Nat} {s : State} (h : GS p σ e 2 s) {k : Nat} (hk : k<2) :
-    seed4 s.mem (pa s (sc oSA4)) k=seedA (rhoOf p σ) ((e+k)/p.ℓ) ((e+k)%p.ℓ) := by
-  unfold seed4
-  rw [show pa s (sc oSA4)+BitVec.ofNat 64 (34*k)=pa s (sc (oSA4+34*k)) from sc_add _ _ _]
-  exact h.done k hk
-
-theorem bound2 {ρ : Nat→List Byte} {x : Nat→Poly}
-    (h : ∀k<2,∃b : Spec.MlDsa.Bounds,rejNTTPoly b.rejNTT (ρ k)=some (x k)) :
-    ∃n,∀k<2,rejNTTPoly n (ρ k)=some (x k) := by
-  obtain ⟨b0,h0⟩ := h 0 (by decide)
-  obtain ⟨b1,h1⟩ := h 1 (by decide)
-  refine ⟨max b0.rejNTT b1.rejNTT,fun k hk => ?_⟩
-  rcases (by omega_using [hk] : k=0 ∨ k=1) with rfl | rfl
-  · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h0
-  · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h1
-
-theorem matrixTwo_ok {S : Nat} (hS : S<2^64) {cd : Prog isa} {nm : String}
-    (C : CalleeOk S cd (VG.Proof.MlDsa.rejNTT2Contract AArch64.abi S)) {p : Params} (hF : PFacts p)
-    {σ : State} (hp : kgPre p S σ) {e : Nat} (he : e+2 ≤ p.k*p.ℓ) {s : State}
-    (h : GS p σ e 2 s) (hr : MatrixPrefixes p σ 4 s) :
-    WP isa (.seq (callAt nm cd (rej2Args (sc oSA4) (aP e) (sc (oR4 p))))
-      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (e)) 512))) s (fun t => KSamp p σ (e+2) 0 t ∧ MatrixPrefixes p σ 4 t) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have L := h.ks.k1.kc.lay hF hp
-  refine WP.seq (WP.mono (rej2At_ok hS C L
-    (seed := sc oSA4) (a := aP (e)) (ss := sc (oR4 p)) (by unfold rej2Chk; layd))
-    fun s2 ⟨hP2,h24,hred,hout⟩ => ?_)
-  have L2 := L.post hP2
-  have hr01 : (s2.gpr .x0).setWidth 32 = 0 ∨ (s2.gpr .x0).setWidth 32 = 1 := by
-    rcases hout with ⟨h1,_⟩ | ⟨h0,_⟩
-    exacts [.inr h1,.inl h0]
-  refine WP.seq (WP.mono (and24_ok s2) fun s20 ⟨h20,e24⟩ => ?_)
-  have hP20 : PPostB S s2 s20 [] := postB_of_keep h20.keep (by decide)
-    (by rw [h20.mem]; exact Frame.refl _ _)
-  have L20 := L2.post hP20
-  have hr20 : (s20.gpr .x0).setWidth 32 = 0 ∨ (s20.gpr .x0).setWidth 32 = 1 := by
-    rw [h20.get .x0]; exact hr01
-  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L20 (a := aP (e)) (N := 32) (by decide) (by decide) (by layd) (by layd) hr20)
-    fun s3 ⟨hP3,k3,hco⟩ => ?_
-  have hP23 := PPostB.app hP20 hP3 (sc_bases _ (by simp))
-  have hP13 := PPostB.app hP2 hP23 (sc_bases _ (by simp))
-  refine ⟨?_,hr.keep L hP13 (fun k hk => by layd)⟩
-  have e2 : pa s2 (aP (e)) = pa s (aP (e)) := sc_pa hP2 _
-  have e20 : pa s20 (aP (e)) = pa s2 (aP (e)) := sc_pa hP20 _
-  rw [h20.get .x0,e20,e2,h20.mem] at hco
-  have hco4 : ∀ k < 2, ∀ i < 256,coeffAt s3.mem (poly4 (pa s (aP (e))) k) i =
-      if (s2.gpr .x0).setWidth 32 = 1 then coeffAt s2.mem (poly4 (pa s (aP (e))) k) i else 0 :=
-    fun k hk i hi => by rw [coeffAt_poly4,coeffAt_poly4]; exact hco _ (by omega_using [hk, hi])
-  have e3 : ∀ k,pa s3 (aP (e+k)) = poly4 (pa s (aP (e))) k := fun k => by
-    rw [pa_poly4,sc_pa hP13]
-  obtain ⟨A,S',hA,_,hG⟩ := h.ks.ex
-  have h24' : s3.gpr .x24 = if s.gpr .x24 = 1 ∧ (s2.gpr .x0).setWidth 32 = 1 then 1 else 0 := by
-    rw [k3.get .x24,e24,h24,Proof.MlDsa.KeyGen.and01 (good_01 hG) hr01]
-  refine ⟨h.ks.k1.step hF hp hP13 (by unfold k1Chk kcChk; layd),
-    fun e' => if e' < e then A e' else polyAt s3.mem (pa s3 (aP e')),S',
-    fun e' he' => ?_,fun _ h => False.elim (Nat.not_lt_zero _ h),?_⟩
-  · dsimp only
-    by_cases hlt : e' < e
-    · rw [ifp hlt]
-      exact L.keepPoly hP13 (by lay) (hA e' hlt)
-    · rw [ifn hlt]
-      refine ⟨?_,rfl⟩
-      obtain ⟨k,rfl⟩ : ∃ k,e' = e+k := ⟨e'-e,by omega_using [hlt]⟩
-      rw [e3]
-      by_cases h1 : (s2.gpr .x0).setWidth 32 = 1
-      · exact (masked_one h1 (hco4 k (by omega_using [he']))).2 (hred h1 k (by omega_using [he']))
-      · exact (masked_zero h1 (hco4 k (by omega_using [he']))).1
-  · rw [h24']
-    rcases hG with ⟨h1,b,hb,_⟩ | ⟨h0,hn⟩
-    · rcases hout with ⟨ho,hb4⟩ | ⟨ho,k,hk,hn⟩
-      · obtain ⟨n,hn⟩ := bound2 hb4
-        refine .inl ⟨by rw [ifp ⟨h1,ho⟩],{ b with rejNTT := max b.rejNTT n },fun e' he' => ?_,
-          fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
-        dsimp only
-        by_cases hlt : e' < e
-        · rw [ifp hlt]
-          exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_left _ _) (hb e' hlt)
-        · rw [ifn hlt]
-          obtain ⟨k,rfl⟩ : ∃ k,e' = e+k := ⟨e'-e,by omega_using [hlt]⟩
-          have hk : k < 2 := by omega_using [he']
-          rw [e3,(masked_one ho (hco4 k hk)).1,← seed2_eq h hk]
-          exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_right _ _) (hn k hk)
-      · rw [ifn (fun h => by rw [h.2] at ho; exact absurd ho (by decide))]
-        rw [seed2_eq h hk] at hn
-        have hq : (e+k)/p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm p.ℓ p.k]; omega_using [he, hk])
+        rw [seed3_eq h hk] at hn
+        have hq : (3*g+k)/p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm p.ℓ p.k]; omega_using [hg, hk])
         exact .inr ⟨rfl,Proof.MlDsa.KeyGen.keyGenInternal_none_A hq (Nat.mod_lt _ (by omega_using [hl])) hn⟩
     · rw [ifn (fun h => by rw [h.1] at h0; exact absurd h0 (by decide))]
       exact .inr ⟨rfl,hn⟩
@@ -1075,140 +929,63 @@ open VG.Impl.MlDsa.AArch64.Optimized.MatrixMask
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
 
-theorem matrixMask_taint : ∀j<80,∀n∈[512,1024],
-    (taint.check (Taint.ofRegs [.x28]) (code (sc (oP j)) n)
-      (VG.Taint.hintOf taint (Taint.ofRegs [.x28]) (code (sc 0) n))).isSome=true := by
-  decide +kernel
-
-theorem matrixTail_tr {p : Params} {S j n : Nat} (hj : j<80) (hn : n∈[512,1024]) :
-    RelCT isa (Two p S) (.seq (.block and24) (code (aP j) n)) fun _ _ => True :=
+theorem matrixTail_tr {p : Params} {S j : Nat} (hj : j<80) :
+    RelCT isa (Two p S) (.seq (.block and24) (code (aP j) 768)) fun _ _ => True :=
   RelCT.seq (Two.step (block_nomem_tr fun i hi _ => by
     simp only [and24,List.mem_singleton] at hi; subst hi; rfl)
     fun x _ => WP.mono (and24_ok x) fun _ ⟨o,_⟩ =>
       ⟨[],postB_of_keep o.keep (by decide) (by rw [o.mem]; exact Frame.refl _ _)⟩)
-    (taintRel [.x28] (fun _ _ h => Two.x28 h) (matrixMask_taint j hj n hn))
+    (taintRel [.x28] (fun _ _ h => Two.x28 h) (mask3_taint j hj))
 
-theorem matrixFour_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
-    {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : Piece p S (fun σ s => GS p σ (4*g) 4 s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => KSamp p σ (4*g+4) 0 s ∧ MatrixPrefixes p σ 4 s)
-      (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
-        (.seq (.block and24) (code (aP (4*g)) 1024))) := by
+theorem matrixThree_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
+    {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) : Piece p S (fun σ s => GS p σ (3*g) 3 s ∧ MatrixPrefixes p σ 3 s)
+      (fun σ s => KSamp p σ (3*g+3) 0 s ∧ MatrixPrefixes p σ 3 s)
+      (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g)))
+        (.seq (.block and24) (code (aP (3*g)) 768))) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  refine ⟨fun _ _ hp h => matrixFour_ok hP hF hp hg h.1 h.2,
+  refine ⟨fun _ _ hp h => matrixThree_ok hP hF hp hg h.1 h.2,
     rel_of (Q := fun x y => Two p S x y ∧
-      bytesAt x.mem (pa x (sc oSA4)) 136 = bytesAt y.mem (pa y (sc oSA4)) 136) ?_
+      bytesAt x.mem (pa x (sc oSA4)) 102 = bytesAt y.mem (pa y (sc oSA4)) 102) ?_
       (fun _ _ _ _ hp hp' hq h h' => ⟨kc_two hF hp hp' hq h.1.ks.k1.kc h'.1.ks.k1.kc,by
         rw [h.1.seeds,h'.1.seeds,rho_pub hq]⟩)⟩
-  have hc : rej4Chk kgR (kgW p) (sc oSA4) (aP (4*g)) (sc (oR4 p)) = true := by
-    unfold rej4Chk; lay
-  have ok := fun x (L : Lay S kgR (kgW p) x) => WP.mono (rej4At_ok hP.s64 hP.rej4 L hc)
+  have hc : rej3Chk kgR (kgW p) (sc oSA4) (aP (3*g)) (sc (oR4 p)) = true := by
+    unfold rej3Chk; lay
+  have ok := fun x (L : Lay S kgR (kgW p) x) => WP.mono (rej3At_ok hP.s64 hP.rej3 L hc)
     fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
   exact RelCT.seq (RelCT.two (fun _ _ h => h.1)
-    (rej4At_tr hP.rej4 (kgOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) (matrixTail_tr (by omega_using [hg, hkl]) (by simp))
-
-theorem matrixTwo_seeds {p : Params} {σ : State} {e : Nat} {s : State} (h : GS p σ e 2 s) :
-    bytesAt s.mem (pa s (sc oSA4)) 68=
-      VG.Proof.MlDsa.KeyGen.seedA (rhoOf p σ) (e/p.ℓ) (e%p.ℓ) ++
-      VG.Proof.MlDsa.KeyGen.seedA (rhoOf p σ) ((e+1)/p.ℓ) ((e+1)%p.ℓ) := by
-  rw [show 68=34+34 from rfl,Proof.MlKem.bytesAt_add]
-  have h0 := seed2_eq h (k := 0) (by decide)
-  have h1 := seed2_eq h (k := 1) (by decide)
-  simp only [Proof.MlDsa.seed4,Nat.mul_zero,Nat.add_zero,Nat.mul_one,
-    VG.Proof.MlKem.AArch64.ptr_zero] at h0 h1
-  rw [h0,h1]
-
-
-theorem matrixTwo_piece {S : Nat} (hS : S<2^64) {cd : Prog isa} {nm : String}
-    (C : CalleeOk S cd (VG.Proof.MlDsa.rejNTT2Contract AArch64.abi S)) {p : Params} (hF : PFacts p)
-    {e : Nat} (he : e+2≤p.k*p.ℓ) : Piece p S (fun σ s => GS p σ e 2 s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => KSamp p σ (e+2) 0 s ∧ MatrixPrefixes p σ 4 s)
-      (.seq (callAt nm cd (rej2Args (sc oSA4) (aP e) (sc (oR4 p))))
-        (.seq (.block and24) (code (aP (e)) 512))) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  refine ⟨fun _ _ hp h => matrixTwo_ok hS C hF hp he h.1 h.2,
-    rel_of (Q := fun x y => Two p S x y ∧
-      bytesAt x.mem (pa x (sc oSA4)) 68 = bytesAt y.mem (pa y (sc oSA4)) 68) ?_
-      (fun _ _ _ _ hp hp' hq h h' => ⟨kc_two hF hp hp' hq h.1.ks.k1.kc h'.1.ks.k1.kc,by
-        rw [matrixTwo_seeds h.1,matrixTwo_seeds h'.1,rho_pub hq]⟩)⟩
-  have hc : rej2Chk kgR (kgW p) (sc oSA4) (aP (e)) (sc (oR4 p)) = true := by
-    unfold rej2Chk; lay
-  have ok := fun x (L : Lay S kgR (kgW p) x) => WP.mono (rej2At_ok hS C L (nm := nm) hc)
-    fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
-  exact RelCT.seq (RelCT.two (fun _ _ h => h.1)
-    (rej2At_tr C (kgOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) (matrixTail_tr (by omega_using [he, hkl]) (by simp))
+    (rej3At_tr hP.rej3 (kgOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
+    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) (matrixTail_tr (by omega_using [hg, hkl]))
 
 theorem matrixPrefixes_piece {p : Params} (hF : PFacts p) {S : Nat} :
-    Piece p S (KSamp p · 0 0) (fun σ s => KSamp p σ 0 0 s ∧ MatrixPrefixes p σ 4 s)
-      (.block ((List.range 4).flatMap copySeed4)) := by
+    Piece p S (KSamp p · 0 0) (fun σ s => KSamp p σ 0 0 s ∧ MatrixPrefixes p σ 3 s)
+      (.block ((List.range 3).flatMap copySeed)) := by
   refine ⟨fun _ _ hp h => matrixPrefixes_ok hF hp h,rel_of (Q := Two p S) ?_ ?_⟩
   · exact matrixPrefixes_tr fun x y h => ⟨h.same.2,h.same.1 .x28 (by decide)⟩
   · intro σ τ x y hp hq pub hx hy
     exact kc_two hF hp hq pub hx.k1.kc hy.k1.kc
 
-theorem matrixNonce_piece {p : Params} (hF : PFacts p) {S e j : Nat}
-    (he : e+j<p.k*p.ℓ) (hj : j<4) :
-    Piece p S (fun σ s => GS p σ e j s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => GS p σ e (j+1) s ∧ MatrixPrefixes p σ 4 s) (.block (setSR p e j)) := by
-  refine ⟨fun _ _ hp h => matrixNonce_ok hF hp he hj h.1 h.2,rel_of (Q := Two p S) ?_ ?_⟩
-  · exact matrixNonce_tr p e j fun x y h => ⟨h.same.2,h.same.1 .x28 (by decide)⟩
-  · intro σ τ x y hp hq pub hx hy
-    exact kc_two hF hp hq pub hx.1.ks.k1.kc hy.1.ks.k1.kc
+theorem expA3_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
+    {g : Nat} (hg : 3*g+3≤p.k*p.ℓ) :
+    Piece p S (fun σ s => KSamp p σ (3*g) 0 s ∧ MatrixPrefixes p σ 3 s)
+      (fun σ s => KSamp p σ (3*g+3) 0 s ∧ MatrixPrefixes p σ 3 s)
+      (expA3 P p g) :=
+  Piece.seq (matrixIdx_piece hF hg) (matrixThree_piece hP hF hg)
 
-theorem matrixNonces_piece {p : Params} (hF : PFacts p) {S e n : Nat}
-    (he : e+n≤p.k*p.ℓ) (hn : n≤4) :
-    Piece p S (fun σ s => KSamp p σ e 0 s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => GS p σ e n s ∧ MatrixPrefixes p σ 4 s)
-      (seqR (fun j => .block (setSR p e j)) 0 n) := by
-  exact Piece.mono (Piece.seqR (I := fun j σ s => GS p σ e j s ∧ MatrixPrefixes p σ 4 s)
-    n 0 (fun j _ hj => matrixNonce_piece hF (by omega_using [he, hj]) (by omega_using [hn, hj])))
-    (fun _ _ _ h => ⟨⟨h.1,fun _ hj => False.elim (Nat.not_lt_zero _ hj)⟩,h.2⟩)
-    (fun _ _ _ h => by simpa only [Nat.zero_add] using h)
-
-theorem matrixGroup_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
-    {g : Nat} (hg : 4*g+4≤p.k*p.ℓ) :
-    Piece p S (fun σ s => KSamp p σ (4*g) 0 s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => KSamp p σ (4*g+4) 0 s ∧ MatrixPrefixes p σ 4 s)
-      (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.matrixGroup P p g) :=
-  Piece.seq (matrixIdx_piece hF hg) (matrixFour_piece hP hF hg)
-
-theorem matrixTwoPhase_piece {S : Nat} (hS : S<2^64) {cd : Prog isa}
-    (C : CalleeOk S cd (Proof.MlDsa.rejNTT2Contract AArch64.abi S))
-    {p : Params} (hF : PFacts p) {e : Nat} (he : e+2≤p.k*p.ℓ) :
-    Piece p S (fun σ s => KSamp p σ e 0 s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => KSamp p σ (e+2) 0 s ∧ MatrixPrefixes p σ 4 s)
-      (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.matrixTwo cd p e) :=
-  Piece.seq (matrixNonces_piece hF he (by decide)) (matrixTwo_piece hS C hF he)
-
-theorem matrixWith_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {paired : Bool} {cd : Prog isa}
-    (C : CalleeOk S cd (Proof.MlDsa.rejNTT2Contract AArch64.abi S))
-    {p : Params} (hF : PFacts p) :
-    Piece p S (fun σ s => K1 p σ s ∧ s.gpr .x24=1) (KSamp p · (p.k*p.ℓ) 0)
-      (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.matrixWith paired cd P p) := by
-  have groups : Piece p S (fun σ s => KSamp p σ 0 0 s ∧ MatrixPrefixes p σ 4 s)
-      (fun σ s => KSamp p σ (4*(p.k*p.ℓ/4)) 0 s ∧ MatrixPrefixes p σ 4 s)
-      (seqR (VG.Impl.MlDsa.AArch64.KeyGen.Optimized.matrixGroup P p) 0 (p.k*p.ℓ/4)) := by
+theorem expAll_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) :
+    Piece p S (fun σ s => K1 p σ s ∧ s.gpr .x24=1) (KSamp p · (p.k*p.ℓ) 0) (expAll P p) := by
+  have groups : Piece p S (fun σ s => KSamp p σ 0 0 s ∧ MatrixPrefixes p σ 3 s)
+      (fun σ s => KSamp p σ (3*(p.k*p.ℓ/3)) 0 s ∧ MatrixPrefixes p σ 3 s)
+      (seqR (expA3 P p) 0 (p.k*p.ℓ/3)) := by
     simpa only [Nat.zero_add,Nat.mul_zero,Nat.mul_add,Nat.mul_one] using
-      Piece.seqR (I := fun g σ s => KSamp p σ (4*g) 0 s ∧ MatrixPrefixes p σ 4 s)
-        (p.k*p.ℓ/4) 0 (fun g _ hg => matrixGroup_piece hP hF (by omega_using [hg]))
+      Piece.seqR (I := fun g σ s => KSamp p σ (3*g) 0 s ∧ MatrixPrefixes p σ 3 s)
+        (p.k*p.ℓ/3) 0 (fun g _ hg => expA3_piece hP hF (by omega_using [hg]))
   have tail : Piece p S
-      (fun σ s => KSamp p σ (4*(p.k*p.ℓ/4)) 0 s ∧ MatrixPrefixes p σ 4 s)
-      (KSamp p · (p.k*p.ℓ) 0)
-      (if paired = true ∧ p.k*p.ℓ%4=2 then
-          VG.Impl.MlDsa.AArch64.KeyGen.Optimized.matrixTwo cd p (4*(p.k*p.ℓ/4))
-        else seqR (expA P p) (4*(p.k*p.ℓ/4)) (p.k*p.ℓ%4)) := by
-    by_cases hc : paired = true ∧ p.k*p.ℓ%4=2
-    · have hm := hc.2
-      rw [VG.Proof.MlDsa.KeyGen.ifp hc]
-      exact Piece.mono (matrixTwoPhase_piece hP.s64 C hF (by omega_using [hm]))
-        (fun _ _ _ h => h) (fun _ _ _ h => by
-          simpa only [show 4*(p.k*p.ℓ/4)+2=p.k*p.ℓ by omega_using [hm]] using h.1)
-    · rw [VG.Proof.MlDsa.KeyGen.ifn hc]
-      refine Piece.mono (Piece.seqR (I := fun e σ s => KSamp p σ e 0 s) (p.k*p.ℓ%4) (4*(p.k*p.ℓ/4))
-        (fun e _ he => expA_piece hP hF (by omega_using [he]))) (fun _ _ _ h => h.1) (fun _ _ _ h => ?_)
-      have he : 4*(p.k*p.ℓ/4)+p.k*p.ℓ%4 = p.k*p.ℓ := by omega_using []
-      simpa only [he] using h
+      (fun σ s => KSamp p σ (3*(p.k*p.ℓ/3)) 0 s ∧ MatrixPrefixes p σ 3 s)
+      (KSamp p · (p.k*p.ℓ) 0) (seqR (expA P p) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3)) := by
+    refine Piece.mono (Piece.seqR (I := fun e σ s => KSamp p σ e 0 s) (p.k*p.ℓ%3) (3*(p.k*p.ℓ/3))
+      (fun e _ he => expA_piece hP hF (by omega_using [he]))) (fun _ _ _ h => h.1) (fun _ _ _ h => ?_)
+    have he : 3*(p.k*p.ℓ/3)+p.k*p.ℓ%3 = p.k*p.ℓ := by omega_using []
+    simpa only [he] using h
   exact Piece.mono (Piece.seq (matrixPrefixes_piece hF) (Piece.seq groups tail))
     (fun _ _ _ h => KSamp.zero h.1 h.2) (fun _ _ _ h => h)
 
@@ -1227,30 +1004,28 @@ open VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 open VG.Spec.MlDsa (Params)
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
-theorem prefix_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {cd : Prog isa}
-    (C : CalleeOk S cd (Proof.MlDsa.rejNTT2Contract AArch64.abi S))
+theorem prefix_piece {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {p : Params} (hF : PFacts p)
     (hs : (p.ℓ+p.k)%4=0 ∨ (p.ℓ+p.k)%4=3) :
     Piece p S (fun σ s => s=σ) (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k))
-      (prefixWith keccak.callee P cd p) :=
+      (prefixWith keccak.callee P p) :=
   Piece.seq (pro_piece hF) (Piece.seq (seeds_piece hF hP.s16 hP.s64)
-    (Piece.seq (matrixWith_piece hP C hF) (secrets_piece keccak.callee hF hs S)))
+    (Piece.seq (expAll_piece hP hF) (secrets_piece keccak.callee hF hs S)))
 
 /-- The selected key-generation computation retains the original outcome and
 ABI. Immutable tables are the only additional entry resources. -/
-theorem codeWith_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {cd : Prog isa}
-    (C : CalleeOk S cd (Proof.MlDsa.rejNTT2Contract AArch64.abi S))
+theorem codeWith_ok {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {p : Params} (hF : PFacts p)
     (hs : (p.ℓ+p.k)%4=0 ∨ (p.ℓ+p.k)%4=3)
     {s : State} (hp : kgPre p S s) (roots : Sign.StaticRoots S s)
-    (hdprefix : 16*(prefixWith keccak.callee P cd p).aarch64Depth≤S)
+    (hdprefix : 16*(prefixWith keccak.callee P p).aarch64Depth≤S)
     (hdpack : ∀j<p.ℓ+p.k,16*(packSecret P p j).aarch64Depth≤S)
     (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S) :
-    WP isa (codeWith keccak.callee P cd p) s fun t =>
+    WP isa (codeWith keccak.callee P p) s fun t =>
       abiPreserved s t ∧ (Spec.MlDsa.keyGenContract p AArch64.abi S).post s t := by
   unfold codeWith
   apply WP.seq
-  refine WP.mono (roots.phase hdprefix hP.s64 ((prefix_piece hP C hF hs).ok s s hp rfl))
+  refine WP.mono (roots.phase hdprefix hP.s64 ((prefix_piece hP hF hs).ok s s hp rfl))
     fun u ⟨hu,ru⟩ => ?_
   apply WP.seq
   refine WP.mono (rest_ok hP hF hp hu ru hdpack hdrow) fun v hv => ?_
@@ -1634,18 +1409,17 @@ open VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 open VG.Spec.MlDsa (Params)
 variable {keccak : Proof.Sha3.AArch64.Permutation}
 
-theorem codeWith_ct {P : Prims} {S : Nat} (hP : PrimsOk P S) {cd : Prog isa}
-    (C : CalleeOk S cd (Proof.MlDsa.rejNTT2Contract AArch64.abi S))
+theorem codeWith_ct {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {p : Params} (hF : PFacts p)
     (hs : (p.ℓ+p.k)%4=0∨(p.ℓ+p.k)%4=3)
-    (hdprefix : 16*(prefixWith keccak.callee P cd p).aarch64Depth≤S)
+    (hdprefix : 16*(prefixWith keccak.callee P p).aarch64Depth≤S)
     (hdpack : ∀j<p.ℓ+p.k,16*(packSecret P p j).aarch64Depth≤S)
     (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S) :
     ConstantTime isa (fun s => kgPre p S s ∧ Sign.StaticRoots S s)
-      (fun s t => kgPub p S s t ∧ TableEq s t) (codeWith keccak.callee P cd p) := by
+      (fun s t => kgPub p S s t ∧ TableEq s t) (codeWith keccak.callee P p) := by
   have ht : RelCT isa (RootPair p S (fun σ s => s=σ))
-      (codeWith keccak.callee P cd p) (fun _ _ => True) :=
-    RelCT.seq (piece_rooted (prefix_piece hP C hF hs) hdprefix hP.s64)
+      (codeWith keccak.callee P p) (fun _ _ => True) :=
+    RelCT.seq (piece_rooted (prefix_piece hP hF hs) hdprefix hP.s64)
       (RelCT.seq (rest_relCT hP hF hdpack hdrow) (epi_piece hF).tr)
   intro s t tr ur s' t' hs ht' pub es et
   exact (ht _ _ _ _ _ _ ⟨⟨s,t,hs.1,ht'.1,pub.1,⟨rfl,hs.2⟩,⟨rfl,ht'.2⟩⟩,pub.2⟩ es et).1
@@ -1668,8 +1442,7 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
   have hF := pfacts hp
   have hs : (p.ℓ+p.k)%4=0∨(p.ℓ+p.k)%4=3 := by rcases hp with rfl|rfl|rfl <;> decide
   have hP := primitives_ok (keccak := v)
-  have hdpre : 16*(prefixWith v.callee (primitives v.callee)
-      Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code p).aarch64Depth≤16 := by
+  have hdpre : 16*(prefixWith v.callee (primitives v.callee) p).aarch64Depth≤16 := by
     have h := (prefix_dle v hF).le; omega_using [h]
   have hdpack : ∀j<p.ℓ+p.k,16*(packSecret (primitives v.callee) p j).aarch64Depth≤16 := by
     intro j _; have h := (packSecret_dle v p j).le; omega_using [h]
@@ -1678,7 +1451,7 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
   refine ⟨?_,?_,⟨keyGenSat p,keyGen_sat hp (.inl rfl)⟩⟩
   · intro s h
     obtain ⟨pre,roots⟩ := staticRoots_entry (by decide) h
-    exact codeWith_ok hP two_callee hF hs pre roots hdpre hdpack hdrow
+    exact codeWith_ok hP hF hs pre roots hdpre hdpack hdrow
   · intro s t tr ur s' t' hσ hτ pub es et
     have preσ := staticRoots_entry (by decide) hσ
     have preτ := staticRoots_entry (by decide) hτ
@@ -1689,7 +1462,7 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
       dsimp only [kgPub]
       sig_pub [keyGenContract,keyGenSig,abi,argRegs]
       exact ⟨hsp,hd,hb,h0,h1,h2,h3⟩
-    exact codeWith_ct hP two_callee hF hs hdpre hdpack hdrow
+    exact codeWith_ct hP hF hs hdpre hdpack hdrow
       s t tr ur s' t' preσ preτ pb es et
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized

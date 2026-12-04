@@ -41,27 +41,31 @@ vg_mldsa65_keygen_core:
 	add x5, x28, #200
 	add x3, x25, #0
 	movz x4, #32, lsl #0
-	bl {vg_keccak_absorb_scratch}
+	ldr x16, [sp, #16]
+	blr x16
 	add x2, x0, #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
 	add x5, x28, #200
 	add x3, x28, #896
 	movz x4, #2, lsl #0
-	bl {vg_keccak_absorb_scratch}
+	ldr x16, [sp, #16]
+	blr x16
 	add x2, x0, #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
 	add x4, x28, #200
 	movz x3, #31, lsl #0
-	bl {vg_keccak_pad_scratch}
+	ldr x16, [sp, #24]
+	blr x16
 	movz x2, #0, lsl #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
 	add x5, x28, #200
 	add x3, x28, #1024
 	movz x4, #128, lsl #0
-	bl {vg_keccak_squeeze_scratch}
+	ldr x16, [sp, #32]
+	blr x16
 	ldr x9, [x28, #1024]
 	str x9, [x28, #1152]
 	ldr x9, [x28, #1032]
@@ -115,19 +119,10 @@ vg_mldsa65_keygen_core:
 	str x9, [x10, #16]
 	ldr x9, [x28, #1176]
 	str x9, [x10, #24]
-	add x10, x28, #1510
-	ldr x9, [x28, #1152]
-	str x9, [x10, #0]
-	ldr x9, [x28, #1160]
-	str x9, [x10, #8]
-	ldr x9, [x28, #1168]
-	str x9, [x10, #16]
-	ldr x9, [x28, #1176]
-	str x9, [x10, #24]
 	movz x9, #0, lsl #0
 	movk x9, #1, lsl #16
 	movk x9, #2, lsl #32
-	movk x9, #3, lsl #48
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
 	movz x1, #4096, lsl #0
@@ -139,46 +134,63 @@ vg_mldsa65_keygen_core:
 	and w24, w24, w0
 	movz x1, #4096, lsl #0
 	add x1, x28, x1
-	movz x2, #64, lsl #0
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-	movz x9, #4, lsl #0
-	movk x9, #256, lsl #16
-	movk x9, #257, lsl #32
-	movk x9, #258, lsl #48
+	movz x9, #3, lsl #0
+	movk x9, #4, lsl #16
+	movk x9, #256, lsl #32
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
-	movz x1, #8192, lsl #0
+	movz x1, #7168, lsl #0
 	add x1, x28, x1
 	movz x2, #49152, lsl #0
 	add x2, x28, x2
 	ldr x16, [sp, #8]
 	blr x16
 	and w24, w24, w0
-	movz x1, #8192, lsl #0
+	movz x1, #7168, lsl #0
 	add x1, x28, x1
-	movz x2, #64, lsl #0
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-	movz x9, #259, lsl #0
-	movk x9, #260, lsl #16
-	movk x9, #512, lsl #32
-	movk x9, #513, lsl #48
+	movz x9, #257, lsl #0
+	movk x9, #258, lsl #16
+	movk x9, #259, lsl #32
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
-	movz x1, #12288, lsl #0
+	movz x1, #10240, lsl #0
 	add x1, x28, x1
 	movz x2, #49152, lsl #0
 	add x2, x28, x2
 	ldr x16, [sp, #8]
 	blr x16
 	and w24, w24, w0
-	movz x1, #12288, lsl #0
+	movz x1, #10240, lsl #0
 	add x1, x28, x1
-	movz x2, #64, lsl #0
+	movz x2, #48, lsl #0
+	bl {vg_mldsa_mask_polys}
+	movz x9, #260, lsl #0
+	movk x9, #512, lsl #16
+	movk x9, #513, lsl #32
+	movk x9, #0, lsl #48
+	bl {vg_mldsa_seed_indices}
+	add x0, x28, #1408
+	movz x1, #13312, lsl #0
+	add x1, x28, x1
+	movz x2, #49152, lsl #0
+	add x2, x28, x2
+	ldr x16, [sp, #8]
+	blr x16
+	and w24, w24, w0
+	movz x1, #13312, lsl #0
+	add x1, x28, x1
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
 	movz x9, #514, lsl #0
 	movk x9, #515, lsl #16
 	movk x9, #516, lsl #32
-	movk x9, #768, lsl #48
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
 	movz x1, #16384, lsl #0
@@ -190,46 +202,63 @@ vg_mldsa65_keygen_core:
 	and w24, w24, w0
 	movz x1, #16384, lsl #0
 	add x1, x28, x1
-	movz x2, #64, lsl #0
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-	movz x9, #769, lsl #0
-	movk x9, #770, lsl #16
-	movk x9, #771, lsl #32
-	movk x9, #772, lsl #48
+	movz x9, #768, lsl #0
+	movk x9, #769, lsl #16
+	movk x9, #770, lsl #32
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
-	movz x1, #20480, lsl #0
+	movz x1, #19456, lsl #0
 	add x1, x28, x1
 	movz x2, #49152, lsl #0
 	add x2, x28, x2
 	ldr x16, [sp, #8]
 	blr x16
 	and w24, w24, w0
-	movz x1, #20480, lsl #0
+	movz x1, #19456, lsl #0
 	add x1, x28, x1
-	movz x2, #64, lsl #0
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-	movz x9, #1024, lsl #0
-	movk x9, #1025, lsl #16
-	movk x9, #1026, lsl #32
-	movk x9, #1027, lsl #48
+	movz x9, #771, lsl #0
+	movk x9, #772, lsl #16
+	movk x9, #1024, lsl #32
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
-	movz x1, #24576, lsl #0
+	movz x1, #22528, lsl #0
 	add x1, x28, x1
 	movz x2, #49152, lsl #0
 	add x2, x28, x2
 	ldr x16, [sp, #8]
 	blr x16
 	and w24, w24, w0
-	movz x1, #24576, lsl #0
+	movz x1, #22528, lsl #0
 	add x1, x28, x1
-	movz x2, #64, lsl #0
+	movz x2, #48, lsl #0
+	bl {vg_mldsa_mask_polys}
+	movz x9, #1025, lsl #0
+	movk x9, #1026, lsl #16
+	movk x9, #1027, lsl #32
+	movk x9, #0, lsl #48
+	bl {vg_mldsa_seed_indices}
+	add x0, x28, #1408
+	movz x1, #25600, lsl #0
+	add x1, x28, x1
+	movz x2, #49152, lsl #0
+	add x2, x28, x2
+	ldr x16, [sp, #8]
+	blr x16
+	and w24, w24, w0
+	movz x1, #25600, lsl #0
+	add x1, x28, x1
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
 	movz x9, #1028, lsl #0
 	movk x9, #1280, lsl #16
 	movk x9, #1281, lsl #32
-	movk x9, #1282, lsl #48
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
 	movz x1, #28672, lsl #0
@@ -241,37 +270,24 @@ vg_mldsa65_keygen_core:
 	and w24, w24, w0
 	movz x1, #28672, lsl #0
 	add x1, x28, x1
-	movz x2, #64, lsl #0
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-	movz x9, #3, lsl #0
-	strb w9, [x28, #1184]
-	movz x9, #5, lsl #0
-	strb w9, [x28, #1185]
-	add x0, x28, #1152
-	movz x1, #32768, lsl #0
+	movz x9, #1282, lsl #0
+	movk x9, #1283, lsl #16
+	movk x9, #1284, lsl #32
+	movk x9, #0, lsl #48
+	bl {vg_mldsa_seed_indices}
+	add x0, x28, #1408
+	movz x1, #31744, lsl #0
 	add x1, x28, x1
-	add x2, x28, #2048
-	ldr x16, [sp, #16]
+	movz x2, #49152, lsl #0
+	add x2, x28, x2
+	ldr x16, [sp, #8]
 	blr x16
 	and w24, w24, w0
-	movz x1, #32768, lsl #0
+	movz x1, #31744, lsl #0
 	add x1, x28, x1
-	movz x2, #16, lsl #0
-	bl {vg_mldsa_mask_polys}
-	movz x9, #4, lsl #0
-	strb w9, [x28, #1184]
-	movz x9, #5, lsl #0
-	strb w9, [x28, #1185]
-	add x0, x28, #1152
-	movz x1, #33792, lsl #0
-	add x1, x28, x1
-	add x2, x28, #2048
-	ldr x16, [sp, #16]
-	blr x16
-	and w24, w24, w0
-	movz x1, #33792, lsl #0
-	add x1, x28, x1
-	movz x2, #16, lsl #0
+	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
 	add x10, x28, #1408
 	ldr x9, [x28, #1216]
@@ -881,20 +897,23 @@ vg_mldsa65_keygen_core:
 	add x5, x28, #200
 	add x3, x26, #0
 	movz x4, #1952, lsl #0
-	bl {vg_keccak_absorb_scratch}
+	ldr x16, [sp, #16]
+	blr x16
 	add x2, x0, #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
 	add x4, x28, #200
 	movz x3, #31, lsl #0
-	bl {vg_keccak_pad_scratch}
+	ldr x16, [sp, #24]
+	blr x16
 	movz x2, #0, lsl #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
 	add x5, x28, #200
 	add x3, x27, #64
 	movz x4, #64, lsl #0
-	bl {vg_keccak_squeeze_scratch}
+	ldr x16, [sp, #32]
+	blr x16
 	add x0, x24, #0
 	ldr x30, [x28, #880]
 	ldr x24, [x28, #840]

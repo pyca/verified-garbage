@@ -250,7 +250,6 @@ theorem parseEntry_gpr (s : State) {r : Reg} (h : r∉[Reg.x1,.x16,.x17,.x30]) :
     RegUpd.gpr_write_of_ne _ _ _ h.1]
 
 theorem parseEntry_mem (s : State) : (parseEntry s).mem=s.mem := rfl
-theorem parseEntry_sp (s : State) : (parseEntry s).sp=s.sp := rfl
 
 theorem parseEntry_layout {s : State} {b p : Addr} {n : Nat} (h : StreamLayout s b p n) :
     StreamLayout (parseEntry s) b p n :=

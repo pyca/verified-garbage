@@ -7,29 +7,24 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.ExpandMask
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitial
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
-public import VerifiedGarbage.Proof.MlDsa.Sample.Rej4
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Prims
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejSelected
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.CTLoop
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.HighPack
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Ntt
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Verified
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.HintPack
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.NormLt
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSelected
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackVerified
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 import Std.Tactic.BVDecide.Normalize.Prop
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTailReadyTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
 import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 import VerifiedGarbage.TCB.Axioms
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Mul
@@ -70,7 +65,7 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   suffix := c.suffix
   pairSuffix := c.pairSuffix
   ntt := Impl.MlDsa.AArch64.Arith.Neon.ntt
-  rej4 := Impl.MlDsa.AArch64.Optimized.ResidentRej.selected c.pairedSha3
+  rej3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 c.pairedSha3
   rejNTT := Impl.MlDsa.AArch64.Sample.rejNTTWith c
   expandMask := Impl.MlDsa.AArch64.Sample.expandMaskWith c
   pairedMask := c.pairedSha3
@@ -107,26 +102,6 @@ theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract AArch64.abi 
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact hq.1
 
-theorem rn4_pre (s : State) (h : (rejNTT4Contract AArch64.abi 16).pre s) : Rej4.r4K.pre s := by
-  have hh : Rej4.preProps s := by
-    revert s h
-    sig_implies_pre [Proof.MlDsa.rejNTT4Contract,Proof.MlDsa.rejNTT4Sig,Rej4.preProps,
-      Rej4.seedsR,Rej4.aR,Rej4.scrR,Rej4.seedP,Rej4.aP,Rej4.scr,AArch64.abi,AArch64.argRegs]
-  exact ⟨hh.1,hh.2.1,hh.2.2.1,hh.2.2.2.1,hh.2.2.2.2⟩
-
-theorem rn4_pub (s₁ s₂ : State) (h : (rejNTT4Contract AArch64.abi 16).pub s₁ s₂) :
-    bytesAt s₁.mem (s₁.gpr .x0) 136 = bytesAt s₂.mem (s₂.gpr .x0) 136 := by
-  sig_pub [Proof.MlDsa.rejNTT4Contract,Proof.MlDsa.rejNTT4Sig,AArch64.abi,AArch64.argRegs] at h
-  obtain ⟨_,hb,_⟩ := h
-  exact Proof.MlKem.map_toNat_inj hb
-
-theorem rn4_ret {s s' : State} {tr : List Leak} (h : (rejNTT4Contract AArch64.abi 16).pre s)
-    (e : Exec isa (Impl.MlDsa.AArch64.Optimized.ResidentRej.selected keccak.callee.pairedSha3) s tr s') :
-    (s'.gpr .x0).setWidth 32 = rej4Res s.mem (s.gpr .x0) := by
-  obtain ⟨_,_,he',_,hq⟩ := Optimized.ResidentRej.selected_correct keccak.callee.pairedSha3 s (rn4_pre s h)
-  obtain ⟨_,rfl⟩ := Exec.det e he'
-  exact hq.1.trans (Rej4.mask_cast s)
-
 theorem sb_pre (s : State) (h : (sampleInBallContract AArch64.abi 16).pre s) : sbK.pre s := by
   revert s h
   sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, AArch64.abi, AArch64.argRegs]
@@ -158,20 +133,25 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) signStack where
     have h := Proof.MlDsa.AArch64.Arith.Neon.ntt_verified
     unfold Proof.MlDsa.nttContract at h ⊢
     exact CalleeOk.of_verified (by decide) h (by decide) (by dsimp only [primsWith]; decide +kernel) (by dsimp only [primsWith]; lit_decide)
-  rej4 := CalleeOk.of_verified (S := signStack) (by decide)
-    (Optimized.ResidentRej.selected_verified keccak.callee.pairedSha3) (by decide)
-    (by simp [primsWith,signStack,Optimized.ResidentRej.selected_depth]) (VG.Proof.MlDsa.AArch64.Optimized.ResidentRej.selected_noDit _)
-  rej4Ret := RetPub.of_noDit (Optimized.ResidentRej.selected_noDit _) (fun _ d h => pre_withDit d h)
-    fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁,h₂,hp⟩ e₁ e₂ =>
-    ⟨(Optimized.ResidentRej.selected_ct keccak.callee.pairedSha3) s₁ s₂ t₁ t₂ s₁' s₂'
-      (rn4_pre s₁ h₁) (rn4_pre s₂ h₂) (by
-        sig_pub [Proof.MlDsa.rejNTT4Contract,Proof.MlDsa.rejNTT4Sig,AArch64.abi,AArch64.argRegs] at hp
-        obtain ⟨hsp,hb,h0,h1,h2⟩ := hp
-        exact ⟨h0,h1,h2,hsp,Proof.MlKem.map_toNat_inj hb⟩) e₁ e₂,
-      show _ = _ by rw [rn4_ret h₁ e₁,rn4_ret h₂ e₂]; exact Proof.MlDsa.Sample.rej4Res_congr (rn4_pub s₁ s₂ hp)⟩
-  rej4Max := fun s t s' h e h1 k hk => by
-    rw [rn4_ret h e] at h1
-    exact Proof.MlDsa.Sample.rej4Res_max h1 hk (by decide)
+  rej3 := CalleeOk.of_verified (S := signStack) (by decide)
+    (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3) (by decide)
+    (by simp [primsWith,signStack,Optimized.ResidentRej.three_depth]) (Optimized.ResidentRej.three_noDit _)
+  rej3Ret := RetPub.of_noDit (Optimized.ResidentRej.three_noDit _) (fun _ d h => pre_withDit d h)
+    fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁,h₂,hp⟩ e₁ e₂ => by
+      have p₁ := Optimized.ResidentRej.pre_three h₁
+      have p₂ := Optimized.ResidentRej.pre_three h₂
+      have pub := Optimized.ResidentRej.pub_three hp
+      obtain ⟨_,u₁,x₁,r₁⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3) p₁
+      obtain ⟨_,u₂,x₂,r₂⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3) p₂
+      obtain ⟨_,rfl⟩ := Exec.det e₁ x₁
+      obtain ⟨_,rfl⟩ := Exec.det e₂ x₂
+      exact ⟨Optimized.ResidentRej.three_ct _ _ _ _ _ _ _ p₁ p₂ pub e₁ e₂,
+        congrArg (BitVec.setWidth 32) (r₁.status_pub r₂ pub)⟩
+  rej3Max := fun s t s' h e h1 k hk => by
+    obtain ⟨_,u,x,r⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3)
+      (Optimized.ResidentRej.pre_three h)
+    obtain ⟨_,rfl⟩ := Exec.det e x
+    exact r.status_max h1 hk
   rejNTT := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Sample.rejNTT_verifiedWith keccak) (by decide)
     (by simp [primsWith, signStack, Sample.rejNTT_depth keccak]) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
   expandMask := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Sample.expandMask_verifiedWith keccak) (by decide)

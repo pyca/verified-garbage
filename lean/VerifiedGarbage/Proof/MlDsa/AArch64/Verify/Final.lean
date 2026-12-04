@@ -4,7 +4,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Cmp
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Hash
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Compute
-import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp4
+import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp3
 import VerifiedGarbage.Proof.MlDsa.Verify.Final
 import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 import VerifiedGarbage.Proof.MlDsa.DecideAt
@@ -15,7 +15,7 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Cmp
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Hash
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Compute
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp4
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp3
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Final
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 meta import VerifiedGarbage.Proof.MlDsa.DecideAt

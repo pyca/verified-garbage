@@ -31,8 +31,7 @@ def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
     (.seq (if paired then Cached.signLoop P p checks else Optimized.signLoopWith c P p checks)
       (ifOk (Optimized.output P p)))
   .seq (.block pro)
-    (.seq (if paired then CachedMatrix.expandA P p else expandA P p)
-      (.seq (ifOk rest) (.block epi)))
+    (.seq (expandA P p) (.seq (ifOk rest) (.block epi)))
 
 /-- `x5` is the optional cache pointer; `x6` is its public slice length.
 The original ABI's `x21` and `x22` are saved outside the existing workspace. -/

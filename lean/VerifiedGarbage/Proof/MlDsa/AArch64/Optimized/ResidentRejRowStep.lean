@@ -22,7 +22,7 @@ theorem rowStep_ok {v blocks k off n : Nat} {σ s : State} {L : Nat → List Zq}
     (h.length k hk) (h.counts k hk) (h.stored k hk) variant)
     fun t ⟨he,hf,hc,hs,hptr',h27⟩ => ?_
   rw [segmentResult_rows h hk hn] at hc hs
-  refine ⟨⟨he,h.blockBound,?_,?_,?_,?_,?_⟩,hptr',h27⟩
+  refine ⟨⟨he,h.blockBound,?_,(segment_third_keep hp hk hf).trans h.third,?_,?_,?_,?_⟩,hptr',h27⟩
   · intro p hpv
     exact segment_pair_keep hp hk hpv hf (h.pairs p hpv)
   · intro j hj d hd

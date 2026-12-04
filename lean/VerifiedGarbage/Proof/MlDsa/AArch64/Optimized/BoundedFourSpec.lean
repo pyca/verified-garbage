@@ -7,7 +7,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Env
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFlagValue
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentBytes
 import VerifiedGarbage.Proof.Sha3.Arith

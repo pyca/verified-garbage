@@ -18,18 +18,17 @@ The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200, the saved registers at 840; `k` and `ℓ`
 at 896 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the seed of
 `RejNTTPoly` at 1152 (`oSA`, 34 bytes) and of `RejBoundedPoly` at 1216
-(`oSB`, 66 bytes); the seeds of a four-way sampler at 1408 (`oSA4`, 34 or
+(`oSB`, 66 bytes); the seeds of a sampler of several polynomials at 1408 (`oSA4`, 34 or
 66 bytes each); the working space of the primitives at 2048 (2048 bytes);
 polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is polynomial
 `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`, `s₂[i]` polynomial
-`kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after them; and the four-way
+`kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after them; and those
 samplers' working space after those (`oR4`, 8 KiB).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
-   (`ExpandA`, `ExpandS`), four polynomials per call of the four-way
-   samplers where they can (`s₁ ‖ s₂` as `Optimized.secretsWith`, the same
-   code as the SHA3 key generation's). After each call, `x24 ← x24 ∧ result`,
+   (`ExpandA`, `ExpandS`), three polynomials per call of the sampler of `Â`'s
+   entries and four of that of `s₁ ‖ s₂`'s, where they can. After each call, `x24 ← x24 ∧ result`,
    and a failed sampler's polynomial is zeroed (`mask`, or by the masked
    four-way sampler), so that every polynomial is reduced, and small,
    whatever the samplers return, without a branch.
@@ -71,7 +70,7 @@ abbrev tP (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k))
 abbrev t1P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 1))
 abbrev t0P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 2))
 
-/-- The eight KiB four-way sampler scratch follows the live polynomials. -/
+/-- The eight KiB of scratch of the samplers of several polynomials follow the live polynomials. -/
 def oR4 (p : Params) : Nat := oP (p.k*p.ℓ+p.ℓ+p.k+3)
 
 /-- The length of a packed polynomial of `s₁` or `s₂`, `32 · bitlen (2η)`. -/
@@ -95,20 +94,19 @@ def expA (P : Prims) (p : Params) (e : Nat) (via : Bool := false) : Prog isa :=
     (sampled (rejNttAt P (sc oSS) (sc oSA) (aP e) via) (aP e))
 
 /-- Copy rho to one 34-byte seed, allowing the unaligned seed stride. -/
-def copySeed4 (j : Nat) : List Instr :=
+def copySeed (j : Nat) : List Instr :=
   lea .x10 .x28 (oSA4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oSA .x10 0
 
-def setSR (p : Params) (e j : Nat) : List Instr :=
-  setB (sc (oSA4+34*j+32)) ((e+j)%p.ℓ) ++ setB (sc (oSA4+34*j+33)) ((e+j)/p.ℓ)
+/-- Entries `3g`, `3g + 1` and `3g + 2` of `Â`. -/
+def expA3 (P : Prims) (p : Params) (g : Nat) (via : Bool := false) : Prog isa :=
+  .seq (setIdx3 p.ℓ (3*g))
+    (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g)) via)
+      (.seq (.block and24) (mask3 (aP (3*g)))))
 
-def expA4 (P : Prims) (p : Params) (g : Nat) : Prog isa :=
-  .seq (setIdx4 p.ℓ (4*g))
-    (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
-      (.seq (.block and24) (mask4 (aP (4*g)))))
-
-def expAll (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block ((List.range 4).flatMap copySeed4)) (.seq (seqR (expA4 P p) 0 (p.k*p.ℓ/4))
-    (seqR (expA P p) (4*(p.k*p.ℓ/4)) (p.k*p.ℓ%4)))
+/-- `Â`, three entries at a time, and the entries left one at a time. -/
+def expAll (P : Prims) (p : Params) (via : Bool := false) : Prog isa :=
+  .seq (.block ((List.range 3).flatMap copySeed)) (.seq (seqR (expA3 P p (via := via)) 0 (p.k*p.ℓ/3))
+    (seqR (expA P p (via := via)) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : List Instr :=

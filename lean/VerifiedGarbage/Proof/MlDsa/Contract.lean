@@ -171,33 +171,33 @@ def rejNTTContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (stack := stack)
     (leak := some fun seed _a _scratch m => leakBytes (bytesAt m seed 34))
 
-/-- `vg_mldsa_rej_ntt_poly4(seeds: *const [u8; 136], a: *mut [u32; 1024], scratch: *mut [u64; 1024]) -> u32`. -/
-def rejNTT4Sig : Sig where
-  params := [("seeds", .array false .u8 136), ("a", .array true .u32 1024),
+/-- `vg_mldsa_rej_ntt_poly3(seeds: *const [u8; 102], a: *mut [u32; 768], scratch: *mut [u64; 1024]) -> u32`. -/
+def rejNTT3Sig : Sig where
+  params := [("seeds", .array false .u8 102), ("a", .array true .u32 768),
     ("scratch", .array true .u64 1024)]
   ret := some .u32
 
-/-- Seed `k` of four at `seeds`: the 34 bytes from byte `34 k`. -/
+/-- Seed `k` of those at `seeds`: the 34 bytes from byte `34 k`. -/
 def seed4 (m : Mem) (seeds : Addr) (k : Nat) : List Byte := bytesAt m (seeds + BitVec.ofNat 64 (34 * k)) 34
 
-/-- Polynomial `k` of four at `a`: from byte `1024 k`. -/
+/-- Polynomial `k` of those at `a`: from byte `1024 k`. -/
 def poly4 (a : Addr) (k : Nat) : Addr := a + BitVec.ofNat 64 (1024 * k)
 
-/-- `RejNTTPoly` four times: with the four 34-byte seeds `ρ₀, …, ρ₃` at
+/-- `RejNTTPoly` three times: with the three 34-byte seeds `ρ₀, ρ₁, ρ₂` at
 `seeds` (`seed4`), writes `RejNTTPoly(ρₖ)` (Algorithm 30) to the polynomial
 at `a + 1024 k` (`poly4`), reduced, for each `k`, and returns 1; or returns
 0 if the loop of `RejNTTPoly` does not finish within the least bound
 Appendix C allows (`minBounds`) for one of them, and `a` is unspecified.
 May leak the seeds. -/
-def rejNTT4Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  rejNTT4Sig.contract A
+def rejNTT3Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  rejNTT3Sig.contract A
     (post := fun seeds a _scratch m m' r =>
-      (r = 1 → ∀ k < 4, Reduced m' (poly4 a k)) ∧
-        ((r = 1 ∧ ∀ k < 4, ∃ b : Bounds, rejNTTPoly b.rejNTT (seed4 m seeds k) = some (polyAt m' (poly4 a k))) ∨
-          (r = 0 ∧ ∃ k < 4, rejNTTPoly minBounds.rejNTT (seed4 m seeds k) = none)))
+      (r = 1 → ∀ k < 3, Reduced m' (poly4 a k)) ∧
+        ((r = 1 ∧ ∀ k < 3, ∃ b : Bounds, rejNTTPoly b.rejNTT (seed4 m seeds k) = some (polyAt m' (poly4 a k))) ∨
+          (r = 0 ∧ ∃ k < 3, rejNTTPoly minBounds.rejNTT (seed4 m seeds k) = none)))
     (writeArgs := true)
     (stack := stack)
-    (leak := some fun seeds _a _scratch m => leakBytes (bytesAt m seeds 136))
+    (leak := some fun seeds _a _scratch m => leakBytes (bytesAt m seeds 102))
 
 /-- `vg_mldsa_rej_bounded_poly(seed: *const [u8; 66], eta: u32, a: *mut [u32; 256], scratch: *mut [u64; 256]) -> u32`. -/
 def rejBoundedSig : Sig where

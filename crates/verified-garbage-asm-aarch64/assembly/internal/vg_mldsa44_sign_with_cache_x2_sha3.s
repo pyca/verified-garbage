@@ -57,62 +57,75 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	str x9, [x10, #16]
 	ldr x9, [x28, #944]
 	str x9, [x10, #24]
-	add x10, x28, #1510
-	ldr x9, [x28, #920]
-	str x9, [x10, #0]
-	ldr x9, [x28, #928]
-	str x9, [x10, #8]
-	ldr x9, [x28, #936]
-	str x9, [x10, #16]
-	ldr x9, [x28, #944]
-	str x9, [x10, #24]
 	movz x9, #0, lsl #0
 	movk x9, #1, lsl #16
 	movk x9, #2, lsl #32
-	movk x9, #3, lsl #48
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
 	movz x1, #38912, lsl #0
 	add x1, x28, x1
 	movz x2, #55296, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly4_sha3}
+	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0
-	movz x9, #256, lsl #0
-	movk x9, #257, lsl #16
-	movk x9, #258, lsl #32
-	movk x9, #259, lsl #48
+	movz x9, #3, lsl #0
+	movk x9, #256, lsl #16
+	movk x9, #257, lsl #32
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
-	movz x1, #43008, lsl #0
+	movz x1, #41984, lsl #0
 	add x1, x28, x1
 	movz x2, #55296, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly4_sha3}
+	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0
-	movz x9, #512, lsl #0
-	movk x9, #513, lsl #16
-	movk x9, #514, lsl #32
-	movk x9, #515, lsl #48
+	movz x9, #258, lsl #0
+	movk x9, #259, lsl #16
+	movk x9, #512, lsl #32
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
-	movz x1, #47104, lsl #0
+	movz x1, #45056, lsl #0
 	add x1, x28, x1
 	movz x2, #55296, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly4_sha3}
+	bl {vg_mldsa_rej_ntt_poly3_sha3}
+	and w24, w24, w0
+	movz x9, #513, lsl #0
+	movk x9, #514, lsl #16
+	movk x9, #515, lsl #32
+	movk x9, #0, lsl #48
+	bl {vg_mldsa_seed_indices}
+	add x0, x28, #1408
+	movz x1, #48128, lsl #0
+	add x1, x28, x1
+	movz x2, #55296, lsl #0
+	add x2, x28, x2
+	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0
 	movz x9, #768, lsl #0
 	movk x9, #769, lsl #16
 	movk x9, #770, lsl #32
-	movk x9, #771, lsl #48
+	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x28, #1408
 	movz x1, #51200, lsl #0
 	add x1, x28, x1
 	movz x2, #55296, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly4_sha3}
+	bl {vg_mldsa_rej_ntt_poly3_sha3}
+	and w24, w24, w0
+	movz x9, #3, lsl #0
+	strb w9, [x28, #952]
+	movz x9, #3, lsl #0
+	strb w9, [x28, #953]
+	add x0, x28, #920
+	movz x1, #54272, lsl #0
+	add x1, x28, x1
+	add x2, x28, #3072
+	bl {vg_mldsa_rej_ntt_poly}
 	and w24, w24, w0
 	cbnz w24, 20f
 	b 21f

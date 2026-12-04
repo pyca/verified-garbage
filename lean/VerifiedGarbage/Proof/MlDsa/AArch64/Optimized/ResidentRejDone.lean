@@ -21,8 +21,9 @@ theorem Rows.of_control {v blocks : Nat} {σ s t : State} {L : Nat → List Zq} 
     (h : Rows v blocks σ L s) (ht : Only rs s t)
     (hregs : ∀r∈[Reg.x19,.x20,.x21,.x30],r∉rs) : Rows v blocks σ L t := by
   refine ⟨h.env.lowStep (rs := []) (by rw [ht.mem]; exact Frame.refl _ _) (by simp)
-    ht.rd ht.wr ht.sp (fun r hr => ht.get r (hregs r hr)),h.blockBound,?_,?_,h.length,?_,?_⟩
+    ht.rd ht.wr ht.sp (fun r hr => ht.get r (hregs r hr)),h.blockBound,?_,?_,?_,h.length,?_,?_⟩
   · simpa only [ht.mem] using h.pairs
+  · simpa only [ht.mem] using h.third
   · simpa only [ht.mem] using h.bytes
   · simpa only [ht.mem] using h.counts
   · simpa only [ht.mem] using h.stored

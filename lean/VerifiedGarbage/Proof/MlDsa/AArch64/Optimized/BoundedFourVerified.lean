@@ -13,7 +13,6 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import Std.Tactic.BVDecide.Normalize.BitVec
 import Std.Tactic.BVDecide.Normalize.Prop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFold
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Lit
 import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BoundedFourSpec
@@ -29,7 +28,6 @@ meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import Std.Tactic.BVDecide.Normalize.BitVec
 meta import Std.Tactic.BVDecide.Normalize.Prop
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFold
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Lit
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.TCB.Axioms
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BoundedFourParse

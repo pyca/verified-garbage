@@ -83,9 +83,9 @@ theorem keccakArgs_noDit (sc : Reg) (st wk rate : Nat) (first : Bool) (wr : Reg)
   simp only [Impl.MlKem.AArch64.keccakArgs, List.all_append, List.all_cons, ptrTo_noDit, Bool.and_true]
   cases first <;> rfl
 
-theorem copySeed4_noDit (j : Nat) :
-    (Impl.MlDsa.AArch64.KeyGen.copySeed4 j).all (fun i => !i.touchesDit) = true := by
-  simp only [Impl.MlDsa.AArch64.KeyGen.copySeed4, List.all_append, lea_noDit, Bool.true_and]; rfl
+theorem copySeed_noDit (j : Nat) :
+    (Impl.MlDsa.AArch64.KeyGen.copySeed j).all (fun i => !i.touchesDit) = true := by
+  simp only [Impl.MlDsa.AArch64.KeyGen.copySeed, List.all_append, lea_noDit, Bool.true_and]; rfl
 
 theorem montDotBody_noDit (n : Nat) :
     (Impl.MlDsa.AArch64.Optimized.MontDot.body n).all (fun i => !i.touchesDit) = true := by
@@ -108,9 +108,9 @@ tactic_template "dle_tac" : tactic =>
                      | (apply DLe.block; first
                          | lit_decide
                          | (simp only [Code.all, List.all_append, glue_noDit, lea_noDit, movV_noDit, ptrTo_noDit,
-                             keccakArgs_noDit, copySeed4_noDit, montDotBody_noDit, Bool.and_true, Bool.true_and]; done)
+                             keccakArgs_noDit, copySeed_noDit, montDotBody_noDit, Bool.and_true, Bool.true_and]; done)
                          | (simp only [Code.all, List.all_append, glue_noDit, lea_noDit, movV_noDit, ptrTo_noDit,
-                             keccakArgs_noDit, copySeed4_noDit, montDotBody_noDit, Bool.and_true, Bool.true_and]; rfl)
+                             keccakArgs_noDit, copySeed_noDit, montDotBody_noDit, Bool.and_true, Bool.true_and]; rfl)
                          | rfl)
                      | (dsimp only [Impl.MlDsa.AArch64.Sign.rejCallAt,
                          Impl.MlDsa.AArch64.Sign.maskAt, Impl.MlDsa.AArch64.Sign.maskCallAt, Impl.MlDsa.AArch64.Sign.masks]; split)))

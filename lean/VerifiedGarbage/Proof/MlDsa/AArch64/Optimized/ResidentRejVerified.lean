@@ -1,125 +1,42 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Verified
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTailReadyTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejEnvTiming
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejAdaptive
-public import VerifiedGarbage.Proof.MlDsa.RejNTT2Contract
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.CTLoop
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejStart
-import VerifiedGarbage.Proof.MlKem.Bits
-import Std.Tactic.BVDecide.Normalize.Prop
-import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-import VerifiedGarbage.TCB.Axioms
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Verified
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTailReadyTiming
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejEnvTiming
-meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejAdaptive
-meta import VerifiedGarbage.Proof.MlDsa.RejNTT2Contract
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.CTLoop
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejStart
-meta import VerifiedGarbage.Proof.MlKem.Bits
-meta import Std.Tactic.BVDecide.Normalize.Prop
-meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-meta import VerifiedGarbage.TCB.Axioms
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejThree
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
+public import VerifiedGarbage.Proof.MlDsa.Contract
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+public import VerifiedGarbage.Proof.Framework.AArch64.Depth
+public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.MlKem.Bits
+import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
+import Std.Tactic.BVDecide.Normalize.Prop
+import Std.Tactic.BVDecide.Normalize.BitVec
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideLoopTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourLoopTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPhase
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
-public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
-import Std.Tactic.BVDecide.Normalize.BitVec
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejThree
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
+meta import VerifiedGarbage.Proof.Framework.RelCT
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.MlKem.Bits
+meta import Std.Tactic.BVDecide.Normalize.Prop
+meta import Std.Tactic.BVDecide.Normalize.BitVec
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideLoopTiming
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourLoopTiming
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPhase
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
-meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
-meta import Std.Tactic.BVDecide.Normalize.BitVec
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejDone
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejDone
 
-/-! ### `MlDsa.AArch64.Optimized.ResidentRejTimingDone`, which only this module used -/
+/-! # ML-DSA on AArch64: three polynomials of the matrix at a time leak only their seeds -/
 
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (eval_zero)
-open VG.Proof.MlDsa.AArch64.Sample.Rej4 (F)
-
-/-- A failing adaptive parse retains the complete public XOF buffer used by
-legacy tail cleanup; successful early completion needs no sixth block. -/
-structure TimingDone (v : Nat) (σ s : State) : Prop where
-  done : Done v σ s
-  bytes : s.gpr .x27≠0#64 → ∀k<v,∀j<1008,
-    s.mem (bufP σ k+BitVec.ofNat 64 j)=F σ k j
-
-theorem adaptiveFour_timingDone {σ s : State} (hp : Pre 4 σ)
-    (h : Rows 4 5 σ (fun k => prefixRow σ k 840) s)
-    (hf : Flags 4 (fun k => prefixRow σ k 840) s) :
-    WP isa (.ite (.zero .x .x27) (.block [])
-      (.seq (Impl.MlDsa.AArch64.Optimized.ResidentRej.Four.squeezeN
-        Impl.MlDsa.AArch64.Optimized.ResidentRej.step 840 1)
-        (.seq (Impl.MlDsa.AArch64.Optimized.ResidentRej.Four.batch 0 840 56)
-          (.block Impl.MlDsa.AArch64.Optimized.ResidentRej.Four.flags)))) s (TimingDone 4 σ) := by
-  by_cases hz : s.gpr .x27=0#64
-  · refine WP.ite true (by rw [eval_zero,hz]; rfl) (fun _ => ?_) (by simp)
-    exact WP.block_nil ⟨h.early_done hf hz,fun hn => False.elim (hn hz)⟩
-  · refine WP.ite false (by
-      rw [eval_zero]
-      have he : (s.gpr .x27==0)=false := by simp only [beq_eq_false_iff_ne]; exact hz
-      rw [he]) (by simp) (fun _ => ?_)
-    apply WP.seq
-    refine WP.mono (sixthFour_ok hp h) fun a ha => ?_
-    apply WP.seq
-    refine WP.mono (parseSixthFour_ok hp ha) fun b hb => ?_
-    exact WP.mono (flagsSemantic_ok hp hb) fun _ ⟨ht,hft⟩ =>
-      ⟨ht.done hft,fun _ k hk j hj => ht.bytes k hk j hj⟩
-
-theorem adaptiveTwo_timingDone {σ s : State} (hp : Pre 2 σ)
-    (h : Rows 2 5 σ (fun k => prefixRow σ k 840) s)
-    (hf : Flags 2 (fun k => prefixRow σ k 840) s) :
-    WP isa (.ite (.zero .x .x27) (.block [])
-      (.seq (Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.squeezeN
-        Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.step 840 1)
-        (.seq (Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.batch 0 840 56)
-          (.block Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.flags)))) s (TimingDone 2 σ) := by
-  by_cases hz : s.gpr .x27=0#64
-  · refine WP.ite true (by rw [eval_zero,hz]; rfl) (fun _ => ?_) (by simp)
-    exact WP.block_nil ⟨h.early_done hf hz,fun hn => False.elim (hn hz)⟩
-  · refine WP.ite false (by
-      rw [eval_zero]
-      have he : (s.gpr .x27==0)=false := by simp only [beq_eq_false_iff_ne]; exact hz
-      rw [he]) (by simp) (fun _ => ?_)
-    apply WP.seq
-    refine WP.mono (sixthTwo_ok hp h) fun a ha => ?_
-    apply WP.seq
-    refine WP.mono (parseSixthTwo_ok hp ha) fun b hb => ?_
-    exact WP.mono (flagsSemantic_ok hp hb) fun _ ⟨ht,hft⟩ =>
-      ⟨ht.done hft,fun _ k hk j hj => ht.bytes k hk j hj⟩
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Optimized.ResidentRejBatchTiming`, which only this module used -/
-
-section
-
-/-! ## From `ResidentRejScalarTiming.lean` -/
 
 @[expose] public section
 
@@ -167,7 +84,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejWidePhaseTiming.lean` -/
 
 section
 
@@ -206,7 +122,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejFourPhaseTiming.lean` -/
 
 section
 
@@ -252,7 +167,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejScalarLoopTiming.lean` -/
 
 section
 
@@ -311,7 +225,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejScalarPhaseTiming.lean` -/
 
 section
 
@@ -385,7 +298,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejControlTiming.lean` -/
 
 section
 
@@ -434,7 +346,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejParseTiming.lean` -/
 
 section
 
@@ -522,7 +433,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejSegmentTiming.lean` -/
 
 section
 
@@ -602,7 +512,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejRowTiming.lean` -/
 
 section
 
@@ -670,7 +579,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-/-! ## From `ResidentRejBatchTiming.lean` -/
 
 section
 
@@ -736,266 +644,136 @@ theorem segments_relCT {v blocks off n count : Nat} {σ τ : State} {L : Nat →
       have hl : k+1<v := by simp at he; omega_arith
       exact ⟨v-(k+1),by omega_arith,k+1,hl,rfl,h1,h2⟩
 
-theorem batchFour_relCT {blocks off n : Nat} {σ τ : State} {L : Nat → List Zq}
-    (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ)
-    (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat)
-    (checks : SegmentChecks n) (init : InitCheck off 4) :
-    RelCT isa (fun s t => Rows 4 blocks σ L s ∧ Rows 4 blocks τ L t)
-      (Four.batch variant off n)
-      (fun s t => Rows 4 blocks σ (fun k => rowResult σ k off n (L k)) s ∧
-        Rows 4 blocks τ (fun k => rowResult σ k off n (L k)) t) :=
-  segments_relCT hp hq pub rfl hn hmod variant checks init
-
-theorem batchTwo_relCT {blocks off n : Nat} {σ τ : State} {L : Nat → List Zq}
-    (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ)
-    (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat)
-    (checks : SegmentChecks n) (init : InitCheck off 2) :
-    RelCT isa (fun s t => Rows 2 blocks σ L s ∧ Rows 2 blocks τ L t)
-      (Two.batch variant off n)
-      (fun s t => Rows 2 blocks σ (fun k => rowResult σ k off n (L k)) s ∧
-        Rows 2 blocks τ (fun k => rowResult σ k off n (L k)) t) :=
-  segments_relCT hp hq pub rfl hn hmod variant checks init
-
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-end
-
-end
-
-/-! ## From `ResidentRejContract.lean` -/
-
-@[expose] public section
+/-! ## The whole sampler -/
 
 section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 open VG VG.AArch64
-open VG.Proof.MlDsa.Sample
+open VG.Proof.MlKem.AArch64 (eval_zero eval_nonzero wp_addImm wp_movz wp_subImm)
+open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_seq rel_taint)
+open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej (step serialize squeezeN segments flags sixth start rejNTT3)
+open VG.Spec.MlDsa (Zq)
 
-/-- The resident implementation retains the established bounded sampler result. -/
-theorem prefixRow_legacy (σ : State) (k : Nat) :
-    prefixRow σ k 1008=VG.Proof.MlDsa.AArch64.Sample.Rej4.L σ k := by
-  unfold prefixRow
-  rw [streamBytes_full]
+abbrev PointerCT (rs : List Reg) (c : Prog isa) :=
+  ConstantTime isa (fun _ => True) (VG.AArch64.Taint.Agree (Taint.ofRegs rs)) c
 
-theorem result_legacy {σ t : State} (h : Result 4 σ t) :
-    VG.Proof.MlDsa.AArch64.Sample.Rej4.r4K.post σ t := by
-  constructor
-  · rw [h.status]
-    unfold VG.Proof.MlDsa.AArch64.Sample.Rej4.mask
-    have he : ((List.range 4).all fun k =>
-        (VG.Proof.MlDsa.AArch64.Sample.Rej4.L σ k).length==256)=true ↔
-        ∀k<4,(prefixRow σ k 1008).length=256 := by
-      simp only [List.all_eq_true,List.mem_range,beq_iff_eq,prefixRow_legacy]
-    by_cases hall : ∀k<4,(prefixRow σ k 1008).length=256
-    · rw [ite_eq_left hall,ite_eq_left (he.mpr hall)]
-      rfl
-    · rw [ite_eq_right hall,ite_eq_right (fun hh => hall (he.mp hh))]
-      rfl
-  · intro k hk hl
-    exact stored_polyIs (by simpa only [prefixRow_legacy,polyP,VG.Proof.MlDsa.AArch64.Sample.Rej4.polyP] using h.stored k hk) hl
-
-theorem pre_four {σ : State} (h : (Proof.MlDsa.rejNTT4Contract AArch64.abi).pre σ) : Pre 4 σ := by
-  obtain ⟨hr,hw,hsa,hss,has⟩ := VG.Proof.MlDsa.AArch64.Sample.Rej4.r4_pre σ h
-  exact ⟨Or.inr rfl,hr,hw,hsa,hss,has⟩
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-/-! ## From `ResidentRejTwoContract.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-
-def twoPreProps (s : State) : Prop := s.rd=[seedsR 2 s] ∧ s.wr=[aR 2 s,scrR s] ∧
-  (seedsR 2 s).Disjoint (aR 2 s) ∧ (seedsR 2 s).Disjoint (scrR s) ∧
-  (aR 2 s).Disjoint (scrR s)
-
-theorem pre_two {σ : State} (h : (Proof.MlDsa.rejNTT2Contract AArch64.abi).pre σ) : Pre 2 σ := by
-  have hp : ∀s,(Proof.MlDsa.rejNTT2Contract AArch64.abi).pre s → twoPreProps s := by
-    sig_implies_pre [Proof.MlDsa.rejNTT2Contract,Proof.MlDsa.rejNTT2Sig,twoPreProps,
-      seedsR,aR,scrR,seedP,aP,scr,AArch64.abi,AArch64.argRegs,
-      VG.Proof.MlDsa.AArch64.Sample.Rej4.seedP,VG.Proof.MlDsa.AArch64.Sample.Rej4.aP,
-      VG.Proof.MlDsa.AArch64.Sample.Rej4.scr,VG.Proof.MlDsa.AArch64.Sample.Rej4.scrR]
-  obtain ⟨hr,hw,hsa,hss,has⟩ := hp σ h
-  exact ⟨Or.inl rfl,hr,hw,hsa,hss,has⟩
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-/-! ## From `ResidentRejInitialTiming.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Proof.Sha3.AArch64.Neon (PairAt)
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
-
-abbrev Absorbed (v : Nat) (σ s : State) := Env v σ s ∧
-  (∀p,2*p+1<v → PairAt s.mem (stateP σ p) (A0 σ (2*p)) (A0 σ (2*p+1))) ∧
-  ∀k<v,s.mem.readW (countP σ k) 64=256
-
-private theorem initial_relCT {v : Nat} {σ τ : State} {P Q : State → Prop} {c : Prog isa}
-    (pub : Pub v σ τ) (hc : PointerCT [.x0,.x1,.x2] c)
-    (ws : WP isa c σ P) (wt : WP isa c τ Q) :
-    RelCT isa (fun s t => s=σ ∧ t=τ) c (fun s t => P s ∧ Q t) := by
-  have ct : RelCT isa (fun s t => s=σ ∧ t=τ) c (fun _ _ => True) := by
+theorem env_relCT {v : Nat} {σ τ : State} {P Q R S : State → Prop} {c : Prog isa}
+    (pub : Pub v σ τ) (hs : ∀s,P s → Env v σ s) (ht : ∀s,Q s → Env v τ s)
+    (hc : PointerCT [.x19] c) (ws : ∀s,P s → WP isa c s R)
+    (wt : ∀t,Q t → WP isa c t S) :
+    RelCT isa (fun s t => P s ∧ Q t) c (fun s t => R s ∧ S t) := by
+  have ct : RelCT isa (fun s t => P s ∧ Q t) c (fun _ _ => True) := by
     intro s t tr ur s' t' h es et
-    rcases h with ⟨rfl,rfl⟩
-    have ha : VG.AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2]) s t := by
-      refine ⟨pub.2.2.2.1,?_⟩
-      simp only [Taint.ofRegs,RegSet.mem_ofList,List.mem_cons,List.not_mem_nil,or_false]
+    have se := hs s h.1
+    have te := ht t h.2
+    have ha : VG.AArch64.Taint.Agree (Taint.ofRegs [.x19]) s t := by
+      refine ⟨se.sp.trans (pub.2.2.2.1.trans te.sp.symm),?_⟩
+      simp only [Taint.ofRegs,RegSet.mem_ofList,List.mem_singleton]
       intro r hr
-      rcases hr with rfl | rfl | rfl
-      · exact pub.1
-      · exact pub.2.1
-      · exact pub.2.2.1
-    exact ⟨hc _ _ _ _ _ _ True.intro True.intro ha es et,True.intro⟩
-  exact (ct.wp (fun _ _ h => by rcases h with ⟨rfl,rfl⟩; exact ⟨ws,wt⟩)).mono
+      subst r
+      rw [se.x19,te.x19,pub.2.2.1]
+    exact ⟨hc s t tr ur s' t' True.intro True.intro ha es et,True.intro⟩
+  exact (ct.wp (fun s t h => ⟨ws s h.1,wt t h.2⟩)).mono
     (fun _ _ h => h) (fun _ _ h => h.2)
 
-theorem startFour_relCT {σ τ : State} (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (fun s t => s=σ ∧ t=τ)
-      (.block (Impl.MlDsa.AArch64.Sample.Rej4.init++Four.initCounts))
-      (fun s t => Absorbed 4 σ s ∧ Absorbed 4 τ t) :=
-  initial_relCT pub startFour_ct (startFour_ok hp) (startFour_ok hq)
 
-theorem startTwo_relCT {σ τ : State} (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (fun s t => s=σ ∧ t=τ)
-      (.block (Impl.MlDsa.AArch64.Sample.Rej4.pro++Impl.MlDsa.AArch64.Sample.Rej4.zeroStates++
-        Impl.MlDsa.AArch64.Sample.Rej4.absorbPair 0++Two.initCounts))
-      (fun s t => Absorbed 2 σ s ∧ Absorbed 2 τ t) :=
-  initial_relCT pub startTwo_ct (startTwo_ok hp) (startTwo_ok hq)
+theorem start_relCT {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
+    RelCT isa (Eq2 σ τ) (.block start) (fun s t => Rows 3 0 σ (fun _ => []) s ∧ Rows 3 0 τ (fun _ => []) t) := by
+  refine ((rel_taint [.x0, .x1, .x2] pub.2.2.2.1 (fun r hr => ?_) ⟨_, by taint_decide⟩).wp
+    fun s t h => ?_).mono (fun _ _ h => h) fun _ _ h => h.2
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact pub.1
+    · exact pub.2.1
+    · exact pub.2.2.1
+  · obtain ⟨rfl, rfl⟩ := h
+    exact ⟨start_ok hp, start_ok hq⟩
 
-theorem firstFour_left_relCT {σ τ : State} (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (fun s t => Absorbed 4 σ s ∧ Absorbed 4 τ t)
-      (.seq (.seq (.block (Four.squeezeSetup 0 5)) (five .x22 .x24 .x25)) (five .x23 .x26 .x27))
-      (fun s t => FirstBlocks 4 σ s ∧ FirstBlocks 4 τ t) :=
-  env_relCT pub (fun _ h => h.1) (fun _ h => h.1)
-    (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19])
-      (fun _ _ _ _ h => h) (by taint_decide))
-    (fun _ h => WP.assoc' (firstFour_setup_ok hp h.1 h.2.1 h.2.2))
-    (fun _ h => WP.assoc' (firstFour_setup_ok hq h.1 h.2.1 h.2.2))
+theorem step_relCT {sha3 : Bool} {σ τ s t : State} {b : Nat} {L M : Nat → List Zq} (hp : Pre 3 σ) (hq : Pre 3 τ)
+    (pub : Pub 3 σ τ) (hs : Rows 3 b σ L s) (ht : Rows 3 b τ M t) (h24 : s.gpr .x24 = t.gpr .x24) :
+    RelCT isa (Eq2 s t) (step sha3) TT := by
+  have e : scr τ = scr σ := pub.2.2.1.symm
+  have ha := callAt hp hs.env
+  have hb := callAt hq ht.env
+  have hb' : Sha3.AArch64.Hybrid.X3.CallAt .x19 400 3872 (stateP σ 0) (stateP σ 1) (scr σ + BitVec.ofNat 64 3872) t := by
+    have e0 : stateP τ 0 = stateP σ 0 := congrArg (· + BitVec.ofNat 64 (400 * 0)) e
+    have e1 : stateP τ 1 = stateP σ 1 := congrArg (· + BitVec.ofNat 64 (400 * 1)) e
+    rw [e, e0, e1] at hb; exact hb
+  have hsp : s.sp = t.sp := hs.env.sp.trans (pub.2.2.2.1.trans ht.env.sp.symm)
+  have hPs := hs.pairs 0 (by decide)
+  have hPt := ht.pairs 0 (by decide)
+  have e0 : stateP τ 0 = stateP σ 0 := congrArg (· + BitVec.ofNat 64 (400 * 0)) e
+  rw [e0] at hPt
+  have check : ∃ h, (VG.AArch64.taint.check (Taint.ofRegs [.x19, .x24]) (.block serialize) h).isSome = true :=
+    ⟨_, by taint_decide⟩
+  refine rel_seq (Sha3.AArch64.Hybrid.X3.call_relCT ha hb' (by decide) (by decide) (by decide) (by decide) hsp
+      ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩)
+    (Sha3.AArch64.Hybrid.X3.call_ok ha (by decide) (by decide) (by decide) (by decide) (by decide) hPs)
+    (Sha3.AArch64.Hybrid.X3.call_ok hb' (by decide) (by decide) (by decide) (by decide) (by decide) hPt)
+    fun u v hu hv => rel_taint [.x19, .x24] (hu.1.sp.trans (hsp.trans hv.1.sp.symm)) (fun r hr => ?_) check
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · rw [hu.1.gpr _ (by decide), hv.1.gpr _ (by decide), ha.base, hb'.base]
+  · rw [hu.1.gpr _ (by decide), hv.1.gpr _ (by decide), h24]
 
-theorem firstTwo_relCT {σ τ : State} (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (fun s t => Absorbed 2 σ s ∧ Absorbed 2 τ t)
-      (.seq (.block (Two.squeezeSetup 0 5)) (five .x22 .x24 .x25))
-      (fun s t => FirstBlocks 2 σ s ∧ FirstBlocks 2 τ t) :=
-  env_relCT pub (fun _ h => h.1) (fun _ h => h.1) firstTwo_ct
-    (fun _ h => firstTwo_setup_ok hp h.1 h.2.1 h.2.2)
-    (fun _ h => firstTwo_setup_ok hq h.1 h.2.1 h.2.2)
+theorem squeezeN_relCT {sha3 : Bool} {σ τ : State} {b n : Nat} {L M : Nat → List Zq} (hp : Pre 3 σ) (hq : Pre 3 τ)
+    (pub : Pub 3 σ τ) (hn : 0 < n) (hb : b + n ≤ 6)
+    (check : ∃ h, (VG.AArch64.taint.check (Taint.ofRegs [.x19])
+      (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x28 (BitVec.ofNat 16 n) 0]) h).isSome = true) :
+    RelCT isa (fun s t => Rows 3 b σ L s ∧ Rows 3 b τ M t) (squeezeN sha3 (168 * b) n)
+      (fun s t => Rows 3 (b + n) σ L s ∧ Rows 3 (b + n) τ M t) := by
+  have ct : RelCT isa (fun s t => Rows 3 b σ L s ∧ Rows 3 b τ M t) (squeezeN sha3 (168 * b) n) (fun _ _ => True) := by
+    let I (σ : State) (L : Nat → List Zq) (j : Nat) (s : State) : Prop :=
+      Rows 3 (b + j) σ L s ∧ s.gpr .x24 = blk σ (b + j) 0 ∧ s.gpr .x28 = BitVec.ofNat 64 (n - j)
+    have init {σ s : State} {L : Nat → List Zq} (h : Rows 3 b σ L s) :
+        WP isa (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x28 (BitVec.ofNat 16 n) 0]) s (I σ L 0) :=
+      squeezeInit_ok h hn hb
+    unfold squeezeN
+    refine RelCT.seq (R := fun s t => I σ L 0 s ∧ I τ M 0 t) ?_ ?_
+    · intro s t tr ur s' t' h es et
+      refine (((rel_taint [.x19] (h.1.env.sp.trans (pub.2.2.2.1.trans h.2.env.sp.symm)) (fun r hr => ?_) check).wp
+        fun a c e => ?_).mono (fun _ _ h => h) fun _ _ h => h.2) s t tr ur s' t' ⟨rfl, rfl⟩ es et
+      · rw [List.mem_singleton.mp hr, h.1.env.x19, h.2.env.x19, pub.2.2.1]
+      · obtain ⟨rfl, rfl⟩ := e
+        exact ⟨init h.1, init h.2⟩
+    · refine (RelCT.loop (M := isa) (fun m s t => ∃ j, j < n ∧ m = n - j ∧ I σ L j s ∧ I τ M j t) (fun m => ?_) n).mono
+        (fun s t h => ⟨0, hn, rfl, h⟩) (fun _ _ h => h)
+      rintro s t tr ur s' t' ⟨j, hj, hm, hs, ht⟩ es et
+      have hblk : blk σ (b + j) 0 = blk τ (b + j) 0 := congrArg (· + BitVec.ofNat 64 _) pub.2.2.1
+      have h24 : s.gpr .x24 = t.gpr .x24 := by rw [hs.2.1, ht.2.1, hblk]
+      have hl := (step_relCT (sha3 := sha3) hp hq pub hs.1 ht.1 h24 _ _ _ _ _ _ ⟨rfl, rfl⟩ es et).1
+      obtain ⟨_, u, eu, hu⟩ := stepI_ok (sha3 := sha3) hp hs.1 (by omega) hs.2.1 hs.2.2 hj
+      obtain ⟨_, v, ev, hv⟩ := stepI_ok (sha3 := sha3) hq ht.1 (by omega) ht.2.1 ht.2.2 hj
+      obtain ⟨_, rfl⟩ := Exec.det es eu
+      obtain ⟨_, rfl⟩ := Exec.det et ev
+      refine ⟨hl, by rw [eval_nonzero, eval_nonzero, hu.2.2, hv.2.2], fun _ => trivial, fun he => ?_⟩
+      have hne : j + 1 < n := by
+        rw [eval_nonzero, hu.2.2] at he
+        by_contra hc
+        rw [show n - (j + 1) = 0 by omega] at he
+        exact absurd he (by decide)
+      exact ⟨n - (j + 1), by omega, j + 1, hne, rfl, hu, hv⟩
+  exact (ct.wp fun s t h => ⟨squeezeN_ok hp h.1 hn hb, squeezeN_ok hq h.2 hn hb⟩).mono (fun _ _ h => h) fun _ _ h => h.2
 
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+/-- What the prefixes of the streams give, in two runs. -/
+abbrev PrefixPair (blocks n : Nat) (σ τ s t : State) :=
+  Rows 3 blocks σ (fun k => prefixRow σ k n) s ∧ Rows 3 blocks τ (fun k => prefixRow τ k n) t
 
-end
-
-/-! ## From `ResidentRejChecks.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-
-def firstChecks : SegmentChecks 168 := by apply SegmentChecks.mk; taint_decide
-def secondChecks : SegmentChecks 112 := by apply SegmentChecks.mk; taint_decide
-def lastChecks : SegmentChecks 56 := by apply SegmentChecks.mk; taint_decide
-
-def firstInit4 : InitCheck 0 4 := by apply InitCheck.mk; taint_decide
-def secondInit4 : InitCheck 504 4 := by apply InitCheck.mk; taint_decide
-def lastInit4 : InitCheck 840 4 := by apply InitCheck.mk; taint_decide
-def firstInit2 : InitCheck 0 2 := by apply InitCheck.mk; taint_decide
-def secondInit2 : InitCheck 504 2 := by apply InitCheck.mk; taint_decide
-def lastInit2 : InitCheck 840 2 := by apply InitCheck.mk; taint_decide
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-/-! ## From `ResidentRejPrefixTiming.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
-
-abbrev PrefixPair (v blocks n : Nat) (σ τ s t : State) :=
-  Rows v blocks σ (fun k => prefixRow σ k n) s ∧
-  Rows v blocks τ (fun k => prefixRow τ k n) t
-
-theorem prefixFour_relCT {blocks off n : Nat} {σ τ : State}
-    (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ)
-    (hn : off+3*n≤168*blocks) (hmod : n%4=0) (ho : off%3=0)
-    (checks : SegmentChecks n) (init : InitCheck off 4) :
-    RelCT isa (PrefixPair 4 blocks off σ τ) (Four.batch 0 off n)
-      (PrefixPair 4 blocks (off+3*n) σ τ) := by
-  refine (batchFour_relCT (L := fun k => prefixRow σ k off) hp hq pub hn hmod 0 checks init).mono ?_ ?_
+theorem prefix_relCT {blocks off n : Nat} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ)
+    (hn : off + 3 * n ≤ 168 * blocks) (hmod : n % 4 = 0) (ho : off % 3 = 0) (checks : SegmentChecks n)
+    (init : InitCheck off 3) :
+    RelCT isa (PrefixPair blocks off σ τ) (segments 0 off n 3) (PrefixPair blocks (off + 3 * n) σ τ) := by
+  refine (segments_relCT (L := fun k => prefixRow σ k off) hp hq pub rfl hn hmod 0 checks init).mono ?_ ?_
   · intro s t h
-    exact ⟨h.1,h.2.congr (fun k hk => (pub.prefix hk off).symm)⟩
+    exact ⟨h.1, h.2.congr fun k hk => (pub.prefix hk off).symm⟩
   · intro s t h
-    exact ⟨h.1.congr (fun k _ => rowResult_prefix σ k off n ho),
-      h.2.congr (fun k hk => (rowResult_prefix σ k off n ho).trans (pub.prefix hk _))⟩
-
-theorem prefixTwo_relCT {blocks off n : Nat} {σ τ : State}
-    (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ)
-    (hn : off+3*n≤168*blocks) (hmod : n%4=0) (ho : off%3=0)
-    (checks : SegmentChecks n) (init : InitCheck off 2) :
-    RelCT isa (PrefixPair 2 blocks off σ τ) (Two.batch 0 off n)
-      (PrefixPair 2 blocks (off+3*n) σ τ) := by
-  refine (batchTwo_relCT (L := fun k => prefixRow σ k off) hp hq pub hn hmod 0 checks init).mono ?_ ?_
-  · intro s t h
-    exact ⟨h.1,h.2.congr (fun k hk => (pub.prefix hk off).symm)⟩
-  · intro s t h
-    exact ⟨h.1.congr (fun k _ => rowResult_prefix σ k off n ho),
-      h.2.congr (fun k hk => (rowResult_prefix σ k off n ho).trans (pub.prefix hk _))⟩
-
-theorem parseFiveFour_relCT {σ τ : State}
-    (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (fun s t => FirstBlocks 4 σ s ∧ FirstBlocks 4 τ t)
-      (.seq (Four.batch 0 0 168) (Four.batch 0 504 112))
-      (PrefixPair 4 5 840 σ τ) := by
-  apply RelCT.seq (R := PrefixPair 4 5 504 σ τ)
-  · exact (prefixFour_relCT hp hq pub (by decide : 0+3*168≤168*5)
-      (by decide) (by decide) firstChecks firstInit4).mono
-      (fun _ _ h => ⟨h.1.rows,h.2.rows⟩) (fun _ _ h => h)
-  · exact prefixFour_relCT hp hq pub (by decide : 504+3*112≤168*5)
-      (by decide) (by decide) secondChecks secondInit4
-
-theorem parseFiveTwo_relCT {σ τ : State}
-    (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (fun s t => FirstBlocks 2 σ s ∧ FirstBlocks 2 τ t)
-      (.seq (Two.batch 0 0 168) (Two.batch 0 504 112))
-      (PrefixPair 2 5 840 σ τ) := by
-  apply RelCT.seq (R := PrefixPair 2 5 504 σ τ)
-  · exact (prefixTwo_relCT hp hq pub (by decide : 0+3*168≤168*5)
-      (by decide) (by decide) firstChecks firstInit2).mono
-      (fun _ _ h => ⟨h.1.rows,h.2.rows⟩) (fun _ _ h => h)
-  · exact prefixTwo_relCT hp hq pub (by decide : 504+3*112≤168*5)
-      (by decide) (by decide) secondChecks secondInit2
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-/-! ## From `ResidentRejAdaptiveTiming.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (eval_zero)
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
-
-abbrev Flagged (v blocks n : Nat) (σ s : State) :=
-  Rows v blocks σ (fun k => prefixRow σ k n) s ∧
-  Flags v (fun k => prefixRow σ k n) s
+    exact ⟨h.1.congr fun k _ => rowResult_prefix σ k off n ho,
+      h.2.congr fun k hk => (rowResult_prefix σ k off n ho).trans (pub.prefix hk _)⟩
 
 theorem flags_zero_eq {v n : Nat} {σ τ s t : State} (pub : Pub v σ τ)
     (hs : Flags v (fun k => prefixRow σ k n) s)
@@ -1007,265 +785,110 @@ theorem flags_zero_eq {v n : Nat} {σ τ s t : State} (pub : Pub v σ τ)
   · intro h k hk; rw [←pub.prefix hk n]; exact h k hk
   · intro h k hk; rw [pub.prefix hk n]; exact h k hk
 
-theorem flagsFour_relCT {blocks n : Nat} {σ τ : State}
-    (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (PrefixPair 4 blocks n σ τ) (.block Four.flags)
-      (fun s t => Flagged 4 blocks n σ s ∧ Flagged 4 blocks n τ t) :=
-  env_relCT pub (fun _ h => h.env) (fun _ h => h.env) flagsFour_ct
+abbrev Flagged (blocks n : Nat) (σ s : State) :=
+  Rows 3 blocks σ (fun k => prefixRow σ k n) s ∧ Flags 3 (fun k => prefixRow σ k n) s
+
+theorem flags_relCT {blocks n : Nat} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
+    RelCT isa (PrefixPair blocks n σ τ) (.block flags) (fun s t => Flagged blocks n σ s ∧ Flagged blocks n τ t) :=
+  env_relCT pub (fun _ h => h.env) (fun _ h => h.env)
+    (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h) (by taint_decide))
     (fun _ h => flagsSemantic_ok hp h) (fun _ h => flagsSemantic_ok hq h)
 
-theorem adaptiveFour_relCT {σ τ : State}
-    (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (fun s t => Flagged 4 5 840 σ s ∧ Flagged 4 5 840 τ t)
-      (.ite (.zero .x .x27) (.block [])
-        (.seq (Four.squeezeN step 840 1)
-          (.seq (Four.batch 0 840 56) (.block Four.flags))))
-      (fun s t => TimingDone 4 σ s ∧ TimingDone 4 τ t) := by
-  have ct : RelCT isa (fun s t => Flagged 4 5 840 σ s ∧ Flagged 4 5 840 τ t)
-      (.ite (.zero .x .x27) (.block [])
-        (.seq (Four.squeezeN step 840 1)
-          (.seq (Four.batch 0 840 56) (.block Four.flags))))
-      (fun _ _ => True) := by
+theorem sixth_relCT {sha3 : Bool} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
+    RelCT isa (fun s t => Flagged 5 840 σ s ∧ Flagged 5 840 τ t) (sixth sha3) (fun s t => Done 3 σ s ∧ Done 3 τ t) := by
+  have ct : RelCT isa (fun s t => Flagged 5 840 σ s ∧ Flagged 5 840 τ t) (sixth sha3) (fun _ _ => True) := by
     apply RelCT.ite
     · intro s t h
-      rw [eval_zero,eval_zero]
+      rw [eval_zero, eval_zero]
       exact congrArg some (flags_zero_eq pub h.1.2 h.2.2)
-    · exact RelCT.block_nil (fun _ _ _ => True.intro)
-    · apply RelCT.seq (R := PrefixPair 4 6 840 σ τ)
-      · exact (env_relCT pub (fun _ h => h.env) (fun _ h => h.env) sixthFour_ct
-          (fun _ h => sixthFour_ok hp h) (fun _ h => sixthFour_ok hq h)).mono
-          (fun _ _ h => ⟨h.1.1.1,h.1.2.1⟩) (fun _ _ h => h)
-      · apply RelCT.seq (prefixFour_relCT hp hq pub (by decide : 840+3*56≤168*6)
-          (by decide) (by decide) lastChecks lastInit4)
-        exact (flagsFour_relCT hp hq pub).mono (fun _ _ h => h) (fun _ _ _ => True.intro)
-  exact (ct.wp (fun _ _ h => ⟨adaptiveFour_timingDone hp h.1.1 h.1.2,
-    adaptiveFour_timingDone hq h.2.1 h.2.2⟩)).mono
-    (fun _ _ h => h) (fun _ _ h => h.2)
+    · exact RelCT.block_nil fun _ _ _ => True.intro
+    · refine RelCT.seq (R := PrefixPair 6 840 σ τ) ?_ ?_
+      · exact (squeezeN_relCT (b := 5) (n := 1) hp hq pub (by decide) (by decide) ⟨_, by taint_decide⟩).mono
+          (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h
+      · refine RelCT.seq (prefix_relCT hp hq pub (by decide : 840 + 3 * 56 ≤ 168 * 6) (by decide) (by decide)
+          (by apply SegmentChecks.mk; taint_decide) (by apply InitCheck.mk; taint_decide)) ?_
+        exact (flags_relCT hp hq pub).mono (fun _ _ h => h) fun _ _ _ => True.intro
+  exact (ct.wp fun _ _ h => ⟨sixth_ok hp h.1.1 h.1.2, sixth_ok hq h.2.1 h.2.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
 
-theorem flagsTwo_relCT {blocks n : Nat} {σ τ : State}
-    (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (PrefixPair 2 blocks n σ τ) (.block Two.flags)
-      (fun s t => Flagged 2 blocks n σ s ∧ Flagged 2 blocks n τ t) :=
-  env_relCT pub (fun _ h => h.env) (fun _ h => h.env) flagsTwo_ct
-    (fun _ h => flagsSemantic_ok hp h) (fun _ h => flagsSemantic_ok hq h)
+/-- The sampler leaks only the seeds, its pointers and `sp`. -/
+theorem three_relCT {sha3 : Bool} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
+    RelCT isa (Eq2 σ τ) (rejNTT3 sha3) TT := by
+  refine RelCT.seq (start_relCT hp hq pub) ?_
+  refine RelCT.seq (squeezeN_relCT (b := 0) (n := 5) hp hq pub (by decide) (by decide) ⟨_, by taint_decide⟩) ?_
+  refine RelCT.seq (prefix_relCT (blocks := 5) (off := 0) (n := 280) hp hq pub (by decide) (by decide) (by decide)
+    (by apply SegmentChecks.mk; taint_decide) (by apply InitCheck.mk; taint_decide)) ?_
+  refine RelCT.seq (flags_relCT hp hq pub) (RelCT.seq (sixth_relCT hp hq pub) ?_)
+  exact (env_relCT pub (fun _ h => h.env) (fun _ h => h.env)
+    (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h) (by taint_decide))
+    (fun _ h => finish_ok hp h) (fun _ h => finish_ok hq h)).mono (fun _ _ h => h) fun _ _ _ => True.intro
 
-theorem adaptiveTwo_relCT {σ τ : State}
-    (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (fun s t => Flagged 2 5 840 σ s ∧ Flagged 2 5 840 τ t)
-      (.ite (.zero .x .x27) (.block [])
-        (.seq (Two.squeezeN Two.step 840 1)
-          (.seq (Two.batch 0 840 56) (.block Two.flags))))
-      (fun s t => TimingDone 2 σ s ∧ TimingDone 2 τ t) := by
-  have ct : RelCT isa (fun s t => Flagged 2 5 840 σ s ∧ Flagged 2 5 840 τ t)
-      (.ite (.zero .x .x27) (.block [])
-        (.seq (Two.squeezeN Two.step 840 1)
-          (.seq (Two.batch 0 840 56) (.block Two.flags))))
-      (fun _ _ => True) := by
-    apply RelCT.ite
-    · intro s t h
-      rw [eval_zero,eval_zero]
-      exact congrArg some (flags_zero_eq pub h.1.2 h.2.2)
-    · exact RelCT.block_nil (fun _ _ _ => True.intro)
-    · apply RelCT.seq (R := PrefixPair 2 6 840 σ τ)
-      · exact (env_relCT pub (fun _ h => h.env) (fun _ h => h.env) sixthTwo_ct
-          (fun _ h => sixthTwo_ok hp h) (fun _ h => sixthTwo_ok hq h)).mono
-          (fun _ _ h => ⟨h.1.1.1,h.1.2.1⟩) (fun _ _ h => h)
-      · apply RelCT.seq (prefixTwo_relCT hp hq pub (by decide : 840+3*56≤168*6)
-          (by decide) (by decide) lastChecks lastInit2)
-        exact (flagsTwo_relCT hp hq pub).mono (fun _ _ h => h) (fun _ _ _ => True.intro)
-  exact (ct.wp (fun _ _ h => ⟨adaptiveTwo_timingDone hp h.1.1 h.1.2,
-    adaptiveTwo_timingDone hq h.2.1 h.2.2⟩)).mono
-    (fun _ _ h => h) (fun _ _ h => h.2)
+theorem three_ct (sha3 : Bool) : ConstantTime isa (Pre 3) (Pub 3) (rejNTT3 sha3) :=
+  VG.Proof.AesGcm.AArch64.ct_of fun _ _ hp hq pub => three_relCT hp hq pub
 
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+def threePreProps (s : State) : Prop := s.rd=[seedsR 3 s] ∧ s.wr=[aR 3 s,scrR s] ∧
+  (seedsR 3 s).Disjoint (aR 3 s) ∧ (seedsR 3 s).Disjoint (scrR s) ∧
+  (aR 3 s).Disjoint (scrR s)
 
-end
+theorem pre_three {S : Nat} {σ : State} (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi S).pre σ) : Pre 3 σ := by
+  have hp : ∀s,(Proof.MlDsa.rejNTT3Contract AArch64.abi S).pre s → threePreProps s := by
+    sig_implies_pre [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,threePreProps,
+      seedsR,aR,scrR,seedP,aP,scr,AArch64.abi,AArch64.argRegs,
+      VG.Proof.MlDsa.AArch64.Sample.Rej4.seedP,VG.Proof.MlDsa.AArch64.Sample.Rej4.aP,
+      VG.Proof.MlDsa.AArch64.Sample.Rej4.scr,VG.Proof.MlDsa.AArch64.Sample.Rej4.scrR]
+  obtain ⟨hr,hw,hsa,hss,has⟩ := hp σ h
+  exact ⟨rfl,hr,hw,hsa,hss,has⟩
 
-/-! ## From `ResidentRejCleanupTiming.lean` -/
+theorem pub_three {S : Nat} {σ τ : State} (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi S).pub σ τ) :
+    Pub 3 σ τ := by
+  sig_pub [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,AArch64.abi,AArch64.argRegs] at h
+  obtain ⟨hsp,hb,h0,h1,h2⟩ := h
+  exact ⟨h0,h1,h2,hsp,VG.Proof.MlKem.map_toNat_inj hb⟩
 
-section
+/-- The result depends only on the seeds. -/
+theorem Result.status_pub {σ τ t u : State} (h : Result 3 σ t) (h' : Result 3 τ u) (pub : Pub 3 σ τ) :
+    t.gpr .x0 = u.gpr .x0 := by
+  have e : ∀k<3,(prefixRow σ k 1008).length = (prefixRow τ k 1008).length := fun k hk => by
+    rw [prefixRow_spec,prefixRow_spec]
+    exact congrArg (fun b => (VG.Proof.MlDsa.Sample.rnFold [] (Spec.MlDsa.G b 1008)).length) (pub.seed hk)
+  rw [h.status,h'.status]
+  by_cases hall : ∀k<3,(prefixRow σ k 1008).length=256
+  · rw [ite_eq_left hall,ite_eq_left fun k hk => (e k hk).symm.trans (hall k hk)]
+  · rw [ite_eq_right hall,ite_eq_right fun hh => hall fun k hk => (e k hk).trans (hh k hk)]
 
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (eval_zero)
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
+/-- The sampler succeeds only if `RejNTTPoly` does within `maxBounds`. -/
+theorem Result.status_max {σ t : State} (h : Result 3 σ t) (h1 : (t.gpr .x0).setWidth 32 = 1) {k : Nat} (hk : k<3) :
+    (Spec.MlDsa.rejNTTPoly Spec.MlDsa.maxBounds.rejNTT (Proof.MlDsa.seed4 σ.mem (seedP σ) k)).isSome := by
+  by_cases hall : ∀k<3,(prefixRow σ k 1008).length=256
+  · have hs := hall k hk
+    rw [prefixRow_spec] at hs
+    rw [Proof.MlDsa.KeyGen.rejNTTPoly_mono (by decide) (VG.Proof.MlDsa.Sample.rejNTT_some hs)]; rfl
+  · rw [h.status,ite_eq_right hall] at h1; exact absurd h1 (by decide)
 
-private theorem failure_ready {v : Nat} {σ τ s t : State} (pub : Pub v σ τ)
-    (hs : TimingDone v σ s) (ht : TimingDone v τ t)
-    (hz : s.gpr .x27≠0#64) : TailReady v σ s ∧ TailReady v τ t := by
-  have hn : t.gpr .x27≠0#64 := by
-    intro he
-    apply hz
-    apply hs.done.flags.zero.mpr
-    intro k hk
-    rw [pub.prefix hk 1008]
-    exact ht.done.flags.zero.mp he k hk
-  exact ⟨⟨hs.done,hs.bytes hz⟩,⟨ht.done,ht.bytes hn⟩⟩
-
-private theorem finish_ct : PointerCT [.x19]
-    (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
-      Impl.MlDsa.AArch64.Sample.Rej4.epi)) :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19])
-    (fun _ _ _ _ h => h) (by taint_decide)
-
-theorem cleanupFour_relCT {σ τ : State}
-    (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (fun s t => TimingDone 4 σ s ∧ TimingDone 4 τ t) Four.tailZeros
-      (fun s t => Done 4 σ s ∧ Done 4 τ t) := by
-  unfold Four.tailZeros
-  apply RelCT.ite
-  · intro s t h
-    rw [eval_zero,eval_zero]
-    exact congrArg some (flags_zero_eq pub h.1.done.flags h.2.done.flags)
-  · exact RelCT.block_nil (fun _ _ h => ⟨h.1.1.done,h.1.2.done⟩)
-  · refine (tailRows_relCT hp hq pub (List.range 4) (by
-      simpa only [List.mem_range] using fun k hk => hk)).mono ?_ (fun _ _ h => ⟨h.1.1,h.2.1⟩)
-    intro s t h
-    apply failure_ready pub h.1.1 h.1.2
-    intro hz
-    have he := h.2
-    rw [eval_zero,hz] at he
-    simp at he
-
-theorem cleanupFinishFour_relCT {σ τ : State}
-    (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (fun s t => TimingDone 4 σ s ∧ TimingDone 4 τ t)
-      (.seq Four.tailZeros
-        (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
-          Impl.MlDsa.AArch64.Sample.Rej4.epi))) (fun _ _ => True) := by
-  apply RelCT.seq (cleanupFour_relCT hp hq pub)
-  exact (env_relCT pub (fun _ h => h.env) (fun _ h => h.env) finish_ct
-    (fun _ h => finish_ok hp h) (fun _ h => finish_ok hq h)).mono
-    (fun _ _ h => h) (fun _ _ _ => True.intro)
-
-theorem cleanupTwo_relCT {σ τ : State}
-    (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (fun s t => TimingDone 2 σ s ∧ TimingDone 2 τ t) Two.tailZeros
-      (fun s t => Done 2 σ s ∧ Done 2 τ t) := by
-  unfold Two.tailZeros
-  apply RelCT.ite
-  · intro s t h
-    rw [eval_zero,eval_zero]
-    exact congrArg some (flags_zero_eq pub h.1.done.flags h.2.done.flags)
-  · exact RelCT.block_nil (fun _ _ h => ⟨h.1.1.done,h.1.2.done⟩)
-  · refine (tailRows_relCT hp hq pub (List.range 2) (by
-      simpa only [List.mem_range] using fun k hk => hk)).mono ?_ (fun _ _ h => ⟨h.1.1,h.2.1⟩)
-    intro s t h
-    apply failure_ready pub h.1.1 h.1.2
-    intro hz
-    have he := h.2
-    rw [eval_zero,hz] at he
-    simp at he
-
-theorem cleanupFinishTwo_relCT {σ τ : State}
-    (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (fun s t => TimingDone 2 σ s ∧ TimingDone 2 τ t)
-      (.seq Two.tailZeros
-        (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
-          Impl.MlDsa.AArch64.Sample.Rej4.epi))) (fun _ _ => True) := by
-  apply RelCT.seq (cleanupTwo_relCT hp hq pub)
-  exact (env_relCT pub (fun _ h => h.env) (fun _ h => h.env) finish_ct
-    (fun _ h => finish_ok hp h) (fun _ h => finish_ok hq h)).mono
-    (fun _ _ h => h) (fun _ _ _ => True.intro)
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-/-! ## From `ResidentRejTiming.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
-
-/-- The exact four-stream implementation leaks only public pointers and the
-seed bytes already declared by the shared matrix-sampling contract. -/
-theorem four_relCT {σ τ : State} (hp : Pre 4 σ) (hq : Pre 4 τ) (pub : Pub 4 σ τ) :
-    RelCT isa (fun s t => s=σ ∧ t=τ) Four.code (fun _ _ => True) := by
-  unfold Four.code
-  apply RelCT.seq (startFour_relCT hp hq pub)
-  apply RelCT.assoc
-  apply RelCT.assoc
-  apply RelCT.seq (firstFour_left_relCT hp hq pub)
-  apply RelCT.assoc
-  apply RelCT.seq (parseFiveFour_relCT hp hq pub)
-  apply RelCT.seq (flagsFour_relCT hp hq pub)
-  apply RelCT.seq (adaptiveFour_relCT hp hq pub)
-  exact cleanupFinishFour_relCT hp hq pub
-
-/-- The two-stream implementation has the same seed-dependent leakage policy
-with its precisely sized two-seed and two-polynomial memory footprint. -/
-theorem two_relCT {σ τ : State} (hp : Pre 2 σ) (hq : Pre 2 τ) (pub : Pub 2 σ τ) :
-    RelCT isa (fun s t => s=σ ∧ t=τ) Two.code (fun _ _ => True) := by
-  unfold Two.code
-  apply RelCT.seq (startTwo_relCT hp hq pub)
-  apply RelCT.assoc
-  apply RelCT.seq (firstTwo_relCT hp hq pub)
-  apply RelCT.assoc
-  apply RelCT.seq (parseFiveTwo_relCT hp hq pub)
-  apply RelCT.seq (flagsTwo_relCT hp hq pub)
-  apply RelCT.seq (adaptiveTwo_relCT hp hq pub)
-  exact cleanupFinishTwo_relCT hp hq pub
-
-theorem four_ct : ConstantTime isa (Pre 4) (Pub 4) Four.code := by
-  intro s t tr ur s' t' hp hq pub es et
-  exact (four_relCT hp hq pub _ _ _ _ _ _ ⟨rfl,rfl⟩ es et).1
-
-theorem two_ct : ConstantTime isa (Pre 2) (Pub 2) Two.code := by
-  intro s t tr ur s' t' hp hq pub es et
-  exact (two_relCT hp hq pub _ _ _ _ _ _ ⟨rfl,rfl⟩ es et).1
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-/-! ## From `ResidentRejVerified.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
-
- theorem four_verified : Verified target Four.code (Proof.MlDsa.rejNTT4Contract abi) := by
-  refine ⟨?_,?_,(VG.Proof.MlDsa.AArch64.Sample.Rej4.verified true).2.2⟩
-  · intro s hs
-    obtain ⟨tr,t,he,ht⟩ := four_ok (pre_four hs)
-    refine ⟨tr,t,he,ht.abi,?_⟩
-    sig_post [Proof.MlDsa.rejNTT4Contract,Proof.MlDsa.rejNTT4Sig,abi,argRegs]
-    exact ht.outcome
-  · intro s t tr ur s' t' hs ht hp es et
-    have pub : Pub 4 s t := by
-      sig_pub [Proof.MlDsa.rejNTT4Contract,Proof.MlDsa.rejNTT4Sig,abi,argRegs] at hp
-      obtain ⟨hsp,hb,h0,h1,h2⟩ := hp
-      exact ⟨h0,h1,h2,hsp,VG.Proof.MlKem.map_toNat_inj hb⟩
-    exact four_ct _ _ _ _ _ _ (pre_four hs) (pre_four ht) pub es et
-
- def twoSat : State where
+def threeSat : State where
   gpr r := match r with
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x4000 | _ => 0
   sp := 0x10000
   mem _ := 0
-  rd := [⟨0x1000,68⟩]
-  wr := [⟨0x2000,2048⟩,⟨0x4000,8192⟩]
+  rd := [⟨0x1000,102⟩]
+  wr := [⟨0x2000,3072⟩,⟨0x4000,8192⟩]
 
- theorem two_verified : Verified target Two.code (Proof.MlDsa.rejNTT2Contract abi) := by
+theorem three_verified (sha3 : Bool) : Verified target (rejNTT3 sha3) (Proof.MlDsa.rejNTT3Contract abi) := by
   refine ⟨?_,?_,?_⟩
   · intro s hs
-    obtain ⟨tr,t,he,ht⟩ := two_ok (pre_two hs)
+    obtain ⟨tr,t,he,ht⟩ := three_ok (sha3 := sha3) (pre_three hs)
     refine ⟨tr,t,he,ht.abi,?_⟩
-    sig_post [Proof.MlDsa.rejNTT2Contract,Proof.MlDsa.rejNTT2Sig,abi,argRegs]
+    sig_post [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,abi,argRegs]
     exact ht.outcome
   · intro s t tr ur s' t' hs ht hp es et
-    have pub : Pub 2 s t := by
-      sig_pub [Proof.MlDsa.rejNTT2Contract,Proof.MlDsa.rejNTT2Sig,abi,argRegs] at hp
-      obtain ⟨hsp,hb,h0,h1,h2⟩ := hp
-      exact ⟨h0,h1,h2,hsp,VG.Proof.MlKem.map_toNat_inj hb⟩
-    exact two_ct _ _ _ _ _ _ (pre_two hs) (pre_two ht) pub es et
-  · sig_implies_sat [Proof.MlDsa.rejNTT2Contract,Proof.MlDsa.rejNTT2Sig,abi,argRegs]
-      [twoSat] using twoSat
+    exact three_ct sha3 _ _ _ _ _ _ (pre_three hs) (pre_three ht) (pub_three hp) es et
+  · sig_implies_sat [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,abi,argRegs]
+      [threeSat] using threeSat
+
+theorem three_depth (sha3 : Bool) : (rejNTT3 sha3).aarch64Depth = 0 := by
+  cases sha3 <;> lit_decide
+
+theorem three_noDit (sha3 : Bool) : (rejNTT3 sha3).all (fun i => !i.touchesDit) = true := by
+  cases sha3 <;> lit_decide
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 

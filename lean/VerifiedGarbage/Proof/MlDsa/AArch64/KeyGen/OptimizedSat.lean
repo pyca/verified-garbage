@@ -41,15 +41,15 @@ def keyGenSatWith (p : Params) (m : Mem) : State where
   rd := [⟨0x1000,32⟩,⟨1048576,3904⟩,⟨1052480,3904⟩]
   wr := [⟨0x4000,p.pkLen⟩,⟨0x5000,p.skLen⟩,⟨0x10000,kgLen p⟩]
 
-theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=16∨W=64∨W=80) (m : Mem)
+theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=16∨W=80) (m : Mem)
     (hf : ∀j<488,m.readW (1048576+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
     (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
     (keyGenContract p (abi.withConsts signRootConsts) W).pre (keyGenSatWith p m) := by
-  apply staticRoots_pre (by rcases hW with rfl|rfl|rfl <;> decide)
+  apply staticRoots_pre (by rcases hW with rfl|rfl <;> decide)
   · constructor
-    · rcases hW with rfl|rfl|rfl <;> rcases hp with rfl|rfl|rfl
+    · rcases hW with rfl|rfl <;> rcases hp with rfl|rfl|rfl
       all_goals sig_pre [keyGenContract,keyGenSig,abi,argRegs,keyGenSatWith]
       all_goals sig_and_intros
       all_goals first | rfl | exact Region.disjoint_of_sep (by decide) | decide
@@ -63,7 +63,7 @@ theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) 
       all_goals simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
       all_goals sig_and_intros
       all_goals exact Region.disjoint_of_sep (by decide)
-    · rcases hW with rfl|rfl|rfl <;> dsimp [keyGenSatWith,Sign.optimizedSignSat,Sign.optimizedSignSatWith] <;>
+    · rcases hW with rfl|rfl <;> dsimp [keyGenSatWith,Sign.optimizedSignSat,Sign.optimizedSignSatWith] <;>
       exact Region.disjoint_of_sep (by decide)
     · dsimp [keyGenSatWith,Sign.optimizedSignSat,Sign.optimizedSignSatWith]; decide
     · apply Covers.one
@@ -73,13 +73,13 @@ theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) 
       all_goals simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
       all_goals sig_and_intros
       all_goals exact Region.disjoint_of_sep (by decide)
-    · rcases hW with rfl|rfl|rfl <;> dsimp [keyGenSatWith,Sign.optimizedSignSat,Sign.optimizedSignSatWith] <;>
+    · rcases hW with rfl|rfl <;> dsimp [keyGenSatWith,Sign.optimizedSignSat,Sign.optimizedSignSatWith] <;>
       exact Region.disjoint_of_sep (by decide)
   · rfl
 
 def keyGenSat (p : Params) : State := keyGenSatWith p (Sign.optimizedSignSat p).mem
 
-theorem keyGen_sat {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=16∨W=64∨W=80) :
+theorem keyGen_sat {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=16∨W=80) :
     (keyGenContract p (abi.withConsts signRootConsts) W).pre (keyGenSat p) := by
   have roots := (Sign.staticRoots_entry (by decide : 0<Sign.signStack) (Sign.optimizedSign_sat hp)).2
   apply keyGenSatWith_pre hp hW

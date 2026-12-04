@@ -6,7 +6,7 @@ import VerifiedGarbage.Proof.MlKem.AArch64.Shared
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseD
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Rel
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA4
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseO
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseL
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds

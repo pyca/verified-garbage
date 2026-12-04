@@ -17,9 +17,5 @@ vg_mldsa_seed_indices:
 	lsr x9, x9, #8
 	strb w9, [x28, #1509]
 	lsr x9, x9, #8
-	strb w9, [x28, #1542]
-	lsr x9, x9, #8
-	strb w9, [x28, #1543]
-	lsr x9, x9, #8
 	ret
 	.p2align 6

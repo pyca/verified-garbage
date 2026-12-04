@@ -499,14 +499,6 @@ cbnz x11, 20b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600_x3.rs"]
-pub(crate) mod vg_keccak_f1600_x3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600_x3_sha3.rs"]
-pub(crate) mod vg_keccak_f1600_x3_sha3;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_compress_encode.rs"]
 pub(crate) mod vg_mlkem1024_compress_encode;
 

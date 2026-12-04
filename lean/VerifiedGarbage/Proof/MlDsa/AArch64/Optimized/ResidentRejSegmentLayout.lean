@@ -28,7 +28,6 @@ open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
 
 def segmentInput (s : State) (k off : Nat) : Addr := s.gpr .x19+BitVec.ofNat 64 (840+1008*k+off)
 def segmentOutput (s : State) (k : Nat) : Addr := s.gpr .x21+BitVec.ofNat 64 (1024*k)
-def countAddress (s : State) (k : Nat) : Addr := s.gpr .x19+BitVec.ofNat 64 (counts+8*k)
 
 /-- Segment setup recovers the existing accepted-prefix length from its
 count slot and points to the next unfilled coefficient. -/
@@ -177,9 +176,6 @@ theorem segment_input_eq {v : Nat} {σ s : State} (he : Env v σ s) (k off : Nat
 
 theorem segment_output_eq {v : Nat} {σ s : State} (he : Env v σ s) (k : Nat) :
     segmentOutput s k=polyP σ k := by unfold segmentOutput; rw [he.x21]; rfl
-
-theorem segment_count_eq {v : Nat} {σ s : State} (he : Env v σ s) (k : Nat) :
-    countAddress s k=countP σ k := by unfold countAddress; rw [he.x19]; rfl
 
 theorem segment_layout {v k off n : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s)
     (hk : k<v) (hn : off+3*n≤1008) :

@@ -5,86 +5,107 @@
 // gives.
 
 vg_mldsa65_keygen_sha3:
-	sub sp, sp, #48
-	str x30, [sp, #32]
+	sub sp, sp, #64
+	str x30, [sp, #48]
 	adrp x16, {vg_keccak_f1600_x2_sha3}
 	add x16, x16, {vg_keccak_f1600_x2_sha3}
 	str x16, [sp, #0]
-	adrp x16, {vg_mldsa_rej_ntt_poly4_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly4_sha3}
+	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	str x16, [sp, #8]
-	adrp x16, {vg_mldsa_rej_ntt_poly2_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly2_sha3}
+	adrp x16, {vg_keccak_absorb_scratch_sha3}
+	add x16, x16, {vg_keccak_absorb_scratch_sha3}
 	str x16, [sp, #16]
-	bl {vg_mldsa65_keygen_core_sha3}
-	ldr x30, [sp, #32]
-	add sp, sp, #48
+	adrp x16, {vg_keccak_pad_scratch_sha3}
+	add x16, x16, {vg_keccak_pad_scratch_sha3}
+	str x16, [sp, #24]
+	adrp x16, {vg_keccak_squeeze_scratch_sha3}
+	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
+	str x16, [sp, #32]
+	bl {vg_mldsa65_keygen_core}
+	ldr x30, [sp, #48]
+	add sp, sp, #64
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #64
+	sub sp, sp, #80
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
 	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	str q31, [x9, #64]
+	add sp, sp, #80
 	ret
 	.p2align 6
 
 vg_mldsa65_keygen_x2_sha3:
-	sub sp, sp, #48
-	str x30, [sp, #32]
+	sub sp, sp, #64
+	str x30, [sp, #48]
 	adrp x16, {vg_keccak_f1600_x2_sha3}
 	add x16, x16, {vg_keccak_f1600_x2_sha3}
 	str x16, [sp, #0]
-	adrp x16, {vg_mldsa_rej_ntt_poly4_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly4_sha3}
+	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	str x16, [sp, #8]
-	adrp x16, {vg_mldsa_rej_ntt_poly2_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly2_sha3}
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
 	str x16, [sp, #16]
-	bl {vg_mldsa65_keygen_core_x2_sha3}
-	ldr x30, [sp, #32]
-	add sp, sp, #48
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #24]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #32]
+	bl {vg_mldsa65_keygen_core}
+	ldr x30, [sp, #48]
+	add sp, sp, #64
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #64
+	sub sp, sp, #80
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
 	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	str q31, [x9, #64]
+	add sp, sp, #80
 	ret
 	.p2align 6
 
 vg_mldsa65_keygen:
-	sub sp, sp, #48
-	str x30, [sp, #32]
+	sub sp, sp, #64
+	str x30, [sp, #48]
 	adrp x16, {vg_keccak_f1600_x2}
 	add x16, x16, {vg_keccak_f1600_x2}
 	str x16, [sp, #0]
-	adrp x16, {vg_mldsa_rej_ntt_poly4}
-	add x16, x16, {vg_mldsa_rej_ntt_poly4}
+	adrp x16, {vg_mldsa_rej_ntt_poly3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3}
 	str x16, [sp, #8]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
 	str x16, [sp, #16]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #24]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #32]
 	bl {vg_mldsa65_keygen_core}
-	ldr x30, [sp, #32]
-	add sp, sp, #48
+	ldr x30, [sp, #48]
+	add sp, sp, #64
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #64
+	sub sp, sp, #80
 	movi v31.2d, #0
 	add x9, sp, #0
 	stp q31, q31, [x9, #0]
 	stp q31, q31, [x9, #32]
-	add sp, sp, #64
+	str q31, [x9, #64]
+	add sp, sp, #80
 	ret
 	.p2align 6
 
