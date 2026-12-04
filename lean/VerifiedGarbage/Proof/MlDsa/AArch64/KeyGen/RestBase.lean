@@ -108,7 +108,7 @@ theorem keepB_one_same {p : Params} {r : Reg} {o n o' l : Nat}
     Bool.or_eq_true, decide_eq_true_eq]
   exact h
 
-theorem inB_of_x28 {p : Params} {o l : Nat} (h : o + l ≤ scrLen p) : inB (kgR ++ kgW p) (.x28, o) l = true :=
+theorem inB_of_x28 {p : Params} {o l : Nat} (h : o + l ≤ kgLen p) : inB (kgR ++ kgW p) (.x28, o) l = true :=
   (inB_x28 p o l).trans (decide_eq_true h)
 theorem inB_of_x26 {p : Params} {o l : Nat} (h : o + l ≤ p.pkLen) : inB (kgR ++ kgW p) (.x26, o) l = true :=
   (inB_x26 p o l).trans (decide_eq_true h)
@@ -127,7 +127,7 @@ theorem kcChk_one {p : Params} (hF : PFacts p) {r : Reg} {o n : Nat} (hr : r = .
 
 /-- A write to `scratch` outside the saved registers and the polynomials. -/
 theorem KRChk.x28 {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.ℓ + p.k) (hnr : nr ≤ p.k) {o n : Nat}
-    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP 0 ∨ oP (p.k * p.ℓ + p.ℓ + p.k) ≤ o) (h3 : o + n ≤ scrLen p) :
+    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP 0 ∨ oP (p.k * p.ℓ + p.ℓ + p.k) ≤ o) (h3 : o + n ≤ kgLen p) :
     KRChk p np nj nr [((.x28, o), n)] := by
   have hk := hF.k; have hl := hF.l
   have hi := inB_of_x28 h3
@@ -137,7 +137,7 @@ theorem KRChk.x28 {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.
   simp only [SV] at h1
   simp only [oP] at h2
   simp only [oT0] at hsk
-  have bx : ∀ {o' l : Nat}, o' + l ≤ scrLen p → (o' + l ≤ o ∨ o + n ≤ o') →
+  have bx : ∀ {o' l : Nat}, o' + l ≤ kgLen p → (o' + l ≤ o ∨ o + n ≤ o') →
       keepB kgR (kgW p) [((.x28, o), n)] (.x28, o') l = true :=
     fun h => keepB_one_same (inB_of_x28 h) hi
   have b26 : ∀ {o' l : Nat}, o' + l ≤ p.pkLen → keepB kgR (kgW p) [((.x28, o), n)] (.x26, o') l = true :=
@@ -173,7 +173,7 @@ theorem KRChk.x26 {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.
   have hsk := hF.sk
   have hpk := hF.pk
   simp only [oT0] at hsk
-  have bx : ∀ {o' l : Nat}, o' + l ≤ scrLen p → keepB kgR (kgW p) [((.x26, o), n)] (.x28, o') l = true :=
+  have bx : ∀ {o' l : Nat}, o' + l ≤ kgLen p → keepB kgR (kgW p) [((.x26, o), n)] (.x28, o') l = true :=
     fun h => keepB_one_diff (by decide) (by decide) (by decide) (inB_of_x28 h) hi
   have b26 : ∀ {o' l : Nat}, o' + l ≤ p.pkLen → (o' + l ≤ o ∨ o + n ≤ o') →
       keepB kgR (kgW p) [((.x26, o), n)] (.x26, o') l = true :=
@@ -204,7 +204,7 @@ theorem KRChk.x27 {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.
   have hs := hF.scr
   have hsk := hF.sk
   have hpk := hF.pk
-  have bx : ∀ {o' l : Nat}, o' + l ≤ scrLen p → keepB kgR (kgW p) [((.x27, o), n)] (.x28, o') l = true :=
+  have bx : ∀ {o' l : Nat}, o' + l ≤ kgLen p → keepB kgR (kgW p) [((.x27, o), n)] (.x28, o') l = true :=
     fun h => keepB_one_diff (by decide) (by decide) (by decide) (inB_of_x28 h) hi
   have b26 : ∀ {o' l : Nat}, o' + l ≤ p.pkLen → keepB kgR (kgW p) [((.x27, o), n)] (.x26, o') l = true :=
     fun h => keepB_one_diff (by decide) (by decide) (by decide) (inB_of_x26 h) hi
@@ -251,7 +251,7 @@ theorem b27 (o n : Nat) : ∀ w ∈ [(((.x27, o) : Ptr), n)], w.1.1 ∈ keptRegs
 
 theorem copies_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPre p S' σ) {s : State}
     (h : KSamp p σ (p.k * p.ℓ) (p.ℓ + p.k) s) : WP isa (.block copies) s (KR0 p σ) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.k1.kc.lay hF hp
   unfold copies
   rw [WP.block_append_iff, WP.block_append_iff]

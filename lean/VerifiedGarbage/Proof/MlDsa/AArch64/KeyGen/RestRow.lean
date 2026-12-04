@@ -72,7 +72,7 @@ theorem KR.sPoly {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly
 
 theorem packS_chk {p : Params} (hF : PFacts p) {r : Nat} (hr : r < p.ℓ + p.k) :
     rwChk kgR (kgW p) (sP p r) 1024 (.x27, 128 + lenS p * r) (lenS p) = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hlr : lenS p * r + lenS p ≤ lenS p * (p.ℓ + p.k) := by
     rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (by omega_using [hr])
   unfold rwChk
@@ -147,19 +147,19 @@ variable {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k)
 include hF hi
 
 theorem add_chk : accChk kgR (kgW p) (tP p) (sP p (p.ℓ + i)) = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   unfold accChk; layd
 
 theorem p2r_chk : p2rChk kgR (kgW p) (tP p) (t1P p) (t0P p) = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   unfold p2rChk; lay
 
 theorem sbp_chk : rwChk kgR (kgW p) (t1P p) 1024 (.x26, 32 + 320 * i) 320 = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   unfold rwChk; layd
 
 theorem bp_chk : rwChk kgR (kgW p) (t0P p) 1024 (.x27, oT0 p + 416 * i) 416 = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
   unfold rwChk; layd
 

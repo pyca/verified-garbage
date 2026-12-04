@@ -29,7 +29,7 @@ into them, for any parameter set, which `lay` proves from the offsets by
 namespace VG.Proof.MlDsa.AArch64.KeyGen
 
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params scratchWords keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
@@ -48,27 +48,33 @@ theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
   rcases hp with rfl | rfl | rfl <;>
     exact ⟨by simp, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-/-- The size of `scratch`, in bytes. -/
+/-- The size of signing's and verification's `scratch`, in bytes. -/
 abbrev scrLen (p : Params) : Nat := scratchWords p * 8
 
 theorem scr_eq (p : Params) : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := by
   simp only [scrLen, scratchWords]; omega_using []
 
-theorem PFacts.scr {p : Params} (_ : PFacts p) : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) :=
-  scr_eq p
+/-- The size of `scratch`, in bytes. -/
+abbrev kgLen (p : Params) : Nat := keyGenScratchWords p * 8
 
-theorem PFacts.small {p : Params} (hF : PFacts p) : scrLen p < 2 ^ 32 ∧ p.pkLen < 2 ^ 32 ∧ p.skLen < 2 ^ 32 := by
+theorem kg_eq (p : Params) : kgLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+  simp only [kgLen, keyGenScratchWords]; omega_using []
+
+theorem PFacts.scr {p : Params} (_ : PFacts p) : kgLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) :=
+  kg_eq p
+
+theorem PFacts.small {p : Params} (hF : PFacts p) : kgLen p < 2 ^ 32 ∧ p.pkLen < 2 ^ 32 ∧ p.skLen < 2 ^ 32 := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hls : lenS p * (p.ℓ + p.k) ≤ 128 * 15 := by
     rcases hF.eta with ⟨_, e⟩ | ⟨_, e⟩ <;> rw [e] <;> exact Nat.mul_le_mul (by omega_using []) (by omega_using [hk, hl])
-  refine ⟨by rw [scr_eq]; omega_using [hk, hl, hkl], by rw [hF.pk]; omega_using [hk], by rw [hF.sk, oT0]; omega_using [hk, hls]⟩
+  refine ⟨by rw [kg_eq]; omega_using [hk, hl, hkl], by rw [hF.pk]; omega_using [hk], by rw [hF.sk, oT0]; omega_using [hk, hls]⟩
 
 /-! ## The layout -/
 
 /-- `seed`. -/
 abbrev kgR : List (Reg × Nat) := [(.x25, 32)]
 /-- `scratch`, `pk` and `sk`. -/
-abbrev kgW (p : Params) : List (Reg × Nat) := [(.x28, scrLen p), (.x26, p.pkLen), (.x27, p.skLen)]
+abbrev kgW (p : Params) : List (Reg × Nat) := [(.x28, kgLen p), (.x26, p.pkLen), (.x27, p.skLen)]
 
 theorem le_of_wfP {S sp : Nat} (h : wfP S sp) : S ≤ sp := by
   unfold wfP at h; split at h <;> omega_arith
@@ -123,12 +129,12 @@ theorem kgLay {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl | rfl) <;> simp only [e25, e26, e27, e28]
     · exact mrd ⟨σ.gpr .x0, 32⟩ (List.mem_append_left _ hseed)
-    · exact mrd ⟨σ.gpr .x3, scrLen p⟩ (by rw [hwr]; simp)
+    · exact mrd ⟨σ.gpr .x3, kgLen p⟩ (by rw [hwr]; simp)
     · exact mrd ⟨σ.gpr .x1, p.pkLen⟩ (by rw [hwr]; simp)
     · exact mrd ⟨σ.gpr .x2, p.skLen⟩ (by rw [hwr]; simp)
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl) <;> simp only [e26, e27, e28, h.wr]
-    · exact inR_self (r := ⟨σ.gpr .x3, scrLen p⟩) (by rw [hwr]; simp)
+    · exact inR_self (r := ⟨σ.gpr .x3, kgLen p⟩) (by rw [hwr]; simp)
     · exact inR_self (r := ⟨σ.gpr .x1, p.pkLen⟩) (by rw [hwr]; simp)
     · exact inR_self (r := ⟨σ.gpr .x2, p.skLen⟩) (by rw [hwr]; simp)
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
@@ -142,10 +148,10 @@ theorem kgOk (p : Params) : LayOk (kgR ++ kgW p) := by
 /-! ## Checks of pointers, by `omega` -/
 
 theorem inB_x25 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x25, o) l = decide (o + l ≤ 32) := rfl
-theorem inB_x28 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x28, o) l = decide (o + l ≤ scrLen p) := rfl
+theorem inB_x28 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x28, o) l = decide (o + l ≤ kgLen p) := rfl
 theorem inB_x26 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x26, o) l = decide (o + l ≤ p.pkLen) := rfl
 theorem inB_x27 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x27, o) l = decide (o + l ≤ p.skLen) := rfl
-theorem inB_x28W (p : Params) (o l : Nat) : inB (kgW p) (.x28, o) l = decide (o + l ≤ scrLen p) := rfl
+theorem inB_x28W (p : Params) (o l : Nat) : inB (kgW p) (.x28, o) l = decide (o + l ≤ kgLen p) := rfl
 theorem inB_x26W (p : Params) (o l : Nat) : inB (kgW p) (.x26, o) l = decide (o + l ≤ p.pkLen) := rfl
 theorem inB_x27W (p : Params) (o l : Nat) : inB (kgW p) (.x27, o) l = decide (o + l ≤ p.skLen) := rfl
 

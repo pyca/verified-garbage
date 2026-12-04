@@ -47,6 +47,7 @@ crate::mldsa_common::ml_dsa! {
     sig: 3309,
     prepared_sk: 21440,
     prepared_pk: 8096,
+    keygen_scratch: 7552,
     scratch: 12928,
     message_scratch: 13056,
 }

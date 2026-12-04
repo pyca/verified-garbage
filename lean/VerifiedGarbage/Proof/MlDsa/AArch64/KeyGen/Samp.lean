@@ -267,7 +267,8 @@ theorem sc_bases (ws : List (Ptr × Nat)) (h : ∀ w ∈ ws, w.1.1 = .x28) : ∀
 
 /-! ## The prologue -/
 
-theorem scr_ge {p : Params} (hF : PFacts p) : 1024 * 32 ≤ scrLen p := by rw [scr_eq]; have := hF.k; omega_arith
+theorem scr_ge {p : Params} (hF : PFacts p) : 1024 * 32 ≤ kgLen p := by
+  rcases hF.mem with rfl | rfl | rfl <;> decide
 
 theorem pro_piece {p : Params} (hF : PFacts p) {S : Nat} :
     Piece p S (fun σ s => s = σ) (fun σ s => KC p σ s ∧ s.gpr .x24 = 1) (.block pro) := by
@@ -277,9 +278,9 @@ theorem pro_piece {p : Params} (hF : PFacts p) {S : Nat} :
     have hp' := hp.1
     sig_pre [Spec.MlDsa.keyGenContract, Spec.MlDsa.keyGenSig, AArch64.abi, VG.AArch64.argRegs] at hp'
     obtain ⟨_, hwr, _, _, d03, _⟩ := hp'
-    have hsc : 1024 * 32 ≤ Spec.MlDsa.scratchWords p * 8 := scr_ge hF
+    have hsc : 1024 * 32 ≤ Spec.MlDsa.keyGenScratchWords p * 8 := scr_ge hF
     have hin : ∀ k < 6, InRegions s.wr (s.gpr .x3 + BitVec.ofNat 64 (SV + 8 * k)) 8 := fun k hk =>
-      ⟨⟨s.gpr .x3, Spec.MlDsa.scratchWords p * 8⟩, by rw [hwr]; simp, Offset.contains_base _ (by simp only [SV]; omega_arith) (by simp only [SV]; omega_arith)⟩
+      ⟨⟨s.gpr .x3, Spec.MlDsa.keyGenScratchWords p * 8⟩, by rw [hwr]; simp, Offset.contains_base _ (by simp only [SV]; omega_arith) (by simp only [SV]; omega_arith)⟩
     refine WP.mono (pro_ok hin) fun s' ⟨ht, h24, hf⟩ => ⟨⟨ht, ?_⟩, h24⟩
     rw [pa, ht.x25, BitVec.add_zero]
     exact Proof.MlKem.bytesAt_frame hf (fun r hr => by
@@ -359,7 +360,7 @@ theorem sc_pa {S : Nat} {s s' : State} {W : List Region} (hP : PostB S s s' W) (
 theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : S < 2 ^ 64) {σ : State}
     (hp : kgPre p S σ) {s : State} (h : KC p σ s) (h24 : s.gpr .x24 = 1) :
     WP isa ((seedsWith keccak.callee) p) s fun s' => K1 p σ s' ∧ s'.gpr .x24 = 1 := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := scr_eq p
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := kg_eq p
   have L := h.lay hF hp
   unfold seedsWith
   refine WP.seq (WP.mono (setTwo_ok L (o := oKL) (a := p.k) (b := p.ℓ) (by decide) (by layd) (by layd))
@@ -417,7 +418,7 @@ theorem setKL_taint : ∀ v < 16, ∀ w < 16, (taint.check (AArch64.Taint.ofRegs
 
 theorem seeds_tr {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : S < 2 ^ 64) :
     RelCT isa (Two p S) ((seedsWith keccak.callee) p) fun _ _ => True := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := scr_eq p
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := kg_eq p
   unfold seedsWith
   refine RelCT.seq (Two.step (taintRel [.x28] (fun x y h => h.x28) (setKL_taint p.k (by omega_arith) p.ℓ (by omega_arith)))
     fun x L => WP.mono (setTwo_ok L (o := oKL) (a := p.k) (b := p.ℓ) (by decide) (by layd) (by layd))
@@ -508,7 +509,7 @@ theorem sc_add (t : State) (o k : Nat) : pa t (sc o) + BitVec.ofNat 64 k = pa t 
 theorem expA_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {σ : State}
     (hp : kgPre p S σ) {e : Nat} (he : e < p.k * p.ℓ) {s : State} (h : KSamp p σ e 0 s) :
     WP isa (expA P p e) s (KSamp p σ (e + 1) 0) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.k1.kc.lay hF hp
   have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
   have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
@@ -599,7 +600,7 @@ theorem setIJ_taint : ∀ v < 8, ∀ w < 8, (taint.check (AArch64.Taint.ofRegs [
 
 theorem expA_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {e : Nat}
     (he : e < p.k * p.ℓ) : RelCT isa (R p S (KSamp p · e 0)) (expA P p e) fun _ _ => True := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
   have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
   refine rel_of (Q := fun x y => Two p S x y ∧ bytesAt x.mem (pa x (sc oSA)) 32 = bytesAt y.mem (pa y (sc oSA)) 32)

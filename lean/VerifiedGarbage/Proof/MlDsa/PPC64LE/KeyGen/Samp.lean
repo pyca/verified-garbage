@@ -374,8 +374,8 @@ structure KSamp (p : Params) (STK : Nat) (σ : State) (e r : Nat) (s : State) : 
 /-- A part that keeps `K1`, the polynomials sampled so far and `r24` keeps `KSamp`. -/
 theorem KSamp.keep {p : Params} {STK : Nat} {σ : State} {e r : Nat} {s s' : State} (h : KSamp p STK σ e r s)
     {W : List (Nat × Nat × Nat)} (hk : Kept ((lay p STK σ).RL W) s s') (hc : k1Chk p STK W = true)
-    (ha : ∀ e' < e, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oP e', 1024) W = true)
-    (hs : ∀ r' < r, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oP (p.k * p.ℓ + r'), 1024) W = true) :
+    (ha : ∀ e' < e, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oP e', 1024) W = true)
+    (hs : ∀ r' < r, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oP (p.k * p.ℓ + r'), 1024) W = true) :
     KSamp p STK σ e r s' := by
   have hL := h.k1.kc.site.ok
   obtain h24 : s'.gpr .r24 = s.gpr .r24 := hk.cs .r24 (by decide)

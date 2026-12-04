@@ -54,8 +54,8 @@ context string are secret, as `μ` is, and only their lengths are public.
 Verification's inputs are all public, and it may leak them. The working
 space `scratch` holds intermediate values on return, which the caller must
 destroy (§3.6.3): room for the matrix `Â` (`kℓ` polynomials of 1 KiB),
-`4k + 3ℓ` more polynomials, and 32 KiB for the rest (`scratchWords`); and,
-for the external functions, 1 KiB more (`messageScratchWords`), for `μ` and
+`4k + 3ℓ` more polynomials, and 32 KiB for the rest (`scratchWords`), less in
+key generation (`keyGenScratchWords`); and, for the external functions, 1 KiB more (`messageScratchWords`), for `μ` and
 `tr` beside the working space of the functions on `μ`, which they may call.
 
 The functions may overwrite their arguments passed in memory, where the
@@ -126,11 +126,15 @@ def keyGenLeak (p : Params) (ξ : List Byte) : List Nat :=
   let (ρ, ρ', _) := keyGenSeeds p ξ
   leakBytes ρ ++ (List.range (p.ℓ + p.k)).flatMap fun r => rejBoundedLeak p.η (ρ' ++ integerToBytes r 2)
 
-/-- `vg_mldsa*_keygen(seed: *const [u8; 32], pk: *mut [u8; pkLen], sk: *mut [u8; skLen], scratch: *mut [u64; scratchWords]) -> u32`.
+/-- The size of key generation's working space, in `u64`s: 1 KiB (`128` of
+them) for each of `kℓ + k + ℓ + 18` polynomials. -/
+def keyGenScratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + p.k + p.ℓ + 18)
+
+/-- `vg_mldsa*_keygen(seed: *const [u8; 32], pk: *mut [u8; pkLen], sk: *mut [u8; skLen], scratch: *mut [u64; keyGenScratchWords]) -> u32`.
 `seed` holds `ξ`; `scratch` is working space. -/
 def keyGenSig (p : Params) : Sig where
   params := [("seed", .array false .u8 32), ("pk", .array true .u8 p.pkLen),
-    ("sk", .array true .u8 p.skLen), ("scratch", .array true .u64 (scratchWords p))]
+    ("sk", .array true .u8 p.skLen), ("scratch", .array true .u64 (keyGenScratchWords p))]
   ret := some .u32
 
 /-- With the 32 bytes `ξ` at `seed`: writes `ML-DSA.KeyGen_internal(ξ)`

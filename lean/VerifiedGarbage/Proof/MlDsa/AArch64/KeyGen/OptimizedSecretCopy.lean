@@ -25,7 +25,7 @@ theorem secretCopyPart_ok {S : Nat} {p : Params} (hF : PFacts p) {s : State}
     WP isa (.block (VG.Impl.MlKem.AArch64.copy32 .x28 (oSB+b) .x10 b)) s fun t=>
       PPostB S s t [(sc (1408+66*j+b),32)] ∧ Keep [.x9] s t ∧
       bytesAt t.mem (pa s (sc (1408+66*j+b))) 32=bytesAt s.mem (pa s (sc (oSB+b))) 32 := by
-  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=scr_eq p
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have hb64 : b+32≤64 := by omega_using [hb]
   have hb8 : b%8=0 := by rcases hb with rfl|rfl <;> decide
   have he : pa s (sc (1408+66*j))+BitVec.ofNat 64 b=pa s (sc (1408+66*j+b)) := sc_add _ _ _
@@ -47,7 +47,7 @@ theorem secretSeedCopy_ok {S : Nat} {p : Params} (hF : PFacts p) {s : State}
       PPostB S s t [(sc (1408+66*j),32),(sc (1408+66*j+32),32)] ∧
       Keep [.x9,.x10] s t ∧
       bytesAt t.mem (pa s (sc (1408+66*j))) 64=bytesAt s.mem (pa s (sc oSB)) 64 := by
-  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=scr_eq p
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   unfold VG.Impl.MlDsa.AArch64.KeyGen.Optimized.secretSeedCopy
   rw [List.append_assoc]
   refine lea_ok (by decide) _ fun s1 h1 e1=>?_

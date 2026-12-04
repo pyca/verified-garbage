@@ -105,9 +105,9 @@ theorem trHash_piece {p : Params} (hF : PFacts p) : Piece p (KRx p (p.ℓ + p.k)
   refine WP.mono (hash_okM hc (by decide) L) fun s' ⟨⟨hP', ho⟩, hx⟩ => ⟨A, S, R, ?_, ?_⟩
   · have hc : KRChk p (p.ℓ + p.k) p.ℓ p.k [(sc 0, 200), (sc 200, 640), ((.r13, 64), 64)] :=
       (KRChk.rbx hF (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
-        (by simp only [scrLen, Spec.MlDsa.scratchWords]; omega_using [])).append (ws₁ := [_])
+        (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using [])).append (ws₁ := [_])
       ((KRChk.rbx hF (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
-        (by simp only [scrLen, Spec.MlDsa.scratchWords]; omega_using [])).append (ws₁ := [_])
+        (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using [])).append (ws₁ := [_])
       (KRChk.r13 hF (Nat.le_refl _) (Nat.le_refl _) (by decide) (.inl (by decide))
         (.inl (by simp only [oT0]; omega_using [])) (by rw [hF.sk, oT0]; omega_using [])))
     exact h.keep hF hp hP'.b hx (hP'.cs .r15 (by decide)) hc

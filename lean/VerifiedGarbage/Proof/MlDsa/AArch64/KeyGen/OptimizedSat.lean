@@ -39,7 +39,7 @@ def keyGenSatWith (p : Params) (m : Mem) : State where
   mem := m
   syms := fun name => if name="VG_MLDSA_NTT_EXPANDED" then 1048576 else 1052480
   rd := [⟨0x1000,32⟩,⟨1048576,3904⟩,⟨1052480,3904⟩]
-  wr := [⟨0x4000,p.pkLen⟩,⟨0x5000,p.skLen⟩,⟨0x10000,scrLen p⟩]
+  wr := [⟨0x4000,p.pkLen⟩,⟨0x5000,p.skLen⟩,⟨0x10000,kgLen p⟩]
 
 theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=16∨W=64∨W=80) (m : Mem)
     (hf : ∀j<488,m.readW (1048576+BitVec.ofNat 64 (8*j)) 64=

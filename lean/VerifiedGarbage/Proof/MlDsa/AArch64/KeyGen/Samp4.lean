@@ -59,7 +59,7 @@ theorem copySeed4_ok {S : Nat} {p : Params} (hF : PFacts p) {s : State} (L : Lay
     {j : Nat} (hj : j < 4) : WP isa (.block (copySeed4 j)) s fun t =>
       PPostB S s t [(sc (oSA4+34*j),32)] ∧ Keep [.x9,.x10] s t ∧
         bytesAt t.mem (pa s (sc (oSA4+34*j))) 32 = bytesAt s.mem (pa s (sc oSA)) 32 := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   exact copySeed4_generic L (by layd) (by layd) (by layd)
 
 structure GS (p : Params) (σ : State) (e j : Nat) (s : State) : Prop where

@@ -129,7 +129,7 @@ theorem seedA_eq (ρ : List Byte) (r s : Nat) :
 theorem k1_sP {p : Params} (hF : PFacts p) {r : Nat} (hr : r < p.ℓ + p.k) : k1Chk p [(sP p r, 1024)] = true := by
   have := hF.k; have := hF.l
   exact k1Chk_rbx (by simp only [oP, VG.Impl.MlKem.X86_64.oSS]; omega_using [])
-    (by simp only [scrLen, Spec.MlDsa.scratchWords, oP]; omega_using [hr])
+    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_using [hr])
 
 /-! ## Constant time -/
 
@@ -198,7 +198,7 @@ structure KSt (v : Bool) (p : Params) (σ : State) (g r : Nat) (s : State) : Pro
 theorem k1_wP {p : Params} (hF : PFacts p) (r : Nat) : k1Chk p [(wP p r, 2048)] = true := by
   have := hF.k; have := hF.l
   exact k1Chk_rbx (by simp only [oR8, oP, VG.Impl.MlKem.X86_64.oSS]; omega_using [])
-    (by simp only [scrLen, Spec.MlDsa.scratchWords, oR8, oP]; omega_using [])
+    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oR8, oP]; omega_using [])
 
 theorem expS_ok {v : Bool} {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
     {g j : Nat} (hj : j < 4) (hr : 4 * g + j < p.ℓ + p.k) {s : State} (h' : KSt v p σ g (4 * g + j) s) :

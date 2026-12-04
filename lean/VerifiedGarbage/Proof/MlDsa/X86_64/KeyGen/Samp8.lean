@@ -144,9 +144,9 @@ theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   have h15₂ : s₂.gpr .r15 = s.gpr .r15 := hP₂.cs .r15 (by decide)
   rw [h15₂, r15_and (good_01 hG) hr01] at h15
   have ka : k1Chk p [(aP e, 8192)] = true := k1Chk_rbx (by simp only [oP, VG.Impl.MlKem.X86_64.oSS]; omega_using [])
-    (by simp only [scrLen, Spec.MlDsa.scratchWords, oP]; omega_using [hg])
+    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_using [hg])
   have kr : k1Chk p [(sc (oR8 p), 9216)] = true := k1Chk_rbx (by simp only [oR8, oP, VG.Impl.MlKem.X86_64.oSS]; omega_using [])
-    (by simp only [scrLen, Spec.MlDsa.scratchWords, oR8, oP]; omega_using [])
+    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oR8, oP]; omega_using [])
   refine ⟨h.ks.k1.step hF hp hP₁₃ (hx₃.trans hx₂) (k1Chk_append (ws₁ := [_, _]) (k1Chk_append (ws₁ := [_]) ka kr) ka),
     fun e' => if e' < e then A e'
     else polyAt s₃.mem (pa s₃ (aP e')), S', fun e' he' => ?_, fun _ h => absurd h (Nat.not_lt_zero _), ?_⟩

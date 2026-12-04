@@ -46,11 +46,15 @@ macro_rules! ml_dsa {
         sig: $sig:literal,
         prepared_sk: $prepared_sk:literal,
         prepared_pk: $prepared_pk:literal,
+        keygen_scratch: $keygen_scratch:literal,
         scratch: $scratch:literal,
         message_scratch: $message_scratch:literal $(,)?
     ) => {
         use $crate::zeroize::zeroize;
         use $crate::error::{InvalidSignature, MlDsaError};
+
+        /// The working space of key generation.
+        type KeygenScratch = [u64; $keygen_scratch];
 
         /// The working space of the assembly functions on `μ`.
         type Scratch = [u64; $scratch];
@@ -199,7 +203,7 @@ macro_rules! ml_dsa {
                     sk: [0; $sk],
                 };
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<KeygenScratch>::uninit());
                 // SAFETY: `seed`, `key.vk.bytes`, `key.sk` and `scratch` are
                 // valid for reads (and, for the last three, writes) of their
                 // sizes; they are distinct Rust objects, so they do not

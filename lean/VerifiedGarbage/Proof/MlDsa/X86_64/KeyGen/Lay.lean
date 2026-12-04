@@ -24,7 +24,7 @@ namespace VG.Proof.MlDsa.X86_64.KeyGen
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
 open VG.Impl.MlKem.X86_64 (Ptr sc oSS oSV)
 open VG.Impl.MlDsa.X86_64.KeyGen
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
@@ -48,7 +48,7 @@ theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
 /-! ## The contract -/
 
 /-- The size of `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (p : Params) : Nat := keyGenScratchWords p * 8
 
 /-- `vg_mldsa*_keygen(seed = rdi, pk = rsi, sk = rdx, scratch = rcx) -> eax`, with 32 bytes of stack. -/
 def kgK (p : Params) : Contract isa where
@@ -99,7 +99,7 @@ theorem kgLay {p : Params} (hF : PFacts p) {σ s : State} (hp : (kgK p).pre σ) 
   have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
     ⟨r, by rw [h.rd, h.wr]; exact hr, Region.contains_self _ _⟩
   have hs : scrLen p < 2 ^ 32 := by
-    have := hF.k; have := hF.l; have := hF.kl; simp only [scrLen, scratchWords]; omega_arith
+    have := hF.k; have := hF.l; have := hF.kl; simp only [scrLen, keyGenScratchWords]; omega_arith
   have hpk : p.pkLen < 2 ^ 32 := by rw [hF.pk]; have := hF.k; omega_using [this]
   have hsk : p.skLen < 2 ^ 32 := by
     rw [hF.sk]; have := hF.k; have := hF.l
@@ -194,7 +194,7 @@ tactic_template "lay" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
                          VG.Proof.MlDsa.X86_64.KeyGen.inB_r13W, List.all_cons, List.all_nil,
                          Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.and_true, Bool.true_and, true_and, and_true, $ls,*]
                        set_option linter.unusedSimpArgs false in
-                       try simp only [VG.Proof.MlDsa.X86_64.KeyGen.scrLen, VG.Spec.MlDsa.scratchWords,
+                       try simp only [VG.Proof.MlDsa.X86_64.KeyGen.scrLen, VG.Spec.MlDsa.keyGenScratchWords,
                          VG.Impl.MlDsa.X86_64.KeyGen.oP, VG.Impl.MlDsa.X86_64.KeyGen.oSB,
                          VG.Impl.MlDsa.X86_64.KeyGen.oSA8, VG.Impl.MlDsa.X86_64.KeyGen.oR8,
                          VG.Impl.MlDsa.X86_64.KeyGen.oHX, VG.Impl.MlDsa.X86_64.KeyGen.oKL, VG.Impl.MlKem.X86_64.oSS,
