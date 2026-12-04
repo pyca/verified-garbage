@@ -248,14 +248,6 @@ theorem apart_vW {i : Nat} (hi : i < 45) (hl : i ∉ vI) :
         TMP], j ∈ vI := by decide
     exact apart_append (apart_tbl hi 0 (.inl fun h => hl (h ▸ by decide))) (apart_slW fun h => hl (sub _ h))
 
-/-- The table of the bits of `p - 2` is apart from what `mulV` writes. -/
-theorem tbl₁_apart_vW (h9 : ¬ c.n ≤ 9) {t : Nat} (ht : t < 64 * c.n) :
-    ∀ w ∈ vW c, bitsAt c.n 1 + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n 1 + t := by
-  unfold vW; split
-  · rename_i h; exact absurd h.1 h9
-  · refine apart_append (fun w hw => ?_) (tbl_apart_slW (by decide) 1 t ht)
-    rw [List.mem_singleton.mp hw]; simp only [bitsAt_eq]; exact Or.inr (by omega_arith)
-
 /-- What `mulV` writes is in the working space. -/
 theorem vW_le (h7 : c.n < 10) : ∀ w ∈ vW c, w.1 + w.2 ≤ size := by
   unfold vW; split
@@ -392,10 +384,6 @@ structure Pts (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (u 
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
   k : sv c base s K = sigR c s₀
-  /-- The bits of `p - 2`, which only the power for more than nine words reads
-  (for nine, the second table holds the products' temporary area). -/
-  t₁ : ¬ c.n ≤ 9 → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) =
-    if (c.C.p - 2).testBit t then 1 else 0
   flag : word s.mem base (c.sl FLAG) =
     mask (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n))
   rm_lt : sv c base s RM' < c.C.n
@@ -546,19 +534,12 @@ theorem pointsL_ok (hm : c.mul = none) (hc : BaseCfgOk c) (hC : Law c.C) (hT : C
     rw [F.b3p]; exact toM_cmont hc _
   refine ⟨hs₆, by rw [wr₆, V₅.keep.wr, k₃.wr, K₂.wr, k₁.wr, hM.wr],
     by rw [rd₆, V₅.keep.rd, k₃.rd, K₂.rd, k₁.rd, hM.rd], F₆,
-    by rw [v₆ (i := K) (by decide) (by decide) (by decide), hM.k], fun h9 t ht => ?_, ?_,
+    by rw [v₆ (i := K) (by decide) (by decide) (by decide), hM.k], ?_,
     by rw [v₆ (by decide) (by decide) (by decide)]; exact hM.rm_lt,
     by rw [v₆ (by decide) (by decide) (by decide)]; exact hM.rm, rx₆, rz₆,
     ⟨_, _, _, _, _, _, q₂ hM.u_lt, V₅.q, by
       rw [t₆, tR₅ (by decide), tR₅ (by decide), ha, hb, tu (by decide) (by decide) ux₃,
         tu (by decide) (by decide) uy₃, tu (by decide) (by decide) uz₃]⟩, ?_⟩
-  · rw [tbl_unch UW h7 hn (j := 1) (by decide) ht (apart_append (fun w hw => by
-      rw [List.mem_singleton.mp hw]; simp only [bitsAt_eq]; exact Or.inr (by omega_arith))
-      (apart_append (fun w hw => by
-        exact tbl_apart_slW (l := [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ,
-            TX, TY, TZ, PT, TMP, UX, UY, UZ, EM]) (by decide) 1 t ht (by omega_arith) (by decide) w hw)
-        (tbl₁_apart_vW h9 ht)))]
-    exact hM.t₁ h9 t ht
   · rw [UW.word (fun w hw => ?_) (by have := sl_le c h7 (i := FLAG) (by decide); omega_arith)]
     · exact hM.flag
     · rcases List.mem_append.mp hw with hw | hw
@@ -961,7 +942,7 @@ theorem pointsM_ok {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (h4 : 
   refine ⟨hs₁₁.of_keepRegs k₁₂ (by decide),
     by rw [k₁₂.wr, wr₁₁, K₁₀.wr, k₉.wr, k₈.wr, k₇.wr, k₆.wr, K₅.wr, k₄.wr, k₃.wr, k₂.wr, k₁.wr, hM.wr],
     by rw [k₁₂.rd, rd₁₁, K₁₀.rd, k₉.rd, k₈.rd, k₇.rd, k₆.rd, K₅.rd, k₄.rd, k₃.rd, k₂.rd, k₁.rd, hM.rd],
-    F.unch h7 hn fW U₁₂, by rw [e₁₂, kd₁₁, hM.k], fun h9 => absurd (by omega_arith) h9, ?_,
+    F.unch h7 hn fW U₁₂, by rw [e₁₂, kd₁₁, hM.k], ?_,
     by rw [rm₁₂]; exact hM.rm_lt, by rw [rm₁₂]; exact hM.rm,
     by rw [o O₁₂ (by decide) (by decide)]; exact rx₁₁, by rw [o O₁₂ (by decide) (by decide)]; exact rz₁₁,
     ⟨_, _, _, _, _, _, R₅, R₁₀, by
@@ -1103,7 +1084,7 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
   have F := hP.fixed
   obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   -- `Z^(p-2)`.
-  refine WP.seq (WP.mono (pPow_ok hc hP.scr (modP_of hc F.mp) hP.rz_lt F.onep hP.t₁)
+  refine WP.seq (WP.mono (pPow_ok hc hP.scr (modP_of hc F.mp) hP.rz_lt)
     fun s₁ ⟨K₁, U₁, lt₁, v₁⟩ => ?_)
   obtain hs₁ := hP.scr.of_keepRegs K₁ (rdi_not_invClob _)
   obtain F₁ := F.unch h7 hn fixedOk_pwW U₁

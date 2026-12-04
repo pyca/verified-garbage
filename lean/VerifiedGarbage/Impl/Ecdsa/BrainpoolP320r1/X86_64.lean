@@ -21,7 +21,6 @@ open VG.X86_64
 def brainpoolp320r1 : Cfg where
   n := 5
   C := Spec.BrainpoolP320r1.curve
-  fastN := true
   windows := false
   mul := some Impl.Weierstrass.Mul.brainpoolp320r1
   mulAdd := true

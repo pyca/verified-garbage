@@ -43,8 +43,6 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	call {vg_brainpoolp224r1_bits_p}
-	call {vg_brainpoolp224r1_bits_n}
 	call {vg_brainpoolp224r1_comb_g}
 	call {vg_brainpoolp224r1_inv_mod_p}
 	call {vg_brainpoolp224r1_affine_x}

@@ -27,8 +27,6 @@ call {vg_p192_setup}
 20:
 .base64 "D7aEHyAEAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yA="
 jne 20b
-call {vg_p192_bits_p}
-call {vg_p192_bits_n}
 call {vg_p192_peer}
 call {vg_p192_check_point}
 .base64 "SIuHAAUAAEiJhwACAABIi4cIBQAASImHCAIAAEiLhxAFAABIiYcQAgAASIuHGAUAAEiJhxgCAABIi4egBQAASImHIAIAAEiLh6gFAABIiYcoAgAASIuHsAUAAEiJhzACAABIi4e4BQAASImHOAIAAGZID27DZkgPbs1mSQ9u1GZJD27dZkkPbuZmSQ9u7zHb"
@@ -49,8 +47,6 @@ call {vg_p192_affine_x}
 .base64 "SIuXQAQAAEgrV2BIi5dIBAAASBtXaEiLl1AEAABIG1dwSIuXWAQAAEgbV3hIGcBIicVIi5dABAAASAuXSAQAAEgLl1AEAABIC5dYBAAAMclIKdFIGdJIIepIi4fABQAASCHQSImHwAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh6AEAABIIchID8hIiUYQSIuHqAQAAEghyEgPyEiJRghIi4ewBAAASCHISA/ISIkGSIuHuAQAAEghyEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4TIkcJEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_p192_setup = sym super::ec_p192::vg_p192_setup::vg_p192_setup,
-        vg_p192_bits_p = sym super::ec_p192::vg_p192_bits_p::vg_p192_bits_p,
-        vg_p192_bits_n = sym super::ec_p192::vg_p192_bits_n::vg_p192_bits_n,
         vg_p192_peer = sym super::ec_p192_compressed::vg_p192_peer::vg_p192_peer,
         vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
         vg_p192_add_complete = sym super::ec_p192::vg_p192_add_complete::vg_p192_add_complete,

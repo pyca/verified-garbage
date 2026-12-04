@@ -47,8 +47,6 @@ vg_ecdh_brainpoolp512r1:
 	add rbx, 1
 	cmp rbx, 64
 	jne 20b
-	call {vg_brainpoolp512r1_bits_p}
-	call {vg_brainpoolp512r1_bits_n}
 	call {vg_brainpoolp512r1_peer}
 	call {vg_brainpoolp512r1_check_point}
 	mov rax, QWORD PTR [rdi+2496]

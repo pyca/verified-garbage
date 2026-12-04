@@ -66,7 +66,7 @@ theorem lt9 {n x : Nat} (hn : n = 9) (h : x < 2 ^ (64 * n)) : x < 2 ^ (64 * 9) :
 /-- The power, as the window method takes it. -/
 theorem invOk (hI : Weierstrass.X86_64.InvSounds) (base : Addr) : InvOk p521x.MP' p521x.pPow base := by
   intro s hs hM hB hO
-  refine WP.mono (pPow_ok (c := p521x) (p521x_ok hI).toBaseCfgOk hs hM hB ((one9 n9 cp).2 hO) fun h => absurd (by decide) h) fun t ⟨k, U, l, v⟩ => ?_
+  refine WP.mono (pPow_ok (c := p521x) (p521x_ok hI).toBaseCfgOk hs hM hB) fun t ⟨k, U, l, v⟩ => ?_
   exact ⟨k, U.cover (by decide), l, pow9 n9 cp v⟩
 
 /-- What the multiplication writes. -/
@@ -168,7 +168,7 @@ theorem pow_tm {C : Curve} {n : Nat} {base : Addr} {c d : State} {x z : Nat} (hz
 
 theorem mulQP521Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.curve)
     (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) : MulOk p521x mulQP521Ifma mW := by
-  intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ ht₁ rest R h
+  intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ rest R h
   have hc := (p521x_ok hI).toBaseCfgOk
   have h7 : p521x.n < 10 := by decide
   have e0 : mulQP521Ifma.inline = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p521x ++ oddScalar 9 p521x.C.n (p521x.sl K) Impl.Fe48.X86_64.P521.S1))
@@ -193,7 +193,7 @@ theorem mulQP521Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.
   have zc : wordsVal c.mem base 1216 9 = wordsVal b.mem base 1216 9 := Uc.wordsVal (by decide) (by decide)
   have xc : wordsVal c.mem base 1072 9 = wordsVal b.mem base 1072 9 := Uc.wordsVal (by decide) (by decide)
   have rz : wordsVal c.mem base 1216 9 < p := by rw [zc]; exact lb _ (by simp)
-  refine WP.seq (WP.mono (pPow_ok hc sc (modP_of hc Fc.mp) rz Fc.onep fun h => absurd (by decide) h) fun d ⟨kd, Ud, ld, vd⟩ => h d ?_)
+  refine WP.seq (WP.mono (pPow_ok hc sc (modP_of hc Fc.mp) rz) fun d ⟨kd, Ud, ld, vd⟩ => h d ?_)
   have kk := ((ka.mono (by decide)).trans fb.keep).trans ((kc.mono (by decide)).trans kd)
   have xd : wordsVal d.mem base 1072 9 = wordsVal c.mem base 1072 9 := Ud.wordsVal (by decide) (by decide)
   have yd : wordsVal d.mem base 1144 9 = wordsVal c.mem base 1144 9 := Ud.wordsVal (by decide) (by decide)

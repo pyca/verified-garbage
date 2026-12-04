@@ -237,12 +237,11 @@ theorem p521_ok (hI : InvSounds) : CfgOk p521 where
       by decide +kernel]
     exact Proof.P521.prime_6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151),
     InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n _ _ := ⟨@hI _ p521.C.n_ne_zero Proof.P521.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ p521.C.n_ne_zero Proof.P521.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel
   comb_am3 := fun _ _ => by unfold AM3; decide +kernel
   am3 := by unfold AM3; decide +kernel
   even _ h := absurd h (by decide)
-  inverse _ := ⟨by decide, rfl⟩
 
 theorem p521_tbls (hL : Law Spec.P521.curve)
     (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :

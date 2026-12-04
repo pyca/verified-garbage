@@ -47,8 +47,6 @@ vg_ecdh_p384_ifma:
 	add rbx, 1
 	cmp rbx, 48
 	jne 20b
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	call {vg_p384_peer}
 	call {vg_p384_check_point_adx}
 	movabs rax, -1374695839762142861
@@ -4121,8 +4119,6 @@ vg_ecdh_p384:
 	add rbx, 1
 	cmp rbx, 48
 	jne 20b
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	call {vg_p384_peer}
 	call {vg_p384_check_point}
 	movabs rax, 595056260442243600
@@ -13493,8 +13489,6 @@ vg_ecdh_p384_adx:
 	add rbx, 1
 	cmp rbx, 48
 	jne 20b
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	call {vg_p384_peer}
 	call {vg_p384_check_point_adx}
 	movabs rax, 595056260442243600

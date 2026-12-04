@@ -47,8 +47,6 @@ vg_ecdh_p256_ifma:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	call {vg_p256_bits_p}
-	call {vg_p256_bits_n}
 	call {vg_p256_peer}
 	call {vg_p256_check_point_adx}
 	movabs rax, -884452912994769583
@@ -4061,8 +4059,6 @@ vg_ecdh_p256:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	call {vg_p256_bits_p}
-	call {vg_p256_bits_n}
 	call {vg_p256_peer}
 	call {vg_p256_check_point}
 	movabs rax, -884452912994769583
@@ -13928,8 +13924,6 @@ vg_ecdh_p256_adx:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	call {vg_p256_bits_p}
-	call {vg_p256_bits_n}
 	call {vg_p256_peer}
 	call {vg_p256_check_point_adx}
 	movabs rax, -884452912994769583

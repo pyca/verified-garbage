@@ -9,8 +9,6 @@ vg_ec_secp256k1_public_key:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_secp256k1_setup}
-	call {vg_secp256k1_bits_p}
-	call {vg_secp256k1_bits_n}
 	mov rax, QWORD PTR [rdi+320]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+328]

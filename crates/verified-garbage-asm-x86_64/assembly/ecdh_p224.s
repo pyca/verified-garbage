@@ -47,8 +47,6 @@ vg_ecdh_p224:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	call {vg_p224_bits_p}
-	call {vg_p224_bits_n}
 	call {vg_p224_peer}
 	call {vg_p224_check_point}
 	movabs rax, -8608480567731124088

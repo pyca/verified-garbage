@@ -206,45 +206,6 @@ vg_ecdsa_p384_verify_ifma:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p384_setup}
-	xor ebx, ebx
-24:
-	movzx eax, BYTE PTR [rdi+rbx*1+1552]
-	mov rdx, rax
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2224], dl
-	mov rdx, rax
-	shr rdx, 1
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2225], dl
-	mov rdx, rax
-	shr rdx, 2
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2226], dl
-	mov rdx, rax
-	shr rdx, 3
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2227], dl
-	mov rdx, rax
-	shr rdx, 4
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2228], dl
-	mov rdx, rax
-	shr rdx, 5
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2229], dl
-	mov rdx, rax
-	shr rdx, 6
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2230], dl
-	mov rdx, rax
-	shr rdx, 7
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2231], dl
-	add rbx, 1
-	cmp rbx, 48
-	jne 24b
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	mov rax, QWORD PTR [r10+40]
 	bswap rax
 	mov QWORD PTR [rdi+1504], rax
@@ -819,7 +780,7 @@ vg_ecdsa_p384_verify_ifma:
 	vpternlogq ymm15, ymm17, ymm31, 216
 	vpternlogq ymm15, ymm18, ymm28, 216
 	xor ebx, ebx
-25:
+24:
 	call {vg_p384_mul4_ifma}
 	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+208]
@@ -1105,7 +1066,7 @@ vg_ecdsa_p384_verify_ifma:
 	vmovdqu64 YMMWORD PTR [rdx+224], ymm22
 	add rbx, 1
 	cmp rbx, 7
-	jne 25b
+	jne 24b
 	vmovdqu64 ymm0, YMMWORD PTR [rdi+2496]
 	vpermq ymm0, ymm0, 255
 	vmovdqu64 ymm1, YMMWORD PTR [rdi+2528]
@@ -1525,7 +1486,7 @@ vg_ecdsa_p384_verify_ifma:
 	shr rdx, 16
 	mov QWORD PTR [rdi+2464], rdx
 	mov ebx, 7
-26:
+25:
 	sub rbx, 1
 	mov r10, rdi
 	add r10, 3296
@@ -1848,7 +1809,7 @@ vg_ecdsa_p384_verify_ifma:
 	mov rax, QWORD PTR [rdi+968]
 	mov QWORD PTR [rdx+88], rax
 	test rbx, rbx
-	jne 26b
+	jne 25b
 	mov rax, QWORD PTR [rdi+736]
 	mov QWORD PTR [rdi+4096], rax
 	mov rax, QWORD PTR [rdi+744]
@@ -1979,17 +1940,17 @@ vg_ecdsa_p384_verify_ifma:
 	mov QWORD PTR [rdi+7152], rax
 	mov QWORD PTR [rdi+7160], rax
 	mov QWORD PTR [rdi+7168], rax
-27:
+26:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 28f
+	je 27f
 	mov rcx, r8
 	and rcx, 511
 	cmp rcx, 256
-	jb 210f
+	jb 29f
 	sub rcx, 512
-210:
+29:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -2028,8 +1989,8 @@ vg_ecdsa_p384_verify_ifma:
 	or r13, rax
 	shr r14, 9
 	add rbx, 9
-	jmp 29f
-28:
+	jmp 28f
+27:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -2056,9 +2017,9 @@ vg_ecdsa_p384_verify_ifma:
 	or r13, rax
 	shr r14, 1
 	add rbx, 1
-29:
+28:
 	cmp rbx, 385
-	jb 27b
+	jb 26b
 	mov r8, QWORD PTR [rdi+1744]
 	mov r9, QWORD PTR [rdi+1752]
 	mov r10, QWORD PTR [rdi+1760]
@@ -2117,17 +2078,17 @@ vg_ecdsa_p384_verify_ifma:
 	mov QWORD PTR [rdi+3936], rax
 	mov QWORD PTR [rdi+3944], rax
 	mov QWORD PTR [rdi+3952], rax
-211:
+210:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 212f
+	je 211f
 	mov rcx, r8
 	and rcx, 31
 	cmp rcx, 16
-	jb 214f
+	jb 213f
 	sub rcx, 32
-214:
+213:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -2166,8 +2127,8 @@ vg_ecdsa_p384_verify_ifma:
 	or r13, rax
 	shr r14, 5
 	add rbx, 5
-	jmp 213f
-212:
+	jmp 212f
+211:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -2194,9 +2155,9 @@ vg_ecdsa_p384_verify_ifma:
 	or r13, rax
 	shr r14, 1
 	add rbx, 1
-213:
+212:
 	cmp rbx, 385
-	jb 211b
+	jb 210b
 	movabs rax, 281341832724486
 	mov QWORD PTR [rdi+6016], rax
 	movabs rax, 281474974154751
@@ -2250,7 +2211,7 @@ vg_ecdsa_p384_verify_ifma:
 	vpermq ymm7, ymm7, 212
 	xor r15d, r15d
 	mov ebx, 385
-215:
+214:
 	sub rbx, 1
 	call {vg_p384_sqr4_ifma}
 	vmovdqu64 ymm30, YMMWORD PTR [r10+144]
@@ -2608,7 +2569,7 @@ vg_ecdsa_p384_verify_ifma:
 	vmovdqa64 ymm7, ymm11
 	movzx r8d, BYTE PTR [rdi+rbx*1+3568]
 	test r8, r8
-	je 216f
+	je 215f
 	mov rax, r8
 	shr rax, 7
 	xor r9d, r9d
@@ -2689,10 +2650,10 @@ vg_ecdsa_p384_verify_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+2432], ymm6
 	vmovdqu64 YMMWORD PTR [rdi+2464], ymm7
 	call {vg_p384_add_ifma}
-216:
+215:
 	movzx r8d, WORD PTR [rdi+rbx*2+6400]
 	test r8, r8
-	je 217f
+	je 216f
 	mov rax, r8
 	shr rax, 15
 	xor r9d, r9d
@@ -2780,9 +2741,9 @@ vg_ecdsa_p384_verify_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+2432], ymm6
 	vmovdqu64 YMMWORD PTR [rdi+2464], ymm7
 	call {vg_p384_add_ifma}
-217:
+216:
 	test rbx, rbx
-	jne 215b
+	jne 214b
 	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2496]
@@ -3174,11 +3135,11 @@ vg_ecdsa_p384_verify_ifma:
 	or rdx, QWORD PTR [rdi+864]
 	or rdx, QWORD PTR [rdi+872]
 	test rdx, rdx
-	je 218f
-	jmp 219f
-218:
+	je 217f
+	jmp 218f
+217:
 	call {vg_p384_joint_adx}
-219:
+218:
 	call {vg_ecdsa_p384_verify_tail_adx}
 	lea rsp, [rsp+88]
 	vpxor xmm0, xmm0, xmm0
@@ -3436,45 +3397,6 @@ vg_ecdsa_p384_verify:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p384_setup}
-	xor ebx, ebx
-24:
-	movzx eax, BYTE PTR [rdi+rbx*1+1552]
-	mov rdx, rax
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2224], dl
-	mov rdx, rax
-	shr rdx, 1
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2225], dl
-	mov rdx, rax
-	shr rdx, 2
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2226], dl
-	mov rdx, rax
-	shr rdx, 3
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2227], dl
-	mov rdx, rax
-	shr rdx, 4
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2228], dl
-	mov rdx, rax
-	shr rdx, 5
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2229], dl
-	mov rdx, rax
-	shr rdx, 6
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2230], dl
-	mov rdx, rax
-	shr rdx, 7
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2231], dl
-	add rbx, 1
-	cmp rbx, 48
-	jne 24b
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	mov rax, QWORD PTR [r10+40]
 	bswap rax
 	mov QWORD PTR [rdi+1504], rax
@@ -3736,17 +3658,17 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+7152], rax
 	mov QWORD PTR [rdi+7160], rax
 	mov QWORD PTR [rdi+7168], rax
-25:
+24:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 26f
+	je 25f
 	mov rcx, r8
 	and rcx, 511
 	cmp rcx, 256
-	jb 28f
+	jb 27f
 	sub rcx, 512
-28:
+27:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -3785,8 +3707,8 @@ vg_ecdsa_p384_verify:
 	or r13, rax
 	shr r14, 9
 	add rbx, 9
-	jmp 27f
-26:
+	jmp 26f
+25:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -3813,9 +3735,9 @@ vg_ecdsa_p384_verify:
 	or r13, rax
 	shr r14, 1
 	add rbx, 1
-27:
+26:
 	cmp rbx, 385
-	jb 25b
+	jb 24b
 	mov r8, QWORD PTR [rdi+1744]
 	mov r9, QWORD PTR [rdi+1752]
 	mov r10, QWORD PTR [rdi+1760]
@@ -3874,17 +3796,17 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+3936], rax
 	mov QWORD PTR [rdi+3944], rax
 	mov QWORD PTR [rdi+3952], rax
-29:
+28:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 210f
+	je 29f
 	mov rcx, r8
 	and rcx, 31
 	cmp rcx, 16
-	jb 212f
+	jb 211f
 	sub rcx, 32
-212:
+211:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -3923,8 +3845,8 @@ vg_ecdsa_p384_verify:
 	or r13, rax
 	shr r14, 5
 	add rbx, 5
-	jmp 211f
-210:
+	jmp 210f
+29:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -3951,9 +3873,9 @@ vg_ecdsa_p384_verify:
 	or r13, rax
 	shr r14, 1
 	add rbx, 1
-211:
+210:
 	cmp rbx, 385
-	jb 29b
+	jb 28b
 	mov rax, QWORD PTR [rdi+1888]
 	mov QWORD PTR [rdi+4096], rax
 	mov rax, QWORD PTR [rdi+1896]
@@ -6711,7 +6633,7 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+856], r11
 	mov QWORD PTR [rdi+864], r12
 	mov QWORD PTR [rdi+872], r13
-213:
+212:
 	mov r8, QWORD PTR [rdi+1024]
 	mov r9, QWORD PTR [rdi+1032]
 	mov r10, QWORD PTR [rdi+1040]
@@ -9817,7 +9739,7 @@ vg_ecdsa_p384_verify:
 	movdqu XMMWORD PTR [rdx+128], xmm8
 	add rbx, 1
 	cmp rbx, 8
-	jb 213b
+	jb 212b
 	mov rax, QWORD PTR [rdi+1024]
 	mov QWORD PTR [rdi+5248], rax
 	mov rax, QWORD PTR [rdi+1032]
@@ -9855,7 +9777,7 @@ vg_ecdsa_p384_verify:
 	mov rax, QWORD PTR [rdi+872]
 	mov QWORD PTR [rdi+5384], rax
 	xor ebx, ebx
-214:
+213:
 	mov rax, rbx
 	mov ecx, 144
 	mul rcx
@@ -10670,7 +10592,7 @@ vg_ecdsa_p384_verify:
 	movdqu XMMWORD PTR [rdx+80], xmm5
 	add rbx, 1
 	cmp rbx, 8
-	jb 214b
+	jb 213b
 	xor eax, eax
 	mov QWORD PTR [rdi+736], rax
 	mov QWORD PTR [rdi+744], rax
@@ -10696,17 +10618,17 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+864], rax
 	mov QWORD PTR [rdi+872], rax
 	mov ebx, 385
-215:
+214:
 	sub rbx, 1
 	cmp rbx, 384
-	je 216f
+	je 215f
 	call {vg_p384_double_in}
-216:
+215:
 	movzx r8d, BYTE PTR [rdi+rbx*1+3568]
 	test r8, r8
-	je 217f
+	je 216f
 	cmp r8, 128
-	jb 218f
+	jb 217f
 	mov eax, 256
 	sub rax, r8
 	mov r8, rax
@@ -10785,8 +10707,8 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+1096], r11
 	mov QWORD PTR [rdi+1104], r12
 	mov QWORD PTR [rdi+1112], r13
-	jmp 219f
-218:
+	jmp 218f
+217:
 	mov rax, r8
 	sub rax, 1
 	shr rax, 1
@@ -10832,14 +10754,14 @@ vg_ecdsa_p384_verify:
 	movdqu XMMWORD PTR [rdi+6224], xmm4
 	movdqu xmm5, XMMWORD PTR [rdx+80]
 	movdqu XMMWORD PTR [rdi+6240], xmm5
-219:
+218:
 	call {vg_p384_jac_add_cached}
-217:
+216:
 	movzx r8d, WORD PTR [rdi+rbx*2+6400]
 	test r8, r8
-	je 220f
+	je 219f
 	cmp r8, 256
-	jb 221f
+	jb 220f
 	mov eax, 65536
 	sub rax, r8
 	mov r8, rax
@@ -10901,8 +10823,8 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+1096], r11
 	mov QWORD PTR [rdi+1104], r12
 	mov QWORD PTR [rdi+1112], r13
-	jmp 222f
-221:
+	jmp 221f
+220:
 	mov rax, r8
 	sub rax, 1
 	mov ecx, 96
@@ -10931,11 +10853,11 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+1144], rax
 	mov QWORD PTR [rdi+1152], rax
 	mov QWORD PTR [rdi+1160], rax
-222:
+221:
 	call {vg_p384_jac_add_affine}
-220:
+219:
 	test rbx, rbx
-	jne 215b
+	jne 214b
 	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
@@ -11821,45 +11743,6 @@ vg_ecdsa_p384_verify_adx:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p384_setup}
-	xor ebx, ebx
-24:
-	movzx eax, BYTE PTR [rdi+rbx*1+1552]
-	mov rdx, rax
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2224], dl
-	mov rdx, rax
-	shr rdx, 1
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2225], dl
-	mov rdx, rax
-	shr rdx, 2
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2226], dl
-	mov rdx, rax
-	shr rdx, 3
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2227], dl
-	mov rdx, rax
-	shr rdx, 4
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2228], dl
-	mov rdx, rax
-	shr rdx, 5
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2229], dl
-	mov rdx, rax
-	shr rdx, 6
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2230], dl
-	mov rdx, rax
-	shr rdx, 7
-	and rdx, 1
-	mov BYTE PTR [rdi+rbx*8+2231], dl
-	add rbx, 1
-	cmp rbx, 48
-	jne 24b
-	call {vg_p384_bits_p}
-	call {vg_p384_bits_n}
 	mov rax, QWORD PTR [r10+40]
 	bswap rax
 	mov QWORD PTR [rdi+1504], rax
@@ -12027,17 +11910,17 @@ vg_ecdsa_p384_verify_adx:
 	mov QWORD PTR [rdi+7152], rax
 	mov QWORD PTR [rdi+7160], rax
 	mov QWORD PTR [rdi+7168], rax
-25:
+24:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 26f
+	je 25f
 	mov rcx, r8
 	and rcx, 511
 	cmp rcx, 256
-	jb 28f
+	jb 27f
 	sub rcx, 512
-28:
+27:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -12076,8 +11959,8 @@ vg_ecdsa_p384_verify_adx:
 	or r13, rax
 	shr r14, 9
 	add rbx, 9
-	jmp 27f
-26:
+	jmp 26f
+25:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -12104,9 +11987,9 @@ vg_ecdsa_p384_verify_adx:
 	or r13, rax
 	shr r14, 1
 	add rbx, 1
-27:
+26:
 	cmp rbx, 385
-	jb 25b
+	jb 24b
 	mov r8, QWORD PTR [rdi+1744]
 	mov r9, QWORD PTR [rdi+1752]
 	mov r10, QWORD PTR [rdi+1760]
@@ -12165,17 +12048,17 @@ vg_ecdsa_p384_verify_adx:
 	mov QWORD PTR [rdi+3936], rax
 	mov QWORD PTR [rdi+3944], rax
 	mov QWORD PTR [rdi+3952], rax
-29:
+28:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 210f
+	je 29f
 	mov rcx, r8
 	and rcx, 31
 	cmp rcx, 16
-	jb 212f
+	jb 211f
 	sub rcx, 32
-212:
+211:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -12214,8 +12097,8 @@ vg_ecdsa_p384_verify_adx:
 	or r13, rax
 	shr r14, 5
 	add rbx, 5
-	jmp 211f
-210:
+	jmp 210f
+29:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -12242,9 +12125,9 @@ vg_ecdsa_p384_verify_adx:
 	or r13, rax
 	shr r14, 1
 	add rbx, 1
-211:
+210:
 	cmp rbx, 385
-	jb 29b
+	jb 28b
 	call {vg_p384_joint_adx}
 	call {vg_ecdsa_p384_verify_tail_adx}
 	lea rsp, [rsp+88]

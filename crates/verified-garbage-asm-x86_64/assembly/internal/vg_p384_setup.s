@@ -180,26 +180,6 @@ vg_p384_setup:
 	mov QWORD PTR [rdi+616], rax
 	mov QWORD PTR [rdi+624], rax
 	mov QWORD PTR [rdi+632], rax
-	mov eax, -3
-	mov QWORD PTR [rdi+640], rax
-	movabs rax, -4294967296
-	mov QWORD PTR [rdi+648], rax
-	mov rax, -2
-	mov QWORD PTR [rdi+656], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+664], rax
-	mov QWORD PTR [rdi+672], rax
-	mov QWORD PTR [rdi+680], rax
-	movabs rax, -1374695839762142863
-	mov QWORD PTR [rdi+688], rax
-	movabs rax, 6348401684107011962
-	mov QWORD PTR [rdi+696], rax
-	movabs rax, -4079331616924160545
-	mov QWORD PTR [rdi+704], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+712], rax
-	mov QWORD PTR [rdi+720], rax
-	mov QWORD PTR [rdi+728], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+736], rax
 	mov QWORD PTR [rdi+744], rax

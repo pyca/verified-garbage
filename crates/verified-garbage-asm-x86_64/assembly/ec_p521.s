@@ -9,8 +9,6 @@ vg_ec_p521_public_key:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p521_setup}
-	call {vg_p521_bits_p}
-	call {vg_p521_bits_n}
 	call {vg_p521_mul_base}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+1288], rax
@@ -2905,8 +2903,6 @@ vg_ec_p521_public_key_adx:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p521_setup}
-	call {vg_p521_bits_p}
-	call {vg_p521_bits_n}
 	call {vg_p521_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+1288], rax

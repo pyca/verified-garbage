@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p256_sign_k_adx() {
     core::arch::naked_asm!(
         r#"call {vg_p256_setup}
-call {vg_p256_bits_p}
-call {vg_p256_bits_n}
 call {vg_p256_mul_base_adx}
 .base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAALgBAAAASImHgAAAAEi4AAAUAAAADABIiYcABAAASLgAAAAAAADo/0iJhwgEAABIuP//7/////v/SImHEAQAAEi4///r////CwBIiYcYBAAA"
 call {vg_inv4}
@@ -36,8 +34,6 @@ call {vg_p256_mul_n}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYYSIuHyAQAAEghyEgPyEiJRhBIi4fQBAAASCHISA/ISIlGCEiLh9gEAABIIchID8hIiQZIi4egBQAASCHISA/ISIlGOEiLh6gFAABIIchID8hIiUYwSIuHsAUAAEghyEgPyEiJRihIi4e4BQAASCHISA/ISIlGIEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMM="
 .p2align 6"#,
         vg_p256_setup = sym crate::ec_p256::vg_p256_setup::vg_p256_setup,
-        vg_p256_bits_p = sym crate::ec_p256::vg_p256_bits_p::vg_p256_bits_p,
-        vg_p256_bits_n = sym crate::ec_p256::vg_p256_bits_n::vg_p256_bits_n,
         vg_p256_mul_base_adx = sym crate::ec_p256::vg_p256_mul_base_adx::vg_p256_mul_base_adx,
         vg_inv4 = sym crate::ec_p192::vg_inv4::vg_inv4,
         vg_p256_mul_n = sym crate::ecdsa_p256::vg_p256_mul_n::vg_p256_mul_n,

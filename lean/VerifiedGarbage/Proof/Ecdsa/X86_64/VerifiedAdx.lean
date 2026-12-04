@@ -50,7 +50,7 @@ theorem p256x_ok (hI : InvSounds) : CfgOk p256x :=
     comb := fun d h => by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
     inv := fun _ => ⟨by decide, @hI _ p256.C.p_ne_zero Proof.P256.p_prime,
       InvOk.ofMod (by decide +kernel) (by decide)⟩
-    inv_n := fun _ _ => ⟨@hI _ p256.C.n_ne_zero Proof.P256.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩ }
+    inv_n := fun _ => ⟨@hI _ p256.C.n_ne_zero Proof.P256.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩ }
 
 /-- `[k]G` is a call of `vg_p256_mul_base_adx`, which calls the products
 of its last addition. -/

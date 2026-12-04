@@ -16,8 +16,6 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp256r1_sign_k() {
 20:
 .base64 "D7aEHyAEAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yA="
 jne 20b
-call {vg_brainpoolp256r1_bits_p}
-call {vg_brainpoolp256r1_bits_n}
 call {vg_brainpoolp256r1_comb_g}
 call {vg_brainpoolp256r1_inv_mod_p}
 call {vg_brainpoolp256r1_affine_x}
@@ -40,8 +38,6 @@ call {vg_brainpoolp256r1_mul_n}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYYSIuHyAQAAEghyEgPyEiJRhBIi4fQBAAASCHISA/ISIlGCEiLh9gEAABIIchID8hIiQZIi4egBQAASCHISA/ISIlGOEiLh6gFAABIIchID8hIiUYwSIuHsAUAAEghyEgPyEiJRihIi4e4BQAASCHISA/ISIlGIEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMM="
 .p2align 6"#,
         vg_brainpoolp256r1_setup = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
-        vg_brainpoolp256r1_bits_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_bits_p::vg_brainpoolp256r1_bits_p,
-        vg_brainpoolp256r1_bits_n = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_bits_n::vg_brainpoolp256r1_bits_n,
         vg_brainpoolp256r1_comb_g = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_comb_g::vg_brainpoolp256r1_comb_g,
         vg_brainpoolp256r1_inv_mod_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
         vg_brainpoolp256r1_affine_x = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_affine_x::vg_brainpoolp256r1_affine_x,

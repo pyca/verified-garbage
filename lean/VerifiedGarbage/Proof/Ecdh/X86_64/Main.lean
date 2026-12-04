@@ -301,8 +301,7 @@ theorem exchange_eq_of_range {C : Curve} (hC : Law C) {d : Nat} {bs : List Byte}
 /-- The exchange inlined: only `mq` and the inversion call functions. -/
 theorem exchangeWith_inline (c : Cfg) (mq : Prog isa) : (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline =
     .seq (.block Impl.Ecdh.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
+      (.seq (c.kBitsIf false) (.block [])))
     (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline
     (.seq mq.inline (.seq c.pPow.inline (Impl.Ecdh.X86_64.Cfg.middle c).inline))))) := by
   show Code.seq _ (Code.seq _ (Code.seq _ (Code.seq (Impl.Ecdh.X86_64.Cfg.check c).inline
@@ -377,12 +376,12 @@ theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : L
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [QXM, QYM, TMP, W0, W1, W2, W3, PY] → i ≠ FLAG →
       sv c (s₀.gpr .rcx) s₄ i = sv c (s₀.gpr .rcx) s₃ i := fun hi hl hf =>
     sv_unch U₄ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
-  obtain t₄ : ∀ {j}, j < 3 → (j ≠ 1 ∨ c.n ≠ 9) → ∀ t < 64 * c.n,
-      s₄.mem (off (s₀.gpr .rcx) (bitsAt c.n j + t)) = s₂.mem (off (s₀.gpr .rcx) (bitsAt c.n j + t)) :=
-    fun hj hj9 t ht => by
-      rw [tbl_unch U₄ h7 hn hj ht (apart_append (tbl_apart_slW (by decide) _ t ht (.inr hj9))
+  obtain t₄ : ∀ t < 64 * c.n,
+      s₄.mem (off (s₀.gpr .rcx) (bitsAt c.n 0 + t)) = s₂.mem (off (s₀.gpr .rcx) (bitsAt c.n 0 + t)) :=
+    fun t ht => by
+      rw [tbl_unch U₄ h7 hn (by decide) ht (apart_append (tbl_apart_slW (by decide) _ t ht)
           (tbl_apart_flag h0 _ t)),
-        tbl_unch U₃ h7 hn hj ht (apart_append (tbl_apart_slW (by decide) _ t ht (.inr hj9))
+        tbl_unch U₃ h7 hn (by decide) ht (apart_append (tbl_apart_slW (by decide) _ t ht)
           (tbl_apart_flag h0 _ t))]
   obtain hpk : sv c (s₀.gpr .rcx) s₂ K < 2 ^ (64 * c.n) := wordsVal_lt _ _ _ _
   obtain hk₄ : sv c (s₀.gpr .rcx) s₄ K = sv c (s₀.gpr .rcx) s₂ K := by
@@ -401,8 +400,7 @@ theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : L
     (by rw [e₄ (by decide) (by decide) (by decide), e₃ (by decide) (by decide) (by decide)]; exact S₂.rz)
     hk₄
     (by rw [S₂.k]; exact ofBytes_bytesAt_lt _ _ _)
-    (fun t ht => by rw [t₄ (j := 0) (by decide) (.inl (by decide)) t ht, S₂.t₀ rfl t ht, S₂.k])
-    (fun h9 t ht => by rw [t₄ (j := 1) (by decide) (.inr (by omega_arith)) t ht, S₂.t₁ h9 t ht]) fun s₅ L => ?_
+    (fun t ht => by rw [t₄ t ht, S₂.t₀ rfl t ht, S₂.k]) fun s₅ L => ?_
   have hs₅ := L.scr
   obtain F₅ := F₄.unch h7 hn hW.fixed L.unch
   obtain d₅ : sv c (s₀.gpr .rcx) s₅ D = sv c (s₀.gpr .rcx) s₄ D := sv_unch L.unch h7 hn (by decide) hW.d

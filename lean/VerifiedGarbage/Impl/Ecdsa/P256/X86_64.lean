@@ -16,7 +16,6 @@ def p256 : Cfg where
   n := 4
   C := Spec.P256.curve
   comb := some ⟨7, Impl.P256.p256Comb7, Impl.P256.p256Comb7Start, "VG_P256_COMB", true, true⟩
-  fastN := true
   pubVerify := true
   inverse := some Impl.Weierstrass.Inverse.p256
   invShared := true

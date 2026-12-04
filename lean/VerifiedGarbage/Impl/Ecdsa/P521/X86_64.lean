@@ -20,7 +20,6 @@ def p521 : Cfg where
   C := Spec.P521.curve
   comb := some ⟨7, Impl.P521.p521Comb75, Impl.P521.p521Comb75Start, "VG_P521_COMB", true, false⟩
   combBits := 521
-  fastN := true
   pubVerify := true
   nbits := 521
   mulBase := some Impl.Weierstrass.MulBase.p521
@@ -46,8 +45,6 @@ configurations share them. Inlined, it is `Cfg.sign`. -/
 def Cfg.signP521With (c : Cfg) : Prog isa :=
   .seq (c.setupC (some E)) <|
   .seq c.kBits <|
-  .seq c.bitsP <|
-  .seq c.bitsN <|
   .seq c.gMulKC <|
   .seq c.pPow <|
   .seq c.middleP521 <|

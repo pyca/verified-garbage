@@ -16,11 +16,11 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.Stages
 made affine (`JacWinCfg.windowA`, `winJacA_ok`). Its inversion leaves `R.z^(p-2)`
 in the selected entry's `X` (`E.x`, a slot of the grid). Written out
 (`Cfg.invJA`, `invSpecJA`), it writes the temporary area and the working area
-of `invWin`, over the table of the bits of `n - 2`, below the window's table
+of `invWin`, over the third table of bits, below the window's table
 of bits. A call of `vg_<curve>_inv_mod_p` (`Cfg.invJACall`, `invSpecJACall`,
 for six words) writes `ACC`, `PT` and its working area, which covers part of
-the window's table of bits: the call keeps those bytes and `PT` in the table
-of the bits of `n - 2` and puts them back. Either way, `mulQJA` writes what
+the window's table of bits: the call keeps those bytes and `PT` in the third table
+of bits and puts them back. Either way, `mulQJA` writes what
 the window method and the power may (`mulQJW`) and that table (`mulQJAW`).
 -/
 
@@ -133,8 +133,8 @@ theorem invJA_w :
 
 /-! ## The table's inversion by a call -/
 
-/-- What the call writes, but for the bytes it keeps: `E.x`, the table of the
-bits of `n - 2`, the temporary area, `ACC`, and the function's working area
+/-- What the call writes, but for the bytes it keeps: `E.x`, the third
+table of bits, the temporary area, `ACC`, and the function's working area
 below the window's table of bits. -/
 def invJACallW (c : Cfg) : List (Nat × Nat) :=
   [((jwQ c).E.x, 8 * c.n), (bitsAt c.n 2, invTbl c.n), (c.sl TMP, 8 * c.n), (c.sl ACC, 8 * c.n),
@@ -353,7 +353,7 @@ theorem mulQJA_w (hc : CfgOk c) : MulW c (mulQJAW c) where
 theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hO : PrimeOrder c.C)
     {dbl : Pt → Prog isa} (hD : DblOk c.MP' c.rcbSlots c.C dbl) (hn17 : 17 ≤ c.C.n % 32)
     (hn64 : 64 ≤ c.C.n) : MulOk c (Impl.Ecdh.X86_64.Cfg.mulQJA c dbl) (mulQJAW c) := by
-  intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 _ ht₁ rest R h
+  intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 _ rest R h
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -429,7 +429,7 @@ theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hO 
   obtain F₄ := F₃.unch h7 hn ((fixedOk_winXJ.append (fixedOk_slW (by decide))).append fixedOk_pwW) U₄
   obtain rz₄ : wordsVal s₄.mem base (c.sl RZ) c.n < c.C.p :=
     L₄ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-  refine WP.seq (WP.mono (pPow_ok hc hs₄ M₄ rz₄ F₄.onep (fun h9 => absurd (by omega_arith) h9))
+  refine WP.seq (WP.mono (pPow_ok hc hs₄ M₄ rz₄)
     fun s₅ ⟨K₅, U₅, lt₅, v₅⟩ => h s₅ ?_)
   obtain r₅ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₅ i = sv c base s₄ i := fun hi h₁ =>
     sv_unch U₅ h7 hn hi (apart_pwW hi h₁)

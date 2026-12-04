@@ -22,9 +22,8 @@ scratch = r8) -> eax`, for a curve whose field elements and scalars are `n`
    (those of six words use every register from `r8` to `r15`); `k`, `d` and
    the hash are read big-endian into slots,
    and the constants (the moduli, `a`, `3b`, `G` and Montgomery's ones in
-   Montgomery form, `R² mod n`, and the exponents `p - 2` and `n - 2`) are
-   stored as immediates;
-2. the bits of `k`, `p - 2` and `n - 2` are expanded into tables;
+   Montgomery form and `R² mod n`) are stored as immediates;
+2. the bits of `k` are expanded into a table;
 3. `R = [k]G` by the fixed-base comb from the curve's tables in a `static`
    (`Impl/Weierstrass/X86_64/TComb.lean`, its additions those for `a = -3`,
    with `b R mod p` in `EM`), for a curve that has them, else
@@ -32,10 +31,9 @@ scratch = r8) -> eax`, for a curve whose field elements and scalars are `n`
    `x = X Z^(p-2)` (Montgomery's form left by a multiplication by 1) and
    `r = x mod n` (a conditional subtraction, as `x < p < 2n`);
 4. `s = k^(n-2) (e + r d) mod n`, in Montgomery form modulo `n`, then left;
-   the powers `Z^(p-2)` and `k^(n-2)` are inverses by divsteps
-   (`Impl/Weierstrass/X86_64/Inv.lean`) for a curve of up to nine words
-   (`k^(n-2)` if `fastN`), their working area past the tables of bits, else
-   powers from the tables of the exponents' bits (`pPow`, `nPow`);
+   the powers `Z^(p-2)` and `k^(n-2)` (`pPow`, `nPow`) are inverses by divsteps
+   (`Impl/Weierstrass/X86_64/Inv.lean`), their working area past the tables of
+   bits;
 5. the flag: `d` and `k` in `[1, n-1]`, `r ≠ 0` and `s ≠ 0`, as a mask, which
    selects `r ‖ s` or zeros for `out` (big-endian), and is returned as 0 or 1.
 
@@ -108,9 +106,9 @@ def FLAG := 44
 /-- The number of slots. -/
 def nslots := 45
 
-/-- The table of the bits of `k` (`j = 0`), `p - 2` (1) and `n - 2` (2): `64 n`
-bytes each, and a word of zeros past them that the comb's last digit may
-read. -/
+/-- Three tables of bits: that of `k` (`j = 0`), and two that functions use as
+working space. `64 n` bytes each, and a word of zeros past them that the
+comb's last digit may read. -/
 def bitsAt (n j : Nat) : Nat := slot n nslots + (64 * n + 8) * j
 
 /-- The window method's slots, past the tables of bits (over the inversion's
@@ -148,8 +146,6 @@ structure Cfg where
   /-- Use the variable-base window formulas for `a = -3`; otherwise use
   the general complete-addition ladder. -/
   windows : Bool := true
-  /-- Whether `k^(n-2)` is by divsteps (the proofs need `n` prime), else by the power. -/
-  fastN : Bool := false
   /-- Whether to multiply modulo `p` and `n` with BMI2 and ADX (`Mod.adx`). -/
   adx : Bool := false
   /-- Whether the comb selects its entries 32 bytes at a time, with AVX2
@@ -233,11 +229,6 @@ structure Cfg where
   (`coldFB`), if any, in general arithmetic as `coldFn`. -/
   decFn : Option String := none
 
-/-- The bits of `e < 2^k`: the least `j ≤ k` with `e < 2^j`. -/
-def bitLen (e : Nat) : Nat → Nat
-  | 0 => 0
-  | k + 1 => if e < 2 ^ k then bitLen e k else k + 1
-
 namespace Cfg
 
 variable (c : Cfg)
@@ -255,9 +246,8 @@ def mont (x : Nat) : Nat := x * c.R % c.C.p
 /-- Slot `i`; for nine words (P-521) and six (P-384), whose products modulo
 `p` are calls of a function (`Mont.callOf`), the temporary area (`TMP`) is in
 that function's own working space, which a call changes: for nine words in
-slot `55`'s place (`Mont.fnTmp`), over the table of the bits of `p - 2`
-(`bitsAt 1`), which only the power `pow` reads, for more than nine words; for
-six in slot `83`'s (`Mont.fnTmp6`), between the window method's table of bits
+slot `55`'s place (`Mont.fnTmp`), over the second table of bits (`bitsAt 1`);
+for six in slot `83`'s (`Mont.fnTmp6`), between the window method's table of bits
 and its table of points. Slot `55` or `83` (which nothing uses) is in its
 place, so that distinct slots stay apart. -/
 def sl (i : Nat) : Nat :=
@@ -353,11 +343,6 @@ def gMulK : Prog isa :=
       else c.gMul
   | none => c.gMul
 
-def powP : PowCfg := ⟨c.MP', c.sl ACC, c.sl PT, c.sl RZ, c.sl ONEP, bitsAt c.n 1, 64 * c.n⟩
-/-- The power mod `n` from the top bit of `n - 2` (its `bitLen` bits), not of its
-`64 n` bits' table. -/
-def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n 2, bitLen (c.C.n - 2) (64 * c.n)⟩
-
 /-- The inversions by divsteps, their working area past the tables of bits. -/
 def invP : InvCfg := .ofMod c.MPI (c.sl ACC) (c.sl RZ) (bitsAt c.n 3) c.C.p
 def invN : InvCfg := .ofMod c.MN' (c.sl ACC) (c.sl KM) (bitsAt c.n 3) c.C.n
@@ -435,10 +420,9 @@ def invOf (P : InvCfg) : Prog isa :=
   | some curve => InvCfg.invParts P curve
   | none => InvCfg.inv P
 
-/-- `Z^(p-2)` and `k^(n-2)` into `ACC`, inline: by divsteps for up to nine
-words (`k^(n-2)` only if `fastN`), else by the powers. -/
-def pPowI : Prog isa := if c.n ≤ 9 then c.invOf c.invP else pow c.powP
-def nPowI : Prog isa := if c.fastN ∧ c.n ≤ 9 then c.invOf c.invN else pow c.powN
+/-- `Z^(p-2)` and `k^(n-2)` into `ACC`, inline: by divsteps. -/
+def pPowI : Prog isa := c.invOf c.invP
+def nPowI : Prog isa := c.invOf c.invN
 
 /-- The callee-saved registers, and where they are saved. -/
 def saved : List (Reg × Nat) := [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
@@ -509,7 +493,7 @@ def nPow : Prog isa :=
 def consts : List (Nat × Nat) :=
   [(MP, c.C.p), (MN, c.C.n), (ZERO, 0), (ONE, 1), (ONEP, c.mont 1), (AP, c.mont c.C.a),
     (B3P, c.mont (3 * c.C.b)), (GX, c.mont c.C.gx), (GY, c.mont c.C.gy), (R2N, c.R * c.R % c.C.n),
-    (ONEN, c.R % c.C.n), (EXPP, c.C.p - 2), (EXPN, c.C.n - 2), (RX, 0), (RY, c.mont 1), (RZ, 0)]
+    (ONEN, c.R % c.C.n), (RX, 0), (RY, c.mont 1), (RZ, 0)]
 
 /-- Slot `hs`, if any, shifted right by `sh`. -/
 def shiftCode (hs : Option Nat) : List Instr :=
@@ -551,12 +535,6 @@ def setupName (hs : Option Nat) : String :=
 
 /-- `setupWith hs`, as a call of its function. -/
 def setupC (hs : Option Nat) : Prog isa := .call (c.setupName hs) (.block (c.setupWith hs))
-
-/-- The table of the bits of `p - 2`, as a call of its function. -/
-def bitsP : Prog isa := .call (c.partName "bits_p") (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-
-/-- The table of the bits of `n - 2`, as a call of its function. -/
-def bitsN : Prog isa := .call (c.partName "bits_n") (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
 
 /-- The mask `rdx` of `[a] ≠ 0` (all ones if it is not zero). -/
 def nonzero (a : Nat) : List Instr :=
@@ -745,8 +723,6 @@ def gMulKC : Prog isa :=
 def sign : Prog isa :=
   .seq (c.setupC (some E)) <|
   .seq c.kBits <|
-  .seq c.bitsP <|
-  .seq c.bitsN <|
   .seq c.gMulKC <|
   .seq c.pPow <|
   .seq c.middle <|

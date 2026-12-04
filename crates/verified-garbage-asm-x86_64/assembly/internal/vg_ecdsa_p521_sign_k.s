@@ -6,8 +6,6 @@
 
 vg_ecdsa_p521_sign_k:
 	call {vg_p521_setup_e}
-	call {vg_p521_bits_p}
-	call {vg_p521_bits_n}
 	call {vg_p521_mul_base}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+1288], rax

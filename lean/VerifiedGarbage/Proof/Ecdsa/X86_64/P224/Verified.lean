@@ -235,12 +235,11 @@ theorem p224_ok (hI : InvSounds) : CfgOk p224 where
     rw [show Spec.P224.curve.p = 26959946667150639794667015087019630673557916260026308143510066298881 by decide +kernel]
     exact Proof.P224.prime_26959946667150639794667015087019630673557916260026308143510066298881),
     InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n _ _ := ⟨@hI _ p224.C.n_ne_zero Proof.P224.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ p224.C.n_ne_zero Proof.P224.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel
   comb_am3 := fun _ _ => by unfold AM3; decide +kernel
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
-  inverse _ := ⟨by decide, rfl⟩
 
 theorem p224_tbls (hT : CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) :
     CombTbls p224 := fun d h => by cases h; exact ⟨hT, fun h => absurd h (by decide)⟩

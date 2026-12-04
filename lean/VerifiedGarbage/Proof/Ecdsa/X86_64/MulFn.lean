@@ -112,15 +112,6 @@ theorem fixedOk_gW : FixedOk c (gW c) := by
   rw [List.mem_singleton.mp hw]
   exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (by decide) 0 _))
 
-/-- Tables `1` and `2` are apart from what `[k]G` writes. -/
-theorem tbl_apart_gW {j t : Nat} (hj : j = 1 ∨ j = 2) (ht : t < 64 * c.n)
-    (hj1 : j ≠ 1 ∨ c.n ≠ 9 := by sl_or) :
-    ∀ w ∈ gW c, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := by
-  refine apart_append (tbl_apart_slW (by decide) j t ht (.inr hj1)) fun w hw => ?_
-  rw [List.mem_singleton.mp hw]
-  simp only [bitsAt_eq]
-  rcases hj with rfl | rfl <;> exact Or.inr (by omega_using [])
-
 /-- `R = [k]G`, if `k < n`, by a comb `P` (`d`'s, with its tables where it
 reads them), after `b R mod p` is put in `EM`: what `P` gives from
 `TCombFixed`, `gMul`'s postcondition. -/
@@ -588,13 +579,6 @@ theorem fixedOk_gWA : FixedOk c (gWA c) :=
     (fun i hi => .inr (by rcases mulBaseSlots_sub hi with rfl | rfl <;> decide))
     (fun h => by rcases mulBaseSlots_sub h with h | h <;> simp [ACC, TT] at h)
     (fun h => by rcases mulBaseSlots_sub h with h | h <;> simp [ACC, TT] at h))
-
-theorem tbl_apart_gWA {j t : Nat} (hj : j = 1 ∨ j = 2) (ht : t < 64 * c.n)
-    (hj1 : j ≠ 1 ∨ c.n ≠ 9 := by sl_or) :
-    ∀ w ∈ gWA c, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t :=
-  apart_append (tbl_apart_gW hj ht hj1)
-    (tbl_apart_slW (fun i hi => by rcases mulBaseSlots_sub hi with rfl | rfl <;> decide) j t ht
-      (.inl fun h => by rcases mulBaseSlots_sub h with h | h <;> simp [ACC, TT, TMP] at h))
 
 theorem flag_unch_gWA {base : Addr} {m m' : Mem} (hu : Unch base (gWA c) m m')
     (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) :

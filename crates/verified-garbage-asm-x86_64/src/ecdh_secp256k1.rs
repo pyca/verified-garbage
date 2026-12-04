@@ -27,8 +27,6 @@ call {vg_secp256k1_setup}
 20:
 .base64 "D7aEHyAEAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yA="
 jne 20b
-call {vg_secp256k1_bits_p}
-call {vg_secp256k1_bits_n}
 call {vg_secp256k1_peer}
 call {vg_secp256k1_check_point}
 .base64 "SIuHAAUAAEiJhwACAABIi4cIBQAASImHCAIAAEiLhxAFAABIiYcQAgAASIuHGAUAAEiJhxgCAABIi4egBQAASImHIAIAAEiLh6gFAABIiYcoAgAASIuHsAUAAEiJhzACAABIi4e4BQAASImHOAIAAA=="
@@ -39,8 +37,6 @@ call {vg_secp256k1_affine_x}
 .base64 "SIuXQAQAAEgrV2BIi5dIBAAASBtXaEiLl1AEAABIG1dwSIuXWAQAAEgbV3hIGcBIicVIi5dABAAASAuXSAQAAEgLl1AEAABIC5dYBAAAMclIKdFIGdJIIepIi4fABQAASCHQSImHwAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh6AEAABIIchID8hIiUYYSIuHqAQAAEghyEgPyEiJRhBIi4ewBAAASCHISA/ISIlGCEiLh7gEAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
-        vg_secp256k1_bits_p = sym super::ec_secp256k1::vg_secp256k1_bits_p::vg_secp256k1_bits_p,
-        vg_secp256k1_bits_n = sym super::ec_secp256k1::vg_secp256k1_bits_n::vg_secp256k1_bits_n,
         vg_secp256k1_peer = sym super::ec_secp256k1_compressed::vg_secp256k1_peer::vg_secp256k1_peer,
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
         vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,

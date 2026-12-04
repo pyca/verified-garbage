@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_secp256k1_sign_k() {
     core::arch::naked_asm!(
         r#"call {vg_secp256k1_setup}
-call {vg_secp256k1_bits_p}
-call {vg_secp256k1_bits_n}
 .base64 "SIuHQAEAAEiJhwACAABIi4dIAQAASImHCAIAAEiLh1ABAABIiYcQAgAASIuHWAEAAEiJhxgCAABIi4dgAQAASImHIAIAAEiLh2gBAABIiYcoAgAASIuHcAEAAEiJhzACAABIi4d4AQAASImHOAIAAA=="
 call {vg_secp256k1_mul}
 .base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAAEi4MTUl0h0JONhIiYeAAAAASLgAAAAAAACEQkiJhwAEAABIuDoAiB4AAAQASImHCAQAADHASImHEAQAADHASImHGAQAAA=="
@@ -38,8 +36,6 @@ call {vg_secp256k1_mul_n}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYYSIuHyAQAAEghyEgPyEiJRhBIi4fQBAAASCHISA/ISIlGCEiLh9gEAABIIchID8hIiQZIi4egBQAASCHISA/ISIlGOEiLh6gFAABIIchID8hIiUYwSIuHsAUAAEghyEgPyEiJRihIi4e4BQAASCHISA/ISIlGIEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMM="
 .p2align 6"#,
         vg_secp256k1_setup = sym crate::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
-        vg_secp256k1_bits_p = sym crate::ec_secp256k1::vg_secp256k1_bits_p::vg_secp256k1_bits_p,
-        vg_secp256k1_bits_n = sym crate::ec_secp256k1::vg_secp256k1_bits_n::vg_secp256k1_bits_n,
         vg_secp256k1_mul = sym crate::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
         vg_inv4 = sym crate::ec_p192::vg_inv4::vg_inv4,
         vg_secp256k1_affine_x = sym crate::ec_secp256k1::vg_secp256k1_affine_x::vg_secp256k1_affine_x,

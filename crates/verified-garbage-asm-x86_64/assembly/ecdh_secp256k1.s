@@ -47,8 +47,6 @@ vg_ecdh_secp256k1:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	call {vg_secp256k1_bits_p}
-	call {vg_secp256k1_bits_n}
 	call {vg_secp256k1_peer}
 	call {vg_secp256k1_check_point}
 	mov rax, QWORD PTR [rdi+1280]

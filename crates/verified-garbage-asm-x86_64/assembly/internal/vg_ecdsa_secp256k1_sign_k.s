@@ -6,8 +6,6 @@
 
 vg_ecdsa_secp256k1_sign_k:
 	call {vg_secp256k1_setup}
-	call {vg_secp256k1_bits_p}
-	call {vg_secp256k1_bits_n}
 	mov rax, QWORD PTR [rdi+320]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+328]

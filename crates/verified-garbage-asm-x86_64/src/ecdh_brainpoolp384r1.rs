@@ -27,8 +27,6 @@ call {vg_brainpoolp384r1_setup}
 20:
 .base64 "D7aEHxAGAABIicJIg+IBiJTfsAgAAEiJwkjR6kiD4gGIlN+xCAAASInCSMHqAkiD4gGIlN+yCAAASInCSMHqA0iD4gGIlN+zCAAASInCSMHqBEiD4gGIlN+0CAAASInCSMHqBUiD4gGIlN+1CAAASInCSMHqBkiD4gGIlN+2CAAASInCSMHqB0iD4gGIlN+3CAAASIPDAUiD+zA="
 jne 20b
-call {vg_brainpoolp384r1_bits_p}
-call {vg_brainpoolp384r1_bits_n}
 call {vg_brainpoolp384r1_peer}
 call {vg_brainpoolp384r1_check_point}
 .base64 "SIuHYAcAAEiJh+ACAABIi4doBwAASImH6AIAAEiLh3AHAABIiYfwAgAASIuHeAcAAEiJh/gCAABIi4eABwAASImHAAMAAEiLh4gHAABIiYcIAwAASIuHUAgAAEiJhxADAABIi4dYCAAASImHGAMAAEiLh2AIAABIiYcgAwAASIuHaAgAAEiJhygDAABIi4dwCAAASImHMAMAAEiLh3gIAABIiYc4AwAAZkgPbsNmSA9uzWZJD27UZkkPbt1mSQ9u5mZJD27vMds="
@@ -49,8 +47,6 @@ call {vg_brainpoolp384r1_affine_x}
 .base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAASIuH0AYAAEghyEgPyEiJRihIi4fYBgAASCHISA/ISIlGIEiLh+AGAABIIchID8hIiUYYSIuH6AYAAEghyEgPyEiJRhBIi4fwBgAASCHISA/ISIlGCEiLh/gGAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQk+EyJHCRIjWQkCEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
-        vg_brainpoolp384r1_bits_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_bits_p::vg_brainpoolp384r1_bits_p,
-        vg_brainpoolp384r1_bits_n = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_bits_n::vg_brainpoolp384r1_bits_n,
         vg_brainpoolp384r1_peer = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_peer::vg_brainpoolp384r1_peer,
         vg_brainpoolp384r1_check_point = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_check_point::vg_brainpoolp384r1_check_point,
         vg_brainpoolp384r1_add_complete = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_complete::vg_brainpoolp384r1_add_complete,

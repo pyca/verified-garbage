@@ -14,9 +14,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 /-!
 # ECDSA on x86-64: `Z^(p-2)` and `k^(n-2)`
 
-`Cfg.pPowI` and `Cfg.nPowI` are inverses by divsteps for a curve of up to nine
-words (`InvSound`; `nPowI` if `fastN`), else powers (`pow_ok`); either leaves `[ACC]` reading as
-`[base]^(m - 2)` in Montgomery form, and writes only the slots and the
+`Cfg.pPowI` and `Cfg.nPowI` are inverses by divsteps (`InvSound`), which leave `[ACC]` reading as
+`[base]^(m - 2)` in Montgomery form, and write only the slots and the
 working area of `pwW` (`pPowI_ok`, `nPowI_ok`). `Cfg.pPow` and `Cfg.nPow`
 are calls of the functions `vg_<curve>_inv_mod_p` and `_n` if the curve has
 them (`Cfg.inverse`): the divsteps between saving the callee-saved registers
@@ -74,17 +73,6 @@ theorem fixedOk_pwW : FixedOk c (pwW c) := by
   rw [List.mem_singleton.mp hw]
   exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (by decide) 3 0))
 
-/-- The tables of bits are apart from the inversions' working area. -/
-theorem tbl_apart_pwA {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n) :
-    ∀ w ∈ [(bitsAt c.n 3, 64 * c.n + 64)], bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := by
-  intro w hw
-  rw [List.mem_singleton.mp hw]
-  simp only [bitsAt_eq]
-  have : (64 * c.n + 8) * j + 64 * c.n + 8 ≤ (64 * c.n + 8) * 3 := by
-    have := Nat.mul_le_mul_left (64 * c.n + 8) (show j + 1 ≤ 3 by omega_arith)
-    rw [Nat.mul_succ] at this; omega_arith
-  exact Or.inl (by omega_arith)
-
 /-- The inversions' working area is in the working space. -/
 theorem pwA_le (h7 : c.n < 10) : bitsAt c.n 3 + (64 * c.n + 64) ≤ size := by
   simp only [bitsAt_eq]; show _ ≤ 8192
@@ -101,11 +89,6 @@ theorem flag_unch_of {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (hu : Un
   rcases hW w hw with h | h
   · exact Or.inl (by omega_arith)
   · exact Or.inr h
-
-/-- The tables of bits are apart from what the powers write. -/
-theorem tbl_apart_pwW {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n) (hj1 : j ≠ 1 ∨ c.n ≠ 9 := by sl_or) :
-    ∀ w ∈ pwW c, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t :=
-  apart_append (tbl_apart_slW (by decide) j t ht (.inr hj1)) (tbl_apart_pwA hj ht)
 
 /-- The flag word apart from what the powers write. -/
 theorem flag_unch_pwW {base : Addr} {m m' : Mem} (hu : Unch base (pwW c) m m')
@@ -162,79 +145,48 @@ theorem invW_pwW {M : Mod} (hMn : M.n = c.n) (htmp : M.tmp = c.sl TMP) {base m :
   · exact ⟨(bitsAt c.n 3, 64 * c.n + 64), by simp, Nat.le_refl _, by simp only [invTbl]; omega_arith⟩
   · exact ⟨(c.sl TMP, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
 
-/-- The power's writes, within the powers'. -/
-theorem powW_pwW {P : PowCfg} (h : powW P = slW c [ACC, PT, TMP]) :
-    ∀ w ∈ powW P, ∃ w' ∈ pwW c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := fun w hw => by
-  rw [h] at hw
-  refine ⟨w, List.mem_append_left _ ?_, Nat.le_refl _, Nat.le_refl _⟩
-  simp only [slW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
-  rcases hw with hw | hw | hw <;> simp [hw]
-
 theorem invOf_eq (hc : BaseCfgOk c) (P : InvCfg) : c.invOf P = InvCfg.inv P := by
   unfold Cfg.invOf; rw [hc.fns]
 
-theorem pPowI_eq (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : c.pPowI = InvCfg.inv c.invP :=
-  (ite_eq_left_of_eq_true _ _ (eq_true h9)).trans (invOf_eq hc _)
+theorem pPowI_eq (hc : BaseCfgOk c) : c.pPowI = InvCfg.inv c.invP := invOf_eq hc _
 
-theorem nPowI_eq (hc : BaseCfgOk c) (hf : c.fastN = true) (h9 : c.n ≤ 9) : c.nPowI = InvCfg.inv c.invN :=
-  (ite_eq_left_of_eq_true _ _ (eq_true ⟨hf, h9⟩)).trans (invOf_eq hc _)
+theorem nPowI_eq (hc : BaseCfgOk c) : c.nPowI = InvCfg.inv c.invN := invOf_eq hc _
 
-/-- `[ACC] = [RZ]^(p-2)` in Montgomery form: by divsteps for up to nine words, else by the power
-from the table of the bits of `p - 2`. -/
+/-- `[ACC] = [RZ]^(p-2)` in Montgomery form. -/
 theorem pPowI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p)
-    (hO : wordsVal s.mem base (c.sl ONEP) c.n = 2 ^ (64 * c.n) % c.C.p)
-    (hbits : ¬ c.n ≤ 9 → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) =
-      if (c.C.p - 2).testBit t then 1 else 0) :
+    (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p) :
     WP isa c.pPowI s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
-  have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  unfold Cfg.pPowI
-  rw [invOf_eq hc]
-  split
-  · rename_i h6
-    obtain ⟨h4, sp, ip⟩ := hc.inv h6
-    exact WP.mono (sp (invLay_of hc h6 h4 (M := c.MPI) rfl (jm := MP) rfl (Or.inl rfl) rfl (base := RZ) (Or.inl rfl) c.C.p)
-      (by have := hc.p_ge; omega_arith) hpR hs (hM.adx _) hB ip trivial)
-      fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U (invW_pwW rfl rfl), lt, v⟩
-  · rename_i h9
-    exact WP.mono (pow_ok (P := c.powP) (e := c.C.p - 2) (powLayP hc (by omega_arith)) hpR hs hM hB hO (hbits h9)
-      (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_arith))
-      fun s' ⟨K, U, lt, v⟩ => ⟨K.mono fun r h => List.mem_cons_of_mem _ h, Unch.cover U (powW_pwW (powWP_eq c)), lt, v⟩
+  have h9 := hc.n9
+  obtain ⟨h4, sp, ip⟩ := hc.inv h9
+  rw [pPowI_eq hc]
+  exact WP.mono (sp (invLay_of hc h9 h4 (M := c.MPI) rfl (jm := MP) rfl (Or.inl rfl) rfl (base := RZ) (Or.inl rfl) c.C.p)
+    (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs (hM.adx _) hB ip trivial)
+    fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U (invW_pwW rfl rfl), lt, v⟩
 
-/-- `[ACC] = [KM]^(n-2)` in Montgomery form: by divsteps for up to nine words, else by the power
-from the table of the bits of `n - 2`. -/
+/-- `[ACC] = [KM]^(n-2)` in Montgomery form. -/
 theorem nPowI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n)
-    (hO : wordsVal s.mem base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n)
-    (hbits : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0) :
+    (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n) :
     WP isa c.nPowI s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.n ∧
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
-  have hnR := unitMod_pow_two hc.n_odd (64 * c.n)
-  unfold Cfg.nPowI
-  rw [invOf_eq hc]
-  split
-  · rename_i h
-    obtain ⟨hf, h6⟩ := h
-    obtain ⟨h4, -, -⟩ := hc.inv h6
-    obtain ⟨sn, iN⟩ := hc.inv_n hf h6
-    exact WP.mono (sn (invLay_of hc h6 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr (Or.inl rfl)) rfl (base := KM) (Or.inr (Or.inl rfl)) c.C.n)
-      (by have := hc.n_ge; omega_arith) hnR hs hM hB iN trivial)
-      fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U (invW_pwW rfl rfl), lt, v⟩
-  · exact WP.mono (pow_ok (P := c.powN) (e := c.C.n - 2) (powLayN hc) hnR hs hM hB hO
-      (fun t ht => hbits t (Nat.lt_of_lt_of_le ht (nbitsN_ok hc).2.1)) (nbitsN_ok hc).2.2)
-      fun s' ⟨K, U, lt, v⟩ => ⟨K.mono fun r h => List.mem_cons_of_mem _ h, Unch.cover U (powW_pwW (powWN_eq c)), lt, v⟩
+  have h9 := hc.n9
+  obtain ⟨h4, -, -⟩ := hc.inv h9
+  obtain ⟨sn, iN⟩ := hc.inv_n h9
+  rw [nPowI_eq hc]
+  exact WP.mono (sn (invLay_of hc h9 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr (Or.inl rfl)) rfl (base := KM) (Or.inr (Or.inl rfl)) c.C.n)
+    (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB iN trivial)
+    fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U (invW_pwW rfl rfl), lt, v⟩
 
-/-- The powers call nothing. -/
+/-- The inversions call nothing. -/
 theorem pPowI_inline (hc : BaseCfgOk c) : c.pPowI.inline = c.pPowI := by
-  unfold Cfg.pPowI; rw [invOf_eq hc]; split <;> rfl
+  rw [pPowI_eq hc]; rfl
 
 theorem nPowI_inline (hc : BaseCfgOk c) : c.nPowI.inline = c.nPowI := by
-  unfold Cfg.nPowI; rw [invOf_eq hc]; split <;> rfl
+  rw [nPowI_eq hc]; rfl
 
 /-! ## The functions `vg_<curve>_inv_mod_p` and `_n` -/
 
@@ -268,8 +220,8 @@ theorem invP_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) {base : Addr} {s : State} (h
     (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs (hM.adx _) hB ip trivial)
     fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U (invW_pwI rfl rfl), lt, v⟩
 
-/-- `[ACC] = [KM]^(n-2)` by divsteps, for up to nine words and `fastN`, writing only `pwI`. -/
-theorem invN_ok (hc : BaseCfgOk c) (hf : c.fastN = true) (h9 : c.n ≤ 9) {base : Addr} {s : State}
+/-- `[ACC] = [KM]^(n-2)` by divsteps, for up to nine words, writing only `pwI`. -/
+theorem invN_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) {base : Addr} {s : State}
     (hs : Scr s base size)
     (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n) :
     WP isa (InvCfg.inv c.invN) s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwI c) s.mem s'.mem ∧
@@ -277,7 +229,7 @@ theorem invN_ok (hc : BaseCfgOk c) (hf : c.fastN = true) (h9 : c.n ≤ 9) {base 
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
   obtain ⟨h4, -, -⟩ := hc.inv h9
-  obtain ⟨sn, iN⟩ := hc.inv_n hf h9
+  obtain ⟨sn, iN⟩ := hc.inv_n h9
   exact WP.mono (sn (invLay_of hc h9 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr (Or.inl rfl)) rfl (base := KM) (Or.inr (Or.inl rfl)) c.C.n)
     (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB iN trivial)
     fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U (invW_pwI rfl rfl), lt, v⟩
@@ -437,7 +389,7 @@ theorem invPFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) (h9 : c.n ≤ 9) {base : A
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  rw [pPowI_eq hc h9]
+  rw [pPowI_eq hc]
   refine invFn_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.p ∧
     toM c.C.p (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2)) fun s₁ hs₁ U₁ => ?_
@@ -446,9 +398,9 @@ theorem invPFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) (h9 : c.n ≤ 9) {base : A
   refine WP.mono (invP_ok hc h9 hs₁ (hM.unch U₁ (apart_slW (i := MP) (by decide)) hn) (hrz ▸ hB))
     fun s' ⟨K, U, lt, v⟩ => ⟨K, U, lt, by rw [v, hrz]⟩
 
-/-- `vg_<curve>_inv_mod_n`'s body run as a function, for six to nine words
-and `fastN`: `[ACC] = [KM]^(n-2)`, the callee-saved registers restored. -/
-theorem invNFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) (h9 : c.n ≤ 9) (hf : c.fastN = true) {base : Addr}
+/-- `vg_<curve>_inv_mod_n`'s body run as a function, for six to nine words:
+`[ACC] = [KM]^(n-2)`, the callee-saved registers restored. -/
+theorem invNFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) (h9 : c.n ≤ 9) {base : Addr}
     {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n) :
     WP isa (c.invFn c.nPowI) s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧
@@ -458,13 +410,13 @@ theorem invNFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) (h9 : c.n ≤ 9) (hf : c.f
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  rw [nPowI_eq hc hf h9]
+  rw [nPowI_eq hc]
   refine invFn_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.n ∧
     toM c.C.n (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2)) fun s₁ hs₁ U₁ => ?_
   have hkm : wordsVal s₁.mem base (c.sl KM) c.n = wordsVal s.mem base (c.sl KM) c.n :=
     sv_unch U₁ h7 hn (i := KM) (by decide) (apart_slW (by decide))
-  refine WP.mono (invN_ok hc hf h9 hs₁ (hM.unch U₁ (apart_slW (i := MN) (by decide)) hn) (hkm ▸ hB))
+  refine WP.mono (invN_ok hc h9 hs₁ (hM.unch U₁ (apart_slW (i := MN) (by decide)) hn) (hkm ▸ hB))
     fun s' ⟨K, U, lt, v⟩ => ⟨K, U, lt, by rw [v, hkm]⟩
 
 /-- `vg_<curve>_inv_mod_p`'s body run as a function, for fewer than six words:
@@ -476,28 +428,28 @@ theorem invPFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) {base : Ad
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
-  rw [pPowI_eq hc h9]
+  rw [pPowI_eq hc]
   refine invFnX_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.p ∧
     toM c.C.p (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2)) fun s₁ hs₁ m₁ _ => ?_
   rw [← m₁] at hM hB
   refine WP.mono (invP_ok hc h9 hs₁ hM hB) fun s' ⟨K, U, lt, v⟩ => ⟨K, U, lt, by rw [v, m₁]⟩
 
-/-- `vg_<curve>_inv_mod_n`'s body run as a function, for fewer than six words
-and `fastN`: `[ACC] = [KM]^(n-2)`. -/
-theorem invNFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) (hf : c.fastN = true) {base : Addr}
+/-- `vg_<curve>_inv_mod_n`'s body run as a function, for fewer than six words:
+`[ACC] = [KM]^(n-2)`. -/
+theorem invNFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) {base : Addr}
     {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n) :
     WP isa (c.invFn c.nPowI) s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.n ∧
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
-  rw [nPowI_eq hc hf h9]
+  rw [nPowI_eq hc]
   refine invFnX_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.n ∧
     toM c.C.n (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2)) fun s₁ hs₁ m₁ _ => ?_
   rw [← m₁] at hM hB
-  refine WP.mono (invN_ok hc hf h9 hs₁ hM hB) fun s' ⟨K, U, lt, v⟩ => ⟨K, U, lt, by rw [v, m₁]⟩
+  refine WP.mono (invN_ok hc h9 hs₁ hM hB) fun s' ⟨K, U, lt, v⟩ => ⟨K, U, lt, by rw [v, m₁]⟩
 
 /-! ## The inversions that four-word curves share -/
 
@@ -668,7 +620,7 @@ theorem pPowFn_ok (hc : BaseCfgOk c) (hi : c.inverse ≠ none) {base : Addr} {s 
   cases hi' : c.inverse with
   | none => exact absurd hi' hi
   | some C =>
-    obtain ⟨h9, -⟩ := hc.inverse (by rw [hi']; rfl)
+    have h9 := hc.n9
     dsimp only
     by_cases hv : c.invShared = true
     · obtain ⟨h4, sp, ip⟩ := hc.inv h9
@@ -682,44 +634,39 @@ theorem pPowFn_ok (hc : BaseCfgOk c) (hi : c.inverse ≠ none) {base : Addr} {s 
 
 /-- `[ACC] = [RZ]^(p-2)` in Montgomery form: a call (`pPowFn_ok`), or inline (`pPowI_ok`). -/
 theorem pPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p)
-    (hO : wordsVal s.mem base (c.sl ONEP) c.n = 2 ^ (64 * c.n) % c.C.p)
-    (hbits : ¬ c.n ≤ 9 → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) =
-      if (c.C.p - 2).testBit t then 1 else 0) :
+    (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p) :
     WP isa c.pPow.inline s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
   by_cases hi : c.inverse = none
   · unfold Cfg.pPow
-    rw [hi, pPowI_inline hc]; exact pPowI_ok hc hs hM hB hO hbits
+    rw [hi, pPowI_inline hc]; exact pPowI_ok hc hs hM hB
   · exact pPowFn_ok hc hi hs hM hB
 
 /-- `[ACC] = [KM]^(n-2)` in Montgomery form: a call of
 `vg_<curve>_inv_mod_n` (`invNFn_ok`, `invNFnX_ok`), or inline (`nPowI_ok`). -/
 theorem nPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n)
-    (hO : wordsVal s.mem base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n)
-    (hbits : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0) :
+    (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n) :
     WP isa c.nPow.inline s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.n ∧
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
   unfold Cfg.nPow
   cases hi : c.inverse with
-  | none => rw [nPowI_inline hc]; exact nPowI_ok hc hs hM hB hO hbits
+  | none => rw [nPowI_inline hc]; exact nPowI_ok hc hs hM hB
   | some C =>
-    obtain ⟨h9, hf⟩ := hc.inverse (by rw [hi]; rfl)
+    have h9 := hc.n9
     dsimp only
     by_cases hv : c.invShared = true
     · obtain ⟨h4, -, -⟩ := hc.inv h9
-      obtain ⟨sn, iN⟩ := hc.inv_n hf h9
+      obtain ⟨sn, iN⟩ := hc.inv_n h9
       rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
       exact invS_ok hc h9 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
         (bs := KM) (Or.inr rfl) sn ⟨iN.B1, iN.B16, iN.C, iN.Cpos, iN.Cn, iN.bound⟩ (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB
     rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
     by_cases h6 : 6 ≤ c.n
-    · exact WP.mono (invNFn_ok hc h6 h9 hf hs hM hB) fun _ h => h.2
-    · exact invNFnX_ok hc (by omega_arith) h9 hf hs hM hB
+    · exact WP.mono (invNFn_ok hc h6 h9 hs hM hB) fun _ h => h.2
+    · exact invNFnX_ok hc (by omega_arith) h9 hs hM hB
 
 end VG.Proof.Ecdsa.X86_64

@@ -157,11 +157,10 @@ theorem brainpoolp384r1_ok (hI : InvSounds) : BaseCfgOk brainpoolp384r1 where
     show IsPrime Spec.BrainpoolP384r1.curve.p
     exact Proof.BrainpoolP384r1.p_prime),
     InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n _ _ := ⟨@hI _ brainpoolp384r1.C.n_ne_zero Proof.BrainpoolP384r1.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ brainpoolp384r1.C.n_ne_zero Proof.BrainpoolP384r1.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun h => by cases h
   comb_am3 := fun _ h => by cases h
   even _ := by decide
-  inverse _ := ⟨by decide, rfl⟩
 
 theorem brainpoolp384r1_tbls : CombTbls brainpoolp384r1 := fun _ h => by cases h
 
@@ -202,11 +201,10 @@ theorem brainpoolp384r1S_ok (hI : InvSounds) : BaseCfgOk brainpoolp384r1S where
     show IsPrime Spec.BrainpoolP384r1.curve.p
     exact Proof.BrainpoolP384r1.p_prime),
     InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n _ _ := ⟨@hI _ brainpoolp384r1S.C.n_ne_zero Proof.BrainpoolP384r1.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ brainpoolp384r1S.C.n_ne_zero Proof.BrainpoolP384r1.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun h => by cases h
   comb_am3 := fun _ h => by cases h
   even _ := by decide
-  inverse _ := ⟨by decide, rfl⟩
 
 /-- The comb's digits of 7 bits, 55 of them, cover the scalar's 384 bits. -/
 theorem brainpoolp384r1S_comb : CombOk brainpoolp384r1S brainpoolp384r1Comb :=

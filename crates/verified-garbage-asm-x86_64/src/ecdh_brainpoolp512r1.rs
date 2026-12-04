@@ -27,8 +27,6 @@ call {vg_brainpoolp512r1_setup}
 20:
 .base64 "D7aEHwAIAABIicJIg+IBiJTfgAsAAEiJwkjR6kiD4gGIlN+BCwAASInCSMHqAkiD4gGIlN+CCwAASInCSMHqA0iD4gGIlN+DCwAASInCSMHqBEiD4gGIlN+ECwAASInCSMHqBUiD4gGIlN+FCwAASInCSMHqBkiD4gGIlN+GCwAASInCSMHqB0iD4gGIlN+HCwAASIPDAUiD+0A="
 jne 20b
-call {vg_brainpoolp512r1_bits_p}
-call {vg_brainpoolp512r1_bits_n}
 call {vg_brainpoolp512r1_peer}
 call {vg_brainpoolp512r1_check_point}
 .base64 "SIuHwAkAAEiJh8ADAABIi4fICQAASImHyAMAAEiLh9AJAABIiYfQAwAASIuH2AkAAEiJh9gDAABIi4fgCQAASImH4AMAAEiLh+gJAABIiYfoAwAASIuH8AkAAEiJh/ADAABIi4f4CQAASImH+AMAAEiLhwALAABIiYcABAAASIuHCAsAAEiJhwgEAABIi4cQCwAASImHEAQAAEiLhxgLAABIiYcYBAAASIuHIAsAAEiJhyAEAABIi4coCwAASImHKAQAAEiLhzALAABIiYcwBAAASIuHOAsAAEiJhzgEAABmSA9uw2ZID27NZkkPbtRmSQ9u3WZJD27mZkkPbu8x2w=="
@@ -49,8 +47,6 @@ call {vg_brainpoolp512r1_affine_x}
 .base64 "SIuXQAgAAEgrl4AAAABIi5dICAAASBuXiAAAAEiLl1AIAABIG5eQAAAASIuXWAgAAEgbl5gAAABIi5dgCAAASBuXoAAAAEiLl2gIAABIG5eoAAAASIuXcAgAAEgbl7AAAABIi5d4CAAASBuXuAAAAEgZwEiJxUiLl0AIAABIC5dICAAASAuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIIepIi4dACwAASCHQSImHQAsAAEiLl0AEAABIC5dIBAAASAuXUAQAAEgLl1gEAABIC5dgBAAASAuXaAQAAEgLl3AEAABIC5d4BAAAMclIKdFIGdJIi4dACwAASCHQSImHQAsAAEiLj0ALAABIi4cACQAASCHISA/ISIlGOEiLhwgJAABIIchID8hIiUYwSIuHEAkAAEghyEgPyEiJRihIi4cYCQAASCHISA/ISIlGIEiLhyAJAABIIchID8hIiUYYSIuHKAkAAEghyEgPyEiJRhBIi4cwCQAASCHISA/ISIlGCEiLhzgJAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQk+EyJHCRIjWQkCEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
-        vg_brainpoolp512r1_bits_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_bits_p::vg_brainpoolp512r1_bits_p,
-        vg_brainpoolp512r1_bits_n = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_bits_n::vg_brainpoolp512r1_bits_n,
         vg_brainpoolp512r1_peer = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_peer::vg_brainpoolp512r1_peer,
         vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
         vg_brainpoolp512r1_add_complete = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_add_complete::vg_brainpoolp512r1_add_complete,

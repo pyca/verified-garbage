@@ -12,14 +12,14 @@ ECDSA's signature (`Impl/Ecdsa/X86_64.lean`) and of ECDH
 
 1. `scratch` to `r8`, `public` to `r9`, `sig` to `rcx` (the signature's
    `k`), `public + 1` to `rdx` (its hash) and `sig + len` to `r10`; then
-   the signature's setup and tables of bits: `r` is read into the slot of
+   the signature's setup: `r` is read into the slot of
    `k`, the hash into that of `d` (and shifted to `e`), the key's `x` into
    that of the hash; then `s` into `PT` (which only the powers use);
 2. ECDH's checks of the key (`peer`, `validate`): its first byte, `x < p`,
    `y < p` and the curve's equation, into the flag, and the key's point, or
    `G` if the flag is clear, to the slots of ECDH's ladder;
 3. the masks of `r` and `s` in `[1, n-1]` into the flag, and
-   `w = s^(n-2)` (by the signature's inversion or power), in Montgomery form
+   `w = s^(n-2)` (by the signature's inversion), in Montgomery form
    modulo `n`;
 4. `u = e w` and `v = r w` modulo `n`, out of Montgomery's form;
 5. `[u]G` by the signature's comb, or its ladder for a curve without one
@@ -50,7 +50,7 @@ open VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Im
 checks of the key: `K` holds `r`, `D` the hash and `PT` `s` (until the
 power modulo `n`). -/
 
-/-- `s R mod n`, the power's base. -/
+/-- `s R mod n`, the inversion's input. -/
 def SM' : Nat := KM
 /-- `e R mod n` and `r R mod n`. -/
 def EM' : Nat := EM
@@ -201,7 +201,7 @@ def back : Prog isa :=
 
 /-- `vg_ecdsa_<curve>_verify`. -/
 def verify : Prog isa :=
-  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D)) <| .seq (.block (loadS c)) <|
+  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D) true) <| .seq (.block (loadS c)) <|
   .seq (Impl.Ecdh.X86_64.Cfg.peerC c) <| .seq (Impl.Ecdh.X86_64.Cfg.check c) (back c)
 
 end Cfg

@@ -77,7 +77,7 @@ of `(p + 1) / 2⁶⁴` if `p ≡ -1 (mod 2⁶⁴)`, `red_p`) are right, encoding
 the bits of a hash of `len` bytes that are not `e`'s (`c.sh`, 0 unless `n`
 has fewer than `8 len` bits) are fewer than 32, and for up to nine words
 (from four) the inversion by divsteps modulo `p` sound with its batches and
-constants right, and modulo `n` if `fastN`. The group law needs more (`Weierstrass.Law`, which a prime field
+constants right, and modulo `n`. The group law needs more (`Weierstrass.Law`, which a prime field
 and no point of order 2 give: `Weierstrass.Good.law`), which only the proofs
 of the results take. -/
 structure BaseCfgOk (c : Cfg) : Prop where
@@ -110,19 +110,18 @@ structure BaseCfgOk (c : Cfg) : Prop where
   comb : ∀ d, c.comb = some d → CombOk c d
   /-- For up to nine words, the inversion by divsteps modulo `p` sound
   (`InvSound`, which a prime gives) with its batches and constants right
-  (`InvOk`), and modulo `n` too if `fastN`. -/
+  (`InvOk`), and modulo `n` too. -/
   inv : c.n ≤ 9 → 4 ≤ c.n ∧ InvSound c.C.p ∧ InvOk c.invP c.C.p
-  inv_n : c.fastN = true → c.n ≤ 9 → InvSound c.C.n ∧ InvOk c.invN c.C.n
+  inv_n : c.n ≤ 9 → InvSound c.C.n ∧ InvOk c.invN c.C.n
   /-- `a = -3`, for the window method's formulas, and for up to six words an
   even number of them, for its selection of 16 bytes at a time. -/
   window_am3 : c.windows = true → AM3 c.C
   comb_am3 : ∀ d, c.comb = some d → AM3 c.C
   even : c.windows = true → c.n ≤ 6 → c.n % 2 = 0
-  /-- With functions for the inversions (`Cfg.inverse`), up to nine words:
-  divsteps modulo `p` and `n`. -/
-  inverse : c.inverse.isSome = true → c.n ≤ 9 ∧ c.fastN = true
   /-- The products and the inversions in place: the proofs are about their code so. -/
   fns : c.fns = none := by rfl
+
+theorem BaseCfgOk.n9 {c : Cfg} (hc : BaseCfgOk c) : c.n ≤ 9 := Nat.le_of_lt_succ hc.n10
 
 theorem BaseCfgOk.mp_fn {c : Cfg} (hc : BaseCfgOk c) : c.MP'.fn = none := by
   show c.fns.map _ = none

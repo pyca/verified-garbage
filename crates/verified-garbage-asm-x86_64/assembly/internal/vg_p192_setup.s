@@ -128,22 +128,6 @@ vg_p192_setup:
 	mov QWORD PTR [rdi+432], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+440], rax
-	mov rax, -3
-	mov QWORD PTR [rdi+448], rax
-	mov rax, -2
-	mov QWORD PTR [rdi+456], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+464], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+472], rax
-	movabs rax, 1471491468346665007
-	mov QWORD PTR [rdi+480], rax
-	mov rax, -1713440714
-	mov QWORD PTR [rdi+488], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+496], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+504], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+520], rax

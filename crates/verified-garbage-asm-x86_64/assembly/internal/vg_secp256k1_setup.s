@@ -123,20 +123,6 @@ vg_secp256k1_setup:
 	mov QWORD PTR [rdi+432], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+440], rax
-	movabs rax, -4294968275
-	mov QWORD PTR [rdi+448], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+456], rax
-	mov QWORD PTR [rdi+464], rax
-	mov QWORD PTR [rdi+472], rax
-	movabs rax, -4624529908474429121
-	mov QWORD PTR [rdi+480], rax
-	movabs rax, -4994812053365940165
-	mov QWORD PTR [rdi+488], rax
-	mov rax, -2
-	mov QWORD PTR [rdi+496], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+504], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+520], rax

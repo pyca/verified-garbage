@@ -190,30 +190,6 @@ vg_brainpoolp384r1_setup:
 	mov QWORD PTR [rdi+624], rax
 	movabs rax, 8306574491275203287
 	mov QWORD PTR [rdi+632], rax
-	movabs rax, -8698984072815842223
-	mov QWORD PTR [rdi+640], rax
-	movabs rax, -5993262882146674063
-	mov QWORD PTR [rdi+648], rax
-	movabs rax, 1347097566612230435
-	mov QWORD PTR [rdi+656], rax
-	movabs rax, 1526563086152259252
-	mov QWORD PTR [rdi+664], rax
-	movabs rax, 1107163671716839903
-	mov QWORD PTR [rdi+672], rax
-	movabs rax, -8306574491275203288
-	mov QWORD PTR [rdi+680], rax
-	movabs rax, 4289733633151100259
-	mov QWORD PTR [rdi+688], rax
-	movabs rax, -3514295694670183664
-	mov QWORD PTR [rdi+696], rax
-	movabs rax, 2240099277684876711
-	mov QWORD PTR [rdi+704], rax
-	movabs rax, 1526563086152259251
-	mov QWORD PTR [rdi+712], rax
-	movabs rax, 1107163671716839903
-	mov QWORD PTR [rdi+720], rax
-	movabs rax, -8306574491275203288
-	mov QWORD PTR [rdi+728], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+736], rax
 	mov QWORD PTR [rdi+744], rax

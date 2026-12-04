@@ -9,8 +9,6 @@ vg_ec_p256_public_key:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p256_setup}
-	call {vg_p256_bits_p}
-	call {vg_p256_bits_n}
 	call {vg_p256_mul_base}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+608], rax
@@ -981,8 +979,6 @@ vg_ec_p256_public_key_adx:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p256_setup}
-	call {vg_p256_bits_p}
-	call {vg_p256_bits_n}
 	call {vg_p256_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+608], rax

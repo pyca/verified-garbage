@@ -6,8 +6,6 @@
 
 vg_ecdsa_p192_sign_k:
 	call {vg_p192_setup}
-	call {vg_p192_bits_p}
-	call {vg_p192_bits_n}
 	mov rax, QWORD PTR [rdi+320]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+328]

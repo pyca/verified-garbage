@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p192_sign_k() {
     core::arch::naked_asm!(
         r#"call {vg_p192_setup}
-call {vg_p192_bits_p}
-call {vg_p192_bits_n}
 .base64 "SIuHQAEAAEiJhwACAABIi4dIAQAASImHCAIAAEiLh1ABAABIiYcQAgAASIuHWAEAAEiJhxgCAABIi4dgAQAASImHIAIAAEiLh2gBAABIiYcoAgAASIuHcAEAAEiJhzACAABIi4d4AQAASImHOAIAAGZID27DZkgPbs1mSQ9u1GZJD27dZkkPbuZmSQ9u7zHb"
 20:
 .base64 "D7aEHyAEAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yA="
@@ -48,8 +46,6 @@ call {vg_p192_mul_n}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYQSIuHyAQAAEghyEgPyEiJRghIi4fQBAAASCHISA/ISIkGSIuH2AQAAEghyEiLh6AFAABIIchID8hIiUYoSIuHqAUAAEghyEgPyEiJRiBIi4ewBQAASCHISA/ISIlGGEiLh7gFAABIIchIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyjD"
 .p2align 6"#,
         vg_p192_setup = sym crate::ec_p192::vg_p192_setup::vg_p192_setup,
-        vg_p192_bits_p = sym crate::ec_p192::vg_p192_bits_p::vg_p192_bits_p,
-        vg_p192_bits_n = sym crate::ec_p192::vg_p192_bits_n::vg_p192_bits_n,
         vg_p192_add_complete = sym crate::ec_p192::vg_p192_add_complete::vg_p192_add_complete,
         vg_inv4 = sym crate::ec_p192::vg_inv4::vg_inv4,
         vg_p192_affine_x = sym crate::ec_p192::vg_p192_affine_x::vg_p192_affine_x,

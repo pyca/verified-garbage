@@ -9,8 +9,6 @@ vg_ec_brainpoolp384r1_public_key:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_brainpoolp384r1_setup}
-	call {vg_brainpoolp384r1_bits_p}
-	call {vg_brainpoolp384r1_bits_n}
 	mov rax, QWORD PTR [rdi+448]
 	mov QWORD PTR [rdi+736], rax
 	mov rax, QWORD PTR [rdi+456]
