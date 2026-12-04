@@ -40,8 +40,6 @@ import VerifiedGarbage.Proof.Ecdsa.Verify
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.JacChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.NafWindowTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointAbi
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointBoundaryTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointContract
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointDigitsTiming
@@ -52,13 +50,10 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedPoint
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSignTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedTable
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointLoopTiming
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointMain
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPoints
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPointsTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrep
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrepTiming
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointTiming
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointTopTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindow
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindowTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafMul

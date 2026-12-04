@@ -43,11 +43,4 @@ def window : Prog isa :=
  .seq (.block (infinity K K.R ++ [.movz .x .x19 521 0])) <|
  .seq digits <| .seq (.loop step (.nonzero .x .x19)) (PubNaf.finish K)
 def points : Prog isa := .seq prep7 <| .seq (PubNaf.prep K (p521.sl V)) window
-
-def verify : Prog isa :=
- let c := p521
- .seq (.block (Cfg.args c)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith c (some D)) <|
- .seq (.block (Cfg.loadS c)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer c)) <|
- .seq (VG.Impl.Ecdh.AArch64.Cfg.validate c) <|
- .seq (Cfg.scalars c) <| .seq c.nPow <| .seq (Cfg.uv c) <| .seq points (Cfg.tail c)
 end VG.Impl.Ecdsa.Verify.AArch64.P521Joint

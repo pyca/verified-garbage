@@ -4,9 +4,11 @@ import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
 
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointMain
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointMain
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointAbi
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Limbs
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Limbs
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.JacPrefix
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.JacPrefix
@@ -139,8 +141,7 @@ end
 end
 
 /-! The joint P-521 verifier satisfies the existing public verification contract.
-The width-seven generator and width-five peer digits share one doubling chain;
-all branch decisions depend only on the contract's public signature inputs. -/
+All branch decisions depend only on the contract's public signature inputs. -/
 
 @[expose] public section
 
@@ -159,9 +160,14 @@ theorem verify_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prim
     (s : State)
     (hs : verifyAArch64.pre s) :
     ∃ t s', Exec isa verifyP521 s t s' ∧ abiPreserved s s' ∧ verifyAArch64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := Joint.verify_ok (p521_ok hI) hL hO (by decide) hT
-    (pre_of hs)
-  exact ⟨t, s', he, abiPreserved_ofK he verify_abi hsv, hpost⟩
+  have hv : verifyP521.allInstrs keepsV = true := by lit_decide
+  have hc := p521_ok hI
+  have H := VG.Proof.Ecdh.AArch64.P521.crv hL hO hc.am3
+  obtain ⟨t, s', he, hsv, hpost⟩ := Limbs.verify_ok hc H hT (pre_of hs)
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, hpost⟩
+  by_cases h : r ∈ untouched
+  · exact Limbs.verify_untouched hc H hT (pre_of hs) he r h
+  · exact hsv r (by revert h; revert r; decide)
 
 /-- The contract's public inputs: the pointers, the table, and the key, digest and signature. -/
 theorem jacPublic_of_spec {s₁ s₂ : State}

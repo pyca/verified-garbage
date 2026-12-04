@@ -1,15 +1,13 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
 public import VerifiedGarbage.Spec.Ecdsa.P521
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 
-/-! # ECDSA verification over P-521 on AArch64: nine-word field elements and scalars.
+/-! # ECDSA verification over P-521 on AArch64: nine-word field elements and scalars
 
-The joint public multiplication interleaves width-seven generator digits and
-width-five peer digits, sharing one Jacobian doubling chain. The peer table
-and cached Z powers fit within the existing scratch space. -/
+`[u]G + [v]Q` is computed in 58-bit limbs (`P521Limbs.lean`). -/
 
 @[expose] public section
 
@@ -18,7 +16,7 @@ namespace VG.Impl.Ecdsa.Verify.AArch64
 open VG.AArch64
 
 /-- `vg_ecdsa_p521_verify`. -/
-def verifyP521 : Prog isa := P521Joint.verify
+def verifyP521 : Prog isa := P521Limbs.verify
 
 namespace Fn
 
