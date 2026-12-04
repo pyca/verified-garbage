@@ -8,13 +8,14 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Avx
 # ML-DSA on x86-64: rounding with AVX2
 
 `vg_mldsa_high_bits_avx2`, `vg_mldsa_low_bits_avx2`,
-`vg_mldsa_norm_lt_avx2`, `vg_mldsa_make_hint_avx2` and
-`vg_mldsa_use_hint_avx2` are `vg_mldsa_high_bits`, `vg_mldsa_low_bits`,
-`vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_use_hint`
+`vg_mldsa_norm_lt_avx2`, `vg_mldsa_make_hint_avx2`,
+`vg_mldsa_use_hint_avx2` and `vg_mldsa_power2round_avx2` are
+`vg_mldsa_high_bits`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`,
+`vg_mldsa_make_hint`, `vg_mldsa_use_hint` and `vg_mldsa_power2round`
 (`Round.lean`) on eight
 coefficients at a time, in the doublewords of `ymm` registers: in each
 128-bit lane, the VEX.256 form (`toY`) of SSE2 code on the four doublewords
-of an `xmm` register (`hbX`, `lbX`, `nlX`, `mhX`, `uhX`), with `rdi` and `r10` at the eight
+of an `xmm` register (`hbX`, `lbX`, `nlX`, `mhX`, `uhX`, `prX`), with `rdi` and `r10` at the eight
 coefficients of `r` and `out` and `rcx` counting down the 32 vectors.
 
 `Decompose` is the reference implementation's, as in `Round.lean`:
@@ -194,5 +195,25 @@ def uhY (g : Nat) : Prog isa := .seq (.block (yC g)) (rcxLoop 32 (uhBodyY g))
 def useHintAvx2 : Prog isa :=
   .seq (.block (gammaCmp .rdx ++ ([.mov .r10 (.reg .rcx)] : List Instr)))
     (.seq (.ite .e (uhY g32) (uhY g88)) (.block [.vop .vzeroupper]))
+
+/-! ## `vg_mldsa_power2round_avx2`
+
+In each lane, `t₁ = (a + 4095) >> 13`, and `t₀ = a - t₁ · 2¹³`, plus `q` if
+negative (`vcadd`). -/
+
+/-- `xmm0 ← t₁` and `xmm1 ← t₀` of `xmm0`, with `4095` in `xmm8` and `q` in `xmm15`. -/
+def prX : List Instr :=
+  [xmov .xmm1 .xmm0, xb .paddd .xmm0 .xmm8, .xop (.shift .psrld .xmm0 13), xmov .xmm2 .xmm0,
+    .xop (.shift .pslld .xmm2 13), xb .psubd .xmm1 .xmm2] ++ vcadd .xmm1 .xmm2
+
+/-- Eight coefficients of `t` (at `rdi`) to `t1` (at `rsi`) and `t0` (at `rdx`). -/
+def prBodyY : List Instr :=
+  ([.vmovdquLoad .l256 .xmm0 (at_ .rdi 0)] : List Instr) ++ toY prX ++
+    ([.vmovdquStore .l256 (at_ .rsi 0) .xmm0, .vmovdquStore .l256 (at_ .rdx 0) .xmm1, .alu .add .rdi (.imm 32),
+      .alu .add .rsi (.imm 32), .alu .add .rdx (.imm 32)] : List Instr)
+
+def power2RoundAvx2 : Prog isa :=
+  .seq (.block (yconst .xmm8 4095 ++ yconst .xmm15 8380417))
+    (.seq (rcxLoop 32 prBodyY) (.block [.vop .vzeroupper]))
 
 end VG.Impl.MlDsa.X86_64.Round

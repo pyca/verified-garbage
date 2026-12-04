@@ -43,6 +43,8 @@ lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
 .base64 "SIlEJDg="
+lea rax, [rip + {vg_mldsa_power2round_avx2}]
+.base64 "SIlEJEA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SI1kJEjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjWQkmMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjWQkaEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
@@ -55,6 +57,7 @@ call {vg_mldsa87_keygen_shared}
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_simple_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_simple_bit_pack_avx2::vg_mldsa_simple_bit_pack_avx2,
         vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
+        vg_mldsa_power2round_avx2 = sym super::mldsa44::vg_mldsa_power2round_avx2::vg_mldsa_power2round_avx2,
     )
 }
 
@@ -98,6 +101,8 @@ lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
 .base64 "SIlEJDg="
+lea rax, [rip + {vg_mldsa_power2round_avx2}]
+.base64 "SIlEJEA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SI1kJEjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjWQkmMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjWQkaEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
@@ -110,6 +115,7 @@ call {vg_mldsa87_keygen_shared}
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_simple_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_simple_bit_pack_avx2::vg_mldsa_simple_bit_pack_avx2,
         vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
+        vg_mldsa_power2round_avx2 = sym super::mldsa44::vg_mldsa_power2round_avx2::vg_mldsa_power2round_avx2,
     )
 }
 
@@ -149,6 +155,8 @@ lea rax, [rip + {vg_mldsa_simple_bit_pack}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_bit_pack}]
 .base64 "SIlEJDg="
+lea rax, [rip + {vg_mldsa_power2round}]
+.base64 "SIlEJEA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SI1kJEhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkmPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjWQkaEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
@@ -161,6 +169,7 @@ call {vg_mldsa87_keygen_shared}
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_simple_bit_pack = sym super::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
         vg_mldsa_bit_pack = sym super::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
+        vg_mldsa_power2round = sym super::mldsa44::vg_mldsa_power2round::vg_mldsa_power2round,
     )
 }
 

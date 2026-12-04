@@ -577,7 +577,7 @@ vg_mldsa44_keygen_shared:
 	add rsi, 29696
 	mov rdx, rbx
 	add rdx, 30720
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 29696
 	mov esi, 1023
@@ -616,7 +616,7 @@ vg_mldsa44_keygen_shared:
 	add rsi, 29696
 	mov rdx, rbx
 	add rdx, 30720
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 29696
 	mov esi, 1023
@@ -655,7 +655,7 @@ vg_mldsa44_keygen_shared:
 	add rsi, 29696
 	mov rdx, rbx
 	add rdx, 30720
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 29696
 	mov esi, 1023
@@ -694,7 +694,7 @@ vg_mldsa44_keygen_shared:
 	add rsi, 29696
 	mov rdx, rbx
 	add rdx, 30720
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 29696
 	mov esi, 1023

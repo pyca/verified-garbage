@@ -90,9 +90,9 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
 /-- How the functions that differ between the variants are called: which of
-them (0–7: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_add`,
+them (0–8: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_add`,
 `vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams4`, the inverse NTT,
-`vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`), its name and its code. -/
+`vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`, `vg_mldsa_power2round`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -126,8 +126,8 @@ def rejBoundedAt (c : Prog isa) (seed : Ptr) (eta : Nat) (a w : Ptr) : Prog isa 
   .seq (.block (lea .rdi seed ++ imm .rsi eta ++ lea .rdx a ++ lea .rcx w ++ ([.mov32 .r8 (.reg .r14)] : List Instr)))
     (.call "vg_mldsa_rej_bounded_poly" c)
 
-def power2RoundAt (c : Prog isa) (t t1 t0 : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi t ++ lea .rsi t1 ++ lea .rdx t0)) (.call "vg_mldsa_power2round" c)
+def power2RoundAt (sfx : String) (c : Prog isa) (t t1 t0 : Ptr) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi t ++ lea .rsi t1 ++ lea .rdx t0)) (cl 8 ("vg_mldsa_power2round" ++ sfx) c)
 
 def simpleBitPackAt (sfx : String) (c : Prog isa) (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ imm .rsi b ++ lea .rdx out ++ imm .rcx len))
@@ -205,7 +205,7 @@ def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (dotAt P.asfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
     (.seq (invNttAt P.invNttName P.invNtt (tP p) cl)
     (.seq (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i)) cl)
-    (.seq (power2RoundAt P.power2Round (tP p) (t1P p) (t0P p))
+    (.seq (power2RoundAt P.asfx P.power2Round (tP p) (t1P p) (t0P p) cl)
     (.seq (simpleBitPackAt P.asfx P.simpleBitPack (t1P p) 1023 (.r12, 32 + 320 * i) 320 cl)
       (bitPackAt P.asfx P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416 cl)))))
 
@@ -229,7 +229,8 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 def slotNames (P : Prims) (p : Params) : List String :=
   ["vg_mldsa_ntt" ++ P.asfx, Sign.dotName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName,
-    "vg_mldsa_simple_bit_pack" ++ P.asfx, "vg_mldsa_bit_pack" ++ P.asfx]
+    "vg_mldsa_simple_bit_pack" ++ P.asfx, "vg_mldsa_bit_pack" ++ P.asfx,
+    "vg_mldsa_power2round" ++ P.asfx]
 
 /-- Calls through the slots, which are above the return address. -/
 abbrev slots : Caller := fun i n c =>

@@ -1019,7 +1019,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023
@@ -1058,7 +1058,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023
@@ -1097,7 +1097,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023
@@ -1136,7 +1136,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023
@@ -1175,7 +1175,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023
@@ -1214,7 +1214,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023
@@ -1253,7 +1253,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023
@@ -1292,7 +1292,7 @@ vg_mldsa87_keygen_shared:
 	add rsi, 77824
 	mov rdx, rbx
 	add rdx, 78848
-	call {vg_mldsa_power2round}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 77824
 	mov esi, 1023

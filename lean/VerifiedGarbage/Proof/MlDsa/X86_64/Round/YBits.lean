@@ -568,3 +568,208 @@ theorem lowBitsY_verified : Verified X86_64.target lowBitsAvx2 (lowBitsContract 
       using bitsSat)
 
 end VG.Proof.MlDsa.X86_64.Round
+
+/-!
+# ML-DSA on x86-64: `vg_mldsa_power2round_avx2`
+
+As above, with two outputs: each iteration stores what `prX` computes of
+eight coefficients (`prX_ok`), `t1L` to `t1` and `t0L` to `t0`.
+-/
+
+namespace VG.Proof.MlDsa.X86_64.Round
+
+open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Round VG.Proof.MlDsa.Round
+open VG.Spec.MlDsa VG.Proof.MlDsa
+open VG.Proof.MlDsa.X86_64.Arith (dword_psubd caddL caddL_toNat caddV dword_caddV qV bc f_in32
+  coeffAt_write256 pR_contains32)
+open VG.Proof.MlKem.X86_64 (Keep Keep.gpr WP.keep gprPreserved_of XOnly YOnly ylanes yld_ok yconst_ok ifp ifn ptr_step
+  wp_rcxLoopY add_ofNat_zero lane_setReg lane_setFlags sx32 State.setMem_ymm)
+open VG.Impl.MlKem.X86_64 (xb xmov toY yconst)
+
+/-- The `t₁` that `prX` computes in a doubleword. -/
+def t1L (x : BitVec 32) : BitVec 32 := (x + 4095) >>> 13
+
+/-- The `t₀` that `prX` computes in a doubleword. -/
+def t0L (x : BitVec 32) : BitVec 32 := caddL (x - (t1L x) <<< 13)
+
+theorem t1L_toNat {x : BitVec 32} (hx : x.toNat < q) : (t1L x).toNat = (x.toNat + 4095) / 8192 := by
+  rw [q_eq] at hx
+  rw [t1L, BitVec.toNat_ushiftRight, BitVec.toNat_add, Nat.shiftRight_eq_div_pow,
+    show (4095 : BitVec 32).toNat = 4095 from rfl]
+  omega_using [hx]
+
+theorem t0L_toNat {x : BitVec 32} (hx : x.toNat < q) :
+    (t0L x).toNat = if (x.toNat + 4095) % 8192 < 4095 then (x.toNat + 4095) % 8192 + q - 4095
+      else (x.toNat + 4095) % 8192 - 4095 := by
+  have e := t1L_toNat hx
+  rw [q_eq] at hx
+  have e1 : (t1L x <<< 13).toNat = (x.toNat + 4095) / 8192 * 8192 := by
+    rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, e]; omega_using [hx]
+  rw [t0L, caddL_toNat, BitVec.toNat_sub, e1, q_eq]
+  split <;> split <;> omega_arith
+
+theorem prX_ok (s : State) (h8 : Bc (s.xmm .xmm8) 4095) (hq : s.xmm .xmm15 = qV) :
+    WP isa (.block prX) s fun s' => (∀ e < 4, dword (s'.xmm .xmm0) e = t1L (dword (s.xmm .xmm0) e) ∧
+      dword (s'.xmm .xmm1) e = t0L (dword (s.xmm .xmm0) e)) ∧ XOnly [.xmm0, .xmm1, .xmm2] s s' := by
+  simp only [prX, xmov, xb, VG.Impl.MlDsa.X86_64.Arith.vcadd, List.cons_append, List.nil_append]
+  vrun [VG.X86_64.eval_movdqa]
+  refine ⟨fun e he => ?_, by xonly⟩
+  rw [hq, show ∀ d, XBinOp.paddd.eval d (XBinOp.pand.eval (XShiftOp.psrad.eval d 31) qV) = caddV d from
+    fun _ => rfl, dword_caddV _ he]
+  simp (disch := first | decide | with_reducible assumption) only [dword_psubd, dword_psrld,
+    dword_pslld, dword_paddd, h8 e he]
+  exact ⟨rfl, rfl⟩
+
+theorem lane_prX : laneSseBlock (toY prX) = some prX := by decide +kernel
+
+/-- Eight coefficients in `ymm d`, from those of its lanes. -/
+theorem ymm_coeff {s : State} {d : XReg} {v : Nat → BitVec 32} {j : Nat}
+    (h : ∀ l < 2, ∀ e < 4, dword (s.lane d l) e = v (j + 4 * l + e)) {k : Nat} (hk : j ≤ k ∧ k < j + 8) :
+    (s.ymm d).extractLsb' (32 * (k - j)) 32 = v k := by
+  rw [State.ymm, Arith.extract_ymm _ _ (by omega_using [hk])]
+  split
+  · rename_i h4
+    have := h 0 (by decide) (k - j) h4
+    rwa [show j + 4 * 0 + (k - j) = k by omega_using [hk]] at this
+  · rename_i h4
+    have := h 1 (by decide) (k - j - 4) (by omega_using [hk])
+    rwa [show j + 4 * 1 + (k - j - 4) = k by omega_using [h4]] at this
+
+/-- After `i` vectors of eight, the coefficients of both outputs before `8i` are written. -/
+structure PrInv (s₀ : State) (i : Nat) (s : State) : Prop where
+  rdi : s.gpr .rdi = s₀.gpr .rdi + BitVec.ofNat 64 (32 * i)
+  rsi : s.gpr .rsi = s₀.gpr .rsi + BitVec.ofNat 64 (32 * i)
+  rdx : s.gpr .rdx = s₀.gpr .rdx + BitVec.ofNat 64 (32 * i)
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  yc : ∀ l < 2, s.lane .xmm8 l = bc 4095 ∧ s.lane .xmm15 l = qV
+  frame : Frame [pR (s₀.gpr .rsi), pR (s₀.gpr .rdx)] s₀.mem s.mem
+  t1 : ∀ k < 8 * i, coeffAt s.mem (s₀.gpr .rsi) k = t1L (coeffAt s₀.mem (s₀.gpr .rdi) k)
+  t0 : ∀ k < 8 * i, coeffAt s.mem (s₀.gpr .rdx) k = t0L (coeffAt s₀.mem (s₀.gpr .rdi) k)
+
+section
+variable {s₀ : State} (hp : power2RoundK.pre s₀)
+include hp
+
+theorem pr_step {i : Nat} (hi : i < 32) {s : State} (hI : PrInv s₀ i s) :
+    WP isa (.block (prBodyY ++ ([.alu .sub .rcx (.imm 1)] : List Instr))) s fun s' =>
+      PrInv s₀ (i + 1) s' ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) := by
+  have j0 : 8 * i + 8 ≤ 256 := by omega_using [hi]
+  have hr : pR (s₀.gpr .rdi) ∈ s.rd ++ s.wr := by rw [hI.rd, hp.1]; simp
+  have hw1 : pR (s₀.gpr .rsi) ∈ s.wr := by rw [hI.wr, hp.2.1]; simp
+  have hw0 : pR (s₀.gpr .rdx) ∈ s.wr := by rw [hI.wr, hp.2.1]; simp
+  have d1 := hp.2.2.1
+  have d0 := hp.2.2.2.1
+  have d10 := hp.2.2.2.2.1
+  have ea : ∀ a : Addr, a + BitVec.ofNat 64 (32 * i) = coeffAddr a (8 * i) := fun a => by
+    congr 2; omega_using []
+  have e1 : s.gpr .rdi + BitVec.ofNat 64 0 = coeffAddr (s₀.gpr .rdi) (8 * i) := by
+    rw [add_ofNat_zero, hI.rdi, ea]
+  rw [prBodyY, List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (yld_ok (by rw [e1]; exact f_in32 hr j0)) fun s1 ⟨L1, o1⟩ => ?_
+  have yc1 : ∀ l < 2, s1.lane .xmm8 l = bc 4095 ∧ s1.lane .xmm15 l = qV := fun l hl => by
+    rw [o1.lane _ (by decide) l hl, o1.lane _ (by decide) l hl]; exact hI.yc l hl
+  rw [WP.block_append_iff]
+  refine WP.mono (ylanes lane_prX (P := fun l t => ∀ e < 4, dword (t.xmm .xmm0) e = t1L (dword ((s1.proj l).xmm .xmm0) e) ∧
+      dword (t.xmm .xmm1) e = t0L (dword ((s1.proj l).xmm .xmm0) e))
+    fun l hl => prX_ok _ (by rw [State.proj_xmm, (yc1 l hl).1]; exact bc_ofDwords _)
+      (by rw [State.proj_xmm, (yc1 l hl).2])) fun s3 ⟨B3, o3⟩ => ?_
+  have o13 := o1.trans o3
+  have g1 : s3.gpr .rsi = coeffAddr (s₀.gpr .rsi) (8 * i) := by rw [o13.gpr, hI.rsi, ea]
+  have g0 : s3.gpr .rdx = coeffAddr (s₀.gpr .rdx) (8 * i) := by rw [o13.gpr, hI.rdx, ea]
+  have w1 : InRegions s3.wr (s3.gpr .rsi) 32 := by rw [o13.wr, g1]; exact f_in32 hw1 j0
+  have w0 : InRegions s3.wr (s3.gpr .rdx) 32 := by rw [o13.wr, g0]; exact f_in32 hw0 j0
+  have hs : ∀ l < 2, ∀ e < 4, dword ((s1.proj l).xmm .xmm0) e = coeffAt s₀.mem (s₀.gpr .rdi) (8 * i + 4 * l + e) :=
+    fun l hl e he => by
+      rw [State.proj_xmm, L1 l hl, e1, dword_readW _ _ he, Arith.lane_load, VG.Proof.MlDsa.Arith.coeffAddr_add, ← coeffAt_eq,
+        coeffAt_frame hI.frame (by simpa using ⟨d1, d0⟩) (by rw [n_eq]; omega_using [hi, hl, he])]
+  have v1 : ∀ l < 2, ∀ e < 4, dword (s3.lane .xmm0 l) e =
+      t1L (coeffAt s₀.mem (s₀.gpr .rdi) (8 * i + 4 * l + e)) :=
+    fun l hl e he => by rw [← State.proj_xmm, (B3 l hl e he).1, hs l hl e he]
+  have v0 : ∀ l < 2, ∀ e < 4, dword (s3.lane .xmm1 l) e =
+      t0L (coeffAt s₀.mem (s₀.gpr .rdi) (8 * i + 4 * l + e)) :=
+    fun l hl e he => by rw [← State.proj_xmm, (B3 l hl e he).2, hs l hl e he]
+  vrund [State.store256_eq, State.setMem_gpr, State.setMem_wr, State.setMem_mem, State.setMem_rd,
+    State.setMem_ymm, w1, w0, sx32]
+  have f1 : ∀ (m : Mem) (x : BitVec 256), Frame [pR (s₀.gpr .rsi)] m (m.writeW (coeffAddr (s₀.gpr .rsi) (8 * i)) x) :=
+    fun m x => (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (pR_contains32 _ j0)
+  have f0 : ∀ (m : Mem) (x : BitVec 256), Frame [pR (s₀.gpr .rdx)] m (m.writeW (coeffAddr (s₀.gpr .rdx) (8 * i)) x) :=
+    fun m x => (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (pR_contains32 _ j0)
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk => ?_, fun k hk => ?_⟩, ?_⟩
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq, State.setMem_gpr]
+    rw [o13.gpr, hI.rdi]; exact ptr_step _ i 32
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq, State.setMem_gpr]
+    rw [o13.gpr, hI.rsi]; exact ptr_step _ i 32
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq, State.setMem_gpr]
+    rw [o13.gpr, hI.rdx]; exact ptr_step _ i 32
+  · simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags, State.setMem_rd]; rw [o13.rd, hI.rd]
+  · simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags, State.setMem_wr]; rw [o13.wr, hI.wr]
+  · intro l hl
+    simp only [lane_setReg, lane_setFlags, State.setMem_lane]
+    rw [o3.lane _ (by decide) l hl, o3.lane _ (by decide) l hl]; exact yc1 l hl
+  · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags, State.setMem_mem]
+    rw [g1, g0, o13.mem]
+    exact (hI.frame.writeW (by simp) _ (pR_contains32 _ j0)).writeW (by simp) _ (pR_contains32 _ j0)
+  · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags, State.setMem_mem]
+    rw [g1, g0, o13.mem, coeffAt_frame (f0 _ _) (by simpa using d10) (by rw [n_eq]; omega_using [hk, hi]),
+      coeffAt_write256 _ _ j0 _ (by omega_using [hk, hi])]
+    split
+    · rename_i h; exact ymm_coeff (v := fun k => t1L (coeffAt s₀.mem (s₀.gpr .rdi) k)) v1 h
+    · rename_i h; exact hI.t1 k (by omega_using [h, hk])
+  · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags, State.setMem_mem]
+    rw [g1, g0, o13.mem, coeffAt_write256 _ _ j0 _ (by omega_using [hk, hi])]
+    split
+    · rename_i h; exact ymm_coeff (v := fun k => t0L (coeffAt s₀.mem (s₀.gpr .rdi) k)) v0 h
+    · rename_i h
+      rw [coeffAt_frame (f1 _ _) (by simpa using d10.symm) (by rw [n_eq]; omega_using [hk, hi])]
+      exact hI.t0 k (by omega_using [h, hk])
+  · exact ⟨by rw [o13.gpr], by rw [o13.gpr]⟩
+
+theorem power2RoundY_ok : WP isa power2RoundAvx2 s₀ fun s' => Frame [pR (s₀.gpr .rsi), pR (s₀.gpr .rdx)] s₀.mem s'.mem ∧
+    (∀ k < 256, coeffAt s'.mem (s₀.gpr .rsi) k = t1L (coeffAt s₀.mem (s₀.gpr .rdi) k)) ∧
+    ∀ k < 256, coeffAt s'.mem (s₀.gpr .rdx) k = t0L (coeffAt s₀.mem (s₀.gpr .rdi) k) := by
+  unfold power2RoundAvx2
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (yconst_ok .xmm8 _ s₀) fun s1 ⟨l1, k1, m1, _, _⟩ => ?_
+  refine WP.mono (yconst_ok .xmm15 _ s1) fun s2 ⟨l2, k2, m2, _, o2⟩ => ?_
+  have k := k1.trans k2
+  refine WP.seq (WP.mono (wp_rcxLoopY (N := 32) (by decide) (by decide) (PrInv s₀) (fun u o hy _ => ?_)
+    fun i hi u hI => pr_step hp hi hI) fun u hI => ?_)
+  · have ge : ∀ r ∈ [Reg.rdi, .rsi, .rdx], u.gpr r = s₀.gpr r + BitVec.ofNat 64 (32 * 0) := fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl <;>
+        rw [o.keep.gpr (by decide), k.gpr (by decide), Nat.mul_zero, add_ofNat_zero]
+    exact ⟨ge _ (by simp), ge _ (by simp), ge _ (by simp), by rw [o.keep.2.1, k.2.1], by rw [o.keep.2.2, k.2.2],
+      fun l hl => by
+        simp only [State.lane]; rw [o.xmm, hy]
+        exact ⟨(o2 _ (by decide) l hl).trans (l1 l hl), (l2 l hl).trans (by decide)⟩,
+      by rw [o.mem, m2, m1]; exact Frame.refl _ _, fun k hk => absurd hk (by omega_using []),
+      fun k hk => absurd hk (by omega_using [])⟩
+  · refine WP.mono (Q := fun (u' : State) => u'.mem = u.mem) (by vrund; rfl) fun u' hm' => ?_
+    rw [hm']
+    exact ⟨hI.frame, hI.t1, hI.t0⟩
+
+theorem power2RoundY_correct :
+    ∃ t s', Exec isa power2RoundAvx2 s₀ t s' ∧ abiPreserved s₀ s' ∧ power2RoundK.post s₀ s' := by
+  obtain ⟨t, s', he, ⟨hf, h1, h0⟩, hk⟩ := WP.keep [.rax, .rcx, .rsi, .rdi, .rdx] (power2RoundY_ok hp) (by decide +kernel)
+  have hr : Reduced s₀.mem (s₀.gpr .rdi) := hp.2.2.2.2.2.2.2.2
+  refine ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he (gprPreserved_of hk (by decide) hf ?_), ?_, ?_⟩
+  · simpa using ⟨hp.2.2.2.2.2.2.1, hp.2.2.2.2.2.2.2.1⟩
+  · refine natPolyIs_of_toNat fun k hk => ?_
+    rw [h1 k hk, map_get _ _ hk, t1L_toNat (hr k hk), power2Round_eq, ← polyAt_val hr hk]
+    exact (Int.toNat_natCast _).symm
+  · refine polyIs_of_toNat fun k hk => ?_
+    rw [h0 k hk, map_get _ _ hk, t0L_toNat (hr k hk), power2Round_t0, polyAt_val hr hk]
+
+end
+
+theorem power2RoundY_ct : ConstantTime isa power2RoundK.pre power2RoundK.pub power2RoundAvx2 :=
+  VG.Taint.constantTime (A := X86_64.taint) p2rτ p2r_agree (by taint_decide)
+
+theorem power2RoundY_verified : Verified X86_64.target power2RoundAvx2 (power2RoundContract X86_64.abi) :=
+  Verified.of_correct (fun _ hp => power2RoundY_correct hp) power2RoundY_ct (by
+    round_implies [power2RoundContract, power2RoundSig, power2RoundK, X86_64.abi, X86_64.argRegs] [p2rSat]
+      using p2rSat)
+
+end VG.Proof.MlDsa.X86_64.Round
