@@ -32,19 +32,31 @@ open VG VG.X86_64
 
 /-! ## The table -/
 
+/-- `2¹⁶ mod q`. -/
+def R : Nat := 2285
+
+/-- `γ` of the pair of coefficients `t`, times `2¹⁶`. -/
+def gam (t : Nat) : Nat := if t % 2 = 0 then zmTab (64 + t / 2) else 3329 - zmTab (64 + t / 2)
+
+/-- Constant `k`, times `2¹⁶`, modulo `q`: zeta `k` for `k < 128`, then 1,
+`128⁻¹`, `128⁻¹` times zeta 1, `2¹⁶`, and `2¹⁶ γ` of each pair of coefficients. -/
+def zc (k : Nat) : Nat :=
+  if k < 128 then zmTab k else if k = 128 then R else if k = 129 then 3303 * R % 3329
+  else if k = 130 then 3303 * zmTab 1 % 3329 else if k = 131 then R * R % 3329 else R * gam (k - 132) % 3329
+
 /-- What a word of the table is. -/
 inductive Cst
   /-- The word `v`. -/
   | w (v : Nat)
-  /-- `v mod q`, and `v mod q` times `q⁻¹ mod 2¹⁶`. -/
-  | z (v : Nat)
-  | zn (v : Nat)
+  /-- Constant `k`, times `2¹⁶`, and that times `q⁻¹ mod 2¹⁶`. -/
+  | z (k : Nat)
+  | zn (k : Nat)
   deriving DecidableEq, Inhabited
 
 def Cst.val : Cst → Nat
   | .w v => v
-  | .z v => v % 3329
-  | .zn v => v % 3329 * 62209 % 65536
+  | .z k => zc k
+  | .zn k => zc k * 62209 % 65536
 
 /-- The place of the doubleword that a layer of `NTT` puts at place `p` of two registers. -/
 def rot (p : Nat) : Nat := p / 2 + 16 * (p % 2)
@@ -52,50 +64,40 @@ def rot (p : Nat) : Nat := p / 2 + 16 * (p % 2)
 /-- The place of the one that a layer of `NTT⁻¹` puts at `p`. -/
 def unrot (p : Nat) : Nat := 2 * p % 32 + p / 16
 
+/-- A row of the table. -/
+def row32w (f : Nat → Cst) : List Cst := (List.range 32).map f
+
 /-- The two rows of the indices of the permutation `f` of two registers' doublewords. -/
-def ixrows (f : Nat → Nat) : List (Nat → Cst) :=
-  [fun i => .w (if i % 2 = 0 then f (i / 2) else 0), fun i => .w (if i % 2 = 0 then f (16 + i / 2) else 0)]
+def ixrows (f : Nat → Nat) : List (List Cst) :=
+  [row32w fun i => .w (if i % 2 = 0 then f (i / 2) else 0), row32w fun i => .w (if i % 2 = 0 then f (16 + i / 2) else 0)]
 
-/-- Two rows of constants, `z` and `z'`. -/
-def zrows (f : Nat → Nat) : List (Nat → Cst) := [fun i => .z (f i), fun i => .zn (f i)]
-
-/-- `2¹⁶ mod q`. -/
-def R : Nat := 2285
-
-/-- `γ` of the pair of coefficients `t`, times `2¹⁶`. -/
-def gam (t : Nat) : Nat := if t % 2 = 0 then zmTab (64 + t / 2) else 3329 - zmTab (64 + t / 2)
+/-- The two rows of the constants `f`. -/
+def zrows (f : Nat → Nat) : List (List Cst) := [row32w fun i => .z (f i), row32w fun i => .zn (f i)]
 
 /-- The rows of the table, 32 words each:
 * 0: `q`;
 * 1, 3, 5, 7: the permutations of `NTT`, and of `NTT⁻¹`: its first layer's,
   its last's, and its others';
-* 9 (and 10): `2¹⁶ mod q`; 11: `2³² mod q`; 13: `128⁻¹ · 2¹⁶`, and 15: times
-  zeta 1;
+* 9: 1; 11: `2¹⁶`; 13: `128⁻¹`, and 15: times zeta 1;
 * 17 to 30: zetas 1 to 7;
 * 31 to 62: the zetas of the layers with `len` of 16, 8, 4 and 2, for each two registers;
 * 63 to 78: what each register of `ĝ` is multiplied by for `(g₀, g₁ γ)`;
 * 79 and 80: the words of a register, each in a doubleword, in two registers;
   81: their mask; 82: ones; 83: `q⁻¹ mod 2¹⁶`; 84: `q` in doublewords. -/
-def rows : List (Nat → Cst) :=
-  [fun _ => .w 3329] ++ ixrows rot ++ ixrows (fun p => unrot (31 - p)) ++ ixrows (fun p => 31 - unrot p) ++
-  ixrows unrot
-  ++ zrows (fun _ => R) ++ zrows (fun _ => R * R) ++ zrows (fun _ => 3303 * R) ++
-  zrows (fun _ => 3303 * zmTab 1) ++
-  (List.range 7).flatMap (fun k => zrows fun _ => zmTab (k + 1)) ++
+def rows : List (List Cst) :=
+  [row32w fun _ => .w 3329] ++ ixrows rot ++ ixrows (fun p => unrot (31 - p)) ++ ixrows (fun p => 31 - unrot p) ++
+  ixrows unrot ++ zrows (fun _ => 128) ++ zrows (fun _ => 131) ++ zrows (fun _ => 129) ++ zrows (fun _ => 130) ++
+  (List.range 7).flatMap (fun k => zrows fun _ => k + 1) ++
   (List.range 4).flatMap (fun l => (List.range 4).flatMap fun j =>
-    zrows fun i => zmTab (8 * 2 ^ l + 2 * 2 ^ l * j + i / 2 % (2 * 2 ^ l))) ++
-  (List.range 8).flatMap (fun b => zrows fun i => if i % 2 = 0 then R * R else R * gam (16 * b + i / 2)) ++
-  [fun i => .w (i / 2), fun i => .w (16 + i / 2), fun i => .w (if i % 2 = 0 then 65535 else 0), fun _ => .w 1,
-    fun _ => .w 62209, fun i => .w (if i % 2 = 0 then 3329 else 0)]
-
-/-- Word `i` of row `r`. -/
-def word (r i : Nat) : Nat := ((rows.getD r fun _ => .w 0) i).val
+    zrows fun i => 8 * 2 ^ l + 2 * 2 ^ l * j + i / 2 % (2 * 2 ^ l)) ++
+  (List.range 8).flatMap (fun b => zrows fun i => if i % 2 = 0 then 131 else 132 + 16 * b + i / 2) ++
+  [row32w fun i => .w (i / 2), row32w fun i => .w (16 + i / 2), row32w fun i => .w (if i % 2 = 0 then 65535 else 0),
+    row32w fun _ => .w 1, row32w fun _ => .w 62209, row32w fun i => .w (if i % 2 = 0 then 3329 else 0)]
 
 /-- The table. -/
-def zTab : List (BitVec 64) :=
-  (List.range rows.length).flatMap fun r => (List.range 8).map fun j =>
-    BitVec.ofNat 64 (word r (4 * j) + 2 ^ 16 * word r (4 * j + 1) + 2 ^ 32 * word r (4 * j + 2) +
-      2 ^ 48 * word r (4 * j + 3))
+def zTab : List (BitVec 64) := rows.flatMap fun r => (List.range 8).map fun j =>
+  BitVec.ofNat 64 ((r.getD (4 * j) default).val + 2 ^ 16 * (r.getD (4 * j + 1) default).val +
+    2 ^ 32 * (r.getD (4 * j + 2) default).val + 2 ^ 48 * (r.getD (4 * j + 3) default).val)
 
 /-- The name of the table. -/
 def zTbl : String := "VG_MLKEM_ZETAS_AVX512"
