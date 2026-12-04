@@ -83,6 +83,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     makeHint := B.makeHint
     sfx := B.sfx
     asfx := B.asfx
+    nsfx := B.nsfx
     montgomery := B.montgomery
     dot4 := B.dot4
     dot5 := B.dot5

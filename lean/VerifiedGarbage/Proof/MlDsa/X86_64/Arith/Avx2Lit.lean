@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -8,6 +9,7 @@ import VerifiedGarbage.Proof.Sha3.RcLit
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
+meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -18,12 +20,12 @@ import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
 /-!
-# ML-DSA on x86-64: the AVX2 arithmetic as literals
+# ML-DSA on x86-64: the AVX2 and AVX-512 arithmetic as literals
 
-The code of the functions of `Backend.avx2Combined`, built by functions
+The code of the functions of `Backend.avx2Combined` and of the AVX-512 transforms, built by functions
 (unrolled layers, `yconst`, …), as literals (`materialize_code`,
 `Proof/Framework/Lit.lean`), for the checks that evaluate it
-(`ArithImpl.avx2`).
+(`ArithImpl.avx2`, `ArithImpl.avx512Ntt`).
 -/
 
 @[expose] public section
@@ -35,6 +37,8 @@ open Impl.MlDsa.X86_64
 materialize_code Arith.lazyNtt
 materialize_code Arith.montInvBody
 materialize_code Arith.montNttInvAvx2
+materialize_code Arith.Avx512.ntt
+materialize_code Arith.Avx512.nttInv
 materialize_code Arith.montMulAvx2
 materialize_code Arith.dot4Avx2 := Arith.dotAvx2 4
 materialize_code Arith.dot5Avx2 := Arith.dotAvx2 5

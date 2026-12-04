@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.PackY
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YUse
@@ -771,5 +772,22 @@ def ArithImpl.avx512 : ArithImpl where
   features := ["avx", "avx2", "avx512f", "avx512vl"]
   level := .evex
   sides := avx512_sides
+
+/-- `avx512Backend` with the AVX-512 transforms. -/
+abbrev avx512NttBackend : Backend :=
+  { avx512Backend with ntt := Avx512.ntt, invNtt := Avx512.nttInv, nsfx := "_avx512" }
+
+theorem avx512Ntt_sides : ArithSides avx512NttBackend Impl.Scrub.X86_64.VecLevel.evex.level :=
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+
+/-- `ArithImpl.avx512` with the AVX-512 transforms. -/
+def ArithImpl.avx512Ntt : ArithImpl where
+  code := avx512NttBackend
+  ok := { ArithImpl.avx512.ok with
+    ntt := FnOk.of Arith.Avx512.ntt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    invNtt := FnOk.of Arith.Avx512.inv_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
+  features := ["avx", "avx2", "avx512f", "avx512vl"]
+  level := .evex
+  sides := avx512Ntt_sides
 
 end VG.Proof.MlDsa.X86_64

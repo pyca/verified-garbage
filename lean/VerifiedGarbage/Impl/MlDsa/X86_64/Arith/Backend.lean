@@ -65,9 +65,11 @@ structure Backend where
   bitPack : Prog isa
   power2Round : Prog isa
   /-- What the names of its functions but the samplers (`rej8`, `expandMask4`, `streams4`) end
-  with: `sfx` but for an implementation that differs from another only in its samplers,
-  whose other functions it shares, under that other's names. -/
+  with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
+  /-- What the names of `vg_mldsa_ntt` and `vg_mldsa_inv_ntt` end with: `asfx`, but for an
+  implementation that shares the other functions of `asfx` and not these. -/
+  nsfx : String
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
@@ -75,7 +77,7 @@ def Backend.sse2 : Backend :=
     Round.lowBits, Round.normLt, Round.makeHint, Round.useHint, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 7,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Pack.simpleBitPack, Pack.bitPack,
-    Round.power2Round, ""⟩
+    Round.power2Round, "", ""⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -87,6 +89,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], ""⟩
+    .block [], .block [], .block [], .block [], .block [], "", ""⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

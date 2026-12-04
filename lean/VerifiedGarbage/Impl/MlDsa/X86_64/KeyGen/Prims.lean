@@ -48,6 +48,8 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
+  /-- What those of the NTT and its inverse end with (`Arith.Backend.nsfx`). -/
+  nsfx : String := asfx
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Prims.dot (P : Prims) (c : Nat) : Prog isa :=
