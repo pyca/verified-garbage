@@ -6,31 +6,31 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Avx2
 /-!
 # ML-DSA on x86-64: the polynomial arithmetic with AVX2
 
-`vg_mldsa_ntt_avx2`, `vg_mldsa_inv_ntt_avx2`, `vg_mldsa_multiply_ntt_avx2`,
-`vg_mldsa_add_avx2` and `vg_mldsa_sub_avx2` are their SSE2 versions (`Ntt.lean`, `Mul.lean`,
-`AddSub.lean`) on eight coefficients at a time, four in each 128-bit lane of
-AVX2 registers: in each lane, the VEX.256 form of the SSE2 code (`toY`,
-`Impl/MlKem/X86_64/Avx.lean`) does what the SSE2 code does to an `xmm`
+The polynomial arithmetic on eight coefficients at a time, four in each 128-bit lane of
+AVX2 registers: in each lane, the VEX.256 form of SSE2 code (`toY`,
+`Impl/MlKem/X86_64/Avx.lean`) does what that code does to an `xmm`
 register, with `q`, `-q⁻¹ mod 2³²` (and `2⁶⁴ mod q`) in both lanes of
 `ymm15`, `ymm14` (and `ymm11`) (`yconsts`).
 
-The layers of the NTT and its inverse, each a pass over `f` with `rdx` at
-the coefficients it loads and `r8` at the zetas of the table:
+The layers of the NTT (`Lazy.lean`) and its inverse (`Montgomery.lean`), each
+a pass over `f` with `rdx` at the coefficients it loads and `r8` at the byte
+of its zetas in a static table, at `r9`, that holds them in the order the
+layers take them (`zetaYTab`):
 
 * `len ≥ 8` (`ylay`): each block with its zeta in both lanes of `ymm13`
-  (`yzeta1`), and `len / 8` times the butterflies of the eight
+  (`zeta8`), and `len / 8` times the butterflies of the eight
   coefficients `w[j]` and the eight `w[j + len]`;
 * `len = 4` (`ylay4`): two blocks at a time, their lower halves gathered
   into `ymm0` and their upper halves into `ymm1` by `vperm2i128`, with the
-  zeta of each in a lane of `ymm13` (`yzetaS`: `vpshufd` and `vpblendd`);
+  zeta of each in a lane of `ymm13`;
 * `len = 2` and `len = 1` (`ylay2`, `ylay1`): in each lane `l`, what
   `vlay2` and `vlay1` do to `xmm0` and `xmm1` (or `xmm2`), with lane `l` of
   the two loads of 32 bytes holding the coefficients at `16l` and
-  `32 + 16l`, and the zetas of the blocks there in lane `l` of `ymm13`
-  (`yzetaS`, or `vpermq` of eight zetas).
+  `32 + 16l`, and the zetas of the blocks there in lane `l` of `ymm13`.
 
-`NTT⁻¹` then scales every coefficient (`yscale`). As in the SSE2 code,
-`vg_mldsa_multiply*_ntt_avx2` load the last eight coefficients of `h` to
+`NTT⁻¹` takes the zetas of a layer from the last to the first, so it reads the
+same table backwards (`zeta2R`, `zeta1R`). As in the SSE2 code,
+the products load the last eight coefficients of `h` to
 `ymm6` first; the loop stores the first 248, and the last eight are stored
 last. Every function clears the upper halves of
 the vector registers before returning (`vzeroupper`). Every address and
@@ -52,38 +52,64 @@ def yepi : List Instr := [.vop .vzeroupper]
 
 /-! ## The NTT and its inverse -/
 
-/-- The zeta at `[r8]` in every doubleword of both lanes of `ymm13`, and in
-those of `ymm12`: `vzeta 0` in each lane. -/
-def yzeta1 : List Instr :=
-  .vbroadcasti128 .xmm13 (at_ .r8 0) :: toY [.xop (.pshufd .xmm13 .xmm13 0), .xop (.pshufd .xmm12 .xmm13 0xF5)]
+/-- The zetas times `2³² mod q` in the order the layers take them, eight
+doublewords (a register) at a time but for the layers with `len ≥ 8`: zetas
+`0, …, 31` twice each; for `len = 4`, the zetas of two blocks in the lanes; for
+`len = 2`, those of four blocks, twice each, and for `len = 1`, those of
+eight, in the order in which `gath2` and `gath1` leave the blocks. -/
+def zetaYTab (j : Nat) : Nat :=
+  zmTab (if j < 64 then j / 2 else if j < 192 then 32 + (j - 64) / 4
+    else if j < 320 then 64 + 4 * ((j - 192) / 8) + j / 4 % 2 + 2 * (j % 4 / 2)
+    else 128 + 8 * ((j - 320) / 8) + 2 * (j / 4 % 2) + j % 4 + 2 * (j % 4 / 2))
 
-/-- The four zetas at `[r8]` in both lanes, arranged by `vpshufd` with `o₀`
-into lane 0 of `ymm13` and with `o₁` into lane 1 (through `ymm2`), and its
-odd doublewords in the even ones of `ymm12`. -/
-def yzetaS (o₀ o₁ : BitVec 8) : List Instr :=
-  .vbroadcasti128 .xmm13 (at_ .r8 0) ::
-    toY ([.xop (.pshufd .xmm2 .xmm13 o₁), .xop (.pshufd .xmm13 .xmm13 o₀)] : List Instr) ++
-    ([.vop (.vpblendd .l256 .xmm13 .xmm13 .xmm2 0xF0)] : List Instr) ++ toY [.xop (.pshufd .xmm12 .xmm13 0xF5)]
+/-- The name of the static table of `zetaYTab`'s 448 doublewords. -/
+def zetaYTbl : String := "VG_MLDSA_ZETAS_AVX2"
 
-/-- A layer with `len ≥ 8` and butterflies `bf`: its `128 / len` blocks, the
-first with the zeta `k`, the zeta pointer moving by `dz` bytes. -/
-def ylay (bf : List Instr) (len k : Nat) (dz : BitVec 32) : Prog isa :=
-  .seq (.block (([.mov .rdx (.reg .rdi)] : List Instr) ++ leaR .r8 .rsi (4 * k) ++
-    ([.mov32 .rax (.imm (BitVec.ofNat 32 (128 / len)))] : List Instr))) <|
-  .loop (.seq (.block (yzeta1 ++ ([.alu .add .r8 (.imm dz)] : List Instr)))
+/-- The 32 bytes at `r8` of the table, whose address is in `r9`, to `ymm13`. -/
+def zld : Instr :=
+  .vmovdquTbl .xmm13 { base := .r9, index := some .r8 } zetaYTbl (tabWords zetaYTab 448)
+
+/-- Zetas that are the same in both doublewords of each quadword of `ymm13`
+to `ymm12` too. -/
+def zdup : Instr := .vop (.vmovdqa .l256 .xmm12 .xmm13)
+
+/-- The zeta of a layer with `len ≥ 8`, in every doubleword of `ymm13` and `ymm12`. -/
+def zeta8 : List Instr := [zld, .vop (.vpermq .xmm13 .xmm13 0), zdup]
+
+/-- The zetas of the layers with `len = 4` and `len = 2` of `NTT`. -/
+def zeta2 : List Instr := [zld, zdup]
+
+/-- Those of `NTT⁻¹`, whose blocks take the zetas in decreasing order. -/
+def zeta2R : List Instr := [zld, .vop (.vpermq .xmm13 .xmm13 0x1B), zdup]
+
+/-- The zetas of the layer with `len = 1` of `NTT`, their odd doublewords in
+the even ones of `ymm12`. -/
+def zeta1 : List Instr := zld :: toY [.xop (.pshufd .xmm12 .xmm13 0xF5)]
+
+/-- Those of `NTT⁻¹`. -/
+def zeta1R : List Instr :=
+  zld :: .vop (.vpermq .xmm13 .xmm13 0x1B) :: toY [.xop (.pshufd .xmm13 .xmm13 0xB1), .xop (.pshufd .xmm12 .xmm13 0xF5)]
+
+/-- `rdx` at the first coefficient and `r8` at byte `o` of the table. -/
+def ylayPre (o : Nat) : List Instr := [.mov .rdx (.reg .rdi), .mov32 .r8 (.imm (BitVec.ofNat 32 o))]
+
+/-- A layer with `len ≥ 8` and butterflies `bf`: its `128 / len` blocks, with
+the zeta of the first at byte `o` of the table and that of the next `dz`
+bytes further. -/
+def ylay (bf : List Instr) (len o : Nat) (dz : BitVec 32) : Prog isa :=
+  .seq (.block (ylayPre o ++ ([.mov32 .rax (.imm (BitVec.ofNat 32 (128 / len)))] : List Instr))) <|
+  .loop (.seq (.block (zeta8 ++ ([.alu .add .r8 (.imm dz)] : List Instr)))
     (.seq (rcxLoop (len / 8) (([.vmovdquLoad .l256 .xmm0 (at_ .rdx 0),
         .vmovdquLoad .l256 .xmm1 (at_ .rdx (4 * len))] : List Instr) ++ toY bf ++
         ([.vmovdquStore .l256 (at_ .rdx 0) .xmm0, .vmovdquStore .l256 (at_ .rdx (4 * len)) .xmm3,
           .alu .add .rdx (.imm 32)] : List Instr)))
       (.block [.alu .add .rdx (.imm (BitVec.ofNat 32 (4 * len))), .alu .sub .rax (.imm 1)]))) .ne
 
-/-- The layer with `len = 4`, two blocks at a time: the first with the zeta
-`k`, the zetas of a pair at `[r8]` arranged by `yzetaS o₀ o₁`, the zeta
-pointer moving by `dz` bytes. -/
-def ylay4 (bf : List Instr) (k : Nat) (o₀ o₁ : BitVec 8) (dz : BitVec 32) : Prog isa :=
-  .seq (.block (([.mov .rdx (.reg .rdi)] : List Instr) ++ leaR .r8 .rsi (4 * k))) <|
-  rcxLoop 16 (([.vmovdquLoad .l256 .xmm4 (at_ .rdx 0), .vmovdquLoad .l256 .xmm5 (at_ .rdx 32)] : List Instr) ++
-    yzetaS o₀ o₁ ++
+/-- The layer with `len = 4`, two blocks at a time, with their zetas from the
+table (`zl`), the first at byte `o`, the next `dz` bytes further. -/
+def ylay4 (bf : List Instr) (o : Nat) (zl : List Instr) (dz : BitVec 32) : Prog isa :=
+  .seq (.block (ylayPre o)) <|
+  rcxLoop 16 (([.vmovdquLoad .l256 .xmm4 (at_ .rdx 0), .vmovdquLoad .l256 .xmm5 (at_ .rdx 32)] : List Instr) ++ zl ++
     ([.alu .add .r8 (.imm dz), .vop (.vperm2i128 .xmm0 .xmm4 .xmm5 0x20),
       .vop (.vperm2i128 .xmm1 .xmm4 .xmm5 0x31)] : List Instr) ++ toY bf ++
     ([.vop (.vperm2i128 .xmm4 .xmm0 .xmm3 0x20), .vop (.vperm2i128 .xmm5 .xmm0 .xmm3 0x31),
@@ -97,12 +123,11 @@ def gath2 : List Instr := [xmov .xmm2 .xmm0, xb .punpcklqdq .xmm0 .xmm1, xb .pun
 def scat2 : List Instr := [xmov .xmm1 .xmm0, xb .punpcklqdq .xmm0 .xmm3, xb .punpckhqdq .xmm1 .xmm3]
 
 /-- The layer with `len = 2`, four blocks at a time: in each lane, `vlay2`'s
-two (`gath2`, `bf`, `scat2`), with their zetas from `[r8]` arranged by
-`yzetaS o₀ o₁`, the zeta pointer moving by `dz` bytes. -/
-def ylay2 (bf : List Instr) (k : Nat) (o₀ o₁ : BitVec 8) (dz : BitVec 32) : Prog isa :=
-  .seq (.block (([.mov .rdx (.reg .rdi)] : List Instr) ++ leaR .r8 .rsi (4 * k))) <|
-  rcxLoop 16 (([.vmovdquLoad .l256 .xmm0 (at_ .rdx 0), .vmovdquLoad .l256 .xmm1 (at_ .rdx 32)] : List Instr) ++
-    yzetaS o₀ o₁ ++ ([.alu .add .r8 (.imm dz)] : List Instr) ++ toY (gath2 ++ bf ++ scat2) ++
+two (`gath2`, `bf`, `scat2`), with their zetas as in `ylay4`. -/
+def ylay2 (bf : List Instr) (o : Nat) (zl : List Instr) (dz : BitVec 32) : Prog isa :=
+  .seq (.block (ylayPre o)) <|
+  rcxLoop 16 (([.vmovdquLoad .l256 .xmm0 (at_ .rdx 0), .vmovdquLoad .l256 .xmm1 (at_ .rdx 32)] : List Instr) ++ zl ++
+    ([.alu .add .r8 (.imm dz)] : List Instr) ++ toY (gath2 ++ bf ++ scat2) ++
     ([.vmovdquStore .l256 (at_ .rdx 0) .xmm0, .vmovdquStore .l256 (at_ .rdx 32) .xmm1, .alu .add .rdx (.imm 64)] : List Instr))
 
 /-- `vlay1`'s gathering of the pairs of four blocks (`Ntt.lean`). -/
@@ -113,47 +138,16 @@ def gath1 : List Instr :=
 /-- `vlay1`'s interleaving back. -/
 def scat1 : List Instr := [xmov .xmm1 .xmm0, xb .punpckldq .xmm0 .xmm3, xb .punpckhdq .xmm1 .xmm3]
 
-/-- The eight zetas at `[r8]` in the order the lanes of `ylay1` take them
-for `NTT`: the first two and the fifth and sixth in lane 0, the others in
-lane 1 (`vpermq`). -/
-def yzeta8 : List Instr :=
-  ([.vmovdquLoad .l256 .xmm13 (at_ .r8 0), .vop (.vpermq .xmm13 .xmm13 0xD8)] : List Instr) ++
-    toY [.xop (.pshufd .xmm12 .xmm13 0xF5)]
-
-/-- The same for `NTT⁻¹`, whose blocks take the zetas in decreasing order:
-the eighth, seventh, fourth and third in lane 0, the others in lane 1. -/
-def yzeta8R : List Instr :=
-  ([.vmovdquLoad .l256 .xmm13 (at_ .r8 0), .vop (.vpermq .xmm13 .xmm13 0x27)] : List Instr) ++
-    toY [.xop (.pshufd .xmm13 .xmm13 0xB1), .xop (.pshufd .xmm12 .xmm13 0xF5)]
-
 /-- The layer with `len = 1`, eight blocks at a time: in each lane,
-`vlay1`'s four, with their zetas from `[r8]` (`zl`), the zeta pointer moving
-by `dz` bytes. -/
-def ylay1 (bf : List Instr) (k : Nat) (zl : List Instr) (dz : BitVec 32) : Prog isa :=
-  .seq (.block (([.mov .rdx (.reg .rdi)] : List Instr) ++ leaR .r8 .rsi (4 * k))) <|
+`vlay1`'s four, with their zetas as in `ylay4`. -/
+def ylay1 (bf : List Instr) (o : Nat) (zl : List Instr) (dz : BitVec 32) : Prog isa :=
+  .seq (.block (ylayPre o)) <|
   rcxLoop 16 (([.vmovdquLoad .l256 .xmm0 (at_ .rdx 0), .vmovdquLoad .l256 .xmm2 (at_ .rdx 32)] : List Instr) ++ zl ++
     ([.alu .add .r8 (.imm dz)] : List Instr) ++ toY (gath1 ++ bf ++ scat1) ++
     ([.vmovdquStore .l256 (at_ .rdx 0) .xmm0, .vmovdquStore .l256 (at_ .rdx 32) .xmm1, .alu .add .rdx (.imm 64)] : List Instr))
 
-/-- Every coefficient times `256⁻¹ mod q`: `vscale` in each lane. -/
-def yscale : Prog isa :=
-  .seq (.block (([.mov .rdx (.reg .rdi)] : List Instr) ++ yconst .xmm13 16382 ++ ([.vop (.vmovdqa .l256 .xmm12 .xmm13)] : List Instr)))
-    (rcxLoop 32 (([.vmovdquLoad .l256 .xmm3 (at_ .rdx 0)] : List Instr) ++ toY (vmont .xmm3 .xmm13 .xmm12 .xmm2 .xmm4 ++
-      vcsub .xmm3 .xmm2) ++ ([.vmovdquStore .l256 (at_ .rdx 0) .xmm3, .alu .add .rdx (.imm 32)] : List Instr)))
-
-/-- The table and the constants. -/
-def ypro : List Instr := ytabFill zetaTbl zmTab 256 .rsi ++ yconsts
-
-def nttAvx2 : Prog isa :=
-  .seq (.block ypro) (.seq (ylay vbfly 128 1 4) (.seq (ylay vbfly 64 2 4) (.seq (ylay vbfly 32 4 4)
-    (.seq (ylay vbfly 16 8 4) (.seq (ylay vbfly 8 16 4) (.seq (ylay4 vbfly 32 0x00 0x55 8)
-      (.seq (ylay2 vbfly 64 0xA0 0xF5 16) (.seq (ylay1 vbfly 128 yzeta8 32) (.block yepi)))))))))
-
-def nttInvAvx2 : Prog isa :=
-  .seq (.block ypro) (.seq (ylay1 vibfly 248 yzeta8R (-32)) (.seq (ylay2 vibfly 124 0x5F 0x0A (-16))
-    (.seq (ylay4 vibfly 62 0x55 0x00 (-8)) (.seq (ylay vibfly 8 31 (-4)) (.seq (ylay vibfly 16 15 (-4))
-      (.seq (ylay vibfly 32 7 (-4)) (.seq (ylay vibfly 64 3 (-4)) (.seq (ylay vibfly 128 1 (-4))
-        (.seq yscale (.block yepi))))))))))
+/-- The address of the table, and the constants. -/
+def ypro : List Instr := .leaSym .r9 zetaYTbl :: yconsts
 
 /-! ## Products -/
 
@@ -181,8 +175,6 @@ def ymulFn (core : List Instr) : Prog isa :=
     (.seq (.seq (.block ymulPro) (.seq (rcxLoop 31 (ymulLoads ++ toY core ++ ymulTail)) (.block (ymulLast core))))
       (.block (([.vmovdquStore .l256 (at_ .rdi 0) .xmm3] : List Instr) ++ yepi)))
 
-def mulAvx2 : Prog isa := ymulFn mulCore
-
 /-! ## Sums and differences -/
 
 /-- The body of `add` and `sub` on eight coefficients at a time. -/
@@ -195,12 +187,5 @@ def addAvx2 : Prog isa :=
 
 def subAvx2 : Prog isa :=
   .seq (.block (yconst .xmm15 8380417)) (.seq (rcxLoop 32 (yaccBody .psubd (vcadd .xmm0 .xmm2))) (.block yepi))
-
-/-- The AVX2 code. -/
-def Backend.avx2 : Backend :=
-  ⟨nttAvx2, nttInvAvx2, mulAvx2, addAvx2, subAvx2, Round.highBitsAvx2,
-    Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.useHintAvx2, Sample.Rej8.rej8 (some false),
-    Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", false, .block [], .block [], .block [],
-    Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2, Pack.simpleBitPackAvx2, Pack.bitPackAvx2, "_avx2"⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

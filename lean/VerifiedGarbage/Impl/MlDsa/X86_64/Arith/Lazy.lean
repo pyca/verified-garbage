@@ -52,8 +52,8 @@ def bflyLast : List Instr := bflyS ++ vreduceS .xmm0 .xmm1 .xmm2 ++ vreduceS .xm
 
 def lazyNtt : Prog isa :=
   .seq (.block ypro) (.seq (.block (yconst .xmm11 75423753))
-    (.seq (ylay bflyS 128 1 4) (.seq (ylay bflyS 64 2 4) (.seq (ylay bflyS 32 4 4)
-      (.seq (ylay bflyS 16 8 4) (.seq (ylay bflyS 8 16 4) (.seq (ylay4 bflyS 32 0x00 0x55 8)
-        (.seq (ylay2 bflyS 64 0xA0 0xF5 16) (.seq (ylay1 bflyLast 128 yzeta8 32) (.block yepi))))))))))
+    (.seq (ylay bflyS 128 8 8) (.seq (ylay bflyS 64 16 8) (.seq (ylay bflyS 32 32 8)
+      (.seq (ylay bflyS 16 64 8) (.seq (ylay bflyS 8 128 8) (.seq (ylay4 bflyS 256 zeta2 32)
+        (.seq (ylay2 bflyS 768 zeta2 32) (.seq (ylay1 bflyLast 1280 zeta1 32) (.block yepi))))))))))
 
 end VG.Impl.MlDsa.X86_64.Arith

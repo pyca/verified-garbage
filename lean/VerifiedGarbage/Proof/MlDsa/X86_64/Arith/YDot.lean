@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.MlKem.X86_64.YNttLay
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.DotCore
@@ -23,6 +24,7 @@ meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 meta import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.X86_64.Syms
 meta import VerifiedGarbage.Proof.MlKem.X86_64.YNttLay
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
@@ -126,59 +128,53 @@ theorem lane_core2l : laneSseBlock (toY (gath2 ++ ibflyS ++ scat2)) = some (gath
 theorem lane_core1l : laneSseBlock (toY (gath1 ++ ibflyS ++ scat1)) = some (gath1 ++ ibflyS ++ scat1) := by
   decide +kernel
 
-theorem yinvLay_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) (len k : Nat)
-    (hlen : len ∈ [8, 16, 32, 64, 128]) (hk : 256 / len - 1 = k) {F : Poly} (s : State) (hc : YConstsW invC s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay ibflyS len k (-4)) s fun s' => PolyIs s'.mem fP (layerInv F len) ∧ BInvYW invC fP s s' := by
+theorem zstep_bwd {k k' : Nat} (hk : k = k' + 1) (h : BitVec.ofNat 64 8 + BitVec.signExtend 64 (-8 : BitVec 32) = 0#64) :
+    BitVec.ofNat 64 (8 * k) + BitVec.signExtend 64 (-8 : BitVec 32) = BitVec.ofNat 64 (8 * k') := by
+  rw [hk, Nat.mul_succ, BitVec.ofNat_add, BitVec.add_assoc, h, BitVec.add_zero]
+
+theorem yinvLay_ok {fP : Addr} (len k : Nat) (hlen : len ∈ [8, 16, 32, 64, 128]) (hk : 8 * (256 / len - 1) = k)
+    {F : Poly} (s : State) (hc : YConstsW invC s)
+    (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay ibflyS len k (-8)) s fun s' => PolyIs s'.mem fP (layerInv F len) ∧ BInvYW invC fP s s' := by
   obtain hl : 128 / len ≥ 1 ∧ 256 / len = 2 * (128 / len) ∧ 256 / len ≤ 32 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hlen
     rcases hlen with rfl | rfl | rfl | rfl | rfl <;> decide
   rw [layerInv]
-  exact ylay_ok bflyInv_ok lane_ibflyS (block_ok opInv) hlen (-4) (fun c => 256 / len - 1 - c) (by rw [hk]; rfl)
+  exact ylay_ok bflyInv_ok lane_ibflyS (block_ok opInv) hlen (-8) (fun c => 256 / len - 1 - c) hk
     (fun c _ => by omega_using [hl])
-    (fun c hc' => (congrArg (· + _) (congrArg (coeffAddr sP) (show 256 / len - 1 - c =
-      256 / len - 1 - (c + 1) + 1 by omega_using [hl, hc']))).trans (step_bwd _ _ 1 (by decide)))
-    hc hdi hsi hS hT hwf hw hd
+    (fun c hc' => zstep_bwd (by omega_using [hl, hc']) (by decide)) hc hdi h9 hS hwf
 
-theorem yinvLay4_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) {F : Poly} (s : State) (hc : YConstsW invC s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay4 ibflyS 62 0x55 0x00 (-8)) s fun s' => PolyIs s'.mem fP (layerInv F 4) ∧ BInvYW invC fP s s' := by
-  obtain h0 : ∀ e < 4, sel 0x00 e = 0 := by decide
-  obtain h5 : ∀ e < 4, sel 0x55 e = 1 := by decide
+theorem yinvLay4_ok {fP : Addr} {F : Poly} (s : State) (hc : YConstsW invC s)
+    (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay4 ibflyS 736 zeta2R (-32)) s fun s' => PolyIs s'.mem fP (layerInv F 4) ∧ BInvYW invC fP s s' := by
   rw [layerInv, show 256 / 4 - 1 = 63 from rfl, show 128 / 4 = 32 from rfl]
-  exact ylay4_ok bflyInv_ok lane_ibflyS (block_ok opInv) 62 0x55 0x00 (-8) (fun c => 63 - c) (fun m => 62 - 2 * m)
-    rfl (fun m _ => by omega_using []) (fun m _ e he => ⟨by rw [h5 e he]; omega_arith, by rw [h0 e he]; omega_using []⟩)
-    (fun m _ => (congrArg (· + _) (congrArg (coeffAddr sP) (show 62 - 2 * m = 62 - 2 * (m + 1) + 2 by
-      omega_arith))).trans (step_bwd _ _ 2 (by decide))) hc hdi hsi hS hT hwf hw hd
+  exact ylay4_ok bflyInv_ok lane_ibflyS (block_ok opInv) (fun i => 736 - 32 * i) (by decide) zeta2R (-32)
+    (fun c => 63 - c) (fun i hi => (zeta2R_ok (w := 32 + 4 * (15 - i)) (by omega_using [])
+      (k := fun l _ => 32 + 2 * (15 - i) + l)
+      (fun l hl e he => (congrArg zetaYTab (by omega_using [])).trans (zetaYTab_4 (by omega_using []) hl he))
+      fun _ _ _ _ => rfl).congr (by omega_using [hi]) fun l hl e _ => congrArg zetas (by omega_using [hi, hl]))
+    (by decide) hc hdi h9 hS hwf
 
-theorem yinvLay2_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) {F : Poly} (s : State) (hc : YConstsW invC s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay2 ibflyS 124 0x5F 0x0A (-16)) s fun s' => PolyIs s'.mem fP (layerInv F 2) ∧
-      BInvYW invC fP s s' := by
-  obtain hA : ∀ e < 4, sel 0x5F e = 3 - 2 * (e / 2) := by decide
-  obtain hB : ∀ e < 4, sel 0x0A e = 2 - 2 * (e / 2) := by decide
+theorem yinvLay2_ok {fP : Addr} {F : Poly} (s : State) (hc : YConstsW invC s)
+    (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay2 ibflyS 1248 zeta2R (-32)) s fun s' => PolyIs s'.mem fP (layerInv F 2) ∧ BInvYW invC fP s s' := by
   rw [layerInv, show 256 / 2 - 1 = 127 from rfl, show 128 / 2 = 64 from rfl]
-  exact ylay2_ok (block_ok opInv) bflyInv_ok lane_core2l 124 0x5F 0x0A (-16) (fun c => 127 - c)
-    (fun i => 124 - 4 * i) rfl (fun i _ => by omega_using [])
-    (fun i _ e he => ⟨by rw [hA e he]; omega_arith, by rw [hB e he]; omega_arith⟩)
-    (fun i _ => (congrArg (· + _) (congrArg (coeffAddr sP) (show 124 - 4 * i = 124 - 4 * (i + 1) + 4 by
-      omega_arith))).trans (step_bwd _ _ 4 (by decide))) hc hdi hsi hS hT hwf hw hd
+  exact ylay2_ok (block_ok opInv) bflyInv_ok lane_core2l (fun i => 1248 - 32 * i) (by decide) zeta2R (-32)
+    (fun c => 127 - c) (fun i hi => (zeta2R_ok (w := 96 + 4 * (15 - i)) (by omega_using [])
+      (k := fun l e => 64 + 4 * (15 - i) + l + 2 * (e / 2))
+      (fun l hl e he => (congrArg zetaYTab (by omega_using [])).trans (zetaYTab_2 (by omega_using []) hl he))
+      fun l _ j _ => by omega_using []).congr (by omega_using [hi]) fun l hl e he =>
+        congrArg zetas (by omega_using [hi, hl, he]))
+    (by decide) hc hdi h9 hS hwf
 
-theorem yinvLay1_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) {F : Poly} (s : State) (hc : YConstsW invC s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay1 ibflyS 248 yzeta8R (-32)) s fun s' => PolyIs s'.mem fP (layerInv F 1) ∧
-      BInvYW invC fP s s' := by
+theorem yinvLay1_ok {fP : Addr} {F : Poly} (s : State) (hc : YConstsW invC s)
+    (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay1 ibflyS 1760 zeta1R (-32)) s fun s' => PolyIs s'.mem fP (layerInv F 1) ∧ BInvYW invC fP s s' := by
   rw [layerInv, show 256 / 1 - 1 = 255 from rfl, show 128 / 1 = 128 from rfl]
-  exact ylay1_ok (block_ok opInv) bflyInv_ok lane_core1l 248 yzeta8R (-32) (fun c => 255 - c)
-    (fun i => 248 - 8 * i) rfl (fun i _ => by omega_using [])
-    (fun i hi s h8 hin hT => WP.mono (yzeta8R_ok (by omega_using []) h8 hin hT) fun _ ⟨z, o⟩ =>
-      ⟨fun l hl => ⟨(z l hl).1.congr fun e he => congrArg zetas (by omega_using [hi]), (z l hl).2⟩, o⟩)
-    (fun i _ => (congrArg (· + _) (congrArg (coeffAddr sP) (show 248 - 8 * i = 248 - 8 * (i + 1) + 8 by
-      omega_arith))).trans (step_bwd _ _ 8 (by decide))) hc hdi hsi hS hT hwf hw hd
+  exact ylay1_ok (block_ok opInv) bflyInv_ok lane_core1l (fun i => 1760 - 32 * i) (by decide) zeta1R (-32)
+    (fun c => 255 - c) (fun i hi => (zeta1R_ok (m := 15 - i) (by omega_using [])).congr (by omega_using [hi])
+      fun l _ e _ => congrArg zetas (by omega_using [hi]))
+    (by decide) hc hdi h9 hS hwf
 
 theorem layerInv_get (F : Poly) {len : Nat} (hlen : len ∈ [1, 2, 4, 8, 16, 32, 64, 128]) {i : Nat} (hi : i < 256) :
     (layerInv F len)[i]! = if i % (2 * len) < len then
@@ -190,26 +186,24 @@ theorem layerInv_get (F : Poly) {len : Nat} (hlen : len ∈ [1, 2, 4, 8, 16, 32,
   rw [layerInv, Arith.Lazy.layF_get (block_ok opInv) F hl.1 _ (by omega_using [hl]) hi, VG.Proof.MlKem.X86_64.ifp (by omega_using [hi, hl])]
 
 /-- Between the lazy layers of `NTT⁻¹`, from `s₀`. -/
-structure LII (fP sP : Addr) (s₀ : State) (F : Poly) (s : State) : Prop where
+structure LII (fP : Addr) (s₀ : State) (F : Poly) (s : State) : Prop where
   P : PolyIs s.mem fP F
-  T : Tab zmTab s.mem sP 256
+  z : s.gpr .r9 = s.syms zetaYTbl
   c : YConstsW invC s
   keep : Keep [.rax, .rcx, .rdx, .r8] s₀ s
   frame : Frame [pR fP] s₀.mem s.mem
 
 /-- A layer, then `c`. -/
-theorem LII.seq {fP sP : Addr} {s₀ : State} (hdi : s₀.gpr .rdi = fP) (hsi : s₀.gpr .rsi = sP)
-    (hwf : pR fP ∈ s₀.wr) (hw : pR sP ∈ s₀.wr) (hd : (pR sP).Disjoint (pR fP)) {l c : Prog isa}
+theorem LII.seq {fP : Addr} {s₀ : State} (hdi : s₀.gpr .rdi = fP) (hwf : pR fP ∈ s₀.wr) {l c : Prog isa}
     {F F' : Poly} {Q : State → Prop}
-    (hl : ∀ s, YConstsW invC s → s.gpr .rdi = fP → s.gpr .rsi = sP → PolyIs s.mem fP F →
-      Tab zmTab s.mem sP 256 → pR fP ∈ s.wr → pR sP ∈ s.wr →
-      WP isa l s fun s' => PolyIs s'.mem fP F' ∧ BInvYW invC fP s s')
-    (hc : ∀ s, LII fP sP s₀ F' s → WP isa c s Q) {s : State} (hI : LII fP sP s₀ F s) :
+    (hl : ∀ s, YConstsW invC s → s.gpr .rdi = fP → s.gpr .r9 = s.syms zetaYTbl → PolyIs s.mem fP F →
+      pR fP ∈ s.wr → WP isa l s fun s' => PolyIs s'.mem fP F' ∧ BInvYW invC fP s s')
+    (hc : ∀ s, LII fP s₀ F' s → WP isa c s Q) {s : State} (hI : LII fP s₀ F s) :
     WP isa (.seq l c) s Q :=
-  WP.seq (WP.mono (hl s hI.c (by rw [hI.keep.gpr (by decide), hdi]) (by rw [hI.keep.gpr (by decide), hsi]) hI.P
-      hI.T (by rw [hI.keep.2.2]; exact hwf) (by rw [hI.keep.2.2]; exact hw))
-    fun s' ⟨hS, hb⟩ => hc s' ⟨hS, hI.T.frame hb.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd)
-      (by decide), hb.consts, (hI.keep.trans hb.keep).mono (by decide), hI.frame.trans hb.frame⟩)
+  WP.seq (VG.X86_64.WP.mono_syms (hl s hI.c (by rw [hI.keep.gpr (by decide), hdi]) hI.z hI.P
+      (by rw [hI.keep.2.2]; exact hwf))
+    fun s' ⟨hS, hb⟩ hs => hc s' ⟨hS, by rw [hb.keep.gpr (by decide), hI.z, hs], hb.consts,
+      (hI.keep.trans hb.keep).mono (by decide), hI.frame.trans hb.frame⟩)
 
 end VG.Proof.MlDsa.X86_64.Arith.Lazy
 
@@ -628,54 +622,47 @@ theorem map_residue {b : Nat} {F : VG.Proof.MlDsa.Arith.Lazy.Poly} {g : Poly} (h
   apply Vector.ext; intro i hi
   rw [Vector.getElem_map, Vector.getElem_map, ← getElem!_pos F i hi, ← getElem!_pos g i hi, (h i hi).2]
 
-/-- The code, on any reduced `F` at `fP`, with the scratch at `sP`. -/
-theorem body_ok {fP sP : Addr} {F : Poly} {s : State} (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP)
-    (hF : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) (hd : (pR fP).Disjoint (pR sP)) :
+/-- The code, on any reduced `F` at `fP`. -/
+theorem body_ok {fP : Addr} {F : Poly} {s : State} (hdi : s.gpr .rdi = fP)
+    (hF : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
     WP isa montInvBody s fun s' => PolyIs s'.mem fP (Proof.MlDsa.montgomeryNttInv F) ∧
-      Frame [pR fP, pR sP] s.mem s'.mem := by
-  have hd' : (pR sP).Disjoint (pR fP) := hd.symm
-  refine WP.seq (WP.mono (ypro_ok hsi hw) fun s2 ⟨hT, hc0, hf2, k2, _⟩ => ?_)
-  obtain hF2 : PolyIs s2.mem fP F :=
-    polyIs_frame hf2 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) hF
+      Frame [pR fP] s.mem s'.mem := by
+  refine WP.seq (WP.mono (ypro_ok s) fun s2 ⟨hz, hc0, m2, k2, _⟩ => ?_)
+  obtain hF2 : PolyIs s2.mem fP F := by rw [m2]; exact hF
   obtain hdi : s2.gpr .rdi = fP := by rw [k2.gpr (by decide), hdi]
-  obtain hsi : s2.gpr .rsi = sP := by rw [k2.gpr (by decide), hsi]
   obtain hwf : pR fP ∈ s2.wr := by rw [k2.2.2]; exact hwf
-  obtain hw : pR sP ∈ s2.wr := by rw [k2.2.2]; exact hw
-  refine WP.seq (WP.mono (yconst_ok .xmm11 41978 s2) fun w ⟨lc, kc, mc, _, oc⟩ => ?_)
+  refine WP.seq (VG.X86_64.WP.mono_syms (yconst_ok .xmm11 41978 s2) fun w ⟨lc, kc, mc, _, oc⟩ ws => ?_)
   obtain hc : Lazy.YConstsW Lazy.invC w := fun l hl => ⟨⟨by
       rw [State.proj_xmm, oc _ (by decide) l hl]; exact (hc0 l hl).q,
     by rw [State.proj_xmm, oc _ (by decide) l hl]; exact (hc0 l hl).qinv⟩,
     by rw [State.proj_xmm, lc l hl]; rfl⟩
-  obtain hi : Lazy.LII fP sP s2 (Lazy.lift F) w :=
-    ⟨by rw [mc]; exact Lazy.lift_mem hF2, by rw [mc]; exact hT, hc, kc.mono (by simp), by rw [mc]; exact Frame.refl _ _⟩
-  refine Lazy.LII.seq hdi hsi hwf hw hd' (Lazy.yinvLay1_ok hd') ?_ hi
-  refine fun _ hI => Lazy.LII.seq hdi hsi hwf hw hd' (Lazy.yinvLay2_ok hd') ?_ hI
-  refine fun _ hI => Lazy.LII.seq hdi hsi hwf hw hd' (Lazy.yinvLay4_ok hd') ?_ hI
-  refine fun _ hI => Lazy.LII.seq hdi hsi hwf hw hd' (Lazy.yinvLay_ok hd' 8 31 (by decide) (by decide)) ?_ hI
-  refine fun _ hI => Lazy.LII.seq hdi hsi hwf hw hd' (Lazy.yinvLay_ok hd' 16 15 (by decide) (by decide)) ?_ hI
-  refine fun _ hI => Lazy.LII.seq hdi hsi hwf hw hd' (Lazy.yinvLay_ok hd' 32 7 (by decide) (by decide)) ?_ hI
+  obtain hi : Lazy.LII fP s2 (Lazy.lift F) w :=
+    ⟨by rw [mc]; exact Lazy.lift_mem hF2, by rw [kc.gpr (by decide), hz, ws], hc, kc.mono (by simp), by rw [mc]; exact Frame.refl _ _⟩
+  refine Lazy.LII.seq hdi hwf Lazy.yinvLay1_ok ?_ hi
+  refine fun _ hI => Lazy.LII.seq hdi hwf Lazy.yinvLay2_ok ?_ hI
+  refine fun _ hI => Lazy.LII.seq hdi hwf Lazy.yinvLay4_ok ?_ hI
+  refine fun _ hI => Lazy.LII.seq hdi hwf (Lazy.yinvLay_ok 8 248 (by decide) (by decide)) ?_ hI
+  refine fun _ hI => Lazy.LII.seq hdi hwf (Lazy.yinvLay_ok 16 120 (by decide) (by decide)) ?_ hI
+  refine fun _ hI => Lazy.LII.seq hdi hwf (Lazy.yinvLay_ok 32 56 (by decide) (by decide)) ?_ hI
   intro u hu
   refine WP.seq (WP.mono (ylast_ok (fun k hk => (Lazy.transformInv6_rel F k hk).1) u
     hu.c (by rw [hu.keep.gpr (by decide), hdi]) hu.P (by rw [hu.keep.2.2]; exact hwf)) fun v ⟨hv, _, hb⟩ => ?_)
   refine WP.mono (Q := fun (u' : State) => u'.mem = v.mem) (by simp only [yepi]; vrund; rfl) fun u' hm => ?_
   rw [hm, inv_eq, ← map_residue (Lazy.transformInv_rel F)]
-  refine ⟨hv, (frame_fs hf2 ?_).trans (frame_fs (hu.frame.trans hb) ?_)⟩ <;>
-    intro r hr <;> simp only [List.mem_singleton] at hr <;> subst hr
-  exacts [.inr fun _ h => h, .inl fun _ h => h]
+  exact ⟨hv, by rw [← m2]; exact hu.frame.trans hb⟩
 
 theorem correct (s : State) (hs : (inPlaceK Proof.MlDsa.montgomeryNttInv).pre s) :
     ∃ t s', Exec isa montNttInvAvx2 s t s' ∧ abiPreserved s s' ∧ (inPlaceK Proof.MlDsa.montgomeryNttInv).post s s' := by
-  obtain hw : pR (s.gpr .rsi) ∈ s.wr := by rw [hs.2.1]; simp
   obtain hwf : pR (s.gpr .rdi) ∈ s.wr := by rw [hs.2.1]; simp
   have hd : (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi)) := hs.2.2.1
   refine ymx_correct s hs (by decide +kernel) (by decide +kernel) fun s1 k1 f1 => ?_
   obtain hF1 : PolyIs s1.mem (s.gpr .rdi) (polyAt s.mem (s.gpr .rdi)) :=
     polyIs_frame f1 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd.sub_right (mx_sub' _))
       ⟨hs.2.2.2.2.2, rfl⟩
-  refine WP.mono (body_ok (k1.gpr (by decide)) (k1.gpr (by decide)) hF1 (by rw [k1.2.2]; exact hwf)
-    (by rw [k1.2.2]; exact hw) hd) fun s' ⟨hP, hf⟩ => ⟨hP, ?_⟩
-  exact (frame_fs f1 fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact .inr (mx_sub' _)).trans hf
+  refine WP.mono (body_ok (k1.gpr (by decide)) hF1 (by rw [k1.2.2]; exact hwf)) fun s' ⟨hP, hf⟩ => ⟨hP, ?_⟩
+  refine (frame_fs f1 ?_).trans (frame_fs hf ?_) <;>
+    intro r hr <;> simp only [List.mem_singleton] at hr <;> subst hr
+  exacts [.inr (mx_sub' _), .inl fun _ h => h]
 
 theorem ct : ConstantTime isa (inPlaceK Proof.MlDsa.montgomeryNttInv).pre
     (inPlaceK Proof.MlDsa.montgomeryNttInv).pub montNttInvAvx2 :=

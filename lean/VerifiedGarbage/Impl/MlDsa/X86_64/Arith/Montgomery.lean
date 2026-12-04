@@ -66,9 +66,9 @@ def ylast : Prog isa :=
 coefficients stay in `(-256 q, 256 q)`, the last two of them with the
 multiplication by `R/256`, which is in `xmm11` (`ylast`). -/
 def montInvBody : Prog isa :=
-  .seq (.block ypro) (.seq (.block (yconst .xmm11 41978)) (.seq (ylay1 ibflyS 248 yzeta8R (-32))
-    (.seq (ylay2 ibflyS 124 0x5F 0x0A (-16)) (.seq (ylay4 ibflyS 62 0x55 0x00 (-8))
-      (.seq (ylay ibflyS 8 31 (-4)) (.seq (ylay ibflyS 16 15 (-4)) (.seq (ylay ibflyS 32 7 (-4))
+  .seq (.block ypro) (.seq (.block (yconst .xmm11 41978)) (.seq (ylay1 ibflyS 1760 zeta1R (-32))
+    (.seq (ylay2 ibflyS 1248 zeta2R (-32)) (.seq (ylay4 ibflyS 736 zeta2R (-32))
+      (.seq (ylay ibflyS 8 248 (-8)) (.seq (ylay ibflyS 16 120 (-8)) (.seq (ylay ibflyS 32 56 (-8))
         (.seq ylast (.block yepi)))))))))
 
 def montNttInvAvx2 : Prog isa := montInvBody
@@ -89,15 +89,12 @@ def dotBody (c : Nat) : List Instr :=
 def dotAvx2 (c : Nat) : Prog isa :=
   .seq (.block (yconsts ++ [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi)])) (.seq (rcxLoop 32 (dotBody c)) (.block yepi))
 
-/-- AVX2 arithmetic with lazy forward NTT, scaled products and a compensating inverse NTT. -/
+/-- The AVX2 code: products scaled by `2⁻³²`, and an inverse NTT that makes up for it. -/
 def Backend.avx2Combined : Backend :=
-  { Backend.avx2 with
-    ntt := lazyNtt
-    invNtt := montNttInvAvx2
-    mul := montMulAvx2
-    montgomery := true
-    dot4 := dotAvx2 4
-    dot5 := dotAvx2 5
-    dot7 := dotAvx2 7 }
+  ⟨lazyNtt, montNttInvAvx2, montMulAvx2, addAvx2, subAvx2, Round.highBitsAvx2,
+    Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.useHintAvx2, Sample.Rej8.rej8 (some false),
+    Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", true, dotAvx2 4, dotAvx2 5, dotAvx2 7,
+    Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2,
+    Pack.simpleBitPackAvx2, Pack.bitPackAvx2, "_avx2"⟩
 
 end VG.Impl.MlDsa.X86_64.Arith
