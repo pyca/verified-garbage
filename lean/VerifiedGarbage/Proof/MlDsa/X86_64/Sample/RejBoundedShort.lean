@@ -31,6 +31,7 @@ samples from 544 bytes (`Dn`), which the last loop stores (`expand_ok`).
 
 namespace VG
 materialize_code Impl.MlDsa.X86_64.Sample.rejBoundedShort
+materialize_code Impl.MlDsa.X86_64.Sample.rejBoundedAvx2
 end VG
 
 namespace VG.Proof.MlDsa.X86_64.Sample
@@ -120,7 +121,7 @@ theorem args_ok {s : State} {off : Nat} (ho : off < 2 ^ 31) (he : Env (spOf σ p
 omit hp in
 /-- Before the loop over the first 272 bytes. -/
 theorem start_ok {s : State} (h : J6 136 272 (spOf σ pos) σ s) (hs : SpongeStream.Stream 136 272 (spOf σ pos) σ pos s) :
-    WP isa (.block (rbArgs 840 ++ ([.alu32 .xor .rdi (.reg .rdi)] : List Instr))) s (LS σ pos 272 4 0) := by
+    WP isa (.block (rbArgs 840 ++ ([.alu32 .xor .rdi (.reg .rdi)] : List Instr))) s (LS σ pos 272 8 0) := by
   refine args_ok (by decide) h.env _ fun s1 hm hk hsi h9 hcx => ?_
   refine WP.mono (WP.keep [.rdi] (Q := fun s' => s'.mem = s1.mem ∧ s'.gpr .rdi = 0) (by xrun) (by rfl))
     fun s2 ⟨⟨hm2, hdi⟩, k2⟩ => ⟨?_, by decide, by decide, by rw [ac_zero]; decide⟩
@@ -134,7 +135,7 @@ structure Dn (σ : State) (pos : BitVec 64) (A : List Nat) (s : State) : Prop wh
   env : Env (spOf σ pos) σ s
   rdi : s.gpr .rdi = BitVec.ofNat 64 A.length
   wds : Wds s.mem ((spOf σ pos).at' 1384) A
-  len : A.length < 264
+  len : A.length < 272
   lt : ∀ b ∈ A, b < rbB (etaOf σ)
   val : coefs (etaOf σ) A = rbFold (etaOf σ) [] (H (B σ) 544)
 
@@ -167,7 +168,7 @@ theorem count_ok {s : State} (h : LE σ pos 272 272 s) (hl : (Ac σ 272).length 
       (disj_scr (P := spOf σ pos) (a := 840) (n := 272) (b := 2016) (m := 8) (by decide) (by decide))) (by decide)]
     exact h.out
   · exact h.wds.frame hf1 (by simpa using
-      (disj_scr (P := spOf σ pos) (a := 1384) (n := 528) (b := 2016) (m := 8) (by decide) (by decide))) (by omega_using [hl])
+      (disj_scr (P := spOf σ pos) (a := 1384) (n := 544) (b := 2016) (m := 8) (by decide) (by decide))) (by omega_using [hl])
 
 theorem more_ok {s : State} (h : Cn σ pos 272 s) (hs : SpongeStream.Stream 136 272 (spOf σ pos) σ pos s) :
     WP isa (squeezeMore 136 1112 272) s (Cn σ pos 544) := by
@@ -235,7 +236,7 @@ theorem dn_poly {A : List Nat} {s s' : State} (h : Dn σ pos A s) (hf : Frame [p
   refine ⟨⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, (hk.gpr (by decide)).trans he.rbx, (hk.gpr (by decide)).trans he.rbp,
     (hk.gpr (by decide)).trans he.r12, (hk.gpr (by decide)).trans he.rsp, fun r hr => (hk'.gpr (r13_not hr)).trans (he.cs r hr),
     ?_, he.frame.trans (hf.mono (by simp))⟩, (hk.gpr (by decide)).trans h.rdi,
-    h.wds.frame hf (by simpa using (a_scr' hp' (a := 1384) (n := 528) (by decide)).symm) (Nat.le_of_lt h.len), h.len, h.lt, h.val⟩
+    h.wds.frame hf (by simpa using (a_scr' hp' (a := 1384) (n := 544) (by decide)).symm) (Nat.le_of_lt h.len), h.len, h.lt, h.val⟩
   rw [hsv 2024 (by decide) (by decide), hsv 2032 (by decide) (by decide), hsv 2040 (by decide) (by decide)]
   exact he.saved
 
@@ -323,14 +324,20 @@ theorem cont_ok {t : Nat} {s : State} (h : LE σ pos 272 t s) (hl : (Ac σ t).le
   exact WP.seq (WP.mono (count_ok hp h hl) fun _ ⟨h1, hs⟩ => WP.seq (WP.mono (more_ok hp h1 hs) fun _ h2 =>
     WP.seq (WP.mono (resume_ok hp h2) fun _ h3 => loop_ok hp (by decide) (by decide) (by decide) h3)))
 
-/-- The function for one `η`. -/
-theorem short_correct {η : Nat} (hη : etaOf σ = η) :
-    WP isa (rbShort η) σ fun s' => rbK.post σ s' ∧ gprPreserved σ s' := by
+omit hp in
+/-- The scalar first loop. -/
+theorem first_ok (hp : rbK.pre σ) {s : State} (h : LS σ pos 272 8 0 s) :
+    WP isa (rbLoop (etaOf σ) 4) s fun s' => ∃ t, LE σ pos 272 t s' :=
+  loop_ok hp (by decide) (by decide) (by decide) ⟨h.toPB, by decide, h.lt, h.len⟩
+
+/-- The function for one `η`, with any first loop that does what the scalar one does. -/
+theorem short_correct {first : Prog isa} (hf : ∀ pos s, LS σ pos 272 8 0 s → WP isa first s fun s' => ∃ t, LE σ pos 272 t s')
+    {η : Nat} (hη : etaOf σ = η) : WP isa (rbShort first η) σ fun s' => rbK.post σ s' ∧ gprPreserved σ s' := by
   subst η
   refine WP.seq (WP.mono (pro_ok hp) fun _ h0 =>
     WP.seq (WP.mono (src_ok hp h0)
       fun _ ⟨pos, h1, hs⟩ => WP.seq (WP.mono (start_ok h1 hs) fun _ h2 =>
-        WP.seq (WP.mono (loop_ok hp (by decide) (by decide) (by decide) h2) fun _ ⟨t, h3⟩ =>
+        WP.seq (WP.mono (hf pos _ h2) fun _ ⟨t, h3⟩ =>
           WP.seq (WP.mono (cmp_ok h3) fun s4 ⟨h4, hc⟩ => WP.seq (WP.mono (Q := fun s' => ∃ A, Dn σ pos A s') ?_
             fun _ ⟨_, h5⟩ => WP.seq (WP.mono (expand_ok hp h5) fun _ h6 => end_ok hp h6)))))))
   by_cases hl : (Ac σ t).length < 256
@@ -384,22 +391,30 @@ theorem entry_cmp_ok : WP isa (.block [.alu32 .cmp .rsi (.imm 2)]) σ fun s =>
 end
 
 /-- The complete staged sampler has the original four-block postcondition. -/
-theorem correct (σ : State) (hp : rbK.pre σ) :
-    ∃ t s', Exec isa rejBoundedShort σ t s' ∧ abiPreserved σ s' ∧ rbK.post σ s' := by
-  have hw : WP isa rejBoundedShort σ fun s' => rbK.post σ s' ∧ gprPreserved σ s' := by
+theorem correct {first : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre σ → LS σ pos 272 8 0 s →
+      WP isa (first (etaOf σ)) s fun s' => ∃ t, LE σ pos 272 t s')
+    (hx : (rejBoundedWith first).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State) (hp : rbK.pre σ) :
+    ∃ t s', Exec isa (rejBoundedWith first) σ t s' ∧ abiPreserved σ s' ∧ rbK.post σ s' := by
+  have hw : WP isa (rejBoundedWith first) σ fun s' => rbK.post σ s' ∧ gprPreserved σ s' := by
     refine WP.seq (WP.mono (entry_cmp_ok hp) fun s ⟨h, hz⟩ => ?_)
     have hv : (σ.gpr .rsi).setWidth 32 = BitVec.ofNat 32 (etaOf σ) := by
       simp only [etaOf, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     have he : etaOf s = etaOf σ := congrArg BitVec.toNat h.eta
     rcases eta hp with h2 | h4
     · refine WP.ite true (by show s.zf = _; rw [hz, hv, h2]; rfl)
-        (fun _ => WP.mono (short_correct h.pre (he.trans h2)) fun s' ⟨hr, hg⟩ => ⟨h.post hr, h.trans hg⟩)
+        (fun _ => WP.mono (short_correct h.pre (fun pos s' hs => he.trans h2 ▸ hf s pos s' h.pre hs) (he.trans h2)) fun s' ⟨hr, hg⟩ => ⟨h.post hr, h.trans hg⟩)
         (fun h => by contradiction)
     · refine WP.ite false (by show s.zf = _; rw [hz, hv, h4]; rfl)
         (fun h => by contradiction)
-        (fun _ => WP.mono (short_correct h.pre (he.trans h4)) fun s' ⟨hr, hg⟩ => ⟨h.post hr, h.trans hg⟩)
+        (fun _ => WP.mono (short_correct h.pre (fun pos s' hs => he.trans h4 ▸ hf s pos s' h.pre hs) (he.trans h4)) fun s' ⟨hr, hg⟩ => ⟨h.post hr, h.trans hg⟩)
   obtain ⟨t, s', he, hr, hg⟩ := hw
-  exact ⟨t, s', he, abiPreserved_of_exec (by lit_decide) he hg, hr⟩
+  exact ⟨t, s', he, abiPreserved_of_exec hx he hg, hr⟩
+
+theorem mx_short : (rejBoundedWith fun η => rbLoop η 4).allInstrs (fun i => !loadsMxcsr i) = true :=
+  (by lit_decide : rejBoundedShort.allInstrs (fun i => !loadsMxcsr i) = true)
+
+theorem mx_avx2 : (rejBoundedWith rbLoopY).allInstrs (fun i => !loadsMxcsr i) = true :=
+  (by lit_decide : rejBoundedAvx2.allInstrs (fun i => !loadsMxcsr i) = true)
 
 end RejBoundedShort
 end VG.Proof.MlDsa.X86_64.Sample

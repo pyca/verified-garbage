@@ -221,7 +221,7 @@ structure LS (σ : State) (pos : BitVec 64) (M u t : Nat) (s : State) : Prop ext
 /-- After the loop. -/
 structure LE (σ : State) (pos : BitVec 64) (M t : Nat) (s : State) : Prop extends PB σ pos M t (Ac σ t) s where
   le : t ≤ M
-  len : (Ac σ t).length < 264
+  len : (Ac σ t).length < 272
   lst : Lst σ M t
 
 theorem LS.add_le {σ : State} {pos : BitVec 64} {M u t : Nat} {s : State} (h : LS σ pos M u t s) : t + u ≤ M := by
@@ -230,7 +230,7 @@ theorem LS.add_le {σ : State} {pos : BitVec 64} {M u t : Nat} {s : State} (h : 
   omega_arith
 
 /-- The last iteration. -/
-theorem LS.last {σ : State} {pos : BitVec 64} {M u t : Nat} {s s' : State} (h : LS σ pos M u t s) (hu : u ≤ 4)
+theorem LS.last {σ : State} {pos : BitVec 64} {M u t : Nat} {s s' : State} (h : LS σ pos M u t s) (hu : u ≤ 8)
     (hb : PB σ pos M (t + u) (Ac σ (t + u)) s') (hl : Lst σ M (t + u)) : LE σ pos M (t + u) s' :=
   ⟨hb, h.add_le, by have := ac_length_add σ t u; have := h.len; omega_arith, hl⟩
 
@@ -243,16 +243,24 @@ theorem LS.next {σ : State} {pos : BitVec 64} {M u t : Nat} {s s' : State} (h :
   rw [← Nat.sub_sub]
   exact Nat.dvd_sub h.dvd (Nat.dvd_refl u)
 
-theorem loop_ok {σ : State} {pos : BitVec 64} (hp : rbK.pre σ) {M u : Nat} (hM : M ≤ 544) (hu : u ≤ 4) (hu0 : 0 < u)
-    {t : Nat} {s : State} (h : LS σ pos M u t s) :
-    WP isa (rbLoop (etaOf σ) u) s fun s' => ∃ t', LE σ pos M t' s' := by
-  refine WP.loop (M := isa) (fun n s => ∃ t, n = M - t ∧ LS σ pos M u t s) ?_ (M - t) s ⟨t, rfl, h⟩
-  rintro n s ⟨t, rfl, h⟩
-  refine WP.mono (body_ok hp h.toPB hM h.add_le hu h.len) fun s' ⟨hb, hz⟩ => ?_
+/-- A loop whose body is an iteration. -/
+theorem loop_gen {σ : State} {pos : BitVec 64} {M u : Nat} (hu : u ≤ 8) (hu0 : 0 < u) {I : State → Prop} {body : Prog isa}
+    (hb : ∀ t s, LS σ pos M u t s → I s → WP isa body s fun s' => (PB σ pos M (t + u) (Ac σ (t + u)) s' ∧
+      s'.zf = some (decide (Lst σ M (t + u)))) ∧ I s') {t : Nat} {s : State} (h : LS σ pos M u t s) (hi : I s) :
+    WP isa (.loop body .ne) s fun s' => ∃ t', LE σ pos M t' s' := by
+  refine WP.loop (M := isa) (fun n s => ∃ t, n = M - t ∧ LS σ pos M u t s ∧ I s) ?_ (M - t) s ⟨t, rfl, h, hi⟩
+  rintro n s ⟨t, rfl, h, hi⟩
+  refine WP.mono (hb t s h hi) fun s' ⟨⟨hb, hz⟩, hi'⟩ => ?_
   have hev : isa.eval .ne s' = some (!decide (Lst σ M (t + u))) := congrArg (Option.map (!·)) hz
   by_cases hl : Lst σ M (t + u)
   · exact .inl ⟨by rw [hev, decide_eq_true hl]; rfl, t + u, h.last hu hb hl⟩
-  · exact .inr ⟨by rw [hev, decide_eq_false hl]; rfl, M - (t + u), by have := h.lt; omega_arith, t + u, rfl, h.next hb hl⟩
+  · exact .inr ⟨by rw [hev, decide_eq_false hl]; rfl, M - (t + u), by have := h.lt; omega_arith, t + u, rfl, h.next hb hl, hi'⟩
+
+theorem loop_ok {σ : State} {pos : BitVec 64} (hp : rbK.pre σ) {M u : Nat} (hM : M ≤ 544) (hu : u ≤ 4) (hu0 : 0 < u)
+    {t : Nat} {s : State} (h : LS σ pos M u t s) :
+    WP isa (rbLoop (etaOf σ) u) s fun s' => ∃ t', LE σ pos M t' s' :=
+  loop_gen (I := fun _ => True) (Nat.le_trans hu (by decide)) hu0 (fun _ _ h _ =>
+    WP.mono (body_ok hp h.toPB hM h.add_le hu h.len) fun _ h' => ⟨h', trivial⟩) h trivial
 
 end RejBounded
 

@@ -554,7 +554,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 79872
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 61440
@@ -570,7 +570,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 81920
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 62464
@@ -586,7 +586,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 83968
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 63488
@@ -602,7 +602,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 86016
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 64512
@@ -625,7 +625,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 79872
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 65536
@@ -641,7 +641,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 81920
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 66560
@@ -657,7 +657,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 83968
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 67584
@@ -673,7 +673,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 86016
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 68608
@@ -696,7 +696,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 79872
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 69632
@@ -712,7 +712,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 81920
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 70656
@@ -728,7 +728,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 83968
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 71680
@@ -744,7 +744,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 86016
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 72704
@@ -767,7 +767,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 79872
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 73728
@@ -783,7 +783,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 81920
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 74752
@@ -799,7 +799,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, rbx
 	add rcx, 83968
 	mov r8d, r14d
-	call {vg_mldsa_rej_bounded_poly}
+	call QWORD PTR [rsp+80]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 75776

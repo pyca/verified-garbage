@@ -238,8 +238,11 @@ def idxE (r : Reg) : MemOp := { base := .r11, index := some r, scale := 8 }
 /-- `[r11 + 4 r + oNum]`: the count of `m`, for `r = 2 m`. -/
 def numE (r : Reg) : MemOp := { base := .r11, index := some r, scale := 4, disp := oNum }
 
+/-- `[b + 2 rdi]`: `a[j]`, for 16-bit words at `b`. -/
+def wJ (b : Reg) : MemOp := { base := b, index := some .rdi, scale := 2 }
+
 /-- `[rbp + 2 rdi]`: `a[j]`. -/
-def aJ16 : MemOp := { base := .rbp, index := some .rdi, scale := 2 }
+def aJ16 : MemOp := wJ .rbp
 
 /-- The bytes of a polynomial: 512 for 16-bit coefficients, 1024 otherwise. -/
 def pBytes (w16 : Bool) : Nat := if w16 then 512 else 1024
@@ -262,18 +265,18 @@ def vcand : List Instr :=
 by their count: `rdx` and `rax` become `2 m₀` and `2 m₁`; the masks of `m₀` and
 `m₁` move those of each half to its bottom (`vpshufb`), and the low half's
 eight words go to `a[j]`. -/
-def vputA : List Instr :=
+def vputA (b : Reg := .rbp) : List Instr :=
   [.mov32 .rdx (.reg .rax), .alu32 .and .rdx (.imm 0xff), .shift32 .shr .rax 24,
     .alu32 .add .rdx (.reg .rdx), .alu32 .add .rax (.reg .rax),
     .vmovdquTbl .xmm2 (idxE .rdx) tblName tblWords, .vmovdquTbl .xmm3 (idxE .rax) tblName tblWords,
     .vop (.vinserti128 .xmm2 .xmm2 .xmm3 1), vb .vpshufb .xmm0 .xmm0 .xmm2,
-    .vmovdquStore .l128 aJ16 .xmm0, .aluTbl .add .rdi (numE .rdx) tblName tblWords]
+    .vmovdquStore .l128 (wJ b) .xmm0, .aluTbl .add .rdi (numE .rdx) tblName tblWords]
 
 /-- The high half's eight words to `a[j]`, `j` advanced by their count, and
-`rsi` by 24. -/
-def vputB : List Instr :=
-  [.vop (.vextracti128 .xmm0 .xmm0 1), .vmovdquStore .l128 aJ16 .xmm0,
-    .aluTbl .add .rdi (numE .rax) tblName tblWords, .alu .add .rsi (.imm 24)]
+`rsi` by `n`. -/
+def vputB (b : Reg := .rbp) (n : BitVec 32 := 24) : List Instr :=
+  [.vop (.vextracti128 .xmm0 .xmm0 1), .vmovdquStore .l128 (wJ b) .xmm0,
+    .aluTbl .add .rdi (numE .rax) tblName tblWords, .alu .add .rsi (.imm n)]
 
 /-- The candidates less than `q` to `a[j..]`, and `j` and `rsi` advanced. -/
 def vput : List Instr := vputA ++ vputB

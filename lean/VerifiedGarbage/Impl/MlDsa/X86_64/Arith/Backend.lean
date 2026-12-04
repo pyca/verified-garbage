@@ -10,6 +10,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask4
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Streams4
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 
 /-!
 # ML-DSA on x86-64: implementations of the polynomial arithmetic
@@ -19,8 +20,8 @@ one implementation, a `Backend`: the code of `vg_mldsa_ntt`,
 `vg_mldsa_inv_ntt`, `vg_mldsa_multiply_ntt`,
 `vg_mldsa_add`, `vg_mldsa_sub` and `vg_mldsa_add_windows`, of `vg_mldsa_high_bits`, `vg_mldsa_low_bits`,
 `vg_mldsa_norm_lt`, `vg_mldsa_make_hint`, `vg_mldsa_use_hint` and `vg_mldsa_power2round`, of `vg_mldsa_bit_unpack`,
-`vg_mldsa_unpack_t1`, `vg_mldsa_simple_bit_pack` and `vg_mldsa_bit_pack`, and of `vg_mldsa_rej_ntt_poly8` and
-`vg_mldsa_expand_mask_poly4` (which sample eight and four polynomials at once) and
+`vg_mldsa_unpack_t1`, `vg_mldsa_simple_bit_pack` and `vg_mldsa_bit_pack`, of `vg_mldsa_rej_bounded_poly`, and of
+`vg_mldsa_rej_ntt_poly8` and `vg_mldsa_expand_mask_poly4` (which sample eight and four polynomials at once) and
 `vg_mldsa_bounded_streams4` (which may start the hashes of four), whose names end with `sfx` (e.g.
 `_avx2`; nothing for the SSE2 code, `sse2`). Each is a variant of the
 interface `MlDsaArith` on x86-64 (`Variants/MlDsaArith/X86_64/`), and the
@@ -64,8 +65,9 @@ structure Backend where
   simpleBitPack : Prog isa
   bitPack : Prog isa
   power2Round : Prog isa
-  /-- What the names of its functions but the samplers (`rej8`, `expandMask4`, `streams4`) end
-  with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
+  rejBounded : Prog isa
+  /-- What the names of its functions but those that hash several messages at once (`rej8`,
+  `expandMask4`, `streams4`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
   /-- What the names of `vg_mldsa_ntt` and `vg_mldsa_inv_ntt` end with: `asfx`, but for an
   implementation that shares the other functions of `asfx` and not these. -/
@@ -77,7 +79,7 @@ def Backend.sse2 : Backend :=
     Round.lowBits, Round.normLt, Round.makeHint, Round.useHint, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 7,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Pack.simpleBitPack, Pack.bitPack,
-    Round.power2Round, "", ""⟩
+    Round.power2Round, Sample.rejBoundedShort, "", ""⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -89,6 +91,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], "", ""⟩
+    .block [], .block [], .block [], .block [], .block [], .block [], "", ""⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.ArithOk
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Mxcsr
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedShortCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.DotCore
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
@@ -688,6 +689,15 @@ structure Mask4Ok (c : Prog isa) : Prop where
   ctl : ctlOk c = true
   sp : c.all (fun i => !isa.writesSp i) = true
 
+/-- What a caller needs of `vg_mldsa_rej_bounded_poly`, which takes 16 bytes of stack. -/
+structure BoundedOk (c : Prog isa) : Prop where
+  ver : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16)
+  nosp : NoSp c
+  mx : c.allInstrs (fun i => !touchesMxcsr i) = true
+  depth : c.depth ≤ 2
+  ctl : ctlOk c = true
+  sp : c.all (fun i => !isa.writesSp i) = true
+
 /-- Each function of the backend `B` meets its contract, and is safe to call. -/
 structure BackendOk (B : Backend) : Prop where
   ntt : FnOk (fun S => Proof.MlDsa.nttContract X86_64.abi S) B.ntt
@@ -711,6 +721,7 @@ structure BackendOk (B : Backend) : Prop where
   simpleBitPack : FnOk (fun S => Proof.MlDsa.simpleBitPackContract X86_64.abi S) B.simpleBitPack
   bitPack : FnOk (fun S => Proof.MlDsa.bitPackContract X86_64.abi S) B.bitPack
   power2Round : FnOk (fun S => Proof.MlDsa.power2RoundContract X86_64.abi S) B.power2Round
+  rejBounded : BoundedOk B.rejBounded
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -739,6 +750,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   simpleBitPack : X86_64.Scrub.calleeSide B.simpleBitPack k 24 = true
   bitPack : X86_64.Scrub.calleeSide B.bitPack k 24 = true
   power2Round : X86_64.Scrub.calleeSide B.power2Round k 24 = true
+  rejBounded : X86_64.Scrub.calleeSide B.rejBounded k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -777,6 +789,12 @@ theorem FnOk.of_bits {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86
   have h' := fnOkB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
+/-- `BoundedOk` of verified code, from `fnOkB`. -/
+theorem BoundedOk.of_bits {c : Prog isa} (h : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16))
+    (hb : fnOkB 2 c = true) : BoundedOk c :=
+  have h' := fnOkB_spec hb
+  ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
+
 /-- The tests of the SSE2 code's functions, in one declaration: twenty-two
 functions, of four tests each. -/
 theorem sse2_checks :
@@ -794,7 +812,7 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -826,7 +844,8 @@ def ArithImpl.sse2 : ArithImpl where
       unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       simpleBitPack := FnOk.of_bits Pack.simpleBitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      power2Round := FnOk.of_bits Round.power2Round_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 }
+      power2Round := FnOk.of_bits Round.power2Round_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+      rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel) }
   features := []
   level := .sse
   sides := sse2_sides
