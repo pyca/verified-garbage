@@ -39,10 +39,10 @@ structure K1 (p : Params) (STK : Nat) (σ s : State) : Prop where
 
 /-- A part that writes the regions `W` keeps `K1`. -/
 def k1Chk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) : Bool :=
-  kcChk p STK W && sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oHX, 128) W &&
-    sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oSA, 32) W &&
-    sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oSB, 64) W &&
-    sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oSB + 65, 1) W
+  kcChk p STK W && sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oHX, 128) W &&
+    sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oSA, 32) W &&
+    sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oSB, 64) W &&
+    sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oSB + 65, 1) W
 
 theorem K1.keep {p : Params} {STK : Nat} {σ s s' : State} (h : K1 p STK σ s) {W : List (Nat × Nat × Nat)}
     (hk : Kept ((lay p STK σ).RL W) s s') (hc : k1Chk p STK W = true) : K1 p STK σ s' := by

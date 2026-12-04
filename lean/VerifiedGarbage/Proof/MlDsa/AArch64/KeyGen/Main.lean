@@ -67,7 +67,7 @@ theorem pa_zero (s : State) (r : Reg) : pa s (r, 0) = s.gpr r := BitVec.add_zero
 
 theorem trHash_chk {p : Params} (hF : PFacts p) :
     hashChk kgR (kgW p) [⟨.x26, 0, p.pkLen⟩] ⟨.x27, 64, 64⟩ = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
   unfold hashChk pieceChk; lay [hF.pk, hF.sk]
 

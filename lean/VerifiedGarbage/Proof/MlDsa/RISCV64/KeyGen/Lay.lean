@@ -27,7 +27,7 @@ namespace VG.Proof.MlDsa.RISCV64.KeyGen
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
 open VG.Impl.MlDsa.RISCV64.KeyGen
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params scratchWords keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
@@ -40,17 +40,21 @@ structure PFacts (p : Params) : Prop where
   eta : (p.η = 2 ∧ lenS p = 96) ∨ (p.η = 4 ∧ lenS p = 128)
   pk : p.pkLen = 32 + 320 * p.k
   sk : p.skLen = oT0 p + 416 * p.k
+  scr32 : 32768 ≤ keyGenScratchWords p * 8
 
 theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : PFacts p := by
-  rcases hp with rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
+  rcases hp with rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-/-- The size of `scratch`, in bytes. -/
+/-- The size of signing's and verification's `scratch`, in bytes. -/
 abbrev scrLen (p : Params) : Nat := scratchWords p * 8
 
-theorem PFacts.scr {p : Params} (hF : PFacts p) : 1024 * (p.k * p.ℓ + p.ℓ + p.k + 3) + 36864 ≤ scrLen p ∧
-    scrLen p < 2 ^ 31 := by
+/-- The size of `scratch`, in bytes. -/
+abbrev kgLen (p : Params) : Nat := keyGenScratchWords p * 8
+
+theorem PFacts.scr {p : Params} (hF : PFacts p) : 1024 * (p.k * p.ℓ + p.ℓ + p.k + 3) + 15360 ≤ kgLen p ∧
+    kgLen p < 2 ^ 31 := by
   have := hF.k; have := hF.l; have := hF.kl
-  simp only [scrLen, scratchWords]; omega_arith
+  simp only [kgLen, keyGenScratchWords]; omega_arith
 
 theorem PFacts.lens {p : Params} (hF : PFacts p) : p.pkLen < 32768 ∧ p.skLen < 32768 ∧ oT0 p + 416 * p.k ≤ p.skLen := by
   have := hF.k; have := hF.l
@@ -74,21 +78,21 @@ structure Pre (p : Params) (STK : Nat) (σ : State) : Prop where
   al : σ.sp.toNat % 16 = 0
   stk : STK ≤ σ.sp.toNat
   rd : σ.rd = [reg (pSeed σ) 32]
-  wr : σ.wr = [reg (pPk σ) p.pkLen, reg (pSk σ) p.skLen, reg (pScr σ) (scrLen p)]
+  wr : σ.wr = [reg (pPk σ) p.pkLen, reg (pSk σ) p.skLen, reg (pScr σ) (kgLen p)]
   d_xp : (reg (pSeed σ) 32).Disjoint (reg (pPk σ) p.pkLen)
   d_xs : (reg (pSeed σ) 32).Disjoint (reg (pSk σ) p.skLen)
-  d_xc : (reg (pSeed σ) 32).Disjoint (reg (pScr σ) (scrLen p))
+  d_xc : (reg (pSeed σ) 32).Disjoint (reg (pScr σ) (kgLen p))
   d_ps : (reg (pPk σ) p.pkLen).Disjoint (reg (pSk σ) p.skLen)
-  d_pc : (reg (pPk σ) p.pkLen).Disjoint (reg (pScr σ) (scrLen p))
-  d_sc : (reg (pSk σ) p.skLen).Disjoint (reg (pScr σ) (scrLen p))
+  d_pc : (reg (pPk σ) p.pkLen).Disjoint (reg (pScr σ) (kgLen p))
+  d_sc : (reg (pSk σ) p.skLen).Disjoint (reg (pScr σ) (kgLen p))
   b_x : (below σ.sp STK).Disjoint (reg (pSeed σ) 32)
   b_p : (below σ.sp STK).Disjoint (reg (pPk σ) p.pkLen)
   b_s : (below σ.sp STK).Disjoint (reg (pSk σ) p.skLen)
-  b_c : (below σ.sp STK).Disjoint (reg (pScr σ) (scrLen p))
+  b_c : (below σ.sp STK).Disjoint (reg (pScr σ) (kgLen p))
   f_x : (pSeed σ).toNat + 32 ≤ 2 ^ 64
   f_p : (pPk σ).toNat + p.pkLen ≤ 2 ^ 64
   f_s : (pSk σ).toNat + p.skLen ≤ 2 ^ 64
-  f_c : (pScr σ).toNat + scrLen p ≤ 2 ^ 64
+  f_c : (pScr σ).toNat + kgLen p ≤ 2 ^ 64
   al_c : (pScr σ).toNat % 8 = 0
 
 theorem pre_of {p : Params} {n : Nat} {σ : State} (h : (Spec.MlDsa.keyGenContract p RISCV64.abi (n + 1)).pre σ) :
@@ -102,12 +106,12 @@ theorem pre_of {p : Params} {n : Nat} {σ : State} (h : (Spec.MlDsa.keyGenContra
 /-- `scratch` (0), the stack (1), `seed` (2), `pk` (3) and `sk` (4). -/
 def lay (p : Params) (STK : Nat) (σ : State) : Lay :=
   ⟨fun i => [pScr σ, σ.sp - BitVec.ofNat 64 STK, pSeed σ, pPk σ, pSk σ].getD i 0,
-    [scrLen p, STK, 32, p.pkLen, p.skLen]⟩
+    [kgLen p, STK, 32, p.pkLen, p.skLen]⟩
 
 theorem lay_sizes (p : Params) (STK : Nat) (σ : State) :
-    (lay p STK σ).sizes = [scrLen p, STK, 32, p.pkLen, p.skLen] := rfl
+    (lay p STK σ).sizes = [kgLen p, STK, 32, p.pkLen, p.skLen] := rfl
 
-theorem lay_size0 (p : Params) (STK : Nat) (σ : State) : (lay p STK σ).size 0 = scrLen p := rfl
+theorem lay_size0 (p : Params) (STK : Nat) (σ : State) : (lay p STK σ).size 0 = kgLen p := rfl
 
 /-- The buffers written: all but `seed`. -/
 abbrev kWb : List Nat := [0, 1, 3, 4]

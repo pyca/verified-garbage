@@ -27,7 +27,7 @@ namespace VG.Proof.MlDsa.X86.KeyGen
 open VG VG.X86 VG.Impl.MlKem.X86
 open VG.Proof.MlKem.X86 VG.Proof.MlKem.X86.Top
 open VG.Impl.MlDsa.X86.KeyGen
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
 
 /-- What the proof uses of a parameter set. -/
 structure PFacts (p : Params) : Prop where
@@ -37,7 +37,7 @@ structure PFacts (p : Params) : Prop where
   eta : (p.η = 2 ∧ lenS p = 96) ∨ (p.η = 4 ∧ lenS p = 128)
   pk : p.pkLen = 32 + 320 * p.k
   sk : p.skLen = oT0 p + 416 * p.k
-  sw : scratchWords p = 128 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32)
+  sw : keyGenScratchWords p = 128 * (p.k * p.ℓ + p.k + p.ℓ + 18)
   /-- Which parameter set: a check about one can be decided for each (`layd`). -/
   mem : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 
@@ -47,7 +47,7 @@ theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, rfl, hm⟩
 
 /-- The size of `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (p : Params) : Nat := keyGenScratchWords p * 8
 
 /-- `seed` (32 bytes, read), `pk`, `sk` and `scratch` (written); 96 bytes of stack. -/
 def YK (p : Params) : Lay := ⟨[(32, false), (p.pkLen, true), (p.skLen, true), (scrLen p, true)], 3, 96⟩

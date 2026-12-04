@@ -84,8 +84,8 @@ theorem saveR_lay (p : Params) (STK : Nat) (σ : State) : saveR (pScr σ) = (lay
 
 /-- A part that writes the regions `W` keeps `KC`. -/
 def kcChk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) : Bool :=
-  sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, 840, 72) W &&
-    sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (2, 0, 32) W
+  sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, 840, 72) W &&
+    sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (2, 0, 32) W
 
 theorem KC.keep {p : Params} {STK : Nat} {σ s s' : State} (h : KC p STK σ s) {W : List (Nat × Nat × Nat)}
     (hk : Kept ((lay p STK σ).RL W) s s') (hc : kcChk p STK W = true) : KC p STK σ s' := by
@@ -119,9 +119,9 @@ theorem pro_ok {p : Params} (hF : PFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ 
     WP isa (.block pro) σ fun s => KC p STK σ s ∧ s.gpr .r24 = 1 := by
   have hL := lay_ok hp
   have fc := hp.f_c
-  obtain ⟨hs1, -⟩ := hF.scr
+  have hs1 : 32768 ≤ kgLen p := hF.scr32
   have w0 : (lay p STK σ).buf 0 ∈ σ.wr := by
-    rw [show (lay p STK σ).buf 0 = reg (pScr σ) (scrLen p) from rfl, hp.wr]
+    rw [show (lay p STK σ).buf 0 = reg (pScr σ) (kgLen p) from rfl, hp.wr]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))
   have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr (pScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
     Lay.covers (L := lay p STK σ) (o := o) (l := n) w0 (by rw [lay_size0]; omega_arith) _ _

@@ -194,7 +194,7 @@ theorem k1Chk_append {p : Params} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : k1Ch
 theorem k1Chk_rbx {p : Params} {o n : Nat} (h1 : VG.Impl.MlKem.X86_64.oSS ≤ o) (h2 : o + n ≤ scrLen p) :
     k1Chk p [((.rbx, o), n)] = true := by
   simp only [VG.Impl.MlKem.X86_64.oSS] at h1
-  simp only [scrLen, Spec.MlDsa.scratchWords] at h2
+  simp only [scrLen, Spec.MlDsa.keyGenScratchWords] at h2
   rw [k1Chk, Bool.and_eq_true, List.all_eq_true]
   refine ⟨by layk, fun k hk => ?_⟩
   rw [List.mem_range] at hk
@@ -310,9 +310,9 @@ theorem pro_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) :
   have hp' := hp
   obtain ⟨_, hrd, hwr, d1, d2, d3, d4, d5, d6, r1, r2, r3, r4, k1, k2, k3, k4, n1, n2, n3, n4⟩ := hp'
   have hS : ⟨σ.gpr .rcx, scrLen p⟩ ∈ σ.wr := by rw [hwr]; simp
-  have hs : 888 ≤ scrLen p := by have := hF.k; simp only [scrLen, Spec.MlDsa.scratchWords]; omega_arith
+  have hs : 888 ≤ scrLen p := by have := hF.k; simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_arith
   have hs2 : scrLen p < 2 ^ 64 := by
-    have := hF.k; have := hF.l; have := hF.kl; simp only [scrLen, Spec.MlDsa.scratchWords]; omega_arith
+    have := hF.k; have := hF.l; have := hF.kl; simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_arith
   have c : ∀ o, o + 8 ≤ 888 → (⟨σ.gpr .rcx, scrLen p⟩ : Region).Contains (σ.gpr .rcx + BitVec.ofNat 64 o) 8 :=
     fun o ho => contains_offset' (by omega_arith) (by omega_arith)
   have w : ∀ o, o + 8 ≤ 888 → InRegions σ.wr (σ.gpr .rcx + BitVec.ofNat 64 o) 8 := fun o ho => ⟨_, hS, c o ho⟩

@@ -109,7 +109,7 @@ theorem keepB_one_same {bs : List (Reg × Nat)} {r : Reg} {o n o' l : Nat} (hb :
 theorem kcChk_one {p : Params} {r : Reg} {o n : Nat} (hr : r = .r12 ∨ r = .r13)
     (hi : inB (kgB p) (r, o) n = true) : kcChk p [((r, o), n)] = true := by
   have hw : r ∈ wRegs := by rcases hr with rfl | rfl <;> decide
-  have hs : 840 + 48 ≤ scrLen p := by simp only [scrLen, Spec.MlDsa.scratchWords]; omega_using []
+  have hs : 840 + 48 ≤ scrLen p := by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   simp only [kcChk, topChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, List.all_cons, List.all_nil,
     Bool.and_true]
   refine ⟨⟨fun k hk => keepB_one_diff (by decide) (by rcases hr with rfl | rfl <;> decide) hw
@@ -123,8 +123,8 @@ theorem KRChk.rbx {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.
     KRChk p np nj nr [((.rbx, o), n)] := by
   have hk := hF.k; have hl := hF.l
   have hi : inB (kgB p) (.rbx, o) n = true := by rw [inB_rbx]; exact decide_eq_true h3
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := by
-    simp only [scrLen, Spec.MlDsa.scratchWords]; omega_using []
+  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+    simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   have hsk := hF.sk
   have hpk := hF.pk
   simp only [VG.Impl.MlKem.X86_64.oSV] at h1
@@ -164,8 +164,8 @@ theorem KRChk.r12 {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.
     (h1 : 32 + 320 * nr ≤ o) (h2 : o + n ≤ p.pkLen) : KRChk p np nj nr [((.r12, o), n)] := by
   have hk := hF.k; have hl := hF.l
   have hi : inB (kgB p) (.r12, o) n = true := by rw [inB_r12]; exact decide_eq_true h2
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := by
-    simp only [scrLen, Spec.MlDsa.scratchWords]; omega_using []
+  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+    simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   have hsk := hF.sk
   have hpk := hF.pk
   simp only [oT0] at hsk
@@ -197,8 +197,8 @@ theorem KRChk.r13 {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.
     (h2 : o + n ≤ p.skLen) : KRChk p np nj nr [((.r13, o), n)] := by
   have hk := hF.k; have hl := hF.l
   have hi : inB (kgB p) (.r13, o) n = true := by rw [inB_r13]; exact decide_eq_true h2
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := by
-    simp only [scrLen, Spec.MlDsa.scratchWords]; omega_using []
+  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+    simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   have hsk := hF.sk
   have hpk := hF.pk
   have bx : ∀ {o' l : Nat}, o' + l ≤ scrLen p → keepB (kgB p) [((.r13, o), n)] (.rbx, o') l = true :=
@@ -555,7 +555,7 @@ theorem chk_poly {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) {j : Nat}
     KRChk p (p.ℓ + p.k) p.ℓ i [(sc (oP (p.k * p.ℓ + p.ℓ + p.k + j)), 1024)] := by
   have := hF.k; have := hF.l; have := hF.kl
   exact KRChk.rbx hF (by omega_arith) (by omega_arith) (.inr (by simp only [VG.Impl.MlKem.X86_64.oSV, oP]; omega_arith))
-    (.inr (by simp only [oP]; omega_arith)) (by simp only [scrLen, Spec.MlDsa.scratchWords, oP]; omega_arith)
+    (.inr (by simp only [oP]; omega_arith)) (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_arith)
 
 theorem chk_t {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) : KRChk p (p.ℓ + p.k) p.ℓ i [(tP p, 1024)] := by
   have := chk_poly hF hi (j := 0) (by decide); rwa [Nat.add_zero] at this
@@ -565,7 +565,7 @@ theorem chk_inv {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
   have := hF.k; have := hF.l; have := hF.kl
   exact (chk_t hF hi).append (ws₁ := [_]) (KRChk.rbx (o := VG.Impl.MlKem.X86_64.oSS) (n := 1024) hF (by omega_arith)
     (by omega_arith) (.inr (by decide)) (.inl (by decide))
-    (by simp only [scrLen, Spec.MlDsa.scratchWords, VG.Impl.MlKem.X86_64.oSS]; omega_arith))
+    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, VG.Impl.MlKem.X86_64.oSS]; omega_arith))
 
 theorem chk_p2r {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
     KRChk p (p.ℓ + p.k) p.ℓ i [(t1P p, 1024), (t0P p, 1024)] :=

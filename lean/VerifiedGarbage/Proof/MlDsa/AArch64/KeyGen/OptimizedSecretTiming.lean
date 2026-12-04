@@ -44,7 +44,7 @@ theorem secretSlot_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : 
     {r j : Nat} (hr : r≤p.ℓ+p.k) (hj : j<4) {nonce : Nat→Nat} (hn : nonce j<256)
     {s : State} (h : SecretSeeds p σ r nonce j s) :
     WP isa (secretSlotCode j (nonce j)) s (SecretSeeds p σ r nonce (j+1)) := by
-  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=scr_eq p
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have L:=h.ks.k1.kc.lay hF hp
   unfold secretSlotCode
   rw [List.append_assoc,WP.block_append_iff]
@@ -193,7 +193,7 @@ theorem group_ok (c : Impl.Sha3.AArch64.Callee) {p : Params} (hF : PFacts p)
     (hr : r+n≤p.ℓ+p.k) {s : State} (h : KSamp p σ (p.k*p.ℓ) r s) :
     WP isa (groupCode c p r n) s (KSamp p σ (p.k*p.ℓ) (r+n)) := by
   classical
-  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=scr_eq p
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have hη : p.η≤4 := by rcases hF.eta with h|h <;> omega_using [h]
   unfold groupCode
   refine WP.seq (WP.mono (secretSeeds_ok hF hp (by omega_using [hr])
@@ -276,7 +276,7 @@ theorem seeds_leak {p : Params} {S r n : Nat} (hn : n=3∨n=4) (hr : r+n≤p.ℓ
 theorem group_tr (c : Impl.Sha3.AArch64.Callee) {p : Params} (hF : PFacts p)
     {S r n : Nat} (hn : n=3∨n=4) (hr : r+n≤p.ℓ+p.k) :
     RelCT isa (R p S (KSamp p · (p.k*p.ℓ) r)) (groupCode c p r n) (fun _ _=>True) := by
-  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=scr_eq p
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have hη : p.η=2∨p.η=4 := by rcases hF.eta with h|h; exact Or.inl h.1; exact Or.inr h.1
   unfold groupCode
   refine RelCT.seq (relInv

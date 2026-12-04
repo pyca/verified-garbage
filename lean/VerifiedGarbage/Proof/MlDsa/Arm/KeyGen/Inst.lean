@@ -973,7 +973,7 @@ def keyGenSat (p : Params) : State where
   v := false
   mem _ := 0
   rd := [⟨0x1000, 32⟩]
-  wr := [⟨0x2000, p.pkLen⟩, ⟨0x4000, p.skLen⟩, ⟨0x10000, scrLen p⟩]
+  wr := [⟨0x2000, p.pkLen⟩, ⟨0x4000, p.skLen⟩, ⟨0x10000, kgLen p⟩]
 
 end VG.Proof.MlDsa.Arm.KeyGen
 

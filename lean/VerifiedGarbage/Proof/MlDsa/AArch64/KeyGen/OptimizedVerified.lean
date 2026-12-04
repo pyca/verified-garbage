@@ -428,7 +428,7 @@ theorem sbp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State
       PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧
       PolyIs s'.mem (pa s' (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2) ∧
       bytesAt s'.mem (pa s' (.x26, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023 := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.kc.lay hF hp
   refine WP.mono (sbpAt_ok hP.s64 hP.simpleBitPack L (sbp_chk hF hi) sbpOk_t1 (t1_bound h1))
     fun s' ⟨hP', x', hb⟩ => ?_
@@ -442,7 +442,7 @@ theorem bp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
     (h1 : bytesAt s.mem (pa s (.x26, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023) :
     WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.bitPackAt P (t0P p) 4095 4096 (.x27, oT0 p + 416 * i) 416) s
       (PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.kc.lay hF hp
   refine WP.mono (bpAt_ok hP.s64 hP.bitPack L (bp_chk hF hi) bpOk_t0 h0.1 (range_t0 h0))
     fun s' ⟨hP', x', hb⟩ => ?_
@@ -504,7 +504,7 @@ theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
     (hp : kgPre p S' σ) {j : Nat} (hj : j < p.ℓ) {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
     (h : PositiveKR p σ A S R (p.ℓ + p.k) j 0 s) (roots : Sign.StaticRoots S' s) :
     WP isa (nttSecret p j) s fun t => PositiveKR p σ A S R (p.ℓ+p.k) (j+1) 0 t ∧ Sign.StaticRoots S' t := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.kc.lay hF hp
   have hS := h.s1 j hj
   rw [ifn (Nat.lt_irrefl j)] at hS
@@ -761,7 +761,7 @@ theorem matrixCopy_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
     (hp : kgPre p S σ) {e j : Nat} (he : e≤p.k*p.ℓ) (hj : j<4)
     (hs : KSamp p σ e 0 s) (hr : MatrixPrefixes p σ j s) :
     WP isa (.block (copySeed4 j)) s fun t => KSamp p σ e 0 t ∧ MatrixPrefixes p σ (j+1) t := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := hs.k1.kc.lay hF hp
   refine WP.mono (copySeed4_ok hF L hj) fun t ⟨ht,hkeep,hbytes⟩ => ?_
   refine ⟨hs.keep hF hp ht (by unfold k1Chk kcChk; layd) (fun k hk => by layd)
@@ -787,7 +787,7 @@ theorem matrixNonce_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
     (hp : kgPre p S σ) {e j : Nat} (he : e+j<p.k*p.ℓ) (hj : j<4)
     (hs : GS p σ e j s) (hr : MatrixPrefixes p σ 4 s) :
     WP isa (.block (setSR p e j)) s fun t => GS p σ e (j+1) t ∧ MatrixPrefixes p σ 4 t := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := hs.ks.k1.kc.lay hF hp
   unfold setSR
   refine WP.mono (setTwo_ok L (o := oSA4+34*j+32) (a := (e+j)%p.ℓ) (b := (e+j)/p.ℓ)
@@ -807,7 +807,7 @@ theorem matrixIdx_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
     (hp : kgPre p S σ) {e : Nat} (he : e+4≤p.k*p.ℓ)
     (hs : KSamp p σ e 0 s) (hr : MatrixPrefixes p σ 4 s) :
     WP isa (setIdx4 p.ℓ e) s fun t => GS p σ e 4 t ∧ MatrixPrefixes p σ 4 t := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := hs.k1.kc.lay hF hp
   have hl' : p.ℓ ∈ [4,5,7] ∧ p.k*p.ℓ ≤ 56 := by layd
   refine WP.mono (setIdx4_ok L (by layd) p.ℓ e) fun t ⟨ht,hkeep,hb⟩ => ?_
@@ -883,7 +883,7 @@ theorem matrixFour_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF 
     (h : GS p σ (4*g) 4 s) (hr : MatrixPrefixes p σ 4 s) :
     WP isa (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
       (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024))) s (fun t => KSamp p σ (4*g+4) 0 t ∧ MatrixPrefixes p σ 4 t) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.ks.k1.kc.lay hF hp
   refine WP.seq (WP.mono (rej4At_ok hP.s64 hP.rej4 L
     (seed := sc oSA4) (a := aP (4*g)) (ss := sc (oR4 p)) (by unfold rej4Chk; layd))
@@ -992,7 +992,7 @@ theorem matrixTwo_ok {S : Nat} (hS : S<2^64) {cd : Prog isa} {nm : String}
     (h : GS p σ e 2 s) (hr : MatrixPrefixes p σ 4 s) :
     WP isa (.seq (callAt nm cd (rej2Args (sc oSA4) (aP e) (sc (oR4 p))))
       (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (e)) 512))) s (fun t => KSamp p σ (e+2) 0 t ∧ MatrixPrefixes p σ 4 t) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.ks.k1.kc.lay hF hp
   refine WP.seq (WP.mono (rej2At_ok hS C L
     (seed := sc oSA4) (a := aP (e)) (ss := sc (oR4 p)) (by unfold rej2Chk; layd))
@@ -1093,7 +1093,7 @@ theorem matrixFour_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (
       (fun σ s => KSamp p σ (4*g+4) 0 s ∧ MatrixPrefixes p σ 4 s)
       (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
         (.seq (.block and24) (code (aP (4*g)) 1024))) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   refine ⟨fun _ _ hp h => matrixFour_ok hP hF hp hg h.1 h.2,
     rel_of (Q := fun x y => Two p S x y ∧
       bytesAt x.mem (pa x (sc oSA4)) 136 = bytesAt y.mem (pa y (sc oSA4)) 136) ?_
@@ -1125,7 +1125,7 @@ theorem matrixTwo_piece {S : Nat} (hS : S<2^64) {cd : Prog isa} {nm : String}
       (fun σ s => KSamp p σ (e+2) 0 s ∧ MatrixPrefixes p σ 4 s)
       (.seq (callAt nm cd (rej2Args (sc oSA4) (aP e) (sc (oR4 p))))
         (.seq (.block and24) (code (aP (e)) 512))) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   refine ⟨fun _ _ hp h => matrixTwo_ok hS C hF hp he h.1 h.2,
     rel_of (Q := fun x y => Two p S x y ∧
       bytesAt x.mem (pa x (sc oSA4)) 68 = bytesAt y.mem (pa y (sc oSA4)) 68) ?_
@@ -1533,7 +1533,7 @@ theorem nttSecret_ready {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
     (h : KRx p (p.ℓ+p.k) j 0 σ s) (roots : Sign.StaticRoots S' s) :
     NttCallReady (sP p j) s := by
   obtain ⟨A,T,R,h⟩ := h
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
+  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.kc.lay hF hp
   have hr : inB (kgR++kgW p) (sP p j) 1024=true := by layd
   have hw : inB (kgW p) (sP p j) 1024=true := by layd

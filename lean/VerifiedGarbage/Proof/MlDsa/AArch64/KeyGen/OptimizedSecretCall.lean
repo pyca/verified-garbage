@@ -136,7 +136,7 @@ open VG.Proof.MlDsa.AArch64.Optimized
 theorem boundedReady {S : Nat} {p : Params} (hF : PFacts p) {s : State}
     (L : Lay S kgR (kgW p) s) {r : Nat} (hr : r+4≤p.ℓ+p.k+1) :
     BoundedFour.CallReady (sc 1408) (sP p r) (sc (oR4 p)) s := by
-  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=scr_eq p
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have hs : inB (kgR++kgW p) (sc 1408) 264=true := by layd
   have ho : inB (kgR++kgW p) (sP p r) 4096=true := by layd
   have hw : inB (kgR++kgW p) (sc (oR4 p)) 8192=true := by layd
@@ -160,7 +160,7 @@ theorem boundedAt_layout {S : Nat} {p : Params} (hF : PFacts p) {s : State}
       Outcome (fun b=>(rejBoundedFour p.η b.rejBounded s.mem (pa s (sc 1408))).map (List.map toRq))
         ((t.gpr .x0).setWidth 32)
         ((List.range 4).map fun i=>polyAt t.mem (pa s (sP p r)+BitVec.ofNat 64 (1024*i))) := by
-  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=scr_eq p
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have hs : inB (kgR++kgW p) (sc 1408) 264=true := by layd
   have ho : inB (kgR++kgW p) (sP p r) 4096=true := by layd
   have hw : inB (kgR++kgW p) (sc (oR4 p)) 8192=true := by layd

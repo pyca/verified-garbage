@@ -86,15 +86,15 @@ structure KR (p : Params) (STK : Nat) (σ : State) (A : Nat → Poly) (S : Nat �
 /-- A part that writes `W` keeps what `KR` says. -/
 structure KRChk (p : Params) (STK : Nat) (np nj nr : Nat) (W : List (Nat × Nat × Nat)) : Prop where
   kc : kcChk p STK W = true
-  aS : ∀ e < p.k * p.ℓ, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oP e, 1024) W = true
-  s2 : ∀ i < p.k, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oP (p.k * p.ℓ + (p.ℓ + i)), 1024) W = true
-  s1 : ∀ j < p.ℓ, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (0, oP (p.k * p.ℓ + j), 1024) W = true
-  pk0 : sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (3, 0, 32) W = true
-  sk0 : sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (4, 0, 32) W = true
-  sk1 : sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (4, 32, 32) W = true
-  packs : ∀ r < np, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (4, 128 + lenS p * r, lenS p) W = true
-  rows : ∀ i < nr, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (3, 32 + 320 * i, 320) W = true ∧
-    sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (4, oT0 p + 416 * i, 416) W = true
+  aS : ∀ e < p.k * p.ℓ, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oP e, 1024) W = true
+  s2 : ∀ i < p.k, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oP (p.k * p.ℓ + (p.ℓ + i)), 1024) W = true
+  s1 : ∀ j < p.ℓ, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oP (p.k * p.ℓ + j), 1024) W = true
+  pk0 : sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (3, 0, 32) W = true
+  sk0 : sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (4, 0, 32) W = true
+  sk1 : sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (4, 32, 32) W = true
+  packs : ∀ r < np, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (4, 128 + lenS p * r, lenS p) W = true
+  rows : ∀ i < nr, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (3, 32 + 320 * i, 320) W = true ∧
+    sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (4, oT0 p + 416 * i, 416) W = true
 
 /-- Proves a `KRChk`, in each case of `η`. -/
 tactic_template "krchk " hF:term:max : tactic => `(tactic| (
@@ -133,7 +133,7 @@ theorem KRChk.stk {p : Params} (hF : PFacts p) {STK np nj nr : Nat} (hnp : np �
 /-- A write to `scratch` outside the saved registers and the polynomials. -/
 theorem KRChk.c0 {p : Params} (hF : PFacts p) {STK np nj nr : Nat} (hnp : np ≤ p.ℓ + p.k) (hnr : nr ≤ p.k)
     {o n : Nat} (h1 : o + n ≤ 840 ∨ 876 ≤ o) (h2 : o + n ≤ oP 0 ∨ oP (p.k * p.ℓ + p.ℓ + p.k) ≤ o)
-    (h3 : o + n ≤ scrLen p) : KRChk p STK np nj nr [(0, o, n)] := by
+    (h3 : o + n ≤ kgLen p) : KRChk p STK np nj nr [(0, o, n)] := by
   simp only [oP] at h2
   krchk hF
 
@@ -158,7 +158,7 @@ theorem KR.keep {p : Params} (hF : PFacts p) {STK : Nat} {σ : State} {A : Nat �
     (hk : Kept ((lay p STK σ).RL W) s s') (hc : KRChk p STK np nj nr W) : KR p STK σ A S R np nj nr s' := by
   have hL := h.kc.site.ok
   have hle : lenS p ≤ 2 ^ 64 := by rcases hF.eta with ⟨_, e⟩ | ⟨_, e⟩ <;> omega_using [e]
-  have kb : ∀ {i o l : Nat}, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (i, o, l) W = true → i ∈ kWb →
+  have kb : ∀ {i o l : Nat}, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (i, o, l) W = true → i ∈ kWb →
       l ≤ 2 ^ 64 → bytesAt s'.mem ((lay p STK σ).A i o) l = bytesAt s.mem ((lay p STK σ).A i o) l :=
     fun hs hi hl => bytes_keepW hL hk.frame hs hi hl
   exact ⟨h.kc.keep hk hc.kc, (hk.cs .r11 (by decide) (by decide)).trans h.r11, h.good, h.small,
@@ -372,7 +372,7 @@ theorem nttS_ok {j : Nat} (hj : j < p.ℓ) {σ : State} {A : Nat → Poly} {S' :
     (show ix Reg.r7 ∈ kWb by decide) m3 hSj.1 fun s' k' hb => ?_
   have hL := hs.ok
   have hle : lenS p ≤ 2 ^ 64 := by rcases hF.eta with ⟨_, e⟩ | ⟨_, e⟩ <;> omega_arith
-  have hpk : ∀ r < p.ℓ + p.k, sepAll [scrLen p, STK, 32, p.pkLen, p.skLen] (4, 128 + lenS p * r, lenS p)
+  have hpk : ∀ r < p.ℓ + p.k, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (4, 128 + lenS p * r, lenS p)
       [tri (sP p j) 1024, tri (sc oSS) 1024, (1, 0, STK)] = true := fun r hr => by
     rcases hF.eta with ⟨_, hlen⟩ | ⟨_, hlen⟩ <;> lsep hF [hF.sk, hlen]
   refine ⟨h.kc.keep k' (by lsep hF [kcChk]), (k'.cs .r11 (by decide) (by decide)).trans h.r11, h.good, h.small,

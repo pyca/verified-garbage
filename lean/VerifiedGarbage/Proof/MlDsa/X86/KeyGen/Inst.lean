@@ -171,7 +171,7 @@ theorem SafeR.sc {p : Params} (hF : PFacts p) {np nr : Nat} (hnp : np ≤ p.ℓ 
     (h2 : o + l ≤ oP 0 ∨ (oP (p.k * p.ℓ) ≤ o ∧ o + l ≤ oP (p.k * p.ℓ + p.ℓ)) ∨ oP (p.k * p.ℓ + p.ℓ + p.k) ≤ o)
     (h3 : o + l ≤ scrLen p) : SafeR p np nr [sb o l] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := by simp only [scrLen, hF.sw]; omega_using []
+  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by simp only [scrLen, hF.sw]; omega_using []
   have hpk := hF.pk; have hsk := hF.sk
   simp only [oT0] at hsk
   simp only [oACC, oP] at h1 h2
@@ -193,7 +193,7 @@ theorem SafeR.sc {p : Params} (hF : PFacts p) {np nr : Nat} (hnp : np ≤ p.ℓ 
 theorem SafeR.pk {p : Params} (hF : PFacts p) {np nr : Nat} (hnp : np ≤ p.ℓ + p.k) (hnr : nr ≤ p.k) {o l : Nat}
     (h0 : 0 < l) (h1 : 32 + 320 * nr ≤ o) (h2 : o + l ≤ p.pkLen) : SafeR p np nr [⟨1, o, l⟩] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := by simp only [scrLen, hF.sw]; omega_using []
+  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by simp only [scrLen, hF.sw]; omega_using []
   have hpk := hF.pk; have hsk := hF.sk
   simp only [oT0] at hsk
   have hc : (YK p).ok ⟨1, o, l⟩ = true := ykOk (by decide) h0 h2
@@ -215,7 +215,7 @@ theorem SafeR.sk {p : Params} (hF : PFacts p) {np nr : Nat} (hnp : np ≤ p.ℓ 
     (h0 : 0 < l) (h1 : 64 ≤ o) (hp : o + l ≤ 128 ∨ 128 + lenS p * np ≤ o) (hr : o + l ≤ oT0 p ∨ oT0 p + 416 * nr ≤ o)
     (h2 : o + l ≤ p.skLen) : SafeR p np nr [⟨2, o, l⟩] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := by simp only [scrLen, hF.sw]; omega_using []
+  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by simp only [scrLen, hF.sw]; omega_using []
   have hpk := hF.pk; have hsk := hF.sk
   have hc : (YK p).ok ⟨2, o, l⟩ = true := ykOk (by decide) h0 h2
   simp only [oT0] at hsk hr
