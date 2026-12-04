@@ -496,11 +496,11 @@ of paired sampler (`Callee.pairedSha3`), and hold for every implementation
 /-- The backend with the holes, of either kind of paired sampler, without a function for whole
 blocks (`holed`) and with one (`holedB`). -/
 private abbrev holed (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) : Impl.Sha3.AArch64.Callee :=
-  ⟨"", .block [], sfx, cl, ps, none⟩
+  ⟨"", .block [], sfx, cl, ps, none, sfx⟩
 
 @[inherit_doc holed]
 private abbrev holedB (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) : Impl.Sha3.AArch64.Callee :=
-  ⟨"", .block [], sfx, cl, ps, some ("", .seq (.block []) (.block []))⟩
+  ⟨"", .block [], sfx, cl, ps, some ("", .seq (.block []) (.block [])), sfx⟩
 
 /-- What `side_depth_of_fill2` needs of the closed code `e`. -/
 private noncomputable def sdB (e : Prog isa) (d : Nat) : Bool :=
@@ -698,7 +698,7 @@ private theorem signMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f : 
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.Message.signMessage c n f p) = true ∧
       (Impl.MlDsa.AArch64.Message.signMessage c n f p).aarch64Depth ≤ d := by
   have hb : sideAll (fun i => !i.writesDit)
-      (Impl.MlDsa.AArch64.Message.signMessage ⟨"", .block [], "", ⟨[], [], []⟩, false, none⟩ n (.block []) p) = true := by
+      (Impl.MlDsa.AArch64.Message.signMessage ⟨"", .block [], "", ⟨[], [], []⟩, false, none, ""⟩ n (.block []) p) = true := by
     rcases hp with rfl | rfl | rfl <;> kernel_rfl
   refine ⟨?_, ?_⟩
   · simp only [Impl.MlDsa.AArch64.Message.signMessage, Impl.MlDsa.AArch64.Message.top,
@@ -717,7 +717,7 @@ private theorem verifyMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f 
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c n f p) = true ∧
       (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c n f p).aarch64Depth ≤ d := by
   have hb : sideAll (fun i => !i.writesDit)
-      (Impl.MlDsa.AArch64.Optimized.verifyMessageCached ⟨"", .block [], "", ⟨[], [], []⟩, false, none⟩ n (.block []) p) = true := by
+      (Impl.MlDsa.AArch64.Optimized.verifyMessageCached ⟨"", .block [], "", ⟨[], [], []⟩, false, none, ""⟩ n (.block []) p) = true := by
     rcases hp with rfl | rfl | rfl <;> kernel_rfl
   refine ⟨?_, ?_⟩
   · simp only [Impl.MlDsa.AArch64.Optimized.verifyMessageCached, Impl.MlDsa.AArch64.Message.top,
@@ -866,7 +866,7 @@ omit hs in
 private theorem keyGen_via {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Via (keyGenAddrs c p) 0 (keyGenWith c p) (keyGenWith c p true) := by
   have h₀ : (keyGenAddrs c p)[0]? = some (Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3) := rfl
-  have h₁ : (keyGenAddrs c p)[1]? = some ("vg_mldsa_rej_ntt_poly4" ++ c.suffix) := rfl
+  have h₁ : (keyGenAddrs c p)[1]? = some ("vg_mldsa_rej_ntt_poly4" ++ c.pairSuffix) := rfl
   have hs : SpongeIn (keyGenAddrs c p) c.suffix (true && !twoLeft p) := by
     intro h
     rcases hp with rfl | rfl | rfl
@@ -957,7 +957,7 @@ theorem keyGen {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {
     ⟨_, Proof.Sha3.AArch64.f_bodyPreK (R := []) (by simp) (Nat.le_of_ble_eq_true rfl) rfl hF'
       (s := Proof.MlDsa.AArch64.KeyGen.Optimized.keyGenSat p) (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h) hsat'⟩
   have he := Proof.Sha3.AArch64.Verified.entryS
-    (name := s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core" ++ if Impl.MlDsa.AArch64.KeyGen.Optimized.twoLeft p then v.callee.suffix else "")
+    (name := s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core" ++ if Impl.MlDsa.AArch64.KeyGen.Optimized.twoLeft p then v.callee.fnSuffix else "")
     (R := []) (f := f) (fs := fs) ha (by simp) hr (Nat.le_of_ble_eq_true rfl) rfl hF'
     (by rw [hvia.depth]; omega)
     (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h)
@@ -1025,7 +1025,7 @@ theorem sign {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (mo
       (rawSignK p prepared (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 32 := by
   obtain ⟨hs, hd⟩ := sign_sd v.callee (perm_side v) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
     (blocks_side v) (blocks_depth v) hp
-    (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) prepared
+    (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) prepared
   cases prepared
   · exact verifiedScrubbedClearAllC (Proof.MlDsa.AArch64.PreparedKey.sign_entry_verified v hp _ false)
       (Scrub.signPairedOk p) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
@@ -1039,7 +1039,7 @@ theorem verify {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (
       (rawVerifyK p prepared Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi) 32 := by
   obtain ⟨hs, hd⟩ := verify_sd v.callee (perm_side v) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
     (blocks_side v) (blocks_depth v) hp
-    (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) prepared
+    (s!"vg_{module}_verify_with_cache" ++ v.callee.fnSuffix) prepared
   cases prepared
   · exact verifiedScrubbedClearAllC (Proof.MlDsa.AArch64.PreparedKey.verify_entry_verified v hp _ false)
       (Scrub.verifySelectedOk p) (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (by decide)
@@ -1120,13 +1120,13 @@ theorem signMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa
         (messageAddrs v.callee (signName v.callee module prepared))) 112) 32 := by
   have hsd := signMessage_sd v.callee (perm_side v)
     (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
-    (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) (signName v.callee module prepared) prepared
+    (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) (signName v.callee module prepared) prepared
   have hv := Proof.MlDsa.AArch64.PreparedKey.message_sign_verified v hp (n := signName v.callee module prepared)
-    (Scrub.message_sign_fn_scrub p v hp (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) prepared)
+    (Scrub.message_sign_fn_scrub p v hp (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) prepared)
   have hsat := Proof.MlDsa.AArch64.PreparedKey.message_sign_sat hp prepared (.inr rfl)
   have hvia := signMessage_via v.callee (signName v.callee module prepared)
     (VG.Impl.Scrub.AArch64.scrubAllC 64 32 VG.Impl.Scrub.AArch64.Clear.all
-      (Proof.MlDsa.AArch64.PreparedKey.signCode v p (s!"vg_{module}_sign_with_cache" ++ v.callee.suffix) prepared)) p
+      (Proof.MlDsa.AArch64.PreparedKey.signCode v p (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) prepared)) p
   rw [Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq] at hv hsat ⊢
   cases prepared
   · refine messageEntry (sg := signMessageSig p) hv hsd hvia (Nat.le_of_ble_eq_true rfl) rfl
@@ -1220,13 +1220,13 @@ theorem verifyMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
         (messageAddrs v.callee (verifyName v.callee module prepared))) 112) 32 := by
   have hsd := verifyMessage_sd v.callee (perm_side v)
     (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (blocks_side v) (blocks_depth v) hp
-    (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) (verifyName v.callee module prepared) prepared
+    (s!"vg_{module}_verify_with_cache" ++ v.callee.fnSuffix) (verifyName v.callee module prepared) prepared
   have hv := Proof.MlDsa.AArch64.PreparedKey.message_verify_verified v hp (n := verifyName v.callee module prepared)
-    (Scrub.message_verify_fn_scrub p v hp (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) prepared)
+    (Scrub.message_verify_fn_scrub p v hp (s!"vg_{module}_verify_with_cache" ++ v.callee.fnSuffix) prepared)
   have hsat := Proof.MlDsa.AArch64.PreparedKey.message_verify_sat hp prepared (.inr rfl)
   have hvia := verifyMessage_via v.callee (verifyName v.callee module prepared)
     (VG.Impl.Scrub.AArch64.scrubAllC 64 32 VG.Impl.Scrub.AArch64.Clear.all
-      (Proof.MlDsa.AArch64.PreparedKey.verifyCode v p (s!"vg_{module}_verify_with_cache" ++ v.callee.suffix) prepared)) p
+      (Proof.MlDsa.AArch64.PreparedKey.verifyCode v p (s!"vg_{module}_verify_with_cache" ++ v.callee.fnSuffix) prepared)) p
   rw [Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi, Proof.MlDsa.AArch64.Sign.signRootConsts_eq] at hv hsat
   rw [Proof.MlDsa.AArch64.Sign.signRootConsts_eq]
   cases prepared

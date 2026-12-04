@@ -119,7 +119,7 @@ def seedIdx4 (e j : Nat) : List Instr :=
 
 def sample4 (g : Nat) : Prog isa :=
   .seq (setIdx4 p.ℓ (4*g))
-    (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4
+    (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.pairSuffix) P.rej4
       [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (5+4*p.k+3*p.ℓ+4*g))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
 
 def sampleAll : Prog isa :=

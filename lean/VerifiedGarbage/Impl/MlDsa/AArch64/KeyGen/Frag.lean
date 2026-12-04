@@ -39,6 +39,8 @@ def SV : Nat := 840
 verification call. -/
 structure Prims where
   suffix : String := ""
+  /-- The suffix of `rej4`, which calls only the paired-state kernels. -/
+  pairSuffix : String := ""
   ntt : Prog isa
   add : Prog isa
   rejNtt : Prog isa
@@ -60,7 +62,7 @@ def rejNttAt (seed a : Ptr) (via : Bool := false) : Prog isa :=
 
 /-- Four `RejNTTPoly` outputs, with 136 bytes of seeds and 8192 bytes of scratch. -/
 def rej4At (seed a : Ptr) (via : Bool := false) : Prog isa :=
-  callAt ("vg_mldsa_rej_ntt_poly4" ++ P.suffix) P.rej4 [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss)] via 8
+  callAt ("vg_mldsa_rej_ntt_poly4" ++ P.pairSuffix) P.rej4 [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss)] via 8
 
 def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt ("vg_mldsa_sample_in_ball" ++ P.suffix) P.ball

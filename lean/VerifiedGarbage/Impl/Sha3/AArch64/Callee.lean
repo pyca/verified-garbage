@@ -24,6 +24,12 @@ structure Callee where
   It writes no register but those `clear` lists and those the calling
   convention preserves. -/
   blocks : Option (String × Prog VG.AArch64.isa) := none
+  /-- The suffix of the functions that call both it and the paired-state
+  kernels (`pairSuffix`), where another backend has its `suffix`. -/
+  fnSuffix : String := suffix
+
+/-- The suffix of the functions that call the paired-state kernels alone. -/
+def Callee.pairSuffix (c : Callee) : String := if c.pairedSha3 then "_sha3" else ""
 
 def Callee.scalar : Callee where
   name := "vg_keccak_f1600"

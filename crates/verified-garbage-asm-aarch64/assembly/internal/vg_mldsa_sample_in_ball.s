@@ -43,17 +43,74 @@ vg_mldsa_sample_in_ball:
 	movz x1, #136, lsl #0
 	movz x2, #0, lsl #0
 	add x3, x25, #840
-	movz x4, #272, lsl #0
+	movz x4, #136, lsl #0
 	add x5, x25, #200
 	bl {vg_keccak_squeeze_scratch}
-	movz x9, #0, lsl #0
-	add x3, x26, #0
-	movz x4, #256, lsl #0
-20:
-	str w9, [x3, #0]
-	add x3, x3, #4
-	sub x4, x4, #1
-	cbnz x4, 20b
+	movi v0.2d, #0
+	str q0, [x26, #0]
+	str q0, [x26, #16]
+	str q0, [x26, #32]
+	str q0, [x26, #48]
+	str q0, [x26, #64]
+	str q0, [x26, #80]
+	str q0, [x26, #96]
+	str q0, [x26, #112]
+	str q0, [x26, #128]
+	str q0, [x26, #144]
+	str q0, [x26, #160]
+	str q0, [x26, #176]
+	str q0, [x26, #192]
+	str q0, [x26, #208]
+	str q0, [x26, #224]
+	str q0, [x26, #240]
+	str q0, [x26, #256]
+	str q0, [x26, #272]
+	str q0, [x26, #288]
+	str q0, [x26, #304]
+	str q0, [x26, #320]
+	str q0, [x26, #336]
+	str q0, [x26, #352]
+	str q0, [x26, #368]
+	str q0, [x26, #384]
+	str q0, [x26, #400]
+	str q0, [x26, #416]
+	str q0, [x26, #432]
+	str q0, [x26, #448]
+	str q0, [x26, #464]
+	str q0, [x26, #480]
+	str q0, [x26, #496]
+	str q0, [x26, #512]
+	str q0, [x26, #528]
+	str q0, [x26, #544]
+	str q0, [x26, #560]
+	str q0, [x26, #576]
+	str q0, [x26, #592]
+	str q0, [x26, #608]
+	str q0, [x26, #624]
+	str q0, [x26, #640]
+	str q0, [x26, #656]
+	str q0, [x26, #672]
+	str q0, [x26, #688]
+	str q0, [x26, #704]
+	str q0, [x26, #720]
+	str q0, [x26, #736]
+	str q0, [x26, #752]
+	str q0, [x26, #768]
+	str q0, [x26, #784]
+	str q0, [x26, #800]
+	str q0, [x26, #816]
+	str q0, [x26, #832]
+	str q0, [x26, #848]
+	str q0, [x26, #864]
+	str q0, [x26, #880]
+	str q0, [x26, #896]
+	str q0, [x26, #912]
+	str q0, [x26, #928]
+	str q0, [x26, #944]
+	str q0, [x26, #960]
+	str q0, [x26, #976]
+	str q0, [x26, #992]
+	str q0, [x26, #1008]
 	ldr x9, [x25, #840]
 	movz x10, #256, lsl #0
 	sub x10, x10, x27
@@ -64,12 +121,13 @@ vg_mldsa_sample_in_ball:
 	movk x12, #127, lsl #16
 	sub x12, x12, #2
 	movz x15, #1, lsl #0
+	movz x5, #128, lsl #0
+	cbz x11, 20f
 21:
-	cbz x11, 22f
 	ldrb w6, [x2, #0]
 	sub x7, x10, x6
 	lsr x7, x7, #63
-	cbnz x7, 23f
+	cbnz x7, 22f
 	lsl x8, x6, #2
 	add x8, x26, x8
 	lsl x13, x10, #2
@@ -82,11 +140,65 @@ vg_mldsa_sample_in_ball:
 	lsr x9, x9, #1
 	add x10, x10, #1
 	sub x11, x11, #1
-23:
 22:
 	add x2, x2, #1
 	sub x5, x5, #1
+	cbz x11, 23f
+	b 24f
+23:
+	movz x5, #0, lsl #0
+24:
 	cbnz x5, 21b
+20:
+	cbz x11, 25f
+	str x9, [x25, #1800]
+	str x10, [x25, #1808]
+	str x11, [x25, #1816]
+	add x2, x0, #0
+	add x0, x25, #0
+	movz x1, #136, lsl #0
+	add x3, x25, #840
+	movz x4, #136, lsl #0
+	add x5, x25, #200
+	bl {vg_keccak_squeeze_scratch}
+	ldr x9, [x25, #1800]
+	ldr x10, [x25, #1808]
+	ldr x11, [x25, #1816]
+	add x2, x25, #840
+	movz x5, #136, lsl #0
+	movz x12, #57345, lsl #0
+	movk x12, #127, lsl #16
+	sub x12, x12, #2
+	movz x15, #1, lsl #0
+	cbz x11, 26f
+27:
+	ldrb w6, [x2, #0]
+	sub x7, x10, x6
+	lsr x7, x7, #63
+	cbnz x7, 28f
+	lsl x8, x6, #2
+	add x8, x26, x8
+	lsl x13, x10, #2
+	add x13, x26, x13
+	ldr w14, [x8, #0]
+	str w14, [x13, #0]
+	and x14, x9, x15
+	madd x14, x14, x12, x15
+	str w14, [x8, #0]
+	lsr x9, x9, #1
+	add x10, x10, #1
+	sub x11, x11, #1
+28:
+	add x2, x2, #1
+	sub x5, x5, #1
+	cbz x11, 29f
+	b 210f
+29:
+	movz x5, #0, lsl #0
+210:
+	cbnz x5, 27b
+26:
+25:
 	lsr x0, x10, #8
 	ldr x30, [x25, #2040]
 	ldr x26, [x25, #2024]

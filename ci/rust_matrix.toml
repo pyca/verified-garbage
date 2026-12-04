@@ -427,7 +427,7 @@ os = "ubuntu-26.04-arm"
 runs = """
 neon | chacha20 poly1305 aes_gcm aes_siv aes_ccm aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_cfb8 aes_ctr aes_xts cmac sm4_gcm
 aes | aes_gcm aes_gcm_siv aes_cbc sm4_gcm
-sha3 | sha3 shake mlkem ed448 mldsa_public_key rsa_oaep_pairs
+sha3 | sha3 shake mlkem ed448 mldsa rsa_oaep_pairs
 sha2 | rsa_oaep_pairs
 sm4 | sm4_gcm
 none | aes_gcm aes_siv aes_ccm aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_cfb8 aes_ctr aes_xts cmac sm3 sm4_ecb sm4_ctr sm4_cbc sm4_cfb sm4_ofb sm4_gcm chacha20 sha1 sha224 sha256 sha384 sha512 scrypt dsa ecdsa p224_sha p256_sha p384_sha ed25519 message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs mlkem mldsa rsa_pkcs1_hashes rsa_oaep_pairs dit cpu

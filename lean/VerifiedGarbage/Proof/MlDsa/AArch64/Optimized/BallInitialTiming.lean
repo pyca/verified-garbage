@@ -83,13 +83,31 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
 open VG VG.AArch64
 
-abbrev SpongePublic : VectorTaint.T := VectorTaint.ofRegs [.x25,.x26,.x27,.x3,.x4]
+private theorem pub_of_branch {τ τ' : VectorTaint.T} {h : VG.Taint.Hint VectorTaint.T}
+    (hh : VectorTaint.taint.check τ (.ite (.nonzero .x .x0) (.block []) (.block [])) h=some τ') :
+    Taint.pub τ.1 .x0=true := by
+  cases h with
+  | ite a b =>
+    by_cases hp : VectorTaint.taint.condPub τ (.nonzero .x .x0)=true
+    · exact hp
+    · exact nomatch (show none=some τ' from (ite_eq_right hp).symm.trans hh)
+  | _ => exact nomatch (show none=some τ' from hh)
 
-/-- The public cursor returned by the first block is retained for a possible
-second squeeze. This is a relational fact proved by the existing taint checker. -/
-def SpongeCursor (c : Impl.Sha3.AArch64.Callee) : Prop :=
-  RelCT isa (VectorTaint.Agree SpongePublic) (Impl.MlDsa.AArch64.Sample.spongeWith c 136 136)
-    (fun s t => s.gpr .x0=t.gpr .x0)
+/-- The position after the first block, which a second one continues from, is
+public: the check of a branch on it succeeds. -/
+theorem sponge_cursor (v : Proof.Sha3.AArch64.Permutation) :
+    RelCT isa (VectorTaint.Agree (VectorTaint.ofRegs [.x25,.x26,.x27,.x3,.x4]))
+      (Impl.MlDsa.AArch64.Sample.spongeWith v.callee 136 136) (fun s t => s.gpr .x0=t.gpr .x0) := by
+  obtain ⟨hint,hh⟩ := v.mldsaBallTaint
+  obtain ⟨τ',hh⟩ := Option.isSome_iff_exists.mp hh
+  cases hint with
+  | seq mid h₁ h₂ =>
+    obtain ⟨τ,hc,hr⟩ := Option.bind_eq_some_iff.mp hh
+    split at hr <;> [rename_i hle; cases hr]
+    intro s t ts tt u z hs es et
+    obtain ⟨he,ha⟩ := Taint.check_sound hc hs es et
+    exact ⟨he,(VectorTaint.taint.le_sound hle ha).1.reg (pub_of_branch hr)⟩
+  | _ => exact nomatch (show none=some τ' from hh)
 
 end VG.Proof.MlDsa.AArch64.Optimized.Ball
 
@@ -158,13 +176,13 @@ def CursorPair (J : State → State → Prop) (s t : State) : Prop :=
   simp only [tailBytes,Sp.msg]
   rw [hq.2.2.2.2.2.2]
 
- theorem sponge_step (v : Proof.Sha3.AArch64.Permutation) (hc : SpongeCursor v.callee) :
+ theorem sponge_step (v : Proof.Sha3.AArch64.Permutation) :
     RelCT isa (Rel2 sbK.pre sbK.pub (fun σ => J0 (spOf σ) σ))
       (Impl.MlDsa.AArch64.Sample.spongeWith v.callee 136 136)
       (CursorPair fun σ => Resume 136 136 (spOf σ) σ) := by
   intro s t ts tt u z ⟨σ₁,σ₂,p₁,p₂,hq,h₁,h₂⟩ es et
-  have hh := hc _ _ _ _ _ _ (by
-    refine ⟨agree_of (by rw [h₁.env.sp,h₂.env.sp,hq.2.2.2.2.2.1]) (fun r hr => ?_),fun r hr => by simp [SpongePublic,VectorTaint.ofRegs,RegSet.mem_ofList] at hr⟩
+  have hh := sponge_cursor v _ _ _ _ _ _ (by
+    refine ⟨agree_of (by rw [h₁.env.sp,h₂.env.sp,hq.2.2.2.2.2.1]) (fun r hr => ?_),fun r hr => by simp [VectorTaint.ofRegs,RegSet.mem_ofList] at hr⟩
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl|rfl|rfl|rfl
     · rw [h₁.env.x25,h₂.env.x25,pub_eq hq]

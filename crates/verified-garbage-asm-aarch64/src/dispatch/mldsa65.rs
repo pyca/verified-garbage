@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.MlDsa.keyGenContract`. Constant time but for `ρ` and rejections: timing may depend on the pointers, on `ρ` (the first 32 bytes of the public key), and on which half-bytes of the SHAKE256 outputs `RejBoundedPoly` rejects (`rejBoundedLeak`, which is independent of the coefficients it samples), but not on anything else of the seed or the keys.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_keygen_sha3` if the CPU supports its features (`VG_MLDSA65_KEYGEN_SHA3_FEATURES`); or else `vg_mldsa65_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_keygen_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_KEYGEN_SHA3_FEATURES`); `vg_mldsa65_keygen_x2_sha3` if the CPU supports its features (`VG_MLDSA65_KEYGEN_X2_SHA3_FEATURES`); or else `vg_mldsa65_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -30,10 +30,16 @@ pub unsafe fn vg_mldsa65_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: 
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_KEYGEN_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_KEYGEN_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_KEYGEN_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_KEYGEN_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_KEYGEN_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_keygen_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_KEYGEN_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_KEYGEN_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_keygen_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_keygen
     }
@@ -160,7 +166,7 @@ pub unsafe fn vg_mldsa65_prepare_signing_key_auto(_dit: verified_garbage_cpu::Di
 ///
 /// Contract: `VG.Spec.MlDsa.signContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signLeak`), but not on anything else of the key, the message representative or the randomness.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_SHA3_FEATURES`); or else `vg_mldsa65_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_SIGN_SHA3_FEATURES`); `vg_mldsa65_sign_x2_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_X2_SHA3_FEATURES`); or else `vg_mldsa65_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -186,10 +192,16 @@ pub unsafe fn vg_mldsa65_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *con
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_SIGN_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_sign_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_sign_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_sign
     }
@@ -216,7 +228,7 @@ pub unsafe fn vg_mldsa65_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *con
 ///
 /// Contract: `VG.Spec.MlDsa.preparedSignContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_prepared_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES`); or else `vg_mldsa65_sign_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_prepared_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES`); `vg_mldsa65_sign_prepared_x2_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_PREPARED_X2_SHA3_FEATURES`); or else `vg_mldsa65_sign_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -243,10 +255,16 @@ pub unsafe fn vg_mldsa65_sign_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>,
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_sign_prepared_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_sign_prepared_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_sign_prepared
     }
@@ -273,7 +291,7 @@ pub unsafe fn vg_mldsa65_sign_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>,
 ///
 /// Contract: `VG.Spec.MlDsa.signMessageContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signMessageLeak`), but not on anything else of the key, the message, the context string or the randomness.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES`); or else `vg_mldsa65_sign_message`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES`); `vg_mldsa65_sign_message_x2_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_X2_SHA3_FEATURES`); or else `vg_mldsa65_sign_message`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -300,10 +318,16 @@ pub unsafe fn vg_mldsa65_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, 
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_sign_message_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_sign_message_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_sign_message
     }
@@ -330,7 +354,7 @@ pub unsafe fn vg_mldsa65_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, 
 ///
 /// Contract: `VG.Spec.MlDsa.preparedSignMessageContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_prepared_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES`); or else `vg_mldsa65_sign_message_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_prepared_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES`); `vg_mldsa65_sign_message_prepared_x2_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_X2_SHA3_FEATURES`); or else `vg_mldsa65_sign_message_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -358,10 +382,16 @@ pub unsafe fn vg_mldsa65_sign_message_prepared_auto(_dit: verified_garbage_cpu::
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_sign_message_prepared_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_sign_message_prepared_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_sign_message_prepared
     }
@@ -388,7 +418,7 @@ pub unsafe fn vg_mldsa65_sign_message_prepared_auto(_dit: verified_garbage_cpu::
 ///
 /// Contract: `VG.Spec.MlDsa.verifyContract`. Not constant time: timing may depend on the public key, the message representative and the signature.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_SHA3_FEATURES`); or else `vg_mldsa65_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_VERIFY_SHA3_FEATURES`); `vg_mldsa65_verify_x2_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_X2_SHA3_FEATURES`); or else `vg_mldsa65_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -411,10 +441,16 @@ pub unsafe fn vg_mldsa65_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *c
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_VERIFY_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_verify_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_verify_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_verify
     }
@@ -441,7 +477,7 @@ pub unsafe fn vg_mldsa65_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *c
 ///
 /// Contract: `VG.Spec.MlDsa.preparedVerifyContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_prepared_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES`); or else `vg_mldsa65_verify_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_prepared_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES`); `vg_mldsa65_verify_prepared_x2_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_PREPARED_X2_SHA3_FEATURES`); or else `vg_mldsa65_verify_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -465,10 +501,16 @@ pub unsafe fn vg_mldsa65_verify_prepared_auto(_dit: verified_garbage_cpu::Dit<'_
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_verify_prepared_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_verify_prepared_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_verify_prepared
     }
@@ -495,7 +537,7 @@ pub unsafe fn vg_mldsa65_verify_prepared_auto(_dit: verified_garbage_cpu::Dit<'_
 ///
 /// Contract: `VG.Spec.MlDsa.verifyMessageCachedContract`. Timing may depend on the public key, message, context string and signature, and on argument addresses and lengths.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_message_cached_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES`); or else `vg_mldsa65_verify_message_cached`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_message_cached_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES`); `vg_mldsa65_verify_message_cached_x2_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES`); or else `vg_mldsa65_verify_message_cached`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -521,10 +563,16 @@ pub unsafe fn vg_mldsa65_verify_message_cached_auto(_dit: verified_garbage_cpu::
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_verify_message_cached_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_verify_message_cached_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_verify_message_cached
     }
@@ -551,7 +599,7 @@ pub unsafe fn vg_mldsa65_verify_message_cached_auto(_dit: verified_garbage_cpu::
 ///
 /// Contract: `VG.Spec.MlDsa.preparedVerifyMessageContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_message_prepared_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES`); or else `vg_mldsa65_verify_message_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_message_prepared_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES`); `vg_mldsa65_verify_message_prepared_x2_sha3` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_PREPARED_X2_SHA3_FEATURES`); or else `vg_mldsa65_verify_message_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -578,10 +626,16 @@ pub unsafe fn vg_mldsa65_verify_message_prepared_auto(_dit: verified_garbage_cpu
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES)
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES))
         {
             return crate::mldsa65::vg_mldsa65_verify_message_prepared_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_verify_message_prepared_x2_sha3;
         }
         crate::mldsa65::vg_mldsa65_verify_message_prepared
     }

@@ -158,7 +158,7 @@ theorem AS.seeds {p : Params} {D : Nat} {σ s : State} {e : Nat} (h : AS p D σ 
 
 theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat} (hc : batchChk p g = true) :
     RelCT isa (RR p D (AS p D · (4*g) 4) fun x y => x.gpr .x24 = y.gpr .x24)
-      (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4 (rej4Args (sc oRS4) (pS (aBase p+4*g)) (sc (oR4 p)))) (.block and24))
+      (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.pairSuffix) P.rej4 (rej4Args (sc oRS4) (pS (aBase p+4*g)) (sc (oR4 p)))) (.block and24))
       (RI p D (4*g+4)) := by
   have hc' := hc
   simp only [batchChk,Bool.and_eq_true] at hc'
@@ -166,7 +166,7 @@ theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat}
   refine stepRR (F := fun _ _ => True) (fun _ _ _ h => WP.mono (batch_ok hP hc h) fun _ ht => ⟨ht,trivial⟩) ?_
     (fun _ _ _ _ _ _ _ h => h)
   have calltr : RelCT isa (RR p D (AS p D · (4*g) 4) fun x y => x.gpr .x24 = y.gpr .x24)
-      (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4 (rej4Args (sc oRS4) (pS (aBase p+4*g)) (sc (oR4 p))))
+      (callAt ("vg_mldsa_rej_ntt_poly4"++P.pairSuffix) P.rej4 (rej4Args (sc oRS4) (pS (aBase p+4*g)) (sc (oR4 p))))
       (fun x y => LRel D (sgR p) (sgW p) x y ∧ x.gpr .x24 = y.gpr .x24 ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32) := by
     refine postDepQ (fun x y t1 t2 x' y' h e1 e2 =>
       rej4AtK_trRet hP.rej4 hP.rej4Ret (h.lrel fun _ _ h => h.ia.st).ok cr ?_ x y t1 t2 x' y' h e1 e2)

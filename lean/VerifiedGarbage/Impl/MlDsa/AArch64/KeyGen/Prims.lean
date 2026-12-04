@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Round.Round
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejSelected
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.BallDispatch
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedSecrets
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
@@ -29,11 +29,12 @@ open VG.AArch64 VG.Impl.MlDsa.AArch64.Call
 /-- The AArch64 primitives. -/
 def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   suffix := c.suffix
+  pairSuffix := c.pairSuffix
   ntt := Arith.Neon.ntt
   add := Optimized.AddSub.code false
   rejNtt := Sample.rejNTTWith c
   rej4 := Optimized.ResidentRej.selected c.pairedSha3
-  ball := Optimized.Ball.selected c
+  ball := Optimized.Ball.codeWith c
   power2Round := Optimized.KeygenRound.power2Round
   normLt := Round.normLt
   simpleBitPack := Optimized.KeygenPack.simple

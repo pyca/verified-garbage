@@ -32,6 +32,8 @@ open VG.AArch64 VG.Impl.MlDsa.AArch64.Call
 /-- The code of the polynomial primitives that signing calls. -/
 structure Prims where
   suffix : String := ""
+  /-- The suffix of `rej4`, which calls only the paired-state kernels. -/
+  pairSuffix : String := ""
   ntt : Prog isa
   rej4 : Prog isa
   rejNTT : Prog isa

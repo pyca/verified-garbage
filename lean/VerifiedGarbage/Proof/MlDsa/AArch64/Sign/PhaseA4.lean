@@ -264,7 +264,7 @@ theorem rej4AtK_trRet {S : Nat} {P : Prims} (C : CalleeOk S P.rej4 (rejNTT4Contr
     {Q : State → State → Prop}
     (hQ : ∀ x y, Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧
       bytesAt x.mem (pa x seed) 136 = bytesAt y.mem (pa y seed) 136 ∧ SameB x y) :
-    RelCT isa Q (callAt ("vg_mldsa_rej_ntt_poly4" ++ P.suffix) P.rej4 (rej4Args seed a ss))
+    RelCT isa Q (callAt ("vg_mldsa_rej_ntt_poly4" ++ P.pairSuffix) P.rej4 (rej4Args seed a ss))
       fun s₁ s₂ => (s₁.gpr .x0).setWidth 32 = (s₂.gpr .x0).setWidth 32 := by
   have hc' := hc
   simp only [rej4Chk, Bool.and_eq_true, and_assoc] at hc'
@@ -309,7 +309,7 @@ theorem aseeds_eq {p : Params} {D : Nat} {σ s : State} {e : Nat} (h : AS p D σ
 
 theorem rej4Call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {s : State} (L : Lay D (sgR p) (sgW p) s)
     {seed a ss : Ptr} (hc : rej4Chk (sgR p) (sgW p) seed a ss = true) :
-    WP isa (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4 (rej4Args seed a ss)) s fun t =>
+    WP isa (callAt ("vg_mldsa_rej_ntt_poly4"++P.pairSuffix) P.rej4 (rej4Args seed a ss)) s fun t =>
       PPostB D s t [(a,4096),(ss,8192)] ∧ t.gpr .x24 = s.gpr .x24 ∧
       ((t.gpr .x0).setWidth 32 = 1 → ∀ k < 4,Reduced t.mem (poly4 (pa s a) k)) ∧
       (((t.gpr .x0).setWidth 32 = 1 ∧ ∀ k < 4,∃ b : Bounds,rejNTTPoly b.rejNTT
@@ -345,7 +345,7 @@ theorem pa_poly4 (s : State) (e k : Nat) : poly4 (pa s (pS e)) k = pa s (pS (e+k
 
 theorem batch_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {g : Nat}
     (hc : batchChk p g = true) {s : State} (h : AS p D σ (4*g) 4 s) :
-    WP isa (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.suffix) P.rej4
+    WP isa (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.pairSuffix) P.rej4
       (rej4Args (sc oRS4) (pS (aBase p+4*g)) (sc (oR4 p)))) (.block and24)) s
       (IR p D σ (4*g+4)) := by
   simp only [batchChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
