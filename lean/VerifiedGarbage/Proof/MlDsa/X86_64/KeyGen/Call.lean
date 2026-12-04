@@ -99,6 +99,7 @@ structure PrimsOk (P : Prims) : Prop where
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
   rej8 : Callee8 P.rej8
+  rej8Ret : RetPub (Proof.MlDsa.rejNTT8Contract X86_64.abi 24) P.rej8
   streams4 : ∃ v, Callee P.streams4 (fun stk => Sample.streams4Contract v X86_64.abi stk)
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     Callee (P.dot c) (fun stk => Proof.MlDsa.Arith.Representation.dotContract c P.montgomery X86_64.abi stk)
@@ -824,13 +825,14 @@ theorem rej8At_ok {c : Prog isa} {sfx : String} (hc : Callee8 c) {s : State} (S 
   · exact .inr ⟨h0, k, hk, by rw [← hseed k hk]; exact hn⟩
 
 include ha hw h1 h2 h3 w1 w2 in
-theorem rej8At_tr {c : Prog isa} {sfx : String} (hc : Callee8 c) (hba : a.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs) :
+theorem rej8At_tr {c : Prog isa} {sfx : String} (hc : Callee8 c)
+    (hr : RetPub (Proof.MlDsa.rejNTT8Contract X86_64.abi 24) c) (hba : a.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs) :
     RelCT isa (fun x y => Two p x y ∧ bytesAt x.mem (pa x (sc oSA8)) 272 = bytesAt y.mem (pa y (sc oSA8)) 272)
-      (rej8At c sfx a w) fun _ _ => True := by
+      (rej8At c sfx a w) fun x y => (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32 := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have g := fun x => glue3_ok (sc_ok oSA8 (by decide)) ha hw x
-  refine glueCall_tr (k := (Proof.MlDsa.rejNTT8Contract X86_64.abi 24).mxFree) hc.verified.1
-    (Contract.ct_mxFree hc.mx hc.verified.2.1 fun _ _ h => h)
+  refine glueCallRet_tr (k := (Proof.MlDsa.rejNTT8Contract X86_64.abi 24).mxFree) hc.verified.1
+    (hr.mxFree hc.mx fun _ _ h => h)
     (moves_tr (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _)))
     (fun x y _ => ⟨g x, g y⟩)
     fun x y x1 y1 ⟨T, e⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>

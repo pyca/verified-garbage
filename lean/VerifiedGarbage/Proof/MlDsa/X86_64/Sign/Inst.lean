@@ -171,11 +171,7 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
   smallTable := fun η hη => (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.smallTable η) (by rcases hη with rfl | rfl <;> decide +kernel)
     ⟨0, by decide, Proof.MlDsa.X86_64.Arith.SmallF.smallTable_verified hη, h.1, h.2, by rcases hη with rfl | rfl <;> decide +kernel⟩ :
       Callee _ signStack (prims.smallTable η))
-  rej8Ret := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
-    ⟨v.ok.rej8.ver.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
-      show _ = _ by
-        rw [v.ok.rej8.ret _ _ _ h₁ e₁, v.ok.rej8.ret _ _ _ h₂ e₂]
-        exact Proof.MlDsa.X86_64.Rej8.rej8Res_congr (Proof.MlDsa.X86_64.Rej8.r8_pub s₁ s₂ hp)⟩)
+  rej8Ret := v.ok.rej8.retPub
   rej8Max := fun s t s' h e h1 k hk => by
     rw [v.ok.rej8.ret _ _ _ h e] at h1
     exact Proof.MlDsa.X86_64.Rej8.rej8Res_max h1 hk (by decide)

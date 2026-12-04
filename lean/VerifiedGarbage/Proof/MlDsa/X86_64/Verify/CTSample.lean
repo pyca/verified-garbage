@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 
 The seed of each entry of `Â` (of each four, `aOct_tr`) is `ρ ‖ s ‖ r`,
 and `c̃` a piece of the signature, public in both runs; each sampler's output
-is masked with its result without a branch (`sampledTail_tr`).
+is masked with its result, without a branch but for `Â`'s (`sampledTail_tr`, `sampledTail8_tr`).
 -/
 
 @[expose] public section
@@ -91,7 +91,7 @@ theorem aOct_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e 
       ⟨h₁, hh₁, s₁, fun _ h => absurd h (Nat.not_lt_zero _)⟩, ⟨h₂, hh₂, s₂, fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩)
     fun _ _ h => h) ?_
   unfold sampled8
-  refine RelCT.seq (RelCT.sameB (rej8At_tr C.rej8 (layOk p hp) hrej fun x y h => ?_) (fun x y h => ?_)
+  refine RelCT.seq (RelCT.sameBAnd (rej8At_tr C.rej8 C.rej8Ret (layOk p hp) hrej fun x y h => ?_) (fun x y h => ?_)
     (fun x y h => (RV.lrel hp hTG h).2.2))
     (sampledTail8_tr (ptr_ok (layOk p hp) hin) (show Reg.rbx ∈ bases by decide))
   · have L := RV.lrel hp hTG h

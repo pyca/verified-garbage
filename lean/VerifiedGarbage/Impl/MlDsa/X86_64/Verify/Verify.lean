@@ -27,9 +27,9 @@ step 4 copies instead of computing them (`keyRow`).
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (entry `e = ℓr + s`, polynomial
    `20 + e`), eight entries at a time (`vg_mldsa_rej_ntt_poly8`); `c = SampleInBall(c̃)` (polynomial 15). Each
    sampler's result is ANDed into `r15`, and its output masked with it
-   (`sampled`): a sampler that fails leaves its output unspecified, and
-   masking makes it reduced (zero) without a branch on the result, which
-   is not a function of the inputs when it fails.
+   (`sampled`, `sampled8`): a sampler that fails leaves its output
+   unspecified, and masking makes it reduced (zero). For `c` that takes no
+   branch on the result; for `Â`, nothing is masked if the result is 1.
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
    `w′₁ = UseHint(h[r], w′)` (polynomial 19), and its `SimpleBitPack` to
@@ -38,8 +38,7 @@ step 4 copies instead of computing them (`keyRow`).
    without a branch.
 
 It returns `r15`. Every address and branch depends only on the pointers,
-the public key and the signature (which the function may leak) and not on
-the results of the samplers.
+the public key and the signature (which the function may leak).
 -/
 
 @[expose] public section

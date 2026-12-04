@@ -84,6 +84,38 @@ theorem mask_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {a : Ptr} (ha :
         if (s.gpr .rax).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 :=
   maskN_ok L ha ha15 (N := 256) (by decide) (by decide) (by decide) w hr
 
+/-- `maskN_ok` for `maskPub`, which masks only if `eax` is 0. -/
+theorem maskPub_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {a : Ptr} (ha : PtrOk a) (ha15 : a.1 ≠ .r15)
+    (hab : a.1 ∈ bases) {N : Nat} (hN0 : 0 < N) (hN4 : N % 4 = 0) (hN : N ≤ 2 ^ 20) (w : inB (kgW p) a (4 * N) = true)
+    (hr : (s.gpr .rax).setWidth 32 = 0 ∨ (s.gpr .rax).setWidth 32 = 1) (h15 : s.gpr .r15 = 0 ∨ s.gpr .r15 = 1) :
+    WP isa (maskPub a N) s fun s' => PostB s s' [⟨pa s a, 4 * N⟩] ∧ MX s' = MX s ∧
+      s'.gpr .r15 = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&& (s.gpr .rax).setWidth 32) ∧
+      ∀ i < N, coeffAt s'.mem (pa s a) i =
+        if (s.gpr .rax).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 := by
+  unfold maskPub
+  refine WP.seq (WP.mono (WP.mx (noLd_spec (by rfl)) (Verify.testA_ok s)) fun s₁ ⟨⟨⟨hm, hax, hz⟩, k⟩, hx⟩ => ?_)
+  have hP : PostB s s₁ [] := ⟨k.2.1, k.2.2, fun r hr => k.gpr (by
+    simp only [List.mem_singleton]; rintro rfl; revert hr; decide), k.gpr (by decide),
+    by rw [hm]; exact Frame.refl _ _⟩
+  rcases hr with h0 | h1
+  · refine WP.ite (M := isa) true (show s₁.zf = _ by rw [hz, show Verify.res s = 0 from h0]; rfl) (fun _ => ?_)
+      fun h => Bool.noConfusion h
+    refine WP.mono (maskN_ok (L.post hP (kgB_bases p)) ha ha15 hN0 hN4 hN w
+      (by rw [hax]; exact .inl h0)) fun s₂ ⟨hP₂, hx₂, h15₂, hc⟩ => ?_
+    have e : pa s₁ a = pa s a := hP.pa hab
+    rw [e, hm, hax] at hc
+    rw [e] at hP₂
+    refine ⟨?_, hx₂.trans hx,
+      by rw [h15₂, hax, k.gpr (by decide)], hc⟩
+    exact ⟨hP₂.rd.trans hP.rd, hP₂.wr.trans hP.wr, fun r hr => (hP₂.bs r hr).trans (hP.bs r hr),
+      hP₂.rsp.trans hP.rsp, by have := hP₂.frame; rwa [hm, hP.rsp] at this⟩
+  · refine WP.ite (M := isa) false (show s₁.zf = _ by rw [hz, show Verify.res s = 1 from h1]; rfl)
+      (fun h => Bool.noConfusion h) fun _ => WP.block_nil
+      ⟨⟨hP.rd, hP.wr, hP.bs, hP.rsp, by rw [hm]; exact Frame.refl _ _⟩, hx, ?_, fun i _ => ?_⟩
+    · rw [h1, k.gpr (by decide)]
+      rcases h15 with h | h <;> rw [h] <;> decide
+    · rw [hm, ifp h1]
+
 /-! ## Constant time -/
 
 theorem mask_tr {a : Ptr} (ha : PtrOk a) (ha15 : a.1 ≠ .r15) {N : Nat} (hN : N < 2 ^ 32) {P : State → State → Prop}
@@ -96,5 +128,22 @@ theorem mask_tr {a : Ptr} (ha : PtrOk a) (ha15 : a.1 ≠ .r15) {N : Nat} (hN : N
   rcases List.mem_cons.mp hi with rfl | hi
   · exact fun _ => rfl
   · exact nomem_append (lea_nomem _ _) (imm_nomem _ _) i hi
+
+/-- The branch on the result is the same in two runs whose results are. -/
+theorem maskPub_tr {a : Ptr} (ha : PtrOk a) (ha15 : a.1 ≠ .r15) (hax : a.1 ≠ .rax) {N : Nat} (hN : N < 2 ^ 32)
+    {P : State → State → Prop} (h : ∀ x y, P x y → pa x a = pa y a ∧ x.gpr .rsp = y.gpr .rsp ∧
+      (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32) : RelCT isa P (maskPub a N) fun _ _ => True := by
+  unfold maskPub
+  refine RelCT.seq (RelCT.postDep (moves_tr fun i hi => by rw [List.mem_singleton.mp hi]; exact fun _ => rfl)
+    (fun x y _ => ⟨Verify.testA_ok x, Verify.testA_ok y⟩)
+    (Q := fun x y => (pa x a = pa y a ∧ x.gpr .rsp = y.gpr .rsp) ∧ x.zf = y.zf)
+    fun x y x' y' hp ⟨⟨_, _, zx⟩, kx⟩ ⟨⟨_, _, zy⟩, ky⟩ => ⟨⟨?_, ?_⟩, ?_⟩)
+    (RelCT.ite (fun _ _ h => h.2) (mask_tr ha ha15 hN fun _ _ h => h.1.1)
+      (RelCT.mono (moves_tr fun _ hi => absurd hi List.not_mem_nil) (fun _ _ h => h) fun _ _ _ => trivial))
+  · have e := (h x y hp).1
+    simp only [pa] at e ⊢
+    rw [kx.gpr (by simpa using hax), ky.gpr (by simpa using hax), e]
+  · rw [kx.gpr (by decide), ky.gpr (by decide), (h x y hp).2.1]
+  · rw [zx, zy, show Verify.res x = Verify.res y from (h x y hp).2.2]
 
 end VG.Proof.MlDsa.X86_64.KeyGen

@@ -104,5 +104,6 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     CalleeOk prims.hintUnpack _)
   normLt := calleeOf v.ok.normLt
   rej8 := ⟨v.ok.rej8.ver.1, v.ok.rej8.ver.2.1, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth, v.ok.rej8.ctl, v.ok.rej8.sp⟩
+  rej8Ret := v.ok.rej8.retPub
 
 end VG.Proof.MlDsa.X86_64.Verify

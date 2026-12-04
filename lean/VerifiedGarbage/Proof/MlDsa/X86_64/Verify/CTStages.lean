@@ -196,6 +196,13 @@ theorem RelCT.sameB {P : State → State → Prop} {c : Prog isa} (ht : RelCT is
     (hs : ∀ x y, P x y → SameB x y) : RelCT isa P c fun x y => SameB x y :=
   RelCT.postDep ht hw fun x y _ _ hp ⟨_, hx⟩ ⟨_, hy⟩ => (hs x y hp).post hx hy
 
+/-- `RelCT.sameB`, with what else relates the two runs after it. -/
+theorem RelCT.sameBAnd {P Q : State → State → Prop} {c : Prog isa} (ht : RelCT isa P c Q)
+    (hw : ∀ x y, P x y → WP isa c x (fun x' => ∃ W, PostB x x' W) ∧ WP isa c y (fun y' => ∃ W, PostB y y' W))
+    (hs : ∀ x y, P x y → SameB x y) : RelCT isa P c fun x y => SameB x y ∧ Q x y :=
+  fun _ _ _ _ _ _ hp e₁ e₂ => have h := ht _ _ _ _ _ _ hp e₁ e₂
+    ⟨h.1, (RelCT.sameB (RelCT.mono ht (fun _ _ h => h) fun _ _ _ => trivial) hw hs _ _ _ _ _ _ hp e₁ e₂).2, h.2⟩
+
 theorem and15_post (x : State) : WP isa (.block and15) x fun x' => ∃ W, PostB x x' W :=
   WP.mono (and15_ok x) fun x' ⟨⟨_, hm⟩, k⟩ =>
     ⟨_, (postB_of_keep k (by decide) (by rw [hm]; exact Frame.refl _ _) : PPostB x x' [])⟩
@@ -205,10 +212,25 @@ theorem sampledTail_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) :
   RelCT.seq (RelCT.sameB and15_tr (fun x y _ => ⟨and15_post x, and15_post y⟩) fun _ _ h => h)
     (mask_tr hok hb (N := 256) (by decide) fun _ _ h => h)
 
+/-- The branch on the result is the same in two runs whose results are. -/
+theorem maskPub_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) {N : Nat} (hN : N < 2 ^ 31) :
+    RelCT isa (fun x y => SameB x y ∧ res x = res y) (maskPub a N) fun _ _ => True := by
+  unfold maskPub
+  refine RelCT.seq (RelCT.postDep (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)
+    (fun x y _ => ⟨testA_ok x, testA_ok y⟩) (Q := fun x y => SameB x y ∧ x.zf = y.zf)
+    fun x y x' y' h ⟨⟨hx, _, zx⟩, kx⟩ ⟨⟨hy, _, zy⟩, ky⟩ => ⟨SameB.post h.1
+      (postB_of_keep kx (by decide) (by rw [hx]; exact Frame.refl [] _))
+      (postB_of_keep ky (by decide) (by rw [hy]; exact Frame.refl [] _)), by rw [zx, zy, h.2]⟩)
+    (RelCT.ite (fun _ _ h => h.2) (mask_tr hok hb hN fun _ _ h => h.1.1) (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial))
+
 theorem sampledTail8_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) :
-    RelCT isa (fun x y => SameB x y) (.seq (.block and15) (mask a 2048)) fun _ _ => True :=
-  RelCT.seq (RelCT.sameB and15_tr (fun x y _ => ⟨and15_post x, and15_post y⟩) fun _ _ h => h)
-    (mask_tr hok hb (N := 2048) (by decide) fun _ _ h => h)
+    RelCT isa (fun x y => SameB x y ∧ res x = res y) (.seq (.block and15) (maskPub a 2048)) fun _ _ => True :=
+  RelCT.seq (RelCT.postDep and15_tr (fun x y _ => ⟨and15_ok x, and15_ok y⟩)
+    fun x y x' y' h ⟨⟨_, hx⟩, kx⟩ ⟨⟨_, hy⟩, ky⟩ => ⟨SameB.post h.1
+      (postB_of_keep kx (by decide) (by rw [hx]; exact Frame.refl [] _))
+      (postB_of_keep ky (by decide) (by rw [hy]; exact Frame.refl [] _)),
+      by rw [res, res, kx.gpr (by decide), ky.gpr (by decide)]; exact h.2⟩)
+    (maskPub_tr hok hb (by decide))
 
 theorem flag_ne {P : Prop} [Decidable P] (h : (flag P).setWidth 32 ≠ 0) : P := by
   by_contra hn
