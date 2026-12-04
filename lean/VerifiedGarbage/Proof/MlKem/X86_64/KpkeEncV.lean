@@ -14,6 +14,7 @@ meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.MlKem.X86_64.KgMul16
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
+import VerifiedGarbage.Proof.MlKem.X86_64.Avx512
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeBodiesY
@@ -1079,7 +1080,8 @@ section
 /-!
 # ML-KEM on x86-64: `encrypt_mul` and `keygen_mul` reading `Â` as `u16`s, for each rank
 
-`encryptMul16Y k` meets `encMulK16 k` (`EncMulY.wp_all16`) and
+Every implementation of K-PKE encryption's products (`KMul.enc`) meets
+`encMulK16 k` (`EncMulY.wp_all16`, `Z.wp_enc`) and
 `keygenMul16Y k` meets `kgMulK16 k` (`KgMul.wp_all16`) for `k = 3, 4`, as
 code the K-PKE functions run inline.
 -/
@@ -1091,22 +1093,22 @@ namespace VG.Proof.MlKem.X86_64
 open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
 
-theorem encMul16Y3_ctl : ctlOk (encryptMul16Y 3) = true := by lit_decide
-theorem encMul16Y4_ctl : ctlOk (encryptMul16Y 4) = true := by lit_decide
+theorem kpkeMul_ctl {k : Nat} (hk : k = 3 ∨ k = 4) : ∀ M : KMul, ctlOk (M.enc k) = true := by
+  have h : (ctlOk (encryptMul16Y 3) && ctlOk (encryptMul16Y 4)) = true ∧
+      (ctlOk (Z.encryptMul 3) && ctlOk (Z.encryptMul 4)) = true := by lit_decide
+  simp only [Bool.and_eq_true] at h
+  rcases hk with rfl | rfl <;> rintro (_ | _)
+  exacts [h.1.1, h.2.1, h.1.2, h.2.2]
 
-theorem encMul16Y_correct {k : Nat} (hk : k = 3 ∨ k = 4)
-    (hctl : ctlOk (encryptMul16Y k) = true) (s : State) (hs : (encMulK16 k).pre s) :
-    ∃ t s', Exec isa (encryptMul16Y k) s t s' ∧ abiPreserved s s' ∧ (encMulK16 k).post s s' := by
-  obtain ⟨t, s', he, hg, hpost⟩ := EncMulY.wp_all16 hs (by omega_using [hk]) hk
-  exact ⟨t, s', he, abiPreserved_of_ctl hctl he hg, hpost⟩
-
-theorem encMul16Y3_correct : ∀ s, (encMulK16 3).pre s →
-    ∃ t s', Exec isa (encryptMul16Y 3) s t s' ∧ abiPreserved s s' ∧ (encMulK16 3).post s s' :=
-  encMul16Y_correct (.inl rfl) encMul16Y3_ctl
-
-theorem encMul16Y4_correct : ∀ s, (encMulK16 4).pre s →
-    ∃ t s', Exec isa (encryptMul16Y 4) s t s' ∧ abiPreserved s s' ∧ (encMulK16 4).post s s' :=
-  encMul16Y_correct (.inr rfl) encMul16Y4_ctl
+/-- Every implementation of the products of K-PKE's encryption meets their contract. -/
+theorem kpkeMul_correct {k : Nat} (hk : k = 3 ∨ k = 4) (M : KMul) (s : State) (hs : (encMulK16 k).pre s) :
+    ∃ t s', Exec isa (M.enc k) s t s' ∧ abiPreserved s s' ∧ (encMulK16 k).post s s' := by
+  have h : WP isa (M.enc k) s fun s' => gprPreserved s s' ∧ (encMulK16 k).post s s' := by
+    cases M with
+    | avx2 => exact EncMulY.wp_all16 hs (by omega_using [hk]) hk
+    | avx512 => exact Z.wp_enc hs (by omega_using [hk]) (by omega_using [hk])
+  obtain ⟨t, s', he, hg, hpost⟩ := h
+  exact ⟨t, s', he, abiPreserved_of_ctl (kpkeMul_ctl hk M) he hg, hpost⟩
 
 theorem kgMul16Y3_ctl : ctlOk (keygenMul16Y 3) = true := by lit_decide
 theorem kgMul16Y4_ctl : ctlOk (keygenMul16Y 4) = true := by lit_decide
@@ -1171,19 +1173,21 @@ theorem kpkeEnc_mid {L : Kem} {s₁ s₂ σ₁ σ₂ : State} (hp : (kpkeEncK L)
   · rw [e₁.kt.r15, e₂.kt.r15, hp.1]
   · rw [e₁.kt.rsp, e₂.kt.rsp, hp.2.2.2.2.2.2]
 
-theorem kpkeEnc768Y_ct :
-    ConstantTime isa (kpkeEncK kem768).pre (kpkeEncK kem768).pub (kpkeEnc kem768 .avx2 encryptMul16Y) := by
-  unfold kpkeEnc
-  refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.seq
-    (R := fun (s₁ s₂ : State) => ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r) ?_ ?_)
-  · refine ((RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp])
-      (fun x y h => kpkeEnc_agree kem768 x y h.1 h.2.1 h.2.2) [] (by taint_decide)).wpDep
-      (F := fun σ s => KpkeEnc.EU kem768 σ 0 s) fun s₁ s₂ h =>
-        ⟨KpkeEnc.pre_wp PrimsOk.avx2 keWf768 encMul16Y3_correct (by lit_decide) (by lit_decide) h.1,
-          KpkeEnc.pre_wp PrimsOk.avx2 keWf768 encMul16Y3_correct (by lit_decide) (by lit_decide) h.2.1⟩).mono
-      (fun _ _ h => h) fun s₁ s₂ ⟨_, σ₁, σ₂, ⟨_, _, hp⟩, e₁, e₂⟩ => kpkeEnc_mid hp e₁ e₂
-  · exact RelCT.mono (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
-      (fun x y h => X86_64.Taint.agree_ofRegs h) [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial
+theorem kpkeEnc768_ct (M : KMul) :
+    ConstantTime isa (kpkeEncK kem768).pre (kpkeEncK kem768).pub (kpkeEnc kem768 .avx2 M.enc) := by
+  cases M
+  all_goals
+    unfold kpkeEnc
+    refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.seq
+      (R := fun (s₁ s₂ : State) => ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r) ?_ ?_)
+    · refine ((RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp])
+        (fun x y h => kpkeEnc_agree kem768 x y h.1 h.2.1 h.2.2) [] (by taint_decide)).wpDep
+        (F := fun σ s => KpkeEnc.EU kem768 σ 0 s) fun s₁ s₂ h =>
+          ⟨KpkeEnc.pre_wp PrimsOk.avx2 keWf768 (kpkeMul_correct (.inl rfl) _) (by lit_decide) (by lit_decide) h.1,
+            KpkeEnc.pre_wp PrimsOk.avx2 keWf768 (kpkeMul_correct (.inl rfl) _) (by lit_decide) (by lit_decide) h.2.1⟩).mono
+        (fun _ _ h => h) fun s₁ s₂ ⟨_, σ₁, σ₂, ⟨_, _, hp⟩, e₁, e₂⟩ => kpkeEnc_mid hp e₁ e₂
+    · exact RelCT.mono (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+        (fun x y h => X86_64.Taint.agree_ofRegs h) [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial
 
 /-- The compressions of `vg_mlkem768_kpke_encrypt`: `cm10` and `cm4`. -/
 theorem encCE768 : KpkeEnc.EncCE kem768 [10] [4] :=
@@ -1193,9 +1197,9 @@ theorem encCE768 : KpkeEnc.EncCE kem768 [10] [4] :=
       by decide +kernel⟩,
     List.mem_singleton_self _, List.mem_singleton_self _⟩
 
-theorem kpkeEnc768Y_correct : ∀ s, (kpkeEncK kem768).pre s →
-    ∃ t s', Exec isa (kpkeEnc kem768 .avx2 encryptMul16Y) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK kem768).post s s' :=
-  KpkeEnc.kpkeEnc_correct PrimsOk.avx2 encCE768 keWf768 encMul16Y3_correct (by lit_decide) (by lit_decide)
-    (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+theorem kpkeEnc768_correct (M : KMul) : ∀ s, (kpkeEncK kem768).pre s →
+    ∃ t s', Exec isa (kpkeEnc kem768 .avx2 M.enc) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK kem768).post s s' :=
+  KpkeEnc.kpkeEnc_correct PrimsOk.avx2 encCE768 keWf768 (kpkeMul_correct (.inl rfl) M) (by cases M <;> lit_decide) (by cases M <;> lit_decide)
+    (by cases M <;> lit_decide) (by cases M <;> lit_decide) (by cases M <;> lit_decide) (by cases M <;> lit_decide) (by cases M <;> lit_decide)
 
 end VG.Proof.MlKem.X86_64

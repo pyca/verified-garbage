@@ -116,7 +116,7 @@ jne 218f
 jmp 219f
 218:
 .base64 "TInvSIPHAEiJ3kiBxgAQAABMifJIg8IASInZSIHBACIAAEmJ2EmBwOAEAABJidlJgcEAMAAA"
-call {vg_mlkem768_kpke_encrypt}
+call {vg_mlkem768_kpke_encrypt_avx512}
 219:
 .base64 "TInnSIPHAEiJ3kiBxgAEAAC5BAAAAA=="
 220:
@@ -129,6 +129,6 @@ jne 220b
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem16_sample_prf_avx512 = sym crate::mlkem768::vg_mlkem16_sample_prf_avx512::vg_mlkem16_sample_prf_avx512,
         vg_mlkem16_cbd2_avx2 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx2::vg_mlkem16_cbd2_avx2,
-        vg_mlkem768_kpke_encrypt = sym crate::mlkem768::vg_mlkem768_kpke_encrypt::vg_mlkem768_kpke_encrypt,
+        vg_mlkem768_kpke_encrypt_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_encrypt_avx512::vg_mlkem768_kpke_encrypt_avx512,
     )
 }

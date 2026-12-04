@@ -176,7 +176,7 @@ call {vg_mlkem16_cbd2_avx2}
 .base64 "SInfSIHHAGYAAEiJ3kiBxgBAAAA="
 call {vg_mlkem16_cbd2_avx2}
 .base64 "TInvSIPHAEiJ3kiBxgAQAABMifJIg8IASInZSIHBADAAAEmJ2EmBwOAEAABJidlJgcEAQgAA"
-call {vg_mlkem1024_kpke_encrypt}
+call {vg_mlkem1024_kpke_encrypt_avx512}
 228:
 .base64 "TInnSIPHAEiJ3kiBxgAEAAC5BAAAAA=="
 231:
@@ -190,6 +190,6 @@ jne 231b
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem16_cbd2_avx2 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx2::vg_mlkem16_cbd2_avx2,
-        vg_mlkem1024_kpke_encrypt = sym crate::mlkem1024::vg_mlkem1024_kpke_encrypt::vg_mlkem1024_kpke_encrypt,
+        vg_mlkem1024_kpke_encrypt_avx512 = sym crate::mlkem1024::vg_mlkem1024_kpke_encrypt_avx512::vg_mlkem1024_kpke_encrypt_avx512,
     )
 }

@@ -97,10 +97,11 @@ theorem ERT16.redR {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {s : State} 
   rw [KeyGen16.sc_w16]; exact (h.rr N hN).1
 
 /-- The ciphertext, to `Cp`. -/
-theorem tail_okT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved)
+theorem tail_okT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+    (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ek m r : List Byte} {s : State}
     (h : ERT16 K C E ek m r s) :
-    WP isa (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ)) s fun s' => PPostB s s' (keW K Cp) ∧
+    WP isa (K.L.kpkeEncAt M Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ)) s fun s' => PPostB s s' (keW K Cp) ∧
       C.Out s' ∧ s'.gpr .r15 = 1 ∧
       bytesAt s'.mem (pa s' Cp) K.L.ctLen = KPke.ct K.L.p (aHat (rhoE K.L ek)) ek m r := by
   simp only [tailChk, Bool.and_eq_true] at hc
@@ -118,10 +119,11 @@ theorem tail_okT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (h
     rw [rP, ← KeyGen16.sc_512] at this
     exact this
 
-theorem tail_ok (hK : KpkeOk K.L) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved)
+theorem tail_ok (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+    (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ek m r : List Byte} {s : State}
     (h : ER16 K C E ek m r (2 * K.L.k + 1) s) :
-    WP isa (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ)) s fun s' => PPostB s s' (keW K Cp) ∧
+    WP isa (K.L.kpkeEncAt M Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ)) s fun s' => PPostB s s' (keW K Cp) ∧
       C.Out s' ∧ s'.gpr .r15 = 1 ∧
       bytesAt s'.mem (pa s' Cp) K.L.ctLen = KPke.ct K.L.p (aHat (rhoE K.L ek)) ek m r :=
   tail_okT hK hE hCp hc h.toT
@@ -145,10 +147,11 @@ abbrev ERT16ρ (K : Kem16) (C : Ctx rbs wbs) (E : Ptr) (ρ : List Byte) (s : Sta
 abbrev ER16ρ (K : Kem16) (C : Ctx rbs wbs) (E : Ptr) (ρ : List Byte) (n : Nat) (s : State) : Prop :=
   ∃ ek m r, rhoE K.L ek = ρ ∧ ER16 K C E ek m r n s
 
-theorem tail_trT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved)
+theorem tail_trT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+    (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ ERT16ρ K C E ρ x ∧ ERT16ρ K C E ρ y)
-      (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))
+      (K.L.kpkeEncAt M Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))
       (fun x y => LRel rbs wbs x y ∧ EO16ρ K C Cp ρ x ∧ EO16ρ K C Cp ρ y) := by
   have hc' := hc
   simp only [tailChk, Bool.and_eq_true] at hc'
@@ -158,10 +161,11 @@ theorem tail_trT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (h
   exact WP.mono (tail_okT hK hE hCp hc hx) fun x' ⟨hP, ho, h15, hct⟩ =>
     ⟨⟨_, hP⟩, ek, m, r, eρ, ho, by rw [h15, ifp hx.ok], fun _ => hct⟩
 
-theorem tail_tr (hK : KpkeOk K.L) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved)
+theorem tail_tr (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+    (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ ER16ρ K C E ρ (2 * K.L.k + 1) x ∧ ER16ρ K C E ρ (2 * K.L.k + 1) y)
-      (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))
+      (K.L.kpkeEncAt M Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))
       (fun x y => LRel rbs wbs x y ∧ EO16ρ K C Cp ρ x ∧ EO16ρ K C Cp ρ y) :=
   RelCT.mono (tail_trT hK hE hCp hc)
     (fun _ _ ⟨hl, ⟨ek, m, r, e, h₁⟩, ⟨ek', m', r', e', h₂⟩⟩ => ⟨hl, ⟨ek, m, r, e, h₁.toT⟩, ⟨ek', m', r', e', h₂.toT⟩⟩)

@@ -316,19 +316,19 @@ theorem decaps_xd (v : Sample4Impl) : (decaps v.callee).x86_64Depth ≤ 32 :=
 
 theorem keyGen1024_xd (v : Sample4Impl) : (keyGen1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (keyGenSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c S => by s16_xd v c S kpke1024) (by s4_xd v))
+    (fun _ c S => by s16_xd v c S MlKem1024.X86_64.kpke1024) (by s4_xd v))
 
 theorem encapsH1024_xd (v : Sample4Impl) : (encapsH1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsHSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c S => by s16_xd v c S kpke1024) (by s4_xd v))
+    (fun _ c S => by s16_xd v c S MlKem1024.X86_64.kpke1024) (by s4_xd v))
 
 theorem encaps1024_xd (v : Sample4Impl) : (encaps1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c b S B => by ek16_xd v c b S B kpke1024) (by s4_xd v))
+    (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
 
 theorem decaps1024_xd (v : Sample4Impl) : (decaps1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (decapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c b S B => by ek16_xd v c b S B kpke1024) (by s4_xd v))
+    (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
 
 /-! ## What the contracts read of the memory -/
 
