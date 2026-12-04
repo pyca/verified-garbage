@@ -1273,7 +1273,8 @@ theorem nttInv_ok {F : Poly} {s : State} {p : Reg} (h9 : s.gpr .r9 = s.syms zTbl
     (hw : Covers [pR (s.gpr p)] s.wr) (hF : ∀ i < 256, Rep 1 (wordAt s.mem (s.gpr p) i) F[i]!) :
     WP isa (.block (nttInv p)) s fun s' => PolyIs s'.mem (s.gpr p) (VG.Spec.MlKem.nttInv F) ∧ Kept (s.gpr p) s s' := by
   rw [inv_fn, nttInv_eq_nttInvL]
-  have hp : Covers [⟨s.gpr p, 512⟩] (s.rd ++ s.wr) := sorry
+  have hp : Covers [⟨s.gpr p, 512⟩] (s.rd ++ s.wr) := ((Covers.of_sub fun r hr => ⟨_, List.mem_singleton_self _, 0, by
+    rw [List.mem_singleton.mp hr, BitVec.add_zero], by rw [List.mem_singleton.mp hr]; exact (by decide : 0 + 512 ≤ 1024)⟩).trans hw).right
   refine WP.mono (body_ok (inv_ok F) inv_all inv_run h9 hq hp hw hF) fun s' ⟨h, k1, k2, k3, k4, k5, k6⟩ =>
     ⟨polyIs_of_toNat fun i hi => ?_, k1, k2, k3, k4, k5, k6⟩
   change i < 256 at hi
