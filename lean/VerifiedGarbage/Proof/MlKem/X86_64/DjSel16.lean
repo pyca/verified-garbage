@@ -87,7 +87,7 @@ elab "closed16_in " v:ident c:ident : tactic => withMainContext do
     ``Impl.MlKem.X86_64.Top16.kgTail, ``Impl.MlKem.X86_64.Top16.kgRest,
     ``Impl.MlKem.X86_64.Top16.encRest, ``Impl.MlKem.X86_64.Top16.encrypt,
     ``Impl.MlKem.X86_64.Kem.kpkeKgAt, ``Impl.MlKem.X86_64.Kem.kpkeEncAt, ``Impl.MlKem.X86_64.Kem.kpkeDecAt,
-    ``Impl.MlKem.X86_64.kpkeKg, ``Impl.MlKem.X86_64.kpkeEnc, ``Impl.MlKem.X86_64.kpkeDec]
+    ``Impl.MlKem.X86_64.kpkeKg, ``Impl.MlKem.X86_64.kpkeEnc, ``Impl.MlKem.X86_64.kpkeDec, ``Impl.MlKem.X86_64.KMul.dec]
   if (g.find? fun e => e.isConst && calls.contains e.constName!).isSome then
     throwError "the goal calls the K-PKE functions"
 
@@ -476,8 +476,8 @@ structure Dc16Wf : Prop extends DcWfB K.L oCT16 where
 variable {K}
 
 /-- `m'` to `M`. -/
-theorem dec_ok (hK : KpkeOk K.L) (W : Dc16Wf K) {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DC K.L σ s)
-    (h15 : s.gpr .r15 = 1) : WP isa (K.L.kpkeDecAt (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) s (DM K.L σ) := by
+theorem dec_ok (hK : KpkeOk K.L) (W : Dc16Wf K) {M : KMul} {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DC K.L σ s)
+    (h15 : s.gpr .r15 = 1) : WP isa (K.L.kpkeDecAt M (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) s (DM K.L σ) := by
   have L₀ := h.lay W.toDcWfB hp
   refine WP.mono (kpkeDecAt_okL hK L₀ (by decide) (by decide) rbx_na W.kd) fun s' ⟨hP, hm⟩ =>
     ⟨h.step W.toDcWfB hp hP.b W.kdK, by rw [hP.cs .r15 (by decide)]; exact h15, ?_⟩
@@ -485,9 +485,9 @@ theorem dec_ok (hK : KpkeOk K.L) (W : Dc16Wf K) {σ : State} (hp : (decapsK K.L)
   exact congrArg (kpkeDecrypt K.L.p · _)
     (bytesAt_take _ _ (show 384 * K.L.p.k ≤ 768 * K.L.p.k + 96 by omega_using [])).symm
 
-theorem dec_tr (hK : KpkeOk K.L) (W : Dc16Wf K) :
+theorem dec_tr (hK : KpkeOk K.L) (W : Dc16Wf K) {M : KMul} :
     RelCT isa (R K.L fun σ s => DC K.L σ s ∧ s.gpr .r15 = 1)
-      (K.L.kpkeDecAt (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) fun _ _ => True :=
+      (K.L.kpkeDecAt M (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) fun _ _ => True :=
   rel2_of (kpkeDecAt_trL hK (by decide) (by decide) rbx_na W.kd) fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
     dc_lrel W.toDcWfB p₁ p₂ pub h₁.1 h₂.1
 

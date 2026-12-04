@@ -12,7 +12,7 @@
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_body_avx512() {
     core::arch::naked_asm!(
         r#".base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSIn9SYn2SYnUQb8BAAAASInfSIHH4AQAAEiJ7kiDxgBMifJIg8IASInZSIHBAEIAAA=="
-call {vg_mlkem1024_kpke_decrypt}
+call {vg_mlkem1024_kpke_decrypt_avx512}
 .base64 "McBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvkgAAAAx0kiJ2UiBweAEAABBuCAAAABJidlJgcHIAAAA"
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL5IAAAAuiAAAABIielIgcEgDAAAQbggAAAASYnZSYHByAAAAA=="
@@ -190,7 +190,7 @@ jne 231b
 jne 232b
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
 .p2align 6"#,
-        vg_mlkem1024_kpke_decrypt = sym crate::mlkem1024::vg_mlkem1024_kpke_decrypt::vg_mlkem1024_kpke_decrypt,
+        vg_mlkem1024_kpke_decrypt_avx512 = sym crate::mlkem1024::vg_mlkem1024_kpke_decrypt_avx512::vg_mlkem1024_kpke_decrypt_avx512,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

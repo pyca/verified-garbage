@@ -72,7 +72,7 @@ open Decaps DecapsJ16 in
 matrix's fragments, with 16-bit polynomials, with the samplers `p` and the
 fragment `b` of the implementation `c`. -/
 def kemDecapsJ16 (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq (K.L.kpkeDecAt (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (hashG K)
+  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (hashG K)
     (.seq (matJ K p c.hashName b) (.seq (ifOk (Top16.encRest K c (.rbp, 384 * K.L.k) (sc oCT16)))
       (.seq (selectAt oCT16 K.L.ctLen) (.block topEpi))))))
 

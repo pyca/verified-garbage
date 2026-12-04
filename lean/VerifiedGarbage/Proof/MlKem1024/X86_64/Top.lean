@@ -75,8 +75,10 @@ theorem kpke1024_checks :
       (kpkeEnc kem1024 .avx2 encryptMul16Y).depth == 0 && ctlOk (kpkeEnc kem1024 .avx2 encryptMul16Y)) = true ∧
     ((kpkeEnc kem1024 .avx2 Z.encryptMul).allInstrs (hasBits (bSp + bNs)) &&
       (kpkeEnc kem1024 .avx2 Z.encryptMul).depth == 0 && ctlOk (kpkeEnc kem1024 .avx2 Z.encryptMul)) = true ∧
-    ((kpkeDec kem1024 .avx2 Kpke16.dmInnerY).allInstrs (hasBits (bSp + bNs)) &&
-      (kpkeDec kem1024 .avx2 Kpke16.dmInnerY).depth == 0 && ctlOk (kpkeDec kem1024 .avx2 Kpke16.dmInnerY)) = true := by
+    ((KMul.avx2.dec kem1024).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx2.dec kem1024).depth == 0 && ctlOk (KMul.avx2.dec kem1024)) = true ∧
+    ((KMul.avx512.dec kem1024).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx512.dec kem1024).depth == 0 && ctlOk (KMul.avx512.dec kem1024)) = true := by
   lit_decide
 
 theorem KpkeOk.k1024 : KpkeOk kem1024 where
@@ -84,7 +86,9 @@ theorem KpkeOk.k1024 : KpkeOk kem1024 where
   enc := fun {M} => calleeOk_of_bits (kpkeEnc1024_correct M) (kpkeEnc1024_ct M) (match M with
     | .avx2 => kpke1024_checks.2.1
     | .avx512 => kpke1024_checks.2.2.1)
-  dec := calleeOk_of_bits kpkeDec1024Y_correct kpkeDec1024Y_ct kpke1024_checks.2.2.2
+  dec := fun {M} => calleeOk_of_bits (kpkeDec1024_correct M) (kpkeDec1024_ct M) (match M with
+    | .avx2 => kpke1024_checks.2.2.2.1
+    | .avx512 => kpke1024_checks.2.2.2.2)
 
 end VG.Proof.MlKem1024.X86_64
 

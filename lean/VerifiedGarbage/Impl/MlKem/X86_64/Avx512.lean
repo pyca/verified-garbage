@@ -74,6 +74,16 @@ def ixrows (f : Nat → Nat) : List (List Cst) :=
 /-- The two rows of the constants `f`. -/
 def zrows (f : Nat → Nat) : List (List Cst) := [row32w fun i => .z (f i), row32w fun i => .zn (f i)]
 
+/-- The rows that find 32 values of `d` bits in 64 bytes, the first in word
+`o`: the words with their first bits, the next ones, the places of the first
+bits, and what moves the bits in the next ones up to them (`fld`). -/
+def frows (d o : Nat) : List (List Cst) :=
+  [row32w fun i => .w (o + d * i / 16), row32w fun i => .w ((o + d * i / 16 + 1) % 32), row32w fun i => .w (d * i % 16),
+    row32w fun i => .w (if 16 < d * i % 16 + d then 2 ^ (16 - d * i % 16) else 0)]
+
+/-- `Decompress_d` of the low `d` bits of each place. -/
+def drow (d : Nat) : List Cst := row32w fun y => .w ((3329 * (y % 2 ^ d) + 2 ^ (d - 1)) / 2 ^ d)
+
 /-- The rows of the table, 32 words each:
 * 0: `q`;
 * 1, 3, 5, 7: the permutations of `NTT`, and of `NTT⁻¹`: its first layer's,
@@ -83,7 +93,12 @@ def zrows (f : Nat → Nat) : List (List Cst) := [row32w fun i => .z (f i), row3
 * 31 to 62: the zetas of the layers with `len` of 16, 8, 4 and 2, for each two registers;
 * 63 to 78: what each register of `ĝ` is multiplied by for `(g₀, g₁ γ)`;
 * 79 and 80: the words of a register, each in a doubleword, in two registers;
-  81: their mask; 82: ones; 83: `q⁻¹ mod 2¹⁶`; 84: `q` in doublewords. -/
+  81: their mask; 82: ones; 83: `q⁻¹ mod 2¹⁶`; 84: `q` in doublewords;
+* 85, 90, 95 and 100: values of 10, 11, 4 and 5 bits (`frows`), each with
+  `2¹⁶⁻ᵈ` or `Decompress_d`; 105: of 12 bits, and 109: the first two of these
+  rows for the last 48 of 64 bytes;
+* 111: `2q`; 112: `2¹⁵`; 113: `2¹² - 1`; 114 and 115: what `Compress₁` compares
+  with; 116 and 117: the places of the bits of `m`, and their masks. -/
 def rows : List (List Cst) :=
   [row32w fun _ => .w 3329] ++ ixrows rot ++ ixrows (fun p => unrot (31 - p)) ++ ixrows (fun p => 31 - unrot p) ++
   ixrows unrot ++ zrows (fun _ => 128) ++ zrows (fun _ => 131) ++ zrows (fun _ => 129) ++ zrows (fun _ => 130) ++
@@ -92,7 +107,11 @@ def rows : List (List Cst) :=
     zrows fun i => 8 * 2 ^ l + 2 * 2 ^ l * j + i / 2 % (2 * 2 ^ l)) ++
   (List.range 8).flatMap (fun b => zrows fun i => if i % 2 = 0 then 131 else 132 + 16 * b + i / 2) ++
   [row32w fun i => .w (i / 2), row32w fun i => .w (16 + i / 2), row32w fun i => .w (if i % 2 = 0 then 65535 else 0),
-    row32w fun _ => .w 1, row32w fun _ => .w 62209, row32w fun i => .w (if i % 2 = 0 then 3329 else 0)]
+    row32w fun _ => .w 1, row32w fun _ => .w 62209, row32w fun i => .w (if i % 2 = 0 then 3329 else 0)] ++
+  frows 10 0 ++ [row32w fun _ => .w 64] ++ frows 11 0 ++ [row32w fun _ => .w 32] ++ frows 4 24 ++ [drow 4] ++
+  frows 5 22 ++ [drow 5] ++ frows 12 0 ++ (frows 12 8).take 2 ++
+  [row32w fun _ => .w 6658, row32w fun _ => .w 32768, row32w fun _ => .w 4095, row32w fun _ => .w 832, row32w fun _ => .w 2497,
+    row32w fun e => .w (e / 2 + 16 * (e % 2)), row32w fun e => .w (2 ^ (e / 2))]
 
 /-- The table. -/
 def zTab : List (BitVec 64) := rows.flatMap fun r => (List.range 8).map fun j =>
@@ -218,16 +237,19 @@ def outW (p : Reg) (b : Nat) (m : Regs) : List Instr × Regs :=
     .zop (.vpermw x .xmm12 x), zb .vpandq t t .xmm13, zb .vpandq x x .xmm13,
     .vmovdqu32Store (at_ p (128 * b)) t, .vmovdqu32Store (at_ p (128 * b + 64)) x], m)
 
+/-- The seven layers. -/
+def nttInvL : List (Regs → List Instr × Regs) :=
+  [ix 3] ++ (List.range 4).map (fun j => inv false j (55 + 2 * (3 - j))) ++ [ix 7] ++
+  (List.range 4).map (fun j => inv false j (47 + 2 * (3 - j))) ++
+  (List.range 4).map (fun j => inv true j (39 + 2 * (3 - j))) ++
+  (List.range 4).map (fun j => inv false j (31 + 2 * (3 - j))) ++ [ix 5] ++ (List.range 4).map last ++
+  [zz 29, (gs · 0 1), zz 27, (gs · 2 3), zz 25, (gs · 4 5), zz 23, (gs · 6 7),
+   zz 21, (gs · 0 2), (gs · 1 3), zz 19, (gs · 4 6), (gs · 5 7), red 0, zz 13, ix 15] ++
+  (List.range 4).map fin
+
 /-- `NTT⁻¹` of the polynomial of words at `p`, to its 1024 bytes as `u32`s. -/
 def nttInv (p : Reg) : List Instr :=
-  load8 p ++ (pieces regs0 ([ix 3] ++ (List.range 4).map (fun j => inv false j (55 + 2 * (3 - j))) ++ [ix 7] ++
-    (List.range 4).map (fun j => inv false j (47 + 2 * (3 - j))) ++
-    (List.range 4).map (fun j => inv true j (39 + 2 * (3 - j))) ++
-    (List.range 4).map (fun j => inv false j (31 + 2 * (3 - j))) ++ [ix 5] ++ (List.range 4).map last ++
-    [zz 29, (gs · 0 1), zz 27, (gs · 2 3), zz 25, (gs · 4 5), zz 23, (gs · 6 7),
-     zz 21, (gs · 0 2), (gs · 1 3), zz 19, (gs · 4 6), (gs · 5 7), red 0, zz 13, ix 15] ++
-    (List.range 4).map fin ++
-    [keep [zrow .xmm11 79, zrow .xmm12 80, zrow .xmm13 81, zrow .xmm14 82]] ++ (List.range 8).map (outW p))).1
+  load8 p ++ (pieces regs0 (nttInvL ++ [keep [zrow .xmm11 79, zrow .xmm12 80, zrow .xmm13 81, zrow .xmm14 82]] ++ (List.range 8).map (outW p))).1
 
 /-! ## Products -/
 
