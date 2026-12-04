@@ -98,9 +98,4 @@ def vtabFill (name : String) (t : Nat → Nat) (n : Nat) (r : Reg) : List Instr 
   .leaSym .r9 name :: (List.range (n / 4)).flatMap fun i =>
     [.movdquTbl .xmm0 (at_ .r9 (16 * i)) name (tabWords t n), .movdquStore (at_ r (16 * i)) .xmm0]
 
-/-- The same, 32 bytes at a time through `ymm0`. -/
-def ytabFill (name : String) (t : Nat → Nat) (n : Nat) (r : Reg) : List Instr :=
-  .leaSym .r9 name :: (List.range (n / 8)).flatMap fun i =>
-    [.vmovdquTbl .xmm0 (at_ .r9 (32 * i)) name (tabWords t n), .vmovdquStore .l256 (at_ r (32 * i)) .xmm0]
-
 end VG.Impl.MlDsa.X86_64.Arith

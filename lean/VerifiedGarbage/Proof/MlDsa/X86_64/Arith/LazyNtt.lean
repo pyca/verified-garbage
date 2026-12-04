@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Lazy
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.Syms
+meta import VerifiedGarbage.Proof.Framework.X86_64.Syms
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Lazy
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -341,24 +343,24 @@ theorem ystep {fP : Addr} {len st u k : Nat} (hl : 8 ≤ len) (hs : st + 2 * len
 
 /-- The code of a block of a layer with `len ≥ 8`. -/
 abbrev yblk (bf : List Instr) (len : Nat) (dz : BitVec 32) : Prog isa :=
-  .seq (.block (yzeta1 ++ [.alu .add .r8 (.imm dz)]))
+  .seq (.block (zeta8 ++ [.alu .add .r8 (.imm dz)]))
     (.seq (rcxLoop (len / 8) ([.vmovdquLoad .l256 .xmm0 (at_ .rdx 0),
         .vmovdquLoad .l256 .xmm1 (at_ .rdx (4 * len))] ++ toY bf ++
         [.vmovdquStore .l256 (at_ .rdx 0) .xmm0, .vmovdquStore .l256 (at_ .rdx (4 * len)) .xmm3,
           .alu .add .rdx (.imm 32)]))
       (.block [.alu .add .rdx (.imm (BitVec.ofNat 32 (4 * len))), .alu .sub .rax (.imm 1)]))
 
-theorem yblock_ok {fP sP : Addr} {len st kz : Nat} (h8 : 8 ≤ len) (hl8 : len % 8 = 0) (hl : len ≤ 128)
-    (hs : st + 2 * len ≤ 256) (hkz : kz + 4 ≤ 256) (dz : BitVec 32) {G : Poly} {s : State} (hc : YConstsW c11 s)
-    (hdx : s.gpr .rdx = coeffAddr fP st) (h8r : s.gpr .r8 = coeffAddr sP kz) (hS : PolyIs s.mem fP G)
-    (hT : Tab zmTab s.mem sP 256) (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
+theorem yblock_ok {fP : Addr} {len st kz : Nat} (h8 : 8 ≤ len) (hl8 : len % 8 = 0) (hl : len ≤ 128)
+    (hs : st + 2 * len ≤ 256) (hkz : kz < 32) (dz : BitVec 32) {G : Poly} {s : State} (hc : YConstsW c11 s)
+    (hdx : s.gpr .rdx = coeffAddr fP st) (h8r : s.gpr .r8 = BitVec.ofNat 64 (8 * kz))
+    (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP G) (hwf : pR fP ∈ s.wr) :
     WP isa (yblk bf len dz) s fun s' => PolyIs s'.mem fP (blk G len kz st len) ∧
       s'.gpr .rdx = coeffAddr fP (st + 2 * len) ∧ s'.gpr .r8 = s.gpr .r8 + BitVec.signExtend 64 dz ∧
       s'.gpr .rax = s.gpr .rax - 1 ∧ s'.zf = some (s.gpr .rax - 1 == 0) ∧ BInvYW c11 fP s s' := by
   -- the zeta
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono (yzeta1_ok hkz h8r (tab_in (List.mem_append_right _ hw) hkz) hT) fun s1 ⟨z1, o1⟩ => ?_
+  refine WP.mono (zeta8_ok hkz s h8r h9) fun s1 ⟨z1, o1⟩ => ?_
   have g1 : s1.gpr = s.gpr := o1.gpr
   refine WP.mono (addR_ok .r8 dz s1) fun s2 ⟨h82, o2, y2⟩ => ?_
   obtain l2 := o2.lane y2
@@ -398,67 +400,67 @@ theorem yblock_ok {fP sP : Addr} {len st kz : Nat} (h8 : 8 ≤ len) (hl8 : len %
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]
   exact k1.gpr (by simp [hr])
 
-theorem ylay_ok {fP sP : Addr} {len k : Nat} (hlen : len ∈ [8, 16, 32, 64, 128]) (dz : BitVec 32)
-    (zi : Nat → Nat) (hz0 : zi 0 = k) (hzi : ∀ c < 128 / len, zi c + 4 ≤ 256)
-    (hstep : ∀ c < 128 / len, coeffAddr sP (zi c) + BitVec.signExtend 64 dz = coeffAddr sP (zi (c + 1)))
-    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP)
-    (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256) (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr)
-    (hd : (pR sP).Disjoint (pR fP)) :
-    WP isa (ylay bf len k dz) s fun s' => PolyIs s'.mem fP (layF blk F len zi (128 / len)) ∧
+theorem ylay_ok {fP : Addr} {len o : Nat} (hlen : len ∈ [8, 16, 32, 64, 128]) (dz : BitVec 32)
+    (zi : Nat → Nat) (hz0 : 8 * zi 0 = o) (hzi : ∀ c < 128 / len, zi c < 32)
+    (hstep : ∀ c < 128 / len, BitVec.ofNat 64 (8 * zi c) + BitVec.signExtend 64 dz = BitVec.ofNat 64 (8 * zi (c + 1)))
+    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl)
+    (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay bf len o dz) s fun s' => PolyIs s'.mem fP (layF blk F len zi (128 / len)) ∧
       BInvYW c11 fP s s' := by
   obtain hl : 8 ≤ len ∧ len % 8 = 0 ∧ len ≤ 128 ∧ 2 * len * (128 / len) = 256 ∧ 0 < 128 / len ∧
       128 / len ≤ 16 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hlen
     rcases hlen with rfl | rfl | rfl | rfl | rfl <;> decide
   obtain ⟨h8, hl8, hl128, hcov, hpos, h16⟩ := hl
-  obtain hk : k + 4 ≤ 256 := hz0 ▸ hzi 0 hpos
-  refine WP.seq (WP.mono (Q := fun (w : State) => w.gpr .rdx = fP ∧ w.gpr .r8 = coeffAddr sP k ∧
+  obtain hk : o < 2 ^ 31 := by have := hzi 0 hpos; omega_using [hz0, this]
+  refine WP.seq (VG.X86_64.WP.mono_syms (Q := fun (w : State) => w.gpr .rdx = fP ∧ w.gpr .r8 = BitVec.ofNat 64 o ∧
       w.gpr .rax = BitVec.ofNat 64 (128 / len) ∧ GOnly [.rdx, .r8, .rax] s w ∧ w.ymmHi = s.ymmHi)
     (by
-      simp only [leaR]
-      vrund [sx_ofNat (show 4 * k < 2 ^ 31 by omega_arith), hsi, hdi, RegUpd.ymmHi_setReg]
-      refine ⟨?_, by gonlyd, rfl⟩
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-      omega_arith) fun w ⟨hdx, h8r, hax, o, hy⟩ => ?_)
-  obtain hwf' : pR fP ∈ w.wr := by rw [o.keep.2.2]; exact hwf
-  obtain hw' : pR sP ∈ w.wr := by rw [o.keep.2.2]; exact hw
-  obtain cw : YConstsW c11 w := ylanes_gpr (s := s) (o.lane hy) (YOnly.refl [] s) hc (by decide) (by decide)
+      rw [WP.block_append_iff]
+      refine WP.mono (ylayPre_ok hk hdi) fun w ⟨hdx, h8r, og, hy⟩ => ?_
+      vrunm [RegUpd.ymmHi_setReg]
+      refine ⟨hdx, h8r, ?_, ?_, hy⟩
+      · apply BitVec.eq_of_toNat_eq
+        rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+        omega_arith
+      · exact og.trans (rs' := [.rax]) (by gonly)) fun w ⟨hdx, h8r, hax, og, hy⟩ ws => ?_)
+  obtain hwf' : pR fP ∈ w.wr := by rw [og.keep.2.2]; exact hwf
+  obtain h9w : w.gpr .r9 = w.syms zetaYTbl := by rw [og.keep.gpr (by decide), h9, ws]
+  obtain cw : YConstsW c11 w := ylanes_gpr (s := s) (og.lane hy) (YOnly.refl [] s) hc (by decide) (by decide)
   refine WP.mono (wp_countdown (cnt := .rax) (N := 128 / len) (by omega_arith) hpos
     (fun c u => PolyIs u.mem fP (layF blk F len zi c) ∧ u.gpr .rdx = coeffAddr fP (2 * len * c) ∧
-      u.gpr .r8 = coeffAddr sP (zi c) ∧ BInvYW c11 fP w u ∧ Tab zmTab u.mem sP 256)
-    (fun c hc u ⟨hS', hdx', h8', hb', hT'⟩ _ => ?_) (fun u h => h)
-    ⟨by rw [o.mem]; exact hS, by rw [hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
-      by rw [h8r, hz0], ⟨Keep.refl _ _, Frame.refl _ _, cw, rfl⟩, by rw [o.mem]; exact hT⟩ hax)
-    fun u ⟨hS', _, _, hb', _⟩ => ⟨hS', ⟨(o.keep.trans hb'.keep).mono (by simp),
-      by rw [← o.mem]; exact hb'.frame, hb'.consts, by rw [hb'.mxcsr, o.mxcsr]⟩⟩
+      u.gpr .r8 = BitVec.ofNat 64 (8 * zi c) ∧ BInvYW c11 fP w u ∧ u.syms = w.syms)
+    (fun c hc u ⟨hS', hdx', h8', hb', hs'⟩ _ => ?_) (fun u h => h)
+    ⟨by rw [og.mem]; exact hS, by rw [hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
+      by rw [h8r, hz0], ⟨Keep.refl _ _, Frame.refl _ _, cw, rfl⟩, rfl⟩ hax)
+    fun u ⟨hS', _, _, hb', _⟩ => ⟨hS', ⟨(og.keep.trans hb'.keep).mono (by simp),
+      by rw [← og.mem]; exact hb'.frame, hb'.consts, by rw [hb'.mxcsr, og.mxcsr]⟩⟩
   obtain hs : 2 * len * c + 2 * len ≤ 256 := by
     have : 2 * len * (c + 1) ≤ 2 * len * (128 / len) := Nat.mul_le_mul_left _ (by omega_arith)
     rw [Nat.mul_succ] at this; omega_arith
-  refine WP.mono (yblock_ok hbf hY hblk h8 hl8 hl128 hs (hzi c hc) dz hb'.consts hdx' h8' hS' hT'
-    (by rw [hb'.keep.2.2]; exact hwf') (by rw [hb'.keep.2.2]; exact hw'))
-    fun u' ⟨hS'', hdx'', h8'', hax'', hzf'', hb''⟩ =>
+  refine VG.X86_64.WP.mono_syms (yblock_ok hbf hY hblk h8 hl8 hl128 hs (hzi c hc) dz hb'.consts hdx' h8'
+    (by rw [hb'.keep.gpr (by decide), h9w, hs']) hS' (by rw [hb'.keep.2.2]; exact hwf'))
+    fun u' ⟨hS'', hdx'', h8'', hax'', hzf'', hb''⟩ us =>
       ⟨⟨by rw [layF, foldl_range_succ]; exact hS'', by rw [hdx'', Nat.mul_succ],
-        by rw [h8'', h8', hstep c hc], hb'.trans hb'',
-        hT'.frame hb''.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) (by decide)⟩, hax'', hzf''⟩
+        by rw [h8'', h8', hstep c hc], hb'.trans hb'', us.trans hs'⟩, hax'', hzf''⟩
 
 /-! ## The layer with `len = 4` -/
 
 /-- The body of the layer with `len = 4`. -/
-abbrev ybody4 (bf : List Instr) (o₀ o₁ : BitVec 8) (dz : BitVec 32) : List Instr :=
-  ([.vmovdquLoad .l256 .xmm4 (at_ .rdx 0)] : List Instr) ++ (([.vmovdquLoad .l256 .xmm5 (at_ .rdx 32)] : List Instr) ++ (yzetaS o₀ o₁ ++
+abbrev ybody4 (bf zl : List Instr) (dz : BitVec 32) : List Instr :=
+  ([.vmovdquLoad .l256 .xmm4 (at_ .rdx 0)] : List Instr) ++ (([.vmovdquLoad .l256 .xmm5 (at_ .rdx 32)] : List Instr) ++ (zl ++
     (([.alu .add .r8 (.imm dz)] : List Instr) ++ (([.vop (.vperm2i128 .xmm0 .xmm4 .xmm5 0x20)] : List Instr) ++
     (([.vop (.vperm2i128 .xmm1 .xmm4 .xmm5 0x31)] : List Instr) ++ (toY bf ++ (([.vop (.vperm2i128 .xmm4 .xmm0 .xmm3 0x20)] : List Instr) ++
     (([.vop (.vperm2i128 .xmm5 .xmm0 .xmm3 0x31)] : List Instr) ++
     ([.vmovdquStore .l256 (at_ .rdx 0) .xmm4, .vmovdquStore .l256 (at_ .rdx 32) .xmm5, .alu .add .rdx (.imm 64),
       .alu .sub .rcx (.imm 1)] : List Instr)))))))))
 
-theorem ystep4 {fP sP : Addr} {m kb : Nat} (hm : m < 16) (o₀ o₁ : BitVec 8) (dz : BitVec 32) (zi : Nat → Nat)
-    (hk : kb + 4 ≤ 256) (hsel : ∀ e < 4, kb + sel o₀ e = zi (2 * m) ∧ kb + sel o₁ e = zi (2 * m + 1))
+theorem ystep4 {fP : Addr} {m o : Nat} (hm : m < 16) {zl : List Instr} (dz : BitVec 32) (zi : Nat → Nat)
+    (hz : ZLoad zl o fun l _ => zetas (zi (2 * m + l)))
     {F : Poly} {s : State} (hc : YConstsW c11 s) (hdx : s.gpr .rdx = coeffAddr fP (16 * m))
-    (h8 : s.gpr .r8 = coeffAddr sP kb) (hS : PolyIs s.mem fP (layF blk F 4 zi (2 * m)))
-    (hT : Tab zmTab s.mem sP 256) (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (.block (ybody4 bf o₀ o₁ dz)) s fun s' =>
+    (h8 : s.gpr .r8 = BitVec.ofNat 64 o) (h9 : s.gpr .r9 = s.syms zetaYTbl)
+    (hS : PolyIs s.mem fP (layF blk F 4 zi (2 * m))) (hwf : pR fP ∈ s.wr) :
+    WP isa (.block (ybody4 bf zl dz)) s fun s' =>
       PolyIs s'.mem fP (layF blk F 4 zi (2 * (m + 1))) ∧ s'.gpr .rdx = coeffAddr fP (16 * (m + 1)) ∧
       s'.gpr .r8 = s.gpr .r8 + BitVec.signExtend 64 dz ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧
       s'.zf = some (s.gpr .rcx - 1 == 0) ∧ BInvYW c11 fP s s' := by
@@ -472,17 +474,13 @@ theorem ystep4 {fP sP : Addr} {m kb : Nat} (hm : m < 16) (o₀ o₁ : BitVec 8) 
   generalize hP : layF blk F 4 zi (2 * m) = P at hS
   -- the loads
   rw [ybody4, WP.block_append_iff]
-  refine WP.mono (yld_ok r0) fun s1 ⟨L4, o1⟩ => ?_
+  refine VG.X86_64.WP.mono_syms (yld_ok r0) fun s1 ⟨L4, o1⟩ y1 => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (yld_ok (by rw [o1.rd, o1.wr, o1.gpr]; exact r1)) fun s2 ⟨L5, o2⟩ => ?_
+  refine VG.X86_64.WP.mono_syms (yld_ok (by rw [o1.rd, o1.wr, o1.gpr]; exact r1)) fun s2 ⟨L5, o2⟩ y2 => ?_
   obtain o12 := o1.trans o2
   -- the zetas
   rw [WP.block_append_iff]
-  obtain hk0 : ∀ j < 4, kb + sel o₀ j < 256 := fun j _ => by have := sel_lt o₀ j; omega_arith
-  obtain hk1 : ∀ j < 4, kb + sel o₁ j < 256 := fun j _ => by have := sel_lt o₁ j; omega_arith
-  refine WP.mono (yzetaS_ok o₀ o₁ (zP := sP) (k := kb) hk0 hk1 (by rw [o12.gpr, h8])
-    (by rw [o12.rd, o12.wr]; exact tab_in (List.mem_append_right _ hw) hk) (by rw [o12.mem]; exact hT))
-    fun s3 ⟨Z0, Z1, ZO, o3⟩ => ?_
+  refine WP.mono (hz s2 (by rw [o12.gpr, h8]) (by rw [o12.gpr, h9, y2, y1])) fun s3 ⟨Z3, o3⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (addR_ok .r8 dz s3) fun s4 ⟨h84, g4, y4⟩ => ?_
   obtain l4 := g4.lane y4
@@ -518,12 +516,10 @@ theorem ystep4 {fP sP : Addr} {m kb : Nat} (hm : m < 16) (o₀ o₁ : BitVec 8) 
         exact (dlanes_loadY hS j1 (by decide)).congr fun e _ => getP_congr P (by omega_arith))
     (fun l hl => by
       rw [(o5.trans o6).lane _ (by decide) l hl, l4]
-      rcases lane01 hl with rfl | rfl
-      · exact Z0.congr fun i hi => congrArg zetas (hsel i hi).1
-      · exact Z1.congr fun i hi => congrArg zetas (hsel i hi).2)
+      exact (Z3 l hl).1)
     (fun l hl => by
       rw [(o5.trans o6).lane _ (by decide) l hl, (o5.trans o6).lane _ (by decide) l hl, l4, l4]
-      exact ZO l hl))
+      exact (Z3 l hl).2))
     fun s7 ⟨B7, o7⟩ => ?_
   -- the blocks back
   rw [WP.block_append_iff]
@@ -602,39 +598,34 @@ theorem ystep4 {fP sP : Addr} {m kb : Nat} (hm : m < 16) (o₀ o₁ : BitVec 8) 
       o59 (ylanes_gpr (s := s3) l4 (o12.trans o3) hc (by decide) (by decide)) (by decide) (by decide)
   · exact o59.mxcsr.trans (g4.mxcsr.trans (o12.trans o3).mxcsr)
 
-theorem ylay4_ok {fP sP : Addr} (k : Nat) (o₀ o₁ : BitVec 8) (dz : BitVec 32) (zi kb : Nat → Nat)
-    (hkb0 : kb 0 = k) (hk : ∀ m < 16, kb m + 4 ≤ 256)
-    (hsel : ∀ m < 16, ∀ e < 4, kb m + sel o₀ e = zi (2 * m) ∧ kb m + sel o₁ e = zi (2 * m + 1))
-    (hstep : ∀ m < 16, coeffAddr sP (kb m) + BitVec.signExtend 64 dz = coeffAddr sP (kb (m + 1)))
-    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP)
-    (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256) (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr)
-    (hd : (pR sP).Disjoint (pR fP)) :
-    WP isa (ylay4 bf k o₀ o₁ dz) s fun s' => PolyIs s'.mem fP (layF blk F 4 zi 32) ∧ BInvYW c11 fP s s' := by
-  obtain hk0 : k + 4 ≤ 256 := by have := hk 0 (by decide); omega_arith
-  refine WP.seq (WP.mono (ypre21 k hk0 hdi hsi) fun w ⟨hdx, h8, og, hy⟩ => ?_)
+theorem ylay4_ok {fP : Addr} (o : Nat → Nat) (ho : o 0 < 2 ^ 31) (zl : List Instr) (dz : BitVec 32) (zi : Nat → Nat)
+    (hz : ∀ m < 16, ZLoad zl (o m) fun l _ => zetas (zi (2 * m + l)))
+    (hstep : ∀ m < 16, BitVec.ofNat 64 (o m) + BitVec.signExtend 64 dz = BitVec.ofNat 64 (o (m + 1)))
+    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl)
+    (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay4 bf (o 0) zl dz) s fun s' => PolyIs s'.mem fP (layF blk F 4 zi 32) ∧ BInvYW c11 fP s s' := by
+  refine WP.seq (VG.X86_64.WP.mono_syms (ylayPre_ok ho hdi) fun w ⟨hdx, h8, og, hy⟩ ws => ?_)
   obtain cw : YConstsW c11 w := ylanes_gpr (s := s) (og.lane hy) (YOnly.refl [] s) hc (by decide) (by decide)
-  refine WP.mono (wp_rcxLoopY (N := 16) (by decide) (by decide)
+  refine WP.mono (wp_rcxLoopYS (N := 16) (by decide) (by decide)
     (fun i u => PolyIs u.mem fP (layF blk F 4 zi (2 * i)) ∧ u.gpr .rdx = coeffAddr fP (16 * i) ∧
-      u.gpr .r8 = coeffAddr sP (kb i) ∧ BInvYW c11 fP w u)
-    (fun u ou hu _ => ⟨by rw [ou.mem, og.mem]; exact hS,
+      u.gpr .r8 = BitVec.ofNat 64 (o i) ∧ BInvYW c11 fP w u)
+    (fun u _ ou hu => ⟨by rw [ou.mem, og.mem]; exact hS,
       by rw [ou.keep.gpr (by decide), hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
-      by rw [ou.keep.gpr (by decide), h8, hkb0], ⟨ou.keep.mono (by simp), by rw [ou.mem]; exact Frame.refl _ _,
+      by rw [ou.keep.gpr (by decide), h8], ⟨ou.keep.mono (by simp), by rw [ou.mem]; exact Frame.refl _ _,
         ylanes_gpr (s := w) (ou.lane hu) (YOnly.refl [] w) cw (by decide) (by decide), ou.mxcsr⟩⟩)
-    (fun i hi u ⟨hS', hdx', h8', hb'⟩ => ?_)) fun u ⟨hS', _, _, hb'⟩ =>
+    (fun i hi u us ⟨hS', hdx', h8', hb'⟩ => ?_)) fun u ⟨hS', _, _, hb'⟩ =>
       ⟨hS', ⟨(og.keep.trans hb'.keep).mono (by simp), by rw [← og.mem]; exact hb'.frame, hb'.consts,
         by rw [hb'.mxcsr, og.mxcsr]⟩⟩
-  obtain hT' : Tab zmTab u.mem sP 256 := (by rw [og.mem]; exact hT : Tab zmTab w.mem sP 256).frame hb'.frame
-    (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) (by decide)
   obtain hwf' : pR fP ∈ u.wr := by rw [hb'.keep.2.2, og.keep.2.2]; exact hwf
-  obtain hw' : pR sP ∈ u.wr := by rw [hb'.keep.2.2, og.keep.2.2]; exact hw
-  rw [show [Instr.vmovdquLoad .l256 .xmm4 (at_ .rdx 0), .vmovdquLoad .l256 .xmm5 (at_ .rdx 32)] ++ yzetaS o₀ o₁ ++
+  obtain h9' : u.gpr .r9 = u.syms zetaYTbl := by rw [hb'.keep.gpr (by decide), og.keep.gpr (by decide), h9, us, ws]
+  rw [show [Instr.vmovdquLoad .l256 .xmm4 (at_ .rdx 0), .vmovdquLoad .l256 .xmm5 (at_ .rdx 32)] ++ zl ++
       [.alu .add .r8 (.imm dz), .vop (.vperm2i128 .xmm0 .xmm4 .xmm5 0x20),
         .vop (.vperm2i128 .xmm1 .xmm4 .xmm5 0x31)] ++ toY bf ++
       [.vop (.vperm2i128 .xmm4 .xmm0 .xmm3 0x20), .vop (.vperm2i128 .xmm5 .xmm0 .xmm3 0x31),
         .vmovdquStore .l256 (at_ .rdx 0) .xmm4, .vmovdquStore .l256 (at_ .rdx 32) .xmm5,
-        .alu .add .rdx (.imm 64)] ++ [.alu .sub .rcx (.imm 1)] = ybody4 bf o₀ o₁ dz by
+        .alu .add .rdx (.imm 64)] ++ [.alu .sub .rcx (.imm 1)] = ybody4 bf zl dz by
     simp [List.append_assoc]]
-  exact WP.mono (ystep4 hbf hY hblk hi o₀ o₁ dz zi (hk i hi) (hsel i hi) hb'.consts hdx' h8' hS' hT' hwf' hw')
+  exact WP.mono (ystep4 hbf hY hblk hi dz zi (hz i hi) hb'.consts hdx' h8' h9' hS' hwf')
     fun u' ⟨hS'', hdx'', h8'', hcx, hzf, hb''⟩ => ⟨⟨hS'', hdx'', by rw [h8'', h8', hstep i hi],
       hb'.trans hb''⟩, hcx, hzf⟩
 
@@ -1190,15 +1181,14 @@ open VG.Proof.MlDsa (coeffAt)
 `G` from `j`, in lane `l` the four from `j + 4l` and the four from
 `j + 8 + 4l`, become those of `R`, with the zetas `ζ l` that `zl` leaves in
 the lanes of `ymm13`. -/
-theorem ystep21 {core zl : List Instr} {r2 : XReg} {zs : List XReg} {dz : BitVec 32}
-    (hY : laneSseBlock (toY core) = some core) (h0 : XReg.xmm0 ∉ zs) (h2 : r2 ∉ zs)
-    (h14 : XReg.xmm14 ∉ [XReg.xmm0] ++ [r2] ++ zs) (h15 : XReg.xmm15 ∉ [XReg.xmm0] ++ [r2] ++ zs)
-    (h11 : XReg.xmm11 ∉ [XReg.xmm0] ++ [r2] ++ zs) (h20 : XReg.xmm0 ∉ [r2]) {fP : Addr} {j : Nat} (hj : j + 16 ≤ 256) {G R : Poly}
-    {ζ : Nat → Nat → Zq} {s : State} (hc : YConstsW c11 s) (hdx : s.gpr .rdx = coeffAddr fP j)
+theorem ystep21 {core zl : List Instr} {r2 : XReg} {o : Nat} {dz : BitVec 32}
+    (hY : laneSseBlock (toY core) = some core) (h2 : r2 ∉ [XReg.xmm13, .xmm12])
+    (h14 : XReg.xmm14 ∉ [XReg.xmm0, r2, .xmm13, .xmm12])
+    (h15 : XReg.xmm15 ∉ [XReg.xmm0, r2, .xmm13, .xmm12])
+    (h11 : XReg.xmm11 ∉ [XReg.xmm0, r2, .xmm13, .xmm12]) (h20 : XReg.xmm0 ∉ [r2]) {fP : Addr}
+    {j : Nat} (hj : j + 16 ≤ 256) {G R : Poly} {ζ : Nat → Nat → Zq} {s : State} (hc : YConstsW c11 s) (hdx : s.gpr .rdx = coeffAddr fP j)
     (hS : PolyIs s.mem fP G) (hw : pR fP ∈ s.wr)
-    (hz : ∀ s', XKeep s s' →
-      WP isa (.block zl) s' fun s'' => (∀ l < 2, ZLanes (s''.lane .xmm13 l) (ζ l) ∧
-        ZOdd (s''.lane .xmm13 l) (s''.lane .xmm12 l)) ∧ YOnly zs s' s'')
+    (hz : ZLoad zl o ζ) (h8 : s.gpr .r8 = BitVec.ofNat 64 o) (h9 : s.gpr .r9 = s.syms zetaYTbl)
     (hcore : ∀ l < 2, ∀ t : State, VConstsW c11 t → DLanes (t.xmm .xmm0) (fun e => G[j + 4 * l + e]!) →
       DLanes (t.xmm r2) (fun e => G[j + 8 + 4 * l + e]!) → ZLanes (t.xmm .xmm13) (ζ l) →
       ZOdd (t.xmm .xmm13) (t.xmm .xmm12) →
@@ -1218,12 +1208,12 @@ theorem ystep21 {core zl : List Instr} {r2 : XReg} {zs : List XReg} {dz : BitVec
   have r1 : InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 32) 32 := by
     rw [hdx, a1]; exact f_in32 (List.mem_append_right s.rd hw) j1
   rw [ybody21, WP.block_append_iff]
-  refine WP.mono (yld_ok r0) fun s1 ⟨L0, o1⟩ => ?_
+  refine VG.X86_64.WP.mono_syms (yld_ok r0) fun s1 ⟨L0, o1⟩ y1 => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (yld_ok (d := r2) (by rw [o1.rd, o1.wr, o1.gpr]; exact r1)) fun s2 ⟨L2, o2⟩ => ?_
+  refine VG.X86_64.WP.mono_syms (yld_ok (d := r2) (by rw [o1.rd, o1.wr, o1.gpr]; exact r1)) fun s2 ⟨L2, o2⟩ y2 => ?_
   have o12 := o1.trans o2
   rw [WP.block_append_iff]
-  refine WP.mono (hz s2 o12.toXKeep) fun s3 ⟨Z3, o3⟩ => ?_
+  refine WP.mono (hz s2 (by rw [o12.gpr, h8]) (by rw [o12.gpr, h9, y2, y1])) fun s3 ⟨Z3, o3⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (addR_ok .r8 dz s3) fun s4 ⟨h84, g4, y4⟩ => ?_
   have l4 := g4.lane y4
@@ -1232,7 +1222,7 @@ theorem ystep21 {core zl : List Instr} {r2 : XReg} {zs : List XReg} {dz : BitVec
   refine WP.mono (ylanes hY (P := fun l t => DLanes (t.xmm .xmm0) (fun e => R[j + 4 * l + e]!) ∧
       DLanes (t.xmm .xmm1) (fun e => R[j + 8 + 4 * l + e]!))
     fun l hl => hcore l hl _ (c4 l hl)
-      (by rw [State.proj_xmm, l4, o3.lane _ h0 l hl, o2.lane _ h20 l hl, L0 l hl, hdx, add_ofNat_zero]
+      (by rw [State.proj_xmm, l4, o3.lane _ (by decide) l hl, o2.lane _ h20 l hl, L0 l hl, hdx, add_ofNat_zero]
           exact dlanes_loadY hS j0 hl)
       (by rw [State.proj_xmm, l4, o3.lane _ h2 l hl, L2 l hl, o1.gpr, o1.mem, hdx, a1]
           exact dlanes_loadY hS j1 hl)
@@ -1421,109 +1411,83 @@ theorem layF1_next (F : Poly) (zi : Nat → Nat) {i : Nat} (hi : i < 16) {x : Na
 variable {bf : List Instr} (hbf : VBflyOkW c11 bf op)
 include hbf
 
-theorem ylay2_ok (hY : laneSseBlock (toY (gath2 ++ bf ++ scat2)) = some (gath2 ++ bf ++ scat2)) {fP sP : Addr}
-    (k : Nat) (o₀ o₁ : BitVec 8) (dz : BitVec 32) (zi kb : Nat → Nat) (hkb0 : kb 0 = k)
-    (hk : ∀ i < 16, kb i + 4 ≤ 256)
-    (hsel : ∀ i < 16, ∀ e < 4, kb i + sel o₀ e = zi (4 * i + 2 * (e / 2)) ∧
-      kb i + sel o₁ e = zi (4 * i + 1 + 2 * (e / 2)))
-    (hstep : ∀ i < 16, coeffAddr sP (kb i) + BitVec.signExtend 64 dz = coeffAddr sP (kb (i + 1)))
-    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP)
-    (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256) (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr)
-    (hd : (pR sP).Disjoint (pR fP)) :
-    WP isa (ylay2 bf k o₀ o₁ dz) s fun s' => PolyIs s'.mem fP (layF blk F 2 zi 64) ∧ BInvYW c11 fP s s' := by
-  have hk0 : k + 4 ≤ 256 := by have := hk 0 (by decide); omega_using [hkb0, this]
-  refine WP.seq (WP.mono (ypre21 k hk0 hdi hsi) fun w ⟨hdx, h8, og, hy⟩ => ?_)
+theorem ylay2_ok (hY : laneSseBlock (toY (gath2 ++ bf ++ scat2)) = some (gath2 ++ bf ++ scat2)) {fP : Addr}
+    (o : Nat → Nat) (ho : o 0 < 2 ^ 31) (zl : List Instr) (dz : BitVec 32) (zi : Nat → Nat)
+    (hz : ∀ i < 16, ZLoad zl (o i) fun l e => zetas (zi (4 * i + l + 2 * (e / 2))))
+    (hstep : ∀ m < 16, BitVec.ofNat 64 (o m) + BitVec.signExtend 64 dz = BitVec.ofNat 64 (o (m + 1)))
+    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl)
+    (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay2 bf (o 0) zl dz) s fun s' => PolyIs s'.mem fP (layF blk F 2 zi 64) ∧ BInvYW c11 fP s s' := by
+  refine WP.seq (VG.X86_64.WP.mono_syms (ylayPre_ok ho hdi) fun w ⟨hdx, h8, og, hy⟩ ws => ?_)
   have cw : YConstsW c11 w := ylanes_gpr (s := s) (og.lane hy) (YOnly.refl [] s) hc (by decide) (by decide)
-  refine WP.mono (wp_rcxLoopY (N := 16) (by decide) (by decide)
+  refine WP.mono (wp_rcxLoopYS (N := 16) (by decide) (by decide)
     (fun i u => PolyIs u.mem fP (layF blk F 2 zi (4 * i)) ∧ u.gpr .rdx = coeffAddr fP (16 * i) ∧
-      u.gpr .r8 = coeffAddr sP (kb i) ∧ BInvYW c11 fP w u)
-    (fun u ou hu _ => ⟨by rw [ou.mem, og.mem]; exact hS,
+      u.gpr .r8 = BitVec.ofNat 64 (o i) ∧ BInvYW c11 fP w u)
+    (fun u _ ou hu => ⟨by rw [ou.mem, og.mem]; exact hS,
       by rw [ou.keep.gpr (by decide), hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
-      by rw [ou.keep.gpr (by decide), h8, hkb0], ⟨ou.keep.mono (by simp), by rw [ou.mem]; exact Frame.refl _ _,
+      by rw [ou.keep.gpr (by decide), h8], ⟨ou.keep.mono (by simp), by rw [ou.mem]; exact Frame.refl _ _,
         ylanes_gpr (s := w) (ou.lane hu) (YOnly.refl [] w) cw (by decide) (by decide), ou.mxcsr⟩⟩)
-    (fun i hi u ⟨hS', hdx', h8', hb'⟩ => ?_)) fun u ⟨hS', _, _, hb'⟩ =>
+    (fun i hi u us ⟨hS', hdx', h8', hb'⟩ => ?_)) fun u ⟨hS', _, _, hb'⟩ =>
       ⟨hS', ⟨(og.keep.trans hb'.keep).mono (by simp), by rw [← og.mem]; exact hb'.frame, hb'.consts,
         by rw [hb'.mxcsr, og.mxcsr]⟩⟩
-  have hT' : Tab zmTab u.mem sP 256 := (by rw [og.mem]; exact hT : Tab zmTab w.mem sP 256).frame hb'.frame
-    (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) (by decide)
   have hwf' : pR fP ∈ u.wr := by rw [hb'.keep.2.2, og.keep.2.2]; exact hwf
-  have hw' : pR sP ∈ u.wr := by rw [hb'.keep.2.2, og.keep.2.2]; exact hw
-  have hk0' : ∀ j < 4, kb i + sel o₀ j < 256 := fun j _ => by have := sel_lt o₀ j; have := hk i hi; omega_arith
-  have hk1' : ∀ j < 4, kb i + sel o₁ j < 256 := fun j _ => by have := sel_lt o₁ j; have := hk i hi; omega_arith
-  rw [show [Instr.vmovdquLoad .l256 .xmm0 (at_ .rdx 0), .vmovdquLoad .l256 .xmm1 (at_ .rdx 32)] ++ yzetaS o₀ o₁ ++
+  have h9' : u.gpr .r9 = u.syms zetaYTbl := by rw [hb'.keep.gpr (by decide), og.keep.gpr (by decide), h9, us, ws]
+  rw [show [Instr.vmovdquLoad .l256 .xmm0 (at_ .rdx 0), .vmovdquLoad .l256 .xmm1 (at_ .rdx 32)] ++ zl ++
       [.alu .add .r8 (.imm dz)] ++ toY (gath2 ++ bf ++ scat2) ++
       [.vmovdquStore .l256 (at_ .rdx 0) .xmm0, .vmovdquStore .l256 (at_ .rdx 32) .xmm1,
         .alu .add .rdx (.imm 64)] ++ [.alu .sub .rcx (.imm 1)] =
-      ybody21 .xmm1 (yzetaS o₀ o₁) (gath2 ++ bf ++ scat2) dz by simp [List.append_assoc]]
+      ybody21 .xmm1 zl (gath2 ++ bf ++ scat2) dz by simp [List.append_assoc]]
   have hR := fun x hx => layF2_next hblk F zi hi (x := x) hx
-  refine WP.mono (ystep21 hY (zs := [.xmm13, .xmm2, .xmm12]) (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (ystep21 hY (by decide) (by decide) (by decide)
     (by decide) (by decide) (j := 16 * i) (by omega_using [hi]) (R := layF blk F 2 zi (4 * (i + 1)))
-    (ζ := fun l e => zetas (zi (4 * i + l + 2 * (e / 2)))) hb'.consts hdx' hS' hwf' (fun s' k' => ?_)
+    hb'.consts hdx' hS' hwf' (hz i hi) h8' h9'
     (fun l hl t ht hA hB hz ho => ?_) (fun x hx h => by rw [hR x hx, ite_eq_right (by omega_using [h])]))
     fun u' ⟨hS'', hdx'', h8'', hcx, hzf, hb''⟩ => ⟨⟨hS'', by rw [hdx'', Nat.mul_succ],
       by rw [h8'', h8', hstep i hi], hb'.trans hb''⟩, hcx, hzf⟩
-  · -- the zetas
-    refine WP.mono (yzetaS_ok o₀ o₁ (zP := sP) (k := kb i) hk0' hk1' (by rw [k'.gpr, h8'])
-      (by rw [k'.rd, k'.wr]; exact tab_in (List.mem_append_right _ hw') (hk i hi)) (by rw [k'.mem]; exact hT'))
-      fun s'' ⟨Z0, Z1, ZO, o⟩ => ⟨fun l hl => ⟨?_, ZO l hl⟩, o⟩
-    rcases lane01 hl with rfl | rfl
-    · exact Z0.congr fun e he => congrArg zetas ((hsel i hi e he).1.trans (congrArg zi (by omega_using [])))
-    · exact Z1.congr fun e he => congrArg zetas ((hsel i hi e he).2.trans (congrArg zi (by omega_using [])))
-  · -- the blocks of a lane
-    refine WP.mono (core2_ok hbf ht hA hB hz ho) fun t' ⟨⟨a, b⟩, o⟩ =>
-      ⟨⟨a.congr fun e he => ?_, b.congr fun e he => ?_⟩, o⟩
-    · by_cases h : e < 2
-      · rw [ite_eq_left h, hR _ (by omega_using [hi, hl, h]), ite_eq_left (by omega_using [hl, h]), ite_eq_left (by omega_using [h])]
-        exact congrArg Prod.fst (op_idx op _ zi (by omega_using []) (by omega_using []) (by omega_using [h]))
-      · rw [ite_eq_right h, hR _ (by omega_using [hi, hl, he]), ite_eq_left (by omega_using [hl, he]), ite_eq_right (by omega_using [he, h])]
-        exact congrArg Prod.snd (op_idx op _ zi (by omega_using [h]) (by omega_using []) (by omega_using [he]))
-    · by_cases h : e < 2
-      · rw [ite_eq_left h, hR _ (by omega_using [hi, hl, h]), ite_eq_left (by omega_using [hl, h]), ite_eq_left (by omega_using [h])]
-        exact congrArg Prod.fst (op_idx op _ zi (by omega_using []) (by omega_using []) (by omega_using [h]))
-      · rw [ite_eq_right h, hR _ (by omega_using [hi, hl, he]), ite_eq_left (by omega_using [hl, he]), ite_eq_right (by omega_using [he, h])]
-        exact congrArg Prod.snd (op_idx op _ zi (by omega_using [h]) (by omega_using []) (by omega_using [he, h]))
+  -- the blocks of a lane
+  refine WP.mono (core2_ok hbf ht hA hB hz ho) fun t' ⟨⟨a, b⟩, o⟩ =>
+    ⟨⟨a.congr fun e he => ?_, b.congr fun e he => ?_⟩, o⟩
+  · by_cases h : e < 2
+    · rw [ite_eq_left h, hR _ (by omega_using [hi, hl, h]), ite_eq_left (by omega_using [hl, h]), ite_eq_left (by omega_using [h])]
+      exact congrArg Prod.fst (op_idx op _ zi (by omega_using []) (by omega_using []) (by omega_using [h]))
+    · rw [ite_eq_right h, hR _ (by omega_using [hi, hl, he]), ite_eq_left (by omega_using [hl, he]), ite_eq_right (by omega_using [he, h])]
+      exact congrArg Prod.snd (op_idx op _ zi (by omega_using [h]) (by omega_using []) (by omega_using [he]))
+  · by_cases h : e < 2
+    · rw [ite_eq_left h, hR _ (by omega_using [hi, hl, h]), ite_eq_left (by omega_using [hl, h]), ite_eq_left (by omega_using [h])]
+      exact congrArg Prod.fst (op_idx op _ zi (by omega_using []) (by omega_using []) (by omega_using [h]))
+    · rw [ite_eq_right h, hR _ (by omega_using [hi, hl, he]), ite_eq_left (by omega_using [hl, he]), ite_eq_right (by omega_using [he, h])]
+      exact congrArg Prod.snd (op_idx op _ zi (by omega_using [h]) (by omega_using []) (by omega_using [he, h]))
 
-theorem ylay1_ok (hY : laneSseBlock (toY (gath1 ++ bf ++ scat1)) = some (gath1 ++ bf ++ scat1)) {fP sP : Addr}
-    (k : Nat) (zl : List Instr) (dz : BitVec 32) (zi kb : Nat → Nat) (hkb0 : kb 0 = k)
-    (hk : ∀ i < 16, kb i + 8 ≤ 256)
-    (hzl : ∀ i < 16, ∀ s : State, s.gpr .r8 = coeffAddr sP (kb i) →
-      InRegions (s.rd ++ s.wr) (coeffAddr sP (kb i)) 32 → Tab zmTab s.mem sP 256 →
-      WP isa (.block zl) s fun s' => (∀ l < 2, ZLanes (s'.lane .xmm13 l)
-          (fun e => zetas (zi (8 * i + 2 * l + e + 2 * (e / 2)))) ∧ ZOdd (s'.lane .xmm13 l) (s'.lane .xmm12 l)) ∧
-        YOnly [.xmm13, .xmm12] s s')
-    (hstep : ∀ i < 16, coeffAddr sP (kb i) + BitVec.signExtend 64 dz = coeffAddr sP (kb (i + 1)))
-    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP)
-    (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256) (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr)
-    (hd : (pR sP).Disjoint (pR fP)) :
-    WP isa (ylay1 bf k zl dz) s fun s' => PolyIs s'.mem fP (layF blk F 1 zi 128) ∧ BInvYW c11 fP s s' := by
-  have hk0 : k + 4 ≤ 256 := by have := hk 0 (by decide); omega_using [hkb0, this]
-  refine WP.seq (WP.mono (ypre21 k hk0 hdi hsi) fun w ⟨hdx, h8, og, hy⟩ => ?_)
+theorem ylay1_ok (hY : laneSseBlock (toY (gath1 ++ bf ++ scat1)) = some (gath1 ++ bf ++ scat1)) {fP : Addr}
+    (o : Nat → Nat) (ho : o 0 < 2 ^ 31) (zl : List Instr) (dz : BitVec 32) (zi : Nat → Nat)
+    (hz : ∀ i < 16, ZLoad zl (o i) fun l e => zetas (zi (8 * i + 2 * l + e + 2 * (e / 2))))
+    (hstep : ∀ m < 16, BitVec.ofNat 64 (o m) + BitVec.signExtend 64 dz = BitVec.ofNat 64 (o (m + 1)))
+    {F : Poly} {s : State} (hc : YConstsW c11 s) (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl)
+    (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay1 bf (o 0) zl dz) s fun s' => PolyIs s'.mem fP (layF blk F 1 zi 128) ∧ BInvYW c11 fP s s' := by
+  refine WP.seq (VG.X86_64.WP.mono_syms (ylayPre_ok ho hdi) fun w ⟨hdx, h8, og, hy⟩ ws => ?_)
   have cw : YConstsW c11 w := ylanes_gpr (s := s) (og.lane hy) (YOnly.refl [] s) hc (by decide) (by decide)
-  refine WP.mono (wp_rcxLoopY (N := 16) (by decide) (by decide)
+  refine WP.mono (wp_rcxLoopYS (N := 16) (by decide) (by decide)
     (fun i u => PolyIs u.mem fP (layF blk F 1 zi (8 * i)) ∧ u.gpr .rdx = coeffAddr fP (16 * i) ∧
-      u.gpr .r8 = coeffAddr sP (kb i) ∧ BInvYW c11 fP w u)
-    (fun u ou hu _ => ⟨by rw [ou.mem, og.mem]; exact hS,
+      u.gpr .r8 = BitVec.ofNat 64 (o i) ∧ BInvYW c11 fP w u)
+    (fun u _ ou hu => ⟨by rw [ou.mem, og.mem]; exact hS,
       by rw [ou.keep.gpr (by decide), hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
-      by rw [ou.keep.gpr (by decide), h8, hkb0], ⟨ou.keep.mono (by simp), by rw [ou.mem]; exact Frame.refl _ _,
+      by rw [ou.keep.gpr (by decide), h8], ⟨ou.keep.mono (by simp), by rw [ou.mem]; exact Frame.refl _ _,
         ylanes_gpr (s := w) (ou.lane hu) (YOnly.refl [] w) cw (by decide) (by decide), ou.mxcsr⟩⟩)
-    (fun i hi u ⟨hS', hdx', h8', hb'⟩ => ?_)) fun u ⟨hS', _, _, hb'⟩ =>
+    (fun i hi u us ⟨hS', hdx', h8', hb'⟩ => ?_)) fun u ⟨hS', _, _, hb'⟩ =>
       ⟨hS', ⟨(og.keep.trans hb'.keep).mono (by simp), by rw [← og.mem]; exact hb'.frame, hb'.consts,
         by rw [hb'.mxcsr, og.mxcsr]⟩⟩
-  have hT' : Tab zmTab u.mem sP 256 := (by rw [og.mem]; exact hT : Tab zmTab w.mem sP 256).frame hb'.frame
-    (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) (by decide)
   have hwf' : pR fP ∈ u.wr := by rw [hb'.keep.2.2, og.keep.2.2]; exact hwf
-  have hw' : pR sP ∈ u.wr := by rw [hb'.keep.2.2, og.keep.2.2]; exact hw
+  have h9' : u.gpr .r9 = u.syms zetaYTbl := by rw [hb'.keep.gpr (by decide), og.keep.gpr (by decide), h9, us, ws]
   rw [show [Instr.vmovdquLoad .l256 .xmm0 (at_ .rdx 0), .vmovdquLoad .l256 .xmm2 (at_ .rdx 32)] ++ zl ++
       [.alu .add .r8 (.imm dz)] ++ toY (gath1 ++ bf ++ scat1) ++
       [.vmovdquStore .l256 (at_ .rdx 0) .xmm0, .vmovdquStore .l256 (at_ .rdx 32) .xmm1,
         .alu .add .rdx (.imm 64)] ++ [.alu .sub .rcx (.imm 1)] =
       ybody21 .xmm2 zl (gath1 ++ bf ++ scat1) dz by simp [List.append_assoc]]
   have hR := fun x hx => layF1_next hblk F zi hi (x := x) hx
-  refine WP.mono (ystep21 hY (zs := [.xmm13, .xmm12]) (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (ystep21 hY (by decide) (by decide) (by decide)
     (by decide) (by decide) (j := 16 * i) (by omega_using [hi]) (R := layF blk F 1 zi (8 * (i + 1)))
-    (ζ := fun l e => zetas (zi (8 * i + 2 * l + e + 2 * (e / 2)))) hb'.consts hdx' hS' hwf'
-    (fun s' k' => hzl i hi s' (by rw [k'.gpr, h8'])
-      (by rw [k'.rd, k'.wr]; exact f_in32 (List.mem_append_right _ hw') (hk i hi)) (by rw [k'.mem]; exact hT'))
+    hb'.consts hdx' hS' hwf' (hz i hi) h8' h9'
     (fun l hl t ht hA hB hz ho => ?_) (fun x hx h => by rw [hR x hx, ite_eq_right (by omega_using [h])]))
     fun u' ⟨hS'', hdx'', h8'', hcx, hzf, hb''⟩ => ⟨⟨hS'', by rw [hdx'', Nat.mul_succ],
       by rw [h8'', h8', hstep i hi], hb'.trans hb''⟩, hcx, hzf⟩
@@ -1565,71 +1529,64 @@ theorem lane_core2f : laneSseBlock (toY (gath2 ++ bflyS ++ scat2)) = some (gath2
 theorem lane_core1f : laneSseBlock (toY (gath1 ++ bflyLast ++ scat1)) = some (gath1 ++ bflyLast ++ scat1) := by
   decide +kernel
 
-structure LIY (fP sP : Addr) (s₀ : State) (F : Poly) (s : State) : Prop where
+structure LIY (fP : Addr) (s₀ : State) (F : Poly) (s : State) : Prop where
   P : PolyIs s.mem fP F
-  T : Tab zmTab s.mem sP 256
+  z : s.gpr .r9 = s.syms zetaYTbl
   c : YConsts s
   keep : Keep [.rax, .rcx, .rdx, .r8] s₀ s
   frame : Frame [pR fP] s₀.mem s.mem
 
 /-- A layer, then `c`. -/
-theorem LIY.seq {fP sP : Addr} {s₀ : State} (hdi : s₀.gpr .rdi = fP) (hsi : s₀.gpr .rsi = sP)
-    (hwf : pR fP ∈ s₀.wr) (hw : pR sP ∈ s₀.wr) (hd : (pR sP).Disjoint (pR fP)) {l c : Prog isa}
+theorem LIY.seq {fP : Addr} {s₀ : State} (hdi : s₀.gpr .rdi = fP) (hwf : pR fP ∈ s₀.wr) {l c : Prog isa}
     {F F' : Poly} {Q : State → Prop}
-    (hl : ∀ s, YConsts s → s.gpr .rdi = fP → s.gpr .rsi = sP → PolyIs s.mem fP F → Tab zmTab s.mem sP 256 →
-      pR fP ∈ s.wr → pR sP ∈ s.wr → WP isa l s fun s' => PolyIs s'.mem fP F' ∧ BInvY fP s s')
-    (hc : ∀ s, LIY fP sP s₀ F' s → WP isa c s Q) {s : State} (hI : LIY fP sP s₀ F s) :
+    (hl : ∀ s, YConsts s → s.gpr .rdi = fP → s.gpr .r9 = s.syms zetaYTbl → PolyIs s.mem fP F →
+      pR fP ∈ s.wr → WP isa l s fun s' => PolyIs s'.mem fP F' ∧ BInvY fP s s')
+    (hc : ∀ s, LIY fP s₀ F' s → WP isa c s Q) {s : State} (hI : LIY fP s₀ F s) :
     WP isa (.seq l c) s Q :=
-  WP.seq (WP.mono (hl s hI.c (by rw [hI.keep.gpr (by decide), hdi]) (by rw [hI.keep.gpr (by decide), hsi]) hI.P
-      hI.T (by rw [hI.keep.2.2]; exact hwf) (by rw [hI.keep.2.2]; exact hw))
-    fun s' ⟨hS, hb⟩ => hc s' ⟨hS, hI.T.frame hb.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd)
-      (by decide), hb.consts, (hI.keep.trans hb.keep).mono (by decide), hI.frame.trans hb.frame⟩)
+  WP.seq (VG.X86_64.WP.mono_syms (hl s hI.c (by rw [hI.keep.gpr (by decide), hdi]) hI.z hI.P
+      (by rw [hI.keep.2.2]; exact hwf))
+    fun s' ⟨hS, hb⟩ hs => hc s' ⟨hS, by rw [hb.keep.gpr (by decide), hI.z, hs], hb.consts,
+      (hI.keep.trans hb.keep).mono (by decide), hI.frame.trans hb.frame⟩)
 
-theorem yfwdLay_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) (len k : Nat)
-    (hlen : len ∈ [8, 16, 32, 64, 128]) (hk : 128 / len = k) {F : Poly} (s : State) (hc : YConsts s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay bflyS len k 4) s fun s' => PolyIs s'.mem fP (layer F len) ∧ BInvY fP s s' := by
+theorem yfwdLay_ok {fP : Addr} (len k : Nat) (hlen : len ∈ [8, 16, 32, 64, 128]) (hk : 8 * (128 / len) = k)
+    {F : Poly} (s : State) (hc : YConsts s) (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl)
+    (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay bflyS len k 8) s fun s' => PolyIs s'.mem fP (layer F len) ∧ BInvY fP s s' := by
   rw [layer]
-  exact ylay_ok bfly_ok lane_bflyS (block_ok op) hlen 4 (fun c => 128 / len + c) (by rw [hk]; rfl)
+  exact ylay_ok bfly_ok lane_bflyS (block_ok op) hlen 8 (fun c => 128 / len + c) hk
     (fun c hc => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hlen
       rcases hlen with rfl | rfl | rfl | rfl | rfl <;> omega_using [hc])
-    (fun c _ => step_fwd _ _ 1 (by decide)) hc hdi hsi hS hT hwf hw hd
+    (fun c _ => by rw [show BitVec.signExtend 64 (8 : BitVec 32) = BitVec.ofNat 64 8 from rfl, ← BitVec.ofNat_add]; rfl)
+    hc hdi h9 hS hwf
 
-theorem yfwdLay4_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) {F : Poly} (s : State) (hc : YConsts s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay4 bflyS 32 0x00 0x55 8) s fun s' => PolyIs s'.mem fP (layer F 4) ∧ BInvY fP s s' := by
-  have h0 : ∀ e < 4, sel 0x00 e = 0 := by decide
-  have h5 : ∀ e < 4, sel 0x55 e = 1 := by decide
+theorem yfwdLay4_ok {fP : Addr} {F : Poly} (s : State) (hc : YConsts s)
+    (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay4 bflyS 256 zeta2 32) s fun s' => PolyIs s'.mem fP (layer F 4) ∧ BInvY fP s s' := by
   rw [layer, show 128 / 4 = 32 from rfl]
-  exact ylay4_ok bfly_ok lane_bflyS (block_ok op) 32 0x00 0x55 8 (fun c => 32 + c) (fun m => 32 + 2 * m) rfl
-    (fun m _ => by omega_arith) (fun m _ e he => ⟨by rw [h0 e he]; omega_using [], by rw [h5 e he]; omega_using []⟩)
-    (fun m _ => (step_fwd _ _ 2 (by decide)).trans (congrArg _ (by omega_using []))) hc hdi hsi hS hT hwf hw hd
+  exact ylay4_ok bfly_ok lane_bflyS (block_ok op) (fun m => 8 * (32 + 4 * m)) (by decide) zeta2 32 (fun c => 32 + c)
+    (fun m hm => zeta2_ok (by omega_using [hm]) (k := fun l _ => 32 + (2 * m + l))
+      (fun l hl e he => (congrArg zetaYTab (by omega_using [])).trans ((zetaYTab_4 hm hl he).trans
+        (congrArg zmTab (by omega_using [])))) fun _ _ _ _ => rfl)
+    (by decide) hc hdi h9 hS hwf
 
-theorem yfwdLay2_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) {F : Poly} (s : State) (hc : YConsts s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay2 bflyS 64 0xA0 0xF5 16) s fun s' => PolyIs s'.mem fP (layer F 2) ∧ BInvY fP s s' := by
-  have hA : ∀ e < 4, sel 0xA0 e = 2 * (e / 2) := by decide
-  have hF : ∀ e < 4, sel 0xF5 e = 1 + 2 * (e / 2) := by decide
+theorem yfwdLay2_ok {fP : Addr} {F : Poly} (s : State) (hc : YConsts s)
+    (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay2 bflyS 768 zeta2 32) s fun s' => PolyIs s'.mem fP (layer F 2) ∧ BInvY fP s s' := by
   rw [layer, show 128 / 2 = 64 from rfl]
-  exact ylay2_ok (block_ok op) bfly_ok lane_core2f 64 0xA0 0xF5 16 (fun c => 64 + c) (fun i => 64 + 4 * i) rfl
-    (fun i _ => by omega_arith) (fun i _ e he => ⟨by rw [hA e he]; omega_using [], by rw [hF e he]; omega_using []⟩)
-    (fun i _ => (step_fwd _ _ 4 (by decide)).trans (congrArg _ (by omega_using []))) hc hdi hsi hS hT hwf hw hd
+  exact ylay2_ok (block_ok op) bfly_ok lane_core2f (fun i => 8 * (96 + 4 * i)) (by decide) zeta2 32 (fun c => 64 + c)
+    (fun i hi => zeta2_ok (by omega_using [hi]) (k := fun l e => 64 + (4 * i + l + 2 * (e / 2)))
+      (fun l hl e he => (congrArg zetaYTab (by omega_using [])).trans ((zetaYTab_2 hi hl he).trans
+        (congrArg zmTab (by omega_using [])))) fun l _ j _ => by omega_using [])
+    (by decide) hc hdi h9 hS hwf
 
-theorem yfwdLay1_ok {fP sP : Addr} (hd : (pR sP).Disjoint (pR fP)) {F : Poly} (s : State) (hc : YConsts s)
-    (hdi : s.gpr .rdi = fP) (hsi : s.gpr .rsi = sP) (hS : PolyIs s.mem fP F) (hT : Tab zmTab s.mem sP 256)
-    (hwf : pR fP ∈ s.wr) (hw : pR sP ∈ s.wr) :
-    WP isa (ylay1 bflyLast 128 yzeta8 32) s fun s' => PolyIs s'.mem fP (layerLast F) ∧ BInvY fP s s' := by
+theorem yfwdLay1_ok {fP : Addr} {F : Poly} (s : State) (hc : YConsts s)
+    (hdi : s.gpr .rdi = fP) (h9 : s.gpr .r9 = s.syms zetaYTbl) (hS : PolyIs s.mem fP F) (hwf : pR fP ∈ s.wr) :
+    WP isa (ylay1 bflyLast 1280 zeta1 32) s fun s' => PolyIs s'.mem fP (layerLast F) ∧ BInvY fP s s' := by
   rw [layerLast, show 128 / 1 = 128 from rfl]
-  exact ylay1_ok (block_ok opLast) bflyLast_ok lane_core1f 128 yzeta8 32 (fun c => 128 + c) (fun i => 128 + 8 * i) rfl
-    (fun i _ => by omega_arith)
-    (fun i hi s h8 hin hT => WP.mono (yzeta8_ok (by omega_using [hi]) h8 hin hT) fun _ ⟨z, o⟩ =>
-      ⟨fun l hl => ⟨(z l hl).1.congr fun e he => congrArg zetas (by omega_using []), (z l hl).2⟩, o⟩)
-    (fun i _ => (step_fwd _ _ 8 (by decide)).trans (congrArg _ (by omega_using []))) hc hdi hsi hS hT hwf hw hd
-
+  exact ylay1_ok (block_ok opLast) bflyLast_ok lane_core1f (fun i => 1280 + 32 * i) (by decide) zeta1 32 (fun c => 128 + c)
+    (fun i hi => (zeta1_ok hi).congr rfl fun l _ e _ => congrArg zetas (by omega_using []))
+    (by decide) hc hdi h9 hS hwf
 
 end VG.Proof.MlDsa.X86_64.Arith.Lazy
 
@@ -1645,9 +1602,9 @@ section
 # ML-DSA on x86-64: the frame of the NTT and its inverse on AVX2 registers
 
 What the NTT and its inverse on AVX2 registers (`LazyNtt.lean`) share: the
-code sets no MXCSR of its own (`ymx_correct`); the prologue leaves the table of zetas in `scratch` and the
-constants in both lanes (`ypro_ok`), with which the layers start (`LIY`,
-`ynttBody_ok`).
+code sets no MXCSR of its own (`ymx_correct`); the prologue leaves the
+address of the table of zetas in `r9` and the constants in both lanes
+(`ypro_ok`), with which the layers start (`LIY`, `ynttBody_ok`).
 -/
 
 @[expose] public section
@@ -1664,20 +1621,23 @@ open VG.Proof.MlDsa (coeffAt polyAt PolyIs)
 
 /-! ## The prologue and the layers -/
 
-/-- The table of zetas and the constants. -/
-theorem ypro_ok {sP : Addr} {s : State} (hsi : s.gpr .rsi = sP) (hw : pR sP ∈ s.wr) :
-    WP isa (.block ypro) s fun s' => Tab zmTab s'.mem sP 256 ∧ YConsts s' ∧
-      Frame [pR sP] s.mem s'.mem ∧ Keep [.r9, .rax] s s' ∧ s'.mxcsr = s.mxcsr := by
-  rw [ypro, WP.block_append_iff]
-  refine WP.mono (ytabFill_ok zetaTbl zmTab (fun k => Nat.lt_trans (zmTab_lt k) (by decide)) (by decide) hsi hw)
-    fun s1 ⟨hT, hf, k1, x1⟩ => WP.mono (yconsts_ok s1) fun s2 ⟨hc, k2, m2, x2, _⟩ =>
-      ⟨by rw [m2]; exact hT, hc, by rw [m2]; exact hf, (k1.trans k2).mono (by simp), by rw [x2, x1]⟩
+/-- The address of the table of zetas, and the constants. -/
+theorem ypro_ok (s : State) :
+    WP isa (.block ypro) s fun s' => s'.gpr .r9 = s'.syms zetaYTbl ∧ YConsts s' ∧
+      s'.mem = s.mem ∧ Keep [.r9, .rax] s s' ∧ s'.mxcsr = s.mxcsr := by
+  rw [ypro]
+  refine WP.block_cons_iff.mpr ⟨s.setReg .r9 (s.syms zetaYTbl), by simp only [exec], ?_⟩
+  refine VG.X86_64.WP.mono_syms (yconsts_ok _) fun s2 ⟨hc, k2, m2, x2, _⟩ hs => ⟨?_, hc, m2, ?_, x2⟩
+  · rw [k2.gpr (by decide), hs]; simp only [RegUpd.gpr_setReg, ite_true, setReg_syms]
+  · have k1 : Keep [.r9] s (s.setReg .r9 (s.syms zetaYTbl)) :=
+      ⟨fun r hr => by simp only [List.mem_singleton] at hr; simp only [RegUpd.gpr_setReg, hr, ite_false], rfl, rfl⟩
+    exact k1.trans k2
 
-/-- Between the layers: the polynomial `F` at `fP`, the table at `sP`, and
-the constants in both lanes. -/
-structure LIY (fP sP : Addr) (s₀ : State) (F : Poly) (s : State) : Prop where
+/-- Between the layers: the polynomial `F` at `fP`, the address of the table
+in `r9`, and the constants in both lanes. -/
+structure LIY (fP : Addr) (s₀ : State) (F : Poly) (s : State) : Prop where
   P : PolyIs s.mem fP F
-  T : Tab zmTab s.mem sP 256
+  z : s.gpr .r9 = s.syms zetaYTbl
   c : YConsts s
   keep : Keep [.rax, .rcx, .rdx, .r8] s₀ s
   frame : Frame [pR fP] s₀.mem s.mem
@@ -1688,28 +1648,24 @@ structure LIY (fP sP : Addr) (s₀ : State) (F : Poly) (s : State) : Prop where
 layers `l`, which leave `G`. -/
 theorem ynttBody_ok {t : Poly → Poly} {s s1 : State} (hs : (inPlaceK t).pre s) {l : Prog isa} {G : Poly}
     (k1 : Keep [.rax, .r11] s s1) (f1 : Frame [mxR (s.gpr .rsi)] s.mem s1.mem)
-    (hl : ∀ s2, LIY (s.gpr .rdi) (s.gpr .rsi) s2 (polyAt s.mem (s.gpr .rdi)) s2 → s2.gpr .rdi = s.gpr .rdi →
-      s2.gpr .rsi = s.gpr .rsi → pR (s.gpr .rdi) ∈ s2.wr → pR (s.gpr .rsi) ∈ s2.wr →
+    (hl : ∀ s2, LIY (s.gpr .rdi) s2 (polyAt s.mem (s.gpr .rdi)) s2 → s2.gpr .rdi = s.gpr .rdi →
+      pR (s.gpr .rdi) ∈ s2.wr →
       WP isa l s2 fun s3 => PolyIs s3.mem (s.gpr .rdi) G ∧ Frame [pR (s.gpr .rdi)] s2.mem s3.mem) :
     WP isa (.seq (.block ypro) l) s1 fun s' =>
       PolyIs s'.mem (s.gpr .rdi) G ∧ Frame [pR (s.gpr .rdi), pR (s.gpr .rsi)] s.mem s'.mem := by
-  have hw : pR (s.gpr .rsi) ∈ s.wr := by rw [hs.2.1]; simp
   have hwf : pR (s.gpr .rdi) ∈ s.wr := by rw [hs.2.1]; simp
   have hd : (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi)) := hs.2.2.1
   have hdi1 : s1.gpr .rdi = s.gpr .rdi := k1.gpr (by decide)
-  have hsi1 : s1.gpr .rsi = s.gpr .rsi := k1.gpr (by decide)
   have hF1 : PolyIs s1.mem (s.gpr .rdi) (polyAt s.mem (s.gpr .rdi)) :=
     polyIs_frame f1 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd.sub_right (mx_sub' _))
       ⟨hs.2.2.2.2.2, rfl⟩
-  refine WP.seq (WP.mono (ypro_ok hsi1 (by rw [k1.2.2]; exact hw)) fun s2 ⟨hT, hc, hf2, k2, _⟩ => ?_)
-  have hF2 : PolyIs s2.mem (s.gpr .rdi) (polyAt s.mem (s.gpr .rdi)) :=
-    polyIs_frame hf2 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) hF1
-  refine WP.mono (hl s2 ⟨hF2, hT, hc, Keep.refl _ _, Frame.refl _ _⟩
-    (by rw [k2.gpr (by decide), hdi1]) (by rw [k2.gpr (by decide), hsi1])
-    (by rw [k2.2.2, k1.2.2]; exact hwf) (by rw [k2.2.2, k1.2.2]; exact hw)) fun s3 ⟨hP, hf3⟩ => ⟨hP, ?_⟩
-  refine (frame_fs f1 ?_).trans ((frame_fs hf2 ?_).trans (frame_fs hf3 ?_)) <;>
+  refine WP.seq (WP.mono (ypro_ok s1) fun s2 ⟨hz, hc, m2, k2, _⟩ => ?_)
+  refine WP.mono (hl s2 ⟨by rw [m2]; exact hF1, hz, hc, Keep.refl _ _, Frame.refl _ _⟩
+    (by rw [k2.gpr (by decide), hdi1]) (by rw [k2.2.2, k1.2.2]; exact hwf)) fun s3 ⟨hP, hf3⟩ => ⟨hP, ?_⟩
+  rw [m2] at hf3
+  refine (frame_fs f1 ?_).trans (frame_fs hf3 ?_) <;>
     intro r hr <;> simp only [List.mem_singleton] at hr <;> subst hr
-  exacts [.inr (mx_sub' _), .inr fun _ h => h, .inl fun _ h => h]
+  exacts [.inr (mx_sub' _), .inl fun _ h => h]
 
 /-- The body, and the ABI. -/
 theorem ymx_correct {t : Poly → Poly} {l : Prog isa} (s : State) (hs : (inPlaceK t).pre s)
@@ -1775,25 +1731,24 @@ theorem lift_mem {m : Mem} {p : Addr} {f : VG.Spec.MlDsa.Poly} (hp : VG.Proof.Ml
 
 theorem correct (s : State) (hs : (inPlaceK ntt).pre s) :
     ∃ t s', Exec isa lazyNtt s t s' ∧ abiPreserved s s' ∧ (inPlaceK ntt).post s s' := by
-  have hd : (pR (s.gpr .rsi)).Disjoint (pR (s.gpr .rdi)) := hs.2.2.1.symm
   refine ymx_correct s hs (by decide +kernel) (by decide +kernel) fun s1 k1 f1 =>
-    ynttBody_ok hs k1 f1 (G := ntt (polyAt s.mem (s.gpr .rdi))) fun s2 hI hdi hsi hwf hw => ?_
-  refine WP.seq (WP.mono (yconst_ok .xmm11 75423753 s2) fun w ⟨lc, kc, mc, _, oc⟩ => ?_)
+    ynttBody_ok hs k1 f1 (G := ntt (polyAt s.mem (s.gpr .rdi))) fun s2 hI hdi hwf => ?_
+  refine WP.seq (VG.X86_64.WP.mono_syms (yconst_ok .xmm11 75423753 s2) fun w ⟨lc, kc, mc, _, oc⟩ ws => ?_)
   have hc : YConsts w := fun l hl => ⟨⟨by
       rw [State.proj_xmm, oc _ (by decide) l hl]; exact (hI.c l hl).q,
     by rw [State.proj_xmm, oc _ (by decide) l hl]; exact (hI.c l hl).qinv⟩,
     by rw [State.proj_xmm, lc l hl]; rfl⟩
-  have hi : LIY (s.gpr .rdi) (s.gpr .rsi) s2 (lift (polyAt s.mem (s.gpr .rdi))) w :=
-    ⟨by rw [mc]; exact lift_mem hI.P, by rw [mc]; exact hI.T, hc,
+  have hi : LIY (s.gpr .rdi) s2 (lift (polyAt s.mem (s.gpr .rdi))) w :=
+    ⟨by rw [mc]; exact lift_mem hI.P, by rw [kc.gpr (by decide), hI.z, ws], hc,
       kc.mono (by simp), by rw [mc]; exact Frame.refl _ _⟩
-  refine LIY.seq hdi hsi hwf hw hd (yfwdLay_ok hd 128 1 (by decide) (by decide)) ?_ hi
-  refine fun _ hI => LIY.seq hdi hsi hwf hw hd (yfwdLay_ok hd 64 2 (by decide) (by decide)) ?_ hI
-  refine fun _ hI => LIY.seq hdi hsi hwf hw hd (yfwdLay_ok hd 32 4 (by decide) (by decide)) ?_ hI
-  refine fun _ hI => LIY.seq hdi hsi hwf hw hd (yfwdLay_ok hd 16 8 (by decide) (by decide)) ?_ hI
-  refine fun _ hI => LIY.seq hdi hsi hwf hw hd (yfwdLay_ok hd 8 16 (by decide) (by decide)) ?_ hI
-  refine fun _ hI => LIY.seq hdi hsi hwf hw hd (yfwdLay4_ok hd) ?_ hI
-  refine fun _ hI => LIY.seq hdi hsi hwf hw hd (yfwdLay2_ok hd) ?_ hI
-  refine fun _ hI => LIY.seq hdi hsi hwf hw hd (yfwdLay1_ok hd) ?_ hI
+  refine LIY.seq hdi hwf (yfwdLay_ok 128 8 (by decide) (by decide)) ?_ hi
+  refine fun _ hI => LIY.seq hdi hwf (yfwdLay_ok 64 16 (by decide) (by decide)) ?_ hI
+  refine fun _ hI => LIY.seq hdi hwf (yfwdLay_ok 32 32 (by decide) (by decide)) ?_ hI
+  refine fun _ hI => LIY.seq hdi hwf (yfwdLay_ok 16 64 (by decide) (by decide)) ?_ hI
+  refine fun _ hI => LIY.seq hdi hwf (yfwdLay_ok 8 128 (by decide) (by decide)) ?_ hI
+  refine fun _ hI => LIY.seq hdi hwf yfwdLay4_ok ?_ hI
+  refine fun _ hI => LIY.seq hdi hwf yfwdLay2_ok ?_ hI
+  refine fun _ hI => LIY.seq hdi hwf yfwdLay1_ok ?_ hI
   intro u hu
   refine WP.mono (Q := fun (u' : State) => u'.mem = u.mem) (by simp only [yepi]; vrund; rfl) fun u' hm => ?_
   rw [hm]
