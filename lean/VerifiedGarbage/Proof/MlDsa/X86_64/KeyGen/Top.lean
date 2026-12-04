@@ -1,11 +1,11 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.RestRow
-import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp4
+import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp8
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.RestRow
-meta import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp4
+meta import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp8
 meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 import VerifiedGarbage.Proof.MlKem.KPke

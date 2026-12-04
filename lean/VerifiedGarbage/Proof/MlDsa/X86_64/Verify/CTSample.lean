@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 /-!
 # ML-DSA verification on x86-64: constant time, the samplers
 
-The seed of each entry of `Â` (of each four, `aQuad_tr`) is `ρ ‖ s ‖ r`,
+The seed of each entry of `Â` (of each four, `aOct_tr`) is `ρ ‖ s ‖ r`,
 and `c̃` a piece of the signature, public in both runs; each sampler's output
 is masked with its result without a branch (`sampledTail_tr`).
 -/
@@ -36,27 +36,13 @@ def IA (p : Params) (e : Nat) (σ s : State) : Prop := ∃ h, HN p σ h ∧ S3 p
 
 theorem IA.t {p : Params} {e : Nat} {σ s : State} (h : IA p e σ s) : T p σ s := let ⟨_, _, hs⟩ := h; hs.t
 
-theorem bytes136 (m : Mem) (P : Addr) : bytesAt m P 136 = bytesAt m P 34 ++ bytesAt m (P + BitVec.ofNat 64 34) 34 ++
-    bytesAt m (P + BitVec.ofNat 64 68) 34 ++ bytesAt m (P + BitVec.ofNat 64 102) 34 := by
-  rw [show 136 = 34 + 102 from rfl, Proof.MlKem.bytesAt_add, show 102 = 34 + 68 from rfl, Proof.MlKem.bytesAt_add,
-    show 68 = 34 + 34 from rfl, Proof.MlKem.bytesAt_add]
-  simp only [BitVec.add_assoc, ← BitVec.ofNat_add, List.append_assoc, Nat.reduceAdd]
-
-/-- The four seeds of `SB4`, for the entries `e, …, e + 3`. -/
-theorem GS.seeds {p : Params} {h : List (Vector Bool n)} {e d : Nat} {σ s : State} (g : GS p h e d 4 σ s) :
-    bytesAt s.mem (pa s (sc oSB4)) 136 = aSeed (vPk p σ) ((e + 0) / p.ℓ) ((e + 0) % p.ℓ) ++
-      aSeed (vPk p σ) ((e + 1) / p.ℓ) ((e + 1) % p.ℓ) ++ aSeed (vPk p σ) ((e + 2) / p.ℓ) ((e + 2) % p.ℓ) ++
-      aSeed (vPk p σ) ((e + 3) / p.ℓ) ((e + 3) % p.ℓ) := by
-  have ek : ∀ k, pa s (sc (oSB4 + 34 * k)) = pa s (sc oSB4) + BitVec.ofNat 64 (34 * k) := fun k => by
-    simp only [pa]; rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-  have b0 : bytesAt s.mem (pa s (sc oSB4)) 34 = aSeed (vPk p σ) ((e + 0) / p.ℓ) ((e + 0) % p.ℓ) := g.done 0 (by decide)
-  have b1 : bytesAt s.mem (pa s (sc oSB4) + BitVec.ofNat 64 34) 34 = aSeed (vPk p σ) ((e + 1) / p.ℓ) ((e + 1) % p.ℓ) := by
-    have := g.done 1 (by decide); rw [ek] at this; exact this
-  have b2 : bytesAt s.mem (pa s (sc oSB4) + BitVec.ofNat 64 68) 34 = aSeed (vPk p σ) ((e + 2) / p.ℓ) ((e + 2) % p.ℓ) := by
-    have := g.done 2 (by decide); rw [ek] at this; exact this
-  have b3 : bytesAt s.mem (pa s (sc oSB4) + BitVec.ofNat 64 102) 34 = aSeed (vPk p σ) ((e + 3) / p.ℓ) ((e + 3) % p.ℓ) := by
-    have := g.done 3 (by decide); rw [ek] at this; exact this
-  rw [bytes136, b0, b1, b2, b3]
+/-- The seeds of `SB8`, for the entries `e, …, e + 7`. -/
+theorem GS.seed {p : Params} {h : List (Vector Bool n)} {e d : Nat} {σ s : State} (g : GS p h e d 8 σ s) {k : Nat} (hk : k < 8) :
+    seed4 s.mem (pa s (sc oSB8)) k = aSeed (vPk p σ) ((e + k) / p.ℓ) ((e + k) % p.ℓ) := by
+  unfold seed4
+  rw [show pa s (sc oSB8) + BitVec.ofNat 64 (34 * k) = pa s (sc (oSB8 + 34 * k)) by
+    simp only [pa]; rw [BitVec.add_assoc, ← BitVec.ofNat_add]]
+  exact g.done k hk
 
 theorem slotBlock_tr {p : Params} {e j : Nat} {P : State → State → Prop}
     (hP : ∀ s₁ s₂, P s₁ s₂ → s₁.gpr .rbx = s₂.gpr .rbx) :
@@ -82,50 +68,48 @@ theorem slotBlock_tr {p : Params} {e j : Nat} {P : State → State → Prop}
           .alu32 .xor .rax (.reg .rax), .store8 { base := .rbx, disp := 0 } .rax]) (.block [])).isSome = true
         decide +kernel)
 
-/-- The bytes of seed `j` of `SB4`, from `GS j` to `GS (j + 1)`. -/
-theorem slot_tr {p : Params} (hp : p ∈ params) {e d j : Nat} (hj : j < 4) (he : e + j < p.k * p.ℓ)
+/-- The bytes of seed `j` of `SB8`, from `GS j` to `GS (j + 1)`. -/
+theorem slot_tr {p : Params} (hp : p ∈ params) {e d j : Nat} (hj : j < 8) (he : e + j < p.k * p.ℓ)
     (hd : d ≤ p.k * p.ℓ) (hck : slotChk p j = true) :
     RelCT isa (RV p fun σ s => ∃ h, HN p σ h ∧ GS p h e d j σ s) (.block (setSR p e j))
       (RV p fun σ s => ∃ h, HN p σ h ∧ GS p h e d (j + 1) σ s) :=
   relInv (fun σ s hv ⟨h, hh, g⟩ => WP.mono (slot_ok hp hv hj he hd hck g) fun _ g' => ⟨h, hh, g'⟩)
     (slotBlock_tr fun x y h => (RV.lrel hp (fun _ _ h => let ⟨_, _, g⟩ := h; g.s3.t) h).2.2.1 .rbx (by decide))
 
-theorem aQuad_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e d : Nat} (hed : e ≤ d)
-    (hde : d ≤ e + 4) (hck : gChk p e = true) :
-    RelCT isa (RV p (IA p d)) (aQuad P p e) (RV p (IA p (e + 4))) := by
+theorem aOct_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e d : Nat} (hed : e ≤ d)
+    (hde : d ≤ e + 8) (hck : gChk p e = true) :
+    RelCT isa (RV p (IA p d)) (aOct P p e) (RV p (IA p (e + 8))) := by
   have hck' := hck
   simp only [gChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hck'
   obtain ⟨⟨⟨⟨⟨hsl, hrej⟩, hin⟩, _⟩, _⟩, hl⟩ := hck'
-  have hTG : ∀ σ s, (∃ h, HN p σ h ∧ GS p h e d 4 σ s) → T p σ s := fun _ _ ⟨_, _, g⟩ => g.s3.t
-  refine relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (aQuad_ok C hp hv hed hde hck hs) fun _ h' => ⟨h, hh, h'⟩) ?_
-  unfold aQuad
-  refine RelCT.seq (RelCT.mono (slot_tr hp (by decide) (by omega_using [hl]) (by omega_using [hde, hl]) (hsl 0 (by decide)))
+  have hTG : ∀ σ s, (∃ h, HN p σ h ∧ GS p h e d 8 σ s) → T p σ s := fun _ _ ⟨_, _, g⟩ => g.s3.t
+  refine relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (aOct_ok C hp hv hed hde hck hs) fun _ h' => ⟨h, hh, h'⟩) ?_
+  unfold aOct
+  refine RelCT.seq (RelCT.mono (seqR_tr (R := fun j => RV p fun σ s => ∃ h, HN p σ h ∧ GS p h e d j σ s) 8 0 fun j _ hj =>
+    slot_tr hp (by omega_using [hj]) (by omega_using [hj, hl]) (by omega_using [hde, hl]) (hsl j (by omega_using [hj])))
     (fun x y ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁⟩, ⟨h₂, hh₂, s₂⟩⟩ => ⟨σ₁, σ₂, v₁, v₂, pub,
-      ⟨h₁, hh₁, s₁, fun _ h => absurd h (by omega_using [])⟩, ⟨h₂, hh₂, s₂, fun _ h => absurd h (by omega_using [])⟩⟩)
+      ⟨h₁, hh₁, s₁, fun _ h => absurd h (Nat.not_lt_zero _)⟩, ⟨h₂, hh₂, s₂, fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩)
     fun _ _ h => h) ?_
-  refine RelCT.seq (slot_tr hp (by decide) (by omega_using [hl]) (by omega_using [hde, hl]) (hsl 1 (by decide))) ?_
-  refine RelCT.seq (slot_tr hp (by decide) (by omega_using [hl]) (by omega_using [hde, hl]) (hsl 2 (by decide))) ?_
-  refine RelCT.seq (slot_tr hp (by decide) (by omega_using [hl]) (by omega_using [hde, hl]) (hsl 3 (by decide))) ?_
-  unfold sampled4
-  refine RelCT.seq (RelCT.sameB (rej4At_tr C.rej4 (layOk p hp) hrej fun x y h => ?_) (fun x y h => ?_)
+  unfold sampled8
+  refine RelCT.seq (RelCT.sameB (rej8At_tr C.rej8 (layOk p hp) hrej fun x y h => ?_) (fun x y h => ?_)
     (fun x y h => (RV.lrel hp hTG h).2.2))
-    (sampledTail4_tr (ptr_ok (layOk p hp) hin) (show Reg.rbx ∈ bases by decide))
+    (sampledTail8_tr (ptr_ok (layOk p hp) hin) (show Reg.rbx ∈ bases by decide))
   · have L := RV.lrel hp hTG h
     obtain ⟨σ₁, σ₂, _, _, pub, ⟨_, _, gx⟩, ⟨_, _, gy⟩⟩ := h
-    exact ⟨L.1, L.2.1, L.2.2, by rw [gx.seeds, gy.seeds, pub.2.2.2.2.2.1]⟩
+    exact ⟨L.1, L.2.1, L.2.2, bytes272 fun k hk => by rw [gx.seed hk, gy.seed hk, pub.2.2.2.2.2.1]⟩
   · have L := RV.lrel hp hTG h
-    exact ⟨WP.mono (rej4At_ok C.rej4 L.1 hrej) fun _ h' => ⟨_, h'.1⟩,
-      WP.mono (rej4At_ok C.rej4 L.2.1 hrej) fun _ h' => ⟨_, h'.1⟩⟩
+    exact ⟨WP.mono (rej8At_ok C.rej8 L.1 hrej) fun _ h' => ⟨_, h'.1⟩,
+      WP.mono (rej8At_ok C.rej8 L.2.1 hrej) fun _ h' => ⟨_, h'.1⟩⟩
 
 theorem aGrp_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {g : Nat}
-    (hck : gChk p (4 * g) = true) : RelCT isa (RV p (IA p (4 * g))) (aGrp P p g) (RV p (IA p (4 * (g + 1)))) :=
-  aQuad_tr C hp (Nat.le_refl _) (by omega_using []) hck
+    (hck : gChk p (8 * g) = true) : RelCT isa (RV p (IA p (8 * g))) (aGrp P p g) (RV p (IA p (8 * (g + 1)))) :=
+  aOct_tr C hp (Nat.le_refl _) (by omega_using []) hck
 
 theorem ballStage_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
     RelCT isa (RV p (IA p (p.k * p.ℓ))) (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC) (RV p (I4 p)) := by
   have hc := sChk_all p hp
   simp only [sChk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, _⟩, c5⟩, c6⟩, c7⟩, _⟩, c9⟩, _⟩, _⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨_, c5⟩, c6⟩, c7⟩, _⟩, c9⟩, _⟩, _⟩ := hc
   have hT : ∀ σ s, IA p (p.k * p.ℓ) σ s → T p σ s := fun _ _ h => h.t
   refine relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (ballStage_ok C hp hv hs) fun _ h' => ⟨h, hh, h'⟩) ?_
   unfold sampled
@@ -142,13 +126,13 @@ theorem ballStage_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params
 /-- While copying `ρ`. -/
 def IRho (p : Params) (j : Nat) (σ s : State) : Prop := ∃ h, HN p σ h ∧ RhoS p h j σ s
 
-theorem copyK_tr {p : Params} (hp : p ∈ params) {j : Nat} (hj : j < 4) :
-    RelCT isa (RV p (IRho p j)) (copy (sc (oSB4 + 34 * j)) (.rbp, 0) 32) (RV p (IRho p (j + 1))) := by
+theorem copyK_tr {p : Params} (hp : p ∈ params) {j : Nat} (hj : j < 8) :
+    RelCT isa (RV p (IRho p j)) (copy (sc (oSB8 + 34 * j)) (.rbp, 0) 32) (RV p (IRho p (j + 1))) := by
   have hc := rChk_all p hp j hj
   simp only [rChk, Bool.and_eq_true] at hc
   have hS := layOk p hp
-  have hsd' := sepB_spec hc.1.1.1.1
-  have hok : ∀ a ∈ copyArgs (sc (oSB4 + 34 * j)) (.rbp, 0) 32, a.2.Ok ∧ a.1 ∈ argRegs := by
+  have hsd' := sepB_spec hc.1.1.1
+  have hok : ∀ a ∈ copyArgs (sc (oSB8 + 34 * j)) (.rbp, 0) 32, a.2.Ok ∧ a.1 ∈ argRegs := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨⟨ptr_ok hS hsd'.2.1, by decide⟩, ⟨ptr_ok hS hsd'.1, by decide⟩, ⟨show 32 < 2 ^ 31 by decide, by decide⟩⟩
   exact relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (copyK_ok hp hv hj hs) fun _ h' => ⟨h, hh, h'⟩)
@@ -157,38 +141,28 @@ theorem copyK_tr {p : Params} (hp : p ∈ params) {j : Nat} (hj : j < 4) :
 
 theorem samples_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
     RelCT isa (RV p (Is p)) (samples P p) (RV p (I4 p)) := by
-  have hc := sChk_all p hp
-  simp only [sChk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
-  have hS := layOk p hp
-  have hsd' := sepB_spec c1
-  have hok : ∀ a ∈ copyArgs (sc oSB) (.rbp, 0) 32, a.2.Ok ∧ a.1 ∈ argRegs := by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨⟨ptr_ok hS hsd'.2.1, by decide⟩, ⟨ptr_ok hS hsd'.1, by decide⟩, ⟨show 32 < 2 ^ 31 by decide, by decide⟩⟩
   unfold samples rhos
-  refine RelCT.seq (RelCT.seq (relInv (I' := IRho p 0)
-    (fun σ s hv ⟨h, hh, hs, h15⟩ => WP.mono (copyRho_ok hp hv hs h15) fun _ h' => ⟨h, hh, h'⟩)
-    (copy_tr hok (by decide) (by decide) fun x y h =>
-      (RV.lrel hp (fun _ _ h => let ⟨_, _, hs, _⟩ := h; hs.t) h).2.2))
-    (RelCT.seq (copyK_tr hp (j := 0) (by decide)) (RelCT.seq (copyK_tr hp (j := 1) (by decide))
-      (RelCT.seq (copyK_tr hp (j := 2) (by decide)) (RelCT.mono (copyK_tr hp (j := 3) (by decide)) (fun _ _ h => h)
-        (Q' := RV p (IA p 0)) fun x y h => ?_))))) (RelCT.seq (R := RV p (IA p (4 * (p.k * p.ℓ / 4)))) ?_
+  refine RelCT.seq (RelCT.mono (seqR_tr (R := fun j => RV p (IRho p j)) 8 0 fun j _ hj => copyK_tr hp (by omega_using [hj]))
+    (fun x y h => ?_) (Q' := RV p (IA p 0)) fun x y h => ?_) (RelCT.seq (R := RV p (IA p (8 * (p.k * p.ℓ / 8)))) ?_
     (RelCT.seq (R := RV p (IA p (p.k * p.ℓ))) ?_ (ballStage_tr C hp)))
+  · obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁, f₁⟩, ⟨h₂, hh₂, s₂, f₂⟩⟩ := h
+    exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁.t, s₁.hint, s₁.z, fun _ h => absurd h (Nat.not_lt_zero _), f₁⟩,
+      ⟨h₂, hh₂, s₂.t, s₂.hint, s₂.z, fun _ h => absurd h (Nat.not_lt_zero _), f₂⟩⟩
   · obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, r₁⟩, ⟨h₂, hh₂, r₂⟩⟩ := h
     exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, r₁.s3⟩, ⟨h₂, hh₂, r₂.s3⟩⟩
-  · have := seqR_tr (R := fun g => RV p (IA p (4 * g))) (p.k * p.ℓ / 4) 0 fun g _ hg =>
+  · have := seqR_tr (R := fun g => RV p (IA p (8 * g))) (p.k * p.ℓ / 8) 0 fun g _ hg =>
       aGrp_tr C hp (gChk_all p hp g (by omega_using [hg]))
     rwa [Nat.zero_add] at this
   · have h4 := kl_ge p hp
-    have hm := Nat.div_add_mod (p.k * p.ℓ) 4
-    have hlt := Nat.mod_lt (p.k * p.ℓ) (show 4 > 0 by decide)
+    have hm := Nat.div_add_mod (p.k * p.ℓ) 8
+    have hlt := Nat.mod_lt (p.k * p.ℓ) (show 8 > 0 by decide)
     unfold aTail
-    rcases (by omega_using [] : p.k * p.ℓ % 4 = 0 ∨ (p.k * p.ℓ % 4 + 3) / 4 = 1) with h0 | h1
-    · rw [show (p.k * p.ℓ % 4 + 3) / 4 = 0 by omega_using [h0], seqR, show 4 * (p.k * p.ℓ / 4) = p.k * p.ℓ by omega_using [h0]]
+    rcases (by omega_using [] : p.k * p.ℓ % 8 = 0 ∨ (p.k * p.ℓ % 8 + 7) / 8 = 1) with h0 | h1
+    · rw [show (p.k * p.ℓ % 8 + 7) / 8 = 0 by omega_using [h0], seqR, show 8 * (p.k * p.ℓ / 8) = p.k * p.ℓ by omega_using [h0]]
       exact nil_tr
     · rw [h1, seqR, seqR]
-      have := aQuad_tr C hp (e := p.k * p.ℓ - 4) (d := 4 * (p.k * p.ℓ / 4)) (by omega_using []) (by omega_using []) (gTail_all p hp)
-      rw [show p.k * p.ℓ - 4 + 4 = p.k * p.ℓ by omega_using [h4]] at this
+      have := aOct_tr C hp (e := p.k * p.ℓ - 8) (d := 8 * (p.k * p.ℓ / 8)) (by omega_using []) (by omega_using []) (gTail_all p hp)
+      rw [show p.k * p.ℓ - 8 + 8 = p.k * p.ℓ by omega_using [h4]] at this
       exact RelCT.seq this nil_tr
 
 end VG.Proof.MlDsa.X86_64.Verify

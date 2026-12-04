@@ -27,7 +27,7 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlDsa.X86_64 (Comp Same Same.ok ArithImpl)
-open VG.Impl.MlDsa.X86_64.Verify (Prims callAt seqR ifOk sampled hint zOne aQuad samples dot dotAt row compute)
+open VG.Impl.MlDsa.X86_64.Verify (Prims callAt seqR ifOk sampled hint zOne aOct samples dot dotAt row compute)
 open VG.Proof.MlDsa.X86_64.Verify (P0 P0_dot dot_any PrimsOk primsWith prims_okWith verify_correct verify_ct)
 open VG.Spec.MlDsa
 
@@ -38,7 +38,6 @@ structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
   mul : mc P.mul = true
   dot : ∀ c, mc (P.dot c) = true
   sub : mc P.sub = true
-  rejNtt : mc P.rejNtt = true
   ball : mc P.ball = true
   useHint : mc P.useHint = true
   simpleBitPack : mc P.simpleBitPack = true
@@ -46,7 +45,7 @@ structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
   unpackT1 : mc P.unpackT1 = true
   hintUnpack : mc P.hintUnpack = true
   normLt : mc P.normLt = true
-  rej4 : mc P.rej4 = true
+  rej8 : mc P.rej8 = true
 
 section
 variable {m mc : Prog isa → Bool} (hm : Comp m mc)
@@ -75,11 +74,10 @@ theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X
       (Same.seq hm (Same.callAt hm hP.mul _ _ _) (Same.seq hm (Same.callAt hm hP.sub _ _ _)
         (Same.seq hm (Same.callAt hm hP.invNtt _ _ _) (Same.seq hm (Same.callAt hm hP.useHint _ _ _)
           (Same.callAt hm hP.simpleBitPack _ _ _))))))
-  have aQuad : ∀ e, Same m (aQuad P p e) (aQuad P0 p e) := fun _ =>
-    Same.seq hm rfl (Same.seq hm rfl (Same.seq hm rfl (Same.seq hm rfl
-      (Same.seq hm (Same.callAt hm hP.rej4 _ _ _) rfl))))
+  have aOct : ∀ e, Same m (aOct P p e) (aOct P0 p e) := fun _ =>
+    Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.rej8 _ _ _) rfl)
   have samples : Same m (samples P p) (samples P0 p) :=
-    Same.seq hm rfl (Same.seq hm (Same.seqRV hm (fun g => aQuad (4 * g)) _ _) (Same.seq hm (Same.seqRV hm (fun _ => aQuad _) _ _)
+    Same.seq hm rfl (Same.seq hm (Same.seqRV hm (fun g => aOct (8 * g)) _ _) (Same.seq hm (Same.seqRV hm (fun _ => aOct _) _ _)
       (Same.sampled hm (Same.callAt hm hP.ball _ _ _) _)))
   have compute : Same m (compute P p) (compute P0 p) :=
     Same.seq hm (Same.seqRV hm (fun _ => Same.callAt hm hP.ntt _ _ _) _ _) (Same.seq hm (Same.callAt hm hP.ntt _ _ _)
@@ -102,10 +100,10 @@ theorem verify0_depth {p : Params} (h3 : Sign.Ok3 p) :
 theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) : PrimsM mc P :=
   ⟨h C.ntt.nosp C.ntt.depth, h C.invNtt.nosp C.invNtt.depth, h C.mul.nosp C.mul.depth,
-    dot_any (q := fun c => mc c = true) fun c hc => h (C.dot c hc).nosp (C.dot c hc).depth, h C.sub.nosp C.sub.depth, h C.rejNtt.nosp C.rejNtt.depth,
+    dot_any (q := fun c => mc c = true) fun c hc => h (C.dot c hc).nosp (C.dot c hc).depth, h C.sub.nosp C.sub.depth,
     h C.ball.nosp C.ball.depth, h C.useHint.nosp C.useHint.depth, h C.simpleBitPack.nosp C.simpleBitPack.depth,
     h C.bitUnpack.nosp C.bitUnpack.depth, h C.unpackT1.nosp C.unpackT1.depth,
-    h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej4.nosp C.rej4.depth⟩
+    h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej8.nosp C.rej8.depth⟩
 
 /-- `vg_mldsa*_verify`, with the polynomial arithmetic of `v`. -/
 theorem verifyFn (v : ArithImpl) {p : Params} (hp : p ∈ params) :

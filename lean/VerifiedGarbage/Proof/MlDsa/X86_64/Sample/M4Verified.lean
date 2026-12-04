@@ -1685,8 +1685,7 @@ section
 Untrusted: everything here is checked by Lean. The baseline implementation
 calls `vg_mldsa_expand_mask_poly` on each seed, between the prologue and the
 epilogue of the one for AVX2: after the call on seed `K`, polynomial `K` is
-`ExpandMask`'s for the seed (`PC`), as in `vg_mldsa_rej_ntt_poly4`
-(`Rej4Scalar.lean`).
+`ExpandMask`'s for the seed (`PC`).
 -/
 
 @[expose] public section

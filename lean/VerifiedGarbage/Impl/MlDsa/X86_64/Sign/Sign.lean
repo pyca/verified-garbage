@@ -17,10 +17,10 @@ keeps `scratch` in `rbx`, `sk` in `rbp`, `mu` in `r12`, `rnd` in `r13` and
 computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
 `prepared = 0`.
 
-1. `ρ` (the first 32 bytes of `sk`) to each of the four seeds at `RS4`, and
-   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries: four consecutive
-   entries at a time (`vg_mldsa_rej_ntt_poly4`, each seed at `RS4` with its
-   entry's indices), the last four sampled again where `4 ∤ kℓ`, with `r15`
+1. `ρ` (the first 32 bytes of `sk`) to each of the eight seeds at `RS8`, and
+   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries: eight consecutive
+   entries at a time (`vg_mldsa_rej_ntt_poly8`, each seed at `RS8` with its
+   entry's indices), the last eight sampled again where `8 ∤ kℓ`, with `r15`
    the AND of the results. If one failed (`r15 = 0`), it returns 0 at once.
 2. `ŝ₁`, `ŝ₂` and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of
    `sk`, or, with a prepared key, their copies from it (`decodeOrCopy`);
@@ -41,7 +41,7 @@ computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
    iterations.
 4. If `r15 = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
 
-Only the calls of `vg_mldsa_rej_ntt_poly4` (whose seeds are `ρ` and two
+Only the calls of `vg_mldsa_rej_ntt_poly8` (whose seeds are `ρ` and two
 indices), and the branch on their results, depend on `ρ`; only the calls of
 `vg_mldsa_sample_in_ball`, and the branch on their results, on `c̃`; only
 the branches on the validity checks on which of them rejected the
@@ -87,7 +87,7 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 
 `ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
 `w` (`k`), `ŝ₁` (`ℓ`), `ŝ₂` (`k`), `t̂₀` (`k`) and `Â` (`kℓ`, row by row), then the
-working space of `vg_mldsa_rej_ntt_poly4` (8 KiB). -/
+working space of `vg_mldsa_rej_ntt_poly8` (8 KiB). -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
@@ -105,8 +105,8 @@ abbrev t0P (i : Nat) : Ptr := pS (5 + 3 * p.k + 3 * p.ℓ + i)
 abbrev aP (i j : Nat) : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 /-- Entry `e = ℓi + j` of `Â`. -/
 abbrev aE (e : Nat) : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + e)
-/-- The working space of `vg_mldsa_rej_ntt_poly4`. -/
-abbrev r4P : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ)
+/-- The working space of `vg_mldsa_rej_ntt_poly8`. -/
+abbrev r8P : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ)
 
 end
 
@@ -115,23 +115,22 @@ end
 section
 variable (P : Prims) (p : Params)
 
-/-- `ρ` to seed `k` of `RS4`. -/
-def cpR4 (k : Nat) : Prog isa := copy (sc (oRS4 + 34 * k)) (.rbp, 0) 32
+/-- `ρ` to seed `k` of `RS8`. -/
+def cpR8 (k : Nat) : Prog isa := copy (sc (oRS8 + 34 * k)) (.rbp, 0) 32
 
-/-- The indices of entry `e + k` of `Â` to seed `k` of `RS4`. -/
+/-- The indices of entry `e + k` of `Â` to seed `k` of `RS8`. -/
 def setSR (e k : Nat) : List Instr :=
-  setB (sc (oRS4 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oRS4 + 34 * k + 33)) ((e + k) / p.ℓ)
+  setB (sc (oRS8 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oRS8 + 34 * k + 33)) ((e + k) / p.ℓ)
 
-/-- Entries `e, …, e + 3` of `Â`. -/
-def sample4 (e : Nat) : Prog isa :=
-  .seq (.block (setSR p e 0)) (.seq (.block (setSR p e 1)) (.seq (.block (setSR p e 2))
-    (.seq (.block (setSR p e 3)) (rej4At P (aE p e) (r4P p)))))
+/-- Entries `e, …, e + 7` of `Â`. -/
+def sample8 (e : Nat) : Prog isa :=
+  .seq (seqR (fun j => .block (setSR p e j)) 0 8) (rej8At P (aE p e) (r8P p))
 
-/-- `ρ` to the four seeds of `RS4`, and the `kℓ` entries of `Â`: four at a time, then, if there are
-any left, the last four, sampling again some done already. -/
+/-- `ρ` to the eight seeds of `RS8`, and the `kℓ` entries of `Â`: eight at a time, then, if there are
+any left, the last eight, sampling again some done already. -/
 def expandA : Prog isa :=
-  .seq (seqR cpR4 0 4) (.seq (seqR (fun g => sample4 P p (4 * g)) 0 (p.k * p.ℓ / 4))
-    (seqR (fun _ => sample4 P p (p.k * p.ℓ - 4)) 0 ((p.k * p.ℓ % 4 + 3) / 4)))
+  .seq (seqR cpR8 0 8) (.seq (seqR (fun g => sample8 P p (8 * g)) 0 (p.k * p.ℓ / 8))
+    (seqR (fun _ => sample8 P p (p.k * p.ℓ - 8)) 0 ((p.k * p.ℓ % 8 + 7) / 8)))
 
 /-- `ŝ₁[r]`. -/
 def decS1 (r : Nat) : Prog isa :=
@@ -176,7 +175,7 @@ def cpM4 (g k : Nat) : Prog isa :=
 
 /-- `y[4g], …, y[4g + 3]`, four at a time, and their `ŷ`. -/
 def mask4 (g : Nat) : Prog isa :=
-  .seq (seqR (cpM4 g) 0 4) (.seq (mask4At P p.γ₁ (yP p (4 * g)) (r4P p)) (seqR (yhR P p) (4 * g) 4))
+  .seq (seqR (cpM4 g) 0 4) (.seq (mask4At P p.γ₁ (yP p (4 * g)) (r8P p)) (seqR (yhR P p) (4 * g) 4))
 
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
 def rowW (i : Nat) : Prog isa := .seq (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 0)) (invNttAt P (wP p i))
@@ -193,7 +192,7 @@ def tailR (r : Nat) : Prog isa := .seq (copy (yP p r) (pS (1 + (r - 4 * (p.ℓ /
 temporaries (the fourth, of `κ + ℓ`, is not used), then each to `y` with its
 `ŷ`. -/
 def maskTail : Prog isa :=
-  .seq (seqR (cpM4 (p.ℓ / 4)) 0 4) (.seq (mask4At P p.γ₁ t1P (r4P p)) (seqR (tailR P p) (4 * (p.ℓ / 4)) 3))
+  .seq (seqR (cpM4 (p.ℓ / 4)) 0 4) (.seq (mask4At P p.γ₁ t1P (r8P p)) (seqR (tailR P p) (4 * (p.ℓ / 4)) 3))
 
 /-- The polynomials of `y` after the groups of four: three at once (`maskTail`),
 or one at a time. -/

@@ -146,6 +146,54 @@ vg_mldsa65_keygen_shared:
 	add rsi, 8
 	sub rcx, 1
 	jne 24b
+	mov rdi, rbx
+	add rdi, 1544
+	mov rsi, rbx
+	add rsi, 1024
+	mov ecx, 4
+25:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 25b
+	mov rdi, rbx
+	add rdi, 1578
+	mov rsi, rbx
+	add rsi, 1024
+	mov ecx, 4
+26:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 26b
+	mov rdi, rbx
+	add rdi, 1612
+	mov rsi, rbx
+	add rsi, 1024
+	mov ecx, 4
+27:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 27b
+	mov rdi, rbx
+	add rdi, 1646
+	mov rsi, rbx
+	add rsi, 1024
+	mov ecx, 4
+28:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 28b
 	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	xor eax, eax
@@ -162,6 +210,22 @@ vg_mldsa65_keygen_shared:
 	mov BYTE PTR [rbx+1542], al
 	xor eax, eax
 	mov BYTE PTR [rbx+1543], al
+	mov eax, 4
+	mov BYTE PTR [rbx+1576], al
+	xor eax, eax
+	mov BYTE PTR [rbx+1577], al
+	xor eax, eax
+	mov BYTE PTR [rbx+1610], al
+	mov eax, 1
+	mov BYTE PTR [rbx+1611], al
+	mov eax, 1
+	mov BYTE PTR [rbx+1644], al
+	mov eax, 1
+	mov BYTE PTR [rbx+1645], al
+	mov eax, 2
+	mov BYTE PTR [rbx+1678], al
+	mov eax, 1
+	mov BYTE PTR [rbx+1679], al
 	mov rdi, rbx
 	add rdi, 1408
 	mov rsi, rbx
@@ -172,35 +236,7 @@ vg_mldsa65_keygen_shared:
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 4096
-	mov ecx, 256
-	call {vg_mldsa_mask}
-	mov eax, 4
-	mov BYTE PTR [rbx+1440], al
-	xor eax, eax
-	mov BYTE PTR [rbx+1441], al
-	xor eax, eax
-	mov BYTE PTR [rbx+1474], al
-	mov eax, 1
-	mov BYTE PTR [rbx+1475], al
-	mov eax, 1
-	mov BYTE PTR [rbx+1508], al
-	mov eax, 1
-	mov BYTE PTR [rbx+1509], al
-	mov eax, 2
-	mov BYTE PTR [rbx+1542], al
-	mov eax, 1
-	mov BYTE PTR [rbx+1543], al
-	mov rdi, rbx
-	add rdi, 1408
-	mov rsi, rbx
-	add rsi, 8192
-	mov rdx, rbx
-	add rdx, 49152
-	call QWORD PTR [rsp+32]
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 8192
-	mov ecx, 256
+	mov ecx, 512
 	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1440], al
@@ -218,6 +254,22 @@ vg_mldsa65_keygen_shared:
 	mov BYTE PTR [rbx+1542], al
 	mov eax, 2
 	mov BYTE PTR [rbx+1543], al
+	mov eax, 2
+	mov BYTE PTR [rbx+1576], al
+	mov eax, 2
+	mov BYTE PTR [rbx+1577], al
+	mov eax, 3
+	mov BYTE PTR [rbx+1610], al
+	mov eax, 2
+	mov BYTE PTR [rbx+1611], al
+	mov eax, 4
+	mov BYTE PTR [rbx+1644], al
+	mov eax, 2
+	mov BYTE PTR [rbx+1645], al
+	xor eax, eax
+	mov BYTE PTR [rbx+1678], al
+	mov eax, 3
+	mov BYTE PTR [rbx+1679], al
 	mov rdi, rbx
 	add rdi, 1408
 	mov rsi, rbx
@@ -228,35 +280,7 @@ vg_mldsa65_keygen_shared:
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 12288
-	mov ecx, 256
-	call {vg_mldsa_mask}
-	mov eax, 2
-	mov BYTE PTR [rbx+1440], al
-	mov eax, 2
-	mov BYTE PTR [rbx+1441], al
-	mov eax, 3
-	mov BYTE PTR [rbx+1474], al
-	mov eax, 2
-	mov BYTE PTR [rbx+1475], al
-	mov eax, 4
-	mov BYTE PTR [rbx+1508], al
-	mov eax, 2
-	mov BYTE PTR [rbx+1509], al
-	xor eax, eax
-	mov BYTE PTR [rbx+1542], al
-	mov eax, 3
-	mov BYTE PTR [rbx+1543], al
-	mov rdi, rbx
-	add rdi, 1408
-	mov rsi, rbx
-	add rsi, 16384
-	mov rdx, rbx
-	add rdx, 49152
-	call QWORD PTR [rsp+32]
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 16384
-	mov ecx, 256
+	mov ecx, 512
 	call {vg_mldsa_mask}
 	mov eax, 1
 	mov BYTE PTR [rbx+1440], al
@@ -274,6 +298,22 @@ vg_mldsa65_keygen_shared:
 	mov BYTE PTR [rbx+1542], al
 	mov eax, 3
 	mov BYTE PTR [rbx+1543], al
+	xor eax, eax
+	mov BYTE PTR [rbx+1576], al
+	mov eax, 4
+	mov BYTE PTR [rbx+1577], al
+	mov eax, 1
+	mov BYTE PTR [rbx+1610], al
+	mov eax, 4
+	mov BYTE PTR [rbx+1611], al
+	mov eax, 2
+	mov BYTE PTR [rbx+1644], al
+	mov eax, 4
+	mov BYTE PTR [rbx+1645], al
+	mov eax, 3
+	mov BYTE PTR [rbx+1678], al
+	mov eax, 4
+	mov BYTE PTR [rbx+1679], al
 	mov rdi, rbx
 	add rdi, 1408
 	mov rsi, rbx
@@ -284,91 +324,51 @@ vg_mldsa65_keygen_shared:
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 20480
-	mov ecx, 256
+	mov ecx, 512
 	call {vg_mldsa_mask}
-	xor eax, eax
+	mov eax, 2
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 4
 	mov BYTE PTR [rbx+1441], al
-	mov eax, 1
-	mov BYTE PTR [rbx+1474], al
-	mov eax, 4
-	mov BYTE PTR [rbx+1475], al
-	mov eax, 2
-	mov BYTE PTR [rbx+1508], al
-	mov eax, 4
-	mov BYTE PTR [rbx+1509], al
 	mov eax, 3
-	mov BYTE PTR [rbx+1542], al
+	mov BYTE PTR [rbx+1474], al
 	mov eax, 4
-	mov BYTE PTR [rbx+1543], al
-	mov rdi, rbx
-	add rdi, 1408
-	mov rsi, rbx
-	add rsi, 24576
-	mov rdx, rbx
-	add rdx, 49152
-	call QWORD PTR [rsp+32]
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 24576
-	mov ecx, 256
-	call {vg_mldsa_mask}
+	mov BYTE PTR [rbx+1475], al
 	mov eax, 4
-	mov BYTE PTR [rbx+1440], al
+	mov BYTE PTR [rbx+1508], al
 	mov eax, 4
-	mov BYTE PTR [rbx+1441], al
+	mov BYTE PTR [rbx+1509], al
 	xor eax, eax
-	mov BYTE PTR [rbx+1474], al
-	mov eax, 5
-	mov BYTE PTR [rbx+1475], al
-	mov eax, 1
-	mov BYTE PTR [rbx+1508], al
-	mov eax, 5
-	mov BYTE PTR [rbx+1509], al
-	mov eax, 2
 	mov BYTE PTR [rbx+1542], al
 	mov eax, 5
 	mov BYTE PTR [rbx+1543], al
-	mov rdi, rbx
-	add rdi, 1408
-	mov rsi, rbx
-	add rsi, 28672
-	mov rdx, rbx
-	add rdx, 49152
-	call QWORD PTR [rsp+32]
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 28672
-	mov ecx, 256
-	call {vg_mldsa_mask}
 	mov eax, 1
-	mov BYTE PTR [rbx+1440], al
+	mov BYTE PTR [rbx+1576], al
 	mov eax, 5
-	mov BYTE PTR [rbx+1441], al
+	mov BYTE PTR [rbx+1577], al
 	mov eax, 2
-	mov BYTE PTR [rbx+1474], al
+	mov BYTE PTR [rbx+1610], al
 	mov eax, 5
-	mov BYTE PTR [rbx+1475], al
+	mov BYTE PTR [rbx+1611], al
 	mov eax, 3
-	mov BYTE PTR [rbx+1508], al
+	mov BYTE PTR [rbx+1644], al
 	mov eax, 5
-	mov BYTE PTR [rbx+1509], al
+	mov BYTE PTR [rbx+1645], al
 	mov eax, 4
-	mov BYTE PTR [rbx+1542], al
+	mov BYTE PTR [rbx+1678], al
 	mov eax, 5
-	mov BYTE PTR [rbx+1543], al
+	mov BYTE PTR [rbx+1679], al
 	mov rdi, rbx
 	add rdi, 1408
 	mov rsi, rbx
-	add rsi, 30720
+	add rsi, 26624
 	mov rdx, rbx
 	add rdx, 49152
 	call QWORD PTR [rsp+32]
 	and r15d, eax
 	mov rdi, rbx
-	add rdi, 30720
-	mov ecx, 256
+	add rdi, 26624
+	mov ecx, 512
 	call {vg_mldsa_mask}
 	mov rdi, rbx
 	add rdi, 1216
@@ -572,37 +572,37 @@ vg_mldsa65_keygen_shared:
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-25:
+29:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 25b
+	jne 29b
 	mov rdi, r13
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-26:
+210:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 26b
+	jne 210b
 	mov rdi, r13
 	add rdi, 32
 	mov rsi, rbx
 	add rsi, 1120
 	mov ecx, 4
-27:
+211:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 27b
+	jne 211b
 	mov rdi, rbx
 	add rdi, 34816
 	mov esi, 4

@@ -30,8 +30,6 @@ public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.MlKem.X86_64.S4CT
-import VerifiedGarbage.Proof.MlKem.X86_64.S4Verified
-meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Verified
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
 import VerifiedGarbage.Proof.MlKem.Bits
 meta import VerifiedGarbage.Proof.MlKem.Bits

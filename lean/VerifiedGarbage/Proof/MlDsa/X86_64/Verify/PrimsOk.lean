@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 
 `PrimsOk P`: each primitive of `P` is correct and constant time under its
 shared contract with at most 16 bytes of stack (`CalleeOk`, from its
-`Verified` proof by `CalleeOk.of_verified`; 24 for `vg_mldsa_rej_ntt_poly4`),
+`Verified` proof by `CalleeOk.of_verified`; 24 for `vg_mldsa_rej_ntt_poly8`),
 never writes the stack pointer, calls at most three deep and never loads
 MXCSR. The proofs of `vg_mldsa*_verify` hold for any such `P`.
 -/
@@ -32,7 +32,6 @@ structure PrimsOk (P : Prims) : Prop where
   mul : CalleeOk P.mul (productContract P.montgomery X86_64.abi 16)
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16)
   sub : CalleeOk P.sub (subContract X86_64.abi 16)
-  rejNtt : CalleeOk P.rejNtt (rejNTTContract X86_64.abi 16)
   ball : CalleeOk P.ball (sampleInBallContract X86_64.abi 16)
   useHint : CalleeOk P.useHint (useHintContract X86_64.abi 16)
   simpleBitPack : CalleeOk P.simpleBitPack (simpleBitPackContract X86_64.abi 16)
@@ -40,7 +39,7 @@ structure PrimsOk (P : Prims) : Prop where
   unpackT1 : CalleeOk P.unpackT1 (unpackT1Contract X86_64.abi 16)
   hintUnpack : CalleeOk P.hintUnpack (hintBitUnpackContract X86_64.abi 16)
   normLt : CalleeOk P.normLt (normLtContract X86_64.abi 16)
-  rej4 : CalleeOk P.rej4 (rejNTT4Contract X86_64.abi 24)
+  rej8 : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 24)
 
 /-- What holds of `vg_mldsa_dot4`, `5` and `7` holds of `P.dot c` for any `c`. -/
 theorem dot_any {P : Prims} {q : Prog isa → Prop} (h : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → q (P.dot c)) (c : Nat) :

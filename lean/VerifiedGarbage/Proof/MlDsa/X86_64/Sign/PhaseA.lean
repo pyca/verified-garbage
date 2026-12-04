@@ -150,92 +150,92 @@ theorem subAt_tr {P : Prims} (hP : PrimsOk P D SL) {f g : Ptr} (hc : accChk (rbs
       (Reduced y.mem (pa y f) ∧ Reduced y.mem (pa y g))) (subAt P f g) fun _ _ => True :=
   accAt_tr (t := sub) hP.sub hP.sl.sub hc
 
-/-! ## `RejNTTPoly` four times -/
+/-! ## `RejNTTPoly` eight times -/
 
-/-- What the call of `vg_mldsa_rej_ntt_poly4` from the seeds at `RS4` to the four polynomials from `a`,
+/-- What the call of `vg_mldsa_rej_ntt_poly8` from the seeds at `RS8` to the eight polynomials from `a`,
 with the working space `w`, needs of the layout. -/
-def rej4Chk (bs wbs : List (Reg × Nat)) (a w : Ptr) : Bool :=
-  inB wbs a 4096 && inB wbs w 8192 && inB bs (sc oRS4) 136 && inB bs a 4096 && inB bs w 8192 &&
-    sepB bs (sc oRS4) 136 a 4096 && sepB bs (sc oRS4) 136 w 8192 && sepB bs a 4096 w 8192 &&
+def rej8Chk (bs wbs : List (Reg × Nat)) (a w : Ptr) : Bool :=
+  inB wbs a 8192 && inB wbs w 9216 && inB bs (sc oRS8) 272 && inB bs a 8192 && inB bs w 9216 &&
+    sepB bs (sc oRS8) 272 a 8192 && sepB bs (sc oRS8) 272 w 9216 && sepB bs a 8192 w 9216 &&
     decide (a.1 ∈ bases) && decide (a.2 < 2 ^ 31) && decide (w.1 ∈ bases) && decide (w.2 < 2 ^ 31)
 
-theorem rej4Chk_spec {bs wbs : List (Reg × Nat)} {a w : Ptr} (hc : rej4Chk bs wbs a w = true) :
-    inB wbs a 4096 = true ∧ inB wbs w 8192 = true ∧ inB bs (sc oRS4) 136 = true ∧ inB bs a 4096 = true ∧
-      inB bs w 8192 = true ∧ sepB bs (sc oRS4) 136 a 4096 = true ∧ sepB bs (sc oRS4) 136 w 8192 = true ∧
-      sepB bs a 4096 w 8192 = true ∧ ([Arg.ptr (sc oRS4), .ptr a, .ptr w].all Arg.ok) = true := by
-  simp only [rej4Chk, Bool.and_eq_true, decide_eq_true_eq] at hc
+theorem rej8Chk_spec {bs wbs : List (Reg × Nat)} {a w : Ptr} (hc : rej8Chk bs wbs a w = true) :
+    inB wbs a 8192 = true ∧ inB wbs w 9216 = true ∧ inB bs (sc oRS8) 272 = true ∧ inB bs a 8192 = true ∧
+      inB bs w 9216 = true ∧ sepB bs (sc oRS8) 272 a 8192 = true ∧ sepB bs (sc oRS8) 272 w 9216 = true ∧
+      sepB bs a 8192 w 9216 = true ∧ ([Arg.ptr (sc oRS8), .ptr a, .ptr w].all Arg.ok) = true := by
+  simp only [rej8Chk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩ := hc
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩
   simp only [List.all_cons, List.all_nil, Arg.ok, h9, h10, h11, h12, decide_true, Bool.and_true]
   decide
 
-theorem rej4Pre {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {a w : Ptr}
-    (hc : rej4Chk (rbs ++ wbs) wbs a w = true) (hA : ArgsIn [.ptr (sc oRS4), .ptr a, .ptr w] s s1) :
-    (rejNTT4Contract X86_64.abi S).pre
-      (s1.callEntry.withRegions [⟨pa s (sc oRS4), 136⟩] [⟨pa s a, 4096⟩, ⟨pa s w, 8192⟩]) := by
-  obtain ⟨_, _, i1, i2, i3, d12, d13, d23, _⟩ := rej4Chk_spec hc
+theorem rej8Pre {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {a w : Ptr}
+    (hc : rej8Chk (rbs ++ wbs) wbs a w = true) (hA : ArgsIn [.ptr (sc oRS8), .ptr a, .ptr w] s s1) :
+    (rejNTT8Contract X86_64.abi S).pre
+      (s1.callEntry.withRegions [⟨pa s (sc oRS8), 272⟩] [⟨pa s a, 8192⟩, ⟨pa s w, 9216⟩]) := by
+  obtain ⟨_, _, i1, i2, i3, d12, d13, d23, _⟩ := rej8Chk_spec hc
   obtain ⟨e1, e2, e3⟩ := argsIn3 hA
   have hD : 8 ≤ D := by omega_arith
-  have hwf := ce_wfS (ws := [64, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [⟨pa s (sc oRS4), 136⟩]
-    [⟨pa s a, 4096⟩, ⟨pa s w, 8192⟩]
-  sig_pre [rejNTT4Contract, rejNTT4Sig, X86_64.abi, VG.X86_64.argRegs]
+  have hwf := ce_wfS (ws := [64, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [⟨pa s (sc oRS8), 272⟩]
+    [⟨pa s a, 8192⟩, ⟨pa s w, 9216⟩]
+  sig_pre [rejNTT8Contract, rejNTT8Sig, X86_64.abi, VG.X86_64.argRegs]
   simp only [e1, e2, e3, Arg.val]
   refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.L.disj d23, A.ret i1 hD, A.ret i2 hD, ?_,
     A.L.nwp i1, A.L.nwp i2, A.L.nwp i3⟩
-  refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [⟨pa s (sc oRS4), 136⟩, ⟨pa s a, 4096⟩, ⟨pa s w, 8192⟩] ?_⟩
+  refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [⟨pa s (sc oRS8), 272⟩, ⟨pa s a, 8192⟩, ⟨pa s w, 9216⟩] ?_⟩
   simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
   exact ⟨A.stk hS i1, A.stk hS i2, A.stk hS i3⟩
 
 /-- The seeds on entry to the call are those before it. -/
-theorem At.seeds4 {s s1 : State} (A : At D SL rbs wbs s s1) (hi : inB (rbs ++ wbs) (sc oRS4) 136 = true) (hD : 8 ≤ D)
-    {k : Nat} (hk : k < 4) :
-    seed4 (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s (sc oRS4)) k = seed4 s.mem (pa s (sc oRS4)) k := by
+theorem At.seeds34 {s s1 : State} (A : At D SL rbs wbs s s1) (hi : inB (rbs ++ wbs) (sc oRS8) 272 = true) (hD : 8 ≤ D)
+    {k : Nat} (hk : k < 8) :
+    seed4 (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s (sc oRS8)) k = seed4 s.mem (pa s (sc oRS8)) k := by
   unfold seed4
-  rw [← VG.Proof.MlKem.bytesAt_slice _ _ (show 34 * k + 34 ≤ 136 by omega_arith),
-    ← VG.Proof.MlKem.bytesAt_slice s.mem _ (show 34 * k + 34 ≤ 136 by omega_arith), A.bytes' hi hD]
+  rw [← VG.Proof.MlKem.bytesAt_slice _ _ (show 34 * k + 34 ≤ 272 by omega_arith),
+    ← VG.Proof.MlKem.bytesAt_slice s.mem _ (show 34 * k + 34 ≤ 272 by omega_arith), A.bytes' hi hD]
 
-/-- The call of `vg_mldsa_rej_ntt_poly4`: its outcome, and that it succeeds
+/-- The call of `vg_mldsa_rej_ntt_poly8`: its outcome, and that it succeeds
 only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/
-theorem rej4Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {a w : Ptr}
-    (hc : rej4Chk (rbs ++ wbs) wbs a w = true) :
-    WP isa (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) P.rej4 [.ptr (sc oRS4), .ptr a, .ptr w]) s fun s' =>
-      PPostB D s s' [(a, 4096), (w, 8192)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 4, Reduced s'.mem (poly4 (pa s a) k)) ∧
-      (((s'.gpr .rax).setWidth 32 = 1 ∧ ∀ k < 4, ∃ b : Bounds,
-          rejNTTPoly b.rejNTT (seed4 s.mem (pa s (sc oRS4)) k) = some (polyAt s'.mem (poly4 (pa s a) k))) ∨
-        ((s'.gpr .rax).setWidth 32 = 0 ∧ ∃ k < 4,
-          rejNTTPoly minBounds.rejNTT (seed4 s.mem (pa s (sc oRS4)) k) = none)) ∧
-      ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 4,
-        (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (pa s (sc oRS4)) k)).isSome) := by
-  obtain ⟨w1, w2, i1, i2, i3, _, _, _, ok⟩ := rej4Chk_spec hc
-  have hD : 8 ≤ D := by have := hP.rej4.hS; omega_arith
-  refine WP.mono (callV_ok (hv_with hP.rej4.ver.1 hP.rej4Max) hP.rej4.nosp hP.rej4.depth L.dsm ok L hP.sl.rej4
-    (fun s1 hA hm k => rej4Pre hP.rej4.hS (At.of L hm k) hc hA)
+theorem rej8Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {a w : Ptr}
+    (hc : rej8Chk (rbs ++ wbs) wbs a w = true) :
+    WP isa (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w]) s fun s' =>
+      PPostB D s s' [(a, 8192), (w, 9216)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
+      ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8, Reduced s'.mem (poly4 (pa s a) k)) ∧
+      (((s'.gpr .rax).setWidth 32 = 1 ∧ ∀ k < 8, ∃ b : Bounds,
+          rejNTTPoly b.rejNTT (seed4 s.mem (pa s (sc oRS8)) k) = some (polyAt s'.mem (poly4 (pa s a) k))) ∨
+        ((s'.gpr .rax).setWidth 32 = 0 ∧ ∃ k < 8,
+          rejNTTPoly minBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k) = none)) ∧
+      ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8,
+        (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k)).isSome) := by
+  obtain ⟨w1, w2, i1, i2, i3, _, _, _, ok⟩ := rej8Chk_spec hc
+  have hD : 8 ≤ D := by have := hP.rej8.hS; omega_arith
+  refine WP.mono (callV_ok (hv_with hP.rej8.ver.1 hP.rej8Max) hP.rej8.nosp hP.rej8.depth L.dsm ok L hP.sl.rej8
+    (fun s1 hA hm k => rej8Pre hP.rej8.hS (At.of L hm k) hc hA)
     (Covers.append_left (L.cR i1) (Covers.right (Covers.cons (L.cW w1) (L.cW w2)))) (Covers.cons (L.cW w1) (L.cW w2)))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, hg₂, hq, hx⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
   obtain ⟨e1, e2, e3⟩ := argsIn3 hA
   have er : s₂.gpr .rax = s'.gpr .rax := hg₂ .rax (by decide)
-  sig_post [rejNTT4Contract, rejNTT4Sig, X86_64.abi, VG.X86_64.argRegs] at hq
+  sig_post [rejNTT8Contract, rejNTT8Sig, X86_64.abi, VG.X86_64.argRegs] at hq
   simp only [e1, e2, Arg.val, hm₂, er] at hq
   simp only [State.withRegions_gpr, State.withRegions_mem, State.callEntry_gpr _ (by decide : Reg.rdi ≠ .rsp),
     e1, Arg.val, er] at hx
   obtain ⟨hr, ho⟩ := hq
-  refine ⟨hr, ?_, fun h1 k hk => by rw [← A.seeds4 i1 hD hk]; exact hx h1 k hk⟩
+  refine ⟨hr, ?_, fun h1 k hk => by rw [← A.seeds34 i1 hD hk]; exact hx h1 k hk⟩
   rcases ho with ⟨h1, hb⟩ | ⟨h0, k, hk, hn⟩
-  · exact .inl ⟨h1, fun k hk => by rw [← A.seeds4 i1 hD hk]; exact hb k hk⟩
-  · exact .inr ⟨h0, k, hk, by rw [← A.seeds4 i1 hD hk]; exact hn⟩
+  · exact .inl ⟨h1, fun k hk => by rw [← A.seeds34 i1 hD hk]; exact hb k hk⟩
+  · exact .inr ⟨h0, k, hk, by rw [← A.seeds34 i1 hD hk]; exact hn⟩
 
-theorem rej4Call_tr {P : Prims} (hP : PrimsOk P D SL) {a w : Ptr} (hc : rej4Chk (rbs ++ wbs) wbs a w = true) :
+theorem rej8Call_tr {P : Prims} (hP : PrimsOk P D SL) {a w : Ptr} (hc : rej8Chk (rbs ++ wbs) wbs a w = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧
-        bytesAt x.mem (pa x (sc oRS4)) 136 = bytesAt y.mem (pa y (sc oRS4)) 136)
-      (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) P.rej4 [.ptr (sc oRS4), .ptr a, .ptr w])
+        bytesAt x.mem (pa x (sc oRS8)) 272 = bytesAt y.mem (pa y (sc oRS8)) 272)
+      (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w])
       fun x y => (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32 := by
-  obtain ⟨w1, w2, i1, i2, i3, _, _, _, ok⟩ := rej4Chk_spec hc
-  have hD : 8 ≤ D := by have := hP.rej4.hS; omega_arith
-  refine callVRet_tr hP.rej4.okMx (RetPub.mxFree hP.rej4Ret hP.rej4.mx fun _ _ h => h) ok (fun _ _ h => h.1) hP.sl.rej4
+  obtain ⟨w1, w2, i1, i2, i3, _, _, _, ok⟩ := rej8Chk_spec hc
+  have hD : 8 ≤ D := by have := hP.rej8.hS; omega_arith
+  refine callVRet_tr hP.rej8.okMx (RetPub.mxFree hP.rej8Ret hP.rej8.mx fun _ _ h => h) ok (fun _ _ h => h.1) hP.sl.rej8
     fun x y x1 y1 ⟨R, hb⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
-      ⟨_, _, _, _, rej4Pre hP.rej4.hS (At.of R.lx hmx kx) hc hAx, rej4Pre hP.rej4.hS (At.of R.ly hmy ky) hc hAy, ?_,
+      ⟨_, _, _, _, rej8Pre hP.rej8.hS (At.of R.lx hmx kx) hc hAx, rej8Pre hP.rej8.hS (At.of R.ly hmy ky) hc hAy, ?_,
         by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i1) (Covers.right (Covers.cons (R.lx.cW w1) (R.lx.cW w2))),
         by rw [kx.2.2]; exact Covers.cons (R.lx.cW w1) (R.lx.cW w2),
         by rw [ky.2.1, ky.2.2]; exact Covers.append_left (R.ly.cR i1) (Covers.right (Covers.cons (R.ly.cW w1) (R.ly.cW w2))),
@@ -245,7 +245,7 @@ theorem rej4Call_tr {P : Prims} (hP : PrimsOk P D SL) {a w : Ptr} (hc : rej4Chk 
   obtain ⟨hy1, hy2, hy3⟩ := argsIn3 hAy
   have Ax := At.of R.lx hmx kx
   have Ay := At.of R.ly hmy ky
-  sig_pub [Contract.mxFree, rejNTT4Contract, rejNTT4Sig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pub [Contract.mxFree, rejNTT8Contract, rejNTT8Sig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hx1, hx2, hx3, hy1, hy2, hy3, Arg.val, Ax.bytes' i1 hD, Ay.bytes' i1 hD, hb]
   simp only [Ax.rsp, Ay.rsp, R.rsp, R.pa i1, R.pa i2, R.pa i3, and_self]
 

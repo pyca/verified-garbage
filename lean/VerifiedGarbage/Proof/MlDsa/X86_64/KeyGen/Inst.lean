@@ -175,9 +175,9 @@ end
 # ML-DSA key generation on x86-64, with this library's primitives
 
 The x86-64 implementations of the primitives (`prims`) are verified, use at
-most 16 bytes of stack (24 for `vg_mldsa_rej_ntt_poly4`), and never write
+most 16 bytes of stack (24 for `vg_mldsa_rej_ntt_poly8`), and never write
 `rsp` but by calls nested at most twice (three times for
-`vg_mldsa_rej_ntt_poly4`), with any implementation `v` of the polynomial
+`vg_mldsa_rej_ntt_poly8`), with any implementation `v` of the polynomial
 arithmetic (`prims_okWith`), so key generation with them is verified
 (`keyGen_verifiedWith`).
 -/
@@ -207,7 +207,7 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     ⟨⟨0, by decide, Pack.simpleBitPack_verified⟩, h.1, h.2, by decide +kernel⟩ : Callee prims.simpleBitPack _)
   bitPack := (have h := nospMx_of (c := prims.bitPack) (by decide +kernel)
     ⟨⟨0, by decide, Pack.bitPack_verified⟩, h.1, h.2, by decide +kernel⟩ : Callee prims.bitPack _)
-  rej4 := ⟨v.ok.rej4.ver, v.ok.rej4.nosp, v.ok.rej4.mx, v.ok.rej4.depth⟩
+  rej8 := ⟨v.ok.rej8.ver, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth⟩
   streams4 := v.ok.streams4.imp fun _ h => calleeOf h
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   invNtt := calleeOf v.ok.invNtt
@@ -217,7 +217,7 @@ generation never writes `rsp` is checked by evaluating it with every
 function of it empty (`keyGen_same`, as `sign_same`). -/
 
 theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
-    (h5 : mc B.add = true) (h6 : mc B.rej4 = true) (h7 : mc B.dot4 = true) (h8 : mc B.dot5 = true)
+    (h5 : mc B.add = true) (h6 : mc B.rej8 = true) (h7 : mc B.dot4 = true) (h8 : mc B.dot5 = true)
     (h9 : mc B.dot7 = true) (h10 : mc B.streams4 = true) (h11 : mc B.invNtt = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
   have hd : mc ((primsWith B).dot p.ℓ) = true := by
     unfold Prims.dot; split
@@ -244,7 +244,7 @@ include hp
 
 theorem keyGen_spSafe : (keyGen (primsWith v.code) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (keyGen_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
-    (Code.allInstrs_of_all v.ok.add.sp) (Code.allInstrs_of_all v.ok.rej4.sp)
+    (Code.allInstrs_of_all v.ok.add.sp) (Code.allInstrs_of_all v.ok.rej8.sp)
     (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
     (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) p) (keyGen0_sp hp))

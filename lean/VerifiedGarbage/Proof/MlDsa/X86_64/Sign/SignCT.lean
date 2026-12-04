@@ -52,7 +52,7 @@ section
 # ML-DSA signing on x86-64: `ExpandA` leaks only `ρ`
 
 Two runs of `ExpandA` with the same `ρ` compute the same results of
-`vg_mldsa_rej_ntt_poly` and `vg_mldsa_rej_ntt_poly4`, so they agree on `r15`
+`vg_mldsa_rej_ntt_poly` and `vg_mldsa_rej_ntt_poly8`, so they agree on `r15`
 (`RA`), and leak the same (`expandA_tr`).
 -/
 
@@ -77,57 +77,56 @@ private theorem setB2_blockOk (o o' v w : Nat) :
   rcases VG.Proof.MlKem.X86_64.loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨_, h⟩ <;>
     rcases VG.Proof.MlKem.X86_64.loadImm_cases .rax (BitVec.ofNat 32 w) with h' | ⟨_, h'⟩ <;> rw [h, h'] <;> rfl
 
-/-! ## Four entries at a time -/
+/-! ## Eight entries at a time -/
 
 /-- Two runs in a group, after the seeds of its first `j` entries, with the same `r15`. -/
 abbrev RG (p : Params) (D : Nat) (SL : List String) (e j : Nat) : State → State → Prop :=
   RR p D SL (fun σ s => GS p D SL σ e j s) fun x y => x.gpr .r15 = y.gpr .r15
 
-theorem slot_tr {p : Params} {D e j : Nat} (hj4 : j < 4) (hc : slotChk p e j = true) :
+theorem slot_tr {p : Params} {D e j : Nat} (hj8 : j < 8) (hc : slotChk p e j = true) :
     RelCT isa (RG p D SL e j) (.block (setSR p e j)) (RG p D SL e (j + 1)) :=
-  stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => slot_ok hj4 hc h)
+  stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => slot_ok hj8 hc h)
     (block_tr (rs := [.rbx]) (setB2_blockOk _ _ _ _) fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact (h.lrel fun _ _ h => h.ia4.ia.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]))
+      exact (h.lrel fun _ _ h => h.ia8.ia.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]))
     fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]
 
-theorem call4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e : Nat} (hc : callChk p e = true) :
-    RelCT isa (RG p D SL e 4) (rej4At P (pS (aBase p + e)) (r4P p))
-      (RR p D SL (fun σ s => IA4 p D SL σ (e + 4) s) fun x y => x.gpr .r15 = y.gpr .r15) := by
+theorem call8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e : Nat} (hc : callChk p e = true) :
+    RelCT isa (RG p D SL e 8) (rej8At P (pS (aBase p + e)) (r8P p))
+      (RR p D SL (fun σ s => IA8 p D SL σ (e + 8) s) fun x y => x.gpr .r15 = y.gpr .r15) := by
   have hc' := hc
   simp only [callChk, Bool.and_eq_true] at hc'
-  unfold rej4At
-  refine RelCT.seq (R := RR p D SL (J4 p D SL e)
+  unfold rej8At
+  refine RelCT.seq (R := RR p D SL (J8 p D SL e)
       fun x y => x.gpr .r15 = y.gpr .r15 ∧ (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32) ?_ ?_
   · refine stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => callG_ok hP hc h)
-      ((rej4Call_tr hP hc'.2).mono (fun x y h => ⟨h.lrel fun _ _ h => h.ia4.ia.st, ?_⟩) fun _ _ h => h)
+      ((rej8Call_tr hP hc'.2).mono (fun x y h => ⟨h.lrel fun _ _ h => h.ia8.ia.st, ?_⟩) fun _ _ h => h)
       fun x y x' y' h fx fy q => ⟨by rw [fx, fy, h.2], q⟩
     obtain ⟨⟨σ₁, σ₂, _, _, hpub, g₁, g₂⟩, _⟩ := h
-    rw [g₁.seeds, g₂.seeds, pub_rho hpub]
+    exact g₁.seeds g₂ (pub_rho hpub)
   · refine stepRR (F := fun s s' => s'.gpr .r15 =
         BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&& (s.gpr .rax).setWidth 32))
-      (fun σ s _ h => WP.conj (and4_ok hc h) (WP.mono (and15_ok s) fun _ h => h.1))
+      (fun σ s _ h => WP.conj (and8_ok hc h) (WP.mono (and15_ok s) fun _ h => h.1))
       (block_nomem_tr (fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl))
       fun x y x' y' h fx fy _ => by rw [fx, fy, h.2.1, h.2.2]
 
-theorem sample4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e : Nat} (hc : g4Chk p e = true) :
-    RelCT isa (RR p D SL (fun σ s => IA4 p D SL σ e s) fun x y => x.gpr .r15 = y.gpr .r15) (sample4 P p e)
-      (RR p D SL (fun σ s => IA4 p D SL σ (e + 4) s) fun x y => x.gpr .r15 = y.gpr .r15) := by
-  simp only [g4Chk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨s0, s1⟩, s2⟩, s3⟩, cc⟩ := hc
-  unfold sample4
-  refine RelCT.seq (RelCT.mono (slot_tr (by decide) s0) (fun x y h => RR.mono h
-    (fun σ s h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩) id) fun _ _ h => h) ?_
-  refine RelCT.seq (slot_tr (by decide) s1) (RelCT.seq (slot_tr (by decide) s2) (RelCT.seq (slot_tr (by decide) s3) ?_))
-  exact call4_tr hP cc
+theorem sample8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e : Nat} (hc : g8Chk p e = true) :
+    RelCT isa (RR p D SL (fun σ s => IA8 p D SL σ e s) fun x y => x.gpr .r15 = y.gpr .r15) (sample8 P p e)
+      (RR p D SL (fun σ s => IA8 p D SL σ (e + 8) s) fun x y => x.gpr .r15 = y.gpr .r15) := by
+  simp only [g8Chk, Bool.and_eq_true] at hc
+  unfold sample8
+  exact RelCT.seq (RelCT.mono (seqR_tr (f := fun j => .block (setSR p e j)) (R := RG p D SL e) 8 0
+      fun j _ hj => slot_tr (by omega_using [hj]) (List.all_eq_true.mp hc.1 j (List.mem_range.mpr (by omega_using [hj]))))
+    (fun x y h => RR.mono h (fun σ s h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩) id) fun _ _ h => h)
+    (call8_tr hP hc.2)
 
 /-! ## The matrix -/
 
-theorem cpR4_tr {p : Params} {D j : Nat} (hj : j < 4) (hc : cpChk p j = true) (hsk : 32 ≤ p.skLen) :
-    RelCT isa (RR p D SL (fun σ s => ICopy p D SL σ j s) fun _ _ => True) (cpR4 j)
+theorem cpR8_tr {p : Params} {D j : Nat} (hj : j < 8) (hc : cpChk p j = true) (hsk : 32 ≤ p.skLen) :
+    RelCT isa (RR p D SL (fun σ s => ICopy p D SL σ j s) fun _ _ => True) (cpR8 j)
       (RR p D SL (fun σ s => ICopy p D SL σ (j + 1) s) fun _ _ => True) :=
-  stepRR (F := fun _ _ => True) (fun σ s _ h => WP.mono (cpR4_ok hc hsk h) fun _ h => ⟨h, trivial⟩)
-    (copy_tr (by decide) (by decide) (show oRS4 + 34 * j < 2 ^ 31 by simp only [oRS4]; omega_using [hj]) (by decide) (by decide)
+  stepRR (F := fun _ _ => True) (fun σ s _ h => WP.mono (cpR8_ok hc hsk h) fun _ h => ⟨h, trivial⟩)
+    (copy_tr (by decide) (by decide) (show oRS8 + 34 * j < 2 ^ 31 by simp only [oRS8]; omega_using [hj]) (by decide) (by decide)
       fun x y h => ⟨(h.lrel fun _ _ h => h.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]),
         (h.lrel fun _ _ h => h.st).regs (.rbp, p.skLen) (by simp [sgR, sgW])⟩)
     fun _ _ _ _ _ _ _ _ => trivial
@@ -136,28 +135,28 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc 
     RelCT isa (RR p D SL (fun σ s => St p D SL σ s ∧ s.gpr .r15 = 1) fun _ _ => True)
       (Impl.MlDsa.X86_64.Sign.expandA P p) (RA p D SL (p.k * p.ℓ)) := by
   simp only [aChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨hsk, hc4⟩, hg⟩, ht⟩ := hc
-  have h4 := g4Chk_le ht
+  obtain ⟨⟨⟨hsk, hc8⟩, hg⟩, ht⟩ := hc
+  have h8 := g8Chk_le ht
   unfold Impl.MlDsa.X86_64.Sign.expandA
-  have hC := seqR_tr (f := cpR4) (R := fun j => RR p D SL (fun σ s => ICopy p D SL σ j s) fun _ _ => True) 4 0
-    fun j _ hj => cpR4_tr (by omega_using [hj]) (hc4 j (by omega_using [hj])) hsk
-  refine RelCT.seq (R := RR p D SL (fun σ s => ICopy p D SL σ 4 s) fun _ _ => True)
+  have hC := seqR_tr (f := cpR8) (R := fun j => RR p D SL (fun σ s => ICopy p D SL σ j s) fun _ _ => True) 8 0
+    fun j _ hj => cpR8_tr (by omega_using [hj]) (hc8 j (by omega_using [hj])) hsk
+  refine RelCT.seq (R := RR p D SL (fun σ s => ICopy p D SL σ 8 s) fun _ _ => True)
     (RelCT.mono hC (fun x y h => RR.mono h (fun σ s h => ⟨h.1, fun _ h => absurd h (Nat.not_lt_zero _), h.2⟩) id)
       fun _ _ h => h) ?_
-  have hG := seqR_tr (f := fun g => sample4 P p (4 * g))
-    (R := fun g => RR p D SL (fun σ s => IA4 p D SL σ (4 * g) s) fun x y => x.gpr .r15 = y.gpr .r15) (p.k * p.ℓ / 4) 0
-    fun g _ hg' => sample4_tr hP (hg g (by omega_using [hg']))
+  have hG := seqR_tr (f := fun g => sample8 P p (8 * g))
+    (R := fun g => RR p D SL (fun σ s => IA8 p D SL σ (8 * g) s) fun x y => x.gpr .r15 = y.gpr .r15) (p.k * p.ℓ / 8) 0
+    fun g _ hg' => sample8_tr hP (hg g (by omega_using [hg']))
   rw [Nat.zero_add] at hG
   refine RelCT.seq (RelCT.mono hG (fun x y h => ?_) fun _ _ h => h) ?_
   · obtain ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, _⟩ := h
-    exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.ia4, i₂.ia4⟩, i₁.r15.trans i₂.r15.symm⟩
-  generalize hn : (p.k * p.ℓ % 4 + 3) / 4 = n
-  obtain ⟨t1, t2, t3⟩ := tail_eq hn h4
-  have hT := seqR_tr (f := fun _ => sample4 P p (p.k * p.ℓ - 4))
-    (R := fun k => RR p D SL (fun σ s => IA4 p D SL σ (p.k * p.ℓ - 4 * n + 4 * k) s) fun x y => x.gpr .r15 = y.gpr .r15) n 0
+    exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.ia8, i₂.ia8⟩, i₁.r15.trans i₂.r15.symm⟩
+  generalize hn : (p.k * p.ℓ % 8 + 7) / 8 = n
+  obtain ⟨t1, t2, t3⟩ := tail_eq hn h8
+  have hT := seqR_tr (f := fun _ => sample8 P p (p.k * p.ℓ - 8))
+    (R := fun k => RR p D SL (fun σ s => IA8 p D SL σ (p.k * p.ℓ - 8 * n + 8 * k) s) fun x y => x.gpr .r15 = y.gpr .r15) n 0
     fun k _ hk => by
       obtain ⟨e1, e2⟩ := t3 k (by omega_using [hk])
-      rw [e1, e2]; exact sample4_tr hP ht
+      rw [e1, e2]; exact sample8_tr hP ht
   rw [Nat.zero_add, t2] at hT
   exact RelCT.mono hT (fun x y h => RR.mono h (fun σ s h => h.le t1) id) fun x y h => RR.mono h (fun σ s h => h.ia) id
 

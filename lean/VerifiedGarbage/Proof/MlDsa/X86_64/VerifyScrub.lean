@@ -12,7 +12,7 @@ public import VerifiedGarbage.Proof.MlDsa.DecideAt
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Mask
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.RestRow
-public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp4
+public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp8
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Top
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PkTr
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
@@ -122,9 +122,9 @@ theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off
     h 6 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
   have h₇ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 7 _ c) (slots 104 7 _ c) := fun c =>
     h 7 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))
-  have quad : ∀ e, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.aQuad P p e)
-      (Impl.MlDsa.X86_64.Verify.aQuad P p e (slots 104)) := fun e =>
-    .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.seq (.refl _) (h₇ _)) (.refl _)))))
+  have oct : ∀ e, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.aOct P p e)
+      (Impl.MlDsa.X86_64.Verify.aOct P p e (slots 104)) := fun e =>
+    .seq (.refl _) (.seq (.seq (.refl _) (h₇ _)) (.refl _))
   have dot : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.dot P p r)
       (Impl.MlDsa.X86_64.Verify.dot P p r (slots 104)) := fun r =>
     .seq (.refl _) (h₃ _)
@@ -140,7 +140,7 @@ theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off
     .seq (.refl _) (.seq (.seq (.refl _) (h₆ _)) (.refl _))
   have samples : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.samples P p)
       (Impl.MlDsa.X86_64.Verify.samples P p (slots 104)) :=
-    .seq (.refl _) (.seq (slotted_seqR (fun g => quad _) _ _) (.seq (slotted_seqR (fun _ => quad _) _ _) (.refl _)))
+    .seq (.refl _) (.seq (slotted_seqR (fun g => oct _) _ _) (.seq (slotted_seqR (fun _ => oct _) _ _) (.refl _)))
   have compute : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.compute P p)
       (Impl.MlDsa.X86_64.Verify.compute P p (slots 104)) :=
     .seq (slotted_seqR (fun i => .seq (.refl _) (h₀ _)) _ _) (.seq (.seq (.refl _) (h₀ _))

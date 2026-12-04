@@ -23,10 +23,9 @@ step 4 copies instead of computing them (`keyRow`).
    returns 0 at once if the hint is malformed.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
    `r15 ← r15 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
-3. `ρ` (`pk[0 : 32]`) to `SB` and to each seed of `SB4`, and
+3. `ρ` (`pk[0 : 32]`) to each seed of `SB8`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (entry `e = ℓr + s`, polynomial
-   `20 + e`), four entries at a time (`vg_mldsa_rej_ntt_poly4`), then the
-   last `kℓ mod 4` one at a time; `c = SampleInBall(c̃)` (polynomial 15). Each
+   `20 + e`), eight entries at a time (`vg_mldsa_rej_ntt_poly8`); `c = SampleInBall(c̃)` (polynomial 15). Each
    sampler's result is ANDed into `r15`, and its output masked with it
    (`sampled`): a sampler that fails leaves its output unspecified, and
    masking makes it reduced (zero) without a branch on the result, which
@@ -79,33 +78,30 @@ def zOne (i : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (bitUnpackAt P (.r13, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i))
     (.seq (normLtAt P (pZ i) (p.γ₁ - p.β) cl) (.block and15))
 
-/-- Where `vg_mldsa_rej_ntt_poly4` works: after the last row of `Â`. -/
-def oR4 : Nat := oP (20 + 8 * p.k)
+/-- Where `vg_mldsa_rej_ntt_poly8` works: after the last row of `Â`. -/
+def oR8 : Nat := oP (20 + 8 * p.k)
 
-/-- The bytes `s ‖ r` of entry `e + k` to seed `k` of `SB4`. -/
+/-- The bytes `s ‖ r` of entry `e + k` to seed `k` of `SB8`. -/
 def setSR (e k : Nat) : List Instr :=
-  setB (sc (oSB4 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oSB4 + 34 * k + 33)) ((e + k) / p.ℓ)
+  setB (sc (oSB8 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oSB8 + 34 * k + 33)) ((e + k) / p.ℓ)
 
-/-- Entries `e, …, e + 3` of `Â`. -/
-def aQuad (e : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (.block (setSR p e 0)) (.seq (.block (setSR p e 1)) (.seq (.block (setSR p e 2))
-    (.seq (.block (setSR p e 3)) (sampled4 (rej4At P (pS (20 + e)) (sc (oR4 p)) cl) (pS (20 + e))))))
+/-- Entries `e, …, e + 7` of `Â`. -/
+def aOct (e : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (seqR (fun k => .block (setSR p e k)) 0 8) (sampled8 (rej8At P (pS (20 + e)) (sc (oR8 p)) cl) (pS (20 + e)))
 
-/-- Entries `4g, …, 4g + 3` of `Â`. -/
-abbrev aGrp (g : Nat) (cl : Caller := direct) : Prog isa := aQuad P p (4 * g) cl
+/-- Entries `8g, …, 8g + 7` of `Â`. -/
+abbrev aGrp (g : Nat) (cl : Caller := direct) : Prog isa := aOct P p (8 * g) cl
 
-/-- The entries after the last four `4g, …, 4g + 3`, if there are any: the
-last four entries, `kℓ - 4, …, kℓ - 1`, sampling again some done already. -/
-abbrev aTail (cl : Caller := direct) : Prog isa := seqR (fun _ => aQuad P p (p.k * p.ℓ - 4) cl) 0 ((p.k * p.ℓ % 4 + 3) / 4)
+/-- The entries after the last eight `8g, …, 8g + 7`, if there are any: the
+last eight entries, `kℓ - 8, …, kℓ - 1`, sampling again some done already. -/
+abbrev aTail (cl : Caller := direct) : Prog isa := seqR (fun _ => aOct P p (p.k * p.ℓ - 8) cl) 0 ((p.k * p.ℓ % 8 + 7) / 8)
 
-/-- `ρ` to `SB` and to the four seeds of `SB4`. -/
-def rhos : Prog isa :=
-  .seq (copy (sc oSB) (.rbp, 0) 32) (.seq (copy (sc oSB4) (.rbp, 0) 32) (.seq (copy (sc (oSB4 + 34)) (.rbp, 0) 32)
-    (.seq (copy (sc (oSB4 + 68)) (.rbp, 0) 32) (copy (sc (oSB4 + 102)) (.rbp, 0) 32))))
+/-- `ρ` to the eight seeds of `SB8`. -/
+def rhos : Prog isa := seqR (fun k => copy (sc (oSB8 + 34 * k)) (.rbp, 0) 32) 0 8
 
-/-- `ρ` to `SB` and `SB4`, `Â`, and `c`. -/
+/-- `ρ` to `SB8`, `Â`, and `c`. -/
 def samples (cl : Caller := direct) : Prog isa :=
-  .seq rhos (.seq (seqR (aGrp P p · cl) 0 (p.k * p.ℓ / 4)) (.seq (aTail P p cl)
+  .seq rhos (.seq (seqR (aGrp P p · cl) 0 (p.k * p.ℓ / 8)) (.seq (aTail P p cl)
     (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC)))
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
@@ -144,7 +140,7 @@ def slotNames : List String :=
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     Sign.dotName p.ℓ ++ P.asfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly4" ++ P.sfx]
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx]
 
 /-- Calls through slots `d` bytes above `rsp`. -/
 abbrev slots (d : Nat) : Caller := fun i n c =>

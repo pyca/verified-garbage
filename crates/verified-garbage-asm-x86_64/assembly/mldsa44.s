@@ -12,7 +12,7 @@ vg_mldsa44_keygen_avx512:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_add_avx2}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx512}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_bounded_streams4_avx512}
 	mov QWORD PTR [rsp+32], rax
@@ -81,7 +81,7 @@ vg_mldsa44_keygen_avx2:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_add_avx2}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx2}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_bounded_streams4_avx2}
 	mov QWORD PTR [rsp+32], rax
@@ -134,7 +134,7 @@ vg_mldsa44_keygen:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_add}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4}
+	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_bounded_streams4}
 	mov QWORD PTR [rsp+32], rax
@@ -2248,7 +2248,7 @@ vg_mldsa44_verify_avx512:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+136], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx512}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+144], rax
 	call {vg_mldsa44_verify_shared}
 	lea rsp, [rsp+152]
@@ -2323,7 +2323,7 @@ vg_mldsa44_verify_prepared_avx512:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+136], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx512}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+144], rax
 	call {vg_mldsa44_verify_prepared_shared}
 	lea rsp, [rsp+152]
@@ -2398,7 +2398,7 @@ vg_mldsa44_verify_avx2:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+136], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx2}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+144], rax
 	call {vg_mldsa44_verify_shared}
 	lea rsp, [rsp+152]
@@ -2457,7 +2457,7 @@ vg_mldsa44_verify_prepared_avx2:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+136], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx2}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+144], rax
 	call {vg_mldsa44_verify_prepared_shared}
 	lea rsp, [rsp+152]
@@ -2516,7 +2516,7 @@ vg_mldsa44_verify:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_norm_lt}
 	mov QWORD PTR [rsp+136], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4}
+	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+144], rax
 	call {vg_mldsa44_verify_shared}
 	lea rsp, [rsp+152]
@@ -2581,7 +2581,7 @@ vg_mldsa44_verify_prepared:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_norm_lt}
 	mov QWORD PTR [rsp+136], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4}
+	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+144], rax
 	call {vg_mldsa44_verify_prepared_shared}
 	lea rsp, [rsp+152]
@@ -2650,7 +2650,7 @@ vg_mldsa44_verify_message_cached_avx512:
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx512}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+72], rax
 	call {vg_mldsa44_verify_message_cached_shared}
 	lea rsp, [rsp+88]
@@ -2734,7 +2734,7 @@ vg_mldsa44_verify_message_prepared_avx512:
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx512}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+72], rax
 	call {vg_mldsa44_verify_message_prepared_shared}
 	lea rsp, [rsp+88]
@@ -2818,7 +2818,7 @@ vg_mldsa44_verify_message_cached_avx2:
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx2}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+72], rax
 	call {vg_mldsa44_verify_message_cached_shared}
 	lea rsp, [rsp+88]
@@ -2886,7 +2886,7 @@ vg_mldsa44_verify_message_prepared_avx2:
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4_avx2}
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+72], rax
 	call {vg_mldsa44_verify_message_prepared_shared}
 	lea rsp, [rsp+88]
@@ -2954,7 +2954,7 @@ vg_mldsa44_verify_message_cached:
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_norm_lt}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4}
+	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+72], rax
 	call {vg_mldsa44_verify_message_cached_shared}
 	lea rsp, [rsp+88]
@@ -3031,7 +3031,7 @@ vg_mldsa44_verify_message_prepared:
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_norm_lt}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_mldsa_rej_ntt_poly4}
+	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+72], rax
 	call {vg_mldsa44_verify_message_prepared_shared}
 	lea rsp, [rsp+88]

@@ -26,7 +26,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Verify
 open VG.Spec.MlDsa
 
 /-- The primitives, each empty. -/
-def P0 : Prims := ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
+def P0 : Prims := ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
   .block [], .block [], .block [], .block [], .block [], .block [], .block [], "", "", false⟩
 
 theorem P0_dot (c : Nat) : P0.dot c = .block [] := by
@@ -39,7 +39,6 @@ structure PrimsQ (q : Instr → Bool) (P : Prims) : Prop where
   mul : P.mul.allInstrs q = true
   dot : ∀ c, (P.dot c).allInstrs q = true
   sub : P.sub.allInstrs q = true
-  rejNtt : P.rejNtt.allInstrs q = true
   ball : P.ball.allInstrs q = true
   useHint : P.useHint.allInstrs q = true
   simpleBitPack : P.simpleBitPack.allInstrs q = true
@@ -47,7 +46,7 @@ structure PrimsQ (q : Instr → Bool) (P : Prims) : Prop where
   unpackT1 : P.unpackT1.allInstrs q = true
   hintUnpack : P.hintUnpack.allInstrs q = true
   normLt : P.normLt.allInstrs q = true
-  rej4 : P.rej4.allInstrs q = true
+  rej8 : P.rej8.allInstrs q = true
 
 /-- `q` holds of every instruction of `c` exactly when it does of `c'`. -/
 def SameQ (q : Instr → Bool) (c c' : Prog isa) : Prop := c.allInstrs q = c'.allInstrs q
@@ -83,7 +82,7 @@ theorem SameQ.ite {t t' e e' : Prog isa} {c : isa.Cond} (ht : SameQ q t t') (he 
 theorem SameQ.sampled {c c' : Prog isa} (h : SameQ q c c') (a : Ptr) : SameQ q (sampled c a) (sampled c' a) :=
   h.seq rfl
 
-theorem SameQ.sampled4 {c c' : Prog isa} (h : SameQ q c c') (a : Ptr) : SameQ q (sampled4 c a) (sampled4 c' a) :=
+theorem SameQ.sampled8 {c c' : Prog isa} (h : SameQ q c c') (a : Ptr) : SameQ q (sampled8 c a) (sampled8 c' a) :=
   h.seq rfl
 
 variable {P : Prims} (hP : PrimsQ q P) (p : Params)
@@ -94,13 +93,13 @@ theorem hint_q : SameQ q (hint P p) (hint P0 p) := (SameQ.call hP.hintUnpack _).
 theorem zOne_q (i : Nat) : SameQ q (zOne P p i) (zOne P0 p i) :=
   (SameQ.call hP.bitUnpack _).seq ((SameQ.call hP.normLt _).seq rfl)
 
-theorem aQuad_q (e : Nat) : SameQ q (aQuad P p e) (aQuad P0 p e) :=
-  SameQ.seq rfl (SameQ.seq rfl (SameQ.seq rfl (SameQ.seq rfl (SameQ.sampled4 (SameQ.call hP.rej4 _) _))))
+theorem aOct_q (e : Nat) : SameQ q (aOct P p e) (aOct P0 p e) :=
+  SameQ.seq rfl (SameQ.sampled8 (SameQ.call hP.rej8 _) _)
 
-theorem aGrp_q (g : Nat) : SameQ q (aGrp P p g) (aGrp P0 p g) := aQuad_q hP p _
+theorem aGrp_q (g : Nat) : SameQ q (aGrp P p g) (aGrp P0 p g) := aOct_q hP p _
 
 theorem samples_q : SameQ q (samples P p) (samples P0 p) :=
-  SameQ.seq rfl ((SameQ.seqR (aGrp_q hP p) _ _).seq ((SameQ.seqR (fun _ => aQuad_q hP p _) _ _).seq
+  SameQ.seq rfl ((SameQ.seqR (aGrp_q hP p) _ _).seq ((SameQ.seqR (fun _ => aOct_q hP p _) _ _).seq
     (SameQ.sampled (SameQ.call hP.ball _) _)))
 
 theorem dot_q (r : Nat) : SameQ q (dot P p r) (dot P0 p r) := by
@@ -133,7 +132,6 @@ structure PrimsC (P : Prims) : Prop where
   mul : ctlOk P.mul = true
   dot : ∀ c, ctlOk (P.dot c) = true
   sub : ctlOk P.sub = true
-  rejNtt : ctlOk P.rejNtt = true
   ball : ctlOk P.ball = true
   useHint : ctlOk P.useHint = true
   simpleBitPack : ctlOk P.simpleBitPack = true
@@ -141,7 +139,7 @@ structure PrimsC (P : Prims) : Prop where
   unpackT1 : ctlOk P.unpackT1 = true
   hintUnpack : ctlOk P.hintUnpack = true
   normLt : ctlOk P.normLt = true
-  rej4 : ctlOk P.rej4 = true
+  rej8 : ctlOk P.rej8 = true
 
 /-- `ctlC` holds of `c` exactly when it does of `c'`. -/
 def SameC (c c' : Prog isa) : Prop := ctlC c = ctlC c'
@@ -172,7 +170,7 @@ theorem SameC.ite {t t' e e' : Prog isa} {c : isa.Cond} (ht : SameC t t') (he : 
 theorem SameC.sampled {c c' : Prog isa} (h : SameC c c') (a : Ptr) : SameC (sampled c a) (sampled c' a) :=
   h.seq rfl
 
-theorem SameC.sampled4 {c c' : Prog isa} (h : SameC c c') (a : Ptr) : SameC (sampled4 c a) (sampled4 c' a) :=
+theorem SameC.sampled8 {c c' : Prog isa} (h : SameC c c') (a : Ptr) : SameC (sampled8 c a) (sampled8 c' a) :=
   h.seq rfl
 
 section
@@ -186,10 +184,10 @@ theorem verify_c : SameC (verify P p) (verify P0 p) := by
     (dot r).seq ((SameC.seq rfl (SameC.ite rfl ((SameC.call hP.unpackT1 _).seq (SameC.call hP.ntt _)))).seq
       ((SameC.call hP.mul _).seq ((SameC.call hP.sub _).seq ((SameC.call hP.invNtt _).seq ((SameC.call hP.useHint _).seq
         (SameC.call hP.simpleBitPack _))))))
-  have aQuad : ∀ e, SameC (aQuad P p e) (aQuad P0 p e) := fun e =>
-    SameC.seq rfl (SameC.seq rfl (SameC.seq rfl (SameC.seq rfl (SameC.sampled4 (SameC.call hP.rej4 _) _))))
+  have aOct : ∀ e, SameC (aOct P p e) (aOct P0 p e) := fun e =>
+    SameC.seq rfl (SameC.sampled8 (SameC.call hP.rej8 _) _)
   have samples : SameC (samples P p) (samples P0 p) :=
-    SameC.seq rfl ((SameC.seqR (fun g => aQuad (4 * g)) _ _).seq ((SameC.seqR (fun _ => aQuad _) _ _).seq
+    SameC.seq rfl ((SameC.seqR (fun g => aOct (8 * g)) _ _).seq ((SameC.seqR (fun _ => aOct _) _ _).seq
       (SameC.sampled (SameC.call hP.ball _) _)))
   have compute : SameC (compute P p) (compute P0 p) :=
     (SameC.seqR (fun _ => SameC.call hP.ntt _) _ _).seq ((SameC.call hP.ntt _).seq
@@ -208,17 +206,17 @@ variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params)
 include C hp
 
 theorem verify_ctl : ctlOk (verify P p) = true :=
-  ctlOk_of_ctlC ((verify_c ⟨C.ntt.ctl, C.invNtt.ctl, C.mul.ctl, dot_any (q := fun c => ctlOk c = true) fun c hc => (C.dot c hc).ctl, C.sub.ctl, C.rejNtt.ctl, C.ball.ctl,
+  ctlOk_of_ctlC ((verify_c ⟨C.ntt.ctl, C.invNtt.ctl, C.mul.ctl, dot_any (q := fun c => ctlOk c = true) fun c hc => (C.dot c hc).ctl, C.sub.ctl, C.ball.ctl,
     C.useHint.ctl, C.simpleBitPack.ctl, C.bitUnpack.ctl, C.unpackT1.ctl, C.hintUnpack.ctl,
-    C.normLt.ctl, C.rej4.ctl⟩ p).trans (verify0_ctlC p hp))
+    C.normLt.ctl, C.rej8.ctl⟩ p).trans (verify0_ctlC p hp))
 
 theorem verify_spSafe : (verify P p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs ((verify_q ⟨Code.allInstrs_of_all C.ntt.spSafe, Code.allInstrs_of_all C.invNtt.spSafe,
     Code.allInstrs_of_all C.mul.spSafe, dot_any (q := fun c => c.allInstrs _ = true) fun c hc => Code.allInstrs_of_all (C.dot c hc).spSafe, Code.allInstrs_of_all C.sub.spSafe,
-    Code.allInstrs_of_all C.rejNtt.spSafe, Code.allInstrs_of_all C.ball.spSafe,
+    Code.allInstrs_of_all C.ball.spSafe,
     Code.allInstrs_of_all C.useHint.spSafe, Code.allInstrs_of_all C.simpleBitPack.spSafe,
     Code.allInstrs_of_all C.bitUnpack.spSafe, Code.allInstrs_of_all C.unpackT1.spSafe,
     Code.allInstrs_of_all C.hintUnpack.spSafe, Code.allInstrs_of_all C.normLt.spSafe,
-    Code.allInstrs_of_all C.rej4.spSafe⟩ p).trans (verify0_sp p hp))
+    Code.allInstrs_of_all C.rej8.spSafe⟩ p).trans (verify0_sp p hp))
 
 end VG.Proof.MlDsa.X86_64.Verify

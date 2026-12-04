@@ -43,7 +43,6 @@ def prims : Prims where
   dot5 := Arith.dotSse2 5
   dot7 := Arith.dotSse2 7
   sub := Arith.sub
-  rejNtt := Sample.rejNTTShort
   ball := Sample.sampleInBall
   useHint := Round.useHint
   simpleBitPack := Pack.simpleBitPack
@@ -51,7 +50,7 @@ def prims : Prims where
   unpackT1 := Pack.unpackT1
   hintUnpack := Pack.hintBitUnpack
   normLt := Round.normLt
-  rej4 := Sample.Rej4.rejNTT4
+  rej8 := Sample.Rej8.rej8 none
 
 /-- The primitives, with the polynomial arithmetic of `B`. -/
 def primsWith (B : Arith.Backend) : Prims :=
@@ -65,7 +64,7 @@ def primsWith (B : Arith.Backend) : Prims :=
     sub := B.sub
     normLt := B.normLt
     useHint := B.useHint
-    rej4 := B.rej4
+    rej8 := B.rej8
     sfx := B.sfx
     asfx := B.asfx
     montgomery := B.montgomery }
@@ -89,10 +88,6 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
   mul := calleeOf v.ok.mul
   dot c hc := calleeOf (v.ok.dot c hc)
   sub := calleeOf v.ok.sub
-  rejNtt := (CalleeOk.of_verified Proof.MlDsa.X86_64.Sample.RejNttShort.verified (by decide)
-    (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
-    (Code.all_of_spTest (by lit_decide)) :
-    CalleeOk prims.rejNtt _)
   ball := (CalleeOk.of_verified Proof.MlDsa.X86_64.Sample.sampleInBall_verified (by decide)
     (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
     (Code.all_of_spTest (by lit_decide)) :
@@ -115,6 +110,6 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     (Code.all_of_spTest (by lit_decide)) :
     CalleeOk prims.hintUnpack _)
   normLt := calleeOf v.ok.normLt
-  rej4 := ⟨v.ok.rej4.ver.1, v.ok.rej4.ver.2.1, v.ok.rej4.nosp, v.ok.rej4.mx, v.ok.rej4.depth, v.ok.rej4.ctl, v.ok.rej4.sp⟩
+  rej8 := ⟨v.ok.rej8.ver.1, v.ok.rej8.ver.2.1, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth, v.ok.rej8.ctl, v.ok.rej8.sp⟩
 
 end VG.Proof.MlDsa.X86_64.Verify
