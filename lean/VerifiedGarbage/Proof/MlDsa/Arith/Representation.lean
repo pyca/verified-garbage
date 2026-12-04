@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.Arith.Ntt
 public import VerifiedGarbage.Proof.MlDsa.MontgomeryContract
+public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 import VerifiedGarbage.Proof.MlDsa.Arith.Zq
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -86,11 +87,6 @@ theorem inv_cancel (f : Poly) : montgomeryNttInv (scale montgomeryRInv f) = nttI
   have h : montgomeryRInv * montgomeryR = 1 := by decide +kernel
   rw [h, scale_one]
 
-theorem scale_add (c : Zq) (f g : Poly) : scale c (add f g) = add (scale c f) (scale c g) := by
-  apply ext_getElem!
-  intro i hi
-  rw [scale_get, add_get _ _ hi, add_get _ _ hi, scale_get, scale_get, add_mul]
-
 theorem scale_sub (c : Zq) (f g : Poly) : scale c (sub f g) = sub (scale c f) (scale c g) := by
   apply ext_getElem!
   intro i hi
@@ -118,7 +114,6 @@ def encode (mont : Bool) (f : Poly) : Poly :=
   if mont then Montgomery.scale montgomeryRInv f else f
 
 def product (mont : Bool) (f g : Poly) : Poly := encode mont (multiplyNTT f g)
-def accumulate (mont : Bool) (h f g : Poly) : Poly := add h (product mont f g)
 def inverse (mont : Bool) (f : Poly) : Poly := if mont then montgomeryNttInv f else nttInv f
 
 def productContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
@@ -127,10 +122,19 @@ def productContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Con
     (post := fun h f g m m' _ => PolyIs m' h (product mont (polyAt m f) (polyAt m g)))
     (writeArgs := true) (stack := stack)
 
-def accumulateContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
-  mulSig.contract A
-    (pre := fun h f g m => Reduced m h ∧ Reduced m f ∧ Reduced m g)
-    (post := fun h f g m m' _ => PolyIs m' h (accumulate mont (polyAt m h) (polyAt m f) (polyAt m g)))
+def dotSig (count : Nat) : Sig where
+  params := [("out", .array true .u32 256), ("a", .array false .u32 (count * 256)),
+    ("b", .array false .u32 (count * 256))]
+
+/-- A row's sum of `count` products. -/
+def dotContract {M : ISA} (count : Nat) (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (dotSig count).contract A
+    (pre := fun _out a b m =>
+      (∀ j < count, PositiveReduced m (a + BitVec.ofNat 64 (1024 * j))) ∧
+      (∀ j < count, PositiveReduced m (b + BitVec.ofNat 64 (1024 * j))))
+    (post := fun out a b m m' _ => PolyIs m' out
+      (encode mont (dotNTT (fun j => polyAt m (a + BitVec.ofNat 64 (1024 * j)))
+        (fun j => polyAt m (b + BitVec.ofNat 64 (1024 * j))) count)))
     (writeArgs := true) (stack := stack)
 
 def inverseContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
@@ -140,11 +144,6 @@ theorem inverse_encode (mont : Bool) (f : Poly) : inverse mont (encode mont f) =
   cases mont
   · rfl
   · exact Montgomery.inv_cancel f
-
-theorem encode_add (mont : Bool) (f g : Poly) : encode mont (add f g) = add (encode mont f) (encode mont g) := by
-  cases mont
-  · rfl
-  · exact Montgomery.scale_add _ f g
 
 theorem encode_sub (mont : Bool) (f g : Poly) : encode mont (sub f g) = sub (encode mont f) (encode mont g) := by
   cases mont

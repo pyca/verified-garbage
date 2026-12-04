@@ -10,6 +10,8 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Entry
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 public import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
+import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.MlKem.X86_64.KCall
@@ -501,7 +503,7 @@ section
 # ML-DSA verification on x86-64: calls of the arithmetic primitives
 
 For each call of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt` (`ipAt`),
-`vg_mldsa_multiply_ntt`, `vg_mldsa_multiply_add_ntt` and `vg_mldsa_sub`: what
+`vg_mldsa_multiply_ntt`, `vg_mldsa_dot{c}` and `vg_mldsa_sub`: what
 it needs of the layout (a check evaluated on the pointers, `…Chk`), what it
 does (`…_ok`), and that two runs whose layout registers agree leak the same
 (`…_tr`).
@@ -626,20 +628,6 @@ theorem mul_pre (hf : Reduced s.mem (pa s f)) (hg : Reduced s.mem (pa s g)) {s1 
   exact ⟨L.sp16, rfl, rfl, L.disj c1, L.disj c2, L.ret8 c3, L.ret8 c4, L.ret8 c5, L.stk16 c3, L.stk16 c4,
     L.stk16 c5, L.nwp c3, L.nwp c4, L.nwp c5, L.wreduced c4 _ hf, L.wreduced c5 _ hg⟩
 
-theorem mulAdd_pre (hh : Reduced s.mem (pa s h)) (hf : Reduced s.mem (pa s f)) (hg : Reduced s.mem (pa s g))
-    {s1 : State} (h1 : Args (mulArgs h f g) s s1) :
-    (accumulateContract mont X86_64.abi 16).pre
-      (s1.callEntry.withRegions [⟨pa s f, 1024⟩, ⟨pa s g, 1024⟩] [⟨pa s h, 1024⟩]) := by
-  simp only [mulChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, _⟩ := hc
-  have g1 : s1.gpr .rdi = pa s h := h1.r0
-  have g2 : s1.gpr .rsi = pa s f := h1.r1
-  have g3 : s1.gpr .rdx = pa s g := h1.r2
-  sig_pre [accumulateContract, mulSig, X86_64.abi, VG.X86_64.argRegs]
-  rw [g1, g2, g3, h1.rsp, h1.1.2]
-  exact ⟨L.sp16, rfl, rfl, L.disj c1, L.disj c2, L.ret8 c3, L.ret8 c4, L.ret8 c5, L.stk16 c3, L.stk16 c4,
-    L.stk16 c5, L.nwp c3, L.nwp c4, L.nwp c5, L.wreduced c3 _ hh, L.wreduced c4 _ hf, L.wreduced c5 _ hg⟩
-
 end
 
 theorem mulAt_ok {P : Prims} (C : CalleeOk P.mul (productContract P.montgomery X86_64.abi 16)) {rbs wbs : List (Reg × Nat)}
@@ -656,22 +644,6 @@ theorem mulAt_ok {P : Prims} (C : CalleeOk P.mul (productContract P.montgomery X
   rw [h1.r0, h1.r1, h1.r2, hm, h1.rsp, h1.1.2] at hq
   simp only [Arg.val] at hq
   rw [L.wpolyAt c4, L.wpolyAt c5] at hq
-  exact hq
-
-theorem mulAddAt_ok {P : Prims} (C : CalleeOk P.mulAdd (accumulateContract P.montgomery X86_64.abi 16)) {rbs wbs : List (Reg × Nat)}
-    {s : State} (L : Lay rbs wbs s) {h f g : Ptr} (hc : mulChk (rbs ++ wbs) wbs h f g = true)
-    (hh : Reduced s.mem (pa s h)) (hf : Reduced s.mem (pa s f)) (hg : Reduced s.mem (pa s g)) :
-    WP isa (mulAddAt P h f g) s fun s' => PPostB s s' [(h, 1024)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      PolyIs s'.mem (pa s h) (add (polyAt s.mem (pa s h)) (product P.montgomery (polyAt s.mem (pa s f)) (polyAt s.mem (pa s g)))) := by
-  refine WP.mono (callAt_ok C.correct C.nosp C.depth (mul_args L.ok hc) (by simp only [List.map_cons, List.map_nil]; decide)
-    (fun s1 h1 => mulAdd_pre L hc hh hf hg h1) (mul_cov L hc).1 (mul_cov L hc).2)
-    fun s' ⟨hP, s1, h1, s₂, hm, _, hq⟩ => ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
-  simp only [mulChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, _⟩ := hc
-  sig_post [accumulateContract, accumulate, mulSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  rw [h1.r0, h1.r1, h1.r2, hm, h1.rsp, h1.1.2] at hq
-  simp only [Arg.val] at hq
-  rw [L.wpolyAt c3, L.wpolyAt c4, L.wpolyAt c5] at hq
   exact hq
 
 theorem mul_pub {x y x1 y1 : State} {h f g : Ptr} (hb : h.1 ∈ bases ∧ f.1 ∈ bases ∧ g.1 ∈ bases) (e : SameB x y)
@@ -699,21 +671,100 @@ theorem mulAt_tr {P : Prims} (C : CalleeOk P.mul (productContract P.montgomery X
   sig_pub [Contract.mxFree, productContract, mulSig, X86_64.abi, VG.X86_64.argRegs]
   exact mul_pub ⟨ptr_bs hS c3, ptr_bs hS c4, ptr_bs hS c5⟩ e h1 h2
 
-theorem mulAddAt_tr {P : Prims} (C : CalleeOk P.mulAdd (accumulateContract P.montgomery X86_64.abi 16)) {rbs wbs : List (Reg × Nat)}
-    (hS : LayOk (rbs ++ wbs)) {h f g : Ptr} (hc : mulChk (rbs ++ wbs) wbs h f g = true) {Q : State → State → Prop}
+/-! ## Sums of products -/
+
+/-- Polynomial `j` of the family at `p`. -/
+abbrev famP (p : Ptr) (j : Nat) : Ptr := (p.1, p.2 + 1024 * j)
+
+theorem pa_famP (s : State) (p : Ptr) (j : Nat) : pa s (famP p j) = pa s p + BitVec.ofNat 64 (1024 * j) := by
+  simp only [pa]; rw [VG.Offset.add_add]
+
+/-- What a call of `vg_mldsa_dot{c}` needs of the layout. -/
+def dotChk (bs wbs : List (Reg × Nat)) (c : Nat) (h f g : Ptr) : Bool :=
+  sepB bs h 1024 f (c * 256 * 4) && sepB bs h 1024 g (c * 256 * 4) && inB bs h 1024 && inB bs f (c * 256 * 4) &&
+    inB bs g (c * 256 * 4) && inB wbs h 1024 &&
+    (List.range c).all fun j => inB bs (famP f j) 1024 && inB bs (famP g j) 1024
+
+theorem dotChk_fam {bs wbs : List (Reg × Nat)} {c : Nat} {h f g : Ptr} (hc : dotChk bs wbs c h f g = true) :
+    ∀ j < c, inB bs (famP f j) 1024 = true ∧ inB bs (famP g j) 1024 = true := fun j hj => by
+  simp only [dotChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
+  exact hc.2 j hj
+
+theorem dot_args {bs wbs : List (Reg × Nat)} (L : LayOk bs) {c : Nat} {h f g : Ptr} (hc : dotChk bs wbs c h f g = true) :
+    ∀ a ∈ mulArgs h f g, a.2.Ok ∧ a.1 ∈ argRegs := by
+  simp only [dotChk, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, _⟩, _⟩ := hc
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  exact ⟨⟨ptr_ok L c3, by decide⟩, ⟨ptr_ok L c4, by decide⟩, ⟨ptr_ok L c5, by decide⟩⟩
+
+section
+variable {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {c : Nat} {h f g : Ptr}
+  (hc : dotChk (rbs ++ wbs) wbs c h f g = true)
+include L hc
+
+theorem dot_cov : Covers ([⟨pa s f, c * 256 * 4⟩, ⟨pa s g, c * 256 * 4⟩] ++ [⟨pa s h, 1024⟩]) (s.rd ++ s.wr) ∧
+    Covers [⟨pa s h, 1024⟩] s.wr := by
+  simp only [dotChk, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, c6⟩, _⟩ := hc
+  exact ⟨Covers.append_left (Covers.cons (L.cR c4) (L.cR c5)) (L.cR c3), L.cW c6⟩
+
+theorem dot_pre (hf : ∀ j < c, Reduced s.mem (pa s (famP f j))) (hg : ∀ j < c, Reduced s.mem (pa s (famP g j)))
+    {s1 : State} (h1 : Args (mulArgs h f g) s s1) :
+    (dotContract c mont X86_64.abi 16).pre
+      (s1.callEntry.withRegions [⟨pa s f, c * 256 * 4⟩, ⟨pa s g, c * 256 * 4⟩] [⟨pa s h, 1024⟩]) := by
+  have fam := dotChk_fam hc
+  simp only [dotChk, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, _⟩, _⟩ := hc
+  have g1 : s1.gpr .rdi = pa s h := h1.r0
+  have g2 : s1.gpr .rsi = pa s f := h1.r1
+  have g3 : s1.gpr .rdx = pa s g := h1.r2
+  sig_pre [dotContract, dotSig, X86_64.abi, VG.X86_64.argRegs]
+  rw [g1, g2, g3, h1.rsp, h1.1.2]
+  have pos : ∀ {p : Ptr} (v : BitVec 64), (∀ j < c, inB (rbs ++ wbs) (famP p j) 1024 = true) →
+      (∀ j < c, Reduced s.mem (pa s (famP p j))) →
+      ∀ j < c, PositiveReduced (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p + BitVec.ofNat 64 (1024 * j)) :=
+    fun v hi hr j hj k hk => by
+      rw [← pa_famP]
+      exact Nat.lt_trans (L.wreduced (hi j hj) v (hr j hj) k hk) (by decide)
+  exact ⟨L.sp16, rfl, rfl, L.disj c1, L.disj c2, L.ret8 c3, L.ret8 c4, L.ret8 c5, L.stk16 c3, L.stk16 c4,
+    L.stk16 c5, L.nwp c3, L.nwp c4, L.nwp c5, pos _ (fun j hj => (fam j hj).1) hf, pos _ (fun j hj => (fam j hj).2) hg⟩
+
+end
+
+theorem dotAt_ok {P : Prims} {c : Nat} (C : CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16))
+    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {h f g : Ptr}
+    (hc : dotChk (rbs ++ wbs) wbs c h f g = true) (hf : ∀ j < c, Reduced s.mem (pa s (famP f j)))
+    (hg : ∀ j < c, Reduced s.mem (pa s (famP g j))) :
+    WP isa (dotAt P c h f g) s fun s' => PPostB s s' [(h, 1024)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+      PolyIs s'.mem (pa s h) (encode P.montgomery (dotNTT (fun j => polyAt s.mem (pa s (famP f j)))
+        (fun j => polyAt s.mem (pa s (famP g j))) c)) := by
+  refine WP.mono (callAt_ok C.correct C.nosp C.depth (dot_args L.ok hc) (by simp only [List.map_cons, List.map_nil]; decide)
+    (fun s1 h1 => dot_pre L hc hf hg h1) (dot_cov L hc).1 (dot_cov L hc).2)
+    fun s' ⟨hP, s1, h1, s₂, hm, _, hq⟩ => ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
+  have fam := dotChk_fam hc
+  sig_post [dotContract, dotSig, X86_64.abi, VG.X86_64.argRegs] at hq
+  rw [h1.r0, h1.r1, h1.r2, hm, h1.rsp, h1.1.2] at hq
+  simp only [Arg.val] at hq
+  rw [VG.Proof.MlDsa.Arith.dotNTT_congr (fun j hj => by rw [← pa_famP, L.wpolyAt (fam j hj).1])
+    (fun j hj => by rw [← pa_famP, L.wpolyAt (fam j hj).2])] at hq
+  exact hq
+
+theorem dotAt_tr {P : Prims} {c : Nat} (C : CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16))
+    {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) {h f g : Ptr}
+    (hc : dotChk (rbs ++ wbs) wbs c h f g = true) {Q : State → State → Prop}
     (hQ : ∀ x y, Q x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧
-      (Reduced x.mem (pa x h) ∧ Reduced x.mem (pa x f) ∧ Reduced x.mem (pa x g)) ∧
-      (Reduced y.mem (pa y h) ∧ Reduced y.mem (pa y f) ∧ Reduced y.mem (pa y g)) ∧ SameB x y) :
-    RelCT isa Q (mulAddAt P h f g) fun _ _ => True := by
-  refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (mul_args hS hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
+      ((∀ j < c, Reduced x.mem (pa x (famP f j))) ∧ ∀ j < c, Reduced x.mem (pa x (famP g j))) ∧
+      ((∀ j < c, Reduced y.mem (pa y (famP f j))) ∧ ∀ j < c, Reduced y.mem (pa y (famP g j))) ∧ SameB x y) :
+    RelCT isa Q (dotAt P c h f g) fun _ _ => True := by
+  refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (dot_args hS hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
   intro x y x1 y1 hp h1 h2
   obtain ⟨Lx, Ly, rx, ry, e⟩ := hQ x y hp
-  refine ⟨_, _, _, _, mulAdd_pre (mont := P.montgomery) Lx hc rx.1 rx.2.1 rx.2.2 h1, mulAdd_pre (mont := P.montgomery) Ly hc ry.1 ry.2.1 ry.2.2 h2, ?_,
-    (mul_cov Lx hc).1, (mul_cov Lx hc).2, (mul_cov Ly hc).1, (mul_cov Ly hc).2, e.2⟩
+  refine ⟨_, _, _, _, dot_pre (mont := P.montgomery) Lx hc rx.1 rx.2 h1, dot_pre (mont := P.montgomery) Ly hc ry.1 ry.2 h2, ?_,
+    (dot_cov Lx hc).1, (dot_cov Lx hc).2, (dot_cov Ly hc).1, (dot_cov Ly hc).2, e.2⟩
   have hc' := hc
-  simp only [mulChk, Bool.and_eq_true] at hc'
-  obtain ⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, _⟩ := hc'
-  sig_pub [Contract.mxFree, accumulateContract, mulSig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [dotChk, Bool.and_eq_true] at hc'
+  obtain ⟨⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, _⟩, _⟩ := hc'
+  sig_pub [Contract.mxFree, dotContract, dotSig, X86_64.abi, VG.X86_64.argRegs]
   exact mul_pub ⟨ptr_bs hS c3, ptr_bs hS c4, ptr_bs hS c5⟩ e h1 h2
 
 /-! ## Subtraction -/

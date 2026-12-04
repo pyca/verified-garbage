@@ -36,7 +36,9 @@ materialize_code Arith.lazyNtt
 materialize_code Arith.montInvBody
 materialize_code Arith.montNttInvAvx2
 materialize_code Arith.montMulAvx2
-materialize_code Arith.montMulAddAvx2
+materialize_code Arith.dot4Avx2 := Arith.dotAvx2 4
+materialize_code Arith.dot5Avx2 := Arith.dotAvx2 5
+materialize_code Arith.dot7Avx2 := Arith.dotAvx2 7
 materialize_code Arith.addAvx2
 materialize_code Arith.subAvx2
 materialize_code Round.highBitsAvx2

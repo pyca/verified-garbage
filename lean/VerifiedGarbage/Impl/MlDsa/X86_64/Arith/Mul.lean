@@ -3,18 +3,16 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Vec
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_multiply_ntt` and `vg_mldsa_multiply_add_ntt`
+# ML-DSA on x86-64: `vg_mldsa_multiply_ntt`
 
-`multiplyNTT(h = rdi, f = rsi, g = rdx)` and `multiplyAddNTT(h = rdi,
-f = rsi, g = rdx)` compute on four coefficients at a time, as doublewords of
-SSE registers (see `Vec.lean`), with `rdi`, `rsi` and `rdx` pointing at
+`multiplyNTT(h = rdi, f = rsi, g = rdx)` computes on four coefficients at a
+time, as doublewords of SSE registers (see `Vec.lean`), with `rdi`, `rsi` and `rdx` pointing at
 coefficient `4i` of `h`, `f` and `g`, and `rcx = 63 - i` counting down:
 `vmont` of `f` by `g` is `f · g · 2⁻³²`, and `vmont` of that by
 `2⁶⁴ mod q = 2365951` (in `xmm11`) is `f · g`, less than `2q`, which `vcsub`
-reduces (for `multiplyAddNTT`, `h` is then added and the sum reduced), and
-it is stored to `h`.
+reduces, and it is stored to `h`.
 
-The functions have no working space and use no stack. The last four
+The function has no working space and uses no stack. The last four
 coefficients of `h` are loaded to `xmm6` first, the loop stores the first
 252, and the last four are computed from registers and stored last. Every
 address and branch depends only on the pointers.
@@ -40,9 +38,6 @@ def mulCore : List Instr :=
   ([.xop (.pshufd .xmm12 .xmm13 0xF5)] : List Instr) ++ vmont .xmm3 .xmm13 .xmm12 .xmm2 .xmm4 ++
     vmont .xmm3 .xmm11 .xmm11 .xmm2 .xmm4 ++ vcsub .xmm3 .xmm2
 
-/-- `h + f · g` for four coefficients, in `[0, q)`, in `xmm3`. -/
-def mulAddCore : List Instr := mulCore ++ [xb .paddd .xmm3 .xmm5] ++ vcsub .xmm3 .xmm2
-
 /-- Store `xmm3` to `h` and advance the three pointers. -/
 def mulTail : List Instr :=
   [.movdquStore (at_ .rdi 0) .xmm3, .alu .add .rdi (.imm 16), .alu .add .rsi (.imm 16),
@@ -59,7 +54,5 @@ def mulFn (core : List Instr) : Prog isa :=
       (.block [.movdquStore (at_ .rdi 0) .xmm3]))
 
 def mul : Prog isa := mulFn mulCore
-
-def mulAdd : Prog isa := mulFn mulAddCore
 
 end VG.Impl.MlDsa.X86_64.Arith

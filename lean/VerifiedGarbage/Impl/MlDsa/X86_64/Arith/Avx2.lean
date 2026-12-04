@@ -8,8 +8,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Avx2
 # ML-DSA on x86-64: the polynomial arithmetic with AVX2
 
 `vg_mldsa_ntt_avx2`, `vg_mldsa_inv_ntt_avx2`, `vg_mldsa_multiply_ntt_avx2`,
-`vg_mldsa_multiply_add_ntt_avx2`, `vg_mldsa_add_avx2` and
-`vg_mldsa_sub_avx2` are their SSE2 versions (`Ntt.lean`, `Mul.lean`,
+`vg_mldsa_add_avx2` and `vg_mldsa_sub_avx2` are their SSE2 versions (`Ntt.lean`, `Mul.lean`,
 `AddSub.lean`) on eight coefficients at a time, four in each 128-bit lane of
 AVX2 registers: in each lane, the VEX.256 form of the SSE2 code (`toY`,
 `Impl/MlKem/X86_64/Avx.lean`) does what the SSE2 code does to an `xmm`
@@ -185,8 +184,6 @@ def ymulFn (core : List Instr) : Prog isa :=
 
 def mulAvx2 : Prog isa := ymulFn mulCore
 
-def mulAddAvx2 : Prog isa := ymulFn mulAddCore
-
 /-! ## Sums and differences -/
 
 /-- The body of `add` and `sub` on eight coefficients at a time. -/
@@ -202,8 +199,8 @@ def subAvx2 : Prog isa :=
 
 /-- The AVX2 code. -/
 def Backend.avx2 : Backend :=
-  ⟨nttAvx2, nttInvAvx2, mulAvx2, mulAddAvx2, addAvx2, subAvx2, Round.highBitsAvx2,
+  ⟨nttAvx2, nttInvAvx2, mulAvx2, addAvx2, subAvx2, Round.highBitsAvx2,
     Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.useHintAvx2, Sample.Rej5.rejNTT4Avx2,
-    Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", false, .block [], .block [], .block [], "_avx2"⟩
+    Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", false, .block [], .block [], .block [], .block [], .block [], .block [], "_avx2"⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

@@ -286,8 +286,7 @@ theorem ipAt_tr {t : Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog 
 
 /-! ## Products -/
 
-/-- What a call of `vg_mldsa_multiply_ntt` or `vg_mldsa_multiply_add_ntt` on
-`h`, `f`, `g` needs of the layout. -/
+/-- What a call of `vg_mldsa_multiply_ntt` on `h`, `f`, `g` needs of the layout. -/
 def mulChk (bs wbs : List (Reg × Nat)) (h f g : Ptr) : Bool :=
   inB wbs h 1024 && inB bs h 1024 && inB bs f 1024 && inB bs g 1024 && sepB bs h 1024 f 1024 &&
     sepB bs h 1024 g 1024 && decide (h.1 ∈ bases) && decide (h.2 < 2 ^ 31) && decide (f.1 ∈ bases) &&

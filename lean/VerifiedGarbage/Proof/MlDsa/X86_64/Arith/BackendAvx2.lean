@@ -52,12 +52,11 @@ section
 section
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_multiply_ntt_avx2` and `vg_mldsa_multiply_add_ntt_avx2`
+# ML-DSA on x86-64: `vg_mldsa_multiply_ntt_avx2`
 
-As `vg_mldsa_multiply_ntt` and `vg_mldsa_multiply_add_ntt` (`Mul.lean`) on
-eight coefficients at a time: each iteration of the loop loads eight
+As `vg_mldsa_multiply_ntt` (`Mul.lean`) on eight coefficients at a time: each iteration of the loop loads eight
 coefficients of `f`, `g` and `h` and, in each lane, does what the SSE2 code's
-`mulCore` (`mulAddCore`) does (`ylanes`), on the coefficients `8i + 4l` to `8i +
+`mulCore` does (`ylanes`), on the coefficients `8i + 4l` to `8i +
 4l + 3` of lane `l`, and stores the eight results (`YMul.step`); the loop
 stores the first 248 (`YMul.loop_ok`), and the last eight, from the
 coefficients of `h` in `ymm6` (`YMul.last`), are stored after MXCSR is loaded
@@ -415,7 +414,6 @@ open VG.Spec.MlDsa (q n Poly Zq)
 open VG.Proof.MlDsa (coeffAt polyAt Reduced)
 
 abbrev montMulK : Contract isa := mulK (fun _ f g => Proof.MlDsa.montgomeryMultiplyNTT f g) fun _ _ => True
-abbrev montMulAddK : Contract isa := mulK Proof.MlDsa.montgomeryMultiplyAddNTT Reduced
 
 theorem montMul_get (f g : Poly) {i : Nat} (hi : i < n) :
     (Proof.MlDsa.montgomeryMultiplyNTT f g)[i]! = f[i]! * g[i]! * Proof.MlDsa.montgomeryRInv := by
@@ -432,32 +430,12 @@ theorem montMulY_correct (s : State) (hs : montMulK.pre s) :
   exact ⟨t, s', he, abiPreserved_of_ctl (by decide +kernel) he (gprPreserved_of hk (by decide) hf
     (by simpa using hs.2.2.2.2.1)), hq⟩
 
-theorem montMulAddY_correct (s : State) (hs : montMulAddK.pre s) :
-    ∃ t s', Exec isa montMulAddAvx2 s t s' ∧ abiPreserved s s' ∧ montMulAddK.post s s' := by
-  obtain ⟨t, s', he, hk, hf, hq⟩ := YMul.fn_ok hs (core := montMulAddCore) (Fv := montMulAddV)
-    (fun s hc _ => montMulAddCore_ok hc) lane_montMulAddCore
-    (fun i hi x y z hx hy hz e he => by
-      rw [Proof.MlDsa.montgomeryMultiplyAddNTT, add_get _ _ (by rw [n_eq]; omega_using [hi, he]), montMul_get _ _ (by rw [n_eq]; omega_using [hi, he])]
-      exact montMulAdd_lane hx hy (c := fun e => (polyAt s.mem (s.gpr .rdi))[4 * i + e]!)
-        (fun e he => by rw [hz e he, polyAt_val hs.2.2.2.2.2.2.2.1 (by rw [n_eq]; omega_using [hi, he])]) he)
-    (by decide +kernel)
-  exact ⟨t, s', he, abiPreserved_of_ctl (by decide +kernel) he (gprPreserved_of hk (by decide) hf
-    (by simpa using hs.2.2.2.2.1)), hq⟩
-
 theorem montMulY_ct : ConstantTime isa montMulK.pre montMulK.pub montMulAvx2 :=
-  VG.Taint.constantTime (A := taint) mulτ mul_agree (by taint_decide)
-
-theorem montMulAddY_ct : ConstantTime isa montMulAddK.pre montMulAddK.pub montMulAddAvx2 :=
   VG.Taint.constantTime (A := taint) mulτ mul_agree (by taint_decide)
 
 theorem montMulY_verified : Verified X86_64.target montMulAvx2 (Proof.MlDsa.montgomeryMulContract X86_64.abi) :=
   Verified.of_correct montMulY_correct montMulY_ct (by
     mldsa_implies [Proof.MlDsa.montgomeryMulContract, Proof.MlDsa.mulSig, mulK, X86_64.abi, X86_64.argRegs]
-      [mulSat] using mulSat)
-
-theorem montMulAddY_verified : Verified X86_64.target montMulAddAvx2 (Proof.MlDsa.montgomeryMulAddContract X86_64.abi) :=
-  Verified.of_correct montMulAddY_correct montMulAddY_ct (by
-    mldsa_implies [Proof.MlDsa.montgomeryMulAddContract, Proof.MlDsa.mulSig, mulK, X86_64.abi, X86_64.argRegs]
       [mulSat] using mulSat)
 
 end VG.Proof.MlDsa.X86_64.Arith
@@ -734,7 +712,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 
 /-- The AVX2 code. -/
 theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
@@ -744,8 +722,6 @@ def ArithImpl.avx2 : ArithImpl where
       invNtt := FnOk.of Arith.MontgomeryInv.verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
       mul := FnOk.of Arith.montMulY_verified (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      mulAdd := FnOk.of Arith.montMulAddY_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
       add := FnOk.of Arith.addY_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
@@ -771,6 +747,11 @@ def ArithImpl.avx2 : ArithImpl where
           by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
       streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)⟩
+      dot := fun c hc => by
+        rcases hc with rfl | rfl | rfl
+        · exact FnOk.of Arith.YDot.sum_verified4 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+        · exact FnOk.of Arith.YDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+        · exact FnOk.of Arith.YDot.sum_verified7 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       dotInv := fun c hc => by
         rcases hc with rfl | rfl | rfl
         · exact FnOk.of Arith.YDot.verified4 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
@@ -788,7 +769,7 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     sfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 /-- AVX2 arithmetic with the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they

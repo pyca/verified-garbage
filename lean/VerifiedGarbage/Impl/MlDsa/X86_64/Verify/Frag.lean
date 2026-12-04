@@ -88,7 +88,7 @@ def glue : List (Reg × Arg) → List Instr
   | (d, a) :: as => a.instrs d ++ glue as
 
 /-- How the functions that differ between the variants are called: which of
-them (0–7: `vg_mldsa_ntt`, `_inv_ntt`, `_multiply_ntt`, `_multiply_add_ntt`,
+them (0–7: `vg_mldsa_ntt`, `_inv_ntt`, `_multiply_ntt`, `_dot{ℓ}`,
 `_sub`, `_use_hint`, `_norm_lt`, `_rej_ntt_poly4`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
@@ -145,7 +145,10 @@ structure Prims where
   ntt : Prog isa
   invNtt : Prog isa
   mul : Prog isa
-  mulAdd : Prog isa
+  /-- `vg_mldsa_dot4`, `5` and `7` (`Arith.Backend`). -/
+  dot4 : Prog isa
+  dot5 : Prog isa
+  dot7 : Prog isa
   sub : Prog isa
   rejNtt : Prog isa
   ball : Prog isa
@@ -174,8 +177,17 @@ def invNttAt (f : Ptr) (cl : Caller := direct) : Prog isa :=
 def mulAt (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) P.mul [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 2)
 
-def mulAddAt (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt ((if P.montgomery then "vg_mldsa_montgomery_multiply_add_ntt" else "vg_mldsa_multiply_add_ntt") ++ P.asfx) P.mulAdd [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 3)
+/-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
+abbrev Prims.dot (c : Nat) : Prog isa := if c = 4 then P.dot4 else if c = 5 then P.dot5 else P.dot7
+
+/-- The name of `vg_mldsa_dot{c}`, written out (the kernel evaluates code, and
+`toString` on `Nat` is well-founded recursion). -/
+abbrev dotName (c : Nat) : String :=
+  if c = 4 then "vg_mldsa_dot4" else if c = 5 then "vg_mldsa_dot5" else "vg_mldsa_dot7"
+
+/-- The sum of the products of the `c` polynomials from `f` and the `c` from `g`, to `h`. -/
+def dotAt (c : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt (dotName c ++ P.asfx) (P.dot c) [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 3)
 
 def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_sub" ++ P.asfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)] (cl 4)
 

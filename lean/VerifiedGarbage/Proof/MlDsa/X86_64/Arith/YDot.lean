@@ -1064,4 +1064,54 @@ theorem verified7 : Verified X86_64.target (dotInvAvx2 7) (Proof.MlDsa.dotInvers
   Verified.of_correct (correct (by decide) (by decide +kernel) (by decide +kernel)) ct7
     (by dot_implies dotSat 7)
 
+/-! ## The sum alone -/
+
+theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
+    (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (dotAvx2 c) = true)
+    (hctl : ctlOk (dotAvx2 c) = true) (s : State) (hs : (sumK true c).pre s) :
+    ∃ t s', Exec isa (dotAvx2 c) s t s' ∧ abiPreserved s s' ∧ (sumK true c).post s s' := by
+  obtain ⟨hrd, hwr, d1, d2, r1, pa, pb⟩ := hs
+  have hW : WP isa (dotAvx2 c) s fun s' => PolyIs s'.mem (s.gpr .rdi) (Representation.encode true (Proof.MlDsa.dotNTT
+      (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
+      (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c)) ∧
+      Frame [pR (s.gpr .rdi)] s.mem s'.mem := by
+    refine WP.seq ?_
+    rw [WP.block_append_iff]
+    refine WP.mono (yconsts_ok s) fun s2 ⟨c2, k2, m2, _, _⟩ => ?_
+    refine WP.mono (Q := fun (s3 : State) => s3.gpr .r8 = s.gpr .rdi ∧ s3.gpr .r10 = s.gpr .rsi ∧
+        GOnly [.r8, .r10] s2 s3 ∧ s3.ymmHi = s2.ymmHi)
+      (by vrund [k2.gpr (r := .rdi) (by decide), k2.gpr (r := .rsi) (by decide)]; exact ⟨by gonlyd, rfl⟩)
+      fun s3 ⟨h8, h10, og, hy⟩ => ?_
+    have c3 : YConsts s3 := ylanes_gpr (s := s2) (GOnly.lane og hy) (YOnly.refl [] s2) c2 (by decide) (by decide)
+    have k3 : Keep [.rax, .r8, .r10] s s3 := (k2.trans og.keep).mono (by simp)
+    have m3 : s3.mem = s.mem := by rw [og.mem, m2]
+    have hr : ∀ p : Addr, famR p c ∈ s.rd → ∀ j < c, ∀ k, k + 8 ≤ 256 →
+        InRegions (s3.rd ++ s3.wr) (coeffAddr (p + BitVec.ofNat 64 (1024 * j)) k) 32 := fun p hp j hj k hk =>
+      ⟨famR p c, by rw [k3.2.1]; exact List.mem_append_left _ hp, by
+        rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc7, hj, hk])⟩
+    refine WP.seq (WP.mono (pass_ok (s₀ := s3) hc7 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
+      (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
+      (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
+      (fun j hj k hk => by rw [famV, m3]; exact pa j hj k (by rw [n_eq]; exact hk))
+      (fun j hj k hk => by rw [famV, m3]; exact pb j hj k (by rw [n_eq]; exact hk))
+      h8 h10 (k3.gpr (by decide)) c3) fun u ⟨hP, _, fu⟩ => ?_)
+    refine WP.mono (Q := fun (v : State) => v.mem = u.mem) (by simp only [yepi]; vrund; rfl) fun v hv => ?_
+    rw [hv]
+    rw [dotOut_eq (m := s.mem) (fun _ _ _ _ => by rw [m3]) (fun _ _ _ _ => by rw [m3])] at hP
+    exact ⟨hP, by rw [← m3]; exact fu⟩
+  obtain ⟨tr, s', he, ⟨hP, hf⟩, hk2⟩ := WP.keep [.rax, .rcx, .rdx, .r8, .r10] hW (writesOnly_of hk)
+  exact ⟨tr, s', he, abiPreserved_of_ctl hctl he (gprPreserved_of hk2 (by decide) hf (by simpa using r1)), hP⟩
+
+theorem sum_verified4 : Verified X86_64.target (dotAvx2 4) (Representation.dotContract 4 true X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 4) (by taint_decide)) (by sum_implies 4)
+
+theorem sum_verified5 : Verified X86_64.target (dotAvx2 5) (Representation.dotContract 5 true X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 5) (by taint_decide)) (by sum_implies 5)
+
+theorem sum_verified7 : Verified X86_64.target (dotAvx2 7) (Representation.dotContract 7 true X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 7) (by taint_decide)) (by sum_implies 7)
+
 end VG.Proof.MlDsa.X86_64.Arith.YDot

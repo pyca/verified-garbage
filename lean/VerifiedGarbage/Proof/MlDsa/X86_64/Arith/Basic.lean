@@ -84,9 +84,8 @@ def accK (t : Poly → Poly → Poly) : Contract isa where
   post s s' := PolyIs s'.mem (s.gpr .rdi) (t (polyAt s.mem (s.gpr .rdi)) (polyAt s.mem (s.gpr .rsi)))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
-/-- `vg_mldsa_multiply_ntt(h = rdi, f = rsi, g = rdx)` and
-`vg_mldsa_multiply_add_ntt`: `h` becomes `t h f g`, if `hPre` of `h` (for
-`vg_mldsa_multiply_add_ntt`, that it is reduced). -/
+/-- `vg_mldsa_multiply_ntt(h = rdi, f = rsi, g = rdx)`: `h` becomes `t h f g`,
+if `hPre` of `h`. -/
 def mulK (t : Poly → Poly → Poly → Poly) (hPre : Mem → Addr → Prop) : Contract isa where
   pre s :=
     s.rd = [pR (s.gpr .rsi), pR (s.gpr .rdx)] ∧ s.wr = [pR (s.gpr .rdi)] ∧

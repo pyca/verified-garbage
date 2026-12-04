@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Blocks
 import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
+import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Flag
@@ -762,14 +763,14 @@ abbrev wsR (p : Params) (r : Nat) : List (Ptr × Nat) :=
 
 /-- The facts about the parameters row `r` needs. -/
 def rowChk (p : Params) (r : Nat) : Bool :=
-  (List.range p.ℓ).all (fun c => mulChk (vB p) (vW p) pW (pA p.ℓ r c) (pZ c)) &&
+  dotChk (vB p) (vW p) p.ℓ pW (pA p.ℓ r 0) (pZ 0) &&
     t1Chk (vB p) (vW p) (.rbp, 32 + 320 * r) pT && decide (32 + 320 * r + 320 ≤ p.pkLen) &&
     ipChk (vB p) (vW p) pT && ipChk (vB p) (vW p) pW && mulChk (vB p) (vW p) pT2 pC pT &&
     subChk (vB p) (vW p) pW pT2 && uhChk (vB p) (vW p) (pH r) pW pW1 && decide (p.γ₂ ∈ gamma2s) &&
     sbpChk (vB p) (vW p) pW1 (sc (oB + w1Len p * r)) (w1Len p) && decide (w1Max p ∈ simpleBitPackBounds) &&
     decide (w1Len p = 32 * bitlen (w1Max p)) && keepC p (wsR p r) 100 && keepB (vB p) (wsR p r) pC 1024 &&
     (List.range r).all (fun r' => keepB (vB p) (wsR p r) (sc (oB + w1Len p * r')) (w1Len p)) &&
-    keepB (vB p) [(pT, 1024), (sc oSS, 1024), (pT2, 1024)] pW 1024 && decide (1 ≤ p.ℓ) &&
+    keepB (vB p) [(pT, 1024), (sc oSS, 1024), (pT2, 1024)] pW 1024 && decide (p.ℓ = 4 ∨ p.ℓ = 5 ∨ p.ℓ = 7) &&
     decide (w1Max p = (q - 1) / (2 * p.γ₂) - 1)
 
 theorem rowChk_all : ∀ p ∈ params, ∀ r < p.k, rowChk p r = true := by decide +kernel
@@ -785,7 +786,7 @@ theorem wsR_bases (p : Params) (r : Nat) : ∀ w ∈ wsR p r, w.1.1 ∈ bases :=
 
 /-- `rowChk`, piece by piece. -/
 structure RowC (p : Params) (r : Nat) : Prop where
-  mul : ∀ c < p.ℓ, mulChk (vB p) (vW p) pW (pA p.ℓ r c) (pZ c) = true
+  dot : dotChk (vB p) (vW p) p.ℓ pW (pA p.ℓ r 0) (pZ 0) = true
   t1 : t1Chk (vB p) (vW p) (.rbp, 32 + 320 * r) pT = true
   pk : 32 + 320 * r + 320 ≤ p.pkLen
   ipT : ipChk (vB p) (vW p) pT = true
@@ -801,7 +802,7 @@ structure RowC (p : Params) (r : Nat) : Prop where
   keepC' : keepB (vB p) (wsR p r) pC 1024 = true
   rows : ∀ r' < r, keepB (vB p) (wsR p r) (sc (oB + w1Len p * r')) (w1Len p) = true
   keepW : keepB (vB p) [(pT, 1024), (sc oSS, 1024), (pT2, 1024)] pW 1024 = true
-  l1 : 1 ≤ p.ℓ
+  l : p.ℓ = 4 ∨ p.ℓ = 5 ∨ p.ℓ = 7
   max : w1Max p = (q - 1) / (2 * p.γ₂) - 1
 
 theorem rowC {p : Params} (hp : p ∈ params) {r : Nat} (hr : r < p.k) : RowC p r := by
@@ -831,14 +832,20 @@ theorem PPostB.accR {p : Params} {r : Nat} {s s₁ s₂ : State} {ws : List (Ptr
 theorem pa_rbx {s s' : State} {W : List Region} (hP : PostB s s' W) (o : Nat) : pa s' (.rbx, o) = pa s (.rbx, o) :=
   hP.pa (show Reg.rbx ∈ bases by decide)
 
-/-- After `Σ_{s < j} Â[r, s] ẑ[s]`, from `s₀`. -/
-def DI (mont : Bool) (p : Params) (σ : State) (A' : Nat → Nat → Poly) (r j : Nat) (s₀ st : State) : Prop :=
-  PPostB s₀ st [(pW, 1024)] ∧ st.gpr .r15 = s₀.gpr .r15 ∧ PolyIs st.mem (pa s₀ pW) (encode mont (dotAcc p (vSig p σ) A' r j))
+/-- After `Σₛ Â[r, s] ẑ[s]`, from `s₀`. -/
+def DI (mont : Bool) (p : Params) (σ : State) (A' : Nat → Nat → Poly) (r : Nat) (s₀ st : State) : Prop :=
+  PPostB s₀ st [(pW, 1024)] ∧ st.gpr .r15 = s₀.gpr .r15 ∧ PolyIs st.mem (pa s₀ pW) (encode mont (dotAcc p (vSig p σ) A' r p.ℓ))
 
 theorem SC.zHat {p : Params} {h : List (Vector Bool n)} {A' : Nat → Nat → Poly} {Q : Prop} [Decidable Q]
     {cH : Poly} {r : Nat} {σ s : State} (hs : SC p h A' Q p.ℓ cH r σ s) {c : Nat} (hc : c < p.ℓ) :
     PolyIs s.mem (pa s (pZ c)) (zHat p (vSig p σ) c) := by
   have := hs.z c hc; rwa [ifp hc] at this
+
+theorem famP_pA (l r j : Nat) : famP (pA l r 0) j = pA l r j := by
+  simp only [famP, pA, pS, sc, oP, Prod.mk.injEq, true_and]; omega_using []
+
+theorem famP_pZ (j : Nat) : famP (pZ 0) j = pZ j := by
+  simp only [famP, pZ, pS, sc, oP, Prod.mk.injEq, true_and]; omega_using []
 
 section Dot
 variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
@@ -846,38 +853,18 @@ variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : Stat
   {r : Nat} (hr : r < p.k) {s₀ : State} (hs : SC p h A' Q p.ℓ cH r σ s₀)
 include C hp hv hr hs
 
-theorem dotFirst_ok : WP isa (mulAt P pW (pA p.ℓ r 0) (pZ 0)) s₀ (DI P.montgomery p σ A' r 1 s₀) := by
-  have R := rowC hp hr
-  refine WP.mono (mulAt_ok C.mul (hs.t.lay hp hv) (R.mul 0 R.l1) (hs.a r hr 0 R.l1).1 (hs.zHat R.l1).1)
-    fun s₁ ⟨hP₁, e₁, hq₁⟩ => ⟨hP₁, e₁, ?_⟩
-  rw [(hs.a r hr 0 R.l1).2, (hs.zHat R.l1).2] at hq₁
-  simp only [dotAcc, add_zero_left]
-  exact hq₁
+omit C hp hv in
+theorem SC.dotRed : (∀ j < p.ℓ, Reduced s₀.mem (pa s₀ (famP (pA p.ℓ r 0) j))) ∧
+    ∀ j < p.ℓ, Reduced s₀.mem (pa s₀ (famP (pZ 0) j)) :=
+  ⟨fun j hj => by rw [famP_pA]; exact (hs.a r hr j hj).1, fun j hj => by rw [famP_pZ]; exact (hs.zHat hj).1⟩
 
-theorem dotStep_ok {k : Nat} (hk' : k < p.ℓ) {st : State} (hd : DI P.montgomery p σ A' r k s₀ st) :
-    WP isa (mulAddAt P pW (pA p.ℓ r k) (pZ k)) st (DI P.montgomery p σ A' r (k + 1) s₀) := by
+theorem dot_ok : WP isa (dot P p r) s₀ (DI P.montgomery p σ A' r s₀) := by
   have R := rowC hp hr
-  have L := hs.t.lay hp hv
-  obtain ⟨_, _, hZ, hA⟩ := keepC_spec R.keep
-  obtain ⟨hP, e, hW⟩ := hd
-  have H := hP.mono (sub1 (wsR_mem p r).1)
-  have ew : pa st pW = pa s₀ pW := pa_rbx hP _
-  have hz : k ≠ 100 := by have := kl_le p hp; omega_using [hk', this]
-  refine WP.mono (mulAddAt_ok C.mulAdd (L.post hP) (R.mul k hk') (by rw [ew]; exact hW.1)
-    (L.keepRed H (hA r hr k hk') (hs.a r hr k hk').1) (L.keepRed H (hZ k hk' hz) (hs.zHat hk').1))
-    fun s' ⟨hP', e', hq'⟩ => ?_
-  rw [ew, hW.2, L.keepPolyAt H (hA r hr k hk'), (hs.a r hr k hk').2, L.keepPolyAt H (hZ k hk' hz),
-    (hs.zHat hk').2, product, ← encode_add] at hq'
-  exact ⟨hP.trans hP' (fun w hw => by rw [List.mem_singleton.mp hw]; decide) (fun _ h => h) (fun _ h => h),
-    e'.trans e, hq'⟩
-
-theorem dot_ok : WP isa (dot P p r) s₀ (DI P.montgomery p σ A' r p.ℓ s₀) := by
-  have R := rowC hp hr
-  unfold dot
-  refine WP.seq (WP.mono (dotFirst_ok C hp hv hr hs) fun s₁ h₁ => ?_)
-  have := seqR_ok (I := fun j => DI P.montgomery p σ A' r j s₀) (p.ℓ - 1) 1
-    (fun k _ hk' st hd => dotStep_ok C hp hv hr hs (by omega_arith) hd) s₁ h₁
-  rwa [show 1 + (p.ℓ - 1) = p.ℓ by have := R.l1; omega_using [this]] at this
+  have hd := SC.dotRed hr hs
+  refine WP.mono (dotAt_ok (C.dot p.ℓ R.l) (hs.t.lay hp hv) R.dot hd.1 hd.2) fun s' ⟨hP, e, hq⟩ => ⟨hP, e, ?_⟩
+  rw [VG.Proof.MlDsa.Arith.dotNTT_congr (fun j hj => by rw [famP_pA, (hs.a r hr j hj).2])
+    (fun j hj => by rw [famP_pZ, (hs.zHat hj).2]), dotNTT, VG.Proof.MlDsa.Verify.foldl_dot] at hq
+  exact hq
 
 end Dot
 
@@ -926,7 +913,7 @@ variable {P : Prims} (C : PrimsOk P) (hp : p ∈ params) (hv : VPre p σ) {Q : P
 include C hp hv hr hs
 
 omit C hp hv hr hs in
-theorem DI.rf1 {s : State} (hd : DI P.montgomery p σ A' r p.ℓ s₀ s) : RF1 P.montgomery p σ A' r s₀ s :=
+theorem DI.rf1 {s : State} (hd : DI P.montgomery p σ A' r s₀ s) : RF1 P.montgomery p σ A' r s₀ s :=
   let ⟨hP, e, hq⟩ := hd
   ⟨⟨hP.mono (sub1 (wsR_mem p r).1), e⟩, by rw [pa_rbx hP]; exact hq⟩
 

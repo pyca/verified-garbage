@@ -39,7 +39,9 @@ def prims : Prims where
   ntt := Arith.ntt
   invNtt := Arith.nttInv
   mul := Arith.mul
-  mulAdd := Arith.mulAdd
+  dot4 := Arith.dotSse2 4
+  dot5 := Arith.dotSse2 5
+  dot7 := Arith.dotSse2 7
   sub := Arith.sub
   rejNtt := Sample.rejNTTShort
   ball := Sample.sampleInBall
@@ -57,7 +59,9 @@ def primsWith (B : Arith.Backend) : Prims :=
     ntt := B.ntt
     invNtt := B.invNtt
     mul := B.mul
-    mulAdd := B.mulAdd
+    dot4 := B.dot4
+    dot5 := B.dot5
+    dot7 := B.dot7
     sub := B.sub
     normLt := B.normLt
     useHint := B.useHint
@@ -83,7 +87,7 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.inPlaceContract at h ⊢
     exact calleeOf h
   mul := calleeOf v.ok.mul
-  mulAdd := calleeOf v.ok.mulAdd
+  dot c hc := calleeOf (v.ok.dot c hc)
   sub := calleeOf v.ok.sub
   rejNtt := (CalleeOk.of_verified Proof.MlDsa.X86_64.Sample.RejNttShort.verified (by decide)
     (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
