@@ -1,6 +1,6 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp4
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims
@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFold
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.TCB.Axioms
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp4
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims

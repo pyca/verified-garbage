@@ -20,7 +20,7 @@ def rejNTT8Sig : Sig where
     ("scratch", .array true .u64 1152)]
   ret := some .u32
 
-/-- `RejNTTPoly` eight times, as `rejNTT4Contract` does it four times: with
+/-- `RejNTTPoly` eight times, as `rejNTT3Contract` does it three times: with
 the 34-byte seeds `ρ₀, …, ρ₇` at `seeds` (`seed4`), writes `RejNTTPoly(ρₖ)`
 to the polynomial at `a + 1024 k` (`poly4`), reduced, for each `k`, and
 returns 1; or returns 0 if one does not finish within the least bound, and

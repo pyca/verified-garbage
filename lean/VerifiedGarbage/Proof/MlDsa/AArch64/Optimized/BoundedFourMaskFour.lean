@@ -25,12 +25,9 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejState
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentSeed
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPro
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentAbsorb
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.AbsorbPair
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Zero
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Absorb
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.SeedFrame
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Boundary
 import VerifiedGarbage.Proof.Framework.RegionsSub

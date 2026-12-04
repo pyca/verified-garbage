@@ -65,9 +65,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Lit
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.OptimizedSamples
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallee
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.SignCorrect
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.HashMu
@@ -77,11 +75,10 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootedCachedVerifySat
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedCallTwo
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp4
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp3
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call4
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp4
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Hash
@@ -376,357 +373,6 @@ end
 
 end
 
-/-! ### `MlDsa.AArch64.Verify.OptimizedSamplesDepth`, which only this module used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Impl.MlDsa.AArch64.KeyGen
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Proof.MlDsa.AArch64.Message
-
-/-- Replacing scalar rejection tails by the resident pair adds no stack depth. -/
-theorem samples_dle {P : Prims} {S : Nat} (hP : PrimsOk P S) (p : Params) :
-    DLe (S/16) (Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples P p) := by
-  obtain h1 : DLe (S/16) P.rejNtt := ⟨by have := hP.rejNtt.fd; omega_using [this], hP.rejNtt.nd⟩
-  obtain h4 : DLe (S/16) P.rej4 := ⟨by have := hP.rej4.fd; omega_using [this], hP.rej4.nd⟩
-  obtain hb : DLe (S/16) P.ball := ⟨by have := hP.ball.fd; omega_using [this], hP.ball.nd⟩
-  obtain h2 : DLe (S/16) Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code := by
-    obtain hd : Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code.aarch64Depth=0 := by decide +kernel
-    exact ⟨by rw [hd];omega_using [], by lit_decide⟩
-  unfold Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples
-    Impl.MlDsa.AArch64.Verify.OptimizedSamples.expAll
-  split
-  · unfold Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4
-      Impl.MlDsa.AArch64.Verify.OptimizedSamples.tail2
-      Impl.MlDsa.AArch64.Optimized.MatrixMask.code
-    dle_tac
-  · unfold Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4
-      Impl.MlDsa.AArch64.Optimized.MatrixMask.code
-    dle_tac
-
-theorem samples_depth {P : Prims} {S : Nat} (hP : PrimsOk P S) (p : Params) :
-    16*(Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples P p).aarch64Depth≤S := by
-  have := (samples_dle hP p).le
-  omega_using [this]
-
-theorem samples_noDit {P : Prims} {S : Nat} (hP : PrimsOk P S) (p : Params) :
-    (Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples P p).all (fun i => !i.touchesDit) = true :=
-  (samples_dle hP p).nd
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Verify.OptimizedSamplesFourTiming`, which only this module used -/
-
-section
-
-/-! ### `MlDsa.AArch64.Verify.OptimizedSamplesFour`, which only this module used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-open VG.Impl.MlDsa.AArch64.Call
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params Bounds rejNTTPoly minBounds)
-open VG.Proof.MlDsa (Reduced polyAt coeffAt poly4 seed4)
-open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlDsa.KeyGen (masked_one masked_zero)
-
-theorem vcall4_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {σ : State} (hp : vPre p S σ) {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) {s : State} (h : VS p σ (4*g) 4 s) :
-    WP isa (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g)))
-      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024))) s (VRs p σ (4*g+4)) := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
-  obtain L := h.va.vz.vc.lay hF hp
-  refine WP.seq (WP.mono (rej4At_ok hP.s64 hP.rej4 L
-    (seed := sc oSA4) (a := aP (4*g)) (ss := sc (oR4 p)) (by unfold rej4Chk; vlayd))
-    fun s2 ⟨hP2,h24,hred,hout⟩ => ?_)
-  obtain L2 := L.post hP2
-  obtain hr01 : (s2.gpr .x0).setWidth 32 = 0 ∨ (s2.gpr .x0).setWidth 32 = 1 := by
-    rcases hout with ⟨h1,_⟩ | ⟨h0,_⟩; exacts [.inr h1,.inl h0]
-  refine WP.seq (WP.mono (and24_ok s2) fun s20 ⟨h20,e24⟩ => ?_)
-  obtain hP20 : PPostB S s2 s20 [] := postB_of_keep h20.keep (by decide) (by rw [h20.mem]; exact Frame.refl _ _)
-  obtain L20 := L2.post hP20
-  obtain hr20 : (s20.gpr .x0).setWidth 32 = 0 ∨ (s20.gpr .x0).setWidth 32 = 1 := by rw [h20.get .x0]; exact hr01
-  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L20 (a := aP (4*g)) (N := 64) (by decide) (by decide) (by vlayd) (by vlayd) hr20) fun s3 ⟨hP3,k3,hco⟩ => ?_
-  obtain hP23 := PPostB.app hP20 hP3 (sc_bases _ (by simp))
-  obtain hP13 := PPostB.app hP2 hP23 (sc_bases _ (by simp))
-  obtain e2 : pa s2 (aP (4*g)) = pa s (aP (4*g)) := sc_pa hP2 _
-  obtain e20 : pa s20 (aP (4*g)) = pa s2 (aP (4*g)) := sc_pa hP20 _
-  rw [h20.get .x0,e20,e2,h20.mem] at hco
-  obtain hco4 : ∀ k < 4,∀ i < 256,coeffAt s3.mem (poly4 (pa s (aP (4*g))) k) i =
-      if (s2.gpr .x0).setWidth 32 = 1 then coeffAt s2.mem (poly4 (pa s (aP (4*g))) k) i else 0 :=
-    fun k hk i hi => by rw [coeffAt_poly4,coeffAt_poly4]; exact hco _ (by omega_using [hk, hi])
-  obtain e3 : ∀ k,pa s3 (aP (4*g+k)) = poly4 (pa s (aP (4*g))) k := fun k => by rw [pa_poly4,sc_pa hP13]
-  obtain ⟨q,hq,h1,h0⟩ := h.va.ok
-  obtain hA : ∀ e' < 4*g,polyAt s3.mem (pa s3 (aP e')) = polyAt s.mem (pa s (aP e')) := fun e' he' => L.keepPolyAt hP13 (by vlay)
-  refine ⟨⟨h.va.vz.keep hF hp hP13 (by vzchk hF),h.va.nok,by rw [L.keepBytes hP13 (by vlayd)]; exact h.va.rho,
-    fun e' he' => ?_,q && ((s2.gpr .x0).setWidth 32 == 1),?_,fun hq' e' he' => ?_,fun hq' => ?_⟩,
-    fun k hk => by rw [L.keepBytes hP13 (by vlayd)]; exact h.vr.pre k hk⟩
-  · by_cases hlt : e' < 4*g
-    · exact L.keepRed hP13 (by vlay) (h.va.red e' hlt)
-    · obtain ⟨k,rfl⟩ : ∃ k,e'=4*g+k := ⟨e'-4*g,by omega_using [hlt]⟩
-      rw [e3]
-      by_cases hret : (s2.gpr .x0).setWidth 32 = 1
-      · exact (masked_one hret (hco4 k (by omega_using [he']))).2 (hred hret k (by omega_using [he']))
-      · exact (masked_zero hret (hco4 k (by omega_using [he']))).1
-  · rw [k3.get .x24,e24,h24,hq,and_flag _ (Q := (s2.gpr .x0).setWidth 32 = 1)
-      (by rcases hr01 with h | h <;> rw [h] <;> decide)]
-    exact flag_congr (by simp)
-  · simp only [Bool.and_eq_true,beq_iff_eq] at hq'
-    by_cases hlt : e' < 4*g
-    · obtain ⟨b,hb⟩ := h1 hq'.1 e' hlt
-      exact ⟨b,by rw [hb,hA e' hlt]⟩
-    · obtain ⟨k,rfl⟩ : ∃ k,e'=4*g+k := ⟨e'-4*g,by omega_using [hlt]⟩
-      rcases hout with ⟨_,hb⟩ | ⟨hret,_⟩
-      · obtain ⟨b,hb⟩ := hb k (by omega_using [he'])
-        exact ⟨b,by rw [e3,(masked_one hq'.2 (hco4 k (by omega_using [he']))).1,← vseed4_eq h (by omega_using [he'])]; exact hb⟩
-      · rw [hq'.2] at hret; exact absurd hret (by decide)
-  · cases hqq : q
-    · obtain ⟨e',he',hn⟩ := h0 hqq; exact ⟨e',by omega_using [he'],hn⟩
-    · rw [hqq] at hq'
-      simp only [Bool.true_and,beq_eq_false_iff_ne,ne_eq] at hq'
-      rcases hout with ⟨hret,_⟩ | ⟨_,k,hk,hn⟩
-      · exact absurd hret hq'
-      · exact ⟨4*g+k,by omega_using [hk],by rw [← vseed4_eq h hk]; exact hn⟩
-
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-
-end
-
-end
-
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-open VG.Impl.MlDsa.AArch64.Call
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params)
-open VG.Spec.Sha3 (bytesAt)
-
-theorem matrixMask_taint : ∀j<80,∀n∈[256,512,1024],
-    (taint.check (Taint.ofRegs [.x28]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc (oP j)) n)
-      (VG.Taint.hintOf taint (Taint.ofRegs [.x28]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) n))).isSome=true := by
-  decide +kernel
-
-theorem vcall4_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : VPiece p S (VS p · (4*g) 4) (VRs p · (4*g+4))
-      (.seq (rej4At P (sc (oR4 p)) (sc oSA4) (aP (4*g))) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024))) := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
-  refine ⟨fun _ _ hp h => vcall4_ok hP hF hp hg h,
-    vrel_of (Q := fun x y => VTwo p S x y ∧ bytesAt x.mem (pa x (sc oSA4)) 136 = bytesAt y.mem (pa y (sc oSA4)) 136) ?_
-      (fun _ _ _ _ hp hp' hq h h' => ⟨vc_two hF hp hp' hq h.va.vz.vc h'.va.vz.vc,by
-        rw [h.seeds,h'.seeds]; simp only [seedOf,(vPub_eq hq).2.1]⟩)⟩
-  obtain hc : rej4Chk (vR p) (vW p) (sc oSA4) (aP (4*g)) (sc (oR4 p)) = true := by unfold rej4Chk; vlayd
-  obtain ok := fun x (L : Lay S (vR p) (vW p) x) => WP.mono (rej4At_ok hP.s64 hP.rej4 L hc)
-    fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
-  obtain tail : RelCT isa (VTwo p S) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (4*g)) 1024)) fun _ _ => True := by
-    refine RelCT.seq (VTwo.step (fun _ _ h => h) (block_nomem_tr fun i hi _ => by
-      simp only [and24,List.mem_singleton] at hi; subst hi; rfl) ?_)
-      (taintRel [.x28] (fun _ _ h => VTwo.x28 h) (matrixMask_taint (4*g) (by omega_using [hg, hkl]) 1024 (by simp)))
-    obtain f := fun z => WP.mono (and24_ok z) fun z' ⟨o,_⟩ =>
-      (⟨[],postB_of_keep o.keep (by decide) (by rw [o.mem]; exact Frame.refl _ _)⟩ : ∃ W,PostB S z z' W)
-    exact fun x y _ => ⟨f x,f y⟩
-  exact RelCT.seq (VTwo.step (fun _ _ h => h.1)
-    (rej4At_tr hP.rej4 (vOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) tail
-
-theorem expA4_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {g : Nat} (hg : 4*g+4 ≤ p.k*p.ℓ) : VPiece p S (VRs p · (4*g)) (VRs p · (4*g+4)) (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4 P p g) := by
-  unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4
-  exact VPiece.seq (vslots_piece hF (by omega_using [hg])) (vcall4_piece hP hF hg)
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Verify.OptimizedSamplesTwo`, which only this module used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-open VG.Impl.MlDsa.AArch64.Call
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params Bounds rejNTTPoly minBounds)
-open VG.Proof.MlDsa (Reduced polyAt coeffAt poly4 seed4)
-open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlDsa.KeyGen (masked_one masked_zero)
-
-open VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-
-theorem vseed2_eq {p : Params} {σ : State} {e : Nat} {s : State} (h : VS p σ e 2 s) {k : Nat} (hk : k < 2) :
-    seed4 s.mem (pa s (sc oSA4)) k = seedOf p σ (e+k) := by
-  unfold seed4
-  rw [show pa s (sc oSA4)+BitVec.ofNat 64 (34*k) = pa s (sc (oSA4+34*k)) from sc_add _ _ _]
-  exact h.done k hk
-
-theorem vcall2_ok {S : Nat} (hS : S<2^64) {cd : Prog isa} {nm : String}
-    (C : CalleeOk S cd (VG.Proof.MlDsa.rejNTT2Contract AArch64.abi S)) {p : Params} (hF : VFacts p)
-    {σ : State} (hp : vPre p S σ) {e : Nat} (he : e+2 ≤ p.k*p.ℓ) {s : State} (h : VS p σ (e) 2 s) :
-    WP isa (.seq (callAt nm cd (rej2Args (sc oSA4) (aP e) (sc (oR4 p))))
-      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (e)) 512))) s (VA p σ (e+2)) := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
-  obtain L := h.va.vz.vc.lay hF hp
-  refine WP.seq (WP.mono (rej2At_ok hS C L
-    (seed := sc oSA4) (a := aP (e)) (ss := sc (oR4 p)) (by unfold rej2Chk; vlayd))
-    fun s2 ⟨hP2,h24,hred,hout⟩ => ?_)
-  obtain L2 := L.post hP2
-  obtain hr01 : (s2.gpr .x0).setWidth 32 = 0 ∨ (s2.gpr .x0).setWidth 32 = 1 := by
-    rcases hout with ⟨h1,_⟩ | ⟨h0,_⟩; exacts [.inr h1,.inl h0]
-  refine WP.seq (WP.mono (and24_ok s2) fun s20 ⟨h20,e24⟩ => ?_)
-  obtain hP20 : PPostB S s2 s20 [] := postB_of_keep h20.keep (by decide) (by rw [h20.mem]; exact Frame.refl _ _)
-  obtain L20 := L2.post hP20
-  obtain hr20 : (s20.gpr .x0).setWidth 32 = 0 ∨ (s20.gpr .x0).setWidth 32 = 1 := by rw [h20.get .x0]; exact hr01
-  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L20 (a := aP (e)) (N := 32) (by decide) (by decide) (by vlayd) (by vlayd) hr20) fun s3 ⟨hP3,k3,hco⟩ => ?_
-  obtain hP23 := PPostB.app hP20 hP3 (sc_bases _ (by simp))
-  obtain hP13 := PPostB.app hP2 hP23 (sc_bases _ (by simp))
-  obtain e2 : pa s2 (aP (e)) = pa s (aP (e)) := sc_pa hP2 _
-  obtain e20 : pa s20 (aP (e)) = pa s2 (aP (e)) := sc_pa hP20 _
-  rw [h20.get .x0,e20,e2,h20.mem] at hco
-  obtain hco4 : ∀ k < 2,∀ i < 256,coeffAt s3.mem (poly4 (pa s (aP (e))) k) i =
-      if (s2.gpr .x0).setWidth 32 = 1 then coeffAt s2.mem (poly4 (pa s (aP (e))) k) i else 0 :=
-    fun k hk i hi => by rw [coeffAt_poly4,coeffAt_poly4]; exact hco _ (by omega_arith)
-  obtain e3 : ∀ k,pa s3 (aP (e+k)) = poly4 (pa s (aP (e))) k := fun k => by rw [pa_poly4,sc_pa hP13]
-  obtain ⟨q,hq,h1,h0⟩ := h.va.ok
-  obtain hA : ∀ e' < e,polyAt s3.mem (pa s3 (aP e')) = polyAt s.mem (pa s (aP e')) := fun e' he' => L.keepPolyAt hP13 (by vlay)
-  refine ⟨h.va.vz.keep hF hp hP13 (by vzchk hF),h.va.nok,by rw [L.keepBytes hP13 (by vlayd)]; exact h.va.rho,
-    fun e' he' => ?_,q && ((s2.gpr .x0).setWidth 32 == 1),?_,fun hq' e' he' => ?_,fun hq' => ?_⟩
-  · by_cases hlt : e' < e
-    · exact L.keepRed hP13 (by vlay) (h.va.red e' hlt)
-    · obtain ⟨k,rfl⟩ : ∃ k,e'=e+k := ⟨e'-e,by omega_arith⟩
-      rw [e3]
-      by_cases hret : (s2.gpr .x0).setWidth 32 = 1
-      · exact (masked_one hret (hco4 k (by omega_arith))).2 (hred hret k (by omega_arith))
-      · exact (masked_zero hret (hco4 k (by omega_arith))).1
-  · rw [k3.get .x24,e24,h24,hq,and_flag _ (Q := (s2.gpr .x0).setWidth 32 = 1)
-      (by rcases hr01 with h | h <;> rw [h] <;> decide)]
-    exact flag_congr (by simp)
-  · simp only [Bool.and_eq_true,beq_iff_eq] at hq'
-    by_cases hlt : e' < e
-    · obtain ⟨b,hb⟩ := h1 hq'.1 e' hlt
-      exact ⟨b,by rw [hb,hA e' hlt]⟩
-    · obtain ⟨k,rfl⟩ : ∃ k,e'=e+k := ⟨e'-e,by omega_arith⟩
-      rcases hout with ⟨_,hb⟩ | ⟨hret,_⟩
-      · obtain ⟨b,hb⟩ := hb k (by omega_arith)
-        exact ⟨b,by rw [e3,(masked_one hq'.2 (hco4 k (by omega_arith))).1,← vseed2_eq h (by omega_arith)]; exact hb⟩
-      · rw [hq'.2] at hret; exact absurd hret (by decide)
-  · cases hqq : q
-    · obtain ⟨e',he',hn⟩ := h0 hqq; exact ⟨e',by omega_arith,hn⟩
-    · rw [hqq] at hq'
-      simp only [Bool.true_and,beq_eq_false_iff_ne,ne_eq] at hq'
-      rcases hout with ⟨hret,_⟩ | ⟨_,k,hk,hn⟩
-      · exact absurd hret hq'
-      · exact ⟨e+k,by omega_arith,by rw [← vseed2_eq h hk]; exact hn⟩
-
-
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Verify.OptimizedSamplesBall`, which only this module used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-open VG.Impl.MlDsa.AArch64.Call
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params)
-open VG.Proof.MlDsa (coeffAt)
-
-theorem vectorTail_taint : ∀j<80,
-    (taint.check (Taint.ofRegs [.x28]) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc (oP j)) 256))
-      (VG.Taint.hintOf taint (Taint.ofRegs [.x28]) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) 256)))).isSome=true := by
-  decide +kernel
-
-theorem tail_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {a : Ptr}
-    (hw : inB wbs a 1024 = true) (hin : inB (rbs ++ wbs) a 1024 = true)
-    (hr : (s.gpr .x0).setWidth 32 = 0 ∨ (s.gpr .x0).setWidth 32 = 1) :
-    WP isa (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code a 256)) s fun s' => PPostB S s s' [(a, 1024)] ∧
-      s'.gpr .x24 = ((s.gpr .x24).setWidth 32 &&& (s.gpr .x0).setWidth 32).setWidth 64 ∧
-      ∀ i < 256, coeffAt s'.mem (pa s a) i = if (s.gpr .x0).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 := by
-  refine WP.seq (WP.mono (and24_ok s) fun s₁ ⟨o₁, e₁⟩ => ?_)
-  obtain P₁ : PostB S s s₁ [] := postB_of_keep o₁.keep (by decide) (by rw [o₁.mem]; exact Frame.refl _ _)
-  obtain L₁ := L.post P₁
-  obtain x0 : s₁.gpr .x0 = s.gpr .x0 := o₁.get .x0
-  rw [← x0] at hr
-  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L₁ (N := 16) (by decide) (by decide) hw hin hr) fun s' ⟨P', k', hc⟩ => ⟨?_, by rw [k'.get .x24, e₁], ?_⟩
-  · refine PostB.trans P₁ ?_ (fun _ h => absurd h List.not_mem_nil) fun _ h => h
-    obtain e : ([(a, 1024)] : List (Ptr × Nat)).map (toR s₁) = [(a, 1024)].map (toR s) :=
-      map_toR_post P₁ (fun w hw => by rw [List.mem_singleton.mp hw]; exact L.ptrBs hin)
-    rw [← e]; exact P'
-  · intro i hi
-    rw [← P₁.pa (L.ptrBs hin), hc i hi, x0, o₁.mem]
-
-
-variable {p : Params} {S : Nat} (hF : VFacts p)
-include hF
-
-theorem ballTail_vpiece : VPiece p S (VB1 p) (VB p) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (cP p) 256)) := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := hF.scr
-  refine ⟨fun σ s hp h => ?_, taintRel [.x28] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
-    (vc_two hF p₁ p₂ pub h₁.1.vz.vc h₂.1.vz.vc).x28) (vectorTail_taint _ (by omega_using [hkl, hl, hk]))⟩
-  obtain L := h.1.vz.vc.lay hF hp
-  obtain ⟨hv, hred, hout⟩ := h
-  obtain hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
-  refine WP.mono (tail_ok L (a := cP p) (by vlayd) (by vlayd) hr01) fun s' ⟨hP', x', hco⟩ => ?_
-  obtain hvz := hv.vz.keep hF hp hP' (by vzchk hF)
-  obtain e' : pa s' (cP p) = pa s (cP p) := sc_pa hP' _
-  obtain ⟨q, hq, h1, h0⟩ := hv.ok
-  rw [hq] at x'
-  refine ⟨hvz, hv.nok, fun e he => L.keepRed hP' (by vlayd) (hv.red e he), ?_, q && ((s.gpr .x0).setWidth 32 == 1), ?_, fun hq' => ⟨fun e he => ?_, ?_⟩,
-    fun hq' => ?_⟩
-  · rw [e']
-    by_cases h1 : (s.gpr .x0).setWidth 32 = 1
-    · exact (Proof.MlDsa.KeyGen.masked_one h1 hco).2 (hred h1)
-    · exact (Proof.MlDsa.KeyGen.masked_zero h1 hco).1
-  · rw [x', and_flag _ (Q := (s.gpr .x0).setWidth 32 = 1) (by rcases hr01 with h | h <;> rw [h] <;> decide)]
-    exact flag_congr (by simp)
-  · simp only [Bool.and_eq_true, beq_iff_eq] at hq'
-    obtain ⟨b, hb⟩ := h1 hq'.1 e he
-    exact ⟨b, by rw [hb, L.keepPolyAt hP' (by vlayd)]⟩
-  · simp only [Bool.and_eq_true, beq_iff_eq] at hq'
-    rcases hout with ⟨_, b, hb⟩ | ⟨h0', _⟩
-    · exact ⟨b, by rw [e', (Proof.MlDsa.KeyGen.masked_one hq'.2 hco).1]; exact hb⟩
-    · rw [hq'.2] at h0'; exact absurd h0' (by decide)
-  · cases hqq : q
-    · exact .inl (h0 hqq)
-    · rw [hqq] at hq'
-      simp only [Bool.true_and, beq_eq_false_iff_ne, ne_eq] at hq'
-      rcases hout with ⟨h1'', _⟩ | ⟨_, hn⟩
-      · exact absurd h1'' hq'
-      · exact .inr hn
-
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-
-end
-
-end
-
 
 section
 
@@ -864,125 +510,12 @@ end
 
 end
 
--- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Verify/OptimizedSamplesTwoTiming.lean`, which only this module imported.
-section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-open VG.Impl.MlDsa.AArch64.Call
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-open VG.Spec.MlDsa (Params)
-open VG.Spec.Sha3 (bytesAt)
-
-theorem vseeds2 {p : Params} {σ : State} {e : Nat} {s : State} (h : VS p σ e 2 s) :
-    bytesAt s.mem (pa s (sc oSA4)) 68=seedOf p σ e++seedOf p σ (e+1) := by
-  rw [show 68=34+34 from rfl,Proof.MlKem.bytesAt_add]
-  obtain h0 := vseed2_eq h (k := 0) (by decide)
-  obtain h1 := vseed2_eq h (k := 1) (by decide)
-  simp only [Proof.MlDsa.seed4,Nat.mul_zero,Nat.add_zero,Nat.mul_one,
-    VG.Proof.MlKem.AArch64.ptr_zero] at h0 h1
-  rw [h0,h1]
-
-theorem vcall2_piece {S : Nat} (hS : S<2^64) {cd : Prog isa} {nm : String}
-    (C : CalleeOk S cd (VG.Proof.MlDsa.rejNTT2Contract AArch64.abi S)) {p : Params} (hF : VFacts p)
-    {e : Nat} (he : e+2 ≤ p.k*p.ℓ) : VPiece p S (VS p · (e) 2) (VA p · (e+2))
-      (.seq (callAt nm cd (rej2Args (sc oSA4) (aP e) (sc (oR4 p)))) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (e)) 512))) := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
-  refine ⟨fun _ _ hp h => vcall2_ok hS C hF hp he h,
-    vrel_of (Q := fun x y => VTwo p S x y ∧ bytesAt x.mem (pa x (sc oSA4)) 68 = bytesAt y.mem (pa y (sc oSA4)) 68) ?_
-      (fun _ _ _ _ hp hp' hq h h' => ⟨vc_two hF hp hp' hq h.va.vz.vc h'.va.vz.vc,by
-        rw [vseeds2 h,vseeds2 h']; simp only [seedOf,(vPub_eq hq).2.1]⟩)⟩
-  obtain hc : rej2Chk (vR p) (vW p) (sc oSA4) (aP (e)) (sc (oR4 p)) = true := by unfold rej2Chk; vlayd
-  obtain ok := fun x (L : Lay S (vR p) (vW p) x) => WP.mono (rej2At_ok hS C L (nm := nm) hc)
-    fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
-  obtain tail : RelCT isa (VTwo p S) (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (e)) 512)) fun _ _ => True := by
-    refine RelCT.seq (VTwo.step (fun _ _ h => h) (block_nomem_tr fun i hi _ => by
-      simp only [and24,List.mem_singleton] at hi; subst hi; rfl) ?_)
-      (taintRel [.x28] (fun _ _ h => VTwo.x28 h) (matrixMask_taint (e) (by omega) 512 (by simp)))
-    obtain f := fun z => WP.mono (and24_ok z) fun z' ⟨o,_⟩ =>
-      (⟨[],postB_of_keep o.keep (by decide) (by rw [o.mem]; exact Frame.refl _ _)⟩ : ∃ W,PostB S z z' W)
-    exact fun x y _ => ⟨f x,f y⟩
-  exact RelCT.seq (VTwo.step (fun _ _ h => h.1)
-    (rej2At_tr (nm := nm) C (vOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) tail
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-end
-
-end
-
--- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Verify/OptimizedSamples.lean`, which only this module imported.
-section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Call
-open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params)
-
-private theorem twoCallee {S : Nat} (hS : S<2^64) :
-    CalleeOk S VG.Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code
-      (VG.Proof.MlDsa.rejNTT2Contract abi S) :=
-  CalleeOk.of_verified hS VG.Proof.MlDsa.AArch64.Optimized.ResidentRej.two_verified
-    (Nat.zero_le _) (by
-      obtain hd : VG.Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code.aarch64Depth=0 := by decide +kernel
-      simp only [hd,Nat.mul_zero]; exact Nat.zero_le _) (by lit_decide)
-
-theorem tail2_vpiece {S : Nat} (hS : S<2^64) {p : Params} (hF : VFacts p)
-    (hmod : p.k*p.ℓ%4=2) :
-    VPiece p S (VRs p · (4*(p.k*p.ℓ/4))) (VA p · (4*(p.k*p.ℓ/4)+2))
-      (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.tail2 p) := by
-  unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.tail2
-  refine VPiece.seq (VPiece.mono
-    (VPiece.seqR (I := fun j σ s=>VS p σ (4*(p.k*p.ℓ/4)) j s) 2 0
-      (fun j _ hj=>vslot_piece hF (by omega) (by omega)))
-    (fun _ _ _ h=>⟨h,fun _ h=>False.elim (Nat.not_lt_zero _ h)⟩)
-    (fun _ _ _ h=>by simpa using h)) (vcall2_piece hS (twoCallee hS) hF (by omega))
-
-theorem expAll_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
-    VPiece p S (VA p · 0) (VA p · (p.k*p.ℓ))
-      (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expAll P p) := by
-  unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expAll
-  refine (vrhos_piece hF).seq ?_
-  obtain hB : VPiece p S (VRs p · 0) (VRs p · (4*(p.k*p.ℓ/4)))
-      (seqR (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.expA4 P p) 0 (p.k*p.ℓ/4)) := by
-    simpa only [Nat.zero_add,Nat.mul_zero] using
-      (VPiece.seqR (I := fun g σ s=>VRs p σ (4*g) s) (p.k*p.ℓ/4) 0
-        (fun g _ hg=>expA4_vpiece hP hF (by omega)))
-  split
-  · rename_i he
-    refine VPiece.mono (VPiece.seq hB (tail2_vpiece hP.s64 hF he))
-      (fun _ _ _ h=>h) (fun _ _ _ h=>?_)
-    obtain eq : 4*(p.k*p.ℓ/4)+2=p.k*p.ℓ := by omega
-    simpa only [eq] using h
-  · refine VPiece.mono (VPiece.seq (VPiece.mono hB (fun _ _ _ h=>h) fun _ _ _ h=>h.va)
-      (VPiece.seqR (I := fun e σ s=>VA p σ e s) (p.k*p.ℓ%4) (4*(p.k*p.ℓ/4))
-        (fun e _ he=>expA_vpiece hP hF (by omega)))) (fun _ _ _ h=>h) (fun _ _ _ h=>?_)
-    obtain eq : 4*(p.k*p.ℓ/4)+p.k*p.ℓ%4=p.k*p.ℓ := by omega
-    simpa only [eq] using h
-
-theorem samples_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
-    VPiece p S (fun σ s=>Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) (VB p)
-      (VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples P p) := by
-  unfold VG.Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples
-  exact (copyRho_vpiece hF).seq ((expAll_vpiece hP hF).seq
-    ((ballCall_vpiece hP hF).seq (ballTail_vpiece hF)))
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
-end
-
-end
-
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Verify/OptimizedSamplesRoots.lean`, which only this module imported.
 section
 
 section
 
-namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
+namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Proof.MlDsa.AArch64.KeyGen
@@ -999,17 +532,7 @@ theorem rooted_piece {p : Params} {S : Nat} {I J : State→State→Prop} {c : Pr
     (fun _ _ ⟨σ,τ,hσ,hτ,pub,ix,iy⟩=>⟨σ,τ,hσ,hτ,pub,ix.1,iy.1⟩)
     (fun _ _ _=>trivial)
 
-/-- Sampling preserves both root tables while retaining the existing exact
-success/failure and rejection-transcript semantics. -/
-theorem samples_rooted_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S)
-    {p : Params} (hF : VFacts p) :
-    VPiece p S
-      (fun σ s=>(Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) ∧ StaticRoots S s)
-      (fun σ s=>VB p σ s ∧ StaticRoots S s)
-      (Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples P p) :=
-  rooted_piece (samples_vpiece hP hF) (samples_depth hP p) hP.s64
-
-end VG.Proof.MlDsa.AArch64.Verify.OptimizedSamples
+end VG.Proof.MlDsa.AArch64.Verify.Optimized
 end
 
 end
@@ -1635,29 +1158,23 @@ theorem CachePiece.of_piece {p : Params} {I J : State → State → Prop} {code 
     (h : Verify.Optimized.Piece p 16 I J code) (hd : 16 * code.aarch64Depth ≤ 16) :
     CachePiece p 16 I J code := CachePiece.of_old hi hj h.ok h.tr hd (by decide)
 
-theorem samples_scalar_dle {P : Prims} (hP : PrimsOk P 16) (p : Params) :
+theorem samples_dle {P : Prims} (hP : PrimsOk P 16) (p : Params) :
     Message.DLe 1 (Impl.MlDsa.AArch64.Verify.samples P p) := by
   obtain hr := Message.DLe.of_fd hP.rejNtt.fd hP.rejNtt.nd
-  obtain hr4 := Message.DLe.of_fd hP.rej4.fd hP.rej4.nd
+  obtain hr4 := Message.DLe.of_fd hP.rej3.fd hP.rej3.nd
   obtain hb := Message.DLe.of_fd hP.ball.fd hP.ball.nd
   unfold Impl.MlDsa.AArch64.Verify.samples
   dle_tac
 
-/-- The samples of either kind, with the root tables kept. -/
-theorem samples_piece (v : Proof.Sha3.AArch64.Permutation)
-    {P : Prims} (hP : PrimsOk P 16) {p : Params} (hF : VFacts p) :
+/-- The samples, with the root tables kept. -/
+theorem samples_piece {P : Prims} (hP : PrimsOk P 16) {p : Params} (hF : VFacts p) :
     CachePiece p 16 (fun σ s => (Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) ∧ Sign.StaticRoots 16 s)
       (fun σ s => VB p σ s ∧ Sign.StaticRoots 16 s)
-      (if v.callee.pairedSha3 then Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples P p
-        else Impl.MlDsa.AArch64.Verify.samples P p) := by
-  split
-  · exact CachePiece.of_piece (fun _ _ h => h.1.1.1.vc.top)
-      (fun _ _ h => h.1.vz.vc.top) (Verify.Optimized.Piece.of_vpiece (OptimizedSamples.samples_rooted_vpiece hP hF))
-      (OptimizedSamples.samples_depth hP p)
-  · exact CachePiece.of_piece (fun _ _ h => h.1.1.1.vc.top)
-      (fun _ _ h => h.1.vz.vc.top) (Verify.Optimized.Piece.of_vpiece
-        (OptimizedSamples.rooted_piece (Verify.samples_vpiece hP hF) (depth16 (samples_scalar_dle hP p)) hP.s64))
-      (depth16 (samples_scalar_dle hP p))
+      (Impl.MlDsa.AArch64.Verify.samples P p) :=
+  CachePiece.of_piece (fun _ _ h => h.1.1.1.vc.top)
+    (fun _ _ h => h.1.vz.vc.top) (Verify.Optimized.Piece.of_vpiece
+      (Optimized.rooted_piece (Verify.samples_vpiece hP hF) (depth16 (samples_dle hP p)) hP.s64))
+    (depth16 (samples_dle hP p))
 
 theorem body_piece (v : Proof.Sha3.AArch64.Permutation)
     {P : Prims} (hP : PrimsOk P 16) {p : Params} (hF : VFacts p) :
@@ -1666,7 +1183,7 @@ theorem body_piece (v : Proof.Sha3.AArch64.Permutation)
   unfold Impl.MlDsa.AArch64.PreparedKey.Verify.body
   refine CachePiece.seq (CachePiece.of_piece (fun _ _ h => h.1.1.top)
     (fun _ _ h => h.1.1.top) (Verify.Optimized.Piece.of_vpiece
-      (OptimizedSamples.rooted_piece (Verify.hint_vpiece hP hF)
+      (Optimized.rooted_piece (Verify.hint_vpiece hP hF)
         (Verify.Optimized.hint_depth hP p) hP.s64)) (Verify.Optimized.hint_depth hP p))
     (CachePiece.ifOk (T := fun σ => (hintOf p σ).isSome = true)
       (fun _ _ h => h.1.1.top) (fun _ _ h => h.1.top) (fun _ _ _ h => h.1.2.1)
@@ -1680,7 +1197,7 @@ theorem body_piece (v : Proof.Sha3.AArch64.Permutation)
         (I := fun j σ s => Z0 p j σ s ∧ Sign.StaticRoots 16 s) p.ℓ 0
         (fun j _ hj => CachePiece.of_piece (fun _ _ h => h.1.1.vc.top)
           (fun _ _ h => h.1.1.vc.top) (Verify.Optimized.Piece.of_vpiece
-            (OptimizedSamples.rooted_piece (Verify.zOne_vpiece hP hF (by omega))
+            (Optimized.rooted_piece (Verify.zOne_vpiece hP hF (by omega))
               (Verify.Optimized.zOne_depth hP p j) hP.s64)) (Verify.Optimized.zOne_depth hP p j))) ?_ ?_
       · intro σ s ⟨⟨⟨hv, hx, hH⟩, roots⟩, ht⟩
         refine ⟨⟨⟨hv, ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩, ?_⟩, roots⟩
@@ -1689,7 +1206,7 @@ theorem body_piece (v : Proof.Sha3.AArch64.Permutation)
         · rw [hx]
           exact flag_congr (iff_of_true ht (Verify.normOk_zero p σ))
       · intro _ _ h; simpa only [Nat.zero_add] using h
-    · refine CachePiece.mono ((samples_piece v hP hF).seq (compute_optimized_piece v hP hF)) ?_
+    · refine CachePiece.mono ((samples_piece hP hF).seq (compute_optimized_piece v hP hF)) ?_
         (fun _ _ h => h)
       intro _ _ ⟨⟨hz, roots⟩, hn⟩
       exact ⟨⟨hz, hn⟩, roots⟩
@@ -1716,7 +1233,7 @@ public theorem verify_core_correct (v : Proof.Sha3.AArch64.Permutation) {p : Par
       fun t => abiPreserved σ t ∧ (verifyContract p abi 16).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.core
     have pro := WP.optionalCache
-      ((OptimizedSamples.rooted_piece (Verify.pro_vpiece hF) (by change 0 ≤ 16; decide) hP.s64).ok
+      ((Optimized.rooted_piece (Verify.pro_vpiece hF) (by change 0 ≤ 16; decide) hP.s64).ok
         σ σ hp ⟨rfl, hpre.2.1⟩) cache (Nat.zero_le _) hP.s64
       (fun t ht => ht.1.1.top.cs .x21 (by decide))
       (fun t ht => ht.1.1.top.cs .x22 (by decide))
@@ -1748,11 +1265,11 @@ theorem pro_optimized_tr (v : Proof.Sha3.AArch64.Permutation)
   obtain trace := ((Verify.pro_vpiece hF).tr _ _ _ _ _ _
     ⟨x, y, hx.1, hy.1, pub.1, rfl, rfl⟩ ex ey).1
   have wx := WP.optionalCache
-    ((OptimizedSamples.rooted_piece (Verify.pro_vpiece hF) (by change 0 ≤ 16; decide) hP.s64).ok
+    ((Optimized.rooted_piece (Verify.pro_vpiece hF) (by change 0 ≤ 16; decide) hP.s64).ok
       x x hx.1 ⟨rfl, hx.2.1⟩) hx.2.2 (Nat.zero_le _) hP.s64
     (fun t ht => ht.1.1.top.cs .x21 (by decide)) (fun t ht => ht.1.1.top.cs .x22 (by decide))
   have wy := WP.optionalCache
-    ((OptimizedSamples.rooted_piece (Verify.pro_vpiece hF) (by change 0 ≤ 16; decide) hP.s64).ok
+    ((Optimized.rooted_piece (Verify.pro_vpiece hF) (by change 0 ≤ 16; decide) hP.s64).ok
       y y hy.1 ⟨rfl, hy.2.1⟩) hy.2.2 (Nat.zero_le _) hP.s64
     (fun t ht => ht.1.1.top.cs .x21 (by decide)) (fun t ht => ht.1.1.top.cs .x22 (by decide))
   obtain ⟨_, u', eu, hu⟩ := wx
@@ -1793,12 +1310,7 @@ public theorem verify_core_dle (v : Proof.Sha3.AArch64.Permutation) (p : Params)
   obtain hhint := Message.DLe.of_fd (Verify.Optimized.hint_depth hP p) (Verify.Optimized.hint_noDit hP p)
   obtain hz := Message.DLe.seqR (fun i => Message.DLe.of_fd (Verify.Optimized.zOne_depth hP p i)
     (Verify.Optimized.zOne_noDit hP p i)) 0 p.ℓ
-  obtain hsamples : Message.DLe 1 (if v.callee.pairedSha3 then
-      Impl.MlDsa.AArch64.Verify.OptimizedSamples.samples (primsWith v.callee) p
-      else Impl.MlDsa.AArch64.Verify.samples (primsWith v.callee) p) := by
-    split
-    · exact Message.DLe.of_fd (OptimizedSamples.samples_depth hP p) (OptimizedSamples.samples_noDit hP p)
-    · exact samples_scalar_dle hP p
+  obtain hsamples := samples_dle hP p
   unfold Impl.MlDsa.AArch64.PreparedKey.Verify.core Impl.MlDsa.AArch64.PreparedKey.Verify.body
   dle_tac
 
@@ -2013,33 +1525,6 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
 
-def selectedExpansion (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) : Prog isa :=
-  if v.callee.pairedSha3 && p.k != 4 then CachedMatrix.expandA (primsWith v.callee) p
-  else expandA (primsWith v.callee) p
-
-theorem selectedExpansion_depth (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) :
-    16 * (selectedExpansion v p).aarch64Depth ≤ 16 := by
-  unfold selectedExpansion
-  split
-  · exact CachedMatrix.expandA_depth (prims_okWith (keccak := v)) p
-  · exact expandA_depth (prims_okWith (keccak := v)) p
-
-theorem selectedExpansion_noDit (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) :
-    (selectedExpansion v p).all (fun i => !i.touchesDit) = true := by
-  unfold selectedExpansion
-  split
-  · exact CachedMatrix.expandA_noDit (prims_okWith (keccak := v)) p
-  · exact expandA_noDit (prims_okWith (keccak := v)) p
-
-theorem selectedExpansion_ok (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params}
-    (hp : Ok3 p) (hc : aChk p = true) {σ s : State} (h : RootedSt p 16 σ s)
-    (h1 : s.gpr .x24 = 1) :
-    WP isa (selectedExpansion v p) s fun t => IA p 16 σ (p.k * p.ℓ) t ∧ StaticRoots 16 t := by
-  unfold selectedExpansion
-  split
-  · exact CachedMatrix.rooted_expandA_ok (prims_okWith (keccak := v)) hp hc h h1
-  · exact rooted_expandA_ok (prims_okWith (keccak := v)) hp hc h h1
-
 theorem core_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
     (σ : State) (hpre : (signK p 16).pre σ) (roots : StaticRoots 16 σ) (rp : PairedRoots 16 σ)
     (hcache : σ.gpr .x22 ≠ 0 → SecretCache p 16 σ σ) :
@@ -2052,7 +1537,7 @@ theorem core_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : 
   obtain ⟨hsv, _⟩ := hf
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.core v.callee (primsWith v.callee) p) σ
       fun t => abiPreserved σ t ∧ ∃ u, FS p 16 σ u ∧ t.gpr .x0 = u.gpr .x24 ∧ t.mem = u.mem := by
-    change WP isa (.seq (.block pro) (.seq (selectedExpansion v p)
+    change WP isa (.seq (.block pro) (.seq (expandA (primsWith v.callee) p)
       (.seq (ifOk (.seq (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee (primsWith v.callee) p)
         (.seq (selectedLoop v p) (ifOk (Optimized.output (primsWith v.callee) p))))) (.block epi)))) σ _
     refine WP.seq (WP.mono (WP.optionalCache
@@ -2061,8 +1546,8 @@ theorem core_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : 
       (fun t ht => ht.1.1.1.top.cs .x22 (by decide)))
       fun s1 ⟨⟨⟨h1, hflag⟩, r1⟩, c1⟩ => ?_)
     refine WP.seq (WP.mono (WP.optionalCache (WP.pairedRoots
-      (selectedExpansion_ok v hp ha h1 hflag) r1 (selectedExpansion_depth v p) (by decide))
-      c1 (selectedExpansion_depth v p) (by decide)
+      (rooted_expandA_ok (prims_okWith (keccak := v)) hp ha h1 hflag) r1 (expandA_depth (prims_okWith (keccak := v)) p) (by decide))
+      c1 (expandA_depth (prims_okWith (keccak := v)) p) (by decide)
       (fun t ht => (ht.1.1.st.top.cs .x21 (by decide)).trans (h1.1.top.cs .x21 (by decide)).symm)
       (fun t ht => (ht.1.1.st.top.cs .x22 (by decide)).trans (h1.1.top.cs .x22 (by decide)).symm))
       fun s2 ⟨⟨⟨h2, hr2⟩, r2⟩, c2⟩ => ?_)
@@ -2116,11 +1601,11 @@ theorem selectedLoop_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (h
 
 theorem core_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p) :
     DLe 1 (Impl.MlDsa.AArch64.PreparedKey.Sign.core v.callee (primsWith v.callee) p) := by
-  obtain he : DLe 1 (selectedExpansion v p) := .of_fd (selectedExpansion_depth v p) (selectedExpansion_noDit v p)
+  obtain he : DLe 1 (expandA (primsWith v.callee) p) := .of_fd (expandA_depth (prims_okWith (keccak := v)) p) (expandA_noDit (prims_okWith (keccak := v)) p)
   obtain hl := selectedLoop_dle v hp
   obtain hi := initialization_dle v hp
   have hout : DLe 1 (ifOk (Optimized.output (primsWith v.callee) p)) := .ite (output_dle v p) (.block _ rfl)
-  change DLe 1 (.seq (.block pro) (.seq (selectedExpansion v p)
+  change DLe 1 (.seq (.block pro) (.seq (expandA (primsWith v.callee) p)
     (.seq (ifOk (.seq (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee (primsWith v.callee) p)
       (.seq (selectedLoop v p) (ifOk (Optimized.output (primsWith v.callee) p))))) (.block epi))))
   exact .seq (.block _ (by lit_decide)) (.seq he (.seq (.ite (.seq hi (.seq hl hout)) (.block _ rfl))
@@ -2629,28 +2114,19 @@ theorem cachedPro_tr {p : Params} (hp : Ok3 p) :
     rcases hr with rfl | rfl <;> decide
   rw [hu.1.1.1.top.cs r hk, hv.1.1.1.top.cs r hk, pub.2.2.1 r hr]
 
-theorem selectedExpansion_tr (v : VG.Proof.Sha3.AArch64.Permutation)
-    {p : Params} (hp : Ok3 p) :
-    RelCT isa (RR p 16 (fun σ s => RootedSt p 16 σ s ∧ s.gpr .x24 = 1) RootSymbolsEq)
-      (selectedExpansion v p) (PositiveRA p 16) := by
-  unfold selectedExpansion
-  split
-  · exact CachedMatrix.positiveExpand_tr (prims_okWith (keccak := v)) hp
-  · exact positiveExpand_tr (prims_okWith (keccak := v)) hp
-
 theorem cachedExpansion_tr (v : VG.Proof.Sha3.AArch64.Permutation)
     {p : Params} (hp : Ok3 p) :
-    RelCT isa (CachedProRel p) (selectedExpansion v p) (CachedRARel p) := by
+    RelCT isa (CachedProRel p) (expandA (primsWith v.callee) p) (CachedRARel p) := by
   intro x y tx ty x' y' h ex ey
   obtain old := h.1.mono (fun _ _ h => h.1) (fun he => he)
-  obtain trace := selectedExpansion_tr v hp _ _ _ _ _ _ old ex ey
+  obtain trace := positiveExpand_tr (prims_okWith (keccak := v)) hp _ _ _ _ _ _ old ex ey
   obtain ⟨⟨σ, τ, ps, pt, pub, hx, hy⟩, re⟩ := h.1
-  obtain wx := WP.optionalCache (selectedExpansion_ok v hp (aChk_ok hp) hx.1.1 hx.1.2)
-    hx.2 (selectedExpansion_depth v p) (by decide)
+  obtain wx := WP.optionalCache (rooted_expandA_ok (prims_okWith (keccak := v)) hp (aChk_ok hp) hx.1.1 hx.1.2)
+    hx.2 (expandA_depth (prims_okWith (keccak := v)) p) (by decide)
     (fun t ht => (ht.1.st.top.cs .x21 (by decide)).trans (hx.1.1.1.top.cs .x21 (by decide)).symm)
     (fun t ht => (ht.1.st.top.cs .x22 (by decide)).trans (hx.1.1.1.top.cs .x22 (by decide)).symm)
-  obtain wy := WP.optionalCache (selectedExpansion_ok v hp (aChk_ok hp) hy.1.1 hy.1.2)
-    hy.2 (selectedExpansion_depth v p) (by decide)
+  obtain wy := WP.optionalCache (rooted_expandA_ok (prims_okWith (keccak := v)) hp (aChk_ok hp) hy.1.1 hy.1.2)
+    hy.2 (expandA_depth (prims_okWith (keccak := v)) p) (by decide)
     (fun t ht => (ht.1.st.top.cs .x21 (by decide)).trans (hy.1.1.1.top.cs .x21 (by decide)).symm)
     (fun t ht => (ht.1.st.top.cs .x22 (by decide)).trans (hy.1.1.1.top.cs .x22 (by decide)).symm)
   obtain ⟨_, u, eu, hu⟩ := wx
@@ -2684,13 +2160,13 @@ theorem core_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p
       (WithPaired 16 (fun x y => CachedCorePre p x ∧ CachedCorePre p y ∧ CachedCorePub p x y))
       (Impl.MlDsa.AArch64.PreparedKey.Sign.core v.callee (primsWith v.callee) p)
       (fun _ _ => True) := by
-    change RelCT isa _ (.seq (.block pro) (.seq (selectedExpansion v p)
+    change RelCT isa _ (.seq (.block pro) (.seq (expandA (primsWith v.callee) p)
       (.seq (ifOk (.seq
         (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee (primsWith v.callee) p)
         (.seq (selectedLoop v p) (ifOk (Optimized.output (primsWith v.callee) p)))))
         (.block epi)))) _
     refine RelCT.seq (withPaired_tr (Nat.zero_le _) (by decide) (cachedPro_tr hp))
-      (RelCT.seq (withPaired_tr (selectedExpansion_depth v p) (by decide) (cachedExpansion_tr v hp)) ?_)
+      (RelCT.seq (withPaired_tr (expandA_depth (prims_okWith (keccak := v)) p) (by decide) (cachedExpansion_tr v hp)) ?_)
     refine RelCT.seq (R := LRel 16 (sgR p) (sgW p)) ?_
       (lrel_tr (fun _ _ h => h) (by taint_decide))
     unfold ifOk

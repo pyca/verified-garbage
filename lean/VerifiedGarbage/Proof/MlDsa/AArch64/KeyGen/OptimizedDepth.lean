@@ -31,16 +31,15 @@ theorem row_dle {p : Spec.MlDsa.Params}
   dle_tac
 
 theorem prefix_dle {p : Spec.MlDsa.Params} (hF : PFacts p) :
-    DLe 1 (prefixWith v.callee (primitives v.callee) Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.code p) := by
+    DLe 1 (prefixWith v.callee (primitives v.callee) p) := by
   have C := primitives_ok (keccak := v)
   obtain ⟨ha,hp,hs⟩ := keccak_dle v
   have hn := DLe.of_fd C.rejNtt.fd C.rejNtt.nd
-  have h4 := DLe.of_fd C.rej4.fd C.rej4.nd
-  have h2 := DLe.of_fd two_callee.fd two_callee.nd
+  have h3 := DLe.of_fd C.rej3.fd C.rej3.nd
   have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.BoundedFour.sampler_callee 16 v.callee.pairedSha3
     (hF.eta.imp And.left And.left)).fd (VG.Proof.MlDsa.AArch64.Optimized.BoundedFour.sampler_callee 16
     v.callee.pairedSha3 (hF.eta.imp And.left And.left)).nd
-  unfold prefixWith matrixWith secretsWith
-  split <;> split <;> dle_tac
+  unfold prefixWith secretsWith
+  split <;> dle_tac
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized

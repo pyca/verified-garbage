@@ -104,28 +104,25 @@ variable (P : Prims) (p : Params)
 def sampleE (e : Nat) : Prog isa :=
   .seq (.block (setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ))) (rejAt P (aP p (e / p.ℓ) (e % p.ℓ)))
 
-/-- Scratch for the four simultaneous SHAKE streams, after the matrix. -/
+/-- Scratch for the simultaneous SHAKE streams, after the matrix. -/
 def oR4 : Nat := oP (5+4*p.k+3*p.ℓ+p.k*p.ℓ)
 
 /-- `ρ` to seed slot `j`. -/
-def seedRho4 (j : Nat) : List Instr := lea .x10 .x28 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oRS .x10 0
+def seedRho (j : Nat) : List Instr := lea .x10 .x28 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oRS .x10 0
 
-/-- `ρ` to the four seed slots, which keep it through the calls. -/
-def rhoSlots : Prog isa := .block ((List.range 4).flatMap seedRho4)
+/-- `ρ` to the three seed slots, which keep it through the calls. -/
+def rhoSlots : Prog isa := .block ((List.range 3).flatMap seedRho)
 
-/-- The two bytes after `ρ` of seed slot `j`, for entry `e + j`. -/
-def seedIdx4 (e j : Nat) : List Instr :=
-  setB (sc (oRS4+34*j+32)) ((e+j)%p.ℓ) ++ setB (sc (oRS4+34*j+33)) ((e+j)/p.ℓ)
-
-def sample4 (g : Nat) : Prog isa :=
-  .seq (setIdx4 p.ℓ (4*g))
-    (.seq (callAt ("vg_mldsa_rej_ntt_poly4"++P.pairSuffix) P.rej4
-      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (5+4*p.k+3*p.ℓ+4*g))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
+/-- Entries `3g`, `3g + 1` and `3g + 2`. -/
+def sample3 (g : Nat) : Prog isa :=
+  .seq (setIdx3 p.ℓ (3*g))
+    (.seq (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3
+      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (5+4*p.k+3*p.ℓ+3*g))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
 
 def sampleAll : Prog isa :=
-  .seq (seqR (sample4 P p) 0 (p.k*p.ℓ/4)) (seqR (sampleE P p) (4*(p.k*p.ℓ/4)) (p.k*p.ℓ%4))
+  .seq (seqR (sample3 P p) 0 (p.k*p.ℓ/3)) (seqR (sampleE P p) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3))
 
-/-- `ρ` to four seed slots, and matrix expansion in batches of four. -/
+/-- `ρ` to the seed slots, and matrix expansion in batches of three. -/
 def expandA : Prog isa :=
   .seq (.block (Impl.MlKem.AArch64.copy32 .x25 0 .x28 oRS)) (.seq rhoSlots (sampleAll P p))
 

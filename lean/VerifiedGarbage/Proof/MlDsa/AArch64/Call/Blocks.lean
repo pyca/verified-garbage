@@ -27,7 +27,7 @@ ML-KEM's `copy32`), and the AND of a callee's result into `x24` (`and24_ok`).
 namespace VG.Proof.MlDsa.AArch64
 
 open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea oIdx idxBytes setIdx4)
+open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea oIdx idxBytes setIdx3)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_movz wp_strb wp_lsr)
 open VG.Spec.Sha3 (bytesAt)
 
@@ -81,15 +81,15 @@ theorem setB_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S r
   rw [m₂]
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
 
-/-! ## The index bytes of four seeds -/
+/-! ## The index bytes of three seeds -/
 
-/-- The bytes `setIdx4` writes. -/
+/-- The bytes `setIdx3` writes. -/
 def idxWs : List (Ptr × Nat) :=
-  (List.range 4).flatMap fun j => [(sc (oIdx j), 1), (sc (oIdx j + 1), 1)]
+  (List.range 3).flatMap fun j => [(sc (oIdx j), 1), (sc (oIdx j + 1), 1)]
 
 /-- The index bytes can be written, each seed's keeping those before it. -/
 def idxChk (rbs wbs : List (Reg × Nat)) : Bool :=
-  (List.range 4).all fun j => inB wbs (sc (oIdx j)) 1 && inB wbs (sc (oIdx j + 1)) 1 &&
+  (List.range 3).all fun j => inB wbs (sc (oIdx j)) 1 && inB wbs (sc (oIdx j + 1)) 1 &&
     (List.range j).all fun k =>
       keepB rbs wbs [(sc (oIdx j), 1), (sc (oIdx j + 1), 1)] (sc (oIdx k)) 2
 
@@ -102,7 +102,7 @@ theorem bytesAt_pair (m : Mem) (a : Addr) (x y : Byte) :
     Proof.MlKem.writeW8_apply, Proof.MlDsa.KeyGen.ifn hne, writeW8_self]
   rfl
 
-/-- The two bytes of seed `j` that `setIdx4` writes, from `x9`'s value `v`. -/
+/-- The two bytes of seed `j` that `setIdx3` writes, from `x9`'s value `v`. -/
 def idxPair (v : BitVec 64) (j : Nat) : List Byte :=
   [(v >>> (16 * j)).setWidth 8, (v >>> (16 * j + 8)).setWidth 8]
 
@@ -113,7 +113,7 @@ structure IdxInv (S : Nat) (σ : State) (v : BitVec 64) (j : Nat) (s : State) : 
   done : ∀ k < j, bytesAt s.mem (pa s (sc (oIdx k))) 2 = idxPair v k
 
 theorem idxStep_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {σ : State} (L : Lay S rbs wbs σ)
-    (hc : idxChk rbs wbs = true) {v : BitVec 64} {j : Nat} (hj : j < 4) {s : State} (h : IdxInv S σ v j s) :
+    (hc : idxChk rbs wbs = true) {v : BitVec 64} {j : Nat} (hj : j < 3) {s : State} (h : IdxInv S σ v j s) :
     WP isa (.block [.strb .x9 .x28 (oIdx j), .lsr .x .x9 .x9 8, .strb .x9 .x28 (oIdx j + 1), .lsr .x .x9 .x9 8]) s
       (IdxInv S σ v (j + 1)) := by
   simp only [idxChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
@@ -152,11 +152,11 @@ theorem idxStep_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {σ : State} (L : Lay
     · rw [Ls.keepBytes P (hk i (by omega_using [hi, e]))]
       exact h.done i (by omega_using [hi, e])
 
-theorem setIdx4_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
+theorem setIdx3_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
     (hc : idxChk rbs wbs = true) (l e : Nat) :
-    WP isa (setIdx4 l e) s fun t => PPostB S s t idxWs ∧ Keep [.x9, .x16, .x17, .x30] s t ∧
-      ∀ j < 4, bytesAt t.mem (pa s (sc (oIdx j))) 2 = idxPair (BitVec.ofNat 64 (idxBytes l e)) j := by
-  unfold setIdx4
+    WP isa (setIdx3 l e) s fun t => PPostB S s t idxWs ∧ Keep [.x9, .x16, .x17, .x30] s t ∧
+      ∀ j < 3, bytesAt t.mem (pa s (sc (oIdx j))) 2 = idxPair (BitVec.ofNat 64 (idxBytes l e)) j := by
+  unfold setIdx3
   refine WP.seq (WP.mono (VG.AArch64.Tbl.const64_ok s .x9 _) fun u ⟨e9, g, hs⟩ => ?_)
   have hu : Keep [.x9] s u := ⟨fun r hr => g r (by simpa using hr), by rw [hs], by rw [hs], by rw [hs],
     fun _ _ => by rw [hs]⟩
@@ -167,13 +167,13 @@ theorem setIdx4_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay 
     ⟨(hu.trans hce).mono (by simp), by rw [State.callEntry_mem, hum]; exact Frame.refl _ _,
       by rw [State.callEntry_gpr u (by decide), e9]; rfl, fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
   refine WP.mono (VG.AArch64.CallLink.WP.callLeaf (rs := []) ⟨by decide, by decide⟩
-    (wp_range_flatMap (M := isa) (N := 4) (IdxInv S s _) (fun _ _ hj h => idxStep_ok L hc hj h) 4 (Nat.le_refl _) _ h0))
+    (wp_range_flatMap (M := isa) (N := 3) (IdxInv S s _) (fun _ _ hj h => idxStep_ok L hc hj h) 3 (Nat.le_refl _) _ h0))
     fun t ⟨h, _⟩ => ?_
   have P : PPostB S s t idxWs := postB_of_keep h.keep (by decide) h.frame
   exact ⟨P, h.keep, fun j hj => by
     rw [← P.pa (by change Reg.x28 ∈ keptRegs; decide)]; exact h.done j hj⟩
 
-theorem idxBytes_ok : ∀ l ∈ [4, 5, 7], ∀ e < 56, ∀ j < 4,
+theorem idxBytes_ok : ∀ l ∈ [4, 5, 7], ∀ e < 56, ∀ j < 3,
     idxPair (BitVec.ofNat 64 (idxBytes l e)) j = [BitVec.ofNat 8 ((e + j) % l), BitVec.ofNat 8 ((e + j) / l)] := by
   decide +kernel
 

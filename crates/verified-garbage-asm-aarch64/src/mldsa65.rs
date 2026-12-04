@@ -21,32 +21,40 @@ pub const VG_MLDSA65_KEYGEN_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x2_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x2_sha3}")),
         r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly4_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly4_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
         r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly2_sha3}")),
-        r".inst 0xf9000bf0
-bl {vg_mldsa65_keygen_core_sha3}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_keygen_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
+.inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_keygen_core_sha3 = sym super::mldsa65::vg_mldsa65_keygen_core_sha3::vg_mldsa65_keygen_core_sha3,
+        vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_f1600_x2_sha3 = sym super::mldsa44::vg_keccak_f1600_x2_sha3::vg_keccak_f1600_x2_sha3,
-        vg_mldsa_rej_ntt_poly4_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_sha3::vg_mldsa_rej_ntt_poly4_sha3,
-        vg_mldsa_rej_ntt_poly2_sha3 = sym super::mldsa65::vg_mldsa_rej_ntt_poly2_sha3::vg_mldsa_rej_ntt_poly2_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -68,32 +76,40 @@ pub const VG_MLDSA65_KEYGEN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_x2_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x2_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x2_sha3}")),
         r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly4_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly4_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
         r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly2_sha3}")),
-        r".inst 0xf9000bf0
-bl {vg_mldsa65_keygen_core_x2_sha3}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_keygen_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
+.inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_keygen_core_x2_sha3 = sym super::mldsa65::vg_mldsa65_keygen_core_x2_sha3::vg_mldsa65_keygen_core_x2_sha3,
+        vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_f1600_x2_sha3 = sym super::mldsa44::vg_keccak_f1600_x2_sha3::vg_keccak_f1600_x2_sha3,
-        vg_mldsa_rej_ntt_poly4_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_sha3::vg_mldsa_rej_ntt_poly4_sha3,
-        vg_mldsa_rej_ntt_poly2_sha3 = sym super::mldsa65::vg_mldsa_rej_ntt_poly2_sha3::vg_mldsa_rej_ntt_poly2_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -112,31 +128,39 @@ bl {vg_clear_regs_hi}
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x2}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x2}")),
         r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly4}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly4}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
         r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly}")),
-        r".inst 0xf9000bf0
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf90013f0
 bl {vg_mldsa65_keygen_core}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
+.inst 0x910143ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_keccak_f1600_x2 = sym super::mldsa44::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
-        vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa65::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1432,14 +1456,6 @@ bl {vg_clear_regs_hi}
 pub(crate) mod vg_mldsa65_keygen_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa65_keygen_core_sha3.rs"]
-pub(crate) mod vg_mldsa65_keygen_core_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_keygen_core_x2_sha3.rs"]
-pub(crate) mod vg_mldsa65_keygen_core_x2_sha3;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa65_sign_message_core.rs"]
 pub(crate) mod vg_mldsa65_sign_message_core;
 
@@ -1494,14 +1510,6 @@ pub(crate) mod vg_mldsa_montgomery_dot5;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_bounded_poly4_eta4.rs"]
 pub(crate) mod vg_mldsa_rej_bounded_poly4_eta4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly2_sha3.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly2_sha3;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table4.rs"]

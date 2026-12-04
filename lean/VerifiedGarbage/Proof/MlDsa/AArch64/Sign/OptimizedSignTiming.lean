@@ -1,7 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.SignCT
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA4CT
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.SignCT
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA4CT
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
@@ -45,28 +45,28 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecodeTiming
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA4
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Spec.MlDsa
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Lit
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA4
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 meta import VerifiedGarbage.Spec.MlDsa
@@ -85,7 +85,7 @@ open VG.Proof.MlDsa.AArch64.Message
 theorem expandA_depth {P : Prims} {S : Nat} (hp : PrimsOk P S) (p : Params) :
     16*(Impl.MlDsa.AArch64.Sign.expandA P p).aarch64Depth≤S := by
   have hr : DLe (S/16) P.rejNTT := ⟨by have := hp.rejNTT.fd; omega_using [this], hp.rejNTT.nd⟩
-  have h4 : DLe (S/16) P.rej4 := ⟨by have := hp.rej4.fd; omega_using [this], hp.rej4.nd⟩
+  have h4 : DLe (S/16) P.rej3 := ⟨by have := hp.rej3.fd; omega_using [this], hp.rej3.nd⟩
   have hd : DLe (S/16) (Impl.MlDsa.AArch64.Sign.expandA P p) := by
     unfold Impl.MlDsa.AArch64.Sign.expandA
     dle_tac
@@ -95,7 +95,7 @@ theorem expandA_depth {P : Prims} {S : Nat} (hp : PrimsOk P S) (p : Params) :
 theorem expandA_noDit {P : Prims} {S : Nat} (hp : PrimsOk P S) (p : Params)  :
     (Impl.MlDsa.AArch64.Sign.expandA P p).all (fun i => !i.touchesDit) = true := by
   have hr : DLe (S/16) P.rejNTT := ⟨by have := hp.rejNTT.fd; omega_using [this], hp.rejNTT.nd⟩
-  have h4 : DLe (S/16) P.rej4 := ⟨by have := hp.rej4.fd; omega_using [this], hp.rej4.nd⟩
+  have h4 : DLe (S/16) P.rej3 := ⟨by have := hp.rej3.fd; omega_using [this], hp.rej3.nd⟩
   have hd : DLe (S/16) (Impl.MlDsa.AArch64.Sign.expandA P p) := by
     unfold Impl.MlDsa.AArch64.Sign.expandA
     dle_tac

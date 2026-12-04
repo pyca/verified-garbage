@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejState
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.ProArgs
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
@@ -9,13 +9,8 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.Pair
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.AbsorbPair
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Zero
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.AbsorbArgs
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.Absorb
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.SeedFrame
 
 /-! ### `MlDsa.AArch64.Optimized.ResidentRejCounts`, which the modules that import this one used -/
 
@@ -33,11 +28,11 @@ open VG.Proof.Sha3.AArch64.Neon
 open VG.Impl.MlDsa.AArch64.Sample.Rej4 (absorbPair oSave)
 open VG.Proof.MlDsa.AArch64.Sample.Rej4 (absorbArgs_ok absorbBody_ok seedState_eq zeros_ok pair_sub)
 
-private theorem seed_sub {v : Nat} {σ : State} {k : Nat} (hk : k<v) :
+theorem seed_sub {v : Nat} {σ : State} {k : Nat} (hk : k<v) :
     Region.Sub (VG.Proof.MlDsa.AArch64.Sample.Rej4.seedR (seedP σ+BitVec.ofNat 64 (34*k)))
       (seedsR v σ) := Offset.sub_base (seedP σ) (by omega_using [hk])
 
-private theorem seed_eq {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s)
+theorem seed_eq {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s)
     {k : Nat} (hk : k<v) :
     Spec.Sha3.bytesAt s.mem (seedP σ+BitVec.ofNat 64 (34*k)) 34=B σ k := by
   refine Proof.MlKem.bytesAt_frame he.frame ?_ (by decide)

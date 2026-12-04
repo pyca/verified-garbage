@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Optimized
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.OptimizedSamples
 
 /-! # Shared verification body for ordinary and prepared ML-DSA keys -/
 
@@ -31,12 +30,9 @@ def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :
       (.seq (shake256With c [⟨.x26, 0, 64⟩, ⟨.x28, (bP p).2, p.k * w1Len p⟩]
         [⟨.x28, oCT, p.ctildeLen⟩]) (cmpAnd (sc oCT) (.x27, 0) p.ctildeLen))))
 
-/-- The samplers are the permutation's: the paired ones where its kernels
-may use the SHA3 instructions. -/
 def body (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (hint P p) (ifOk (.seq (seqR (zOne P p) 0 p.ℓ)
-    (ifOk (.seq (if c.pairedSha3 then OptimizedSamples.samples P p else samples P p)
-      (compute c P p)))))
+    (ifOk (.seq (samples P p) (compute c P p)))))
 
 def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (.block pro) (.seq (body c P p) (.block epi))

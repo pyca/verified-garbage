@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Masked
+public import VerifiedGarbage.Proof.MlDsa.Contract
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Blocks
@@ -215,7 +216,7 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   ntt : CalleeOk S P.ntt (nttContract AArch64.abi S)
   add : CalleeOk S P.add (addContract AArch64.abi S)
   rejNtt : CalleeOk S P.rejNtt (rejNTTContract AArch64.abi S)
-  rej4 : CalleeOk S P.rej4 (rejNTT4Contract AArch64.abi S)
+  rej3 : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S)
   ball : CalleeOk S P.ball (sampleInBallContract AArch64.abi S)
   power2Round : CalleeOk S P.power2Round (power2RoundContract AArch64.abi S)
   normLt : CalleeOk S P.normLt (normLtContract AArch64.abi S)

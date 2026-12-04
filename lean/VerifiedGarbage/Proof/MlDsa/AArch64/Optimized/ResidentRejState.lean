@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejParser
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4.SaveV
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -32,9 +32,9 @@ def aR (v : Nat) (s : State) : Region := ⟨aP s,1024*v⟩
 def polyP (s : State) (k : Nat) : Addr := aP s+BitVec.ofNat 64 (1024*k)
 def countP (s : State) (k : Nat) : Addr := at' s (Impl.MlDsa.AArch64.Optimized.ResidentRej.counts+8*k)
 
-/-- Precisely sized external buffers for either two or four matrix streams. -/
+/-- The buffers of the sampler of three matrix streams. -/
 structure Pre (v : Nat) (s : State) : Prop where
- streams : v=2 ∨ v=4
+ streams : v=3
  rd : s.rd=[seedsR v s]
  wr : s.wr=[aR v s,scrR s]
  seed_a : (seedsR v s).Disjoint (aR v s)

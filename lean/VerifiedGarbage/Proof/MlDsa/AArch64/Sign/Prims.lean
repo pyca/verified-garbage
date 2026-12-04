@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.Proof.MlDsa.HighPackContract
 public import VerifiedGarbage.Proof.MlDsa.ResidentMaskContract
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Arith
@@ -406,10 +407,10 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   s16 : 16 ≤ S
   sl : S < 2 ^ 16
   ntt : CalleeOk S P.ntt (nttContract AArch64.abi S)
-  rej4 : CalleeOk S P.rej4 (rejNTT4Contract AArch64.abi S)
-  rej4Ret : RetPub (rejNTT4Contract AArch64.abi S) P.rej4
-  rej4Max : ∀ s t s', (rejNTT4Contract AArch64.abi S).pre s → Exec isa P.rej4 s t s' →
-    (s'.gpr .x0).setWidth 32 = 1 → ∀ k < 4,(rejNTTPoly maxBounds.rejNTT (seed4 s.mem (s.gpr .x0) k)).isSome
+  rej3 : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S)
+  rej3Ret : RetPub (rejNTT3Contract AArch64.abi S) P.rej3
+  rej3Max : ∀ s t s', (rejNTT3Contract AArch64.abi S).pre s → Exec isa P.rej3 s t s' →
+    (s'.gpr .x0).setWidth 32 = 1 → ∀ k < 3,(rejNTTPoly maxBounds.rejNTT (seed4 s.mem (s.gpr .x0) k)).isSome
   rejNTT : CalleeOk S P.rejNTT (rejNTTContract AArch64.abi S)
   expandMask : CalleeOk S P.expandMask (expandMaskContract AArch64.abi S)
   expandMaskPair : CalleeOk S P.expandMaskPair (expandMaskPairContract AArch64.abi S)

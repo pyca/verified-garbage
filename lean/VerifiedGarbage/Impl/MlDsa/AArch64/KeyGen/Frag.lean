@@ -39,12 +39,12 @@ def SV : Nat := 840
 verification call. -/
 structure Prims where
   suffix : String := ""
-  /-- The suffix of `rej4`, which calls only the paired-state kernels. -/
+  /-- The suffix of `rej3`, which calls only the paired-state kernels. -/
   pairSuffix : String := ""
   ntt : Prog isa
   add : Prog isa
   rejNtt : Prog isa
-  rej4 : Prog isa
+  rej3 : Prog isa
   ball : Prog isa
   power2Round : Prog isa
   normLt : Prog isa
@@ -58,11 +58,11 @@ section
 variable (P : Prims) (ss : Ptr)
 
 def rejNttAt (seed a : Ptr) (via : Bool := false) : Prog isa :=
-  callAt ("vg_mldsa_rej_ntt_poly" ++ P.suffix) P.rejNtt [(.x0, .ptr seed), (.x1, .ptr a), (.x2, .ptr ss)] via 16
+  callAt ("vg_mldsa_rej_ntt_poly" ++ P.suffix) P.rejNtt [(.x0, .ptr seed), (.x1, .ptr a), (.x2, .ptr ss)] via 40
 
-/-- Four `RejNTTPoly` outputs, with 136 bytes of seeds and 8192 bytes of scratch. -/
-def rej4At (seed a : Ptr) (via : Bool := false) : Prog isa :=
-  callAt ("vg_mldsa_rej_ntt_poly4" ++ P.pairSuffix) P.rej4 [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss)] via 8
+/-- Three `RejNTTPoly` outputs, with 102 bytes of seeds and 8192 bytes of scratch. -/
+def rej3At (seed a : Ptr) (via : Bool := false) : Prog isa :=
+  callAt ("vg_mldsa_rej_ntt_poly3" ++ P.pairSuffix) P.rej3 [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss)] via 8
 
 def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt ("vg_mldsa_sample_in_ball" ++ P.suffix) P.ball
@@ -89,8 +89,8 @@ end
 /-- The polynomial at `a` masked by the result `w0` of the sampler that wrote it. -/
 abbrev mask (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 256
 
-/-- Mask four consecutive sampled polynomials with their common result. -/
-abbrev mask4 (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 1024
+/-- Mask three consecutive sampled polynomials with their common result. -/
+abbrev mask3 (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 768
 
 /-- A sampler's call, its result ANDed into `x24`, and its output masked. -/
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=

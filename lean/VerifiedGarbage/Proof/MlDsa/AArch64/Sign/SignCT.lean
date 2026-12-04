@@ -2,13 +2,13 @@ module
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseLCT
 
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseOCT
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA4CT
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TacticTemplate
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseLCT
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseOCT
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA4CT
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.TacticTemplate

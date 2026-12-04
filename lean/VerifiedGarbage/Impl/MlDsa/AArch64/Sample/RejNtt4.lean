@@ -3,9 +3,8 @@ module
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
 
-/-! Four independent SHAKE128 samplers, computed as two pairs of interleaved
-states, each permuted by a call of `vg_keccak_f1600_x2` (`Neon/X2.lean`).
-The 1008 bytes per stream and rejection loop match the single-stream sampler. -/
+/-! What ML-DSA's samplers of several polynomials share: how they absorb their
+seeds, into pairs of interleaved states, and save and restore the registers they keep. -/
 
 @[expose] public section
 
@@ -16,8 +15,6 @@ open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg)
 
 abbrev oBuf : Nat := 840
 abbrev oSave : Nat := 7968
-/-- `vg_keccak_f1600_x2`'s working space, and the return address during its calls. -/
-abbrev oX2 : Nat := 4880
 
 def saved : List Reg := [.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28]
 
@@ -73,33 +70,4 @@ def absorbBody : List Instr := (List.range 4).flatMap seedWord ++ seedTail
 
 def absorbPair (p : Nat) : List Instr := absorbArgs p ++ absorbBody
 
-def setup : List Instr :=
-  [mov .x22 .x19,.addImm .x .x23 .x19 400,.addImm .x .x24 .x19 oBuf,
-   .addImm .x .x25 .x19 (oBuf+1008),.addImm .x .x26 .x19 (oBuf+2016),
-   .addImm .x .x27 .x19 (oBuf+3024),.movz .x .x28 6 0]
-
-def advance : List Instr :=
-  [.addImm .x .x24 .x24 168,.addImm .x .x25 .x25 168,.addImm .x .x26 .x26 168,
-   .addImm .x .x27 .x27 168,.subImm .x .x28 .x28 1]
-
-/-- One permutation of the pair at `p`, by a call, and a rate block of each state to `a`, `b`. -/
-def pairStep (sha3 : Bool) (p a b : Reg) : Prog isa :=
-  .seq (Impl.Sha3.AArch64.Neon.X2.call sha3 p .x19 oX2)
-    (.block (Impl.Sha3.AArch64.Neon.X2.squeeze 21 p a b))
-
-def squeezeStepWith (sha3 : Bool) : Prog isa :=
-  .seq (pairStep sha3 .x22 .x24 .x25) (.seq (pairStep sha3 .x23 .x26 .x27) (.block advance))
-
-/-- Reuse the verified single-stream rejection loop on stream k's output. -/
-def sample (k : Nat) : Prog isa :=
-  .seq (.block [.addImm .x .x25 .x19 (1008*k),.addImm .x .x26 .x21 (1024*k)])
-    (.seq zeroPoly (.seq rnLoop (.block (retZ ++ ([.logic .and .x .x27 .x27 .x0] : List Instr)))))
-
-def init : List Instr := pro ++ zeroStates ++ absorbPair 0 ++ absorbPair 1
-
-def rejNTT4With (sha3 : Bool) : Prog isa :=
-  .seq (.block (init ++ setup))
-    (.seq (.loop (squeezeStepWith sha3) (.nonzero .x .x28))
-      (.seq (.block [.movz .x .x27 1 0])
-        (.seq (sample 0) (.seq (sample 1) (.seq (sample 2) (.seq (sample 3) (.block epi)))))))
 end VG.Impl.MlDsa.AArch64.Sample.Rej4

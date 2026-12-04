@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Message
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.CachedVerify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejSelected
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.HighPack
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
@@ -51,7 +51,7 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
   suffix := c.suffix
   pairSuffix := c.pairSuffix
   ntt := Impl.MlDsa.AArch64.Arith.Neon.ntt
-  rej4 := Impl.MlDsa.AArch64.Optimized.ResidentRej.selected c.pairedSha3
+  rej3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 c.pairedSha3
   rejNTT := Impl.MlDsa.AArch64.Sample.rejNTTWith c
   expandMask := Impl.MlDsa.AArch64.Sample.expandMaskWith c
   pairedMask := c.pairedSha3
@@ -64,23 +64,19 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
 
 /-- The functions key generation calls by their addresses in its frame
 (`callAs`): the two-state permutation, which the samplers of the secrets
-share, and those of which each implementation of the permutation has its own. -/
+share, the sampler of three of the matrix's entries, the sponge's functions, and, if
+entries are left after the groups of three, their sampler. -/
 def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
-  [Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3, "vg_mldsa_rej_ntt_poly4" ++ c.pairSuffix] ++
-    if KeyGen.Optimized.twoLeft p then
-      [if c.pairedSha3 then "vg_mldsa_rej_ntt_poly2_sha3" else "vg_mldsa_rej_ntt_poly" ++ c.suffix]
-    else
-      ["vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
-        "vg_keccak_squeeze_scratch" ++ c.suffix]
-
-/-- The stack `vg_mldsa<n>_keygen` uses: its code's 16 bytes and its frame. -/
-def keyGenStack (p : Params) : Nat := if KeyGen.Optimized.twoLeft p then 64 else 80
+  [Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix,
+    "vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
+    "vg_keccak_squeeze_scratch" ++ c.suffix] ++
+    if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
 
 /-- `vg_mldsa<n>_keygen`: its code is the same for every implementation of the
-permutation (of ML-DSA-65's, for each kind of paired sampler). -/
+permutation. -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  scrubAllC (keyGenStack p) 32 Clear.all
-    (entryS (keyGenAddrs c p) [] (s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core" ++ if KeyGen.Optimized.twoLeft p then c.fnSuffix else "")
+  scrubAllC 80 32 Clear.all
+    (entryS (keyGenAddrs c p) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
       (KeyGen.Optimized.keyGenWith c p (via := true)))
 
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared`: signing a message
