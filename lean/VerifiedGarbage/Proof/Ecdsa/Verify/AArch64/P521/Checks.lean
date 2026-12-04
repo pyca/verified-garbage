@@ -198,7 +198,7 @@ theorem zaddu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl <;> exact gpr_top (by decide) he hh.1 hh.2
 
-theorem window_checks : PubNaf.WindowChecks Kq (some P521Joint.lin) where
+theorem window_checks : PubNaf.WindowChecks Kq (some P521Joint.lin) 521 where
   table := {
     lin := table_lin
     copyP := by reg_ct [.x0]

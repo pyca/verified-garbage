@@ -113,7 +113,7 @@ theorem jointStep_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
  (checks : StepChecks P521Joint.K)
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
- (hj : j<576) :
+ (hj : j<521) :
  RelCT isa (JointRelation C base P G u v (j+1) s₀ t₀) P521Joint.step
   (JointRelation C base P G u v j s₀ t₀) := by
  intro s t ts tt s' t' ⟨pair,hs,ht,sys,syt⟩ es et

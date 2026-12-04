@@ -813,7 +813,7 @@ theorem window_ok {C : Curve} {base : Addr} {u v : Nat} (hL : NafLay P384Joint.K
   have S₂ : NSt P384Joint.K C base 8192 P s₂ s₂ := ⟨sc₂, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, M₂, T₂⟩
   have fixed₂ := fixed s₂ U₀₂ (k₂.rd.trans S₁.keep.rd) (k₂.wr.trans S₁.keep.wr) (sy₂.trans sy₁)
   apply WP.seq
-  refine WP.mono_syms (headR_ok hL hone_lt F₂ S₂ C₂ hv) fun s₃ ⟨S₃,C₃,x₃,Dl₃,DJ₃⟩ sy₃ => ?_
+  refine WP.mono_syms (headR_ok (B := 64*P384Joint.K.M.n) hL hone_lt F₂ S₂ C₂ hv (Nat.le_refl _)) fun s₃ ⟨S₃,C₃,x₃,Dl₃,DJ₃⟩ sy₃ => ?_
   have top := jointPoint_topB (B:=64*P384Joint.K.M.n) (u:=u) (v:=v) G P hu hv 9
   change jointPoint G P u v 385 9 = .infinity at top
   have dj : InvJ C (tmv C P384Joint.K.M.n base s₃ P384Joint.K.R.x)
@@ -2009,10 +2009,10 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
   have gen₁:=g₁.rebase uc₁ kc₁.rd kc₁.wr ((Exec.syms ec).trans (Exec.syms e1))
   have gen₂:=g₂.rebase uc₂ kc₂.rd kc₂.wr ((Exec.syms fc).trans (Exec.syms f1))
   -- `R = O` and the count.
-  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := headR_relCT hL hone_lt hc _ _ _ _ _ _ pc e2 f2
-  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := headR_ok hL hone_lt G₁ Sc1 Cc1 hv
+  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := headR_relCT hL hone_lt hc (Nat.le_refl _) _ _ _ _ _ _ pc e2 f2
+  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := headR_ok (B := 64*P384Joint.K.M.n) hL hone_lt G₁ Sc1 Cc1 hv (Nat.le_refl _)
   obtain ⟨_, rfl⟩ := Exec.det e2 x2
-  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := headR_ok hL hone_lt G₂ Tc1 Cc2 hv
+  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := headR_ok (B := 64*P384Joint.K.M.n) hL hone_lt G₂ Tc1 Cc2 hv (Nat.le_refl _)
   obtain ⟨_, rfl⟩ := Exec.det f2 y2
   have top := jointPoint_topB (B:=64*P384Joint.K.M.n) (u:=u) (v:=v) G P hu hv 9
   change jointPoint G P u v 385 9=.infinity at top

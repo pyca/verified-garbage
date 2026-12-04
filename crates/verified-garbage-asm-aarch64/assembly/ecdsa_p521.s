@@ -1474,7 +1474,7 @@ vg_ecdsa_p521_verify:
 	str x1, [x0, #1264]
 	str x1, [x0, #1272]
 	str x1, [x0, #1280]
-	movz x19, #576, lsl #0
+	movz x19, #521, lsl #0
 	mov v30.d[1], x30
 	bl {vg_ecdsa_p521_verify_digits}
 	umov x30, v30.d[1]

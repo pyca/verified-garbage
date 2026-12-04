@@ -650,13 +650,13 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstra
 open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
 open Spec.Weierstrass
 
-/-- The pieces of the multiplication whose timing taint tracking checks. -/
-structure WindowChecks (K : WinCfg) (F : Option WinCfg.LinFns) : Prop where
+/-- The pieces of the multiplication of a scalar below `2 ^ B` whose timing taint tracking checks. -/
+structure WindowChecks (K : WinCfg) (F : Option WinCfg.LinFns) (B : Nat := 64 * K.M.n) : Prop where
   table : TableChecks K F
   cache : FieldCT (cache K)
   infinity : FieldCT (.block (Jacobian.infinity K K.R))
   counter : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
-    (.block [.movz .x .x19 (BitVec.ofNat 16 (64 * K.M.n)) 0])
+    (.block [.movz .x .x19 (BitVec.ofNat 16 B) 0])
   step : StepChecks K
   finish : FieldCT (finish K)
 
@@ -685,7 +685,7 @@ theorem cache_keep {K : WinCfg} {size : Nat} (hL : NafLay K size) {base : Addr} 
 
 /-- The cache, for the values of the table: the slots read only and the table keep their values. -/
 theorem cache_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : NafLay K size)
-    (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {F : Option WinCfg.LinFns} (hc : WindowChecks K F) {P : Point C} {E : Nat → Fe C} :
+    (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {F : Option WinCfg.LinFns} {B : Nat} (hc : WindowChecks K F B) {P : Point C} {E : Nat → Fe C} :
     RelCT isa (fun s t => FieldPair K.M base size C.p (· ∈ winSlots K) (winRo K ++ winTblSlots K) E s t ∧
         OddTbl K C base P 8 s ∧ OddTbl K C base P 8 t)
       (cache K) (FieldPair K.M base size C.p (· ∈ winSlots K) (winRo K ++ winTblSlots K) E) := by
@@ -708,12 +708,13 @@ theorem cache_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Na
 
 /-- `R = O` and the count, for the values they set. -/
 theorem headR_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : NafLay K size)
-    (hone : K.one < C.p) {F : Option WinCfg.LinFns} (hc : WindowChecks K F) {E : Nat → Fe C} :
+    (hone : K.one < C.p) {F : Option WinCfg.LinFns} {B : Nat} (hc : WindowChecks K F B) {E : Nat → Fe C}
+    (hB : B ≤ 64 * K.M.n) :
     RelCT isa (FieldPair K.M base size C.p (· ∈ winSlots K) (winRo K ++ winTblSlots K) E)
       (.block (Jacobian.infinity K K.R ++
-        ([.movz .x .x19 (BitVec.ofNat 16 (64 * K.M.n)) 0] : List Instr)))
+        ([.movz .x .x19 (BitVec.ofNat 16 B) 0] : List Instr)))
       (fun s t => (∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t) ∧
-        s.gpr .x19 = BitVec.ofNat 64 (64 * K.M.n) ∧ t.gpr .x19 = BitVec.ofNat 64 (64 * K.M.n)) := by
+        s.gpr .x19 = BitVec.ofNat 64 B ∧ t.gpr .x19 = BitVec.ofNat 64 B) := by
   have hW := hL.win
   have hDs : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ winSlots K := fun x hx => winOther_mem (R_other K x hx)
   apply RelCT.block_append
@@ -721,9 +722,9 @@ theorem headR_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Na
   have cnt := keepsField_relCT (M := K.M) (base := base) (size := size) (m := C.p)
     (Sl := (· ∈ winSlots K)) (V := [K.R.x, K.R.y, K.R.z] ++ (winRo K ++ winTblSlots K))
     (E := infinityEnv K.M C.p K.one E K.R) (pub := [.x0]) (rs := [.x19]) (Pre := fun _ => True)
-    (Post := fun a => a.gpr .x19 = BitVec.ofNat 64 (64 * K.M.n)) (by decide) hc.counter
+    (Post := fun a => a.gpr .x19 = BitVec.ofNat 64 B) (by decide) hc.counter
     (fun a b hp _ _ => ⟨hp.sp, fun q hq => pub_x0 hp (Taint.mem_ofRegs.mp hq)⟩)
-    (fun a _ _ => setCounter_ok a (j := 64 * K.M.n) (by have := hL.n6; omega_arith))
+    (fun a _ _ => setCounter_ok a (j := B) (by have := hL.n6; omega_arith))
   exact cnt.mono (fun _ _ h => ⟨h, trivial, trivial⟩)
     (fun _ _ ⟨h, a, b⟩ => ⟨⟨_, h.sub fun x hx => by
       simp only [loopLive, jacCoords, List.mem_append] at hx ⊢

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WideTiming
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WindowTiming
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedBridge
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPointsTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedTable
 @[expose] public section
@@ -18,7 +19,7 @@ theorem points_relCT (hc : CfgOk p521) (hC : Law p521.C)
  (hT : CombOkW p521.C 7 75 p521.tbl p521.start)
  (h7 : PubNafWide.PrepChecks P521Joint.KG (p521.sl U))
  (h5 : PubNaf.PrepChecks P521Joint.K (p521.sl V))
- (hwin : WindowChecks P521Joint.K (some P521Joint.lin))
+ (hwin : WindowChecks P521Joint.K (some P521Joint.lin) 521)
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  {s₀ t₀ : State} (hs : VPre p521 s₀) (ht : VPre p521 t₀) :
  RelCT isa (JointBoundary p521 s₀ t₀) P521Joint.points (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := by
@@ -41,5 +42,6 @@ theorem points_relCT (hc : CfgOk p521) (hC : Law p521.C)
  have symT : t₀.syms "VG_P521_COMB"=s₀.syms p521.tsym := pub.table.symm
  have srcT:=(FixedGenerator.of_pre hc hC hT tableT symT).unch mt.unch (by decide) mt.rd mt.wr mt.syms
  exact jointMul_relCT hc hC hO hn h7 h5 hwin mixed hP _ _ _ _ _ _
-   ⟨wins,mid_publicU ms,(mid_publicU mt).trans pub.u.symm,srcS,srcT⟩ es et
+   ⟨wins,mid_publicU ms,(mid_publicU mt).trans pub.u.symm,srcS,srcT,
+     mid_publicU ms ▸ Nat.lt_trans ms.u_lt n_lt,mid_publicV ms ▸ Nat.lt_trans ms.v_lt n_lt⟩ es et
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

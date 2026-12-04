@@ -90,12 +90,8 @@ theorem points_ok (hc : CfgOk p521) (hC : Law p521.C) (hO : PrimeOrder p521.C)
  have srca := source.unch ua (by decide) ra wa sy
  have az : tmv p521.C P521Joint.K.M.n base a P521Joint.K.P.z=1 := by
   simpa only [P521Joint.K,VG.Impl.Ecdsa.Verify.AArch64.Cfg.packedNafQ,Cfg.winCfg,Cfg.MP',Cfg.pt] using za
- have vb : sv p521 base s V<2^(64*P521Joint.K.M.n) := by
-  rw [show P521Joint.K.M.n=p521.n from rfl]
-  exact wordsVal_lt ..
- have ub : sv p521 base s U<2^(64*P521Joint.K.M.n) := by
-  rw [show P521Joint.K.M.n=p521.n from rfl]
-  exact wordsVal_lt ..
+ have vb : sv p521 base s V<2^521 := Nat.lt_trans hm.v_lt n_lt
+ have ub : sv p521 base s U<2^521 := Nat.lt_trans hm.u_lt n_lt
  refine WP.mono (window_source_ok (packedNafLay hc rfl) hp hC hc.am3 pn hone one hO hn hP hc.onG
   sa ma fa az vb
   ub srca ga)
