@@ -16,3 +16,20 @@ for f in ('vg_keccak_f1600_x2_sha3','vg_keccak_f1600_x3_sha3','vg_keccak_f1600_s
 for n in sorted(used):
     b=const(n); print(n,len(b)); out.append(f'.p2align 8\nL{n}:\n'+'\n'.join('.byte '+','.join(str(x) for x in b[i:i+16]) for i in range(0,len(b),16)))
 open('k.s','w').write('\n'.join(out)+'\n')
+# vg_mldsa_rej_ntt_poly4_sha3 with the two-state permutation's scheduled rounds
+D=C+'assembly/internal/'
+x=open(D+'vg_keccak_f1600_x2_sha3.s').read().split('\n')
+i0=x.index('\tmovz x17, #12, lsl #0')+2; i1=x.index('\tadd x16, x16, #32'); rb=x[i0:i1]
+k=open('k.s').read()
+a=k.index('.globl vg_mldsa_rej_ntt_poly4_sha3'); b=k.index('.text') if 0 else k.index('.globl vg_mldsa_rej_ntt_parse')
+f=k[a:b].replace('vg_mldsa_rej_ntt_poly4_sha3','poly4b').split('\n')
+out=[];j=0;n=0
+while j<len(f):
+    out.append(f[j])
+    if f[j].strip()=='movz x17, #12, lsl #0':
+        out.append(f[j+1]); e=j+2
+        while f[e].strip()!='add x16, x16, #32': e+=1
+        print('replacing',e-j-2,'by',len(rb)); out+=rb; j=e; n+=1; continue
+    j+=1
+print(n)
+open('k.s','w').write(k+'\n.text\n'+'\n'.join(out)+'\n')

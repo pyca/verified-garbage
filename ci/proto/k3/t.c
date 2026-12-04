@@ -4,7 +4,7 @@
 #include <string.h>
 #include <arm_neon.h>
 extern unsigned vg_mldsa_rej_ntt_poly4_sha3(const void*,void*,void*);
-static uint8_t seeds[136] __attribute__((aligned(16)));static uint32_t out4[1024],out3[768];static uint64_t sc4[1100];static uint8_t bufs[3][1032];
+extern unsigned poly4b(const void*,void*,void*);static uint8_t seeds[136] __attribute__((aligned(16)));static uint32_t out4[1024],out3[768];static uint64_t sc4[1100];static uint8_t bufs[3][1032];
 static void parse(const uint8_t*b,uint32_t*o){
  register const void*x2 asm("x2")=b;register void*x3 asm("x3")=o;register uint64_t x4 asm("x4")=256,x5 asm("x5")=280,x9 asm("x9")=8380417,x10 asm("x10")=127;
  asm volatile("bl vg_mldsa_rej_ntt_parse":"+r"(x2),"+r"(x3),"+r"(x4),"+r"(x5),"+r"(x9),"+r"(x10)::"x0","x1","x6","x7","x8","x11","x12","x13","x14","x15","x16","x17","x30","v0","v1","v2","v3","v4","v5","v6","v7","v16","v17","v18","v19","v20","v21","v22","v23","v24","v25","v26","v27","v28","v29","v30","v31","memory","cc");
@@ -34,8 +34,10 @@ int main(){
  int bad=0;for(int i=0;i<25;i++)bad|=(s[2*i]!=w[i])|(s[2*i+1]!=w[i])<<1|(u[i]!=w[i])<<2;printf("bad %d\n",bad);
  for(int i=0;i<136;i++)seeds[i]=i*37+5;
  vg_mldsa_rej_ntt_poly4_sha3(seeds,out4,sc4);sq3(1,6);printf("rej3 bad %d\n",memcmp(out3,out4,3072));
+ static uint32_t o5[1024];poly4b(seeds,o5,sc4);printf("poly4b bad %d\n",memcmp(o5,out4,4096));
  for(int j=0;j<3;j++){
  T("poly4",vg_mldsa_rej_ntt_poly4_sha3(seeds,out4,sc4))
+ T("poly4 sched",poly4b(seeds,out4,sc4))
  T("poly3",sq3(1,5))
  T("poly3 noparse",sq3(0,5))
  T("x2 sha3",vg_keccak_f1600_x2_sha3(s,v))
