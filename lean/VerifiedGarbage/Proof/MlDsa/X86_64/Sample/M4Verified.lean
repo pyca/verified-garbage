@@ -28,6 +28,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBounded
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttCT
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttLoop
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Sponge
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBounded
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttCT
@@ -1318,19 +1319,12 @@ end
 
 section
 
-/-! ### `MlDsa.X86_64.Sample.M4Top`, which only this module used -/
-
-section
-
 /-!
-# ML-DSA on x86-64: `vg_mldsa_expand_mask_poly4_avx2`, correctness
+# ML-DSA on x86-64: `vg_mldsa_expand_mask_poly4_avx2`, up to the squeezes
 
-Untrusted: everything here is checked by Lean. The pieces, in order: the
-prologue, the round constants and the padded seeds (`M4Absorb.lean`), five
-squeezes (`M4Squeeze.lean`), which leave the first 680 bytes of SHAKE256 of
-each seed in its buffer, the branch on `γ₁`, the four unpackings, each the
-loop of `vg_mldsa_expand_mask_poly` (`emBody_ok`) on the output of a seed
-(`unpack_ok`), and the epilogue.
+Untrusted: everything here is checked by Lean. The prologue, the round
+constants and the padded seeds lead to the squeezes' first state (`start_ok`),
+and the squeezes are constant time (`sq_ct`).
 -/
 
 @[expose] public section
@@ -1338,31 +1332,8 @@ loop of `vg_mldsa_expand_mask_poly` (`emBody_ok`) on the output of a seed
 namespace VG.Proof.MlDsa.X86_64.Mask4
 
 open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlDsa.X86_64.Sample.Mask4
-open VG.Impl.MlKem.X86_64.Sample4 (oRc oBuf)
-open VG.Impl.MlDsa.X86_64.Sample (emBody)
+open VG.Impl.MlKem.X86_64.Sample4 (oRc)
 open VG.Proof.MlKem.X86_64
-open VG.Proof.MlDsa.X86_64.Sample (GPre emBody_ok emOk emV gOf)
-open VG.Proof.MlDsa.Sample (emC emC_eq expandMask_getElem polyIs_of_coeffAt)
-open VG.Spec.MlDsa (H)
-open VG.Proof.MlDsa (coeffAt)
-open VG.Proof.MlDsa.Sample (coeffAddr)
-open VG.Proof.Sha3.X86_64.X4 (la)
-
-/-- The first 640 bytes of SHAKE256 of seed `k`. -/
-abbrev X (σ : State) (k : Nat) : List Byte := H (B σ k) 640
-
-/-- After the squeezes, and the unpackings of the first `K` seeds, `c` bits a coefficient. -/
-structure UI (σ : State) (c K : Nat) (s : State) : Prop where
-  env : Env σ s
-  buf : ∀ k < 4, ∀ p < 680, s.mem (at' σ (oBuf + 680 * k + p)) = hByte (B σ k) p
-  st : ∀ k < K, ∀ i < 256, coeffAt s.mem (poly4 (aP σ) k) i = emV (X σ k) c i
-
-/-- During the unpacking of seed `K`: `g` groups of four. -/
-structure EI (σ : State) (c K g : Nat) (s : State) : Prop where
-  ui : UI σ c K s
-  rsi : s.gpr .rsi = at' σ (oBuf + 680 * K) + BitVec.ofNat 64 (c / 2 * g)
-  rdi : s.gpr .rdi = poly4 (aP σ) K + BitVec.ofNat 64 (16 * g)
-  cur : ∀ i < 4 * g, coeffAt s.mem (poly4 (aP σ) K) i = emV (X σ K) c i
 
 section
 variable {σ : State} (hp : Pre σ)
@@ -1384,185 +1355,7 @@ theorem start_ok : WP isa (.block (pro ++ Impl.Sha3.X86_64.X4.rcTable .rbx (oRc 
     (by decide)]
   exact h₂.rc r hr k hk
 
-/-- `Env` after writes to polynomial `K`. -/
-theorem Env.poly {K : Nat} (hK : K < 4) {s s' : State} (he : Env σ s)
-    (hf : Frame [⟨poly4 (aP σ) K, 1024⟩] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .rsp, .r15], s'.gpr r = s.gpr r) : Env σ s' := by
-  refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hg .rbx (by simp), he.rbx], by rw [hg .r12 (by simp), he.r12],
-    by rw [hg .r13 (by simp), he.r13], by rw [hg .r14 (by simp), he.r14], by rw [hg .rsp (by simp), he.rsp],
-    by rw [hg .r15 (by simp), he.r15], fun i hi => ?_, ?_⟩
-  · rw [hf.readW (Region.contains_self _ _) (by
-        simpa using ((hp.a_scr.sub_left (sub_poly hK)).sub_right (sub_scr (σ := σ) (a := oSave + 8 * i) (n := 8)
-          (by simp only [oSave]; omega_using [hi]))).symm) (by decide)]
-    exact he.saved i hi
-  · exact he.frame.trans (hf.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact ⟨aR σ, by simp, sub_poly hK⟩)
-
-/-- The facts a group of the unpacking of seed `K` needs. -/
-theorem gpre {c K g : Nat} (hK : K < 4) (hg : g < 64) {s : State} (h : EI σ c K g s) :
-    GPre c (X σ K) (at' σ (oBuf + 680 * K)) (poly4 (aP σ) K) g s := by
-  refine ⟨h.rsi, h.rdi, hg, fun j hj => ?_, fun j hj => ?_, fun i hi => ?_, fun j hj hc => ?_⟩
-  · rw [at', Offset.add_add, ← at', h.ui.buf K hK j (by omega_using [hj])]; exact (H_getD _ hj).symm
-  · rw [at', Offset.add_add, ← at']
-    exact in_scr' hp h.ui.env.rd h.ui.env.wr (by simp only [oBuf]; omega_using [hK, hj])
-  · rw [h.ui.env.wr, hp.wr]
-    refine ⟨aR σ, by simp, ?_⟩
-    rw [coeffAddr, poly4, Offset.add_add]
-    exact Offset.contains_base _ (by omega_using [hK, hi]) (by omega_using [hK, hi])
-  · rw [at', Offset.add_add] at hc
-    exact (hp.a_scr.sub_left (sub_poly hK)) _ hc
-      (Offset.contains_base _ (by simp only [oBuf]; omega_using [hK, hj]) (by simp only [oBuf]; omega_using [hK, hj]))
-
-/-- An iteration of the unpacking of seed `K`. -/
-theorem ei_step {c K g : Nat} (hc : emOk c) (hK : K < 4) (hg : g < 64) {s : State} (h : EI σ c K g s) :
-    WP isa (.block (emBody c)) s fun s' => EI σ c K (g + 1) s' ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧
-      s'.zf = some (s.gpr .rcx - 1 == 0) := by
-  refine WP.mono (emBody_ok hc (gpre hp hK hg h)) fun s' ⟨hk, hf, hst, hsame, hsi, hdi, hcx, hz⟩ => ?_
-  refine ⟨⟨⟨Env.poly hp hK h.ui.env hf hk.2.1 hk.2.2 fun r hr => hk.gpr (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide), fun k hk' p hp' => ?_, fun k hk' i hi => ?_⟩,
-    hsi, hdi, fun i hi => ?_⟩, hcx, hz⟩
-  · rw [buf_frame (by simpa using ((hp.a_scr.sub_left (sub_poly hK)).sub_right (sub_scr (σ := σ) (a := oBuf)
-        (n := 2720) (by simp only [oBuf]; omega_using []))).symm) hf hk' hp']
-    exact h.ui.buf k hk' p hp'
-  · rw [show coeffAt s'.mem (poly4 (aP σ) k) i = coeffAt s.mem (poly4 (aP σ) k) i from
-      hf.readW (VG.Proof.MlDsa.Sample.coeff_contains _ hi) (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        have hd := Offset.disjoint (aP σ) (d := 1024 * k) (n := 1024) (e := 1024 * K) (k := 1024) (by omega_using [hk'])
-          (by omega_using [hK, hk']) (by omega_using [hK])
-        simpa [poly4] using hd) (by decide)]
-    exact h.ui.st k hk' i hi
-  · by_cases hlo : i < 4 * g
-    · rw [hsame i (by omega_using [hg, hi]) (.inl hlo)]; exact h.cur i hlo
-    · have := hst (i - 4 * g) (by omega_using [hi])
-      rwa [show 4 * g + (i - 4 * g) = i by omega_using [hlo]] at this
-
-/-- The unpacking of seed `K`. -/
-theorem unpack_ok {c K : Nat} (hc : emOk c) (hK : K < 4) {s : State} (h : UI σ c K s) :
-    WP isa (unpack c K) s (UI σ c (K + 1)) := by
-  unfold unpack
-  refine WP.seq (WP.mono (WP.keep [.rsi, .rdi, .rcx] (Q := fun s' => s'.mem = s.mem ∧
-      s'.gpr .rsi = at' σ (oBuf + 680 * K) ∧ s'.gpr .rdi = poly4 (aP σ) K ∧ s'.gpr .rcx = BitVec.ofNat 64 64)
-    (by xrun [h.env.rbx, h.env.r13, sx_ofNat (show oBuf + 680 * K < 2 ^ 31 by simp only [oBuf]; omega_using [hK]),
-      sx_ofNat (show 1024 * K < 2 ^ 31 by omega_using [hK])]) (by rfl)) fun s1 ⟨⟨hm1, hsi1, hdi1, hcx1⟩, k1⟩ => ?_)
-  have he1 : Env σ s1 := Env.low h.env (rs := []) (by simp) (by rw [hm1]; exact Frame.refl _ _) k1.2.1 k1.2.2
-    fun r hr => k1.gpr (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-  refine wp_countdown (N := 64) (by decide) (by decide) (EI σ c K) (fun g hg s hI _ =>
-    WP.mono (ei_step hp hc hK hg hI) fun s' ⟨hI', hc', hz⟩ => ⟨hI', hc', hz⟩) (fun s' hI =>
-      ⟨hI.ui.env, hI.ui.buf, fun k hk i hi => ?_⟩)
-    ⟨⟨he1, fun k hk p hp' => by rw [hm1]; exact h.buf k hk p hp', fun k hk i hi => by rw [hm1]; exact h.st k hk i hi⟩,
-      by rw [hsi1]; simp, by rw [hdi1]; simp, fun i hi => absurd hi (by omega_using [])⟩ hcx1
-  by_cases e : k = K
-  · subst e; exact hI.cur i (by omega_using [hi])
-  · exact hI.ui.st k (by omega_using [hk, e]) i hi
-
-/-- The four unpackings. -/
-theorem unpack4_ok {c : Nat} (hc : emOk c) {s : State} (h : UI σ c 0 s) : WP isa (unpack4 c) s (UI σ c 4) :=
-  WP.seq (WP.mono (unpack_ok hp hc (by decide) h) fun _ h₁ => WP.seq (WP.mono (unpack_ok hp hc (by decide) h₁)
-    fun _ h₂ => WP.seq (WP.mono (unpack_ok hp hc (by decide) h₂) fun _ h₃ => unpack_ok hp hc (by decide) h₃)))
-
-/-- The branch on `γ₁`, and the unpackings for it. -/
-theorem sel_ok {s : State} (h : SqInv σ 5 s) {Q : State → Prop} (kont : ∀ s', UI σ (emC (gOf σ)) 4 s' →
-    WP isa (.block epi) s' Q) :
-    WP isa (.seq (.block [.vop .vzeroupper, .alu32 .cmp .r14 (.imm 0x20000)])
-      (.seq (.ite .e (unpack4 18) (unpack4 20)) (.block epi))) s Q := by
-  refine WP.seq (WP.mono (WP.keep [.r14] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .r14 = s.gpr .r14 ∧
-      s'.zf = some (BitVec.setWidth 32 (s.gpr .r14) - 0x20000 == 0)) (by xrun; exact ⟨rfl, rfl, rfl⟩) (by decide))
-    fun s1 ⟨⟨hm1, h14, hz1⟩, k1'⟩ => ?_)
-  have k1 : Keep [] s s1 := ⟨fun r _ => by
-    by_cases e : r = .r14
-    · subst e; exact h14
-    · exact k1'.gpr (by simp [e]), k1'.2⟩
-  have hr14 : BitVec.setWidth 32 (s.gpr .r14) = BitVec.ofNat 32 (gOf σ) := by
-    rw [h.env.r14, gOf, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  have hU : ∀ c, UI σ c 0 s1 := fun c => ⟨Env.low h.env (rs := []) (by simp) (by rw [hm1]; exact Frame.refl _ _)
-      k1.2.1 k1.2.2 fun r _ => k1.gpr (List.not_mem_nil),
-    fun k hk p hp' => by rw [hm1]; exact h.buf k hk p (by omega_using [hp']), fun _ hk => absurd hk (by omega_using [])⟩
-  refine WP.seq (WP.mono (?_ : WP isa (.ite .e (unpack4 18) (unpack4 20)) s1 (UI σ (emC (gOf σ)) 4)) kont)
-  rcases hp.gamma with he | he
-  · refine WP.ite true (by show s1.zf = _; rw [hz1, hr14, he]; rfl) (fun _ => ?_) (fun hb => absurd hb (by decide))
-    rw [show emC (gOf σ) = 18 by rw [he]; rfl]; exact unpack4_ok hp (.inl rfl) (hU 18)
-  · refine WP.ite false (by show s1.zf = _; rw [hz1, hr14, he]; rfl) (fun hb => absurd hb (by decide)) (fun _ => ?_)
-    rw [show emC (gOf σ) = 20 by rw [he]; rfl]; exact unpack4_ok hp (.inr rfl) (hU 20)
-
-omit hp in
-theorem epi_eq : epi = [.mov .r14 (.mem (at_ .rbx 5120)), .mov .r13 (.mem (at_ .rbx 5112)),
-    .mov .r12 (.mem (at_ .rbx 5104)), .mov .rbp (.mem (at_ .rbx 5096)), .mov .rbx (.mem (at_ .rbx 5088))] := rfl
-
-/-- The postcondition, and the callee-saved registers restored. -/
-theorem end_ok {s : State} (h : UI σ (emC (gOf σ)) 4 s) :
-    WP isa (.block epi) s fun s' => em4K.post σ s' ∧ gprPreserved σ s' := by
-  have hin : ∀ i < 5, InRegions (s.rd ++ s.wr) (scr σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi =>
-    in_scr' hp h.env.rd h.env.wr (by simp only [oSave]; omega_using [hi])
-  rw [epi_eq]
-  refine WP.mono (WP.keep [.r14, .r13, .r12, .rbp, .rbx] (Q := fun s' => s'.mem = s.mem ∧
-      s'.gpr .r14 = s.mem.readW (at' σ (oSave + 8 * 4)) 64 ∧ s'.gpr .r13 = s.mem.readW (at' σ (oSave + 8 * 3)) 64 ∧
-      s'.gpr .r12 = s.mem.readW (at' σ (oSave + 8 * 2)) 64 ∧ s'.gpr .rbp = s.mem.readW (at' σ (oSave + 8 * 1)) 64 ∧
-      s'.gpr .rbx = s.mem.readW (at' σ (oSave + 8 * 0)) 64)
-    (by
-      have h0 := hin 0 (by decide); have h1 := hin 1 (by decide); have h2 := hin 2 (by decide)
-      have h3 := hin 3 (by decide); have h4 := hin 4 (by decide)
-      simp only [oSave, Nat.reduceMul, Nat.reduceAdd] at h0 h1 h2 h3 h4
-      xrun [h0, h1, h2, h3, h4, h.env.rbx]
-      exact ⟨rfl, rfl, rfl, rfl, rfl⟩)
-    (by decide)) fun s' ⟨⟨hm, h14, h13, h12, hbp, hbx⟩, k⟩ => ?_
-  obtain ⟨_, _, hγ⟩ := emC_eq hp.gamma
-  refine ⟨fun K hK => polyIs_of_coeffAt fun i hi => ?_, fun r hr => ?_, ?_⟩
-  · rw [expandMask_getElem _ hp.gamma hi, hm, h.st K hK i (by omega)]
-    simp only [emV]
-    congr 3
-    rw [← hγ]
-  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [hbx]; exact h.env.saved 0 (by decide)
-    · rw [hbp]; exact h.env.saved 1 (by decide)
-    · rw [k.gpr (by decide)]; exact h.env.rsp
-    · rw [h12]; exact h.env.saved 2 (by decide)
-    · rw [h13]; exact h.env.saved 3 (by decide)
-    · rw [h14]; exact h.env.saved 4 (by decide)
-    · rw [k.gpr (by decide)]; exact h.env.r15
-  · rw [hm]
-    exact h.env.frame.readW (Region.contains_self _ _) (by
-      simpa using ⟨hp.ret_a, hp.ret_scr, Offset.base_disjoint_below (σ.gpr .rsp) (n := 24) (k := 8) (by omega_using [])⟩)
-      (by decide)
-
 end
-
-theorem correct {fast : Bool} (σ : State) (hs : em4K.pre σ) :
-    ∃ t s', Exec isa (expandMask4Avx2 fast) σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
-  have hp := pre_of hs
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (start_ok hp) fun _ h₀ =>
-    WP.seq (WP.mono (sqs_ok (fast := fast) hp h₀) fun _ h₅ => sel_ok hp h₅ fun _ hu => end_ok hp hu))
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> decide +kernel) he hF.2, hF.1⟩
-
-end VG.Proof.MlDsa.X86_64.Mask4
-
-end
-
-end
-
-/-!
-# ML-DSA on x86-64: `vg_mldsa_expand_mask_poly4_avx2`, constant time
-
-Untrusted: everything here is checked by Lean. Two runs whose pointers and
-`γ₁` agree (the declared public data) leak the same. The taint analysis
-proves each piece from the pointers (the prologue, the absorption and the
-squeezes, from the arguments and then `rbx`; the unpackings, from `rbx`,
-`r13` and `rsp`); the two runs take the same branch on `γ₁` (`cmp_ok`), as
-their `γ₁` agree.
--/
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.X86_64.Mask4
-
-open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlDsa.X86_64.Sample.Mask4
-open VG.Impl.MlKem.X86_64.Sample4 (oRc)
-open VG.Proof.MlKem.X86_64
-open VG.Proof.MlDsa.X86_64.Sample (emOk gOf)
-open VG.Proof.MlDsa.Sample (emC)
 
 /-- Two runs related by `I`, from entry states that agree on what is public. -/
 abbrev R (I : State → State → Prop) : State → State → Prop := Rel2 em4K.pre em4K.pub I
@@ -1585,90 +1378,6 @@ theorem sq_ct {fast : Bool}
     (taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact env_rbx hq h₁.env h₂.env) c)
 
-/-- The branch on `γ₁`'s comparison, and what it keeps. -/
-theorem cmp_ok {σ : State} {s : State} (h : SqInv σ 5 s) :
-    WP isa (.block [.vop .vzeroupper, .alu32 .cmp .r14 (.imm 0x20000)]) s fun s' =>
-      (∀ c, UI σ c 0 s') ∧ s'.zf = some (BitVec.setWidth 32 (σ.gpr .rsi) - 0x20000 == 0) := by
-  refine WP.mono (WP.keep [.r14] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .r14 = s.gpr .r14 ∧
-      s'.zf = some (BitVec.setWidth 32 (s.gpr .r14) - 0x20000 == 0)) (by xrun; exact ⟨rfl, rfl, rfl⟩) (by decide))
-    fun s1 ⟨⟨hm1, h14, hz1⟩, k1'⟩ => ⟨fun c => ⟨Env.low h.env (rs := []) (by simp)
-      (by rw [hm1]; exact Frame.refl _ _) k1'.2.1 k1'.2.2 fun r _ => by
-        by_cases e : r = .r14
-        · subst e; exact h14
-        · exact k1'.gpr (by simp [e]),
-      fun k hk p hp' => by rw [hm1]; exact h.buf k hk p (by omega_using [hp']), fun _ hk => absurd hk (by omega_using [])⟩,
-    by rw [hz1, h.env.r14]⟩
-
-/-- The comparison of `γ₁`, as `γ₁ = 2¹⁷`. -/
-theorem zf_gamma (σ : State) :
-    (BitVec.setWidth 32 (σ.gpr .rsi) - 0x20000 == 0) = decide (gOf σ = 2 ^ 17) := by
-  by_cases e : gOf σ = 2 ^ 17
-  · rw [show BitVec.setWidth 32 (σ.gpr .rsi) = 0x20000 from BitVec.eq_of_toNat_eq (by rw [← gOf, e]; rfl),
-      decide_eq_true e]
-    rfl
-  · rw [decide_eq_false e, beq_eq_false_iff_ne]
-    intro h
-    apply e
-    rw [gOf, show BitVec.setWidth 32 (σ.gpr .rsi) = 0x20000 by
-      rw [← BitVec.sub_add_cancel (BitVec.setWidth 32 (σ.gpr .rsi)) 0x20000, h]; rfl]
-    rfl
-
-/-- A piece that takes each run from `I` to `I'`, keeping a fact `C` of the entry states. -/
-theorem relInvC {I I' : State → State → Prop} {C : State → Prop} {c : Prog isa}
-    (hw : ∀ σ s, em4K.pre σ → I σ s → WP isa c s (I' σ)) (ht : RelCT isa (R I) c fun _ _ => True) :
-    RelCT isa (R fun σ s => I σ s ∧ C σ) c (R fun σ s => I' σ s ∧ C σ) :=
-  relInv (fun σ s hp hs => WP.mono (hw σ s hp hs.1) fun _ h => ⟨h, hs.2⟩)
-    (RelCT.mono ht (fun _ _ ⟨σ₁, σ₂, p₁, p₂, pub, i₁, i₂⟩ => ⟨σ₁, σ₂, p₁, p₂, pub, i₁.1, i₂.1⟩) fun _ _ h => h)
-
-/-- The unpackings for `c`, from states with the same pointers, keeping a fact `C` of the entry states. -/
-theorem unpack4_ct {c : Nat} (hc : emOk c) {C : State → Prop} {hh : VG.Taint.Hint X86_64.Taint.T}
-    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, .r13, .rsp]) (unpack4 c) hh).isSome = true) :
-    RelCT isa (R fun σ s => UI σ c 0 s ∧ C σ) (unpack4 c) (R fun σ s => UI σ c 4 s ∧ C σ) :=
-  relInvC (fun σ s hp h => unpack4_ok (pre_of hp) hc h)
-    (taintRel [.rbx, .r13, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      exacts [env_rbx hq h₁.env h₂.env, env_r13 hq h₁.env h₂.env, env_rsp hq h₁.env h₂.env]) ht)
-
-theorem gOf_pub {σ₁ σ₂ : State} (hq : em4K.pub σ₁ σ₂) : gOf σ₁ = gOf σ₂ := by rw [gOf, gOf, hq.2.1]
-
-/-- The branch on `γ₁`. -/
-theorem sel_ct : RelCT isa (R fun σ s => (∀ c, UI σ c 0 s) ∧
-      s.zf = some (BitVec.setWidth 32 (σ.gpr .rsi) - 0x20000 == 0))
-    (.ite .e (unpack4 18) (unpack4 20)) (R fun σ s => UI σ (emC (gOf σ)) 4 s) := by
-  refine RelCT.ite (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ => by
-      show x.zf = y.zf; rw [h₁.2, h₂.2, hq.2.1]) ?_ ?_
-  · refine RelCT.mono (unpack4_ct (C := fun σ => emC (gOf σ) = 18) (.inl rfl) (by taint_decide))
-      (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩ => ?_)
-      fun x y ⟨σ₁, σ₂, p₁, p₂, hq, ⟨u₁, c₁⟩, ⟨u₂, c₂⟩⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, by show UI σ₁ _ 4 x; rw [c₁]; exact u₁,
-        by show UI σ₂ _ 4 y; rw [c₂]; exact u₂⟩
-    have hb' : x.zf = some true := hb
-    rw [h₁.2, zf_gamma, Option.some.injEq, decide_eq_true_iff] at hb'
-    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1 18, by rw [hb']; rfl⟩, ⟨h₂.1 18, by rw [← gOf_pub hq, hb']; rfl⟩⟩
-  · refine RelCT.mono (unpack4_ct (C := fun σ => emC (gOf σ) = 20) (.inr rfl) (by taint_decide))
-      (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩ => ?_)
-      fun x y ⟨σ₁, σ₂, p₁, p₂, hq, ⟨u₁, c₁⟩, ⟨u₂, c₂⟩⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, by show UI σ₁ _ 4 x; rw [c₁]; exact u₁,
-        by show UI σ₂ _ 4 y; rw [c₂]; exact u₂⟩
-    have hb' : x.zf = some false := hb
-    rw [h₁.2, zf_gamma, Option.some.injEq, decide_eq_false_iff_not] at hb'
-    have e₁ : gOf σ₁ = 2 ^ 19 := (pre_of p₁).gamma.resolve_left hb'
-    exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1 20, by rw [e₁]; rfl⟩, ⟨h₂.1 20, by rw [← gOf_pub hq, e₁]; rfl⟩⟩
-
-theorem ct {fast : Bool} : ConstantTime isa em4K.pre em4K.pub (expandMask4Avx2 fast) := by
-  unfold expandMask4Avx2
-  refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => SqInv σ 0 s)
-    (fun σ s hp h => by subst h; exact start_ok (pre_of hp))
-    (taintRel [.rdi, .rdx, .rcx, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
-      subst h₁ h₂
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      exacts [hq.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2]) (by taint_decide))) ?_)
-  refine RelCT.seq (sq_ct (fast := fast) (by cases fast <;> exact ⟨_, by taint_decide⟩)) ?_
-  refine RelCT.seq (relInv (fun σ s _ h => cmp_ok h) (taintRel [] (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
-    (by taint_decide))) (RelCT.seq sel_ct ?_)
-  exact taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact env_rbx hq h₁.env h₂.env) (by taint_decide)
-
 end VG.Proof.MlDsa.X86_64.Mask4
 
 end
@@ -1680,12 +1389,13 @@ end
 section
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_expand_mask_poly4`
+# ML-DSA on x86-64: `vg_mldsa_expand_mask_poly4` and `vg_mldsa_expand_mask_poly4_avx2`, correctness
 
 Untrusted: everything here is checked by Lean. The baseline implementation
 calls `vg_mldsa_expand_mask_poly` on each seed, between the prologue and the
 epilogue of the one for AVX2: after the call on seed `K`, polynomial `K` is
-`ExpandMask`'s for the seed (`PC`).
+`ExpandMask`'s for the seed (`PC`). The one for AVX2 calls
+`vg_mldsa_bit_unpack_avx2` on the output of each seed instead (`UI`).
 -/
 
 @[expose] public section
@@ -1699,8 +1409,15 @@ open VG.Proof.MlDsa.Arith (polyIs_frame)
 open VG.Spec.MlDsa (H toRq bitUnpack bitlen)
 open VG.Proof.MlDsa (PolyIs seed66)
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlKem.X86_64.Sample4 (oBuf)
+open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.uLen UnpackY.correct)
+open VG.Proof.MlDsa.Sample (H_length)
 
 theorem em_nosp : NoSp Impl.MlDsa.X86_64.Sample.expandMask := nosp_of (by decide +kernel)
+
+theorem by_nosp : NoSp Impl.MlDsa.X86_64.Pack.bitUnpackAvx2 := nosp_of (by decide +kernel)
+
+theorem by_depth : Impl.MlDsa.X86_64.Pack.bitUnpackAvx2.depth = 0 := by decide +kernel
 
 theorem em_depth : Impl.MlDsa.X86_64.Sample.expandMask.depth = 2 := by decide +kernel
 
@@ -1861,6 +1578,102 @@ omit hp in
 theorem epi_eq' : epi = [.mov .r14 (.mem (at_ .rbx 5120)), .mov .r13 (.mem (at_ .rbx 5112)),
     .mov .r12 (.mem (at_ .rbx 5104)), .mov .rbp (.mem (at_ .rbx 5096)), .mov .rbx (.mem (at_ .rbx 5088))] := rfl
 
+/-! ### The unpackings of `vg_mldsa_expand_mask_poly4_avx2` -/
+
+/-- Before the unpacking of the output of seed `K`. -/
+structure UI (σ : State) (K : Nat) (s : State) : Prop where
+  pc : PC σ K s
+  buf : ∀ k < 4, ∀ p < 680, s.mem (at' σ (oBuf + 680 * k + p)) = hByte (B σ k) p
+
+/-- The length of a polynomial's encoding. -/
+abbrev eLen (σ : State) : Nat := 32 * (1 + bitlen (gOf σ - 1))
+
+theorem eLen_le : eLen σ ≤ 640 := by
+  rw [eLen]; rcases hp.gamma with h | h <;> rw [h] <;> decide
+
+/-- The arguments of the unpacking for seed `K`. -/
+structure UArg (σ : State) (K : Nat) (s : State) : Prop where
+  ui : UI σ K s
+  rdi : s.gpr .rdi = at' σ (oBuf + 680 * K)
+  rcx : s.gpr .rcx = σ.gpr .rsi
+  r8 : s.gpr .r8 = poly4 (aP σ) K
+
+abbrev uRd (σ : State) (K : Nat) : List Region := [⟨at' σ (oBuf + 680 * K), eLen σ⟩]
+abbrev uWr (σ : State) (K : Nat) : List Region := [pR (poly4 (aP σ) K)]
+
+omit hp in
+theorem uArg_ok {K : Nat} (hK : K < 4) {s : State} (h : UI σ K s) : WP isa (.block (unpackArgs K)) s (UArg σ K) :=
+  WP.mono (WP.keep [.rdi, .rcx, .r8] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rdi = at' σ (oBuf + 680 * K) ∧
+      s'.gpr .rcx = σ.gpr .rsi ∧ s'.gpr .r8 = poly4 (aP σ) K)
+    (by unfold unpackArgs; xrun [h.pc.env.r13, h.pc.env.r14, h.pc.env.rbx, sx_ofNat (show oBuf + 680 * K < 2 ^ 31 by simp only [oBuf]; omega_using [hK]),
+      sx_ofNat (show 1024 * K < 2 ^ 31 by omega_using [hK])]) (by rfl))
+    fun _ ⟨⟨hm, hdi, hcx, h8⟩, k⟩ => ⟨⟨⟨h.pc.env.keep hm k (by decide), by rw [hm]; exact h.pc.polys⟩, by rw [hm]; exact h.buf⟩, hdi, hcx, h8⟩
+
+theorem uCov {s : State} (he : Env σ s) {K : Nat} (hK : K < 4) :
+    Covers (uRd σ K ++ uWr σ K) (s.rd ++ s.wr) ∧ Covers (uWr σ K) s.wr := by
+  have hl := eLen_le hp
+  refine ⟨Covers.of_sub fun r hr => ?_, Covers.of_sub fun r hr => ?_⟩
+  · rw [regs hp he]
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨scrR σ, by simp, oBuf + 680 * K, rfl, by simp only [oBuf]; omega_using [hK, hl]⟩
+    · exact ⟨aR σ, by simp, 1024 * K, rfl, by simp only; omega_using [hK]⟩
+  · rw [he.wr, hp.wr]
+    simp only [List.mem_singleton] at hr
+    subst hr
+    exact ⟨aR σ, by simp, 1024 * K, rfl, by simp only; omega_using [hK]⟩
+
+theorem uPre {K : Nat} (hK : K < 4) {s : State} (h : UArg σ K s) : UnpackY.K.pre (s.callEntry.withRegions (uRd σ K) (uWr σ K)) := by
+  have kA : (below (s.gpr .rsp) 24).Disjoint (pR (poly4 (aP σ) K)) := by
+    rw [h.ui.pc.env.rsp]; exact hp.stk_a.sub_right (sub_poly (σ := σ) hK)
+  have hl : 32 * (1 + bitlen (((σ.gpr .rsi).setWidth 32).toNat - 1)) ≤ 640 := eLen_le hp
+  simp only [UnpackY.K, UnpackY.uLen, dArg, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
+    ce_gpr' s (by decide : Reg.rdi ≠ .rsp), ce_gpr' s (by decide : Reg.rcx ≠ .rsp), ce_gpr' s (by decide : Reg.r8 ≠ .rsp), h.rdi, h.rcx, h.r8]
+  exact ⟨trivial, trivial, (hp.a_scr.sub_left (sub_poly hK)).symm.sub_left (sub_scr (by simp only [oBuf]; omega_using [hK, hl])),
+    ret_disj24 s kA, hp.gamma⟩
+
+/-- The encoding of polynomial `K` is in the output of seed `K`. -/
+theorem uBytes {K : Nat} (hK : K < 4) {s : State} (h : UI σ K s) : bytesAt s.mem (at' σ (oBuf + 680 * K)) (eLen σ) = H (B σ K) (eLen σ) := by
+  have hl := eLen_le hp
+  refine List.ext_getElem (by rw [VG.Proof.Sha3.bytesAt_length, H_length]) fun i h1 h2 => ?_
+  rw [VG.Proof.Sha3.bytesAt_length] at h1
+  have e := H_getD (B σ K) h1
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2, Option.getD_some] at e
+  rw [e, ← h.buf K hK i (by omega_using [h1, hl]), VG.Proof.MlKem.bytesAt_getElem, at', at', Offset.add_add]
+
+theorem uCall_ok {K : Nat} (hK : K < 4) {s : State} (h : UArg σ K s) :
+    WP isa (.call "vg_mldsa_bit_unpack_avx2" Impl.MlDsa.X86_64.Pack.bitUnpackAvx2) s (UI σ (K + 1)) := by
+  have hcv := uCov hp h.ui.pc.env hK
+  refine WP.call UnpackY.correct by_nosp (by rw [by_depth]; decide) (uPre hp hK h) hcv.1 hcv.2
+    fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, _, hpost⟩ => ?_
+  rw [by_depth, h.ui.pc.env.rsp] at hf
+  have hf' : Frame (cWr σ K ++ [stkR σ]) s.mem s₃.mem := hf.sub fun r hr => by
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+    · exact ⟨stkR σ, by simp, below_sub (by decide) (by decide)⟩
+  have h₃ : PC σ K s₃ := h.ui.pc.call hp hK hrd hwr (fun r hr => hcs r (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) hf'
+  have hd : 32 * (1 + bitlen (((σ.gpr .rsi).setWidth 32).toNat - 1)) ≤ 640 := eLen_le hp
+  simp only [UnpackY.K, UnpackY.uLen, dArg, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s (by decide : Reg.rdi ≠ .rsp),
+    ce_gpr' s (by decide : Reg.rcx ≠ .rsp), ce_gpr' s (by decide : Reg.r8 ≠ .rsp), h.rdi, h.rcx, h.r8, hm₃] at hpost
+  rw [ce_bytesAt24 s (by omega_using [hd]) (by
+      rw [h.ui.pc.env.rsp]; exact hp.stk_scr.sub_right (sub_scr (by simp only [oBuf]; omega_using [hK, hd]))), uBytes hp hK h.ui] at hpost
+  refine ⟨⟨h₃.env, fun k hk => ?_⟩, fun k hk p hp' => ?_⟩
+  · by_cases e : k = K
+    · subst e; exact hpost
+    · exact h₃.polys k (by omega_using [hk, e])
+  · rw [buf_frame (c_disj hp hK (by simp only [oBuf, oScalar]; omega_using [])) hf' hk hp']
+    exact h.ui.buf k hk p hp'
+
+theorem unpack_ok {K : Nat} (hK : K < 4) {s : State} (h : UI σ K s) : WP isa (unpack K) s (UI σ (K + 1)) :=
+  WP.seq (WP.mono (uArg_ok hK h) fun _ h₂ => uCall_ok hp hK h₂)
+
+omit hp in
+theorem SqInv.ui {s : State} (h : SqInv σ 5 s) : UI σ 0 s :=
+  ⟨⟨h.env, fun _ h => absurd h (by omega_using [])⟩, fun k hk p hp' => h.buf k hk p (by omega_using [hp'])⟩
+
 /-- The postcondition, and the callee-saved registers restored. -/
 theorem endS_ok {s : State} (h : PC σ 4 s) :
     WP isa (.block epi) s fun s' => em4K.post σ s' ∧ gprPreserved σ s' := by
@@ -1895,6 +1708,15 @@ theorem endS_ok {s : State} (h : PC σ 4 s) :
 
 end
 
+theorem correct {fast : Bool} (σ : State) (hs : em4K.pre σ) :
+    ∃ t s', Exec isa (expandMask4Avx2 fast) σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
+  have hp := pre_of hs
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (start_ok hp) fun _ h₀ => WP.seq (WP.mono (sqs_ok (fast := fast) hp h₀) fun _ h₅ =>
+    WP.seq (WP.mono (unpack_ok hp (by decide) h₅.ui) fun _ u₁ => WP.seq (WP.mono (unpack_ok hp (by decide) u₁) fun _ u₂ =>
+      WP.seq (WP.mono (unpack_ok hp (by decide) u₂) fun _ u₃ => WP.seq (WP.mono (unpack_ok hp (by decide) u₃) fun _ u₄ =>
+        endS_ok hp u₄.pc))))))
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> decide +kernel) he hF.2, hF.1⟩
+
 theorem correct_scalar (σ : State) (hs : em4K.pre σ) :
     ∃ t s', Exec isa expandMask4 σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
   have hp := pre_of hs
@@ -1913,9 +1735,9 @@ end
 /-!
 # ML-DSA on x86-64: `vg_mldsa_expand_mask_poly4` and `vg_mldsa_expand_mask_poly4_avx2`, verified
 
-Untrusted: everything here is checked by Lean. The baseline implementation
-is constant time as the calls are (`expandMask_ct`, from their pointers and
-`γ₁`), and the contract of the proofs (`em4K`) is the shared one of `Spec/`.
+Untrusted: everything here is checked by Lean. Both implementations
+are constant time as the calls are (`expandMask_ct` and `UnpackY.ct`, from their
+pointers and `γ₁`), and the contract of the proofs (`em4K`) is the shared one of `Spec/`.
 -/
 
 @[expose] public section
@@ -1925,6 +1747,7 @@ namespace VG.Proof.MlDsa.X86_64.Mask4
 open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlDsa.X86_64.Sample.Mask4
 open VG.Proof.MlKem.X86_64
 open VG.Proof.MlDsa.X86_64.Sample (emK gOf expandMask_correct expandMask_ct)
+open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.correct UnpackY.ct)
 
 /-- The call on seed `K`. -/
 theorem call_ct {K : Nat} (hK : K < 4) :
@@ -1957,6 +1780,38 @@ theorem callK_ct {K : Nat} (hK : K < 4) {hc : VG.Taint.Hint X86_64.Taint.T}
         · exact env_r13 hq h₁.env h₂.env
         · exact env_rbx hq h₁.env h₂.env) c))
     (call_ct hK)
+
+/-- The unpacking of the output of seed `K`, given the taint analysis of its arguments. -/
+theorem unpack_ct {K : Nat} (hK : K < 4) {hc : VG.Taint.Hint X86_64.Taint.T}
+    (c : (taint.check (X86_64.Taint.ofRegs []) (.block (unpackArgs K)) hc).isSome = true) :
+    RelCT isa (R fun σ s => UI σ K s) (unpack K) (R fun σ s => UI σ (K + 1) s) :=
+  RelCT.seq (relInv (fun σ s _ h => uArg_ok hK h) (taintRel [] (fun _ _ _ _ hr => absurd hr List.not_mem_nil) c))
+    (relInv (fun σ s hp h => uCall_ok (pre_of hp) hK h) (RelCT.callEx UnpackY.correct UnpackY.ct
+      fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => by
+        have hsp := env_rsp hq h₁.ui.pc.env h₂.ui.pc.env
+        refine ⟨_, _, _, _, uPre (pre_of p₁) hK h₁, uPre (pre_of p₂) hK h₂, ?_,
+          (uCov (pre_of p₁) h₁.ui.pc.env hK).1, (uCov (pre_of p₁) h₁.ui.pc.env hK).2,
+          (uCov (pre_of p₂) h₂.ui.pc.env hK).1, (uCov (pre_of p₂) h₂.ui.pc.env hK).2, hsp⟩
+        simp only [UnpackY.K, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
+          ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp), h₁.rdi, h₂.rdi, h₁.rcx, h₂.rcx, h₁.r8, h₂.r8]
+        simp only [aP, at', scr, hq.2.1, hq.2.2.1, hq.2.2.2.1, hsp, and_self]))
+
+theorem ct {fast : Bool} : ConstantTime isa em4K.pre em4K.pub (expandMask4Avx2 fast) := by
+  unfold expandMask4Avx2
+  refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => SqInv σ 0 s)
+    (fun σ s hp h => by subst h; exact start_ok (pre_of hp))
+    (taintRel [.rdi, .rdx, .rcx, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
+      subst h₁ h₂
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl
+      exacts [hq.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2]) (by taint_decide))) ?_)
+  refine RelCT.seq (sq_ct (fast := fast) (by cases fast <;> exact ⟨_, by taint_decide⟩)) (RelCT.mono (Q := fun _ _ => True) (P := R fun σ s => UI σ 0 s) ?_
+    (fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, h₁.ui, h₂.ui⟩) fun _ _ h => h)
+  refine RelCT.seq (unpack_ct (K := 0) (by decide) (by taint_decide)) (RelCT.seq (unpack_ct (K := 1) (by decide)
+    (by taint_decide)) (RelCT.seq (unpack_ct (K := 2) (by decide) (by taint_decide))
+      (RelCT.seq (unpack_ct (K := 3) (by decide) (by taint_decide)) ?_)))
+  exact taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact env_rbx hq h₁.pc.env h₂.pc.env) (by taint_decide)
 
 theorem ct_scalar : ConstantTime isa em4K.pre em4K.pub expandMask4 := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => PC σ 0 s)

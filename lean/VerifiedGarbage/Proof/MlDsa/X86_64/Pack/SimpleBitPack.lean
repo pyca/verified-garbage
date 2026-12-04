@@ -980,12 +980,32 @@ theorem packPre_ok (c : Nat) (s : State) :
 
 /-! ## Unpacking -/
 
+/-- `body` unpacks a group: the word it stores for field `j` is `W` of digit `j` of the number
+whose bytes are the `nb` bytes at `rdi`. -/
+def UGroupOk (body : List Instr) (W : Nat → BitVec 32) (d c nb : Nat) (I : State → Prop) : Prop :=
+  ∀ s, I s → (∀ t n, t + n ≤ nb → InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 t) n) →
+    (∀ j n, 4 * j + n ≤ 4 * c → InRegions s.wr (s.gpr .rsi + BitVec.ofNat 64 (4 * j)) n) →
+    (∀ t < nb, Region.Disjoint ⟨s.gpr .rdi + BitVec.ofNat 64 t, 1⟩ ⟨s.gpr .rsi, 4 * c⟩) →
+    WP isa (.block body) s fun s' =>
+      ((∀ j < c, s'.mem.readW (s.gpr .rsi + BitVec.ofNat 64 (4 * j)) 32 =
+        W (digits 8 ((List.range nb).map fun t => (s.mem (s.gpr .rdi + BitVec.ofNat 64 t)).toNat) /
+          2 ^ (d * j) % 2 ^ d)) ∧
+        Frame [⟨s.gpr .rsi, 4 * c⟩] s.mem s'.mem ∧
+        s'.gpr .rdi = s.gpr .rdi + BitVec.ofNat 64 nb ∧ s'.gpr .rsi = s.gpr .rsi + BitVec.ofNat 64 (4 * c) ∧
+        s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) ∧
+        Keep [.rax, .rcx, .rsi, .rdi, .r10, .r11] s s') ∧ I s'
+
+theorem unpackBody_group {fin : Nat → List Instr} {W : Nat → BitVec 32} {d c nb : Nat} (hfin : FinOk fin d W)
+    (hs : Shape d c nb) (hu : 2 ≤ nb ∧ (nb < 4 → d ≤ 9)) : UGroupOk (unpackBody fin d c nb) W d c nb fun _ => True :=
+  fun s _ hin hout hsep => WP.mono (unpackBody_ok hfin hs.d1 hs.d20 hs.dc hs.c8 hu.1 hu.2 s hin
+    (fun j hj => hout j 4 (by omega_arith)) hsep) fun _ h => ⟨h, trivial⟩
+
 section
-variable {fin : Nat → List Instr} {W : Nat → BitVec 32} {d c nb : Nat} (hfin : FinOk fin d W)
-  (hs : Shape d c nb) (hu : 2 ≤ nb ∧ (nb < 4 → d ≤ 9)) {v p : Addr} {s₀ sE : State}
+variable {body : List Instr} {W : Nat → BitVec 32} {I : State → Prop} {d c nb : Nat} (hG : UGroupOk body W d c nb I)
+  (hs : Shape d c nb) {v p : Addr} {s₀ sE : State}
   (hin : (⟨v, 32 * d⟩ : Region) ∈ s₀.rd ++ s₀.wr)
   (hout : polyRegion p ∈ s₀.wr) (hsep : Region.Disjoint ⟨v, 32 * d⟩ (polyRegion p))
-include hfin hs hu hin hout hsep
+include hG hs hin hout hsep
 
 /-- The number whose bytes are the input. -/
 abbrev inNum (m : Mem) (v : Addr) (d : Nat) : Nat := digits 8 ((bytesAt m v (32 * d)).map (·.toNat))
@@ -999,11 +1019,12 @@ structure UInv (i : Nat) (s : State) : Prop where
   frame : Frame [polyRegion p] s₀.mem s.mem
   done : ∀ k < c * i, coeffAt s.mem p k = W (inNum s₀.mem v d / 2 ^ (d * k) % 2 ^ d)
   keep : Keep unpackRegs sE s
+  inv : I s
 
 theorem unpackStep {i : Nat} (hi : i < 256 / c) {s : State}
-    (hI : UInv (v := v) (p := p) (s₀ := s₀) (sE := sE) (W := W) (d := d) (c := c) (nb := nb) i s) :
-    WP isa (.block (unpackBody fin d c nb)) s fun s' =>
-      UInv (v := v) (p := p) (s₀ := s₀) (sE := sE) (W := W) (d := d) (c := c) (nb := nb) (i + 1) s' ∧
+    (hI : UInv (v := v) (p := p) (s₀ := s₀) (sE := sE) (W := W) (I := I) (d := d) (c := c) (nb := nb) i s) :
+    WP isa (.block body) s fun s' =>
+      UInv (v := v) (p := p) (s₀ := s₀) (sE := sE) (W := W) (I := I) (d := d) (c := c) (nb := nb) (i + 1) s' ∧
         s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) := by
   obtain ⟨hci, hbi⟩ := hs.group hi
   have hnb := hs.nb20
@@ -1014,13 +1035,13 @@ theorem unpackStep {i : Nat} (hi : i < 256 / c) {s : State}
     rw [hI.rdi, off_add]
   have hsub : Region.Sub ⟨s.gpr .rsi, 4 * c⟩ (polyRegion p) := by
     rw [hI.rsi]; exact Offset.sub_base p (by rw [Nat.mul_assoc]; omega_arith)
-  refine WP.mono (unpackBody_ok hfin hs.d1 hs.d20 hs.dc hs.c8 hu.1 hu.2 s
+  refine WP.mono (hG s hI.inv
     (fun t n ht => by rw [hb, hI.rd, hI.wr]; exact inRegions_of hin (Offset.contains_base v (by omega_arith) (by omega_arith)))
-    (fun j hj => by rw [ha, hI.wr]; exact inRegions_of hout (coeff_contains p (by omega_arith)))
+    (fun j n hj => by rw [ha, hI.wr]; exact inRegions_of hout (Offset.contains_base p (by omega_arith) (by omega_arith)))
     (fun t ht => by
       rw [hb]
       exact (hsep.sub_left (Offset.sub_base v (by omega_arith))).sub_right hsub))
-    fun s' ⟨hw, hf, di', si', cx', z', k'⟩ => ⟨?_, cx', z'⟩
+    fun s' ⟨⟨hw, hf, di', si', cx', z', k'⟩, i'⟩ => ⟨?_, cx', z'⟩
   -- The bytes of the group, on entry.
   have hB : (List.range nb).map (fun t => (s.mem (s.gpr .rdi + BitVec.ofNat 64 t)).toNat) =
       (((bytesAt s₀.mem v (32 * d)).map (·.toNat)).drop (nb * i)).take nb := by
@@ -1034,7 +1055,7 @@ theorem unpackStep {i : Nat} (hi : i < 256 / c) {s : State}
   have hlt : ∀ a ∈ (bytesAt s₀.mem v (32 * d)).map (·.toNat), a < 2 ^ 8 := fun a ha => by
     obtain ⟨x, _, rfl⟩ := List.mem_map.mp ha; exact x.isLt
   refine ⟨?_, ?_, ?_, ?_, hI.frame.trans (hf.sub fun r hr => ?_), fun k hk => ?_,
-    (hI.keep.trans k').mono (by decide)⟩
+    (hI.keep.trans k').mono (by decide), i'⟩
   · rw [di', hI.rdi]; exact ptr_step _ i nb
   · rw [si', hI.rsi]; exact ptr_step _ i (4 * c)
   · rw [k'.2.1, hI.rd]
@@ -1054,20 +1075,24 @@ theorem unpackStep {i : Nat} (hi : i < 256 / c) {s : State}
       show c * i + (k - c * i) = k by omega_arith] at this
     rw [coeffAt_eq, this]
 
-theorem unpackLoop_ok {s : State} (hdi : s.gpr .rdi = v) (hsi : s.gpr .rsi = p) (hrd : s.rd = s₀.rd)
+/-- The loop over the groups, after `pre`, which sets its counter and `I`. -/
+theorem ugroups_ok {pre : List Instr} {s : State}
+    (hpre : WP isa (.block pre) s fun s' =>
+      (s'.gpr .rcx = BitVec.ofNat 64 (256 / c) ∧ s'.mem = s.mem ∧ I s') ∧ Keep [.rax, .rcx] s s')
+    (hdi : s.gpr .rdi = v) (hsi : s.gpr .rsi = p) (hrd : s.rd = s₀.rd)
     (hwr : s.wr = s₀.wr) (hm : s.mem = s₀.mem) :
-    WP isa (unpackLoop fin d c nb) s fun s' =>
+    WP isa (.seq (.block pre) (.loop (.block body) .ne)) s fun s' =>
       (∀ k < 256, coeffAt s'.mem p k = W (inNum s₀.mem v d / 2 ^ (d * k) % 2 ^ d)) ∧
         Frame [polyRegion p] s₀.mem s'.mem ∧ Keep unpackRegs s s' := by
   have h0 := hs.c0
   have hN : 256 / c ≤ 256 := Nat.div_le_self _ _
   have hN0 : 0 < 256 / c := Nat.div_pos (by have := hs.c8; omega_arith) h0
-  refine WP.mono (wp_counted (N := 256 / c)
-    (v := BitVec.ofNat 32 (256 / c)) (by rw [BitVec.toNat_ofNat]; omega_arith) hN0
-    (UInv (v := v) (p := p) (s₀ := s₀) (sE := s) (W := W) (d := d) (c := c) (nb := nb))
-    (fun s₂ m₂ k₂ => ⟨?_, ?_, ?_, ?_, ?_, fun k hk => absurd hk (by omega_arith), k₂.mono (by decide)⟩)
-    fun i hi s hI => unpackStep hfin hs hu hin hout hsep hi hI)
-    fun s' hI => ⟨fun k hk' => hI.done k (by rw [hs.cN]; exact hk'), hI.frame, hI.keep⟩
+  refine WP.seq (WP.mono hpre fun s₂ ⟨⟨cx₂, m₂, i₂⟩, k₂⟩ => ?_)
+  refine wp_countdown (N := 256 / c) (by omega_arith) hN0
+    (UInv (v := v) (p := p) (s₀ := s₀) (sE := s) (W := W) (I := I) (d := d) (c := c) (nb := nb))
+    (fun i hi s hI _ => unpackStep hG hs hin hout hsep hi hI)
+    (fun s' hI => ⟨fun k hk' => hI.done k (by rw [hs.cN]; exact hk'), hI.frame, hI.keep⟩)
+    ⟨?_, ?_, ?_, ?_, ?_, fun k hk => absurd hk (by omega_arith), k₂.mono (by decide), i₂⟩ cx₂
   · rw [k₂.gpr (by decide), hdi]; simp
   · rw [k₂.gpr (by decide), hsi]; simp
   · rw [k₂.2.1, hrd]

@@ -1672,6 +1672,10 @@ pub(crate) mod vg_mldsa_bit_pack;
 pub(crate) mod vg_mldsa_bit_unpack;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_bit_unpack_avx2.rs"]
+pub(crate) mod vg_mldsa_bit_unpack_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_bounded_streams4.rs"]
 pub(crate) mod vg_mldsa_bounded_streams4;
 

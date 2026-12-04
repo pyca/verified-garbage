@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask
 public import VerifiedGarbage.Impl.MlKem.X86_64.Sample4
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx2
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa_expand_mask_poly4` and `vg_mldsa_expand_mask_poly4_avx2`
@@ -27,13 +28,12 @@ each state to its output (from byte `2368 + 680 k`), and permutes them
 again, five times in all (680 bytes, which hold the 640 that `γ₁ = 2¹⁹`
 needs and the 576 of `γ₁ = 2¹⁷`), in a loop (`squeezes`, as in
 `vg_mlkem_sample_ntt4_avx2`). It then unpacks the output of each seed
-with the loop of `vg_mldsa_expand_mask_poly` (`emBody`, for `c = 18` or
-`20`, chosen by a branch on the public `γ₁`).
+(`vg_mldsa_bit_unpack_avx2`).
 
 `fast` uses the AVX-512VL four-state permutation in all five squeezes,
 with the same state layout and output.
 
-There is no branch on data, and every address depends only on the pointers
+There is no branch on secrets, and every address depends only on the pointers
 and `γ₁`: it is constant time.
 -/
 
@@ -94,21 +94,19 @@ def squeeze (fast : Bool := false) : Prog isa :=
 /-- Squeeze the five blocks. -/
 def squeezes (fast : Bool := false) : Prog isa := blocks oBuf 136 5 (squeeze fast)
 
-/-- The coefficients of polynomial `k` from the output of seed `k`, `c` bits each. -/
-def unpack (c k : Nat) : Prog isa :=
-  .seq (.block [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 680 * k))),
-      .mov .rdi (.reg .r13), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * k))), .mov32 .rcx (.imm 64)])
-    (.loop (.block (emBody c)) .ne)
+/-- The arguments of `vg_mldsa_bit_unpack_avx2` for polynomial `k`: the output of seed `k`, `γ₁` and the polynomial. -/
+def unpackArgs (k : Nat) : List Instr :=
+  [.mov .rdi (.reg .rbx), .alu .add .rdi (.imm (BitVec.ofNat 32 (oBuf + 680 * k))), .mov .rcx (.reg .r14),
+    .mov .r8 (.reg .r13), .alu .add .r8 (.imm (BitVec.ofNat 32 (1024 * k)))]
 
-def unpack4 (c : Nat) : Prog isa := .seq (unpack c 0) (.seq (unpack c 1) (.seq (unpack c 2) (unpack c 3)))
+/-- Polynomial `k`, from the output of seed `k`. -/
+def unpack (k : Nat) : Prog isa :=
+  .seq (.block (unpackArgs k)) (.call "vg_mldsa_bit_unpack_avx2" Pack.bitUnpackAvx2)
 
-/-- `vg_mldsa_expand_mask_poly4_avx2`. `vzeroupper` clears the upper halves
-of the vector registers after the last permutation. -/
+/-- `vg_mldsa_expand_mask_poly4_avx2`. -/
 def expandMask4Avx2 (fast : Bool := false) : Prog isa :=
   .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4))
-    (.seq (squeezes fast)
-      (.seq (.block [.vop .vzeroupper, .alu32 .cmp .r14 (.imm 0x20000)])
-        (.seq (.ite .e (unpack4 18) (unpack4 20)) (.block epi))))
+    (.seq (squeezes fast) (.seq (unpack 0) (.seq (unpack 1) (.seq (unpack 2) (.seq (unpack 3) (.block epi))))))
 
 /-- `vg_mldsa_expand_mask_poly` on seed `k`. -/
 def callK (k : Nat) : Prog isa :=
