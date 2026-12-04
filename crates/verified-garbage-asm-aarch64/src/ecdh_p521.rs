@@ -433,10 +433,10 @@ bl {vg_p521_mul_mod_p}
 .p2align 6",
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_dbl58 = sym super::ecdh_p521::vg_p521_dbl58::vg_p521_dbl58,
-        vg_p521_mul58 = sym super::ecdh_p521::vg_p521_mul58::vg_p521_mul58,
-        vg_p521_sqr58 = sym super::ecdh_p521::vg_p521_sqr58::vg_p521_sqr58,
-        vg_p521_sqr58_add = sym super::ecdh_p521::vg_p521_sqr58_add::vg_p521_sqr58_add,
-        vg_p521_mul58_add = sym super::ecdh_p521::vg_p521_mul58_add::vg_p521_mul58_add,
+        vg_p521_mul58 = sym super::ec_p521::vg_p521_mul58::vg_p521_mul58,
+        vg_p521_sqr58 = sym super::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
+        vg_p521_sqr58_add = sym super::ec_p521::vg_p521_sqr58_add::vg_p521_sqr58_add,
+        vg_p521_mul58_add = sym super::ec_p521::vg_p521_mul58_add::vg_p521_mul58_add,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
@@ -445,19 +445,3 @@ bl {vg_p521_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_p521_dbl58.rs"]
 pub(crate) mod vg_p521_dbl58;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul58.rs"]
-pub(crate) mod vg_p521_mul58;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul58_add.rs"]
-pub(crate) mod vg_p521_mul58_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sqr58.rs"]
-pub(crate) mod vg_p521_sqr58;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sqr58_add.rs"]
-pub(crate) mod vg_p521_sqr58_add;

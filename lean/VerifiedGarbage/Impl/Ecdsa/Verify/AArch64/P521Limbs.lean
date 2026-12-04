@@ -17,7 +17,8 @@ namespace VG.Impl.Ecdsa.Verify.AArch64.P521Limbs
 
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64
 open VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
-open VG.Impl.Ecdh.AArch64.P521Window (at_ near table)
+open VG.Impl.Ecdh.AArch64.P521Window (table)
+open VG.Impl.Fe58.AArch64.Area (at_ near)
 
 /-- Where the recoding of `v` puts its digits: over `RX` and the slots after it. -/
 def K : WinCfg := {P521Joint.K with bits := 1072}

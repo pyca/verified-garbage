@@ -35,6 +35,7 @@ namespace VG.Proof.Fe48.X86_64.P384.Comb
 
 open VG VG.X86_64
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
+open VG.Proof.Weierstrass.OddComb
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.Comb VG.Impl.Fe48.X86_64.P384 VG.Impl.Fe48.X86_64.P384.Comb
 open VG.Impl.Mont.X86_64 (sc)
 open VG.Proof.Mont VG.Proof.Mont.X86_64

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Weierstrass.OddComb
 public import VerifiedGarbage.Proof.Fe48.X86_64.Pts
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointInvariant
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointGenerator
@@ -36,6 +37,7 @@ namespace VG.Proof.Fe48.X86_64
 
 open VG VG.X86_64
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
+open VG.Proof.Weierstrass.OddComb (sgn)
 open VG.Impl.Fe48.X86_64
 open VG.Impl.Mont.X86_64 (sc)
 open VG.Impl.Weierstrass.X86_64 (Joint.Cfg)
@@ -141,9 +143,6 @@ theorem ea_at (s : State) (b : Reg) (d : Nat) : s.ea (at_ b d) = s.gpr b + BitVe
 
 /-- The sign of an entry's `y`, as `r9` has it. -/
 def sg (b : Bool) : BitVec 64 := if b then BitVec.allOnes 64 else 0
-
-/-- `x`, or `-x`. -/
-def sgn (b : Bool) (x : Fin m) : Fin m := if b then -x else x
 
 theorem toInt48 {x : BitVec 64} (h : x.toNat < 2 ^ 48) : x.toInt = (x.toNat : Int) := by
   rw [BitVec.toInt_eq_toNat_cond]; split <;> omega

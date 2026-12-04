@@ -17,20 +17,7 @@ executes as any other, and the final range check rejects it.
 namespace VG.Impl.Ecdh.AArch64.P521Window
 
 open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Ecdh.AArch64
-open VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64
-
-/-- Slot `n` of the area. -/
-def at_ (n : Nat) : Nat := 4096 + 72 * n
-
-/-- `x0` at the area, and the registers it writes that its callers need in the
-area's last slot, or in `v30`, where the output's address stays public. -/
-def enter : List Instr :=
-  [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 2048, .str .x .x26 .x0 3960, .str .x .x27 .x0 3968, .str .x .x28 .x0 3976, .vop (.ins .d2 .v30 1 .x20)]
-def leave : List Instr :=
-  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 3960, .ldr .x .x27 .x0 3968, .ldr .x .x28 .x0 3976, .subImm .x .x0 .x0 2048, .subImm .x .x0 .x0 2048]
-
-/-- `q` on the area. -/
-def near (q : Prog isa) : Prog isa := .seq (.block enter) (.seq q (.block leave))
+open VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Fe58.AArch64.Area
 
 /-- The table's sums, whose last one's inverse is left in slot 16. -/
 def table (c : Cfg) : Prog isa :=

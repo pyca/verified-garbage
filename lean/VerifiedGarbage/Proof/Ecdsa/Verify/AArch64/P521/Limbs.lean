@@ -52,7 +52,8 @@ open VG.Impl.Mont VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 hiding D
 open VG.Impl.Ecdsa.Verify.AArch64 (U V RM')
 open VG.Impl.Ecdsa.Verify.AArch64.P521Limbs
-open VG.Impl.Ecdh.AArch64.P521Window (near enter leave table at_)
+open VG.Impl.Ecdh.AArch64.P521Window (table)
+open VG.Impl.Fe58.AArch64.Area (near enter leave at_)
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Proof.Ecdh.AArch64.P521.Window
 open VG.Proof.Ecdsa.Verify.AArch64.P521.Joint (FixedGenerator pointRanges)
@@ -88,7 +89,7 @@ theorem wpK {base : Addr} {c : Prog isa} {s : State} {Q : State → Prop} (h : W
   obtain ⟨l, t, he, hq, hg, hm⟩ := h
   exact ⟨l, t, he, hq, hg, (Exec.rdwr he).1, (Exec.rdwr he).2.1, (Exec.rdwr he).2.2, Exec.syms he, hm⟩
 
-theorem wpP {base : Addr} {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s fun t => Part p521 base s t ∧ Q t) : WP isa c s fun t => Q t ∧ Kp base s t :=
+theorem wpP {base : Addr} {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s fun t => Part (mulW p521) base s t ∧ Q t) : WP isa c s fun t => Q t ∧ Kp base s t :=
   wpK (WP.mono h fun t ⟨p, q⟩ => ⟨q, fun r hr => p.gpr r (by revert r; decide), p.mem.mono fun _ h => List.mem_append_left _ h⟩)
 
 /-- What the sum multiplies, and where: all of it is public. -/
@@ -292,7 +293,7 @@ theorem near_D (hc : CfgOk p521) (H : Crv C) (p : In) :
   · exact h.f.sp.trans (h.k.now hc).sp
   · have a := n.k.now hc
     obtain ⟨w, f, hi, hw, hf⟩ := h
-    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tback_ok H n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv l ?_⟩, q⟩
+    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tback_ok H n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := lpV) l ?_⟩, q⟩
     exact (Kv.refl tR lpV (fun j => j < 450) _).trans k (by decide) (by decide) fun i h => by simp only [VG.Proof.Fe58.AArch64.tW] at h; omega
   · have a := n.k.now hc
     have u := fr_mem n.f
@@ -345,9 +346,9 @@ theorem sum_D (hc : CfgOk p521) (H : Crv C) (p : In) : D (.block sum) (fun x t =
   have hp : Impl.Mont.AArch64.P521.prime = C.p := by decide +kernel
   refine WP.mono (wpK (Q := fun t => Su p t ∧ t.gpr .x2 = mask (sv p521 p.base t RZ = 0)) ?_) fun t ⟨q, k⟩ => ⟨⟨h.then k, q.1⟩, q.2⟩
   rw [sum, List.append_assoc, List.append_assoc]
-  refine WP.block_append_iff.2 (WP.mono (two_ok (c := p521) rfl H hp a.w.scr (n := 16) (i := RX) (by decide) (by simp) o.1) fun t1 ⟨v1, p1, u1⟩ => ?_)
-  refine WP.block_append_iff.2 (WP.mono (two_ok (c := p521) rfl H hp (p1.scr a.w.scr) (n := 18) (i := RY) (by decide) (by simp) (two_up o.2.1 (by simp) (by decide) u1)) fun t2 ⟨v2, p2, u2⟩ => ?_)
-  refine WP.block_append_iff.2 (WP.mono (two_ok (c := p521) rfl H hp ((p1.trans p2).scr a.w.scr) (n := 20) (i := RZ) (by decide) (by simp) (two_up (two_up o.2.2 (by simp) (by decide) u1) (by simp) (by decide) u2)) fun t3 ⟨v3, p3, u3⟩ => ?_)
+  refine WP.block_append_iff.2 (WP.mono (two_ok (W := mulW p521) (c := p521) rfl H hp a.w.scr (n := 16) (i := RX) (by decide) (by simp) o.1) fun t1 ⟨v1, p1, u1⟩ => ?_)
+  refine WP.block_append_iff.2 (WP.mono (two_ok (W := mulW p521) (c := p521) rfl H hp (p1.scr a.w.scr) (n := 18) (i := RY) (by decide) (by simp) (two_up o.2.1 (by simp) (by decide) u1)) fun t2 ⟨v2, p2, u2⟩ => ?_)
+  refine WP.block_append_iff.2 (WP.mono (two_ok (W := mulW p521) (c := p521) rfl H hp ((p1.trans p2).scr a.w.scr) (n := 20) (i := RZ) (by decide) (by simp) (two_up (two_up o.2.2 (by simp) (by decide) u1) (by simp) (by decide) u2)) fun t3 ⟨v3, p3, u3⟩ => ?_)
   have p' := (p1.trans p2).trans p3
   refine WP.mono (zeroMask_ok (p'.scr a.w.scr) (by decide) (by decide) (by decide)) fun t ⟨z, k⟩ => ?_
   have e1 : sv p521 p.base t3 RX = sv p521 p.base t1 RX := (sv_up (by simp) (by simp) (by decide) u3).trans (sv_up (by simp) (by simp) (by decide) u2)

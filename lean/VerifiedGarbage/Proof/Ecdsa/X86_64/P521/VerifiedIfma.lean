@@ -49,7 +49,8 @@ namespace VG.Proof.Ecdsa.X86_64.P521
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass VG.Impl.Ecdsa.X86_64
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass
 open VG.Proof.Fe48.X86_64.P521 (MP tm Cv)
-open VG.Proof.Fe48.X86_64.Comb (Hyp words_eq)
+open VG.Proof.Fe48.X86_64.Comb (words_eq)
+open VG.Proof.Weierstrass.OddComb (Hyp)
 open VG.Proof.Fe48.X86_64.P521.Comb (Tab fW comb_ok)
 open VG.Spec.P521 (p)
 

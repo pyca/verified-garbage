@@ -3,29 +3,14 @@ module
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.AArch64.Main
-import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
-import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
-import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
-import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
-import VerifiedGarbage.Proof.EcKey.AArch64.P521.Lit
+public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
+meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 public import VerifiedGarbage.Impl.EcKey.P521.AArch64
-meta import VerifiedGarbage.Proof.EcKey.AArch64.Main
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
-meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
-meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
-meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
-meta import VerifiedGarbage.Proof.EcKey.AArch64.P521.Lit
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneSymTaint
 meta import VerifiedGarbage.Impl.EcKey.P521.AArch64
 public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Contract
-public import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.GetElem
-meta import VerifiedGarbage.Spec.EcKey.P521
-meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Contract
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.GetElem
-import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
-meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 
 /-! ### `EcKey.AArch64.P521.Contract`, which only this module used -/
 
@@ -170,21 +155,22 @@ theorem post_of {s s' : State} (h : PkPost p521 s s') : pkAArch64.post s s' := b
   rw [show Spec.EcKey.publicKey p521.C (dk p521 s) = pk s.mem (s.gpr .x1) from rfl, hq]
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
-theorem pk_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
+theorem pk_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (s : State)
     (hs : pkAArch64.pre s) :
     ∃ t s', Exec isa publicKeyP521 s t s' ∧ abiPreserved s s' ∧ pkAArch64.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-521's
   -- terms before the literals' facts are known.
-  have ha : abiK publicKeyP521 = true := by lit_decide
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKeyWith_ok (p521_ok hI).toBaseCfgOk hL _
-    (Ecdsa.AArch64.P521.gMulP521_correct hL hI hT) (pre_of hs)
-  exact ⟨t, s', he, abiPreserved_ofK he ha hsv, post_of hpost⟩
+  have hv : publicKeyP521.allInstrs keepsV = true := by lit_decide
+  have ht : abiK (Impl.EcKey.AArch64.Cfg.middle p521) = true := by lit_decide
+  obtain ⟨t, s', he, hu, hsv, hpost⟩ := publicKeyWith_keep (p521_ok hI).toBaseCfgOk hL _
+    (Ecdsa.AArch64.P521.gMulP521_correct hL hO hI hT) (pre_of hs)
+  exact ⟨t, s', he, abiPreserved_of_kept he hv (hu (keeps_of ht)) hsv, post_of hpost⟩
 
 theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
-  VG.Taint.constantTime (A := taintS [p521.tsym]) (Taint.ofRegs [.x0, .x1, .x2])
-    (fun _ _ _ _ ⟨h0, h1, h2, hsp, hsy⟩ => ⟨⟨hsp, fun r hr => by
+  VG.Taint.constantTime (A := taintLS [p521.tsym]) (LaneTaint.ofRegs [.x0, .x1, .x2])
+    (fun _ _ _ _ ⟨h0, h1, h2, hsp, hsy⟩ => LaneSymTaint.agree_ofRegs ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · exact h0
@@ -192,21 +178,21 @@ theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
       · exact h2⟩, fun n hn => by
       simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩) (by taint_decide)
 
-theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
+theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
     Verified AArch64.target publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) :=
-  Verified.of_correct (pk_a64 hL hI hT) pk_ct implies
+  Verified.of_correct (pk_a64 hL hO hI hT) pk_ct implies
 
 /-- `vg_ec_p521_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
-theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
+theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
-    { code := publicKeyP521, verified := pk_verified hL hI hT } _
+    { code := publicKeyP521, verified := pk_verified hL hO hI hT } _
     (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
 
 end VG.Proof.EcKey.AArch64.P521

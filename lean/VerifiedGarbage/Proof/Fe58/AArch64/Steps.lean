@@ -1445,6 +1445,29 @@ theorem evA {E : Nat → Fin p} {V : List Nat} {m : M} (hV : Sv E V m) {a : Ad} 
   | .one c n, hr => simp only [Ad.ev, hV.el n (hr n List.mem_cons_self)]
   | .two c n d k, hr => simp only [Ad.ev, hV.el n (hr n List.mem_cons_self), hV.el k (hr k (List.mem_cons_of_mem _ List.mem_cons_self))]
 
+/-- A slot written. -/
+theorem Sv.out {Z : Nat} (hp : Z = 2 * p) {E : Nat → Fin p} {V : List Nat} {m : M} (hV : Sv E V m) {o N : Nat} {x : Fin p} (ho : okN o = true) (h14 : (o != 14) = true) {m' : M}
+    (q : Res Z (9 * o) N m') (k : ∀ j, ¬ wrS o j → m'.w j = m.w j) (hN : Fin.ofNat p N = x) : Sv (upd E o x) (o :: V) m' := by
+  have old : ∀ n ∈ V, n ≠ o → ∀ i < 9, m'.w (9 * n + i) = m.w (9 * n + i) := fun n hn ne i hi => k _ fun c => by
+    have := okN_rng (hV.ok n hn)
+    have := this.lo
+    have := (okN_rng (hV.ok n hn)).ad
+    rcases c with c | c | c <;> omega
+  refine ⟨fun n hn => ?_, fun n hn i hi => ?_, fun n hn => ?_⟩
+  · rcases List.mem_cons.mp hn with rfl | hn
+    · exact ho
+    · exact hV.ok n hn
+  · by_cases e : n = o
+    · rw [e, lm_ne h14]; exact q.lt i hi
+    · have hn := (List.mem_cons.mp hn).resolve_left e
+      exact Nat.lt_of_le_of_lt (Nat.le_of_eq (congrArg BitVec.toNat (old n hn e i hi))) (hV.lt n hn i hi)
+  · by_cases e : n = o
+    · rw [e, upd, ite_eq_left_of_eq_true _ _ (eq_true rfl), ← hN]
+      exact q.el hp
+    · have hn := (List.mem_cons.mp hn).resolve_left e
+      rw [upd, ite_eq_right_of_eq_false _ _ (eq_false e), ← hV.el n hn]
+      exact congrArg (Fin.ofNat p) (num_congr fun i hi => congrArg BitVec.toNat (old n hn e i hi))
+
 theorem step_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) {E : Nat → Fin p} {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hM : (m.g MK).toNat = 2 ^ 58 - 1)
     (hV : Sv E V m) {s : Step} (hs : okS s = true) (hr : ∀ n ∈ rdS s, n ∈ V) :
     T b (Impl.Fe58.AArch64.step s) m fun m' => Sv (upd E s.o (Step.ev E s)) (s.o :: V) m' ∧ Kp stepR (wrS s.o) m m' := by
@@ -1462,26 +1485,7 @@ theorem step_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) {E : Nat 
   have ho' := okN_rng ho
   have ex : ∀ k < 9, if ad != .no then m₁.l 108 k = limA m.sl ad k else limA m.sl ad k = 0 := h.ad
   have out (N : Nat) (m' : M) (q : Res Z (9 * o) N m') (k : Kp stepR (wrS o) m m') (hN : Fin.ofNat p N = Step.ev E ⟨o, e, f, ad⟩) :
-      Sv (upd E o (Step.ev E ⟨o, e, f, ad⟩)) (o :: V) m' ∧ Kp stepR (wrS o) m m' := by
-    have old : ∀ n ∈ V, n ≠ o → ∀ i < 9, m'.w (9 * n + i) = m.w (9 * n + i) := fun n hn ne i hi => k.w _ fun c => by
-      have := okN_rng (hV.ok n hn)
-      have := this.lo
-      have := (okN_rng (hV.ok n hn)).ad
-      rcases c with c | c | c <;> omega
-    refine ⟨⟨fun n hn => ?_, fun n hn i hi => ?_, fun n hn => ?_⟩, k⟩
-    · rcases List.mem_cons.mp hn with rfl | hn
-      · exact ho
-      · exact hV.ok n hn
-    · by_cases e : n = o
-      · rw [e, lm_ne h14]; exact q.lt i hi
-      · have hn := (List.mem_cons.mp hn).resolve_left e
-        exact Nat.lt_of_le_of_lt (Nat.le_of_eq (congrArg BitVec.toNat (old n hn e i hi))) (hV.lt n hn i hi)
-    · by_cases e : n = o
-      · rw [e, upd, ite_eq_left_of_eq_true _ _ (eq_true rfl), ← hN]
-        exact q.el hp
-      · have hn := (List.mem_cons.mp hn).resolve_left e
-        rw [upd, ite_eq_right_of_eq_false _ _ (eq_false e), ← hV.el n hn]
-        exact congrArg (Fin.ofNat p) (num_congr fun i hi => congrArg BitVec.toNat (old n hn e i hi))
+      Sv (upd E o (Step.ev E ⟨o, e, f, ad⟩)) (o :: V) m' ∧ Kp stepR (wrS o) m m' := ⟨hV.out hp ho h14 q k.w hN, k⟩
   refine T.call fun m₂ g2 v2 w2 => ?_
   have k2 : Kp [.x30, .x16, .x17] nW m₁ m₂ := ⟨fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

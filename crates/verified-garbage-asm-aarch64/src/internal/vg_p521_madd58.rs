@@ -77,9 +77,9 @@ bl {vg_p521_mul58}
 bl {vg_p521_mul58_add}
 .inst 0x4e083ffe,0xd65f03c0
 .p2align 6",
-        vg_p521_sqr58 = sym crate::ecdh_p521::vg_p521_sqr58::vg_p521_sqr58,
-        vg_p521_mul58 = sym crate::ecdh_p521::vg_p521_mul58::vg_p521_mul58,
-        vg_p521_sqr58_add = sym crate::ecdh_p521::vg_p521_sqr58_add::vg_p521_sqr58_add,
-        vg_p521_mul58_add = sym crate::ecdh_p521::vg_p521_mul58_add::vg_p521_mul58_add,
+        vg_p521_sqr58 = sym crate::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
+        vg_p521_mul58 = sym crate::ec_p521::vg_p521_mul58::vg_p521_mul58,
+        vg_p521_sqr58_add = sym crate::ec_p521::vg_p521_sqr58_add::vg_p521_sqr58_add,
+        vg_p521_mul58_add = sym crate::ec_p521::vg_p521_mul58_add::vg_p521_mul58_add,
     )
 }

@@ -28,7 +28,7 @@ public def artifacts : List (Artifact AArch64.target) := [
     verified := Proof.EcKey.Compressed.AArch64.P521Decompress.scrubbed hasLaw.law hasLaw.inv },
   Spec.EcKey.P521.publicKeyApi.artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.publicKeyP521
-    verified := Proof.EcKey.AArch64.P521.pk_scrubbed hasLaw.law hasLaw.inv (Proof.P521.combOk75 hasLaw.law) }]
+    verified := Proof.EcKey.AArch64.P521.pk_scrubbed hasLaw.law hasLaw.prime hasLaw.inv (Proof.P521.combOk75 hasLaw.law) }]
 
 spec_apis artifacts
 

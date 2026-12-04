@@ -354,6 +354,7 @@ theorem ldrb_ok {s : State} {t n : Reg} (h : InRegions (s.rd ++ s.wr) (s.gpr n) 
       have := (s.mem (s.gpr n)).isLt
       omega
     simp only [look, M.set, State.write, this]
+    rfl
 
 /-- The digit's byte, and whether the accumulator is set. -/
 theorem byte_D {d w k : Nat} (hd : d < 4096 ∧ 522 < d) (hj : j < 522) (hD : ∀ s, Jo b τ S G u v s → Dig b d w k s) (ht : CT [.x0, T0] (.block (byte d))) :

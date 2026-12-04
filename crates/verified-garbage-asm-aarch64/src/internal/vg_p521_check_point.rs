@@ -73,7 +73,7 @@ bl {vg_p521_prod_mod_p}
 .inst 0x4e083f37,0x4e183f38,0x4e083f59,0xd65f03c0
 .p2align 6",
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
-        vg_p521_sqr_mod_p = sym crate::ec_p521::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
-        vg_p521_prod_mod_p = sym crate::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
+        vg_p521_sqr_mod_p = sym crate::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
+        vg_p521_prod_mod_p = sym crate::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
     )
 }

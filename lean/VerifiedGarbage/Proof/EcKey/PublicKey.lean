@@ -61,13 +61,4 @@ theorem publicKey_eq_of_pos (hC : Law C) {d : Nat} {X Y Z : Fe C}
   · unfold publicKey
     rw [ite_eq_right_of_eq_false _ _ (eq_false hd), ite_eq_right_of_eq_false _ _ (eq_false hd)]
 
-/-- `publicKey_eq_of_pos`, for code that computes `[d]G` for `d = 0` too. -/
-theorem publicKey_eq_of_lt (hC : Law C) {d : Nat} {X Y Z : Fe C}
-    (hR : d < C.n → Rep C X Y Z (mul d (G C)))
-    {x y : Nat} (hx : x < C.p) (hxX : Fin.ofNat C.p x = X * Z ^ (C.p - 2))
-    (hy : y < C.p) (hyY : Fin.ofNat C.p y = Y * Z ^ (C.p - 2)) :
-    publicKey C d = if 1 ≤ d ∧ d < C.n then
-      (if Z = 0 then some .infinity else some (.affine ⟨x, hx⟩ ⟨y, hy⟩)) else none :=
-  publicKey_eq_of_pos hC (fun _ => hR) hx hxX hy hyY
-
 end VG.Proof.EcKey
