@@ -25,6 +25,7 @@ inductive ZBinOp
   | vaesenc | vaesenclast | vaesdec | vaesdeclast | vpshufb
   | vpsubq
   | vpmuldq | vpsubd | vpminud
+  | vpaddw | vpsubw | vpmullw | vpmulhw | vpmaddwd
   deriving DecidableEq, Repr
 
 /-- EVEX-encoded shifts of each quadword by an immediate count,
@@ -166,7 +167,14 @@ SignExtend64( SRC1[i+31:i]) * SignExtend64( SRC2[i+31:i])` for each quadword),
 VPSUBD ("PSUBB/PSUBW/PSUBD", `DEST[i+31:i] := SRC1[i+31:i] - SRC2[i+31:i]` for
 each doubleword) and VPMINUD ("PMINUD/PMINUQ", `IF SRC1[i+31:i] < SRC2[i+31:i]
 THEN DEST[i+31:i] := SRC1[i+31:i]; ELSE DEST[i+31:i] := SRC2[i+31:i]; FI` for
-each doubleword) PMULDQ, PSUBD and PMINUD. -/
+each doubleword) PMULDQ, PSUBD and PMINUD. So are the AVX512BW forms, for each
+word (`i := j * 16`): VPADDW ("PADDB/PADDW/PADDD/PADDQ", `DEST[i+15:i] :=
+SRC1[i+15:i] + SRC2[i+15:i]`), VPSUBW ("PSUBB/PSUBW/PSUBD", `DEST[i+15:i] :=
+SRC1[i+15:i] - SRC2[i+15:i]`), VPMULLW ("PMULLW", `temp[31:0] := SRC1[i+15:i] *
+SRC2[i+15:i]; DEST[i+15:i] := temp[15:0]`) and VPMULHW ("PMULHW", signed,
+`DEST[i+15:i] := tmp[31:16]`) PADDW, PSUBW, PMULLW and PMULHW, and for each
+doubleword VPMADDWD ("PMADDWD", `DEST[i+31:i] := (SRC2[i+31:i+16] *
+SRC1[i+31:i+16]) + (SRC2[i+15:i] * SRC1[i+15:i])`) PMADDWD. -/
 def ZBinOp.sse : ZBinOp → XBinOp
   | .vpaddd => .paddd | .vpxord => .pxor
   | .vpunpckldq => .punpckldq | .vpunpckhdq => .punpckhdq
@@ -176,6 +184,8 @@ def ZBinOp.sse : ZBinOp → XBinOp
   | .vaesenc => .aesenc | .vaesenclast => .aesenclast | .vaesdec => .aesdec
   | .vaesdeclast => .aesdeclast | .vpshufb => .pshufb
   | .vpsubq => .psubq | .vpmuldq => .pmuldq | .vpsubd => .psubd | .vpminud => .pminud
+  | .vpaddw => .paddw | .vpsubw => .psubw | .vpmullw => .pmullw | .vpmulhw => .pmulhw
+  | .vpmaddwd => .pmaddwd
 
 /-! Intel SDM Vol. 2, "AESENC", "AESENCLAST", "AESDEC", "AESDECLAST" and
 "PCLMULQDQ": EVEX.512 VAESENC/VAESENCLAST, VAESDEC/VAESDECLAST
