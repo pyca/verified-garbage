@@ -401,7 +401,6 @@ theorem slotPrf_ok (sd bt : Nat) {N : Nat} (hN : N < 256)
       rcases hr with rfl | rfl; exact hl.dPS; exact hl.dPC)
   refine WP.seq (WP.mono (Hybrid.x3call_ok (sha3 := sha3) (q := p + 1536) (S := Noise.seedState s.mem R N)
     (by rw [ku.get .x19, h19]) rfl (by rw [ku.get .x28, h28]) pu su hl.dPS hl.dPC hl.dSC
-    (by rw [ku.sp]; exact hl.sp) (by rw [ku.sp]; exact hl.fP) (by rw [ku.sp]; exact hl.fS)
     (by rw [ku.sp]; exact hl.fC) (by rw [ku.wr]; exact hl.cov)) fun v ⟨kv, fv, pv, sv⟩ => ?_)
   rw [ku.sp] at fv
   have kuv := ku.trans kv
