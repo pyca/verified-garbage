@@ -13,8 +13,8 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 
 /-! # Constant-time IDEA programs on x86-64
 
-Only the argument pointers and `n` are public; the key, the subkeys and the
-data may differ between runs.
+Only the argument pointers, `n` and, where the code calls, `rsp` are public;
+the key, the subkeys and the data may differ between runs.
 -/
 
 @[expose] public section
@@ -33,8 +33,8 @@ theorem expandKey_constantTime (pre : State → Prop) :
   exact Taint.agree_ofRegs hp
 
 theorem invertKey_constantTime (pre : State → Prop) :
-    ConstantTime isa pre (PublicRegs [.rdi, .rsi]) invertKey := by
-  refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi]) ?_ (by taint_decide)
+    ConstantTime isa pre (PublicRegs [.rdi, .rsi, .rsp]) invertKey := by
+  refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rsp]) ?_ (by taint_decide)
   intro s₁ s₂ _ _ hp
   exact Taint.agree_ofRegs hp
 

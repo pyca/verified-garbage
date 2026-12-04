@@ -31,7 +31,7 @@ def expandKey : Prog isa :=
 
 /-- `Spec.Idea.invertKeyApi`'s function as emitted. -/
 def invertKey : Prog isa :=
-  scrubSel .sse 0 0 []
+  scrubSel .sse 0 8 []
     (Impl.Idea.X86_64.invertKey)
 
 /-- `Spec.Idea.ecbApi`'s function as emitted. -/

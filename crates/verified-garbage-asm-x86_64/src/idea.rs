@@ -34,84 +34,49 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_expand_key(key: *const [u8; 16], sc
 /// * `schedule` must be valid for reads of 104 bytes.
 /// * `inverse` must be valid for reads and writes of 104 bytes.
 /// * `inverse` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `inverse` may overlap the return address on the stack, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `inverse` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_invert_key(schedule: *const [u8; 104], inverse: *mut [u8; 104]) {
     core::arch::naked_asm!(
-        r#".base64 "TItHYE2JwbkPAAAA"
-20:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 20b
-.base64 "TInKSYnSTItfYEnB6xAx0kwp2kiB4v//AABIweIQSQnSTItfYEnB6yAx0kwp2kiB4v//AABIweIgSQnSTItHYEnB6DBNicG5DwAAAA=="
-21:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 21b
-.base64 "TInKSMHiMEkJ0kyJFkiLV1xIgeL//wAASYnSSItXXkiB4v//AABIweIQSQnSTItHVE2JwbkPAAAA"
-22:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 22b
-.base64 "TInKSMHiIEkJ0kyLX1gx0kwp2kiB4v//AABIweIwSQnSTIlWCEyLX1Yx0kwp2kiB4v//AABJidJMi0daTYnBuQ8AAAA="
-23:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 23b
-.base64 "TInKSMHiEEkJ0kiLV1BIgeL//wAASMHiIEkJ0kiLV1JIgeL//wAASMHiMEkJ0kyJVhBMi0dITYnBuQ8AAAA="
-24:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 24b
-.base64 "TInKSYnSTItfTDHSTCnaSIHi//8AAEjB4hBJCdJMi19KMdJMKdpIgeL//wAASMHiIEkJ0kyLR05NicG5DwAAAA=="
-25:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 25b
-.base64 "TInKSMHiMEkJ0kyJVhhIi1dESIHi//8AAEmJ0kiLV0ZIgeL//wAASMHiEEkJ0kyLRzxNicG5DwAAAA=="
-26:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 26b
-.base64 "TInKSMHiIEkJ0kyLX0Ax0kwp2kiB4v//AABIweIwSQnSTIlWIEyLXz4x0kwp2kiB4v//AABJidJMi0dCTYnBuQ8AAAA="
-27:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 27b
-.base64 "TInKSMHiEEkJ0kiLVzhIgeL//wAASMHiIEkJ0kiLVzpIgeL//wAASMHiMEkJ0kyJVihMi0cwTYnBuQ8AAAA="
-28:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 28b
-.base64 "TInKSYnSTItfNDHSTCnaSIHi//8AAEjB4hBJCdJMi18yMdJMKdpIgeL//wAASMHiIEkJ0kyLRzZNicG5DwAAAA=="
-29:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 29b
-.base64 "TInKSMHiMEkJ0kyJVjBIi1csSIHi//8AAEmJ0kiLVy5IgeL//wAASMHiEEkJ0kyLRyRNicG5DwAAAA=="
-210:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 210b
-.base64 "TInKSMHiIEkJ0kyLXygx0kwp2kiB4v//AABIweIwSQnSTIlWOEyLXyYx0kwp2kiB4v//AABJidJMi0cqTYnBuQ8AAAA="
-211:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 211b
-.base64 "TInKSMHiEEkJ0kiLVyBIgeL//wAASMHiIEkJ0kiLVyJIgeL//wAASMHiMEkJ0kyJVkBMi0cYTYnBuQ8AAAA="
-212:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 212b
-.base64 "TInKSYnSTItfHDHSTCnaSIHi//8AAEjB4hBJCdJMi18aMdJMKdpIgeL//wAASMHiIEkJ0kyLRx5NicG5DwAAAA=="
-213:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 213b
-.base64 "TInKSMHiMEkJ0kyJVkhIi1cUSIHi//8AAEmJ0kiLVxZIgeL//wAASMHiEEkJ0kyLRwxNicG5DwAAAA=="
-214:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 214b
-.base64 "TInKSMHiIEkJ0kyLXxAx0kwp2kiB4v//AABIweIwSQnSTIlWUEyLXw4x0kwp2kiB4v//AABJidJMi0cSTYnBuQ8AAAA="
-215:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 215b
-.base64 "TInKSMHiEEkJ0kiLVwhIgeL//wAASMHiIEkJ0kiLVwpIgeL//wAASMHiMEkJ0kyJVlhMiwdNicG5DwAAAA=="
-216:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 216b
-.base64 "TInKSYnSTItfAjHSTCnaSIHi//8AAEjB4hBJCdJMi18EMdJMKdpIgeL//wAASMHiIEkJ0kyLRwZNicG5DwAAAA=="
-217:
-.base64 "TInITInKSIPoAUgl//8AAEiDwAFIg+oBSIHi//8AAEiDwgFID6/CSInCSIHi//8AAEjB6BBIKcJIidBIweg/SAHCSMHgEEgBwkiB4v//AABIidBMicJIg+gBSCX//wAASIPAAUiD6gFIgeL//wAASIPCAUgPr8JIicJIgeL//wAASMHoEEgpwkiJ0EjB6D9IAcJIweAQSAHCSIHi//8AAEmJ0UiD6QE="
-jne 217b
-.base64 "TInKSMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/8xwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+        r#".base64 "SItXYA=="
+call {vg_idea_inverse}
+.base64 "SYnSTItfYEnB6xAx0kwp2kiB4v//AABIweIQSQnSTItfYEnB6yAx0kwp2kiB4v//AABIweIgSQnSSItXYEjB6jA="
+call {vg_idea_inverse}
+.base64 "SMHiMEkJ0kyJFkiLV1xIgeL//wAASYnSSItXXkiB4v//AABIweIQSQnSSItXVA=="
+call {vg_idea_inverse}
+.base64 "SMHiIEkJ0kyLX1gx0kwp2kiB4v//AABIweIwSQnSTIlWCEyLX1Yx0kwp2kiB4v//AABJidJIi1da"
+call {vg_idea_inverse}
+.base64 "SMHiEEkJ0kiLV1BIgeL//wAASMHiIEkJ0kiLV1JIgeL//wAASMHiMEkJ0kyJVhBIi1dI"
+call {vg_idea_inverse}
+.base64 "SYnSTItfTDHSTCnaSIHi//8AAEjB4hBJCdJMi19KMdJMKdpIgeL//wAASMHiIEkJ0kiLV04="
+call {vg_idea_inverse}
+.base64 "SMHiMEkJ0kyJVhhIi1dESIHi//8AAEmJ0kiLV0ZIgeL//wAASMHiEEkJ0kiLVzw="
+call {vg_idea_inverse}
+.base64 "SMHiIEkJ0kyLX0Ax0kwp2kiB4v//AABIweIwSQnSTIlWIEyLXz4x0kwp2kiB4v//AABJidJIi1dC"
+call {vg_idea_inverse}
+.base64 "SMHiEEkJ0kiLVzhIgeL//wAASMHiIEkJ0kiLVzpIgeL//wAASMHiMEkJ0kyJVihIi1cw"
+call {vg_idea_inverse}
+.base64 "SYnSTItfNDHSTCnaSIHi//8AAEjB4hBJCdJMi18yMdJMKdpIgeL//wAASMHiIEkJ0kiLVzY="
+call {vg_idea_inverse}
+.base64 "SMHiMEkJ0kyJVjBIi1csSIHi//8AAEmJ0kiLVy5IgeL//wAASMHiEEkJ0kiLVyQ="
+call {vg_idea_inverse}
+.base64 "SMHiIEkJ0kyLXygx0kwp2kiB4v//AABIweIwSQnSTIlWOEyLXyYx0kwp2kiB4v//AABJidJIi1cq"
+call {vg_idea_inverse}
+.base64 "SMHiEEkJ0kiLVyBIgeL//wAASMHiIEkJ0kiLVyJIgeL//wAASMHiMEkJ0kyJVkBIi1cY"
+call {vg_idea_inverse}
+.base64 "SYnSTItfHDHSTCnaSIHi//8AAEjB4hBJCdJMi18aMdJMKdpIgeL//wAASMHiIEkJ0kiLVx4="
+call {vg_idea_inverse}
+.base64 "SMHiMEkJ0kyJVkhIi1cUSIHi//8AAEmJ0kiLVxZIgeL//wAASMHiEEkJ0kiLVww="
+call {vg_idea_inverse}
+.base64 "SMHiIEkJ0kyLXxAx0kwp2kiB4v//AABIweIwSQnSTIlWUEyLXw4x0kwp2kiB4v//AABJidJIi1cS"
+call {vg_idea_inverse}
+.base64 "SMHiEEkJ0kiLVwhIgeL//wAASMHiIEkJ0kiLVwpIgeL//wAASMHiMEkJ0kyJVlhIixc="
+call {vg_idea_inverse}
+.base64 "SYnSTItfAjHSTCnaSIHi//8AAEjB4hBJCdJMi18EMdJMKdpIgeL//wAASMHiIEkJ0kiLVwY="
+call {vg_idea_inverse}
+.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9IjWQk+EiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
+        vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
     )
 }
 
@@ -142,6 +107,10 @@ jne 21b
 .p2align 6"#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_idea_inverse.rs"]
+pub(crate) mod vg_idea_inverse;
 
 #[rustfmt::skip]
 #[path = "internal/vg_idea_mode_crypt.rs"]

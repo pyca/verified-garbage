@@ -357,52 +357,8 @@ vg_idea_expand_key:
 	.p2align 6
 
 vg_idea_invert_key:
-	mov r8, QWORD PTR [rdi+96]
-	mov r9, r8
-	mov ecx, 15
-20:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 20b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+96]
+	call {vg_idea_inverse}
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+96]
 	shr r11, 16
@@ -418,53 +374,9 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 32
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+96]
-	shr r8, 48
-	mov r9, r8
-	mov ecx, 15
-21:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 21b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+96]
+	shr rdx, 48
+	call {vg_idea_inverse}
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi], r10
@@ -475,52 +387,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+84]
-	mov r9, r8
-	mov ecx, 15
-22:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 22b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+84]
+	call {vg_idea_inverse}
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+88]
@@ -535,52 +403,8 @@ vg_idea_invert_key:
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
-	mov r8, QWORD PTR [rdi+90]
-	mov r9, r8
-	mov ecx, 15
-23:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 23b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+90]
+	call {vg_idea_inverse}
 	shl rdx, 16
 	or r10, rdx
 	mov rdx, QWORD PTR [rdi+80]
@@ -592,52 +416,8 @@ vg_idea_invert_key:
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+16], r10
-	mov r8, QWORD PTR [rdi+72]
-	mov r9, r8
-	mov ecx, 15
-24:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 24b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+72]
+	call {vg_idea_inverse}
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+76]
 	xor edx, edx
@@ -651,52 +431,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 32
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+78]
-	mov r9, r8
-	mov ecx, 15
-25:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 25b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+78]
+	call {vg_idea_inverse}
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+24], r10
@@ -707,52 +443,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+60]
-	mov r9, r8
-	mov ecx, 15
-26:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 26b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+60]
+	call {vg_idea_inverse}
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+64]
@@ -767,52 +459,8 @@ vg_idea_invert_key:
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
-	mov r8, QWORD PTR [rdi+66]
-	mov r9, r8
-	mov ecx, 15
-27:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 27b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+66]
+	call {vg_idea_inverse}
 	shl rdx, 16
 	or r10, rdx
 	mov rdx, QWORD PTR [rdi+56]
@@ -824,52 +472,8 @@ vg_idea_invert_key:
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+40], r10
-	mov r8, QWORD PTR [rdi+48]
-	mov r9, r8
-	mov ecx, 15
-28:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 28b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+48]
+	call {vg_idea_inverse}
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+52]
 	xor edx, edx
@@ -883,52 +487,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 32
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+54]
-	mov r9, r8
-	mov ecx, 15
-29:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 29b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+54]
+	call {vg_idea_inverse}
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+48], r10
@@ -939,52 +499,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+36]
-	mov r9, r8
-	mov ecx, 15
-210:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 210b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+36]
+	call {vg_idea_inverse}
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+40]
@@ -999,52 +515,8 @@ vg_idea_invert_key:
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
-	mov r8, QWORD PTR [rdi+42]
-	mov r9, r8
-	mov ecx, 15
-211:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 211b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+42]
+	call {vg_idea_inverse}
 	shl rdx, 16
 	or r10, rdx
 	mov rdx, QWORD PTR [rdi+32]
@@ -1056,52 +528,8 @@ vg_idea_invert_key:
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+64], r10
-	mov r8, QWORD PTR [rdi+24]
-	mov r9, r8
-	mov ecx, 15
-212:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 212b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+24]
+	call {vg_idea_inverse}
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+28]
 	xor edx, edx
@@ -1115,52 +543,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 32
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+30]
-	mov r9, r8
-	mov ecx, 15
-213:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 213b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+30]
+	call {vg_idea_inverse}
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+72], r10
@@ -1171,52 +555,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+12]
-	mov r9, r8
-	mov ecx, 15
-214:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 214b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+12]
+	call {vg_idea_inverse}
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+16]
@@ -1231,52 +571,8 @@ vg_idea_invert_key:
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
-	mov r8, QWORD PTR [rdi+18]
-	mov r9, r8
-	mov ecx, 15
-215:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 215b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+18]
+	call {vg_idea_inverse}
 	shl rdx, 16
 	or r10, rdx
 	mov rdx, QWORD PTR [rdi+8]
@@ -1288,52 +584,8 @@ vg_idea_invert_key:
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+88], r10
-	mov r8, QWORD PTR [rdi]
-	mov r9, r8
-	mov ecx, 15
-216:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 216b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi]
+	call {vg_idea_inverse}
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+2]
 	xor edx, edx
@@ -1347,52 +599,8 @@ vg_idea_invert_key:
 	and rdx, 65535
 	shl rdx, 32
 	or r10, rdx
-	mov r8, QWORD PTR [rdi+6]
-	mov r9, r8
-	mov ecx, 15
-217:
-	mov rax, r9
-	mov rdx, r9
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov rax, rdx
-	mov rdx, r8
-	sub rax, 1
-	and rax, 65535
-	add rax, 1
-	sub rdx, 1
-	and rdx, 65535
-	add rdx, 1
-	imul rax, rdx
-	mov rdx, rax
-	and rdx, 65535
-	shr rax, 16
-	sub rdx, rax
-	mov rax, rdx
-	shr rax, 63
-	add rdx, rax
-	shl rax, 16
-	add rdx, rax
-	and rdx, 65535
-	mov r9, rdx
-	sub rcx, 1
-	jne 217b
-	mov rdx, r9
+	mov rdx, QWORD PTR [rdi+6]
+	call {vg_idea_inverse}
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+96], r10
@@ -1412,6 +620,8 @@ vg_idea_invert_key:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
+	lea rsp, [rsp-8]
+	lea rsp, [rsp+8]
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
