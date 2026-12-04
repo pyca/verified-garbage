@@ -243,6 +243,10 @@ inductive E5Op
   | vpmadd52 (hi : Bool) (dst src1 src2 : VReg)
   /-- `vinserti64x4 zmm1, zmm2, ymm3, imm8` (`EVEX.512.66.0F3A.W1 3A /r ib`) -/
   | vinserti64x4 (dst src1 src2 : VReg) (imm : BitVec 8)
+  /-- `vpternlogq zmm1, zmm2, zmm3, imm8` (`EVEX.512.66.0F3A.W1 25 /r ib`) -/
+  | vpternlogq (dst src1 src2 : VReg) (imm : BitVec 8)
+  /-- `vprorq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 72 /0 ib`) -/
+  | vprorq (dst src : VReg) (count : BitVec 8)
   deriving DecidableEq, Repr
 
 /-- Semantics of the `EVEX.512` instructions on registers: what `ZOp.exec`
@@ -265,7 +269,13 @@ Vol. 2 (no flags are affected, there is no write mask, and all of
   (`permQwords`).
 * `vpmadd52`: "VPMADD52LUQ" and "VPMADD52HUQ" with `(KL, VL) = (8, 512)` and a
   register `SRC3` (quoted at `ZOp.exec`): `madd52` on each lane.
-* `vinserti64x4`: `insert64x4`, with `SRC2` the 256 bits of `ymm3`. -/
+* `vinserti64x4`: `insert64x4`, with `SRC2` the 256 bits of `ymm3`.
+* `vpternlogq`: "VPTERNLOGD/VPTERNLOGQ—Bitwise Ternary Logic", "VPTERNLOGQ
+  (EVEX encoded versions)" with `(KL, VL) = (8, 512)` and a register `SRC2`
+  (quoted at `EOp.exec`): bit by bit, so `ternlog` on each lane.
+* `vprorq`: "VPRORD/VPRORVD/VPRORQ/VPRORVQ—Bit Rotate Right", "VPRORQ (EVEX
+  encoded versions, imm8)" with `(KL, VL) = (8, 512)` and a register source
+  (quoted at `EOp.exec`): `rorQwords` on each lane. -/
 def E5Op.exec : E5Op → State → State
   | .bin op d a b, s =>
     let f (i : Nat) := op.sse.eval (s.vz a i) (s.vz b i)
@@ -283,6 +293,12 @@ def E5Op.exec : E5Op → State → State
     s.setVz d (f 0) (f 1) (f 2) (f 3)
   | .vinserti64x4 d a b n, s =>
     let f := insert64x4 (s.vz a) (s.vy b) n
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
+  | .vpternlogq d a b n, s =>
+    let f (i : Nat) := ternlog (s.vz d i) (s.vz a i) (s.vz b i) n
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
+  | .vprorq d r n, s =>
+    let f (i : Nat) := rorQwords (s.vz r i) n
     s.setVz d (f 0) (f 1) (f 2) (f 3)
 
 end VG.X86_64
