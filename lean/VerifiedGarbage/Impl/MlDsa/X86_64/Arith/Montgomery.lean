@@ -16,11 +16,7 @@ open VG.Impl.MlKem.X86_64 (xb xmov yconst rcxLoop toY)
 def montMulCore : List Instr :=
   ([.xop (.pshufd .xmm12 .xmm13 0xF5)] : List Instr) ++ vmont .xmm3 .xmm13 .xmm12 .xmm2 .xmm4 ++ vcsub .xmm3 .xmm2
 
-/-- Add four Montgomery-scaled products to ordinary reduced coefficients. -/
-def montMulAddCore : List Instr := montMulCore ++ [xb .paddd .xmm3 .xmm5] ++ vcsub .xmm3 .xmm2
-
 def montMulAvx2 : Prog isa := ymulFn montMulCore
-def montMulAddAvx2 : Prog isa := ymulFn montMulAddCore
 
 /-- The butterflies of Algorithm 42 without reductions: `xmm0 ← xmm0 + xmm1`
 and `xmm3 ← ζ · (xmm1 - xmm0 + 128q)`, with `128q` in the doublewords of
@@ -74,7 +70,7 @@ def montInvBody : Prog isa :=
 
 def montNttInvAvx2 : Prog isa := montInvBody
 
-/-! ## A row's sum of products, then `NTT⁻¹` -/
+/-! ## A row's sum of products -/
 
 /-- The coefficients of `a[j]` and `b[j]`. -/
 def dotLoads (j : Nat) : List Instr :=
@@ -85,6 +81,10 @@ def dotBody (c : Nat) : List Instr :=
   toY dotZero ++ (List.range c).flatMap (fun j => dotLoads j ++ toY dotMac) ++
     toY dotRed ++ [.vmovdquStore .l256 (at_ .r8 0) .xmm5, .alu .add .r8 (.imm 32), .alu .add .r10 (.imm 32),
       .alu .add .rdx (.imm 32)]
+
+/-- `vg_mldsa_dot{c}_avx2`: the sum of the `c` products scaled by `2⁻³²`. -/
+def dotAvx2 (c : Nat) : Prog isa :=
+  .seq (.block (yconsts ++ [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi)])) (.seq (rcxLoop 32 (dotBody c)) (.block yepi))
 
 /-- `vg_mldsa_dot_inverse{c}_avx2`: the sum of the `c` products scaled by
 `2⁻³²`, then `NTT⁻¹` with Montgomery scaling. -/
@@ -98,8 +98,10 @@ def Backend.avx2Combined : Backend :=
     ntt := lazyNtt
     invNtt := montNttInvAvx2
     mul := montMulAvx2
-    mulAdd := montMulAddAvx2
     montgomery := true
+    dot4 := dotAvx2 4
+    dot5 := dotAvx2 5
+    dot7 := dotAvx2 7
     dotInv4 := dotInvAvx2 4
     dotInv5 := dotInvAvx2 5
     dotInv7 := dotInvAvx2 7 }

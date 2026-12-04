@@ -46,7 +46,6 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_ntt", "vg_mldsa_ntt" ++ B.asfx, B.ntt),
   ("vg_mldsa_inv_ntt", (if B.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ B.asfx, B.invNtt),
   ("vg_mldsa_multiply_ntt", (if B.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ B.asfx, B.mul),
-  ("vg_mldsa_multiply_add_ntt", (if B.montgomery then "vg_mldsa_montgomery_multiply_add_ntt" else "vg_mldsa_multiply_add_ntt") ++ B.asfx, B.mulAdd),
   ("vg_mldsa_add", "vg_mldsa_add" ++ B.asfx, B.add),
   ("vg_mldsa_sub", "vg_mldsa_sub" ++ B.asfx, B.sub),
   ("vg_mldsa_high_bits", "vg_mldsa_high_bits" ++ B.asfx, B.highBits),
@@ -57,6 +56,9 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_rej_ntt_poly4", "vg_mldsa_rej_ntt_poly4" ++ B.sfx, B.rej4),
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
   ("vg_mldsa_bounded_streams4", "vg_mldsa_bounded_streams4" ++ B.sfx, B.streams4),
+  (Impl.MlDsa.X86_64.Verify.dotName 4, Impl.MlDsa.X86_64.Verify.dotName 4 ++ B.asfx, B.dot4),
+  (Impl.MlDsa.X86_64.Verify.dotName 5, Impl.MlDsa.X86_64.Verify.dotName 5 ++ B.asfx, B.dot5),
+  (Impl.MlDsa.X86_64.Verify.dotName 7, Impl.MlDsa.X86_64.Verify.dotName 7 ++ B.asfx, B.dot7),
   (Impl.MlDsa.X86_64.Sign.dotInvName 4, Impl.MlDsa.X86_64.Sign.dotInvName 4 ++ B.asfx, B.dotInv4),
   (Impl.MlDsa.X86_64.Sign.dotInvName 5, Impl.MlDsa.X86_64.Sign.dotInvName 5 ++ B.asfx, B.dotInv5),
   (Impl.MlDsa.X86_64.Sign.dotInvName 7, Impl.MlDsa.X86_64.Sign.dotInvName 7 ++ B.asfx, B.dotInv7)]
@@ -77,9 +79,9 @@ theorem sigma_side (v : ArithImpl) :
     ∀ f g d, sigma v.code f = some (g, d) → calleeSide (.call g d) v.level.level (stubStack f) = true := by
   intro f g d h
   have hm := mem_of_lookup h
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
 
 /-! ### Key generation, through slots -/

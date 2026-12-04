@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
+public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -36,7 +37,6 @@ open VG.Spec.MlDsa (q Zq)
 open VG.Proof.MlDsa (montgomeryRInv)
 
 def montMulV (x y : BitVec 128) : BitVec 128 := csubV (montV x y (shufDwords y 0xF5))
-def montMulAddV (x y z : BitVec 128) : BitVec 128 := csubV (XBinOp.eval .paddd (montMulV x y) z)
 
 theorem mont_inverse (x : Nat) : mont x % q = x * 8265825 % q := by
   apply cancel_R
@@ -57,13 +57,6 @@ theorem montMul_lane {x y : BitVec 128} {a b : Nat → Zq} (hx : DLanes x a) (hy
     val_mul, val_mul, Nat.mod_mul_mod]
   rfl
 
-theorem montMulAdd_lane {x y z : BitVec 128} {a b c : Nat → Zq}
-    (hx : DLanes x a) (hy : DLanes y b) (hz : DLanes z c) {i : Nat} (hi : i < 4) :
-    (dword (montMulAddV x y z) i).toNat = (c i + a i * b i * montgomeryRInv).val := by
-  have hm := montMul_lane hx hy hi
-  rw [montMulAddV, dword_csubV _ hi, dword_paddd _ _ hi, addD_toNat (by rw [hm]; exact val_lt _)
-    (by rw [hz i hi]; exact val_lt _), hm, hz i hi, Nat.add_comm, ← val_add]
-
 theorem montMulCore_ok {s : State} (hc : VConsts s) :
     WP isa (.block montMulCore) s fun s' =>
       s'.xmm .xmm3 = montMulV (s.xmm .xmm3) (s.xmm .xmm13) ∧ XOnly [.xmm12, .xmm3, .xmm2, .xmm4] s s' := by
@@ -72,17 +65,7 @@ theorem montMulCore_ok {s : State} (hc : VConsts s) :
   rw [hc.q, hc.qinv]
   exact ⟨rfl, by xonly⟩
 
-theorem montMulAddCore_ok {s : State} (hc : VConsts s) :
-    WP isa (.block montMulAddCore) s fun s' =>
-      s'.xmm .xmm3 = montMulAddV (s.xmm .xmm3) (s.xmm .xmm13) (s.xmm .xmm5) ∧
-        XOnly [.xmm12, .xmm3, .xmm2, .xmm4] s s' := by
-  simp only [montMulAddCore, montMulCore, vmont, vredc, vcsub, vcadd, xmov, xb, List.cons_append, List.nil_append]
-  vrun [eval_movdqa]
-  rw [hc.q, hc.qinv]
-  exact ⟨rfl, by xonly⟩
-
 theorem lane_montMulCore : laneSseBlock (toY montMulCore) = some montMulCore := by decide +kernel
-theorem lane_montMulAddCore : laneSseBlock (toY montMulAddCore) = some montMulAddCore := by decide +kernel
 
 end VG.Proof.MlDsa.X86_64.Arith
 
@@ -240,12 +223,36 @@ def dotK (c : Nat) : Contract isa where
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
+/-- `vg_mldsa_dot{c}(out = rdi, a = rsi, b = rdx)`. -/
+def sumK (mont : Bool) (c : Nat) : Contract isa where
+  pre s :=
+    s.rd = [famR (s.gpr .rsi) c, famR (s.gpr .rdx) c] ∧ s.wr = [pR (s.gpr .rdi)] ∧
+    (pR (s.gpr .rdi)).Disjoint (famR (s.gpr .rsi) c) ∧ (pR (s.gpr .rdi)).Disjoint (famR (s.gpr .rdx) c) ∧
+    (retR s).Disjoint (pR (s.gpr .rdi)) ∧
+    (∀ j < c, Proof.MlDsa.PositiveReduced s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j))) ∧
+    (∀ j < c, Proof.MlDsa.PositiveReduced s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)))
+  post s s' := PolyIs s'.mem (s.gpr .rdi) (Representation.encode mont (Proof.MlDsa.dotNTT
+    (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
+    (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c))
+  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
+    s₁.gpr .rsp = s₂.gpr .rsp
+
 /-- A family's polynomial `j`, within it. -/
 theorem fam_sub (p : Addr) {c j : Nat} (hj : j < c) : Region.Sub (pR (p + BitVec.ofNat 64 (1024 * j))) (famR p c) :=
   VG.Offset.sub_base p (by rw [show 1024 * c = 1024 * (c - 1) + 1024 by omega_using [hj]]; omega_using [hj])
 
 /-- The pointers and `rsp` are public. -/
 def dotτ : X86_64.Taint.T := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]
+
+/-- The pointers and `rsp` are public. -/
+def sumτ : X86_64.Taint.T := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]
+
+theorem sum_agree (mont : Bool) (c : Nat) (s₁ s₂ : State) (_ : (sumK mont c).pre s₁) (_ : (sumK mont c).pre s₂)
+    (hp : (sumK mont c).pub s₁ s₂) : X86_64.Taint.Agree sumτ s₁ s₂ :=
+  X86_64.Taint.agree_ofRegs fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2]
 
 theorem dot_agree (c : Nat) (s₁ s₂ : State) (_ : (dotK c).pre s₁) (_ : (dotK c).pre s₂)
     (hp : (dotK c).pub s₁ s₂) : X86_64.Taint.Agree dotτ s₁ s₂ :=
@@ -265,6 +272,21 @@ def dotSat (c : Nat) : State where
   mem _ := 0
   rd := [⟨0x2000, 1024 * c⟩, ⟨0x4000, 1024 * c⟩]
   wr := [⟨0x1000, 1024⟩, ⟨0x6000, 1024⟩]
+
+/-- The implication from `dotContract c`, for a literal `c`. -/
+tactic_template "sum_implies " c:term : tactic => `(tactic| exact
+  { pre := by sig_implies_pre [Representation.dotContract, Representation.dotSig, sumK, X86_64.abi, X86_64.argRegs]
+    post := by sig_implies_post [Representation.dotContract, Representation.dotSig, sumK, X86_64.abi, X86_64.argRegs]
+    pub := by sig_implies_pub [Representation.dotContract, Representation.dotSig, sumK, X86_64.abi, X86_64.argRegs]
+    sat := by
+      refine ⟨{ dotSat $c with wr := [⟨0x1000, 1024⟩] }, ?_⟩
+      sig_pre [Representation.dotContract, Representation.dotSig, sumK, X86_64.abi, X86_64.argRegs]
+      and_intros
+      all_goals first
+        | rfl
+        | decide
+        | exact Region.disjoint_of_sep (by decide)
+        | (intro _ _ i hi; exact Nat.lt_trans (reduced_zero _ i hi) (by decide)) })
 
 /-- The implication from `dotInverseContract c`, for a literal `c`. -/
 tactic_template "dot_implies " w:term : tactic => `(tactic| exact

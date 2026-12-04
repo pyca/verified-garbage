@@ -27,8 +27,8 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlDsa.X86_64 (Comp Same Same.ok ArithImpl)
-open VG.Impl.MlDsa.X86_64.Verify (Prims callAt seqR ifOk sampled hint zOne aQuad samples dot row compute)
-open VG.Proof.MlDsa.X86_64.Verify (P0 PrimsOk primsWith prims_okWith verify_correct verify_ct)
+open VG.Impl.MlDsa.X86_64.Verify (Prims callAt seqR ifOk sampled hint zOne aQuad samples dot dotAt row compute)
+open VG.Proof.MlDsa.X86_64.Verify (P0 P0_dot dot_any PrimsOk primsWith prims_okWith verify_correct verify_ct)
 open VG.Spec.MlDsa
 
 /-- `mc` holds of every primitive of `P`. -/
@@ -36,7 +36,7 @@ structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
   ntt : mc P.ntt = true
   invNtt : mc P.invNtt = true
   mul : mc P.mul = true
-  mulAdd : mc P.mulAdd = true
+  dot : ∀ c, mc (P.dot c) = true
   sub : mc P.sub = true
   rejNtt : mc P.rejNtt = true
   ball : mc P.ball = true
@@ -67,8 +67,8 @@ variable {P : Prims} (hP : PrimsM mc P) (p : Params)
 include hP
 
 theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X86_64.Verify.verify P0 p) := by
-  have dot : ∀ r, Same m (dot P p r) (dot P0 p r) := fun r =>
-    Same.seq hm (Same.callAt hm hP.mul _ _ _) (Same.seqRV hm (fun _ => Same.callAt hm hP.mulAdd _ _ _) _ _)
+  have dot : ∀ r, Same m (dot P p r) (dot P0 p r) := fun r => by
+    unfold dot dotAt; rw [P0_dot]; exact Same.callAt hm (hP.dot _) _ _ _
   have row : ∀ r, Same m (row P p r) (row P0 p r) := fun r =>
     Same.seq hm (dot r) (Same.seq hm (Same.seq hm rfl (Same.ite hm rfl
       (Same.seq hm (Same.callAt hm hP.unpackT1 _ _ _) (Same.callAt hm hP.ntt _ _ _))))
@@ -102,7 +102,7 @@ theorem verify0_depth {p : Params} (h3 : Sign.Ok3 p) :
 theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) : PrimsM mc P :=
   ⟨h C.ntt.nosp C.ntt.depth, h C.invNtt.nosp C.invNtt.depth, h C.mul.nosp C.mul.depth,
-    h C.mulAdd.nosp C.mulAdd.depth, h C.sub.nosp C.sub.depth, h C.rejNtt.nosp C.rejNtt.depth,
+    dot_any (q := fun c => mc c = true) fun c hc => h (C.dot c hc).nosp (C.dot c hc).depth, h C.sub.nosp C.sub.depth, h C.rejNtt.nosp C.rejNtt.depth,
     h C.ball.nosp C.ball.depth, h C.useHint.nosp C.useHint.depth, h C.simpleBitPack.nosp C.simpleBitPack.depth,
     h C.bitUnpack.nosp C.bitUnpack.depth, h C.unpackT1.nosp C.unpackT1.depth,
     h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej4.nosp C.rej4.depth⟩

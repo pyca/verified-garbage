@@ -110,7 +110,7 @@ def samples (cl : Caller := direct) : Prog isa :=
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
 def dot (r : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (mulAt P pW (pA p.ℓ r 0) (pZ 0) cl) (seqR (fun s => mulAddAt P pW (pA p.ℓ r s) (pZ s) cl) 1 (p.ℓ - 1))
+  dotAt P p.ℓ pW (pA p.ℓ r 0) (pZ 0) cl
 
 /-- `NTT(t₁[r] · 2ᵈ)` to `T`: copied from the prepared key after the encoded key
 at `pk` if the flag is set, and otherwise unpacked from `pk` and transformed. -/
@@ -142,7 +142,7 @@ def verify (cl : Caller := direct) : Prog isa := .seq (.block proF) (.seq (body 
 def slotNames : List String :=
   ["vg_mldsa_ntt" ++ P.asfx, (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx,
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
-    (if P.montgomery then "vg_mldsa_montgomery_multiply_add_ntt" else "vg_mldsa_multiply_add_ntt") ++ P.asfx,
+    dotName p.ℓ ++ P.asfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly4" ++ P.sfx]
 

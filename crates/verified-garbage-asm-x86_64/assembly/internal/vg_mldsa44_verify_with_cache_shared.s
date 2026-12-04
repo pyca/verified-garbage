@@ -303,27 +303,6 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 28672
 	mov rdx, rbx
 	add rdx, 16384
-	call QWORD PTR [rsp+120]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 29696
-	mov rdx, rbx
-	add rdx, 17408
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 30720
-	mov rdx, rbx
-	add rdx, 18432
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 31744
-	mov rdx, rbx
-	add rdx, 19456
 	call QWORD PTR [rsp+128]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
@@ -391,27 +370,6 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 32768
 	mov rdx, rbx
 	add rdx, 16384
-	call QWORD PTR [rsp+120]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 33792
-	mov rdx, rbx
-	add rdx, 17408
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 34816
-	mov rdx, rbx
-	add rdx, 18432
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 35840
-	mov rdx, rbx
-	add rdx, 19456
 	call QWORD PTR [rsp+128]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
@@ -479,27 +437,6 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 36864
 	mov rdx, rbx
 	add rdx, 16384
-	call QWORD PTR [rsp+120]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 37888
-	mov rdx, rbx
-	add rdx, 17408
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 38912
-	mov rdx, rbx
-	add rdx, 18432
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 39936
-	mov rdx, rbx
-	add rdx, 19456
 	call QWORD PTR [rsp+128]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
@@ -567,27 +504,6 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 40960
 	mov rdx, rbx
 	add rdx, 16384
-	call QWORD PTR [rsp+120]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 41984
-	mov rdx, rbx
-	add rdx, 17408
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 43008
-	mov rdx, rbx
-	add rdx, 18432
-	call QWORD PTR [rsp+128]
-	mov rdi, rbx
-	add rdi, 26624
-	mov rsi, rbx
-	add rsi, 44032
-	mov rdx, rbx
-	add rdx, 19456
 	call QWORD PTR [rsp+128]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax

@@ -95,32 +95,14 @@ variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {r : Nat} 
 include C hp hr
 
 theorem dot_tr : RelCT isa (RV p (IR p r)) (dot P p r)
-    (RV p (IRX p r fun _ A' _ σ s₀ s => DI P.montgomery p σ A' r p.ℓ s₀ s)) := by
+    (RV p (IRX p r fun _ A' _ σ s₀ s => DI P.montgomery p σ A' r s₀ s)) := by
   have R := rowC hp hr
-  obtain ⟨_, _, hZ, hA⟩ := keepC_spec R.keep
   have hT : ∀ σ s, IR p r σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs⟩ => hs.t
-  unfold dot
-  refine RelCT.seq (relInv (I' := IRX p r fun _ A' _ σ s₀ s => DI P.montgomery p σ A' r 1 s₀ s)
-    (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (dotFirst_ok C hp hv hr hs) fun _ h' => ⟨h, A', q, cH, s, hs, h'⟩)
-    (mulAt_tr C.mul (layOk p hp) (R.mul 0 R.l1) fun x y hxy => ?_)) ?_
-  · have L := RV.lrel hp hT hxy
-    obtain ⟨_, _, _, _, _, ⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩ := hxy
-    exact ⟨L.1, L.2.1, ⟨(hx.a r hr 0 R.l1).1, (hx.zHat R.l1).1⟩, ⟨(hy.a r hr 0 R.l1).1, (hy.zHat R.l1).1⟩, L.2.2⟩
-  have hs := seqR_tr (R := fun j => RV p (IRX p r fun _ A' _ σ s₀ s => DI P.montgomery p σ A' r j s₀ s)) (p.ℓ - 1) 1
-    fun k hk hk' => IRX.step (fun h A' q cH σ s₀ s hv hs hd => dotStep_ok C hp hv hr hs (by omega_using [hk, hk']) hd)
-      (mulAddAt_tr C.mulAdd (layOk p hp) (R.mul k (by omega_using [hk, hk'])) fun x y hxy => ?_)
-  · rwa [show 1 + (p.ℓ - 1) = p.ℓ by have := R.l1; omega_using [this]] at hs
-  · have L := IRX.lrel hp (fun _ _ _ _ _ _ hd => ⟨_, hd.1⟩) hxy
-    have hz : k ≠ 100 := by have := kl_le p hp; omega_using [hk', this]
-    have red : ∀ {σ s}, VPre p σ → IRX p r (fun _ A' _ σ s₀ s => DI P.montgomery p σ A' r k s₀ s) σ s →
-        Reduced s.mem (pa s pW) ∧ Reduced s.mem (pa s (pA p.ℓ r k)) ∧ Reduced s.mem (pa s (pZ k)) :=
-      fun hv ⟨_, _, _, _, s₀, hs, hP, _, hW⟩ => by
-        have L₀ := hs.t.lay hp hv
-        have H := hP.mono (sub1 (wsR_mem p r).1)
-        exact ⟨by rw [pa_rbx hP]; exact hW.1, L₀.keepRed H (hA r hr k (by omega_using [hk, hk'])) (hs.a r hr k (by omega_using [hk, hk'])).1,
-          L₀.keepRed H (hZ k (by omega_using [hk, hk']) hz) (hs.zHat (by omega_using [hk, hk'])).1⟩
-    obtain ⟨_, _, v₁, v₂, _, i₁, i₂⟩ := hxy
-    exact ⟨L.1, L.2.1, red v₁ i₁, red v₂ i₂, L.2.2⟩
+  refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (dot_ok C hp hv hr hs) fun _ h' => ⟨h, A', q, cH, s, hs, h'⟩)
+    (dotAt_tr (C.dot p.ℓ R.l) (layOk p hp) R.dot fun x y hxy => ?_)
+  have L := RV.lrel hp hT hxy
+  obtain ⟨_, _, _, _, _, ⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩ := hxy
+  exact ⟨L.1, L.2.1, SC.dotRed hr hx, SC.dotRed hr hy, L.2.2⟩
 
 omit C in
 theorem RF7.bound {σ : State} {h : List (Vector Bool n)} {A' : Nat → Nat → Poly} {cH : Poly} {s₀ s : State}

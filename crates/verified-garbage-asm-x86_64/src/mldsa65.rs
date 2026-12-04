@@ -1027,7 +1027,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJHg="
@@ -1044,7 +1044,7 @@ call {vg_mldsa65_verify_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1082,7 +1082,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJHg="
@@ -1099,7 +1099,7 @@ call {vg_mldsa65_verify_prepared_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1136,7 +1136,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJHg="
@@ -1153,7 +1153,7 @@ call {vg_mldsa65_verify_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1191,7 +1191,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJHg="
@@ -1208,7 +1208,7 @@ call {vg_mldsa65_verify_prepared_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1241,7 +1241,7 @@ lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_multiply_ntt}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_multiply_add_ntt}]
+lea rax, [rip + {vg_mldsa_dot5}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub}]
 .base64 "SIlEJHg="
@@ -1258,7 +1258,7 @@ call {vg_mldsa65_verify_shared}
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_multiply_add_ntt = sym super::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
+        vg_mldsa_dot5 = sym super::mldsa65::vg_mldsa_dot5::vg_mldsa_dot5,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1292,7 +1292,7 @@ lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_multiply_ntt}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_multiply_add_ntt}]
+lea rax, [rip + {vg_mldsa_dot5}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub}]
 .base64 "SIlEJHg="
@@ -1309,7 +1309,7 @@ call {vg_mldsa65_verify_prepared_shared}
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_multiply_add_ntt = sym super::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
+        vg_mldsa_dot5 = sym super::mldsa65::vg_mldsa_dot5::vg_mldsa_dot5,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1349,7 +1349,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJDA="
@@ -1366,7 +1366,7 @@ call {vg_mldsa65_verify_message_cached_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1407,7 +1407,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJDA="
@@ -1424,7 +1424,7 @@ call {vg_mldsa65_verify_message_prepared_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1464,7 +1464,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJDA="
@@ -1481,7 +1481,7 @@ call {vg_mldsa65_verify_message_cached_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1522,7 +1522,7 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_add_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJDA="
@@ -1539,7 +1539,7 @@ call {vg_mldsa65_verify_message_prepared_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_montgomery_multiply_add_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_add_ntt_avx2::vg_mldsa_montgomery_multiply_add_ntt_avx2,
+        vg_mldsa_dot5_avx2 = sym super::mldsa65::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1575,7 +1575,7 @@ lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_multiply_ntt}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_multiply_add_ntt}]
+lea rax, [rip + {vg_mldsa_dot5}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub}]
 .base64 "SIlEJDA="
@@ -1592,7 +1592,7 @@ call {vg_mldsa65_verify_message_cached_shared}
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_multiply_add_ntt = sym super::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
+        vg_mldsa_dot5 = sym super::mldsa65::vg_mldsa_dot5::vg_mldsa_dot5,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1629,7 +1629,7 @@ lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_multiply_ntt}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_multiply_add_ntt}]
+lea rax, [rip + {vg_mldsa_dot5}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub}]
 .base64 "SIlEJDA="
@@ -1646,7 +1646,7 @@ call {vg_mldsa65_verify_message_prepared_shared}
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_multiply_add_ntt = sym super::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
+        vg_mldsa_dot5 = sym super::mldsa65::vg_mldsa_dot5::vg_mldsa_dot5,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1693,6 +1693,14 @@ pub(crate) mod vg_mldsa65_verify_shared;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa65_verify_with_cache_shared.rs"]
 pub(crate) mod vg_mldsa65_verify_with_cache_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_dot5.rs"]
+pub(crate) mod vg_mldsa_dot5;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_dot5_avx2.rs"]
+pub(crate) mod vg_mldsa_dot5_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot_inverse5.rs"]

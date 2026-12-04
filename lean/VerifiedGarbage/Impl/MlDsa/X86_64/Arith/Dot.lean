@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Ntt
 /-!
 # ML-DSA on x86-64: a row's sum of products, four coefficients at a time
 
-`vg_mldsa_dot_inverse{c}` sums the products of the coefficients of `c` pairs
+`vg_mldsa_dot{c}` sums the products of the coefficients of `c` pairs
 of polynomials `a[j]`, `b[j]` (each below `3 q`) in quadwords: `pmuludq`
 multiplies the even doublewords of its operands, and those shifted down by
 32 bits are the odd ones, so `xmm5` accumulates the products of the even
@@ -15,7 +15,9 @@ seven products is below `63 q² < 2³² q`, so one Montgomery reduction of each
 quadword (`vredc`), merged as in `vmont`, leaves the sum times `2⁻³²` below
 `2 q`, which `vcsub` reduces (`dotRed`).
 
-The SSE2 code (`dotInvSse2`), whose inverse NTT is not scaled, multiplies
+`vg_mldsa_dot_inverse{c}` then inverts the NTT of the sum.
+
+The SSE2 code (`dotSse2`, `dotInvSse2`), whose inverse NTT is not scaled, multiplies
 each sum by `2⁶⁴ mod q` (in `xmm11`, `mulPro`) with `vmont` (`dotPlain`), which
 cancels the `2⁻³²`.
 -/
@@ -53,6 +55,10 @@ def dotLoadsS (j : Nat) : List Instr := [.movdquLoad .xmm0 (at_ .r10 (1024 * j))
 def dotBodyS (c : Nat) : List Instr :=
   dotZero ++ (List.range c).flatMap (fun j => dotLoadsS j ++ dotMac) ++ dotRed ++ dotPlain ++
     [.movdquStore (at_ .r8 0) .xmm5, .alu .add .r8 (.imm 16), .alu .add .r10 (.imm 16), .alu .add .rdx (.imm 16)]
+
+/-- `vg_mldsa_dot{c}`: the sum of the `c` products. -/
+def dotSse2 (c : Nat) : Prog isa :=
+  .seq (.block (mulPro ++ [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi)])) (rcxLoop 64 (dotBodyS c))
 
 /-- `vg_mldsa_dot_inverse{c}`: the sum of the `c` products, then `NTT⁻¹`. -/
 def dotInvSse2 (c : Nat) : Prog isa :=

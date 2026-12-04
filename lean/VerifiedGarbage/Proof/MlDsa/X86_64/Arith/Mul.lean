@@ -22,7 +22,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
 meta import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_multiply_ntt` and `vg_mldsa_multiply_add_ntt`
+# ML-DSA on x86-64: `vg_mldsa_multiply_ntt`
 
 A doubleword of `mulV x y` is the product of those of `x` and `y`
 (`mul_lane`): `mont` of `mont` of their product by `2⁶⁴ mod q`
@@ -55,9 +55,6 @@ theorem dword_r2V {i : Nat} (hi : i < 4) : dword r2V i = 2365951#32 := by
 /-- What `mulCore` leaves in `xmm3` of the vectors of `f` and `g`. -/
 def mulV (x y : BitVec 128) : BitVec 128 := csubV (montV (montV x y (shufDwords y 0xF5)) r2V r2V)
 
-/-- What `mulAddCore` leaves in `xmm3`, with the vector of `h`. -/
-def mulAddV (x y z : BitVec 128) : BitVec 128 := csubV (XBinOp.eval .paddd (mulV x y) z)
-
 theorem mul_lane {x y : BitVec 128} {a b : Nat → Zq} (hx : DLanes x a) (hy : DLanes y b) {i : Nat}
     (hi : i < 4) : (dword (mulV x y) i).toNat = (a i * b i).val := by
   obtain hzo : ZOdd y (shufDwords y 0xF5) := fun j hj => by
@@ -79,25 +76,10 @@ theorem mul_lane {x y : BitVec 128} {a b : Nat → Zq} (hx : DLanes x a) (hy : D
     dword_montV hzo2 hb2 hi, condSub_mont (hb2 i hi), m1 i hi, dword_r2V hi,
     show (2365951#32).toNat = 2 ^ 64 % q from rfl, mont_mont_R2, hx i hi, hy i hi, val_mul]
 
-theorem mulAdd_lane {x y z : BitVec 128} {a b c : Nat → Zq} (hx : DLanes x a) (hy : DLanes y b)
-    (hz : DLanes z c) {i : Nat} (hi : i < 4) : (dword (mulAddV x y z) i).toNat = (c i + a i * b i).val := by
-  obtain hm := mul_lane hx hy hi
-  rw [mulAddV, dword_csubV _ hi, dword_paddd _ _ hi, addD_toNat (by rw [hm]; exact val_lt _)
-    (by rw [hz i hi]; exact val_lt _), hm, hz i hi, Nat.add_comm, ← val_add]
-
 theorem mulCore_ok {s : State} (hc : VConsts s) (h11 : s.xmm .xmm11 = r2V) :
     WP isa (.block mulCore) s fun s' =>
       s'.xmm .xmm3 = mulV (s.xmm .xmm3) (s.xmm .xmm13) ∧ XOnly [.xmm12, .xmm3, .xmm2, .xmm4] s s' := by
   simp only [mulCore, vmont, vredc, vcsub, vcadd, xmov, xb, List.cons_append, List.nil_append]
-  vrun [eval_movdqa]
-  rw [hc.q, hc.qinv, h11]
-  exact ⟨rfl, by xonly⟩
-
-theorem mulAddCore_ok {s : State} (hc : VConsts s) (h11 : s.xmm .xmm11 = r2V) :
-    WP isa (.block mulAddCore) s fun s' =>
-      s'.xmm .xmm3 = mulAddV (s.xmm .xmm3) (s.xmm .xmm13) (s.xmm .xmm5) ∧
-        XOnly [.xmm12, .xmm3, .xmm2, .xmm4] s s' := by
-  simp only [mulAddCore, mulCore, vmont, vredc, vcsub, vcadd, xmov, xb, List.cons_append, List.nil_append]
   vrun [eval_movdqa]
   rw [hc.q, hc.qinv, h11]
   exact ⟨rfl, by xonly⟩
@@ -373,9 +355,6 @@ end Mul
 /-- The contract of `vg_mldsa_multiply_ntt`. -/
 abbrev mulK' : Contract isa := mulK (fun _ f g => Spec.MlDsa.multiplyNTT f g) fun _ _ => True
 
-/-- The contract of `vg_mldsa_multiply_add_ntt`. -/
-abbrev mulAddK : Contract isa := mulK (fun h f g => Spec.MlDsa.add h (Spec.MlDsa.multiplyNTT f g)) Reduced
-
 theorem mul_correct (s : State) (hs : mulK'.pre s) :
     ∃ t s', Exec isa Impl.MlDsa.X86_64.Arith.mul s t s' ∧ abiPreserved s s' ∧ mulK'.post s s' := by
   obtain ⟨t, s', he, hk, hf, hq⟩ := Mul.fn_ok hs (core := mulCore) (Fv := fun x y _ => mulV x y)
@@ -383,18 +362,6 @@ theorem mul_correct (s : State) (hs : mulK'.pre s) :
     (fun i hi x y z hx hy _ e he => by
       rw [mul_get _ _ (by rw [n_eq]; omega_arith)]
       exact mul_lane hx hy he)
-    (by decide +kernel)
-  exact ⟨t, s', he, abiPreserved_of_ctl (by decide +kernel) he (gprPreserved_of hk (by decide) hf
-    (by simpa using hs.2.2.2.2.1)), hq⟩
-
-theorem mulAdd_correct (s : State) (hs : mulAddK.pre s) :
-    ∃ t s', Exec isa Impl.MlDsa.X86_64.Arith.mulAdd s t s' ∧ abiPreserved s s' ∧ mulAddK.post s s' := by
-  obtain ⟨t, s', he, hk, hf, hq⟩ := Mul.fn_ok hs (core := mulAddCore) (Fv := mulAddV)
-    (fun s hc h11 => mulAddCore_ok hc h11)
-    (fun i hi x y z hx hy hz e he => by
-      rw [add_get _ _ (by rw [n_eq]; omega_arith), mul_get _ _ (by rw [n_eq]; omega_arith)]
-      exact mulAdd_lane hx hy (c := fun e => (polyAt s.mem (s.gpr .rdi))[4 * i + e]!)
-        (fun e he => by rw [hz e he, polyAt_val hs.2.2.2.2.2.2.2.1 (by rw [n_eq]; omega_arith)]) he)
     (by decide +kernel)
   exact ⟨t, s', he, abiPreserved_of_ctl (by decide +kernel) he (gprPreserved_of hk (by decide) hf
     (by simpa using hs.2.2.2.2.1)), hq⟩
@@ -410,9 +377,6 @@ theorem mul_agree {t : Poly → Poly → Poly → Poly} {r : Mem → Addr → Pr
     exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2]
 
 theorem mul_ct : ConstantTime isa mulK'.pre mulK'.pub Impl.MlDsa.X86_64.Arith.mul :=
-  VG.Taint.constantTime (A := taint) mulτ mul_agree (by taint_decide)
-
-theorem mulAdd_ct : ConstantTime isa mulAddK.pre mulAddK.pub Impl.MlDsa.X86_64.Arith.mulAdd :=
   VG.Taint.constantTime (A := taint) mulτ mul_agree (by taint_decide)
 
 /-- A state satisfying the precondition. -/
@@ -431,12 +395,6 @@ theorem mul_verified :
     Verified X86_64.target Impl.MlDsa.X86_64.Arith.mul (Proof.MlDsa.mulContract X86_64.abi) :=
   Verified.of_correct mul_correct mul_ct (by
     mldsa_implies [Proof.MlDsa.mulContract, Proof.MlDsa.mulSig, mulK, X86_64.abi, X86_64.argRegs]
-      [mulSat] using mulSat)
-
-theorem mulAdd_verified :
-    Verified X86_64.target Impl.MlDsa.X86_64.Arith.mulAdd (Proof.MlDsa.mulAddContract X86_64.abi) :=
-  Verified.of_correct mulAdd_correct mulAdd_ct (by
-    mldsa_implies [Proof.MlDsa.mulAddContract, Proof.MlDsa.mulSig, mulK, X86_64.abi, X86_64.argRegs]
       [mulSat] using mulSat)
 
 end VG.Proof.MlDsa.X86_64.Arith

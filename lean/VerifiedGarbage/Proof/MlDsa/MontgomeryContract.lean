@@ -17,10 +17,9 @@ representation. All stored coefficients are still reduced to `[0, q)`.
 
 The underlying operations are FIPS 204 Algorithms 42, 44 and 45. The
 Montgomery factors are an internal representation choice, not a change to
-those algorithms or to the encoded keys and signatures. In particular,
-`montgomeryMultiplyAddNTT h f g` adds a scaled product to `h`; it does not
-scale `h` again. The caller is responsible for using a consistent scale for
-every term in a sum or difference.
+those algorithms or to the encoded keys and signatures. The caller is
+responsible for using a consistent scale for every term in a sum or
+difference.
 -/
 
 @[expose] public section
@@ -39,10 +38,6 @@ def montgomeryRInv : Zq := 8265825
 def montgomeryMultiplyNTT (f g : Poly) : Poly :=
   (multiplyNTT f g).map (· * montgomeryRInv)
 
-/-- Add `R⁻¹ * MultiplyNTT(f, g)` to `h`, without rescaling `h`. -/
-def montgomeryMultiplyAddNTT (h f g : Poly) : Poly :=
-  add h (montgomeryMultiplyNTT f g)
-
 /-- Algorithm 42's inverse transform, multiplied coefficientwise by `R`. -/
 def montgomeryNttInv (f : Poly) : Poly := (nttInv f).map (· * montgomeryR)
 
@@ -52,15 +47,6 @@ def montgomeryMulContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M 
   mulSig.contract A
     (pre := fun _h f g m => Reduced m f ∧ Reduced m g)
     (post := fun h f g m m' _ => PolyIs m' h (montgomeryMultiplyNTT (polyAt m f) (polyAt m g)))
-    (writeArgs := true)
-    (stack := stack)
-
-/-- Reduced inputs `h`, `f` and `g`; adds the scaled product to `h`, reduced. -/
-def montgomeryMulAddContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  mulSig.contract A
-    (pre := fun h f g m => Reduced m h ∧ Reduced m f ∧ Reduced m g)
-    (post := fun h f g m m' _ =>
-      PolyIs m' h (montgomeryMultiplyAddNTT (polyAt m h) (polyAt m f) (polyAt m g)))
     (writeArgs := true)
     (stack := stack)
 

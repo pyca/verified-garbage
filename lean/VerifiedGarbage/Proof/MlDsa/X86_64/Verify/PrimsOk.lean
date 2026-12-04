@@ -30,7 +30,7 @@ structure PrimsOk (P : Prims) : Prop where
   ntt : CalleeOk P.ntt (nttContract X86_64.abi 16)
   invNtt : CalleeOk P.invNtt (inverseContract P.montgomery X86_64.abi 16)
   mul : CalleeOk P.mul (productContract P.montgomery X86_64.abi 16)
-  mulAdd : CalleeOk P.mulAdd (accumulateContract P.montgomery X86_64.abi 16)
+  dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16)
   sub : CalleeOk P.sub (subContract X86_64.abi 16)
   rejNtt : CalleeOk P.rejNtt (rejNTTContract X86_64.abi 16)
   ball : CalleeOk P.ball (sampleInBallContract X86_64.abi 16)
@@ -41,5 +41,15 @@ structure PrimsOk (P : Prims) : Prop where
   hintUnpack : CalleeOk P.hintUnpack (hintBitUnpackContract X86_64.abi 16)
   normLt : CalleeOk P.normLt (normLtContract X86_64.abi 16)
   rej4 : CalleeOk P.rej4 (rejNTT4Contract X86_64.abi 24)
+
+/-- What holds of `vg_mldsa_dot4`, `5` and `7` holds of `P.dot c` for any `c`. -/
+theorem dot_any {P : Prims} {q : Prog isa → Prop} (h : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → q (P.dot c)) (c : Nat) :
+    q (P.dot c) := by
+  by_cases h₄ : c = 4
+  · exact h c (.inl h₄)
+  by_cases h₅ : c = 5
+  · exact h c (.inr (.inl h₅))
+  have e : P.dot c = P.dot7 := by unfold Prims.dot; rw [ite_eq_right h₄, ite_eq_right h₅]
+  rw [e]; exact h 7 (.inr (.inr rfl))
 
 end VG.Proof.MlDsa.X86_64.Verify
