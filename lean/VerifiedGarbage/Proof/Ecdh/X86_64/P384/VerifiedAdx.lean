@@ -86,32 +86,12 @@ theorem ecdh_inlineOk_adx : exchangeP384Adx.InlineOk = true := by lit_decide
 
 theorem ecdh_x86_adx (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP384Adx.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := 
-    exchangeWith_ok (p384x_ok hI) hL
-    (mulQJP384T_ok (p384x_ok hI) rfl rfl hL hO) (mulQJA_w (p384x_ok hI)) (pre_of_x hs)
-  have he : Exec isa exchangeP384Adx.inline s t s' := by
-    rw [exchangeP384Adx_inline]; exact he
-  have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk_adx
-  have F := (Exec.regions he (Code.noCalls_inline ecdh_inlineOk_adx)).2.2
-  obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he
-    ⟨fun r hr => ?_, ?_⟩, post_of_x hpost⟩
-  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact Exec.gpr hsp he
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-  · rw [hwr] at F
-    exact F.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      rintro r (rfl | rfl)
-      · exact hro
-      · exact hrs) (by decide)
+    ∃ t s', Exec isa exchangeP384Adx.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of (by
+    rw [exchangeP384Adx_inline]
+    exact exchangeWith_ok (p384x_ok hI) hL (mulQJP384T_ok (p384x_ok hI) rfl rfl hL hO) (mulQJA_w (p384x_ok hI))
+      (pre_of_x hs))
+    (fun _ _ => post_of_x) ecdh_inlineOk_adx (by lit_decide) hs
 
 theorem ecdh_ct_adx : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Adx := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAdx) taintS_eraseInv

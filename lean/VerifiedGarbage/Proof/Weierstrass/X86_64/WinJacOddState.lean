@@ -378,6 +378,27 @@ theorem JacWinFixedO.ne_infinity (hC : Law C) {base : Addr} {s₀ : State} {P : 
   rw [h, hF.pz] at this
   exact hC.one_ne_zero this.2.2
 
+/-- What the window method reads and never writes is kept where memory changes apart from it. -/
+theorem fixedO_unch (hL : JacWinLay K size) {base : Addr} {s s' : State}
+    {P : Point C} {k : Nat} (hF : JacWinFixedO K C base s P k) {W : List (Nat × Nat)}
+    (hU : Unch base W s.mem s'.mem) (hn : base.toNat + size ≤ 2 ^ 64)
+    (hro : ∀ x ∈ jwRo K, ∀ w ∈ W, x + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
+    (hb : ∀ w ∈ W, K.bits + 5 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits) : JacWinFixedO K C base s' P k := by
+  obtain ro : ∀ x ∈ jwRo K, wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n := fun x hx =>
+    hU.wordsVal (hro x hx) (by have := hL.le (ro_mem hx); omega_using [hn, this])
+  obtain tv : ∀ x ∈ jwRo K, tmv C K.M.n base s' x = tmv C K.M.n base s x := fun x hx => by
+    show toM _ _ _ = toM _ _ _; rw [ro x hx]
+  refine ⟨⟨by rw [ro _ (by jw_mem)]; exact hF.zero, fun x hx => ?_, ?_, ?_⟩, fun t ht => ?_⟩
+  · have hx' : x ∈ jwRo K := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl <;> jw_mem
+    rw [ro x hx']; exact hF.ro_lt x hx
+  · rw [tv _ (by jw_mem), tv _ (by jw_mem), tv _ (by jw_mem)]; exact hF.pt
+  · rw [tv _ (by jw_mem)]; exact hF.pz
+  · have hbl := hL.bits
+    rw [hU.byte (fun w hw => by have := hb w hw; omega_using [ht, this]) (by omega_using [hn, ht, hbl])]
+    exact hF.bits t ht
+
 /-- What holds between doublings: the frame, the odd table, and `R` a
 Jacobian triple of `Q`. -/
 structure RStO (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (P : Point C) (s₀ : State)

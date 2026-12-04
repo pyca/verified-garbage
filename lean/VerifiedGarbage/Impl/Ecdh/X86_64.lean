@@ -236,11 +236,12 @@ bit 1 of its table of bits (`JacWinCfg.windowO`), and its table built by a
 call of `tableFn` if the curve names one. -/
 def jwinCfgO : JacWinCfg := { jwinCfg c with bits := c.winBits + 1, buildFn := tableFn c }
 
-/-- `k = d` if `d` is odd, else `n - d` (`oddScalar`, in `d`'s slot, through
-the window's), then `k + 32^J - 1` and its bits, from the slot of `d`. -/
-def jwinPrepO : Prog isa :=
+/-- `k = d` if `d` is odd, else `n - d` (`oddScalar`, in `d`'s slot, through the
+window's), then `k + e + 32^J - 1` and its bits, from the slot of `d`, for an
+even multiple `e` of `n`. -/
+def jwinPrepO (e : Nat := 0) : Prog isa :=
   .seq (.block (oddScalar c.n c.C.n (c.sl K) c.winK ++
-      WinCfg.addConst c.n (c.sl K) c.winK (32 ^ jwinJ c - 1)))
+      WinCfg.addConst c.n (c.sl K) c.winK (32 ^ jwinJ c - 1 + e)))
     (bits c.winK c.winBits (8 * (c.n + 1)))
 
 /-- `R`'s `y` negated if `d` is even, as `R` is then `[n - d]P = -[d]P`:
