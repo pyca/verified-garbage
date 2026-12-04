@@ -50,7 +50,7 @@ def k62 : MemOp := at_ .r10 160
 def k46 : MemOp := at_ .r10 192
 
 /-- The parts of the working space with the slots: where each starts, and its length. -/
-def zones : List (Nat × Nat) := [(640, 96), (832, 704), (1792, 96), (1952, 160), (3264, 32), (7936, 256)]
+def zones : List (Nat × Nat) := [(640, 96), (832, 704), (1792, 96), (1952, 32), (2048, 64), (3264, 32), (3968, 64), (7936, 256)]
 
 /-- Where the slots are. -/
 def slots : List Nat := zones.flatMap fun z => (List.range (z.2 / 32)).map fun i => z.1 + 32 * i

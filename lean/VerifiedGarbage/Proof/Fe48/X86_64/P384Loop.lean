@@ -56,9 +56,9 @@ def cst (A : Vec := .ifma) : List Nat := match A with | .ifma => kwLit | .avx2 =
 /-- The parts of the working space with the products' own slots, and those of them that are apart from the other slots. -/
 def pz (A : Vec := .ifma) : List (Nat × Nat) := match A with | .ifma => [(3264, 32)] | .avx2 => Avx2.zones
 def xz (A : Vec := .ifma) : List (Nat × Nat) :=
-  match A with | .ifma => [] | .avx2 => [(640, 96), (832, 704), (1792, 96), (1952, 160), (7936, 256)]
+  match A with | .ifma => [] | .avx2 => [(640, 96), (832, 704), (1792, 96), (1952, 32), (2048, 64), (3968, 64), (7936, 256)]
 
-theorem xz_at {A : Vec} : ∀ w ∈ xz A, w.1 + w.2 ≤ 2240 ∨ 7936 ≤ w.1 := by cases A <;> decide
+theorem xz_at {A : Vec} : ∀ w ∈ xz A, w.1 + w.2 ≤ 2240 ∨ 3536 ≤ w.1 := by cases A <;> decide
 
 /-- How much of the working space the vectors' code needs. -/
 def wz (A : Vec := .ifma) : Nat := match A with | .ifma => 3536 | .avx2 => 8192

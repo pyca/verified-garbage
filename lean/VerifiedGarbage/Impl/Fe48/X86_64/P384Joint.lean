@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384Window
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Joint
 
 /-!
-# P-384 on x86-64 with AVX512_IFMA: the joint multiplication
+# P-384 on x86-64 with AVX512_IFMA or AVX2: the joint multiplication
 
 `jwindow` is `Joint.window` with the accumulator in vectors (`P384.lean`), and
 a table of `Q`'s odd multiples in affine coordinates and not in Montgomery's
@@ -26,27 +26,47 @@ open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.W
 /-- Where the limbs of `2^-384` are in the working space. -/
 def RI : Nat := 6016
 
+section
+variable (a : Vec := .ifma)
+
 /-- The accumulator set to the entry in its slot. -/
 def jset : Prog isa :=
   .seq (.block ([.alu32 .xor .rax (.reg .rax)] ++ ((List.range 7).map fun i => .store (sc (la SE 3 (i + 1))) .rax) ++
-    [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] ++ (List.range 8).map fun i => lds 8 SLOTS i SE i)) <|
-  .seq sqr4 (.block (set1 8 SLOTS ++ [.mov32 .r15 (.imm 1)]))
+    [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] ++ (List.range 8).map fun i => a.lds 8 SLOTS i SE i)) <|
+  .seq (sqr4 a) (.block (set1 8 SLOTS a ++ [.mov32 .r15 (.imm 1)]))
 
 /-- The entry in its slot added to the accumulator, or the accumulator set to it if it is the first (`r15` zero). -/
 def addOrSet : Prog isa :=
-  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e jset add) (.block (load 8 SLOTS))
+  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e (jset a) (add a)) (.block (load 8 SLOTS a))
 
 /-- The limbs of the words of `x` and `y` where `rdx` is in lanes 0 and 1 of `ymm0`–`ymm7`, those of `y` with the sign in `r9`. -/
 def limbsV : List Instr :=
-  [.eop (.vmovq (v 30) .r9), prm 30 30 1 0 1 1, mk 29 2, mk 28 3, .evLoad (v 27) (at_ .r10 96), pan 28 28 27] ++
-  (List.range 8).flatMap fun i =>
-    (if i = 7 then [.evBroadcastLoad (v 7) (at_ .rdx 40), .evBroadcastLoad (v 17) (at_ .rdx 88),
-        .eop (.shift .vpsrlq (v 7) (v 7) 16), .eop (.shift .vpsrlq (v 17) (v 17) 16)]
-     else [.evBroadcastLoad (v i) (at_ .rdx (6 * i)), .evBroadcastLoad (v 17) (at_ .rdx (48 + 6 * i))]) ++
-    [bl i 17 29, pan i i 28, .eop (.bin .vpxorq (v i) (v i) (v 30)), psb i i 30]
+  match a with
+  | .ifma => [.eop (.vmovq (v 30) .r9), prm 30 30 1 0 1 1, mk 29 2, mk 28 3, .evLoad (v 27) (at_ .r10 96), pan 28 28 27] ++
+    (List.range 8).flatMap fun i =>
+      (if i = 7 then [.evBroadcastLoad (v 7) (at_ .rdx 40), .evBroadcastLoad (v 17) (at_ .rdx 88),
+          .eop (.shift .vpsrlq (v 7) (v 7) 16), .eop (.shift .vpsrlq (v 17) (v 17) 16)]
+       else [.evBroadcastLoad (v i) (at_ .rdx (6 * i)), .evBroadcastLoad (v 17) (at_ .rdx (48 + 6 * i))]) ++
+      [bl i 17 29, pan i i 28, .eop (.bin .vpxorq (v i) (v i) (v 30)), psb i i 30]
+  | .avx2 => [.vop (.vmovq (yr 10) .r9), .vop (.vpermq (yr 10) (yr 10) 0x51), .vop (.vbin .vpxor .l256 (yr 11) (yr 11) (yr 11)),
+      .vmovdquLoad .l256 (yr 9) (at_ .r10 0), .vop (.vpblendd .l256 (yr 9) (yr 9) (yr 11) 0xF0)] ++
+    (List.range 8).flatMap fun i =>
+      (if i = 7 then [.vmovdquLoad .l256 (yr 7) (at_ .rdx 40), .vmovdquLoad .l256 (yr 8) (at_ .rdx 64),
+          .vop (.vshift .psrlq .l256 (yr 7) (yr 7) 16), .vop (.vshift .psrlq .l256 (yr 8) (yr 8) 16)]
+       else [.vmovdquLoad .l256 (yr i) (at_ .rdx (6 * i)), .vmovdquLoad .l256 (yr 8) (at_ .rdx (24 + 6 * i))]) ++
+      [.vop (.vpermq (yr 8) (yr 8) 0xFC), .vop (.vpblendd .l256 (yr i) (yr i) (yr 8) 0xFC), .vop (.vbin .vpand .l256 (yr i) (yr i) (yr 9)),
+        .vop (.vbin .vpxor .l256 (yr i) (yr i) (yr 10)), .vop (.vbin .vpsubq .l256 (yr i) (yr i) (yr 10))]
+
+/-- The limbs of `2^-384` as the second factors. -/
+def riY : List Instr :=
+  match a with
+  | .ifma => (List.range 8).map fun i => .evBroadcastLoad (v (8 + i)) (sc (RI + 8 * i))
+  | .avx2 => (List.range 8).flatMap fun i =>
+      [.vmovdquLoad .l256 (yr 8) (sc (RI + 32 * (i / 4))), .vop (.vpermq (yr 8) (yr 8) (BitVec.ofNat 8 (85 * (i % 4)))),
+        .vmovdquStore .l256 (sc (YS + 32 * i)) (yr 8)]
 
 /-- `ymm0`–`ymm7` to the entry's slot. -/
-def saveE : List Instr := (List.range 8).map fun i => sts 8 SLOTS SE i i
+def saveE : List Instr := (List.range 8).map fun i => a.sts 8 SLOTS SE i i
 
 /-- `rdx` at the entry of the odd multiple of `Q` whose magnitude is in `r8`: `J.tbl + 120 (r8 - 1)`. -/
 def qAddr (J : JacWinCfg) : List Instr :=
@@ -54,39 +74,40 @@ def qAddr (J : JacWinCfg) : List Instr :=
     .alu .sub .rdx (.reg .rcx), .alu .add .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 J.tbl))]
 
 /-- A digit of `Q`'s scalar: one byte, a signed odd magnitude below 16 or zero. -/
-def qPass (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
+def qPass (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma) : Prog isa :=
   .seq (.block (Naf.digitRead c.K)) <| .ite .e (.block []) <|
-  .seq (.block (signMag 8 ++ qAddr J ++ limbsV ++ saveE)) add
+  .seq (.block (signMag 8 ++ qAddr J ++ limbsV a ++ saveE a)) add
 
 /-- A digit of the generator's scalar: sixteen bits, a signed magnitude below 256 or zero. -/
-def gPass (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
+def gPass (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma) : Prog isa :=
   .seq (.block (Joint.fixedRead c)) <| .ite .e (.block []) <|
-  .seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ limbsV ++
-    (List.range 8).map fun i => .evBroadcastLoad (v (8 + i)) (sc (RI + 8 * i)))) <|
-  .seq mul4 <| .seq (.block saveE) add
+  .seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ limbsV a ++ riY a)) <|
+  .seq (mul4 a) <| .seq (.block (saveE a)) add
 
 /-- A digit of each scalar: the accumulator doubled, and their points added. -/
-def jstep (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
-  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq dbl <|
-  .seq (qPass J c add) <| .seq (gPass c add) (.block [.alu .test .rbx (.reg .rbx)])
+def jstep (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (dbl a) <|
+  .seq (qPass J c add a) <| .seq (gPass c add a) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The accumulator's slots zero. -/
-def zeroA : List Instr := pxr 0 :: ((List.range 8).map fun i => sts 8 SLOTS SA i 0) ++ (List.range 8).map fun i => sts 8 SLOTS SB i 0
+def zeroA : List Instr := a.pxr 0 :: ((List.range 8).map fun i => a.sts 8 SLOTS SA i 0) ++ (List.range 8).map fun i => a.sts 8 SLOTS SB i 0
 
 /-- The limbs of `x`, as a number of words. -/
 def limbWords (x : Nat) : Nat := (List.range 8).foldl (fun a i => a + 2 ^ (64 * i) * (x / 2 ^ (48 * i) % 2 ^ 48)) 0
 
 /-- What the loop starts from: the limbs of `ri`, the constants' address, no accumulator yet, and the counter. -/
-def jinit (c : Joint.Cfg) (ri : Nat) : List Instr :=
-  setConst 8 RI (limbWords ri) ++ ptr ++ zeroA ++ load 8 SLOTS ++
+def jinit (c : Joint.Cfg) (ri : Nat) (a : Vec := .ifma) : List Instr :=
+  setConst 8 RI (limbWords ri) ++ ptr ++ zeroA a ++ load 8 SLOTS a ++
     [.alu32 .xor .r15 (.reg .r15), .mov32 .rbx (.imm (BitVec.ofNat 32 (64 * c.K.M.n + 1)))]
 
 /-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`: in vectors, or where that leaves `Z` zero by `win`. -/
 def jwindow (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2 ri u v : Nat) (win : Prog isa)
-    (add : Prog isa := addOrSet) : Prog isa :=
-  .seq (vtab J 7 inv ri) <| .seq (Joint.prep c u v) <|
-  .seq (.block (jinit c ri)) <|
-  .seq (.loop (jstep J c add) .ne) <| .seq (outR J r2) <|
+    (a : Vec := .ifma) (add : Prog isa := addOrSet a) : Prog isa :=
+  .seq (vtab J 7 inv ri a) <| .seq (Joint.prep c u v) <|
+  .seq (.block (jinit c ri a)) <|
+  .seq (.loop (jstep J c add a) .ne) <| .seq (outR J r2 a) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) (.ite .e win (.block []))
+
+end
 
 end VG.Impl.Fe48.X86_64.P384
