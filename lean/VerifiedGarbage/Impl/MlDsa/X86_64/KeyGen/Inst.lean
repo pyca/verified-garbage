@@ -44,6 +44,7 @@ def primsWith (B : Arith.Backend) : Prims :=
     streams4 := B.streams4
     simpleBitPack := B.simpleBitPack
     bitPack := B.bitPack
+    power2Round := B.power2Round
     dot4 := B.dot4
     dot5 := B.dot5
     dot7 := B.dot7

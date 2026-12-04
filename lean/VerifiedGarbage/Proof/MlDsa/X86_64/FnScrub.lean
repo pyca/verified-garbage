@@ -60,6 +60,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_unpack_t1", "vg_mldsa_unpack_t1" ++ B.asfx, B.unpackT1),
   ("vg_mldsa_simple_bit_pack", "vg_mldsa_simple_bit_pack" ++ B.asfx, B.simpleBitPack),
   ("vg_mldsa_bit_pack", "vg_mldsa_bit_pack" ++ B.asfx, B.bitPack),
+  ("vg_mldsa_power2round", "vg_mldsa_power2round" ++ B.asfx, B.power2Round),
   (Impl.MlDsa.X86_64.Sign.dotName 4, Impl.MlDsa.X86_64.Sign.dotName 4 ++ B.asfx, B.dot4),
   (Impl.MlDsa.X86_64.Sign.dotName 5, Impl.MlDsa.X86_64.Sign.dotName 5 ++ B.asfx, B.dot5),
   (Impl.MlDsa.X86_64.Sign.dotName 7, Impl.MlDsa.X86_64.Sign.dotName 7 ++ B.asfx, B.dot7)]
@@ -80,9 +81,9 @@ theorem sigma_side (v : ArithImpl) :
     ∀ f g d, sigma v.code f = some (g, d) → calleeSide (.call g d) v.level.level (stubStack f) = true := by
   intro f g d h
   have hm := mem_of_lookup h
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, _, h18, h19, h20, h21⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, _, h18, h19, h20, h21, h22⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
 
 /-! ### Key generation, through slots -/
@@ -116,6 +117,9 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
   have h₇ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 7 ("vg_mldsa_bit_pack" ++ P.asfx) c)
       (slots 7 ("vg_mldsa_bit_pack" ++ P.asfx) c) :=
     fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))
+  have h₈ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 8 ("vg_mldsa_power2round" ++ P.asfx) c)
+      (slots 8 ("vg_mldsa_power2round" ++ P.asfx) c) :=
+    fun c => .slot _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))
   have h : ∀ e, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.expA8 P p e)
       (Impl.MlDsa.X86_64.KeyGen.expA8 P p e slots) := fun e =>
     .seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _))
@@ -126,7 +130,7 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
       (.seq (slotted_seqR (fun i => ?_) _ _) (.refl _))))) (.refl _)))))
   · exact .seq (.refl _) (h₀ _)
   · exact .seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₅ _)) (.seq (.seq (.refl _) (h₂ _))
-      (.seq (.refl _) (.seq (.seq (.refl _) (h₆ _)) (.seq (.refl _) (h₇ _))))))
+      (.seq (.seq (.refl _) (h₈ _)) (.seq (.seq (.refl _) (h₆ _)) (.seq (.refl _) (h₇ _))))))
 
 theorem keyGen_sat {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :

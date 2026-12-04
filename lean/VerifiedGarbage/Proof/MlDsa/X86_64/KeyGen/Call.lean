@@ -731,9 +731,9 @@ theorem p2r_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
   exact (ce_reduced (by rw [hsp]; exact L.stkD i1)).mpr (hm ▸ rt)
 
 include ht ht1 ht0 h1 h2 h3 w1 w2 in
-theorem p2rAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
+theorem p2rAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
     {s : State} (S : Site p s) (rt : Proof.MlDsa.Reduced s.mem (pa s t)) :
-    WP isa (power2RoundAt c t t1 t0) s fun s' => Post s s' [⟨pa s t1, 1024⟩, ⟨pa s t0, 1024⟩] ∧ MX s' = MX s ∧
+    WP isa (power2RoundAt sfx c t t1 t0) s fun s' => Post s s' [⟨pa s t1, 1024⟩, ⟨pa s t0, 1024⟩] ∧ MX s' = MX s ∧
       Proof.MlDsa.NatPolyIs s'.mem (pa s t1)
         ((Proof.MlDsa.polyAt s.mem (pa s t)).map fun c => (Spec.MlDsa.power2Round c).1.toNat) ∧
       Proof.MlDsa.PolyIs s'.mem (pa s t0)
@@ -750,10 +750,10 @@ theorem p2rAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2Roun
   rwa [ce_polyAt (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
 include ht ht1 ht0 h1 h2 h3 w1 w2 in
-theorem p2rAt_tr {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
+theorem p2rAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
     (hbt : t.1 ∈ kgRegs) (hb1 : t1.1 ∈ kgRegs) (hb0 : t0.1 ∈ kgRegs) :
     RelCT isa (fun x y => Two p x y ∧ Proof.MlDsa.Reduced x.mem (pa x t) ∧ Proof.MlDsa.Reduced y.mem (pa y t))
-      (power2RoundAt c t t1 t0) fun _ _ => True := by
+      (power2RoundAt sfx c t t1 t0) fun _ _ => True := by
   obtain ⟨i1, i2, _⟩ := sepB_spec h1
   refine primTr hc (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
     (fun x y _ => ⟨glue3_ok ht ht1 ht0 x, glue3_ok ht ht1 ht0 y⟩)
