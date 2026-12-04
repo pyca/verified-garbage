@@ -24,7 +24,7 @@ vg_mlkem1024_decaps_body_avx512:
 	add rdx, 0
 	mov rcx, rbx
 	add rcx, 16896
-	call {vg_mlkem1024_kpke_decrypt}
+	call {vg_mlkem1024_kpke_decrypt_avx512}
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

@@ -194,7 +194,7 @@ def isOnes : Nat → Y → Bool
   | _, _ => false
 
 def St.step (R : Rules) (σ : St) : M → Option St
-  | .row d k => bif Nat.blt k 85 then some (σ.set d ((rows.getD k []).map .c)) else none
+  | .row d k => bif Nat.blt k 118 then some (σ.set d ((rows.getD k []).map .c)) else none
   | .mov d a => some (σ.set d (σ.reg a))
   | .perm d i b => some (σ.set d (permL (σ.reg d) (σ.reg b) (σ.reg i)))
   | .permw d i a => some (σ.set d ((σ.reg i).map (permwE (σ.reg a))))
@@ -263,15 +263,18 @@ def moutW (b : Nat) (m : Regs) : List M × Regs :=
   let x := m.at b; let t := m.at 8
   ([.cadd x t, .permw t .xmm11 x, .permw x .xmm12 x, .and t t .xmm13, .and x x .xmm13, .st (2 * b) t, .st (2 * b + 1) x], m)
 
+def minvL : List P :=
+  [mix 3] ++ (List.range 4).map (fun j => minv false j (55 + 2 * (3 - j))) ++ [mix 7] ++
+  (List.range 4).map (fun j => minv false j (47 + 2 * (3 - j))) ++
+  (List.range 4).map (fun j => minv true j (39 + 2 * (3 - j))) ++
+  (List.range 4).map (fun j => minv false j (31 + 2 * (3 - j))) ++ [mix 5] ++ (List.range 4).map mlast ++
+  [mzz 29, (mgs 0 1 ·), mzz 27, (mgs 2 3 ·), mzz 25, (mgs 4 5 ·), mzz 23, (mgs 6 7 ·),
+   mzz 21, (mgs 0 2 ·), (mgs 1 3 ·), mzz 19, (mgs 4 6 ·), (mgs 5 7 ·), mred 0, mzz 13, mix 15] ++
+  (List.range 4).map mfin
+
 /-- `nttInv` after its loads. -/
 def inv : List M :=
-  (mpieces regs0 ([mix 3] ++ (List.range 4).map (fun j => minv false j (55 + 2 * (3 - j))) ++ [mix 7] ++
-    (List.range 4).map (fun j => minv false j (47 + 2 * (3 - j))) ++
-    (List.range 4).map (fun j => minv true j (39 + 2 * (3 - j))) ++
-    (List.range 4).map (fun j => minv false j (31 + 2 * (3 - j))) ++ [mix 5] ++ (List.range 4).map mlast ++
-    [mzz 29, (mgs 0 1 ·), mzz 27, (mgs 2 3 ·), mzz 25, (mgs 4 5 ·), mzz 23, (mgs 6 7 ·),
-     mzz 21, (mgs 0 2 ·), (mgs 1 3 ·), mzz 19, (mgs 4 6 ·), (mgs 5 7 ·), mred 0, mzz 13, mix 15] ++
-    (List.range 4).map mfin ++
+  (mpieces regs0 (minvL ++
     [mkeep [.row .xmm11 79, .row .xmm12 80, .row .xmm13 81, .row .xmm14 82]] ++ (List.range 8).map moutW)).1
 
 /-- The polynomial in the first eight registers. -/
@@ -504,7 +507,7 @@ theorem val_lt {c : Cst} (h : cstOk c = true) : c.val < 65536 := by
   | z k => exact Nat.lt_trans (zc_lt k) (by decide)
   | zn k => exact Nat.mod_lt _ (by decide)
 
-theorem rows_length : rows.length = 85 := by decide +kernel
+theorem rows_length : rows.length = 118 := by decide +kernel
 
 theorem rows_all : rows.all (·.all cstOk) = true := by decide +kernel
 
@@ -519,10 +522,10 @@ theorem rows_ok (k e : Nat) : ((rows.getD k []).getD e default).val < 65536 := b
     · simp only [Option.getD_some, h']
       exact List.all_eq_true.mp (List.all_eq_true.mp rows_all r (List.mem_of_getElem? h)) c (List.mem_of_getElem? h')
 
-theorem zTab_length : zTab.length = 680 := by
+theorem zTab_length : zTab.length = 944 := by
   rw [zTab, length_flatMap (m := 8) fun _ => by simp, rows_length]
 
-theorem zTab_get {k i : Nat} (hk : k < 85) (hi : i < 8) {j : Nat} (hj : j < 4) :
+theorem zTab_get {k i : Nat} (hk : k < 118) (hi : i < 8) {j : Nat} (hj : j < 4) :
     (zTab.getD (8 * k + i) 0).extractLsb' (16 * j) 16 = BitVec.ofNat 16 ((rows.getD k []).getD (4 * i + j) default).val := by
   rw [zTab, getD_flatMap (m := 8) (fun _ => by simp) [] 0 rows k i (by rw [rows_length]; exact hk) hi]
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some, Option.getD_some]
@@ -536,7 +539,7 @@ theorem zTab_get {k i : Nat} (hk : k < 85) (hi : i < 8) {j : Nat} (hj : j < 4) :
     simp only [Nat.reduceMul, Nat.reducePow, Nat.add_zero]
     omega_using [h0, h1, h2, h3]
 
-theorem ztbl_ok {s : State} {d : XReg} {k : Nat} (hk : k < 85) (hb : s.gpr .r9 = s.syms zTbl) :
+theorem ztbl_ok {s : State} {d : XReg} {k : Nat} (hk : k < 118) (hb : s.gpr .r9 = s.syms zTbl) :
     WP isa (.block [zrow d k]) s fun s' => WUpd s s' d fun e => BitVec.ofNat 16 ((rows.getD k []).getD e default).val := by
   have hn : (s.ea { base := .r9, disp := 64 * k } - s.gpr .r9).toNat = 64 * k := by
     rw [show s.ea { base := .r9, disp := 64 * k } = s.gpr .r9 + BitVec.ofNat 64 (64 * k) from ea_at s .r9 (64 * k),
@@ -585,7 +588,7 @@ theorem zstore_ok {s : State} {r : XReg} {m : MemOp} (h : InRegions s.wr (s.ea m
     simp only [exec, State.store512_eq]
     rw [ifp h]; rfl, WP.block_nil rfl⟩
 
-theorem wordAt_write512 (m : Mem) (p : Addr) {j : Nat} (hj : j < 16) (x : BitVec 512) {i : Nat} (hi : i < 512) :
+theorem wordAt_write512 (m : Mem) (p : Addr) {j : Nat} (hj : j < 1024) (x : BitVec 512) {i : Nat} (hi : i < 32768) :
     wordAt (m.writeW (p + BitVec.ofNat 64 (64 * j)) x) p i =
       if i / 32 = j then x.extractLsb' (8 * (2 * (i % 32))) (8 * 2) else wordAt m p i := by
   split
@@ -899,7 +902,7 @@ theorem step_ok {R : Rules} (hR : R.Ok L P) {o : Reg} (hp : s₀.gpr o = p) (h9 
     exact {
       reg := hs.reg
       out := fun j hj e he => by
-        rw [wordAt_write512 _ _ hk _ (by omega_using [hj, he]), show (32 * j + e) / 32 = j by omega_using [he],
+        rw [wordAt_write512 _ _ (Nat.lt_trans hk (by decide)) _ (by omega_using [hj, he]), show (32 * j + e) / 32 = j by omega_using [he],
           show (32 * j + e) % 32 = e by omega_using [he], List.getD_eq_getElem?_getD]
         split
         · rename_i h; subst h
@@ -1324,17 +1327,30 @@ theorem κ_pair {t : Nat} (ht : t < 128) : κ (132 + t) = κ 131 * gamma t := by
 
 theorem κ_R : (κ 131).val = 2285 := by decide
 
-/-- `vpmaddwd` of two canonical words and two factors. -/
-theorem madd_rep {f0 f1 a0 a1 : BitVec 16} {x0 x1 y0 y1 : Zq} (h0 : f0.toNat = x0.val) (h1 : f1.toNat = x1.val)
+/-- The word `w` is congruent to `x`, in `[-q, q]`. -/
+def Near (w : BitVec 16) (x : Zq) : Prop := -3329 ≤ w.toInt ∧ w.toInt ≤ 3329 ∧ (w.toInt - (x.val : Int)) % 3329 = 0
+
+theorem Near.of_can {w : BitVec 16} {x : Zq} (h : w.toNat = x.val) : Near w x := by
+  obtain ⟨h0, h1, h2⟩ := W.toInt_lt_q h
+  exact ⟨by omega_using [h1], by omega_using [h2], by rw [h0, Int.sub_self]; rfl⟩
+
+/-- The product of a word in `[-q, q]` and one in `(-q, q)`. -/
+theorem near_mul {a b : Int} (ha1 : -3329 < a) (ha2 : a < 3329) (hb1 : -3329 ≤ b) (hb2 : b ≤ 3329) :
+    -11082241 < b * a ∧ b * a < 11082241 := by
+  have hn : (b * a).natAbs ≤ 3329 * 3328 := by
+    rw [Int.natAbs_mul]; exact Nat.mul_le_mul (by omega_using [hb1, hb2]) (by omega_using [ha1, ha2])
+  omega_using [hn]
+
+/-- `vpmaddwd` of two words and two factors. -/
+theorem madd_rep {f0 f1 a0 a1 : BitVec 16} {x0 x1 y0 y1 : Zq} (h0 : Near f0 x0) (h1 : Near f1 x1)
     (g0 : Rep 1 a0 y0) (g1 : Rep 1 a1 y1) :
     RepD 2 (mulWordsSigned f0 a0 + mulWordsSigned f1 a1) (x0 * y0 + x1 * y1) := by
-  obtain ⟨F0, F0l, F0h⟩ := W.toInt_lt_q h0
-  obtain ⟨F1, F1l, F1h⟩ := W.toInt_lt_q h1
+  obtain ⟨F0l, F0h, F0⟩ := h0
+  obtain ⟨F1l, F1h, F1⟩ := h1
   obtain ⟨A0l, A0h, A0⟩ := g0
   obtain ⟨A1l, A1h, A1⟩ := g1
-  have p0 := mul_qq (a := a0.toInt) (b := f0.toInt) (by omega_using [A0l]) (by omega_using [A0h]) F0l F0h
-  have p1 := mul_qq (a := a1.toInt) (b := f1.toInt) (by omega_using [A1l]) (by omega_using [A1h]) F1l F1h
-  rw [Int.mul_comm] at p0 p1
+  have p0 := near_mul (a := a0.toInt) (b := f0.toInt) (by omega_using [A0l]) (by omega_using [A0h]) F0l F0h
+  have p1 := near_mul (a := a1.toInt) (b := f1.toInt) (by omega_using [A1l]) (by omega_using [A1h]) F1l F1h
   have S := toInt_add32 (a := mulWordsSigned f0 a0) (b := mulWordsSigned f1 a1)
     (by rw [W.toInt_mulWordsSigned, W.toInt_mulWordsSigned]; omega_using [p0, p1])
     (by rw [W.toInt_mulWordsSigned, W.toInt_mulWordsSigned]; omega_using [p0, p1])
@@ -1344,10 +1360,13 @@ theorem madd_rep {f0 f1 a0 a1 : BitVec 16} {x0 x1 y0 y1 : Zq} (h0 : f0.toNat = x
     rw [val_add', val_mul, val_mul, ← Nat.add_mod]; exact Int.natCast_emod _ _
   obtain ⟨k0, e0⟩ : ∃ k, a0.toInt = y0.val + 3329 * k := ⟨(a0.toInt - y0.val) / 3329, by omega_using [A0]⟩
   obtain ⟨k1, e1⟩ : ∃ k, a1.toInt = y1.val + 3329 * k := ⟨(a1.toInt - y1.val) / 3329, by omega_using [A1]⟩
-  rw [S, v1, F0, F1, e0, e1, show (x0.val : Int) * (y0.val + 3329 * k0) + x1.val * (y1.val + 3329 * k1) =
-    (x0.val * y0.val + x1.val * y1.val) + 3329 * (x0.val * k0 + x1.val * k1) by grind]
+  obtain ⟨l0, g0⟩ : ∃ l, f0.toInt = x0.val + 3329 * l := ⟨(f0.toInt - x0.val) / 3329, by omega_using [F0]⟩
+  obtain ⟨l1, g1⟩ : ∃ l, f1.toInt = x1.val + 3329 * l := ⟨(f1.toInt - x1.val) / 3329, by omega_using [F1]⟩
+  rw [S, v1, e0, e1, g0, g1, show ((x0.val : Int) + 3329 * l0) * (y0.val + 3329 * k0) + (x1.val + 3329 * l1) * (y1.val + 3329 * k1) =
+    (x0.val * y0.val + x1.val * y1.val) + 3329 * (x0.val * k0 + l0 * y0.val + 3329 * (l0 * k0) +
+      (x1.val * k1 + l1 * y1.val + 3329 * (l1 * k1))) by grind]
   generalize (x0.val : Int) * y0.val + x1.val * y1.val = X
-  generalize (x0.val : Int) * k0 + x1.val * k1 = K
+  generalize (x0.val : Int) * k0 + l0 * y0.val + 3329 * (l0 * k0) + (x1.val * k1 + l1 * y1.val + 3329 * (l1 * k1)) = K
   omega_using []
 
 /-- What `sumOut` leaves in a doubleword. -/
@@ -1436,7 +1455,7 @@ theorem lin1 (k a b : Zq) : k * a + k * b = k * (a + b) := by grind
 
 theorem term_ok {g : Reg} {o b : Nat} {first : Bool} {s : State} {x0 x1 y0 y1 z1 u v : Nat → Zq}
     (hA : InRegions (s.rd ++ s.wr) (s.ea (ax g o)) 64) (hB : InRegions (s.rd ++ s.wr) (s.ea (ax g (o + 512))) 64)
-    (hx : ∀ d < 16, (s.zword .xmm0 (2 * d)).toNat = (x0 d).val ∧ (s.zword .xmm0 (2 * d + 1)).toNat = (x1 d).val)
+    (hx : ∀ d < 16, Near (s.zword .xmm0 (2 * d)) (x0 d) ∧ Near (s.zword .xmm0 (2 * d + 1)) (x1 d))
     (ha : ∀ d < 16, Rep 1 (wordAt s.mem (s.ea (ax g o)) (2 * d)) (κ 131 * y0 d) ∧
       Rep 1 (wordAt s.mem (s.ea (ax g o)) (2 * d + 1)) (κ 131 * z1 d))
     (hb : ∀ d < 16, Rep 1 (wordAt s.mem (s.ea (ax g (o + 512))) (2 * d)) (κ 131 * y1 d) ∧
@@ -1566,7 +1585,7 @@ abbrev tmps : List XReg := [.xmm0, .xmm1, .xmm2, .xmm3, .xmm4]
 
 /-- `ld` puts register `b` of `f` in `xmm0`. -/
 def LdOk (ld : List Instr) (f : Poly) (b : Nat) (s : State) : Prop := ∀ s1, Same tmps s s1 →
-  WP isa (.block ld) s1 fun s2 => Same [.xmm0, .xmm1, .xmm2] s1 s2 ∧ ∀ e < 32, (s2.zword .xmm0 e).toNat = (f[32 * b + e]!).val
+  WP isa (.block ld) s1 fun s2 => Same [.xmm0, .xmm1, .xmm2] s1 s2 ∧ ∀ e < 32, Near (s2.zword .xmm0 e) f[32 * b + e]!
 
 /-- A doubleword of the factor's first half. -/
 theorem fac_a {m : Mem} {p : Addr} {G : Poly} (hG : Fac m p G) {b d : Nat} (hb : b < 8) (hd : d < 16) :
@@ -1804,6 +1823,38 @@ theorem rowLoop_ok {ld : Nat → List Instr} {ex : List Instr} {f g acc : Nat �
   · rename_i hji
     exact h.done j (by omega_using [hj, hji])
 
+/-! ## What holds throughout a function -/
+
+/-- `s₀` with other values in the registers `rs` and the memory `W`, the address of the table, and `q`. -/
+structure Base (rs : List Reg) (W : List Region) (s₀ s : State) : Prop where
+  keep : Keep rs s₀ s
+  frame : Frame W s₀.mem s.mem
+  r9 : s.gpr .r9 = s.syms zTbl
+  q : ∀ e < 32, s.zword .xmm15 e = 3329#16
+
+section
+variable {rs : List Reg} {W : List Region} {s₀ s s' : State}
+
+theorem Base.one (h : Base rs W s₀ s) {r : Reg} {v : BitVec 64} (o : One r v s s') (hr : r ∈ rs) (h9 : r ≠ .r9) : Base rs W s₀ s' where
+  keep := (h.keep.trans o.keep).mono fun r' hr' => (List.mem_append.mp hr').elim id fun h => by rw [List.mem_singleton.mp h]; exact hr
+  frame := by rw [o.mem]; exact h.frame
+  r9 := by rw [o.keep.gpr (by simpa using Ne.symm h9), o.syms]; exact h.r9
+  q e he := by rw [o.zw]; exact h.q e he
+
+theorem Base.same (h : Base rs W s₀ s) {ds : List XReg} (u : Same ds s s') (hd : .xmm15 ∉ ds) : Base rs W s₀ s' where
+  keep := (h.keep.trans (show Keep [] s s' from ⟨fun r _ => by rw [u.gpr], u.rd, u.wr⟩)).mono (by simp)
+  frame := by rw [u.mem]; exact h.frame
+  r9 := by rw [u.gpr, u.syms]; exact h.r9
+  q e he := by rw [u.other _ hd e he]; exact h.q e he
+
+theorem Base.kept (h : Base rs W s₀ s) {o : Addr} (K : Kept o s s') (ho : ∃ r ∈ W, Region.Sub (pR o) r) : Base rs W s₀ s' where
+  keep := (h.keep.trans (show Keep [] s s' from ⟨fun r _ => by rw [K.gpr], K.rd, K.wr⟩)).mono (by simp)
+  frame := h.frame.trans (K.frame.sub fun r hr => by rw [List.mem_singleton.mp hr]; exact ho)
+  r9 := by rw [K.gpr, K.syms]; exact h.r9
+  q := K.q
+
+end
+
 /-! ## The first factors -/
 
 theorem ld16_ok {s : State} {i o : Nat} {P : Addr} {f : Poly} {r : Reg} (hi : i < 8) (hr : s.gpr .rax = BitVec.ofNat 64 (64 * i))
@@ -1816,7 +1867,7 @@ theorem ld16_ok {s : State} {i o : Nat} {P : Addr} {f : Poly} {r : Reg} (hi : i 
     exact hc _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩)) fun s2 u2 =>
       ⟨u2.same.mono (by decide), fun e he => ?_⟩
   rw [u2.val e he, ea1, h1.mem, wordAt_off]
-  exact hf _ (by omega_using [hi, he])
+  exact .of_can (hf _ (by omega_using [hi, he]))
 
 /-- The indices of `pack`. -/
 structure PackC (s : State) : Prop where
@@ -1887,6 +1938,7 @@ theorem pack_ok {s : State} {i o : Nat} {T P : Addr} {f : Poly} (hi : i < 8) (hp
     · rename_i h'
       rw [u5.other _ (by decide) _ (by omega_using [he]), u4.other _ (by decide) _ (by omega_using [he]), w2 _ (by omega_using [he]),
         show 32 + (2 * (2 * (e / 2) - 16) + e % 2) = 2 * (2 * (e / 2)) + e % 2 by omega_using [h']]
+  refine .of_can ?_
   rw [u8.val e he, u7.other .xmm0 (by decide) e he, u7.val e he, x0 e he, u6.other .xmm1 (by decide) _ (by omega_using [he]), x1 _ (by omega_using [he])]
   rcases (by omega_using [] : e % 2 = 0 ∨ e % 2 = 1) with h | h
   · rw [show 64 * i + (2 * (2 * (e / 2)) + e % 2) = 64 * i + 2 * e by omega_using [h],
@@ -1909,27 +1961,11 @@ open EncMulY (yv16 colW colW_length colW_get a16_addr a16_frame y16_frame vecAtW
 abbrev emRegs : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r9, .r10, .r11]
 
 /-- What holds throughout. -/
-structure EB (k : Nat) (s₀ s : State) : Prop where
-  keep : Keep emRegs s₀ s
-  frame : Frame [vR (uP s₀) (k + 1), cR (cP s₀)] s₀.mem s.mem
-  r9 : s.gpr .r9 = s.syms zTbl
-  q : ∀ e < 32, s.zword .xmm15 e = 3329#16
-
-theorem EB.one {k : Nat} {s₀ s s' : State} (h : EB k s₀ s) {r : Reg} {v : BitVec 64} (o : One r v s s') (hr : r ∈ emRegs) (h9 : r ≠ .r9) :
-    EB k s₀ s' where
-  keep := (h.keep.trans o.keep).mono fun r' hr' => (List.mem_append.mp hr').elim id fun h => by rw [List.mem_singleton.mp h]; exact hr
-  frame := by rw [o.mem]; exact h.frame
-  r9 := by rw [o.keep.gpr (by simpa using Ne.symm h9), o.syms]; exact h.r9
-  q e he := by rw [o.zw]; exact h.q e he
+abbrev EB (k : Nat) (s₀ s : State) : Prop := Base emRegs [vR (uP s₀) (k + 1), cR (cP s₀)] s₀ s
 
 theorem EB.kept {k : Nat} {s₀ s s' : State} (h : EB k s₀ s) {o : Addr} (K : Kept o s s')
-    (ho : Region.Sub (pR o) (vR (uP s₀) (k + 1)) ∨ Region.Sub (pR o) (cR (cP s₀))) : EB k s₀ s' where
-  keep := (h.keep.trans (show Keep [] s s' from ⟨fun r _ => by rw [K.gpr], K.rd, K.wr⟩)).mono (by simp)
-  frame := h.frame.trans (K.frame.sub fun r hr => by
-    rw [List.mem_singleton.mp hr]
-    exact ho.elim (fun h => ⟨_, by simp, h⟩) fun h => ⟨_, by simp, h⟩)
-  r9 := by rw [K.gpr, K.syms]; exact h.r9
-  q := K.q
+    (ho : Region.Sub (pR o) (vR (uP s₀) (k + 1)) ∨ Region.Sub (pR o) (cR (cP s₀))) : EB k s₀ s' :=
+  Base.kept h K (ho.elim (fun h => ⟨_, by simp, h⟩) fun h => ⟨_, by simp, h⟩)
 
 /-- The first factors of row `i`. -/
 abbrev rowL (k : Nat) (s₀ : State) (i : Nat) : List Poly := if i < k then colW s₀.mem (aP s₀) k i else tv k s₀
@@ -1949,7 +1985,7 @@ theorem row_acc (k : Nat) (s₀ : State) (i : Nat) :
   ⟨dotP_zero _ _, fun j hj => dotP_succ (by rw [rowL_length]; exact hj) (by rw [yv16_length]; exact hj)⟩
 
 /-- After `j` transforms. -/
-structure NI (k : Nat) (s₀ : State) (j : Nat) (s : State) : Prop extends EB k s₀ s where
+structure NI (k : Nat) (s₀ : State) (j : Nat) (s : State) : Prop extends Base emRegs [vR (uP s₀) (k + 1), cR (cP s₀)] s₀ s where
   rdi : s.gpr .rdi = uP s₀
   rsi : s.gpr .rsi = aP s₀
   rdx : s.gpr .rdx = tP s₀
@@ -1958,7 +1994,7 @@ structure NI (k : Nat) (s₀ : State) (j : Nat) (s : State) : Prop extends EB k 
   fac : ∀ j' < j, Fac s.mem (cP s₀ + BitVec.ofNat 64 (1024 * j')) (yv16 k s₀)[j']!
 
 /-- After `i` rows. -/
-structure RI (k : Nat) (s₀ : State) (i : Nat) (s : State) : Prop extends EB k s₀ s where
+structure RI (k : Nat) (s₀ : State) (i : Nat) (s : State) : Prop extends Base emRegs [vR (uP s₀) (k + 1), cR (cP s₀)] s₀ s where
   rdi : s.gpr .rdi = uP s₀ + BitVec.ofNat 64 (1024 * i)
   rsi : s.gpr .rsi = aP s₀ + BitVec.ofNat 64 (512 * i)
   rdx : s.gpr .rdx = tP s₀
@@ -1967,13 +2003,13 @@ structure RI (k : Nat) (s₀ : State) (i : Nat) (s : State) : Prop extends EB k 
   done : ∀ i' < i, ∀ e < 256, Rep 1 (wordAt s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) e) (rowS k s₀ i')[e]!
 
 /-- After `i` inverse transforms. -/
-structure VI (k : Nat) (s₀ : State) (i : Nat) (s : State) : Prop extends EB k s₀ s where
+structure VI (k : Nat) (s₀ : State) (i : Nat) (s : State) : Prop extends Base emRegs [vR (uP s₀) (k + 1), cR (cP s₀)] s₀ s where
   rdi : s.gpr .rdi = uP s₀ + BitVec.ofNat 64 (1024 * i)
   done : ∀ i' < i, PolyIs s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) (VG.Spec.MlKem.nttInv (rowS k s₀ i'))
   rest : ∀ i', i ≤ i' → i' < k + 1 → ∀ e < 256, Rep 1 (wordAt s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) e) (rowS k s₀ i')[e]!
 
 theorem NI.r10 {k : Nat} {s₀ : State} {j : Nat} {v : BitVec 64} {s s' : State} (o : One .r10 v s s') (h : NI k s₀ j s) : NI k s₀ j s' where
-  toEB := h.toEB.one o (by decide) (by decide)
+  toBase := h.toBase.one o (by decide) (by decide)
   rdi := by rw [o.keep.gpr (by decide)]; exact h.rdi
   rsi := by rw [o.keep.gpr (by decide)]; exact h.rsi
   rdx := by rw [o.keep.gpr (by decide)]; exact h.rdx
@@ -1985,7 +2021,7 @@ theorem SumC.one {r : Reg} {v : BitVec 64} {s s' : State} (o : One r v s s') (h 
   ⟨fun e he => by rw [o.zw]; exact h.c13 e he, fun d hd => by rw [o.zw, o.zw]; exact h.c14 d hd⟩
 
 theorem RI.r10 {k : Nat} {s₀ : State} {j : Nat} {v : BitVec 64} {s s' : State} (o : One .r10 v s s') (h : RI k s₀ j s) : RI k s₀ j s' where
-  toEB := h.toEB.one o (by decide) (by decide)
+  toBase := h.toBase.one o (by decide) (by decide)
   rdi := by rw [o.keep.gpr (by decide)]; exact h.rdi
   rsi := by rw [o.keep.gpr (by decide)]; exact h.rsi
   rdx := by rw [o.keep.gpr (by decide)]; exact h.rdx
@@ -1994,7 +2030,7 @@ theorem RI.r10 {k : Nat} {s₀ : State} {j : Nat} {v : BitVec 64} {s s' : State}
   done := by rw [o.mem]; exact h.done
 
 theorem VI.r10 {k : Nat} {s₀ : State} {j : Nat} {v : BitVec 64} {s s' : State} (o : One .r10 v s s') (h : VI k s₀ j s) : VI k s₀ j s' where
-  toEB := h.toEB.one o (by decide) (by decide)
+  toBase := h.toBase.one o (by decide) (by decide)
   rdi := by rw [o.keep.gpr (by decide)]; exact h.rdi
   done := by rw [o.mem]; exact h.done
   rest := by rw [o.mem]; exact h.rest
@@ -2017,19 +2053,13 @@ theorem const_rows :
         BitVec.ofNat 16 ((rows.getD 8 []).getD (2 * d + 1) default).val = 0 := by decide +kernel
 
 /-- Two rows of the table. -/
-theorem zrow2_ok {s : State} {a b : XReg} (hab : a ≠ b) {m n : Nat} (hm : m < 85) (hn : n < 85) (h9 : s.gpr .r9 = s.syms zTbl) :
+theorem zrow2_ok {s : State} {a b : XReg} (hab : a ≠ b) {m n : Nat} (hm : m < 118) (hn : n < 118) (h9 : s.gpr .r9 = s.syms zTbl) :
     WP isa (.block [zrow a m, zrow b n]) s fun s' => Same [a, b] s s' ∧ ∀ e < 32,
       s'.zword a e = BitVec.ofNat 16 ((rows.getD m []).getD e default).val ∧
       s'.zword b e = BitVec.ofNat 16 ((rows.getD n []).getD e default).val := by
   refine (WP.block_append_iff (M := isa) (l₁ := ([zrow a m] : List Instr))).mpr (WP.mono (ztbl_ok hm h9) fun s1 u1 =>
     WP.mono (ztbl_ok hn (by rw [u1.gpr, u1.syms]; exact h9)) fun s2 u2 => ⟨u1.same.trans u2.same, fun e he => ⟨?_, u2.val e he⟩⟩)
   rw [u2.other a hab e he, u1.val e he]
-
-theorem EB.same {k : Nat} {s₀ s s' : State} (h : EB k s₀ s) {ds : List XReg} (u : Same ds s s') (hd : .xmm15 ∉ ds) : EB k s₀ s' where
-  keep := (h.keep.trans (show Keep [] s s' from ⟨fun r _ => by rw [u.gpr], u.rd, u.wr⟩)).mono (by simp)
-  frame := by rw [u.mem]; exact h.frame
-  r9 := by rw [u.gpr, u.syms]; exact h.r9
-  q e he := by rw [u.other _ hd e he]; exact h.q e he
 
 section
 variable {k : Nat} {s₀ : State} (hp : (encMulK16 k).pre s₀) (hk : k ≤ 4)
@@ -2050,11 +2080,11 @@ theorem ntt_step {j : Nat} (hj : j < k) {s : State} (h : NI k s₀ j s) :
     rw [h.rcx]
     exact fun i hi => Rep.of_can (polyIsW_toNat hY hi))) fun s1 ⟨F, K⟩ => ?_
   rw [h.r11] at F K
-  have b1 := h.toEB.kept K (.inr (sub_c1 hk hj _))
+  have b1 := EB.kept h.toBase K (.inr (sub_c1 hk hj _))
   refine WP.mono (add2_ok s1 .rcx .r11 (c := 512) (c' := 1024) (by decide) (by decide)) fun s3 ⟨s2, o2, o3⟩ => ⟨?_, by
     rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide), K.gpr]⟩
   exact {
-    toEB := (b1.one o2 (by decide) (by decide)).one o3 (by decide) (by decide)
+    toBase := (b1.one o2 (by decide) (by decide)).one o3 (by decide) (by decide)
     rdi := by rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide), K.gpr]; exact h.rdi
     rsi := by rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide), K.gpr]; exact h.rsi
     rdx := by rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide), K.gpr]; exact h.rdx
@@ -2131,7 +2161,7 @@ theorem row_step (hk0 : k ≠ 0) {i : Nat} (hi : i < k) {s : State} (h : RI k s�
   refine WP.mono (add2_ok s1 .rsi .rdi (c := 512) (c' := 1024) (by decide) (by decide)) fun s3 ⟨s2, o2, o3⟩ => ⟨?_, by
     rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide), r.keep.gpr (by decide)]⟩
   exact {
-    toEB := (b1.one o2 (by decide) (by decide)).one o3 (by decide) (by decide)
+    toBase := (b1.one o2 (by decide) (by decide)).one o3 (by decide) (by decide)
     rdi := by rw [o3.val, o2.keep.gpr (by decide), r.keep.gpr (by decide), h.rdi]; exact ptr_step ..
     rsi := by rw [o3.keep.gpr (by decide), o2.val, r.keep.gpr (by decide), h.rsi]; exact ptr_step ..
     rdx := by rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide)]; exact r.rdx
@@ -2172,7 +2202,7 @@ theorem inv_step {i : Nat} (hi : i < k + 1) {s : State} (h : VI k s₀ i s) :
   have hd : ∀ i' < k + 1, i' ≠ i → ∀ r ∈ [pR (uP s₀ + BitVec.ofNat 64 (1024 * i))], (pR (uP s₀ + BitVec.ofNat 64 (1024 * i'))).Disjoint r :=
     fun i' hi' e r hr => by rw [List.mem_singleton.mp hr]; exact dUU hk hi' hi e
   exact {
-    toEB := (h.toEB.kept K (.inl (sub_v _ hi))).one o (by decide) (by decide)
+    toBase := (EB.kept h.toBase K (.inl (sub_v _ hi))).one o (by decide) (by decide)
     rdi := by rw [o.val, K.gpr, h.rdi]; exact ptr_step ..
     done := fun i' hi' => by
       rw [o.mem]
@@ -2210,7 +2240,7 @@ theorem wp_enc (hk0 : k ≠ 0) : WP isa (encryptMul k) s₀ fun s' => gprPreserv
     (fun j hj s h => ntt_step hp hk hj h) h1) fun s2 h2 => ?_)
   refine WP.seq (WP.mono (zrow2_ok (by decide) (by decide) (by decide) h2.r9) fun s3 ⟨u3, v3⟩ => ?_)
   have h3 : RI k s₀ 0 s3 := {
-    toEB := h2.toEB.same u3 (by decide)
+    toBase := h2.toBase.same u3 (by decide)
     rdi := by rw [u3.gpr, h2.rdi, Nat.mul_zero, add_ofNat_zero]
     rsi := by rw [u3.gpr, h2.rsi, Nat.mul_zero, add_ofNat_zero]
     rdx := by rw [u3.gpr]; exact h2.rdx
@@ -2222,7 +2252,7 @@ theorem wp_enc (hk0 : k ≠ 0) : WP isa (encryptMul k) s₀ fun s' => gprPreserv
     (fun i hi s h => row_step hp hk hk0 hi h) h3) fun s4 h4 => ?_)
   refine WP.seq (WP.mono (zrow2_ok (by decide) (by decide) (by decide) h4.r9) fun s5 ⟨u5, v5⟩ => ?_)
   have h5 : RI k s₀ k s5 := {
-    toEB := h4.toEB.same u5 (by decide)
+    toBase := h4.toBase.same u5 (by decide)
     rdi := by rw [u5.gpr]; exact h4.rdi
     rsi := by rw [u5.gpr]; exact h4.rsi
     rdx := by rw [u5.gpr]; exact h4.rdx
@@ -2235,7 +2265,7 @@ theorem wp_enc (hk0 : k ≠ 0) : WP isa (encryptMul k) s₀ fun s' => gprPreserv
   · rw [(v5 _ (by omega_using [hd])).2, (v5 _ (by omega_using [hd])).2]; exact (const_rows.2 d hd).2.2
   refine WP.seq (WP.mono (sub_ok s6 .rdi (c := 1024 * k) (by omega_using [hk])) fun s7 o7 => ?_)
   have h7 : VI k s₀ 0 s7 := {
-    toEB := b6.one o7 (by decide) (by decide)
+    toBase := b6.one o7 (by decide) (by decide)
     rdi := by rw [o7.val, g6, h5.rdi, Nat.mul_zero, add_ofNat_zero]; exact BitVec.add_sub_cancel ..
     done := fun _ h => absurd h (Nat.not_lt_zero _)
     rest := fun i' _ h => by rw [o7.mem]; exact d6 i' h }
