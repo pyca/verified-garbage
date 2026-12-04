@@ -2199,11 +2199,11 @@ main:
 	addq	$4, %r9
 	addq	$4, %rdi
 	addq	$4, %r8
-	vmovw	%eax, %xmm1
+	vmovd	%eax, %xmm1
 	imulw	$-3327, %ax, %ax
 	vpshuflw	$0, %xmm1, %xmm1
 	vmovd	%xmm1, -4(%r8)
-	vmovw	%eax, %xmm0
+	vmovd	%eax, %xmm0
 	vpshuflw	$0, %xmm0, %xmm0
 	vmovd	%xmm0, 60(%r8)
 	cmpq	%r9, %r15
