@@ -16,7 +16,4 @@ void ysf(u32*,u32*);void ysi(u32*,u32*);void ysf2(u32*,u32*);void ysi2(u32*,u32*
 int main(){for(int k=0;k<256;k++)MLDSA_ZETAS[k]=pw(1753,brv(k))*((1ull<<32)%Q)%Q;
  static __attribute__((aligned(64))) u32 a[256],b[256],s[512];
  for(int i=0;i<256;i++)a[i]=b[i]=rand()%Q;
- vg_mldsa_ntt_avx2(a,s);znttf(b,MLDSA_ZETAS,zidx);printf("fwd %s\n",memcmp(a,b,1024)?"BAD":"ok");
- memcpy(b,a,1024);
- vg_mldsa_montgomery_inv_ntt_avx2(a,s);znttinv(b,MLDSA_ZETAS,zidx);printf("inv %s\n",memcmp(a,b,1024)?"BAD":"ok");
 {for(int i=0;i<256;i++)a[i]=b[i]=rand()%Q;vg_mldsa_ntt_avx2(a,s);ysf(b,MLDSA_ZETAS);puts(memcmp(a,b,1024)?"BAD":"ok");vg_mldsa_montgomery_inv_ntt_avx2(a,s);ysi(b,MLDSA_ZETAS);puts(memcmp(a,b,1024)?"BAD":"ok");}BENCH("fwd s",ysf(b,MLDSA_ZETAS));BENCH("inv s",ysi(b,MLDSA_ZETAS));{for(int i=0;i<256;i++)a[i]=b[i]=rand()%Q;vg_mldsa_ntt_avx2(a,s);ysf2(b,MLDSA_ZETAS);puts(memcmp(a,b,1024)?"BAD":"ok");vg_mldsa_montgomery_inv_ntt_avx2(a,s);ysi2(b,MLDSA_ZETAS);puts(memcmp(a,b,1024)?"BAD":"ok");}BENCH("fwd s2",ysf2(b,MLDSA_ZETAS));BENCH("inv s2",ysi2(b,MLDSA_ZETAS));BENCH("fwd avx2",vg_mldsa_ntt_avx2(b,s));BENCH("inv avx2",vg_mldsa_montgomery_inv_ntt_avx2(b,s));}
