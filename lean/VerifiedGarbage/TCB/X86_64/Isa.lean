@@ -587,7 +587,9 @@ VPSRLDQ (`EVEX.512.66.0F.WIG 73 /7 ib`, `/3 ib`) require AVX512BW.
 
 Word additions: SDM Vol. 2, the opcode tables' "CPUID Feature Flag": the
 EVEX.512 VPERMW (`EVEX.512.66.0F38.W1 8D /r`) and VPSRLVW
-(`EVEX.512.66.0F38.W1 10 /r`) require AVX512BW, and so do VPCMPUW
+(`EVEX.512.66.0F38.W1 10 /r`) require AVX512BW, and so do VPADDW, VPSUBW,
+VPMULLW, VPMULHW and VPMADDWD (`EVEX.512.66.0F.WIG FD /r`, `F9 /r`, `D5 /r`,
+`E5 /r`, `F5 /r`), and VPCMPUW
 (`EVEX.512.66.0F3A.W1 3E /r ib`) and KMOVD r32, k1 (`VEX.L0.F2.0F.W0 93
 /r`), and so `vpcmpltuw`, which lists AVX512F too (see the masked moves
 above); the EVEX.512 VEXTRACTI32X4 (`EVEX.512.66.0F3A.W0 39 /r ib`)
@@ -631,6 +633,8 @@ def Instr.requires : Instr → List String
   | .zop (.zbin .vaesdec ..) | .zop (.zbin .vaesdeclast ..) => ["vaes", "avx512f"]
   | .zop (.vpclmulqdq ..) => ["vpclmulqdq", "avx512f"]
   | .zop (.vpmadd52 ..) => ["avx512ifma", "avx512f"]
+  | .zop (.zbin .vpaddw ..) | .zop (.zbin .vpsubw ..) | .zop (.zbin .vpmullw ..) | .zop (.zbin .vpmulhw ..)
+  | .zop (.zbin .vpmaddwd ..)
   | .zop (.zbin .vpshufb ..) | .zop (.vpslldq ..) | .zop (.vpsrldq ..) | .zop (.vpermw ..) | .zop (.vpsrlvw ..) =>
     ["avx512bw"]
   | .zop _ | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H ..

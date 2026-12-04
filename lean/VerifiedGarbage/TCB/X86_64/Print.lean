@@ -181,6 +181,8 @@ def ZBinOp.name : ZBinOp → String
   | .vaesenc => "vaesenc" | .vaesenclast => "vaesenclast" | .vaesdec => "vaesdec"
   | .vaesdeclast => "vaesdeclast" | .vpshufb => "vpshufb"
   | .vpsubq => "vpsubq" | .vpmuldq => "vpmuldq" | .vpsubd => "vpsubd" | .vpminud => "vpminud"
+  | .vpaddw => "vpaddw" | .vpsubw => "vpsubw" | .vpmullw => "vpmullw" | .vpmulhw => "vpmulhw"
+  | .vpmaddwd => "vpmaddwd"
 
 def ZShiftOp.name : ZShiftOp → String
   | .vpsllq => "vpsllq" | .vpsrlq => "vpsrlq"
