@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.ZNtt
 public import VerifiedGarbage.Proof.MlKem.X86_64.EncMul
 public import VerifiedGarbage.Proof.MlKem.X86_64.RowY
 import VerifiedGarbage.Proof.MlKem.X86_64.VLay
+import VerifiedGarbage.Proof.MlKem.X86_64.AccY
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.MlKem.X86_64.AddSub
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
@@ -339,5 +340,260 @@ theorem terms_ok {ld : Nat → List Instr} {f g acc : Nat → Poly} {k b : Nat} 
       change RepD _ _ (κ 131 * (acc (n + 1))[32 * b + 2 * d]!) ∧ RepD _ _ (κ 131 * (acc (n + 1))[32 * b + 2 * d + 1]!)
       rw [a0.1, a0.2]
       exact v3 d hd
+
+/-! ## General registers -/
+
+/-- `s'` is `s` with `v` in `r`, and other flags. -/
+structure One (r : Reg) (v : BitVec 64) (s s' : State) : Prop where
+  val : s'.gpr r = v
+  keep : Keep [r] s s'
+  mem : s'.mem = s.mem
+  zw : ∀ r e, s'.zword r e = s.zword r e
+  syms : s'.syms = s.syms
+
+theorem add_ok (s : State) (r : Reg) {c : Nat} (hc : c < 2 ^ 31) :
+    WP isa (.block [.alu .add r (.imm (BitVec.ofNat 32 c))]) s (One r (s.gpr r + BitVec.ofNat 64 c) s) := by
+  rw [← sx_ofNat hc]
+  vrunm
+  exact ⟨by simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true], ⟨fun r' hr => by
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+
+theorem sub_ok (s : State) (r : Reg) {c : Nat} (hc : c < 2 ^ 31) :
+    WP isa (.block [.alu .sub r (.imm (BitVec.ofNat 32 c))]) s (One r (s.gpr r - BitVec.ofNat 64 c) s) := by
+  rw [← sx_ofNat hc]
+  vrunm
+  exact ⟨by simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true], ⟨fun r' hr => by
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+
+theorem dec_ok (s : State) (r : Reg) : WP isa (.block [.alu .sub r (.imm 1)]) s fun s' =>
+    One r (s.gpr r - 1) s s' ∧ s'.zf = some (s.gpr r - 1 == 0) := by
+  vrunm
+  exact ⟨by simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true], ⟨fun r' hr => by
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+
+theorem one_of (s : State) (r : Reg) (v : BitVec 64) : One r v s (s.setReg r v) :=
+  ⟨by rw [RegUpd.gpr_setReg, ifp rfl], ⟨fun r' hr => by rw [RegUpd.gpr_setReg, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+
+theorem cnt_ok (s : State) (r : Reg) {n : Nat} (hn : n < 256) :
+    WP isa (.block [.mov32 r (.imm (BitVec.ofNat 32 n))]) s (One r (BitVec.ofNat 64 n) s) := by
+  have h : (BitVec.ofNat 32 n).setWidth 64 = BitVec.ofNat 64 n := by
+    apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega_using [hn]
+  rw [← h]
+  exact WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil (one_of ..)⟩
+
+/-- A counted loop. -/
+theorem count_ok {cnt : Reg} {n : Nat} (hn : 1 ≤ n) (hn' : n < 256) {c : Prog isa} (I : Nat → State → Prop)
+    (hI : ∀ i v s s', One cnt v s s' → I i s → I i s')
+    (hc : ∀ i < n, ∀ s, I i s → ∀ {Q}, (∀ s1 s', I (i + 1) s1 → s1.gpr cnt = s.gpr cnt → One cnt (s1.gpr cnt - 1) s1 s' →
+      s'.zf = some (s1.gpr cnt - 1 == 0) → Q s') → WP isa c s Q) {s : State} (h0 : I 0 s) :
+    WP isa (.seq (.block [.mov32 cnt (.imm (BitVec.ofNat 32 n))]) (.loop c .ne)) s (I n) := by
+  refine WP.seq (WP.mono (cnt_ok s cnt hn') fun s1 o => ?_)
+  refine wp_countdown (N := n) (by omega_using [hn']) hn I (fun i hi s2 h2 _ => hc i hi s2 h2 fun s3 s' h3 e3 o3 z3 => ?_) (fun _ h => h)
+    (hI _ _ _ _ o h0) o.val
+  rw [← e3]
+  exact ⟨hI _ _ _ _ o3 h3, o3.val, z3⟩
+
+theorem rcxLoop_ok {n : Nat} (hn : 1 ≤ n) (hn' : n < 256) {body : List Instr} (I : Nat → State → Prop)
+    (hI : ∀ i v s s', One .rcx v s s' → I i s → I i s')
+    (hc : ∀ i < n, ∀ s, I i s → WP isa (.block body) s fun s' => I (i + 1) s' ∧ s'.gpr .rcx = s.gpr .rcx) {s : State} (h0 : I 0 s) :
+    WP isa (rcxLoop n body) s (I n) :=
+  count_ok hn hn' I hI (fun i hi s hs _ hQ => WP.block_append_iff.mpr (WP.mono (hc i hi s hs) fun s1 ⟨h1, e1⟩ =>
+    WP.mono (dec_ok s1 .rcx) fun s2 ⟨o, z⟩ => hQ s1 s2 h1 e1 o z)) h0
+
+theorem r10Loop_ok {n : Nat} (hn : 1 ≤ n) (hn' : n < 256) {c : Prog isa} (I : Nat → State → Prop)
+    (hI : ∀ i v s s', One .r10 v s s' → I i s → I i s')
+    (hc : ∀ i < n, ∀ s, I i s → WP isa c s fun s' => I (i + 1) s' ∧ s'.gpr .r10 = s.gpr .r10) {s : State} (h0 : I 0 s) :
+    WP isa (r10Loop n c) s (I n) :=
+  count_ok hn hn' I hI (fun i hi s hs _ hQ => WP.seq (WP.mono (hc i hi s hs) fun s1 ⟨h1, e1⟩ =>
+    WP.mono (dec_ok s1 .r10) fun s2 ⟨o, z⟩ => hQ s1 s2 h1 e1 o z)) h0
+
+/-! ## A row -/
+
+theorem Fac.frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr} (hd : ∀ r ∈ rs, (pR p).Disjoint r) {G : Poly}
+    (h : Fac m p G) : Fac m' p G := fun i hi => by
+  rw [wordAt_frame hf hd (by omega_using [hi]), wordAt_frame hf hd (by omega_using [hi])]; exact h i hi
+
+/-- After `i` registers of the row `S` at `rdi`, from `s₀`; `rdx` is `D i`. -/
+structure RInv (s₀ : State) (D : Nat → Addr) (S : Poly) (i : Nat) (s : State) : Prop where
+  keep : Keep [.rax, .rcx, .rdx] s₀ s
+  syms : s.syms = s₀.syms
+  rax : s.gpr .rax = BitVec.ofNat 64 (64 * i)
+  rdx : s.gpr .rdx = D i
+  vec : ∀ r, r ∉ tmps → ∀ e < 32, s.zword r e = s₀.zword r e
+  frame : Frame [pR (s₀.gpr .rdi)] s₀.mem s.mem
+  done : ∀ j < 32 * i, Rep 1 (wordAt s.mem (s₀.gpr .rdi) j) S[j]!
+
+theorem RInv.one {s₀ : State} {D : Nat → Addr} {S : Poly} {i i' : Nat} {s s' : State} {r : Reg} {v : BitVec 64} (h : RInv s₀ D S i s)
+    (o : One r v s s') (hr : r ∈ [Reg.rax, .rcx, .rdx]) (ha : s'.gpr .rax = BitVec.ofNat 64 (64 * i')) (hd : s'.gpr .rdx = D i')
+    (hi : i' ≤ i) : RInv s₀ D S i' s' where
+  keep := (h.keep.trans o.keep).mono (by
+    intro r' hr'; rcases List.mem_append.mp hr' with h | h
+    · exact h
+    · rw [List.mem_singleton.mp h]; exact hr)
+  syms := o.syms.trans h.syms
+  rax := ha
+  rdx := hd
+  vec r hr e he := by rw [o.zw]; exact h.vec r hr e he
+  frame := by rw [o.mem]; exact h.frame
+  done j hj := by rw [o.mem]; exact h.done j (by omega_using [hj, hi])
+
+theorem rowLoop_ok {ld : Nat → List Instr} {ex : List Instr} {f g acc : Nat → Poly} {D : Nat → Addr} {k : Nat} (hk : k ≤ 4) (hk0 : k ≠ 0)
+    (hA : Acc f g acc k) {s₀ : State} (hD : s₀.gpr .rdx = D 0) (hc : SumC s₀)
+    (hg : ∀ j < k, Fac s₀.mem (s₀.gpr .r8 + BitVec.ofNat 64 (1024 * j)) (g j))
+    (hgd : ∀ j < k, (pR (s₀.gpr .r8 + BitVec.ofNat 64 (1024 * j))).Disjoint (pR (s₀.gpr .rdi)))
+    (hgc : Covers [⟨s₀.gpr .r8, 1024 * k⟩] (s₀.rd ++ s₀.wr)) (hw : Covers [pR (s₀.gpr .rdi)] s₀.wr)
+    (hl : ∀ i < 8, ∀ s, RInv s₀ D (acc k) i s → ∀ j < k, LdOk (ld j) (f j) i s)
+    (hex : ∀ i < 8, ∀ s, s.gpr .rdx = D i → WP isa (.block ex) s fun s' => One .rdx (D (i + 1)) s s') :
+    WP isa (rowLoop ((List.range k).flatMap (fun j => ld j ++ term .r8 (1024 * j) (j == 0)) ++ sumOut .rdi ++ ex)) s₀ fun s =>
+      RInv s₀ D (acc k) 8 s := by
+  refine WP.seq (WP.mono (cnt_ok s₀ .rax (n := 0) (by decide)) fun s1 o => ?_)
+  have h0 : RInv s₀ D (acc k) 0 s1 := {
+    keep := o.keep.mono (by simp), syms := o.syms, rax := o.val, rdx := by rw [o.keep.gpr (by decide)]; exact hD,
+    vec := fun r _ e _ => o.zw r e, frame := by rw [o.mem]; exact Frame.refl _ _, done := fun j hj => absurd hj (Nat.not_lt_zero _) }
+  refine rcxLoop_ok (by decide) (by decide) (RInv s₀ D (acc k)) (fun i v s s' o h => h.one o (by decide) (by
+    rw [o.keep.gpr (by decide)]; exact h.rax) (by rw [o.keep.gpr (by decide)]; exact h.rdx) (Nat.le_refl _)) (fun i hi s h => ?_) h0
+  have g8 : s.gpr .r8 = s₀.gpr .r8 := h.keep.gpr (by decide)
+  have gdi : s.gpr .rdi = s₀.gpr .rdi := h.keep.gpr (by decide)
+  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (terms_ok hk hi hA h.rax (fun j hj => by
+    rw [g8]; exact (hg j hj).frame h.frame fun r hr => by rw [List.mem_singleton.mp hr]; exact hgd j hj)
+    (by rw [g8, h.keep.2.1, h.keep.2.2]; exact hgc) (hl i hi s h) (Nat.le_refl k)) fun s1 ⟨h1, v1⟩ => ?_
+  have ea1 : s1.ea (ax .rdi 0) = s₀.gpr .rdi + BitVec.ofNat 64 (64 * i) := by
+    rw [ea_ax (by rw [h1.gpr]; exact h.rax), h1.gpr, gdi, Nat.zero_add]
+  have hin : (pR (s₀.gpr .rdi)).Contains (s₀.gpr .rdi + BitVec.ofNat 64 (64 * i)) 64 :=
+    Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])
+  refine WP.mono (sumOut_ok (s := s1) (b := 2 * k) ?_ (by omega_using [hk]) (v1 hk0) ?_) fun s2 ⟨s3, x, h3, e2, hx⟩ => ?_
+  · refine ⟨fun e he => ?_, fun d hd => ⟨?_, ?_⟩⟩
+    · rw [h1.other _ (by decide) e he, h.vec _ (by decide) e he]; exact hc.c13 e he
+    · rw [h1.other _ (by decide) _ (by omega_using [hd]), h.vec _ (by decide) _ (by omega_using [hd])]; exact (hc.c14 d hd).1
+    · rw [h1.other _ (by decide) _ (by omega_using [hd]), h.vec _ (by decide) _ (by omega_using [hd])]; exact (hc.c14 d hd).2
+  · rw [ea1, h1.wr, h.keep.2.2]; exact hw _ _ ⟨_, List.mem_singleton_self _, hin⟩
+  rw [ea1, h1.mem] at e2
+  have h13 : Same tmps s s3 := (h1.trans h3).mono (by decide)
+  have z2 : ∀ r e, s2.zword r e = s3.zword r e := fun r e => by rw [e2]; rfl
+  have g2 : s2.gpr = s.gpr := by rw [e2]; exact h13.gpr
+  have m2 : s2.mem = s.mem.writeW (s₀.gpr .rdi + BitVec.ofNat 64 (64 * i)) x := by rw [e2]
+  have k2 : s2.rd = s.rd ∧ s2.wr = s.wr ∧ s2.syms = s.syms := by rw [e2]; exact ⟨h13.rd, h13.wr, h13.syms⟩
+  clear e2
+  refine WP.mono (hex i hi s2 (by rw [g2]; exact h.rdx)) fun s4 o4 => ?_
+  refine WP.mono (add_ok s4 .rax (c := 64) (by decide)) fun s5 o5 => ⟨?_, by
+    rw [o5.keep.gpr (by decide), o4.keep.gpr (by decide), g2]⟩
+  refine {
+    keep := ((((h.keep.trans (show Keep [] s s2 from ⟨fun r _ => by rw [g2], k2.1, k2.2.1⟩)).trans o4.keep).trans o5.keep)).mono (by decide)
+    syms := by rw [o5.syms, o4.syms, k2.2.2, h.syms]
+    rax := by
+      rw [o5.val, o4.keep.gpr (by decide), g2, h.rax, ← BitVec.ofNat_add, Nat.mul_succ]
+    rdx := by rw [o5.keep.gpr (by decide), o4.val]
+    vec := fun r hr e he => by rw [o5.zw, o4.zw, z2, h13.other r hr e he, h.vec r hr e he]
+    frame := by
+      rw [o5.mem, o4.mem, m2]; exact h.frame.writeW (List.mem_singleton_self _) x hin
+    done := fun j hj => ?_ }
+  rw [o5.mem, o4.mem, m2, wordAt_write512 _ _ (by omega_using [hi]) _ (by omega_using [hi, hj])]
+  split
+  · rename_i hji
+    have w := hx (j % 32 / 2) (by omega_using [])
+    rcases (by omega_using [] : j % 2 = 0 ∨ j % 2 = 1) with h' | h'
+    · have w := w.1
+      rw [show 2 * (j % 32 / 2) = j % 32 by omega_using [h'], show 32 * i + j % 32 = j by omega_using [hji]] at w
+      exact w
+    · have w := w.2
+      rw [show 2 * (j % 32 / 2) + 1 = j % 32 by omega_using [h'], show 32 * i + 2 * (j % 32 / 2) + 1 = j by omega_using [hji, h']] at w
+      exact w
+  · rename_i hji
+    exact h.done j (by omega_using [hj, hji])
+
+/-! ## The first factors -/
+
+theorem ld16_ok {s : State} {i o : Nat} {P : Addr} {f : Poly} {r : Reg} (hi : i < 8) (hr : s.gpr .rax = BitVec.ofNat 64 (64 * i))
+    (hP : s.gpr r + BitVec.ofNat 64 o = P) (hc : Covers [⟨P, 512⟩] (s.rd ++ s.wr)) (hf : ∀ e < 256, (wordAt s.mem P e).toNat = (f[e]!).val) :
+    LdOk [.vmovdqu32Load .xmm0 (ax r o)] f i s := fun s1 h1 => by
+  have ea1 : s1.ea (ax r o) = P + BitVec.ofNat 64 (2 * (32 * i)) := by
+    rw [ea_ax (by rw [h1.gpr]; exact hr), h1.gpr, BitVec.ofNat_add, ← BitVec.add_assoc, hP, show 2 * (32 * i) = 64 * i by omega_using []]
+  refine WP.mono (zload_ok (by
+    rw [ea1, h1.rd, h1.wr]
+    exact hc _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩)) fun s2 u2 =>
+      ⟨u2.same.mono (by decide), fun e he => ?_⟩
+  rw [u2.val e he, ea1, h1.mem, wordAt_off]
+  exact hf _ (by omega_using [hi, he])
+
+/-- The indices of `pack`. -/
+structure PackC (s : State) : Prop where
+  c11 : ∀ d < 16, s.zword .xmm11 (2 * d) = BitVec.ofNat 16 (2 * d) ∧ s.zword .xmm11 (2 * d + 1) = 0
+  c12 : ∀ d < 16, s.zword .xmm12 (2 * d) = BitVec.ofNat 16 (2 * d + 1) ∧ s.zword .xmm12 (2 * d + 1) = 0
+
+theorem pack_ok {s : State} {i o : Nat} {T P : Addr} {f : Poly} (hi : i < 8) (hp : PackC s) (hr : s.gpr .rax = BitVec.ofNat 64 (64 * i))
+    (hT : s.gpr .rdx = T + BitVec.ofNat 64 (64 * i)) (hP : T + BitVec.ofNat 64 o = P) (hc : Covers [pR P] (s.rd ++ s.wr)) (hf : PolyIs s.mem P f) :
+    LdOk (pack o) f i s := fun s1 h1 => by
+  have hr1 : s1.gpr .rax = BitVec.ofNat 64 (64 * i) := by rw [h1.gpr]; exact hr
+  have ea1 : s1.ea (ax .rdx o) = P + BitVec.ofNat 64 (2 * (64 * i)) := by
+    rw [ea_ax hr1, h1.gpr, hT, ← hP, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add,
+      show 64 * i + (o + 64 * i) = o + 2 * (64 * i) by omega_using []]
+  have ea2 : s1.ea (ax .rdx (o + 64)) = P + BitVec.ofNat 64 (2 * (64 * i + 32)) := by
+    rw [ea_ax hr1, h1.gpr, hT, ← hP, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add,
+      show 64 * i + (o + 64 + 64 * i) = o + 2 * (64 * i + 32) by omega_using []]
+  have hin : ∀ j, j ≤ 480 → InRegions (s1.rd ++ s1.wr) (P + BitVec.ofNat 64 (2 * j)) 64 := fun j hj => by
+    rw [h1.rd, h1.wr]
+    exact hc _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩
+  refine (WP.block_append_iff (M := isa) (l₁ := ([.vmovdqu32Load .xmm0 (ax .rdx o)] : List Instr))
+    (l₂ := ([.vmovdqu32Load .xmm2 (ax .rdx (o + 64)), zmov .xmm1 .xmm0, .zop (.vpermt2d .xmm1 .xmm12 .xmm2),
+      .zop (.vpermt2d .xmm0 .xmm11 .xmm2), .zop (.vprold .xmm1 .xmm1 16), zb .vporq .xmm0 .xmm0 .xmm1] : List Instr))).mpr
+    (WP.mono (zload_ok (by rw [ea1]; exact hin _ (by omega_using [hi]))) fun s2 u2 => ?_)
+  have ea2' : s2.ea (ax .rdx (o + 64)) = s1.ea (ax .rdx (o + 64)) := by simp only [State.ea, ax, u2.gpr]
+  refine (WP.block_append_iff (M := isa) (l₁ := ([.vmovdqu32Load .xmm2 (ax .rdx (o + 64))] : List Instr))
+    (l₂ := ([zmov .xmm1 .xmm0, .zop (.vpermt2d .xmm1 .xmm12 .xmm2),
+      .zop (.vpermt2d .xmm0 .xmm11 .xmm2), .zop (.vprold .xmm1 .xmm1 16), zb .vporq .xmm0 .xmm0 .xmm1] : List Instr))).mpr
+    (WP.mono (zload_ok (by rw [ea2', ea2, u2.rd, u2.wr]; exact hin _ (by omega_using [hi]))) fun s3 u3 => ?_)
+  refine wp_zop (upd_mov s3 .xmm1 .xmm0) fun s4 u4 => wp_zop (upd_perm s4 .xmm1 .xmm12 .xmm2) fun s5 u5 =>
+    wp_zop (upd_perm s5 .xmm0 .xmm11 .xmm2) fun s6 u6 => wp_zop (upd_rol s6 .xmm1 .xmm1) fun s7 u7 =>
+    wp_zop (upd_or s7 .xmm0 .xmm0 .xmm1) fun s8 u8 => WP.block_nil
+      ⟨((((((u2.same.trans u3.same).trans u4.same).trans u5.same).trans u6.same).trans u7.same).trans u8.same).mono (by decide), fun e he => ?_⟩
+  have w0 : ∀ t < 32, s3.zword .xmm0 t = wordAt s.mem P (64 * i + t) := fun t ht => by
+    rw [u3.other _ (by decide) t ht, u2.val t ht, ea1, wordAt_off, h1.mem]
+  have w2 : ∀ t < 32, s3.zword .xmm2 t = wordAt s.mem P (64 * i + (32 + t)) := fun t ht => by
+    rw [u3.val t ht, ea2', ea2, wordAt_off, u2.mem, h1.mem, Nat.add_assoc]
+  have c : ∀ r ∈ [XReg.xmm11, .xmm12], ∀ e < 32, s3.zword r e = s.zword r e := fun r hr e he => by
+    rw [u3.other r (by rintro rfl; revert hr; decide) e he, u2.other r (by rintro rfl; revert hr; decide) e he,
+      h1.other r (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide) e he]
+  have pw : ∀ n < 32, (wordAt s.mem P (64 * i + 2 * n)).toNat = (f[32 * i + n]!).val ∧ wordAt s.mem P (64 * i + (2 * n + 1)) = 0 := fun n hn => by
+    have h := coeffAt_words s.mem P (32 * i + n)
+    have hv : (f[32 * i + n]!).val < 3329 := (f[32 * i + n]!).isLt
+    rw [polyIs_toNat hf (by rw [n_eq]; omega_using [hi, hn]), show 2 * (32 * i + n) = 64 * i + 2 * n by omega_using []] at h
+    refine ⟨by omega_using [h, hv], BitVec.eq_of_toNat_eq ?_⟩
+    rw [← Nat.add_assoc]
+    change (wordAt s.mem P (64 * i + 2 * n + 1)).toNat = 0
+    omega_using [h, hv]
+  have x1 : ∀ e < 32, s5.zword .xmm1 e = wordAt s.mem P (64 * i + (2 * (2 * (e / 2) + 1) + e % 2)) := fun e he => by
+    have h := hp.c12 (e / 2) (by omega_using [he])
+    rw [← c _ (by decide) _ (by omega_using [he]), ← c _ (by decide) _ (by omega_using [he])] at h
+    rw [u5.val e he, perm_word (k := 2 * (e / 2) + 1) (by rw [u4.other _ (by decide) _ (by omega_using [he]), show e - e % 2 = 2 * (e / 2) by omega_using []]; exact h.1)
+      (by rw [u4.other _ (by decide) _ (by omega_using [he]), show e - e % 2 = 2 * (e / 2) by omega_using []]; exact h.2) (by omega_using [he])]
+    split
+    · rename_i h'; rw [u4.val _ (by omega_using [h']), w0 _ (by omega_using [h'])]
+    · rename_i h'
+      rw [u4.other _ (by decide) _ (by omega_using [he]), w2 _ (by omega_using [he]),
+        show 32 + (2 * (2 * (e / 2) + 1 - 16) + e % 2) = 2 * (2 * (e / 2) + 1) + e % 2 by omega_using [h']]
+  have x0 : ∀ e < 32, s6.zword .xmm0 e = wordAt s.mem P (64 * i + (2 * (2 * (e / 2)) + e % 2)) := fun e he => by
+    have h := hp.c11 (e / 2) (by omega_using [he])
+    rw [← c _ (by decide) _ (by omega_using [he]), ← c _ (by decide) _ (by omega_using [he])] at h
+    rw [u6.val e he, perm_word (k := 2 * (e / 2)) (by
+        rw [u5.other _ (by decide) _ (by omega_using [he]), u4.other _ (by decide) _ (by omega_using [he]), show e - e % 2 = 2 * (e / 2) by omega_using []]; exact h.1)
+      (by rw [u5.other _ (by decide) _ (by omega_using [he]), u4.other _ (by decide) _ (by omega_using [he]), show e - e % 2 = 2 * (e / 2) by omega_using []]; exact h.2)
+      (by omega_using [he])]
+    split
+    · rename_i h'
+      rw [u5.other _ (by decide) _ (by omega_using [h']), u4.other _ (by decide) _ (by omega_using [h']), w0 _ (by omega_using [h'])]
+    · rename_i h'
+      rw [u5.other _ (by decide) _ (by omega_using [he]), u4.other _ (by decide) _ (by omega_using [he]), w2 _ (by omega_using [he]),
+        show 32 + (2 * (2 * (e / 2) - 16) + e % 2) = 2 * (2 * (e / 2)) + e % 2 by omega_using [h']]
+  rw [u8.val e he, u7.other .xmm0 (by decide) e he, u7.val e he, x0 e he, u6.other .xmm1 (by decide) _ (by omega_using [he]), x1 _ (by omega_using [he])]
+  rcases (by omega_using [] : e % 2 = 0 ∨ e % 2 = 1) with h | h
+  · rw [show 64 * i + (2 * (2 * (e / 2)) + e % 2) = 64 * i + 2 * e by omega_using [h],
+      show 64 * i + (2 * (2 * ((e + 1 - 2 * (e % 2)) / 2) + 1) + (e + 1 - 2 * (e % 2)) % 2) = 64 * i + (2 * (e + 1) + 1) by omega_using [h],
+      (pw (e + 1) (by omega_using [he, h])).2]
+    exact (congrArg BitVec.toNat (BitVec.or_zero ..)).trans (pw e he).1
+  · rw [show 64 * i + (2 * (2 * (e / 2)) + e % 2) = 64 * i + (2 * (e - 1) + 1) by omega_using [h],
+      show 64 * i + (2 * (2 * ((e + 1 - 2 * (e % 2)) / 2) + 1) + (e + 1 - 2 * (e % 2)) % 2) = 64 * i + 2 * e by omega_using [h],
+      (pw (e - 1) (by omega_using [he, h])).2]
+    exact (congrArg BitVec.toNat (BitVec.zero_or ..)).trans (pw e he).1
 
 end VG.Proof.MlKem.X86_64.Z
