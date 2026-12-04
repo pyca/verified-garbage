@@ -835,7 +835,7 @@ theorem jointVerify_verified_ifma : Verified X86_64.target jointVerifyP256Ifma
     (fun s hs => jointVerify_x86_ifma hL hT hI hO s (impliesG.pre _ hs))
     (by rw [jointVerifyP256Ifma_inlineAll]; exact jointVerify_ifma_ct hL hT hI hO) impliesG24
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0_24 h₁) (Sig.pre_stack0_24 h₂) hp).1
+    fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 /-- `vg_ecdsa_p256_verify_ifma`, taking the hash function's output: `jointVerify_verified_ifma`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/

@@ -323,7 +323,7 @@ avx,avx2,sha512,sha,ssse3 | rsa_oaep_pairs cpu
 # Ice Lake server: AVX512_IFMA and AVX512VL, for vg_x25519_ifma
 # and (with AVX512F) vg_x25519_base_ifma, Ed25519's IFMA variants,
 # vg_ecdsa_p256_verify_ifma (with BMI2 and ADX, on the unrestricted line),
-# vg_ecdh_p256_ifma and vg_ecdh_p384_ifma,
+# vg_ecdsa_p384_verify_ifma, vg_ecdh_p256_ifma and vg_ecdh_p384_ifma,
 # vg_rsa_private_checked_ifma and vg_poly1305_blocks_ifma (with the
 # `_ifma` instances of Poly1305, ChaCha20 and ChaCha20-Poly1305); VAES,
 # VPCLMULQDQ and AVX512BW, for vg_aes_ctr32_vaes, vg_ghash_vpclmul

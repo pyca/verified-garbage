@@ -3444,13 +3444,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2752]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm0, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm0, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm0, ymm17, ymm29, 216
 	vpternlogq ymm0, ymm20, ymm30, 216
@@ -3459,13 +3456,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2784]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm1, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm1, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm1, ymm17, ymm29, 216
 	vpternlogq ymm1, ymm20, ymm30, 216
@@ -3474,13 +3468,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2816]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm2, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm2, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm2, ymm17, ymm29, 216
 	vpternlogq ymm2, ymm20, ymm30, 216
@@ -3489,13 +3480,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2848]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm3, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm3, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm3, ymm17, ymm29, 216
 	vpternlogq ymm3, ymm20, ymm30, 216
@@ -3504,13 +3492,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2880]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm4, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm4, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm4, ymm17, ymm29, 216
 	vpternlogq ymm4, ymm20, ymm30, 216
@@ -3519,13 +3504,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2912]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm5, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm5, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm5, ymm17, ymm29, 216
 	vpternlogq ymm5, ymm20, ymm30, 216
@@ -3534,13 +3516,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2944]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm6, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm6, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm6, ymm17, ymm29, 216
 	vpternlogq ymm6, ymm20, ymm30, 216
@@ -3549,13 +3528,10 @@ vg_ecdh_p384_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpsubq ymm17, ymm17, ymm16
 	vpaddq ymm17, ymm17, ymm17
-	vpaddq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+2976]
 	vpermq ymm19, ymm18, 255
 	vpermq ymm20, ymm18, 85
-	vpsubq ymm19, ymm19, ymm20
-	vpaddq ymm7, ymm19, ymm19
-	vpaddq ymm20, ymm20, ymm20
+	vpsubq ymm7, ymm19, ymm20
 	vpaddq ymm20, ymm20, ymm20
 	vpternlogq ymm7, ymm17, ymm29, 216
 	vpternlogq ymm7, ymm20, ymm30, 216
@@ -3815,15 +3791,15 @@ vg_ecdh_p384_ifma:
 	mov QWORD PTR [rdi+856], r11
 	mov QWORD PTR [rdi+864], r12
 	mov QWORD PTR [rdi+872], r13
-	movabs rax, -8589934591
+	movabs rax, -17179869182
 	mov QWORD PTR [rdi+928], rax
-	movabs rax, 8589934592
+	movabs rax, 17179869185
 	mov QWORD PTR [rdi+936], rax
-	movabs rax, -8589934592
+	movabs rax, -17179869184
 	mov QWORD PTR [rdi+944], rax
-	movabs rax, 8589934592
+	movabs rax, 17179869185
 	mov QWORD PTR [rdi+952], rax
-	mov eax, 1
+	mov eax, 2
 	mov QWORD PTR [rdi+960], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+968], rax

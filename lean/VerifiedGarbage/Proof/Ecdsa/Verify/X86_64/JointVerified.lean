@@ -142,7 +142,7 @@ theorem jointVerify_verified_adx : Verified X86_64.target jointVerifyP256Adx
     (fun s hs => jointVerify_x86_adx hL hT hI hO s (impliesG.pre _ hs))
     (by rw [jointVerifyP256Adx_inlineAll]; exact jointVerify_adx_ct hL hT hI hO) impliesG24
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0_24 h₁) (Sig.pre_stack0_24 h₂) hp).1
+    fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 /-- `vg_ecdsa_p256_verify`, taking the hash function's output: `jointVerify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/

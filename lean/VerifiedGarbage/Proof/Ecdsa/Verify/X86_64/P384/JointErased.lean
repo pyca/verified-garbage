@@ -64,16 +64,16 @@ def jointVerifyP384AdxErased : Prog isa := Code.erase jointVerifyP384Adx
 
 materialize_shared jointVerifyP384AdxErased
 
-/-- `InlineOkN`, calls nested three deep (the additions call the end of the
-addition, `vg_p384_jac_add_tail`, which calls `vg_p384_mul_mod_p`). -/
-theorem jointVerifyP384Adx_inlineOk : jointVerifyP384Adx.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP384AdxErased.InlineOkN 3 = true by lit_decide)
+/-- `InlineOkN`, calls nested four deep (the loop over the digits, `vg_p384_joint_adx`, calls the
+additions, which call the end of the addition, which calls the products of its doubling). -/
+theorem jointVerifyP384Adx_inlineOk : jointVerifyP384Adx.InlineOkN 4 = true :=
+  Code.inlineOkN_of_erase (show jointVerifyP384AdxErased.InlineOkN 4 = true by lit_decide)
 
 /-- The code the proofs run: `jointVerifyP384Adx` with the additions' end inline
 (`publicJointAdxF`), which is `jointVerifyP384Adx` inlined at every depth. -/
 abbrev jointVerifyP384AdxF : Prog isa :=
-  Cfg.jointVerify Impl.P384.X86_64.p384vx Impl.P384.X86_64.publicJointAdxF
-    (Impl.P384.X86_64.jointDoubleAdx Impl.P384.X86_64.publicJointAdxF.K)
+  Cfg.jointVerifyU Impl.P384.X86_64.p384vx (Cfg.jointPoints Impl.P384.X86_64.p384vx Impl.P384.X86_64.publicJointAdxF
+    (Impl.P384.X86_64.jointDoubleAdx Impl.P384.X86_64.publicJointAdxF.K))
 
 theorem jointVerifyP384Adx_inlineAll : jointVerifyP384Adx.inlineAll = jointVerifyP384AdxF.inline := by kernel_rfl
 

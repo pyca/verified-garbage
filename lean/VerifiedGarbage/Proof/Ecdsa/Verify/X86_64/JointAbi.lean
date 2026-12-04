@@ -359,7 +359,7 @@ theorem impliesG16 :
 /-- The contract with 24 bytes of stack, for the return addresses of calls nested three deep. -/
 theorem impliesG24 :
     verifyGK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 24) :=
-  ⟨fun _ hs => Sig.pre_stack0_24 hs, fun s s' hs hp => impliesG.post s s' (Sig.pre_stack0_24 hs) hp,
+  ⟨fun _ hs => Sig.pre_stack0_le hs, fun s s' hs hp => impliesG.post s s' (Sig.pre_stack0_le hs) hp,
     fun _ _ _ _ hp => hp, ⟨satStateG, satG_spec24⟩⟩
 
 end VG.Proof.Ecdsa.Verify.X86_64

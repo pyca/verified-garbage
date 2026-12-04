@@ -69,10 +69,10 @@ def set1 (base : Nat) : List Instr := limbs [mk 28 2, mk 30 4, mk 31 8] fun i =>
    prm 20 i 0 0 0 0, psb 21 20 19, pad 22 21 21, pad 21 21 22, pad 21 21 21, prm 22 16 1 1 1 1, pad 22 22 22, pad 23 22 19,
    bl 21 22 28, bl 21 20 30, bl 21 23 31, sts base SB i 21]
 
-/-- `(4 X, 8 Y, 2 Z, 2 Z)`. -/
+/-- `(2 X, 4 Y, Z, Z)`. -/
 def out1 (base : Nat) : List Instr := limbs [mk 29 1, mk 30 2] fun i =>
-  [lds base 16 SA i, prm 16 16 2 2 2 2, pxr 17, psb 17 17 16, pad 17 17 17, pad 17 17 17, lds base 18 SB i, prm 19 18 3 3 3 3,
-   prm 20 18 1 1 1 1, psb 19 19 20, pad i 19 19, pad 20 20 20, pad 20 20 20, bl i 17 29, bl i 20 30]
+  [lds base 16 SA i, prm 16 16 2 2 2 2, pxr 17, psb 17 17 16, pad 17 17 17, lds base 18 SB i, prm 19 18 3 3 3 3,
+   prm 20 18 1 1 1 1, psb i 19 20, pad 20 20 20, bl i 17 29, bl i 20 30]
 
 /-- `ymm0`–`ymm7` into slot `f`. -/
 def save (f : Nat) : List Instr := (List.range 8).map fun i => sts SLOTS f i i
@@ -117,7 +117,7 @@ def pack (M : Mod) (l o : Nat) : List Instr :=
   chain .add .adc [.r8, .r9, .r10, .r11, .r12, .r13] o ++ [.alu .adc .r14 (.imm 0)] ++
   csub M [.r8, .r9, .r10, .r11, .r12, .r13] .r14 ++ stores [.r8, .r9, .r10, .r11, .r12, .r13] o
 
-/-- `R` from the accumulator, in Montgomery's form (`r2 = R² mod p`). -/
+/-- `R` from the accumulator, `(4 X, 8 Y, 2 Z)` in Montgomery's form (`r2 = 2 R² mod p`). -/
 def outR (K : JacWinCfg) (r2 : Nat) : Prog isa :=
   .seq (.block (out1 SLOTS ++ carI ++ save ST ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.x ++ pack K.M 1 K.R.y ++
     pack K.M 2 K.R.z ++ setConst K.M.n K.D.y r2))
