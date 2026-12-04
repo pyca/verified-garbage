@@ -1,8 +1,12 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.BitPack
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMaskBytes
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentParse
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
+import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.MlDsa.Pack.Arith
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.BitPack
@@ -16,8 +20,9 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 
 The coefficient of a field `y` is `b - y` in 64 bits, plus `q` times its sign
 bit (`subModQ`), which is `b - y` in `ℤ_q` (`Pack/Arith.lean`), or `y · 2¹³`.
-The loop is proven once for every width (`unpackLoop_ok`), and
-`vg_mldsa_bit_unpack` by its five cases, which the length chooses.
+The scalar loop is proven once for every width (`unpackLoop_ok`), the vector
+one (`buVec_ok`) is the masks' (`Optimized/ResidentParse.lean`), and
+`vg_mldsa_bit_unpack` is proven by its five cases, which the length chooses.
 -/
 
 @[expose] public section
@@ -27,7 +32,7 @@ namespace VG.Proof.MlDsa.AArch64.Pack
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Pack
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlKem.AArch64 (Only wp_sub wp_lsr wp_lsl wp_madd wp_mov wp_movImm wp_strw wp_nil abi_of agree_of
+open VG.Proof.MlKem.AArch64 (Only Keep wp_sub wp_lsr wp_lsl wp_madd wp_mov wp_movImm wp_strw wp_nil abi_of agree_of
   toNat_lsl_n)
 open VG.Proof.MlDsa.Pack
 
@@ -55,10 +60,52 @@ theorem t1Fin_ok (K12 K13 : BitVec 64) : FinOk t1Fin 10 t1Word K12 K13 := fun j 
 theorem field_lt (X d k : Nat) (hd : d ≤ 20) : X / 2 ^ (d * k) % 2 ^ d < 2 ^ 20 :=
   Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos d)) (Nat.pow_le_pow_right (by decide) hd)
 
+/-- The fields of 18 or 20 bits, in vector registers. -/
+theorem buVec_ok {s : State} {d : Nat} (hd : d = 18 ∨ d = 20)
+    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x0) (32 * d)) (hout : InRegions s.wr (s.gpr .x4) 1024)
+    (hsep : (Region.mk (s.gpr .x0) (32 * d)).Disjoint (polyRegion (s.gpr .x4))) :
+    WP isa (buVec d) s fun t =>
+      PolyIs t.mem (s.gpr .x4) (toRq (bitUnpack (bytesAt s.mem (s.gpr .x0) (32 * d)) (2 ^ (d - 1) - 1) (2 ^ (d - 1)))) ∧
+      Frame [polyRegion (s.gpr .x4)] s.mem t.mem ∧ Keep [.x0, .x4, .x9, .x11] s t := by
+  refine WP.seq (WP.mono (Optimized.ResidentMask.init_ok s hd) ?_)
+  intro a ⟨hc, hx, h11, hg, hv, hm, hr, hw, hsp⟩
+  have g0 := hg .x0 (by decide) (by decide)
+  have g4 := hg .x4 (by decide) (by decide)
+  obtain hb : ∀ j < 16, 2 * d * j + 2 * d ≤ 32 * d ∧ 32 ≤ 2 * d ∧ 32 * d ≤ 640 := by
+    intro j hj
+    rcases hd with rfl | rfl <;> omega_using [hj]
+  refine WP.mono (Optimized.ResidentMask.parser_loop_ok (s₀ := a) (a := s.gpr .x0) (o := s.gpr .x4) (start := 0) hd
+    (by decide) ⟨by decide, ⟨hc, hx⟩, fun i hi => by omega_using [hi], Frame.refl _ _, ?_, ?_, h11,
+      fun _ _ _ _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl⟩ hsep ?_ ?_ ?_ ?_) ?_
+  · rw [g0, Nat.mul_zero, BitVec.add_zero]
+  · rw [g4, Nat.mul_zero, BitVec.add_zero]
+  · intro j hj
+    rw [hr, hw]
+    exact CallLay.inRegions_sub hin (by omega_using [hb j hj]) (by omega_using [hb j hj])
+  · intro j hj
+    rw [hr, hw, VG.Offset.add_add]
+    exact CallLay.inRegions_sub hin (by omega_using [hb j hj]) (by omega_using [hb j hj])
+  · intro j hj
+    rw [hr, hw, VG.Offset.add_add]
+    exact CallLay.inRegions_sub hin (by omega_using [hb j hj]) (by omega_using [hb j hj])
+  · intro j hj g hg'
+    rw [hw, VG.Offset.add_add]
+    exact CallLay.inRegions_sub hout (by omega_using [hj, hg']) (by decide)
+  · intro t ht
+    refine ⟨hm ▸ ht.values.poly hd, hm ▸ ht.frame, ?_, ht.rd.trans hr, ht.wr.trans hw, ht.sp.trans hsp, ?_⟩
+    · intro r hn
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
+      exact (ht.gpr r hn.1 hn.2.1 hn.2.2.1 hn.2.2.2).trans (hg r hn.2.2.1 hn.2.2.2)
+    · intro r hn
+      obtain h : ∀ r ∈ preservedV, r ∉ Optimized.ResidentMask.bodyTemps ∧ r ∉ Optimized.ResidentMask.initVectors := by
+        decide
+      rw [ht.vec r (h r hn).1, hv r (h r hn).2]
+
 theorem bu_wp {s₀ : State} (hp : bitUnpackK.pre s₀) :
     WP isa Impl.MlDsa.AArch64.Pack.bitUnpack s₀ fun s' => bitUnpackK.post s₀ s' := by
   obtain ⟨hrd, hwr, hsep, hab, hlen⟩ := hp
   obtain hc := bp_cases hab hlen
+  obtain hm := mem_bitPackParams hab
   obtain go : ∀ {d c nb B : Nat}, Shape d c nb → wArg s₀ .x3 = B → bitlen (wArg s₀ .x2 + wArg s₀ .x3) = d →
       ∀ s : State, s.gpr .x0 = s₀.gpr .x0 → s.gpr .x4 = s₀.gpr .x4 → s.gpr .x13 = BitVec.ofNat 64 q →
       s.rd = s₀.rd → s.wr = s₀.wr → s.mem = s₀.mem →
@@ -84,6 +131,23 @@ theorem bu_wp {s₀ : State} (hp : bitUnpackK.pre s₀) :
     rw [hc' i hi, buWord, BitVec.toNat_setWidth, subModQ_toNat (by omega_using [hq, hB19]) (by omega_using [hq, hy]),
       Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mod_lt _ (show 0 < q by decide)) (by decide)),
       toRq, Vector.getElem_map, bitUnpack_get _ _ _ hi, hlen, hd, hB, ofInt_sub (by omega_using [hq, hy'])]
+  obtain vec : ∀ {d : Nat}, (d = 18 ∨ d = 20) → (wArg s₀ .x2 = 2 ^ (d - 1) - 1 ∧ wArg s₀ .x3 = 2 ^ (d - 1)) →
+      (s₀.gpr .x1).toNat = 32 * d → ∀ s : State, ∀ {rs : List Reg}, Only rs s₀ s →
+      s.gpr .x0 = s₀.gpr .x0 → s.gpr .x4 = s₀.gpr .x4 →
+      WP isa (buVec d) s fun s' => bitUnpackK.post s₀ s' := by
+    intro d hd hB hl s rs o h0 h4
+    rw [hl] at hsep
+    refine WP.mono (buVec_ok hd ?_ ?_ ?_) fun t ht => ?_
+    · rw [o.rd, o.wr, h0, hrd, hl]
+      exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _), Region.contains_self _ _⟩
+    · rw [o.wr, h4, hwr]
+      exact ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
+    · rw [h0, h4]; exact hsep
+    · have hp := ht.1
+      rw [h0, h4, o.mem] at hp
+      show PolyIs t.mem (s₀.gpr .x4) (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .x0) (s₀.gpr .x1).toNat) _ _))
+      rw [hl, hB.1, hB.2]
+      exact hp
   unfold Impl.MlDsa.AArch64.Pack.bitUnpack
   refine WP.seq ?_
   rw [← List.append_nil (Impl.MlKem.AArch64.movImm _ _)]
@@ -117,15 +181,11 @@ theorem bu_wp {s₀ : State} (hp : bitUnpackK.pre s₀) :
   rw [o₄.get .x1, o₃.get .x1, h1] at h''
   refine sel_ok (by decide) (fun s₆ o₆ h''' => ?_) (fun s₆ o₆ h''' => ?_)
   · rw [o₅.get .x1, o₄.get .x1, o₃.get .x1, h1] at h'''
-    exact go (d := 18) (c := 4) (nb := 9) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩
-      (by omega_using [hc, h''']) (by omega_using [hlen, h''']) s₆ (by rw [o₆.get .x0, k₅.get .x0]) (by rw [o₆.get .x4, k₅.get .x4])
-      (by rw [o₆.get .x13, o₅.get .x13, o₄.get .x13, o₃.get .x13, h13]) (by rw [o₆.rd, k₅.rd])
-      (by rw [o₆.wr, k₅.wr]) (by rw [o₆.mem, k₅.mem])
+    exact vec (.inl rfl) (by omega_using [hm, hc, h''']) (by omega_using [hlen, h''']) s₆ (k₅.trans o₆)
+      (by rw [o₆.get .x0, k₅.get .x0]) (by rw [o₆.get .x4, k₅.get .x4])
   · rw [o₅.get .x1, o₄.get .x1, o₃.get .x1, h1] at h'''
-    exact go (d := 20) (c := 2) (nb := 5) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩
-      (by omega_using [hc, h, h', h'', h''']) (by omega_using [hc, h, h', h'', h''']) s₆ (by rw [o₆.get .x0, k₅.get .x0]) (by rw [o₆.get .x4, k₅.get .x4])
-      (by rw [o₆.get .x13, o₅.get .x13, o₄.get .x13, o₃.get .x13, h13]) (by rw [o₆.rd, k₅.rd])
-      (by rw [o₆.wr, k₅.wr]) (by rw [o₆.mem, k₅.mem])
+    exact vec (.inr rfl) (by omega_using [hm, hc, h, h', h'', h''']) (by omega_using [hc, h, h', h'', h''']) s₆ (k₅.trans o₆)
+      (by rw [o₆.get .x0, k₅.get .x0]) (by rw [o₆.get .x4, k₅.get .x4])
 
 theorem bitUnpack_correct (s : State) (hs : bitUnpackK.pre s) :
     ∃ t s', Exec isa Impl.MlDsa.AArch64.Pack.bitUnpack s t s' ∧ abiPreserved s s' ∧ bitUnpackK.post s s' := by

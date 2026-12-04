@@ -463,39 +463,12 @@ vg_mldsa_expand_mask_pair_sha3:
 	movz x9, #65535, lsl #0
 	movk x9, #15, lsl #16
 	dup v22.4s, w9
-	movz x9, #65535, lsl #0
-	movk x9, #15, lsl #16
-	mov v22.s[1], w9
-	movz x9, #65535, lsl #0
-	movk x9, #15, lsl #16
-	mov v22.s[2], w9
-	movz x9, #65535, lsl #0
-	movk x9, #15, lsl #16
-	mov v22.s[3], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
 	dup v20.4s, w9
-	movz x9, #57345, lsl #0
-	movk x9, #127, lsl #16
-	mov v20.s[1], w9
-	movz x9, #57345, lsl #0
-	movk x9, #127, lsl #16
-	mov v20.s[2], w9
-	movz x9, #57345, lsl #0
-	movk x9, #127, lsl #16
-	mov v20.s[3], w9
 	movz x9, #0, lsl #0
 	movk x9, #8, lsl #16
 	dup v21.4s, w9
-	movz x9, #0, lsl #0
-	movk x9, #8, lsl #16
-	mov v21.s[1], w9
-	movz x9, #0, lsl #0
-	movk x9, #8, lsl #16
-	mov v21.s[2], w9
-	movz x9, #0, lsl #0
-	movk x9, #8, lsl #16
-	mov v21.s[3], w9
 	movz x11, #16, lsl #0
 	add x0, x19, #840
 	add x4, x21, #0
@@ -510,36 +483,32 @@ vg_mldsa_expand_mask_pair_sha3:
 	ushr v4.4s, v4.4s, #4
 	and v4.16b, v4.16b, v22.16b
 	sub v4.4s, v21.4s, v4.4s
-	sshr v24.4s, v4.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v4.4s, v4.4s, v24.4s
+	add v24.4s, v4.4s, v20.4s
+	umin v4.4s, v4.4s, v24.4s
 	str q4, [x4, #0]
 	tbl v5.16b, {v0.16b, v1.16b, v2.16b}, v17.16b
 	mul v5.4s, v5.4s, v23.4s
 	ushr v5.4s, v5.4s, #4
 	and v5.16b, v5.16b, v22.16b
 	sub v5.4s, v21.4s, v5.4s
-	sshr v24.4s, v5.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v5.4s, v5.4s, v24.4s
+	add v24.4s, v5.4s, v20.4s
+	umin v5.4s, v5.4s, v24.4s
 	str q5, [x4, #16]
 	tbl v6.16b, {v0.16b, v1.16b, v2.16b}, v18.16b
 	mul v6.4s, v6.4s, v23.4s
 	ushr v6.4s, v6.4s, #4
 	and v6.16b, v6.16b, v22.16b
 	sub v6.4s, v21.4s, v6.4s
-	sshr v24.4s, v6.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v6.4s, v6.4s, v24.4s
+	add v24.4s, v6.4s, v20.4s
+	umin v6.4s, v6.4s, v24.4s
 	str q6, [x4, #32]
 	tbl v7.16b, {v0.16b, v1.16b, v2.16b}, v19.16b
 	mul v7.4s, v7.4s, v23.4s
 	ushr v7.4s, v7.4s, #4
 	and v7.16b, v7.16b, v22.16b
 	sub v7.4s, v21.4s, v7.4s
-	sshr v24.4s, v7.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v7.4s, v7.4s, v24.4s
+	add v24.4s, v7.4s, v20.4s
+	umin v7.4s, v7.4s, v24.4s
 	str q7, [x4, #48]
 	add x0, x0, #40
 	add x4, x4, #64
@@ -558,36 +527,32 @@ vg_mldsa_expand_mask_pair_sha3:
 	ushr v4.4s, v4.4s, #4
 	and v4.16b, v4.16b, v22.16b
 	sub v4.4s, v21.4s, v4.4s
-	sshr v24.4s, v4.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v4.4s, v4.4s, v24.4s
+	add v24.4s, v4.4s, v20.4s
+	umin v4.4s, v4.4s, v24.4s
 	str q4, [x4, #0]
 	tbl v5.16b, {v0.16b, v1.16b, v2.16b}, v17.16b
 	mul v5.4s, v5.4s, v23.4s
 	ushr v5.4s, v5.4s, #4
 	and v5.16b, v5.16b, v22.16b
 	sub v5.4s, v21.4s, v5.4s
-	sshr v24.4s, v5.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v5.4s, v5.4s, v24.4s
+	add v24.4s, v5.4s, v20.4s
+	umin v5.4s, v5.4s, v24.4s
 	str q5, [x4, #16]
 	tbl v6.16b, {v0.16b, v1.16b, v2.16b}, v18.16b
 	mul v6.4s, v6.4s, v23.4s
 	ushr v6.4s, v6.4s, #4
 	and v6.16b, v6.16b, v22.16b
 	sub v6.4s, v21.4s, v6.4s
-	sshr v24.4s, v6.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v6.4s, v6.4s, v24.4s
+	add v24.4s, v6.4s, v20.4s
+	umin v6.4s, v6.4s, v24.4s
 	str q6, [x4, #32]
 	tbl v7.16b, {v0.16b, v1.16b, v2.16b}, v19.16b
 	mul v7.4s, v7.4s, v23.4s
 	ushr v7.4s, v7.4s, #4
 	and v7.16b, v7.16b, v22.16b
 	sub v7.4s, v21.4s, v7.4s
-	sshr v24.4s, v7.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v7.4s, v7.4s, v24.4s
+	add v24.4s, v7.4s, v20.4s
+	umin v7.4s, v7.4s, v24.4s
 	str q7, [x4, #48]
 	add x0, x0, #40
 	add x4, x4, #64
@@ -646,39 +611,12 @@ vg_mldsa_expand_mask_pair_sha3:
 	movz x9, #65535, lsl #0
 	movk x9, #3, lsl #16
 	dup v22.4s, w9
-	movz x9, #65535, lsl #0
-	movk x9, #3, lsl #16
-	mov v22.s[1], w9
-	movz x9, #65535, lsl #0
-	movk x9, #3, lsl #16
-	mov v22.s[2], w9
-	movz x9, #65535, lsl #0
-	movk x9, #3, lsl #16
-	mov v22.s[3], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
 	dup v20.4s, w9
-	movz x9, #57345, lsl #0
-	movk x9, #127, lsl #16
-	mov v20.s[1], w9
-	movz x9, #57345, lsl #0
-	movk x9, #127, lsl #16
-	mov v20.s[2], w9
-	movz x9, #57345, lsl #0
-	movk x9, #127, lsl #16
-	mov v20.s[3], w9
 	movz x9, #0, lsl #0
 	movk x9, #2, lsl #16
 	dup v21.4s, w9
-	movz x9, #0, lsl #0
-	movk x9, #2, lsl #16
-	mov v21.s[1], w9
-	movz x9, #0, lsl #0
-	movk x9, #2, lsl #16
-	mov v21.s[2], w9
-	movz x9, #0, lsl #0
-	movk x9, #2, lsl #16
-	mov v21.s[3], w9
 	movz x11, #16, lsl #0
 	add x0, x19, #840
 	add x4, x21, #0
@@ -693,36 +631,32 @@ vg_mldsa_expand_mask_pair_sha3:
 	ushr v4.4s, v4.4s, #6
 	and v4.16b, v4.16b, v22.16b
 	sub v4.4s, v21.4s, v4.4s
-	sshr v24.4s, v4.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v4.4s, v4.4s, v24.4s
+	add v24.4s, v4.4s, v20.4s
+	umin v4.4s, v4.4s, v24.4s
 	str q4, [x4, #0]
 	tbl v5.16b, {v0.16b, v1.16b, v2.16b}, v17.16b
 	mul v5.4s, v5.4s, v23.4s
 	ushr v5.4s, v5.4s, #6
 	and v5.16b, v5.16b, v22.16b
 	sub v5.4s, v21.4s, v5.4s
-	sshr v24.4s, v5.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v5.4s, v5.4s, v24.4s
+	add v24.4s, v5.4s, v20.4s
+	umin v5.4s, v5.4s, v24.4s
 	str q5, [x4, #16]
 	tbl v6.16b, {v0.16b, v1.16b, v2.16b}, v18.16b
 	mul v6.4s, v6.4s, v23.4s
 	ushr v6.4s, v6.4s, #6
 	and v6.16b, v6.16b, v22.16b
 	sub v6.4s, v21.4s, v6.4s
-	sshr v24.4s, v6.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v6.4s, v6.4s, v24.4s
+	add v24.4s, v6.4s, v20.4s
+	umin v6.4s, v6.4s, v24.4s
 	str q6, [x4, #32]
 	tbl v7.16b, {v0.16b, v1.16b, v2.16b}, v19.16b
 	mul v7.4s, v7.4s, v23.4s
 	ushr v7.4s, v7.4s, #6
 	and v7.16b, v7.16b, v22.16b
 	sub v7.4s, v21.4s, v7.4s
-	sshr v24.4s, v7.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v7.4s, v7.4s, v24.4s
+	add v24.4s, v7.4s, v20.4s
+	umin v7.4s, v7.4s, v24.4s
 	str q7, [x4, #48]
 	add x0, x0, #36
 	add x4, x4, #64
@@ -741,36 +675,32 @@ vg_mldsa_expand_mask_pair_sha3:
 	ushr v4.4s, v4.4s, #6
 	and v4.16b, v4.16b, v22.16b
 	sub v4.4s, v21.4s, v4.4s
-	sshr v24.4s, v4.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v4.4s, v4.4s, v24.4s
+	add v24.4s, v4.4s, v20.4s
+	umin v4.4s, v4.4s, v24.4s
 	str q4, [x4, #0]
 	tbl v5.16b, {v0.16b, v1.16b, v2.16b}, v17.16b
 	mul v5.4s, v5.4s, v23.4s
 	ushr v5.4s, v5.4s, #6
 	and v5.16b, v5.16b, v22.16b
 	sub v5.4s, v21.4s, v5.4s
-	sshr v24.4s, v5.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v5.4s, v5.4s, v24.4s
+	add v24.4s, v5.4s, v20.4s
+	umin v5.4s, v5.4s, v24.4s
 	str q5, [x4, #16]
 	tbl v6.16b, {v0.16b, v1.16b, v2.16b}, v18.16b
 	mul v6.4s, v6.4s, v23.4s
 	ushr v6.4s, v6.4s, #6
 	and v6.16b, v6.16b, v22.16b
 	sub v6.4s, v21.4s, v6.4s
-	sshr v24.4s, v6.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v6.4s, v6.4s, v24.4s
+	add v24.4s, v6.4s, v20.4s
+	umin v6.4s, v6.4s, v24.4s
 	str q6, [x4, #32]
 	tbl v7.16b, {v0.16b, v1.16b, v2.16b}, v19.16b
 	mul v7.4s, v7.4s, v23.4s
 	ushr v7.4s, v7.4s, #6
 	and v7.16b, v7.16b, v22.16b
 	sub v7.4s, v21.4s, v7.4s
-	sshr v24.4s, v7.4s, #31
-	and v24.16b, v24.16b, v20.16b
-	add v7.4s, v7.4s, v24.4s
+	add v24.4s, v7.4s, v20.4s
+	umin v7.4s, v7.4s, v24.4s
 	str q7, [x4, #48]
 	add x0, x0, #36
 	add x4, x4, #64

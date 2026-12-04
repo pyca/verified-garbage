@@ -29,20 +29,16 @@ theorem signMask32 (d : BitVec 32) : d.sshiftRight 31 = if d.toNat < 2^31 then 0
 /-- Canonical coefficient correction used by the vector parser. -/
 def unpackWord (b x : BitVec 32) : BitVec 32 :=
   let r := b-x
-  r + (r.sshiftRight 31 &&& 8380417#32)
+  if r.toNat ≤ (r+8380417#32).toNat then r else r+8380417#32
 
 theorem unpackWord_toNat {b x : BitVec 32} (hb : b.toNat < 8380417) (hx : x.toNat < 8380417) :
     (unpackWord b x).toNat = (b.toNat+8380417-x.toNat)%8380417 := by
   dsimp only [unpackWord]
   by_cases h : b.toNat < x.toNat
-  · have hs : (b-x).sshiftRight 31=0xffffffff#32 := by rw [signMask32,ite_eq_right (by bv_omega)]; rfl
-    rw [hs,show (0xffffffff#32 &&& 8380417#32)=8380417#32 from rfl,
-      Nat.mod_eq_of_lt (by omega_using [h])]
+  · rw [ite_eq_right (by bv_omega),Nat.mod_eq_of_lt (by omega_using [h])]
     bv_omega
-  · have hs : (b-x).sshiftRight 31=0#32 := by rw [signMask32,ite_eq_left (by bv_omega)]; rfl
-    rw [hs,show (0#32 &&& 8380417#32)=0#32 from rfl]
-    have he : (b.toNat+8380417-x.toNat)%8380417=b.toNat-x.toNat := by omega_using [hb, h]
-    rw [he]
+  · have he : (b.toNat+8380417-x.toNat)%8380417=b.toNat-x.toNat := by omega_using [hb, h]
+    rw [ite_eq_left (by bv_omega),he]
     bv_omega
 
 /-- Uniform vector shifts recover the width-specific packed field. Only the

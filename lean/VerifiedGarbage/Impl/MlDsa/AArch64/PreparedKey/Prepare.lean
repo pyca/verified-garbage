@@ -77,7 +77,8 @@ def preparePublicClear : Impl.Scrub.AArch64.Clear :=
 /-- The registers preparing a signing key writes. -/
 def prepareSecretClear : Impl.Scrub.AArch64.Clear :=
   ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
-   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18], []⟩
+   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23,
+    .v24], []⟩
 
 /-- `vg_mldsa*_prepare_public_key` for the parameter set `p`. -/
 def preparePublic (p : Params) : Prog AArch64.isa :=

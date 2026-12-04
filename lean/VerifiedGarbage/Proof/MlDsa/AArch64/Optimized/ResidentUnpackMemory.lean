@@ -38,8 +38,7 @@ def alignVec (x powers mask : BitVec 128) (sh : Nat) : BitVec 128 :=
 
 def correctVec (x bound modulus : BitVec 128) : BitVec 128 :=
   let r := VArr.s4.map2 (fun _ a b => a-b) bound x
-  let sign := VArr.s4.map2 (fun _ _ a => a.sshiftRight 31) r r
-  VArr.s4.map2 (fun _ a b => a+b) r (sign &&& modulus)
+  VArr.s4.map2 (fun _ a b => if a.toNat ≤ b.toNat then a else b) r (VArr.s4.map2 (fun _ a b => a+b) r modulus)
 
 theorem vword_and (a b : BitVec 128) (e : Nat) :
     vword (a &&& b) e=vword a e &&& vword b e := by
@@ -57,7 +56,7 @@ theorem alignVec_word (x powers mask : BitVec 128) {d e : Nat}
 theorem correctVec_word (x bound modulus : BitVec 128) {e : Nat} (he : e<4)
     (hq : vword modulus e=8380417#32) :
     vword (correctVec x bound modulus) e=unpackWord (vword bound e) (vword x e) := by
-  simp only [correctVec,VG.AArch64.vword_map2 _ _ _ he,vword_and,hq,unpackWord]
+  simp only [correctVec,VG.AArch64.vword_map2 _ _ _ he,hq,unpackWord]
 
 structure ArithmeticKeep (r : VReg) (s t : State) : Prop where
   gpr : t.gpr=s.gpr
@@ -74,8 +73,7 @@ theorem arithmetic_ok (s : State) (r : VReg) {d : Nat} (hd : d=18 ∨ d=20)
     WP isa (.block [
       .vop (.mul r r .v23),.vop (.shift .ushr .s4 r r (if d=20 then 4 else 6)),
       .vop (.logic .and r r .v22),.vop (.sub .s4 r .v21 r),
-      .vop (.shift .sshr .s4 .v24 r 31),.vop (.logic .and .v24 .v24 .v20),
-      .vop (.add .s4 r r .v24)]) s fun t =>
+      .vop (.add .s4 .v24 r .v20),.vop (.umin r r .v24)]) s fun t =>
       ArithmeticKeep r s t ∧ t.v r=correctVec
         (alignVec (s.v r) (s.v .v23) (s.v .v22) (if d=20 then 4 else 6))
         (s.v .v21) (s.v .v20) := by
@@ -85,26 +83,24 @@ theorem arithmetic_ok (s : State) (r : VReg) {d : Nat} (hd : d=18 ∨ d=20)
   refine wp_vop (d := r) (x := VArr.s4.map2 (fun _ _ y => y >>> (if d=20 then 4 else 6)) (a.v r) (a.v r)) (by simp only [reduceVOpEval,VArr.esize,hs,ite_true,VShiftOp.eval]) fun b hb => ?_
   refine wp_vop (d := r) rfl fun c hc => ?_
   refine wp_vop (d := r) rfl fun f hf => ?_
-  refine wp_vop (d := .v24) rfl fun g hg => ?_
   refine wp_vop (d := .v24) rfl fun h hh => ?_
   refine wp_vop (d := r) rfl fun t ht => WP.block_nil_iff.mpr ⟨?_,?_⟩
   · refine ⟨?_,?_,?_,?_,?_,?_⟩
-    · rw [ht.gpr,hh.gpr,hg.gpr,hf.gpr,hc.gpr,hb.gpr,ha.gpr]
+    · rw [ht.gpr,hh.gpr,hf.gpr,hc.gpr,hb.gpr,ha.gpr]
     · intro v hv hv24
-      rw [ht.other v hv,hh.other v hv24,hg.other v hv24,hf.other v hv,
+      rw [ht.other v hv,hh.other v hv24,hf.other v hv,
         hc.other v hv,hb.other v hv,ha.other v hv]
-    · rw [ht.mem,hh.mem,hg.mem,hf.mem,hc.mem,hb.mem,ha.mem]
-    · rw [ht.rd,hh.rd,hg.rd,hf.rd,hc.rd,hb.rd,ha.rd]
-    · rw [ht.wr,hh.wr,hg.wr,hf.wr,hc.wr,hb.wr,ha.wr]
-    · rw [ht.sp,hh.sp,hg.sp,hf.sp,hc.sp,hb.sp,ha.sp]
-  · rw [ht.v,hh.other r h24,hg.other r h24,hh.v,hg.v]
+    · rw [ht.mem,hh.mem,hf.mem,hc.mem,hb.mem,ha.mem]
+    · rw [ht.rd,hh.rd,hf.rd,hc.rd,hb.rd,ha.rd]
+    · rw [ht.wr,hh.wr,hf.wr,hc.wr,hb.wr,ha.wr]
+    · rw [ht.sp,hh.sp,hf.sp,hc.sp,hb.sp,ha.sp]
+  · rw [ht.v,hh.other r h24,hh.v]
     simp only [hf.v,hf.other .v20 (Ne.symm h20),hc.other .v20 (Ne.symm h20),
       hb.other .v20 (Ne.symm h20),ha.other .v20 (Ne.symm h20),
       hc.v,hc.other .v21 (Ne.symm h21),hb.other .v21 (Ne.symm h21),
       ha.other .v21 (Ne.symm h21),hb.v,ha.v,
       hb.other .v22 (Ne.symm h22),ha.other .v22 (Ne.symm h22),
-      hg.other .v20 (by decide),VShiftOp.eval,alignVec,correctVec]
-    rfl
+      alignVec,correctVec]
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentMask
 
@@ -187,29 +183,17 @@ theorem one_ok (s : State) {d g : Nat} (hd : d=18 ∨ d=20) (hg : g<4)
       (∀ v, v≠Unpack.outRegs[g]! → v≠.v24 → t.v v=s.v v) ∧
       t.mem=s.mem.write (s.gpr .x4+BitVec.ofNat 64 (16*g)) 16 (parsedVector s d g) ∧
       t.rd=s.rd ∧ t.wr=s.wr ∧ t.sp=s.sp := by
-  have hn : ¬ d=10 := by omega_using [hd]
   let r := Unpack.outRegs[g]!
   have hr : r≠.v0 ∧ r≠.v1 ∧ r≠.v2 ∧ r≠.v20 ∧ r≠.v21 ∧ r≠.v22 ∧ r≠.v23 ∧ r≠.v24 := by
     rcases (show g=0 ∨ g=1 ∨ g=2 ∨ g=3 by omega_using [hg]) with rfl | rfl | rfl | rfl <;> decide
-  have code : Unpack.one d g =
-      [.vop (.tblN false 3 r .v0 Unpack.idxRegs[g]!)] ++
-      [.vop (.mul r r .v23),.vop (.shift .ushr .s4 r r (if d=20 then 4 else 6)),
-       .vop (.logic .and r r .v22),.vop (.sub .s4 r .v21 r),
-       .vop (.shift .sshr .s4 .v24 r 31),.vop (.logic .and .v24 .v24 .v20),
-       .vop (.add .s4 r r .v24)] ++ [.strq r .x4 (16*g)] := by
-    simp only [Unpack.one,ite_eq_right hn]
-    rfl
-  rw [code]
-  simp only [List.cons_append,List.nil_append]
+  unfold Unpack.one
   refine wp_vop (d := r) (x := gatherValue s.v d g) (by simp only [VOp.eval,hi]; rfl) fun a ha => ?_
   rw [show ([Instr.vop (.mul r r .v23),.vop (.shift .ushr .s4 r r (if d=20 then 4 else 6)),
       .vop (.logic .and r r .v22),.vop (.sub .s4 r .v21 r),
-      .vop (.shift .sshr .s4 .v24 r 31),.vop (.logic .and .v24 .v24 .v20),
-      .vop (.add .s4 r r .v24),.strq r .x4 (16*g)] : List Instr) =
+      .vop (.add .s4 .v24 r .v20),.vop (.umin r r .v24),.strq r .x4 (16*g)] : List Instr) =
       ([.vop (.mul r r .v23),.vop (.shift .ushr .s4 r r (if d=20 then 4 else 6)),
       .vop (.logic .and r r .v22),.vop (.sub .s4 r .v21 r),
-      .vop (.shift .sshr .s4 .v24 r 31),.vop (.logic .and .v24 .v24 .v20),
-      .vop (.add .s4 r r .v24)] : List Instr) ++ [.strq r .x4 (16*g)] from rfl,
+      .vop (.add .s4 .v24 r .v20),.vop (.umin r r .v24)] : List Instr) ++ [.strq r .x4 (16*g)] from rfl,
     WP.block_append_iff]
   refine WP.mono (arithmetic_ok a r hd hr.2.2.2.1 hr.2.2.2.2.1 hr.2.2.2.2.2.1 hr.2.2.2.2.2.2.2) ?_
   intro b hb
@@ -333,24 +317,18 @@ def initVectors : List VReg := [.v16,.v17,.v18,.v19,.v20,.v21,.v22,.v23]
 
 private theorem constantLanes : ∀ d ∈ [18,20], ∀ e<4,
     vword (vectorValue ((List.range 4).map fun i => 2^((if d=20 then 4 else 6)-d*i%8))) e =
-      BitVec.ofNat 32 (2^((if d=20 then 4 else 6)-d*e%8)) ∧
-    vword (vectorValue [2^d-1,2^d-1,2^d-1,2^d-1]) e=BitVec.ofNat 32 (2^d-1) ∧
-    vword (vectorValue [8380417,8380417,8380417,8380417]) e=8380417#32 ∧
-    vword (vectorValue [2^(d-1),2^(d-1),2^(d-1),2^(d-1)]) e=BitVec.ofNat 32 (2^(d-1)) := by
+      BitVec.ofNat 32 (2^((if d=20 then 4 else 6)-d*e%8)) := by
   decide +kernel
 
-private theorem init_code {d : Nat} (hd : d=18 ∨ d=20) : Unpack.init d =
+private theorem init_code (d : Nat) : Unpack.init d =
     (Unpack.byteIndices .v16 (Unpack.indices d 0)) ++
     (Unpack.byteIndices .v17 (Unpack.indices d 1)) ++
     (Unpack.byteIndices .v18 (Unpack.indices d 2)) ++
     (Unpack.byteIndices .v19 (Unpack.indices d 3)) ++
     (Unpack.vector .v23 ((List.range 4).map fun i => 2^((if d=20 then 4 else 6)-d*i%8))) ++
-    (Unpack.vector .v22 [2^d-1,2^d-1,2^d-1,2^d-1]) ++
-    (Unpack.vector .v20 [8380417,8380417,8380417,8380417]) ++
-    (Unpack.vector .v21 [2^(d-1),2^(d-1),2^(d-1),2^(d-1)]) ++
+    (Unpack.splat .v22 (2^d-1)) ++ (Unpack.splat .v20 8380417) ++ (Unpack.splat .v21 (2^(d-1))) ++
     ([.movz .x .x11 16 0] : List Instr) := by
-    have hn : ¬ d=10 := by omega_using [hd]
-    simp only [Unpack.init,ite_eq_right hn,show List.range 4=[0,1,2,3] from rfl,
+    simp only [Unpack.init,show List.range 4=[0,1,2,3] from rfl,
       List.flatMap_cons,List.flatMap_nil,List.append_nil,
       show Unpack.idxRegs[0]! = .v16 from rfl,show Unpack.idxRegs[1]! = .v17 from rfl,
       show Unpack.idxRegs[2]! = .v18 from rfl,show Unpack.idxRegs[3]! = .v19 from rfl,
@@ -367,7 +345,7 @@ theorem init_ok (s : State) {d : Nat} (hd : d=18 ∨ d=20) :
       (∀ r, r≠.x9 → r≠.x11 → t.gpr r=s.gpr r) ∧
       (∀ v, v∉initVectors → t.v v=s.v v) ∧
       t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr ∧ t.sp=s.sp := by
-  rw [init_code hd]
+  rw [init_code]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (indexConst_ok s .v16 hd (by decide : 0<4)) ?_
@@ -385,13 +363,13 @@ theorem init_ok (s : State) {d : Nat} (hd : d=18 ∨ d=20) :
   refine WP.mono (vectorConst_ok a3 .v23 _) ?_
   intro a4 h4
   rw [WP.block_append_iff]
-  refine WP.mono (vectorConst_ok a4 .v22 _) ?_
+  refine WP.mono (splatConst_ok a4 .v22 _) ?_
   intro a5 h5
   rw [WP.block_append_iff]
-  refine WP.mono (vectorConst_ok a5 .v20 _) ?_
+  refine WP.mono (splatConst_ok a5 .v20 _) ?_
   intro a6 h6
   rw [WP.block_append_iff]
-  refine WP.mono (vectorConst_ok a6 .v21 _) ?_
+  refine WP.mono (splatConst_ok a6 .v21 _) ?_
   intro a7 h7
   let t := a7.write .x .x11 16
   refine WP.block_cons_iff.mpr ⟨t,rfl,WP.block_nil_iff.mpr ?_⟩
@@ -406,18 +384,12 @@ theorem init_ok (s : State) {d : Nat} (hd : d=18 ∨ d=20) :
     rw [tv,h7.1.vec .v19 (by decide),h6.1.vec .v19 (by decide),h5.1.vec .v19 (by decide),h4.1.vec .v19 (by decide),h3.2]
   have v23 : t.v .v23 = vectorValue ((List.range 4).map fun i => 2^((if d=20 then 4 else 6)-d*i%8)) := by
     rw [tv,h7.1.vec .v23 (by decide),h6.1.vec .v23 (by decide),h5.1.vec .v23 (by decide),h4.2]
-  have v22 : t.v .v22 = vectorValue [2^d-1,2^d-1,2^d-1,2^d-1] := by
-    rw [tv,h7.1.vec .v22 (by decide),h6.1.vec .v22 (by decide),h5.2]
-  have v20 : t.v .v20 = vectorValue [8380417,8380417,8380417,8380417] := by
-    rw [tv,h7.1.vec .v20 (by decide),h6.2]
-  have v21 : t.v .v21 = vectorValue [2^(d-1),2^(d-1),2^(d-1),2^(d-1)] := by
-    rw [tv,h7.2]
   have hl := constantLanes d (by rcases hd with rfl | rfl <;> simp) 
   refine ⟨⟨?_,?_,?_,?_⟩,?_,?_,?_,?_,?_,?_,?_,?_⟩
-  · intro e he; rw [v23]; exact (hl e he).1
-  · intro e he; rw [v22]; exact (hl e he).2.1
-  · intro e he; rw [v21]; exact (hl e he).2.2.2
-  · intro e he; rw [v20]; exact (hl e he).2.2.1
+  · intro e he; rw [v23]; exact hl e he
+  · intro e he; rw [tv,h7.1.vec .v22 (by decide),h6.1.vec .v22 (by decide)]; exact h5.2 e he
+  · intro e he; rw [tv]; exact h7.2 e he
+  · intro e he; rw [tv,h7.1.vec .v20 (by decide)]; exact h6.2 e he
   · intro g hg
     rcases (show g=0 ∨ g=1 ∨ g=2 ∨ g=3 by omega_using [hg]) with rfl | rfl | rfl | rfl
     · exact v16
@@ -605,11 +577,11 @@ structure BodyPost (d : Nat) (s t : State) : Prop where
   wr : t.wr=s.wr
   sp : t.sp=s.sp
 
-private theorem body_code {d : Nat} (hd : d=18 ∨ d=20) : Unpack.body d =
+private theorem body_code (d : Nat) : Unpack.body d =
     ([.ldrq .v0 .x0 0,.ldrq .v1 .x0 16,.addImm .x .x9 .x0 (2*d-16),.ldrq .v2 .x9 0] : List Instr) ++
     ((List.range 4).flatMap (Unpack.one d)) ++
     ([.addImm .x .x0 .x0 (2*d),.addImm .x .x4 .x4 64,.subImm .x .x11 .x11 1] : List Instr) := by
-  simp only [Unpack.body,ite_eq_right (by omega_using [hd] : ¬ d=10),List.cons_append,List.nil_append]
+  rfl
 
 /-- One fixed-count parser iteration consumes sixteen packed fields and
 produces their canonical coefficients in sixty-four bytes. -/
@@ -619,7 +591,7 @@ theorem body_ok (s : State) {d : Nat} (hd : d=18 ∨ d=20) (hr : ParseReady d s)
     (h2 : InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 (2*d-16)) 16)
     (hw : ∀ g<4, InRegions s.wr (s.gpr .x4+BitVec.ofNat 64 (16*g)) 16) :
     WP isa (.block (Unpack.body d)) s (BodyPost d s) := by
-  rw [body_code hd,List.append_assoc,WP.block_append_iff]
+  rw [body_code,List.append_assoc,WP.block_append_iff]
   refine WP.mono (loads_ok s hd h0 h1 h2) ?_
   intro a ha
   have ac : ParseReady d a := hr.keep fun v hv => ha.2.2.2.2.1 v
