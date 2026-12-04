@@ -20,10 +20,10 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
  (hL : NafLay P521Joint.K 8192) (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hC : Law C)
  (hM3 : AM3 C) (hpn : C.p<2^(64*P521Joint.K.M.n)) (hone_lt : P521Joint.K.one<C.p)
  (hone : toM C.p (2^(64*P521Joint.K.M.n)) P521Joint.K.one=1)
- (hc : WindowChecks P521Joint.K (some P521Joint.lin))
+ (hc : WindowChecks P521Joint.K (some P521Joint.lin) 521)
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  (hO : PrimeOrder C) (hn17 : 17≤C.n) {P G : Point C} (hP : onCurve C P=true) (hG : onCurve C G=true)
- (hv : v<2^(64*P521Joint.K.M.n)) (hu : u<2^(64*P521Joint.K.M.n)) {E : Nat→Fe C}
+ (hv : v<2^521) (hu : u<2^521) {E : Nat→Fe C}
  (hz1 : E P521Joint.K.P.z=1) :
  RelCT isa (fun s t=>FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (winRo P521Joint.K) E s t ∧
   (Scr s base 8192 ∧ ModOkA P521Joint.K.M 8192 C.p s.mem base ∧ NafFixed P521Joint.K C base s P v) ∧
@@ -75,27 +75,27 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
   have gen₁:=g₁.rebase uc₁ kc₁.rd kc₁.wr ((Exec.syms ec).trans (Exec.syms e1))
   have gen₂:=g₂.rebase uc₂ kc₂.rd kc₂.wr ((Exec.syms fc).trans (Exec.syms f1))
   -- `R = O` and the count.
-  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := headR_relCT hL hone_lt hc _ _ _ _ _ _ pc e2 f2
-  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := headR_ok hL hone_lt G₁ Sc1 Cc1 hv
+  obtain ⟨tr2, ⟨E2, p2⟩, a19, b19⟩ := headR_relCT hL hone_lt hc (by decide) _ _ _ _ _ _ pc e2 f2
+  obtain ⟨_, _, x2, S2, C2, _, Dl2, DJ2⟩ := headR_ok (B := 521) hL hone_lt G₁ Sc1 Cc1 hv (by decide)
   obtain ⟨_, rfl⟩ := Exec.det e2 x2
-  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := headR_ok hL hone_lt G₂ Tc1 Cc2 hv
+  obtain ⟨_, _, y2, T2, D2, _, Dl2', DJ2'⟩ := headR_ok (B := 521) hL hone_lt G₂ Tc1 Cc2 hv (by decide)
   obtain ⟨_, rfl⟩ := Exec.det f2 y2
-  have top := jointPoint_topB (B:=64*P521Joint.K.M.n) (u:=u) (v:=v) G P hu hv
-  change jointPoint G P u v 577=.infinity at top
+  have top := jointPoint_topB (B:=521) (u:=u) (v:=v) G P hu hv
+  change jointPoint G P u v 522=.infinity at top
   have hz:=Naf5.residual_zero_top hv
-  change Naf5.residual v 577=0 at hz
+  change Naf5.residual v 522=0 at hz
   have dj {a : State} (h : InvJ C (tmv C P521Joint.K.M.n base a P521Joint.K.R.x)
     (tmv C P521Joint.K.M.n base a P521Joint.K.R.y) (tmv C P521Joint.K.M.n base a P521Joint.K.R.z)
-    (mul (2*Naf5.residual v 577) P)) :
+    (mul (2*Naf5.residual v 522) P)) :
     InvJ C (tmv C P521Joint.K.M.n base a P521Joint.K.R.x)
     (tmv C P521Joint.K.M.n base a P521Joint.K.R.y) (tmv C P521Joint.K.M.n base a P521Joint.K.R.z)
-    (add (jointPoint G P u v 577) (jointPoint G P u v 577)) := by
+    (add (jointPoint G P u v 522) (jointPoint G P u v 522)) := by
       rw [top]
       rw [hz,Nat.mul_zero,Spec.Weierstrass.mul] at h
       exact h
   obtain ⟨tr3, p3, I3, J3, sy3, ty3⟩:=jointDigits_relCT hL hp hC hM3 hone_lt hP hG
-    (hC.onCurve_add (jointPoint_curve hC hG hP u v 577) (jointPoint_curve hC hG hP u v 577))
-    G₁ G₂ gen₁ gen₂ hc.step.digit mixed (j:=576) (by decide)
+    (hC.onCurve_add (jointPoint_curve hC hG hP u v 522) (jointPoint_curve hC hG hP u v 522))
+    G₁ G₂ gen₁ gen₂ hc.step.digit mixed (j:=521) (by decide)
     _ _ _ _ _ _ ⟨⟨E2,p2⟩,⟨S2,a19,Dl2,dj DJ2,C2⟩,⟨T2,b19,Dl2',dj DJ2',D2⟩,
       Exec.syms e2,Exec.syms f2⟩ e3 f3
   rw [jointPoint_step hC hG hP] at I3 J3

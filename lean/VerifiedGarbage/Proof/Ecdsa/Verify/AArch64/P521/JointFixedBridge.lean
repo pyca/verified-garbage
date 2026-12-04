@@ -37,6 +37,9 @@ theorem fixedStep_of_source {C : Curve} {base T : Addr} {P G : Point C} {s₀ : 
   exact one
  exact fixedDigit_ok hL hp hC hM3 hone hD hG hA ⟨hF.ro_lt, hF.zero, hF.pt, hF.digits⟩ h ho src hj gb
 
+/-- The scalars have 521 bits. -/
+theorem n_lt : p521.C.n<2^521 := by decide +kernel
+
 /-- The concrete fixed generator discharges the loop's arithmetic callback. -/
 theorem window_source_ok {C : Curve} {base T : Addr} {u v : Nat} (hL : NafLay P521Joint.K 8192)
  (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hC : Law C) (hM3 : AM3 C)
@@ -45,7 +48,7 @@ theorem window_source_ok {C : Curve} {base T : Addr} {u v : Nat} (hL : NafLay P5
  {P G : Point C} (hP : onCurve C P=true) (hG : onCurve C G=true) {s : State}
  (hs : Scr s base 8192) (hm : ModOkA P521Joint.K.M 8192 C.p s.mem base)
  (hf : NafFixed P521Joint.K C base s P v) (hz : tmv C P521Joint.K.M.n base s P521Joint.K.P.z=1)
- (hv : v<2^(64*P521Joint.K.M.n)) (hu : u<2^(64*P521Joint.K.M.n))
+ (hv : v<2^521) (hu : u<2^521)
  (source : FixedGenerator C base 8192 G T s)
  (bytes : ∀j<577,s.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j) :
  WP isa P521Joint.window s fun t=>Scr t base 8192 ∧ KeepRegs (nafClob P521Joint.K.M.n) s t ∧

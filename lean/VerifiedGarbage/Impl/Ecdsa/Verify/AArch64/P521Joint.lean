@@ -40,7 +40,7 @@ def step : Prog isa := .seq (.block [decCounter]) <|
  .seq double digits
 def window : Prog isa :=
  .seq (PubNaf.table K (some lin)) <| .seq (PubNaf.cache K) <|
- .seq (.block (infinity K K.R ++ [.movz .x .x19 576 0])) <|
+ .seq (.block (infinity K K.R ++ [.movz .x .x19 521 0])) <|
  .seq digits <| .seq (.loop step (.nonzero .x .x19)) (PubNaf.finish K)
 def points : Prog isa := .seq prep7 <| .seq (PubNaf.prep K (p521.sl V)) window
 

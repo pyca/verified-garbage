@@ -22,12 +22,14 @@ structure JointWinPublic (base T : Addr) (P : Point p521.C) (u v : Nat) (s t : S
  rightU : sv p521 base t U=u
  sourceLeft : FixedGenerator p521.C base 8192 (G p521.C) T s
  sourceRight : FixedGenerator p521.C base 8192 (G p521.C) T t
+ leftLt : u<2^521
+ rightLt : v<2^521
 
 theorem jointMul_relCT (hc : CfgOk p521) (hC : Law p521.C)
  (hO : PrimeOrder p521.C) (hn17 : 17≤p521.C.n)
  (h7 : PubNafWide.PrepChecks P521Joint.KG (p521.sl U))
  (h5 : PubNaf.PrepChecks P521Joint.K (p521.sl V))
- (hwin : WindowChecks P521Joint.K (some P521Joint.lin))
+ (hwin : WindowChecks P521Joint.K (some P521Joint.lin) 521)
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  {base T : Addr} {P : Point p521.C} {u v : Nat} (hP : onCurve p521.C P=true) :
  RelCT isa (JointWinPublic base T P u v) P521Joint.points
@@ -62,12 +64,6 @@ theorem jointMul_relCT (hc : CfgOk p521) (hC : Law p521.C)
      simp only [show P521Joint.K.M.n=p521.n from rfl]
      exact (vt x hx).trans ((h.win.fields x hx).symm.trans (vs x hx).symm)),
     sps.trans (h.win.sp.trans spt.symm)⟩
- have vb : v<2^(64*P521Joint.K.M.n) := by
-   rw [←h.win.left.scalar,show P521Joint.K.M.n=p521.n from rfl]
-   exact wordsVal_lt ..
- have ub : u<2^(64*P521Joint.K.M.n) := by
-   rw [←h.leftU,show P521Joint.K.M.n=p521.n from rfl]
-   exact wordsVal_lt ..
  have zs':=zs
  have zt':=zt
  simp only [packedQ,Cfg.packedNafQ,Cfg.winCfg,Cfg.pt] at zs' zt'
@@ -80,7 +76,7 @@ theorem jointMul_relCT (hc : CfgOk p521) (hC : Law p521.C)
    rw [show P521Joint.K.M.n=p521.n from rfl,toM_cmont hc.toBaseCfgOk]; rfl
  obtain ⟨hw,post⟩:=jointWindow_relCT (packedNafLay hc rfl)
    (unitMod_pow_two hc.p_odd (64*P521Joint.K.M.n)) hC hc.am3 (by simpa only [show P521Joint.K.M.n=p521.n from rfl] using hc.p_lt)
-   (Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])) one hwin mixed hO hn17 hP hc.onG vb ub zs'
+   (Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])) one hwin mixed hO hn17 hP hc.onG h.rightLt h.leftLt zs'
    _ _ _ _ _ _ ⟨pair,⟨ss,ms,Fs⟩,⟨st,mt,Ft⟩,genS,genT⟩ ws wt
  exact ⟨by rw [he,hw],post⟩
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

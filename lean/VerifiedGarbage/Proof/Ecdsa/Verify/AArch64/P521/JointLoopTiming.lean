@@ -15,16 +15,16 @@ theorem jointLoop_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
  (checks : StepChecks P521Joint.K)
  (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R) :
- RelCT isa (JointRelation C base P G u v 576 s₀ t₀)
+ RelCT isa (JointRelation C base P G u v 521 s₀ t₀)
   (.loop P521Joint.step (.nonzero .x .x19)) (JointRelation C base P G u v 0 s₀ t₀) := by
- let I := fun j s t=>1≤j ∧ j≤576 ∧ JointRelation C base P G u v j s₀ t₀ s t
+ let I := fun j s t=>1≤j ∧ j≤521 ∧ JointRelation C base P G u v j s₀ t₀ s t
  have step : ∀j,RelCT isa (I j) P521Joint.step (fun s t=>
    eval (.nonzero .x .x19) s=eval (.nonzero .x .x19) t ∧
    (eval (.nonzero .x .x19) s=some false → JointRelation C base P G u v 0 s₀ t₀ s t) ∧
    (eval (.nonzero .x .x19) s=some true → ∃n<j,I n s t)) := by
   intro j
   by_cases hj : 1≤j
-  · by_cases hn : j≤576
+  · by_cases hn : j≤521
     · have e : j-1+1=j := by omega_using [hj]
       refine (jointStep_relCT hL hp hC hM3 hone hP hG hF₁ hF₂ g₁ g₂ checks mixed
        (j:=j-1) (by omega_using [hn])).mono (P':=I j) (fun _ _ h=>by rw [e]; exact h.2.2) ?_
@@ -53,5 +53,5 @@ theorem jointLoop_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
         exact ⟨j-1,by omega_using [hj],by omega_using [hz],by omega_using [hn],h⟩
     · exact RelCT.of_false (fun _ _ h=>hn h.2.1)
   · exact RelCT.of_false (fun _ _ h=>hj h.1)
- exact (RelCT.loop I step 576).mono (fun _ _ h=>⟨by decide,by decide,h⟩) (fun _ _ h=>h)
+ exact (RelCT.loop I step 521).mono (fun _ _ h=>⟨by decide,by decide,h⟩) (fun _ _ h=>h)
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint
