@@ -183,7 +183,7 @@ def isOnes : Nat → Y → Bool
   | _, _ => false
 
 def St.step (R : Rules) (σ : St) : M → Option St
-  | .row d k => bif Nat.blt k 162 then some (σ.set d ((rows.getD k []).map .c)) else none
+  | .row d k => bif Nat.blt k 165 then some (σ.set d ((rows.getD k []).map .c)) else none
   | .mov d a => some (σ.set d (σ.reg a))
   | .perm d i b => some (σ.set d (permL (σ.reg d) (σ.reg b) (σ.reg i)))
   | .rol d a => some (σ.set d (rolL (σ.reg a)))
@@ -431,14 +431,14 @@ theorem hi_one (x : BitVec 16) : (mulWordsSigned x 1#16).extractLsb' 16 16 = x.s
   · rename_i h; rw [show i = 0 by omega_using [h]]; rfl
   · rfl
 
-theorem cadd_ok {x t : XReg} {s : State} (hx : x ≠ t) (ht : t ≠ .xmm15) (h14 : ∀ e < 32, s.zword .xmm14 e = 1#16)
+theorem cadd_ok {x t o : XReg} {s : State} (hx : x ≠ t) (ht : t ≠ .xmm15) (ho : ∀ e < 32, s.zword o e = 1#16)
     (hq : ∀ e < 32, s.zword .xmm15 e = 3329#16) :
-    WP isa (.block [zb .vpmulhw t x .xmm14, zb .vpandq t t .xmm15, zb .vpaddw x x t]) s fun s' => Same [x, t] s s' ∧
+    WP isa (.block [zb .vpmulhw t x o, zb .vpandq t t .xmm15, zb .vpaddw x x t]) s fun s' => Same [x, t] s s' ∧
       ∀ e < 32, s'.zword x e = W.caddW (s.zword x e) := by
-  refine wp_zop (upd_mulhw s t x .xmm14) fun s1 u1 => wp_zop (upd_and s1 t t .xmm15) fun s2 u2 =>
+  refine wp_zop (upd_mulhw s t x o) fun s1 u1 => wp_zop (upd_and s1 t t .xmm15) fun s2 u2 =>
     wp_zop (upd_addw s2 x x t) fun s3 u3 => WP.block_nil
       ⟨((u1.same.trans u2.same).trans u3.same).mono (by simp), fun e he => ?_⟩
-  rw [u3.val e he, u2.val e he, u2.other x hx e he, u1.val e he, u1.other x hx e he, u1.other _ ht.symm e he, h14 e he, hq e he,
+  rw [u3.val e he, u2.val e he, u2.other x hx e he, u1.val e he, u1.other x hx e he, u1.other _ ht.symm e he, ho e he, hq e he,
     hi_one]
   rfl
 
@@ -482,7 +482,7 @@ theorem val_lt {c : Cst} (h : cstOk c = true) : c.val < 65536 := by
   | z k => exact Nat.lt_trans (zc_lt k) (by decide)
   | zn k => exact Nat.mod_lt _ (by decide)
 
-theorem rows_length : rows.length = 162 := by decide +kernel
+theorem rows_length : rows.length = 165 := by decide +kernel
 
 theorem rows_all : rows.all (·.all cstOk) = true := by decide +kernel
 
@@ -497,10 +497,10 @@ theorem rows_ok (k e : Nat) : ((rows.getD k []).getD e default).val < 65536 := b
     · simp only [Option.getD_some, h']
       exact List.all_eq_true.mp (List.all_eq_true.mp rows_all r (List.mem_of_getElem? h)) c (List.mem_of_getElem? h')
 
-theorem zTab_length : zTab.length = 1296 := by
+theorem zTab_length : zTab.length = 1320 := by
   rw [zTab, length_flatMap (m := 8) fun _ => by simp, rows_length]
 
-theorem zTab_get {k i : Nat} (hk : k < 162) (hi : i < 8) {j : Nat} (hj : j < 4) :
+theorem zTab_get {k i : Nat} (hk : k < 165) (hi : i < 8) {j : Nat} (hj : j < 4) :
     (zTab.getD (8 * k + i) 0).extractLsb' (16 * j) 16 = BitVec.ofNat 16 ((rows.getD k []).getD (4 * i + j) default).val := by
   rw [zTab, getD_flatMap (m := 8) (fun _ => by simp) [] 0 rows k i (by rw [rows_length]; exact hk) hi]
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some, Option.getD_some]
@@ -514,7 +514,7 @@ theorem zTab_get {k i : Nat} (hk : k < 162) (hi : i < 8) {j : Nat} (hj : j < 4) 
     simp only [Nat.reduceMul, Nat.reducePow, Nat.add_zero]
     omega_using [h0, h1, h2, h3]
 
-theorem ztbl_ok {s : State} {d : XReg} {k : Nat} (hk : k < 162) (hb : s.gpr .r9 = s.syms zTbl) :
+theorem ztbl_ok {s : State} {d : XReg} {k : Nat} (hk : k < 165) (hb : s.gpr .r9 = s.syms zTbl) :
     WP isa (.block [zrow d k]) s fun s' => WUpd s s' d fun e => BitVec.ofNat 16 ((rows.getD k []).getD e default).val := by
   have hn : (s.ea { base := .r9, disp := 64 * k } - s.gpr .r9).toNat = 64 * k := by
     rw [show s.ea { base := .r9, disp := 64 * k } = s.gpr .r9 + BitVec.ofNat 64 (64 * k) from ea_at s .r9 (64 * k),

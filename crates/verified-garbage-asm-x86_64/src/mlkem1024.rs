@@ -696,6 +696,10 @@ pub(crate) mod vg_mlkem1024_kpke_encrypt_avx512;
 pub(crate) mod vg_mlkem1024_kpke_keygen;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_kpke_keygen_avx512.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_cbd2_avx2.rs"]
 pub(crate) mod vg_mlkem16_cbd2_avx2;
 

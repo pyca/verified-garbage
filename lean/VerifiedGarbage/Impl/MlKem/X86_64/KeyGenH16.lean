@@ -50,11 +50,11 @@ def oEH : Nat := 23552
 def oZK : Nat := 26624
 
 /-- `vg_mlkem768_kpke_keygen_ntt(dk, SH, EH, R, ZK)`. -/
-def nttAt : Prog isa := K.L.kgNttAt (.r13, 0) (sc oSH) (sc oEH) (sc K.oR) (sc oZK)
+def nttAt (M : KMul) : Prog isa := K.L.kgNttAt M (.r13, 0) (sc oSH) (sc oEH) (sc K.oR) (sc oZK)
 
 /-- `vg_mlkem768_kpke_keygen_row(ek + 384 i, Â[i], SH, EH + 1024 i, ZK)`. -/
-def rowAt (i : Nat) : Prog isa :=
-  K.L.kgRowAt (.r12, 384 * i) (Top16.aP K (K.L.k * i)) (sc oSH) (sc (oEH + 1024 * i)) (sc oZK)
+def rowAt (M : KMul) (i : Nat) : Prog isa :=
+  K.L.kgRowAt M (.r12, 384 * i) (Top16.aP K (K.L.k * i)) (sc oSH) (sc (oEH + 1024 * i)) (sc oZK)
 
 /-- How many blocks of `pad(ek)` the fragment of row `i` absorbs, and the first. -/
 def hm : Nat → Nat × Nat
@@ -100,9 +100,9 @@ def tail : Prog isa :=
 state zeroed, the noise they give, `nttAt`, and the rows after, with the
 matrix's fragments `b`, and the tail. -/
 def rows (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
-  .seq (frag0 K c.prfName p) (.seq (.block (Encaps16.hzero K)) (.seq (cbdP K c.arith 0) (.seq (cbdP K c.arith 1) (.seq (nttAt K)
-    (.seq (ifOk (rowAt K 0)) (.seq (frag K c b 1) (.seq (ifOk (rowAt K 1)) (.seq (frag K c b 2)
-      (ifOk (.seq (rowAt K 2) (tail K)))))))))))
+  .seq (frag0 K c.prfName p) (.seq (.block (Encaps16.hzero K)) (.seq (cbdP K c.arith 0) (.seq (cbdP K c.arith 1) (.seq (nttAt K c.mul)
+    (.seq (ifOk (rowAt K c.mul 0)) (.seq (frag K c b 1) (.seq (ifOk (rowAt K c.mul 1)) (.seq (frag K c b 2)
+      (ifOk (.seq (rowAt K c.mul 2) (tail K)))))))))))
 
 end KeyGenH16
 

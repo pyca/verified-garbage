@@ -98,6 +98,9 @@ def crows (d : Nat) : List (List Cst) :=
   [row32w fun _ => .w (1664 * 1665 ^ d % 3329), row32w fun _ => .w z, row32w fun _ => .w (z * 62209 % 65536),
     row32w fun _ => .w (2 ^ d - 1)]
 
+/-- Where byte `i` of 12 comes from, the first three of each doubleword (`put12`). -/
+def shuf12 (i : Nat) : Nat := if i < 12 then i / 3 * 4 + i % 3 else 128
+
 /-- The rows of the table, 32 words each:
 * 0: `q`;
 * 1, 3, 5, 7: the permutations of `NTT`, and of `NTT⁻¹`: its first layer's,
@@ -114,7 +117,8 @@ def crows (d : Nat) : List (List Cst) :=
   with; 116 and 117: the places of the bits of `m`, and their masks;
 * 118, 128, 138 and 148: `Compress_d` of 10, 11, 4 and 5 bits (`crows`), and what puts its values next to each
   other (`prows`); 158 and 159: 1 and `2ᵈ`, for pairs of those of 4 and of 5 bits;
-* 160 and 161: the words of `m` with each bit, and what moves it to the top. -/
+* 160 and 161: the words of `m` with each bit, and what moves it to the top;
+* 162: 1 and `2¹²`, for pairs of coefficients; 163 and 164: what puts these next to each other. -/
 def rows : List (List Cst) :=
   [row32w fun _ => .w 3329] ++ ixrows rot ++ ixrows (fun p => unrot (31 - p)) ++ ixrows (fun p => 31 - unrot p) ++
   ixrows unrot ++ zrows (fun _ => 128) ++ zrows (fun _ => 131) ++ zrows (fun _ => 129) ++ zrows (fun _ => 130) ++
@@ -130,7 +134,9 @@ def rows : List (List Cst) :=
     row32w fun e => .w (e / 2 + 16 * (e % 2)), row32w fun e => .w (2 ^ (e / 2))] ++
   crows 10 ++ prows 10 id ++ crows 11 ++ prows 11 id ++ crows 4 ++ prows 8 (2 * ·) ++ crows 5 ++ prows 10 (2 * ·) ++
   [row32w fun e => .w (if e % 2 = 0 then 1 else 16), row32w fun e => .w (if e % 2 = 0 then 1 else 32),
-    row32w fun e => .w (e / 16), row32w fun e => .w (2 ^ (15 - e % 16))]
+    row32w fun e => .w (e / 16), row32w fun e => .w (2 ^ (15 - e % 16)),
+    row32w fun e => .w (if e % 2 = 0 then 1 else 4096), row32w fun e => .w (shuf12 (2 * (e % 8)) + 256 * shuf12 (2 * (e % 8) + 1)),
+    row32w fun e => .w (if e < 24 then e / 6 * 8 + e % 6 else 31)]
 
 /-- The table. -/
 def zTab : List (BitVec 64) := rows.flatMap fun r => (List.range 8).map fun j =>

@@ -713,7 +713,7 @@ vg_mlkem768_keygen_body_avx512:
 	add rcx, 8704
 	mov r8, rbx
 	add r8, 26624
-	call {vg_mlkem768_kpke_keygen_ntt}
+	call {vg_mlkem768_kpke_keygen_ntt_avx512}
 	test r15d, r15d
 	jne 28f
 	jmp 29f
@@ -728,7 +728,7 @@ vg_mlkem768_keygen_body_avx512:
 	add rcx, 23552
 	mov r8, rbx
 	add r8, 26624
-	call {vg_mlkem768_kpke_keygen_row}
+	call {vg_mlkem768_kpke_keygen_row_avx512}
 29:
 	mov rdi, rbx
 	add rdi, 19208
@@ -828,7 +828,7 @@ vg_mlkem768_keygen_body_avx512:
 	add rcx, 24576
 	mov r8, rbx
 	add r8, 26624
-	call {vg_mlkem768_kpke_keygen_row}
+	call {vg_mlkem768_kpke_keygen_row_avx512}
 216:
 	mov rdi, rbx
 	add rdi, 19208
@@ -928,7 +928,7 @@ vg_mlkem768_keygen_body_avx512:
 	add rcx, 25600
 	mov r8, rbx
 	add r8, 26624
-	call {vg_mlkem768_kpke_keygen_row}
+	call {vg_mlkem768_kpke_keygen_row_avx512}
 	mov rdi, r12
 	add rdi, 1152
 	mov rsi, rbx

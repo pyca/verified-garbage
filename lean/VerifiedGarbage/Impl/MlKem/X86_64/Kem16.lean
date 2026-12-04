@@ -63,11 +63,11 @@ def noise (c : Callee4) (n : Nat) : Prog isa :=
   .seq (c.prfs 0 n K.oPR (K.oW / 32)) (seqR (cbdN K c.arith) 0 n)
 
 /-- `ŝ`, `t̂` encoded to the keys, and the keys' last pieces. -/
-def kgTail : Prog isa :=
-  .seq (K.L.kpkeKgAt (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) (KeyGen.fin K.L)
+def kgTail (M : KMul) : Prog isa :=
+  .seq (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) (KeyGen.fin K.L)
 
 /-- Key generation after `Â`, if every `SampleNTT` succeeded. -/
-def kgRest (c : Callee4) : Prog isa := .seq (noise K c (2 * K.L.k)) (kgTail K)
+def kgRest (c : Callee4) : Prog isa := .seq (noise K c (2 * K.L.k)) (kgTail K c.mul)
 
 /-- `ρ` to `SB`, from the key at `E`, and `Â`. -/
 def encMat (s8 : Bool) (p : String × Prog isa) (E : Ptr) : Prog isa :=

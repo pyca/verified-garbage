@@ -69,8 +69,10 @@ theorem calleeOk_of_bits {k : Contract isa} {c : Prog isa}
 /-- The three functions' checks, in one declaration: the kernel evaluates the
 code they share once. -/
 theorem kpke1024_checks :
-    ((kpkeKg kem1024 .avx2 keygenMul16Y).allInstrs (hasBits (bSp + bNs)) &&
-      (kpkeKg kem1024 .avx2 keygenMul16Y).depth == 0 && ctlOk (kpkeKg kem1024 .avx2 keygenMul16Y)) = true ∧
+    ((KMul.avx2.kg kem1024).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx2.kg kem1024).depth == 0 && ctlOk (KMul.avx2.kg kem1024)) = true ∧
+    ((KMul.avx512.kg kem1024).allInstrs (hasBits (bSp + bNs)) &&
+      (KMul.avx512.kg kem1024).depth == 0 && ctlOk (KMul.avx512.kg kem1024)) = true ∧
     ((KMul.avx2.enc kem1024).allInstrs (hasBits (bSp + bNs)) &&
       (KMul.avx2.enc kem1024).depth == 0 && ctlOk (KMul.avx2.enc kem1024)) = true ∧
     ((KMul.avx512.enc kem1024).allInstrs (hasBits (bSp + bNs)) &&
@@ -82,13 +84,15 @@ theorem kpke1024_checks :
   lit_decide
 
 theorem KpkeOk.k1024 : KpkeOk kem1024 where
-  kg := calleeOk_of_bits kpkeKg1024Y_correct kpkeKg1024Y_ct kpke1024_checks.1
+  kg := fun {M} => calleeOk_of_bits (kpkeKg1024_correct M) (kpkeKg1024_ct M) (match M with
+    | .avx2 => kpke1024_checks.1
+    | .avx512 => kpke1024_checks.2.1)
   enc := fun {M} => calleeOk_of_bits (kpkeEnc1024_correct M) (kpkeEnc1024_ct M) (match M with
-    | .avx2 => kpke1024_checks.2.1
-    | .avx512 => kpke1024_checks.2.2.1)
+    | .avx2 => kpke1024_checks.2.2.1
+    | .avx512 => kpke1024_checks.2.2.2.1)
   dec := fun {M} => calleeOk_of_bits (kpkeDec1024_correct M) (kpkeDec1024_ct M) (match M with
-    | .avx2 => kpke1024_checks.2.2.2.1
-    | .avx512 => kpke1024_checks.2.2.2.2)
+    | .avx2 => kpke1024_checks.2.2.2.2.1
+    | .avx512 => kpke1024_checks.2.2.2.2.2)
 
 end VG.Proof.MlKem1024.X86_64
 
