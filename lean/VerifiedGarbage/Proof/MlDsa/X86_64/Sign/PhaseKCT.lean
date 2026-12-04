@@ -623,6 +623,7 @@ structure EF (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   r15 : s.gpr .r15 = 0
   t_lt : t < 814
   rej : RejT p σ t
+  kp : KpT p σ t s
 
 /-- What the challenge's windows need of the layout. -/
 def wnChk (p : Params) : Bool := winChk (sgB p) (sgW p) cP && keepB (sgB p) [(sc oWN, 244)] cP 1024
@@ -800,7 +801,8 @@ theorem kBranch_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t 
     obtain ⟨hP9, hcs9⟩ := postB_of_keep (D := D) k9 (by decide) hf hy9 (L8.cW c10)
     have hP9' : PPostB D s8 s9 [(sc oKAP, 8)] := hP9
     refine .inr ⟨B8.l.k.step hP9' c19, ?_, by rw [L8.keepW hP9' c20, B8.l.cnt], B8.some, hfail,
-      by rw [hcs9 _ (by decide), hcs8 _ (by decide), h.r15]; exact bit_zero.mpr hfail, B8.l.t_lt, B8.l.rej⟩
+      by rw [hcs9 _ (by decide), hcs8 _ (by decide), h.r15]; exact bit_zero.mpr hfail, B8.l.t_lt, B8.l.rej,
+      B8.l.kp.step L8 hP9' ((Bool.and_eq_true _ _).mp c19).2⟩
     rw [hP9'.pa (by decide), hm9, Mem.readW_writeW_self64, B8.l.kap, ofNat64_add, Nat.mul_succ]
 
 /-- The test of `r15` after `z[k - 1]` keeps the checks of `z`. -/

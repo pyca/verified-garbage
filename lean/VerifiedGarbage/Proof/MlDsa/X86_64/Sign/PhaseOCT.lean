@@ -119,7 +119,7 @@ theorem loop_none_exh {p : Params} {σ : State} (h : RejT p σ 814) : loopF p σ
 
 /-- After iteration `t`: the loop continues with iteration `t + 1`, or ends. -/
 def LP (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop :=
-  (s.zf = some false ∧ IL p D SL σ (t + 1) s) ∨ (s.zf = some true ∧ XS p D SL σ s)
+  (s.zf = some false ∧ HL p D SL σ (t + 1) s) ∨ (s.zf = some true ∧ XS p D SL σ s)
 
 /-- What the end of an iteration needs of the layout. -/
 def lChk (p : Params) : Bool :=
@@ -165,7 +165,11 @@ theorem dec_end {D : Nat} {p : Params} (hp : ParamsOk p) (hc : lChk p = true) {�
       refine .inr ⟨by rw [hz]; rfl, K, .inl (e15.trans h.r15),
         fun h1 => absurd (h1.symm.trans (e15.trans h.r15)) (by decide), fun _ => loop_none_exh hr⟩
     · have hne : decide (814 - t - 1 = 0) = false := by have := h.t_lt; simp only [decide_eq_false_iff_not]; omega_using [ht, this]
-      refine .inl ⟨by rw [hz, hne], K, by rw [L.keepW hP k2, h.kap], ?_, by have := h.t_lt; omega_using [ht, this], hr⟩
+      refine .inl ⟨by rw [hz, hne], ⟨K, by rw [L.keepW hP k2, h.kap], ?_, by have := h.t_lt; omega_using [ht, this], hr⟩,
+        fun h4 hl => ?_⟩
+      on_goal 2 =>
+        have := h.kp.step L hP ((Bool.and_eq_true _ _).mp k1).2 hl
+        rwa [show t / 4 = (t + 1) / 4 by omega_using [h4]] at this
       rw [hP.pa (by decide), hm, Mem.readW_writeW_self64, h.cnt,
         ofNat64_sub_one (by have := h.t_lt; omega_using [this]) (by have := h.t_lt; omega_using []), Nat.sub_sub]
   · -- `SampleInBall` failed
@@ -237,7 +241,7 @@ theorem decF {D : Nat} {p : Params} (hc : lChk p = true) {σ : State} {s : State
 
 theorem iter_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hp : ParamsOk p) (hdot : DotSl P p SL) (hc1 : cChk p = true)
     (hc2 : bChk p = true) (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) {σ : State} {t : Nat} {s : State}
-    (h : IL p D SL σ t s) : WP isa (iter P p) s (LP p D SL σ t) := by
+    (h : HL p D SL σ t s) : WP isa (iter P p) s (LP p D SL σ t) := by
   unfold iter
   refine WP.seq (WP.mono (commit_ok hP hdot hc1 h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (ball_ok hP hc2 h1) fun s2 h2 => ?_)
@@ -254,7 +258,7 @@ theorem iter_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hp : P
 /-! ## The loop -/
 
 theorem loopInit_ok {D : Nat} {p : Params} (hc4 : lChk p = true) {σ : State} {s : State} (h : IK p D SL σ s) :
-    WP isa (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814)) s (IL p D SL σ 0) := by
+    WP isa (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814)) s (HL p D SL σ 0) := by
   have hc4' := hc4
   simp only [lChk, Bool.and_eq_true] at hc4'
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, -⟩, k1⟩, kk'⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, wk⟩, ik⟩ := hc4'
@@ -263,16 +267,16 @@ theorem loopInit_ok {D : Nat} {p : Params} (hc4 : lChk p = true) {σ : State} {s
   refine WP.mono (setQ_okB L (by decide) (by decide) wk) fun s1 ⟨hP1, _, hm1⟩ => ?_
   have K1 := h.step hP1 ik
   refine WP.mono (setQ_okB K1.d.im.st.lay (by decide) (by decide) w1) fun s2 ⟨hP2, _, hm2⟩ => ?_
-  exact ⟨K1.step hP2 k1, by
+  exact ⟨⟨K1.step hP2 k1, by
       rw [K1.d.im.st.lay.keepW hP2 kk', hP1.pa (by decide), hm1, Mem.readW_writeW_self64]; rfl,
-    by rw [hP2.pa (by decide), hm2, Mem.readW_writeW_self64], by decide, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+    by rw [hP2.pa (by decide), hm2, Mem.readW_writeW_self64], by decide, fun _ h => absurd h (Nat.not_lt_zero _)⟩, fun h => absurd rfl h⟩
 
 theorem signLoop_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hp : ParamsOk p) (hdot : DotSl P p SL) (hc1 : cChk p = true)
     (hc2 : bChk p = true) (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) {σ : State} {s : State}
     (h : IK p D SL σ s) : WP isa (Impl.MlDsa.X86_64.Sign.signLoop P p) s (XS p D SL σ) := by
   unfold Impl.MlDsa.X86_64.Sign.signLoop
   refine WP.seq (WP.mono (loopInit_ok hc4 h) fun s2 I0 => ?_)
-  refine WP.loop (M := isa) (fun n s => ∃ t, n = 814 - t ∧ IL p D SL σ t s) (fun n s ⟨t, hn, hs⟩ => ?_) 814 s2
+  refine WP.loop (M := isa) (fun n s => ∃ t, n = 814 - t ∧ HL p D SL σ t s) (fun n s ⟨t, hn, hs⟩ => ?_) 814 s2
     ⟨0, rfl, I0⟩
   refine WP.mono (iter_ok hP hp hdot hc1 hc2 hc3 hc3' hc4 hs) fun s' h' => ?_
   have hev : ∀ s : State, isa.eval .ne s = s.zf.map (!·) := fun _ => rfl
@@ -498,7 +502,7 @@ theorem zf_of_eval {s : State} {b : Bool} (h : s.zf.map (!·) = some b) : s.zf =
   | some c => rw [hz] at h; cases c <;> cases b <;> simp_all
 
 theorem LP.il {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : LP p D SL σ t s) (hz : s.zf = some false) :
-    IL p D SL σ (t + 1) s := by
+    HL p D SL σ (t + 1) s := by
   rcases h with ⟨_, h⟩ | ⟨h, _⟩
   · exact h
   · rw [hz] at h; cases h
@@ -519,7 +523,7 @@ abbrev OX (p : Params) (D : Nat) (SL : List String) (x y : State) : Prop :=
 
 /-- After iteration `t` of two runs: both continue, leaking the same from then on, or both end. -/
 abbrev IX (p : Params) (D : Nat) (SL : List String) (t : Nat) (x y : State) : Prop :=
-  x.zf = y.zf ∧ (x.zf = some false → RS p D SL (LeakEq p (t + 1)) (fun σ s => IL p D SL σ (t + 1) s) x y) ∧
+  x.zf = y.zf ∧ (x.zf = some false → RS p D SL (LeakEq p (t + 1)) (fun σ s => HL p D SL σ (t + 1) s) x y) ∧
     (x.zf = some true → OX p D SL x y)
 
 section
@@ -579,7 +583,7 @@ theorem ax_zero {s : State} (hz : s.zf = some ((s.gpr .rax).setWidth 32 == 0)) (
 
 theorem iter_tr {P : Prims} (hP : PrimsOk P D SL) (hp : ParamsOk p) (hdot : DotSl P p SL) (hc1 : cChk p = true) (hc2 : bChk p = true)
     (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) {t : Nat} (ht : t < 814) :
-    RelCT isa (RS p D SL (LeakEq p t) fun σ s => IL p D SL σ t s) (iter P p) (IX p D SL t) := by
+    RelCT isa (RS p D SL (LeakEq p t) fun σ s => HL p D SL σ t s) (iter P p) (IX p D SL t) := by
   have hc2' := hc2
   simp only [bChk, Bool.and_eq_true, decide_eq_true_eq] at hc2'
   obtain ⟨⟨⟨c1, -⟩, -⟩, hbp⟩ := hc2'
@@ -625,11 +629,11 @@ theorem signLoop_tr {P : Prims} (hP : PrimsOk P D SL) (hp : ParamsOk p) (hdot : 
     (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) :
     RelCT isa (RS p D SL (LeakEq p 0) fun σ s => IK p D SL σ s) (Impl.MlDsa.X86_64.Sign.signLoop P p) (OX p D SL) := by
   unfold Impl.MlDsa.X86_64.Sign.signLoop
-  refine RelCT.seq (liftT (J := fun σ s => IL p D SL σ 0 s) (fun _ _ h => h.d.im.st) (fun _ _ _ h => loopInit_ok hc4 h)
+  refine RelCT.seq (liftT (J := fun σ s => HL p D SL σ 0 s) (fun _ _ h => h.d.im.st) (fun _ _ _ h => loopInit_ok hc4 h)
     (block_tr rfl fun x y h => lrel_rbx h)) ?_
   have hev : ∀ s : State, isa.eval .ne s = s.zf.map (!·) := fun _ => rfl
   refine RelCT.mono (RelCT.loop (M := isa)
-    (fun n x y => ∃ t, n = 814 - t ∧ RS p D SL (LeakEq p t) (fun σ s => IL p D SL σ t s) x y) (fun n => ?_) 814)
+    (fun n x y => ∃ t, n = 814 - t ∧ RS p D SL (LeakEq p t) (fun σ s => HL p D SL σ t s) x y) (fun n => ?_) 814)
     (fun x y h => ⟨0, rfl, h⟩) fun _ _ h => h
   intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨t, hn, hr⟩ e₁ e₂
   have ht : t < 814 := by obtain ⟨_, _, _, _, _, _, i₁, _⟩ := hr; exact i₁.t_lt

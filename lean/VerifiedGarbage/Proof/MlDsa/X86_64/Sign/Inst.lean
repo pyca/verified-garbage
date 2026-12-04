@@ -50,7 +50,6 @@ def prims : Prims where
   mul := Impl.MlDsa.X86_64.Arith.mul
   add := Impl.MlDsa.X86_64.Arith.add
   sub := Impl.MlDsa.X86_64.Arith.sub
-  expandMask := Impl.MlDsa.X86_64.Sample.expandMask
   ball := Impl.MlDsa.X86_64.Sample.sampleInBall
   highBits := Impl.MlDsa.X86_64.Round.highBits
   lowBits := Impl.MlDsa.X86_64.Round.lowBits
@@ -143,8 +142,6 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
   mul := calleeOf v.ok.mul
   add := calleeOf v.ok.add
   sub := calleeOf v.ok.sub
-  expandMask := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.expandMask) (by decide +kernel)
-    ⟨16, by decide, Proof.MlDsa.X86_64.Sample.expandMask_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.expandMask)
   ball := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.ball) (by decide +kernel)
     ⟨16, by decide, Proof.MlDsa.X86_64.Sample.sampleInBall_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.ball)
   highBits := calleeOf v.ok.highBits
