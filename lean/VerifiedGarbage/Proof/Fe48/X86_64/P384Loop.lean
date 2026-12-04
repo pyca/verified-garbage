@@ -670,6 +670,12 @@ structure VLay (K : JacWinCfg) (size : Nat) : Prop where
   tmp : K.M.tmp + 48 ≤ 2240 ∨ 3536 ≤ K.M.tmp
   mo : K.M.mo + 48 ≤ 2240 ∨ 3536 ≤ K.M.mo
   bits : K.bits + 5 * K.J ≤ 2240 ∨ 3536 ≤ K.bits
+  ry : K.R.y = K.R.x + 48
+  dy : K.D.y = K.D.x + 48
+  imm : K.tbl + 240 < 2 ^ 31
+  tv : K.tbl + 3840 ≤ 2240 ∨ 3536 ≤ K.tbl
+  tt : K.M.tmp + 48 ≤ K.tbl ∨ K.tbl + 3840 ≤ K.M.tmp
+  mt : K.M.mo + 48 ≤ K.tbl ∨ K.tbl + 3840 ≤ K.M.mo
 
 theorem VLay.loopW {K : JacWinCfg} {size : Nat} (h : VLay K size) : ∀ w ∈ jwLoopW K, w.1 + w.2 ≤ 2240 ∨ 3536 ≤ w.1 := by
   intro w hw

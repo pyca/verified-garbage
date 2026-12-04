@@ -166,7 +166,7 @@ def maskWords : List Nat := [1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0].map fun b
 
 /-- Where in them the mask of the lanes `m` is. -/
 def maskAt (m : Nat) : Nat := match m with
-  | 1 => 1 | 2 => 7 | 4 => 10 | 8 => 2 | 3 => 0 | 12 => 3 | _ => 5
+  | 1 => 1 | 2 => 7 | 4 => 10 | 8 => 2 | 3 => 0 | 12 => 3 | 6 => 4 | _ => 5
 
 /-- All the constants at `r10`. -/
 def kwords : List Nat := (pool.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]) ++ maskWords
@@ -237,6 +237,49 @@ def add4 : List Instr := limbs [mk 28 2, mk 29 1, mk 30 4, mk 31 8] fun i =>
 def add5 : List Instr := limbs [mk 29 1, mk 30 4, mk 31 8] fun i =>
   [prm 16 i 3 3 3 3, prm 17 i 1 1 1 1, psb 17 i 17, prm 17 17 0 0 0 0, pad 17 17 17, lds base 18 ST i, pan 18 18 31, pad 17 17 18,
    prm 19 i 2 2 2 2, pad 20 19 19, pad 19 19 20, pad 19 19 19, bl 17 19 29, mov i 17, bl 17 16 30, sts base SB i 17]
+
+/-! The table of odd multiples of `P = (x, y)`, from `(x, y, 0, 1)` in slot `SE`: `2 P` and `P` with one `Z`, then
+`2 P` added to the multiple before by co-Z additions. Between them the points are `(X₁, Y₁, Z)`, which is `2 P`, and
+`(X₁ - u, Y₁ - v, Z)`, with the factors of the next addition's first products `[v², X₁ u², u u², Z u]` in registers,
+`[v, X₁, u, Z]` in slot `SA` and `Y₁` in slot `SB`. -/
+
+/-- After the square of `(x, y, 0, 1)`: the factors of `[x y², y⁴, M²]`, for `M = 3 (x² - 1)`. -/
+def tdbl1 : List Instr := limbs [mk 29 1, mk 30 4] fun i =>
+  [lds base 16 SE i, prm 17 i 0 0 0 0, prm 18 16 3 3 3 3, psb 17 17 18, pad 18 17 17, pad 17 17 18, prm 19 i 1 1 1 1,
+   mov (8 + i) 19, bl (8 + i) 17 30, bl 19 16 29, bl 19 17 30, mov i 19, sts base ST i 17]
+
+/-- Those of `[M u, u²]`: `2 P` has `X₁ = M² - 8 x y²`, and `P` has `4 x y²`. -/
+def tdbl2 : List Instr := limbs [mk 29 1, mk 30 2, mk 31 4] fun i =>
+  [prm 16 i 0 0 0 0, psl 17 16 2, prm 18 i 2 2 2 2, psb 18 18 17, psb 18 18 17, psb 19 18 17, prm 20 i 1 1 1 1,
+   mov (8 + i) 19, lds base 21 ST i, bl 19 21 29, mov i 19, psl 20 20 3, bl 20 18 30, bl 20 (8 + i) 31, sts base SA i 20]
+
+/-- The first addition's factors. -/
+def tdbl3 : List Instr := limbs [mk 28 8, mk 29 1, mk 30 2, mk 31 6] fun i =>
+  [lds base 16 SA i, prm 17 i 0 0 0 0, prm 18 16 0 0 0 0, pad 19 17 18, pxr 20, psb 19 20 19, psb 20 19 18,
+   sts base SB i 19, lds base 21 SE i, prm 21 21 1 1 1 1, pad 21 21 21, prm 22 i 1 1 1 1, prm 23 16 2 2 2 2,
+   bl 16 20 29, bl 16 21 28, sts base SA i 16, mov i 16, bl 20 22 31, bl 20 23 28, mov (8 + i) 20]
+
+/-- After an addition's first products: the factors of `[Y₁ u³, v u', u'²]`. The sum's `X` and `u` are in slot `ST`. -/
+def tadd1 : List Instr := limbs [mk 29 1, mk 30 4] fun i =>
+  [prm 16 i 1 1 1 1, prm 17 i 2 2 2 2, prm 18 i 0 0 0 0, psb 18 18 16, psb 18 18 16, pad 18 18 17, psb 20 16 18,
+   lds base 21 SA i, prm 22 21 0 0 0 0, lds base 23 SB i, mov (8 + i) 20, bl (8 + i) 17 29, bl 22 23 29, bl 22 20 30,
+   bl 21 18 29, sts base ST i 21, bl i 20 30, sts base SA i i, mov i 22]
+
+/-- After its second: the next addition's factors, and the sum as `[X, Y, u, _]` in slot `ST`. -/
+def tadd2 : List Instr := limbs [mk 28 8, mk 29 1, mk 30 2] fun i =>
+  [prm 16 i 0 0 0 0, prm 17 i 1 1 1 1, prm 18 i 2 2 2 2, psb 19 17 16, psb 20 16 19, lds base 21 ST i, bl 21 19 30, sts base ST i 21,
+   lds base 22 SA i, bl 22 20 29, sts base SA i 22, prm 24 22 2 2 2 2, bl 18 20 29, bl 18 24 28, mov (8 + i) 18, sts base SB i 16, mov i 22]
+
+/-- The last sum's `Z`. -/
+def tz : List Instr := limbs [] fun i => [lds base i SA i, prm i i 3 3 3 3]
+
+/-- The factors of `[w², Y w, u w]`, for a point `[X, Y, u, _]` in slot `ST` and the inverse `w` of its `Z` in lane 0 of `SE`. -/
+def tback1 : List Instr := limbs [mk 29 1] fun i =>
+  [lds base i SE i, prm i i 0 0 0 0, lds base (8 + i) ST i, bl (8 + i) i 29]
+
+/-- Those of `[X w², Y w³]`. The inverse of the `Z` before is left in slot `SE`. -/
+def tback2 : List Instr := limbs [mk 29 1] fun i =>
+  [prm 16 i 2 2 2 2, sts base SE i 16, lds base 17 ST i, prm (8 + i) i 0 0 0 0, bl i 17 29]
 
 end
 
