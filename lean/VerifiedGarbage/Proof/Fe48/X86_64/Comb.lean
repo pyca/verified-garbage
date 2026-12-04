@@ -62,11 +62,11 @@ def mK (n q : Nat) : List Ent := one4 ++ [⟨q + 3 * n, 0, 1⟩, ⟨q + 3 * n, 1
 def kPar (P : Par) (k : Bool) : Par := { P with cst := P.cst ++ List.replicate 4 (if k then 2 ^ 64 - 1 else 0) }
 
 /-- The addition's blocks are right, for elements of `n` limbs and the entry's slot at `q`. -/
-structure MaddOk (P : Par) (m n sp q base : Nat) (car car2 sqr mul : List Instr) : Prop where
-  fld : FldOk P m n sp car car2 sqr mul
+structure MaddOk (P : Par) (m n : Nat) (zs : List (Nat × Nat)) (q base : Nat) [NeZero m] (sq ml : List Instr) : Prop where
+  fld : Prods P m n n zs sq ml
   len : P.cst.length = 30
   al : P.al = 0
-  run : Run P n sp (cK n q) (maB n q base) (mK n q)
+  run : Run P n n zs (cK n q) (maB n q base) (mK n q)
   a4 : ∀ k, linChk (kPar P k) n (mK n q) (a4O n q k) (madd4 n base) = some ()
   le : ∀ k, LeK (outK (mK n q) (a4O n q k)) (cK n q)
 end
@@ -118,7 +118,7 @@ theorem J3.next_eq {m : Nat} [NeZero m] (A : J3 m) (x y : Fin m) :
   simp only [J3.next, maddJF, Prod.mk.injEq]
   refine ⟨?_, ?_, ?_⟩ <;> grind -lia
 
-variable {P : Par} {m n sp q base : Nat} [NeZero m] {car car2 sqr mul : List Instr}
+variable {P : Par} {m n q base : Nat} {zs : List (Nat × Nat)} [NeZero m] {sq ml : List Instr}
 
 theorem kPar_par {s : State} {k : Bool} (hl : P.cst.length = 30) (hc : Ctx (kPar P k) s) : Ctx P s :=
   have hk : (kPar P k).cst.length = 34 := by show (P.cst ++ _).length = 34; rw [List.length_append, hl]; rfl
@@ -127,7 +127,7 @@ theorem kPar_par {s : State} {k : Bool} (hl : P.cst.length = 30) (hc : Ctx (kPar
       show (P.cst ++ _).getD i 0 = P.cst.getD i 0
       rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left hi], hc.cb⟩
 
-theorem a4_ok (h : MaddOk P m n sp q base car car2 sqr mul) {s : State} {k : Bool} (hc : Ctx (kPar P k) s) {x y : Nat → Fin m} (hH : Holds 0 n s (mK n q) x)
+theorem a4_ok (h : MaddOk P m n zs q base sq ml) {s : State} {k : Bool} (hc : Ctx (kPar P k) s) {x y : Nat → Fin m} (hH : Holds 0 n s (mK n q) x)
     (hy : ∀ i < 8, outX x (a4O n q k) i = y i) : WP isa (.block (madd4 n base)) s fun t => Vs P s t ∧ Holds 0 n t (cK n q) y := by
   have ha : (kPar P k).al = 0 := h.al
   refine WP.mono (lin_ok (P := kPar P k) (x := x) (by rw [ha]; decide) hc (by rw [ha]; exact hH) (h.a4 k)) fun t ⟨⟨_, r⟩, h'⟩ => ?_
@@ -136,18 +136,18 @@ theorem a4_ok (h : MaddOk P m n sp q base car car2 sqr mul) {s : State} {k : Boo
   exact ⟨⟨v.eq, v.mem⟩, holds_le h' (h.le k) hy⟩
 
 /-- An addition of the point for which `R` and `P` are, or none; and the next one's `R` and `P`. -/
-theorem madd_ok (h : MaddOk P m n sp q base car car2 sqr mul) {mul4 : Prog isa} (hm : mul4.inline = .block (car2 ++ mul)) {ρ : Fin m} {s : State} {k : Bool}
+theorem madd_ok (h : MaddOk P m n zs q base sq ml) {mul4 : Prog isa} (hm : mul4.inline = .block (ml)) {ρ : Fin m} {s : State} {k : Bool}
     (hc : Ctx (kPar P k) s) {A : J3 m} {R P' x y : Fin m} (hH : Holds 0 n s (cK n q) (cX ρ A R P' x y)) {B : J3 m} (hB : B = if k then A else A.next R P') :
     WP isa (madd n base mul4).inline s fun t => Vs P s t ∧
       ∃ x' y', Holds 0 n t (cK n q) (cX ρ B (B.Z * B.Z * B.Z * (y * ρ) - B.Y) (B.Z * B.Z * (x * ρ) - B.X) x' y') := by
-  have e0 : (madd n base mul4).inline = .seq (.block (madd1 n base)) (.seq (.block (car2 ++ mul)) (.seq (.block (madd2 n base)) (.seq (.block (car2 ++ mul))
-    (.seq (.block (madd3 n base)) (.seq (.block (car2 ++ mul)) (.block (madd4 n base))))))) := by
+  have e0 : (madd n base mul4).inline = .seq (.block (madd1 n base)) (.seq (.block (ml)) (.seq (.block (madd2 n base)) (.seq (.block (ml))
+    (.seq (.block (madd3 n base)) (.seq (.block (ml)) (.block (madd4 n base))))))) := by
     rw [← hm]; rfl
   obtain ⟨x', y', hx⟩ := maX n q base ρ A R P' x y k B hB
   have h1 := run_ok h.fld (by rw [h.al]; decide) h.run (kPar_par h.len hc) (by rw [h.al]; exact hH) (fun _ _ => rfl)
   rw [h.al] at h1
   rw [e0]
-  have h2 : WP isa (seqC car car2 sqr mul (maB n q base)) s fun t => WP isa (.block (madd4 n base)) t fun u =>
+  have h2 : WP isa (seqC sq ml (maB n q base)) s fun t => WP isa (.block (madd4 n base)) t fun u =>
       Vs P s u ∧ ∃ x' y', Holds 0 n u (cK n q) (cX ρ B (B.Z * B.Z * B.Z * (y * ρ) - B.Y) (B.Z * B.Z * (x * ρ) - B.X) x' y') :=
     WP.mono h1 fun t ⟨v, _, ht⟩ => WP.mono (a4_ok h (hc.vs (by show 4 ≤ (P.cst ++ _).length; rw [List.length_append, h.len]; omega) ⟨v.eq, v.mem⟩) ht hx) fun u ⟨v', hu⟩ => ⟨v.trans v', x', y', hu⟩
   exact WP.seq (WP.mono (WP.seq_iff.1 h2) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h =>

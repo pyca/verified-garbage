@@ -25,11 +25,11 @@ import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 import VerifiedGarbage.Proof.Framework.X86_64.ZVecKeep
 
 /-!
-# Points in vectors of four field elements, on x86-64 with AVX512_IFMA
+# Points in vectors of four field elements, on x86-64 with AVX512_IFMA or AVX2
 
 What a program of squares, products and the blocks between them
 (`Impl/Fe48/X86_64/Pts.lean`) computes, for any field's blocks that are right
-(`FldOk`) and any number of limbs: `Run`, which the kernel evaluates, checks a
+(`Prods`) and any number of limbs: `Run`, which the kernel evaluates, checks a
 whole program, and `run_ok` is what it does to the field elements. Then what the
 doubling, the addition and the table's co-Z additions are, as points.
 -/
@@ -51,18 +51,18 @@ inductive Blk where
   | lin (o : List Out) (is : List Instr)
 
 section
-variable (car car2 sqr mul : List Instr)
+variable (sq ml : List Instr)
 
 def Blk.code : Blk → List Instr
-  | .sqr => car ++ sqr
-  | .mul => car2 ++ mul
+  | .sqr => sq
+  | .mul => ml
   | .lin _ is => is
 
 /-- Blocks one after the other. -/
 def seqC : List Blk → Prog isa
   | [] => .block []
-  | [b] => .block (b.code car car2 sqr mul)
-  | b :: l => .seq (.block (b.code car car2 sqr mul)) (seqC l)
+  | [b] => .block (b.code sq ml)
+  | b :: l => .seq (.block (b.code sq ml)) (seqC l)
 
 end
 
@@ -77,23 +77,23 @@ def seqK (K : List Ent) : List Blk → List Ent
   | b :: l => seqK (b.ents K) l
 
 /-- The checks of the blocks. -/
-def Blk.Ok (P : Par) (n sp : Nat) (K : List Ent) : Blk → Prop
-  | .sqr => Args P.al n sp 4 K
-  | .mul => Args P.al n sp 8 K
+def Blk.Ok (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) : Blk → Prop
+  | .sqr => Args P.al n yb zs 4 K
+  | .mul => Args P.al n yb zs 8 K
   | .lin o is => linChk P n K o is = some ()
 
-noncomputable instance (P : Par) (n sp : Nat) (K : List Ent) : (b : Blk) → Decidable (b.Ok P n sp K)
-  | .sqr => inferInstanceAs (Decidable (Args P.al n sp 4 K))
-  | .mul => inferInstanceAs (Decidable (Args P.al n sp 8 K))
+noncomputable instance (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) : (b : Blk) → Decidable (b.Ok P n yb zs K)
+  | .sqr => inferInstanceAs (Decidable (Args P.al n yb zs 4 K))
+  | .mul => inferInstanceAs (Decidable (Args P.al n yb zs 8 K))
   | .lin o is => inferInstanceAs (Decidable (linChk P n K o is = some ()))
 
-def SeqOk (P : Par) (n sp : Nat) (K : List Ent) : List Blk → Prop
+def SeqOk (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) : List Blk → Prop
   | [] => True
-  | b :: l => b.Ok P n sp K ∧ SeqOk P n sp (b.ents K) l
+  | b :: l => b.Ok P n yb zs K ∧ SeqOk P n yb zs (b.ents K) l
 
-noncomputable instance SeqOk.dec (P : Par) (n sp : Nat) : (K : List Ent) → (l : List Blk) → Decidable (SeqOk P n sp K l)
+noncomputable instance SeqOk.dec (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) : (K : List Ent) → (l : List Blk) → Decidable (SeqOk P n yb zs K l)
   | _, [] => inferInstanceAs (Decidable True)
-  | K, b :: l => @instDecidableAnd _ _ _ (SeqOk.dec P n sp (b.ents K) l)
+  | K, b :: l => @instDecidableAnd _ _ _ (SeqOk.dec P n yb zs (b.ents K) l)
 
 /-- The same places, with larger bounds. -/
 def LeK (K K' : List Ent) : Prop := K'.length ≤ K.length ∧ ∀ i < K'.length, (K.getD i .zero).b = (K'.getD i .zero).b ∧
@@ -102,12 +102,12 @@ def LeK (K K' : List Ent) : Prop := K'.length ≤ K.length ∧ ∀ i < K'.length
 instance (K K' : List Ent) : Decidable (LeK K K') := inferInstanceAs (Decidable (_ ∧ _))
 
 /-- From the elements `K` the blocks can run, and give the elements `K'`. -/
-structure Run (P : Par) (n sp : Nat) (K : List Ent) (l : List Blk) (K' : List Ent) : Prop where
-  ok : SeqOk P n sp K l
+structure Run (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) (l : List Blk) (K' : List Ent) : Prop where
+  ok : SeqOk P n yb zs K l
   le : LeK (seqK K l) K'
 
-noncomputable instance (P : Par) (n sp : Nat) (K : List Ent) (l : List Blk) (K' : List Ent) : Decidable (Run P n sp K l K') :=
-  decidable_of_iff (SeqOk P n sp K l ∧ LeK (seqK K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
+noncomputable instance (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) (l : List Blk) (K' : List Ent) : Decidable (Run P n yb zs K l K') :=
+  decidable_of_iff (SeqOk P n yb zs K l ∧ LeK (seqK K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
 
 section
 variable {m : Nat} [NeZero m]
@@ -146,19 +146,19 @@ theorem holds_le {m : Nat} [NeZero m] {al n : Nat} {s : State} {K K' : List Ent}
   exact ⟨fun j hj => bd_le (D := 2 ^ 57) e3 (h'.bd j hj), h'.val⟩
 
 
-variable {P : Par} {n sp : Nat} {car car2 sqr mul : List Instr}
+variable {P : Par} {n yb : Nat} {zs : List (Nat × Nat)} {sq ml : List Instr}
 
-theorem blk_ok (h : FldOk P m n sp car car2 sqr mul) (hal : P.al < 32) {s₀ : State} (hc : Ctx P s₀) {K : List Ent} {x : Nat → Fin m}
-    (hH : Holds P.al n s₀ K x) {b : Blk} (hb : b.Ok P n sp K) :
-    WP isa (.block (b.code car car2 sqr mul)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (b.ents K) (b.val x) :=
+theorem blk_ok (h : Prods P m n yb zs sq ml) (hal : P.al < 32) {s₀ : State} (hc : Ctx P s₀) {K : List Ent} {x : Nat → Fin m}
+    (hH : Holds P.al n s₀ K x) {b : Blk} (hb : b.Ok P n yb zs K) :
+    WP isa (.block (b.code sq ml)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (b.ents K) (b.val x) :=
   match b, hb with
   | .sqr, hb => WP.mono (h.sqr_ok hc hb hH) fun _ ⟨v, H⟩ => ⟨v, hc.vs h.cst v, H⟩
   | .mul, hb => WP.mono (h.mul_ok hc hb hH) fun _ ⟨v, H⟩ => ⟨v, hc.vs h.cst v, H⟩
   | .lin _ _, hb => WP.mono (lin_ok hal hc hH hb) fun _ ⟨⟨_, r⟩, H⟩ => ⟨r.vs hc.small, hc.vs h.cst (r.vs hc.small), H⟩
 
-theorem seq_ok (h : FldOk P m n sp car car2 sqr mul) (hal : P.al < 32) : ∀ (l : List Blk) {s₀ : State}, Ctx P s₀ → ∀ {K : List Ent} {x : Nat → Fin m},
-    Holds P.al n s₀ K x → SeqOk P n sp K l →
-    WP isa (seqC car car2 sqr mul l) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (seqK K l) (seqX x l)
+theorem seq_ok (h : Prods P m n yb zs sq ml) (hal : P.al < 32) : ∀ (l : List Blk) {s₀ : State}, Ctx P s₀ → ∀ {K : List Ent} {x : Nat → Fin m},
+    Holds P.al n s₀ K x → SeqOk P n yb zs K l →
+    WP isa (seqC sq ml l) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (seqK K l) (seqX x l)
   | [], _, hc, _, _, hH, _ => WP.block_nil ⟨Vs.refl _ _, hc, hH⟩
   | [_], _, hc, _, _, hH, hl => blk_ok h hal hc hH hl.1
   | _ :: b :: l, _, hc, _, _, hH, hl => WP.seq (WP.mono (blk_ok h hal hc hH hl.1) fun _ ⟨v, c, H⟩ =>
@@ -187,19 +187,19 @@ theorem Holds.congr {al : Nat} {s : State} {K : List Ent} {x y : Nat → Fin m} 
     Holds al n s K y := fun i hi => e i hi ▸ h i hi
 
 /-- What blocks do to the field elements. -/
-theorem run_ok (h : FldOk P m n sp car car2 sqr mul) (hal : P.al < 32) {l : List Blk} {K K' : List Ent} (r : Run P n sp K l K') {s₀ : State}
+theorem run_ok (h : Prods P m n yb zs sq ml) (hal : P.al < 32) {l : List Blk} {K K' : List Ent} (r : Run P n yb zs K l K') {s₀ : State}
     (hc : Ctx P s₀) {x y : Nat → Fin m} (hH : Holds P.al n s₀ K x) (hy : ∀ i < K'.length, seqX x l i = y i) :
-    WP isa (seqC car car2 sqr mul l) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s K' y :=
+    WP isa (seqC sq ml l) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s K' y :=
   WP.mono (seq_ok h hal l hc hH r.ok) fun _ ⟨v, c, H⟩ => ⟨v, c, holds_le H r.le hy⟩
 
 end
 
 /-! ## The blocks between the products
 
-The slots are from `q` on: `q` is the place (`Ent.b`) of slot `SE`. -/
+The slots are from `q` on: `q` is the place (`Ent.b`) of slot `SE`, and `y` that of products' second factors. -/
 
 section
-variable (n q : Nat)
+variable (n q : Nat) (y : Nat := n)
 
 def loadO : List Out := [
   ⟨0, 0, [⟨2, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩]⟩, ⟨q + n, 2, [⟨0, 1, false⟩]⟩,
@@ -224,22 +224,22 @@ def dbl3O : List Out := [
   ⟨q + 2 * n, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨9, 1, true⟩]⟩]
 def add1O : List Out := [
   ⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨4, 1, true⟩]⟩, ⟨0, 3, []⟩,
-  ⟨n, 0, [⟨6, 1, false⟩]⟩, ⟨n, 1, [⟨7, 1, false⟩]⟩, ⟨n, 2, [⟨8, 1, false⟩]⟩, ⟨n, 3, [⟨9, 1, false⟩]⟩, ⟨q + n, 2, [⟨0, 1, false⟩]⟩,
+  ⟨y, 0, [⟨6, 1, false⟩]⟩, ⟨y, 1, [⟨7, 1, false⟩]⟩, ⟨y, 2, [⟨8, 1, false⟩]⟩, ⟨y, 3, [⟨9, 1, false⟩]⟩, ⟨q + n, 2, [⟨0, 1, false⟩]⟩,
   ⟨q + 2 * n, 1, [⟨3, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨1, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩]
 def add2O : List Out := [
   ⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨0, 2, [⟨7, 1, false⟩]⟩,
-  ⟨0, 3, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨n, 0, [⟨6, 1, false⟩]⟩, ⟨n, 1, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩,
-  ⟨n, 2, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨n, 3, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨q + n, 2, [⟨4, 1, false⟩]⟩,
+  ⟨0, 3, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨y, 0, [⟨6, 1, false⟩]⟩, ⟨y, 1, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩,
+  ⟨y, 2, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨y, 3, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨q + n, 2, [⟨4, 1, false⟩]⟩,
   ⟨q + 2 * n, 1, [⟨5, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨4, 1, false⟩, ⟨0, 1, false⟩]⟩]
 def add3O : List Out := [
   ⟨0, 0, [⟨0, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, true⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩]⟩,
-  ⟨n, 0, [⟨0, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨n, 1, [⟨1, 1, false⟩]⟩, ⟨n, 2, [⟨1, 1, false⟩]⟩, ⟨n, 3, [⟨2, 1, false⟩]⟩,
+  ⟨y, 0, [⟨0, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨y, 1, [⟨1, 1, false⟩]⟩, ⟨y, 2, [⟨1, 1, false⟩]⟩, ⟨y, 3, [⟨2, 1, false⟩]⟩,
   ⟨q + 2 * n, 1, [⟨5, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨0, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨q + 3 * n, 3, [⟨2, 1, false⟩]⟩]
 def add4O : List Out := [
   ⟨0, 0, [⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨4, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩, ⟨3, 1, true⟩]⟩,
-  ⟨0, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩]⟩, ⟨n, 0, [⟨2, 3, false⟩, ⟨0, 1, true⟩, ⟨1, 1, false⟩]⟩,
-  ⟨n, 1, [⟨1, 1, false⟩]⟩, ⟨n, 2, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩, ⟨3, 1, false⟩]⟩,
-  ⟨n, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩]⟩, ⟨q + n, 2, [⟨0, 1, true⟩, ⟨1, 1, false⟩, ⟨2, 2, false⟩]⟩,
+  ⟨0, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩]⟩, ⟨y, 0, [⟨2, 3, false⟩, ⟨0, 1, true⟩, ⟨1, 1, false⟩]⟩,
+  ⟨y, 1, [⟨1, 1, false⟩]⟩, ⟨y, 2, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩, ⟨3, 1, false⟩]⟩,
+  ⟨y, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩]⟩, ⟨q + n, 2, [⟨0, 1, true⟩, ⟨1, 1, false⟩, ⟨2, 2, false⟩]⟩,
   ⟨q + n, 3, [⟨3, 1, false⟩]⟩, ⟨q + 3 * n, 3, [⟨6, 1, false⟩]⟩]
 def add5O : List Out := [
   ⟨0, 0, [⟨2, 6, false⟩]⟩, ⟨0, 1, [⟨0, 2, false⟩, ⟨1, 2, true⟩]⟩, ⟨0, 2, [⟨0, 2, false⟩, ⟨1, 2, true⟩]⟩,
@@ -248,38 +248,38 @@ def add5O : List Out := [
   ⟨q + 2 * n, 3, [⟨0, 2, false⟩, ⟨1, 2, true⟩, ⟨6, 1, false⟩]⟩]
 def tdbl1O : List Out := [
   ⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩]⟩,
-  ⟨n, 0, [⟨1, 1, false⟩]⟩, ⟨n, 1, [⟨1, 1, false⟩]⟩, ⟨n, 2, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨n, 3, [⟨1, 1, false⟩]⟩,
+  ⟨y, 0, [⟨1, 1, false⟩]⟩, ⟨y, 1, [⟨1, 1, false⟩]⟩, ⟨y, 2, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨y, 3, [⟨1, 1, false⟩]⟩,
   ⟨q + 3 * n, 0, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨q, 1, [⟨5, 1, false⟩]⟩]
 def tdbl2O : List Out := [
   ⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩,
-  ⟨0, 3, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨n, 0, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨n, 1, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩,
-  ⟨n, 2, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨n, 3, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨q + n, 0, [⟨1, 8, false⟩]⟩,
+  ⟨0, 3, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨y, 0, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨y, 1, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩,
+  ⟨y, 2, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨y, 3, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨q + n, 0, [⟨1, 8, false⟩]⟩,
   ⟨q + n, 1, [⟨2, 1, false⟩, ⟨0, 8, true⟩]⟩, ⟨q + n, 2, [⟨2, 1, false⟩, ⟨0, 12, true⟩]⟩, ⟨q, 1, [⟨5, 1, false⟩]⟩]
 def tdbl3O : List Out := [
   ⟨0, 0, [⟨0, 1, true⟩, ⟨4, 2, true⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨6, 1, false⟩]⟩, ⟨0, 3, [⟨7, 2, false⟩]⟩,
-  ⟨n, 0, [⟨0, 1, true⟩, ⟨4, 2, true⟩]⟩, ⟨n, 1, [⟨1, 1, false⟩]⟩, ⟨n, 2, [⟨1, 1, false⟩]⟩, ⟨n, 3, [⟨6, 1, false⟩]⟩,
+  ⟨y, 0, [⟨0, 1, true⟩, ⟨4, 2, true⟩]⟩, ⟨y, 1, [⟨1, 1, false⟩]⟩, ⟨y, 2, [⟨1, 1, false⟩]⟩, ⟨y, 3, [⟨6, 1, false⟩]⟩,
   ⟨q + n, 0, [⟨0, 1, true⟩, ⟨4, 2, true⟩]⟩, ⟨q + n, 1, [⟨5, 1, false⟩]⟩, ⟨q + n, 2, [⟨6, 1, false⟩]⟩, ⟨q + n, 3, [⟨7, 2, false⟩]⟩,
   ⟨q + 2 * n, 0, [⟨0, 1, true⟩, ⟨4, 1, true⟩]⟩]
 def tadd1O : List Out := [
   ⟨0, 0, [⟨8, 1, false⟩]⟩, ⟨0, 1, [⟨4, 1, false⟩]⟩, ⟨0, 2, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩, ⟨0, 3, [⟨4, 1, false⟩]⟩,
-  ⟨n, 0, [⟨2, 1, false⟩]⟩, ⟨n, 1, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩, ⟨n, 2, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩,
-  ⟨n, 3, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩, ⟨q + n, 1, [⟨1, 1, false⟩]⟩, ⟨q + n, 2, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩,
+  ⟨y, 0, [⟨2, 1, false⟩]⟩, ⟨y, 1, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩, ⟨y, 2, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩,
+  ⟨y, 3, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩, ⟨q + n, 1, [⟨1, 1, false⟩]⟩, ⟨q + n, 2, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩]⟩,
   ⟨q + n, 3, [⟨3, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨0, 1, false⟩, ⟨1, 2, true⟩, ⟨2, 1, false⟩]⟩, ⟨q + 3 * n, 2, [⟨6, 1, false⟩]⟩, ⟨q + 3 * n, 3, [⟨7, 1, false⟩]⟩]
 def tadd2O : List Out := [
   ⟨0, 0, [⟨0, 2, false⟩, ⟨1, 1, true⟩]⟩, ⟨0, 1, [⟨4, 1, false⟩]⟩, ⟨0, 2, [⟨5, 1, false⟩]⟩, ⟨0, 3, [⟨6, 1, false⟩]⟩,
-  ⟨n, 0, [⟨0, 2, false⟩, ⟨1, 1, true⟩]⟩, ⟨n, 1, [⟨2, 1, false⟩]⟩, ⟨n, 2, [⟨2, 1, false⟩]⟩, ⟨n, 3, [⟨5, 1, false⟩]⟩,
+  ⟨y, 0, [⟨0, 2, false⟩, ⟨1, 1, true⟩]⟩, ⟨y, 1, [⟨2, 1, false⟩]⟩, ⟨y, 2, [⟨2, 1, false⟩]⟩, ⟨y, 3, [⟨5, 1, false⟩]⟩,
   ⟨q + n, 0, [⟨0, 2, false⟩, ⟨1, 1, true⟩]⟩, ⟨q + n, 1, [⟨4, 1, false⟩]⟩, ⟨q + n, 2, [⟨5, 1, false⟩]⟩, ⟨q + n, 3, [⟨6, 1, false⟩]⟩,
   ⟨q + 2 * n, 0, [⟨0, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨7, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨1, 1, false⟩, ⟨0, 1, true⟩]⟩, ⟨q + 3 * n, 2, [⟨8, 1, false⟩]⟩,
   ⟨q + 3 * n, 3, [⟨9, 1, false⟩]⟩]
 def tzO : List Out := [
   ⟨0, 0, [⟨3, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩]
 def tback1O : List Out := [
-  ⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, [⟨0, 1, false⟩]⟩, ⟨n, 0, [⟨0, 1, false⟩]⟩,
-  ⟨n, 1, [⟨2, 1, false⟩]⟩, ⟨n, 2, [⟨3, 1, false⟩]⟩, ⟨n, 3, [⟨4, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨1, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨2, 1, false⟩]⟩,
+  ⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, [⟨0, 1, false⟩]⟩, ⟨y, 0, [⟨0, 1, false⟩]⟩,
+  ⟨y, 1, [⟨2, 1, false⟩]⟩, ⟨y, 2, [⟨3, 1, false⟩]⟩, ⟨y, 3, [⟨4, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨1, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨2, 1, false⟩]⟩,
   ⟨q + 3 * n, 2, [⟨3, 1, false⟩]⟩, ⟨q + 3 * n, 3, [⟨4, 1, false⟩]⟩]
 def tback2O : List Out := [
-  ⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨n, 0, [⟨0, 1, false⟩]⟩,
-  ⟨n, 1, [⟨0, 1, false⟩]⟩, ⟨n, 2, [⟨0, 1, false⟩]⟩, ⟨n, 3, [⟨0, 1, false⟩]⟩, ⟨q, 0, [⟨2, 1, false⟩]⟩]
+  ⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨y, 0, [⟨0, 1, false⟩]⟩,
+  ⟨y, 1, [⟨0, 1, false⟩]⟩, ⟨y, 2, [⟨0, 1, false⟩]⟩, ⟨y, 3, [⟨0, 1, false⟩]⟩, ⟨q, 0, [⟨2, 1, false⟩]⟩]
 def set1O : List Out := [
   ⟨q + n, 2, [⟨4, 1, true⟩]⟩, ⟨q + n, 3, [⟨7, 1, false⟩]⟩, ⟨q + 2 * n, 0, [⟨0, 6, false⟩, ⟨7, 6, true⟩]⟩, ⟨q + 2 * n, 1, [⟨5, 2, false⟩]⟩,
   ⟨q + 2 * n, 2, [⟨0, 1, false⟩]⟩, ⟨q + 2 * n, 3, [⟨5, 2, false⟩, ⟨7, 1, false⟩]⟩]
@@ -290,7 +290,7 @@ step of the table's, which is the factors of the first products, slot `SA` and l
 entry in its slot. -/
 def accK : List Ent := [⟨0, 0, 12⟩, ⟨0, 1, 11⟩, ⟨0, 2, 11⟩, ⟨0, 3, 14⟩, ⟨q + n, 2, 13⟩, ⟨q + n, 3, 1⟩, ⟨q + 2 * n, 0, 12⟩, ⟨q + 2 * n, 1, 11⟩, ⟨q + 2 * n, 2, 1⟩, ⟨q + 2 * n, 3, 14⟩]
 def accS : List Ent := [⟨q + n, 2, 4⟩, ⟨q + n, 3, 1⟩, ⟨q + 2 * n, 0, 12⟩, ⟨q + 2 * n, 1, 4⟩, ⟨q + 2 * n, 2, 1⟩, ⟨q + 2 * n, 3, 5⟩]
-def stK : List Ent := [⟨0, 0, 17⟩, ⟨0, 1, 9⟩, ⟨0, 2, 13⟩, ⟨0, 3, 2⟩, ⟨n, 0, 17⟩, ⟨n, 1, 1⟩, ⟨n, 2, 1⟩, ⟨n, 3, 13⟩,
+def stK : List Ent := [⟨0, 0, 17⟩, ⟨0, 1, 9⟩, ⟨0, 2, 13⟩, ⟨0, 3, 2⟩, ⟨y, 0, 17⟩, ⟨y, 1, 1⟩, ⟨y, 2, 1⟩, ⟨y, 3, 13⟩,
   ⟨q + n, 0, 17⟩, ⟨q + n, 1, 9⟩, ⟨q + n, 2, 13⟩, ⟨q + n, 3, 2⟩, ⟨q + 2 * n, 0, 9⟩]
 def sumK : List Ent := [⟨q + 3 * n, 0, 13⟩, ⟨q + 3 * n, 1, 13⟩, ⟨q + 3 * n, 2, 13⟩, ⟨q + 3 * n, 3, 13⟩]
 def xyK : List Ent := [⟨q, 0, 1⟩, ⟨q, 1, 1⟩, ⟨q, 2, 1⟩, ⟨q, 3, 1⟩]
@@ -350,9 +350,9 @@ def addX (X Y Z x y : Fin m) (i : Nat) : Fin m :=
   | 7 => y
   | _ => 0
 
-theorem addX_ok (n q : Nat) (X Y Z x y X' Y' Z' h r : Fin m) (hh : h = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
+theorem addX_ok (n q yb : Nat) (X Y Z x y X' Y' Z' h r : Fin m) (hh : h = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
     (h1 : X' = r * r - 4 * h * h * h - 8 * X * h * h) (h2 : Y' = r * (4 * X * h * h - X') - 8 * Y * h * h * h) (h3 : Z' = 2 * Z * h) :
-    ∀ i < 10, outX (ml4 (outX (ml4 (outX (ml4 (outX (ml4 (outX (addX X Y Z x y) (add1O n q))) (add2O n q))) (add3O n q))) (add4O n q))) (add5O n q) i = accX X' Y' Z' i := by
+    ∀ i < 10, outX (ml4 (outX (ml4 (outX (ml4 (outX (ml4 (outX (addX X Y Z x y) (add1O n q yb))) (add2O n q yb))) (add3O n q yb))) (add4O n q yb))) (add5O n q) i = accX X' Y' Z' i := by
   intro i hi
   have key : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 := by omega
   have e1 : 0 - 2 * Y + (2 * Y + Z) = Z := by grind -lia
@@ -418,7 +418,7 @@ def sumX (t : CoZ m) (i : Nat) : Fin m :=
 theorem fin12 : Fin.ofNat m 12 = 12 := rfl
 theorem fin16 : Fin.ofNat m 16 = 16 := rfl
 
-theorem addT (n q : Nat) (t : CoZ m) : ∀ i < 17, outX (ml4 (outX (ml4 (stX t)) (tadd1O n q))) (tadd2O n q) i = if i < 13 then stX t.next i else sumX t (i - 13) := by
+theorem addT (n q y : Nat) (t : CoZ m) : ∀ i < 17, outX (ml4 (outX (ml4 (stX t)) (tadd1O n q y))) (tadd2O n q y) i = if i < 13 then stX t.next i else sumX t (i - 13) := by
   intro i hi
   have key : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16 := by omega
   obtain ⟨X, Y, u, v, Z⟩ := t
@@ -436,7 +436,7 @@ def xyX (x y : Fin m) (i : Nat) : Fin m :=
   | 2 => 0
   | _ => 1
 
-theorem dblT (n q : Nat) (x y : Fin m) : ∀ i < 13, outX (ml4 (outX (ml4 (outX (sq4 fun i => xyX x y (if i < 4 then i else i - 4)) (tdbl1O n q))) (tdbl2O n q))) (tdbl3O n q) i =
+theorem dblT (n q yb : Nat) (x y : Fin m) : ∀ i < 13, outX (ml4 (outX (ml4 (outX (sq4 fun i => xyX x y (if i < 4 then i else i - 4)) (tdbl1O n q yb))) (tdbl2O n q yb))) (tdbl3O n q yb) i =
     stX (CoZ.dbl x y) i := by
   intro i hi
   have key : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 := by omega
@@ -452,36 +452,36 @@ end
 /-! ## Programs -/
 
 section
-variable (n q base : Nat)
+variable (n q base : Nat) (a : Vec := .ifma)
 
 /-- A doubling, an addition, the table's double and its additions, a sum in affine coordinates, and the first entry as the
 accumulator. -/
-def dblB : List Blk := [.sqr, .lin (dbl1O n q) (dbl1 n base), .sqr, .lin (dbl2O n q) (dbl2 n base), .sqr, .lin (dbl3O n q) (dbl3 n base)]
-def addB : List Blk := [.lin (add1O n q) (add1 n base), .mul, .lin (add2O n q) (add2 n base), .mul, .lin (add3O n q) (add3 n base), .mul,
-  .lin (add4O n q) (add4 n base), .mul, .lin (add5O n q) (add5 n base)]
-def tdblB : List Blk := [.sqr, .lin (tdbl1O n q) (tdbl1 n base), .mul, .lin (tdbl2O n q) (tdbl2 n base), .mul, .lin (tdbl3O n q) (tdbl3 n base)]
-def taddB : List Blk := [.mul, .lin (tadd1O n q) (tadd1 n base), .mul, .lin (tadd2O n q) (tadd2 n base)]
-def taffB : List Blk := [.lin (tback1O n q) (tback1 n base), .mul, .lin (tback2O n q) (tback2 n base), .mul]
-def setB : List Blk := [.sqr, .lin (set1O n q) (set1 n base)]
+def dblB : List Blk := [.sqr, .lin (dbl1O n q) (dbl1 n base a), .sqr, .lin (dbl2O n q) (dbl2 n base a), .sqr, .lin (dbl3O n q) (dbl3 n base a)]
+def addB : List Blk := [.lin (add1O n q (a.yp n)) (add1 n base a), .mul, .lin (add2O n q (a.yp n)) (add2 n base a), .mul, .lin (add3O n q (a.yp n)) (add3 n base a), .mul,
+  .lin (add4O n q (a.yp n)) (add4 n base a), .mul, .lin (add5O n q) (add5 n base a)]
+def tdblB : List Blk := [.sqr, .lin (tdbl1O n q (a.yp n)) (tdbl1 n base a), .mul, .lin (tdbl2O n q (a.yp n)) (tdbl2 n base a), .mul, .lin (tdbl3O n q (a.yp n)) (tdbl3 n base a)]
+def taddB : List Blk := [.mul, .lin (tadd1O n q (a.yp n)) (tadd1 n base a), .mul, .lin (tadd2O n q (a.yp n)) (tadd2 n base a)]
+def taffB : List Blk := [.lin (tback1O n q (a.yp n)) (tback1 n base a), .mul, .lin (tback2O n q (a.yp n)) (tback2 n base a), .mul]
+def setB : List Blk := [.sqr, .lin (set1O n q) (set1 n base a)]
 
 /-- The checks of these programs, for slots from `base` (`q = 32 + base / 32`), of which all but the last two do not write
 slot `SE`. -/
-structure PtOk (P P0 : Par) (m n sp q base : Nat) (car car2 sqr mul : List Instr) : Prop where
-  fld : FldOk P m n sp car car2 sqr mul
-  fld0 : FldOk P0 m n sp car car2 sqr mul
-  al : P.al < 32 ∧ P0.al = P.al
-  dbl : Run P n sp (accK n q) (dblB n q base) (accK n q)
-  add : Run P n sp (entK n q) (addB n q base) (accA n q)
-  load : Run P n sp (accS n q) [.lin (loadO n q) (load n base)] (accK n q)
-  tdbl : Run P n sp (one4 ++ xyK q) (tdblB n q base) (stK n q)
-  tadd : Run P n sp (stK n q) (taddB n q base) (stK n q ++ sumK n q)
-  set : Run P n sp (one4 ++ xyK q) (setB n q base) (accS n q)
-  aff : Run P0 n sp (⟨q, 0, 1⟩ :: sumK n q) (taffB n q base) (one4 ++ [⟨q, 0, 1⟩])
+structure PtOk (P P0 : Par) (m n : Nat) [NeZero m] (zs : List (Nat × Nat)) (q base : Nat) (sq ml : List Instr) (a : Vec := .ifma) : Prop where
+  fld : Prods P m n (a.yp n) zs sq ml
+  fld0 : Prods P0 m n (a.yp n) zs sq ml
+  hal : P.al < 32 ∧ P0.al = P.al
+  dbl : Run P n (a.yp n) zs (accK n q) (dblB n q base a) (accK n q)
+  add : Run P n (a.yp n) zs (entK n q) (addB n q base a) (accA n q)
+  load : Run P n (a.yp n) zs (accS n q) [.lin (loadO n q) (load n base a)] (accK n q)
+  tdbl : Run P n (a.yp n) zs (one4 ++ xyK q) (tdblB n q base a) (stK n q (a.yp n))
+  tadd : Run P n (a.yp n) zs (stK n q (a.yp n)) (taddB n q base a) (stK n q (a.yp n) ++ sumK n q)
+  set : Run P n (a.yp n) zs (one4 ++ xyK q) (setB n q base a) (accS n q)
+  aff : Run P0 n (a.yp n) zs (⟨q, 0, 1⟩ :: sumK n q) (taffB n q base a) (one4 ++ [⟨q, 0, 1⟩])
 
 end
 
 section
-variable {m : Nat} [NeZero m] (n q base : Nat)
+variable {m : Nat} [NeZero m] (n q y base : Nat)
 
 theorem one_term (x : Nat → Fin m) (i : Nat) : evF x [⟨i, 1, false⟩] = x i := by
   simp only [evF, Bool.cond_false, fin1, Fin.one_mul, Fin.zero_add]
@@ -497,7 +497,7 @@ theorem setX (x y : Fin m) : ∀ i < 6, outX (sq4 fun i => xyX x y (if i < 4 the
     simp only [sq4, outX, set1O, evF, List.getD_cons_zero, List.getD_cons_succ, accX, xyX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
       ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin6] <;> grind -lia
 
-theorem affX (w : Fin m) (x : Nat → Fin m) : ∀ i < 5, ml4 (outX (ml4 (outX (fun i => if i = 0 then w else x (i - 1)) (tback1O n q))) (tback2O n q)) i =
+theorem affX (w : Fin m) (x : Nat → Fin m) : ∀ i < 5, ml4 (outX (ml4 (outX (fun i => if i = 0 then w else x (i - 1)) (tback1O n q y))) (tback2O n q y)) i =
     if i = 0 then x 0 * (w * w) else if i = 1 then w * x 1 * (w * w) else if i = 2 then w * x 2 * (w * w) else if i = 3 then w * x 3 * (w * w) else w * x 2 := by
   intro i hi
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl | rfl <;>
@@ -506,54 +506,54 @@ theorem affX (w : Fin m) (x : Nat → Fin m) : ∀ i < 5, ml4 (outX (ml4 (outX (
 end
 
 section
-variable {P P0 : Par} {m n sp q base : Nat} [NeZero m] {car car2 sqr mul : List Instr} (h : PtOk P P0 m n sp q base car car2 sqr mul)
+variable {P P0 : Par} {m n q base : Nat} {zs : List (Nat × Nat)} [NeZero m] {sq ml : List Instr} {a : Vec} (h : PtOk P P0 m n zs q base sq ml a)
 include h
 
 theorem PtOk.dbl_ok {s₀ : State} (hc : Ctx P s₀) {X Y Z : Fin m} (hH : Holds P.al n s₀ (accK n q) (accX X Y Z)) {X' Y' Z' : Fin m}
     (h1 : X' = 6 * (X * X - Z * Z * (Z * Z)) * (6 * (X * X - Z * Z * (Z * Z))) - 32 * X * Y * Y)
     (h2 : Y' = 6 * (X * X - Z * Z * (Z * Z)) * (16 * X * Y * Y - X') - 64 * Y * Y * Y * Y) (h3 : Z' = 4 * Y * Z) :
-    WP isa (seqC car car2 sqr mul (dblB n q base)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accK n q) (accX X' Y' Z') :=
-  run_ok h.fld h.al.1 h.dbl hc hH (dblX n q X Y Z X' Y' Z' h1 h2 h3)
+    WP isa (seqC sq ml (dblB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accK n q) (accX X' Y' Z') :=
+  run_ok h.fld h.hal.1 h.dbl hc hH (dblX n q X Y Z X' Y' Z' h1 h2 h3)
 
 theorem PtOk.add_ok {s₀ : State} (hc : Ctx P s₀) {X Y Z x y : Fin m} (hH : Holds P.al n s₀ (entK n q) (addX X Y Z x y)) {X' Y' Z' d r : Fin m}
     (hh : d = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
     (h1 : X' = r * r - 4 * d * d * d - 8 * X * d * d) (h2 : Y' = r * (4 * X * d * d - X') - 8 * Y * d * d * d) (h3 : Z' = 2 * Z * d) :
-    WP isa (seqC car car2 sqr mul (addB n q base)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accA n q) (accX X' Y' Z') :=
-  run_ok h.fld h.al.1 h.add hc hH (addX_ok n q X Y Z x y X' Y' Z' d r hh hr h1 h2 h3)
+    WP isa (seqC sq ml (addB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accA n q) (accX X' Y' Z') :=
+  run_ok h.fld h.hal.1 h.add hc hH (addX_ok n q (a.yp n) X Y Z x y X' Y' Z' d r hh hr h1 h2 h3)
 
 theorem PtOk.load_ok {s₀ : State} (hc : Ctx P s₀) {X Y Z : Fin m} (hH : Holds P.al n s₀ (accS n q) fun i => accX X Y Z (i + 4)) :
-    WP isa (.block (Impl.Fe48.X86_64.load n base)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accK n q) (accX X Y Z) :=
-  run_ok h.fld h.al.1 h.load hc hH (loadX n q X Y Z)
+    WP isa (.block (Impl.Fe48.X86_64.load n base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accK n q) (accX X Y Z) :=
+  run_ok h.fld h.hal.1 h.load hc hH (loadX n q X Y Z)
 
 /-- The first entry as the accumulator. -/
 theorem PtOk.set_ok {s₀ : State} (hc : Ctx P s₀) {x y : Fin m} (hH : Holds P.al n s₀ (one4 ++ xyK q) fun i => xyX x y (if i < 4 then i else i - 4)) :
-    WP isa (seqC car car2 sqr mul (setB n q base)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accS n q) fun i => accX x y 1 (i + 4) :=
-  run_ok h.fld h.al.1 h.set hc hH (setX n q x y)
+    WP isa (seqC sq ml (setB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accS n q) fun i => accX x y 1 (i + 4) :=
+  run_ok h.fld h.hal.1 h.set hc hH (setX n q x y)
 
 /-- A sum `[X, Y, u, _]` in affine coordinates, and the inverse of the `Z` before its, from that `w` of its own. -/
 theorem PtOk.aff_ok {s₀ : State} (hc : Ctx P0 s₀) {w : Fin m} {x : Nat → Fin m} (hw : Hd P.al n s₀ ⟨q, 0, 1⟩ w) (hS : Holds P.al n s₀ (sumK n q) x) :
-    WP isa (seqC car car2 sqr mul (taffB n q base)) s₀ fun s => Vs P0 s₀ s ∧ Ctx P0 s ∧ Hd P.al n s ⟨q, 0, 1⟩ (w * x 2) ∧
+    WP isa (seqC sq ml (taffB n q base a)) s₀ fun s => Vs P0 s₀ s ∧ Ctx P0 s ∧ Hd P.al n s ⟨q, 0, 1⟩ (w * x 2) ∧
       ∃ r, Holds P.al n s one4 r ∧ r 0 = x 0 * (w * w) ∧ r 1 = w * x 1 * (w * w) := by
-  have hal := h.al.2
+  have hal := h.hal.2
   have hH : Holds P0.al n s₀ (⟨q, 0, 1⟩ :: sumK n q) fun i => if i = 0 then w else x (i - 1) := fun i hi => by
     rw [hal]
     cases i with
     | zero => exact hw
     | succ i => exact hS i (Nat.lt_of_succ_lt_succ hi)
-  refine WP.mono (run_ok h.fld0 (hal ▸ h.al.1) h.aff hc hH (affX n q w x)) fun s ⟨v, c, H⟩ => ?_
+  refine WP.mono (run_ok h.fld0 (hal ▸ h.hal.1) h.aff hc hH (affX n q (a.yp n) w x)) fun s ⟨v, c, H⟩ => ?_
   rw [hal] at H
   obtain ⟨h1, h2⟩ := H.app
   exact ⟨v, c, h2 0 Nat.zero_lt_one, _, h1, rfl, rfl⟩
 
 theorem PtOk.tdbl_ok {s₀ : State} (hc : Ctx P s₀) {x y : Fin m}
     (hH : Holds P.al n s₀ (one4 ++ xyK q) fun i => xyX x y (if i < 4 then i else i - 4)) :
-    WP isa (seqC car car2 sqr mul (tdblB n q base)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (stK n q) (stX (CoZ.dbl x y)) :=
-  run_ok h.fld h.al.1 h.tdbl hc hH (dblT n q x y)
+    WP isa (seqC sq ml (tdblB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (stK n q (a.yp n)) (stX (CoZ.dbl x y)) :=
+  run_ok h.fld h.hal.1 h.tdbl hc hH (dblT n q (a.yp n) x y)
 
-theorem PtOk.tadd_ok {s₀ : State} (hc : Ctx P s₀) {t : CoZ m} (hH : Holds P.al n s₀ (stK n q) (stX t)) :
-    WP isa (seqC car car2 sqr mul (taddB n q base)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (stK n q) (stX t.next) ∧
+theorem PtOk.tadd_ok {s₀ : State} (hc : Ctx P s₀) {t : CoZ m} (hH : Holds P.al n s₀ (stK n q (a.yp n)) (stX t)) :
+    WP isa (seqC sq ml (taddB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (stK n q (a.yp n)) (stX t.next) ∧
       Holds P.al n s (sumK n q) (sumX t) := by
-  refine WP.mono (run_ok h.fld h.al.1 h.tadd hc hH (addT n q t)) fun s ⟨v, c, H⟩ => ?_
+  refine WP.mono (run_ok h.fld h.hal.1 h.tadd hc hH (addT n q (a.yp n) t)) fun s ⟨v, c, H⟩ => ?_
   obtain ⟨h1, h2⟩ := H.app
   refine ⟨v, c, h1.congr fun i hi => ite_eq_left (show i < 13 from hi), h2.congr fun i _ => ?_⟩
   show (if 13 + i < 13 then stX t.next (13 + i) else sumX t (13 + i - 13)) = _
@@ -680,19 +680,25 @@ theorem hd_unch {m : Nat} [NeZero m] {s t : State} {base : Addr} {n : Nat} {W : 
   rw [← h.val]
   exact congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))
 
-/-- After a copy through `ymm16`. -/
-structure Cp (s t : State) : Prop where
+/-- After a copy through `ymm r`. -/
+structure Cp (s t : State) (r : Nat := 22) : Prop where
   keep : KeepRegs [] s t
-  v : ∀ r < 22, ∀ k, (envOf t).v r k = (envOf s).v r k
+  v : ∀ i < r, ∀ k, (envOf t).v i k = (envOf s).v i k
 
-theorem Cp.refl (s : State) : Cp s s := ⟨⟨fun _ _ => rfl, rfl, rfl⟩, fun _ _ _ => rfl⟩
-theorem Cp.trans {s t u : State} (h : Cp s t) (h' : Cp t u) : Cp s u :=
+theorem Cp.refl (s : State) (r : Nat) : Cp s s r := ⟨⟨fun _ _ => rfl, rfl, rfl⟩, fun _ _ _ => rfl⟩
+theorem Cp.trans {s t u : State} {r : Nat} (h : Cp s t r) (h' : Cp t u r) : Cp s u r :=
   ⟨h.keep.trans h'.keep, fun r hr k => (h'.v r hr k).trans (h.v r hr k)⟩
 
-theorem vr_ne {r : Nat} (hr : r < 22) : VG.Impl.Rsa.X86_64.CrtIfma.vreg r ≠ v 22 := by
+theorem vr_ne {A : Vec} {r : Nat} (hr : r < A.cp) : VG.Impl.Rsa.X86_64.CrtIfma.vreg r ≠ v A.cp := by
   intro h
   have := congrArg VG.Proof.Bignum.X86_64.Ifma.vi h
-  revert this; revert r; decide
+  revert this; revert r; cases A <;> decide
+
+theorem ldm_eq (A : Vec) (m : MemOp) (s : State) : exec (A.ldm A.cp m) s = (s.load256 (s.ea m)).map fun x => s.setVy (v A.cp) x := by
+  cases A <;> rfl
+
+theorem stm_eq (A : Vec) (m : MemOp) (s : State) : exec (A.stm m A.cp) s = s.store256 (s.ea m) (s.vy (v A.cp)) := by
+  cases A <;> rfl
 
 theorem vy_setVy (s : State) (d : VReg) (x : BitVec 256) : (s.setVy d x).vy d = x := by
   refine VG.Proof.X25519.X86_64.Ifma.eq_of_qword256 fun k _ => ?_
@@ -700,24 +706,24 @@ theorem vy_setVy (s : State) (d : VReg) (x : BitVec 256) : (s.setVy d x).vy d = 
   rwa [ite_eq_left rfl] at this
 
 section
-variable {base : Addr} {size : Nat}
+variable {base : Addr} {size : Nat} {A : Vec}
 
 /-- 32 bytes. -/
 theorem vc1_ok {s : State} (hs : Scr s base size) {a b : Nat} (ha : a + 32 ≤ size) (hb : b + 32 ≤ size) {ms md : MemOp}
     (es : s.ea ms = base + BitVec.ofNat 64 a) (ed : ∀ t : State, t.gpr = s.gpr → t.ea md = base + BitVec.ofNat 64 b) :
-    WP isa (.block [.evLoad (v 22) ms, .evStore md (v 22)]) s fun t => Cp s t ∧ Unch base [(b, 32)] s.mem t.mem ∧
+    WP isa (.block [A.ldm A.cp ms, A.stm md A.cp]) s fun t => Cp s t A.cp ∧ Unch base [(b, 32)] s.mem t.mem ∧
       ∀ k < 4, word t.mem base (b + 8 * k) = word s.mem base (a + 8 * k) := by
   have hn := hs.nowrap
   have r1 : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 a) 32 := ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base ha (by omega)⟩
   have r2 : InRegions s.wr (base + BitVec.ofNat 64 b) 32 := ⟨_, hs.wr, Offset.contains_base base hb (by omega)⟩
-  refine WP.block_cons_iff.2 ⟨s.setVy (v 22) (s.mem.readW (base + BitVec.ofNat 64 a) 256), by simp only [exec, State.load256, es, r1, ite_true, Option.map_some], ?_⟩
+  refine WP.block_cons_iff.2 ⟨s.setVy (v A.cp) (s.mem.readW (base + BitVec.ofNat 64 a) 256), by simp only [ldm_eq, State.load256, es, r1, ite_true, Option.map_some], ?_⟩
   generalize hx : s.mem.readW (base + BitVec.ofNat 64 a) 256 = x
-  have g : (s.setVy (v 22) x).gpr = s.gpr := by unfold v; rfl
-  have m : (s.setVy (v 22) x).mem = s.mem := VG.Proof.P256.X86_64.Ifma.mem_setVy ..
-  refine WP.block_cons_iff.2 ⟨{ s.setVy (v 22) x with mem := s.mem.writeW (base + BitVec.ofNat 64 b) x }, ?_, WP.block_nil ⟨⟨⟨fun r _ => congrFun g r, rfl, rfl⟩, fun r hr k => ?_⟩, fun y hy => ?_, fun k hk => ?_⟩⟩
-  · have w' : InRegions (s.setVy (v 22) x).wr (base + BitVec.ofNat 64 b) 32 := r2
-    simp only [exec, ed _ g, State.store256, w', ite_true, m, vy_setVy]
-  · show (VG.Proof.Bignum.X86_64.Ifma.qv (s.setVy (v 22) x) (v r) k).toInt = (VG.Proof.Bignum.X86_64.Ifma.qv s (v r) k).toInt
+  have g : (s.setVy (v A.cp) x).gpr = s.gpr := by unfold v; cases A <;> rfl
+  have m : (s.setVy (v A.cp) x).mem = s.mem := VG.Proof.P256.X86_64.Ifma.mem_setVy ..
+  refine WP.block_cons_iff.2 ⟨{ s.setVy (v A.cp) x with mem := s.mem.writeW (base + BitVec.ofNat 64 b) x }, ?_, WP.block_nil ⟨⟨⟨fun r _ => congrFun g r, by unfold v; cases A <;> rfl, by unfold v; cases A <;> rfl⟩, fun r hr k => ?_⟩, fun y hy => ?_, fun k hk => ?_⟩⟩
+  · have w' : InRegions (s.setVy (v A.cp) x).wr (base + BitVec.ofNat 64 b) 32 := by unfold v; cases A <;> exact r2
+    simp only [stm_eq, ed _ g, State.store256, w', ite_true, m, vy_setVy]
+  · show (VG.Proof.Bignum.X86_64.Ifma.qv (s.setVy (v A.cp) x) (v r) k).toInt = (VG.Proof.Bignum.X86_64.Ifma.qv s (v r) k).toInt
     rw [VG.Proof.Bignum.X86_64.Ifma.qv_setVy, ite_eq_right (vr_ne hr)]
   · have h1 := hy (b, 32) (List.mem_singleton.2 rfl)
     refine writeW_byte_off _ _ _ _ ?_
@@ -734,9 +740,9 @@ theorem vc1_ok {s : State} (hs : Scr s base size) {a b : Nat} (ha : a + 32 ≤ s
 theorem vc_ok {s : State} (hs : Scr s base size) {a b N : Nat} (ha : a + 32 * N ≤ size) (hb : b + 32 * N ≤ size) (hab : a + 32 * N ≤ b ∨ b + 32 * N ≤ a)
     (f : Nat → MemOp × MemOp) (hf : ∀ i < N, ∀ t : State, t.gpr = s.gpr → t.ea (f i).1 = base + BitVec.ofNat 64 (a + 32 * i) ∧
       t.ea (f i).2 = base + BitVec.ofNat 64 (b + 32 * i)) :
-    ∀ n ≤ N, WP isa (.block ((List.range n).flatMap fun i => [.evLoad (v 22) (f i).1, .evStore (f i).2 (v 22)])) s fun t => Cp s t ∧
+    ∀ n ≤ N, WP isa (.block ((List.range n).flatMap fun i => [A.ldm A.cp (f i).1, A.stm (f i).2 A.cp])) s fun t => Cp s t A.cp ∧
       Unch base [(b, 32 * N)] s.mem t.mem ∧ ∀ i < n, ∀ k < 4, word t.mem base (b + 32 * i + 8 * k) = word s.mem base (a + 32 * i + 8 * k)
-  | 0, _ => WP.block_nil ⟨Cp.refl s, Unch.refl _ _ _, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
+  | 0, _ => WP.block_nil ⟨Cp.refl s _, Unch.refl _ _ _, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
   | n + 1, hn => by
     have hw := hs.nowrap
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
@@ -954,16 +960,16 @@ theorem save_ok {P : Par} (hP : P.al = 0) {n q : Nat} (hn : n ≤ 32) (hq : 32 �
   exact toNat_toInt _ (by omega)
 
 /-- The registers' elements, carried, in the slot at `q`. -/
-theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q sp lo H : Nat} (hn : n ≤ 32) (hq : 32 ≤ q) (hlo : P.lo ≤ lo) (hH : H ≤ 2 ^ 57) {car save : List Instr}
-    (hC : check { P with lo } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg 0 n)) (wds n) (rg 0 n) ivO (ivO + H) car = some ())
+theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q yb H : Nat} {zs ys : List (Nat × Nat)} (hn : n ≤ 32) (hq : 32 ≤ q) (hlo : SubZ P.zs ys) (hys : ∀ z ∈ ys, z.1 + z.2 < 2 ^ 62) (hH : H ≤ 2 ^ 57) {car save : List Instr}
+    (hC : check { P with zs := ys } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg 0 n)) (wds n) (rg 0 n) ivO (ivO + H) car = some ())
     (hS : linChk P 1 (saveK n) (saveO n q) save = some ()) (h4 : 4 ≤ P.cst.length) {s : State} {base : Addr} (hc : Ctx P s) (hdi : s.gpr .rdi = base)
-    {x : Nat → Fin m} {K : List Ent} (hA : Args 0 n sp 4 K) (h : Holds 0 n s K x) :
+    {x : Nat → Fin m} {K : List Ent} (hA : Args 0 n yb zs 4 K) (h : Holds 0 n s K x) :
     WP isa (.block (car ++ save)) s fun t => Vs P s t ∧
       ∀ l < 4, (∀ i < n, (laneW base t.mem q l i).toNat ≤ H) ∧ ofI m (numL (fun i => ((laneW base t.mem q l i).toNat : Int)) n) = x l := by
-  obtain ⟨wa, xa⟩ := args_reg (N := 1) (by omega) rfl hA h
+  obtain ⟨wa, xa⟩ := args_reg (N := 1) (by omega) rfl (.inl rfl) hA h
   rw [Nat.one_mul] at wa
   rw [WP.block_append_iff]
-  refine WP.mono (carry_ok (hc.lo hlo) wa (by omega) (by decide) (by unfold ivO; omega) hC) fun b ⟨vb, hb⟩ => ?_
+  refine WP.mono (carry_ok (hc.zs hlo hys) wa (by omega) (by decide) (by unfold ivO; omega) hC) fun b ⟨vb, hb⟩ => ?_
   have vb := vb.mono hlo
   have hb' : ∀ k < 4, ∀ j < n, 0 ≤ (envOf b).v j k ∧ (envOf b).v j k ≤ H := fun k hk j hj => by
     have := (hb k hk).2 j hj

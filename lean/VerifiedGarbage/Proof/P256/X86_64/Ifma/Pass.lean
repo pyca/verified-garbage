@@ -478,7 +478,7 @@ theorem envOK_skeep {rs : List Reg} {s t : State} (h : SKeep rs s t) (hdi : Reg.
 theorem ctx_skeep {rs : List Reg} {s t : State} (hc : Ctx par s) (h : SKeep rs s t) (hdi : Reg.rdi ∉ rs)
     (h10 : Reg.r10 ∉ rs)
     (hp : ∀ b d, b ∈ rs → d + 32 ≤ par.lim b → InRegions (s.rd ++ s.wr) (t.gpr b + BitVec.ofNat 64 d) 32 ∧
-      Mem.Sep (t.gpr b + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 par.lo) (par.win - par.lo)) :
+      Mem.Sep (t.gpr b + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 slo) (par.win - slo)) :
     Ctx par t := by
   obtain gdi := h.gpr .rdi hdi
   obtain g10 : t.gpr par.cb = s.gpr par.cb := h.gpr .r10 h10
@@ -492,7 +492,7 @@ theorem ctx_skeep {rs : List Reg} {s t : State} (hc : Ctx par s) (h : SKeep rs s
   · intro b d hb hcb hd
     rw [gdi]
     by_cases hbr : b ∈ rs
-    · exact (hp b d hbr hd).2
+    · exact all1 (hp b d hbr hd).2
     · rw [h.gpr b hbr]; exact hc.sep b d hb hcb hd
   · intro d hd; rw [h.rd, h.wr, g10]; exact hc.crd d hd
   · intro d hd; rw [gdi, g10]; exact hc.csep d hd
@@ -1037,7 +1037,7 @@ theorem vtab_ok {c : Joint.Cfg} {s : State} {base : Addr} {size : Nat} (hs : Scr
     (hy : toM pN (2 ^ 256) (wordsVal s.mem base c.K.P.y 4) = Y) :
     WP isa (vtab c) s fun t => Ctx par t ∧ TKeep base s t ∧ LTab (tabQ X Y) t.mem base := by
   have hnw := hs.nowrap
-  have hlo : par.lo = 5056 := rfl
+  have hlo : slo = 5056 := rfl
   have hwin : par.win = 5920 := rfl
   have hto : TOFF = 2752 := rfl
   have hsb : cfg.sbase = 5056 := rfl
@@ -1168,7 +1168,7 @@ theorem qEntry_ok {s : State} {base : Addr} {size : Nat} {b : BitVec 8}
         (∀ xn un z, EntOk (envOf t) (t5 20) (t5 25) (entQN X Y Z (!decide (b.toNat < 128)) xn un z)) ∧
         t.gpr .r11 = s.gpr .r11 ∧ LKeep s t := by
   have hnw := hs.nowrap
-  have hlo : par.lo = 5056 := rfl
+  have hlo : slo = 5056 := rfl
   have hwin : par.win = 5920 := rfl
   have hto : TOFF = 2752 := rfl
   apply WP.seq
@@ -1185,10 +1185,10 @@ theorem qEntry_ok {s : State} {base : Addr} {size : Nat} {b : BitVec 8}
       (e9 : e.gpr .r9 = s.gpr .r10 +
         BitVec.ofNat 64 (32 * poolLit.idxOf (K4.lanes (if (!decide (b.toNat < 128)) = true then 3 else 0)))) (d : Nat)
       (hd : d + 32 ≤ 32) : InRegions (s.rd ++ s.wr) (e.gpr .r9 + BitVec.ofNat 64 d) 32 ∧
-        Mem.Sep (e.gpr .r9 + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 par.lo) (par.win - par.lo) := by
+        Mem.Sep (e.gpr .r9 + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 slo) (par.win - slo) := by
     obtain hk := kb (!decide (b.toNat < 128))
     rw [e9, Offset.add_add]
-    exact ⟨hc.crd _ (by omega_using [hd, hk]), hc.csep _ (by omega_using [hd, hk])⟩
+    exact ⟨hc.crd _ (by omega_using [hd, hk]), hc.csep _ (by omega_using [hd, hk]) (slo, par.win - slo) mem_zs⟩
   obtain hoff : TOFF + 100 * (qMag b - 1) + 200 ≤ 5056 := by omega_using [ha', hto]
   apply WP.seq
   rw [WP.block_append_iff]
@@ -1421,8 +1421,8 @@ theorem gDigit_ok {c : Joint.Cfg} (hn : c.K.M.n = 4) {s : State} {T : Addr} {w :
     (hc : Ctx par s) (hB : EnvOK s stB) (h8 : s.gpr .r8 = w.setWidth 64) (hT : s.syms c.tsym = T)
     (ha : 1 ≤ gMag w)
     (hrd : ∀ d, d + 32 ≤ 64 → InRegions (s.rd ++ s.wr) (off T (64 * (gMag w - 1)) + BitVec.ofNat 64 d) 32 ∧
-      Mem.Sep (off T (64 * (gMag w - 1)) + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 par.lo)
-        (par.win - par.lo)) {x y : Fin pN}
+      Mem.Sep (off T (64 * (gMag w - 1)) + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 slo)
+        (par.win - slo)) {x y : Fin pN}
     (hx : toM pN (2 ^ 256) (wordsVal s.mem (off T (64 * (gMag w - 1))) 0 4) = x)
     (hy : toM pN (2 ^ 256) (wordsVal s.mem (off T (64 * (gMag w - 1))) 32 4) = y)
     {acc : Option (Fin pN × Fin pN × Fin pN)} (hacc : AccSt s acc) :
@@ -1460,7 +1460,7 @@ theorem gDigit_ok {c : Joint.Cfg} (hn : c.K.M.n = 4) {s : State} {T : Addr} {w :
     · have hd' : d + 32 ≤ 32 := hd
       obtain hk := kb (!decide (w.toNat < 256))
       rw [e9, Offset.add_add]
-      exact ⟨hc.crd _ (by omega_using [hd', hk]), hc.csep _ (by omega_using [hd', hk])⟩
+      exact ⟨hc.crd _ (by omega_using [hd', hk]), hc.csep _ (by omega_using [hd', hk]) (slo, par.win - slo) mem_zs⟩
   obtain hBe : EnvOK e stB := envOK_skeep kse (by decide) hB
   refine WP.mono (convG_ok hce hBe) fun t ⟨hct, kt, hEt, hav, c0, c1, c2, c3, cb⟩ => ?_
   have wd (d : Nat) : wv (envOf e) (.ld .rdx d) = (wordsVal s.mem (off T (64 * (gMag w - 1))) d 4 : Nat) := by

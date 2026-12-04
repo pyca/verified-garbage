@@ -626,6 +626,10 @@ pub(crate) mod vg_ecdsa_p384_verify_uv_adx;
 pub(crate) mod vg_p384_add_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_double_in_adx.rs"]
+pub(crate) mod vg_p384_double_in_adx;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_jac_add_affine.rs"]
 pub(crate) mod vg_p384_jac_add_affine;
 

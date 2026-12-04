@@ -173,7 +173,10 @@ theorem limb_ok {b : Bool} {i : Nat} (hi : i < 8) {s₀ s : State} (h : LI b i s
 /-- A vector of the constants. -/
 theorem kq {base : Addr} {s : State} (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : KOk base s.mem) {i : Nat} (hi : i + 4 ≤ 30) {k : Nat} (hk4 : k < 4) :
     s.mem.readW (s.ea (at_ .r10 (8 * i)) + BitVec.ofNat 64 (8 * k)) 64 = BitVec.ofNat 64 (kwLit.getD (i + k) 0) := by
-  rw [ea_at, h10, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add, ← hk (i + k) (by omega), Nat.mul_add]
+  have h := hk (i + k) (show i + k < 30 by omega)
+  rw [ea_at, h10, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
+  rw [Nat.mul_add] at h
+  exact h
 
 /-- The words of a point `(x, y)`, or `(x, -y)`, as limbs in lanes 0 and 1. -/
 theorem limbsV_ok {base : Addr} {size : Nat} {s : State} (hs : Scr s base size) (hz : 3536 ≤ size) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296)
@@ -346,7 +349,7 @@ variable {base : Addr} {size : Nat}
 /-- The accumulator's slots into the registers. -/
 theorem load_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {X Y Z : Fin p} (hH : Holds 0 8 s accS fun i => accX X Y Z (i + 4)) :
     WP isa (.block (load 8 SLOTS)) s fun t => Vs par s t ∧ Holds 0 8 t accK (accX X Y Z) := by
-  exact WP.mono (pts.load_ok (ctx_ok h.scr hz h.r10 h.kok) hH) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
+  exact WP.mono (pts.load_ok (ctx_ok (A := .ifma) h.scr hz h.r10 h.kok) hH) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 /-- The limbs of the entry's last lane zero but the first. -/
 theorem zl_ok {s : State} (hs : Scr s base size) (hz : 3536 ≤ size) (hax : s.gpr .rax = 0) : ∀ n ≤ 7,
@@ -407,7 +410,7 @@ theorem jset_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fi
   have lc : LK base [.rax] s c := ⟨(ka.trans (kb.mono (by simp))).trans kc, U.cover fun w hw => ⟨_, List.mem_singleton.2 rfl, by
     have := hW w hw; dsimp only; omega⟩⟩
   have rc := h.lk lc (by decide)
-  have hc := ctx_ok rc.scr hz rc.r10 rc.kok
+  have hc := ctx_ok (A := .ifma) rc.scr hz rc.r10 rc.kok
   refine WP.mono (lin_ok (by decide) hc Hc fst_chk) fun f ⟨⟨_, rf⟩, hf⟩ => ?_
   have vf := rf.vs hc.small
   apply WP.seq
@@ -464,7 +467,7 @@ theorem addOrSet_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y 
       · exact Ea 1 (by decide)
       · exact Ea 2 (by decide)
       · exact Ea 3 (by decide)
-    refine WP.mono (add_ok (ctx_ok ra.scr hz ra.r10 ra.kok) Ke rfl rfl rfl rfl rfl) fun b ⟨vb, hb⟩ => ?_
+    refine WP.mono (add_ok (ctx_ok (A := .ifma) ra.scr hz ra.r10 ra.kok) Ke rfl rfl rfl rfl rfl) fun b ⟨vb, hb⟩ => ?_
     have lb : LK base [.rax, .r15] a b := .vs ra.scr.rdi vb
     have rb := ra.lk lb (by decide)
     refine WP.mono (load_ok hz rb (fun i hi => by
@@ -475,7 +478,7 @@ theorem addOrSet_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y 
 
 theorem accDbl_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {acc : Acc3 p} (hA : AccSt s acc) :
     WP isa dbl.inline s fun t => LK base [] s t ∧ AccSt t (accDbl acc) := by
-  have hc := ctx_ok h.scr hz h.r10 h.kok
+  have hc := ctx_ok (A := .ifma) h.scr hz h.r10 h.kok
   show WP isa dblC s _
   cases acc with
   | none =>
@@ -587,7 +590,7 @@ def rsX (x y : Fin p) (acc : Acc3 p) (i : Nat) : Fin p := if i < 4 then e4 x y i
 theorem saveE_ok {base : Addr} {size : Nat} (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fin p} {acc : Acc3 p}
     (hh : Holds 0 8 s (one4 ++ accT) (rsX x y acc)) (h15 : s.gpr .r15 = flg acc) :
     WP isa (.block saveE) s fun t => LK base [] s t ∧ E4 x y t ∧ AccS t acc := by
-  have hc := ctx0_ok h.scr hz h.r10 h.kok
+  have hc := ctx0_ok (A := .ifma) h.scr hz h.r10 h.kok
   refine WP.mono (lin_ok (by decide) hc hh ent_chk) fun t ⟨⟨_, r⟩, ht⟩ => ?_
   have v := r.vs hc.small
   have Ht : Holds 0 8 t ([⟨102, 0, 1⟩, ⟨102, 1, 1⟩, ⟨102, 2, 1⟩, ⟨102, 3, 1⟩] ++ accT) (rsX x y acc) := holds_le ht (by decide) fun i hi => by
@@ -765,7 +768,7 @@ theorem out_ok' (hz : 6080 ≤ size) (hri : ri < p) {s : State} (h : Rdy base si
         have := H10 (i - 4) (by omega)
         rcases (by omega : i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13) with rfl | rfl | rfl | rfl | rfl | rfl <;> exact this
   apply WP.seq
-  refine WP.mono (fld.mul_ok (ctx_ok ra.scr hz' ra.r10 ra.kok) (by decide) H) fun b ⟨vb, hb⟩ => ?_
+  refine WP.mono (fld.mul_ok (ctx_ok (A := .ifma) ra.scr hz' ra.r10 ra.kok) (by decide) H) fun b ⟨vb, hb⟩ => ?_
   have lb : LK base [] a b := .vs ra.scr.rdi vb
   have rb := ra.lk lb (by simp)
   refine WP.mono (saveE_ok hz' rb (x := x * Fin.ofNat p ri) (y := y * Fin.ofNat p ri) (acc := acc) (fun i hi => ?_) (by rw [vb.gpr, ag]; exact h15))
@@ -988,7 +991,7 @@ theorem jinit_ok (hL : JLay J c size) (hR : JApart c size [(RI, 64)]) (hT : J.tb
   have lb : LK base [.r10] a b := .regs kb bm
   have scb := sca.of_keepRegs kb (by decide)
   rw [sca.rdi] at b10
-  have hc := ctx0_ok scb (by omega) b10 (by rw [bm]; exact Ka)
+  have hc := ctx0_ok (A := .ifma) scb (show 3536 ≤ size by omega) b10 (by rw [bm]; exact Ka)
   rw [← List.append_assoc, WP.block_append_iff]
   refine WP.mono (lin_ok (m := p) (x := fun _ => 0) (by decide) hc (holds_nil _ _) zeroA_chk) fun d ⟨⟨_, rd⟩, hd⟩ => ?_
   have ld : LK base [] b d := .vs0 scb.rdi (rd.vs hc.small)
@@ -1125,6 +1128,7 @@ theorem jprep_ok (hL : JWLay J c size srcU srcV V) (hP : JointPrepLayout c size 
   refine WP.mono (jointMulPrep_ok hP hN h.field hQp.inv hQp.one hQp.zero h.gen h.u h.v) fun t ⟨it, wt, kt, ut⟩ => ?_
   have wv (d : Nat) (hd : J.tbl ≤ d) (hd' : d + 48 ≤ J.tbl + 1920) : wordsVal t.mem base d 6 = wordsVal s.mem base d 6 :=
     ut.wordsVal (fun w hw => by have := (hL.prep w hw).1; omega) (by omega)
+  have cl : (cst .ifma).length = 30 := rfl
   refine ⟨⟨⟨it, wt, by rw [kt.rd, kt.wr]; exact h.gtab.1, h.gtab.2⟩, h.tab.keep wv, fun i hi => ?_⟩, ut⟩
   rw [ut.word (fun w hw => by have := (hL.prep w hw).2; omega) (by omega)]
   exact h.kok i hi

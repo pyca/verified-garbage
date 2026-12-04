@@ -12,7 +12,6 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Ecdh.X86_64.P384.LitIfma
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 public import VerifiedGarbage.Proof.Ecdh.X86_64.P384.Contract
-import VerifiedGarbage.Proof.Ecdh.X86_64.P384.VerifiedAdx
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacA
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOdd
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
@@ -27,16 +26,16 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.P384.LitIfma
-meta import VerifiedGarbage.Proof.Ecdh.X86_64.P384.VerifiedAdx
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.P384.Contract
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.Main
 meta import VerifiedGarbage.Spec.Ecdh.P384
 
 /-!
-# ECDH over P-384 on x86-64 with AVX512_IFMA: `Verified`
+# ECDH over P-384 on x86-64 with AVX512_IFMA, and with AVX2: `Verified`
 
-As `VerifiedAdx.lean`, for the code whose window method's loop is in vectors:
-`mulQP384Ifma_ok` is `mulQJE_with` (`WinJacOdd.lean`) with `vwindow_ok`
+As `Verified.lean`, for `p384x` (`p384` multiplying modulo `p` with BMI2 and
+ADX) and code whose window method's loop is in vectors:
+`mulQP384Vec_ok` is `mulQJE_with` (`WinJacOdd.lean`) with `vwindow_ok`
 (`Proof/Fe48/X86_64/P384Win.lean`) for its window method, which also writes the
 vectors' part of the working space and what its inversion does (`eV`).
 -/
@@ -48,9 +47,24 @@ namespace VG.Proof.Ecdh.X86_64.P384
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdh.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P384
 
+variable {A : Impl.Fe48.X86_64.Vec}
+
+theorem pre_of_x {s : State} (h : ecdhX86_64.pre s) : EPre p384x s := by
+  obtain ⟨h1, h2, h3, -, -, h6, h7, -, -, h10, h11⟩ := h
+  exact ⟨h1, h2, h3, h6, h7, h10, h11⟩
+
+theorem post_of_x {s s' : State} (h : EPost p384x s s') : ecdhX86_64.post s s' := by
+  unfold EPost at h
+  dsimp only [ecdhX86_64]
+  revert h
+  generalize hq : ex s.mem (s.gpr .rsi) (s.gpr .rdx) = q
+  rw [show Spec.Ecdh.exchange p384x.C (dk p384x s)
+      (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * p384x.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
+  rcases q with _ | z <;> exact id
+
 /-- The window method's working space for P-384 leaves the vectors' part (`VLay`). -/
 theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
-    Proof.Fe48.X86_64.P384.VLay (jwQO p384x) size where
+    Proof.Fe48.X86_64.P384.VLay (jwQO p384x) size A where
   lay := jwLayQO (p384x_ok hI) (Or.inr rfl)
   n6 := rfl
   sz := by decide
@@ -64,6 +78,12 @@ theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
   tv := by decide
   tt := by decide
   mt := by decide
+  wz := by cases A <;> decide
+  xmo := by cases A <;> decide +kernel
+  xro := by cases A <;> decide +kernel
+  xbits := by cases A <;> decide +kernel
+  xtbl := by cases A <;> decide +kernel
+  xr := by cases A <;> decide +kernel
 
 /-- The inversion of the table, for the odd windows' configuration. -/
 theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {base : Addr}
@@ -81,36 +101,37 @@ theorem oneO {c : Cfg} (hc : CfgOk c) :
   rw [toM_cmont hc]; rfl
 
 /-- What the window method writes besides its slots. -/
-def eV : List (Nat × Nat) := (2240, 1296) :: (4096, 3840) :: (880, 96) :: invJACallW p384x
+def eV (A : Impl.Fe48.X86_64.Vec) : List (Nat × Nat) :=
+  (2240, 1296) :: (4096, 3840) :: (880, 96) :: (invJACallW p384x ++ Proof.Fe48.X86_64.P384.xz A)
 
-theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384x) eV (invJACallW p384x) where
-  v := List.mem_cons_self
+theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384x) (eV A) (invJACallW p384x) A where
+  v := ⟨List.mem_cons_self, fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ h)))⟩
   t := List.mem_cons_of_mem _ List.mem_cons_self
   d := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-  i := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))
-  mo := by decide +kernel
-  ro := by decide +kernel
-  bits := by decide +kernel
+  i := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ h)))
+  mo := by cases A <;> decide +kernel
+  ro := by cases A <;> decide +kernel
+  bits := by cases A <;> decide +kernel
   it := by decide +kernel
 
 /-- The curve's constants as `vwindow_ok` states them. -/
-theorem mulQP384Ifma_eq : mulQP384Ifma = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384x))
+theorem mulQP384Vec_eq : mulQP384Vec A = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384x))
     (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384x (2 * p384x.C.n))
       (.seq (Impl.Fe48.X86_64.P384.vwindow (jwQO p384x) (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
-          (2 * (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Fe48.X86_64.P384.rInv)
-        (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384x)))) := by kernel_rfl
+          (2 * (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Fe48.X86_64.P384.rInv A)
+        (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384x)))) := by cases A <;> kernel_rfl
 
 theorem n_lt2 : 2 ^ (64 * p384x.n) + 2 * p384x.C.n ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384x - 1) := by
   decide +kernel
 
 /-- The window method with its loop in vectors computes `[d]P` on P-384. -/
-theorem mulQP384Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P384.curve)
+theorem mulQP384Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    MulOk p384x mulQP384Ifma (mulQJW p384x ++ eV) := by
-  rw [mulQP384Ifma_eq]
+    MulOk p384x (mulQP384Vec A) (mulQJW p384x ++ eV A) := by
+  rw [mulQP384Vec_eq]
   refine mulQJE_with (p384x_ok hI) (Or.inr rfl) hL hK (by decide) (m := 2) rfl n_lt2
-    (by unfold FixedOk; decide) (by decide) fun hP k hkJ base s hs hM hF => ?_
-  have h1 := vLay hI
+    (by cases A <;> (unfold FixedOk; decide)) (by cases A <;> decide) fun hP k hkJ base s hs hM hF => ?_
+  have h1 := vLay (A := A) hI
   have h2 := Weierstrass.unitMod_pow_two (p384x_ok hI).p_odd (64 * (jwQO p384x).M.n)
   have h3 := p_ltO (p384x_ok hI)
   have h4 := oneO (p384x_ok hI)
@@ -121,21 +142,42 @@ theorem mulQP384Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.La
   refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, fun hk => e hk⟩
 
 /-- What the multiplication writes keeps the constants, `d` and the flag (`MulW`). -/
-theorem mulQP384Ifma_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384x (mulQJW p384x ++ eV) where
-  fixed := (mulQJ_w (p384x_ok hI)).fixed.append (by unfold FixedOk; decide)
-  d := apart_append (mulQJ_w (p384x_ok hI)).d (by decide)
-  flag := apart_append (mulQJ_w (p384x_ok hI)).flag (by decide)
+theorem mulQP384Vec_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384x (mulQJW p384x ++ eV A) where
+  fixed := (mulQJ_w (p384x_ok hI)).fixed.append (by cases A <;> (unfold FixedOk; decide))
+  d := apart_append (mulQJ_w (p384x_ok hI)).d (by cases A <;> decide)
+  flag := apart_append (mulQJ_w (p384x_ok hI)).flag (by cases A <;> decide)
 
 theorem ecdh_inlineOk_ifma : exchangeP384Ifma.InlineOk = true := by lit_decide
 
 theorem ecdh_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP384Ifma.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of (exchangeWith_ok (p384x_ok hI) hL (mulQP384Ifma_ok hI hL hO hK) (mulQP384Ifma_w hI) (pre_of_x hs))
+  ecdh_x86_of (exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs))
     (fun _ _ => post_of_x) ecdh_inlineOk_ifma (by lit_decide) hs
 
 theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Ifma := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedIfma) taintS_eraseInv
+    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl ?_ rfl (by taint_decide)
+  intro s₁ s₂ _ _ ⟨h0, h1, h2, h3, h4⟩
+  refine Taint.agree_ofRegs fun r hr => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact h1
+  · exact h2
+  · exact h3
+  · exact h4
+  · exact h0
+
+theorem ecdh_inlineOk_avx2 : exchangeP384Avx2.InlineOk = true := by lit_decide
+
+theorem ecdh_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
+    ∃ t s', Exec isa exchangeP384Avx2.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of (exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs))
+    (fun _ _ => post_of_x) ecdh_inlineOk_avx2 (by lit_decide) hs
+
+theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Avx2 := by
+  refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAvx2) taintS_eraseInv
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl ?_ rfl (by taint_decide)
   intro s₁ s₂ _ _ ⟨h0, h1, h2, h3, h4⟩
   refine Taint.agree_ofRegs fun r hr => ?_
@@ -169,6 +211,12 @@ theorem ecdh_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstr
   Verified.of_inline_ct ecdh_inlineOk_ifma (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma implies16
     (fun _ h => Sig.clear_of_pre16 h) ecdh_patch16
 
+theorem ecdh_verified_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    Verified X86_64.target exchangeP384Avx2 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
+  Verified.of_inline_ct ecdh_inlineOk_avx2 (ecdh_x86_avx2 hL hI hO hK) ecdh_ct_avx2 implies16
+    (fun _ h => Sig.clear_of_pre16 h) ecdh_patch16
+
 /-! ## Without secret residue -/
 
 theorem exchangeIfma_codeSp : exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -188,5 +236,23 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weier
 theorem exchangeIfma_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+
+theorem exchangeAvx2_codeSp : exchangeP384Avx2.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  sp_safe
+
+/-- `vg_ecdh_p384_avx2` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Avx2`), its cleanup included,
+meets its contract in constant time and returns without secret residue. -/
+theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2 (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 16) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
+    { code := exchangeP384Avx2
+      stack := 16
+      verified := ecdh_verified_avx2 hL hI hO hK
+      spSafe := exchangeAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
+
+theorem exchangeAvx2_spSafe :
+    Impl.Ecdh.X86_64.Fn.exchangeP384Avx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
 
 end VG.Proof.Ecdh.X86_64.P384

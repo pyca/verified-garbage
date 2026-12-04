@@ -47,7 +47,7 @@ attribute [local irreducible] VG.Spec.P521.p
 abbrev cK : List Ent := Fe48.X86_64.Comb.cK 11 136
 abbrev cX (A : J3 p) : Fin p → Fin p → Fin p → Fin p → Nat → Fin p := Fe48.X86_64.Comb.cX 1 A
 
-theorem mok : MaddOk par0 p 11 4736 136 SLOTS carI car2I sqrI mulI where
+theorem mok : MaddOk par0 p 11 [(4736, 544)] 136 SLOTS (carI ++ sqrI) (car2I ++ mulI) where
   fld := pts.fld0
   len := rfl
   al := rfl
@@ -526,7 +526,7 @@ end
 section
 variable {base T : Addr}
 
-theorem ou_run : Run par0 11 4736 cK (ouB 11 SLOTS) one4 := by decide +kernel
+theorem ou_run : Run par0 11 11 [(4736, 544)] cK (ouB 11 SLOTS) one4 := by decide +kernel
 
 /-- What the conversion writes. -/
 def oW : List (Nat × Nat) := [(1072, 288), (1992, 144), (2224, 72), (3328, 1952)]
@@ -538,12 +538,12 @@ theorem conv_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hc : CR base s) (hM 
   obtain ⟨o0, o1, o2⟩ := ouX 11 SLOTS 1 A R P x y
   rw [Fin.mul_one] at o0 o1 o2
   rw [Fin.mul_one] at o2
-  have h1 : WP isa (seqC carI car2I sqrI mulI (ouB 11 SLOTS)) s _ := run_ok pts.fld0 (by decide) ou_run hc.ctx hA (fun _ _ => rfl)
+  have h1 : WP isa (seqC (carI ++ sqrI) (car2I ++ mulI) (ouB 11 SLOTS)) s _ := run_ok pts.fld0 (by decide) ou_run hc.ctx hA (fun _ _ => rfl)
   refine WP.seq (WP.mono (WP.seq_iff.1 h1) fun a ha => WP.seq (WP.mono ha fun b ⟨vb, _, Hb⟩ => ?_))
   have lb : CK base [] s b := .vs hc.scr.rdi vb
   have rb := hc.ck lb (by decide)
   have Fb : Fr base oW s b := (Fr.refl hc.scr).next (rs := []) lb.keep (by decide) (by have := vb.mem; rw [hc.scr.rdi] at this; exact this) (W' := [(3328, 1952)]) (by simp [oW])
-  refine WP.mono (toW_ok h rb.scr (hM.unch Fb.unch (by rw [h.n, h.mo]; decide) hc.scr.nowrap) (rb.ctx.lo (lo := 3680) (by decide)) (by decide) Hb) fun t ⟨Ft, Mt, lt, x0, x1, x2⟩ => ?_
+  refine WP.mono (toW_ok h rb.scr (hM.unch Fb.unch (by rw [h.n, h.mo]; decide) hc.scr.nowrap) (rb.ctx.zs (by decide) (by decide)) (by decide) Hb) fun t ⟨Ft, Mt, lt, x0, x1, x2⟩ => ?_
   exact ⟨Fb.fr Ft (by decide), Mt, lt, by rw [x0, o0], by rw [x1, o1], by rw [x2, o2]⟩
 end
 
