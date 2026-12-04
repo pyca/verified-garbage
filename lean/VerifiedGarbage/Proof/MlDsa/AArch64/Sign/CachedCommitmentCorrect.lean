@@ -264,8 +264,8 @@ theorem cache_keep {p : Params} {S : Nat} {σ s u : State} {t : Nat}
   · exact .inr (L.keepPoly hP hc h)
 
 def pairCacheChk (p : Params) (r : Nat) : Bool :=
-  keepB (sgR p) (sgW p) (pairSeedWrites 0) t4P 1024 &&
-  keepB (sgR p) (sgW p) (pairSeedWrites 1) t4P 1024 &&
+  keepB (sgR p) (sgW p) (seedWrites oMP) t4P 1024 &&
+  keepB (sgR p) (sgW p) (seedWrites (oMP+66)) t4P 1024 &&
   keepB (sgR p) (sgW p) [(yP p r,1024),(yP p (r+1),1024),(sc (oR4 p),8192)] t4P 1024 &&
   keepB (sgR p) (sgW p) [(yhP p r,1024)] t4P 1024 &&
   keepB (sgR p) (sgW p) [(yhP p (r+1),1024)] t4P 1024
@@ -303,14 +303,13 @@ theorem pairCached_ok {D : Nat}
   simp only [positivePairStepChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
   obtain ⟨cs0,cs1,ck,cm,ci,cf0,cf1,hg⟩ := hc
   unfold Impl.MlDsa.AArch64.Sign.Optimized.maskPairR
-  refine WP.seq (WP.mono (positivePairSeed_ok cs0 h) fun a ⟨hA,hpa,ha⟩ => ?_)
+  refine WP.seq (WP.mono (positiveSeedAt_ok cs0 h) fun a ⟨hA,hpa,ha⟩ => ?_)
   have ma := cache_keep h.l.st.lay hm hpa ck0
-  refine WP.seq (WP.mono (positivePairSeed_ok cs1 hA) fun b ⟨hB,hb,hseed1⟩ => ?_)
+  refine WP.seq (WP.mono (positiveSeedAt_ok cs1 hA) fun b ⟨hB,hb,hseed1⟩ => ?_)
   have mb := cache_keep hA.l.st.lay ma hb ck1
   have hseed0 : bytesAt b.mem (pa b (sc oMP)) 66=
       rppOf p σ++integerToBytes (p.ℓ*t+r) 2 := by
     have hkeep := hA.l.st.lay.keepBytes hb ck
-    simp only [Nat.mul_zero,Nat.add_zero] at ha
     rw [hkeep]
     exact ha
   have hseed1' : bytesAt b.mem (pa b (sc oMP)+66) 66=

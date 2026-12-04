@@ -18,7 +18,7 @@ The values of iteration `t` of the loop: `Â`, `y`, `ŷ`, `w` and `c̃` (`Am`,
 `κ = ℓt`, `ŷ[r] = NTT(y[r])`, `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])` and
 `c̃ = H(μ ‖ w1Encode(w₁), λ/4)`; that the `t` iterations before were rejected
 (within `maxBounds`, `RejT`); the two bytes of `κ` (`setKappa_okB`); and the
-layout checks of the commitment's pieces (`ikChk`, `ilChk`, `mChk`, `wChk`,
+layout checks of the commitment's pieces (`ikChk`, `ilChk`,
 `hChk`).
 -/
 
@@ -141,29 +141,10 @@ theorem setKappa_okB {D : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : La
 def icmChk (p : Params) (ws : List (Ptr × Nat)) (r : Nat) : Bool :=
   ilChk p ws && famChk (sgR p) (sgW p) ws (yBase p) r && famChk (sgR p) (sgW p) ws (yhBase p) r
 
-/-- What `y[r]` and `ŷ[r]` need of the layout. -/
-def mChk (p : Params) (r : Nat) : Bool :=
-  let y := pS (yBase p + r)
-  let yh := pS (yhBase p + r)
-  let w1 : List (Ptr × Nat) := [(sc (oMS + 64), 2)]
-  let w2 : List (Ptr × Nat) := [(y, 1024), (sc oPS, 2048)]
-  let w3 : List (Ptr × Nat) := [(yh, 1024)]
-  let w4 : List (Ptr × Nat) := [(yh, 1024), (sc oPS, 1024)]
-  icmChk p w1 r && inB (sgB p) (sc oKAP) 8 && inB (sgW p) (sc (oMS + 64)) 2 && maskChkS (sgR p) (sgW p) y &&
-    icmChk p w2 r && copyChk (sgR p) (sgW p) yh y 1024 && icmChk p w3 r && famChk (sgR p) (sgW p) w3 (yBase p) (r + 1) &&
-    ipChkS (sgR p) (sgW p) yh && icmChk p w4 r && famChk (sgR p) (sgW p) w4 (yBase p) (r + 1) &&
-    decide (p.ℓ * 813 + r < 2 ^ 16) && decide (r < 4096) && decide (p.γ₁ = 2 ^ 17 ∨ p.γ₁ = 2 ^ 19)
-
 /-! ## `w` -/
 
 def icwChk (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
   icmChk p ws p.ℓ && famChk (sgR p) (sgW p) ws (wBase p) i
-
-/-- What `w[i]` needs of the layout. -/
-def wChk (p : Params) (i : Nat) : Bool :=
-  let w := pS (wBase p + i)
-  (List.range p.ℓ).all (fun j => mulChk (sgR p) (sgW p) w (aP p i j) (yhP p j)) && ipChkS (sgR p) (sgW p) w &&
-    icwChk p [(w, 1024)] i && icwChk p [(w, 1024), (sc oPS, 1024)] i && decide (0 < p.ℓ)
 
 /-! ## `w₁` and `c̃` -/
 

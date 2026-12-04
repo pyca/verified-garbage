@@ -112,58 +112,23 @@ theorem PositiveICm.step {p : Params} {S : Nat} {σ s u : State} {t r : Nat}
   obtain ⟨⟨⟨hl,hyc⟩,hyt⟩,hw⟩ := hc
   exact ⟨h.l.step hP hy hl hw,h.y.keep h.l.st.lay hP hyc,h.yh.keep h.l.st.lay hP hyt⟩
 
-def positivePairSeedChk (p : Params) (r j : Nat) : Bool :=
-  inB (sgB p) (sc oMS) 32 && inB (sgW p) (sc (oMP+66*j)) 32 &&
-  sepB (sgR p) (sgW p) (sc oMS) 32 (sc (oMP+66*j)) 32 &&
-  positiveIcmChk p [(sc (oMP+66*j),32)] r &&
-  inB (sgB p) (sc (oMS+32)) 32 && inB (sgW p) (sc (oMP+66*j+32)) 32 &&
-  sepB (sgR p) (sgW p) (sc (oMS+32)) 32 (sc (oMP+66*j+32)) 32 &&
-  positiveIcmChk p [(sc (oMP+66*j+32),32)] r &&
-  keepB (sgR p) (sgW p) [(sc (oMP+66*j+32),32)] (sc (oMP+66*j)) 32 &&
-  inB (sgB p) (sc oKAP) 8 && inB (sgW p) (sc (oMP+66*j+64)) 2 &&
-  positiveIcmChk p [(sc (oMP+66*j+64),2)] r &&
-  keepB (sgR p) (sgW p) [(sc (oMP+66*j+64),2)] (sc (oMP+66*j)) 64 &&
-  decide (p.ℓ*813+r+j<2^16) && decide (r+j<4096) && decide (j<2)
+/-- What the seed of mask `x` at `d` needs, when `r` masks are ready. -/
+def positiveSeedChk (p : Params) (r d x : Nat) : Bool :=
+  seedChk (sgR p) (sgW p) d && positiveIcmChk p (seedWrites d) r && decide (p.ℓ*813+x<2^16) && decide (x<4096)
 
-/-- Two word-oriented copies and two nonce stores prepare exactly the
-standard 66-byte seed, preserving the earlier masks and signing state. -/
-theorem positivePairSeed_ok {p : Params} {D : Nat} {σ s : State} {t r j : Nat}
-    (hc : positivePairSeedChk p r j=true) (h : PositiveICm p D σ t r s) :
-    WP isa (maskPairSeed r j) s fun u => PositiveICm p D σ t r u ∧
-      PPostB D s u (pairSeedWrites j) ∧
-      bytesAt u.mem (pa u (sc (oMP+66*j))) 66=
-        rppOf p σ++integerToBytes (p.ℓ*t+(r+j)) 2 := by
-  simp only [positivePairSeedChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
-  obtain ⟨cr0,cw0,cs0,ci0,cr1,cw1,cs1,ci1,ck1,ck,cwn,cin,ckn,hx,hr,hj⟩ := hc
-  unfold maskPairSeed
-  refine WP.seq (WP.mono_syms (maskSeedHalf_ok h.l.st.lay (by decide) (by decide) cr0 cw0 cs0)
-    fun a ⟨ha,_,hb0⟩ hya => ?_)
-  have hA := h.step ha hya ci0
-  have b0 : bytesAt a.mem (pa a (sc (oMP+66*j))) 32=(rppOf p σ).take 32 := by
-    rw [ha.pa (by simp [keptRegs]),hb0,← VG.Proof.MlKem.bytesAt_take _ _ (by decide : 32≤64),h.l.k.rpp]
-  refine WP.seq (WP.mono_syms (maskSeedHalf_ok hA.l.st.lay (by decide) (by decide) cr1 cw1 cs1)
-    fun b ⟨hb,_,hb1⟩ hyb => ?_)
-  have hB := hA.step hb hyb ci1
-  have b1 : bytesAt b.mem (pa b (sc (oMP+66*j+32))) 32=(rppOf p σ).drop 32 := by
-    rw [hb.pa (by simp [keptRegs]),hb1,← pa_sc_add]
-    change bytesAt a.mem (pa a (sc oMS)+BitVec.ofNat 64 32) (64-32)=_
-    rw [← VG.Proof.MlKem.bytesAt_drop _ _ (by decide : 32≤64),hA.l.k.rpp]
-  have b64 : bytesAt b.mem (pa b (sc (oMP+66*j))) 64=rppOf p σ := by
-    rw [show 64=32+32 from rfl,VG.Proof.MlKem.bytesAt_add,pa_sc_add,
-      hA.l.st.lay.keepBytes hb ck1,b0,b1,List.take_append_drop]
-  have hx' : p.ℓ*t+(r+j)<2^16 := by
-    have := Nat.mul_le_mul_left p.ℓ (show t≤813 by have := h.l.t_lt; omega_using [this])
-    omega_using [hx, this]
-  refine WP.mono_syms (maskPairNonce_okB hB.l.st.lay hj hr hx' ck cwn hB.l.kap)
-    fun u ⟨hu,_,hbn⟩ hyu => ?_
-  have hab := PPostB.trans ha hb (ws := [(sc (oMP+66*j),32),(sc (oMP+66*j+32),32)])
-    (by simp [sc,keptRegs]) (by simp) (by simp)
-  refine ⟨hB.step hu hyu cin,?_,?_⟩
-  · exact PPostB.trans hab hu (ws := pairSeedWrites j)
-      (by simp [sc,keptRegs]) (by simp [pairSeedWrites]) (by simp [pairSeedWrites])
-  · rw [VG.Proof.MlKem.bytesAt_add _ _ 64 2,hB.l.st.lay.keepBytes hu ckn,b64,
-      pa_sc_add,hu.pa (by simp [keptRegs]),hbn]
+theorem kappa_lt {p : Params} {t x : Nat} (ht : t<814) (hx : p.ℓ*813+x<2^16) : p.ℓ*t+x<2^16 := by
+  have := Nat.mul_le_mul_left p.ℓ (show t≤813 by omega_using [ht])
+  omega_using [hx, this]
 
+/-- The standard 66-byte seed of mask `x` at `d`, preserving the earlier masks and signing state. -/
+theorem positiveSeedAt_ok {p : Params} {D : Nat} {σ s : State} {t r d x : Nat}
+    (hc : positiveSeedChk p r d x=true) (h : PositiveICm p D σ t r s) :
+    WP isa (maskSeedAt d x) s fun u => PositiveICm p D σ t r u ∧ PPostB D s u (seedWrites d) ∧
+      bytesAt u.mem (pa u (sc d)) 66=rppOf p σ++integerToBytes (p.ℓ*t+x) 2 := by
+  simp only [positiveSeedChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
+  obtain ⟨cs,ci,hx,hr⟩ := hc
+  exact WP.mono_syms (maskSeedAt_ok h.l.st.lay cs hr (kappa_lt h.l.t_lt hx) h.l.k.rpp h.l.kap)
+    fun u ⟨hu,hb⟩ hy => ⟨h.step hu hy ci,hu,hb⟩
 
 def positiveFinishChk (p : Params) (n r : Nat) : Bool :=
   optimizedMaskChk p r && positiveIcmChk p [(yhP p r,1024)] r &&
@@ -190,8 +155,8 @@ theorem positiveFinish_ok {p : Params} {S : Nat} {σ s : State} {t n r : Nat}
   exact hqu
 
 def positivePairStepChk (p : Params) (r : Nat) : Bool :=
-  positivePairSeedChk p r 0 && positivePairSeedChk p r 1 &&
-  keepB (sgR p) (sgW p) (pairSeedWrites 1) (sc oMP) 66 &&
+  positiveSeedChk p r oMP r && positiveSeedChk p r (oMP+66) (r+1) &&
+  keepB (sgR p) (sgW p) (seedWrites (oMP+66)) (sc oMP) 66 &&
   maskPairChk (sgR p) (sgW p) (sc oMP) (yP p r) (yP p (r+1)) (sc (oR4 p)) &&
   positiveIcmChk p [(yP p r,1024),(yP p (r+1),1024),(sc (oR4 p),8192)] r &&
   positiveFinishChk p (r+2) r && positiveFinishChk p (r+2) (r+1) &&
@@ -207,12 +172,11 @@ theorem positivePairR_ok {D : Nat}
   simp only [positivePairStepChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
   obtain ⟨cs0,cs1,ck,cm,ci,cf0,cf1,hg⟩ := hc
   unfold Impl.MlDsa.AArch64.Sign.Optimized.maskPairR
-  refine WP.seq (WP.mono (positivePairSeed_ok cs0 h) fun a ⟨hA,_,ha⟩ => ?_)
-  refine WP.seq (WP.mono (positivePairSeed_ok cs1 hA) fun b ⟨hB,hb,hseed1⟩ => ?_)
+  refine WP.seq (WP.mono (positiveSeedAt_ok cs0 h) fun a ⟨hA,_,ha⟩ => ?_)
+  refine WP.seq (WP.mono (positiveSeedAt_ok cs1 hA) fun b ⟨hB,hb,hseed1⟩ => ?_)
   have hseed0 : bytesAt b.mem (pa b (sc oMP)) 66=
       rppOf p σ++integerToBytes (p.ℓ*t+r) 2 := by
     have hkeep := hA.l.st.lay.keepBytes hb ck
-    simp only [Nat.mul_zero,Nat.add_zero] at ha
     rw [hkeep]
     exact ha
   have hseed1' : bytesAt b.mem (pa b (sc oMP)+66) 66=

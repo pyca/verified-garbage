@@ -12,7 +12,7 @@ def maskR (P : Prims) (p : Params) (r : Nat) : Prog isa :=
   .seq (.block (setKappa r)) (.seq (maskAt P p.γ₁ (yP p r)) (maskFinish p r))
 
 def maskPairR (p : Params) (nm : String) (cd : Prog isa) (r : Nat) : Prog isa :=
-  .seq (maskPairSeed r 0) (.seq (maskPairSeed r 1)
+  .seq (maskSeedAt oMP r) (.seq (maskSeedAt (oMP+66) (r+1))
     (.seq (callAt nm cd [(.x0,.ptr (sc oMP)),(.x1,.imm p.γ₁),
       (.x2,.ptr (yP p r)),(.x3,.ptr (yP p (r+1))),(.x4,.ptr (sc (oR4 p)))])
       (.seq (maskFinish p r) (maskFinish p (r+1)))))
