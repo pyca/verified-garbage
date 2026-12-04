@@ -29,9 +29,9 @@ section
 /-!
 # ML-DSA verification on x86-64: the blocks between the calls
 
-A byte store (`setB_ok`), a copy (`copy_ok`), the mask of a sampler's output
-by its result (`mask_ok`: unchanged if 1, zero if 0), and the updates of the
-result in `r15` (`and15_ok`, `mov15_ok`).
+A byte store (`setB_ok`), the mask of a sampler's output by its result
+(`mask_ok`: unchanged if 1, zero if 0), and the updates of the result in
+`r15` (`and15_ok`, `mov15_ok`).
 -/
 
 @[expose] public section
@@ -65,72 +65,10 @@ theorem setB_ok (p : Ptr) (v : Nat) (hr : p.1 ≠ .rax) (hv : v < 256) (s : Stat
   · rw [← b8_ofNat hv, z]
     xrun [hw, hr, BitVec.xor_self, e]
 
-/-! ## A copy -/
-
-theorem b8b (x : Byte) : BitVec.setWidth 8 (BitVec.setWidth 64 x) = x := by
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_setWidth]
-  have := x.isLt
-  omega_using []
-
-theorem copyBody_ok (s : State) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 1) (h1 : InRegions s.wr (s.gpr .rdi) 1) :
-    WP isa (.block [.movzx8 .rax (at_ .rsi 0), .store8 (at_ .rdi 0) .rax, .alu .add .rdi (.imm 1),
-      .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) s fun s' =>
-      (s'.mem = s.mem.writeW (s.gpr .rdi) (s.mem (s.gpr .rsi)) ∧ s'.gpr .rdi = s.gpr .rdi + 1 ∧
-        s'.gpr .rsi = s.gpr .rsi + 1 ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0)) ∧
-      Keep [.rax, .rdi, .rsi, .rcx] s s' := by
-  refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
-  xrun [h0, h1, b8b]
-
 theorem inRegions_byte {rs : List Region} {a : Addr} {n k : Nat} (h : InRegions rs a n) (hk : k < n)
     (hn : n < 2 ^ 64) : InRegions rs (a + BitVec.ofNat 64 k) 1 := by
   obtain ⟨r, hr, hc⟩ := h
   exact ⟨r, hr, hc.byte (by rw [Mem.sub_ofNat_toNat a (by omega_using [hk, hn])]; exact hk)⟩
-
-abbrev copyArgs (dst src : Ptr) (n : Nat) : List (Reg × Arg) := [(.rdi, .ptr dst), (.rsi, .ptr src), (.rcx, .imm n)]
-
-theorem copy_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {dst src : Ptr} {n : Nat}
-    (hn0 : 0 < n) (hsd : sepB (rbs ++ wbs) src n dst n = true) (hw : inB wbs dst n = true) :
-    WP isa (copy dst src n) s fun s' => PPostB s s' [(dst, n)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n := by
-  have hsd' := sepB_spec hsd
-  have hS := L.ok
-  have hn : n < 2 ^ 31 := by
-    obtain ⟨m, hm, hl⟩ := inB_spec hsd'.1; have := (hS _ hm).1; omega
-  have hok : ∀ a ∈ copyArgs dst src n, a.2.Ok ∧ a.1 ∈ argRegs := by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨⟨ptr_ok hS hsd'.2.1, by decide⟩, ⟨ptr_ok hS hsd'.1, by decide⟩, ⟨hn, by decide⟩⟩
-  have hrd := L.inR hsd'.1
-  have hwr := L.inW hw
-  have hdj := L.disj hsd
-  unfold copy
-  refine WP.seq (WP.mono (glue_ok' hok (by simp only [List.map_cons, List.map_nil]; decide) s)
-    fun s1 (h1 : Args (copyArgs dst src n) s s1) => ?_)
-  refine WP.mono (wp_countdown (cnt := .rcx) (N := n) (by omega_using [hn]) hn0 (fun k s' =>
-      s'.gpr .rdi = pa s dst + BitVec.ofNat 64 k ∧ s'.gpr .rsi = pa s src + BitVec.ofNat 64 k ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
-      (∀ j < k, s'.mem (pa s dst + BitVec.ofNat 64 j) = s.mem (pa s src + BitVec.ofNat 64 j)) ∧
-      Keep argRegs s s')
-    (fun k hk s' ⟨hdi, hsi, hrd', hwr', hf, hc, kk⟩ _ => ?_) (fun _ h => h)
-    ⟨by rw [h1.r0]; simp [Arg.val], by rw [h1.r1]; simp [Arg.val], h1.2.2.1, h1.2.2.2,
-      by rw [h1.1.2]; exact Frame.refl _ _, fun j hj => absurd hj (Nat.not_lt_zero _), h1.2⟩ (by rw [h1.r2]; rfl))
-    fun s' ⟨_, _, _, _, hf, hc, kk⟩ => ⟨postB_of_keep kk (by decide) (by simpa using hf), kk.gpr (by decide), ?_⟩
-  · refine WP.mono (copyBody_ok s' (by rw [hrd', hwr', hsi]; exact inRegions_byte hrd hk (by omega_using [hn]))
-      (by rw [hwr', hdi]; exact inRegions_byte hwr hk (by omega_using [hn]))) fun s'' ⟨⟨hm, hdi', hsi', hcx, hz⟩, k'⟩ =>
-        ⟨⟨by rw [hdi', hdi, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, BitVec.add_assoc, BitVec.ofNat_add],
-          by rw [hsi', hsi, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, BitVec.add_assoc, BitVec.ofNat_add],
-          k'.2.1.trans hrd', k'.2.2.trans hwr', ?_, fun j hj => ?_, (kk.trans k').mono (by decide)⟩, hcx, hz⟩
-    · rw [hm, hdi]
-      exact hf.writeW (List.mem_singleton_self _) _ (contains_offset' (by omega_using [hk]) (by omega_using [hn]))
-    · have hsrc : s'.mem (pa s src + BitVec.ofNat 64 k) = s.mem (pa s src + BitVec.ofNat 64 k) :=
-        hf.bytes (R := ⟨pa s src, n⟩) (by simpa using hdj) (show n ≤ 2 ^ 64 by omega_using [hn]) hk
-      rw [hm, hdi, hsi, VG.WriteBytes.writeW8_apply]
-      by_cases e : j = k
-      · subst e; rw [ifp rfl, hsrc]
-      · rw [ifn (fun h => e (by have := congrArg BitVec.toNat h; simp at this; omega_using [hn, hk, hj, this])), hc j (by omega_using [hj, e])]
-  · simp only [bytesAt]
-    exact List.map_congr_left fun i hi => hc i (List.mem_range.mp hi)
-
 
 /-! ## The mask -/
 

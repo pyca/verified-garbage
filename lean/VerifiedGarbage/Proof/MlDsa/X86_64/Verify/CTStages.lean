@@ -30,8 +30,8 @@ section
 Two runs from inputs with the same public data (`RV`) keep the same pointers
 (`T.lrel`). A block that accesses no memory, followed by code that the taint
 analysis checks from the registers it sets (`blockLoop_tr`), leaks the same in
-both: the copy (`copy_tr`), the mask of a sampler's output (`mask_tr`) and the
-comparison (`cmpAnd_tr`). The rest is checked by the taint analysis.
+both: the mask of a sampler's output (`mask_tr`) and the comparison
+(`cmpAnd_tr`). The rest is checked by the taint analysis.
 -/
 
 @[expose] public section
@@ -74,22 +74,6 @@ theorem blockLoop_tr {B : List Instr} {L : Prog isa} {P : State → State → Pr
 
 theorem SameB.arg {x y : State} (h : SameB x y) {p : Ptr} (hp : p.1 ∈ bases) : (Arg.ptr p).val x = (Arg.ptr p).val y :=
   h.pa hp
-
-theorem copy_tr {dst src : Ptr} {n : Nat} (hok : ∀ a ∈ copyArgs dst src n, a.2.Ok ∧ a.1 ∈ argRegs)
-    (hd : dst.1 ∈ bases) (hs : src.1 ∈ bases) {P : State → State → Prop} (hP : ∀ x y, P x y → SameB x y) :
-    RelCT isa P (copy dst src n) fun _ _ => True := by
-  have nd : ((copyArgs dst src n).map (·.1)).Nodup := by simp only [List.map_cons, List.map_nil]; decide
-  unfold copy
-  refine blockLoop_tr (glue_nomem _) (fun x y _ => ⟨glue_ok' hok nd x, glue_ok' hok nd y⟩) [.rdi, .rsi, .rcx]
-    (fun x y x' y' hp hx hy r hr => ?_) (by taint_decide)
-  have e := hP x y hp
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · rw [hx.1.1 _ (List.mem_cons_self ..), hy.1.1 _ (List.mem_cons_self ..)]; exact e.arg hd
-  · rw [hx.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)),
-      hy.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))]; exact e.arg hs
-  · rw [hx.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))),
-      hy.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))]; rfl
 
 theorem maskGlue_wp {a : Ptr} (hok : (Arg.ptr a).Ok) {N : Nat} (hN : N < 2 ^ 31) (s : State) :
     WP isa (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))])) s

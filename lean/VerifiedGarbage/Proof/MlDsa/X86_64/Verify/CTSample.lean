@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTStages
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.StageC
 import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Control
 import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 
@@ -127,17 +128,11 @@ theorem ballStage_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params
 def IRho (p : Params) (j : Nat) (σ s : State) : Prop := ∃ h, HN p σ h ∧ RhoS p h j σ s
 
 theorem copyK_tr {p : Params} (hp : p ∈ params) {j : Nat} (hj : j < 8) :
-    RelCT isa (RV p (IRho p j)) (copy (sc (oSB8 + 34 * j)) (.rbp, 0) 32) (RV p (IRho p (j + 1))) := by
-  have hc := rChk_all p hp j hj
-  simp only [rChk, Bool.and_eq_true] at hc
-  have hS := layOk p hp
-  have hsd' := sepB_spec hc.1.1.1
-  have hok : ∀ a ∈ copyArgs (sc (oSB8 + 34 * j)) (.rbp, 0) 32, a.2.Ok ∧ a.1 ∈ argRegs := by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨⟨ptr_ok hS hsd'.2.1, by decide⟩, ⟨ptr_ok hS hsd'.1, by decide⟩, ⟨show 32 < 2 ^ 31 by decide, by decide⟩⟩
+    RelCT isa (RV p (IRho p j)) (Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * j)) (.rbp, 0) 32) (RV p (IRho p (j + 1))) := by
   exact relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (copyK_ok hp hv hj hs) fun _ h' => ⟨h, hh, h'⟩)
-    (copy_tr hok (show Reg.rbx ∈ bases by decide) (by decide) fun x y h =>
-      (RV.lrel hp (fun _ _ h => let ⟨_, _, hs⟩ := h; hs.t) h).2.2)
+    (Sign.copy_tr (by decide) (by decide) (by show oSB8 + 34 * j < 2 ^ 31; unfold oSB8; omega_using [hj]) (by decide) (by decide) fun x y h =>
+      have L := (RV.lrel hp (fun _ _ h => let ⟨_, _, hs⟩ := h; hs.t) h).2.2
+      ⟨L.1 .rbx (by decide), L.1 .rbp (by decide)⟩)
 
 theorem samples_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
     RelCT isa (RV p (Is p)) (samples P p) (RV p (I4 p)) := by

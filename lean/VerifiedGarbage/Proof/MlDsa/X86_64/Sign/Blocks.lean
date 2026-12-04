@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.MlKem.X86_64.FragBase
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.MlKem.X86_64.VLay
 import VerifiedGarbage.Proof.MlKem.X86_64.SampleLoop
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -45,7 +46,7 @@ theorem postB_of_keep {D : Nat} {rs : List Reg} {s s' : State} (k : Keep rs s s'
     Frame.covers (X := [below (s.gpr .rsp) D]) (hf.mono fun r hr => List.mem_append_left _ hr) hw⟩,
     fun r hr => k.gpr (hcs r hr)⟩
 
-/-! ## Copies, 8 bytes at a time -/
+/-! ## Copies, 16 bytes at a time -/
 
 open VG.Proof.MlKem.X86_64 (pa sx_ofNat sw_ofNat off_add contains_offset' wp_countdown)
 
@@ -59,24 +60,24 @@ theorem inRegions_off {rs : List Region} {a : Addr} {n off l : Nat} (h : InRegio
   have := Nat.mod_le ((a - r.base).toNat + off) (2 ^ 64)
   omega_using [hl, hc]
 
-theorem copyBody_ok (s : State) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 8)
-    (h1 : InRegions s.wr (s.gpr .rdi) 8) :
-    WP isa (.block [.mov .rax (.mem (VG.Impl.MlKem.X86_64.at_ .rsi 0)), .store (VG.Impl.MlKem.X86_64.at_ .rdi 0) .rax,
-      .alu .add .rdi (.imm 8), .alu .add .rsi (.imm 8), .alu .sub .rcx (.imm 1)]) s fun s' =>
-      (s'.mem = s.mem.writeW (s.gpr .rdi) (s.mem.readW (s.gpr .rsi) 64) ∧ s'.gpr .rdi = s.gpr .rdi + 8 ∧
-        s'.gpr .rsi = s.gpr .rsi + 8 ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0)) ∧
-      Keep [.rax, .rdi, .rsi, .rcx] s s' := by
+theorem copyBody_ok (s : State) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 16)
+    (h1 : InRegions s.wr (s.gpr .rdi) 16) :
+    WP isa (.block [.movdquLoad .xmm0 (VG.Impl.MlKem.X86_64.at_ .rsi 0), .movdquStore (VG.Impl.MlKem.X86_64.at_ .rdi 0) .xmm0,
+      .alu .add .rdi (.imm 16), .alu .add .rsi (.imm 16), .alu .sub .rcx (.imm 1)]) s fun s' =>
+      (s'.mem = s.mem.writeW (s.gpr .rdi) (s.mem.readW (s.gpr .rsi) 128) ∧ s'.gpr .rdi = s.gpr .rdi + 16 ∧
+        s'.gpr .rsi = s.gpr .rsi + 16 ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0)) ∧
+      Keep [.rdi, .rsi, .rcx] s s' := by
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
-  xrun [h0, h1]
+  vrunm [h0, h1]
 
-/-- Byte `j` of a write of 8 bytes at `p + 8k`, of a read at `q + 8k`. -/
-theorem copy_byte (m m' : Mem) (p q : Addr) {k j : Nat} (hj : j < 2 ^ 62) (hk : 8 * k + 8 < 2 ^ 62) :
-    (m.writeW (p + BitVec.ofNat 64 (8 * k)) (m'.readW (q + BitVec.ofNat 64 (8 * k)) 64)) (p + BitVec.ofNat 64 j) =
-      if 8 * k ≤ j ∧ j < 8 * k + 8 then m' (q + BitVec.ofNat 64 j) else m (p + BitVec.ofNat 64 j) := by
+/-- Byte `j` of a write of 16 bytes at `p + 16k`, of a read at `q + 16k`. -/
+theorem copy_byte (m m' : Mem) (p q : Addr) {k j : Nat} (hj : j < 2 ^ 62) (hk : 16 * k + 16 < 2 ^ 62) :
+    (m.writeW (p + BitVec.ofNat 64 (16 * k)) (m'.readW (q + BitVec.ofNat 64 (16 * k)) 128)) (p + BitVec.ofNat 64 j) =
+      if 16 * k ≤ j ∧ j < 16 * k + 16 then m' (q + BitVec.ofNat 64 j) else m (p + BitVec.ofNat 64 j) := by
   split
   · rename_i h
-    have e := writeW_byte m (p + BitVec.ofNat 64 (8 * k)) (m'.readW (q + BitVec.ofNat 64 (8 * k)) 64)
-      (k := j - 8 * k) (by omega_using [h]) (by decide)
+    have e := writeW_byte m (p + BitVec.ofNat 64 (16 * k)) (m'.readW (q + BitVec.ofNat 64 (16 * k)) 128)
+      (k := j - 16 * k) (by omega_using [h]) (by decide)
     rw [off_add, Nat.add_sub_cancel' h.1, byte_readW _ _ (by omega_using [h]), off_add, Nat.add_sub_cancel' h.1] at e
     exact e
   · rename_i h
@@ -84,32 +85,32 @@ theorem copy_byte (m m' : Mem) (p q : Addr) {k j : Nat} (hj : j < 2 ^ 62) (hk : 
     rw [Offset.sub_toNat' _ (by omega_using [hk]) (by omega_using [hj])]
     split <;> omega_arith
 
-theorem copy_ok (dst src : Ptr) (n : Nat) (hn0 : 0 < n ∧ n % 8 = 0) (hn : n < 2 ^ 31) (hd : dst.2 < 2 ^ 31)
+theorem copy_ok (dst src : Ptr) (n : Nat) (hn0 : 0 < n ∧ n % 16 = 0) (hn : n < 2 ^ 31) (hd : dst.2 < 2 ^ 31)
     (hs : src.2 < 2 ^ 31) (hsr : src.1 ≠ .rdi) (s : State)
     (hrd : InRegions (s.rd ++ s.wr) (pa s src) n) (hwr : InRegions s.wr (pa s dst) n)
     (hdj : Region.Disjoint ⟨pa s src, n⟩ ⟨pa s dst, n⟩) :
     WP isa (copy dst src n) s fun s' =>
       bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n ∧ Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
-        Keep [.rax, .rcx, .rsi, .rdi] s s' := by
+        Keep [.rcx, .rsi, .rdi] s s' := by
   unfold copy lea
   refine WP.seq (WP.mono (WP.keep [.rdi, .rsi, .rcx] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rdi = pa s dst ∧
-      s'.gpr .rsi = pa s src ∧ s'.gpr .rcx = BitVec.ofNat 64 (n / 8))
+      s'.gpr .rsi = pa s src ∧ s'.gpr .rcx = BitVec.ofNat 64 (n / 16))
     (by xrun [sx_ofNat hd, sx_ofNat hs, hsr, List.cons_append, List.nil_append,
-      sw_ofNat (show n / 8 < 2 ^ 32 by omega_using [hn])])
+      sw_ofNat (show n / 16 < 2 ^ 32 by omega_using [hn])])
     (by rfl)) fun s1 ⟨⟨hm1, hdi1, hsi1, hcx1⟩, k1⟩ => ?_)
-  refine WP.mono (wp_countdown (cnt := .rcx) (N := n / 8) (by omega_using [hn]) (by omega_using [hn0]) (fun k s' =>
-      s'.gpr .rdi = pa s dst + BitVec.ofNat 64 (8 * k) ∧ s'.gpr .rsi = pa s src + BitVec.ofNat 64 (8 * k) ∧
+  refine WP.mono (wp_countdown (cnt := .rcx) (N := n / 16) (by omega_using [hn]) (by omega_using [hn0]) (fun k s' =>
+      s'.gpr .rdi = pa s dst + BitVec.ofNat 64 (16 * k) ∧ s'.gpr .rsi = pa s src + BitVec.ofNat 64 (16 * k) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
-      (∀ j < 8 * k, s'.mem (pa s dst + BitVec.ofNat 64 j) = s.mem (pa s src + BitVec.ofNat 64 j)) ∧
-      Keep [.rax, .rcx, .rsi, .rdi] s s')
+      (∀ j < 16 * k, s'.mem (pa s dst + BitVec.ofNat 64 j) = s.mem (pa s src + BitVec.ofNat 64 j)) ∧
+      Keep [.rcx, .rsi, .rdi] s s')
     (fun k hk s' ⟨hdi, hsi, hrd', hwr', hf, hc, kk⟩ _ => ?_) (fun _ h => h)
     ⟨by rw [hdi1]; simp, by rw [hsi1]; simp, k1.2.1, k1.2.2, by rw [hm1]; exact Frame.refl _ _,
       fun j hj => absurd hj (Nat.not_lt_zero _), k1.mono (by decide)⟩ hcx1)
     fun s' ⟨_, _, _, _, hf, hc, kk⟩ => ⟨?_, hf, kk⟩
   · refine WP.mono (copyBody_ok s' (by rw [hrd', hwr', hsi]; exact inRegions_off hrd (by omega_using [hk]) (by omega_using [hn]))
       (by rw [hwr', hdi]; exact inRegions_off hwr (by omega_using [hk]) (by omega_using [hn]))) fun s'' ⟨⟨hm, hdi', hsi', hcx, hz⟩, k'⟩ =>
-        ⟨⟨by rw [hdi', hdi, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, off_add]; rfl,
-          by rw [hsi', hsi, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, off_add]; rfl,
+        ⟨⟨by rw [hdi', hdi, show (16 : BitVec 64) = BitVec.ofNat 64 16 from rfl, off_add]; rfl,
+          by rw [hsi', hsi, show (16 : BitVec 64) = BitVec.ofNat 64 16 from rfl, off_add]; rfl,
           k'.2.1.trans hrd', k'.2.2.trans hwr', ?_, fun j hj => ?_, (kk.trans k').mono (by decide)⟩, hcx, hz⟩
     · rw [hm, hdi]
       exact hf.writeW (List.mem_singleton_self _) _ (contains_offset' (by omega_using [hk]) (by omega_using [hn]))
@@ -129,12 +130,12 @@ include L
 
 /-- What a copy of `n` bytes from `src` to `dst` needs of the layout. -/
 def copyChk (bs wbs : List (Reg × Nat)) (dst src : Ptr) (n : Nat) : Bool :=
-  inB wbs dst n && inB bs src n && sepB bs src n dst n && decide (0 < n ∧ n % 8 = 0) && decide (n < 2 ^ 31) &&
+  inB wbs dst n && inB bs src n && sepB bs src n dst n && decide (0 < n ∧ n % 16 = 0) && decide (n < 2 ^ 31) &&
     decide (dst.2 < 2 ^ 31) && decide (src.2 < 2 ^ 31) && decide (src.1 ≠ .rdi)
 
 omit L in
 theorem copyChk_spec {bs wbs : List (Reg × Nat)} {dst src : Ptr} {n : Nat} (hc : copyChk bs wbs dst src n = true) :
-    inB wbs dst n = true ∧ inB bs src n = true ∧ sepB bs src n dst n = true ∧ (0 < n ∧ n % 8 = 0) ∧ n < 2 ^ 31 ∧
+    inB wbs dst n = true ∧ inB bs src n = true ∧ sepB bs src n dst n = true ∧ (0 < n ∧ n % 16 = 0) ∧ n < 2 ^ 31 ∧
       dst.2 < 2 ^ 31 ∧ src.2 < 2 ^ 31 ∧ src.1 ≠ .rdi := by
   simp only [copyChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := hc

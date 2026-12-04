@@ -96,7 +96,7 @@ last eight entries, `kℓ - 8, …, kℓ - 1`, sampling again some done already.
 abbrev aTail (cl : Caller := direct) : Prog isa := seqR (fun _ => aOct P p (p.k * p.ℓ - 8) cl) 0 ((p.k * p.ℓ % 8 + 7) / 8)
 
 /-- `ρ` to the eight seeds of `SB8`. -/
-def rhos : Prog isa := seqR (fun k => copy (sc (oSB8 + 34 * k)) (.rbp, 0) 32) 0 8
+def rhos : Prog isa := seqR (fun k => Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * k)) (.rbp, 0) 32) 0 8
 
 /-- `ρ` to `SB8`, `Â`, and `c`. -/
 def samples (cl : Caller := direct) : Prog isa :=

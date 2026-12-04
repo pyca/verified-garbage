@@ -316,7 +316,7 @@ abbrev cWs (len : Nat) : List (Ptr × Nat) := [((.rbx, 0), len)]
 /-- What the proof needs of the numbers `len`, `size` and `m`, which the
 kernel evaluates for each instance. -/
 def prepChk (len size m : Nat) : Bool :=
-  decide (len < 2 ^ 31) && decide (size < 2 ^ 31) && decide (0 < len) && decide (len % 8 = 0) &&
+  decide (len < 2 ^ 31) && decide (size < 2 ^ 31) && decide (0 < len) && decide (len % 16 = 0) &&
   (List.range m).all (fun i =>
     piChk len size (uWs len i) && piChk len size (nWs len i) &&
     ipwChk (pR len ++ pW size) (pW size) (slot len i) (.rbx, 0) &&
@@ -343,7 +343,7 @@ variable {P : Prims} (C : CalleeOk P.ntt (inPlaceContract X86_64.abi ntt 16)) {l
   {σ : State} (hp : PPre len size σ) (hc : prepChk len size m = true)
 
 theorem prepChk_spec (hc : prepChk len size m = true) :
-    (len < 2 ^ 31 ∧ size < 2 ^ 31 ∧ 0 < len ∧ len % 8 = 0) ∧
+    (len < 2 ^ 31 ∧ size < 2 ^ 31 ∧ 0 < len ∧ len % 16 = 0) ∧
     (∀ i < m, piChk len size (uWs len i) = true ∧ piChk len size (nWs len i) = true ∧
       ipwChk (pR len ++ pW size) (pW size) (slot len i) (.rbx, 0) = true ∧
       ∀ j < i, keepB (pR len ++ pW size) (uWs len i) (slot len j) 1024 = true ∧
