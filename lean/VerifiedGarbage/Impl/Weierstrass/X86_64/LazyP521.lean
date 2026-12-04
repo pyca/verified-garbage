@@ -203,6 +203,11 @@ def dblOps (S : RcbSlots) (p : Pt) : List LOp :=
    .mul false S.t3 S.t0 S.t0, .sub2 p.x S.t3 S.t2, .mul true S.t1 S.t1 S.t1, .sub S.t2 S.t2 p.x,
    .add S.t0 S.t0 S.t0, .mul false S.t0 S.t0 S.t2, .subF p.y S.t0 S.t1]
 
+/-- `R = 2R` in Jacobian coordinates, below `p`: `Y` doubled, `dblOps`, `Y`
+halved and the coordinates made canonical (`z` holds zero). -/
+def dblIn (S : RcbSlots) (p : Pt) (z : Nat) : List LOp :=
+  [.add p.y p.y p.y] ++ dblOps S p ++ [.half p.y p.y, .cadd p.y p.y z, .cadd p.x p.x z, .cadd p.z p.z z]
+
 /-- `maddJ`, its operands lazy, the sum made canonical at the end (`z` holds
 zero). -/
 def maddOps (S : RcbSlots) (p q o : Pt) (z : Nat) : List LOp :=

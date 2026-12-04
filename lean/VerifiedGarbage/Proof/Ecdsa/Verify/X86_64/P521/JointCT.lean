@@ -262,7 +262,7 @@ theorem jointVerify_p521_public_ct :
 theorem jointVerify_p521_adx_public_ct :
     ConstantTime isa (VPre p521x) (JointPublic p521x p521Table)
       (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521x publicJointAdx
-        (Joint.jacDouble publicJointAdx.K)).inline := by
+        Impl.Ecdsa.Verify.X86_64.jointDoubleP521Adx).inline := by
   have hc := p521x_ok hI
   refine jointVerify_ct_of_points hc joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub

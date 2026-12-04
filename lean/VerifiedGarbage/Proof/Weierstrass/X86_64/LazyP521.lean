@@ -1125,6 +1125,37 @@ theorem dbl_run {m : Nat} [NeZero m] (S : RcbSlots) (p : Pt) (E : Nat → Fin m)
   clear hd hd'
   refine ⟨⟨?_, ?_⟩, ?_⟩ <;> grind
 
+/-- The doubling in place, on what the slots stand for (`z` stands for zero). -/
+theorem dblIn_run {m : Nat} [NeZero m] (hm : m + 1 = 512 * (2 ^ 64) ^ 8) (S : RcbSlots) (p : Pt) {z : Nat}
+    (E : Nat → Fin m) (hd : [S.t0, S.t1, S.t2, S.t3, p.x, p.y, p.z, z].Nodup) (hz : E z = 0) :
+    (runs (dblIn S p z) E p.x, runs (dblIn S p z) E p.y, runs (dblIn S p z) E p.z) =
+      dblJF (E p.x) (E p.y) (E p.z) := by
+  have hd' : [S.t0, S.t1, S.t2, S.t3, p.x, p.y, p.z].Nodup := hd.sublist
+    (.cons_cons _ (.cons_cons _ (.cons_cons _ (.cons_cons _ (.cons_cons _ (.cons_cons _ (.cons_cons _ (List.nil_sublist _))))))))
+  have hne := hd
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hne
+  obtain ⟨⟨-, -, -, -, -, -, n0⟩, ⟨-, -, -, -, -, n1⟩, ⟨-, -, -, -, n2⟩, ⟨-, -, -, n3⟩, ⟨nxy, nxz, nx⟩, ⟨nyz, ny⟩, nz, -⟩ := hne
+  have e₁ : runs [.add p.y p.y p.y] E = Fun.update E p.y (E p.y + E p.y) := rfl
+  obtain ⟨⟨rx, ry⟩, rz⟩ := dbl_run S p (runs [.add p.y p.y p.y] E) hd' (Y := E p.y) (by rw [e₁, Fun.update_self])
+  have r0 : runs (dblOps S p) (runs [.add p.y p.y p.y] E) z = 0 := by
+    simp only [dblOps, runs, List.foldl, run, Fun.update_apply, Ne.symm n0, Ne.symm n1, Ne.symm n2, Ne.symm n3,
+      Ne.symm nx, Ne.symm ny, Ne.symm nz, ite_false, hz]
+  rw [e₁, Fun.update_of_ne nxy, Fun.update_of_ne (Ne.symm nyz)] at rx ry rz
+  rw [e₁] at r0
+  have h2 := halfF_two hm
+  have split : runs (dblIn S p z) E = runs [.half p.y p.y, .cadd p.y p.y z, .cadd p.x p.x z, .cadd p.z p.z z]
+      (runs (dblOps S p) (runs [.add p.y p.y p.y] E)) := by
+    rw [dblIn, runs, List.foldl_append, List.foldl_append]; rfl
+  rw [split, e₁]
+  generalize runs (dblOps S p) (Fun.update E p.y (E p.y + E p.y)) = F at rx ry rz r0
+  generalize dblJF (E p.x) (E p.y) (E p.z) = D at rx ry rz ⊢
+  obtain ⟨X, Y, Z⟩ := D
+  dsimp only at rx ry rz
+  simp only [runs, List.foldl, run, Fun.update_apply, nxy, nxz, nyz, Ne.symm nxy, Ne.symm nxz, Ne.symm nyz,
+    Ne.symm nx, Ne.symm ny, ite_true, ite_false, rx, ry, rz, r0, Prod.mk.injEq]
+  clear rx ry rz r0 split e₁ hd hd'
+  refine ⟨?_, ?_, ?_⟩ <;> grind
+
 theorem lazyChecks_spec {L : Bounds} {ops : List LOp} {want : Bounds} (h : WinCfg.lazyChecks L ops want = true) :
     ∃ L', check L ops = some L' ∧ ∀ w ∈ want, L'.lookup w.1 = some w.2 := by
   unfold WinCfg.lazyChecks at h
