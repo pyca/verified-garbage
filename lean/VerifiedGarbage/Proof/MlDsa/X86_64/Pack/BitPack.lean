@@ -125,35 +125,36 @@ theorem bitPack_vals {m : Mem} {f : Addr} (hr : Reduced m f) {b : Nat} (hb : b �
   simp only [Function.comp_apply, Fin.val_ofNat, Nat.mod_eq_of_lt hx]
   rw [bpVal, hV _ _ (by omega_arith) hx, hbq, sub_modPm hx hb (hle i hi)]
 
+/-- The loop of one width. -/
+theorem bp_loop {s₀ : State} (hp : bitPackK.pre s₀) {V : BitVec 32 → BitVec 32 → BitVec 32} {d c nb B : Nat} {pre body : List Instr} {I : State → Prop}
+    (hV : SubOk V) (hG : GroupOk body (bpVal V B) d c nb I) (hpre : ∀ s, WP isa (.block pre) s fun s' =>
+      (s'.gpr .rcx = BitVec.ofNat 64 (256 / c) ∧ s'.mem = s.mem ∧ I s') ∧ Keep [.rax, .rcx] s s')
+    (hs : Shape d c nb) (hB : dArg s₀ .rdx = B) (hB19 : B ≤ 2 ^ 19) (hd : bitlen (dArg s₀ .rsi + B) = d) (s : State)
+    (h1 : s.gpr .rdi = s₀.gpr .rdi) (h2 : s.gpr .r8 = s₀.gpr .rcx) (h3 : s.rd = s₀.rd) (h4 : s.wr = s₀.wr) (h5 : s.mem = s₀.mem) :
+    WP isa (.seq (.block pre) (.loop (.block body) .ne)) s fun s' =>
+      bitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rcx, (s₀.gpr .r8).toNat⟩] s₀.mem s'.mem := by
+  obtain ⟨hrd, hwr, hsep, -, -, hab, hlen, hred, hbnd⟩ := hp
+  rw [hB, hd] at hlen
+  have hq : q = 8380417 := rfl
+  obtain hBq : (BitVec.ofNat 32 B).toNat = B := by rw [BitVec.toNat_ofNat]; omega_arith
+  refine WP.mono (groups_ok hG hs (f := s₀.gpr .rdi) (o := s₀.gpr .rcx) (s₀ := s₀)
+    (by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _))
+    (by rw [hwr, hlen]; exact List.mem_singleton_self _) (by rw [← hlen]; exact hsep)
+    (fun i hi => ?_) (hpre s) h1 h2 h3 h4 h5)
+    fun s' ⟨hB', hf, _⟩ => ⟨?_, by rw [hlen]; exact hf⟩
+  · obtain ⟨h₁, h₂⟩ := hbnd i hi
+    rw [hB] at h₂
+    obtain hx := hred i hi
+    rw [bpVal, hV _ _ (by omega_arith) hx, hBq, ← sub_modPm hx (by omega_arith) h₂, ← hd, ← hB]
+    exact lt_bitlen (sub_modPm_le h₁ (by rw [hB]; exact h₂))
+  · show bytesAt s'.mem (s₀.gpr .rcx) (s₀.gpr .r8).toNat = bitPack _ _ _
+    rw [hlen, hB', bitPack_eq, bitPack_vals hred (by omega_arith) hV (fun i hi => (hbnd i hi).2),
+      hB, hd]
+
 theorem bp_wp {s₀ : State} (hp : bitPackK.pre s₀) :
     WP isa Impl.MlDsa.X86_64.Pack.bitPack s₀ fun s' =>
       bitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rcx, (s₀.gpr .r8).toNat⟩] s₀.mem s'.mem := by
-  obtain ⟨hrd, hwr, hsep, -, -, hab, hlen, hred, hbnd⟩ := hp
-  obtain go : ∀ {V : BitVec 32 → BitVec 32 → BitVec 32} {d c nb B : Nat} {pre body : List Instr} {I : State → Prop},
-      SubOk V → GroupOk body (bpVal V B) d c nb I → (∀ s, WP isa (.block pre) s fun s' =>
-        (s'.gpr .rcx = BitVec.ofNat 64 (256 / c) ∧ s'.mem = s.mem ∧ I s') ∧ Keep [.rax, .rcx] s s') →
-      Shape d c nb → dArg s₀ .rdx = B → B ≤ 2 ^ 19 →
-      bitlen (dArg s₀ .rsi + B) = d → ∀ s : State,
-      s.gpr .rdi = s₀.gpr .rdi → s.gpr .r8 = s₀.gpr .rcx → s.rd = s₀.rd → s.wr = s₀.wr → s.mem = s₀.mem →
-      WP isa (.seq (.block pre) (.loop (.block body) .ne)) s fun s' =>
-        bitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rcx, (s₀.gpr .r8).toNat⟩] s₀.mem s'.mem := by
-    intro V d c nb B pre body I hV hG hpre hs hB hB19 hd s h1 h2 h3 h4 h5
-    rw [hB, hd] at hlen
-    have hq : q = 8380417 := rfl
-    obtain hBq : (BitVec.ofNat 32 B).toNat = B := by rw [BitVec.toNat_ofNat]; omega_arith
-    refine WP.mono (groups_ok hG hs (f := s₀.gpr .rdi) (o := s₀.gpr .rcx) (s₀ := s₀)
-      (by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _))
-      (by rw [hwr, hlen]; exact List.mem_singleton_self _) (by rw [← hlen]; exact hsep)
-      (fun i hi => ?_) (hpre s) h1 h2 h3 h4 h5)
-      fun s' ⟨hB', hf, _⟩ => ⟨?_, by rw [hlen]; exact hf⟩
-    · obtain ⟨h₁, h₂⟩ := hbnd i hi
-      rw [hB] at h₂
-      obtain hx := hred i hi
-      rw [bpVal, hV _ _ (by omega_arith) hx, hBq, ← sub_modPm hx (by omega_arith) h₂, ← hd, ← hB]
-      exact lt_bitlen (sub_modPm_le h₁ (by rw [hB]; exact h₂))
-    · show bytesAt s'.mem (s₀.gpr .rcx) (s₀.gpr .r8).toNat = bitPack _ _ _
-      rw [hlen, hB', bitPack_eq, bitPack_vals hred (by omega_arith) hV (fun i hi => (hbnd i hi).2),
-        hB, hd]
+  have hab := hp.2.2.2.2.2.1
   unfold Impl.MlDsa.X86_64.Pack.bitPack
   refine WP.seq (WP.mono (bpPro_ok s₀) fun s₁ ⟨⟨dx₁, r8₁, m₁⟩, k₁⟩ => ?_)
   obtain di₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr (by decide)
@@ -161,7 +162,7 @@ theorem bp_wp {s₀ : State} (hp : bitPackK.pre s₀) :
   refine sel_ok .rdx 2 _ _ s₁ (fun s₂ ⟨g₂, m₂, rd₂, wr₂⟩ h => ?_) (fun s₂ ⟨g₂, m₂, rd₂, wr₂⟩ h => ?_)
   · have e : dArg s₀ .rdx = 2 := by rw [← dx₁, lo_of_eq h]
     obtain ea : dArg s₀ .rsi = 2 := by omega_arith
-    exact go subModV_ok (packVec_ok (bpVld_ok 2) BpConsts.keep (d := 3) (by decide)) (bpPre_ok (by decide))
+    exact bp_loop hp subModV_ok (packVec_ok (bpVld_ok 2) BpConsts.keep (d := 3) (by decide)) (bpPre_ok (by decide))
       ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ e
       (by decide) (by rw [ea]; decide) s₂ (by rw [g₂, di₁]) (by rw [g₂, r8₁]) (by rw [rd₂, k₁.2.1])
       (by rw [wr₂, k₁.2.2]) (by rw [m₂, m₁])
@@ -170,7 +171,7 @@ theorem bp_wp {s₀ : State} (hp : bitPackK.pre s₀) :
   refine sel_ok .rdx 4 _ _ s₂ (fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ h => ?_) (fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ h => ?_)
   · have e : dArg s₀ .rdx = 4 := by rw [← ds₂, lo_of_eq h]
     obtain ea : dArg s₀ .rsi = 4 := by omega_arith
-    exact go subModV_ok (packVec_ok (bpVld_ok 4) BpConsts.keep (d := 4) (by decide)) (bpPre_ok (by decide))
+    exact bp_loop hp subModV_ok (packVec_ok (bpVld_ok 4) BpConsts.keep (d := 4) (by decide)) (bpPre_ok (by decide))
       ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ e
       (by decide) (by rw [ea]; decide) s₃ (by rw [g₃, g₂, di₁]) (by rw [g₃, g₂, r8₁])
       (by rw [rd₃, rd₂, k₁.2.1]) (by rw [wr₃, wr₂, k₁.2.2]) (by rw [m₃, m₂, m₁])
@@ -179,7 +180,7 @@ theorem bp_wp {s₀ : State} (hp : bitPackK.pre s₀) :
   refine sel_ok .rdx 4096 _ _ s₃ (fun s₄ ⟨g₄, m₄, rd₄, wr₄⟩ h => ?_) (fun s₄ ⟨g₄, m₄, rd₄, wr₄⟩ h => ?_)
   · have e : dArg s₀ .rdx = 4096 := by rw [← ds₃, lo_of_eq h]
     obtain ea : dArg s₀ .rsi = 4095 := by omega_arith
-    exact go subModV_ok (packVec_ok (bpVld_ok 4096) BpConsts.keep (d := 13) (by decide)) (bpPre_ok (by decide))
+    exact bp_loop hp subModV_ok (packVec_ok (bpVld_ok 4096) BpConsts.keep (d := 13) (by decide)) (bpPre_ok (by decide))
       ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ e
       (by decide) (by rw [ea]; decide) s₄ (by rw [g₄, g₃, g₂, di₁]) (by rw [g₄, g₃, g₂, r8₁])
       (by rw [rd₄, rd₃, rd₂, k₁.2.1]) (by rw [wr₄, wr₃, wr₂, k₁.2.2]) (by rw [m₄, m₃, m₂, m₁])
@@ -188,14 +189,14 @@ theorem bp_wp {s₀ : State} (hp : bitPackK.pre s₀) :
   refine sel_ok .rdx 131072 _ _ s₄ (fun s₅ ⟨g₅, m₅, rd₅, wr₅⟩ h => ?_) (fun s₅ ⟨g₅, m₅, rd₅, wr₅⟩ h => ?_)
   · have e : dArg s₀ .rdx = 131072 := by rw [← ds₄, lo_of_eq h]
     obtain ea : dArg s₀ .rsi = 131071 := by omega_arith
-    exact go subModQ_ok (packBody_group (bpLd_ok 131072) (d := 18) (c := 4) (nb := 9) (by decide) rfl (by decide))
+    exact bp_loop hp subModQ_ok (packBody_group (bpLd_ok 131072) (d := 18) (c := 4) (nb := 9) (by decide) rfl (by decide))
       (packPre_ok 4) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ e
       (by decide) (by rw [ea]; decide) s₅ (by rw [g₅, g₄, g₃, g₂, di₁]) (by rw [g₅, g₄, g₃, g₂, r8₁])
       (by rw [rd₅, rd₄, rd₃, rd₂, k₁.2.1]) (by rw [wr₅, wr₄, wr₃, wr₂, k₁.2.2]) (by rw [m₅, m₄, m₃, m₂, m₁])
   · have n131072 : dArg s₀ .rdx ≠ 131072 := by rw [← ds₄]; exact lo_ne h
     obtain e : dArg s₀ .rdx = 524288 := by omega_arith
     obtain ea : dArg s₀ .rsi = 524287 := by omega_arith
-    exact go subModQ_ok (packBody_group (bpLd_ok 524288) (d := 20) (c := 2) (nb := 5) (by decide) rfl (by decide))
+    exact bp_loop hp subModQ_ok (packBody_group (bpLd_ok 524288) (d := 20) (c := 2) (nb := 5) (by decide) rfl (by decide))
       (packPre_ok 2) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ e
       (by decide) (by rw [ea]; decide) s₅ (by rw [g₅, g₄, g₃, g₂, di₁]) (by rw [g₅, g₄, g₃, g₂, r8₁])
       (by rw [rd₅, rd₄, rd₃, rd₂, k₁.2.1]) (by rw [wr₅, wr₄, wr₃, wr₂, k₁.2.2]) (by rw [m₅, m₄, m₃, m₂, m₁])
@@ -231,20 +232,22 @@ def bitPackSat : State where
   rd := [⟨0x1000, 1024⟩]
   wr := [⟨0x2000, 96⟩]
 
+theorem bitPack_implies : bitPackK.Implies (bitPackContract X86_64.abi) where
+  pre := by sig_implies_pre [bitPackContract, bitPackSig, bitPackK, X86_64.abi, X86_64.argRegs]
+  post := by sig_implies_post [bitPackContract, bitPackSig, bitPackK, X86_64.abi, X86_64.argRegs]
+  pub := by sig_implies_pub [bitPackContract, bitPackSig, bitPackK, X86_64.abi, X86_64.argRegs]
+  sat := by
+    refine ⟨bitPackSat, ?_⟩
+    sig_pre [bitPackContract, bitPackSig, X86_64.abi, X86_64.argRegs]
+    and_intros
+    all_goals first
+      | rfl
+      | exact Region.disjoint_of_sep (by decide)
+      | exact fun i _ => by rw [coeffAt_zero]; decide
+      | (simp only [bitPackParams]; decide)
+      | decide
+
 theorem bitPack_verified : Verified X86_64.target Impl.MlDsa.X86_64.Pack.bitPack (bitPackContract X86_64.abi) :=
-  Verified.of_correct bitPack_correct bitPack_ct
-    { pre := by sig_implies_pre [bitPackContract, bitPackSig, bitPackK, X86_64.abi, X86_64.argRegs]
-      post := by sig_implies_post [bitPackContract, bitPackSig, bitPackK, X86_64.abi, X86_64.argRegs]
-      pub := by sig_implies_pub [bitPackContract, bitPackSig, bitPackK, X86_64.abi, X86_64.argRegs]
-      sat := by
-        refine ⟨bitPackSat, ?_⟩
-        sig_pre [bitPackContract, bitPackSig, X86_64.abi, X86_64.argRegs]
-        and_intros
-        all_goals first
-          | rfl
-          | exact Region.disjoint_of_sep (by decide)
-          | exact fun i _ => by rw [coeffAt_zero]; decide
-          | (simp only [bitPackParams]; decide)
-          | decide }
+  Verified.of_correct bitPack_correct bitPack_ct bitPack_implies
 
 end VG.Proof.MlDsa.X86_64.Pack

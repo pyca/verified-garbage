@@ -375,7 +375,7 @@ vg_mldsa44_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1024
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -442,7 +442,7 @@ vg_mldsa44_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1216
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -509,7 +509,7 @@ vg_mldsa44_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1408
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -576,7 +576,7 @@ vg_mldsa44_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1600
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

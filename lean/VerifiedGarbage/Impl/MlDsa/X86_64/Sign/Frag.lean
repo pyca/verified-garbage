@@ -265,13 +265,13 @@ def makeHintAt (z r : Ptr) (gamma2 : Nat) (h : Ptr) : Prog isa :=
     (.block [.mov32 .rcx (.mem (at_ .rbx oONES)), .alu32 .add .rcx (.reg .rax), .store (at_ .rbx oONES) .rcx])
 
 def simpleBitPackAt (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
-  callP "vg_mldsa_simple_bit_pack" P.simpleBitPack [.ptr f, .imm b, .ptr out, .imm len]
+  callV P.viaSlots 13 ("vg_mldsa_simple_bit_pack" ++ P.asfx) P.simpleBitPack [.ptr f, .imm b, .ptr out, .imm len]
 
 def bitPackAt (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
-  callP "vg_mldsa_bit_pack" P.bitPack [.ptr f, .imm a, .imm b, .ptr out, .imm len]
+  callV P.viaSlots 14 ("vg_mldsa_bit_pack" ++ P.asfx) P.bitPack [.ptr f, .imm a, .imm b, .ptr out, .imm len]
 
 def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) : Prog isa :=
-  callP "vg_mldsa_bit_unpack" P.bitUnpack [.ptr v, .imm len, .imm a, .imm b, .ptr f]
+  callV P.viaSlots 15 ("vg_mldsa_bit_unpack" ++ P.asfx) P.bitUnpack [.ptr v, .imm len, .imm a, .imm b, .ptr f]
 
 def hintBitPackAt (h : Ptr) (hlen omega : Nat) (y : Ptr) (len : Nat) : Prog isa :=
   callP "vg_mldsa_hint_bit_pack" P.hintBitPack [.ptr h, .imm hlen, .imm omega, .ptr y, .imm len]
@@ -303,7 +303,8 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_expand_mask_poly4" ++ P.sfx,
     "vg_mldsa_high_bits" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.asfx]
+    "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.asfx, "vg_mldsa_simple_bit_pack" ++ P.asfx,
+    "vg_mldsa_bit_pack" ++ P.asfx, "vg_mldsa_bit_unpack" ++ P.asfx]
 
 /-- The callees in the words above the return address: `slotNames` if
 `viaSlots`, else none. -/

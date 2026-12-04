@@ -1111,9 +1111,9 @@ theorem sbp_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
     exact hbd i hi
 
 include hb hl hf ho h1 w1 in
-theorem sbpAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
+theorem sbpAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
     {s : State} (S : Site p s) (hbd : ∀ i < 256, (Proof.MlDsa.coeffAt s.mem (pa s f) i).toNat ≤ b) :
-    WP isa (simpleBitPackAt c f b out len) s fun s' => Post s s' [⟨pa s out, len⟩] ∧ MX s' = MX s ∧
+    WP isa (simpleBitPackAt sfx c f b out len) s fun s' => Post s s' [⟨pa s out, len⟩] ∧ MX s' = MX s ∧
       bytesAt s'.mem (pa s out) len = Spec.MlDsa.simpleBitPack (Proof.MlDsa.natPolyAt s.mem (pa s f)) b := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have L := S.lay
@@ -1128,10 +1128,10 @@ theorem sbpAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.simpleBitP
   rwa [ce_natPolyAt (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
 include hb hl hf ho h1 w1 in
-theorem sbpAt_tr {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
+theorem sbpAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
     (hbf : f.1 ∈ kgRegs) (hbo : out.1 ∈ kgRegs) :
     RelCT isa (fun x y => Two p x y ∧ (∀ i < 256, (Proof.MlDsa.coeffAt x.mem (pa x f) i).toNat ≤ b) ∧
-      (∀ i < 256, (Proof.MlDsa.coeffAt y.mem (pa y f) i).toNat ≤ b)) (simpleBitPackAt c f b out len) fun _ _ => True := by
+      (∀ i < 256, (Proof.MlDsa.coeffAt y.mem (pa y f) i).toNat ≤ b)) (simpleBitPackAt sfx c f b out len) fun _ _ => True := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have g := fun x => glueSB_ok b len (sbp_lt hb) (sbpLen_lt hb hl) hf ho x
   refine primTr hc (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
@@ -1202,9 +1202,9 @@ theorem bp_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s) (hi
     exact hin.2 i hi
 
 include hab hl hf ho h1 w1 in
-theorem bpAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
+theorem bpAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
     {s : State} (S : Site p s) (hin : PackIn s.mem (pa s f) a b) :
-    WP isa (bitPackAt c f a b out len) s fun s' => Post s s' [⟨pa s out, len⟩] ∧ MX s' = MX s ∧
+    WP isa (bitPackAt sfx c f a b out len) s fun s' => Post s s' [⟨pa s out, len⟩] ∧ MX s' = MX s ∧
       bytesAt s'.mem (pa s out) len = Spec.MlDsa.bitPack ((Proof.MlDsa.polyAt s.mem (pa s f)).map
         fun c => Spec.MlDsa.modPm c.val Spec.MlDsa.q) a b := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
@@ -1222,10 +1222,10 @@ theorem bpAt_ok {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.bitPackCont
   rwa [ce_polyAt (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
 include hab hl hf ho h1 w1 in
-theorem bpAt_tr {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
+theorem bpAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
     (hbf : f.1 ∈ kgRegs) (hbo : out.1 ∈ kgRegs) :
     RelCT isa (fun x y => Two p x y ∧ PackIn x.mem (pa x f) a b ∧ PackIn y.mem (pa y f) a b)
-      (bitPackAt c f a b out len) fun _ _ => True := by
+      (bitPackAt sfx c f a b out len) fun _ _ => True := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have g := fun x => glueBP_ok a b len (bp_lt hab).1 (bp_lt hab).2 (bpLen_lt hab hl) hf ho x
   refine primTr hc (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _))

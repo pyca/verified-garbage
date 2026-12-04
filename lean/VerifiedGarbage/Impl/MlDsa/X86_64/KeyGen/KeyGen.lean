@@ -89,9 +89,9 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
 /-- How the functions that differ between the variants are called: which of
-them (0–5: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_add`,
-`vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams4`, the inverse NTT), its
-name and its code. -/
+them (0–7: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_add`,
+`vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams4`, the inverse NTT,
+`vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -128,13 +128,13 @@ def rejBoundedAt (c : Prog isa) (seed : Ptr) (eta : Nat) (a w : Ptr) : Prog isa 
 def power2RoundAt (c : Prog isa) (t t1 t0 : Ptr) : Prog isa :=
   .seq (.block (lea .rdi t ++ lea .rsi t1 ++ lea .rdx t0)) (.call "vg_mldsa_power2round" c)
 
-def simpleBitPackAt (c : Prog isa) (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
+def simpleBitPackAt (sfx : String) (c : Prog isa) (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ imm .rsi b ++ lea .rdx out ++ imm .rcx len))
-    (.call "vg_mldsa_simple_bit_pack" c)
+    (cl 6 ("vg_mldsa_simple_bit_pack" ++ sfx) c)
 
-def bitPackAt (c : Prog isa) (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
+def bitPackAt (sfx : String) (c : Prog isa) (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ imm .rsi a ++ imm .rdx b ++ lea .rcx out ++ imm .r8 len))
-    (.call "vg_mldsa_bit_pack" c)
+    (cl 7 ("vg_mldsa_bit_pack" ++ sfx) c)
 
 /-- `r15 ← r15 ∧ eax`, and the polynomial at `a` (or the `N` coefficients from `a`, `N` a multiple of
 4) ANDed with `-eax` (`eax` is 0 or 1), by `vg_mldsa_mask`. -/
@@ -189,8 +189,8 @@ def copies : Prog isa :=
   .seq (copy (.r12, 0) (sc oHX) 32) (.seq (copy (.r13, 0) (sc oHX) 32) (copy (.r13, 32) (sc (oHX + 96)) 32))
 
 /-- Entry `r` of `s₁ ‖ s₂`, packed to `sk`. -/
-def packS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  bitPackAt P.bitPack (sP p r) p.η p.η (.r13, 128 + lenS p * r) (lenS p)
+def packS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa :=
+  bitPackAt P.asfx P.bitPack (sP p r) p.η p.η (.r13, 128 + lenS p * r) (lenS p) cl
 
 /-- `ŝ₁[j] = NTT(s₁[j])`. -/
 def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa := nttAt P.asfx P.ntt (sP p j) cl
@@ -201,15 +201,15 @@ def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
     (.seq (invNttAt P.invNttName P.invNtt (tP p) cl)
     (.seq (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i)) cl)
     (.seq (power2RoundAt P.power2Round (tP p) (t1P p) (t0P p))
-    (.seq (simpleBitPackAt P.simpleBitPack (t1P p) 1023 (.r12, 32 + 320 * i) 320)
-      (bitPackAt P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416)))))
+    (.seq (simpleBitPackAt P.asfx P.simpleBitPack (t1P p) 1023 (.r12, 32 + 320 * i) 320 cl)
+      (bitPackAt P.asfx P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416 cl)))))
 
 /-- `tr = H(pk, 64)` to `sk`. -/
 def trHash (p : Params) : Prog isa := hashAt [((.r12, 0), p.pkLen)] 136 0x1f (.r13, 64) 64
 
 /-- Everything after the samplers. -/
 def rest (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
-  .seq copies (.seq (seqR (packS P p) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P p · cl) 0 p.ℓ)
+  .seq copies (.seq (seqR (packS P p · cl) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P p · cl) 0 p.ℓ)
     (.seq (seqR (row P p · cl) 0 p.k) (trHash p))))
 
 /-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`,
@@ -223,7 +223,8 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (p : Params) : List String :=
   ["vg_mldsa_ntt" ++ P.asfx, Sign.dotName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName]
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName,
+    "vg_mldsa_simple_bit_pack" ++ P.asfx, "vg_mldsa_bit_pack" ++ P.asfx]
 
 /-- Calls through the slots, which are above the return address. -/
 abbrev slots : Caller := fun i n c =>
@@ -235,6 +236,6 @@ def shared (P : Prims) (p : Params) : Prog isa := keyGen P p slots
 /-- A variant's entry: the addresses of its functions in the slots, then the
 shared code, called as `n`. -/
 def entry (n : String) (P : Prims) (p : Params) : Prog isa :=
-  VG.Impl.ForwardCall.X86_64.forwardAt 56 0 (slotNames P p) n (shared P p)
+  VG.Impl.ForwardCall.X86_64.forwardAt 72 0 (slotNames P p) n (shared P p)
 
 end VG.Impl.MlDsa.X86_64.KeyGen

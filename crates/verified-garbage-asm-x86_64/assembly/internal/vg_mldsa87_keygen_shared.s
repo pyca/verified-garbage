@@ -813,7 +813,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 128
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 62464
 	mov esi, 2
@@ -821,7 +821,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 224
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 63488
 	mov esi, 2
@@ -829,7 +829,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 320
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 64512
 	mov esi, 2
@@ -837,7 +837,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 416
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 65536
 	mov esi, 2
@@ -845,7 +845,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 512
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 66560
 	mov esi, 2
@@ -853,7 +853,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 608
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 67584
 	mov esi, 2
@@ -861,7 +861,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 704
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 68608
 	mov esi, 2
@@ -869,7 +869,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 800
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 69632
 	mov esi, 2
@@ -877,7 +877,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 896
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 70656
 	mov esi, 2
@@ -885,7 +885,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 992
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 71680
 	mov esi, 2
@@ -893,7 +893,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 1088
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 72704
 	mov esi, 2
@@ -901,7 +901,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 1184
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 73728
 	mov esi, 2
@@ -909,7 +909,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 1280
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 74752
 	mov esi, 2
@@ -917,7 +917,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 1376
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 75776
 	mov esi, 2
@@ -925,7 +925,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 1472
 	mov r8d, 96
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 61440
 	mov rsi, rbx
@@ -991,7 +991,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 32
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -999,7 +999,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 1568
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 76800
 	mov rsi, rbx
@@ -1030,7 +1030,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 352
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -1038,7 +1038,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 1984
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 76800
 	mov rsi, rbx
@@ -1069,7 +1069,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 672
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -1077,7 +1077,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 2400
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 76800
 	mov rsi, rbx
@@ -1108,7 +1108,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 992
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -1116,7 +1116,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 2816
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 76800
 	mov rsi, rbx
@@ -1147,7 +1147,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 1312
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -1155,7 +1155,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 3232
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 76800
 	mov rsi, rbx
@@ -1186,7 +1186,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 1632
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -1194,7 +1194,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 3648
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 76800
 	mov rsi, rbx
@@ -1225,7 +1225,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 1952
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -1233,7 +1233,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 4064
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	mov rdi, rbx
 	add rdi, 76800
 	mov rsi, rbx
@@ -1264,7 +1264,7 @@ vg_mldsa87_keygen_shared:
 	mov rdx, r12
 	add rdx, 2272
 	mov ecx, 320
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 78848
 	mov esi, 4095
@@ -1272,7 +1272,7 @@ vg_mldsa87_keygen_shared:
 	mov rcx, r13
 	add rcx, 4480
 	mov r8d, 416
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+64]
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

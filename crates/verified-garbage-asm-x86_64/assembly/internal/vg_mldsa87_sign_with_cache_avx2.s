@@ -5,7 +5,7 @@
 // gives.
 
 vg_mldsa87_sign_with_cache_avx2:
-	lea rsp, [rsp-104]
+	lea rsp, [rsp-136]
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -32,7 +32,13 @@ vg_mldsa87_sign_with_cache_avx2:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_add_windows_avx2}
 	mov QWORD PTR [rsp+96], rax
+	lea rax, {vg_mldsa_simple_bit_pack_avx2}
+	mov QWORD PTR [rsp+104], rax
+	lea rax, {vg_mldsa_bit_pack_avx2}
+	mov QWORD PTR [rsp+112], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+120], rax
 	call {vg_mldsa87_sign_with_cache_body}
-	lea rsp, [rsp+104]
+	lea rsp, [rsp+136]
 	ret
 	.p2align 6

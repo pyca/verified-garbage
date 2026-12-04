@@ -18,8 +18,8 @@ Key generation, signing and verification call the polynomial arithmetic of
 one implementation, a `Backend`: the code of `vg_mldsa_ntt`,
 `vg_mldsa_inv_ntt`, `vg_mldsa_multiply_ntt`,
 `vg_mldsa_add`, `vg_mldsa_sub` and `vg_mldsa_add_windows`, of `vg_mldsa_high_bits`, `vg_mldsa_low_bits`,
-`vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_use_hint`, of `vg_mldsa_bit_unpack` and
-`vg_mldsa_unpack_t1`, and of `vg_mldsa_rej_ntt_poly8` and
+`vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_use_hint`, of `vg_mldsa_bit_unpack`,
+`vg_mldsa_unpack_t1`, `vg_mldsa_simple_bit_pack` and `vg_mldsa_bit_pack`, and of `vg_mldsa_rej_ntt_poly8` and
 `vg_mldsa_expand_mask_poly4` (which sample eight and four polynomials at once) and
 `vg_mldsa_bounded_streams4` (which may start the hashes of four), whose names end with `sfx` (e.g.
 `_avx2`; nothing for the SSE2 code, `sse2`). Each is a variant of the
@@ -61,6 +61,8 @@ structure Backend where
   addWin : Prog isa
   bitUnpack : Prog isa
   unpackT1 : Prog isa
+  simpleBitPack : Prog isa
+  bitPack : Prog isa
   /-- What the names of its functions but the samplers (`rej8`, `expandMask4`, `streams4`) end
   with: `sfx` but for an implementation that differs from another only in its samplers,
   whose other functions it shares, under that other's names. -/
@@ -71,7 +73,7 @@ def Backend.sse2 : Backend :=
   ⟨Arith.ntt, Arith.nttInv, Arith.mul, Arith.add, Arith.sub, Round.highBits,
     Round.lowBits, Round.normLt, Round.makeHint, Round.useHint, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 7,
-    Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, ""⟩
+    Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Pack.simpleBitPack, Pack.bitPack, ""⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -83,6 +85,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [],
-    .block [], .block [], ""⟩
+    .block [], .block [], .block [], .block [], ""⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

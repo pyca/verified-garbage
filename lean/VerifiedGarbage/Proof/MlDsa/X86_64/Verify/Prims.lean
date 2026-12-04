@@ -63,6 +63,7 @@ def primsWith (B : Arith.Backend) : Prims :=
     sub := B.sub
     normLt := B.normLt
     useHint := B.useHint
+    simpleBitPack := B.simpleBitPack
     bitUnpack := B.bitUnpack
     unpackT1 := B.unpackT1
     rej8 := B.rej8
@@ -94,10 +95,7 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     (Code.all_of_spTest (by lit_decide)) :
     CalleeOk prims.ball _)
   useHint := calleeOf v.ok.useHint
-  simpleBitPack := (CalleeOk.of_verified Proof.MlDsa.X86_64.Pack.simpleBitPack_verified (by decide)
-    (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
-    (Code.all_of_spTest (by lit_decide)) :
-    CalleeOk prims.simpleBitPack _)
+  simpleBitPack := calleeOf v.ok.simpleBitPack
   bitUnpack := calleeOf v.ok.bitUnpack
   unpackT1 := calleeOf v.ok.unpackT1
   hintUnpack := (CalleeOk.of_verified Proof.MlDsa.X86_64.Pack.hintBitUnpack_verified (by decide)

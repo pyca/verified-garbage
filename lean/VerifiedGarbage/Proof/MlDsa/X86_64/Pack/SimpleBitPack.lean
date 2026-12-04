@@ -649,7 +649,7 @@ theorem written_two (m : Mem) (o : Addr) (X : BitVec 64) {w a v b : Nat} (hw : w
 theorem packStore_ok {r : Reg} (hr : r = .r10 ∨ r = .rax) {n : Nat} (hn : 2 ≤ n ∧ n ≤ 6) (t : Nat) (s : State)
     (hout : ∀ u k, t ≤ u → u + k ≤ t + n → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 u) k) :
     WP isa (.block (packStore r t n)) s fun s' =>
-      (Written s.mem s'.mem (s.gpr .r8 + BitVec.ofNat 64 t) n (bytesOf (s.gpr r).toNat) ∧ s'.xmm = s.xmm) ∧ Keep [r] s s' := by
+      (Written s.mem s'.mem (s.gpr .r8 + BitVec.ofNat 64 t) n (bytesOf (s.gpr r).toNat) ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi) ∧ Keep [r] s s' := by
   have e1 : ∀ k, s.gpr .r8 + BitVec.ofNat 64 (t + k) = s.gpr .r8 + BitVec.ofNat 64 t + BitVec.ofNat 64 k := fun k => by
     rw [BitVec.ofNat_add, BitVec.add_assoc]
   have r8 : Reg.r8 ≠ r := by rcases hr with rfl | rfl <;> decide
@@ -658,17 +658,17 @@ theorem packStore_ok {r : Reg} (hr : r = .r10 ∨ r = .rax) {n : Nat} (hn : 2 �
     subst h
     refine WP.keep _ ?_ (by rcases hr with rfl | rfl <;> rfl)
     unfold packStore
-  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 2 (by omega_arith) (by omega_arith)]
+  · vrunm [ea_at', RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, execShift, State.store16, State.store8, r8, hout t 2 (by omega_arith) (by omega_arith)]
     exact written_low _ _ _ rfl
-  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 2 (by omega_arith) (by omega_arith), hout (t + 2) 1 (by omega_arith) (by omega_arith)]
+  · vrunm [ea_at', RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, execShift, State.store16, State.store8, r8, hout t 2 (by omega_arith) (by omega_arith), hout (t + 2) 1 (by omega_arith) (by omega_arith)]
     rw [e1]
     exact written_two _ _ _ (a := 2) (b := 1) rfl rfl (by decide)
-  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith)]
+  · vrunm [ea_at', RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith)]
     exact written_low _ _ _ rfl
-  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith), hout (t + 4) 1 (by omega_arith) (by omega_arith)]
+  · vrunm [ea_at', RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith), hout (t + 4) 1 (by omega_arith) (by omega_arith)]
     rw [e1]
     exact written_two _ _ _ (a := 4) (b := 1) rfl rfl (by decide)
-  · vrunm [ea_at', execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith), hout (t + 4) 2 (by omega_arith) (by omega_arith)]
+  · vrunm [ea_at', RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, execShift, State.store16, State.store8, r8, hout t 4 (by omega_arith) (by omega_arith), hout (t + 4) 2 (by omega_arith) (by omega_arith)]
     rw [e1]
     exact written_two _ _ _ (a := 4) (b := 2) rfl rfl (by decide)
 
@@ -677,20 +677,20 @@ theorem packJoin_ok {d : Nat} (hd : 2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 1
     (hout : ∀ u k, u + k ≤ d → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 u) k) :
     WP isa (.block (packJoin d)) s fun s' =>
       (Written s.mem s'.mem (s.gpr .r8) d (bytesOf ((s.gpr .r10).toNat + 2 ^ (4 * d) * (s.gpr .rax).toNat)) ∧
-        s'.xmm = s.xmm) ∧ Keep [.rax, .r10, .r11] s s' := by
+        s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi) ∧ Keep [.rax, .r10, .r11] s s' := by
   have hp : 2 ^ (4 * d) * 2 ^ (64 - 4 * d) = 2 ^ 64 := by rw [← Nat.pow_add]; congr 1; omega_arith
   generalize hX : (s.gpr .r10).toNat = X at hx ⊢
   generalize hY : (s.gpr .rax).toNat = Y at hy ⊢
   unfold packJoin
   rcases hd with hd | hd
   · rw [ite_eq_left (by omega_arith), WP.block_append_iff]
-    refine WP.mono (Q := fun s' : State => ((s'.gpr .r10).toNat = X + 2 ^ (4 * d) * Y ∧ s'.mem = s.mem ∧ s'.xmm = s.xmm) ∧
-      Keep [.rax, .r10] s s') (WP.keep _ ?_ (by rfl)) fun s₁ ⟨⟨h₁, m₁, x₁⟩, k₁⟩ => ?_
-    · vrunm [execShift, show 1 ≤ 4 * d by omega_arith, show 4 * d ≤ 63 by omega_arith]
+    refine WP.mono (Q := fun s' : State => ((s'.gpr .r10).toNat = X + 2 ^ (4 * d) * Y ∧ s'.mem = s.mem ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi) ∧
+      Keep [.rax, .r10] s s') (WP.keep _ ?_ (by rfl)) fun s₁ ⟨⟨h₁, m₁, x₁, y₁⟩, k₁⟩ => ?_
+    · vrunm [RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, execShift, show 1 ≤ 4 * d by omega_arith, show 4 * d ≤ 63 by omega_arith]
       rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, hX, hY, Nat.mul_comm, add_shl_mod hx hy (by omega_arith)]
     · have r8 : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr (by decide)
       refine WP.mono (packStore_ok (.inl rfl) hd 0 s₁ fun u k _ h => by rw [k₁.2.2, r8]; exact hout u k (by omega_arith))
-        fun s₂ ⟨⟨w₂, x₂⟩, k₂⟩ => ⟨⟨?_, x₂.trans x₁⟩, (k₁.trans k₂).mono (by decide)⟩
+        fun s₂ ⟨⟨w₂, x₂, y₂⟩, k₂⟩ => ⟨⟨?_, x₂.trans x₁, y₂.trans y₁⟩, (k₁.trans k₂).mono (by decide)⟩
       rw [m₁, r8, h₁, add_ofNat_zero] at w₂
       exact w₂
   · have h08 : InRegions s.wr (s.gpr .r8) 8 := by
@@ -698,9 +698,9 @@ theorem packJoin_ok {d : Nat} (hd : 2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 1
       rwa [add_ofNat_zero] at this
     rw [ite_eq_right (by omega_arith), WP.block_append_iff]
     refine WP.mono (Q := fun s' : State => ((s'.gpr .rax).toNat = (X + 2 ^ (4 * d) * Y) / 2 ^ 64 ∧
-      Written s.mem s'.mem (s.gpr .r8) 8 (bytesOf (X + 2 ^ (4 * d) * Y)) ∧ s'.xmm = s.xmm) ∧
-      Keep [.rax, .r10, .r11] s s') (WP.keep _ ?_ (by rfl)) fun s₁ ⟨⟨h₁, m₁, x₁⟩, k₁⟩ => ?_
-    · vrunm [ea_at', execShift, show 1 ≤ 4 * d by omega_arith, show 4 * d ≤ 63 by omega_arith, h08,
+      Written s.mem s'.mem (s.gpr .r8) 8 (bytesOf (X + 2 ^ (4 * d) * Y)) ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi) ∧
+      Keep [.rax, .r10, .r11] s s') (WP.keep _ ?_ (by rfl)) fun s₁ ⟨⟨h₁, m₁, x₁, y₁⟩, k₁⟩ => ?_
+    · vrunm [ea_at', RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, execShift, show 1 ≤ 4 * d by omega_arith, show 4 * d ≤ 63 by omega_arith, h08,
         show 1 ≤ 64 - 4 * d by omega_arith, show 64 - 4 * d ≤ 63 by omega_arith]
       refine ⟨?_, (written_writeW _ _ (w := 64) (n := 8) rfl _).congr fun j hj => ofNat8_eq ?_⟩
       · rw [shr_toNat, hY, ← hp, ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (Nat.two_pow_pos _),
@@ -709,7 +709,7 @@ theorem packJoin_ok {d : Nat} (hd : 2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 1
         exact mod_pow_div_mod (c := 8) _ (by omega_arith)
     · have r8 : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr (by decide)
       refine WP.mono (packStore_ok (.inr rfl) (n := d - 8) (by omega_arith) 8 s₁ fun u k _ h => by rw [k₁.2.2, r8]; exact hout u k (by omega_arith))
-        fun s₂ ⟨⟨w₂, x₂⟩, k₂⟩ => ⟨⟨?_, x₂.trans x₁⟩, (k₁.trans k₂).mono (by decide)⟩
+        fun s₂ ⟨⟨w₂, x₂, y₂⟩, k₂⟩ => ⟨⟨?_, x₂.trans x₁, y₂.trans y₁⟩, (k₁.trans k₂).mono (by decide)⟩
       rw [r8, h₁] at w₂
       have := m₁.append w₂ (by omega_using [hd])
       rw [show 8 + (d - 8) = d by omega_arith] at this
@@ -789,7 +789,7 @@ theorem packVec_ok {vld : Nat → List Instr} {F : BitVec 32 → Nat} {I : State
   have k₁₄ := ((k₁.trans k₂).trans k₃).trans k₄
   have r8 : s₄.gpr .r8 = s.gpr .r8 := k₁₄.gpr (by decide)
   refine WP.mono (packJoin_ok hd s₄ (by rw [h10]; exact quad_lt q₁) (by rw [v₄]; exact quad_lt q₃)
-    fun u k h => by rw [k₁₄.2.2, r8]; exact hout u k h) fun s₅ ⟨⟨w₅, x₅⟩, k₅⟩ => ?_
+    fun u k h => by rw [k₁₄.2.2, r8]; exact hout u k h) fun s₅ ⟨⟨w₅, x₅, _⟩, k₅⟩ => ?_
   refine WP.mono (vtail_ok d (by omega_arith) s₅) fun s₆ ⟨⟨di₆, r8₆, cx₆, z₆, m₆, x₆⟩, k₆⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [m₄, m₃, m₂, m₁, r8, h10, v₄] at w₅
     rw [m₆]
@@ -1142,23 +1142,33 @@ theorem sbpPro_ok (s : State) :
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
   xrun [dArg]
 
+/-- The loop of one width. -/
+theorem sbp_loop {s₀ : State} (hp : simpleBitPackK.pre s₀) {d : Nat} {pre body : List Instr} {I : State → Prop}
+    (hG : GroupOk body BitVec.toNat d 8 d I) (hpre : ∀ s, WP isa (.block pre) s fun s' =>
+      (s'.gpr .rcx = BitVec.ofNat 64 (256 / 8) ∧ s'.mem = s.mem ∧ I s') ∧ Keep [.rax, .rcx] s s')
+    (hs : Shape d 8 d) (hd : bitlen (dArg s₀ .rsi) = d) (s : State)
+    (h1 : s.gpr .rdi = s₀.gpr .rdi) (h2 : s.gpr .r8 = s₀.gpr .rdx) (h3 : s.rd = s₀.rd) (h4 : s.wr = s₀.wr) (h5 : s.mem = s₀.mem) :
+    WP isa (.seq (.block pre) (.loop (.block body) .ne)) s fun s' =>
+      simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
+  obtain ⟨hrd, hwr, hsep, -, -, hb, hlen, hle⟩ := hp
+  rw [hd] at hlen
+  refine WP.mono (groups_ok hG hs (f := s₀.gpr .rdi) (o := s₀.gpr .rdx) (s₀ := s₀)
+    (by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _))
+    (by rw [hwr, hlen]; exact List.mem_singleton_self _) (by rw [← hlen]; exact hsep)
+    (fun i hi => by rw [← hd]; exact lt_bitlen (hle i hi)) (hpre s) h1 h2 h3 h4 h5)
+    fun s' ⟨hB, hf, _⟩ => ⟨?_, by rw [hlen]; exact hf⟩
+  show bytesAt s'.mem (s₀.gpr .rdx) (s₀.gpr .rcx).toNat = simpleBitPack _ _
+  rw [hlen, hB, simpleBitPack_eq, natPolyAt_toList, hd]
+
 theorem sbp_wp {s₀ : State} (hp : simpleBitPackK.pre s₀) :
     WP isa Impl.MlDsa.X86_64.Pack.simpleBitPack s₀ fun s' =>
       simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
-  obtain ⟨hrd, hwr, hsep, -, -, hb, hlen, hle⟩ := hp
+  have hb := hp.2.2.2.2.2.1
   have go : ∀ {d : Nat}, Shape d 8 d → (2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 13) → bitlen (dArg s₀ .rsi) = d → ∀ s : State,
       s.gpr .rdi = s₀.gpr .rdi → s.gpr .r8 = s₀.gpr .rdx → s.rd = s₀.rd → s.wr = s₀.wr → s.mem = s₀.mem →
       WP isa (packVecLoop [] sbpVld d) s fun s' =>
-        simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
-    intro d hs hw hd s h1 h2 h3 h4 h5
-    rw [hd] at hlen
-    refine WP.mono (groups_ok (packVec_ok sbpVld_ok (fun _ _ _ h => h) hw) hs (f := s₀.gpr .rdi) (o := s₀.gpr .rdx) (s₀ := s₀)
-      (by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _))
-      (by rw [hwr, hlen]; exact List.mem_singleton_self _) (by rw [← hlen]; exact hsep)
-      (fun i hi => by rw [← hd]; exact lt_bitlen (hle i hi)) (WP.keep _ (by xrun [List.nil_append]) (by rfl)) h1 h2 h3 h4 h5)
-      fun s' ⟨hB, hf, _⟩ => ⟨?_, by rw [hlen]; exact hf⟩
-    show bytesAt s'.mem (s₀.gpr .rdx) (s₀.gpr .rcx).toNat = simpleBitPack _ _
-    rw [hlen, hB, simpleBitPack_eq, natPolyAt_toList, hd]
+        simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem :=
+    fun hs hw hd => sbp_loop hp (packVec_ok sbpVld_ok (fun _ _ _ h => h) hw) (fun _ => WP.keep _ (by xrun [List.nil_append]) (by rfl)) hs hd
   unfold Impl.MlDsa.X86_64.Pack.simpleBitPack
   refine WP.seq (WP.mono (sbpPro_ok s₀) fun s₁ ⟨⟨si₁, r8₁, m₁⟩, k₁⟩ => ?_)
   have di₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr (by decide)
@@ -1222,21 +1232,23 @@ def simpleBitPackSat : State where
   rd := [⟨0x1000, 1024⟩]
   wr := [⟨0x2000, 128⟩]
 
+theorem simpleBitPack_implies : simpleBitPackK.Implies (simpleBitPackContract X86_64.abi) where
+  pre := by sig_implies_pre [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
+  post := by sig_implies_post [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
+  pub := by sig_implies_pub [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
+  sat := by
+    refine ⟨simpleBitPackSat, ?_⟩
+    sig_pre [simpleBitPackContract, simpleBitPackSig, X86_64.abi, X86_64.argRegs]
+    and_intros
+    all_goals first
+      | rfl
+      | exact Region.disjoint_of_sep (by decide)
+      | exact fun i _ => by rw [coeffAt_zero]; exact Nat.zero_le _
+      | (simp only [simpleBitPackBounds, t1Max_eq]; decide)
+      | decide
+
 theorem simpleBitPack_verified :
     Verified X86_64.target Impl.MlDsa.X86_64.Pack.simpleBitPack (simpleBitPackContract X86_64.abi) :=
-  Verified.of_correct simpleBitPack_correct simpleBitPack_ct
-    { pre := by sig_implies_pre [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
-      post := by sig_implies_post [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
-      pub := by sig_implies_pub [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
-      sat := by
-        refine ⟨simpleBitPackSat, ?_⟩
-        sig_pre [simpleBitPackContract, simpleBitPackSig, X86_64.abi, X86_64.argRegs]
-        and_intros
-        all_goals first
-          | rfl
-          | exact Region.disjoint_of_sep (by decide)
-          | exact fun i _ => by rw [coeffAt_zero]; exact Nat.zero_le _
-          | (simp only [simpleBitPackBounds, t1Max_eq]; decide)
-          | decide }
+  Verified.of_correct simpleBitPack_correct simpleBitPack_ct simpleBitPack_implies
 
 end VG.Proof.MlDsa.X86_64.Pack
