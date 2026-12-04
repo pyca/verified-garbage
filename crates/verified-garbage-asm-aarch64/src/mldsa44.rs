@@ -1532,6 +1532,10 @@ pub(crate) mod vg_mldsa_hint_bit_pack;
 pub(crate) mod vg_mldsa_hint_bit_unpack;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_mask3_sha3.rs"]
+pub(crate) mod vg_mldsa_mask3_sha3;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_mask_polys.rs"]
 pub(crate) mod vg_mldsa_mask_polys;
 

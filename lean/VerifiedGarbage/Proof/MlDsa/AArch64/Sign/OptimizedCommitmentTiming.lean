@@ -49,15 +49,15 @@ private theorem half_taint (src dst : Nat) :
   repeat' split
   all_goals rfl
 
-private theorem nonce_taint (r j : Nat) :
-    (taint.check (AArch64.Taint.ofRegs bases) (.block (maskPairNonce r j)) (.block [])).isSome=true := by
-  dsimp only [maskPairNonce]; rfl
+private theorem nonce_taint (d r : Nat) :
+    (taint.check (AArch64.Taint.ofRegs bases) (.block (maskNonce d r)) (.block [])).isSome=true := by
+  dsimp only [maskNonce]; rfl
 
-private theorem seed_tr {p : Params} {D : Nat} {r j : Nat} (hc : positivePairSeedChk p r j=true) :
-    RelCT isa (LRel D (sgR p) (sgW p)) (maskPairSeed r j) fun _ _ => True := by
-  simp only [positivePairSeedChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
-  obtain ⟨cr0,cw0,cs0,_,cr1,cw1,cs1,_,_,_,_,_,_,_,_,_⟩ := hc
-  unfold maskPairSeed
+theorem maskSeedAt_tr {p : Params} {D : Nat} {d r : Nat} (hc : seedChk (sgR p) (sgW p) d=true) :
+    RelCT isa (LRel D (sgR p) (sgW p)) (maskSeedAt d r) fun _ _ => True := by
+  simp only [seedChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
+  obtain ⟨cr0,cw0,cs0,cr1,cw1,cs1,_⟩ := hc
+  unfold maskSeedAt
   refine RelCT.mono (seqL (p := p) (I := fun _ => True) (J := fun _ => True)
     (lrel_tr (fun _ _ h => h.1) (half_taint _ _))
     (fun _ L _ => WP.mono (maskSeedHalf_ok L (by decide) (by decide) cr0 cw0 cs0)
@@ -66,8 +66,13 @@ private theorem seed_tr {p : Params} {D : Nat} {r j : Nat} (hc : positivePairSee
       (lrel_tr (fun _ _ h => h.1) (half_taint _ _))
       (fun _ L _ => WP.mono (maskSeedHalf_ok L (by decide) (by decide) cr1 cw1 cs1)
         fun _ ⟨h,_,_⟩ => ⟨⟨_,h⟩,trivial⟩)
-      (lrel_tr (fun _ _ h => h.1) (nonce_taint r j))))
+      (lrel_tr (fun _ _ h => h.1) (nonce_taint d r))))
     (fun _ _ h => ⟨h,trivial,trivial⟩) (fun _ _ h => h)
+
+theorem positiveSeedAt_tr {p : Params} {D : Nat} {r d x : Nat} (hc : positiveSeedChk p r d x=true) :
+    RelCT isa (LRel D (sgR p) (sgW p)) (maskSeedAt d x) fun _ _ => True := by
+  simp only [positiveSeedChk,Bool.and_eq_true] at hc
+  exact maskSeedAt_tr hc.1.1.1
 
 private theorem finish_tr {p : Params} {S : Nat} {E : State → State → Prop} {t n r : Nat}
     (hr : r<n) (hc : positiveFinishChk p n r=true) :
@@ -99,16 +104,15 @@ theorem positivePairR_tr {S : Nat} {nm : String} {cd : Prog isa}
   unfold Impl.MlDsa.AArch64.Sign.Optimized.maskPairR
   refine RelCT.seq (R:=MaskRS p S E A) (liftMask ?_ ?_) ?_
   · intro σ s _ h
-    exact WP.mono (positivePairSeed_ok cs0 h) fun u ⟨hu,_,hb⟩ =>
-      ⟨hu,by simpa only [Nat.mul_zero,Nat.add_zero] using hb⟩
-  · exact RelCT.mono (seed_tr cs0) (fun _ _ h => h.1.lrel (fun _ _ h => h.l.st)) (fun _ _ h => h)
+    exact WP.mono (positiveSeedAt_ok cs0 h) fun u ⟨hu,_,hb⟩ => ⟨hu,hb⟩
+  · exact RelCT.mono (positiveSeedAt_tr cs0) (fun _ _ h => h.1.lrel (fun _ _ h => h.l.st)) (fun _ _ h => h)
   refine RelCT.seq (R:=MaskRS p S E B) (liftMask ?_ ?_) ?_
   · intro σ s _ h
-    refine WP.mono (positivePairSeed_ok cs1 h.1) fun u ⟨hu,hP,hb⟩ => ⟨⟨hu,?_⟩,?_⟩
+    refine WP.mono (positiveSeedAt_ok cs1 h.1) fun u ⟨hu,hP,hb⟩ => ⟨⟨hu,?_⟩,?_⟩
     · rw [h.1.l.st.lay.keepBytes hP ck]; exact h.2
     · change bytesAt u.mem (pa u (sc (oMP+66))) 66=_ at hb
       rw [← pa_sc_add] at hb; exact hb
-  · exact RelCT.mono (seed_tr cs1) (fun _ _ h => h.1.lrel (fun _ _ h => h.1.l.st)) (fun _ _ h => h)
+  · exact RelCT.mono (positiveSeedAt_tr cs1) (fun _ _ h => h.1.lrel (fun _ _ h => h.1.l.st)) (fun _ _ h => h)
   refine RelCT.seq (R:=MaskRS p S E D) (liftMask ?_ ?_) ?_
   · intro σ s _ h
     refine WP.mono_syms (maskPairAt_ok h.1.1.l.st.lay.s64 C h.1.1.l.st.lay cm hg)
@@ -269,7 +273,7 @@ theorem positivePackRows_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params
       (seqR (w1R P p) 0 p.k) (RootRS p S E (PositiveICh p S · t p.k)) := by
   have hc := cChk_ok hp
   simp only [cChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
-  obtain ⟨⟨⟨⟨_,_⟩,hh⟩,_⟩,_⟩ := hc
+  obtain ⟨⟨hh,_⟩,_⟩ := hc
   refine RelCT.mono (seqR_tr (Q := fun i => RootRS p S E (PositiveICh p S · t i)) p.k 0
     (fun i _ hi => ?_)) (fun _ _ h => h.mono (fun _ _ h => ⟨h,by simp [w1Enc]; rfl⟩))
     (fun _ _ h => by simpa only [Nat.zero_add] using h)

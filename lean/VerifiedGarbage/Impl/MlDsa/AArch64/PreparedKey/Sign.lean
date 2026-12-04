@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.CachedLoop
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Three
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
@@ -28,7 +29,8 @@ def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   let checks := Optimized.pairedChecks p
   let paired := c.pairedSha3 && p.k != 4
   let rest := .seq (initialization c P p)
-    (.seq (if paired then Cached.signLoop P p checks else Optimized.signLoopWith c P p checks)
+    (.seq (if c.pairedSha3 && c.threeStates then Three.signLoop c P p checks
+      else if paired then Cached.signLoop P p checks else Optimized.signLoopWith c P p checks)
       (ifOk (Optimized.output P p)))
   .seq (.block pro)
     (.seq (expandA P p) (.seq (ifOk rest) (.block epi)))

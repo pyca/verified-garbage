@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.SignRest
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.CachedVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Three
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedSignTiming
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -1588,6 +1589,8 @@ theorem selectedLoop_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (h
     DLe 1 (selectedLoop v p) := by
   unfold selectedLoop
   split
+  · exact Three.signLoop_dle hp
+  split
   · rename_i hpair
     simp only [Bool.and_eq_true] at hpair
     obtain hk : p.k ≠ 4 := bne_iff_ne.mp hpair.2
@@ -2012,6 +2015,14 @@ theorem selectedLoop_tr (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp
     RelCT isa (PairedRS p 16 (LeakEq p 0) (PositiveIK p 16))
       (selectedLoop v p) (PositiveOX p 16) := by
   unfold selectedLoop
+  split
+  · apply Three.signLoop_tr (prims_okWith (keccak := v)) hp (by decide)
+    · have hd := (Three.commit_dle (keccak := v) hp).le
+      change 16 * _ ≤ 16
+      omega_using [hd]
+    · have hd := (Message.pairedBall_dle v p).le
+      change 16 * _ ≤ 16
+      omega_using [hd]
   split
   · rename_i hpair
     simp only [Bool.and_eq_true] at hpair

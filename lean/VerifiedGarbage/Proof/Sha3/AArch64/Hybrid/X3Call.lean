@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.MlKem.AArch64.Wp
+public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 public import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.X3
 import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.Lit
 meta import VerifiedGarbage.Impl.Sha3.AArch64.Hybrid.X3Call
@@ -28,6 +28,7 @@ open VG VG.AArch64
 open VG.Impl.Sha3.AArch64.Hybrid.X3
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3.AArch64.Neon.X2 (callR volatile volatile_or pairAt_stateX2 stateX2_of_pairAt)
+open VG.Proof.MlKem.AArch64 (Keep)
 open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_seq rel_taint)
 open VG.Spec.Sha3 (keccakF stateAt)
 
@@ -54,6 +55,7 @@ structure Entry (p st q : Addr) (s t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   sp : t.sp = s.sp
+  vec : t.v = s.v
 
 variable {rb : Reg} {o₁ o₂ : Nat} {p st q : Addr}
 
@@ -69,7 +71,7 @@ theorem entry_ok {s : State} (h : CallAt rb o₁ o₂ p st q s) (hv : rb ∉ vol
   have e2 : a.gpr .x2 = q := by rw [ha.gpr, h.base, h.hq]
   refine wp_str (a := q + BitVec.ofNat 64 128) ⟨by decide, by decide⟩ (by rw [e2]) (by rw [ha.wr]; exact h.slot)
     fun b hb => wp_addImm (by decide) fun c hc => wp_addImm h₁ fun d hd => WP.block_nil ?_
-  refine ⟨?_, ?_, ?_, fun r h0 h1 h2 => ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, fun r h0 h1 h2 => ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hd.other _ (by decide), hc.gpr, hb.gpr, ha.other _ n2, h.base, BitVec.add_zero]
   · rw [hd.gpr, hc.other _ n0, hb.gpr, ha.other _ n2, h.base, h.hst]
   · rw [hd.other _ (by decide), hc.other _ (by decide), hb.gpr, e2]
@@ -78,6 +80,7 @@ theorem entry_ok {s : State} (h : CallAt rb o₁ o₂ p st q s) (hv : rb ∉ vol
   · rw [hd.rd, hc.rd, hb.rd, ha.rd]
   · rw [hd.wr, hc.wr, hb.wr, ha.wr]
   · rw [hd.sp, hc.sp, hb.sp, ha.sp]
+  · rw [hd.vec, hc.vec, hb.vec, ha.vec]
 
 theorem ent_gpr (s : State) (rd wr : List Region) {r : Reg} (h : r ∉ linkRegs) :
     (s.callEntry.withRegions rd wr).gpr r = s.gpr r := by
@@ -114,6 +117,7 @@ structure Exit (p st q : Addr) (s t : State) : Prop where
   frame : Frame [pairR p, stR st, callR q] s.mem t.mem
   pair : ∀ A B, PairAt s.mem p A B → PairAt t.mem p (keccakF A) (keccakF B)
   third : stateAt t.mem st = keccakF (stateAt s.mem st)
+  vec : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
 
 theorem Entry.call {sha3 : Bool} {s t : State} (h : CallAt rb o₁ o₂ p st q s) (e : Entry p st q s t) :
     WP isa (.call (name sha3) (code sha3)) t (Exit p st q s) := by
@@ -121,10 +125,11 @@ theorem Entry.call {sha3 : Bool} {s t : State} (h : CallAt rb o₁ o₂ p st q s
     rw [e.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   have hc := e.covers h
   refine WP.callV (k := K) (rd := []) (wr := [pairR p, stR st, Neon.X2.scrR q]) (correct sha3) (e.pre h)
-    (Covers.right hc) hc (fun u rd wr sp fr g _ _ post => ?_) (noFrames sha3)
+    (Covers.right hc) hc (fun u rd wr sp fr g _ vcs post => ?_) (noFrames sha3)
   simp only [K, State.withRegions_mem, State.callEntry_mem, ent_gpr t _ _ (show Reg.x0 ∉ linkRegs by decide),
     ent_gpr t _ _ (show Reg.x1 ∉ linkRegs by decide), e.x0, e.x1] at post
-  refine ⟨fun r hr h30 => ?_, ?_, rd.trans e.rd, wr.trans e.wr, sp.trans e.sp, ?_, fun A B hP => ?_, ?_⟩
+  refine ⟨fun r hr h30 => ?_, ?_, rd.trans e.rd, wr.trans e.wr, sp.trans e.sp, ?_, fun A B hP => ?_, ?_,
+    fun r hr => by rw [vcs r hr, e.vec]⟩
   · rcases volatile_or r hr with h' | h'
     · exact absurd h' h30
     · rw [g r h'.1 h'.2.1]
@@ -150,22 +155,30 @@ theorem Entry.call {sha3 : Bool} {s t : State} (h : CallAt rb o₁ o₂ p st q s
   · rw [post.2.2, stateAt_frame f (by simpa using h.d12)]
 
 /-- A call permutes the three states. -/
-theorem call_ok {sha3 : Bool} {s : State} {A B : Spec.Sha3.State} (h : CallAt rb o₁ o₂ p st q s) (hv : rb ∉ volatile)
+theorem call_keep {sha3 : Bool} {s : State} {A B : Spec.Sha3.State} (h : CallAt rb o₁ o₂ p st q s) (hv : rb ∉ volatile)
     (h30 : rb ≠ .x30) (h₁ : o₁ < 4096) (h₂ : o₂ < 4096) (h₈ : o₂ % 8 = 0) (hP : PairAt s.mem p A B) :
-    WP isa (Impl.Sha3.AArch64.Hybrid.X3.call sha3 rb o₁ o₂) s fun t => RegKeep volatile s t ∧
+    WP isa (Impl.Sha3.AArch64.Hybrid.X3.call sha3 rb o₁ o₂) s fun t => Keep volatile s t ∧
       Frame [pairR p, stR st, callR q] s.mem t.mem ∧ PairAt t.mem p (keccakF A) (keccakF B) ∧
       stateAt t.mem st = keccakF (stateAt s.mem st) := by
   refine WP.seq (WP.mono (entry_ok h hv h₁ h₂) fun a ha => WP.seq (WP.mono (ha.call h) fun b hb => ?_))
   refine wp_ldr (a := q + BitVec.ofNat 64 128) ⟨by omega, by omega⟩
     (by rw [hb.keep _ hv h30, h.base, BitVec.ofNat_add, ← BitVec.add_assoc, h.hq])
     (by rw [hb.rd, hb.wr]; obtain ⟨R, hR, hc⟩ := h.slot; exact ⟨R, List.mem_append_right _ hR, hc⟩)
-    fun t ht => WP.block_nil ⟨⟨fun r hr => ?_, ht.rd.trans hb.rd, ht.wr.trans hb.wr, ht.sp.trans hb.sp⟩, ?_, ?_, ?_⟩
+    fun t ht => WP.block_nil ⟨⟨fun r hr => ?_, ht.rd.trans hb.rd, ht.wr.trans hb.wr, ht.sp.trans hb.sp,
+      fun r hr => by rw [ht.vec]; exact hb.vec r hr⟩, ?_, ?_, ?_⟩
   · by_cases e : r = .x30
     · subst e; rw [ht.gpr, hb.link]
     · rw [ht.other r e, hb.keep r hr e]
   · rw [ht.mem]; exact hb.frame
   · rw [ht.mem]; exact hb.pair A B hP
   · rw [ht.mem]; exact hb.third
+
+theorem call_ok {sha3 : Bool} {s : State} {A B : Spec.Sha3.State} (h : CallAt rb o₁ o₂ p st q s) (hv : rb ∉ volatile)
+    (h30 : rb ≠ .x30) (h₁ : o₁ < 4096) (h₂ : o₂ < 4096) (h₈ : o₂ % 8 = 0) (hP : PairAt s.mem p A B) :
+    WP isa (Impl.Sha3.AArch64.Hybrid.X3.call sha3 rb o₁ o₂) s fun t => RegKeep volatile s t ∧
+      Frame [pairR p, stR st, callR q] s.mem t.mem ∧ PairAt t.mem p (keccakF A) (keccakF B) ∧
+      stateAt t.mem st = keccakF (stateAt s.mem st) :=
+  WP.mono (call_keep h hv h30 h₁ h₂ h₈ hP) fun _ ⟨hk, hr⟩ => ⟨⟨hk.gpr, hk.rd, hk.wr, hk.sp⟩, hr⟩
 
 /-- It leaks only its public pointers. -/
 theorem call_relCT {sha3 : Bool} {σ₁ σ₂ : State} (a₁ : CallAt rb o₁ o₂ p st q σ₁) (a₂ : CallAt rb o₁ o₂ p st q σ₂)

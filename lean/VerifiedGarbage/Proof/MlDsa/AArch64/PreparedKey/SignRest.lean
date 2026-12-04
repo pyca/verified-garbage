@@ -16,6 +16,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.CachedVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Three
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inst
 import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Copy
 
@@ -164,7 +165,9 @@ open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
 
 def selectedLoop (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) : Prog isa :=
-  if v.callee.pairedSha3 && p.k != 4 then
+  if v.callee.pairedSha3 && v.callee.threeStates then
+    Impl.MlDsa.AArch64.Sign.Three.signLoop v.callee (primsWith v.callee) p (Optimized.pairedChecks p)
+  else if v.callee.pairedSha3 && p.k != 4 then
     Impl.MlDsa.AArch64.Sign.Cached.signLoop (primsWith v.callee) p (Optimized.pairedChecks p)
   else Optimized.signLoopWith v.callee (primsWith v.callee) p (Optimized.pairedChecks p)
 
@@ -172,6 +175,11 @@ theorem selectedLoop_ok (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp
     {σ s : State} (h : PositiveIK p 16 σ s) (rp : PairedRoots 16 s) :
     WP isa (selectedLoop v p) s fun t => PositiveXS p 16 σ t ∧ PairedRoots 16 t := by
   unfold selectedLoop
+  split
+  · apply Three.signLoop_ok (prims_okWith (keccak := v)) hp _ h rp
+    have hd := (Three.commit_dle (keccak := v) hp).le
+    change 16 * _ ≤ 16
+    omega_using [hd]
   split
   · rename_i hpair
     simp only [Bool.and_eq_true] at hpair

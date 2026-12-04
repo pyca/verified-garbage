@@ -247,7 +247,7 @@ theorem positivePackRows_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params
     WP isa (VG.Impl.MlDsa.AArch64.Call.seqR (w1R P p) 0 p.k) s (PositiveICh p S σ t p.k) := by
   have hc := cChk_ok hp
   simp only [cChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
-  obtain ⟨⟨⟨⟨_,_⟩,hh⟩,_⟩,_⟩ := hc
+  obtain ⟨⟨hh,_⟩,_⟩ := hc
   simpa only [Nat.zero_add] using seqR_ok (I := fun i s => PositiveICh p S σ t i s) p.k 0
     (fun i _ hi s hs => positiveW1R_ok hP hp (by omega_using [hi]) (hh i (by omega_using [hi])) hs) s
     ⟨h,by simp [w1Enc]; rfl⟩

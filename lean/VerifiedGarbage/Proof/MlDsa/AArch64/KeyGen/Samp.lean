@@ -369,7 +369,7 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : 
   have h₁ := h.step hF hp hP₁ (by unfold kcChk; layd)
   have L₁ := h₁.lay hF hp
   refine WP.seq (WP.mono (shake_ok h16 hSl L₁ (ins := [⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩]) (out := ⟨.x28, oHX, 128⟩)
-    (by simp) (by unfold hashChk pieceChk; layd)) fun s₂ ⟨hP₂, x₂, ho₂⟩ => ?_)
+    (by simp) (by unfold hashChk hashChkAt pieceChk; layd)) fun s₂ ⟨hP₂, x₂, ho₂⟩ => ?_)
   have h₂ := h₁.step hF hp hP₂ (by unfold kcChk; layd)
   have L₂ := h₂.lay hF hp
   have hmsg : ([⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩].map (pbytes s₁) : List (List Byte)).flatten =
@@ -426,7 +426,7 @@ theorem seeds_tr {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : 
       fun _ h => ⟨_, h.1⟩) ?_
   refine RelCT.seq (Two.step (VectorTaint.relRegs [.x25, .x26, .x27, .x28] (fun x y h => h.bases) keccak.mldsaSeedsTaint.choose_spec)
     fun x L => WP.mono (shake_ok h16 hSl L (ins := [⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩]) (out := ⟨.x28, oHX, 128⟩)
-      (by simp) (by unfold hashChk pieceChk; layd)) fun _ h => ⟨_, h.1⟩) ?_
+      (by simp) (by unfold hashChk hashChkAt pieceChk; layd)) fun _ h => ⟨_, h.1⟩) ?_
   exact taintRel [.x28] (fun x y h => h.x28) (by taint_decide)
 
 theorem seeds_piece {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : S < 2 ^ 64) :

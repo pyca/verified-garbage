@@ -62,12 +62,16 @@ def squeezesWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate : Nat) : 
         ([.movz .x .x4 (BitVec.ofNat 16 p.len) 0] : List Instr)))
       (.seq (VG.Impl.Sha3.AArch64.callAs via 32 ("vg_keccak_squeeze_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.squeezeWith c)) (squeezesWith c sc st wk rate false ps via))
 
-/-- The hash of the message `ins` (pieces, absorbed after one another) into
-`outs`, with the rate `rate` and the domain-separation suffix `sfx`. -/
-def hashWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate sfx : Nat) (ins outs : List Piece) (via : Bool := false) : Prog isa :=
-  .seq (.block (zeroState sc st)) <|
+/-- The rest of a hash, from the Keccak state at `st`, which has absorbed whole
+blocks: the pieces `ins` absorbed after them, padding, and the output `outs`. -/
+def hashFromWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate sfx : Nat) (ins outs : List Piece) (via : Bool := false) : Prog isa :=
   .seq (absorbsWith c sc st wk rate true ins via) <|
   .seq (.block (keccakArgs sc st wk rate false .x4 ++ ([.movz .x .x3 (BitVec.ofNat 16 sfx) 0] : List Instr)))
     (.seq (VG.Impl.Sha3.AArch64.callAs via 24 ("vg_keccak_pad_scratch" ++ c.suffix) (Impl.Sha3.AArch64.Stream.padWith c)) (squeezesWith c sc st wk rate true outs via))
+
+/-- The hash of the message `ins` (pieces, absorbed after one another) into
+`outs`, with the rate `rate` and the domain-separation suffix `sfx`. -/
+def hashWith (c : Impl.Sha3.AArch64.Callee) (sc : Reg) (st wk rate sfx : Nat) (ins outs : List Piece) (via : Bool := false) : Prog isa :=
+  .seq (.block (zeroState sc st)) (hashFromWith c sc st wk rate sfx ins outs via)
 
 end VG.Impl.MlKem.AArch64

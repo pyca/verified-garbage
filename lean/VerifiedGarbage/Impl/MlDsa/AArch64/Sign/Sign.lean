@@ -143,13 +143,15 @@ def oMP : Nat := 1632
 def maskSeedHalf (src dst : Nat) : List Instr :=
   lea .x10 .x28 dst ++ Impl.MlKem.AArch64.copy32 .x28 src .x10 0
 
-def maskPairNonce (r j : Nat) : List Instr :=
-  [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 (r+j),
-    .strb .x9 .x28 (oMP+66*j+64),.lsr .x .x9 .x9 8,.strb .x9 .x28 (oMP+66*j+65)]
+/-- The two bytes of `κ + r` after the 64 bytes at `dst`, through `x9`. -/
+def maskNonce (dst r : Nat) : List Instr :=
+  [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 r,
+    .strb .x9 .x28 (dst+64),.lsr .x .x9 .x9 8,.strb .x9 .x28 (dst+65)]
 
-def maskPairSeed (r j : Nat) : Prog isa :=
-  .seq (.block (maskSeedHalf oMS (oMP+66*j)))
-    (.seq (.block (maskSeedHalf (oMS+32) (oMP+66*j+32))) (.block (maskPairNonce r j)))
+/-- The 66-byte seed of mask `r` to `dst`. -/
+def maskSeedAt (dst r : Nat) : Prog isa :=
+  .seq (.block (maskSeedHalf oMS dst))
+    (.seq (.block (maskSeedHalf (oMS+32) (dst+32))) (.block (maskNonce dst r)))
 
 /-- Finish a mask whose canonical coefficients have already been sampled. -/
 def maskFinish (r : Nat) : Prog isa :=
@@ -158,7 +160,7 @@ def maskFinish (r : Nat) : Prog isa :=
 /-- Two independent standard mask samples share the paired SHAKE engine.
 The old matrix-sampler workspace is dead throughout this phase. -/
 def maskPairR (nm : String) (cd : Prog isa) (r : Nat) : Prog isa :=
-  .seq (maskPairSeed r 0) (.seq (maskPairSeed r 1)
+  .seq (maskSeedAt oMP r) (.seq (maskSeedAt (oMP+66) (r+1))
     (.seq (callAt nm cd [(.x0,.ptr (sc oMP)),(.x1,.imm p.γ₁),
       (.x2,.ptr (yP p r)),(.x3,.ptr (yP p (r+1))),(.x4,.ptr (sc (oR4 p)))])
       (.seq (maskFinish P p r) (maskFinish P p (r+1)))))
