@@ -11,8 +11,8 @@ import VerifiedGarbage.Proof.Framework.Block
 # P-521's straight-line field programs, on AArch64
 
 `program_ok`: a program (`Impl/Weierstrass/AArch64/P521Point.lean`) does what
-the field operations it stands for do (`flat`), and the doubling and the
-mixed addition are those of `dblJF` and `maddJF`.
+the field operations it stands for do (`flat`), and the doubling is
+that of `dblJF`.
 -/
 
 @[expose] public section
@@ -200,12 +200,5 @@ theorem doubleN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
     List.cons_append, List.nil_append, runOps_cons, runOps_nil, FOp.run, Fun.update_apply, dblJF, Prod.mk.injEq,
     Nat.reduceEqDiff, ite_true, ite_false]
   refine ⟨?_, ?_, ?_⟩ <;> grind
-
-/-- The mixed addition's operations are the field program's. -/
-theorem madd_eq (S : RcbSlots) (p q o : Pt) : flat (maddSteps S p q o) = maddJ S p q o := by
-  simp [flat, maddSteps, maddJ, Step.ops]
-
-theorem maddSteps_ok (S : RcbSlots) (p q o : Pt) : ∀ st ∈ maddSteps S p q o, stepOk st = true := by
-  simp [maddSteps, maddJ, stepOk]
 
 end VG.Proof.Weierstrass.AArch64.P521

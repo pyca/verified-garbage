@@ -3,17 +3,16 @@ module
 public import VerifiedGarbage.Impl.Weierstrass.AArch64
 
 /-!
-# P-521's doubling and mixed addition in a straight line, on AArch64
+# P-521's doubling in a straight line, on AArch64
 
 Field programs with every operation inline (`program`): products and squares
 by `Impl/Mont/AArch64/P521.lean` without the calls that other programs make,
 and the doublings that follow each other as one multiple by a power of two
 (`Step.shl`), which is a rotation.
 
-* `double`: the doubling dbl-2001-b of the curves with `a = -3` (3 products
-  and 5 squares): `δ = Z²`, `γ = Y²`, `β = Xγ`, `α = 3(X - δ)(X + δ)`,
-  `X' = α² - 8β`, `Z' = (Y + Z)² - γ - δ`, `Y' = α(4β - X') - 8γ²`.
-* `madd`: the mixed addition madd-2004-hmv (`maddJ`).
+`double` is the doubling dbl-2001-b of the curves with `a = -3` (3 products
+and 5 squares): `δ = Z²`, `γ = Y²`, `β = Xγ`, `α = 3(X - δ)(X + δ)`,
+`X' = α² - 8β`, `Z' = (Y + Z)² - γ - δ`, `Y' = α(4β - X') - 8γ²`.
 -/
 
 @[expose] public section
@@ -50,17 +49,8 @@ def doubleSteps (S : RcbSlots) (p o : Pt) : List Step :=
    .op (.mul S.t1 S.t1 S.t1), .shl 3 S.t4 S.t2, .op (.mul o.x S.t3 S.t3), .shl 2 S.t2 S.t2, .op (.sub o.x o.x S.t4),
    .shl 3 S.t1 S.t1, .op (.sub o.y S.t2 o.x), .op (.mul o.y S.t3 o.y), .op (.sub o.y o.y S.t1)]
 
-/-- The sum of `p` and the affine `q` into `o`. -/
-def maddSteps (S : RcbSlots) (p q o : Pt) : List Step :=
-  (maddJ S p q o).map fun
-    | .add o a b => if a == b then .shl 1 o a else .op (.add o a b)
-    | f => .op f
-
 /-- `o = 2 p`. -/
 def double (M : Mod) (S : RcbSlots) (p o : Pt) : Prog isa := program M (doubleSteps S p o)
-
-/-- `o = p + q`, for an affine `q`. -/
-def madd (M : Mod) (S : RcbSlots) (p q o : Pt) : Prog isa := program M (maddSteps S p q o)
 
 /-- Preserve the caller's link in an unused vector lane while calling a straight-line doubling. -/
 def callDouble (name : String) (body : Prog isa) : Prog isa :=

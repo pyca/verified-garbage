@@ -102,7 +102,7 @@ theorem finishInverse_ok (hc : CfgOk p256) {ip : Prog isa} {W : List (Nat × Nat
   · rw [ku.gpr .x20 (x20_not_powClob hc.n10),hw.x20]
   · exact (hu.word hflag (by decide)).trans hw.flag
   · exact (keep (by decide) (by decide)).trans hw.d
-  · intro hk hn
+  · refine ⟨tmv C 4 base u K.R.y, fun hk hn => ?_⟩
     change Rep C (toM _ _ (sv p256 base u RX)) (toM _ _ (sv p256 base u RY))
       (toM _ _ (sv p256 base u RZ)) _
     rw [keep (i:=RX) (by decide) (by decide),keep (i:=RY) (by decide) (by decide),
