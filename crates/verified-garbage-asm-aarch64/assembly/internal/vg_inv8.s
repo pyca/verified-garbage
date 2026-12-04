@@ -14,7 +14,7 @@ vg_inv8:
 	movz x11, #1, lsl #0
 	movz x12, #0, lsl #0
 	movz x1, #1, lsl #0
-	movz x19, #23, lsl #0
+	movz x19, #20, lsl #0
 	ldr x2, [x0, #5104]
 	str x2, [x0, #4480]
 	ldr x2, [x0, #5112]

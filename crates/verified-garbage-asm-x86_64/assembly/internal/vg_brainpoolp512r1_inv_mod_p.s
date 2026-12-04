@@ -12,7 +12,7 @@ vg_brainpoolp512r1_inv_mod_p:
 	mov QWORD PTR [rdi+2016], r14
 	mov QWORD PTR [rdi+2024], r15
 	mov ebx, 1
-	mov r14d, 23
+	mov r14d, 20
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+4504], rax
 	mov rax, QWORD PTR [rdi+72]
@@ -770,50 +770,50 @@ vg_brainpoolp512r1_inv_mod_p:
 	xor eax, eax
 	sub rax, rcx
 	mov rcx, rax
-	movabs rax, 1873661326643070845
-	movabs rdx, 1056599104878526838
+	movabs rax, -915121287360358027
+	movabs rdx, 3845381718881955710
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+4792], rax
-	movabs rax, 6101285270406207851
-	movabs rdx, -3182390658801324774
+	movabs rax, 4312762184825649879
+	movabs rdx, -1393867573220766803
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+4800], rax
-	movabs rax, -2679396385203987661
-	movabs rdx, -3171446750050245198
+	movabs rax, -7947110698026724270
+	movabs rdx, 2096267562772491411
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+4808], rax
-	movabs rax, 2675008612587771780
-	movabs rdx, 6354034642275717309
+	movabs rax, -2229901008196558112
+	movabs rdx, -7187799810649504414
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+4816], rax
-	movabs rax, 4414974772189430540
-	movabs rdx, -7413355305808329371
+	movabs rax, 2117924613307619492
+	movabs rdx, -5116305146926518324
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+4824], rax
-	movabs rax, 2332672911524004617
-	movabs rdx, -6138058793697063163
+	movabs rax, -6558142697589720567
+	movabs rdx, 2752756815416662021
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+4832], rax
-	movabs rax, 5731954897051614552
-	movabs rdx, -1132400141731922257
+	movabs rax, 1604780380389781070
+	movabs rdx, 2994774374929911225
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+4840], rax
-	movabs rax, 2550668398727675151
-	movabs rdx, -8685242098847348869
+	movabs rax, -7077973026892301150
+	movabs rdx, 943399326772627433
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx

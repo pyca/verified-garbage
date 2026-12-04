@@ -707,23 +707,23 @@ vg_ecdsa_p521_verify_ifma:
 	mov QWORD PTR [rdi+1424], rax
 	movabs rax, 2103001588584519111
 	mov QWORD PTR [rdi+4024], rax
-	movabs rax, 4185764464993146949
+	movabs rax, 8636894364471018391
 	mov QWORD PTR [rdi+2224], rax
-	movabs rax, -5021947663285952473
+	movabs rax, 8559839127783084920
 	mov QWORD PTR [rdi+2232], rax
-	movabs rax, -1621275893718385203
+	movabs rax, -3388930280950620980
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, -1417377165607420463
+	movabs rax, 7041521992596810870
 	mov QWORD PTR [rdi+2248], rax
-	movabs rax, 3232461819851969665
+	movabs rax, -8499639395479547263
 	mov QWORD PTR [rdi+2256], rax
-	movabs rax, 4531758017202235944
+	movabs rax, -7813823408176506998
 	mov QWORD PTR [rdi+2264], rax
-	movabs rax, 8212009841636504142
+	movabs rax, -1523204332444995492
 	mov QWORD PTR [rdi+2272], rax
-	movabs rax, 4460392799855295403
+	movabs rax, -3832711030176053906
 	mov QWORD PTR [rdi+2280], rax
-	mov eax, 299
+	mov eax, 337
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9}
 	call {vg_ecdsa_p521_verify_uv_adx}
@@ -2001,7 +2001,7 @@ vg_ecdsa_p521_verify_ifma:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -4590,23 +4590,23 @@ vg_ecdsa_p521_verify:
 	mov QWORD PTR [rdi+1424], rax
 	movabs rax, 2103001588584519111
 	mov QWORD PTR [rdi+4024], rax
-	movabs rax, 4185764464993146949
+	movabs rax, 8636894364471018391
 	mov QWORD PTR [rdi+2224], rax
-	movabs rax, -5021947663285952473
+	movabs rax, 8559839127783084920
 	mov QWORD PTR [rdi+2232], rax
-	movabs rax, -1621275893718385203
+	movabs rax, -3388930280950620980
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, -1417377165607420463
+	movabs rax, 7041521992596810870
 	mov QWORD PTR [rdi+2248], rax
-	movabs rax, 3232461819851969665
+	movabs rax, -8499639395479547263
 	mov QWORD PTR [rdi+2256], rax
-	movabs rax, 4531758017202235944
+	movabs rax, -7813823408176506998
 	mov QWORD PTR [rdi+2264], rax
-	movabs rax, 8212009841636504142
+	movabs rax, -1523204332444995492
 	mov QWORD PTR [rdi+2272], rax
-	movabs rax, 4460392799855295403
+	movabs rax, -3832711030176053906
 	mov QWORD PTR [rdi+2280], rax
-	mov eax, 299
+	mov eax, 337
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9}
 	mov r12, rsi
@@ -12282,23 +12282,23 @@ vg_ecdsa_p521_verify_adx:
 	mov QWORD PTR [rdi+1424], rax
 	movabs rax, 2103001588584519111
 	mov QWORD PTR [rdi+4024], rax
-	movabs rax, 4185764464993146949
+	movabs rax, 8636894364471018391
 	mov QWORD PTR [rdi+2224], rax
-	movabs rax, -5021947663285952473
+	movabs rax, 8559839127783084920
 	mov QWORD PTR [rdi+2232], rax
-	movabs rax, -1621275893718385203
+	movabs rax, -3388930280950620980
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, -1417377165607420463
+	movabs rax, 7041521992596810870
 	mov QWORD PTR [rdi+2248], rax
-	movabs rax, 3232461819851969665
+	movabs rax, -8499639395479547263
 	mov QWORD PTR [rdi+2256], rax
-	movabs rax, 4531758017202235944
+	movabs rax, -7813823408176506998
 	mov QWORD PTR [rdi+2264], rax
-	movabs rax, 8212009841636504142
+	movabs rax, -1523204332444995492
 	mov QWORD PTR [rdi+2272], rax
-	movabs rax, 4460392799855295403
+	movabs rax, -3832711030176053906
 	mov QWORD PTR [rdi+2280], rax
-	mov eax, 299
+	mov eax, 337
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9}
 	call {vg_ecdsa_p521_verify_uv_adx}

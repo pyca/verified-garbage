@@ -1390,7 +1390,7 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -4097,7 +4097,7 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -6674,7 +6674,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -11807,7 +11807,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -14368,7 +14368,7 @@ vg_ecdh_p521_adx:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -19475,7 +19475,7 @@ vg_ecdh_p521_adx:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
