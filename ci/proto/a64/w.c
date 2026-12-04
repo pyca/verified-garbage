@@ -10,7 +10,8 @@ extern long vg_mldsa_fused_pair_z(void*,void*,void*,void*,void*,long,long);
 extern long vg_mldsa_fused_pair_r0(void*,void*,void*,void*,void*,long,long);
 extern long vg_mldsa_ntt_positive(void*,void*);
 #define TAU 49
-extern void mulwin(void*,void*,void*,long,long,long);extern long vg_mldsa_signed_add_norm(void*,void*,long);static uint32_t off32[61];
+extern void o4ldp(void*,void*,void*,long);extern void o4ldr(void*,void*,void*,long);extern void o4mix(void*,void*,void*,long);extern void o8ldp(void*,void*,void*,long);extern void o8ldr(void*,void*,void*,long);extern void o8mix(void*,void*,void*,long);extern void o16mix1(void*,void*,void*,long);extern void o16ldr1(void*,void*,void*,long);
+extern void mulwin(void*,void*,void*,long,long,long);extern long vg_mldsa_signed_add_norm(void*,void*,long);static uint32_t off32[61],off0[61];
 
 // sum of windows for 128 coefficients, into 16-bit
 static inline void sum(const int8_t*t,const uint16_t*off,int16x8_t*o,int base){
@@ -54,7 +55,7 @@ __attribute__((noinline)) long sublow(int32_t*w,int32_t*cs,int32_t*lo,int bound)
 static double now(){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec*1e9+t.tv_nsec;}
 static int32_t c[256] __attribute__((aligned(64))),s[2048],y[512],o[512],tmp[4096];static int8_t t[2][1024];static uint16_t off[60];
 #define T(n,e) {double best=1e18;for(int r=0;r<200;r++){double a=now();for(int i=0;i<200;i++){e;}a=(now()-a)/200;if(a<best)best=a;}printf("%-14s %.1f ns\n",n,best);}
-int main(){for(int i=0;i<60;i++)off32[i]=off[i]=rand()%512;for(int i=0;i<1024;i++)t[0][i]=t[1][i]=rand()%9-4;
+int main(){for(int i=0;i<60;i++)off0[i]=rand()%32*16;for(int i=0;i<60;i++)off32[i]=off[i]=rand()%512;for(int i=0;i<1024;i++)t[0][i]=t[1][i]=rand()%9-4;
  for(int j=0;j<3;j++){
  T("fused z pair",vg_mldsa_fused_pair_z(c,s,y,tmp,tmp,1<<19,(1<<19)-196))
  T("window z pair",(wz(t[0],off,y,(1<<19)-196),wz(t[1],off,y+256,(1<<19)-196)))
@@ -65,5 +66,14 @@ int main(){for(int i=0;i<60;i++)off32[i]=off[i]=rand()%512;for(int i=0;i<1024;i+
  T("addnorm",vg_mldsa_signed_add_norm(y,tmp,(1<<19)-196))
  T("z single",(mulwin(tmp,off32,t[0],49,11,49*11),vg_mldsa_signed_add_norm(y,tmp,(1<<19)-196)))
  T("sublow",sublow(y,tmp,o,261692))
+ T("o4ldp",o4ldp(tmp,off32,t[0],49))
+ T("o4ldr",o4ldr(tmp,off32,t[0],49))
+ T("o4mix",o4mix(tmp,off32,t[0],49))
+ T("o8ldp",o8ldp(tmp,off32,t[0],49))
+ T("o8ldr",o8ldr(tmp,off32,t[0],49))
+ T("o8mix",o8mix(tmp,off32,t[0],49))
+ T("o16mix1",o16mix1(tmp,off32,t[0],49))
+ T("o16ldr1",o16ldr1(tmp,off32,t[0],49))
+ T("aligned o8mix",o8mix(tmp,off0,t[0],49))
  T("ntt",vg_mldsa_ntt_positive(c,tmp))}
 }
