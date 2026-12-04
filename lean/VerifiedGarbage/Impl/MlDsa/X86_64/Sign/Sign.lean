@@ -28,8 +28,9 @@ of computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
    with the counter `κ` at `KAP`: the commitment (`y ← ExpandMask(ρ″, κ)`:
    four polynomials at a time (`vg_mldsa_expand_mask_poly4`, from the seeds
-   `ρ″ ‖ κ + r` at `MS4`), then the last `ℓ mod 4` one at a time, or, when
-   there are three, four at a time to the temporaries (`maskTail`);
+   `ρ″ ‖ κ + r` at `MS4`); when three are left, to the temporaries
+   (`maskTail`); when one is, every fourth iteration samples its own with
+   those of the next three (`refill`), and each copies its own (`kept`);
    `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`, and `c̃ = H(μ ‖ w1Encode(HighBits(w)), λ/4)`
    at `CT`), then `c = SampleInBall(c̃)` and, if it succeeded, its windows
    (with which `cs₁` and `cs₂` are sums of `τ` rows of their tables) and the validity
@@ -50,7 +51,7 @@ challenge's windows) on `c̃`; only
 the branches on the validity checks on which of them rejected the
 iteration, and at which polynomial, if one did (`signRejectTag`), and only the call
 of `vg_mldsa_hint_bit_pack` on the hint of the signature. Every other
-address and branch depends only on the pointers.
+address and branch depends only on the pointers and the number of the iteration.
 -/
 
 @[expose] public section
@@ -90,7 +91,8 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 
 `ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
 `w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `t̂₀` (`k`) and `Â` (`kℓ`, row by row), then the
-working space of `vg_mldsa_rej_ntt_poly8` (8 KiB). -/
+working space of `vg_mldsa_rej_ntt_poly8` (8 KiB), and the last polynomials of `y` of four
+iterations (4). -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
@@ -110,6 +112,8 @@ abbrev aP (i j : Nat) : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 abbrev aE (e : Nat) : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + e)
 /-- The working space of `vg_mldsa_rej_ntt_poly8`. -/
 abbrev r8P : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ)
+/-- The last polynomial of `y` of iteration `4g + j`. -/
+abbrev kpP (j : Nat) : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ + 8 + j)
 
 end
 
@@ -155,13 +159,6 @@ def setKap (o r : Nat) : List Instr :=
   [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 r)), .store8 (at_ .rbx o) .rax,
     .shift .shr .rax 8, .store8 (at_ .rbx (o + 1)) .rax]
 
-/-- The two bytes of `κ + r` to `MS + 64`. -/
-def setKappa (r : Nat) : List Instr := setKap (oMS + 64) r
-
-/-- `y[r]` and `ŷ[r] = NTT(y[r])`. -/
-def maskR (r : Nat) : Prog isa :=
-  .seq (.block (setKappa r)) (.seq (maskAt P p.γ₁ (yP p r)) (.seq (copy (yhP p r) (yP p r) 1024) (nttAt P (yhP p r))))
-
 /-- `ŷ[r] = NTT(y[r])`. -/
 def yhR (r : Nat) : Prog isa := .seq (copy (yhP p r) (yP p r) 1024) (nttAt P (yhP p r))
 
@@ -190,16 +187,33 @@ temporaries (the fourth, of `κ + ℓ`, is not used), then each to `y` with its
 def maskTail : Prog isa :=
   .seq (seqR (cpM4 (p.ℓ / 4)) 0 4) (.seq (mask4At P p.γ₁ t1P (r8P p)) (seqR (tailR P p) (4 * (p.ℓ / 4)) 3))
 
-/-- The polynomials of `y` after the groups of four: three at once (`maskTail`),
-or one at a time. -/
+/-- `ρ″ ‖ κ + (ℓ - 1) + ℓk` to seed `k` of `MS4`: that of the last polynomial of `y` of the `k`-th
+iteration from this one. -/
+def cpK (k : Nat) : Prog isa :=
+  .seq (copy (sc (oMS4 + 66 * k)) (sc oMS) 64) (.block (setKap (oMS4 + 66 * k + 64) (p.ℓ - 1 + p.ℓ * k)))
+
+/-- When `ℓ mod 4 = 1`, in every fourth iteration (`κ mod 4 = 0`): the last polynomials of `y` of it
+and of the three after it, four at a time. -/
+def refill : Prog isa :=
+  bif p.ℓ % 4 == 1 then .seq (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .and .rax (.imm 3)])
+    (.ite .e (.seq (seqR (cpK p) 0 4) (mask4At P p.γ₁ (kpP p 0) (r8P p))) (.block []))
+  else .block []
+
+/-- `y[ℓ - 1]`, which `refill` sampled, and its `ŷ`. -/
+def kept : Prog isa :=
+  .seq (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .and .rax (.imm 3), .shift .shl .rax 10,
+      .alu .add .rax (.reg .rbx)])
+    (.seq (copy (yP p (p.ℓ - 1)) (.rax, (kpP p 0).2) 1024) (yhR P p (p.ℓ - 1)))
+
+/-- The polynomials of `y` after the groups of four: three, or the one `refill` sampled. -/
 def maskRest : Prog isa :=
-  bif p.ℓ % 4 == 3 then maskTail P p else seqR (maskR P p) (4 * (p.ℓ / 4)) (p.ℓ % 4)
+  bif p.ℓ % 4 == 3 then maskTail P p else bif p.ℓ % 4 == 1 then kept P p else .block []
 
 /-- `y`, `ŷ`, `w`, `w₁` and `c̃ = H(μ ‖ w1Encode(w₁), λ/4)` to `CT`. -/
 def commit : Prog isa :=
-  .seq (seqR (mask4 P p) 0 (p.ℓ / 4)) (.seq (maskRest P p)
+  .seq (refill P p) (.seq (seqR (mask4 P p) 0 (p.ℓ / 4)) (.seq (maskRest P p)
     (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
-      (shakeAt [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
+      (shakeAt [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p))))))
 
 /-- What `vg_mldsa_add_windows` adds to the coefficients of a table, which are then not negative
 and at most twice this. -/

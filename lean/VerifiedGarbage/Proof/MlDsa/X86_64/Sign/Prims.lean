@@ -107,7 +107,6 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   mul : Callee (fun S => productContract P.montgomery X86_64.abi S) D P.mul
   add : Callee (fun S => addContract X86_64.abi S) D P.add
   sub : Callee (fun S => subContract X86_64.abi S) D P.sub
-  expandMask : Callee (fun S => expandMaskContract X86_64.abi S) D P.expandMask
   ball : Callee (fun S => sampleInBallContract X86_64.abi S) D P.ball
   highBits : Callee (fun S => highBitsContract X86_64.abi S) D P.highBits
   lowBits : Callee (fun S => lowBitsContract X86_64.abi S) D P.lowBits

@@ -37,7 +37,6 @@ structure Prims where
   mul : Prog isa
   add : Prog isa
   sub : Prog isa
-  expandMask : Prog isa
   ball : Prog isa
   highBits : Prog isa
   lowBits : Prog isa
@@ -78,8 +77,7 @@ The Keccak state at 0 (200 bytes) and the sponge functions' working space
 at 200 (640 bytes); the caller's callee-saved registers at 840 (48 bytes);
 the iterations left (`CNT`), the counter `κ` (`KAP`) and the number of 1s
 of the hint (`ONES`) at 888, 896 and 904 (8 bytes each); the seed of
-`ExpandMask` (`MS`,
-`ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64 bytes) at 1040; the eight
+`ExpandMask` (`MS`, `ρ″`) at 960; `c̃` (`CT`, up to 64 bytes) at 1040; the eight
 seeds of `vg_mldsa_rej_ntt_poly8` (`RS8`, 272 bytes) at 1152; the four
 seeds of `vg_mldsa_expand_mask_poly4` (`MS4`, 264 bytes) at 1424; the
 offsets of the challenge's windows (`WN`, 244 bytes) at 1696; the
@@ -240,10 +238,6 @@ def rej8At (a w : Ptr) : Prog isa :=
 with the working space `w`. -/
 def mask4At (gamma1 : Nat) (a w : Ptr) : Prog isa :=
   callV P.viaSlots 7 ("vg_mldsa_expand_mask_poly4" ++ P.sfx) P.expandMask4 [.ptr (sc oMS4), .imm gamma1, .ptr a, .ptr w]
-
-/-- A polynomial of `ExpandMask` from the seed at `MS` to `a`. -/
-def maskAt (gamma1 : Nat) (a : Ptr) : Prog isa :=
-  callP "vg_mldsa_expand_mask_poly" P.expandMask [.ptr (sc oMS), .imm gamma1, .ptr a, .ptr (sc oPS)]
 
 /-- `SampleInBall` of the `len` bytes at `CT` to `c`. -/
 def ballAt (len tau : Nat) (c : Ptr) : Prog isa :=
