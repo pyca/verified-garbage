@@ -260,6 +260,8 @@ def E5Op.asm : E5Op → String
   | .vpermq d r o => s!"vpermq {d.zname}, {r.zname}, {o.toNat}"
   | .vpmadd52 hi d a b => s!"vpmadd52{if hi then "h" else "l"}uq {d.zname}, {a.zname}, {b.zname}"
   | .vinserti64x4 d a b n => s!"vinserti64x4 {d.zname}, {a.zname}, {b.yname}, {n.toNat}"
+  | .vpternlogq d a b n => s!"vpternlogq {d.zname}, {a.zname}, {b.zname}, {n.toNat}"
+  | .vprorq d r n => s!"vprorq {d.zname}, {r.zname}, {n.toNat}"
 
 def Src.str : Src → String
   | .reg r => r.name

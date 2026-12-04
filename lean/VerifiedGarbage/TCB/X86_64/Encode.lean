@@ -526,6 +526,10 @@ def E5Op.encode : E5Op → Option (List Nat)
   | .vpmadd52 hi d a b => evex 1 2 true 2 (vreg a) (if hi then 0xB5 else 0xB4) (vreg d) (.reg (vreg b))
   -- "VINSERTI64X4" (`EVEX.512.66.0F3A.W1 3A /r ib`).
   | .vinserti64x4 d a b n => evex 1 3 true 2 (vreg a) 0x3A (vreg d) (.reg (vreg b)) (imm := [n.toNat])
+  -- "VPTERNLOGQ" (`EVEX.512.66.0F3A.W1 25 /r ib`), "VPRORQ"
+  -- (`EVEX.512.66.0F.W1 72 /0 ib`).
+  | .vpternlogq d a b n => evex 1 3 true 2 (vreg a) 0x25 (vreg d) (.reg (vreg b)) (imm := [n.toNat])
+  | .vprorq d s n => evex 1 1 true 2 (vreg d) 0x72 0 (.reg (vreg s)) (imm := [n.toNat])
 
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
 order; `none` if an operand does not fit its field (see the module docs),
