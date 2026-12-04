@@ -39,6 +39,7 @@ materialize_code Arith.montMulAvx2
 materialize_code Arith.dot4Avx2 := Arith.dotAvx2 4
 materialize_code Arith.dot5Avx2 := Arith.dotAvx2 5
 materialize_code Arith.dot7Avx2 := Arith.dotAvx2 7
+materialize_code Arith.Small.addWindowsAvx2 := Arith.Small.addWindows true
 materialize_code Arith.addAvx2
 materialize_code Arith.subAvx2
 materialize_code Round.highBitsAvx2

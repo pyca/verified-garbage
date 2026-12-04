@@ -1710,3 +1710,7 @@ pub(crate) mod vg_mldsa_dot5;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot5_avx2.rs"]
 pub(crate) mod vg_mldsa_dot5_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_small_table4.rs"]
+pub(crate) mod vg_mldsa_small_table4;

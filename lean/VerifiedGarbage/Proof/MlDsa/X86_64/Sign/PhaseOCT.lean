@@ -429,15 +429,16 @@ theorem leq_agree (hp : ParamsOk p) (h : LeakEq p t σ₁ σ₂) (ht : t < 814)
     (hs₁ : (sampleInBall p.τ maxBounds.ball (CTv p σ₁ (p.ℓ * t))).isSome)
     (hs₂ : (sampleInBall p.τ maxBounds.ball (CTv p σ₂ (p.ℓ * t))).isSome) : ChecksAgree p t σ₁ σ₂ := by
   have hpass := leq_pass hp h ht hs₁ hs₂
+  have hcV : cV p σ₁ (p.ℓ * t) = cV p σ₂ (p.ℓ * t) := by simp only [cV, leq_ct h ht]
   by_cases h1 : PassV p σ₁ (p.ℓ * t)
   · have h2 := hpass.mp h1
     exact ⟨fun r hr => iff_of_true (fun j hj => h1.1 j (by omega_using [hr, hj])) (fun j hj => h2.1 j (by omega_using [hr, hj])),
-      fun i hi => iff_of_true ⟨h1.1, fun j hj => h1.2.1 j (by omega_using [hi, hj])⟩ ⟨h2.1, fun j hj => h2.2.1 j (by omega_using [hi, hj])⟩, hpass⟩
+      fun i hi => iff_of_true ⟨h1.1, fun j hj => h1.2.1 j (by omega_using [hi, hj])⟩ ⟨h2.1, fun j hj => h2.2.1 j (by omega_using [hi, hj])⟩, hpass, hcV⟩
   · have h2 : ¬ PassV p σ₂ (p.ℓ * t) := fun h2 => h1 (hpass.mpr h2)
     have e := leakF_tag (leq_step h ht) (iter_rej hp hs₁ h1) (iter_rej hp hs₂ h2)
     rw [tag_eq hp hs₁, tag_eq hp hs₂] at e
     obtain ⟨ea, ex, eab, ey⟩ := tagFn_eq e
-    refine ⟨fun r hr => ?_, fun i hi => ?_, hpass⟩
+    refine ⟨fun r hr => ?_, fun i hi => ?_, hpass, hcV⟩
     · by_cases hz : ZOk p σ₁ (p.ℓ * t)
       · exact iff_of_true (fun j hj => hz j (by omega_using [hr, hj])) (fun j hj => ea.mp hz j (by omega_using [hr, hj]))
       · rw [prefix_ok _ hr, prefix_ok _ hr]; exact iff_of_eq (congrArg (r ≤ ·) (ex hz))
@@ -968,7 +969,7 @@ theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : O
   have hp := paramsOk h3
   have hA := expandA_max h.ok
   unfold rest
-  refine WP.seq (WP.mono (decodeOrCopy_ok hP hd (pkChk_ok h3) hpre h) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (decode_ok hP hd (pkChk_ok h3) hpre h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (signLoop_ok hP hp hdot hc1 hb hks (ksChk2_ok h3) hl h1) fun s2 h2 => ?_)
   have L2 := h2.k.d.im.st.lay
   unfold ifOk
@@ -1176,7 +1177,7 @@ theorem rest_tr {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
   obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, f5⟩, -⟩, -⟩, -⟩ := hf'
   have hp := paramsOk h3
   unfold rest
-  refine RelCT.seq (decodeOrCopy_tr hP hd (pkChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hdot hc1 hb hks (ksChk2_ok h3) hl) ?_)
+  refine RelCT.seq (decode_tr hP hd (pkChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hdot hc1 hb hks (ksChk2_ok h3) hl) ?_)
   unfold ifOk
   refine ifOkElse_tr (D := D) (fun x y h => by rw [h.2.1]) (RelCT.mono (output_tr hP ho (E := fun _ _ => True))
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, _, s₁, s₂⟩, h15, hj⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, hne⟩ => ?_)

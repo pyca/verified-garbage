@@ -1656,6 +1656,14 @@ pub(crate) mod vg_mldsa_add;
 pub(crate) mod vg_mldsa_add_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_add_windows.rs"]
+pub(crate) mod vg_mldsa_add_windows;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_add_windows_avx2.rs"]
+pub(crate) mod vg_mldsa_add_windows_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_bit_pack.rs"]
 pub(crate) mod vg_mldsa_bit_pack;
 
@@ -1804,6 +1812,10 @@ pub(crate) mod vg_mldsa_sample_in_ball;
 pub(crate) mod vg_mldsa_simple_bit_pack;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_small_table2.rs"]
+pub(crate) mod vg_mldsa_small_table2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_sub.rs"]
 pub(crate) mod vg_mldsa_sub;
 
@@ -1822,6 +1834,10 @@ pub(crate) mod vg_mldsa_use_hint;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_use_hint_avx2.rs"]
 pub(crate) mod vg_mldsa_use_hint_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_windows.rs"]
+pub(crate) mod vg_mldsa_windows;
 
 #[rustfmt::skip]
 #[path = "internal/vg_shake128_34x4_avx2.rs"]

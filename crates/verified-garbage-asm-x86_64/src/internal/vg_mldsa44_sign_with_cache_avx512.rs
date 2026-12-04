@@ -36,6 +36,8 @@ lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
 .base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_make_hint_avx2}]
 .base64 "SIlEJFg="
+lea rax, [rip + {vg_mldsa_add_windows_avx2}]
+.base64 "SIlEJGA="
 call {vg_mldsa44_sign_with_cache_body}
 .base64 "SI1kJGjD"
 .p2align 6"#,
@@ -52,5 +54,6 @@ call {vg_mldsa44_sign_with_cache_body}
         vg_mldsa_low_bits_avx2 = sym crate::mldsa44::vg_mldsa_low_bits_avx2::vg_mldsa_low_bits_avx2,
         vg_mldsa_norm_lt_avx2 = sym crate::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
         vg_mldsa_make_hint_avx2 = sym crate::mldsa44::vg_mldsa_make_hint_avx2::vg_mldsa_make_hint_avx2,
+        vg_mldsa_add_windows_avx2 = sym crate::mldsa44::vg_mldsa_add_windows_avx2::vg_mldsa_add_windows_avx2,
     )
 }

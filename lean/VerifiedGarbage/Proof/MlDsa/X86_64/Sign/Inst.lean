@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttShortCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.BallCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Small
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Prims
 import VerifiedGarbage.Proof.MlDsa.Sign.Leak
 public import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
@@ -61,6 +62,9 @@ def prims : Prims where
   hintBitPack := Impl.MlDsa.X86_64.Pack.hintBitPack
   rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 none
   expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4
+  addWin := Impl.MlDsa.X86_64.Arith.Small.addWindows false
+  windows := Impl.MlDsa.X86_64.Arith.Small.windows
+  smallTable := Impl.MlDsa.X86_64.Arith.Small.smallTable
 
 /-- The primitives, with the polynomial arithmetic of `B`, called by their
 addresses if `vs` (`Prims.viaSlots`). -/
@@ -83,7 +87,8 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     montgomery := B.montgomery
     dot4 := B.dot4
     dot5 := B.dot5
-    dot7 := B.dot7 }
+    dot7 := B.dot7
+    addWin := B.addWin }
 
 theorem nosp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c := by
   rw [Code.allInstrs_eq] at h
@@ -160,6 +165,12 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
     show 8 * (v.code.expandMask4.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
   dot := fun c hc => calleeOf (v.ok.dot c hc)
+  addWin := calleeOf v.ok.addWin
+  windows := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.windows) (by decide +kernel)
+    ⟨0, by decide, Proof.MlDsa.X86_64.Arith.SmallF.windows_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.windows)
+  smallTable := fun η hη => (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.smallTable η) (by rcases hη with rfl | rfl <;> decide +kernel)
+    ⟨0, by decide, Proof.MlDsa.X86_64.Arith.SmallF.smallTable_verified hη, h.1, h.2, by rcases hη with rfl | rfl <;> decide +kernel⟩ :
+      Callee _ signStack (prims.smallTable η))
   rej8Ret := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
     ⟨v.ok.rej8.ver.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
       show _ = _ by

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Ball
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Hint
 import VerifiedGarbage.Proof.Framework.Lit
@@ -9,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sha3.RcLit
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Ball
+meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Hint
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -39,6 +41,9 @@ materialize_code Impl.Sha3.X86_64.Stream.pad
 materialize_code Impl.Sha3.X86_64.Stream.squeeze
 materialize_code Impl.MlDsa.X86_64.Sample.sampleInBall
 materialize_code Impl.MlDsa.X86_64.Pack.bitUnpack
+materialize_code Impl.MlDsa.X86_64.Arith.Small.windows
+materialize_code Impl.MlDsa.X86_64.Arith.Small.smallTable2 := Impl.MlDsa.X86_64.Arith.Small.smallTable 2
+materialize_code Impl.MlDsa.X86_64.Arith.Small.smallTable4 := Impl.MlDsa.X86_64.Arith.Small.smallTable 4
 materialize_code Impl.MlDsa.X86_64.Pack.simpleBitPack
 materialize_code Impl.MlDsa.X86_64.Pack.bitPack
 materialize_code Impl.MlDsa.X86_64.Pack.hintBitPack
