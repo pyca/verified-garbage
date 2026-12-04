@@ -201,6 +201,6 @@ def Backend.avx2 : Backend :=
   ⟨nttAvx2, nttInvAvx2, mulAvx2, addAvx2, subAvx2, Round.highBitsAvx2,
     Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.useHintAvx2, Sample.Rej8.rej8 (some false),
     Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", false, .block [], .block [], .block [],
-    Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2, "_avx2"⟩
+    Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2, Pack.simpleBitPackAvx2, Pack.bitPackAvx2, "_avx2"⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

@@ -84,6 +84,15 @@ theorem SlotsOk.makeHint : P.viaSlots = true → SL[11]? = some ("vg_mldsa_make_
 theorem SlotsOk.addWin : P.viaSlots = true → SL[12]? = some ("vg_mldsa_add_windows" ++ P.asfx) :=
   fun hv => (h 12 (by decide) hv).trans rfl
 
+theorem SlotsOk.simpleBitPack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_simple_bit_pack" ++ P.asfx) :=
+  fun hv => (h 13 (by decide) hv).trans rfl
+
+theorem SlotsOk.bitPack : P.viaSlots = true → SL[14]? = some ("vg_mldsa_bit_pack" ++ P.asfx) :=
+  fun hv => (h 14 (by decide) hv).trans rfl
+
+theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[15]? = some ("vg_mldsa_bit_unpack" ++ P.asfx) :=
+  fun hv => (h 15 (by decide) hv).trans rfl
+
 end
 
 /-- The callee of slot 2 is the dot product of the parameter set's `ℓ`. -/

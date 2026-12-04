@@ -312,9 +312,9 @@ def fillSlots : Nat → List String → List Instr
   | _, [] => []
   | o, n :: ns => .leaSym .rax n :: .store (at_ .rsp o) .rax :: fillSlots (o + 8) ns
 
-/-- The bytes of `signVia`'s frame for the callees `ns`: their words. There are
-13 (`slotNames`), so the body is called with `rsp` aligned as the function was. -/
-abbrev viaBytes (ns : List String) : Nat := 8 * ns.length
+/-- The bytes of `signVia`'s frame for the callees `ns`: their words, and one more
+if they are even in number, so that the body is called with `rsp` aligned as the function was. -/
+abbrev viaBytes (ns : List String) : Nat := 8 * (2 * (ns.length / 2) + 1)
 
 /-- A signing function whose callees are `ns`: their addresses in the words
 of a frame, then the call of the body `c`, named `n`, that calls them by

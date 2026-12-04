@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa65_sign_with_cache() {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJJg="
+        r#".base64 "SI2kJHj///8="
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
@@ -38,8 +38,14 @@ lea rax, [rip + {vg_mldsa_make_hint}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_add_windows}]
 .base64 "SIlEJGA="
+lea rax, [rip + {vg_mldsa_simple_bit_pack}]
+.base64 "SIlEJGg="
+lea rax, [rip + {vg_mldsa_bit_pack}]
+.base64 "SIlEJHA="
+lea rax, [rip + {vg_mldsa_bit_unpack}]
+.base64 "SIlEJHg="
 call {vg_mldsa65_sign_with_cache_body}
-.base64 "SI1kJGjD"
+.base64 "SI2kJIgAAADD"
 .p2align 6"#,
         vg_mldsa65_sign_with_cache_body = sym crate::mldsa65::vg_mldsa65_sign_with_cache_body::vg_mldsa65_sign_with_cache_body,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -55,5 +61,8 @@ call {vg_mldsa65_sign_with_cache_body}
         vg_mldsa_norm_lt = sym crate::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
         vg_mldsa_make_hint = sym crate::mldsa44::vg_mldsa_make_hint::vg_mldsa_make_hint,
         vg_mldsa_add_windows = sym crate::mldsa44::vg_mldsa_add_windows::vg_mldsa_add_windows,
+        vg_mldsa_simple_bit_pack = sym crate::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
+        vg_mldsa_bit_pack = sym crate::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
+        vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
     )
 }

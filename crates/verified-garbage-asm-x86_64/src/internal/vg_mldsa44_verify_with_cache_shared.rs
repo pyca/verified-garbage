@@ -71,9 +71,7 @@ jmp 213f
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 214b
 213:
-.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAgAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwgAEAAC5wAAAAA=="
-call {vg_mldsa_simple_bit_pack}
-.base64 "SInfSIHHAGgAAEiJ3kiBxgCAAABIidpIgcIAQAAA/5QkgAAAAEiLg3gDAABIhcA="
+.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAgAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwgAEAAC5wAAAAP+UJLgAAABIid9IgccAaAAASIneSIHGAIAAAEiJ2kiBwgBAAAD/lCSAAAAASIuDeAMAAEiFwA=="
 jne 215f
 .base64 "SInvSIHHYAEAAEiJ3kiBxgBgAAD/lCSwAAAASInfSIHHAGAAAEiJ3kiBxgAQAAD/VCRo"
 jmp 216f
@@ -83,9 +81,7 @@ jmp 216f
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 217b
 216:
-.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAkAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwsAEAAC5wAAAAA=="
-call {vg_mldsa_simple_bit_pack}
-.base64 "SInfSIHHAGgAAEiJ3kiBxgCQAABIidpIgcIAQAAA/5QkgAAAAEiLg3gDAABIhcA="
+.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAkAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwsAEAAC5wAAAAP+UJLgAAABIid9IgccAaAAASIneSIHGAJAAAEiJ2kiBwgBAAAD/lCSAAAAASIuDeAMAAEiFwA=="
 jne 218f
 .base64 "SInvSIHHoAIAAEiJ3kiBxgBgAAD/lCSwAAAASInfSIHHAGAAAEiJ3kiBxgAQAAD/VCRo"
 jmp 219f
@@ -95,9 +91,7 @@ jmp 219f
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 220b
 219:
-.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAoAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwoAFAAC5wAAAAA=="
-call {vg_mldsa_simple_bit_pack}
-.base64 "SInfSIHHAGgAAEiJ3kiBxgCgAABIidpIgcIAQAAA/5QkgAAAAEiLg3gDAABIhcA="
+.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAoAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwoAFAAC5wAAAAP+UJLgAAABIid9IgccAaAAASIneSIHGAKAAAEiJ2kiBwgBAAAD/lCSAAAAASIuDeAMAAEiFwA=="
 jne 221f
 .base64 "SInvSIHH4AMAAEiJ3kiBxgBgAAD/lCSwAAAASInfSIHHAGAAAEiJ3kiBxgAQAAD/VCRo"
 jmp 222f
@@ -107,9 +101,7 @@ jmp 222f
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 223b
 222:
-.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAsAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwkAGAAC5wAAAAA=="
-call {vg_mldsa_simple_bit_pack}
-.base64 "McBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvogAAAAx0kyJ4UiDwQBBuEAAAABJidlJgcHIAAAA"
+.base64 "SInfSIHHAGQAAEiJ3kiBxgBcAABIidpIgcIAYAAA/1QkeEiJ30iBxwBoAABIid5IgcYAZAAA/5QkiAAAAEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAsAABIid5IgcYAaAAAugB0AQBIidlIgcEAbAAA/5QkkAAAAEiJ30iBxwBsAAC+KwAAAEiJ2kiBwkAGAAC5wAAAAP+UJLgAAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSTInhSIPBAEG4QAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAukAAAABIidlIgcEABAAAQbgAAwAASYnZSYHByAAAAA=="
 call {vg_keccak_absorb_scratch}
@@ -129,7 +121,6 @@ jne 224b
         vg_mldsa_hint_bit_unpack = sym crate::mldsa44::vg_mldsa_hint_bit_unpack::vg_mldsa_hint_bit_unpack,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
         vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_simple_bit_pack = sym crate::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

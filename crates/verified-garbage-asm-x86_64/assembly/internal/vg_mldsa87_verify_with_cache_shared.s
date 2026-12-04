@@ -649,7 +649,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1024
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -716,7 +716,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1152
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -783,7 +783,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1280
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -850,7 +850,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1408
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -917,7 +917,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1536
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -984,7 +984,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1664
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -1051,7 +1051,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1792
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -1118,7 +1118,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov rdx, rbx
 	add rdx, 1920
 	mov ecx, 128
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+184]
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

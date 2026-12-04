@@ -176,7 +176,7 @@ theorem via_frame (hB : viaBytes ns < 4096) (hsp : D + viaBytes ns + 8 ≤ (σ.g
     (hm1 : s1.mem = fillMem σ.mem (σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns)) 0 (ns.map σ.syms))
     (k1 : Keep [.rax] (allocState (viaBytes ns) σ) s1) (rd wr : List Region) :
     Frame [below (σ.gpr .rsp) (D + viaBytes ns + 8)] σ.mem (s1.callEntry.withRegions rd wr).mem := by
-  have hlen : 8 * ns.length = viaBytes ns := rfl
+  have hlen : 8 * ns.length ≤ viaBytes ns ∧ viaBytes ns % 8 = 0 := by unfold viaBytes; omega_using []
   have hs1 : s1.gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns) := by rw [k1.gpr (by decide), allocState_rsp']
   have hslot : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns), 8 * ns.length⟩
       (below (σ.gpr .rsp) (D + viaBytes ns + 8)) :=
@@ -202,7 +202,7 @@ theorem via_pre (hns : ns ≠ []) (hB : viaBytes ns < 4096) (hp : (signK p (D + 
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, r1, r2, r3, r4, r5, k1', k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp,
     hprep⟩ := hp'
   generalize hB' : viaBytes ns = B at *
-  have hlen : 8 * ns.length = B := hB'
+  have hlen : 8 * ns.length ≤ B ∧ B % 8 = 0 := by rw [← hB']; unfold viaBytes; omega_using []
   obtain ⟨t, ht⟩ : ∃ t, t = s1.callEntry.withRegions (viaRd p ns σ) σ.wr := ⟨_, rfl⟩
   have hrd' : t.rd = viaRd p ns σ := by rw [ht]; rfl
   have hwr' : t.wr = σ.wr := by rw [ht]; rfl
@@ -333,7 +333,7 @@ theorem fillSlots_blockOk : ∀ (o : Nat) (ns : List String), blockOk [.rsp] (fi
 theorem via_covers (hB : viaBytes ns < 4096) (hrd : σ.rd = [⟨σ.gpr .rdi, skL p σ⟩, ⟨σ.gpr .rsi, 64⟩, ⟨σ.gpr .rdx, 32⟩])
     {s1 : State} (k1 : Keep [.rax] (allocState (viaBytes ns) σ) s1) :
     Covers (viaRd p ns σ ++ σ.wr) (s1.rd ++ s1.wr) ∧ Covers σ.wr s1.wr := by
-  have hlen : 8 * ns.length = viaBytes ns := rfl
+  have hlen : 8 * ns.length ≤ viaBytes ns ∧ viaBytes ns % 8 = 0 := by unfold viaBytes; omega_using []
   have hrd1 : s1.rd = σ.rd := k1.2.1
   have hwr1 : s1.wr = ⟨σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns), viaBytes ns⟩ :: σ.wr := k1.2.2
   refine ⟨?_, Covers.of_mem fun r hr => by rw [hwr1]; exact List.mem_cons_of_mem _ hr⟩
@@ -355,7 +355,7 @@ theorem via_w0 (hB : viaBytes ns < 4096) : ∀ i < ns.length, InRegions (allocSt
     ((allocState (viaBytes ns) σ).gpr .rsp + BitVec.ofNat 64 (0 + 8 * i)) 8 := fun i hi =>
   ⟨⟨σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns), viaBytes ns⟩, List.mem_cons_self .., by
     rw [allocState_rsp']
-    exact contains_offset' (by have : 8 * ns.length = viaBytes ns := rfl; omega_using [hi, this])
+    exact contains_offset' (by unfold viaBytes; omega_using [hi])
       (by omega_using [hB])⟩
 
 /-- `signVia` from a state of `signK` with room for its frame and the call:
@@ -367,9 +367,9 @@ theorem signVia_ok (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
     WP isa (signVia ns n c) σ fun s' => abiPreserved σ s' ∧ (signK p (D + viaBytes ns + 8)).post σ s' := by
   have hp' := hp
   obtain ⟨hrd, hwr, _, _, _, _, _, _, _, _, _, _, r4, r5, k1', k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp0, -⟩ := hp'
-  have hlen : 8 * ns.length = viaBytes ns := rfl
+  have hlen : 8 * ns.length ≤ viaBytes ns ∧ viaBytes ns % 8 = 0 := by unfold viaBytes; omega_using []
   unfold signVia
-  refine alloc_frame_ok ⟨Nat.mul_pos (by decide) (List.length_pos_iff.mpr hns), hB, by omega_using [hlen]⟩ (by omega_using [hsp0, hlen]) ?_
+  refine alloc_frame_ok ⟨Nat.mul_pos (by decide) (Nat.succ_pos _), hB, by omega_using [hlen]⟩ (by omega_using [hsp0, hlen]) ?_
   refine WP.seq (WP.mono_syms (fillSlots_ok ns 0 _ (via_w0 hB)) fun s1 ⟨⟨hm1, hx1⟩, k1⟩ hy1 => ?_)
   have hm1' : s1.mem = fillMem σ.mem (σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns)) 0 (ns.map σ.syms) := by
     rw [hm1, allocState_rsp']; rfl

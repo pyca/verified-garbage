@@ -380,8 +380,8 @@ theorem sbpAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs
   have hb' : b < 2 ^ 32 ∧ len < 2 ^ 32 := by
     simp only [simpleBitPackBounds, t1Max, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl | rfl <;> subst hl <;> decide
-  refine WP.mono (callP_ok hP.simpleBitPack.ver.1 hP.simpleBitPack.nosp hP.simpleBitPack.depth L.dsm
-    (sbpArgs_ok hb'.1 hb'.2 hc) (fun s1 hA hm k => sbpPre hP.simpleBitPack.hS (At.of L hm k) hb hl hc hA hle)
+  refine WP.mono (callV_ok hP.simpleBitPack.ver.1 hP.simpleBitPack.nosp hP.simpleBitPack.depth L.dsm
+    (sbpArgs_ok hb'.1 hb'.2 hc) L hP.sl.simpleBitPack (fun s1 hA hm k => sbpPre hP.simpleBitPack.hS (At.of L hm k) hb hl hc hA hle)
     (Covers.append_left (L.cR i1) (Covers.right (L.cW w1))) (L.cW w1))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
@@ -398,7 +398,7 @@ theorem sbpAt_tr {P : Prims} (hP : PrimsOk P D SL) {f out : Ptr} {b len : Nat}
   have hb' : b < 2 ^ 32 ∧ len < 2 ^ 32 := by
     simp only [simpleBitPackBounds, t1Max, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl | rfl <;> subst hl <;> decide
-  refine callP_tr hP.simpleBitPack.okMx (hP.simpleBitPack.ctMx fun _ _ h => h) (sbpArgs_ok hb'.1 hb'.2 hc)
+  refine callV_tr hP.simpleBitPack.okMx (hP.simpleBitPack.ctMx fun _ _ h => h) (sbpArgs_ok hb'.1 hb'.2 hc) (fun _ _ h => h.1) hP.sl.simpleBitPack
     fun x y x1 y1 ⟨R, rx, ry⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, sbpPre hP.simpleBitPack.hS (At.of R.lx hmx kx) hb hl hc hAx rx,
         sbpPre hP.simpleBitPack.hS (At.of R.ly hmy ky) hb hl hc hAy ry, ?_,
@@ -459,7 +459,7 @@ theorem bpAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs 
   have hD : 8 ≤ D := by have := hP.bitPack.hS; omega_arith
   obtain ⟨ha', hb', hl'⟩ := bitPackParams_lt hp
   rw [← hl] at hl'
-  refine WP.mono (callP_ok hP.bitPack.ver.1 hP.bitPack.nosp hP.bitPack.depth L.dsm (bpArgs_ok ha' hb' hl' hc)
+  refine WP.mono (callV_ok hP.bitPack.ver.1 hP.bitPack.nosp hP.bitPack.depth L.dsm (bpArgs_ok ha' hb' hl' hc) L hP.sl.bitPack
     (fun s1 hA hm k => bpPre hP.bitPack.hS (At.of L hm k) hp hl hc hA hr hrg)
     (Covers.append_left (L.cR i1) (Covers.right (L.cW w1))) (L.cW w1))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
@@ -476,7 +476,7 @@ theorem bpAt_tr {P : Prims} (hP : PrimsOk P D SL) {f out : Ptr} {a b len : Nat}
   obtain ⟨w1, i1, i2, _, _⟩ := rwChk_spec hc
   obtain ⟨ha', hb', hl'⟩ := bitPackParams_lt hp
   rw [← hl] at hl'
-  refine callP_tr hP.bitPack.okMx (hP.bitPack.ctMx fun _ _ h => h) (bpArgs_ok ha' hb' hl' hc)
+  refine callV_tr hP.bitPack.okMx (hP.bitPack.ctMx fun _ _ h => h) (bpArgs_ok ha' hb' hl' hc) (fun _ _ h => h.1) hP.sl.bitPack
     fun x y x1 y1 ⟨R, ⟨rx, gx⟩, ⟨ry, gy⟩⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, bpPre hP.bitPack.hS (At.of R.lx hmx kx) hp hl hc hAx rx gx,
         bpPre hP.bitPack.hS (At.of R.ly hmy ky) hp hl hc hAy ry gy, ?_,
@@ -525,7 +525,7 @@ theorem bupAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs
   have hD : 8 ≤ D := by have := hP.bitUnpack.hS; omega_arith
   obtain ⟨ha', hb', hl'⟩ := bitPackParams_lt hp
   rw [← hl] at hl'
-  refine WP.mono (callP_ok hP.bitUnpack.ver.1 hP.bitUnpack.nosp hP.bitUnpack.depth L.dsm (bupArgs_ok ha' hb' hl' hc)
+  refine WP.mono (callV_ok hP.bitUnpack.ver.1 hP.bitUnpack.nosp hP.bitUnpack.depth L.dsm (bupArgs_ok ha' hb' hl' hc) L hP.sl.bitUnpack
     (fun s1 hA hm k => bupPre hP.bitUnpack.hS (At.of L hm k) hp hl hc hA)
     (Covers.append_left (L.cR i1) (Covers.right (L.cW w1))) (L.cW w1))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
@@ -541,7 +541,7 @@ theorem bupAt_tr {P : Prims} (hP : PrimsOk P D SL) {v f : Ptr} {a b len : Nat}
   obtain ⟨w1, i1, i2, _, _⟩ := rwChk_spec hc
   obtain ⟨ha', hb', hl'⟩ := bitPackParams_lt hp
   rw [← hl] at hl'
-  refine callP_tr hP.bitUnpack.okMx (hP.bitUnpack.ctMx fun _ _ h => h) (bupArgs_ok ha' hb' hl' hc)
+  refine callV_tr hP.bitUnpack.okMx (hP.bitUnpack.ctMx fun _ _ h => h) (bupArgs_ok ha' hb' hl' hc) (fun _ _ h => h) hP.sl.bitUnpack
     fun x y x1 y1 R ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, bupPre hP.bitUnpack.hS (At.of R.lx hmx kx) hp hl hc hAx,
         bupPre hP.bitUnpack.hS (At.of R.ly hmy ky) hp hl hc hAy, ?_,

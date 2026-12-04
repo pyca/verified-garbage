@@ -28,10 +28,10 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.MlDsa.keyGenApi p`'s function as emitted, over the arithmetic `B`: it
 stores the addresses of `B`'s functions and calls the code every variant
-shares, `n`. Its frame (56 bytes), its call (8) and `n` (32) use 96 bytes of
+shares, `n`. Its frame (72 bytes), its call (8) and `n` (32) use 112 bytes of
 stack. -/
 def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 32 96 (KeyGen.entry n (KeyGen.primsWith B) p)
+  scrubAll v 32 112 (KeyGen.entry n (KeyGen.primsWith B) p)
 
 /-- `vg_mldsa*_pk_tr` as emitted. -/
 def pkTr (p : Spec.MlDsa.Params) : Prog isa := scrubAll .sse 0 32 (PkTr.pkTr p)
@@ -45,12 +45,12 @@ def signShared (b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) : Prog isa 
 /-- `vg_mldsa*_sign` (`flag = 0`) or `vg_mldsa*_sign_prepared` (`flag = 1`) as
 emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -/
 def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
-  scrubAll v 32 152 (Sign.entry n (signShared b P p) flag)
+  scrubAll v 32 184 (Sign.entry n (signShared b P p) flag)
 
 /-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared` as emitted. -/
 def signMessage (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 224 (Message.signMessage n (signShared b P p) p flag)
+  scrubAll v 32 256 (Message.signMessage n (signShared b P p) p flag)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
 above `rsp` on entry, which is where both the entry on `μ` (`verifyEntry`)
@@ -61,9 +61,9 @@ def verifyShared (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
 
 /-- `vg_mldsa*_verify` or `vg_mldsa*_verify_prepared` as emitted: it calls `e`,
 which every variant shares and which calls the verification `n`, with the
-addresses of `P`'s functions from word 11 of its frame of 168 bytes. -/
+addresses of `P`'s functions from word 11 of its frame of 184 bytes. -/
 def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
-  scrubAll v 32 216 (ForwardCall.X86_64.forwardAt 168 11 (Verify.slotNames P p) e
+  scrubAll v 32 232 (ForwardCall.X86_64.forwardAt 184 11 (Verify.slotNames P p) e
     (Verify.entry n (verifyShared P p) flag))
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared` as emitted:
@@ -71,7 +71,7 @@ it calls `e`, which every variant shares and which calls the verification
 `n`, with the addresses of `P`'s functions above its two stack arguments. -/
 def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 336 (ForwardCall.X86_64.forwardS 104 2 (Verify.slotNames P p) e
+  scrubAll v 32 368 (ForwardCall.X86_64.forwardS 104 2 (Verify.slotNames P p) e
     (Message.verifyMessageCached n (verifyShared P p) p flag))
 
 /-- `vg_mldsa*_prepare_verifying_key` as emitted. -/

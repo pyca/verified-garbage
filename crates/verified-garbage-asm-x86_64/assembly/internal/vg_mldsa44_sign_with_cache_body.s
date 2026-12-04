@@ -248,7 +248,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 34816
-	call {vg_mldsa_bit_unpack}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 34816
 	mov rsi, rbx
@@ -261,7 +261,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 35840
-	call {vg_mldsa_bit_unpack}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 35840
 	mov rsi, rbx
@@ -274,7 +274,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 36864
-	call {vg_mldsa_bit_unpack}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, rbx
@@ -287,7 +287,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 37888
-	call {vg_mldsa_bit_unpack}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 37888
 	mov rsi, rbx
@@ -591,7 +591,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdx, rbx
 	add rdx, 2048
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+112]
 	mov rdi, rbx
 	add rdi, 23552
 	mov esi, 95232
@@ -604,7 +604,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdx, rbx
 	add rdx, 2240
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+112]
 	mov rdi, rbx
 	add rdi, 24576
 	mov esi, 95232
@@ -617,7 +617,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdx, rbx
 	add rdx, 2432
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+112]
 	mov rdi, rbx
 	add rdi, 25600
 	mov esi, 95232
@@ -630,7 +630,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdx, rbx
 	add rdx, 2624
 	mov ecx, 192
-	call {vg_mldsa_simple_bit_pack}
+	call QWORD PTR [rsp+112]
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
@@ -1156,7 +1156,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rcx, r14
 	add rcx, 32
 	mov r8d, 576
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+120]
 	mov rdi, rbx
 	add rdi, 15360
 	mov esi, 131071
@@ -1164,7 +1164,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rcx, r14
 	add rcx, 608
 	mov r8d, 576
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+120]
 	mov rdi, rbx
 	add rdi, 16384
 	mov esi, 131071
@@ -1172,7 +1172,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rcx, r14
 	add rcx, 1184
 	mov r8d, 576
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+120]
 	mov rdi, rbx
 	add rdi, 17408
 	mov esi, 131071
@@ -1180,7 +1180,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rcx, r14
 	add rcx, 1760
 	mov r8d, 576
-	call {vg_mldsa_bit_pack}
+	call QWORD PTR [rsp+120]
 	mov rdi, rbx
 	add rdi, 10240
 	mov esi, 1024

@@ -88,7 +88,10 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     dot4 := B.dot4
     dot5 := B.dot5
     dot7 := B.dot7
-    addWin := B.addWin }
+    addWin := B.addWin
+    simpleBitPack := B.simpleBitPack
+    bitPack := B.bitPack
+    bitUnpack := B.bitUnpack }
 
 theorem nosp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c := by
   rw [Code.allInstrs_eq] at h
@@ -148,12 +151,9 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
   lowBits := calleeOf v.ok.lowBits
   normLt := calleeOf v.ok.normLt
   makeHint := calleeOf v.ok.makeHint
-  simpleBitPack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.simpleBitPack) (by decide +kernel)
-    ⟨0, by decide, Proof.MlDsa.X86_64.Pack.simpleBitPack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.simpleBitPack)
-  bitPack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.bitPack) (by decide +kernel)
-    ⟨0, by decide, Proof.MlDsa.X86_64.Pack.bitPack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.bitPack)
-  bitUnpack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.bitUnpack) (by decide +kernel)
-    ⟨0, by decide, Proof.MlDsa.X86_64.Pack.bitUnpack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.bitUnpack)
+  simpleBitPack := calleeOf v.ok.simpleBitPack
+  bitPack := calleeOf v.ok.bitPack
+  bitUnpack := calleeOf v.ok.bitUnpack
   hintBitPack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.hintBitPack) (by decide +kernel)
     ⟨0, by decide, Proof.MlDsa.X86_64.Pack.hintBitPack_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.hintBitPack)
   rej8 := ⟨24, by decide, v.ok.rej8.ver, v.ok.rej8.nosp, v.ok.rej8.mx, by

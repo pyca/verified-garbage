@@ -91,12 +91,14 @@ theorem sign_noSp_depth (v : ArithImpl) {p : Params} (hp : p ∈ params) (vs : B
       (noSpB_of v.ok.rej8.nosp) (noSpB_of v.ok.expandMask4.nosp) (noSpB_of v.ok.highBits.nosp)
       (noSpB_of v.ok.lowBits.nosp) (noSpB_of v.ok.normLt.nosp) (noSpB_of v.ok.makeHint.nosp)
       (noSpB_of (v.ok.dot 4 (.inl rfl)).nosp) (noSpB_of (v.ok.dot 5 (.inr (.inl rfl))).nosp)
-      (noSpB_of (v.ok.dot 7 (.inr (.inr rfl))).nosp) (noSpB_of v.ok.addWin.nosp) p vs) (sign0_noSp h3 vs)),
+      (noSpB_of (v.ok.dot 7 (.inr (.inr rfl))).nosp) (noSpB_of v.ok.addWin.nosp)
+      (noSpB_of v.ok.simpleBitPack.nosp) (noSpB_of v.ok.bitPack.nosp) (noSpB_of v.ok.bitUnpack.nosp) p vs) (sign0_noSp h3 vs)),
     of_decide_eq_true (Same.ok (sign_same (depthCompN 3) (dep2 v.ok.ntt.depth) (dep2 v.ok.invNtt.depth)
       (dep2 v.ok.mul.depth) (dep2 v.ok.add.depth) (dep2 v.ok.sub.depth)
       (dep v.ok.rej8.depth) (dep v.ok.expandMask4.depth) (dep2 v.ok.highBits.depth) (dep2 v.ok.lowBits.depth)
       (dep2 v.ok.normLt.depth) (dep2 v.ok.makeHint.depth) (dep2 (v.ok.dot 4 (.inl rfl)).depth)
-      (dep2 (v.ok.dot 5 (.inr (.inl rfl))).depth) (dep2 (v.ok.dot 7 (.inr (.inr rfl))).depth) (dep2 v.ok.addWin.depth) p vs)
+      (dep2 (v.ok.dot 5 (.inr (.inl rfl))).depth) (dep2 (v.ok.dot 7 (.inr (.inr rfl))).depth) (dep2 v.ok.addWin.depth)
+      (dep2 v.ok.simpleBitPack.depth) (dep2 v.ok.bitPack.depth) (dep2 v.ok.bitUnpack.depth) p vs)
       (sign0_depth h3 vs))⟩
 
 /-! ## `vg_mldsa*_sign` of a variant, calling one body shared by every variant -/
@@ -133,12 +135,12 @@ theorem signViaFn (v : ArithImpl) {p : Params} (hp : p ∈ params) (n : String) 
   have hdot : Proof.MlDsa.X86_64.Sign.DotSl (primsWith v.code true) p (viaNames v p) := fun _ => rfl
   obtain ⟨nosp, depth⟩ := sign_noSp_depth v hp true
   have hns : viaNames v p ≠ [] := List.cons_ne_nil _ _
-  have hlen : (viaNames v p).length = 13 := rfl
+  have hlen : (viaNames v p).length = 16 := rfl
   have hB : Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v p) < 4096 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
   have hv := fun σ h => sign_correct (Proof.MlDsa.X86_64.Sign.prims_okWithV v p.ℓ) h3 hdot
     (Proof.MlDsa.X86_64.Sign.sign_ctl v h3 true) σ h
-  have e : 32 + Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v p) + 8 = 144 := by
+  have e : 32 + Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v p) + 8 = 176 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
   refine ⟨fun σ h => ?_, ?_, SpSafe.of_all (signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v h3 true)), ?_⟩
   · rw [← e] at h
@@ -152,7 +154,7 @@ theorem signViaFn (v : ArithImpl) {p : Params} (hp : p ∈ params) (n : String) 
 
 /-- `signViaFn`, as the entry of an encoded key calls it. -/
 theorem kernelVia (v : ArithImpl) {p : Params} (hp : p ∈ params) (n : String) :
-    Sign.KernelFn p 144 (viaNames v p)
+    Sign.KernelFn p 176 (viaNames v p)
       (Impl.MlDsa.X86_64.Sign.signVia (viaNames v p) n (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true) p)) :=
   have h := signViaFn v hp n
   ⟨h.ok, h.ct, h.sp, h.depth, by decide⟩
@@ -194,7 +196,7 @@ variant, `b`. -/
 theorem signEntryV_verified (v : ArithImpl) {p : Params} (hp : p ∈ params) (n b : String) :
     Verified X86_64.target (Impl.MlDsa.X86_64.Sign.entry n
       (Impl.MlDsa.X86_64.Sign.signVia (viaNames v p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true) p)) 0)
-      (signContract p (X86_64.abi.withFns (viaNames v p)) 152) :=
+      (signContract p (X86_64.abi.withFns (viaNames v p)) 184) :=
   have hK := kernelVia v hp b
   have I := Sign.signK0_implies (ok3_of hp)
   VG.X86_64.Scrub.verified_withFns

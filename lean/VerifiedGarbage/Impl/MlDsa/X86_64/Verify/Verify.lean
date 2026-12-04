@@ -118,7 +118,7 @@ def keyRow (r : Nat) (cl : Caller := direct) : Prog isa :=
 def row (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (dot P p r cl) (.seq (keyRow P p r cl)
     (.seq (mulAt P pT2 pC pT cl) (.seq (subAt P pW pT2 cl) (.seq (invNttAt P pW cl)
-      (.seq (useHintAt P (pH r) pW p.γ₂ pW1 cl) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)))))))
+      (.seq (useHintAt P (pH r) pW p.γ₂ pW1 cl) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p) cl))))))
 
 /-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
 def compute (cl : Caller := direct) : Prog isa :=
@@ -140,7 +140,8 @@ def slotNames : List String :=
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     Sign.dotName p.ℓ ++ P.asfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx]
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx,
+    "vg_mldsa_simple_bit_pack" ++ P.asfx]
 
 /-- Calls through slots `d` bytes above `rsp`. -/
 abbrev slots (d : Nat) : Caller := fun i n c =>
