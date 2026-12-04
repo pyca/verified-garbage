@@ -948,7 +948,7 @@ theorem vwindow_ok (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) {c : Joint.C
     (hm : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double)
     (hOne : c.K.one < Cv.p) (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hZ : c.coZ = true → PrimeOrder Cv ∧ 17 ≤ Cv.n ∧ AM3 Cv)
-    (hu : u < 2 ^ (64 * c.K.M.n)) (hv : v < 2 ^ (64 * c.K.M.n))
+    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c)
     (hi : Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) (tmv Cv c.K.M.n base s) s)
     (hw : JointWindowInput c Cv base T size u v Q row s) (hT : GTab base T size s) :
     WP isa (vwindow c double).inline s fun t =>
@@ -962,8 +962,8 @@ theorem vwindow_ok (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) {c : Joint.C
   apply WP.seq
   refine WP.mono (vseed_ok hC hLl hN hOne hi hw hT) fun b ⟨hb, rdb, wrb, ub⟩ => ?_
   apply WP.seq
-  refine WP.mono (vmain_ok hC hO ha hV hLl hN h9 hG hQ hb (by rw [hn] at hu; exact hu)
-    (by rw [hn] at hv; exact hv)) fun d ⟨fd, kd⟩ => ?_
+  refine WP.mono (vmain_ok hC hO ha hV hLl hN h9 hG hQ hb (by have := joint_sbits_lt hu; rwa [hn] at this)
+    (by have := joint_sbits_lt hv; rwa [hn] at this)) fun d ⟨fd, kd⟩ => ?_
   obtain ud : Unch base (vRanges c) b.mem d.mem := kd.mem.mono (by
     intro w hw
     rcases List.mem_append.mp hw with hw | hw

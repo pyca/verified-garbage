@@ -2393,10 +2393,10 @@ vg_p521_joint_adx:
 	mov QWORD PTR [rdi+1264], rax
 	mov QWORD PTR [rdi+1272], rax
 	mov QWORD PTR [rdi+1280], rax
-	mov ebx, 577
+	mov ebx, 522
 217:
 	sub rbx, 1
-	cmp rbx, 576
+	cmp rbx, 521
 	je 218f
 	mov rbp, QWORD PTR [rdi+1144]
 	mov r8, QWORD PTR [rdi+1152]

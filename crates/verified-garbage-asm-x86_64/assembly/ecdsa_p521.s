@@ -7448,10 +7448,10 @@ vg_ecdsa_p521_verify:
 	mov QWORD PTR [rdi+1264], rax
 	mov QWORD PTR [rdi+1272], rax
 	mov QWORD PTR [rdi+1280], rax
-	mov ebx, 577
+	mov ebx, 522
 222:
 	sub rbx, 1
-	cmp rbx, 576
+	cmp rbx, 521
 	je 223f
 	mov r12, rsi
 	mov esi, 1720
