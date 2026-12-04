@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Words
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Covers
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Impl.MlKem.X86_64.Avx512
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -1134,5 +1135,156 @@ theorem inv_ok (F : Poly) : invR.Ok (fun st => nttInvL st F) fun st j => (nttInv
           exact mont_rep _ ha.2.2
         · trivial
     · trivial
+
+/-! ## The functions -/
+
+kernel_fn St.run fwdR, St.run invR
+
+theorem fwd_run : outOk outF (init.run fwdR fwd) = true := by lit_decide
+theorem inv_run : outOk outI (init.run invR inv) = true := by lit_decide
+theorem fwd_all : fwd.all M.ok = true := by lit_decide
+theorem inv_all : inv.all M.ok = true := by lit_decide
+
+theorem fwd_fn (p o : Reg) : nttG p o = load8 p ++ fwd.flatMap (M.code o) := by kernel_rfl
+theorem inv_fn (p : Reg) : nttInv p = load8 p ++ inv.flatMap (M.code p) := by kernel_rfl
+
+theorem regs0_inj : ∀ b < 8, ∀ b' < 8, regs0.at b = regs0.at b' → b = b' := by decide
+theorem regs0_mem : ∀ b < 8, regs0.at b ∈ regs0.take 8 := by decide
+
+theorem loads_ok {s : State} {p : Reg} (hr : Covers [⟨s.gpr p, 512⟩] (s.rd ++ s.wr)) : ∀ {m : Nat}, m ≤ 8 →
+    WP isa (.block ((List.range m).map fun b => .vmovdqu32Load (regs0.at b) (at_ p (64 * b)))) s fun s' =>
+      Same (regs0.take 8) s s' ∧ ∀ b < m, ∀ e < 32, s'.zword (regs0.at b) e = wordAt s.mem (s.gpr p) (32 * b + e)
+  | 0, _ => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | m + 1, hm => by
+    rw [List.range_succ, List.map_append, WP.block_append_iff]
+    refine WP.mono (loads_ok hr (Nat.le_of_succ_le hm)) fun s1 ⟨h1, v1⟩ => ?_
+    have ha : s1.ea (at_ p (64 * m)) = s.gpr p + BitVec.ofNat 64 (64 * m) := by rw [ea_at, h1.gpr]
+    refine WP.mono (zload_ok (s := s1) (by
+      rw [ha, h1.rd, h1.wr]
+      exact hr _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hm]) (by omega_using [hm])⟩)) fun s2 u2 => ?_
+    refine ⟨(h1.trans u2.same).mono fun r hr => ?_, fun b hb e he => ?_⟩
+    · rcases List.mem_append.mp hr with h | h
+      · exact h
+      · rw [List.mem_singleton.mp h]; exact regs0_mem m hm
+    · by_cases h : b = m
+      · subst h
+        rw [u2.val e he, ha, h1.mem, wordAt, wordAt, wAddr, wAddr, BitVec.add_assoc, ← BitVec.ofNat_add,
+          show 64 * b + 2 * e = 2 * (32 * b + e) by omega_using []]
+      · rw [u2.other _ (fun h' => h (regs0_inj _ (by omega_using [hb, hm]) _ hm h')) e he, v1 b (by omega_using [hb, h]) e he]
+
+theorem init_mem (j e : Nat) : Y.get (init.mem.getD j []) e = .junk := by
+  have h : init.mem.getD j [] = [] := by
+    rw [init, List.getD_eq_getElem?_getD, List.getElem?_replicate]
+    split <;> rfl
+  rw [h]; rfl
+
+/-- The registers at the start. -/
+theorem init_reg (r : XReg) (e : Nat) (he : e < 32) : (∃ b < 8, r = regs0.at b ∧ (init.reg r).get e = .v 1 0 (32 * b + e)) ∨
+    (init.reg r).get e = .junk := by
+  have h : ∀ b, Y.get ((List.range 32).map fun e => E.v 1 0 (32 * b + e)) e = .v 1 0 (32 * b + e) := fun b => by
+    rw [Y.get, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range he]; rfl
+  cases r
+  iterate 8 exact .inl ⟨_, by decide, rfl, h _⟩
+  all_goals exact .inr rfl
+
+/-- A transform's code, on the words of `F` at `p`, to `o`. -/
+theorem body_ok {R : Rules} {L : Nat → Poly} {P : Nat → Nat → Zq} (hR : R.Ok L P) {l : List M} (ho : l.all M.ok = true)
+    {f : Nat → Nat → E} (hr : outOk f (init.run R l) = true) {s : State} {p o : Reg} (h9 : s.gpr .r9 = s.syms zTbl)
+    (hq : ∀ e < 32, s.zword .xmm15 e = 3329#16) (hp : Covers [⟨s.gpr p, 512⟩] (s.rd ++ s.wr)) (hw : Covers [pR (s.gpr o)] s.wr)
+    (hF : ∀ i < 256, Rep 1 (wordAt s.mem (s.gpr p) i) (L 0)[i]!) :
+    WP isa (.block (load8 p ++ l.flatMap (M.code o))) s fun s' =>
+      (∀ j < 16, ∀ e < 32, Hold L P (f j e) (wordAt s'.mem (s.gpr o) (32 * j + e))) ∧
+      (∀ e < 32, s'.zword .xmm15 e = 3329#16) ∧ s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.syms = s.syms ∧
+      Frame [pR (s.gpr o)] s.mem s'.mem := by
+  obtain ⟨σ, hσ, hr⟩ : ∃ σ, init.run R l = some σ ∧ outOk f (some σ) = true := by
+    cases h : init.run R l with
+    | none => rw [h] at hr; exact Bool.noConfusion hr
+    | some σ => exact ⟨σ, rfl, by rw [← h]; exact hr⟩
+  refine WP.block_append_iff.mpr (WP.mono (loads_ok hp (Nat.le_refl 8)) fun s1 ⟨h1, v1⟩ => ?_)
+  refine WP.mono (run_ok (s₀ := s1) (p := s.gpr o) hR (by rw [h1.gpr]) (by rw [h1.gpr, h1.syms]; exact h9) (by rw [h1.wr]; exact hw) ho hσ
+    { reg := fun r e he => ?_
+      out := fun j hj e he => by rw [init_mem]; trivial
+      q := fun e he => by rw [h1.other _ (by decide) e he]; exact hq e he
+      len := rfl
+      lenm := rfl
+      gpr := rfl
+      rd := rfl
+      wr := rfl
+      syms := rfl
+      frame := Frame.refl _ _ }) fun s2 h2 => ?_
+  · rcases init_reg r e he with ⟨b, hb, rfl, h⟩ | h
+    · rw [h, v1 b hb e he]; exact hF _ (by omega_using [hb, he])
+    · rw [h]; trivial
+  · refine ⟨fun j hj e he => ?_, h2.q, h2.gpr.trans h1.gpr, h2.rd.trans h1.rd, h2.wr.trans h1.wr, h2.syms.trans h1.syms, by
+      rw [← h1.mem]; exact h2.frame⟩
+    have h := List.all_eq_true.mp (List.all_eq_true.mp hr j (List.mem_range.mpr hj)) e (List.mem_range.mpr he)
+    rw [← eq_of_beq h]
+    exact h2.out j hj e he
+
+/-- The second factor of products (`nttG`) for `G`, at `p`. -/
+def Fac (m : Mem) (p : Addr) (G : Poly) : Prop := ∀ i < 256,
+  Rep 1 (wordAt m p i) (κ (bif Nat.beq (i % 2) 0 then 131 else 132 + i / 2) * G[i]!) ∧
+  Rep 1 (wordAt m p (256 + i)) (κ 131 * G[i + 1 - 2 * (i % 2)]!)
+
+/-- What a transform leaves. -/
+structure Kept (o : Addr) (s s' : State) : Prop where
+  q : ∀ e < 32, s'.zword .xmm15 e = 3329#16
+  gpr : s'.gpr = s.gpr
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  syms : s'.syms = s.syms
+  frame : Frame [pR o] s.mem s'.mem
+
+theorem nttG_ok {F : Poly} {s : State} {p o : Reg} (h9 : s.gpr .r9 = s.syms zTbl) (hq : ∀ e < 32, s.zword .xmm15 e = 3329#16)
+    (hp : Covers [⟨s.gpr p, 512⟩] (s.rd ++ s.wr)) (hw : Covers [pR (s.gpr o)] s.wr)
+    (hF : ∀ i < 256, Rep 1 (wordAt s.mem (s.gpr p) i) F[i]!) :
+    WP isa (.block (nttG p o)) s fun s' => Fac s'.mem (s.gpr o) (VG.Spec.MlKem.ntt F) ∧ Kept (s.gpr o) s s' := by
+  rw [fwd_fn, ntt_eq_nttL]
+  refine WP.mono (body_ok (fwd_ok F) fwd_all fwd_run h9 hq hp hw hF) fun s' ⟨h, k1, k2, k3, k4, k5, k6⟩ =>
+    ⟨fun i hi => ⟨?_, ?_⟩, k1, k2, k3, k4, k5, k6⟩
+  · have := h (i / 32) (by omega_using [hi]) (i % 32) (by omega_using [])
+    rw [outF, Nat.blt_eq.mpr (show i / 32 < 8 by omega_using [hi]), show 32 * (i / 32) + i % 32 = i by omega_using [],
+      show i % 32 % 2 = i % 2 by omega_using [], show 132 + 16 * (i / 32) + i % 32 / 2 = 132 + i / 2 by omega_using []] at this
+    exact this
+  · have := h (8 + i / 32) (by omega_using [hi]) (i % 32) (by omega_using [])
+    rw [outF, Bool.eq_false_iff.mpr (fun h => absurd (Nat.blt_eq.mp h) (by omega_using []) : Nat.blt (8 + i / 32) 8 ≠ true), show 32 * (8 + i / 32) + i % 32 = 256 + i by omega_using [],
+      show 32 * (8 + i / 32 - 8) + (i % 32 + 1 - 2 * (i % 32 % 2)) = i + 1 - 2 * (i % 2) by omega_using []] at this
+    exact this
+
+theorem map_mul_get (F : Poly) (c : Zq) {i : Nat} (hi : i < 256) : (F.map (· * c))[i]! = c * F[i]! := by
+  rw [getElem!_pos (F.map (· * c)) i hi, getElem!_pos F i hi, Vector.getElem_map]
+  exact Fin.ext (by rw [VG.Proof.MlKem.val_mul, VG.Proof.MlKem.val_mul, Nat.mul_comm])
+
+/-- A coefficient of `u32` and its words. -/
+theorem coeffAt_words (m : Mem) (p : Addr) (i : Nat) :
+    (coeffAt m p i).toNat = (wordAt m p (2 * i)).toNat + 65536 * (wordAt m p (2 * i + 1)).toNat := by
+  have h0 := readW_extract m (p + BitVec.ofNat 64 (4 * i)) (w := 32) (k := 0) (n := 2) (by decide)
+  have h1 := readW_extract m (p + BitVec.ofNat 64 (4 * i)) (w := 32) (k := 2) (n := 2) (by decide)
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add] at h0 h1
+  rw [wordAt, wordAt, wAddr, wAddr, show 2 * (2 * i) = 4 * i + 0 by omega_using [], show 2 * (2 * i + 1) = 4 * i + 2 by omega_using []]
+  refine Eq.trans ?_ (congr (congrArg _ (congrArg BitVec.toNat h0)) (congrArg (65536 * BitVec.toNat ·) h1))
+  change (m.readW (p + BitVec.ofNat 64 (4 * i)) 32).toNat = _
+  generalize m.readW (p + BitVec.ofNat 64 (4 * i)) 32 = x
+  have := x.isLt
+  simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+  omega_using [this]
+
+theorem nttInv_ok {F : Poly} {s : State} {p : Reg} (h9 : s.gpr .r9 = s.syms zTbl) (hq : ∀ e < 32, s.zword .xmm15 e = 3329#16)
+    (hw : Covers [pR (s.gpr p)] s.wr) (hF : ∀ i < 256, Rep 1 (wordAt s.mem (s.gpr p) i) F[i]!) :
+    WP isa (.block (nttInv p)) s fun s' => PolyIs s'.mem (s.gpr p) (VG.Spec.MlKem.nttInv F) ∧ Kept (s.gpr p) s s' := by
+  rw [inv_fn, nttInv_eq_nttInvL]
+  have hp : Covers [⟨s.gpr p, 512⟩] (s.rd ++ s.wr) := sorry
+  refine WP.mono (body_ok (inv_ok F) inv_all inv_run h9 hq hp hw hF) fun s' ⟨h, k1, k2, k3, k4, k5, k6⟩ =>
+    ⟨polyIs_of_toNat fun i hi => ?_, k1, k2, k3, k4, k5, k6⟩
+  change i < 256 at hi
+  have h0 := h (i / 16) (by omega_using [hi]) (2 * (i % 16)) (by omega_using [])
+  have h1 := h (i / 16) (by omega_using [hi]) (2 * (i % 16) + 1) (by omega_using [])
+  rw [outI, show 2 * (i % 16) % 2 = 0 by omega_using [], show 16 * (i / 16) + 2 * (i % 16) / 2 = i by omega_using [],
+    show 32 * (i / 16) + 2 * (i % 16) = 2 * i by omega_using []] at h0
+  rw [outI, show (2 * (i % 16) + 1) % 2 = 1 by omega_using [], show 32 * (i / 16) + (2 * (i % 16) + 1) = 2 * i + 1 by omega_using []] at h1
+  have h0 : _ = _ := h0
+  have h1 : _ = _ := h1
+  rw [coeffAt_words, h0, h1, κ_inv, map_mul_get _ _ hi]
+  rfl
 
 end VG.Proof.MlKem.X86_64.Z
