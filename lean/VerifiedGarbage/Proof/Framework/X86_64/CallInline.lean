@@ -377,7 +377,7 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
     split
     · cases op <;> first | rfl | (simp only [execAluW, Option.map_map]; rfl)
     · rfl
-  | vmovdquTbl d m n ws | movdquTbl d m n ws =>
+  | vmovdquTbl d m n ws | vmovdqu32Tbl d m n ws | movdquTbl d m n ws =>
     simp only [reduceExec]
     rw [show (s.patch H hv u).ea m = s.ea m from rfl, show (s.patch H hv u).syms = s.syms from rfl,
       show (s.patch H hv u).gpr = s.gpr from rfl]
@@ -445,7 +445,7 @@ def Instr.rspFree : Instr → Bool
   | .aluTbl _ d m .. => d != .rsp && m.noRsp
   | .vpcmpltuw d .. => d != .rsp
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
-    | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovdquTbl _ m ..
+    | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m => m.noRsp
   | .kLoad8 r _ m | .kStore8 m r _ => m.noRsp && r != .rsp
   | .eop op => op.rspFree
@@ -772,7 +772,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceExec, ea_setRsp hi, vz_setRsp, store256_setRsp]
   | zop op =>
     simp only [reduceExec,Option.map_some]; congr 1; cases op <;> rfl
-  | movdquTbl d m name ws | vmovdquTbl d m name ws =>
+  | movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws =>
     have hb : m.base ≠ .rsp := by
       simp only [reduceRspFree,MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1
@@ -831,7 +831,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
   case aluTbl =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noRsp] at hi
     simp only [addrs]; rw [ea_setRsp (by simp [MemOp.noRsp, hi.2]), setRsp_gpr hi.2.1]
-  case movdquTbl d m name ws | vmovdquTbl d m name ws =>
+  case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws =>
     have hb : m.base ≠ .rsp := by
       simp only [reduceRspFree,MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1

@@ -180,7 +180,7 @@ def ZBinOp.name : ZBinOp → String
   | .vpandnq => "vpandnq"
   | .vaesenc => "vaesenc" | .vaesenclast => "vaesenclast" | .vaesdec => "vaesdec"
   | .vaesdeclast => "vaesdeclast" | .vpshufb => "vpshufb"
-  | .vpsubq => "vpsubq"
+  | .vpsubq => "vpsubq" | .vpmuldq => "vpmuldq" | .vpsubd => "vpsubd" | .vpminud => "vpminud"
 
 def ZShiftOp.name : ZShiftOp → String
   | .vpsllq => "vpsllq" | .vpsrlq => "vpsrlq"
@@ -221,6 +221,7 @@ def ZOp.asm : ZOp → String
   | .vpmadd52 hi d a b =>
     s!"{if hi then "vpmadd52huq" else "vpmadd52luq"} {d.zname}, {a.zname}, {b.zname}"
   | .vpermw d a b => s!"vpermw {d.zname}, {a.zname}, {b.zname}"
+  | .vpermt2d d a b => s!"vpermt2d {d.zname}, {a.zname}, {b.zname}"
   | .vpsrlvw d a b => s!"vpsrlvw {d.zname}, {a.zname}, {b.zname}"
   | .vextracti32x4 d r n => s!"vextracti32x4 {d.name}, {r.zname}, {n.toNat}"
 
@@ -330,7 +331,7 @@ def Instr.asm : Instr → List String
   | .vbinLoad op l d a m => [s!"{op.name} {d.vname l}, {a.vname l}, {m.strV l}"]
   | .vpmovmskb l d r => [s!"vpmovmskb {d.name32}, {r.vname l}"]
   | .zop op => [op.asm]
-  | .vmovdqu32Load d m => [s!"vmovdqu32 {d.zname}, {m.str512}"]
+  | .vmovdqu32Load d m | .vmovdqu32Tbl d m .. => [s!"vmovdqu32 {d.zname}, {m.str512}"]
   | .vmovdqu32Store m r => [s!"vmovdqu32 {m.str512}, {r.zname}"]
   | .vbroadcasti32x4H d m => [s!"vbroadcasti32x4 {d.zname}, {m.str128}"]
   | .vbroadcasti32x4 d m => [s!"vbroadcasti32x4 {d.zname}, {m.str128}"]
@@ -400,7 +401,7 @@ def Instr.memOps : Instr → List MemOp
   | .store m _ | .store32 m _ | .movzx8 _ m | .movzx16 _ m | .store8 m _ | .store16 m _ | .movdquLoad _ m
   | .movdquStore m _ | .movdquTbl _ m ..
   | .vmovdquLoad _ _ m | .vmovdquStore _ m _ | .vmovdquTbl _ m .. | .vbroadcasti128 _ m | .vbinLoad _ _ _ _ m
-  | .vmovdqu32Load _ m | .vmovdqu32Store m _ | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpmadd52Load _ _ _ m
+  | .vmovdqu32Load _ m | .vmovdqu32Store m _ | .vmovdqu32Tbl _ m .. | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpmadd52Load _ _ _ m
   | .vpbroadcastdZ _ m | .zbcstd _ _ _ m
   | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m | .kLoad _ _ m | .kStore m _ _
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _
@@ -462,6 +463,7 @@ def printer : Printer isa where
   tables
     | .aluTbl _ _ _ name ws => [(name, ws)]
     | .vmovdquTbl _ _ name ws => [(name, ws)]
+    | .vmovdqu32Tbl _ _ name ws => [(name, ws)]
     | .movdquTbl _ _ name ws => [(name, ws)]
     | _ => []
   /- Every function starts on a 64-byte boundary, a cache line: the unit

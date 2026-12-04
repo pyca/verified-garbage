@@ -77,8 +77,9 @@ Modelling choices:
   RIP-relative operand, resolved by the linker) puts in a register. No
   instruction changes `syms`: a static's address is fixed for the run of
   the program.
-* A table of constants an instruction carries (`aluTbl`, `movdquTbl` and `vmovdquTbl`,
-  its name and its words) is the `static` of that name the emitter writes from it
+* A table of constants an instruction carries (`aluTbl`, `movdquTbl`,
+  `vmovdquTbl` and `vmovdqu32Tbl`, its name and its words) is the `static` of
+  that name the emitter writes from it
   (`TCB/Rust.lean`), so that for the whole run of the program it is mapped
   readable at `State.syms name` and holds exactly those words, 8 bytes each,
   little-endian, and does not wrap around the address space; and no memory
@@ -335,6 +336,11 @@ inductive Instr
   | zop (op : ZOp)
   /-- `vmovdqu32 zmm, ZMMWORD PTR [src]` (`EVEX.512.F3.0F.W0 6F /r`) -/
   | vmovdqu32Load (dst : XReg) (src : MemOp)
+  /-- `vmovdqu32 zmm, ZMMWORD PTR [m]` (`EVEX.512.F3.0F.W0 6F /r`), whose base
+  register holds the address of the `static` `name`, whose words are
+  `words`: the emitter writes that static from this instruction
+  (`TCB/Rust.lean`), as for `aluTbl`. -/
+  | vmovdqu32Tbl (dst : XReg) (m : MemOp) (name : String) (words : List (BitVec 64))
   /-- `vmovdqu32 ZMMWORD PTR [dst], zmm` (`EVEX.512.F3.0F.W0 7F /r`) -/
   | vmovdqu32Store (dst : MemOp) (src : XReg)
   /-- `vbroadcasti32x4 zmm, XMMWORD PTR [src]` (`EVEX.512.66.0F38.W0 5A /r`) -/
@@ -627,7 +633,8 @@ def Instr.requires : Instr → List String
   | .zop (.vpmadd52 ..) => ["avx512ifma", "avx512f"]
   | .zop (.zbin .vpshufb ..) | .zop (.vpslldq ..) | .zop (.vpsrldq ..) | .zop (.vpermw ..) | .zop (.vpsrlvw ..) =>
     ["avx512bw"]
-  | .zop _ | .vmovdqu32Load .. | .vmovdqu32Store .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
+  | .zop _ | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H ..
+  | .zbcst ..
   | .vpbroadcastdZ .. | .zbcstd .. =>
     ["avx512f"]
   | .kLoad .. | .kStore .. => ["avx512f"]
@@ -803,6 +810,14 @@ def exec : Instr → State → Option State
     s.setZ d (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 256 128)
       (v.extractLsb' 384 128)
   | .vmovdqu32Store m r, s => s.store512 (s.ea m) (s.zmm r)
+  -- `vmovdqu32Tbl`: as `vmovdqu32Load d m`, its source the 64 bytes at `m`,
+  -- eight words of the static `name` from word `off / 8`, as for `vmovdquTbl`.
+  | .vmovdqu32Tbl d m name ws, s =>
+    let off := (s.ea m - s.gpr m.base).toNat
+    let w := fun j => ws.getD (off / 8 + j) 0
+    if s.gpr m.base = s.syms name ∧ off % 8 = 0 ∧ off / 8 + 8 ≤ ws.length then
+      some (s.setZ d (w 1 ++ w 0) (w 3 ++ w 2) (w 5 ++ w 4) (w 7 ++ w 6))
+    else none
   -- SDM Vol. 2, "VBROADCAST" (EVEX.512 encoded VBROADCASTI32X4, without a
   -- write mask): each 128-bit lane of `DEST` is `SRC[127:0]`; no alignment
   -- is required.
@@ -959,6 +974,7 @@ def addrs : Instr → State → List Addr
   -- data (see the module docs).
   | .aluTbl _ _ m .., s => [s.ea m - s.gpr m.base]
   | .vmovdquTbl _ m .., s => [s.ea m - s.gpr m.base]
+  | .vmovdqu32Tbl _ m .., s => [s.ea m - s.gpr m.base]
   | .movdquTbl _ m .., s => [s.ea m - s.gpr m.base]
   | .movdquLoad _ m, s => [s.ea m]
   | .movdquStore m _, s => [s.ea m]
@@ -1144,7 +1160,8 @@ def Instr.dst : Instr → Option Reg
   | .imul3 d .. | .shld d .. | .btr d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => some d
   | .store .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
-  | .vmovdqu32Load .. | .vmovdqu32Store .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst .. | .vpmadd52Load ..
+  | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
+  | .vpmadd52Load ..
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .evMaskAddQ ..
   | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none

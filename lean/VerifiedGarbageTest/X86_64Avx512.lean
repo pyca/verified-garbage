@@ -728,4 +728,53 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard addrs (.e5ExtractStore { base := .rdi, disp := 0x100 } h17 1) sE == [0x200]
 #guard addrs (.e5op (.vpmadd52 true h18 h16 h17)) sE == []
 
+/-! ## VPERMT2D, VPMULDQ, VPSUBD and VPMINUD
+
+Each expected value was computed by the instruction, in C inline assembly, on an
+Intel Xeon with AVX512F (Granite Rapids), on `A`, `B`
+and `I`, whose doublewords are indices of both tables, in range and out of it.
+The bytes of each encoding are GNU as's (Binutils 2.42) for the printed text. -/
+
+def I : BitVec 512 := 0x123456780000000300000018000000080000003e00000011000000010000001e0000000780000011ffffffff000000200000000f000000100000001f00000000#512
+
+/-- `s` with `I` in `zmm2`. -/
+def sI : State :=
+  { s with
+    xmm := fun r => if r = .xmm2 then I.extractLsb' 0 128 else s.xmm r
+    ymmHi := fun r => if r = .xmm2 then I.extractLsb' 128 128 else s.ymmHi r
+    zmmHi := fun r => if r = .xmm2 then I.extractLsb' 256 256 else s.zmmHi r }
+
+/-- `zmm d` after `vpermt2d zmm d, zmm a, zmm b`, from `sI`. -/
+def t2d (d a b : XReg) : BitVec 512 := ((ZOp.vpermt2d d a b).exec sI).zmm d
+
+#guard bin .vpmuldq == 0x00101e6c5b5c412000269a09cc2799a80f0d0a06696d727909b7f33f87e99c20dd2b8afb6b058f0818ee68ae86cbc398ff6e5d4c80000000086a1c970b88d780#512
+#guard bin .vpsubd == 0xfc9ee0fe0dfd09de89581445cd8d332297b7d7f818385878ecb986541fecb9970dfae7d5c1ae9b89e5252301bc97eaf689abcdf0812345677edcba99641fdb98#512
+#guard bin .vpminud == 0x0badf00df0f0f0f05555aaaa00c0ffee8899aabbb4a59687001122332468ace0012345674b5a6978c3d2e1f08796a5b489abcdef012345677fffffff12345678#512
+-- The first table is the destination, the second the last operand.
+#guard t2d .xmm0 .xmm2 .xmm1 == 0x2468ace089abcdef2468ace044556677f0f0f0f07ffffffffedcba98f0f0f0f00f1e2d3c7fffffff0f0f0f0f765432100badf00d123456780f0f0f0f76543210#512
+#guard t2d .xmm1 .xmm2 .xmm0 == 0x44556677ffffffff445566772468ace0feedfacefedcba987ffffffffeedface01234567fedcba980badf00d123456780f0f0f0f765432100badf00d12345678#512
+#guard t2d .xmm0 .xmm1 .xmm2 == 0x0badf00d00000000ccddeeff00c0ffee89abcdef0f1e2d3c12345678765432100f1e2d3c0badf00d0badf00d000000031234567876543210123456780000001e#512
+#guard t2d .xmm5 .xmm2 .xmm0 == 0x44556677ffffffff44556677fffffffffeedfacefedcba98fffffffffeedfacefffffffffedcba980badf00dffffffffffffffff765432100badf00dffffffff#512
+-- In place: the destination is also the indices, or the second table.
+#guard t2d .xmm0 .xmm0 .xmm1 == 0xdeadbeeffeedface0badf00dfeedfacef0e1d2c30f0f0f0fffffffff012345673333cccc2468ace012345678cafebabe0badf00d0f1e2d3c2468ace012345678#512
+#guard t2d .xmm0 .xmm1 .xmm0 == 0x0badf00d76543210ccddeeff00c0ffee89abcdef0f1e2d3c0badf00d765432100f1e2d3c0badf00d0badf00dfeedface0badf00d765432100badf00d44556677#512
+-- Only the destination changes.
+#guard ((ZOp.vpermt2d .xmm5 .xmm2 .xmm0).exec sI).zmm .xmm2 == I && ((ZOp.vpermt2d .xmm5 .xmm2 .xmm0).exec sI).zmm .xmm0 == A
+
+-- Printing and encoding.
+#guard Instr.asm (.zop (.vpermt2d .xmm3 .xmm12 .xmm9)) == ["vpermt2d zmm3, zmm12, zmm9"]
+#guard Instr.asm (.zop (.zbin .vpmuldq .xmm3 .xmm12 .xmm9)) == ["vpmuldq zmm3, zmm12, zmm9"]
+#guard Instr.asm (.zop (.zbin .vpsubd .xmm3 .xmm12 .xmm9)) == ["vpsubd zmm3, zmm12, zmm9"]
+#guard Instr.asm (.zop (.zbin .vpminud .xmm3 .xmm12 .xmm9)) == ["vpminud zmm3, zmm12, zmm9"]
+#guard Instr.encode (.zop (.vpermt2d .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf2, 0x7d, 0x48, 0x7e, 0xe9]]
+#guard Instr.encode (.zop (.vpermt2d .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd2, 0x1d, 0x48, 0x7e, 0xd9]]
+#guard Instr.encode (.zop (.zbin .vpmuldq .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf2, 0xfd, 0x48, 0x28, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpmuldq .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd2, 0x9d, 0x48, 0x28, 0xd9]]
+#guard Instr.encode (.zop (.zbin .vpsubd .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf1, 0x7d, 0x48, 0xfa, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpsubd .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd1, 0x1d, 0x48, 0xfa, 0xd9]]
+#guard Instr.encode (.zop (.zbin .vpminud .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf2, 0x7d, 0x48, 0x3b, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpminud .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd2, 0x1d, 0x48, 0x3b, 0xd9]]
+#guard [ZOp.vpermt2d .xmm5 .xmm0 .xmm1, .zbin .vpmuldq .xmm5 .xmm0 .xmm1, .zbin .vpsubd .xmm5 .xmm0 .xmm1,
+  .zbin .vpminud .xmm5 .xmm0 .xmm1].all fun o => isa.requires (.zop o) == ["avx512f"]
+
 end VG.Test.Avx512
