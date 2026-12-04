@@ -9,7 +9,7 @@ vg_inv5:
 	movz x11, #1, lsl #0
 	movz x12, #0, lsl #0
 	movz x1, #1, lsl #0
-	movz x19, #15, lsl #0
+	movz x19, #13, lsl #0
 	ldr x2, [x0, #3192]
 	str x2, [x0, #2824]
 	ldr x2, [x0, #3200]

@@ -1079,7 +1079,7 @@ vg_ecdh_p521:
 	str x1, [x0, #5872]
 	str x1, [x0, #5880]
 	str x1, [x0, #5888]
-	movz x1, #2, lsl #32
+	movz x1, #128, lsl #16
 	str x1, [x0, #5896]
 	movz x1, #0, lsl #48
 	str x1, [x0, #5904]
@@ -6634,7 +6634,7 @@ vg_ecdh_p521:
 	str x1, [x0, #5872]
 	str x1, [x0, #5880]
 	str x1, [x0, #5888]
-	movz x1, #2, lsl #32
+	movz x1, #128, lsl #16
 	str x1, [x0, #5896]
 	movz x1, #0, lsl #48
 	str x1, [x0, #5904]

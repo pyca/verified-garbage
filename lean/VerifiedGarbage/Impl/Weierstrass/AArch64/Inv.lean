@@ -378,11 +378,11 @@ def finishAt (c : Nat) : List Instr :=
 /-- The end, the constant in `[sC]`. -/
 def finish : List Instr := P.finishAt P.sC
 
-/-- The inversion modulo `m` (`n ≤ 9` words): `10` batches for up to 256
-bits, `15` for 384, `23` for 576 (`590`, `885` and `1328` divsteps), and
-`C = 2^(5 B) R³ mod m`. -/
+/-- The inversion modulo `m` (`n ≤ 8` words, or `m ≤ 2^521`): `10` batches for up to 256
+bits, `13` for 320, `15` for 384, `20` for 512 and `21` for 521 (`Proof/Divstep/Iter.lean`'s
+`divsteps_words`), and `C = 2^(5 B) R³ mod m`. -/
 def ofMod (M : Mod) (acc base tbl m : Nat) : InvCfg :=
-  let B := if M.n ≤ 4 then 10 else if M.n ≤ 6 then 15 else 23
+  let B := if M.n ≤ 4 then 10 else if M.n ≤ 5 then 13 else if M.n ≤ 6 then 15 else if M.n ≤ 8 then 20 else 21
   let C := 2 ^ (5 * B) * (2 ^ (64 * M.n)) ^ 3 % m
   { M, acc, base, tbl, B, C, Cn := m - C }
 

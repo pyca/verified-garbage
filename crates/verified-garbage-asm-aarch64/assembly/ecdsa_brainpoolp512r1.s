@@ -365,45 +365,45 @@ vg_ecdsa_brainpoolp512r1_verify:
 	str x1, [x0, #5216]
 	ldr x1, [x0, #2488]
 	str x1, [x0, #5224]
-	movz x1, #39502, lsl #0
-	movk x1, #38640, lsl #16
-	movk x1, #40526, lsl #32
-	movk x1, #23740, lsl #48
+	movz x1, #23137, lsl #0
+	movk x1, #42909, lsl #16
+	movk x1, #12716, lsl #32
+	movk x1, #13768, lsl #48
 	str x1, [x0, #5232]
-	movz x1, #52931, lsl #0
-	movk x1, #7996, lsl #16
-	movk x1, #8714, lsl #32
-	movk x1, #3364, lsl #48
+	movz x1, #13981, lsl #0
+	movk x1, #63503, lsl #16
+	movk x1, #24776, lsl #32
+	movk x1, #29148, lsl #48
 	str x1, [x0, #5240]
-	movz x1, #12114, lsl #0
-	movk x1, #10486, lsl #16
-	movk x1, #12095, lsl #32
-	movk x1, #42375, lsl #48
+	movz x1, #6635, lsl #0
+	movk x1, #25198, lsl #16
+	movk x1, #41306, lsl #32
+	movk x1, #53575, lsl #48
 	str x1, [x0, #5248]
-	movz x1, #1253, lsl #0
-	movk x1, #9681, lsl #16
-	movk x1, #13511, lsl #32
-	movk x1, #23926, lsl #48
+	movz x1, #16923, lsl #0
+	movk x1, #8861, lsl #16
+	movk x1, #20688, lsl #32
+	movk x1, #9155, lsl #48
 	str x1, [x0, #5256]
-	movz x1, #41913, lsl #0
-	movk x1, #64685, lsl #16
-	movk x1, #42548, lsl #32
-	movk x1, #48743, lsl #48
+	movz x1, #15267, lsl #0
+	movk x1, #21189, lsl #16
+	movk x1, #45852, lsl #32
+	movk x1, #34897, lsl #48
 	str x1, [x0, #5264]
-	movz x1, #59756, lsl #0
-	movk x1, #21466, lsl #16
-	movk x1, #4422, lsl #32
-	movk x1, #28381, lsl #48
+	movz x1, #8244, lsl #0
+	movk x1, #43056, lsl #16
+	movk x1, #9212, lsl #32
+	movk x1, #34668, lsl #48
 	str x1, [x0, #5272]
-	movz x1, #17315, lsl #0
-	movk x1, #26547, lsl #16
-	movk x1, #56197, lsl #32
-	movk x1, #10835, lsl #48
+	movz x1, #21249, lsl #0
+	movk x1, #60408, lsl #16
+	movk x1, #60423, lsl #32
+	movk x1, #11983, lsl #48
 	str x1, [x0, #5280]
-	movz x1, #8511, lsl #0
-	movk x1, #44620, lsl #16
-	movk x1, #22788, lsl #32
-	movk x1, #16603, lsl #48
+	movz x1, #59907, lsl #0
+	movk x1, #54559, lsl #16
+	movk x1, #21418, lsl #32
+	movk x1, #11579, lsl #48
 	str x1, [x0, #5288]
 	movz x1, #28711, lsl #0
 	movk x1, #3867, lsl #16

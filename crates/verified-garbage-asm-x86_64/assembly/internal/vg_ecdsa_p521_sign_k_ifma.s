@@ -51,7 +51,7 @@ vg_ecdsa_p521_sign_k_ifma:
 	mov QWORD PTR [rdi+2232], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
-	movabs rax, 8589934592
+	mov eax, 8388608
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
