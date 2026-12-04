@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Win
+public import VerifiedGarbage.Proof.Fe48.X86_64.Joint
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Joint
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointMul
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointInvariant
@@ -56,80 +57,6 @@ attribute [local irreducible] VG.Spec.P384.p
 
 /-! ## Words into the vectors' limbs -/
 
-theorem v_inj {a b : Nat} (ha : a < 32) (hb : b < 32) : v a = v b ↔ a = b :=
-  ⟨fun h => by have := congrArg vi h; rwa [vi_vreg a ha, vi_vreg b hb] at this, fun h => h ▸ rfl⟩
-
-/-- A step that writes only register `d`, whose quadwords are `f`. -/
-structure Q1 (d : Nat) (f : Nat → BitVec 64) (s t : State) : Prop where
-  gpr : t.gpr = s.gpr
-  mem : t.mem = s.mem
-  rd : t.rd = s.rd
-  wr : t.wr = s.wr
-  new : ∀ k < 4, qv t (v d) k = f k
-  old : ∀ r < 32, r ≠ d → ∀ k, qv t (v r) k = qv s (v r) k
-
-theorem q1_set {d : Nat} (hd : d < 32) {f : Nat → BitVec 64} {s : State} {x : BitVec 256} (h : ∀ k < 4, qword256 x k = f k) :
-    Q1 d f s (s.setVy (v d) x) := by
-  refine ⟨funext fun r => gpr_setVy .., mem_setVy .., ?_, ?_, fun k hk => ?_, fun r hr hrd k => ?_⟩
-  · cases v d <;> rfl
-  · cases v d <;> rfl
-  · rw [qv_setVy, ite_eq_left rfl, h k hk]
-  · rw [qv_setVy, ite_eq_right fun h => hrd ((v_inj hr hd).1 h)]
-
-theorem q1_wp {i : Instr} {is : List Instr} {s t : State} {Q : State → Prop} {d : Nat} {f : Nat → BitVec 64} (e : exec i s = some t)
-    (h : Q1 d f s t) (k : ∀ t, Q1 d f s t → WP isa (.block is) t Q) : WP isa (.block (i :: is)) s Q :=
-  WP.block_cons_iff.2 ⟨t, e, k t h⟩
-
-section
-variable {s : State} {d a b : Nat} {is : List Instr} {Q : State → Prop}
-
-theorem wbl (hd : d < 32) (k : ∀ t, Q1 d (fun k => (qv s (v b) k &&& qv s (v a) k) ||| (~~~qv s (v b) k &&& qv s (v d) k)) s t →
-    WP isa (.block is) t Q) : WP isa (.block (bl d a b :: is)) s Q :=
-  q1_wp rfl (q1_set hd fun _ hk => qword256_ternD8 _ _ _ hk) k
-
-theorem wpan (hd : d < 32) (k : ∀ t, Q1 d (fun k => qv s (v a) k &&& qv s (v b) k) s t → WP isa (.block is) t Q) :
-    WP isa (.block (pan d a b :: is)) s Q :=
-  q1_wp rfl (q1_set hd fun k hk => by
-    rw [qword256_lanes _ _ _ hk]; simp only [EBinOp.sse, XBinOp.eval]; rw [qword_and, qword_lane256, qword_lane256]; rfl) k
-
-theorem wxor (hd : d < 32) (k : ∀ t, Q1 d (fun k => qv s (v a) k ^^^ qv s (v b) k) s t → WP isa (.block is) t Q) :
-    WP isa (.block (.eop (.bin .vpxorq (v d) (v a) (v b)) :: is)) s Q :=
-  q1_wp rfl (q1_set hd fun k hk => by
-    rw [qword256_lanes _ _ _ hk]; simp only [EBinOp.sse, XBinOp.eval]; rw [qword_xor, qword_lane256, qword_lane256]; rfl) k
-
-theorem wpsb (hd : d < 32) (k : ∀ t, Q1 d (fun k => qv s (v a) k - qv s (v b) k) s t → WP isa (.block is) t Q) :
-    WP isa (.block (psb d a b :: is)) s Q :=
-  q1_wp rfl (q1_set hd fun k hk => by
-    rw [qword256_lanes _ _ _ hk]; simp only [EBinOp.sse]; rw [qword_psubq _ _ (mod2_lt k), qword_lane256, qword_lane256]; rfl) k
-
-theorem wshr (hd : d < 32) (k : ∀ t, Q1 d (fun k => qv s (v a) k >>> 16) s t → WP isa (.block is) t Q) :
-    WP isa (.block (.eop (.shift .vpsrlq (v d) (v a) 16) :: is)) s Q :=
-  q1_wp rfl (q1_set hd fun k hk => by
-    rw [qword256_lanes _ _ _ hk]; simp only [ZShiftOp.sse]; rw [qword_psrlq _ (by decide) (mod2_lt k), qword_lane256]; rfl) k
-
-theorem wprm (hd : d < 32) {i0 i1 i2 i3 : Nat} (k : ∀ t, Q1 d (fun k => qv s (v a) (sel4 (BitVec.ofNat 8 (i0 + 4 * i1 + 16 * i2 + 64 * i3)).toNat k)) s t →
-    WP isa (.block is) t Q) : WP isa (.block (prm d a i0 i1 i2 i3 :: is)) s Q :=
-  q1_wp rfl (q1_set hd fun _ hk => qword256_perm _ _ hk) k
-
-theorem wmovq (hd : d < 32) {r : Reg} (k : ∀ t, Q1 d (fun k => if k = 0 then s.gpr r else 0) s t → WP isa (.block is) t Q) :
-    WP isa (.block (.eop (.vmovq (v d) r) :: is)) s Q :=
-  q1_wp rfl (q1_set hd fun _ hk => qword256_low _ hk) k
-
-theorem wbcast (hd : d < 32) {m : MemOp} (hr : InRegions (s.rd ++ s.wr) (s.ea m) 8)
-    (k : ∀ t, Q1 d (fun _ => s.mem.readW (s.ea m) 64) s t → WP isa (.block is) t Q) :
-    WP isa (.block (.evBroadcastLoad (v d) m :: is)) s Q :=
-  q1_wp (by simp only [exec, State.load64, hr, ite_true, Option.map_some]) (q1_set hd fun _ hk => qword256_bcast _ hk) k
-
-theorem wld (hd : d < 32) {m : MemOp} (hr : InRegions (s.rd ++ s.wr) (s.ea m) 32)
-    (k : ∀ t, Q1 d (fun k => s.mem.readW (s.ea m + BitVec.ofNat 64 (8 * k)) 64) s t → WP isa (.block is) t Q) :
-    WP isa (.block (.evLoad (v d) m :: is)) s Q :=
-  q1_wp (t := s.setVy (v d) (s.mem.readW (s.ea m) 256)) (by simp only [exec, State.load256, hr, ite_true, Option.map_some]) (q1_set hd fun k hk => by
-    have := readW_extract s.mem (s.ea m) (w := 256) (k := 8 * k) (n := 8) (by omega)
-    rw [← Nat.mul_assoc] at this
-    exact this) k
-
-end
-
 /-- Limb `i` of the words at `A + o`, before its mask. -/
 def rawL (m : Mem) (A : Addr) (o i : Nat) : BitVec 64 :=
   if i = 7 then m.readW (A + BitVec.ofNat 64 (o + 40)) 64 >>> 16 else m.readW (A + BitVec.ofNat 64 (o + 6 * i)) 64
@@ -171,12 +98,6 @@ theorem sum_limbs {V : Nat} (hV : V < 2 ^ (64 * 6)) (f : Nat → Int) (hf : ∀ 
     rw [Nat.div_div_eq_div_mul, ← Nat.pow_add, Nat.mul_add]) (Nat.div_eq_of_lt (by rw [show 48 * 8 = 64 * 6 from rfl]; exact hV)) f hf
   rw [this]
   exact congrArg _ (Nat.div_one V)
-
-theorem ea_at (s : State) (b : Reg) (d : Nat) : s.ea (at_ b d) = s.gpr b + BitVec.ofNat 64 d := by
-  simp only [State.ea, at_, BitVec.ofInt_natCast]
-
-/-- The sign of an entry's `y`, as `r9` has it. -/
-def sg (b : Bool) : BitVec 64 := if b then BitVec.allOnes 64 else 0
 
 /-- Lane `k` of limb `i` of the entry at `A`. -/
 def limL (m : Mem) (A : Addr) (b : Bool) (i k : Nat) : BitVec 64 :=
@@ -233,12 +154,12 @@ theorem limb_ok {b : Bool} {i : Nat} (hi : i < 8) {s₀ s : State} (h : LI b i s
     have h1 := h.q1 q1 (by decide)
     refine wbcast (by decide) (rr s₁ h1 88 (by decide)) fun s₂ q2 => ?_
     have h2 := h1.q1 q2 (by decide)
-    refine wshr (by decide) fun s₃ q3 => wshr (by decide) fun s₄ q4 => WP.block_nil ?_
+    refine wshr (by decide) (by decide) fun s₃ q3 => wshr (by decide) (by decide) fun s₄ q4 => WP.block_nil ?_
     refine limb_end hi ((h2.q1 q3 (by decide)).q1 q4 (by decide)) (fun k hk => ?_) (fun k hk => ?_)
     · rw [q4.old 7 (by decide) (by decide), q3.new k hk, q2.old 7 (by decide) (by decide), q1.new k hk, ea s h.gpr, h.mem]
-      unfold rawL; rw [ite_eq_left rfl]
+      unfold rawL; rw [ite_eq_left rfl]; rfl
     · rw [q4.new k hk, q3.old 17 (by decide) (by decide), q2.new k hk, ea s₁ h1.gpr, h1.mem]
-      unfold rawL; rw [ite_eq_left rfl]
+      unfold rawL; rw [ite_eq_left rfl]; rfl
   · rw [ite_eq_right h7]
     refine wbcast (by omega) (rr s h (6 * i) (by omega)) fun s₁ q1 => ?_
     have h1 := h.q1 q1 (by omega)
@@ -312,24 +233,6 @@ theorem limbsV_ok {base : Addr} {size : Nat} {s : State} (hs : Scr s base size) 
       exact limb_ok (by omega) ht hr
   exact WP.mono (key 8 (by decide)) fun t h => ⟨⟨h.gpr, h.mem, h.rd, h.wr⟩, h.lim⟩
 
-/-- `x`, or `-x`. -/
-def sgn (b : Bool) (x : Fin p) : Fin p := if b then -x else x
-
-theorem toInt48 {x : BitVec 64} (h : x.toNat < 2 ^ 48) : x.toInt = (x.toNat : Int) := by
-  rw [BitVec.toInt_eq_toNat_cond]; split <;> omega
-
-theorem sg_int {x : BitVec 64} (h : x.toNat < 2 ^ 48) (b : Bool) : ((x ^^^ sg b) - sg b).toInt = if b then -(x.toNat : Int) else x.toNat := by
-  cases b with
-  | false => simp only [sg, Bool.false_eq_true, ite_false]; rw [← toInt48 h]; congr 1; simp
-  | true =>
-    simp only [sg, ite_true]
-    rw [show (x ^^^ BitVec.allOnes 64) - BitVec.allOnes 64 = -x by rw [BitVec.xor_allOnes, BitVec.neg_eq_not_add, BitVec.sub_eq_add_neg]; congr 1, ← toInt48 h, BitVec.toInt_neg]
-    have := toInt48 h
-    rw [this]
-    exact Int.bmod_eq_of_le (by omega) (by omega)
-
-theorem ofI_zero {m : Nat} [NeZero m] : ofI m 0 = 0 := by rw [show (0 : Int) = ((0 : Nat) : Int) from rfl, ofI_natCast]; rfl
-
 theorem limbs_hold {m : Mem} {A : Addr} {b : Bool} {t : State} (h : ∀ i < 8, ∀ k < 4, qv t (v i) k = limL m A b i k) :
     Holds 0 8 t one4 (e4 (Fin.ofNat p (wordsVal m A 0 6)) (sgn b (Fin.ofNat p (wordsVal m A 48 6)))) := by
   have e (i : Nat) (hi : i < 8) (k : Nat) (hk : k < 4) : (envOf t).v (0 + i) k = (limL m A b i k).toInt := by
@@ -374,54 +277,31 @@ theorem limbs_hold {m : Mem} {A : Addr} {b : Bool} {t : State} (h : ∀ i < 8, �
 
 /-! ## An entry added to the accumulator -/
 
-/-- The accumulator, if it is set: `r15` says so. -/
-abbrev Acc3 := Option (Fin p × Fin p × Fin p)
-
-/-- `r15`, and the coordinates in the vectors. -/
-def flg : Acc3 → BitVec 64
-  | none => 0
-  | some _ => 1
-
-def tr : Acc3 → Fin p × Fin p × Fin p
-  | none => (0, 0, 0)
-  | some a => a
-
 /-- The accumulator in the vectors. -/
-structure AccSt (s : State) (acc : Acc3) : Prop where
+structure AccSt (s : State) (acc : Acc3 p) : Prop where
   r15 : s.gpr .r15 = flg acc
   h : Holds 0 8 s accK (accX (tr acc).1 (tr acc).2.1 (tr acc).2.2)
 
 /-- The accumulator in its slots, where the registers hold something else. -/
-structure AccS (s : State) (acc : Acc3) : Prop where
+structure AccS (s : State) (acc : Acc3 p) : Prop where
   r15 : s.gpr .r15 = flg acc
   h : Holds 0 8 s accT fun i => accX (tr acc).1 (tr acc).2.1 (tr acc).2.2 (i + 4)
 
-theorem AccSt.sl {s : State} {acc : Acc3} (h : AccSt s acc) : AccS s acc := ⟨h.r15, fun i hi => h.h (i + 4) (by
+theorem AccSt.sl {s : State} {acc : Acc3 p} (h : AccSt s acc) : AccS s acc := ⟨h.r15, fun i hi => h.h (i + 4) (by
   have hi : i < 6 := hi
   show i + 4 < 10; omega)⟩
 
 theorem AccS.vk {s t : State} (hv : ∀ r k, (envOf t).v r k = (envOf s).v r k) (hm : t.mem = s.mem) {rs : List Reg} (k : KeepRegs rs s t)
-    (hd : .rdi ∉ rs ∧ .r15 ∉ rs) {acc : Acc3} (h : AccS s acc) : AccS t acc :=
+    (hd : .rdi ∉ rs ∧ .r15 ∉ rs) {acc : Acc3 p} (h : AccS s acc) : AccS t acc :=
   ⟨(k.gpr _ hd.2).trans h.r15, holds_vk hv hm (k.gpr _ hd.1) h.h⟩
 
 theorem AccSt.vk {s t : State} (hv : ∀ r k, (envOf t).v r k = (envOf s).v r k) (hm : t.mem = s.mem) {rs : List Reg} (k : KeepRegs rs s t)
-    (hd : .rdi ∉ rs ∧ .r15 ∉ rs) {acc : Acc3} (h : AccSt s acc) : AccSt t acc :=
+    (hd : .rdi ∉ rs ∧ .r15 ∉ rs) {acc : Acc3 p} (h : AccSt s acc) : AccSt t acc :=
   ⟨(k.gpr _ hd.2).trans h.r15, holds_vk hv hm (k.gpr _ hd.1) h.h⟩
 
 /-- Code that writes only vector registers. -/
-theorem AccS.mem {s t : State} (hg : t.gpr = s.gpr) (hm : t.mem = s.mem) {acc : Acc3} (h : AccS s acc) : AccS t acc :=
+theorem AccS.mem {s t : State} (hg : t.gpr = s.gpr) (hm : t.mem = s.mem) {acc : Acc3 p} (h : AccS s acc) : AccS t acc :=
   ⟨by rw [hg]; exact h.r15, holds_unch rfl (by rw [hg]) (by rw [hm]; exact Unch.refl _ [] _) (by simp) (by decide) h.h⟩
-
-/-- `(X, Y, Z)`, as `add` adds `(x, y)` to it. -/
-def add3 (x y : Fin p) (a : Fin p × Fin p × Fin p) : Fin p × Fin p × Fin p :=
-  let h := x * (a.2.2 * a.2.2) - a.1
-  let r := 2 * (y * a.2.2 * (a.2.2 * a.2.2)) - 2 * a.2.1
-  let X := r * r - 4 * h * h * h - 8 * a.1 * h * h
-  (X, r * (4 * a.1 * h * h - X) - 8 * a.2.1 * h * h * h, 2 * a.2.2 * h)
-
-def accAdd (x y : Fin p) : Acc3 → Acc3
-  | none => some (x, y, 1)
-  | some a => some (add3 x y a)
 
 /-- What the loop's blocks write. -/
 def lW : List (Nat × Nat) := [(2240, 1056)]
@@ -546,7 +426,7 @@ theorem jset_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fi
     simp only [outX, set1O, fstO, evF, List.getD_cons_zero, List.getD_cons_succ, accX, xyX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
       ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin6] <;> grind -lia
 
-theorem addOrSet_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fin p} (hE : E4 x y s) {acc : Acc3} (hA : AccS s acc) :
+theorem addOrSet_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fin p} (hE : E4 x y s) {acc : Acc3 p} (hA : AccS s acc) :
     WP isa addOrSet.inline s fun t => LK base [.rax, .r15] s t ∧ AccSt t (accAdd x y acc) := by
   have e0 : addOrSet.inline = .seq (.block [.alu .test .r15 (.reg .r15)]) (.seq (.ite .e jset.inline addC) (.block (load 8 SLOTS))) := rfl
   rw [e0]
@@ -593,14 +473,7 @@ theorem addOrSet_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y 
       rwa [show accA.getD (i + 4) .zero = accS.getD i .zero from rfl] at this)) fun t ⟨vt, Ht⟩ => ⟨(la.trans lb).trans (.vs rb.scr.rdi vt), ?_, Ht⟩
     rw [vt.gpr, vb.gpr, ka.gpr _ (by decide)]; exact hA.r15
 
-/-- The accumulator after a doubling. -/
-def accDbl : Acc3 → Acc3
-  | none => none
-  | some (X, Y, Z) =>
-    let X' := 6 * (X * X - Z * Z * (Z * Z)) * (6 * (X * X - Z * Z * (Z * Z))) - 32 * X * Y * Y
-    some (X', 6 * (X * X - Z * Z * (Z * Z)) * (16 * X * Y * Y - X') - 64 * Y * Y * Y * Y, 4 * Y * Z)
-
-theorem accDbl_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {acc : Acc3} (hA : AccSt s acc) :
+theorem accDbl_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {acc : Acc3 p} (hA : AccSt s acc) :
     WP isa dbl.inline s fun t => LK base [] s t ∧ AccSt t (accDbl acc) := by
   have hc := ctx_ok h.scr hz h.r10 h.kok
   show WP isa dblC s _
@@ -613,50 +486,6 @@ theorem accDbl_ok (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {acc : 
     exact WP.mono (dbl_ok hc hA.h rfl rfl rfl) fun t ⟨v, ht⟩ => ⟨.vs h.scr.rdi v, by rw [v.gpr]; exact hA.r15, ht⟩
 
 /-! ## Digits -/
-
-theorem sign_val {w : Nat} (hw : w = 8 ∨ w = 16) (x : BitVec 64) (hx : x.toNat < 2 ^ w) :
-    (x ^^^ (0 - x >>> (w - 1))) - (0 - x >>> (w - 1)) &&& BitVec.ofNat 64 (2 ^ w - 1) =
-      BitVec.ofNat 64 (if x.toNat < 2 ^ (w - 1) then x.toNat else 2 ^ w - x.toNat) ∧
-      0 - x >>> (w - 1) = sg (decide (2 ^ (w - 1) ≤ x.toNat)) := by
-  have e (d : Nat) (hd : d < 2) (h : x.toNat / 2 ^ (w - 1) = d) : x >>> (w - 1) = BitVec.ofNat 64 d := by
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, h, BitVec.toNat_ofNat]; omega
-  by_cases h : x.toNat < 2 ^ (w - 1)
-  · rw [e 0 (by decide) (Nat.div_eq_of_lt h), ite_eq_left h, show decide (2 ^ (w - 1) ≤ x.toNat) = false from decide_eq_false (by omega)]
-    refine ⟨?_, rfl⟩
-    rw [show (0 : BitVec 64) - BitVec.ofNat 64 0 = 0 by decide, show (x ^^^ (0 : BitVec 64)) - 0 = x by simp]
-    apply BitVec.eq_of_toNat_eq
-    rcases hw with rfl | rfl <;>
-      (rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by decide), Nat.and_two_pow_sub_one_eq_mod]; omega)
-  · have hd : x.toNat / 2 ^ (w - 1) = 1 := by rcases hw with rfl | rfl <;> omega
-    rw [e 1 (by decide) hd, ite_eq_right h, show decide (2 ^ (w - 1) ≤ x.toNat) = true from decide_eq_true (by omega)]
-    refine ⟨?_, rfl⟩
-    rw [show (0 : BitVec 64) - BitVec.ofNat 64 1 = BitVec.allOnes 64 by decide, BitVec.xor_allOnes]
-    apply BitVec.eq_of_toNat_eq
-    have hlt := x.isLt
-    have ha : (BitVec.allOnes 64).toNat = 2 ^ 64 - 1 := rfl
-    rcases hw with rfl | rfl <;>
-      (rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by decide), Nat.and_two_pow_sub_one_eq_mod,
-        BitVec.toNat_sub, BitVec.toNat_not, ha]; omega)
-
-/-- A digit's magnitude and sign. -/
-theorem signMag_ok {w : Nat} (hw : w = 8 ∨ w = 16) (s : State) (hx : (s.gpr .r8).toNat < 2 ^ w) :
-    WP isa (.block (signMag w)) s fun t =>
-      ((t.gpr .r8 = BitVec.ofNat 64 (if (s.gpr .r8).toNat < 2 ^ (w - 1) then (s.gpr .r8).toNat else 2 ^ w - (s.gpr .r8).toNat) ∧
-        t.gpr .r9 = sg (decide (2 ^ (w - 1) ≤ (s.gpr .r8).toNat))) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .r8, .r9] s t := by
-  obtain ⟨h1, h2⟩ := sign_val hw (s.gpr .r8) hx
-  rw [← h1, ← h2]
-  clear h1 h2
-  have z : (0 : BitVec 32).setWidth 64 = 0 := rfl
-  rcases hw with rfl | rfl
-  · refine wpk _ ?_ rfl
-    unfold signMag
-    have e : (BitVec.ofNat 32 (2 ^ 8 - 1)).signExtend 64 = BitVec.ofNat 64 (2 ^ 8 - 1) := by decide
-    xrun [e, z]
-  · refine wpk _ ?_ rfl
-    unfold signMag
-    have e : (BitVec.ofNat 32 (2 ^ 16 - 1)).signExtend 64 = BitVec.ofNat 64 (2 ^ 16 - 1) := by decide
-    xrun [e, z]
 
 /-- `rdx` at the entry of the odd multiple `2 m - 1`. -/
 theorem qAddr_ok (J : Impl.Weierstrass.X86_64.JacWinCfg) (ht : J.tbl < 2 ^ 31) (s : State) {m : Nat} (h1 : 1 ≤ m) (h8 : m ≤ 8) (hr : s.gpr .r8 = BitVec.ofNat 64 (2 * m - 1)) :
@@ -690,31 +519,18 @@ structure JLay (J : JacWinCfg) (c : Impl.Weierstrass.X86_64.Joint.Cfg) (size : N
 
 theorem p_lt' : p < 2 ^ (64 * 6) := by unfold VG.Spec.P384.p; decide +kernel
 
-/-- The generator's table at `T`: readable, and outside the working space. -/
-def GTab (base T : Addr) (size : Nat) (s : State) : Prop :=
-  InRegions (s.rd ++ s.wr) T 24480 ∧ ∀ d, d < 24480 → size ≤ ofs base (T + BitVec.ofNat 64 d)
-
 /-- The table of `Q`'s odd multiples holds the points `Tq`. -/
 def TabQ (J : JacWinCfg) (base : Addr) (Tq : Nat → Fin p × Fin p) (m : Mem) : Prop :=
   ∀ i, 1 ≤ i → i ≤ 8 → Fin.ofNat p (wordsVal m base (J.tbl + 240 * (i - 1)) 6) = (Tq i).1 ∧
     Fin.ofNat p (wordsVal m base (J.tbl + 240 * (i - 1) + 48) 6) = (Tq i).2
 
+theorem TabQ.keep {J : JacWinCfg} {base : Addr} {Tq : Nat → Fin p × Fin p} {m m' : Mem} (h : TabQ J base Tq m)
+    (wv : ∀ d, J.tbl ≤ d → d + 48 ≤ J.tbl + 1920 → wordsVal m' base d 6 = wordsVal m base d 6) : TabQ J base Tq m' := fun i h1 h8 => by
+  rw [wv _ (by omega) (by omega), wv _ (by omega) (by omega)]
+  exact h i h1 h8
+
 /-- The limbs of `ri` at `RI`. -/
 def RiOk (base : Addr) (ri : Nat) (m : Mem) : Prop := ∀ i < 8, word m base (RI + 8 * i) = BitVec.ofNat 64 (ri / 2 ^ (48 * i) % 2 ^ 48)
-
-/-- What the fallback needs, and the generator's table: the fields only read, whose values are `E`, and both scalars' digits. -/
-structure JIn (c : Impl.Weierstrass.X86_64.Joint.Cfg) (base T : Addr) (size u v : Nat) {G : Point Cv} (Q : Point Cv)
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (s : State) : Prop where
-  field : VG.Proof.Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E s
-  input : JointWindowInput c Cv base T size u v Q row s
-  gtab : GTab base T size s
-
-/-- The places `W` are apart from it. -/
-structure JApart (c : Impl.Weierstrass.X86_64.Joint.Cfg) (size : Nat) (W : List (Nat × Nat)) : Prop where
-  live : ∀ x ∈ winRo c.K, (∀ w ∈ W, x + 8 * c.K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x) ∧ x + 8 * c.K.M.n ≤ size
-  mo : ∀ w ∈ W, c.K.M.mo + 8 * c.K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ c.K.M.mo
-  bits : ∀ r ∈ [(c.K.bits, 64 * c.K.M.n + 1), (c.gBits, jointGLen c)], (∀ w ∈ W, r.1 + r.2 ≤ w.1 ∨ w.1 + w.2 ≤ r.1) ∧ r.1 + r.2 ≤ size
-  sz : ∀ w ∈ W, w.1 + w.2 ≤ size
 
 /-- What the loop reads: that, and the table of `Q`'s multiples, and `2^-384`. -/
 structure JCore (J : JacWinCfg) (c : Impl.Weierstrass.X86_64.Joint.Cfg) (base T : Addr) (size u v ri : Nat) {G : Point Cv} (Q : Point Cv)
@@ -725,39 +541,6 @@ structure JCore (J : JacWinCfg) (c : Impl.Weierstrass.X86_64.Joint.Cfg) (base T 
 section
 variable {J : JacWinCfg} {c : Impl.Weierstrass.X86_64.Joint.Cfg} {base T : Addr} {size u v ri : Nat} {G Q : Point Cv}
   {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {Tq : Nat → Fin p × Fin p} {E : Nat → Fe Cv}
-
-theorem JIn.unch {W : List (Nat × Nat)} (hW : JApart c size W) {s t : State} (h : JIn c base T size u v Q row E s) (st : Scr t base size)
-    (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hu : Unch base W s.mem t.mem) (hs : t.syms = s.syms) : JIn c base T size u v Q row E t := by
-  have hnw := h.field.scr.nowrap
-  have hi := Inv.of_unch h.field st hu (fun x hx => (hW.live x hx).2) (fun x hx => (hW.live x hx).1) hW.mo
-  have ro (x : Nat) (hx : x ∈ winRo c.K) : tmv Cv c.K.M.n base t x = tmv Cv c.K.M.n base s x := (hi.val x hx).trans (h.field.val x hx).symm
-  have hbits (d l : Nat) (ho : (d, l) ∈ [(c.K.bits, 64 * c.K.M.n + 1), (c.gBits, jointGLen c)]) (j : Nat)
-      (hj : j < l) : t.mem (off base (d + j)) = s.mem (off base (d + j)) := by
-    obtain ⟨h1, h2⟩ := hW.bits _ ho
-    dsimp only at h1 h2
-    exact hu.byte (fun w hw => by have := h1 w hw; omega) (by omega)
-  refine ⟨hi, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨by rw [hrd, hwr]; exact h.gtab.1, h.gtab.2⟩⟩
-  · rw [ro _ (by simp [winRo]), ro _ (by simp [winRo]), ro _ (by simp [winRo])]
-    exact h.input.point
-  · rw [ro _ (by simp [winRo])]
-    exact h.input.affine
-  · rw [ro _ (by simp [winRo])]
-    exact h.input.zero
-  · intro j hj
-    rw [hbits c.K.bits _ (by simp) j hj]
-    exact h.input.peer j hj
-  · intro j hj
-    rw [hbits c.gBits _ (by simp) j hj]
-    exact h.input.generator j hj
-  · intro a ha hb ho
-    refine (h.input.external a ha hb ho).keep_of_mem hs hrd hwr fun z hz' => ?_
-    exact hu z fun w hw => by have := hW.sz w hw; omega
-
-theorem JApart.append {W W' : List (Nat × Nat)} (h : JApart c size W) (h' : JApart c size W') : JApart c size (W ++ W') where
-  live x hx := ⟨fun w hw => (List.mem_append.1 hw).elim ((h.live x hx).1 w) ((h'.live x hx).1 w), (h.live x hx).2⟩
-  mo w hw := (List.mem_append.1 hw).elim (h.mo w) (h'.mo w)
-  bits r hr := ⟨fun w hw => (List.mem_append.1 hw).elim ((h.bits r hr).1 w) ((h'.bits r hr).1 w), (h.bits r hr).2⟩
-  sz w hw := (List.mem_append.1 hw).elim (h.sz w) (h'.sz w)
 
 theorem JLay.ap (hL : JLay J c size) : JApart c size lW where
   live x hx := ⟨fun w hw => by have := (hL.live x hx).1; cases List.mem_singleton.1 hw; dsimp only; omega, (hL.live x hx).2⟩
@@ -798,10 +581,10 @@ def entO : List Out := [⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, 
 theorem ent_chk : linChk par0 8 (one4 ++ accT) entO saveE = some () := by decide +kernel
 
 /-- Elements in the registers and the accumulator's slots. -/
-def rsX (x y : Fin p) (acc : Acc3) (i : Nat) : Fin p := if i < 4 then e4 x y i else accX (tr acc).1 (tr acc).2.1 (tr acc).2.2 i
+def rsX (x y : Fin p) (acc : Acc3 p) (i : Nat) : Fin p := if i < 4 then e4 x y i else accX (tr acc).1 (tr acc).2.1 (tr acc).2.2 i
 
 /-- An element of the registers to the entry's slot. -/
-theorem saveE_ok {base : Addr} {size : Nat} (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fin p} {acc : Acc3}
+theorem saveE_ok {base : Addr} {size : Nat} (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {x y : Fin p} {acc : Acc3 p}
     (hh : Holds 0 8 s (one4 ++ accT) (rsX x y acc)) (h15 : s.gpr .r15 = flg acc) :
     WP isa (.block saveE) s fun t => LK base [] s t ∧ E4 x y t ∧ AccS t acc := by
   have hc := ctx0_ok h.scr hz h.r10 h.kok
@@ -825,7 +608,7 @@ theorem saveE_ok {base : Addr} {size : Nat} (hz : 3536 ≤ size) {s : State} (h 
 
 /-- The limbs of an entry, in the registers. -/
 theorem entry_ok' {base : Addr} {size : Nat} (hz : 3536 ≤ size) {s : State} (h : Rdy base size s) {b : Bool} (h9 : s.gpr .r9 = sg b)
-    (hr : ∀ o, o + 8 ≤ 96 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 o) 8) {acc : Acc3} (hA : AccS s acc) :
+    (hr : ∀ o, o + 8 ≤ 96 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 o) 8) {acc : Acc3 p} (hA : AccS s acc) :
     WP isa (.block limbsV) s fun t => LK base [] s t ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ Holds 0 8 t (one4 ++ accT)
       (rsX (Fin.ofNat p (wordsVal s.mem (s.gpr .rdx) 0 6)) (sgn b (Fin.ofNat p (wordsVal s.mem (s.gpr .rdx) 48 6))) acc) := by
   refine WP.mono (limbsV_ok h.scr hz h.r10 h.kok h9 hr) fun t ⟨⟨tg, tm, tr, tw⟩, hl⟩ => ⟨.regs ⟨fun r _ => by rw [tg], tr, tw⟩ tm, tg, tm, fun i hi => ?_⟩
@@ -841,14 +624,9 @@ theorem entry_ok' {base : Addr} {size : Nat} (hz : 3536 ≤ size) {s : State} (h
     rw [show i - 4 + 4 = i by omega] at this
     rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl <;> exact this
 
-/-- The accumulator after digit `j` of `Q`'s scalar. -/
-def qNext (Tq : Nat → Fin p × Fin p) (v j : Nat) (acc : Acc3) : Acc3 :=
-  if FastNaf.byte 5 v j = 0 then acc
-  else accAdd (Tq ((FastNaf.magnitude 5 v j + 1) / 2)).1 (sgn (FastNaf.negative 5 v j) (Tq ((FastNaf.magnitude 5 v j + 1) / 2)).2) acc
-
 /-- A digit of `Q`'s scalar. -/
 theorem qPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JLay J c size) {s : State} (h : Rdy base size s)
-    (hc : JCore J c base T size u v ri Q row Tq E s) {j : Nat} (hj : j < 385) (hb : s.gpr .rbx = BitVec.ofNat 64 j) {acc : Acc3} (hA : AccSt s acc) :
+    (hc : JCore J c base T size u v ri Q row Tq E s) {j : Nat} (hj : j < 385) (hb : s.gpr .rbx = BitVec.ofNat 64 j) {acc : Acc3 p} (hA : AccSt s acc) :
     WP isa (qPass J c add).inline s fun t => LK base pR s t ∧ AccSt t (qNext Tq v j acc) := by
   have hn := hL.n
   have hz := hL.sz
@@ -946,7 +724,7 @@ theorem rih_ok {t : State} (hri : ri < p) (h : ∀ i < 8, ∀ k < 4, qv t (vreg 
   rw [hs, ofI_natCast]
 
 /-- The product by `R⁻¹` of an entry in the registers, and the registers to the entry's slot. -/
-theorem out_ok' (hz : 6080 ≤ size) (hri : ri < p) {s : State} (h : Rdy base size s) (hR : RiOk base ri s.mem) {x y : Fin p} {acc : Acc3}
+theorem out_ok' (hz : 6080 ≤ size) (hri : ri < p) {s : State} (h : Rdy base size s) (hR : RiOk base ri s.mem) {x y : Fin p} {acc : Acc3 p}
     (hh : Holds 0 8 s (one4 ++ accT) (rsX x y acc)) (h15 : s.gpr .r15 = flg acc) :
     WP isa (.seq (.block ((List.range 8).map fun i => .evBroadcastLoad (vreg (8 + i)) (sc (RI + 8 * i)))) (.seq (.block (car2I ++ mulI)) (.block saveE))) s
       fun t => LK base [] s t ∧ E4 (x * Fin.ofNat p ri) (y * Fin.ofNat p ri) t ∧ AccS t acc := by
@@ -1002,12 +780,6 @@ theorem out_ok' (hz : 6080 ≤ size) (hri : ri < p) {s : State} (h : Rdy base si
   · exact (congrArg (Hd 0 8 b ⟨0, 3, 1⟩) (Fin.zero_mul (Fin.ofNat p ri))).mp this
   all_goals exact this
 
-/-- The accumulator after digit `j` of the generator's scalar. -/
-def gNext (c : Impl.Weierstrass.X86_64.Joint.Cfg) {G : Point Cv} (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (u j : Nat) (acc : Acc3) : Acc3 :=
-  if FastNaf.magnitude 9 u j = 0 then acc
-  else accAdd (toM p (2 ^ (64 * c.K.M.n)) (row.x (FastNaf.magnitude 9 u j)))
-    (sgn (FastNaf.negative 9 u j) (toM p (2 ^ (64 * c.K.M.n)) (row.y (FastNaf.magnitude 9 u j)))) acc
-
 /-- The read of the generator's digit. -/
 theorem gRead_ok (hL : JLay J c size) {s : State} (hs : Scr s base size) (hc : JCore J c base T size u v ri Q row Tq E s) {j : Nat} (hj : j < 385)
     (hb : s.gpr .rbx = BitVec.ofNat 64 j) : WP isa (.block (Impl.Weierstrass.X86_64.Joint.fixedRead c)) s fun a =>
@@ -1028,19 +800,14 @@ theorem gRead_ok (hL : JLay J c size) {s : State} (hs : Scr s base size) (hc : J
   congr 1
   exact decide_eq_decide.mpr (FastNaf.word_zero_iff u j)
 
-theorem sgn_mul (b : Bool) (y r : Fin p) : sgn b y * r = sgn b (y * r) := by
-  unfold sgn; cases b
-  · rfl
-  · simp only [ite_true]; grind -lia
-
 theorem toM_of {m R ri : Nat} [NeZero m] (h : Fin.ofNat m ri = rinv m R) (x : Nat) : Fin.ofNat m x * Fin.ofNat m ri = toM m R x := by
   unfold toM; rw [h]
 
 /-- A digit of the generator's scalar. -/
 theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JLay J c size) (hri : ri < p)
     (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {s : State} (h : Rdy base size s)
-    (hc : JCore J c base T size u v ri Q row Tq E s) {j : Nat} (hj : j < 385) (hb : s.gpr .rbx = BitVec.ofNat 64 j) {acc : Acc3} (hA : AccSt s acc) :
-    WP isa (gPass c add).inline s fun t => LK base pR s t ∧ AccSt t (gNext c row u j acc) := by
+    (hc : JCore J c base T size u v ri Q row Tq E s) {j : Nat} (hj : j < 385) (hb : s.gpr .rbx = BitVec.ofNat 64 j) {acc : Acc3 p} (hA : AccSt s acc) :
+    WP isa (gPass c add).inline s fun t => LK base pR s t ∧ AccSt t (gNext 9 (gTab p c row) u j acc) := by
   have hn := hL.n
   have hz := hL.sz
   have hz' : 3536 ≤ size := by omega
@@ -1111,6 +878,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [hn] at dd
     refine WP.mono (entry_ok' hz' rd (b := N) (by rw [kd.gpr _ (by decide)]; exact b9) (fun o ho' => by
       obtain ⟨r, hr, hreg⟩ := hc.gtab.1
+      rw [hn, jointGTop, ite_eq_left h9] at hreg
       rw [dd, drd, off, Offset.add_add]
       exact ⟨r, hr, Region.contains_off hreg (by omega)⟩) Ad.sl)
       fun e ⟨le, eg, em', He⟩ => ?_
@@ -1124,156 +892,25 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     refine WP.mono (addOrSet_ok hz' r' Ei Ai) fun t ⟨lt, At⟩ => ⟨?_, At⟩
     exact ((((la.trans lb).trans ld).trans (le.mono (by simp))).trans (li.mono (by simp))).trans (lt.mono (by decide))
 
-/-! ### The accumulator's point -/
-
-/-- What the accumulator stands for: `none` is no point yet, and one whose `Z` is zero stays so. -/
-def AccPt (acc : Acc3) (A : Point Cv) : Prop :=
-  match acc with
-  | none => A = .infinity
-  | some a => a.2.2 = 0 ∨ InvJ Cv a.1 a.2.1 a.2.2 A
-
-/-- A sum of points by the formula of distinct ones: where they are not, `Z'` is zero. -/
-theorem add_pt' {C : Curve} (hC : Law C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {A B : Point C} {X Y Z x y X' Y' Z' h r : Fe C} (hA : onCurve C A = true)
-    (hB : onCurve C B = true) (hI : Z = 0 ∨ InvJ C X Y Z A) (hE : InvJ C x y 1 B) (hh : h = x * (Z * Z) - X)
-    (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y) (h1 : X' = r * r - 4 * h * h * h - 8 * X * h * h)
-    (h2' : Y' = r * (4 * X * h * h - X') - 8 * Y * h * h * h) (h3 : Z' = 2 * Z * h) : Z' = 0 ∨ InvJ C X' Y' Z' (Spec.Weierstrass.add A B) := by
-  by_cases hz : Z = 0
-  · left; subst h3 hz; grind -lia
-  replace hI := hI.resolve_left hz
-  cases B with
-  | infinity => exact absurd ((hE.z_zero_iff hC).mpr rfl) hC.one_ne_zero
-  | affine x2 y2 =>
-  obtain ⟨ex2, ey2⟩ := hE.affine_coords hC
-  obtain rfl : x = x2 := by rw [ex2]; grind
-  obtain rfl : y = y2 := by rw [ey2]; grind
-  by_cases hne : A = .affine x y
-  · left
-    subst hne
-    obtain ⟨e, -⟩ := hI.affine_coords hC
-    subst h3 hh e; grind -lia
-  · refine Or.inr ((hI.madd hC ha hA hB hz hne).rescale hC h2 hC.one_ne_zero ?_ ?_ ?_)
-    all_goals simp only [maddJF]; subst h1 h2' h3 hh hr; grind -lia
-
-theorem z_dbl {C : Curve} {Y Z : Fe C} (h : Z = 0) : 4 * Y * Z = 0 := by subst h; grind -lia
-
-theorem accPt_dbl (hC : Law Cv) (ha : AM3 Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : Acc3} {A : Point Cv} (hA : onCurve Cv A = true) (h : AccPt acc A) :
-    AccPt (accDbl acc) (Spec.Weierstrass.add A A) := by
-  cases acc with
-  | none => obtain rfl : A = .infinity := h; rfl
-  | some a =>
-    obtain ⟨X, Y, Z⟩ := a
-    rcases h with h | h
-    · exact Or.inl (z_dbl (C := Cv) h)
-    · exact Or.inr (dbl_pt hC ha h2 hA h rfl rfl rfl)
-
-theorem accPt_add (hC : Law Cv) (ha : AM3 Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : Acc3} {A B : Point Cv} {x y : Fe Cv} (hA : onCurve Cv A = true)
-    (hB : onCurve Cv B = true) (h : AccPt acc A) (hE : InvJ Cv x y 1 B) : AccPt (accAdd x y acc) (Spec.Weierstrass.add A B) := by
-  cases acc with
-  | none =>
-    have hi : A = .infinity := h
-    have e : Spec.Weierstrass.add A B = B := by rw [hi]; cases B <;> rfl
-    have h1 : AccPt (accAdd x y none) B := by unfold accAdd AccPt; exact Or.inr hE
-    exact (congrArg (AccPt (accAdd x y none)) e).mpr h1
-  | some a =>
-    have h : a.2.2 = 0 ∨ InvJ Cv a.1 a.2.1 a.2.2 A := h
-    have := add_pt' (C := Cv) hC ha h2 hA hB h hE rfl rfl rfl rfl rfl
-    exact this
-
-theorem sgn_pt {b : Bool} {x y : Fe Cv} {B : Point Cv} (h : InvJ Cv x y 1 B) : InvJ Cv x (sgn b y) 1 (if b then negPt B else B) := by
-  cases b
-  · exact h
-  · exact h.negY
-
-theorem point_zero {P : Point Cv} {w k j : Nat} (h : FastNaf.magnitude w k j = 0) : FastNaf.point Cv P w k j = .infinity := by
-  have h0 : Spec.Weierstrass.mul 0 P = .infinity := by rw [Spec.Weierstrass.mul]; rfl
-  rw [FastNaf.point, h, h0]
-  split <;> rfl
-
-/-- `Tq` are the odd multiples of `Q`. -/
-def QPts (Tq : Nat → Fin p × Fin p) (Q : Point Cv) : Prop := ∀ i, 1 ≤ i → i ≤ 8 → InvJ Cv (Tq i).1 (Tq i).2 1 (mul (2 * i - 1) Q)
-
-theorem accPt_qNext (hC : Law Cv) (ha : AM3 Cv) (h2 : (2 : Fe Cv) ≠ 0) {Tq : Nat → Fin p × Fin p} {v : Nat} {Q A : Point Cv} (hT : QPts Tq Q)
-    (hQ : onCurve Cv Q = true) (hA : onCurve Cv A = true) {acc : Acc3} (hacc : AccPt acc A) (j : Nat) :
-    AccPt (qNext Tq v j acc) (Spec.Weierstrass.add A (FastNaf.point Cv Q 5 v j)) := by
-  unfold qNext
-  split
-  · rename_i hz
-    rw [point_zero ((FastNaf.byte_zero_iff 5 v j).mp hz), add_infinity]
-    exact hacc
-  · rename_i hz
-    have hmag : FastNaf.magnitude 5 v j ≠ 0 := fun he => hz ((FastNaf.byte_zero_iff 5 v j).mpr he)
-    have hl := FastNaf.magnitude_le (Or.inl rfl) v j
-    have ho := (FastNaf.magnitude_odd_or_zero 5 v j).resolve_left hmag
-    have ht := hT ((FastNaf.magnitude 5 v j + 1) / 2) (by omega) (by omega)
-    rw [show 2 * ((FastNaf.magnitude 5 v j + 1) / 2) - 1 = FastNaf.magnitude 5 v j by omega] at ht
-    exact accPt_add hC ha h2 hA (FastNaf.onCurve_point hC hQ 5 v j) hacc (sgn_pt ht)
-
-theorem accPt_gNext (hC : Law Cv) (ha : AM3 Cv) (h2 : (2 : Fe Cv) ≠ 0) {c : Impl.Weierstrass.X86_64.Joint.Cfg} {G A : Point Cv}
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (h9 : c.gw = 9) (hG : onCurve Cv G = true) (hA : onCurve Cv A = true) {acc : Acc3}
-    (hacc : AccPt acc A) (u j : Nat) : AccPt (gNext c row u j acc) (Spec.Weierstrass.add A (FastNaf.point Cv G 9 u j)) := by
-  unfold gNext
-  split
-  · rename_i hz
-    rw [point_zero hz, add_infinity]
-    exact hacc
-  · rename_i hz
-    have e9 : FastNaf.magnitude 9 u j = FastNaf9.magnitude u j := by
-      simp only [FastNaf.magnitude, FastNaf.ne_9_7, ↓reduceIte]
-    have hl : FastNaf.magnitude 9 u j ≤ 255 := by rw [e9]; exact FastNaf9.magnitude_le u j
-    have ho : FastNaf.magnitude 9 u j % 2 = 1 := by
-      rw [e9] at hz ⊢; exact (FastNaf9.magnitude_odd_or_zero u j).resolve_left hz
-    have hp := row.point (FastNaf.magnitude 9 u j) (by omega_using [hz]) (by rw [jointGTop, ite_eq_left h9]; exact hl) ho
-    exact accPt_add hC ha h2 hA (FastNaf.onCurve_point hC hG 9 u j) hacc (sgn_pt hp)
-
-/-- The accumulator after digit `j` of both scalars. -/
-def stepAcc (c : Impl.Weierstrass.X86_64.Joint.Cfg) {G : Point Cv} (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p)
-    (u v j : Nat) (acc : Acc3) : Acc3 :=
-  gNext c row u j (qNext Tq v j (accDbl acc))
-
-/-- The accumulator after the `k` digits from the top of both scalars. -/
-def accN (c : Impl.Weierstrass.X86_64.Joint.Cfg) {G : Point Cv} (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p)
-    (u v : Nat) : Nat → Acc3
-  | 0 => none
-  | k + 1 => stepAcc c row Tq u v (384 - k) (accN c row Tq u v k)
-
-theorem accN_pt (hC : Law Cv) (ha : AM3 Cv) (h2 : (2 : Fe Cv) ≠ 0) {c : Impl.Weierstrass.X86_64.Joint.Cfg} {G Q : Point Cv}
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) {Tq : Nat → Fin p × Fin p} {u v : Nat} (h9 : c.gw = 9) (hT : QPts Tq Q)
-    (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) {B : Nat} (hB : B = 384) (hu : u < 2 ^ B) (hv : v < 2 ^ B) :
-    ∀ k, k ≤ 385 → AccPt (accN c row Tq u v k) (jointPoint G Q u v (385 - k) 9)
-  | 0, _ => by
-    have := jointPoint_topB G Q hu hv 9
-    rw [hB] at this; exact this
-  | k + 1, hk => by
-    have ih := accN_pt hC ha h2 row h9 hT hG hQ hB hu hv k (by omega_using [hk])
-    have hA := jointPoint_curve hC hG hQ u v (385 - k) 9
-    have e : 385 - k = 384 - k + 1 := by omega_using [hk]
-    rw [e] at ih hA
-    have h1 := accPt_qNext hC ha h2 (v := v) hT hQ (hC.onCurve_add hA hA) (accPt_dbl hC ha h2 hA ih) (384 - k)
-    have h3 := accPt_gNext hC ha h2 row h9 hG
-      (hC.onCurve_add (hC.onCurve_add hA hA) (FastNaf.onCurve_point hC hQ 5 v (384 - k))) h1 u (384 - k)
-    rw [jointPoint_step hC hG hQ u v (384 - k) 9] at h3
-    rw [show 385 - (k + 1) = 384 - k by omega_using []]
-    exact h3
-
 /-! ### The loop -/
 
 /-- The loop's invariant before digit `j - 1`. -/
 structure JInv (J : JacWinCfg) (c : Impl.Weierstrass.X86_64.Joint.Cfg) (base T : Addr) (size u v ri : Nat) {G : Point Cv} (Q : Point Cv)
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (j : Nat) (acc : Acc3) (t : State) : Prop where
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (j : Nat) (acc : Acc3 p) (t : State) : Prop where
   rdy : Rdy base size t
   core : JCore J c base T size u v ri Q row Tq E t
   acc : AccSt t acc
   rbx : t.gpr .rbx = BitVec.ofNat 64 j
 
-theorem JInv.lk (hL : JLay J c size) {j j' : Nat} {acc acc' : Acc3} {s t : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) {rs : List Reg}
+theorem JInv.lk (hL : JLay J c size) {j j' : Nat} {acc acc' : Acc3 p} {s t : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) {rs : List Reg}
     (k : LK base rs s t) (hr : .rdi ∉ rs ∧ .r10 ∉ rs) (hs : t.syms = s.syms) (hA : AccSt t acc') (hb : t.gpr .rbx = BitVec.ofNat 64 j') :
     JInv J c base T size u v ri Q row Tq E j' acc' t := ⟨h.rdy.lk k hr, h.core.lk hL k hr.1 hs, hA, hb⟩
 
 /-- A digit of both scalars. -/
 theorem jstep_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JLay J c size) (hri : ri < p)
-    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {s : State} {j : Nat} (hj : j < 385) {acc : Acc3}
+    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {s : State} {j : Nat} (hj : j < 385) {acc : Acc3 p}
     (h : JInv J c base T size u v ri Q row Tq E (j + 1) acc s) : WP isa (jstep J c add).inline s fun t =>
-      (JInv J c base T size u v ri Q row Tq E j (stepAcc c row Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) ∧ LK base (.rbx :: pR) s t := by
+      (JInv J c base T size u v ri Q row Tq E j (stepAcc 9 (gTab p c row) Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) ∧ LK base (.rbx :: pR) s t := by
   have hz := hL.sz
   have hz' : 3536 ≤ size := by omega
   have hr : .rdi ∉ .rbx :: pR ∧ .r10 ∉ .rbx :: pR := by decide
@@ -1299,21 +936,12 @@ theorem jstep_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
 theorem jloop_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JLay J c size) (hri : ri < p)
     (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {s : State} (h : JInv J c base T size u v ri Q row Tq E 385 none s) :
     WP isa (Code.loop (jstep J c add) .ne).inline s fun t =>
-      JInv J c base T size u v ri Q row Tq E 0 (accN c row Tq u v 385) t ∧ LK base (.rbx :: pR) s t := by
-  show WP isa (.loop (jstep J c add).inline .ne) s _
-  refine WP.loop (M := isa) (fun n (t : State) => n ≤ 385 ∧ 1 ≤ n ∧ JInv J c base T size u v ri Q row Tq E n (accN c row Tq u v (385 - n)) t ∧ LK base (.rbx :: pR) s t)
-    (fun n t ⟨hn, h1, hI, hk⟩ => ?_) 385 s ⟨by omega, by omega, by exact h, LK.refl _ _ _⟩
-  obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
-  refine WP.mono (jstep_ok hadd hL hri hrv (by omega) hI) fun t' ⟨⟨I', z⟩, k'⟩ => ?_
-  have e : stepAcc c row Tq u v j (accN c row Tq u v (385 - (j + 1))) = accN c row Tq u v (385 - j) := by
-    rw [show 385 - j = 385 - (j + 1) + 1 by omega]
-    show _ = stepAcc c row Tq u v (384 - (385 - (j + 1))) _
-    rw [show 384 - (385 - (j + 1)) = j by omega]
-  rw [e] at I'
-  by_cases h0 : j = 0
-  · subst h0
-    exact Or.inl ⟨by simp only [eval, z]; rfl, I', hk.trans k'⟩
-  · exact Or.inr ⟨by simp only [eval, z, h0]; rfl, j, by omega, by omega, by omega, I', hk.trans k'⟩
+      JInv J c base T size u v ri Q row Tq E 0 (accN 385 9 (gTab p c row) Tq u v 0) t ∧ LK base (.rbx :: pR) s t := by
+  refine dloop_ok (N := 385) (I := fun j t => JInv J c base T size u v ri Q row Tq E j (accN 385 9 (gTab p c row) Tq u v j) t ∧ LK base (.rbx :: pR) s t) (by decide)
+    (fun j hj t ⟨hI, hk⟩ => ?_) ⟨by rw [accN_top]; exact h, LK.refl _ _ _⟩
+  refine WP.mono (jstep_ok hadd hL hri hrv hj hI) fun t' ⟨⟨I', z⟩, k'⟩ => ?_
+  rw [accN_step (gTab p c row) Tq u v hj] at I'
+  exact ⟨⟨I', hk.trans k'⟩, z⟩
 
 /-! ### What is around the loop -/
 
@@ -1324,15 +952,6 @@ theorem zeroA_chk : linChk par0 8 [] zeroJ (zeroA ++ load 8 SLOTS) = some () := 
 theorem accX_zero (i : Nat) : accX (0 : Fin p) 0 0 i = 0 := by
   unfold accX
   split <;> grind -lia
-
-theorem ctr_ok (s : State) {N : Nat} (hN : N < 2 ^ 31) :
-    WP isa (.block [.alu32 .xor .r15 (.reg .r15), .mov32 .rbx (.imm (BitVec.ofNat 32 N))]) s fun t =>
-      ((t.gpr .r15 = 0 ∧ t.gpr .rbx = BitVec.ofNat 64 N) ∧ t.mem = s.mem) ∧ KeepRegs [.r15, .rbx] s t := by
-  refine wpk _ ?_ rfl
-  xrun []
-  refine BitVec.eq_of_toNat_eq ?_
-  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-  omega
 
 /-- The accumulator with no point yet, the counter and the pointer to the constants. -/
 theorem jinit_ok (hL : JLay J c size) (hR : JApart c size [(RI, 64)]) (hT : J.tbl + 1920 ≤ RI) (hri : limbWords ri < 2 ^ (64 * 8))
@@ -1428,43 +1047,9 @@ structure JWLay (J : JacWinCfg) (c : Joint.Cfg) (size srcU srcV : Nat) (V : List
   tri : J.tbl + 1920 ≤ RI
   out : JApart c size (oW J)
 
-/-- The affine coordinates of a point. -/
-def xyOf : Point Cv → Fin p × Fin p
-  | .infinity => (0, 0)
-  | .affine x y => (x, y)
-
-/-- The coordinates of `Q`'s odd multiples. -/
-def qTab (Q : Point Cv) (i : Nat) : Fin p × Fin p := xyOf (mul (2 * i - 1) Q)
-
-theorem xyOf_inv (hC : Law Cv) {x y : Fe Cv} {A : Point Cv} (h : InvJ Cv x y 1 A) (h1 : (1 : Fe Cv) ≠ 0) :
-    x = (xyOf A).1 ∧ y = (xyOf A).2 ∧ A ≠ .infinity := by
-  cases A with
-  | infinity => exact absurd ((h.z_zero_iff hC).mpr rfl) h1
-  | affine a b =>
-    have e := h.affine_coords hC
-    refine ⟨?_, ?_, nofun⟩
-    · have := e.1; show x = a; grind
-    · have := e.2; show y = b; grind
-
 section
 variable {J : JacWinCfg} {c : Joint.Cfg} {base T : Addr} {size u v ri srcU srcV : Nat} {G Q : Point Cv} {V IW : List (Nat × Nat)}
   {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {E : Nat → Fe Cv}
-
-/-- What the code starts from. -/
-structure JSt (c : Joint.Cfg) (base T : Addr) (size srcU srcV u v : Nat) {G : Point Cv} (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c))
-    (E : Nat → Fe Cv) (s : State) : Prop where
-  field : Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E s
-  gen : JointGenerator c Cv base T size row s
-  u : wordsVal s.mem base srcU c.K.M.n = u
-  v : wordsVal s.mem base srcV c.K.M.n = v
-  gtab : GTab base T size s
-
-/-- `Q`, whose coordinates `E` gives. -/
-structure JPt {C : Curve} (c : Joint.Cfg) (E : Nat → Fe C) (Q : Point C) : Prop where
-  rep : Rep C (E c.K.P.x) (E c.K.P.y) (E c.K.P.z) Q
-  inv : InvJ C (E c.K.P.x) (E c.K.P.y) (E c.K.P.z) Q
-  one : E c.K.P.z = 1
-  zero : E c.K.zero = 0
 
 /-- With the table of `Q`'s odd multiples. -/
 structure JTb (J : JacWinCfg) (c : Joint.Cfg) (base T : Addr) (size srcU srcV u v : Nat) {G : Point Cv} (Q : Point Cv)
@@ -1478,7 +1063,7 @@ structure JDg (J : JacWinCfg) (c : Joint.Cfg) (base T : Addr) (size u v : Nat) {
   tab : TabQ J base (qTab Q) s.mem
   kok : KOk base s.mem
 
-theorem JSt.jacWinPt (hL : JWLay J c size srcU srcV V) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) (hQ : JPt c E Q) {s : State}
+theorem jacWinPt_of (hL : JWLay J c size srcU srcV V) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) (hQ : JPt c E Q) {s : State}
     (h : JSt c base T size srcU srcV u v row E s) : JacWinPt J Cv base s Q := by
   have en : J.M.n = c.K.M.n := hL.vl.n6.trans hL.jl.n.symm
   have m (x : Nat) (hx : x ∈ [c.K.P.x, c.K.P.y, c.K.P.z]) : x ∈ winRo c.K := by
@@ -1508,7 +1093,7 @@ theorem jtab_ok (hL : JWLay J c size srcU srcV V) (hV : VW J V IW) (hp : UnitMod
   have hnw := h.field.scr.nowrap
   have hQ0 : Q ≠ .infinity := (xyOf_inv hC (by have := hQp.inv; rw [hQp.one] at this; exact this) h1).2.2
   refine WP.mono_syms (vtab_ok hL.vl hV (by rw [en]; exact hp) hC hO hM3 hQ hQ0 hI (n := 7) (by decide) (by decide) hri (by rw [en]; exact hri')
-    h.field.scr (hL.mod h.field.mod) (h.jacWinPt hL hp hQp)) fun t ⟨st, _, kt, Ut, kk, Et⟩ sy => ?_
+    h.field.scr (hL.mod h.field.mod) (jacWinPt_of hL hp hQp h)) fun t ⟨st, _, kt, Ut, kk, Et⟩ sy => ?_
   have ws (x : Nat) (hx : x ∈ srcU :: srcV :: winRo c.K) : wordsVal t.mem base x c.K.M.n = wordsVal s.mem base x c.K.M.n :=
     Ut.wordsVal (hL.live x hx).1 (by have := (hL.live x hx).2; omega)
   have xy (i : Nat) (h1' : 1 ≤ i) (h8 : i ≤ 8) := xyOf_inv hC (Et i h1' h8).2.2 h1
@@ -1531,21 +1116,19 @@ theorem jprep_ok (hL : JWLay J c size srcU srcV V) (hP : JointPrepLayout c size 
   refine WP.mono (jointMulPrep_ok hP hN h.field hQp.inv hQp.one hQp.zero h.gen h.u h.v) fun t ⟨it, wt, kt, ut⟩ => ?_
   have wv (d : Nat) (hd : J.tbl ≤ d) (hd' : d + 48 ≤ J.tbl + 1920) : wordsVal t.mem base d 6 = wordsVal s.mem base d 6 :=
     ut.wordsVal (fun w hw => by have := (hL.prep w hw).1; omega) (by omega)
-  refine ⟨⟨⟨it, wt, by rw [kt.rd, kt.wr]; exact h.gtab.1, h.gtab.2⟩, fun i h1 h8 => ?_, fun i hi => ?_⟩, ut⟩
-  · rw [wv _ (by omega) (by omega), wv _ (by omega) (by omega)]
-    exact h.tab i h1 h8
-  · rw [ut.word (fun w hw => by have := (hL.prep w hw).2; omega) (by omega)]
-    exact h.kok i hi
+  refine ⟨⟨⟨it, wt, by rw [kt.rd, kt.wr]; exact h.gtab.1, h.gtab.2⟩, h.tab.keep wv, fun i hi => ?_⟩, ut⟩
+  rw [ut.word (fun w hw => by have := (hL.prep w hw).2; omega) (by omega)]
+  exact h.kok i hi
 
 /-- `R` as the accumulator in the vectors was. -/
 structure JRes (c : Joint.Cfg) (base T : Addr) (size u v : Nat) {G : Point Cv} (Q : Point Cv)
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (acc : Acc3) (t : State) : Prop extends JIn c base T size u v Q row E t where
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (acc : Acc3 p) (t : State) : Prop extends JIn c base T size u v Q row E t where
   lt : ∀ x ∈ [c.K.R.x, c.K.R.y, c.K.R.z], wordsVal t.mem base x c.K.M.n < Cv.p
   x : tmv Cv c.K.M.n base t c.K.R.x = (4 * (tr acc).1 : Fin p)
   y : tmv Cv c.K.M.n base t c.K.R.y = (8 * (tr acc).2.1 : Fin p)
   z : tmv Cv c.K.M.n base t c.K.R.z = (2 * (tr acc).2.2 : Fin p)
 
-theorem jout_ok (hL : JWLay J c size srcU srcV V) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) {acc : Acc3} {s : State} {j : Nat}
+theorem jout_ok (hL : JWLay J c size srcU srcV V) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) {acc : Acc3 p} {s : State} {j : Nat}
     (h : JInv J c base T size u v ri Q row (qTab Q) E j acc s) :
     WP isa (outR J (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p)).inline s fun t => JRes c base T size u v Q row E acc t ∧
       Unch base (oW J) s.mem t.mem := by
@@ -1556,7 +1139,7 @@ theorem jout_ok (hL : JWLay J c size srcU srcV V) (hp : UnitMod Cv.p (2 ^ (64 * 
   exact ⟨⟨h.core.toJIn.unch hL.out ft.scr ft.keep.rd ft.keep.wr ft.unch sy, lt, ex, ey, ez⟩, ft.unch⟩
 
 theorem jzero_ok (hL : JWLay J c size srcU srcV V) (hN : Lay c.K.M size (· ∈ nafSlots c.K))
-    (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) {acc : Acc3} {s : State} (h : JRes c base T size u v Q row E acc s) :
+    (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) {acc : Acc3 p} {s : State} (h : JRes c base T size u v Q row E acc s) :
     WP isa (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) s fun t => (JRes c base T size u v Q row E acc t ∧
       t.zf = some (decide (2 * (tr acc).2.2 = 0))) ∧ Unch base (oW J) s.mem t.mem := by
   have rs (x : Nat) (hx : x ∈ [c.K.R.x, c.K.R.y, c.K.R.z]) : x ∈ nafSlots c.K := by
@@ -1572,12 +1155,15 @@ theorem jzero_ok (hL : JWLay J c size srcU srcV V) (hN : Lay c.K.M size (· ∈ 
   exact ⟨⟨⟨h.toJIn.unch hL.out ie.scr ke.rd ke.wr U sy, ie.lt, (ie.val _ (by simp)).trans h.x, (ie.val _ (by simp)).trans h.y,
     (ie.val _ (by simp)).trans h.z⟩, ez.trans (congrArg (fun z : Fin p => some (decide (z = 0))) h.z)⟩, U⟩
 
-/-- `[u]G + [v]Q` in `R`. -/
-structure JFin {C : Curve} (c : Joint.Cfg) (base : Addr) (size : Nat) (A : Point C) (t : State) : Prop where
-  scr : Scr t base size
-  x : wordsVal t.mem base c.K.R.x c.K.M.n < C.p
-  z : wordsVal t.mem base c.K.R.z c.K.M.n < C.p
-  point : InvJ C (tmv C c.K.M.n base t c.K.R.x) (tmv C c.K.M.n base t c.K.R.y) (tmv C c.K.M.n base t c.K.R.z) A
+theorem JRes.fin (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : Acc3 p} {A : Point Cv} (h : AccPt (C := Cv) acc A) {t : State}
+    (r : JRes c base T size u v Q row E acc t) (hz : 2 * (tr acc).2.2 ≠ 0) : JFin c base size A t := by
+  refine ⟨r.field.scr, r.lt _ (by simp), r.lt _ (by simp), ?_⟩
+  have := accPt_out hC h2 h hz
+  have ex := r.x
+  have ey := r.y
+  have ez := r.z
+  show InvJ Cv _ _ _ _
+  exact (congr (congr (congrArg (InvJ Cv) ex) ey) ez ▸ this)
 
 /-- What `jwindow` writes. -/
 def jwWr (J : JacWinCfg) (c : Joint.Cfg) (V : List (Nat × Nat)) : List (Nat × Nat) :=
@@ -1614,28 +1200,16 @@ theorem jwindow_ok (hL : JWLay J c size srcU srcV V) (hV : VW J V IW) (hA : Join
   have U : Unch base (jwWr J c V) s.mem g.mem := ((((((ua.trans ub).trans ud).trans ke.unch).trans uf).trans ug)).mono fun w hw => by
     simp only [jwWr, List.mem_append, List.mem_cons] at hw ⊢
     grind
-  have hpt := accN_pt hC hM3 h2 row hL.jl.g9 hT hG hQ (B := 64 * c.K.M.n) (by rw [hL.jl.n]) hu hv 385 (Nat.le_refl _)
+  have hpt := accN_pt (gw := 9) (H := jointGTop c) hC hM3 h2 (fun k j => by have := gmag_le (Or.inr hL.jl.g9) k j; rw [hL.jl.g9] at this; exact this) (gTab_pts row) hT hG hQ
+    (N := 385) (B := 64 * c.K.M.n) (by rw [hL.jl.n]) hu hv 385 (Nat.le_refl _)
   rw [show 385 - 385 = 0 from rfl, jointPoint_zero (gw := 9)] at hpt
-  generalize accN c row (qTab Q) u v 385 = acc at jg zg hpt
   refine WP.ite _ zg (fun _ => ?_) (fun hz => ?_)
   · refine WP.mono (jointMulWindow_ok hA hN hp hC hd hD hOne hOneVal hG hQ hZ hu hv (jg.field.to_tmv (C := Cv)) jg.input) fun t ⟨kt, ct, _⟩ => ?_
     refine ⟨⟨ct.field.scr, ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.point⟩,
       (U.trans kt.unch).mono fun w hw => by
         simp only [jwWr, List.mem_append, List.mem_cons] at hw ⊢
         grind⟩
-  · refine WP.block_nil ⟨⟨jg.field.scr, jg.lt _ (by simp), jg.lt _ (by simp), ?_⟩, U⟩
-    have hz' := of_decide_eq_false hz
-    cases acc with
-    | none => exact absurd (show (2 : Fe Cv) * 0 = 0 by grind) hz'
-    | some a =>
-      have hi : InvJ Cv a.1 a.2.1 a.2.2 (add (mul u G) (mul v Q)) := hpt.resolve_left fun h0 =>
-        hz' ((congrArg (fun z : Fin p => 2 * z) h0).trans (show (2 : Fe Cv) * 0 = 0 by grind))
-      have := InvJ2 hC h2 hi
-      have ex := jg.x
-      have ey := jg.y
-      have ez := jg.z
-      show InvJ Cv _ _ _ _
-      exact (congr (congr (congrArg (InvJ Cv) ex) ey) ez ▸ this)
+  · exact WP.block_nil ⟨jg.fin hC h2 hpt (of_decide_eq_false hz), U⟩
 
 end
 
@@ -1656,19 +1230,12 @@ structure JChecks (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2 ri : Nat)
   out : RegCT [.rdi, .r10] (outR J r2).inline
   zero : RegCT [.rdi] (.block (Jacobian.zeroTest c.K.M.n c.K.R.z))
 
-/-- A part of the code: constant time from registers that agree, where each run leaves `F`. -/
-theorem rel_stage {rs : List Reg} {c : Prog isa} (hc : RegCT rs c) {I F : State → Prop}
-    (hr : ∀ s t, I s → I t → ∀ r ∈ rs, s.gpr r = t.gpr r) (hw : ∀ s, I s → WP isa c s F) :
-    RelCT isa (fun s t => I s ∧ I t) c (fun s t => F s ∧ F t) :=
-  (RelCT.wp (Q := fun _ _ => True) (fun _ _ _ _ _ _ h es et => ⟨hc _ _ _ _ _ _ trivial trivial (Taint.agree_ofRegs (hr _ _ h.1 h.2)) es et, trivial⟩)
-    (fun s t h => ⟨hw s h.1, hw t h.2⟩)).mono (fun _ _ h => h) (fun _ _ h => h.2)
-
 section
 variable {J : JacWinCfg} {c : Joint.Cfg} {base T : Addr} {size u v ri srcU srcV : Nat} {G Q : Point Cv} {V IW : List (Nat × Nat)}
   {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {E : Nat → Fe Cv} {Tq : Nat → Fin p × Fin p} {inv : Prog isa} {r2 : Nat}
 
 /-- The registers the loop's code reads through or branches on are the same in two runs. -/
-theorem JInv.regs {j : Nat} {acc : Acc3} {s t : State}
+theorem JInv.regs {j : Nat} {acc : Acc3 p} {s t : State}
     (hs : JInv J c base T size u v ri Q row Tq E j acc s) (ht : JInv J c base T size u v ri Q row Tq E j acc t) :
     ∀ r ∈ [Reg.rdi, .r10, .r15, .rbx], s.gpr r = t.gpr r := by
   intro r hr
@@ -1681,11 +1248,11 @@ theorem JInv.regs {j : Nat} {acc : Acc3} {s t : State}
 
 /-- The state after a digit is read: `r8` and the flag are the same in two runs. -/
 def JRd (J : JacWinCfg) (c : Joint.Cfg) (base T : Addr) (size u v ri : Nat) {G : Point Cv} (Q : Point Cv)
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (j : Nat) (acc : Acc3)
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (j : Nat) (acc : Acc3 p)
     (x : BitVec 64) (z : Bool) (t : State) : Prop :=
   JInv J c base T size u v ri Q row Tq E j acc t ∧ t.gpr .r8 = x ∧ t.zf = some z
 
-theorem jqRead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
+theorem jqRead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3 p} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
     WP isa (.block (Naf.digitRead c.K)) s
       (JRd J c base T size u v ri Q row Tq E j acc ((FastNaf.byte 5 v j).setWidth 64) (decide (FastNaf.byte 5 v j = 0))) := by
   have hn := hL.n
@@ -1695,13 +1262,13 @@ theorem jqRead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s 
   refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (nafRead_ok h.rdy.scr hbytes h.rbx (h.core.input.peer j (by rw [hn]; omega)))) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
   exact ⟨h.lk hL (LK.regs (Keeps.regs ka) ka.2.1) (by decide) sa (h.acc.vk av ka.2.1 (Keeps.regs ka) (by decide)) ((ka.1 .rbx (by decide)).trans h.rbx), a8, az⟩
 
-theorem jgRead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
+theorem jgRead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3 p} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
     WP isa (.block (Joint.fixedRead c)) s
       (JRd J c base T size u v ri Q row Tq E j acc ((FastNaf.word u j).setWidth 64) (decide (FastNaf.magnitude 9 u j = 0))) := by
   refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk (by rw [Joint.fixedRead, ite_eq_left hL.g9]; rfl) (gRead_ok hL h.rdy.scr h.core hj h.rbx)) fun a ⟨⟨a8, az, ka⟩, av⟩ sa => ?_
   exact ⟨h.lk hL (LK.regs (Keeps.regs ka) ka.2.1) (by decide) sa (h.acc.vk av ka.2.1 (Keeps.regs ka) (by decide)) ((ka.1 .rbx (by decide)).trans h.rbx), a8, az⟩
 
-theorem JRd.regs {j : Nat} {acc : Acc3} {x : BitVec 64} {z : Bool} {s t : State}
+theorem JRd.regs {j : Nat} {acc : Acc3 p} {x : BitVec 64} {z : Bool} {s t : State}
     (hs : JRd J c base T size u v ri Q row Tq E j acc x z s) (ht : JRd J c base T size u v ri Q row Tq E j acc x z t) :
     ∀ r ∈ [Reg.rdi, .r10, .r8, .r15], s.gpr r = t.gpr r := by
   intro r hr
@@ -1713,53 +1280,37 @@ theorem JRd.regs {j : Nat} {acc : Acc3} {x : BitVec 64} {z : Bool} {s t : State}
   · exact hs.1.regs ht.1 _ (by simp)
 
 /-- A digit of `Q`'s scalar, in two runs. -/
-theorem jq_relCT (hk : JChecks J c inv r2 ri) (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} :
+theorem jq_relCT (hk : JChecks J c inv r2 ri) (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3 p} :
     RelCT isa (fun s t => JInv J c base T size u v ri Q row Tq E j acc s ∧ JInv J c base T size u v ri Q row Tq E j acc t)
       (qPass J c addOrSet).inline (fun s t => JInv J c base T size u v ri Q row Tq E j (qNext Tq v j acc) s ∧
         JInv J c base T size u v ri Q row Tq E j (qNext Tq v j acc) t) := by
-  have tr : RelCT isa (fun s t => JInv J c base T size u v ri Q row Tq E j acc s ∧ JInv J c base T size u v ri Q row Tq E j acc t)
-      (qPass J c addOrSet).inline (fun _ _ => True) := by
-    refine RelCT.seq (rel_stage hk.qRead (fun s t hs ht r hr => hs.regs ht r (by
+  refine pass_relCT (rel_stage hk.qRead (fun s t hs ht r hr => hs.regs ht r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-      rcases hr with rfl | rfl <;> simp)) (fun s h => jqRead_ok hL hj h)) ?_
-    refine RelCT.ite (fun s t h => ?_) (RelCT.block_nil fun _ _ _ => trivial) ?_
-    · show s.zf = t.zf
-      exact h.1.2.2.trans h.2.2.2.symm
-    · exact fun s t _ _ _ _ h es et => ⟨hk.qBody _ _ _ _ _ _ trivial trivial (Taint.agree_ofRegs (h.1.1.regs h.1.2)) es et, trivial⟩
-  have w (s : State) (h : JInv J c base T size u v ri Q row Tq E j acc s) :
-      WP isa (qPass J c addOrSet).inline s (JInv J c base T size u v ri Q row Tq E j (qNext Tq v j acc)) :=
-    WP.mono_syms (qPass_ok rfl hL h.rdy h.core hj h.rbx h.acc) fun d ⟨ld, Ad⟩ sd =>
+      rcases hr with rfl | rfl <;> simp)) (fun s h => jqRead_ok hL hj h)) (fun s t hs ht => hs.2.2.trans ht.2.2.symm) ?_ ?_
+  · exact fun s t _ _ _ _ h es et => ⟨hk.qBody _ _ _ _ _ _ trivial trivial (Taint.agree_ofRegs (h.1.regs h.2)) es et, trivial⟩
+  · exact fun s h => WP.mono_syms (qPass_ok rfl hL h.rdy h.core hj h.rbx h.acc) fun d ⟨ld, Ad⟩ sd =>
       h.lk hL ld (by decide) sd Ad ((ld.keep.gpr .rbx (by decide)).trans h.rbx)
-  exact (tr.wp (fun s t h => ⟨w s h.1, w t h.2⟩)).mono (fun _ _ h => h) (fun _ _ h => h.2)
 
-theorem JInv.tsym {j : Nat} {acc : Acc3} {s : State} (hs : JInv J c base T size u v ri Q row Tq E j acc s) : s.syms c.tsym = T :=
+theorem JInv.tsym {j : Nat} {acc : Acc3 p} {s : State} (hs : JInv J c base T size u v ri Q row Tq E j acc s) : s.syms c.tsym = T :=
   (hs.core.input.external 1 (Nat.le_refl 1) (by unfold jointGTop; split <;> omega) (by decide)).symbol
 
 /-- A digit of the generator's scalar, in two runs. -/
 theorem jg_relCT (hk : JChecks J c inv r2 ri) (hL : JLay J c size) (hri : ri < p)
-    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {j : Nat} (hj : j < 385) {acc : Acc3} :
+    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {j : Nat} (hj : j < 385) {acc : Acc3 p} :
     RelCT isa (fun s t => JInv J c base T size u v ri Q row Tq E j acc s ∧ JInv J c base T size u v ri Q row Tq E j acc t)
-      (gPass c addOrSet).inline (fun s t => JInv J c base T size u v ri Q row Tq E j (gNext c row u j acc) s ∧
-        JInv J c base T size u v ri Q row Tq E j (gNext c row u j acc) t) := by
-  have tr : RelCT isa (fun s t => JInv J c base T size u v ri Q row Tq E j acc s ∧ JInv J c base T size u v ri Q row Tq E j acc t)
-      (gPass c addOrSet).inline (fun _ _ => True) := by
-    refine RelCT.seq (rel_stage hk.gRead (fun s t hs ht r hr => hs.regs ht r (by
+      (gPass c addOrSet).inline (fun s t => JInv J c base T size u v ri Q row Tq E j (gNext 9 (gTab p c row) u j acc) s ∧
+        JInv J c base T size u v ri Q row Tq E j (gNext 9 (gTab p c row) u j acc) t) := by
+  refine pass_relCT (rel_stage hk.gRead (fun s t hs ht r hr => hs.regs ht r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-      rcases hr with rfl | rfl <;> simp)) (fun s h => jgRead_ok hL hj h)) ?_
-    refine RelCT.ite (fun s t h => ?_) (RelCT.block_nil fun _ _ _ => trivial) ?_
-    · show s.zf = t.zf
-      exact h.1.2.2.trans h.2.2.2.symm
-    · refine fun s t _ _ _ _ h es et => ⟨hk.gBody _ _ _ _ _ _ trivial trivial ⟨Taint.agree_ofRegs (h.1.1.regs h.1.2), fun n hn => ?_⟩ es et, trivial⟩
-      rw [List.mem_singleton] at hn; subst hn
-      exact h.1.1.1.tsym.trans h.1.2.1.tsym.symm
-  have w (s : State) (h : JInv J c base T size u v ri Q row Tq E j acc s) :
-      WP isa (gPass c addOrSet).inline s (JInv J c base T size u v ri Q row Tq E j (gNext c row u j acc)) :=
-    WP.mono_syms (gPass_ok rfl hL hri hrv h.rdy h.core hj h.rbx h.acc) fun d ⟨ld, Ad⟩ sd =>
+      rcases hr with rfl | rfl <;> simp)) (fun s h => jgRead_ok hL hj h)) (fun s t hs ht => hs.2.2.trans ht.2.2.symm) ?_ ?_
+  · refine fun s t _ _ _ _ h es et => ⟨hk.gBody _ _ _ _ _ _ trivial trivial ⟨Taint.agree_ofRegs (h.1.regs h.2), fun n hn => ?_⟩ es et, trivial⟩
+    rw [List.mem_singleton] at hn; subst hn
+    exact h.1.1.tsym.trans h.2.1.tsym.symm
+  · exact fun s h => WP.mono_syms (gPass_ok rfl hL hri hrv h.rdy h.core hj h.rbx h.acc) fun d ⟨ld, Ad⟩ sd =>
       h.lk hL ld (by decide) sd Ad ((ld.keep.gpr .rbx (by decide)).trans h.rbx)
-  exact (tr.wp (fun s t h => ⟨w s h.1, w t h.2⟩)).mono (fun _ _ h => h) (fun _ _ h => h.2)
 
 /-- The accumulator's doubling, with the counter. -/
-theorem jhead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s : State}
+theorem jhead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3 p} {s : State}
     (h : JInv J c base T size u v ri Q row Tq E (j + 1) acc s) :
     WP isa (.seq (.block [.alu .sub .rbx (.imm 1)]) dbl.inline) s (JInv J c base T size u v ri Q row Tq E j (accDbl acc)) := by
   have hz := hL.sz
@@ -1769,18 +1320,18 @@ theorem jhead_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s :
   exact WP.mono_syms (accDbl_ok (by omega) ia.rdy ia.acc) fun b ⟨lb, Ab⟩ sb => ia.lk hL lb (by simp) sb Ab ((lb.keep.gpr .rbx (by simp)).trans ab)
 
 /-- The test of the counter. -/
-theorem jtest_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
+theorem jtest_ok (hL : JLay J c size) {j : Nat} (hj : j < 385) {acc : Acc3 p} {s : State} (h : JInv J c base T size u v ri Q row Tq E j acc s) :
     WP isa (.block [.alu .test .rbx (.reg .rbx)]) s fun t => JInv J c base T size u v ri Q row Tq E j acc t ∧ t.zf = some (decide (j = 0)) :=
   WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (testRbx_ok s (by omega) h.rbx)) fun _ ⟨⟨fz, kf⟩, fv⟩ sf =>
     ⟨h.lk hL (LK.regs (Keeps.regs kf) kf.2.1) (by simp) sf (h.acc.vk fv kf.2.1 (Keeps.regs kf) (by simp)) ((kf.1 .rbx (by simp)).trans h.rbx), fz⟩
 
 /-- A digit of each scalar, in two runs. -/
 theorem jstep_relCT (hk : JChecks J c inv r2 ri) (hL : JLay J c size) (hri : ri < p)
-    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {j : Nat} (hj : j < 385) {acc : Acc3} :
+    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) {j : Nat} (hj : j < 385) {acc : Acc3 p} :
     RelCT isa (fun s t => JInv J c base T size u v ri Q row Tq E (j + 1) acc s ∧ JInv J c base T size u v ri Q row Tq E (j + 1) acc t)
       (jstep J c addOrSet).inline
-      (fun s t => (JInv J c base T size u v ri Q row Tq E j (stepAcc c row Tq u v j acc) s ∧ s.zf = some (decide (j = 0))) ∧
-        JInv J c base T size u v ri Q row Tq E j (stepAcc c row Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) := by
+      (fun s t => (JInv J c base T size u v ri Q row Tq E j (stepAcc 9 (gTab p c row) Tq u v j acc) s ∧ s.zf = some (decide (j = 0))) ∧
+        JInv J c base T size u v ri Q row Tq E j (stepAcc 9 (gTab p c row) Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) := by
   show RelCT isa _ (.seq (.block [.alu .sub .rbx (.imm 1)]) (.seq dbl.inline (.seq (qPass J c addOrSet).inline
     (.seq (gPass c addOrSet).inline (.block [.alu .test .rbx (.reg .rbx)]))))) _
   apply RelCT.assoc
@@ -1797,44 +1348,13 @@ theorem jloop_relCT (hk : JChecks J c inv r2 ri) (hL : JLay J c size) (hri : ri 
     (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) :
     RelCT isa (fun s t => JInv J c base T size u v ri Q row Tq E 385 none s ∧ JInv J c base T size u v ri Q row Tq E 385 none t)
       (Code.loop (jstep J c addOrSet) .ne).inline
-      (fun s t => JInv J c base T size u v ri Q row Tq E 0 (accN c row Tq u v 385) s ∧
-        JInv J c base T size u v ri Q row Tq E 0 (accN c row Tq u v 385) t) := by
-  let R := fun (j : Nat) (s t : State) => JInv J c base T size u v ri Q row Tq E j (accN c row Tq u v (385 - j)) s ∧
-    JInv J c base T size u v ri Q row Tq E j (accN c row Tq u v (385 - j)) t
-  let I := fun (j : Nat) (s t : State) => 1 ≤ j ∧ j ≤ 385 ∧ R j s t
-  have hs : ∀ j, RelCT isa (I j) (jstep J c addOrSet).inline (fun s t =>
-      eval .ne s = eval .ne t ∧ (eval .ne s = some false → R 0 s t) ∧
-      (eval .ne s = some true → ∃ n < j, I n s t)) := by
-    intro j
-    by_cases hj : 1 ≤ j
-    · by_cases hb : j ≤ 385
-      · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-        have ea : accN c row Tq u v (385 - i) = stepAcc c row Tq u v i (accN c row Tq u v (385 - (i + 1))) := by
-          rw [show 385 - i = (385 - (i + 1)) + 1 by omega, accN, show 384 - (385 - (i + 1)) = i by omega]
-        refine (jstep_relCT hk hL hri hrv (j := i) (by omega) (acc := accN c row Tq u v (385 - (i + 1)))).mono
-          (P' := I (i + 1)) (fun _ _ h => h.2.2) ?_
-        intro s t ⟨⟨is, sz⟩, it, tz⟩
-        have se : eval .ne s = some (!decide (i = 0)) := by change s.zf.map (!·) = _; rw [sz]; rfl
-        have te : eval .ne t = some (!decide (i = 0)) := by change t.zf.map (!·) = _; rw [tz]; rfl
-        have hp : R i s t := by
-          show JInv J c base T size u v ri Q row Tq E i (accN c row Tq u v (385 - i)) s ∧ _
-          rw [ea]; exact ⟨is, it⟩
-        refine ⟨se.trans te.symm, ?_, ?_⟩
-        · intro he'
-          have hz : i = 0 := by
-            by_contra hz
-            simp only [se, hz, decide_false, Bool.not_false] at he'
-            cases he'
-          exact hz ▸ hp
-        · intro he'
-          have hz : i ≠ 0 := by
-            intro hz
-            simp only [se, hz, decide_true, Bool.not_true] at he'
-            cases he'
-          exact ⟨i, by omega, by omega, by omega, hp⟩
-      · exact RelCT.of_false (fun _ _ h => hb h.2.1)
-    · exact RelCT.of_false (fun _ _ h => hj h.1)
-  exact (RelCT.loop I hs 385).mono (fun _ _ h => ⟨by decide, by decide, h⟩) (fun _ _ h => h)
+      (fun s t => JInv J c base T size u v ri Q row Tq E 0 (accN 385 9 (gTab p c row) Tq u v 0) s ∧
+        JInv J c base T size u v ri Q row Tq E 0 (accN 385 9 (gTab p c row) Tq u v 0) t) := by
+  have := dloop_relCT (N := 385) (I := fun j => JInv J c base T size u v ri Q row Tq E j (accN 385 9 (gTab p c row) Tq u v j)) (by decide) fun j hj =>
+    (jstep_relCT hk hL hri hrv hj (acc := accN 385 9 (gTab p c row) Tq u v (j + 1))).mono (fun _ _ h => h) fun s t h => by
+      rw [accN_step (gTab p c row) Tq u v hj] at h; exact h
+  rw [accN_top] at this
+  exact this
 
 /-- `jwindow`, in two runs from the same scalars and point. -/
 theorem jwindow_relCT (hL : JWLay J c size srcU srcV V) (hV : VW J V IW) (hA : JointAddLayout c size) (hN : JointInitLayout c size)

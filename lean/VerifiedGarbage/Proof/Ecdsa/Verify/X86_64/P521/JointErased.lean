@@ -18,6 +18,9 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointLitAdx
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointLitAdx
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # ECDSA verification over P-521 on x86-64: the ABI's checks of every instruction, on the code without its displacements
@@ -51,8 +54,15 @@ def jointVerifyP521AdxErased : Prog isa := Code.erase jointVerifyP521Adx
 
 materialize_shared jointVerifyP521AdxErased
 
-theorem jointVerifyP521Adx_inlineOk : jointVerifyP521Adx.InlineOk = true :=
-  Code.inlineOk_of_erase (show jointVerifyP521AdxErased.InlineOk = true by lit_decide)
+/-- `InlineOkN`, calls nested two deep (the points, `vg_p521_joint_adx`, call the products). -/
+theorem jointVerifyP521Adx_inlineOk : jointVerifyP521Adx.InlineOkN 2 = true :=
+  Code.inlineOkN_of_erase (show jointVerifyP521AdxErased.InlineOkN 2 = true by lit_decide)
+
+/-- The code the proofs run, with every call inlined. -/
+abbrev jointVerifyP521AdxF : Prog isa :=
+  Cfg.jointVerifyU Impl.Ecdsa.X86_64.p521x (Cfg.jointPoints Impl.Ecdsa.X86_64.p521x Impl.P521.X86_64.publicJointAdx jointDoubleP521Adx)
+
+theorem jointVerifyP521Adx_inlineAll : jointVerifyP521Adx.inlineAll = jointVerifyP521AdxF.inline := by kernel_rfl
 
 theorem jointVerifyP521Adx_rspMxcsr :
     jointVerifyP521Adx.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=

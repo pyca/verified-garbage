@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p521_verify_adx` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_ADX_FEATURES`); or else `vg_ecdsa_p521_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p521_verify_ifma` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_IFMA_FEATURES`); `vg_ecdsa_p521_verify_adx` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_ADX_FEATURES`); or else `vg_ecdsa_p521_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -18,10 +18,12 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
-/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_ecdsa_p521_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 1024]) -> u32 {
+    // SAFETY: it takes no argument and writes no memory but its stack.
+    verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
     type Impl = unsafe extern "sysv64" fn(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 1024]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
@@ -29,6 +31,11 @@ pub unsafe fn vg_ecdsa_p521_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_IFMA_FEATURES) }
+            || cpu.contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_IFMA_FEATURES)
+        {
+            return crate::ecdsa_p521::vg_ecdsa_p521_verify_ifma;
+        }
         if const { verified_garbage_cpu::target_contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_ADX_FEATURES) }
             || cpu.contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_ADX_FEATURES)
         {

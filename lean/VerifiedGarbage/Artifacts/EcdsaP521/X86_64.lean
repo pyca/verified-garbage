@@ -13,7 +13,10 @@ import VerifiedGarbage.Proof.P521.Comb75
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Lit
 import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
+import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64.Ifma
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointVerified
+import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointIfmaVerified
+import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointIfmaLit
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.LitAdx
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointLitAdx
@@ -113,12 +116,17 @@ open VG.Proof.P521.X86_64 (hasLaw)
 
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
+    { suffix := "_ifma"
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 104
+      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv hasLaw.prime
+      spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_spSafe },
+  Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_spSafe },
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx 104
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAdx_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAdx_spSafe }] ++
   Rfc6979.artifacts

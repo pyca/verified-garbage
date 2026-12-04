@@ -6,7 +6,7 @@
 
 vg_p521_limbs_ifma:
 	mov r10, rdi
-	add r10, 1432
+	add r10, 2440
 	mov rcx, rdi
 	mov rdx, rdi
 	mov r8d, 4

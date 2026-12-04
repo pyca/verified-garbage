@@ -181,4 +181,9 @@ def out1 : List Instr := limbs n [mk 29 1, mk 30 2] fun i => let t := (2 * n + Â
 
 end
 
+/-- The magnitude of the digit in `r8`, of `w` bits, and `r9` all ones if it is below zero, else zero. -/
+def signMag (w : Nat) : List Instr :=
+  [.mov .rax (.reg .r8), .shift .shr .rax (w - 1), .alu32 .xor .r9 (.reg .r9), .alu .sub .r9 (.reg .rax),
+    .alu .xor .r8 (.reg .r9), .alu .sub .r8 (.reg .r9), .alu .and .r8 (.imm (BitVec.ofNat 32 (2 ^ w - 1)))]
+
 end VG.Impl.Fe48.X86_64

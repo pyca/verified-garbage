@@ -176,51 +176,51 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+1976], rax
 	mov QWORD PTR [rdi+1984], rax
 	movabs rax, 4611686018427355136
-	mov QWORD PTR [rdi+1432], rax
-	mov QWORD PTR [rdi+1440], rax
-	mov QWORD PTR [rdi+1448], rax
-	mov QWORD PTR [rdi+1456], rax
+	mov QWORD PTR [rdi+2440], rax
+	mov QWORD PTR [rdi+2448], rax
+	mov QWORD PTR [rdi+2456], rax
+	mov QWORD PTR [rdi+2464], rax
 	movabs rax, 4611686018427371520
-	mov QWORD PTR [rdi+1464], rax
-	mov QWORD PTR [rdi+1472], rax
-	mov QWORD PTR [rdi+1480], rax
-	mov QWORD PTR [rdi+1488], rax
+	mov QWORD PTR [rdi+2472], rax
+	mov QWORD PTR [rdi+2480], rax
+	mov QWORD PTR [rdi+2488], rax
+	mov QWORD PTR [rdi+2496], rax
 	movabs rax, 140737488355327
-	mov QWORD PTR [rdi+1496], rax
-	mov QWORD PTR [rdi+1504], rax
-	mov QWORD PTR [rdi+1512], rax
-	mov QWORD PTR [rdi+1520], rax
+	mov QWORD PTR [rdi+2504], rax
+	mov QWORD PTR [rdi+2512], rax
+	mov QWORD PTR [rdi+2520], rax
+	mov QWORD PTR [rdi+2528], rax
 	movabs rax, 281474976710655
-	mov QWORD PTR [rdi+1528], rax
-	mov QWORD PTR [rdi+1536], rax
-	mov QWORD PTR [rdi+1544], rax
-	mov QWORD PTR [rdi+1552], rax
+	mov QWORD PTR [rdi+2536], rax
+	mov QWORD PTR [rdi+2544], rax
+	mov QWORD PTR [rdi+2552], rax
+	mov QWORD PTR [rdi+2560], rax
 	mov rax, -1
-	mov QWORD PTR [rdi+1560], rax
-	mov QWORD PTR [rdi+1568], rax
+	mov QWORD PTR [rdi+2568], rax
+	mov QWORD PTR [rdi+2576], rax
 	xor eax, eax
-	mov QWORD PTR [rdi+1576], rax
-	mov QWORD PTR [rdi+1584], rax
-	mov QWORD PTR [rdi+1592], rax
+	mov QWORD PTR [rdi+2584], rax
+	mov QWORD PTR [rdi+2592], rax
+	mov QWORD PTR [rdi+2600], rax
 	mov rax, -1
-	mov QWORD PTR [rdi+1600], rax
-	mov QWORD PTR [rdi+1608], rax
+	mov QWORD PTR [rdi+2608], rax
+	mov QWORD PTR [rdi+2616], rax
 	xor eax, eax
-	mov QWORD PTR [rdi+1616], rax
+	mov QWORD PTR [rdi+2624], rax
 	mov rax, -1
-	mov QWORD PTR [rdi+1624], rax
+	mov QWORD PTR [rdi+2632], rax
 	xor eax, eax
-	mov QWORD PTR [rdi+1632], rax
-	mov QWORD PTR [rdi+1640], rax
-	mov QWORD PTR [rdi+1648], rax
+	mov QWORD PTR [rdi+2640], rax
+	mov QWORD PTR [rdi+2648], rax
+	mov QWORD PTR [rdi+2656], rax
 	mov rax, -1
-	mov QWORD PTR [rdi+1656], rax
+	mov QWORD PTR [rdi+2664], rax
 	xor eax, eax
-	mov QWORD PTR [rdi+1664], rax
-	mov QWORD PTR [rdi+1672], rax
-	mov QWORD PTR [rdi+1680], rax
-	mov QWORD PTR [rdi+1688], rax
-	mov QWORD PTR [rdi+1696], rax
+	mov QWORD PTR [rdi+2672], rax
+	mov QWORD PTR [rdi+2680], rax
+	mov QWORD PTR [rdi+2688], rax
+	mov QWORD PTR [rdi+2696], rax
+	mov QWORD PTR [rdi+2704], rax
 	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2800
@@ -1970,7 +1970,7 @@ vg_ecdh_p521_ifma:
 	adc r8, 0
 	mov QWORD PTR [rdi+1360], r8
 	mov r10, rdi
-	add r10, 1432
+	add r10, 2440
 23:
 	sub rbx, 1
 	mov rdx, rbx
@@ -1992,7 +1992,7 @@ vg_ecdh_p521_ifma:
 	mov r8, rax
 	mov rdx, rdi
 	add rdx, 5376
-	mov QWORD PTR [rdi+1680], r9
+	mov QWORD PTR [rdi+2688], r9
 	vmovq xmm13, r8
 	vpbroadcastd ymm13, xmm13
 	mov ecx, 1

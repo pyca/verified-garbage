@@ -15,6 +15,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
 public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointErased
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointLitAdx
@@ -123,8 +124,8 @@ theorem jointVerify_p521_ok {s : State} (hp : VPre p521 s) :
     (fun h => absurd h (by decide)) hp hM hQ hRep
 
 theorem jointVerify_p521_adx_ok {s : State} (hp : VPre p521x s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521x publicJointAdx
-      Impl.Ecdsa.Verify.X86_64.jointDoubleP521Adx).inline s
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521x (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p521x publicJointAdx
+      Impl.Ecdsa.Verify.X86_64.jointDoubleP521Adx)).inline s
       fun t => (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost p521x s t := by
   have hc := p521x_ok hI
   refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
@@ -205,6 +206,23 @@ theorem implies8 :
   ⟨fun _ hs => Sig.pre_stack0 hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0 hs) hp,
     fun _ _ _ _ hp => hp, ⟨satState, sat_spec8⟩⟩
 
+theorem sat_spec16 :
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 16).pre satState := by
+  have held : ∀ i < p521W.length, satState.mem.readW (satState.syms "VG_P521_COMB" +
+      BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 := satMem_held
+  sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
+    Spec.P521.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p521_combConsts,
+    Abi.withConsts, p521_constRegions, Abi.constsHeld, stackBelow]
+  sig_and_intros
+  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+
+/-- The contract with 16 bytes of stack, for the calls' return addresses
+(the points have a function of their own). -/
+theorem implies16 :
+    verifyK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 16) :=
+  ⟨fun _ hs => Sig.pre_stack0_le hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
+    fun _ _ _ _ hp => hp, ⟨satState, sat_spec16⟩⟩
+
 section
 variable (hL : Weierstrass.Law Spec.P521.curve)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
@@ -217,9 +235,11 @@ theorem jointVerify_x86 (s : State) (hs : verifyX86_64.pre s) :
     (by rw [Code.allInstrs_inline]; exact jointVerifyP521_rspMxcsr) (Code.noCalls_inline jointVerifyP521_inlineOk)
 
 theorem jointVerify_x86_adx (s : State) (hs : verifyX86_64.pre s) :
-    ∃ t s',Exec isa jointVerifyP521Adx.inline s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' :=
-  verify_abi_of_wp hs (jointVerify_p521_adx_ok hL hT hI (pre_of_x hs))
-    (by rw [Code.allInstrs_inline]; exact jointVerifyP521Adx_rspMxcsr) (Code.noCalls_inline jointVerifyP521Adx_inlineOk)
+    ∃ t s',Exec isa jointVerifyP521Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
+  rw [jointVerifyP521Adx_inlineAll]
+  exact verify_abi_of_wp hs (jointVerify_p521_adx_ok hL hT hI (pre_of_x hs))
+    (by rw [← jointVerifyP521Adx_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP521Adx_rspMxcsr)
+    (by rw [← jointVerifyP521Adx_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP521Adx_inlineOk)
 
 theorem jointVerify_verified : Verified X86_64.target jointVerifyP521
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 8) :=
@@ -228,10 +248,11 @@ theorem jointVerify_verified : Verified X86_64.target jointVerifyP521
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0 h₁) (Sig.pre_stack0 h₂) hp).1
 
 theorem jointVerify_verified_adx : Verified X86_64.target jointVerifyP521Adx
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 8) :=
-  Verified.of_inline (k₀ := verifyK₀) jointVerifyP521Adx_inlineOk (fun s hs => jointVerify_x86_adx hL hT hI s (implies.pre _ hs))
-    (jointVerify_adx_ct hL hT hI) implies8 (fun _ h => Sig.clear_of_pre_consts h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0 h₁) (Sig.pre_stack0 h₂) hp).1
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 16) :=
+  Verified.of_inlineAll (k₀ := verifyK₀) jointVerifyP521Adx_inlineOk (by decide) (fun s hs => jointVerify_x86_adx hL hT hI s (implies.pre _ hs))
+    (by rw [jointVerifyP521Adx_inlineAll]; exact jointVerify_adx_ct hL hT hI) implies16
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) (fun _ _ _ _ _ hp => hp)
+    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: `jointVerify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
@@ -248,10 +269,10 @@ theorem verifyHash_verified : Verified X86_64.target
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified_adx : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Adx)
-    (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 96) :=
+    (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 104) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (jointVerify_verified_adx hL hT hI)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Hash.hashSat_cons (by decide) sat_spec8 (by decide) fun r hr => by
+    (Hash.hashSat_cons (by decide) sat_spec16 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
@@ -281,16 +302,16 @@ theorem verifyHashAdx_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecd
 /-- `vg_ecdsa_p521_verify_adx` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHashAdx_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx)
-      (Spec.Ecdsa.P521.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 96) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx 104)
+      (Spec.Ecdsa.P521.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 104) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx
-      stack := 96
+      stack := 104
       verified := verifyHash_verified_adx hL hT hI
-      spSafe := verifyHashAdx_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 96 Spec.Ecdsa.P521.inst Impl.Ecdsa.X86_64.p521.combConsts)
+      spSafe := verifyHashAdx_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 104 Spec.Ecdsa.P521.inst Impl.Ecdsa.X86_64.p521.combConsts)
 
 omit hL hT hI in
-theorem verifyHashAdx_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem verifyHashAdx_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx 104).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHashAdx_codeSp
 
 end

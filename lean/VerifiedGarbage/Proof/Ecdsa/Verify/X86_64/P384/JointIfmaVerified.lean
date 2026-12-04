@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Joint
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P384.JointCT
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P384.JointVerified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointMain
+public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointIfma
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointTiming
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointPublic
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Hash
@@ -61,7 +62,8 @@ open VG.Impl.Ecdh.X86_64 (PX PY BP p384Ri)
 open VG.Impl.Ecdsa.Verify.X86_64 (U V)
 open VG.Impl.P384.X86_64 VG.Proof.P384.X86_64
 open VG.Impl.Fe48.X86_64.P384 (jwindow)
-open VG.Proof.Fe48.X86_64.P384 (JWLay JChecks JSt JPt JFin GTab Cv jwWr)
+open VG.Proof.Fe48.X86_64 (JSt GTab)
+open VG.Proof.Fe48.X86_64.P384 (JWLay JChecks Cv jwWr)
 open VG.Proof.Ecdh.X86_64.P384 (eV)
 
 /-- The points' code, with its calls inlined but those of the products. -/
@@ -69,12 +71,6 @@ abbrev points384IfmaI : Prog isa :=
   jwindow (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
     (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) p384Ri
     (p384vx.sl U) (p384vx.sl V) (Joint.window publicJointAdxF (jointDoubleAdx publicJointAdxF.K))
-
-/-- `ModOkW` of one modulus is that of another with the same words and tests. -/
-theorem modOkW_of {M M' : Mod} {size m : Nat} {mem : Mem} {base : Addr} (hn : M'.n = M.n) (ho : M'.mo = M.mo) (ht : M'.tmp = M.tmp)
-    (hi : M'.minv = M.minv) (hr : ∀ m, M.ok m = true → M'.ok m = true) (h : ModOkW M size m mem base) : ModOkW M' size m mem base := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, hr m h7⟩ <;> simp only [hn, ho, ht, hi] <;> with_reducible assumption
 
 /-- The working space. -/
 theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384vx.sl U) (p384vx.sl V) eV where
@@ -123,37 +119,6 @@ theorem ofNat_rinv {m R ri : Nat} [NeZero m] (hR : UnitMod m R) (h : ri * R % m 
     rw [← Lean.Grind.Semiring.mul_assoc, e, Lean.Grind.Semiring.one_mul]
   rwa [r, Lean.Grind.Semiring.mul_one] at this
 
-theorem toM_mont_one {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.winCfg PX PY BP) :
-    toM c.C.p (2 ^ (64 * j.K.M.n)) j.K.one = 1 := by
-  rw [hK]
-  show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1
-  simp only [Cfg.mont, Cfg.R, Nat.one_mul]
-  exact toM_one (unitMod_pow_two hc.p_odd _)
-
-theorem n_ltJ {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.winCfg PX PY BP) : c.C.n < 2 ^ (64 * j.K.M.n) := by
-  rw [hK]; exact hc.n_lt
-
-/-- `Q`, from the verifier's state. -/
-theorem mid_pt {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hC : Law c.C) (hK : j.K = c.winCfg PX PY BP) {s₀ s : State} {base : Addr}
-    {g : Reg → BitVec 64} (h : Mid c s₀ base g s) {Q : Point c.C} (hq : Rep c.C (tmv c.C c.n base s (c.sl PX))
-      (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) Q) : JPt j (tmv c.C j.K.M.n base s) Q :=
-  ⟨by rw [hK]; exact hq, jointMid_point hc hC hK h hq, jointMid_affine hc hK h, jointMid_zero hK h⟩
-
-/-- What `jwindow` leaves is what the rest of the verifier needs. -/
-theorem jfin_post {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.winCfg PX PY BP) {W : List (Nat × Nat)} (hF : FrameLayout c W)
-    {s₀ s t : State} {g : Reg → BitVec 64} {Q : Point c.C} (h : Mid c s₀ (s₀.gpr .rcx) g s)
-    (ht : JFin j (s₀.gpr .rcx) size (add (mul (sv c (s₀.gpr .rcx) s U) (G c.C)) (mul (sv c (s₀.gpr .rcx) s V) Q)) t)
-    (hu : Unch (s₀.gpr .rcx) W s.mem t.mem) : JointPointsPost c s₀ s g Q t := by
-  obtain ⟨st, rx, rz, pt⟩ := ht
-  rw [hK] at rx rz pt
-  refine ⟨⟨st, h.fixed.unch hc.n10 h.scr.nowrap hF.fixed hu,
-    (sv_unch hu hc.n10 h.scr.nowrap (by decide) hF.k).trans h.k, ?_, rx, rz⟩, pt⟩
-  refine (hu.word hF.flag ?_).trans h.flag
-  have := sl_le c hc.n10 (i := FLAG) (by decide)
-  have := hc.n0
-  have := h.scr.nowrap
-  omega_arith
-
 section
 variable (hL : Law Spec.P384.curve)
     (hT : CombOkW Spec.P384.curve 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start)
@@ -161,22 +126,10 @@ variable (hL : Law Spec.P384.curve)
 
 /-- The generator's table, from what the calling convention gives of it. -/
 theorem jw_gtab {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx s₀) (h : Mid p384vx s₀ (s₀.gpr .rcx) g s) :
-    GTab (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size s := by
-  have hm : (p384GTab.tsym, p384vx.combWords p384GTab) ∈ p384vx.combConsts := gtab_mem_consts rfl
-  have table := tbl_of_held_mem hm hp.tbls (by rw [hp.wr]; simp) (s := s)
-    (fun r hr => by rw [h.rd, hp.rd]; simp [hr]) h.unch
-  have len : (p384vx.combWords p384GTab).length = 3072 := by rw [p384vx_combWords]; exact p384GW_length
-  rw [len] at table
-  obtain ⟨⟨hrd, -⟩, hout⟩ := table
-  rw [len] at hrd
-  obtain ⟨r, hr, hc⟩ := hrd
-  refine ⟨⟨r, hr, ?_⟩, fun d hd => ?_⟩
-  · have := Region.contains_off hc (d := 0) (n := 24480) (by omega_using [])
-    rw [show s₀.syms p384GTab.tsym + BitVec.ofNat 64 0 = s₀.syms p384GTab.tsym from BitVec.add_zero _] at this
-    exact this
-  · have := hout (d / 8) (by omega_using [hd]) (d % 8) (by omega_using [])
-    rw [Offset.add_add, show 8 * (d / 8) + d % 8 = d by omega_using []] at this
-    exact this
+    GTab publicJointAdxF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size s := by
+  refine gtab_of (gtab_mem_consts rfl) ?_ hp h
+  rw [show (p384vx.combWords p384GTab).length = 3072 by rw [p384vx_combWords]; exact p384GW_length]
+  decide
 
 include hL
 
@@ -249,7 +202,7 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
   have genT : JointGenerator publicJointAdxF p384vx.C (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size (jointCombRow hc hL hG) t := by
     rw [base, pub.sym]
     exact jointMid_generator hc hL hG rfl pt ht
-  have tabT : GTab (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size t := by
+  have tabT : GTab publicJointAdxF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size t := by
     rw [base, pub.sym]
     exact jw_gtab pt ht
   have checks := joint_adx_mul_checks

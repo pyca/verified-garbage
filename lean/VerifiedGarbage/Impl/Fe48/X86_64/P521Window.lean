@@ -47,7 +47,7 @@ def B3 : Nat := 1288
 def C2 : Nat := 2224
 /-- The digits, until the loop is done. -/
 def DG : Nat := 1288
-def KB : Nat := 1432
+def KB : Nat := 2440
 def SLOTS : Nat := 3328
 def TB : Nat := 5376
 
@@ -161,10 +161,13 @@ def vtab (M : Mod) (inv : Prog isa) : Prog isa :=
 
 /-! ## The loop -/
 
+/-- The first entry. -/
+def ent0 (M : Mod) : Prog isa :=
+  .seq (point M) <| .block (getE ++ ent ++ ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 TB))] : List Instr) ++ tput)
+
 /-- The first entry, and the accumulator `P`. -/
 def first (M : Mod) : Prog isa :=
-  .seq (point M) <| .seq (.block (getE ++ ent ++ ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 TB))] : List Instr) ++ tput ++ getE)) <|
-  .seq sqr4 <| .block (set1 11 SLOTS ++ ([.mov32 .rbx (.imm 130)] : List Instr))
+  .seq (ent0 M) <| .seq (.block getE) <| .seq sqr4 <| .block (set1 11 SLOTS ++ ([.mov32 .rbx (.imm 130)] : List Instr))
 
 /-- Digit `2 e - 15` for `j = rbx`: the entry of its magnitude in `r8`, and `r9` all ones if it is negative (`e < 8`). -/
 def digit : List Instr :=
