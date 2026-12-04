@@ -30,7 +30,7 @@ call {vg_p521_sqr4_ifma}
 21:
 .base64 "YvH+KG9HfsTj/QDA1GLx/ihvT3/E4/0AydRi8f4ob5cAEAAAxOP9ANLUYvH+KG+fIBAAAMTj/QDb1GLx/ihvp0AQAADE4/0A5NRi8f4ob69gEAAAxOP9AO3UYvH+KG+3gBAAAMTj/QD21GLx/ihvv6AQAADE4/0A/9Ricf4ob4fAEAAAxEP9AMDUYnH+KG+P4BAAAMRD/QDJ1GJx/ihvlwARAADEQ/0A0tTD"
 .p2align 6"#,
-        vg_p521_mul4_ifma = sym crate::ecdh_p521::vg_p521_mul4_ifma::vg_p521_mul4_ifma,
+        vg_p521_mul4_ifma = sym crate::ec_p521::vg_p521_mul4_ifma::vg_p521_mul4_ifma,
         vg_p521_sqr4_ifma = sym crate::ecdh_p521::vg_p521_sqr4_ifma::vg_p521_sqr4_ifma,
     )
 }

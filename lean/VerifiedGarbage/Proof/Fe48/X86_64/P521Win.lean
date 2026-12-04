@@ -816,15 +816,18 @@ theorem toW_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192)
 
 /-! ## The constants -/
 
-def KOk (base : Addr) (m : Mem) : Prop := ∀ i < 30, word m base (2440 + 8 * i) = BitVec.ofNat 64 (kwLit.getD i 0)
+/-- The constants at `kb`. -/
+def KAt (base : Addr) (kb : Nat) (m : Mem) : Prop := ∀ i < 30, word m base (kb + 8 * i) = BitVec.ofNat 64 (kwLit.getD i 0)
 
-theorem KOk.unch {m m' : Mem} (h : KOk base m) {W : List (Nat × Nat)} (hU : Unch base W m m')
-    (hW : ∀ w ∈ W, 2680 ≤ w.1 ∨ w.1 + w.2 ≤ 2440) : KOk base m' := fun i hi => by
+abbrev KOk (base : Addr) (m : Mem) : Prop := KAt base 2440 m
+
+theorem KAt.unch {kb : Nat} {m m' : Mem} (h : KAt base kb m) {W : List (Nat × Nat)} (hU : Unch base W m m')
+    (hW : ∀ w ∈ W, kb + 240 ≤ w.1 ∨ w.1 + w.2 ≤ kb) (hkb : kb + 240 ≤ 8192 := by decide) : KAt base kb m' := fun i hi => by
   rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega), h i hi]
 
 /-- The blocks' context, with any constants there are. -/
-theorem ctxC_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 2440) {cst : List Nat} (hl : cst.length ≤ 34)
-    (hk : ∀ i < cst.length, word s.mem base (2440 + 8 * i) = BitVec.ofNat 64 (cst.getD i 0)) : Ctx { par0 with cst } s := by
+theorem ctxG_ok {base : Addr} {kb : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 kb) {cst : List Nat} (hl : (kb + 8 * cst.length ≤ 3328 ∨ 5280 ≤ kb) ∧ kb + 8 * cst.length ≤ 8192)
+    (hk : ∀ i < cst.length, word s.mem base (kb + 8 * i) = BitVec.ofNat 64 (cst.getD i 0)) : Ctx { par0 with cst } s := by
   have hn := hs.nowrap
   refine ⟨fun d hd => ?_, (by decide : 5280 < 2 ^ 62), fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega),
     fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd => ?_, fun i hi => ?_, (by decide : Reg.r10 ≠ .rdi)⟩
@@ -836,9 +839,13 @@ theorem ctxC_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + Bi
   · dsimp only at hd
     show Mem.Sep (s.gpr .r10 + _) 32 (s.gpr .rdi + BitVec.ofNat 64 3328) (5280 - 3328)
     rw [h10, hs.rdi, Offset.add_add]
-    exact Offset.sep base (Or.inl (by omega)) (by omega) (by omega)
+    exact Offset.sep base (by omega) (by omega) (by omega)
   · show s.mem.readW (s.gpr .r10 + _) 64 = _
     rw [h10, Offset.add_add]; exact hk i hi
+
+theorem ctxC_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 2440) {cst : List Nat} (hl : cst.length ≤ 34)
+    (hk : ∀ i < cst.length, word s.mem base (2440 + 8 * i) = BitVec.ofNat 64 (cst.getD i 0)) : Ctx { par0 with cst } s :=
+  ctxG_ok hs h10 (by omega) hk
 
 theorem ctx0_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 2440) (hk : KOk base s.mem) : Ctx par0 s :=
   ctxC_ok hs h10 (cst := kwLit) (by decide) hk
@@ -847,10 +854,10 @@ theorem ctx_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + Bit
   (ctx0_ok hs h10 hk).lo (lo := 3680) (by decide)
 
 /-- The constants, as a number. -/
-theorem kok_of {m : Mem} (h : wordsVal m base 2440 34 = knum) : KOk base m := by
+theorem kat_of {kb : Nat} {m : Mem} (h : wordsVal m base kb 34 = knum) : KAt base kb m := by
   intro i hi
   apply BitVec.eq_of_toNat_eq
-  rw [← wordsVal_word (o := 2440) (n := 34) (by omega), h, BitVec.toNat_ofNat]
+  rw [← wordsVal_word (o := kb) (n := 34) (by omega), h, BitVec.toNat_ofNat]
   have : ∀ i < 30, knum / 2 ^ (64 * i) % 2 ^ 64 = kwLit.getD i 0 % 2 ^ 64 := by decide +kernel
   exact this i hi
 
@@ -1301,7 +1308,7 @@ theorem vtab_ok {M : Impl.Mont.Mod} (h : MP M) {inv : Prog isa} (hI : InvOk M in
     rw [Ob.unch.wordsVal (by decide) (by decide)]; exact (split01 l1 l2 sp).1
   have b4 : wordsVal b.mem base 1920 9 = 1 := by
     rw [Ob.unch.wordsVal (by decide) (by decide)]; exact (split01 l1 l2 sp).2
-  have kkb := kok_of b1
+  have kkb := kat_of b1
   have eb (o : Nat) (ho : o = 2800 ∨ o = 3160 ∨ o = 424) : wordsVal b.mem base o 9 = wordsVal s.mem base o 9 :=
     Fb.val (d := o) (k := 9) (by rcases ho with rfl | rfl | rfl <;> decide) (by omega)
   have ex : tm base b.mem 2800 = tm base s.mem 2800 := by unfold tm; rw [eb _ (by decide)]
