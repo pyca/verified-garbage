@@ -262,11 +262,14 @@ Montgomery's form is a number times `2^576`, which is `2^55`: its bits rotated b
 /-- The mask in `MK`. -/
 def mask : List Instr := [.movn .x MK 0 0, .lsr .x MK MK 6]
 
-/-- Slot `n`'s nine words, of a number below the prime in Montgomery's form, as limbs in slot `o`. -/
-def limbs (n o : Nat) : List Instr :=
-  lod A n ++ [.lsl .x T0 (A 0) 9, .lsr .x T0 T0 7] ++
+/-- The registers `A`, nine words of a number below the prime in Montgomery's form, as its limbs. -/
+def limbsA : List Instr :=
+  [.lsl .x T0 (A 0) 9, .lsr .x T0 T0 7] ++
   (List.range 8).flatMap (fun i => [.extr .x (A i) (A (i + 1)) (A i) (55 - 6 * i), .logic .and .x (A i) (A i) MK]) ++
-  [.lsr .x (A 8) (A 8) 7, .add .x (A 8) (A 8) T0] ++ sto o
+  [.lsr .x (A 8) (A 8) 7, .add .x (A 8) (A 8) T0]
+
+/-- Slot `n`'s number as limbs in slot `o`. -/
+def limbs (n o : Nat) : List Instr := lod A n ++ limbsA ++ sto o
 
 /-- A word of the sum: limb `i` shifted left or right, or limb 8's lowest two bits. -/
 inductive Sh where
@@ -291,8 +294,11 @@ def words (n o : Nat) : List Instr :=
 
 Entry `i` is `(2 i + 1) P`, in slots `26 + 3 i` on: `x`, `y`, and until it is affine the doubled point's `U` with its `Z`. -/
 
+/-- Steps as a function. -/
+def stepsFn (name : String) (ss : List Step) : Prog isa := .call name <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <| .seq (steps ss) (.block [.umov .x .x30 .v31 0])
+
 /-- The accumulator doubled. -/
-def dbl1 : Prog isa := .call "vg_p521_dbl58" <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <| .seq (steps dblS) (.block [.umov .x .x30 .v31 0])
+def dbl1 : Prog isa := stepsFn "vg_p521_dbl58" dblS
 
 /-- A loop's count, in lane 0 of `v30`. -/
 def cnt (n : Nat) : List Instr := [.movz .x T0 (BitVec.ofNat 16 n) 0, .vop (.ins .d2 .v30 0 T0)]

@@ -1,0 +1,43 @@
+module
+
+public import VerifiedGarbage.Impl.Ecdh.P521.AArch64.Window
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
+public import VerifiedGarbage.Impl.Fe58.AArch64.P521Joint
+
+/-! # P-521 verification's `[u]G + [v]Q` in nine 58-bit limbs
+
+`Impl/Fe58/AArch64/P521Joint.lean`, on the second half of the working space, as
+`Impl/Ecdh/P521/AArch64/Window.lean`. Its additions are those of distinct
+points. If two were equal or opposite, the result's `Z` is zero, as it is for a
+sum of infinity, and `P521Joint.points` computes the sum instead. -/
+
+@[expose] public section
+
+namespace VG.Impl.Ecdsa.Verify.AArch64.P521Limbs
+
+open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64
+open VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
+open VG.Impl.Ecdh.AArch64.P521Window (at_ near table)
+
+/-- Where the recoding of `v` puts its digits: over `RX` and the slots after it. -/
+def K : WinCfg := {P521Joint.K with bits := 1072}
+
+/-- The digits of both scalars. -/
+def prep : Prog isa := .seq P521Joint.prep7 (PubNaf.prep K (p521.sl V))
+
+/-- The sum, and whether its `Z` is zero. -/
+def sum : List Instr :=
+  Mont.AArch64.P521.add (p521.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (p521.sl RY) (at_ 18) (at_ 19) ++
+    Mont.AArch64.P521.add (p521.sl RZ) (at_ 20) (at_ 21) ++ zeroMask 9 (p521.sl RZ)
+
+def points : Prog isa :=
+  .seq (table p521) <| .seq prep <| .seq (near (.seq Fe58.AArch64.tback Fe58.AArch64.jmult)) <| .seq (.block sum) <|
+  .ite (.nonzero .x .x2) P521Joint.points (.block [])
+
+def verify : Prog isa :=
+  .seq (.block (Cfg.args p521)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521 (some D)) <|
+  .seq (.block (Cfg.loadS p521)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521)) <|
+  .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) <|
+  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) <| .seq points (Cfg.tail p521)
+
+end VG.Impl.Ecdsa.Verify.AArch64.P521Limbs

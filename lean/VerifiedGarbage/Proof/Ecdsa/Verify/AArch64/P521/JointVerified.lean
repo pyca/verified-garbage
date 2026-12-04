@@ -14,9 +14,9 @@ public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointContract
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointTiming
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Limbs
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointContract
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointTiming
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Limbs
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.Hash
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
 import VerifiedGarbage.Proof.Ecdsa.Verify.Curves
@@ -38,7 +38,7 @@ theorem verify_ct (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prime
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts p521.combConsts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts p521.combConsts)).pub verifyP521 := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
-  exact Joint.verify_public_ct (p521_ok hI) hL hO (by decide) hT _ _ _ _ _ _
+  exact Limbs.verify_ct (p521_ok hI) (VG.Proof.Ecdh.AArch64.P521.crv hL hO (p521_ok hI).am3) hT _ _ _ _ _ _
     (pre_of (implies.pre _ pre₁)) (pre_of (implies.pre _ pre₂)) (jacPublic_of_spec pub) e₁ e₂
 
 theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
