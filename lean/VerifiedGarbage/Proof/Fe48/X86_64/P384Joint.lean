@@ -800,6 +800,15 @@ theorem gRead_ok (hL : JLay J c size) {s : State} (hs : Scr s base size) (hc : J
   congr 1
   exact decide_eq_decide.mpr (FastNaf.word_zero_iff u j)
 
+/-- `2^-384` is the inverse of Montgomery's factor. -/
+theorem ofNat_rinv {m R ri : Nat} [NeZero m] (hR : UnitMod m R) (h : ri * R % m = 1 % m) : Fin.ofNat m ri = rinv m R := by
+  have e : Fin.ofNat m ri * Fin.ofNat m R = 1 := by
+    rw [← ofNat_mul', ← ofNat_mod, h, ofNat_mod]; rfl
+  have r := mul_rinv hR
+  have : Fin.ofNat m ri * (Fin.ofNat m R * rinv m R) = rinv m R := by
+    rw [← Lean.Grind.Semiring.mul_assoc, e, Lean.Grind.Semiring.one_mul]
+  rwa [r, Lean.Grind.Semiring.mul_one] at this
+
 theorem toM_of {m R ri : Nat} [NeZero m] (h : Fin.ofNat m ri = rinv m R) (x : Nat) : Fin.ofNat m x * Fin.ofNat m ri = toM m R x := by
   unfold toM; rw [h]
 

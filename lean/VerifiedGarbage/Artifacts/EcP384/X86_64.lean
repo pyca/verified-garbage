@@ -10,10 +10,13 @@ import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Proof.P384.Comb7
 import VerifiedGarbage.Impl.EcKey.P384.X86_64
+import VerifiedGarbage.Impl.EcKey.P384.X86_64.Ifma
 import VerifiedGarbage.Proof.EcKey.X86_64.P384.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.P384.Lit
 import VerifiedGarbage.Proof.EcKey.X86_64.P384.VerifiedAdx
 import VerifiedGarbage.Proof.EcKey.X86_64.P384.LitAdx
+import VerifiedGarbage.Proof.EcKey.X86_64.P384.VerifiedIfma
+import VerifiedGarbage.Proof.EcKey.X86_64.P384.LitIfma
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Weierstrass.Law
@@ -122,6 +125,11 @@ open VG.Proof.P384.X86_64 (hasLaw)
 
 public def artifacts : List (Artifact X86_64.target) :=
   Compressed.artifacts ++ [
+  Spec.EcKey.P384.publicKeyApi.artifact X86_64.target
+    { suffix := "_ifma"
+      code := Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
+      verified := Proof.EcKey.X86_64.P384.publicKeyIfma_scrubbed hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv
+      spSafe := Proof.EcKey.X86_64.P384.publicKeyIfma_spSafe },
   Spec.EcKey.P384.publicKeyApi.artifact X86_64.target
     { code := Impl.EcKey.X86_64.Fn.publicKeyP384
       verified := Proof.EcKey.X86_64.P384.publicKey_scrubbed hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv

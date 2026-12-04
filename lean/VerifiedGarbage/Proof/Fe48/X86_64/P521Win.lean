@@ -266,23 +266,6 @@ attribute [local irreducible] VG.Spec.P521.p
 
 /-! ## Words into limbs -/
 
-/-- A word from any byte of a number. -/
-theorem uword {m : Mem} {base : Addr} {d b n : Nat} (hb : b + 8 ≤ 8 * n) :
-    (word m base (d + b)).toNat = wordsVal m base d n / 2 ^ (8 * b) % 2 ^ 64 := by
-  rw [VG.Proof.Bignum.wordsVal_read]
-  apply Nat.eq_of_testBit_eq
-  intro i
-  rw [Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow]
-  by_cases hi : i < 64
-  · rw [decide_eq_true hi, Bool.true_and, ← BitVec.getLsbD, ← BitVec.getLsbD, getLsbD_read m (off base d) (n := 8 * n) (by omega)]
-    show (word m base (d + b)).getLsbD i = _
-    unfold Mont.word Mem.readW
-    rw [BitVec.getLsbD_setWidth, decide_eq_true hi, Bool.true_and, getLsbD_read m _ (n := 64 / 8) (by omega), show (i + 8 * b) / 8 = b + i / 8 by omega,
-      show (i + 8 * b) % 8 = i % 8 by omega]
-    unfold off
-    rw [Offset.add_add, Offset.add_add, Nat.add_assoc]
-  · rw [decide_eq_false hi, Bool.false_and]; exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (BitVec.isLt _) (Nat.pow_le_pow_right (by decide) (by omega)))
-
 theorem shl_shr (x : BitVec 64) {a w r : Nat} (hw : 0 < w) (h : a + w + r = 64) : (x <<< a >>> (a + r)).toNat = x.toNat / 2 ^ r % 2 ^ w := by
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq, show (2 : Nat) ^ 64 = 2 ^ (64 - a) * 2 ^ a by
     rw [← Nat.pow_add]; congr 1; omega, Nat.mul_mod_mul_right, Nat.pow_add, ← Nat.div_div_eq_div_mul, Nat.mul_div_cancel _ (Nat.pow_pos (by decide)),
@@ -374,12 +357,6 @@ theorem Fr.regs {s t u : State} (h : Fr base W s t) {rs : List Reg} (k : KeepReg
 /-- A range that code does not write. -/
 theorem Fr.val {s t : State} (h : Fr base W s t) {d k : Nat} (hd : ∀ w ∈ W, d + 8 * k ≤ w.1 ∨ w.1 + w.2 ≤ d) (hd' : d + 8 * k ≤ 8192) :
     wordsVal t.mem base d k = wordsVal s.mem base d k := h.unch.wordsVal hd (by omega)
-
-theorem in_wr {s : State} (hs : Scr s base 8192) {d n : Nat} (hd : d + n ≤ 8192) (hn : 0 < n) : InRegions s.wr (base + BitVec.ofNat 64 d) n :=
-  ⟨_, hs.wr, Offset.contains_base base hd (by omega)⟩
-
-theorem in_rd {s : State} (hs : Scr s base 8192) {d n : Nat} (hd : d + n ≤ 8192) (hn : 0 < n) : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 d) n :=
-  let ⟨r, h, c⟩ := in_wr hs hd hn; ⟨r, List.mem_append_right _ h, c⟩
 
 theorem ea_at (s : State) (r : Reg) (o : Nat) : s.ea (at_ r o) = s.gpr r + BitVec.ofNat 64 o := by
   show s.gpr r + BitVec.ofInt 64 ((o : Nat) : Int) = _

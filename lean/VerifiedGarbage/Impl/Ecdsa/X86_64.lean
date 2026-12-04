@@ -719,14 +719,17 @@ def gMulKC : Prog isa :=
       (c.mulRun C)
   | none, none => c.gMulK
 
-/-- `vg_ecdsa_<curve>_sign`. -/
-def sign : Prog isa :=
+/-- `vg_ecdsa_<curve>_sign`, with `[k]G` by `P`. -/
+def signBy (P : Prog isa) : Prog isa :=
   .seq (c.setupC (some E)) <|
   .seq c.kBits <|
-  .seq c.gMulKC <|
+  .seq P <|
   .seq c.pPow <|
   .seq c.middle <|
   .seq c.nPow c.scalar
+
+/-- `vg_ecdsa_<curve>_sign`. -/
+def sign : Prog isa := c.signBy c.gMulKC
 
 end Cfg
 

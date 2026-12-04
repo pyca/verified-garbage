@@ -119,7 +119,7 @@ call {vg_p384_mul_mod_p_adx}
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_consts_ifma = sym super::ecdh_p384::vg_p384_consts_ifma::vg_p384_consts_ifma,
         vg_p384_sqr4_ifma = sym super::ecdh_p384::vg_p384_sqr4_ifma::vg_p384_sqr4_ifma,
-        vg_p384_mul4_ifma = sym super::ecdh_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
+        vg_p384_mul4_ifma = sym super::ec_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
         vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
     )
 }
@@ -779,10 +779,6 @@ pub(crate) mod vg_p384_double_in;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_double_in_adx.rs"]
 pub(crate) mod vg_p384_double_in_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul4_ifma.rs"]
-pub(crate) mod vg_p384_mul4_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_sqr4_ifma.rs"]

@@ -58,18 +58,18 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.P384
 open VG VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 open VG.Proof.Mont VG.Proof.Mont.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P384 VG.Proof.Ecdh.X86_64 Spec.Weierstrass
-open VG.Impl.Ecdh.X86_64 (PX PY BP p384Ri)
+open VG.Impl.Ecdh.X86_64 (PX PY BP)
+open VG.Impl.Fe48.X86_64.P384 (rInv jwindow)
 open VG.Impl.Ecdsa.Verify.X86_64 (U V)
 open VG.Impl.P384.X86_64 VG.Proof.P384.X86_64
-open VG.Impl.Fe48.X86_64.P384 (jwindow)
 open VG.Proof.Fe48.X86_64 (JSt GTab)
-open VG.Proof.Fe48.X86_64.P384 (JWLay JChecks Cv jwWr)
+open VG.Proof.Fe48.X86_64.P384 (JWLay JChecks Cv jwWr ofNat_rinv)
 open VG.Proof.Ecdh.X86_64.P384 (eV)
 
 /-- The points' code, with its calls inlined but those of the products. -/
 abbrev points384IfmaI : Prog isa :=
   jwindow (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
-    (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) p384Ri
+    (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) rInv
     (p384vx.sl U) (p384vx.sl V) (Joint.window publicJointAdxF (jointDoubleAdx publicJointAdxF.K))
 
 /-- The working space. -/
@@ -98,7 +98,7 @@ theorem jw_frame : FrameLayout p384vx (jwWr (jwQO p384x) publicJointAdxF eV) := 
 
 /-- The taint checks of the loop in vectors and what is around it. -/
 theorem jw_checks : JChecks (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
-    (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) p384Ri where
+    (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) rInv where
   tab := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   init := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   head := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
@@ -109,15 +109,6 @@ theorem jw_checks : JChecks (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.i
   test := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rbx]) (fun _ _ _ _ h => h) (by taint_decide)
   out := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10]) (fun _ _ _ _ h => h) (by taint_decide)
   zero := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-
-/-- `2^-384` is the inverse of Montgomery's factor. -/
-theorem ofNat_rinv {m R ri : Nat} [NeZero m] (hR : UnitMod m R) (h : ri * R % m = 1 % m) : Fin.ofNat m ri = rinv m R := by
-  have e : Fin.ofNat m ri * Fin.ofNat m R = 1 := by
-    rw [← ofNat_mul', ← ofNat_mod, h, ofNat_mod]; rfl
-  have r := mul_rinv hR
-  have : Fin.ofNat m ri * (Fin.ofNat m R * rinv m R) = rinv m R := by
-    rw [← Lean.Grind.Semiring.mul_assoc, e, Lean.Grind.Semiring.one_mul]
-  rwa [r, Lean.Grind.Semiring.mul_one] at this
 
 section
 variable (hL : Law Spec.P384.curve)
@@ -152,8 +143,8 @@ theorem points384_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx 
   have hc := hcc.toBaseCfgOk
   have hG : JointGTable p384vx publicJointAdxF p384GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
   have hm : UnitMod p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) := unitMod_pow_two hc.p_odd _
-  have r1 := Fe48.X86_64.P384.toM_ri hm (ri := p384Ri) (by decide +kernel)
-  have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := p384Ri) (by decide +kernel)
+  have r1 := Fe48.X86_64.P384.toM_ri hm (ri := rInv) (by decide +kernel)
+  have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := rInv) (by decide +kernel)
   have hone : publicJointAdxF.K.one < p384vx.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384vx.C.p))
   have honeval : toM p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) publicJointAdxF.K.one = 1 := toM_mont_one hc rfl
   have nlt : p384vx.C.n < 2 ^ Joint.sbits publicJointAdxF := n_ltJ hc rfl rfl
@@ -178,8 +169,8 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
   have hc := hcc.toBaseCfgOk
   have hG : JointGTable p384vx publicJointAdxF p384GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
   have hm : UnitMod p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) := unitMod_pow_two hc.p_odd _
-  have r1 := Fe48.X86_64.P384.toM_ri hm (ri := p384Ri) (by decide +kernel)
-  have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := p384Ri) (by decide +kernel)
+  have r1 := Fe48.X86_64.P384.toM_ri hm (ri := rInv) (by decide +kernel)
+  have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := rInv) (by decide +kernel)
   have hone : publicJointAdxF.K.one < p384vx.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384vx.C.p))
   have honeval : toM p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) publicJointAdxF.K.one = 1 := toM_mont_one hc rfl
   have nlt : p384vx.C.n < 2 ^ Joint.sbits publicJointAdxF := n_ltJ hc rfl rfl
