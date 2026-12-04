@@ -70,7 +70,7 @@ randomness at `G + 32`, to `Cp`: `ρ` to `SB`, the rows of `Â` with the
 noise, and the rest if every `SampleNTT` succeeded. -/
 def encrypt (c : Callee4) (p : Prog isa) (E Cp : Ptr) : Prog isa :=
   .seq (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32)
-    (.seq (seqR (frag K c.arith c.prfName p) 0 K.L.k) (ifOk (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))))
+    (.seq (seqR (frag K c.arith c.prfName p) 0 K.L.k) (ifOk (K.L.kpkeEncAt c.mul Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))))
 
 end EncapsHP16
 

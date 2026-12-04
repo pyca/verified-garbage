@@ -38,9 +38,9 @@ theorem KpkeOk.narrow {L : Kem} (h : KpkeOk L) (n : Nat) : KpkeOk (narrowL L n) 
     rw [show kpkeKgK (narrowL L n) = kpkeKgK L from rfl,
       show kpkeKg (narrowL L n) .avx2 keygenMul16Y = kpkeKg L .avx2 keygenMul16Y from rfl]
     exact h.kg
-  enc := by
+  enc := fun {M} => by
     rw [show kpkeEncK (narrowL L n) = kpkeEncK L from rfl,
-      show kpkeEnc (narrowL L n) .avx2 encryptMul16Y = kpkeEnc L .avx2 encryptMul16Y from rfl]
+      show kpkeEnc (narrowL L n) .avx2 M.enc = kpkeEnc L .avx2 M.enc from rfl]
     exact h.enc
   dec := by
     rw [show kpkeDecK (narrowL L n) = kpkeDecK L from rfl,

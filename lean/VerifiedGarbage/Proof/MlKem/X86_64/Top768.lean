@@ -784,14 +784,18 @@ theorem kpke768_checks :
       (kpkeKg kem768 .avx2 keygenMul16Y).depth == 0 && ctlOk (kpkeKg kem768 .avx2 keygenMul16Y)) = true ∧
     ((kpkeEnc kem768 .avx2 encryptMul16Y).allInstrs (hasBits (bSp + bNs)) &&
       (kpkeEnc kem768 .avx2 encryptMul16Y).depth == 0 && ctlOk (kpkeEnc kem768 .avx2 encryptMul16Y)) = true ∧
+    ((kpkeEnc kem768 .avx2 Z.encryptMul).allInstrs (hasBits (bSp + bNs)) &&
+      (kpkeEnc kem768 .avx2 Z.encryptMul).depth == 0 && ctlOk (kpkeEnc kem768 .avx2 Z.encryptMul)) = true ∧
     ((kpkeDec kem768 .avx2 Kpke16.dmInnerY).allInstrs (hasBits (bSp + bNs)) &&
       (kpkeDec kem768 .avx2 Kpke16.dmInnerY).depth == 0 && ctlOk (kpkeDec kem768 .avx2 Kpke16.dmInnerY)) = true := by
   lit_decide
 
 theorem KpkeOk.k768 : KpkeOk kem768 where
   kg := calleeOk_of kpkeKg768Y_correct kpkeKg768Y_ct kpke768_checks.1
-  enc := calleeOk_of kpkeEnc768Y_correct kpkeEnc768Y_ct kpke768_checks.2.1
-  dec := calleeOk_of kpkeDec768Y_correct kpkeDec768Y_ct kpke768_checks.2.2
+  enc := fun {M} => calleeOk_of (kpkeEnc768_correct M) (kpkeEnc768_ct M) (match M with
+    | .avx2 => kpke768_checks.2.1
+    | .avx512 => kpke768_checks.2.2.1)
+  dec := calleeOk_of kpkeDec768Y_correct kpkeDec768Y_ct kpke768_checks.2.2.2
 
 end VG.Proof.MlKem.X86_64
 

@@ -178,7 +178,7 @@ call {vg_mlkem16_cbd2_avx2}
 .base64 "SInfSIHHAGYAAEiJ3kiBxgBAAAA="
 call {vg_mlkem16_cbd2_avx2}
 .base64 "SInfSIHHAAgAAEiJ3kiBxgAQAABIiepIgcIABgAASInZSIHBADAAAEmJ2EmBwOAEAABJidlJgcEAQgAA"
-call {vg_mlkem1024_kpke_encrypt}
+call {vg_mlkem1024_kpke_encrypt_avx512}
 228:
 .base64 "TIn2SInfSIHHAAgAALnEAAAAugAAAAA="
 231:
@@ -197,6 +197,6 @@ jne 232b
         vg_mlkem16_sample_hash_avx512 = sym crate::mlkem1024::vg_mlkem16_sample_hash_avx512::vg_mlkem16_sample_hash_avx512,
         vg_mlkem16_sample_ntt4_avx512 = sym crate::mlkem1024::vg_mlkem16_sample_ntt4_avx512::vg_mlkem16_sample_ntt4_avx512,
         vg_mlkem16_cbd2_avx2 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx2::vg_mlkem16_cbd2_avx2,
-        vg_mlkem1024_kpke_encrypt = sym crate::mlkem1024::vg_mlkem1024_kpke_encrypt::vg_mlkem1024_kpke_encrypt,
+        vg_mlkem1024_kpke_encrypt_avx512 = sym crate::mlkem1024::vg_mlkem1024_kpke_encrypt_avx512::vg_mlkem1024_kpke_encrypt_avx512,
     )
 }

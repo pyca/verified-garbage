@@ -349,6 +349,11 @@ the first `prfsLead n` one at a time, and the others four at a time. -/
 def prfsAvx2 (N₀ n o wl : Nat) (fast : Bool := false) : Prog isa :=
   .seq (prfsScalar N₀ (prfsLead n) o wl) (prfsX4 fast (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl)
 
+/-- An implementation of the products of K-PKE (`Kpke16.lean`). -/
+inductive KMul
+  | avx2
+  | avx512
+
 /-- An implementation of `vg_mlkem_sample_ntt4` to call (its symbol and its
 code), and of the computation of several outputs of `PRF₂` that goes with
 it, which its callers inline: `prfs N₀ n o wl` writes `PRF₂(σ, N₀ + i)`
@@ -379,6 +384,8 @@ structure Callee4 where
   `PRF₂(σ, N₀)`, `PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`
   (`Sample4.samplePC fast`), if the implementation has one. -/
   batchP16 : Option (Prog isa)
+  /-- The products of K-PKE that go with `s16`. -/
+  mul : KMul
 
 /-- A distinct internal symbol for this implementation's matrix/hash fragment. -/
 def Callee4.hashName (c : Callee4) : String :=
@@ -404,19 +411,19 @@ def Callee4.hashBlocks (c : Callee4) (b : Nat → Prog isa) (m : Nat) : String �
   else (n, b m)
 
 def Callee4.scalar : Callee4 := ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, prfsScalar, .sse, none,
-  none, none, none⟩
+  none, none, none, .avx2⟩
 /-- Four-way sampling with AVX2, with 16-bit coefficients; the functions of
 `u32`s, which callers run only without `s16`, are the baseline's sampler. -/
 def Callee4.avx2 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w), .sse16,
     some ("vg_mlkem16_sample_ntt4_avx2", Sample4.ntt4C false),
-    some (Sample4.sampleHC false), some (Sample4.sampleHMC false), some (Sample4.samplePC false)⟩
+    some (Sample4.sampleHC false), some (Sample4.sampleHMC false), some (Sample4.samplePC false), .avx2⟩
 
 /-- Four-way sampling with AVX-512VL quadword rotates. -/
 def Callee4.avx512 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w true), .sse16,
     some ("vg_mlkem16_sample_ntt4_avx512", Sample4.ntt4C true),
-    some (Sample4.sampleHC true), some (Sample4.sampleHMC true), some (Sample4.samplePC true)⟩
+    some (Sample4.sampleHC true), some (Sample4.sampleHMC true), some (Sample4.samplePC true), .avx512⟩
 
 /-- `SampleNTT` of the four seeds at `scratch` to the four polynomials from
 `a`, with the working space `scr` (8192 bytes), and `r15 ← r15 ∧ result`. -/

@@ -273,16 +273,22 @@ def row32 (k : Nat) : Prog isa :=
 def r10Loop (n : Nat) (c : Prog isa) : Prog isa :=
   .seq (.block [.mov32 .r10 (.imm (BitVec.ofNat 32 n))]) (.loop (.seq c (.block [.alu .sub .r10 (.imm 1)])) .ne)
 
+/-- A polynomial of words at `[rcx]` to its factor at `[r11]`, and the next ones. -/
+def nttGB : Prog isa := .block (nttG .rcx .r11 ++ [.alu .add .rcx (.imm 512), .alu .add .r11 (.imm 1024)])
+
+/-- The inverse transform of the polynomial at `[rdi]`, and the next one. -/
+def nttInvB : Prog isa := .block (nttInv .rdi ++ [.alu .add .rdi (.imm 1024)])
+
 /-- `encrypt_mul`. -/
 def encryptMul (k : Nat) : Prog isa :=
   .seq (.block (pro ++ [.mov .r11 (.reg .r8)])) <|
-  .seq (r10Loop k (.block (nttG .rcx .r11 ++ [.alu .add .rcx (.imm 512), .alu .add .r11 (.imm 1024)]))) <|
+  .seq (r10Loop k nttGB) <|
   .seq (.block [zrow .xmm13 83, zrow .xmm14 84]) <|
   .seq (r10Loop k (.seq (row (512 * k) k) (.block [.alu .add .rsi (.imm 512), .alu .add .rdi (.imm 1024)]))) <|
   .seq (.block [zrow .xmm11 7, zrow .xmm12 8]) <|
   .seq (row32 k) <|
   .seq (.block [.alu .sub .rdi (.imm (BitVec.ofNat 32 (1024 * k)))]) <|
-  .seq (r10Loop (k + 1) (.block (nttInv .rdi ++ [.alu .add .rdi (.imm 1024)])))
+  .seq (r10Loop (k + 1) nttInvB)
     (.block [.vop .vzeroupper])
 
 end VG.Impl.MlKem.X86_64.Z

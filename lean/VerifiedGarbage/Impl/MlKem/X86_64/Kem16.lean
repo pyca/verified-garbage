@@ -72,7 +72,7 @@ def encMat (p : String × Prog isa) (E : Ptr) : Prog isa :=
 
 /-- K-PKE.Encrypt after `Â`, of the key at `E` and the message at `M`, to `Cp`. -/
 def encRest (c : Callee4) (E Cp : Ptr) : Prog isa :=
-  .seq (noise K c (2 * K.L.k + 1)) (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))
+  .seq (noise K c (2 * K.L.k + 1)) (K.L.kpkeEncAt c.mul Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))
 
 /-- K-PKE.Encrypt of the key at `E` and the message at `M`, with the randomness at `G + 32`, to `Cp`. -/
 def encrypt (c : Callee4) (p : String × Prog isa) (E Cp : Ptr) : Prog isa :=

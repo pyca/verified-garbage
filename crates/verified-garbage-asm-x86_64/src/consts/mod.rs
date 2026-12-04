@@ -83,6 +83,10 @@ mod vg_mlkem_yconsts;
 pub use vg_mlkem_yconsts::VG_MLKEM_YCONSTS;
 
 #[rustfmt::skip]
+mod vg_mlkem_zetas_avx512;
+pub use vg_mlkem_zetas_avx512::VG_MLKEM_ZETAS_AVX512;
+
+#[rustfmt::skip]
 mod vg_p224_comb;
 pub use vg_p224_comb::VG_P224_COMB;
 

@@ -1000,7 +1000,7 @@ vg_mlkem1024_encaps_h_body_avx512:
 	add r8, 1248
 	mov r9, rbx
 	add r9, 16896
-	call {vg_mlkem1024_kpke_encrypt}
+	call {vg_mlkem1024_kpke_encrypt_avx512}
 220:
 	mov rdi, r12
 	add rdi, 0

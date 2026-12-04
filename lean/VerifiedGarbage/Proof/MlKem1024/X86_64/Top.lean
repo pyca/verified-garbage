@@ -69,15 +69,22 @@ theorem calleeOk_of_bits {k : Contract isa} {c : Prog isa}
 /-- The three functions' checks, in one declaration: the kernel evaluates the
 code they share once. -/
 theorem kpke1024_checks :
-    ((kpkeKg kem1024 .avx2 keygenMul16Y).allInstrs (hasBits (bSp + bNs)) && (kpkeKg kem1024 .avx2 keygenMul16Y).depth == 0 && ctlOk (kpkeKg kem1024 .avx2 keygenMul16Y)) = true ∧
-    ((kpkeEnc kem1024 .avx2 encryptMul16Y).allInstrs (hasBits (bSp + bNs)) && (kpkeEnc kem1024 .avx2 encryptMul16Y).depth == 0 && ctlOk (kpkeEnc kem1024 .avx2 encryptMul16Y)) = true ∧
-    ((kpkeDec kem1024 .avx2 Kpke16.dmInnerY).allInstrs (hasBits (bSp + bNs)) && (kpkeDec kem1024 .avx2 Kpke16.dmInnerY).depth == 0 && ctlOk (kpkeDec kem1024 .avx2 Kpke16.dmInnerY)) = true := by
+    ((kpkeKg kem1024 .avx2 keygenMul16Y).allInstrs (hasBits (bSp + bNs)) &&
+      (kpkeKg kem1024 .avx2 keygenMul16Y).depth == 0 && ctlOk (kpkeKg kem1024 .avx2 keygenMul16Y)) = true ∧
+    ((kpkeEnc kem1024 .avx2 encryptMul16Y).allInstrs (hasBits (bSp + bNs)) &&
+      (kpkeEnc kem1024 .avx2 encryptMul16Y).depth == 0 && ctlOk (kpkeEnc kem1024 .avx2 encryptMul16Y)) = true ∧
+    ((kpkeEnc kem1024 .avx2 Z.encryptMul).allInstrs (hasBits (bSp + bNs)) &&
+      (kpkeEnc kem1024 .avx2 Z.encryptMul).depth == 0 && ctlOk (kpkeEnc kem1024 .avx2 Z.encryptMul)) = true ∧
+    ((kpkeDec kem1024 .avx2 Kpke16.dmInnerY).allInstrs (hasBits (bSp + bNs)) &&
+      (kpkeDec kem1024 .avx2 Kpke16.dmInnerY).depth == 0 && ctlOk (kpkeDec kem1024 .avx2 Kpke16.dmInnerY)) = true := by
   lit_decide
 
 theorem KpkeOk.k1024 : KpkeOk kem1024 where
   kg := calleeOk_of_bits kpkeKg1024Y_correct kpkeKg1024Y_ct kpke1024_checks.1
-  enc := calleeOk_of_bits kpkeEnc1024Y_correct kpkeEnc1024Y_ct kpke1024_checks.2.1
-  dec := calleeOk_of_bits kpkeDec1024Y_correct kpkeDec1024Y_ct kpke1024_checks.2.2
+  enc := fun {M} => calleeOk_of_bits (kpkeEnc1024_correct M) (kpkeEnc1024_ct M) (match M with
+    | .avx2 => kpke1024_checks.2.1
+    | .avx512 => kpke1024_checks.2.2.1)
+  dec := calleeOk_of_bits kpkeDec1024Y_correct kpkeDec1024Y_ct kpke1024_checks.2.2.2
 
 end VG.Proof.MlKem1024.X86_64
 

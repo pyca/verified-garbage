@@ -423,7 +423,7 @@ vg_mlkem768_encaps_h_body_avx512:
 	add r8, 1248
 	mov r9, rbx
 	add r9, 12288
-	call {vg_mlkem768_kpke_encrypt}
+	call {vg_mlkem768_kpke_encrypt_avx512}
 219:
 	mov rdi, r12
 	add rdi, 0
