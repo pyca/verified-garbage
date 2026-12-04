@@ -362,12 +362,12 @@ vg_mldsa44_prepare_verifying_key_avx2:
 	add rdi, 0
 	mov rsi, rbp
 	add rsi, 0
-	mov ecx, 164
+	mov ecx, 82
 20:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	add rdi, 16
+	add rsi, 16
 	sub rcx, 1
 	jne 20b
 	mov rbx, QWORD PTR [r12+840]
@@ -582,12 +582,12 @@ vg_mldsa44_prepare_signing_key_avx2:
 	add rdi, 0
 	mov rsi, rbp
 	add rsi, 0
-	mov ecx, 320
+	mov ecx, 160
 20:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	add rdi, 16
+	add rsi, 16
 	sub rcx, 1
 	jne 20b
 	mov rbx, QWORD PTR [r12+840]
@@ -686,12 +686,12 @@ vg_mldsa44_prepare_verifying_key:
 	add rdi, 0
 	mov rsi, rbp
 	add rsi, 0
-	mov ecx, 164
+	mov ecx, 82
 20:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	add rdi, 16
+	add rsi, 16
 	sub rcx, 1
 	jne 20b
 	mov rbx, QWORD PTR [r12+840]
@@ -906,12 +906,12 @@ vg_mldsa44_prepare_signing_key:
 	add rdi, 0
 	mov rsi, rbp
 	add rsi, 0
-	mov ecx, 320
+	mov ecx, 160
 20:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	add rdi, 16
+	add rsi, 16
 	sub rcx, 1
 	jne 20b
 	mov rbx, QWORD PTR [r12+840]

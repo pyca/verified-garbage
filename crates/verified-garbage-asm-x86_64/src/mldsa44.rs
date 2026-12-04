@@ -241,9 +241,9 @@ call {vg_mldsa_ntt_avx2}
 call {vg_mldsa_unpack_t1_avx2}
 .base64 "SInfSIHHIBEAAEiJ3kiDxgA="
 call {vg_mldsa_ntt_avx2}
-.base64 "SInfSIPHAEiJ7kiDxgC5pAAAAA=="
+.base64 "SInfSIPHAEiJ7kiDxgC5UgAAAA=="
 20:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
 jne 20b
 .base64 "SYucJEgDAABJi6wkUAMAAE2LrCRgAwAATYu0JGgDAABNi7wkcAMAAE2LpCRYAwAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI1kJOjzD39EJAhMiRwkSI1kJBhIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
@@ -322,9 +322,9 @@ call {vg_mldsa_ntt_avx2}
 call {vg_mldsa_bit_unpack_avx2}
 .base64 "SInfSIHHADYAAEiJ3kiDxgA="
 call {vg_mldsa_ntt_avx2}
-.base64 "SInfSIPHAEiJ7kiDxgC5QAEAAA=="
+.base64 "SInfSIPHAEiJ7kiDxgC5oAAAAA=="
 20:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
 jne 20b
 .base64 "SYucJEgDAABJi6wkUAMAAE2LrCRgAwAATYu0JGgDAABNi7wkcAMAAE2LpCRYAwAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI1kJOjzD39EJAhMiRwkSI1kJBhIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
@@ -366,9 +366,9 @@ call {vg_mldsa_ntt}
 call {vg_mldsa_unpack_t1}
 .base64 "SInfSIHHIBEAAEiJ3kiDxgA="
 call {vg_mldsa_ntt}
-.base64 "SInfSIPHAEiJ7kiDxgC5pAAAAA=="
+.base64 "SInfSIPHAEiJ7kiDxgC5UgAAAA=="
 20:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
 jne 20b
 .base64 "SYucJEgDAABJi6wkUAMAAE2LrCRgAwAATYu0JGgDAABNi7wkcAMAAE2LpCRYAwAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI1kJOjzD39EJAhMiRwkSI1kJBhIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
@@ -443,9 +443,9 @@ call {vg_mldsa_ntt}
 call {vg_mldsa_bit_unpack}
 .base64 "SInfSIHHADYAAEiJ3kiDxgA="
 call {vg_mldsa_ntt}
-.base64 "SInfSIPHAEiJ7kiDxgC5QAEAAA=="
+.base64 "SInfSIPHAEiJ7kiDxgC5oAAAAA=="
 20:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
 jne 20b
 .base64 "SYucJEgDAABJi6wkUAMAAE2LrCRgAwAATYu0JGgDAABNi7wkcAMAAE2LpCRYAwAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI1kJOjzD39EJAhMiRwkSI1kJBhIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,

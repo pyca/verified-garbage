@@ -517,7 +517,7 @@ theorem rChk_all : ∀ p ∈ params, ∀ j < 8, rChk p j = true := by decide +ke
 
 theorem copyK_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {h : List (Vector Bool n)} {j : Nat}
     (hj : j < 8) {s : State} (hs : RhoS p h j σ s) :
-    WP isa (copy (sc (oSB8 + 34 * j)) (.rbp, 0) 32) s (RhoS p h (j + 1) σ) := by
+    WP isa (Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * j)) (.rbp, 0) 32) s (RhoS p h (j + 1) σ) := by
   have hc := rChk_all p hp j hj
   simp only [rChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨⟨c1, c2⟩, c3⟩, c5⟩ := hc
@@ -527,12 +527,19 @@ theorem copyK_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) 
     exact this.1.1.1.1.1.1.1
   obtain ⟨t3, h3, z3⟩ := keepChk_spec c3
   have L := hs.t.lay hp hv
-  refine WP.mono (copy_ok L (by decide) c1 c2) fun s₁ ⟨hP₁, h15₁, hcp⟩ => ?_
+  refine WP.mono (Sign.copy_ok (sc (oSB8 + 34 * j)) (.rbp, 0) 32 (by decide) (by decide)
+    (by show oSB8 + 34 * j < 2 ^ 31; unfold oSB8; omega_using [hj]) (by decide) (by decide) s (L.inR (sepB_spec c1).1) (L.inW c2) (L.disj c1))
+    fun s₁ ⟨hcp, hfr, k⟩ => ?_
+  have hP₁ : PPostB s s₁ [(sc (oSB8 + 34 * j), 32)] := postB_of_keep k (by decide) (by simpa using hfr)
+  have h15₁ := k.gpr (show Reg.r15 ∉ [Reg.rcx, .rsi, .rdi] by decide)
   refine ⟨hs.t.step hp hv hP₁ t3, L.keepHint hP₁ h3 hs.hint, fun i hi => L.keepPoly hP₁ (z3 i hi) (hs.z i hi),
     fun k hk => ?_, by rw [h15₁, hs.f15]⟩
   rcases (by omega_arith : k < j ∨ k = j) with hk | rfl
   · rw [L.keepBytes hP₁ (c5 k hk), hs.rho4 k hk]
-  · rw [hP₁.pa (show Reg.rbx ∈ bases by decide), hcp, hs.t.pkSlice hpk, List.drop_zero]
+  · rw [hP₁.pa (show Reg.rbx ∈ bases by decide)]
+    refine Eq.trans hcp ?_
+    show bytesAt s.mem (pa s (.rbp, 0)) 32 = _
+    rw [hs.t.pkSlice hpk, List.drop_zero]
     rfl
 
 theorem RhoS.s3 {p : Params} {h : List (Vector Bool n)} {σ s : State} (r : RhoS p h 8 σ s) : S3 p h 0 σ s :=

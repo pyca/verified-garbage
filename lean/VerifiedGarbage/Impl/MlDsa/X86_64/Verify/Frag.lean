@@ -103,12 +103,6 @@ def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg))
 def setB (p : Ptr) (v : Nat) : List Instr :=
   [Impl.MlKem.X86_64.loadImm .rax (BitVec.ofNat 32 v), .store8 (at_ p.1 p.2) .rax]
 
-/-- Copy `n` bytes from `src` to `dst`, one at a time. -/
-def copy (dst src : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (glue [(.rdi, .ptr dst), (.rsi, .ptr src), (.rcx, .imm n)]))
-    (.loop (.block [.movzx8 .rax (at_ .rsi 0), .store8 (at_ .rdi 0) .rax, .alu .add .rdi (.imm 1),
-      .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne)
-
 /-! ## The sponge -/
 
 /-- Zero the Keccak state. -/
