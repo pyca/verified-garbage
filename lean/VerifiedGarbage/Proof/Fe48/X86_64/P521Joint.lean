@@ -261,7 +261,7 @@ theorem glimb_ok {i : Nat} (hi : i < 11) {s₀ s : State} (h : GI i s₀ s) (hx 
     rw [ite_eq_right h9, ite_eq_right h9, Nat.zero_add]
 
 /-- A vector of the constants. -/
-theorem kq {base : Addr} {s : State} (h10 : s.gpr .r10 = base + BitVec.ofNat 64 2440) (hk : KOk base s.mem) {i : Nat} (hi : i + 4 ≤ 30) {k : Nat} (hk4 : k < 4) :
+theorem kq {base : Addr} {kb : Nat} {s : State} (h10 : s.gpr .r10 = base + BitVec.ofNat 64 kb) (hk : KAt base kb s.mem) {i : Nat} (hi : i + 4 ≤ 30) {k : Nat} (hk4 : k < 4) :
     s.mem.readW (s.ea (at_ .r10 (8 * i)) + BitVec.ofNat 64 (8 * k)) 64 = BitVec.ofNat 64 (kwLit.getD (i + k) 0) := by
   rw [Fe48.X86_64.ea_at, h10, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add, ← hk (i + k) (by omega), Nat.mul_add]
 
@@ -299,8 +299,8 @@ section
 variable {base : Addr}
 
 /-- The limbs of an entry of the generator's table. -/
-theorem gEnt_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 2440)
-    (hk : KOk base s.mem) (hx : wordsVal s.mem (s.gpr .rdx) 0 9 < 2 ^ 521) (hy : wordsVal s.mem (s.gpr .rdx) 72 9 < 2 ^ 521)
+theorem gEnt_ok {kb : Nat} (hkb : kb + 240 ≤ 8192) {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 kb)
+    (hk : KAt base kb s.mem) (hx : wordsVal s.mem (s.gpr .rdx) 0 9 < 2 ^ 521) (hy : wordsVal s.mem (s.gpr .rdx) 72 9 < 2 ^ 521)
     (hr : ∀ o, o + 8 ≤ 144 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 o) 8) :
     WP isa (.block gEnt) s fun t => (t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr) ∧
       EntR (toM p (2 ^ (64 * 9)) (wordsVal s.mem (s.gpr .rdx) 0 9)) (toM p (2 ^ (64 * 9)) (wordsVal s.mem (s.gpr .rdx) 72 9)) t := by
@@ -907,7 +907,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
         intro n x y h h1 h2; subst h; exact ⟨h1, h2⟩
       exact this _ _ _ hn hrow.xval hrow.yval
     rw [hn] at dd
-    refine WP.mono (gEnt_ok rd.scr rd.r10 rd.kok (by rw [dd, dms, xv]; exact Nat.lt_trans hcan.1 p_lt) (by rw [dd, dms, yv]; exact Nat.lt_trans hcan.2 p_lt) (fun o ho' => by
+    refine WP.mono (gEnt_ok (by decide) rd.scr rd.r10 rd.kok (by rw [dd, dms, xv]; exact Nat.lt_trans hcan.1 p_lt) (by rw [dd, dms, yv]; exact Nat.lt_trans hcan.2 p_lt) (fun o ho' => by
       obtain ⟨r, hr, hreg⟩ := hc.gtab.1
       rw [hn, ht] at hreg
       rw [dd, drd, off, Offset.add_add]

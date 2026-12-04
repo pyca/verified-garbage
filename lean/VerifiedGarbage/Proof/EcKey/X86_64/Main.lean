@@ -4,7 +4,7 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.Scalar
 public import VerifiedGarbage.Impl.EcKey.X86_64
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 public import VerifiedGarbage.Spec.EcKey
-import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 import VerifiedGarbage.Proof.EcKey.PublicKey
 import VerifiedGarbage.Proof.Ecdsa.X86_64.SharedSlots
 import VerifiedGarbage.Proof.Framework.Offset
@@ -417,24 +417,27 @@ theorem publicKey_inline (c : Cfg) : (Impl.EcKey.X86_64.Cfg.publicKey c).inline 
   rw [Cfg.kBits, kBitsIf_inline]
   rfl
 
-/-- The public key as the proofs run it: inlined, with `[k]G` as `gMulKCI`. -/
-def publicKeyI (c : Cfg) : Prog isa :=
+/-- The public key as the proofs run it: inlined, with `[k]G` as `P`. -/
+def publicKeyP (c : Cfg) (P : Prog isa) : Prog isa :=
   .seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
-    (.seq c.kBits (.seq (gMulKCI c) (.seq c.pPow.inline (.block [])))))
+    (.seq c.kBits (.seq P (.seq c.pPow.inline (.block [])))))
     (Impl.EcKey.X86_64.Cfg.middle c).inline)
+
+/-- The public key as the proofs run it: inlined, with `[k]G` as `gMulKCI`. -/
+def publicKeyI (c : Cfg) : Prog isa := publicKeyP c (gMulKCI c)
 
 /-- Where `vg_<curve>_mul_base` calls nothing, the public key inlined is `publicKeyI`. -/
 theorem publicKey_inline_I {c : Cfg} (hmb : MulBaseOk c) :
     (Impl.EcKey.X86_64.Cfg.publicKey c).inline = publicKeyI c := by
   rw [publicKey_inline, gMulKC_inline hmb]; rfl
 
-/-- `publicKey_ok`, for the code as the proofs run it (`publicKeyI`). -/
-theorem publicKey_okI (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : State} (hp : PkPre c s₀)
-    (hmb : MulBaseOkI c) :
-    WP isa (publicKeyI c) s₀ fun s' =>
+/-- The public key, with `[k]G` by `P`. -/
+theorem publicKey_okP (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c c.callsMul P W)
+    {s₀ : State} (hp : PkPre c s₀) :
+    WP isa (publicKeyP c P) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' := by
   show WP isa (.seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
-    (.seq c.kBits (.seq (gMulKCI c) (.seq c.pPow.inline (.block [])))))
+    (.seq c.kBits (.seq P (.seq c.pPow.inline (.block [])))))
     (Impl.EcKey.X86_64.Cfg.middle c).inline)) s₀ _
   have h0 := hc.n0
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
@@ -479,8 +482,8 @@ theorem publicKey_okI (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ 
       · exact f2 _ (by rw [hp.wr]; simp)
   obtain hb : sN.gpr .r8 = s₀.gpr .rdx := by rw [g, r8₁]
   obtain ⟨t, s₂N, ex, S₂⟩ := stage₁ hc (hs := none) (Or.inl rfl) hpN.setup
-    (rest := .seq (gMulKCI c) (.seq c.pPow.inline (.block [])))
-    (Q := St₂ c none sN (sN.gpr .r8)) fun _ S₁ => stage₂ hc hmb hC hT hpN rfl S₁ fun _ S₂ => WP.block_nil S₂
+    (rest := .seq P (.seq c.pPow.inline (.block [])))
+    (Q := St₂ c none sN (sN.gpr .r8)) fun _ S₁ => stage₂ hc hP hpN rfl S₁ fun _ S₂ => WP.block_nil S₂
   rw [hb] at S₂
   -- The same run, with the public key's regions.
   obtain hrd₁ : s₁.rd = [⟨s₀.gpr .rsi, c.C.len⟩] ++ Abi.constRegions (fun n => s₀.syms n) c.combConsts := by
@@ -541,7 +544,7 @@ theorem publicKey_okI (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ 
       toM c.C.p (2 ^ (64 * c.n)) (sv c (s₀.gpr .rdx) s₂ RZ) ^ (c.C.p - 2) := by rw [hy, acc]
   obtain hz := toM_eq_zero_iff hpR (x := sv c (s₀.gpr .rdx) s₂ RZ) (by rw [sv₂]; exact S₂.rz_lt)
   unfold PkPost
-  rw [publicKey_eq_of_lt hC hR hxl hxX hyl hyY]
+  rw [publicKey_eq_of_pos hC hR hxl hxX hyl hyY]
   by_cases hd : 1 ≤ dk c s₀ ∧ dk c s₀ < c.C.n
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
     by_cases h0 : sv c (s₀.gpr .rdx) s₂ RZ = 0
@@ -556,6 +559,12 @@ theorem publicKey_okI (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ 
   · have hok : ok c (s₀.gpr .rdx) s₂ = false := decide_eq_false (by rw [hD]; omega_arith)
     rw [ite_eq_right_of_eq_false _ _ (eq_false hd)]
     exact ⟨by rw [rax, hok]; rfl, by rw [bytes, hok]; rfl⟩
+
+/-- `publicKey_ok`, for the code as the proofs run it (`publicKeyI`). -/
+theorem publicKey_okI (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : State} (hp : PkPre c s₀)
+    (hmb : MulBaseOkI c) :
+    WP isa (publicKeyI c) s₀ fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' :=
+  publicKey_okP hc hC (gMulKCI_gMul hc hmb hC hT) hp
 
 /-- `vg_ec_<curve>_public_key` computes the specification's public key and
 restores the callee-saved registers. -/

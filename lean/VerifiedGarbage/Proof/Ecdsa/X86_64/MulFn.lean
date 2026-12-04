@@ -580,15 +580,6 @@ theorem fixedOk_gWA : FixedOk c (gWA c) :=
     (fun h => by rcases mulBaseSlots_sub h with h | h <;> simp [ACC, TT] at h)
     (fun h => by rcases mulBaseSlots_sub h with h | h <;> simp [ACC, TT] at h))
 
-theorem flag_unch_gWA {base : Addr} {m m' : Mem} (hu : Unch base (gWA c) m m')
-    (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) :
-    word m' base (c.sl FLAG) = word m base (c.sl FLAG) := by
-  have hF := sl_le c h7 (i := FLAG) (by decide)
-  refine hu.word (fun w hw => ?_) (by omega_using [h0, hn, hF])
-  rcases apart_gWA (c := c) (i := FLAG) (by decide) (by decide) (by decide) w hw with h | h
-  · exact Or.inl (by omega_using [h0, h])
-  · exact Or.inr h
-
 end VG.Proof.Ecdsa.X86_64
 
 end

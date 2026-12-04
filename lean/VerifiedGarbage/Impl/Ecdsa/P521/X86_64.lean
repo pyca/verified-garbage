@@ -41,17 +41,18 @@ def Cfg.middleP521 (c : Cfg) : Prog isa :=
 /-- `Cfg.sign` for P-521, but its steps modulo `n` (`middleP521`)
 and its last steps (`k^(n-2)` and `s`), which do not depend on BMI2 and ADX,
 are calls of `vg_ecdsa_p521_sign_r` and `_scalar`, so that both
-configurations share them. Inlined, it is `Cfg.sign`. -/
-def Cfg.signP521With (c : Cfg) : Prog isa :=
+configurations share them, and `[k]G` is by `P`. Inlined, with `gMulKC`, it is
+`Cfg.sign`. -/
+def Cfg.signP521By (c : Cfg) (P : Prog isa) : Prog isa :=
   .seq (c.setupC (some E)) <|
   .seq c.kBits <|
-  .seq c.gMulKC <|
+  .seq P <|
   .seq c.pPow <|
   .seq c.middleP521 <|
   .call "vg_ecdsa_p521_sign_scalar" (.seq c.nPow c.scalar)
 
 /-- `vg_ecdsa_p521_sign`. -/
-def signP521 : Prog isa := p521.signP521With
+def signP521 : Prog isa := p521.signP521By p521.gMulKC
 
 /-- P-521 multiplying modulo `p` with BMI2 and ADX (`Mod.adx`), and selecting
 the comb's entries with AVX2 (`TCombCfg.avx2`), with the parts of the verification that do not
@@ -59,6 +60,6 @@ compute the points calls of functions its AVX512_IFMA variant shares (`verifySha
 def p521x : Cfg := { p521 with adx := true, avx2 := true, verifyShared := true }
 
 /-- `vg_ecdsa_p521_sign_adx`. -/
-def signP521Adx : Prog isa := p521x.signP521With
+def signP521Adx : Prog isa := p521x.signP521By p521x.gMulKC
 
 end VG.Impl.Ecdsa.X86_64

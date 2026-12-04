@@ -66,7 +66,7 @@ pub unsafe fn vg_ecdsa_p521_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 ///
 /// Contract: `VG.Spec.Ecdsa.Rfc6979.TableInstance.signContract`. Constant time but for the number of candidates for `k` tried (almost always 1) and which table `hmac` is: timing may depend on the pointers, that number and the table, not otherwise on the key or the hash.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p521_sign_adx` if the CPU supports its features (`VG_ECDSA_P521_SIGN_ADX_FEATURES`); or else `vg_ecdsa_p521_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p521_sign_ifma` if the CPU supports its features (`VG_ECDSA_P521_SIGN_IFMA_FEATURES`); `vg_ecdsa_p521_sign_adx` if the CPU supports its features (`VG_ECDSA_P521_SIGN_ADX_FEATURES`); or else `vg_ecdsa_p521_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -86,6 +86,8 @@ pub unsafe fn vg_ecdsa_p521_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_ecdsa_p521_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+    // SAFETY: it takes no argument and writes no memory but its stack.
+    verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
     type Impl = unsafe extern "sysv64" fn(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
@@ -93,6 +95,11 @@ pub unsafe fn vg_ecdsa_p521_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: 
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::ecdsa_p521::VG_ECDSA_P521_SIGN_IFMA_FEATURES) }
+            || cpu.contains(crate::ecdsa_p521::VG_ECDSA_P521_SIGN_IFMA_FEATURES)
+        {
+            return crate::ecdsa_p521::vg_ecdsa_p521_sign_ifma;
+        }
         if const { verified_garbage_cpu::target_contains(crate::ecdsa_p521::VG_ECDSA_P521_SIGN_ADX_FEATURES) }
             || cpu.contains(crate::ecdsa_p521::VG_ECDSA_P521_SIGN_ADX_FEATURES)
         {

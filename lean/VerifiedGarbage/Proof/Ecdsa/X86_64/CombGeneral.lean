@@ -728,67 +728,14 @@ theorem gMulG_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
     exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by dsimp only; omega_using [], by dsimp only; omega_using [hz, hB]⟩
 
 /-- `R = [k]G` by `gMulG d`, after the setup and the tables. -/
-theorem gMulG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk c d)
-    (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) {hs : Option Nat}
-    {s₀ : State} (hp : Pre c s₀) {s : State} (hS : St₁ c hs s₀ (s₀.gpr .r8) s false)
-    (hnc : Mont.callOf c.MH = none) :
-    WP isa (c.gMulG d).inline s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch (s₀.gpr .r8) (gWA c) s.mem s'.mem ∧
-      ModOkW c.MP' size c.C.p s'.mem (s₀.gpr .r8) ∧
-      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem (s₀.gpr .r8) x c.n < c.C.p) ∧
-      (kv c s₀ < c.C.n → Rep c.C (tmv c.C c.n (s₀.gpr .r8) s' (c.sl RX)) (tmv c.C c.n (s₀.gpr .r8) s' (c.sl RY))
-        (tmv c.C c.n (s₀.gpr .r8) s' (c.sl RZ)) (mul (kv c s₀) (G c.C))) := by
-  obtain ⟨hTM, hout⟩ := tbl_of_gtab hcd hp hS.rd hS.unch
-  rw [← hS.syms] at hTM hout
-  exact WP.mono (gMulG_ok' hc hC hd hW hS.scr hS.fixed (hS.t₀ rfl) hTM hout hnc)
-    fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U'.mono fun w hw => List.mem_append_left _ hw, M', L', R'⟩
-
-/-- `[k]G` by the comb of `combCfgG d`, then `Z^(p-2)`: `stage₂`. -/
-theorem stage₂G (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk c d)
-    (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) {hs : Option Nat} {s₀ : State} (hp : Pre c s₀) {base : Addr}
-    (hb : base = s₀.gpr .r8) {s : State} (hS : St₁ c hs s₀ base s false)
-    {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c hs s₀ base s' → WP isa rest s' Q)
-    (hnc : Mont.callOf c.MH = none) :
-    WP isa (.seq (c.gMulG d).inline (.seq c.pPow.inline rest)) s Q := by
-  subst hb
-  have h0 := hc.n0
-  have h7 := hc.n10
-  have hn := hS.scr.nowrap
-  obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  have F := hS.fixed
-  refine WP.seq (WP.mono (gMulG_ok hc hC hd hW hcd hp hS hnc) fun s₅ ⟨K₅, U₅, M₅, L₅, R₅⟩ => ?_)
-  obtain hs₅ := hS.scr.of_keepRegs K₅ (rdi_not_powClob _)
-  obtain F₅ := F.unch h7 hn fixedOk_gWA U₅
-  refine WP.seq (WP.mono (pPow_ok hc hs₅ M₅
-    (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))))) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
-  obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → i ≠ TT →
-      i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] →
-      sv c (s₀.gpr .r8) s₆ i = sv c (s₀.gpr .r8) s i := fun hi h₁ h₃ h₂ =>
-    (sv_unch U₆ h7 hn hi (apart_pwW hi h₁)).trans
-      (sv_unch U₅ h7 hn hi (apart_gWA hi h₂ fun h => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl | rfl
-        · exact h₁ (by decide)
-        · exact h₃ rfl))
-  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c (s₀.gpr .r8) s₆ i = sv c (s₀.gpr .r8) s₅ i := fun hi h₁ =>
-    sv_unch U₆ h7 hn hi (apart_pwW hi h₁)
-  refine ⟨⟨hs₅.of_keepRegs K₆ (rdi_not_invClob _), ?_, by rw [K₆.wr, K₅.wr, hS.wr],
-    F₅.unch h7 hn fixedOk_pwW U₆⟩,
-    by rw [e₆ (by decide) (by decide) (by decide) (by decide), hS.k],
-    by rw [e₆ (by decide) (by decide) (by decide) (by decide), hS.d],
-    by rw [e₆ (by decide) (by decide) (by decide) (by decide), hS.e],
-    by rw [flag_unch_pwW U₆ h7 h0 hn, flag_unch_gWA U₅ h7 h0 hn, hS.flag], ?_, lt₆, ?_,
-    ?_⟩
-  · rw [K₆.gpr _ (rsi_not_invClob _), K₅.gpr _ (rsi_not_powClob _), hS.rsi]
-  · show _ → Rep c.C (toM _ _ (sv c (s₀.gpr .r8) s₆ RX)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RY)) (toM _ _ (sv c (s₀.gpr .r8) s₆ RZ)) _
-    rw [r₆ (i := RX) (by decide) (by decide), r₆ (i := RY) (by decide) (by decide),
-      r₆ (i := RZ) (by decide) (by decide)]
-    exact R₅
-  · show _ = toM _ _ (sv c (s₀.gpr .r8) s₆ RZ) ^ _
-    rw [r₆ (i := RZ) (by decide) (by decide)]
-    exact v₆
-  · rw [r₆ (i := RZ) (by decide) (by decide)]
-    exact L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-
+theorem gMulG_gMul (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk c d)
+    (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) (hnc : Mont.callOf c.MH = none) :
+    GMul c false (c.gMulG d).inline (gWA c) :=
+  ⟨fixedOk_gWA, apart_gWA4, fun hp s hS => by
+    obtain ⟨hTM, hout⟩ := tbl_of_gtab hcd hp hS.rd hS.unch
+    rw [← hS.syms] at hTM hout
+    exact WP.mono (gMulG_ok' hc hC hd hW hS.scr hS.fixed (hS.t₀ rfl) hTM hout hnc)
+      fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U'.mono fun w hw => List.mem_append_left _ hw, M', L', fun _ => R'⟩⟩
 
 theorem signG_inline (c : Cfg) (d : CombData) : (c.signGW (c.gMulG d)).inline = .seq (.block c.setup) (.seq (c.kBitsIf false)
     (.seq (c.gMulG d).inline (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline))))) := by
@@ -803,7 +750,7 @@ theorem signG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk c
     (hnc : Mont.callOf c.MH = none) :
     WP isa (c.signGW (c.gMulG d)).inline s₀ fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
   rw [signG_inline]
-  exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂G hc hC hd hW hcd hp rfl S₁ (fun _ S₂ =>
-    stage₃ hc S₂ fun _ S₃ => stage₄ hc hC hp rfl S₃) hnc
+  exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc (gMulG_gMul hc hC hd hW hcd hnc) hp rfl S₁ fun _ S₂ =>
+    stage₃ hc S₂ fun _ S₃ => stage₄ hc hC hp rfl S₃
 
 end VG.Proof.Ecdsa.X86_64

@@ -3,6 +3,42 @@
 //! `assembly/ec_p521.s`.
 #![allow(dead_code)]
 
+/// The CPU features `vg_ec_p521_public_key_ifma` requires (`Artifact.features`).
+pub const VG_EC_P521_PUBLIC_KEY_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
+
+/// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+///
+/// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `out` must be valid for reads and writes of 133 bytes.
+/// * `d` must be valid for reads of 66 bytes.
+/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
+/// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `bmi2` and `adx` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_ifma(out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 1024]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "SYnQSInxSIny"
+call {vg_p521_setup}
+call {vg_p521_mul_base_ifma}
+.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAASLgAAAAAAgAAAEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
+call {vg_inv9}
+call {vg_ec_p521_public_key_out_adx}
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSI1kJPhMiRwkSI1kJPhMiRwkSI1kJAhIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
+.p2align 6"#,
+        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
+        vg_p521_mul_base_ifma = sym super::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
+        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
+        vg_ec_p521_public_key_out_adx = sym super::ec_p521::vg_ec_p521_public_key_out_adx::vg_ec_p521_public_key_out_adx,
+    )
+}
+
 /// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 ///
 /// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
@@ -34,7 +70,7 @@ call {vg_inv9}
 }
 
 /// The CPU features `vg_ec_p521_public_key_adx` requires (`Artifact.features`).
-pub const VG_EC_P521_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_EC_P521_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 ///
@@ -50,7 +86,7 @@ pub const VG_EC_P521_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Features = v
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
 /// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `bmi2`, `adx`, `avx` and `avx2` target features.
+/// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_adx(out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -59,17 +95,27 @@ call {vg_p521_setup}
 call {vg_p521_mul_base_adx}
 .base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAASLgAAAAAAgAAAEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
 call {vg_inv9}
-.base64 "SIHHaAgAAEiLl8j7//8xwMRi+/YHSImHUAcAAMRi+/ZPCGZMDzj2wMRi+/ZXEGZMDzj2yMRi+/ZfGGZMDzj20MRi+/ZnIGZMDzj22MRi+/ZvKGZMDzj24MRi+/Z3MGZMDzj26MRi+/Z/OGZMDzj28MTi+/ZvQGZMDzj2+EiD1QBIi5fQ+///McDE4vv2D/NMDzj2wGZMDzj2yUyJh1gHAABBuAAAAADE4vv2TwjzTA849shmTA849tHE4vv2TxDzTA849tBmTA849tnE4vv2TxjzTA849thmTA849uHE4vv2TyDzTA849uBmTA849unE4vv2TyjzTA849uhmTA849vHE4vv2TzDzTA849vBmTA849vnE4vv2TzjzTA849vhmSA849unE4vv2T0DzSA849uhmTA849sG4AAAAAPNMDzj2wEiLl9j7//8xwMTi+/YP80wPOPbIZkwPOPbRTImPYAcAAEG5AAAAAMTi+/ZPCPNMDzj20GZMDzj22cTi+/ZPEPNMDzj22GZMDzj24cTi+/ZPGPNMDzj24GZMDzj26cTi+/ZPIPNMDzj26GZMDzj28cTi+/ZPKPNMDzj28GZMDzj2+cTi+/ZPMPNMDzj2+GZIDzj26cTi+/ZPOPNIDzj26GZMDzj2wcTi+/ZPQPNMDzj2wGZMDzj2ybgAAAAA80wPOPbISIuX4Pv//zHAxOL79g/zTA849tBmTA849tlMiZdoBwAAQboAAAAAxOL79k8I80wPOPbYZkwPOPbhxOL79k8Q80wPOPbgZkwPOPbpxOL79k8Y80wPOPboZkwPOPbxxOL79k8g80wPOPbwZkwPOPb5xOL79k8o80wPOPb4ZkgPOPbpxOL79k8w80gPOPboZkwPOPbBxOL79k8480wPOPbAZkwPOPbJxOL79k9A80wPOPbIZkwPOPbRuAAAAADzTA849tBIi5fo+///McDE4vv2D/NMDzj22GZMDzj24UyJn3AHAABBuwAAAADE4vv2TwjzTA849uBmTA849unE4vv2TxDzTA849uhmTA849vHE4vv2TxjzTA849vBmTA849vnE4vv2TyDzTA849vhmSA849unE4vv2TyjzSA849uhmTA849sHE4vv2TzDzTA849sBmTA849snE4vv2TzjzTA849shmTA849tHE4vv2T0DzTA849tBmTA849tm4AAAAAPNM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D/NMDzj22GZMDzj24UyJn3gOAABBuwAAAADE4vv2TwjzTA849uBmTA849unE4vv2TxDzTA849uhmTA849vHE4vv2TxjzTA849vBmTA849vnE4vv2TyDzTA849vhmSA849unE4vv2TyjzSA849uhmTA849sHE4vv2TzDzTA849sBmTA849snE4vv2TzjzTA849shmTA849tHE4vv2T0DzTA849tBmTA849tm4AAAAAPNMDzj22EiLl5gIAAAxwMTi+/YP80wPOPbgZkwPOPbpTImngA4AAEG8AAAAAMTi+/ZPCPNMDzj26GZMDzj28cTi+/ZPEPNMDzj28GZMDzj2+cTi+/ZPGPNMDzj2+GZIDzj26cTi+/ZPIPNIDzj26GZMDzj2wcTi+/ZPKPNMDzj2wGZMDzj2ycTi+/ZPMPNMDzj2yGZMDzj20cTi+/ZPOPNMDzj20GZMDzj22cTi+/ZPQPNMDzj22GZMDzj24bgAAAAA80wPOPbgSIuXoAgAADHAxOL79g/zTA849uhmTA849vFMia+IDgAAQb0AAAAAxOL79k8I80wPOPbwZkwPOPb5xOL79k8Q80wPOPb4ZkgPOPbpxOL79k8Y80gPOPboZkwPOPbBxOL79k8g80wPOPbAZkwPOPbJxOL79k8o80wPOPbIZkwPOPbRxOL79k8w80wPOPbQZkwPOPbZxOL79k8480wPOPbYZkwPOPbhxOL79k9A80wPOPbgZkwPOPbpuAAAAADzTA849uhIi5eoCAAAMcDE4vv2D/NMDzj28GZMDzj2+UyJt5AOAABBvgAAAADE4vv2TwjzTA849vhmSA849unE4vv2TxDzSA849uhmTA849sHE4vv2TxjzTA849sBmTA849snE4vv2TyDzTA849shmTA849tHE4vv2TyjzTA849tBmTA849tnE4vv2TzDzTA849thmTA849uHE4vv2TzjzTA849uBmTA849unE4vv2T0DzTA849uhmTA849vG4AAAAAPNMDzj28EiLl7AIAAAxwMTi+/YP80wPOPb4ZkgPOPbpTIm/mA4AAEG/AAAAAMTi+/ZPCPNIDzj26GZMDzj2wcTi+/ZPEPNMDzj2wGZMDzj2ycTi+/ZPGPNMDzj2yGZMDzj20cTi+/ZPIPNMDzj20GZMDzj22cTi+/ZPKPNMDzj22GZMDzj24cTi+/ZPMPNMDzj24GZMDzj26cTi+/ZPOPNMDzj26GZMDzj28cTi+/ZPQPNMDzj28GZMDzj2+bgAAAAA80wPOPb4SIHHWA4AALoAAgAAMcBIg/j/xOL79g/zSA849kdASIlHQGZIDzj26cTi+/ZPCPNIDzj26GZMDzj2wcTi+/ZPEPNMDzj2wGZMDzj2ycTi+/ZPGPNMDzj2yGZMDzj20cTi+/ZPIPNMDzj20GZMDzj22cTi+/ZPKPNMDzj22GZMDzj24cTi+/ZPMPNMDzj24GZMDzj26cTi+/ZPOPNMDzj26GZMDzj28cTi+/ZPQPNMDzj28GZMDzj2+bgAAAAA80wPOPb4SIHHYPr//0yJ+EjB6AlIg/ABSCnFSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge8YCgAASIHHaAgAAEiLlxD8//8xwMRi+/YHSImHUAcAAMRi+/ZPCGZMDzj2wMRi+/ZXEGZMDzj2yMRi+/ZfGGZMDzj20MRi+/ZnIGZMDzj22MRi+/ZvKGZMDzj24MRi+/Z3MGZMDzj26MRi+/Z/OGZMDzj28MTi+/ZvQGZMDzj2+EiD1QBIi5cY/P//McDE4vv2D/NMDzj2wGZMDzj2yUyJh1gHAABBuAAAAADE4vv2TwjzTA849shmTA849tHE4vv2TxDzTA849tBmTA849tnE4vv2TxjzTA849thmTA849uHE4vv2TyDzTA849uBmTA849unE4vv2TyjzTA849uhmTA849vHE4vv2TzDzTA849vBmTA849vnE4vv2TzjzTA849vhmSA849unE4vv2T0DzSA849uhmTA849sG4AAAAAPNMDzj2wEiLlyD8//8xwMTi+/YP80wPOPbIZkwPOPbRTImPYAcAAEG5AAAAAMTi+/ZPCPNMDzj20GZMDzj22cTi+/ZPEPNMDzj22GZMDzj24cTi+/ZPGPNMDzj24GZMDzj26cTi+/ZPIPNMDzj26GZMDzj28cTi+/ZPKPNMDzj28GZMDzj2+cTi+/ZPMPNMDzj2+GZIDzj26cTi+/ZPOPNIDzj26GZMDzj2wcTi+/ZPQPNMDzj2wGZMDzj2ybgAAAAA80wPOPbISIuXKPz//zHAxOL79g/zTA849tBmTA849tlMiZdoBwAAQboAAAAAxOL79k8I80wPOPbYZkwPOPbhxOL79k8Q80wPOPbgZkwPOPbpxOL79k8Y80wPOPboZkwPOPbxxOL79k8g80wPOPbwZkwPOPb5xOL79k8o80wPOPb4ZkgPOPbpxOL79k8w80gPOPboZkwPOPbBxOL79k8480wPOPbAZkwPOPbJxOL79k9A80wPOPbIZkwPOPbRuAAAAADzTA849tBIi5cw/P//McDE4vv2D/NMDzj22GZMDzj24UyJn3AHAABBuwAAAADE4vv2TwjzTA849uBmTA849unE4vv2TxDzTA849uhmTA849vHE4vv2TxjzTA849vBmTA849vnE4vv2TyDzTA849vhmSA849unE4vv2TyjzSA849uhmTA849sHE4vv2TzDzTA849sBmTA849snE4vv2TzjzTA849shmTA849tHE4vv2T0DzTA849tBmTA849tm4AAAAAPNMDzj22EiLlzj8//8xwMTi+/YP80wPOPbgZkwPOPbpTImneAcAAEG8AAAAAMTi+/ZPCPNMDzj26GZMDzj28cTi+/ZPEPNMDzj28GZMDzj2+cTi+/ZPGPNMDzj2+GZIDzj26cTi+/ZPIPNIDzj26GZMDzj2wcTi+/ZPKPNMDzj2wGZMDzj2ycTi+/ZPMPNMDzj2yGZMDzj20cTi+/ZPOPNMDzj20GZMDzj22cTi+/ZPQPNMDzj22GZMDzj24bgAAAAA80wPOPbgSIuXQPz//zHAxOL79g/zTA849uhmTA849vFMia+ABwAAQb0AAAAAxOL79k8I80wPOPbwZkwPOPb5xOL79k8Q80wPOPb4ZkgPOPbpxOL79k8Y80gPOPboZkwPOPbBxOL79k8g80wPOPbAZkwPOPbJxOL79k8o80wPOPbIZkwPOPbRxOL79k8w80wPOPbQZkwPOPbZxOL79k8480wPOPbYZkwPOPbhxOL79k9A80wPOPbgZkwPOPbpuAAAAADzTA849uhIi5dI/P//McDE4vv2D/NMDzj28GZMDzj2+UyJt4gHAABBvgAAAADE4vv2TwjzTA849vhmSA849unE4vv2TxDzSA849uhmTA849sHE4vv2TxjzTA849sBmTA849snE4vv2TyDzTA849shmTA849tHE4vv2TyjzTA849tBmTA849tnE4vv2TzDzTA849thmTA849uHE4vv2Tzjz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"
+call {vg_ec_p521_public_key_out_adx}
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI1kJPhMiRwkSI1kJAhIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base_adx = sym super::ec_p521::vg_p521_mul_base_adx::vg_p521_mul_base_adx,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
+        vg_ec_p521_public_key_out_adx = sym super::ec_p521::vg_ec_p521_public_key_out_adx::vg_ec_p521_public_key_out_adx,
     )
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ec_p521_public_key_out_adx.rs"]
+pub(crate) mod vg_ec_p521_public_key_out_adx;
+
+#[rustfmt::skip]
 #[path = "internal/vg_inv9.rs"]
 pub(crate) mod vg_inv9;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul4_ifma.rs"]
+pub(crate) mod vg_p521_mul4_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_base.rs"]
@@ -78,6 +124,10 @@ pub(crate) mod vg_p521_mul_base;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_base_adx.rs"]
 pub(crate) mod vg_p521_mul_base_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_base_ifma.rs"]
+pub(crate) mod vg_p521_mul_base_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]
@@ -90,3 +140,7 @@ pub(crate) mod vg_p521_mul_mod_p_adx;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_setup.rs"]
 pub(crate) mod vg_p521_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_words_ifma.rs"]
+pub(crate) mod vg_p521_words_ifma;

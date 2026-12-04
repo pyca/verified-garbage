@@ -46,11 +46,11 @@ variable (c : Impl.Ecdsa.X86_64.Cfg)
 arguments, with `k` and the hash both `d`. -/
 def args : List Instr := [.mov .r8 (.reg .rdx), .mov .rcx (.reg .rsi), .mov .rdx (.reg .rsi)]
 
-/-- The signature's code up to `Z^(p-2)`. -/
-def upToPow : Prog isa :=
+/-- The signature's code up to `Z^(p-2)`, with `[k]G` by `P`. -/
+def upToPow (P : Prog isa) : Prog isa :=
   .seq (c.setupC none) <|
   .seq c.kBits <|
-  .seq c.gMulKC <|
+  .seq P <|
   .seq c.pPow (.block [])
 
 /-- `04 ‖ x ‖ y` (or zeros) to `out`, the flag's low bit to `rax`, and the
@@ -77,9 +77,12 @@ def middle : Prog isa :=
     c.mulPF (c.sl Y) (c.sl YM) (c.sl ONE),
     .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
 
+/-- `vg_ec_<curve>_public_key`, with `[k]G` by `P`, then `M` (`middle`, or a call of it). -/
+def publicKeyBy (P M : Prog isa) : Prog isa :=
+  .seq (.block args) (.seq (upToPow c P) M)
+
 /-- `vg_ec_<curve>_public_key`. -/
-def publicKey : Prog isa :=
-  .seq (.block args) (.seq (upToPow c) (middle c))
+def publicKey : Prog isa := publicKeyBy c c.gMulKC (middle c)
 
 end Cfg
 
