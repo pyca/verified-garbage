@@ -113,7 +113,7 @@ def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (ℓ : Nat) : List (String × S
   (Impl.MlDsa.X86_64.Sign.slotNames (primsWith stub true) ℓ).zip
     ((Impl.MlDsa.X86_64.Sign.slotNames (primsWith B true) ℓ).zip
       [B.ntt, B.invNtt, (primsWith B true).dot ℓ, B.mul, B.add, B.sub, B.rej8, B.expandMask4,
-        B.highBits, B.lowBits, B.normLt, B.makeHint])
+        B.highBits, B.lowBits, B.normLt, B.makeHint, B.addWin])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
 def sigmaV (B : Impl.MlDsa.X86_64.Arith.Backend) (ℓ : Nat) (f : String) : Option (String × Prog isa) :=
@@ -141,11 +141,11 @@ theorem sigmaV_side (v : ArithImpl) {ℓ : Nat} (hℓ : ℓ = 4 ∨ ℓ = 5 ∨ 
       g ∈ Impl.MlDsa.X86_64.Sign.slotNames (primsWith v.code true) ℓ ∧ calleeSide d v.level.level 24 = true := by
   intro f g d h
   have hm := FnScrub.mem_of_lookup h
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := v.sides
   simp only [tableV, Impl.MlDsa.X86_64.Sign.slotNames, List.zip_cons_cons, List.zip_nil_right, List.map_cons,
     List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
   rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals refine ⟨by simp [Impl.MlDsa.X86_64.Sign.slotNames], ?_⟩
   all_goals first
     | with_reducible assumption

@@ -13,8 +13,8 @@ as calls of the primitives `P` and the sponge functions (`Frag.lean`). It
 keeps `scratch` in `rbx`, `sk` in `rbp`, `mu` in `r12`, `rnd` in `r13` and
 `sig` in `r14`, and saves its caller's values of them (and of `r15`) in
 `scratch`, and `prepared` at `FL`. If `prepared ≠ 0`, `sk` is a prepared key
-(`Spec.MlDsa.PreparedSecretKey`), whose polynomials step 2 copies instead of
-computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
+(`Spec.MlDsa.PreparedSecretKey`), whose polynomials `t̂₀` step 2 copies instead
+of computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
 `prepared = 0`.
 
 1. `ρ` (the first 32 bytes of `sk`) to each of the eight seeds at `RS8`, and
@@ -22,19 +22,20 @@ computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
    entries at a time (`vg_mldsa_rej_ntt_poly8`, each seed at `RS8` with its
    entry's indices), the last eight sampled again where `8 ∤ kℓ`, with `r15`
    the AND of the results. If one failed (`r15 = 0`), it returns 0 at once.
-2. `ŝ₁`, `ŝ₂` and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of
-   `sk`, or, with a prepared key, their copies from it (`decodeOrCopy`);
-   and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
+2. The tables of `s₁` and `s₂` (`Arith/Small.lean`), from their pieces of
+   `sk`; `t̂₀`, the `NTT` of the `BitUnpack` of its pieces, or, with a prepared
+   key, its copy from it (`t0s`); and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
    with the counter `κ` at `KAP`: the commitment (`y ← ExpandMask(ρ″, κ)`:
    four polynomials at a time (`vg_mldsa_expand_mask_poly4`, from the seeds
    `ρ″ ‖ κ + r` at `MS4`), then the last `ℓ mod 4` one at a time, or, when
    there are three, four at a time to the temporaries (`maskTail`);
    `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`, and `c̃ = H(μ ‖ w1Encode(HighBits(w)), λ/4)`
-   at `CT`), then `c = SampleInBall(c̃)` and, if it succeeded, the validity
+   at `CT`), then `c = SampleInBall(c̃)` and, if it succeeded, its windows
+   (with which `cs₁` and `cs₂` are sums of `τ` rows of their tables) and the validity
    checks of the iteration in three groups, each combined without a branch
    into `r15` and run only if the groups before it passed: the norms of
-   `z = y + NTT⁻¹(ĉ ŝ₁)`; those of `r₀ = LowBits(w - NTT⁻¹(ĉ ŝ₂))`; and those
+   `z = y + cs₁`; those of `r₀ = LowBits(w - cs₂)`; and those
    of `ct₀ = NTT⁻¹(ĉ t̂₀)` with the number of 1s of the hint
    `h = MakeHint(-ct₀, w - cs₂ + ct₀)`. The loop ends when `SampleInBall`
    fails (with `r15 = 0`), when the checks pass (`r15 = 1`), or after 814
@@ -43,7 +44,9 @@ computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
 
 Only the calls of `vg_mldsa_rej_ntt_poly8` (whose seeds are `ρ` and two
 indices), and the branch on their results, depend on `ρ`; only the calls of
-`vg_mldsa_sample_in_ball`, and the branch on their results, on `c̃`; only
+`vg_mldsa_sample_in_ball`, the branch on their results, and the calls of
+`vg_mldsa_windows` and `vg_mldsa_add_windows` (which read the tables at the
+challenge's windows) on `c̃`; only
 the branches on the validity checks on which of them rejected the
 iteration, and at which polynomial, if one did (`signRejectTag`), and only the call
 of `vg_mldsa_hint_bit_pack` on the hint of the signature. Every other
@@ -86,7 +89,7 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 /-! ## The polynomials of the working space
 
 `ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), `ŝ₁` (`ℓ`), `ŝ₂` (`k`), `t̂₀` (`k`) and `Â` (`kℓ`, row by row), then the
+`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `t̂₀` (`k`) and `Â` (`kℓ`, row by row), then the
 working space of `vg_mldsa_rej_ntt_poly8` (8 KiB). -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
@@ -132,13 +135,11 @@ def expandA : Prog isa :=
   .seq (seqR cpR8 0 8) (.seq (seqR (fun g => sample8 P p (8 * g)) 0 (p.k * p.ℓ / 8))
     (seqR (fun _ => sample8 P p (p.k * p.ℓ - 8)) 0 ((p.k * p.ℓ % 8 + 7) / 8)))
 
-/-- `ŝ₁[r]`. -/
-def decS1 (r : Nat) : Prog isa :=
-  .seq (bitUnpackAt P (.rbp, skS1 p r) (sLen p) p.η p.η (s1P p r)) (nttAt P (s1P p r))
+/-- The table of `s₁[r]`. -/
+def decS1 (r : Nat) : Prog isa := smallTableAt P p.η (.rbp, skS1 p r) (s1P p r)
 
-/-- `ŝ₂[i]`. -/
-def decS2 (i : Nat) : Prog isa :=
-  .seq (bitUnpackAt P (.rbp, skS2 p i) (sLen p) p.η p.η (s2P p i)) (nttAt P (s2P p i))
+/-- The table of `s₂[i]`. -/
+def decS2 (i : Nat) : Prog isa := smallTableAt P p.η (.rbp, skS2 p i) (s2P p i)
 
 /-- `t̂₀[i]`. -/
 def decT0 (i : Nat) : Prog isa :=
@@ -146,11 +147,6 @@ def decT0 (i : Nat) : Prog isa :=
 
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`. -/
 def rpp : Prog isa := shakeAt [((.rbp, 32), 32), ((.r13, 0), 32), ((.r12, 0), 64)] (sc oMS) 64
-
-/-- `ŝ₁`, `ŝ₂`, `t̂₀`, and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`. -/
-def decode : Prog isa :=
-  .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k) (.seq (seqR (decT0 P p) 0 p.k)
-    rpp))
 
 /-! ### An iteration -/
 
@@ -205,15 +201,24 @@ def commit : Prog isa :=
     (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
       (shakeAt [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
 
-/-- `z[r] = y[r] + NTT⁻¹(ĉ ŝ₁[r])` (in `y[r]`), and its norm. -/
-def zR (r : Nat) : Prog isa :=
-  .seq (mulAt P t1P cP (s1P p r)) (.seq (invNttAt P t1P) (.seq (addAt P (yP p r) t1P)
-    (normAt P (yP p r) (p.γ₁ - p.β))))
+/-- What `vg_mldsa_add_windows` adds to the coefficients of a table, which are then not negative
+and at most twice this. -/
+abbrev tabBias : Nat := if p.η = 2 then 5 else 11
 
-/-- `w[i] - NTT⁻¹(ĉ ŝ₂[i])` (in `w[i]`), and the norm of its `LowBits`. -/
+/-- The windows of `-cs` (if `neg`) or `cs` are those from here, for the table of `s` at `t`. -/
+abbrev tabP (neg : Bool) (t : Ptr) : Ptr := (t.1, t.2 + bif neg then 256 else 0)
+
+/-- `f - cs` (if `neg`) or `f + cs`, for the table of `s` at `t`. -/
+def csAt (neg : Bool) (f t : Ptr) : Prog isa :=
+  addWinAt P f (tabP neg t) p.τ (255 / (2 * tabBias p)) (tabBias p * p.τ)
+
+/-- `z[r] = y[r] + cs₁[r]` (in `y[r]`), and its norm. -/
+def zR (r : Nat) : Prog isa := .seq (csAt P p false (yP p r) (s1P p r)) (normAt P (yP p r) (p.γ₁ - p.β))
+
+/-- `w[i] - cs₂[i]` (in `w[i]`), and the norm of its `LowBits`. -/
 def r0R (i : Nat) : Prog isa :=
-  .seq (mulAt P t1P cP (s2P p i)) (.seq (invNttAt P t1P) (.seq (subAt P (wP p i) t1P)
-    (.seq (lowBitsAt P (wP p i) p.γ₂ t2P) (normAt P t2P (p.γ₂ - p.β)))))
+  .seq (csAt P p true (wP p i) (s2P p i))
+    (.seq (lowBitsAt P (wP p i) p.γ₂ t2P) (normAt P t2P (p.γ₂ - p.β)))
 
 /-- `ct₀[i] = NTT⁻¹(ĉ t̂₀[i])` and its norm, `w[i] - cs₂[i] + ct₀[i]` (in `w[i]`),
 `-ct₀[i]` (in `T4`), and `h[i] = MakeHint(-ct₀[i], w[i] - cs₂[i] + ct₀[i])`. -/
@@ -228,17 +233,17 @@ def onesOk : List Instr :=
     .alu32 .and .r15 (.reg .rax)]
 
 /-- The checks of `r₀`, stopping at the first polynomial that fails, and if
-they pass, those of `ct₀` and the hint. -/
+they pass, `ĉ` and those of `ct₀` and the hint. -/
 def checksR0 : Prog isa :=
-  .seq (seqOk (r0R P p) 0 p.k) (ifOk (.seq (seqR (hR P p) 0 p.k) (.block (onesOk p))))
+  .seq (seqOk (r0R P p) 0 p.k) (ifOk (.seq (nttAt P cP) (.seq (seqR (hR P p) 0 p.k) (.block (onesOk p)))))
 
-/-- The validity checks of an iteration in the order of Algorithm 7, each
+/-- The challenge's windows, and the validity checks of an iteration in the order of Algorithm 7, each
 combined into `r15` and run only if those before it passed: the norms of
 `z`, then those of `r₀`, each stopping at the first polynomial that fails,
 then those of `ct₀` and the number of 1s of the hint; then, if they passed, `CNT ← 1` (the loop ends with `r15 = 1`), and
 otherwise `κ ← κ + ℓ`. -/
 def checks : Prog isa :=
-  .seq (nttAt P cP) (.seq (.block (([.mov32 .r15 (.imm 1)] : List Instr) ++ setQ (sc oONES) 0))
+  .seq (windowsAt P cP) (.seq (.block (([.mov32 .r15 (.imm 1)] : List Instr) ++ setQ (sc oONES) 0))
     (.seq (seqOk (zR P p) 0 p.ℓ) (.seq (ifOk (checksR0 P p))
       (ifOkElse (.block (setQ (sc oCNT) 1))
         (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)),
@@ -273,20 +278,23 @@ def oFL : Nat := 952
 def pro : List Instr :=
   topPro .r8 [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx), (.r14, .rcx)] ++ [.store (at_ .r8 oFL) .r9]
 
-/-- The `ℓ + 2k` polynomials `ŝ₁`, `ŝ₂` and `t̂₀` of a prepared key, after its
-encoded key at `sk`, to their slots, which are consecutive. -/
-def copyKey : Prog isa := copy (s1P p 0) (.rbp, p.skLen) (1024 * (p.ℓ + 2 * p.k))
+/-- The `k` polynomials `t̂₀` of a prepared key, after its encoded key at `sk` and
+its `ŝ₁` and `ŝ₂`, to their slots, which are consecutive. -/
+def copyKey : Prog isa := copy (t0P p 0) (.rbp, p.skLen + 1024 * (p.ℓ + p.k)) (1024 * p.k)
 
 /-- The flag at `FL` (the entry's `r9`). -/
 def testFlag : List Instr := [.mov .rax (.mem (at_ .rbx oFL)), .alu .test .rax (.reg .rax)]
 
-/-- `ŝ₁`, `ŝ₂`, `t̂₀` and `ρ″`: copied from the prepared key if the flag is set,
-and otherwise decoded from `sk`. -/
-def decodeOrCopy : Prog isa := .seq (.block testFlag) (.ite .ne (.seq (copyKey p) rpp) (decode P p))
+/-- `t̂₀`: copied from the prepared key if the flag is set, and otherwise decoded from `sk`. -/
+def t0s : Prog isa := .seq (.block testFlag) (.ite .ne (copyKey p) (seqR (decT0 P p) 0 p.k))
+
+/-- The tables of `s₁` and `s₂`, `t̂₀` and `ρ″`. -/
+def decode : Prog isa :=
+  .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k) (.seq (t0s P p) rpp))
 
 /-- Once `Â` is sampled: the private key, the loop, and the signature if the
 loop succeeded. -/
-def rest : Prog isa := .seq (decodeOrCopy P p) (.seq (signLoop P p) (ifOk (output P p)))
+def rest : Prog isa := .seq (decode P p) (.seq (signLoop P p) (ifOk (output P p)))
 
 end
 
@@ -304,9 +312,9 @@ def fillSlots : Nat → List String → List Instr
   | _, [] => []
   | o, n :: ns => .leaSym .rax n :: .store (at_ .rsp o) .rax :: fillSlots (o + 8) ns
 
-/-- The bytes of `signVia`'s frame for the callees `ns`: their words, and 8
-more, so that the body is called with `rsp` aligned as the function was. -/
-abbrev viaBytes (ns : List String) : Nat := 8 * ns.length + 8
+/-- The bytes of `signVia`'s frame for the callees `ns`: their words. There are
+13 (`slotNames`), so the body is called with `rsp` aligned as the function was. -/
+abbrev viaBytes (ns : List String) : Nat := 8 * ns.length
 
 /-- A signing function whose callees are `ns`: their addresses in the words
 of a frame, then the call of the body `c`, named `n`, that calls them by

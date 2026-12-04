@@ -686,7 +686,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 
 /-- The AVX2 code. -/
 theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
@@ -725,7 +725,8 @@ def ArithImpl.avx2 : ArithImpl where
         rcases hc with rfl | rfl | rfl
         · exact FnOk.of Arith.YDot.sum_verified4 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
         · exact FnOk.of Arith.YDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-        · exact FnOk.of Arith.YDot.sum_verified7 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
+        · exact FnOk.of Arith.YDot.sum_verified7 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+      addWin := FnOk.of (Arith.AddWindows.verified true) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
   features := ["avx", "avx2"]
   level := .avx
   sides := avx2_sides
@@ -738,7 +739,7 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     sfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 /-- AVX2 arithmetic with the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they

@@ -61,6 +61,12 @@ structure Prims where
   dot4 : Prog isa := .block []
   dot5 : Prog isa := .block []
   dot7 : Prog isa := .block []
+  /-- `vg_mldsa_add_windows` -/
+  addWin : Prog isa := .block []
+  /-- `vg_mldsa_windows` -/
+  windows : Prog isa := .block []
+  /-- `vg_mldsa_small_table2` and `4` -/
+  smallTable : Nat → Prog isa := fun _ => .block []
   /-- Whether the callees the variants differ in are called by the addresses in
   the words above the return address (`callV`), which each variant's entry
   fills, so that the variants share one body. -/
@@ -76,6 +82,7 @@ of the hint (`ONES`) at 888, 896 and 904 (8 bytes each); the seed of
 `ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64 bytes) at 1040; the eight
 seeds of `vg_mldsa_rej_ntt_poly8` (`RS8`, 272 bytes) at 1152; the four
 seeds of `vg_mldsa_expand_mask_poly4` (`MS4`, 264 bytes) at 1424; the
+offsets of the challenge's windows (`WN`, 244 bytes) at 1696; the
 encoding of `w₁` (`W1`, up to 1024 bytes) at 2048; the working space of
 the primitives (`PS`, 2048 bytes) at 3072; and polynomials of 1024 bytes
 from 5120 (`P i`). -/
@@ -88,6 +95,7 @@ def oMS : Nat := 960
 def oCT : Nat := 1040
 def oRS8 : Nat := 1152
 def oMS4 : Nat := 1424
+def oWN : Nat := 1696
 def oW1 : Nat := 2048
 def oPS : Nat := 3072
 /-- Polynomial `i`. -/
@@ -268,6 +276,22 @@ def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) : Prog isa :=
 def hintBitPackAt (h : Ptr) (hlen omega : Nat) (y : Ptr) (len : Nat) : Prog isa :=
   callP "vg_mldsa_hint_bit_pack" P.hintBitPack [.ptr h, .imm hlen, .imm omega, .ptr y, .imm len]
 
+/-- The sum of `f` and the windows at the offsets at `WN` of the table at `e`, less `bias`, to `f`. -/
+def addWinAt (f e : Ptr) (tau group bias : Nat) : Prog isa :=
+  callV P.viaSlots 12 ("vg_mldsa_add_windows" ++ P.asfx) P.addWin
+    [.ptr f, .ptr (sc oWN), .ptr e, .imm tau, .imm group, .imm bias]
+
+/-- The windows of the challenge `c` to `WN`. -/
+def windowsAt (c : Ptr) : Prog isa := callP "vg_mldsa_windows" P.windows [.ptr c, .ptr (sc oWN)]
+
+/-- The name of `vg_mldsa_small_table{η}`. -/
+abbrev smallTableName (eta : Nat) : String :=
+  if eta = 2 then "vg_mldsa_small_table2" else "vg_mldsa_small_table4"
+
+/-- The table at `e` of the polynomial whose encoding is at `v`, with coefficients from `-η` to `η`. -/
+def smallTableAt (eta : Nat) (v e : Ptr) : Prog isa :=
+  callP (smallTableName eta) (P.smallTable eta) [.ptr v, .ptr e]
+
 /-- The variant callees the body calls by their words when `viaSlots`
 (`callV`), in the order of their words, for `ℓ` the number of products of
 each dot product (`dotAt`). -/
@@ -279,7 +303,7 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_expand_mask_poly4" ++ P.sfx,
     "vg_mldsa_high_bits" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_make_hint" ++ P.asfx]
+    "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.asfx]
 
 /-- The callees in the words above the return address: `slotNames` if
 `viaSlots`, else none. -/

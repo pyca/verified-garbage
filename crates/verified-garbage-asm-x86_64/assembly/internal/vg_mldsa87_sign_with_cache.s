@@ -30,6 +30,8 @@ vg_mldsa87_sign_with_cache:
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_make_hint}
 	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_add_windows}
+	mov QWORD PTR [rsp+96], rax
 	call {vg_mldsa87_sign_with_cache_body}
 	lea rsp, [rsp+104]
 	ret

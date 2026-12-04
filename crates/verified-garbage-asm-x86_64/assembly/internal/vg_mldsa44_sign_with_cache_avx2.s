@@ -30,6 +30,8 @@ vg_mldsa44_sign_with_cache_avx2:
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_make_hint_avx2}
 	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_add_windows_avx2}
+	mov QWORD PTR [rsp+96], rax
 	call {vg_mldsa44_sign_with_cache_body}
 	lea rsp, [rsp+104]
 	ret
