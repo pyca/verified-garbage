@@ -303,7 +303,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 32
 	mov rsi, rbx
 	add rsi, 2592
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 2592
 	mov rsi, rbx
@@ -313,7 +313,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 352
 	mov rsi, rbx
 	add rsi, 3616
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 3616
 	mov rsi, rbx
@@ -323,7 +323,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 672
 	mov rsi, rbx
 	add rsi, 4640
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 4640
 	mov rsi, rbx
@@ -333,7 +333,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 992
 	mov rsi, rbx
 	add rsi, 5664
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 5664
 	mov rsi, rbx
@@ -343,7 +343,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 1312
 	mov rsi, rbx
 	add rsi, 6688
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 6688
 	mov rsi, rbx
@@ -353,7 +353,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 1632
 	mov rsi, rbx
 	add rsi, 7712
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 7712
 	mov rsi, rbx
@@ -363,7 +363,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 1952
 	mov rsi, rbx
 	add rsi, 8736
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 8736
 	mov rsi, rbx
@@ -373,7 +373,7 @@ vg_mldsa87_prepare_verifying_key_avx2:
 	add rdi, 2272
 	mov rsi, rbx
 	add rsi, 9760
-	call {vg_mldsa_unpack_t1}
+	call {vg_mldsa_unpack_t1_avx2}
 	mov rdi, rbx
 	add rdi, 9760
 	mov rsi, rbx
@@ -450,7 +450,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 4896
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 4896
 	mov rsi, rbx
@@ -463,7 +463,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 5920
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 5920
 	mov rsi, rbx
@@ -476,7 +476,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 6944
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 6944
 	mov rsi, rbx
@@ -489,7 +489,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 7968
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 7968
 	mov rsi, rbx
@@ -502,7 +502,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 8992
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 8992
 	mov rsi, rbx
@@ -515,7 +515,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 10016
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 10016
 	mov rsi, rbx
@@ -528,7 +528,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 11040
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 11040
 	mov rsi, rbx
@@ -541,7 +541,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 12064
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 12064
 	mov rsi, rbx
@@ -554,7 +554,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 13088
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 13088
 	mov rsi, rbx
@@ -567,7 +567,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 14112
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 14112
 	mov rsi, rbx
@@ -580,7 +580,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 15136
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 15136
 	mov rsi, rbx
@@ -593,7 +593,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 16160
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 16160
 	mov rsi, rbx
@@ -606,7 +606,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 17184
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 17184
 	mov rsi, rbx
@@ -619,7 +619,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 18208
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 18208
 	mov rsi, rbx
@@ -632,7 +632,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 19232
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 19232
 	mov rsi, rbx
@@ -645,7 +645,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 20256
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 20256
 	mov rsi, rbx
@@ -658,7 +658,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 21280
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 21280
 	mov rsi, rbx
@@ -671,7 +671,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 22304
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 22304
 	mov rsi, rbx
@@ -684,7 +684,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 23328
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 23328
 	mov rsi, rbx
@@ -697,7 +697,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 24352
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 24352
 	mov rsi, rbx
@@ -710,7 +710,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 25376
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 25376
 	mov rsi, rbx
@@ -723,7 +723,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 26400
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 26400
 	mov rsi, rbx
@@ -736,7 +736,7 @@ vg_mldsa87_prepare_signing_key_avx2:
 	mov ecx, 4096
 	mov r8, rbx
 	add r8, 27424
-	call {vg_mldsa_bit_unpack}
+	call {vg_mldsa_bit_unpack_avx2}
 	mov rdi, rbx
 	add rdi, 27424
 	mov rsi, rbx
@@ -2599,7 +2599,7 @@ vg_mldsa87_sign_message_prepared:
 	.p2align 6
 
 vg_mldsa87_verify_avx512:
-	lea rsp, [rsp-152]
+	lea rsp, [rsp-168]
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -2616,8 +2616,12 @@ vg_mldsa87_verify_avx512:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_shared}
-	lea rsp, [rsp+152]
+	lea rsp, [rsp+168]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2653,14 +2657,15 @@ vg_mldsa87_verify_avx512:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-192]
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+192]
+	lea rsp, [rsp-208]
+	vmovdqu YMMWORD PTR [rsp+176], ymm0
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	lea rsp, [rsp+208]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -2674,7 +2679,7 @@ vg_mldsa87_verify_avx512:
 	.p2align 6
 
 vg_mldsa87_verify_prepared_avx512:
-	lea rsp, [rsp-152]
+	lea rsp, [rsp-168]
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -2691,8 +2696,12 @@ vg_mldsa87_verify_prepared_avx512:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_prepared_shared}
-	lea rsp, [rsp+152]
+	lea rsp, [rsp+168]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2728,14 +2737,15 @@ vg_mldsa87_verify_prepared_avx512:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-192]
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+192]
+	lea rsp, [rsp-208]
+	vmovdqu YMMWORD PTR [rsp+176], ymm0
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	lea rsp, [rsp+208]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -2749,7 +2759,7 @@ vg_mldsa87_verify_prepared_avx512:
 	.p2align 6
 
 vg_mldsa87_verify_avx2:
-	lea rsp, [rsp-152]
+	lea rsp, [rsp-168]
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -2766,8 +2776,12 @@ vg_mldsa87_verify_avx2:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_shared}
-	lea rsp, [rsp+152]
+	lea rsp, [rsp+168]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2787,14 +2801,15 @@ vg_mldsa87_verify_avx2:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-192]
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+192]
+	lea rsp, [rsp-208]
+	vmovdqu YMMWORD PTR [rsp+176], ymm0
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	lea rsp, [rsp+208]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -2808,7 +2823,7 @@ vg_mldsa87_verify_avx2:
 	.p2align 6
 
 vg_mldsa87_verify_prepared_avx2:
-	lea rsp, [rsp-152]
+	lea rsp, [rsp-168]
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -2825,8 +2840,12 @@ vg_mldsa87_verify_prepared_avx2:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_prepared_shared}
-	lea rsp, [rsp+152]
+	lea rsp, [rsp+168]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2846,14 +2865,15 @@ vg_mldsa87_verify_prepared_avx2:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-192]
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+192]
+	lea rsp, [rsp-208]
+	vmovdqu YMMWORD PTR [rsp+176], ymm0
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	lea rsp, [rsp+208]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -2867,7 +2887,7 @@ vg_mldsa87_verify_prepared_avx2:
 	.p2align 6
 
 vg_mldsa87_verify:
-	lea rsp, [rsp-152]
+	lea rsp, [rsp-168]
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_inv_ntt}
@@ -2884,8 +2904,12 @@ vg_mldsa87_verify:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_bit_unpack}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_mldsa_unpack_t1}
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_shared}
-	lea rsp, [rsp+152]
+	lea rsp, [rsp+168]
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2905,7 +2929,8 @@ vg_mldsa87_verify:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-192]
+	lea rsp, [rsp-208]
+	movdqu XMMWORD PTR [rsp+192], xmm0
 	movdqu XMMWORD PTR [rsp+176], xmm0
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
@@ -2918,7 +2943,7 @@ vg_mldsa87_verify:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+192]
+	lea rsp, [rsp+208]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -2932,7 +2957,7 @@ vg_mldsa87_verify:
 	.p2align 6
 
 vg_mldsa87_verify_prepared:
-	lea rsp, [rsp-152]
+	lea rsp, [rsp-168]
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_inv_ntt}
@@ -2949,8 +2974,12 @@ vg_mldsa87_verify_prepared:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_bit_unpack}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_mldsa_unpack_t1}
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_prepared_shared}
-	lea rsp, [rsp+152]
+	lea rsp, [rsp+168]
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2970,7 +2999,8 @@ vg_mldsa87_verify_prepared:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-192]
+	lea rsp, [rsp-208]
+	movdqu XMMWORD PTR [rsp+192], xmm0
 	movdqu XMMWORD PTR [rsp+176], xmm0
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
@@ -2983,7 +3013,7 @@ vg_mldsa87_verify_prepared:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+192]
+	lea rsp, [rsp+208]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -2997,10 +3027,10 @@ vg_mldsa87_verify_prepared:
 	.p2align 6
 
 vg_mldsa87_verify_message_cached_avx512:
-	lea rsp, [rsp-88]
-	mov rax, QWORD PTR [rsp+96]
+	lea rsp, [rsp-104]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -3018,8 +3048,12 @@ vg_mldsa87_verify_message_cached_avx512:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_cached_shared}
-	lea rsp, [rsp+88]
+	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3055,19 +3089,19 @@ vg_mldsa87_verify_message_cached_avx512:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-312]
-	vmovdqu YMMWORD PTR [rsp+280], ymm0
-	vmovdqu YMMWORD PTR [rsp+248], ymm0
-	vmovdqu YMMWORD PTR [rsp+216], ymm0
-	vmovdqu YMMWORD PTR [rsp+184], ymm0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
+	lea rsp, [rsp-328]
+	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
+	vmovdqu YMMWORD PTR [rsp+232], ymm0
+	vmovdqu YMMWORD PTR [rsp+200], ymm0
+	vmovdqu YMMWORD PTR [rsp+168], ymm0
+	vmovdqu YMMWORD PTR [rsp+136], ymm0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+312]
+	lea rsp, [rsp+328]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -3081,10 +3115,10 @@ vg_mldsa87_verify_message_cached_avx512:
 	.p2align 6
 
 vg_mldsa87_verify_message_prepared_avx512:
-	lea rsp, [rsp-88]
-	mov rax, QWORD PTR [rsp+96]
+	lea rsp, [rsp-104]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -3102,8 +3136,12 @@ vg_mldsa87_verify_message_prepared_avx512:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_prepared_shared}
-	lea rsp, [rsp+88]
+	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3139,19 +3177,19 @@ vg_mldsa87_verify_message_prepared_avx512:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-312]
-	vmovdqu YMMWORD PTR [rsp+280], ymm0
-	vmovdqu YMMWORD PTR [rsp+248], ymm0
-	vmovdqu YMMWORD PTR [rsp+216], ymm0
-	vmovdqu YMMWORD PTR [rsp+184], ymm0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
+	lea rsp, [rsp-328]
+	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
+	vmovdqu YMMWORD PTR [rsp+232], ymm0
+	vmovdqu YMMWORD PTR [rsp+200], ymm0
+	vmovdqu YMMWORD PTR [rsp+168], ymm0
+	vmovdqu YMMWORD PTR [rsp+136], ymm0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+312]
+	lea rsp, [rsp+328]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -3165,10 +3203,10 @@ vg_mldsa87_verify_message_prepared_avx512:
 	.p2align 6
 
 vg_mldsa87_verify_message_cached_avx2:
-	lea rsp, [rsp-88]
-	mov rax, QWORD PTR [rsp+96]
+	lea rsp, [rsp-104]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -3186,8 +3224,12 @@ vg_mldsa87_verify_message_cached_avx2:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_cached_shared}
-	lea rsp, [rsp+88]
+	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3207,19 +3249,19 @@ vg_mldsa87_verify_message_cached_avx2:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-312]
-	vmovdqu YMMWORD PTR [rsp+280], ymm0
-	vmovdqu YMMWORD PTR [rsp+248], ymm0
-	vmovdqu YMMWORD PTR [rsp+216], ymm0
-	vmovdqu YMMWORD PTR [rsp+184], ymm0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
+	lea rsp, [rsp-328]
+	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
+	vmovdqu YMMWORD PTR [rsp+232], ymm0
+	vmovdqu YMMWORD PTR [rsp+200], ymm0
+	vmovdqu YMMWORD PTR [rsp+168], ymm0
+	vmovdqu YMMWORD PTR [rsp+136], ymm0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+312]
+	lea rsp, [rsp+328]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -3233,10 +3275,10 @@ vg_mldsa87_verify_message_cached_avx2:
 	.p2align 6
 
 vg_mldsa87_verify_message_prepared_avx2:
-	lea rsp, [rsp-88]
-	mov rax, QWORD PTR [rsp+96]
+	lea rsp, [rsp-104]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -3254,8 +3296,12 @@ vg_mldsa87_verify_message_prepared_avx2:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_bit_unpack_avx2}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_prepared_shared}
-	lea rsp, [rsp+88]
+	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3275,19 +3321,19 @@ vg_mldsa87_verify_message_prepared_avx2:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-312]
-	vmovdqu YMMWORD PTR [rsp+280], ymm0
-	vmovdqu YMMWORD PTR [rsp+248], ymm0
-	vmovdqu YMMWORD PTR [rsp+216], ymm0
-	vmovdqu YMMWORD PTR [rsp+184], ymm0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
+	lea rsp, [rsp-328]
+	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
+	vmovdqu YMMWORD PTR [rsp+232], ymm0
+	vmovdqu YMMWORD PTR [rsp+200], ymm0
+	vmovdqu YMMWORD PTR [rsp+168], ymm0
+	vmovdqu YMMWORD PTR [rsp+136], ymm0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+312]
+	lea rsp, [rsp+328]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -3301,10 +3347,10 @@ vg_mldsa87_verify_message_prepared_avx2:
 	.p2align 6
 
 vg_mldsa87_verify_message_cached:
-	lea rsp, [rsp-88]
-	mov rax, QWORD PTR [rsp+96]
+	lea rsp, [rsp-104]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+16], rax
@@ -3322,8 +3368,12 @@ vg_mldsa87_verify_message_cached:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_bit_unpack}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_unpack_t1}
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_cached_shared}
-	lea rsp, [rsp+88]
+	lea rsp, [rsp+104]
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3343,7 +3393,8 @@ vg_mldsa87_verify_message_cached:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-312]
+	lea rsp, [rsp-328]
+	movdqu XMMWORD PTR [rsp+312], xmm0
 	movdqu XMMWORD PTR [rsp+296], xmm0
 	movdqu XMMWORD PTR [rsp+280], xmm0
 	movdqu XMMWORD PTR [rsp+264], xmm0
@@ -3364,7 +3415,7 @@ vg_mldsa87_verify_message_cached:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+312]
+	lea rsp, [rsp+328]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -3378,10 +3429,10 @@ vg_mldsa87_verify_message_cached:
 	.p2align 6
 
 vg_mldsa87_verify_message_prepared:
-	lea rsp, [rsp-88]
-	mov rax, QWORD PTR [rsp+96]
+	lea rsp, [rsp-104]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+16], rax
@@ -3399,8 +3450,12 @@ vg_mldsa87_verify_message_prepared:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_bit_unpack}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_unpack_t1}
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_prepared_shared}
-	lea rsp, [rsp+88]
+	lea rsp, [rsp+104]
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3420,7 +3475,8 @@ vg_mldsa87_verify_message_prepared:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-312]
+	lea rsp, [rsp-328]
+	movdqu XMMWORD PTR [rsp+312], xmm0
 	movdqu XMMWORD PTR [rsp+296], xmm0
 	movdqu XMMWORD PTR [rsp+280], xmm0
 	movdqu XMMWORD PTR [rsp+264], xmm0
@@ -3441,7 +3497,7 @@ vg_mldsa87_verify_message_prepared:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+312]
+	lea rsp, [rsp+328]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx

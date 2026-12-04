@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.NormLt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.UseHint
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Streams4
 public import VerifiedGarbage.Proof.MlKem.X86_64.ArithOk
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
@@ -699,6 +700,8 @@ structure BackendOk (B : Backend) : Prop where
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     FnOk (fun S => Proof.MlDsa.Arith.Representation.dotContract c B.montgomery X86_64.abi S) (B.dot c)
   addWin : FnOk (fun S => Proof.MlDsa.addWindowsContract X86_64.abi S) B.addWin
+  bitUnpack : FnOk (fun S => Proof.MlDsa.bitUnpackContract X86_64.abi S) B.bitUnpack
+  unpackT1 : FnOk (fun S => Proof.MlDsa.unpackT1Contract X86_64.abi S) B.unpackT1
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -722,6 +725,8 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   dot5 : X86_64.Scrub.calleeSide B.dot5 k 24 = true
   dot7 : X86_64.Scrub.calleeSide B.dot7 k 24 = true
   addWin : X86_64.Scrub.calleeSide B.addWin k 24 = true
+  bitUnpack : X86_64.Scrub.calleeSide B.bitUnpack k 24 = true
+  unpackT1 : X86_64.Scrub.calleeSide B.unpackT1 k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -760,7 +765,7 @@ theorem FnOk.of_bits {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86
   have h' := fnOkB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- The tests of the SSE2 code's functions, in one declaration: seventeen
+/-- The tests of the SSE2 code's functions, in one declaration: nineteen
 functions, of four tests each. -/
 theorem sse2_checks :
     fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧ fnOkB 2 Backend.sse2.mul = true ∧
@@ -770,12 +775,12 @@ theorem sse2_checks :
     fnOkB 2 Backend.sse2.useHint = true ∧ fnOkB 3 Backend.sse2.rej8 = true ∧
     fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 Backend.sse2.streams4 = true ∧ fnOkB 2 (Backend.sse2.dot 4) = true ∧
     fnOkB 2 (Backend.sse2.dot 5) = true ∧ fnOkB 2 (Backend.sse2.dot 7) = true ∧
-    fnOkB 2 Backend.sse2.addWin = true := by
+    fnOkB 2 Backend.sse2.addWin = true ∧ fnOkB 2 Backend.sse2.bitUnpack = true ∧ fnOkB 2 Backend.sse2.unpackT1 = true := by
   decide +kernel
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -802,7 +807,9 @@ def ArithImpl.sse2 : ArithImpl where
         · exact FnOk.of_bits Arith.DotS.sum_verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
         · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
         · exact FnOk.of_bits Arith.DotS.sum_verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      addWin := FnOk.of_bits (Arith.AddWindows.verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 }
+      addWin := FnOk.of_bits (Arith.AddWindows.verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      bitUnpack := FnOk.of_bits Pack.bitUnpack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 }
   features := []
   level := .sse
   sides := sse2_sides

@@ -82,7 +82,7 @@ def verifySat (p : Params) : State where
   rd := [⟨0x10000, p.pkLen⟩, ⟨0x20000, 64⟩, ⟨0x30000, p.sigLen⟩]
   wr := [⟨0x40000, scrLen p⟩]
 
-theorem verify_sat : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 200).pre s := by
+theorem verify_sat : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 216).pre s := by
   intro p hp
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl

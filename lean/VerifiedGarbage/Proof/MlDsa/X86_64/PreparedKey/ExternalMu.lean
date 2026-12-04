@@ -462,7 +462,7 @@ def externalSat (p : Params) (m : Mem) : State where
   wr := [⟨0x10000, 8 * scratchWords p⟩]
 
 theorem sat {P : Impl.MlDsa.X86_64.Verify.Prims} (C : Verify.PrimsOk P) {p : Params}
-    (hp : p ∈ Verify.params) : ∃ s, (preparedVerifyContract p X86_64.abi 200).pre s := by
+    (hp : p ∈ Verify.params) : ∃ s, (preparedVerifyContract p X86_64.abi 216).pre s := by
   have hsz : p.pkLen < 0x10000 ∧ preparedPublicKeyBytes p < 0x7000 := by
     simp only [Verify.params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
