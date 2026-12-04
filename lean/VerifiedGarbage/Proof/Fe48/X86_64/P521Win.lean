@@ -45,211 +45,6 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 
 @[expose] public section
 
-/-!
-## Odd 4-bit windows
-
-As `OddWin` (`Proof/Weierstrass/X86_64/WinJacOddState.lean`), which is about 5-bit windows: `k` is `J` odd digits
-`2 e_j - 15`, and no addition is exceptional.
--/
-
-namespace VG.Proof.Fe48.X86_64.P521.Odd
-
-open Spec.Weierstrass VG.Proof.Weierstrass
-
-variable {C : Curve}
-
-/-! ## The recoding -/
-
-/-- The recoded scalar, `(k + 16^J - 1) / 2`, whose 4-bit windows are the digits' `e_j`. -/
-def oq (J k : Nat) : Nat := (k + (16 ^ J - 1)) / 2
-
-/-- Window `j` of the recoded scalar: the digit `2 e_j - 15`. -/
-def oe (J k j : Nat) : Nat := oq J k / 16 ^ j % 16
-
-/-- The digits from `j` up, `Σ_{i ≥ j} d_i 16^(i-j)`. -/
-def oS (J k j : Nat) : Nat := 2 * (oq J k / 16 ^ j) + 1 - 16 ^ (J - j)
-
-/-- The point of digit `j`: `[2 e_j - 15]P`, as `[15 - 2 e_j]P` reflected for `e_j < 8`. -/
-def oddPt (C : Curve) (P : Point C) (J k j : Nat) : Point C :=
-  if 8 ≤ oe J k j then mul (2 * oe J k j - 15) P else negPt (mul (15 - 2 * oe J k j) P)
-
-theorem oe_lt (J k j : Nat) : oe J k j < 16 := Nat.mod_lt _ (by decide)
-
-/-- `2 q = k + 16^J - 1` for odd `k`. -/
-theorem two_oq {J k : Nat} (hk : k % 2 = 1) (hJ : 1 ≤ J) : 2 * oq J k = k + 16 ^ J - 1 := by
-  have hp : 0 < 16 ^ J := Nat.pow_pos (by decide)
-  have he : (k + (16 ^ J - 1)) % 2 = 0 := by
-    obtain ⟨J, rfl⟩ : ∃ i, J = i + 1 := ⟨J - 1, by omega⟩
-    have : 16 ^ (J + 1) % 2 = 0 := by rw [Nat.pow_succ, Nat.mul_mod]; simp
-    omega
-  unfold oq; omega
-
-/-- The power `16^(J - j)`'s multiple: `16^J = 16^j 16^(J - j)`. -/
-theorem pow_split {J j : Nat} (hj : j ≤ J) : 16 ^ J = 16 ^ j * 16 ^ (J - j) := by
-  rw [← Nat.pow_add, Nat.add_sub_cancel' hj]
-
-/-- The subtraction in `oS` is exact. -/
-theorem oS_valid {J k j : Nat} (hk : k % 2 = 1) (hJ : 1 ≤ J) (hj : j ≤ J) :
-    16 ^ (J - j) ≤ 2 * (oq J k / 16 ^ j) + 1 := by
-  have h2 := two_oq (J := J) hk hJ
-  have hp : 0 < 16 ^ j := Nat.pow_pos (by decide)
-  have hd := Nat.div_add_mod (oq J k) (16 ^ j)
-  have hr := Nat.mod_lt (oq J k) hp
-  have hs := pow_split hj
-  generalize oq J k / 16 ^ j = Q at hd ⊢
-  generalize oq J k % 16 ^ j = r at hd hr
-  generalize oq J k = q at h2 hd
-  rw [hs] at h2
-  generalize 16 ^ (J - j) = M at h2 ⊢
-  generalize 16 ^ j = a at hp hd hr h2
-  refine Nat.le_of_not_lt fun h => ?_
-  have hle : a * (2 * Q + 2) ≤ a * M := Nat.mul_le_mul_left a (by omega)
-  rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm a 2, Nat.mul_assoc] at hle
-  omega
-
-/-- `16^j S_j + 2 (q mod 16^j) + 1 = k + 16^j`. -/
-theorem oS_mul {J k j : Nat} (hk : k % 2 = 1) (hJ : 1 ≤ J) (hj : j ≤ J) :
-    16 ^ j * oS J k j + 2 * (oq J k % 16 ^ j) + 1 = k + 16 ^ j := by
-  have hv := oS_valid (J := J) (j := j) hk hJ hj
-  have h2 := two_oq (J := J) hk hJ
-  have hd := Nat.div_add_mod (oq J k) (16 ^ j)
-  have hs := pow_split hj
-  have hp : 0 < 16 ^ j := Nat.pow_pos (by decide)
-  unfold oS
-  generalize oq J k / 16 ^ j = Q at hd hv ⊢
-  generalize oq J k % 16 ^ j = r at hd ⊢
-  generalize oq J k = q at h2 hd
-  rw [hs] at h2
-  generalize 16 ^ (J - j) = M at h2 hv ⊢
-  generalize 16 ^ j = a at hp hd h2 ⊢
-  have e : a * (2 * Q + 1 - M) + a * M = a * (2 * Q) + a := by
-    rw [← Nat.mul_add, Nat.sub_add_cancel hv, Nat.mul_add, Nat.mul_one]
-  rw [Nat.mul_left_comm a 2 Q] at e
-  omega
-
-/-- `S_0 = k`. -/
-theorem oS_zero {J k : Nat} (hk : k % 2 = 1) (hJ : 1 ≤ J) : oS J k 0 = k := by
-  have := oS_mul (J := J) (j := 0) hk hJ (Nat.zero_le _)
-  simp only [Nat.pow_zero, Nat.mod_one, Nat.one_mul] at this
-  omega
-
-/-- `S_j = 16 S_{j+1} + d_j`, with `d_j = 2 e_j - 15`. -/
-theorem oS_step {J k j : Nat} (hk : k % 2 = 1) (hj : j < J) :
-    oS J k j + 15 = 16 * oS J k (j + 1) + 2 * oe J k j := by
-  have hv := oS_valid (J := J) (j := j) hk (by omega) (Nat.le_of_lt hj)
-  have hv' := oS_valid (J := J) (j := j + 1) hk (by omega) hj
-  have hq : oq J k / 16 ^ j = 16 * (oq J k / 16 ^ (j + 1)) + oe J k j := by
-    rw [oe, Nat.pow_succ, ← Nat.div_div_eq_div_mul]
-    have := Nat.div_add_mod (oq J k / 16 ^ j) 16
-    omega
-  have hM : 16 ^ (J - j) = 16 * 16 ^ (J - (j + 1)) := by
-    rw [show J - j = J - (j + 1) + 1 by omega, Nat.pow_succ, Nat.mul_comm]
-  unfold oS
-  rw [hq, hM] at hv ⊢
-  omega
-
-theorem oS_odd {J k j : Nat} (hk : k % 2 = 1) (hj : j < J) : oS J k j % 2 = 1 := by
-  have := oS_step hk hj
-  omega
-
-theorem oS_pos {J k j : Nat} (hk : k % 2 = 1) (hj : j < J) : 1 ≤ oS J k j := by
-  have := oS_odd hk hj
-  omega
-
-/-- `S_j ≤ k / 16^j + 1`. -/
-theorem oS_le {J k j : Nat} (hk : k % 2 = 1) (hJ : 1 ≤ J) (hj : j ≤ J) :
-    oS J k j ≤ k / 16 ^ j + 1 := by
-  have h := oS_mul hk hJ hj
-  have hp : 0 < 16 ^ j := Nat.pow_pos (by decide)
-  have h1 : oS J k j * 16 ^ j ≤ k + 16 ^ j := by rw [Nat.mul_comm]; omega
-  have h2 : oS J k j ≤ (k + 16 ^ j) / 16 ^ j := (Nat.le_div_iff_mul_le hp).mpr h1
-  rwa [Nat.add_div_right _ hp] at h2
-
-/-- For `j ≥ 1`, `S_j ≤ k / 16 + 1`. -/
-theorem oS_le_16 {J k j : Nat} (hk : k % 2 = 1) (hj : j ≤ J) (h1 : 1 ≤ j) : oS J k j ≤ k / 16 + 1 := by
-  have := oS_le hk (by omega) hj
-  have : k / 16 ^ j ≤ k / 16 := Nat.div_le_div_left (by
-    calc 16 = 16 ^ 1 := rfl
-      _ ≤ 16 ^ j := Nat.pow_le_pow_right (by decide) h1) (by decide)
-  omega
-
-/-- The top window is 8, its digit 1, for `k ≤ 2 · 16^(J-1)`. -/
-theorem oe_top {J k : Nat} (hk : k % 2 = 1) (hJ : 1 ≤ J) (hkb : k ≤ 2 * 16 ^ (J - 1)) :
-    oe J k (J - 1) = 8 ∧ oS J k (J - 1) = 1 := by
-  have h2 := two_oq (J := J) hk hJ
-  have hs : 16 ^ J = 16 * 16 ^ (J - 1) := by
-    rw [show J = J - 1 + 1 by omega, Nat.pow_succ, Nat.add_sub_cancel, Nat.mul_comm]
-  have hp : 0 < 16 ^ (J - 1) := Nat.pow_pos (by decide)
-  have hQ : oq J k / 16 ^ (J - 1) = 8 := by
-    rw [Nat.div_eq_iff hp]
-    constructor <;> rw [hs] at h2 <;> omega
-  refine ⟨by rw [oe, hQ], ?_⟩
-  unfold oS
-  rw [hQ, show J - (J - 1) = 1 by omega]
-
-/-! ## Points -/
-
-/-- The digit's point as an integer multiple. -/
-theorem oddPt_zmul (P : Point C) (J k j : Nat) :
-    oddPt C P J k j = zmul (2 * (oe J k j : Int) - 15) P := by
-  unfold oddPt zmul
-  by_cases h : 8 ≤ oe J k j
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true h), ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
-    congr 1; omega
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false h), ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
-    congr 2; omega
-
-theorem onCurve_oddPt (hC : Law C) {P : Point C} (hP : onCurve C P = true) (J k j : Nat) :
-    onCurve C (oddPt C P J k j) = true := by
-  unfold oddPt
-  split
-  · exact hC.onCurve_mul hP _
-  · exact onCurve_negPt (hC.onCurve_mul hP _)
-
-/-- An iteration's addition: `[16 S_{j+1}]P + [d_j]P = [S_j]P`. -/
-theorem win_add (hC : Law C) {P : Point C} (hP : onCurve C P = true) {J k j : Nat}
-    (hk : k % 2 = 1) (hj : j < J) :
-    Spec.Weierstrass.add (mul (16 * oS J k (j + 1)) P) (oddPt C P J k j) = mul (oS J k j) P := by
-  have hs := oS_step hk hj
-  have hpos := oS_pos hk hj
-  unfold oddPt
-  split
-  · rw [hC.add_mul_mul hP]; congr 1; omega
-  · rw [hC.add_mul_neg hP (by omega)]; congr 1; omega
-
-/-- The loop's addition of digit `j`'s point to `[16 S_{j+1}]P`: the accumulator is not `O`, and the points differ. -/
-theorem loop_noexc (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true)
-    (hP0 : P ≠ .infinity) (hn2 : C.n % 2 = 1) (hn32 : C.n % 32 < 17) (hnb : 128 ≤ C.n)
-    {J k j : Nat} (hk : k % 2 = 1) (hkn : k < C.n) (hj : j + 1 < J) :
-    mul (16 * oS J k (j + 1)) P ≠ .infinity ∧ mul (16 * oS J k (j + 1)) P ≠ oddPt C P J k j := by
-  have hs := oS_step (J := J) (j := j) hk (by omega)
-  have h1 := oS_pos (J := J) (j := j + 1) hk hj
-  have he := oe_lt J k j
-  have hS : oS J k j < C.n ∧ (1 ≤ j → oS J k j ≤ k / 16 + 1) := by
-    rcases Nat.eq_zero_or_pos j with rfl | hj1
-    · rw [oS_zero (J := J) hk (by omega)]; exact ⟨hkn, fun h => absurd h (by decide)⟩
-    · have := oS_le_16 (J := J) hk (j := j) (by omega) hj1
-      exact ⟨by omega, fun _ => this⟩
-  generalize oS J k (j + 1) = s1 at hs h1 ⊢
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · have hd := hO P hP hP0 _ h
-    have := OddWin.eq_of_dvd_lt (n := C.n) (x := ((16 * s1 : Nat) : Int)) (Int.natCast_dvd_natCast.mpr hd) (by omega) (by omega)
-    omega
-  · rw [oddPt_zmul, ← zmul_natCast] at h
-    have hd := Window5.zmul_dvd hC hO hP hP0 h
-    have := OddWin.eq_of_dvd_lt hd (by omega) (by omega)
-    rcases Nat.eq_zero_or_pos j with rfl | hj1
-    · rw [oS_zero (J := J) hk (by omega)] at hs
-      have h2 := two_oq (J := J) hk (by omega)
-      have hp : 16 ^ J = 32 * (16 ^ (J - 2) * 8) := by
-        rw [show J = J - 2 + 2 by omega, Nat.pow_add, Nat.add_sub_cancel]; omega
-      have : oe J k 0 = oq J k % 16 := by simp [oe]
-      omega
-    · have := hS.2 hj1
-      omega
-
-end VG.Proof.Fe48.X86_64.P521.Odd
-
 namespace VG.Proof.Fe48.X86_64.P521
 
 open VG VG.X86_64
@@ -1421,8 +1216,7 @@ theorem first_ok {M : Impl.Mont.Mod} (h : MP M) {P : Point Cv} {s : State} (hs :
 
 /-! ## A digit -/
 
-/-- The entry of a digit, and the mask of a negative one. -/
-def ix (e : Nat) : Nat := if 8 ≤ e then e - 8 else 7 - e
+/-- The mask of a negative digit. -/
 def msk (e : Nat) : Nat := if 8 ≤ e then 0 else 2 ^ 64 - 1
 
 def digitA : List Instr :=
@@ -1435,18 +1229,18 @@ def digitB : List Instr :=
     .alu .add .rdx (.imm (BitVec.ofNat 32 TB)), .store (sc (KB + 248)) .r9]
 
 theorem digitB_ok {s : State} (hs : Scr s base 8192) {e : Nat} (he : e < 16) (ha : s.gpr .rax = BitVec.ofNat 64 e) :
-    WP isa (.block digitB) s fun t => (t.gpr .r8 = BitVec.ofNat 64 (ix e + 1) ∧ t.gpr .rdx = base + BitVec.ofNat 64 5376 ∧
+    WP isa (.block digitB) s fun t => (t.gpr .r8 = BitVec.ofNat 64 (Odd4.ix e + 1) ∧ t.gpr .rdx = base + BitVec.ofNat 64 5376 ∧
       t.mem = s.mem.writeW (base + BitVec.ofNat 64 2688) (BitVec.ofNat 64 (msk e))) ∧ KeepRegs [.rax, .rdx, .r8, .r9] s t := by
   refine wpk _ ?_ rfl
   have e1 : (BitVec.ofNat 32 TB).signExtend 64 = BitVec.ofNat 64 5376 := by decide
   have e2 : ∀ e < 16, BitVec.ofNat 64 e >>> 3 - 1 = BitVec.ofNat 64 (msk e) := by decide
-  have e3 : ∀ e < 16, (BitVec.ofNat 64 e ^^^ BitVec.ofNat 64 (msk e)) &&& 7 = BitVec.ofNat 64 (ix e) := by decide
+  have e3 : ∀ e < 16, (BitVec.ofNat 64 e ^^^ BitVec.ofNat 64 (msk e)) &&& 7 = BitVec.ofNat 64 (Odd4.ix e) := by decide
   have w := in_wr hs (d := 2688) (n := 8) (by decide) (by decide)
   unfold digitB
   have k0 : KB + 248 = 2688 := rfl
   have e2' := e2 e he
   have e3' := e3 e he
-  have e4 : BitVec.ofNat 64 (ix e) + 1 = BitVec.ofNat 64 (ix e + 1) := by rw [BitVec.ofNat_add]; rfl
+  have e4 : BitVec.ofNat 64 (Odd4.ix e) + 1 = BitVec.ofNat 64 (Odd4.ix e + 1) := by rw [BitVec.ofNat_add]; rfl
   have e5 : BitVec.signExtend 64 (7 : BitVec 32) = 7 := by decide
   xrun [e1, ha, hs.rdi, ea_sc, k0, e2', w]
   rw [e5, e3', e4]
@@ -1483,7 +1277,7 @@ theorem digitA_ok {s : State} (hs : Scr s base 8192) {j N : Nat} (hj : j < 131) 
   rfl
 
 theorem digit_ok {s : State} (hs : Scr s base 8192) {j N : Nat} (hj : j < 131) (hb : s.gpr .rbx = BitVec.ofNat 64 j) (hN : wordsVal s.mem base 1288 10 = N) :
-    WP isa (.block digit) s fun t => (t.gpr .r8 = BitVec.ofNat 64 (ix (N / 2 / 16 ^ j % 16) + 1) ∧ t.gpr .rdx = base + BitVec.ofNat 64 5376 ∧
+    WP isa (.block digit) s fun t => (t.gpr .r8 = BitVec.ofNat 64 (Odd4.ix (N / 2 / 16 ^ j % 16) + 1) ∧ t.gpr .rdx = base + BitVec.ofNat 64 5376 ∧
       t.mem = s.mem.writeW (base + BitVec.ofNat 64 2688) (BitVec.ofNat 64 (msk (N / 2 / 16 ^ j % 16)))) ∧ KeepRegs [.rax, .rcx, .rdx, .r8, .r9] s t := by
   have e0 : digit = digitA ++ digitB := rfl
   rw [e0, WP.block_append_iff]
@@ -1603,7 +1397,7 @@ structure LInv (base : Addr) (P : Point Cv) (k : Nat) (s₀ : State) (j : Nat) (
   fr : Fr base loW s₀ t
   rbx : t.gpr .rbx = BitVec.ofNat 64 j
   ptr : t.gpr .r10 = base + BitVec.ofNat 64 2440
-  acc : AccS (KIn k) (mul (Odd.oS 131 k j) P) t
+  acc : AccS (KIn k) (mul (Odd4.oS 131 k j) P) t
 
 def dblC : Prog isa := seqC (carI ++ sqrI) (car2I ++ mulI) (dblB 11 136 P521.base)
 def addC : Prog isa := seqC (carI ++ sqrI) (car2I ++ mulI) (addB 11 136 P521.base)
@@ -1637,21 +1431,6 @@ theorem dbls_ok (hC : Law Cv) (ha : AM3 Cv) (h2 : (2 : Fe Cv) ≠ 0) {P : Point 
     rwa [hC.add_mul_mul hP, show 2 ^ (4 - i) * e + 2 ^ (4 - i) * e = 2 ^ (4 - (i - 1)) * e by
       rw [show 4 - (i - 1) = 4 - i + 1 by omega, Nat.pow_succ, Nat.mul_right_comm, Nat.mul_two]] at this
 
-/-- The digit's entry is its point. -/
-theorem ent_pt {P : Point Cv} {k j : Nat} {x y y' : Fin p} (hy : y' = if 8 ≤ Odd.oe 131 k j then y else -y) (h : InvJ Cv x y 1 (mul (2 * ix (Odd.oe 131 k j) + 1) P)) :
-    InvJ Cv x y' 1 (Odd.oddPt Cv P 131 k j) := by
-  have hlt := Odd.oe_lt 131 k j
-  unfold Odd.oddPt
-  unfold ix at h
-  generalize Odd.oe 131 k j = v at *
-  by_cases hv : 8 ≤ v
-  · have t := eq_true hv
-    rw [ite_eq_left_of_eq_true _ _ t] at h hy ⊢
-    rw [hy, show 2 * v - 15 = 2 * (v - 8) + 1 by omega]; exact h
-  · have t := eq_false hv
-    rw [ite_eq_right_of_eq_false _ _ t] at h hy ⊢
-    rw [hy, show 15 - 2 * v = 2 * (7 - v) + 1 by omega]; exact h.negY
-
 theorem r11_ok (s : State) : WP isa (.block [.mov32 .r11 (.imm 4)]) s fun t => (t.gpr .r11 = BitVec.ofNat 64 4 ∧ t.mem = s.mem) ∧ KeepRegs [.r11] s t := by
   refine wpk _ ?_ rfl
   xrun []
@@ -1683,19 +1462,19 @@ theorem accA_S {m : Nat} [NeZero m] {t : State} {X Y Z : Fin m} (h : Holds 0 11 
 theorem pick_ok {P : Point Cv} {k : Nat} {s₀ s : State} (hf : LFix base P k s₀.mem) {j : Nat} (hj1 : 1 ≤ j) (hj : j < 131) (h : LInv base P k s₀ j s)
     {f : Nat → Fin p} (hA : Holds 0 11 s accS f) {l : List Instr} {Q : State → Prop}
     (hr : ∀ t, Fr base loW s₀ t → t.gpr .rbx = BitVec.ofNat 64 (j - 1) → t.gpr .r10 = base + BitVec.ofNat 64 2440 → Holds 0 11 t accS f →
-      (∃ x y, EntL x y t ∧ InvJ Cv x y 1 (Odd.oddPt Cv P 131 k (j - 1))) → WP isa (.block l) t Q) :
+      (∃ x y, EntL x y t ∧ InvJ Cv x y 1 (Odd4.oddPt Cv P 131 k (j - 1))) → WP isa (.block l) t Q) :
     WP isa (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ (digit ++ (selPassY SLOTS 8 352 11 (qY 22) ++ (neg ++ l))))) s Q := by
   rw [WP.block_append_iff]
   refine WP.mono (drbx_ok s (j := j) (by omega) h.rbx) fun a ⟨⟨a1, am⟩, ka⟩ => ?_
   have Fa := h.fr.regs ka (by decide) am
   rw [WP.block_append_iff]
   refine WP.mono (digit_ok Fa.scr (j := j - 1) (by omega) a1 (hf.unch Fa).dg) fun b ⟨⟨b8, bd, bm⟩, kb⟩ => ?_
-  rw [show (k + (16 ^ 131 - 1)) / 2 / 16 ^ (j - 1) % 16 = Odd.oe 131 k (j - 1) from rfl] at b8 bm
-  have hlt := Odd.oe_lt 131 k (j - 1)
+  rw [show (k + (16 ^ 131 - 1)) / 2 / 16 ^ (j - 1) % 16 = Odd4.oe 131 k (j - 1) from rfl] at b8 bm
+  have hlt := Odd4.oe_lt 131 k (j - 1)
   have O : Outside base 2688 8 a.mem b.mem := by rw [bm]; exact writeW_outside _ _ _ (by omega)
   have Fb := Fa.next kb (by decide) O.unch (by decide)
-  have bw : word b.mem base 2688 = BitVec.ofNat 64 (msk (Odd.oe 131 k (j - 1))) := by rw [bm]; exact word_writeW_self ..
-  have hi : ix (Odd.oe 131 k (j - 1)) < 8 := by unfold ix; split <;> omega
+  have bw : word b.mem base 2688 = BitVec.ofNat 64 (msk (Odd4.oe 131 k (j - 1))) := by rw [bm]; exact word_writeW_self ..
+  have hi : Odd4.ix (Odd4.oe 131 k (j - 1)) < 8 := by unfold Odd4.ix; split <;> omega
   obtain ⟨x, y, hJ, hM⟩ := (hf.unch Fb).ent _ hi
   rw [WP.block_append_iff]
   refine WP.mono (sel_ok Fb.scr hi b8 bd hM) fun c ⟨Uc, kc, hc⟩ => ?_
@@ -1705,7 +1484,7 @@ theorem pick_ok {P : Point Cv} {k : Nat} {s₀ s : State} (hf : LFix base P k s�
   refine WP.mono (neg_ok Fc.scr (by rw [kc.gpr _ (by decide), kb.gpr _ (by decide), ka.gpr _ (by decide)]; exact h.ptr) (hf.unch Fc).kk (hf.unch Fc).kz
     ((Uc.word (by simp) (by decide)).trans bw) hc hAc) fun d ⟨Ud, kd, hd, hAd⟩ => ?_
   have Fd := Fc.next kd (by decide) Ud (by decide)
-  refine hr d Fd ?_ ?_ hAd ⟨_, _, hd, ent_pt rfl hJ⟩
+  refine hr d Fd ?_ ?_ hAd ⟨_, _, hd, Odd4.ent_pt rfl hJ⟩
   · rw [kd.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact a1
   · rw [kd.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide), ka.gpr _ (by decide)]; exact h.ptr
 
@@ -1737,10 +1516,10 @@ theorem step_ok (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (h2 : (2 : Fe C
   refine WP.mono (vk rfl (testRbx_ok e (by omega) eb)) fun t ⟨⟨tz, kt⟩, tv⟩ => ?_
   have Ft := Fe'.regs (Keeps.regs kt) (by decide) kt.2.1
   refine ⟨⟨Ft, (kt.1 _ (by decide)).trans eb, by rw [kt.1 _ (by decide), ve.gpr]; exact d10, _, _, _, accA_S (holds_vk tv kt.2.1 (kt.1 _ (by decide)) he), fun ⟨hk, hkn⟩ => ?_⟩, tz⟩
-  obtain ⟨n0, n1⟩ := Odd.loop_noexc (J := 131) (j := j - 1) hC hO hP hP0 (by decide +kernel) (by decide +kernel) (by decide +kernel) hk hkn (by omega)
-  rw [← Odd.win_add hC hP hk (by omega)]
+  obtain ⟨n0, n1⟩ := Odd4.loop_noexc (J := 131) (j := j - 1) hC hO hP hP0 (by decide +kernel) (by decide +kernel) (by decide +kernel) hk hkn (by omega)
+  rw [← Odd4.win_add hC hP hk (by omega)]
   rw [show j - 1 + 1 = j by omega] at n0 n1 ⊢
-  exact Fe48.X86_64.add_pt hC ha h2 (hC.onCurve_mul hP _) (Odd.onCurve_oddPt hC hP 131 k (j - 1)) n0 n1 (Qd ⟨hk, hkn⟩) hp rfl rfl rfl rfl rfl
+  exact Fe48.X86_64.add_pt hC ha h2 (hC.onCurve_mul hP _) (Odd4.onCurve_oddPt hC hP 131 k (j - 1)) n0 n1 (Qd ⟨hk, hkn⟩) hp rfl rfl rfl rfl rfl
 
 /-! ## The method -/
 
@@ -1806,7 +1585,7 @@ theorem vwindow_ok {M : Impl.Mont.Mod} (h : MP M) {inv : Prog isa} (hI : InvOk M
     obtain ⟨X, Y, Z, hA, hQ⟩ := Ab
     refine ⟨Fr.refl Gd.scr, by rw [kd.gpr _ (by decide), kc.gpr _ (by decide)]; exact bb, d1, X, Y, Z,
       holds_un 3680 4384 Gb.scr.rdi Gd.scr.rdi (by rw [dm]; exact Oc.unch) (by simp) (by decide) hA, fun hv => ?_⟩
-    rw [show (130 : Nat) = 131 - 1 from rfl, (Odd.oe_top (J := 131) hv.1 (by decide) (Nat.le_trans (Nat.le_of_lt hv.2) hkJ)).2, mul_one_pt]; exact hQ trivial
+    rw [show (130 : Nat) = 131 - 1 from rfl, (Odd4.oe_top (J := 131) hv.1 (by decide) (Nat.le_trans (Nat.le_of_lt hv.2) hkJ)).2, mul_one_pt]; exact hQ trivial
   refine WP.seq (WP.mono (countLoop_ok (Q := LInv base P k d 0) (Inv := LInv base P k d) (n := 130)
     (fun j t h1 hj hi => step_ok hC hO ha h2 hP hP0 hf h1 (by omega) hi) (fun _ h => h) (by decide) Ld) fun e Le => ?_)
   obtain ⟨X, Y, Z, hA, hQ⟩ := Le.acc
@@ -1828,7 +1607,7 @@ theorem vwindow_ok {M : Impl.Mont.Mod} (h : MP M) {inv : Prog isa} (hI : InvOk M
   refine ⟨Gg.fr Ft (by decide), Mt, by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; exact ⟨v0.1, v1.1, v2.1⟩, fun ⟨hk, hkn⟩ => ?_⟩
   obtain ⟨r0, r1, r2⟩ := pjOps_run (tm base g.mem)
   have J := InvJ2 hC h2 (hQ ⟨hk, hkn⟩)
-  rw [Odd.oS_zero hk (by decide)] at J
+  rw [Odd4.oS_zero hk (by decide)] at J
   have q0 : mul k P ≠ .infinity := fun h0 => by
     have := Nat.le_of_dvd (by omega) (hO P hP hP0 k h0)
     omega

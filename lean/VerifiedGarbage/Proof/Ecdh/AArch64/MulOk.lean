@@ -24,8 +24,9 @@ structure MulPost (c : Cfg) (base : Addr) (g : Reg → BitVec 64)
   wr : s'.wr = s.wr
   flag : word s'.mem base (c.sl FLAG) = word s.mem base (c.sl FLAG)
   d : sv c base s' D = sv c base s D
-  q : 1 ≤ k → k < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX))
-    (tmv c.C c.n base s' (c.sl RY)) (tmv c.C c.n base s' (c.sl RZ)) (mul k P)
+  /-- The affine `x` is `RX / RZ`. -/
+  q : ∃ y, 1 ≤ k → k < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX)) y
+    (tmv c.C c.n base s' (c.sl RZ)) (mul k P)
   acc_lt : sv c base s' ACC < c.C.p
   acc : toM c.C.p (2 ^ (64 * c.n)) (sv c base s' ACC) =
     tmv c.C c.n base s' (c.sl RZ) ^ (c.C.p - 2)

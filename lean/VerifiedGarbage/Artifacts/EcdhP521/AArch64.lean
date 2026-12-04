@@ -18,7 +18,7 @@ open VG.Proof.P521.AArch64 (hasLaw)
 public def artifacts : List (Artifact AArch64.target) := [
   Spec.Ecdh.P521.exchangeApi.artifact AArch64.target {
     code := Impl.Ecdh.AArch64.Fn.exchangeP521
-    verified := Proof.Ecdh.AArch64.P521.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime }]
+    verified := Proof.Ecdh.AArch64.P521.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed }]
 
 spec_apis artifacts
 

@@ -47,6 +47,7 @@ open Proof.Weierstrass Proof.Weierstrass.AArch64
 target take. Not exposed: its importers need only its type, not the algebra
 of its proof. -/
 def hasLaw : HasLawInvOrd Spec.P521.curve :=
-  ⟨⟨Proof.P521.law, fun hp => invSound_of_toM hp (invToM_of_prime hp)⟩, Proof.P521.primeOrder⟩
+  ⟨⟨Proof.P521.law, fun hp => invSound_of_toM hp (invToM_of_prime hp)⟩, Proof.P521.primeOrder,
+    Proof.P521.killedByN⟩
 
 end VG.Proof.P521.AArch64

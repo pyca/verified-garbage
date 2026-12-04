@@ -643,14 +643,7 @@ theorem add_pt (hC : Law C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {A W : Point C}
     (hh : h = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
     (h1 : X' = r * r - 4 * h * h * h - 8 * X * h * h) (h2' : Y' = r * (4 * X * h * h - X') - 8 * Y * h * h * h) (h3 : Z' = 2 * Z * h) :
     InvJ C X' Y' Z' (Spec.Weierstrass.add A W) := by
-  cases W with
-  | infinity => exact absurd ((hE.z_zero_iff hC).mpr rfl) hC.one_ne_zero
-  | affine x2 y2 =>
-  obtain ⟨ex2, ey2⟩ := hE.affine_coords hC
-  obtain rfl : x = x2 := by rw [ex2]; grind
-  obtain rfl : y = y2 := by rw [ey2]; grind
-  have hz : Z ≠ 0 := fun h => n0 ((jA.z_zero_iff hC).mp h)
-  refine (jA.madd hC ha hA hW hz n1).rescale hC h2 hC.one_ne_zero ?_ ?_ ?_
+  refine (jA.maddE hC ha hA hW n0 n1 hE).rescale hC h2 hC.one_ne_zero ?_ ?_ ?_
   all_goals simp only [maddJF]; subst h1 h2' h3 hh hr; grind -lia
 
 end
@@ -843,10 +836,6 @@ theorem vz_ok (s : State) : WP isa (.block [.vop .vzeroupper]) s fun t => t.mem 
   exact ⟨_, rfl, WP.block_nil ⟨rfl, fun _ _ => rfl, rfl, rfl⟩⟩
 
 theorem holds_nil {m : Nat} [NeZero m] {n : Nat} (s : State) (x : Nat → Fin m) : Holds 0 n s [] x := fun i hi => absurd hi (Nat.not_lt_zero i)
-
-/-- A point, by the inverse of its `Z`. -/
-theorem aff_pt {C : Curve} (hC : Law C) {X Y Z w : Fe C} {Q : Point C} (h : InvJ C X Y Z Q) (hw : w * Z = 1) : InvJ C (X * (w * w)) (w * Y * (w * w)) 1 Q :=
-  h.rescale hC (l := w) (m := 1) (fun h0 => hC.one_ne_zero (by rw [← hw, h0]; grind)) hC.one_ne_zero (by grind) (by grind) (by rw [← hw]; grind)
 
 /-- The same point. -/
 theorem InvJ2 {C : Curve} (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {X Y Z : Fe C} {Q : Point C} (h : InvJ C X Y Z Q) : InvJ C (4 * X) (8 * Y) (2 * Z) Q := by

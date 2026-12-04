@@ -234,21 +234,6 @@ theorem jbuildDbluO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.
   · rw [dx₅.1, dy₅.1, e2.1, v8.1, v9.1, v10.1]
     exact J2
 
-/-- ZADDU is not exceptional: for `1 ≤ m ≤ 15`, triples of `2 P` and
-`[2m - 1]P` sharing `Z ≠ 0` have different `X`. -/
-theorem zadduO_x (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true)
-    (hP0 : P ≠ .infinity) (hn : 34 ≤ C.n) {m : Nat} (h1 : 1 ≤ m) (h15 : m ≤ 15) {X1 Y1 X2 Y2 Z : Fe C}
-    (hd : InvJ C X1 Y1 Z (mul 2 P)) (hm : InvJ C X2 Y2 Z (mul (2 * m - 1) P)) (hz : Z ≠ 0) :
-    X1 - X2 ≠ 0 := by
-  intro hx
-  obtain ⟨ne1, ne2⟩ := OddWin.tbl_noexc hC hO hP hP0 hn h1 h15
-  obtain hx' : X1 * (Z * Z) - X2 * (Z * Z) = 0 := by
-    obtain e : X1 * (Z * Z) - X2 * (Z * Z) = (X1 - X2) * (Z * Z) := by grind
-    rw [e, hx]; grind
-  by_cases hy : Y1 * Z * (Z * Z) - Y2 * Z * (Z * Z) = 0
-  · exact ne1 (hm.same hC hd hz hz hx' hy)
-  · exact ne2 (hm.opposite hC (hC.onCurve_mul hP _) (hC.onCurve_mul hP 2) hd hz hz hx' hy)
-
 /-- An entry of the odd table: `T = T + D` by ZADDU, `D = 2 P` with the sum's
 `Z`, stored as entry `m + 1`. -/
 theorem jbuildStepO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C)

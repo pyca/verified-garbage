@@ -407,7 +407,7 @@ bl {vg_p521_prod_mod_p}
         vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
         vg_ecdsa_p521_verify_digits = sym super::ecdsa_p521::vg_ecdsa_p521_verify_digits::vg_ecdsa_p521_verify_digits,
-        vg_p521_window_double = sym super::ecdh_p521::vg_p521_window_double::vg_p521_window_double,
+        vg_p521_window_double = sym super::ecdsa_p521::vg_p521_window_double::vg_p521_window_double,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }
@@ -589,3 +589,7 @@ pub(crate) mod vg_ecdsa_p521_verify_digits;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_n.rs"]
 pub(crate) mod vg_p521_mul_mod_n;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_window_double.rs"]
+pub(crate) mod vg_p521_window_double;

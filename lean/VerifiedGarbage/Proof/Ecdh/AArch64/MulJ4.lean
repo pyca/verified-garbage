@@ -209,7 +209,7 @@ theorem mulJ4_ok (hc : CfgOk c) (hC : Law c.C) (hO : PrimeOrder c.C)
     flag_unch_win hc.toBaseCfgOk U h7 h0 hn (by decide),
     sv_unch U h7 hn (i := D) (by decide) (apart_append (apart_winX (by decide))
       (apart_append (apart_slW (by decide)) (apart_chainWc hc.toBaseCfgOk (by decide) (by decide)))),
-    fun _ _ => ?_, lt₄, ?_, ?_⟩
+    ⟨tmv c.C c.n base s₄ (c.sl RY), fun _ _ => ?_⟩, lt₄, ?_, ?_⟩
   · show Rep _ (toM _ _ (sv c base s₄ RX)) (toM _ _ (sv c base s₄ RY)) (toM _ _ (sv c base s₄ RZ)) _
     rw [r₄ (i := RX) (by decide) (by decide), r₄ (i := RY) (by decide) (by decide),
       r₄ (i := RZ) (by decide) (by decide)]

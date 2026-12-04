@@ -161,7 +161,6 @@ import Mathlib.Tactic.SetNotationForOrder
 import Mathlib.Tactic.SplitIfs
 import Mathlib.Tactic.Tauto
 import Mathlib.Tactic.ToAdditive
-import Mathlib.Tactic.ToExpr
 import Mathlib.Tactic.Widget.Calc
 import Std.Data.DTreeMap.Internal.Balancing
 import Std.Data.DTreeMap.Internal.Operations
