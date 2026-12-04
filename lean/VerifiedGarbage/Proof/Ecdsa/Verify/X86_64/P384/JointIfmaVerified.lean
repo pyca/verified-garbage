@@ -156,7 +156,7 @@ theorem points384_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx 
   have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := p384Ri) (by decide +kernel)
   have hone : publicJointAdxF.K.one < p384vx.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384vx.C.p))
   have honeval : toM p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) publicJointAdxF.K.one = 1 := toM_mont_one hc rfl
-  have nlt : p384vx.C.n < 2 ^ (64 * publicJointAdxF.K.M.n) := n_ltJ hc rfl
+  have nlt : p384vx.C.n < 2 ^ Joint.sbits publicJointAdxF := n_ltJ hc rfl rfl
   have mp := mid_pt (j := publicJointAdxF) hc hL rfl h hq
   have st := jw_start hL hp h hG hc
   have iv := Ecdh.X86_64.P384.invSpecJO (p384x_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
@@ -182,7 +182,7 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
   have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := p384Ri) (by decide +kernel)
   have hone : publicJointAdxF.K.one < p384vx.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384vx.C.p))
   have honeval : toM p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) publicJointAdxF.K.one = 1 := toM_mont_one hc rfl
-  have nlt : p384vx.C.n < 2 ^ (64 * publicJointAdxF.K.M.n) := n_ltJ hc rfl
+  have nlt : p384vx.C.n < 2 ^ Joint.sbits publicJointAdxF := n_ltJ hc rfl rfl
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.regs.rf.1 .rcx (by decide)
   have ht' : Mid p384vx t₀ (s₀.gpr .rcx) h t := by rw [base]; exact ht
   have fields := jointMid_field_pair (j := publicJointAdxF) hc rfl (by decide +kernel) pub hs ht'

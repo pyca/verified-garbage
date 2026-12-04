@@ -151,7 +151,7 @@ include hI
 /-- The other method, from where the code in vectors starts. -/
 theorem win_ok {base T : Addr} {u v : Nat} {Q : Point Cv} {row : JointGeneratorRow publicJointAdx.K.M.n Cv (G Cv) (jointGTop publicJointAdx)}
     {E : Nat → Fe Cv} (hQ : onCurve Cv Q = true) (hQp : Fe48.X86_64.JPt publicJointAdx E Q)
-    (hu : u < 2 ^ (64 * publicJointAdx.K.M.n)) (hv : v < 2 ^ (64 * publicJointAdx.K.M.n)) :
+    (hu : u < 2 ^ Joint.sbits publicJointAdx) (hv : v < 2 ^ Joint.sbits publicJointAdx) :
     WinOk publicJointAdx base T u v Q row E (jointRanges publicJointAdx) winAdx.inline := by
   intro s h
   have hcc := p521x_ok hI
@@ -167,7 +167,7 @@ theorem win_ok {base T : Addr} {u v : Nat} {Q : Point Cv} {row : JointGeneratorR
 /-- The other method's timing. -/
 theorem win_relCT {base T : Addr} {u v : Nat} {Q : Point Cv} {row : JointGeneratorRow publicJointAdx.K.M.n Cv (G Cv) (jointGTop publicJointAdx)}
     {E : Nat → Fe Cv} (hQ : onCurve Cv Q = true) (hQp : Fe48.X86_64.JPt publicJointAdx E Q)
-    (hu : u < 2 ^ (64 * publicJointAdx.K.M.n)) (hv : v < 2 ^ (64 * publicJointAdx.K.M.n)) :
+    (hu : u < 2 ^ Joint.sbits publicJointAdx) (hv : v < 2 ^ Joint.sbits publicJointAdx) :
     RelCT isa (fun s t => JSt publicJointAdx base T 8192 2512 2584 u v row E s ∧ JSt publicJointAdx base T 8192 2512 2584 u v row E t) winAdx.inline
       fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base := by
   have hcc := p521x_ok hI
@@ -193,7 +193,7 @@ theorem points521_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521x s
   have hcc := p521x_ok hI
   have hc := hcc.toBaseCfgOk
   have hG : JointGTable p521x publicJointAdx p521Table 75 := .ofComb rfl hT (by decide) (by decide) rfl
-  have nlt : p521x.C.n < 2 ^ (64 * publicJointAdx.K.M.n) := n_ltJ hc rfl
+  have nlt : p521x.C.n < 2 ^ Joint.sbits publicJointAdx := by decide +kernel
   have mp := mid_pt (j := publicJointAdx) hc hL rfl h hq
   have st := jw_start hL hp h hG hc
   have hw := win_ok hL hI (base := s₀.gpr .rcx) (T := s₀.syms p521Table.tsym) (row := jointCombRow hc hL hG) hQ mp (Nat.lt_trans h.u_lt nlt) (Nat.lt_trans h.v_lt nlt)
@@ -211,7 +211,7 @@ theorem points521_relCT {s₀ t₀ : State} (ps : VPre p521x s₀) (pt : VPre p5
   have hcc := p521x_ok hI
   have hc := hcc.toBaseCfgOk
   have hG : JointGTable p521x publicJointAdx p521Table 75 := .ofComb rfl hT (by decide) (by decide) rfl
-  have nlt : p521x.C.n < 2 ^ (64 * publicJointAdx.K.M.n) := n_ltJ hc rfl
+  have nlt : p521x.C.n < 2 ^ Joint.sbits publicJointAdx := by decide +kernel
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.regs.rf.1 .rcx (by decide)
   have ht' : Mid p521x t₀ (s₀.gpr .rcx) h t := by rw [base]; exact ht
   have fields := jointMid_field_pair (j := publicJointAdx) hc rfl (by decide +kernel) pub hs ht'

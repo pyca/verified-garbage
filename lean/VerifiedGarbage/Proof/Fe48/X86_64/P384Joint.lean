@@ -1186,7 +1186,7 @@ theorem jwindow_ok (hL : JWLay J c size srcU srcV V) (hV : VW J V IW) (hA : Join
     (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
     (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double) (hOne : c.K.one < Cv.p) (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hZ : c.coZ = true → PrimeOrder Cv ∧ 17 ≤ Cv.n ∧ AM3 Cv)
-    (hu : u < 2 ^ (64 * c.K.M.n)) (hv : v < 2 ^ (64 * c.K.M.n))
+    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c)
     (hQp : JPt c E Q) (hI : InvSpecJ J Cv base size inv IW) {s : State} (h : JSt c base T size srcU srcV u v row E s) :
     WP isa (jwindow J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV (Joint.window c double)).inline s fun t =>
       JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (jwWr J c V) s.mem t.mem := by
@@ -1201,7 +1201,7 @@ theorem jwindow_ok (hL : JWLay J c size srcU srcV V) (hV : VW J V IW) (hA : Join
     simp only [jwWr, List.mem_append, List.mem_cons] at hw ⊢
     grind
   have hpt := accN_pt (gw := 9) (H := jointGTop c) hC hM3 h2 (fun k j => by have := gmag_le (Or.inr hL.jl.g9) k j; rw [hL.jl.g9] at this; exact this) (gTab_pts row) hT hG hQ
-    (N := 385) (B := 64 * c.K.M.n) (by rw [hL.jl.n]) hu hv 385 (Nat.le_refl _)
+    (N := 385) (B := 64 * c.K.M.n) (by rw [hL.jl.n]) (joint_sbits_lt hu) (joint_sbits_lt hv) 385 (Nat.le_refl _)
   rw [show 385 - 385 = 0 from rfl, jointPoint_zero (gw := 9)] at hpt
   refine WP.ite _ zg (fun _ => ?_) (fun hz => ?_)
   · refine WP.mono (jointMulWindow_ok hA hN hp hC hd hD hOne hOneVal hG hQ hZ hu hv (jg.field.to_tmv (C := Cv)) jg.input) fun t ⟨kt, ct, _⟩ => ?_
@@ -1365,7 +1365,7 @@ theorem jwindow_relCT (hL : JWLay J c size srcU srcV V) (hV : VW J V IW) (hA : J
     (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
     (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double) (hOne : c.K.one < Cv.p) (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hZ : c.coZ = true → PrimeOrder Cv ∧ 17 ≤ Cv.n ∧ AM3 Cv)
-    (hu : u < 2 ^ (64 * c.K.M.n)) (hv : v < 2 ^ (64 * c.K.M.n))
+    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c)
     (hk : JChecks J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri)
     (hcG : JointPrepGChecks c srcU) (hcQ : JointPrepQChecks c srcV)
     (hc : JointCachedChecks c) (hf : JointFixedChecks c) (ht : JointTableChecks c)

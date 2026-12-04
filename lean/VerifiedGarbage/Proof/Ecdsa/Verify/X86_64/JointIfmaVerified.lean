@@ -435,7 +435,7 @@ theorem vwindow_relCT (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (hk : VCh
     (hcache : ScratchCT (Joint.cacheCode c).inline) (hseed : ScratchCT (.block (Jacobian.infinity c.K c.K.R)))
     (hctr : ScratchCT (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (Joint.top c)))]))
     (hzero : ScratchCT (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)))
-    (hu : u < 2 ^ (64 * c.K.M.n)) (hv : v < 2 ^ (64 * c.K.M.n)) {E₀ : Nat → Fe Cv} :
+    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c) {E₀ : Nat → Fe Cv} :
     RelCT isa (fun s t => FieldPair c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E₀ s t ∧
         (JointWindowInput c Cv base T size u v Q row s ∧ GTab base T size s) ∧
         JointWindowInput c Cv base T size u v Q row t ∧ GTab base T size t)
@@ -479,7 +479,7 @@ theorem vwindow_relCT (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (hk : VCh
       (fun s t h => ⟨⟨h.1.1, h.2.1.1, h.2.1.2⟩, h.1.2, h.2.2.1, h.2.2.2⟩) (fun s t h => h)
   · intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
     have hpt := accN_pt hC ha row h9 (tabQ_pts hC hO ha hQ (vcore_affine hp.1.core)) hG hQ
-      (by rw [hn] at hu; exact hu) (by rw [hn] at hv; exact hv) 257 (Nat.le_refl _)
+      (by have := joint_sbits_lt hu; rwa [hn] at this) (by have := joint_sbits_lt hv; rwa [hn] at this) 257 (Nat.le_refl _)
     rw [show 257 - 257 = 0 from rfl, jointPoint_zero (gw := 9)] at hpt
     exact RelCT.seq (vmain_relCT hk hV hLl hN h9 hpt) (rest _ _) _ _ _ _ _ _ hp e₁ e₂
 
@@ -631,7 +631,7 @@ theorem ifmaPoints_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx
     change toM p256vx.C.p (2 ^ (64 * p256vx.n)) (p256vx.mont 1) = 1
     simp only [Cfg.mont, Cfg.R, Nat.one_mul]
     exact toM_one (unitMod_pow_two hc.p_odd _)
-  have nlt : p256vx.C.n < 2 ^ (64 * publicJointAdx.K.M.n) := hc.n_lt
+  have nlt : p256vx.C.n < 2 ^ Joint.sbits publicJointAdx := hc.n_lt
   have sv4 (i : Nat) : wordsVal s.mem (s₀.gpr .rcx) (p256vx.sl i) publicJointAdx.K.M.n =
       sv p256vx (s₀.gpr .rcx) s i := rfl
   have hTs := ifma_gtab hp h
@@ -695,7 +695,7 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
     change toM p256vx.C.p (2 ^ (64 * p256vx.n)) (p256vx.mont 1) = 1
     simp only [Cfg.mont, Cfg.R, Nat.one_mul]
     exact toM_one (unitMod_pow_two hc.p_odd _)
-  have nlt : p256vx.C.n < 2 ^ (64 * publicJointAdx.K.M.n) := hc.n_lt
+  have nlt : p256vx.C.n < 2 ^ Joint.sbits publicJointAdx := hc.n_lt
   have sv4 (a : State) (i : Nat) : wordsVal a.mem (s₀.gpr .rcx) (p256vx.sl i) publicJointAdx.K.M.n =
       sv p256vx (s₀.gpr .rcx) a i := rfl
   have u : sv p256vx (s₀.gpr .rcx) t U = sv p256vx (s₀.gpr .rcx) s U :=

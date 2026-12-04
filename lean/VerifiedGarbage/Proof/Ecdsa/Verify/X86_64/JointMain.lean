@@ -253,8 +253,8 @@ structure JointPointsPost (c : Cfg) (s₀ sM : State) (g : Reg → BitVec 64) (Q
 
 theorem jointPoints_ok {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog isa}
     (hc : BaseCfgOk c) (hC : Law c.C) {J : Nat} (hG : JointGTable c j d J)
-    (hK : j.K=c.winCfg PX PY BP) (hd : JDblOk c.C j.dbl) (hnp : c.C.n≤c.C.p)
-    (hL : JointAddLayout j size) (hInit : JointInitLayout j size)
+    (hK : j.K=c.winCfg PX PY BP) (hd : JDblOk c.C j.dbl)
+    (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j)) (hL : JointAddLayout j size) (hInit : JointInitLayout j size)
     (hPrep : JointPrepLayout j size (c.sl U) (c.sl V)) (hFrame : JointFrameLayout c j)
     (hD : JointDoubler j c.C size double) (hZ : j.coZ=true → PrimeOrder c.C ∧ 17≤c.C.n ∧ AM3 c.C)
     {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀) (h : Mid c s₀ (s₀.gpr .rcx) g s)
@@ -262,7 +262,7 @@ theorem jointPoints_ok {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog i
     (hq : Rep c.C (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PX))
       (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PY)) (tmv c.C c.n (s₀.gpr .rcx) s (c.sl ONEP)) Q) :
     WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double).inline s (JointPointsPost c s₀ s g Q) := by
-  have field := jointMid_field hc hK hnp h
+  have field := jointMid_field hc hK hn.1 h
   have point := jointMid_point hc hC hK h hq
   have zero := jointMid_zero hK h
   have generator := jointMid_generator hc hC hG hK hp h
@@ -276,7 +276,7 @@ theorem jointPoints_ok {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog i
     change toM c.C.p (2^(64*c.n)) (c.mont 1)=1
     simp only [Cfg.mont,Cfg.R,Nat.one_mul]
     exact toM_one (unitMod_pow_two hc.p_odd _)
-  have nlt : c.C.n<2^(64*j.K.M.n) := by rw [hjn]; exact hc.n_lt
+  have nlt := hn.2
   have sv4 (i : Nat) : wordsVal s.mem (s₀.gpr .rcx) (c.sl i) j.K.M.n=sv c (s₀.gpr .rcx) s i := by
     unfold sv
     rw [hjn]

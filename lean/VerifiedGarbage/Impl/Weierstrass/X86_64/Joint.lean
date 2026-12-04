@@ -52,6 +52,9 @@ structure Cfg where
   (`PointOps.tailCall`) inline rather than as a call: only for the proofs,
   whose code is the emitted code's with its calls inlined at every depth. -/
   flat : Bool := false
+  /-- How many fewer bits than `64 n` the scalars have: the loop starts at
+  their top bit (unless `peel`). -/
+  skip : Nat := 0
 
 /-- The scalars' digits for width nine, by the recoding without branches on the scalars' bits. -/
 def prepB (c : Cfg) (u v : Nat) : Prog isa :=
@@ -91,15 +94,18 @@ def fixedDigit (c : Cfg) (fin : Prog isa := PointOps.tailBody c.K c.dbl) : Prog 
 
 def digits (c : Cfg) (fin : Prog isa := PointOps.tailBody c.K c.dbl) : Prog isa := .seq (cachedDigit c fin) (fixedDigit c fin)
 
-/-- The loop's first value of the counter `rbx`. -/
-def top (c : Cfg) : Nat := if c.peel then 64*c.K.M.n else 64*c.K.M.n+1
+/-- How many bits the scalars have. -/
+def sbits (c : Cfg) : Nat := 64*c.K.M.n-c.skip
 
-/-- The doubling but in the first iteration (`rbx = 64 n`, the counter
+/-- The loop's first value of the counter `rbx`. -/
+def top (c : Cfg) : Nat := if c.peel then 64*c.K.M.n else sbits c+1
+
+/-- The doubling but in the first iteration (`rbx = sbits c`, the counter
 public), where `R` is `O`: the loop runs the top digit's additions too,
 rather than a copy of them before it (unless `peel`). -/
 def guardDouble (c : Cfg) (double : Prog isa) : Prog isa :=
   if c.peel then double
-  else .seq (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (64*c.K.M.n)))]) (.ite .e (.block []) double)
+  else .seq (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (sbits c)))]) (.ite .e (.block []) double)
 
 def step (c : Cfg) (double : Prog isa)
     (fin : Prog isa := PointOps.tailBody c.K c.dbl) : Prog isa :=

@@ -37,8 +37,9 @@ theorem toM_mont_one {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.
   simp only [Cfg.mont, Cfg.R, Nat.one_mul]
   exact toM_one (unitMod_pow_two hc.p_odd _)
 
-theorem n_ltJ {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.winCfg PX PY BP) : c.C.n < 2 ^ (64 * j.K.M.n) := by
-  rw [hK]; exact hc.n_lt
+theorem n_ltJ {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.winCfg PX PY BP)
+    (hs : j.skip = 0) : c.C.n < 2 ^ Joint.sbits j := by
+  rw [Joint.sbits, hs, hK]; exact hc.n_lt
 
 /-- `Q`, from the verifier's state. -/
 theorem mid_pt {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hC : Law c.C) (hK : j.K = c.winCfg PX PY BP) {s₀ s : State} {base : Addr}

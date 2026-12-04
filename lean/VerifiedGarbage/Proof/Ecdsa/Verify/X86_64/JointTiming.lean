@@ -51,7 +51,7 @@ structure JointMulChecks (c : Cfg) (j : Joint.Cfg) : Prop where
 
 theorem jointPoints_relCT {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog isa}
     (hc : BaseCfgOk c) (hC : Law c.C) (hd : JDblOk c.C j.dbl) {J : Nat} (hG : JointGTable c j d J)
-    (hK : j.K=c.winCfg PX PY BP) (hnp : c.C.n≤c.C.p)
+    (hK : j.K=c.winCfg PX PY BP) (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j))
     (hL : JointAddLayout j size) (hInit : JointInitLayout j size)
     (hPrep : JointPrepLayout j size (c.sl U) (c.sl V)) (hD : JointDoubler j c.C size double)
     (checks : JointMulChecks c j) (hZ : j.coZ=true → PrimeOrder c.C ∧ 17≤c.C.n ∧ AM3 c.C)
@@ -62,7 +62,7 @@ theorem jointPoints_relCT {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Pro
   intro s t ls lt s' t' ⟨⟨g,hs⟩,⟨h,ht⟩⟩ es et
   have base : s₀.gpr .rcx=t₀.gpr .rcx := pub.regs.rf.1 .rcx (by decide)
   have ht' : Mid c t₀ (s₀.gpr .rcx) h t := by rw [base]; exact ht
-  have fields := jointMid_field_pair hc hK hnp pub hs ht'
+  have fields := jointMid_field_pair hc hK hn.1 pub hs ht'
   have one := (consts_tmv hc hs.fixed).2.2
   let Q := peerPt c (s₀.mem (s₀.gpr .rdi)=4) (keyX c s₀) (keyY c s₀)
   have hQ : onCurve c.C Q=true := peerPt_onCurve hc _ _ _
@@ -87,7 +87,7 @@ theorem jointPoints_relCT {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Pro
     change toM c.C.p (2^(64*c.n)) (c.mont 1)=1
     simp only [Cfg.mont,Cfg.R,Nat.one_mul]
     exact toM_one (unitMod_pow_two hc.p_odd _)
-  have nlt : c.C.n<2^(64*j.K.M.n) := by rw [hjn]; exact hc.n_lt
+  have nlt := hn.2
   have sv4 (a : State) (i : Nat) :
       wordsVal a.mem (s₀.gpr .rcx) (c.sl i) j.K.M.n=sv c (s₀.gpr .rcx) a i := by
     unfold sv
