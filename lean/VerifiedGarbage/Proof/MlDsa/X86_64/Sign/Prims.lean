@@ -48,10 +48,10 @@ section
 variable {P : Prims} {SL : List String} (h : SlotsOk P SL)
 include h
 
-theorem SlotsOk.ntt : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt" ++ P.asfx) :=
+theorem SlotsOk.ntt : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt" ++ P.nsfx) :=
   fun hv => (h 0 (by decide) hv).trans rfl
 
-theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx) :=
+theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) :=
   fun hv => (h 1 (by decide) hv).trans rfl
 
 theorem SlotsOk.mul : P.viaSlots = true → SL[3]? = some ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) :=

@@ -51,6 +51,7 @@ def primsWith (B : Arith.Backend) : Prims :=
     invNtt := B.invNtt
     montgomery := B.montgomery
     sfx := B.sfx
-    asfx := B.asfx }
+    asfx := B.asfx
+    nsfx := B.nsfx }
 
 end VG.Impl.MlDsa.X86_64.KeyGen

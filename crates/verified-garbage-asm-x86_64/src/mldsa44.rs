@@ -27,7 +27,7 @@ pub const VG_MLDSA44_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_keygen_avx512(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJLg="
-lea rax, [rip + {vg_mldsa_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_dot4_avx2}]
 .base64 "SIlEJAg="
@@ -37,7 +37,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4_avx512}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
 .base64 "SIlEJDA="
@@ -49,12 +49,12 @@ call {vg_mldsa44_keygen_shared}
 .base64 "SI1kJEjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjWQkmMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjWQkaEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa44_keygen_shared = sym super::mldsa44::vg_mldsa44_keygen_shared::vg_mldsa44_keygen_shared,
-        vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot4_avx2 = sym super::mldsa44::vg_mldsa_dot4_avx2::vg_mldsa_dot4_avx2,
         vg_mldsa_add_avx2 = sym super::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bounded_streams4_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx512::vg_mldsa_bounded_streams4_avx512,
-        vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_simple_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_simple_bit_pack_avx2::vg_mldsa_simple_bit_pack_avx2,
         vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
         vg_mldsa_power2round_avx2 = sym super::mldsa44::vg_mldsa_power2round_avx2::vg_mldsa_power2round_avx2,
@@ -1001,9 +1001,9 @@ pub const VG_MLDSA44_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_avx512(pk: *const [u8; 1312], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI2kJEj///8="
-lea rax, [rip + {vg_mldsa_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJFg="
-lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJGg="
@@ -1027,8 +1027,8 @@ call {vg_mldsa44_verify_shared}
 .base64 "SI2kJLgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkIP///8X+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa44_verify_shared = sym super::mldsa44::vg_mldsa44_verify_shared::vg_mldsa44_verify_shared,
-        vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
-        vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
         vg_mldsa_dot4_avx2 = sym super::mldsa44::vg_mldsa_dot4_avx2::vg_mldsa_dot4_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
@@ -1065,9 +1065,9 @@ pub const VG_MLDSA44_VERIFY_PREPARED_AVX512_FEATURES: verified_garbage_cpu::Feat
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_prepared_avx512(pk: *const [u8; 5408], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI2kJEj///8="
-lea rax, [rip + {vg_mldsa_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJFg="
-lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJGg="
@@ -1091,8 +1091,8 @@ call {vg_mldsa44_verify_prepared_shared}
 .base64 "SI2kJLgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkIP///8X+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa44_verify_prepared_shared = sym super::mldsa44::vg_mldsa44_verify_prepared_shared::vg_mldsa44_verify_prepared_shared,
-        vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
-        vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
         vg_mldsa_dot4_avx2 = sym super::mldsa44::vg_mldsa_dot4_avx2::vg_mldsa_dot4_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
@@ -1377,9 +1377,9 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_message_cached_avx512(pk: *const [u8; 1312], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJJhIi0QkcEiJBCRIi0QkeEiJRCQI"
-lea rax, [rip + {vg_mldsa_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJCA="
@@ -1403,8 +1403,8 @@ call {vg_mldsa44_verify_message_cached_shared}
 .base64 "SI1kJGjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkmP7//8X+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa44_verify_message_cached_shared = sym super::mldsa44::vg_mldsa44_verify_message_cached_shared::vg_mldsa44_verify_message_cached_shared,
-        vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
-        vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
         vg_mldsa_dot4_avx2 = sym super::mldsa44::vg_mldsa_dot4_avx2::vg_mldsa_dot4_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
@@ -1444,9 +1444,9 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_AVX512_FEATURES: verified_garbage_c
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_message_prepared_avx512(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJJhIi0QkcEiJBCRIi0QkeEiJRCQI"
-lea rax, [rip + {vg_mldsa_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
 .base64 "SIlEJCA="
@@ -1470,8 +1470,8 @@ call {vg_mldsa44_verify_message_prepared_shared}
 .base64 "SI1kJGjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkmP7//8X+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa44_verify_message_prepared_shared = sym super::mldsa44::vg_mldsa44_verify_message_prepared_shared::vg_mldsa44_verify_message_prepared_shared,
-        vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
-        vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
         vg_mldsa_dot4_avx2 = sym super::mldsa44::vg_mldsa_dot4_avx2::vg_mldsa_dot4_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
@@ -1895,6 +1895,10 @@ pub(crate) mod vg_mldsa_mask;
 pub(crate) mod vg_mldsa_montgomery_inv_ntt_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_montgomery_inv_ntt_avx512.rs"]
+pub(crate) mod vg_mldsa_montgomery_inv_ntt_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_montgomery_multiply_ntt_avx2.rs"]
 pub(crate) mod vg_mldsa_montgomery_multiply_ntt_avx2;
 
@@ -1917,6 +1921,10 @@ pub(crate) mod vg_mldsa_ntt;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_ntt_avx2.rs"]
 pub(crate) mod vg_mldsa_ntt_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_ntt_avx512.rs"]
+pub(crate) mod vg_mldsa_ntt_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_power2round.rs"]

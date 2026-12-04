@@ -67,6 +67,10 @@ mod vg_mldsa_zetas_avx2;
 pub use vg_mldsa_zetas_avx2::VG_MLDSA_ZETAS_AVX2;
 
 #[rustfmt::skip]
+mod vg_mldsa_zetas_avx512;
+pub use vg_mldsa_zetas_avx512::VG_MLDSA_ZETAS_AVX512;
+
+#[rustfmt::skip]
 mod vg_mlkem_ntt_zetas;
 pub use vg_mlkem_ntt_zetas::VG_MLKEM_NTT_ZETAS;
 

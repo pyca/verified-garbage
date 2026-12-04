@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.PackY
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YUse
@@ -739,25 +740,25 @@ def ArithImpl.avx2 : ArithImpl where
 
 /-- The AVX-512 code's backend. -/
 abbrev avx512Backend : Backend := { Backend.avx2Combined with
+    ntt := Avx512.ntt
+    invNtt := Avx512.nttInv
     rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
     expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
     streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
-    sfx := "_avx512" }
+    sfx := "_avx512"
+    nsfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
   ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
-/-- AVX2 arithmetic with the AVX-512VL four-state permutation in the samplers: its other
-functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they
-are emitted once, and the callers that call no sampler are not instantiated for it
-(`Proof/Variants/MlDsaArith/X86_64.lean`, `samplerFreeVariants`). -/
+/-- AVX2 arithmetic with AVX-512 transforms, and the AVX-512VL four-state permutation in the
+samplers: its other functions are the AVX2 code's, which it calls by their names (`asfx`,
+`_avx2`), so that they are emitted once. -/
 def ArithImpl.avx512 : ArithImpl where
-  code := { Backend.avx2Combined with
-    rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
-    expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
-    streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
-    sfx := "_avx512" }
+  code := avx512Backend
   ok := { ArithImpl.avx2.ok with
+    ntt := FnOk.of Arith.Avx512.ntt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    invNtt := FnOk.of Arith.Avx512.inv_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     rej8 :=
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)) (by lit_decide)
       ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,

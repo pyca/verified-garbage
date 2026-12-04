@@ -103,7 +103,7 @@ def nttAt (sfx : String) (c : Prog isa) (f : Ptr) (cl : Caller := direct) : Prog
 
 /-- The name of the inverse NTT. -/
 abbrev Prims.invNttName (P : Prims) : String :=
-  (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx
+  (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx
 
 def invNttAt (n : String) (c : Prog isa) (f : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (cl 5 n c)
@@ -198,7 +198,7 @@ def packS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa 
   bitPackAt P.asfx P.bitPack (sP p r) p.η p.η (.r13, 128 + lenS p * r) (lenS p) cl
 
 /-- `ŝ₁[j] = NTT(s₁[j])`. -/
-def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa := nttAt P.asfx P.ntt (sP p j) cl
+def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa := nttAt P.nsfx P.ntt (sP p j) cl
 
 /-- Row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, and its `t₁` to `pk` and `t₀` to `sk`. -/
 def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
@@ -227,7 +227,7 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (p : Params) : List String :=
-  ["vg_mldsa_ntt" ++ P.asfx, Sign.dotName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
+  ["vg_mldsa_ntt" ++ P.nsfx, Sign.dotName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName,
     "vg_mldsa_simple_bit_pack" ++ P.asfx, "vg_mldsa_bit_pack" ++ P.asfx,
     "vg_mldsa_power2round" ++ P.asfx]

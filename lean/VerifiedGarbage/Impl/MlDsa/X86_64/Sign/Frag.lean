@@ -55,6 +55,8 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
+  /-- What those of the NTT and its inverse end with (`Arith.Backend.nsfx`). -/
+  nsfx : String := asfx
   montgomery : Bool := false
   /-- `vg_mldsa_dot4`, `5` and `7` -/
   dot4 : Prog isa := .block []
@@ -205,9 +207,9 @@ Each takes its working space (if any) at `PS`. -/
 section
 variable (P : Prims)
 
-def nttAt (f : Ptr) : Prog isa := callV P.viaSlots 0 ("vg_mldsa_ntt" ++ P.asfx) P.ntt [.ptr f, .ptr (sc oPS)]
+def nttAt (f : Ptr) : Prog isa := callV P.viaSlots 0 ("vg_mldsa_ntt" ++ P.nsfx) P.ntt [.ptr f, .ptr (sc oPS)]
 
-def invNttAt (f : Ptr) : Prog isa := callV P.viaSlots 1 ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx) P.invNtt [.ptr f, .ptr (sc oPS)]
+def invNttAt (f : Ptr) : Prog isa := callV P.viaSlots 1 ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) P.invNtt [.ptr f, .ptr (sc oPS)]
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Prims.dot (P : Prims) (c : Nat) : Prog isa := if c = 4 then P.dot4 else if c = 5 then P.dot5 else P.dot7
@@ -290,8 +292,8 @@ def smallTableAt (eta : Nat) (v e : Ptr) : Prog isa :=
 (`callV`), in the order of their words, for `ℓ` the number of products of
 each dot product (`dotAt`). -/
 def slotNames (ℓ : Nat) : List String :=
-  ["vg_mldsa_ntt" ++ P.asfx,
-    (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx,
+  ["vg_mldsa_ntt" ++ P.nsfx,
+    (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName ℓ ++ P.asfx,
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,

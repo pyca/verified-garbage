@@ -27,7 +27,7 @@ open VG.Spec.MlDsa
 
 /-- The primitives, each empty. -/
 def P0 : Prims := ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
-  .block [], .block [], .block [], .block [], .block [], .block [], .block [], "", "", false⟩
+  .block [], .block [], .block [], .block [], .block [], .block [], .block [], "", "", "", false⟩
 
 theorem P0_dot (c : Nat) : P0.dot c = .block [] := by
   unfold Prims.dot; (repeat' split) <;> rfl
