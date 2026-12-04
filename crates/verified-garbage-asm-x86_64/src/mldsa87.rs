@@ -21,15 +21,15 @@ pub const VG_MLDSA87_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_avx512(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJNg="
+        r#".base64 "SI1kJMg="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_mldsa_dot_inverse7_avx2}]
+lea rax, [rip + {vg_mldsa_dot7_avx2}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_add_avx2}]
 .base64 "SIlEJBA="
@@ -37,15 +37,18 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4_avx512}]
 .base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
+.base64 "SIlEJCg="
 call {vg_mldsa87_keygen_shared}
-.base64 "SI1kJCjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjWQkuMX+f0QkKMX+f0QkCEyJHCRIjWQkSEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SI1kJDjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjWQkqMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjWQkWEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
-        vg_mldsa_dot_inverse7_avx2 = sym super::mldsa87::vg_mldsa_dot_inverse7_avx2::vg_mldsa_dot_inverse7_avx2,
+        vg_mldsa_dot7_avx2 = sym super::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
         vg_mldsa_add_avx2 = sym super::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
         vg_mldsa_rej_ntt_poly4_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx512::vg_mldsa_rej_ntt_poly4_avx512,
         vg_mldsa_bounded_streams4_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx512::vg_mldsa_bounded_streams4_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
     )
 }
 
@@ -67,15 +70,15 @@ pub const VG_MLDSA87_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Features = veri
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_avx2(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJNg="
+        r#".base64 "SI1kJMg="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_mldsa_dot_inverse7_avx2}]
+lea rax, [rip + {vg_mldsa_dot7_avx2}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_add_avx2}]
 .base64 "SIlEJBA="
@@ -83,15 +86,18 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly4_avx2}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4_avx2}]
 .base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
+.base64 "SIlEJCg="
 call {vg_mldsa87_keygen_shared}
-.base64 "SI1kJCjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjWQkuMX+f0QkKMX+f0QkCEyJHCRIjWQkSEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SI1kJDjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjWQkqMX+f0QkOMX+f0QkGPMPf0QkCEyJHCRIjWQkWEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
-        vg_mldsa_dot_inverse7_avx2 = sym super::mldsa87::vg_mldsa_dot_inverse7_avx2::vg_mldsa_dot_inverse7_avx2,
+        vg_mldsa_dot7_avx2 = sym super::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
         vg_mldsa_add_avx2 = sym super::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
         vg_mldsa_rej_ntt_poly4_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4_avx2::vg_mldsa_rej_ntt_poly4_avx2,
         vg_mldsa_bounded_streams4_avx2 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx2::vg_mldsa_bounded_streams4_avx2,
+        vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
     )
 }
 
@@ -110,14 +116,14 @@ call {vg_mldsa87_keygen_shared}
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJNg="
+        r#".base64 "SI1kJMg="
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIkEJA=="
-lea rax, [rip + {vg_mldsa_dot_inverse7}]
+lea rax, [rip + {vg_mldsa_dot7}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_add}]
 .base64 "SIlEJBA="
@@ -125,15 +131,18 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly4}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4}]
 .base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_inv_ntt}]
+.base64 "SIlEJCg="
 call {vg_mldsa87_keygen_shared}
-.base64 "SI1kJChmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkuPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjWQkSEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SI1kJDhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkqPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjWQkWEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_mldsa_dot_inverse7 = sym super::mldsa87::vg_mldsa_dot_inverse7::vg_mldsa_dot_inverse7,
+        vg_mldsa_dot7 = sym super::mldsa87::vg_mldsa_dot7::vg_mldsa_dot7,
         vg_mldsa_add = sym super::mldsa44::vg_mldsa_add::vg_mldsa_add,
         vg_mldsa_rej_ntt_poly4 = sym super::mldsa44::vg_mldsa_rej_ntt_poly4::vg_mldsa_rej_ntt_poly4,
         vg_mldsa_bounded_streams4 = sym super::mldsa44::vg_mldsa_bounded_streams4::vg_mldsa_bounded_streams4,
+        vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
     )
 }
 
@@ -1765,11 +1774,3 @@ pub(crate) mod vg_mldsa_dot7;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot7_avx2.rs"]
 pub(crate) mod vg_mldsa_dot7_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_dot_inverse7.rs"]
-pub(crate) mod vg_mldsa_dot_inverse7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_dot_inverse7_avx2.rs"]
-pub(crate) mod vg_mldsa_dot_inverse7_avx2;

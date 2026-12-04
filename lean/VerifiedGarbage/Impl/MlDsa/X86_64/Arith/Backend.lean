@@ -54,10 +54,6 @@ structure Backend where
   dot4 : Prog isa
   dot5 : Prog isa
   dot7 : Prog isa
-  /-- `vg_mldsa_dot_inverse4`, `5` and `7`: the inverse NTT of a row's sum of products. -/
-  dotInv4 : Prog isa
-  dotInv5 : Prog isa
-  dotInv7 : Prog isa
   /-- What the names of its functions but the samplers (`rej4`, `expandMask4`, `streams4`) end
   with: `sfx` but for an implementation that differs from another only in its samplers,
   whose other functions it shares, under that other's names. -/
@@ -67,23 +63,17 @@ structure Backend where
 def Backend.sse2 : Backend :=
   ⟨Arith.ntt, Arith.nttInv, Arith.mul, Arith.add, Arith.sub, Round.highBits,
     Round.lowBits, Round.normLt, Round.makeHint, Round.useHint, Sample.Rej4.rejNTT4,
-    Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 7, dotInvSse2 4, dotInvSse2 5,
-    dotInvSse2 7, ""⟩
+    Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 7, ""⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
   if c = 4 then B.dot4 else if c = 5 then B.dot5 else B.dot7
-
-/-- `vg_mldsa_dot_inverse{c}`, for `c` of 4, 5 and 7. -/
-abbrev Backend.dotInv (B : Backend) (c : Nat) : Prog isa :=
-  if c = 4 then B.dotInv4 else if c = 5 then B.dotInv5 else B.dotInv7
 
 /-- Every function empty, which the proofs that the functions calling a
 backend never write `rsp` (and load MXCSR only to restore it) evaluate in
 its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [],
-    .block [], ""⟩
+    .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], ""⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

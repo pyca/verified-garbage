@@ -57,10 +57,10 @@ structure Prims where
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
   montgomery : Bool := false
-  /-- `vg_mldsa_dot_inverse4`, `5` and `7` -/
-  dotInv4 : Prog isa := .block []
-  dotInv5 : Prog isa := .block []
-  dotInv7 : Prog isa := .block []
+  /-- `vg_mldsa_dot4`, `5` and `7` -/
+  dot4 : Prog isa := .block []
+  dot5 : Prog isa := .block []
+  dot7 : Prog isa := .block []
   /-- Whether the callees the variants differ in are called by the addresses in
   the words above the return address (`callV`), which each variant's entry
   fills, so that the variants share one body. -/
@@ -203,16 +203,17 @@ def nttAt (f : Ptr) : Prog isa := callV P.viaSlots 0 ("vg_mldsa_ntt" ++ P.asfx) 
 
 def invNttAt (f : Ptr) : Prog isa := callV P.viaSlots 1 ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx) P.invNtt [.ptr f, .ptr (sc oPS)]
 
-/-- `vg_mldsa_dot_inverse{c}`, for `c` of 4, 5 and 7. -/
-abbrev Prims.dotInv (P : Prims) (c : Nat) : Prog isa := if c = 4 then P.dotInv4 else if c = 5 then P.dotInv5 else P.dotInv7
+/-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
+abbrev Prims.dot (P : Prims) (c : Nat) : Prog isa := if c = 4 then P.dot4 else if c = 5 then P.dot5 else P.dot7
 
-/-- The name of `vg_mldsa_dot_inverse{c}`, written out (the kernel evaluates
-code, and `toString` on `Nat` is well-founded recursion). -/
-abbrev dotInvName (c : Nat) : String :=
-  if c = 4 then "vg_mldsa_dot_inverse4" else if c = 5 then "vg_mldsa_dot_inverse5" else "vg_mldsa_dot_inverse7"
+/-- The name of `vg_mldsa_dot{c}`, written out (the kernel evaluates code, and
+`toString` on `Nat` is well-founded recursion). -/
+abbrev dotName (c : Nat) : String :=
+  if c = 4 then "vg_mldsa_dot4" else if c = 5 then "vg_mldsa_dot5" else "vg_mldsa_dot7"
 
-def dotInvAt (count : Nat) (h f g : Ptr) : Prog isa :=
-  callV P.viaSlots 2 (dotInvName count ++ P.asfx) (P.dotInv count) [.ptr h, .ptr f, .ptr g, .ptr (sc oPS)]
+/-- The sum of the products of the `c` polynomials from `f` and the `c` from `g`, to `h`. -/
+def dotAt (c : Nat) (h f g : Ptr) : Prog isa :=
+  callV P.viaSlots 2 (dotName c ++ P.asfx) (P.dot c) [.ptr h, .ptr f, .ptr g]
 
 def mulAt (h f g : Ptr) : Prog isa := callV P.viaSlots 3 ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) P.mul [.ptr h, .ptr f, .ptr g]
 
@@ -269,11 +270,11 @@ def hintBitPackAt (h : Ptr) (hlen omega : Nat) (y : Ptr) (len : Nat) : Prog isa 
 
 /-- The variant callees the body calls by their words when `viaSlots`
 (`callV`), in the order of their words, for `ℓ` the number of products of
-each dot product (`dotInvAt`). -/
+each dot product (`dotAt`). -/
 def slotNames (ℓ : Nat) : List String :=
   ["vg_mldsa_ntt" ++ P.asfx,
     (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx,
-    dotInvName ℓ ++ P.asfx,
+    dotName ℓ ++ P.asfx,
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly4" ++ P.sfx, "vg_mldsa_expand_mask_poly4" ++ P.sfx,

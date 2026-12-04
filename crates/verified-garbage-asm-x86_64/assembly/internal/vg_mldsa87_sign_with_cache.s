@@ -10,7 +10,7 @@ vg_mldsa87_sign_with_cache:
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_inv_ntt}
 	mov QWORD PTR [rsp+8], rax
-	lea rax, {vg_mldsa_dot_inverse7}
+	lea rax, {vg_mldsa_dot7}
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_multiply_ntt}
 	mov QWORD PTR [rsp+24], rax

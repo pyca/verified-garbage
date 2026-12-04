@@ -112,7 +112,7 @@ the body over the stub calls them by, with the names it calls them by. -/
 def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (ℓ : Nat) : List (String × String × Prog isa) :=
   (Impl.MlDsa.X86_64.Sign.slotNames (primsWith stub true) ℓ).zip
     ((Impl.MlDsa.X86_64.Sign.slotNames (primsWith B true) ℓ).zip
-      [B.ntt, B.invNtt, (primsWith B true).dotInv ℓ, B.mul, B.add, B.sub, B.rej4, B.expandMask4,
+      [B.ntt, B.invNtt, (primsWith B true).dot ℓ, B.mul, B.add, B.sub, B.rej4, B.expandMask4,
         B.highBits, B.lowBits, B.normLt, B.makeHint])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
@@ -149,7 +149,7 @@ theorem sigmaV_side (v : ArithImpl) {ℓ : Nat} (hℓ : ℓ = 4 ∨ ℓ = 5 ∨ 
   all_goals refine ⟨by simp [Impl.MlDsa.X86_64.Sign.slotNames], ?_⟩
   all_goals first
     | with_reducible assumption
-    | (rcases hℓ with rfl | rfl | rfl <;> simpa [Impl.MlDsa.X86_64.Sign.Prims.dotInv, primsWith])
+    | (rcases hℓ with rfl | rfl | rfl <;> simpa [Impl.MlDsa.X86_64.Sign.Prims.dot, primsWith])
 
 /-- What the cleanup needs of the body over `v`, from what it needs of its
 code over the stub. -/

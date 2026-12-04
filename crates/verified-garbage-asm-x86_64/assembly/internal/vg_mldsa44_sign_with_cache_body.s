@@ -643,36 +643,48 @@ vg_mldsa44_sign_with_cache_body:
 	add rsi, 38912
 	mov rdx, rbx
 	add rdx, 18432
-	mov rcx, rbx
-	add rcx, 3072
 	call QWORD PTR [rsp+24]
+	mov rdi, rbx
+	add rdi, 22528
+	mov rsi, rbx
+	add rsi, 3072
+	call QWORD PTR [rsp+16]
 	mov rdi, rbx
 	add rdi, 23552
 	mov rsi, rbx
 	add rsi, 43008
 	mov rdx, rbx
 	add rdx, 18432
-	mov rcx, rbx
-	add rcx, 3072
 	call QWORD PTR [rsp+24]
+	mov rdi, rbx
+	add rdi, 23552
+	mov rsi, rbx
+	add rsi, 3072
+	call QWORD PTR [rsp+16]
 	mov rdi, rbx
 	add rdi, 24576
 	mov rsi, rbx
 	add rsi, 47104
 	mov rdx, rbx
 	add rdx, 18432
-	mov rcx, rbx
-	add rcx, 3072
 	call QWORD PTR [rsp+24]
+	mov rdi, rbx
+	add rdi, 24576
+	mov rsi, rbx
+	add rsi, 3072
+	call QWORD PTR [rsp+16]
 	mov rdi, rbx
 	add rdi, 25600
 	mov rsi, rbx
 	add rsi, 51200
 	mov rdx, rbx
 	add rdx, 18432
-	mov rcx, rbx
-	add rcx, 3072
 	call QWORD PTR [rsp+24]
+	mov rdi, rbx
+	add rdi, 25600
+	mov rsi, rbx
+	add rsi, 3072
+	call QWORD PTR [rsp+16]
 	mov rdi, rbx
 	add rdi, 22528
 	mov esi, 95232

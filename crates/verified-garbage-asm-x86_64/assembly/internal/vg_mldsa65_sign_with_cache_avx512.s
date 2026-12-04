@@ -10,7 +10,7 @@ vg_mldsa65_sign_with_cache_avx512:
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
 	mov QWORD PTR [rsp+8], rax
-	lea rax, {vg_mldsa_dot_inverse5_avx2}
+	lea rax, {vg_mldsa_dot5_avx2}
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
 	mov QWORD PTR [rsp+24], rax

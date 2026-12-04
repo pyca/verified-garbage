@@ -81,9 +81,9 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     sfx := B.sfx
     asfx := B.asfx
     montgomery := B.montgomery
-    dotInv4 := B.dotInv4
-    dotInv5 := B.dotInv5
-    dotInv7 := B.dotInv7 }
+    dot4 := B.dot4
+    dot5 := B.dot5
+    dot7 := B.dot7 }
 
 theorem nosp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c := by
   rw [Code.allInstrs_eq] at h
@@ -159,7 +159,7 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
     have := v.ok.expandMask4.depth
     show 8 * (v.code.expandMask4.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
-  dotInv := fun c hc => calleeOf (v.ok.dotInv c hc)
+  dot := fun c hc => calleeOf (v.ok.dot c hc)
   rej4Ret := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
     ⟨v.ok.rej4.ver.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
       show _ = _ by

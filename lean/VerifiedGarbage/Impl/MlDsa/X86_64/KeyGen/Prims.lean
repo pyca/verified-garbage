@@ -36,18 +36,21 @@ structure Prims where
   rej4 : Prog isa
   /-- `vg_mldsa_bounded_streams4` -/
   streams4 : Prog isa
-  /-- `vg_mldsa_dot_inverse4`, `5` and `7`: `NTT⁻¹` of a row's sum of products -/
-  dotInv4 : Prog isa
-  dotInv5 : Prog isa
-  dotInv7 : Prog isa
+  /-- `vg_mldsa_dot4`, `5` and `7`: a row's sum of products -/
+  dot4 : Prog isa
+  dot5 : Prog isa
+  dot7 : Prog isa
+  /-- `vg_mldsa_inv_ntt`, or `vg_mldsa_montgomery_inv_ntt` -/
+  invNtt : Prog isa
+  montgomery : Bool := false
   /-- What the names of the polynomial arithmetic's functions end with (`Arith.Backend`). -/
   sfx : String := ""
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
 
-/-- `vg_mldsa_dot_inverse{c}`, for `c` of 4, 5 and 7. -/
-abbrev Prims.dotInv (P : Prims) (c : Nat) : Prog isa :=
-  if c = 4 then P.dotInv4 else if c = 5 then P.dotInv5 else P.dotInv7
+/-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
+abbrev Prims.dot (P : Prims) (c : Nat) : Prog isa :=
+  if c = 4 then P.dot4 else if c = 5 then P.dot5 else P.dot7
 
 end VG.Impl.MlDsa.X86_64.KeyGen

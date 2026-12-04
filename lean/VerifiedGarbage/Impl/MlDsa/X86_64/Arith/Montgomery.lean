@@ -86,12 +86,6 @@ def dotBody (c : Nat) : List Instr :=
 def dotAvx2 (c : Nat) : Prog isa :=
   .seq (.block (yconsts ++ [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi)])) (.seq (rcxLoop 32 (dotBody c)) (.block yepi))
 
-/-- `vg_mldsa_dot_inverse{c}_avx2`: the sum of the `c` products scaled by
-`2⁻³²`, then `NTT⁻¹` with Montgomery scaling. -/
-def dotInvAvx2 (c : Nat) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .rsi), .mov .rsi (.reg .rcx)]) <|
-    .seq (.block (yconsts ++ [.mov .r8 (.reg .rdi)])) (.seq (rcxLoop 32 (dotBody c)) montInvBody)
-
 /-- AVX2 arithmetic with lazy forward NTT, scaled products and a compensating inverse NTT. -/
 def Backend.avx2Combined : Backend :=
   { Backend.avx2 with
@@ -101,9 +95,6 @@ def Backend.avx2Combined : Backend :=
     montgomery := true
     dot4 := dotAvx2 4
     dot5 := dotAvx2 5
-    dot7 := dotAvx2 7
-    dotInv4 := dotInvAvx2 4
-    dotInv5 := dotInvAvx2 5
-    dotInv7 := dotInvAvx2 7 }
+    dot7 := dotAvx2 7 }
 
 end VG.Impl.MlDsa.X86_64.Arith

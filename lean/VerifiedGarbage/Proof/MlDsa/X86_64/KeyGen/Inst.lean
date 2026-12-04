@@ -209,23 +209,24 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     ⟨⟨0, by decide, Pack.bitPack_verified⟩, h.1, h.2, by decide +kernel⟩ : Callee prims.bitPack _)
   rej4 := ⟨v.ok.rej4.ver, v.ok.rej4.nosp, v.ok.rej4.mx, v.ok.rej4.depth⟩
   streams4 := v.ok.streams4.imp fun _ h => calleeOf h
-  dotInv := fun c hc => calleeOf (v.ok.dotInv c hc)
+  dot := fun c hc => calleeOf (v.ok.dot c hc)
+  invNtt := calleeOf v.ok.invNtt
 
 /-! For any implementation of the polynomial arithmetic, that key
 generation never writes `rsp` is checked by evaluating it with every
 function of it empty (`keyGen_same`, as `sign_same`). -/
 
 theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
-    (h5 : mc B.add = true) (h6 : mc B.rej4 = true) (h7 : mc B.dotInv4 = true) (h8 : mc B.dotInv5 = true)
-    (h9 : mc B.dotInv7 = true) (h10 : mc B.streams4 = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
-  have hd : mc ((primsWith B).dotInv p.ℓ) = true := by
-    unfold Prims.dotInv; split
+    (h5 : mc B.add = true) (h6 : mc B.rej4 = true) (h7 : mc B.dot4 = true) (h8 : mc B.dot5 = true)
+    (h9 : mc B.dot7 = true) (h10 : mc B.streams4 = true) (h11 : mc B.invNtt = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
+  have hd : mc ((primsWith B).dot p.ℓ) = true := by
+    unfold Prims.dot; split
     · exact h7
     · split
       · exact h8
       · exact h9
-  have he : (primsWith Backend.empty).dotInv p.ℓ = .block [] := by
-    unfold Prims.dotInv; split
+  have he : (primsWith Backend.empty).dot p.ℓ = .block [] := by
+    unfold Prims.dot; split
     · rfl
     · split <;> rfl
   unfold keyGen
@@ -244,8 +245,9 @@ include hp
 theorem keyGen_spSafe : (keyGen (primsWith v.code) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (keyGen_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
     (Code.allInstrs_of_all v.ok.add.sp) (Code.allInstrs_of_all v.ok.rej4.sp)
-    (Code.allInstrs_of_all (v.ok.dotInv 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dotInv 5 (.inr (.inl rfl))).sp)
-    (Code.allInstrs_of_all (v.ok.dotInv 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp) p) (keyGen0_sp hp))
+    (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
+    (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp)
+    (Code.allInstrs_of_all v.ok.invNtt.sp) p) (keyGen0_sp hp))
 
 theorem keyGen_verifiedWith :
     Verified X86_64.target (keyGen (primsWith v.code) p) (Spec.MlDsa.keyGenContract p X86_64.abi 32) :=

@@ -179,7 +179,7 @@ def mask4 (g : Nat) : Prog isa :=
   .seq (seqR (cpM4 g) 0 4) (.seq (mask4At P p.γ₁ (yP p (4 * g)) (r4P p)) (seqR (yhR P p) (4 * g) 4))
 
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
-def rowW (i : Nat) : Prog isa := dotInvAt P p.ℓ (wP p i) (aP p i 0) (yhP p 0)
+def rowW (i : Nat) : Prog isa := .seq (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 0)) (invNttAt P (wP p i))
 
 /-- `w1Encode(HighBits(w[i]))` to `W1 + i · w1Len`. -/
 def w1R (i : Nat) : Prog isa :=

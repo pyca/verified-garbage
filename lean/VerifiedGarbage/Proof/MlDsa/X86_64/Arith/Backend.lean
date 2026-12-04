@@ -612,13 +612,13 @@ end
 section
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_dot_inverse{c}`
+# ML-DSA on x86-64: `vg_mldsa_dot{c}`
 
-As `vg_mldsa_dot_inverse{c}_avx2` (`YDot.lean`) on four coefficients at a
+As `vg_mldsa_dot{c}_avx2` (`YDot.lean`) on four coefficients at a
 time in SSE2 registers: each of the 64 iterations sums the `c` products in
 quadwords (`macs_ok`) and reduces them (`dot_lane`) to the sum times `2⁻³²`,
 which `dotPlain` multiplies by `2³²` (`plain_dw`), storing the sums modulo `q`
-(`step`); then the inverse NTT (`invBody_ok`).
+(`step`).
 -/
 
 @[expose] public section
@@ -852,101 +852,6 @@ theorem dotP_eq {m m' : VG.Mem} {a b : Addr} {c : Nat}
     (fun j hj => by rw [polyAt_get _ _ hk, famV, ha j hj k hk]) (fun j hj => by rw [polyAt_get _ _ hk, famV, hb j hj k hk])]
   rfl
 
-theorem correct {c : Nat} (hc7 : c ≤ 7)
-    (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .rsi]) (dotInvSse2 c) = true)
-    (hctl : ctlOk (dotInvSse2 c) = true) (s : State) (hs : (dotK c).pre s) :
-    ∃ t s', Exec isa (dotInvSse2 c) s t s' ∧ abiPreserved s s' ∧ (dotK c).post s s' := by
-  obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, r1, r2, pa, pb⟩ := hs
-  have hwo : pR (s.gpr .rdi) ∈ s.wr := by rw [hwr]; simp
-  have hws : pR (s.gpr .rcx) ∈ s.wr := by rw [hwr]; simp
-  have hW : WP isa (dotInvSse2 c) s fun s' => PolyIs s'.mem (s.gpr .rdi) (Spec.MlDsa.nttInv (Proof.MlDsa.dotNTT
-      (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
-      (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c)) ∧
-      Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s.mem s'.mem := by
-    refine WP.seq (WP.mono (Q := fun (w : State) => w.gpr .r10 = s.gpr .rsi ∧ w.gpr .rsi = s.gpr .rcx ∧
-        GOnly [.r10, .rsi] s w)
-      (by vrund; gonlyd) fun w ⟨h10, hsi, og⟩ => ?_)
-    refine WP.mono (noMx_ok (sP := s.gpr .rcx) (Q := fun u => PolyIs u.mem (s.gpr .rdi) (Spec.MlDsa.nttInv
-        (Proof.MlDsa.dotNTT (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
-          (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c)) ∧
-        Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s.mem u.mem) (fun s1 k1 f1 => ?_))
-      fun s' ⟨s2, ⟨hP, hf⟩, hf', _⟩ => ⟨?_, ?_⟩
-    rotate_left
-    · exact polyIs_frame hf' (fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact d3.sub_right (mx_sub' _)) hP
-    · exact hf.trans (frame_fs hf' fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact .inr (mx_sub' _))
-    have hdi1 : s1.gpr .rdi = s.gpr .rdi := by rw [k1.gpr (by decide), og.keep.gpr (by decide)]
-    have hsi1 : s1.gpr .rsi = s.gpr .rcx := by rw [k1.gpr (by decide), hsi]
-    have h101 : s1.gpr .r10 = s.gpr .rsi := by rw [k1.gpr (by decide), h10]
-    have hdx1 : s1.gpr .rdx = s.gpr .rdx := by rw [k1.gpr (by decide), og.keep.gpr (by decide)]
-    have wr1 : s1.wr = s.wr := by rw [k1.2.2, og.keep.2.2]
-    have rd1 : s1.rd = s.rd := by rw [k1.2.1, og.keep.2.1]
-    have hm : ∀ p : Addr, (pR (s.gpr .rcx)).Disjoint (famR p c) → ∀ j < c, ∀ k < 256,
-        coeffAt s1.mem (p + BitVec.ofNat 64 (1024 * j)) k = coeffAt s.mem (p + BitVec.ofNat 64 (1024 * j)) k :=
-      fun p hd j hj k hk => by
-        rw [coeffAt_frame f1 (fun r hr => by
-          rw [List.mem_singleton.mp hr]; exact (hd.sub_right (fam_sub p hj)).symm.sub_right (mx_sub' _))
-          (by rw [n_eq]; exact hk), og.mem]
-    refine WP.seq ?_
-    rw [WP.block_append_iff]
-    refine WP.mono (mulPro_ok s1) fun s2 ⟨c2, x2, _, k2, m2⟩ => ?_
-    have hdi2 : s2.gpr .rdi = s.gpr .rdi := by rw [k2.gpr (by decide), hdi1]
-    refine WP.mono (Q := fun (s3 : State) => s3.gpr .r8 = s.gpr .rdi ∧ GOnly [.r8] s2 s3)
-      (by vrund [hdi2]; gonlyd) fun s3 ⟨h8, og3⟩ => ?_
-    have c3 : VConsts s3 := ⟨by rw [og3.xmm]; exact c2.q, by rw [og3.xmm]; exact c2.qinv⟩
-    have x3 : s3.xmm .xmm11 = r2V := by rw [og3.xmm]; exact x2
-    have k13 : Keep [.rax, .r8] s1 s3 := (k2.trans og3.keep).mono (by simp)
-    have m3 : s3.mem = s1.mem := by rw [og3.mem, m2]
-    have hr : ∀ p : Addr, famR p c ∈ s.rd → ∀ j < c, ∀ k, k + 4 ≤ 256 →
-        InRegions (s3.rd ++ s3.wr) (coeffAddr (p + BitVec.ofNat 64 (1024 * j)) k) 16 := fun p hp j hj k hk =>
-      ⟨famR p c, by rw [k13.2.1, rd1]; exact List.mem_append_left _ hp, by
-        rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc7, hj, hk])⟩
-    refine WP.seq (WP.mono (pass_ok (s₀ := s3) hc7 (by rw [k13.2.2, wr1]; exact hwo)
-      (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
-      (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
-      (fun j hj k hk => by rw [famV, m3, hm _ d4 j hj k hk]; exact pa j hj k (by rw [n_eq]; exact hk))
-      (fun j hj k hk => by rw [famV, m3, hm _ d5 j hj k hk]; exact pb j hj k (by rw [n_eq]; exact hk))
-      h8 (by rw [k13.gpr (by decide), h101]) (by rw [k13.gpr (by decide), hdx1]) c3 x3) fun u ⟨hP, ku, fu⟩ => ?_)
-    refine WP.mono (invBody_ok (by rw [ku.gpr (by decide), k13.gpr (by decide), hdi1])
-      (by rw [ku.gpr (by decide), k13.gpr (by decide), hsi1]) hP
-      (by rw [ku.2.2, k13.2.2, wr1]; exact hwo) (by rw [ku.2.2, k13.2.2, wr1]; exact hws) d3) fun v ⟨hv, fv⟩ => ⟨?_, ?_⟩
-    · rw [dotP_eq (m := s.mem) (fun j hj k hk => by rw [m3, hm _ d4 j hj k hk])
-        (fun j hj k hk => by rw [m3, hm _ d5 j hj k hk])] at hv
-      exact hv
-    · have f1' : Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s.mem s1.mem := by
-        rw [← og.mem]; exact frame_fs f1 fun r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; exact .inr (mx_sub' _)
-      have fu' : Frame [pR (s.gpr .rdi), pR (s.gpr .rcx)] s1.mem u.mem := by
-        rw [← m3]; exact frame_fs fu fun r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; exact .inl fun _ h => h
-      exact (f1'.trans fu').trans fv
-  obtain ⟨tr, s', he, ⟨hP, hf⟩, hk2⟩ := WP.keep [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .rsi] hW (writesOnly_of hk)
-  exact ⟨tr, s', he, abiPreserved_of_ctl hctl he (gprPreserved_of hk2 (by decide) hf (by simpa using ⟨r1, r2⟩)), hP⟩
-
-theorem ct4 : ConstantTime isa (dotK 4).pre (dotK 4).pub (dotInvSse2 4) :=
-  VG.Taint.constantTime (A := taint) dotτ (dot_agree 4) (by taint_decide)
-
-theorem verified4 : Verified X86_64.target (dotInvSse2 4) (Proof.MlDsa.dotInverseContract 4 X86_64.abi) :=
-  Verified.of_correct (correct (by decide) (by decide +kernel) (by decide +kernel)) ct4
-    (by dot_implies dotSat 4)
-
-theorem ct5 : ConstantTime isa (dotK 5).pre (dotK 5).pub (dotInvSse2 5) :=
-  VG.Taint.constantTime (A := taint) dotτ (dot_agree 5) (by taint_decide)
-
-theorem verified5 : Verified X86_64.target (dotInvSse2 5) (Proof.MlDsa.dotInverseContract 5 X86_64.abi) :=
-  Verified.of_correct (correct (by decide) (by decide +kernel) (by decide +kernel)) ct5
-    (by dot_implies dotSat 5)
-
-theorem ct7 : ConstantTime isa (dotK 7).pre (dotK 7).pub (dotInvSse2 7) :=
-  VG.Taint.constantTime (A := taint) dotτ (dot_agree 7) (by taint_decide)
-
-theorem verified7 : Verified X86_64.target (dotInvSse2 7) (Proof.MlDsa.dotInverseContract 7 X86_64.abi) :=
-  Verified.of_correct (correct (by decide) (by decide +kernel) (by decide +kernel)) ct7
-    (by dot_implies dotSat 7)
-
-/-! ## The sum alone -/
-
 theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
     (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (dotSse2 c) = true)
     (hctl : ctlOk (dotSse2 c) = true) (s : State) (hs : (sumK false c).pre s) :
@@ -1177,7 +1082,6 @@ structure BackendOk (B : Backend) : Prop where
   streams4 : ∃ v, FnOk (fun S => Proof.MlDsa.X86_64.Sample.streams4Contract v X86_64.abi S) B.streams4
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     FnOk (fun S => Proof.MlDsa.Arith.Representation.dotContract c B.montgomery X86_64.abi S) (B.dot c)
-  dotInv : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → FnOk (fun S => Proof.MlDsa.dotInverseContract c X86_64.abi S) (B.dotInv c)
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -1200,9 +1104,6 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   dot4 : X86_64.Scrub.calleeSide B.dot4 k 24 = true
   dot5 : X86_64.Scrub.calleeSide B.dot5 k 24 = true
   dot7 : X86_64.Scrub.calleeSide B.dot7 k 24 = true
-  dotInv4 : X86_64.Scrub.calleeSide B.dotInv4 k 24 = true
-  dotInv5 : X86_64.Scrub.calleeSide B.dotInv5 k 24 = true
-  dotInv7 : X86_64.Scrub.calleeSide B.dotInv7 k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -1241,7 +1142,7 @@ theorem FnOk.of_bits {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86
   have h' := fnOkB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- The tests of the SSE2 code's functions, in one declaration: nineteen
+/-- The tests of the SSE2 code's functions, in one declaration: sixteen
 functions, of four tests each. -/
 theorem sse2_checks :
     fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧ fnOkB 2 Backend.sse2.mul = true ∧
@@ -1249,15 +1150,13 @@ theorem sse2_checks :
     fnOkB 2 Backend.sse2.highBits = true ∧ fnOkB 2 Backend.sse2.lowBits = true ∧
     fnOkB 2 Backend.sse2.normLt = true ∧ fnOkB 2 Backend.sse2.makeHint = true ∧
     fnOkB 2 Backend.sse2.useHint = true ∧ fnOkB 3 Backend.sse2.rej4 = true ∧
-    fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 (Backend.sse2.dotInv 4) = true ∧
-    fnOkB 2 (Backend.sse2.dotInv 5) = true ∧ fnOkB 2 (Backend.sse2.dotInv 7) = true ∧
-    fnOkB 2 Backend.sse2.streams4 = true ∧ fnOkB 2 (Backend.sse2.dot 4) = true ∧
+    fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 Backend.sse2.streams4 = true ∧ fnOkB 2 (Backend.sse2.dot 4) = true ∧
     fnOkB 2 (Backend.sse2.dot 5) = true ∧ fnOkB 2 (Backend.sse2.dot 7) = true := by
   decide +kernel
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -1278,17 +1177,12 @@ def ArithImpl.sse2 : ArithImpl where
       expandMask4 :=
         have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.2.2.2.1
         ⟨Mask4.expandMask4_verified, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
-      streams4 := ⟨false, FnOk.of_bits Streams4.streams4_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
+      streams4 := ⟨false, FnOk.of_bits Streams4.streams4_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
       dot := fun c hc => by
         rcases hc with rfl | rfl | rfl
-        · exact FnOk.of_bits Arith.DotS.sum_verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-      dotInv := fun c hc => by
-        rcases hc with rfl | rfl | rfl
-        · exact FnOk.of_bits Arith.DotS.verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 }
+        · exact FnOk.of_bits Arith.DotS.sum_verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 }
   features := []
   level := .sse
   sides := sse2_sides

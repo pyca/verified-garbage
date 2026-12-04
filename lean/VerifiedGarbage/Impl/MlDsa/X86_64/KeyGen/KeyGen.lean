@@ -43,9 +43,8 @@ of four calls of `vg_mldsa_rej_bounded_poly` (2 KiB each, and what
    polynomial is reduced, and small, whatever the samplers return, without a
    branch.
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
-4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, the sum and the
-   inverse NTT in one call (`vg_mldsa_dot_inverse{ℓ}`), `Power2Round`, and
-   `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
+4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, the sum in one
+   call (`vg_mldsa_dot{ℓ}`), `Power2Round`, and `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
 5. `tr = H(pk, 64)` to `sk`; return `r15`.
 
 Every address and branch depends only on the pointers, but for what the
@@ -90,8 +89,9 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
 /-- How the functions that differ between the variants are called: which of
-them (0–4: `vg_mldsa_ntt`, `vg_mldsa_dot_inverse*`, `vg_mldsa_add`,
-`vg_mldsa_rej_ntt_poly4`, `vg_mldsa_bounded_streams4`), its name and its code. -/
+them (0–5: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_add`,
+`vg_mldsa_rej_ntt_poly4`, `vg_mldsa_bounded_streams4`, the inverse NTT), its
+name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -100,11 +100,16 @@ abbrev direct : Caller := fun _ n c => .call n c
 def nttAt (sfx : String) (c : Prog isa) (f : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (cl 0 ("vg_mldsa_ntt" ++ sfx) c)
 
-/-- `h = NTT⁻¹(Σⱼ f[j] g[j])` over the `c` polynomials from `f` and from `g`,
-with the working space at `oSS`. -/
-def dotInvAt (sfx : String) (c : Prog isa) (count : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
-  .seq (.block (lea .rdi h ++ lea .rsi f ++ lea .rdx g ++ lea .rcx (sc oSS)))
-    (cl 1 (Sign.dotInvName count ++ sfx) c)
+/-- The name of the inverse NTT. -/
+abbrev Prims.invNttName (P : Prims) : String :=
+  (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx
+
+def invNttAt (n : String) (c : Prog isa) (f : Ptr) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (cl 5 n c)
+
+/-- `h = Σⱼ f[j] g[j]` over the `count` polynomials from `f` and from `g`. -/
+def dotAt (sfx : String) (c : Prog isa) (count : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi h ++ lea .rsi f ++ lea .rdx g)) (cl 1 (Sign.dotName count ++ sfx) c)
 
 def addAt (sfx : String) (c : Prog isa) (f g : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ lea .rsi g)) (cl 2 ("vg_mldsa_add" ++ sfx) c)
@@ -193,11 +198,12 @@ def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa :
 
 /-- Row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, and its `t₁` to `pk` and `t₀` to `sk`. -/
 def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (dotInvAt P.asfx (P.dotInv p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
+  .seq (dotAt P.asfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
+    (.seq (invNttAt P.invNttName P.invNtt (tP p) cl)
     (.seq (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i)) cl)
     (.seq (power2RoundAt P.power2Round (tP p) (t1P p) (t0P p))
     (.seq (simpleBitPackAt P.simpleBitPack (t1P p) 1023 (.r12, 32 + 320 * i) 320)
-      (bitPackAt P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416))))
+      (bitPackAt P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416)))))
 
 /-- `tr = H(pk, 64)` to `sk`. -/
 def trHash (p : Params) : Prog isa := hashAt [((.r12, 0), p.pkLen)] 136 0x1f (.r13, 64) 64
@@ -217,8 +223,8 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (p : Params) : List String :=
-  ["vg_mldsa_ntt" ++ P.asfx, Sign.dotInvName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly4" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx]
+  ["vg_mldsa_ntt" ++ P.asfx, Sign.dotName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
+    "vg_mldsa_rej_ntt_poly4" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName]
 
 /-- Calls through the slots, which are above the return address. -/
 abbrev slots : Caller := fun i n c =>
@@ -230,6 +236,6 @@ def shared (P : Prims) (p : Params) : Prog isa := keyGen P p slots
 /-- A variant's entry: the addresses of its functions in the slots, then the
 shared code, called as `n`. -/
 def entry (n : String) (P : Prims) (p : Params) : Prog isa :=
-  VG.Impl.ForwardCall.X86_64.forwardAt 40 0 (slotNames P p) n (shared P p)
+  VG.Impl.ForwardCall.X86_64.forwardAt 56 0 (slotNames P p) n (shared P p)
 
 end VG.Impl.MlDsa.X86_64.KeyGen
