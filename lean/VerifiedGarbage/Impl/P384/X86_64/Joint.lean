@@ -24,8 +24,9 @@ the table of its generator digits (`gtab`) in place of the comb, which only
 signing and key generation run. Signing and ECDH keep `p384`. -/
 def p384v : Cfg := { p384 with pubVerify := true, comb := none, gtab := some p384GTab }
 
-/-- `p384v` multiplying with BMI2 and ADX. -/
-def p384vx : Cfg := { p384x with pubVerify := true, comb := none, gtab := some p384GTab }
+/-- `p384v` multiplying with BMI2 and ADX, with the parts of the verification that do not
+compute the points calls of functions its AVX512_IFMA variant shares (`verifyShared`). -/
+def p384vx : Cfg := { p384x with pubVerify := true, comb := none, gtab := some p384GTab, verifyShared := true }
 
 /-- The joint loop's working space, past the window method's table (from
 `5392`): the cached `Z²`, `Z³` of its eight entries at `5392`, the selected

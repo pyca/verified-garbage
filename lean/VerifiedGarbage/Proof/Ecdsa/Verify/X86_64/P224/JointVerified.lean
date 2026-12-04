@@ -172,7 +172,7 @@ theorem sat_spec24 :
 (the additions call the end of the addition). -/
 theorem implies24 :
     verifyK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P224.inst (X86_64.abi.withConsts p224.combConsts) 24) :=
-  ⟨fun _ hs => Sig.pre_stack0_24 hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_24 hs) hp,
+  ⟨fun _ hs => Sig.pre_stack0_le hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
     fun _ _ _ _ hp => hp, ⟨satState, sat_spec24⟩⟩
 
 section
@@ -194,7 +194,7 @@ theorem jointVerify_verified : Verified X86_64.target jointVerifyP224
     (fun s hs => jointVerify_x86 hL hT hI s (implies.pre _ hs))
     (by rw [jointVerifyP224_inlineAll]; exact jointVerify_ct hL hT hI) implies24
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_24 h₁) (Sig.pre_stack0_24 h₂) hp).1
+    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 /-- `vg_ecdsa_p224_verify`, taking the hash function's output: `jointVerify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/

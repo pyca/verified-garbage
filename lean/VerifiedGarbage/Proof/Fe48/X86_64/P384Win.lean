@@ -197,8 +197,12 @@ section
 open VG.Proof.P256.X86_64.Ifma VG.Proof.Fe48.X86_64
 open VG.Spec.P384 (p)
 
-def out1O : List Out := [⟨0, 0, [⟨0, 4, true⟩]⟩, ⟨0, 1, [⟨3, 4, false⟩]⟩, ⟨0, 2, [⟨5, 2, false⟩, ⟨3, 2, true⟩]⟩, ⟨0, 3, [⟨5, 2, false⟩, ⟨3, 2, true⟩]⟩]
-theorem out1_chk : linChk par 8 accS out1O (out1 SLOTS) = some () := by decide +kernel
+def out1O : List Out := [⟨0, 0, [⟨0, 2, true⟩]⟩, ⟨0, 1, [⟨3, 2, false⟩]⟩, ⟨0, 2, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩]
+
+/-- The accumulator in its slots after an addition or a doubling. -/
+abbrev accT : List Ent := accK.drop 4
+
+theorem out1_chk : linChk par 8 accT out1O (out1 SLOTS) = some () := by decide +kernel
 
 theorem carOut : check par p (bd 8 (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd 8 (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (p - 1) (rg 0 8)) (rg 0 8)
     ivO (ivO + 2 ^ 48 + 2 ^ 16) carI = some () := by decide +kernel
@@ -293,10 +297,10 @@ theorem ln_lt {base : Addr} {m : Mem} {l : Nat} (h : ∀ i < 8, (lw base m l i).
 
 attribute [local irreducible] VG.Spec.P384.p
 
-theorem out_ok {s : State} {base : Addr} (hc : Ctx par s) (hdi : s.gpr .rdi = base) {X Y Z : Fin p} (h : Holds 0 8 s accS fun i => accX X Y Z (i + 4)) :
+theorem out_ok {s : State} {base : Addr} (hc : Ctx par s) (hdi : s.gpr .rdi = base) {X Y Z : Fin p} (h : Holds 0 8 s accT fun i => accX X Y Z (i + 4)) :
     WP isa (.block (out1 SLOTS ++ (carI ++ save Impl.Fe48.X86_64.P384.ST))) s fun t => Vs par s t ∧
-      (∀ l < 4, ln base t.mem l < 2 * p) ∧ Fin.ofNat p (ln base t.mem 0) = 4 * X ∧ Fin.ofNat p (ln base t.mem 1) = 8 * Y ∧
-        Fin.ofNat p (ln base t.mem 2) = 2 * Z := by
+      (∀ l < 4, ln base t.mem l < 2 * p) ∧ Fin.ofNat p (ln base t.mem 0) = 2 * X ∧ Fin.ofNat p (ln base t.mem 1) = 4 * Y ∧
+        Fin.ofNat p (ln base t.mem 2) = Z := by
   rw [WP.block_append_iff]
   refine WP.mono (lin_ok (by decide) hc h out1_chk) fun a ⟨⟨_, ra⟩, ha⟩ => ?_
   have va := ra.vs hc.small
@@ -320,9 +324,9 @@ theorem out_ok {s : State} {base : Addr} (hc : Ctx par s) (hdi : s.gpr .rdi = ba
     simp only [Nat.zero_add]
   refine ⟨(va.trans vb).trans vt, fun l hl => ln_lt fun i hi => ?_, ?_, ?_, ?_⟩
   · have := ht l hl i hi; have := hb' l hl i hi; omega
-  · rw [key 0 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, Bool.cond_true, fin4]; grind -lia
-  · rw [key 1 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_false, fin4]; grind -lia
-  · rw [key 2 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_true, Bool.cond_false, fin2]; grind -lia
+  · rw [key 0 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, Bool.cond_true, fin2]; grind -lia
+  · rw [key 1 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_false, fin2]; grind -lia
+  · rw [key 2 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_true, Bool.cond_false, fin1]; grind -lia
 
 end
 
@@ -615,11 +619,11 @@ theorem toM_ri {m R ri : Nat} [NeZero m] (hR : UnitMod m R) (h : ri * R % m = 1 
   rw [h1]
   grind
 
-/-- A product by `R²`: into Montgomery's form. -/
-theorem toM_in {m R v : Nat} [NeZero m] (hR : UnitMod m R) : toM m R v * toM m R (R * R % m) = Fin.ofNat m v := by
+/-- A product by `2 R²`: twice the number, into Montgomery's form. -/
+theorem toM_in {m R v : Nat} [NeZero m] (hR : UnitMod m R) : toM m R v * toM m R (2 * (R * R) % m) = 2 * Fin.ofNat m v := by
   have hu := mul_rinv hR
   unfold toM
-  rw [ofNat_mod, ofNat_mul']
+  rw [ofNat_mod, ofNat_mul', ofNat_mul', show Fin.ofNat m 2 = (2 : Fin m) from rfl]
   grind
 
 theorem vz_ok (s : State) : WP isa (.block [.vop .vzeroupper]) s fun t => t.mem = s.mem ∧ KeepRegs [] s t := by
@@ -1523,7 +1527,7 @@ omit hC in
 theorem sMul_ok {s : State} (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.mem base) {o b : Nat} (ho : o ∈ jwSlots K) (hb : b ∈ jwSlots K)
     (hlo : wordsVal s.mem base o K.M.n < Cv.p) (hlb : wordsVal s.mem base b K.M.n < Cv.p) :
     WP isa (opProg K.M (.mul o o b)).inline s fun t => KeepRegs (clob K.M.n) s t ∧ Unch base [(o, 48), (K.M.tmp, 48)] s.mem t.mem ∧
-      tmv Cv K.M.n base t o = tmv Cv K.M.n base s o * tmv Cv K.M.n base s b := by
+      tmv Cv K.M.n base t o = tmv Cv K.M.n base s o * tmv Cv K.M.n base s b ∧ wordsVal t.mem base o K.M.n < Cv.p := by
   have h2 {x : Nat} {q : Nat → Prop} (h0 : q o) (h1 : q b) (hx : x ∈ [o, b]) : q x := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
@@ -1539,7 +1543,7 @@ theorem sMul_ok {s : State} (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.
     exact k.mem x (hx _ (List.mem_cons_self ..)) (hx (K.M.tmp, 8 * K.M.n) (by simp))
   · have v := I'.val o (List.mem_cons_self ..)
     simp only [FOp.run, Fun.update_self] at v
-    exact v
+    exact ⟨v, I'.lt o (List.mem_cons_self ..)⟩
 
 omit hL hp hC in
 /-- The inverse of `z`, from that of `z R⁻¹` by `R⁻²`. -/
@@ -1639,7 +1643,7 @@ theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) {s : Stat
   have fe : wordsVal f.mem base K.E.x K.M.n = wordsVal e.mem base K.E.x K.M.n := Of.wordsVal (by rw [h6]; exact hap) (by rw [h6]; omega)
   apply WP.seq
   rw [fprogB_single]
-  refine WP.mono (sMul_ok hL hp Ff.scr (hm Ff) Ex Dy (by rw [fe]; exact le') (by rw [f1]; exact hri)) fun g ⟨kg, Ug, vg⟩ => ?_
+  refine WP.mono (sMul_ok hL hp Ff.scr (hm Ff) Ex Dy (by rw [fe]; exact le') (by rw [f1]; exact hri)) fun g ⟨kg, Ug, vg, _⟩ => ?_
   rw [h6] at kg
   have Fg := Ff.next kg (by decide) Ug (by simp [iW])
   apply WP.seq
@@ -1890,21 +1894,21 @@ theorem InvJ2 {C : Curve} (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {X Y Z : Fe C} {Q
       have := hC.mul_ne_zero h8 hz
       rwa [show 2 * Z * (2 * Z) * (2 * Z) = 8 * (Z * Z * Z) by grind]
 
-theorem outR_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat)} {P : Point Cv} {k : Nat} {s₀ s : State}
-    (hL : VLay K size) (hV : (2240, 1296) ∈ V) (hp : UnitMod Cv.p (2 ^ (64 * K.M.n))) (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0)
-    (h : VInv K base size V P k s₀ 0 s) :
-    WP isa (outR K (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n) % Cv.p)).inline s fun t => Scr t base size ∧ ModOkW K.M size Cv.p t.mem base ∧ KeepRegs (powClob 6) s₀ t ∧
-      Unch base (jwW K ++ V) s₀.mem t.mem ∧ wordsVal t.mem base K.zero K.M.n = 0 ∧ (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal t.mem base x K.M.n < Cv.p) ∧
-      (KIn k → InvJ Cv (tmv Cv K.M.n base t K.R.x) (tmv Cv K.M.n base t K.R.y) (tmv Cv K.M.n base t K.R.z) (mul k P)) := by
-  obtain ⟨X, Y, Z, hX, hQ⟩ := h.acc
+/-- What `outR` writes. -/
+def oW (K : JacWinCfg) : List (Nat × Nat) := [(K.R.x, 48), (K.R.y, 48), (K.R.z, 48), (K.D.y, 48), (K.M.tmp, 48), (2240, 1056)]
+
+/-- The accumulator out of the vectors: `R = (4 X, 8 Y, 2 Z)`. -/
+theorem outR_core {K : JacWinCfg} {base : Addr} {size : Nat} (hL : VLay K size) (hp : UnitMod Cv.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
+    (hM : ModOkW K.M size Cv.p s.mem base) (hk : KOk base s.mem) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) {X Y Z : Fin p}
+    (hX : Holds 0 8 s accT fun i => accX X Y Z (i + 4)) :
+    WP isa (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p)).inline s fun t => Fr base size (oW K) s t ∧ ModOkW K.M size Cv.p t.mem base ∧
+      (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal t.mem base x K.M.n < Cv.p) ∧ tmv Cv K.M.n base t K.R.x = (4 * X : Fin p) ∧ tmv Cv K.M.n base t K.R.y = (8 * Y : Fin p) ∧
+      tmv Cv K.M.n base t K.R.z = (2 * Z : Fin p) := by
   have hJ := hL.lay
   have hz := hL.sz
-  have hn := h.fr.scr.nowrap
-  have rx := hL.sl _ (ws_mem (other_ws (K := K) (x := K.R.x) (by jw_mem)))
-  have ry := hL.sl _ (ws_mem (other_ws (K := K) (x := K.R.y) (by jw_mem)))
-  have rz := hL.sl _ (ws_mem (other_ws (K := K) (x := K.R.z) (by jw_mem)))
-  have e0 : (outR K (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n) % Cv.p)).inline = .seq (.block (out1 SLOTS ++ (carI ++ save Impl.Fe48.X86_64.P384.ST) ++ ([.vop .vzeroupper] ++ (pack K.M 0 K.R.x ++ (pack K.M 1 K.R.y ++
-      (pack K.M 2 K.R.z ++ setConst K.M.n K.D.y (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n) % Cv.p)))))))
+  have hn := hs.nowrap
+  have e0 : (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p)).inline = .seq (.block (out1 SLOTS ++ (carI ++ save Impl.Fe48.X86_64.P384.ST) ++ ([.vop .vzeroupper] ++ (pack K.M 0 K.R.x ++ (pack K.M 1 K.R.y ++
+      (pack K.M 2 K.R.z ++ setConst K.M.n K.D.y (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p)))))))
       (fprogB K.M [.mul K.R.x K.R.x K.D.y, .mul K.R.y K.R.y K.D.y, .mul K.R.z K.R.z K.D.y]).inline := by
     simp only [outR, Code.inline, List.append_assoc]
   have h6 := hL.n6
@@ -1912,7 +1916,6 @@ theorem outR_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat
   have Ry : K.R.y ∈ jwOther K := by jw_mem
   have Rz : K.R.z ∈ jwOther K := by jw_mem
   have Dy : K.D.y ∈ jwOther K := by jw_mem
-  have lx := hJ.le (other_mem Rx); have ly := hJ.le (other_mem Ry); have lz := hJ.le (other_mem Rz)
   have mo {x : Nat} (hx : x ∈ jwSlots K) := hJ.lay.mo x hx
   have hne := fun i j hi hj h => hJ.oth_ne (K := K) (i := i) (j := j) hi hj h
   have nxy : K.R.x ≠ K.R.y := hne 0 1 (by decide) (by decide) (by decide)
@@ -1922,109 +1925,127 @@ theorem outR_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat
   have nyd : K.R.y ≠ K.D.y := hne 1 4 (by decide) (by decide) (by decide)
   have nzd : K.R.z ≠ K.D.y := hne 2 4 (by decide) (by decide) (by decide)
   have ap {x y : Nat} (hx : x ∈ jwOther K) (hy : y ∈ jwOther K) (h : x ≠ y) := hJ.lay.apart x y (other_mem hx) (other_mem hy) h
+  have wm : ∀ w ∈ oW K, K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo := fun w hw => by
+    have f {x : Nat} (hx : x ∈ jwOther K) : K.M.mo + 8 * K.M.n ≤ x ∨ x + 48 ≤ K.M.mo := by
+      have := mo (other_mem hx); rw [h6] at this ⊢; omega
+    simp only [oW, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact f Rx
+    · exact f Ry
+    · exact f Rz
+    · exact f Dy
+    · have := hM.sep; rw [h6] at this ⊢; exact this
+    · have := hL.mo; rw [h6]; dsimp only; omega
+  have hm {t : State} (F : Fr base size (oW K) s t) : ModOkW K.M size Cv.p t.mem base := hM.unch F.unch wm hn
+  have w1 {x : Nat} (hx : x ∈ [K.R.x, K.R.y, K.R.z, K.D.y]) : ∀ w ∈ [(x, 48), (K.M.tmp, 48)], ∃ w' ∈ oW K, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
+    intro w hw
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw hx
+    refine ⟨w, ?_, Nat.le_refl _, Nat.le_refl _⟩
+    rcases hw with rfl | rfl
+    · rcases hx with rfl | rfl | rfl | rfl <;> simp [oW]
+    · simp [oW]
   rw [e0]
   apply WP.seq
   rw [WP.block_append_iff]
-  refine WP.mono (out_ok (h.fr.ctx hL h.ptr) h.fr.scr.rdi hX) fun a ⟨va, ab, ax, ay, az⟩ => ?_
-  have Fa := h.fr.vs hL hV va
+  refine WP.mono (out_ok (ctx_ok hs hz h10 hk) hs.rdi hX) fun a ⟨va, ab, ax, ay, az⟩ => ?_
+  have Fa := (Fr.refl (W := oW K) hs).vs va (by simp [oW])
   rw [WP.block_append_iff]
   refine WP.mono (vz_ok a) fun b ⟨bm, kb⟩ => ?_
-  have Fb := Fa.next hL hV (W := []) (t := b) (by rw [bm]; exact Unch.refl _ _ _) (kb.mono (by decide)) (by simp)
+  have Fb := Fa.regs kb (by simp) bm
   rw [← bm] at ab ax ay az
-  have lo {x : Nat} (hx : x ∈ jwOther K) : ∀ w ∈ [(x, 48), (K.M.tmp, 48)], w ∈ jwLoopW K ∨ 2240 ≤ w.1 ∧ w.1 + w.2 ≤ 3296 := by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    have e : 48 = 8 * K.M.n := by rw [h6]
-    rcases hw with rfl | rfl
-    · rw [e]; exact Or.inl (other_loopW hx)
-    · rw [e]; exact Or.inl tmp_loopW
-  have pk {t : State} (Ft : VFr K base size V P k s₀ t) {x : Nat} (hx : x ∈ jwOther K) {l : Nat} (hl : l < 4) (hb : ln base t.mem l < 2 * p) :=
-    pack_ok (M := K.M) (m := p) Ft.scr hz h6 Ft.mod hL.tmp hl (o := x) (by have := hJ.le (other_mem hx); rw [h6] at this; exact this)
+  have pk {t : State} (Ft : Fr base size (oW K) s t) {x : Nat} (hx : x ∈ jwOther K) {l : Nat} (hl : l < 4) (hb : ln base t.mem l < 2 * p) :=
+    pack_ok (M := K.M) (m := p) Ft.scr hz h6 (hm Ft) hL.tmp hl (o := x) (by have := hJ.le (other_mem hx); rw [h6] at this; exact this)
       (hL.sl _ (other_mem hx)) (by have := mo (other_mem hx); rw [h6] at this; exact this.symm) hb
-  have hs {x : Nat} (hx : x ∈ jwOther K) : ∀ w ∈ [(x, 48), (K.M.tmp, 48)], w.1 + w.2 ≤ 2240 ∨ 3536 ≤ w.1 := by
+  have hsl {x : Nat} (hx : x ∈ jwOther K) : ∀ w ∈ [(x, 48), (K.M.tmp, 48)], w.1 + w.2 ≤ 2240 ∨ 3536 ≤ w.1 := by
     intro w hw
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl
     · exact hL.sl _ (other_mem hx)
     · exact hL.tmp
   have kp {x y : Nat} (hx : x ∈ jwOther K) (hy : y ∈ jwOther K) (hxy : x ≠ y) {m m' : Mem} (hU : Unch base [(x, 48), (K.M.tmp, 48)] m m') :
-      wordsVal m' base y 6 = wordsVal m base y 6 := hU.wordsVal (fun w hw => by
+      wordsVal m' base y K.M.n = wordsVal m base y K.M.n := hU.wordsVal (fun w hw => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    have e : 48 = 8 * K.M.n := by rw [h6]
     rcases hw with rfl | rfl
-    · have := ap hy hx hxy.symm; rw [h6] at this; exact this
-    · have := hJ.lay.tmp y (other_mem hy); rw [h6] at this; exact this) (by have := hJ.le (other_mem hy); omega)
-  have kc : ∀ r ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14], r ∈ powClob 6 := by decide
+    · have := ap hy hx hxy.symm; rw [h6] at this ⊢; exact this
+    · have := hJ.lay.tmp y (other_mem hy); rw [h6] at this ⊢; exact this) (by have := hJ.le (other_mem hy); omega)
+  have kc : (∀ r ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14], r ∈ powClob 6) ∧
+    .rdi ∉ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] := by decide
   rw [WP.block_append_iff]
   refine WP.mono (pk Fb Rx (by decide) (ab 0 (by decide))) fun c ⟨c1, kc', Uc⟩ => ?_
-  have Fc := Fb.next hL hV Uc (kc'.mono kc) (lo Rx)
+  have Fc := Fb.next kc' kc Uc (w1 (by simp))
   rw [WP.block_append_iff]
-  refine WP.mono (pk Fc Ry (l := 1) (by decide) (by rw [ln_eq Uc (hs Rx) (by decide)]; exact ab 1 (by decide))) fun d ⟨d1, kd, Ud⟩ => ?_
-  have Fd := Fc.next hL hV Ud (kd.mono kc) (lo Ry)
+  refine WP.mono (pk Fc Ry (l := 1) (by decide) (by rw [ln_eq Uc (hsl Rx) (by decide)]; exact ab 1 (by decide))) fun d ⟨d1, kd, Ud⟩ => ?_
+  have Fd := Fc.next kd kc Ud (w1 (by simp))
   rw [WP.block_append_iff]
-  refine WP.mono (pk Fd Rz (l := 2) (by decide) (by rw [ln_eq Ud (hs Ry) (by decide), ln_eq Uc (hs Rx) (by decide)]; exact ab 2 (by decide))) fun e ⟨e1, ke, Ue⟩ => ?_
-  have Fe := Fd.next hL hV Ue (ke.mono kc) (lo Rz)
-  rw [ln_eq Uc (hs Rx) (by decide)] at d1
-  rw [ln_eq Ud (hs Ry) (by decide), ln_eq Uc (hs Rx) (by decide)] at e1
+  refine WP.mono (pk Fd Rz (l := 2) (by decide) (by rw [ln_eq Ud (hsl Ry) (by decide), ln_eq Uc (hsl Rx) (by decide)]; exact ab 2 (by decide))) fun e ⟨e1, ke, Ue⟩ => ?_
+  have Fe := Fd.next ke kc Ue (w1 (by simp))
+  rw [ln_eq Uc (hsl Rx) (by decide)] at d1
+  rw [ln_eq Ud (hsl Ry) (by decide), ln_eq Uc (hsl Rx) (by decide)] at e1
+  rw [← h6] at c1 d1 e1
   have hp0 : 0 < Cv.p := by decide +kernel
-  have h2lt : 2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n) % Cv.p < Cv.p := Nat.mod_lt _ hp0
+  have h2lt : 2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p < Cv.p := Nat.mod_lt _ hp0
   refine WP.mono (setConst_ok Fe.scr (hJ.le (other_mem Dy)) (Nat.lt_trans h2lt (by rw [h6]; decide +kernel))) fun f ⟨f1, kf, Of⟩ => ?_
   have kOf {x : Nat} (hx : x ∈ jwOther K) (hne : x ≠ K.D.y) : wordsVal f.mem base x K.M.n = wordsVal e.mem base x K.M.n :=
     Of.wordsVal (ap hx Dy hne) (by have := hJ.le (other_mem hx); omega)
   have fx : wordsVal f.mem base K.R.x K.M.n = ln base b.mem 0 % p := by
-    rw [kOf Rx nxd, h6, kp Rz Rx nxz.symm Ue, kp Ry Rx nxy.symm Ud]; exact c1
+    rw [kOf Rx nxd, kp Rz Rx nxz.symm Ue, kp Ry Rx nxy.symm Ud]; exact c1
   have fy : wordsVal f.mem base K.R.y K.M.n = ln base b.mem 1 % p := by
-    rw [kOf Ry nyd, h6, kp Rz Ry nyz.symm Ue]; exact d1
+    rw [kOf Ry nyd, kp Rz Ry nyz.symm Ue]; exact d1
   have fz : wordsVal f.mem base K.R.z K.M.n = ln base b.mem 2 % p := by
-    rw [kOf Rz nzd, h6]; exact e1
-  have Ff := Fe.next hL hV (t := f) Of.unch (kf.mono (by decide)) (fun w hw => by
-    simp only [List.mem_singleton] at hw; subst hw; exact Or.inl (other_loopW Dy))
-  have f0 : wordsVal f.mem base K.zero K.M.n = 0 := Ff.fix.zero
+    rw [kOf Rz nzd]; exact e1
+  have Ff := Fe.next kf (by decide) Of.unch (fun w hw => by
+    rw [h6] at hw; exact w1 (x := K.D.y) (by simp) w (List.mem_cons.2 (Or.inl (List.mem_singleton.1 hw))))
   have pl (n : Nat) : n % p < Cv.p := Nat.mod_lt _ hp0
-  have wR {x : Nat} (hx : x ∈ jwOther K) := other_ws (K := K) hx
-  have Zs : K.zero ∈ jwSlots K := by jw_mem
-  have Zn {x : Nat} (hx : x ∈ jwOther K) : K.zero ≠ x := fun e => hJ.ro K.zero (by jw_mem) (by rw [e]; exact hx)
-  have val {x n : Nat} {t : State} (hx : wordsVal t.mem base x K.M.n = n % p) (hy : wordsVal t.mem base K.D.y K.M.n = 2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n) % Cv.p) :
-      tmv Cv K.M.n base t x * tmv Cv K.M.n base t K.D.y = Fin.ofNat p n := by
+  have val {x n : Nat} {t : State} (hx : wordsVal t.mem base x K.M.n = n % p) (hy : wordsVal t.mem base K.D.y K.M.n = 2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) :
+      tmv Cv K.M.n base t x * tmv Cv K.M.n base t K.D.y = (2 * Fin.ofNat p n : Fin p) := by
     unfold tmv
     rw [hx, hy, toM_in hp]
-    exact ofNat_mod n
+    exact congrArg (fun z : Fin p => 2 * z) (ofNat_mod n)
+  have mc : (∀ r ∈ Mont.X86_64.clob K.M.n, r ∈ powClob 6) ∧ .rdi ∉ Mont.X86_64.clob K.M.n := by rw [h6]; decide
   rw [fprogB_cons_iff]
-  refine WP.mono (slotMulJ_ok hJ hp Ff.scr Ff.mod (wR Rx) (other_mem Rx) (other_mem Dy) (by rw [fx]; exact pl _) (by rw [f1]; exact h2lt))
-    fun g ⟨sg, kg, Ug, Mg, lg, vg, eg⟩ => ?_
+  refine WP.mono (sMul_ok hL hp Ff.scr (hm Ff) (other_mem Rx) (other_mem Dy) (by rw [fx]; exact pl _) (by rw [f1]; exact h2lt)) fun g ⟨kg, Ug, vg, lg⟩ => ?_
+  have Fg := Ff.next kg mc Ug (w1 (by simp))
   rw [fprogB_cons_iff]
-  refine WP.mono (slotMulJ_ok hJ hp sg Mg (wR Ry) (other_mem Ry) (other_mem Dy) (by rw [eg _ (other_mem Ry) nxy.symm, fy]; exact pl _)
-    (by rw [eg _ (other_mem Dy) nxd.symm, f1]; exact h2lt)) fun i ⟨si, ki, Ui, Mi, li, vi, ei⟩ => ?_
+  refine WP.mono (sMul_ok hL hp Fg.scr (hm Fg) (other_mem Ry) (other_mem Dy) (by rw [kp Rx Ry nxy Ug, fy]; exact pl _)
+    (by rw [kp Rx Dy nxd Ug, f1]; exact h2lt)) fun i ⟨ki, Ui, vi, li⟩ => ?_
+  have Fi := Fg.next ki mc Ui (w1 (by simp))
   rw [fprogB_single]
-  refine WP.mono (slotMulJ_ok hJ hp si Mi (wR Rz) (other_mem Rz) (other_mem Dy)
-    (by rw [ei _ (other_mem Rz) nyz.symm, eg _ (other_mem Rz) nxz.symm, fz]; exact pl _)
-    (by rw [ei _ (other_mem Dy) nyd.symm, eg _ (other_mem Dy) nxd.symm, f1]; exact h2lt)) fun t ⟨st, kt, Ut, Mt, lt, vt, et⟩ => ?_
-  have ex : tmv Cv K.M.n base t K.R.x = Fin.ofNat p (ln base b.mem 0) :=
-    (tmv_congr ((et _ (other_mem Rx) nxz).trans (ei _ (other_mem Rx) nxy))).trans (vg.trans (val fx f1))
-  have ey : tmv Cv K.M.n base t K.R.y = Fin.ofNat p (ln base b.mem 1) :=
-    (tmv_congr (et _ (other_mem Ry) nyz)).trans (vi.trans (val ((eg _ (other_mem Ry) nxy.symm).trans fy) ((eg _ (other_mem Dy) nxd.symm).trans f1)))
-  have ez : tmv Cv K.M.n base t K.R.z = Fin.ofNat p (ln base b.mem 2) :=
-    vt.trans (val ((ei _ (other_mem Rz) nyz.symm).trans ((eg _ (other_mem Rz) nxz.symm).trans fz))
-      ((ei _ (other_mem Dy) nyd.symm).trans ((eg _ (other_mem Dy) nxd.symm).trans f1)))
-  rw [h6] at kg ki kt
-  have mc : ∀ r ∈ Mont.X86_64.clob 6, r ∈ powClob 6 := by decide
-  refine ⟨st, Mt, ((Ff.keep.trans (kg.mono mc)).trans (ki.mono mc)).trans (kt.mono mc), ?_, ?_, fun x hx => ?_, fun hv => ?_⟩
-  · refine (((Ff.unch.trans Ug).trans Ui).trans Ut).mono fun w hw => ?_
-    simp only [List.mem_append] at hw ⊢
-    rcases hw with (((h | h) | h) | h) | h
-    · exact Or.inl h
-    · exact Or.inr h
-    all_goals exact Or.inl h
-  · rw [et _ Zs (Zn Rz), ei _ Zs (Zn Ry), eg _ Zs (Zn Rx)]; exact f0
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · rw [et _ (other_mem Rx) nxz, ei _ (other_mem Rx) nxy]; exact lg
-    · rw [et _ (other_mem Ry) nyz]; exact li
-    · exact lt
-  · have := InvJ2 hC h2 (hQ hv)
-    rw [OddWin.oS_zero hv.1 (by have := hJ.J; omega)] at this
-    rw [ex, ey, ez, ax, ay, az]
-    exact this
+  refine WP.mono (sMul_ok hL hp Fi.scr (hm Fi) (other_mem Rz) (other_mem Dy) (by rw [kp Ry Rz nyz Ui, kp Rx Rz nxz Ug, fz]; exact pl _)
+    (by rw [kp Ry Dy nyd Ui, kp Rx Dy nxd Ug, f1]; exact h2lt)) fun t ⟨kt, Ut, vt, lt⟩ => ?_
+  have Ft := Fi.next kt mc Ut (w1 (by simp))
+  have ex : tmv Cv K.M.n base t K.R.x = (2 * Fin.ofNat p (ln base b.mem 0) : Fin p) :=
+    (tmv_congr ((kp Rz Rx nxz.symm Ut).trans (kp Ry Rx nxy.symm Ui))).trans (vg.trans (val fx f1))
+  have ey : tmv Cv K.M.n base t K.R.y = (2 * Fin.ofNat p (ln base b.mem 1) : Fin p) :=
+    (tmv_congr (kp Rz Ry nyz.symm Ut)).trans (vi.trans (val ((kp Rx Ry nxy Ug).trans fy) ((kp Rx Dy nxd Ug).trans f1)))
+  have ez : tmv Cv K.M.n base t K.R.z = (2 * Fin.ofNat p (ln base b.mem 2) : Fin p) :=
+    vt.trans (val ((kp Ry Rz nyz Ui).trans ((kp Rx Rz nxz Ug).trans fz)) ((kp Ry Dy nyd Ui).trans ((kp Rx Dy nxd Ug).trans f1)))
+  refine ⟨Ft, hm Ft, fun x hx => ?_, ex.trans (by rw [ax]; grind -lia), ey.trans (by rw [ay]; grind -lia), ez.trans (by rw [az])⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl
+  · rw [kp Rz Rx nxz.symm Ut, kp Ry Rx nxy.symm Ui]; exact lg
+  · rw [kp Rz Ry nyz.symm Ut]; exact li
+  · exact lt
+
+theorem outR_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat)} {P : Point Cv} {k : Nat} {s₀ s : State}
+    (hL : VLay K size) (hV : (2240, 1296) ∈ V) (hp : UnitMod Cv.p (2 ^ (64 * K.M.n))) (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0)
+    (h : VInv K base size V P k s₀ 0 s) :
+    WP isa (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p)).inline s fun t => Scr t base size ∧ ModOkW K.M size Cv.p t.mem base ∧ KeepRegs (powClob 6) s₀ t ∧
+      Unch base (jwW K ++ V) s₀.mem t.mem ∧ wordsVal t.mem base K.zero K.M.n = 0 ∧ (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal t.mem base x K.M.n < Cv.p) ∧
+      (KIn k → InvJ Cv (tmv Cv K.M.n base t K.R.x) (tmv Cv K.M.n base t K.R.y) (tmv Cv K.M.n base t K.R.z) (mul k P)) := by
+  obtain ⟨X, Y, Z, hX, hQ⟩ := h.acc
+  have hJ := hL.lay
+  have h6 := hL.n6
+  refine WP.mono (outR_core hL hp h.fr.scr h.fr.mod h.fr.kok h.ptr (holds_le hX (by decide) fun _ _ => rfl)) fun t ⟨F, M, l, ex, ey, ez⟩ => ?_
+  have Ft := h.fr.toVPr.next hL hV F.unch F.keep fun w hw => by
+    have e : 48 = 8 * K.M.n := by rw [h6]
+    simp only [oW, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals first | exact Or.inr (by decide) | exact e ▸ Or.inl tmp_loopW | exact e ▸ Or.inl (other_loopW (by jw_mem))
+  refine ⟨F.scr, M, Ft.keep, Ft.unch, Ft.fix.zero, l, fun hv => ?_⟩
+  have := InvJ2 hC h2 (hQ hv)
+  rw [OddWin.oS_zero hv.1 (by have := hJ.J; omega)] at this
+  rw [ex, ey, ez]
+  exact this
 
 /-! ## The method -/
 
@@ -2035,7 +2056,7 @@ theorem vwindow_ok {K : JacWinCfg} {size : Nat} {V IW : List (Nat × Nat)} (hL :
     {inv : Prog isa} {ri : Nat} (hri : ri < Cv.p) (hri' : toM Cv.p (2 ^ (64 * K.M.n)) ri = toM Cv.p (2 ^ (64 * K.M.n)) 1 * toM Cv.p (2 ^ (64 * K.M.n)) 1)
     {P : Point Cv} (hP : onCurve Cv P = true) {k : Nat} (hkJ : k ≤ 2 * 32 ^ (K.J - 1)) {base : Addr} (hI : InvSpecJ K Cv base size inv IW) {s : State}
     (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.mem base) (hF : JacWinFixedO K Cv base s P k) :
-    WP isa (vwindow K inv (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n) % Cv.p) ri).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
+    WP isa (vwindow K inv (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) ri).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
       Unch base (jwW K ++ V) s.mem s'.mem ∧ ModOkW K.M size Cv.p s'.mem base ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < Cv.p) ∧
       (KIn k → Rep Cv (tmv Cv K.M.n base s' K.R.x) (tmv Cv K.M.n base s' K.R.y) (tmv Cv K.M.n base s' K.R.z) (mul k P)) := by

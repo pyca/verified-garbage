@@ -261,7 +261,7 @@ compared by unfolding (which would evaluate the order's bits). -/
 
 theorem p384v_ok (hI : InvSounds) : CfgOk p384v := cfgOk_gtab (cfgOk_pubVerify (p384_ok hI) true) _
 
-theorem p384vx_ok (hI : InvSounds) : CfgOk p384vx := cfgOk_gtab (cfgOk_pubVerify (p384x_ok hI) true) _
+theorem p384vx_ok (hI : InvSounds) : CfgOk p384vx := cfgOk_gtab (cfgOk_pubVerify (p384x_ok hI) true) _ true
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p384v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
@@ -349,8 +349,8 @@ theorem jointVerify_p384_public_ct :
 
 theorem jointVerify_p384_adx_public_ct :
     ConstantTime isa (VPre p384vx) (JointPublic p384vx p384GTab)
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p384vx publicJointAdxF
-        (jointDoubleAdx publicJointAdxF.K)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx
+        (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p384vx publicJointAdxF (jointDoubleAdx publicJointAdxF.K))).inline := by
   have hc := p384vx_ok hI
   refine jointVerify_ct_of_points hc joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub
@@ -371,7 +371,8 @@ theorem jointVerify_adx_ct :
     ConstantTime isa
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts)).pub
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p384vx publicJointAdxF (jointDoubleAdx publicJointAdxF.K)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx
+        (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p384vx publicJointAdxF (jointDoubleAdx publicJointAdxF.K))).inline := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
   exact jointVerify_p384_adx_public_ct hL hT hI hO _ _ _ _ _ _
     (pre_of_x (implies.pre _ pre₁)) (pre_of_x (implies.pre _ pre₂))

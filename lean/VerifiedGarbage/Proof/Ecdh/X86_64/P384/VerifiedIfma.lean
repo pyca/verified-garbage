@@ -97,7 +97,7 @@ theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384x) eV (invJACallW p384x) where
 theorem mulQP384Ifma_eq : mulQP384Ifma = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384x))
     (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384x (2 * p384x.C.n))
       (.seq (Impl.Fe48.X86_64.P384.vwindow (jwQO p384x) (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
-          (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Ecdh.X86_64.p384Ri)
+          (2 * (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Ecdh.X86_64.p384Ri)
         (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384x)))) := by kernel_rfl
 
 theorem n_lt2 : 2 ^ (64 * p384x.n) + 2 * p384x.C.n ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384x - 1) := by
