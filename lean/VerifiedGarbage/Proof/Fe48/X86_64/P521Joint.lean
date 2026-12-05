@@ -735,12 +735,15 @@ open VG.Impl.Weierstrass.X86_64 (Joint.Cfg)
 open VG.Impl.Weierstrass.X86_64
 open VG.Proof.X25519.X86_64 (Keeps)
 
+/-- What the loop's blocks write, with any instruction set. -/
+def jlW : List (Nat × Nat) := [(3328, 2560)]
+
 /-- The loop's parts of the working space are apart, the scalars at `a` and `b` too. -/
 structure JLay (c : Joint.Cfg) (a b : Nat) : Prop where
   n : c.K.M.n = 9
   g7 : c.gw = 7
-  ap : JApart c 8192 lW
-  sc : ∀ x ∈ [a, b], (x + 72 ≤ 3328 ∨ 5280 ≤ x) ∧ x + 72 ≤ 8192
+  ap : JApart c 8192 jlW
+  sc : ∀ x ∈ [a, b], (x + 72 ≤ 3328 ∨ 5888 ≤ x) ∧ x + 72 ≤ 8192
 
 /-- The table of `Q`'s odd multiples holds the points `Tq`. -/
 def TabQ (base : Addr) (Tq : Nat → Fin p × Fin p) (m : Mem) : Prop :=
@@ -766,9 +769,10 @@ variable {c : Joint.Cfg} {base T : Addr} {a b u v : Nat} {G Q : Point Cv}
 
 theorem JCore.lk (hL : JLay c a b) {s t : State} (h : JCore c base T a b u v Q row Tq E s) {rs : List Reg} (k : LK base rs s t)
     (hr : .rdi ∉ rs) (hs : t.syms = s.syms) : JCore c base T a b u v Q row Tq E t := by
+  have U : Unch base jlW s.mem t.mem := k.unch.cover (by decide)
   have wv (x : Nat) (hx : x ∈ [a, b]) : wordsVal t.mem base x 9 = wordsVal s.mem base x 9 :=
-    k.unch.wordsVal (fun w hw => by have := hL.sc x hx; cases List.mem_singleton.1 hw; dsimp only; omega) (by have := hL.sc x hx; omega)
-  exact ⟨h.toJIn.unch hL.ap (h.field.scr.of_keepRegs k.keep hr) k.keep.rd k.keep.wr k.unch hs, h.tab.unch k.unch (by decide),
+    U.wordsVal (fun w hw => by have := hL.sc x hx; cases List.mem_singleton.1 hw; dsimp only; omega) (by have := hL.sc x hx; omega)
+  exact ⟨h.toJIn.unch hL.ap (h.field.scr.of_keepRegs k.keep hr) k.keep.rd k.keep.wr U hs, h.tab.unch k.unch (by decide),
     (wv a (by simp)).trans h.su, (wv b (by simp)).trans h.sv⟩
 
 /-- The sign and the magnitude of a digit of eight bits. -/
@@ -841,7 +845,7 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     exact ((((lx.trans ly).trans ld).trans (le.mono (by simp))).trans (lf.mono (by simp))).trans (lt.mono (by decide))
 
 /-- The read of the generator's digit. -/
-theorem gRead_ok (hL : JLay c a b) {s : State} (hs : Scr s base 8192) (hc : JCore c base T a b u v Q row Tq E s) {j : Nat} (hj : j < 522)
+theorem gRead_ok (hL : JLay c a b) {s : State} (hs : Scr s base 8192) (hc : JIn c base T 8192 u v Q row E s) {j : Nat} (hj : j < 522)
     (hb : s.gpr .rbx = BitVec.ofNat 64 j) : WP isa (.block (Impl.Weierstrass.X86_64.Joint.fixedRead c)) s fun a =>
       a.gpr .r8 = (FastNaf.byte 7 u j).setWidth 64 ∧ a.zf = some (decide (FastNaf.byte 7 u j = 0)) ∧ Keeps [.r8] s a := by
   have g9 : ¬c.gw = 9 := by rw [hL.g7]; decide
@@ -865,7 +869,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [← hadd]; simp only [gPass, Code.inline, List.append_assoc]
   rw [e0]
   apply WP.seq
-  refine WP.mono_syms (Fe48.X86_64.vk (by rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_right g9]; rfl) (gRead_ok hL h.scr hc hj hb)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
+  refine WP.mono_syms (Fe48.X86_64.vk (by rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_right g9]; rfl) (gRead_ok hL h.scr hc.toJIn hj hb)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
   have kx' : KeepRegs [.r8] s x := Keeps.regs kx
   have lx : LK base pR s x := (LK.regs kx' kx.2.1).mono (by decide)
   have rx := h.lk lx (by decide)
@@ -1356,7 +1360,7 @@ theorem jgRead_ok (hL : JLay c a b) {j : Nat} (hj : j < 522) {acc : Acc3 p} {s :
     WP isa (.block (Joint.fixedRead c)) s
       (JRd c base T a b u v Q row Tq E j acc ((FastNaf.byte 7 u j).setWidth 64) (decide (FastNaf.byte 7 u j = 0))) := by
   have g9 : ¬c.gw = 9 := by rw [hL.g7]; decide
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk (by rw [Joint.fixedRead, ite_eq_right g9]; rfl) (gRead_ok hL h.rdy.scr h.core hj h.rbx)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk (by rw [Joint.fixedRead, ite_eq_right g9]; rfl) (gRead_ok hL h.rdy.scr h.core.toJIn hj h.rbx)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
   exact ⟨h.lk hL (LK.regs (Keeps.regs kx) kx.2.1) (by decide) sx (h.acc.vk xv kx.2.1 (Keeps.regs kx) (by decide)) ((kx.1 .rbx (by decide)).trans h.rbx), x8, xz⟩
 
 theorem JRd.regs {j : Nat} {acc : Acc3 p} {x : BitVec 64} {z : Bool} {s t : State}

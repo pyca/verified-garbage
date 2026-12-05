@@ -295,8 +295,9 @@ def stK : List Ent := [⟨0, 0, 18⟩, ⟨0, 1, 9⟩, ⟨0, 2, 13⟩, ⟨0, 3, 2
 def sumK : List Ent := [⟨q + 3 * n, 0, 13⟩, ⟨q + 3 * n, 1, 13⟩, ⟨q + 3 * n, 2, 13⟩, ⟨q + 3 * n, 3, 13⟩]
 def xyK : List Ent := [⟨q, 0, 1⟩, ⟨q, 1, 1⟩, ⟨q, 2, 1⟩, ⟨q, 3, 1⟩]
 
-/-- The accumulator in its slots and an entry, whose `y` may be negated. -/
-def entK : List Ent := accS n q ++ [⟨q, 0, 1⟩, ⟨q, 1, 1 + nn n⟩, ⟨q, 2, 1⟩, ⟨q, 3, 1⟩]
+/-- An entry whose `y` may be negated, and the accumulator in its slots and one. -/
+def ntK : List Ent := [⟨q, 0, 1⟩, ⟨q, 1, 1 + nn n⟩, ⟨q, 2, 1⟩, ⟨q, 3, 1⟩]
+def entK : List Ent := accS n q ++ ntK n q
 
 end
 
@@ -495,7 +496,7 @@ structure PtOk (P P0 : Par) (m n : Nat) [NeZero m] (zs : List (Nat × Nat)) (q b
   load : Run P n (a.yp n) zs (accS n q) [.lin (loadO n q) (load n base)] (accK n q)
   tdbl : Run P n (a.yp n) zs (one4 ++ xyK q) (tdblB n q base a) (stK n q (a.yp n))
   tadd : Run P n (a.yp n) zs (stK n q (a.yp n)) (taddB n q base a) (stK n q (a.yp n) ++ sumK n q)
-  set : Run P n (a.yp n) zs (one4 ++ xyK q) (setB n q base a) (accS n q)
+  set : Run P n (a.yp n) zs (ntK n 0 ++ ntK n q) (setB n q base a) (accS n q)
   aff : Run P0 n (a.yp n) zs (⟨q, 0, 1⟩ :: sumK n q) (taffB n q base a) (one4 ++ [⟨q, 0, 1⟩])
 
 end
@@ -546,7 +547,7 @@ theorem PtOk.load_ok {s₀ : State} (hc : Ctx P s₀) {X Y Z : Fin m} (hH : Hold
   run_ok h.fld h.hal.1 h.load hc hH (loadX n q X Y Z)
 
 /-- The first entry as the accumulator. -/
-theorem PtOk.set_ok {s₀ : State} (hc : Ctx P s₀) {x y : Fin m} (hH : Holds P.al n s₀ (one4 ++ xyK q) fun i => xyX x y (if i < 4 then i else i - 4)) :
+theorem PtOk.set_ok {s₀ : State} (hc : Ctx P s₀) {x y : Fin m} (hH : Holds P.al n s₀ (ntK n 0 ++ ntK n q) fun i => xyX x y (if i < 4 then i else i - 4)) :
     WP isa (seqC sq ml (setB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accS n q) fun i => accX x y 1 (i + 4) :=
   run_ok h.fld h.hal.1 h.set hc hH (setX n q x y)
 
