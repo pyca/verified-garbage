@@ -130,7 +130,7 @@ def inp (o : Nat) : B (List Nat) := (List.range 8).mapM fun i => emit (.reg (o +
 def pool : List K4 := [K4.all (bias 0), K4.all (bias 1), K4.all (bias 2), M48]
 
 /-- The constants are at `r10`, and the slot of a value with no register at `3264` of the working space. -/
-def cfg : Cfg := ⟨.r10, pool, 3264⟩
+def cfg : Cfg := ⟨.r10, pool, 3264, false⟩
 
 /-- `ymm0`–`ymm7`, carried. -/
 def carBlk : List Op × List Nat := blk do car ssa (← inp 0)
@@ -142,6 +142,8 @@ def sqrBlk : List Op × List Nat := blk do red ssa (← sqrCols ssa (← inp 0))
 def mulBlk : List Op × List Nat := blk do red ssa (← mulCols ssa (← inp 0) (← inp 8))
 
 def blkCode (b : List Op × List Nat) : List Instr := alloc cfg b.1 b.2.zipIdx
+/-- On `zmm` registers, whose halves each have the block's vectors; the slots are then of 64 bytes, from `6208`. -/
+def blkCodeZ (b : List Op × List Nat) : List Instr := alloc { cfg with sbase := 6208, z := true } b.1 b.2.zipIdx
 
 /-- All the constants at `r10`. -/
 def kwords : List Nat := (pool.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]) ++ maskWords

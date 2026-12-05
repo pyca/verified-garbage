@@ -122,9 +122,9 @@ theorem a4_ok (h : MaddOk P m n zs q base sq ml) {s : State} {k : Bool} (hc : Ct
 /-- An addition of the point for which `R` and `P` are, or none; and the next one's `R` and `P`. -/
 theorem madd_ok (h : MaddOk P m n zs q base sq ml) {mul4 : Prog isa} (hm : mul4.inline = .block (ml)) {ρ : Fin m} {s : State} {k : Bool}
     (hc : Ctx (kPar P k) s) {A : J3 m} {R P' x y : Fin m} (hH : Holds 0 n s (cK n q) (cX ρ A R P' x y)) {B : J3 m} (hB : B = if k then A else A.next R P') :
-    WP isa (madd n base mul4).inline s fun t => Vs P s t ∧
+    WP isa (madd n base false mul4).inline s fun t => Vs P s t ∧
       ∃ x' y', Holds 0 n t (cK n q) (cX ρ B (B.Z * B.Z * B.Z * (y * ρ) - B.Y) (B.Z * B.Z * (x * ρ) - B.X) x' y') := by
-  have e0 : (madd n base mul4).inline = .seq (.block (madd1 n base)) (.seq (.block (ml)) (.seq (.block (madd2 n base)) (.seq (.block (ml))
+  have e0 : (madd n base false mul4).inline = .seq (.block (madd1 n base)) (.seq (.block (ml)) (.seq (.block (madd2 n base)) (.seq (.block (ml))
     (.seq (.block (madd3 n base)) (.seq (.block (ml)) (.block (madd4 n base))))))) := by
     rw [← hm]; rfl
   obtain ⟨x', y', hx⟩ := maX n q base ρ A R P' x y k B hB
@@ -136,18 +136,6 @@ theorem madd_ok (h : MaddOk P m n zs q base sq ml) {mul4 : Prog isa} (hm : mul4.
     WP.mono h1 fun t ⟨v, _, ht⟩ => WP.mono (a4_ok h (hc.vs (by show 4 ≤ (P.cst ++ _).length; rw [List.length_append, h.len]; omega) ⟨v.eq, v.mem⟩) ht hx) fun u ⟨v', hu⟩ => ⟨v.trans v', x', y', hu⟩
   exact WP.seq (WP.mono (WP.seq_iff.1 h2) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h =>
     WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq h)))))
-end
-
-section
-/-! ## The accumulator's coordinates -/
-
-def ouO (n : Nat) : List Out := [⟨0, 0, t1 3⟩, ⟨0, 1, t1 2⟩, ⟨0, 2, t1 0⟩, ⟨0, 3, t1 0⟩, ⟨n, 0, t1 1⟩, ⟨n, 1, t1 0⟩, ⟨n, 2, t1 1⟩, ⟨n, 3, t1 1⟩]
-def ouB (n base : Nat) : List Blk := [.lin (ouO n) (out n base), .mul]
-
-theorem ouX (n base : Nat) {m : Nat} [NeZero m] (ρ : Fin m) (A : J3 m) (R P x y : Fin m) : seqX (cX ρ A R P x y) (ouB n base) 0 = A.X * (A.Z * A.Z * A.Z * ρ) ∧
-    seqX (cX ρ A R P x y) (ouB n base) 1 = A.Y * (A.Z * A.Z * ρ) ∧ seqX (cX ρ A R P x y) (ouB n base) 2 = A.Z * A.Z * ρ * (A.Z * A.Z * A.Z * ρ) := by
-  refine ⟨?_, ?_, ?_⟩ <;>
-    simp [ouB, seqX, Blk.val, outX, ouO, t1, evF, ml4, cX, fin1, Fin.one_mul]
 end
 
 section
@@ -569,30 +557,25 @@ end
 section
 variable {base : Addr}
 
-/-- The mask for the next addition. -/
-theorem put_ok {s : State} (hs : Scr s base 8192) {kb : Nat} (hk : kb + 272 ≤ 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 kb) : ∀ n ≤ 4,
-    WP isa (.block ((List.range n).map fun i => .store (at_ .r10 (240 + 8 * i)) .r12)) s fun t => KeepRegs [] s t ∧ Unch base [(kb + 240, 32)] s.mem t.mem ∧
-      ∀ i < n, Mont.word t.mem base (kb + 240 + 8 * i) = s.gpr .r12
+/-- A mask for the next addition. -/
+theorem put_ok {s : State} (hs : Scr s base 8192) {kb o : Nat} {r : Reg} (ho : o ≤ 272) (hk : kb + 304 ≤ 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 kb) : ∀ n ≤ 4,
+    WP isa (.block ((List.range n).map fun i => .store (at_ .r10 (o + 8 * i)) r)) s fun t => KeepRegs [] s t ∧ Unch base [(kb + o, 32)] s.mem t.mem ∧
+      ∀ i < n, Mont.word t.mem base (kb + o + 8 * i) = s.gpr r
   | 0, _ => WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
   | n + 1, hn => by
     rw [List.range_succ, List.map_append, WP.block_append_iff]
-    refine WP.mono (put_ok hs hk h10 n (by omega)) fun t ⟨kt, ut, wt⟩ => ?_
+    refine WP.mono (put_ok hs ho hk h10 n (by omega)) fun t ⟨kt, ut, wt⟩ => ?_
     have ht := hs.of_keepRegs kt (by decide)
-    have e : t.ea (at_ .r10 (240 + 8 * n)) = base + BitVec.ofNat 64 (kb + 240 + 8 * n) := by rw [Fe48.X86_64.ea_at, kt.gpr _ (by decide), h10, Offset.add_add]; congr 2; omega
-    have r := in_wr ht (d := kb + 240 + 8 * n) (n := 8) (by omega) (by decide)
-    have U : Outside base (kb + 240 + 8 * n) 8 t.mem (t.mem.writeW (base + BitVec.ofNat 64 (kb + 240 + 8 * n)) (t.gpr .r12)) := writeW_outside _ _ _ (by omega)
-    have e0 : exec (.store (at_ .r10 (240 + 8 * n)) .r12) t = some { t with mem := t.mem.writeW (base + BitVec.ofNat 64 (kb + 240 + 8 * n)) (t.gpr .r12) } := by
-      simp only [exec, State.store64, e, r, ite_true]
+    have e : t.ea (at_ .r10 (o + 8 * n)) = base + BitVec.ofNat 64 (kb + o + 8 * n) := by rw [Fe48.X86_64.ea_at, kt.gpr _ (by decide), h10, Offset.add_add]; congr 2; omega
+    have r' := in_wr ht (d := kb + o + 8 * n) (n := 8) (by omega) (by decide)
+    have U : Outside base (kb + o + 8 * n) 8 t.mem (t.mem.writeW (base + BitVec.ofNat 64 (kb + o + 8 * n)) (t.gpr r)) := writeW_outside _ _ _ (by omega)
+    have e0 : exec (.store (at_ .r10 (o + 8 * n)) r) t = some { t with mem := t.mem.writeW (base + BitVec.ofNat 64 (kb + o + 8 * n)) (t.gpr r) } := by
+      simp only [exec, State.store64, e, r', ite_true]
     refine WP.block_cons_iff.2 ⟨_, e0, WP.block_nil ⟨kt.trans ⟨fun _ _ => rfl, rfl, rfl⟩, (ut.trans U.unch).cover (by simp; omega), fun i hi => ?_⟩⟩
     by_cases h : i = n
     · subst h
-      exact (word_writeW_self _ _ _ _).trans (kt.gpr _ (by decide))
+      exact (word_writeW_self _ _ _ _).trans (kt.gpr _ (by simp))
     · exact (U.word (by omega) (by omega)).trans (wt i (by omega))
-
-theorem ones_ok (s : State) : WP isa (.block [.alu32 .xor .r12 (.reg .r12), .alu .sub .r12 (.imm 1)]) s fun t =>
-    (t.gpr .r12 = sg true ∧ t.mem = s.mem) ∧ KeepRegs [.r12] s t := by
-  refine wpk _ ?_ rfl
-  xrun []
 
 theorem z_sub {m : Nat} [NeZero m] (a : Fin m) : 0 - a = -a := by grind
 
