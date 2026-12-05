@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask
 public import VerifiedGarbage.Impl.MlKem.X86_64.Sample4
+public import VerifiedGarbage.Impl.Sha3.X86_64.Shake66
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx2
 
 /-!
@@ -15,23 +16,13 @@ caller's values and `rbp`'s in `scratch[5088..5128)`. The baseline
 implementation (`expandMask4`) calls `vg_mldsa_expand_mask_poly` on each
 seed, with its scratch space from byte 6144 of `scratch`.
 
-The one for AVX2 (`expandMask4Avx2`) runs the four SHAKE256 instances at
-once in the four 64-bit elements of `ymm` registers, as
-`vg_mlkem_sample_ntt4_avx2` runs four of SHAKE128 (`Impl/MlKem/X86_64/Sample4.lean`,
-whose layout of the first 2368 bytes of `scratch` it shares: the four
-states, the second buffer of the permutation and the table of the round
-constants). Each seed is 66 bytes, so the padded message is one block of
-136 bytes: the code zeroes the states, writes the seed's bytes, SHAKE's
-suffix `0x1f` (at byte 66) and the last bit of the padding (`0x80`, at byte
-135) into each, and permutes them; it then copies the first 136 bytes of
-each state to its output (from byte `2368 + 680 k`), and permutes them
-again, five times in all (680 bytes, which hold the 640 that `γ₁ = 2¹⁹`
-needs and the 576 of `γ₁ = 2¹⁷`), in a loop (`squeezes`, as in
-`vg_mlkem_sample_ntt4_avx2`). It then unpacks the output of each seed
-(`vg_mldsa_bit_unpack_avx2`).
-
-`fast` uses the AVX-512VL four-state permutation in all five squeezes,
-with the same state layout and output.
+The one for AVX2 (`expandMask4Avx2`) first writes 680 bytes of SHAKE256 of
+each seed (five blocks, which hold the 640 that `γ₁ = 2¹⁹` needs and the
+576 of `γ₁ = 2¹⁷`) from byte `2368 + 680 k` of `scratch`, with
+`vg_shake256_66x4_avx2` (`Shake66.shake66`, its working space the first 2368
+bytes of `scratch`), and then unpacks the output of each seed
+(`vg_mldsa_bit_unpack_avx2`). `fast` calls `vg_shake256_66x4_avx512`
+instead, which uses the AVX-512VL four-state permutation.
 
 There is no branch on secrets, and every address depends only on the pointers
 and `γ₁`: it is constant time.
@@ -43,8 +34,8 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Mask4
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
-open VG.Impl.MlKem.X86_64.Sample4 (zero4 permArgs blocks oRc oBuf)
-open VG.Impl.Sha3.X86_64.X4 (permute4 rcTable)
+open VG.Impl.MlKem.X86_64.Sample4 (oBuf)
+open VG.Impl.Sha3.X86_64.Shake66 (shake66)
 
 /-- Where the callee-saved registers are saved. -/
 def oSave : Nat := 5088
@@ -65,34 +56,15 @@ def epi : List Instr :=
   ((List.range 4).map fun k => .mov (saved.getD (4 - k) .rbx) (.mem (at_ .rbx (oSave + 8 * (4 - k))))) ++
     ([.mov .rbx (.mem (at_ .rbx oSave))] : List Instr)
 
-/-- Bytes 0 to 65 of state `k`: the 66 bytes of seed `k`, as eight lanes and
-two bytes. -/
-def seedLanes (k : Nat) : List Instr :=
-  (List.range 8).flatMap (fun i =>
-    [.mov .rax (.mem (at_ .r12 (66 * k + 8 * i))), .store (at_ .rbx (32 * i + 8 * k)) .rax]) ++
-  ([.movzx8 .rax (at_ .r12 (66 * k + 64)), .store8 (at_ .rbx (256 + 8 * k)) .rax,
-    .movzx8 .rax (at_ .r12 (66 * k + 65)), .store8 (at_ .rbx (256 + 8 * k + 1)) .rax] : List Instr)
+/-- The arguments of SHAKE256 of the seeds (`Shake66.shake66 false fast`): the
+seeds, the output at `scratch + oBuf` and its working space at `scratch`. -/
+def fillArgs : List Instr :=
+  [.mov .rdi (.reg .r12), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oBuf)), .mov .rdx (.reg .rbx)]
 
-/-- The padded blocks of the four seeds, XORed into the zero states: the
-seeds, SHAKE's suffix at byte 66 (byte 2 of lane 8) and `0x80` at byte 135
-(byte 7 of lane 16). -/
-def absorb4 : List Instr :=
-  zero4 ++ (List.range 4).flatMap seedLanes ++
-    .mov32 .rax (.imm 0x1f) :: (List.range 4).flatMap (fun k => [.store8 (at_ .rbx (256 + 8 * k + 2)) .rax]) ++
-    .mov32 .rax (.imm 0x80) :: (List.range 4).flatMap fun k => [.store8 (at_ .rbx (512 + 8 * k + 7)) .rax]
-
-/-- The first 136 bytes of each state to the block of its output at `rbp`
-(that of state `k` at `rbp + 680 k`). -/
-def extract : List Instr :=
-  (List.range 4).flatMap fun k => (List.range 17).flatMap fun i =>
-    [.mov .rax (.mem (at_ .rbx (32 * i + 8 * k))), .store (at_ .rbp (680 * k + 8 * i)) .rax]
-
-/-- Permute the states and squeeze a block to `rbp`. -/
-def squeeze (fast : Bool := false) : Prog isa :=
-  .seq (.block permArgs) (.seq (permute4 fast) (.block extract))
-
-/-- Squeeze the five blocks. -/
-def squeezes (fast : Bool := false) : Prog isa := blocks oBuf 136 5 (squeeze fast)
+/-- 680 bytes of SHAKE256 of each seed, that of seed `k` at `scratch + oBuf + 680 k`. -/
+def fill (fast : Bool := false) : Prog isa :=
+  .seq (.block fillArgs)
+    (.call (bif fast then "vg_shake256_66x4_avx512" else "vg_shake256_66x4_avx2") (shake66 false fast))
 
 /-- The arguments of `vg_mldsa_bit_unpack_avx2` for polynomial `k`: the output of seed `k`, `γ₁` and the polynomial. -/
 def unpackArgs (k : Nat) : List Instr :=
@@ -105,8 +77,8 @@ def unpack (k : Nat) : Prog isa :=
 
 /-- `vg_mldsa_expand_mask_poly4_avx2`. -/
 def expandMask4Avx2 (fast : Bool := false) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4))
-    (.seq (squeezes fast) (.seq (unpack 0) (.seq (unpack 1) (.seq (unpack 2) (.seq (unpack 3) (.block epi))))))
+  .seq (.block pro)
+    (.seq (fill fast) (.seq (unpack 0) (.seq (unpack 1) (.seq (unpack 2) (.seq (unpack 3) (.block epi))))))
 
 /-- `vg_mldsa_expand_mask_poly` on seed `k`. -/
 def callK (k : Nat) : Prog isa :=

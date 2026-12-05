@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Streams4
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Started
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
+public import VerifiedGarbage.Proof.Sha3.Seed66
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sha3.Arith
 import VerifiedGarbage.Proof.Framework.Range
@@ -12,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Streams4
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Started
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
+meta import VerifiedGarbage.Proof.Sha3.Seed66
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -35,7 +37,8 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Sample.Streams4
 open VG.Impl.MlKem.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (st permute4 rcTable)
 open VG.Proof.MlKem.X86_64
-open VG.Proof.MlDsa.X86_64.Mask4 (A0 padded_A0 byteOf_A0 hByte hByte_A0 H_getD)
+open VG.Proof.Sha3.Seed66 (A0 padded_A0 byteOf_A0 sByte sByte_A0)
+open VG.Proof.MlDsa.X86_64.Mask4 (H_getD)
 open VG.Proof.MlDsa.X86_64.Sample (Started seedR streams4Contract streams4Sig)
 open VG.Spec.Sha3 (bytesAt stateAt RC keccakF)
 open VG.Proof.Sha3 (iterF iterF_succ byteOf byteOf_eq getElem!_eq)
@@ -477,7 +480,7 @@ theorem started {s s' : State} (h : SQ σ 2 s) (hc : CI σ s 0 25 (fun _ _ => Tr
         rw [at'_add, hc.frame.readW (Region.contains_self _ _) (cR_disj (fun k' hk' => by omega_using [hk, hk', hi, hn]) (by omega_using [hi, hk, hn]) (by decide)) (by decide)]
         exact h.out _ hn i hi k hk) (q := p % 136) (by omega_using [])
     simp only [bytesAt, List.getElem_map, List.getElem_range, Offset.add_add]
-    refine Eq.trans ?_ (hb.trans ((hByte_A0 (B_length k) hq).symm.trans (congrArg (hByte (B σ k)) e.symm)))
+    refine Eq.trans ?_ (hb.trans ((sByte_A0 (B_length k) hq).symm.trans (congrArg (sByte (B σ k)) e.symm)))
     rw [at'_add]
     exact congrArg (fun q => s'.mem (σ.gpr .rdx + BitVec.ofNat 64 q)) (by omega_using [])
   · refine VG.Proof.Sha3.ext_bytes fun q hq => ?_
