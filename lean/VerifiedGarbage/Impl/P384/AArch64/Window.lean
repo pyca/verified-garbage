@@ -101,30 +101,39 @@ def affS (i : Nat) : List Step := [
   ⟨.mul, 3, 12, 3⟩,
   ⟨.mul, 33 + 2 * i, 33 + 2 * i, 3⟩]
 
-/-- The sums `3 P`, …, `15 P`, and in slot 12 the last one's `Z` times `R²`. -/
-def tfwd : Prog isa :=
+/-- The sums `3 P`, …, `(2 w + 1) P`, and in slot 12 the last one's `Z` times `R²`. -/
+def tfwdW (w : Nat) : Prog isa :=
   .seq start <| .seq (steps [⟨.mul, 32, 14, 13⟩]) <| .seq dbl1 <|
-  .seq (steps (dbluS ++ (List.range 7).flatMap zadduS ++ ([⟨.mul, 12, 2, 13⟩] : List Step))) (step ⟨.mul, 12, 12, 13⟩)
+  .seq (steps (dbluS ++ (List.range w).flatMap zadduS ++ ([⟨.mul, 12, 2, 13⟩] : List Step))) (step ⟨.mul, 12, 12, 13⟩)
 
 /-- The sums in affine coordinates, from the inverse of the last one's `Z` in slot 12. -/
-def tback : Prog isa := steps ((List.range 7).flatMap (fun i => affS (7 - i) ++ ([⟨.mul, 12, 12, 23 - i⟩] : List Step)) ++ affS 0)
+def tbackW (w : Nat) : Prog isa := steps ((List.range w).flatMap (fun i => affS (w - i) ++ ([⟨.mul, 12, 12, 16 + w - i⟩] : List Step)) ++ affS 0)
 
-/-! ## The loop -/
+/-- The table of eight entries. -/
+def tfwd : Prog isa := tfwdW 7
+def tback : Prog isa := tbackW 7
+
+/-! ## The loop
+
+The scalar's digits are odd, of five bits, from a table of sixteen entries. -/
+
+/-- The word of the area that holds the scalar's low bits. -/
+def LO : Nat := 768
 
 /-- `ts = hs` if the bit in `c` is one, through `x20`. -/
 def pick (c : Reg) (ts hs : List Reg) : List Instr :=
   ([.movz .x .x20 1 0, .subs .x c c .x20] : List Instr) ++ List.zipWith (fun t h => .csel .x t h t) ts hs
 
-/-- Half of `n + κ` to slot 12, for the order `n` in slot 11 and the even one `κ` of the scalar `k` in slot 10 and `n - k`: the
-digits of that odd sum but the highest. -/
+/-- `2^62 (n + κ)`, for the order `n` in slot 11 and the even one `κ` of the scalar `k` in slot 10 and `n - k`: its high six words to
+slot 12 and its low one to the word at `LO`, which hold the digits of that odd sum but the highest. -/
 def digits : List Instr :=
   zero7 ++ lod tl 10 ++ lod d6 11 ++ subs true th d6 tl ++ ([.movz .x .x3 1 0, .logic .and .x .x3 .x17 .x3] : List Instr) ++ pick .x3 tl th ++
-  adds true tl tl d6 ++ ([.adc .x .x6 .x7 .x7] : List Instr) ++ shl 63 ds (tl ++ [.x6]) ++ sto [.x2, .x8, .x9, .x10, .x16, .x24] 12
+  adds true tl tl d6 ++ ([.adc .x .x6 .x7 .x7] : List Instr) ++ shl 62 ds (tl ++ [.x6]) ++ sto [.x2, .x8, .x9, .x10, .x16, .x24] 12 ++ [.str .x .x1 .x0 LO]
 
-/-- The next digit, `2 e - 15`: whether it is negative in `x3`, and the entry's number in `v24`. -/
+/-- The next digit, `2 e - 31`: whether it is negative in `x3`, and the entry's number in `v24`. -/
 def digit : List Instr :=
-  lod tl 12 ++ shl 4 ds tl ++ sto d6 12 ++
-  [.lsr .x .x3 .x24 3, .subImm .x .x3 .x3 1, .logic .eor .x .x1 .x24 .x3, .movz .x .x2 7 0, .logic .and .x .x1 .x1 .x2, .lsr .x .x3 .x3 63, .vop (.dup .d2 .v24 .x1)]
+  (Instr.ldr .x .x6 .x0 LO :: (lod tl 12 ++ shl 5 (.x14 :: ds) (.x6 :: tl))) ++ Instr.str .x .x14 .x0 LO :: (sto d6 12 ++
+  [.lsr .x .x3 .x24 4, .subImm .x .x3 .x3 1, .logic .eor .x .x1 .x24 .x3, .movz .x .x2 15 0, .logic .and .x .x1 .x1 .x2, .lsr .x .x3 .x3 63, .vop (.dup .d2 .v24 .x1)])
 
 /-- The registers that a selection sums in. -/
 def Q (i : Nat) : VReg := [.v0, .v1, .v2, .v3, .v4, .v5].getD i .v0
@@ -132,7 +141,7 @@ def Q (i : Nat) : VReg := [.v0, .v1, .v2, .v3, .v4, .v5].getD i .v0
 /-- The entry into slots 10 and 11. -/
 def select : List Instr :=
   [.addImm .x .x16 .x0 1536, .movz .x .x17 1 0, .vop (.dup .d2 .v20 .x17), .vop (.movi0 .v19)] ++ (List.range 6).map (fun i => .vop (.movi0 (Q i))) ++
-  ((List.range 8).flatMap fun _ => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
+  ((List.range 16).flatMap fun _ => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
     ((List.range 6).flatMap fun i => [.ldrq .v17 .x16 (16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]) ++ ([.addImm .x .x16 .x16 96] : List Instr)) ++
   [.addImm .x .x16 .x0 480] ++ (List.range 6).map fun i => .strq (Q i) .x16 (16 * i)
 
@@ -140,13 +149,13 @@ def select : List Instr :=
 def negY : List Instr :=
   lod tl 11 ++ ([.movn .x .x24 0 0] : List Instr) ++ prime ++ subs true d6 ps tl ++ pick .x3 tl d6 ++ sto tl 11
 
-/-- Sixteen times the accumulator, and the next digit's multiple of `P`. -/
+/-- Thirty-two times the accumulator, and the next digit's multiple of `P`. -/
 def body : Prog isa :=
   .seq (.block ([.umov .x .x4 .v30 0, .umov .x .x5 .v30 1] ++ digit ++ select ++ negY ++ ([.vop (.ins .d2 .v30 0 .x4), .vop (.ins .d2 .v30 1 .x5)] : List Instr))) <|
-  .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq (steps (maddS 10 11)) (.block Fe58.AArch64.next)
+  .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq (steps (maddS 10 11)) (.block Fe58.AArch64.next)
 
 /-- `k P` for the scalar `k` in slot 10 and the order in slot 11, or its negative: its `X` in slot 0, and in slot 1 its `Z²`. -/
 def mult : Prog isa :=
-  .seq (.block digits) <| .seq start <| .seq (.block (Fe58.AArch64.cnt 96)) <| .seq (.loop body (.nonzero .x Fe58.AArch64.T0)) (step ⟨.sqr, 1, 2, 0⟩)
+  .seq (.block digits) <| .seq start <| .seq (.block (Fe58.AArch64.cnt 77)) <| .seq (.loop body (.nonzero .x Fe58.AArch64.T0)) (step ⟨.sqr, 1, 2, 0⟩)
 
 end VG.Impl.P384.AArch64

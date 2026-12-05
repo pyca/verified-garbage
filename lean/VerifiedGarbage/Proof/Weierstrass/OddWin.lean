@@ -302,6 +302,36 @@ theorem mul_oddK (hC : Law C) {P : Point C} (hP : onCurve C P = true) (hK : mul 
     rw [← e, zmul, ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith))]
     congr 2; omega_arith
 
+/-! ## Reading the digits -/
+
+/-- The table's entry for a digit: the multiple `2 ix + 1` is the digit's, up to its sign. -/
+def ix (e : Nat) : Nat := if 16 ≤ e then e - 16 else 15 - e
+
+/-- The entry is the digit's point, with its `y` negated for a negative digit. -/
+theorem ent_pt {P : Point C} {J k j : Nat} {x y y' : Fe C} (hy : y' = if 16 ≤ oe J k j then y else -y) (h : InvJ C x y 1 (mul (2 * ix (oe J k j) + 1) P)) :
+    InvJ C x y' 1 (oddPt C P J k j) := by
+  have hlt := oe_lt J k j
+  unfold oddPt
+  unfold ix at h
+  generalize oe J k j = v at *
+  by_cases hv : 16 ≤ v
+  · have t := eq_true hv
+    rw [ite_eq_left_of_eq_true _ _ t] at h hy ⊢
+    rw [hy, show 2 * v - 31 = 2 * (v - 16) + 1 by omega_arith]; exact h
+  · have t := eq_false hv
+    rw [ite_eq_right_of_eq_false _ _ t] at h hy ⊢
+    rw [hy, show 31 - 2 * v = 2 * (15 - v) + 1 by omega_arith]; exact h.negY
+
+/-- The recoded scalar's windows but the top one are in the scalar's bits from the first. -/
+theorem oe_bits {J k j : Nat} (hk : k % 2 = 1) (hj : j + 1 < J) : oe J k j = k / 2 / 32 ^ j % 32 := by
+  have e : oq J k = k / 2 + 32 ^ (J - 1 - j - 1) * 16 * 32 * 32 ^ j := by
+    have h2 := two_oq (J := J) hk (by omega_arith)
+    have : 32 ^ J = 32 * (32 ^ (J - 1 - j - 1) * 32 * 32 ^ j) := by
+      rw [← Nat.pow_succ, ← Nat.pow_add, Nat.mul_comm, ← Nat.pow_succ]; congr 1; omega_arith
+    rw [Nat.mul_assoc (32 ^ _) 16 32, show 16 * 32 = 32 * 16 from rfl, ← Nat.mul_assoc (32 ^ _) 32 16, Nat.mul_assoc _ 16, Nat.mul_comm 16, ← Nat.mul_assoc]
+    omega_arith
+  rw [oe, e, Nat.add_mul_div_right _ _ (Nat.pow_pos (by decide)), Nat.add_mul_mod_self_right]
+
 end VG.Proof.Weierstrass.OddWin
 
 namespace VG.Proof.Weierstrass
