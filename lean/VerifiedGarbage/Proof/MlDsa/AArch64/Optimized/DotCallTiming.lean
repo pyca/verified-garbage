@@ -555,7 +555,7 @@ open VG.Impl.MlDsa.AArch64.Optimized
 
 /-- All eight inputs are loaded before any inverse layer starts. Memory and
 input pointers are unchanged, and each lane is the original exact product. -/
-theorem inverseDotLoads_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) {s : State} (hc : ProductConstants s)
+theorem inverseDotLoads_ok {n : Nat} (hn : 0<n) (hn7 : n≤8) {s : State} (hc : ProductConstants s)
     (hr : ∀ j<8,∀ k<n, InRegions (s.rd++s.wr) (s.gpr .x13+BitVec.ofNat 64 (1024*k+16*j)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x14+BitVec.ofNat 64 (1024*k+16*j)) 16)
     {rest : List Instr} {Q : State → Prop}
@@ -611,7 +611,7 @@ theorem dot_initial_regs (j : Fin 8) :
 /-- Raw product loads feed the inverse directly in registers. -/
 def dotFiveCode (n : Nat) : List Instr := inverseDotLoads n ++ fiveCode ++ firstStores
 
-theorem dotFive_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) (u : Nat) {s : State} {v : Vector (BitVec 128) 8}
+theorem dotFive_ok {n : Nat} (hn : 0<n) (hn7 : n≤8) (u : Nat) {s : State} {v : Vector (BitVec 128) 8}
     (hv : ∀ j : Fin 8, ∀ e<4, vword v[j.val] e=dotResult s n (16*j.val) e)
     (hc : ProductConstants s)
     (hp : PackedRoots s (packedRoot u)) (hl : TableRoots localOffset (localRoot u) s)
@@ -677,7 +677,7 @@ theorem dotFirstBlock_eq (count : Nat) :
     dotFiveCode,List.append_assoc]
 
 /-- The complete first pass, retaining exact input/output cursors. -/
-theorem dotLoop_ok {count : Nat} (hn : 0<count) (hn7 : count≤7) {s : State}
+theorem dotLoop_ok {count : Nat} (hn : 0<count) (hn7 : count≤8) {s : State}
     (ht : InverseTable.Words s.mem (s.gpr .x1))
     (hd : (⟨s.gpr .x1,3904⟩ : Region).Disjoint ⟨s.gpr .x0,1024⟩)
     (hc : s.gpr .x11=8) (hq : ProductConstants s)
@@ -794,7 +794,7 @@ theorem dotCore_eq (count : Nat) : VG.Impl.MlDsa.AArch64.Optimized.DotInverse.co
 
 /-- The standalone inverse executes the selected two-pass memory transform.
 Only table and buffer accessibility are required at this machine boundary. -/
-theorem dotCore_ok {count : Nat} (hn : 0<count) (hn7 : count≤7) {s : State}
+theorem dotCore_ok {count : Nat} (hn : 0<count) (hn7 : count≤8) {s : State}
     (ht : InverseTable.Words s.mem (s.gpr .x1))
     (hd : (⟨s.gpr .x1,3904⟩ : Region).Disjoint ⟨s.gpr .x0,1024⟩)
     (hrt : ∀ off, off+16≤3904 → InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 off) 16)
@@ -983,7 +983,7 @@ theorem dotInverseMem_frame (m : Mem) (p a b : Addr) (count : Nat) :
   (dotPass_frame (m:=m) (p:=p) (a:=a) (b:=b) (count:=count) (by decide)).trans
     (finalPass_frame (by decide))
 
-theorem dotCore_words_ok {count : Nat} (hn : 0<count) (hn7 : count≤7) {s : State}
+theorem dotCore_words_ok {count : Nat} (hn : 0<count) (hn7 : count≤8) {s : State}
     (ht : InverseTable.Words s.mem (s.gpr .x1))
     (htr : tableRegion (s.gpr .x1)∈s.rd++s.wr)
     (ha : dotFamilyRegion (s.gpr .x13) count∈s.rd++s.wr)
@@ -1013,7 +1013,7 @@ theorem dotStaticInit_ok (s : State) :
 
 /-- Exact selected dot4/5/7 inverse machine endpoint. The unused scratch
 argument remains untouched; writes are confined to the output polynomial. -/
-theorem dotStaticCode_words_ok {count : Nat} (hn : 0<count) (hn7 : count≤7) {s : State}
+theorem dotStaticCode_words_ok {count : Nat} (hn : 0<count) (hn7 : count≤8) {s : State}
     (ht : InverseTable.Artifact s.mem (s.syms "VG_MLDSA_INV_FOLDED"))
     (htr : tableRegion (s.syms "VG_MLDSA_INV_FOLDED")∈s.rd++s.wr)
     (ha : dotFamilyRegion (s.gpr .x1) count∈s.rd++s.wr)
@@ -1077,7 +1077,7 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
 theorem dotMemoryBank_bound {m : Mem} {a b : Addr} {f g : Nat → Poly} {u count : Nat}
-    (hu : u<8) (hc : count≤7)
+    (hu : u<8) (hc : count≤8)
     (hf : ∀k<count,PosPolyIs m (a+BitVec.ofNat 64 (1024*k)) (f k))
     (hg : ∀k<count,PosPolyIs m (b+BitVec.ofNat 64 (1024*k)) (g k)) :
     BankBound (dotMemoryBank m (a+BitVec.ofNat 64 (128*u))
@@ -1090,7 +1090,7 @@ theorem dotMemoryBank_bound {m : Mem} {a b : Addr} {f g : Nat → Poly} {u count
   exact ⟨hbnd.1,Int.le_of_lt hbnd.2⟩
 
 theorem dotMemoryBank_field {m : Mem} {a b : Addr} {f g : Nat → Poly} {u count : Nat}
-    (hu : u<8) (hc : count≤7)
+    (hu : u<8) (hc : count≤8)
     (hf : ∀k<count,PosPolyIs m (a+BitVec.ofNat 64 (1024*k)) (f k))
     (hg : ∀k<count,PosPolyIs m (b+BitVec.ofNat 64 (1024*k)) (g k)) :
     InnerBankField u (dotMemoryBank m (a+BitVec.ofNat 64 (128*u))
@@ -1104,7 +1104,7 @@ theorem dotMemoryBank_field {m : Mem} {a b : Addr} {f g : Nat → Poly} {u count
   · intro k hkc; rw [ofInt_nat_eq,← polyAt_get _ _ hk,(hg k hkc).value]; rfl
 
 theorem dotPass_field {m : Mem} {p a b : Addr} {f g : Nat → Poly} {count : Nat}
-    (hc : count≤7)
+    (hc : count≤8)
     (hf : ∀k<count,PosPolyIs m (a+BitVec.ofNat 64 (1024*k)) (f k))
     (hg : ∀k<count,PosPolyIs m (b+BitVec.ofNat 64 (1024*k)) (g k))
     (ha : ∀k<count,(polyRegion (a+BitVec.ofNat 64 (1024*k))).Disjoint (polyRegion p))
@@ -1138,7 +1138,7 @@ theorem dotPass_field {m : Mem} {p a b : Addr} {f g : Nat → Poly} {count : Nat
   exact ⟨fun k hk => ⟨(hout k hk).1,(hout k hk).2.1⟩,fun k hk => (hout k hk).2.2⟩
 
 theorem dotInverseMem_field {m : Mem} {p a b : Addr} {f g : Nat → Poly} {count : Nat}
-    (hc : count≤7)
+    (hc : count≤8)
     (hf : ∀k<count,PosPolyIs m (a+BitVec.ofNat 64 (1024*k)) (f k))
     (hg : ∀k<count,PosPolyIs m (b+BitVec.ofNat 64 (1024*k)) (g k))
     (ha : ∀k<count,(polyRegion (a+BitVec.ofNat 64 (1024*k))).Disjoint (polyRegion p))
@@ -1225,7 +1225,7 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Optimized.DotInverse
 
-theorem dot_correct {count : Nat} (hn : 0<count) (hn7 : count≤7) (s : State) (hp : (dotK count).pre s) :
+theorem dot_correct {count : Nat} (hn : 0<count) (hn7 : count≤8) (s : State) (hp : (dotK count).pre s) :
     ∃trace t,Exec isa (staticCode count) s trace t ∧ abiPreserved s t ∧ (dotK count).post s t := by
   obtain ⟨htr,ha,hb,hw,hsep,hoa,hob,ht,hfa,hfb⟩ := hp
   obtain ⟨tr,t,he,hk,_,_,hm⟩ := dotStaticCode_words_ok hn hn7 ht htr ha hb hw hsep
@@ -1301,7 +1301,7 @@ theorem dotSat_reduced (count : Nat) (p : Addr) (hp : p.toNat+1024≤65536) : Re
     simp only [constMem,ha,ite_false]
     simp
 
-theorem dot_spec_pre {count : Nat} {s : State} (hc : count≤7)
+theorem dot_spec_pre {count : Nat} {s : State} (hc : count≤8)
     (hg0 : s.gpr .x0=4096) (hg1 : s.gpr .x1=16384) (hg2 : s.gpr .x2=32768)
     (hg3 : s.gpr .x3=8192) (hsym : s.syms "VG_MLDSA_INV_FOLDED"=65536)
     (hrd : s.rd=[⟨16384,1024*count⟩,⟨32768,1024*count⟩,⟨65536,3904⟩])
@@ -1327,7 +1327,7 @@ theorem dot_spec_pre {count : Nat} {s : State} (hc : count≤7)
   · simp; omega_arith
   · simp; omega_arith
 
-theorem dot_sat (count : Nat) (hc : count≤7) :
+theorem dot_sat (count : Nat) (hc : count≤8) :
     (dotInverseContract count (abi.withConsts inverseConsts)).pre (dotSat count) := by
   apply dot_spec_pre hc rfl rfl rfl rfl rfl rfl rfl (dotSat_held count)
   · intro j hj i hi

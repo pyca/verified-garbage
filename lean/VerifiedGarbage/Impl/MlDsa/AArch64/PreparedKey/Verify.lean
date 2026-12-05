@@ -14,19 +14,18 @@ open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 
 /-- The public key's row `r`: from the prepared key, or unpacked and transformed. -/
 def keyRow (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .ite (.nonzero .x .x22) (PreparedKey.copy (tmP p) (.x21, 1024 * r) 1024)
-    (.seq (unpackT1At P (.x25, 32 + 320 * r) (tmP p)) (Optimized.forward (tmP p)))
+  .ite (.nonzero .x .x22) (PreparedKey.copy (tP p r) (.x21, 1024 * r) 1024)
+    (.seq (unpackT1At P (.x25, 32 + 320 * r) (tP p r)) (Optimized.forward (tP p r)))
 
 /-- Row `r` of `w'₁`, with the positive transform arithmetic, which needs no
 CPU feature. -/
 def row (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .seq (Optimized.dot p r) (.seq (keyRow P p r)
-    (.seq (Optimized.product p) (.seq (Optimized.subtract p)
-      (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r)))))
+  .seq (keyRow P p r) (.seq (Optimized.dot p r)
+    (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r)))
 
 def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (seqR (fun i => Optimized.forward (zP p i)) 0 p.ℓ)
-    (.seq (Optimized.forward (cP p)) (.seq (seqR (row P p) 0 p.k)
+    (.seq (Optimized.negC p) (.seq (seqR (row P p) 0 p.k)
       (.seq (shake256With c [⟨.x26, 0, 64⟩, ⟨.x28, (bP p).2, p.k * w1Len p⟩]
         [⟨.x28, oCT, p.ctildeLen⟩]) (cmpAnd (sc oCT) (.x27, 0) p.ctildeLen))))
 
