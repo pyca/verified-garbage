@@ -200,7 +200,7 @@ theorem winP521_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.curve
   cases A
   · refine WP.mono (Fe48.X86_64.P521.vwindow_ok mp (invOk hI base) hL hO (p521x_ok hI).am3 h2 hP hP0 hs hz hM hx hy hj hone rfl) fun b ⟨fb, _, lb, rb⟩ => ?_
     exact ⟨fb, lb, rb⟩
-  · refine WP.mono (Fe48.X86_64.P521.Avx2.vwindow_ok mp (invOk hI base) hL hO (p521x_ok hI).am3 h2 hP hP0 hs hM hx hy hj hone rfl) fun b ⟨fb, _, lb, rb⟩ => ?_
+  · refine WP.mono (Fe48.X86_64.P521.Avx2.vwindow_ok mp (invOk hI base) hL hO (p521x_ok hI).am3 h2 hP hP0 hs hz hM hx hy hj hone rfl) fun b ⟨fb, _, lb, rb⟩ => ?_
     exact ⟨⟨fb.scr, fb.keep, fb.unch.cover (by decide)⟩, lb, rb⟩
 
 theorem mulQP521Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.curve)

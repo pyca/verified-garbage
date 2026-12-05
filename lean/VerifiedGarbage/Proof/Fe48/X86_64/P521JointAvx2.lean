@@ -919,7 +919,7 @@ theorem tabQ_of (hC : Law Cv) (h1 : (1 : Fe Cv) ≠ 0) {m : Mem} (h : ∀ i < 8,
 /-- The table of `Q`'s odd multiples. -/
 theorem jtab_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) {inv : Prog isa}
     (hQ : onCurve Cv Q = true) (hQp : JPt c E Q) (hI : InvOk M inv base) {s : State} (h : JSt c base T 8192 3016 3088 u v row E s) :
-    WP isa (.seq (vtab M inv).inline (ent0 M).inline) s fun t => (JTb c base T u v Q row E t ∧ QPts (qTab Q) Q) ∧ Unch base jwW s.mem t.mem := by
+    WP isa (.seq (vtab M inv 7).inline (ent0 M).inline) s fun t => (JTb c base T u v Q row E t ∧ QPts (qTab Q) Q) ∧ Unch base jwW s.mem t.mem := by
   have hn := hL.n
   obtain ⟨px, py, pz⟩ := hL.pt
   have mx : c.K.P.x ∈ winRo c.K := by simp [winRo]
@@ -951,7 +951,7 @@ theorem jtab_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder C
     rw [pz] at lz vz
     exact tm_word lz vz
   obtain ⟨qx, qy, qi⟩ := pts h
-  refine WP.seq (WP.mono_syms (vtab_ok hL.mp hI hC hO hM3 h2 hQ hQ0 h.field.scr (hL.mod h.field.mod) qx qy qi hone) fun d ⟨Fd, Cd, Ed⟩ sd => ?_)
+  refine WP.seq (WP.mono_syms (vtab_ok (n := 7) (by decide) (by decide) (Nat.le_refl _) (by decide) hL.mp hI hC hO hM3 h2 hQ hQ0 h.field.scr h.field.scr (hL.mod h.field.mod) qx qy qi hone) fun d ⟨Fd, Cd, Ed⟩ sd => ?_)
   have Ud : Unch base jwW s.mem d.mem := Fd.unch.cover (by decide)
   have jd := h.move hL Fd.scr Fd.keep.rd Fd.keep.wr sd Ud ((Fd.unch.wordsVal (d := 3016) (k := 9) (by decide) (by decide)).trans (by rw [← wv9 hn]; exact h.u))
     ((Fd.unch.wordsVal (d := 3088) (k := 9) (by decide) (by decide)).trans (by rw [← wv9 hn]; exact h.v))
@@ -963,7 +963,7 @@ theorem jtab_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder C
   obtain ⟨tq, tp⟩ := tabQ_of hC h1 (Q := Q) (m := t.mem) (base := base) fun i hi => by
     by_cases h0 : i = 0
     · subst h0; exact Et
-    · exact (Ed i (by omega) hi).unch Ft.unch hi (by simp [fiW]; omega)
+    · exact (Ed i (by omega) hi).unch Ft.unch (by omega) (by simp [fiW]; omega)
   exact ⟨⟨⟨jt, tq, Cd.k.unch Ft.unch (by decide)⟩, tp⟩, (Ud.trans Ut).cover (by decide)⟩
 
 /-- With the scalars' digits. -/
@@ -1036,7 +1036,7 @@ theorem jout_ok (hL : JWLay c M) {acc : Acc3 p} {s : State} {j : Nat} {Tq : Nat 
 /-- `jwindow` with its calls inlined. -/
 def jwI (c : Joint.Cfg) (M : Impl.Mont.Mod) (inv win : Prog isa) : Prog isa :=
   .seq (.block (Impl.Weierstrass.X86_64.copy 9 3016 2512 ++ Impl.Weierstrass.X86_64.copy 9 3088 2584))
-    (.seq (vtab M inv).inline (.seq (ent0 M).inline (.seq (Joint.prep (digitsAt c) 3016 3088) (.seq (.block jinit)
+    (.seq (vtab M inv 7).inline (.seq (ent0 M).inline (.seq (Joint.prep (digitsAt c) 3016 3088) (.seq (.block jinit)
       (.seq (Code.loop (jstep (digitsAt c) addOrSet) .ne).inline
         (.seq (.block (out1 9 SLOTS .avx2)) (.seq (toW M).inline (.seq (.block (Jacobian.zeroTest c.K.M.n 1216))
           (.ite .e (.seq (.block (Impl.Weierstrass.X86_64.copy 9 2512 3016 ++ Impl.Weierstrass.X86_64.copy 9 2584 3088)) win) (.block []))))))))))
@@ -1072,7 +1072,7 @@ end
 /-- The taint checks of the code's parts. -/
 structure JChecks (c : Joint.Cfg) (M : Impl.Mont.Mod) (inv : Prog isa) : Prop where
   copy : RegCT [.rdi] (.block (Impl.Weierstrass.X86_64.copy 9 3016 2512 ++ Impl.Weierstrass.X86_64.copy 9 3088 2584))
-  tab : RegCT [.rdi] (.seq (vtab M inv).inline (ent0 M).inline)
+  tab : RegCT [.rdi] (.seq (vtab M inv 7).inline (ent0 M).inline)
   init : RegCT [.rdi] (.block jinit)
   head : RegCT [.rdi, .r10, .rbx] (.seq (.block [.alu .sub .rbx (.imm 1)]) dbl.inline)
   qRead : RegCT [.rdi, .rbx] (.block (Naf.digitRead c.K))
