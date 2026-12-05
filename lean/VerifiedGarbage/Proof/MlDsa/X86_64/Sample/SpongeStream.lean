@@ -28,14 +28,6 @@ theorem sp_param {P : Sp} {σ : State} (h : SpOk P σ) (v : BitVec 64) : SpOk {P
   ⟨h.rd, h.wr, h.sd_a, h.sd_scr, h.a_scr, h.ret_sd, h.ret_a, h.ret_scr,
     h.stk_sd, h.stk_a, h.stk_scr, h.scr_end, h.len_lt⟩
 
-/-- The pointers needed while the parameter register is unused. -/
-structure Public (P₁ P₂ : Sp) (σ₁ σ₂ : State) : Prop where
-  sd : P₁.sd = P₂.sd
-  len : P₁.len = P₂.len
-  scr : P₁.scr = P₂.scr
-  a : P₁.a = P₂.a
-  rsp : σ₁.gpr .rsp = σ₂.gpr .rsp
-
 /-- Splitting the output of one sponge does not repeat any bytes. -/
 theorem squeeze_append {rate : Nat} (hr : 0 < rate) (hr' : rate ≤ 200)
     (st : Spec.Sha3.State) (pos a b : Nat) :
@@ -109,10 +101,7 @@ theorem call_ok {rate outlen : Nat} (ho : 840 + outlen ≤ 2024) {s : State} (h 
 
 theorem sponge_ok {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024) {s : State}
     (h : J0 P σ s) : WP isa (sponge rate outlen) s (Output rate.toNat outlen.toNat P σ) :=
-  WP.seq (WP.mono (blk1_ok hp hr h) fun _ h1 =>
-    WP.seq (WP.mono (call1_ok hp h1) fun _ h2 => WP.seq (WP.mono (blk2_ok hp hr h2) fun _ h3 =>
-      WP.seq (WP.mono (call2_ok hp h3) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 =>
-        call_ok hp ho h5)))))
+  WP.seq (WP.mono (absorbed_ok hp hr h) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 => call_ok hp ho h5))
 
 /-- A store in the bookkeeping area preserves the sampler environment. -/
 theorem store_env {s s' : State} (he : Env P σ s) {k : Nat} (hk : k + 8 ≤ 2024) {v : BitVec 64}

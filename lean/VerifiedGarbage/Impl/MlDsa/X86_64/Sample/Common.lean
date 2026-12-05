@@ -18,7 +18,7 @@ sponge functions (640 bytes) and, from byte 840, the XOF output.
 `sponge rate outlen` hashes the message at `rcx` of `r8` bytes: it zeroes the
 state (the empty message), absorbs the message with `vg_keccak_absorb`, pads
 it with `vg_keccak_pad` (SHAKE's suffix `0x1f`) from the position absorbing
-returns, and squeezes `outlen` bytes to `scratch + 840` with
+returns (`absorbed rate`), and squeezes `outlen` bytes to `scratch + 840` with
 `vg_keccak_squeeze`. Its returned position permits subsequent output to
 continue within the same block. Its addresses and branches depend only on
 the pointers and the length.
@@ -59,15 +59,18 @@ def sqzArgs (rate outlen : BitVec 32) : List Instr :=
   [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm rate), .alu32 .xor .rdx (.reg .rdx), .mov .rcx (.reg .rbx),
     .alu .add .rcx (.imm 840), .mov32 .r8 (.imm outlen), .mov .r9 (.reg .rbx), .alu .add .r9 (.imm 200)]
 
+/-- The state at `rbx` that has absorbed the message at `rcx`, of `r8` bytes,
+and its padding: its first `rate` bytes are the first of the output. -/
+def absorbed (rate : BitVec 32) : Prog isa :=
+  .seq (.block (zeroSt ++ absArgs rate))
+    (.seq (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb)
+      (.seq (.block (padArgs rate)) (.call "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad)))
+
 /-- `outlen` bytes of SHAKE with the rate `rate` of the message at `rcx`, of
 `r8` bytes, to `rbx + 840`. -/
 def sponge (rate outlen : BitVec 32) : Prog isa :=
-  .seq (.block (zeroSt ++ absArgs rate))
-    (.seq (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb)
-      (.seq (.block (padArgs rate))
-        (.seq (.call "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad)
-          (.seq (.block (sqzArgs rate outlen))
-            (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze)))))
+  .seq (absorbed rate) (.seq (.block (sqzArgs rate outlen))
+    (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze))
 
 /-- Retain the squeeze position in the sampler parameter register. -/
 def savePosition : List Instr := [.mov .r12 (.reg .rax)]
