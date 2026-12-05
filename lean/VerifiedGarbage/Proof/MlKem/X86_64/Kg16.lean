@@ -361,10 +361,10 @@ theorem finPre {oa oz os : Nat} {s s1 : State} (h : S4H16 oa oz s os) {B : Nat �
   exact (ce_sq s1 (by decide) (by decide) (by rw [k.gpr (by decide)]; exact h.kZ.sub_right (Region.sub_prefix (by decide))) (by rw [hm]; exact q)).congr
     fun j hj => (ce_seed4 h hm k hB j hj).symm
 
-theorem fin16_ok {oa oz os : Nat} (ho : os < 2 ^ 31) {s : State} (h : S4H16 oa oz s os) {B : Nat → List Byte}
+theorem fin16_ok {cm : Bool} {oa oz os : Nat} (ho : os < 2 ^ 31) {s : State} (h : S4H16 oa oz s os) {B : Nat → List Byte}
     (hB : ∀ k < 4, seed4 s.mem (pa s (sc os)) k = B k) (q : SqM s.mem (pa s (sc oz)) B 3) :
-    WP isa (fin16 os oa oz) s (S4Post16 oa oz s · os) := by
-  refine WP.seq (WP.mono (glueCall_ok (k := S8.finK) S8.fin_fn.ok S8.fin_fn.nosp S8.fin_fn.depth_le (s8Glue_ok os oa oz ho h.offA h.offZ s)
+    WP isa (fin16 os oa oz cm) s (S4Post16 oa oz s · os) := by
+  refine WP.seq (WP.mono (glueCall_ok (k := S8.finK) (S8.fin_fn cm).ok (S8.fin_fn cm).nosp (S8.fin_fn cm).depth_le (s8Glue_ok os oa oz ho h.offA h.offZ s)
     (fun s1 hv hm k => finPre h hB q hv hm k) h.c h.w) fun s2 ⟨hP, s1, hV, hm, k1, s₂, hm₂, hg₂, hq⟩ => ?_)
   refine WP.mono (and15_ok s2) fun s3 ⟨⟨h15, hm3⟩, k3⟩ => ?_
   have hsd := fun k hk => (ce_seed4 h hm k1 hB k hk).trans (hB k hk).symm
@@ -1198,17 +1198,17 @@ theorem Half.of {os : Nat} {s s' : State} (h : S4Post16 oa oz s s' os)
   rwa [poly4W, pBytes_true, pa, off_add] at this
 
 include hcs C in
-theorem finA_ok {s : State} (h : O1 rbs wbs ρ n e s) (q : SqM s.mem (pa s (sc oz)) (sd4 ρ n e) 3)
+theorem finA_ok {cm : Bool} {s : State} (h : O1 rbs wbs ρ n e s) (q : SqM s.mem (pa s (sc oz)) (sd4 ρ n e) 3)
     (q' : SqM s.mem (pa s (sc (oz + 8192))) (sd4 ρ n (e + 4)) 3) :
-    WP isa (fin16 0 oa oz) s fun s' => PPostB s s' (octC oa oz) ∧ Half ρ n e oa s s' ∧ O1 rbs wbs ρ n e s' ∧
+    WP isa (fin16 0 oa oz cm) s fun s' => PPostB s s' (octC oa oz) ∧ Half ρ n e oa s s' ∧ O1 rbs wbs ρ n e s' ∧
       SqM s'.mem (pa s' (sc (oz + 8192))) (sd4 ρ n (e + 4)) 3 :=
   WP.mono (fin16_ok (by decide) (S4H16.of h.lay C.a) h.lo q) fun _ hP =>
     have hb := PPostB.weaken hP.b half_lo
     ⟨hb, .of hP h.lo, h.keep hcs C hb, h.lay.keepSq hP.b C.kZ (by decide) (by decide) q'⟩
 
 include C in
-theorem finB_ok {s : State} (h : O1 rbs wbs ρ n e s) (q : SqM s.mem (pa s (sc (oz + 8192))) (sd4 ρ n (e + 4)) 3) :
-    WP isa (fin16 136 (oa + 2048) (oz + 8192)) s fun s' => PPostB s s' (halfW (oa + 2048) (oz + 8192)) ∧
+theorem finB_ok {cm : Bool} {s : State} (h : O1 rbs wbs ρ n e s) (q : SqM s.mem (pa s (sc (oz + 8192))) (sd4 ρ n (e + 4)) 3) :
+    WP isa (fin16 136 (oa + 2048) (oz + 8192) cm) s fun s' => PPostB s s' (halfW (oa + 2048) (oz + 8192)) ∧
       Half ρ n (e + 4) (oa + 2048) s s' :=
   WP.mono (fin16_ok (by decide) (S4H16.of h.lay C.b) h.hi q) fun _ hP => ⟨hP.b, .of hP h.hi⟩
 
@@ -1232,9 +1232,9 @@ theorem seeds_ok (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hc : ∀ k < 8, se
   · simp only [toR, pa, BitVec.add_zero]
     exact Offset.sub_base _ (by omega_using [hk])
 
-theorem oct16_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {n e : Nat} (he : e + 8 ≤ 256)
+theorem oct16_ok {cm : Bool} {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {n e : Nat} (he : e + 8 ≤ 256)
     {oa oz : Nat} (C : Oct16 (rbs ++ wbs) wbs oa oz) {ρ : List Byte} (hsb : bytesAt s.mem (pa s (sc oSB)) 32 = ρ) :
-    WP isa (oct16 n e oa oz) s fun s' => ∃ s₁, PPostB s s' (octW oa oz) ∧ s₁.gpr .r15 =
+    WP isa (oct16 n e oa oz cm) s fun s' => ∃ s₁, PPostB s s' (octW oa oz) ∧ s₁.gpr .r15 =
         BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&&
           (if (List.range 4).all (fun k => (sampleNTT minIterations (sd4 ρ n e k)).isSome) then 1 else 0)) ∧
       Half ρ n (e + 4) (oa + 2048) s₁ s' ∧
@@ -1380,31 +1380,31 @@ theorem sqAB_tr (hρ : ρ.length = 32) :
     (fun _ _ ⟨hl, hx, hy⟩ => ⟨hl, hx.2, hy.2⟩) fun _ _ h => h)
     fun _ hx => WP.mono (sqAB_ok hcs C hx.1 hx.2.1 hx.2.2) fun _ h => ⟨⟨_, h.1.b⟩, h.2⟩
 
-theorem fin16_tr {oa oz os : Nat} (ho : os < 2 ^ 31) {B : Nat → List Byte} :
+theorem fin16_tr {cm : Bool} {oa oz os : Nat} (ho : os < 2 ^ 31) {B : Nat → List Byte} :
     RelCT isa (fun x y => (S4H16 oa oz x os ∧ (∀ k < 4, seed4 x.mem (pa x (sc os)) k = B k) ∧ SqM x.mem (pa x (sc oz)) B 3) ∧
       (S4H16 oa oz y os ∧ (∀ k < 4, seed4 y.mem (pa y (sc os)) k = B k) ∧ SqM y.mem (pa y (sc oz)) B 3) ∧
-      x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (fin16 os oa oz) fun _ _ => True :=
-  RelCT.seq (RelCT.mono (half_tr S8.fin_fn rfl ho (P := fun x => S4H16 oa oz x os ∧
+      x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (fin16 os oa oz cm) fun _ _ => True :=
+  RelCT.seq (RelCT.mono (half_tr (S8.fin_fn cm) rfl ho (P := fun x => S4H16 oa oz x os ∧
       (∀ k < 4, seed4 x.mem (pa x (sc os)) k = B k) ∧ SqM x.mem (pa x (sc oz)) B 3) (fun _ h => h.1)
       fun _ _ h hv hm k => finPre h.1 h.2.1 h.2.2 hv hm k)
     (fun _ _ ⟨hx, hy, e1, e2⟩ => ⟨hx, hy, e1, e2, bytes136_eq hx.2.1 hy.2.1⟩) fun _ _ h => h)
     (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)
 
 include hcs C in
-theorem finA_tr : RelCT isa (Two rbs wbs (J2 rbs wbs ρ n e oz 3)) (fin16 0 oa oz) (Two rbs wbs (J3 rbs wbs ρ n e oz)) :=
+theorem finA_tr {cm : Bool} : RelCT isa (Two rbs wbs (J2 rbs wbs ρ n e oz 3)) (fin16 0 oa oz cm) (Two rbs wbs (J3 rbs wbs ρ n e oz)) :=
   RelCT.stepL hcs (RelCT.mono (fin16_tr (by decide)) (fun _ _ ⟨hl, hx, hy⟩ => ⟨⟨.of hx.1.lay C.a, hx.1.lo, hx.2.1⟩,
       ⟨.of hy.1.lay C.a, hy.1.lo, hy.2.1⟩, hl.eq (inS C.a), hl.2.2.2⟩) fun _ _ h => h)
     fun _ hx => WP.mono (finA_ok hcs C hx.1 hx.2.1 hx.2.2) fun _ h => ⟨⟨_, h.1⟩, h.2.2⟩
 
 include C in
-theorem finB_tr : RelCT isa (Two rbs wbs (J3 rbs wbs ρ n e oz)) (fin16 136 (oa + 2048) (oz + 8192)) fun _ _ => True :=
+theorem finB_tr {cm : Bool} : RelCT isa (Two rbs wbs (J3 rbs wbs ρ n e oz)) (fin16 136 (oa + 2048) (oz + 8192) cm) fun _ _ => True :=
   RelCT.mono (fin16_tr (by decide)) (fun _ _ ⟨hl, hx, hy⟩ => ⟨⟨.of hx.1.lay C.b, hx.1.hi, hx.2⟩,
       ⟨.of hy.1.lay C.b, hy.1.hi, hy.2⟩, hl.eq (inS C.b), hl.2.2.2⟩) fun _ _ h => h
 
 include hcs C in
 /-- The constant time of the eight entries, for a given `ρ`. -/
-theorem oct16_tr (he : e + 8 ≤ 256) (hij : ∀ k < 8, (e + k) / n < 4 ∧ (e + k) % n < 4) :
-    RelCT isa (RQ rbs wbs ρ n e 0) (oct16 n e oa oz) fun _ _ => True := by
+theorem oct16_tr {cm : Bool} (he : e + 8 ≤ 256) (hij : ∀ k < 8, (e + k) / n < 4 ∧ (e + k) % n < 4) :
+    RelCT isa (RQ rbs wbs ρ n e 0) (oct16 n e oa oz cm) fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (P := fun _ : PLift (ρ.length = 32) => RQ rbs wbs ρ n e 0) fun ⟨hρ⟩ => ?_)
     (fun x y h => ⟨⟨by rw [← h.2.1.sb]; simp [bytesAt]⟩, h⟩) fun _ _ h => h
   unfold oct16
@@ -1523,10 +1523,10 @@ theorem fin3Pre {oa oz os : Nat} {s s1 : State} (h : S4H16 oa oz s os) {B : Nat 
   exact (ce_sq s1 (by decide) (by decide) (by rw [k.gpr (by decide)]; exact h.kZ.sub_right (Region.sub_prefix (by decide)))
     (by rw [hm]; exact q)).congr fun j hj => (ce_seed4 h hm k hB j (Nat.lt_succ_of_lt hj)).symm
 
-theorem fin3At_ok {oa oz os : Nat} (ho : os < 2 ^ 31) {s : State} (h : S4H16 oa oz s os) {B : Nat → List Byte}
+theorem fin3At_ok {cm : Bool} {oa oz os : Nat} (ho : os < 2 ^ 31) {s : State} (h : S4H16 oa oz s os) {B : Nat → List Byte}
     (hB : ∀ k < 4, seed4 s.mem (pa s (sc os)) k = B k) (q : Sq3 s.mem (pa s (sc oz)) B 3) :
-    WP isa (fin3At os oa oz) s (S3Post16 oa oz B s) := by
-  refine WP.seq (WP.mono (glueCall_ok (k := fin3K) S8.fin3_fn.ok S8.fin3_fn.nosp S8.fin3_fn.depth_le (s8Glue_ok os oa oz ho h.offA h.offZ s)
+    WP isa (fin3At os oa oz cm) s (S3Post16 oa oz B s) := by
+  refine WP.seq (WP.mono (glueCall_ok (k := fin3K) (S8.fin3_fn cm).ok (S8.fin3_fn cm).nosp (S8.fin3_fn cm).depth_le (s8Glue_ok os oa oz ho h.offA h.offZ s)
     (fun s1 hv hm k => fin3Pre h hB q hv hm k) h.c h.w) fun s2 ⟨hP, s1, hV, hm, k1, s₂, hm₂, hg₂, hq⟩ => ?_)
   refine WP.mono (and15_ok s2) fun s3 ⟨⟨h15, hm3⟩, k3⟩ => ?_
   have hsd := fun k (hk : k < 3) => ce_seed4 h hm k1 hB k (Nat.lt_succ_of_lt hk)
@@ -1541,11 +1541,11 @@ theorem fin3At_ok {oa oz os : Nat} (ho : os < 2 ^ 31) {s : State} (h : S4H16 oa 
     rw [hm3]
     rwa [poly4W, pBytes_true, pa, off_add] at this
 
-theorem fin3At_tr {oa oz os : Nat} (ho : os < 2 ^ 31) {B : Nat → List Byte} :
+theorem fin3At_tr {cm : Bool} {oa oz os : Nat} (ho : os < 2 ^ 31) {B : Nat → List Byte} :
     RelCT isa (fun x y => (S4H16 oa oz x os ∧ (∀ k < 4, seed4 x.mem (pa x (sc os)) k = B k) ∧ Sq3 x.mem (pa x (sc oz)) B 3) ∧
       (S4H16 oa oz y os ∧ (∀ k < 4, seed4 y.mem (pa y (sc os)) k = B k) ∧ Sq3 y.mem (pa y (sc oz)) B 3) ∧
-      x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (fin3At os oa oz) fun _ _ => True :=
-  RelCT.seq (RelCT.mono (half_tr S8.fin3_fn rfl ho (P := fun x => S4H16 oa oz x os ∧
+      x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (fin3At os oa oz cm) fun _ _ => True :=
+  RelCT.seq (RelCT.mono (half_tr (S8.fin3_fn cm) rfl ho (P := fun x => S4H16 oa oz x os ∧
       (∀ k < 4, seed4 x.mem (pa x (sc os)) k = B k) ∧ Sq3 x.mem (pa x (sc oz)) B 3) (fun _ h => h.1)
       fun _ _ h hv hm k => fin3Pre h.1 h.2.1 h.2.2 hv hm k)
     (fun _ _ ⟨hx, hy, e1, e2⟩ => ⟨hx, hy, e1, e2, bytes136_eq hx.2.1 hy.2.1⟩) fun _ _ h => h)
@@ -1583,14 +1583,14 @@ namespace KeyGen16
 open KeyGen VG.Impl.MlKem.X86_64.Top16
 
 /-- The matrix, from any invariant `I e` whose steps are those of one entry, of four and of eight. -/
-theorem mat_ok' {K : Kem16} (s8 : Bool) (p : String × Prog isa) {I : Nat → State → Prop}
+theorem mat_ok' {cm : Bool} {K : Kem16} (s8 : Bool) (p : String × Prog isa) {I : Nat → State → Prop}
     (h1 : ∀ e < K.L.k * K.L.k, 4 * (K.L.k * K.L.k / 4) ≤ e → ∀ s, I e s →
       WP isa (sampleIJ16 (sc (K.oA + 512 * e)) (e / K.L.k) (e % K.L.k) (sc K.oW)) s (I (e + 1)))
     (h4 : ∀ q < K.L.k * K.L.k / 4, ∀ s, I (4 * q) s →
       WP isa (quad16 p K.L.k (4 * q) (sc (K.oA + 512 * (4 * q))) (sc K.oW)) s (I (4 * q + 4)))
     (h8 : K.L.k = 4 → ∀ q < 2, ∀ s, I (8 * q) s →
-      WP isa (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW) s (I (8 * q + 8)))
-    {s : State} (h : I 0 s) : WP isa (mat K s8 p) s (I (K.L.k * K.L.k)) := by
+      WP isa (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW cm) s (I (8 * q + 8)))
+    {s : State} (h : I 0 s) : WP isa (mat K s8 p cm) s (I (K.L.k * K.L.k)) := by
   unfold mat
   split
   · next hk =>
@@ -1598,14 +1598,14 @@ theorem mat_ok' {K : Kem16} (s8 : Bool) (p : String × Prog isa) {I : Nat → St
     exact WP.seq (WP.mono (h8 hk.1 0 (by decide) s h) fun s₁ h₁ => h8 hk.1 1 (by decide) s₁ h₁)
   · exact samples16_ok' p K.L.k K.oA (sc K.oW) h1 h4 h
 
-theorem mat_tr' {K : Kem16} (s8 : Bool) (p : String × Prog isa) {R : Nat → State → State → Prop}
+theorem mat_tr' {cm : Bool} {K : Kem16} (s8 : Bool) (p : String × Prog isa) {R : Nat → State → State → Prop}
     (h1 : ∀ e < K.L.k * K.L.k, 4 * (K.L.k * K.L.k / 4) ≤ e →
       RelCT isa (R e) (sampleIJ16 (sc (K.oA + 512 * e)) (e / K.L.k) (e % K.L.k) (sc K.oW)) (R (e + 1)))
     (h4 : ∀ q < K.L.k * K.L.k / 4,
       RelCT isa (R (4 * q)) (quad16 p K.L.k (4 * q) (sc (K.oA + 512 * (4 * q))) (sc K.oW)) (R (4 * q + 4)))
     (h8 : K.L.k = 4 → ∀ q < 2,
-      RelCT isa (R (8 * q)) (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW) (R (8 * q + 8))) :
-    RelCT isa (R 0) (mat K s8 p) (R (K.L.k * K.L.k)) := by
+      RelCT isa (R (8 * q)) (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW cm) (R (8 * q + 8))) :
+    RelCT isa (R 0) (mat K s8 p cm) (R (K.L.k * K.L.k)) := by
   unfold mat
   split
   · next hk =>
@@ -1661,8 +1661,8 @@ theorem quad_step {n : String} {c : Prog isa} (v : S16Ok c) {q : Nat} (hq : q < 
   have ⟨ka, kA⟩ := matKeep_ok W hp h.a hP hc.2
   exact ⟨ka, h.m.four h.a.sb L₀ hP kA h15 hres⟩
 
-theorem oct_step (hk : K.L.k = 4) {q : Nat} (hq : q < 2) {s : State} (h : KB16 K (8 * q) σ s) :
-    WP isa (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW) s (KB16 K (8 * q + 8) σ) := by
+theorem oct_step {cm : Bool} (hk : K.L.k = 4) {q : Nat} (hq : q < 2) {s : State} (h : KB16 K (8 * q) σ s) :
+    WP isa (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW cm) s (KB16 K (8 * q + 8) σ) := by
   have hc := W.ko hk q hq
   simp only [koChk, Bool.and_eq_true] at hc
   have L₀ := h.a.kc.lay W hp
@@ -1672,8 +1672,8 @@ theorem oct_step (hk : K.L.k = 4) {q : Nat} (hq : q < 2) {s : State} (h : KB16 K
   rw [hk] at m
   exact ⟨ka, by rw [hk]; exact m.eight L₀ hP kA h15 hB hA⟩
 
-theorem samples_ok (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {s : State} (h : KB16 K 0 σ s) :
-    WP isa (mat K s8 (n, c)) s (KB16 K (K.L.k * K.L.k) σ) :=
+theorem samples_ok {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {s : State} (h : KB16 K 0 σ s) :
+    WP isa (mat K s8 (n, c) cm) s (KB16 K (K.L.k * K.L.k) σ) :=
   mat_ok' s8 (n, c) (I := fun e => KB16 K e σ) (fun _ he he' _ hs => sample_step W hp he he' hs)
     (fun _ hq _ hs => quad_step W hp v hq hs) (fun hk _ hq _ hs => oct_step W hp hk hq hs) h
 

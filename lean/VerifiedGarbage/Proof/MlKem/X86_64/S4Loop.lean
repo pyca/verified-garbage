@@ -473,21 +473,21 @@ theorem loop_ok {s₀ : State} {K b N : Nat} (hK : K < 4) (hN : 0 < N) (hN' : 8 
 
 omit hp in
 /-- The 48 bytes of the iterations `b + t` to `b + t + 15`. -/
-theorem zbytes {s₀ : State} {K b t : Nat} (ht : t + 16 ≤ 168) (hbt : b + t + 16 ≤ 280) {s : State}
-    (h : LAtW w16 σ s₀ K b t s) {i : Nat} (hi : i < 48) :
+theorem zbytes {s₀ : State} {K b t : Nat} (ht : t + 16 ≤ 168) (hbt : b + t + 16 ≤ 280) {s : State} (h : LBW w16 σ s₀ K b s)
+    (hr : s.gpr .rsi = at' σ (oBuf + 504 * K) + BitVec.ofNat 64 (3 * t)) {i : Nat} (hi : i < 48) :
     (byteZ (s.mem.readW (s.gpr .rsi) 512) i).toNat = (xofByte (B σ K) (3 * (b + t) + i)).toNat := by
-  rw [byteZ, byte_readW _ _ (by bdd_omega), out_byte h (by bdd_omega) (by bdd_omega)]
+  rw [byteZ, byte_readW _ _ (by bdd_omega), h.out_byte hr (by bdd_omega) (by bdd_omega)]
 
 omit hp in
 /-- Candidate `k` of the 48 bytes, candidate `k % 8` of the four chunks of its lane. -/
 theorem zcand_eq {s₀ : State} {K b t : Nat} (ht : t + 16 ≤ 168) (hbt : b + t + 16 ≤ 280) {s : State}
-    (h : LAtW w16 σ s₀ K b t s) {k : Nat} (hk : k < 32) :
+    (h : LBW w16 σ s₀ K b s) (hr : s.gpr .rsi = at' σ (oBuf + 504 * K) + BitVec.ofNat 64 (3 * t)) {k : Nat} (hk : k < 32) :
     candN (fun i => (byteZ (s.mem.readW (s.gpr .rsi) 512) i).toNat) k =
       cand4 (xofByte (B σ K)) (3 * (b + t) + 12 * (k / 8)) (k % 8) := by
   unfold candN cand4 cb
   dsimp only
-  rw [zbytes ht hbt h (i := 3 * (k / 2) + k % 2) (by bdd_omega),
-    zbytes ht hbt h (i := 3 * (k / 2) + k % 2 + 1) (by bdd_omega), show k % 8 % 2 = k % 2 by omega_arith]
+  rw [zbytes ht hbt h hr (i := 3 * (k / 2) + k % 2) (by bdd_omega),
+    zbytes ht hbt h hr (i := 3 * (k / 2) + k % 2 + 1) (by bdd_omega), show k % 8 % 2 = k % 2 by omega_arith]
   obtain e : 3 * (b + t) + 12 * (k / 8) + 3 * (k % 8 / 2) = 3 * (b + t) + 3 * (k / 2) := by omega_arith
   split
   · rw [show 3 * (b + t) + (3 * (k / 2) + k % 2) = 3 * (b + t) + 3 * (k / 2) by bdd_omega,
@@ -630,7 +630,7 @@ theorem zmaskL_eq {s₀ : State} {K b t : Nat} (ht : t + 16 ≤ 168) (hbt : b + 
     zmaskL (s.mem.readW (s.gpr .rsi) 512) l =
       bsum (fun i => decide (cand4 (xofByte (B σ K)) (3 * (b + t) + 12 * l) i < 3329)) 8 :=
   bsum_congr fun i hi => by
-    rw [zcand_eq ht hbt h (by omega_arith), show (8 * l + i) / 8 = l by omega_arith, show (8 * l + i) % 8 = i by omega_arith]
+    rw [zcand_eq ht hbt h.lb h.rsi (by omega_arith), show (8 * l + i) / 8 = l by omega_arith, show (8 * l + i) % 8 = i by omega_arith]
 
 /-- The candidates of sixteen iterations and their mask. -/
 theorem zvec1_ok {s₀ : State} {K b t : Nat} (hK : K < 4) (ht : t + 16 ≤ 168) {s : State} (h : LAtW w16 σ s₀ K b t s)
@@ -667,7 +667,7 @@ theorem zlaneW_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) (h
   obtain ⟨s, h, hlen, z⟩ := hz
   obtain hc' : ∀ l < 4, ∀ k < 8, candN (fun i => (byteZ (s.mem.readW (s.gpr .rsi) 512) i).toNat) (8 * l + k) =
       cand4 (xofByte (B σ K)) (3 * (b + t) + 12 * l) k := fun l hl k hk => by
-    rw [zcand_eq ht hbt h (by omega_arith), show (8 * l + k) / 8 = l by omega_arith,
+    rw [zcand_eq ht hbt h.lb h.rsi (by omega_arith), show (8 * l + k) / 8 = l by omega_arith,
       show (8 * l + k) % 8 = k by omega_arith]
   exact WP.mono (zlane_ok hp rfl hK h hlen hc' hl z) fun s'' z' =>
     ⟨⟨s, h, hlen, z'⟩, by rw [z'.gpr _ (by decide) (by decide) (by decide), z.gpr _ (by decide) (by decide) (by decide)]⟩

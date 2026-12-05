@@ -223,29 +223,30 @@ polynomials, for any 16-bit sampler `c`: `Top` proves the functions, and
 `Written` what they write, from these. -/
 
 /-- The matrix, eight entries at a time. -/
-abbrev mat8 : Prog isa :=
-  .seq (oct16 4 0 kem1024w.oA kem1024w.oW) (oct16 4 8 (kem1024w.oA + 4096) kem1024w.oW)
+abbrev mat8 (cm : Bool) : Prog isa :=
+  .seq (oct16 4 0 kem1024w.oA kem1024w.oW cm) (oct16 4 8 (kem1024w.oA + 4096) kem1024w.oW cm)
 
 theorem mat1024_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
-    ctlOk (Top16.mat kem1024w v.callee.s8 (m, c)) = true := by
+    ctlOk (Top16.mat kem1024w v.callee.s8 (m, c) v.callee.cmp) = true := by
   generalize v.callee.s8 = s8
   cases s8
   · s16_ctl v c S kpke1024
-  · exact (by decide +kernel : ctlOk mat8 = true)
+  · exact (by decide +kernel : ∀ cm, ctlOk (mat8 cm) = true) _
 
 theorem mat1024_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
-    (Top16.mat kem1024w v.callee.s8 (m, c)).all (fun i => !isa.writesSp i) = true := by
+    (Top16.mat kem1024w v.callee.s8 (m, c) v.callee.cmp).all (fun i => !isa.writesSp i) = true := by
   generalize v.callee.s8 = s8
   cases s8
   · s16_sp v c S kpke1024
-  · exact (Code.all_of_spTest (by decide +kernel) : mat8.all (fun i => !isa.writesSp i) = true)
+  · generalize v.callee.cmp = cm
+    exact (Code.all_of_spTest (by cases cm <;> decide +kernel) : (mat8 cm).all (fun i => !isa.writesSp i) = true)
 
 theorem mat1024_xd (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
-    xdLe 32 (Top16.mat kem1024w v.callee.s8 (m, c)) = true := by
+    xdLe 32 (Top16.mat kem1024w v.callee.s8 (m, c) v.callee.cmp) = true := by
   generalize v.callee.s8 = s8
   cases s8
   · s16_xd v c S kpke1024
-  · exact (by decide +kernel : xdLe 32 mat8 = true)
+  · exact (by decide +kernel : ∀ cm, xdLe 32 (mat8 cm) = true) _
 
 theorem keyGen16_1024_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
     ctlOk (kemKeyGen16 kem1024w v.callee (m, c)) = true := by

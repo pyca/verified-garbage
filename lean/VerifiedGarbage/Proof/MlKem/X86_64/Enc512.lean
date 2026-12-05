@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.Dec512
 public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeEnc
 public import VerifiedGarbage.Proof.MlKem.X86_64.DecMul
 public import VerifiedGarbage.Proof.MlKem.X86_64.KgMul16
+import VerifiedGarbage.Proof.MlKem.X86_64.S4Cmp
 import VerifiedGarbage.Proof.MlKem.PolyW
 public import VerifiedGarbage.Proof.MlKem.Bits
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -334,17 +335,6 @@ theorem cWords_ok {d : Nat} (hd : DS d) {s : State} (hc : KC d s) {v : Nat → Z
 
 /-! ## The masked store -/
 
-theorem foldl_bytes (g : Nat → Byte) (D : Addr) : ∀ (r : Nat) (m : Mem), r < 2 ^ 64 → ∀ j < r,
-    (List.range r).foldl (fun m j => m.writeW (D + BitVec.ofNat 64 j) (g j)) m (D + BitVec.ofNat 64 j) = g j
-  | 0, _, _, j, hj => absurd hj (Nat.not_lt_zero _)
-  | r + 1, m, hr, j, hj => by
-    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, writeW8_apply]
-    by_cases h : j = r
-    · rw [h, ite_eq_left rfl]
-    · rw [ite_eq_right (fun e => h (by
-        have := congrArg BitVec.toNat ((BitVec.add_right_inj _).mp e)
-        rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat] at this; omega)), foldl_bytes g D r m (by omega) j (by omega)]
-
 theorem kSt_ok {n : Nat} (hn : State.bOn (BitVec.ofNat 64 (2 ^ n - 1)) = List.range n) (hn' : n ≤ 64) {o c : Reg} {x : XReg} {s : State}
     (ha : s.gpr c = BitVec.ofNat 64 (2 ^ n - 1)) (hw : (Covers [⟨s.gpr o, n⟩] s.wr)) :
     WP isa (.block [.kStore8 (at_ o 0) c x]) s fun s' => ∃ m, s' = { s with mem := m } ∧ Frame [⟨s.gpr o, n⟩] s.mem m ∧
@@ -355,7 +345,7 @@ theorem kSt_ok {n : Nat} (hn : State.bOn (BitVec.ofNat 64 (2 ^ n - 1)) = List.ra
   refine WP.block_cons_iff.mpr ⟨{ s with mem := (List.range n).foldl (fun m j => m.writeW (s.gpr o + BitVec.ofNat 64 j) ((s.zmm x).extractLsb' (8 * j) 8)) s.mem }, ?_, WP.block_nil ⟨_, rfl, ?_, fun j hj => ?_⟩⟩
   rotate_left
   · exact foldl_bwrites_frame (fun j => (s.zmm x).extractLsb' (8 * j) 8) (List.range n) (fun j h => ⟨_, List.mem_singleton_self _, hj j h⟩) (Frame.refl _ _)
-  · exact foldl_bytes (fun j => (s.zmm x).extractLsb' (8 * j) 8) _ n _ (by omega) j hj
+  · exact S4.foldl_bytes (fun j => (s.zmm x).extractLsb' (8 * j) 8) _ n _ (by omega) j hj
   · simp only [exec, State.storeMasked512B, ea, ha, hn]
     exact ifp (show ∀ j ∈ List.range n, InRegions s.wr (s.gpr o + BitVec.ofNat 64 j) 1 from
       fun j h => hw _ _ ⟨_, List.mem_singleton_self _, hj j h⟩) _ _

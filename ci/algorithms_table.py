@@ -72,6 +72,7 @@ FEATURES = {
     "avx512ifma": "AVX-512 IFMA",
     "avx512vl": "AVX-512VL",
     "avx512bw": "AVX-512BW",
+    "avx512vbmi2": "AVX-512 VBMI2",
     "avx512fp16": "AVX-512 FP16",
     "avx2": "AVX2",
     "avx": "AVX",
@@ -79,6 +80,7 @@ FEATURES = {
     "bmi2": "BMI2",
     "adx": "ADX",
     "sve2": "SVE2",
+    "popcnt": None,
 }
 
 # Features that come with others: every CPU with the key's has the value's

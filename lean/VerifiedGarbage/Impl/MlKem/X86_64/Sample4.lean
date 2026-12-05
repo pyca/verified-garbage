@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Sample
 public import VerifiedGarbage.Impl.Sha3.X86_64.X4
 
 /-!
-# ML-KEM on x86-64: `vg_mlkem_sample_ntt4`, `vg_mlkem_sample_ntt4_avx2` and `_avx512`
+# ML-KEM on x86-64: `vg_mlkem_sample_ntt4`, `vg_mlkem_sample_ntt4_avx2`, `_avx512` and `_vbmi2`
 
 `sampleNTT4(seeds = rdi, a = rsi, scratch = rdx) -> eax` runs `SampleNTT`
 on four seeds. The baseline implementation (`sampleNTT4`) calls
@@ -63,6 +63,13 @@ their mask of those less than `q` in `eax`, a byte for each lane (`zcand`:
 Otherwise it runs two `vgrp`. Its first runs are ten of them and a `vgrp`
 (168 iterations, the 64 bytes each loads within the buffer), and its second
 seven (112).
+
+`vg_mlkem16_sample_ntt4_vbmi2` (`c`) stores the candidates less than `q` of all
+four lanes at once (`cgrp`): `vpcompressw` moves them to the bottom of `zmm0`,
+and `popcnt` counts them (`compr`). While `j ≤ 224` it stores the whole vector
+(`cplain`), and after that only the words before `a[256]` (`cmask`), so it needs
+no smaller groups: its first runs are ten of `cgrp` and one of the last eight
+iterations (`chalf`), whose load ends where the buffer does.
 
 Only if a seed has fewer than 256 coefficients (`tail4`), the states are
 still there: the code squeezes two more blocks of each seed to its buffer
@@ -333,6 +340,36 @@ def zgrp : Prog isa :=
 /-- Sixteen iterations of the loop; `r10` counts down. -/
 def zbody : Prog isa := .seq zgrp (.block [.alu .sub .r10 (.imm 1)])
 
+/-- The candidates of `zmm0` whose bits of `eax` are 1 to the bottom of `zmm0`, in
+order, and their count to `rax`. -/
+def compr : List Instr := [.vpcompressw .xmm0 .rax .xmm0, .popcnt .rax .rax]
+
+/-- The 32 words of `zmm0` to `a[j..]`, and `j` advanced by `rax`. -/
+def cplain : List Instr := [.vmovdqu32Store aJ16 .xmm0, .alu .add .rdi (.reg .rax)]
+
+/-- The words of `zmm0` that end by `a[256]` to `a[j..]`, for `j ≥ 225`, with a
+mask of their `512 - 2 j` bytes, and `j` advanced by `rax`, but not past 256. -/
+def cmask : List Instr :=
+  [.mov32 .rcx (.imm 512), .alu .sub .rcx (.reg .rdi), .alu .sub .rcx (.reg .rdi), .mov32 .rdx (.imm 1),
+    .shiftCl .shl .rdx, .alu .sub .rdx (.imm 1), .kStore8 aJ16 .rdx .xmm0, .alu .add .rdi (.reg .rax),
+    .mov32 .rcx (.imm 256), .alu .cmp .rdi (.reg .rcx), .cmov .ae .rdi (.reg .rcx)]
+
+/-- `cplain` if `j ≤ 224`, and otherwise `cmask`; then `rsi` moves by 48 bytes. -/
+def cput : Prog isa :=
+  .seq (.block [.alu .cmp .rdi (.imm 225)]) (.seq (.ite .b (.block cplain) (.block cmask)) (.block [.alu .add .rsi (.imm 48)]))
+
+/-- Sixteen iterations of the loop, for 16-bit coefficients, with
+`vpcompressw`. -/
+def cgrp : Prog isa := .seq (.block (zcand ++ compr)) cput
+
+/-- `cgrp`; `r10` counts down. -/
+def cbody : Prog isa := .seq cgrp (.block [.alu .sub .r10 (.imm 1)])
+
+/-- Eight iterations of the loop, the last sixteen candidates of the 48 bytes
+that end where these eight's do. -/
+def chalf : Prog isa :=
+  .seq (.block ([.alu .sub .rsi (.imm 24)] ++ zcand ++ [.alu32 .and .rax (.imm 0xffff0000)] ++ compr)) cput
+
 /-- The setup of the loop of seed `k`. -/
 def setup (k : Nat) (w16 : Bool := false) (n : Nat := 21) : List Instr :=
   [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * k))),
@@ -347,8 +384,11 @@ def epi : List Instr :=
 
 /-- 168 iterations of the loop on the buffer of seed `k`, to polynomial
 `k`, and `j` kept. -/
-def run1 (k : Nat) (w16 : Bool := false) (z : Bool := false) : Prog isa :=
-  if z ∧ w16 then
+def run1 (k : Nat) (w16 : Bool := false) (z : Bool := false) (c : Bool := false) : Prog isa :=
+  if c ∧ w16 then
+    .seq (.block (setup k w16 10 ++ zcstLoad))
+      (.seq (.loop cbody .ne) (.seq chalf (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi])))
+  else if z ∧ w16 then
     .seq (.block (setup k w16 10 ++ zcstLoad))
       (.seq (.loop zbody .ne) (.seq (vgrp w16) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi])))
   else .seq (.block (setup k w16 ++ cstLoad)) (.seq (.loop (vbody w16) .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
@@ -361,8 +401,9 @@ def contSetup (k : Nat) (w16 : Bool := false) (n : Nat := 14) : List Instr :=
 
 /-- 112 more iterations of the loop, on the buffer of seed `k` (bytes 504
 to 839 of its output), and `j` kept. -/
-def run2 (k : Nat) (w16 : Bool := false) (z : Bool := false) : Prog isa :=
-  if z ∧ w16 then .seq (.block (contSetup k w16 7 ++ zcstLoad)) (.seq (.loop zbody .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
+def run2 (k : Nat) (w16 : Bool := false) (z : Bool := false) (c : Bool := false) : Prog isa :=
+  if c ∧ w16 then .seq (.block (contSetup k w16 7 ++ zcstLoad)) (.seq (.loop cbody .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
+  else if z ∧ w16 then .seq (.block (contSetup k w16 7 ++ zcstLoad)) (.seq (.loop zbody .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
   else .seq (.block (contSetup k w16 ++ cstLoad)) (.seq (.loop (vbody w16) .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
 
 /-- `r14` is 1 if every seed has 256 coefficients, and 0 otherwise: the AND of
@@ -371,21 +412,21 @@ def cntFlags : List Instr := .mov32 .r14 (.imm 1) :: (List.range 4).flatMap fun 
   [.mov .rax (.mem (at_ .rbx (oCnt + 8 * k))), .shift .shr .rax 8, .alu32 .and .r14 (.reg .rax)]
 
 /-- Two more blocks of each seed, and 112 more iterations on each. -/
-def more4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+def more4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) (c : Bool := false) : Prog isa :=
   .seq (.block [.mov32 .r14 (.imm 1)]) (.seq (squeezes 0 2 fast sq) (.seq (.block tabAddr)
-    (.seq (run2 0 w16 fast) (.seq (run2 1 w16 fast) (.seq (run2 2 w16 fast) (.seq (run2 3 w16 fast) (.block cntFlags)))))))
+    (.seq (run2 0 w16 fast c) (.seq (run2 1 w16 fast c) (.seq (run2 2 w16 fast c) (.seq (run2 3 w16 fast c) (.block cntFlags)))))))
 
 /-- If a seed has fewer than 256 coefficients, `more4`; then the return
 value. `vzeroupper` clears the upper halves of the vector registers, so that
 the caller's SSE code does not pay for mixing them. -/
-def tail4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+def tail4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) (c : Bool := false) : Prog isa :=
   .seq (.block (cntFlags ++ ([.alu32 .cmp .r14 (.imm 0)] : List Instr)))
-    (.seq (.ite .e (more4 fast w16 sq) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
+    (.seq (.ite .e (more4 fast w16 sq c) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
 
 /-- The sampling from the first three blocks of each seed's output, and the return. -/
-def fin4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+def fin4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) (c : Bool := false) : Prog isa :=
   .seq (.block tabAddr)
-    (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (.seq (run1 3 w16 fast) (tail4 fast w16 sq)))))
+    (.seq (run1 0 w16 fast c) (.seq (run1 1 w16 fast c) (.seq (run1 2 w16 fast c) (.seq (run1 3 w16 fast c) (tail4 fast w16 sq c)))))
 
 /-- `vg_mlkem16_sample_ntt4_avx2` (`w16`, with `squeezeCall` for `sq`). -/
 def sampleNTT4Avx2 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast)

@@ -74,24 +74,24 @@ def cntFlags3 : List Instr := .mov32 .r14 (.imm 1) :: (List.range 3).flatMap fun
   [.mov .rax (.mem (at_ .rbx (oCnt + 8 * k))), .shift .shr .rax 8, .alu32 .and .r14 (.reg .rax)]
 
 /-- Two more blocks of each state, and 112 more iterations on each of the first three seeds. -/
-def more3 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+def more3 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) (c : Bool := false) : Prog isa :=
   .seq (.block [.mov32 .r14 (.imm 1)]) (.seq (squeezes 0 2 fast sq) (.seq (.block tabAddr)
-    (.seq (run2 0 w16 fast) (.seq (run2 1 w16 fast) (.seq (run2 2 w16 fast) (.block cntFlags3))))))
+    (.seq (run2 0 w16 fast c) (.seq (run2 1 w16 fast c) (.seq (run2 2 w16 fast c) (.block cntFlags3))))))
 
 /-- If one of the first three seeds has fewer than 256 coefficients, `more3`; then the return value. -/
-def tail3 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+def tail3 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) (c : Bool := false) : Prog isa :=
   .seq (.block (cntFlags3 ++ ([.alu32 .cmp .r14 (.imm 0)] : List Instr)))
-    (.seq (.ite .e (more3 fast w16 sq) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
+    (.seq (.ite .e (more3 fast w16 sq c) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
 
 /-- What the samplers of three seeds end with: the sampling, and the return. -/
-def sampleTail (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
-  .seq (.block tabAddr) (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (tail3 fast w16 sq))))
+def sampleTail (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) (c : Bool := false) : Prog isa :=
+  .seq (.block tabAddr) (.seq (run1 0 w16 fast c) (.seq (run1 1 w16 fast c) (.seq (run1 2 w16 fast c) (tail3 fast w16 sq c))))
 
 /-- `sampleTail`, with 16-bit coefficients, as a call of a function, which the samplers of
 three seeds share. -/
-def tailCall (fast : Bool) : Prog isa :=
-  .call (bif fast then "vg_mlkem16_sample_tail_avx512" else "vg_mlkem16_sample_tail_avx2")
-    (sampleTail fast true (squeezeCall fast))
+def tailCall (fast : Bool) (c : Bool := false) : Prog isa :=
+  .call (bif c then "vg_mlkem16_sample_tail_vbmi2" else bif fast then "vg_mlkem16_sample_tail_avx512" else "vg_mlkem16_sample_tail_avx2")
+    (sampleTail fast true (squeezeCall fast) c)
 
 /-- Three entries of the matrix and three blocks of `H`'s sponge, with
 32-bit coefficients or, if `w16`, 16-bit ones. -/
@@ -228,26 +228,28 @@ def prfJ (fast : Bool) (sq : Prog isa := squeeze fast) : Prog isa :=
 
 /-! ## The samplers as emitted
 
-They call `squeezeCall`, and those of three seeds `tailCall`. -/
+They call `squeezeCall`, and those of three seeds `tailCall`. With `c`, for `fast`, they are the
+ones of CPUs with AVX512_VBMI2 (`Sample4.cbody`), named `_vbmi2`. -/
 
 /-- `fin4` with AVX-512 and 16-bit coefficients, as a call of a function,
 which `vg_mlkem16_sample_ntt4_avx512` and `Sample8.fin` share. -/
-def finCall : Prog isa := .call "vg_mlkem16_sample_fin_avx512" (fin4 true true (squeezeCall true))
+def finCall (c : Bool := false) : Prog isa :=
+  .call (bif c then "vg_mlkem16_sample_fin_vbmi2" else "vg_mlkem16_sample_fin_avx512") (fin4 true true (squeezeCall true) c)
 
-/-- `vg_mlkem16_sample_ntt4_avx2` and `_avx512`. -/
-def ntt4C (fast : Bool) : Prog isa :=
-  sampleNTT4Avx2 fast true (squeezeCall fast) (bif fast then finCall else fin4 fast true (squeezeCall fast))
+/-- `vg_mlkem16_sample_ntt4_avx2` and `_avx512`, or with `c` `_vbmi2`. -/
+def ntt4C (fast : Bool) (c : Bool := false) : Prog isa :=
+  sampleNTT4Avx2 fast true (squeezeCall fast) (bif fast then finCall c else fin4 fast true (squeezeCall fast) c)
 
 /-- `vg_mlkem16_sample_hash_avx2` and `_avx512`. -/
-def sampleHC (fast : Bool) : Prog isa := sampleH fast true (squeezeCall fast) (tailCall fast)
+def sampleHC (fast : Bool) (c : Bool := false) : Prog isa := sampleH fast true (squeezeCall fast) (tailCall fast c)
 
 /-- `vg_mlkem16_sample_hash2_avx2` and `_avx512`, for `m = 2`. -/
-def sampleHMC (fast : Bool) (m : Nat) : Prog isa := sampleHM fast m (squeezeCall fast) (tailCall fast)
+def sampleHMC (fast : Bool) (m : Nat) (c : Bool := false) : Prog isa := sampleHM fast m (squeezeCall fast) (tailCall fast c)
 
 /-- `vg_mlkem16_sample_prf_avx2` and `_avx512`. -/
-def samplePC (fast : Bool) : Prog isa := sampleP fast (squeezeCall fast) (tailCall fast)
+def samplePC (fast : Bool) (c : Bool := false) : Prog isa := sampleP fast (squeezeCall fast) (tailCall fast c)
 
 /-- `vg_mlkem16_sample_g_avx2` (and its code with AVX-512, which no caller has). -/
-def sampleGC (fast : Bool) : Prog isa := sampleG fast (squeezeCall fast) (tailCall fast)
+def sampleGC (fast : Bool) (c : Bool := false) : Prog isa := sampleG fast (squeezeCall fast) (tailCall fast c)
 
 end VG.Impl.MlKem.X86_64.Sample4

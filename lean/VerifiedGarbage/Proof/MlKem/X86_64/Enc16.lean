@@ -253,9 +253,9 @@ theorem quadE_step {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {
   refine WP.mono (quad16_ok v L₀ C.bs he hq) fun s' ⟨hP, h15, hres⟩ =>
     ⟨hP, h.i.keep hP hkc, by rw [L₀.keepBytes hP kB]; exact h.sb, h.m.four h.sb L₀ hP kA h15 hres⟩
 
-theorem octE_step (hk : K.L.k = 4) {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte}
+theorem octE_step {cm : Bool} (hk : K.L.k = 4) {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte}
     {e : Nat} (he : e + 8 ≤ 256) (hc : octEChk K (rbs ++ wbs) wbs C.chk E e = true) {s : State}
-    (h : EB16 K C E ek m r e s) : WP isa (oct16 4 e (K.oA + 512 * e) K.oW) s fun s' =>
+    (h : EB16 K C E ek m r e s) : WP isa (oct16 4 e (K.oA + 512 * e) K.oW cm) s fun s' =>
       PPostB s s' (octW (K.oA + 512 * e) K.oW) ∧ EB16 K C E ek m r (e + 8) s' := by
   simp only [octEChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨⟨hq, hkc⟩, kB⟩, kA⟩ := hc
@@ -284,9 +284,9 @@ structure EncChks (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool
   yP : ∀ N < 2 * K.L.k + 1, ∀ N' < 2 * K.L.k + 1, keepB bs [(rP K N, 512)] (prfO K N') 128 = true
   yR : ∀ N < 2 * K.L.k + 1, ∀ N' < N, keepB bs [(rP K N, 512)] (rP K N') 512 = true
 
-theorem mat_ok (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4)
+theorem mat_ok {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4)
     (hc : EncChks K (rbs ++ wbs) wbs C.chk E) {ek m r : List Byte} {s : State} (h : EIn K.L C E ek m r s)
-    (h15 : s.gpr .r15 = 1) : WP isa (encMat K s8 (n, c) E) s (EB16 K C E ek m r (K.L.k * K.L.k)) := by
+    (h15 : s.gpr .r15 = 1) : WP isa (encMat K s8 (n, c) E cm) s (EB16 K C E ek m r (K.L.k * K.L.k)) := by
   have hc₁ := hc.mat
   simp only [matChk, Bool.and_eq_true, decide_eq_true_eq] at hc₁
   have L₀ := C.lay h.out
@@ -401,9 +401,9 @@ theorem quadE_tr {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {E 
     fun x ⟨ek, m, r, eρ, hx⟩ => WP.mono (quadE_step v (by omega_using [he, h16]) hc hx) fun x' hx' =>
       ⟨⟨_, hx'.1⟩, ek, m, r, eρ, hx'.2⟩
 
-theorem octE_tr (hk : K.L.k = 4) {C : Ctx rbs wbs} {E : Ptr} {ρ : List Byte} {e : Nat}
+theorem octE_tr {cm : Bool} (hk : K.L.k = 4) {C : Ctx rbs wbs} {E : Ptr} {ρ : List Byte} {e : Nat}
     (he : e + 8 ≤ 16) (hc : octEChk K (rbs ++ wbs) wbs C.chk E e = true) :
-    RelCT isa (fun x y => LRel rbs wbs x y ∧ EBρ K C E ρ e x ∧ EBρ K C E ρ e y) (oct16 4 e (K.oA + 512 * e) K.oW)
+    RelCT isa (fun x y => LRel rbs wbs x y ∧ EBρ K C E ρ e x ∧ EBρ K C E ρ e y) (oct16 4 e (K.oA + 512 * e) K.oW cm)
       (fun x y => LRel rbs wbs x y ∧ EBρ K C E ρ (e + 8) x ∧ EBρ K C E ρ (e + 8) y) := by
   have hc' := hc
   simp only [octEChk, Bool.and_eq_true] at hc'
@@ -414,14 +414,14 @@ theorem octE_tr (hk : K.L.k = 4) {C : Ctx rbs wbs} {E : Ptr} {ρ : List Byte} {e
     fun x ⟨ek, m, r, eρ, hx⟩ => WP.mono (octE_step hk (by omega_using [he]) hc hx) fun x' hx' =>
       ⟨⟨_, hx'.1⟩, ek, m, r, eρ, hx'.2⟩
 
-theorem mat_tr (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4)
+theorem mat_tr {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4)
     (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
     (hij : ∀ e < K.L.k * K.L.k, (taint.check (X86_64.Taint.ofRegs [.rbx])
       (.block (setB (sc (oSB + 32)) (e % K.L.k) ++ setB (sc (oSB + 33)) (e / K.L.k))) (.block [])).isSome = true)
     {h : VG.Taint.Hint X86_64.Taint.T}
     (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, E.1]) (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) h).isSome = true)
     {ρ : List Byte} :
-    RelCT isa (fun x y => LRel rbs wbs x y ∧ EIρ K.L C E ρ x ∧ EIρ K.L C E ρ y) (encMat K s8 (n, c) E)
+    RelCT isa (fun x y => LRel rbs wbs x y ∧ EIρ K.L C E ρ x ∧ EIρ K.L C E ρ y) (encMat K s8 (n, c) E cm)
       (fun x y => LRel rbs wbs x y ∧ EBρ K C E ρ (K.L.k * K.L.k) x ∧ EBρ K C E ρ (K.L.k * K.L.k) y) := by
   have hc₁ := hc.mat
   have hc₁' := hc₁

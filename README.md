@@ -1923,7 +1923,7 @@ provider built on it.
 
 <td>✅</td>
 
-<td>✅ AVX-512F, AVX-512VL, AVX-512BW, AVX2</td>
+<td>✅ AVX-512F, AVX-512VL, AVX-512BW, AVX-512 VBMI2, AVX2</td>
 
 <td>✅ SHA extensions</td>
 
@@ -1943,7 +1943,7 @@ provider built on it.
 
 <td>✅</td>
 
-<td>✅ AVX-512F, AVX-512VL, AVX-512BW, AVX2</td>
+<td>✅ AVX-512F, AVX-512VL, AVX-512BW, AVX-512 VBMI2, AVX2</td>
 
 <td>✅ SHA extensions</td>
 

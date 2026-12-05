@@ -674,7 +674,7 @@ theorem cbdQ_ok {A : Arith} (hA : ArithOk A) {j : Nat} (hj : j < 4) {s : State} 
   exact ⟨⟨⟨f, seeds_keep L₀ hP.b h.q.sd (pkeep_spec hk).2.1 hs⟩, L₀.keepSq hP.b kA (by decide) (by decide) h.a,
     L₀.keepSq hP.b kB (by decide) (by decide) h.b⟩, Lay.keepPO L₀ hP.b kA h.pA, Lay.keepPO L₀ hP.b kB h.pB⟩
 
-theorem finQA_ok {s : State} (h : FT V.toEcWfB σ g 4 s) : WP isa (fin3At 0 K.oA K.oW) s fun s' =>
+theorem finQA_ok {cm : Bool} {s : State} (h : FT V.toEcWfB σ g 4 s) : WP isa (fin3At 0 K.oA K.oW cm) s fun s' =>
     FQ V.toEcWfB σ g 3 4 s' ∧ Sq3 s'.mem (pa s' (wB K)) (sB K σ 3) 3 := by
   have hB := h.q.seed (b := 0) (by decide)
   have hc := V.pr.ak
@@ -684,8 +684,8 @@ theorem finQA_ok {s : State} (h : FT V.toEcWfB σ g 4 s) : WP isa (fin3At 0 K.oA
       (EkF16.MatB16.three (K := K) h.q.fe.mat L₀ hP.b (pkeep_spec hc.1).2.2.1 (by rw [V.k3]; exact hP.r15) (by rw [V.k3]; exact hP.res)),
     seeds_keep L₀ hP.b h.q.sd (pkeep_spec hc.1).2.1 hc.2⟩, L₀.keepSq hP.b V.pr.aB (by decide) (by decide) h.b⟩
 
-theorem finQB_ok {s : State} (h : FQ V.toEcWfB σ g 3 4 s) (q : Sq3 s.mem (pa s (wB K)) (sB K σ 3) 3) :
-    WP isa (fin3At 102 (K.oA + 1536) (K.oW + 8192)) s (FP V.toEcWfB σ g 2) := by
+theorem finQB_ok {cm : Bool} {s : State} (h : FQ V.toEcWfB σ g 3 4 s) (q : Sq3 s.mem (pa s (wB K)) (sB K σ 3) 3) :
+    WP isa (fin3At 102 (K.oA + 1536) (K.oW + 8192) cm) s (FP V.toEcWfB σ g 2) := by
   have hB := h.seed (b := 3) (by decide)
   have hc := V.pr.bk
   rw [qkeep, Bool.and_eq_true] at hc
@@ -693,8 +693,8 @@ theorem finQB_ok {s : State} (h : FQ V.toEcWfB σ g 3 4 s) (q : Sq3 s.mem (pa s 
   exact WP.mono (fin3At_ok (by decide) (S4H16.of L₀ V.pr.b) hB q) fun s' hP => h.fe.three hP.b hc.1
     (EkF16.MatB16.three (K := K) h.fe.mat L₀ hP.b (pkeep_spec hc.1).2.2.1 (by rw [V.k3]; exact hP.r15) (by rw [V.k3]; exact hP.res))
 
-theorem pair_ok {A : Arith} (hA : ArithOk A) {s : State} (h : FP V.toEcWfB σ (gI K σ) 0 s) :
-    WP isa (EncapsHP16.pair K A) s (FP V.toEcWfB σ (ecG K.L σ) 2) := by
+theorem pair_ok {cm : Bool} {A : Arith} (hA : ArithOk A) {s : State} (h : FP V.toEcWfB σ (gI K σ) 0 s) :
+    WP isa (EncapsHP16.pair K A cm) s (FP V.toEcWfB σ (ecG K.L σ) 2) := by
   unfold EncapsHP16.pair
   refine WP.seq (WP.mono (seedsQ_ok V h) fun s₁ h₁ => WP.seq (WP.mono (startQA_ok V h₁) fun s₂ h₂ =>
     WP.seq (WP.mono (startQB_ok V h₂.1 h₂.2) fun s₃ h₃ => WP.seq (WP.mono (squeezeQ_ok V h₃) fun s₄ h₄ =>
@@ -1046,10 +1046,10 @@ theorem squeezeQ_tr : RelCT isa (R K.L fun σ s => FR V.toEcWfB σ (g σ) 0 0 s)
   rw [sB_pub pub] at a₂ b₂
   exact ⟨⟨ρE K σ₁, rhoE_length _ h₁.q⟩, ⟨.of h₁.q.fe.lay V.pr.q, h₁.a, h₁.b⟩, ⟨.of h₂.q.fe.lay V.pr.q, a₂, b₂⟩, l.eq (inS V.pr.a), l.2.2.2⟩
 
-theorem finQ_tr {I : State → State → Prop} {oa oz b : Nat} (ho : 34 * b < 2 ^ 31) (hb : b + 4 ≤ 8)
+theorem finQ_tr {cm : Bool} {I : State → State → Prop} {oa oz b : Nat} (ho : 34 * b < 2 ^ 31) (hb : b + 4 ≤ 8)
     (hc : s4_16Chk (ecB K.L) (ecW K.L) oa oz (34 * b) = true) {e c : Nat}
     (hI : ∀ σ s, I σ s → FQ V.toEcWfB σ (g σ) e c s ∧ S8.Sq3 s.mem (pa s (sc oz)) (sB K σ b) 3) :
-    RelCT isa (R K.L I) (fin3At (34 * b) oa oz) fun _ _ => True := by
+    RelCT isa (R K.L I) (fin3At (34 * b) oa oz cm) fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (Q := fun _ _ => True) fun (B : Nat → List Byte) => fin3At_tr ho (B := B)) ?_ fun _ _ h => h
   rintro x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩
   obtain ⟨q₁, a₁⟩ := hI _ _ h₁
@@ -1058,7 +1058,7 @@ theorem finQ_tr {I : State → State → Prop} {oa oz b : Nat} (ho : 34 * b < 2 
   rw [sB_pub pub] at a₂
   exact ⟨sB K σ₁ b, ⟨.of q₁.fe.lay hc, q₁.seed hb, a₁⟩, ⟨.of q₂.fe.lay hc, q₂.sd_eq pub hb, a₂⟩, l.eq (inS hc), l.2.2.2⟩
 
-theorem pair_tr {A : Arith} (hA : ArithOk A) : RelCT isa (R K.L fun σ s => FP V.toEcWfB σ (gI K σ) 0 s) (EncapsHP16.pair K A)
+theorem pair_tr {cm : Bool} {A : Arith} (hA : ArithOk A) : RelCT isa (R K.L fun σ s => FP V.toEcWfB σ (gI K σ) 0 s) (EncapsHP16.pair K A cm)
     (R K.L fun σ s => FP V.toEcWfB σ (ecG K.L σ) 2 s) := by
   obtain ⟨_, krT⟩ := V.krT₈
   unfold EncapsHP16.pair
@@ -1175,7 +1175,7 @@ elab "closedP_in " v:ident g:ident p:ident : tactic => withMainContext do
 
 /-- What holds of both ways to sample the rows holds of the one taken. -/
 theorem rows_of {K : Kem16} {c : Callee4} {g p : Prog isa} {P : Prog isa → Prop}
-    (h₁ : P (.seq (EncapsHP16.pair K c.arith) (EncapsHP16.frag K c.arith c.prfName p 2)))
+    (h₁ : P (.seq (EncapsHP16.pair K c.arith c.cmp) (EncapsHP16.frag K c.arith c.prfName p 2)))
     (h₂ : P (.seq (EncapsHP16.frag0 K c.arith c.gName g)
       (.seq (EncapsHP16.frag K c.arith c.prfName p 1) (EncapsHP16.frag K c.arith c.prfName p 2)))) :
     P (EncapsHP16.rows K c g p) := by
@@ -1191,6 +1191,7 @@ tactic_template "ecp_ctl " v:ident g:ident p:ident G:ident P:ident hK:ident : ta
     | with_reducible apply rows_of (P := fun c => ctlOk c = true)
     | (closedP_in $v $g $p; decide +kernel) | (code_whnf; closedP_in $v $g $p; decide +kernel)
     | with_reducible exact ($v).arith.cbd16.ctl
+    | with_reducible exact S8.fin_ctl _ | with_reducible exact S8.fin3_ctl _
     | (code_whnf; with_reducible apply ctlOk_seq) | (code_whnf; with_reducible apply ctlOk_ite)
     | (code_whnf; with_reducible apply ctlOk_call)))
 
@@ -1202,6 +1203,7 @@ tactic_template "ecp_sp " v:ident g:ident p:ident G:ident P:ident hK:ident : tac
     | (closedP_in $v $g $p; exact Code.all_of_spTest (by decide +kernel))
     | (code_whnf; closedP_in $v $g $p; exact Code.all_of_spTest (by decide +kernel))
     | with_reducible exact ($v).arith.cbd16.sp
+    | with_reducible exact S8.fin_sp _ | with_reducible exact S8.fin3_sp _
     | (code_whnf; with_reducible apply all_seq) | (code_whnf; with_reducible apply all_ite)
     | (code_whnf; with_reducible apply all_call)))
 

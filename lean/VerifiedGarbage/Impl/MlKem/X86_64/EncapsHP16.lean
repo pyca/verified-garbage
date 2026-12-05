@@ -95,16 +95,16 @@ def cbd8 (A : Arith) (j : Nat) : Prog isa :=
 is also the fourth of the first group), the squeezes of their six entries, of `G` and of
 `PRF₂(r, 3)`, …, `PRF₂(r, 6)`, `(K, r)` to `G` and the polynomials sampled from the outputs of `PRF₂`,
 before the working space they are in is used again, and the entries. -/
-def pair (A : Arith) : Prog isa :=
+def pair (A : Arith) (c : Bool := false) : Prog isa :=
   .seq (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8)
     (.seq (start16 0 K.oA K.oW) (.seq (start16 102 (K.oA + 1536) (K.oW + 8192)) (.seq (squeezeG16 K.oW oG)
       (.seq (copy (sc oG) (sc (K.oW + (Sample4.oBuf + 504 * 3))) 64)
-        (.seq (seqR (cbd8 K A) 0 4) (.seq (fin3At 0 K.oA K.oW) (fin3At 102 (K.oA + 1536) (K.oW + 8192))))))))
+        (.seq (seqR (cbd8 K A) 0 4) (.seq (fin3At 0 K.oA K.oW c) (fin3At 102 (K.oA + 1536) (K.oW + 8192) c)))))))
 
 /-- The rows of `Â` and the noise: the first two at once if the implementation has
 the functions of eight states. -/
 def rows (c : Callee4) (g p : Prog isa) : Prog isa :=
-  if c.s8 = true then .seq (pair K c.arith) (frag K c.arith c.prfName p 2)
+  if c.s8 = true then .seq (pair K c.arith c.cmp) (frag K c.arith c.prfName p 2)
   else .seq (frag0 K c.arith c.gName g) (.seq (frag K c.arith c.prfName p 1) (frag K c.arith c.prfName p 2))
 
 /-- `(K, r) = G` of the 64 bytes at `G` to `G`, and K-PKE.Encrypt of the key at `E` and the message

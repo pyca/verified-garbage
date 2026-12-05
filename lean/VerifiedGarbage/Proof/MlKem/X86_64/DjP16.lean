@@ -523,9 +523,9 @@ structure FnF (C : Cx K) (k oz os e : Nat) (σ s : State) : Prop where
   q : SqX k s.mem (pa s (sc oz)) (sd4 (C.rho σ) K.L.k e) 3 3
 
 /-- Three entries. -/
-theorem fin3_pc {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = K.oA + 512 * e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
+theorem fin3_pc {cm : Bool} {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = K.oA + 512 * e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
     (hq : ∀ σ s, Facts (fs σ) s → FnF C 3 oz os e σ s) (hk : ∀ σ, kp C (halfW oa oz) e ((fs' σ).map Fact.r) = true) :
-    Pc C (fin3At os oa oz) e fs (e + 3) fs' := by
+    Pc C (fin3At os oa oz cm) e fs (e + 3) fs' := by
   subst hoa
   refine ⟨fun σ s hp h => WP.mono (fin3At_ok ho (S4H16.of (W.lay hp h.dc) hc) (hq σ s h.f).h (hq σ s h.f).q) fun s' hP =>
     h.next W hp hP.b (hk σ) (hf σ s h.f) fun kA => EkF16.MatB16.three (K := K) h.m (W.lay hp h.dc) hP.b kA hP.r15 hP.res, ?_⟩
@@ -541,10 +541,10 @@ theorem fin3_pc {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' 
   exact ⟨_, ⟨.of hl.1 hc, q₁.h, q₁.q⟩, ⟨.of hl.2.1 hc, b₂, a₂⟩, hl.eq (p := sc 0) (l := 1) W.in0, hl.2.2.2⟩
 
 /-- Four entries. -/
-theorem fin4_pc {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = K.oA + 512 * e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
+theorem fin4_pc {cm : Bool} {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = K.oA + 512 * e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
     (hsb : ∀ σ s, Facts (fs σ) s → bytesAt s.mem (pa s (sc oSB)) 32 = C.rho σ)
     (hq : ∀ σ s, Facts (fs σ) s → FnF C 4 oz os e σ s) (hk : ∀ σ, kp C (halfW oa oz) e ((fs' σ).map Fact.r) = true) :
-    Pc C (fin16 os oa oz) e fs (e + 4) fs' := by
+    Pc C (fin16 os oa oz cm) e fs (e + 4) fs' := by
   subst hoa
   refine ⟨fun σ s hp h => WP.mono (fin16_ok ho (S4H16.of (W.lay hp h.dc) hc) (hq σ s h.f).h (hq σ s h.f).q) fun s' hP =>
     h.next W hp hP.b (hk σ) (hf σ s h.f) fun kA => ?_, ?_⟩
@@ -713,7 +713,7 @@ variable (W : C.Ok) (M : C.Msg) (F : S8Wf C) (hk : K.L.k = 3 ∨ K.L.k = 4) {gs 
 include W M hk hg
 
 include F in
-theorem seven_pc {e i : Nat} (he : e + 8 ≤ 4 * K.L.k) (hi : i < nb K.L) (S : SvWf C e qs) : Pc C (DecapsJ8.seven K e)
+theorem seven_pc {cm : Bool} {e i : Nat} (he : e + 8 ≤ 4 * K.L.k) (hi : i < nb K.L) (S : SvWf C e qs) : Pc C (DecapsJ8.seven K e cm)
     e (fun σ => fJ C i σ :: fZ C (3 * i) σ :: fR C σ :: gs σ) (e + 7) fun σ => fD C e σ :: fZ C (3 * i + 3) σ :: fR C σ :: gs σ := by
   have h16 : e + 8 ≤ 256 := by rcases hk with h | h <;> rw [h] at he <;> omega_using [he]
   unfold DecapsJ8.seven
@@ -891,7 +891,7 @@ theorem gloadC_pc : Pc (dcx K) (DecapsJ8.gload K) 0 (fun σ => [fQ 4 (by decide)
   refine (VG.Proof.MlKem.bytesAt_add _ _ 32 32).trans ?_
   rw [e₁, gE, ← e₂, pa, pa, ← off_add]
 
-theorem first_pc : Pc (dcx K) (DecapsJ8.first K) 0 (fun σ => [fZ (dcx K) 0 σ, fR (dcx K) σ, fM K σ]) 6 fun σ => [fD (dcx K) 0 σ, fZ (dcx K) 3 σ, fR (dcx K) σ, fG K σ, fM K σ] := by
+theorem first_pc {cm : Bool} : Pc (dcx K) (DecapsJ8.first K cm) 0 (fun σ => [fZ (dcx K) 0 σ, fR (dcx K) σ, fM K σ]) 6 fun σ => [fD (dcx K) 0 σ, fZ (dcx K) 3 σ, fR (dcx K) σ, fG K σ, fM K σ] := by
   have W := F.ok
   have hk := F.k34
   have hn : 0 < nb K.L := by rw [F.nk]; omega_using [hk]
@@ -924,7 +924,7 @@ theorem first_pc : Pc (dcx K) (DecapsJ8.first K) 0 (fun σ => [fZ (dcx K) 0 σ, 
   exact fin3_pc W (e := 3) (fun _ _ h => ⟨fD_of (by decide) h.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.1, h.2.2.2.2.2⟩) (by decide) rfl F.f.b.c
     (fun _ _ h => ⟨seeds4 (b := 3) h.2.1 (by decide), h.1⟩) fun _ => F.f.y
 
-theorem second_pc (S : SndWf K) (h4 : K.L.k = 4) : Pc (dcx K) (DecapsJ8.second K) 6 (fun σ => [fD (dcx K) 0 σ, fZ (dcx K) 3 σ, fR (dcx K) σ, fG K σ, fM K σ])
+theorem second_pc {cm : Bool} (S : SndWf K) (h4 : K.L.k = 4) : Pc (dcx K) (DecapsJ8.second K cm) 6 (fun σ => [fD (dcx K) 0 σ, fZ (dcx K) 3 σ, fR (dcx K) σ, fG K σ, fM K σ])
     13 fun σ => [fD (dcx K) 6 σ, fZ (dcx K) 6 σ, fR (dcx K) σ, fG K σ, fM K σ] := by
   have hn : 1 < nb K.L := by rw [F.nk, h4]; decide
   unfold DecapsJ8.second
@@ -1011,7 +1011,7 @@ theorem mat_pc (S : K.L.k = 4 → SndWf K) (c : Callee4) {b : Prog isa} (hA : Ar
   · rw [ifn (by rw [e]; decide), a₀, ifn (by rw [e]; decide), e]
     exact ⟨fun _ _ _ h => WP.block_nil_iff.mpr h, RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial⟩
   · rw [ifp e, a₀, ifp e]
-    have := second_pc F T (S e) e
+    have := second_pc (cm := c.cmp) F T (S e) e
     rw [e]
     exact this
 
@@ -1163,8 +1163,8 @@ structure E8Wf (K : Kem16) : Prop where
   h : CpWf (ekx K) (sc oH) (sc (oHS (kJ K))) 32 16 [qR]
 
 /-- `ρ` to `SB`, `Â` and `H(ek)` to `H`. -/
-theorem matE_pc (F : E8Wf K) (W₀ : EcWfB K.L) (T : ∀ i < nb K.L, TOk (ekx K).regs (hblk (kJ K) i)) {n : String} {b : Prog isa} (hB : BatchHOk16 b) :
-    Pc (ekx K) (Encaps8.mat K n b) 0 (fun _ => []) 16 fun σ => [fB (sc oH) 32 (Spec.MlKem.H (ekE K.L σ)), fR (ekx K) σ] := by
+theorem matE_pc (F : E8Wf K) (W₀ : EcWfB K.L) (T : ∀ i < nb K.L, TOk (ekx K).regs (hblk (kJ K) i)) {cm : Bool} {n : String} {b : Prog isa} (hB : BatchHOk16 b) :
+    Pc (ekx K) (Encaps8.mat K n b cm) 0 (fun _ => []) 16 fun σ => [fB (sc oH) 32 (Spec.MlKem.H (ekE K.L σ)), fR (ekx K) σ] := by
   have W := ekx_ok W₀
   have M := ekx_msg F.hb W₀ T
   have hr := F.r
@@ -1207,7 +1207,7 @@ theorem kemEncaps8_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : 
     (hctl : ctlOk (kemEncaps8 K v.callee b) = true) (σ : State) (hp : (encK K.L).pre σ) :
     ∃ t s', Exec isa (kemEncaps8 K v.callee b) σ t s' ∧ abiPreserved σ s' ∧ (encK K.L).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₁ h₁ =>
-    WP.seq (WP.mono ((matE_pc (n := v.callee.hashName) E F.toEcWfB T hB).ok σ s₁ hp (eSt h₁)) fun s₂ h₂ =>
+    WP.seq (WP.mono ((matE_pc (cm := v.callee.cmp) (n := v.callee.hashName) E F.toEcWfB T hB).ok σ s₁ hp (eSt h₁)) fun s₂ h₂ =>
       WP.seq (WP.mono (hashesF16_ok F hp (eMI E h₂)) fun s₃ h₃ =>
         WP.seq (WP.mono (ifRest16_ok hK v F h₃) fun s₄ h₄ =>
           WP.seq (WP.mono (out16_ok F h₄) fun s₅ h₅ =>
@@ -1219,7 +1219,7 @@ open EkF16 Ek DjP16 in
 theorem kemEncaps8_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16HWf K) (E : E8Wf K)
     (T : ∀ i < Encaps.nb K.L, TOk (ekx K).regs (Encaps16.hblk (DecapsJ8.kJ K) i)) {b : Prog isa} (hB : BatchHOk16 b) :
     ConstantTime isa (encK K.L).pre (encK K.L).pub (kemEncaps8 K v.callee b) := by
-  have M := matE_pc (n := v.callee.hashName) E F.toEcWfB T hB
+  have M := matE_pc (cm := v.callee.cmp) (n := v.callee.hashName) E F.toEcWfB T hB
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemEncaps8
   refine RelCT.seq (relInv (I' := fun σ s => St (ekx K) σ 0 [] s) (fun σ s hp hs => by subst hs; exact WP.mono (pro_ok F.toEcWfB hp) fun _ h => eSt h) pro_tr) ?_

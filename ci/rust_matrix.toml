@@ -329,7 +329,9 @@ avx,avx2,sha512,sha,ssse3 | rsa_oaep_pairs cpu
 # `_ifma` instances of Poly1305, ChaCha20 and ChaCha20-Poly1305); VAES,
 # VPCLMULQDQ and AVX512BW, for vg_aes_ctr32_vaes, vg_ghash_vpclmul
 # and the AES-GCM and AES-CMAC instances calling them (AES-GCM's
-# with its 512-bit loops), and XTS's 512-bit one-pass instances; and
+# with its 512-bit loops), and XTS's 512-bit one-pass instances;
+# AVX512_VBMI2, for ML-KEM's `_vbmi2` functions (skx runs its `_avx512`
+# ones); and
 # AES-GCM's instances with both in 256-bit registers alone, which a
 # chip with AVX512BW never chooses; and
 # RSAES-PKCS1-v1_5 decryption and RSASSA-PSS signing with
@@ -359,7 +361,7 @@ avx,avx2,sha512,sha,ssse3 | rsa_oaep_pairs cpu
 chip = "icx"
 shards = 2
 runs = """
-- | x25519 ed25519 p256 p384 p521 rsa ffdh dsa_parameters message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs aes_gcm aes_xts cmac chacha20 poly1305 cpu
+- | x25519 ed25519 p256 p384 p521 rsa ffdh dsa_parameters message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs aes_gcm aes_xts cmac chacha20 poly1305 mlkem cpu
 avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl | ed25519 dsa_parameters_dispatch rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pairs message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
 avx,avx2,avx512f,bmi1,bmi2,adx,avx512ifma,avx512vl | dsa_parameters_dispatch rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pairs cpu
 avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl,sha,ssse3 | rsa_oaep_pairs cpu

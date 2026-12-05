@@ -91,28 +91,28 @@ theorem end_ok {X : Mem → Prop} {s : State} (h : PCW w16 X σ 4 s) :
   · rw [hm]; exact h.polys k hk f e
 
 /-- The sampling from the first three blocks, and the return. -/
-theorem fin4_ok {fast : Bool} {s : State} (h : SqTW w16 σ 0 3 s) :
-    WP isa (fin4 fast w16) s fun s' => (sample4KW w16).post σ s' ∧ gprPreserved σ s' := by
+theorem fin4_ok {fast c : Bool} {s : State} (h : SqTW w16 σ 0 3 s) :
+    WP isa (fin4 fast w16 (c := c)) s fun s' => (sample4KW w16).post σ s' ∧ gprPreserved σ s' := by
   refine WP.seq (WP.mono (p1_zero_ok h) fun _ p₀ => ?_)
   refine WP.seq (WP.mono (run1_ok hp (by decide) p₀) fun _ p₁ => WP.seq (WP.mono (run1_ok hp (by decide) p₁)
     fun _ p₂ => WP.seq (WP.mono (run1_ok hp (by decide) p₂) fun _ p₃ =>
       WP.seq (WP.mono (run1_ok hp (by decide) p₃) fun _ p₄ => ?_))))
   unfold tail4
-  refine WP.seq (WP.mono (check_ok hp p₄) fun _ c => WP.seq (WP.mono (branch_ok hp c) fun s₅ d => ?_))
+  refine WP.seq (WP.mono (check_ok hp p₄) fun _ q => WP.seq (WP.mono (branch_ok hp q) fun s₅ d => ?_))
   exact WP.block_append (WP.mono (vz_ok s₅) fun _ ⟨hm, hk⟩ => end_ok hp (d.pc.keep hm hk (by decide)))
 
 /-- Everything after the prologue, the round constants and the padded seeds. -/
-theorem body_ok {fast : Bool} {s : State} (h : SqInvW w16 σ 0 s) :
-    WP isa (.seq (squeezes 0 3 fast) (fin4 fast w16)) s fun s' => (sample4KW w16).post σ s' ∧ gprPreserved σ s' :=
+theorem body_ok {fast c : Bool} {s : State} (h : SqInvW w16 σ 0 s) :
+    WP isa (.seq (squeezes 0 3 fast) (fin4 fast w16 (c := c))) s fun s' => (sample4KW w16).post σ s' ∧ gprPreserved σ s' :=
   WP.seq (WP.mono (sqTs_ok (fast := fast) hp (by decide) (by decide) (sqT_of h)) fun _ ⟨q₃, _⟩ => fin4_ok hp q₃)
 
 end
 
-theorem correct {fast : Bool} (σ : State) (hs : (sample4KW w16).pre σ) :
-    ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleNTT4Avx2 fast w16) σ t s' ∧ abiPreserved σ s' ∧
+theorem correct {fast : Bool} (c : Bool := false) (σ : State) (hs : (sample4KW w16).pre σ) :
+    ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleNTT4Avx2 fast w16 (fin := Impl.MlKem.X86_64.Sample4.fin4 fast w16 (c := c))) σ t s' ∧ abiPreserved σ s' ∧
       (sample4KW w16).post σ s' := by
   have hp := preW_of hs
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (start_ok hp) fun _ h => body_ok (fast := fast) hp h)
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> cases w16 <;> decide +kernel) he hF.2, hF.1⟩
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (start_ok hp) fun _ h => body_ok (fast := fast) (c := c) hp h)
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> cases w16 <;> cases c <;> decide +kernel) he hF.2, hF.1⟩
 
 end VG.Proof.MlKem.X86_64.S4

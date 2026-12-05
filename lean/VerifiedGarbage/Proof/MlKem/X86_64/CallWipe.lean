@@ -234,6 +234,7 @@ tactic_template "ecp_xd " v:ident g:ident p:ident G:ident P:ident hK:ident : tac
     | with_reducible apply xdLe_callee ($hK).enc
     | (code_whnf; closedP_in $v $g $p; decide +kernel)
     | with_reducible apply xdLe_callee ($v).arith.cbd16
+    | with_reducible apply xdLe_s8 (S8.fin_fn _) (by decide) | with_reducible apply xdLe_s8 (S8.fin3_fn _) (by decide)
     | with_reducible exact xdLe_seqR_zero _ _ | with_reducible apply xdLe_seqR_succ
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
     | (code_whnf; with_reducible apply xdLe_call)))
