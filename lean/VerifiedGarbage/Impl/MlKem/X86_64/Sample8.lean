@@ -20,10 +20,10 @@ own, by three functions:
 * `fin(seeds = rdi, a = rsi, scratch = rdx) -> eax` is the rest of that
   function, from the three blocks: it returns the polynomials of a group.
 
-Where only six seeds are needed, the two fourth states compute `PRF₂(σ, 1)`,
-…, `PRF₂(σ, 6)`, one in each of them for every permutation:
+Where only six seeds are needed, the two fourth states compute `(K, r) = G(m)`
+in the first permutation, and `PRF₂(r, 3)` to `PRF₂(r, 6)` in the others:
 
-* `squeezeP8(p = rdi, q = rsi, σ = rdx)` is `squeeze8` with those, which it
+* `squeezeG8(p = rdi, q = rsi, m = rdx)` is `squeeze8` with those, which it
   leaves in the buffers of the fourth states;
 * `fin3(seeds = rdi, a = rsi, scratch = rdx) -> eax` is `fin` for the first
   three seeds of a group.
@@ -53,7 +53,7 @@ def step8 : Prog isa :=
     (.seq Impl.Sha3.X86_64.X4R.permute8R (.block (ext .rdi .r8 ++ ext .rsi .r9 ++
       ([.alu .add .r8 (.imm 168), .alu .add .r9 (.imm 168)] : List Instr))))
 
-/-- `step8` as a call of a function, which `squeeze8` and `squeezeP8` share. -/
+/-- `step8` as a call of a function, which `squeeze8` and `squeezeG8` share. -/
 def stepCall : Prog isa := .call "vg_mlkem16_sample8_step_avx512" step8
 
 /-- The registers of `step8`, and the count of three squeezes in `r10`. -/
@@ -68,13 +68,23 @@ def squeeze8 (st : Prog isa := stepCall) : Prog isa :=
 /-- The polynomials of four seeds, from three blocks of each. -/
 def fin : Prog isa := .seq (.block pro) finCall
 
-/-! ## Three seeds in each group, and outputs of `PRF₂`
+/-! ## Three seeds in each group, `G`, and outputs of `PRF₂`
 
-`squeezeP8(p = rdi, q = rsi, σ = rdx)` is `squeeze8` for groups of three
-seeds: in each squeeze the fourth state of each group computes
-`PRF₂(σ, N)`, as `Sample4.sampleP`'s does, for `N` from 1 to 3 in the first
-group and from 4 to 6 in the second. The block of the fourth state, which
-no seed reads, starts with the output. `fin3` is `fin` for such a group. -/
+`squeezeG8(p = rdi, q = rsi, m = rdx)` is `squeeze8` for groups of three
+seeds: in the first squeeze the fourth state of the first group computes
+`(K, r) = G(m)`, of the 64 bytes at `m`, and in the two others the fourth state
+of each group computes `PRF₂(r, N)`, as `Sample4.sampleG`'s does, for `N` 3 and
+4 in the first group and 5 and 6 in the second. The block of the fourth state,
+which no seed reads, starts with the output. `fin3` is `fin` for such a group. -/
+
+/-- Lane `j` of the padded block of `G`'s input, at `r11`, to the fourth state of `p`. -/
+def gplane (p : Reg) (j : Nat) : List Instr :=
+  (if j < 8 then [.mov .rax (.mem (at_ .r11 (8 * j)))]
+    else if j = 8 then [.movImm64 .rax 0x8000000000000006#64]
+    else [.alu32 .xor .rax (.reg .rax)]) ++ ([.store (at_ p (32 * j + 24)) .rax] : List Instr)
+
+/-- The fourth state of `p`: the padded block of `G`'s input. -/
+def gload (p : Reg) : List Instr := (List.range 25).flatMap (gplane p)
 
 /-- Lane `j` of the padded block of `σ ‖ N` to the fourth state of `p`, with `σ` at `r11`, and
 lane 4 (`N` and SHAKE's suffix) `v` less `r10`. -/
@@ -87,11 +97,17 @@ def plane (p : Reg) (v j : Nat) : List Instr :=
 /-- The fourth state of `p`: the padded block of `σ ‖ N`. -/
 def pload (p : Reg) (v : Nat) : List Instr := (List.range 25).flatMap (plane p v)
 
-/-- Three blocks of each of the eight states, the fourth of each group computing `PRF₂(σ, N)`. -/
-def squeezeP8 (st : Prog isa := stepCall) : Prog isa :=
-  .seq (.block (.mov .r11 (.reg .rdx) :: init8))
-    (.loop (.seq (.block (pload .rdi 0x1f04 ++ pload .rsi 0x1f07))
-      (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne)
+/-- `r11` to `r`, the second half of `G`'s output in the buffer of the first fourth state, and
+one squeeze less. -/
+def gnext : List Instr :=
+  [.mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 (oBuf + 504 * 3 + 32))), .alu .sub .r10 (.imm 1)]
+
+/-- Three blocks of each of the eight states, the fourth of the first group computing `G` and then
+that of each group `PRF₂(r, N)`. -/
+def squeezeG8 (st : Prog isa := stepCall) : Prog isa :=
+  .seq (.block (.mov .r11 (.reg .rdx) :: init8)) (.seq (.block (gload .rdi)) (.seq st (.seq (.block gnext)
+    (.loop (.seq (.block (pload .rdi 0x1f05 ++ pload .rsi 0x1f07))
+      (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne))))
 
 /-- The polynomials of three seeds, from three blocks of each. -/
 def fin3 : Prog isa := .seq (.block pro) (tailCall true)

@@ -612,8 +612,12 @@ call {vg_zeroize_core}
 pub(crate) mod vg_mlkem16_sample8_fin3_avx512;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample8_squeeze_prf_avx512.rs"]
-pub(crate) mod vg_mlkem16_sample8_squeeze_prf_avx512;
+#[path = "internal/vg_mlkem16_sample8_squeeze_g_avx512.rs"]
+pub(crate) mod vg_mlkem16_sample8_squeeze_g_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_g_avx2.rs"]
+pub(crate) mod vg_mlkem16_sample_g_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_hash2_avx2.rs"]
