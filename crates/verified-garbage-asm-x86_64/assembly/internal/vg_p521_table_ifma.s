@@ -46,27 +46,24 @@ vg_p521_table_ifma:
 	mov QWORD PTR [rdi+2544], rax
 	mov QWORD PTR [rdi+2552], rax
 	mov QWORD PTR [rdi+2560], rax
-	mov rax, -1
+	xor eax, eax
 	mov QWORD PTR [rdi+2568], rax
 	mov QWORD PTR [rdi+2576], rax
-	xor eax, eax
+	mov rax, -1
 	mov QWORD PTR [rdi+2584], rax
+	xor eax, eax
 	mov QWORD PTR [rdi+2592], rax
 	mov QWORD PTR [rdi+2600], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2608], rax
-	mov QWORD PTR [rdi+2616], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+2624], rax
 	mov rax, -1
-	mov QWORD PTR [rdi+2632], rax
+	mov QWORD PTR [rdi+2616], rax
+	mov QWORD PTR [rdi+2624], rax
 	xor eax, eax
+	mov QWORD PTR [rdi+2632], rax
 	mov QWORD PTR [rdi+2640], rax
 	mov QWORD PTR [rdi+2648], rax
 	mov QWORD PTR [rdi+2656], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2664], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+2672], rax
 	mov QWORD PTR [rdi+2680], rax
 	mov QWORD PTR [rdi+2688], rax
@@ -97,8 +94,8 @@ vg_p521_table_ifma:
 	vmovdqu64 ymm9, YMMWORD PTR [rdi+3616]
 	vmovdqu64 ymm10, YMMWORD PTR [rdi+3648]
 	call {vg_p521_sqr4_ifma}
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+208]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+128]
 	vmovdqu64 ymm22, YMMWORD PTR [rdi+3328]
 	vpermq ymm23, ymm0, 0
 	vpermq ymm24, ymm22, 255
@@ -243,9 +240,9 @@ vg_p521_table_ifma:
 	vmovdqa64 ymm10, ymm25
 	vmovdqu64 YMMWORD PTR [rdi+4704], ymm23
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm31, YMMWORD PTR [r10+208]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+128]
 	vpermq ymm22, ymm0, 0
 	vpsllq ymm23, ymm22, 2
 	vpermq ymm24, ymm0, 170
@@ -412,10 +409,10 @@ vg_p521_table_ifma:
 	vpternlogq ymm26, ymm21, ymm31, 216
 	vmovdqu64 YMMWORD PTR [rdi+4000], ymm26
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm31, YMMWORD PTR [r10+160]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+168]
 	vmovdqu64 ymm22, YMMWORD PTR [rdi+3680]
 	vpermq ymm23, ymm0, 0
 	vpermq ymm24, ymm22, 0
@@ -628,8 +625,8 @@ vg_p521_table_ifma:
 	xor ebx, ebx
 20:
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+208]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+128]
 	vpermq ymm22, ymm0, 85
 	vpermq ymm23, ymm0, 170
 	vpermq ymm24, ymm0, 0
@@ -818,9 +815,9 @@ vg_p521_table_ifma:
 	vpternlogq ymm25, ymm24, ymm29, 216
 	vmovdqu64 YMMWORD PTR [rdi+4704], ymm25
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
 	vpermq ymm22, ymm0, 0
 	vpermq ymm23, ymm0, 85
 	vpermq ymm11, ymm0, 170
@@ -1331,7 +1328,7 @@ vg_p521_table_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+4672], ymm22
 	vmovdqu64 ymm22, YMMWORD PTR [rdx+320]
 	vmovdqu64 YMMWORD PTR [rdi+4704], ymm22
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm0, YMMWORD PTR [rdi+3328]
 	vpermq ymm0, ymm0, 0
 	vmovdqu64 ymm11, YMMWORD PTR [rdi+4384]
@@ -1377,7 +1374,7 @@ vg_p521_table_ifma:
 	vmovdqu64 ymm21, YMMWORD PTR [rdi+4704]
 	vpternlogq ymm21, ymm10, ymm29, 216
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
 	vpermq ymm22, ymm0, 170
 	vmovdqu64 YMMWORD PTR [rdi+3328], ymm22
 	vmovdqu64 ymm23, YMMWORD PTR [rdi+4384]
@@ -1434,7 +1431,7 @@ vg_p521_table_ifma:
 	vpermq ymm21, ymm10, 0
 	vpternlogq ymm10, ymm23, ymm29, 216
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm31, YMMWORD PTR [r10+128]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+176]
 	vpandq ymm0, ymm0, ymm31
 	vmovdqu64 YMMWORD PTR [rdi+4384], ymm0
 	vpandq ymm1, ymm1, ymm31

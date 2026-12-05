@@ -25,27 +25,28 @@ vg_p384_consts_ifma:
 	mov QWORD PTR [rdi+3400], rax
 	mov QWORD PTR [rdi+3408], rax
 	mov QWORD PTR [rdi+3416], rax
-	mov rax, -1
+	xor eax, eax
 	mov QWORD PTR [rdi+3424], rax
 	mov QWORD PTR [rdi+3432], rax
-	xor eax, eax
+	mov rax, -1
 	mov QWORD PTR [rdi+3440], rax
+	xor eax, eax
 	mov QWORD PTR [rdi+3448], rax
 	mov QWORD PTR [rdi+3456], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+3464], rax
+	mov rax, -1
 	mov QWORD PTR [rdi+3472], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+3480], rax
-	mov rax, -1
+	xor eax, eax
 	mov QWORD PTR [rdi+3488], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+3496], rax
+	movabs rax, -9187342138168278912
 	mov QWORD PTR [rdi+3504], rax
+	movabs rax, -9187333307715518336
 	mov QWORD PTR [rdi+3512], rax
-	mov rax, -1
+	movabs rax, -9187342138168278912
 	mov QWORD PTR [rdi+3520], rax
-	xor eax, eax
+	movabs rax, -9187333307715518336
 	mov QWORD PTR [rdi+3528], rax
 	ret
 	.p2align 6

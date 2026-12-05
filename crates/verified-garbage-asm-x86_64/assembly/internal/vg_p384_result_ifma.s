@@ -5,8 +5,8 @@
 // gives.
 
 vg_p384_result_ifma:
-	vmovdqu64 ymm31, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
 	vpbroadcastq ymm0, QWORD PTR [rdi+2496]
 	vpbroadcastq ymm16, QWORD PTR [rdi+2520]
 	vpxorq ymm17, ymm17, ymm17

@@ -28,8 +28,8 @@ vg_p521_add_ifma:
 	vpbroadcastq ymm10, QWORD PTR [rdi+4016]
 	vmovdqu64 ymm21, YMMWORD PTR [rdi+3648]
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm29, YMMWORD PTR [r10+160]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+168]
 	vpermq ymm22, ymm0, 0
 	vpbroadcastq ymm23, QWORD PTR [rdi+3704]
 	vpaddq ymm22, ymm22, ymm23
@@ -141,9 +141,9 @@ vg_p521_add_ifma:
 	vpternlogq ymm21, ymm24, ymm29, 216
 	vmovdqa64 ymm10, ymm22
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm31, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
 	vpaddq ymm22, ymm0, ymm0
 	vpbroadcastq ymm23, QWORD PTR [rdi+4040]
 	vpsubq ymm22, ymm22, ymm23
@@ -255,10 +255,10 @@ vg_p521_add_ifma:
 	vpternlogq ymm10, ymm24, ymm31, 216
 	vpternlogq ymm10, ymm25, ymm28, 216
 	call {vg_p521_mul4_ifma}
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm31, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
-	vmovdqu64 ymm27, YMMWORD PTR [r10+208]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
+	vmovdqu64 ymm27, YMMWORD PTR [r10+128]
 	vpermq ymm22, ymm0, 0
 	vpermq ymm23, ymm0, 85
 	vpermq ymm24, ymm0, 255

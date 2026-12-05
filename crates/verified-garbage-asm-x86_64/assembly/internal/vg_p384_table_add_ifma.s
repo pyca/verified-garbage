@@ -6,8 +6,8 @@
 
 vg_p384_table_add_ifma:
 	call {vg_p384_mul4_ifma}
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+208]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+128]
 	vpermq ymm16, ymm0, 85
 	vpermq ymm17, ymm0, 170
 	vpermq ymm18, ymm0, 0
@@ -145,9 +145,9 @@ vg_p384_table_add_ifma:
 	vpternlogq ymm19, ymm18, ymm29, 216
 	vmovdqu64 YMMWORD PTR [rdi+3232], ymm19
 	call {vg_p384_mul4_ifma}
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
 	vpermq ymm16, ymm0, 0
 	vpermq ymm17, ymm0, 85
 	vpermq ymm8, ymm0, 170

@@ -38,11 +38,11 @@ def ST : Nat := 3
 def SE : Nat := 0
 
 /-- The quadwords in which the masks of lanes are. -/
-def maskWords : List Nat := [1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0].map fun b => if b = 1 then 2 ^ 64 - 1 else 0
+def maskWords : List Nat := [0, 0, 1, 0, 0, 0, 1, 1, 0, 0].map fun b => if b = 1 then 2 ^ 64 - 1 else 0
 
 /-- Where in them the mask of the lanes `m` is. -/
 def maskAt (m : Nat) : Nat := match m with
-  | 1 => 1 | 2 => 7 | 4 => 10 | 8 => 2 | 3 => 0 | 12 => 3 | 6 => 4 | _ => 5
+  | 4 => 0 | 2 => 1 | 1 => 2 | 8 => 3 | 12 => 4 | 6 => 5 | _ => 6
 
 abbrev v (r : Nat) : VReg := vreg r
 def pad (d a b : Nat) : Instr := .eop (.bin .vpaddq (v d) (v a) (v b))
