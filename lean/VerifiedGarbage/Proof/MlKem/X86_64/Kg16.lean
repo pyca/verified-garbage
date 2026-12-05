@@ -890,20 +890,20 @@ theorem core_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L
   · rw [hP.pa r13_cs, hdk, hc.2]
 
 /-- `ŝ`, `t̂` encoded to the keys, and the keys' last pieces. -/
-theorem tail_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
-    WP isa (kgTail K M) s (KFin K.L σ) :=
-  WP.seq (WP.mono (core_ok W hp hK h) fun _ h' => fin_ok W hp h')
+theorem tail_ok (hK : KpkeOk K.L) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+    WP isa (kgTail K M kc) s (KFin K.L σ) :=
+  WP.seq (WP.mono (core_ok W hp hK h) fun _ h' => fin_ok P hP W hp h')
 
 end
 
-theorem tail_tr {K : Kem16} (hK : KpkeOk K.L) {M : KMul} (W : Kg16Wf K) :
-    RelCT isa (Rel2 (keyGenK K.L).pre (keyGenK K.L).pub (KRest16 K (2 * K.L.k))) (kgTail K M) fun _ _ => True := by
+theorem tail_tr {K : Kem16} (hK : KpkeOk K.L) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {M : KMul} (W : Kg16Wf K) :
+    RelCT isa (Rel2 (keyGenK K.L).pre (keyGenK K.L).pub (KRest16 K (2 * K.L.k))) (kgTail K M kc) fun _ _ => True := by
   unfold kgTail
   refine RelCT.seq (relInv (I' := KFinPre K.L) (fun σ s hp hs => core_ok W hp hK hs)
     (rel2_of (kpkeKgAt_trL hK r13_na rbx_na rbx_na rbx_na W.kp)
       fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ⟨kc_lrel W p₁ p₂ pub h₁.kc h₂.kc, ⟨h₁.redA, h₁.redS⟩,
         ⟨h₂.redA, h₂.redS⟩⟩)) ?_
-  exact RelCT.mono (fin_tr W fun h => h.kc) (fun _ _ h => h) fun _ _ _ => trivial
+  exact RelCT.mono (fin_tr W P hP fun h => h.kc) (fun _ _ h => h) fun _ _ _ => trivial
 
 end KeyGen16
 
@@ -1738,7 +1738,7 @@ theorem rest_ok (hK : KpkeOk K.L) (v : Sample4Impl) {s : State} (h : KR0 K σ s)
   refine WP.seq (WP.seq (WP.mono (prfs_ok W hp v h) fun s₀ h₀ => WP.mono (seqR_ok (I := fun k => KRest16 K k σ)
     (2 * K.L.k) 0 (fun k _ hk s hs => se_ok W hp v.arith (by omega_using [hk]) hs) s₀ h₀) fun s₁ h₁ => ?_))
   rw [Nat.zero_add] at h₁
-  exact tail_ok W hp hK h₁
+  exact tail_ok W hp hK v.keccak v.hkeccak h₁
 
 end
 

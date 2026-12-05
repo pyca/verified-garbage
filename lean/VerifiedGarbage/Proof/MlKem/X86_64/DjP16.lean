@@ -1208,7 +1208,7 @@ theorem kemEncaps8_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : 
     ∃ t s', Exec isa (kemEncaps8 K v.callee b) σ t s' ∧ abiPreserved σ s' ∧ (encK K.L).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₁ h₁ =>
     WP.seq (WP.mono ((matE_pc (cm := v.callee.cmp) (n := v.callee.hashName) E F.toEcWfB T hB).ok σ s₁ hp (eSt h₁)) fun s₂ h₂ =>
-      WP.seq (WP.mono (hashesF16_ok F hp (eMI E h₂)) fun s₃ h₃ =>
+      WP.seq (WP.mono (hashesF16_ok F v.keccak v.hkeccak hp (eMI E h₂)) fun s₃ h₃ =>
         WP.seq (WP.mono (ifRest16_ok hK v F h₃) fun s₄ h₄ =>
           WP.seq (WP.mono (out16_ok F h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin F.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
@@ -1225,7 +1225,7 @@ theorem kemEncaps8_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16H
   refine RelCT.seq (relInv (I' := fun σ s => St (ekx K) σ 0 [] s) (fun σ s hp hs => by subst hs; exact WP.mono (pro_ok F.toEcWfB hp) fun _ h => eSt h) pro_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => MI16 K σ (K.L.k * K.L.k) s) (fun σ s hp hs => WP.mono (M.ok σ s hp hs) fun _ h => eMI E h) M.tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => Enc16.EB16 K (ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ)
-    (ekG K.L σ).2 (K.L.k * K.L.k) s) (fun σ s hp hs => hashesF16_ok F hp hs) (hashesF16_tr F)) ?_
+    (ekG K.L σ).2 (K.L.k * K.L.k) s) (fun σ s hp hs => hashesF16_ok F v.keccak v.hkeccak hp hs) (hashesF16_tr F v.keccak v.hkeccak)) ?_
   refine RelCT.seq (relInv (I' := EncO16 F) (fun σ s _ hs => ifRest16_ok hK v F hs) (ifRest16_tr hK v F)) ?_
   refine RelCT.seq (relInv (I' := EKEnd K.L) (fun σ s _ hs => out16_ok F hs) (out16_tr F)) ?_
   exact RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial

@@ -68,7 +68,7 @@ open Encaps16 in
 16-bit polynomials, with the samplers `p` and the fragment `b` of the
 implementation `c`: the ciphertext straight to `ct`. -/
 def kemEncaps16 (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : Prog isa) : Prog isa :=
-  .seq (.block Encaps.pro) (.seq (matH K p c.hashName b) (.seq EncapsH.hashes
+  .seq (.block Encaps.pro) (.seq (matH K p c.hashName b) (.seq (EncapsH.hashes c.keccak)
     (.seq (ifOk (Top16.encRest K c (.r14, 0) (.r13, 0))) (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi)))))
 
 end VG.Impl.MlKem.X86_64

@@ -37,7 +37,7 @@ end Encaps8
 /-- The encapsulation of the parameter set of `K`, hashing the key, with eight Keccak states, with the fragment `b`
 of the implementation `c`. -/
 def kemEncaps8 (K : Kem16) (c : Callee4) (b : Prog isa) : Prog isa :=
-  .seq (.block Encaps.pro) (.seq (Encaps8.mat K c.hashName b c.cmp) (.seq EncapsH.hashes
+  .seq (.block Encaps.pro) (.seq (Encaps8.mat K c.hashName b c.cmp) (.seq (EncapsH.hashes c.keccak)
     (.seq (ifOk (Top16.encRest K c (.r14, 0) (.r13, 0))) (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi)))))
 
 /-- The encapsulation of an implementation with a 16-bit sampler `p` and a

@@ -189,6 +189,8 @@ tactic_template "kgh_ctl " v:ident b:ident p:ident B:ident P:ident hR:ident : ta
     | with_reducible exact batchH_call_ctl (hashBlocks_batch $v $B (by decide))
     | with_reducible exact ($P).ctl
     | with_reducible exact ($hR).ntt.ctl | with_reducible exact ($hR).row.ctl
+    | with_reducible exact ($v).kabs_ctl | with_reducible exact ($v).kpad_ctl | with_reducible exact ($v).ksqz_ctl
+    | with_reducible exact ($v).kperm_ctl _
     | (closedH_in $v $b $p; decide +kernel) | (code_whnf; closedH_in $v $b $p; decide +kernel)
     | with_reducible exact ($v).prfs_ctl _ _ _ _ | with_reducible exact ($v).arith.cbd16.ctl
     | (code_whnf; with_reducible apply ctlOk_seq) | (code_whnf; with_reducible apply ctlOk_ite)
@@ -200,6 +202,8 @@ tactic_template "kgh_sp " v:ident b:ident p:ident B:ident P:ident hR:ident : tac
     | with_reducible exact batchH_call_sp (hashBlocks_batch $v $B (by decide))
     | with_reducible exact ($P).sp
     | with_reducible exact ($hR).ntt.sp | with_reducible exact ($hR).row.sp
+    | with_reducible exact ($v).kabs_sp | with_reducible exact ($v).kpad_sp | with_reducible exact ($v).ksqz_sp
+    | with_reducible exact ($v).kperm_sp _
     | (closedH_in $v $b $p; exact Code.all_of_spTest (by decide +kernel))
     | (code_whnf; closedH_in $v $b $p; exact Code.all_of_spTest (by decide +kernel))
     | with_reducible exact ($v).prfs_sp _ _ _ _ | with_reducible exact ($v).arith.cbd16.sp
@@ -1188,6 +1192,8 @@ theorem rows_of {K : Kem16} {c : Callee4} {g p : Prog isa} {P : Prog isa → Pro
 tactic_template "ecp_ctl " v:ident g:ident p:ident G:ident P:ident hK:ident : tactic =>
   `(tactic| repeat' (first
     | with_reducible exact ($G).ctl | with_reducible exact ($P).ctl | with_reducible exact ($hK).enc.ctl
+    | with_reducible exact ($v).kabs_ctl | with_reducible exact ($v).kpad_ctl | with_reducible exact ($v).ksqz_ctl
+    | with_reducible exact ($v).kperm_ctl _
     | with_reducible apply rows_of (P := fun c => ctlOk c = true)
     | (closedP_in $v $g $p; decide +kernel) | (code_whnf; closedP_in $v $g $p; decide +kernel)
     | with_reducible exact ($v).arith.cbd16.ctl
@@ -1199,6 +1205,8 @@ tactic_template "ecp_ctl " v:ident g:ident p:ident G:ident P:ident hK:ident : ta
 tactic_template "ecp_sp " v:ident g:ident p:ident G:ident P:ident hK:ident : tactic =>
   `(tactic| repeat' (first
     | with_reducible exact ($G).sp | with_reducible exact ($P).sp | with_reducible exact ($hK).enc.sp
+    | with_reducible exact ($v).kabs_sp | with_reducible exact ($v).kpad_sp | with_reducible exact ($v).ksqz_sp
+    | with_reducible exact ($v).kperm_sp _
     | with_reducible apply rows_of (P := fun c : Prog isa => c.all _ = true)
     | (closedP_in $v $g $p; exact Code.all_of_spTest (by decide +kernel))
     | (code_whnf; closedP_in $v $g $p; exact Code.all_of_spTest (by decide +kernel))
