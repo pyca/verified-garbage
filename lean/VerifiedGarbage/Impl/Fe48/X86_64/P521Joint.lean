@@ -27,11 +27,11 @@ open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.W
 def jset : Prog isa :=
   .seq (.block ([.alu32 .xor .rax (.reg .rax)] ++ ((List.range 10).map fun i => .store (sc (SLOTS + 32 * (i + 1) + 24)) .rax) ++
     [.mov32 .rax (.imm 1), .store (sc (SLOTS + 24)) .rax] ++ (List.range 11).map fun i => lds 11 SLOTS i SE i)) <|
-  .seq sqr4 (.block (set1 11 SLOTS ++ [.mov32 .r15 (.imm 1)]))
+  .seq sqr4 (.block (set1 11 SLOTS ++ [.mov32 .r15 (.imm 1)] ++ load 11 SLOTS))
 
 /-- The entry in its slot added to the accumulator, or the accumulator set to it if it is the first (`r15` zero). -/
 def addOrSet (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e jset (f "add" add)) (.block (load 11 SLOTS))
+  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .ite .e jset (f "add" add)
 
 /-- `rdx` at the entry of the odd multiple of `Q` whose magnitude is in `r8`. -/
 def qAddr : List Instr :=
@@ -78,7 +78,7 @@ def jstep (c : Joint.Cfg) (add : Prog isa) (f : String → Prog isa → Prog isa
   .seq (qPass c add) <| .seq (gPass c add) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The accumulator's slots zero. -/
-def zeroA : List Instr := pxr 0 :: ((List.range 11).map fun i => sts 11 SLOTS SA i 0) ++ (List.range 11).map fun i => sts 11 SLOTS SB i 0
+def zeroA : List Instr := pxr 0 :: [SA, SB, ST].flatMap fun f => (List.range 11).map fun i => sts 11 SLOTS f i 0
 
 /-- What the loop starts from: the constants' address, no accumulator yet, and the counter. -/
 def jinit : List Instr :=

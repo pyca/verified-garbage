@@ -54,7 +54,7 @@ def carE : List Instr := match a with | .ifma => carI | .avx2 => Avx2.car
 
 /-- The accumulator doubled. -/
 def dbl : Prog isa :=
-  .seq (sqr4 a) <| .seq (.block (dbl1 8 SLOTS a)) <| .seq (sqr4 a) <| .seq (.block (dbl2 8 SLOTS a)) <| .seq (sqr4 a) (.block (dbl3 8 SLOTS a))
+  .seq (sqr4 a) <| .seq (.block (dbl1 8 SLOTS)) <| .seq (sqr4 a) <| .seq (.block (dbl2 8 SLOTS)) <| .seq (sqr4 a) (.block (dbl3 8 SLOTS a))
 
 /-- The entry in its slot added to the accumulator. -/
 def add : Prog isa :=
@@ -107,7 +107,7 @@ addition loads them. -/
 def step (K : JacWinCfg) (a : Vec := .ifma) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA)) <|
   .seq (.block K.tc.negY) <|
-  .seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS a ++ [.mov32 .r11 (.imm 5)])) <|
+  .seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS ++ [.mov32 .r11 (.imm 5)])) <|
   .seq (.loop (.seq (f "double" (dbl a)) (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
   .seq (f "add" (add a)) (.block [.alu .test .rbx (.reg .rbx)])
 

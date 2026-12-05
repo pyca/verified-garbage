@@ -229,10 +229,10 @@ attribute [local irreducible] VG.Spec.P384.p
 
 /-- The registers' elements, in slot `ST`. -/
 theorem ln_ok {s : State} {base : Addr} (hc : Ctx (par A) s) (hdi : s.gpr .rdi = base) {x : Nat → Fin p} {K : List Ent}
-    (hK : 4 ≤ K.length ∧ ∀ i < 4, (K.getD i .zero).b = 0 ∧ (K.getD i .zero).k = i ∧ (K.getD i .zero).u ≤ 31) (h : Holds 0 8 s K x) :
+    (hK : 4 ≤ K.length ∧ ∀ i < 4, (K.getD i .zero).b = 0 ∧ (K.getD i .zero).k = i ∧ (K.getD i .zero).u ≤ 41) (h : Holds 0 8 s K x) :
     WP isa (.block (carE A ++ save Impl.Fe48.X86_64.ST A)) s fun t => Vs (par A) s t ∧
       ∀ l < 4, ln base t.mem l < 2 * p ∧ Fin.ofNat p (ln base t.mem l) = x l := by
-  have h4 : Holds 0 8 s [⟨0, 0, 31⟩, ⟨0, 1, 31⟩, ⟨0, 2, 31⟩, ⟨0, 3, 31⟩] x := holds_le h ⟨hK.1, fun i hi => by
+  have h4 : Holds 0 8 s [⟨0, 0, 41⟩, ⟨0, 1, 41⟩, ⟨0, 2, 41⟩, ⟨0, 3, 41⟩] x := holds_le h ⟨hK.1, fun i hi => by
     have hi : i < 4 := hi
     obtain ⟨a, b, c⟩ := hK.2 i hi
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact ⟨a, b, c⟩⟩ fun _ _ => rfl
@@ -255,7 +255,7 @@ theorem out_ok {s : State} {base : Addr} (hc : Ctx (par A) s) (hdi : s.gpr .rdi 
   refine ⟨va.trans vt, fun l hl => (ht l hl).1, ?_, ?_, ?_⟩
   · rw [key 0 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, Bool.cond_true, fin2]; grind -lia
   · rw [key 1 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_false, fin2]; grind -lia
-  · rw [key 2 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_true, Bool.cond_false, fin1]; grind -lia
+  · rw [key 2 (by decide)]; simp only [outX, out1O, evF, accX, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_false, fin1]; grind -lia
 
 end
 
@@ -1375,6 +1375,13 @@ open VG.Proof.X25519.X86_64 (Keeps)
 
 theorem set1_chk : linChk (par A) 8 (one4 ++ fstK) (set1O 8 102) (set1 8 SLOTS A) = some () := pts.set.ok.2.1
 
+/-- The accumulator from the first entry. -/
+theorem fstX {m : Nat} [NeZero m] (x y : Fin m) : ∀ i < 7, outX (sq4 (outX (xyX x y) fstO)) (set1O 8 102) i = accX x y 1 (i + 4) := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [outX, sq4, set1O, fstO, evF, List.getD_cons_zero, List.getD_cons_succ, accX, xyX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
+      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3] <;> grind -lia
+
 theorem first_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat)} {P : Point Cv} {k : Nat} {s₀ s : State}
     (hL : VLay K size A) (hV : VV V A) (hkJ : k ≤ 2 * 32 ^ (K.J - 1)) (h : VFr K base size V P k s₀ s A) :
     WP isa (first K A).inline s fun t => VInv K base size V P k s₀ (K.J - 1) t A := by
@@ -1442,10 +1449,7 @@ theorem first_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Na
   have Ht : Holds 0 8 t accS fun i => accX x y 1 (i + 4) := by
     have hi' := holds_unch Fi.scr.rdi Fu.scr.rdi Uu (by simp) (by decide) hi
     refine holds_vk tv kt.2.1 (kt.1 _ (by decide)) (holds_le hi' (by decide) fun i hi => ?_)
-    have hi : i < 6 := hi
-    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5) with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [outX, set1O, fstO, evF, List.getD_cons_zero, List.getD_cons_succ, accX, xyX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
-        ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin6] <;> grind -lia
+    exact fstX x y i hi
   exact ⟨Ft, ⟨x, y, Et⟩, tb, by rw [kt.1 _ (by decide), ku.gpr _ (by decide), vi.gpr, vg.gpr]; exact f10, x, y, 1, Ht, fun hv => by rw [(OddWin.oe_top hv.1 (by omega) hkJ).2, mul_one_pt]; exact I⟩
 
 /-! ## The result -/

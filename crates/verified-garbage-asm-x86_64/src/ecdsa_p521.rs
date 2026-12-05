@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 /// The CPU features `vg_ecdsa_p521_verify_ifma` requires (`Artifact.features`).
-pub const VG_ECDSA_P521_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512IFMA);
+pub const VG_ECDSA_P521_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512IFMA);
 
 /// ECDSA signature verification over P-521 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 66 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 521 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
 ///
@@ -21,7 +21,7 @@ pub const VG_ECDSA_P521_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = v
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx512f`, `avx512vl`, `avx`, `bmi2`, `adx` and `avx512ifma` target features.
+/// * The CPU must support the `avx512f`, `avx512vl`, `avx`, `avx2`, `bmi2`, `adx` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_ifma(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -85,7 +85,7 @@ jmp 210f
 210:
 .base64 "SIH7QQIAAA=="
 jb 28b
-.base64 "SYn6SYHCiAkAAGLx/SjvwGLx/ih/R3Ni8f4of0d0YvH+KH9HdWLx/ih/R3Zi8f4of0d3YvH+KH9HeGLx/ih/R3li8f4of0d6YvH+KH9He2Lx/ih/R3xi8f4of0d9YvH+KH9HfmLx/ih/R39i8f4of4cAEAAAYvH+KH+HIBAAAGLx/ih/h0AQAABi8f4of4dgEAAAYvH+KH+HgBAAAGLx/ih/h6AQAABi8f4of4fAEAAAYvH+KH+H4BAAAGLx/ih/hwARAABi8f4ob0d+xOP9AMDUYvH+KG9Pf8Tj/QDJ1GLx/ihvlwAQAADE4/0A0tRi8f4ob58gEAAAxOP9ANvUYvH+KG+nQBAAAMTj/QDk1GLx/ihvr2AQAADE4/0A7dRi8f4ob7eAEAAAxOP9APbUYvH+KG+/oBAAAMTj/QD/1GJx/ihvh8AQAADEQ/0AwNRicf4ob4/gEAAAxEP9AMnUYnH+KG+XABEAAMRD/QDS1EUx/7sKAgAA"
+.base64 "SYn6SYHCiAkAAGLx/SjvwGLx/ih/R3Ni8f4of0d0YvH+KH9HdWLx/ih/R3Zi8f4of0d3YvH+KH9HeGLx/ih/R3li8f4of0d6YvH+KH9He2Lx/ih/R3xi8f4of0d9YvH+KH9HfmLx/ih/R39i8f4of4cAEAAAYvH+KH+HIBAAAGLx/ih/h0AQAABi8f4of4dgEAAAYvH+KH+HgBAAAGLx/ih/h6AQAABi8f4of4fAEAAAYvH+KH+H4BAAAGLx/ih/hwARAABi8f4of4cgEQAAYvH+KH+HQBEAAGLx/ih/h2ARAABi8f4of4eAEQAAYvH+KH+HoBEAAGLx/ih/h8ARAABi8f4of4fgEQAAYvH+KH+HABIAAGLx/ih/hyASAABi8f4of4dAEgAAYvH+KH+HYBIAAMX+b4fADwAAxXp+n2AOAADE4/0AwHXFpdTAxf5vj+APAADFen6fgA4AAMTj/QDJdcWl1MnF/m+XABAAAMV6fp+gDgAAxOP9ANJ1xaXU0sX+b58gEAAAxXp+n8AOAADE4/0A23XFpdTbxf5vp0AQAADFen6f4A4AAMTj/QDkdcWl1OTF/m+vYBAAAMV6fp8ADwAAxOP9AO11xaXU7cX+b7eAEAAAxXp+nyAPAADE4/0A9nXFpdT2xf5vv6AQAADFen6fQA8AAMTj/QD/dcWl1P/Ffm+HwBAAAMV6fp9gDwAAxEP9AMB1xEE91MPFfm+P4BAAAMV6fp+ADwAAxEP9AMl1xEE11MvFfm+XABEAAMV6fp+gDwAAxEP9ANJ1xEEt1NNFMf+7CgIAAA=="
 212:
 .base64 "SIPrAQ=="
 call {vg_p521_double_ifma}
@@ -103,7 +103,7 @@ call {vg_p521_add_or_set_ifma}
 214:
 .base64 "SIXb"
 jne 212b
-.base64 "YkH+KG+qiAAAAGJB/ihvsrgAAABi4f4ob3dzYqP9KAD2qmKhxSDv/2KhxSD7/mKhxSDU/2Jh/ihvR35iA/0oAMj/YgP9KADQVWKRtSD7wmIBrSDU0mKTxSAlxdhik60gJcbYYuH+KG93dGKj/SgA9qpiocUg7/9iocUg+/5iocUg1P9iYf4ob0d/YgP9KADI/2ID/SgA0FVikbUg+8piAa0g1NJik8UgJc3YYpOtICXO2GLh/ihvd3Vio/0oAPaqYqHFIO//YqHFIPv+YqHFINT/YmH+KG+HABAAAGID/SgAyP9iA/0oANBVYpG1IPvSYgGtINTSYpPFICXV2GKTrSAl1thi4f4ob3d2YqP9KAD2qmKhxSDv/2KhxSD7/mKhxSDU/2Jh/ihvhyAQAABiA/0oAMj/YgP9KADQVWKRtSD72mIBrSDU0mKTxSAl3dhik60gJd7YYuH+KG93d2Kj/SgA9qpiocUg7/9iocUg+/5iocUg1P9iYf4ob4dAEAAAYgP9KADI/2ID/SgA0FVikbUg++JiAa0g1NJik8UgJeXYYpOtICXm2GLh/ihvd3hio/0oAPaqYqHFIO//YqHFIPv+YqHFINT/YmH+KG+HYBAAAGID/SgAyP9iA/0oANBVYpG1IPvqYgGtINTSYpPFICXt2GKTrSAl7thi4f4ob3d5YqP9KAD2qmKhxSDv/2KhxSD7/mKhxSDU/2Jh/ihvh4AQAABiA/0oAMj/YgP9KADQVWKRtSD78mIBrSDU0mKTxSAl9dhik60gJfbYYuH+KG93emKj/SgA9qpiocUg7/9iocUg+/5iocUg1P9iYf4ob4egEAAAYgP9KADI/2ID/SgA0FVikbUg+/piAa0g1NJik8UgJf3YYpOtICX+2GLh/ihvd3tio/0oAPaqYqHFIO//YqHFIPv+YqHFINT/YmH+KG+HwBAAAGID/SgAyP9iA/0oANBVYhG1IPvCYgGtINTSYhPFICXF2GITrSAlxthi4f4ob3d8YqP9KAD2qmKhxSDv/2KhxSD7/mKhxSDU/2Jh/ihvh+AQAABiA/0oAMj/YgP9KADQVWIRtSD7ymIBrSDU0mITxSAlzdhiE60gJc7YYuH+KG93fWKj/SgA9qpiocUg7/9iocUg+/5iocUg1P9iYf4ob4cAEQAAYgP9KADI/2ID/SgA0FViEbUg+9JiAa0g1NJiE8UgJdXYYhOtICXW2A=="
+.base64 "YkH+KG+6iAAAAGJB/ihvsrgAAABi8v0oWYdgDgAAYuL9KFm3eA4AAGKhxSDv/2KhxSD7/mKhxSDU/2Ji/ShZh8gPAABiAb0g1MBik8UgJcfYYpO9ICXG2GLy/ShZj4AOAABi4v0oWbeYDgAAYqHFIO//YqHFIPv+YqHFINT/YmL9KFmH6A8AAGIBvSDUwGKTxSAlz9hik70gJc7YYvL9KFmXoA4AAGLi/ShZt7gOAABiocUg7/9iocUg+/5iocUg1P9iYv0oWYcIEAAAYgG9INTAYpPFICXX2GKTvSAl1thi8v0oWZ/ADgAAYuL9KFm32A4AAGKhxSDv/2KhxSD7/mKhxSDU/2Ji/ShZhygQAABiAb0g1MBik8UgJd/YYpO9ICXe2GLy/ShZp+AOAABi4v0oWbf4DgAAYqHFIO//YqHFIPv+YqHFINT/YmL9KFmHSBAAAGIBvSDUwGKTxSAl59hik70gJebYYvL9KFmvAA8AAGLi/ShZtxgPAABiocUg7/9iocUg+/5iocUg1P9iYv0oWYdoEAAAYgG9INTAYpPFICXv2GKTvSAl7thi8v0oWbcgDwAAYuL9KFm3OA8AAGKhxSDv/2KhxSD7/mKhxSDU/2Ji/ShZh4gQAABiAb0g1MBik8UgJffYYpO9ICX22GLy/ShZv0APAABi4v0oWbdYDwAAYqHFIO//YqHFIPv+YqHFINT/YmL9KFmHqBAAAGIBvSDUwGKTxSAl/9hik70gJf7YYnL9KFmHYA8AAGLi/ShZt3gPAABiocUg7/9iocUg+/5iocUg1P9iYv0oWYfIEAAAYgG9INTAYhPFICXH2GITvSAlxthicv0oWY+ADwAAYuL9KFm3mA8AAGKhxSDv/2KhxSD7/mKhxSDU/2Ji/ShZh+gQAABiAb0g1MBiE8UgJc/YYhO9ICXO2GJy/ShZl6APAABi4v0oWbe4DwAAYqHFIO//YqHFIPv+YqHFINT/YmL9KFmHCBEAAGIBvSDUwGITxSAl19hiE70gJdbY"
 call {vg_p521_words_ifma}
 .base64 "SIHHMAQAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHmAMAADHASIP4/0gTL0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIHHaPz//0yJ+EjB6AlIg/ABSCnFSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge8wBAAASIHHeAQAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHmAMAADHASIP4/0gTL0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIHHaPz//0yJ+EjB6AlIg/ABSCnFSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge94BAAASIHHwAQAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIPHSDHASIP4/0gTL0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIPHuEyJ+EjB6AlIg/ABSCnFSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge/ABAAASYn0vjAEAAC6MAQAALmwCAAA"
 call {vg_p521_mul_mod_p_adx}

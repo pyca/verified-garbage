@@ -518,13 +518,13 @@ theorem wOps_run {F : Type} [Lean.Grind.CommRing F] (E : Nat → F) : runOps wOp
 def wW : List (Nat × Nat) := [(1072, 288), (1992, 144), (2224, 72), (3680, 1600)]
 
 theorem toW_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hc : Ctx par s) {x : Nat → Fin p} {K : List Ent}
-    (hK : 4 ≤ K.length ∧ ∀ i < 4, (K.getD i .zero).b = 0 ∧ (K.getD i .zero).k = i ∧ (K.getD i .zero).u ≤ 31) (hH : Holds 0 11 s K x) :
+    (hK : 4 ≤ K.length ∧ ∀ i < 4, (K.getD i .zero).b = 0 ∧ (K.getD i .zero).k = i ∧ (K.getD i .zero).u ≤ 41) (hH : Holds 0 11 s K x) :
     WP isa (toW M).inline s fun t => Fr base wW s t ∧ ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
       tm base t.mem 1072 = 2 * x 0 ∧ tm base t.mem 1144 = 2 * x 1 ∧ tm base t.mem 1216 = 2 * x 2 := by
   have e0 : (toW M).inline = .seq (.block ((carI ++ save) ++ ([.vop .vzeroupper] ++ (pack 0 1072 1992 ++ (pack 1 1144 2064 ++ (pack 2 1216 1288 ++ setConst 9 2224 (2 ^ 111)))))))
       (fprogB M wOps).inline := by
     simp only [toW, words, Code.inline, List.append_assoc]; rfl
-  have h4 : Holds 0 11 s [⟨0, 0, 31⟩, ⟨0, 1, 31⟩, ⟨0, 2, 31⟩, ⟨0, 3, 31⟩] x := holds_le hH ⟨hK.1, fun i hi => by
+  have h4 : Holds 0 11 s [⟨0, 0, 41⟩, ⟨0, 1, 41⟩, ⟨0, 2, 41⟩, ⟨0, 3, 41⟩] x := holds_le hH ⟨hK.1, fun i hi => by
     have hi : i < 4 := hi
     obtain ⟨a, b, c⟩ := hK.2 i hi
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact ⟨a, b, c⟩⟩ fun _ _ => rfl
@@ -1286,7 +1286,7 @@ theorem digit_ok {s : State} (hs : Scr s base 8192) {j N : Nat} (hj : j < 131) (
   exact ⟨⟨t8, td, by rw [tm, am]⟩, (ka.mono (by decide)).trans (kt.mono (by decide))⟩
 
 def negO (m : Bool) : List Out := [⟨136, 0, [⟨0, 1, false⟩]⟩, ⟨136, 1, [⟨1, 1, m⟩]⟩, ⟨136, 2, [⟨2, 1, false⟩]⟩, ⟨136, 3, [⟨3, 1, false⟩]⟩] ++
-  (List.range 6).map fun i => ⟨(accS.getD i .zero).b, (accS.getD i .zero).k, [⟨4 + i, 1, false⟩]⟩
+  (List.range 7).map fun i => ⟨(accS.getD i .zero).b, (accS.getD i .zero).k, [⟨4 + i, 1, false⟩]⟩
 def negPar (m : Nat) : Par := { par0 with cst := kwLit ++ [0, m, 0, 0] }
 theorem neg_chk0 : linChk (negPar 0) 11 (xyK ++ accS) (negO false) neg = some () := by decide +kernel
 theorem neg_chk1 : linChk (negPar (2 ^ 64 - 1)) 11 (xyK ++ accS) (negO true) neg = some () := by decide +kernel
@@ -1335,8 +1335,7 @@ theorem neg_term {m : Nat} [NeZero m] (x : Nat → Fin m) (i : Nat) : evF x [⟨
 theorem neg_out {m : Nat} [NeZero m] {t : State} {b : Bool} {X : Nat → Fin m} {y : Fin m} (h : Holds 0 11 t (outK (xyK ++ accS) (negO b)) (outX X (negO b)))
     (h1 : evF X [⟨1, 1, b⟩] = y) : Holds 0 11 t xyK (fun i => if i = 1 then y else X i) ∧ Holds 0 11 t accS fun i => X (4 + i) := by
   have h' : Holds 0 11 t (xyK ++ accS) fun i => if i = 1 then y else X i := holds_le h (by cases b <;> decide) fun i hi => by
-    have hi : i < 10 := hi
-    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact one_term _ _
     · exact h1
     all_goals exact one_term _ _
@@ -1440,23 +1439,23 @@ theorem add_in {m : Nat} [NeZero m] {t : State} {X Y Z x y : Fin m} {f : Nat →
     (h0 : f 0 = x) (h1 : f 1 = y) (h2 : f 2 = 0) (h3 : f 3 = 0) : Holds 0 11 t (entK 11 136) (addX X Y Z x y) := by
   subst h0 h1
   intro i hi
-  have hi : i < 10 := hi
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hA 4 (by decide)
   · exact hA 5 (by decide)
   · exact hA 6 (by decide)
   · exact hA 7 (by decide)
   · exact hA 8 (by decide)
   · exact hA 9 (by decide)
+  · exact hA 10 (by decide)
   · exact hE 0 (by decide)
   · exact hE 1 (by decide)
   · exact (by have := hE 2 (by decide); rw [h2] at this; exact this)
   · exact (by have := hE 3 (by decide); rw [h3] at this; exact this)
 
-theorem accA_S {m : Nat} [NeZero m] {t : State} {X Y Z : Fin m} (h : Holds 0 11 t (accA 11 136) (accX X Y Z)) : Holds 0 11 t accS fun i => accX X Y Z (i + 4) := fun i hi => by
-  have hi : i < 6 := hi
-  have := h (i + 4) (show i + 4 < 10 by omega)
-  rwa [show (accA 11 136).getD (i + 4) .zero = accS.getD i .zero from rfl] at this
+theorem accK_S {m : Nat} [NeZero m] {t : State} {X Y Z : Fin m} (h : Holds 0 11 t accK (accX X Y Z)) : Holds 0 11 t accS fun i => accX X Y Z (i + 4) := fun i hi => by
+  have hi : i < 7 := hi
+  have := h (i + 4) (show i + 4 < 11 by omega)
+  rwa [show accK.getD (i + 4) .zero = accS.getD i .zero from rfl] at this
 
 /-- The digit's point in its slot. -/
 theorem pick_ok {P : Point Cv} {k : Nat} {s₀ s : State} (hf : LFix base P k s₀.mem) {j : Nat} (hj1 : 1 ≤ j) (hj : j < 131) (h : LInv base P k s₀ j s)
@@ -1479,7 +1478,7 @@ theorem pick_ok {P : Point Cv} {k : Nat} {s₀ s : State} (hf : LFix base P k s�
   rw [WP.block_append_iff]
   refine WP.mono (sel_ok Fb.scr hi b8 bd hM) fun c ⟨Uc, kc, hc⟩ => ?_
   have Fc := Fb.next kc (by decide) Uc (by decide)
-  have hAc : Holds 0 11 c accS f := holds_un 3680 4384 h.fr.scr.rdi Fc.scr.rdi (by rw [← am]; exact O.unch.trans Uc) (by simp) (by decide) hA
+  have hAc : Holds 0 11 c accS f := holds_un 3680 4736 h.fr.scr.rdi Fc.scr.rdi (by rw [← am]; exact O.unch.trans Uc) (by simp) (by decide) hA
   rw [WP.block_append_iff]
   refine WP.mono (neg_ok Fc.scr (by rw [kc.gpr _ (by decide), kb.gpr _ (by decide), ka.gpr _ (by decide)]; exact h.ptr) (hf.unch Fc).kk (hf.unch Fc).kz
     ((Uc.word (by simp) (by decide)).trans bw) hc hAc) fun d ⟨Ud, kd, hd, hAd⟩ => ?_
@@ -1515,7 +1514,7 @@ theorem step_ok (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (h2 : (2 : Fe C
   have eb : e.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [ve.gpr, db, kc.gpr _ (by decide), vb.gpr]; exact ab
   refine WP.mono (vk rfl (testRbx_ok e (by omega) eb)) fun t ⟨⟨tz, kt⟩, tv⟩ => ?_
   have Ft := Fe'.regs (Keeps.regs kt) (by decide) kt.2.1
-  refine ⟨⟨Ft, (kt.1 _ (by decide)).trans eb, by rw [kt.1 _ (by decide), ve.gpr]; exact d10, _, _, _, accA_S (holds_vk tv kt.2.1 (kt.1 _ (by decide)) he), fun ⟨hk, hkn⟩ => ?_⟩, tz⟩
+  refine ⟨⟨Ft, (kt.1 _ (by decide)).trans eb, by rw [kt.1 _ (by decide), ve.gpr]; exact d10, _, _, _, accK_S (holds_vk tv kt.2.1 (kt.1 _ (by decide)) he), fun ⟨hk, hkn⟩ => ?_⟩, tz⟩
   obtain ⟨n0, n1⟩ := Odd4.loop_noexc (J := 131) (j := j - 1) hC hO hP hP0 (by decide +kernel) (by decide +kernel) (by decide +kernel) hk hkn (by omega)
   rw [← Odd4.win_add hC hP hk (by omega)]
   rw [show j - 1 + 1 = j by omega] at n0 n1 ⊢
@@ -1584,7 +1583,7 @@ theorem vwindow_ok {M : Impl.Mont.Mod} (h : MP M) {inv : Prog isa} (hI : InvOk M
   have Ld : LInv base P k d 130 d := by
     obtain ⟨X, Y, Z, hA, hQ⟩ := Ab
     refine ⟨Fr.refl Gd.scr, by rw [kd.gpr _ (by decide), kc.gpr _ (by decide)]; exact bb, d1, X, Y, Z,
-      holds_un 3680 4384 Gb.scr.rdi Gd.scr.rdi (by rw [dm]; exact Oc.unch) (by simp) (by decide) hA, fun hv => ?_⟩
+      holds_un 3680 4736 Gb.scr.rdi Gd.scr.rdi (by rw [dm]; exact Oc.unch) (by simp) (by decide) hA, fun hv => ?_⟩
     rw [show (130 : Nat) = 131 - 1 from rfl, (Odd4.oe_top (J := 131) hv.1 (by decide) (Nat.le_trans (Nat.le_of_lt hv.2) hkJ)).2, mul_one_pt]; exact hQ trivial
   refine WP.seq (WP.mono (countLoop_ok (Q := LInv base P k d 0) (Inv := LInv base P k d) (n := 130)
     (fun j t h1 hj hi => step_ok hC hO ha h2 hP hP0 hf h1 (by omega) hi) (fun _ h => h) (by decide) Ld) fun e Le => ?_)

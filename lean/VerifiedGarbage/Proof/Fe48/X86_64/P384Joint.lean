@@ -521,8 +521,8 @@ structure AccS (s : State) (acc : Acc3 p) : Prop where
   h : Holds 0 8 s accT fun i => accX (tr acc).1 (tr acc).2.1 (tr acc).2.2 (i + 4)
 
 theorem AccSt.sl {s : State} {acc : Acc3 p} (h : AccSt s acc) : AccS s acc := ⟨h.r15, fun i hi => h.h (i + 4) (by
-  have hi : i < 6 := hi
-  show i + 4 < 10; omega)⟩
+  have hi : i < 7 := hi
+  show i + 4 < 11; omega)⟩
 
 theorem AccS.vk {s t : State} (hv : ∀ r k, (envOf t).v r k = (envOf s).v r k) (hm : t.mem = s.mem) {rs : List Reg} (k : KeepRegs rs s t)
     (hd : .rdi ∉ rs ∧ .r15 ∉ rs) {acc : Acc3 p} (h : AccS s acc) : AccS t acc :=
@@ -594,7 +594,7 @@ variable {base : Addr} {size : Nat}
 
 /-- The accumulator's slots into the registers. -/
 theorem load_ok (hz : wz A ≤ size) {s : State} (h : Rdy A base size s) {X Y Z : Fin p} (hH : Holds 0 8 s accS fun i => accX X Y Z (i + 4)) :
-    WP isa (.block (load 8 SLOTS A)) s fun t => Vs (par A) s t ∧ Holds 0 8 t accK (accX X Y Z) := by
+    WP isa (.block (load 8 SLOTS)) s fun t => Vs (par A) s t ∧ Holds 0 8 t accK (accX X Y Z) := by
   exact WP.mono (pts.load_ok (ctx_ok (A := A) h.scr hz h.r10 h.kok) hH) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 /-- The limbs of the entry's last lane zero but the first. -/
@@ -622,11 +622,11 @@ theorem zl_ok {s : State} (hs : Scr s base size) (hz : 3536 ≤ size) (hax : s.g
     · rw [U'.word (by simp; omega) (by omega), z i (by omega)]
 
 theorem jset_ok (hz : wz A ≤ size) {s : State} (h : Rdy A base size s) {x y : Fin p} (hE : E4 x y s) :
-    WP isa (jset A).inline s fun t => LK A base [.rax, .r15] s t ∧ t.gpr .r15 = 1 ∧ Holds 0 8 t accS fun i => accX x y 1 (i + 4) := by
+    WP isa (jset A).inline s fun t => LK A base [.rax, .r15] s t ∧ t.gpr .r15 = 1 ∧ Holds 0 8 t accK (accX x y 1) := by
   have hn := h.scr.nowrap
   have e0 : (jset A).inline = .seq (.block ((([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ (((List.range 7).map fun i => .store (sc (la SE 3 (i + 1))) .rax) ++
     (([.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] : List Instr) ++ (List.range 8).map fun i => A.lds 8 SLOTS i SE i)))))
-    (.seq (.block (sqC A)) (.block (set1 8 SLOTS A ++ [.mov32 .r15 (.imm 1)]))) := by
+    (.seq (.block (sqC A)) (.block (set1 8 SLOTS A ++ (([.mov32 .r15 (.imm 1)] : List Instr) ++ load 8 SLOTS)))) := by
     simp only [jset, Code.inline, List.append_assoc]; cases A <;> rfl
   rw [e0]
   apply WP.seq
@@ -668,16 +668,16 @@ theorem jset_ok (hz : wz A ≤ size) {s : State} (h : Rdy A base size s) {x y : 
   have h15 : WP isa (.block [.mov32 .r15 (.imm 1)]) i fun t => (t.gpr .r15 = 1 ∧ t.mem = i.mem) ∧ KeepRegs [.r15] i t := by
     refine wpk _ ?_ rfl
     xrun []
-  refine WP.mono (vk rfl h15) fun t ⟨⟨⟨t15, tm⟩, kt⟩, tv⟩ => ⟨((lc.mono (by decide)).trans (.vs rc.scr.rdi vi)).trans ((LK.regs kt tm).mono (by decide)), t15, ?_⟩
-  refine holds_vk tv tm (kt.gpr _ (by decide)) (holds_le hi (by decide) fun i hi => ?_)
-  have hi : i < 6 := hi
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5) with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [outX, set1O, fstO, evF, List.getD_cons_zero, List.getD_cons_succ, accX, xyX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
-      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin6] <;> grind -lia
+  rw [WP.block_append_iff]
+  refine WP.mono (vk rfl h15) fun t ⟨⟨⟨t15, tm⟩, kt⟩, tv⟩ => ?_
+  have lt : LK A base [.rax, .r15] s t := ((lc.mono (by decide)).trans (.vs rc.scr.rdi vi)).trans ((LK.regs kt tm).mono (by decide))
+  have rt := h.lk lt (by decide)
+  refine WP.mono (load_ok hz rt (holds_vk tv tm (kt.gpr _ (by decide)) (holds_le hi (by decide) (fstX x y)))) fun u ⟨vu, Hu⟩ =>
+    ⟨lt.trans (.vs rt.scr.rdi vu), by rw [vu.gpr]; exact t15, Hu⟩
 
 theorem addOrSet_ok (hz : wz A ≤ size) {s : State} (h : Rdy A base size s) {x y : Fin p} (hE : E4 x y s) {acc : Acc3 p} (hA : AccS s acc) :
     WP isa (addOrSet A).inline s fun t => LK A base [.rax, .r15] s t ∧ AccSt t (accAdd x y acc) := by
-  have e0 : (addOrSet A).inline = .seq (.block [.alu .test .r15 (.reg .r15)]) (.seq (.ite .e (jset A).inline (addC A)) (.block (load 8 SLOTS A))) := by cases A <;> rfl
+  have e0 : (addOrSet A).inline = .seq (.block [.alu .test .r15 (.reg .r15)]) (.ite .e (jset A).inline (addC A)) := by cases A <;> rfl
   rw [e0]
   apply WP.seq
   have ht : WP isa (.block [.alu .test .r15 (.reg .r15)]) s fun t => (t.zf = some (decide (s.gpr .r15 = 0)) ∧ t.mem = s.mem) ∧ KeepRegs [] s t := by
@@ -688,39 +688,30 @@ theorem addOrSet_ok (hz : wz A ≤ size) {s : State} (h : Rdy A base size s) {x 
   have la : LK A base [.rax, .r15] s a := (LK.regs ka am).mono (by decide)
   have ra := h.lk la (by decide)
   have Ea : E4 x y a := holds_vk av am (ka.gpr _ (by decide)) hE
-  apply WP.seq
   cases acc with
   | none =>
     refine WP.ite true (by show a.zf = _; rw [az, hA.r15]; rfl) (fun _ => ?_) (fun h => nomatch h)
-    refine WP.mono (jset_ok hz ra Ea) fun b ⟨lb, b15, hb⟩ => ?_
-    have rb := ra.lk lb (by decide)
-    exact WP.mono (load_ok hz rb hb) fun t ⟨vt, Ht⟩ => ⟨(la.trans lb).trans (.vs rb.scr.rdi vt), by rw [vt.gpr]; exact b15, Ht⟩
+    exact WP.mono (jset_ok hz ra Ea) fun b ⟨lb, b15, hb⟩ => ⟨la.trans lb, b15, hb⟩
   | some c =>
     obtain ⟨X, Y, Z⟩ := c
     refine WP.ite false (by show a.zf = _; rw [az, hA.r15]; rfl) (fun h => nomatch h) (fun _ => ?_)
     have Ha := (hA.vk av am ka (by decide)).h
     have Ke : Holds 0 8 a entK (addX X Y Z x y) := by
       intro i hi
-      have hi : i < 10 := hi
-      rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact Ha 0 (by decide)
       · exact Ha 1 (by decide)
       · exact Ha 2 (by decide)
       · exact Ha 3 (by decide)
       · exact Ha 4 (by decide)
       · exact Ha 5 (by decide)
+      · exact Ha 6 (by decide)
       · exact Ea 0 (by decide)
       · exact Ea 1 (by decide)
       · exact Ea 2 (by decide)
       · exact Ea 3 (by decide)
-    refine WP.mono (add_ok (ctx_ok (A := A) ra.scr hz ra.r10 ra.kok) Ke rfl rfl rfl rfl rfl) fun b ⟨vb, hb⟩ => ?_
-    have lb : LK A base [.rax, .r15] a b := .vs ra.scr.rdi vb
-    have rb := ra.lk lb (by decide)
-    refine WP.mono (load_ok hz rb (fun i hi => by
-      have hi : i < 6 := hi
-      have := hb (i + 4) (show i + 4 < 10 by omega)
-      rwa [show accA.getD (i + 4) .zero = accS.getD i .zero from rfl] at this)) fun t ⟨vt, Ht⟩ => ⟨(la.trans lb).trans (.vs rb.scr.rdi vt), ?_, Ht⟩
-    rw [vt.gpr, vb.gpr, ka.gpr _ (by decide)]; exact hA.r15
+    refine WP.mono (add_ok (ctx_ok (A := A) ra.scr hz ra.r10 ra.kok) Ke rfl rfl rfl rfl rfl) fun b ⟨vb, hb⟩ => ⟨la.trans (.vs ra.scr.rdi vb), ?_, hb⟩
+    rw [vb.gpr, ka.gpr _ (by decide)]; exact hA.r15
 
 theorem accDbl_ok (hz : wz A ≤ size) {s : State} (h : Rdy A base size s) {acc : Acc3 p} (hA : AccSt s acc) :
     WP isa (dbl A).inline s fun t => LK A base [] s t ∧ AccSt t (accDbl acc) := by
@@ -833,7 +824,8 @@ theorem wordsVal_off (m : Mem) (base : Addr) (x : Nat) : ∀ k d, wordsVal m (of
 def pR : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r15]
 
 def entO : List Out := [⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩,
-  ⟨110, 2, [⟨4, 1, false⟩]⟩, ⟨110, 3, [⟨5, 1, false⟩]⟩, ⟨118, 0, [⟨6, 1, false⟩]⟩, ⟨118, 1, [⟨7, 1, false⟩]⟩, ⟨118, 2, [⟨8, 1, false⟩]⟩, ⟨118, 3, [⟨9, 1, false⟩]⟩]
+  ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 2, [⟨5, 1, false⟩]⟩, ⟨110, 3, [⟨6, 1, false⟩]⟩, ⟨118, 1, [⟨7, 1, false⟩]⟩, ⟨118, 2, [⟨8, 1, false⟩]⟩,
+  ⟨118, 3, [⟨9, 1, false⟩]⟩, ⟨126, 3, [⟨10, 1, false⟩]⟩]
 theorem ent_chk : linChk (par0 A) 8 (one4 ++ accT) entO (saveE A) = some () := by cases A <;> decide +kernel
 
 /-- Elements in the registers and the accumulator's slots. -/
@@ -847,17 +839,16 @@ theorem saveE_ok {base : Addr} {size : Nat} (hz : wz A ≤ size) {s : State} (h 
   refine WP.mono (lin_ok (show (0 : Nat) < 32 by decide) hc hh ent_chk) fun t ⟨⟨_, r⟩, ht⟩ => ?_
   have v := r.vs hc.small
   have Ht : Holds 0 8 t ([⟨102, 0, 1⟩, ⟨102, 1, 1⟩, ⟨102, 2, 1⟩, ⟨102, 3, 1⟩] ++ accT) (rsX x y acc) := holds_le ht (by decide) fun i hi => by
-    have hi : i < 10 := hi
-    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [outX, entO, evF, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_false, fin1, Fin.zero_add, Fin.one_mul]
   refine ⟨.vs0 h.scr.rdi v, fun i hi => ?_, by rw [v.gpr]; exact h15, fun i hi => ?_⟩
   · have hi : i < 4 := hi
-    have := Ht i (show i < 10 by omega)
+    have := Ht i (show i < 11 by omega)
     unfold rsX at this
     rw [ite_eq_left hi] at this
     rcases VG.X86_64.cases4 hi with rfl | rfl | rfl | rfl <;> exact this
-  · have hi : i < 6 := hi
-    have := Ht (i + 4) (show i + 4 < 10 by omega)
+  · have hi : i < 7 := hi
+    have := Ht (i + 4) (show i + 4 < 11 by omega)
     unfold rsX at this
     rw [ite_eq_right (by omega)] at this
     exact this
@@ -868,17 +859,17 @@ theorem entry_ok' {base : Addr} {size : Nat} (hz : wz A ≤ size) {s : State} (h
     WP isa (.block (limbsV A)) s fun t => LK A base [] s t ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ Holds 0 8 t (one4 ++ accT)
       (rsX (Fin.ofNat p (wordsVal s.mem (s.gpr .rdx) 0 6)) (sgn b (Fin.ofNat p (wordsVal s.mem (s.gpr .rdx) 48 6))) acc) := by
   refine WP.mono (limbsV_ok h.scr (Nat.le_trans wz_le hz) h.r10 h.kok h9 hr) fun t ⟨⟨tg, tm, tr, tw⟩, hl⟩ => ⟨.regs ⟨fun r _ => by rw [tg], tr, tw⟩ tm, tg, tm, fun i hi => ?_⟩
-  have hi : i < 10 := hi
+  have hi : i < 11 := hi
   unfold rsX
   by_cases h4 : i < 4
   · rw [ite_eq_left h4]
     have := limbs_hold hl i h4
     rcases VG.X86_64.cases4 h4 with rfl | rfl | rfl | rfl <;> exact this
   · rw [ite_eq_right h4]
-    have := (hA.mem tg tm).h (i - 4) (show i - 4 < 6 by omega)
+    have := (hA.mem tg tm).h (i - 4) (show i - 4 < 7 by omega)
     dsimp only at this
     rw [show i - 4 + 4 = i by omega] at this
-    rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl <;> exact this
+    rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact this
 
 /-- A digit of `Q`'s scalar. -/
 theorem qPass_ok {add : Prog isa} (hadd : add.inline = (addOrSet A).inline) (hL : JLay J c size A) {s : State} (h : Rdy A base size s)
@@ -1040,7 +1031,7 @@ theorem rs_keep {s t : State} {base : Addr} (hs : s.gpr .rdi = base) (hg : t.gpr
     rcases hq with hq | hq
     · rw [pl_reg 0 t (by omega), pl_reg 0 s (by omega)]; exact congrArg BitVec.toInt (ho q hq k)
     · rw [pl_slot (hg ▸ hs) (by omega), pl_slot hs (by omega), hU.word (fun w hw => by have := hW w hw; omega) (by omega)]
-  have hb : ∀ i < 10, (((one4 ++ accT).getD i .zero).b = 0 ∨ 110 ≤ ((one4 ++ accT).getD i .zero).b ∧ ((one4 ++ accT).getD i .zero).b ≤ 126) ∧
+  have hb : ∀ i < 11, (((one4 ++ accT).getD i .zero).b = 0 ∨ 110 ≤ ((one4 ++ accT).getD i .zero).b ∧ ((one4 ++ accT).getD i .zero).b ≤ 126) ∧
     ((one4 ++ accT).getD i .zero).k < 4 := by decide
   have hb' := hb i hi
   generalize (one4 ++ accT).getD i .zero = q at *
@@ -1064,7 +1055,7 @@ theorem riY_ok {base : Addr} {size ri : Nat} (hz : 6080 ≤ size) (hri : ri < p)
         have e : (BitVec.ofNat 64 (ri / 2 ^ (48 * j) % 2 ^ 48)).toNat = ri / 2 ^ (48 * j) % 2 ^ 48 := by rw [BitVec.toNat_ofNat]; omega
         rw [pl_slot hdi (by omega), show 32 * (63 + j - 32) + 8 * k = 992 + 32 * j + 8 * k by omega, hr j hj k hk, toInt48 (by rw [e]; exact hlt), e]
       refine ⟨fun j hj => ?_, ?_⟩
-      · show -(1 * 2 ^ 57 : Nat) ≤ pl 0 t (63 + j) k ∧ pl 0 t (63 + j) k ≤ (1 * 2 ^ 57 : Nat)
+      · show -(1 * (3 * 2 ^ 55) : Nat) ≤ pl 0 t (63 + j) k ∧ pl 0 t (63 + j) k ≤ (1 * (3 * 2 ^ 55) : Nat)
         rw [hv j hj]; have := Nat.mod_lt (ri / 2 ^ (48 * j)) (show 0 < 2 ^ 48 by decide); omega
       · have hs' : numL (fun j => pl 0 t (63 + j) k) 8 = (ri : Nat) := sum_limbs (Nat.lt_trans hri p_lt') _ hv
         show ofI p (numL (fun j => pl 0 t (63 + j) k) 8) = _
@@ -1081,11 +1072,11 @@ theorem out_ok' {base : Addr} {size ri : Nat} (hz : 6080 ≤ size) (hz' : wz A �
   have H : Holds 0 8 a (one4 ++ ([⟨A.yp 8, 0, 1⟩, ⟨A.yp 8, 1, 1⟩, ⟨A.yp 8, 2, 1⟩, ⟨A.yp 8, 3, 1⟩] ++ accT))
       fun i => if i < 4 then rsX x y acc i else if i < 8 then Fin.ofNat p ri else rsX x y acc (i - 4) := by
     intro i hi
-    have hi : i < 14 := hi
+    have hi : i < 15 := hi
     dsimp only
     by_cases h4 : i < 4
     · rw [ite_eq_left h4]
-      have := H10 i (show i < 10 by omega)
+      have := H10 i (show i < 11 by omega)
       rcases VG.X86_64.cases4 h4 with rfl | rfl | rfl | rfl <;> exact this
     · rw [ite_eq_right h4]
       by_cases h8 : i < 8
@@ -1096,18 +1087,17 @@ theorem out_ok' {base : Addr} {size ri : Nat} (hz : 6080 ≤ size) (hz' : wz A �
         · exact hy 2 (by decide)
         · exact hy 3 (by decide)
       · rw [ite_eq_right h8]
-        have := H10 (i - 4) (show i - 4 < 10 by omega)
-        rcases (by omega : i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13) with rfl | rfl | rfl | rfl | rfl | rfl <;> exact this
+        have := H10 (i - 4) (show i - 4 < 11 by omega)
+        rcases (by omega : i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact this
   apply WP.seq
   refine WP.mono (prods.mul_ok (ctx_ok (A := A) ra.scr hz' ra.r10 ra.kok) (by cases A <;> decide) H) fun b ⟨vb, hb⟩ => ?_
   have lb : LK A base [] a b := .vs ra.scr.rdi vb
   have rb := ra.lk lb (by simp)
   refine WP.mono (saveE_ok hz' rb (x := x * Fin.ofNat p ri) (y := y * Fin.ofNat p ri) (acc := acc) (fun i hi => ?_) (by rw [vb.gpr, ag]; exact h15))
     fun t ⟨lt, h⟩ => ⟨(la.trans lb).trans lt, h⟩
-  have hi : i < 10 := hi
-  have := hb i (show i < 10 from hi)
+  have := hb i (show i < 11 from hi)
   dsimp only at this
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact this
   · exact this
   · exact (congrArg (Hd 0 8 b ⟨0, 2, 1⟩) (Fin.zero_mul (Fin.ofNat p ri))).mp this
@@ -1290,7 +1280,7 @@ theorem jloop_ok {add : Prog isa} (hadd : add.inline = (addOrSet A).inline) (hL 
 
 def zeroJ : List Out := accK.map fun e => ⟨e.b, e.k, []⟩
 
-theorem zeroA_chk : linChk (par0 A) 8 [] zeroJ (zeroA A ++ load 8 SLOTS A) = some () := by cases A <;> decide +kernel
+theorem zeroA_chk : linChk (par0 A) 8 [] zeroJ (zeroA A ++ load 8 SLOTS) = some () := by cases A <;> decide +kernel
 
 theorem accX_zero (i : Nat) : accX (0 : Fin p) 0 0 i = 0 := by
   unfold accX
@@ -1328,8 +1318,7 @@ theorem jinit_ok (hL : JLay J c size A) (hR : JApart c size [(RI, 64)]) (hT : J.
   have ld : LK A base [] b d := .vs0 scb.rdi (rd.vs hc.small)
   have hd : Holds 0 8 d accK (accX 0 0 0) := holds_le hd (by decide) fun i hi => by
     rw [accX_zero]
-    have hi : i < 10 := hi
-    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
   refine WP.mono (VG.Proof.Fe48.X86_64.vk rfl (ctr_ok d (N := 64 * c.K.M.n + 1) (by rw [hL.n]; decide))) fun t ⟨⟨⟨⟨t15, tb⟩, tm⟩, kt⟩, tv⟩ => ?_
   have lt : LK A base [.r15, .rbx] d t := .regs kt tm
   have l : LK A base [.r10, .r15, .rbx] a t := ((lb.mono (by simp)).trans (ld.mono (by simp))).trans (lt.mono (by simp))
