@@ -17,9 +17,6 @@ open VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Im
 /-- `vg_ecdh_p521`. -/
 def exchangeP521 : Prog isa := Cfg.exchangeJ4 Impl.Ecdsa.X86_64.p521
 
-/-- `vg_ecdh_p521_adx`. -/
-def exchangeP521Adx : Prog isa := Cfg.exchangeJ4 Impl.Ecdsa.X86_64.p521x
-
 end VG.Impl.Ecdh.X86_64
 
 namespace VG.Impl.Ecdh.X86_64.Fn
@@ -29,8 +26,5 @@ open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p521` as emitted: its code, then its cleanup. -/
 def exchangeP521 : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP521
-
-/-- `vg_ecdh_p521_adx` as emitted: its code, then its cleanup. -/
-def exchangeP521Adx : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Adx
 
 end VG.Impl.Ecdh.X86_64.Fn

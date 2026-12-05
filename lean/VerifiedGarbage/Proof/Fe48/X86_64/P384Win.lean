@@ -345,7 +345,7 @@ theorem Lane.hd {t : State} {base : Addr} (hdi : t.gpr .rdi = base) {l : Nat} (h
   refine ⟨fun j hj => ?_, ?_⟩
   · show _ ≤ pl 0 t (102 + j) l ∧ pl 0 t (102 + j) l ≤ _
     rcases Nat.eq_zero_or_pos j with rfl | h
-    · rw [e0]; dsimp only; omega
+    · have := le_un 8; rw [e0]; dsimp only; omega
     · rw [e1 j hj h]; dsimp only; omega
   · have ev : numL (fun j => pl 0 t (102 + j) l) 8 = (v : Int) := by
       show pl 0 t (102 + 0) l + 2 ^ 48 * (pl 0 t (102 + 1) l + 2 ^ 48 * (pl 0 t (102 + 2) l + 2 ^ 48 * (pl 0 t (102 + 3) l +
@@ -368,7 +368,7 @@ theorem lane_zero {t : State} {base : Addr} (hdi : t.gpr .rdi = base) {l : Nat} 
     Lane base l (BitVec.ofNat 64 0) t.mem := by
   have e (j : Nat) (hj : j < 8) : word t.mem base (2240 + 8 * l + 32 * j) = 0 := by
     have := h.bd j hj
-    rw [Nat.zero_mul] at this
+    rw [Nat.zero_sub, Nat.zero_mul] at this
     rw [show ((⟨102, l, 0⟩ : Ent).b + j) = 102 + j from rfl, pl_slot hdi (by omega), show 32 * (102 + j - 32) + 8 * l = 2240 + 8 * l + 32 * j by omega] at this
     exact BitVec.eq_of_toInt_eq (by show _ = (0 : Int); omega)
   exact ⟨e 0 (by decide), fun i hi _ => e i hi⟩

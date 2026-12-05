@@ -13,8 +13,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 # P-521 on x86-64 with BMI2 and ADX: summaries of the shared loops
 
 As `TaintSums.lean`, for `p521x` (P-521 multiplying modulo `p` with BMI2 and
-ADX), whose loops are the same but for their multiplications; ECDH's are in
-`TaintSumsWinAdx`.
+ADX), whose loops are the same but for their multiplications.
 -/
 
 @[expose] public section

@@ -7,15 +7,12 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Impl.Ecdh.P521.X86_64
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Verified
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Lit
-import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedAdx
-import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitAdx
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedIfma
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitIfma
 import VerifiedGarbage.Impl.Ecdh.P521.X86_64.Ifma
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P521.X86_64.TaintSumsWin
-import VerifiedGarbage.Proof.P521.X86_64.TaintSumsWinAdx
 import VerifiedGarbage.Proof.Weierstrass.Law
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.MulProd
@@ -53,14 +50,14 @@ public def artifacts : List (Artifact X86_64.target) := [
       verified := Proof.Ecdh.X86_64.P521.exchangeIfma_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdh.X86_64.P521.exchangeIfma_spSafe },
   Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
+    { suffix := "_avx2"
+      code := Impl.Ecdh.X86_64.Fn.exchangeP521Avx2
+      verified := Proof.Ecdh.X86_64.P521.exchangeAvx2_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
+      spSafe := Proof.Ecdh.X86_64.P521.exchangeAvx2_spSafe },
+  Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
     { code := Impl.Ecdh.X86_64.Fn.exchangeP521
       verified := Proof.Ecdh.X86_64.P521.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime
-      spSafe := Proof.Ecdh.X86_64.P521.exchange_spSafe },
-  Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
-    { suffix := "_adx"
-      code := Impl.Ecdh.X86_64.Fn.exchangeP521Adx
-      verified := Proof.Ecdh.X86_64.P521.exchangeAdx_scrubbed hasLaw.law hasLaw.inv hasLaw.prime
-      spSafe := Proof.Ecdh.X86_64.P521.exchangeAdx_spSafe }]
+      spSafe := Proof.Ecdh.X86_64.P521.exchange_spSafe }]
 
 spec_apis artifacts
 

@@ -7,11 +7,11 @@ public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdh.P521.X86_64.Ifma
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 public import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Contract
-import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedAdx
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOdd
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx
 import VerifiedGarbage.Proof.Weierstrass.JacMadd
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Win
+import VerifiedGarbage.Proof.Fe48.X86_64.P521WinAvx2
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 import VerifiedGarbage.Proof.Framework.Registration
@@ -28,7 +28,6 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitIfma
-meta import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedAdx
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Contract
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.Main
 meta import VerifiedGarbage.Spec.Ecdh.P521
@@ -42,10 +41,25 @@ open VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdh.X86_64
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P521
 open VG.Proof.X25519.X86_64 (Keeps)
-open VG.Proof.Fe48.X86_64.P521 (Fr MP InvOk tabW vwindow_ok KIn tm Cv)
+open VG.Proof.Fe48.X86_64.P521 (Fr MP InvOk tabW KIn tm Cv)
 open VG.Spec.P521 (p)
 
 attribute [local irreducible] VG.Spec.P521.p
+
+variable {A : Impl.Fe48.X86_64.Vec}
+
+theorem pre_of_x {s : State} (h : ecdhX86_64.pre s) : EPre p521x s := by
+  obtain ⟨h1, h2, h3, -, -, h6, h7, -, -, h10, h11⟩ := h
+  exact ⟨h1, h2, h3, h6, h7, h10, h11⟩
+
+theorem post_of_x {s s' : State} (h : EPost p521x s s') : ecdhX86_64.post s s' := by
+  unfold EPost at h
+  dsimp only [ecdhX86_64]
+  revert h
+  generalize hq : ex s.mem (s.gpr .rsi) (s.gpr .rdx) = q
+  rw [show Spec.Ecdh.exchange p521x.C (dk p521x s)
+      (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * p521x.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
+  rcases q with _ | z <;> exact id
 
 theorem mp : MP p521x.MP' := ⟨rfl, rfl, rfl⟩
 
@@ -167,13 +181,27 @@ theorem pow_tm {C : Curve} {n : Nat} {base : Addr} {c d : State} {x z : Nat} (hz
     toM C.p (2 ^ (64 * n)) (wordsVal d.mem base x n) = tmv C n base d z ^ (C.p - 2) := by
   rw [tmv9 hz]; exact h
 
-theorem mulQP521Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.curve)
-    (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) : MulOk p521x mulQP521Ifma mW := by
+/-- The window method, with either instruction set. -/
+theorem winP521_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) {base : Addr}
+    {P : Point Cv} (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) {s : State} (hs : Scr s base 8192)
+    (hM : ModOkW p521x.MP' 8192 p s.mem base) (hx : wordsVal s.mem base 2800 9 < p) (hy : wordsVal s.mem base 3160 9 < p)
+    (hj : InvJ Cv (tm base s.mem 2800) (tm base s.mem 3160) 1 P) (hone : wordsVal s.mem base 424 9 = 2 ^ (64 * 9) % p) :
+    WP isa (winP521 A).inline s fun t => Fr base tabW s t ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
+      (KIn (wordsVal s.mem base 2296 9) → Rep Cv (tm base t.mem 1072) (tm base t.mem 1144) (tm base t.mem 1216) (mul (wordsVal s.mem base 2296 9) P)) := by
+  have h2 : (2 : Fe Cv) ≠ 0 := by decide +kernel
+  cases A
+  · refine WP.mono (Fe48.X86_64.P521.vwindow_ok mp (invOk hI base) hL hO (p521x_ok hI).am3 h2 hP hP0 hs hM hx hy hj hone rfl) fun b ⟨fb, _, lb, rb⟩ => ?_
+    exact ⟨fb, lb, rb⟩
+  · refine WP.mono (Fe48.X86_64.P521.Avx2.vwindow_ok mp (invOk hI base) hL hO (p521x_ok hI).am3 h2 hP hP0 hs hM hx hy hj hone rfl) fun b ⟨fb, _, lb, rb⟩ => ?_
+    exact ⟨⟨fb.scr, fb.keep, fb.unch.cover (by decide)⟩, lb, rb⟩
+
+theorem mulQP521Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.curve)
+    (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) : MulOk p521x (mulQP521Vec A) mW := by
   intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ rest R h
   have hc := (p521x_ok hI).toBaseCfgOk
   have h7 : p521x.n < 10 := by decide
-  have e0 : mulQP521Ifma.inline = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p521x ++ oddScalar 9 p521x.C.n (p521x.sl K) Impl.Fe48.X86_64.P521.S1))
-      (.seq (Impl.Fe48.X86_64.P521.vwindow p521x.MP' p521x.pPow).inline (.block (Impl.Ecdh.X86_64.Cfg.fixSign p521x))) := rfl
+  have e0 : (mulQP521Vec A).inline = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p521x ++ oddScalar 9 p521x.C.n (p521x.sl K) Impl.Fe48.X86_64.P521.S1))
+      (.seq (winP521 A).inline (.block (Impl.Ecdh.X86_64.Cfg.fixSign p521x))) := rfl
   rw [e0]
   refine WP.seq (WP.seq (WP.mono (odd_ok hI hs hk hk8) fun a ⟨sa, ka, Ua, ea⟩ => ?_))
   have Fa := F.unch h7 hs.nowrap (by unfold FixedOk; decide) Ua
@@ -184,8 +212,8 @@ theorem mulQP521Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.
   have ey : wordsVal a.mem base 3160 9 = wordsVal s.mem base 3160 9 := Ua.wordsVal (by decide) (by decide)
   have hj' : InvJ Cv (tm base a.mem 2800) (tm base a.mem 3160) 1 P := by
     rw [tm_eq ex, tm_eq ey, ← tm9 (s := s) n9, ← tm9 (s := s) n9]; exact hj
-  refine WP.seq (WP.mono (vwindow_ok mp (invOk hI base) hL hO (p521x_ok hI).am3 (by decide +kernel) hP hP0 sa (modP_of hc Fa.mp)
-    (by rw [ex]; exact hpx) (by rw [ey]; exact hpy) hj' ((one9 n9 cp).1 Fa.onep) rfl) fun b ⟨fb, Mb, lb, rb⟩ => ?_)
+  refine WP.seq (WP.mono (winP521_ok hI hL hO hP hP0 sa (modP_of hc Fa.mp)
+    (by rw [ex]; exact hpx) (by rw [ey]; exact hpy) hj' ((one9 n9 cp).1 Fa.onep)) fun b ⟨fb, lb, rb⟩ => ?_)
   have Fb := Fa.unch h7 hs.nowrap (by unfold FixedOk; decide) fb.unch
   have tb : b.mem (off base 3304) = if k.testBit 0 then 1 else 0 :=
     ((fb.unch.byte (by decide) (by decide)).trans (Ua.byte (by decide) (by decide))).trans (ht₀ 0 (by decide))
@@ -209,21 +237,13 @@ theorem mulQP521Ifma_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.
 
 theorem mulW : MulW p521x mW := ⟨by unfold FixedOk; decide, by decide, by decide⟩
 
-/-- Calls are nested two deep: the parts that ECDH shares with verification call the products. -/
-theorem ecdh_inlineOk_ifma : exchangeP521Ifma.InlineOkN 2 = true := by lit_decide
-
-/-- Inlined at every depth, the code the proofs run. -/
-theorem ecdh_inlineAll_ifma :
-    exchangeP521Ifma.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521x mulQP521Ifma).inline := by kernel_rfl
-
-theorem ecdh_x86_ifma (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_abi_of (by
-      rw [ecdh_inlineAll_ifma]
-      exact exchangeWith_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Ifma_ok hI hL hO hK) (mulW) (pre_of_x hs))
-    (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk_ifma) (Code.noCalls_inlineAll ecdh_inlineOk_ifma)
-    (Code.allInstrs_inlineAll (by lit_decide)) hs
+/-- What the proof of `Verified` needs of an exchange's code: its calls are nested two deep (the parts that ECDH
+shares with verification call the products), and inlined at every depth it is the code the proofs run. -/
+structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
+  ok : code.InlineOkN 2 = true
+  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521x (mulQP521Vec A)).inline
+  mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
+  ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
 
 theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521Ifma := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedIfma) taintS_eraseInv
@@ -237,6 +257,31 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP5
   · exact h3
   · exact h4
   · exact h0
+
+theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521Avx2 := by
+  refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAvx2) taintS_eraseInv
+    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl ?_ rfl (by taint_decide)
+  intro s₁ s₂ _ _ ⟨h0, h1, h2, h3, h4⟩
+  refine Taint.agree_ofRegs fun r hr => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact h1
+  · exact h2
+  · exact h3
+  · exact h4
+  · exact h0
+
+theorem vecCode_ifma : VecCode .ifma exchangeP521Ifma where
+  ok := by lit_decide
+  all := by kernel_rfl
+  mxcsr := by lit_decide
+  ct := ecdh_ct_ifma
+
+theorem vecCode_avx2 : VecCode .avx2 exchangeP521Avx2 where
+  ok := by lit_decide
+  all := by kernel_rfl
+  mxcsr := by lit_decide
+  ct := ecdh_ct_avx2
 
 theorem implies16 :
     ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16) :=
@@ -254,11 +299,14 @@ theorem ecdh_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem ecdh_verified_ifma (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    Verified X86_64.target exchangeP521Ifma (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16) :=
-  Verified.of_inlineAll_ct ecdh_inlineOk_ifma (by decide) (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma implies16
-    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
+    Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16) :=
+  Verified.of_inlineAll_ct h.ok (by decide)
+    (fun s hs => ecdh_abi_of
+      (by rw [h.all]; exact exchangeWith_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (pre_of_x hs))
+      (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
+    h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 
 /-! ## Without secret residue -/
 
@@ -273,11 +321,29 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weier
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521Ifma
       stack := 16
-      verified := ecdh_verified_ifma hL hI hO hK
+      verified := ecdh_verified_vec vecCode_ifma hL hI hO hK
       spSafe := exchangeIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
 theorem exchangeIfma_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+
+theorem exchangeAvx2_codeSp : exchangeP521Avx2.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  sp_safe
+
+/-- `vg_ecdh_p521_avx2` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Avx2`), its cleanup included,
+meets its contract in constant time and returns without secret residue. -/
+theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2 (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
+    { code := exchangeP521Avx2
+      stack := 16
+      verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
+      spSafe := exchangeAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
+
+theorem exchangeAvx2_spSafe :
+    Impl.Ecdh.X86_64.Fn.exchangeP521Avx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
 
 end VG.Proof.Ecdh.X86_64.P521

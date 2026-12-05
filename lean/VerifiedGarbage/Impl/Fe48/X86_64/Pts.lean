@@ -60,13 +60,13 @@ def mk (r m : Nat) : Instr := .evLoad (v r) (at_ .r10 (128 + 8 * maskAt m))
 /-- A block: what `f` is for each of the `n` limbs, after `pre`. -/
 def limbs (n : Nat) (pre : List Instr) (f : Nat → List Instr) : List Instr := pre ++ (List.range n).flatMap f
 
-/-- The instructions that the blocks are of: AVX512_IFMA's, or AVX2's, for which the second factors of products are in eight
-slots from `YS` in the working space. -/
+/-- The instructions that the blocks are of: AVX512_IFMA's, or AVX2's, for which the second factors of products are in `n`
+slots from `YS n` in the working space. -/
 inductive Vec where
   | ifma
   | avx2
 
-def YS : Nat := 992
+def YS (n : Nat) : Nat := if n = 9 then 5056 else 992
 
 /-- `ymm r`, below 16. -/
 def yr (r : Nat) : XReg := match vreg r with | .lo x => x | .hi _ => .xmm0
@@ -79,7 +79,7 @@ def Vec.yl (n i : Nat) : Nat := match a with | .ifma => n + i | .avx2 => n
 def Vec.tl (n i : Nat) : Nat := match a with | .ifma => 2 * n + i | .avx2 => n + 1 + i
 
 /-- Where products take a second factor's first limb: a register, or 32 and the slot's number from the start of the working space. -/
-def Vec.yp (n : Nat) : Nat := match a with | .ifma => n | .avx2 => 32 + YS / 32
+def Vec.yp (n : Nat) : Nat := match a with | .ifma => n | .avx2 => 32 + YS n / 32
 
 def Vec.pbin (o : EBinOp) (p : VBinOp) (d x y : Nat) : Instr :=
   match a with | .ifma => .eop (.bin o (v d) (v x) (v y)) | .avx2 => .vop (.vbin p .l256 (yr d) (yr x) (yr y))
@@ -119,7 +119,7 @@ def Vec.pre (ms : List (Nat × Nat)) : List Instr :=
   | .ifma => ms.map fun m => mk m.1 m.2
   | .avx2 => if ms.isEmpty then [] else [.vop (.vbin .vpxor .l256 .xmm15 .xmm15 .xmm15)]
 /-- A second factor's limb `i` to where products take it. -/
-def Vec.yst (n i : Nat) : List Instr := match a with | .ifma => [] | .avx2 => [.vmovdquStore .l256 (at_ .rdi (YS + 32 * i)) (yr n)]
+def Vec.yst (n i : Nat) : List Instr := match a with | .ifma => [] | .avx2 => [.vmovdquStore .l256 (at_ .rdi (YS n + 32 * i)) (yr n)]
 
 end
 

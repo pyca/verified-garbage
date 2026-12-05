@@ -483,11 +483,11 @@ theorem limbs_hold {m : Mem} {A : Addr} {b : Bool} {t : State} (h : ∀ i < 8, �
     rw [this, show numL (fun _ => 0) 8 = 0 by decide]; exact ofI_zero
   intro i hi
   rcases VG.X86_64.cases4 hi with rfl | rfl | rfl | rfl
-  · refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e j hj 0 (by decide), e0]; have := lt 0 j; omega, ?_⟩
+  · refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e j hj 0 (by decide), e0]; have := lt 0 j; have := le_un 8; omega, ?_⟩
     have hs : nR 8 t 0 0 = (wordsVal m A 0 6 : Nat) := sum_limbs (wordsVal_lt m A 0 6) _ fun i hi => by
       rw [e i hi 0 (by decide), e0, rawL_val m A 0 hi]
     rw [hs, ofI_natCast]; rfl
-  · refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e j hj 1 (by decide), e1]; have := lt 48 j; split <;> omega, ?_⟩
+  · refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e j hj 1 (by decide), e1]; have := lt 48 j; have u1 : (1 - nn 8) * un 8 = un 8 := rfl; have := le_un 8; split <;> omega, ?_⟩
     have hs := sum_limbs (wordsVal_lt m A 48 6) (fun i => ((rawL m A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) fun i hi => by
       rw [rawL_val m A 48 hi]
     cases b with
@@ -966,7 +966,7 @@ theorem rih_ok {t : State} (hri : ri < p) (h : ∀ i < 8, ∀ k < 4, qv t (vreg 
     have e : (BitVec.ofNat 64 (ri / 2 ^ (48 * i) % 2 ^ 48)).toNat = ri / 2 ^ (48 * i) % 2 ^ 48 := by rw [BitVec.toNat_ofNat]; omega
     have : (envOf t).v (8 + i) k = (qv t (vreg (8 + i)) k).toInt := rfl
     rw [this, h i hi k hk, toInt48 (by rw [e]; exact hlt), e]
-  refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [hv j hj]; have := Nat.mod_lt (ri / 2 ^ (48 * j)) (show 0 < 2 ^ 48 by decide); omega, ?_⟩
+  refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [hv j hj]; have := Nat.mod_lt (ri / 2 ^ (48 * j)) (show 0 < 2 ^ 48 by decide); have := le_un 8; omega, ?_⟩
   have hs : nR 8 t 8 k = (ri : Nat) := sum_limbs (Nat.lt_trans hri p_lt') _ fun i hi => hv i hi
   rw [hs, ofI_natCast]
 
@@ -974,7 +974,7 @@ theorem rih_ok {t : State} (hri : ri < p) (h : ∀ i < 8, ∀ k < 4, qv t (vreg 
 theorem riY2_ok {base : Addr} {size ri : Nat} {s : State} (hs : Scr s base size) (hz : 6080 ≤ size) (hr : RiOk base ri s.mem) : ∀ n ≤ 8,
     WP isa (.block ((List.range n).flatMap fun i =>
       [.vmovdquLoad .l256 (yr 8) (sc (RI + 32 * (i / 4))), .vop (.vpermq (yr 8) (yr 8) (BitVec.ofNat 8 (85 * (i % 4)))),
-        .vmovdquStore .l256 (sc (YS + 32 * i)) (yr 8)])) s fun t =>
+        .vmovdquStore .l256 (sc (992 + 32 * i)) (yr 8)])) s fun t =>
       (t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ Unch base [(992, 256)] s.mem t.mem) ∧
         (∀ i < n, ∀ k < 4, word t.mem base (992 + 32 * i + 8 * k) = BitVec.ofNat 64 (ri / 2 ^ (48 * i) % 2 ^ 48)) ∧
         ∀ r < 8, ∀ k, qv t (vreg r) k = qv s (vreg r) k
@@ -996,29 +996,29 @@ theorem riY2_ok {base : Addr} {size ri : Nat} {s : State} (hs : Scr s base size)
       rw [q2.new k hk, hc (n % 4) (by omega) k hk, q1.new _ (by omega), e t tg, BitVec.add_assoc, ← BitVec.ofNat_add,
         show RI + 32 * (n / 4) + 8 * (n % 4) = RI + 8 * n by omega, ← hr n (by omega)]
       exact tU.word (by simp [RI]; omega) (by unfold RI; omega)
-    have w : InRegions b.wr (base + BitVec.ofNat 64 (YS + 32 * n)) 32 := by
-      rw [bw]; exact ⟨_, hs.wr, Offset.contains_base base (by unfold YS; omega) (by unfold YS; omega)⟩
-    refine WP.block_cons_iff.2 ⟨{ b with mem := b.mem.writeW (base + BitVec.ofNat 64 (YS + 32 * n)) (b.ymm (yr 8)) }, by
+    have w : InRegions b.wr (base + BitVec.ofNat 64 (992 + 32 * n)) 32 := by
+      rw [bw]; exact ⟨_, hs.wr, Offset.contains_base base (by omega) (by omega)⟩
+    refine WP.block_cons_iff.2 ⟨{ b with mem := b.mem.writeW (base + BitVec.ofNat 64 (992 + 32 * n)) (b.ymm (yr 8)) }, by
       simp only [exec, e b bg, State.store256, w, ite_true], WP.block_nil ?_⟩
-    have U : Unch base [(YS + 32 * n, 32)] b.mem (b.mem.writeW (base + BitVec.ofNat 64 (YS + 32 * n)) (b.ymm (yr 8))) := fun x hx => by
+    have U : Unch base [(992 + 32 * n, 32)] b.mem (b.mem.writeW (base + BitVec.ofNat 64 (992 + 32 * n)) (b.ymm (yr 8))) := fun x hx => by
       have hx := hx _ (List.mem_singleton.2 rfl)
       refine Mem.write_apply ?_
-      rw [Offset.lt_iff x base (by unfold YS; omega)]
+      rw [Offset.lt_iff x base (by omega)]
       unfold ofs at hx
       dsimp only at hx
       omega
     have Ub : Unch base [(992, 256)] s.mem b.mem := by rw [bm]; exact tU
     refine ⟨⟨bg, (q2.rd.trans (q1.rd.trans td)), bw, (Ub.trans U).cover ?_⟩, fun i hi' k hk => ?_, fun r hr k => ?_⟩
-    · simp [YS]; omega
+    · simp; omega
     · by_cases h : i = n
       · subst h
-        have h1 := readW_writeW_inside b.mem (base + BitVec.ofNat 64 (YS + 32 * i)) (b.ymm (yr 8)) (k := 8 * k) (n := 8) (by omega) (by decide)
+        have h1 := readW_writeW_inside b.mem (base + BitVec.ofNat 64 (992 + 32 * i)) (b.ymm (yr 8)) (k := 8 * k) (n := 8) (by omega) (by decide)
         rw [BitVec.add_assoc, ← BitVec.ofNat_add] at h1
         rw [← hb k hk]
         refine Eq.trans h1 ?_
         rw [show vreg 8 = .lo (yr 8) from rfl]
         rw [← Nat.mul_assoc]; rfl
-      · rw [U.word (by simp [YS]; omega) (by omega), bm]; exact hi i (by omega) k hk
+      · rw [U.word (by simp; omega) (by omega), bm]; exact hi i (by omega) k hk
     · show qv b (vreg r) k = _
       rw [q2.old r (by omega) (by omega), q1.old r (by omega) (by omega)]; exact ho r hr k
 

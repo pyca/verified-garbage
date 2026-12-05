@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 # P-521 on x86-64: what the summaries of the shared loops start from
 
 The comb's data, the window's configuration and the taints the summaries
-(`TaintSums`, `TaintSumsWin` and their ADX versions, each its own module,
+(`TaintSums`, its ADX version and `TaintSumsWin`, each its own module,
 checked in parallel) start from.
 -/
 
