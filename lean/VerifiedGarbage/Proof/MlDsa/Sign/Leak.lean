@@ -124,7 +124,7 @@ theorem signRejectTag_ne_one (p : Params) (b : Bounds) (Â : List (List Poly)) (
 /-- `signLeakT` from the contract's `signLeak`, for `iters` iterations: after
 each `c̃` (`λ/4` numbers), the end of the list if `SampleInBall` did not
 finish, 1 and the hint if the iteration passed, and otherwise its tag, as
-`coarseTag` leaves it, and the next iteration. -/
+`coarseTag` leaves it, and (without `signRejectNear`) the next iteration. -/
 def coarsenLoop (p : Params) : (iters : Nat) → List Nat → List Nat
   | 0, _ => []
   | iters + 1, L =>
@@ -132,7 +132,7 @@ def coarsenLoop (p : Params) : (iters : Nat) → List Nat → List Nat
       match L.drop p.ctildeLen with
       | [] => []
       | 1 :: h => 1 :: h
-      | t :: rest => coarseTag t :: coarsenLoop p iters rest
+      | t :: rest => coarseTag t :: coarsenLoop p iters (rest.drop 1)
 
 /-- `coarsenLoop` after the `n` numbers of `ρ`. -/
 def coarsen (p : Params) (n : Nat) (L : List Nat) : List Nat :=
@@ -285,7 +285,7 @@ theorem leakF_step {n κ : Nat}
       obtain ⟨ct', o⟩ := r
       rw [e₂] at hr
       cases o with
-      | none => exact ⟨⟨ct', rfl⟩, List.cons.inj hr |>.2⟩
+      | none => exact ⟨⟨ct', rfl⟩, (List.cons.inj (List.cons.inj hr).2).2⟩
       | some zh => exact absurd (List.cons.inj hr).1 (signRejectTag_ne_one _ _ _ _ _ _ _ _ _)
   · revert hr
     cases signIteration p b Â₁ s₁ s₁' t₁ μ₁ ρ₁ κ with
