@@ -100,7 +100,7 @@ def fp (xb : Reg) : Instr → Option Fp
   | .addImm _ d n _ | .subImm _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .ror _ d n _
   | .rev32 d n | .rev d n => some (regFp (gbit n) (gbit d))
   | .madd _ d n m a => some (regFp (gbit n ||| gbit m ||| gbit a) (gbit d))
-  | .movz _ d _ _ => some (regFp 0 (gbit d))
+  | .movz _ d _ _ | .movn _ d _ _ => some (regFp 0 (gbit d))
   | .movk _ d _ _ => some (regFp (gbit d) (gbit d))
   | .ldr sz t n off =>
     if n = xb then some ⟨gbit xb, gbit t, 0, 0, false, false, range off sz.bytes, 0, false⟩
@@ -740,6 +740,20 @@ theorem det_movz {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf
     simp only [exec, hcond, ite_true]
   · cases he
 
+theorem det_movn {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf : fp xb (.movn sz d imm hw) = some F) :
+    Det xb (.movn sz d imm hw) F := by
+  intro s t h s' he
+  simp only [fp, Option.some.injEq] at hf
+  subst hf
+  simp only [exec] at he
+  split at he
+  · rename_i hcond
+    simp only [Option.some.injEq] at he
+    subst he
+    refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
+    simp only [exec, hcond, ite_true]
+  · cases he
+
 theorem det_movk {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf : fp xb (.movk sz d imm hw) = some F) :
     Det xb (.movk sz d imm hw) F := by
   intro s t h s' he
@@ -931,6 +945,7 @@ theorem det {i : Instr} {F : Fp} (hf : fp xb i = some F) : Det xb i F := by
   case bicRor => exact det_bicRor hf
   case ror => exact det_ror hf
   case movz => exact det_movz hf
+  case movn => exact det_movn hf
   case movk => exact det_movk hf
   case str => exact det_str hf
   case strq => exact det_strq hf

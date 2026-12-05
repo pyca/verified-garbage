@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.Ecdh.AArch64.Area
 public import VerifiedGarbage.Proof.P384.AArch64.Window
-import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Verified
 public import VerifiedGarbage.Impl.Ecdh.P384.AArch64
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.PowLit
@@ -38,20 +37,22 @@ theorem look_sl (base : Addr) (s : State) {n : Nat} (hn : n < 48) (h8 : n ≠ 8)
   simp only [wv, wordsVal, Nat.add_assoc, Nat.reduceAdd, ← h 1 (by decide), ← h 2 (by decide), ← h 3 (by decide), ← h 4 (by decide), ← h 5 (by decide), h0, Nat.mul_zero, Nat.add_zero]
 
 /-- A number copied to slot `n`. -/
-theorem cp_ok {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i < 45) (ht : i ≠ TMP) :
-    WP isa (.block (copy 6 (at_ n) (c.sl i))) s fun t => sl (look (base + 4096#64) t) n = sv c base s i ∧ Part (mulW c) base s t ∧
+theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i < 45) (ht : i ≠ TMP)
+    (hW : (4096, 4096) ∈ W := by simp [mulW]) :
+    WP isa (.block (copy 6 (at_ n) (c.sl i))) s fun t => sl (look (base + 4096#64) t) n = sv c base s i ∧ Part W base s t ∧
       ∀ j < 512, (j < 6 * n ∨ 6 * n + 6 ≤ j) → (look (base + 4096#64) t).w j = (look (base + 4096#64) s).w j := by
   have h := (sl9 (c := c) (by omega) hi ht).1
   rw [h6] at h
   refine WP.mono (Weierstrass.AArch64.copy_ok 6 hs (o := at_ n) (a := c.sl i) (by simp only [at_, size]; omega) (by simp only [size]; omega) (by simp only [at_]; omega) (sl_mod8 c i) (.inr (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ =>
-    ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp o.unch fun w hw => ⟨_, List.mem_cons_self .., ?_⟩, fun j hj h => look_keep o.unch hj fun w hw => ?_⟩
+    ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp o.unch fun w hw => ⟨_, hW, ?_⟩, fun j hj h => look_keep o.unch hj fun w hw => ?_⟩
   · rw [look_sl _ _ hn h8, v, sv, h6]
   · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
   · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
 
 /-- Slot `n`'s number copied out. -/
-theorem out_ok {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i ∈ [RX, RY, RZ]) :
-    WP isa (.block (copy 6 (c.sl i) (at_ n))) s fun t => sv c base t i = sl (look (base + 4096#64) s) n ∧ Part (mulW c) base s t ∧ Unch base (slW c [i]) s.mem t.mem := by
+theorem out_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i ∈ [RX, RY, RZ])
+    (hW : (c.sl i, 8 * c.n) ∈ W := by simp [mulW]) :
+    WP isa (.block (copy 6 (c.sl i) (at_ n))) s fun t => sv c base t i = sl (look (base + 4096#64) s) n ∧ Part W base s t ∧ Unch base (slW c [i]) s.mem t.mem := by
   have hi' := (by decide : ∀ i ∈ [RX, RY, RZ], i < 45 ∧ i ≠ TMP) i hi
   have h := (sl9 (c := c) (by omega) hi'.1 hi'.2).1
   rw [h6] at h
@@ -60,7 +61,7 @@ theorem out_ok {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s ba
   refine ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp u fun w hw => ⟨w, ?_, Nat.le_refl _, Nat.le_refl _⟩, u⟩
   · rw [look_sl _ _ hn h8, ← v, sv, h6]
   · rw [List.mem_singleton.mp hw]
-    exact List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨i, hi, rfl⟩))
+    exact hW
 
 /-! ### Values -/
 
@@ -131,9 +132,9 @@ theorem table_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc
   refine ⟨hP0, ?_⟩
   rw [table]
   -- The point, then the table's sums.
-  refine WP.seq (WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (cp_ok h6 hs (n := 13) (i := ONEP) (by decide) (by decide) (by decide) (by decide)) fun s1 ⟨v1, k1, w1⟩ =>
-    WP.mono (cp_ok h6 (k1.scr hs) (n := 14) (i := PX) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_)))
-  refine WP.mono (cp_ok h6 ((k1.trans k2).scr hs) (n := 15) (i := PY) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
+  refine WP.seq (WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h6 hs (n := 13) (i := ONEP) (by decide) (by decide) (by decide) (by decide)) fun s1 ⟨v1, k1, w1⟩ =>
+    WP.mono (cp_ok (W := mulW c) h6 (k1.scr hs) (n := 14) (i := PX) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_)))
+  refine WP.mono (cp_ok (W := mulW c) h6 ((k1.trans k2).scr hs) (n := 15) (i := PY) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
   have q3 := (k1.trans k2).trans k3
   rw [(k1.trans k2).sv hc h9 hs (by decide) (by decide)] at v3
   rw [k1.sv hc h9 hs (by decide) (by decide)] at v2
@@ -167,7 +168,7 @@ theorem table_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc
   have m4 (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s4) n = sl m n := sl_w h8 fun i h1 h2 => g4 i (by omega)
   have q4 := q3.trans k4
   -- Its inversion.
-  refine WP.seq (WP.mono (out_ok h6 (q4.scr hs) (n := 12) (i := RZ) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
+  refine WP.seq (WP.mono (out_ok (W := mulW c) h6 (q4.scr hs) (n := 12) (i := RZ) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
   have l5 : sv c base s5 RZ < c.C.p := by rw [v5, m4 12 (by decide) (by decide), H.p]; exact l4
   have t5 : tmv c.C c.n base s5 (c.sl RZ) = f * r6 c.C := by
     rw [← t6]
@@ -181,7 +182,7 @@ theorem table_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc
     have h := Point.fermat_of_law H.law _ (show tmv c.C c.n base s5 (c.sl RZ) ≠ 0 from t5 ▸ H.law.mul_ne_zero f4.nz hR)
     rw [pow_eq_npow] at h
     exact ((congrArg (· * _) v6).trans (Lean.Grind.CommSemiring.mul_comm _ _)).trans h
-  refine WP.mono (cp_ok h6 (q6.scr hs) (n := 12) (i := ACC) (by decide) (by decide) (by decide) (by decide)) fun s7 ⟨v7, k7, w7⟩ => ⟨q6.trans k7, ?_⟩
+  refine WP.mono (cp_ok (W := mulW c) h6 (q6.scr hs) (n := 12) (i := ACC) (by decide) (by decide) (by decide) (by decide)) fun s7 ⟨v7, k7, w7⟩ => ⟨q6.trans k7, ?_⟩
   have m7 (n : Nat) (h1 : 13 ≤ n) (h : n < 48) : sl (look (base + 4096#64) s7) n = sl m n :=
     ((sl_w (by omega) fun i h1 h2 => w7 i (by omega) (by omega)).trans ((Part.look U6 hw h (by omega)).trans (Part.look u5 (fun w hw => by
       rw [List.mem_singleton.mp hw]

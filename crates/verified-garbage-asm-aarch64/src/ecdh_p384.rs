@@ -496,60 +496,32 @@ bl {vg_p384_mul_mod_p}
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_p384_plain_mul = sym super::ecdh_p384::vg_p384_plain_mul::vg_p384_plain_mul,
+        vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
         vg_p384_plain_mul_neg = sym super::ecdh_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
-        vg_p384_plain_sub = sym super::ecdh_p384::vg_p384_plain_sub::vg_p384_plain_sub,
-        vg_p384_plain_sqr = sym super::ecdh_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
-        vg_p384_plain_add = sym super::ecdh_p384::vg_p384_plain_add::vg_p384_plain_add,
+        vg_p384_plain_sub = sym super::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
+        vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
+        vg_p384_plain_add = sym super::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_plain_sqr_add = sym super::ecdh_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
-        vg_p384_plain_mul_wide = sym super::ecdh_p384::vg_p384_plain_mul_wide::vg_p384_plain_mul_wide,
-        vg_p384_plain_mul_add = sym super::ecdh_p384::vg_p384_plain_mul_add::vg_p384_plain_mul_add,
+        vg_p384_plain_sqr_add = sym super::ec_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
+        vg_p384_plain_mul_wide = sym super::ec_p384::vg_p384_plain_mul_wide::vg_p384_plain_mul_wide,
+        vg_p384_plain_mul_add = sym super::ec_p384::vg_p384_plain_mul_add::vg_p384_plain_mul_add,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_add.rs"]
-pub(crate) mod vg_p384_plain_add;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_double.rs"]
 pub(crate) mod vg_p384_plain_double;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul.rs"]
-pub(crate) mod vg_p384_plain_mul;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul_3_2.rs"]
 pub(crate) mod vg_p384_plain_mul_3_2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_add.rs"]
-pub(crate) mod vg_p384_plain_mul_add;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul_neg.rs"]
 pub(crate) mod vg_p384_plain_mul_neg;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_wide.rs"]
-pub(crate) mod vg_p384_plain_mul_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sqr.rs"]
-pub(crate) mod vg_p384_plain_sqr;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sqr_add.rs"]
-pub(crate) mod vg_p384_plain_sqr_add;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_plain_sqr_wide.rs"]
 pub(crate) mod vg_p384_plain_sqr_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sub.rs"]
-pub(crate) mod vg_p384_plain_sub;

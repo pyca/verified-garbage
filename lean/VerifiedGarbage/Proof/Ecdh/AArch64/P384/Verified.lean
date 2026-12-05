@@ -145,8 +145,8 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc 
   rw [multiply]
   refine WP.seq (WP.mono ht fun s1 ⟨q1, t1⟩ => ?_)
   -- The scalar and the order.
-  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok h6 (q1.scr hs) (n := 10) (i := K) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_))
-  refine WP.mono (cp_ok h6 ((q1.trans k2).scr hs) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
+  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h6 (q1.scr hs) (n := 10) (i := K) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_))
+  refine WP.mono (cp_ok (W := mulW c) h6 ((q1.trans k2).scr hs) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
   have v2 := (sl_w (n := 10) (by decide) fun i h1 h2 => w3 i (by omega) (by omega)).trans v2
   rw [q1.sv hc h9 hs (by decide) (by decide)] at v2
   rw [(q1.trans k2).sv hc h9 hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v3
@@ -170,8 +170,8 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc 
     · exact ((Kv.refl _ _ _ _).trans (k5.kv []) (by decide) (fun _ h => absurd h List.not_mem_nil) fun j hj => by simp only [tfW] at hj; omega).trans h2.fr (by decide) (fun _ h => h) fun j hj => by simp only [blw] at hj; omega
   have m4 (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s4) n = sl m n := sl_w h8 fun i h1 h2 => g4 i (by omega)
   have q4 := q3.trans k4
-  refine WP.block_append_iff.2 (WP.mono (out_ok h6 (q4.scr hs) (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
-  refine WP.mono (out_ok h6 ((q4.trans k5).scr hs) (n := 1) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨vt, kt, ut⟩ => ?_
+  refine WP.block_append_iff.2 (WP.mono (out_ok (W := mulW c) h6 (q4.scr hs) (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
+  refine WP.mono (out_ok (W := mulW c) h6 ((q4.trans k5).scr hs) (n := 1) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨vt, kt, ut⟩ => ?_
   have u5' (w : Nat × Nat) (hw : w ∈ slW c [RX]) : w.1 + w.2 ≤ 4096 := by
     rw [List.mem_singleton.mp hw]
     have := (sl9 h9 (i := RX) (by decide) (by decide)).1

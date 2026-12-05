@@ -369,9 +369,9 @@ theorem last_D (hc : CfgOk p384) (H : Crv C) (p : In) : D (.block last) (fun x t
   have ks {s t : State} {i j : Nat} (hi : i ∈ [RX, RY, RZ]) (hj : j ∈ [RX, RY, RZ]) (hij : i ≠ j) (u : Unch p.base (slW p384 [i]) s.mem t.mem) : sv p384 p.base t j = sv p384 p.base s j :=
     u.wordsVal (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).2 j hj hij) (by have := (sl_apart j hj).1; show p384.sl j + 48 ≤ _; omega)
   refine WP.mono (wpP (Q := fun t => sv p384 p.base t RX = sl (look p.b s) 0 ∧ sv p384 p.base t RY = sl (look p.b s) 1 ∧ sv p384 p.base t RZ = sl (look p.b s) 2) ?_) fun t ⟨⟨e0, e1, e2⟩, k⟩ => ⟨h.k.trans k, k.scr a.w.scr, ?_, ?_, ?_⟩
-  · refine WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (out_ok (c := p384) rfl a.w.scr (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun t1 ⟨v1, p1, u1⟩ =>
-      WP.mono (out_ok (c := p384) rfl (p1.scr a.w.scr) (n := 1) (i := RY) (by decide) (by decide) (by simp)) fun t2 ⟨v2, p2, u2⟩ => ?_))
-    refine WP.mono (out_ok (c := p384) rfl ((p1.trans p2).scr a.w.scr) (n := 2) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨v3, p3, u3⟩ => ⟨(p1.trans p2).trans p3, ?_, ?_, ?_⟩
+  · refine WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (out_ok (W := mulW p384) (c := p384) rfl a.w.scr (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun t1 ⟨v1, p1, u1⟩ =>
+      WP.mono (out_ok (W := mulW p384) (c := p384) rfl (p1.scr a.w.scr) (n := 1) (i := RY) (by decide) (by decide) (by simp)) fun t2 ⟨v2, p2, u2⟩ => ?_))
+    refine WP.mono (out_ok (W := mulW p384) (c := p384) rfl ((p1.trans p2).scr a.w.scr) (n := 2) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨v3, p3, u3⟩ => ⟨(p1.trans p2).trans p3, ?_, ?_, ?_⟩
     · exact ((ks (by simp) (by simp) (by decide) u3).trans (ks (by simp) (by simp) (by decide) u2)).trans v1
     · exact ((ks (by simp) (by simp) (by decide) u3).trans v2).trans (kl (by simp) u1 (by decide) (by decide))
     · exact (v3.trans (kl (by simp) u2 (by decide) (by decide))).trans (kl (by simp) u1 (by decide) (by decide))
