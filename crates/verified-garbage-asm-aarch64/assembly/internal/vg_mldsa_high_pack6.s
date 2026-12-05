@@ -5,119 +5,122 @@
 // gives.
 
 vg_mldsa_high_pack6:
-	movz w9, #57345, lsl #0
-	movk w9, #127, lsl #16
+	movz x9, #1, lsl #0
 	dup v16.4s, w9
-	movz w9, #127, lsl #0
-	movk w9, #0, lsl #16
-	dup v17.4s, w9
-	movz w9, #11275, lsl #0
-	movk w9, #0, lsl #16
+	movz x9, #513, lsl #0
+	movk x9, #1541, lsl #16
+	movk x9, #2569, lsl #32
+	movk x9, #3597, lsl #48
+	dup v17.2d, x9
+	movz x9, #4625, lsl #0
+	movk x9, #5653, lsl #16
+	movk x9, #6681, lsl #32
+	movk x9, #7709, lsl #48
+	mov v17.d[1], x9
+	movz x9, #22550, lsl #0
+	movk x9, #22550, lsl #16
 	dup v18.4s, w9
-	movz w9, #0, lsl #0
-	movk w9, #128, lsl #16
+	movz x9, #771, lsl #0
+	movk x9, #771, lsl #16
 	dup v19.4s, w9
-	movz w9, #44, lsl #0
-	movk w9, #0, lsl #16
-	dup v20.4s, w9
-	movz w9, #59392, lsl #0
-	movk w9, #2, lsl #16
-	dup v21.4s, w9
-	movz w9, #1, lsl #0
-	movk w9, #0, lsl #16
-	dup v22.4s, w9
-	movi v23.2d, #0
-	movi v28.2d, #0
+	movz x9, #43, lsl #0
+	movk x9, #513, lsl #16
+	movk x9, #1027, lsl #32
+	movk x9, #1541, lsl #48
+	dup v20.2d, x9
+	movz x9, #2055, lsl #0
+	movk x9, #2569, lsl #16
+	movk x9, #3083, lsl #32
+	movk x9, #3597, lsl #48
+	mov v20.d[1], x9
+	movz x9, #4111, lsl #0
+	movk x9, #4625, lsl #16
+	movk x9, #5139, lsl #32
+	movk x9, #5653, lsl #48
+	dup v21.2d, x9
+	movz x9, #6167, lsl #0
+	movk x9, #6681, lsl #16
+	movk x9, #7195, lsl #32
+	movk x9, #7709, lsl #48
+	mov v21.d[1], x9
+	movz x9, #8223, lsl #0
+	movk x9, #8737, lsl #16
+	movk x9, #9251, lsl #32
+	movk x9, #9765, lsl #48
+	dup v22.2d, x9
+	movz x9, #10279, lsl #0
+	movk x9, #10793, lsl #16
+	movk x9, #43, lsl #32
+	mov v22.d[1], x9
 	movz x9, #256, lsl #0
 	movk x9, #1026, lsl #16
 	movk x9, #1541, lsl #32
 	movk x9, #2312, lsl #48
-	dup v29.2d, x9
+	dup v23.2d, x9
 	movz x9, #3082, lsl #0
 	movk x9, #3597, lsl #16
+	movk x9, #4368, lsl #32
+	movk x9, #5138, lsl #48
+	mov v23.d[1], x9
+	movz x9, #1541, lsl #0
+	movk x9, #2312, lsl #16
+	movk x9, #3082, lsl #32
+	movk x9, #3597, lsl #48
+	dup v24.2d, x9
+	movz x9, #65535, lsl #0
+	movk x9, #65535, lsl #16
 	movk x9, #65535, lsl #32
 	movk x9, #65535, lsl #48
-	mov v29.d[1], x9
-	movz x9, #256, lsl #0
-	movk x9, #65535, lsl #16
-	movk x9, #1284, lsl #32
-	movk x9, #65535, lsl #48
-	dup v24.2d, x9
-	movz x9, #2312, lsl #0
-	movk x9, #65535, lsl #16
-	movk x9, #3340, lsl #32
-	movk x9, #65535, lsl #48
 	mov v24.d[1], x9
-	movz x9, #770, lsl #0
-	movk x9, #65535, lsl #16
-	movk x9, #1798, lsl #32
-	movk x9, #65535, lsl #48
-	dup v25.2d, x9
-	movz x9, #2826, lsl #0
-	movk x9, #65535, lsl #16
-	movk x9, #3854, lsl #32
-	movk x9, #65535, lsl #48
-	mov v25.d[1], x9
-	movz x11, #16, lsl #0
+	movz x11, #8, lsl #0
 20:
 	ldr q0, [x0, #0]
-	add v0.4s, v0.4s, v17.4s
-	ushr v0.4s, v0.4s, #7
-	mul v0.4s, v0.4s, v18.4s
-	add v0.4s, v0.4s, v19.4s
-	ushr v0.4s, v0.4s, #24
-	sub v7.4s, v0.4s, v20.4s
-	sshr v7.4s, v7.4s, #31
-	and v0.16b, v0.16b, v7.16b
 	ldr q1, [x0, #16]
-	add v1.4s, v1.4s, v17.4s
-	ushr v1.4s, v1.4s, #7
-	mul v1.4s, v1.4s, v18.4s
-	add v1.4s, v1.4s, v19.4s
-	ushr v1.4s, v1.4s, #24
-	sub v7.4s, v1.4s, v20.4s
-	sshr v7.4s, v7.4s, #31
-	and v1.16b, v1.16b, v7.16b
 	ldr q2, [x0, #32]
-	add v2.4s, v2.4s, v17.4s
-	ushr v2.4s, v2.4s, #7
-	mul v2.4s, v2.4s, v18.4s
-	add v2.4s, v2.4s, v19.4s
-	ushr v2.4s, v2.4s, #24
-	sub v7.4s, v2.4s, v20.4s
-	sshr v7.4s, v7.4s, #31
-	and v2.16b, v2.16b, v7.16b
 	ldr q3, [x0, #48]
-	add v3.4s, v3.4s, v17.4s
-	ushr v3.4s, v3.4s, #7
-	mul v3.4s, v3.4s, v18.4s
-	add v3.4s, v3.4s, v19.4s
-	ushr v3.4s, v3.4s, #24
-	sub v7.4s, v3.4s, v20.4s
-	sshr v7.4s, v7.4s, #31
-	and v3.16b, v3.16b, v7.16b
-	uzp1 v4.16b, v0.16b, v1.16b
-	uzp1 v5.16b, v2.16b, v3.16b
-	uzp1 v4.16b, v4.16b, v4.16b
-	uzp1 v5.16b, v5.16b, v5.16b
-	zip1 v6.2d, v4.2d, v5.2d
-	uzp1 v4.16b, v6.16b, v6.16b
-	uzp2 v5.16b, v6.16b, v6.16b
-	zip1 v4.16b, v4.16b, v28.16b
-	zip1 v5.16b, v5.16b, v28.16b
-	shl v5.4s, v5.4s, #6
-	orr v4.16b, v4.16b, v5.16b
-	tbl v5.16b, {v4.16b}, v24.16b
-	tbl v6.16b, {v4.16b}, v25.16b
-	shl v6.4s, v6.4s, #12
-	orr v5.16b, v5.16b, v6.16b
-	tbl v4.16b, {v5.16b}, v29.16b
-	umov x9, v4.d[0]
-	str x9, [x1, #0]
-	umov w9, v4.s[2]
-	str w9, [x1, #8]
-	add x0, x0, #64
-	add x1, x1, #12
+	sub v0.4s, v0.4s, v16.4s
+	sub v1.4s, v1.4s, v16.4s
+	sub v2.4s, v2.4s, v16.4s
+	sub v3.4s, v3.4s, v16.4s
+	tbl v0.16b, {v0.16b, v1.16b}, v17.16b
+	tbl v2.16b, {v2.16b, v3.16b}, v17.16b
+	sqrdmulh v0.8h, v0.8h, v18.8h
+	sqrdmulh v2.8h, v2.8h, v18.8h
+	uzp2 v4.16b, v0.16b, v2.16b
+	add v4.16b, v4.16b, v19.16b
+	ushr v4.16b, v4.16b, #1
+	tbl v4.16b, {v20.16b, v21.16b, v22.16b}, v4.16b
+	ushr v0.8h, v4.8h, #8
+	sli v4.8h, v0.8h, #6
+	ushr v0.4s, v4.4s, #16
+	sli v4.4s, v0.4s, #12
+	ldr q0, [x0, #64]
+	ldr q1, [x0, #80]
+	ldr q2, [x0, #96]
+	ldr q3, [x0, #112]
+	sub v0.4s, v0.4s, v16.4s
+	sub v1.4s, v1.4s, v16.4s
+	sub v2.4s, v2.4s, v16.4s
+	sub v3.4s, v3.4s, v16.4s
+	tbl v0.16b, {v0.16b, v1.16b}, v17.16b
+	tbl v2.16b, {v2.16b, v3.16b}, v17.16b
+	sqrdmulh v0.8h, v0.8h, v18.8h
+	sqrdmulh v2.8h, v2.8h, v18.8h
+	uzp2 v5.16b, v0.16b, v2.16b
+	add v5.16b, v5.16b, v19.16b
+	ushr v5.16b, v5.16b, #1
+	tbl v5.16b, {v20.16b, v21.16b, v22.16b}, v5.16b
+	ushr v0.8h, v5.8h, #8
+	sli v5.8h, v0.8h, #6
+	ushr v0.4s, v5.4s, #16
+	sli v5.4s, v0.4s, #12
+	tbl v0.16b, {v4.16b, v5.16b}, v23.16b
+	tbl v1.16b, {v5.16b}, v24.16b
+	str q0, [x1, #0]
+	umov x9, v1.d[0]
+	str x9, [x1, #16]
+	add x0, x0, #128
+	add x1, x1, #24
 	sub x11, x11, #1
 	cbnz x11, 20b
 	ret

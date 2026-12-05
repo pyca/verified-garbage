@@ -260,7 +260,7 @@ theorem hintPack_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp
     ⟨L.nwp ro,L.nwp ra,L.nwp rb,
       L.disj (by rw [plen];rcases hF.wl with he|he <;> vlay [he]),
       L.disj (by rw [plen];rcases hF.wl with he|he <;> vlay [he]),
-      Round.isG_of_mem hF.g2.1,hw.1,
+      Round.isG_of_mem hF.g2.1,hw.1,hintRow_pa p s r ▸ Proof.MlDsa.Verify.hint_le hs.hint hr,
       Covers.cons (L.cR ra) (Covers.cons (L.cR rb) (L.cR ro)),L.cW wo⟩
   exact ready
 
@@ -1017,10 +1017,10 @@ theorem row_dle {P : Prims}
   obtain hminus : Message.DLe 1 (Impl.MlDsa.AArch64.Optimized.AddSub.code true) := by
     unfold Impl.MlDsa.AArch64.Optimized.AddSub.code
     dle_tac
-  obtain hpack : Message.DLe 1 Impl.MlDsa.AArch64.Optimized.UseHintPack.prog := by
-    unfold Impl.MlDsa.AArch64.Optimized.UseHintPack.prog
+  obtain hpack : Message.DLe 1 Impl.MlDsa.AArch64.Optimized.W1.useHintPack := by
+    unfold Impl.MlDsa.AArch64.Optimized.W1.useHintPack
       Impl.MlDsa.AArch64.Round.zext Impl.MlDsa.AArch64.Round.onGamma
-      Impl.MlDsa.AArch64.Optimized.UseHintPack.code
+      Impl.MlDsa.AArch64.Optimized.W1.code
     dle_tac
   unfold Impl.MlDsa.AArch64.PreparedKey.Verify.row
   dle_tac

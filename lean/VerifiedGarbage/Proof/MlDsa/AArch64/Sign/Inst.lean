@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Prims
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.HighPack
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
@@ -22,7 +22,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Round.NormLt
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.W1
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 import Std.Tactic.BVDecide.Normalize.Prop
 import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
@@ -71,7 +71,7 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   pairedMask := c.pairedSha3
   expandMaskPair := Impl.MlDsa.AArch64.Optimized.ResidentMask.raw
   ball := Impl.MlDsa.AArch64.Optimized.Ball.codeWith c
-  highPack := Impl.MlDsa.AArch64.Optimized.HighPack.code
+  highPack := Impl.MlDsa.AArch64.Optimized.W1.highPack
   bitPack := Impl.MlDsa.AArch64.Optimized.KeygenPack.signed
   bitUnpack := Impl.MlDsa.AArch64.Pack.bitUnpack
   hintBitPack := Impl.MlDsa.AArch64.Pack.hintBitPack
@@ -152,7 +152,7 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) signStack where
   highPack := by
     intro g hg
     exact CalleeOk.of_verified (S := signStack) (by decide)
-      (Optimized.HighPack.pack_verified (VG.Proof.MlDsa.AArch64.Round.isG_of_mem hg))
+      (Optimized.W1.highPack_verified (VG.Proof.MlDsa.AArch64.Round.isG_of_mem hg))
       (by decide) (by dsimp only [primsWith]; rcases VG.Proof.MlDsa.AArch64.Round.isG_of_mem hg with rfl | rfl <;> decide +kernel)
       (by dsimp only [primsWith]; rcases VG.Proof.MlDsa.AArch64.Round.isG_of_mem hg with rfl | rfl <;> lit_decide)
   bitPack := CalleeOk.of_verified (S := signStack) (by decide) Proof.MlDsa.AArch64.Optimized.KeygenPack.signed_verified (by decide)

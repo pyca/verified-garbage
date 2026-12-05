@@ -93,6 +93,11 @@ theorem coeffAt_row (m : Mem) (p : Addr) (r j : Nat) :
 
 /-- Row `r` of a hint stored as `k` polynomials at `p`: the hint polynomial
 at `p + 1024r`. -/
+theorem hint_le {m : Mem} {p : Addr} {k : Nat} {h : List (Vector Bool n)} (hh : HintIs m p k h) {r : Nat} (hr : r < k) :
+    ∀ i < n, (coeffAt m (p + BitVec.ofNat 64 (1024 * r)) i).toNat ≤ 1 := fun i hi => by
+  rw [coeffAt_row, hh.2 r hr i hi]
+  cases (h.getD r (Vector.replicate n false))[i]! <;> decide
+
 theorem hintAt_row {m : Mem} {p : Addr} {k : Nat} {h : List (Vector Bool n)} (hh : HintIs m p k h)
     {r : Nat} (hr : r < k) :
     (hintAt m (p + BitVec.ofNat 64 (1024 * r)) 1).headD (Vector.replicate n false) =

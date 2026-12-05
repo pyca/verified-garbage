@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontDot
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontProduct
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.UseHintPack
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
 
 @[expose] public section
 
@@ -33,7 +33,7 @@ def subtract (p : Params) : Prog isa :=
   callAt "vg_mldsa_sub" (AddSub.code true) [(.x0,.ptr (wP p)),(.x1,.ptr (tm2P p))]
 
 def hintPack (p : Params) (r : Nat) : Prog isa :=
-  callAt "vg_mldsa_usehint_pack" UseHintPack.prog
+  callAt "vg_mldsa_usehint_pack" W1.useHintPack
     [(.x0,.ptr ((bP p).1,(bP p).2+w1Len p*r)),(.x1,.ptr (hP p r)),
       (.x2,.ptr (wP p)),(.x3,.imm p.γ₂)]
 

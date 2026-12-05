@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Message
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.CachedVerify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.HighPack
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
@@ -57,7 +57,7 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
   pairedMask := c.pairedSha3
   expandMaskPair := Impl.MlDsa.AArch64.Optimized.ResidentMask.raw
   ball := Impl.MlDsa.AArch64.Optimized.Ball.codeWith c
-  highPack := Impl.MlDsa.AArch64.Optimized.HighPack.code
+  highPack := Impl.MlDsa.AArch64.Optimized.W1.highPack
   bitPack := Impl.MlDsa.AArch64.Optimized.KeygenPack.signed
   bitUnpack := Impl.MlDsa.AArch64.Pack.bitUnpack
   hintBitPack := Impl.MlDsa.AArch64.Pack.hintBitPack
