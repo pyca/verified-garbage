@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontDot
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontProduct
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.UseHintPack
 
@@ -21,16 +20,19 @@ def forward (a : Ptr) : Prog isa :=
 def inverse (a : Ptr) : Prog isa :=
   callAt "vg_mldsa_montgomery_inv_ntt" Inverse.staticCode [(.x0,.ptr a)]
 
+/-- `t̂ · NTT(-c) + Σₛ Â[r, s] ẑ[s]`. -/
 def dot (p : Params) (r : Nat) : Prog isa :=
-  callAt ("vg_mldsa_montgomery_dot"++toString p.ℓ) (MontDot.dot p.ℓ)
-    [(.x0,.ptr (wP p)),(.x1,.ptr (aP (p.ℓ*r))),(.x2,.ptr (zP p 0))]
+  callAt ("vg_mldsa_montgomery_dot"++toString (p.ℓ+1)) (MontDot.dot (p.ℓ+1))
+    [(.x0,.ptr (wP p)),(.x1,.ptr (tP p r)),(.x2,.ptr (nP p))]
 
-def product (p : Params) : Prog isa :=
-  callAt "vg_mldsa_montgomery_product" MontProduct.code
-    [(.x0,.ptr (tm2P p)),(.x1,.ptr (cP p)),(.x2,.ptr (tmP p))]
+/-- `0` to `-c`'s polynomial. -/
+def zeroN (p : Params) : Prog isa := .seq (.block [.movz .x .x0 0 0]) (mask (nP p))
 
 def subtract (p : Params) : Prog isa :=
-  callAt "vg_mldsa_sub" (AddSub.code true) [(.x0,.ptr (wP p)),(.x1,.ptr (tm2P p))]
+  callAt "vg_mldsa_sub" (AddSub.code true) [(.x0,.ptr (nP p)),(.x1,.ptr (cP p))]
+
+/-- `NTT(-c)`. -/
+def negC (p : Params) : Prog isa := .seq (zeroN p) (.seq (subtract p) (forward (nP p)))
 
 def hintPack (p : Params) (r : Nat) : Prog isa :=
   callAt "vg_mldsa_usehint_pack" UseHintPack.prog

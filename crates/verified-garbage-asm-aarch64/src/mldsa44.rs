@@ -1540,16 +1540,12 @@ pub(crate) mod vg_mldsa_mask3_sha3;
 pub(crate) mod vg_mldsa_mask_polys;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_montgomery_dot4.rs"]
-pub(crate) mod vg_mldsa_montgomery_dot4;
+#[path = "internal/vg_mldsa_montgomery_dot5.rs"]
+pub(crate) mod vg_mldsa_montgomery_dot5;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_montgomery_inv_ntt.rs"]
 pub(crate) mod vg_mldsa_montgomery_inv_ntt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_montgomery_product.rs"]
-pub(crate) mod vg_mldsa_montgomery_product;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_norm_lt.rs"]

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Impl.Sha3.AArch64.Sha3.Vector
 import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Compute
+import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
@@ -29,10 +30,8 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
 public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.Proof.MlDsa.MontgomeryContract
 import VerifiedGarbage.Proof.MlKem.Arith
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MontProductVerified
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MontDotVerified
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontDot
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontProduct
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
 import VerifiedGarbage.Proof.MlKem.AArch64.Common
 import VerifiedGarbage.Proof.Framework.Offset
@@ -1222,193 +1221,46 @@ open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen
 open VG.Proof.MlDsa.AArch64.Optimized
 
-abbrev W (p : Params) (σ : State) (A' : Nat→Nat→Poly) (r : Nat) (s : State) : Prop :=
-  PolyIs s.mem (pa s (wP p)) ((rDot p σ A' r).map (·*montgomeryRInv))
+theorem row_le {p : Params} {r : Nat} (hr : r<p.k) : p.ℓ*r+p.ℓ≤p.k*p.ℓ := by
+  have hm:=Nat.mul_le_mul_left p.ℓ (show r+1≤p.k by omega_using [hr])
+  rw [Nat.mul_succ,Nat.mul_comm p.ℓ p.k] at hm
+  exact hm
 
 theorem unpack_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {σ s : State} (hp : vPre p S σ) {h : List (Vector Bool n)} {A' : Nat→Nat→Poly}
     {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
-    (hs : SC p S σ h A' c0 q p.ℓ true r s) (hw : W p σ A' r s) :
-    WP isa (unpackT1At P (.x25,32+320*r) (tmP p)) s fun t=>
-      SC p S σ h A' c0 q p.ℓ true r t ∧ W p σ A' r t ∧ PolyIs t.mem (pa t (tmP p)) (rU p σ r) := by
+    (hs : SC p S σ h A' c0 q p.ℓ true r s) :
+    WP isa (unpackT1At P (.x25,32+320*r) (tP p r)) s fun t=>
+      SC p S σ h A' c0 q p.ℓ true r t ∧ PolyIs t.mem (pa t (tP p r)) (rU p σ r) := by
   have L:=hs.vc.lay hF hp
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hpk:=hF.pk
-  have hc : rwChk (vR p) (vW p) (.x25,32+320*r) 320 (tmP p) 1024=true := by unfold rwChk;vlay
+  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hpk:=hF.pk;have hrow:=row_le hr
+  have hc : rwChk (vR p) (vW p) (.x25,32+320*r) 320 (tP p r) 1024=true := by unfold rwChk;vlay
   refine WP.mono_syms (t1At_ok hP.s64 hP.unpackT1 L hc) fun t ⟨hb,h24,hv⟩ hy=>?_
   refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
-    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlay) h24,
-    L.keepPoly hb (by vlayd) hw,?_⟩
+    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlay) h24,?_⟩
   rw [hs.vc.pkSlice (by rw [hF.pk];omega_using [hr])] at hv
   rw [hb.pa (show Reg.x28∈keptRegs by decide)]
   exact hv
 
 theorem nttT_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
-    (hs : SC p S σ h A' c0 q p.ℓ true r s) (hw : W p σ A' r s)
-    (ht : PolyIs s.mem (pa s (tmP p)) (rU p σ r)) :
-    WP isa (Impl.MlDsa.AArch64.Verify.Optimized.forward (tmP p)) s fun t=>
-      SC p S σ h A' c0 q p.ℓ true r t ∧ W p σ A' r t ∧
-      PosPolyIs t.mem (pa t (tmP p)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
+    (hs : SC p S σ h A' c0 q p.ℓ true r s)
+    (ht : PolyIs s.mem (pa s (tP p r)) (rU p σ r)) :
+    WP isa (Impl.MlDsa.AArch64.Verify.Optimized.forward (tP p r)) s fun t=>
+      SC p S σ h A' c0 q p.ℓ true r t ∧
+      PosPolyIs t.mem (pa t (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
   have L:=hs.vc.lay hF hp
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
-  have rd : inB (vR p++vW p) (tmP p) 1024=true := by vlayd
-  have wr : inB (vW p) (tmP p) 1024=true := by vlayd
+  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hrow:=row_le hr
+  have rd : inB (vR p++vW p) (tP p r) 1024=true := by vlayd
+  have wr : inB (vW p) (tP p r) 1024=true := by vlayd
   refine WP.mono_syms (Sign.positiveNttAt_layout L rd wr
     ⟨hs.roots.nttTableAt (L.inW wr),hs.roots.forward.readable⟩ ht.1)
     fun t ⟨hb,h24,hv⟩ hy=>?_
   refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
-    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact wr) h24,
-    L.keepPoly hb (by vlayd) hw,?_⟩
+    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact wr) h24,?_⟩
   rw [hb.pa (show Reg.x28∈keptRegs by decide)]
   rw [ht.2] at hv
   exact hv
-
-end VG.Proof.MlDsa.AArch64.Verify.Optimized
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Verify.OptimizedRowProduct`, which this module and modules that import it used -/
-
-section
-
-/-! ### `MlDsa.AArch64.Optimized.MontProductCallTiming`, which this module and modules that import it used -/
-
-section
-
-/-! ## From `MontProductCall.lean` -/
-
-@[expose] public section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.MontProduct
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Impl.MlDsa.AArch64.Call (Ptr Arg callAt)
-open VG.Impl.MlDsa.AArch64.Optimized.MontProduct (code)
-open VG.Proof.MlDsa.Arith (polyRegion)
-
-theorem callee (S : Nat) : CalleeOk S code (montProductContract abi) :=
-  CalleeOk.of_ct verified.1 verified.2.1 (by lit_decide) (fun _ _ h => h) (Nat.zero_le _)
-
-abbrev args (out a b : Ptr) : List (Reg × Arg) :=
-  [(.x0,.ptr out),(.x1,.ptr a),(.x2,.ptr b)]
-
-structure Ready (out a b : Ptr) (s : State) : Prop where
-  outFit : (pa s out).toNat+1024≤2^64
-  aFit : (pa s a).toNat+1024≤2^64
-  bFit : (pa s b).toNat+1024≤2^64
-  outA : (polyRegion (pa s out)).Disjoint (polyRegion (pa s a))
-  outB : (polyRegion (pa s out)).Disjoint (polyRegion (pa s b))
-  positiveA : PositiveReduced s.mem (pa s a)
-  positiveB : PositiveReduced s.mem (pa s b)
-  readable : Covers [polyRegion (pa s a),polyRegion (pa s b),polyRegion (pa s out)] (s.rd++s.wr)
-  writable : Covers [polyRegion (pa s out)] s.wr
-
-theorem at_pre {s s1 : State} {out a b : Ptr}
-    (h : Ready out a b s) (h1 : Args (args out a b) s s1) :
-    (montProductContract abi).pre
-      (s1.callEntry.withRegions [polyRegion (pa s a),polyRegion (pa s b)] [polyRegion (pa s out)]) := by
-  sig_pre [montProductContract,montProductSig,abi,argRegs]
-  simp only [Args.r0 h1,Args.r1 h1,Args.r2 h1,Args.mem h1,Arg.val]
-  exact ⟨trivial,trivial,h.outA,h.outB,h.outFit,h.aFit,h.bFit,h.positiveA,h.positiveB⟩
-
-theorem args_ok {out a b : Ptr}
-    (ho : (Arg.ptr out).Ok) (ha : (Arg.ptr a).Ok) (hb : (Arg.ptr b).Ok) :
-    ∀x∈args out a b,x.2.Ok ∧ x.1∈argRegs := by
-  simp only [args,List.mem_cons,List.not_mem_nil,or_false]
-  intro x hx
-  rcases hx with rfl | rfl | rfl
-  · exact ⟨ho,by simp⟩
-  · exact ⟨ha,by simp⟩
-  · exact ⟨hb,by simp⟩
-
-theorem at_ok {S : Nat} (hS : S<2^64) {nm : String} {s : State} {out a b : Ptr}
-    (ho : (Arg.ptr out).Ok) (ha : (Arg.ptr a).Ok) (hb : (Arg.ptr b).Ok)
-    (h : Ready out a b s) :
-    WP isa (callAt nm code (args out a b)) s fun t =>
-      Post S s t [polyRegion (pa s out)] ∧
-      PolyIs t.mem (pa s out) (montgomeryMultiplyNTT (polyAt s.mem (pa s a)) (polyAt s.mem (pa s b))) := by
-  refine WP.mono (callAtSyms_ok hS (callee S) (args_ok ho ha hb) (by simp)
-    (fun s1 h1 _=>at_pre h h1) h.readable h.writable) fun t ⟨hP,s1,h1,hq⟩ => ⟨hP,?_⟩
-  sig_post [montProductContract,montProductSig,abi,argRegs] at hq
-  rw [Args.r0 h1,Args.r1 h1,Args.r2 h1,Args.mem h1] at hq
-  exact hq
-end VG.Proof.MlDsa.AArch64.Optimized.MontProduct
-
-end
-
-/-! ## From `MontProductCallTiming.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.MontProduct
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Impl.MlDsa.AArch64.Call (Ptr Arg callAt)
-open VG.Impl.MlDsa.AArch64.Optimized.MontProduct (code)
-open VG.Proof.MlDsa.Arith (polyRegion)
-
-theorem at_tr {S : Nat} {nm : String} {out a b : Ptr}
-    (ho : (Arg.ptr out).Ok) (ha : (Arg.ptr a).Ok) (hb : (Arg.ptr b).Ok)
-    {Q : State → State → Prop}
-    (hQ : ∀x z,Q x z → Ready out a b x ∧ Ready out a b z ∧
-      pa x out=pa z out ∧ pa x a=pa z a ∧ pa x b=pa z b ∧ x.sp=z.sp) :
-    RelCT isa Q (callAt nm code (args out a b)) fun _ _=>True := by
-  refine callAtSyms_tr (callee S) (args_ok ho ha hb) (by simp)
-    fun x z x1 z1 hp h1 h2 _ _ => ?_
-  obtain ⟨rx,rz,eo,ea,eb,esp⟩ := hQ x z hp
-  refine ⟨[polyRegion (pa x a),polyRegion (pa x b)],[polyRegion (pa x out)],
-    at_pre rx h1,?_,?_,rx.readable,rx.writable,?_,?_⟩
-  · rw [eo,ea,eb]; exact at_pre rz h2
-  · sig_pub [montProductContract,montProductSig,abi,argRegs]
-    rw [Args.r0 h1,Args.r0 h2,Args.r1 h1,Args.r1 h2,Args.r2 h1,Args.r2 h2,Args.sp h1,Args.sp h2]
-    exact ⟨esp,eo,ea,eb⟩
-  · rw [eo,ea,eb]; exact rz.readable
-  · rw [eo]; exact rz.writable
-end VG.Proof.MlDsa.AArch64.Optimized.MontProduct
-
-end
-
-end
-
-end
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Proof.MlDsa.AArch64.Optimized
-open VG.Proof.MlDsa.Arith.Montgomery
-
-theorem product_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
-    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
-    (hs : SC p S σ h A' c0 q p.ℓ true r s) (hw : W p σ A' r s)
-    (ht : PosPolyIs s.mem (pa s (tmP p)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) :
-    WP isa (Impl.MlDsa.AArch64.Verify.Optimized.product p) s fun t=>
-      SC p S σ h A' c0 q p.ℓ true r t ∧ W p σ A' r t ∧
-      PolyIs t.mem (pa t (tm2P p))
-        (montgomeryMultiplyNTT (ntt c0) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) := by
-  have L:=hs.vc.lay hF hp
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
-  have hc : PosPolyIs s.mem (pa s (cP p)) (ntt c0) := hs.c
-  have ro : inB (vR p++vW p) (tm2P p) 1024=true := by vlayd
-  have ra : inB (vR p++vW p) (cP p) 1024=true := by vlayd
-  have rb : inB (vR p++vW p) (tmP p) 1024=true := by vlayd
-  have wo : inB (vW p) (tm2P p) 1024=true := by vlayd
-  have ready : MontProduct.Ready (tm2P p) (cP p) (tmP p) s :=
-    ⟨L.nwp ro,L.nwp ra,L.nwp rb,L.disj (by vlayd),L.disj (by vlayd),hc.bound,ht.bound,
-      Covers.cons (L.cR ra) (Covers.cons (L.cR rb) (L.cR ro)),L.cW wo⟩
-  refine WP.mono_syms (MontProduct.at_ok L.s64 (ptr_ok (L.ptrBs ro)) (ptr_ok (L.ptrBs ra))
-    (ptr_ok (L.ptrBs rb)) ready) fun t ⟨hp',hv⟩ hy=>?_
-  have hb : PPostB S s t [(tm2P p,1024)] := hp'.b
-  refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
-    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact wo)
-    (hp'.cs .x24 (by decide) (by decide)),L.keepPoly hb (by vlayd) hw,?_⟩
-  rw [hb.pa (L.ptrBs ro)]
-  rwa [hc.value,ht.value] at hv
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
@@ -1436,8 +1288,8 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr Arg callAt)
 open VG.Impl.MlDsa.AArch64.Optimized.MontDot (dot)
 open VG.Proof.MlDsa.Arith (polyRegion)
 
-theorem callee (S : Nat) {count : Nat} (hc : count=4∨count=5∨count=7) : CalleeOk S (dot count) (montDotContract abi count) :=
-  CalleeOk.of_ct (verified hc).1 (verified hc).2.1 (by rcases hc with rfl|rfl|rfl <;> lit_decide) (fun _ _ h => h) (Nat.zero_le _)
+theorem callee (S : Nat) {count : Nat} (hc : count=4∨count=5∨count=6∨count=7∨count=8) : CalleeOk S (dot count) (montDotContract abi count) :=
+  CalleeOk.of_ct (verified hc).1 (verified hc).2.1 (by rcases hc with rfl|rfl|rfl|rfl|rfl <;> lit_decide) (fun _ _ h => h) (Nat.zero_le _)
 
 abbrev args (out a b : Ptr) : List (Reg × Arg) :=
   [(.x0,.ptr out),(.x1,.ptr a),(.x2,.ptr b)]
@@ -1459,7 +1311,7 @@ theorem at_pre {s s1 : State} {count : Nat} {out a b : Ptr}
     (h : Ready count out a b s) (h1 : Args (args out a b) s s1) :
     (montDotContract abi count).pre
       (s1.callEntry.withRegions [family (pa s a) count,family (pa s b) count] [polyRegion (pa s out)]) := by
-  sig_pre [montProductContract,montDotSig,abi,argRegs]
+  sig_pre [montDotContract,montDotSig,abi,argRegs]
   simp only [Args.r0 h1,Args.r1 h1,Args.r2 h1,Args.mem h1,Arg.val]
   have he : 256*count*4=1024*count := by omega_using []
   rw [he]
@@ -1475,7 +1327,7 @@ theorem args_ok {out a b : Ptr}
   · exact ⟨ha,by simp⟩
   · exact ⟨hb,by simp⟩
 
-theorem at_ok {S : Nat} (hS : S<2^64) {count : Nat} (hc : count=4∨count=5∨count=7) {nm : String} {s : State} {out a b : Ptr}
+theorem at_ok {S : Nat} (hS : S<2^64) {count : Nat} (hc : count=4∨count=5∨count=6∨count=7∨count=8) {nm : String} {s : State} {out a b : Ptr}
     (ho : (Arg.ptr out).Ok) (ha : (Arg.ptr a).Ok) (hb : (Arg.ptr b).Ok)
     (h : Ready count out a b s) :
     WP isa (callAt nm (dot count) (args out a b)) s fun t =>
@@ -1484,7 +1336,7 @@ theorem at_ok {S : Nat} (hS : S<2^64) {count : Nat} (hc : count=4∨count=5∨co
         (fun j=>polyAt s.mem (pa s b+BitVec.ofNat 64 (1024*j))) count).map (·*montgomeryRInv)) := by
   refine WP.mono (callAtSyms_ok hS (callee S hc) (args_ok ho ha hb) (by simp)
     (fun s1 h1 _=>at_pre h h1) h.readable h.writable) fun t ⟨hP,s1,h1,hq⟩ => ⟨hP,?_⟩
-  sig_post [montProductContract,montDotSig,abi,argRegs] at hq
+  sig_post [montDotContract,montDotSig,abi,argRegs] at hq
   rw [Args.r0 h1,Args.r1 h1,Args.r2 h1,Args.mem h1] at hq
   exact hq
 end VG.Proof.MlDsa.AArch64.Optimized.MontDot
@@ -1501,7 +1353,7 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr Arg callAt)
 open VG.Impl.MlDsa.AArch64.Optimized.MontDot (dot)
 open VG.Proof.MlDsa.Arith (polyRegion)
 
-theorem at_tr {S : Nat} {count : Nat} (hc : count=4∨count=5∨count=7) {nm : String} {out a b : Ptr}
+theorem at_tr {S : Nat} {count : Nat} (hc : count=4∨count=5∨count=6∨count=7∨count=8) {nm : String} {out a b : Ptr}
     (ho : (Arg.ptr out).Ok) (ha : (Arg.ptr a).Ok) (hb : (Arg.ptr b).Ok)
     {Q : State → State → Prop}
     (hQ : ∀x z,Q x z → Ready count out a b x ∧ Ready count out a b z ∧
@@ -1535,68 +1387,88 @@ open VG.Proof.MlDsa.AArch64.KeyGen
 open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Proof.MlDsa.Verify (zHat dotAcc foldl_dot)
 
+abbrev Diff (p : Params) (σ : State) (A' : Nat→Nat→Poly) (c0 : Poly) (r : Nat) : Poly :=
+  sub (rDot p σ A' r) (multiplyNTT (ntt c0) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r))
+
 private theorem poly_addr (s : State) (b j : Nat) :
     pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (b+j)))=
     pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP b))+BitVec.ofNat 64 (1024*j) := by
   simp only [pa,oP,Nat.mul_add,BitVec.ofNat_add,BitVec.add_assoc]
 
+private theorem poly_addr' (s : State) (r : Nat) {p : Params} (j : Nat) :
+    pa s (tP p r)+BitVec.ofNat 64 (1024*(j+1))=pa s (aP (p.ℓ*r+j)) := by
+  have he : 4096+1024*(p.ℓ*r+j)=3072+1024*(p.ℓ*r)+1024*(j+1) := by omega_using []
+  simp only [pa,oP,he,BitVec.ofNat_add,BitVec.add_assoc]
+
+/-- The factors of row `r`'s products: `t̂` and the row's entries, and `NTT(-c)` and `ẑ`. -/
+theorem dot_terms {p : Params} {S : Nat} {σ s : State}
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
+    (hs : SC p S σ h A' c0 q p.ℓ true r s)
+    (ht : PosPolyIs s.mem (pa s (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) :
+    (∀j<p.ℓ+1,PosPolyIs s.mem (pa s (tP p r)+BitVec.ofNat 64 (1024*j))
+      (match j with | 0 => Proof.MlDsa.Verify.t1Hat (vPk p σ) r | j+1 => A' r j)) ∧
+    ∀j<p.ℓ+1,PosPolyIs s.mem (pa s (nP p)+BitVec.ofNat 64 (1024*j))
+      (match j with | 0 => sub zero (ntt c0) | j+1 => zHat p (vSig p σ) j) := by
+  constructor
+  · intro j hj
+    cases j with
+    | zero => simpa only [Nat.mul_zero,BitVec.ofNat_eq_ofNat,BitVec.add_zero] using ht
+    | succ j =>
+      rw [poly_addr']
+      exact PosPolyIs.of_canonical (hs.a r hr (Nat.le_refl _) j (by omega_using [hj]))
+  · intro j hj
+    cases j with
+    | zero => simpa only [Nat.mul_zero,BitVec.ofNat_eq_ofNat,BitVec.add_zero] using hs.nc rfl
+    | succ j =>
+      have hj : j<p.ℓ := by omega_using [hj]
+      have hv:=hs.z j hj
+      simp only [Stored,decide_eq_true_eq.mpr hj,↓reduceIte,ite_eq_left hj] at hv
+      have he : p.k*p.ℓ+(2+p.k+j)=(p.k*p.ℓ+(1+p.k))+(j+1) := by omega_using []
+      change PosPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+(2+p.k+j))))) _ at hv
+      rwa [he,poly_addr] at hv
+
+theorem dot_count {p : Params} (hF : VFacts p) : p.ℓ+1=4∨p.ℓ+1=5∨p.ℓ+1=6∨p.ℓ+1=7∨p.ℓ+1=8 := by
+  have := hF.l; omega_using [this]
+
+theorem dot_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
+    (hs : SC p S σ h A' c0 q p.ℓ true r s)
+    (ht : PosPolyIs s.mem (pa s (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) :
+    MontDot.Ready (p.ℓ+1) (wP p) (tP p r) (nP p) s := by
+  have L := hs.vc.lay hF hp
+  have ro : inB (vR p++vW p) (wP p) 1024=true := by vlayd
+  have ra : inB (vR p++vW p) (tP p r) (1024*(p.ℓ+1))=true := by vlayd
+  have rb : inB (vR p++vW p) (nP p) (1024*(p.ℓ+1))=true := by vlayd
+  have wo : inB (vW p) (wP p) 1024=true := by vlayd
+  have T := dot_terms hr hs ht
+  exact ⟨L.nwp ro,L.nwp ra,L.nwp rb,L.disj (by vlayd),L.disj (by vlayd),
+    fun j hj=>(T.1 j hj).bound,fun j hj=>(T.2 j hj).bound,
+    Covers.cons (L.cR ra) (Covers.cons (L.cR rb) (L.cR ro)),L.cW wo⟩
+
 theorem dot_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
-    (hs : SC p S σ h A' c0 q p.ℓ true r s) :
+    (hs : SC p S σ h A' c0 q p.ℓ true r s)
+    (ht : PosPolyIs s.mem (pa s (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) :
     WP isa (Impl.MlDsa.AArch64.Verify.Optimized.dot p r) s fun t=>
       SC p S σ h A' c0 q p.ℓ true r t ∧
-      PolyIs t.mem (pa t (wP p)) ((dotAcc p (vSig p σ) A' r p.ℓ).map (·*montgomeryRInv)) := by
+      PolyIs t.mem (pa t (wP p)) (Arith.Montgomery.scale montgomeryRInv (Diff p σ A' c0 r)) := by
   have L := hs.vc.lay hF hp
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
-  have hrow : p.ℓ*r+p.ℓ≤p.k*p.ℓ := by
-    have hm:=Nat.mul_le_mul_left p.ℓ (show r+1≤p.k by omega_using [hr])
-    rw [Nat.mul_succ,Nat.mul_comm p.ℓ p.k] at hm
-    exact hm
-  have hn : p.ℓ=4∨p.ℓ=5∨p.ℓ=7 := by rcases hF.mem with rfl|rfl|rfl <;> decide
-  have ro : inB (vR p++vW p) (wP p) 1024=true := by vlayd
-  have ra : inB (vR p++vW p) (aP (p.ℓ*r)) (1024*p.ℓ)=true := by vlayd
-  have rb : inB (vR p++vW p) (zP p 0) (1024*p.ℓ)=true := by vlayd
-  have wo : inB (vW p) (wP p) 1024=true := by vlayd
-  have hA j (hj : j<p.ℓ) : PolyIs s.mem (pa s (aP (p.ℓ*r))+BitVec.ofNat 64 (1024*j)) (A' r j) := by
-    have hv:=hs.a r hr j hj
-    change PolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.ℓ*r+j)))) _ at hv
-    rwa [poly_addr] at hv
-  have hB j (hj : j<p.ℓ) : PosPolyIs s.mem (pa s (zP p 0)+BitVec.ofNat 64 (1024*j)) (zHat p (vSig p σ) j) := by
-    have hv:=hs.z j hj
-    simp only [Stored,decide_eq_true_eq.mpr hj,↓reduceIte,ite_eq_left hj] at hv
-    change PosPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+(1+p.k+j))))) _ at hv
-    have he : p.k*p.ℓ+(1+p.k+j)=(p.k*p.ℓ+(1+p.k))+j := by omega_using []
-    rw [he,poly_addr] at hv
-    simpa only [zP,vP,Nat.add_zero] using hv
-  have ready : MontDot.Ready p.ℓ (wP p) (aP (p.ℓ*r)) (zP p 0) s :=
-    ⟨L.nwp ro,L.nwp ra,L.nwp rb,L.disj (by vlayd),L.disj (by vlayd),
-      fun j hj=>(PosPolyIs.of_canonical (hA j hj)).bound,fun j hj=>(hB j hj).bound,
-      Covers.cons (L.cR ra) (Covers.cons (L.cR rb) (L.cR ro)),L.cW wo⟩
-  refine WP.mono_syms (MontDot.at_ok L.s64 hn (ptr_ok (L.ptrBs ro)) (ptr_ok (L.ptrBs ra))
-    (ptr_ok (L.ptrBs rb)) ready) fun t ⟨hP,hv⟩ hy=>?_
+  have hsc:=hF.scr
+  have x28 : Reg.x28∈keptRegs := by decide
+  refine WP.mono_syms (MontDot.at_ok L.s64 (dot_count hF) (ptr_ok x28) (ptr_ok x28)
+    (ptr_ok x28) (dot_ready hF hp hr hs ht)) fun t ⟨hP,hv⟩ hy=>?_
   have hb : PPostB S s t [(wP p,1024)] := hP.b
-  have hw : w1Len p * r ≤ 1024 := by
-    have := Nat.mul_le_mul_left (w1Len p) (Nat.le_of_lt hr); rw [Nat.mul_comm (w1Len p) p.k] at this
-    have := hF.w1; omega_arith
-  have hc : SCChk p r [(wP p, 1024)] :=
-    SCChk.x28 hF (Nat.le_of_lt hr) (.inr (by simp only [SV, oP]; omega_using [])) (.inr (by simp only [oP]; omega_using []))
-      (.inr (by simp only [oP]; omega_using [hw])) (.inr (by simp only [oP]; omega_using [])) (by rw [hsc]; simp only [oP]; omega_using [])
-  refine ⟨hs.keep hF hp hb hc hy
-    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact wo)
+  refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
+    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlayd)
     (hP.cs .x24 (by decide) (by decide)),?_⟩
-  rw [hb.pa (L.ptrBs ro)]
-  have he : dotNTT (fun j=>polyAt s.mem (pa s (aP (p.ℓ*r))+BitVec.ofNat 64 (1024*j)))
-      (fun j=>polyAt s.mem (pa s (zP p 0)+BitVec.ofNat 64 (1024*j))) p.ℓ=
-      dotAcc p (vSig p σ) A' r p.ℓ := by
-    unfold dotNTT
-    rw [←foldl_dot]
-    apply congrArg (List.foldl add zero)
-    apply List.map_congr_left
-    intro j hj
-    rw [List.mem_range] at hj
-    dsimp only
-    rw [(hA j hj).2,(hB j hj).value]
-  simpa only [he] using hv
+  rw [hb.pa x28]
+  have T := dot_terms hr hs ht
+  rw [Arith.dotNTT_congr (fun j hj=>(T.1 j hj).value) (fun j hj=>(T.2 j hj).value),
+    Arith.dotNTT_head,Arith.add_mul_neg] at hv
+  have he : dotNTT (fun j=>A' r j) (fun j=>zHat p (vSig p σ) j) p.ℓ=rDot p σ A' r :=
+    foldl_dot ..
+  rw [he] at hv
+  exact hv
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
@@ -1855,7 +1727,8 @@ theorem hintPack_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : 
   have ht := hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact wo)
     (hp'.cs .x24 (by decide) (by decide))
-  refine ⟨ht.vc,ht.roots,ht.hh,ht.hint,ht.nok,ht.gd,ht.a,ht.z,ht.c,fun j hj=>?_,ht.x24⟩
+  refine ⟨ht.vc,ht.roots,ht.hh,ht.hint,ht.nok,ht.gd,fun r' hr' hl=>ht.a r' hr' (by omega_using [hl]),ht.z,ht.c,ht.nc,
+    fun j hj=>?_,ht.x24⟩
   rcases (by omega_using [hj] : j<r∨j=r) with hj'|rfl
   · exact ht.rows j hj'
   · rw [hb.pa (L.ptrBs ro)]
@@ -1945,30 +1818,6 @@ open VG.Proof.MlDsa.AArch64.KeyGen
 open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Proof.MlDsa.Arith.Montgomery
 
-abbrev Diff (p : Params) (σ : State) (A' : Nat→Nat→Poly) (c0 : Poly) (r : Nat) : Poly :=
-  sub (rDot p σ A' r) (multiplyNTT (ntt c0) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r))
-
-theorem subtract_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
-    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
-    (hs : SC p S σ h A' c0 q p.ℓ true r s) (hw : W p σ A' r s)
-    (ht : PolyIs s.mem (pa s (tm2P p))
-      (montgomeryMultiplyNTT (ntt c0) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r))) :
-    WP isa (Impl.MlDsa.AArch64.Verify.Optimized.subtract p) s fun t=>
-      SC p S σ h A' c0 q p.ℓ true r t ∧
-      PolyIs t.mem (pa t (wP p)) (scale montgomeryRInv (Diff p σ A' c0 r)) := by
-  have L:=hs.vc.lay hF hp
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
-  have hc : accChk (vR p) (vW p) (wP p) (tm2P p)=true := by unfold accChk;vlay
-  have C : CalleeOk S (Impl.MlDsa.AArch64.Optimized.AddSub.code true) (subContract abi S) :=
-    CalleeOk.of_verified L.s64 AddSub.sub_verified (Nat.zero_le _) (by change 0≤S;omega_using []) (by lit_decide)
-  refine WP.mono_syms (accAt_ok L.s64 C L hc hw.1 ht.1) fun t ⟨hb,h24,hv⟩ hy=>?_
-  refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
-    (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlay) h24,?_⟩
-  rw [hb.pa (show Reg.x28∈keptRegs by decide)]
-  rw [hw.2,ht.2] at hv
-  rw [Diff,scale_sub]
-  exact hv
-
 theorem inverse_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
     (hs : SC p S σ h A' c0 q p.ℓ true r s)
@@ -2022,22 +1871,22 @@ theorem copy_public_optimized {p : Params} (hF : VFacts p) {S : Nat} {σ s : Sta
     (hp : vPre p S σ) {h : List (Vector Bool n)} {A : Nat → Nat → Poly}
     {c0 : Poly} {q : Bool} {r : Nat} (hr : r < p.k)
     (hs : Verify.Optimized.SC p S σ h A c0 q p.ℓ true r s)
-    (hw : Verify.Optimized.W p σ A r s) (cache : PublicCache p S σ s) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (tmP p) (.x21, 1024 * r) 1024) s fun t =>
-      Verify.Optimized.SC p S σ h A c0 q p.ℓ true r t ∧
-      Verify.Optimized.W p σ A r t ∧ PublicCache p S σ t ∧
-      PosPolyIs t.mem (pa t (tmP p)) (VG.Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
+    (cache : PublicCache p S σ s) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (tP p r) (.x21, 1024 * r) 1024) s fun t =>
+      Verify.Optimized.SC p S σ h A c0 q p.ℓ true r t ∧ PublicCache p S σ t ∧
+      PosPolyIs t.mem (pa t (tP p r)) (VG.Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
   have L := hs.vc.lay hF hp
   have hk := hF.k
   have hl := hF.l
   have hkl := hF.kl
   have hsc := hF.scr
-  have hwrite : inB (vW p) (tmP p) 1024 = true := by vlayd
+  have hrow := Verify.Optimized.row_le hr
+  have hwrite : inB (vW p) (tP p r) 1024 = true := by vlayd
   refine WP.mono_syms (cache.copy_poly (show Reg.x28 ∈ keptRegs by decide)
     (L.inW hwrite) hr) fun t ⟨ht, h24, hc, hpoly⟩ hy => ?_
-  refine ⟨hs.keep hF hp ht (by scchks hF (Nat.le_of_lt hr)) hy
+  exact ⟨hs.keep hF hp ht (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hw' => by obtain rfl := List.mem_singleton.mp hw'; exact hwrite) h24,
-    L.keepPoly ht (by vlayd) hw, hc, PosPolyIs.of_canonical hpoly⟩
+    hc, PosPolyIs.of_canonical hpoly⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -2053,25 +1902,22 @@ theorem keyRow_optimized
     {σ s : State} (hp : vPre p S σ) {h : List (Vector Bool n)} {A : Nat → Nat → Poly}
     {c0 : Poly} {q : Bool} {r : Nat} (hr : r < p.k)
     (hs : Verify.Optimized.SC p S σ h A c0 q p.ℓ true r s)
-    (hw : Verify.Optimized.W p σ A r s)
     (cache : s.gpr .x22 ≠ 0 → PublicCache p S σ s) :
     WP isa (Impl.MlDsa.AArch64.PreparedKey.Verify.keyRow P p r) s fun t =>
       Verify.Optimized.SC p S σ h A c0 q p.ℓ true r t ∧
-      Verify.Optimized.W p σ A r t ∧
-      PosPolyIs t.mem (pa t (tmP p)) (VG.Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
+      PosPolyIs t.mem (pa t (tP p r)) (VG.Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Verify.keyRow
   refine WP.ite (M := isa) (s.gpr .x22 != 0) rfl (fun hn => ?_) (fun _ => ?_)
-  · exact WP.mono (copy_public_optimized hF hp hr hs hw (cache (bne_iff_ne.mp hn)))
-      fun _ ht => ⟨ht.1, ht.2.1, ht.2.2.2⟩
-  · refine WP.seq (WP.mono (Verify.Optimized.unpack_ok hP hF hp hr hs hw)
-      fun t ⟨ht, hw', hv⟩ => ?_)
-    exact Verify.Optimized.nttT_ok hF hp hr ht hw' hv
+  · exact WP.mono (copy_public_optimized hF hp hr hs (cache (bne_iff_ne.mp hn)))
+      fun _ ht => ⟨ht.1, ht.2.2⟩
+  · refine WP.seq (WP.mono (Verify.Optimized.unpack_ok hP hF hp hr hs)
+      fun t ⟨ht, hv⟩ => ?_)
+    exact Verify.Optimized.nttT_ok hF hp hr ht hv
 
 theorem row_optimized
     {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {σ s : State} (hp : vPre p S σ) {h : List (Vector Bool n)} {A : Nat → Nat → Poly}
     {c0 : Poly} {q : Bool} {r : Nat} (hr : r < p.k)
-    (hdot : 16 * (Impl.MlDsa.AArch64.Verify.Optimized.dot p r).aarch64Depth ≤ S)
     (hrow : 16 * (Impl.MlDsa.AArch64.PreparedKey.Verify.row P p r).aarch64Depth ≤ S)
     (hs : Verify.Optimized.SC p S σ h A c0 q p.ℓ true r s)
     (cache : s.gpr .x22 ≠ 0 → PublicCache p S σ s) :
@@ -2081,17 +1927,8 @@ theorem row_optimized
   have main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Verify.row P p r) s
       (Verify.Optimized.SC p S σ h A c0 q p.ℓ true (r + 1)) := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.row
-    refine WP.seq (WP.mono (WP.optionalCache (Verify.Optimized.dot_ok hF hp hr hs)
-      cache hdot hP.s64
-      (fun t ht => (ht.1.vc.top.cs .x21 (by decide)).trans (hs.vc.top.cs .x21 (by decide)).symm)
-      (fun t ht => (ht.1.vc.top.cs .x22 (by decide)).trans (hs.vc.top.cs .x22 (by decide)).symm))
-      fun t ⟨⟨ht, hw⟩, hc⟩ => ?_)
-    refine WP.seq (WP.mono (keyRow_optimized hP hF hp hr ht hw hc)
-      fun t ⟨ht, hw, hv⟩ => ?_)
-    refine WP.seq (WP.mono (Verify.Optimized.product_ok hF hp hr ht hw hv)
-      fun t ⟨ht, hw, hv⟩ => ?_)
-    refine WP.seq (WP.mono (Verify.Optimized.subtract_ok hF hp hr ht hw hv)
-      fun t ⟨ht, hw⟩ => ?_)
+    refine WP.seq (WP.mono (keyRow_optimized hP hF hp hr hs cache) fun t ⟨ht, hv⟩ => ?_)
+    refine WP.seq (WP.mono (Verify.Optimized.dot_ok hF hp hr ht hv) fun t ⟨ht, hw⟩ => ?_)
     refine WP.seq (WP.mono (Verify.Optimized.inverse_ok hF hp hr ht hw)
       fun t ⟨ht, hw⟩ => ?_)
     exact Verify.Optimized.hintPack_ok hF hp hr ht hw
