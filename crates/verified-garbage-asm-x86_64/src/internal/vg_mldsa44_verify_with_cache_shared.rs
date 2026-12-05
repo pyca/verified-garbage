@@ -113,15 +113,7 @@ jmp 226f
 .base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
 jne 227b
 226:
-.base64 "SInfSIHHAGgAAEiJ3kiBxgCcAABIidpIgcIAQAAA/1QkeEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAsAABIid5IgcYAaAAAugB0AQBIidlIgcFABgAAQbjAAAAA/5QkiAAAADHASIkDSIlDCEiJQxBIiUMYSIlDIEiJQyhIiUMwSIlDOEiJQ0BIiUNISIlDUEiJQ1hIiUNgSIlDaEiJQ3BIiUN4SImDgAAAAEiJg4gAAABIiYOQAAAASImDmAAAAEiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIiYPAAAAASInfSIPHAL6IAAAAMdJMieFIg8EAQbhAAAAASYnZSYHByAAAAA=="
-call {vg_keccak_absorb_scratch}
-.base64 "SInfSIPHAL6IAAAAukAAAABIidlIgcEABAAAQbgAAwAASYnZSYHByAAAAA=="
-call {vg_keccak_absorb_scratch}
-.base64 "SInfSIPHAL6IAAAAuhAAAAC5HwAAAEmJ2EmBwMgAAAA="
-call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcEACAAAQbggAAAASYnZSYHByAAAAA=="
-call {vg_keccak_squeeze_scratch}
-.base64 "SIneSIHGAAgAAEyJ70iDxwC5IAAAALoAAAAA"
+.base64 "SInfSIHHAGgAAEiJ3kiBxgCcAABIidpIgcIAQAAA/1QkeEiJ30iBxwBoAABIid5IgcYAEAAA/1QkcEiJ30iBxwAsAABIid5IgcYAaAAAugB0AQBIidlIgcFABgAAQbjAAAAA/5QkiAAAADHASIkDSIlDCEiJQxBIiUMYSIlDIEiJQyhIiUMwSIlDOEiJQ0BIiUNISIlDUEiJQ1hIiUNgSIlDaEiJQ3BIiUN4SImDgAAAAEiJg4gAAABIiYOQAAAASImDmAAAAEiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIiYPAAAAASInfSIPHAL6IAAAAMdJMieFIg8EAQbhAAAAASYnZSYHByAAAAP+UJLAAAABIid9Ig8cAvogAAAC6QAAAAEiJ2UiBwQAEAABBuAADAABJidlJgcHIAAAA/5QksAAAAEiJ30iDxwC+iAAAALoQAAAAuR8AAABJidhJgcDIAAAA/5QkuAAAAEiJ30iDxwC+iAAAADHSSInZSIHBAAgAAEG4IAAAAEmJ2UmBwcgAAAD/lCTAAAAASIneSIHGAAgAAEyJ70iDxwC5IAAAALoAAAAA"
 228:
 .base64 "D7YGRA+2B0wxwEgJwkiDxgFIg8cBSIPpAQ=="
 jne 228b
@@ -133,8 +125,5 @@ jne 228b
         vg_mldsa_hint_bit_unpack = sym crate::mldsa44::vg_mldsa_hint_bit_unpack::vg_mldsa_hint_bit_unpack,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
         vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }

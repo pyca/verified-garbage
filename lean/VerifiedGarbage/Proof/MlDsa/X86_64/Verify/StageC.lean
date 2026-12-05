@@ -1105,10 +1105,10 @@ abbrev w1Enc (p : Params) (σ : State) (h : List (Vector Bool n)) (A' : Nat → 
     List Byte :=
   (List.range p.k).flatMap fun r => simpleBitPack (w1Row p (vPk p σ) (vSig p σ) A' cH h r) (w1Max p)
 
-theorem tail_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
+theorem tail_ok {P : Prims} (hK : KeccakOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
     {h : List (Vector Bool n)} {A' : Nat → Nat → Poly} {Q : Prop} [Decidable Q] {cH : Poly}
     {s₃ : State} (hs₃ : SC p h A' Q p.ℓ cH p.k σ s₃) :
-    WP isa (.seq (hash2 (.r12, 0) 64 (sc oB) (p.k * w1Len p) (sc oCT) p.ctildeLen)
+    WP isa (.seq (hash2 P (.r12, 0) 64 (sc oB) (p.k * w1Len p) (sc oCT) p.ctildeLen)
       (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen)) s₃ fun s' => T p σ s' ∧
       s'.gpr .r15 = flag (Q ∧ H (vMu σ ++ w1Enc p σ h A' cH) p.ctildeLen = vCt p (vSig p σ)) := by
   have hc := compChk_all p hp
@@ -1117,7 +1117,7 @@ theorem tail_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
   have L₃ := hs₃.t.lay hp hv
   have hB : bytesAt s₃.mem (pa s₃ (sc oB)) (p.k * w1Len p) = w1Enc p σ h A' cH :=
     bytesAt_rows p.k fun r hr => by rw [← row_pa]; exact hs₃.rows r hr
-  refine WP.seq (WP.mono (hash2_ok L₃ c1) fun s₄ ⟨hP₄, f₄, hq₄⟩ => ?_)
+  refine WP.seq (WP.mono (hash2_ok hK L₃ c1) fun s₄ ⟨hP₄, f₄, hq₄⟩ => ?_)
   rw [hB, hs₃.t.mu] at hq₄
   have t₄ := hs₃.t.step hp hv hP₄ c2
   have L₄ := t₄.lay hp hv
@@ -1141,6 +1141,6 @@ theorem compute_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) 
   refine WP.seq (WP.mono (seqR_ok (I := fun r => SR p h A' Q (ntt cH) r σ) p.k 0
     (fun r _ hr st hst => row_ok C hp hv (by omega_using [hr]) hst) s₂ hs₂) fun s₃ hs₃ => ?_)
   rw [Nat.zero_add] at hs₃
-  exact tail_ok hp hv hs₃.toSC
+  exact tail_ok C.keccak hp hv hs₃.toSC
 
 end VG.Proof.MlDsa.X86_64.Verify

@@ -129,7 +129,7 @@ def negC (cl : Caller := direct) : Prog isa := .seq zeroN (subAt P pN pC cl)
 /-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
 def compute (cl : Caller := direct) : Prog isa :=
   .seq (seqR (fun i => nttAt P (pZ i) cl) 0 p.ℓ) (.seq (nttAt P pC cl) (.seq (negC P cl) (.seq (seqR (row P p · cl) 0 p.k)
-    (.seq (hash2 (.r12, 0) 64 (sc oB) (p.k * w1Len p) (sc oCT) p.ctildeLen)
+    (.seq (hash2 P (.r12, 0) 64 (sc oB) (p.k * w1Len p) (sc oCT) p.ctildeLen cl)
       (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen)))))
 
 def body (cl : Caller := direct) : Prog isa :=
@@ -145,7 +145,8 @@ def slotNames : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx, (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName (p.ℓ + 1) ++ P.nsfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint_pack" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx]
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx,
+    "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx]
 
 /-- Calls through slots `d` bytes above `rsp`. -/
 abbrev slots (d : Nat) : Caller := fun i n c =>

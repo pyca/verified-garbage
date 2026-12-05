@@ -20,8 +20,8 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Hint
 The x86-64 implementations of the primitives (`prims`) meet their contracts
 with at most 16 bytes of stack, never write the stack pointer or load MXCSR,
 and call at most two deep, with any implementation `v` of the polynomial
-arithmetic (`prims_okWith`), so `verify (primsWith v.code) p` meets
-`verifyContract p`.
+arithmetic and any Keccak-f[1600] permutation `Q` (`prims_okWith`), so
+`verify (primsWith v.code Q.callee) p` meets `verifyContract p`.
 -/
 
 @[expose] public section
@@ -48,8 +48,9 @@ def prims : Prims where
   normLt := Round.normLt
   rej8 := Sample.Rej8.rej8 none
 
-/-- The primitives, with the polynomial arithmetic of `B`. -/
-def primsWith (B : Arith.Backend) : Prims :=
+/-- The primitives, with the polynomial arithmetic of `B` and the sponge's
+functions over the Keccak-f[1600] permutation `K`. -/
+def primsWith (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee := .scalar) : Prims :=
   { prims with
     ntt := B.ntt
     invNtt := B.invNtt
@@ -65,7 +66,11 @@ def primsWith (B : Arith.Backend) : Prims :=
     sfx := B.sfx
     asfx := B.asfx
     nsfx := B.nsfx
-    montgomery := B.montgomery }
+    montgomery := B.montgomery
+    absorb := Impl.Sha3.X86_64.Stream.absorbWith K
+    pad := Impl.Sha3.X86_64.Stream.padWith K
+    squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K
+    ksfx := K.suffix }
 
 /-- A function of the polynomial arithmetic satisfies what the proofs of verification need of it. -/
 theorem calleeOf {sig : Sig} {pre : Curry (sig.words X86_64.abi.ptrBits) (Mem → Prop)}
@@ -74,7 +79,8 @@ theorem calleeOf {sig : Sig} {pre : Curry (sig.words X86_64.abi.ptrBits) (Mem �
     CalleeOk c (sig.contract X86_64.abi pre post wa 16 none) :=
   CalleeOk.of_verified h.ver (by decide) ⟨h.nosp, h.mx⟩ (Nat.le_succ_of_le h.depth) h.ctl h.sp
 
-theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
+theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scalar) :
+    PrimsOk (primsWith v.code Q.callee) where
   ntt := by
     have h := v.ok.ntt
     unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract at h ⊢
@@ -99,5 +105,6 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
   normLt := calleeOf v.ok.normLt
   rej8 := ⟨v.ok.rej8.ver.1, v.ok.rej8.ver.2.1, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth, v.ok.rej8.ctl, v.ok.rej8.sp⟩
   rej8Ret := v.ok.rej8.retPub
+  keccak := ⟨Q, rfl, rfl, rfl⟩
 
 end VG.Proof.MlDsa.X86_64.Verify

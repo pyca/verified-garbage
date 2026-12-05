@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Entry
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
+public import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 
 /-!
 # ML-DSA verification on x86-64: what the proofs need of the primitives
@@ -13,7 +14,9 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 shared contract with at most 16 bytes of stack (`CalleeOk`, from its
 `Verified` proof by `CalleeOk.of_verified`; 24 for `vg_mldsa_rej_ntt_poly8`),
 never writes the stack pointer, calls at most three deep and never loads
-MXCSR. The proofs of `vg_mldsa*_verify` hold for any such `P`.
+MXCSR, and its sponge functions are those over an implementation of
+Keccak-f[1600] (`KeccakOk`). The proofs of `vg_mldsa*_verify` hold for any
+such `P`.
 -/
 
 @[expose] public section
@@ -25,6 +28,11 @@ variable {mont : Bool}
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Verify
 open VG.Spec.MlDsa
+
+/-- The sponge functions of `P` are those over an implementation of Keccak-f[1600]. -/
+def KeccakOk (P : Prims) : Prop := ∃ Q : Proof.Sha3.X86_64.Permutation,
+  P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee ∧ P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee ∧
+    P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee
 
 /-- Implementations of the primitives, correct and constant time. -/
 structure PrimsOk (P : Prims) : Prop where
@@ -40,6 +48,7 @@ structure PrimsOk (P : Prims) : Prop where
   normLt : CalleeOk P.normLt (normLtContract X86_64.abi 16)
   rej8 : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 24)
   rej8Ret : RetPub (rejNTT8Contract X86_64.abi 24) P.rej8
+  keccak : KeccakOk P
 
 /-- What holds of `vg_mldsa_dot5`, `6` and `8` holds of `P.dot c` for any `c`. -/
 theorem dot_any {P : Prims} {q : Prog isa → Prop} (h : ∀ c, c = 5 ∨ c = 6 ∨ c = 8 → q (P.dot c)) (c : Nat) :

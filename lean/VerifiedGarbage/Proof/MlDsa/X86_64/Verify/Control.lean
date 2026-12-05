@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Entry
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 public import VerifiedGarbage.Proof.MlKem.X86_64.KCall
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.PrimsOk
 import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -114,11 +115,14 @@ theorem r15_call {s s1 s' : State} {as : List (Reg × Arg)} (h1 : Args as s s1)
 abbrev kabsArgs (src : Ptr) (len rate pos : Nat) : List (Reg × Arg) :=
   [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm pos), (.rcx, .ptr src), (.r8, .imm len), (.r9, .ptr (sc 200))]
 
-theorem kabs_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem kabs_ok {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (hQ : P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee)
+    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (hk : kChk (rbs ++ wbs) wbs = true)
     {src : Ptr} {len pos : Nat} (hp : pieceChk (rbs ++ wbs) src len = true) (hpos : pos < 136) :
-    WP isa (kabs src len 136 pos) s fun s' => PPostB s s' [(sc 0, 200), (sc 200, 640)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+    WP isa (kabs P src len 136 pos) s fun s' => PPostB s s' [(sc 0, 200), (sc 200, 640)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
       ∀ msg, Repr s.mem (pa s (sc 0)) 136 msg → pos = msg.length % 136 →
         Repr s'.mem (pa s (sc 0)) 136 (msg ++ bytesAt s.mem (pa s src) len) := by
+  unfold kabs; rw [hQ]
   obtain ⟨d1, k1, k2, w1, w2⟩ := kChk_spec L hk
   simp only [pieceChk, Bool.and_eq_true] at hp
   obtain ⟨⟨p1, p2⟩, p3⟩ := hp
@@ -138,7 +142,7 @@ theorem kabs_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (h
   have hsp : s1.gpr .rsp = s.gpr .rsp := h1.rsp
   have kk : ∀ {R : Region}, (below (s.gpr .rsp) 32).Disjoint R → (below (s1.gpr .rsp) 16).Disjoint R :=
     fun h => by rw [hsp]; exact h.sub_left (below_sub (by omega_using []) (by omega_using []))
-  refine absorb_call ⟨h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, h1.r5, by decide, hpos, by omega_using [hlen], d1, (L.disj p1),
+  refine absorbWith_call Q ⟨h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, h1.r5, by decide, hpos, by omega_using [hlen], d1, (L.disj p1),
     (L.disj p2), kk k1, kk (L.stkD p3), kk k2⟩
     (by rw [h1.2.2.1, h1.2.2.2]; exact Covers.append_left (L.cR p3) (Covers.right (Covers.cons w1 w2)))
     (by rw [h1.2.2.2]; exact Covers.cons w1 w2) (fun s' hrd hwr hcs hf hR _ => ?_)
@@ -168,11 +172,14 @@ theorem postB_call {s s1 s' : State} {as : List (Reg × Arg)} (h1 : Args as s s1
   rw [hcs r (by rcases hr with rfl | rfl | rfl | rfl <;> decide),
     h1.2.gpr (by rcases hr with rfl | rfl | rfl | rfl <;> decide)]
 
-theorem kpad_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem kpad_ok {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (hQ : P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee)
+    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (hk : kChk (rbs ++ wbs) wbs = true)
     {pos : Nat} (hpos : pos < 136) :
-    WP isa (kpad 136 pos 0x1f) s fun s' => PPostB s s' [(sc 0, 200), (sc 200, 640)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+    WP isa (kpad P 136 pos 0x1f) s fun s' => PPostB s s' [(sc 0, 200), (sc 200, 640)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
       ∀ msg, Repr s.mem (pa s (sc 0)) 136 msg → pos = msg.length % 136 →
         stateAt s'.mem (pa s (sc 0)) = Spec.Sha3.absorb 136 (Spec.Sha3.pad 136 Spec.Sha3.shakeSuffix msg) := by
+  unfold kpad; rw [hQ]
   obtain ⟨d1, k1, k2, w1, w2⟩ := kChk_spec L hk
   have hS := L.ok
   have c0 : inB (rbs ++ wbs) (sc 0) 200 = true := by
@@ -188,7 +195,7 @@ theorem kpad_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (h
   have hsp : s1.gpr .rsp = s.gpr .rsp := h1.rsp
   have kk : ∀ {R : Region}, (below (s.gpr .rsp) 32).Disjoint R → (below (s1.gpr .rsp) 16).Disjoint R :=
     fun h => by rw [hsp]; exact h.sub_left (below_sub (by omega_using []) (by omega_using []))
-  refine pad_call ⟨h1.r0, h1.r1, h1.r2, h1.r4, by decide, hpos, d1, kk k1, kk k2⟩
+  refine padWith_call Q ⟨h1.r0, h1.r1, h1.r2, h1.r4, by decide, hpos, d1, kk k1, kk k2⟩
     (by rw [h1.2.2.1, h1.2.2.2]; exact Covers.append_left Covers.nil (Covers.right (Covers.cons w1 w2)))
     (by rw [h1.2.2.2]; exact Covers.cons w1 w2) (fun s' hrd hwr hcs hf hR => ⟨postB_call h1 hrd hwr hcs ?_, r15_call h1 hcs, ?_⟩)
   · rw [← h1.1.2, ← hsp]; exact hf
@@ -202,10 +209,13 @@ theorem kpad_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (h
 abbrev ksqzArgs (rate : Nat) (dst : Ptr) (len : Nat) : List (Reg × Arg) :=
   [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm 0), (.rcx, .ptr dst), (.r8, .imm len), (.r9, .ptr (sc 200))]
 
-theorem ksqz_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem ksqz_ok {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (hQ : P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee)
+    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (hk : kChk (rbs ++ wbs) wbs = true)
     {out : Ptr} {len : Nat} (ho : outChk (rbs ++ wbs) wbs out len = true) :
-    WP isa (ksqz 136 out len) s fun s' => PPostB s s' [(sc 0, 200), (out, len), (sc 200, 640)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+    WP isa (ksqz P 136 out len) s fun s' => PPostB s s' [(sc 0, 200), (out, len), (sc 200, 640)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
       bytesAt s'.mem (pa s out) len = squeezeFrom 136 (stateAt s.mem (pa s (sc 0))) 0 len := by
+  unfold ksqz; rw [hQ]
   obtain ⟨d1, k1, k2, w1, w2⟩ := kChk_spec L hk
   simp only [outChk, Bool.and_eq_true] at ho
   obtain ⟨⟨⟨o1, o2⟩, o3⟩, o4⟩ := ho
@@ -225,7 +235,7 @@ theorem ksqz_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (h
   have hsp : s1.gpr .rsp = s.gpr .rsp := h1.rsp
   have kk : ∀ {R : Region}, (below (s.gpr .rsp) 32).Disjoint R → (below (s1.gpr .rsp) 16).Disjoint R :=
     fun h => by rw [hsp]; exact h.sub_left (below_sub (by omega_using []) (by omega_using []))
-  refine squeeze_call ⟨h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, h1.r5, by decide, by decide, by omega_using [hlen], (L.disj o1).symm, d1,
+  refine squeezeWith_call Q ⟨h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, h1.r5, by decide, by decide, by omega_using [hlen], (L.disj o1).symm, d1,
     L.disj o2, kk k1, kk (L.stkD o3), kk k2⟩
     (by rw [h1.2.2.1, h1.2.2.2]; exact Covers.append_left Covers.nil (Covers.right (Covers.cons w1 (Covers.cons (L.cW o4) w2))))
     (by rw [h1.2.2.2]; exact Covers.cons w1 (Covers.cons (L.cW o4) w2)) (fun s' hrd hwr hcs hf hR => ⟨postB_call h1 hrd hwr hcs ?_, r15_call h1 hcs, ?_⟩)
@@ -243,28 +253,30 @@ theorem repr_nil {mem : Mem} {p : Addr} {rate : Nat} (h : stateAt mem p = Spec.S
   show stateAt mem p = Proof.Sha3.Rep rate []
   rw [Proof.Sha3.rep_nil, h]
 
-theorem hash2_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a b out : Ptr} {la lb len : Nat}
+theorem hash2_ok {P : Prims} (hK : KeccakOk P) {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s)
+    {a b out : Ptr} {la lb len : Nat}
     (hc : hashChk (rbs ++ wbs) wbs a la b lb out len = true) :
-    WP isa (hash2 a la b lb out len) s fun s' => PPostB s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+    WP isa (hash2 P a la b lb out len) s fun s' => PPostB s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
       bytesAt s'.mem (pa s out) len = H (bytesAt s.mem (pa s a) la ++ bytesAt s.mem (pa s b) lb) len := by
   simp only [hashChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hk, pa'⟩, pb⟩, ho⟩, ka⟩, kb⟩, kb'⟩, hla⟩, hla0⟩ := hc
+  obtain ⟨Q, hQa, hQp, hQs⟩ := hK
   obtain ⟨_, _, _, w0, _⟩ := kChk_spec L hk
   unfold hash2
   refine WP.seq (WP.mono (kzero_ok s w0) fun s₁ ⟨hP₁, f₁, hz⟩ => ?_)
   have L₁ := L.post hP₁
   have e1 : pa s₁ (sc 0) = pa s (sc 0) := hP₁.pa (by decide)
-  refine WP.seq (WP.mono (kabs_ok L₁ hk pa' (pos := 0) (by decide)) fun s₂ ⟨hP₂, f₂, hR₂⟩ => ?_)
+  refine WP.seq (WP.mono (kabs_ok Q hQa L₁ hk pa' (pos := 0) (by decide)) fun s₂ ⟨hP₂, f₂, hR₂⟩ => ?_)
   have L₂ := L₁.post hP₂
   have e2 : pa s₂ (sc 0) = pa s₁ (sc 0) := hP₂.pa (by decide)
   have hR₂' := hR₂ [] (by rw [e1]; exact repr_nil hz) rfl
   rw [List.nil_append, L.keepBytes hP₁ ka] at hR₂'
-  refine WP.seq (WP.mono (kabs_ok L₂ hk pb (pos := la % 136) (Nat.mod_lt _ (by decide))) fun s₃ ⟨hP₃, f₃, hR₃⟩ => ?_)
+  refine WP.seq (WP.mono (kabs_ok Q hQa L₂ hk pb (pos := la % 136) (Nat.mod_lt _ (by decide))) fun s₃ ⟨hP₃, f₃, hR₃⟩ => ?_)
   have L₃ := L₂.post hP₃
   have e3 : pa s₃ (sc 0) = pa s₂ (sc 0) := hP₃.pa (by decide)
   have hR₃' := hR₃ _ (by rw [e2]; exact hR₂') (by rw [Proof.MlKem.bytesAt_length])
   rw [L₁.keepBytes hP₂ kb', L.keepBytes hP₁ kb] at hR₃'
-  refine WP.seq (WP.mono (kpad_ok L₃ hk (pos := (la + lb) % 136) (Nat.mod_lt _ (by decide))) fun s₄ ⟨hP₄, f₄, hS₄⟩ => ?_)
+  refine WP.seq (WP.mono (kpad_ok Q hQp L₃ hk (pos := (la + lb) % 136) (Nat.mod_lt _ (by decide))) fun s₄ ⟨hP₄, f₄, hS₄⟩ => ?_)
   have L₄ := L₃.post hP₄
   have e4 : pa s₄ (sc 0) = pa s₃ (sc 0) := hP₄.pa (by decide)
   have hS := hS₄ _ (by rw [e3]; exact hR₃') (by rw [List.length_append, Proof.MlKem.bytesAt_length,
@@ -272,7 +284,7 @@ theorem hash2_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {
   have hob : out.1 ∈ bases := by
     simp only [outChk, Bool.and_eq_true] at ho; exact ptr_bs L.ok ho.1.2
   have eo : pa s₄ out = pa s out := by rw [hP₄.pa hob, hP₃.pa hob, hP₂.pa hob, hP₁.pa hob]
-  refine WP.mono (ksqz_ok L₄ hk ho) fun s₅ ⟨hP₅, f₅, h₅⟩ => ⟨?_, by rw [f₅, f₄, f₃, f₂, f₁], ?_⟩
+  refine WP.mono (ksqz_ok Q hQs L₄ hk ho) fun s₅ ⟨hP₅, f₅, h₅⟩ => ⟨?_, by rw [f₅, f₄, f₃, f₂, f₁], ?_⟩
   · refine PPostB.trans (PPostB.trans (PPostB.trans (PPostB.trans hP₁ hP₂ (ws := [(sc 0, 200), (sc 200, 640)])
       (by decide) (by simp) (by simp)) hP₃ (by decide) (fun w hw => hw) (fun w hw => hw)) hP₄ (by decide)
       (fun w hw => hw) (fun w hw => hw)) hP₅ ?_ (by simp) (by simp)
@@ -408,14 +420,17 @@ theorem ksqz_aok {bs wbs : List (Reg × Nat)} (hS : LayOk bs) (hk : kChk bs wbs 
     ⟨show 0 < 2 ^ 31 by decide, by decide⟩, ⟨ptr_ok hS ho.1.2, by decide⟩, ⟨hlen, by decide⟩,
     ⟨ptr_ok hS (k_in hk).2, by decide⟩⟩
 
-theorem kabs_tr {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kChk (rbs ++ wbs) wbs = true) {src : Ptr} {len pos : Nat}
+theorem kabs_tr {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (hQ : P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee)
+    {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kChk (rbs ++ wbs) wbs = true) {src : Ptr} {len pos : Nat}
     (hp : pieceChk (rbs ++ wbs) src len = true) (hpos : pos < 136) :
-    RelCT isa (LRel rbs wbs) (kabs src len 136 pos) fun _ _ => True := by
+    RelCT isa (LRel rbs wbs) (kabs P src len 136 pos) fun _ _ => True := by
+  unfold kabs; rw [hQ]
   have hp' := hp
   simp only [pieceChk, Bool.and_eq_true] at hp'
   have p3 := hp'.2
-  refine callAt_tr (k := Proof.Sha3.absorbX86_64) Proof.Sha3.X86_64.Stream.Absorb.absorb_correct
-    Proof.Sha3.X86_64.Stream.Absorb.absorb_ct (kabs_aok hS hk hp hpos)
+  refine callAt_tr (k := Proof.Sha3.absorbX86_64) (Proof.Sha3.X86_64.Stream.Absorb.absorbWith_correct Q)
+    Q.absorbCt (kabs_aok hS hk hp hpos)
     (by simp only [List.map_cons, List.map_nil]; decide) fun x y x1 y1 h h1 h2 => ?_
   · obtain ⟨_, _, _, w1, w2⟩ := kChk_spec h.1 hk
     obtain ⟨_, _, _, w1', w2'⟩ := kChk_spec h.2.1 hk
@@ -431,10 +446,13 @@ theorem kabs_tr {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kC
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 
-theorem kpad_tr {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kChk (rbs ++ wbs) wbs = true) {pos : Nat}
-    (hpos : pos < 136) : RelCT isa (LRel rbs wbs) (kpad 136 pos 0x1f) fun _ _ => True := by
-  refine callAt_tr (k := Proof.Sha3.padX86_64) Proof.Sha3.X86_64.Stream.Pad.pad_correct
-    Proof.Sha3.X86_64.Stream.Pad.pad_ct (kpad_aok hS hk hpos)
+theorem kpad_tr {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (hQ : P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee)
+    {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kChk (rbs ++ wbs) wbs = true) {pos : Nat}
+    (hpos : pos < 136) : RelCT isa (LRel rbs wbs) (kpad P 136 pos 0x1f) fun _ _ => True := by
+  unfold kpad; rw [hQ]
+  refine callAt_tr (k := Proof.Sha3.padX86_64) (Proof.Sha3.X86_64.Stream.Pad.padWith_correct Q)
+    Q.padCt (kpad_aok hS hk hpos)
     (by simp only [List.map_cons, List.map_nil]; decide) fun x y x1 y1 h h1 h2 => ?_
   obtain ⟨_, _, _, w1, w2⟩ := kChk_spec h.1 hk
   obtain ⟨_, _, _, w1', w2'⟩ := kChk_spec h.2.1 hk
@@ -448,14 +466,17 @@ theorem kpad_tr {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kC
     h.val (k_in hk).1, h.val (k_in hk).2, h.2.2.2]
   exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-theorem ksqz_tr {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem ksqz_tr {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (hQ : P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee)
+    {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kChk (rbs ++ wbs) wbs = true)
     {out : Ptr} {len : Nat} (ho : outChk (rbs ++ wbs) wbs out len = true) :
-    RelCT isa (LRel rbs wbs) (ksqz 136 out len) fun _ _ => True := by
+    RelCT isa (LRel rbs wbs) (ksqz P 136 out len) fun _ _ => True := by
+  unfold ksqz; rw [hQ]
   have ho' := ho
   simp only [outChk, Bool.and_eq_true] at ho'
   obtain ⟨⟨⟨_, _⟩, o3⟩, o4⟩ := ho'
-  refine callAt_tr (k := Proof.Sha3.squeezeX86_64) Proof.Sha3.X86_64.Stream.Squeeze.squeeze_correct
-    Proof.Sha3.X86_64.Stream.Squeeze.squeeze_ct (ksqz_aok hS hk ho)
+  refine callAt_tr (k := Proof.Sha3.squeezeX86_64) (Proof.Sha3.X86_64.Stream.Squeeze.squeezeWith_correct Q)
+    Q.squeezeCt (ksqz_aok hS hk ho)
     (by simp only [List.map_cons, List.map_nil]; decide) fun x y x1 y1 h h1 h2 => ?_
   obtain ⟨_, _, _, w1, w2⟩ := kChk_spec h.1 hk
   obtain ⟨_, _, _, w1', w2'⟩ := kChk_spec h.2.1 hk
@@ -472,22 +493,24 @@ theorem ksqz_tr {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) (hk : kC
     h.val (k_in hk).1, h.val (k_in hk).2, h.val o3, h.2.2.2]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem hash2_tr {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) {a b out : Ptr} {la lb len : Nat}
+theorem hash2_tr {P : Prims} (hK : KeccakOk P) {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs))
+    {a b out : Ptr} {la lb len : Nat}
     (hc : hashChk (rbs ++ wbs) wbs a la b lb out len = true) :
-    RelCT isa (LRel rbs wbs) (hash2 a la b lb out len) fun _ _ => True := by
+    RelCT isa (LRel rbs wbs) (hash2 P a la b lb out len) fun _ _ => True := by
+  obtain ⟨Q, hQa, hQp, hQs⟩ := hK
   have hc' := hc
   simp only [hashChk, Bool.and_eq_true, decide_eq_true_eq] at hc'
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hk, pa'⟩, pb⟩, ho⟩, _⟩, _⟩, _⟩, hla⟩, _⟩ := hc'
   unfold hash2
   refine RelCT.seq (LRel.step (kzero_tr fun x y h => h.2.2.1 _ (by decide))
     fun x Lx => WP.mono (kzero_ok x (kChk_spec Lx hk).2.2.2.1) fun _ h => ⟨_, h.1⟩) ?_
-  refine RelCT.seq (LRel.step (kabs_tr hS hk pa' (by decide))
-    fun x Lx => WP.mono (kabs_ok Lx hk pa' (by decide)) fun _ h => ⟨_, h.1⟩) ?_
-  refine RelCT.seq (LRel.step (kabs_tr hS hk pb (Nat.mod_lt _ (by decide)))
-    fun x Lx => WP.mono (kabs_ok Lx hk pb (Nat.mod_lt _ (by decide))) fun _ h => ⟨_, h.1⟩) ?_
-  refine RelCT.seq (LRel.step (kpad_tr hS hk (Nat.mod_lt _ (by decide)))
-    fun x Lx => WP.mono (kpad_ok Lx hk (Nat.mod_lt _ (by decide))) fun _ h => ⟨_, h.1⟩) ?_
-  exact ksqz_tr hS hk ho
+  refine RelCT.seq (LRel.step (kabs_tr Q hQa hS hk pa' (by decide))
+    fun x Lx => WP.mono (kabs_ok Q hQa Lx hk pa' (by decide)) fun _ h => ⟨_, h.1⟩) ?_
+  refine RelCT.seq (LRel.step (kabs_tr Q hQa hS hk pb (Nat.mod_lt _ (by decide)))
+    fun x Lx => WP.mono (kabs_ok Q hQa Lx hk pb (Nat.mod_lt _ (by decide))) fun _ h => ⟨_, h.1⟩) ?_
+  refine RelCT.seq (LRel.step (kpad_tr Q hQp hS hk (Nat.mod_lt _ (by decide)))
+    fun x Lx => WP.mono (kpad_ok Q hQp Lx hk (Nat.mod_lt _ (by decide))) fun _ h => ⟨_, h.1⟩) ?_
+  exact ksqz_tr Q hQs hS hk ho
 
 end VG.Proof.MlDsa.X86_64.Verify
 

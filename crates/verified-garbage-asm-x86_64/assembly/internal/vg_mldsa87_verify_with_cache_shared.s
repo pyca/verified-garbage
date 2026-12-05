@@ -1055,7 +1055,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+176]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -1065,7 +1065,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov r8d, 1024
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+176]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -1073,7 +1073,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov ecx, 31
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch}
+	call QWORD PTR [rsp+184]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -1083,7 +1083,7 @@ vg_mldsa87_verify_with_cache_shared:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch}
+	call QWORD PTR [rsp+192]
 	mov rsi, rbx
 	add rsi, 2048
 	mov rdi, r13

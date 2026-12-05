@@ -7,6 +7,8 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyCall
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Encoded
 import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Verified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Correct
+import VerifiedGarbage.Proof.MlKem.X86_64.KCall
+import VerifiedGarbage.Proof.Sha3.X86_64.Instances
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Inv
 
 /-!
@@ -44,6 +46,9 @@ structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
   hintUnpack : mc P.hintUnpack = true
   normLt : mc P.normLt = true
   rej8 : mc P.rej8 = true
+  absorb : mc P.absorb = true
+  pad : mc P.pad = true
+  squeeze : mc P.squeeze = true
 
 section
 variable {m mc : Prog isa → Bool} (hm : Comp m mc)
@@ -79,7 +84,10 @@ theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X
   have compute : Same m (compute P p) (compute P0 p) :=
     Same.seq hm (Same.seqRV hm (fun _ => Same.callAt hm hP.ntt _ _ _) _ _) (Same.seq hm (Same.callAt hm hP.ntt _ _ _)
       (Same.seq hm (Same.seq hm rfl (Same.callAt hm hP.sub _ _ _))
-        (Same.seq hm (Same.seqRV hm row _ _) rfl)))
+        (Same.seq hm (Same.seqRV hm row _ _)
+          (Same.seq hm (Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.absorb _ _ _)
+            (Same.seq hm (Same.callAt hm hP.absorb _ _ _) (Same.seq hm (Same.callAt hm hP.pad _ _ _)
+              (Same.callAt hm hP.squeeze _ _ _))))) rfl))))
   have zOne : ∀ i, Same m (zOne P p i) (zOne P0 p i) := fun _ =>
     Same.seq hm (Same.callAt hm hP.bitUnpack _ _ _) (Same.seq hm (Same.callAt hm hP.normLt _ _ _) rfl)
   exact Same.seq hm rfl (Same.seq hm (Same.seq hm (Same.seq hm (Same.callAt hm hP.hintUnpack _ _ _) rfl)
@@ -94,6 +102,16 @@ theorem verify0_depth {p : Params} (h3 : Sign.Ok3 p) :
     decide ((Impl.MlDsa.X86_64.Verify.verify P0 p).depth ≤ 4) = true := by
   rcases h3 with rfl | rfl | rfl <;> decide +kernel
 
+/-- `mc` of the sponge's functions, from their permutation. -/
+theorem keccak_m {P : Prims} (hK : Verify.KeccakOk P) {mc : Prog isa → Bool}
+    (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) :
+    mc P.absorb = true ∧ mc P.pad = true ∧ mc P.squeeze = true := by
+  obtain ⟨Q, ha, hp, hs⟩ := hK
+  rw [ha, hp, hs]
+  exact ⟨h (Proof.MlKem.X86_64.absorbWith_nosp Q) (by rw [Proof.MlKem.X86_64.absorbWith_depth]; decide),
+    h (Proof.Sha3.X86_64.Instances.pad_nosp Q) (by rw [Proof.Sha3.X86_64.Instances.pad_depth]; decide),
+    h (Proof.Sha3.X86_64.Instances.squeeze_nosp Q) (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth]; decide)⟩
+
 /-- `mc` of every primitive, from what `PrimsOk` says of it. -/
 theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) : PrimsM mc P :=
@@ -101,14 +119,16 @@ theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     dot_any (q := fun c => mc c = true) fun c hc => h (C.dot c hc).nosp (C.dot c hc).depth, h C.sub.nosp C.sub.depth,
     h C.ball.nosp C.ball.depth, h C.useHintPack.nosp C.useHintPack.depth,
     h C.bitUnpack.nosp C.bitUnpack.depth, h C.unpackT1.nosp C.unpackT1.depth,
-    h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej8.nosp C.rej8.depth⟩
+    h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej8.nosp C.rej8.depth,
+    (keccak_m C.keccak h).1, (keccak_m C.keccak h).2.1, (keccak_m C.keccak h).2.2⟩
 
-/-- `vg_mldsa*_verify`, with the polynomial arithmetic of `v`. -/
-theorem verifyFn (v : ArithImpl) {p : Params} (hp : p ∈ params) :
-    VerifyFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code) p) := by
+/-- `vg_mldsa*_verify`, with the polynomial arithmetic of `v` and the
+Keccak-f[1600] permutation `Q`. -/
+theorem verifyFn (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (hp : p ∈ params) :
+    VerifyFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) := by
   have h3 := ok3_of hp
   have hp' : p ∈ Verify.params := hp
-  have C := prims_okWith v
+  have C := prims_okWith v Q
   exact ⟨verify_correct C hp', verify_ct C hp',
     noSp_of (Same.ok (verify_same (Comp.all _) (primsM_of C fun h _ => noSpB_of h) p) (verify0_noSp h3)),
     of_decide_eq_true (Same.ok (verify_same (depthCompN 3) (primsM_of C fun _ h => decide_eq_true h) p)
@@ -131,12 +151,13 @@ theorem verifyMessage_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.al
 
 /-! ## `vg_mldsa*_verify`: the entry of an encoded key -/
 
-theorem verifyEntry_verified (v : ArithImpl) {p : Params} (hp : p ∈ params) (n : String) :
+theorem verifyEntry_verified (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (hp : p ∈ params)
+    (n : String) :
     Verified X86_64.target
-      (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code) p) 0)
+      (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) 0)
       (verifyContract p X86_64.abi 40) :=
-  have hV := verifyFn v hp
-  have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code) p) :=
+  have hV := verifyFn v Q hp
+  have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) :=
     ⟨hV.ok, hV.ct, hV.nosp, hV.depth⟩
   Verified.of_correct (Verify.entry0_correct hK) (Verify.entry0_ct hK) (Verify.verify_implies0 hp)
 

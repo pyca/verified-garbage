@@ -82,14 +82,72 @@ theorem mem_of_lookup {f : String} {p : String × Prog isa} :
     · exact List.mem_cons.mpr (.inl (Option.some.inj h).symm)
     · exact List.mem_cons_of_mem _ (mem_of_lookup h)
 
-theorem sigma_side (v : ArithImpl) :
-    ∀ f g d, sigma v.code f = some (g, d) → calleeSide (.call g d) v.level.level (stubStack f) = true := by
-  intro f g d h
-  have hm := mem_of_lookup h
+theorem table_side (v : ArithImpl) :
+    ∀ f g d, (g, d) ∈ (table v.code).map Prod.snd → calleeSide (.call g d) v.level.level (stubStack f) = true := by
+  intro f g d hm
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, _, h20, h21, h22, h23, h24⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
   rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
+
+theorem sigma_side (v : ArithImpl) :
+    ∀ f g d, sigma v.code f = some (g, d) → calleeSide (.call g d) v.level.level (stubStack f) = true :=
+  fun f g d h => table_side v f g d (mem_of_lookup h)
+
+theorem sse_le (v : VecLevel) : VecLevel.sse.level ≤ v.level := by cases v <;> decide
+
+/-! ### The sponge's functions, with any permutation -/
+
+section
+open Proof.Sha3.X86_64 (hole)
+open Proof.Sha3.X86_64.Scrub (Variant)
+open Impl.Sha3.X86_64.Stream (Callee absorbWith padWith squeezeWith)
+
+theorem absorb_stub : stubCallee (absorbWith hole) VecLevel.sse.level (fun _ => 0) 24 = true := by lit_decide
+theorem pad_stub : stubCallee (padWith hole) VecLevel.sse.level (fun _ => 0) 24 = true := by lit_decide
+theorem squeeze_stub : stubCallee (squeezeWith hole) VecLevel.sse.level (fun _ => 0) 24 = true := by lit_decide
+
+/-- What the cleanup of a caller needs of the sponge's functions with `V`'s
+permutation, at its level, from what `V` proves of its own code. -/
+theorem keccak_sides (V : Variant) :
+    calleeSide (absorbWith V.callee) V.callee.vec.level 24 = true ∧
+      calleeSide (padWith V.callee) V.callee.vec.level 24 = true ∧
+        calleeSide (squeezeWith V.callee) V.callee.vec.level 24 = true := by
+  have := V.side
+  exact ⟨calleeSide_of_fill (by fill_calls) (sse_le _) absorb_stub,
+    calleeSide_of_fill (by fill_calls) (sse_le _) pad_stub,
+    calleeSide_of_fill (by fill_calls) (sse_le _) squeeze_stub⟩
+
+/-- The level of the verification over `v` and `V`'s permutation. -/
+abbrev vlevel (v : ArithImpl) (V : Variant) : VecLevel := v.level.join V.callee.vec
+
+/-- The verification's primitives with the backend `stub` and the sponge's
+functions empty. -/
+def vstub : Impl.MlDsa.X86_64.Verify.Prims :=
+  { Proof.MlDsa.X86_64.Verify.primsWith stub with absorb := .block [], pad := .block [], squeeze := .block [] }
+
+/-- `table B` with the sponge's functions over `K`. -/
+def tableK (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) : List (String × String × Prog isa) :=
+  table B ++ [
+    ("vg_keccak_absorb_scratch", "vg_keccak_absorb_scratch" ++ K.suffix, absorbWith K),
+    ("vg_keccak_pad_scratch", "vg_keccak_pad_scratch" ++ K.suffix, padWith K),
+    ("vg_keccak_squeeze_scratch", "vg_keccak_squeeze_scratch" ++ K.suffix, squeezeWith K)]
+
+def sigmaK (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (f : String) : Option (String × Prog isa) :=
+  (tableK B K).lookup f
+
+theorem sigmaK_side (v : ArithImpl) (V : Variant) :
+    ∀ f g d, sigmaK v.code V.callee f = some (g, d) → calleeSide (.call g d) (vlevel v V).level (stubStack f) = true := by
+  intro f g d h
+  have hm := mem_of_lookup h
+  simp only [tableK, List.map_append, List.mem_append] at hm
+  rcases hm with hm | hm
+  · exact calleeSide_mono (level_join_left _ _) (Nat.le_refl _) (table_side v f g d hm)
+  · obtain ⟨ha, hp, hs⟩ := keccak_sides V
+    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
+    rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      exact calleeSide_call (calleeSide_mono (level_join_right _ _) (Nat.le_refl _) (by assumption)) _
+end
 
 /-! ### Key generation, through slots -/
 
@@ -208,14 +266,14 @@ theorem keyGen44_spSafe (v : ArithImpl) :
       (fun i => !isa.writesSp i) = true :=
   keyGen_spSafe v _ (.inl rfl)
 
-theorem verifyBody44_eq (v : ArithImpl) :
-    Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa44 = fillCallsG (sigma v.code) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa44) := by
+theorem verifyBody44_eq (v : ArithImpl) (K : Impl.Sha3.X86_64.Stream.Callee) :
+    Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code K) Spec.MlDsa.mlDsa44 = fillCallsG (sigmaK v.code K) (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa44) := by
   kernel_rfl
 
-/-- The verification over `v` is its code over the stub with `v`'s functions. -/
-theorem verifyBody44_fill (v : ArithImpl) :
-    FillG v.level.level stubStack (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa44) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa44) :=
-  (verifyBody44_eq v) ▸ fillG_of (sigma_side v) _
+/-- The verification over `v` and `V`'s permutation is its code over the stub with their functions. -/
+theorem verifyBody44_fill (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
+    FillG (vlevel v V).level stubStack (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa44) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code V.callee) Spec.MlDsa.mlDsa44) :=
+  (verifyBody44_eq v V.callee) ▸ fillG_of (sigmaK_side v V) _
 
 theorem preparePublic44_eq (v : ArithImpl) :
     Impl.MlDsa.X86_64.PreparedKey.preparePublic (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa44 = fillCallsG (sigma v.code) (Impl.MlDsa.X86_64.PreparedKey.preparePublic (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa44) := by
@@ -281,14 +339,14 @@ theorem keyGen65_spSafe (v : ArithImpl) :
       (fun i => !isa.writesSp i) = true :=
   keyGen_spSafe v _ (.inr (.inl rfl))
 
-theorem verifyBody65_eq (v : ArithImpl) :
-    Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa65 = fillCallsG (sigma v.code) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa65) := by
+theorem verifyBody65_eq (v : ArithImpl) (K : Impl.Sha3.X86_64.Stream.Callee) :
+    Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code K) Spec.MlDsa.mlDsa65 = fillCallsG (sigmaK v.code K) (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa65) := by
   kernel_rfl
 
-/-- The verification over `v` is its code over the stub with `v`'s functions. -/
-theorem verifyBody65_fill (v : ArithImpl) :
-    FillG v.level.level stubStack (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa65) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa65) :=
-  (verifyBody65_eq v) ▸ fillG_of (sigma_side v) _
+/-- The verification over `v` and `V`'s permutation is its code over the stub with their functions. -/
+theorem verifyBody65_fill (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
+    FillG (vlevel v V).level stubStack (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa65) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code V.callee) Spec.MlDsa.mlDsa65) :=
+  (verifyBody65_eq v V.callee) ▸ fillG_of (sigmaK_side v V) _
 
 theorem preparePublic65_eq (v : ArithImpl) :
     Impl.MlDsa.X86_64.PreparedKey.preparePublic (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa65 = fillCallsG (sigma v.code) (Impl.MlDsa.X86_64.PreparedKey.preparePublic (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa65) := by
@@ -354,14 +412,14 @@ theorem keyGen87_spSafe (v : ArithImpl) :
       (fun i => !isa.writesSp i) = true :=
   keyGen_spSafe v _ (.inr (.inr rfl))
 
-theorem verifyBody87_eq (v : ArithImpl) :
-    Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa87 = fillCallsG (sigma v.code) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa87) := by
+theorem verifyBody87_eq (v : ArithImpl) (K : Impl.Sha3.X86_64.Stream.Callee) :
+    Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code K) Spec.MlDsa.mlDsa87 = fillCallsG (sigmaK v.code K) (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa87) := by
   kernel_rfl
 
-/-- The verification over `v` is its code over the stub with `v`'s functions. -/
-theorem verifyBody87_fill (v : ArithImpl) :
-    FillG v.level.level stubStack (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa87) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa87) :=
-  (verifyBody87_eq v) ▸ fillG_of (sigma_side v) _
+/-- The verification over `v` and `V`'s permutation is its code over the stub with their functions. -/
+theorem verifyBody87_fill (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
+    FillG (vlevel v V).level stubStack (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa87) (Impl.MlDsa.X86_64.Verify.verify (Proof.MlDsa.X86_64.Verify.primsWith v.code V.callee) Spec.MlDsa.mlDsa87) :=
+  (verifyBody87_eq v V.callee) ▸ fillG_of (sigmaK_side v V) _
 
 theorem preparePublic87_eq (v : ArithImpl) :
     Impl.MlDsa.X86_64.PreparedKey.preparePublic (Proof.MlDsa.X86_64.Verify.primsWith v.code) Spec.MlDsa.mlDsa87 = fillCallsG (sigma v.code) (Impl.MlDsa.X86_64.PreparedKey.preparePublic (Proof.MlDsa.X86_64.Verify.primsWith stub) Spec.MlDsa.mlDsa87) := by
@@ -425,8 +483,6 @@ theorem pkTr_codeSp (P : Proof.Sha3.X86_64.Permutation) {p : Spec.MlDsa.Params} 
     (Impl.MlDsa.X86_64.PkTr.pkTr P.callee p).all (fun i => !isa.writesSp i) = true := by
   refine Code.all_of_fillDeep (pkTr_fill _ p) P.spSafe ?_
   rcases hp with rfl | rfl | rfl <;> exact Code.all_of_spTest (by lit_decide)
-
-theorem sse_le (v : VecLevel) : VecLevel.sse.level ≤ v.level := by cases v <;> decide
 
 theorem pkTr_lit : litSide 32 0 = true := by decide
 
