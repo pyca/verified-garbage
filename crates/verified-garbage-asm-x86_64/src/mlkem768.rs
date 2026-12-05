@@ -164,7 +164,7 @@ call {vg_zeroize_avx_core}
 }
 
 /// The CPU features `vg_mlkem768_decaps_avx512` requires (`Artifact.features`).
-pub const VG_MLKEM768_DECAPS_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLKEM768_DECAPS_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-KEM-768 decapsulation, `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm 18): with the decapsulation key `*dk` and the ciphertext `*ct`, writes the shared secret key to `*key`, which is the implicit rejection key `J(z ‖ c)` if the ciphertext does not re-encrypt to itself. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -182,7 +182,7 @@ pub const VG_MLKEM768_DECAPS_AVX512_FEATURES: verified_garbage_cpu::Features = v
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
 /// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_avx512(dk: *const [u8; 2400], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
@@ -606,10 +606,6 @@ call {vg_zeroize_core}
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample8_fin3_avx512.rs"]
-pub(crate) mod vg_mlkem16_sample8_fin3_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample8_squeeze_g_avx512.rs"]

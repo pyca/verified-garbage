@@ -76,16 +76,4 @@ def kemDecapsJ16 (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : Prog is
     (.seq (matJ K p c.hashName b) (.seq (ifOk (Top16.encRest K c (.rbp, 384 * K.L.k) (sc oCT16)))
       (.seq (selectAt oCT16 K.L.ctLen) (.block topEpi))))))
 
-/-- The decapsulation of an implementation of `vg_mlkem_sample_ntt4`: with
-16-bit polynomials, hashing `z ‖ c` in the matrix's fragments, if it has a
-16-bit sampler and a fragment sampling them (`Callee4.s16`,
-`Callee4.batchH16`), with polynomials of `u32`s otherwise. -/
-def kemDecapsSel (K : Kem16) (c : Callee4) : Prog isa :=
-  match c.s16, c.batchH16 with
-  | some p, some b => kemDecapsJ16 K c p b
-  | _, _ => kemDecaps K.L c
-
-/-- `vg_mlkem768_decaps`. -/
-abbrev decaps (c : Callee4) : Prog isa := kemDecapsSel kem768w c
-
 end VG.Impl.MlKem.X86_64

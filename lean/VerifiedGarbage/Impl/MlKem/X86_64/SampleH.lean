@@ -201,6 +201,31 @@ def sampleG (fast : Bool) (sq : Prog isa := squeeze fast)
       [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))]))
     (.seq (squeezesG fast sq) tl)
 
+/-! ## `PRF₂` in three states, and `J` in the fourth
+
+`prfJ(scratch = rdx)` computes nine outputs of `PRF₂` while it absorbs three blocks
+of `J`'s input (SHAKE256, rate 136), as `sampleH` does `H`'s: before
+each of three squeezes, each of the first three states is overwritten with the padded
+block of `r ‖ N`, for `N` from 0 on. The output for `N = 3 i + k` is the first
+128 bytes of the block of state `k` from squeeze `i`. -/
+
+/-- `r` (32 bytes), in the scratch space, after the sponge's blocks. -/
+def oPJ : Nat := 7328
+
+/-- Lane `j` of the first three states: of the padded blocks of `r ‖ N`, with lane 4 in `r9`. -/
+def plane3 (j : Nat) : List Instr :=
+  if j < 4 then .mov .rax (.mem (at_ .rbx (oPJ + 8 * j))) :: (List.range 3).map fun k => .store (at_ .rbx (32 * j + 8 * k)) .rax
+  else if j = 4 then (List.range 3).flatMap fun k => [.store (at_ .rbx (32 * 4 + 8 * k)) .r9, .alu .add .r9 (.imm 1)]
+  else (if j = 16 then .movImm64 .rax 0x8000000000000000#64 else .alu32 .xor .rax (.reg .rax)) ::
+    (List.range 3).map fun k => .store (at_ .rbx (32 * j + 8 * k)) .rax
+
+/-- Nine outputs of `PRF₂`, and three blocks of `J`'s sponge. -/
+def prfJ (fast : Bool) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ hload ++
+      ([.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oHB)), .mov32 .r9 (.imm 0x1f00)] : List Instr)))
+    (.seq (blocks oBuf 168 3 (.seq (.block ((List.range 25).flatMap plane3)) (squeezeH fast sq)))
+      (.block (hsave ++ ([.vop .vzeroupper] : List Instr) ++ epi)))
+
 /-! ## The samplers as emitted
 
 They call `squeezeCall`, and those of three seeds `tailCall`. -/
