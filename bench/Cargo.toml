@@ -65,7 +65,7 @@ harness = false
 # units are stated, so that rustc does not merge them into one (see the
 # library's `Cargo.toml`).
 [profile.release.package.verified-garbage-asm-aarch64]
-opt-level = 0
+opt-level = 3
 codegen-units = 16
 [profile.release.package.verified-garbage-asm-arm]
 opt-level = 0
@@ -80,5 +80,5 @@ codegen-units = 16
 opt-level = 0
 codegen-units = 16
 [profile.release.package.verified-garbage-asm-x86_64]
-opt-level = 0
+opt-level = 3
 codegen-units = 16
