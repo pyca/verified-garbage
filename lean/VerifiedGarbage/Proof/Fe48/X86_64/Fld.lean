@@ -144,10 +144,11 @@ structure AV where
   mc : Nat
   mi : Nat
 
-/-- The same constant in each lane. -/
+/-- Constants: their bounds are known where they are the same in each lane. -/
 def litA (id : Nat) : T → Option AV
   | .lit a b c d => if a = b ∧ a = c ∧ a = d then
-      some ⟨.lit a b c d, id, 0, [(0, a)], some (Nat.add a ivO, Nat.add a ivO), 0, 0⟩ else none
+      some ⟨.lit a b c d, id, 0, [(0, a)], some (Nat.add a ivO, Nat.add a ivO), 0, 0⟩
+    else some ⟨.lit a b c d, id, 0, [(kQ id 0, 1)], none, 0, 0⟩
   | _ => none
 
 /-- The value stored at the offset `o`. -/
@@ -204,6 +205,9 @@ noncomputable def maskA (M id : Nat) (x : AV) (j : Nat × Nat × Nat × Nat) : O
       LF.add x.lf [(Nat.add 65536 (Nat.mul 2 (quoA j.1 x)), Nat.mul (Nat.sub M 1) (Nat.pow 2 j.1))], ivMask x.iv j.1, 0, 0⟩
   else none
 
+noncomputable def shufA (M id : Nat) (x y : AV) : Option AV :=
+  (shufOf x.t y.t).bind fun _ => maskA M id (shlA 32 x) (48, 48, 48, 48)
+
 noncomputable def madA (M id : Nat) (h : Bool) (w x y : AV) : Option AV :=
   if inU 52 x.iv ∧ inU 52 y.iv ∧ 0 < x.mc * y.mc ∧ x.mc * y.mc < 32 ∧ x.mi < 32 ∧ y.mi < 32 then
     some ⟨.mad h w.t x.t y.t, id, 0,
@@ -253,6 +257,7 @@ noncomputable def eactA (M id : Nat) : EOp → Act AV (List (Nat × AV))
   | .bin .vpsubq d a b => .r2 (vi d) (vi a) (vi b) fun _ x y => some (subA M id x y)
   | .bin .vpxorq d a b => if a = b then .r0 (vi d) fun _ => litA id (.lit 0 0 0 0) else .bad
   | .bin .vpandq d a b => .r2 (vi d) (vi a) (vi b) fun _ x y => (maskOf y.t).bind (maskA M id x)
+  | .bin .vpshufb d a b => .r2 (vi d) (vi a) (vi b) fun _ x y => shufA M id x y
   | .shift .vpsrlq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => shrA id n.toNat x else .bad
   | .shift .vpsllq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => some (shlA n.toNat x) else .bad
   | .vpsraq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => sraA id n.toNat x else .bad
@@ -276,9 +281,21 @@ noncomputable def actA (P : Par) (M : Nat) (p : Nat × Instr) : Act AV (List (Na
 
 /-! ## The run is right -/
 
+theorem iv1 {f : Option (Nat × Nat) → Option (Nat × Nat)} {a b : Option (Nat × Nat)} (h : ∀ p, a = some p → b = some p)
+    (h0 : f none = none := by rfl) (p : Nat × Nat) (hp : f a = some p) : f b = some p := by
+  cases a with
+  | none => rw [h0] at hp; cases hp
+  | some q => rw [h q rfl]; exact hp
+
+theorem iv2 {f : Option (Nat × Nat) → Option (Nat × Nat) → Option (Nat × Nat)} {a b c d : Option (Nat × Nat)}
+    (h : ∀ p, a = some p → b = some p) (h' : ∀ p, c = some p → d = some p)
+    (h0 : ∀ y, f none y = none := by intro y; rfl) (h1 : ∀ x, f x none = none := by intro x; cases x <;> rfl)
+    (p : Nat × Nat) (hp : f a c = some p) : f b d = some p :=
+  iv1 (f := f b) h' (h1 b) p (iv1 (f := fun x => f x c) h (h0 c) p hp)
+
 /-- What is true of a value, in each lane. `tr` gives the term of a number. -/
 structure Inv (s₀ : State) (B : Bnds) (M : Nat) (tr : Nat → T) (a : AV) (k : Nat) : Prop where
-  iv : a.t.ivN B k = a.iv
+  iv : ∀ p, a.iv = some p → a.t.ivN B k = some p
   id : a.t.int (envOf s₀) k = (tr a.id).int (envOf s₀) k * 2 ^ a.sh
   lf : (M : Int) ∣ a.t.int (envOf s₀) k -
     ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) a.lf
@@ -290,8 +307,7 @@ variable {s₀ : State} {B : Bnds} {M : Nat} {tr : Nat → T} {k : Nat}
 theorem add_inv {id : Nat} {x y : AV} (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k) (ht : tr id = (addA id x y).t) :
     Inv s₀ B M tr (addA id x y) k := by
   refine ⟨?_, ?_, ?_, fun h => ?_, fun h => ?_⟩
-  · show ivAdd (x.t.ivN B k) (y.t.ivN B k) = _
-    rw [hx.iv, hy.iv]; rfl
+  · exact iv2 (f := ivAdd) hx.iv hy.iv
   · show _ = (tr id).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]
   · show (M : Int) ∣ x.t.int _ k + y.t.int _ k - ev _ (LF.add x.lf y.lf)
@@ -333,8 +349,7 @@ theorem pred_cast (hM : 1 ≤ M) : ((M - 1 : Nat) : Int) = M - 1 := by omega
 theorem sub_inv {id : Nat} {x y : AV} (hM : 1 ≤ M) (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k)
     (ht : tr id = (subA M id x y).t) : Inv s₀ B M tr (subA M id x y) k := by
   refine ⟨?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-  · show ivSub (x.t.ivN B k) (y.t.ivN B k) = _
-    rw [hx.iv, hy.iv]; rfl
+  · exact iv2 (f := ivSub) hx.iv hy.iv
   · show _ = (tr id).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]
   · show (M : Int) ∣ x.t.int _ k - y.t.int _ k - ev _ (LF.add x.lf (LF.smul (M - 1) y.lf))
@@ -345,8 +360,7 @@ theorem sub_inv {id : Nat} {x y : AV} (hM : 1 ≤ M) (hx : Inv s₀ B M tr x k) 
 
 theorem shl_inv {n : Nat} {x : AV} (hx : Inv s₀ B M tr x k) : Inv s₀ B M tr (shlA n x) k := by
   refine ⟨?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => ?_⟩
-  · show ivShl (x.t.ivN B k) n = _
-    rw [hx.iv]; rfl
+  · exact iv1 (f := (ivShl · n)) hx.iv
   · show x.t.int _ k * 2 ^ n = (tr x.id).int _ k * 2 ^ (x.sh + n)
     rw [hx.id, Int.pow_add, Int.mul_assoc]
   · show (M : Int) ∣ x.t.int _ k * 2 ^ n - ev _ (LF.smul (2 ^ n) x.lf)
@@ -403,8 +417,7 @@ theorem sra_inv {id n : Nat} {x v : AV} (hx : Inv s₀ B M tr x k) (e : sraA id 
   · rename_i h
     cases e
     refine ⟨?_, ?_, shr_lf hx h.1 h.2, fun h => absurd h (Nat.lt_irrefl 0), fun _ => (quo_quo hx (by omega) h.2).trans (Int.mul_one _).symm⟩
-    · show ivSra (x.t.ivN B k) n = _
-      rw [hx.iv]
+    · exact iv1 (f := (ivSra · n)) hx.iv
     · show _ = (tr id).int _ k * 2 ^ 0
       rw [ht, Int.pow_zero, Int.mul_one]
   · cases e
@@ -417,7 +430,7 @@ theorem inU_ok (hB : EnvOK s₀ B) (hk : k < 4) {n : Nat} {x : AV} (hx : Inv s�
     obtain ⟨l, u⟩ := p
     rw [e] at h
     simp only [inU, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
-    obtain ⟨y, hy, r1, r2⟩ := T.ivN_ok B x.t k (hx.iv.trans e)
+    obtain ⟨y, hy, r1, r2⟩ := T.ivN_ok B x.t k (hx.iv _ e)
     obtain ⟨-, lo, hi⟩ := iv_ok hB x.t k y hk hy
     simp only at r1 r2
     rw [two_pow_cast]
@@ -459,8 +472,7 @@ theorem shr_inv (hB : EnvOK s₀ B) (hk : k < 4) {id n : Nat} {x v : AV} (hx : I
     rename_i h
     cases e
     refine ⟨?_, ?_, shr_lf hx h.1 h.2, fun h => absurd h (Nat.lt_irrefl 0), fun _ => (quo_quo hx (by omega) h.2).trans (Int.mul_one _).symm⟩
-    · show ivShr (x.t.ivN B k) b = _
-      rw [hx.iv]
+    · exact iv1 (f := (ivShr · b)) hx.iv
     · show _ = (tr id).int _ k * 2 ^ 0
       rw [ht, Int.pow_zero, Int.mul_one]
   · rename_i a m b hs
@@ -472,13 +484,17 @@ theorem shr_inv (hB : EnvOK s₀ B) (hk : k < 4) {id n : Nat} {x v : AV} (hx : I
     cases e
     obtain ⟨l, u⟩ := inU_ok hB hk hx h3
     refine ⟨?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-    · show ivSlr (a.ivN B k) b = _
-      have := hx.iv
-      rw [hx1] at this
-      have this : ivShl (a.ivN B k) m = x.iv := this
-      cases ha : a.ivN B k with
-      | none => rw [ha] at this; rw [← this] at h3; cases h3
-      | some p => rfl
+    · intro p hp
+      show ivSlr (a.ivN B k) b = _
+      cases hq : x.iv with
+      | none => rw [hq] at h3; cases h3
+      | some q =>
+        have := hx.iv q hq
+        rw [hx1] at this
+        have this : ivShl (a.ivN B k) m = some q := this
+        cases ha : a.ivN B k with
+        | none => rw [ha] at this; cases this
+        | some p => exact hp
     · show _ = (tr id).int _ k * 2 ^ 0
       rw [ht, Int.pow_zero, Int.mul_one]
     · refine dvd_eq (Int.dvd_zero _) ?_
@@ -512,8 +528,9 @@ theorem mask_inv {id : Nat} {x v : AV} {j : Nat × Nat × Nat × Nat} (hM : 1 �
   cases e
   have hp : pick4 j j j j k = j := by unfold pick4; split <;> rfl
   refine ⟨rfl, ?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-  · show ivMask (x.t.ivN B k) (pick4 j j j j k) = _
-    rw [hx.iv, hp]
+  · show ∀ p, ivMask x.iv j = some p → ivMask (x.t.ivN B k) (pick4 j j j j k) = some p
+    rw [hp]
+    exact iv1 (f := (ivMask · j)) hx.iv
   · show _ = (tr id).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]
   · show (M : Int) ∣ (if 64 ≤ pick4 j j j j k then _ else _ % 2 ^ pick4 j j j j k) - ev _ (LF.add x.lf _)
@@ -527,6 +544,26 @@ theorem mask_inv {id : Nat} {x v : AV} {j : Nat × Nat × Nat × Nat} (hM : 1 �
     generalize x.t.int (envOf s₀) k / 2 ^ j = q
     exact dvd_eq (Int.dvd_sub hx.lf (Int.dvd_mul_right (M : Int) (2 ^ j * q))) (by
       rw [Int.sub_mul, Int.one_mul, Int.sub_mul, Int.mul_assoc]; omega)
+
+theorem shufOf_t {a b t : T} (e : shufOf a b = some t) : t = .mask (.shl a 32) 48 48 48 48 := by
+  unfold shufOf at e
+  split at e
+  · simp only [Option.ite_none_right_eq_some, Option.some.injEq] at e
+    exact e.2.symm
+  · cases e
+
+theorem shuf_inv {id : Nat} {x y v : AV} (hM : 1 ≤ M) (hx : Inv s₀ B M tr x k) (e : shufA M id x y = some v) (ht : tr id = v.t) :
+    Inv s₀ B M tr v k := by
+  obtain ⟨t, _, e⟩ := Option.bind_eq_some_iff.1 e
+  exact (mask_inv hM (shl_inv hx) e ht).2
+
+theorem shufA_t {M id : Nat} {x y v : AV} (e : shufA M id x y = some v) : shufOf x.t y.t = some v.t := by
+  obtain ⟨t, h, e⟩ := Option.bind_eq_some_iff.1 e
+  rw [h, shufOf_t h]
+  unfold maskA at e
+  split at e
+  · cases e; rfl
+  · cases e
 
 theorem madA_t {id : Nat} {h : Bool} {w x y v : AV} (e : madA M id h w x y = some v) : v.t = .mad h w.t x.t y.t := by
   unfold madA at e
@@ -559,8 +596,18 @@ theorem mad_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : k
   have hmin : min x.mi y.mi < 32 := by omega
   have hmax : max x.mi y.mi < 32 := by omega
   refine ⟨rfl, ?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-  · show ivMad h (w.t.ivN B k) (x.t.ivN B k) (y.t.ivN B k) = _
-    rw [hw.iv, hx.iv, hy.iv]
+  · intro p hp
+    have hp : ivMad h w.iv x.iv y.iv = some p := hp
+    show ivMad h (w.t.ivN B k) (x.t.ivN B k) (y.t.ivN B k) = some p
+    cases e1 : x.iv with
+    | none => rw [e1] at c1; cases c1
+    | some q1 =>
+      cases e2 : y.iv with
+      | none => rw [e2] at c2; cases c2
+      | some q2 =>
+        rw [hx.iv _ e1, hy.iv _ e2]
+        rw [e1, e2] at hp
+        exact iv1 (f := fun u => ivMad h u (some q1) (some q2)) hw.iv (by cases h <;> rfl) p hp
   · show _ = (tr id).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]
   · have hi := val_hi (x := fun i => (envOf s₀).v i k) (V := fun i => (tr i).int (envOf s₀) k) hmin hmax c3 c4
@@ -593,8 +640,7 @@ theorem mul_inv {id : Nat} {x y v : AV} (hx : Inv s₀ B M tr x k) (hy : Inv s�
   rename_i h
   cases e
   refine ⟨rfl, ?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-  · show ivMul (x.t.ivN B k) (y.t.ivN B k) = _
-    rw [hx.iv, hy.iv]
+  · exact iv2 (f := ivMul) hx.iv hy.iv
   · show _ = (tr id).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]
   · refine dvd_eq (Int.dvd_zero _) ?_
@@ -617,8 +663,9 @@ theorem addK_inv {id : Nat} {x v : AV} {t : T} (hk : k < 4) (hx : Inv s₀ B M t
   cases e
   have hp : pick4 a a a a k = a := by unfold pick4; split <;> rfl
   refine ⟨rfl, ?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-  · show ivAdd (x.t.ivN B k) (some (pick4 a a a a k + ivO, pick4 a a a a k + ivO)) = _
-    rw [hx.iv, hp]; rfl
+  · show ∀ p, ivAdd x.iv (some (a + ivO, a + ivO)) = some p → ivAdd (x.t.ivN B k) (some (pick4 a a a a k + ivO, pick4 a a a a k + ivO)) = some p
+    rw [hp]
+    exact iv1 (f := (ivAdd · _)) hx.iv
   · show _ = (tr id).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]
   · show (M : Int) ∣ x.t.int _ k + ((pick4 a a a a k : Nat) : Int) - ev _ (LF.add x.lf [(0, a)])
@@ -647,14 +694,23 @@ theorem lit_inv {id : Nat} {t : T} {v : AV} (e : litA id t = some v) (ht : tr id
   case h_2 => cases e
   rename_i a b c d
   split at e
-  case isFalse => cases e
+  case isFalse =>
+    cases e
+    refine ⟨rfl, fun _ h => (by cases h), ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
+    · show _ = (tr id).int _ k * 2 ^ 0
+      rw [ht, Int.pow_zero, Int.mul_one]
+    · refine dvd_eq (Int.dvd_zero _) ?_
+      show (T.lit a b c d).int _ k - ev _ [(kQ id 0, 1)] = 0
+      simp only [ev, val_q (show 0 < 64 by decide)]
+      rw [show tr id = .lit a b c d from ht, Int.pow_zero, Int.ediv_one]; omega
   rename_i h
   obtain ⟨rfl, rfl, rfl⟩ := h
   cases e
   have hp : pick4 a a a a k = a := by unfold pick4; split <;> rfl
   refine ⟨rfl, ?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-  · show some (pick4 a a a a k + ivO, pick4 a a a a k + ivO) = _
-    rw [hp]; rfl
+  · show ∀ p, some (a + ivO, a + ivO) = some p → some (pick4 a a a a k + ivO, pick4 a a a a k + ivO) = some p
+    rw [hp]
+    exact fun _ h => h
   · show _ = (tr id).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]
   · refine dvd_eq (Int.dvd_zero _) ?_
@@ -732,9 +788,7 @@ theorem srcA_inv {P : Par} {id : Nat} {g : Nat → AV} {st : List (Nat × AV)} {
     exact congrArg some (by
       split at e
       case h_2 => cases e
-      split at e
-      case isFalse => cases e
-      cases e; rfl)
+      split at e <;> (cases e; rfl))
 
 /-- The register `d` with a right value is right, as the others are. -/
 theorem upd_inv {id : Nat} {g : Nat → AV} (hg : ∀ r k, k < 4 → Inv s₀ B M tr (g r) k) (d : VReg) (v : AV)
@@ -753,7 +807,7 @@ theorem eop_inv (hB : EnvOK s₀ B) (hM : 1 ≤ M) {id : Nat} {o : EOp} {g g' : 
     (toV g st).eop o = some (toV g' st') ∧ (∀ r k, k < 4 → Inv s₀ B M tr (g' r) k) ∧ st' = st := by
   unfold eactA at e ht
   split at e
-  case h_10 => cases e
+  case h_11 => cases e
   · rename_i d a b
     cases e
     exact ⟨congrArg some (toV_upd g st d (addA id (g (vi a)) (g (vi b)))).symm, upd_inv hg d _ (fun hh k hk => add_inv (hg _ k hk) (hg _ k hk) hh) ht, rfl⟩
@@ -788,6 +842,12 @@ theorem eop_inv (hB : EnvOK s₀ B) (hM : 1 ≤ M) {id : Nat} {o : EOp} {g g' : 
       cases hv
       rw [h.2.2.1, h.2.2.2.1, h.2.2.2.2]
     rw [this]; rfl
+  · rename_i d a b
+    simp only [VG.SymRun.Act.app, Option.map_eq_some_iff, Prod.mk.injEq] at e
+    obtain ⟨v, hv, rfl, rfl⟩ := e
+    refine ⟨?_, upd_inv hg d v (fun hh k hk => shuf_inv hM (hg _ k hk) hv hh) ht, rfl⟩
+    show (shufOf ((toV g st).get a) ((toV g st).get b)).map ((toV g st).set d) = _
+    rw [show shufOf ((toV g st).get a) ((toV g st).get b) = some v.t from shufA_t hv, toV_upd]; rfl
   · rename_i d a n
     simp only at ht
     split at e
@@ -1113,7 +1173,7 @@ theorem allM_ok {M : Nat} {v : Nat → Int} : ∀ {a : LF}, allM M a = true → 
 
 theorem av0_inv {l h : Nat → Int} {r : Nat} (hr : r < 32) (ht : tr r = .reg r) :
     Inv s₀ (bnds l h) M tr (av0 l h r) k := by
-  refine ⟨rfl, ?_, ?_, fun _ => ?_, fun h => absurd hr (Nat.not_lt.2 (Nat.le_trans (by decide) h))⟩
+  refine ⟨fun _ h => h, ?_, ?_, fun _ => ?_, fun h => absurd hr (Nat.not_lt.2 (Nat.le_trans (by decide) h))⟩
   · show _ = (tr r).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]; rfl
   · refine dvd_eq (Int.dvd_zero _) ?_
@@ -1181,7 +1241,7 @@ theorem chk_ok {P : Par} {neg : LF} {W R : List Nat} {lo hi : Nat} {s : State} {
             intro r' h'
             rcases List.mem_cons.1 h' with rfl | h'
             · obtain ⟨p, e1, e2, e3⟩ := within_ok c3
-              obtain ⟨y, hy, r1, r2⟩ := T.ivN_ok _ _ k (((h5 r' k hk).iv).trans e1)
+              obtain ⟨y, hy, r1, r2⟩ := T.ivN_ok _ _ k ((h5 r' k hk).iv _ e1)
               obtain ⟨e4, l1, l2⟩ := iv_ok hB _ k y hk hy
               have hq : (envOf s).v r' k = (g r').t.int (envOf s₀) k := by
                 show (qv s (VG.Impl.Rsa.X86_64.CrtIfma.vreg r') k).toInt = _
@@ -1240,8 +1300,9 @@ theorem memA_inv {l h : Nat → Int} {u o n i : Nat} (hi : i < n) (ht : tr (32 +
   rw [e] at ht
   have hh : Reg.rdi = Reg.rdi ∧ ∃ j < n, o + 32 * i = o + 32 * j := ⟨rfl, i, hi, rfl⟩
   refine ⟨?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
-  · show ivLeaf (if Reg.rdi = .rdi ∧ ∃ j < n, o + 32 * i = o + 32 * j then _ else _) (if Reg.rdi = .rdi ∧ ∃ j < n, o + 32 * i = o + 32 * j then _ else _) = _
-    rw [ite_eq_left hh, ite_eq_left hh]; rfl
+  · intro p hp
+    show ivLeaf (if Reg.rdi = .rdi ∧ ∃ j < n, o + 32 * i = o + 32 * j then _ else _) (if Reg.rdi = .rdi ∧ ∃ j < n, o + 32 * i = o + 32 * j then _ else _) = _
+    rw [ite_eq_left hh, ite_eq_left hh]; exact hp
   · show _ = (tr (32 + i)).int _ k * 2 ^ 0
     rw [ht, Int.pow_zero, Int.mul_one]; rfl
   · refine dvd_eq (Int.dvd_zero _) ?_
@@ -1257,7 +1318,7 @@ theorem qword256_ext {v w : BitVec 256} (h : ∀ k < 4, qword256 v k = qword256 
 
 theorem av0_inv' {l h : Nat → Int} {u o n r : Nat} (hr : r < 32) (ht : tr r = .reg r) : Inv s₀ (bndM l h u o n) M tr (av0 l h r) k :=
   let i := av0_inv (s₀ := s₀) (M := M) (k := k) (l := l) (h := h) hr ht
-  ⟨rfl, i.id, i.lf, i.mono, i.quo⟩
+  ⟨fun _ h => h, i.id, i.lf, i.mono, i.quo⟩
 
 /-- What memory has, written to it. -/
 theorem stores_ld (s₀ : State) (o : Nat) : ∀ l : List Nat, stores s₀ (l.map fun i => (o + 32 * i, T.ld .rdi (o + 32 * i))) = s₀.mem

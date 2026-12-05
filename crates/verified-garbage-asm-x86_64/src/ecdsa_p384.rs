@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 /// The CPU features `vg_ecdsa_p384_verify_ifma` requires (`Artifact.features`).
-pub const VG_ECDSA_P384_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512IFMA);
+pub const VG_ECDSA_P384_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512BW);
 
 /// ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
 ///
@@ -21,7 +21,7 @@ pub const VG_ECDSA_P384_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = v
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx512f`, `avx512vl`, `avx`, `avx2`, `bmi2`, `adx` and `avx512ifma` target features.
+/// * The CPU must support the `avx512f`, `avx512vl`, `avx`, `avx2`, `bmi2`, `adx`, `avx512ifma` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_ifma(public: *const [u8; 97], digest: *const u8, digest_len: usize, sig: *const [u8; 96], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -106,14 +106,14 @@ jb 210b
 call {vg_p384_double_ifma}
 .base64 "RA+2hB/wDQAATYXA"
 je 215f
-.base64 "TInASMHoB0UxyUkpwU0xyE0pyEmB4P8AAABMicJIg+oBSMHiA0iJ0UjB4gRIKcpIAfpIgcIAEAAAYkH9CG7xYgP9KAD2UWJB/ihvqrgAAABiQf4ob2IEYkH+KG9aA2IBnSDb42Ly/ShZAmLi/ShZSgZik/UgJcXYYpH9KNvEYpH9KO/GYpH9KPvGYvL9KFmKBgAAAGLi/ShZijYAAABik/UgJc3YYpH1KNvMYpH1KO/OYpH1KPvOYvL9KFmSDAAAAGLi/ShZijwAAABik/UgJdXYYpHtKNvUYpHtKO/WYpHtKPvWYvL9KFmaEgAAAGLi/ShZikIAAABik/UgJd3YYpHlKNvcYpHlKO/eYpHlKPveYvL9KFliA2Li/ShZSglik/UgJeXYYpHdKNvkYpHdKO/mYpHdKPvmYvL9KFmqHgAAAGLi/ShZik4AAABik/UgJe3YYpHVKNvsYpHVKO/uYpHVKPvuYvL9KFmyJAAAAGLi/ShZilQAAABik/UgJfXYYpHNKNv0YpHNKO/2YpHNKPv2YvL9KFl6BWLi/ShZSgvFxXPXEGKx9SBz0RBik/UgJf3YYpHFKNv8YpHFKO/+YpHFKPv+YvH+KH9HRmLx/ih/T0di8f4of1dIYvH+KH9fSWLx/ih/Z0pi8f4of29LYvH+KH93TGLx/ih/f00="
+.base64 "TInASMHoB0UxyUkpwU0xyE0pyEmB4P8AAABMicJIg+oBSMHiA0iJ0UjB4gRIKcpIAfpIgcIAEAAAYkH9CG7xYgP9KAD2UWJB/ihvqogAAABiQf4ob6KwAAAAYkH+KG9aA2IBnSDb42Ly/ShZAmLi/ShZSgZik/UgJcXYYpH9KNvEYpH9KO/GYpH9KPvGYvL9KFmKBgAAAGLi/ShZijYAAABik/UgJc3YYpH1KNvMYpH1KO/OYpH1KPvOYvL9KFmSDAAAAGLi/ShZijwAAABik/UgJdXYYpHtKNvUYpHtKO/WYpHtKPvWYvL9KFmaEgAAAGLi/ShZikIAAABik/UgJd3YYpHlKNvcYpHlKO/eYpHlKPveYvL9KFliA2Li/ShZSglik/UgJeXYYpHdKNvkYpHdKO/mYpHdKPvmYvL9KFmqHgAAAGLi/ShZik4AAABik/UgJe3YYpHVKNvsYpHVKO/uYpHVKPvuYvL9KFmyJAAAAGLi/ShZilQAAABik/UgJfXYYpHNKNv0YpHNKO/2YpHNKPv2YvL9KFl6BWLi/ShZSgvFxXPXEGKx9SBz0RBik/UgJf3YYpHFKNv8YpHFKO/+YpHFKPv+YvH+KH9HRmLx/ih/T0di8f4of1dIYvH+KH9fSWLx/ih/Z0pi8f4of29LYvH+KH93TGLx/ih/f00="
 call {vg_p384_add_or_set_ifma}
 215:
 .base64 "RA+3hF8AGQAATYXA"
 je 216f
 .base64 "TInASMHoD0UxyUkpwU0xyE0pyEmB4P//AABMicBIg+gBuWAAAABI9+E="
 lea rdx, [rip + {VG_P384_GTAB}]
-.base64 "SAHCYkH9CG7xYgP9KAD2UWJB/ihvqrgAAABiQf4ob2IEYkH+KG9aA2IBnSDb42Ly/ShZAmLi/ShZSgZik/UgJcXYYpH9KNvEYpH9KO/GYpH9KPvGYvL9KFmKBgAAAGLi/ShZijYAAABik/UgJc3YYpH1KNvMYpH1KO/OYpH1KPvOYvL9KFmSDAAAAGLi/ShZijwAAABik/UgJdXYYpHtKNvUYpHtKO/WYpHtKPvWYvL9KFmaEgAAAGLi/ShZikIAAABik/UgJd3YYpHlKNvcYpHlKO/eYpHlKPveYvL9KFliA2Li/ShZSglik/UgJeXYYpHdKNvkYpHdKO/mYpHdKPvmYvL9KFmqHgAAAGLi/ShZik4AAABik/UgJe3YYpHVKNvsYpHVKO/uYpHVKPvuYvL9KFmyJAAAAGLi/ShZilQAAABik/UgJfXYYpHNKNv0YpHNKO/2YpHNKPv2YvL9KFl6BWLi/ShZSgvFxXPXEGKx9SBz0RBik/UgJf3YYpHFKNv8YpHFKO/+YpHFKPv+YnL9KFmHgBcAAGJy/ShZj4gXAABicv0oWZeQFwAAYnL9KFmfmBcAAGJy/ShZp6AXAABicv0oWa+oFwAAYnL9KFm3sBcAAGJy/ShZv7gXAAA="
+.base64 "SAHCYkH9CG7xYgP9KAD2UWJB/ihvqogAAABiQf4ob6KwAAAAYkH+KG9aA2IBnSDb42Ly/ShZAmLi/ShZSgZik/UgJcXYYpH9KNvEYpH9KO/GYpH9KPvGYvL9KFmKBgAAAGLi/ShZijYAAABik/UgJc3YYpH1KNvMYpH1KO/OYpH1KPvOYvL9KFmSDAAAAGLi/ShZijwAAABik/UgJdXYYpHtKNvUYpHtKO/WYpHtKPvWYvL9KFmaEgAAAGLi/ShZikIAAABik/UgJd3YYpHlKNvcYpHlKO/eYpHlKPveYvL9KFliA2Li/ShZSglik/UgJeXYYpHdKNvkYpHdKO/mYpHdKPvmYvL9KFmqHgAAAGLi/ShZik4AAABik/UgJe3YYpHVKNvsYpHVKO/uYpHVKPvuYvL9KFmyJAAAAGLi/ShZilQAAABik/UgJfXYYpHNKNv0YpHNKO/2YpHNKPv2YvL9KFl6BWLi/ShZSgvFxXPXEGKx9SBz0RBik/UgJf3YYpHFKNv8YpHFKO/+YpHFKPv+YnL9KFmHgBcAAGJy/ShZj4gXAABicv0oWZeQFwAAYnL9KFmfmBcAAGJy/ShZp6AXAABicv0oWa+oFwAAYnL9KFm3sBcAAGJy/ShZv7gXAAA="
 call {vg_p384_mul4_ifma}
 .base64 "YvH+KH9HRmLx/ih/T0di8f4of1dIYvH+KH9fSWLx/ih/Z0pi8f4of29LYvH+KH93TGLx/ih/f00="
 call {vg_p384_add_or_set_ifma}
@@ -458,7 +458,7 @@ call {vg_p384_mul_mod_p}
 }
 
 /// The CPU features `vg_ecdsa_p384_sign_ifma` requires (`Artifact.features`).
-pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
+pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// Deterministic ECDSA signature generation over P-384 with HMAC over the hash function of the table `hmac` (RFC 6979 §3.2; FIPS 186-5 §6.4.1): with the private key `d` (48 bytes, most significant first), signs the hash at `digest` (`digest_len` bytes, the hash function's output), deriving the per-message secret number `k` from the key and the hash. Returns 1 and writes `r` then `s` (48 bytes each, most significant first) to `*out`; or returns 0 and writes zeros to `*out` if `d` is not in `[1, n-1]`, or if none of the first 8 candidates for `k` is suitable (which does not happen in practice).
 ///
@@ -479,7 +479,7 @@ pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
 /// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
-/// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `bmi2` and `adx` target features.
+/// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `avx512bw`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_ifma(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(

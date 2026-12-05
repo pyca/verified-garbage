@@ -203,16 +203,14 @@ vg_p384_mul4_ifma:
 	vpsllq ymm25, ymm20, 4
 	vpaddq ymm25, ymm19, ymm25
 	vpsllq ymm24, ymm18, 4
-	vpsllq ymm23, ymm25, 32
-	vmovdqu64 ymm22, YMMWORD PTR [r10+96]
-	vpandq ymm22, ymm23, ymm22
-	vpsrlq ymm23, ymm26, 16
-	vpaddq ymm23, ymm22, ymm23
-	vpsllq ymm22, ymm24, 32
-	vmovdqu64 ymm21, YMMWORD PTR [r10+96]
-	vpandq ymm21, ymm22, ymm21
-	vpsrlq ymm22, ymm25, 16
-	vpaddq ymm22, ymm21, ymm22
+	vmovdqu64 ymm23, YMMWORD PTR [r10+208]
+	vpshufb ymm23, ymm25, ymm23
+	vpsrlq ymm22, ymm26, 16
+	vpaddq ymm23, ymm23, ymm22
+	vmovdqu64 ymm22, YMMWORD PTR [r10+208]
+	vpshufb ymm22, ymm24, ymm22
+	vpsrlq ymm21, ymm25, 16
+	vpaddq ymm22, ymm22, ymm21
 	vpsrlq ymm21, ymm24, 16
 	vpaddq ymm20, ymm25, ymm23
 	vpsubq ymm20, ymm20, ymm21
@@ -220,47 +218,41 @@ vg_p384_mul4_ifma:
 	vpaddq ymm20, ymm24, ymm22
 	vpaddq ymm30, ymm30, ymm20
 	vpaddq ymm29, ymm29, ymm21
-	vpsllq ymm21, ymm31, 32
-	vmovdqu64 ymm20, YMMWORD PTR [r10+96]
-	vpandq ymm20, ymm21, ymm20
-	vpsubq ymm21, ymm31, ymm20
-	vpaddq ymm20, ymm31, ymm20
-	vpsllq ymm19, ymm30, 32
-	vmovdqu64 ymm18, YMMWORD PTR [r10+96]
-	vpandq ymm18, ymm19, ymm18
+	vmovdqu64 ymm21, YMMWORD PTR [r10+208]
+	vpshufb ymm21, ymm31, ymm21
+	vpsubq ymm20, ymm31, ymm21
+	vpaddq ymm21, ymm31, ymm21
+	vmovdqu64 ymm19, YMMWORD PTR [r10+208]
+	vpshufb ymm19, ymm30, ymm19
 	vpsraq ymm31, ymm31, 16
-	vpaddq ymm31, ymm18, ymm31
+	vpaddq ymm31, ymm19, ymm31
 	vpsubq ymm19, ymm30, ymm31
 	vpaddq ymm31, ymm30, ymm31
-	vpsllq ymm18, ymm29, 32
-	vmovdqu64 ymm17, YMMWORD PTR [r10+96]
-	vpandq ymm17, ymm18, ymm17
+	vmovdqu64 ymm18, YMMWORD PTR [r10+208]
+	vpshufb ymm18, ymm29, ymm18
 	vpsrlq ymm30, ymm30, 16
-	vpaddq ymm30, ymm17, ymm30
+	vpaddq ymm30, ymm18, ymm30
 	vpsubq ymm18, ymm29, ymm30
 	vpaddq ymm30, ymm29, ymm30
-	vpaddq ymm20, ymm18, ymm20
-	vpsllq ymm18, ymm28, 32
-	vmovdqu64 ymm17, YMMWORD PTR [r10+96]
-	vpandq ymm17, ymm18, ymm17
+	vpaddq ymm21, ymm18, ymm21
+	vmovdqu64 ymm18, YMMWORD PTR [r10+208]
+	vpshufb ymm18, ymm28, ymm18
 	vpsrlq ymm29, ymm29, 16
-	vpaddq ymm29, ymm17, ymm29
+	vpaddq ymm29, ymm18, ymm29
 	vpsubq ymm18, ymm28, ymm29
 	vpaddq ymm29, ymm28, ymm29
 	vpaddq ymm31, ymm18, ymm31
-	vpsllq ymm18, ymm27, 32
-	vmovdqu64 ymm17, YMMWORD PTR [r10+96]
-	vpandq ymm17, ymm18, ymm17
+	vmovdqu64 ymm18, YMMWORD PTR [r10+208]
+	vpshufb ymm18, ymm27, ymm18
 	vpsrlq ymm28, ymm28, 16
-	vpaddq ymm28, ymm17, ymm28
+	vpaddq ymm28, ymm18, ymm28
 	vpsubq ymm18, ymm27, ymm28
 	vpaddq ymm28, ymm27, ymm28
 	vpaddq ymm30, ymm18, ymm30
-	vpsllq ymm18, ymm26, 32
-	vmovdqu64 ymm17, YMMWORD PTR [r10+96]
-	vpandq ymm17, ymm18, ymm17
+	vmovdqu64 ymm18, YMMWORD PTR [r10+208]
+	vpshufb ymm18, ymm26, ymm18
 	vpsrlq ymm27, ymm27, 16
-	vpaddq ymm27, ymm17, ymm27
+	vpaddq ymm27, ymm18, ymm27
 	vpsubq ymm18, ymm26, ymm27
 	vpaddq ymm27, ymm26, ymm27
 	vpaddq ymm29, ymm18, ymm29
@@ -356,13 +348,13 @@ vg_p384_mul4_ifma:
 	vpmadd52huq ymm18, ymm1, ymm10
 	vpmadd52luq ymm22, ymm0, ymm11
 	vpmadd52huq ymm18, ymm0, ymm11
-	vpaddq ymm0, ymm29, ymm21
+	vpaddq ymm0, ymm29, ymm20
 	vpsllq ymm29, ymm28, 4
 	vpaddq ymm29, ymm27, ymm29
 	vpaddq ymm1, ymm29, ymm19
 	vpsllq ymm29, ymm25, 4
 	vpaddq ymm29, ymm24, ymm29
-	vpaddq ymm2, ymm29, ymm20
+	vpaddq ymm2, ymm29, ymm21
 	vpsllq ymm29, ymm23, 4
 	vpaddq ymm29, ymm22, ymm29
 	vpaddq ymm3, ymm29, ymm31

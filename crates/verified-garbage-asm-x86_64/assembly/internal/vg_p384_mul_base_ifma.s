@@ -155,27 +155,28 @@ vg_p384_mul_base_ifma:
 	mov QWORD PTR [rdi+3400], rax
 	mov QWORD PTR [rdi+3408], rax
 	mov QWORD PTR [rdi+3416], rax
-	mov rax, -1
+	xor eax, eax
 	mov QWORD PTR [rdi+3424], rax
 	mov QWORD PTR [rdi+3432], rax
-	xor eax, eax
+	mov rax, -1
 	mov QWORD PTR [rdi+3440], rax
+	xor eax, eax
 	mov QWORD PTR [rdi+3448], rax
 	mov QWORD PTR [rdi+3456], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+3464], rax
+	mov rax, -1
 	mov QWORD PTR [rdi+3472], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+3480], rax
-	mov rax, -1
+	xor eax, eax
 	mov QWORD PTR [rdi+3488], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+3496], rax
+	movabs rax, -9187342138168278912
 	mov QWORD PTR [rdi+3504], rax
+	movabs rax, -9187333307715518336
 	mov QWORD PTR [rdi+3512], rax
-	mov rax, -1
+	movabs rax, -9187342138168278912
 	mov QWORD PTR [rdi+3520], rax
-	xor eax, eax
+	movabs rax, -9187333307715518336
 	mov QWORD PTR [rdi+3528], rax
 	mov r10, rdi
 	add r10, 3296
@@ -195,8 +196,8 @@ vg_p384_mul_base_ifma:
 	sub r9, 1
 	vmovq xmm30, r9
 	vpermq ymm30, ymm30, 81
-	vmovdqu64 ymm29, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+128]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+176]
 	vmovdqu64 ymm27, YMMWORD PTR [r10+96]
 	vpandq ymm28, ymm28, ymm27
 	vpbroadcastq ymm0, QWORD PTR [rdx]
@@ -279,7 +280,7 @@ vg_p384_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+4576], ymm6
 	vmovdqu64 YMMWORD PTR [rdi+4640], ymm7
 	sub rbx, 27
-	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+152]
+	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+160]
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+4160]
 	vmovdqu64 zmm16, ZMMWORD PTR [rdi+5696]
 	vpermq zmm16, zmm16, 16
@@ -345,7 +346,7 @@ vg_p384_mul_base_ifma:
 	vinserti64x4 zmm14, zmm14, ymm14, 1
 	vpbroadcastq ymm15, QWORD PTR [rdi+4152]
 	vinserti64x4 zmm15, zmm15, ymm15, 1
-	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+128]
+	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+176]
 	vpermq zmm16, zmm0, 21
 	vpsubq zmm16, zmm16, zmm0
 	vmovdqu64 ZMMWORD PTR [rdi+5184], zmm16
@@ -420,7 +421,7 @@ vg_p384_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+4640], ymm7
 	sub rbx, 27
 21:
-	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+152]
+	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+160]
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+4672]
 	vmovdqu64 zmm16, ZMMWORD PTR [rdi+5184]
 	vmovdqu64 zmm8, ZMMWORD PTR [rdi+4160]
@@ -462,8 +463,8 @@ vg_p384_mul_base_ifma:
 	vpternlogq zmm7, zmm16, zmm29, 216
 	vpternlogq zmm15, zmm16, zmm29, 216
 	call {vg_p384_mul8_ifma}
-	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+136]
-	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+144]
+	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+144]
+	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+152]
 	vmovdqu64 ZMMWORD PTR [rdi+4160], zmm0
 	vpermq zmm8, zmm0, 255
 	vmovdqu64 zmm16, ZMMWORD PTR [rdi+4672]
@@ -529,8 +530,8 @@ vg_p384_mul_base_ifma:
 	vpternlogq zmm16, zmm7, zmm31, 216
 	vmovdqa64 zmm7, zmm16
 	call {vg_p384_mul8_ifma}
-	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+184]
-	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+208]
+	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+136]
+	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+128]
 	vpermq zmm8, zmm0, 255
 	vpaddq zmm16, zmm0, zmm0
 	vpaddq zmm16, zmm16, zmm8
@@ -652,9 +653,9 @@ vg_p384_mul_base_ifma:
 	vpternlogq zmm16, zmm18, zmm30, 216
 	vmovdqa64 zmm7, zmm16
 	call {vg_p384_mul8_ifma}
-	vbroadcasti64x4 zmm27, YMMWORD PTR [r10+184]
-	vbroadcasti64x4 zmm28, YMMWORD PTR [r10+208]
-	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+136]
+	vbroadcasti64x4 zmm27, YMMWORD PTR [r10+136]
+	vbroadcasti64x4 zmm28, YMMWORD PTR [r10+128]
+	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+144]
 	vmovdqu64 zmm30, ZMMWORD PTR [r10+240]
 	vmovdqu64 zmm16, ZMMWORD PTR [rdi+5696]
 	vmovdqa64 zmm17, zmm16
@@ -810,7 +811,7 @@ vg_p384_mul_base_ifma:
 	vextracti64x4 YMMWORD PTR [rdi+2944], zmm6, 1
 	vmovdqu64 YMMWORD PTR [rdi+2720], ymm7
 	vextracti64x4 YMMWORD PTR [rdi+2976], zmm7, 1
-	vmovdqu64 ymm31, YMMWORD PTR [r10+152]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+160]
 	vmovdqu64 ymm0, YMMWORD PTR [rdi+2496]
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2752]
 	vpermq ymm8, ymm16, 68
@@ -876,7 +877,7 @@ vg_p384_mul_base_ifma:
 	vpermq ymm16, ymm16, 187
 	vpternlogq ymm7, ymm16, ymm31, 216
 	call {vg_p384_mul4_ifma}
-	vmovdqu64 ymm31, YMMWORD PTR [r10+152]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+160]
 	vmovdqu64 YMMWORD PTR [rdi+3008], ymm0
 	vpermq ymm16, ymm0, 238
 	vpsubq ymm0, ymm16, ymm0
@@ -974,9 +975,9 @@ vg_p384_mul_base_ifma:
 	vpbroadcastq ymm13, QWORD PTR [rdi+4136]
 	vpbroadcastq ymm14, QWORD PTR [rdi+4144]
 	vpbroadcastq ymm15, QWORD PTR [rdi+4152]
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm31, YMMWORD PTR [r10+208]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+128]
 	vmovdqu64 YMMWORD PTR [rdi+2496], ymm0
 	vpermq ymm16, ymm0, 0
 	vpternlogq ymm16, ymm8, ymm30, 216
@@ -1058,9 +1059,9 @@ vg_p384_mul_base_ifma:
 	vpermq ymm17, ymm17, 0
 	vpternlogq ymm7, ymm17, ymm31, 216
 	call {vg_p384_mul4_ifma}
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm31, YMMWORD PTR [r10+208]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+128]
 	vpermq ymm16, ymm0, 85
 	vpermq ymm17, ymm0, 170
 	vpermq ymm8, ymm0, 0
@@ -1198,8 +1199,8 @@ vg_p384_mul_base_ifma:
 	vpermq ymm17, ymm17, 255
 	vpternlogq ymm7, ymm17, ymm31, 216
 	call {vg_p384_mul4_ifma}
-	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
 	vpermq ymm16, ymm0, 0
 	vpsubq ymm16, ymm16, ymm0
 	vpermq ymm8, ymm0, 170

@@ -77,8 +77,8 @@ def column (o : Ops m α) (A : List (Option α)) (d : α) (k : Nat) : m α := do
 added to the first three. -/
 def fold (o : Ops m α) (d : α) (h : List α) : m (List α) := do
   let g := fun (l : List α) i => l.getD i d
-  let t6 ← o.add (← o.andc (← o.sll (g h 6) 32) M48) (← o.srl (g h 5) 16)
-  let t7 ← o.add (← o.andc (← o.sll (g h 7) 32) M48) (← o.srl (g h 6) 16)
+  let t6 ← o.add (← o.slr (g h 6) 48 16) (← o.srl (g h 5) 16)
+  let t7 ← o.add (← o.slr (g h 7) 48 16) (← o.srl (g h 6) 16)
   let t8 ← o.srl (g h 7) 16
   let h0 ← o.add (g h 0) (← o.sub (← o.add (g h 6) t6) t8)
   let h1 ← o.add (g h 1) (← o.add (g h 7) t7)
@@ -88,7 +88,7 @@ def fold (o : Ops m α) (d : α) (h : List α) : m (List α) := do
   let mut u := []
   for i in List.range 8 do
     let t ← if i = 6 then pure t6 else if i = 7 then pure t7 else do
-      let x ← o.andc (← o.sll (g h i) 32) M48
+      let x ← o.slr (g h i) 48 16
       if i = 0 then pure x else o.add x (← if i = 1 then o.sra h0 16 else o.srl (g h (i - 1)) 16)
     let x ← o.sub (g h i) t
     if i < 6 then u := u ++ [← o.add (g h i) t]
@@ -125,7 +125,7 @@ def inp (o : Nat) : B (List Nat) := (List.range 8).mapM fun i => emit (.reg (o +
 def pool : List K4 := [K4.all (bias 0), K4.all (bias 1), K4.all (bias 2), M48]
 
 /-- The constants are at `r10`, and the slot of a value with no register at `3264` of the working space. -/
-def cfg : Cfg := ⟨.r10, pool, 3264, false⟩
+def cfg : Cfg := ⟨.r10, pool, 3264, false, some 208⟩
 
 /-- `ymm0`–`ymm7`, carried. -/
 def carBlk : List Op × List Nat := blk do car ssa (← inp 0)
@@ -141,6 +141,7 @@ def blkCode (b : List Op × List Nat) : List Instr := alloc cfg b.1 b.2.zipIdx
 def blkCodeZ (b : List Op × List Nat) : List Instr := alloc { cfg with sbase := 6208, z := true } b.1 b.2.zipIdx
 
 /-- All the constants at `r10`. -/
-def kwords : List Nat := (pool.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]) ++ maskWords
+def kwords : List Nat := (pool.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]) ++ maskWords ++
+  [0x8080010080808080, 0x8080090880808080, 0x8080010080808080, 0x8080090880808080]
 
 end VG.Impl.Fe48.X86_64.P384

@@ -2169,7 +2169,7 @@ provider built on it.
 
 <td>✅</td>
 
-<td>✅ AVX-512F, AVX-512 IFMA, AVX-512VL, AVX2, BMI2, ADX</td>
+<td>✅ AVX-512F, AVX-512 IFMA, AVX-512VL, AVX-512BW, AVX2, BMI2, ADX</td>
 
 <td>✅</td>
 
@@ -2475,7 +2475,7 @@ provider built on it.
 
 <td>✅</td>
 
-<td>✅ AVX-512F, AVX-512 IFMA, AVX-512VL, AVX2, BMI2, ADX</td>
+<td>✅ AVX-512F, AVX-512 IFMA, AVX-512VL, AVX-512BW, AVX2, BMI2, ADX</td>
 
 <td>✅</td>
 

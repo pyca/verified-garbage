@@ -1147,8 +1147,8 @@ vg_ecdsa_p384_verify_ifma:
 	add rdx, 4096
 	vmovq xmm30, r9
 	vpermq ymm30, ymm30, 81
-	vmovdqu64 ymm29, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+128]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+176]
 	vmovdqu64 ymm27, YMMWORD PTR [r10+96]
 	vpandq ymm28, ymm28, ymm27
 	vpbroadcastq ymm0, QWORD PTR [rdx]
@@ -1229,8 +1229,8 @@ vg_ecdsa_p384_verify_ifma:
 	add rdx, rax
 	vmovq xmm30, r9
 	vpermq ymm30, ymm30, 81
-	vmovdqu64 ymm29, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+128]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+176]
 	vmovdqu64 ymm27, YMMWORD PTR [r10+96]
 	vpandq ymm28, ymm28, ymm27
 	vpbroadcastq ymm0, QWORD PTR [rdx]

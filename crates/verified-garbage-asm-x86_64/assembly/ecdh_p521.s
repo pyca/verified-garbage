@@ -177,7 +177,7 @@ vg_ecdh_p521_ifma:
 	vmovdqu64 ymm8, YMMWORD PTR [rdi+3584]
 	vmovdqu64 ymm9, YMMWORD PTR [rdi+3616]
 	vmovdqu64 ymm10, YMMWORD PTR [rdi+3648]
-	vmovdqu64 ymm31, YMMWORD PTR [r10+128]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+176]
 	vpandq ymm0, ymm0, ymm31
 	vmovdqu64 YMMWORD PTR [rdi+4384], ymm0
 	vpandq ymm1, ymm1, ymm31
@@ -236,8 +236,8 @@ vg_ecdh_p521_ifma:
 	vmovdqu64 ymm9, YMMWORD PTR [rdi+3616]
 	vmovdqu64 ymm10, YMMWORD PTR [rdi+3648]
 	call {vg_p521_sqr4_ifma}
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
 	vmovdqu64 ymm22, YMMWORD PTR [rdi+3328]
 	vpermq ymm23, ymm22, 0
 	vpxorq ymm24, ymm24, ymm24
@@ -833,8 +833,8 @@ vg_ecdh_p521_ifma:
 	call {vg_p521_add_ifma}
 	test rbx, rbx
 	jne 21b
-	vmovdqu64 ymm31, YMMWORD PTR [r10+136]
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
+	vmovdqu64 ymm31, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
 	vpbroadcastq ymm0, QWORD PTR [rdi+3680]
 	vpbroadcastq ymm22, QWORD PTR [rdi+3704]
 	vpxorq ymm23, ymm23, ymm23

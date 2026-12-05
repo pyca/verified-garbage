@@ -170,12 +170,15 @@ end
 /-- Where the code's constants are (`cb`, and `pool`: constant `i` at
 `32 i`), and where in the working space it keeps values that have no
 register (`sbase`, a multiple of 32: slot `i` at `rdi + sbase + 32 i`). With
-`z` the code is on `zmm` registers, and a slot is 64 bytes. -/
+`z` the code is on `zmm` registers, and a slot is 64 bytes. With `sh`, the
+order of `vpshufb` that shifts quadwords left by 48 bits and then right by 16
+is at `sh` from `cb`. -/
 structure Cfg where
   cb : Reg
   pool : List K4
   sbase : Nat
   z : Bool := false
+  sh : Option Nat := none
 
 def Cfg.kmem (c : Cfg) (k : K4) : MemOp := at_ c.cb (32 * c.pool.idxOf k)
 
@@ -306,6 +309,12 @@ def AS.step (c : Cfg) (a : AS) (op : Op) (idx : Nat) (ann : Option Nat × List (
   | .const k => plain fun r => econst c.z r (c.kmem k)
   | .zero => plain fun r => ebin c.z .vpxorq r r r
   | .slr x n k =>
+    match (if n = 48 ∧ k = 16 then c.sh else none) with
+    | some o =>
+      let (a, t) := a.getRegFor c idx srcs
+      let a := (a.emit (econst c.z (vreg t) (at_ c.cb o))).emit (ebin c.z .vpshufb (vreg t) (a.r x) (vreg t))
+      bind (a.release dying) t
+    | none =>
     let a' := a.release dying
     let (a', r) := a'.getRegFor c idx []
     let a' := a'.emit (eshift c.z .vpsllq (vreg r) (a.r x) (BitVec.ofNat 8 n))

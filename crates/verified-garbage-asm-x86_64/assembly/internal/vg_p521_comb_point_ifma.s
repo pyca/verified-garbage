@@ -143,8 +143,8 @@ vg_p521_comb_point_ifma:
 	vzeroupper
 	mov rdx, rdi
 	add rdx, 2880
-	vmovdqu64 ymm29, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm26, YMMWORD PTR [r10+128]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm26, YMMWORD PTR [r10+176]
 	vmovdqu64 ymm27, YMMWORD PTR [r10+64]
 	vmovdqu64 ymm28, YMMWORD PTR [r10+96]
 	vpandq ymm27, ymm27, ymm26

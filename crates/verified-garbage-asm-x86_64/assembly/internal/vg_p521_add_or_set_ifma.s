@@ -35,8 +35,8 @@ vg_p521_add_or_set_ifma:
 	vmovdqu64 ymm9, YMMWORD PTR [rdi+3616]
 	vmovdqu64 ymm10, YMMWORD PTR [rdi+3648]
 	call {vg_p521_sqr4_ifma}
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
 	vmovdqu64 ymm22, YMMWORD PTR [rdi+3328]
 	vpermq ymm23, ymm22, 0
 	vpxorq ymm24, ymm24, ymm24

@@ -746,8 +746,8 @@ vg_ecdh_p384_ifma:
 	vmovdqu64 ymm6, YMMWORD PTR [rdi+2432]
 	vmovdqu64 ymm7, YMMWORD PTR [rdi+2464]
 	call {vg_p384_sqr4_ifma}
-	vmovdqu64 ymm30, YMMWORD PTR [r10+184]
-	vmovdqu64 ymm28, YMMWORD PTR [r10+144]
+	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+152]
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+2240]
 	vpermq ymm17, ymm16, 0
 	vpxorq ymm18, ymm18, ymm18

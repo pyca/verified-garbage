@@ -5,6 +5,7 @@ module
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.ESym
 public import VerifiedGarbage.Proof.Framework.SymRun
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.Mem
@@ -198,6 +199,13 @@ def maskOf : T → Option (Nat × Nat × Nat × Nat)
       (x, y, z, u)
   | _ => none
 
+/-- `vpshufb` with the order that shifts quadwords left by 32 bits and keeps the low 48. -/
+def shufOf (a : T) : T → Option T
+  | .lit w0 w1 w2 w3 =>
+    if w0 = 0x8080010080808080 ∧ w1 = 0x8080090880808080 ∧ w2 = 0x8080010080808080 ∧ w3 = 0x8080090880808080 then
+      some (.mask (.shl a 32) 48 48 48 48) else none
+  | _ => none
+
 /-- Whether a quadword is all ones (`some true`) or zero. -/
 def laneBit (w : Nat) : Option Nat :=
   if w = 0 then some 0 else if w = 2 ^ 64 - 1 then some 1 else none
@@ -228,6 +236,7 @@ def VSym.eop (σ : VSym) : EOp → Option VSym
   | .bin .vpsubq d a b => some (σ.set d (.sub (σ.get a) (σ.get b)))
   | .bin .vpxorq d a b => if a = b then some (σ.set d (.lit 0 0 0 0)) else none
   | .bin .vpandq d a b => (maskOf (σ.get b)).map fun j => σ.set d (.mask (σ.get a) j.1 j.2.1 j.2.2.1 j.2.2.2)
+  | .bin .vpshufb d a b => (shufOf (σ.get a) (σ.get b)).map (σ.set d)
   | .shift .vpsrlq d a n => if n.toNat < 64 then some (σ.set d (shrOf (σ.get a) n.toNat)) else none
   | .shift .vpsllq d a n => if n.toNat < 64 then some (σ.set d (.shl (σ.get a) n.toNat)) else none
   | .vpsraq d a n => if n.toNat < 64 then some (σ.set d (.sra (σ.get a) n.toNat)) else none
@@ -325,6 +334,7 @@ def VSym.eact : EOp → Act T (List (Nat × T))
   | .bin .vpxorq d a b => if a = b then .r0 (vi d) fun _ => some (.lit 0 0 0 0) else .bad
   | .bin .vpandq d a b => .r2 (vi d) (vi a) (vi b) fun _ x y =>
     (maskOf y).map fun j => .mask x j.1 j.2.1 j.2.2.1 j.2.2.2
+  | .bin .vpshufb d a b => .r2 (vi d) (vi a) (vi b) fun _ x y => shufOf x y
   | .shift .vpsrlq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => some (shrOf x n.toNat) else .bad
   | .shift .vpsllq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => some (.shl x n.toNat) else .bad
   | .vpsraq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => some (.sra x n.toNat) else .bad
@@ -845,6 +855,58 @@ theorem mask_eval {s₀ : State} {b : T} {j : Nat × Nat × Nat × Nat} (hj : ma
     · rw [maskBits_ok hu]
   | _ => simp [maskOf] at hj
 
+theorem pshufb_w_bytes (a : BitVec 128) :
+    XBinOp.eval .pshufb a (0x8080090880808080#64 ++ 0x8080010080808080#64) =
+      ofBytes fun j => if j % 8 = 4 then byte a (j - 4) else if j % 8 = 5 then byte a (j - 4) else 0 := by
+  simp only [XBinOp.eval, ofBytes]
+  rfl
+theorem lsb48 : ∀ k < 8, ∀ r < 8, (0xFFFFFFFFFFFF#64).getLsbD (8 * k + r) = decide (k < 6) := by decide
+/-- `pshufb` with this order shifts each quadword left by 32 bits and keeps the low 48. -/
+theorem qword_pshufb_w (a : BitVec 128) {i : Nat} (hi : i < 2) :
+    qword (XBinOp.eval .pshufb a (0x8080090880808080#64 ++ 0x8080010080808080#64)) i = qword a i <<< 32 &&& 0xFFFFFFFFFFFF#64 := by
+  rw [pshufb_w_bytes]
+  apply BitVec.eq_of_getLsbD_eq; intro m hm
+  obtain ⟨k, r, hk, hr, rfl⟩ : ∃ k r, k < 8 ∧ r < 8 ∧ m = 8 * k + r := ⟨m / 8, m % 8, by omega, by omega, by omega⟩
+  simp only [qword, BitVec.getLsbD_extractLsb', show 64 * i + (8 * k + r) = 8 * (8 * i + k) + r by omega, hm, decide_true, Bool.true_and]
+  rw [getLsbD_ofBytes _ (by omega) hr, BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, lsb48 k hk r hr,
+    show (8 * i + k) % 8 = k by omega]
+  by_cases h4 : k < 4
+  · simp [show k ≠ 4 by omega, show k ≠ 5 by omega, show 8 * k + r < 32 by omega]
+  · by_cases h6 : k < 6
+    · have : (if k = 4 then byte a (8 * i + k - 4) else if k = 5 then byte a (8 * i + k - 4) else 0) = byte a (8 * i + (k - 4)) := by
+        rcases (by omega : k = 4 ∨ k = 5) with rfl | rfl <;> rfl
+      rw [this]
+      simp only [byte, BitVec.getLsbD_extractLsb', hr, h6, hm, decide_true, Bool.true_and, Bool.and_true,
+        show ¬ 8 * k + r < 32 by omega, decide_false, Bool.not_false, show 8 * k + r - 32 < 64 by omega]
+      exact congrArg _ (by omega)
+    · simp [show k ≠ 4 by omega, show k ≠ 5 by omega, h6]
+
+theorem qwords (v : BitVec 128) : v = qword v 1 ++ qword v 0 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [qword, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
+  by_cases h : i < 64
+  · simp only [h, ↓reduceIte, decide_true, Nat.mul_zero, Nat.zero_add, Bool.true_and]
+  · simp only [h, ite_false, decide_eq_true (show i - 64 < 64 by omega), Bool.true_and]
+    exact congrArg _ (by omega)
+
+theorem qword_lane (v : BitVec 256) (q : Nat) {j : Nat} (hj : j < 2) : qword (v.extractLsb' (128 * q) 128) j = qword256 v (2 * q + j) := by
+  have h := qword_lane256 v (2 * q + j)
+  rwa [show (2 * q + j) / 2 = q by omega, show (2 * q + j) % 2 = j by omega] at h
+
+theorem shufOf_ok {s₀ : State} {a b t : T} (e : shufOf a b = some t) {x y : BitVec 128} {k i : Nat} (hi : i < 2) (hk : k < 4)
+    (hx : qword x i = a.eval s₀ k) (h0 : qword y 0 = b.eval s₀ (2 * (k / 2))) (h1 : qword y 1 = b.eval s₀ (2 * (k / 2) + 1)) :
+    qword (XBinOp.eval .pshufb x y) i = t.eval s₀ k := by
+  cases b with
+  | lit w0 w1 w2 w3 =>
+    simp only [shufOf, Option.ite_none_right_eq_some, Option.some.injEq] at e
+    obtain ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩ := e
+    have hy : y = 0x8080090880808080#64 ++ 0x8080010080808080#64 := by
+      rw [qwords y, h0, h1]
+      rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+    rw [hy, qword_pshufb_w x hi, hx]
+    rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+  | _ => simp [shufOf] at e
+
 /-- The quadwords of `binT`'s terms. -/
 theorem binT_ok {s₀ : State} {op : VBinOp} {a b t : T} (e : binT op a b = some t) {x y : BitVec 128} {k i : Nat} (hi : i < 2) (hk : k < 4)
     (hx : qword x i = a.eval s₀ k) (hy : qword y i = b.eval s₀ k) : qword (op.sse.eval x y) i = t.eval s₀ k := by
@@ -1157,6 +1219,15 @@ theorem sstep_ok {P : Par} {s₀ : State} (hc : Ctx P s₀) {σ σ' : VSym} {s :
         · rw [maskBits_ok hz]
         · rw [maskBits_ok hu]
       | _ => simp [maskOf] at hj
+    · rename_i d a b
+      obtain ⟨t, ht, e⟩ := Option.map_eq_some_iff.1 e
+      cases e
+      refine h.set fun k hk => ?_
+      rw [qword256_lanes _ _ _ hk]
+      refine shufOf_ok ht (mod2_lt k) hk ?_ ?_ ?_
+      · rw [qword_lane256, hR a k hk]; rfl
+      · exact (qword_lane (s.vy b) (k / 2) (j := 0) (by decide)).trans (hR b _ (by omega)).symm
+      · exact (qword_lane (s.vy b) (k / 2) (j := 1) (by decide)).trans (hR b _ (by omega)).symm
     · rename_i d a n
       split at e
       · rename_i hn
