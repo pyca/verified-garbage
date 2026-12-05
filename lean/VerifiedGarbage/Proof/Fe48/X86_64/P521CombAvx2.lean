@@ -175,7 +175,7 @@ theorem index_ok {s : State} {m : Nat} (hm : m ≤ 64) (ha : s.gpr .rax = BitVec
     WP isa (.block Impl.Fe48.X86_64.P521.Avx2.Comb.index) s fun t => (t.gpr .r8 = BitVec.ofNat 64 m ∧ t.gpr .r12 = sg (decide (m = 0)) ∧ t.mem = s.mem) ∧ KeepRegs [.r8, .r12] s t := by
   refine wpk _ ?_ rfl
   have e6 : BitVec.signExtend 64 (1 : BitVec 32) = 1 := by decide
-  unfold Impl.Fe48.X86_64.P521.Avx2.Comb.index
+  unfold Impl.Fe48.X86_64.P521.Avx2.Comb.index Impl.Fe48.X86_64.CombAvx2.index
   xrun [ha, e6]
   have e : ∀ m < 65, 0#64 - BitVec.setWidth 64 (BitVec.ofBool (decide ((BitVec.ofNat 64 m).toNat < BitVec.toNat (1 : BitVec 64)))) = sg (decide (m = 0)) := by
     decide +kernel
