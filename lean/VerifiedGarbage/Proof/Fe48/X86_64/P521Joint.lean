@@ -45,6 +45,7 @@ namespace VG.Proof.Fe48.X86_64.P521
 
 open VG VG.X86_64
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
+open VG.Proof.Weierstrass.OddComb (sgn)
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P521
 open VG.Impl.Mont.X86_64 (sc)
 open VG.Proof.Mont VG.Proof.Mont.X86_64

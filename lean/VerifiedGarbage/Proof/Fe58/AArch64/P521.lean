@@ -963,10 +963,18 @@ theorem wnum_top {w : Nat → Nat} (h : wnum w < (2 ^ 64) ^ 8 * 2 ^ 9) : w 8 / 2
   simp only [wnum, sumN, Nat.reducePow] at h ⊢
   omega
 
+theorem shlW_t {t : Nat} (ht : t = 1 ∨ t = 55) {w : Nat → Nat} (h : w 8 / 2 ^ 9 = 0) : wnum (shlW t w) = wnum w * 2 ^ t := by
+  rcases ht with rfl | rfl
+  · simp only [wnum, sumN, shlW, Nat.reduceEqDiff, ite_true, ite_false, Nat.reduceSub, Nat.reducePow] at h ⊢
+    omega
+  · have e := shlW_55 w
+    rw [h] at e
+    omega
+
 /-- The digits' words. -/
-theorem digits_ok {m : M} (h0 : m.g .x0 = b) {k n : Nat} (hk : k < 56) (hn : n < 56) :
-    T b (.block (digits k n)) m fun m' => (wnum (m.sl k) < wnum (m.sl n) → wnum (m.sl n) < (2 ^ 64) ^ 8 * 2 ^ 9 → wnum (m'.sl 15) = OddWin.oddK (wnum (m.sl n)) (wnum (m.sl k)) * 2 ^ 55) ∧
-      Kp stepR (slW 15) m m' := by
+theorem digits_ok {m : M} (h0 : m.g .x0 = b) {k n : Nat} (hk : k < 56) (hn : n < 56) {t o : Nat} (ht : t = 1 ∨ t = 55) (ho : o < 56) :
+    T b (.block (digits k n t o)) m fun m' => (wnum (m.sl k) < wnum (m.sl n) → wnum (m.sl n) < (2 ^ 64) ^ 8 * 2 ^ 9 → wnum (m'.sl o) = OddWin.oddK (wnum (m.sl n)) (wnum (m.sl k)) * 2 ^ t) ∧
+      Kp stepR (slW o) m m' := by
   unfold digits
   simp only [List.append_assoc]
   refine T.app (T.mono (lod_ok xA h0 hk) fun m1 ⟨a1, k1⟩ => ?_)
@@ -1003,10 +1011,10 @@ theorem digits_ok {m : M} (h0 : m.g .x0 = b) {k n : Nat} (hk : k < 56) (hn : n <
       rw [ite_eq_left rfl, ite_eq_left (Nat.lt_succ_self j), c5, a5 j hj, ite_eq_right (Nat.lt_irrefl j), k5.g _ ((by decide : ∀ i < 9, B i ∉ XR A) j hj), hB4 j hj]
     · rw [ite_eq_right (A_ne hj hi h), a5 j hj]
       exact ite_congr (propext ⟨fun h => by omega, fun h => by omega⟩) (fun _ => rfl) fun _ => rfl
-  refine T.app (T.mono (shl_ok m5 (t := 55) (by decide)) fun m6 ⟨a6, k6⟩ => ?_)
+  refine T.app (T.mono (shl_ok m5 (t := t) (by omega)) fun m6 ⟨a6, k6⟩ => ?_)
   have x6 : m6.g .x0 = b := by rw [k6.g _ (by decide), k5.g _ (by decide), k4.g _ (by decide), k3.g _ (by decide), k2.g _ (by decide), k1.g _ (by decide), h0]
-  refine T.mono (sto_ok x6 (n := 15) (by decide)) fun m7 ⟨a7, k7⟩ => ⟨fun hl hn => ?_, ?_⟩
-  · have e7 : wnum (m7.sl 15) = wnum (shlW 55 fun i => (m5.g (A i)).toNat) := wnum_congr fun i hi => (congrArg BitVec.toNat (a7 i hi)).trans (a6 i hi)
+  refine T.mono (sto_ok x6 (n := o) ho) fun m7 ⟨a7, k7⟩ => ⟨fun hl hn => ?_, ?_⟩
+  · have e7 : wnum (m7.sl o) = wnum (shlW t fun i => (m5.g (A i)).toNat) := wnum_congr fun i hi => (congrArg BitVec.toNat (a7 i hi)).trans (a6 i hi)
     have e5 : wnum (fun i => (m5.g (A i)).toNat) = OddWin.oddK (wnum (m.sl n)) (wnum (m.sl k)) := by
       unfold OddWin.oddK
       rw [wnum_odd, hc] at *
@@ -1024,16 +1032,14 @@ theorem digits_ok {m : M} (h0 : m.g .x0 = b) {k n : Nat} (hk : k < 56) (hn : n <
           generalize (2 ^ 64) ^ 9 * c = X at e3 this
           generalize (2 ^ 64) ^ 9 = Y at hlt this
           omega
-    have h := shlW_55 fun i => (m5.g (A i)).toNat
     have hl5 : wnum (fun i => (m5.g (A i)).toNat) < (2 ^ 64) ^ 8 * 2 ^ 9 := by
       rw [e5]
       unfold OddWin.oddK
       split
       · exact Nat.lt_trans hl hn
       · exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) hn
-    rw [wnum_top hl5, Nat.zero_mul, Nat.add_zero] at h
     rw [e7, ← e5]
-    exact h
+    exact shlW_t ht (wnum_top hl5)
   · have fA : ∀ r ∈ frmR A, r ∈ stepR := by decide
     have f1 := (k1.mono (rs' := stepR) fA fun _ h => h).trans k2 (by decide) fun _ h => h
     have f2 := ((f1.trans k3 (by decide) fun _ h => h).trans k4 (by decide) fun _ h => h).trans k5 (by decide) fun _ h => h
@@ -1488,7 +1494,7 @@ theorem mult_ok (H : Crv C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠
     T b mult m (Mul P (wnum (m.sl 18)) m) := by
   refine T.seq ?_
   simp only [List.append_assoc]
-  refine T.app (T.mono (digits_ok t.cx.x0 (k := 18) (n := 19) (by decide) (by decide)) fun m1 ⟨q1, k1⟩ => ?_)
+  refine T.app (T.mono (digits_ok t.cx.x0 (k := 18) (n := 19) (by decide) (by decide) (.inr rfl) (by decide)) fun m1 ⟨q1, k1⟩ => ?_)
   rw [hn] at q1
   generalize wnum (m.sl 18) = K at *
   have c1 := t.cx.kp k1 (by decide) (by decide)

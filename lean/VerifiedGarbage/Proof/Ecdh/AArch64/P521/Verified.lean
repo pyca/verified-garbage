@@ -28,7 +28,7 @@ namespace VG.Proof.Ecdh.AArch64.P521.Window
 open VG VG.AArch64
 open VG.Impl.Fe58.AArch64 VG.Proof.Fe58.AArch64
 
-open VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdh.AArch64.P521Window
+open VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdh.AArch64.P521Window VG.Impl.Fe58.AArch64.Area
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
@@ -36,7 +36,7 @@ open VG.Impl.Ecdh.AArch64 (PX PY)
 theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
     (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
-    WP isa (multiply c) s fun t => Part c base s t ∧ sv c base t RZ < c.C.p ∧ ∃ X Y Z, tmv c.C c.n base t (c.sl RX) = X ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z ∧
+    WP isa (multiply c) s fun t => Part (mulW c) base s t ∧ sv c base t RZ < c.C.p ∧ ∃ X Y Z, tmv c.C c.n base t (c.sl RX) = X ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z ∧
       (1 ≤ sv c base s K → sv c base s K < c.C.n → P ≠ .infinity ∧ InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P)) := by
   have hone : tmv c.C c.n base s (c.sl ONEP) = 1 := by
     show toM _ _ (wordsVal s.mem base (c.sl ONEP) c.n) = 1
@@ -49,8 +49,8 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   rw [multiply]
   refine WP.seq (WP.mono (table_ok hc h9 hp hw H hs F hP hP0 hj) fun s6 ⟨q6, w, f, hi, v6, t3⟩ => ?_)
   -- The scalar and the order.
-  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok h9 (q6.scr hs) (n := 18) (i := K) (by decide) (by decide) (by decide)) fun s7 ⟨v7, k7, w7⟩ => ?_))
-  refine WP.mono (cp_ok h9 ((q6.trans k7).scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide)) fun s8 ⟨v8, k8, w8⟩ => ?_
+  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h9 (q6.scr hs) (n := 18) (i := K) (by decide) (by decide) (by decide)) fun s7 ⟨v7, k7, w7⟩ => ?_))
+  refine WP.mono (cp_ok (W := mulW c) h9 ((q6.trans k7).scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide)) fun s8 ⟨v8, k8, w8⟩ => ?_
   have v7 := (sl_w (n := 18) (o := 18) fun i hi => w8 _ (by omega) (by omega)).trans v7
   rw [q6.sv hc h9 hs (by decide) (by decide)] at v7
   rw [(q6.trans k7).sv hc h9 hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v8
@@ -59,7 +59,7 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   have v6 := (g8 16 (by decide) (by decide) (by decide)).wv.trans v6
   have t8 := t3.sm fun n h1 h2 => g8 n h2 (by omega) (by omega)
   -- The multiplication.
-  refine WP.seq (WP.mono (near_st (c := c) (Q := fun m => ∃ X Y Z, Two c.C m 16 X ∧ Two c.C m 18 (Z * Z) ∧ (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P))) (q8.scr hs) fun m hx hm => ?_)
+  refine WP.seq (WP.mono (near_st (W := mulW c) (V := lpV) (Q := fun m => ∃ X Y Z, Two c.C m 16 X ∧ Two c.C m 18 (Z * Z) ∧ (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P))) (q8.scr hs) fun m hx hm _ => ?_)
     fun s9 ⟨⟨m, ⟨X, Y, Z, x9, z9, r9⟩, g9⟩, k9⟩ => ?_)
   · have s8 (n : Nat) (h : n < 50) : Sm m n (look (base + 4096#64) s8) n := fun i hi => hm _ (by omega)
     have t8 := t8.sm fun n _ h => s8 n h
@@ -72,11 +72,11 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   have x9 := x9.sm (m' := look (base + 4096#64) s9) (fun i hi => g9 _ (by omega)) (fun i hi => g9 _ (by omega))
   have z9 := z9.sm (m' := look (base + 4096#64) s9) (fun i hi => g9 _ (by omega)) (fun i hi => g9 _ (by omega))
   have q9 := q8.trans k9
-  refine WP.block_append_iff.2 (WP.mono (two_ok h9 H hp (q9.scr hs) (by decide) (by simp) x9) fun s10 ⟨⟨_, v10⟩, k10, u10⟩ => ?_)
+  refine WP.block_append_iff.2 (WP.mono (two_ok (W := mulW c) h9 H hp (q9.scr hs) (by decide) (by simp) x9) fun s10 ⟨⟨_, v10⟩, k10, u10⟩ => ?_)
   have hR := sl9 h9 (i := RX) (by decide) (by decide)
   have g10 (n : Nat) (h : n < 56) : Sm (look (base + 4096#64) s10) n (look (base + 4096#64) s9) n := fun i hi => look_keep u10 (by omega) fun w hw => by
     rw [List.mem_singleton.mp hw]; exact .inr (by dsimp only; omega)
-  refine WP.mono (two_ok h9 H hp ((q9.trans k10).scr hs) (by decide) (by simp) (z9.sm (g10 _ (by decide)) (g10 _ (by decide)))) fun t ⟨⟨lt, vt⟩, kt, ut⟩ =>
+  refine WP.mono (two_ok (W := mulW c) h9 H hp ((q9.trans k10).scr hs) (by decide) (by simp) (z9.sm (g10 _ (by decide)) (g10 _ (by decide)))) fun t ⟨⟨lt, vt⟩, kt, ut⟩ =>
     ⟨(q9.trans k10).trans kt, lt, X, Y, Z, ?_, vt, fun h1 h2 => ⟨hP0, r9 h1 h2⟩⟩
   refine Eq.trans ?_ v10
   show toM _ _ (sv c base t RX) = toM _ _ (sv c base s10 RX)
@@ -89,9 +89,9 @@ theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArc
   refine WP.seq (WP.mono (main_ok hc h9 hp hw H hs F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
   have F1 := F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k1.mem
   refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
-  have k := k1.trans (Part.of K.gpr (by rw [h9]; decide) K.rd K.wr U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
+  have k := k1.trans (Part.of K.gpr (by rw [h9]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
   have e {i : Nat} (hi : i < 45) (h : i ∉ [ACC, TMP]) : sv c base t i = sv c base s1 i := sv_unch U hc.n10 hs.nowrap hi (apart_chainWc hc.toBaseCfgOk hi h)
-  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k.mem, fun r hr => k.gpr r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)), k.gpr _ (by decide), k.rd, k.wr, ?_,
+  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
     k.sv hc h9 hs (by decide) (by decide), ?_, l, ?_, ?_⟩
   · refine k.mem.word (fun w hw => ?_) (by have := sl9 h9 (i := FLAG) (by decide) (by decide); omega)
     have := mulW_apart hc h9 (i := FLAG) (by decide) (by decide) w hw

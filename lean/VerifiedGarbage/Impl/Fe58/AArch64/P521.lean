@@ -333,11 +333,11 @@ def tback : Prog isa :=
 /-- The registers `A` as a number, times `2^t`. -/
 def shl (t : Nat) : List Instr := (List.range 8).map (fun i => .extr .x (A (8 - i)) (A (8 - i)) (A (7 - i)) (64 - t)) ++ [.lsl .x (A 0) (A 0) t]
 
-/-- The scalar in slot `k`, or for an even one the order, in slot `n`, less it, times `2^55`, into slot 15: the digits but the highest from the top. -/
-def digits (k n : Nat) : List Instr :=
+/-- The scalar in slot `k`, or for an even one the order, in slot `n`, less it, times `2^t`, into slot `o`: for 55, the digits but the highest from the top. -/
+def digits (k n : Nat) (t : Nat := 55) (o : Nat := 15) : List Instr :=
   lod A k ++ lod B n ++ (List.range 9).map (fun i => if i = 0 then .subs .x (B i) (B i) (A i) else .sbcs .x (B i) (B i) (A i)) ++
   [.movz .x T1 1 0, .logic .and .x T0 (A 0) T1, .subs .x T0 T0 T1] ++ (List.range 9).map (fun i => .csel .x (A i) (A i) (B i)) ++
-  shl 55 ++ sto 15
+  shl t ++ sto o
 
 /-- The registers that a selection sums in. -/
 def Q (i : Nat) : VReg := [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16].getD i .v0
@@ -368,3 +368,24 @@ def mult : Prog isa :=
   .seq (steps [⟨7, .sc 1 6, none, .no⟩]) (.block (words 4 16 ++ words 7 18))
 
 end VG.Impl.Fe58.AArch64
+
+/-! ## The area in the working space of ECDH and ECDSA: its second half -/
+
+namespace VG.Impl.Fe58.AArch64.Area
+
+open VG VG.AArch64
+
+/-- Slot `n` of the area. -/
+def at_ (n : Nat) : Nat := 4096 + 72 * n
+
+/-- `x0` at the area, and the registers it writes that its callers need in the
+area's last slot, or in `v30`, where the output's address stays public. -/
+def enter : List Instr :=
+  [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 2048, .str .x .x26 .x0 3960, .str .x .x27 .x0 3968, .str .x .x28 .x0 3976, .vop (.ins .d2 .v30 1 .x20)]
+def leave : List Instr :=
+  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 3960, .ldr .x .x27 .x0 3968, .ldr .x .x28 .x0 3976, .subImm .x .x0 .x0 2048, .subImm .x .x0 .x0 2048]
+
+/-- `q` on the area. -/
+def near (q : Prog isa) : Prog isa := .seq (.block enter) (.seq q (.block leave))
+
+end VG.Impl.Fe58.AArch64.Area

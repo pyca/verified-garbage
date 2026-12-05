@@ -706,15 +706,15 @@ bl {vg_p521_prod_mod_p}
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_dbl58 = sym super::ecdh_p521::vg_p521_dbl58::vg_p521_dbl58,
-        vg_p521_mul58 = sym super::ecdh_p521::vg_p521_mul58::vg_p521_mul58,
-        vg_p521_sqr58 = sym super::ecdh_p521::vg_p521_sqr58::vg_p521_sqr58,
-        vg_p521_sqr58_add = sym super::ecdh_p521::vg_p521_sqr58_add::vg_p521_sqr58_add,
-        vg_p521_mul58_add = sym super::ecdh_p521::vg_p521_mul58_add::vg_p521_mul58_add,
+        vg_p521_mul58 = sym super::ec_p521::vg_p521_mul58::vg_p521_mul58,
+        vg_p521_sqr58 = sym super::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
+        vg_p521_sqr58_add = sym super::ec_p521::vg_p521_sqr58_add::vg_p521_sqr58_add,
+        vg_p521_mul58_add = sym super::ec_p521::vg_p521_mul58_add::vg_p521_mul58_add,
         vg_p521_madd58 = sym super::ecdsa_p521::vg_p521_madd58::vg_p521_madd58,
-        vg_p521_sqr_mod_p = sym super::ec_p521::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
-        vg_p521_prod_mod_p = sym super::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
-        vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
-        vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
+        vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
+        vg_p521_prod_mod_p = sym super::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
+        vg_p521_add_mod_p = sym super::ecdsa_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
+        vg_p521_sub_mod_p = sym super::ecdsa_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
         vg_ecdsa_p521_verify_digits = sym super::ecdsa_p521::vg_ecdsa_p521_verify_digits::vg_ecdsa_p521_verify_digits,
         vg_p521_window_double = sym super::ecdsa_p521::vg_p521_window_double::vg_p521_window_double,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
@@ -897,12 +897,20 @@ pub(crate) mod vg_ecdsa_p521_sign_k;
 pub(crate) mod vg_ecdsa_p521_verify_digits;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_add_mod_p.rs"]
+pub(crate) mod vg_p521_add_mod_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_madd58.rs"]
 pub(crate) mod vg_p521_madd58;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_n.rs"]
 pub(crate) mod vg_p521_mul_mod_n;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_sub_mod_p.rs"]
+pub(crate) mod vg_p521_sub_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_window_double.rs"]

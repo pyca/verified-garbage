@@ -226,63 +226,44 @@ theorem fixedOk_tcombW : FixedOk c (tcombW c.combCfg) := by
 
 /-- What the signature's comb (`Cfg.combP`) writes: the comb's ranges,
 `EM`'s slot, where it may copy `b`, `EXPP`'s, where it may keep `3b`, and the
-table of the scalar's bits, whose top it may clear. -/
+second half of the working space, for a comb that keeps its own numbers there. -/
 def combPW (c : Cfg) : List (Nat × Nat) :=
-  tcombW c.combCfg ++ slW c [EM, EXPP] ++ [(bitsAt c.n 0, 64 * c.n)]
+  tcombW c.combCfg ++ slW c [EM, EXPP] ++ [(4096, 4096)]
 
-theorem fixedOk_combPW : FixedOk c (combPW c) :=
-  (fixedOk_tcombW.append (fixedOk_slW (by decide))).append (fixedOk_tbl 0)
+/-- A slot of fewer than ten words is below the second half of the working space. -/
+theorem sl_le_half (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (ht : i ≠ TMP) : c.sl i + 8 * c.n ≤ 4096 := by
+  rw [sl_eq c i ht]
+  have := Nat.mul_le_mul (Nat.mul_le_mul_left 8 (Nat.le_of_lt_succ h7)) (Nat.le_of_lt_succ hi)
+  omega_arith
 
-/-- The flag word apart from what the signature's comb writes. -/
+theorem fixedOk_combPW (h7 : c.n < 10) : FixedOk c (combPW c) := by
+  refine (fixedOk_tcombW.append (fixedOk_slW (by decide))).append fun w hw => ?_
+  rw [List.mem_singleton.mp hw]
+  exact .inr (Nat.le_trans (Nat.le_add_right _ _) (sl_le_half c h7 (by decide) (by decide)))
+
+/-- A slot apart from what the signature's comb writes. -/
+theorem apart_combP (h7 : c.n < 10) {i : Nat} (hi : i < 45)
+    (hl : i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM, EXPP]) :
+    ∀ w ∈ combPW c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
+  rw [combPW, tcombW_eq]
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hl
+  exact apart_append (apart_append (apart_append (apart_slW (by simp [hl])) (apart_zw hi))
+    (apart_slW (l := [EM, EXPP]) (by simp [hl]))) fun w hw => List.mem_singleton.mp hw ▸ .inl (sl_le_half c h7 hi hl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+
 theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m')
     (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) :
     word m' base (c.sl FLAG) = word m base (c.sl FLAG) := by
   have hF := sl_le c h7 (i := FLAG) (by decide)
-  rw [combPW, tcombW_eq] at hu
   refine hu.word (fun w hw => ?_) (by omega_arith)
-  rcases apart_append (apart_append (apart_append (apart_slW (c := c) (i := FLAG) (by decide))
-    (apart_zw (c := c) (i := FLAG) (by decide))) (apart_slW (c := c) (i := FLAG) (l := [EM, EXPP]) (by decide)))
-    (apart_tbl (c := c) (i := FLAG) (by decide) 0 h7) w hw with h | h
+  rcases apart_combP h7 (i := FLAG) (by decide) (by decide) w hw with h | h
   · exact Or.inl (by omega_arith)
   · exact Or.inr h
 
-/-- A slot apart from what the signature's comb writes. -/
 theorem sv_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m')
     (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45)
     (hl : i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM, EXPP]) :
-    wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
-  rw [combPW, tcombW_eq] at hu
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hl
-  exact sv_unch hu h7 hn hi (apart_append (apart_append (apart_append (apart_slW (by simp [hl]))
-    (apart_zw hi)) (apart_slW (l := [EM, EXPP]) (by simp [hl]))) (apart_tbl hi 0 h7))
-
-/-- The comb's facts for `J` digits of the `kbytes` low bits of `k`, after only the table of bits
-changed. -/
-theorem tcombFixed_bits (hc : BaseCfgOk c) {base : Addr} {s s' : State} {k k' kbytes J : Nat} {T : Addr}
-    {ws : List (BitVec 64)} (hn : base.toNat + size ≤ 2 ^ 64) (hf : TCombFixed c.combCfg c.C base size s k T ws)
-    (U : Unch base [(bitsAt c.n 0, 64 * c.n)] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hsy : s'.syms = s.syms)
-    (hb : ∀ t < kbytes, s'.mem (off base (bitsAt c.n 0 + t)) = if k'.testBit t then 1 else 0)
-    (hk : k' < 2 ^ kbytes) :
-    TCombFixed { c.combCfg with kbytes := kbytes, J := J } c.C base size s' k' T ws := by
-  have h7 := hc.n10
-  obtain svu : ∀ i, i < 45 → wordsVal s'.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n :=
-    fun i hi => sv_unch U h7 hn hi (apart_tbl hi 0 h7)
-  obtain tv : ∀ i, i < 45 → tmv c.C c.n base s' (c.sl i) = tmv c.C c.n base s (c.sl i) :=
-    fun i hi => by show toM _ _ _ = toM _ _ _; rw [svu i hi]
-  refine ⟨(tv AP (by decide)).trans hf.a, (tv BM (by decide)).trans hf.b, fun x hx => ?_,
-    (svu ZERO (by decide)).trans hf.zero, hb, hk, by rw [hsy]; exact hf.tsym,
-    TblMem.of_unch hf.tbl (by rw [hrd, hwr]) U (fun w hw => ?_) hf.out, hf.out⟩
-  · have := hf.ro_lt x hx
-    simp only [combRo, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · show wordsVal s'.mem base (c.sl AP) c.n < _; rw [svu AP (by decide)]; exact this
-    · show wordsVal s'.mem base (c.sl BM) c.n < _; rw [svu BM (by decide)]; exact this
-    · show wordsVal s'.mem base (c.sl ZERO) c.n < _; rw [svu ZERO (by decide)]; exact this
-  · rw [List.mem_singleton.mp hw]
-    have := bitsAt0_le c h7
-    have hs : size = 8192 := rfl
-    dsimp only; omega_arith
+    wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n :=
+  sv_unch hu h7 hn hi (apart_combP h7 hi hl)
 
 theorem combClob_regs : ∀ n < 10, Reg.x0 ∉ combClob n ∧ Reg.x20 ∉ combClob n := by
   unfold combClob maskRegs clob acc; decide
@@ -295,6 +276,9 @@ theorem tcombClob_regs : ∀ n < 10, Reg.x0 ∉ tcombClob n ∧ Reg.x20 ∉ tcom
   unfold tcombClob entryRegs selRegs combClob maskRegs clob acc; decide
 
 theorem x0_not_tcombClob {n : Nat} (hn : n < 10) : Reg.x0 ∉ tcombClob n := (tcombClob_regs n hn).1
+
+theorem x26_not_tcombClob {n : Nat} (hn : n < 10) {r : Reg} (hr : r ∈ [Reg.x26, .x27, .x28]) : r ∉ tcombClob n :=
+  (by decide : ∀ n < 10, ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob n) n hn r hr
 
 theorem x20_not_tcombClob {n : Nat} (hn : n < 10) : Reg.x20 ∉ tcombClob n := (tcombClob_regs n hn).2
 

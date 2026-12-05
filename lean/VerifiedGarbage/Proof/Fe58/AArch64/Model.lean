@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
 
 /-!
 # AArch64: code that works in one area of words
@@ -33,15 +34,24 @@ open VG VG.AArch64
 open VG.Proof.Mont (off word ofs)
 open VG.Proof.Weierstrass (Unch)
 
+/-- What such code does not change: the memory outside the area, where it can read, and the symbols' addresses. -/
+structure Env where
+  rg : List Region
+  o : Mem
+  sy : String → Addr
+
 /-- The registers, the carry, and the area's words. -/
 structure M where
   g : Reg → BitVec 64
   c : Bool
   v : VReg → BitVec 128
   w : Nat → BitVec 64
+  e : Env
+
+def env (b : Addr) (s : State) : Env := ⟨s.rd ++ s.wr, fun a => if ofs b a < 4096 then 0 else s.mem a, s.syms⟩
 
 /-- The machine's state as the code sees it. -/
-def look (b : Addr) (s : State) : M := ⟨s.gpr, s.c, s.v, fun i => if i < 512 then word s.mem b (8 * i) else 0⟩
+def look (b : Addr) (s : State) : M := ⟨s.gpr, s.c, s.v, fun i => if i < 512 then word s.mem b (8 * i) else 0, env b s⟩
 
 def M.set (m : M) (d : Reg) (x : BitVec 64) : M := { m with g := fun r => if r = d then x else m.g r }
 def M.setV (m : M) (d : VReg) (x : BitVec 128) : M := { m with v := fun r => if r = d then x else m.v r }
@@ -55,6 +65,10 @@ def M.ix (b : Addr) (m : M) (n : Reg) (o : Nat) : Option Nat :=
 
 /-- A state for the vector operations, which read only registers. -/
 def M.st (m : M) : State := { gpr := m.g, sp := 0, v := m.v, mem := fun _ => 0, rd := [], wr := [] }
+
+/-- The 16 bytes at `a`, outside the area. -/
+def M.tab (b : Addr) (m : M) (a : Addr) : Option (BitVec 128) :=
+  if InRegions m.e.rg a 16 ∧ (∀ i : Fin 16, 4096 ≤ ofs b (a + BitVec.ofNat 64 i)) then some (m.e.o.read a 16) else none
 
 /-- An instruction. -/
 def ex (b : Addr) : Instr → M → Option M
@@ -98,7 +112,7 @@ def ex (b : Addr) : Instr → M → Option M
     if o % 16 = 0 then
       match m.ix b n o, m.ix b n (o + 8) with
       | some i, some j => some (m.setV t (ofVDwords (m.w i) (m.w j)))
-      | _, _ => none
+      | _, _ => if o < 65536 then (m.tab b (m.g n + BitVec.ofNat 64 o)).map (m.setV t) else none
     else none
   | .strq t n o, m =>
     if o % 16 = 0 then
@@ -108,6 +122,7 @@ def ex (b : Addr) : Instr → M → Option M
     else none
   | .umov .x d n i, m => if i < 2 then some (m.set d ((m.v n).extractLsb' (64 * i) 64)) else none
   | .vop op, m => (op.eval m.st).map fun x => m.setV x.1 x.2
+  | .adrSym d n, m => some (m.set d (m.e.sy n))
   | _, _ => none
 
 /-- The area can be read and written, and `x0` points to it. -/
@@ -127,20 +142,29 @@ theorem Fr.trans {b : Addr} {s t u : State} (h : Fr b s t) (k : Fr b t u) : Fr b
   ⟨k.rd.trans h.rd, k.wr.trans h.wr, k.sp.trans h.sp, (h.mem.trans k.mem).mono (by simp)⟩
 theorem Ar.of {b : Addr} {s t : State} (h : Ar b s) (k : Fr b s t) : Ar b t := ⟨by rw [k.wr]; exact h.wr, h.nowrap⟩
 
+theorem env_eq {b : Addr} {s t : State} (f : Fr b s t) (h : t.syms = s.syms) : env b t = env b s := by
+  unfold env
+  rw [f.rd, f.wr, h]
+  refine congrArg (fun o => Env.mk _ o _) (funext fun a => ?_)
+  split
+  · rfl
+  · exact f.mem a fun w hw => by rw [List.mem_singleton.mp hw]; exact .inr (by omega_using [‹¬ _›])
+
 theorem look_set (b : Addr) (s : State) (d : Reg) (x : BitVec 64) : look b (s.write .x d x) = (look b s).set d x := by
-  simp only [look, M.set, State.write, BitVec.setWidth_eq]
+  simp only [look, env, M.set, State.write, BitVec.setWidth_eq]
 
 theorem look_awc (b : Addr) (s : State) (d : Reg) (x y : BitVec 64) (c : Bool) :
     look b (s.addWithCarry .x d x y c) = (look b s).awc d x y c := by
-  simp only [look, M.awc, M.set, State.addWithCarry, State.write, BitVec.setWidth_eq]
+  simp only [look, env, M.awc, M.set, State.addWithCarry, State.write, BitVec.setWidth_eq]
 
 theorem look_put {b : Addr} {s : State} (h : Ar b s) {i : Nat} (hi : i < 512) (x : BitVec 64) :
     look b { s with mem := s.mem.writeW (off b (8 * i)) x } = (look b s).put i x ∧
       Fr b s { s with mem := s.mem.writeW (off b (8 * i)) x } := by
   have hn := h.nowrap
-  refine ⟨?_, rfl, rfl, rfl, (Mont.writeW_outside s.mem b x (by omega_using [hi])).unch.cover fun w hw =>
+  have f : Fr b s { s with mem := s.mem.writeW (off b (8 * i)) x } := ⟨rfl, rfl, rfl, (Mont.writeW_outside s.mem b x (by omega_using [hi])).unch.cover fun w hw =>
     ⟨_, List.mem_singleton_self _, Nat.zero_le _, by rw [List.mem_singleton.mp hw]; dsimp only; omega_using [hi]⟩⟩
-  simp only [look, M.put, M.mk.injEq, true_and]
+  refine ⟨?_, f⟩
+  simp only [look, M.put, M.mk.injEq, true_and, env_eq f rfl, and_true]
   funext j
   by_cases hj : j = i
   · subst hj
@@ -226,6 +250,13 @@ theorem exec_stp {s : State} {t1 t2 n : Reg} {off : Nat} (ho : off % 8 = 0 ∧ o
         (s.gpr n + BitVec.ofNat 64 off + 8) (s.gpr t2)) } := by
   simp only [exec, ite_eq_left_of_eq_true _ _ (eq_true ho), State.store, State.read, h1, h2, ite_true,
     Option.bind_some, Mem.writeW, Size.bits, BitVec.setWidth_eq]
+
+theorem tab_some {b : Addr} {s : State} {a : Addr} {x : BitVec 128} (h : (look b s).tab b a = some x) : InRegions (s.rd ++ s.wr) a 16 ∧ x = s.mem.read a 16 := by
+  unfold M.tab at h
+  split at h
+  · rename_i hc
+    exact ⟨hc.1, (Option.some.inj h).symm.trans (Mem.read_congr fun i hi => ite_eq_right (Nat.not_lt.mpr (hc.2 ⟨i, hi⟩)))⟩
+  · cases h
 
 /-- An instruction on the machine. -/
 theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b i (look b s) = some m) :
@@ -321,7 +352,14 @@ theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
         · simp only [exec, addr, hc, show o < 4096 * 16 by omega_using [p4], and_self, ite_true, Option.bind_some, State.load, hr, Option.map_some]
         · rw [read16_dwords, q2, p2, look_w p1, look_w q1]
           exact ⟨rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩
-      · cases hx
+      · split at hx
+        · rename_i ho
+          obtain ⟨x, ht, rfl⟩ := Option.map_eq_some_iff.mp hx
+          obtain ⟨hr, rfl⟩ := tab_some ht
+          obtain hr : InRegions (s.rd ++ s.wr) (s.gpr n + BitVec.ofNat 64 o) 16 := hr
+          refine ⟨s.setV t (s.mem.read (s.gpr n + BitVec.ofNat 64 o) 16), ?_, rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩
+          simp only [exec, addr, hc, show o < 4096 * 16 from ho, and_self, ite_true, Option.bind_some, State.load, hr, Option.map_some]
+        · cases hx
     · cases hx
   · rename_i _ t n o
     split at hx
@@ -351,6 +389,7 @@ theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
     obtain ⟨x, hv, rfl⟩ := Option.map_eq_some_iff.mp hx
     rw [← eval_st] at hv
     exact ⟨s.setV x.1 x.2, by simp only [exec, hv, Option.map_some], rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩
+  · cases hx; exact ⟨_, rfl, wr ..⟩
   · cases hx
 
 /-! ## Programs -/
@@ -388,16 +427,24 @@ theorem T.app {b : Addr} {is js : List Instr} {m : M} {Q : M → Prop} (h : T b 
     T b (.block (is ++ js)) m Q :=
   fun s hs hm => WP.block_append_iff.mpr (WP.mono (h s hs hm) fun t ⟨q, f⟩ => WP.mono (q t (hs.of f) rfl) fun _ ⟨r, k⟩ => ⟨r, f.trans k⟩)
 
+/-- No code changes what is outside the area. -/
+theorem T.env {b : Addr} {c : Prog isa} {m : M} {Q : M → Prop} (h : T b c m fun m' => m'.e = m.e → Q m') : T b c m Q :=
+  fun s hs hm => WP.mono_syms (h s hs hm) fun _ ⟨q, f⟩ e => ⟨q ((env_eq f e).trans (congrArg M.e hm)), f⟩
+
 /-- A call, of code that returns with `x30` as it was entered. -/
-theorem T.call {b : Addr} {name : String} {c : Prog isa} {m : M} {Q : M → Prop}
-    (h : ∀ n : M, (∀ r, r ≠ .x30 → r ≠ .x16 → r ≠ .x17 → n.g r = m.g r) → n.v = m.v → n.w = m.w → T b c n fun m' => m'.g .x30 = n.g .x30 ∧ Q m') :
+theorem T.callE {b : Addr} {name : String} {c : Prog isa} {m : M} {Q : M → Prop}
+    (h : ∀ n : M, (∀ r, r ≠ .x30 → r ≠ .x16 → r ≠ .x17 → n.g r = m.g r) → n.v = m.v → n.w = m.w → n.e = m.e → T b c n fun m' => m'.g .x30 = n.g .x30 ∧ Q m') :
     T b (.call name c) m Q := fun s hs hm => by
   obtain ⟨tr, t, et, ⟨q30, q⟩, f⟩ := h (look b s.callEntry) (fun r h1 h2 h3 => by
       rw [← hm]; exact State.callEntry_gpr s (by simp [linkRegs, h1, h2, h3]))
-    (by rw [← hm]; rfl) (by rw [← hm]; rfl) s.callEntry ⟨hs.wr, hs.nowrap⟩ rfl
+    (by rw [← hm]; rfl) (by rw [← hm]; rfl) (by rw [← hm]; rfl) s.callEntry ⟨hs.wr, hs.nowrap⟩ rfl
   have ret : isa.ret s.callEntry t = some t := by
     simp only [isa, VG.AArch64.ret, show t.gpr .x30 = s.callEntry.gpr .x30 from q30, ite_true]
   exact ⟨_, t, Exec.call (call_callEntry s) et ret, q, f.rd, f.wr, f.sp, f.mem⟩
+
+theorem T.call {b : Addr} {name : String} {c : Prog isa} {m : M} {Q : M → Prop}
+    (h : ∀ n : M, (∀ r, r ≠ .x30 → r ≠ .x16 → r ≠ .x17 → n.g r = m.g r) → n.v = m.v → n.w = m.w → T b c n fun m' => m'.g .x30 = n.g .x30 ∧ Q m') :
+    T b (.call name c) m Q := T.callE fun n g v w _ => h n g v w
 
 /-- A loop on a register, run `n + 1` times. -/
 theorem T.loop {b : Addr} {c : Prog isa} {r : Reg} (I : Nat → M → Prop) {Q : M → Prop}

@@ -114,7 +114,7 @@ def artifacts : List (Artifact AArch64.target) := [
   Spec.Ecdsa.Rfc6979.Curves.p521SignApi.artifact AArch64.target {
     tables := [("hmac", tables variants)]
     code := Impl.Ecdsa.Rfc6979.AArch64.Fn.p521 hashes
-    verified := Proof.Ecdsa.Rfc6979.AArch64.p521Sign_scrubbed hasLaw.law hasLaw.inv (Proof.P521.combOk75 hasLaw.law) }]
+    verified := Proof.Ecdsa.Rfc6979.AArch64.p521Sign_scrubbed hasLaw.law hasLaw.prime hasLaw.inv (Proof.P521.combOk75 hasLaw.law) }]
 
 end VG.Artifacts.EcdsaP521.AArch64.Rfc6979
 

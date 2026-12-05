@@ -121,10 +121,10 @@ bl {vg_p521_mul_mod_p}
 .inst 0xf9464c01,0x8a030021,0xd348fc22,0x390108c2,0x39010cc1,0xa9405013,0xa9415815,0xa9426017
 .inst 0xa9437819,0xd2800021,0x8a010060,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e404
-.inst 0x6f00e405,0x6f00e406,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
+.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p521_comb = sym super::ec_p521::vg_p521_comb::vg_p521_comb,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
@@ -137,29 +137,33 @@ bl {vg_p521_mul_mod_p}
 pub(crate) mod vg_inv9;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_add_mod_p.rs"]
-pub(crate) mod vg_p521_add_mod_p;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p521_comb.rs"]
 pub(crate) mod vg_p521_comb;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_comb_select.rs"]
-pub(crate) mod vg_p521_comb_select;
+#[path = "internal/vg_p521_comb_point.rs"]
+pub(crate) mod vg_p521_comb_point;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul58.rs"]
+pub(crate) mod vg_p521_mul58;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul58_add.rs"]
+pub(crate) mod vg_p521_mul58_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul58_select.rs"]
+pub(crate) mod vg_p521_mul58_select;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]
 pub(crate) mod vg_p521_mul_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_prod_mod_p.rs"]
-pub(crate) mod vg_p521_prod_mod_p;
+#[path = "internal/vg_p521_sqr58.rs"]
+pub(crate) mod vg_p521_sqr58;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_sqr_mod_p.rs"]
-pub(crate) mod vg_p521_sqr_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sub_mod_p.rs"]
-pub(crate) mod vg_p521_sub_mod_p;
+#[path = "internal/vg_p521_sqr58_add.rs"]
+pub(crate) mod vg_p521_sqr58_add;

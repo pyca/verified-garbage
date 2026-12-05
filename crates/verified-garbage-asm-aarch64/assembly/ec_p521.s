@@ -741,9 +741,11 @@ vg_ec_p521_public_key:
 	movi v0.2d, #0
 	movi v1.2d, #0
 	movi v2.2d, #0
+	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
 	movi v6.2d, #0
+	movi v7.2d, #0
 	movi v16.2d, #0
 	movi v17.2d, #0
 	movi v18.2d, #0

@@ -75,15 +75,4 @@ theorem signWith_eq_of_pos (hC : Law C) {d e k : Nat} {X Y Z : Fe C}
     rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => hk h.2.2),
       ite_eq_right_of_eq_false _ _ (eq_false fun h => hk ⟨h.2.2.1, h.2.2.2.1⟩)]
 
-/-- `signWith_eq_of_pos`, for code that computes `[k]G` for `k = 0` too. -/
-theorem signWith_eq_of_lt (hC : Law C) {d e k : Nat} {X Y Z : Fe C}
-    (hR : k < C.n → Rep C X Y Z (mul k (G C)))
-    {x : Nat} (hx : x < C.p) (hxX : Fin.ofNat C.p x = X * Z ^ (C.p - 2))
-    {s : Nat} (hs : s < C.n)
-    (hsv : Fin.ofNat C.n s =
-      Fin.ofNat C.n k ^ (C.n - 2) * (Fin.ofNat C.n e + Fin.ofNat C.n (x % C.n) * Fin.ofNat C.n d)) :
-    signWith C d e k = if 1 ≤ d ∧ d < C.n ∧ 1 ≤ k ∧ k < C.n ∧ x % C.n ≠ 0 ∧ s ≠ 0
-      then some (x % C.n, s) else none :=
-  signWith_eq_of_pos hC (fun _ => hR) hx hxX hs hsv
-
 end VG.Proof.Ecdsa

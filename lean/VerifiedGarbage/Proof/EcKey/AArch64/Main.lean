@@ -448,11 +448,12 @@ theorem args_ok (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_write, hr.1, hr.2.1, hr.2.2, ite_false]
 
-/-- `vg_ec_<curve>_public_key` computes the specification's public key and
-restores the callee-saved registers. -/
-theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
+/-- `publicKeyWith_ok`, and that `x26`–`x28` are kept if the code after `Z^(p-2)` keeps them. -/
+theorem publicKeyWith_keep (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
     (hcomb : CombCorrect c comb) {s₀ : State} (hp : PkPre c s₀) :
     WP isa (Impl.EcKey.AArch64.Cfg.publicKeyWith c comb) s₀ fun s' =>
+      ((∀ {s t s'}, Exec isa (Impl.EcKey.AArch64.Cfg.middle c) s t s' → ∀ r ∈ [Reg.x26, .x27, .x28], s'.gpr r = s.gpr r) →
+        ∀ r ∈ [Reg.x26, .x27, .x28], s'.gpr r = s₀.gpr r) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' := by
   have h0 := hc.n0
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
@@ -489,9 +490,10 @@ theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
     · exact hp.tbl.fit
     · exact hp.tbl.sc
   obtain hb : sN.gpr .x4 = s₀.gpr .x2 := by rw [g, x4₁]
-  obtain ⟨t, s₂N, ex, S₂⟩ := stage₁ hc (.inl rfl) (hpN.setup hc)
+  obtain ⟨t, s₂N, ex, S₂, k₂⟩ := stage₁ hc (.inl rfl) (hpN.setup hc)
     (rest := .seq comb (.seq c.pPow (.block [])))
-    (Q := St₂ c none sN (sN.gpr .x4)) fun _ S₁ => stage₂_with hc comb hcomb hpN.tbl S₁ fun _ S₂ => WP.block_nil S₂
+    (Q := fun s => St₂ c none sN (sN.gpr .x4) s ∧ ∀ r ∈ [Reg.x26, .x27, .x28], s.gpr r = sN.gpr r) fun _ S₁ =>
+      stage₂_keep hc comb hcomb hpN.tbl S₁ fun _ S₂ k₂ => WP.block_nil ⟨S₂, k₂⟩
   rw [hb] at S₂
   -- The same run, with the public key's regions.
   obtain hrd₁ : s₁.rd = [⟨s₀.gpr .x1, c.C.len⟩, ⟨s₀.syms c.tsym, 8 * c.combWords.length⟩] := by rw [k₁.rd, hp.rd]
@@ -531,7 +533,8 @@ theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
   obtain ⟨t', s', exm, xv, yv, hxl, hx, hyl, hy, bytes, rax, saved⟩ :=
     middle_ok hc hs₂' F₂ (by rw [sv₂]; exact S₂.acc_lt) (by rw [m₂]; exact S₂.flag)
       (by rw [g₂, S₂.x20, g, x0₁]) hp.out_fit (by rw [w₂, hwr₁]; simp) hp.out_sc
-  refine ⟨_, _, .seq ex' exm, fun r hr => ?_, ?_⟩
+  refine ⟨_, _, .seq ex' exm, fun h r hr => ?_, fun r hr => ?_, ?_⟩
+  · rw [h exm r hr, g₂, k₂ r hr, g, k₁.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ [Reg.x2, .x3, .x4]) r hr)]
   · have hsv : ∀ r ∈ Cfg.saved.map Prod.fst, r ∉ [Reg.x2, .x3, .x4] := by decide
     rw [saved r hr, g, k₁.gpr r (hsv r hr)]
   -- The specification.
@@ -551,7 +554,7 @@ theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
       toM c.C.p (2 ^ (64 * c.n)) (sv c (s₀.gpr .x2) s₂ RZ) ^ (c.C.p - 2) := by rw [hy, acc]
   obtain hz := toM_eq_zero_iff hpR (x := sv c (s₀.gpr .x2) s₂ RZ) (by rw [sv₂]; exact S₂.rz_lt)
   unfold PkPost
-  rw [publicKey_eq_of_lt hC hR hxl hxX hyl hyY]
+  rw [publicKey_eq_of_pos hC hR hxl hxX hyl hyY]
   by_cases hd : 1 ≤ dk c s₀ ∧ dk c s₀ < c.C.n
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
     by_cases h0 : sv c (s₀.gpr .x2) s₂ RZ = 0
@@ -566,6 +569,14 @@ theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
   · have hok : ok c (s₀.gpr .x2) s₂ = false := decide_eq_false (by rw [hD]; omega_arith)
     rw [ite_eq_right_of_eq_false _ _ (eq_false hd)]
     exact ⟨by rw [rax, hok]; rfl, by rw [bytes, hok]; rfl⟩
+
+/-- `vg_ec_<curve>_public_key` computes the specification's public key and
+restores the callee-saved registers. -/
+theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
+    (hcomb : CombCorrect c comb) {s₀ : State} (hp : PkPre c s₀) :
+    WP isa (Impl.EcKey.AArch64.Cfg.publicKeyWith c comb) s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' :=
+  WP.mono (publicKeyWith_keep hc hC comb hcomb hp) fun _ h => h.2
 
 theorem publicKey_ok (hc : CfgOk c) (hC : Law c.C)
     (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) {s₀ : State} (hp : PkPre c s₀) :

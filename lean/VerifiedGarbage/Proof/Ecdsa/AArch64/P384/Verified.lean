@@ -133,12 +133,12 @@ theorem combJP2_correct (hc : CfgOk c) (hC : Law c.C)
     (hck : JPChecks2 c.combCfg size mc) {once : Mod → List FOp → Prog isa}
     (honce : FieldCompilerOn c.combCfg.M c.C [] once size) {sel : Prog isa} (hsel : SelCode c.combCfg sel) :
     CombCorrect c (c.combCfg.combJP2 once mc sel) := by
-  intro base k T s hs hm hf
+  intro base k T s hs hm hf _
   exact WP.mono (tcombJP2_ok (tcombLay hc.toBaseCfgOk) (combA hc.toBaseCfgOk) hcomp hX hJ hC
     hc.am3 hc.onG (tcombVals hc.toBaseCfgOk hC hT) hc.p_lt hb hB (Nat.lt_of_lt_of_le hf.k_lt hk) hblk hck
     honce (by simp) hsel hs hm hf)
     fun _ ⟨K, U, M, L, R⟩ =>
-      ⟨K, U.mono fun w hw => List.mem_append_left _ (List.mem_append_left _ hw), M, L, fun _ => R⟩
+      ⟨K, U.mono fun w hw => List.mem_append_left _ (List.mem_append_left _ hw), M, L, fun _ _ => R⟩
 
 end VG.Proof.Ecdsa.AArch64
 
