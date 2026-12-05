@@ -22,6 +22,9 @@ def montMulAvx2 : Prog isa := ymulFn montMulCore
 unchanged and a temporary `t`: the smaller of `d` and `d + q`, unsigned. -/
 def vcaddS (d t : XReg) : List Instr := [xmov t d, xb .paddd t .xmm15, xb .pminud d t]
 
+/-- `d ← d mod q` for doublewords in `[0, 2q)`, with a temporary `t`. -/
+def vcsubS (d t : XReg) : List Instr := [xmov t d, xb .psubd t .xmm15, xb .pminud d t]
+
 /-- The butterflies of Algorithm 42 on signed doublewords without reductions:
 `xmm0 ← xmm0 + xmm1` and `xmm3 ← ζ · (xmm1 - xmm0)`. The sums and differences
 of coefficients in `(-b q, b q)` are in `(-2b q, 2b q)`, which a doubleword
@@ -81,8 +84,8 @@ def dotLoads (j : Nat) : List Instr :=
 
 /-- Eight coefficients of the sum of the `c` products, scaled by `2⁻³²`. -/
 def dotBody (c : Nat) : List Instr :=
-  toY dotZero ++ (List.range c).flatMap (fun j => dotLoads j ++ toY dotMac) ++
-    toY dotRed ++ [.vmovdquStore .l256 (at_ .r8 0) .xmm5, .alu .add .r8 (.imm 32), .alu .add .r10 (.imm 32),
+  (List.range c).flatMap (fun j => dotLoads j ++ toY (dotOp j)) ++ toY (dotRed ++ vcsubS .xmm5 .xmm2) ++
+    [.vmovdquStore .l256 (at_ .r8 0) .xmm5, .alu .add .r8 (.imm 32), .alu .add .r10 (.imm 32),
       .alu .add .rdx (.imm 32)]
 
 /-- `vg_mldsa_dot{c}_avx2`: the sum of the `c` products scaled by `2⁻³²`. -/

@@ -76,12 +76,12 @@ end
 /-!
 # ML-DSA on x86-64: a row's sum of products, in the doublewords of an SSE register
 
-`dotMac` adds the products of the even doublewords of `xmm0` and `xmm1` to
+`dotOp` adds the products of the even doublewords of `xmm0` and `xmm1` to
 the quadwords of `xmm5` (`macE`) and those of the odd ones to `xmm6`
-(`macO`); `dotRed` reduces each quadword (`redV`, `dword_redV`) and merges
-them. From quadword sums `dsum` of at most seven products of coefficients
-below `3 q`, each doubleword of the result is the sum times `2⁻³²`, reduced
-(`dot_lane`).
+(`macO`), or starts the sums with the first product (`acc`); `dotRed` reduces
+each quadword (`redV`, `dword_redV`) and merges them. From quadword sums
+`dsum` of at most seven products of coefficients below `3 q`, each doubleword
+of the result is the sum times `2⁻³²`, below `2 q` (`dot_lane`).
 -/
 
 @[expose] public section
@@ -107,26 +107,45 @@ def macE (acc a b : BitVec 128) : BitVec 128 := XBinOp.eval .paddq acc (XBinOp.e
 
 /-- The products of the odd doublewords of `a` and `b` added to `acc`. -/
 def macO (acc a b : BitVec 128) : BitVec 128 :=
-  XBinOp.eval .paddq acc (XBinOp.eval .pmuludq (XShiftOp.eval .psrlq a 32) (XShiftOp.eval .psrlq b 32))
+  XBinOp.eval .paddq acc (XBinOp.eval .pmuludq (shufDwords a 0xF5) (shufDwords b 0xF5))
 
-theorem dotZero_ok (s : State) :
-    WP isa (.block dotZero) s fun s' => s'.xmm .xmm5 = 0 ∧ s'.xmm .xmm6 = 0 ∧ XOnly [.xmm5, .xmm6] s s' := by
-  simp only [dotZero, xb]
-  vrun
-  exact ⟨by simp [XBinOp.eval], by simp [XBinOp.eval], by xonly⟩
+/-- A sum of `n` products, zero for none, whatever its register holds. -/
+def acc : Nat → BitVec 128 → BitVec 128
+  | 0, _ => 0
+  | _ + 1, x => x
 
-theorem dotMac_ok (s : State) :
-    WP isa (.block dotMac) s fun s' => s'.xmm .xmm5 = macE (s.xmm .xmm5) (s.xmm .xmm0) (s.xmm .xmm1) ∧
-      s'.xmm .xmm6 = macO (s.xmm .xmm6) (s.xmm .xmm0) (s.xmm .xmm1) ∧
-      XOnly [.xmm0, .xmm1, .xmm2, .xmm3, .xmm5, .xmm6] s s' := by
-  simp only [dotMac, xmov, xb]
-  vrun [eval_movdqa]
-  exact ⟨rfl, rfl, by xonly⟩
+theorem acc_succ (n : Nat) (x : BitVec 128) : acc (n + 1) x = x := rfl
+
+theorem acc_pos {n : Nat} (h : 0 < n) (x : BitVec 128) : acc n x = x := by
+  obtain _ | n := n
+  · exact absurd h (by decide)
+  · rfl
+
+theorem zero_paddq (x : BitVec 128) : XBinOp.eval .paddq 0 x = x := by
+  have h : ∀ k < 2, qword (XBinOp.eval .paddq 0 x) k = qword x k := fun k hk => by
+    rw [qword_paddq _ _ hk]; simp [qword]
+  exact ext_dword ((dword_lo _ 0).trans ((congrArg _ (h 0 (by decide))).trans (dword_lo _ 0).symm))
+    ((dword_hi _ 0).trans ((congrArg _ (h 0 (by decide))).trans (dword_hi _ 0).symm))
+    ((dword_lo _ 1).trans ((congrArg _ (h 1 (by decide))).trans (dword_lo _ 1).symm))
+    ((dword_hi _ 1).trans ((congrArg _ (h 1 (by decide))).trans (dword_hi _ 1).symm))
+
+theorem dotOp_ok (s : State) : ∀ j,
+    WP isa (.block (dotOp j)) s fun s' => s'.xmm .xmm5 = macE (acc j (s.xmm .xmm5)) (s.xmm .xmm0) (s.xmm .xmm1) ∧
+      s'.xmm .xmm6 = macO (acc j (s.xmm .xmm6)) (s.xmm .xmm0) (s.xmm .xmm1) ∧
+      XOnly [.xmm0, .xmm1, .xmm2, .xmm3, .xmm5, .xmm6] s s'
+  | 0 => by
+    simp only [dotOp, dotFst, xmov, xb, acc, macE, macO, zero_paddq]
+    vrun [eval_movdqa]
+    exact ⟨trivial, trivial, by xonly⟩
+  | _ + 1 => by
+    simp only [dotOp, dotMac, xb, acc]
+    vrun
+    exact ⟨rfl, rfl, by xonly⟩
 
 theorem dotRed_ok {s : State} (hc : VConsts s) :
-    WP isa (.block dotRed) s fun s' => s'.xmm .xmm5 = csubV (redV (s.xmm .xmm5) (s.xmm .xmm6)) ∧
+    WP isa (.block dotRed) s fun s' => s'.xmm .xmm5 = redV (s.xmm .xmm5) (s.xmm .xmm6) ∧
       XOnly [.xmm2, .xmm5, .xmm6] s s' := by
-  simp only [dotRed, vredc, vcsub, vcadd, xmov, xb, List.cons_append, List.nil_append]
+  simp only [dotRed, vredc, xmov, xb, List.cons_append, List.nil_append]
   vrun [eval_movdqa]
   rw [hc.q, hc.qinv]
   exact ⟨rfl, by xonly⟩
@@ -136,17 +155,17 @@ theorem qword_macE {acc a b : BitVec 128} {k : Nat} (hk : k < 2)
     (qword (macE acc a b) k).toNat = (qword acc k).toNat + (dword a (2 * k)).toNat * (dword b (2 * k)).toNat := by
   rw [macE, qword_paddq _ _ hk, BitVec.toNat_add, toNat_qword_pmuludq _ _ hk, Nat.mod_eq_of_lt h]
 
-theorem dword_psrlq32 (a : BitVec 128) {k : Nat} (hk : k < 2) :
-    dword (XShiftOp.eval .psrlq a 32) (2 * k) = dword a (2 * k + 1) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [dword_lo, dword_hi, qword_psrlq32 _ hk, lo_shr32]
+theorem dword_odd (a : BitVec 128) {k : Nat} (hk : k < 2) :
+    dword (shufDwords a 0xF5) (2 * k) = dword a (2 * k + 1) := by
+  rw [dword_shufDwords _ _ (by omega_using [hk])]
+  rcases (by omega_using [hk] : k = 0 ∨ k = 1) with rfl | rfl <;> rfl
 
 theorem qword_macO {acc a b : BitVec 128} {k : Nat} (hk : k < 2)
     (h : (qword acc k).toNat + (dword a (2 * k + 1)).toNat * (dword b (2 * k + 1)).toNat < 2 ^ 64) :
     (qword (macO acc a b) k).toNat =
       (qword acc k).toNat + (dword a (2 * k + 1)).toNat * (dword b (2 * k + 1)).toNat := by
-  rw [macO, qword_paddq _ _ hk, BitVec.toNat_add, toNat_qword_pmuludq _ _ hk, dword_psrlq32 _ hk,
-    dword_psrlq32 _ hk, Nat.mod_eq_of_lt h]
+  rw [macO, qword_paddq _ _ hk, BitVec.toNat_add, toNat_qword_pmuludq _ _ hk, dword_odd _ hk,
+    dword_odd _ hk, Nat.mod_eq_of_lt h]
 
 theorem dword_redV {e o : BitVec 128} (he : ∀ k < 2, (qword e k).toNat < q * 2 ^ 32)
     (ho : ∀ k < 2, (qword o k).toNat < q * 2 ^ 32) {k : Nat} (hk : k < 2) :
@@ -162,30 +181,29 @@ theorem dword_redV {e o : BitVec 128} (he : ∀ k < 2, (qword e k).toNat < q * 2
   · rw [redV, dword_por, dword_hi, dword_hi, qword_psrlq32 _ hk, hi_shr32, zero_or_toNat, vo,
       redc_hi hqi hqq (ho k hk)]
 
-/-- A sum of at most seven products of coefficients below `3 q`, reduced:
-each doubleword of `dotRed`'s result from the sums in the quadwords. -/
+/-- A sum of at most seven products of coefficients below `3 q`, times
+`2⁻³²`, below `2 q`: each doubleword of `dotRed`'s result from the sums in
+the quadwords. -/
 theorem dot_lane {e o : BitVec 128} {A B : Nat → Nat → Nat} {c : Nat} (hc : c ≤ 7)
     (hA : ∀ j < c, ∀ i < 4, A j i < 3 * q) (hB : ∀ j < c, ∀ i < 4, B j i < 3 * q)
     (he : ∀ k < 2, (qword e k).toNat = dsum (fun j => A j (2 * k)) (fun j => B j (2 * k)) c)
     (ho : ∀ k < 2, (qword o k).toNat = dsum (fun j => A j (2 * k + 1)) (fun j => B j (2 * k + 1)) c)
     {i : Nat} (hi : i < 4) :
-    (dword (csubV (redV e o)) i).toNat = (Fin.ofNat q (dsum (fun j => A j i) (fun j => B j i) c) * montgomeryRInv).val := by
+    (dword (redV e o) i).toNat < 2 * q ∧
+      (dword (redV e o) i).toNat % q = (Fin.ofNat q (dsum (fun j => A j i) (fun j => B j i) c) * montgomeryRInv).val := by
   have hb : ∀ i < 4, dsum (fun j => A j i) (fun j => B j i) c < q * 2 ^ 32 := fun i hi => by
     have h1 := dsum_le (A := fun j => A j i) (B := fun j => B j i) (b := 3 * q * (3 * q)) (c := c)
       (fun j hj => Nat.mul_le_mul (Nat.le_of_lt (hA j hj i hi)) (Nat.le_of_lt (hB j hj i hi)))
     exact Nat.lt_of_le_of_lt (Nat.le_trans h1 (Nat.mul_le_mul_right _ hc)) (by decide)
   have he' : ∀ k < 2, (qword e k).toNat < q * 2 ^ 32 := fun k hk => by rw [he k hk]; exact hb _ (by omega_using [hk])
   have ho' : ∀ k < 2, (qword o k).toNat < q * 2 ^ 32 := fun k hk => by rw [ho k hk]; exact hb _ (by omega_using [hk])
-  have fin : ∀ x : Nat, condSub (mont x) = mont x % q → mont x % q = x * 8265825 % q →
-      condSub (mont x) = (Fin.ofNat q x * montgomeryRInv).val := fun x h1 h2 => by
-    rw [h1, h2, Fin.val_mul, Fin.val_ofNat, Nat.mul_mod]; rfl
+  have fin : ∀ x : Nat, mont x % q = (Fin.ofNat q x * montgomeryRInv).val := fun x => by
+    rw [mont_inverse, Fin.val_mul, Fin.val_ofNat, Nat.mul_mod]; rfl
   obtain ⟨k, hk, rfl | rfl⟩ : ∃ k < 2, i = 2 * k ∨ i = 2 * k + 1 := ⟨i / 2, by omega_using [hi], by omega_using []⟩
-  · rw [dword_csubV _ hi, csubL_toNat (by rw [(dword_redV he' ho' hk).1]; exact mont_lt (he' k hk)),
-      (dword_redV he' ho' hk).1, he k hk]
-    exact fin _ (condSub_mont (hb _ hi)) (mont_inverse _)
-  · rw [dword_csubV _ hi, csubL_toNat (by rw [(dword_redV he' ho' hk).2]; exact mont_lt (ho' k hk)),
-      (dword_redV he' ho' hk).2, ho k hk]
-    exact fin _ (condSub_mont (hb _ hi)) (mont_inverse _)
+  · rw [(dword_redV he' ho' hk).1, he k hk]
+    exact ⟨mont_lt (hb _ hi), fin _⟩
+  · rw [(dword_redV he' ho' hk).2, ho k hk]
+    exact ⟨mont_lt (hb _ hi), fin _⟩
 
 /-! ## The function's contract, for every implementation -/
 

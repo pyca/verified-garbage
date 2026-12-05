@@ -372,11 +372,12 @@ theorem xld_ok {s : State} {p : Reg} {off : Nat} {d : XReg}
   rw [xmm_setXmm, ifn (by simpa using hr)]
 
 /-- The sums of the first `n` products of the four coefficients `Av j t`,
-`Bv j t` (`t < 4`) in the quadwords of `xmm5` (even `t`) and `xmm6` (odd). -/
+`Bv j t` (`t < 4`) in the quadwords of `xmm5` (even `t`) and `xmm6` (odd), or
+for `n = 0` anything. -/
 def AccS (s : State) (Av Bv : Nat → Nat → Nat) (n : Nat) : Prop :=
   ∀ k < 2,
-    (qword (s.xmm .xmm5) k).toNat = dsum (fun j => Av j (2 * k)) (fun j => Bv j (2 * k)) n ∧
-    (qword (s.xmm .xmm6) k).toNat = dsum (fun j => Av j (2 * k + 1)) (fun j => Bv j (2 * k + 1)) n
+    (qword (acc n (s.xmm .xmm5)) k).toNat = dsum (fun j => Av j (2 * k)) (fun j => Bv j (2 * k)) n ∧
+    (qword (acc n (s.xmm .xmm6)) k).toNat = dsum (fun j => Av j (2 * k + 1)) (fun j => Bv j (2 * k + 1)) n
 
 /-- The first `n` products. -/
 theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀ j < c, ∀ t < 4, Av j t < 3 * q)
@@ -386,25 +387,24 @@ theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀
     (ha : ∀ j < c, ∀ e < 4,
       (dword (s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (1024 * j)) 128) e).toNat = Av j e)
     (hb : ∀ j < c, ∀ e < 4,
-      (dword (s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)) 128) e).toNat = Bv j e)
-    (h0 : AccS s Av Bv 0) :
-    ∀ n ≤ c, WP isa (.block ((List.range n).flatMap fun j => dotLoadsS j ++ dotMac)) s fun s' =>
+      (dword (s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)) 128) e).toNat = Bv j e) :
+    ∀ n ≤ c, WP isa (.block ((List.range n).flatMap fun j => dotLoadsS j ++ dotOp j)) s fun s' =>
       AccS s' Av Bv n ∧ XOnly [.xmm0, .xmm1, .xmm2, .xmm3, .xmm5, .xmm6] s s'
   | 0, _ => by
     simp only [List.range_zero, List.flatMap_nil]
     vrund
-    exact ⟨h0, XOnly.refl _ s⟩
+    exact ⟨fun _ _ => ⟨by simp [acc, qword, dsum], by simp [acc, qword, dsum]⟩, XOnly.refl _ s⟩
   | n + 1, hn => by
     rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
       WP.block_append_iff]
-    refine WP.mono (macs_ok hc hA hB hr hr' ha hb h0 n (by omega_using [hn])) fun s1 ⟨A1, o1⟩ => ?_
+    refine WP.mono (macs_ok hc hA hB hr hr' ha hb n (by omega_using [hn])) fun s1 ⟨A1, o1⟩ => ?_
     rw [dotLoadsS, show ∀ (x y : Instr) (l : List Instr), [x, y] ++ l = [x] ++ ([y] ++ l) from fun _ _ _ => rfl,
       WP.block_append_iff]
     refine WP.mono (xld_ok (by rw [o1.rd, o1.wr, o1.gpr]; exact hr n (by omega_using [hn]))) fun s2 ⟨L2, o2⟩ => ?_
     rw [WP.block_append_iff]
     refine WP.mono (xld_ok (by rw [o2.rd, o2.wr, o2.gpr, o1.rd, o1.wr, o1.gpr]; exact hr' n (by omega_using [hn])))
       fun s3 ⟨L3, o3⟩ => ?_
-    refine WP.mono (dotMac_ok s3) fun s4 ⟨M5, M6, o4⟩ => ⟨fun k hk => ?_, (((o1.trans o2).trans o3).trans o4).mono (by simp)⟩
+    refine WP.mono (dotOp_ok s3 n) fun s4 ⟨M5, M6, o4⟩ => ⟨fun k hk => ?_, (((o1.trans o2).trans o3).trans o4).mono (by simp)⟩
     have x0 : s3.xmm .xmm0 = s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (1024 * n)) 128 := by
       rw [o3.xmm _ (by decide), L2, o1.mem, o1.gpr]
     have x1 : s3.xmm .xmm1 = s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (1024 * n)) 128 := by
@@ -418,10 +418,10 @@ theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀
     rw [← x0] at a0 a1
     rw [← x1] at b0 b1
     refine ⟨?_, ?_⟩
-    · rw [M5, qword_macE hk (by rw [x5, (A1 k hk).1, a0, b0]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hk])), x5,
+    · rw [M5, acc_succ, qword_macE hk (by rw [x5, (A1 k hk).1, a0, b0]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hk])), x5,
         (A1 k hk).1, a0, b0]
       rfl
-    · rw [M6, qword_macO hk (by rw [x6, (A1 k hk).2, a1, b1]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hk])), x6,
+    · rw [M6, acc_succ, qword_macO hk (by rw [x6, (A1 k hk).2, a1, b1]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hk])), x6,
         (A1 k hk).2, a1, b1]
       rfl
 
@@ -435,7 +435,7 @@ theorem dotPlain_ok {s : State} (hc : VConsts s) :
 
 /-- The sum times `2⁻³²`, times `2⁶⁴` times `2⁻³²`: the sum modulo `q`. -/
 theorem plain_dw {x : BitVec 128} {P : Nat} {e : Nat} (he : e < 4)
-    (hx : (dword x e).toNat = (Fin.ofNat q P * montgomeryRInv).val) :
+    (hx : (dword x e).toNat % q = (Fin.ofNat q P * montgomeryRInv).val) :
     (dword (csubV (montV x r2V r2V)) e).toNat = (Fin.ofNat q P : Zq).val := by
   have hzo : ∀ j < 2, dword r2V (2 * j) = dword r2V (2 * j + 1) := fun j hj => by
     rw [dword_r2V (by omega_using [hj]), dword_r2V (by omega_using [hj])]
@@ -444,7 +444,7 @@ theorem plain_dw {x : BitVec 128} {P : Nat} {e : Nat} (he : e < 4)
     exact Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_lt_of_le (dword x i).isLt (Nat.le_refl _) (by decide)) (by decide)
   have hm := dword_montV hzo hb he
   rw [dword_csubV _ he, csubL_toNat (by rw [hm]; exact mont_lt (hb e he)), hm, condSub_mont (hb e he), mont_inverse,
-    dword_r2V he, hx]
+    dword_r2V he, Nat.mul_assoc, ← Nat.mod_mul_mod, hx, ← Nat.mul_assoc]
   have h3 : ∀ (z : Zq) (a b : Nat), a < q → b < q → (z.val * a * b) % q = (z * Fin.ofNat q a * Fin.ofNat q b).val :=
     fun z a b ha hb => by
       rw [Fin.val_mul, Fin.val_mul, Fin.val_ofNat, Fin.val_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb,
@@ -468,13 +468,13 @@ structure DI (o a b : Addr) (c : Nat) (s₀ : State) (i : Nat) (s : State) : Pro
   done : ∀ k < 4 * i, (coeffAt s.mem o k).toNat = (dotP s₀.mem a b c k).val
 
 section
-variable {o a b : Addr} {c : Nat} {s₀ : State} (hc7 : c ≤ 7) (hwo : pR o ∈ s₀.wr)
+variable {o a b : Addr} {c : Nat} {s₀ : State} (hc0 : 0 < c) (hc7 : c ≤ 7) (hwo : pR o ∈ s₀.wr)
   (hra : ∀ j < c, ∀ k, k + 4 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (a + BitVec.ofNat 64 (1024 * j)) k) 16)
   (hrb : ∀ j < c, ∀ k, k + 4 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (b + BitVec.ofNat 64 (1024 * j)) k) 16)
   (hda : ∀ j < c, (pR (a + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
   (hdb : ∀ j < c, (pR (b + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
   (hA : ∀ j < c, ∀ k < 256, famV s₀.mem a j k < 3 * q) (hB : ∀ j < c, ∀ k < 256, famV s₀.mem b j k < 3 * q)
-include hc7 hwo hra hrb hda hdb hA hB
+include hc0 hc7 hwo hra hrb hda hdb hA hB
 
 theorem step {i : Nat} (hi : i < 64) {s : State} (hI : DI o a b c s₀ i s) :
     WP isa (.block (dotBodyS c ++ ([.alu .sub .rcx (.imm 1)] : List Instr))) s fun s' =>
@@ -487,19 +487,16 @@ theorem step {i : Nat} (hi : i < 64) {s : State} (hI : DI o a b c s₀ i s) :
       coeffAt_frame hI.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd j hj) (by rw [n_eq]; omega_using [hi, he])]
   simp only [dotBodyS, List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (dotZero_ok s) fun s1 ⟨z5, z6, o1⟩ => ?_
-  rw [WP.block_append_iff]
   refine WP.mono (macs_ok hc7 (Av := fun j t => famV s₀.mem a j (4 * i + t)) (Bv := fun j t => famV s₀.mem b j (4 * i + t))
     (fun j hj t ht => hA j hj _ (by omega_using [hi, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, ht]))
     (fun j hj => by
-      rw [o1.rd, o1.wr, o1.gpr, hI.r10, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hra j hj _ j0)
+      rw [hI.r10, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hra j hj _ j0)
     (fun j hj => by
-      rw [o1.rd, o1.wr, o1.gpr, hI.rdx, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hrb j hj _ j0)
-    (fun j hj e he => by rw [o1.mem, o1.gpr, hI.r10]; exact hv a hda j hj e he)
-    (fun j hj e he => by rw [o1.mem, o1.gpr, hI.rdx]; exact hv b hdb j hj e he)
-    (fun k hk => by rw [z5, z6]; exact ⟨by simp [qword, dsum], by simp [qword, dsum]⟩) c (Nat.le_refl _))
-    fun s2 ⟨A2, o2⟩ => ?_
-  have o12 := o1.trans o2
+      rw [hI.rdx, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hrb j hj _ j0)
+    (fun j hj e he => by rw [hI.r10]; exact hv a hda j hj e he)
+    (fun j hj e he => by rw [hI.rdx]; exact hv b hdb j hj e he)
+    c (Nat.le_refl _)) fun s2 ⟨A2, o12⟩ => ?_
+  simp only [AccS, acc_pos hc0] at A2
   rw [WP.block_append_iff]
   refine WP.mono (dotRed_ok (xonly_vconsts o12 hI.vc (by decide) (by decide))) fun s3 ⟨R3, o3⟩ => ?_
   have o13 := o12.trans o3
@@ -511,9 +508,9 @@ theorem step {i : Nat} (hi : i < 64) {s : State} (hI : DI o a b c s₀ i s) :
     intro e he
     rw [P4, x11]
     refine plain_dw he ?_
-    rw [R3, dot_lane (A := fun j t => famV s₀.mem a j (4 * i + t)) (B := fun j t => famV s₀.mem b j (4 * i + t)) hc7
+    rw [R3, (dot_lane (A := fun j t => famV s₀.mem a j (4 * i + t)) (B := fun j t => famV s₀.mem b j (4 * i + t)) hc7
       (fun j hj t ht => hA j hj _ (by omega_using [hi, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, ht]))
-      (fun k hk => (A2 k hk).1) (fun k hk => (A2 k hk).2) he]
+      (fun k hk => (A2 k hk).1) (fun k hk => (A2 k hk).2) he).2]
   have g4 : s4.gpr .r8 = coeffAddr o (4 * i) := by rw [o14.gpr, hI.r8]
   have w0 : InRegions s4.wr (coeffAddr o (4 * i)) 16 := by rw [o14.wr, hI.keep.2.2]; exact f_in hwo j0
   vrund [g4, w0]
@@ -556,7 +553,7 @@ theorem pass_ok (h8 : s₀.gpr .r8 = o) (h10 : s₀.gpr .r10 = a) (hdx : s₀.gp
       by rw [og.keep.gpr (by decide), hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
       og.keep.mono (by simp), ⟨by rw [og.xmm]; exact hc.q, by rw [og.xmm]; exact hc.qinv⟩,
       by rw [og.xmm]; exact h11, by rw [og.mem]; exact Frame.refl _ _, fun k hk => absurd hk (by omega_using [])⟩)
-    (fun i hi u hI => step hc7 hwo hra hrb hda hdb hA hB hi hI)) fun u hI => ⟨⟨fun k hk => ?_, ?_⟩, hI.keep, hI.frame⟩
+    (fun i hi u hI => step hc0 hc7 hwo hra hrb hda hdb hA hB hi hI)) fun u hI => ⟨⟨fun k hk => ?_, ?_⟩, hI.keep, hI.frame⟩
   · rw [n_eq] at hk
     rw [hI.done k (by omega_using [hk])]; exact (dotP s₀.mem a b c k).isLt
   · apply Vector.ext; intro k hk
@@ -580,7 +577,7 @@ theorem dotP_eq {m m' : VG.Mem} {a b : Addr} {c : Nat}
     (fun j hj => by rw [polyAt_get _ _ hk, famV, ha j hj k hk]) (fun j hj => by rw [polyAt_get _ _ hk, famV, hb j hj k hk])]
   rfl
 
-theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
+theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc7 : c ≤ 7)
     (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (dotSse2 c) = true)
     (hctl : ctlOk (dotSse2 c) = true) (s : State) (hs : (sumK false c).pre s) :
     ∃ t s', Exec isa (dotSse2 c) s t s' ∧ abiPreserved s s' ∧ (sumK false c).post s s' := by
@@ -602,7 +599,7 @@ theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
         InRegions (s3.rd ++ s3.wr) (coeffAddr (p + BitVec.ofNat 64 (1024 * j)) k) 16 := fun p hp j hj k hk =>
       ⟨famR p c, by rw [k3.2.1]; exact List.mem_append_left _ hp, by
         rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc7, hj, hk])⟩
-    refine WP.mono (pass_ok (s₀ := s3) hc7 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
+    refine WP.mono (pass_ok (s₀ := s3) hc0 hc7 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
       (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
       (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
       (fun j hj k hk => by rw [famV, m3]; exact pa j hj k (by rw [n_eq]; exact hk))
@@ -614,15 +611,15 @@ theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
   exact ⟨tr, s', he, abiPreserved_of_ctl hctl he (gprPreserved_of hk2 (by decide) hf (by simpa using r1)), hP⟩
 
 theorem sum_verified4 : Verified X86_64.target (dotSse2 4) (Representation.dotContract 4 false X86_64.abi) :=
-  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree false 4) (by taint_decide)) (by sum_implies 4)
 
 theorem sum_verified5 : Verified X86_64.target (dotSse2 5) (Representation.dotContract 5 false X86_64.abi) :=
-  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree false 5) (by taint_decide)) (by sum_implies 5)
 
 theorem sum_verified7 : Verified X86_64.target (dotSse2 7) (Representation.dotContract 7 false X86_64.abi) :=
-  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree false 7) (by taint_decide)) (by sum_implies 7)
 
 end VG.Proof.MlDsa.X86_64.Arith.DotS

@@ -18,44 +18,33 @@ vg_mldsa_dot4:
 	mov r10, rsi
 	mov ecx, 64
 20:
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
 	movdqu xmm0, XMMWORD PTR [r10]
 	movdqu xmm1, XMMWORD PTR [rdx]
-	movdqa xmm2, xmm0
-	psrlq xmm2, 32
-	movdqa xmm3, xmm1
-	psrlq xmm3, 32
-	pmuludq xmm2, xmm3
+	pshufd xmm6, xmm0, 245
+	pshufd xmm3, xmm1, 245
+	pmuludq xmm6, xmm3
 	pmuludq xmm0, xmm1
-	paddq xmm5, xmm0
-	paddq xmm6, xmm2
+	movdqa xmm5, xmm0
 	movdqu xmm0, XMMWORD PTR [r10+1024]
 	movdqu xmm1, XMMWORD PTR [rdx+1024]
-	movdqa xmm2, xmm0
-	psrlq xmm2, 32
-	movdqa xmm3, xmm1
-	psrlq xmm3, 32
+	pshufd xmm2, xmm0, 245
+	pshufd xmm3, xmm1, 245
 	pmuludq xmm2, xmm3
 	pmuludq xmm0, xmm1
 	paddq xmm5, xmm0
 	paddq xmm6, xmm2
 	movdqu xmm0, XMMWORD PTR [r10+2048]
 	movdqu xmm1, XMMWORD PTR [rdx+2048]
-	movdqa xmm2, xmm0
-	psrlq xmm2, 32
-	movdqa xmm3, xmm1
-	psrlq xmm3, 32
+	pshufd xmm2, xmm0, 245
+	pshufd xmm3, xmm1, 245
 	pmuludq xmm2, xmm3
 	pmuludq xmm0, xmm1
 	paddq xmm5, xmm0
 	paddq xmm6, xmm2
 	movdqu xmm0, XMMWORD PTR [r10+3072]
 	movdqu xmm1, XMMWORD PTR [rdx+3072]
-	movdqa xmm2, xmm0
-	psrlq xmm2, 32
-	movdqa xmm3, xmm1
-	psrlq xmm3, 32
+	pshufd xmm2, xmm0, 245
+	pshufd xmm3, xmm1, 245
 	pmuludq xmm2, xmm3
 	pmuludq xmm0, xmm1
 	paddq xmm5, xmm0
@@ -70,11 +59,6 @@ vg_mldsa_dot4:
 	pmuludq xmm2, xmm15
 	paddq xmm6, xmm2
 	por xmm5, xmm6
-	psubd xmm5, xmm15
-	movdqa xmm2, xmm5
-	psrad xmm2, 31
-	pand xmm2, xmm15
-	paddd xmm5, xmm2
 	pshufd xmm4, xmm5, 245
 	pmuludq xmm5, xmm11
 	pmuludq xmm4, xmm11

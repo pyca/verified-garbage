@@ -703,17 +703,33 @@ open VG.Impl.MlKem.X86_64 (xb xmov toY yconst rcxLoop)
 open VG.Spec.MlDsa (q n Poly Zq)
 open VG.Proof.MlDsa (coeffAt polyAt Reduced PolyIs montgomeryRInv)
 
-theorem lane_dotZero : laneSseBlock (toY dotZero) = some dotZero := by decide +kernel
-theorem lane_dotMac : laneSseBlock (toY dotMac) = some dotMac := by decide +kernel
-theorem lane_dotRed : laneSseBlock (toY dotRed) = some dotRed := by decide +kernel
+theorem lane_dotOp : ∀ j, laneSseBlock (toY (dotOp j)) = some (dotOp j)
+  | 0 => by decide +kernel
+  | _ + 1 => (by decide +kernel : laneSseBlock (toY dotMac) = some dotMac)
+
+theorem lane_dotRed : laneSseBlock (toY (dotRed ++ vcsubS .xmm5 .xmm2)) = some (dotRed ++ vcsubS .xmm5 .xmm2) := by
+  decide +kernel
+
+theorem dotRedC_ok {s : State} (hc : VConsts s) :
+    WP isa (.block (dotRed ++ vcsubS .xmm5 .xmm2)) s fun s' =>
+      s'.xmm .xmm5 = Lazy.csubVS (redV (s.xmm .xmm5) (s.xmm .xmm6)) ∧ XOnly [.xmm2, .xmm5, .xmm6] s s' := by
+  rw [WP.block_append_iff]
+  refine WP.mono (dotRed_ok hc) fun s1 ⟨R1, o1⟩ => WP.mono (Q := fun (s2 : State) =>
+    s2.xmm .xmm5 = Lazy.csubVS (redV (s.xmm .xmm5) (s.xmm .xmm6)) ∧ XOnly [.xmm2, .xmm5] s1 s2) ?_
+    fun s2 ⟨R2, o2⟩ => ⟨R2, (o1.trans o2).mono (by simp)⟩
+  obtain hq : s1.xmm .xmm15 = qV := by rw [o1.xmm _ (by decide), hc.q]
+  simp only [vcsubS, xmov, xb]
+  vrun [eval_movdqa]
+  rw [R1, hq]
+  exact ⟨rfl, by xonly⟩
 
 /-- The sums of the first `n` products of the eight coefficients `Av j t`,
 `Bv j t` (`t < 8`) in the quadwords of the lanes of `ymm5` (even `t`) and
-`ymm6` (odd). -/
+`ymm6` (odd), or for `n = 0` anything. -/
 def AccOk (s : State) (Av Bv : Nat → Nat → Nat) (n : Nat) : Prop :=
   ∀ l < 2, ∀ k < 2,
-    (qword (s.lane .xmm5 l) k).toNat = dsum (fun j => Av j (4 * l + 2 * k)) (fun j => Bv j (4 * l + 2 * k)) n ∧
-    (qword (s.lane .xmm6 l) k).toNat = dsum (fun j => Av j (4 * l + 2 * k + 1)) (fun j => Bv j (4 * l + 2 * k + 1)) n
+    (qword (acc n (s.lane .xmm5 l)) k).toNat = dsum (fun j => Av j (4 * l + 2 * k)) (fun j => Bv j (4 * l + 2 * k)) n ∧
+    (qword (acc n (s.lane .xmm6 l)) k).toNat = dsum (fun j => Av j (4 * l + 2 * k + 1)) (fun j => Bv j (4 * l + 2 * k + 1)) n
 
 /-- The first `n` products. -/
 theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀ j < c, ∀ t < 8, Av j t < 3 * q)
@@ -723,28 +739,27 @@ theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀
     (ha : ∀ j < c, ∀ l < 2, ∀ e < 4, (dword (s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (1024 * j) +
       BitVec.ofNat 64 (16 * l)) 128) e).toNat = Av j (4 * l + e))
     (hb : ∀ j < c, ∀ l < 2, ∀ e < 4, (dword (s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (1024 * j) +
-      BitVec.ofNat 64 (16 * l)) 128) e).toNat = Bv j (4 * l + e))
-    (h0 : AccOk s Av Bv 0) :
-    ∀ n ≤ c, WP isa (.block ((List.range n).flatMap fun j => dotLoads j ++ toY dotMac)) s fun s' =>
+      BitVec.ofNat 64 (16 * l)) 128) e).toNat = Bv j (4 * l + e)) :
+    ∀ n ≤ c, WP isa (.block ((List.range n).flatMap fun j => dotLoads j ++ toY (dotOp j))) s fun s' =>
       AccOk s' Av Bv n ∧ YOnly [.xmm0, .xmm1, .xmm2, .xmm3, .xmm5, .xmm6] s s'
   | 0, _ => by
     simp only [List.range_zero, List.flatMap_nil]
     vrund
-    exact ⟨h0, YOnly.refl _ s⟩
+    exact ⟨fun _ _ _ _ => ⟨by simp [acc, qword, dsum], by simp [acc, qword, dsum]⟩, YOnly.refl _ s⟩
   | n + 1, hn => by
     rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
       WP.block_append_iff]
-    refine WP.mono (macs_ok hc hA hB hr hr' ha hb h0 n (by omega_using [hn])) fun s1 ⟨A1, o1⟩ => ?_
+    refine WP.mono (macs_ok hc hA hB hr hr' ha hb n (by omega_using [hn])) fun s1 ⟨A1, o1⟩ => ?_
     rw [dotLoads, show ∀ (x y : Instr) (l : List Instr), [x, y] ++ l = [x] ++ ([y] ++ l) from fun _ _ _ => rfl,
       WP.block_append_iff]
     refine WP.mono (yld_ok (by rw [o1.rd, o1.wr, o1.gpr]; exact hr n (by omega_using [hn]))) fun s2 ⟨L2, o2⟩ => ?_
     rw [WP.block_append_iff]
     refine WP.mono (yld_ok (by rw [o2.rd, o2.wr, o2.gpr, o1.rd, o1.wr, o1.gpr]; exact hr' n (by omega_using [hn])))
       fun s3 ⟨L3, o3⟩ => ?_
-    refine WP.mono (ylanes lane_dotMac (P := fun l t =>
-        t.xmm .xmm5 = macE ((s3.proj l).xmm .xmm5) ((s3.proj l).xmm .xmm0) ((s3.proj l).xmm .xmm1) ∧
-        t.xmm .xmm6 = macO ((s3.proj l).xmm .xmm6) ((s3.proj l).xmm .xmm0) ((s3.proj l).xmm .xmm1))
-      fun l _ => WP.mono (dotMac_ok _) fun t ⟨h5, h6, ht⟩ => ⟨⟨h5, h6⟩, ht⟩) fun s4 ⟨M4, o4⟩ => ⟨?_, ?_⟩
+    refine WP.mono (ylanes (lane_dotOp n) (P := fun l t =>
+        t.xmm .xmm5 = macE (acc n ((s3.proj l).xmm .xmm5)) ((s3.proj l).xmm .xmm0) ((s3.proj l).xmm .xmm1) ∧
+        t.xmm .xmm6 = macO (acc n ((s3.proj l).xmm .xmm6)) ((s3.proj l).xmm .xmm0) ((s3.proj l).xmm .xmm1))
+      fun l _ => WP.mono (dotOp_ok _ n) fun t ⟨h5, h6, ht⟩ => ⟨⟨h5, h6⟩, ht⟩) fun s4 ⟨M4, o4⟩ => ⟨?_, ?_⟩
     · intro l hl k hk
       obtain x0 : (s3.proj l).xmm .xmm0 = s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (1024 * n) +
           BitVec.ofNat 64 (16 * l)) 128 := by
@@ -766,10 +781,10 @@ theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀
       rw [← x1] at b0 b1
       rw [show 4 * l + (2 * k + 1) = 4 * l + 2 * k + 1 by omega_using []] at a1 b1
       refine ⟨?_, ?_⟩
-      · rw [e5, qword_macE hk (by rw [x5, (A1 l hl k hk).1, a0, b0]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hl, hk])), x5,
+      · rw [e5, acc_succ, qword_macE hk (by rw [x5, (A1 l hl k hk).1, a0, b0]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hl, hk])), x5,
           (A1 l hl k hk).1, a0, b0]
         rfl
-      · rw [e6, qword_macO hk (by rw [x6, (A1 l hl k hk).2, a1, b1]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hl, hk])), x6,
+      · rw [e6, acc_succ, qword_macO hk (by rw [x6, (A1 l hl k hk).2, a1, b1]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hl, hk])), x6,
           (A1 l hl k hk).2, a1, b1]
         rfl
     · exact (((o1.trans o2).trans o3).trans o4).mono (by simp)
@@ -789,13 +804,13 @@ structure DI (o a b : Addr) (c : Nat) (s₀ : State) (i : Nat) (s : State) : Pro
   done : ∀ k < 8 * i, (coeffAt s.mem o k).toNat = (dotOut s₀.mem a b c k).val
 
 section
-variable {o a b : Addr} {c : Nat} {s₀ : State} (hc7 : c ≤ 7) (hwo : pR o ∈ s₀.wr)
+variable {o a b : Addr} {c : Nat} {s₀ : State} (hc0 : 0 < c) (hc7 : c ≤ 7) (hwo : pR o ∈ s₀.wr)
   (hra : ∀ j < c, ∀ k, k + 8 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (a + BitVec.ofNat 64 (1024 * j)) k) 32)
   (hrb : ∀ j < c, ∀ k, k + 8 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (b + BitVec.ofNat 64 (1024 * j)) k) 32)
   (hda : ∀ j < c, (pR (a + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
   (hdb : ∀ j < c, (pR (b + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
   (hA : ∀ j < c, ∀ k < 256, famV s₀.mem a j k < 3 * q) (hB : ∀ j < c, ∀ k < 256, famV s₀.mem b j k < 3 * q)
-include hc7 hwo hra hrb hda hdb hA hB
+include hc0 hc7 hwo hra hrb hda hdb hA hB
 
 theorem step {i : Nat} (hi : i < 32) {s : State} (hI : DI o a b c s₀ i s) :
     WP isa (.block (dotBody c ++ ([.alu .sub .rcx (.imm 1)] : List Instr))) s fun s' =>
@@ -809,37 +824,33 @@ theorem step {i : Nat} (hi : i < 32) {s : State} (hI : DI o a b c s₀ i s) :
       coeffAt_frame hI.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd j hj) (by rw [n_eq]; omega_using [hi, hl, he])]
   simp only [dotBody, List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (ylanes lane_dotZero (P := fun l t => t.xmm .xmm5 = 0 ∧ t.xmm .xmm6 = 0)
-    fun l _ => WP.mono (dotZero_ok _) fun t ⟨h5, h6, ht⟩ => ⟨⟨h5, h6⟩, ht⟩) fun s1 ⟨Z1, o1⟩ => ?_
-  rw [WP.block_append_iff]
   refine WP.mono (macs_ok hc7 (Av := fun j t => famV s₀.mem a j (8 * i + t)) (Bv := fun j t => famV s₀.mem b j (8 * i + t))
     (fun j hj t ht => hA j hj _ (by omega_using [hi, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, ht]))
     (fun j hj => by
-      rw [o1.rd, o1.wr, o1.gpr, hI.r10, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hra j hj _ j0)
+      rw [hI.r10, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hra j hj _ j0)
     (fun j hj => by
-      rw [o1.rd, o1.wr, o1.gpr, hI.rdx, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hrb j hj _ j0)
-    (fun j hj l hl e he => by rw [o1.mem, o1.gpr, hI.r10]; exact hv a hda j hj l hl e he)
-    (fun j hj l hl e he => by rw [o1.mem, o1.gpr, hI.rdx]; exact hv b hdb j hj l hl e he)
-    (fun l hl k hk => by
-      obtain e5 : s1.lane .xmm5 l = _ := (Z1 l hl).1
-      obtain e6 : s1.lane .xmm6 l = _ := (Z1 l hl).2
-      rw [e5, e6]; exact ⟨by simp [qword, dsum], by simp [qword, dsum]⟩) c (Nat.le_refl _)) fun s2 ⟨A2, o2⟩ => ?_
-  obtain o12 := o1.trans o2
+      rw [hI.rdx, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hrb j hj _ j0)
+    (fun j hj l hl e he => by rw [hI.r10]; exact hv a hda j hj l hl e he)
+    (fun j hj l hl e he => by rw [hI.rdx]; exact hv b hdb j hj l hl e he)
+    c (Nat.le_refl _)) fun s2 ⟨A2, o12⟩ => ?_
+  simp only [AccOk, acc_pos hc0] at A2
   rw [WP.block_append_iff]
-  refine WP.mono (ylanes lane_dotRed (P := fun l t => t.xmm .xmm5 = csubV (redV ((s2.proj l).xmm .xmm5) ((s2.proj l).xmm .xmm6)))
-    fun l hl => WP.mono (dotRed_ok (yonly_yconsts o12 hI.yc (by decide) (by decide) l hl)) fun t ⟨h5, ht⟩ => ⟨h5, ht⟩)
+  refine WP.mono (ylanes lane_dotRed (P := fun l t => t.xmm .xmm5 = Lazy.csubVS (redV ((s2.proj l).xmm .xmm5) ((s2.proj l).xmm .xmm6)))
+    fun l hl => WP.mono (dotRedC_ok (yonly_yconsts o12 hI.yc (by decide) (by decide) l hl)) fun t ⟨h5, ht⟩ => ⟨h5, ht⟩)
     fun s3 ⟨R3, o3⟩ => ?_
   obtain o13 := o12.trans o3
   -- the eight results
   obtain hres : ∀ l < 2, ∀ e < 4, (dword (s3.lane .xmm5 l) e).toNat = (dotOut s₀.mem a b c (8 * i + 4 * l + e)).val := by
     intro l hl e he
     obtain e3 : s3.lane .xmm5 l = _ := R3 l hl
-    rw [e3, dot_lane (e := (s2.proj l).xmm .xmm5) (o := (s2.proj l).xmm .xmm6)
+    obtain ⟨d1, d2⟩ := dot_lane (e := (s2.proj l).xmm .xmm5) (o := (s2.proj l).xmm .xmm6)
       (A := fun j t => famV s₀.mem a j (8 * i + (4 * l + t)))
       (B := fun j t => famV s₀.mem b j (8 * i + (4 * l + t))) hc7
       (fun j hj t ht => hA j hj _ (by omega_using [hi, hl, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, hl, ht]))
       (fun k hk => by rw [State.proj_xmm]; exact (A2 l hl k hk).1)
-      (fun k hk => by rw [State.proj_xmm, (A2 l hl k hk).2]; simp only [Nat.add_assoc]) he]
+      (fun k hk => by rw [State.proj_xmm, (A2 l hl k hk).2]; simp only [Nat.add_assoc]) he
+    rw [e3, Lazy.dword_csubVS _ he, Lazy.csubS_toNat d1]
+    refine d2.trans ?_
     simp only [dotOut, Nat.add_assoc]
   obtain g3 : s3.gpr .r8 = coeffAddr o (8 * i) := by rw [o13.gpr, hI.r8]
   obtain w0 : InRegions s3.wr (s3.gpr .r8) 32 := by
@@ -890,7 +901,7 @@ theorem pass_ok (h8 : s₀.gpr .r8 = o) (h10 : s₀.gpr .r10 = a) (hdx : s₀.gp
       by rw [og.keep.gpr (by decide), hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
       og.keep.mono (by simp), ylanes_gpr (s := s₀) (og.lane hy) (YOnly.refl [] s₀) hc (by decide) (by decide),
       by rw [og.mem]; exact Frame.refl _ _, fun k hk => absurd hk (by omega_using [])⟩)
-    (fun i hi u hI => step hc7 hwo hra hrb hda hdb hA hB hi hI)) fun u hI => ⟨⟨fun k hk => ?_, ?_⟩, hI.keep, hI.frame⟩
+    (fun i hi u hI => step hc0 hc7 hwo hra hrb hda hdb hA hB hi hI)) fun u hI => ⟨⟨fun k hk => ?_, ?_⟩, hI.keep, hI.frame⟩
   · rw [n_eq] at hk
     rw [hI.done k (by omega_using [hk])]; exact (dotOut s₀.mem a b c k).isLt
   · apply Vector.ext; intro k hk
@@ -915,7 +926,7 @@ theorem dotOut_eq {m m' : VG.Mem} {a b : Addr} {c : Nat}
     (fun j hj => by rw [polyAt_get _ _ hk, famV, ha j hj k hk]) (fun j hj => by rw [polyAt_get _ _ hk, famV, hb j hj k hk])]
   rfl
 
-theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
+theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc7 : c ≤ 7)
     (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (dotAvx2 c) = true)
     (hctl : ctlOk (dotAvx2 c) = true) (s : State) (hs : (sumK true c).pre s) :
     ∃ t s', Exec isa (dotAvx2 c) s t s' ∧ abiPreserved s s' ∧ (sumK true c).post s s' := by
@@ -938,7 +949,7 @@ theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
         InRegions (s3.rd ++ s3.wr) (coeffAddr (p + BitVec.ofNat 64 (1024 * j)) k) 32 := fun p hp j hj k hk =>
       ⟨famR p c, by rw [k3.2.1]; exact List.mem_append_left _ hp, by
         rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc7, hj, hk])⟩
-    refine WP.seq (WP.mono (pass_ok (s₀ := s3) hc7 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
+    refine WP.seq (WP.mono (pass_ok (s₀ := s3) hc0 hc7 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
       (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
       (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
       (fun j hj k hk => by rw [famV, m3]; exact pa j hj k (by rw [n_eq]; exact hk))
@@ -952,15 +963,15 @@ theorem sum_correct {c : Nat} (hc7 : c ≤ 7)
   exact ⟨tr, s', he, abiPreserved_of_ctl hctl he (gprPreserved_of hk2 (by decide) hf (by simpa using r1)), hP⟩
 
 theorem sum_verified4 : Verified X86_64.target (dotAvx2 4) (Representation.dotContract 4 true X86_64.abi) :=
-  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 4) (by taint_decide)) (by sum_implies 4)
 
 theorem sum_verified5 : Verified X86_64.target (dotAvx2 5) (Representation.dotContract 5 true X86_64.abi) :=
-  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 5) (by taint_decide)) (by sum_implies 5)
 
 theorem sum_verified7 : Verified X86_64.target (dotAvx2 7) (Representation.dotContract 7 true X86_64.abi) :=
-  Verified.of_correct (sum_correct (by decide) (by decide +kernel) (by decide +kernel))
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 7) (by taint_decide)) (by sum_implies 7)
 
 end VG.Proof.MlDsa.X86_64.Arith.YDot
