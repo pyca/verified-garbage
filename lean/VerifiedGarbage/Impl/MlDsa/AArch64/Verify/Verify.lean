@@ -30,10 +30,11 @@ and `w′₁`.
    `x24 ← x24 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to the seed, `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
    (key generation's `expA`), and `c = SampleInBall(c̃)`. Each sampler's
-   result is ANDed into `x24`, and its output masked with it (`sampled`):
-   a sampler that fails leaves its output unspecified, and masking makes it
-   reduced (zero) without a branch on the result, which is not a function
-   of the inputs when it fails.
+   result is ANDed into `x24`. A sampler that fails leaves its output
+   unspecified, and masking it with the result makes it reduced (zero):
+   without a branch on the result (`sampled`), but for the matrix's
+   three-at-a-time sampler, whose result is a function of `ρ` and which is
+   masked only if it failed (`mask3`).
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))`, `w′₁ = UseHint(h[r], w′)`,
    and its `SimpleBitPack` to `w1Encode(w′₁)`.
@@ -41,8 +42,7 @@ and `w′₁`.
    a branch.
 
 It returns `x24`. Every address and branch depends only on the pointers,
-the public key and the signature (which the function may leak), and not on
-the results of the samplers.
+the public key and the signature (which the function may leak).
 -/
 
 @[expose] public section

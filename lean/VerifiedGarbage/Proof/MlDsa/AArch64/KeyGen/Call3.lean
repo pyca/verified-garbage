@@ -73,16 +73,17 @@ theorem rej3At_ok {S : Nat} (hS : S < 2 ^ 64) {P : Prims} (C : CalleeOk S P.rej3
   exact hq
 
 theorem rej3At_tr {S : Nat} {P : Prims} (C : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S))
+    (hr : RetPub (rejNTT3Contract AArch64.abi S) P.rej3)
     {rbs wbs : List (Reg × Nat)} (hB : LayOk (rbs ++ wbs)) {seed a ss : Ptr} (hc : rej3Chk rbs wbs seed a ss = true)
     {Q : State → State → Prop}
     (hQ : ∀ x y, Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧
       bytesAt x.mem (pa x seed) 102 = bytesAt y.mem (pa y seed) 102 ∧ SameB x y) :
-    RelCT isa Q (rej3At P ss seed a) fun _ _ => True := by
+    RelCT isa Q (rej3At P ss seed a) fun x y => (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32 := by
   have hc' := hc
   simp only [rej3Chk, Bool.and_eq_true, and_assoc] at hc'
   obtain ⟨_, _, _, c4, c5, c6, _, _⟩ := hc'
   have hb : seed.1 ∈ bases ∧ a.1 ∈ bases ∧ ss.1 ∈ bases := ⟨ptr_bs hB c4, ptr_bs hB c5, ptr_bs hB c6⟩
-  refine callAt_tr C (rej3_args hB c4 c5 c6) (by simp only [List.map_cons, List.map_nil]; decide)
+  refine callAt_trRet C hr (rej3_args hB c4 c5 c6) (by simp only [List.map_cons, List.map_nil]; decide)
     fun x y x1 y1 hp h1 h2 => ?_
   obtain ⟨Lx, Ly, hsd, e⟩ := hQ x y hp
   refine ⟨_, _, rej3_pre Lx hc h1, ?_, ?_, (rej3_cov Lx hc).1, (rej3_cov Lx hc).2, ?_, ?_⟩

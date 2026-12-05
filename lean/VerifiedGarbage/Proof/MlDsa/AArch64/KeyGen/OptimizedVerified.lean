@@ -845,7 +845,7 @@ theorem matrixThree_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF
     {σ : State} (hp : kgPre p S σ) {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) {s : State}
     (h : GS p σ (3*g) 3 s) (hr : MatrixPrefixes p σ 3 s) :
     WP isa (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g)))
-      (.seq (.block and24) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (aP (3*g)) 768))) s (fun t => KSamp p σ (3*g+3) 0 t ∧ MatrixPrefixes p σ 3 t) := by
+      (.seq (.block and24) (mask3 (aP (3*g))))) s (fun t => KSamp p σ (3*g+3) 0 t ∧ MatrixPrefixes p σ 3 t) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.ks.k1.kc.lay hF hp
   refine WP.seq (WP.mono (rej3At_ok hP.s64 hP.rej3 L
@@ -861,7 +861,7 @@ theorem matrixThree_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF
   have L20 := L2.post hP20
   have hr20 : (s20.gpr .x0).setWidth 32 = 0 ∨ (s20.gpr .x0).setWidth 32 = 1 := by
     rw [h20.get .x0]; exact hr01
-  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L20 (a := aP (3*g)) (N := 48) (by decide) (by decide) (by layd) (by layd) hr20)
+  refine WP.mono (mask3_ok L20 (a := aP (3*g)) (by layd) (by layd) hr20)
     fun s3 ⟨hP3,k3,hco⟩ => ?_
   have hP23 := PPostB.app hP20 hP3 (sc_bases _ (by simp))
   have hP13 := PPostB.app hP2 hP23 (sc_bases _ (by simp))
@@ -929,19 +929,11 @@ open VG.Impl.MlDsa.AArch64.Optimized.MatrixMask
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
 
-theorem matrixTail_tr {p : Params} {S j : Nat} (hj : j<80) :
-    RelCT isa (Two p S) (.seq (.block and24) (code (aP j) 768)) fun _ _ => True :=
-  RelCT.seq (Two.step (block_nomem_tr fun i hi _ => by
-    simp only [and24,List.mem_singleton] at hi; subst hi; rfl)
-    fun x _ => WP.mono (and24_ok x) fun _ ⟨o,_⟩ =>
-      ⟨[],postB_of_keep o.keep (by decide) (by rw [o.mem]; exact Frame.refl _ _)⟩)
-    (taintRel [.x28] (fun _ _ h => Two.x28 h) (mask3_taint j hj))
-
 theorem matrixThree_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
     {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) : Piece p S (fun σ s => GS p σ (3*g) 3 s ∧ MatrixPrefixes p σ 3 s)
       (fun σ s => KSamp p σ (3*g+3) 0 s ∧ MatrixPrefixes p σ 3 s)
       (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g)))
-        (.seq (.block and24) (code (aP (3*g)) 768))) := by
+        (.seq (.block and24) (mask3 (aP (3*g))))) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   refine ⟨fun _ _ hp h => matrixThree_ok hP hF hp hg h.1 h.2,
     rel_of (Q := fun x y => Two p S x y ∧
@@ -952,9 +944,10 @@ theorem matrixThree_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} 
     unfold rej3Chk; lay
   have ok := fun x (L : Lay S kgR (kgW p) x) => WP.mono (rej3At_ok hP.s64 hP.rej3 L hc)
     fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
-  exact RelCT.seq (RelCT.two (fun _ _ h => h.1)
-    (rej3At_tr hP.rej3 (kgOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) (matrixTail_tr (by omega_using [hg, hkl]))
+  exact RelCT.seq (postDepQ (F := fun x x' => ∃ W,PostB S x x' W)
+    (rej3At_tr hP.rej3 hP.rej3Ret (kgOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
+    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨(h.1.post hx hy).x28,hr⟩)
+    (mask3_tr (by omega_using [hg, hkl]))
 
 theorem matrixPrefixes_piece {p : Params} (hF : PFacts p) {S : Nat} :
     Piece p S (KSamp p · 0 0) (fun σ s => KSamp p σ 0 0 s ∧ MatrixPrefixes p σ 3 s)

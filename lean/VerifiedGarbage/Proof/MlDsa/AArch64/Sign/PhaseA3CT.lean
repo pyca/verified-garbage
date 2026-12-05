@@ -98,18 +98,6 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Sign
 
-theorem postDepQ {Q R T : State → State → Prop} {c : Prog isa} {F : State → State → Prop}
-    (htr : RelCT isa Q c R) (hw : ∀ x y,Q x y → (WP isa c x (F x)) ∧ (WP isa c y (F y)))
-    (hq : ∀ x y x' y',Q x y → F x x' → F y y' → R x' y' → T x' y') : RelCT isa Q c T := by
-  intro x y tx ty x' y' hp ex ey
-  obtain ⟨ht,hr⟩ := htr x y tx ty x' y' hp ex ey
-  obtain ⟨hx,hy⟩ := hw x y hp
-  obtain ⟨_,u,eu,hu⟩ := hx
-  obtain ⟨_,v,ev,hv⟩ := hy
-  obtain ⟨_,rfl⟩ := Exec.det ex eu
-  obtain ⟨_,rfl⟩ := Exec.det ey ev
-  exact ⟨ht,hq x y x' y' hp hu hv hr⟩
-
 /-- Two runs of `ExpandA` after `e` entries, with `ρ` in the seed slots and the same `x24`. -/
 abbrev RI (p : Params) (D e : Nat) : State → State → Prop :=
   RR p D (fun σ s => IR p D σ e s) fun x y => x.gpr .x24 = y.gpr .x24

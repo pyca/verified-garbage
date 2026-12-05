@@ -217,6 +217,7 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   add : CalleeOk S P.add (addContract AArch64.abi S)
   rejNtt : CalleeOk S P.rejNtt (rejNTTContract AArch64.abi S)
   rej3 : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S)
+  rej3Ret : RetPub (rejNTT3Contract AArch64.abi S) P.rej3
   ball : CalleeOk S P.ball (sampleInBallContract AArch64.abi S)
   power2Round : CalleeOk S P.power2Round (power2RoundContract AArch64.abi S)
   normLt : CalleeOk S P.normLt (normLtContract AArch64.abi S)

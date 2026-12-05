@@ -31,7 +31,8 @@ samplers' working space after those (`oR4`, 8 KiB).
    entries and four of that of `s₁ ‖ s₂`'s, where they can. After each call, `x24 ← x24 ∧ result`,
    and a failed sampler's polynomial is zeroed (`mask`, or by the masked
    four-way sampler), so that every polynomial is reduced, and small,
-   whatever the samplers return, without a branch.
+   whatever the samplers return, without a branch, but after the sampler of
+   three of `Â`'s entries, whose result is public (`mask3`).
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
 4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, `Power2Round`, and
    `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
