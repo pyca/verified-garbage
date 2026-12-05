@@ -407,7 +407,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 49152
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 34816
@@ -423,7 +423,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 51200
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 35840
@@ -439,7 +439,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 53248
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 36864
@@ -455,7 +455,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 55296
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 37888
@@ -478,7 +478,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 49152
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 38912
@@ -494,7 +494,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 51200
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 39936
@@ -510,7 +510,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 53248
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 40960
@@ -526,7 +526,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 55296
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 41984
@@ -549,7 +549,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 49152
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 43008
@@ -565,7 +565,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 51200
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 44032
@@ -581,7 +581,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, rbx
 	add rcx, 53248
 	mov r8d, r14d
-	call QWORD PTR [rsp+80]
+	call QWORD PTR [rsp+64]
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 45056
@@ -630,7 +630,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 128
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 35840
 	mov esi, 4
@@ -638,7 +638,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 256
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 4
@@ -646,7 +646,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 384
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 37888
 	mov esi, 4
@@ -654,7 +654,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 512
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 38912
 	mov esi, 4
@@ -662,7 +662,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 640
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 39936
 	mov esi, 4
@@ -670,7 +670,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 768
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 40960
 	mov esi, 4
@@ -678,7 +678,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 896
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 41984
 	mov esi, 4
@@ -686,7 +686,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 1024
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 43008
 	mov esi, 4
@@ -694,7 +694,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 1152
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 44032
 	mov esi, 4
@@ -702,7 +702,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 1280
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 45056
 	mov esi, 4
@@ -710,7 +710,7 @@ vg_mldsa65_keygen_shared:
 	mov rcx, r13
 	add rcx, 1408
 	mov r8d, 128
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+56]
 	mov rdi, rbx
 	add rdi, 34816
 	mov rsi, rbx
@@ -752,29 +752,11 @@ vg_mldsa65_keygen_shared:
 	add rdi, 46080
 	mov rsi, rbx
 	add rsi, 39936
-	call QWORD PTR [rsp+24]
-	mov rdi, rbx
-	add rdi, 46080
-	mov rsi, rbx
-	add rsi, 47104
-	mov rdx, rbx
-	add rdx, 48128
-	call QWORD PTR [rsp+72]
-	mov rdi, rbx
-	add rdi, 47104
-	mov esi, 1023
 	mov rdx, r12
 	add rdx, 32
-	mov ecx, 320
-	call QWORD PTR [rsp+56]
-	mov rdi, rbx
-	add rdi, 48128
-	mov esi, 4095
-	mov edx, 4096
 	mov rcx, r13
 	add rcx, 1536
-	mov r8d, 416
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+24]
 	mov rdi, rbx
 	add rdi, 46080
 	mov rsi, rbx
@@ -791,29 +773,11 @@ vg_mldsa65_keygen_shared:
 	add rdi, 46080
 	mov rsi, rbx
 	add rsi, 40960
-	call QWORD PTR [rsp+24]
-	mov rdi, rbx
-	add rdi, 46080
-	mov rsi, rbx
-	add rsi, 47104
-	mov rdx, rbx
-	add rdx, 48128
-	call QWORD PTR [rsp+72]
-	mov rdi, rbx
-	add rdi, 47104
-	mov esi, 1023
 	mov rdx, r12
 	add rdx, 352
-	mov ecx, 320
-	call QWORD PTR [rsp+56]
-	mov rdi, rbx
-	add rdi, 48128
-	mov esi, 4095
-	mov edx, 4096
 	mov rcx, r13
 	add rcx, 1952
-	mov r8d, 416
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+24]
 	mov rdi, rbx
 	add rdi, 46080
 	mov rsi, rbx
@@ -830,29 +794,11 @@ vg_mldsa65_keygen_shared:
 	add rdi, 46080
 	mov rsi, rbx
 	add rsi, 41984
-	call QWORD PTR [rsp+24]
-	mov rdi, rbx
-	add rdi, 46080
-	mov rsi, rbx
-	add rsi, 47104
-	mov rdx, rbx
-	add rdx, 48128
-	call QWORD PTR [rsp+72]
-	mov rdi, rbx
-	add rdi, 47104
-	mov esi, 1023
 	mov rdx, r12
 	add rdx, 672
-	mov ecx, 320
-	call QWORD PTR [rsp+56]
-	mov rdi, rbx
-	add rdi, 48128
-	mov esi, 4095
-	mov edx, 4096
 	mov rcx, r13
 	add rcx, 2368
-	mov r8d, 416
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+24]
 	mov rdi, rbx
 	add rdi, 46080
 	mov rsi, rbx
@@ -869,29 +815,11 @@ vg_mldsa65_keygen_shared:
 	add rdi, 46080
 	mov rsi, rbx
 	add rsi, 43008
-	call QWORD PTR [rsp+24]
-	mov rdi, rbx
-	add rdi, 46080
-	mov rsi, rbx
-	add rsi, 47104
-	mov rdx, rbx
-	add rdx, 48128
-	call QWORD PTR [rsp+72]
-	mov rdi, rbx
-	add rdi, 47104
-	mov esi, 1023
 	mov rdx, r12
 	add rdx, 992
-	mov ecx, 320
-	call QWORD PTR [rsp+56]
-	mov rdi, rbx
-	add rdi, 48128
-	mov esi, 4095
-	mov edx, 4096
 	mov rcx, r13
 	add rcx, 2784
-	mov r8d, 416
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+24]
 	mov rdi, rbx
 	add rdi, 46080
 	mov rsi, rbx
@@ -908,29 +836,11 @@ vg_mldsa65_keygen_shared:
 	add rdi, 46080
 	mov rsi, rbx
 	add rsi, 44032
-	call QWORD PTR [rsp+24]
-	mov rdi, rbx
-	add rdi, 46080
-	mov rsi, rbx
-	add rsi, 47104
-	mov rdx, rbx
-	add rdx, 48128
-	call QWORD PTR [rsp+72]
-	mov rdi, rbx
-	add rdi, 47104
-	mov esi, 1023
 	mov rdx, r12
 	add rdx, 1312
-	mov ecx, 320
-	call QWORD PTR [rsp+56]
-	mov rdi, rbx
-	add rdi, 48128
-	mov esi, 4095
-	mov edx, 4096
 	mov rcx, r13
 	add rcx, 3200
-	mov r8d, 416
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+24]
 	mov rdi, rbx
 	add rdi, 46080
 	mov rsi, rbx
@@ -947,29 +857,11 @@ vg_mldsa65_keygen_shared:
 	add rdi, 46080
 	mov rsi, rbx
 	add rsi, 45056
-	call QWORD PTR [rsp+24]
-	mov rdi, rbx
-	add rdi, 46080
-	mov rsi, rbx
-	add rsi, 47104
-	mov rdx, rbx
-	add rdx, 48128
-	call QWORD PTR [rsp+72]
-	mov rdi, rbx
-	add rdi, 47104
-	mov esi, 1023
 	mov rdx, r12
 	add rdx, 1632
-	mov ecx, 320
-	call QWORD PTR [rsp+56]
-	mov rdi, rbx
-	add rdi, 48128
-	mov esi, 4095
-	mov edx, 4096
 	mov rcx, r13
 	add rcx, 3616
-	mov r8d, 416
-	call QWORD PTR [rsp+64]
+	call QWORD PTR [rsp+24]
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

@@ -122,9 +122,9 @@ def packLo (d : Nat) : List Instr :=
   ([vb .vpunpckhqdq .xmm1 .xmm0 .xmm0, .vop (.vshift .psllq .l256 .xmm1 .xmm1 (BitVec.ofNat 8 (2 * d))), vb .vpor .xmm0 .xmm0 .xmm1,
     .movqR .r10 .xmm0, .vop (.vextracti128 .xmm0 .xmm0 1), .movqR .rax .xmm0] : List Instr) ++ packJoin d
 
-/-- The `d` bytes of the group to `[r8]`, for 18 and 20. -/
+/-- The `d` bytes of the group to `[r8]`, for 18, 20 and 26. -/
 def packHi (d : Nat) : List Instr :=
-  [.vop (.vshift .psrldq .l256 .xmm1 .xmm0 (BitVec.ofNat 8 (8 - d / 4))), .vop (.vpblendd .l256 .xmm1 .xmm1 .xmm4 0x11),
+  [.vop (.vpblendd .l256 .xmm1 .xmm0 .xmm4 0x33), .vop (.vshift .psrldq .l256 .xmm1 .xmm1 (BitVec.ofNat 8 (8 - d / 4))),
     .vop (.vpblendd .l256 .xmm0 .xmm0 .xmm4 0xCC), vb .vpor .xmm0 .xmm0 .xmm1, .vmovdquStore .l128 (at_ .r8 0) .xmm0,
     .vop (.vextracti128 .xmm1 .xmm0 1), .vop (.vshift .pslldq .l128 .xmm1 .xmm1 (BitVec.ofNat 8 (16 - d / 2))),
     .vop (.vshift .psrldq .l128 .xmm0 .xmm0 (BitVec.ofNat 8 (d - 16))), .vop (.vbin .vpor .l128 .xmm0 .xmm0 .xmm1),

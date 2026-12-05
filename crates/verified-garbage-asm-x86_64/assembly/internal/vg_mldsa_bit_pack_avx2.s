@@ -149,8 +149,8 @@ vg_mldsa_bit_pack_avx2:
 	vpaddd ymm0, ymm0, ymm1
 	vpsllvd ymm0, ymm0, ymm2
 	vpsrlvq ymm0, ymm0, ymm2
-	vpsrldq ymm1, ymm0, 3
-	vpblendd ymm1, ymm1, ymm4, 17
+	vpblendd ymm1, ymm0, ymm4, 51
+	vpsrldq ymm1, ymm1, 3
 	vpblendd ymm0, ymm0, ymm4, 204
 	vpor ymm0, ymm0, ymm1
 	vmovdqu XMMWORD PTR [r8], xmm0
@@ -191,8 +191,8 @@ vg_mldsa_bit_pack_avx2:
 	vpaddd ymm0, ymm0, ymm1
 	vpsllvd ymm0, ymm0, ymm2
 	vpsrlvq ymm0, ymm0, ymm3
-	vpsrldq ymm1, ymm0, 4
-	vpblendd ymm1, ymm1, ymm4, 17
+	vpblendd ymm1, ymm0, ymm4, 51
+	vpsrldq ymm1, ymm1, 4
 	vpblendd ymm0, ymm0, ymm4, 204
 	vpor ymm0, ymm0, ymm1
 	vmovdqu XMMWORD PTR [r8], xmm0

@@ -22,14 +22,10 @@ open VG.X86_64
 structure Prims where
   /-- `vg_mldsa_ntt` -/
   ntt : Prog isa
-  /-- `vg_mldsa_add` -/
-  add : Prog isa
   /-- `vg_mldsa_rej_bounded_poly` -/
   rejBounded : Prog isa
-  /-- `vg_mldsa_power2round` -/
-  power2Round : Prog isa
-  /-- `vg_mldsa_simple_bit_pack` -/
-  simpleBitPack : Prog isa
+  /-- `vg_mldsa_row_pack` -/
+  rowPack : Prog isa
   /-- `vg_mldsa_bit_pack` -/
   bitPack : Prog isa
   /-- `vg_mldsa_rej_ntt_poly8` -/

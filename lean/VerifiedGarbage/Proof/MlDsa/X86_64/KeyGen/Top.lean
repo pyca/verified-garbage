@@ -49,8 +49,7 @@ open VG.Spec.Sha3 (bytesAt)
 theorem row_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
     Piece p (KRx p (p.ℓ + p.k) p.ℓ i) (KRx p (p.ℓ + p.k) p.ℓ (i + 1)) (row P p i) := by
   unfold row
-  exact (dot_piece hP hF hi).seq ((inv_piece hP hF hi).seq ((addS2_piece hP hF hi).seq
-    ((p2r_piece hP hF hi).seq ((sbp_piece hP hF hi).seq (bp_piece hP hF hi)))))
+  exact (dot_piece hP hF hi).seq ((inv_piece hP hF hi).seq (rp_piece hP hF hi))
 
 /-! ## The keys in memory -/
 

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Lay
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
+public import VerifiedGarbage.Proof.MlDsa.RowPackContract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Started
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
@@ -93,10 +94,8 @@ structure Callee8 (c : Prog isa) : Prop where
 /-- Verified implementations of the primitives key generation calls. -/
 structure PrimsOk (P : Prims) : Prop where
   ntt : Callee P.ntt (fun stk => Proof.MlDsa.nttContract X86_64.abi stk)
-  add : Callee P.add (fun stk => Proof.MlDsa.addContract X86_64.abi stk)
   rejBounded : Callee P.rejBounded (fun stk => Sample.rejBoundedContract X86_64.abi stk)
-  power2Round : Callee P.power2Round (fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
-  simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
+  rowPack : Callee P.rowPack (fun stk => Proof.MlDsa.rowPackContract X86_64.abi stk)
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
   rej8 : Callee8 P.rej8
   rej8Ret : RetPub (Proof.MlDsa.rejNTT8Contract X86_64.abi 24) P.rej8
@@ -507,75 +506,6 @@ theorem ipAt_tr {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {c : Prog isa} {n : St
 
 end
 
-/-! ## Addition -/
-
-section
-variable {p : Params} {f g : Ptr} (hf : PtrOk f) (hg : PtrOk g) (h1 : sepB (kgB p) f 1024 g 1024 = true)
-  (w1 : inB (kgW p) f 1024 = true)
-
-include h1 in
-theorem add_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (rf : Proof.MlDsa.Reduced s.mem (pa s f)) (rg : Proof.MlDsa.Reduced s.mem (pa s g))
-    (hv : s1.gpr .rdi = pa s f ∧ s1.gpr .rsi = pa s g) (hm : s1.mem = s.mem) (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Proof.MlDsa.addContract X86_64.abi stk).pre (s1.callEntry.withRegions [⟨pa s g, 1024⟩] [⟨pa s f, 1024⟩]) := by
-  obtain ⟨i1, i2, _⟩ := sepB_spec h1
-  have L := S.lay
-  have hsp := keep_rsp k
-  sig_pre [Proof.MlDsa.addContract, Proof.MlDsa.accSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [Sig.conj_cons, and_assoc]
-  simp only [hv.1, hv.2]
-  cpre L hsp S.h24
-  · rcases stk with _ | n
-    · trivial
-    · exact ceWf hsp S.h24 hstk
-  · rcases stk with _ | n
-    · trivial
-    · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
-        Sig.conj_cons, Sig.conj]
-      cpre L hsp S.h24
-  · exact (ce_reduced (by rw [hsp]; exact L.stkD i1)).mpr (hm ▸ rf)
-  · exact (ce_reduced (by rw [hsp]; exact L.stkD i2)).mpr (hm ▸ rg)
-
-theorem covers_rw {s : State} {p : Params} (L : Lay kgR (kgW p) s) {a b : Ptr} {la lb : Nat}
-    (ha : inB (kgB p) a la = true) (hb : inB (kgW p) b lb = true) :
-    Covers ([⟨pa s a, la⟩] ++ [⟨pa s b, lb⟩]) (s.rd ++ s.wr) :=
-  Covers.append_left (Covers.cons (L.cR ha) Covers.nil) (Covers.cons (L.cR (inB_mono hb)) Covers.nil)
-
-include hf hg h1 w1 in
-theorem addAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.addContract X86_64.abi stk) {s : State}
-    (S : Site p s) (rf : Proof.MlDsa.Reduced s.mem (pa s f)) (rg : Proof.MlDsa.Reduced s.mem (pa s g)) :
-    WP isa (addAt sfx c f g) s fun s' => Post s s' [⟨pa s f, 1024⟩] ∧ MX s' = MX s ∧
-      Proof.MlDsa.PolyIs s'.mem (pa s f) (Spec.MlDsa.add (Proof.MlDsa.polyAt s.mem (pa s f))
-        (Proof.MlDsa.polyAt s.mem (pa s g))) := by
-  obtain ⟨i1, i2, _⟩ := sepB_spec h1
-  have L := S.lay
-  refine WP.mono (primOk hc (noLd_append (lea_noLd _ _) (lea_noLd _ _)) (glue2_ok hf hg s)
-    (fun stk hs s1 hv hm k => add_pre h1 hs S rf rg hv hm k) (covers_rw L i2 w1)
-    (Covers.cons (L.cW w1) Covers.nil))
-    fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, _, hpost⟩ => ⟨hP, hx, ?_⟩
-  have hsp := keep_rsp k
-  sig_post [Proof.MlDsa.addContract, Proof.MlDsa.accSig, X86_64.abi, VG.X86_64.argRegs] at hpost
-  simp only [hv.1, hv.2, hm₂] at hpost
-  rwa [ce_polyAt (by rw [hsp]; exact L.stkD i1), ce_polyAt (by rw [hsp]; exact L.stkD i2), hm] at hpost
-
-include hf hg h1 w1 in
-theorem addAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.addContract X86_64.abi stk)
-    (hbf : f.1 ∈ kgRegs) (hbg : g.1 ∈ kgRegs) :
-    RelCT isa (fun x y => Two p x y ∧ (Proof.MlDsa.Reduced x.mem (pa x f) ∧ Proof.MlDsa.Reduced x.mem (pa x g)) ∧
-      (Proof.MlDsa.Reduced y.mem (pa y f) ∧ Proof.MlDsa.Reduced y.mem (pa y g))) (addAt sfx c f g) fun _ _ => True := by
-  obtain ⟨i1, i2, _⟩ := sepB_spec h1
-  refine primTr hc (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (fun x y _ => ⟨glue2_ok hf hg x, glue2_ok hf hg y⟩)
-    fun stk hs x y x1 y1 ⟨T, rx, ry⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, add_pre h1 hs T.sx rx.1 rx.2 hv1 hm1 k1, add_pre h1 hs T.sy ry.1 ry.2 hv2 hm2 k2, ?_,
-        by rw [k1.2.1, k1.2.2]; exact covers_rw T.sx.lay i2 w1,
-        by rw [k1.2.2]; exact Covers.cons (T.sx.lay.cW w1) Covers.nil,
-        by rw [k2.2.1, k2.2.2]; exact covers_rw T.sy.lay i2 w1,
-        by rw [k2.2.2]; exact Covers.cons (T.sy.lay.cW w1) Covers.nil, by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Proof.MlDsa.addContract, Proof.MlDsa.accSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hv1.1, hv1.2, hv2.1, hv2.2, keep_rsp k1, keep_rsp k2, T.rsp, T.pa hbf, T.pa hbg, and_self]
-
-end
-
 /-! ## A row's sum of products -/
 
 /-- Polynomial `j` of the family of polynomials from `q`. -/
@@ -691,13 +621,12 @@ theorem dotAt_tr {sfx : String} {cd : Prog isa}
 
 end
 
-/-! ## `Power2Round` -/
+/-! ## A row's `t₁` and `t₀` -/
 
-section
-variable {p : Params} {t t1 t0 : Ptr} (ht : PtrOk t) (ht1 : PtrOk t1) (ht0 : PtrOk t0)
-  (h1 : sepB (kgB p) t 1024 t1 1024 = true) (h2 : sepB (kgB p) t 1024 t0 1024 = true)
-  (h3 : sepB (kgB p) t1 1024 t0 1024 = true)
-  (w1 : inB (kgW p) t1 1024 = true) (w2 : inB (kgW p) t0 1024 = true)
+theorem covers_rw {s : State} {p : Params} (L : Lay kgR (kgW p) s) {a b : Ptr} {la lb : Nat}
+    (ha : inB (kgB p) a la = true) (hb : inB (kgW p) b lb = true) :
+    Covers ([⟨pa s a, la⟩] ++ [⟨pa s b, lb⟩]) (s.rd ++ s.wr) :=
+  Covers.append_left (Covers.cons (L.cR ha) Covers.nil) (Covers.cons (L.cR (inB_mono hb)) Covers.nil)
 
 theorem covers_rww {s : State} {p : Params} (L : Lay kgR (kgW p) s) {a b c : Ptr} {la lb lc : Nat}
     (ha : inB (kgB p) a la = true) (hb : inB (kgW p) b lb = true) (hc : inB (kgW p) c lc = true) :
@@ -705,20 +634,47 @@ theorem covers_rww {s : State} {p : Params} (L : Lay kgR (kgW p) s) {a b c : Ptr
   Covers.append_left (Covers.cons (L.cR ha) Covers.nil)
     (Covers.cons (L.cR (inB_mono hb)) (Covers.cons (L.cR (inB_mono hc)) Covers.nil))
 
-include h1 h2 h3 in
-theorem p2r_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (rt : Proof.MlDsa.Reduced s.mem (pa s t))
-    (hv : s1.gpr .rdi = pa s t ∧ s1.gpr .rsi = pa s t1 ∧ s1.gpr .rdx = pa s t0) (hm : s1.mem = s.mem)
-    (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Proof.MlDsa.power2RoundContract X86_64.abi stk).pre
-      (s1.callEntry.withRegions [⟨pa s t, 1024⟩] [⟨pa s t1, 1024⟩, ⟨pa s t0, 1024⟩]) := by
-  obtain ⟨i1, i2, _⟩ := sepB_spec h1
-  obtain ⟨_, i3, _⟩ := sepB_spec h2
+theorem covers_rrww {s : State} {p : Params} (L : Lay kgR (kgW p) s) {a b c d : Ptr} {la lb lc ld : Nat}
+    (ha : inB (kgB p) a la = true) (hb : inB (kgB p) b lb = true) (hc : inB (kgW p) c lc = true)
+    (hd : inB (kgW p) d ld = true) :
+    Covers ([⟨pa s a, la⟩, ⟨pa s b, lb⟩] ++ [⟨pa s c, lc⟩, ⟨pa s d, ld⟩]) (s.rd ++ s.wr) :=
+  Covers.append_left (Covers.cons (L.cR ha) (Covers.cons (L.cR hb) Covers.nil))
+    (Covers.cons (L.cR (inB_mono hc)) (Covers.cons (L.cR (inB_mono hd)) Covers.nil))
+
+theorem glue4_ok {a b c d : Ptr} (ha : PtrOk a) (hb : PtrOk b) (hc : PtrOk c) (hd : PtrOk d) (s : State) :
+    WP isa (.block (lea .rdi a ++ lea .rsi b ++ lea .rdx c ++ lea .rcx d)) s fun s1 =>
+      ((s1.gpr .rdi = pa s a ∧ s1.gpr .rsi = pa s b ∧ s1.gpr .rdx = pa s c ∧ s1.gpr .rcx = pa s d) ∧ s1.mem = s.mem) ∧
+        Keep MlKem.X86_64.argRegs s s1 := by
+  refine WP.keep _ ?_ (by rfl)
+  unfold lea
+  xrun [sx_ofNat ha.off, sx_ofNat hb.off, sx_ofNat hc.off, sx_ofNat hd.off, hb.ne (r := .rdi) (by decide),
+    hc.ne (r := .rdi) (by decide), hc.ne (r := .rsi) (by decide), hd.ne (r := .rdi) (by decide),
+    hd.ne (r := .rsi) (by decide), hd.ne (r := .rdx) (by decide), List.cons_append, List.nil_append]
+
+section
+variable {p : Params} {t u pk sk : Ptr} (ht : PtrOk t) (hu : PtrOk u) (hpk : PtrOk pk) (hsk : PtrOk sk)
+  (h1 : sepB (kgB p) t 1024 pk 320 = true) (h2 : sepB (kgB p) t 1024 sk 416 = true)
+  (h3 : sepB (kgB p) u 1024 pk 320 = true) (h4 : sepB (kgB p) u 1024 sk 416 = true)
+  (h5 : sepB (kgB p) pk 320 sk 416 = true)
+  (w1 : inB (kgW p) pk 320 = true) (w2 : inB (kgW p) sk 416 = true)
+
+include h1 h2 h3 h4 h5 in
+theorem rp_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
+    (rt : Proof.MlDsa.Reduced s.mem (pa s t)) (ru : Proof.MlDsa.Reduced s.mem (pa s u))
+    (hv : s1.gpr .rdi = pa s t ∧ s1.gpr .rsi = pa s u ∧ s1.gpr .rdx = pa s pk ∧ s1.gpr .rcx = pa s sk)
+    (hm : s1.mem = s.mem) (k : Keep MlKem.X86_64.argRegs s s1) :
+    (Proof.MlDsa.rowPackContract X86_64.abi stk).pre
+      (s1.callEntry.withRegions [⟨pa s t, 1024⟩, ⟨pa s u, 1024⟩] [⟨pa s pk, 320⟩, ⟨pa s sk, 416⟩]) := by
+  obtain ⟨i1, _, _⟩ := sepB_spec h1
+  obtain ⟨i3, _, _⟩ := sepB_spec h3
+  obtain ⟨_, _, _⟩ := sepB_spec h2
+  obtain ⟨_, _, _⟩ := sepB_spec h4
+  obtain ⟨_, _, _⟩ := sepB_spec h5
   have L := S.lay
   have hsp := keep_rsp k
-  sig_pre [Proof.MlDsa.power2RoundContract, Proof.MlDsa.power2RoundSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pre [Proof.MlDsa.rowPackContract, Proof.MlDsa.rowPackSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [Sig.conj_cons, and_assoc]
-  simp only [hv.1, hv.2.1, hv.2.2]
+  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2]
   cpre L hsp S.h24
   · rcases stk with _ | n
     · trivial
@@ -728,43 +684,49 @@ theorem p2r_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
     · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
         Sig.conj_cons, Sig.conj]
       cpre L hsp S.h24
-  exact (ce_reduced (by rw [hsp]; exact L.stkD i1)).mpr (hm ▸ rt)
+  · exact (ce_reduced (by rw [hsp]; exact L.stkD i1)).mpr (hm ▸ rt)
+  · exact (ce_reduced (by rw [hsp]; exact L.stkD i3)).mpr (hm ▸ ru)
 
-include ht ht1 ht0 h1 h2 h3 w1 w2 in
-theorem p2rAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
-    {s : State} (S : Site p s) (rt : Proof.MlDsa.Reduced s.mem (pa s t)) :
-    WP isa (power2RoundAt sfx c t t1 t0) s fun s' => Post s s' [⟨pa s t1, 1024⟩, ⟨pa s t0, 1024⟩] ∧ MX s' = MX s ∧
-      Proof.MlDsa.NatPolyIs s'.mem (pa s t1)
-        ((Proof.MlDsa.polyAt s.mem (pa s t)).map fun c => (Spec.MlDsa.power2Round c).1.toNat) ∧
-      Proof.MlDsa.PolyIs s'.mem (pa s t0)
-        ((Proof.MlDsa.polyAt s.mem (pa s t)).map fun c => Spec.MlDsa.ofInt (Spec.MlDsa.power2Round c).2) := by
-  obtain ⟨i1, i2, _⟩ := sepB_spec h1
+include ht hu hpk hsk h1 h2 h3 h4 h5 w1 w2 in
+theorem rpAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rowPackContract X86_64.abi stk)
+    {s : State} (S : Site p s) (rt : Proof.MlDsa.Reduced s.mem (pa s t)) (ru : Proof.MlDsa.Reduced s.mem (pa s u)) :
+    WP isa (rowPackAt sfx c t u pk sk) s fun s' => Post s s' [⟨pa s pk, 320⟩, ⟨pa s sk, 416⟩] ∧ MX s' = MX s ∧
+      bytesAt s'.mem (pa s pk) 320 = Spec.MlDsa.simpleBitPack ((Spec.MlDsa.add (Proof.MlDsa.polyAt s.mem (pa s t))
+        (Proof.MlDsa.polyAt s.mem (pa s u))).map fun c => (Spec.MlDsa.power2Round c).1.toNat) 1023 ∧
+      bytesAt s'.mem (pa s sk) 416 = Spec.MlDsa.bitPack ((Spec.MlDsa.add (Proof.MlDsa.polyAt s.mem (pa s t))
+        (Proof.MlDsa.polyAt s.mem (pa s u))).map fun c => (Spec.MlDsa.power2Round c).2) 4095 4096 := by
+  obtain ⟨i1, _, _⟩ := sepB_spec h1
+  obtain ⟨i3, _, _⟩ := sepB_spec h3
   have L := S.lay
-  refine WP.mono (primOk hc (noLd_append (noLd_append (lea_noLd _ _) (lea_noLd _ _)) (lea_noLd _ _))
-    (glue3_ok ht ht1 ht0 s) (fun stk hs s1 hv hm k => p2r_pre h1 h2 h3 hs S rt hv hm k) (covers_rww L i1 w1 w2)
-    (covers2 L w1 w2))
+  refine WP.mono (primOk hc (noLd_append (noLd_append (noLd_append (lea_noLd _ _) (lea_noLd _ _)) (lea_noLd _ _))
+      (lea_noLd _ _))
+    (glue4_ok ht hu hpk hsk s) (fun stk hs s1 hv hm k => rp_pre h1 h2 h3 h4 h5 hs S rt ru hv hm k)
+    (covers_rrww L i1 i3 w1 w2) (covers2 L w1 w2))
     fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, _, hpost⟩ => ⟨hP, hx, ?_⟩
   have hsp := keep_rsp k
-  sig_post [Proof.MlDsa.power2RoundContract, Proof.MlDsa.power2RoundSig, X86_64.abi, VG.X86_64.argRegs] at hpost
-  simp only [hv.1, hv.2.1, hv.2.2, hm₂] at hpost
-  rwa [ce_polyAt (by rw [hsp]; exact L.stkD i1), hm] at hpost
+  sig_post [Proof.MlDsa.rowPackContract, Proof.MlDsa.rowPackSig, X86_64.abi, VG.X86_64.argRegs] at hpost
+  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2, hm₂] at hpost
+  rwa [ce_polyAt (by rw [hsp]; exact L.stkD i1), ce_polyAt (by rw [hsp]; exact L.stkD i3), hm] at hpost
 
-include ht ht1 ht0 h1 h2 h3 w1 w2 in
-theorem p2rAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.power2RoundContract X86_64.abi stk)
-    (hbt : t.1 ∈ kgRegs) (hb1 : t1.1 ∈ kgRegs) (hb0 : t0.1 ∈ kgRegs) :
-    RelCT isa (fun x y => Two p x y ∧ Proof.MlDsa.Reduced x.mem (pa x t) ∧ Proof.MlDsa.Reduced y.mem (pa y t))
-      (power2RoundAt sfx c t t1 t0) fun _ _ => True := by
-  obtain ⟨i1, i2, _⟩ := sepB_spec h1
-  refine primTr hc (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
-    (fun x y _ => ⟨glue3_ok ht ht1 ht0 x, glue3_ok ht ht1 ht0 y⟩)
+include ht hu hpk hsk h1 h2 h3 h4 h5 w1 w2 in
+theorem rpAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rowPackContract X86_64.abi stk)
+    (hbt : t.1 ∈ kgRegs) (hbu : u.1 ∈ kgRegs) (hbp : pk.1 ∈ kgRegs) (hbs : sk.1 ∈ kgRegs) :
+    RelCT isa (fun x y => Two p x y ∧ (Proof.MlDsa.Reduced x.mem (pa x t) ∧ Proof.MlDsa.Reduced x.mem (pa x u)) ∧
+      (Proof.MlDsa.Reduced y.mem (pa y t) ∧ Proof.MlDsa.Reduced y.mem (pa y u))) (rowPackAt sfx c t u pk sk)
+      fun _ _ => True := by
+  obtain ⟨i1, _, _⟩ := sepB_spec h1
+  obtain ⟨i3, _, _⟩ := sepB_spec h3
+  refine primTr hc (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
+      (lea_nomem _ _))
+    (fun x y _ => ⟨glue4_ok ht hu hpk hsk x, glue4_ok ht hu hpk hsk y⟩)
     fun stk hs x y x1 y1 ⟨T, rx, ry⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, p2r_pre h1 h2 h3 hs T.sx rx hv1 hm1 k1, p2r_pre h1 h2 h3 hs T.sy ry hv2 hm2 k2, ?_,
-        by rw [k1.2.1, k1.2.2]; exact covers_rww T.sx.lay i1 w1 w2, by rw [k1.2.2]; exact covers2 T.sx.lay w1 w2,
-        by rw [k2.2.1, k2.2.2]; exact covers_rww T.sy.lay i1 w1 w2, by rw [k2.2.2]; exact covers2 T.sy.lay w1 w2,
+      ⟨_, _, _, _, rp_pre h1 h2 h3 h4 h5 hs T.sx rx.1 rx.2 hv1 hm1 k1, rp_pre h1 h2 h3 h4 h5 hs T.sy ry.1 ry.2 hv2 hm2 k2, ?_,
+        by rw [k1.2.1, k1.2.2]; exact covers_rrww T.sx.lay i1 i3 w1 w2, by rw [k1.2.2]; exact covers2 T.sx.lay w1 w2,
+        by rw [k2.2.1, k2.2.2]; exact covers_rrww T.sy.lay i1 i3 w1 w2, by rw [k2.2.2]; exact covers2 T.sy.lay w1 w2,
         by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Proof.MlDsa.power2RoundContract, Proof.MlDsa.power2RoundSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hv1.1, hv1.2.1, hv1.2.2, hv2.1, hv2.2.1, hv2.2.2, keep_rsp k1, keep_rsp k2, T.rsp, T.pa hbt, T.pa hb1,
-    T.pa hb0, and_self]
+  sig_pub [Contract.mxFree, Proof.MlDsa.rowPackContract, Proof.MlDsa.rowPackSig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2, keep_rsp k1, keep_rsp k2, T.rsp,
+    T.pa hbt, T.pa hbu, T.pa hbp, T.pa hbs, and_self]
 
 end
 
@@ -1066,88 +1028,6 @@ theorem rejBAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Sample
   rw [T.pa hbs] at e
   rw [ce_bytesAt' (by decide) (by rw [keep_rsp k1, ← T.pa hbs]; exact T.sx.lay.stkD i1),
     ce_bytesAt' (by decide) (by rw [keep_rsp k2]; exact T.sy.lay.stkD i1), hm1, hm2, e]
-
-end
-
-/-! ## `SimpleBitPack` -/
-
-section
-variable {p : Params} {f out : Ptr} {b len : Nat} (hb : b ∈ Proof.MlDsa.simpleBitPackBounds)
-  (hl : len = 32 * Spec.MlDsa.bitlen b) (hf : PtrOk f) (ho : PtrOk out)
-  (h1 : sepB (kgB p) f 1024 out len = true) (w1 : inB (kgW p) out len = true)
-
-theorem sbp_lt (hb : b ∈ Proof.MlDsa.simpleBitPackBounds) : b < 2 ^ 32 := by
-  simp only [Proof.MlDsa.simpleBitPackBounds, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl <;> decide
-
-theorem sbpLen_lt (hb : b ∈ Proof.MlDsa.simpleBitPackBounds) (hl : len = 32 * Spec.MlDsa.bitlen b) : len < 2 ^ 32 := by
-  simp only [Proof.MlDsa.simpleBitPackBounds, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl <;> subst hl <;> decide
-
-include hb hl h1 in
-theorem sbp_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (hbd : ∀ i < 256, (Proof.MlDsa.coeffAt s.mem (pa s f) i).toNat ≤ b)
-    (hv : s1.gpr .rdi = pa s f ∧ s1.gpr .rsi = BitVec.ofNat 64 b ∧ s1.gpr .rdx = pa s out ∧
-      s1.gpr .rcx = BitVec.ofNat 64 len) (hm : s1.mem = s.mem) (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Proof.MlDsa.simpleBitPackContract X86_64.abi stk).pre
-      (s1.callEntry.withRegions [⟨pa s f, 1024⟩] [⟨pa s out, len⟩]) := by
-  obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have L := S.lay
-  have hsp := keep_rsp k
-  sig_pre [Proof.MlDsa.simpleBitPackContract, Proof.MlDsa.simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [Sig.conj_cons, and_assoc]
-  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2, w32_toNat (sbp_lt hb), w64_toNat (sbpLen_lt hb hl)]
-  cpre L hsp S.h24
-  · rcases stk with _ | n
-    · trivial
-    · exact ceWf hsp S.h24 hstk
-  · rcases stk with _ | n
-    · trivial
-    · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
-        Sig.conj_cons, Sig.conj]
-      cpre L hsp S.h24
-  · exact hb
-  · exact hl
-  · intro i hi
-    rw [ce_coeffAt (by rw [hsp]; exact L.stkD i1) hi, hm]
-    exact hbd i hi
-
-include hb hl hf ho h1 w1 in
-theorem sbpAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
-    {s : State} (S : Site p s) (hbd : ∀ i < 256, (Proof.MlDsa.coeffAt s.mem (pa s f) i).toNat ≤ b) :
-    WP isa (simpleBitPackAt sfx c f b out len) s fun s' => Post s s' [⟨pa s out, len⟩] ∧ MX s' = MX s ∧
-      bytesAt s'.mem (pa s out) len = Spec.MlDsa.simpleBitPack (Proof.MlDsa.natPolyAt s.mem (pa s f)) b := by
-  obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have L := S.lay
-  refine WP.mono (primOk hc (noLd_append (noLd_append (noLd_append (lea_noLd _ _) (imm_noLd _ _)) (lea_noLd _ _))
-      (imm_noLd _ _))
-    (glueSB_ok b len (sbp_lt hb) (sbpLen_lt hb hl) hf ho s) (fun stk hs s1 hv hm k => sbp_pre hb hl h1 hs S hbd hv hm k)
-    (covers_rw L i1 w1) (Covers.cons (L.cW w1) Covers.nil))
-    fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, _, hpost⟩ => ⟨hP, hx, ?_⟩
-  have hsp := keep_rsp k
-  sig_post [Proof.MlDsa.simpleBitPackContract, Proof.MlDsa.simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs] at hpost
-  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2, hm₂, w32_toNat (sbp_lt hb), w64_toNat (sbpLen_lt hb hl)] at hpost
-  rwa [ce_natPolyAt (by rw [hsp]; exact L.stkD i1), hm] at hpost
-
-include hb hl hf ho h1 w1 in
-theorem sbpAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.simpleBitPackContract X86_64.abi stk)
-    (hbf : f.1 ∈ kgRegs) (hbo : out.1 ∈ kgRegs) :
-    RelCT isa (fun x y => Two p x y ∧ (∀ i < 256, (Proof.MlDsa.coeffAt x.mem (pa x f) i).toNat ≤ b) ∧
-      (∀ i < 256, (Proof.MlDsa.coeffAt y.mem (pa y f) i).toNat ≤ b)) (simpleBitPackAt sfx c f b out len) fun _ _ => True := by
-  obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have g := fun x => glueSB_ok b len (sbp_lt hb) (sbpLen_lt hb hl) hf ho x
-  refine primTr hc (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
-      (imm_nomem _ _))
-    (fun x y _ => ⟨g x, g y⟩)
-    fun stk hs x y x1 y1 ⟨T, rx, ry⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, sbp_pre hb hl h1 hs T.sx rx hv1 hm1 k1, sbp_pre hb hl h1 hs T.sy ry hv2 hm2 k2, ?_,
-        by rw [k1.2.1, k1.2.2]; exact covers_rw T.sx.lay i1 w1,
-        by rw [k1.2.2]; exact Covers.cons (T.sx.lay.cW w1) Covers.nil,
-        by rw [k2.2.1, k2.2.2]; exact covers_rw T.sy.lay i1 w1,
-        by rw [k2.2.2]; exact Covers.cons (T.sy.lay.cW w1) Covers.nil, by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Proof.MlDsa.simpleBitPackContract, Proof.MlDsa.simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2, keep_rsp k1, keep_rsp k2,
-    T.rsp, T.pa hbf, T.pa hbo, and_self]
 
 end
 

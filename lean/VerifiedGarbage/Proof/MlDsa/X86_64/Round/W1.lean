@@ -256,16 +256,16 @@ theorem word_pack (a b : BitVec 128) {i : Nat} (hi : i < 8) : word (XBinOp.eval 
   rw [word_packssdw _ _ hi, two8]; split <;> rfl
 
 /-- A pair of fields in a doubleword. -/
-theorem pmadd_pair {x k : BitVec 128} {d i : Nat} (hd : d ≤ 12) (h0 : word k (2 * i) = 1) (h1 : word k (2 * i + 1) = BitVec.ofNat 16 (2 ^ d))
+theorem pmadd_pair {x k : BitVec 128} {d i : Nat} (hd : d ≤ 13) (h0 : word k (2 * i) = 1) (h1 : word k (2 * i + 1) = BitVec.ofNat 16 (2 ^ d))
     (hi : i < 4) (a0 : (word x (2 * i)).toNat < 2 ^ d) (a1 : (word x (2 * i + 1)).toNat < 2 ^ d) :
     (dword (XBinOp.eval .pmaddwd x k) i).toNat = (word x (2 * i)).toNat + 2 ^ d * (word x (2 * i + 1)).toNat := by
   have e : dword (XBinOp.eval .pmaddwd x k) i = mulWordsSigned (word x (2 * i)) (word k (2 * i)) +
       mulWordsSigned (word x (2 * i + 1)) (word k (2 * i + 1)) := by
     rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> simp [XBinOp.eval]
-  have hp : 2 ^ d ≤ 2 ^ 12 := Nat.pow_le_pow_right (by decide) hd
+  have hp : 2 ^ d ≤ 2 ^ 13 := Nat.pow_le_pow_right (by decide) hd
   have e2 : (BitVec.ofNat 16 (2 ^ d)).toNat = 2 ^ d := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_arith)
-  have hm : (word x (2 * i + 1)).toNat * 2 ^ d < 2 ^ 12 * 2 ^ 12 :=
+  have hm : (word x (2 * i + 1)).toNat * 2 ^ d < 2 ^ 13 * 2 ^ 13 :=
     Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right a1 (Nat.two_pow_pos d)) (Nat.mul_le_mul hp hp)
   rw [e, h0, h1, BitVec.toNat_add, mulWords_small (by omega_arith) (by decide), mulWords_small (by omega_arith) (by rw [e2]; omega_arith),
     e2, show (1 : BitVec 16).toNat = 1 from rfl, Nat.mul_one, Nat.mul_comm (2 ^ d)]
@@ -377,7 +377,7 @@ theorem halfX_ok (hc : Lc u g t) (ha : ∀ i < 8, (two8 (t.xmm .xmm0) (t.xmm .xm
     have b0 : ∀ j < 8, (word (s3.xmm .xmm0) j).toNat = fld g (two8 (t.xmm .xmm0) (t.xmm .xmm1) j).toNat (hv u t j) :=
       fun j hj => by rw [h3 j hj]; exact h2 j hj
     have hd : wD g ≤ 12 := by rcases hg' with rfl | rfl <;> decide
-    rw [pmadd_pair hd (by rw [e11]; exact w.1) (by rw [e11]; exact w.2.1) hi (by rw [b0 _ (by omega_using [hi])]; exact fld_lt hg' _ _)
+    rw [pmadd_pair (Nat.le_succ_of_le hd) (by rw [e11]; exact w.1) (by rw [e11]; exact w.2.1) hi (by rw [b0 _ (by omega_using [hi])]; exact fld_lt hg' _ _)
       (by rw [b0 _ (by omega_using [hi])]; exact fld_lt hg' _ _), b0 _ (by omega_using [hi]), b0 _ (by omega_using [hi])]
   · refine XOnly.setXmm (by simp) ?_ _
     exact ((k1.trans k2).trans k3).mono (by decide)
@@ -534,7 +534,7 @@ theorem joinX_ok {u : Bool} {g : Nat} (hg : g ∈ [g32, g88]) {t : State} (hc : 
     · exact hb _ (by omega_using [hi])
   simp only [xb]
   vrun [eval_movdqa]
-  have e : ∀ i < 4, _ := fun i hi => pmadd_pair (k := t.xmm .xmm12) hd (by rw [hc.c12]; exact (word_pair g hg i hi).2.2.1)
+  have e : ∀ i < 4, _ := fun i hi => pmadd_pair (k := t.xmm .xmm12) (Nat.le_succ_of_le hd) (by rw [hc.c12]; exact (word_pair g hg i hi).2.2.1)
     (by rw [hc.c12]; exact (word_pair g hg i hi).2.2.2) hi (wl _ (by omega_using [hi])) (wl _ (by omega_using [hi]))
   refine ⟨?_, ?_, ?_, ?_, by xonly⟩
   · rw [e 0 (by decide), w _ (by decide), w _ (by decide)]; rfl
