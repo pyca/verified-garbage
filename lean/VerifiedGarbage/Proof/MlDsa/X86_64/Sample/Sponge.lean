@@ -416,13 +416,16 @@ theorem call3_ok {rate outlen : Nat} (ho : 840 + outlen ≤ 2024) {s : State} (h
   refine squeeze_call hargs cov.1 cov.2 fun s' hrd hwr hcs hf ho' => ⟨Env.call hp h.env sub hrd hwr hcs hf, ?_⟩
   rw [ho', h.st]
 
+/-- The state that has absorbed the message, from `J0`. -/
+theorem absorbed_ok {rate : BitVec 32} (hr : spRate rate) {s : State} (h : J0 P σ s) :
+    WP isa (absorbed rate) s (J4 rate.toNat P σ) :=
+  WP.seq (WP.mono (blk1_ok hp hr h) fun _ h1 => WP.seq (WP.mono (call1_ok hp h1) fun _ h2 =>
+    WP.seq (WP.mono (blk2_ok hp hr h2) fun _ h3 => call2_ok hp h3)))
+
 /-- The sponge, from `J0`. -/
 theorem sponge_ok {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024) {s : State}
     (h : J0 P σ s) : WP isa (sponge rate outlen) s (J6 rate.toNat outlen.toNat P σ) :=
-  WP.seq (WP.mono (blk1_ok hp hr h) fun _ h1 =>
-    WP.seq (WP.mono (call1_ok hp h1) fun _ h2 => WP.seq (WP.mono (blk2_ok hp hr h2) fun _ h3 =>
-      WP.seq (WP.mono (call2_ok hp h3) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 =>
-        call3_ok hp ho h5)))))
+  WP.seq (WP.mono (absorbed_ok hp hr h) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 => call3_ok hp ho h5))
 
 end
 
@@ -481,17 +484,59 @@ theorem taintSp {J : Sp → State → State → Prop} (hJ : ∀ σ s, J (f σ) �
       exacts [this.1, this.2.1, this.2.2.1, this.2.2.2]
     · exact hr s₁ s₂ hs r hr') h
 
-theorem sponge_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024)
-    {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
+end
+
+namespace SpongeStream
+
+/-- The pointers needed while the parameter register is unused. -/
+structure Public (P₁ P₂ : Sp) (σ₁ σ₂ : State) : Prop where
+  sd : P₁.sd = P₂.sd
+  len : P₁.len = P₂.len
+  scr : P₁.scr = P₂.scr
+  a : P₁.a = P₂.a
+  rsp : σ₁.gpr .rsp = σ₂.gpr .rsp
+
+theorem core_env_pub {P₁ P₂ : Sp} {σ₁ σ₂ s₁ s₂ : State} (hq : Public P₁ P₂ σ₁ σ₂)
+    (e₁ : Env P₁ σ₁ s₁) (e₂ : Env P₂ σ₂ s₂) :
+    s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .rbp = s₂.gpr .rbp ∧ s₁.gpr .rsp = s₂.gpr .rsp := by
+  rw [e₁.rbx, e₂.rbx, e₁.rbp, e₂.rbp, e₁.rsp, e₂.rsp, hq.scr, hq.a, hq.rsp]
+  exact ⟨rfl, rfl, rfl⟩
+
+theorem core_at_pub {P₁ P₂ : Sp} {σ₁ σ₂ : State} (hq : Public P₁ P₂ σ₁ σ₂) (k : Nat) :
+    P₁.at' k = P₂.at' k := by simp only [Sp.at', hq.scr]
+
+theorem taint_core {Pre : State → Prop} {Pub : State → State → Prop} {f : State → Sp}
+    (hpub : ∀ σ₁ σ₂, Pre σ₁ → Pre σ₂ → Pub σ₁ σ₂ → Public (f σ₁) (f σ₂) σ₁ σ₂)
+    {J : Sp → State → State → Prop} (hJ : ∀ σ s, J (f σ) σ s → Env (f σ) σ s) {c : Prog isa}
+    (rs : List Reg) (hr : ∀ s₁ s₂, Rel2 Pre Pub (fun σ => J (f σ) σ) s₁ s₂ → ∀ r ∈ rs, s₁.gpr r = s₂.gpr r)
+    {hc : VG.Taint.Hint X86_64.Taint.T}
+    (h : (taint.check (X86_64.Taint.ofRegs (([.rbx, .rbp, .rsp] : List Reg) ++ rs)) c hc).isSome = true) :
+    RelCT isa (Rel2 Pre Pub fun σ => J (f σ) σ) c fun _ _ => True := by
+  refine taintRel _ (fun x y hs r hr' => ?_) h
+  rcases List.mem_append.mp hr' with hr' | hr'
+  · obtain ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ := hs
+    have he := core_env_pub (hpub σ₁ σ₂ p₁ p₂ hq) (hJ _ _ h₁) (hJ _ _ h₂)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl | rfl
+    exacts [he.1, he.2.1, he.2.2]
+  · exact hr x y hs r hr'
+
+section
+/-! The runs of a sampling function whose entry states satisfy `Pre` and
+agree by `Pub`, each making the call `f σ` of its entry state `σ`. -/
+variable {Pre : State → Prop} {Pub : State → State → Prop} {f : State → Sp}
+  (hok : ∀ σ, Pre σ → SpOk (f σ) σ)
+  (hpub : ∀ σ₁ σ₂, Pre σ₁ → Pre σ₂ → Pub σ₁ σ₂ → Public (f σ₁) (f σ₂) σ₁ σ₂)
+include hok hpub
+
+/-- `absorbed`, whose runs need not agree in `r12`. -/
+theorem absorbed_ct {rate : BitVec 32} (hr : spRate rate) {h1 h2 : VG.Taint.Hint X86_64.Taint.T}
+    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
       = true)
-    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
-    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome
-      = true) :
-    RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (sponge rate outlen)
-      (Rel2 Pre Pub fun σ => J6 rate.toNat outlen.toNat (f σ) σ) := by
+    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true) :
+    RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (absorbed rate) (Rel2 Pre Pub fun σ => J4 rate.toNat (f σ) σ) := by
   refine RelCT.seq (relSp hok (J' := J1 rate.toNat) (fun P σ s hp h => blk1_ok hp hr h)
-    (taintSp hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c1))) ?_
+    (taint_core hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c1))) ?_
   refine RelCT.seq (relSp hok (J' := J2 rate.toNat) (fun P σ s hp h => call1_ok hp h)
     (RelCT.callEx Proof.Sha3.X86_64.Stream.Absorb.absorb_correct Proof.Sha3.X86_64.Stream.Absorb.absorb_ct
       fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)) ?_
@@ -499,30 +544,56 @@ theorem sponge_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outle
     have o₁ := hok σ₁ p₁
     have o₂ := hok σ₂ p₂
     refine ⟨_, _, _, _, absorb_pre h₁.args, absorb_pre h₂.args, ?_, (covA o₁ h₁.env).1, (covA o₁ h₁.env).2,
-      (covA o₂ h₂.env).1, (covA o₂ h₂.env).2, (env_pub hq h₁.env h₂.env).2.2.2⟩
+      (covA o₂ h₂.env).1, (covA o₂ h₂.env).2, (core_env_pub hq h₁.env h₂.env).2.2⟩
     simp only [Proof.Sha3.absorbX86_64, State.withRegions_gpr, State.callEntry_rsp,
       ce_gpr _ (by decide : Reg.rdi ≠ .rsp), ce_gpr _ (by decide : Reg.rsi ≠ .rsp),
       ce_gpr _ (by decide : Reg.rdx ≠ .rsp), ce_gpr _ (by decide : Reg.rcx ≠ .rsp),
       ce_gpr _ (by decide : Reg.r8 ≠ .rsp), ce_gpr _ (by decide : Reg.r9 ≠ .rsp), h₁.args.rdi, h₂.args.rdi,
       h₁.args.rsi, h₂.args.rsi, h₁.args.rdx, h₂.args.rdx, h₁.args.rcx, h₂.args.rcx, h₁.args.r8, h₂.args.r8,
-      h₁.args.r9, h₂.args.r9, hq.scr, hq.sd, hq.len, at_pub hq, (env_pub hq h₁.env h₂.env).2.2.2, and_self]
+      h₁.args.r9, h₂.args.r9, hq.scr, hq.sd, hq.len, core_at_pub hq, (core_env_pub hq h₁.env h₂.env).2.2, and_self]
   refine RelCT.seq (relSp hok (J' := J3 rate.toNat) (fun P σ s hp h => blk2_ok hp hr h)
-    (taintSp hpub (fun _ _ h => h.env) [.rax] (fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, i₁, i₂⟩ r hr' => by
+    (taint_core hpub (fun _ _ h => h.env) [.rax] (fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, i₁, i₂⟩ r hr' => by
       simp only [List.mem_singleton] at hr'; subst hr'
       rw [i₁.rax, i₂.rax, (hpub σ₁ σ₂ p₁ p₂ hq).len]) (by simpa using c2))) ?_
-  refine RelCT.seq (relSp hok (J' := J4 rate.toNat) (fun P σ s hp h => call2_ok hp h)
+  refine relSp hok (J' := J4 rate.toNat) (fun P σ s hp h => call2_ok hp h)
     (RelCT.callEx Proof.Sha3.X86_64.Stream.Pad.pad_correct Proof.Sha3.X86_64.Stream.Pad.pad_ct
-      fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)) ?_
+      fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)
   · have hq := hpub σ₁ σ₂ p₁ p₂ hq'
     have o₁ := hok σ₁ p₁
     have o₂ := hok σ₂ p₂
     refine ⟨_, _, _, _, pad_pre h₁.args, pad_pre h₂.args, ?_, (covP o₁ h₁.env).1, (covP o₁ h₁.env).2,
-      (covP o₂ h₂.env).1, (covP o₂ h₂.env).2, (env_pub hq h₁.env h₂.env).2.2.2⟩
+      (covP o₂ h₂.env).1, (covP o₂ h₂.env).2, (core_env_pub hq h₁.env h₂.env).2.2⟩
     simp only [Proof.Sha3.padX86_64, State.withRegions_gpr, State.callEntry_rsp,
       ce_gpr _ (by decide : Reg.rdi ≠ .rsp), ce_gpr _ (by decide : Reg.rsi ≠ .rsp),
       ce_gpr _ (by decide : Reg.rdx ≠ .rsp), ce_gpr _ (by decide : Reg.r8 ≠ .rsp), h₁.args.rdi, h₂.args.rdi,
-      h₁.args.rsi, h₂.args.rsi, h₁.args.rdx, h₂.args.rdx, h₁.args.r8, h₂.args.r8, hq.scr, hq.len, at_pub hq,
-      (env_pub hq h₁.env h₂.env).2.2.2, and_self]
+      h₁.args.rsi, h₂.args.rsi, h₁.args.rdx, h₂.args.rdx, h₁.args.r8, h₂.args.r8, hq.scr, hq.len, core_at_pub hq,
+      (core_env_pub hq h₁.env h₂.env).2.2, and_self]
+
+end
+
+end SpongeStream
+
+theorem SpPub.core {P₁ P₂ : Sp} {σ₁ σ₂ : State} (h : SpPub P₁ P₂ σ₁ σ₂) : SpongeStream.Public P₁ P₂ σ₁ σ₂ :=
+  ⟨h.sd, h.len, h.scr, h.a, h.rsp⟩
+
+section
+/-! The runs of a sampling function whose entry states satisfy `Pre` and
+agree by `Pub`, each making the call `f σ` of its entry state `σ`. -/
+variable {Pre : State → Prop} {Pub : State → State → Prop} {f : State → Sp}
+  (hok : ∀ σ, Pre σ → SpOk (f σ) σ)
+  (hpub : ∀ σ₁ σ₂, Pre σ₁ → Pre σ₂ → Pub σ₁ σ₂ → SpPub (f σ₁) (f σ₂) σ₁ σ₂)
+include hok hpub
+
+theorem sponge_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024)
+    {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
+    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
+      = true)
+    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
+    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome
+      = true) :
+    RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (sponge rate outlen)
+      (Rel2 Pre Pub fun σ => J6 rate.toNat outlen.toNat (f σ) σ) := by
+  refine RelCT.seq (SpongeStream.absorbed_ct hok (fun σ₁ σ₂ p₁ p₂ hq => (hpub σ₁ σ₂ p₁ p₂ hq).core) hr c1 c2) ?_
   refine RelCT.seq (relSp hok (J' := J5 rate.toNat outlen.toNat) (fun P σ s hp h => blk3_ok hp hr ho h)
     (taintSp hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c3))) ?_
   refine relSp hok (fun P σ s hp h => call3_ok hp ho h)

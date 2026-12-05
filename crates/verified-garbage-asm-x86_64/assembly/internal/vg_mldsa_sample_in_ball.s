@@ -52,54 +52,87 @@ vg_mldsa_sample_in_ball:
 	mov r8, rbx
 	add r8, 200
 	call {vg_keccak_pad_scratch}
-	mov rdi, rbx
-	mov esi, 136
-	xor edx, edx
-	mov rcx, rbx
-	add rcx, 840
-	mov r8d, 272
-	mov r9, rbx
-	add r9, 200
-	call {vg_keccak_squeeze_scratch}
-	mov eax, 0
-	mov rdi, rbp
-	mov ecx, 256
+	mov r9, rbp
+	mov r10d, 16
+	pxor xmm0, xmm0
 20:
-	mov DWORD PTR [rdi], eax
-	add rdi, 4
-	sub rcx, 1
+	movdqu XMMWORD PTR [r9], xmm0
+	movdqu XMMWORD PTR [r9+16], xmm0
+	movdqu XMMWORD PTR [r9+32], xmm0
+	movdqu XMMWORD PTR [r9+48], xmm0
+	add r9, 64
+	sub r10, 1
 	jne 20b
-	mov r9, QWORD PTR [rbx+840]
+	mov r9, QWORD PTR [rbx]
 	mov edi, 256
 	sub edi, r12d
+	mov r12d, 136
 	mov rsi, rbx
-	add rsi, 848
-	mov ecx, 264
+	add rsi, 8
+	mov ecx, 128
+	mov r11d, 0
 21:
+	movzx eax, BYTE PTR [rsi]
+	mov edx, DWORD PTR [rbp+rax*4]
+	mov DWORD PTR [rbp+rdi*4], edx
+	mov r10, r9
+	shr r10, 1
+	sbb edx, edx
+	and edx, 8380415
+	add edx, 1
+	cmp rdi, rax
+	cmovb rdx, r11
+	cmovae r9, r10
+	sbb rdi, -1
+	mov DWORD PTR [rbp+rax*4], edx
+	add rsi, 1
+	sub rcx, 1
+	cmp rdi, 256
+	sbb rax, rax
+	and rax, rcx
+	jne 21b
 	cmp rdi, 256
 	jb 22f
 	jmp 23f
 22:
+	mov QWORD PTR [rbx+2016], rdi
+	mov QWORD PTR [rbx+2008], r9
+	mov rdi, rbx
+	mov esi, 136
+	mov rdx, r12
+	mov rcx, rbx
+	add rcx, 976
+	mov r8d, 136
+	mov r9, rbx
+	add r9, 200
+	call {vg_keccak_squeeze_scratch}
+	mov rdi, QWORD PTR [rbx+2016]
+	mov r9, QWORD PTR [rbx+2008]
+	mov rsi, rbx
+	add rsi, 976
+	mov ecx, 136
+	mov r11d, 0
+24:
 	movzx eax, BYTE PTR [rsi]
-	cmp rdi, rax
-	jb 24f
 	mov edx, DWORD PTR [rbp+rax*4]
 	mov DWORD PTR [rbp+rdi*4], edx
-	test r9, 1
-	je 25f
-	mov edx, 8380416
-	jmp 26f
-25:
-	mov edx, 1
-26:
+	mov r10, r9
+	shr r10, 1
+	sbb edx, edx
+	and edx, 8380415
+	add edx, 1
+	cmp rdi, rax
+	cmovb rdx, r11
+	cmovae r9, r10
+	sbb rdi, -1
 	mov DWORD PTR [rbp+rax*4], edx
-	shr r9, 1
-	add rdi, 1
-24:
-23:
 	add rsi, 1
 	sub rcx, 1
-	jne 21b
+	cmp rdi, 256
+	sbb rax, rax
+	and rax, rcx
+	jne 24b
+23:
 	mov rax, rdi
 	shr rax, 8
 	mov rbp, QWORD PTR [rbx+2032]

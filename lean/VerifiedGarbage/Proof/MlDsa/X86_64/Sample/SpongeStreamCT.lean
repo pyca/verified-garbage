@@ -60,31 +60,6 @@ theorem squeeze_call_regs {P : State → State → Prop}
       rw [(ret_gpr rs .rax).2, (ret_gpr rt .rax).2]
       simpa only [hx, hy, State.withRegions_gpr, ite_eq_right (by decide : Reg.rax ≠ .rsp)] using hrax
 
-theorem core_env_pub {P₁ P₂ : Sp} {σ₁ σ₂ s₁ s₂ : State} (hq : Public P₁ P₂ σ₁ σ₂)
-    (e₁ : Env P₁ σ₁ s₁) (e₂ : Env P₂ σ₂ s₂) :
-    s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .rbp = s₂.gpr .rbp ∧ s₁.gpr .rsp = s₂.gpr .rsp := by
-  rw [e₁.rbx, e₂.rbx, e₁.rbp, e₂.rbp, e₁.rsp, e₂.rsp, hq.scr, hq.a, hq.rsp]
-  exact ⟨rfl, rfl, rfl⟩
-
-theorem core_at_pub {P₁ P₂ : Sp} {σ₁ σ₂ : State} (hq : Public P₁ P₂ σ₁ σ₂) (k : Nat) :
-    P₁.at' k = P₂.at' k := by simp only [Sp.at', hq.scr]
-
-theorem taint_core {Pre : State → Prop} {Pub : State → State → Prop} {f : State → Sp}
-    (hpub : ∀ σ₁ σ₂, Pre σ₁ → Pre σ₂ → Pub σ₁ σ₂ → Public (f σ₁) (f σ₂) σ₁ σ₂)
-    {J : Sp → State → State → Prop} (hJ : ∀ σ s, J (f σ) σ s → Env (f σ) σ s) {c : Prog isa}
-    (rs : List Reg) (hr : ∀ s₁ s₂, Rel2 Pre Pub (fun σ => J (f σ) σ) s₁ s₂ → ∀ r ∈ rs, s₁.gpr r = s₂.gpr r)
-    {hc : VG.Taint.Hint X86_64.Taint.T}
-    (h : (taint.check (X86_64.Taint.ofRegs (([.rbx, .rbp, .rsp] : List Reg) ++ rs)) c hc).isSome = true) :
-    RelCT isa (Rel2 Pre Pub fun σ => J (f σ) σ) c fun _ _ => True := by
-  refine taintRel _ (fun x y hs r hr' => ?_) h
-  rcases List.mem_append.mp hr' with hr' | hr'
-  · obtain ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ := hs
-    have he := core_env_pub (hpub σ₁ σ₂ p₁ p₂ hq) (hJ _ _ h₁) (hJ _ _ h₂)
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl
-    exacts [he.1, he.2.1, he.2.2]
-  · exact hr x y hs r hr'
-
 section
 /-! The runs of a sampling function whose entry states satisfy `Pre` and
 agree by `Pub`, each making the call `f σ` of its entry state `σ`. -/
@@ -103,39 +78,7 @@ theorem state_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen
     RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (sponge rate outlen)
       (fun x y => x.gpr .rax = y.gpr .rax ∧
         Rel2 Pre Pub (fun σ => Output rate.toNat outlen.toNat (f σ) σ) x y) := by
-  refine RelCT.seq (relSp hok (J' := J1 rate.toNat) (fun P σ s hp h => blk1_ok hp hr h)
-    (taint_core hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c1))) ?_
-  refine RelCT.seq (relSp hok (J' := J2 rate.toNat) (fun P σ s hp h => call1_ok hp h)
-    (RelCT.callEx Proof.Sha3.X86_64.Stream.Absorb.absorb_correct Proof.Sha3.X86_64.Stream.Absorb.absorb_ct
-      fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)) ?_
-  · have hq := hpub σ₁ σ₂ p₁ p₂ hq'
-    have o₁ := hok σ₁ p₁
-    have o₂ := hok σ₂ p₂
-    refine ⟨_, _, _, _, absorb_pre h₁.args, absorb_pre h₂.args, ?_, (covA o₁ h₁.env).1, (covA o₁ h₁.env).2,
-      (covA o₂ h₂.env).1, (covA o₂ h₂.env).2, (core_env_pub hq h₁.env h₂.env).2.2⟩
-    simp only [Proof.Sha3.absorbX86_64, State.withRegions_gpr, State.callEntry_rsp,
-      ce_gpr _ (by decide : Reg.rdi ≠ .rsp), ce_gpr _ (by decide : Reg.rsi ≠ .rsp),
-      ce_gpr _ (by decide : Reg.rdx ≠ .rsp), ce_gpr _ (by decide : Reg.rcx ≠ .rsp),
-      ce_gpr _ (by decide : Reg.r8 ≠ .rsp), ce_gpr _ (by decide : Reg.r9 ≠ .rsp), h₁.args.rdi, h₂.args.rdi,
-      h₁.args.rsi, h₂.args.rsi, h₁.args.rdx, h₂.args.rdx, h₁.args.rcx, h₂.args.rcx, h₁.args.r8, h₂.args.r8,
-      h₁.args.r9, h₂.args.r9, hq.scr, hq.sd, hq.len, core_at_pub hq, (core_env_pub hq h₁.env h₂.env).2.2, and_self]
-  refine RelCT.seq (relSp hok (J' := J3 rate.toNat) (fun P σ s hp h => blk2_ok hp hr h)
-    (taint_core hpub (fun _ _ h => h.env) [.rax] (fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, i₁, i₂⟩ r hr' => by
-      simp only [List.mem_singleton] at hr'; subst hr'
-      rw [i₁.rax, i₂.rax, (hpub σ₁ σ₂ p₁ p₂ hq).len]) (by simpa using c2))) ?_
-  refine RelCT.seq (relSp hok (J' := J4 rate.toNat) (fun P σ s hp h => call2_ok hp h)
-    (RelCT.callEx Proof.Sha3.X86_64.Stream.Pad.pad_correct Proof.Sha3.X86_64.Stream.Pad.pad_ct
-      fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)) ?_
-  · have hq := hpub σ₁ σ₂ p₁ p₂ hq'
-    have o₁ := hok σ₁ p₁
-    have o₂ := hok σ₂ p₂
-    refine ⟨_, _, _, _, pad_pre h₁.args, pad_pre h₂.args, ?_, (covP o₁ h₁.env).1, (covP o₁ h₁.env).2,
-      (covP o₂ h₂.env).1, (covP o₂ h₂.env).2, (core_env_pub hq h₁.env h₂.env).2.2⟩
-    simp only [Proof.Sha3.padX86_64, State.withRegions_gpr, State.callEntry_rsp,
-      ce_gpr _ (by decide : Reg.rdi ≠ .rsp), ce_gpr _ (by decide : Reg.rsi ≠ .rsp),
-      ce_gpr _ (by decide : Reg.rdx ≠ .rsp), ce_gpr _ (by decide : Reg.r8 ≠ .rsp), h₁.args.rdi, h₂.args.rdi,
-      h₁.args.rsi, h₂.args.rsi, h₁.args.rdx, h₂.args.rdx, h₁.args.r8, h₂.args.r8, hq.scr, hq.len, core_at_pub hq,
-      (core_env_pub hq h₁.env h₂.env).2.2, and_self]
+  refine RelCT.seq (absorbed_ct hok hpub hr c1 c2) ?_
   refine RelCT.seq (relSp hok (J' := J5 rate.toNat outlen.toNat) (fun P σ s hp h => blk3_ok hp hr ho h)
     (taint_core hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c3))) ?_
   have ha : ∀ s₁ s₂, (Rel2 Pre Pub fun σ => J5 rate.toNat outlen.toNat (f σ) σ) s₁ s₂ →
