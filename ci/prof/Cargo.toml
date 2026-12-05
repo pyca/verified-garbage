@@ -1,0 +1,10 @@
+[package]
+name="prof"
+version="0.0.0"
+edition="2024"
+[workspace]
+[dependencies]
+verified-garbage = { path = "../..", features = ["cpu-features-env"] }
+libc = "0.2"
+[profile.release]
+debug=1
