@@ -47,12 +47,12 @@ def signShared (b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) : Prog isa 
 /-- `vg_mldsa*_sign` (`flag = 0`) or `vg_mldsa*_sign_prepared` (`flag = 1`) as
 emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -/
 def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
-  scrubAll v 32 168 (Sign.entry n (signShared b P p) flag)
+  scrubAll v 32 200 (Sign.entry n (signShared b P p) flag)
 
 /-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared` as emitted. -/
 def signMessage (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 240 (Message.signMessage n (signShared b P p) p flag)
+  scrubAll v 32 272 (Message.signMessage n (signShared b P p) p flag)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
 above `rsp` on entry, which is where both the entry on `μ` (`verifyEntry`)

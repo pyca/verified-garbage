@@ -88,6 +88,8 @@ structure Lay where
   wr : List Region
   /-- The addresses of the functions the callee calls, which both runs agree on. -/
   nsy : List Addr := []
+  /-- The bytes of stack below `B` that a call from the frame also uses. -/
+  D : Nat := 0
 
 namespace Lay
 
@@ -97,8 +99,8 @@ variable (L : Lay)
 abbrev SP : Addr := L.B + BitVec.ofNat 64 168
 /-- The frame. -/
 abbrev FR : Region := ⟨L.SP, 72⟩
-/-- The stack used: the frame and the 168 bytes below it. -/
-abbrev STK : Region := ⟨L.B, 240⟩
+/-- The stack used: the frame, the 168 bytes below it, and the `D` below them. -/
+abbrev STK : Region := ⟨L.B - BitVec.ofNat 64 L.D, 240 + L.D⟩
 /-- The 1 KiB of the external function in `scratch`. -/
 abbrev X : Addr := L.scr + BitVec.ofNat 64 L.E
 abbrev XS : Region := ⟨L.X, 1024⟩
@@ -116,6 +118,7 @@ structure Ok : Prop where
   hE : L.E + 1024 < 2 ^ 31
   hKey : 128 ≤ L.keyLen ∧ L.keyLen < 2 ^ 31
   nB : L.B.toNat + 240 < 2 ^ 64
+  nD : L.D ≤ L.B.toNat
   inX : ∃ R ∈ L.wr, Within L.XS R
   inKey : L.KEY ∈ L.rd
   inMsg : L.MSG ∈ L.rd
@@ -138,13 +141,37 @@ namespace Lay.Ok
 
 variable {L : Lay}
 
+/-- The stack from `B` up lies in `STK`. -/
+theorem stk_sub (_h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 240) :
+    Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ L.STK := by
+  have e : L.B + BitVec.ofNat 64 d = L.B - BitVec.ofNat 64 L.D + BitVec.ofNat 64 (L.D + d) := by
+    rw [← add_add, BitVec.sub_add_cancel]
+  rw [e]
+  exact Offset.sub_base _ (by omega_using [h₁])
+
+/-- The `D` bytes below `B` lie in `STK`. -/
+theorem below_sub (_h : L.Ok) {d n : Nat} (h₁ : d + n ≤ L.D) :
+    Region.Sub ⟨L.B - BitVec.ofNat 64 L.D + BitVec.ofNat 64 d, n⟩ L.STK :=
+  Offset.sub_base _ (by omega_using [h₁])
+
+/-- The stack's `n` bytes from `B - D` up. -/
+theorem low_r (_h : L.Ok) {r : Region} (hr : L.STK.Disjoint r) {n : Nat} (h₁ : n ≤ 240 + L.D) :
+    Region.Disjoint ⟨L.B - BitVec.ofNat 64 L.D, n⟩ r :=
+  hr.sub_left (Region.sub_prefix h₁)
+
 theorem stk_x (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 240) (h₂ : e + k ≤ 1024) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.X + BitVec.ofNat 64 e, k⟩ :=
-  (h.kX.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ h₂)
+  (h.kX.sub_left (h.stk_sub h₁)).sub_right (Offset.sub_base _ h₂)
 
-theorem stk_r (_h : L.Ok) {r : Region} (hr : L.STK.Disjoint r) {d n : Nat} (h₁ : d + n ≤ 240) :
+theorem stk_r (h : L.Ok) {r : Region} (hr : L.STK.Disjoint r) {d n : Nat} (h₁ : d + n ≤ 240) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ r :=
-  hr.sub_left (Offset.sub_base _ h₁)
+  hr.sub_left (h.stk_sub h₁)
+
+/-- The stack's `n` bytes from `B` up. -/
+theorem stk0_r (h : L.Ok) {r : Region} (hr : L.STK.Disjoint r) {n : Nat} (h₁ : n ≤ 240) :
+    Region.Disjoint ⟨L.B, n⟩ r := by
+  have := h.stk_r hr (d := 0) (n := n) (by omega_using [h₁])
+  simpa only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] using this
 
 theorem x_r (_h : L.Ok) {r : Region} (hr : L.XS.Disjoint r) {e k : Nat} (h₂ : e + k ≤ 1024) :
     Region.Disjoint ⟨L.X + BitVec.ofNat 64 e, k⟩ r :=
@@ -168,6 +195,18 @@ theorem below_call_sub (B : Addr) {m : Nat} (hm : m ≤ 168) :
 theorem below160 (B : Addr) : below (B + BitVec.ofNat 64 160) 160 = ⟨B, 160⟩ := by
   show (⟨B + BitVec.ofNat 64 160 - BitVec.ofNat 64 160, 160⟩ : Region) = _
   rw [BitVec.add_sub_cancel]
+
+/-- The stack of a callee that needs 192 bytes, 32 of them below `B`. -/
+theorem below192 (B : Addr) : below (B + BitVec.ofNat 64 160) 192 = ⟨B - BitVec.ofNat 64 32, 192⟩ := by
+  show (⟨B + BitVec.ofNat 64 160 - BitVec.ofNat 64 192, 192⟩ : Region) = _
+  congr 1
+  bv_omega
+
+/-- The stack a call from `rsp = B + 168` to a callee that needs 192 bytes uses. -/
+theorem below200 (B : Addr) : below (B + BitVec.ofNat 64 168) 200 = ⟨B - BitVec.ofNat 64 32, 200⟩ := by
+  show (⟨B + BitVec.ofNat 64 168 - BitVec.ofNat 64 200, 200⟩ : Region) = _
+  congr 1
+  bv_omega
 
 /-- The 32 bytes of stack of a callee that needs only those. -/
 theorem below160_32 (B : Addr) : below (B + BitVec.ofNat 64 160) 32 = ⟨B + BitVec.ofNat 64 128, 32⟩ := by
@@ -294,7 +333,7 @@ theorem Ctx.of_frame {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 
   · exact ⟨L.XS, by simp, (hrs r hr).sub⟩
   · simp only [List.mem_singleton] at hr; subst hr
     refine ⟨L.STK, by simp, ?_⟩
-    have := Offset.sub_base L.B (d := 0) (n := 168) (k := 240) (by omega_using [])
+    have := hL.stk_sub (d := 0) (n := 168) (by omega_using [])
     simpa using this
 
 /-! ## Calls that write only within `X` -/
@@ -364,7 +403,7 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
     · exact ⟨L.XS, by simp, (hwsub r hr).sub⟩
     · simp only [List.mem_singleton] at hr; subst hr
       refine ⟨L.STK, by simp, ?_⟩
-      have := Offset.sub_base L.B (d := 0) (n := 168) (k := 240) (by omega_using [])
+      have := hL.stk_sub (d := 0) (n := 168) (by omega_using [])
       simpa using this
 
 end VG.Proof.MlDsa.X86_64.Message

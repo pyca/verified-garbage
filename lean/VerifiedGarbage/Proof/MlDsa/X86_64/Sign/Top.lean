@@ -92,15 +92,16 @@ theorem bases_all : ∀ w ∈ [((sc 0 : Ptr), 200), ((sc 200 : Ptr), 640)], w.1.
   decide
 
 /-- What absorbing the pieces `ps` from position `pos` does. -/
-def AbsOk (D : Nat) (SL : List String) (rbs wbs : List (Reg × Nat)) (rate : Nat) (ps : List (Ptr × Nat)) : Prop :=
+def AbsOk (P : Prims) (D : Nat) (SL : List String) (rbs wbs : List (Reg × Nat)) (rate : Nat) (ps : List (Ptr × Nat)) : Prop :=
   ∀ (s : State) (_ : Lay D SL rbs wbs s) (pos : Nat) (msg : List Byte),
     ps.all (pieceChk (rbs ++ wbs)) = true → pos < rate → pos = msg.length % rate →
     Repr s.mem (pa s (sc 0)) rate msg →
-    WP isa (absAll rate ps pos) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640)] ∧
+    WP isa (absAll P rate ps pos) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ Repr s'.mem (pa s (sc 0)) rate (msg ++ pieces s ps)
 
-theorem absAll_ok (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
-    {rate : Nat} (hrate : rate ∈ rates) : ∀ (ps : List (Ptr × Nat)), AbsOk D SL rbs wbs rate ps
+theorem absAll_ok {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
+    {rate : Nat} (hrate : rate ∈ rates) : ∀ (ps : List (Ptr × Nat)), AbsOk P D SL rbs wbs rate ps
   | [] => fun _ _ _ _ _ _ _ hR => WP.block_nil ⟨PostB.refl _ _ _, fun _ _ => rfl, by simpa using hR⟩
   | (p, l) :: ps => by
     intro s L pos msg hps hpos hm hR
@@ -109,14 +110,14 @@ theorem absAll_ok (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (h
       simp only [pieceChk, Bool.and_eq_true] at hps; exact hps.1.1
     have hr0 : 0 < rate := Nat.lt_of_le_of_lt (Nat.zero_le _) hpos
     rw [absAll]
-    refine WP.seq (WP.mono (kabs_ok L hD hk hkc hrate hpos) fun s₁ ⟨hP₁, hc₁, hR₁⟩ => ?_)
+    refine WP.seq (WP.mono (kabs_ok hK L hD hk hkc hrate hpos) fun s₁ ⟨hP₁, hc₁, hR₁⟩ => ?_)
     have L₁ := L.post hP₁ hcs
     have e0 : pa s₁ (sc 0) = pa s (sc 0) := hP₁.pa (by decide)
     have hR₁' := hR₁ msg hR hm
     rw [← e0] at hR₁'
     have h3 : ((pos + l) % rate) = (msg ++ bytesAt s.mem (pa s p) l).length % rate := by
       rw [List.length_append, VG.Proof.MlKem.bytesAt_length, hm, Nat.mod_add_mod]
-    refine WP.mono (absAll_ok hcs hD hk hrate ps s₁ L₁ ((pos + l) % rate) (msg ++ bytesAt s.mem (pa s p) l) hps.2
+    refine WP.mono (absAll_ok hK hcs hD hk hrate ps s₁ L₁ ((pos + l) % rate) (msg ++ bytesAt s.mem (pa s p) l) hps.2
       (Nat.mod_lt _ hr0) h3 hR₁') fun s₂ ⟨hP₂, hc₂, hR₂⟩ =>
         ⟨PPostB.trans hP₁ hP₂ bases_all (fun w hw => hw) (fun w hw => hw), hcs_trans hc₁ hc₂, ?_⟩
     rw [e0, pieces_keep L hP₁ fun q hq => pieceChk_keep (List.all_eq_true.mp hps.2 q hq)] at hR₂
@@ -132,9 +133,10 @@ theorem shakeChk_spec {bs wbs : List (Reg × Nat)} {ps : List (Ptr × Nat)} {out
   simp only [shakeChk, Bool.and_eq_true] at h
   exact ⟨h.1.1, h.1.2, h.2⟩
 
-theorem shake_ok (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) {ps : List (Ptr × Nat)} {out : Ptr}
+theorem shake_ok {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) {ps : List (Ptr × Nat)} {out : Ptr}
     {len : Nat} (hc : shakeChk (rbs ++ wbs) wbs ps out len = true) {s : State} (L : Lay D SL rbs wbs s) :
-    WP isa (shakeAt ps out len) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
+    WP isa (shakeAt P ps out len) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ bytesAt s'.mem (pa s out) len = H (pieces s ps) len := by
   obtain ⟨hk, hps, hsq⟩ := shakeChk_spec hc
   have hocs : out.1 ∈ bases := by
@@ -148,17 +150,17 @@ theorem shake_ok (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) {ps
     simp only [keepB, List.all_cons, List.all_nil, Bool.and_eq_true, Bool.and_true] at this ⊢
     exact ⟨this.1, this.2.1⟩
   have epc : pieces s₁ ps = pieces s ps := pieces_keep L hP₁ hpk
-  refine WP.seq (WP.mono (absAll_ok hcs hD hk hrate ps s₁ L₁ 0 [] hps (by decide) rfl
+  refine WP.seq (WP.mono (absAll_ok hK hcs hD hk hrate ps s₁ L₁ 0 [] hps (by decide) rfl
     (by rw [e1]; exact repr_nil hz)) fun s₂ ⟨hP₂, hc₂, hR₂⟩ => ?_)
   have L₂ := L₁.post hP₂ hcs
   have e2 : pa s₂ (sc 0) = pa s₁ (sc 0) := hP₂.pa (by decide)
   rw [List.nil_append, epc] at hR₂
-  refine WP.seq (WP.mono (kpad_ok L₂ hD hk hrate (pos := totLen ps % 136) (Nat.mod_lt _ (by decide))
+  refine WP.seq (WP.mono (kpad_ok hK L₂ hD hk hrate (pos := totLen ps % 136) (Nat.mod_lt _ (by decide))
     (show 0x1f < 256 by decide)) fun s₃ ⟨hP₃, hc₃, hS₃⟩ => ?_)
   have L₃ := L₂.post hP₃ hcs
   have e3 : pa s₃ (sc 0) = pa s₂ (sc 0) := hP₃.pa (by decide)
   have hS := hS₃ (pieces s ps) (by rw [e2]; exact hR₂) (by rw [pieces_length])
-  refine WP.mono (ksqz_ok L₃ hD hk hsq hrate) fun s₄ ⟨hP₄, hc₄, ho⟩ => ?_
+  refine WP.mono (ksqz_ok hK L₃ hD hk hsq hrate) fun s₄ ⟨hP₄, hc₄, ho⟩ => ?_
   have eo : pa s₃ out = pa s out := by rw [hP₃.pa hocs, hP₂.pa hocs, hP₁.pa hocs]
   have h12 : PPostB D s s₂ [(sc 0, 200), (sc 200, 640)] :=
     PPostB.trans hP₁ hP₂ bases_all (fun w hw => by rw [List.mem_singleton] at hw; subst hw; exact List.mem_cons_self ..)
@@ -190,10 +192,11 @@ theorem nil_tr {P : State → State → Prop} : RelCT isa P (.block []) P :=
   VG.Proof.MlKem.X86_64.RelCT.postDep (block_nomem_tr fun _ hi => absurd hi List.not_mem_nil)
     (F := fun x x' => x' = x) (fun _ _ _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) fun _ _ _ _ h hx hy => hx ▸ hy ▸ h
 
-theorem absAll_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem absAll_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
     {rate : Nat} (hrate : rate ∈ rates) :
     ∀ (ps : List (Ptr × Nat)) (pos : Nat), ps.all (pieceChk (rbs ++ wbs)) = true → pos < rate →
-      RelCT isa (LRel D SL rbs wbs) (absAll rate ps pos) (LRel D SL rbs wbs)
+      RelCT isa (LRel D SL rbs wbs) (absAll P rate ps pos) (LRel D SL rbs wbs)
   | [], _, _, _ => nil_tr
   | (p, l) :: ps, pos, hps, hpos => by
     simp only [List.all_cons, Bool.and_eq_true] at hps
@@ -201,23 +204,24 @@ theorem absAll_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (h
       simp only [pieceChk, Bool.and_eq_true] at hps; exact hps.1.1
     have hr0 : 0 < rate := Nat.lt_of_le_of_lt (Nat.zero_le _) hpos
     rw [absAll]
-    exact RelCT.seq (LRel.step hcs (kabs_tr hD hk hkc hrate hpos)
-      fun x Lx => WP.mono (kabs_ok Lx hD hk hkc hrate hpos) fun _ h => ⟨_, h.1⟩)
-      (absAll_tr hcs hD hk hrate ps ((pos + l) % rate) hps.2 (Nat.mod_lt _ hr0))
+    exact RelCT.seq (LRel.step hcs (kabs_tr hK hD hk hkc hrate hpos)
+      fun x Lx => WP.mono (kabs_ok hK Lx hD hk hkc hrate hpos) fun _ h => ⟨_, h.1⟩)
+      (absAll_tr hK hcs hD hk hrate ps ((pos + l) % rate) hps.2 (Nat.mod_lt _ hr0))
 
-theorem shake_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) {ps : List (Ptr × Nat)} {out : Ptr}
+theorem shake_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) {ps : List (Ptr × Nat)} {out : Ptr}
     {len : Nat} (hc : shakeChk (rbs ++ wbs) wbs ps out len = true) :
-    RelCT isa (LRel D SL rbs wbs) (shakeAt ps out len) (LRel D SL rbs wbs) := by
+    RelCT isa (LRel D SL rbs wbs) (shakeAt P ps out len) (LRel D SL rbs wbs) := by
   obtain ⟨hk, hps, hsq⟩ := shakeChk_spec hc
   have hrate : (136 : Nat) ∈ rates := by decide
   have i0 : inB (rbs ++ wbs) (sc 0) 200 = true := (kChk_spec hk).2.2.1
   refine RelCT.seq (LRel.step hcs (kzero_tr fun x y h => h.eq i0)
     fun x Lx => WP.mono (kzero_ok Lx hk) fun _ h => ⟨_, h.1⟩)
-    (RelCT.seq (absAll_tr hcs hD hk hrate ps 0 hps (by decide)) (RelCT.seq (LRel.step hcs
-      (kpad_tr hD hk hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
-      fun x Lx => WP.mono (kpad_ok Lx hD hk hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
+    (RelCT.seq (absAll_tr hK hcs hD hk hrate ps 0 hps (by decide)) (RelCT.seq (LRel.step hcs
+      (kpad_tr hK hD hk hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
+      fun x Lx => WP.mono (kpad_ok hK Lx hD hk hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
         fun _ h => ⟨_, h.1⟩)
-      (LRel.step hcs (ksqz_tr hD hk hsq hrate) fun x Lx => WP.mono (ksqz_ok Lx hD hk hsq hrate) fun _ h => ⟨_, h.1⟩)))
+      (LRel.step hcs (ksqz_tr hK hD hk hsq hrate) fun x Lx => WP.mono (ksqz_ok hK Lx hD hk hsq hrate) fun _ h => ⟨_, h.1⟩)))
 
 end
 

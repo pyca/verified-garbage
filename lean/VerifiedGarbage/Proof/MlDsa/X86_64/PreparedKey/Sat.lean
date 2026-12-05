@@ -105,7 +105,7 @@ def signPSat (p : Params) (m : Mem) : State where
   wr := [⟨0xB000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
 
 theorem signPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    ∃ s, (preparedSignMessageContract p X86_64.abi 240).pre s := by
+    ∃ s, (preparedSignMessageContract p X86_64.abi 272).pre s := by
   have hsz : p.skLen < 0x10000 ∧ preparedSecretKeyBytes p < 0x7000 := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide

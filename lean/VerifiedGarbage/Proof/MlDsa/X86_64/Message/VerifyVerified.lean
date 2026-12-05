@@ -80,7 +80,7 @@ theorem trFacts {p : Params} {prep : Bool} {L : Lay} (hL : L.Ok) (F : VFacts p p
   ⟨⟨_, List.mem_append_left _ F.inTr, within_self _⟩,
     by have := hL.x_r F.xTr (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
     (hL.x_r F.xTr (e := 200) (k := 640) (by decide)).symm,
-    F.kTr.sub_left (Region.sub_prefix (by decide))⟩
+    hL.stk0_r F.kTr (by decide)⟩
 
 /-- The postcondition of `verifyMessageCachedContract` and `preparedVerifyMessageContract`, spelled out. -/
 def VPost (p : Params) (s s' : State) : Prop :=
@@ -142,7 +142,7 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
             · exact h.retScr.sub_right (vlay_X p prep s).sub
-            · exact dB 240 (by decide)) (by decide), hm₀]
+            · exact vlay_stk p prep s ▸ dB 240 (by decide)) (by decide), hm₀]
       · rw [popped_mxcsr, hx', hc₂.mx, hx2, hx1]
     · unfold VPost
       rw [formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact h8)]
@@ -151,7 +151,7 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
         rw [hc₂.bytesAt_eq (p := (vlay p prep s).key) (n := p.pkLen) (hL.xKey.sub_right (Region.sub_prefix hK.2.2))
           (hL.kKey.sub_right (Region.sub_prefix hK.2.2)) (by have := h.nPk; omega_using [hK]), hm₀]; rfl
       have es : bytesAt t₂.mem (vlay p prep s).sig p.sigLen = bytesAt s.mem (s.gpr .r9) p.sigLen := by
-        rw [hc₂.bytesAt_eq (p := (vlay p prep s).sig) (n := p.sigLen) (h.sigScr.symm.sub_left (vlay_X p prep s).sub) h.stkSig
+        rw [hc₂.bytesAt_eq (p := (vlay p prep s).sig) (n := p.sigLen) (h.sigScr.symm.sub_left (vlay_X p prep s).sub) (vlay_stk p prep s ▸ h.stkSig)
           (by have := h.nSig; omega_using [this]), hm₀]; rfl
       have etr : bytesAt t.mem (vlay p prep s).rnd 64 = pkTr (bytesAt s.mem (s.gpr .rdi) p.pkLen) := by
         rw [hc.bytesAt_eq F.xTr F.kTr (by decide), hm₀]; exact h.tr

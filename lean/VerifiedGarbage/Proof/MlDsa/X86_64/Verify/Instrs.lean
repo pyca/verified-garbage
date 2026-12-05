@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Top
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Same
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
-import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
+import VerifiedGarbage.Proof.Sha3.X86_64.Instances
 import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 
 /-!
@@ -221,18 +221,15 @@ theorem keccak_ctl {P : Prims} (hK : KeccakOk P) :
     ctlOk P.absorb = true ∧ ctlOk P.pad = true ∧ ctlOk P.squeeze = true := by
   obtain ⟨Q, ha, hp, hs⟩ := hK
   rw [ha, hp, hs]
-  exact ⟨ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Stream.Absorb.absorb_fill _) Q.noMx (by decide +kernel)),
-    ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _) Q.noMx (by decide +kernel)),
-    ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Stream.Squeeze.squeeze_fill _) Q.noMx (by decide +kernel))⟩
+  have h := Instances.sponge_noMx Q
+  exact ⟨ctlOk_of_noLoad h.1, ctlOk_of_noLoad h.2.1, ctlOk_of_noLoad h.2.2⟩
 
 theorem keccak_sp {P : Prims} (hK : KeccakOk P) :
     P.absorb.all (fun i => !isa.writesSp i) = true ∧ P.pad.all (fun i => !isa.writesSp i) = true ∧
       P.squeeze.all (fun i => !isa.writesSp i) = true := by
   obtain ⟨Q, ha, hp, hs⟩ := hK
   rw [ha, hp, hs]
-  exact ⟨Code.all_of_fillDeep (Stream.Absorb.absorb_fill _) Q.spSafe (by decide +kernel),
-    Code.all_of_fillDeep (Stream.Pad.pad_fill _) Q.spSafe (by decide +kernel),
-    Code.all_of_fillDeep (Stream.Squeeze.squeeze_fill _) Q.spSafe (by decide +kernel)⟩
+  exact Instances.sponge_spSafe Q
 end
 
 variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params)

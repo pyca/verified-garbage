@@ -115,10 +115,10 @@ theorem entry_ok {L : Lay} (hL : L.Ok) {rs : List Reg} (hlen : rs.length = 9) (h
       simp only [List.mem_singleton] at hr; subst hr
       refine ⟨L.STK, by simp, ?_⟩
       rw [hsp, hlen, push_base]
-      exact Offset.sub_base _ (by omega_using [])
+      exact hL.stk_sub (by omega_using [])
     have hf2 : Frame [L.STK] s.mem ((pushed rs s).mem.writeW (L.SP + 1#64) (BitVec.ofNat 8 L.ctxLen.toNat)) :=
       hf1.writeW (List.mem_singleton_self _) _ (by
-        rw [Lay.SP, add_add]; exact Offset.contains_base _ (by omega_using []) (by omega_using []))
+        rw [Lay.SP, add_add]; exact hL.stk_sub (d := 168 + 1) (n := 1) (by decide) _ (Region.contains_self _ _))
     exact hf2.mono fun r hr => by simp at hr ⊢; exact .inr hr
 
 end VG.Proof.MlDsa.X86_64.Message
@@ -131,7 +131,7 @@ end
 # ML-DSA on x86-64, `sign_message`: correctness
 
 Untrusted: everything here is checked by Lean. From a state satisfying
-`signMessageContract p X86_64.abi 240`, `signMessage n c p` returns 2 if
+`signMessageContract p X86_64.abi 272`, `signMessage n c p` returns 2 if
 the context string is longer than 255 bytes; otherwise it computes `μ` of
 the formatted message and calls the signing function on `μ` `c`, which
 gives the signature of `ML-DSA.Sign_internal` on the formatted message
@@ -246,7 +246,7 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
       (fun t' hc' => by rw [hc'.slotOff, fKey, hc'.pKey]) ⟨_, List.mem_append_left _ hL.inKey, wtr⟩
       ((hL.xKey.symm.sub_left wtr.sub).sub_right (Region.sub_prefix (by decide : 200 ≤ 1024)))
       ((hL.xKey.symm.sub_left wtr.sub).sub_right (Offset.sub_base _ (by decide : 200 + 640 ≤ 1024)))
-      ((hL.kKey.sub_left (Region.sub_prefix (by decide : 168 ≤ 240))).sub_right wtr.sub))
+      ((hL.stk0_r hL.kKey (n := 168) (by decide)).sub_right wtr.sub))
       fun t₁ ⟨hc₁, hf₁, hμ⟩ => ?_)
     refine WP.mono (signCall_ok hS hp h h8 hc₁ hm2.symm) fun s' ⟨hrd', hwr', hsp', hcs', hx', hf', hq⟩ => ?_
     have hm₀ : s2.mem = s.mem := hm2
@@ -254,7 +254,7 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
     -- The pop loses the frame's 72 bytes, in the stack below `rsp`, apart from
     -- the signature and the return address.
     rw [hg2 .rsp (by decide)] at fm
-    obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * signRegs.length), 8 * signRegs.length⟩ (rStk s) :=
+    obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * signRegs.length), 8 * signRegs.length⟩ (rStk s 272) :=
       Offset.sub_below _ (by decide) (by decide)
     dsimp only
     refine ⟨?_, ?_⟩
@@ -264,9 +264,8 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
         · subst hr'
           rw [popped_rsp, hsp', hc₁.rsp, Lay.SP, add_add, show 168 + 8 * signRegs.length = 240 from rfl, slay_B]
         · rw [popped_gpr _ _ _ hr' (cs_r11 r hr), hcs' r hr, hc₁.cs r hr hr', hg2 r (cs_tmp r hr)]
-      · have eR : rRet s = ⟨(slay p prep s).B + BitVec.ofNat 64 240, 8⟩ := by rw [slay_B]
-        have dB : ∀ k, k ≤ 240 → (rRet s).Disjoint ⟨(slay p prep s).B, k⟩ := fun k hk => by
-          rw [eR]; exact Offset.disjoint_base _ hk (by have := hL.nB; omega_using [])
+      · have dS : (rRet s).Disjoint (slay p prep s).STK :=
+          slay_stk p prep s ▸ Offset.base_disjoint_below (s.gpr .rsp) (by decide)
         rw [fm.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             rw [List.mem_singleton.mp hr]; exact Offset.base_disjoint_below (s.gpr .rsp) (by decide)) (by decide),
           hf'.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
@@ -274,12 +273,12 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
             rcases hr with rfl | rfl | rfl
             · exact h.retSig
             · exact h.retScr.sub_right (scrMu_sub p s)
-            · exact dB 168 (by decide)) (by decide),
+            · exact dS.sub_right (Region.sub_prefix (Nat.le_add_right_of_le (by decide)))) (by decide),
           hc₁.frame.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
             · exact h.retScr.sub_right (slay_X p prep s).sub
-            · exact dB 240 (by decide)) (by decide), hm₀]
+            · exact dS) (by decide), hm₀]
       · rw [popped_mxcsr, hx', hc₁.mx, hx2, hx1]
     · unfold SPost
       rw [bytes_lost fm (h.stkSig.symm.sub_right hF)]
@@ -289,7 +288,7 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
         rw [hc₁.bytesAt_eq (p := s.gpr .rdi) (n := p.skLen) (hL.xKey.sub_right (Region.sub_prefix hK.2.2))
           (hL.kKey.sub_right (Region.sub_prefix hK.2.2)) (by have := h.nSk; omega_using [hK]), hm₀]
       have er : bytesAt t₁.mem (s.gpr .r9) 32 = bytesAt s.mem (s.gpr .r9) 32 := by
-        rw [hc₁.bytesAt_eq (p := s.gpr .r9) (n := 32) (h.rndScr.symm.sub_left (slay_X p prep s).sub) h.stkRnd (by decide), hm₀]
+        rw [hc₁.bytesAt_eq (p := s.gpr .r9) (n := 32) (h.rndScr.symm.sub_left (slay_X p prep s).sub) h.kRnd (by decide), hm₀]
       have etr : bytesAt t.mem ((slay p prep s).key + BitVec.ofNat 64 64) 64 =
           ((bytesAt s.mem (s.gpr .rdi) p.skLen).drop 64).take 64 := by
         rw [hc.bytesAt_eq (hL.xKey.sub_right wtr.sub) (hL.kKey.sub_right wtr.sub) (by decide), hm₀,
@@ -307,12 +306,12 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
       rw [formatMessage_none (by rw [Proof.MlKem.bytesAt_length]; omega_using [h8])]
       exact ⟨rfl, by rw [RegUpd.mem_setReg, hm1]⟩
 
-theorem sPost_of {p : Params} {s s' : State} (h : SPost p s s') : (signMessageContract p X86_64.abi 240).post s s' := by
+theorem sPost_of {p : Params} {s s' : State} (h : SPost p s s') : (signMessageContract p X86_64.abi 272).post s s' := by
   sig_post [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
   exact h
 
 theorem sPostP_of {p : Params} {s s' : State} (h : SPost p s s') :
-    (preparedSignMessageContract p X86_64.abi 240).post s s' := by
+    (preparedSignMessageContract p X86_64.abi 272).post s s' := by
   sig_post [preparedSignMessageContract, preparedSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop]
   exact h

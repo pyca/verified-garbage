@@ -921,6 +921,18 @@ theorem callV_ok {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v :
     exact WP.seq_callm (WP.mono_syms (setArgs_ok as ha s) fun s1 ⟨⟨_, hm⟩, k1⟩ hy =>
       slot_load L (hsl rfl) hm k1 hy) (callP_ok hv hsp hd hD ha hpre hc hw)
 
+/-- A call of the variant callee `i`, `n`, runs as the direct call, where the
+layout's `i`-th callee is `n`. -/
+theorem WP.callV_of {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v : Bool} {i : Nat}
+    {n : String} {c : Prog isa} {as : List Arg} {s : State} (L : Lay D SL rbs wbs s) (ha : as.all Arg.ok = true)
+    (hsl : v = true → SL[i]? = some n) {Q : State → Prop} (h : WP isa (callP n c as) s Q) :
+    WP isa (callV v i n c as) s Q := by
+  cases v with
+  | false => exact h
+  | true =>
+    exact WP.seq_callm (WP.mono_syms (setArgs_ok as ha s) fun s1 ⟨⟨_, hm⟩, k1⟩ hy =>
+      slot_load L (hsl rfl) hm k1 hy) h
+
 theorem callP_tr {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) {as : List Arg} (ha : as.all Arg.ok = true) {P : State → State → Prop}
@@ -950,6 +962,28 @@ theorem callV_tr {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v :
   | false => exact callP_tr hv hct ha hP
   | true =>
     refine RelCT.seq_callm (setArgs_nomem as) (fun x y _ x1 _ y1 hp ex ey => ?_) (callP_tr hv hct ha hP)
+    have R := hR x y hp
+    have hn := hsl rfl
+    obtain ⟨_, _, ex', ⟨_, hmx⟩, kx⟩ := setArgs_ok as ha x
+    obtain ⟨_, _, ey', ⟨_, hmy⟩, ky⟩ := setArgs_ok as ha y
+    obtain ⟨-, ex1⟩ := Exec.det ex' ex
+    obtain ⟨-, ey1⟩ := Exec.det ey' ey
+    subst ex1 ey1
+    refine ⟨by rw [slot_ea kx, slot_ea ky, R.rsp], slot_load R.lx hn hmx kx (Exec.syms ex),
+      slot_load R.ly hn hmy ky (Exec.syms ey), ?_⟩
+    rw [Exec.syms ex, Exec.syms ey]
+    exact R.sy n (List.mem_of_getElem? hn)
+
+/-- Two runs of a call of the variant callee `i`, `n`, from states in layouts
+whose `i`-th callee is `n`, leak as two runs of the direct call. -/
+theorem RelCT.callV_of {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v : Bool} {i : Nat}
+    {n : String} {c : Prog isa} {as : List Arg} (ha : as.all Arg.ok = true) {P : State → State → Prop}
+    (hR : ∀ x y, P x y → LRel D SL rbs wbs x y) (hsl : v = true → SL[i]? = some n)
+    {Q : State → State → Prop} (h : RelCT isa P (callP n c as) Q) : RelCT isa P (callV v i n c as) Q := by
+  cases v with
+  | false => exact h
+  | true =>
+    refine RelCT.seq_callm (setArgs_nomem as) (fun x y _ x1 _ y1 hp ex ey => ?_) h
     have R := hR x y hp
     have hn := hsl rfl
     obtain ⟨_, _, ex', ⟨_, hmx⟩, kx⟩ := setArgs_ok as ha x

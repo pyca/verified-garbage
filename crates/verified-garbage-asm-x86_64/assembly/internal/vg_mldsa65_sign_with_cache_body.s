@@ -464,7 +464,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -474,7 +474,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -484,7 +484,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -492,7 +492,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov ecx, 31
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch}
+	call QWORD PTR [rsp+136]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -502,7 +502,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch}
+	call QWORD PTR [rsp+144]
 	xor eax, eax
 	mov QWORD PTR [rbx+896], rax
 	mov eax, 814
@@ -916,7 +916,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -926,7 +926,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 768
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -934,7 +934,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov ecx, 31
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch}
+	call QWORD PTR [rsp+136]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -944,7 +944,7 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 48
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch}
+	call QWORD PTR [rsp+144]
 	mov rdi, rbx
 	add rdi, 1040
 	mov esi, 48

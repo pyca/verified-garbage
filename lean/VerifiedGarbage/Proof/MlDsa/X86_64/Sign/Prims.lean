@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Glue
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Keccak
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
@@ -88,6 +89,15 @@ theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_bit_
 theorem SlotsOk.bitPack : P.viaSlots = true → SL[14]? = some ("vg_mldsa_bit_pack" ++ P.asfx) :=
   fun hv => (h 14 (by decide) (by decide) hv).trans rfl
 
+theorem SlotsOk.absorb : P.viaSlots = true → SL[15]? = some ("vg_keccak_absorb_scratch" ++ P.ksfx) :=
+  fun hv => (h 15 (by decide) (by decide) hv).trans rfl
+
+theorem SlotsOk.pad : P.viaSlots = true → SL[16]? = some ("vg_keccak_pad_scratch" ++ P.ksfx) :=
+  fun hv => (h 16 (by decide) (by decide) hv).trans rfl
+
+theorem SlotsOk.squeeze : P.viaSlots = true → SL[17]? = some ("vg_keccak_squeeze_scratch" ++ P.ksfx) :=
+  fun hv => (h 17 (by decide) (by decide) hv).trans rfl
+
 end
 
 /-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, and that of slot 7 its sampler of
@@ -145,6 +155,15 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   hD' : D < 2 ^ 32
   /-- `SL` names the variant's callees. -/
   sl : SlotsOk P SL
+  /-- The permutation of the sponge functions. -/
+  perm : Proof.Sha3.X86_64.Permutation
+  /-- The sponge functions are `perm`'s. -/
+  keccak : P.absorb = Impl.Sha3.X86_64.Stream.absorbWith perm.callee ∧
+    P.pad = Impl.Sha3.X86_64.Stream.padWith perm.callee ∧ P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith perm.callee
+
+/-- The sponge functions of `P`, which `SL` names. -/
+theorem PrimsOk.kok {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) : KOk P SL hP.perm :=
+  ⟨hP.keccak.1, hP.keccak.2.1, hP.keccak.2.2, hP.sl.absorb, hP.sl.pad, hP.sl.squeeze⟩
 
 /-! ## The arguments of a call -/
 

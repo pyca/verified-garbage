@@ -74,6 +74,13 @@ structure Prims where
   the words above the return address (`callV`), which each variant's entry
   fills, so that the variants share one body. -/
   viaSlots : Bool := false
+  /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
+  `_squeeze_scratch`, over an implementation of Keccak-f[1600], and what
+  their names end with. -/
+  absorb : Prog isa := Impl.Sha3.X86_64.Stream.absorb
+  pad : Prog isa := Impl.Sha3.X86_64.Stream.pad
+  squeeze : Prog isa := Impl.Sha3.X86_64.Stream.squeeze
+  ksfx : String := ""
 
 /-! ## The layout of the working space (in bytes)
 
@@ -170,24 +177,28 @@ def zeroSt (b : Reg) (off : Nat) : List Instr := (List.range 25).flatMap fun k =
 /-- Zero the Keccak state. -/
 def kzero : List Instr := .alu32 .xor .rax (.reg .rax) :: zeroSt .rbx 0
 
+section
+variable (P : Prims)
+
 /-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
 def kabs (src : Ptr) (len rate pos : Nat) : Prog isa :=
-  callP "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb
+  callV P.viaSlots 15 ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
     [.ptr (sc 0), .imm rate, .imm pos, .ptr src, .imm len, .ptr (sc 200)]
 
 /-- Pad, at position `pos`, with the suffix `suffix`. -/
 def kpad (rate pos suffix : Nat) : Prog isa :=
-  callP "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad [.ptr (sc 0), .imm rate, .imm pos, .imm suffix, .ptr (sc 200)]
+  callV P.viaSlots 16 ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
+    [.ptr (sc 0), .imm rate, .imm pos, .imm suffix, .ptr (sc 200)]
 
 /-- Squeeze `len` bytes from position 0 to `dst`. -/
 def ksqz (rate : Nat) (dst : Ptr) (len : Nat) : Prog isa :=
-  callP "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze
+  callV P.viaSlots 17 ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze
     [.ptr (sc 0), .imm rate, .imm 0, .ptr dst, .imm len, .ptr (sc 200)]
 
 /-- Absorb the pieces `ps`, from position `pos` of the block. -/
 def absAll (rate : Nat) : List (Ptr × Nat) → Nat → Prog isa
   | [], _ => .block []
-  | (p, l) :: ps, pos => .seq (kabs p l rate pos) (absAll rate ps ((pos + l) % rate))
+  | (p, l) :: ps, pos => .seq (kabs P p l rate pos) (absAll rate ps ((pos + l) % rate))
 
 /-- The total length of the pieces. -/
 def totLen (ps : List (Ptr × Nat)) : Nat := (ps.map (·.2)).sum
@@ -195,7 +206,9 @@ def totLen (ps : List (Ptr × Nat)) : Nat := (ps.map (·.2)).sum
 /-- SHAKE256 (rate 136, suffix `0x1f`) of the concatenation of the pieces
 `ps`, `len` bytes of it to `out`. -/
 def shakeAt (ps : List (Ptr × Nat)) (out : Ptr) (len : Nat) : Prog isa :=
-  .seq (.block kzero) (.seq (absAll 136 ps 0) (.seq (kpad 136 (totLen ps % 136) 0x1f) (ksqz 136 out len)))
+  .seq (.block kzero) (.seq (absAll P 136 ps 0) (.seq (kpad P 136 (totLen ps % 136) 0x1f) (ksqz P 136 out len)))
+
+end
 
 /-! ## Sequences -/
 
@@ -312,7 +325,8 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, maskName ℓ ++ P.sfx,
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.asfx, "vg_mldsa_bit_unpack" ++ P.asfx,
-    "vg_mldsa_bit_pack" ++ P.asfx]
+    "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
+    "vg_keccak_squeeze_scratch" ++ P.ksfx]
 
 /-- The callees in the words above the return address: `slotNames` if
 `viaSlots`, else none. -/

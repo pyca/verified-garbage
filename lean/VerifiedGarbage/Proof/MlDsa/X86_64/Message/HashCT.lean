@@ -210,7 +210,7 @@ theorem ctxSide {L : Lay} (hL : L.Ok) : 66 < 136 ∧ L.ctxLen.toNat < 2 ^ 64 ∧
   ⟨by decide, L.ctxLen.isLt, ⟨L.CTX, List.mem_append_left _ hL.inCtx, within_self _⟩,
     by have := hL.x_r hL.xCtx (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
     (hL.x_r hL.xCtx (e := 200) (k := 640) (by decide)).symm,
-    hL.kCtx.sub_left (Region.sub_prefix (by decide))⟩
+    hL.stk0_r hL.kCtx (by decide)⟩
 
 /-- Where the message is. -/
 theorem msgSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ L.len.toNat < 2 ^ 64 ∧
@@ -220,7 +220,7 @@ theorem msgSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ L.l
   ⟨hq, L.len.isLt, ⟨L.MSG, List.mem_append_left _ hL.inMsg, within_self _⟩,
     by have := hL.x_r hL.xMsg (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
     (hL.x_r hL.xMsg (e := 200) (k := 640) (by decide)).symm,
-    hL.kMsg.sub_left (Region.sub_prefix (by decide))⟩
+    hL.stk0_r hL.kMsg (by decide)⟩
 
 theorem absOk' (hE : oE p + 1024 < 2 ^ 31) {src len pos : Arg} (h1 : src.ok = true) (h2 : len.ok = true)
     (h3 : pos.ok = true) : (absArgs p src len pos).all Arg.ok = true := by

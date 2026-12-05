@@ -138,13 +138,20 @@ theorem vlay_B (p : Params) (prep : Bool) (s : State) :
 theorem vlay_X (p : Params) (prep : Bool) (s : State) : Within (vlay p prep s).XS (vScr p s) :=
   ⟨oE p, rfl, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq]⟩
 
+/-- The stack the layout uses is the contract's. -/
+theorem vlay_stk (p : Params) (prep : Bool) (s : State) : (vlay p prep s).STK = rStk s := by
+  simp only [Lay.STK, vlay, BitVec.sub_zero]
+
 theorem vlay_ok {p : Params} {prep : Bool} (hp : p ∈ params) {s : State} (h : VPre p prep s)
     (h8 : (s.gpr .r8).toNat < 256) : (vlay p prep s).Ok := by
   have hX := vlay_X p prep s
   have hXs := hX.sub
-  refine ⟨h8, oE_lt hp, ⟨(keyLenV_ge hp prep).1, (keyLenV_ge hp prep).2.1⟩, ?_, ⟨vScr p s, by simp [vlay, h.wr], hX⟩, by simp [vlay, h.rd],
+  have eS := vlay_stk p prep s
+  refine ⟨h8, oE_lt hp, ⟨(keyLenV_ge hp prep).1, (keyLenV_ge hp prep).2.1⟩, ?_, Nat.zero_le _,
+    ⟨vScr p s, by simp [vlay, h.wr], hX⟩, by simp [vlay, h.rd],
     by simp [vlay, h.rd], by simp [vlay, h.rd], h.pkScr.symm.sub_left hXs, h.msgScr.symm.sub_left hXs,
-    h.ctxScr.symm.sub_left hXs, h.stkScr.sub_right hXs, h.stkPk, h.stkMsg, h.stkCtx, h.nPk, h.nMsg, h.nCtx, ?_⟩
+    h.ctxScr.symm.sub_left hXs, eS ▸ h.stkScr.sub_right hXs, eS ▸ h.stkPk, eS ▸ h.stkMsg, eS ▸ h.stkCtx, h.nPk,
+    h.nMsg, h.nCtx, ?_⟩
   · have := h.sp; have := (s.gpr .rsp).isLt
     simp only [vlay, BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega_arith
@@ -254,8 +261,8 @@ theorem VOk.facts {p : Params} {prep : Bool} {L : Lay} {m : Mem} (h : VOk p prep
     ⟨vScr p σ, by simp [vlay, hσ.wr], within_base _ (by rw [mScr_eq]; simp only [Verify.scrLen, oE]; omega_using [])⟩,
     ⟨vScr p σ, by simp [vlay, hσ.wr],
       (within_off (vlay p prep σ).X (d := 840) (n := 64) (k := 1024) (by omega_using [])).trans (vlay_X p prep σ)⟩,
-    hσ.sigScr, hσ.pkScr, hσ.stkSig, hσ.stkScr, hσ.nSig, hσ.nScr, by simp [vlay, hσ.rd],
-    hσ.scrTr.sub_left (vlay_X p prep σ).sub, hσ.stkTr⟩
+    hσ.sigScr, hσ.pkScr, vlay_stk p prep σ ▸ hσ.stkSig, vlay_stk p prep σ ▸ hσ.stkScr, hσ.nSig, hσ.nScr,
+    by simp [vlay, hσ.rd], hσ.scrTr.sub_left (vlay_X p prep σ).sub, vlay_stk p prep σ ▸ hσ.stkTr⟩
 
 /-- `tr = H(pk, 64)`, in the memory of the run. -/
 theorem VOk.tr {p : Params} {prep : Bool} {L : Lay} {m : Mem} (h : VOk p prep L m) :
@@ -328,10 +335,10 @@ theorem verifyK_pre {p : Params} {prep : Bool} (hp : p ∈ params) {L : Lay} (hL
   · exact hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by omega_using []) (by omega_using [])
   · exact hL.stk_r F.kSig (by omega_using [])
   · exact hL.stk_r (F.kScr.sub_right hsub) (by omega_using [])
-  · exact hL.kKey.sub_left (Offset.sub_base _ (by omega_using []))
-  · exact (hL.kX.sub_left (Offset.sub_base _ (by omega_using []))).sub_right (Offset.sub_base _ (by omega_using []))
-  · exact F.kSig.sub_left (Offset.sub_base _ (by omega_using []))
-  · exact (F.kScr.sub_right hsub).sub_left (Offset.sub_base _ (by omega_using []))
+  · exact hL.kKey.sub_left (hL.stk_sub (by omega_using []))
+  · exact (hL.kX.sub_left (hL.stk_sub (by omega_using []))).sub_right (Offset.sub_base _ (by omega_using []))
+  · exact F.kSig.sub_left (hL.stk_sub (by omega_using []))
+  · exact (F.kScr.sub_right hsub).sub_left (hL.stk_sub (by omega_using []))
   · exact hL.nKey
   · show L.MU.toNat + 64 ≤ 2 ^ 64
     have hn : L.scr.toNat + (L.E + 1024) ≤ 2 ^ 64 := by rw [← F.e, ← mScr_eq]; exact F.nScr
