@@ -78,6 +78,7 @@ mod ecdh_p256;
 mod ecdh_p384;
 mod ecdh_p521;
 mod proto58;
+mod protoinv9;
 mod protoinv;
 mod protow5;
 mod protox86b;
@@ -789,6 +790,7 @@ benches! {
     (ecdh_p384::USES, ecdh_p384::bench),
     (ecdh_p521::USES, ecdh_p521::bench),
     (proto58::USES, proto58::bench),
+    (protoinv9::USES, protoinv9::bench),
     (protoinv::USES, protoinv::bench),
     (protow5::USES, protow5::bench),
     (protox86b::USES, protox86b::bench),
