@@ -615,6 +615,10 @@ def m5 (i : Instr) : Option (BitVec 512) := (exec i sE).map fun t => z5 t h20
 #guard m5 (.e5Load h20 { base := .rdi }) == some B
 #guard (exec (.e5Load (.lo .xmm5) { base := .rdi }) sE).map (fun t => z5 t (.lo .xmm5)) == some B
 #guard (m5 (.e5Load h20 { base := .rdi, disp := 1 })).isNone
+-- `vbroadcasti64x4 zmm20, [rdi]`: 32 bytes are read.
+#guard m5 (.e5Broadcast h20 { base := .rdi }) == some 0x0123456789abcdefdeadbeefcafebabeffffffff800000007fffffff123456780123456789abcdefdeadbeefcafebabeffffffff800000007fffffff12345678#512
+#guard (m5 (.e5Broadcast h20 { base := .rdi, disp := 32 })).isSome
+#guard (m5 (.e5Broadcast h20 { base := .rdi, disp := 33 })).isNone
 
 /-- The 32 bytes at `0x200` after `vextracti64x4 [rdi + 0x100], zmm r, imm8`. -/
 def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
@@ -654,6 +658,7 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard Instr.asm (.e5op (.vmovdqa64 (.lo .xmm3) h16)) == ["vmovdqa64 zmm3, zmm16"]
 #guard Instr.asm (.e5Load h20 { base := .r10, disp := 64 }) == ["vmovdqu64 zmm20, ZMMWORD PTR [r10+64]"]
 #guard Instr.asm (.e5Store { base := .r11, disp := 8 } (.lo .xmm0)) == ["vmovdqu64 ZMMWORD PTR [r11+8], zmm0"]
+#guard Instr.asm (.e5Broadcast h20 { base := .r10, disp := 64 }) == ["vbroadcasti64x4 zmm20, YMMWORD PTR [r10+64]"]
 #guard Instr.asm (.evBroadcastLoad h20 { base := .rdi }) == ["vpbroadcastq ymm20, QWORD PTR [rdi]"]
 #guard Instr.asm (.e5InsertLoad h17 h17 { base := .r8, disp := 3744 } 1) ==
   ["vinserti64x4 zmm17, zmm17, YMMWORD PTR [r8+3744], 1"]
@@ -760,6 +765,12 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
   some [[0x62, 0xd1, 0xfe, 0x48, 0x7f, 0x83, 0x00, 0x20, 0x00, 0x00]]
 #guard Instr.encode (.e5Store { base := .r11, disp := 8 } (.hi .xmm29)) ==
   some [[0x62, 0x41, 0xfe, 0x48, 0x7f, 0xab, 0x08, 0x00, 0x00, 0x00]]
+#guard Instr.encode (.e5Broadcast h20 { base := .rdi }) ==
+  some [[0x62, 0xe2, 0xfd, 0x48, 0x5b, 0x27]]
+#guard Instr.encode (.e5Broadcast (.lo .xmm2) { base := .r10, disp := 64 }) ==
+  some [[0x62, 0xd2, 0xfd, 0x48, 0x5b, 0x52, 0x02]]
+#guard Instr.encode (.e5Broadcast (.hi .xmm31) { base := .r10, disp := 136 }) ==
+  some [[0x62, 0x42, 0xfd, 0x48, 0x5b, 0xba, 0x88, 0x00, 0x00, 0x00]]
 
 #guard isa.requires (.e5op (.bin .vpaddq h20 h16 h17)) == ["avx512f"]
 #guard isa.requires (.e5op (.shift .vpsrlq h20 h16 52)) == ["avx512f"]
@@ -776,12 +787,14 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard isa.requires (.e5op (.vmovdqa64 h20 h16)) == ["avx512f"]
 #guard isa.requires (.e5Load h20 { base := .rdi }) == ["avx512f"]
 #guard isa.requires (.e5Store { base := .rdi } h17) == ["avx512f"]
+#guard isa.requires (.e5Broadcast h20 { base := .rdi }) == ["avx512f"]
 -- Each memory form's address is observed.
 #guard addrs (.evBroadcastLoad h20 { base := .rdi, disp := 8 }) sE == [0x108]
 #guard addrs (.e5InsertLoad h20 h16 { base := .rdi, disp := 32 } 1) sE == [0x120]
 #guard addrs (.e5ExtractStore { base := .rdi, disp := 0x100 } h17 1) sE == [0x200]
 #guard addrs (.e5Load h20 { base := .rdi, disp := 32 }) sE == [0x120]
 #guard addrs (.e5Store { base := .rdi, disp := 0x100 } h17) sE == [0x200]
+#guard addrs (.e5Broadcast h20 { base := .rdi, disp := 32 }) sE == [0x120]
 #guard addrs (.e5op (.vpmadd52 true h18 h16 h17)) sE == []
 
 /-! ## VPERMT2D, VPMULDQ, VPSUBD and VPMINUD

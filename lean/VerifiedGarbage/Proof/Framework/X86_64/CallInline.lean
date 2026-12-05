@@ -341,6 +341,9 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
   | e5Load d m =>
     simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load512_patch hc]
     congr 1; funext v; cases d <;> rfl
+  | e5Broadcast d m =>
+    simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load256_patch hc]
+    congr 1; funext v; cases d <;> rfl
   | e5InsertLoad d a m n =>
     simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load256_patch hc]
     congr 1; funext v; cases d <;> cases a <;> rfl
@@ -454,7 +457,7 @@ def Instr.rspFree : Instr → Bool
   | .eop op => op.rspFree
   | .evLoad _ m | .evBroadcastLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m => m.noRsp
   | .e5op _ => true
-  | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _ => m.noRsp
+  | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _ | .e5Broadcast _ m => m.noRsp
   | .evCmpUq _ d .. => d != .rsp
   | .evMaskAddQ k .. => k != .rsp
   | _ => false
@@ -770,7 +773,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
     simp only [Function.comp_def, vz_setRsp', setVz_setRsp]; rfl
-  | e5Load d m =>
+  | e5Load d m | e5Broadcast d m =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
     simp only [Function.comp_def, setVz_setRsp]; rfl
@@ -832,7 +835,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
   case movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
       | vbroadcasti32x4H | vbroadcasti128 | zbcst | zbcstd | vpbroadcastdZ | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
-      | e5Store =>
+      | e5Store | e5Broadcast =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
   case movzx8 | movzx16 =>
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.2]

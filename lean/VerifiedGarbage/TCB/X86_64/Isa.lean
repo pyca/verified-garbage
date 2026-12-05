@@ -146,7 +146,7 @@ Modelling choices:
   (`evLoad`, `evStore`), the quadword source of `evBroadcastLoad` (`m64`),
   the 256-bit source of `e5InsertLoad` and destination of `e5ExtractStore`
   (`m256`), the 512-bit `vmovdqu64` loads and stores (`e5Load`, `e5Store`),
-  the quadword source of the
+  the 256-bit source of `e5Broadcast` (`m256`), the quadword source of the
   embedded-broadcast forms `zbcst` (`m64bcst`), the doubleword source of
   `vpbroadcastdZ` (`m32`) and of the embedded-broadcast forms `zbcstd`
   (`m32bcst`), the second source of
@@ -402,6 +402,9 @@ inductive Instr
   /-- `vmovdqu64 ZMMWORD PTR [dst], zmm1` (`EVEX.512.F3.0F.W1 7F /r`), of any
   of `zmm0`–`zmm31` -/
   | e5Store (dst : MemOp) (src : VReg)
+  /-- `vbroadcasti64x4 zmm1, YMMWORD PTR [src]` (`EVEX.512.66.0F38.W1 5B /r`):
+  the 32 bytes at `src` in both halves of `dst` -/
+  | e5Broadcast (dst : VReg) (src : MemOp)
   /-- `kmovw k1, r32` (`VEX.L0.0F.W0 92 /r`), then `vmovdqu64 zmm1 {k1}{z},
   ZMMWORD PTR [src]` (`EVEX.512.F3.0F.W1 6F /r`), with zeroing-masking: the
   quadwords of the 64 bytes at `src` that bits 7:0 of `mask` enable, the
@@ -549,7 +552,8 @@ ib`), VPADDQ (`EVEX.512.66.0F.W1 D4 /r`), VPMULUDQ (`EVEX.512.66.0F.W1 F4
 VPTERNLOGD (`EVEX.512.66.0F3A.W0 25 /r ib`), VPRORQ (`EVEX.512.66.0F.W1 72 /0
 ib`), VPERMQ (`EVEX.512.66.0F3A.W1 00 /r ib`), VPSRAQ (`EVEX.512.66.0F.W1 72 /4
 ib`), VMOVDQU32 (`EVEX.512.F3.0F.W0 6F /r`, `EVEX.512.F3.0F.W0 7F /r`),
-VMOVDQU64 (`EVEX.512.F3.0F.W1 6F /r`, `EVEX.512.F3.0F.W1 7F /r`) and
+VMOVDQU64 (`EVEX.512.F3.0F.W1 6F /r`, `EVEX.512.F3.0F.W1 7F /r`),
+VBROADCASTI64X4 (`EVEX.512.66.0F38.W1 5B /r`) and
 VBROADCASTI32X4 (`EVEX.512.66.0F38.W0 5A /r`), and for those of VPMULUDQ,
 VPANDQ and VPORQ with an `m64bcst` source (`EVEX.512.66.0F.W1 F4 /r`,
 `EVEX.512.66.0F.W1 DB /r`, `EVEX.512.66.0F.W1 EB /r`). SHA512 for VSHA512RNDS2,
@@ -662,7 +666,7 @@ def Instr.requires : Instr → List String
   | .eop (.vmovq ..) | .eop (.vmovqx ..) => ["avx512f"]
   | .eop _ | .evLoad .. | .evStore .. | .evBroadcastLoad .. => ["avx512f", "avx512vl"]
   | .e5op (.vpmadd52 ..) => ["avx512ifma", "avx512f"]
-  | .e5op _ | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. => ["avx512f"]
+  | .e5op _ | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. => ["avx512f"]
   | _ => []
 
 /-- The mask `vpcmpltuw` moves to `dst`: bit `j`, for `j` from 0 to 31,
@@ -904,6 +908,12 @@ def exec : Instr → State → Option State
     s.setVz d (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 256 128)
       (v.extractLsb' 384 128)
   | .e5Store m r, s => s.store512 (s.ea m) (s.vz r 3 ++ s.vz r 2 ++ s.vz r 1 ++ s.vz r 0)
+  -- SDM Vol. 2, "VPBROADCAST—Load Integer and Broadcast", VBROADCASTI64X4
+  -- (EVEX.512 encoded version) with `(KL, VL) = (8, 512)`, without a write
+  -- mask: `n := (j modulo 4) * 64; DEST[i+63:i] := SRC[n+63:n]` for each
+  -- quadword `j`, so both halves are the 256 bits at `SRC`.
+  | .e5Broadcast d m, s => (s.load256 (s.ea m)).map fun v =>
+    s.setVz d (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 0 128) (v.extractLsb' 128 128)
   -- SDM Vol. 2, "KMOVW—Move From and to Mask Registers" (`KMOVW k1, r32`):
   -- `DEST := ZeroExtension(SRC[15:0])`, so `k1[j]` is bit `j` of `mask`;
   -- "Flags Affected: None". Then "MOVDQU,VMOVDQU8/16/32/64", VMOVDQU64
@@ -1026,6 +1036,7 @@ def addrs : Instr → State → List Addr
   | .e5ExtractStore m _ _, s => [s.ea m]
   | .e5Load _ m, s => [s.ea m]
   | .e5Store m _, s => [s.ea m]
+  | .e5Broadcast _ m, s => [s.ea m]
   -- Not only an address: the second observation is the mask (see the
   -- opmask registers above), as a number, so that every run of an
   -- instruction makes the same number of observations.
@@ -1186,7 +1197,7 @@ def Instr.dst : Instr → Option Reg
   | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
   | .vpmadd52Load ..
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
-  | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .evMaskAddQ ..
+  | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call

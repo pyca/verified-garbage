@@ -70,7 +70,7 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     simp only [reduceExec, Option.some.injEq] at h; subst h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | eop op => simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.EOp.exec_eq op s]; exact ⟨rfl, rfl, rfl, rfl⟩
   | e5op op => simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.E5Op.exec_eq op s]; exact ⟨rfl, rfl, rfl, rfl⟩
-  | evLoad d m | evMadd52Load _ d _ m | evBroadcastLoad d m | e5InsertLoad d _ m _ | e5Load d m =>
+  | evLoad d m | evMadd52Load _ d _ m | evBroadcastLoad d m | e5InsertLoad d _ m _ | e5Load d m | e5Broadcast d m =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | evStore m r | e5ExtractStore m r _ =>
     simp only [reduceExec, State.store256] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
