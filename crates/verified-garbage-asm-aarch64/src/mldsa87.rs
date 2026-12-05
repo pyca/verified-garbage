@@ -1536,5 +1536,5 @@ pub(crate) mod vg_mldsa87_verify_with_cache_x2_sha3;
 pub(crate) mod vg_mldsa_dot_inverse7;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_montgomery_dot7.rs"]
-pub(crate) mod vg_mldsa_montgomery_dot7;
+#[path = "internal/vg_mldsa_montgomery_dot8.rs"]
+pub(crate) mod vg_mldsa_montgomery_dot8;

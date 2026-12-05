@@ -20,8 +20,7 @@ space at 200, the saved registers at 840; the recomputed commitment hash
 (`oSA`, 34 bytes); the working space of the primitives at 2048 (2048
 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is
 polynomial `rℓ + s`, and after them come `w1Encode(w′₁)` (at most 1024
-bytes), the hint `h` (`k` polynomials), `z` (`ℓ`), `c`, two temporaries, `w′`
-and `w′₁`.
+bytes), the hint `h` (`k` polynomials), `-c`, `z` (`ℓ`), `c`, and `w′`.
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ`
    (`vg_mldsa_hint_bit_unpack`); `x24` is its result, and it returns 0 at
@@ -35,9 +34,11 @@ and `w′₁`.
    without a branch on the result (`sampled`), but for the matrix's
    three-at-a-time sampler, whose result is a function of `ρ` and which is
    masked only if it failed (`mask3`).
-4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
-   `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))`, `w′₁ = UseHint(h[r], w′)`,
-   and its `SimpleBitPack` to `w1Encode(w′₁)`.
+4. `ẑ[i] = NTT(z[i])`, and `NTT(-c)` just before them; for each row `r`:
+   `t̂ = NTT(t₁[r] · 2ᵈ)`, written just before row `r` of `Â` (over the last
+   entry of the row before, which is no longer needed), so that
+   `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] + t̂ · NTT(-c))` is one sum of `ℓ + 1` products;
+   `w′₁ = UseHint(h[r], w′)`, and its `SimpleBitPack` to `w1Encode(w′₁)`.
 5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)`, and `x24 ← 0` unless `c̃′ = c̃`, without
    a branch.
 
@@ -82,11 +83,13 @@ abbrev vP (j : Nat) : Ptr := sc (oP (p.k * p.ℓ + j))
 /-- `w1Encode(w′₁)` (at most 1024 bytes), first, so that its offset is below 2¹⁶, which the sponge takes. -/
 abbrev bP : Ptr := vP p 0
 abbrev hP (r : Nat) : Ptr := vP p (1 + r)
-abbrev zP (i : Nat) : Ptr := vP p (1 + p.k + i)
-abbrev cP : Ptr := vP p (1 + p.k + p.ℓ)
-abbrev tmP : Ptr := vP p (1 + p.k + p.ℓ + 1)
-abbrev tm2P : Ptr := vP p (1 + p.k + p.ℓ + 2)
-abbrev wP : Ptr := vP p (1 + p.k + p.ℓ + 3)
+/-- `-c`, just before `z`. -/
+abbrev nP : Ptr := vP p (1 + p.k)
+abbrev zP (i : Nat) : Ptr := vP p (2 + p.k + i)
+abbrev cP : Ptr := vP p (2 + p.k + p.ℓ)
+abbrev wP : Ptr := vP p (2 + p.k + p.ℓ + 1)
+/-- `NTT(t₁[r] · 2ᵈ)`, the polynomial just before row `r` of `Â`. -/
+abbrev tP (r : Nat) : Ptr := sc (3072 + 1024 * (p.ℓ * r))
 
 end
 

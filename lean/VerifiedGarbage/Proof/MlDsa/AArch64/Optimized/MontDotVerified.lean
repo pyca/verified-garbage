@@ -387,7 +387,7 @@ open VG.Proof.MlDsa.AArch64.Arith.Neon
   simp only [Impl.MlDsa.AArch64.Optimized.MontDot.product,dotTerm,Nat.add_zero,dotAcc]
   by_cases hk : k=0 <;> simp only [hk,decide_true,decide_false,ite_true,ite_false,Bool.false_eq_true]
 
-theorem block_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) {s : State}
+theorem block_ok {n : Nat} (hn : 0<n) (hn8 : n≤8) {s : State}
     (hr : ∀k<n,InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 (1024*k)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (1024*k)) 16)
     (ha : ∀k<n,∀e<4,(dotInput s .x1 0 k e).toNat<3*q)
@@ -407,7 +407,7 @@ theorem block_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) {s : State}
   · intro k hk
     constructor
     · omega_using []
-    · omega_using [hn7, hk]
+    · omega_using [hn8, hk]
   · intro k hk
     simpa only [Nat.add_zero] using hr k hk
   · change WP isa (.block (reduce .v0++Impl.MlDsa.AArch64.Arith.Neon.csub .v0 .v4++rest)) a Q
@@ -415,11 +415,11 @@ theorem block_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) {s : State}
     · rw [hA.get .v16 (by decide)];exact hq
     · rw [hA.get .v17 (by decide)];exact hqi
     · intro e he
-      have hw := dotWord_nat (fun k=>dotInput s .x1 0 k e) (fun k=>dotInput s .x2 0 k e) hn7
+      have hw := dotWord_nat (fun k=>dotInput s .x1 0 k e) (fun k=>dotInput s .x2 0 k e) hn8
         (fun k hk=>ha k hk e he) (fun k hk=>hb k hk e he)
       unfold dotAccum
       rw [hw]
-      exact dotNat_lt_qR _ _ hn7 (fun k hk=>ha k hk e he) (fun k hk=>hb k hk e he)
+      exact dotNat_lt_qR _ _ hn8 (fun k hk=>ha k hk e he) (fun k hk=>hb k hk e he)
     · exact next t ((hA.trans ht).mono (by simp)) hv
 
 end VG.Proof.MlDsa.AArch64.Optimized.MontDot
@@ -437,7 +437,7 @@ open VG.Proof.MlDsa.Arith
 open VG.Proof.MlDsa.AArch64.Arith.Neon
 open VG.Proof.MlDsa.AArch64.Optimized.Response (StepKeep)
 
-theorem body_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) {s : State} (hc : VConsts s)
+theorem body_ok {n : Nat} (hn : 0<n) (hn8 : n≤8) {s : State} (hc : VConsts s)
     (hr : ∀k<n,InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 (1024*k)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (1024*k)) 16)
     (ha : ∀k<n,∀e<4,(dotInput s .x1 0 k e).toNat<3*q)
@@ -449,7 +449,7 @@ theorem body_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) {s : State} (hc : VConsts s)
       t.gpr .x0=s.gpr .x0+16 ∧ t.gpr .x1=s.gpr .x1+16 ∧ t.gpr .x2=s.gpr .x2+16 ∧
       t.gpr .x12=s.gpr .x12-1 ∧ Keep [.x0,.x1,.x2,.x12] s t := by
   unfold Impl.MlDsa.AArch64.Optimized.MontDot.body
-  refine block_ok hn hn7 hr ha hb hc.q hc.qi fun a hA hv=>?_
+  refine block_ok hn hn8 hr ha hb hc.q hc.qi fun a hA hv=>?_
   refine wp_strq (by decide) rfl (by simpa only [hA.wr,hA.gpr,BitVec.ofNat_eq_ofNat,BitVec.add_zero] using hw) fun b hB=>?_
   have hk : StepKeep [.v0,.v1,.v2,.v3,.v4] s b :=
     (StepKeep.ofChg hA (by decide)).trans (StepKeep.ofMem hB)
@@ -620,7 +620,7 @@ def result (s : State) (n k : Nat) : Nat :=
   mont (dotNat (fun j=>inputWord s .x1 j k) (fun j=>inputWord s .x2 j k) n)%q
 
 theorem result_current {s₀ s : State} {v : Nat→Nat} {i n e : Nat}
-    (hi : i<64) (hn : n≤7) (he : e<4) (hp : Pre n s₀) (h : Inv s₀ v i s) :
+    (hi : i<64) (hn : n≤8) (he : e<4) (hp : Pre n s₀) (h : Inv s₀ v i s) :
     mont (dotAccum s 0 n e).toNat%q=result s₀ n (4*i+e) := by
   have ha (j : Nat) (hj : j<n) :=  input_current hi hp h (r:=Reg.x1) (by simp) (j:=j) hj he
   have hb (j : Nat) (hj : j<n) :=  input_current hi hp h (r:=Reg.x2) (by simp) (j:=j) hj he
@@ -631,7 +631,7 @@ theorem result_current {s₀ s : State} {v : Nat→Nat} {i n e : Nat}
   rw [dotAccum,dotWord_nat _ _ hn halt hblt,dotNat_congr _ _ _ _ n ha hb]
   rfl
 
-theorem run_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) (s₀ : State) (hp : Pre n s₀) :
+theorem run_ok {n : Nat} (hn : 0<n) (hn8 : n≤8) (s₀ : State) (hp : Pre n s₀) :
     WP isa (Impl.MlDsa.AArch64.Optimized.MontDot.dot n) s₀ (Inv s₀ (result s₀ n) 64) := by
   unfold Impl.MlDsa.AArch64.Optimized.MontDot.dot
   refine WP.seq (WP.mono (pro_ok s₀ (result s₀ n)) fun s ⟨hs,hcnt⟩=>?_)
@@ -650,10 +650,10 @@ theorem run_ok {n : Nat} (hn : 0<n) (hn7 : n≤7) (s₀ : State) (hp : Pre n s�
   have hw : InRegions s.wr (s.gpr .x0) 16 := by
     rw [h.keep.wr,h.x0]
     exact ⟨_,hp.output,Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  refine WP.mono (body_ok hn hn7 h.consts hr ha hb hw) fun t ⟨x,hm,hx,hc,h0,h1,h2,h12,hk⟩=>?_
+  refine WP.mono (body_ok hn hn8 h.consts hr ha hb hw) fun t ⟨x,hm,hx,hc,h0,h1,h2,h12,hk⟩=>?_
   refine ⟨inv_step hi h hm ?_ hc h0 h1 h2 hk,h12⟩
   intro e he
-  exact (hx e he).trans (result_current hi hn7 he hp h)
+  exact (hx e he).trans (result_current hi hn8 he hp h)
 
 end VG.Proof.MlDsa.AArch64.Optimized.MontDot
 
@@ -681,7 +681,7 @@ def value (s : State) (n : Nat) : Poly :=
   (dotNTT (fun j=>polyAt s.mem (s.gpr .x1+BitVec.ofNat 64 (1024*j)))
     (fun j=>polyAt s.mem (s.gpr .x2+BitVec.ofNat 64 (1024*j))) n).map (· * montgomeryRInv)
 
-theorem result_field (s : State) {n : Nat} (hn : n≤7) (hp : Pre n s) {i : Nat} (hi : i<256) :
+theorem result_field (s : State) {n : Nat} (hn : n≤8) (hp : Pre n s) {i : Nat} (hi : i<256) :
     ofNat (result s n i)=(value s n)[i]! := by
   have ha : ∀j<n,(inputWord s .x1 j i).toNat<3*q := fun j hj=>hp.bound .x1 (by simp) j hj i hi
   have hb : ∀j<n,(inputWord s .x2 j i).toNat<3*q := fun j hj=>hp.bound .x2 (by simp) j hj i hi
@@ -694,13 +694,13 @@ theorem result_field (s : State) {n : Nat} (hn : n≤7) (hp : Pre n s) {i : Nat}
   rw [result,montCanonical_eq]
   exact hf
 
-theorem result_value (s : State) {n : Nat} (hn : n≤7) (hp : Pre n s) {i : Nat} (hi : i<256) :
+theorem result_value (s : State) {n : Nat} (hn : n≤8) (hp : Pre n s) {i : Nat} (hi : i<256) :
     result s n i=((value s n)[i]!).val := by
   have h := congrArg Fin.val (result_field s hn hp hi)
   rw [ofNat,Fin.val_ofNat,Nat.mod_eq_of_lt (show result s n i<q from Nat.mod_lt _ (by decide))] at h
   exact h
 
-theorem output_ok {s₀ s : State} {n : Nat} (hn : n≤7) (hp : Pre n s₀)
+theorem output_ok {s₀ s : State} {n : Nat} (hn : n≤8) (hp : Pre n s₀)
     (h : Inv s₀ (result s₀ n) 64 s) : PolyIs s.mem (s₀.gpr .x0) (value s₀ n) := by
   apply polyIs_of_toNat
   intro i hi
@@ -724,7 +724,7 @@ def contract (n : Nat) : Contract isa where
   post s t := PolyIs t.mem (s.gpr .x0) (value s n)
   pub s t := (∀r∈[Reg.x0,.x1,.x2],s.gpr r=t.gpr r) ∧ s.sp=t.sp
 
-theorem pre {n : Nat} (hn : n≤7) {s : State} (h : (montDotContract abi n).pre s) : Pre n s := by
+theorem pre {n : Nat} (hn : n≤8) {s : State} (h : (montDotContract abi n).pre s) : Pre n s := by
   sig_pre [montDotContract,montDotSig,abi,argRegs,stackBelow] at h
   have he : 256*n*4=1024*n := by omega_arith
   rw [he] at h
@@ -749,12 +749,12 @@ theorem pre {n : Nat} (hn : n≤7) {s : State} (h : (montDotContract abi n).pre 
     · exact hpa j hj i hi
     · exact hpb j hj i hi
 
-theorem correct {n : Nat} (hc : n=4∨n=5∨n=7) (s : State) (hp : (contract n).pre s) :
+theorem correct {n : Nat} (hc : n=4∨n=5∨n=6∨n=7∨n=8) (s : State) (hp : (contract n).pre s) :
     ∃tr t,Exec isa (VG.Impl.MlDsa.AArch64.Optimized.MontDot.dot n) s tr t ∧
       abiPreserved s t ∧ (contract n).post s t := by
   obtain ⟨tr,t,he,hi⟩ := run_ok (by omega_arith) (by omega_arith) s hp
   refine ⟨tr,t,he,?_,output_ok (by omega_arith) hp hi⟩
-  rcases hc with rfl|rfl|rfl
+  rcases hc with rfl|rfl|rfl|rfl|rfl
   all_goals exact VG.Proof.MlKem.AArch64.abi_of rfl (by decide +kernel) he (by decide +kernel)
 
 end VG.Proof.MlDsa.AArch64.Optimized.MontDot
@@ -778,7 +778,7 @@ def sat (n : Nat) : State where
   rd := [⟨16384,1024*n⟩,⟨32768,1024*n⟩]
   wr := [⟨4096,1024⟩]
 
-theorem sat_pre {n : Nat} (hn : n≤7) : (montDotContract abi n).pre (sat n) := by
+theorem sat_pre {n : Nat} (hn : n≤8) : (montDotContract abi n).pre (sat n) := by
   sig_pre [montDotContract,montDotSig,abi,argRegs,stackBelow,sat]
   have he : 256*n*4=1024*n := by omega_using []
   rw [he]
@@ -799,13 +799,13 @@ theorem pub {n : Nat} {s t : State} (h : (montDotContract abi n).pub s t) : (con
   · exact h.2.2.1
   · exact h.2.2.2
 
-theorem ct {n : Nat} (hc : n=4∨n=5∨n=7) : ConstantTime isa (contract n).pre (contract n).pub (dot n) := by
-  rcases hc with rfl|rfl|rfl
+theorem ct {n : Nat} (hc : n=4∨n=5∨n=6∨n=7∨n=8) : ConstantTime isa (contract n).pre (contract n).pub (dot n) := by
+  rcases hc with rfl|rfl|rfl|rfl|rfl
   all_goals
     exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0,.x1,.x2])
       (fun _ _ _ _ h=>VG.Proof.MlKem.AArch64.agree_of h.2 h.1) (by taint_decide)
 
-theorem verified {n : Nat} (hc : n=4∨n=5∨n=7) : Verified target (dot n) (montDotContract abi n) := by
+theorem verified {n : Nat} (hc : n=4∨n=5∨n=6∨n=7∨n=8) : Verified target (dot n) (montDotContract abi n) := by
   refine Verified.of_correct (correct hc) (ct hc)
     {pre:=fun _ h=>pre (by omega_using [hc]) h,post:=?_,pub:=fun _ _ _ _ h=>pub h,sat:=⟨sat n,sat_pre (by omega_using [hc])⟩}
   intro s t _ h
