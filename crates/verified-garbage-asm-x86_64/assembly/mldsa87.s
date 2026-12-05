@@ -2648,24 +2648,22 @@ vg_mldsa87_verify_avx512:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx512}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_dot7_avx512}
-	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+128], rax
+	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
-	mov QWORD PTR [rsp+144], rax
+	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+160], rax
+	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+168], rax
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_shared}
 	lea rsp, [rsp+184]
 	vpxor xmm0, xmm0, xmm0
@@ -2730,24 +2728,22 @@ vg_mldsa87_verify_prepared_avx512:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx512}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_dot7_avx512}
-	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+128], rax
+	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
-	mov QWORD PTR [rsp+144], rax
+	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+160], rax
+	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+168], rax
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_prepared_shared}
 	lea rsp, [rsp+184]
 	vpxor xmm0, xmm0, xmm0
@@ -2812,24 +2808,22 @@ vg_mldsa87_verify_avx2:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx2}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_dot7_avx2}
-	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+128], rax
+	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
-	mov QWORD PTR [rsp+144], rax
+	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+160], rax
+	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+168], rax
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_shared}
 	lea rsp, [rsp+184]
 	vpxor xmm0, xmm0, xmm0
@@ -2878,24 +2872,22 @@ vg_mldsa87_verify_prepared_avx2:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx2}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_dot7_avx2}
-	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+128], rax
+	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
-	mov QWORD PTR [rsp+144], rax
+	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+160], rax
+	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+168], rax
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_prepared_shared}
 	lea rsp, [rsp+184]
 	vpxor xmm0, xmm0, xmm0
@@ -2944,24 +2936,22 @@ vg_mldsa87_verify:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_inv_ntt}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_mldsa_multiply_ntt}
+	lea rax, {vg_mldsa_dot8}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_dot7}
-	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sub}
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_use_hint}
-	mov QWORD PTR [rsp+128], rax
+	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt}
-	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
-	mov QWORD PTR [rsp+144], rax
+	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack}
-	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1}
-	mov QWORD PTR [rsp+160], rax
+	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_mldsa_simple_bit_pack}
-	mov QWORD PTR [rsp+168], rax
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_shared}
 	lea rsp, [rsp+184]
 	pxor xmm0, xmm0
@@ -3017,24 +3007,22 @@ vg_mldsa87_verify_prepared:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_inv_ntt}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_mldsa_multiply_ntt}
+	lea rax, {vg_mldsa_dot8}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_dot7}
-	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sub}
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_use_hint}
-	mov QWORD PTR [rsp+128], rax
+	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt}
-	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
-	mov QWORD PTR [rsp+144], rax
+	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack}
-	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1}
-	mov QWORD PTR [rsp+160], rax
+	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_mldsa_simple_bit_pack}
-	mov QWORD PTR [rsp+168], rax
+	mov QWORD PTR [rsp+160], rax
 	call {vg_mldsa87_verify_prepared_shared}
 	lea rsp, [rsp+184]
 	pxor xmm0, xmm0
@@ -3094,24 +3082,22 @@ vg_mldsa87_verify_message_cached_avx512:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx512}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_dot7_avx512}
-	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_cached_shared}
 	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
@@ -3185,24 +3171,22 @@ vg_mldsa87_verify_message_prepared_avx512:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx512}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_dot7_avx512}
-	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_prepared_shared}
 	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
@@ -3276,24 +3260,22 @@ vg_mldsa87_verify_message_cached_avx2:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx2}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_dot7_avx2}
-	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_cached_shared}
 	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
@@ -3351,24 +3333,22 @@ vg_mldsa87_verify_message_prepared_avx2:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_montgomery_multiply_ntt_avx2}
+	lea rax, {vg_mldsa_dot8_avx2}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_dot7_avx2}
-	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_sub_avx2}
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_use_hint_avx2}
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx2}
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_simple_bit_pack_avx2}
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_prepared_shared}
 	lea rsp, [rsp+104]
 	vpxor xmm0, xmm0, xmm0
@@ -3426,24 +3406,22 @@ vg_mldsa87_verify_message_cached:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_inv_ntt}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_multiply_ntt}
+	lea rax, {vg_mldsa_dot8}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_dot7}
-	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_sub}
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_use_hint}
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt}
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack}
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1}
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_simple_bit_pack}
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_cached_shared}
 	lea rsp, [rsp+104]
 	pxor xmm0, xmm0
@@ -3512,24 +3490,22 @@ vg_mldsa87_verify_message_prepared:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_inv_ntt}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_multiply_ntt}
+	lea rax, {vg_mldsa_dot8}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_dot7}
-	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_sub}
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_use_hint}
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt}
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack}
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1}
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_simple_bit_pack}
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+88], rax
 	call {vg_mldsa87_verify_message_prepared_shared}
 	lea rsp, [rsp+104]
 	pxor xmm0, xmm0

@@ -126,31 +126,28 @@ theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off
     h 8 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))
   have h₉ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 9 _ c) (slots 104 9 _ c) := fun c =>
     h 9 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))
-  have h₁₀ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 10 _ c) (slots 104 10 _ c) := fun c =>
-    h 10 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))))
   have oct : ∀ e, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.aOct P p e)
       (Impl.MlDsa.X86_64.Verify.aOct P p e (slots 104)) := fun e =>
-    .seq (.refl _) (.seq (.seq (.refl _) (h₇ _)) (.refl _))
+    .seq (.refl _) (.seq (.seq (.refl _) (h₆ _)) (.refl _))
   have dot : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.dot P p r)
       (Impl.MlDsa.X86_64.Verify.dot P p r (slots 104)) := fun r =>
-    .seq (.refl _) (h₃ _)
+    .seq (.refl _) (h₂ _)
   have key : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.keyRow P p r)
       (Impl.MlDsa.X86_64.Verify.keyRow P p r (slots 104)) := fun r =>
-    .seq (.refl _) (.ite _ (.refl _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.refl _) (h₀ _))))
+    .seq (.refl _) (.ite _ (.refl _) (.seq (.seq (.refl _) (h₈ _)) (.seq (.refl _) (h₀ _))))
   have row : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.row P p r)
       (Impl.MlDsa.X86_64.Verify.row P p r (slots 104)) := fun r =>
-    .seq (dot r) (.seq (key r) (.seq (.seq (.refl _) (h₂ _)) (.seq (.seq (.refl _) (h₄ _))
-      (.seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₅ _)) (.seq (.refl _) (h₁₀ _)))))))
+    .seq (key r) (.seq (dot r) (.seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₄ _)) (.seq (.refl _) (h₉ _)))))
   have z : ∀ i, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.zOne P p i)
       (Impl.MlDsa.X86_64.Verify.zOne P p i (slots 104)) := fun i =>
-    .seq (.seq (.refl _) (h₈ _)) (.seq (.seq (.refl _) (h₆ _)) (.refl _))
+    .seq (.seq (.refl _) (h₇ _)) (.seq (.seq (.refl _) (h₅ _)) (.refl _))
   have samples : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.samples P p)
       (Impl.MlDsa.X86_64.Verify.samples P p (slots 104)) :=
     .seq (.refl _) (.seq (slotted_seqR (fun g => oct _) _ _) (.seq (slotted_seqR (fun _ => oct _) _ _) (.refl _)))
   have compute : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.compute P p)
       (Impl.MlDsa.X86_64.Verify.compute P p (slots 104)) :=
     .seq (slotted_seqR (fun i => .seq (.refl _) (h₀ _)) _ _) (.seq (.seq (.refl _) (h₀ _))
-      (.seq (slotted_seqR row _ _) (.refl _)))
+      (.seq (.seq (.refl _) (.seq (.refl _) (h₃ _))) (.seq (slotted_seqR row _ _) (.refl _))))
   exact .seq (.refl _) (.seq (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (slotted_seqR z _ _)
     (.seq (.refl _) (.ite _ (.seq samples compute) (.refl _)))) (.refl _)))) (.refl _))
 
@@ -281,7 +278,7 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
   refine verifiedScrubbedSlotted (sig := Spec.MlDsa.verifyMessageCachedSig p) (stack := 256) (bytes := 104) v.level
     (verifyMessage_verified (verifyFn v hp) hp) (message_slotted _ p n 0)
     (verifyMessage_spSafe (verify_spSafe (prims_okWith v) hp) 0)
-    hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 11) ≤ 104 ∧ _; decide)
+    hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 10) ≤ 104 ∧ _; decide)
     (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyMessage_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
@@ -325,7 +322,7 @@ theorem preparedVerifyMessage_scrubbed (hp : p ∈ Message.params)
     (verifyMessagePrepared_verified (verifyFn v hp) hp ((verifyPrepared_sat (prims_okWith v) hp).imp fun _ =>
       Sig.contract_pre_stack (sig := Spec.MlDsa.preparedVerifyMessageSig p) (by show 6 ≤ 8; decide) (by decide))) (message_slotted _ p n 1)
     (verifyMessage_spSafe (verify_spSafe (prims_okWith v) hp) 1)
-    hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 11) ≤ 104 ∧ _; decide)
+    hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 10) ≤ 104 ∧ _; decide)
     (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (verifyPrepared_sat (prims_okWith v) hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with

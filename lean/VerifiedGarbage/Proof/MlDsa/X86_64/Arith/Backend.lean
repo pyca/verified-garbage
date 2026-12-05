@@ -380,7 +380,7 @@ def AccS (s : State) (Av Bv : Nat → Nat → Nat) (n : Nat) : Prop :=
     (qword (acc n (s.xmm .xmm6)) k).toNat = dsum (fun j => Av j (2 * k + 1)) (fun j => Bv j (2 * k + 1)) n
 
 /-- The first `n` products. -/
-theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀ j < c, ∀ t < 4, Av j t < 3 * q)
+theorem macs_ok {c : Nat} (hc : c ≤ 8) {Av Bv : Nat → Nat → Nat} (hA : ∀ j < c, ∀ t < 4, Av j t < 3 * q)
     (hB : ∀ j < c, ∀ t < 4, Bv j t < 3 * q) {s : State}
     (hr : ∀ j < c, InRegions (s.rd ++ s.wr) (s.gpr .r10 + BitVec.ofNat 64 (1024 * j)) 16)
     (hr' : ∀ j < c, InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)) 16)
@@ -468,13 +468,13 @@ structure DI (o a b : Addr) (c : Nat) (s₀ : State) (i : Nat) (s : State) : Pro
   done : ∀ k < 4 * i, (coeffAt s.mem o k).toNat = (dotP s₀.mem a b c k).val
 
 section
-variable {o a b : Addr} {c : Nat} {s₀ : State} (hc0 : 0 < c) (hc7 : c ≤ 7) (hwo : pR o ∈ s₀.wr)
+variable {o a b : Addr} {c : Nat} {s₀ : State} (hc0 : 0 < c) (hc8 : c ≤ 8) (hwo : pR o ∈ s₀.wr)
   (hra : ∀ j < c, ∀ k, k + 4 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (a + BitVec.ofNat 64 (1024 * j)) k) 16)
   (hrb : ∀ j < c, ∀ k, k + 4 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (b + BitVec.ofNat 64 (1024 * j)) k) 16)
   (hda : ∀ j < c, (pR (a + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
   (hdb : ∀ j < c, (pR (b + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
   (hA : ∀ j < c, ∀ k < 256, famV s₀.mem a j k < 3 * q) (hB : ∀ j < c, ∀ k < 256, famV s₀.mem b j k < 3 * q)
-include hc0 hc7 hwo hra hrb hda hdb hA hB
+include hc0 hc8 hwo hra hrb hda hdb hA hB
 
 theorem step {i : Nat} (hi : i < 64) {s : State} (hI : DI o a b c s₀ i s) :
     WP isa (.block (dotBodyS c ++ ([.alu .sub .rcx (.imm 1)] : List Instr))) s fun s' =>
@@ -487,7 +487,7 @@ theorem step {i : Nat} (hi : i < 64) {s : State} (hI : DI o a b c s₀ i s) :
       coeffAt_frame hI.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd j hj) (by rw [n_eq]; omega_using [hi, he])]
   simp only [dotBodyS, List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (macs_ok hc7 (Av := fun j t => famV s₀.mem a j (4 * i + t)) (Bv := fun j t => famV s₀.mem b j (4 * i + t))
+  refine WP.mono (macs_ok hc8 (Av := fun j t => famV s₀.mem a j (4 * i + t)) (Bv := fun j t => famV s₀.mem b j (4 * i + t))
     (fun j hj t ht => hA j hj _ (by omega_using [hi, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, ht]))
     (fun j hj => by
       rw [hI.r10, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hra j hj _ j0)
@@ -508,7 +508,7 @@ theorem step {i : Nat} (hi : i < 64) {s : State} (hI : DI o a b c s₀ i s) :
     intro e he
     rw [P4, x11]
     refine plain_dw he ?_
-    rw [R3, (dot_lane (A := fun j t => famV s₀.mem a j (4 * i + t)) (B := fun j t => famV s₀.mem b j (4 * i + t)) hc7
+    rw [R3, (dot_lane (A := fun j t => famV s₀.mem a j (4 * i + t)) (B := fun j t => famV s₀.mem b j (4 * i + t)) hc8
       (fun j hj t ht => hA j hj _ (by omega_using [hi, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, ht]))
       (fun k hk => (A2 k hk).1) (fun k hk => (A2 k hk).2) he).2]
   have g4 : s4.gpr .r8 = coeffAddr o (4 * i) := by rw [o14.gpr, hI.r8]
@@ -553,7 +553,7 @@ theorem pass_ok (h8 : s₀.gpr .r8 = o) (h10 : s₀.gpr .r10 = a) (hdx : s₀.gp
       by rw [og.keep.gpr (by decide), hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
       og.keep.mono (by simp), ⟨by rw [og.xmm]; exact hc.q, by rw [og.xmm]; exact hc.qinv⟩,
       by rw [og.xmm]; exact h11, by rw [og.mem]; exact Frame.refl _ _, fun k hk => absurd hk (by omega_using [])⟩)
-    (fun i hi u hI => step hc0 hc7 hwo hra hrb hda hdb hA hB hi hI)) fun u hI => ⟨⟨fun k hk => ?_, ?_⟩, hI.keep, hI.frame⟩
+    (fun i hi u hI => step hc0 hc8 hwo hra hrb hda hdb hA hB hi hI)) fun u hI => ⟨⟨fun k hk => ?_, ?_⟩, hI.keep, hI.frame⟩
   · rw [n_eq] at hk
     rw [hI.done k (by omega_using [hk])]; exact (dotP s₀.mem a b c k).isLt
   · apply Vector.ext; intro k hk
@@ -577,7 +577,7 @@ theorem dotP_eq {m m' : VG.Mem} {a b : Addr} {c : Nat}
     (fun j hj => by rw [polyAt_get _ _ hk, famV, ha j hj k hk]) (fun j hj => by rw [polyAt_get _ _ hk, famV, hb j hj k hk])]
   rfl
 
-theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc7 : c ≤ 7)
+theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc8 : c ≤ 8)
     (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (dotSse2 c) = true)
     (hctl : ctlOk (dotSse2 c) = true) (s : State) (hs : (sumK false c).pre s) :
     ∃ t s', Exec isa (dotSse2 c) s t s' ∧ abiPreserved s s' ∧ (sumK false c).post s s' := by
@@ -598,8 +598,8 @@ theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc7 : c ≤ 7)
     have hr : ∀ p : Addr, famR p c ∈ s.rd → ∀ j < c, ∀ k, k + 4 ≤ 256 →
         InRegions (s3.rd ++ s3.wr) (coeffAddr (p + BitVec.ofNat 64 (1024 * j)) k) 16 := fun p hp j hj k hk =>
       ⟨famR p c, by rw [k3.2.1]; exact List.mem_append_left _ hp, by
-        rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc7, hj, hk])⟩
-    refine WP.mono (pass_ok (s₀ := s3) hc0 hc7 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
+        rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc8, hj, hk])⟩
+    refine WP.mono (pass_ok (s₀ := s3) hc0 hc8 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
       (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
       (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
       (fun j hj k hk => by rw [famV, m3]; exact pa j hj k (by rw [n_eq]; exact hk))
@@ -618,9 +618,17 @@ theorem sum_verified5 : Verified X86_64.target (dotSse2 5) (Representation.dotCo
   Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree false 5) (by taint_decide)) (by sum_implies 5)
 
+theorem sum_verified6 : Verified X86_64.target (dotSse2 6) (Representation.dotContract 6 false X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree false 6) (by taint_decide)) (by sum_implies 6)
+
 theorem sum_verified7 : Verified X86_64.target (dotSse2 7) (Representation.dotContract 7 false X86_64.abi) :=
   Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
     (VG.Taint.constantTime (A := taint) sumτ (sum_agree false 7) (by taint_decide)) (by sum_implies 7)
+
+theorem sum_verified8 : Verified X86_64.target (dotSse2 8) (Representation.dotContract 8 false X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree false 8) (by taint_decide)) (by sum_implies 8)
 
 end VG.Proof.MlDsa.X86_64.Arith.DotS
 
@@ -712,6 +720,8 @@ structure BackendOk (B : Backend) : Prop where
   streams4 : ∃ v, FnOk (fun S => Proof.MlDsa.X86_64.Sample.streams4Contract v X86_64.abi S) B.streams4
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     FnOk (fun S => Proof.MlDsa.Arith.Representation.dotContract c B.montgomery X86_64.abi S) (B.dot c)
+  dotV : ∀ c, c = 5 ∨ c = 6 ∨ c = 8 →
+    FnOk (fun S => Proof.MlDsa.Arith.Representation.dotContract c B.montgomery X86_64.abi S) (B.dotV c)
   addWin : FnOk (fun S => Proof.MlDsa.addWindowsContract X86_64.abi S) B.addWin
   bitUnpack : FnOk (fun S => Proof.MlDsa.bitUnpackContract X86_64.abi S) B.bitUnpack
   unpackT1 : FnOk (fun S => Proof.MlDsa.unpackT1Contract X86_64.abi S) B.unpackT1
@@ -740,7 +750,9 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   streams4 : X86_64.Scrub.calleeSide B.streams4 k 24 = true
   dot4 : X86_64.Scrub.calleeSide B.dot4 k 24 = true
   dot5 : X86_64.Scrub.calleeSide B.dot5 k 24 = true
+  dot6 : X86_64.Scrub.calleeSide B.dot6 k 24 = true
   dot7 : X86_64.Scrub.calleeSide B.dot7 k 24 = true
+  dot8 : X86_64.Scrub.calleeSide B.dot8 k 24 = true
   addWin : X86_64.Scrub.calleeSide B.addWin k 24 = true
   bitUnpack : X86_64.Scrub.calleeSide B.bitUnpack k 24 = true
   unpackT1 : X86_64.Scrub.calleeSide B.unpackT1 k 24 = true
@@ -792,7 +804,7 @@ theorem BoundedOk.of_bits {c : Prog isa} (h : Verified X86_64.target c (Sample.r
   have h' := fnOkB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- The tests of the SSE2 code's functions, in one declaration: twenty-two
+/-- The tests of the SSE2 code's functions, in one declaration: twenty-four
 functions, of four tests each. -/
 theorem sse2_checks :
     fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧ fnOkB 2 Backend.sse2.mul = true ∧
@@ -804,12 +816,13 @@ theorem sse2_checks :
     fnOkB 2 (Backend.sse2.dot 5) = true ∧ fnOkB 2 (Backend.sse2.dot 7) = true ∧
     fnOkB 2 Backend.sse2.addWin = true ∧ fnOkB 2 Backend.sse2.bitUnpack = true ∧ fnOkB 2 Backend.sse2.unpackT1 = true ∧
     fnOkB 2 Backend.sse2.simpleBitPack = true ∧ fnOkB 2 Backend.sse2.bitPack = true ∧
-    fnOkB 2 Backend.sse2.power2Round = true := by
+    fnOkB 2 Backend.sse2.power2Round = true ∧ fnOkB 2 (Backend.sse2.dotV 6) = true ∧
+    fnOkB 2 (Backend.sse2.dotV 8) = true := by
   decide +kernel
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -836,12 +849,17 @@ def ArithImpl.sse2 : ArithImpl where
         · exact FnOk.of_bits Arith.DotS.sum_verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
         · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
         · exact FnOk.of_bits Arith.DotS.sum_verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      dotV := fun c hc => by
+        rcases hc with rfl | rfl | rfl
+        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified6 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified8 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       addWin := FnOk.of_bits (Arith.AddWindows.verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       bitUnpack := FnOk.of_bits Pack.bitUnpack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       simpleBitPack := FnOk.of_bits Pack.simpleBitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      power2Round := FnOk.of_bits Round.power2Round_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+      power2Round := FnOk.of_bits Round.power2Round_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel) }
   features := []
   level := .sse

@@ -21,19 +21,21 @@ step 4 copies instead of computing them (`keyRow`).
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ` to polynomials
    `0, …, k - 1` (`vg_mldsa_hint_bit_unpack`); `r15` is its result, and it
    returns 0 at once if the hint is malformed.
-2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
+2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `9 + i`), and
    `r15 ← r15 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to each seed of `SB8`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (entry `e = ℓr + s`, polynomial
-   `20 + e`), eight entries at a time (`vg_mldsa_rej_ntt_poly8`); `c = SampleInBall(c̃)` (polynomial 15). Each
+   `20 + e`), eight entries at a time (`vg_mldsa_rej_ntt_poly8`); `c = SampleInBall(c̃)` (polynomial 16). Each
    sampler's result is ANDed into `r15`, and its output masked with it
    (`sampled`, `sampled8`): a sampler that fails leaves its output
    unspecified, and masking makes it reduced (zero). For `c` that takes no
    branch on the result; for `Â`, nothing is masked if the result is 1.
-4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
+4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)` and `-ĉ` (polynomial 8); for each row `r`:
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
-   `w′₁ = UseHint(h[r], w′)` (polynomial 19), and its `SimpleBitPack` to
-   `B + r · 32 bitlen b`.
+   `w′₁ = UseHint(h[r], w′)` (polynomial 17), and its `SimpleBitPack` to
+   `B + r · 32 bitlen b`. The product with `ĉ` is another term of the sum, its
+   first one: `-ĉ` is just before `ẑ`, and `NTT(t₁[r] · 2ᵈ)` is written just
+   before row `r` of `Â`.
 5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `CT`, and `r15 ← 0` unless `c̃′ = c̃`,
    without a branch.
 
@@ -103,27 +105,32 @@ def samples (cl : Caller := direct) : Prog isa :=
   .seq rhos (.seq (seqR (aGrp P p · cl) 0 (p.k * p.ℓ / 8)) (.seq (aTail P p cl)
     (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC)))
 
-/-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
+/-- `Σₛ Â[r, s] ẑ[s] - ĉ NTT(t₁[r] · 2ᵈ)` to `W`. -/
 def dot (r : Nat) (cl : Caller := direct) : Prog isa :=
-  dotAt P p.ℓ pW (pA p.ℓ r 0) (pZ 0) cl
+  dotAt P (p.ℓ + 1) pW (pT p.ℓ r) pN cl
 
 /-- `NTT(t₁[r] · 2ᵈ)` to `T`: copied from the prepared key after the encoded key
 at `pk` if the flag is set, and otherwise unpacked from `pk` and transformed. -/
 def keyRow (r : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (.block testFlag) (.ite .ne (Impl.MlDsa.X86_64.Sign.copy pT (.rbp, p.pkLen + 1024 * r) 1024)
-    (.seq (unpackT1At P (.rbp, 32 + 320 * r) pT cl) (nttAt P pT cl)))
+  .seq (.block testFlag) (.ite .ne (Impl.MlDsa.X86_64.Sign.copy (pT p.ℓ r) (.rbp, p.pkLen + 1024 * r) 1024)
+    (.seq (unpackT1At P (.rbp, 32 + 320 * r) (pT p.ℓ r) cl) (nttAt P (pT p.ℓ r) cl)))
 
 /-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (dot P p r cl) (.seq (keyRow P p r cl)
-    (.seq (mulAt P pT2 pC pT cl) (.seq (subAt P pW pT2 cl) (.seq (invNttAt P pW cl)
-      (.seq (useHintAt P (pH r) pW p.γ₂ pW1 cl) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p) cl))))))
+  .seq (keyRow P p r cl) (.seq (dot P p r cl) (.seq (invNttAt P pW cl)
+    (.seq (useHintAt P (pH r) pW p.γ₂ pW1 cl) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p) cl))))
+
+/-- 0 to `N`, masking it by 0. -/
+def zeroN : Prog isa := .seq (.block [.mov32 .rax (.imm 0)]) (mask pN)
+
+/-- `-ĉ` to `N`. -/
+def negC (cl : Caller := direct) : Prog isa := .seq zeroN (subAt P pN pC cl)
 
 /-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
 def compute (cl : Caller := direct) : Prog isa :=
-  .seq (seqR (fun i => nttAt P (pZ i) cl) 0 p.ℓ) (.seq (nttAt P pC cl) (.seq (seqR (row P p · cl) 0 p.k)
+  .seq (seqR (fun i => nttAt P (pZ i) cl) 0 p.ℓ) (.seq (nttAt P pC cl) (.seq (negC P cl) (.seq (seqR (row P p · cl) 0 p.k)
     (.seq (hash2 (.r12, 0) 64 (sc oB) (p.k * w1Len p) (sc oCT) p.ctildeLen)
-      (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen))))
+      (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen)))))
 
 def body (cl : Caller := direct) : Prog isa :=
   .seq (hint P p) (ifOk (.seq (seqR (zOne P p · cl) 0 p.ℓ) (ifOk (.seq (samples P p cl) (compute P p cl)))))
@@ -136,8 +143,7 @@ def verify (cl : Caller := direct) : Prog isa := .seq (.block proF) (.seq (body 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx, (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
-    (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
-    Sign.dotName p.ℓ ++ P.nsfx,
+    dotName (p.ℓ + 1) ++ P.nsfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx,
     "vg_mldsa_simple_bit_pack" ++ P.asfx]

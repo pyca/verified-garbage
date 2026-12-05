@@ -35,7 +35,6 @@ open VG.Spec.MlDsa
 structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
   ntt : mc P.ntt = true
   invNtt : mc P.invNtt = true
-  mul : mc P.mul = true
   dot : ∀ c, mc (P.dot c) = true
   sub : mc P.sub = true
   ball : mc P.ball = true
@@ -69,11 +68,10 @@ theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X
   have dot : ∀ r, Same m (dot P p r) (dot P0 p r) := fun r => by
     unfold dot dotAt; rw [P0_dot]; exact Same.callAt hm (hP.dot _) _ _ _
   have row : ∀ r, Same m (row P p r) (row P0 p r) := fun r =>
-    Same.seq hm (dot r) (Same.seq hm (Same.seq hm rfl (Same.ite hm rfl
+    Same.seq hm (Same.seq hm rfl (Same.ite hm rfl
       (Same.seq hm (Same.callAt hm hP.unpackT1 _ _ _) (Same.callAt hm hP.ntt _ _ _))))
-      (Same.seq hm (Same.callAt hm hP.mul _ _ _) (Same.seq hm (Same.callAt hm hP.sub _ _ _)
-        (Same.seq hm (Same.callAt hm hP.invNtt _ _ _) (Same.seq hm (Same.callAt hm hP.useHint _ _ _)
-          (Same.callAt hm hP.simpleBitPack _ _ _))))))
+      (Same.seq hm (dot r) (Same.seq hm (Same.callAt hm hP.invNtt _ _ _) (Same.seq hm (Same.callAt hm hP.useHint _ _ _)
+        (Same.callAt hm hP.simpleBitPack _ _ _))))
   have aOct : ∀ e, Same m (aOct P p e) (aOct P0 p e) := fun _ =>
     Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.rej8 _ _ _) rfl)
   have samples : Same m (samples P p) (samples P0 p) :=
@@ -81,7 +79,8 @@ theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X
       (Same.sampled hm (Same.callAt hm hP.ball _ _ _) _)))
   have compute : Same m (compute P p) (compute P0 p) :=
     Same.seq hm (Same.seqRV hm (fun _ => Same.callAt hm hP.ntt _ _ _) _ _) (Same.seq hm (Same.callAt hm hP.ntt _ _ _)
-      (Same.seq hm (Same.seqRV hm row _ _) rfl))
+      (Same.seq hm (Same.seq hm rfl (Same.callAt hm hP.sub _ _ _))
+        (Same.seq hm (Same.seqRV hm row _ _) rfl)))
   have zOne : ∀ i, Same m (zOne P p i) (zOne P0 p i) := fun _ =>
     Same.seq hm (Same.callAt hm hP.bitUnpack _ _ _) (Same.seq hm (Same.callAt hm hP.normLt _ _ _) rfl)
   exact Same.seq hm rfl (Same.seq hm (Same.seq hm (Same.seq hm (Same.callAt hm hP.hintUnpack _ _ _) rfl)
@@ -99,7 +98,7 @@ theorem verify0_depth {p : Params} (h3 : Sign.Ok3 p) :
 /-- `mc` of every primitive, from what `PrimsOk` says of it. -/
 theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) : PrimsM mc P :=
-  ⟨h C.ntt.nosp C.ntt.depth, h C.invNtt.nosp C.invNtt.depth, h C.mul.nosp C.mul.depth,
+  ⟨h C.ntt.nosp C.ntt.depth, h C.invNtt.nosp C.invNtt.depth,
     dot_any (q := fun c => mc c = true) fun c hc => h (C.dot c hc).nosp (C.dot c hc).depth, h C.sub.nosp C.sub.depth,
     h C.ball.nosp C.ball.depth, h C.useHint.nosp C.useHint.depth, h C.simpleBitPack.nosp C.simpleBitPack.depth,
     h C.bitUnpack.nosp C.bitUnpack.depth, h C.unpackT1.nosp C.unpackT1.depth,

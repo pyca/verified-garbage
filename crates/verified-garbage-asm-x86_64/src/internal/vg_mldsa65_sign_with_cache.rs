@@ -50,7 +50,7 @@ call {vg_mldsa65_sign_with_cache_body}
         vg_mldsa65_sign_with_cache_body = sym crate::mldsa65::vg_mldsa65_sign_with_cache_body::vg_mldsa65_sign_with_cache_body,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym crate::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
-        vg_mldsa_dot5 = sym crate::mldsa65::vg_mldsa_dot5::vg_mldsa_dot5,
+        vg_mldsa_dot5 = sym crate::mldsa44::vg_mldsa_dot5::vg_mldsa_dot5,
         vg_mldsa_multiply_ntt = sym crate::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
         vg_mldsa_add = sym crate::mldsa44::vg_mldsa_add::vg_mldsa_add,
         vg_mldsa_sub = sym crate::mldsa44::vg_mldsa_sub::vg_mldsa_sub,

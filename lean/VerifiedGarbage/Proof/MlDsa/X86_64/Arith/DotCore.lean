@@ -80,7 +80,7 @@ end
 the quadwords of `xmm5` (`macE`) and those of the odd ones to `xmm6`
 (`macO`), or starts the sums with the first product (`acc`); `dotRed` reduces
 each quadword (`redV`, `dword_redV`) and merges them. From quadword sums
-`dsum` of at most seven products of coefficients below `3 q`, each doubleword
+`dsum` of at most eight products of coefficients below `3 q`, each doubleword
 of the result is the sum times `2⁻³²`, below `2 q` (`dot_lane`).
 -/
 
@@ -181,10 +181,10 @@ theorem dword_redV {e o : BitVec 128} (he : ∀ k < 2, (qword e k).toNat < q * 2
   · rw [redV, dword_por, dword_hi, dword_hi, qword_psrlq32 _ hk, hi_shr32, zero_or_toNat, vo,
       redc_hi hqi hqq (ho k hk)]
 
-/-- A sum of at most seven products of coefficients below `3 q`, times
+/-- A sum of at most eight products of coefficients below `3 q`, times
 `2⁻³²`, below `2 q`: each doubleword of `dotRed`'s result from the sums in
 the quadwords. -/
-theorem dot_lane {e o : BitVec 128} {A B : Nat → Nat → Nat} {c : Nat} (hc : c ≤ 7)
+theorem dot_lane {e o : BitVec 128} {A B : Nat → Nat → Nat} {c : Nat} (hc : c ≤ 8)
     (hA : ∀ j < c, ∀ i < 4, A j i < 3 * q) (hB : ∀ j < c, ∀ i < 4, B j i < 3 * q)
     (he : ∀ k < 2, (qword e k).toNat = dsum (fun j => A j (2 * k)) (fun j => B j (2 * k)) c)
     (ho : ∀ k < 2, (qword o k).toNat = dsum (fun j => A j (2 * k + 1)) (fun j => B j (2 * k + 1)) c)
@@ -210,7 +210,7 @@ theorem dot_lane {e o : BitVec 128} {A B : Nat → Nat → Nat} {c : Nat} (hc : 
 /-- Coefficient `k` of polynomial `j` of the family at `p`. -/
 def famV (m : VG.Mem) (p : Addr) (j k : Nat) : Nat := (coeffAt m (p + BitVec.ofNat 64 (1024 * j)) k).toNat
 
-theorem prod_bound {c T : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀ j < c, ∀ t < T, Av j t < 3 * q)
+theorem prod_bound {c T : Nat} (hc : c ≤ 8) {Av Bv : Nat → Nat → Nat} (hA : ∀ j < c, ∀ t < T, Av j t < 3 * q)
     (hB : ∀ j < c, ∀ t < T, Bv j t < 3 * q) {n : Nat} (hn : n < c) {t : Nat} (ht : t < T) :
     dsum (fun j => Av j t) (fun j => Bv j t) n + Av n t * Bv n t < 2 ^ 64 := by
   have h := dsum_le (A := fun j => Av j t) (B := fun j => Bv j t) (b := 3 * q * (3 * q)) (c := n + 1)

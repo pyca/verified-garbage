@@ -1134,32 +1134,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_dot7_avx512}]
-.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJHg="
+.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SImEJIAAAAA="
+.base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SImEJIgAAAA="
+.base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
-.base64 "SImEJJAAAAA="
+.base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SImEJJgAAAA="
+.base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SImEJKAAAAA="
+.base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SImEJKgAAAA="
+.base64 "SImEJKAAAAA="
 call {vg_mldsa87_verify_shared}
 .base64 "SI2kJLgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkIP///8X+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa87_verify_shared = sym super::mldsa87::vg_mldsa87_verify_shared::vg_mldsa87_verify_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
+        vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1198,32 +1195,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_dot7_avx512}]
-.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJHg="
+.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SImEJIAAAAA="
+.base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SImEJIgAAAA="
+.base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
-.base64 "SImEJJAAAAA="
+.base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SImEJJgAAAA="
+.base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SImEJKAAAAA="
+.base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SImEJKgAAAA="
+.base64 "SImEJKAAAAA="
 call {vg_mldsa87_verify_prepared_shared}
 .base64 "SI2kJLgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkIP///8X+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa87_verify_prepared_shared = sym super::mldsa87::vg_mldsa87_verify_prepared_shared::vg_mldsa87_verify_prepared_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
+        vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1261,32 +1255,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_dot7_avx2}]
-.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJHg="
+.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SImEJIAAAAA="
+.base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SImEJIgAAAA="
+.base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
-.base64 "SImEJJAAAAA="
+.base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SImEJJgAAAA="
+.base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SImEJKAAAAA="
+.base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SImEJKgAAAA="
+.base64 "SImEJKAAAAA="
 call {vg_mldsa87_verify_shared}
 .base64 "SI2kJLgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkIP///8X+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa87_verify_shared = sym super::mldsa87::vg_mldsa87_verify_shared::vg_mldsa87_verify_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx2 = sym super::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
+        vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1325,32 +1316,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_dot7_avx2}]
-.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJHg="
+.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SImEJIAAAAA="
+.base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SImEJIgAAAA="
+.base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
-.base64 "SImEJJAAAAA="
+.base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SImEJJgAAAA="
+.base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SImEJKAAAAA="
+.base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SImEJKgAAAA="
+.base64 "SImEJKAAAAA="
 call {vg_mldsa87_verify_prepared_shared}
 .base64 "SI2kJLgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkIP///8X+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa87_verify_prepared_shared = sym super::mldsa87::vg_mldsa87_verify_prepared_shared::vg_mldsa87_verify_prepared_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx2 = sym super::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
+        vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1384,32 +1372,29 @@ lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_multiply_ntt}]
+lea rax, [rip + {vg_mldsa_dot8}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_dot7}]
-.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub}]
-.base64 "SIlEJHg="
+.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint}]
-.base64 "SImEJIAAAAA="
+.base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt}]
-.base64 "SImEJIgAAAA="
+.base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
-.base64 "SImEJJAAAAA="
+.base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack}]
-.base64 "SImEJJgAAAA="
+.base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1}]
-.base64 "SImEJKAAAAA="
+.base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack}]
-.base64 "SImEJKgAAAA="
+.base64 "SImEJKAAAAA="
 call {vg_mldsa87_verify_shared}
 .base64 "SI2kJLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkIP////MPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa87_verify_shared = sym super::mldsa87::vg_mldsa87_verify_shared::vg_mldsa87_verify_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
-        vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_dot7 = sym super::mldsa87::vg_mldsa_dot7::vg_mldsa_dot7,
+        vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1444,32 +1429,29 @@ lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_multiply_ntt}]
+lea rax, [rip + {vg_mldsa_dot8}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_dot7}]
-.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_sub}]
-.base64 "SIlEJHg="
+.base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint}]
-.base64 "SImEJIAAAAA="
+.base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt}]
-.base64 "SImEJIgAAAA="
+.base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
-.base64 "SImEJJAAAAA="
+.base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack}]
-.base64 "SImEJJgAAAA="
+.base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1}]
-.base64 "SImEJKAAAAA="
+.base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack}]
-.base64 "SImEJKgAAAA="
+.base64 "SImEJKAAAAA="
 call {vg_mldsa87_verify_prepared_shared}
 .base64 "SI2kJLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkIP////MPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSI2kJOAAAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_mldsa87_verify_prepared_shared = sym super::mldsa87::vg_mldsa87_verify_prepared_shared::vg_mldsa87_verify_prepared_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
-        vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_dot7 = sym super::mldsa87::vg_mldsa_dot7::vg_mldsa_dot7,
+        vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1510,32 +1492,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_dot7_avx512}]
-.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJDA="
+.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SIlEJDg="
+.base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SIlEJEA="
+.base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
-.base64 "SIlEJEg="
+.base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SIlEJFA="
+.base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SIlEJFg="
+.base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SIlEJGA="
+.base64 "SIlEJFg="
 call {vg_mldsa87_verify_message_cached_shared}
 .base64 "SI1kJGjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkmP7//8X+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
+        vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1577,32 +1556,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_dot7_avx512}]
-.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJDA="
+.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SIlEJDg="
+.base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SIlEJEA="
+.base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
-.base64 "SIlEJEg="
+.base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SIlEJFA="
+.base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SIlEJFg="
+.base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SIlEJGA="
+.base64 "SIlEJFg="
 call {vg_mldsa87_verify_message_prepared_shared}
 .base64 "SI1kJGjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkmP7//8X+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_shared::vg_mldsa87_verify_message_prepared_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
+        vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1643,32 +1619,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx2}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_dot7_avx2}]
-.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJDA="
+.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SIlEJDg="
+.base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SIlEJEA="
+.base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
-.base64 "SIlEJEg="
+.base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SIlEJFA="
+.base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SIlEJFg="
+.base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SIlEJGA="
+.base64 "SIlEJFg="
 call {vg_mldsa87_verify_message_cached_shared}
 .base64 "SI1kJGjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkmP7//8X+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx2 = sym super::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
+        vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1710,32 +1683,29 @@ lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_dot8_avx2}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_dot7_avx2}]
-.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub_avx2}]
-.base64 "SIlEJDA="
+.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint_avx2}]
-.base64 "SIlEJDg="
+.base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
-.base64 "SIlEJEA="
+.base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
-.base64 "SIlEJEg="
+.base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
-.base64 "SIlEJFA="
+.base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
-.base64 "SIlEJFg="
+.base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack_avx2}]
-.base64 "SIlEJGA="
+.base64 "SIlEJFg="
 call {vg_mldsa87_verify_message_prepared_shared}
 .base64 "SI1kJGjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkmP7//8X+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_shared::vg_mldsa87_verify_message_prepared_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_dot7_avx2 = sym super::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
+        vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
         vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_use_hint_avx2 = sym super::mldsa44::vg_mldsa_use_hint_avx2::vg_mldsa_use_hint_avx2,
         vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
@@ -1772,32 +1742,29 @@ lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_mldsa_multiply_ntt}]
+lea rax, [rip + {vg_mldsa_dot8}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_dot7}]
-.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub}]
-.base64 "SIlEJDA="
+.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint}]
-.base64 "SIlEJDg="
+.base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt}]
-.base64 "SIlEJEA="
+.base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
-.base64 "SIlEJEg="
+.base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack}]
-.base64 "SIlEJFA="
+.base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1}]
-.base64 "SIlEJFg="
+.base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack}]
-.base64 "SIlEJGA="
+.base64 "SIlEJFg="
 call {vg_mldsa87_verify_message_cached_shared}
 .base64 "SI1kJGhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkmP7///MPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
-        vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_dot7 = sym super::mldsa87::vg_mldsa_dot7::vg_mldsa_dot7,
+        vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1835,32 +1802,29 @@ lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_mldsa_multiply_ntt}]
+lea rax, [rip + {vg_mldsa_dot8}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_dot7}]
-.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_sub}]
-.base64 "SIlEJDA="
+.base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint}]
-.base64 "SIlEJDg="
+.base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt}]
-.base64 "SIlEJEA="
+.base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
-.base64 "SIlEJEg="
+.base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack}]
-.base64 "SIlEJFA="
+.base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1}]
-.base64 "SIlEJFg="
+.base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_simple_bit_pack}]
-.base64 "SIlEJGA="
+.base64 "SIlEJFg="
 call {vg_mldsa87_verify_message_prepared_shared}
 .base64 "SI1kJGhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkmP7///MPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIjaQkaAEAAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_shared::vg_mldsa87_verify_message_prepared_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
-        vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_dot7 = sym super::mldsa87::vg_mldsa_dot7::vg_mldsa_dot7,
+        vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,
         vg_mldsa_sub = sym super::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_use_hint = sym super::mldsa44::vg_mldsa_use_hint::vg_mldsa_use_hint,
         vg_mldsa_norm_lt = sym super::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
@@ -1922,3 +1886,15 @@ pub(crate) mod vg_mldsa_dot7_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot7_avx512.rs"]
 pub(crate) mod vg_mldsa_dot7_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_dot8.rs"]
+pub(crate) mod vg_mldsa_dot8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_dot8_avx2.rs"]
+pub(crate) mod vg_mldsa_dot8_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_dot8_avx512.rs"]
+pub(crate) mod vg_mldsa_dot8_avx512;
