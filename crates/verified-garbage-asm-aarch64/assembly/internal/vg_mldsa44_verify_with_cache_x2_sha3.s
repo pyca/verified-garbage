@@ -137,7 +137,7 @@ vg_mldsa44_verify_with_cache_x2_sha3:
 	add x0, x28, #1408
 	movz x1, #4096, lsl #0
 	add x1, x28, x1
-	movz x2, #29696, lsl #0
+	movz x2, #30720, lsl #0
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0
@@ -155,7 +155,7 @@ vg_mldsa44_verify_with_cache_x2_sha3:
 	add x0, x28, #1408
 	movz x1, #7168, lsl #0
 	add x1, x28, x1
-	movz x2, #29696, lsl #0
+	movz x2, #30720, lsl #0
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0
@@ -173,7 +173,7 @@ vg_mldsa44_verify_with_cache_x2_sha3:
 	add x0, x28, #1408
 	movz x1, #10240, lsl #0
 	add x1, x28, x1
-	movz x2, #29696, lsl #0
+	movz x2, #30720, lsl #0
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0
@@ -191,7 +191,7 @@ vg_mldsa44_verify_with_cache_x2_sha3:
 	add x0, x28, #1408
 	movz x1, #13312, lsl #0
 	add x1, x28, x1
-	movz x2, #29696, lsl #0
+	movz x2, #30720, lsl #0
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0
@@ -209,7 +209,7 @@ vg_mldsa44_verify_with_cache_x2_sha3:
 	add x0, x28, #1408
 	movz x1, #16384, lsl #0
 	add x1, x28, x1
-	movz x2, #29696, lsl #0
+	movz x2, #30720, lsl #0
 	add x2, x28, x2
 	bl {vg_mldsa_rej_ntt_poly3_sha3}
 	and w24, w24, w0

@@ -20,7 +20,9 @@ space at 200, the saved registers at 840; the recomputed commitment hash
 (`oSA`, 34 bytes); the working space of the primitives at 2048 (2048
 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is
 polynomial `rℓ + s`, and after them come `w1Encode(w′₁)` (at most 1024
-bytes), the hint `h` (`k` polynomials), `-c`, `z` (`ℓ`), `c`, and `w′`.
+bytes), the hint `h` (`k` polynomials), `-c`, `z` (`ℓ`), `c`, and `w′`; the
+working space of the matrix's sampler (`oRV`, 8 KiB) starts at `c`, which is
+written after it.
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ`
    (`vg_mldsa_hint_bit_unpack`); `x24` is its result, and it returns 0 at
@@ -90,6 +92,8 @@ abbrev cP : Ptr := vP p (2 + p.k + p.ℓ)
 abbrev wP : Ptr := vP p (2 + p.k + p.ℓ + 1)
 /-- `NTT(t₁[r] · 2ᵈ)`, the polynomial just before row `r` of `Â`. -/
 abbrev tP (r : Nat) : Ptr := sc (3072 + 1024 * (p.ℓ * r))
+/-- The 8 KiB of working space of the matrix's sampler, after `z`: from `c`, which is sampled after it. -/
+def oRV : Nat := oP (p.k * p.ℓ + 2 + p.k + p.ℓ)
 
 end
 
@@ -124,7 +128,7 @@ def zOne (i : Nat) : Prog isa :=
 
 /-- `ρ` to the seed, `Â`, and `c`. -/
 def samples : Prog isa :=
-  .seq (.block (copy32 .x25 0 .x28 oSA)) (.seq (expAll P p)
+  .seq (.block (copy32 .x25 0 .x28 oSA)) (.seq (expAll P p (r4 := oRV p))
     (sampled (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p)) (cP p)))
 
 end

@@ -104,12 +104,12 @@ theorem VS.seeds {p : Params} {σ : State} {e : Nat} {s : State} (h : VS p σ e 
 
 theorem vcall3_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {σ : State} (hp : vPre p S σ) {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) {s : State} (h : VS p σ (3*g) 3 s) :
-    WP isa (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g)))
+    WP isa (.seq (rej3At P (sc (oRV p)) (sc oSA4) (aP (3*g)))
       (.seq (.block and24) (mask3 (aP (3*g))))) s (VRs p σ (3*g+3)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
   have L := h.va.vz.vc.lay hF hp
   refine WP.seq (WP.mono (rej3At_ok hP.s64 hP.rej3 L
-    (seed := sc oSA4) (a := aP (3*g)) (ss := sc (oR4 p)) (by unfold rej3Chk; vlayd))
+    (seed := sc oSA4) (a := aP (3*g)) (ss := sc (oRV p)) (by unfold rej3Chk; vlayd))
     fun s2 ⟨hP2,h24,hred,hout⟩ => ?_)
   have L2 := L.post hP2
   have hr01 : (s2.gpr .x0).setWidth 32 = 0 ∨ (s2.gpr .x0).setWidth 32 = 1 := by
@@ -171,13 +171,13 @@ open VG.Spec.Sha3 (bytesAt)
 
 theorem vcall3_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) : VPiece p S (VS p · (3*g) 3) (VRs p · (3*g+3))
-      (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g))) (.seq (.block and24) (mask3 (aP (3*g))))) := by
+      (.seq (rej3At P (sc (oRV p)) (sc oSA4) (aP (3*g))) (.seq (.block and24) (mask3 (aP (3*g))))) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := scr_eq p
   refine ⟨fun _ _ hp h => vcall3_ok hP hF hp hg h,
     vrel_of (Q := fun x y => VTwo p S x y ∧ bytesAt x.mem (pa x (sc oSA4)) 102 = bytesAt y.mem (pa y (sc oSA4)) 102) ?_
       (fun _ _ _ _ hp hp' hq h h' => ⟨vc_two hF hp hp' hq h.va.vz.vc h'.va.vz.vc,by
         rw [h.seeds,h'.seeds]; simp only [seedOf,(vPub_eq hq).2.1]⟩)⟩
-  have hc : rej3Chk (vR p) (vW p) (sc oSA4) (aP (3*g)) (sc (oR4 p)) = true := by unfold rej3Chk; vlayd
+  have hc : rej3Chk (vR p) (vW p) (sc oSA4) (aP (3*g)) (sc (oRV p)) = true := by unfold rej3Chk; vlayd
   have ok := fun x (L : Lay S (vR p) (vW p) x) => WP.mono (rej3At_ok hP.s64 hP.rej3 L hc)
     fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
   exact RelCT.seq (postDepQ (F := fun x x' => ∃ W,PostB S x x' W)
@@ -196,15 +196,15 @@ open VG.Proof.MlDsa.AArch64.KeyGen
 open VG.Spec.MlDsa (Params)
 
 theorem expA3_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) : VPiece p S (VRs p · (3*g)) (VRs p · (3*g+3)) (expA3 P p g) := by
+    {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) : VPiece p S (VRs p · (3*g)) (VRs p · (3*g+3)) (expA3 P p g (r4 := oRV p)) := by
   unfold expA3
   exact VPiece.seq (vslots_piece hF (by omega_using [hg])) (vcall3_piece hP hF hg)
 
 theorem expAll_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
-    VPiece p S (VA p · 0) (VA p · (p.k*p.ℓ)) (expAll P p) := by
+    VPiece p S (VA p · 0) (VA p · (p.k*p.ℓ)) (expAll P p (r4 := oRV p)) := by
   unfold expAll
   refine (vrhos_piece hF).seq ?_
-  have hB : VPiece p S (VRs p · 0) (VRs p · (3*(p.k*p.ℓ/3))) (seqR (expA3 P p) 0 (p.k*p.ℓ/3)) := by
+  have hB : VPiece p S (VRs p · 0) (VRs p · (3*(p.k*p.ℓ/3))) (seqR (expA3 P p (r4 := oRV p)) 0 (p.k*p.ℓ/3)) := by
     simpa only [Nat.zero_add,Nat.mul_zero] using
       (VPiece.seqR (I := fun g σ s => VRs p σ (3*g) s) (p.k*p.ℓ/3) 0 (fun g _ hg => expA3_vpiece hP hF (by omega_using [hg])))
   refine VPiece.mono (VPiece.seq (VPiece.mono hB (fun _ _ _ h => h) fun _ _ _ h => h.va)
