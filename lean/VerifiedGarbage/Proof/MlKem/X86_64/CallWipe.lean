@@ -185,6 +185,8 @@ tactic_template "s4_xd " v:ident : tactic =>
   `(tactic| repeat' (first
     | (closed_in $v; decide +kernel)
     | with_reducible exact xdLe_block _
+    | with_reducible exact ($v).kabs_xd (by decide) | with_reducible exact ($v).kpad_xd (by decide)
+    | with_reducible exact ($v).ksqz_xd (by decide) | with_reducible exact ($v).kperm_xd _ (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call
     | with_reducible apply xdLe_s4 $v (by decide)
     | with_reducible apply xdLe_prfs $v _ _ _ _ (by decide)
@@ -200,7 +202,7 @@ tactic_template "s4_xd " v:ident : tactic =>
     | with_reducible apply ce1024_xd _ | with_reducible apply dd1024_xd _
     | with_reducible exact xdLe_seqR_zero _ _ | with_reducible apply xdLe_seqR_succ
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
-    | (code_whnf; with_reducible apply xdLe_call)))
+    | (code_whnf; with_reducible apply xdLe_call) | (code_whnf; with_reducible exact xdLe_block _)))
 
 theorem xdLe_batchP {k : Nat} {name : String} {g : Bool} {b : Prog isa} (B : BatchPOk16 b g) (hk : 24 ≤ k) :
     xdLe k (.call name b) = true := by
@@ -214,6 +216,8 @@ tactic_template "kgh_xd " v:ident b:ident p:ident B:ident P:ident hR:ident : tac
   `(tactic| repeat' (first
     | (closedH_in $v $b $p; decide +kernel)
     | with_reducible exact xdLe_block _ | with_reducible exact xdLe_batchP $P (by decide)
+    | with_reducible exact ($v).kabs_xd (by decide) | with_reducible exact ($v).kpad_xd (by decide)
+    | with_reducible exact ($v).ksqz_xd (by decide) | with_reducible exact ($v).kperm_xd _ (by decide)
     | with_reducible exact xdLe_batch_call (hashBlocks_batch $v $B (by decide)) (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call
     | with_reducible apply xdLe_callee ($hR).ntt | with_reducible apply xdLe_callee ($hR).row
@@ -230,6 +234,8 @@ tactic_template "ecp_xd " v:ident g:ident p:ident G:ident P:ident hK:ident : tac
     | with_reducible apply rows_of (P := fun c => xdLe _ c = true)
     | (closedP_in $v $g $p; decide +kernel)
     | with_reducible exact xdLe_block _ | with_reducible exact xdLe_batchP $G (by decide) | with_reducible exact xdLe_batchP $P (by decide)
+    | with_reducible exact ($v).kabs_xd (by decide) | with_reducible exact ($v).kpad_xd (by decide)
+    | with_reducible exact ($v).ksqz_xd (by decide) | with_reducible exact ($v).kperm_xd _ (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call
     | with_reducible apply xdLe_callee ($hK).enc
     | (code_whnf; closedP_in $v $g $p; decide +kernel)

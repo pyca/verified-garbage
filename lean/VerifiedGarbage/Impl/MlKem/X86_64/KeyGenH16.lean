@@ -89,11 +89,11 @@ def cbdP (A : Arith) (N : Nat) : Prog isa :=
   cbd2_16At A (sc (K.oW + Sample4.oPO + 128 * N)) (Top16.rP K N)
 
 /-- `ρ` to `ek`, `ek` to `dk`, `H(ek)` to `dk` from the sponge's state and the
-rest of `ek`, and `z` to `dk`. -/
-def tail : Prog isa :=
+rest of `ek`, with the permutation `kc`, and `z` to `dk`. -/
+def tail (kc : VG.Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   .seq (copy (.r12, 384 * K.L.k) (sc oG) 32) (.seq (copy (.r13, 384 * K.L.k) (.r12, 0) K.L.ekLen)
-    (.seq (copy (sc 0) (sc (Encaps16.oHS K)) 200) (.seq (absAll 136 [((.r12, 136 * hDone), K.L.ekLen - 136 * hDone)] 0)
-      (.seq (kpad 136 ((K.L.ekLen - 136 * hDone) % 136) 6) (.seq (ksqz 136 (.r13, 384 * K.L.k + K.L.ekLen) 32)
+    (.seq (copy (sc 0) (sc (Encaps16.oHS K)) 200) (.seq (absAllWith kc 136 [((.r12, 136 * hDone), K.L.ekLen - 136 * hDone)] 0)
+      (.seq (kpadWith kc 136 ((K.L.ekLen - 136 * hDone) % 136) 6) (.seq (ksqzWith kc 136 (.r13, 384 * K.L.k + K.L.ekLen) 32)
         (copy (.r13, 384 * K.L.k + K.L.ekLen + 32) (.rbp, 32) 32))))))
 
 /-- Row 0, with `PRF₂(σ, 0)` and `PRF₂(σ, 1)` (`frag0`), the sponge's
@@ -102,7 +102,7 @@ matrix's fragments `b`, and the tail. -/
 def rows (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
   .seq (frag0 K c.prfName p) (.seq (.block (Encaps16.hzero K)) (.seq (cbdP K c.arith 0) (.seq (cbdP K c.arith 1) (.seq (nttAt K c.mul)
     (.seq (ifOk (rowAt K c.mul 0)) (.seq (frag K c b 1) (.seq (ifOk (rowAt K c.mul 1)) (.seq (frag K c b 2)
-      (ifOk (.seq (rowAt K c.mul 2) (tail K)))))))))))
+      (ifOk (.seq (rowAt K c.mul 2) (tail K c.keccak)))))))))))
 
 end KeyGenH16
 
@@ -112,7 +112,7 @@ the matrix's fragments `b` and computing two outputs of `PRF₂` with `p`,
 of the implementation `c`: `PRF₂(σ, 2)` to `PRF₂(σ, 5)` and their
 polynomials first (`c.prfs`, four at a time). -/
 def kemKeyGenH16 (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq (gRho K.L) (.seq (c.prfs 2 4 (K.oPR + 256) (K.oW / 32))
+  .seq (.block pro) (.seq (gRho K.L c.keccak) (.seq (c.prfs 2 4 (K.oPR + 256) (K.oW / 32))
     (.seq (seqR (Top16.cbdN K c.arith) 2 4) (.seq (rows K c b p) (.block topEpi)))))
 
 /-- ML-KEM-768's key generation of an implementation of `vg_mlkem_sample_ntt4`:

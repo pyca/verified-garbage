@@ -948,15 +948,15 @@ theorem matH16_ok {name : String} {n : String} {c : Prog isa} (v : S16Ok c) (F :
       entsM16_ok v F hp h₄))))
 
 /-- `m` to `M` and `G(m ‖ H(ek))`, keeping the matrix. -/
-theorem hashesF16_ok (F : Ek16HWf K) {σ : State} (hp : (encK K.L).pre σ) {s : State}
+theorem hashesF16_ok (F : Ek16HWf K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {σ : State} (hp : (encK K.L).pre σ) {s : State}
     (h : MI16 K σ (K.L.k * K.L.k) s) :
-    WP isa EncapsH.hashes s
+    WP isa (EncapsH.hashes kc) s
       (Enc16.EB16 K (Ek.ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ) (ekG K.L σ).2 (K.L.k * K.L.k)) := by
   have W := F.toEcWfB
   have L₀ := h.ec.lay W hp
   have hg := F.gK
   simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range] at hg
-  refine WP.mono (Ek.hashes_okP W hp h.ec h.h) fun s' ⟨hP, h15, hi⟩ =>
+  refine WP.mono (Ek.hashes_okP P hP W hp h.ec h.h) fun s' ⟨hP, h15, hi⟩ =>
     ⟨hi, by rw [L₀.keepBytes hP hg.1]; exact h.sb, ⟨by rw [h15]; exact h.mat.r15, fun e he f hf => ?_⟩⟩
   have k := hg.2 e he
   have m := h.mat.mat e he f hf
@@ -996,7 +996,7 @@ theorem kemEncaps16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F :
   have hS := v.s16 n c hs
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₁ h₁ =>
     WP.seq (WP.mono (matH16_ok (name := v.callee.hashName) hS F hB hp h₁) fun s₂ h₂ =>
-      WP.seq (WP.mono (hashesF16_ok F hp h₂) fun s₃ h₃ =>
+      WP.seq (WP.mono (hashesF16_ok F v.keccak v.hkeccak hp h₂) fun s₃ h₃ =>
         WP.seq (WP.mono (ifRest16_ok hK v F h₃) fun s₄ h₄ =>
           WP.seq (WP.mono (out16_ok F h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin F.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>

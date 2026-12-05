@@ -53,7 +53,7 @@ vg_mlkem768_keygen_body_vbmi2:
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
@@ -63,7 +63,7 @@ vg_mlkem768_keygen_body_vbmi2:
 	mov r8d, 1
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
@@ -71,7 +71,7 @@ vg_mlkem768_keygen_body_vbmi2:
 	mov ecx, 6
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch}
+	call {vg_keccak_pad_scratch_avx512}
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
@@ -81,7 +81,7 @@ vg_mlkem768_keygen_body_vbmi2:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch}
+	call {vg_keccak_squeeze_scratch_avx512}
 	mov rdi, rbx
 	add rdi, 904
 	mov rsi, rbx
@@ -974,7 +974,7 @@ vg_mlkem768_keygen_body_vbmi2:
 	mov r8d, 504
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -982,7 +982,7 @@ vg_mlkem768_keygen_body_vbmi2:
 	mov ecx, 6
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch}
+	call {vg_keccak_pad_scratch_avx512}
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -992,7 +992,7 @@ vg_mlkem768_keygen_body_vbmi2:
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch}
+	call {vg_keccak_squeeze_scratch_avx512}
 	mov rdi, r13
 	add rdi, 2368
 	mov rsi, rbp

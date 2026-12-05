@@ -27,6 +27,7 @@ import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
 import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.Sha3.X86_64.Instances
 meta import VerifiedGarbage.Impl.MlKem.X86_64.Decaps
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Lay
 meta import VerifiedGarbage.Proof.MlKem.X86_64.FragC
@@ -113,6 +114,8 @@ tactic_template "s16_ctl " v:ident c:ident S:ident hK:ident : tactic =>
   `(tactic| repeat' (first
     | with_reducible exact ($hK).kg.ctl | with_reducible exact ($hK).enc.ctl
     | with_reducible exact ($hK).dec.ctl | with_reducible exact ($S).mxcsr
+    | with_reducible exact ($v).kabs_ctl | with_reducible exact ($v).kpad_ctl | with_reducible exact ($v).ksqz_ctl
+    | with_reducible exact ($v).kperm_ctl _
     | (closed16_in $v $c; decide +kernel) | (code_whnf; closed16_in $v $c; decide +kernel)
     | with_reducible exact ($v).prfs_ctl _ _ _ _ | with_reducible exact ($v).arith.cbd16.ctl
     | with_reducible exact S8.fin_ctl _ | with_reducible exact S8.fin3_ctl _
@@ -149,6 +152,39 @@ theorem xdLe_callee {k : Nat} {kk : Contract isa} {c : Prog isa} (h : CalleeOk k
 theorem xdLe_s16 {k : Nat} {c : Prog isa} (S : S16Ok c) (hk : 24 ≤ k) : xdLe k c = true :=
   xdLe_of_le (by rw [x86_64Depth_noSp S.nosp]; have := S.depth_le; omega_using [hk, this])
 
+theorem Sample4Impl.kabs_xd (v : Sample4Impl) {k : Nat} (hk : 16 ≤ k) :
+    xdLe k (Impl.Sha3.X86_64.Stream.absorbCall v.callee.keccak) = true := by
+  rw [← v.hkeccak]
+  apply xdLe_of_le
+  simp only [Code.x86_64Depth]
+  rw [x86_64Depth_noSp (absorbWith_nosp v.keccak), absorbWith_depth v.keccak]
+  omega_using [hk]
+
+theorem Sample4Impl.kpad_xd (v : Sample4Impl) {k : Nat} (hk : 16 ≤ k) :
+    xdLe k (Impl.Sha3.X86_64.Stream.padCall v.callee.keccak) = true := by
+  rw [← v.hkeccak]
+  apply xdLe_of_le
+  simp only [Code.x86_64Depth]
+  rw [x86_64Depth_noSp (Proof.Sha3.X86_64.Instances.pad_nosp v.keccak), Proof.Sha3.X86_64.Instances.pad_depth v.keccak]
+  omega_using [hk]
+
+theorem Sample4Impl.ksqz_xd (v : Sample4Impl) {k : Nat} (hk : 16 ≤ k) :
+    xdLe k (Impl.Sha3.X86_64.Stream.squeezeCall v.callee.keccak) = true := by
+  rw [← v.hkeccak]
+  apply xdLe_of_le
+  simp only [Code.x86_64Depth]
+  rw [x86_64Depth_noSp (Proof.Sha3.X86_64.Instances.squeeze_nosp v.keccak),
+    Proof.Sha3.X86_64.Instances.squeeze_depth v.keccak]
+  omega_using [hk]
+
+theorem Sample4Impl.kperm_xd (v : Sample4Impl) {k : Nat} (n : String) (hk : 8 ≤ k) :
+    xdLe k (.call n v.callee.keccak.code) = true := by
+  rw [← v.hkeccak]
+  apply xdLe_of_le
+  simp only [Code.x86_64Depth]
+  rw [v.keccak.noStack]
+  omega_using [hk]
+
 theorem xdLe_s8 {k : Nat} {K : Contract isa} {c : Prog isa} (S : S8.FnOk K c) (hk : 24 ≤ k) : xdLe k c = true :=
   xdLe_of_le (by rw [x86_64Depth_noSp S.nosp]; have := S.depth_le; omega_using [hk, this])
 
@@ -164,6 +200,8 @@ tactic_template "s16_xd " v:ident c:ident S:ident hK:ident : tactic =>
   `(tactic| repeat' (first
     | (closed16_in $v $c; decide +kernel)
     | with_reducible exact xdLe_block _
+    | with_reducible exact ($v).kabs_xd (by decide) | with_reducible exact ($v).kpad_xd (by decide)
+    | with_reducible exact ($v).ksqz_xd (by decide) | with_reducible exact ($v).kperm_xd _ (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call
     | with_reducible apply xdLe_callee ($hK).kg | with_reducible apply xdLe_callee ($hK).enc
     | with_reducible apply xdLe_callee ($hK).dec | with_reducible apply xdLe_s16 $S (by decide)
@@ -180,6 +218,8 @@ tactic_template "s16_sp " v:ident c:ident S:ident hK:ident : tactic =>
   `(tactic| repeat' (first
     | with_reducible exact ($hK).kg.sp | with_reducible exact ($hK).enc.sp
     | with_reducible exact ($hK).dec.sp | with_reducible exact ($S).spSafe
+    | with_reducible exact ($v).kabs_sp | with_reducible exact ($v).kpad_sp | with_reducible exact ($v).ksqz_sp
+    | with_reducible exact ($v).kperm_sp _
     | (closed16_in $v $c; exact Code.all_of_spTest (by decide +kernel))
     | (code_whnf; closed16_in $v $c; exact Code.all_of_spTest (by decide +kernel))
     | with_reducible exact ($v).prfs_sp _ _ _ _ | with_reducible exact ($v).arith.cbd16.sp
@@ -254,7 +294,7 @@ theorem kemEncapsH16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W 
     ∃ t s', Exec isa (kemEncapsH16 K v.callee (n, c)) σ t s' ∧ abiPreserved σ s' ∧ (encapsK K.L).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W.toEcWfB hp) fun s₁ h₁ =>
     WP.seq (WP.mono (hCopy_ok W.toEcWfB hp h₁) fun s₂ ⟨h₂, hH, h15⟩ =>
-      WP.seq (WP.mono (hashes_ok W.toEcWfB hp h₂ hH h15) fun s₃ h₃ =>
+      WP.seq (WP.mono (hashes_ok v.keccak v.hkeccak W.toEcWfB hp h₂ hH h15) fun s₃ h₃ =>
         WP.seq (WP.mono (Enc16.encrypt_ok hK v hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide)
             (by decide) W.k.2 W.enc W.tl h₃.1 h₃.2) fun s₄ h₄ =>
           WP.seq (WP.mono (out_ok W h₄) fun s₅ h₅ =>
@@ -300,8 +340,8 @@ theorem kemEncapsH16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Ec1
   refine RelCT.seq (relInv (I' := ProOut K.L) (fun σ s hp hs => by subst hs; exact pro_ok W.toEcWfB hp) pro_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => EC K.L σ s ∧ bytesAt s.mem (pa s (sc oH)) 32 = H (ecEk K.L σ) ∧
     s.gpr .r15 = 1) (fun σ s hp hs => hCopy_ok W.toEcWfB hp hs) hCopy_tr) ?_
-  refine RelCT.seq (relInv (I' := EncI W.toEcWfB) (fun σ s hp hs => hashes_ok W.toEcWfB hp hs.1 hs.2.1 hs.2.2)
-    (hashes_tr W.toEcWfB)) ?_
+  refine RelCT.seq (relInv (I' := EncI W.toEcWfB) (fun σ s hp hs => hashes_ok v.keccak v.hkeccak W.toEcWfB hp hs.1 hs.2.1 hs.2.2)
+    (hashes_tr W.toEcWfB v.keccak v.hkeccak)) ?_
   refine RelCT.seq (relInv (I' := EncO16 W) (fun σ s _ hi =>
       Enc16.encrypt_ok hK v hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide) (by decide) W.k.2 W.enc W.tl
         hi.1 hi.2) (encrypt_tr hK v W hs)) ?_
@@ -1197,9 +1237,9 @@ theorem matH16_tr {name : String} {n : String} {c : Prog isa} (v : S16Ok c) (F :
         (RelCT.seq (relInv (I' := fun σ s => MI16 K σ (3 * nb K.L) s) (fun σ s hp h => hcopy16_ok F hp h) (hcopy16_tr F T))
           (entsM16_tr v F))))
 
-theorem hashesF16_tr (F : Ek16HWf K) :
-    RelCT isa (R K.L fun σ s => MI16 K σ (K.L.k * K.L.k) s) EncapsH.hashes fun _ _ => True :=
-  rel2_of (Encaps.hashes_trL F.toEcWfB) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ek_lrel F.toEcWfB p₁ p₂ pub h₁.ec h₂.ec
+theorem hashesF16_tr (F : Ek16HWf K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) :
+    RelCT isa (R K.L fun σ s => MI16 K σ (K.L.k * K.L.k) s) (EncapsH.hashes kc) fun _ _ => True :=
+  rel2_of (Encaps.hashes_trL F.toEcWfB P hP) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ek_lrel F.toEcWfB p₁ p₂ pub h₁.ec h₂.ec
 
 /-- The rest of K-PKE.Encrypt if every `SampleNTT` succeeded, for a given `ρ`. -/
 theorem ifRest16ρ_tr (hK : KpkeOk K.L) (v : Sample4Impl) {rbs wbs : List (Reg × Nat)} {C : Ctx rbs wbs}
@@ -1249,7 +1289,7 @@ theorem kemEncaps16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16
   refine RelCT.seq (relInv (I' := ProOut K.L) (fun σ s hp hs => by subst hs; exact pro_ok F.toEcWfB hp) pro_tr) ?_
   refine RelCT.seq (matH16_tr (name := v.callee.hashName) hS F T hB) ?_
   refine RelCT.seq (relInv (I' := fun σ s => Enc16.EB16 K (ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ)
-    (ekG K.L σ).2 (K.L.k * K.L.k) s) (fun σ s hp hs => hashesF16_ok F hp hs) (hashesF16_tr F)) ?_
+    (ekG K.L σ).2 (K.L.k * K.L.k) s) (fun σ s hp hs => hashesF16_ok F v.keccak v.hkeccak hp hs) (hashesF16_tr F v.keccak v.hkeccak)) ?_
   refine RelCT.seq (relInv (I' := EncO16 F) (fun σ s _ hs => ifRest16_ok hK v F hs) (ifRest16_tr hK v F)) ?_
   refine RelCT.seq (relInv (I' := EKEnd K.L) (fun σ s _ hs => out16_ok F hs) (out16_tr F)) ?_
   exact RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial

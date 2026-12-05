@@ -62,12 +62,12 @@ def cbdN (A : Arith) (N : Nat) : Prog isa := cbd2_16At A (prfO K N) (rP K N)
 def noise (c : Callee4) (n : Nat) : Prog isa :=
   .seq (c.prfs 0 n K.oPR (K.oW / 32)) (seqR (cbdN K c.arith) 0 n)
 
-/-- `ŝ`, `t̂` encoded to the keys, and the keys' last pieces. -/
-def kgTail (M : KMul) : Prog isa :=
-  .seq (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) (KeyGen.fin K.L)
+/-- `ŝ`, `t̂` encoded to the keys, and the keys' last pieces, hashing with the permutation `kc`. -/
+def kgTail (M : KMul) (kc : VG.Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  .seq (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) (KeyGen.fin K.L kc)
 
 /-- Key generation after `Â`, if every `SampleNTT` succeeded. -/
-def kgRest (c : Callee4) : Prog isa := .seq (noise K c (2 * K.L.k)) (kgTail K c.mul)
+def kgRest (c : Callee4) : Prog isa := .seq (noise K c (2 * K.L.k)) (kgTail K c.mul c.keccak)
 
 /-- `ρ` to `SB`, from the key at `E`, and `Â`. -/
 def encMat (s8 : Bool) (p : String × Prog isa) (E : Ptr) (c : Bool := false) : Prog isa :=
@@ -87,14 +87,14 @@ open KeyGen Top16 in
 /-- The key generation of the parameter set of `K`, with 16-bit polynomials,
 with the samplers `p` and the rest of the implementation `c`. -/
 def kemKeyGen16 (K : Kem16) (c : Callee4) (p : String × Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq (gRho K.L) (.seq (mat K c.s8 p c.cmp) (.seq (ifOk (kgRest K c)) (.block topEpi))))
+  .seq (.block pro) (.seq (gRho K.L c.keccak) (.seq (mat K c.s8 p c.cmp) (.seq (ifOk (kgRest K c)) (.block topEpi))))
 
 open EncapsH in
 /-- The encapsulation of the parameter set of `K` with `H(ek)` given, with
 16-bit polynomials, with the samplers `p` and the rest of the implementation
 `c`: the ciphertext straight to `ct`. -/
 def kemEncapsH16 (K : Kem16) (c : Callee4) (p : String × Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq hCopy (.seq hashes (.seq (Top16.encrypt K c p (.r14, 0) (.r13, 0))
+  .seq (.block pro) (.seq hCopy (.seq (hashes c.keccak) (.seq (Top16.encrypt K c p (.r14, 0) (.r13, 0))
     (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi)))))
 
 /-! ## The top-level functions of each implementation

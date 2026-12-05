@@ -341,9 +341,10 @@ theorem hCopy_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) 
 abbrev EncI {L : Kem} (W : EcWfB L) (σ s : State) : Prop :=
   Enc.EIn L (ecC W σ) (.r14, 0) (ecEk L σ) (ecMs σ) (ecG L σ).2 s ∧ s.gpr .r15 = 1
 
-theorem hashes_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {s : State}
+theorem hashes_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {s : State}
     (h : EC L σ s) (hH : bytesAt s.mem (pa s (sc oH)) 32 = H (ecEk L σ)) (h15 : s.gpr .r15 = 1) :
-    WP isa hashes s (EncI W σ) := by
+    WP isa (hashes K) s (EncI W σ) := by
+  subst hP
   have L₀ := h.lay W hp
   unfold hashes
   -- `m` to `M`.
@@ -354,7 +355,7 @@ theorem hashes_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ)
   rw [h.m] at hb₁
   have hH₁ : bytesAt s₁.mem (pa s₁ (sc oH)) 32 = H (ecEk L σ) := by rw [L₀.keepBytes hP₁.b W.h₁H, hH]
   -- `G(m ‖ H(ek))`.
-  refine WP.mono (hash_ok (ecB_bases L) (ps := [(sc oM, 32), (sc oH, 32)]) (rate := 72) (out := sc oG) (len := 64)
+  refine WP.mono (hashWith_ok P (ecB_bases L) (ps := [(sc oM, 32), (sc oH, 32)]) (rate := 72) (out := sc oG) (len := 64)
     W.h₃ (show 6 < 256 by decide) L₁) fun s₃ ⟨hP₃, hb₃⟩ => ?_
   have k₃ := k₁.step W hp hP₃.b W.h₃K
   rw [← hP₁.pa rbx_cs] at hb₁
