@@ -127,7 +127,7 @@ call {vg_ecdsa_p521_verify_tail_adx}
         vg_ecdsa_p521_verify_scalars_adx = sym super::ecdsa_p521::vg_ecdsa_p521_verify_scalars_adx::vg_ecdsa_p521_verify_scalars_adx,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_ecdsa_p521_verify_uv_adx = sym super::ecdsa_p521::vg_ecdsa_p521_verify_uv_adx::vg_ecdsa_p521_verify_uv_adx,
-        vg_p521_table_ifma = sym super::ecdh_p521::vg_p521_table_ifma::vg_p521_table_ifma,
+        vg_p521_table_ifma = sym super::ecdsa_p521::vg_p521_table_ifma::vg_p521_table_ifma,
         vg_p521_mul_mod_p_adx = sym super::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         vg_p521_limbs_ifma = sym super::ecdh_p521::vg_p521_limbs_ifma::vg_p521_limbs_ifma,
         vg_p521_double_ifma = sym super::ecdh_p521::vg_p521_double_ifma::vg_p521_double_ifma,
@@ -943,6 +943,10 @@ pub(crate) mod vg_p521_setup_d;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_setup_e.rs"]
 pub(crate) mod vg_p521_setup_e;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_table_ifma.rs"]
+pub(crate) mod vg_p521_table_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_win_mul_adx.rs"]
