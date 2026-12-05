@@ -13,10 +13,11 @@ import VerifiedGarbage.Impl.EcKey.P521.X86_64
 import VerifiedGarbage.Impl.EcKey.P521.X86_64.Ifma
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Lit
-import VerifiedGarbage.Proof.EcKey.X86_64.P521.VerifiedAdx
-import VerifiedGarbage.Proof.EcKey.X86_64.P521.LitAdx
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.VerifiedIfma
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.LitIfma
+import VerifiedGarbage.Impl.EcKey.P521.X86_64.Avx2
+import VerifiedGarbage.Proof.EcKey.X86_64.P521.VerifiedAvx2
+import VerifiedGarbage.Proof.EcKey.X86_64.P521.LitAvx2
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Weierstrass.Law
@@ -132,14 +133,14 @@ public def artifacts : List (Artifact X86_64.target) :=
       verified := Proof.EcKey.X86_64.P521.publicKeyIfma_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P521.publicKeyIfma_spSafe },
   Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
+    { suffix := "_avx2"
+      code := Impl.EcKey.X86_64.Fn.publicKeyP521Avx2
+      verified := Proof.EcKey.X86_64.P521.publicKeyAvx2_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
+      spSafe := Proof.EcKey.X86_64.P521.publicKeyAvx2_spSafe },
+  Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
     { code := Impl.EcKey.X86_64.Fn.publicKeyP521
       verified := Proof.EcKey.X86_64.P521.publicKey_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
-      spSafe := Proof.EcKey.X86_64.P521.publicKey_spSafe },
-  Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
-    { suffix := "_adx"
-      code := Impl.EcKey.X86_64.Fn.publicKeyP521Adx
-      verified := Proof.EcKey.X86_64.P521.publicKeyAdx_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
-      spSafe := Proof.EcKey.X86_64.P521.publicKeyAdx_spSafe }] ++
+      spSafe := Proof.EcKey.X86_64.P521.publicKey_spSafe }] ++
   Validate.artifacts
 
 spec_apis artifacts
