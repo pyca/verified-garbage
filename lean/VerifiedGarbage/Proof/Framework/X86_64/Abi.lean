@@ -67,7 +67,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | e5op op => simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.E5Op.exec_eq op s]
   | evMaskAddQ _ d =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; cases d <;> rfl
-  | evLoad d | evMadd52Load _ d | evBroadcastLoad d | e5InsertLoad d | e5Load d =>
+  | evLoad d | evMadd52Load _ d | evBroadcastLoad d | e5InsertLoad d | e5Load d | e5Broadcast d =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; cases d <;> rfl
   | mov | mov32 | movzx8 | movzx16 | movdquLoad | vbroadcasti128 | vmovdqu32Load | vbroadcasti32x4 | vbroadcasti32x4H | zbcst | vpbroadcastdZ | zbcstd
   | vpmadd52Load | kLoad | kLoad8 =>

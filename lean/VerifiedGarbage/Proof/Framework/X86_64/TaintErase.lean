@@ -209,7 +209,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | evLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evMadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evBroadcastLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | e5InsertLoad _ _ m _ | e5Load _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | e5InsertLoad _ _ m _ | e5Load _ m | e5Broadcast _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evStore m _ | e5ExtractStore m _ _ => exact storeStepKD_nil h hs
   | kLoad _ _ m | kLoad8 _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | kStore m k _ | kStore8 m k _ =>

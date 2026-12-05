@@ -65,7 +65,7 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
   case vmovdquStore len _ _ => cases len <;> cases h
   case evLoad d _ | evMadd52Load _ d _ _ | evBroadcastLoad d _ =>
     simp only [reduceExec]; apply Pres.map'; intro _; rw [Taint.setVy_eq]
-  case e5InsertLoad d _ _ _ | e5Load d _ =>
+  case e5InsertLoad d _ _ _ | e5Load d _ | e5Broadcast d _ =>
     simp only [reduceExec]; apply Pres.map'; intro _; rw [Taint.setVz_eq]
   all_goals simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
       execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov]

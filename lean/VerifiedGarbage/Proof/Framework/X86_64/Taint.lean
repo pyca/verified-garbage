@@ -356,7 +356,7 @@ def step (τ : T) : Instr → Option T
     if memPub τ m then some (noX τ) else none
   | .vmovdqu32Store m _ | .e5Store m _ => storeStep τ m 64 false
   | .eop _ | .e5op _ | .evMaskAddQ .. => some (noX τ)
-  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m =>
+  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
     if memPub τ m then some (noX τ) else none
   | .evStore m _ | .e5ExtractStore m _ _ => storeStep τ m 32 false
   -- A masked move accesses the quadwords (or bytes) its mask enables, which
@@ -1580,7 +1580,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     subst e₁ e₂
     rw [E5Op.exec_eq op s₁, E5Op.exec_eq op s₂]
     exact ⟨rfl, ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
-  | e5InsertLoad d _ m _ | e5Load d m =>
+  | e5InsertLoad d _ m _ | e5Load d m | e5Broadcast d m =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
@@ -2543,7 +2543,7 @@ def stepK (τ : T) : Instr → Option T
     bif memPub τ m then some (noX τ) else none
   | .vmovdqu32Store m _ | .e5Store m _ => storeStepK τ m 64 false
   | .eop _ | .e5op _ | .evMaskAddQ .. => some (noX τ)
-  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m =>
+  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
     bif memPub τ m then some (noX τ) else none
   | .evStore m _ | .e5ExtractStore m _ _ => storeStepK τ m 32 false
   | .kLoad k _ m | .kLoad8 k _ m => bif memPub τ m && pub τ k then some (noX τ) else none
@@ -2841,7 +2841,7 @@ def stepKDFn : Instr → Step
     bif memPub τ m then some (noX τ) else none⟩
   | .vmovdqu32Store m _ | .e5Store m _ => ⟨fun τ => storeStepKD τ m 64 false⟩
   | .eop _ | .e5op _ | .evMaskAddQ .. => ⟨fun τ => some (noX τ)⟩
-  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m =>
+  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
     ⟨fun τ => bif memPub τ m then some (noX τ) else none⟩
   | .evStore m _ | .e5ExtractStore m _ _ => ⟨fun τ => storeStepKD τ m 32 false⟩
   | .kLoad k _ m | .kLoad8 k _ m => ⟨fun τ => bif memPub τ m && pub τ k then some (noX τ) else none⟩
