@@ -97,15 +97,16 @@ def expA (P : Prims) (p : Params) (e : Nat) (via : Bool := false) : Prog isa :=
 def copySeed (j : Nat) : List Instr :=
   lea .x10 .x28 (oSA4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oSA .x10 0
 
-/-- Entries `3g`, `3g + 1` and `3g + 2` of `Â`. -/
-def expA3 (P : Prims) (p : Params) (g : Nat) (via : Bool := false) : Prog isa :=
+/-- Entries `3g`, `3g + 1` and `3g + 2` of `Â`, with the sampler's working space at `r4`. -/
+def expA3 (P : Prims) (p : Params) (g : Nat) (via : Bool := false) (r4 : Nat := oR4 p) : Prog isa :=
   .seq (setIdx3 p.ℓ (3*g))
-    (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g)) via)
+    (.seq (rej3At P (sc r4) (sc oSA4) (aP (3*g)) via)
       (.seq (.block and24) (mask3 (aP (3*g)))))
 
-/-- `Â`, three entries at a time, and the entries left one at a time. -/
-def expAll (P : Prims) (p : Params) (via : Bool := false) : Prog isa :=
-  .seq (.block ((List.range 3).flatMap copySeed)) (.seq (seqR (expA3 P p (via := via)) 0 (p.k*p.ℓ/3))
+/-- `Â`, three entries at a time (with their sampler's working space at `r4`), and the entries left
+one at a time. -/
+def expAll (P : Prims) (p : Params) (via : Bool := false) (r4 : Nat := oR4 p) : Prog isa :=
+  .seq (.block ((List.range 3).flatMap copySeed)) (.seq (seqR (expA3 P p (via := via) (r4 := r4)) 0 (p.k*p.ℓ/3))
     (seqR (expA P p (via := via)) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/

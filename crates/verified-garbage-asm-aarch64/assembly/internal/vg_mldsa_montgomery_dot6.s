@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mldsa_montgomery_dot4.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_mldsa_montgomery_dot6.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mldsa_montgomery_dot4:
+vg_mldsa_montgomery_dot6:
 	movz w9, #57345, lsl #0
 	movk w9, #127, lsl #16
 	movz w10, #57343, lsl #0
@@ -27,6 +27,14 @@ vg_mldsa_montgomery_dot4:
 	umlal2 v3.2d, v0.4s, v1.4s
 	ldr q0, [x1, #3072]
 	ldr q1, [x2, #3072]
+	umlal v2.2d, v0.2s, v1.2s
+	umlal2 v3.2d, v0.4s, v1.4s
+	ldr q0, [x1, #4096]
+	ldr q1, [x2, #4096]
+	umlal v2.2d, v0.2s, v1.2s
+	umlal2 v3.2d, v0.4s, v1.4s
+	ldr q0, [x1, #5120]
+	ldr q1, [x2, #5120]
 	umlal v2.2d, v0.2s, v1.2s
 	umlal2 v3.2d, v0.4s, v1.4s
 	uzp1 v4.4s, v2.4s, v3.4s

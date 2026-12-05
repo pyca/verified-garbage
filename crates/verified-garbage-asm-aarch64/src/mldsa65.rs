@@ -1508,8 +1508,8 @@ pub(crate) mod vg_mldsa_expand_mask_poly_sha3;
 pub(crate) mod vg_mldsa_high_pack4;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_montgomery_dot5.rs"]
-pub(crate) mod vg_mldsa_montgomery_dot5;
+#[path = "internal/vg_mldsa_montgomery_dot6.rs"]
+pub(crate) mod vg_mldsa_montgomery_dot6;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table4.rs"]
