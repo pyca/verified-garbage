@@ -22,7 +22,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 /-!
 # ML-DSA on x86-64: the AVX2 and AVX-512 arithmetic as literals
 
-The code of the functions of `Backend.avx2Combined` and of the AVX-512 transforms, built by functions
+The code of the functions of `Backend.avx2Combined` and of the AVX-512 transforms and sums of products, built by functions
 (unrolled layers, `yconst`, …), as literals (`materialize_code`,
 `Proof/Framework/Lit.lean`), for the checks that evaluate it
 (`ArithImpl.avx2`, `ArithImpl.avx512Ntt`).
@@ -43,6 +43,9 @@ materialize_code Arith.montMulAvx2
 materialize_code Arith.dot4Avx2 := Arith.dotAvx2 4
 materialize_code Arith.dot5Avx2 := Arith.dotAvx2 5
 materialize_code Arith.dot7Avx2 := Arith.dotAvx2 7
+materialize_code Arith.dot4Avx512 := Arith.Avx512.dot 4
+materialize_code Arith.dot5Avx512 := Arith.Avx512.dot 5
+materialize_code Arith.dot7Avx512 := Arith.Avx512.dot 7
 materialize_code Arith.Small.addWindowsAvx2 := Arith.Small.addWindows true
 materialize_code Arith.addAvx2
 materialize_code Arith.subAvx2

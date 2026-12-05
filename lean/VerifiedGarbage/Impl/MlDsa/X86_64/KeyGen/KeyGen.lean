@@ -203,7 +203,7 @@ def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa :
 
 /-- Row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, and its `t₁` to `pk` and `t₀` to `sk`. -/
 def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (dotAt P.asfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
+  .seq (dotAt P.nsfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
     (.seq (invNttAt P.invNttName P.invNtt (tP p) cl)
     (.seq (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i)) cl)
     (.seq (power2RoundAt P.asfx P.power2Round (tP p) (t1P p) (t0P p) cl)
@@ -228,7 +228,7 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (p : Params) : List String :=
-  ["vg_mldsa_ntt" ++ P.nsfx, Sign.dotName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
+  ["vg_mldsa_ntt" ++ P.nsfx, Sign.dotName p.ℓ ++ P.nsfx, "vg_mldsa_add" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName,
     "vg_mldsa_simple_bit_pack" ++ P.asfx, "vg_mldsa_bit_pack" ++ P.asfx,
     "vg_mldsa_power2round" ++ P.asfx, "vg_mldsa_rej_bounded_poly" ++ P.asfx]

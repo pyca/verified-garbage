@@ -69,7 +69,7 @@ structure Backend where
   /-- What the names of its functions but those that hash several messages at once (`rej8`,
   `expandMask4`, `streams4`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
-  /-- What the names of `vg_mldsa_ntt` and `vg_mldsa_inv_ntt` end with: `asfx`, but for an
+  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt` and `vg_mldsa_dot4` to `7` end with: `asfx`, but for an
   implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
 

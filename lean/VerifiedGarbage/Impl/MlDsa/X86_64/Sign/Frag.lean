@@ -55,7 +55,7 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
-  /-- What those of the NTT and its inverse end with (`Arith.Backend.nsfx`). -/
+  /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
   nsfx : String := asfx
   montgomery : Bool := false
   /-- `vg_mldsa_dot4`, `5` and `7` -/
@@ -221,7 +221,7 @@ abbrev dotName (c : Nat) : String :=
 
 /-- The sum of the products of the `c` polynomials from `f` and the `c` from `g`, to `h`. -/
 def dotAt (c : Nat) (h f g : Ptr) : Prog isa :=
-  callV P.viaSlots 2 (dotName c ++ P.asfx) (P.dot c) [.ptr h, .ptr f, .ptr g]
+  callV P.viaSlots 2 (dotName c ++ P.nsfx) (P.dot c) [.ptr h, .ptr f, .ptr g]
 
 def mulAt (h f g : Ptr) : Prog isa := callV P.viaSlots 3 ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) P.mul [.ptr h, .ptr f, .ptr g]
 
@@ -294,7 +294,7 @@ each dot product (`dotAt`). -/
 def slotNames (ℓ : Nat) : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx,
     (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
-    dotName ℓ ++ P.asfx,
+    dotName ℓ ++ P.nsfx,
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_expand_mask_poly4" ++ P.sfx,
