@@ -31,16 +31,6 @@ open VG.Proof.MlDsa.Pack
 /-- The 32-bit argument in `r`. -/
 abbrev wArg (s : State) (r : Reg) : Nat := ((s.gpr r).setWidth 32).toNat
 
-/-- `vg_mldsa_simple_bit_pack(f = x0, b = w1, out = x2, len = x3)`. -/
-def simpleBitPackK : Contract isa where
-  pre s :=
-    s.rd = [polyRegion (s.gpr .x0)] ∧ s.wr = [⟨s.gpr .x2, (s.gpr .x3).toNat⟩] ∧
-    (polyRegion (s.gpr .x0)).Disjoint ⟨s.gpr .x2, (s.gpr .x3).toNat⟩ ∧ wArg s .x1 ∈ simpleBitPackBounds ∧
-    (s.gpr .x3).toNat = 32 * bitlen (wArg s .x1) ∧ ∀ i < n, (coeffAt s.mem (s.gpr .x0) i).toNat ≤ wArg s .x1
-  post s s' := Spec.Sha3.bytesAt s'.mem (s.gpr .x2) (s.gpr .x3).toNat =
-    simpleBitPack (natPolyAt s.mem (s.gpr .x0)) (wArg s .x1)
-  pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧ s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.sp = s₂.sp
-
 /-- `vg_mldsa_bit_pack(f = x0, a = w1, b = w2, out = x3, len = x4)`. -/
 def bitPackK : Contract isa where
   pre s :=

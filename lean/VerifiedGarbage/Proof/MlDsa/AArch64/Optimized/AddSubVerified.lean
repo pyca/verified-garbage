@@ -327,15 +327,6 @@ private theorem correct (sub : Bool) (op : Spec.MlDsa.Poly → Spec.MlDsa.Poly �
     rw [hi.coeff i hlt,ite_eq_left (by omega_using [hlt])]
     exact hval s hp i hlt
 
-theorem add_correct (s : State) (hp : (accK Spec.MlDsa.add).pre s) :
-    ∃ tr t, Exec isa (VG.Impl.MlDsa.AArch64.Optimized.AddSub.code false) s tr t ∧
-      abiPreserved s t ∧ (accK Spec.MlDsa.add).post s t := by
-  apply correct false Spec.MlDsa.add ?_ s hp
-  intro a ha i hi
-  rw [add_get _ _ hi, val_add']
-  simp only [result, Bool.false_eq_true, ↓reduceIte,polyAt_val ha.2.2.2.1 hi,
-    polyAt_val ha.2.2.2.2 hi]
-
 theorem sub_correct (s : State) (hp : (accK Spec.MlDsa.sub).pre s) :
     ∃ tr t, Exec isa (VG.Impl.MlDsa.AArch64.Optimized.AddSub.code true) s tr t ∧
       abiPreserved s t ∧ (accK Spec.MlDsa.sub).post s t := by
@@ -346,12 +337,6 @@ theorem sub_correct (s : State) (hp : (accK Spec.MlDsa.sub).pre s) :
   · have := (polyAt a.mem (a.gpr .x0))[i]!.isLt
     have := (polyAt a.mem (a.gpr .x1))[i]!.isLt
     omega_using []
-
-theorem add_verified : Verified target (VG.Impl.MlDsa.AArch64.Optimized.AddSub.code false)
-    (Proof.MlDsa.addContract abi) :=
-  Verified.of_correct add_correct
-    (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0,.x1]) acc_agree (by taint_decide))
-    (by mldsa_implies [Proof.MlDsa.addContract,Proof.MlDsa.accSig,accK,abi,argRegs] [accSat] using accSat)
 
 theorem sub_verified : Verified target (VG.Impl.MlDsa.AArch64.Optimized.AddSub.code true)
     (Proof.MlDsa.subContract abi) :=

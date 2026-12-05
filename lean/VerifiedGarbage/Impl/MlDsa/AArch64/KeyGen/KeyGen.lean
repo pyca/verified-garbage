@@ -23,8 +23,8 @@ at 896 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the seed of
 the sampler of `s₁ ‖ s₂` (`OptimizedSecrets.lean`);
 polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is polynomial
 `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`, `s₂[i]` polynomial
-`kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after them; and those
-samplers' working space after those (`oR4`, 8 KiB).
+`kℓ + ℓ + i`, and `t` the one after them; and those samplers' working
+space after that (`oR4`, 8 KiB).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
@@ -34,8 +34,9 @@ samplers' working space after those (`oR4`, 8 KiB).
    the sampler's public result), and that of `s₁ ‖ s₂` gives small polynomials
    whatever it returns, so that every polynomial is reduced, and small.
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
-4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, `Power2Round`, and
-   `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
+4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j])`; then `Power2Round` of
+   `t + s₂[i]`, and `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`, in
+   one call (`Optimized/RowPack.lean`); `ρ` to `pk`.
 5. `tr = H(pk, 64)` to `sk`; return `x24`.
 
 Every address and branch depends only on the pointers, but for what the
@@ -68,11 +69,9 @@ abbrev aP (e : Nat) : Ptr := sc (oP e)
 /-- `s₁ ‖ s₂`, entry `r`. -/
 abbrev sP (p : Params) (r : Nat) : Ptr := sc (oP (p.k * p.ℓ + r))
 abbrev tP (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k))
-abbrev t1P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 1))
-abbrev t0P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 2))
 
 /-- The eight KiB of scratch of the samplers of several polynomials follow the live polynomials. -/
-def oR4 (p : Params) : Nat := oP (p.k*p.ℓ+p.ℓ+p.k+3)
+def oR4 (p : Params) : Nat := oP (p.k*p.ℓ+p.ℓ+p.k+1)
 
 /-- The length of a packed polynomial of `s₁` or `s₂`, `32 · bitlen (2η)`. -/
 def lenS (p : Params) : Nat := 32 * bitlen (2 * p.η)

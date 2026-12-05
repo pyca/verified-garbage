@@ -2,14 +2,12 @@ module
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Contracts
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Loop
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.SimpleBitPack
 import VerifiedGarbage.Proof.MlDsa.Pack.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Contracts
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Loop
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.SimpleBitPack
 meta import VerifiedGarbage.Proof.MlDsa.Pack.Arith
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -36,6 +34,9 @@ open VG.Proof.MlDsa.Pack
 
 /-- `b - x`, plus `q` if it is negative, as the code computes it in 64 bits. -/
 def subModQ (b x : BitVec 64) : BitVec 64 := b - x + ((b - x) >>> 63) * BitVec.ofNat 64 q
+
+/-- A value at most `b` is less than `2 ^ bitlen b`. -/
+theorem lt_bitlen {x b : Nat} (h : x ≤ b) : x < 2 ^ bitlen b := Nat.lt_of_le_of_lt h Nat.lt_log2_self
 
 theorem subModQ_toNat {b x : Nat} (hb : b < q) (hx : x < q) :
     (subModQ (BitVec.ofNat 64 b) (BitVec.ofNat 64 x)).toNat = (b + q - x) % q := by

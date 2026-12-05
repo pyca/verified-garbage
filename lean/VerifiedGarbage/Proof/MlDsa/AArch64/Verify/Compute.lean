@@ -4,7 +4,6 @@ public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Arith
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 import VerifiedGarbage.Proof.MlDsa.DecideAt
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.CallRound
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.MlKem.Arith
 

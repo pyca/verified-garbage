@@ -21,12 +21,8 @@ theorem packSecret_dle (p : Spec.MlDsa.Params) (j : Nat) :
 
 theorem row_dle {p : Spec.MlDsa.Params}
     (hp : p=Spec.MlDsa.mlDsa44∨p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) (i : Nat) :
-    DLe 1 (Impl.MlDsa.AArch64.KeyGen.Optimized.row (primitives v.callee) p i) := by
-  have C := primitives_ok (keccak := v)
-  have ha := DLe.of_fd C.add.fd C.add.nd
-  have hr := DLe.of_fd C.power2Round.fd C.power2Round.nd
-  have hs := DLe.of_fd C.simpleBitPack.fd C.simpleBitPack.nd
-  have hb := DLe.of_fd C.bitPack.fd C.bitPack.nd
+    DLe 1 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
+  have hr : DLe 1 Impl.MlDsa.AArch64.Optimized.RowPack.code := ⟨by decide +kernel, by lit_decide⟩
   have hd : DLe 1 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
     rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
   dle_tac

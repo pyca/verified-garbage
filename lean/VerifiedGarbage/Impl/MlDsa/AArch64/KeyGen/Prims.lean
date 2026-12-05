@@ -7,8 +7,6 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedSecrets
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenRound
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 
@@ -31,13 +29,10 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   suffix := c.suffix
   pairSuffix := c.pairSuffix
   ntt := Arith.Neon.ntt
-  add := Optimized.AddSub.code false
   rejNtt := Sample.rejNTTWith c
   rej3 := Optimized.ResidentRej.rejNTT3 c.pairedSha3
   ball := Optimized.Ball.codeWith c
-  power2Round := Optimized.KeygenRound.power2Round
   normLt := Round.normLt
-  simpleBitPack := Optimized.KeygenPack.simple
   bitPack := Optimized.KeygenPack.signed
   bitUnpack := Pack.bitUnpack
   unpackT1 := Pack.unpackT1

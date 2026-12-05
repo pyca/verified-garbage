@@ -36,17 +36,6 @@ open VG.Proof.MlDsa (coeffAt polyAt Reduced PolyIs NatPolyIs HintIs hintAt gamma
 /-- A `u32` argument in `r`. -/
 abbrev arg32 (s : State) (r : Reg) : Nat := ((s.gpr r).setWidth 32).toNat
 
-/-- `vg_mldsa_power2round(t = x0, t1 = x1, t0 = x2)`. -/
-def power2RoundK : Contract isa where
-  pre s :=
-    s.rd = [pR (s.gpr .x0)] ∧ s.wr = [pR (s.gpr .x1), pR (s.gpr .x2)] ∧
-    (pR (s.gpr .x0)).Disjoint (pR (s.gpr .x1)) ∧ (pR (s.gpr .x0)).Disjoint (pR (s.gpr .x2)) ∧
-    (pR (s.gpr .x1)).Disjoint (pR (s.gpr .x2)) ∧ Reduced s.mem (s.gpr .x0)
-  post s s' :=
-    NatPolyIs s'.mem (s.gpr .x1) ((polyAt s.mem (s.gpr .x0)).map fun c => (power2Round c).1.toNat) ∧
-      PolyIs s'.mem (s.gpr .x2) ((polyAt s.mem (s.gpr .x0)).map fun c => ofInt (power2Round c).2)
-  pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧ s₁.sp = s₂.sp
-
 /-- `vg_mldsa_norm_lt(f = x0, bound = w1)`. -/
 def normLtK : Contract isa where
   pre s := s.rd = [pR (s.gpr .x0)] ∧ s.wr = [] ∧ Reduced s.mem (s.gpr .x0)
