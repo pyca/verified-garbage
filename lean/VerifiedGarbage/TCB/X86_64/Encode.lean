@@ -625,6 +625,8 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- (`EVEX.256.66.0F38.W1 B4`/`B5 /r`, Full: `N = 32`).
   | .vmovdqu32Load d m | .vmovdqu32Tbl d m .. => (evex 2 1 false 2 0 0x6F (xreg d) (.mem m) 64).map ([·])
   | .vmovdqu32Store m r => (evex 2 1 false 2 0 0x7F (xreg r) (.mem m) 64).map ([·])
+  -- "MOVSHDUP" (`EVEX.512.F3.0F.W0 16 /r`, Full Mem: `N = 64`).
+  | .vmovshdupLoad d m => (evex 2 1 false 2 0 0x16 (xreg d) (.mem m) 64).map ([·])
   | .vbroadcasti32x4 d m => (evex 1 2 false 2 0 0x5A (xreg d) (.mem m) 16).map ([·])
   | .vbroadcasti32x4H d m => (evex 1 2 false 2 0 0x5A (hreg d) (.mem m) 16).map ([·])
   | .zbcst op d a m =>

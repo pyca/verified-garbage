@@ -340,6 +340,7 @@ def Instr.asm : Instr → List String
   | .vbroadcasti32x4H d m => [s!"vbroadcasti32x4 {d.zname}, {m.str128}"]
   | .vbroadcasti32x4 d m => [s!"vbroadcasti32x4 {d.zname}, {m.str128}"]
   | .zbcst op d a m => [s!"{op.name} {d.zname}, {a.zname}, {m.str}" ++ "{1to8}"]
+  | .vmovshdupLoad d m => [s!"vmovshdup {d.zname}, {m.str512}"]
   | .vpbroadcastdZ d m => [s!"vpbroadcastd {d.zname}, {m.str32}"]
   | .zbcstd op d a m => [s!"{op.name} {d.zname}, {a.zname}, {m.str32}" ++ "{1to16}"]
   | .vpmadd52Load hi d a m =>
@@ -411,7 +412,7 @@ def Instr.memOps : Instr → List MemOp
   | .movdquStore m _ | .movdquTbl _ m ..
   | .vmovdquLoad _ _ m | .vmovdquStore _ m _ | .vmovdquTbl _ m .. | .vbroadcasti128 _ m | .vbinLoad _ _ _ _ m
   | .vmovdqu32Load _ m | .vmovdqu32Store m _ | .vmovdqu32Tbl _ m .. | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpmadd52Load _ _ _ m
-  | .vpbroadcastdZ _ m | .zbcstd _ _ _ m
+  | .vpbroadcastdZ _ m | .zbcstd _ _ _ m | .vmovshdupLoad _ m
   | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m | .kLoad _ _ m | .kStore m _ _
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
   | .e5Broadcast _ m

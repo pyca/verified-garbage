@@ -42,8 +42,8 @@ Modelling choices:
   `imul` (`IMUL`, whose opcodes it lists include `0xaf`, the two-operand
   form, and `0x69`, the three-operand form with a 32-bit immediate), `shld`
   (`SHLD`, opcode `0xa4`, by an immediate), `btr` (`BTR`, opcode `0xba`, by
-  an immediate), and SSE2's `pcmpeqd` and its VEX forms `vpcmpeqd` (`PCMPEQD`,
-  `VPCMPEQD`). `cmovcc` is not a branch: whether the condition holds
+  an immediate), SSE2's `pcmpeqd` and its VEX forms `vpcmpeqd` (`PCMPEQD`,
+  `VPCMPEQD`), and `vmovshdup` (`VMOVSHDUP`). `cmovcc` is not a branch: whether the condition holds
   changes the destination, not which instructions run or for how long, so
   the model's leakage of it is only its memory source's address (`addrs`),
   which it reads whether or not the condition holds.
@@ -154,7 +154,7 @@ Modelling choices:
   the 256-bit source of `e5Broadcast` (`m256`), the quadword source of the
   embedded-broadcast forms `zbcst` (`m64bcst`), the doubleword source of
   `vpbroadcastdZ` (`m32`) and of the embedded-broadcast forms `zbcstd`
-  (`m32bcst`), the second source of
+  (`m32bcst`), the source of `vmovshdupLoad` (`m512`), the second source of
   `vbinLoad` (`xmm3/m128` or `ymm3/m256`), the 256-bit second
   source of `vpmadd52Load` and `evMadd52Load` (`m256`), and the masked
   moves `kLoad`, `kStore`, `kLoad8` and `kStore8` (`m512`), which (like
@@ -349,6 +349,9 @@ inductive Instr
   | vmovdqu32Tbl (dst : XReg) (m : MemOp) (name : String) (words : List (BitVec 64))
   /-- `vmovdqu32 ZMMWORD PTR [dst], zmm` (`EVEX.512.F3.0F.W0 7F /r`) -/
   | vmovdqu32Store (dst : MemOp) (src : XReg)
+  /-- `vmovshdup zmm, ZMMWORD PTR [src]` (`EVEX.512.F3.0F.W0 16 /r`): the odd
+  doublewords at `src`, each also in the even doubleword below it. -/
+  | vmovshdupLoad (dst : XReg) (src : MemOp)
   /-- `vbroadcasti32x4 zmm, XMMWORD PTR [src]` (`EVEX.512.66.0F38.W0 5A /r`) -/
   | vbroadcasti32x4 (dst : XReg) (src : MemOp)
   /-- The same EVEX.512 broadcast, with its destination in `zmm16`–`zmm31`.
@@ -669,7 +672,7 @@ def Instr.requires : Instr → List String
   | .zop (.zbin .vpshufb ..) | .zop (.vpslldq ..) | .zop (.vpsrldq ..) | .zop (.vpermw ..) | .zop (.vpsrlvw ..) =>
     ["avx512bw"]
   | .zop _ | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H ..
-  | .zbcst ..
+  | .zbcst .. | .vmovshdupLoad ..
   | .vpbroadcastdZ .. | .zbcstd .. =>
     ["avx512f"]
   | .kLoad .. | .kStore .. => ["avx512f"]
@@ -860,6 +863,14 @@ def exec : Instr → State → Option State
     if s.gpr m.base = s.syms name ∧ off % 8 = 0 ∧ off / 8 + 8 ≤ ws.length then
       some (s.setZ d (w 1 ++ w 0) (w 3 ++ w 2) (w 5 ++ w 4) (w 7 ++ w 6))
     else none
+  -- SDM Vol. 2, "MOVSHDUP—Replicate Single Precision Floating-Point Values"
+  -- (VMOVSHDUP, EVEX encoded, `VL = 512`, without a write mask): `DEST[31:0]
+  -- := SRC[63:32]; DEST[63:32] := SRC[63:32]; DEST[95:64] := SRC[127:96];
+  -- DEST[127:96] := SRC[127:96]`, and the same in each other 128-bit lane,
+  -- which is `shufDwords`' order 3, 3, 1, 1; no alignment is required.
+  | .vmovshdupLoad d m, s => (s.load512 (s.ea m)).map fun v =>
+    let f (i : Nat) := shufDwords (v.extractLsb' (128 * i) 128) 0xF5
+    s.setZ d (f 0) (f 1) (f 2) (f 3)
   -- SDM Vol. 2, "VBROADCAST" (EVEX.512 encoded VBROADCASTI32X4, without a
   -- write mask): each 128-bit lane of `DEST` is `SRC[127:0]`; no alignment
   -- is required.
@@ -1054,6 +1065,7 @@ def addrs : Instr → State → List Addr
   | .vpmovmskb .., _ => []
   | .zop _, _ => []
   | .vmovdqu32Load _ m, s => [s.ea m]
+  | .vmovshdupLoad _ m, s => [s.ea m]
   | .vmovdqu32Store m _, s => [s.ea m]
   | .vbroadcasti32x4 _ m, s => [s.ea m]
   | .vbroadcasti32x4H _ m, s => [s.ea m]
@@ -1233,7 +1245,7 @@ def Instr.dst : Instr → Option Reg
   | .store .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
   | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
-  | .vpmadd52Load ..
+  | .vpmadd52Load .. | .vmovshdupLoad ..
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none
