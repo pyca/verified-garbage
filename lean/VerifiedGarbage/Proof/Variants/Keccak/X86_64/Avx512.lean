@@ -72,10 +72,14 @@ theorem residue : Proof.Sha3.X86_64.Scrub.Residues callee [(8, 41)] := by
 theorem sides : Proof.Sha3.X86_64.Scrub.Sides callee [(8, 41)] := by
   lit_decide
 
+theorem side : VG.X86_64.Scrub.calleeSide callee.code callee.vec.level 0 = true := by
+  lit_decide
+
 def variant : Proof.Sha3.X86_64.Scrub.Variant where
   toPermutation := permutation
   xofFinRuns := [(8, 41)]
   residue := residue
   sides := sides
+  side := side
 
 end VG.Proof.Variants.Keccak.X86_64.Avx512

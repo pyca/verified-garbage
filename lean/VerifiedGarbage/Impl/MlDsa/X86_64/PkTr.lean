@@ -13,7 +13,8 @@ Algorithm 8, line 6) of the parameter set `p`, as key generation computes it
 registers in `scratch` at 840 and keeps `scratch` in `rbx`, `pk` in `r12`
 and `tr` in `r13`; the Keccak state is at byte 0 of `scratch` and the sponge
 functions' working space at 200. Every address and branch depends only on
-the pointers.
+the pointers. It calls the sponge functions of any implementation `c` of
+the permutation.
 -/
 
 @[expose] public section
@@ -21,16 +22,17 @@ the pointers.
 namespace VG.Impl.MlDsa.X86_64.PkTr
 
 open VG.X86_64
-open VG.Impl.MlKem.X86_64 (hashAt topPro topEpi)
+open VG.Impl.MlKem.X86_64 (hashAtWith topPro topEpi)
+open VG.Impl.Sha3.X86_64.Stream (Callee)
 open VG.Spec.MlDsa (Params)
 
 /-- Save the callee-saved registers; `rbx = scratch`, `r12 = pk`, `r13 = tr`. -/
 def pro : List Instr := topPro .rdx [(.r12, .rdi), (.r13, .rsi)]
 
-/-- `tr = H(pk, 64)`. -/
-def hash (p : Params) : Prog isa := hashAt [((.r12, 0), p.pkLen)] 136 0x1f (.r13, 0) 64
+/-- `tr = H(pk, 64)`, with the permutation `c`. -/
+def hash (c : Callee) (p : Params) : Prog isa := hashAtWith c [((.r12, 0), p.pkLen)] 136 0x1f (.r13, 0) 64
 
-/-- `vg_mldsa*_pk_tr` for the parameter set `p`. -/
-def pkTr (p : Params) : Prog isa := .seq (.block pro) (.seq (hash p) (.block topEpi))
+/-- `vg_mldsa*_pk_tr` for the parameter set `p`, with the permutation `c`. -/
+def pkTr (c : Callee) (p : Params) : Prog isa := .seq (.block pro) (.seq (hash c p) (.block topEpi))
 
 end VG.Impl.MlDsa.X86_64.PkTr

@@ -194,6 +194,113 @@ vg_mldsa44_keygen:
 	ret
 	.p2align 6
 
+vg_mldsa44_pk_tr_avx512:
+	mov QWORD PTR [rdx+840], rbx
+	mov QWORD PTR [rdx+848], rbp
+	mov QWORD PTR [rdx+856], r12
+	mov QWORD PTR [rdx+864], r13
+	mov QWORD PTR [rdx+872], r14
+	mov QWORD PTR [rdx+880], r15
+	mov rbx, rdx
+	mov r12, rdi
+	mov r13, rsi
+	mov r15d, 1
+	xor eax, eax
+	mov QWORD PTR [rbx], rax
+	mov QWORD PTR [rbx+8], rax
+	mov QWORD PTR [rbx+16], rax
+	mov QWORD PTR [rbx+24], rax
+	mov QWORD PTR [rbx+32], rax
+	mov QWORD PTR [rbx+40], rax
+	mov QWORD PTR [rbx+48], rax
+	mov QWORD PTR [rbx+56], rax
+	mov QWORD PTR [rbx+64], rax
+	mov QWORD PTR [rbx+72], rax
+	mov QWORD PTR [rbx+80], rax
+	mov QWORD PTR [rbx+88], rax
+	mov QWORD PTR [rbx+96], rax
+	mov QWORD PTR [rbx+104], rax
+	mov QWORD PTR [rbx+112], rax
+	mov QWORD PTR [rbx+120], rax
+	mov QWORD PTR [rbx+128], rax
+	mov QWORD PTR [rbx+136], rax
+	mov QWORD PTR [rbx+144], rax
+	mov QWORD PTR [rbx+152], rax
+	mov QWORD PTR [rbx+160], rax
+	mov QWORD PTR [rbx+168], rax
+	mov QWORD PTR [rbx+176], rax
+	mov QWORD PTR [rbx+184], rax
+	mov QWORD PTR [rbx+192], rax
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	xor edx, edx
+	mov rcx, r12
+	add rcx, 0
+	mov r8d, 1312
+	mov r9, rbx
+	add r9, 200
+	call {vg_keccak_absorb_scratch_avx512}
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	mov edx, 88
+	mov ecx, 31
+	mov r8, rbx
+	add r8, 200
+	call {vg_keccak_pad_scratch_avx512}
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	xor edx, edx
+	mov rcx, r13
+	add rcx, 0
+	mov r8d, 64
+	mov r9, rbx
+	add r9, 200
+	call {vg_keccak_squeeze_scratch_avx512}
+	mov eax, r15d
+	mov r15, QWORD PTR [rbx+880]
+	mov r14, QWORD PTR [rbx+872]
+	mov r13, QWORD PTR [rbx+864]
+	mov r12, QWORD PTR [rbx+856]
+	mov rbp, QWORD PTR [rbx+848]
+	mov rbx, QWORD PTR [rbx+840]
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	xor r11d, r11d
+	lea rsp, [rsp-8]
+	mov QWORD PTR [rsp], r11
+	lea rsp, [rsp-24]
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	lea rsp, [rsp+24]
+	lea rsp, [rsp+8]
+	xor eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	ret
+	.p2align 6
+
 vg_mldsa44_pk_tr:
 	mov QWORD PTR [rdx+840], rbx
 	mov QWORD PTR [rdx+848], rbp

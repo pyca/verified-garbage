@@ -253,8 +253,8 @@ ssse3 | aes_ccm aes_gcm aes_gcm_siv aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_
 """
 
 # AVX-512F and AVX512VL (with Argon2's vg_argon2_compress_avx512,
-# BLAKE2b's vg_blake2b_compress_avx512, and SHA-3's and SHAKE's
-# functions with vg_keccak_f1600_avx512); BMI2 and ADX, which are
+# BLAKE2b's vg_blake2b_compress_avx512, and SHA-3's, SHAKE's and
+# ML-DSA's `pk_tr` with vg_keccak_f1600_avx512); BMI2 and ADX, which are
 # detected only with AVX2 (`REPORTED_WITH` in crates/verified-garbage-cpu/src/detect.rs), without AVX-512F (FFDH's,
 # DSA's and Ed448's ADX functions, RSA's ADX functions, whose
 # private-key operation selects its table's entries with AVX2, and
@@ -278,8 +278,8 @@ avx,avx2,avx512f | argon2 rfc9106 mlkem chacha20 cpu
 avx,avx2,avx512bw,avx512f,avx512vl | mldsa cpu
 """
 
-# AVX2, but not AVX-512F or ADX (SHA-3 and SHAKE with the scalar
-# Keccak-f[1600]); AES-NI and PCLMULQDQ with AVX, but
+# AVX2, but not AVX-512F or ADX (SHA-3, SHAKE and ML-DSA's `pk_tr`
+# with the scalar Keccak-f[1600]); AES-NI and PCLMULQDQ with AVX, but
 # not VAES or VPCLMULQDQ (RSAES-PKCS1-v1_5 decryption and RSASSA-PSS
 # with the hash functions' AVX2 code and RSA's baseline code, and
 # P-256, P-384 and P-521 with their baseline multiplications). RSA's

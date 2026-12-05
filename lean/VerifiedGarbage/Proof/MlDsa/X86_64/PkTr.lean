@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 public import VerifiedGarbage.Proof.MlKem.X86_64.FragHash
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Call
 import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Seeds
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
@@ -17,6 +18,7 @@ meta import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 meta import VerifiedGarbage.Proof.MlKem.X86_64.FragHash
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Call
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Seeds
+meta import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -30,7 +32,8 @@ Untrusted: everything here is checked by Lean. The function
 which the shared contract implies, `ptK_implies`), the layout (`pk` in
 `r12`, read; `scratch` and `tr` in `rbx` and `r13`, written), the prologue
 (`pro_ok`, as key generation's), the hash (`hash_ok`, `hash_tr`) and the
-epilogue (`topEpi_ok`). Nothing is leaked but the pointers.
+epilogue (`topEpi_ok`), with any implementation `P` of the permutation.
+Nothing is leaked but the pointers.
 -/
 
 @[expose] public section
@@ -40,7 +43,8 @@ namespace VG.Proof.MlDsa.X86_64.PkTr
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
 open VG.Impl.MlKem.X86_64 (Ptr sc topEpi oSV at_)
 open VG.Impl.MlDsa.X86_64.PkTr
-open VG.Proof.MlDsa.X86_64.KeyGen (MX noLd noLd_spec noLd_seq hash_noLd shake31')
+open VG.Proof.MlDsa.X86_64.KeyGen (MX noLd noLd_spec noLd_seq noLd_call shake31')
+open VG.Proof.Sha3.X86_64 (Permutation)
 open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
@@ -174,6 +178,27 @@ theorem pro_tr (p : Params) : RelCT isa (R p fun σ s => s = σ) (.block pro) fu
 
 /-! ## The hash -/
 
+theorem absorb_noLd (P : Permutation) : noLd (Impl.Sha3.X86_64.Stream.absorbWith P.callee) = true :=
+  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) P.noMx (by decide +kernel)
+
+theorem pad_noLd (P : Permutation) : noLd (Impl.Sha3.X86_64.Stream.padWith P.callee) = true :=
+  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) P.noMx (by decide +kernel)
+
+theorem squeeze_noLd (P : Permutation) : noLd (Impl.Sha3.X86_64.Stream.squeezeWith P.callee) = true :=
+  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Squeeze.squeeze_fill _) P.noMx (by decide +kernel)
+
+theorem absAll_noLd (P : Permutation) (rate : Nat) :
+    ∀ (ps : List (Ptr × Nat)) (pos : Nat), noLd (VG.Impl.MlKem.X86_64.absAllWith P.callee rate ps pos) = true
+  | [], _ => rfl
+  | _ :: ps, pos => noLd_seq (noLd_seq (by
+      rcases loadImm_cases .rdx (BitVec.ofNat 32 pos) with h | ⟨_, h⟩ <;> rw [h] <;> rfl)
+      (noLd_call (absorb_noLd P))) (absAll_noLd P rate ps _)
+
+theorem hash_noLd (P : Permutation) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
+    noLd (VG.Impl.MlKem.X86_64.hashAtWith P.callee ps rate suffix out len) = true :=
+  noLd_seq (by rfl) (noLd_seq (absAll_noLd P rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call (pad_noLd P)))
+    (noLd_seq (by rfl) (noLd_call (squeeze_noLd P)))))
+
 theorem hash_chk {p : Params} (hp : PS p) :
     hashChk (ptR p ++ ptW p) (ptW p) [((.r12, 0), p.pkLen)] 136 (.r13, 0) 64 = true := by
   rcases hp with rfl | rfl | rfl <;> decide
@@ -182,11 +207,11 @@ theorem top_chk {p : Params} (hp : PS p) :
     topChk (ptR p ++ ptW p) [(sc 0, 200), (sc 200, 640), ((.r13, 0), 64)] = true := by
   rcases hp with rfl | rfl | rfl <;> decide
 
-theorem hash_ok' {p : Params} (hp' : PS p) {σ s : State} (hp : (ptK p).pre σ) (h : KC p σ s) :
-    WP isa (hash p) s (KH p σ) := by
+theorem hash_ok' (P : Permutation) {p : Params} (hp' : PS p) {σ s : State} (hp : (ptK p).pre σ) (h : KC p σ s) :
+    WP isa (hash P.callee p) s (KH p σ) := by
   have L := ptLay hp' hp h.top
-  refine WP.mono (VG.Proof.MlDsa.X86_64.KeyGen.WP.mx (noLd_spec (hash_noLd _ _ _ _ _))
-    (hash_ok (ptB_bases p) (hash_chk hp') (by decide) L)) fun s' ⟨⟨hP, ho⟩, hx⟩ => ?_
+  refine WP.mono (VG.Proof.MlDsa.X86_64.KeyGen.WP.mx (noLd_spec (hash_noLd P _ _ _ _ _))
+    (hashWith_ok P (ptB_bases p) (hash_chk hp') (by decide) L)) fun s' ⟨⟨hP, ho⟩, hx⟩ => ?_
   refine ⟨h.top.step L hP.b ptM_bases (top_chk hp'), ?_, hx.trans h.mx⟩
   simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, h.pk] at ho
   rw [hP.pa (show Reg.r13 ∈ calleeSaved by decide), ho, shake31', ← Proof.MlKem.shake256_eq]
@@ -202,8 +227,9 @@ theorem two {p : Params} (hp' : PS p) {σ₁ σ₂ x y : State} (p₁ : (ptK p).
   · rw [h₁.top.regs (.rbx, .rdx) (by decide), h₂.top.regs (.rbx, .rdx) (by decide), e3]
   · rw [h₁.top.regs (.r13, .rsi) (by decide), h₂.top.regs (.r13, .rsi) (by decide), e2]
 
-theorem hash_tr' {p : Params} (hp' : PS p) : RelCT isa (R p (KC p)) (hash p) fun _ _ => True :=
-  RelCT.mono (hash_tr (ptB_bases p) (hash_chk hp') (by decide))
+theorem hash_tr' (P : Permutation) {p : Params} (hp' : PS p) :
+    RelCT isa (R p (KC p)) (hash P.callee p) fun _ _ => True :=
+  RelCT.mono (hashWith_tr P (ptB_bases p) (hash_chk hp') (by decide))
     (fun _ _ ⟨_, _, p₁, p₂, pub, h₁, h₂⟩ => two hp' p₁ p₂ pub h₁ h₂) fun _ _ h => h
 
 /-! ## The epilogue -/
@@ -229,13 +255,14 @@ theorem epi_tr (p : Params) : RelCT isa (R p (KH p)) (.block topEpi) fun _ _ => 
 
 /-! ## The function -/
 
-theorem pkTr_correct {p : Params} (hp' : PS p) (σ : State) (hp : (ptK p).pre σ) :
-    ∃ t s', Exec isa (pkTr p) σ t s' ∧ abiPreserved σ s' ∧ (ptK p).post σ s' :=
-  WP.seq (WP.mono (pro_ok hp' hp) fun _ h => WP.seq (WP.mono (hash_ok' hp' hp h) fun _ h' => epi_ok hp' hp h'))
+theorem pkTr_correct (P : Permutation) {p : Params} (hp' : PS p) (σ : State) (hp : (ptK p).pre σ) :
+    ∃ t s', Exec isa (pkTr P.callee p) σ t s' ∧ abiPreserved σ s' ∧ (ptK p).post σ s' :=
+  WP.seq (WP.mono (pro_ok hp' hp) fun _ h => WP.seq (WP.mono (hash_ok' P hp' hp h) fun _ h' => epi_ok hp' hp h'))
 
-theorem pkTr_ct {p : Params} (hp' : PS p) : ConstantTime isa (ptK p).pre (ptK p).pub (pkTr p) :=
+theorem pkTr_ct (P : Permutation) {p : Params} (hp' : PS p) :
+    ConstantTime isa (ptK p).pre (ptK p).pub (pkTr P.callee p) :=
   relStart (RelCT.seq (relInv (fun σ s hp hs => by subst hs; exact pro_ok hp' hp) (pro_tr p))
-    (RelCT.seq (relInv (fun σ s hp hs => hash_ok' hp' hp hs) (hash_tr' hp')) (epi_tr p)))
+    (RelCT.seq (relInv (fun σ s hp hs => hash_ok' P hp' hp hs) (hash_tr' P hp')) (epi_tr p)))
 
 /-- A state satisfying `pkTrContract`'s precondition. -/
 def pkTrSat (p : Params) : State where
@@ -266,15 +293,18 @@ theorem ptK_implies (p : Params) (hp : PS p) : (ptK p).Implies (Spec.MlDsa.pkTrC
       · sig_implies_sat [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, ptK, X86_64.abi, VG.X86_64.argRegs]
           [pkTrSat] using pkTrSat mlDsa87 }
 
-theorem pkTr_verified (p : Params) (hp : PS p) :
-    Verified X86_64.target (pkTr p) (Spec.MlDsa.pkTrContract p X86_64.abi 32) :=
-  Verified.of_correct (pkTr_correct hp) (pkTr_ct hp) (ptK_implies p hp)
+theorem pkTr_verified (P : Permutation) (p : Params) (hp : PS p) :
+    Verified X86_64.target (pkTr P.callee p) (Spec.MlDsa.pkTrContract p X86_64.abi 32) :=
+  Verified.of_correct (pkTr_correct P hp) (pkTr_ct P hp) (ptK_implies p hp)
 
-theorem pkTr44_verified : Verified X86_64.target (pkTr mlDsa44) (Spec.MlDsa.pkTrContract mlDsa44 X86_64.abi 32) :=
-  pkTr_verified _ (.inl rfl)
-theorem pkTr65_verified : Verified X86_64.target (pkTr mlDsa65) (Spec.MlDsa.pkTrContract mlDsa65 X86_64.abi 32) :=
-  pkTr_verified _ (.inr (.inl rfl))
-theorem pkTr87_verified : Verified X86_64.target (pkTr mlDsa87) (Spec.MlDsa.pkTrContract mlDsa87 X86_64.abi 32) :=
-  pkTr_verified _ (.inr (.inr rfl))
+theorem pkTr44_verified (P : Permutation) :
+    Verified X86_64.target (pkTr P.callee mlDsa44) (Spec.MlDsa.pkTrContract mlDsa44 X86_64.abi 32) :=
+  pkTr_verified P _ (.inl rfl)
+theorem pkTr65_verified (P : Permutation) :
+    Verified X86_64.target (pkTr P.callee mlDsa65) (Spec.MlDsa.pkTrContract mlDsa65 X86_64.abi 32) :=
+  pkTr_verified P _ (.inr (.inl rfl))
+theorem pkTr87_verified (P : Permutation) :
+    Verified X86_64.target (pkTr P.callee mlDsa87) (Spec.MlDsa.pkTrContract mlDsa87 X86_64.abi 32) :=
+  pkTr_verified P _ (.inr (.inr rfl))
 
 end VG.Proof.MlDsa.X86_64.PkTr

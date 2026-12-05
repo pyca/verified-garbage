@@ -33,8 +33,10 @@ stack. -/
 def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (p : Spec.MlDsa.Params) : Prog isa :=
   scrubAll v 32 112 (KeyGen.entry n (KeyGen.primsWith B) p)
 
-/-- `vg_mldsa*_pk_tr` as emitted. -/
-def pkTr (p : Spec.MlDsa.Params) : Prog isa := scrubAll .sse 0 32 (PkTr.pkTr p)
+/-- `vg_mldsa*_pk_tr` with the permutation `c` as emitted, at the level of
+`c`'s vector instructions. -/
+def pkTr (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
+  scrubAll c.vec 0 32 (PkTr.pkTr c p)
 
 /-- The signing over the functions `P`, called by their addresses
 (`Sign.Prims.viaSlots`): a variant's entry (`Sign.signVia`) that stores
