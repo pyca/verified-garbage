@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.MlDsa.Pack.Mem
 public import VerifiedGarbage.Proof.MlKem.X86_64.Contracts
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
+import VerifiedGarbage.Proof.MlDsa.Pack.HintMem
 import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.HintPack
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
@@ -93,19 +94,33 @@ theorem up_facts : 4 ≤ uk s₀ ∧ uk s₀ ≤ 8 ∧ uω s₀ ≤ 80 ∧ uω s
 /-! ## Zeroing `h` -/
 
 theorem hbuZeroPro_ok (s : State) :
-    WP isa (.block [.mov32 .rdx (.reg .rdx), .mov32 .rax (.imm 0), .mov .r9 (.reg .rcx), .mov .r10 (.reg .r8)]) s
+    WP isa (.block [.mov32 .rdx (.reg .rdx), .mov32 .rax (.imm 0), .mov .r9 (.reg .rcx), .mov .r10 (.reg .r8),
+      .shift .shr .r10 4, .xop (.bin .pxor .xmm0 .xmm0)]) s
       fun s' => (s'.gpr .rdx = BitVec.ofNat 64 (dArg s .rdx) ∧ s'.gpr .rax = 0 ∧ s'.gpr .r9 = s.gpr .rcx ∧
-        s'.gpr .r10 = s.gpr .r8 ∧ s'.mem = s.mem) ∧ Keep [.rdx, .rax, .r9, .r10] s s' := by
+        s'.gpr .r10 = s.gpr .r8 >>> 4 ∧ s'.mem = s.mem ∧ s'.xmm .xmm0 = 0) ∧ Keep [.rdx, .rax, .r9, .r10] s s' := by
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
-  xrun [dArg]
+  xrun [dArg, XOp.exec, XBinOp.eval, State.setXmm, BitVec.xor_self]
   apply BitVec.eq_of_toNat_eq; simp
 
-theorem zeroStep32_ok (s : State) (hout : InRegions s.wr (s.gpr .r9) 4) :
-    WP isa (.block [.store32 (at_ .r9 0) .rax, .alu .add .r9 (.imm 4), .alu .sub .r10 (.imm 1)]) s fun s' =>
-      (s'.mem = s.mem.writeW (s.gpr .r9) (BitVec.setWidth 32 (s.gpr .rax)) ∧ s'.gpr .r9 = s.gpr .r9 + 4 ∧
+theorem zeroStep64_ok (s : State) (h0 : s.xmm .xmm0 = 0)
+    (hout : ∀ j, j = 0 ∨ j = 16 ∨ j = 32 ∨ j = 48 → InRegions s.wr (s.gpr .r9 + BitVec.ofNat 64 j) 16) :
+    WP isa (.block [.movdquStore (at_ .r9 0) .xmm0, .movdquStore (at_ .r9 16) .xmm0, .movdquStore (at_ .r9 32) .xmm0,
+      .movdquStore (at_ .r9 48) .xmm0, .alu .add .r9 (.imm 64), .alu .sub .r10 (.imm 1)]) s fun s' =>
+      (s'.mem = (((s.mem.write (s.gpr .r9 + BitVec.ofNat 64 0) 16 0).write (s.gpr .r9 + BitVec.ofNat 64 16) 16 0).write
+          (s.gpr .r9 + BitVec.ofNat 64 32) 16 0).write (s.gpr .r9 + BitVec.ofNat 64 48) 16 0 ∧
+        s'.gpr .r9 = s.gpr .r9 + BitVec.ofNat 64 64 ∧ s'.xmm .xmm0 = 0 ∧
         s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0)) ∧ Keep [.r9, .r10] s s' := by
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
-  xrun [ea_at', hout]
+  have o0 : InRegions s.wr (s.gpr .r9) 16 := by
+    have := hout 0 (by decide)
+    rwa [BitVec.add_zero] at this
+  have o1 := hout 16 (by decide)
+  have o2 := hout 32 (by decide)
+  have o3 := hout 48 (by decide)
+  have hw : ∀ (m : Mem) a, m.writeW a (0 : BitVec 128) = m.write a 16 0 := fun m a =>
+    congrArg (m.write a 16) (show BitVec.setWidth 128 (0 : BitVec 128) = 0 from by decide)
+  xrun [ea_at', State.store128, o0, o1, o2, o3, h0, hw, show BitVec.signExtend 64 (64 : BitVec 32) = 64#64 from by decide]
+  exact h0
 
 include hp in
 theorem hbuZero_ok :
@@ -114,30 +129,32 @@ theorem hbuZero_ok :
         s.gpr .rax = 0 ∧ s.gpr .rdx = BitVec.ofNat 64 (uω s₀) ∧ Keep [.rdx, .rax, .r9, .r10] s₀ s := by
   obtain ⟨hk4, hk8, -, hsum, hr8⟩ := up_facts hp
   obtain ⟨-, hwr, -⟩ := hp
-  obtain hl := (s₀.gpr .r8).isLt
   simp only [uk, uω, uLen] at hk4 hk8 hsum hr8
-  refine WP.seq (WP.mono (hbuZeroPro_ok s₀) fun s₁ ⟨⟨dx₁, ax₁, r9₁, r10₁, m₁⟩, k₁⟩ => ?_)
-  refine wp_countdown (cnt := .r10) (N := (s₀.gpr .r8).toNat) (by omega_using []) (by omega_using [hk4, hr8])
-    (fun t s => s.gpr .r9 = s₀.gpr .rcx + BitVec.ofNat 64 (4 * t) ∧ s.gpr .rax = 0 ∧
-      Frame [uR s₀] s₀.mem s.mem ∧ (∀ u < t, coeffAt s.mem (s₀.gpr .rcx) u = 0) ∧
+  generalize hK : (s₀.gpr .rsi).toNat - dArg s₀ .rdx = K at *
+  refine WP.seq (WP.mono (hbuZeroPro_ok s₀) fun s₁ ⟨⟨dx₁, ax₁, r9₁, r10₁, m₁, x₁⟩, k₁⟩ => ?_)
+  refine wp_countdown (cnt := .r10) (N := 16 * K) (by omega_using [hk8]) (by omega_using [hk4])
+    (fun t s => s.gpr .r9 = s₀.gpr .rcx + BitVec.ofNat 64 (64 * t) ∧ s.gpr .rax = 0 ∧ s.xmm .xmm0 = 0 ∧
+      ZeroFill (s₀.gpr .rcx) (64 * t) s₀.mem s.mem ∧
       s.gpr .rdx = BitVec.ofNat 64 (uω s₀) ∧ Keep [.rdx, .rax, .r9, .r10] s₀ s)
-    (fun t ht s ⟨h9, hax, hf, hz, hdx, hk⟩ _ => ?_) (fun s ⟨_, hax, hf, hz, hdx, hk⟩ => ⟨hz, hf, hax, hdx, hk⟩)
-    ⟨by rw [r9₁]; simp, ax₁, by rw [m₁]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _), dx₁,
-      k₁.mono (by decide)⟩ (by rw [r10₁]; simp)
-  · refine WP.mono (zeroStep32_ok s (by
-      rw [hk.2.2, hwr, h9]; exact ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [ht]) (by omega_using [hk8, hr8, ht])⟩))
-      fun s' ⟨⟨hm, h9', h10, hz'⟩, k'⟩ => ⟨⟨?_, ?_, ?_, fun u hu => ?_, ?_, (hk.trans k').mono (by decide)⟩, h10, hz'⟩
-    · rw [h9', h9, BitVec.add_assoc, show (4 : BitVec 64) = BitVec.ofNat 64 4 from rfl, BitVec.ofNat_add_ofNat,
-        show 4 * t + 4 = 4 * (t + 1) by omega_using []]
+    (fun t ht s ⟨h9, hax, hx, hz, hdx, hk⟩ _ => ?_)
+    (fun s ⟨_, hax, _, hz, hdx, hk⟩ => ⟨fun t ht => ?_, hz.frame (by omega_using [hr8]), hax, hdx, hk⟩)
+    ⟨by rw [r9₁]; simp, ax₁, x₁, by rw [m₁]; exact .none _ _, dx₁, k₁.mono (by decide)⟩ ?_
+  · refine WP.mono (zeroStep64_ok s hx fun j hj => by
+      rw [hk.2.2, hwr, h9, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+      exact ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [ht, hr8, hj]) (by omega_using [hk8, ht, hj])⟩)
+      fun s' ⟨⟨hm, h9', hx', h10, hz'⟩, k'⟩ => ⟨⟨?_, ?_, hx', ?_, ?_, (hk.trans k').mono (by decide)⟩, h10, hz'⟩
+    · rw [h9', h9, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.mul_succ]
     · rw [k'.gpr (by decide), hax]
     · rw [hm, h9]
-      exact hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [ht]) (by omega_using [hk8, hr8, ht]))
-    · rw [hm, h9]
-      by_cases e : u = t
-      · subst e; rw [coeffAt_eq, Mem.readW_writeW_self32, hax]; rfl
-      · rw [coeffAt_eq, Mem.readW_writeW_sep (Offset.sep _ (by omega_using [e]) (by omega_using [hk8, hr8, ht, hu]) (by omega_using [hk8, hr8, ht])) (by decide),
-          ← coeffAt_eq, hz u (by omega_using [hu, e])]
+      simp only [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+      exact (((hz.write (by omega_using [hk8, ht])).write (by omega_using [hk8, ht])).write (by omega_using [hk8, ht])).write
+        (by omega_using [hk8, ht])
     · rw [k'.gpr (by decide), hdx]
+  · rw [r10₁]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hr8, BitVec.toNat_ofNat]
+    omega_using [hk8]
+  · exact ZeroFill.coeffAt (N := 256 * K) (by rw [← Nat.mul_assoc] at hz ⊢; exact hz) (by omega_using [hk8]) (hr8 ▸ ht)
 
 /-! ## The hint in memory -/
 

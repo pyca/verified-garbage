@@ -9,9 +9,14 @@ vg_mldsa_hint_bit_unpack:
 	mov eax, 0
 	mov r9, rcx
 	mov r10, r8
+	shr r10, 4
+	pxor xmm0, xmm0
 20:
-	mov DWORD PTR [r9], eax
-	add r9, 4
+	movdqu XMMWORD PTR [r9], xmm0
+	movdqu XMMWORD PTR [r9+16], xmm0
+	movdqu XMMWORD PTR [r9+32], xmm0
+	movdqu XMMWORD PTR [r9+48], xmm0
+	add r9, 64
 	sub r10, 1
 	jne 20b
 	mov r9, rdi
