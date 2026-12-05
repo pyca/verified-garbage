@@ -364,6 +364,7 @@ def Instr.asm : Instr → List String
       s!"vpaddq {d.yname} " ++ "{k1}" ++ s!", {a.yname}, {b.yname}", "kxorw k1, k1, k1"]
   | .evCmpUq gt d a b => [s!"vpcmpuq k1, {a.yname}, {b.yname}, {if gt then 6 else 0}",
       s!"kmovw {d.name32}, k1", "kxorw k1, k1, k1"]
+  | .vpcompressw d k r => [s!"kmovd k1, {k.name32}", s!"vpcompressw {d.zname} " ++ "{k1}{z}" ++ s!", {r.zname}"]
   | .vpcmpltuw d a b => [s!"vpcmpuw k1, {a.zname}, {b.zname}, 1", s!"kmovd {d.name32}, k1"]
   | .stmxcsr m => [s!"stmxcsr {m.str32}"]
   | .ldmxcsr m => [s!"ldmxcsr {m.str32}"]
@@ -374,6 +375,7 @@ def Instr.asm : Instr → List String
   | .imul d r => [s!"imul {d.name}, {r.name}"]
   | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
   | .shld d r n => [s!"shld {d.name}, {r.name}, {n}"]
+  | .popcnt d r => [s!"popcnt {d.name}, {r.name}"]
   | .btr d n => [s!"btr {d.name}, {n}"]
   | .mulx hi lo s => [s!"mulx {hi.name}, {lo.name}, {s.str}"]
   | .adcx d s => [s!"adcx {d.name}, {s.str}"]
@@ -416,8 +418,8 @@ def Instr.memOps : Instr → List MemOp
   | .stmxcsr m | .ldmxcsr m | .callm m => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .movqR .. | .xop _ | .vop _
-  | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .evCmpUq .. | .evMaskAddQ ..
-  | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr ..
+  | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
+  | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
   | .push _ | .pop .. | .alloc _ | .free _ | .callr _ => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with

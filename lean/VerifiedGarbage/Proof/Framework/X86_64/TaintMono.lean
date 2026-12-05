@@ -508,6 +508,13 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     cases hs
     have hp : pub τ r = true → pub σ r = true := hw.pubM
     exact ⟨_, rfl, h.upd (set_mono hw d hp) hp (h.killM d) empty_subset'⟩
+  | popcnt d r =>
+    simp only [reduceStep] at hs ⊢
+    split at hs <;> [rename_i hp; cases hs]
+    cases hs
+    rw [ite_t (hw.pubM hp)]
+    exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
+  | vpcompressw _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
   | movImm64 d _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
@@ -919,6 +926,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     simp only [Option.some.injEq] at hs
     subst hs
     exact bit_set (ne_of_dst rfl hc) hr _
+  case vpcompressw => simp only [reduceStep, reduceCtorEq] at hs
   all_goals
     simp only [reduceStep] at hs
     first
