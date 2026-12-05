@@ -22,7 +22,8 @@ reads: the length determines them.
   in `x12`), plus `q` (in `x13`) times its sign bit (`madd`).
 * `bitUnpack(v = x0, len = x1, a = w2, b = w3, f = x4)`: the coefficient of
   a field `x` is `b - x` modulo `q`, computed the same way, or 16 at a time in
-  vector registers (`Optimized/ResidentUnpack.lean`) for fields of 18 or 20 bits.
+  vector registers (`Optimized/ResidentUnpack.lean`) for fields of 13, 18
+  or 20 bits.
 * `unpackT1(v = x0, f = x1)`: the coefficient of a 10-bit field `x` is
   `x · 2¹³` (less than `q`), 16 at a time in vector registers: the two bytes
   that hold a field, multiplied by the power of 2 that moves it to bit 13, and
@@ -78,7 +79,7 @@ def buFin (j : Nat) : List Instr :=
 /-- The loop for `b = B`. -/
 def buWidth (B d c nb : Nat) : Prog isa := .seq (.block (movImm .x12 (BitVec.ofNat 64 B))) (unpackLoop buFin d c nb)
 
-/-- The fields of `d` bits (18 or 20), in vector registers. -/
+/-- The fields of `d` bits (13, 18 or 20), in vector registers. -/
 def buVec (d : Nat) : Prog isa :=
   .seq (.block (Optimized.ResidentMask.Unpack.init d))
     (.loop (.block (Optimized.ResidentMask.Unpack.body d)) (.nonzero .x .x11))
@@ -87,8 +88,7 @@ def bitUnpack : Prog isa :=
   .seq (.block (movImm .x13 (BitVec.ofNat 64 qNat)))
     (sel .x1 96 (buWidth 2 3 8 3)
       (sel .x1 128 (buWidth 4 4 2 1)
-        (sel .x1 416 (buWidth 4096 13 8 13)
-          (sel .x1 576 (buVec 18) (buVec 20)))))
+        (sel .x1 416 (buVec 13) (sel .x1 576 (buVec 18) (buVec 20)))))
 
 /-! ## `vg_mldsa_unpack_t1` -/
 

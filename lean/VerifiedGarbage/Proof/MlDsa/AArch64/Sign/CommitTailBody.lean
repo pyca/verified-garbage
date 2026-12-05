@@ -1658,7 +1658,7 @@ theorem decode_ok {s : State} (h1 : s.gpr .x1=640)
   refine sel_ok (by decide) (fun e he h => ?_) (fun e he _ => ?_)
   · rw [hd.get .x1,hc.get .x1,hb.get .x1,ha.get .x1,h1] at h; contradiction
   obtain o : Only [.x9,.x13] s e := ((((ha.trans hb).trans hc).trans hd).trans he).mono (by decide)
-  refine WP.mono (buVec_ok (.inr rfl) (by rw [o.rd,o.wr,o.get .x0]; exact hin) (by rw [o.wr,o.get .x4]; exact hout)
+  refine WP.mono (buVec_ok (.inr (.inr rfl)) (by rw [o.rd,o.wr,o.get .x0]; exact hin) (by rw [o.wr,o.get .x4]; exact hout)
     (by rw [o.get .x0,o.get .x4]; exact hsep)) fun t ⟨hp,hf,hk⟩ => ?_
   rw [o.get .x0,o.get .x4,o.mem] at hp
   rw [o.get .x4,o.mem] at hf

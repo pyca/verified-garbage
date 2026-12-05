@@ -27,10 +27,9 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentSeed
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMemory
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentUnpackMemory
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentBytes
 import VerifiedGarbage.Proof.MlKem.Mem
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentParse
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentParse
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentAbsorb
@@ -43,7 +42,6 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentSeed
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMemory
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentUnpackMemory
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentBytes
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentParse
@@ -473,14 +471,8 @@ open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Optimized.ResidentMask
 
 structure PairAccess (d : Nat) (s : State) : Prop where
-  r0 : ∀ off ∈ [840,1520], ∀ j<16, InRegions (s.rd++s.wr)
-    (s.gpr .x19+BitVec.ofNat 64 off+BitVec.ofNat 64 (2*d*j)) 16
-  r1 : ∀ off ∈ [840,1520], ∀ j<16, InRegions (s.rd++s.wr)
-    (s.gpr .x19+BitVec.ofNat 64 off+BitVec.ofNat 64 (2*d*j)+BitVec.ofNat 64 16) 16
-  r2 : ∀ off ∈ [840,1520], ∀ j<16, InRegions (s.rd++s.wr)
-    (s.gpr .x19+BitVec.ofNat 64 off+BitVec.ofNat 64 (2*d*j)+BitVec.ofNat 64 (2*d-16)) 16
-  w : ∀ p ∈ [Reg.x21,.x22], ∀ j<16, ∀ g<4, InRegions s.wr
-    (s.gpr p+BitVec.ofNat 64 (64*j)+BitVec.ofNat 64 (16*g)) 16
+  r : ∀ off ∈ [840,1520], InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 off) (32*d)
+  w : ∀ p ∈ [Reg.x21,.x22], InRegions s.wr (s.gpr p) 1024
   sep : ∀ off ∈ [840,1520], ∀ p ∈ [Reg.x21,.x22],
     (Region.mk (s.gpr .x19+BitVec.ofNat 64 off) (32*d)).Disjoint ⟨s.gpr p,1024⟩
   outputs : (Region.mk (s.gpr .x21) 1024).Disjoint ⟨s.gpr .x22,1024⟩
@@ -501,17 +493,14 @@ theorem parsePair_ready_ok (s : State) {d : Nat} (hd : d=18 ∨ d=20)
     (hr : ParseReady d s) (hp : PairAccess d s) :
     WP isa (.seq (parse d .x21 840) (parse d .x22 1520)) s (PairParsed d s) := by
   apply WP.seq
-  refine WP.mono (parse_ok s hd (by decide) (by decide) hr
-    (hp.sep 840 (by decide) .x21 (by decide)) (hp.r0 840 (by decide))
-    (hp.r1 840 (by decide)) (hp.r2 840 (by decide)) (hp.w .x21 (by decide))) ?_
+  refine WP.mono (parse_ok s (.inr hd) (by decide) (by decide) hr
+    (hp.sep 840 (by decide) .x21 (by decide)) (hp.r 840 (by decide)) (hp.w .x21 (by decide))) ?_
   intro a ha
   have a19 := ha.gpr .x19 (by decide) (by decide) (by decide) (by decide)
   have a22 := ha.gpr .x22 (by decide) (by decide) (by decide) (by decide)
-  refine WP.mono (parse_ok a hd (by decide) (by decide) ha.ready
+  refine WP.mono (parse_ok a (.inr hd) (by decide) (by decide) ha.ready
     (by simpa only [a19,a22] using hp.sep 1520 (by decide) .x22 (by decide))
-    (by simpa only [a19,ha.rd,ha.wr] using hp.r0 1520 (by decide))
-    (by simpa only [a19,ha.rd,ha.wr] using hp.r1 1520 (by decide))
-    (by simpa only [a19,ha.rd,ha.wr] using hp.r2 1520 (by decide))
+    (by simpa only [a19,ha.rd,ha.wr] using hp.r 1520 (by decide))
     (by simpa only [a22,ha.wr] using hp.w .x22 (by decide))) ?_
   intro t ht
   have hf : Frame [⟨s.gpr .x22,1024⟩] a.mem t.mem := by simpa only [a22] using ht.frame
@@ -521,7 +510,7 @@ theorem parsePair_ready_ok (s : State) {d : Nat} (hd : d=18 ∨ d=20)
   · intro i hi
     have hv := ht.values i hi
     rw [a22,a19] at hv
-    rw [fieldValue_keep hd hi ha.frame (by
+    rw [fieldValue_keep (.inr hd) ha.frame (by
       intro r hr; simp only [List.mem_singleton] at hr; subst r
       exact hp.sep 1520 (by decide) .x21 (by decide))] at hv
     exact hv
@@ -541,10 +530,8 @@ theorem PairAccess.keep {d : Nat} {s t : State} (h : PairAccess d s)
     rcases hp with rfl | rfl
     · exact h21
     · exact h22
-  refine ⟨?_,?_,?_,?_,?_,?_⟩
-  · simpa only [h19,hr,hw] using h.r0
-  · simpa only [h19,hr,hw] using h.r1
-  · simpa only [h19,hr,hw] using h.r2
+  refine ⟨?_,?_,?_,?_⟩
+  · simpa only [h19,hr,hw] using h.r
   · intro p hp; simpa only [hg p hp,hw] using h.w p hp
   · intro off ho p hp; simpa only [h19,hg p hp] using h.sep off ho p hp
   · simpa only [h21,h22] using h.outputs
@@ -554,25 +541,21 @@ theorem parseBoth_ok (s : State) {d : Nat} (hd : d=18 ∨ d=20) (hp : PairAccess
     WP isa (parseBoth d) s (PairParsed d s) := by
   unfold parseBoth
   apply WP.seq
-  refine WP.mono (init_ok s hd) ?_
+  refine WP.mono (init_ok s (.inr hd)) ?_
   intro a ha
-  have h19 := ha.2.2.2.1 .x19 (by decide) (by decide)
-  have h21 := ha.2.2.2.1 .x21 (by decide) (by decide)
-  have h22 := ha.2.2.2.1 .x22 (by decide) (by decide)
-  have hm := ha.2.2.2.2.2.1
-  have hr := ha.2.2.2.2.2.2.1
-  have hw := ha.2.2.2.2.2.2.2.1
-  have hs := ha.2.2.2.2.2.2.2.2
-  refine WP.mono (parsePair_ready_ok a hd ⟨ha.1,ha.2.1⟩ (hp.keep h19 h21 h22 hr hw)) ?_
+  have h19 := ha.gpr .x19 (by decide) (by decide)
+  have h21 := ha.gpr .x21 (by decide) (by decide)
+  have h22 := ha.gpr .x22 (by decide) (by decide)
+  refine WP.mono (parsePair_ready_ok a hd ha.ready (hp.keep h19 h21 h22 ha.rd ha.wr)) ?_
   intro t ht
-  refine ⟨ht.ready,?_,?_,?_,?_,?_,ht.rd.trans hr,ht.wr.trans hw,ht.sp.trans hs⟩
-  · simpa only [h19,h21,hm] using ht.left
-  · simpa only [h19,h22,hm] using ht.right
-  · simpa only [h21,h22,hm] using ht.frame
+  refine ⟨ht.ready,?_,?_,?_,?_,?_,ht.rd.trans ha.rd,ht.wr.trans ha.wr,ht.sp.trans ha.sp⟩
+  · simpa only [h19,h21,ha.mem] using ht.left
+  · simpa only [h19,h22,ha.mem] using ht.right
+  · simpa only [h21,h22,ha.mem] using ht.frame
   · intro r h0 h4 h9 h11
-    exact (ht.gpr r h0 h4 h9 h11).trans (ha.2.2.2.1 r h9 h11)
+    exact (ht.gpr r h0 h4 h9 h11).trans (ha.gpr r h9 h11)
   · intro v hv
-    exact (ht.vec v hv).trans (ha.2.2.2.2.1 v (fun hm => hv (List.mem_append_right _ hm)))
+    exact (ht.vec v hv).trans (ha.vec v (fun hm => hv (List.mem_append_right _ hm)))
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentMask
 end
@@ -771,25 +754,13 @@ theorem pairAccess_ok {σ s : State} {d : Nat} (hp : Pre σ) (he : Env σ s)
     rcases hp' with rfl | rfl
     · rw [he.out1,he.wr]; exact hp.out1
     · rw [he.out2,he.wr]; exact hp.out2
-  refine ⟨?_,?_,?_,?_,?_,?_⟩
-  · intro off hoff j hj
-    rw [he.base,Offset.add_add]
+  refine ⟨?_,?_,?_,?_⟩
+  · intro off hoff
+    rw [he.base]
     apply hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hoff
-    rcases hoff with rfl | rfl <;> rcases hd with rfl | rfl <;> omega_using [hj]
-  · intro off hoff j hj
-    rw [he.base,Offset.add_add,Offset.add_add]
-    apply hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hoff
-    rcases hoff with rfl | rfl <;> rcases hd with rfl | rfl <;> omega_using [hj]
-  · intro off hoff j hj
-    rw [he.base,Offset.add_add,Offset.add_add]
-    apply hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hoff
-    rcases hoff with rfl | rfl <;> rcases hd with rfl | rfl <;> omega_using [hj]
-  · intro p hp' j hj g hg
-    rw [Offset.add_add]
-    exact ⟨_,hw p hp',Offset.contains_base _ (by omega_using [hj, hg]) (by omega_using [hj, hg])⟩
+    rcases hoff with rfl | rfl <;> rcases hd with rfl | rfl <;> omega_using []
+  · exact fun p hp' => ⟨_,hw p hp',Region.contains_self _ _⟩
   · intro off hoff p hp'
     rw [he.base]
     refine (hs p hp').sub_left (Offset.sub_base _ ?_)
@@ -849,12 +820,12 @@ theorem decode_ok {σ s : State} {d : Nat} (hp : Pre σ) (hd : d=18 ∨ d=20)
     exact (ho r hr).sub_left (Offset.sub_base _ (by decide))
   · intro r hr
     exact (ho r hr).sub_left (Offset.sub_base _ (by decide))
-  · have hv := ht.left.poly hd
+  · have hv := ht.left.poly (.inr hd)
     rw [he.out1,he.base] at hv
     rw [seedState_eq] at hleft
     rw [stream_mask_bytes hd (VG.Proof.Sha3.bytesAt_length _ _ _) hleft] at hv
     exact hv
-  · have hv := ht.right.poly hd
+  · have hv := ht.right.poly (.inr hd)
     rw [he.out2,he.base] at hv
     rw [seedState_eq] at hright
     rw [stream_mask_bytes hd (VG.Proof.Sha3.bytesAt_length _ _ _) hright] at hv

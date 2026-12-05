@@ -1,11 +1,8 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentUnpackIndex
+public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Proof.Framework.PowLit
-meta import Lean.Elab.Tactic.Omega.Frontend
-import VerifiedGarbage.Proof.Framework.InstancePriority
 import VerifiedGarbage.Proof.Framework.GetElem
-import VerifiedGarbage.Proof.Framework.Mem
 
 @[expose] public section
 
@@ -40,40 +37,5 @@ theorem unpackWord_toNat {b x : BitVec 32} (hb : b.toNat < 8380417) (hx : x.toNa
   · have he : (b.toNat+8380417-x.toNat)%8380417=b.toNat-x.toNat := by omega_using [hb, h]
     rw [ite_eq_left (by bv_omega),he]
     bv_omega
-
-/-- Uniform vector shifts recover the width-specific packed field. Only the
-low field bits are observed, so no extra assumption on the input word is needed. -/
-theorem align_field (x : BitVec 32) {d e : Nat} (hd : d=18 ∨ d=20) :
-    (((x <<< ((if d=20 then 4 else 6)-d*e%8)) >>> (if d=20 then 4 else 6)) &&&
-      BitVec.ofNat 32 (2^d-1)) = (x.extractLsb' (d*e%8) d).setWidth 32 := by
-  have hb := fieldShift_bounds (g := 0) (e := e) hd
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  simp only [BitVec.getLsbD_and,BitVec.getLsbD_ushiftRight,BitVec.getLsbD_shiftLeft,
-    BitVec.getLsbD_ofNat,BitVec.getLsbD_setWidth,BitVec.getLsbD_extractLsb',
-    Nat.testBit_two_pow_sub_one]
-  by_cases hl : i < d
-  · rcases hd with rfl | rfl <;>
-      simp only [ite_true,ite_eq_right (by decide : ¬ (18:Nat)=20)] at *
-    all_goals
-      simp (disch := omega) only [decide_eq_true,decide_eq_false,Bool.true_and,Bool.and_true,
-        Bool.not_false]
-      congr 1
-      omega_using []
-  · rcases hd with rfl | rfl <;>
-      simp only [ite_true,ite_eq_right (by decide : ¬ (18:Nat)=20)] at *
-    all_goals simp (disch := omega) only [decide_eq_true,decide_eq_false,Bool.false_and,Bool.and_false]
-
-/-- The SIMD multiplier is a power of two, hence exactly the proven alignment
-shift rather than an approximate numeric operation. -/
-theorem align_mul_field (x : BitVec 32) {d e : Nat} (hd : d=18 ∨ d=20) :
-    (((x * BitVec.ofNat 32 (2^((if d=20 then 4 else 6)-d*e%8))) >>>
-      (if d=20 then 4 else 6)) &&& BitVec.ofNat 32 (2^d-1)) =
-      (x.extractLsb' (d*e%8) d).setWidth 32 := by
-  have hp (k : Nat) : BitVec.ofNat 32 (2^k)=BitVec.twoPow 32 k := by
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ofNat,BitVec.toNat_twoPow]
-  rw [hp,← BitVec.shiftLeft_eq_mul_twoPow]
-  exact align_field x hd
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentMask
