@@ -80,5 +80,5 @@ codegen-units = 16
 opt-level = 0
 codegen-units = 16
 [profile.release.package.verified-garbage-asm-x86_64]
-opt-level = 0
+opt-level = 3
 codegen-units = 16
