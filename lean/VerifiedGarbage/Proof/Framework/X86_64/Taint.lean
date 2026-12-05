@@ -334,6 +334,12 @@ def step (τ : T) : Instr → Option T
   | .aluTbl _ d m .. =>
     if idxPub τ m then some { τ with regs := set τ d false, flags := false, bases := kill τ d, lo := .empty }
     else none
+  -- It leaks its operand, which must be public.
+  | .popcnt d r =>
+    if pub τ r then some { τ with regs := set τ d true, flags := true, bases := kill τ d, lo := .empty } else none
+  -- It leaks the vector it compresses, which the analysis does not track: two
+  -- runs are related without it, around the instruction.
+  | .vpcompressw .. => none
   -- The vector registers are secret but for those `movq xmm, r64` wrote
   -- from a public register (`xregs`): what `vpmovmskb` moves from one into a
   -- general-purpose register is secret, and no modelled instruction moves
@@ -872,7 +878,7 @@ def keepsSp : Instr → Bool
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
   | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
-  | .imul3 d .. | .shld d .. | .btr d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => !Nat.beq d.ctorIdx Reg.rsp.ctorIdx
+  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => !Nat.beq d.ctorIdx Reg.rsp.ctorIdx
   | _ => true
 
 /-- `keepsSp` unfolded on a constructor (see `unfoldStep?`). -/
@@ -1063,6 +1069,9 @@ theorem exec_nonstore_xmm {i : Instr} {d : Reg} (hd : dstOf i = some d) {s s' : 
     split at h
     · simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h⟩
     · cases h
+  case popcnt r =>
+    simp only [reduceExec, execPopcnt, Option.some.injEq] at h
+    subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h⟩
   case btr n =>
     simp only [reduceExec, execBtr] at h
     split at h
@@ -1853,6 +1862,17 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       simp only [Bool.and_eq_true] at hp; exact ⟨ha.reg hp.1, ha.reg hp.2⟩
     refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun hp => by rw [(hv hp).1, (hv hp).2], fun hp => ?_⟩
     simp only [State.setReg, (hv hp).1, (hv hp).2, State.setFlags, and_self]
+  | popcnt d r =>
+    simp only [reduceStep] at hs
+    split at hs <;> [rename_i hp; cases hs]
+    simp only [Option.some.injEq] at hs
+    subst hs
+    refine ⟨by simp only [addrs, ha.reg hp], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    simp only [reduceExec, execPopcnt, Option.some.injEq] at e₁ e₂
+    subst e₁ e₂
+    refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => by rw [ha.reg hp], fun _ => ?_⟩
+    simp only [State.setReg, ha.reg hp, arithFlags, State.setFlags, and_self]
+  | vpcompressw d k r => simp only [reduceStep, reduceCtorEq] at hs
   | btr d n =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -2527,6 +2547,9 @@ def stepK (τ : T) : Instr → Option T
   | .aluTbl _ d m .. =>
     bif idxPub τ m then some { τ with regs := setK τ d false, flags := false, bases := killK τ d, lo := .empty }
     else none
+  | .popcnt d r =>
+    bif pub τ r then some { τ with regs := setK τ d true, flags := true, bases := killK τ d, lo := .empty } else none
+  | .vpcompressw .. => none
   | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty }
   | .movqR d r => some { τ with regs := setK τ d (xpub τ r), bases := killK τ d, lo := .empty }
   | .movdquLoad _ m => bif memPub τ m then some (noX τ) else none
@@ -2822,6 +2845,9 @@ def stepKDFn : Instr → Step
     match τ with
     | ⟨_, _, l, _, sl, _, x⟩ =>
       bif idxPub τ m then some ⟨setK τ d false, false, l, killK τ d, sl, .empty, x⟩ else none⟩
+  | .popcnt d r => ⟨fun τ => match τ with
+    | ⟨_, _, l, _, sl, _, x⟩ => bif pub τ r then some ⟨setK τ d true, true, l, killK τ d, sl, .empty, x⟩ else none⟩
+  | .vpcompressw .. => ⟨fun _ => none⟩
   | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x⟩ => some ⟨setK τ d false, f, l, killK τ d, sl, .empty, x⟩⟩
   | .movqR d r => ⟨fun τ => match τ with
@@ -3140,6 +3166,9 @@ def stepKeepFn : Instr → Step
     match τ with
     | ⟨_, _, l, b, sl, _, x⟩ =>
       bif idxPub τ m then keepKill τ b d fun b' => ⟨setK τ d false, false, l, b', sl, .empty, x⟩ else none⟩
+  | .popcnt d r => ⟨fun τ => match τ with
+    | ⟨_, _, l, b, sl, _, x⟩ =>
+      bif pub τ r then keepKill τ b d fun b' => ⟨setK τ d true, true, l, b', sl, .empty, x⟩ else none⟩
   | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x⟩ => keepKill τ b d fun b' => ⟨setK τ d false, f, l, b', sl, .empty, x⟩⟩
   | .movqR d r => ⟨fun τ => match τ with
@@ -3278,6 +3307,10 @@ theorem stepKeepFn_run (i : Instr) (τ : T) : (stepKeepFn i).run τ = (stepKDFn 
   case aluTbl _ d m _ _ =>
     simp only [reduceStepKeepFn, reduceStepKDFn, keepKill]
     cases idxPub _ m <;> simp only [Bool.cond_true, Bool.cond_false]
+    exact keepBases_eq _ hk
+  case popcnt d r =>
+    simp only [reduceStepKeepFn, reduceStepKDFn, keepKill]
+    cases pub _ r <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk
   case mov32 d src | adcx d src | adox d src | cmov _ d src =>
     simp only [reduceStepKeepFn, reduceStepKDFn, adxStepK, cmovStepK, keepKill]

@@ -678,6 +678,12 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .vpcmpltuw d a b => do
     return [← evex 1 3 true 2 (xreg a) 0x3E 1 (.reg (xreg b)) (imm := [1]),
       ← vex 3 1 false 0 0 0x93 (reg d) (.reg 1)]
+  -- "KMOVD" (`VEX.L0.F2.0F.W0 92 /r`), into `k1`; then "VPCOMPRESSW"
+  -- (`EVEX.512.66.0F38.W1 63 /r`, the destination in `r/m`), masked by `k1`
+  -- (`aaa = 001`), zeroing (`z = 1`).
+  | .vpcompressw d k r => do
+    return [← vex 3 1 false 0 0 0x92 1 (.reg (reg k)),
+      ← evex 1 2 true 2 0 0x63 (xreg r) (.reg (xreg d)) (aaa := 1) (z := true)]
   | .evCmpUq gt d a b => do
     return [← evex 1 3 true 1 (vreg a) 0x1E 1 (.reg (vreg b)) (imm := [if gt then 6 else 0]),
       ← vex 0 1 false 0 0 0x93 (reg d) (.reg 1), [0xc5, 0xf4, 0x47, 0xc9]]
@@ -703,6 +709,8 @@ def Instr.encode : Instr → Option (List (List Nat))
     if fitsI8 v.toInt then (legacy [] true [0x6B] (reg d) (.reg (reg r)) [i8 v.toInt]).map ([·])
     else (legacy [] true [0x69] (reg d) (.reg (reg r)) (le 4 v.toNat)).map ([·])
   | .shld d r n => do return [← legacy [] true [0x0F, 0xA4] (reg r) (.reg (reg d)) (← ib n)]
+  -- "POPCNT" (`F3 REX.W 0F B8 /r`).
+  | .popcnt d r => (legacy [0xF3] true [0x0F, 0xB8] (reg d) (.reg (reg r))).map ([·])
   | .btr d n => do return [← legacy [] true [0x0F, 0xBA] 6 (.reg (reg d)) (← ib n)]
   -- "MULX" (`VEX.LZ.F2.0F38.W1 F6 /r`, `vvvv` the low half), "ADCX" (`66
   -- REX.W 0F 38 F6 /r`), "ADOX" (`F3 REX.W 0F 38 F6 /r`), "CMOVcc" (`REX.W 0F

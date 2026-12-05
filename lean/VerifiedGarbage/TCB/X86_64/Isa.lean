@@ -47,6 +47,10 @@ Modelling choices:
   changes the destination, not which instructions run or for how long, so
   the model's leakage of it is only its memory source's address (`addrs`),
   which it reads whether or not the condition holds.
+  `popcnt` and `vpcompressw` may only take public data: Intel's guidance
+  lists neither `POPCNT` nor `VPCOMPRESSW`, so the model's leakage of them
+  is all their operands, not only addresses (`addrs`), and code that gives
+  them secret data is not `ConstantTime`, which every function proves.
 * Assumed, not proven: the model's instructions take a time independent of
   their data operands on every processor that runs this code. Intel's
   guidance, the only vendor statement the model cites, is narrower. It
@@ -126,7 +130,8 @@ Modelling choices:
   `push` is the sequence of a frame's pushes; and `vpcmpltuw`, a VPCMPUW
   into `k1` that the model treats as one instruction together with the
   `kmovd r32, k1` after it that moves its result to a general-purpose
-  register. No modelled instruction reads `k1` otherwise, and only these
+  register, and `vpcompressw`, which it treats as one with the `kmovd k1,
+  r32` before it. No modelled instruction reads `k1` otherwise, and only these
   write it. The value they leave in `k1` is
   never read, and the opmask registers are caller-saved (System V AMD64
   psABI §3.2.1, Figure 3.4: `%k0`–`%k7`, "No" under "callee-saved"), so the
@@ -431,6 +436,12 @@ inductive Instr
   `zmm2`, unsigned, for `j` from 0 to 31, and its bits 63:32 are zero
   (see `cmpltuMask`). -/
   | vpcmpltuw (dst : Reg) (src1 src2 : XReg)
+  /-- `kmovd k1, r32` (`VEX.L0.F2.0F.W0 92 /r`), then `vpcompressw zmm1
+  {k1}{z}, zmm2` (`EVEX.512.66.0F38.W1 63 /r`), with zeroing-masking: the
+  words of `src` that bits 31:0 of `mask` select, in order, at the bottom of
+  `dst`, zeros above them (see `compressWord`). It leaks both operands
+  (`addrs`), so code that gives it secret data is not `ConstantTime`. -/
+  | vpcompressw (dst : XReg) (mask : Reg) (src : XReg)
   /-- `vpcmpuq k1, ymm1, ymm2, imm8` (`EVEX.256.66.0F3A.W1 1E /r ib`),
   then `kmovw r32, k1` and `kxorw k1, k1, k1`. The low four bits of
   the destination give the results of unsigned quadword comparisons, with
@@ -462,6 +473,10 @@ inductive Instr
   /-- `btr r64, imm8` (`REX.W 0F BA /6 ib`) with a register operand: CF :=
   bit `n` of `dst`, which is then cleared. -/
   | btr (dst : Reg) (n : Nat)
+  /-- `popcnt r64, r64` (`F3 REX.W 0F B8 /r`) with a register source: the
+  number of bits of `src` that are 1. It leaks `src` (`addrs`), so code that
+  gives it secret data is not `ConstantTime`. -/
+  | popcnt (dst src : Reg)
   /-- `mulx hi, lo, src` (`VEX.LZ.F2.0F38.W1 F6 /r`, BMI2): the unsigned
   product `hi:lo := RDX * src`, without affecting the flags. `src` is a
   register or memory. -/
@@ -606,7 +621,10 @@ VPMULLW, VPMULHW and VPMADDWD (`EVEX.512.66.0F.WIG FD /r`, `F9 /r`, `D5 /r`,
 (`EVEX.512.66.0F3A.W1 3E /r ib`) and KMOVD r32, k1 (`VEX.L0.F2.0F.W0 93
 /r`), and so `vpcmpltuw`, which lists AVX512F too (see the masked moves
 above); the EVEX.512 VEXTRACTI32X4 (`EVEX.512.66.0F3A.W0 39 /r ib`)
-requires AVX512F.
+requires AVX512F. The EVEX.512 VPCOMPRESSW (`EVEX.512.66.0F38.W1 63 /r`)
+requires AVX512_VBMI2, and KMOVD k1, r32 (`VEX.L0.F2.0F.W0 92 /r`) AVX512BW,
+and so `vpcompressw` both, and AVX512F as above. POPCNT (`F3 REX.W 0F B8 /r`)
+raises #UD "If CPUID.01H:ECX.POPCNT [Bit 23] = 0".
 AVX and AVX512F requirements also ensure the vector state is enabled,
 following the model's existing feature convention. -/
 def Instr.requires : Instr → List String
@@ -657,6 +675,8 @@ def Instr.requires : Instr → List String
   | .kLoad .. | .kStore .. => ["avx512f"]
   | .kLoad8 .. | .kStore8 .. => ["avx512f", "avx512bw"]
   | .vpcmpltuw .. => ["avx512f", "avx512bw"]
+  | .vpcompressw .. => ["avx512f", "avx512bw", "avx512vbmi2"]
+  | .popcnt .. => ["popcnt"]
   | .evCmpUq .. | .evMaskAddQ .. => ["avx512f", "avx512vl"]
   | .vop (.vsha512rnds2 ..) | .vop (.vsha512msg1 ..) | .vop (.vsha512msg2 ..) => ["sha512"]
   | .vop (.vpmadd52luq ..) | .vop (.vpmadd52huq ..) | .vpmadd52Load .. =>
@@ -675,6 +695,11 @@ unsigned integers (see `exec`). -/
 def cmpltuMask (s : State) (a b : XReg) : BitVec 32 :=
   BitVec.ofNat 32 ((List.range 32).foldl
     (fun acc j => if (s.zword a j).toNat < (s.zword b j).toNat then acc + 2 ^ j else acc) 0)
+
+/-- Word `i` of `vpcompressw`'s result: the `i`th of the words of `zmm r`
+whose bit of `k` is 1, or 0 if there are no more (see `exec`). -/
+def compressWord (s : State) (k : BitVec 64) (r : XReg) (i : Nat) : BitVec 16 :=
+  (((List.range 32).filter fun j => k.getLsbD j).map (s.zword r)).getD i 0
 
 /-- SDM Vol. 2, VPCMPUQ predicates EQ (0) and NLE (6). KMOVW transfers
 the mask to a 32-bit register, and KXORW clears the temporary mask. -/
@@ -952,6 +977,15 @@ def exec : Instr → State → Option State
   -- k1`): `DEST[31:0] := ZeroExtend(SRC[31:0])`, a 32-bit destination
   -- zero-extended to 64 bits (SDM Vol. 1 §3.4.1.1); "Flags Affected: None".
   | .vpcmpltuw d a b, s => some (s.setReg32 d (cmpltuMask s a b))
+  -- SDM Vol. 2, "KMOVW/KMOVB/KMOVQ/KMOVD" (`KMOVD k1, r32`): `DEST :=
+  -- SRC[31:0]`, so `k1[j]` is bit `j` of `mask`; "Flags Affected: None". Then
+  -- "VPCOMPRESSB/VCOMPRESSW", VPCOMPRESSW (reg-reg form) with `(KL, VL) =
+  -- (32, 512)` and zeroing-masking: `k := 0; FOR j := 0 TO KL-1: IF k1[j] OR
+  -- *no writemask*: DEST.word[k] := SRC.word[j]; k := k + 1`, then
+  -- `DEST[VL-1:k*16] := 0`; the flags are not affected.
+  | .vpcompressw d k r, s =>
+    let f (i : Nat) := ofWords fun n => compressWord s (s.gpr k) r (8 * i + n)
+    some (s.setZ d (f 0) (f 1) (f 2) (f 3))
   | .evCmpUq gt d a b, s => some (s.setReg32 d (cmpUqMask gt (s.vy a) (s.vy b)))
   | .evMaskAddQ k d a b, s => some (s.setVy d (maskAddQ (s.gpr k) (s.vy d) (s.vy a) (s.vy b)))
   -- SDM Vol. 2, "STMXCSR": `m32 := MXCSR`. "LDMXCSR": `MXCSR := m32`, with
@@ -970,6 +1004,7 @@ def exec : Instr → State → Option State
   | .imul3 d r v, s => some (execImul3 d r v s)
   | .shld d r n, s => execShld d r n s
   | .btr d n, s => execBtr d n s
+  | .popcnt d r, s => some (execPopcnt d r s)
   | .mulx hi lo src, s => execMulx hi lo src s
   | .adcx d src, s => execAdcx d src s
   | .adox d src, s => execAdox d src s
@@ -1042,6 +1077,9 @@ def addrs : Instr → State → List Addr
   -- instruction makes the same number of observations.
   | .kLoad k _ m, s | .kStore m k _, s => [s.ea m, (s.gpr k).setWidth 8 |>.setWidth 64]
   | .kLoad8 k _ m, s | .kStore8 m k _, s => [s.ea m, s.gpr k]
+  -- All the operands, none of them an address (see `popcnt` above).
+  | .vpcompressw _ k r, s => s.gpr k :: (List.range 8).map fun i => (s.zmm r).extractLsb' (64 * i) 64
+  | .popcnt _ r, s => [s.gpr r]
   | .vpcmpltuw .., _ | .evCmpUq .., _ | .evMaskAddQ .., _ => []
   | .stmxcsr m, s => [s.ea m]
   | .ldmxcsr m, s => [s.ea m]
@@ -1191,14 +1229,14 @@ def Instr.dst : Instr → Option Reg
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
   | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
-  | .imul3 d .. | .shld d .. | .btr d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => some d
+  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => some d
   | .store .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
   | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
   | .vpmadd52Load ..
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
-  | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none
+  | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

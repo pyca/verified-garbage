@@ -251,7 +251,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [e₁, e₂, e₃]
     exact ite_eq_left_of_eq_true _ _ (eq_true hc') |>.trans rfl
   | vpmovmskb len d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
-  | vpcmpltuw d a b | evCmpUq _ d a b => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | vpcmpltuw d a b | vpcompressw d a b | evCmpUq _ d a b => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | movqR d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | movdquLoad d m =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
@@ -414,6 +414,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
   | mul r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | imul d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | imul3 d r v => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | popcnt d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | shld d r n =>
     simp only [reduceExec, execShld] at h ⊢
     split at h <;> [skip; cases h]
@@ -501,6 +502,7 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.ZOp.exec_eq op s]; exact Frame.refl _ _
   | evMaskAddQ _ d _ _ =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; cases d <;> exact Frame.refl _ _
+  | vpcompressw d k r => simp only [reduceExec, Option.some.injEq] at h; subst h; exact Frame.refl _ _
   | eop op =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.EOp.exec_eq op s]; exact Frame.refl _ _
   | e5op op =>
@@ -746,6 +748,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
     · obtain ⟨_, rfl⟩ := State.storeMasked512_eq h; rfl
     · simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
     · obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl
+    · simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
     · rename_i _ d _ _
       simp only [reduceExec, Option.some.injEq] at h; subst h; cases d <;> rfl
     · simp only [reduceExec, State.store32] at h; split at h <;> cases h; rfl

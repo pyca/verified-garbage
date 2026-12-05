@@ -450,6 +450,8 @@ def Instr.rspFree : Instr → Bool
   | .zop _ => true
   | .aluTbl _ d m .. => d != .rsp && m.noRsp
   | .vpcmpltuw d .. => d != .rsp
+  | .vpcompressw _ k _ => k != .rsp
+  | .popcnt d r => d != .rsp && r != .rsp
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
     | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m => m.noRsp
@@ -806,6 +808,12 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | vpcmpltuw d a b =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_some, State.setReg32, setReg_setRsp hi]; rfl
+  | vpcompressw d k r =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_some, setRsp_gpr hi]; rfl
+  | popcnt d r =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execPopcnt, Option.map_some, setRsp_gpr hi.2, arithFlags_setRsp, setReg_setRsp hi.1]
   | vmovdquLoad len d m =>
     cases len <;> simp only [reduceExec,ea_setRsp hi,Option.map_map] <;> rfl
   | vmovdqu32Load d m | vbroadcasti32x4 d m | vbroadcasti32x4H d m | vbroadcasti128 d m | vpbroadcastdZ d m =>
@@ -842,6 +850,12 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
   case kLoad8 | kStore8 =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
     simp only [addrs,ea_setRsp hi.1,setRsp_gpr hi.2]
+  case vpcompressw =>
+    simp only [reduceRspFree,bne_iff_ne,ne_eq] at hi
+    simp only [addrs, setRsp_gpr hi]; rfl
+  case popcnt =>
+    simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
+    simp only [addrs, setRsp_gpr hi.2]
   case aluTbl =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noRsp] at hi
     simp only [addrs]; rw [ea_setRsp (by simp [MemOp.noRsp, hi.2]), setRsp_gpr hi.2.1]
@@ -866,7 +880,9 @@ theorem srcAddrs_length (src : Src) (s s' : State) : (srcAddrs s src).length = (
   cases src <;> rfl
 
 theorem addrs_length (i : Instr) (s s' : State) : (addrs i s).length = (addrs i s').length := by
-  cases i <;> first
+  cases i
+  case vpcompressw => simp only [addrs, List.length_cons, List.length_map]
+  all_goals first
     | rfl
     | exact srcAddrs_length _ _ _
     | simp only [addrs, List.length_map, List.length_range]

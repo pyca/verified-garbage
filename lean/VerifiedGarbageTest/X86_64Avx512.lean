@@ -482,6 +482,68 @@ def cmplt (a b : XReg) : Option (BitVec 64) := (exec (.vpcmpltuw .rax a b) sC).m
 #guard Instr.encode (.vpcmpltuw .r11 .xmm12 .xmm9) ==
   some [[0x62, 0xd3, 0x9d, 0x48, 0x3e, 0xc9, 0x01], [0xc5, 0x7b, 0x93, 0xd9]]
 
+/-! ## VPCOMPRESSW with KMOVD, and POPCNT
+
+Each expected value was computed on an Intel Xeon with AVX512_VBMI2 (Granite
+Rapids) in C inline assembly (`kmovd k1, r32; vpcompressw zmm5 {k1}{z}, zmm2`,
+and `popcnt` after `stc`, with the flags it leaves), and the bytes of each
+encoding are LLVM's for the printed text, as above. -/
+
+/-- `zmm5` (all ones before) after `kmovd k1, eax; vpcompressw zmm5 {k1}{z},
+zmm`, from `sC` with `rax = k`. -/
+def compress (k : BitVec 64) (r : XReg) : Option (BitVec 512) :=
+  (exec (.vpcompressw .xmm5 .rax r) (sC.setReg .rax k)).map (·.zmm .xmm5)
+
+#guard compress 0x6a5c9b37 .xmm0 == some 0xf00dfeeddead00c0aabbeeff001122330f1e6978c3d28796a5b401234567ba9876543210#512
+#guard compress 0xffffffff .xmm0 == some A
+#guard compress 0 .xmm0 == some 0
+#guard compress 0x80000001 .xmm0 == some 0x0bad3210#512
+-- Bits 63:32 of the register are not used.
+#guard compress 0x123456780f0ff00f .xmm0 == some 0xdeadbeef00c0ffee00112233445566770f1e2d3c4b5a6978fedcba9876543210#512
+#guard compress 0x6a5c9b37 .xmm1 == some 0x0f0ff0f055553333d2c3968713579bdf0123cdefdeadcafebabe80000000ffff12345678#512
+-- In place, and only the destination changes.
+#guard (exec (.vpcompressw .xmm0 .rax .xmm0) (sC.setReg .rax 0x80000001)).map (·.zmm .xmm0) == some 0x0bad3210#512
+#guard (exec (.vpcompressw .xmm5 .rax .xmm0) sC).all fun t =>
+  t.zmm .xmm0 == A && t.zmm .xmm1 == B && t.zmm .xmm2 == C && t.gpr .rax == sC.gpr .rax && t.mem.readW 0x100 512 == A
+-- It leaks the mask and the source.
+#guard addrs (.vpcompressw .xmm5 .rax .xmm0) (sC.setReg .rax 0x80000001) ==
+  0x80000001 :: [0xfedcba9876543210, 0x89abcdef01234567, 0xc3d2e1f08796a5b4, 0x0f1e2d3c4b5a6978, 0x0011223344556677,
+    0x8899aabbccddeeff, 0xdeadbeef00c0ffee, 0x0badf00dfeedface]
+
+/-- `rdx` and CF, ZF, SF and OF after `popcnt rdx, rcx` with `rcx = x`. -/
+def pcnt (x : BitVec 64) : Option (BitVec 64 × List (Option Bool)) :=
+  (exec (.popcnt .rdx .rcx) (sC.setReg .rcx x)).map fun t => (t.gpr .rdx, [t.cf, t.zf, t.sf, t.of])
+
+#guard pcnt 0 == some (0, [some false, some true, some false, some false])
+#guard pcnt 1 == some (1, [some false, some false, some false, some false])
+#guard pcnt (-1) == some (64, [some false, some false, some false, some false])
+#guard pcnt 0x8000000000000000 == some (1, [some false, some false, some false, some false])
+#guard pcnt 0x123456789abcdef0 == some (32, [some false, some false, some false, some false])
+#guard addrs (.popcnt .rdx .rcx) (sC.setReg .rcx 7) == [7]
+
+/-! Neither may take secret data: code that does is not constant time. -/
+
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun s₁ s₂ => s₁.gpr .rax = s₂.gpr .rax)
+    (.block [.vpcompressw .xmm5 .rax .xmm0]) := fun h =>
+  absurd (h sC (sC.setZ .xmm0 0 0 0 0) _ _ _ _ trivial trivial rfl (.block rfl) (.block rfl)) (by decide +kernel)
+
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun s₁ s₂ => s₁.zmm .xmm0 = s₂.zmm .xmm0)
+    (.block [.vpcompressw .xmm5 .rax .xmm0]) := fun h =>
+  absurd (h (sC.setReg .rax 0) (sC.setReg .rax 1) _ _ _ _ trivial trivial rfl (.block rfl) (.block rfl)) (by decide +kernel)
+
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.popcnt .rdx .rcx]) := fun h =>
+  absurd (h (sC.setReg .rcx 0) (sC.setReg .rcx 1) _ _ _ _ trivial trivial trivial (.block rfl) (.block rfl)) (by decide +kernel)
+
+#guard isa.requires (.vpcompressw .xmm5 .rax .xmm0) == ["avx512f", "avx512bw", "avx512vbmi2"]
+#guard isa.requires (.popcnt .rdx .rcx) == ["popcnt"]
+#guard Instr.asm (.vpcompressw .xmm12 .r11 .xmm9) == ["kmovd k1, r11d", "vpcompressw zmm12 {k1}{z}, zmm9"]
+#guard Instr.asm (.popcnt .r11 .r9) == ["popcnt r11, r9"]
+#guard Instr.encode (.vpcompressw .xmm5 .rax .xmm0) == some [[0xc5, 0xfb, 0x92, 0xc8], [0x62, 0xf2, 0xfd, 0xc9, 0x63, 0xc5]]
+#guard Instr.encode (.vpcompressw .xmm12 .r11 .xmm9) ==
+  some [[0xc4, 0xc1, 0x7b, 0x92, 0xcb], [0x62, 0x52, 0xfd, 0xc9, 0x63, 0xcc]]
+#guard Instr.encode (.popcnt .rax .rcx) == some [[0xf3, 0x48, 0x0f, 0xb8, 0xc1]]
+#guard Instr.encode (.popcnt .r11 .r9) == some [[0xf3, 0x4d, 0x0f, 0xb8, 0xd9]]
+
 -- From least to most significant: equal, greater, less, unsigned greater.
 def uqCompareState : State :=
   (sC.setVy (.lo .xmm3) ((0xffffffffffffffff#64) ++ (1#64) ++ (3#64) ++ (2#64))).setVy
