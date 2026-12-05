@@ -44,7 +44,6 @@ materialize_code Impl.MlDsa.X86_64.Pack.bitUnpack
 materialize_code Impl.MlDsa.X86_64.Arith.Small.windows
 materialize_code Impl.MlDsa.X86_64.Arith.Small.smallTable2 := Impl.MlDsa.X86_64.Arith.Small.smallTable 2
 materialize_code Impl.MlDsa.X86_64.Arith.Small.smallTable4 := Impl.MlDsa.X86_64.Arith.Small.smallTable 4
-materialize_code Impl.MlDsa.X86_64.Pack.simpleBitPack
 materialize_code Impl.MlDsa.X86_64.Pack.bitPack
 materialize_code Impl.MlDsa.X86_64.Pack.hintBitPack
 
