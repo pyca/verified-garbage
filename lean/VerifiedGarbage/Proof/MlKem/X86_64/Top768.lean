@@ -1475,8 +1475,8 @@ theorem encapsImp768 : (encK kem768).Implies (Proof.MlKem.Scrubbed.encapsBodyCon
 
 theorem encaps_verified (v : Sample4Impl) :
     Verified X86_64.target (Impl.MlKem.X86_64.encaps v.callee) (Proof.MlKem.Scrubbed.encapsBodyContract X86_64.abi 32) :=
-  encapsSel_verified (n := kem768.scr) (Nat.le_refl _) kpke768 v ek16HWf768 ekt16Wf768 ekWf768 calls768 encapsImp768
-    (fun _ c b S B => by ek16_ctl v c b S B kpke768) (encaps_ctl v)
+  encapsSel_verified (n := kem768.scr) (Nat.le_refl _) kpke768 v ek16HWf768 ekt16Wf768 (fun h => absurd h (by decide)) ekWf768 calls768 encapsImp768
+    (fun _ c b S B => encapsE_of (P := fun c => ctlOk c = true) (fun h => absurd h (by decide)) (by ek16_ctl v c b S B kpke768)) (encaps_ctl v)
 
 /-- The shared contract of `decaps`, from the contract its proofs are written against. -/
 theorem decapsImp768 : (decapsK kem768).Implies (Proof.MlKem.Scrubbed.decapsBodyContract X86_64.abi 32) :=

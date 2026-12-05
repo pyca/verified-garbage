@@ -525,12 +525,22 @@ def fkeep (ws : List (Ptr × Nat)) (e : Nat) : Bool :=
 def hkeep (ws : List (Ptr × Nat)) (e : Nat) : Bool := fkeep K ws e && keepB (ecB K.L) ws (sc (oHS K)) 200
 
 /-- The blocks of fragment `i`. -/
-def hbChk (i : Nat) : Bool :=
-  (if 408 * i + 408 ≤ K.L.ekLen then copyChk (ecB K.L) (ecW K.L) (sc (oHB K)) (.r14, 408 * i) 408
-    else copyChk (ecB K.L) (ecW K.L) (sc (oHB K)) (.r14, 408 * i) (K.L.ekLen - 408 * i) &&
-      inB (ecW K.L) (sc (oHB K)) 408 && keepB (ecB K.L) [(sc (oHB K + (K.L.ekLen - 408 * i)), 408 - (K.L.ekLen - 408 * i))]
-        (sc (oHB K)) (K.L.ekLen - 408 * i)) &&
-  hkeep K [(sc (oHB K), 408)] (3 * i)
+def hbC (i : Nat) : Bool :=
+  if 408 * i + 408 ≤ K.L.ekLen then copyChk (ecB K.L) (ecW K.L) (sc (oHB K)) (.r14, 408 * i) 408
+  else copyChk (ecB K.L) (ecW K.L) (sc (oHB K)) (.r14, 408 * i) (K.L.ekLen - 408 * i) &&
+    inB (ecW K.L) (sc (oHB K)) 408 && keepB (ecB K.L) [(sc (oHB K + (K.L.ekLen - 408 * i)), 408 - (K.L.ekLen - 408 * i))]
+      (sc (oHB K)) (K.L.ekLen - 408 * i)
+
+/-- ... which keep the sponge's state. -/
+def hbChk (i : Nat) : Bool := hbC K i && hkeep K [(sc (oHB K), 408)] (3 * i)
+
+/-- What the blocks of `pad(ek)` need of the layout. -/
+structure HbWf : Prop where
+  ek8 : K.L.ekLen % 8 = 0 ∧ K.L.ekLen < 2 ^ 20
+  part : 0 < K.L.ekLen % 136 ∧ K.L.ekLen % 136 < 135
+  nbE : 3 * nb K.L = K.L.ekLen / 136 + 1
+  last : 272 < K.L.ekLen - 408 * (nb K.L - 1) ∧ K.L.ekLen - 408 * (nb K.L - 1) < 406 ∧ K.L.ekLen < 408 * nb K.L
+  hb : ∀ i < nb K.L, hbC K i = true
 
 /-- The seeds of fragment `i`. -/
 def sdChk (i : Nat) : Bool :=
@@ -556,6 +566,9 @@ structure Ek16FWf : Prop extends EcWfB K.L where
   sd : ∀ i < nb K.L, sdChk K i = true
   sm : ∀ i < nb K.L, smChk K i = true
 
+variable {K} in
+theorem Ek16FWf.b (F : Ek16FWf K) : HbWf K :=
+  ⟨F.ek8, F.part, F.nbE, F.last, fun i hi => by have := F.hb i hi; rw [hbChk, Bool.and_eq_true] at this; exact this.1⟩
 
 /-! ## What holds before each fragment -/
 
@@ -636,24 +649,22 @@ theorem padTail16_ok (K : Kem16) {rbs wbs : List (Reg × Nat)} {s : State} (Lx :
       show 407 - len = 406 - len + 1 by omega_using [hlen], padList]
 
 
-theorem hblk16_ok (F : Ek16FWf K) {σ : State} (hp : (encK K.L).pre σ) {i : Nat} (hi : i < nb K.L) {s : State}
-    (h : FI16 K σ i s) :
+theorem hblk16_ok (F : HbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : State} (L₀ : Lay (ecR K.L) (ecW K.L) s) (ec : EK K.L σ s) :
     WP isa (hblk K i) s fun s' => PPostB s s' [(sc (oHB K), 408)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
       bytesAt s'.mem (pa s (sc (oHB K))) 408 = hbE (ekE K.L σ) i := by
-  have L₀ := h.ec.lay F.toEcWfB hp
   have hc := F.hb i hi
   have hE : (ekE K.L σ).length = K.L.ekLen := bytesAt_length _ _ _
-  have ek := h.ec.ek
-  unfold hbChk at hc
+  have ek := ec.ek
+  unfold hbC at hc
   unfold hblk hbE
   rw [hE]
   by_cases hf : 408 * i + 408 ≤ K.L.ekLen
-  · simp only [hf, ↓reduceIte, Bool.and_eq_true] at hc ⊢
-    refine WP.mono (copy_okL L₀ (show Reg.r14 ≠ .rdi by decide) hc.1) fun s' ⟨hP, hb⟩ =>
+  · simp only [hf, ↓reduceIte] at hc ⊢
+    refine WP.mono (copy_okL L₀ (show Reg.r14 ≠ .rdi by decide) hc) fun s' ⟨hP, hb⟩ =>
       ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
     rw [hb, ← ek, bytesAt_slice _ _ hf, pa, pa, off_add, Nat.zero_add]
   · simp only [hf, ↓reduceIte, Bool.and_eq_true] at hc ⊢
-    obtain ⟨⟨⟨hcp, hin⟩, hkp⟩, -⟩ := hc
+    obtain ⟨⟨hcp, hin⟩, hkp⟩ := hc
     have hl := F.last
     have hn := F.nbE
     have hii : i = nb K.L - 1 := by omega_using [hi, hf, hl]
@@ -722,13 +733,11 @@ theorem seedI16_ok (F : Ek16FWf K) {σ : State} (hp : (encK K.L).pre σ) {i : Na
     ⟨h.fi.keep W hp hP.b (hP.cs .r15 (by decide)) hk, hS, ?_⟩
   rw [L₀.keepBytes hP.b hB]; exact h.hb
 
-theorem blocks16_eq (F : Ek16FWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : State}
-    (hb : bytesAt s.mem (pa s (sc (oHB K))) 408 = hbE (ekE K.L σ) i) {j : Nat} (hj : j < 3) :
-    bytesAt s.mem (pa s (sc (K.oW)) + BitVec.ofNat 64 (Sample4.oHB + 136 * j)) 136 =
-      blk (ekE K.L σ) (3 * i + j) := by
-  have hE : (ekE K.L σ).length = K.L.ekLen := bytesAt_length _ _ _
-  have hl := F.last
-  have hn := F.nbE
+/-- The sponge's next three blocks, of a message `E` of `l` bytes. -/
+theorem blocks16_eq {E : List Byte} {d : Byte} {l : Nat} (hE : E.length = l)
+    (hl : 272 < l - 408 * (nb K.L - 1) ∧ l - 408 * (nb K.L - 1) < 406 ∧ l < 408 * nb K.L) {i : Nat} (hi : i < nb K.L) {s : State}
+    (hb : bytesAt s.mem (pa s (sc (oHB K))) 408 = hbE E i d) {j : Nat} (hj : j < 3) :
+    bytesAt s.mem (pa s (sc (K.oW)) + BitVec.ofNat 64 (Sample4.oHB + 136 * j)) 136 = blk E (3 * i + j) d := by
   rw [← hbE_blk hj (by rw [hE]; omega_using [hi, hl]), ← hb, bytesAt_slice _ _ (by omega_using [hj])]
   show bytesAt _ (s.gpr .rbx + BitVec.ofNat 64 (K.oW) + BitVec.ofNat 64 (Sample4.oHB + 136 * j)) 136 =
     bytesAt _ (s.gpr .rbx + BitVec.ofNat 64 (K.oW + Sample4.oHB) + BitVec.ofNat 64 (136 * j)) 136
@@ -742,7 +751,7 @@ theorem frag16_ok {name : String} (F : Ek16FWf K) {b : Prog isa} (hb : BatchHOk1
   have hc := F.hb i hi
   simp only [hbChk, Bool.and_eq_true] at hc
   unfold frag
-  refine WP.seq (WP.mono (hblk16_ok F hp hi h) fun s₁ ⟨hP₁, h15₁, hb₁⟩ => ?_)
+  refine WP.seq (WP.mono (hblk16_ok F.b hi (h.ec.lay W hp) h.ec) fun s₁ ⟨hP₁, h15₁, hb₁⟩ => ?_)
   have f₁ := h.keep W hp hP₁ h15₁ hc.2
   have i₁ : SI16 K σ i 0 s₁ := ⟨f₁, ⟨f₁.sb, fun _ h => absurd h (Nat.not_lt_zero _)⟩,
     by rw [hP₁.pa rbx_bases]; exact hb₁⟩
@@ -769,7 +778,7 @@ theorem frag16_ok {name : String} (F : Ek16FWf K) {b : Prog isa} (hb : BatchHOk1
       rwa [poly4W, pBytes_true, pa, off_add] at this
   · have e1 : pa s₅ (sc (oHS K)) = pa s₅ (sc (K.oW)) + BitVec.ofNat 64 Sample4.oHS := (off_add _ _ _).symm
     rw [h₆.b.pa rbx_bases, e1, h₆.hs, ← e1, i₅.fi.hs,
-      habs_congr _ 3 fun j hj => blocks16_eq F hi i₅.hb hj, show 3 * (i + 1) = 3 * i + 3 by omega_using []]
+      habs_congr _ 3 fun j hj => blocks16_eq hlen hl hi i₅.hb hj, show 3 * (i + 1) = 3 * i + 3 by omega_using []]
     exact habs_blk hpart (by rw [hlen]; omega_using [hi, hl])
 
 theorem frags16_ok {name : String} (F : Ek16FWf K) {b : Prog isa} (hb : BatchHOk16 b) {σ : State} (hp : (encK K.L).pre σ) {s : State}

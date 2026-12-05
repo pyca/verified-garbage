@@ -65,16 +65,22 @@ def first : Prog isa :=
       (.seq (copy (sc oG) (sc (K.oW + (Sample4.oBuf + 504 * 3))) 64)
         (.seq (fin3At 0 K.oA K.oW) (fin3At 102 (K.oA + 1536) (K.oW + 8192)))))))))
 
-/-- Entries 6 to 12 of `Â`, and the next three blocks. -/
-def second : Prog isa :=
-  .seq (jblk (kJ K) 1) (.seq (seeds K 6) (.seq (start16 0 (K.oA + 3072) K.oW) (.seq (start16 136 (K.oA + 5120) (K.oW + 8192))
+/-- Entries `e` to `e + 6` of `Â`, and the sponge's next three blocks. -/
+def seven (e : Nat) : Prog isa :=
+  .seq (seeds K e) (.seq (start16 0 (K.oA + 512 * e) K.oW) (.seq (start16 136 (K.oA + 512 * (e + 4)) (K.oW + 8192))
     (.seq (squeezeJ16 K.oW (oHS (kJ K)))
-      (.seq (fin16 0 (K.oA + 3072) K.oW) (fin3At 136 (K.oA + 5120) (K.oW + 8192)))))))
+      (.seq (fin16 0 (K.oA + 512 * e) K.oW) (fin3At 136 (K.oA + 512 * (e + 4)) (K.oW + 8192))))))
 
-/-- The last three entries, and the next three blocks. (The fourth seed, whose state absorbs them, stays another entry's.) -/
-def row (n : String) (b : Prog isa) : Prog isa :=
-  .seq (jblk (kJ K) (K.L.k - 2)) (.seq (seqR (fun i => seedAt i ((K.L.k * K.L.k - 3 + i) / K.L.k) ((K.L.k * K.L.k - 3 + i) % K.L.k)) 0 3)
-    (Encaps.sampleHAt n b (Top16.aP K (K.L.k * K.L.k - 3)) (sc (kJ K).oW)))
+/-- Entries `e` to `e + 2` of `Â`, and the sponge's next three blocks. (The fourth seed, whose state absorbs them, stays
+another entry's.) -/
+def three (n : String) (b : Prog isa) (e : Nat) : Prog isa :=
+  .seq (seqR (fun i => seedAt i ((e + i) / K.L.k) ((e + i) % K.L.k)) 0 3) (Encaps.sampleHAt n b (Top16.aP K e) (sc (kJ K).oW))
+
+/-- Entries 6 to 12 of `Â`, and the next three blocks. -/
+def second : Prog isa := .seq (jblk (kJ K) 1) (seven K 6)
+
+/-- The last three entries, and the next three blocks. -/
+def row (n : String) (b : Prog isa) : Prog isa := .seq (jblk (kJ K) (K.L.k - 2)) (three K n b (K.L.k * K.L.k - 3))
 
 /-- `SamplePolyCBD₂(PRF₂(r', N))` to polynomial `N`. -/
 def cbdJ (A : Arith) (N : Nat) : Prog isa :=

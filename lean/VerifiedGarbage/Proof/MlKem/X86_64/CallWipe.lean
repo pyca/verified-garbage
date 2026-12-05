@@ -97,9 +97,9 @@ theorem encaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
     simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem1024.encapsSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
-    exact encapsSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v ek16HWf1024 ekt16Wf1024 hm hb
-      (encaps16_1024_ctl v m hS hB) (SpSafe.of_all (encaps16_1024_sp v m hS hB))
-      (xdLe_spec (by ek16_xd v c b hS hB kpke1024)) (encapsImp1024.pre s hs) he h1
+    exact encapsSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v ek16HWf1024 ekt16Wf1024 (fun _ => e8Ok1024) hm hb
+      (encaps16_1024_ctl v m hS hB) (SpSafe.of_all (encapsE_1024_sp v m hS hB))
+      (xdLe_spec (encapsE_of (P := fun c => xdLe 32 c = true) (fun _ => by ek16_xd v b b hB hB kpke1024) (by ek16_xd v c b hS hB kpke1024))) (encapsImp1024.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
 theorem decaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
@@ -256,16 +256,6 @@ theorem encapsHSel_of {K : Kem16} (v : Sample4Impl) {P : Prog isa → Prop}
   | some (n, c) => exact h16 n c (v.s16 n c hs)
   | none => exact h
 
-theorem encapsSel_of {K : Kem16} (v : Sample4Impl) {P : Prog isa → Prop}
-    (h16 : ∀ n c b, S16Ok c → BatchHOk16 b → P (kemEncaps16 K v.callee (n, c) b))
-    (h : P (kemEncaps K.L v.callee)) : P (kemEncapsSel K v.callee) := by
-  unfold kemEncapsSel
-  split
-  · rename_i q b hs hb
-    obtain ⟨n, c⟩ := q
-    exact h16 n c b (v.s16 n c hs) (v.batchH16 b hb)
-  · exact h
-
 theorem keyGenHSel_of (v : Sample4Impl) {P : Prog isa → Prop}
     (hH : ∀ (b : Nat → Prog isa) (p : Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
       BatchPOk16 p →
@@ -289,7 +279,7 @@ theorem encapsH_xd (v : Sample4Impl) : (encapsH v.callee).x86_64Depth ≤ 32 :=
 
 theorem encaps_xd (v : Sample4Impl) : (encaps v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c b S B => by ek16_xd v c b S B kpke768) (by s4_xd v))
+    (fun h => absurd h (by decide)) (fun _ c b S B => by ek16_xd v c b S B kpke768) (by s4_xd v))
 
 theorem decaps_xd (v : Sample4Impl) : (decaps v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (decapsSel_of (P := fun c => xdLe 32 c = true) v
@@ -305,7 +295,7 @@ theorem encapsH1024_xd (v : Sample4Impl) : (encapsH1024 v.callee).x86_64Depth �
 
 theorem encaps1024_xd (v : Sample4Impl) : (encaps1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
+    (fun _ b B => by ek16_xd v b b B B MlKem1024.X86_64.kpke1024) (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
 
 theorem decaps1024_xd (v : Sample4Impl) : (decaps1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (decapsSel_of (P := fun c => xdLe 32 c = true) v
