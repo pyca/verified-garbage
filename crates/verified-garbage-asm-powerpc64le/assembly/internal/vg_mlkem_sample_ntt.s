@@ -56,13 +56,13 @@ vg_mlkem_sample_ntt:
 	li %r4, 168
 	li %r5, 0
 	addi %r6, %r31, 840
-	li %r7, 840
+	li %r7, 504
 	addi %r8, %r31, 200
 	bl {vg_keccak_squeeze_scratch}
 	addi %r3, %r31, 840
 	addi %r4, %r30, 0
 	li %r5, 0
-	li %r6, 280
+	li %r6, 168
 20:
 	lbz %r7, 0(%r3)
 	lbz %r8, 1(%r3)
@@ -99,6 +99,98 @@ vg_mlkem_sample_ntt:
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
 	bne %cr0, 20b
+	rldicl %r0, %r5, 56, 8
+	cmpldi %cr0, %r0, 0
+	beq %cr0, 23f
+	b 24f
+23:
+	li %r0, 0
+	std %r0, 0(%r31)
+	std %r0, 8(%r31)
+	std %r0, 16(%r31)
+	std %r0, 24(%r31)
+	std %r0, 32(%r31)
+	std %r0, 40(%r31)
+	std %r0, 48(%r31)
+	std %r0, 56(%r31)
+	std %r0, 64(%r31)
+	std %r0, 72(%r31)
+	std %r0, 80(%r31)
+	std %r0, 88(%r31)
+	std %r0, 96(%r31)
+	std %r0, 104(%r31)
+	std %r0, 112(%r31)
+	std %r0, 120(%r31)
+	std %r0, 128(%r31)
+	std %r0, 136(%r31)
+	std %r0, 144(%r31)
+	std %r0, 152(%r31)
+	std %r0, 160(%r31)
+	std %r0, 168(%r31)
+	std %r0, 176(%r31)
+	std %r0, 184(%r31)
+	std %r0, 192(%r31)
+	addi %r3, %r31, 0
+	li %r4, 168
+	li %r5, 0
+	addi %r6, %r29, 0
+	li %r7, 34
+	addi %r8, %r31, 200
+	bl {vg_keccak_absorb_scratch}
+	addi %r5, %r3, 0
+	addi %r3, %r31, 0
+	li %r4, 168
+	li %r6, 31
+	addi %r7, %r31, 200
+	bl {vg_keccak_pad_scratch}
+	addi %r3, %r31, 0
+	li %r4, 168
+	li %r5, 0
+	addi %r6, %r31, 840
+	li %r7, 840
+	addi %r8, %r31, 200
+	bl {vg_keccak_squeeze_scratch}
+	addi %r3, %r31, 840
+	addi %r4, %r30, 0
+	li %r5, 0
+	li %r6, 280
+25:
+	lbz %r7, 0(%r3)
+	lbz %r8, 1(%r3)
+	lbz %r9, 2(%r3)
+	rldicr %r10, %r8, 60, 3
+	rldicl %r10, %r10, 12, 52
+	add %r10, %r7, %r10
+	rldicl %r11, %r8, 60, 4
+	rldicr %r12, %r9, 4, 59
+	add %r11, %r11, %r12
+	addi %r12, %r10, -3329
+	rldicl %r12, %r12, 1, 63
+	addi %r7, %r5, -256
+	rldicl %r7, %r7, 1, 63
+	and %r12, %r12, %r7
+	cmpldi %cr0, %r12, 0
+	beq %cr0, 26f
+	stw %r10, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, 1
+26:
+	addi %r12, %r11, -3329
+	rldicl %r12, %r12, 1, 63
+	addi %r7, %r5, -256
+	rldicl %r7, %r7, 1, 63
+	and %r12, %r12, %r7
+	cmpldi %cr0, %r12, 0
+	beq %cr0, 27f
+	stw %r11, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, 1
+27:
+	addi %r3, %r3, 3
+	addi %r6, %r6, -1
+	cmpldi %cr0, %r6, 0
+	bne %cr0, 25b
+24:
 	rldicl %r3, %r5, 56, 8
 	ld %r0, 1704(%r31)
 	mtlr %r0

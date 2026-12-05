@@ -23,12 +23,16 @@ import VerifiedGarbage.Proof.Framework.Covers
 
 As on 32-bit ARM (`Proof/MlKem/Arm/Sample.lean`). The phases of the
 function, each proved from the state the previous one leaves: the registers
-saved and the Keccak state zeroed (`setup_ok`), the seed absorbed, the
-padding, 840 bytes squeezed (`absorb_phase`, `pad_phase`, `squeeze_phase`,
-calls of the sponge functions verified against `Proof.Sha3.absorbPPC64LE`, …,
-by `call_ok`), then the loop of Algorithm 7 over the 280 chunks (`body_ok`,
-with the invariant `Inv`: the coefficients sampled from the first `t`
-chunks, `sampleAfter`), and the result. What every phase keeps is `SEnv`.
+saved (`save_env`); then a try with `N` chunks (`try_ok`): the Keccak state
+zeroed (`zero_ok`), the seed absorbed, the padding, `3 N` bytes squeezed
+(`absorb_phase`, `pad_phase`, `squeeze_phase`, calls of the sponge
+functions verified against `Proof.Sha3.absorbPPC64LE`, …, by `call_ok`),
+then the loop of Algorithm 7 over the `N` chunks (`body_ok`, with the
+invariant `Inv`: the coefficients sampled from the first `t` chunks,
+`sampleAfter`). The first try has `N = 168`; if it leaves 256 coefficients,
+they are those of 280 chunks (`sampleAfter_full`), and otherwise the second
+try, with `N = 280`, starts again from `SEnv`, as on RISC-V
+(`Proof/MlKem/RISCV64/Sample.lean`). What every phase keeps is `SEnv`.
 -/
 
 @[expose] public section
@@ -198,10 +202,9 @@ theorem stateAt_zero {m : Mem} {p : Addr} (h : ∀ j < 25, m.readW (p + BitVec.o
 
 /-- The arguments moved and the registers saved. -/
 theorem save_ok {s₀ : State} (hp : Pre s₀) :
-    WP isa (.block [.mflr .r0, .store .d .r29 .r5 1680, .store .d .r30 .r5 1688, .store .d .r31 .r5 1696,
-      .store .d .r0 .r5 1704, mov .r29 .r3, mov .r30 .r4, mov .r31 .r5, .li .r0 0]) s₀ fun s =>
+    WP isa (.block sampleSave) s₀ fun s =>
         (∀ r ∈ preserved, r ≠ .r29 → r ≠ .r30 → r ≠ .r31 → s.gpr r = s₀.gpr r) ∧
-        s.gpr .r29 = SEED s₀ ∧ s.gpr .r30 = A s₀ ∧ s.gpr .r31 = S s₀ ∧ s.gpr .r0 = 0 ∧
+        s.gpr .r29 = SEED s₀ ∧ s.gpr .r30 = A s₀ ∧ s.gpr .r31 = S s₀ ∧
         s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.sp = s₀.sp ∧ s.lr = s₀.lr ∧
         s.mem = (((s₀.mem.writeW (S s₀ + BitVec.ofNat 64 1680) (s₀.gpr .r29)).writeW
           (S s₀ + BitVec.ofNat 64 1688) (s₀.gpr .r30)).writeW (S s₀ + BitVec.ofNat 64 1696) (s₀.gpr .r31)).writeW
@@ -210,7 +213,7 @@ theorem save_ok {s₀ : State} (hp : Pre s₀) :
   have w1688 := s_in hp (o := 1688) (n := 8) (by decide)
   have w1696 := s_in hp (o := 1696) (n := 8) (by decide)
   have w1704 := s_in hp (o := 1704) (n := 8) (by decide)
-  prun [w1680, w1688, w1696, w1704]
+  prun [sampleSave, w1680, w1688, w1696, w1704]
   refine ⟨fun r hr a b c => ?_, by repeat' constructor⟩
   have h0 : r ≠ .r0 := by rintro rfl; simp [preserved] at hr
   simp only [RegUpd.gpr_write, a, b, c, h0, ite_false]
@@ -221,40 +224,40 @@ theorem readW_writeW_off (B : Addr) (m : Mem) {x y : Nat} (v : BitVec 64) (h : x
     (m.writeW (B + BitVec.ofNat 64 y) v).readW (B + BitVec.ofNat 64 x) 64 = m.readW (B + BitVec.ofNat 64 x) 64 :=
   Mem.readW_writeW_sep (Offset.sep B h hx hy) (by decide)
 
-theorem setup_ok {s₀ : State} (hp : Pre s₀) :
-    WP isa (.block sampleSetup) s₀ fun s => SEnv s₀ s ∧ stateAt s.mem (S s₀) = Spec.Sha3.zero := by
+/-- The registers saved: `SEnv` holds. -/
+theorem save_env {s₀ : State} (hp : Pre s₀) : WP isa (.block sampleSave) s₀ (SEnv s₀) := by
   have fs := hp.fs
-  rw [show sampleSetup = ([.mflr .r0, .store .d .r29 .r5 1680, .store .d .r30 .r5 1688, .store .d .r31 .r5 1696,
-      .store .d .r0 .r5 1704, mov .r29 .r3, mov .r30 .r4, mov .r31 .r5, .li .r0 0] : List Instr) ++
-      (List.range 25).flatMap fun k => [.store .d .r0 .r31 (8 * k)] from rfl, WP.block_append_iff]
-  refine WP.mono (save_ok hp) fun s₁ ⟨gcs, g29, g30, g31, g0, rd, wr, sp, lr, m⟩ => ?_
-  refine WP.mono (zeroLanes_ok .r31 (by decide) g0 fun k hk => by
-    rw [g31, wr]; exact s_in hp (by omega_using [hk])) fun s h => ?_
-  have hf := h.frame
-  have hz := h.zero
-  rw [g31] at hf hz
-  have d200 : ∀ r ∈ [(⟨S s₀, 200⟩ : Region)], (⟨S s₀ + BitVec.ofNat 64 1680, 32⟩ : Region).Disjoint r := by
-    intro r hr; rw [List.mem_singleton] at hr; subst hr
-    have := s_disj hp (o₁ := 1680) (n₁ := 32) (o₂ := 0) (n₂ := 200) (by omega_using []) (by omega_using []) (by omega_using [])
-    rwa [BitVec.add_zero] at this
-  have k : ∀ d, 1680 ≤ d → d + 8 ≤ 1712 →
-      s.mem.readW (S s₀ + BitVec.ofNat 64 d) 64 = s₁.mem.readW (S s₀ + BitVec.ofNat 64 d) 64 :=
-    fun d h₁ h₂ => hf.readW (Offset.contains _ h₁ (by omega_using [h₂]) (by omega_using [])) d200 (by decide)
+  refine WP.mono (save_ok hp) fun s ⟨gcs, g29, g30, g31, rd, wr, sp, lr, m⟩ => ?_
   have fr : Frame [⟨S s₀, 2048⟩] s₀.mem s.mem := by
-    refine Frame.trans (m₂ := s₁.mem) ?_ (hf.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      rw [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by decide)⟩)
     rw [m]
     refine ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _ ?_).writeW
       (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _ ?_ <;>
       exact Offset.contains_base _ (by omega_using []) (by omega_using [])
-  refine ⟨⟨by rw [h.gpr]; exact g29, by rw [h.gpr]; exact g30, by rw [h.gpr]; exact g31, h.rd.trans rd,
-    h.wr.trans wr, h.sp.trans sp, fun r hr a b c => by rw [h.gpr]; exact gcs r hr a b c, ?_, ?_, ?_, ?_, ?_⟩,
-    stateAt_zero hz⟩
+  refine ⟨g29, g30, g31, rd, wr, sp, gcs, ?_, ?_, ?_, ?_, ?_⟩
   all_goals first
-    | (rw [k _ (by omega_using []) (by omega_using []), m]
+    | (rw [m]
        simp (disch := decide) only [readW_writeW_off, Mem.readW_writeW_self64])
     | exact bytesAt_frame fr (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.seed_s)
         (by decide)
+
+/-- The Keccak state zeroed, from any state of `SEnv`. -/
+theorem zero_ok {s₀ s : State} (hp : Pre s₀) (h : SEnv s₀ s) :
+    WP isa (.block (zeroState .r31)) s fun s' => SEnv s₀ s' ∧ stateAt s'.mem (S s₀) = Spec.Sha3.zero := by
+  rw [zeroState, List.singleton_append]
+  refine WP.block_cons_iff.2 ⟨_, exec_li (imm := 0) (by decide), ?_⟩
+  have g31 : (s.write .r0 (BitVec.ofNat 64 0)).gpr .r31 = S s₀ := by
+    rw [RegUpd.gpr_write_of_ne _ _ (by decide : ¬Reg.r31 = Reg.r0)]; exact h.r31
+  refine WP.mono (zeroLanes_ok .r31 (by decide) (RegUpd.gpr_write_self _ .r0 _)
+    fun k hk => by rw [g31, RegUpd.wr_write, h.wr]; exact s_in hp (by omega_using [hk])) fun s' hz => ?_
+  have hf := hz.frame
+  have hz0 := hz.zero
+  rw [g31] at hf hz0
+  refine ⟨h.frame hp (rs := [⟨S s₀, 200⟩]) hf
+    (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact .inl ⟨0, 200, by decide, by rw [BitVec.add_zero]⟩)
+    (fun r hr => by rw [hz.gpr, gpr_write_pres hr (by decide)])
+    (by rw [hz.rd, RegUpd.rd_write]) (by rw [hz.wr, RegUpd.wr_write]) (by rw [hz.sp, RegUpd.sp_write]),
+    stateAt_zero hz0⟩
 
 /-! ## Calls -/
 
@@ -328,13 +331,13 @@ theorem wrS {s₀ : State} {r : Region} (hr : r ∈ [(⟨S s₀, 200⟩ : Region
   · exact ⟨200, 640, by decide, rfl⟩
 
 /-- The state, the output and the sponge's working space, in `scratch`. -/
-theorem wrSq {s₀ : State} {r : Region} (hr : r ∈ [(⟨S s₀, 200⟩ : Region), ⟨S s₀ + BitVec.ofNat 64 840, 840⟩,
-    ⟨S s₀ + BitVec.ofNat 64 200, 640⟩]) :
+theorem wrSq {s₀ : State} {len : Nat} (hl : len ≤ 840) {r : Region}
+    (hr : r ∈ [(⟨S s₀, 200⟩ : Region), ⟨S s₀ + BitVec.ofNat 64 840, len⟩, ⟨S s₀ + BitVec.ofNat 64 200, 640⟩]) :
     ∃ o n, o + n ≤ 1680 ∧ r = ⟨S s₀ + BitVec.ofNat 64 o, n⟩ := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact ⟨0, 200, by decide, by rw [BitVec.add_zero]⟩
-  · exact ⟨840, 840, by decide, rfl⟩
+  · exact ⟨840, len, by omega_using [hl], rfl⟩
   · exact ⟨200, 640, by decide, rfl⟩
 
 section
@@ -436,44 +439,48 @@ theorem pad_phase {s : State} (h : SEnv s₀ s) (hr : Repr s.mem (S s₀) 168 (B
       g3, g4, g5, g6, hm, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, shakeSuffix64] at hpost
     exact hpost (B s₀) hr (by simp [B, VG.Proof.MlKem.bytesAt_length])
 
-theorem squeezeArgs_ok {s : State} (h : SEnv s₀ s) :
-    WP isa (.block squeezeArgs) s fun t => SEnv s₀ t ∧ t.mem = s.mem ∧ t.gpr .r3 = S s₀ ∧
+theorem squeezeArgs_ok {s : State} {len : Nat} (hl : len ≤ 840) (h : SEnv s₀ s) :
+    WP isa (.block (squeezeArgs len)) s fun t => SEnv s₀ t ∧ t.mem = s.mem ∧ t.gpr .r3 = S s₀ ∧
       t.gpr .r4 = BitVec.ofNat 64 168 ∧ t.gpr .r5 = BitVec.ofNat 64 0 ∧
-      t.gpr .r6 = S s₀ + BitVec.ofNat 64 840 ∧ t.gpr .r7 = BitVec.ofNat 64 840 ∧
+      t.gpr .r6 = S s₀ + BitVec.ofNat 64 840 ∧ t.gpr .r7 = BitVec.ofNat 64 len ∧
       t.gpr .r8 = S s₀ + BitVec.ofNat 64 200 := by
-  prun [squeezeArgs, h.r31]
+  have hl' : len < 32768 := by omega_using [hl]
+  prun [squeezeArgs, h.r31, hl']
   exact ⟨h.regs hp rfl (by pres_tac) rfl rfl rfl, trivial⟩
 
-theorem squeeze_pre {t : State} (ht : SEnv s₀ t) (g3 : t.gpr .r3 = S s₀) (g4 : t.gpr .r4 = BitVec.ofNat 64 168) (g5 : t.gpr .r5 = BitVec.ofNat 64 0)
-    (g6 : t.gpr .r6 = S s₀ + BitVec.ofNat 64 840) (g7 : t.gpr .r7 = BitVec.ofNat 64 840)
+theorem squeeze_pre {t : State} {len : Nat} (hl : len ≤ 840) (ht : SEnv s₀ t) (g3 : t.gpr .r3 = S s₀)
+    (g4 : t.gpr .r4 = BitVec.ofNat 64 168) (g5 : t.gpr .r5 = BitVec.ofNat 64 0)
+    (g6 : t.gpr .r6 = S s₀ + BitVec.ofNat 64 840) (g7 : t.gpr .r7 = BitVec.ofNat 64 len)
     (g8 : t.gpr .r8 = S s₀ + BitVec.ofNat 64 200) :
-    Proof.Sha3.squeezePPC64LE.pre (t.callEntry.withRegions [] [⟨S s₀, 200⟩, ⟨S s₀ + BitVec.ofNat 64 840, 840⟩, ⟨S s₀ + BitVec.ofNat 64 200, 640⟩]) := by
+    Proof.Sha3.squeezePPC64LE.pre (t.callEntry.withRegions [] [⟨S s₀, 200⟩, ⟨S s₀ + BitVec.ofNat 64 840, len⟩, ⟨S s₀ + BitVec.ofNat 64 200, 640⟩]) := by
   have hsp48 := hp.sp48
+  have hm : len % 18446744073709551616 = len := Nat.mod_eq_of_lt (by omega_using [hl])
   simp only [Proof.Sha3.squeezePPC64LE, State.withRegions_rd, State.withRegions_wr, State.withRegions_sp,
     State.callEntry_sp, gpr_ce _ _ _ (by decide : Reg.r3 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r4 ∉ linkRegs),
     gpr_ce _ _ _ (by decide : Reg.r5 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r6 ∉ linkRegs),
     gpr_ce _ _ _ (by decide : Reg.r7 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r8 ∉ linkRegs),
-    g3, g4, g5, g6, g7, g8, ht.sp, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
-  exact ⟨trivial, trivial, st_off hp (by decide) (by decide), st_off hp (by decide) (by decide),
-    s_disj hp (by decide) (by decide) (by decide), hsp48, stk_st hp, stk_off hp (by decide),
+    g3, g4, g5, g6, g7, g8, ht.sp, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, hm]
+  exact ⟨trivial, trivial, st_off hp (by decide) (by omega_using [hl]), st_off hp (by decide) (by decide),
+    s_disj hp (by omega_using []) (by omega_using [hl]) (by decide), hsp48, stk_st hp, stk_off hp (by omega_using [hl]),
     stk_off hp (by decide), by decide, by decide⟩
 
-theorem squeeze_phase {s : State} (h : SEnv s₀ s)
+theorem squeeze_phase {s : State} {len : Nat} (hl : len ≤ 840) (h : SEnv s₀ s)
     (hst : stateAt s.mem (S s₀) = VG.Proof.MlKem.padded 168 Spec.Sha3.shakeSuffix (B s₀)) :
-    WP isa (.seq (.block squeezeArgs) (.call "vg_keccak_squeeze_scratch" Impl.Sha3.PPC64LE.Stream.squeeze)) s
-      fun s' => SEnv s₀ s' ∧ Spec.Sha3.bytesAt s'.mem (S s₀ + BitVec.ofNat 64 840) 840 = xof (B s₀) 840 := by
-  refine WP.seq (WP.mono (squeezeArgs_ok hp h) fun t ⟨ht, hm, g3, g4, g5, g6, g7, g8⟩ => ?_)
+    WP isa (.seq (.block (squeezeArgs len)) (.call "vg_keccak_squeeze_scratch" Impl.Sha3.PPC64LE.Stream.squeeze)) s
+      fun s' => SEnv s₀ s' ∧ Spec.Sha3.bytesAt s'.mem (S s₀ + BitVec.ofNat 64 840) len = xof (B s₀) len := by
+  refine WP.seq (WP.mono (squeezeArgs_ok hp hl h) fun t ⟨ht, hm, g3, g4, g5, g6, g7, g8⟩ => ?_)
   have hsp48 := hp.sp48
+  have hlm : len % 18446744073709551616 = len := Nat.mod_eq_of_lt (by omega_using [hl])
   refine call_ok hp ht (k := Proof.Sha3.squeezePPC64LE) Proof.Sha3.PPC64LE.Stream.squeeze_correct squeeze_sdepth
-    (rd := []) (wr := [⟨S s₀, 200⟩, ⟨S s₀ + BitVec.ofNat 64 840, 840⟩, ⟨S s₀ + BitVec.ofNat 64 200, 640⟩]) ?_
-    (fun r hr => absurd hr List.not_mem_nil) (fun r hr => wrSq hr)
+    (rd := []) (wr := [⟨S s₀, 200⟩, ⟨S s₀ + BitVec.ofNat 64 840, len⟩, ⟨S s₀ + BitVec.ofNat 64 200, 640⟩]) ?_
+    (fun r hr => absurd hr List.not_mem_nil) (fun r hr => wrSq hl hr)
     fun s' hs' _ _ hpost => ⟨hs', ?_⟩
-  · exact squeeze_pre hp ht g3 g4 g5 g6 g7 g8
+  · exact squeeze_pre hp hl ht g3 g4 g5 g6 g7 g8
   · simp only [Proof.Sha3.squeezePPC64LE, State.withRegions_mem, State.callEntry_mem,
       gpr_ce _ _ _ (by decide : Reg.r3 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r4 ∉ linkRegs),
       gpr_ce _ _ _ (by decide : Reg.r5 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r6 ∉ linkRegs),
       gpr_ce _ _ _ (by decide : Reg.r7 ∉ linkRegs), g3, g4, g5, g6, g7, hm, BitVec.toNat_ofNat, Nat.reducePow,
-      Nat.reduceMod] at hpost
+      Nat.reduceMod, hlm] at hpost
     rw [hpost.1, hst, VG.Proof.MlKem.xof_eq]
 
 end
@@ -500,10 +507,11 @@ theorem stepCap_eq {a : List Zq} (ha : a.length ≤ 256) (c₀ c₁ c₂ : Byte)
       unfold accD; simp only [hl, and_true]
     rw [e1]; rfl
 
-/-- The loop's state, with the coefficients `L` sampled so far. -/
-structure LS (s₀ : State) (L : List Zq) (s : State) : Prop where
+/-- The loop's state, over `N` chunks, with the coefficients `L` sampled so far. -/
+structure LS (N : Nat) (s₀ : State) (L : List Zq) (s : State) : Prop where
   env : SEnv s₀ s
-  buf : Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) 840 = xof (B s₀) 840
+  hN : N ≤ 280
+  buf : Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) (3 * N) = xof (B s₀) (3 * N)
   r4 : s.gpr .r4 = A s₀ + BitVec.ofNat 64 (4 * L.length)
   r5 : s.gpr .r5 = BitVec.ofNat 64 L.length
   len : L.length ≤ 256
@@ -517,9 +525,9 @@ structure Keep (s s' : State) : Prop where
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
 
-theorem LS.keep {s₀ s s' : State} (hp : Pre s₀) {L : List Zq} (h : LS s₀ L s) (hk : Keep s s')
-    (h4 : s'.gpr .r4 = s.gpr .r4) (h5 : s'.gpr .r5 = s.gpr .r5) : LS s₀ L s' :=
-  ⟨h.env.regs hp hk.mem hk.gp hk.rd hk.wr hk.sp, hk.mem ▸ h.buf, h4.trans h.r4, h5.trans h.r5,
+theorem LS.keep {N : Nat} {s₀ s s' : State} (hp : Pre s₀) {L : List Zq} (h : LS N s₀ L s) (hk : Keep s s')
+    (h4 : s'.gpr .r4 = s.gpr .r4) (h5 : s'.gpr .r5 = s.gpr .r5) : LS N s₀ L s' :=
+  ⟨h.env.regs hp hk.mem hk.gp hk.rd hk.wr hk.sp, h.hN, hk.mem ▸ h.buf, h4.trans h.r4, h5.trans h.r5,
     h.len, fun k hk' => hk.mem ▸ h.coeff k hk'⟩
 
 theorem Keep.env' {s₀ s s' : State} (hk : Keep s s') (hp : Pre s₀) (h : SEnv s₀ s) : SEnv s₀ s' :=
@@ -622,9 +630,9 @@ theorem getD_append_single {L : List Zq} {x : Zq} {k : Nat} (hk : k < L.length +
   · rename_i h
     rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega_using [h]), show k - L.length = 0 by omega_using [hk]]; rfl
 
-theorem accept_ok {s₀ s : State} (hp : Pre s₀) {L : List Zq} (h : LS s₀ L s) {d : Reg}
+theorem accept_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) {L : List Zq} (h : LS N s₀ L s) {d : Reg}
     {v : BitVec 64} (hv : s.gpr d = v) (hv4 : v.toNat < 4096) (hz : s.gpr .r12 = accR v (s.gpr .r5)) :
-    WP isa (accept d) s fun t => LS s₀ (accD L v.toNat) t ∧ ∀ r, r ≠ .r4 → r ≠ .r5 → t.gpr r = s.gpr r := by
+    WP isa (accept d) s fun t => LS N s₀ (accD L v.toNat) t ∧ ∀ r, r ≠ .r4 → r ≠ .r5 → t.gpr r = s.gpr r := by
   have hl := h.len
   have hj : (s.gpr .r5).toNat = L.length := by
     rw [h.r5, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl])]
@@ -655,14 +663,15 @@ theorem accept_ok {s₀ s : State} (hp : Pre s₀) {L : List Zq} (h : LS s₀ L 
       prun [exec_store_w, h.r4, h.r5, hv, iA]
       refine ⟨by trivial, by trivial, by trivial, fun r h4 h5 => ?_, by trivial⟩
       simp only [RegUpd.gpr_write, h4, h5, ite_false]
-    refine WP.mono hblk fun t ⟨m, r4, r5, rr, rd, wr, sp⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, rr⟩
+    have hN := h.hN
+    refine WP.mono hblk fun t ⟨m, r4, r5, rr, rd, wr, sp⟩ => ⟨⟨?_, hN, ?_, ?_, ?_, ?_, ?_⟩, rr⟩
     · refine h.env.frameA hp (by rw [m]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ cA)
         (fun r hr => rr r (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr))
         rd wr sp
-    · rw [m, bytesAt_writeW_sep _ _ _ (fun x h₁ h₂ => ?_) (by decide)]
+    · rw [m, bytesAt_writeW_sep _ _ _ (fun x h₁ h₂ => ?_) (by omega_using [hN])]
       · exact h.buf
       · exact hp.a_s _ (cA.byte h₂) (s_sub (s₀ := s₀) (o := 840) (n := 840) (by decide) _
-          (by simp only [Region.Contains]; omega_using [h₁]))
+          (by simp only [Region.Contains]; omega_using [h₁, hN]))
     · rw [r4, List.length_append, List.length_singleton]; exact ptr_succ _ 4 _
     · rw [r5, List.length_append, List.length_singleton, BitVec.ofNat_add]
     · simp only [List.length_append, List.length_singleton]; omega_using [hy]
@@ -684,23 +693,24 @@ theorem accept_ok {s₀ s : State} (hp : Pre s₀) {L : List Zq} (h : LS s₀ L 
 abbrev Ls (s₀ : State) (t : Nat) : List Zq := sampleAfter [] (VG.Proof.MlKem.xofByte (B s₀)) t
 
 /-- After `t` iterations. -/
-structure Inv (s₀ : State) (t : Nat) (s : State) : Prop where
-  ls : LS s₀ (Ls s₀ t) s
+structure Inv (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
+  ls : LS N s₀ (Ls s₀ t) s
   r3 : s.gpr .r3 = S s₀ + BitVec.ofNat 64 (840 + 3 * t)
-  r6 : s.gpr .r6 = BitVec.ofNat 64 (280 - t)
+  r6 : s.gpr .r6 = BitVec.ofNat 64 (N - t)
 
-theorem buf_byte {s₀ s : State} (hp : Pre s₀) {L : List Zq} (h : LS s₀ L s) {t k : Nat} (ht : t < 280) (hk : k < 3) :
+theorem buf_byte {N : Nat} {s₀ s : State} (hp : Pre s₀) {L : List Zq} (h : LS N s₀ L s) {t k : Nat} (ht : t < N) (hk : k < 3) :
     InRegions (s.rd ++ s.wr) (S s₀ + BitVec.ofNat 64 (840 + 3 * t) + BitVec.ofNat 64 k) 1 ∧
     s.mem (S s₀ + BitVec.ofNat 64 (840 + 3 * t) + BitVec.ofNat 64 k) =
       VG.Proof.MlKem.xofByte (B s₀) (3 * t + k) := by
   have fs := hp.fs
+  have hN := h.hN
   refine ⟨?_, ?_⟩
   · rw [ptr_add, h.env.rd, h.env.wr]
     exact ⟨⟨S s₀, 2048⟩, List.mem_append_right _ (by rw [hp.wr]; simp),
-      Offset.contains_base _ (by omega_using [ht, hk]) (by omega_using [ht, hk])⟩
+      Offset.contains_base _ (by omega_using [ht, hk, hN]) (by omega_using [ht, hk, hN])⟩
   · rw [show S s₀ + BitVec.ofNat 64 (840 + 3 * t) + BitVec.ofNat 64 k =
         S s₀ + BitVec.ofNat 64 840 + BitVec.ofNat 64 (3 * t + k) by rw [ptr_add, ptr_add, Nat.add_assoc],
-      ← bytesAt_getD s.mem (S s₀ + BitVec.ofNat 64 840) (show 3 * t + k < 840 by omega_using [ht, hk]), h.buf,
+      ← bytesAt_getD s.mem (S s₀ + BitVec.ofNat 64 840) (show 3 * t + k < 3 * N by omega_using [ht, hk]), h.buf,
       VG.Proof.MlKem.xof_getD _ (by omega_using [ht, hk])]
 
 theorem cand1_lt (b₀ b₁ : Byte) : (cand1 b₀ b₁).toNat < 4096 := by
@@ -722,34 +732,34 @@ abbrev D2 (s₀ : State) (t : Nat) : BitVec 64 :=
   cand2 (VG.Proof.MlKem.xofByte (B s₀) (3 * t + 1)) (VG.Proof.MlKem.xofByte (B s₀) (3 * t + 2))
 
 /-- After the candidates of chunk `t` and the test of the first. -/
-structure P1 (s₀ : State) (t : Nat) (s : State) : Prop where
-  ls : LS s₀ (Ls s₀ t) s
+structure P1 (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
+  ls : LS N s₀ (Ls s₀ t) s
   r3 : s.gpr .r3 = S s₀ + BitVec.ofNat 64 (840 + 3 * t)
-  r6 : s.gpr .r6 = BitVec.ofNat 64 (280 - t)
+  r6 : s.gpr .r6 = BitVec.ofNat 64 (N - t)
   r10 : s.gpr .r10 = D1 s₀ t
   r11 : s.gpr .r11 = D2 s₀ t
   r12 : s.gpr .r12 = accR (D1 s₀ t) (BitVec.ofNat 64 (Ls s₀ t).length)
 
 /-- After the first candidate. -/
-structure P2 (s₀ : State) (t : Nat) (s : State) : Prop where
-  ls : LS s₀ (accD (Ls s₀ t) (D1 s₀ t).toNat) s
+structure P2 (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
+  ls : LS N s₀ (accD (Ls s₀ t) (D1 s₀ t).toNat) s
   r3 : s.gpr .r3 = S s₀ + BitVec.ofNat 64 (840 + 3 * t)
-  r6 : s.gpr .r6 = BitVec.ofNat 64 (280 - t)
+  r6 : s.gpr .r6 = BitVec.ofNat 64 (N - t)
   r11 : s.gpr .r11 = D2 s₀ t
 
 /-- After the test of the second candidate. -/
-structure P3 (s₀ : State) (t : Nat) (s : State) : Prop where
-  p2 : P2 s₀ t s
+structure P3 (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
+  p2 : P2 N s₀ t s
   r12 : s.gpr .r12 = accR (D2 s₀ t) (BitVec.ofNat 64 (accD (Ls s₀ t) (D1 s₀ t).toNat).length)
 
 /-- After the second candidate. -/
-structure P4 (s₀ : State) (t : Nat) (s : State) : Prop where
-  ls : LS s₀ (Ls s₀ (t + 1)) s
+structure P4 (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
+  ls : LS N s₀ (Ls s₀ (t + 1)) s
   r3 : s.gpr .r3 = S s₀ + BitVec.ofNat 64 (840 + 3 * t)
-  r6 : s.gpr .r6 = BitVec.ofNat 64 (280 - t)
+  r6 : s.gpr .r6 = BitVec.ofNat 64 (N - t)
 
-theorem piece1 {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < 280) (h : Inv s₀ t s) :
-    WP isa (.block (candidates ++ acceptTest .r10)) s (P1 s₀ t) := by
+theorem piece1 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < N) (h : Inv N s₀ t s) :
+    WP isa (.block (candidates ++ acceptTest .r10)) s (P1 N s₀ t) := by
   obtain ⟨i0, v0⟩ := buf_byte hp h.ls ht (k := 0) (by decide)
   obtain ⟨i1, v1⟩ := buf_byte hp h.ls ht (k := 1) (by decide)
   obtain ⟨i2, v2⟩ := buf_byte hp h.ls ht (k := 2) (by decide)
@@ -758,26 +768,26 @@ theorem piece1 {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < 280) (h : In
   simp only [v0, v1, v2] at r10 r11 r12
   exact ⟨h.ls.keep hp k₁ r4 (r5.trans h.ls.r5.symm), r3, r6.trans h.r6, r10, r11, r12⟩
 
-theorem piece2 {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P1 s₀ t s) :
-    WP isa (accept .r10) s (P2 s₀ t) :=
+theorem piece2 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P1 N s₀ t s) :
+    WP isa (accept .r10) s (P2 N s₀ t) :=
   WP.mono (accept_ok hp h.ls (d := .r10) h.r10 (cand1_lt _ _) (by rw [h.r12, h.ls.r5]))
     fun _ ⟨ls, rr⟩ => ⟨ls, (rr .r3 (by decide) (by decide)).trans h.r3, (rr .r6 (by decide) (by decide)).trans h.r6,
       (rr .r11 (by decide) (by decide)).trans h.r11⟩
 
-theorem piece3 {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P2 s₀ t s) :
-    WP isa (.block (acceptTest .r11)) s (P3 s₀ t) :=
+theorem piece3 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P2 N s₀ t s) :
+    WP isa (.block (acceptTest .r11)) s (P3 N s₀ t) :=
   WP.mono (blk2_ok h.ls.r5 h.r11) fun _ ⟨r12, r3, r4, r5, r6, r11, k⟩ =>
     ⟨⟨h.ls.keep hp k r4 (r5.trans h.ls.r5.symm), r3.trans h.r3, r6.trans h.r6, r11⟩, r12⟩
 
-theorem piece4 {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P3 s₀ t s) :
-    WP isa (accept .r11) s (P4 s₀ t) :=
+theorem piece4 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P3 N s₀ t s) :
+    WP isa (accept .r11) s (P4 N s₀ t) :=
   WP.mono (accept_ok hp h.p2.ls (d := .r11) h.p2.r11 (cand2_lt _ _) (by rw [h.r12, h.p2.ls.r5]))
     fun _ ⟨ls, rr⟩ => ⟨by rw [Ls_succ s₀ t (sampleAfter_length_le (by simp) _ t)]; exact ls,
       (rr .r3 (by decide) (by decide)).trans h.p2.r3, (rr .r6 (by decide) (by decide)).trans h.p2.r6⟩
 
-theorem piece5 {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < 280) (h : P4 s₀ t s) :
+theorem piece5 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < N) (h : P4 N s₀ t s) :
     WP isa (.block [.addi .r3 .r3 3, .subi .r6 .r6 1]) s
-      fun s' => Inv s₀ (t + 1) s' ∧ (s'.gpr .r6 != 0) = decide (t + 1 ≠ 280) := by
+      fun s' => Inv N s₀ (t + 1) s' ∧ (s'.gpr .r6 != 0) = decide (t + 1 ≠ N) := by
   have hk : WP isa (.block [.addi .r3 .r3 3, .subi .r6 .r6 1]) s fun s' =>
       s'.gpr .r3 = s.gpr .r3 + BitVec.ofNat 64 3 ∧ s'.gpr .r6 = s.gpr .r6 - BitVec.ofNat 64 1 ∧
       s'.gpr .r4 = s.gpr .r4 ∧ s'.gpr .r5 = s.gpr .r5 ∧ Keep s s' := by
@@ -786,25 +796,26 @@ theorem piece5 {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < 280) (h : P4
   refine WP.mono hk fun s' ⟨r3, r6, r4, r5, k⟩ => ⟨⟨h.ls.keep hp k r4 r5, ?_, ?_⟩, ?_⟩
   · rw [r3, h.r3, ptr_add, show 840 + 3 * t + 3 = 840 + 3 * (t + 1) by omega_using []]
   · rw [r6, h.r6]; exact count_sub ht
-  · rw [r6, h.r6, count_sub ht]; exact count_nz ht (by decide)
+  · rw [r6, h.r6, count_sub ht]; exact count_nz ht (by have := h.ls.hN; omega_using [this])
 
-theorem body_ok {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < 280) (h : Inv s₀ t s) :
-    WP isa rejBody s fun s' => Inv s₀ (t + 1) s' ∧ (s'.gpr .r6 != 0) = decide (t + 1 ≠ 280) :=
+theorem body_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < N) (h : Inv N s₀ t s) :
+    WP isa rejBody s fun s' => Inv N s₀ (t + 1) s' ∧ (s'.gpr .r6 != 0) = decide (t + 1 ≠ N) :=
   WP.seq (WP.mono (piece1 hp ht h) fun _ h₁ => WP.seq (WP.mono (piece2 hp h₁) fun _ h₂ =>
     WP.seq (WP.mono (piece3 hp h₂) fun _ h₃ => WP.seq (WP.mono (piece4 hp h₃) fun _ h₄ => piece5 hp ht h₄))))
 
 /-! ## The whole function -/
 
-theorem init_ok {s₀ s : State} (hp : Pre s₀) (h : SEnv s₀ s)
-    (hb : Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) 840 = xof (B s₀) 840) :
-    WP isa (.block [.addi .r3 .r31 840, mov .r4 .r30, .li .r5 0, .li .r6 280]) s (Inv s₀ 0) := by
-  have hk : WP isa (.block [.addi .r3 .r31 840, mov .r4 .r30, .li .r5 0, .li .r6 280]) s fun s' =>
+theorem init_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) (hN : N ≤ 280) (h : SEnv s₀ s)
+    (hb : Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) (3 * N) = xof (B s₀) (3 * N)) :
+    WP isa (.block (loopInit N)) s (Inv N s₀ 0) := by
+  have hk : WP isa (.block (loopInit N)) s fun s' =>
       s'.gpr .r3 = S s₀ + BitVec.ofNat 64 840 ∧ s'.gpr .r4 = A s₀ ∧ s'.gpr .r5 = BitVec.ofNat 64 0 ∧
-        s'.gpr .r6 = BitVec.ofNat 64 280 ∧ Keep s s' := by
-    prun [h.r30, h.r31]
+        s'.gpr .r6 = BitVec.ofNat 64 N ∧ Keep s s' := by
+    have hN' : N < 32768 := by omega_using [hN]
+    prun [loopInit, h.r30, h.r31, hN']
     refine ⟨?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩⟩ <;> first | exact trivial | rfl | pres_tac
   refine WP.mono hk fun s' ⟨r3, r4, r5, r6, k⟩ =>
-    ⟨⟨k.env' hp h, k.mem ▸ hb, ?_, ?_, by simp [Ls, sampleAfter], fun _ h => ?_⟩, r3, r6⟩
+    ⟨⟨k.env' hp h, hN, k.mem ▸ hb, ?_, ?_, by simp [Ls, sampleAfter], fun _ h => ?_⟩, r3, r6⟩
   · rw [r4]; simp [Ls, sampleAfter]
   · rw [r5]; simp [Ls, sampleAfter]
   · simp [Ls, sampleAfter] at h
@@ -827,8 +838,9 @@ structure Done (s₀ s : State) : Prop where
   r3 : s.gpr .r3 = (if (Ls s₀ 280).length = 256 then 1 else 0)
   coeff : ∀ k < (Ls s₀ 280).length, coeffAt s.mem (A s₀) k = BitVec.ofNat 32 ((Ls s₀ 280).getD k 0).val
 
-theorem end_ok {s₀ s : State} (hp : Pre s₀) (h : Inv s₀ 280 s) : WP isa (.block sampleEnd) s (Done s₀) := by
-  have e := h.ls.env
+theorem end_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) (h : LS N s₀ (Ls s₀ 280) s) :
+    WP isa (.block sampleEnd) s (Done s₀) := by
+  have e := h.env
   have i1680 : InRegions (s.rd ++ s.wr) (S s₀ + BitVec.ofNat 64 1680) 8 :=
     ⟨⟨S s₀, 2048⟩, List.mem_append_right _ (by rw [e.wr, hp.wr]; simp),
       Offset.contains_base _ (by decide) (by have := hp.fs; omega_using [])⟩
@@ -858,16 +870,42 @@ theorem end_ok {s₀ s : State} (hp : Pre s₀) (h : Inv s₀ 280 s) : WP isa (.
     by_cases c : r = .r31
     · subst c; exact r31
     exact (cs r hr a b c).trans (e.cs r hr a b c)
-  · rw [r3, h.ls.r5, ret_val h.ls.len]
-  · intro k hk; rw [m]; exact h.ls.coeff k hk
+  · rw [r3, h.r5, ret_val h.len]
+  · intro k hk; rw [m]; exact h.coeff k hk
 
-theorem correct {s₀ : State} (hp : Pre s₀) : WP isa sampleNTT s₀ (Done s₀) := by
-  refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨h₁, hz⟩ => WP.seq ?_)
+/-- A try with `N` chunks, from any state of `SEnv`. -/
+theorem try_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) (hN : N ≤ 280) (h0 : 0 < N) (h : SEnv s₀ s) :
+    WP isa (sampleTry N) s (Inv N s₀ N) := by
+  refine WP.seq (WP.mono (zero_ok hp h) fun s₁ ⟨h₁, hz⟩ => WP.seq ?_)
   refine WP.mono (absorb_phase hp h₁ hz) fun s₂ ⟨h₂, hr, h3⟩ => WP.seq ?_
   refine WP.mono (pad_phase hp h₂ hr h3) fun s₃ ⟨h₃, hst⟩ => WP.seq ?_
-  refine WP.mono (squeeze_phase hp h₃ hst) fun s₄ ⟨h₄, hb⟩ => WP.seq ?_
-  refine WP.mono (init_ok hp h₄ hb) fun s₅ h₅ => WP.seq ?_
-  exact wp_loop_nz (Inv s₀) (N := 280) (by decide) (fun t ht s h => body_ok hp ht h)
-    (fun s h => end_ok hp h) h₅
+  refine WP.mono (squeeze_phase hp (by omega_using [hN]) h₃ hst) fun s₄ ⟨h₄, hb⟩ => WP.seq ?_
+  refine WP.mono (init_ok hp hN h₄ hb) fun s₅ h₅ => ?_
+  exact wp_loop_nz (Inv N s₀) h0 (fun t ht s h => body_ok hp ht h) (fun s h => h) h₅
+
+/-- The return value's test: `r0 = j >> 8`, everything else kept. -/
+theorem test_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) (h : Inv N s₀ N s) :
+    WP isa (.block [.lsr .d .r0 .r5 8]) s fun s' => Inv N s₀ N s' ∧
+      (s'.gpr .r0 == 0) = decide ((Ls s₀ N).length ≠ 256) := by
+  have hk : WP isa (.block [.lsr .d .r0 .r5 8]) s fun s' => s'.gpr .r0 = s.gpr .r5 >>> 8 ∧
+      s'.gpr .r3 = s.gpr .r3 ∧ s'.gpr .r4 = s.gpr .r4 ∧ s'.gpr .r5 = s.gpr .r5 ∧ s'.gpr .r6 = s.gpr .r6 ∧
+      Keep s s' := by
+    prun []
+    refine ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩⟩ <;> first | exact trivial | rfl | pres_tac
+  refine WP.mono hk fun s' ⟨r0, r3, r4, r5, r6, k⟩ =>
+    ⟨⟨h.ls.keep hp k r4 r5, r3.trans h.r3, r6.trans h.r6⟩, ?_⟩
+  rw [r0, h.ls.r5, ret_val h.ls.len]
+  by_cases e : (Ls s₀ N).length = 256 <;> simp [e]
+
+theorem correct {s₀ : State} (hp : Pre s₀) : WP isa sampleNTT s₀ (Done s₀) := by
+  refine WP.seq (WP.mono (save_env hp) fun s₁ h₁ => WP.seq ?_)
+  refine WP.mono (try_ok hp (N := 168) (by decide) (by decide) h₁) fun s₂ h₂ => WP.seq ?_
+  refine WP.mono (test_ok hp h₂) fun s₃ ⟨h₃, z⟩ => WP.seq ?_
+  refine WP.ite _ (eval_zero _ _) (fun e => ?_) (fun e => ?_)
+  · exact WP.mono (try_ok hp (N := 280) (by decide) (by decide) h₃.ls.env) fun s₄ h₄ => end_ok hp h₄.ls
+  · have hl : (Ls s₀ 168).length = 256 := by rw [z] at e; simpa using e
+    refine WP.block_nil (end_ok hp (N := 168) ?_)
+    rw [Ls, sampleAfter_full (by rw [n_eq]; exact hl) 280 (by decide)]
+    exact h₃.ls
 
 end VG.Proof.MlKem.PPC64LE.Sample
