@@ -19,7 +19,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 # P-521 on x86-64, with BMI2 and ADX: the joint verifier's cache and doubling as literals
 
 Both the literal of the joint verifier's code
-(`Proof/Ecdsa/Verify/X86_64/P521/JointLitAdx.lean`) and the constant-time
+(`Proof/Ecdsa/Verify/X86_64/P521/JointIfmaLit.lean`) and the constant-time
 checks of these parts (`JointTiming`) evaluate them: their literals are
 checked once here, and both read them.
 -/

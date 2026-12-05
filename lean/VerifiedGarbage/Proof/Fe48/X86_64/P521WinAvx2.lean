@@ -1000,7 +1000,7 @@ theorem first_ok {M : Impl.Mont.Mod} (h : MP M) {P : Point Cv} {s : State} (hs :
   refine WP.mono (getE_ok (ctx_ok Ge.scr e10 (hk Ge)) he2) fun f ⟨vf, hf⟩ => ?_
   have Gf := vs_next Ge vf (by decide)
   have f10 : f.gpr .r10 = base + BitVec.ofNat 64 2440 := by rw [vf.gpr]; exact e10
-  have W1 := WP.seq_iff.1 (pts.set_ok (ctx_ok Gf.scr f10 (hk Gf)) hf)
+  have W1 := WP.seq_iff.1 (pts.set_ok (ctx_ok Gf.scr f10 (hk Gf)) (holds_le hf (by decide) fun _ _ => rfl))
   refine WP.seq (WP.mono W1 fun g hg => ?_)
   rw [WP.block_append_iff]
   refine WP.mono hg fun i ⟨vi, _, hi⟩ => ?_

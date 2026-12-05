@@ -19,7 +19,6 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointIfmaVerified
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointIfmaLit
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.LitAdx
-import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointLitAdx
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointLit
@@ -129,14 +128,14 @@ public def artifacts : List (Artifact X86_64.target) := [
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_spSafe },
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
+    { suffix := "_avx2"
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Avx2 112
+      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAvx2_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv hasLaw.prime
+      spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAvx2_spSafe },
+  Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
-      spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_spSafe },
-  Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
-    { suffix := "_adx"
-      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Adx 104
-      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAdx_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
-      spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAdx_spSafe }] ++
+      spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_spSafe }] ++
   Rfc6979.artifacts
 
 spec_apis artifacts

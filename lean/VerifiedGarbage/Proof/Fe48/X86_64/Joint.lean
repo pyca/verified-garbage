@@ -44,7 +44,7 @@ open VG.Impl.Weierstrass.X86_64 (Joint.Cfg)
 open VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Bignum.X86_64.Ifma (qv qv_setVy qword256_lanes qword_lane256 qword256_low qword256_bcast gpr_setVy vi vi_vreg)
-open VG.Proof.Poly1305.X86_64.Avx2 (mod2_lt qword256_perm sel4 qword_and qword_psrlq qword_psllq qword_paddq)
+open VG.Proof.Poly1305.X86_64.Avx2 (mod2_lt qword256_perm sel4 sel4_lt qword_and qword_psrlq qword_psllq qword_paddq qw qw_lane qw_vpblendd qw_vmovq qw_vpermq)
 open VG.Proof.X25519.X86_64.Ifma (qword_psubq qword_xor)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 
@@ -136,7 +136,136 @@ theorem wld (hd : d < 32) {m : MemOp} (hr : InRegions (s.rd ++ s.wr) (s.ea m) 32
 
 end
 
+/-! ## Single instructions of AVX2 -/
 
+section
+variable {s : State} {d a b : Nat} {is : List Instr} {Q : State → Prop}
+
+theorem v_lo (hd : d < 16) : v d = .lo (yr d) := by
+  have : ∀ d < 16, v d = .lo (yr d) := by decide
+  exact this d hd
+
+theorem q1v (hd : d < 16) {f : Nat → BitVec 64} (g : Nat → BitVec 128) (h : ∀ k < 4, qword (g (k / 2)) (k % 2) = f k) :
+    Q1 d f s (s.setV .l256 (yr d) (g 0) (g 1)) := by
+  rw [setV_lo, ← v_lo hd]
+  exact q1_set (by omega) fun k hk => (qword256_two g hk).trans (h k hk)
+
+theorem ql (ha : a < 16) {k : Nat} (hk : k < 4) : qword (s.lane (yr a) (k / 2)) (k % 2) = qv s (v a) k := by
+  rw [v_lo ha]; exact qv_lane s _ hk
+
+theorem qw_lo (r : XReg) (t : State) {k : Nat} (hk : k < 4) : qw t r k = qv t (.lo r) k := by
+  rw [← qw_lane]; exact qv_lane t r hk
+
+theorem vpan (hd : d < 16) (ha : a < 16) (hb : b < 16) (k : ∀ t, Q1 d (fun k => qv s (v a) k &&& qv s (v b) k) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vbin .vpand .l256 (yr d) (yr a) (yr b)) :: is)) s Q :=
+  q1_wp rfl (q1v hd (fun i => XBinOp.eval .pand (s.lane (yr a) i) (s.lane (yr b) i)) fun k hk => by
+    simp only [XBinOp.eval]; rw [qword_and, ql ha hk, ql hb hk]) k
+
+theorem vxor (hd : d < 16) (ha : a < 16) (hb : b < 16) (k : ∀ t, Q1 d (fun k => qv s (v a) k ^^^ qv s (v b) k) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vbin .vpxor .l256 (yr d) (yr a) (yr b)) :: is)) s Q :=
+  q1_wp rfl (q1v hd (fun i => XBinOp.eval .pxor (s.lane (yr a) i) (s.lane (yr b) i)) fun k hk => by
+    simp only [XBinOp.eval]; rw [qword_xor, ql ha hk, ql hb hk]) k
+
+theorem vpsb (hd : d < 16) (ha : a < 16) (hb : b < 16) (k : ∀ t, Q1 d (fun k => qv s (v a) k - qv s (v b) k) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vbin .vpsubq .l256 (yr d) (yr a) (yr b)) :: is)) s Q :=
+  q1_wp rfl (q1v hd (fun i => XBinOp.eval .psubq (s.lane (yr a) i) (s.lane (yr b) i)) fun k hk => by
+    rw [qword_psubq _ _ (mod2_lt k), ql ha hk, ql hb hk]) k
+
+theorem vpad (hd : d < 16) (ha : a < 16) (hb : b < 16) (k : ∀ t, Q1 d (fun k => qv s (v a) k + qv s (v b) k) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vbin .vpaddq .l256 (yr d) (yr a) (yr b)) :: is)) s Q :=
+  q1_wp rfl (q1v hd (fun i => XBinOp.eval .paddq (s.lane (yr a) i) (s.lane (yr b) i)) fun k hk => by
+    rw [qword_paddq _ _ (mod2_lt k), ql ha hk, ql hb hk]) k
+
+theorem vshr (hd : d < 16) (ha : a < 16) {n : BitVec 8} (hn : n.toNat < 64) (k : ∀ t, Q1 d (fun k => qv s (v a) k >>> n.toNat) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vshift .psrlq .l256 (yr d) (yr a) n) :: is)) s Q := by
+  refine q1_wp (d := d) (f := fun k => qv s (v a) k >>> n.toNat) rfl ?_ k
+  simp only [VOp.exec]
+  refine q1v hd (fun i => XShiftOp.eval .psrlq (s.lane (yr a) i) n) fun k hk => ?_
+  rw [qword_psrlq _ hn (mod2_lt k), ql ha hk]
+
+theorem vshl (hd : d < 16) (ha : a < 16) {n : BitVec 8} (hn : n.toNat < 64) (k : ∀ t, Q1 d (fun k => qv s (v a) k <<< n.toNat) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vshift .psllq .l256 (yr d) (yr a) n) :: is)) s Q := by
+  refine q1_wp (d := d) (f := fun k => qv s (v a) k <<< n.toNat) rfl ?_ k
+  simp only [VOp.exec]
+  refine q1v hd (fun i => XShiftOp.eval .psllq (s.lane (yr a) i) n) fun k hk => ?_
+  rw [qword_psllq _ hn (mod2_lt k), ql ha hk]
+
+theorem vmql (hd : d < 16) {m : MemOp} (hr : InRegions (s.rd ++ s.wr) (s.ea m) 8)
+    (k : ∀ t, Q1 d (fun k => if k = 0 then s.mem.readW (s.ea m) 64 else 0) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vmovqLoad (yr d) m :: is)) s Q := by
+  have e : exec (.vmovqLoad (yr d) m) s = some (s.setV .l128 (yr d) ((0 : BitVec 64) ++ s.mem.readW (s.ea m) 64) 0) := by
+    simp only [exec, State.load64, hr, ite_true, Option.map_some]
+  generalize s.mem.readW (s.ea m) 64 = q at e k
+  refine q1_wp (f := fun k => if k = 0 then q else 0) e ?_ k
+  rw [setV_lo128, ← v_lo hd]
+  have z : (0 : BitVec 128) ++ ((0 : BitVec 64) ++ q) = (0 : BitVec 192) ++ q := by apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_append]
+  exact q1_set (by omega) fun k hk => (congrArg (qword256 · k) z).trans (qword256_low q hk)
+
+theorem vbcq (hd : d < 16) {m : MemOp} (hr : InRegions (s.rd ++ s.wr) (s.ea m) 8)
+    (k : ∀ t, Q1 d (fun _ => s.mem.readW (s.ea m) 64) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vpbroadcastqLoad (yr d) m :: is)) s Q := by
+  have e : exec (.vpbroadcastqLoad (yr d) m) s = some (s.setV .l256 (yr d) (s.mem.readW (s.ea m) 64 ++ s.mem.readW (s.ea m) 64) (s.mem.readW (s.ea m) 64 ++ s.mem.readW (s.ea m) 64)) := by
+    simp only [exec, State.load64, hr, ite_true, Option.map_some]
+  generalize s.mem.readW (s.ea m) 64 = q at e k
+  refine q1_wp (f := fun _ => q) e (q1v hd (fun _ => q ++ q) fun k hk => ?_) k
+  rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;>
+    simp only [qword, Nat.reduceMod, Nat.mul_zero, Nat.mul_one, BitVec.extractLsb'_append_eq_right, BitVec.extractLsb'_append_eq_left]
+
+theorem vprm (hd : d < 16) (ha : a < 16) {n : BitVec 8} (k : ∀ t, Q1 d (fun k => qv s (v a) (sel4 n.toNat k)) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vpermq (yr d) (yr a) n) :: is)) s Q := by
+  refine q1_wp rfl ?_ k
+  have q := fun k hk => qw_vpermq s (yr d) (yr a) (yr d) n (k := k) hk
+  simp only [VOp.exec] at q ⊢
+  rw [setV_lo, ← v_lo hd] at q ⊢
+  refine q1_set (by omega) fun k hk => ?_
+  have q := q k hk
+  simp only [ite_true] at q
+  rw [qw_lo _ _ hk, qw_lo _ _ (sel4_lt _ _), ← v_lo hd, ← v_lo ha, qv_setVy, ite_eq_left rfl] at q
+  exact q
+
+theorem vbl (hd : d < 16) (ha : a < 16) (hb : b < 16) {n : BitVec 8} {m : Nat} (hn : blendQ n.toNat = some m)
+    (k : ∀ t, Q1 d (fun k => if m.testBit k then qv s (v b) k else qv s (v a) k) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vpblendd .l256 (yr d) (yr a) (yr b) n) :: is)) s Q := by
+  refine q1_wp rfl ?_ k
+  have q := fun k hk => qw_vpblendd s (yr d) (yr a) (yr b) (yr d) n (k := k) hk
+  simp only [VOp.exec] at q ⊢
+  rw [setV_lo] at q ⊢
+  rw [← v_lo hd] at q ⊢
+  refine q1_set (by omega) fun k hk => ?_
+  have q := q k hk
+  simp only [ite_true] at q
+  rw [blendQ_ok hn _ _ hk] at q
+  rw [qw_lo _ _ hk, qw_lo _ _ hk, qw_lo _ _ hk, ← v_lo hd, ← v_lo ha, ← v_lo hb, qv_setVy, ite_eq_left rfl] at q
+  exact q
+
+theorem vmvq (hd : d < 16) {r : Reg} (k : ∀ t, Q1 d (fun k => if k = 0 then s.gpr r else 0) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vmovq (yr d) r) :: is)) s Q := by
+  have e : (VOp.vmovq (yr d) r).exec s = s.setVy (v d) ((0 : BitVec 128) ++ ((0 : BitVec 64) ++ s.gpr r)) := by
+    rw [v_lo hd, ← setV_lo]; rfl
+  refine q1_wp (congrArg some e) (q1_set (by omega) fun k hk => ?_) k
+  have q := qw_vmovq s (yr d) (yr d) r hk
+  rw [ite_eq_left rfl, qw_lo _ _ hk, e, ← v_lo hd, qv_setVy, ite_eq_left rfl] at q
+  exact q
+
+theorem vld (hd : d < 16) {m : MemOp} (hr : InRegions (s.rd ++ s.wr) (s.ea m) 32)
+    (k : ∀ t, Q1 d (fun k => s.mem.readW (s.ea m + BitVec.ofNat 64 (8 * k)) 64) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vmovdquLoad .l256 (yr d) m :: is)) s Q := by
+  refine q1_wp (t := s.setV .l256 (yr d) ((s.mem.readW (s.ea m) 256).extractLsb' 0 128) ((s.mem.readW (s.ea m) 256).extractLsb' 128 128))
+    (by simp only [exec, State.load256, hr, ite_true, Option.map_some]) ?_ k
+  rw [setV_lo, ← v_lo hd]
+  refine q1_set (by omega) fun k hk => ?_
+  have e : (s.mem.readW (s.ea m) 256).extractLsb' 128 128 ++ (s.mem.readW (s.ea m) 256).extractLsb' 0 128 = s.mem.readW (s.ea m) 256 := by
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    rw [BitVec.getLsbD_append]
+    by_cases h : j < 128
+    · simp [h]
+    · simp [h, show 128 + (j - 128) = j by omega, show j - 128 < 128 by omega]
+  rw [e]
+  have := readW_extract s.mem (s.ea m) (w := 256) (k := 8 * k) (n := 8) (by omega)
+  rw [← Nat.mul_assoc] at this
+  exact this
+
+end
 
 theorem ea_at (s : State) (b : Reg) (d : Nat) : s.ea (at_ b d) = s.gpr b + BitVec.ofNat 64 d := by
   simp only [State.ea, at_, BitVec.ofInt_natCast]

@@ -23,10 +23,7 @@ def jointVerifyP521 : Prog isa := Cfg.jointVerify p521 publicJoint (Joint.jacDou
 def jointDoubleP521Adx : Prog isa :=
   LazyP521.prog publicJointAdx.K.M (LazyP521.dblIn publicJointAdx.K.S publicJointAdx.K.R publicJointAdx.K.zero)
 
-/-- The points with BMI2 and ADX: a call of the function that the AVX512_IFMA variant shares. -/
+/-- The points with BMI2 and ADX: a call of the function that the vector variants share. -/
 def pointsP521Adx : Prog isa := .call "vg_p521_joint_adx" (Cfg.jointPoints p521x publicJointAdx jointDoubleP521Adx)
-
-/-- `vg_ecdsa_p521_verify_adx`. -/
-def jointVerifyP521Adx : Prog isa := Cfg.jointVerifyWith p521x pointsP521Adx
 
 end VG.Impl.Ecdsa.Verify.X86_64
