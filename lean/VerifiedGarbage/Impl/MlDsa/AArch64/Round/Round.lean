@@ -5,14 +5,11 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 /-!
 # ML-DSA on AArch64: `vg_mldsa_norm_lt`, and the constants of `Decompose`
 
-`vg_mldsa_norm_lt` runs one loop over the 256 coefficients (`mapLoop`), with
-a counter counting down from 256 and the pointer of the polynomial advancing
-by 4 bytes from coefficient 0. There is no branch on data: a conditional
-step uses the sign bit of a 64-bit difference (`lsr #63`).
-
-* `normLt(f = x0, bound = w1)`: the top bit of `x10` stays set while every
-  coefficient `a` so far has `a < bound` or `q - a < bound` (both
-  differences, in 64 bits, negative for one of them); it is the result.
+`vg_mldsa_norm_lt(f = x0, bound = w1)` compares 16 coefficients at a time. A
+coefficient `a < q` is out of bounds if `bound ≤ a ≤ q - bound`, which is
+`(a - bound) mod 2³² ≤ q - 2 bound`: so `normLt` takes the minimum of
+`(a - bound) mod 2³²` over all coefficients, with four lanes in each of
+`v2`–`v5`, and compares it with `q - 2 bound` in 64 bits.
 
 `Decompose` divides by `2γ₂` with a multiplication and shifts, as the
 reference implementation does:
@@ -31,13 +28,6 @@ namespace VG.Impl.MlDsa.AArch64.Round
 open VG.AArch64
 open VG.Impl.MlKem.AArch64 (mov csub)
 open VG.Impl.MlDsa.AArch64.Arith (movW qNat)
-
-/-- The loop over the coefficients: `body`, then the pointers `ptrs` advance
-and the counter `cnt` counts down from 256. -/
-def mapLoop (ptrs : List Reg) (cnt : Reg) (body : List Instr) : Prog isa :=
-  .seq (.block [.movz .x cnt 256 0])
-    (.loop (.block (body ++ ptrs.map (fun p => .addImm .x p p 4) ++ ([.subImm .x cnt cnt 1] : List Instr)))
-      (.nonzero .x cnt))
 
 /-! ## `Decompose` -/
 
@@ -64,13 +54,25 @@ def zext (gr : Reg) (main : Prog isa) : Prog isa := .seq (.block [.addImm .w gr 
 
 /-! ## `normLt` -/
 
+/-- Coefficients `4i` to `4i + 3`, into the minimum `m`. -/
+def nlGroup (i : Nat) (m : VReg) : List Instr :=
+  [.ldrq .v0 .x0 (16 * i), .vop (.sub .s4 .v0 .v0 .v1), .vop (.umin m m .v0)]
+
 def nlBody : List Instr :=
-  [.ldr .w .x12 .x0 0, .sub .x .x13 .x12 .x1, .sub .x .x14 .x9 .x12, .sub .x .x14 .x14 .x1,
-    .logic .orr .x .x13 .x13 .x14, .logic .and .x .x10 .x10 .x13]
+  nlGroup 0 .v2 ++ nlGroup 1 .v3 ++ nlGroup 2 .v4 ++ nlGroup 3 .v5 ++
+    ([.addImm .x .x0 .x0 64, .subImm .x .x11 .x11 1] : List Instr)
+
+/-- The minima of the even and the odd lanes of `v2`. -/
+def nlFold : List Instr :=
+  [.vop (.perm .uzp1 .s4 .v0 .v2 .v2), .vop (.perm .uzp2 .s4 .v3 .v2 .v2), .vop (.umin .v2 .v0 .v3)]
 
 def normLt : Prog isa :=
-  .seq (.block (([.addImm .w .x1 .x1 0] : List Instr) ++ movW .x9 (BitVec.ofNat 32 qNat) ++
-      ([.movz .x .x10 0 0, .subImm .x .x10 .x10 1] : List Instr)))
-    (.seq (mapLoop [.x0] .x11 nlBody) (.block [.lsr .x .x0 .x10 63]))
+  .seq (.block (movW .x9 (BitVec.ofNat 32 qNat) ++ ([.addImm .w .x1 .x1 0, .movz .x .x11 16 0] : List Instr) ++
+      ([.vop (.dup .s4 .v1 .x1), .vop (.movi0 .v0), .vop (.not .v2 .v0), .vop (.not .v3 .v0), .vop (.not .v4 .v0),
+        .vop (.not .v5 .v0)] : List Instr)))
+    (.seq (.loop (.block nlBody) (.nonzero .x .x11))
+      (.block (([.vop (.umin .v2 .v2 .v3), .vop (.umin .v4 .v4 .v5), .vop (.umin .v2 .v2 .v4)] : List Instr) ++ nlFold ++
+        nlFold ++ ([.umov .w .x10 .v2 0, .sub .x .x9 .x9 .x1, .sub .x .x9 .x9 .x1, .sub .x .x9 .x9 .x10,
+          .lsr .x .x0 .x9 63] : List Instr))))
 
 end VG.Impl.MlDsa.AArch64.Round
