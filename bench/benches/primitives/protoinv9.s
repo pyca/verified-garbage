@@ -1,6 +1,6 @@
 .p2align 6
-.global pz_inv9
-pz_inv9:
+.global p9_inv9
+p9_inv9:
 	stp x29, x30, [sp, #-112]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -10,7 +10,7 @@ pz_inv9:
 	stp x0, x1, [sp, #96]
 1:
 	ldr x0, [sp, #96]
-	bl pz_vg_inv9
+	bl p9_vg_inv9
 	ldr x1, [sp, #104]
 	subs x1, x1, #1
 	str x1, [sp, #104]
@@ -23,8 +23,8 @@ pz_inv9:
 	ldp x29, x30, [sp], #112
 	ret
 .p2align 6
-.global pz_chk521
-pz_chk521:
+.global p9_chk521
+p9_chk521:
 	stp x29, x30, [sp, #-112]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -34,7 +34,7 @@ pz_chk521:
 	stp x0, x1, [sp, #96]
 1:
 	ldr x0, [sp, #96]
-	bl pz_vg_p521_check_point
+	bl p9_vg_p521_check_point
 	ldr x1, [sp, #104]
 	subs x1, x1, #1
 	str x1, [sp, #104]
@@ -47,8 +47,8 @@ pz_chk521:
 	ldp x29, x30, [sp], #112
 	ret
 .p2align 6
-.global pz_mulp521
-pz_mulp521:
+.global p9_mulp521
+p9_mulp521:
 	stp x29, x30, [sp, #-112]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -58,7 +58,7 @@ pz_mulp521:
 	stp x0, x1, [sp, #96]
 1:
 	ldr x0, [sp, #96]
-	bl pz_vg_p521_mul_mod_p
+	bl p9_vg_p521_mul_mod_p
 	ldr x1, [sp, #104]
 	subs x1, x1, #1
 	str x1, [sp, #104]
@@ -72,7 +72,7 @@ pz_mulp521:
 	ret
 .p2align 6
 
-pz_vg_inv9:
+p9_vg_inv9:
 	str x19, [x0, #5680]
 	str x21, [x0, #5688]
 	str x22, [x0, #5696]
@@ -161,7 +161,7 @@ pz_vg_inv9:
 	movz x6, #0, lsl #0
 	movz x7, #1, lsl #0
 	mov v31.d[0], x30
-	bl pz_vg_divsteps59
+	bl p9_vg_divsteps59
 	umov x30, v31.d[0]
 	movz x12, #0, lsl #0
 	movz x2, #5032, lsl #0
@@ -172,7 +172,7 @@ pz_vg_inv9:
 	add x8, x8, x0
 	movz x9, #10, lsl #0
 	mov v31.d[0], x30
-	bl pz_vg_inv_lin
+	bl p9_vg_inv_lin
 	umov x30, v31.d[0]
 	ldr x2, [x0, #5512]
 	ldr x3, [x0, #5520]
@@ -229,7 +229,7 @@ pz_vg_inv9:
 	add x8, x8, x0
 	movz x9, #10, lsl #0
 	mov v31.d[0], x30
-	bl pz_vg_inv_lin
+	bl p9_vg_inv_lin
 	umov x30, v31.d[0]
 	orr x16, x4, x4
 	orr x17, x5, x5
@@ -326,7 +326,7 @@ pz_vg_inv9:
 	add x8, x8, x0
 	movz x9, #10, lsl #0
 	mov v31.d[0], x30
-	bl pz_vg_inv_lin
+	bl p9_vg_inv_lin
 	umov x30, v31.d[0]
 	ldr x2, [x0, #5512]
 	ldr x17, [x0, #5944]
@@ -457,7 +457,7 @@ pz_vg_inv9:
 	add x8, x8, x0
 	movz x9, #10, lsl #0
 	mov v31.d[0], x30
-	bl pz_vg_inv_lin
+	bl p9_vg_inv_lin
 	umov x30, v31.d[0]
 	orr x16, x4, x4
 	orr x17, x5, x5
@@ -888,7 +888,7 @@ pz_vg_inv9:
 	.p2align 6
 .p2align 6
 
-pz_vg_divsteps59:
+p9_vg_divsteps59:
 	movz x13, #0, lsl #0
 	sub x1, x13, x1
 	sub x1, x1, #1
@@ -1814,7 +1814,7 @@ pz_vg_divsteps59:
 	.p2align 6
 .p2align 6
 
-pz_vg_inv_lin:
+p9_vg_inv_lin:
 	lsr x10, x4, #63
 	sub x10, x12, x10
 	lsr x11, x5, #63
@@ -1847,7 +1847,7 @@ pz_vg_inv_lin:
 	.p2align 6
 .p2align 6
 
-pz_vg_p521_check_point:
+p9_vg_p521_check_point:
 	mov v24.d[0], x21
 	mov v24.d[1], x22
 	mov v25.d[0], x23
@@ -1921,37 +1921,37 @@ pz_vg_p521_check_point:
 	movz x1, #2512, lsl #0
 	movz x2, #2440, lsl #0
 	movz x3, #2872, lsl #0
-	bl pz_vg_p521_mul_mod_p
+	bl p9_vg_p521_mul_mod_p
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2584, lsl #0
 	movz x2, #2656, lsl #0
 	movz x3, #2872, lsl #0
-	bl pz_vg_p521_mul_mod_p
+	bl p9_vg_p521_mul_mod_p
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2728, lsl #0
 	movz x2, #2584, lsl #0
 	movz x3, #2584, lsl #0
-	bl pz_vg_p521_sqr_mod_p
+	bl p9_vg_p521_sqr_mod_p
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #3016, lsl #0
 	movz x2, #2512, lsl #0
 	movz x3, #2512, lsl #0
-	bl pz_vg_p521_sqr_mod_p
+	bl p9_vg_p521_sqr_mod_p
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #3088, lsl #0
 	movz x2, #3016, lsl #0
 	movz x3, #2512, lsl #0
-	bl pz_vg_p521_prod_mod_p
+	bl p9_vg_p521_prod_mod_p
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #3016, lsl #0
 	movz x2, #496, lsl #0
 	movz x3, #2512, lsl #0
-	bl pz_vg_p521_prod_mod_p
+	bl p9_vg_p521_prod_mod_p
 	umov x30, v29.d[0]
 	ldr x8, [x0, #3088]
 	ldr x9, [x0, #3096]
@@ -2263,7 +2263,7 @@ pz_vg_p521_check_point:
 	.p2align 6
 .p2align 6
 
-pz_vg_p521_mul_mod_p:
+p9_vg_p521_mul_mod_p:
 	add w1, w1, #0
 	add w2, w2, #0
 	add w3, w3, #0
@@ -2742,7 +2742,7 @@ pz_vg_p521_mul_mod_p:
 	.p2align 6
 .p2align 6
 
-pz_vg_p521_sqr_mod_p:
+p9_vg_p521_sqr_mod_p:
 	add w1, w1, #0
 	add w2, w2, #0
 	add w3, w3, #0
@@ -3029,7 +3029,7 @@ pz_vg_p521_sqr_mod_p:
 	.p2align 6
 .p2align 6
 
-pz_vg_p521_prod_mod_p:
+p9_vg_p521_prod_mod_p:
 	add w1, w1, #0
 	add w2, w2, #0
 	add w3, w3, #0

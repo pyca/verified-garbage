@@ -10,9 +10,9 @@ core::arch::global_asm!(include_str!("protoinv9.s"));
 
 #[cfg(target_arch = "aarch64")]
 unsafe extern "C" {
-    fn pz_inv9(buf: *mut u64, iters: u64);
-    fn pz_chk521(buf: *mut u64, iters: u64);
-    fn pz_mulp521(buf: *mut u64, iters: u64);
+    fn p9_inv9(buf: *mut u64, iters: u64);
+    fn p9_chk521(buf: *mut u64, iters: u64);
+    fn p9_mulp521(buf: *mut u64, iters: u64);
 }
 
 #[cfg(target_arch = "aarch64")]
@@ -27,9 +27,9 @@ pub fn bench(c: &mut Criterion) {
     }
     let base = buf.clone();
     let ks: &[(&str, unsafe extern "C" fn(*mut u64, u64))] = &[
-        ("inv9", pz_inv9),
-        ("chk521", pz_chk521),
-        ("mulp521", pz_mulp521),
+        ("inv9", p9_inv9),
+        ("chk521", p9_chk521),
+        ("mulp521", p9_mulp521),
     ];
     for (n, f) in ks {
         let mut g = c.benchmark_group(format!("protoinv9_{n}"));
