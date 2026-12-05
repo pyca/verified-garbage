@@ -267,6 +267,8 @@ def E5Op.asm : E5Op → String
   | .vinserti64x4 d a b n => s!"vinserti64x4 {d.zname}, {a.zname}, {b.yname}, {n.toNat}"
   | .vpternlogq d a b n => s!"vpternlogq {d.zname}, {a.zname}, {b.zname}, {n.toNat}"
   | .vprorq d r n => s!"vprorq {d.zname}, {r.zname}, {n.toNat}"
+  | .vpsraq d r n => s!"vpsraq {d.zname}, {r.zname}, {n.toNat}"
+  | .vmovdqa64 d r => s!"vmovdqa64 {d.zname}, {r.zname}"
 
 def Src.str : Src → String
   | .reg r => r.name
@@ -351,6 +353,8 @@ def Instr.asm : Instr → List String
   | .evBroadcastLoad d m => [s!"vpbroadcastq {d.yname}, {m.str}"]
   | .e5InsertLoad d a m n => [s!"vinserti64x4 {d.zname}, {a.zname}, {m.strV .l256}, {n.toNat}"]
   | .e5ExtractStore m r n => [s!"vextracti64x4 {m.strV .l256}, {r.zname}, {n.toNat}"]
+  | .e5Load d m => [s!"vmovdqu64 {d.zname}, {m.str512}"]
+  | .e5Store m r => [s!"vmovdqu64 {m.str512}, {r.zname}"]
   | .kLoad k d m => [s!"kmovw k1, {k.name32}", s!"vmovdqu64 {d.zname} " ++ "{k1}{z}" ++ s!", {m.str512}"]
   | .kStore m k r => [s!"kmovw k1, {k.name32}", s!"vmovdqu64 {m.str512} " ++ "{k1}" ++ s!", {r.zname}"]
   | .kLoad8 k d m => [s!"kmovq k1, {k.name}", s!"vmovdqu8 {d.zname} " ++ "{k1}{z}" ++ s!", {m.str512}"]
@@ -406,7 +410,7 @@ def Instr.memOps : Instr → List MemOp
   | .vmovdqu32Load _ m | .vmovdqu32Store m _ | .vmovdqu32Tbl _ m .. | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpmadd52Load _ _ _ m
   | .vpbroadcastdZ _ m | .zbcstd _ _ _ m
   | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m | .kLoad _ _ m | .kStore m _ _
-  | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _
+  | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
   | .stmxcsr m | .ldmxcsr m | .callm m => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .movqR .. | .xop _ | .vop _

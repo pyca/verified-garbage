@@ -204,12 +204,12 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | vbroadcasti32x4H _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | zbcst _ _ _ m | vpbroadcastdZ _ m | zbcstd _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vpmadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | vmovdqu32Store m _ => exact storeStepKD_nil h hs
+  | vmovdqu32Store m _ | e5Store m _ => exact storeStepKD_nil h hs
   | eop _ | e5op _ | evMaskAddQ _ _ _ _ => cases hs; exact nx
   | evLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evMadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evBroadcastLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | e5InsertLoad _ _ m _ => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | e5InsertLoad _ _ m _ | e5Load _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evStore m _ | e5ExtractStore m _ _ => exact storeStepKD_nil h hs
   | kLoad _ _ m | kLoad8 _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | kStore m k _ | kStore8 m k _ =>

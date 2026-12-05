@@ -247,6 +247,10 @@ inductive E5Op
   | vpternlogq (dst src1 src2 : VReg) (imm : BitVec 8)
   /-- `vprorq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 72 /0 ib`) -/
   | vprorq (dst src : VReg) (count : BitVec 8)
+  /-- `vpsraq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 72 /4 ib`) -/
+  | vpsraq (dst src : VReg) (count : BitVec 8)
+  /-- `vmovdqa64 zmm1, zmm2` (`EVEX.512.66.0F.W1 6F /r`) -/
+  | vmovdqa64 (dst src : VReg)
   deriving DecidableEq, Repr
 
 /-- Semantics of the `EVEX.512` instructions on registers: what `ZOp.exec`
@@ -275,7 +279,14 @@ Vol. 2 (no flags are affected, there is no write mask, and all of
   (quoted at `EOp.exec`): bit by bit, so `ternlog` on each lane.
 * `vprorq`: "VPRORD/VPRORVD/VPRORQ/VPRORVQ—Bit Rotate Right", "VPRORQ (EVEX
   encoded versions, imm8)" with `(KL, VL) = (8, 512)` and a register source
-  (quoted at `EOp.exec`): `rorQwords` on each lane. -/
+  (quoted at `EOp.exec`): `rorQwords` on each lane.
+* `vpsraq`: "PSRAW/PSRAD/PSRAQ—Shift Packed Data Right Arithmetic", "VPSRAQ
+  (EVEX versions, imm8)" with `(KL, VL) = (8, 512)`, no write mask and a
+  register source (quoted at `EOp.exec`): `sraQwords` on each lane.
+* `vmovdqa64`: "MOVDQA,VMOVDQA32/64—Move Aligned Packed Integer Values",
+  "VMOVDQA64 (EVEX encoded versions, register-copy form)" with `(KL, VL) =
+  (8, 512)` and no write mask: `DEST[i+63:i] := SRC[i+63:i]` for each
+  quadword. -/
 def E5Op.exec : E5Op → State → State
   | .bin op d a b, s =>
     let f (i : Nat) := op.sse.eval (s.vz a i) (s.vz b i)
@@ -300,5 +311,9 @@ def E5Op.exec : E5Op → State → State
   | .vprorq d r n, s =>
     let f (i : Nat) := rorQwords (s.vz r i) n
     s.setVz d (f 0) (f 1) (f 2) (f 3)
+  | .vpsraq d r n, s =>
+    let f (i : Nat) := sraQwords (s.vz r i) n
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
+  | .vmovdqa64 d r, s => s.setVz d (s.vz r 0) (s.vz r 1) (s.vz r 2) (s.vz r 3)
 
 end VG.X86_64
