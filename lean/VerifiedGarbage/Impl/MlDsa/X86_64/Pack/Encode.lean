@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Stream
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`, `vg_mldsa_bit_unpack` and `vg_mldsa_unpack_t1`
+# ML-DSA on x86-64: `vg_mldsa_bit_pack`, `vg_mldsa_bit_unpack` and `vg_mldsa_unpack_t1`
 
 Each branches on its public width argument to a loop of `Stream.lean` for
 that width `d`: `packVecLoop` when packing at most 13 bits, and otherwise
@@ -12,8 +12,6 @@ one with groups of `c` coefficients and `nb` bytes, whose `(d, c, nb)`
 is `(3, 8, 3)`, `(4, 4, 2)`, `(10, 4, 5)`, `(13, 8, 13)`, `(18, 4, 9)` or
 `(20, 2, 5)`.
 
-* `simpleBitPack(f = rdi, b = esi, out = rdx, len = rcx)` (`out` moved to
-  `r8`): the value of a coefficient is the coefficient.
 * `bitPack(f = rdi, a = esi, b = edx, out = rcx, len = r8)` (`out` moved to
   `r8`): the value of a reduced coefficient `x` is `b - (x mod± q)`, which
   is `b - x` if `x ≤ b` and `b - x + q` otherwise: `b - x` in 32 bits, and
@@ -38,15 +36,6 @@ open VG.Impl.MlKem.X86_64 (xb xmov bcast)
 /-- `p` if the low 32 bits of `r` are `v`, else `e`. -/
 def sel (r : Reg) (v : Nat) (p e : Prog isa) : Prog isa :=
   .seq (.block [.alu32 .cmp r (.imm (BitVec.ofNat 32 v))]) (.ite .e p e)
-
-/-! ## `vg_mldsa_simple_bit_pack` -/
-
-/-- Coefficients `4k, …, 4k + 3` of the group at `rdi`, into `xmm0`. -/
-def sbpVld (k : Nat) : List Instr := [.movdquLoad .xmm0 (at_ .rdi (16 * k))]
-
-def simpleBitPack : Prog isa :=
-  .seq (.block [.mov32 .rsi (.reg .rsi), .mov .r8 (.reg .rdx)])
-    (sel .rsi 15 (packVecLoop [] sbpVld 4) (sel .rsi 43 (packVecLoop [] sbpVld 6) (packVecLoop [] sbpVld 10)))
 
 /-! ## `vg_mldsa_bit_pack` -/
 

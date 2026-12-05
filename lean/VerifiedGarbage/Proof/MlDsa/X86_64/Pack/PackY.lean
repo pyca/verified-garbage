@@ -20,10 +20,9 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # ML-DSA on x86-64: packing with AVX2
 
-Untrusted: everything here is checked by Lean. `vg_mldsa_simple_bit_pack_avx2`
-and `vg_mldsa_bit_pack_avx2` (`Impl/MlDsa/X86_64/Pack/Avx2.lean`) meet the
-contracts of the functions they are variants of, in constant time
-(`sbp_verified`, `bp_verified`). One step of the loop stores the eight fields
+Untrusted: everything here is checked by Lean. `vg_mldsa_bit_pack_avx2`
+(`Impl/MlDsa/X86_64/Pack/Avx2.lean`) meets the contract of the function it is
+a variant of, in constant time (`bp_verified`). One step of the loop stores the eight fields
 of a group as `d` bytes (`packLo_ok` and `packHi_ok`, for fields of at most 13
 bits and for wider ones); the loops are those of the functions without AVX2.
 -/
@@ -407,31 +406,6 @@ theorem shape : ∀ d ∈ Ps, Shape d 8 d := fun d hd => by
 theorem same_trans {a b c : State} (h : Same a b) (h' : Same b c) : Same a c :=
   ⟨h'.1.trans h.1, h'.2.1.trans h.2.1, h'.2.2.1.trans h.2.2.1, h'.2.2.2.trans h.2.2.2⟩
 
-theorem sbp_wp {s₀ : State} (hp : simpleBitPackK.pre s₀) :
-    WP isa simpleBitPackAvx2 s₀ fun s' =>
-      simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
-  have hb := hp.2.2.2.2.2.1
-  simp only [simpleBitPackBounds, t1Max, List.mem_cons, List.not_mem_nil, or_false] at hb
-  unfold simpleBitPackAvx2
-  refine WP.seq (WP.mono (sbpPro_ok s₀) fun s₁ ⟨⟨si₁, r8₁, m₁⟩, k₁⟩ => ?_)
-  obtain go : ∀ {B : Nat} (d : Nat), dArg s₀ .rsi = B → d ∈ Ps ∧ bitlen B = d → ∀ {s : State}, Same s₁ s →
-      WP isa (packVecsY [] [] d) s fun s' =>
-        simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := fun d hB ⟨hd, hl⟩ s ⟨g, m, rd, wr⟩ =>
-    sbp_loop hp (vec_group (W := BitVec.ofNat 32) (J := fun _ => True) (fun s _ => WP.block_nil ⟨fun l _ e _ => by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq], rfl, rfl, rfl, rfl, fun _ _ _ _ _ => rfl⟩)
-        (fun _ _ _ h => h) (fun w => by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]) hd)
-      (cst_ok (fun s => WP.block_nil ⟨trivial, fun _ _ _ _ _ => rfl, rfl, Keep.refl _ _⟩) (fun _ _ _ h => h) hd) (shape d hd) (by rw [hB, hl]) s
-      (by rw [g, k₁.gpr (by decide)]) (by rw [g, r8₁]) (by rw [rd, k₁.2.1]) (by rw [wr, k₁.2.2]) (by rw [m, m₁])
-  refine WP.seq (WP.mono (Q := fun s' : State => simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem) ?_
-    fun s₃ ⟨hP, hF⟩ => wp_vzu fun s₄ _ m₄ _ _ => WP.block_nil ⟨by simp only [simpleBitPackK, m₄]; exact hP, by rw [m₄]; exact hF⟩)
-  have sx : ∀ {s : State}, Same s₁ s → dArg s .rsi = dArg s₀ .rsi := fun h => by unfold dArg; rw [h.1]; exact si₁
-  refine sel_ok .rsi 15 _ _ s₁ (fun s₂ e₂ h => ?_) fun s₂ e₂ h => ?_
-  · exact go (B := 15) 4 (by rw [← si₁, lo_of_eq h]) (by decide) e₂
-  have n1 : dArg s₀ .rsi ≠ 15 := by rw [← si₁]; exact lo_ne h
-  refine sel_ok .rsi 43 _ _ s₂ (fun s₃ e₃ h => ?_) fun s₃ e₃ h => ?_
-  · exact go (B := 43) 6 (by rw [← sx e₂, lo_of_eq h]) (by decide) (same_trans e₂ e₃)
-  · have n2 : dArg s₀ .rsi ≠ 43 := by rw [← sx e₂]; exact lo_ne h
-    exact go (B := 1023) 10 (hb.resolve_right (by rintro (h | h); exacts [n2 h, n1 h])) (by decide) (same_trans e₂ e₃)
-
 theorem bp_wp {s₀ : State} (hp : bitPackK.pre s₀) :
     WP isa bitPackAvx2 s₀ fun s' =>
       bitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rcx, (s₀.gpr .r8).toNat⟩] s₀.mem s'.mem := by
@@ -462,23 +436,6 @@ theorem bp_wp {s₀ : State} (hp : bitPackK.pre s₀) :
   · exact go 4 4 (by rw [← dx e₄, lo_of_eq h]) (fun e => by omega_using [cases, e]) (by decide) (same_trans e₄ e₅)
   · have n4 : dArg s₀ .rdx ≠ 4 := by rw [← dx e₄]; exact lo_ne h
     exact go (B := 2) 3 2 (by omega_using [cases, n1, n2, n3, n4]) (fun e => by omega_using [cases, e]) (by decide) (same_trans e₄ e₅)
-
-theorem sbp_correct (s : State) (hs : simpleBitPackK.pre s) :
-    ∃ t s', Exec isa simpleBitPackAvx2 s t s' ∧ abiPreserved s s' ∧ simpleBitPackK.post s s' := by
-  obtain ⟨t, s', he, ⟨hb, hf⟩, hk⟩ := WP.keep (c := simpleBitPackAvx2) [.rax, .rcx, .rsi, .rdi, .r8, .r10, .r11] (sbp_wp hs) (by decide)
-  exact ⟨t, s', he, abiPreserved_of_exec (by decide) he (gprPreserved_of hk (by decide) hf (by simpa using hs.2.2.2.2.1)), hb⟩
-
-theorem sbp_ct : ConstantTime isa simpleBitPackK.pre simpleBitPackK.pub simpleBitPackAvx2 :=
-  VG.Taint.constantTime (A := taint) (regsLo [.rdi, .rdx, .rcx, .rsp] [.rsi])
-    (fun _ _ _ _ hp => agree_regsLo (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1])
-      fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; exact hp.2.2.2.2)
-    (by taint_decide)
-
-theorem sbp_verified : Verified X86_64.target simpleBitPackAvx2 (simpleBitPackContract X86_64.abi) :=
-  Verified.of_correct sbp_correct sbp_ct simpleBitPack_implies
 
 theorem bp_correct (s : State) (hs : bitPackK.pre s) :
     ∃ t s', Exec isa bitPackAvx2 s t s' ∧ abiPreserved s s' ∧ bitPackK.post s s' := by

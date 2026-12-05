@@ -333,19 +333,6 @@ abbrev retR (s : State) : Region := ⟨s.gpr .rsp, 8⟩
 /-- A `u32` argument in `r`. -/
 abbrev arg32 (s : State) (r : Reg) : Nat := ((s.gpr r).setWidth 32).toNat
 
-/-- `vg_mldsa_power2round(t = rdi, t1 = rsi, t0 = rdx)`. -/
-def power2RoundK : Contract isa where
-  pre s :=
-    s.rd = [pR (s.gpr .rdi)] ∧ s.wr = [pR (s.gpr .rsi), pR (s.gpr .rdx)] ∧
-    (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi)) ∧ (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rdx)) ∧
-    (pR (s.gpr .rsi)).Disjoint (pR (s.gpr .rdx)) ∧ (retR s).Disjoint (pR (s.gpr .rdi)) ∧
-    (retR s).Disjoint (pR (s.gpr .rsi)) ∧ (retR s).Disjoint (pR (s.gpr .rdx)) ∧ Reduced s.mem (s.gpr .rdi)
-  post s s' :=
-    NatPolyIs s'.mem (s.gpr .rsi) ((polyAt s.mem (s.gpr .rdi)).map fun c => (power2Round c).1.toNat) ∧
-      PolyIs s'.mem (s.gpr .rdx) ((polyAt s.mem (s.gpr .rdi)).map fun c => ofInt (power2Round c).2)
-  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
-    s₁.gpr .rsp = s₂.gpr .rsp
-
 /-- `r = rdi, gamma2 = esi, out = rdx`, with the postcondition `post`. -/
 def bitsK (post : State → State → Prop) : Contract isa where
   pre s :=

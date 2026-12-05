@@ -5,8 +5,7 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 /-!
 # ML-DSA on x86-64: rounding and hints
 
-`vg_mldsa_power2round`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt` and
-`vg_mldsa_make_hint` each run one loop over the 256 coefficients (`mapLoop`), with `rcx` counting down
+`vg_mldsa_low_bits`, `vg_mldsa_norm_lt` and `vg_mldsa_make_hint` each run one loop over the 256 coefficients (`mapLoop`), with `rcx` counting down
 from 256: iteration `rcx` handles coefficient `rcx - 1` of each polynomial
 `p`, at `[p + 4·rcx - 4]` (`cf p`). There is no branch on data: a
 conditional step is a subtraction whose borrow `sbb` turns into a mask
@@ -19,8 +18,6 @@ shifts, as the reference implementation does (`hbRaw`):
 `f ≤ m` (`hb`). `γ₂` is a public argument: the functions that take it
 branch on it once, to one loop for each value.
 
-* `power2Round(t = rdi, t1 = rsi, t0 = rdx)`: `x = a + 4095`, `t1 = x >> 13`
-  and `t0 = (x mod 2¹³) - 4095`, plus `q` if negative.
 * `lowBits(r = rdi, gamma2 = esi, out = rdx → r10)`: `a - r₁ · 2γ₂`, plus
   `q` if negative.
 * `normLt(f = rdi, bound = esi)`: the top bit of `r9` stays set while every
@@ -81,13 +78,6 @@ def g32 : Nat := 261888
 def g88 : Nat := 95232
 
 /-! ## The functions -/
-
-def p2rBody : List Instr :=
-  ([.mov32 .rax (.mem (cf .rdi)), .alu .add .rax (.imm 4095), .mov .r8 (.reg .rax), .shift .shr .r8 13,
-    .store32 (cf .rsi) .r8, .alu .and .rax (.imm 8191)] : List Instr) ++ condAdd .rax (.imm 4095) .r9 qImm ++
-    ([.store32 (cf .rdx) .rax] : List Instr)
-
-def power2Round : Prog isa := mapLoop p2rBody
 
 /-- `γ₂` (in `rsi` or `rdx`), zero-extended, compared with `(q - 1)/32`. -/
 def gammaCmp (r : Reg) : List Instr := [.mov32 r (.reg r), .alu32 .cmp r (.imm (BitVec.ofNat 32 g32))]
