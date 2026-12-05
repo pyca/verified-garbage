@@ -12879,7 +12879,7 @@ pub fn bench(c: &mut Criterion) {
     ];
     for (name, f) in ks {
         let mut g = c.benchmark_group(format!("proto58_{name}"));
-        g.bench_function("64", |b| {
+        g.bench_function(criterion::BenchmarkId::new(crate::VG, 64), |b| {
             b.iter(|| {
                 buf.copy_from_slice(&base);
                 unsafe { f(buf.as_mut_ptr(), 64) }
