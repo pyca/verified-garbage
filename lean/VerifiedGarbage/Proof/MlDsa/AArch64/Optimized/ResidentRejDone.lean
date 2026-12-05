@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPrefix
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejRows
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFlagValue
+import VerifiedGarbage.Proof.Framework.Range
 
 /-! ## From `ResidentRejFlagsSemantic.lean` -/
 
@@ -15,7 +15,78 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64
 open VG.Spec.MlDsa (Zq)
-open VG.Proof.MlDsa.AArch64.Optimized.BoundedFour (foldedFlags flagStep flagsTailN_ok)
+
+def foldedFlags (C : Nat→BitVec 64) (n : Nat) : BitVec 64 :=
+ (List.range n).foldl (fun a i=>a|||C (i+1)) (C 0)
+
+theorem foldedFlags_succ (C : Nat→BitVec 64) (n : Nat) :
+    foldedFlags C (n+1)=foldedFlags C n|||C (n+1) := by
+  simp only [foldedFlags,List.range_succ,List.foldl_append,List.foldl_cons,List.foldl_nil]
+
+def flagStep (i : Nat) : List Instr :=
+ [.ldr .x .x6 .x19 (7904+8*(i+1)),.logic .orr .x .x27 .x27 .x6]
+
+theorem flagStep_ok {s : State} {i : Nat} (hi : i<3) {b : Addr} (hb : s.gpr .x19=b)
+    (hr : InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 (7904+8*(i+1))) 8) :
+    WP isa (.block (flagStep i)) s fun t=>Only [.x6,.x27] s t ∧
+      t.gpr .x27=s.gpr .x27|||s.mem.readW (b+BitVec.ofNat 64 (7904+8*(i+1))) 64 := by
+  unfold flagStep
+  refine wp_ldrx (by omega_using [hi]) (by rw [hb]) hr fun a ha h6=>
+    wp_orr fun t ht h27=>wp_nil ⟨(ha.trans ht).mono (by decide),?_⟩
+  rw [h27,h6,ha.get .x27]
+
+theorem flagsTailN_ok {n : Nat} (hn : n≤3) {s : State} {b : Addr} (hb : s.gpr .x19=b) {C : Nat→BitVec 64}
+    (hc : ∀i<n+1,s.mem.readW (b+BitVec.ofNat 64 (7904+8*i)) 64=C i) (h27 : s.gpr .x27=C 0)
+    (hr : ∀i<n+1,InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 (7904+8*i)) 8) :
+    WP isa (.block ((List.range n).flatMap flagStep)) s fun t=>Only [.x6,.x27] s t ∧
+      t.gpr .x27=foldedFlags C n := by
+  refine wp_range_flatMap (M := isa) (N := n)
+    (fun k t=>Only [.x6,.x27] s t ∧ t.gpr .x27=foldedFlags C k)
+    (fun k t hk ht=>?_) n (Nat.le_refl _) s ⟨Only.refl _ _,h27⟩
+  refine WP.mono (flagStep_ok (s := t) (i := k) (b := b) (by omega_using [hn, hk]) (by rw [ht.1.get .x19]; exact hb)
+    (by rw [ht.1.rd,ht.1.wr]; exact hr (k+1) (by omega_using [hk]))) fun u ⟨hu,he⟩=>?_
+  refine ⟨(ht.1.trans hu).mono (by decide),?_⟩
+  rw [he,ht.2,ht.1.mem,hc (k+1) (by omega_using [hk]),foldedFlags_succ]
+
+theorem foldedFlags_zero (C : Nat → BitVec 64) (n : Nat) :
+    foldedFlags C n=0#64 ↔ ∀i<n+1,C i=0#64 := by
+  induction n with
+  | zero =>
+    change C 0=0#64 ↔ ∀i<1,C i=0#64
+    constructor
+    · intro h i hi
+      have hi0 : i=0 := by omega_using [hi]
+      subst i
+      exact h
+    · intro h; exact h 0 (by decide)
+  | succ n ih =>
+    rw [foldedFlags_succ,BitVec.or_eq_zero_iff,ih]
+    constructor
+    · rintro ⟨h,hLast⟩ i hi
+      by_cases he : i=n+1
+      · subst i; exact hLast
+      · exact h i (by omega_using [hi, he])
+    · intro h
+      exact ⟨fun i hi => h i (by omega_using [hi]),h (n+1) (by omega_using [])⟩
+
+theorem foldedFlags_bound (C : Nat → BitVec 64) (n : Nat)
+    (hc : ∀i<n+1,(C i).toNat≤256) : (foldedFlags C n).toNat<512 := by
+  induction n with
+  | zero => change (C 0).toNat<512; have:=hc 0 (by decide); omega_using [this]
+  | succ n ih =>
+    rw [foldedFlags_succ,BitVec.toNat_or]
+    exact Nat.or_lt_two_pow (n := 9) (ih (fun i hi => hc i (by omega_using [hi])))
+      (by have:=hc (n+1) (by omega_using []); omega_using [this])
+
+theorem smallFlag_status (x : BitVec 64) (hx : x.toNat<512) :
+    (x-1#64)>>>63 = if x=0#64 then 1#64 else 0#64 := by
+  by_cases hz : x=0#64
+  · subst x; decide
+  · rw [ite_eq_right hz]
+    have hn : x.toNat≠0 := by intro h; exact hz (BitVec.eq_of_toNat_eq h)
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ushiftRight,BitVec.toNat_sub,BitVec.toNat_ofNat]
+    omega
 
 theorem Rows.of_control {v blocks : Nat} {σ s t : State} {L : Nat → List Zq} {rs : List Reg}
     (h : Rows v blocks σ L s) (ht : Only rs s t)

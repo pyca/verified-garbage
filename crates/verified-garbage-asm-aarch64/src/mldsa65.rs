@@ -27,8 +27,8 @@ pub const VG_MLDSA65_KEYGEN_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xd10103ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x2_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3_sha3}")),
         r".inst 0xf90003f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
@@ -50,7 +50,7 @@ bl {vg_clear_regs_hi}
 .p2align 6",
         vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_f1600_x2_sha3 = sym super::mldsa44::vg_keccak_f1600_x2_sha3::vg_keccak_f1600_x2_sha3,
+        vg_mldsa_mask3_sha3 = sym super::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
         vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
@@ -82,8 +82,8 @@ pub const VG_MLDSA65_KEYGEN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_x2_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xd10103ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x2_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3_sha3}")),
         r".inst 0xf90003f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
@@ -105,7 +105,7 @@ bl {vg_clear_regs_hi}
 .p2align 6",
         vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_f1600_x2_sha3 = sym super::mldsa44::vg_keccak_f1600_x2_sha3::vg_keccak_f1600_x2_sha3,
+        vg_mldsa_mask3_sha3 = sym super::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
         vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -133,8 +133,8 @@ bl {vg_clear_regs_hi}
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xd10103ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600_x2}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x2}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3}")),
         r".inst 0xf90003f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
@@ -156,7 +156,7 @@ bl {vg_clear_regs_hi}
 .p2align 6",
         vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_f1600_x2 = sym super::mldsa44::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
+        vg_mldsa_mask3 = sym super::mldsa44::vg_mldsa_mask3::vg_mldsa_mask3,
         vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -1506,10 +1506,6 @@ pub(crate) mod vg_mldsa_high_pack4;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_montgomery_dot5.rs"]
 pub(crate) mod vg_mldsa_montgomery_dot5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_bounded_poly4_eta4.rs"]
-pub(crate) mod vg_mldsa_rej_bounded_poly4_eta4;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table4.rs"]

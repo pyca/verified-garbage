@@ -881,36 +881,17 @@ private theorem via_shake (ins outs : List Piece) :
   .seq .refl (.seq (via_absorbs c hs ins true) (.seq .refl
     (.seq (via_as 3 true fun _ => hs.2.1) (via_squeezes c hs outs true))))
 
-omit hs in
-private theorem via_bounded (h : L[0]? = some (Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3)) (η : Nat) :
-    Via L 0 (BoundedFour.sampler c.pairedSha3 true η) (BoundedFour.sampler c.pairedSha3 true η true) :=
-  have x {p r : Reg} {o : Nat} : Via L 0 (Impl.Sha3.AArch64.Neon.X2.call c.pairedSha3 p r o)
-      (Impl.Sha3.AArch64.Neon.X2.call c.pairedSha3 p r o true) :=
-    .seq .refl (.seq (via_as 0 true fun _ => h) .refl)
-  have q {p a b : Reg} : Via L 0 (BoundedFour.pair c.pairedSha3 p a b) (BoundedFour.pair c.pairedSha3 p a b true) :=
-    .seq x .refl
-  have two : Via L 0 (BoundedFour.squeezeTwo c.pairedSha3) (BoundedFour.squeezeTwo c.pairedSha3 true) :=
-    .seq .refl (.loop (.seq q (.seq q .refl)))
-  .seq .refl (.seq .refl (.seq (.loop (.seq two .refl)) .refl))
-
 open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 omit hs in
 private theorem keyGen_via {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Via (keyGenAddrs c p) 0 (keyGenWith c p) (keyGenWith c p true) := by
-  have h₀ : (keyGenAddrs c p)[0]? = some (Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3) := rfl
+  have h₀ : (keyGenAddrs c p)[0]? = some (MaskThree.name c.pairedSha3) := rfl
   have h₁ : (keyGenAddrs c p)[1]? = some ("vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix) := rfl
   have hs : SpongeIn (keyGenAddrs c p) c.suffix := ⟨rfl, rfl, rfl⟩
-  have hb : ∀ r : Nat, Via (keyGenAddrs c p) 0
-      (callAt (boundedFourSymbol p.η) (BoundedFour.sampler c.pairedSha3 true p.η)
-        [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p r)),(.x2,.ptr (sc (oR4 p)))])
-      (callAt (boundedFourSymbol p.η) (BoundedFour.sampler c.pairedSha3 true p.η true)
-        [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p r)),(.x2,.ptr (sc (oR4 p)))]) :=
-    fun _ => .seq .refl (.call (via_bounded c h₀ p.η))
-  have hsec : Via (keyGenAddrs c p) 0 (secretsWith c p) (secretsWith c p true) := by
-    refine .seq (via_seqR (fun g => .seq .refl (.seq (hb (4 * g)) .refl)) _ _) ?_
-    split
-    · exact .seq .refl (.seq (hb _) .refl)
-    · exact .refl
+  have ht (r n : Nat) : Via (keyGenAddrs c p) 0 (secretTry c p r n) (secretTry c p r n true) :=
+    .seq (.seq .refl (via_as 0 true fun _ => h₀)) .refl
+  have hsec : Via (keyGenAddrs c p) 0 (secretsWith c p) (secretsWith c p true) :=
+    .seq .refl (via_seqR (fun _ => .seq .refl (.seq (ht _ 2) (.seq (.ite (ht _ 4) .refl) .refl))) _ _)
   have hmat : Via (keyGenAddrs c p) 0 (expAll (primitives c) p) (expAll (primitives c) p true) := by
     refine .seq .refl (.seq (via_seqR (fun g => .seq .refl (.seq (.seq .refl (via_as 1 true fun _ => h₁)) .refl)) _ _) ?_)
     rcases hp with rfl | rfl | rfl

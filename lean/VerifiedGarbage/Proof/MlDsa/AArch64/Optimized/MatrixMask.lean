@@ -1,9 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BoundedFourMaskMemory
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseFrame
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Base
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BoundedFourInitWord
 public import VerifiedGarbage.Proof.MlDsa.Sample.Mem
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -27,6 +26,10 @@ open VG.Proof.MlDsa.AArch64.Optimized.Response (StepKeep)
 
 def maskMem (m : Mem) (p : Addr) (v : BitVec 128) : Mem :=
  m.write p 16 (m.read p 16 &&& v)
+
+def maskRun (m : Mem) (p : Addr) (v : BitVec 128) : Nat→Mem
+ | 0=>m
+ | j+1=>maskMem (maskRun m p v j) (p+BitVec.ofNat 64 (16*j)) v
 
 theorem group_ok {s : State} {i : Nat} (hi : i<4)
     (hr : InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 (16*i)) 16)
@@ -55,7 +58,6 @@ open VG VG.AArch64
 open VG.Proof.MlKem.AArch64
 open VG.Proof.MlDsa.AArch64.Optimized.Response (StepKeep)
 open VG.Impl.MlDsa.AArch64.Optimized.MatrixMask
-open VG.Proof.MlDsa.AArch64.Optimized.BoundedFour (maskRun)
 
 theorem groups_ok {s : State}
     (hr : ∀i<4,InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 (16*i)) 16)
@@ -105,7 +107,6 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.MatrixMask
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64
 open VG.Impl.MlDsa.AArch64.Optimized.MatrixMask
-open VG.Proof.MlDsa.AArch64.Optimized.BoundedFour (maskRun)
 
 theorem maskRun_add (m : Mem) (p : Addr) (v : BitVec 128) (n k : Nat) :
     maskRun (maskRun m p v n) (p+BitVec.ofNat 64 (16*n)) v k=maskRun m p v (n+k) := by
@@ -179,7 +180,6 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.MatrixMask
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sample
 open VG.Proof.MlDsa.AArch64.Arith.Neon
-open VG.Proof.MlDsa.AArch64.Optimized.BoundedFour (maskRun maskMem)
 
 theorem coeffAt_write16_1024 (m : Mem) (p : Addr) {j : Nat} (hj : j+4≤1024)
     (v : BitVec 128) {i : Nat} (hi : i<1024) :
@@ -202,7 +202,7 @@ theorem maskRun_zero {m : Mem} {p : Addr} {n : Nat} (hn : n≤256) :
   | zero => intro i hi; omega_arith
   | succ n ih =>
     intro i hi
-    rw [maskRun,BoundedFour.maskMem,BitVec.and_zero]
+    rw [maskRun,maskMem,BitVec.and_zero]
     have hp : p+BitVec.ofNat 64 (16*n)=coeffAddr p (4*n) := by
       unfold coeffAddr
       congr 2
@@ -212,12 +212,26 @@ theorem maskRun_zero {m : Mem} {p : Addr} {n : Nat} (hn : n≤256) :
     · simp [vword]
     · exact ih (by omega_arith) i (by omega_arith)
 
+private theorem write_read (m : Mem) (p : Addr) (n : Nat) : m.write p n (m.read p n)=m := by
+  funext x
+  unfold Mem.write
+  by_cases h : (x-p).toNat<n
+  · rw [ite_eq_left h,Mem.extractLsb'_read _ _ h]
+    rw [BitVec.ofNat_toNat,BitVec.setWidth_eq,BitVec.add_comm,BitVec.sub_add_cancel]
+  · rw [ite_eq_right h]
+
+theorem maskRun_identity (m : Mem) (p : Addr) (n : Nat) : maskRun m p (~~~0#128) n=m := by
+  induction n with
+  | zero=>rfl
+  | succ n ih=>
+    rw [maskRun,ih,maskMem,show (~~~0#128)=BitVec.allOnes 128 from rfl,BitVec.and_allOnes,write_read]
+
 theorem maskRun_frame (m : Mem) (p : Addr) (v : BitVec 128) {n N : Nat}
     (hn : n≤4*N) (hN : N≤64) : Frame [⟨p,64*N⟩] m (maskRun m p v n) := by
   induction n with
   | zero => exact Frame.refl _ _
   | succ n ih =>
-    unfold maskRun BoundedFour.maskMem
+    unfold maskRun maskMem
     exact (ih (by omega_arith)).write (List.mem_singleton_self _) _
       (by simpa only [BitVec.add_zero] using (Offset.contains p (d := 16*n) (e := 0) (n := 16) (k := 64*N)
         (by omega_arith) (by omega_arith) (by omega_arith)))
@@ -234,7 +248,6 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.MatrixMask
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64
 open VG.Impl.MlDsa.AArch64.Call (Ptr lea)
-open VG.Proof.MlDsa.AArch64.Optimized.BoundedFour (InitKeep)
 
 def head : List Instr := [.movz .x .x8 0 0,.sub .w .x8 .x8 .x0,.vop (.dup .s4 .v0 .x8)]
 abbrev scalar : List Instr := [.movz .x .x8 0 0,.sub .w .x8 .x8 .x0]
@@ -273,16 +286,14 @@ theorem footer_ok {s : State} {a : Ptr} (ha : a.1∈VG.Proof.MlDsa.AArch64.keptR
   omega_arith
 
 theorem head_ok {s : State} (hr : (s.gpr .x0).setWidth 32=0 ∨ (s.gpr .x0).setWidth 32=1) :
-    WP isa (.block head) s fun t => InitKeep [.x8] [.v0] s t ∧ t.v .v0=resultMask s := by
+    WP isa (.block head) s fun t => Keep [.x8] s t ∧ t.mem=s.mem ∧ t.v .v0=resultMask s := by
   rw [show head=scalar ++ [.vop (.dup .s4 .v0 .x8)] from rfl,WP.block_append_iff]
   refine WP.mono (scalar_ok s) fun b ⟨⟨⟨h8,hm⟩,hb⟩,hv⟩ => ?_
   refine wp_vop (d := .v0) rfl fun c hc => wp_nil ?_
-  refine ⟨⟨(hb.trans (hc.keep (by decide))).mono (by decide),by rw [hc.mem,hm],?_⟩,?_⟩
-  · intro r hr
-    rw [hc.other r (by simpa using hr),hv]
-  · rw [hc.v,h8]
-    unfold resultMask
-    rcases hr with h | h <;> rw [h] <;> rfl
+  refine ⟨(hb.trans (hc.keep (by decide))).mono (by decide),by rw [hc.mem,hm],?_⟩
+  rw [hc.v,h8]
+  unfold resultMask
+  rcases hr with h | h <;> rw [h] <;> rfl
 
 end VG.Proof.MlDsa.AArch64.Optimized.MatrixMask
 
@@ -297,7 +308,6 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlKem.AArch64
 open VG.Impl.MlDsa.AArch64.Call (Ptr)
 open VG.Impl.MlDsa.AArch64.Optimized.MatrixMask
-open VG.Proof.MlDsa.AArch64.Optimized.BoundedFour (maskRun)
 
 theorem mask_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State}
     (L : Lay S rbs wbs s) {a : Ptr} {N : Nat} (hpos : 0<N) (hN : N≤64)
@@ -322,13 +332,13 @@ theorem mask_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State}
   refine WP.mono (VG.AArch64.CallLink.WP.callLeaf (rs := []) ⟨by decide,by decide⟩ (Q := fun t => _) ?_) fun t h => h.1
   unfold leaf
   apply WP.seq
-  refine WP.mono (head_ok hrc) fun u ⟨hu,hv⟩ => ?_
-  have hus : Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s u := (hsc.trans hu.keep).mono (by decide)
-  have hum : u.mem=s.mem := by rw [hu.mem,State.callEntry_mem,hwm]
+  refine WP.mono (head_ok hrc) fun u ⟨hu,hm,hv⟩ => ?_
+  have hus : Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s u := (hsc.trans hu).mono (by decide)
+  have hum : u.mem=s.mem := by rw [hm,State.callEntry_mem,hwm]
   have hmask : resultMask w.callEntry=resultMask s := by unfold resultMask; rw [hcx]
   rw [hmask] at hv
-  have hp : u.gpr .x1=pa s a := (hu.keep.get .x1).trans hcp
-  have hc : u.gpr .x2=BitVec.ofNat 64 N := (hu.keep.get .x2).trans hcc
+  have hp : u.gpr .x1=pa s a := (hu.get .x1).trans hcp
+  have hc : u.gpr .x2=BitVec.ofNat 64 N := (hu.get .x2).trans hcc
   have hr' i (hi : i<4*N) : InRegions (u.rd++u.wr) (pa s a+BitVec.ofNat 64 (16*i)) 16 := by
     rw [hus.rd,hus.wr]
     exact VG.Proof.MlKem.AArch64.in_rd_wr (inRegions_sub (L.inW hw) (by omega_arith) (by omega_arith))
@@ -349,7 +359,7 @@ theorem mask_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State}
   rcases hr with h | h
   · simp only [resultMask,h]
     exact maskRun_zero (by omega_arith) i (by omega_arith)
-  · simp only [resultMask,h,ite_true,BoundedFour.maskRun_identity]
+  · simp only [resultMask,h,ite_true,maskRun_identity]
 
 end VG.Proof.MlDsa.AArch64.Optimized.MatrixMask
 

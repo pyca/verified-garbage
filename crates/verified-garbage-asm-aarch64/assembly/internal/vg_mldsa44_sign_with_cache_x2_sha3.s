@@ -358,6 +358,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movz x2, #55296, lsl #0
 	add x2, x28, x2
 	add x3, x28, #3072
+	movz x4, #5, lsl #0
 	bl {vg_mldsa_mask3_sha3}
 28:
 	movz x0, #55296, lsl #0
@@ -498,6 +499,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movz x2, #55296, lsl #0
 	add x2, x28, x2
 	add x3, x28, #3072
+	movz x4, #5, lsl #0
 	bl {vg_mldsa_mask3_sha3}
 	movz x0, #55296, lsl #0
 	add x0, x28, x0
@@ -661,6 +663,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movz x2, #55296, lsl #0
 	add x2, x28, x2
 	add x3, x28, #3072
+	movz x4, #5, lsl #0
 	bl {vg_mldsa_mask3_sha3}
 	movz x2, #0, lsl #0
 	add x0, x28, #3472

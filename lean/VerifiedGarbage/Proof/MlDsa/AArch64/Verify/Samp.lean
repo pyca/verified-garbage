@@ -13,7 +13,6 @@ meta import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Common
 meta import VerifiedGarbage.Proof.MlKem.AArch64.HashProof
 import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Ball
-import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejBounded
 import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -51,7 +50,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
 import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Frag
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Base
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Ball
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejBounded
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit

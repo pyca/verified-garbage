@@ -26,7 +26,7 @@ bl {vg_mlkem1024_decaps_core}
 .p2align 6",
         vg_mlkem1024_decaps_core = sym crate::mlkem1024::vg_mlkem1024_decaps_core::vg_mlkem1024_decaps_core,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
-        vg_keccak_f1600_x2 = sym crate::mldsa44::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
+        vg_keccak_f1600_x2 = sym crate::mlkem1024::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
         vg_keccak_f1600_x3 = sym crate::mldsa44::vg_keccak_f1600_x3::vg_keccak_f1600_x3,
     )
 }

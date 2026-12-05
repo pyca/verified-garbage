@@ -20,7 +20,6 @@ import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Basic
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejBoundedLoop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rel
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit

@@ -63,11 +63,11 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
   hintBitPack := Impl.MlDsa.AArch64.Pack.hintBitPack
 
 /-- The functions key generation calls by their addresses in its frame
-(`callAs`): the two-state permutation, which the samplers of the secrets
-share, the sampler of three of the matrix's entries, the sponge's functions, and, if
-entries are left after the groups of three, their sampler. -/
+(`callAs`): the streams of three of the secrets, the sampler of three of the
+matrix's entries, the sponge's functions, and, if entries are left after the
+groups of three, their sampler. -/
 def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
-  [Impl.Sha3.AArch64.Neon.X2.name c.pairedSha3, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix,
+  [Optimized.MaskThree.name c.pairedSha3, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix,
     "vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
     "vg_keccak_squeeze_scratch" ++ c.suffix] ++
     if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]

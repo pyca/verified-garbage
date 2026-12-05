@@ -14,6 +14,7 @@ vg_mldsa_mask3_sha3:
 	add x20, x0, #0
 	add x21, x1, #0
 	add x22, x2, #0
+	add x23, x4, #0
 	movz x6, #0, lsl #0
 	str x6, [x19, #0]
 	str x6, [x19, #8]
@@ -150,7 +151,6 @@ vg_mldsa_mask3_sha3:
 	movz x9, #32768, lsl #48
 	dup v0.2d, x9
 	str q0, [x2, #256]
-	movz x23, #5, lsl #0
 20:
 	add x5, x19, #400
 	ldp x6, x7, [x21, #0]

@@ -1,7 +1,21 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.KeyGen
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.BoundedFour
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.EtaParse
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MaskThree
+
+/-!
+# ML-DSA key generation on AArch64: the secrets, three polynomials at a time
+
+`ρ′` is copied once to where three SHAKE256 states absorb it (`secretInit`): the
+two seeds at 1408, 66 bytes apart, and the third state's message at 2048, the
+padded seed and zeros (`MaskThree`). A group of three polynomials then sets only
+their numbers. Two blocks of each stream are nearly always enough; if not, the
+group starts again with four.
+
+If `k + ℓ` is no multiple of 3, the last group samples one or two polynomials of
+the group before again, which gives what it gave.
+-/
 
 @[expose] public section
 
@@ -9,44 +23,42 @@ namespace VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Call
 open VG.Impl.MlKem.AArch64 (copy32)
+open VG.Impl.MlDsa.AArch64.Optimized
 
-/-- Two word-wise copies retain the measured unaligned 66-byte seed stride. -/
-def secretSeedCopy (k : Nat) : List Instr :=
- lea .x10 .x28 (1408+66*k) ++ copy32 .x28 oSB .x10 0 ++
- copy32 .x28 (oSB+32) .x10 32
+/-- Where seed `j` is. -/
+def secretSlot (j : Nat) : Nat := if j<2 then 1408+66*j else 2048
 
-def secretSeedSlot (r k : Nat) : List Instr :=
- secretSeedCopy k ++
- setB (sc (1408+66*k+64)) (r+k) ++ setB (sc (1408+66*k+65)) 0
+/-- `ρ′`, to seed `j`. -/
+def secretCopy (j : Nat) : List Instr :=
+  lea .x10 .x28 (secretSlot j) ++ copy32 .x28 oSB .x10 0 ++ copy32 .x28 (oSB+32) .x10 32
 
-/-- The sampler, one function for every implementation of the permutation: it
-calls the two-state permutation by its address (`Fn.keyGen`). -/
-def boundedFourSymbol (η : Nat) : String :=
- "vg_mldsa_rej_bounded_poly4_eta"++toString η
+/-- All of the three seeds but the polynomials' numbers. -/
+def secretInit : List Instr :=
+  MaskThree.zeroMessage 2048 ++ (MaskThree.padSeed 2048 ++ (setB (sc 1473) 0 ++ (setB (sc 1539) 0 ++
+    (List.range 3).flatMap secretCopy)))
 
-def secretGroup (c : Impl.Sha3.AArch64.Callee) (p : Params) (g : Nat) (via : Bool := false) : Prog isa :=
- .seq (.block ((List.range 4).flatMap (secretSeedSlot (4*g)))) <|
- .seq (callAt (boundedFourSymbol p.η)
-   (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η via)
-   [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p (4*g))),(.x2,.ptr (sc (oR4 p)))]) (.block and24)
+/-- The numbers `r`, `r + 1` and `r + 2`. -/
+def secretNumbers (r : Nat) : List Instr :=
+  (List.range 3).flatMap fun j => setB (sc (secretSlot j+64)) (r+j)
 
-/-- The unused fourth tail lane duplicates the first tail seed, so its failure
-and rejection transcript add no information or failure case. -/
-def secretTailSlot (r k : Nat) : List Instr :=
- secretSeedCopy k ++
- setB (sc (1408+66*k+64)) (r+if k=3 then 0 else k) ++ setB (sc (1408+66*k+65)) 0
+/-- The name of the sampler. -/
+def secretParse : String := "vg_mldsa_rej_bounded_parse3"
 
-def secretTailThree (c : Impl.Sha3.AArch64.Callee) (p : Params) (via : Bool := false) : Prog isa :=
- let r:=4*((p.ℓ+p.k)/4)
- .seq (.block ((List.range 4).flatMap (secretTailSlot r))) <|
- .seq (callAt (boundedFourSymbol p.η)
-   (VG.Impl.MlDsa.AArch64.Optimized.BoundedFour.sampler c.pairedSha3 true p.η via)
-   [(.x0,.ptr (sc 1408)),(.x1,.ptr (sP p r)),(.x2,.ptr (sc (oR4 p)))]) (.block and24)
+/-- Polynomials `r` to `r + 2`, from `n` blocks of each stream. -/
+def secretTry (c : Impl.Sha3.AArch64.Callee) (p : Params) (r n : Nat) (via : Bool := false) : Prog isa :=
+  .seq (callAt (MaskThree.name c.pairedSha3) (MaskThree.code c.pairedSha3)
+      [(.x0,.ptr (sc 1408)),(.x1,.ptr (sc 2048)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc 2736)),(.x4,.imm n)] via 0)
+    (callAt secretParse EtaParse.code
+      [(.x0,.ptr (sc (oR4 p))),(.x1,.ptr (sP p r)),(.x2,.ptr (sc 3520)),(.x3,.imm (n*136/16)),(.x4,.imm (p.η-2))])
 
+def secretGroup (c : Impl.Sha3.AArch64.Callee) (p : Params) (r : Nat) (via : Bool := false) : Prog isa :=
+  .seq (.block (secretNumbers r)) (.seq (secretTry c p r 2 via)
+    (.seq (.ite (.zero .x .x0) (secretTry c p r 4 via) (.block [])) (.block and24)))
 
-/-- All three standard parameter sets end with either zero or three lanes. -/
+/-- The first polynomial of group `g`. -/
+def secretFirst (p : Params) (g : Nat) : Nat := min (3*g) (p.ℓ+p.k-3)
+
 def secretsWith (c : Impl.Sha3.AArch64.Callee) (p : Params) (via : Bool := false) : Prog isa :=
- .seq (seqR (secretGroup c p (via := via)) 0 ((p.ℓ+p.k)/4))
-   (if (p.ℓ+p.k)%4=3 then secretTailThree c p via else .block [])
+  .seq (.block secretInit) (seqR (fun g => secretGroup c p (secretFirst p g) via) 0 ((p.ℓ+p.k+2)/3))
 
 end VG.Impl.MlDsa.AArch64.KeyGen.Optimized

@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.AArch64.Variant
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Ball
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejBounded
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
 import VerifiedGarbage.Proof.Framework.Contract
 
