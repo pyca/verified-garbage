@@ -87,7 +87,6 @@ def base : Nat := 2240
 /-- The elements known at the programs' ends (`Pts.lean`). -/
 abbrev accK : List Ent := Fe48.X86_64.accK 8 102
 abbrev accS : List Ent := Fe48.X86_64.accS 8 102
-abbrev accA : List Ent := Fe48.X86_64.accA 8 102
 abbrev entK : List Ent := Fe48.X86_64.entK 8 102
 abbrev loadO : List Out := Fe48.X86_64.loadO 8 102
 
@@ -120,7 +119,7 @@ theorem pts : PtOk (par A) (par0 A) p 8 (pz A) 102 base (sqC A) (mlC A) A where
   set := by cases A <;> decide +kernel
   aff := by cases A <;> decide +kernel
 
-theorem load_chk : linChk (par A) 8 accS loadO (load 8 base A) = some () := pts.load.ok.1
+theorem load_chk : linChk (par A) 8 accS loadO (load 8 base) = some () := pts.load.ok.1
 
 /-- A doubling, with its products in place. -/
 def dblC (A : Vec := .ifma) : Prog isa := seqC (sqC A) (mlC A) (dblB 8 102 base A)
@@ -139,7 +138,7 @@ theorem dbl_ok {s₀ : State} (hc : Ctx (par A) s₀) {X Y Z : Fin p} (hH : Hold
 theorem add_ok {s₀ : State} (hc : Ctx (par A) s₀) {X Y Z x y : Fin p} (hH : Holds 0 8 s₀ entK (addX X Y Z x y)) {X' Y' Z' h r : Fin p}
     (hh : h = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
     (h1 : X' = r * r - 4 * h * h * h - 8 * X * h * h) (h2 : Y' = r * (4 * X * h * h - X') - 8 * Y * h * h * h) (h3 : Z' = 2 * Z * h) :
-    WP isa (addC A) s₀ fun s => Vs (par A) s₀ s ∧ Holds 0 8 s accA (accX X' Y' Z') :=
+    WP isa (addC A) s₀ fun s => Vs (par A) s₀ s ∧ Holds 0 8 s accK (accX X' Y' Z') :=
   WP.mono (pts.add_ok hc hH hh hr h1 h2 h3) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 end VG.Proof.Fe48.X86_64.P384
@@ -781,7 +780,7 @@ theorem vstep_ok (hL : VLay K size A) (hV : VV V A) (hC : Law Cv) (ha : AM3 Cv) 
   have hJ := hL.lay
   have hz := hL.sz
   have e0 : (step K A).inline = .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA)) (.seq (.block K.tc.negY)
-    (.seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS A ++ [.mov32 .r11 (.imm 5)])) (.seq (.loop (.seq (dblC A) (.block [.alu .sub .r11 (.imm 1)])) .ne)
+    (.seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS ++ [.mov32 .r11 (.imm 5)])) (.seq (.loop (.seq (dblC A) (.block [.alu .sub .r11 (.imm 1)])) .ne)
       (.seq (addC A) (.block [.alu .test .rbx (.reg .rbx)]))))) := by cases A <;> rfl
   rw [e0, WP.seq_iff]
   have hj4 := hJ.J
@@ -832,14 +831,14 @@ theorem vstep_ok (hL : VLay K size A) (hV : VV V A) (hC : Law Cv) (ha : AM3 Cv) 
   -- the addition
   have Kf' : Holds 0 8 f entK (addX X1 Y1 Z1 (Fin.ofNat p (wordsVal a.mem base K.E.x 6)) (Fin.ofNat p (wordsVal a.mem base (K.E.x + 48) 6))) := by
     intro i hi
-    have hi : i < 10 := hi
-    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact Kf 4 (by decide)
     · exact Kf 5 (by decide)
     · exact Kf 6 (by decide)
     · exact Kf 7 (by decide)
     · exact Kf 8 (by decide)
     · exact Kf 9 (by decide)
+    · exact Kf 10 (by decide)
     · exact Ef 0 (by decide)
     · exact Ef 1 (by decide)
     · exact Ef 2 (by decide)
@@ -855,9 +854,9 @@ theorem vstep_ok (hL : VLay K size A) (hV : VV V A) (hC : Law Cv) (ha : AM3 Cv) 
   have Et : E4 _ _ t := holds_vk tv kt.2.1 (kt.1 _ (by decide)) Eg
   have Kt := holds_vk tv kt.2.1 (kt.1 _ (by decide)) Kg
   have Kt' : Holds 0 8 t accS fun i => accX _ _ _ (i + 4) := fun i hi => by
-    have hi : i < 6 := hi
-    have := Kt (i + 4) (show i + 4 < 10 by omega)
-    rwa [show accA.getD (i + 4) .zero = accS.getD i .zero from rfl] at this
+    have hi : i < 7 := hi
+    have := Kt (i + 4) (show i + 4 < 11 by omega)
+    rwa [show accK.getD (i + 4) .zero = accS.getD i .zero from rfl] at this
   have hb : t.gpr .rbx = BitVec.ofNat 64 (j - 1) := (kt.1 _ (by decide)).trans gb
   have h10 : t.gpr .r10 = base + BitVec.ofNat 64 3296 := by rw [kt.1 _ (by decide), vg.gpr]; exact f10
   refine ⟨⟨Ft, ⟨_, _, Et⟩, hb, h10, ⟨_, _, _, Kt', fun hv => ?_⟩⟩, tz⟩

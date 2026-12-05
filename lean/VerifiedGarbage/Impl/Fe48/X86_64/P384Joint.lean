@@ -33,11 +33,11 @@ variable (a : Vec := .ifma)
 def jset : Prog isa :=
   .seq (.block ([.alu32 .xor .rax (.reg .rax)] ++ ((List.range 7).map fun i => .store (sc (la SE 3 (i + 1))) .rax) ++
     [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax] ++ (List.range 8).map fun i => a.lds 8 SLOTS i SE i)) <|
-  .seq (sqr4 a) (.block (set1 8 SLOTS a ++ [.mov32 .r15 (.imm 1)]))
+  .seq (sqr4 a) (.block (set1 8 SLOTS a ++ [.mov32 .r15 (.imm 1)] ++ load 8 SLOTS))
 
 /-- The entry in its slot added to the accumulator, or the accumulator set to it if it is the first (`r15` zero). -/
 def addOrSet (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .seq (.ite .e (jset a) (f "add" (add a))) (.block (load 8 SLOTS a))
+  .seq (.block [.alu .test .r15 (.reg .r15)]) <| .ite .e (jset a) (f "add" (add a))
 
 /-- The limbs of the words of `x` and `y` where `rdx` is in lanes 0 and 1 of `ymm0`–`ymm7`, those of `y` with the sign in `r9`. -/
 def limbsV : List Instr :=
@@ -91,14 +91,14 @@ def jstep (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma)
   .seq (qPass J c add a) <| .seq (gPass c add a) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The accumulator's slots zero. -/
-def zeroA : List Instr := a.pxr 0 :: ((List.range 8).map fun i => a.sts 8 SLOTS SA i 0) ++ (List.range 8).map fun i => a.sts 8 SLOTS SB i 0
+def zeroA : List Instr := a.pxr 0 :: [SA, SB, ST].flatMap fun f => (List.range 8).map fun i => a.sts 8 SLOTS f i 0
 
 /-- The limbs of `x`, as a number of words. -/
 def limbWords (x : Nat) : Nat := (List.range 8).foldl (fun a i => a + 2 ^ (64 * i) * (x / 2 ^ (48 * i) % 2 ^ 48)) 0
 
 /-- What the loop starts from: the limbs of `ri`, the constants' address, no accumulator yet, and the counter. -/
 def jinit (c : Joint.Cfg) (ri : Nat) (a : Vec := .ifma) : List Instr :=
-  setConst 8 RI (limbWords ri) ++ ptr ++ zeroA a ++ load 8 SLOTS a ++
+  setConst 8 RI (limbWords ri) ++ ptr ++ zeroA a ++ load 8 SLOTS ++
     [.alu32 .xor .r15 (.reg .r15), .mov32 .rbx (.imm (BitVec.ofNat 32 (64 * c.K.M.n + 1)))]
 
 /-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`: in vectors, or where that leaves `Z` zero by `win`. -/

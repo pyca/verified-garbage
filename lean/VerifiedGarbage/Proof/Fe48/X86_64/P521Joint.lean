@@ -402,8 +402,8 @@ structure AccM (s : State) (acc : Acc3 p) : Prop where
   h : Holds 0 11 s accT fun i => accX (tr acc).1 (tr acc).2.1 (tr acc).2.2 (i + 4)
 
 theorem AccR.sl {s : State} {acc : Acc3 p} (h : AccR s acc) : AccM s acc := ⟨h.r15, fun i hi => h.h (i + 4) (by
-  have hi : i < 6 := hi
-  show i + 4 < 10; omega)⟩
+  have hi : i < 7 := hi
+  show i + 4 < 11; omega)⟩
 
 theorem AccR.vk {s t : State} (hv : ∀ r k, (envOf t).v r k = (envOf s).v r k) (hm : t.mem = s.mem) {rs : List Reg} (k : KeepRegs rs s t)
     (hd : .rdi ∉ rs ∧ .r15 ∉ rs) {acc : Acc3 p} (h : AccR s acc) : AccR t acc :=
@@ -524,7 +524,7 @@ theorem sign_ok {s : State} {b : Bool} (h9 : s.gpr .r9 = sg b) {x y : Fin p} (hE
     (same 3 (by decide) (by decide) (hE 3 (by decide)))
 
 def stO : List Out := [⟨136, 0, [⟨0, 1, false⟩]⟩, ⟨136, 1, [⟨1, 1, false⟩]⟩, ⟨136, 2, [⟨2, 1, false⟩]⟩, ⟨136, 3, [⟨3, 1, false⟩]⟩] ++
-  (List.range 6).map fun i => ⟨(accT.getD i .zero).b, (accT.getD i .zero).k, [⟨4 + i, 1, false⟩]⟩
+  (List.range 7).map fun i => ⟨(accT.getD i .zero).b, (accT.getD i .zero).k, [⟨4 + i, 1, false⟩]⟩
 theorem st_chk : linChk par0 11 (one4 ++ accT) stO ((List.range 11).map fun i => sts 11 SLOTS SE i i) = some () := by decide +kernel
 
 theorem holds_app {m : Nat} [NeZero m] {t : State} {f g : Nat → Fin m} {K : List Ent} (hf : Holds 0 11 t one4 f) (hg : Holds 0 11 t K g) :
@@ -533,8 +533,7 @@ theorem holds_app {m : Nat} [NeZero m] {t : State} {f g : Nat → Fin m} {K : Li
 theorem st_out {m : Nat} [NeZero m] {t : State} {X : Nat → Fin m} (h : Holds 0 11 t (outK (one4 ++ accT) stO) (outX X stO)) :
     Holds 0 11 t xyK X ∧ Holds 0 11 t accT fun i => X (4 + i) := by
   have h' : Holds 0 11 t (xyK ++ accT) X := holds_le h (by decide) fun i hi => by
-    have hi : i < 10 := hi
-    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact one_term _ _
   exact Holds.app h'
 
@@ -624,11 +623,11 @@ theorem holds_xy {m : Nat} [NeZero m] {t : State} {x y : Fin m} (h0 : Hd 0 11 t 
   · exact h3
 
 theorem jset_ok {s : State} (h : Rdy base s) {x y : Fin p} (hE : EntL x y s) :
-    WP isa jset.inline s fun t => LK base [.rax, .r15] s t ∧ t.gpr .r15 = 1 ∧ Holds 0 11 t accS fun i => accX x y 1 (i + 4) := by
+    WP isa jset.inline s fun t => LK base [.rax, .r15] s t ∧ t.gpr .r15 = 1 ∧ Holds 0 11 t accK (accX x y 1) := by
   have hn := h.scr.nowrap
   have e0 : jset.inline = .seq (.block ((([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ (((List.range 10).map fun i => .store (sc (SLOTS + 32 * (i + 1) + 24)) .rax) ++
     (([.mov32 .rax (.imm 1), .store (sc (SLOTS + 24)) .rax] : List Instr) ++ getE)))))
-    (.seq (.block (carI ++ sqrI)) (.block (set1 11 SLOTS ++ [.mov32 .r15 (.imm 1)]))) := by
+    (.seq (.block (carI ++ sqrI)) (.block (set1 11 SLOTS ++ (([.mov32 .r15 (.imm 1)] : List Instr) ++ load 11 SLOTS)))) := by
     simp only [jset, Code.inline, List.append_assoc]; rfl
   rw [e0]
   apply WP.seq
@@ -667,21 +666,25 @@ theorem jset_ok {s : State} (h : Rdy base s) {x y : Fin p} (hE : EntL x y s) :
   have h15 : WP isa (.block [.mov32 .r15 (.imm 1)]) i fun t => (t.gpr .r15 = 1 ∧ t.mem = i.mem) ∧ KeepRegs [.r15] i t := by
     refine wpk _ ?_ rfl
     xrun []
-  exact WP.mono (vk rfl h15) fun t ⟨⟨⟨t15, tm⟩, kt⟩, tv⟩ => ⟨((lf.mono (by decide)).trans (.vs rf.scr.rdi vi)).trans ((LK.regs kt tm).mono (by decide)), t15,
-    holds_vk tv tm (kt.gpr _ (by decide)) hi⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (vk rfl h15) fun t ⟨⟨⟨t15, tm⟩, kt⟩, tv⟩ => ?_
+  have lt : LK base [.rax, .r15] s t := ((lf.mono (by decide)).trans (.vs rf.scr.rdi vi)).trans ((LK.regs kt tm).mono (by decide))
+  have rt := h.lk lt (by decide)
+  exact WP.mono (pts.load_ok rt.ctx (holds_vk tv tm (kt.gpr _ (by decide)) hi)) fun u ⟨vu, _, Hu⟩ =>
+    ⟨lt.trans (.vs rt.scr.rdi vu), by rw [vu.gpr]; exact t15, Hu⟩
 
 theorem add_in' {m : Nat} [NeZero m] {t : State} {X Y Z x y : Fin m} {f : Nat → Fin m} (hA : Holds 0 11 t accT fun i => accX X Y Z (i + 4)) (hE : Holds 0 11 t xyK f)
     (h0 : f 0 = x) (h1 : f 1 = y) (h2 : f 2 = 0) (h3 : f 3 = 0) : Holds 0 11 t (entK 11 136) (addX X Y Z x y) := by
   subst h0 h1
   intro i hi
-  have hi : i < 10 := hi
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hA 0 (by decide)
   · exact hA 1 (by decide)
   · exact hA 2 (by decide)
   · exact hA 3 (by decide)
   · exact hA 4 (by decide)
   · exact hA 5 (by decide)
+  · exact hA 6 (by decide)
   · exact hE 0 (by decide)
   · exact hE 1 (by decide)
   · exact (by have := hE 2 (by decide); rw [h2] at this; exact this)
@@ -689,7 +692,7 @@ theorem add_in' {m : Nat} [NeZero m] {t : State} {X Y Z x y : Fin m} {f : Nat �
 
 theorem addOrSet_ok {s : State} (h : Rdy base s) {x y : Fin p} (hE : EntL x y s) {acc : Acc3 p} (hA : AccM s acc) :
     WP isa addOrSet.inline s fun t => LK base [.rax, .r15] s t ∧ AccR t (accAdd x y acc) := by
-  have e0 : addOrSet.inline = .seq (.block [.alu .test .r15 (.reg .r15)]) (.seq (.ite .e jset.inline addC) (.block (load 11 SLOTS))) := rfl
+  have e0 : addOrSet.inline = .seq (.block [.alu .test .r15 (.reg .r15)]) (.ite .e jset.inline addC) := rfl
   rw [e0]
   apply WP.seq
   have ht : WP isa (.block [.alu .test .r15 (.reg .r15)]) s fun t => (t.zf = some (decide (s.gpr .r15 = 0)) ∧ t.mem = s.mem) ∧ KeepRegs [] s t := by
@@ -700,22 +703,16 @@ theorem addOrSet_ok {s : State} (h : Rdy base s) {x y : Fin p} (hE : EntL x y s)
   have la : LK base [.rax, .r15] s a := (LK.regs ka am).mono (by decide)
   have ra := h.lk la (by decide)
   have Ea : EntL x y a := holds_vk av am (ka.gpr _ (by decide)) hE
-  apply WP.seq
   cases acc with
   | none =>
     refine WP.ite true (by show a.zf = _; rw [az, hA.r15]; rfl) (fun _ => ?_) (fun h => nomatch h)
-    refine WP.mono (jset_ok ra Ea) fun b ⟨lb, b15, hb⟩ => ?_
-    have rb := ra.lk lb (by decide)
-    exact WP.mono (pts.load_ok rb.ctx hb) fun t ⟨vt, _, Ht⟩ => ⟨(la.trans lb).trans (.vs rb.scr.rdi vt), by rw [vt.gpr]; exact b15, Ht⟩
+    exact WP.mono (jset_ok ra Ea) fun b ⟨lb, b15, hb⟩ => ⟨la.trans lb, b15, hb⟩
   | some c =>
     obtain ⟨X, Y, Z⟩ := c
     refine WP.ite false (by show a.zf = _; rw [az, hA.r15]; rfl) (fun h => nomatch h) (fun _ => ?_)
     have Ha := holds_vk av am (ka.gpr _ (by decide)) hA.h
-    refine WP.mono (pts.add_ok ra.ctx (add_in' Ha Ea rfl rfl (eX23 x y).1 (eX23 x y).2) rfl rfl rfl rfl rfl) fun b ⟨vb, _, hb⟩ => ?_
-    have lb : LK base [.rax, .r15] a b := .vs ra.scr.rdi vb
-    have rb := ra.lk lb (by decide)
-    refine WP.mono (pts.load_ok rb.ctx (accA_S hb)) fun t ⟨vt, _, Ht⟩ => ⟨(la.trans lb).trans (.vs rb.scr.rdi vt), ?_, Ht⟩
-    rw [vt.gpr, vb.gpr, ka.gpr _ (by decide)]; exact hA.r15
+    refine WP.mono (pts.add_ok ra.ctx (add_in' Ha Ea rfl rfl (eX23 x y).1 (eX23 x y).2) rfl rfl rfl rfl rfl) fun b ⟨vb, _, hb⟩ => ⟨la.trans (.vs ra.scr.rdi vb), ?_, hb⟩
+    rw [vb.gpr, ka.gpr _ (by decide)]; exact hA.r15
 
 theorem accDbl_ok {s : State} (h : Rdy base s) {acc : Acc3 p} (hA : AccR s acc) :
     WP isa dbl.inline s fun t => LK base [] s t ∧ AccR t (accDbl acc) := by
@@ -991,8 +988,7 @@ theorem accX_zero {m : Nat} [NeZero m] (i : Nat) : accX (0 : Fin m) 0 0 i = 0 :=
 theorem zero_acc {m : Nat} [NeZero m] {t : State} {x : Nat → Fin m} (h : Holds 0 11 t (outK [] zeroJ) (outX x zeroJ)) : Holds 0 11 t accK (accX (0 : Fin m) 0 0) :=
   holds_le h (by decide) fun i hi => by
     rw [accX_zero]
-    have hi : i < 10 := hi
-    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- The accumulator with no point yet, the counter and the pointer to the constants. -/
 theorem jinit_ok (hL : JLay c a b) {s : State} (h : JCore c base T a b u v Q row Tq E s) (hk : KOk base s.mem) :

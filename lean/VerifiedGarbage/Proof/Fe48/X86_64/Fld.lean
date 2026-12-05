@@ -427,12 +427,14 @@ theorem shrOf_shr {t a : T} {n b : Nat} (h : shrOf t n = .shr a b) : a = t ∧ b
   unfold shrOf at h
   split at h
   · cases h
+  · cases h
   · cases h; exact ⟨rfl, rfl⟩
 
 theorem shrOf_slr {t a : T} {n m b : Nat} (h : shrOf t n = .slr a m b) : t = .shl a m ∧ b = n := by
   unfold shrOf at h
   split at h
   · cases h; exact ⟨rfl, rfl⟩
+  · cases h
   · cases h
 
 theorem shrA_t {id n : Nat} {x v : AV} (e : shrA id n x = some v) : v.t = shrOf x.t n := by
@@ -1658,7 +1660,7 @@ theorem linT_ok {al : Nat} (hal : al < 32) (s : State) (t : T) : ∀ {k : Nat} {
 
 /-! ## The state as field elements -/
 
-/-- A field element: the place of its first limb, its lane, and the bound on its limbs in units of `2 ^ 57`. -/
+/-- A field element: the place of its first limb, its lane, and the bound on its limbs in units of `3 * 2 ^ 55`. -/
 structure Ent where
   b : Nat
   k : Nat
@@ -1678,7 +1680,7 @@ noncomputable def numL (f : Nat → Int) (n : Nat) : Int := sumL (wds n) f (List
 
 /-- The place and lane of an element hold the limbs of `x`. -/
 structure Hd {m : Nat} [NeZero m] (al n : Nat) (s : State) (a : Ent) (x : Fin m) : Prop where
-  bd : ∀ j < n, -(a.u * 2 ^ 57 : Nat) ≤ pl al s (a.b + j) a.k ∧ pl al s (a.b + j) a.k ≤ (a.u * 2 ^ 57 : Nat)
+  bd : ∀ j < n, -(a.u * (3 * 2 ^ 55) : Nat) ≤ pl al s (a.b + j) a.k ∧ pl al s (a.b + j) a.k ≤ (a.u * (3 * 2 ^ 55) : Nat)
   val : ofI m (numL (fun j => pl al s (a.b + j) a.k) n) = x
 
 def Ent.zero : Ent := ⟨0, 0, 0⟩
@@ -1793,7 +1795,7 @@ noncomputable def inK (K : List Ent) (l : List Tm) : Bool :=
 noncomputable def linChk (P : Par) (n : Nat) (K : List Ent) (outs : List Out) (is : List Instr) : Option Unit :=
   VSym.runK P is fun t st =>
     bif List.rec (motive := fun _ => Bool) true (fun o _ ih =>
-      bif Nat.blt o.k 4 then (bif Nat.ble (evU K o.l) 31 then (bif inK K o.l then (bif allLt (limbOk P K t st o) n then ih else false) else false) else false) else false) outs
+      bif Nat.blt o.k 4 then (bif Nat.ble (evU K o.l) 41 then (bif inK K o.l then (bif allLt (limbOk P K t st o) n then ih else false) else false) else false) else false) outs
     then some () else none
 
 /-- The elements after a block. -/
@@ -1849,9 +1851,9 @@ theorem lin_ok {m : Nat} [NeZero m] {P : Par} {n : Nat} {K : List Ent} {x : Nat 
     WP isa (.block is) s₀ fun s => (∃ σ, SRel P σ s₀ s) ∧ Holds P.al n s (outK K outs) (outX x outs) := by
   obtain ⟨σ, t, h1, h2, h3⟩ := VSym.runK_ok e
   refine WP.mono (srun_ok hc is (SRel.init P s₀) h1) fun s hs => ⟨⟨σ, hs⟩, ?_⟩
-  have h4 : ∀ o ∈ outs, o.k < 4 ∧ evU K o.l ≤ 31 ∧ inK K o.l = true ∧ ∀ j < n, limbOk P K t σ.st o j = true := by
+  have h4 : ∀ o ∈ outs, o.k < 4 ∧ evU K o.l ≤ 41 ∧ inK K o.l = true ∧ ∀ j < n, limbOk P K t σ.st o j = true := by
     cases h : (List.rec (motive := fun _ => Bool) true (fun o _ ih =>
-      bif Nat.blt o.k 4 then (bif Nat.ble (evU K o.l) 31 then (bif inK K o.l then (bif allLt (limbOk P K t σ.st o) n then ih else false) else false) else false) else false) outs : Bool) with
+      bif Nat.blt o.k 4 then (bif Nat.ble (evU K o.l) 41 then (bif inK K o.l then (bif allLt (limbOk P K t σ.st o) n then ih else false) else false) else false) else false) outs : Bool) with
     | false => rw [h] at h3; cases h3
     | true =>
       clear h3 e
@@ -1871,9 +1873,9 @@ theorem lin_ok {m : Nat} [NeZero m] {P : Par} {n : Nat} {K : List Ent} {x : Nat 
     obtain ⟨a1, a2, a3, a4⟩ := h4 o ho
     have a3 := inK_ok a3
     have hv : ∀ j < n, pl P.al s (o.b + j) o.k = evI (fun i => pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k) o.l ∧
-        -(evU K o.l * 2 ^ 57 : Nat) ≤ pl P.al s (o.b + j) o.k ∧ pl P.al s (o.b + j) o.k ≤ (evU K o.l * 2 ^ 57 : Nat) := by
+        -(evU K o.l * (3 * 2 ^ 55) : Nat) ≤ pl P.al s (o.b + j) o.k ∧ pl P.al s (o.b + j) o.k ≤ (evU K o.l * (3 * 2 ^ 55) : Nat) := by
       intro j hj
-      have b := evI_bound (K := K) (g := fun i => pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k) (l := o.l) (2 ^ 57)
+      have b := evI_bound (K := K) (g := fun i => pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k) (l := o.l) (3 * 2 ^ 55)
         fun t ht => (hH t.i (a3 t ht).1).bd j hj
       have c := a4 j hj
       have r : R64 ((leafP P.al (o.b + j)).eval s o.k) (evI (fun i => pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k) o.l) := by
@@ -2158,7 +2160,7 @@ theorem prod_ok {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {lo hi : Int} {L H 
 /-! ## Field elements -/
 
 theorem hd_reg {m : Nat} [NeZero m] {al n o k u : Nat} {s : State} {x : Fin m} (ho : o + n ≤ 32) :
-    Hd al n s ⟨o, k, u⟩ x ↔ (∀ j < n, -(u * 2 ^ 57 : Nat) ≤ (envOf s).v (o + j) k ∧ (envOf s).v (o + j) k ≤ (u * 2 ^ 57 : Nat)) ∧
+    Hd al n s ⟨o, k, u⟩ x ↔ (∀ j < n, -(u * (3 * 2 ^ 55) : Nat) ≤ (envOf s).v (o + j) k ∧ (envOf s).v (o + j) k ≤ (u * (3 * 2 ^ 55) : Nat)) ∧
       ofI m (nR n s o k) = x := by
   have e : ∀ j < n, pl al s (o + j) k = (envOf s).v (o + j) k := fun j hj => pl_reg al s (by omega) k
   have e' : numL (fun j => pl al s (o + j) k) n = nR n s o k := sumL_congr fun j hj => e j (List.mem_range.1 hj)
@@ -2207,11 +2209,11 @@ theorem Hd.keep {m : Nat} [NeZero m] {P : Par} {n : Nat} {zs : List (Nat × Nat)
 parts `zs`. -/
 structure Args (al n yb : Nat) (zs : List (Nat × Nat)) (c : Nat) (K : List Ent) : Prop where
   len : c ≤ K.length
-  reg : ∀ i < c, (K.getD i .zero).b = (if i < 4 then 0 else yb) ∧ (K.getD i .zero).k = i % 4 ∧ (K.getD i .zero).u ≤ 31
+  reg : ∀ i < c, (K.getD i .zero).b = (if i < 4 then 0 else yb) ∧ (K.getD i .zero).k = i % 4 ∧ (K.getD i .zero).u ≤ 41
   slot : ∀ a ∈ K.drop c, Slot al n zs a
 
 instance (al n yb : Nat) (zs : List (Nat × Nat)) (c : Nat) (K : List Ent) : Decidable (Args al n yb zs c K) :=
-  decidable_of_iff (c ≤ K.length ∧ (∀ i < c, (K.getD i .zero).b = (if i < 4 then 0 else yb) ∧ (K.getD i .zero).k = i % 4 ∧ (K.getD i .zero).u ≤ 31) ∧
+  decidable_of_iff (c ≤ K.length ∧ (∀ i < c, (K.getD i .zero).b = (if i < 4 then 0 else yb) ∧ (K.getD i .zero).k = i % 4 ∧ (K.getD i .zero).u ≤ 41) ∧
     ∀ a ∈ K.drop c, Slot al n zs a) ⟨fun ⟨a, b, c⟩ => ⟨a, b, c⟩, fun ⟨a, b, c⟩ => ⟨a, b, c⟩⟩
 
 /-- Four elements in the registers from 0. -/
@@ -2230,9 +2232,9 @@ structure FldOk (P : Par) (m n : Nat) (zs : List (Nat × Nat)) (car car2 sqr mul
   car2b : check { P with zs } m (bd (2 * n) (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd (2 * n) (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg n n)) (wds n) (rg n n)
     ivO (ivO + 2 ^ 49) car2 = some ()
   sqr : check { P with zs } m (bd n 0 (-2 ^ 63)) (bd n (2 ^ 49) (2 ^ 63 - 1)) (mulR (m - 1) (wds n) (wds n) (rg 0 n) (rg 0 n)) (wds n) (rg 0 n)
-    (ivO - 2 ^ 57) (ivO + 2 ^ 57) sqr = some ()
+    (ivO - 3 * 2 ^ 55) (ivO + 3 * 2 ^ 55) sqr = some ()
   mul : check { P with zs } m (bd (2 * n) 0 (-2 ^ 63)) (bd (2 * n) (2 ^ 49) (2 ^ 63 - 1)) (mulR (m - 1) (wds n) (wds n) (rg 0 n) (rg n n)) (wds n) (rg 0 n)
-    (ivO - 2 ^ 57) (ivO + 2 ^ 57) mul = some ()
+    (ivO - 3 * 2 ^ 55) (ivO + 3 * 2 ^ 55) mul = some ()
 
 theorem holds_prod {m : Nat} [NeZero m] {P : Par} {n yb c : Nat} {zs : List (Nat × Nat)} {s₀ s : State} {K : List Ent} {x : Nat → Fin m} {y : Nat → Fin m}
     (hv : Vs { P with zs } s₀ s) (hA : Args P.al n yb zs c K) (hH : Holds P.al n s₀ K x)
@@ -2279,7 +2281,7 @@ theorem args_reg {m : Nat} [NeZero m] {al n yb N c : Nat} {zs : List (Nat × Nat
     obtain ⟨h1, h2⟩ := (hd_reg hb).1 h
     refine ⟨fun j hj => ?_, h2⟩
     have := h1 j hj
-    have e3 : u ≤ 31 := e3
+    have e3 : u ≤ 41 := e3
     omega
   refine ⟨fun r hr k hk => ?_, fun i hi => (key i hi).2⟩
   have hn : 0 < n := by
@@ -2366,9 +2368,9 @@ structure HalfOk (P : Par) (m n o : Nat) (zs : List (Nat × Nat)) (xp yp : List 
   cst : 4 ≤ P.cst.length
   ys : ∀ i < n, o + 32 * i + 32 ≤ P.win ∧ inZ zs (o + 32 * i) = true
   sqr : checkM { P with zs } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (31 * 2 ^ 57) o 0 (linR (m - 1) (wds n) (rg 0 n)) xp
-    (linR (m - 1) (wds n) (rg 0 n)) xp (wds n) (rg 0 n) (ivO - 2 ^ 57) (ivO + 2 ^ 57) sq sq' = some ()
+    (linR (m - 1) (wds n) (rg 0 n)) xp (wds n) (rg 0 n) (ivO - 3 * 2 ^ 55) (ivO + 3 * 2 ^ 55) sq sq' = some ()
   mul : checkM { P with zs } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (31 * 2 ^ 57) o n (linR (m - 1) (wds n) (rg 0 n)) xp
-    (linM (m - 1) (wds n) n) yp (wds n) (rg 0 n) (ivO - 2 ^ 57) (ivO + 2 ^ 57) ml ml' = some ()
+    (linM (m - 1) (wds n) n) yp (wds n) (rg 0 n) (ivO - 3 * 2 ^ 55) (ivO + 3 * 2 ^ 55) ml ml' = some ()
 
 theorem rg_lt {n : Nat} (h : n ≤ 32) : ∀ r ∈ rg 0 n, r < 32 := by
   intro r hr
@@ -2395,7 +2397,8 @@ theorem Within.envM {N u o n : Nat} {lo hi : Int} {s : State} (h : Within N lo h
   · simp only [bndM, c, ite_false]
     exact h.env.m b d k hk
 
-theorem within_le {u v w : Nat} {z : Int} (hu : u ≤ v) (h : -((u * w : Nat) : Int) ≤ z ∧ z ≤ (u * w : Nat)) : -((v * w : Nat) : Int) ≤ z ∧ z ≤ (v * w : Nat) := by
+theorem within_le {u v w b : Nat} {z : Int} (hu : u ≤ v) (hb : v * w ≤ b) (h : -((u * w : Nat) : Int) ≤ z ∧ z ≤ (u * w : Nat)) :
+    -(b : Int) ≤ z ∧ z ≤ b := by
   have := Nat.mul_le_mul_right w hu
   omega
 
@@ -2422,7 +2425,7 @@ theorem HalfOk.prods {m : Nat} [NeZero m] {P : Par} {n o : Nat} {zs : List (Nat 
       have e1 : ofI m X = x k := (ofI_dvd hX).trans e
       have e2 : ofI m Y = x k := (ofI_dvd hY).trans e
       exact (ofI_dvd hR).trans ((ofI_mul X Y).trans (by rw [e1, e2]))
-  · have hK (i : Nat) (hi : i < 8) : Hd 0 n s₀ ⟨if i < 4 then 0 else 32 + o / 32, i % 4, (K.getD i .zero).u⟩ (x i) ∧ (K.getD i .zero).u ≤ 31 := by
+  · have hK (i : Nat) (hi : i < 8) : Hd 0 n s₀ ⟨if i < 4 then 0 else 32 + o / 32, i % 4, (K.getD i .zero).u⟩ (x i) ∧ (K.getD i .zero).u ≤ 41 := by
       have h1 := hH i (by have := hA.len; omega)
       obtain ⟨e1, e2, e3⟩ := hA.reg i hi
       rw [hal] at h1
@@ -2447,7 +2450,7 @@ theorem HalfOk.prods {m : Nat} [NeZero m] {P : Par} {n o : Nat} {zs : List (Nat 
     · have := hy i hi k hk
       dsimp only at this
       rw [pl_mem h.o32.1] at this
-      exact within_le (hK (4 + k) (by omega)).2 this
+      exact within_le (hK (4 + k) (by omega)).2 (by decide) this
     have v := hs.vs hc'.small
     refine ⟨v.mono h.sub, holds_prod v hA hH fun k hk => (hd_reg (by omega)).2 ⟨fun j hj => ?_, ?_⟩⟩
     · have := (H k hk).2 (0 + j) (List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩)

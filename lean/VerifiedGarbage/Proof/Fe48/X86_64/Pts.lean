@@ -143,7 +143,7 @@ theorem holds_le {m : Nat} [NeZero m] {al n : Nat} {s : State} {K K' : List Ent}
   obtain ⟨b2, k2, u2⟩ := b
   obtain rfl : b1 = b2 := e1
   obtain rfl : k1 = k2 := e2
-  exact ⟨fun j hj => bd_le (D := 2 ^ 57) e3 (h'.bd j hj), h'.val⟩
+  exact ⟨fun j hj => bd_le (D := 3 * 2 ^ 55) e3 (h'.bd j hj), h'.val⟩
 
 
 variable {P : Par} {n yb : Nat} {zs : List (Nat × Nat)} {sq ml : List Instr}
@@ -202,50 +202,45 @@ section
 variable (n q : Nat) (y : Nat := n)
 
 def loadO : List Out := [
-  ⟨0, 0, [⟨2, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩]⟩, ⟨q + n, 2, [⟨0, 1, false⟩]⟩,
-  ⟨q + n, 3, [⟨1, 1, false⟩]⟩, ⟨q + 2 * n, 0, [⟨2, 1, false⟩]⟩, ⟨q + 2 * n, 1, [⟨3, 1, false⟩]⟩, ⟨q + 2 * n, 2, [⟨4, 1, false⟩]⟩,
-  ⟨q + 2 * n, 3, [⟨5, 1, false⟩]⟩]
+  ⟨0, 0, [⟨0, 1, false⟩, ⟨3, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨5, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨q + n, 0, [⟨0, 1, false⟩]⟩,
+  ⟨q + n, 2, [⟨1, 1, false⟩]⟩, ⟨q + n, 3, [⟨2, 1, false⟩]⟩, ⟨q + 2 * n, 1, [⟨3, 1, false⟩]⟩, ⟨q + 2 * n, 2, [⟨4, 1, false⟩]⟩,
+  ⟨q + 2 * n, 3, [⟨5, 1, false⟩]⟩, ⟨q + 3 * n, 3, [⟨6, 1, false⟩]⟩]
 def dbl1O : List Out := [
-  ⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨4, 1, true⟩]⟩,
-  ⟨0, 3, [⟨3, 1, false⟩, ⟨1, 1, true⟩, ⟨5, 1, true⟩]⟩, ⟨q + 3 * n, 0, [⟨0, 1, false⟩]⟩,
-  ⟨q + n, 3, [⟨3, 1, false⟩, ⟨1, 1, true⟩, ⟨5, 1, true⟩]⟩, ⟨q + 2 * n, 0, [⟨6, 1, false⟩]⟩, ⟨q + 2 * n, 2, [⟨8, 1, false⟩]⟩]
+  ⟨0, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨5, 1, true⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩, ⟨6, 1, true⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩,
+  ⟨q + n, 2, [⟨2, 1, false⟩]⟩, ⟨q + 2 * n, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨5, 1, true⟩]⟩, ⟨q + 2 * n, 2, [⟨8, 1, false⟩]⟩,
+  ⟨q + 2 * n, 3, [⟨9, 1, false⟩]⟩, ⟨q + 3 * n, 3, [⟨10, 1, false⟩]⟩]
 def dbl2O : List Out := [
-  ⟨0, 0, [⟨2, 6, false⟩, ⟨7, 6, true⟩, ⟨1, 6, true⟩, ⟨4, 1, true⟩, ⟨6, 1, false⟩]⟩,
-  ⟨0, 1, [⟨2, 6, false⟩, ⟨7, 6, true⟩, ⟨1, 6, true⟩, ⟨4, 1, true⟩]⟩,
-  ⟨0, 2, [⟨2, 4, false⟩, ⟨7, 4, true⟩, ⟨1, 4, true⟩, ⟨4, 1, true⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩,
-  ⟨q + n, 2, [⟨2, 4, false⟩, ⟨7, 4, true⟩, ⟨1, 4, true⟩, ⟨4, 1, true⟩]⟩, ⟨q + n, 3, [⟨3, 1, false⟩]⟩,
-  ⟨q + 3 * n, 0, [⟨1, 8, false⟩, ⟨4, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨1, 8, false⟩, ⟨4, 1, false⟩]⟩, ⟨q + 3 * n, 2, [⟨1, 8, false⟩, ⟨4, 1, false⟩]⟩,
-  ⟨q + 3 * n, 3, [⟨1, 8, false⟩, ⟨4, 1, false⟩, ⟨5, 1, true⟩]⟩]
+  ⟨0, 0, [⟨1, 6, false⟩, ⟨3, 6, true⟩, ⟨8, 6, true⟩, ⟨4, 4, true⟩, ⟨6, 1, false⟩]⟩,
+  ⟨0, 1, [⟨1, 6, false⟩, ⟨3, 6, true⟩, ⟨8, 6, true⟩, ⟨4, 4, true⟩, ⟨7, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩,
+  ⟨0, 3, [⟨1, 4, false⟩, ⟨3, 4, true⟩, ⟨8, 4, true⟩, ⟨4, 4, true⟩]⟩, ⟨q + n, 2, [⟨0, 1, false⟩]⟩,
+  ⟨q + n, 3, [⟨1, 4, false⟩, ⟨3, 4, true⟩, ⟨8, 4, true⟩, ⟨4, 4, true⟩]⟩, ⟨q + 2 * n, 0, [⟨5, 1, false⟩]⟩, ⟨q + 3 * n, 3, [⟨3, 8, false⟩]⟩]
 def dbl3O : List Out := [
-  ⟨0, 0, [⟨2, 6, false⟩, ⟨3, 6, true⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, true⟩]⟩,
-  ⟨0, 2, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨8, 1, true⟩]⟩, ⟨0, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨9, 1, true⟩]⟩,
-  ⟨q + n, 2, [⟨4, 1, false⟩]⟩, ⟨q + n, 3, [⟨5, 1, false⟩]⟩, ⟨q + 2 * n, 0, [⟨2, 6, false⟩, ⟨3, 6, true⟩]⟩,
-  ⟨q + 2 * n, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, true⟩]⟩, ⟨q + 2 * n, 2, [⟨2, 1, false⟩]⟩,
-  ⟨q + 2 * n, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨9, 1, true⟩]⟩]
+  ⟨0, 0, [⟨1, 1, false⟩, ⟨0, 1, true⟩, ⟨7, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩, ⟨0, 1, true⟩, ⟨7, 1, true⟩]⟩,
+  ⟨0, 2, [⟨3, 3, false⟩, ⟨2, 3, true⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩, ⟨0, 1, true⟩, ⟨7, 1, true⟩]⟩, ⟨q + n, 0, [⟨6, 1, false⟩]⟩,
+  ⟨q + n, 2, [⟨4, 1, false⟩]⟩, ⟨q + n, 3, [⟨5, 1, false⟩]⟩, ⟨q + 2 * n, 1, [⟨1, 1, false⟩, ⟨0, 1, true⟩, ⟨7, 1, true⟩]⟩,
+  ⟨q + 2 * n, 2, [⟨2, 3, false⟩, ⟨3, 3, true⟩]⟩, ⟨q + 2 * n, 3, [⟨3, 3, false⟩, ⟨2, 3, true⟩]⟩, ⟨q + 3 * n, 3, [⟨3, 1, false⟩]⟩]
 def add1O : List Out := [
-  ⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨4, 1, true⟩]⟩, ⟨0, 3, []⟩,
-  ⟨y, 0, [⟨6, 1, false⟩]⟩, ⟨y, 1, [⟨7, 1, false⟩]⟩, ⟨y, 2, [⟨8, 1, false⟩]⟩, ⟨y, 3, [⟨9, 1, false⟩]⟩, ⟨q + n, 2, [⟨0, 1, false⟩]⟩,
-  ⟨q + 2 * n, 1, [⟨3, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨1, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩]
+  ⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩]⟩, ⟨y, 0, [⟨7, 1, false⟩]⟩,
+  ⟨y, 1, [⟨8, 1, false⟩]⟩, ⟨y, 2, [⟨9, 1, false⟩]⟩, ⟨y, 3, [⟨10, 1, false⟩]⟩, ⟨q + n, 0, [⟨0, 1, false⟩]⟩, ⟨q + n, 3, [⟨2, 1, false⟩]⟩,
+  ⟨q + 2 * n, 1, [⟨3, 1, false⟩]⟩]
 def add2O : List Out := [
-  ⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨0, 2, [⟨7, 1, false⟩]⟩,
-  ⟨0, 3, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨y, 0, [⟨6, 1, false⟩]⟩, ⟨y, 1, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩,
-  ⟨y, 2, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨y, 3, [⟨4, 2, false⟩, ⟨0, 2, false⟩]⟩, ⟨q + n, 2, [⟨4, 1, false⟩]⟩,
-  ⟨q + 2 * n, 1, [⟨5, 1, false⟩]⟩, ⟨q + 3 * n, 1, [⟨4, 1, false⟩, ⟨0, 1, false⟩]⟩]
+  ⟨0, 0, [⟨0, 2, false⟩, ⟨5, 2, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨0, 2, false⟩, ⟨5, 2, false⟩]⟩, ⟨0, 3, [⟨0, 2, false⟩, ⟨5, 2, false⟩]⟩,
+  ⟨y, 0, [⟨0, 2, false⟩, ⟨5, 2, false⟩]⟩, ⟨y, 1, [⟨4, 1, false⟩]⟩, ⟨y, 2, [⟨4, 1, false⟩]⟩, ⟨y, 3, [⟨0, 2, false⟩, ⟨5, 2, false⟩]⟩,
+  ⟨q + n, 3, [⟨5, 1, false⟩]⟩, ⟨q + 2 * n, 1, [⟨6, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨0, 1, false⟩, ⟨5, 1, false⟩]⟩]
 def add3O : List Out := [
-  ⟨0, 0, [⟨0, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, true⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩]⟩,
-  ⟨y, 0, [⟨0, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨y, 1, [⟨1, 1, false⟩]⟩, ⟨y, 2, [⟨1, 1, false⟩]⟩, ⟨y, 3, [⟨2, 1, false⟩]⟩,
-  ⟨q + 2 * n, 1, [⟨5, 1, false⟩]⟩, ⟨q + 3 * n, 0, [⟨0, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨q + 3 * n, 3, [⟨2, 1, false⟩]⟩]
+  ⟨0, 0, [⟨6, 1, false⟩]⟩, ⟨0, 1, [⟨1, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨4, 1, false⟩]⟩, ⟨y, 0, [⟨0, 1, false⟩]⟩,
+  ⟨y, 1, [⟨1, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨y, 2, [⟨2, 1, false⟩]⟩, ⟨y, 3, [⟨3, 1, false⟩]⟩, ⟨q + 2 * n, 1, [⟨5, 1, false⟩]⟩,
+  ⟨q + 3 * n, 1, [⟨1, 2, false⟩, ⟨5, 1, true⟩]⟩, ⟨q + 3 * n, 2, [⟨2, 1, false⟩]⟩]
 def add4O : List Out := [
-  ⟨0, 0, [⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨4, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩, ⟨3, 1, true⟩]⟩,
-  ⟨0, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩]⟩, ⟨y, 0, [⟨2, 3, false⟩, ⟨0, 1, true⟩, ⟨1, 1, false⟩]⟩,
-  ⟨y, 1, [⟨1, 1, false⟩]⟩, ⟨y, 2, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩, ⟨3, 1, false⟩]⟩,
-  ⟨y, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨2, 2, true⟩]⟩, ⟨q + n, 2, [⟨0, 1, true⟩, ⟨1, 1, false⟩, ⟨2, 2, false⟩]⟩,
-  ⟨q + n, 3, [⟨3, 1, false⟩]⟩, ⟨q + 3 * n, 3, [⟨6, 1, false⟩]⟩]
+  ⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨3, 3, true⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩,
+  ⟨0, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨3, 2, true⟩]⟩, ⟨y, 0, [⟨0, 1, false⟩]⟩, ⟨y, 1, [⟨5, 1, false⟩]⟩, ⟨y, 2, [⟨2, 1, false⟩]⟩,
+  ⟨y, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨3, 2, true⟩]⟩, ⟨q + n, 2, [⟨2, 1, false⟩]⟩, ⟨q + n, 3, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨3, 2, true⟩]⟩,
+  ⟨q + 3 * n, 2, [⟨6, 1, false⟩]⟩]
 def add5O : List Out := [
-  ⟨0, 0, [⟨2, 6, false⟩]⟩, ⟨0, 1, [⟨0, 2, false⟩, ⟨1, 2, true⟩]⟩, ⟨0, 2, [⟨0, 2, false⟩, ⟨1, 2, true⟩]⟩,
-  ⟨0, 3, [⟨0, 2, false⟩, ⟨1, 2, true⟩, ⟨6, 1, false⟩]⟩, ⟨q + n, 2, [⟨4, 1, false⟩]⟩, ⟨q + n, 3, [⟨5, 1, false⟩]⟩,
-  ⟨q + 2 * n, 0, [⟨2, 6, false⟩]⟩, ⟨q + 2 * n, 1, [⟨0, 2, false⟩, ⟨1, 2, true⟩]⟩, ⟨q + 2 * n, 2, [⟨3, 1, false⟩]⟩,
-  ⟨q + 2 * n, 3, [⟨0, 2, false⟩, ⟨1, 2, true⟩, ⟨6, 1, false⟩]⟩]
+  ⟨0, 0, [⟨1, 2, false⟩, ⟨0, 2, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 1, [⟨1, 2, false⟩, ⟨0, 2, true⟩]⟩, ⟨0, 2, [⟨3, 3, false⟩, ⟨2, 3, true⟩]⟩,
+  ⟨0, 3, [⟨1, 2, false⟩, ⟨0, 2, true⟩]⟩, ⟨q + n, 0, [⟨6, 1, false⟩]⟩, ⟨q + n, 2, [⟨4, 1, false⟩]⟩, ⟨q + n, 3, [⟨5, 1, false⟩]⟩,
+  ⟨q + 2 * n, 1, [⟨1, 2, false⟩, ⟨0, 2, true⟩]⟩, ⟨q + 2 * n, 2, [⟨2, 3, false⟩, ⟨3, 3, true⟩]⟩, ⟨q + 2 * n, 3, [⟨3, 3, false⟩, ⟨2, 3, true⟩]⟩,
+  ⟨q + 3 * n, 3, [⟨3, 1, false⟩]⟩]
 def tdbl1O : List Out := [
   ⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩]⟩,
   ⟨y, 0, [⟨1, 1, false⟩]⟩, ⟨y, 1, [⟨1, 1, false⟩]⟩, ⟨y, 2, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨y, 3, [⟨1, 1, false⟩]⟩,
@@ -281,24 +276,23 @@ def tback2O : List Out := [
   ⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨y, 0, [⟨0, 1, false⟩]⟩,
   ⟨y, 1, [⟨0, 1, false⟩]⟩, ⟨y, 2, [⟨0, 1, false⟩]⟩, ⟨y, 3, [⟨0, 1, false⟩]⟩, ⟨q, 0, [⟨2, 1, false⟩]⟩]
 def set1O : List Out := [
-  ⟨q + n, 2, [⟨4, 1, true⟩]⟩, ⟨q + n, 3, [⟨7, 1, false⟩]⟩, ⟨q + 2 * n, 0, [⟨0, 6, false⟩, ⟨7, 6, true⟩]⟩, ⟨q + 2 * n, 1, [⟨5, 2, false⟩]⟩,
-  ⟨q + 2 * n, 2, [⟨0, 1, false⟩]⟩, ⟨q + 2 * n, 3, [⟨5, 2, false⟩, ⟨7, 1, false⟩]⟩]
-def out1O : List Out := [⟨0, 0, [⟨0, 2, true⟩]⟩, ⟨0, 1, [⟨3, 2, false⟩]⟩, ⟨0, 2, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩, ⟨3, 1, true⟩]⟩]
+  ⟨q + n, 0, [⟨7, 1, false⟩]⟩, ⟨q + n, 2, [⟨7, 1, false⟩]⟩, ⟨q + n, 3, [⟨4, 1, true⟩]⟩, ⟨q + 2 * n, 1, [⟨5, 2, false⟩]⟩,
+  ⟨q + 2 * n, 2, [⟨7, 3, false⟩, ⟨0, 3, true⟩]⟩, ⟨q + 2 * n, 3, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨q + 3 * n, 3, [⟨0, 1, false⟩]⟩]
+def out1O : List Out := [⟨0, 0, [⟨2, 2, true⟩]⟩, ⟨0, 1, [⟨3, 2, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, [⟨0, 1, false⟩]⟩]
 
 /-- Elements: the accumulator in the registers as a doubling takes it, and in its slots; its slots between additions; a
 step of the table's, which is the factors of the first products, slot `SA` and lane 0 of `SB`; a sum in slot `ST`; and an
 entry in its slot. -/
-def accK : List Ent := [⟨0, 0, 12⟩, ⟨0, 1, 11⟩, ⟨0, 2, 11⟩, ⟨0, 3, 14⟩, ⟨q + n, 2, 13⟩, ⟨q + n, 3, 1⟩, ⟨q + 2 * n, 0, 12⟩, ⟨q + 2 * n, 1, 11⟩, ⟨q + 2 * n, 2, 1⟩, ⟨q + 2 * n, 3, 14⟩]
-def accS : List Ent := [⟨q + n, 2, 4⟩, ⟨q + n, 3, 1⟩, ⟨q + 2 * n, 0, 12⟩, ⟨q + 2 * n, 1, 4⟩, ⟨q + 2 * n, 2, 1⟩, ⟨q + 2 * n, 3, 5⟩]
+def accK : List Ent := [⟨0, 0, 13⟩, ⟨0, 1, 10⟩, ⟨0, 2, 6⟩, ⟨0, 3, 10⟩, ⟨q + n, 0, 3⟩, ⟨q + n, 2, 1⟩, ⟨q + n, 3, 16⟩, ⟨q + 2 * n, 1, 10⟩, ⟨q + 2 * n, 2, 6⟩,
+  ⟨q + 2 * n, 3, 6⟩, ⟨q + 3 * n, 3, 1⟩]
+def accS : List Ent := [⟨q + n, 0, 3⟩, ⟨q + n, 2, 1⟩, ⟨q + n, 3, 16⟩, ⟨q + 2 * n, 1, 10⟩, ⟨q + 2 * n, 2, 6⟩, ⟨q + 2 * n, 3, 6⟩, ⟨q + 3 * n, 3, 1⟩]
 def stK : List Ent := [⟨0, 0, 17⟩, ⟨0, 1, 9⟩, ⟨0, 2, 13⟩, ⟨0, 3, 2⟩, ⟨y, 0, 17⟩, ⟨y, 1, 1⟩, ⟨y, 2, 1⟩, ⟨y, 3, 13⟩,
   ⟨q + n, 0, 17⟩, ⟨q + n, 1, 9⟩, ⟨q + n, 2, 13⟩, ⟨q + n, 3, 2⟩, ⟨q + 2 * n, 0, 9⟩]
 def sumK : List Ent := [⟨q + 3 * n, 0, 13⟩, ⟨q + 3 * n, 1, 13⟩, ⟨q + 3 * n, 2, 13⟩, ⟨q + 3 * n, 3, 13⟩]
 def xyK : List Ent := [⟨q, 0, 1⟩, ⟨q, 1, 1⟩, ⟨q, 2, 1⟩, ⟨q, 3, 1⟩]
 
-/-- After an addition. -/
-def accA : List Ent := [⟨0, 0, 12⟩, ⟨0, 1, 11⟩, ⟨0, 2, 11⟩, ⟨0, 3, 14⟩] ++ accS n q
 /-- The accumulator in its slots and an entry. -/
-def entK : List Ent := (accK n q).drop 4 ++ xyK q
+def entK : List Ent := accS n q ++ xyK q
 
 end
 
@@ -310,11 +304,13 @@ variable {m : Nat} [NeZero m]
 /-- The elements of the accumulator of the point `(X, Y, Z)`. -/
 def accX (X Y Z : Fin m) (i : Nat) : Fin m :=
   match i with
-  | 0 | 6 => 6 * (X * X - Z * Z * (Z * Z))
-  | 1 | 2 | 7 => 2 * Y
-  | 3 | 9 => 2 * Y + Z
-  | 4 => -X
+  | 0 => 2 * Y + Z
+  | 1 | 3 | 7 => 2 * Y
+  | 2 | 9 => 3 * (X * X - Z * Z * (Z * Z))
+  | 4 => Z
   | 5 => Z * Z
+  | 6 => -X
+  | 8 => -(3 * (X * X - Z * Z * (Z * Z)))
   | _ => X * X
 
 theorem fin1 : Fin.ofNat m 1 = 1 := rfl
@@ -324,50 +320,70 @@ theorem fin4 : Fin.ofNat m 4 = 4 := rfl
 theorem fin6 : Fin.ofNat m 6 = 6 := rfl
 theorem fin8 : Fin.ofNat m 8 = 8 := rfl
 
+theorem lt11 {i : Nat} (h : i < 11) : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 := by omega
+
 /-- The doubling. -/
 theorem dblX (n q : Nat) (X Y Z X' Y' Z' : Fin m) (h1 : X' = 6 * (X * X - Z * Z * (Z * Z)) * (6 * (X * X - Z * Z * (Z * Z))) - 32 * X * Y * Y)
     (h2 : Y' = 6 * (X * X - Z * Z * (Z * Z)) * (16 * X * Y * Y - X') - 64 * Y * Y * Y * Y) (h3 : Z' = 4 * Y * Z) :
-    ∀ i < 10, outX (sq4 (outX (sq4 (outX (sq4 (accX X Y Z)) (dbl1O n q))) (dbl2O n q))) (dbl3O n q) i = accX X' Y' Z' i := by
+    ∀ i < 11, outX (sq4 (outX (sq4 (outX (sq4 (accX X Y Z)) (dbl1O n q))) (dbl2O n q))) (dbl3O n q) i = accX X' Y' Z' i := by
   intro i hi
-  have key : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 := by omega
-  rcases key with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals
-    simp only [outX, dbl3O, dbl2O, dbl1O, evF, sq4, List.getD_cons_zero, List.getD_cons_succ, accX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
-      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin4, fin6, fin8]
-    generalize 6 * (X * X - Z * Z * (Z * Z)) = N at *
-    grind -lia
+  have e : 6 * (X * X - Z * Z * (Z * Z)) = 2 * (3 * (X * X - Z * Z * (Z * Z))) := by grind -lia
+  rw [e] at h1 h2
+  clear e
+  have e1 : 0 - Z * Z - 2 * Y * (2 * Y) + (2 * Y + Z) * (2 * Y + Z) = Z' := by subst h3; grind -lia
+  unfold accX
+  generalize 3 * (X * X - Z * Z * (Z * Z)) = N at *
+  obtain ⟨a, ha⟩ : ∃ a, a = 48 * X * Y * Y - 4 * (N * N) := ⟨_, rfl⟩
+  have e2 : -N - 4 * (N * N) - 6 * (X * X) - 6 * (2 * Y * (2 * Y) * (2 * Y * (2 * Y))) + 6 * ((0 - -X + 2 * Y * (2 * Y)) * (0 - -X + 2 * Y * (2 * Y))) = a - N := by
+    subst ha; grind -lia
+  have e3 : N - 4 * (N * N) - 6 * (X * X) - 6 * (2 * Y * (2 * Y) * (2 * Y * (2 * Y))) + 6 * ((0 - -X + 2 * Y * (2 * Y)) * (0 - -X + 2 * Y * (2 * Y))) = a + N := by
+    subst ha; grind -lia
+  have e4 : 0 - 4 * (N * N) - 4 * (X * X) - 4 * (2 * Y * (2 * Y) * (2 * Y * (2 * Y))) + 4 * ((0 - -X + 2 * Y * (2 * Y)) * (0 - -X + 2 * Y * (2 * Y))) = -X' := by
+    subst h1; grind -lia
+  have e5 : 0 - 8 * (2 * Y * (2 * Y) * (2 * Y * (2 * Y))) - (a - N) * (a - N) + (a + N) * (a + N) = 2 * Y' := by subst h1 h2 ha; grind -lia
+  have e6 : Z' - 8 * (2 * Y * (2 * Y) * (2 * Y * (2 * Y))) - (a - N) * (a - N) + (a + N) * (a + N) = 2 * Y' + Z' := by
+    rw [← e5]; grind -lia
+  clear h1 h2 h3 ha
+  rcases lt11 hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [outX, dbl3O, dbl2O, dbl1O, evF, sq4, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
+      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin3, fin4, fin6, fin8, Fin.zero_add, Fin.one_mul, e1, e2, e3, e4, e5, e6]
+  all_goals clear e1 e2 e3 e4 e5 e6
+  all_goals grind -lia
 
 /-- The addition of `(x, y)`: the elements of an entry after the accumulator's. -/
 def addX (X Y Z x y : Fin m) (i : Nat) : Fin m :=
   match i with
-  | 0 => -X
+  | 0 => Z
   | 1 => Z * Z
-  | 2 => 6 * (X * X - Z * Z * (Z * Z))
+  | 2 => -X
   | 3 => 2 * Y
-  | 4 => X * X
-  | 5 => 2 * Y + Z
-  | 6 => x
-  | 7 => y
+  | 4 => -(3 * (X * X - Z * Z * (Z * Z)))
+  | 5 => 3 * (X * X - Z * Z * (Z * Z))
+  | 6 => X * X
+  | 7 => x
+  | 8 => y
   | _ => 0
 
 theorem addX_ok (n q yb : Nat) (X Y Z x y X' Y' Z' h r : Fin m) (hh : h = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
     (h1 : X' = r * r - 4 * h * h * h - 8 * X * h * h) (h2 : Y' = r * (4 * X * h * h - X') - 8 * Y * h * h * h) (h3 : Z' = 2 * Z * h) :
-    ∀ i < 10, outX (ml4 (outX (ml4 (outX (ml4 (outX (ml4 (outX (addX X Y Z x y) (add1O n q yb))) (add2O n q yb))) (add3O n q yb))) (add4O n q yb))) (add5O n q) i = accX X' Y' Z' i := by
+    ∀ i < 11, outX (ml4 (outX (ml4 (outX (ml4 (outX (ml4 (outX (addX X Y Z x y) (add1O n q yb))) (add2O n q yb))) (add3O n q yb))) (add4O n q yb))) (add5O n q) i = accX X' Y' Z' i := by
   intro i hi
-  have key : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 := by omega
-  have e1 : 0 - 2 * Y + (2 * Y + Z) = Z := by grind -lia
-  have e2 : Z * Z * x + -X = h := by subst hh; grind -lia
-  have e3 : 2 * (Z * Z * x) + 2 * -X = 2 * h := by subst hh; grind -lia
-  have e4 : 0 - 2 * Y + 2 * (Z * y * (Z * Z)) = r := by subst hr; grind -lia
-  clear hh hr
-  rcases key with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  have e2 : -X + Z * Z * x = h := by subst hh; grind -lia
+  have e3 : 2 * -X + 2 * (Z * Z * x) = 2 * h := by subst hh; grind -lia
+  have e4 : 0 - 2 * Y + 2 * (Z * Z * y * Z) = r := by subst hr; grind -lia
+  have e5 : 0 - 2 * (-X * (2 * h * (2 * h))) - r * r + h * (2 * h * (2 * h)) = -X' := by subst h1; grind -lia
+  have e6 : 0 - 2 * (2 * Y * (h * (2 * h * (2 * h)))) + 2 * ((0 - 3 * (-X * (2 * h * (2 * h))) - r * r + h * (2 * h * (2 * h))) * r) = 2 * Y' := by
+    subst h1 h2; grind -lia
+  have e7 : 2 * h * Z = Z' := by subst h3; grind -lia
+  have e8 : Z' - 2 * (2 * Y * (h * (2 * h * (2 * h)))) + 2 * ((0 - 3 * (-X * (2 * h * (2 * h))) - r * r + h * (2 * h * (2 * h))) * r) = 2 * Y' + Z' := by
+    rw [← e6]; grind -lia
+  clear hh hr h1 h2 h3
+  rcases lt11 hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
     simp only [outX, add1O, add2O, add3O, add4O, add5O, evF, ml4, List.getD_cons_zero, List.getD_cons_succ, accX, addX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
-      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, fin6, Fin.zero_add, Fin.one_mul, e1, e2, e3, e4]
-    clear e1 e2 e3 e4
-    subst h1 h2 h3
-    grind -lia
-
+      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul, e2, e3, e4, e5, e6, e7, e8]
+  all_goals clear e2 e3 e4 e5 e6 e7 e8
+  all_goals grind -lia
 
 end
 
@@ -456,7 +472,7 @@ variable (n q base : Nat) (a : Vec := .ifma)
 
 /-- A doubling, an addition, the table's double and its additions, a sum in affine coordinates, and the first entry as the
 accumulator. -/
-def dblB : List Blk := [.sqr, .lin (dbl1O n q) (dbl1 n base a), .sqr, .lin (dbl2O n q) (dbl2 n base a), .sqr, .lin (dbl3O n q) (dbl3 n base a)]
+def dblB : List Blk := [.sqr, .lin (dbl1O n q) (dbl1 n base), .sqr, .lin (dbl2O n q) (dbl2 n base), .sqr, .lin (dbl3O n q) (dbl3 n base a)]
 def addB : List Blk := [.lin (add1O n q (a.yp n)) (add1 n base a), .mul, .lin (add2O n q (a.yp n)) (add2 n base a), .mul, .lin (add3O n q (a.yp n)) (add3 n base a), .mul,
   .lin (add4O n q (a.yp n)) (add4 n base a), .mul, .lin (add5O n q) (add5 n base a)]
 def tdblB : List Blk := [.sqr, .lin (tdbl1O n q (a.yp n)) (tdbl1 n base a), .mul, .lin (tdbl2O n q (a.yp n)) (tdbl2 n base a), .mul, .lin (tdbl3O n q (a.yp n)) (tdbl3 n base a)]
@@ -471,8 +487,8 @@ structure PtOk (P P0 : Par) (m n : Nat) [NeZero m] (zs : List (Nat × Nat)) (q b
   fld0 : Prods P0 m n (a.yp n) zs sq ml
   hal : P.al < 32 ∧ P0.al = P.al
   dbl : Run P n (a.yp n) zs (accK n q) (dblB n q base a) (accK n q)
-  add : Run P n (a.yp n) zs (entK n q) (addB n q base a) (accA n q)
-  load : Run P n (a.yp n) zs (accS n q) [.lin (loadO n q) (load n base a)] (accK n q)
+  add : Run P n (a.yp n) zs (entK n q) (addB n q base a) (accK n q)
+  load : Run P n (a.yp n) zs (accS n q) [.lin (loadO n q) (load n base)] (accK n q)
   tdbl : Run P n (a.yp n) zs (one4 ++ xyK q) (tdblB n q base a) (stK n q (a.yp n))
   tadd : Run P n (a.yp n) zs (stK n q (a.yp n)) (taddB n q base a) (stK n q (a.yp n) ++ sumK n q)
   set : Run P n (a.yp n) zs (one4 ++ xyK q) (setB n q base a) (accS n q)
@@ -486,16 +502,16 @@ variable {m : Nat} [NeZero m] (n q y base : Nat)
 theorem one_term (x : Nat → Fin m) (i : Nat) : evF x [⟨i, 1, false⟩] = x i := by
   simp only [evF, Bool.cond_false, fin1, Fin.one_mul, Fin.zero_add]
 
-theorem loadX (X Y Z : Fin m) : ∀ i < 10, outX (fun i => accX X Y Z (i + 4)) (loadO n q) i = accX X Y Z i := by
+theorem loadX (X Y Z : Fin m) : ∀ i < 11, outX (fun i => accX X Y Z (i + 4)) (loadO n q) i = accX X Y Z i := by
   intro i hi
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [outX, loadO, one_term, List.getD_cons_zero, List.getD_cons_succ] <;> rfl
+  rcases lt11 hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [outX, loadO, evF, Bool.cond_false, fin1, Fin.one_mul, Fin.zero_add, List.getD_cons_zero, List.getD_cons_succ] <;> rfl
 
-theorem setX (x y : Fin m) : ∀ i < 6, outX (sq4 fun i => xyX x y (if i < 4 then i else i - 4)) (set1O n q) i = accX x y 1 (i + 4) := by
+theorem setX (x y : Fin m) : ∀ i < 7, outX (sq4 fun i => xyX x y (if i < 4 then i else i - 4)) (set1O n q) i = accX x y 1 (i + 4) := by
   intro i hi
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5) with rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [sq4, outX, set1O, evF, List.getD_cons_zero, List.getD_cons_succ, accX, xyX, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
-      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin6] <;> grind -lia
+      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3] <;> grind -lia
 
 theorem affX (w : Fin m) (x : Nat → Fin m) : ∀ i < 5, ml4 (outX (ml4 (outX (fun i => if i = 0 then w else x (i - 1)) (tback1O n q y))) (tback2O n q y)) i =
     if i = 0 then x 0 * (w * w) else if i = 1 then w * x 1 * (w * w) else if i = 2 then w * x 2 * (w * w) else if i = 3 then w * x 3 * (w * w) else w * x 2 := by
@@ -518,11 +534,11 @@ theorem PtOk.dbl_ok {s₀ : State} (hc : Ctx P s₀) {X Y Z : Fin m} (hH : Holds
 theorem PtOk.add_ok {s₀ : State} (hc : Ctx P s₀) {X Y Z x y : Fin m} (hH : Holds P.al n s₀ (entK n q) (addX X Y Z x y)) {X' Y' Z' d r : Fin m}
     (hh : d = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
     (h1 : X' = r * r - 4 * d * d * d - 8 * X * d * d) (h2 : Y' = r * (4 * X * d * d - X') - 8 * Y * d * d * d) (h3 : Z' = 2 * Z * d) :
-    WP isa (seqC sq ml (addB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accA n q) (accX X' Y' Z') :=
+    WP isa (seqC sq ml (addB n q base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accK n q) (accX X' Y' Z') :=
   run_ok h.fld h.hal.1 h.add hc hH (addX_ok n q (a.yp n) X Y Z x y X' Y' Z' d r hh hr h1 h2 h3)
 
 theorem PtOk.load_ok {s₀ : State} (hc : Ctx P s₀) {X Y Z : Fin m} (hH : Holds P.al n s₀ (accS n q) fun i => accX X Y Z (i + 4)) :
-    WP isa (.block (Impl.Fe48.X86_64.load n base a)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accK n q) (accX X Y Z) :=
+    WP isa (.block (Impl.Fe48.X86_64.load n base)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (accK n q) (accX X Y Z) :=
   run_ok h.fld h.hal.1 h.load hc hH (loadX n q X Y Z)
 
 /-- The first entry as the accumulator. -/
@@ -753,7 +769,7 @@ end
 
 /-- An element in the memory: its limbs 32 bytes apart. -/
 structure MEnt {m : Nat} [NeZero m] (n : Nat) (base : Addr) (M : Mem) (o u : Nat) (x : Fin m) : Prop where
-  bd : ∀ j < n, -(u * 2 ^ 57 : Nat) ≤ (word M base (o + 32 * j)).toInt ∧ (word M base (o + 32 * j)).toInt ≤ (u * 2 ^ 57 : Nat)
+  bd : ∀ j < n, -(u * (3 * 2 ^ 55) : Nat) ≤ (word M base (o + 32 * j)).toInt ∧ (word M base (o + 32 * j)).toInt ≤ (u * (3 * 2 ^ 55) : Nat)
   val : ofI m (numL (fun j => (word M base (o + 32 * j)).toInt) n) = x
 
 theorem MEnt.congr {m n : Nat} [NeZero m] {base : Addr} {M M' : Mem} {o o' u : Nat} {x : Fin m} (h : MEnt n base M o u x)
@@ -907,7 +923,7 @@ def saveO (n q : Nat) : List Out := (List.range (4 * n)).map fun a => ⟨q + a /
 def laneW (base : Addr) (m : Mem) (q l i : Nat) : BitVec 64 := word m base (32 * (q - 32) + 32 * i + 8 * l)
 
 theorem save_ok {P : Par} (hP : P.al = 0) {n q : Nat} (hn : n ≤ 32) (hq : 32 ≤ q) {is : List Instr} (hS : linChk P 1 (saveK n) (saveO n q) is = some ())
-    {s : State} {base : Addr} (hc : Ctx P s) (hdi : s.gpr .rdi = base) (hb : ∀ k < 4, ∀ j < n, 0 ≤ (envOf s).v j k ∧ (envOf s).v j k ≤ 2 ^ 57) :
+    {s : State} {base : Addr} (hc : Ctx P s) (hdi : s.gpr .rdi = base) (hb : ∀ k < 4, ∀ j < n, 0 ≤ (envOf s).v j k ∧ (envOf s).v j k ≤ 3 * 2 ^ 55) :
     WP isa (.block is) s fun t => Vs P s t ∧ ∀ l < 4, ∀ i < n, ((laneW base t.mem q l i).toNat : Int) = (envOf s).v i l := by
   have one (f : Nat → Int) : numL f 1 = f 0 := by show f 0 + 2 ^ 48 * 0 = _; omega
   have H : Holds P.al 1 s (saveK n) fun a => ofI mS ((envOf s).v (a / 4) (a % 4)) := fun i hi => by
@@ -949,7 +965,7 @@ theorem save_ok {P : Par} (hP : P.al = 0) {n q : Nat} (hn : n ≤ 32) (hq : 32 �
   exact toNat_toInt _ (by omega)
 
 /-- The registers' elements, carried, in the slot at `q`. -/
-theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q yb H : Nat} {zs ys : List (Nat × Nat)} (hn : n ≤ 32) (hq : 32 ≤ q) (hlo : SubZ P.zs ys) (hys : ∀ z ∈ ys, z.1 + z.2 < 2 ^ 62) (hH : H ≤ 2 ^ 57) {car save : List Instr}
+theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q yb H : Nat} {zs ys : List (Nat × Nat)} (hn : n ≤ 32) (hq : 32 ≤ q) (hlo : SubZ P.zs ys) (hys : ∀ z ∈ ys, z.1 + z.2 < 2 ^ 62) (hH : H ≤ 3 * 2 ^ 55) {car save : List Instr}
     (hC : check { P with zs := ys } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg 0 n)) (wds n) (rg 0 n) ivO (ivO + H) car = some ())
     (hS : linChk P 1 (saveK n) (saveO n q) save = some ()) (h4 : 4 ≤ P.cst.length) {s : State} {base : Addr} (hc : Ctx P s) (hdi : s.gpr .rdi = base)
     {x : Nat → Fin m} {K : List Ent} (hA : Args 0 n yb zs 4 K) (h : Holds 0 n s K x) :

@@ -11,9 +11,10 @@ What P-384 (`P384.lean`) and P-521 (`P521.lean`) share, whose elements have
 the blocks here are additions, subtractions and choices of lanes, a limb at a
 time.
 
-The accumulator `(X, Y, Z)` in Jacobian coordinates is in two slots (`SA` and
-`SB`) as `[·, ·, -X, Z²]` and `[6 (X² - Z⁴), 2 Y, X², 2 Y + Z]`. A doubling is
-three squares of four elements, which gives `(4 X', 8 Y', 2 Z')` of the double
+The accumulator `(X, Y, Z)` in Jacobian coordinates is in three slots (`SA`,
+`SB` and `ST`) as `[Z, ·, Z², -X]`, `[·, 2 Y, -M, M]` and `[·, ·, ·, X²]`, for
+`M = 3 (X² - Z⁴)`, and as `[2 Y + Z, 2 Y, M, 2 Y]` in the registers. A doubling
+is three squares of four elements, which gives `(4 X', 8 Y', 2 Z')` of the double
 `(X', Y', Z')`, and the addition of a point in affine coordinates four
 products.
 -/
@@ -96,6 +97,10 @@ def Vec.prm (d x i0 i1 i2 i3 : Nat) : Instr :=
 def Vec.mov (d x : Nat) : Instr := match a with | .ifma => Fe48.X86_64.mov d x | .avx2 => .vop (.vmovdqa .l256 (yr d) (yr x))
 def Vec.ldm (d : Nat) (m : MemOp) : Instr := match a with | .ifma => .evLoad (v d) m | .avx2 => .vmovdquLoad .l256 (yr d) m
 def Vec.stm (m : MemOp) (r : Nat) : Instr := match a with | .ifma => .evStore m (v r) | .avx2 => .vmovdquStore .l256 m (yr r)
+/-- A quadword in all lanes. -/
+def Vec.bcm (d : Nat) (m : MemOp) : Instr := match a with | .ifma => .evBroadcastLoad (v d) m | .avx2 => .vpbroadcastqLoad (yr d) m
+/-- Where four of the constants are that are above `2^61` and below `2^62`. -/
+def Vec.kc : Nat := match a with | .ifma => 32 | .avx2 => 96
 /-- A register for copies, which no factor of a product is in. -/
 def Vec.cp : Nat := match a with | .ifma => 22 | .avx2 => 15
 
@@ -134,59 +139,80 @@ def sts (f i r : Nat) : Instr := .evStore (sl n base f i) (v r)
 def Vec.lds (a : Vec) (d f i : Nat) : Instr := a.ldm d (sl n base f i)
 def Vec.sts (a : Vec) (f i r : Nat) : Instr := a.stm (sl n base f i) r
 
-variable (a : Vec := .ifma)
+/-- Lane `k` of a slot's limb. -/
+def lk (f i k : Nat) : MemOp := at_ .rdi (base + (32 * n * f + 32 * i) + 8 * k)
 
-/-- `[6 (X² - Z⁴), 2 Y, 2 Y, 2 Y + Z]` into the registers, for a doubling. -/
-def load : List Instr := a.limbs n [] fun _ _ i => [a.lds n base i SB i, a.prm i i 0 1 1 3]
+/-! A doubling's blocks are of AVX2's instructions, on registers below 16. -/
+
+def ldq (d f i k : Nat) : Instr := .vmovqLoad (yr d) (lk n base f i k)
+def ldx (d f i k : Nat) : Instr := .vmovdquLoad .l128 (yr d) (lk n base f i k)
+def stx (f i r : Nat) : Instr := .vmovdquStore .l128 (lk n base f i 0) (yr r)
+def bcq (d f i k : Nat) : Instr := .vpbroadcastqLoad (yr d) (lk n base f i k)
+def padx (d a b : Nat) : Instr := .vop (.vbin .vpaddq .l128 (yr d) (yr a) (yr b))
+def ld2 (d f i : Nat) : Instr := Vec.avx2.lds n base d f i
+def st2 (f i r : Nat) : Instr := Vec.avx2.sts n base f i r
+def pad2 (d a b : Nat) : Instr := Vec.avx2.pad d a b
+def psb2 (d a b : Nat) : Instr := Vec.avx2.psb d a b
+def psl2 (d a n : Nat) : Instr := Vec.avx2.psl d a n
+def prm2 (d a i0 i1 i2 i3 : Nat) : Instr := Vec.avx2.prm d a i0 i1 i2 i3
+def sllv (d a b : Nat) : Instr := .vop (.vvar .vpsllvq .l256 (yr d) (yr a) (yr b))
+/-- `a`, the quadwords of each half in the other order. -/
+def swp (d a : Nat) : Instr := .vop (.vpshufd .l256 (yr d) (yr a) 78)
+
+/-- The accumulator into the registers, for a doubling. -/
+def load : List Instr := limbs n [] fun i => [ld2 n base i SB i, ldq n base n SA i 0, prm2 i i 1 1 3 1, pad2 i i n]
 
 /-- After a doubling's first squares. -/
-def dbl1 : List Instr := a.limbs n [(30, 8), (31, 12)] fun _ pan i => let t := (n + ·)
-  [a.prm (t 0) i 1 1 1 1, a.lds n base (t 1) SA i, a.sts n base ST i i, pan (t 0) (t 0) 30, pan (t 1) (t 1) 31, a.psb i i (t 0),
-    a.psb i i (t 1), a.sts n base SA i i]
+def dbl1 : List Instr := limbs n [] fun i => let t := (n + ·)
+  [.vop (.vshift .psrldq .l128 (yr (t 0)) (yr i) 8), ldx n base (t 1) SA i 2, psb2 i i (t 0), psb2 i i (t 1), st2 n base SA i i, stx n base SB i i]
 
 /-- After its second. -/
-def dbl2 : List Instr := a.limbs n [(29, 1), (30, 8), (31, 3)] fun bl pan i => let t := (n + ·)
-  [a.lds n base (t 6) SB i, a.prm (t 2) i 1 1 1 1, a.lds n base (t 3) ST i, a.psb (t 0) i (t 6), a.prm (t 3) (t 3) 0 0 0 0,
-    a.prm (t 0) (t 0) 2 2 2 2, a.lds n base (t 4) SA i, a.psl (t 5) (t 2) 3, a.psb (t 0) (t 0) (t 2), pan (t 4) (t 4) 30,
-    a.pad (t 5) (t 5) (t 3), a.pad (t 1) (t 0) (t 0), a.psb (t 5) (t 5) (t 4), a.pad (t 0) (t 1) (t 1), a.sts n base ST i (t 5),
-    pan (t 1) (t 1) 31, a.psb (t 0) (t 0) (t 3), pan (t 6) (t 6) 29, a.pad (t 0) (t 0) (t 1), a.pad (t 0) (t 0) (t 6),
-    bl (t 0) i 30, a.mov i (t 0), a.sts n base SA i (t 0)]
+def dbl2 : List Instr := limbs n [] fun i => let t := (n + ·)
+  [prm2 (t 0) i 1 1 0 1, prm2 (t 1) i 3 3 3 3, psl2 i i 3, bcq n base (t 2) ST i 3, psb2 (t 1) (t 0) (t 1), st2 n base ST i i,
+    bcq n base (t 3) SA i 2, psb2 (t 1) (t 1) (t 2), psb2 (t 3) (t 1) (t 3), padx (t 1) (t 1) (t 1), psl2 (t 3) (t 3) 2,
+    ldx n base (t 2) SB i 2, pad2 (t 1) (t 1) (t 2), pad2 (t 3) (t 3) (t 1), .vop (.vpblendd .l256 (yr i) (yr (t 3)) (yr (t 0)) 48),
+    st2 n base SA i i]
 
-/-- After its third. -/
-def dbl3 : List Instr := a.limbs n [(29, 1), (30, 11)] fun bl _ i => let t := (n + ·)
-  [a.prm (t 0) i 2 0 0 0, a.prm (t 1) i 3 1 1 1, a.lds n base (t 2) ST i, a.psb (t 0) (t 0) (t 1), a.psb (t 3) (t 0) (t 2),
-    a.pad (t 2) (t 0) (t 0), a.pad (t 0) (t 2) (t 2), a.pad (t 2) (t 2) (t 0), bl (t 3) (t 2) 29, bl i (t 3) 30, a.sts n base SB i i,
-    a.mov i (t 3)]
+variable (a : Vec := .ifma)
+
+/-- `[c, c, 1, 1]` into `ymm (n + 3)`, for a `c` by which a shift gives zero. -/
+def cnts : List Instr :=
+  [.vmovdquLoad .l256 (yr (n + 3)) (at_ .r10 a.kc), .vop (.vshift .psrlq .l256 (yr (n + 2)) (yr (n + 3)) 61),
+    .vop (.vpblendd .l256 (yr (n + 3)) (yr (n + 3)) (yr (n + 2)) 0xF0)]
+
+/-- After its third. The first two lanes of a shift are zero. -/
+def dbl3 : List Instr := let t := (n + ·)
+  limbs n (cnts n a) fun i =>
+  [swp (t 0) i, ldx n base (t 1) ST i 2, st2 n base ST i i, psb2 i i (t 0), sllv (t 0) i (t 3), ldq n base (t 2) SB i 0, psb2 i i (t 1),
+    stx n base SA i (t 2), pad2 i i (t 0), st2 n base SB i i, prm2 i i 1 1 3 1, pad2 i i (t 2)]
+
+def Vec.bcs (a : Vec) (d f i k : Nat) : Instr := a.bcm d (lk n base f i k)
 
 /-- The factors of an addition's first products. -/
-def add1 : List Instr := a.limbsY n [(29, 1)] fun bl i => let y := a.yl n i; let t := a.tl n
-  [a.lds n base (t 0) SB i, a.prm (t 1) (t 0) 1 3 1 3, a.lds n base (t 2) SA i, a.psb i (t 1) (t 0), a.prm (t 2) (t 2) 3 3 3 3,
-    a.lds n base y SE i, bl i (t 2) 29, a.sts n base ST i i]
+def add1 : List Instr := a.limbsY n [] fun _ i => [a.bcs n base i SA i 2, a.lds n base (a.yl n i) SE i]
 
 /-- Those of its second. -/
-def add2 : List Instr := a.limbsY n [(29, 1), (30, 4)] fun bl i => let y := a.yl n i; let t := a.tl n
-  [a.lds n base (t 0) SA i, a.prm (t 0) (t 0) 2 2 2 2, a.prm (t 1) i 0 0 0 0, a.pad (t 0) (t 0) (t 1), a.lds n base (t 2) ST i,
-    a.sts n base ST i (t 0), a.pad (t 1) (t 0) (t 0), a.prm (t 3) i 1 1 1 1, a.prm (t 4) (t 2) 1 1 1 1, a.mov y (t 1),
-    bl y (t 2) 29, a.mov i (t 1), bl i (t 3) 29, bl i (t 4) 30]
+def add2 : List Instr := a.limbsY n [(30, 2), (29, 6)] fun bl i => let y := a.yl n i; let t := a.tl n
+  [a.prm (t 0) i 0 0 0 0, a.bcs n base (t 1) SA i 3, a.pad (t 0) (t 0) (t 1), a.bcs n base (t 2) SA i 0, a.sts n base ST i (t 0),
+    a.pad (t 0) (t 0) (t 0), a.mov y (t 0), bl (t 0) i 30, bl y (t 2) 29, a.mov i (t 0)]
 
 /-- Those of its third. -/
-def add3 : List Instr := a.limbsY n [(29, 1), (30, 4), (31, 8)] fun bl i => let y := a.yl n i; let t := a.tl n
-  [a.pad (t 0) i i, a.lds n base (t 1) SB i, a.prm (t 1) (t 1) 1 1 1 1, a.psb (t 0) (t 0) (t 1), a.prm (t 2) i 2 2 2 2,
-    a.prm y i 1 1 1 1, bl (t 2) (t 0) 29, a.lds n base (t 4) SA i, a.pxr (t 5), a.lds n base i ST i, a.psb (t 4) (t 5) (t 4),
-    a.sts n base ST i (t 2), bl i (t 0) 29, bl i (t 4) 30, bl i (t 2) 31, bl y (t 0) 29, bl y (t 2) 31]
+def add3 : List Instr := a.limbsY n [(30, 2), (31, 1), (28, 8)] fun bl i => let y := a.yl n i; let t := a.tl n
+  [a.pad (t 0) i i, a.bcs n base (t 1) SB i 1, a.psb (t 0) (t 0) (t 1), bl i (t 0) 30, a.lds n base (t 2) ST i, a.mov y i,
+    a.lds n base (t 3) SA i, a.sts n base ST i i, bl i (t 2) 31, bl i (t 3) 28]
 
 /-- Those of its fourth. -/
-def add4 : List Instr := a.limbsY n [(28, 2), (29, 1), (30, 4), (31, 8)] fun bl i => let y := a.yl n i; let t := a.tl n
-  [a.prm (t 0) i 1 1 1 1, a.psb (t 1) i (t 0), a.prm (t 2) i 2 2 2 2, a.pad (t 3) (t 2) (t 2), a.psb (t 1) (t 1) (t 3),
-    a.prm (t 1) (t 1) 0 0 0 0, a.prm (t 4) i 3 3 3 3, a.pxr (t 3), a.psb (t 3) (t 3) (t 1), bl (t 3) (t 4) 31, a.sts n base SA i (t 3),
-    a.psb (t 3) (t 2) (t 1), a.psb i (t 1) (t 4), a.pad y (t 1) (t 4), bl y (t 0) 28, bl y (t 3) 29,
-    bl y (t 1) 31, a.lds n base (t 2) SB i, a.lds n base (t 4) ST i, bl i (t 4) 29, bl i (t 2) 28, bl i (t 1) 31]
+def add4 : List Instr := a.limbsY n [(30, 2), (31, 1), (28, 8), (27, 4)] fun bl i => let y := a.yl n i; let t := a.tl n
+  [a.prm (t 0) i 0 0 0 0, a.prm (t 1) i 1 1 1 1, a.prm (t 2) i 3 3 3 3, a.psb (t 0) (t 0) (t 1), a.pad (t 1) (t 2) (t 2), a.pxr (t 3),
+    bl (t 3) (t 2) 30, a.psb (t 0) (t 0) (t 1), a.lds n base (t 4) ST i, a.psb (t 0) (t 0) (t 3), a.mov y i, bl y (t 4) 30, bl y (t 0) 28,
+    a.bcs n base (t 2) SB i 1, bl (t 0) i 27, bl (t 0) (t 2) 31, a.sts n base SA i (t 0), a.mov i (t 0)]
 
-/-- After its fourth. -/
-def add5 : List Instr := a.limbs n [(29, 1), (30, 4), (31, 8)] fun bl pan i => let t := a.tl n
-  [a.prm (t 0) i 3 3 3 3, a.prm (t 1) i 1 1 1 1, a.psb (t 1) i (t 1), a.prm (t 1) (t 1) 0 0 0 0, a.pad (t 1) (t 1) (t 1),
-    a.lds n base (t 2) ST i, pan (t 2) (t 2) 31, a.pad (t 1) (t 1) (t 2), a.prm (t 3) i 2 2 2 2, a.pad (t 4) (t 3) (t 3),
-    a.pad (t 3) (t 3) (t 4), a.pad (t 3) (t 3) (t 3), bl (t 1) (t 3) 29, a.mov i (t 1), bl (t 1) (t 0) 30, a.sts n base SB i (t 1)]
+/-- After its fourth. The last two lanes are shifted as a doubling's are, and the first two not. -/
+def add5 : List Instr := let t := (n + ·)
+  limbs n (cnts n a ++ ([.vop (.vbin .vpxor .l256 (yr (t 2)) (yr (t 2)) (yr (t 2))),
+    .vop (.vpblendd .l256 (yr (t 3)) (yr (t 2)) (yr (t 3)) 0xF0)] : List Instr)) fun i =>
+  [swp (t 0) i, ldq n base (t 2) ST i 2, st2 n base ST i i, psb2 i i (t 0), sllv (t 0) i (t 3), stx n base SA i (t 2), pad2 i i (t 0),
+    st2 n base SB i i, prm2 i i 1 1 3 1, pad2 i i (t 2)]
 
 /-! The table of odd multiples of `P = (x, y)`, from `(x, y, 0, 1)` in slot `SE`: `2 P` and `P` with one `Z`, then
 `2 P` added to the multiple before by co-Z additions. Between them the points are `(X₁, Y₁, Z)`, which is `2 P`, and
@@ -237,17 +263,16 @@ def tback2 : List Instr := a.limbsY n [(29, 1)] fun bl i => let y := a.yl n i; l
   [a.prm (t 0) i 2 2 2 2, a.sts n base SE i (t 0), a.lds n base (t 1) ST i, a.prm y i 0 0 0 0, bl i (t 1) 29]
 
 /-- After the square of the first entry `(x, y, 0, 1)`: the accumulator. -/
-def set1 : List Instr := a.limbs n [(28, 2), (30, 4), (31, 8)] fun bl _ i => let t := a.tl n
-  [a.lds n base (t 0) SE i, a.prm (t 1) (t 0) 0 0 0 0, a.pxr (t 2), a.psb (t 1) (t 2) (t 1), a.prm (t 3) (t 0) 3 3 3 3,
-    bl (t 1) (t 3) 31, a.sts n base SA i (t 1), a.prm (t 4) i 0 0 0 0, a.psb (t 2) (t 4) (t 3), a.pad (t 1) (t 2) (t 2),
-    a.pad (t 2) (t 2) (t 1), a.pad (t 2) (t 2) (t 2), a.prm (t 1) (t 0) 1 1 1 1, a.pad (t 1) (t 1) (t 1), a.pad (t 0) (t 1) (t 3),
-    bl (t 2) (t 1) 28, bl (t 2) (t 4) 30, bl (t 2) (t 0) 31, a.sts n base SB i (t 2)]
+def set1 : List Instr := a.limbs n [(30, 2), (28, 8)] fun bl _ i => let t := a.tl n
+  [a.lds n base (t 0) SE i, a.prm (t 1) (t 0) 0 0 0 0, a.pxr (t 2), a.psb (t 1) (t 2) (t 1), a.prm (t 3) (t 0) 3 3 3 3, a.prm i i 0 0 0 0,
+    a.sts n base ST i i, a.psb i i (t 3), bl (t 3) (t 1) 28, a.sts n base SA i (t 3), a.pad (t 1) i i, a.pad (t 1) (t 1) i,
+    a.psb (t 2) (t 2) (t 1), bl (t 2) (t 1) 28, a.prm (t 0) (t 0) 1 1 1 1, a.pad (t 0) (t 0) (t 0), bl (t 2) (t 0) 30,
+    a.sts n base SB i (t 2)]
 
 /-- `(2 X, 4 Y, Z, Z)`. -/
-def out1 : List Instr := a.limbs n [(29, 1), (30, 2)] fun bl _ i => let t := a.tl n
-  [a.lds n base (t 0) SA i, a.prm (t 0) (t 0) 2 2 2 2, a.pxr (t 1), a.psb (t 1) (t 1) (t 0), a.pad (t 1) (t 1) (t 1),
-    a.lds n base (t 2) SB i, a.prm (t 3) (t 2) 3 3 3 3, a.prm (t 4) (t 2) 1 1 1 1, a.psb i (t 3) (t 4), a.pad (t 4) (t 4) (t 4),
-    bl i (t 1) 29, bl i (t 4) 30]
+def out1 : List Instr := a.limbs n [(31, 1), (30, 2)] fun bl _ i => let t := a.tl n
+  [a.bcs n base i SA i 0, a.bcs n base (t 0) SA i 3, a.pxr (t 1), a.psb (t 1) (t 1) (t 0), a.pad (t 1) (t 1) (t 1), a.bcs n base (t 2) SB i 1,
+    a.pad (t 2) (t 2) (t 2), bl i (t 1) 31, bl i (t 2) 30]
 
 end
 
