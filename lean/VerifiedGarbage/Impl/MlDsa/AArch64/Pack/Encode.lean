@@ -23,8 +23,10 @@ reads: the length determines them.
 * `bitUnpack(v = x0, len = x1, a = w2, b = w3, f = x4)`: the coefficient of
   a field `x` is `b - x` modulo `q`, computed the same way, or 16 at a time in
   vector registers (`Optimized/ResidentUnpack.lean`) for fields of 18 or 20 bits.
-* `unpackT1(v = x0, f = x1)` (`f` moved to `x4`): the coefficient of a
-  10-bit field `x` is `x · 2¹³` (less than `q`), a shift left by 13.
+* `unpackT1(v = x0, f = x1)`: the coefficient of a 10-bit field `x` is
+  `x · 2¹³` (less than `q`), 16 at a time in vector registers: the two bytes
+  that hold a field, multiplied by the power of 2 that moves it to bit 13, and
+  masked.
 
 Every address and branch depends only on the pointers and the length.
 -/
@@ -35,6 +37,7 @@ namespace VG.Impl.MlDsa.AArch64.Pack
 
 open VG.AArch64
 open VG.Impl.MlKem.AArch64 (movImm mov)
+open VG.Impl.MlDsa.AArch64.Optimized.ResidentMask.Unpack (byteIndices vector splat)
 
 /-- `p` if `r = v` (for `v < 4096`), else `e`. Uses `x9`. -/
 def sel (r : Reg) (v : Nat) (p e : Prog isa) : Prog isa :=
@@ -89,10 +92,27 @@ def bitUnpack : Prog isa :=
 
 /-! ## `vg_mldsa_unpack_t1` -/
 
-/-- `x · 2¹³` of the 10-bit field `x` in `x10`, to coefficient `j` of the
-group at `x4`. -/
-def t1Fin (j : Nat) : List Instr := [.lsl .x .x10 .x10 13, .str .w .x10 .x4 (4 * j)]
+/-- The table that gathers group `g` of four fields: for each, the two bytes that hold it. The last
+group is of the vector 4 bytes on. -/
+def t1Idx (g : Nat) : List Nat :=
+  (List.range 16).map fun k => if k % 4 < 2 then (if g = 3 then 11 else 5 * g) + k / 4 + k % 4 else 255
 
-def unpackT1 : Prog isa := .seq (.block [mov .x4 .x1]) (unpackLoop t1Fin 10 4 5)
+/-- The tables, the factors `2^(13 - 2e)` that align field `e` of a group, the mask, and the number of
+iterations. -/
+def t1Init : List Instr :=
+  byteIndices .v5 (t1Idx 0) ++ byteIndices .v6 (t1Idx 1) ++ byteIndices .v7 (t1Idx 2) ++ byteIndices .v16 (t1Idx 3) ++
+    vector .v18 [8192, 2048, 512, 128] ++ splat .v17 (1023 * 8192) ++ ([.movz .x .x11 16 0] : List Instr)
+
+/-- Group `g`, whose bytes `t` gathers from `r`, to `x1`. -/
+def t1Group (g : Nat) (r t : VReg) : List Instr :=
+  [.vop (.tbl .v4 r t), .vop (.mul .v4 .v4 .v18), .vop (.logic .and .v4 .v4 .v17), .strq .v4 .x1 (16 * g)]
+
+/-- 16 fields, of 20 bytes. -/
+def t1Body : List Instr :=
+  ([.ldrq .v0 .x0 0, .addImm .x .x9 .x0 4, .ldrq .v1 .x9 0] : List Instr) ++ t1Group 0 .v0 .v5 ++ t1Group 1 .v0 .v6 ++
+    t1Group 2 .v0 .v7 ++ t1Group 3 .v1 .v16 ++
+    ([.addImm .x .x0 .x0 20, .addImm .x .x1 .x1 64, .subImm .x .x11 .x11 1] : List Instr)
+
+def unpackT1 : Prog isa := .seq (.block t1Init) (.loop (.block t1Body) (.nonzero .x .x11))
 
 end VG.Impl.MlDsa.AArch64.Pack
