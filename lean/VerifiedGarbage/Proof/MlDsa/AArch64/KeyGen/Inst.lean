@@ -588,6 +588,7 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) 16 where
   rejNtt := CalleeOk.of_verified (by decide) (Sample.rejNTT_verifiedWith keccak) (by decide) (by simp [primsWith, Sample.rejNTT_depth keccak]) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
   rej3 := CalleeOk.of_verified (by decide) (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3) (by decide)
     (by simp only [primsWith,Optimized.ResidentRej.three_depth,Nat.mul_zero]; decide) (Optimized.ResidentRej.three_noDit _)
+  rej3Ret := Optimized.ResidentRej.three_ret _
   ball := CalleeOk.of_verified (by decide) (Optimized.Ball.sampleInBall_verifiedWith keccak) (by decide) (by simp [primsWith, Optimized.Ball.codeWith_depth keccak]) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
   power2Round := CalleeOk.of_verified (by decide) Optimized.KeygenRound.power2Round_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
   normLt := CalleeOk.of_verified (by decide) Round.normLt_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)

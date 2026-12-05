@@ -25,9 +25,8 @@ As `Proof/MlDsa/AArch64/Call/`, for the other primitives signing calls: `vg_mlds
 `vg_mldsa_hint_bit_pack`.
 
 Signing branches on the results of the two samplers, so it needs them to be
-the same in two runs whose samplers' public data agree: a callee whose
-result is public in its own runs (`RetPub`) returns the same in both
-(`RelCT.callRet`, `callAt_trRet`). And its leakage is stated for
+the same in two runs whose samplers' public data agree (`RetPub`,
+`callAt_trRet`, `Call/Call.lean`). And its leakage is stated for
 `maxBounds`, so it needs that a sampler succeeds only if the algorithm
 finishes within them: a fact of each run of the callee added to its
 postcondition (`withPost`, `CalleeOk.withPost`).
@@ -41,92 +40,6 @@ open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Sign
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-
-/-! ## Results that are public -/
-
-/-- The result `w0` of `c` is the same in two runs from states that satisfy
-`k.pre` and agree on `k.pub` but for the mode (`Contract.ditFree`). -/
-def RetPub (k : Contract isa) (c : Prog isa) : Prop :=
-  RelCT isa (fun s₁ s₂ => k.pre s₁ ∧ k.pre s₂ ∧ k.ditFree.pub s₁ s₂) c
-    fun s₁ s₂ => (s₁.gpr .x0).setWidth 32 = (s₂.gpr .x0).setWidth 32
-
-/-- Code that never touches the mode and whose result is public in its own runs
-under its public data with the mode has it public without (`Exec.withDit`). -/
-theorem RetPub.of_noDit {k : Contract isa} {c : Prog isa} (hc : c.all (fun i => !i.touchesDit) = true)
-    (hpre : ∀ s d, k.pre s → k.pre (s.withDit d))
-    (h : RelCT isa (fun s₁ s₂ => k.pre s₁ ∧ k.pre s₂ ∧ k.pub s₁ s₂) c
-      fun s₁ s₂ => (s₁.gpr .x0).setWidth 32 = (s₂.gpr .x0).setWidth 32) : RetPub k c :=
-  fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨p₁, p₂, hp⟩ e₁ e₂ =>
-    h s₁ (s₂.withDit s₁.dit) t₁ t₂ s₁' (s₂'.withDit s₁.dit) ⟨p₁, hpre _ _ p₂, hp⟩ e₁ (Exec.withDit hc e₂ _)
-
-/-- The run of verified code from a state with more permissions than its
-contract gives it is the run its contract describes, but for the permissions. -/
-theorem run_narrow {c : Prog isa} {k : Contract isa}
-    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    {s : State} {rd wr : List Region} (hpre : k.pre (s.withRegions rd wr))
-    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {t : List Leak} {s' : State}
-    (he : Exec isa c s t s') : ∃ s'', Exec isa c (s.withRegions rd wr) t s'' ∧ s''.gpr = s'.gpr := by
-  obtain ⟨t', s'', he', -⟩ := hv _ hpre
-  have hw' := Exec.widen he' (rd := s.rd) (wr := s.wr) (by simpa using hc) (by simpa using hw)
-  simp only [State.withRegions_withRegions, State.withRegions_self] at hw'
-  obtain ⟨rfl, rfl⟩ := Exec.det he hw'
-  exact ⟨_, he', rfl⟩
-
-/-- A call of verified code whose result is public in its own runs: the same
-trace, and the same result. -/
-theorem RelCT.callRet {n : String} {c : Prog isa} {k : Contract isa}
-    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hr : RetPub k c) {P : State → State → Prop} (rd wr : List Region)
-    (hP : ∀ s₁ s₂, P s₁ s₂ →
-      k.pre (s₁.callEntry.withRegions rd wr) ∧ k.pre (s₂.callEntry.withRegions rd wr) ∧
-      k.ditFree.pub (s₁.callEntry.withRegions rd wr) (s₂.callEntry.withRegions rd wr) ∧
-      Covers (rd ++ wr) (s₁.rd ++ s₁.wr) ∧ Covers wr s₁.wr ∧
-      Covers (rd ++ wr) (s₂.rd ++ s₂.wr) ∧ Covers wr s₂.wr) :
-    RelCT isa P (.call n c) fun s₁ s₂ => (s₁.gpr .x0).setWidth 32 = (s₂.gpr .x0).setWidth 32 := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
-  obtain ⟨p₁, p₂, hpub, c₁, w₁, c₂, w₂⟩ := hP _ _ hp
-  cases e₁ with
-  | call h₁ b₁ r₁ =>
-    cases e₂ with
-    | call h₂ b₂ r₂ =>
-      rw [call_callEntry, Option.some.injEq] at h₁ h₂
-      subst h₁ h₂
-      obtain ⟨_, n₁, g₁⟩ := run_narrow hv p₁ (by simpa using c₁) (by simpa using w₁) b₁
-      obtain ⟨_, n₂, g₂⟩ := run_narrow hv p₂ (by simpa using c₂) (by simpa using w₂) b₂
-      obtain ⟨ht, hx⟩ := hr _ _ _ _ _ _ ⟨p₁, p₂, hpub⟩ n₁ n₂
-      simp only [isa, ret] at r₁ r₂
-      split at r₁ <;> [skip; cases r₁]
-      split at r₂ <;> [skip; cases r₂]
-      cases r₁; cases r₂
-      refine ⟨by simp only [ht], ?_⟩
-      show (s₁'.gpr .x0).setWidth 32 = (s₂'.gpr .x0).setWidth 32
-      rw [← g₁, ← g₂]; exact hx
-
-/-- The trace of the moves then a call whose result is public: the same
-trace, and the same result, in both runs. -/
-theorem callAt_trRet {S : Nat} {n : String} {c : Prog isa} {k : Contract isa} (C : CalleeOk S c k)
-    (hr : RetPub k c) {as : List (Reg × Arg)} (hok : ∀ a ∈ as, a.2.Ok ∧ a.1 ∈ argRegs) (hnd : (as.map (·.1)).Nodup)
-    {P : State → State → Prop}
-    (hP : ∀ x y x1 y1, P x y → Args as x x1 → Args as y y1 → ∃ rd wr : List Region,
-      k.pre (x1.callEntry.withRegions rd wr) ∧ k.pre (y1.callEntry.withRegions rd wr) ∧
-      k.ditFree.pub (x1.callEntry.withRegions rd wr) (y1.callEntry.withRegions rd wr) ∧
-      Covers (rd ++ wr) (x.rd ++ x.wr) ∧ Covers wr x.wr ∧
-      Covers (rd ++ wr) (y.rd ++ y.wr) ∧ Covers wr y.wr) :
-    RelCT isa P (callAt n c as) fun s₁ s₂ => (s₁.gpr .x0).setWidth 32 = (s₂.gpr .x0).setWidth 32 :=
-  RelCT.seq (RelCT.postDep (Q := fun x1 y1 => ∃ x y, P x y ∧ Args as x x1 ∧ Args as y y1)
-      (block_nomem_tr (glue_nomem as)) (fun x y _ => ⟨glue_ok hok hnd x, glue_ok hok hnd y⟩)
-      fun x y _ _ hp h1 h2 => ⟨x, y, hp, h1, h2⟩)
-    (RelCT.mono (RelCT.exists_ (P := fun (a : List Region × List Region) (x1 y1 : State) =>
-        k.pre (x1.callEntry.withRegions a.1 a.2) ∧ k.pre (y1.callEntry.withRegions a.1 a.2) ∧
-        k.ditFree.pub (x1.callEntry.withRegions a.1 a.2) (y1.callEntry.withRegions a.1 a.2) ∧
-        Covers (a.1 ++ a.2) (x1.rd ++ x1.wr) ∧ Covers a.2 x1.wr ∧
-        Covers (a.1 ++ a.2) (y1.rd ++ y1.wr) ∧ Covers a.2 y1.wr)
-      fun a => RelCT.callRet C.correct hr a.1 a.2 fun _ _ h => h)
-      (fun x1 y1 ⟨x, y, hp, h1, h2⟩ => by
-        obtain ⟨rd, wr, p₁, p₂, pub, c₁, w₁, c₂, w₂⟩ := hP x y x1 y1 hp h1 h2
-        exact ⟨(rd, wr), p₁, p₂, pub, by rw [h1.2.rd, h1.2.wr]; exact c₁, by rw [h1.2.wr]; exact w₁,
-          by rw [h2.2.rd, h2.2.wr]; exact c₂, by rw [h2.2.wr]; exact w₂⟩)
-      fun _ _ h => h)
 
 /-- A sampler's call leaves the result `w0` public in two runs whose seeds agree. -/
 theorem rejNttAtK_trRet {S : Nat} {P : Prims} (C : CalleeOk S P.rejNTT (rejNTTContract AArch64.abi S))

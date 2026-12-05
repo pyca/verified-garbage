@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.MlKem.Bits
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
 import Std.Tactic.BVDecide.Normalize.Prop
 import Std.Tactic.BVDecide.Normalize.BitVec
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideLoopTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourLoopTiming
@@ -889,6 +889,18 @@ theorem three_depth (sha3 : Bool) : (rejNTT3 sha3).aarch64Depth = 0 := by
 
 theorem three_noDit (sha3 : Bool) : (rejNTT3 sha3).all (fun i => !i.touchesDit) = true := by
   cases sha3 <;> lit_decide
+
+/-- The result is public. -/
+theorem three_ret (sha3 : Bool) {S : Nat} : RetPub (Proof.MlDsa.rejNTT3Contract AArch64.abi S) (rejNTT3 sha3) :=
+  RetPub.of_noDit (three_noDit _) (fun _ d h => pre_withDit d h) fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁,h₂,hp⟩ e₁ e₂ => by
+    have p₁ := pre_three h₁
+    have p₂ := pre_three h₂
+    have pub := pub_three hp
+    obtain ⟨_,u₁,x₁,r₁⟩ := three_ok (sha3 := sha3) p₁
+    obtain ⟨_,u₂,x₂,r₂⟩ := three_ok (sha3 := sha3) p₂
+    obtain ⟨_,rfl⟩ := Exec.det e₁ x₁
+    obtain ⟨_,rfl⟩ := Exec.det e₂ x₂
+    exact ⟨three_ct _ _ _ _ _ _ _ p₁ p₂ pub e₁ e₂,congrArg (BitVec.setWidth 32) (r₁.status_pub r₂ pub)⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 

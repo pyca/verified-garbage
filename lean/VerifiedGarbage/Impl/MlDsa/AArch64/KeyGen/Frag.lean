@@ -89,8 +89,9 @@ end
 /-- The polynomial at `a` masked by the result `w0` of the sampler that wrote it. -/
 abbrev mask (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 256
 
-/-- Mask three consecutive sampled polynomials with their common result. -/
-abbrev mask3 (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 768
+/-- Mask three consecutive sampled polynomials with their common result, which is public:
+only if it is 0, since 1 leaves them as they are. -/
+def mask3 (a : Ptr) : Prog isa := .ite (.nonzero .w .x0) (.block []) (Optimized.MatrixMask.code a 768)
 
 /-- A sampler's call, its result ANDed into `x24`, and its output masked. -/
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=

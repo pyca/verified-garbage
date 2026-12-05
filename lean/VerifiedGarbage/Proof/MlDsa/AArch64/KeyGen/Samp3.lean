@@ -140,7 +140,40 @@ theorem bound3 {ρ : Nat → List Byte} {x : Nat → Poly} (h : ∀ k < 3, ∃ b
   · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h1
   · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h2
 
-theorem mask3_taint : ∀ j < 80,(taint.check (Taint.ofRegs [.x28]) (mask3 (sc (oP j)))
-    (VG.Taint.hintOf taint (Taint.ofRegs [.x28]) (mask3 (sc 0)))).isSome = true := by decide +kernel
+theorem code3_taint : ∀ j < 80,(taint.check (Taint.ofRegs [.x28]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc (oP j)) 768)
+    (VG.Taint.hintOf taint (Taint.ofRegs [.x28]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) 768))).isSome = true := by decide +kernel
+
+/-- What `mask3` leaks, after a sampler whose result is public. -/
+abbrev MaskPub (x y : State) : Prop :=
+  (x.sp = y.sp ∧ ∀ r ∈ [Reg.x28],x.gpr r = y.gpr r) ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32
+
+theorem mask3_tr {j : Nat} (hj : j < 80) :
+    RelCT isa MaskPub (.seq (.block and24) (mask3 (aP j))) fun _ _ => True := by
+  refine RelCT.seq (R := MaskPub)
+    (RelCT.postDep (F := VG.Proof.MlKem.AArch64.Only [.x24]) (block_nomem_tr fun i hi _ => by
+      simp only [and24,List.mem_singleton] at hi; subst hi; rfl)
+      (fun x y _ => ⟨WP.mono (and24_ok x) fun _ h => h.1,WP.mono (and24_ok y) fun _ h => h.1⟩)
+      fun x y x' y' h hx hy => ⟨⟨by rw [hx.sp,hy.sp]; exact h.1.1,fun r hr => ?_⟩,
+        by rw [hx.get .x0,hy.get .x0]; exact h.2⟩)
+    (RelCT.ite (fun x y h => congrArg (fun w : BitVec 32 => some (w != 0)) h.2)
+      (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial)
+      (RelCT.mono (taintRel [.x28] (fun _ _ h => h) (code3_taint j hj)) (fun _ _ h => h.1.1) fun _ _ h => h))
+  have e := h.1.2 r hr
+  simp only [List.mem_singleton] at hr
+  subst hr
+  rw [hx.get .x28,hy.get .x28]; exact e
+
+theorem mask3_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {a : Ptr}
+    (hw : inB wbs a 3072 = true) (hin : inB (rbs ++ wbs) a 3072 = true)
+    (hr : (s.gpr .x0).setWidth 32 = 0 ∨ (s.gpr .x0).setWidth 32 = 1) :
+    WP isa (mask3 a) s fun t => PPostB S s t [(a,3072)] ∧
+      VG.Proof.MlKem.AArch64.Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s t ∧ ∀ i < 768,coeffAt t.mem (pa s a) i =
+        if (s.gpr .x0).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 := by
+  refine WP.ite _ rfl (fun h => WP.block_nil ?_) fun _ =>
+    Optimized.MatrixMask.mask_ok L (N := 48) (by decide) (by decide) hw hin hr
+  have h1 : (s.gpr .x0).setWidth 32 = 1 := hr.resolve_left fun h0 => by
+    rw [show s.read .w .x0 = (s.gpr .x0).setWidth 32 from rfl,h0] at h; exact absurd h (by decide)
+  exact ⟨postB_of_keep (VG.Proof.MlKem.AArch64.Keep.refl [] s) (by decide) (Frame.refl _ _),(VG.Proof.MlKem.AArch64.Keep.refl [] s).mono (by decide),
+    fun i _ => by rw [h1,ite_eq_left rfl]⟩
 
 end VG.Proof.MlDsa.AArch64.KeyGen

@@ -74,6 +74,19 @@ theorem RelCT.postDep {P Q : State → State → Prop} {c : Prog isa} {F : State
     (hQ : ∀ x y x' y', P x y → F x x' → F y y' → Q x' y') : RelCT isa P c Q :=
   RelCT.mono (RelCT.wpDep h hw) (fun _ _ h => h) fun _ _ ⟨_, _, _, hp, f₁, f₂⟩ => hQ _ _ _ _ hp f₁ f₂
 
+/-- Code that leaks the same and leaves two runs in `R`, with a postcondition of each run. -/
+theorem postDepQ {Q R T : State → State → Prop} {c : Prog isa} {F : State → State → Prop}
+    (htr : RelCT isa Q c R) (hw : ∀ x y,Q x y → (WP isa c x (F x)) ∧ (WP isa c y (F y)))
+    (hq : ∀ x y x' y',Q x y → F x x' → F y y' → R x' y' → T x' y') : RelCT isa Q c T := by
+  intro x y tx ty x' y' hp ex ey
+  obtain ⟨ht,hr⟩ := htr x y tx ty x' y' hp ex ey
+  obtain ⟨hx,hy⟩ := hw x y hp
+  obtain ⟨_,u,eu,hu⟩ := hx
+  obtain ⟨_,v,ev,hv⟩ := hy
+  obtain ⟨_,rfl⟩ := Exec.det ex eu
+  obtain ⟨_,rfl⟩ := Exec.det ey ev
+  exact ⟨ht,hq x y x' y' hp hu hv hr⟩
+
 /-- Code the taint analysis proves constant time from the registers `rs`,
 which hold the same values in runs related by `P`, as does the stack pointer. -/
 theorem taintRel {P : State → State → Prop} {c : Prog isa} (rs : List Reg)

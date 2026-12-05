@@ -118,7 +118,7 @@ theorem vcall3_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VF
   have hP20 : PPostB S s2 s20 [] := postB_of_keep h20.keep (by decide) (by rw [h20.mem]; exact Frame.refl _ _)
   have L20 := L2.post hP20
   have hr20 : (s20.gpr .x0).setWidth 32 = 0 ∨ (s20.gpr .x0).setWidth 32 = 1 := by rw [h20.get .x0]; exact hr01
-  refine WP.mono (VG.Proof.MlDsa.AArch64.Optimized.MatrixMask.mask_ok L20 (a := aP (3*g)) (N := 48) (by decide) (by decide) (by vlayd) (by vlayd) hr20) fun s3 ⟨hP3,k3,hco⟩ => ?_
+  refine WP.mono (mask3_ok L20 (a := aP (3*g)) (by vlayd) (by vlayd) hr20) fun s3 ⟨hP3,k3,hco⟩ => ?_
   have hP23 := PPostB.app hP20 hP3 (sc_bases _ (by simp))
   have hP13 := PPostB.app hP2 hP23 (sc_bases _ (by simp))
   have e2 : pa s2 (aP (3*g)) = pa s (aP (3*g)) := sc_pa hP2 _
@@ -169,15 +169,6 @@ open VG.Proof.MlDsa.AArch64.KeyGen
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
 
-theorem VTwo.step {p : Params} {S : Nat} {c : Prog isa} {Q : State → State → Prop}
-    (hq : ∀ x y,Q x y → VTwo p S x y) (htr : RelCT isa Q c fun _ _ => True)
-    (hok : ∀ x y,Q x y → (WP isa c x fun x' => ∃ W,PostB S x x' W) ∧
-      (WP isa c y fun y' => ∃ W,PostB S y y' W)) : RelCT isa Q c (VTwo p S) :=
-  RelCT.postDep htr (F := fun x x' => ∃ W,PostB S x x' W) hok
-    fun x y x' y' h ⟨_,hx⟩ ⟨_,hy⟩ => ⟨(hq x y h).lx.post hx,(hq x y h).ly.post hy,
-      fun r hr => by rw [hx.bs r (bases_kept r hr),hy.bs r (bases_kept r hr)]; exact (hq x y h).same.1 r hr,
-      by rw [hx.sp,hy.sp]; exact (hq x y h).same.2⟩
-
 theorem vcall3_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {g : Nat} (hg : 3*g+3 ≤ p.k*p.ℓ) : VPiece p S (VS p · (3*g) 3) (VRs p · (3*g+3))
       (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP (3*g))) (.seq (.block and24) (mask3 (aP (3*g))))) := by
@@ -189,16 +180,12 @@ theorem vcall3_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF :
   have hc : rej3Chk (vR p) (vW p) (sc oSA4) (aP (3*g)) (sc (oR4 p)) = true := by unfold rej3Chk; vlayd
   have ok := fun x (L : Lay S (vR p) (vW p) x) => WP.mono (rej3At_ok hP.s64 hP.rej3 L hc)
     fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
-  have tail : RelCT isa (VTwo p S) (.seq (.block and24) (mask3 (aP (3*g)))) fun _ _ => True := by
-    refine RelCT.seq (VTwo.step (fun _ _ h => h) (block_nomem_tr fun i hi _ => by
-      simp only [and24,List.mem_singleton] at hi; subst hi; rfl) ?_)
-      (taintRel [.x28] (fun _ _ h => VTwo.x28 h) (mask3_taint (3*g) (by omega_using [hg, hkl])))
-    have f := fun z => WP.mono (and24_ok z) fun z' ⟨o,_⟩ =>
-      (⟨[],postB_of_keep o.keep (by decide) (by rw [o.mem]; exact Frame.refl _ _)⟩ : ∃ W,PostB S z z' W)
-    exact fun x y _ => ⟨f x,f y⟩
-  exact RelCT.seq (VTwo.step (fun _ _ h => h.1)
-    (rej3At_tr hP.rej3 (vOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩)) tail
+  exact RelCT.seq (postDepQ (F := fun x x' => ∃ W,PostB S x x' W)
+    (rej3At_tr hP.rej3 hP.rej3Ret (vOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
+    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨⟨by rw [hx.sp,hy.sp]; exact h.1.x28.1,fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [hx.bs .x28 (by decide),hy.bs .x28 (by decide)]; exact h.1.x28.2 _ (List.mem_singleton_self _)⟩,hr⟩)
+    (mask3_tr (by omega_using [hg, hkl]))
 
 end VG.Proof.MlDsa.AArch64.Verify
 

@@ -136,17 +136,7 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) signStack where
   rej3 := CalleeOk.of_verified (S := signStack) (by decide)
     (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3) (by decide)
     (by simp [primsWith,signStack,Optimized.ResidentRej.three_depth]) (Optimized.ResidentRej.three_noDit _)
-  rej3Ret := RetPub.of_noDit (Optimized.ResidentRej.three_noDit _) (fun _ d h => pre_withDit d h)
-    fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁,h₂,hp⟩ e₁ e₂ => by
-      have p₁ := Optimized.ResidentRej.pre_three h₁
-      have p₂ := Optimized.ResidentRej.pre_three h₂
-      have pub := Optimized.ResidentRej.pub_three hp
-      obtain ⟨_,u₁,x₁,r₁⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3) p₁
-      obtain ⟨_,u₂,x₂,r₂⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3) p₂
-      obtain ⟨_,rfl⟩ := Exec.det e₁ x₁
-      obtain ⟨_,rfl⟩ := Exec.det e₂ x₂
-      exact ⟨Optimized.ResidentRej.three_ct _ _ _ _ _ _ _ p₁ p₂ pub e₁ e₂,
-        congrArg (BitVec.setWidth 32) (r₁.status_pub r₂ pub)⟩
+  rej3Ret := Optimized.ResidentRej.three_ret _
   rej3Max := fun s t s' h e h1 k hk => by
     obtain ⟨_,u,x,r⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3)
       (Optimized.ResidentRej.pre_three h)

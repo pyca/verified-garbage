@@ -66,110 +66,164 @@ b 23f
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2820001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2820001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 24f
+.inst 0xd2820001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+24:
 .inst 0xd2800069,0xf2a00089,0xf2c000a9,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2838001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2838001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 25f
+.inst 0xd2838001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+25:
 .inst 0xd28000c9,0xf2a02009,0xf2c02029,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2850001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2850001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 26f
+.inst 0xd2850001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+26:
 .inst 0xd2802049,0xf2a02069,0xf2c02089,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2868001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2868001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 27f
+.inst 0xd2868001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+27:
 .inst 0xd28020a9,0xf2a020c9,0xf2c04009,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2880001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2880001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 28f
+.inst 0xd2880001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+28:
 .inst 0xd2804029,0xf2a04049,0xf2c04069,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2898001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2898001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 29f
+.inst 0xd2898001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+29:
 .inst 0xd2804089,0xf2a040a9,0xf2c040c9,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd28b0001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd28b0001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 210f
+.inst 0xd28b0001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+210:
 .inst 0xd2806009,0xf2a06029,0xf2c06049,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd28c8001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd28c8001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 211f
+.inst 0xd28c8001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+211:
 .inst 0xd2806069,0xf2a06089,0xf2c060a9,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd28e0001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd28e0001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 212f
+.inst 0xd28e0001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+212:
 .inst 0xd28060c9,0xf2a08009,0xf2c08029,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd28f8001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd28f8001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 213f
+.inst 0xd28f8001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+213:
 .inst 0xd2808049,0xf2a08069,0xf2c08089,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2910001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2910001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 214f
+.inst 0xd2910001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+214:
 .inst 0xd28080a9,0xf2a080c9,0xf2c0a009,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2928001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2928001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 215f
+.inst 0xd2928001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+215:
 .inst 0xd280a029,0xf2a0a049,0xf2c0a069,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2940001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2940001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 216f
+.inst 0xd2940001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+216:
 .inst 0xd280a089,0xf2a0a0a9,0xf2c0a0c9,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2958001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2958001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 217f
+.inst 0xd2958001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+217:
 .inst 0xd280c009,0xf2a0c029,0xf2c0c049,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2970001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2970001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 218f
+.inst 0xd2970001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+218:
 .inst 0xd280c069,0xf2a0c089,0xf2c0c0a9,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd2988001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd2988001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 219f
+.inst 0xd2988001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+219:
 .inst 0xd280c0c9,0xf2a0e009,0xf2c0e029,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd29a0001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd29a0001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 220f
+.inst 0xd29a0001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+220:
 .inst 0xd280e049,0xf2a0e069,0xf2c0e089,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160380,0xd29b8001,0x8b010381,0x52870002,0x72a00022,0x8b020382
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd29b8001,0x8b010381,0xd2800602
+.inst 0x0a000318
+cbnz w0, 221f
+.inst 0xd29b8001,0x8b010381,0xd2800602
 bl {vg_mldsa_mask_polys}
+221:
 .inst 0xd28000a9,0x39128389,0xd28000e9,0x39128789,0x91120380,0xd29d0001,0x8b010381,0x91200382
 bl {vg_mldsa_rej_ntt_poly}
 .inst 0x0a000318,0xd29d0001,0x8b010381,0xd2800202
@@ -200,18 +254,18 @@ bl {vg_mldsa_ntt_positive}
 bl {vg_mldsa_ntt_positive}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd2820001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 24f
+cbnz x22, 222f
 .inst 0x91008320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 25f
-24:
+b 223f
+222:
 .inst 0x52868000,0x72a00020,0x8b000380,0x910002a1,0xd2800802
-26:
+224:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 26b
-25:
+cbnz x2, 224b
+223:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -224,18 +278,18 @@ bl {vg_mldsa_montgomery_inv_ntt}
 bl {vg_mldsa_usehint_pack}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd2858001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 27f
+cbnz x22, 225f
 .inst 0x91058320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 28f
-27:
+b 226f
+225:
 .inst 0x52868000,0x72a00020,0x8b000380,0x911002a1,0xd2800802
-29:
+227:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 29b
-28:
+cbnz x2, 227b
+226:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -248,18 +302,18 @@ bl {vg_mldsa_montgomery_inv_ntt}
 bl {vg_mldsa_usehint_pack}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd2890001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 210f
+cbnz x22, 228f
 .inst 0x910a8320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 211f
-210:
+b 229f
+228:
 .inst 0x52868000,0x72a00020,0x8b000380,0x912002a1,0xd2800802
-212:
+230:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 212b
-211:
+cbnz x2, 230b
+229:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -272,18 +326,18 @@ bl {vg_mldsa_montgomery_inv_ntt}
 bl {vg_mldsa_usehint_pack}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd28c8001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 213f
+cbnz x22, 231f
 .inst 0x910f8320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 214f
-213:
+b 232f
+231:
 .inst 0x52868000,0x72a00020,0x8b000380,0x913002a1,0xd2800802
-215:
+233:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 215b
-214:
+cbnz x2, 233b
+232:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -296,18 +350,18 @@ bl {vg_mldsa_montgomery_inv_ntt}
 bl {vg_mldsa_usehint_pack}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd2900001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 216f
+cbnz x22, 234f
 .inst 0x91148320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 217f
-216:
+b 235f
+234:
 .inst 0x52868000,0x72a00020,0x8b000380,0xd2820001,0x8b0102a1,0xd2800802
-218:
+236:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 218b
-217:
+cbnz x2, 236b
+235:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -320,18 +374,18 @@ bl {vg_mldsa_montgomery_inv_ntt}
 bl {vg_mldsa_usehint_pack}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd2938001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 219f
+cbnz x22, 237f
 .inst 0x91198320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 220f
-219:
+b 238f
+237:
 .inst 0x52868000,0x72a00020,0x8b000380,0xd2828001,0x8b0102a1,0xd2800802
-221:
+239:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 221b
-220:
+cbnz x2, 239b
+238:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -344,18 +398,18 @@ bl {vg_mldsa_montgomery_inv_ntt}
 bl {vg_mldsa_usehint_pack}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd2970001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 222f
+cbnz x22, 240f
 .inst 0x911e8320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 223f
-222:
+b 241f
+240:
 .inst 0x52868000,0x72a00020,0x8b000380,0xd2830001,0x8b0102a1,0xd2800802
-224:
+242:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 224b
-223:
+cbnz x2, 242b
+241:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -368,18 +422,18 @@ bl {vg_mldsa_montgomery_inv_ntt}
 bl {vg_mldsa_usehint_pack}
 .inst 0x52878000,0x72a00020,0x8b000380,0xd29a8001,0x8b010381,0x52828002,0x72a00022,0x8b020382
 bl {vg_mldsa_montgomery_dot7}
-cbnz x22, 225f
+cbnz x22, 243f
 .inst 0x91238320,0x52868001,0x72a00021,0x8b010381
 bl {vg_mldsa_unpack_t1}
 .inst 0x52868000,0x72a00020,0x8b000380
 bl {vg_mldsa_ntt_positive}
-b 226f
-225:
+b 244f
+243:
 .inst 0x52868000,0x72a00020,0x8b000380,0xd2838001,0x8b0102a1,0xd2800802
-227:
+245:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 227b
-226:
+cbnz x2, 245b
+244:
 .inst 0x52870000,0x72a00020,0x8b000380,0x52860001,0x72a00021,0x8b010381,0x52868002,0x72a00022
 .inst 0x8b020382
 bl {vg_mldsa_montgomery_product}
@@ -401,9 +455,9 @@ bl {vg_keccak_pad_scratch}
 .inst 0xd2800002,0x91000380,0xd2801101,0x91032385,0x91100383,0xd2800804
 bl {vg_keccak_squeeze_scratch}
 .inst 0x91100380,0x91000361,0xd2800802,0xd280000a
-228:
+246:
 .inst 0x39400009,0x3940002b,0xca0b0129,0xaa09014a,0x91000400,0x91000421,0xd1000442
-cbnz x2, 228b
+cbnz x2, 246b
 .inst 0xd100054a,0xd37ffd4a,0x0a0a0318
 23:
 21:
