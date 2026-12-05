@@ -491,15 +491,9 @@ vg_mldsa65_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 261888
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1024
+	mov r8d, 128
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 15
-	mov rdx, rbx
-	add rdx, 1024
-	mov ecx, 128
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 223f
@@ -546,15 +540,9 @@ vg_mldsa65_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 261888
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1152
+	mov r8d, 128
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 15
-	mov rdx, rbx
-	add rdx, 1152
-	mov ecx, 128
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 226f
@@ -601,15 +589,9 @@ vg_mldsa65_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 261888
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1280
+	mov r8d, 128
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 15
-	mov rdx, rbx
-	add rdx, 1280
-	mov ecx, 128
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 229f
@@ -656,15 +638,9 @@ vg_mldsa65_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 261888
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1408
+	mov r8d, 128
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 15
-	mov rdx, rbx
-	add rdx, 1408
-	mov ecx, 128
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 232f
@@ -711,15 +687,9 @@ vg_mldsa65_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 261888
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1536
+	mov r8d, 128
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 15
-	mov rdx, rbx
-	add rdx, 1536
-	mov ecx, 128
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 235f
@@ -766,15 +736,9 @@ vg_mldsa65_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 261888
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1664
+	mov r8d, 128
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 15
-	mov rdx, rbx
-	add rdx, 1664
-	mov ecx, 128
-	call QWORD PTR [rsp+176]
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

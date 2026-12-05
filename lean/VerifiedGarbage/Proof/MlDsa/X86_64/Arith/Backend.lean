@@ -12,7 +12,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.NormLt
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.UseHint
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.W1
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Streams4
@@ -710,11 +710,11 @@ structure BackendOk (B : Backend) : Prop where
   mul : FnOk (fun S => Proof.MlDsa.Arith.Representation.productContract B.montgomery X86_64.abi S) B.mul
   add : FnOk (fun S => Proof.MlDsa.addContract X86_64.abi S) B.add
   sub : FnOk (fun S => Proof.MlDsa.subContract X86_64.abi S) B.sub
-  highBits : FnOk (fun S => Proof.MlDsa.highBitsContract X86_64.abi S) B.highBits
+  highPack : FnOk (fun S => Proof.MlDsa.w1HighContract X86_64.abi S) B.highPack
   lowBits : FnOk (fun S => Proof.MlDsa.lowBitsContract X86_64.abi S) B.lowBits
   normLt : FnOk (fun S => Proof.MlDsa.normLtContract X86_64.abi S) B.normLt
   makeHint : FnOk (fun S => Proof.MlDsa.makeHintContract X86_64.abi S) B.makeHint
-  useHint : FnOk (fun S => Proof.MlDsa.useHintContract X86_64.abi S) B.useHint
+  useHintPack : FnOk (fun S => Proof.MlDsa.w1HintContract X86_64.abi S) B.useHintPack
   rej8 : Rej8Ok B.rej8
   expandMask4 : Mask4Ok B.expandMask4
   streams4 : ∃ v, FnOk (fun S => Proof.MlDsa.X86_64.Sample.streams4Contract v X86_64.abi S) B.streams4
@@ -740,11 +740,11 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   mul : X86_64.Scrub.calleeSide B.mul k 24 = true
   add : X86_64.Scrub.calleeSide B.add k 24 = true
   sub : X86_64.Scrub.calleeSide B.sub k 24 = true
-  highBits : X86_64.Scrub.calleeSide B.highBits k 24 = true
+  highPack : X86_64.Scrub.calleeSide B.highPack k 24 = true
   lowBits : X86_64.Scrub.calleeSide B.lowBits k 24 = true
   normLt : X86_64.Scrub.calleeSide B.normLt k 24 = true
   makeHint : X86_64.Scrub.calleeSide B.makeHint k 24 = true
-  useHint : X86_64.Scrub.calleeSide B.useHint k 24 = true
+  useHintPack : X86_64.Scrub.calleeSide B.useHintPack k 24 = true
   rej8 : X86_64.Scrub.calleeSide B.rej8 k 24 = true
   expandMask4 : X86_64.Scrub.calleeSide B.expandMask4 k 24 = true
   streams4 : X86_64.Scrub.calleeSide B.streams4 k 24 = true
@@ -809,9 +809,9 @@ functions, of four tests each. -/
 theorem sse2_checks :
     fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧ fnOkB 2 Backend.sse2.mul = true ∧
     fnOkB 2 Backend.sse2.add = true ∧ fnOkB 2 Backend.sse2.sub = true ∧
-    fnOkB 2 Backend.sse2.highBits = true ∧ fnOkB 2 Backend.sse2.lowBits = true ∧
+    fnOkB 2 Backend.sse2.highPack = true ∧ fnOkB 2 Backend.sse2.lowBits = true ∧
     fnOkB 2 Backend.sse2.normLt = true ∧ fnOkB 2 Backend.sse2.makeHint = true ∧
-    fnOkB 2 Backend.sse2.useHint = true ∧ fnOkB 3 Backend.sse2.rej8 = true ∧
+    fnOkB 2 Backend.sse2.useHintPack = true ∧ fnOkB 3 Backend.sse2.rej8 = true ∧
     fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 Backend.sse2.streams4 = true ∧ fnOkB 2 (Backend.sse2.dot 4) = true ∧
     fnOkB 2 (Backend.sse2.dot 5) = true ∧ fnOkB 2 (Backend.sse2.dot 7) = true ∧
     fnOkB 2 Backend.sse2.addWin = true ∧ fnOkB 2 Backend.sse2.bitUnpack = true ∧ fnOkB 2 Backend.sse2.unpackT1 = true ∧
@@ -832,11 +832,11 @@ def ArithImpl.sse2 : ArithImpl where
       mul := FnOk.of_bits Arith.mul_verified sse2_checks.2.2.1
       add := FnOk.of_bits Arith.add_verified sse2_checks.2.2.2.1
       sub := FnOk.of_bits Arith.sub_verified sse2_checks.2.2.2.2.1
-      highBits := FnOk.of_bits Round.highBits_verified sse2_checks.2.2.2.2.2.1
+      highPack := FnOk.of_bits (Round.W1.high_verified false) sse2_checks.2.2.2.2.2.1
       lowBits := FnOk.of_bits Round.lowBits_verified sse2_checks.2.2.2.2.2.2.1
       normLt := FnOk.of_bits Round.normLt_verified sse2_checks.2.2.2.2.2.2.2.1
       makeHint := FnOk.of_bits Round.makeHint_verified sse2_checks.2.2.2.2.2.2.2.2.1
-      useHint := FnOk.of_bits Round.useHint_verified sse2_checks.2.2.2.2.2.2.2.2.2.1
+      useHintPack := FnOk.of_bits (Round.W1.hint_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.1
       rej8 :=
         have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.2.2.1
         ⟨Rej8.rej8_verified, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, fun _ _ _ => Rej8.rej8_ret⟩

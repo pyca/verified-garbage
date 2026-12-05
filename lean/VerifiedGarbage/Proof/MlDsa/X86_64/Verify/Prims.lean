@@ -5,7 +5,6 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Verified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttShortCT
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.BallCT
-import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.SimpleBitPack
 import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.HintUnpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
@@ -42,8 +41,7 @@ def prims : Prims where
   dot8 := Arith.dotSse2 8
   sub := Arith.sub
   ball := Sample.sampleInBall
-  useHint := Round.useHint
-  simpleBitPack := Pack.simpleBitPack
+  useHintPack := Round.W1.useHintPack false
   bitUnpack := Pack.bitUnpack
   unpackT1 := Pack.unpackT1
   hintUnpack := Pack.hintBitUnpack
@@ -60,8 +58,7 @@ def primsWith (B : Arith.Backend) : Prims :=
     dot8 := B.dot8
     sub := B.sub
     normLt := B.normLt
-    useHint := B.useHint
-    simpleBitPack := B.simpleBitPack
+    useHintPack := B.useHintPack
     bitUnpack := B.bitUnpack
     unpackT1 := B.unpackT1
     rej8 := B.rej8
@@ -92,8 +89,7 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
     (Code.all_of_spTest (by lit_decide)) :
     CalleeOk prims.ball _)
-  useHint := calleeOf v.ok.useHint
-  simpleBitPack := calleeOf v.ok.simpleBitPack
+  useHintPack := calleeOf v.ok.useHintPack
   bitUnpack := calleeOf v.ok.bitUnpack
   unpackT1 := calleeOf v.ok.unpackT1
   hintUnpack := (CalleeOk.of_verified Proof.MlDsa.X86_64.Pack.hintBitUnpack_verified (by decide)

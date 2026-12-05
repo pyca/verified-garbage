@@ -81,8 +81,8 @@ def signSat (p : Params) : State where
   rd := [⟨0x1000, p.skLen⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩]
   wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * scratchWords p⟩]
 
-theorem signK0_implies_of {p : Params} (hsat : ∃ s, (signContract p X86_64.abi 184).pre s) :
-    (signK0 p 184).Implies (signContract p X86_64.abi 184) where
+theorem signK0_implies_of {p : Params} (hsat : ∃ s, (signContract p X86_64.abi 168).pre s) :
+    (signK0 p 168).Implies (signContract p X86_64.abi 168) where
   pre := by sig_implies_pre [signContract, signSig, signK0, X86_64.abi, X86_64.argRegs]
   post := by sig_implies_post [signContract, signSig, signK0, X86_64.abi, X86_64.argRegs]
   pub := by
@@ -93,7 +93,7 @@ theorem signK0_implies_of {p : Params} (hsat : ∃ s, (signContract p X86_64.abi
   sat := hsat
 
 theorem signK0_implies {p : Params} (h3 : Ok3 p) :
-    (signK0 p 184).Implies (signContract p X86_64.abi 184) := by
+    (signK0 p 168).Implies (signContract p X86_64.abi 168) := by
   refine signK0_implies_of ?_
   rcases h3 with rfl | rfl | rfl
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa44

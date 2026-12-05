@@ -227,20 +227,6 @@ theorem hbX_ok {g : Nat} (hg : g = g32 ∨ g = g88) (s : State) (hc : HbC g s) :
       dword_pslld, dword_paddd, hc.c8 e he, hc.c9 e he, hc.c10 e he, BitVec.toNat_ofNat]
     rfl
 
-/-- `hfX` computes `hbFL` in each doubleword. -/
-theorem hfX_ok {g : Nat} (hg : g = g32 ∨ g = g88) (s : State) (hc8 : Bc (s.xmm .xmm8) (BitVec.ofNat 32 127))
-    (hc9 : Bc (s.xmm .xmm9) (BitVec.ofNat 32 (dAdd g))) :
-    WP isa (.block (hfX g)) s fun s' => (∀ e < 4, dword (s'.xmm .xmm0) e = hbFL g (dword (s.xmm .xmm0) e)) ∧
-      XOnly [.xmm0, .xmm1, .xmm2] s s' := by
-  rcases hg with rfl | rfl <;>
-  · simp only [hfX, mulX, dSh_32, dSh_88, dShift_32, dShift_88, xmov, xb, List.cons_append, List.nil_append,
-      List.flatMap_cons, List.flatMap_nil, List.append_nil]
-    vrun [VG.X86_64.eval_movdqa]
-    refine ⟨fun e he => ?_, by xonly⟩
-    simp (disch := first | decide | with_reducible assumption) only [dword_psrld, dword_pslld, dword_paddd,
-      hc8 e he, hc9 e he, BitVec.toNat_ofNat]
-    rfl
-
 theorem mul2X_32 : mul2X g32 = [xmov .xmm1 .xmm0, .xop (.shift .pslld .xmm1 19), xmov .xmm2 .xmm0,
     .xop (.shift .pslld .xmm2 9), xb .psubd .xmm1 .xmm2] := rfl
 
@@ -298,10 +284,10 @@ end
 end
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_high_bits_avx2` and `vg_mldsa_low_bits_avx2`
+# ML-DSA on x86-64: `vg_mldsa_low_bits_avx2`
 
 After the constants (`yC_ok`), each iteration of the loop loads eight
-coefficients of `r`, does in each lane what `hbX` or `lbX` does to a register
+coefficients of `r`, does in each lane what `lbX` does to a register
 (`YBlock.lean`), whose proof holds of each lane (`ylanes`), and stores the
 eight results to `out` (`YMap.step`); the loop leaves `out` with all 256
 (`YMap.loop_ok`), for the `γ₂` the function compared (`ybits_ok`).
@@ -519,27 +505,8 @@ theorem ybits_ok {x : Nat → List Instr} {d : XReg} {L : Nat → BitVec 32 → 
 
 end
 
-theorem hbX_okG (g : Nat) (hg : g = g32 ∨ g = g88) (t : State) (hc : HbC g t) (_ : t.xmm .xmm15 = qV) :
-    WP isa (.block (hbX g)) t fun t' => (∀ e < 4, dword (t'.xmm .xmm0) e = hbL g (dword (t.xmm .xmm0) e)) ∧
-      XOnly [.xmm0, .xmm1, .xmm2, .xmm3] t t' :=
-  WP.mono (hbX_ok hg t hc) fun _ ⟨h1, h2⟩ => ⟨h1, h2.mono (by simp)⟩
-
-theorem lane_hbX : ∀ g, (g = g32 ∨ g = g88) → laneSseBlock (toY (hbX g)) = some (hbX g) := by
-  intro g hg; rcases hg with rfl | rfl <;> decide +kernel
-
 theorem lane_lbX : ∀ g, (g = g32 ∨ g = g88) → laneSseBlock (toY (lbX g)) = some (lbX g) := by
   intro g hg; rcases hg with rfl | rfl <;> decide +kernel
-
-theorem highBitsY_correct (s₀ : State) (hp : highBitsK.pre s₀) :
-    ∃ t s', Exec isa highBitsAvx2 s₀ t s' ∧ abiPreserved s₀ s' ∧ highBitsK.post s₀ s' := by
-  obtain ⟨t, s', he, ⟨hv, hf⟩, hk⟩ := WP.keep [.rax, .rcx, .rsi, .rdi, .r10]
-    (ybits_ok hp (L := hbL) hbX_okG lane_hbX) (by decide +kernel)
-  have hr : Reduced s₀.mem (s₀.gpr .rdi) := hp.2.2.2.2.2.2
-  refine ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he (gprPreserved_of hk (by decide) hf ?_), ?_⟩
-  · simpa using hp.2.2.2.2.1
-  · refine natPolyIs_of_toNat fun k hk => ?_
-    rw [hv k hk, map_get _ _ hk, hbL_toNat hp.2.2.2.2.2.1 (hr k hk), highBits_eq hp.2.2.2.2.2.1, polyAt_val hr hk]
-    exact (Int.toNat_natCast _).symm
 
 theorem lowBitsY_correct (s₀ : State) (hp : lowBitsK.pre s₀) :
     ∃ t s', Exec isa lowBitsAvx2 s₀ t s' ∧ abiPreserved s₀ s' ∧ lowBitsK.post s₀ s' := by
@@ -551,16 +518,8 @@ theorem lowBitsY_correct (s₀ : State) (hp : lowBitsK.pre s₀) :
   · refine polyIs_of_toNat fun k hk => ?_
     rw [hv k hk, map_get _ _ hk, lbL_toNat hp.2.2.2.2.2.1 (hr k hk), polyAt_get _ _ hk]
 
-theorem highBitsY_ct : ConstantTime isa highBitsK.pre highBitsK.pub highBitsAvx2 :=
-  VG.Taint.constantTime (A := X86_64.taint) bitsτ bits_agree (by taint_decide)
-
 theorem lowBitsY_ct : ConstantTime isa lowBitsK.pre lowBitsK.pub lowBitsAvx2 :=
   VG.Taint.constantTime (A := X86_64.taint) bitsτ bits_agree (by taint_decide)
-
-theorem highBitsY_verified : Verified X86_64.target highBitsAvx2 (highBitsContract X86_64.abi) :=
-  Verified.of_correct highBitsY_correct highBitsY_ct (by
-    round_implies [highBitsContract, bitsSig, highBitsK, bitsK, X86_64.abi, X86_64.argRegs] [bitsSat]
-      using bitsSat)
 
 theorem lowBitsY_verified : Verified X86_64.target lowBitsAvx2 (lowBitsContract X86_64.abi) :=
   Verified.of_correct lowBitsY_correct lowBitsY_ct (by

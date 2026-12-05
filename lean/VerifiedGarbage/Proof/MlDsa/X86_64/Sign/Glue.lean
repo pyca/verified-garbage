@@ -600,10 +600,6 @@ theorem ce_polyAt (s : State) {D : Nat} {p : Addr} (h : (below (s.gpr .rsp) D).D
     (hDs : D < 2 ^ 32) : polyAt s.callEntry.mem p = polyAt s.mem p :=
   polyAt_congr fun _ hi => ce_byte s (R := pR p) h hD hDs (show 1024 ≤ 2 ^ 64 by decide) hi
 
-theorem ce_natPolyAt (s : State) {D : Nat} {p : Addr} (h : (below (s.gpr .rsp) D).Disjoint (pR p)) (hD : 8 ≤ D)
-    (hDs : D < 2 ^ 32) : natPolyAt s.callEntry.mem p = natPolyAt s.mem p :=
-  natPolyAt_congr fun _ hi => ce_byte s (R := pR p) h hD hDs (show 1024 ≤ 2 ^ 64 by decide) hi
-
 theorem ce_reduced (s : State) {D : Nat} {p : Addr} (h : (below (s.gpr .rsp) D).Disjoint (pR p)) (hD : 8 ≤ D)
     (hDs : D < 2 ^ 32) : Reduced s.callEntry.mem p ↔ Reduced s.mem p :=
   ⟨reduced_congr fun _ hi => (ce_byte s (R := pR p) h hD hDs (show 1024 ≤ 2 ^ 64 by decide) hi).symm,

@@ -22,7 +22,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Verify
 open VG.Proof.MlKem.X86_64
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlDsa.Verify (vHint vZ vCt useHint_le w1Row)
+open VG.Proof.MlDsa.Verify (vHint vZ vCt w1Row)
 
 /-- Two runs whose states lie within the layout from states satisfying `T`. -/
 theorem RV.lrelOf {p : Params} (hp : p ∈ params) {I : State → State → Prop}
@@ -120,16 +120,6 @@ section Row
 variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {r : Nat} (hr : r < p.k)
 include C hp hr
 
-omit C in
-theorem RF7.bound {σ : State} {h : List (Vector Bool n)} {A' : Nat → Nat → Poly} {cH : Poly} {s₀ s : State}
-    (hf : RF7 p σ h A' cH r s₀ s) : ∀ i < n, (coeffAt s.mem (pa s pW1) i).toNat ≤ w1Max p := fun i hi => by
-  have R := rowC hp hr
-  have hq₇ : natPolyAt s.mem (pa s pW1) = _ := hf.2
-  have := congrArg (·[i]'hi) hq₇
-  simp only [natPolyAt, Vector.getElem_ofFn, w1Row, Vector.getElem_zipWith] at this
-  rw [this, R.max]
-  exact useHint_le R.g2 _ _
-
 /-- Two runs agree on the flag: whether they copy `t̂₁[r]` from a prepared key, or unpack and transform it. -/
 theorem keyRow_tr : RelCT isa (RV p (IRX p r fun _ _ _ _ s₀ s => RB p r s₀ s)) (keyRow P p r)
     (RV p (IRX p r fun _ _ _ σ s₀ s => RF3 p σ r s₀ s)) := by
@@ -191,16 +181,10 @@ theorem rowRest_tr : RelCT isa (RV p (IRX p r fun _ _ _ _ s₀ s => RB p r s₀ 
   · have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1⟩) hxy
     obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, hx⟩, ⟨_, _, _, _, _, _, hy⟩⟩ := hxy
     exact ⟨L.1, L.2.1, hx.2.1, hy.2.1, L.2.2⟩
-  refine RelCT.seq (IRX.step (F' := fun h A' cH σ s₀ s => RF7 p σ h A' cH r s₀ s)
-    (fun h A' q cH σ s₀ s hv hs hf => row6_ok C hp hv hr hs hf)
-    (useHintAt_tr C.useHint hS R.g2 R.uh fun x y hxy => ?_)) ?_
-  · have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1⟩) hxy
-    obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, hx⟩, ⟨_, _, _, _, _, _, hy⟩⟩ := hxy
-    exact ⟨L.1, L.2.1, hx.2.1, hy.2.1, L.2.2⟩
-  refine sbpAt_tr C.simpleBitPack hS R.sbpB R.len R.sbp fun x y hxy => ?_
+  refine useHintPackAt_tr C.useHintPack hS R.g2 R.len R.uh fun x y hxy => ?_
   have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1⟩) hxy
-  obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, hx⟩, ⟨_, _, _, _, _, _, hy⟩⟩ := hxy
-  exact ⟨L.1, L.2.1, RF7.bound hp hr hx, RF7.bound hp hr hy, L.2.2⟩
+  obtain ⟨_, _, v₁, v₂, _, ⟨_, _, _, _, _, sx, hx⟩, ⟨_, _, _, _, _, sy, hy⟩⟩ := hxy
+  exact ⟨L.1, L.2.1, ⟨hx.2.1, RB.hint hp v₁ hr sx hx.1⟩, ⟨hy.2.1, RB.hint hp v₂ hr sy hy.1⟩, L.2.2⟩
 
 theorem row_tr : RelCT isa (RV p (IR p r)) (row P p r) (RV p (IR p (r + 1))) :=
   relInv (fun _ _ hv ⟨h, A', q, cH, hs⟩ => WP.mono (row_ok C hp hv hr hs) fun _ h' => ⟨h, A', q, cH, h'⟩)

@@ -38,8 +38,7 @@ structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
   dot : ∀ c, mc (P.dot c) = true
   sub : mc P.sub = true
   ball : mc P.ball = true
-  useHint : mc P.useHint = true
-  simpleBitPack : mc P.simpleBitPack = true
+  useHintPack : mc P.useHintPack = true
   bitUnpack : mc P.bitUnpack = true
   unpackT1 : mc P.unpackT1 = true
   hintUnpack : mc P.hintUnpack = true
@@ -70,8 +69,8 @@ theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X
   have row : ∀ r, Same m (row P p r) (row P0 p r) := fun r =>
     Same.seq hm (Same.seq hm rfl (Same.ite hm rfl
       (Same.seq hm (Same.callAt hm hP.unpackT1 _ _ _) (Same.callAt hm hP.ntt _ _ _))))
-      (Same.seq hm (dot r) (Same.seq hm (Same.callAt hm hP.invNtt _ _ _) (Same.seq hm (Same.callAt hm hP.useHint _ _ _)
-        (Same.callAt hm hP.simpleBitPack _ _ _))))
+      (Same.seq hm (dot r) (Same.seq hm (Same.callAt hm hP.invNtt _ _ _) 
+        (Same.callAt hm hP.useHintPack _ _ _)))
   have aOct : ∀ e, Same m (aOct P p e) (aOct P0 p e) := fun _ =>
     Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.rej8 _ _ _) rfl)
   have samples : Same m (samples P p) (samples P0 p) :=
@@ -100,7 +99,7 @@ theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) : PrimsM mc P :=
   ⟨h C.ntt.nosp C.ntt.depth, h C.invNtt.nosp C.invNtt.depth,
     dot_any (q := fun c => mc c = true) fun c hc => h (C.dot c hc).nosp (C.dot c hc).depth, h C.sub.nosp C.sub.depth,
-    h C.ball.nosp C.ball.depth, h C.useHint.nosp C.useHint.depth, h C.simpleBitPack.nosp C.simpleBitPack.depth,
+    h C.ball.nosp C.ball.depth, h C.useHintPack.nosp C.useHintPack.depth,
     h C.bitUnpack.nosp C.bitUnpack.depth, h C.unpackT1.nosp C.unpackT1.depth,
     h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej8.nosp C.rej8.depth⟩
 

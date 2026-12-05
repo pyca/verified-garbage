@@ -12,7 +12,6 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YUse
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -704,7 +703,7 @@ def ArithImpl.avx2 : ArithImpl where
         (by lit_decide)
       sub := FnOk.of Arith.subY_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
-      highBits := FnOk.of Round.highBitsY_verified (by lit_decide) (by lit_decide) (by lit_decide)
+      highPack := FnOk.of (Round.W1.high_verified true) (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
       lowBits := FnOk.of Round.lowBitsY_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
@@ -712,7 +711,7 @@ def ArithImpl.avx2 : ArithImpl where
         (by lit_decide)
       makeHint := FnOk.of Round.makeHintY_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
-      useHint := FnOk.of Round.useHintY_verified (by lit_decide) (by lit_decide) (by lit_decide)
+      useHintPack := FnOk.of (Round.W1.hint_verified true) (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
       rej8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.rej8) (by lit_decide)

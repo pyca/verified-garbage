@@ -27,7 +27,7 @@ open VG.Spec.MlDsa
 
 /-- The primitives, each empty. -/
 def P0 : Prims := ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
-  .block [], .block [], .block [], .block [], .block [], .block [], "", "", "", false⟩
+  .block [], .block [], .block [], .block [], .block [], "", "", "", false⟩
 
 theorem P0_dot (c : Nat) : P0.dot c = .block [] := by
   unfold Prims.dot; (repeat' split) <;> rfl
@@ -39,8 +39,7 @@ structure PrimsQ (q : Instr → Bool) (P : Prims) : Prop where
   dot : ∀ c, (P.dot c).allInstrs q = true
   sub : P.sub.allInstrs q = true
   ball : P.ball.allInstrs q = true
-  useHint : P.useHint.allInstrs q = true
-  simpleBitPack : P.simpleBitPack.allInstrs q = true
+  useHintPack : P.useHintPack.allInstrs q = true
   bitUnpack : P.bitUnpack.allInstrs q = true
   unpackT1 : P.unpackT1.allInstrs q = true
   hintUnpack : P.hintUnpack.allInstrs q = true
@@ -106,8 +105,7 @@ theorem dot_q (r : Nat) : SameQ q (dot P p r) (dot P0 p r) := by
 
 theorem row_q (r : Nat) : SameQ q (row P p r) (row P0 p r) :=
   (SameQ.seq rfl (SameQ.ite rfl ((SameQ.call hP.unpackT1 _).seq (SameQ.call hP.ntt _)))).seq
-    ((dot_q hP p r).seq ((SameQ.call hP.invNtt _).seq ((SameQ.call hP.useHint _).seq
-      (SameQ.call hP.simpleBitPack _))))
+    ((dot_q hP p r).seq ((SameQ.call hP.invNtt _).seq (SameQ.call hP.useHintPack _)))
 
 theorem compute_q : SameQ q (compute P p) (compute P0 p) :=
   (SameQ.seqR (fun _ => SameQ.call hP.ntt _) _ _).seq ((SameQ.call hP.ntt _).seq
@@ -131,8 +129,7 @@ structure PrimsC (P : Prims) : Prop where
   dot : ∀ c, ctlOk (P.dot c) = true
   sub : ctlOk P.sub = true
   ball : ctlOk P.ball = true
-  useHint : ctlOk P.useHint = true
-  simpleBitPack : ctlOk P.simpleBitPack = true
+  useHintPack : ctlOk P.useHintPack = true
   bitUnpack : ctlOk P.bitUnpack = true
   unpackT1 : ctlOk P.unpackT1 = true
   hintUnpack : ctlOk P.hintUnpack = true
@@ -180,7 +177,7 @@ theorem verify_c : SameC (verify P p) (verify P0 p) := by
     unfold dot dotAt; rw [P0_dot]; exact SameC.call (hP.dot _) _
   have row : ∀ r, SameC (row P p r) (row P0 p r) := fun r =>
     (SameC.seq rfl (SameC.ite rfl ((SameC.call hP.unpackT1 _).seq (SameC.call hP.ntt _)))).seq
-      ((dot r).seq ((SameC.call hP.invNtt _).seq ((SameC.call hP.useHint _).seq (SameC.call hP.simpleBitPack _))))
+      ((dot r).seq ((SameC.call hP.invNtt _).seq (SameC.call hP.useHintPack _)))
   have aOct : ∀ e, SameC (aOct P p e) (aOct P0 p e) := fun e =>
     SameC.seq rfl (SameC.sampled8 (SameC.call hP.rej8 _) _)
   have samples : SameC (samples P p) (samples P0 p) :=
@@ -204,14 +201,14 @@ include C hp
 
 theorem verify_ctl : ctlOk (verify P p) = true :=
   ctlOk_of_ctlC ((verify_c ⟨C.ntt.ctl, C.invNtt.ctl, dot_any (q := fun c => ctlOk c = true) fun c hc => (C.dot c hc).ctl, C.sub.ctl, C.ball.ctl,
-    C.useHint.ctl, C.simpleBitPack.ctl, C.bitUnpack.ctl, C.unpackT1.ctl, C.hintUnpack.ctl,
+    C.useHintPack.ctl, C.bitUnpack.ctl, C.unpackT1.ctl, C.hintUnpack.ctl,
     C.normLt.ctl, C.rej8.ctl⟩ p).trans (verify0_ctlC p hp))
 
 theorem verify_spSafe : (verify P p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs ((verify_q ⟨Code.allInstrs_of_all C.ntt.spSafe, Code.allInstrs_of_all C.invNtt.spSafe,
     dot_any (q := fun c => c.allInstrs _ = true) fun c hc => Code.allInstrs_of_all (C.dot c hc).spSafe, Code.allInstrs_of_all C.sub.spSafe,
     Code.allInstrs_of_all C.ball.spSafe,
-    Code.allInstrs_of_all C.useHint.spSafe, Code.allInstrs_of_all C.simpleBitPack.spSafe,
+    Code.allInstrs_of_all C.useHintPack.spSafe,
     Code.allInstrs_of_all C.bitUnpack.spSafe, Code.allInstrs_of_all C.unpackT1.spSafe,
     Code.allInstrs_of_all C.hintUnpack.spSafe, Code.allInstrs_of_all C.normLt.spSafe,
     Code.allInstrs_of_all C.rej8.spSafe⟩ p).trans (verify0_sp p hp))

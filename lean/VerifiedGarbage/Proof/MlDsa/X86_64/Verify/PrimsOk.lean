@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
+public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Entry
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -32,8 +33,7 @@ structure PrimsOk (P : Prims) : Prop where
   dot : ∀ c, c = 5 ∨ c = 6 ∨ c = 8 → CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16)
   sub : CalleeOk P.sub (subContract X86_64.abi 16)
   ball : CalleeOk P.ball (sampleInBallContract X86_64.abi 16)
-  useHint : CalleeOk P.useHint (useHintContract X86_64.abi 16)
-  simpleBitPack : CalleeOk P.simpleBitPack (simpleBitPackContract X86_64.abi 16)
+  useHintPack : CalleeOk P.useHintPack (w1HintContract X86_64.abi 16)
   bitUnpack : CalleeOk P.bitUnpack (bitUnpackContract X86_64.abi 16)
   unpackT1 : CalleeOk P.unpackT1 (unpackT1Contract X86_64.abi 16)
   hintUnpack : CalleeOk P.hintUnpack (hintBitUnpackContract X86_64.abi 16)

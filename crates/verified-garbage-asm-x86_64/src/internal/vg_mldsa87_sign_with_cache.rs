@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_with_cache() {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJHj///8="
+        r#".base64 "SI1kJIg="
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
@@ -28,7 +28,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_expand_mask_poly4}]
 .base64 "SIlEJDg="
-lea rax, [rip + {vg_mldsa_high_bits}]
+lea rax, [rip + {vg_mldsa_high_pack}]
 .base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_low_bits}]
 .base64 "SIlEJEg="
@@ -38,14 +38,12 @@ lea rax, [rip + {vg_mldsa_make_hint}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_add_windows}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_simple_bit_pack}]
+lea rax, [rip + {vg_mldsa_bit_unpack}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_mldsa_bit_pack}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_mldsa_bit_unpack}]
-.base64 "SIlEJHg="
 call {vg_mldsa87_sign_with_cache_body}
-.base64 "SI2kJIgAAADD"
+.base64 "SI1kJHjD"
 .p2align 6"#,
         vg_mldsa87_sign_with_cache_body = sym crate::mldsa87::vg_mldsa87_sign_with_cache_body::vg_mldsa87_sign_with_cache_body,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -56,13 +54,12 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_mldsa_sub = sym crate::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_rej_ntt_poly8 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
         vg_mldsa_expand_mask_poly4 = sym crate::mldsa44::vg_mldsa_expand_mask_poly4::vg_mldsa_expand_mask_poly4,
-        vg_mldsa_high_bits = sym crate::mldsa44::vg_mldsa_high_bits::vg_mldsa_high_bits,
+        vg_mldsa_high_pack = sym crate::mldsa44::vg_mldsa_high_pack::vg_mldsa_high_pack,
         vg_mldsa_low_bits = sym crate::mldsa44::vg_mldsa_low_bits::vg_mldsa_low_bits,
         vg_mldsa_norm_lt = sym crate::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
         vg_mldsa_make_hint = sym crate::mldsa44::vg_mldsa_make_hint::vg_mldsa_make_hint,
         vg_mldsa_add_windows = sym crate::mldsa44::vg_mldsa_add_windows::vg_mldsa_add_windows,
-        vg_mldsa_simple_bit_pack = sym crate::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
-        vg_mldsa_bit_pack = sym crate::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
+        vg_mldsa_bit_pack = sym crate::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
     )
 }

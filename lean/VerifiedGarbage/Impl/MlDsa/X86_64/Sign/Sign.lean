@@ -175,7 +175,7 @@ def rowW (i : Nat) : Prog isa := .seq (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 
 
 /-- `w1Encode(HighBits(w[i]))` to `W1 + i · w1Len`. -/
 def w1R (i : Nat) : Prog isa :=
-  .seq (highBitsAt P (wP p i) p.γ₂ t1P) (simpleBitPackAt P t1P (w1Max p) (sc (oW1 + w1Len p * i)) (w1Len p))
+  highPackAt P (wP p i) p.γ₂ (sc (oW1 + w1Len p * i)) (w1Len p)
 
 /-- `y[r]` from the temporary the four-at-a-time call of `maskTail` wrote it
 to, and its `ŷ[r]`. -/

@@ -221,8 +221,8 @@ theorem entryP_ct {p : Params} {S : Nat} {N : List String} {n : String} {c : Pro
     State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), h₁.r9, h₂.r9]
   exact ⟨e1, e2, e3, e4, e5, by rw [e6], e7, rfl⟩
 
-theorem implies {p : Params} (hsat : ∃ s, (preparedSignContract p X86_64.abi 184).pre s) :
-    (signKP p 184).Implies (preparedSignContract p X86_64.abi 184) where
+theorem implies {p : Params} (hsat : ∃ s, (preparedSignContract p X86_64.abi 168).pre s) :
+    (signKP p 168).Implies (preparedSignContract p X86_64.abi 168) where
   pre := by sig_implies_pre [preparedSignContract, preparedSignSig, signKP, X86_64.abi, X86_64.argRegs]
   post := by sig_implies_post [preparedSignContract, preparedSignSig, signKP, X86_64.abi, X86_64.argRegs]
   pub := by
@@ -245,7 +245,7 @@ def externalSat (p : Params) (m : Mem) : State where
   wr := [⟨0xB000, p.sigLen⟩, ⟨0x10000, 8 * scratchWords p⟩]
 
 theorem sat {P : Impl.MlDsa.X86_64.Verify.Prims} (C : Verify.PrimsOk P) {p : Params}
-    (hp : p ∈ Verify.params) : ∃ s, (preparedSignContract p X86_64.abi 184).pre s := by
+    (hp : p ∈ Verify.params) : ∃ s, (preparedSignContract p X86_64.abi 168).pre s := by
   have hsz : p.skLen < 0x10000 ∧ preparedSecretKeyBytes p < 0x7000 := by
     simp only [Verify.params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
@@ -462,7 +462,7 @@ def externalSat (p : Params) (m : Mem) : State where
   wr := [⟨0x10000, 8 * scratchWords p⟩]
 
 theorem sat {P : Impl.MlDsa.X86_64.Verify.Prims} (C : Verify.PrimsOk P) {p : Params}
-    (hp : p ∈ Verify.params) : ∃ s, (preparedVerifyContract p X86_64.abi 232).pre s := by
+    (hp : p ∈ Verify.params) : ∃ s, (preparedVerifyContract p X86_64.abi 216).pre s := by
   have hsz : p.pkLen < 0x10000 ∧ preparedPublicKeyBytes p < 0x7000 := by
     simp only [Verify.params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
@@ -486,7 +486,7 @@ every variant, `b`. -/
 theorem signPreparedEntryV_verified (v : ArithImpl) {p : Params} (hp : p ∈ params) (n b : String) :
     Verified X86_64.target (Impl.MlDsa.X86_64.Sign.entry n
       (Impl.MlDsa.X86_64.Sign.signVia (viaNames v p) b (Impl.MlDsa.X86_64.Sign.sign (Sign.primsWith v.code true) p)) 1)
-      (preparedSignContract p (X86_64.abi.withFns (viaNames v p)) 184) :=
+      (preparedSignContract p (X86_64.abi.withFns (viaNames v p)) 168) :=
   have hK := kernelVia v hp b
   have I := Sign.Prepared.implies (Sign.Prepared.sat (Verify.prims_okWith v) hp)
   VG.X86_64.Scrub.verified_withFns
