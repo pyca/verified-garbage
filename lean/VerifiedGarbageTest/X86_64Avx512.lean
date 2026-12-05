@@ -410,6 +410,8 @@ def bcstAdd (disp : Int) : Option (BitVec 512) :=
 #guard isa.requires (.zop (.vpermw .xmm0 .xmm1 .xmm2)) == ["avx512bw"]
 #guard isa.requires (.zop (.vpsrlvw .xmm0 .xmm1 .xmm2)) == ["avx512bw"]
 #guard isa.requires (.zop (.vextracti32x4 .xmm0 .xmm1 1)) == ["avx512f"]
+#guard isa.requires (.zop (.vpermqv .xmm0 .xmm1 .xmm2)) == ["avx512f"]
+#guard isa.requires (.zop (.vprolvq .xmm0 .xmm1 .xmm2)) == ["avx512f"]
 #guard isa.requires (.vpcmpltuw .rax .xmm0 .xmm1) == ["avx512f", "avx512bw"]
 
 /-! ## VPERMW, VPSRLVW, VEXTRACTI32X4, and VPCMPUW with KMOVD
@@ -489,6 +491,39 @@ def cmplt (a b : XReg) : Option (BitVec 64) := (exec (.vpcmpltuw .rax a b) sC).m
   some [[0x62, 0xf3, 0xfd, 0x48, 0x3e, 0xc9, 0x01], [0xc5, 0xfb, 0x93, 0xc1]]
 #guard Instr.encode (.vpcmpltuw .r11 .xmm12 .xmm9) ==
   some [[0x62, 0xd3, 0x9d, 0x48, 0x3e, 0xc9, 0x01], [0xc5, 0x7b, 0x93, 0xd9]]
+
+/-! ## VPERMQ with the indices in a register, and VPROLVQ
+
+Each expected value was computed on an Intel Xeon with AVX512_FP16
+(Sapphire Rapids) through the instruction's intrinsic
+(`_mm512_permutexvar_epi64` and `_mm512_rolv_epi64`), on `A`, `B` and `C`
+(`C`'s quadwords as indices are 0 to 7, and as counts from 0 to above 64;
+`B`'s are large), and the bytes of each encoding are LLVM's for the printed
+text, as above. -/
+
+-- `vpermq zmm5, zmm0, zmm1` and the others: the indices first.
+#guard runC (.vpermqv .xmm5 .xmm0 .xmm1) == 0x5555aaaa3333cccc5555aaaa3333cccc0f0f0f0ff0f0f0f00f0f0f0ff0f0f0f07fffffff1234567813579bdf2468ace00f0f0f0ff0f0f0f07fffffff12345678#512
+#guard runC (.vpermqv .xmm5 .xmm1 .xmm0) == 0xfedcba987654321000112233445566770badf00dfeedfacefedcba98765432100badf00dfeedfacedeadbeef00c0ffeefedcba9876543210fedcba9876543210#512
+#guard runC (.vpermqv .xmm5 .xmm2 .xmm0) == 0xfedcba98765432100badf00dfeedface0011223344556677fedcba98765432100011223344556677fedcba98765432100011223344556677fedcba9876543210#512
+-- `vprolvq zmm5, zmm0, zmm2` and the others: the counts second.
+#guard runC (.vprolvq .xmm5 .xmm0 .xmm2) == 0xadf00dfeedface0b80607ff76f56df77899aabbccddeeff82233445566770011e2d3c4b5a69780f1d2e1f08796a5b4c39abcdef012345678fedcba9876543210#512
+#guard runC (.vprolvq .xmm5 .xmm0 .xmm1) == 0xface0badf00dfeeddbeef00c0ffeedea4cd55de66ef77fc4445566770011223334bc078f169e25ad30f4b87c21e5a96d89abcdef0123456710fedcba98765432#512
+#guard runC (.vprolvq .xmm5 .xmm1 .xmm0) == 0xc3c3fc3c3c3c03c3f33315556aaa8cccf870e961da52cb437009abcdef923456ef0123456789abcdabedeadbeefcafeb0000007fffffffc0ffff123456787fff#512
+-- In place, and only the destination changes.
+#guard ((ZOp.vpermqv .xmm0 .xmm0 .xmm1).exec sC).zmm .xmm0 == runC (.vpermqv .xmm5 .xmm0 .xmm1)
+#guard ((ZOp.vpermqv .xmm1 .xmm0 .xmm1).exec sC).zmm .xmm1 == runC (.vpermqv .xmm5 .xmm0 .xmm1)
+#guard ((ZOp.vprolvq .xmm0 .xmm0 .xmm2).exec sC).zmm .xmm0 == runC (.vprolvq .xmm5 .xmm0 .xmm2)
+#guard ((ZOp.vprolvq .xmm2 .xmm0 .xmm2).exec sC).zmm .xmm2 == runC (.vprolvq .xmm5 .xmm0 .xmm2)
+#guard [ZOp.vpermqv .xmm5 .xmm0 .xmm1, .vprolvq .xmm5 .xmm0 .xmm2].all fun o =>
+  (o.exec sC).zmm .xmm0 == A && (o.exec sC).zmm .xmm1 == B && (o.exec sC).zmm .xmm2 == C
+
+-- Printing and encoding.
+#guard Instr.asm (.zop (.vpermqv .xmm3 .xmm12 .xmm9)) == ["vpermq zmm3, zmm12, zmm9"]
+#guard Instr.asm (.zop (.vprolvq .xmm10 .xmm2 .xmm14)) == ["vprolvq zmm10, zmm2, zmm14"]
+#guard Instr.encode (.zop (.vpermqv .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf2, 0xfd, 0x48, 0x36, 0xe9]]
+#guard Instr.encode (.zop (.vpermqv .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd2, 0x9d, 0x48, 0x36, 0xd9]]
+#guard Instr.encode (.zop (.vprolvq .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf2, 0xfd, 0x48, 0x15, 0xe9]]
+#guard Instr.encode (.zop (.vprolvq .xmm10 .xmm2 .xmm14)) == some [[0x62, 0x52, 0xed, 0x48, 0x15, 0xd6]]
 
 /-! ## VPCOMPRESSW with KMOVD, and POPCNT
 

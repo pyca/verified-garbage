@@ -109,6 +109,14 @@ inductive ZOp
   `zmm3` (bit 4 set) that bits 3:0 of doubleword `j` of `zmm2` index (see
   `perm2Dword`). -/
   | vpermt2d (dst idx src : XReg)
+  /-- `vpermq zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W1 36 /r`), AVX512F:
+  quadword `j` of `zmm1` is the quadword of `zmm3` that bits 2:0 of quadword
+  `j` of `zmm2` index (see `permQword`). -/
+  | vpermqv (dst idx src : XReg)
+  /-- `vprolvq zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W1 15 /r`), AVX512F:
+  each quadword of `zmm2` rotated left by the same quadword of `zmm3` modulo
+  64 (see `rolvQword`). -/
+  | vprolvq (dst src cnt : XReg)
   deriving DecidableEq, Repr
 
 /-- Word `j` (bits `16j+15:16j`, for `j` from 0 to 31) of `zmm r`: word
@@ -131,6 +139,27 @@ result, of `SRC1` `a` and `SRC2` `b`. -/
 def State.srlvWord (s : State) (a b : XReg) (j : Nat) : BitVec 16 :=
   let c := (s.zword b j).toNat
   if c < 16 then s.zword a j >>> c else 0
+
+/-- Quadword `j` (bits `64j+63:64j`, for `j` from 0 to 7) of `zmm r`:
+quadword `j % 2` of its lane `j / 2`. -/
+def State.zqword (s : State) (r : XReg) (j : Nat) : BitVec 64 := qword (s.zlane r (j / 2)) (j % 2)
+
+/-- SDM Vol. 2, "VPERMB/VPERMW/VPERMD/VPERMQ", "VPERMQ (EVEX encoded
+versions)" with `VL = 512` (`KL = 8`, `id := 2`), no write mask and a
+register `SRC2`: `FOR j := 0 TO KL-1: i := j * 64; DEST[i+63:i] :=
+SRC2[64*SRC1[i+id:i]+63:64*SRC1[i+id:i]]`: quadword `j` of the result, of
+`SRC1` (`zmm2`, the indices) `a` and `SRC2` (`zmm3`) `b`. -/
+def State.permQword (s : State) (a b : XReg) (j : Nat) : BitVec 64 := s.zqword b ((s.zqword a j).toNat % 8)
+
+/-- SDM Vol. 2, "VPROLD/VPROLVD/VPROLQ/VPROLVQ—Bit Rotate Left", "VPROLVQ
+(EVEX encoded version)" with `(KL, VL) = (8, 512)`, no write mask and a
+register `SRC2`: `FOR j := 0 TO KL-1: i := j * 64; DEST[i+63:i] :=
+LEFT_ROTATE_QWORDS(SRC1[i+63:i], SRC2[i+63:i])`, where
+`LEFT_ROTATE_QWORDS(SRC, COUNT_SRC) { COUNT := COUNT_SRC modulo 64;
+DEST[63:0] := (SRC << COUNT) | (SRC >> (64 - COUNT)); }`: quadword `j` of
+the result, of `SRC1` `a` and `SRC2` (the counts) `b`. -/
+def State.rolvQword (s : State) (a b : XReg) (j : Nat) : BitVec 64 :=
+  (s.zqword a j).rotateLeft ((s.zqword b j).toNat % 64)
 
 /-- Doubleword `j` (bits `32j+31:32j`, for `j` from 0 to 15) of `zmm r`:
 doubleword `j % 4` of its lane `j / 4`. -/
@@ -303,6 +332,9 @@ SDM Vol. 2 (no flags are affected; with 512-bit operands the whole of
   (doubleword `4i + k` is doubleword `k` of lane `i`).
 * VPERMW and VPSRLVW: see `permWord` and `srlvWord`, each word of the
   destination (word `8i + k` is word `k` of lane `i`).
+* VPERMQ with the indices in a register and VPROLVQ: see `permQword` and
+  `rolvQword`, each quadword of the destination (quadword `2i + k` is
+  quadword `k` of lane `i`).
 * VEXTRACTI32X4 ("VEXTRACTI32x4 (EVEX encoded versions) when destination
   is a register", `VL = 512`, no write mask): `CASE (imm8[1:0]) OF 00:
   TMP_DEST[127:0] := SRC1[127:0]; 01: TMP_DEST[127:0] := SRC1[255:128]; 10:
@@ -369,6 +401,12 @@ def ZOp.exec : ZOp → State → State
     s.setZ d (f 0) (f 1) (f 2) (f 3)
   | .vpsrlvw d a b, s =>
     let f (i : Nat) := ofWords fun k => s.srlvWord a b (8 * i + k)
+    s.setZ d (f 0) (f 1) (f 2) (f 3)
+  | .vpermqv d a b, s =>
+    let f (i : Nat) := s.permQword a b (2 * i + 1) ++ s.permQword a b (2 * i)
+    s.setZ d (f 0) (f 1) (f 2) (f 3)
+  | .vprolvq d a b, s =>
+    let f (i : Nat) := s.rolvQword a b (2 * i + 1) ++ s.rolvQword a b (2 * i)
     s.setZ d (f 0) (f 1) (f 2) (f 3)
   | .vextracti32x4 d r n, s => s.setZ d (s.zlane r (n.toNat % 4)) 0 0 0
 

@@ -454,6 +454,8 @@ def ZOp.encode : ZOp → Option (List Nat)
   -- destination `xmm1` in `r/m`).
   | .vpermw d a b => evex 1 2 true 2 (xreg a) 0x8D (xreg d) (.reg (xreg b))
   | .vpsrlvw d a b => evex 1 2 true 2 (xreg a) 0x10 (xreg d) (.reg (xreg b))
+  | .vpermqv d a b => evex 1 2 true 2 (xreg a) 0x36 (xreg d) (.reg (xreg b))
+  | .vprolvq d a b => evex 1 2 true 2 (xreg a) 0x15 (xreg d) (.reg (xreg b))
   -- "VPERMT2W/VPERMT2D/…" (`EVEX.512.66.0F38.W0 7E /r`: `zmm1` in `reg`, the
   -- indices `zmm2` in `vvvv`, `zmm3` in `r/m`).
   | .vpermt2d d a b => evex 1 2 false 2 (xreg a) 0x7E (xreg d) (.reg (xreg b))
