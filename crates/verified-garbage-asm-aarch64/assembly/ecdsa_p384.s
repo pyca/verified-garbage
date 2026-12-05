@@ -654,6 +654,558 @@ vg_ecdsa_p384_verify:
 	movz x3, #256, lsl #0
 	bl {vg_p384_mul_mod_n}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #304]
+	str x1, [x0, #4720]
+	ldr x1, [x0, #312]
+	str x1, [x0, #4728]
+	ldr x1, [x0, #320]
+	str x1, [x0, #4736]
+	ldr x1, [x0, #328]
+	str x1, [x0, #4744]
+	ldr x1, [x0, #336]
+	str x1, [x0, #4752]
+	ldr x1, [x0, #344]
+	str x1, [x0, #4760]
+	ldr x1, [x0, #1888]
+	str x1, [x0, #4768]
+	ldr x1, [x0, #1896]
+	str x1, [x0, #4776]
+	ldr x1, [x0, #1904]
+	str x1, [x0, #4784]
+	ldr x1, [x0, #1912]
+	str x1, [x0, #4792]
+	ldr x1, [x0, #1920]
+	str x1, [x0, #4800]
+	ldr x1, [x0, #1928]
+	str x1, [x0, #4808]
+	ldr x1, [x0, #2128]
+	str x1, [x0, #4816]
+	ldr x1, [x0, #2136]
+	str x1, [x0, #4824]
+	ldr x1, [x0, #2144]
+	str x1, [x0, #4832]
+	ldr x1, [x0, #2152]
+	str x1, [x0, #4840]
+	ldr x1, [x0, #2160]
+	str x1, [x0, #4848]
+	ldr x1, [x0, #2168]
+	str x1, [x0, #4856]
+	add x0, x0, #2048
+	add x0, x0, #2048
+	str x26, [x0, #3960]
+	str x27, [x0, #3968]
+	str x28, [x0, #3976]
+	mov v30.d[1], x20
+	add x26, x0, #624
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #96
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	add x28, x0, #0
+	add x26, x0, #672
+	add x27, x0, #624
+	bl {vg_p384_plain_mul}
+	add x28, x0, #48
+	add x26, x0, #720
+	add x27, x0, #624
+	bl {vg_p384_plain_mul}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #624
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1536
+	add x26, x0, #672
+	add x27, x0, #624
+	bl {vg_p384_plain_mul}
+	bl {vg_p384_plain_double}
+	add x28, x0, #1536
+	add x26, x0, #1536
+	add x27, x0, #192
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1584
+	add x26, x0, #192
+	add x27, x0, #192
+	bl {vg_p384_plain_mul_neg}
+	add x28, x0, #816
+	add x26, x0, #0
+	add x27, x0, #1536
+	bl {vg_p384_plain_sub}
+	add x28, x0, #144
+	add x26, x0, #816
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #1536
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #240
+	add x26, x0, #48
+	add x27, x0, #1584
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #336
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_add}
+	add x28, x0, #144
+	add x26, x0, #240
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1632
+	add x26, x0, #144
+	add x27, x0, #336
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #1632
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #240
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1680
+	add x26, x0, #288
+	add x27, x0, #48
+	bl {vg_p384_plain_sub}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #816
+	bl {vg_p384_plain_mul}
+	add x28, x0, #864
+	add x26, x0, #0
+	add x27, x0, #1632
+	bl {vg_p384_plain_sub}
+	add x28, x0, #144
+	add x26, x0, #864
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #1632
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #240
+	add x26, x0, #48
+	add x27, x0, #1680
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #336
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_add}
+	add x28, x0, #144
+	add x26, x0, #240
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1728
+	add x26, x0, #144
+	add x27, x0, #336
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #1728
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #240
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1776
+	add x26, x0, #288
+	add x27, x0, #48
+	bl {vg_p384_plain_sub}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #864
+	bl {vg_p384_plain_mul}
+	add x28, x0, #912
+	add x26, x0, #0
+	add x27, x0, #1728
+	bl {vg_p384_plain_sub}
+	add x28, x0, #144
+	add x26, x0, #912
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #1728
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #240
+	add x26, x0, #48
+	add x27, x0, #1776
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #336
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_add}
+	add x28, x0, #144
+	add x26, x0, #240
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1824
+	add x26, x0, #144
+	add x27, x0, #336
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #1824
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #240
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1872
+	add x26, x0, #288
+	add x27, x0, #48
+	bl {vg_p384_plain_sub}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #912
+	bl {vg_p384_plain_mul}
+	add x28, x0, #960
+	add x26, x0, #0
+	add x27, x0, #1824
+	bl {vg_p384_plain_sub}
+	add x28, x0, #144
+	add x26, x0, #960
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #1824
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #240
+	add x26, x0, #48
+	add x27, x0, #1872
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #336
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_add}
+	add x28, x0, #144
+	add x26, x0, #240
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1920
+	add x26, x0, #144
+	add x27, x0, #336
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #1920
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #240
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1968
+	add x26, x0, #288
+	add x27, x0, #48
+	bl {vg_p384_plain_sub}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #960
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1008
+	add x26, x0, #0
+	add x27, x0, #1920
+	bl {vg_p384_plain_sub}
+	add x28, x0, #144
+	add x26, x0, #1008
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #1920
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #240
+	add x26, x0, #48
+	add x27, x0, #1968
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #336
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_add}
+	add x28, x0, #144
+	add x26, x0, #240
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #2016
+	add x26, x0, #144
+	add x27, x0, #336
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #2016
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #240
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #2064
+	add x26, x0, #288
+	add x27, x0, #48
+	bl {vg_p384_plain_sub}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #1008
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1056
+	add x26, x0, #0
+	add x27, x0, #2016
+	bl {vg_p384_plain_sub}
+	add x28, x0, #144
+	add x26, x0, #1056
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #2016
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #240
+	add x26, x0, #48
+	add x27, x0, #2064
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #336
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_add}
+	add x28, x0, #144
+	add x26, x0, #240
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #2112
+	add x26, x0, #144
+	add x27, x0, #336
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #2112
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #240
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #2160
+	add x26, x0, #288
+	add x27, x0, #48
+	bl {vg_p384_plain_sub}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #1056
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1104
+	add x26, x0, #0
+	add x27, x0, #2112
+	bl {vg_p384_plain_sub}
+	add x28, x0, #144
+	add x26, x0, #1104
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #2112
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #240
+	add x26, x0, #48
+	add x27, x0, #2160
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #48
+	add x26, x0, #48
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #336
+	add x26, x0, #0
+	add x27, x0, #192
+	bl {vg_p384_plain_add}
+	add x28, x0, #144
+	add x26, x0, #240
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #2208
+	add x26, x0, #144
+	add x27, x0, #336
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #0
+	add x27, x0, #2208
+	bl {vg_p384_plain_sub}
+	add x28, x0, #288
+	add x26, x0, #240
+	add x27, x0, #288
+	bl {vg_p384_plain_mul}
+	add x28, x0, #2256
+	add x26, x0, #288
+	add x27, x0, #48
+	bl {vg_p384_plain_sub}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #1104
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #96
+	add x27, x0, #624
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #624
+	bl {vg_p384_plain_mul}
+	umov x20, v30.d[1]
+	ldr x26, [x0, #3960]
+	ldr x27, [x0, #3968]
+	ldr x28, [x0, #3976]
+	sub x0, x0, #2048
+	sub x0, x0, #2048
+	ldr x1, [x0, #4672]
+	str x1, [x0, #832]
+	ldr x1, [x0, #4680]
+	str x1, [x0, #840]
+	ldr x1, [x0, #4688]
+	str x1, [x0, #848]
+	ldr x1, [x0, #4696]
+	str x1, [x0, #856]
+	ldr x1, [x0, #4704]
+	str x1, [x0, #864]
+	ldr x1, [x0, #4712]
+	str x1, [x0, #872]
+	ldr x1, [x0, #64]
+	str x1, [x0, #3816]
+	ldr x1, [x0, #72]
+	str x1, [x0, #3824]
+	ldr x1, [x0, #80]
+	str x1, [x0, #3832]
+	ldr x1, [x0, #88]
+	str x1, [x0, #3840]
+	ldr x1, [x0, #96]
+	str x1, [x0, #3848]
+	ldr x1, [x0, #104]
+	str x1, [x0, #3856]
+	ldr x1, [x0, #832]
+	str x1, [x0, #3864]
+	ldr x1, [x0, #840]
+	str x1, [x0, #3872]
+	ldr x1, [x0, #848]
+	str x1, [x0, #3880]
+	ldr x1, [x0, #856]
+	str x1, [x0, #3888]
+	ldr x1, [x0, #864]
+	str x1, [x0, #3896]
+	ldr x1, [x0, #872]
+	str x1, [x0, #3904]
+	movz x1, #0, lsl #48
+	str x1, [x0, #3912]
+	movz x1, #2048, lsl #0
+	movk x1, #61440, lsl #32
+	movk x1, #65535, lsl #48
+	str x1, [x0, #3920]
+	movz x1, #2047, lsl #0
+	movk x1, #4096, lsl #32
+	str x1, [x0, #3928]
+	movz x1, #61440, lsl #32
+	movk x1, #65535, lsl #48
+	str x1, [x0, #3936]
+	movz x1, #2047, lsl #0
+	movk x1, #4096, lsl #32
+	str x1, [x0, #3944]
+	movz x1, #2048, lsl #0
+	str x1, [x0, #3952]
+	movz x1, #1, lsl #0
+	movk x1, #1, lsl #32
+	str x1, [x0, #3960]
+	mov v29.d[0], x30
+	bl {vg_inv6}
+	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #4672]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #4680]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #4688]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #4696]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #4704]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #4712]
 	ldr x5, [x0, #1696]
 	ldr x6, [x0, #1704]
 	ldr x7, [x0, #1712]
@@ -744,534 +1296,693 @@ vg_ecdsa_p384_verify:
 	lsr x11, x11, #1
 	sub x19, x19, #1
 	cbnz x19, 28b
-	ldr x1, [x0, #1888]
-	str x1, [x0, #736]
-	ldr x1, [x0, #1896]
-	str x1, [x0, #744]
-	ldr x1, [x0, #1904]
-	str x1, [x0, #752]
-	ldr x1, [x0, #1912]
-	str x1, [x0, #760]
-	ldr x1, [x0, #1920]
-	str x1, [x0, #768]
-	ldr x1, [x0, #1928]
-	str x1, [x0, #776]
-	ldr x1, [x0, #2128]
-	str x1, [x0, #784]
-	ldr x1, [x0, #2136]
-	str x1, [x0, #792]
-	ldr x1, [x0, #2144]
-	str x1, [x0, #800]
-	ldr x1, [x0, #2152]
-	str x1, [x0, #808]
-	ldr x1, [x0, #2160]
-	str x1, [x0, #816]
-	ldr x1, [x0, #2168]
-	str x1, [x0, #824]
-	ldr x1, [x0, #304]
-	str x1, [x0, #832]
-	ldr x1, [x0, #312]
-	str x1, [x0, #840]
-	ldr x1, [x0, #320]
-	str x1, [x0, #848]
-	ldr x1, [x0, #328]
-	str x1, [x0, #856]
-	ldr x1, [x0, #336]
-	str x1, [x0, #864]
-	ldr x1, [x0, #344]
-	str x1, [x0, #872]
-	add x20, x0, #0
-	ldr x4, [x0, #736]
-	str x4, [x20, #4240]
-	ldr x4, [x0, #744]
-	str x4, [x20, #4248]
-	ldr x4, [x0, #752]
-	str x4, [x20, #4256]
-	ldr x4, [x0, #760]
-	str x4, [x20, #4264]
-	ldr x4, [x0, #768]
-	str x4, [x20, #4272]
-	ldr x4, [x0, #776]
-	str x4, [x20, #4280]
-	ldr x4, [x0, #784]
-	str x4, [x20, #4288]
-	ldr x4, [x0, #792]
-	str x4, [x20, #4296]
-	ldr x4, [x0, #800]
-	str x4, [x20, #4304]
-	ldr x4, [x0, #808]
-	str x4, [x20, #4312]
-	ldr x4, [x0, #816]
-	str x4, [x20, #4320]
-	ldr x4, [x0, #824]
-	str x4, [x20, #4328]
-	ldr x4, [x0, #832]
-	str x4, [x20, #4336]
-	ldr x4, [x0, #840]
-	str x4, [x20, #4344]
-	ldr x4, [x0, #848]
-	str x4, [x20, #4352]
-	ldr x4, [x0, #856]
-	str x4, [x20, #4360]
-	ldr x4, [x0, #864]
-	str x4, [x20, #4368]
-	ldr x4, [x0, #872]
-	str x4, [x20, #4376]
-	add x20, x20, #144
-	movz x19, #7, lsl #0
-	mov v30.d[0], x30
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1888, lsl #0
-	movz x3, #1888, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #2128, lsl #0
-	movz x3, #2128, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #784, lsl #0
-	movz x2, #1216, lsl #0
-	movz x3, #1216, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #736, lsl #0
-	movz x2, #1888, lsl #0
-	movz x3, #1216, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	add x15, x0, #736
-	add x1, x0, #736
-	add x3, x0, #736
-	bl {vg_p384_add_mod_p}
-	add x15, x0, #736
-	add x1, x0, #736
-	add x3, x0, #736
-	bl {vg_p384_add_mod_p}
-	add x15, x0, #1264
-	add x1, x0, #1168
-	add x3, x0, #304
-	bl {vg_p384_sub_mod_p}
-	add x15, x0, #1312
-	add x1, x0, #1264
-	add x3, x0, #1264
-	bl {vg_p384_add_mod_p}
-	add x15, x0, #1264
-	add x1, x0, #1312
-	add x3, x0, #1264
-	bl {vg_p384_add_mod_p}
-	mov v29.d[0], x30
-	movz x1, #1024, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	add x15, x0, #1024
-	add x1, x0, #1024
-	add x3, x0, #736
-	bl {vg_p384_sub_mod_p}
-	add x15, x0, #1024
-	add x1, x0, #1024
-	add x3, x0, #736
-	bl {vg_p384_sub_mod_p}
-	add x15, x0, #1312
-	add x1, x0, #736
-	add x3, x0, #1024
-	bl {vg_p384_sub_mod_p}
-	mov v29.d[0], x30
-	movz x1, #1072, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1312, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	add x15, x0, #784
-	add x1, x0, #784
-	add x3, x0, #784
-	bl {vg_p384_add_mod_p}
-	add x15, x0, #784
-	add x1, x0, #784
-	add x3, x0, #784
-	bl {vg_p384_add_mod_p}
-	add x15, x0, #784
-	add x1, x0, #784
-	add x3, x0, #784
-	bl {vg_p384_add_mod_p}
-	add x15, x0, #1072
-	add x1, x0, #1072
-	add x3, x0, #784
-	bl {vg_p384_sub_mod_p}
-	add x15, x0, #832
-	add x1, x0, #2128
-	add x3, x0, #2128
-	bl {vg_p384_add_mod_p}
-	umov x30, v30.d[0]
+	add x0, x0, #2048
+	add x0, x0, #2048
+	str x26, [x0, #3960]
+	str x27, [x0, #3968]
+	str x28, [x0, #3976]
+	mov v30.d[1], x20
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #2208
+	add x26, x0, #2208
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #2256
+	add x26, x0, #2256
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #1104
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #2112
+	add x26, x0, #2112
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #2160
+	add x26, x0, #2160
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #1056
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #2016
+	add x26, x0, #2016
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #2064
+	add x26, x0, #2064
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #1008
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1920
+	add x26, x0, #1920
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1968
+	add x26, x0, #1968
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #960
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1824
+	add x26, x0, #1824
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1872
+	add x26, x0, #1872
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #912
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1728
+	add x26, x0, #1728
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1776
+	add x26, x0, #1776
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #864
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1632
+	add x26, x0, #1632
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1680
+	add x26, x0, #1680
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #576
+	add x26, x0, #576
+	add x27, x0, #816
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #1536
+	add x26, x0, #1536
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #576
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #1584
+	add x26, x0, #1584
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #0
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #48
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #96
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #0, lsl #0
+	str x1, [x0, #576]
+	movz x16, #385, lsl #0
+	mov v30.d[0], x16
 211:
-	mov v30.d[0], x30
-	add x15, x0, #1168
-	add x1, x0, #1024
-	add x3, x0, #736
-	bl {vg_p384_sub_mod_p}
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1168, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #832, lsl #0
-	movz x2, #832, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1024, lsl #0
-	movz x2, #1024, lsl #0
-	movz x3, #1216, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1312, lsl #0
-	movz x2, #736, lsl #0
-	movz x3, #1216, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	add x15, x0, #1360
-	add x1, x0, #1072
-	add x3, x0, #784
-	bl {vg_p384_sub_mod_p}
-	mov v29.d[0], x30
-	movz x1, #1408, lsl #0
-	movz x2, #1360, lsl #0
-	movz x3, #1360, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	add x15, x0, #1264
-	add x1, x0, #1024
-	add x3, x0, #1312
-	bl {vg_p384_sub_mod_p}
-	mov v29.d[0], x30
-	movz x1, #1072, lsl #0
-	movz x2, #1072, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	add x15, x0, #736
-	add x1, x0, #1408
-	add x3, x0, #1024
-	bl {vg_p384_sub_mod_p}
-	add x15, x0, #736
-	add x1, x0, #736
-	add x3, x0, #1312
-	bl {vg_p384_sub_mod_p}
-	add x15, x0, #784
-	add x1, x0, #1024
-	add x3, x0, #736
-	bl {vg_p384_sub_mod_p}
-	mov v29.d[0], x30
-	movz x1, #784, lsl #0
-	movz x2, #1360, lsl #0
-	movz x3, #784, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	add x15, x0, #784
-	add x1, x0, #784
-	add x3, x0, #1072
-	bl {vg_p384_sub_mod_p}
-	umov x30, v30.d[0]
-	ldr x4, [x0, #736]
-	str x4, [x20, #4240]
-	ldr x4, [x0, #744]
-	str x4, [x20, #4248]
-	ldr x4, [x0, #752]
-	str x4, [x20, #4256]
-	ldr x4, [x0, #760]
-	str x4, [x20, #4264]
-	ldr x4, [x0, #768]
-	str x4, [x20, #4272]
-	ldr x4, [x0, #776]
-	str x4, [x20, #4280]
-	ldr x4, [x0, #784]
-	str x4, [x20, #4288]
-	ldr x4, [x0, #792]
-	str x4, [x20, #4296]
-	ldr x4, [x0, #800]
-	str x4, [x20, #4304]
-	ldr x4, [x0, #808]
-	str x4, [x20, #4312]
-	ldr x4, [x0, #816]
-	str x4, [x20, #4320]
-	ldr x4, [x0, #824]
-	str x4, [x20, #4328]
-	ldr x4, [x0, #832]
-	str x4, [x20, #4336]
-	ldr x4, [x0, #840]
-	str x4, [x20, #4344]
-	ldr x4, [x0, #848]
-	str x4, [x20, #4352]
-	ldr x4, [x0, #856]
-	str x4, [x20, #4360]
-	ldr x4, [x0, #864]
-	str x4, [x20, #4368]
-	ldr x4, [x0, #872]
-	str x4, [x20, #4376]
-	add x20, x20, #144
-	sub x19, x19, #1
-	cbnz x19, 211b
-	add x20, x0, #0
-	movz x19, #8, lsl #0
+	bl {vg_p384_plain_double}
+	umov x16, v30.d[0]
+	movz x3, #1393, lsl #0
+	sub x3, x0, x3
+	add x3, x3, x16
+	ldrb w1, [x3, #0]
+	ldrb w2, [x3, #0]
+	cbnz x1, 212f
+	b 213f
 212:
-	movz x2, #8, lsl #0
-	sub x2, x2, x19
-	movz x17, #144, lsl #0
-	mul x2, x2, x17
-	add x16, x0, x2
-	ldr x4, [x16, #4336]
-	str x4, [x0, #1264]
-	ldr x4, [x16, #4344]
-	str x4, [x0, #1272]
-	ldr x4, [x16, #4352]
-	str x4, [x0, #1280]
-	ldr x4, [x16, #4360]
-	str x4, [x0, #1288]
-	ldr x4, [x16, #4368]
-	str x4, [x0, #1296]
-	ldr x4, [x16, #4376]
-	str x4, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1264, lsl #0
-	movz x3, #1168, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	ldr x4, [x0, #1168]
-	str x4, [x20, #5392]
-	ldr x4, [x0, #1176]
-	str x4, [x20, #5400]
-	ldr x4, [x0, #1184]
-	str x4, [x20, #5408]
-	ldr x4, [x0, #1192]
-	str x4, [x20, #5416]
-	ldr x4, [x0, #1200]
-	str x4, [x20, #5424]
-	ldr x4, [x0, #1208]
-	str x4, [x20, #5432]
-	ldr x4, [x0, #1216]
-	str x4, [x20, #5440]
-	ldr x4, [x0, #1224]
-	str x4, [x20, #5448]
-	ldr x4, [x0, #1232]
-	str x4, [x20, #5456]
-	ldr x4, [x0, #1240]
-	str x4, [x20, #5464]
-	ldr x4, [x0, #1248]
-	str x4, [x20, #5472]
-	ldr x4, [x0, #1256]
-	str x4, [x20, #5480]
-	add x20, x20, #96
-	sub x19, x19, #1
-	cbnz x19, 212b
-	movz x1, #0, lsl #48
-	str x1, [x0, #736]
-	str x1, [x0, #744]
-	str x1, [x0, #752]
-	str x1, [x0, #760]
-	str x1, [x0, #768]
-	str x1, [x0, #776]
-	movn x1, #65534, lsl #0
-	movk x1, #0, lsl #16
-	str x1, [x0, #784]
-	movz x1, #65535, lsl #0
-	movk x1, #65535, lsl #16
-	str x1, [x0, #792]
-	movz x1, #1, lsl #0
-	str x1, [x0, #800]
-	movz x1, #0, lsl #48
-	str x1, [x0, #808]
-	str x1, [x0, #816]
-	str x1, [x0, #824]
-	movz x1, #0, lsl #48
-	str x1, [x0, #832]
-	str x1, [x0, #840]
-	str x1, [x0, #848]
-	str x1, [x0, #856]
-	str x1, [x0, #864]
-	str x1, [x0, #872]
-	movz x19, #384, lsl #0
-	mov v30.d[1], x30
-	bl {vg_ecdsa_p384_verify_digits}
-	umov x30, v30.d[1]
-213:
-	sub x19, x19, #1
-	mov v31.d[1], x30
-	bl {vg_p384_window_double}
-	umov x30, v31.d[1]
-	mov v30.d[1], x30
-	bl {vg_ecdsa_p384_verify_digits}
-	umov x30, v30.d[1]
-	cbnz x19, 213b
-	ldr x1, [x0, #736]
-	str x1, [x0, #1024]
-	ldr x1, [x0, #744]
-	str x1, [x0, #1032]
-	ldr x1, [x0, #752]
-	str x1, [x0, #1040]
-	ldr x1, [x0, #760]
-	str x1, [x0, #1048]
-	ldr x1, [x0, #768]
-	str x1, [x0, #1056]
-	ldr x1, [x0, #776]
-	str x1, [x0, #1064]
-	ldr x1, [x0, #784]
-	str x1, [x0, #1072]
-	ldr x1, [x0, #792]
-	str x1, [x0, #1080]
-	ldr x1, [x0, #800]
-	str x1, [x0, #1088]
-	ldr x1, [x0, #808]
-	str x1, [x0, #1096]
-	ldr x1, [x0, #816]
-	str x1, [x0, #1104]
-	ldr x1, [x0, #824]
-	str x1, [x0, #1112]
-	ldr x1, [x0, #832]
-	str x1, [x0, #1120]
-	ldr x1, [x0, #840]
-	str x1, [x0, #1128]
-	ldr x1, [x0, #848]
-	str x1, [x0, #1136]
-	ldr x1, [x0, #856]
-	str x1, [x0, #1144]
-	ldr x1, [x0, #864]
-	str x1, [x0, #1152]
-	ldr x1, [x0, #872]
-	str x1, [x0, #1160]
-	mov v29.d[0], x30
-	movz x1, #736, lsl #0
-	movz x2, #1024, lsl #0
-	movz x3, #1120, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1120, lsl #0
-	movz x3, #1120, lsl #0
-	bl {vg_p384_sqr_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #832, lsl #0
-	movz x2, #1168, lsl #0
-	movz x3, #1120, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #1072]
-	ldr x9, [x0, #1080]
-	ldr x10, [x0, #1088]
-	ldr x11, [x0, #1096]
-	ldr x12, [x0, #1104]
-	ldr x13, [x0, #1112]
-	ldr x2, [x0, #208]
-	adds x8, x8, x2
-	ldr x2, [x0, #216]
-	adcs x9, x9, x2
-	ldr x2, [x0, #224]
-	adcs x10, x10, x2
-	ldr x2, [x0, #232]
-	adcs x11, x11, x2
-	ldr x2, [x0, #240]
-	adcs x12, x12, x2
-	ldr x2, [x0, #248]
-	adcs x13, x13, x2
-	adc x14, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	ldr x2, [x0, #96]
-	sbcs x6, x12, x2
-	ldr x2, [x0, #104]
-	sbcs x16, x13, x2
-	sbcs x2, x14, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	csel x12, x6, x12, hs
+	lsr x3, x2, #7
+	movz x2, #0, lsl #0
+	sub x2, x2, x3
+	lsr x1, x1, #1
+	eor x1, x1, x2
+	movz x2, #127, lsl #0
+	and x1, x1, x2
+	movz x2, #96, lsl #0
+	mul x1, x1, x2
+	add x26, x0, x1
+	add x26, x26, #1536
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	ldp x14, x15, [x26, #48]
+	ldp x21, x4, [x26, #64]
+	ldp x5, x6, [x26, #80]
+	add x28, x0, #480
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	add x28, x0, #528
+	stp x14, x15, [x28, #0]
+	stp x21, x4, [x28, #16]
+	stp x5, x6, [x28, #32]
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	movn x24, #0, lsl #0
+	lsr x14, x24, #32
+	lsl x15, x24, #32
+	add x21, x24, x24
+	subs x1, x14, x17
+	sbcs x2, x15, x22
+	sbcs x8, x21, x23
+	sbcs x9, x24, x11
+	sbcs x10, x24, x12
+	sbcs x16, x24, x13
+	movz x20, #1, lsl #0
+	subs x3, x3, x20
+	csel x17, x1, x17, hs
+	csel x22, x2, x22, hs
+	csel x23, x8, x23, hs
+	csel x11, x9, x11, hs
+	csel x12, x10, x12, hs
 	csel x13, x16, x13, hs
-	str x8, [x0, #784]
-	str x9, [x0, #792]
-	str x10, [x0, #800]
-	str x11, [x0, #808]
-	str x12, [x0, #816]
-	str x13, [x0, #824]
-	movz x7, #0, lsl #0
-	ldr x1, [x0, #1120]
-	ldr x2, [x0, #1128]
-	orr x1, x1, x2
-	ldr x2, [x0, #1136]
-	orr x1, x1, x2
-	ldr x2, [x0, #1144]
-	orr x1, x1, x2
-	ldr x2, [x0, #1152]
-	orr x1, x1, x2
-	ldr x2, [x0, #1160]
-	orr x1, x1, x2
-	movz x5, #1, lsl #0
-	subs x16, x1, x5
-	sbc x2, x7, x7
-	ldr x9, [x0, #784]
-	bic x9, x9, x2, ror #0
-	movz x4, #1, lsl #0
-	movk x4, #65535, lsl #32
-	movk x4, #65535, lsl #48
-	and x4, x4, x2
-	orr x4, x4, x9
-	str x4, [x0, #784]
-	ldr x9, [x0, #792]
-	bic x9, x9, x2, ror #0
-	movz x4, #65535, lsl #0
-	movk x4, #65535, lsl #16
-	and x4, x4, x2
-	orr x4, x4, x9
-	str x4, [x0, #792]
-	ldr x9, [x0, #800]
-	bic x9, x9, x2, ror #0
-	movz x4, #1, lsl #0
-	and x4, x4, x2
-	orr x4, x4, x9
-	str x4, [x0, #800]
-	ldr x9, [x0, #808]
-	bic x9, x9, x2, ror #0
-	movz x4, #0, lsl #48
-	and x4, x4, x2
-	orr x4, x4, x9
-	str x4, [x0, #808]
-	ldr x9, [x0, #816]
-	bic x9, x9, x2, ror #0
-	movz x4, #0, lsl #48
-	and x4, x4, x2
-	orr x4, x4, x9
-	str x4, [x0, #816]
-	ldr x9, [x0, #824]
-	bic x9, x9, x2, ror #0
-	movz x4, #0, lsl #48
-	and x4, x4, x2
-	orr x4, x4, x9
-	str x4, [x0, #824]
+	add x28, x0, #528
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	ldr x1, [x0, #576]
+	cbnz x1, 214f
+	add x26, x0, #480
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #0
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #48
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	movz x1, #1, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #96
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #1, lsl #0
+	str x1, [x0, #576]
+	b 215f
+214:
+	add x28, x0, #144
+	add x26, x0, #96
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #96
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #480
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #192
+	add x26, x0, #528
+	add x27, x0, #192
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #144
+	add x27, x0, #0
+	bl {vg_p384_plain_sub}
+	add x28, x0, #192
+	add x26, x0, #48
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #240
+	add x26, x0, #144
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #144
+	add x27, x0, #240
+	bl {vg_p384_plain_mul_neg}
+	add x28, x0, #240
+	add x26, x0, #0
+	add x27, x0, #240
+	bl {vg_p384_plain_mul_neg}
+	add x28, x0, #0
+	add x26, x0, #192
+	add x27, x0, #240
+	bl {vg_p384_plain_sqr_add}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_add}
+	add x28, x0, #240
+	add x26, x0, #0
+	add x27, x0, #240
+	bl {vg_p384_plain_add}
+	add x28, x0, #384
+	add x26, x0, #48
+	add x27, x0, #144
+	bl {vg_p384_plain_mul_wide}
+	add x28, x0, #48
+	add x26, x0, #192
+	add x27, x0, #240
+	bl {vg_p384_plain_mul_add}
+	add x26, x0, #96
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	movz x1, #0, lsl #0
+	orr x1, x1, x17
+	orr x1, x1, x22
+	orr x1, x1, x23
+	orr x1, x1, x11
+	orr x1, x1, x12
+	orr x1, x1, x13
+	cbnz x1, 216f
+	add x28, x0, #240
+	add x26, x0, #192
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x26, x0, #240
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	movz x1, #0, lsl #0
+	orr x1, x1, x17
+	orr x1, x1, x22
+	orr x1, x1, x23
+	orr x1, x1, x11
+	orr x1, x1, x12
+	orr x1, x1, x13
+	cbnz x1, 217f
+	add x26, x0, #480
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #0
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #48
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	movz x1, #1, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #96
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #1, lsl #0
+	str x1, [x0, #576]
+	bl {vg_p384_plain_double}
+	b 218f
+217:
+	movz x1, #0, lsl #0
+	str x1, [x0, #576]
+218:
+216:
+215:
+213:
+	umov x16, v30.d[0]
+	movz x3, #946, lsl #0
+	sub x3, x0, x3
+	add x3, x3, x16
+	add x3, x3, x16
+	ldrb w1, [x3, #0]
+	ldrb w2, [x3, #1]
+	cbnz x1, 219f
+	b 220f
+219:
+	lsr x3, x2, #7
+	movz x2, #0, lsl #0
+	sub x2, x2, x3
+	lsr x1, x1, #1
+	eor x1, x1, x2
+	movz x2, #127, lsl #0
+	and x1, x1, x2
+	movz x2, #96, lsl #0
+	mul x1, x1, x2
+	adrp x2, {VG_P384_GTAB}
+	add x2, x2, {VG_P384_GTAB}
+	add x26, x2, x1
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	ldp x14, x15, [x26, #48]
+	ldp x21, x4, [x26, #64]
+	ldp x5, x6, [x26, #80]
+	add x28, x0, #480
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	add x28, x0, #528
+	stp x14, x15, [x28, #0]
+	stp x21, x4, [x28, #16]
+	stp x5, x6, [x28, #32]
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	movn x24, #0, lsl #0
+	lsr x14, x24, #32
+	lsl x15, x24, #32
+	add x21, x24, x24
+	subs x1, x14, x17
+	sbcs x2, x15, x22
+	sbcs x8, x21, x23
+	sbcs x9, x24, x11
+	sbcs x10, x24, x12
+	sbcs x16, x24, x13
+	movz x20, #1, lsl #0
+	subs x3, x3, x20
+	csel x17, x1, x17, hs
+	csel x22, x2, x22, hs
+	csel x23, x8, x23, hs
+	csel x11, x9, x11, hs
+	csel x12, x10, x12, hs
+	csel x13, x16, x13, hs
+	add x28, x0, #528
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	ldr x1, [x0, #576]
+	cbnz x1, 221f
+	add x26, x0, #480
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #0
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #48
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	movz x1, #1, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #96
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #1, lsl #0
+	str x1, [x0, #576]
+	b 222f
+221:
+	add x28, x0, #144
+	add x26, x0, #96
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #192
+	add x26, x0, #96
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #480
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #192
+	add x26, x0, #528
+	add x27, x0, #192
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #144
+	add x27, x0, #0
+	bl {vg_p384_plain_sub}
+	add x28, x0, #192
+	add x26, x0, #48
+	add x27, x0, #192
+	bl {vg_p384_plain_sub}
+	add x28, x0, #240
+	add x26, x0, #144
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+	add x28, x0, #144
+	add x26, x0, #144
+	add x27, x0, #240
+	bl {vg_p384_plain_mul_neg}
+	add x28, x0, #240
+	add x26, x0, #0
+	add x27, x0, #240
+	bl {vg_p384_plain_mul_neg}
+	add x28, x0, #0
+	add x26, x0, #192
+	add x27, x0, #240
+	bl {vg_p384_plain_sqr_add}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #144
+	bl {vg_p384_plain_add}
+	add x28, x0, #240
+	add x26, x0, #0
+	add x27, x0, #240
+	bl {vg_p384_plain_add}
+	add x28, x0, #384
+	add x26, x0, #48
+	add x27, x0, #144
+	bl {vg_p384_plain_mul_wide}
+	add x28, x0, #48
+	add x26, x0, #192
+	add x27, x0, #240
+	bl {vg_p384_plain_mul_add}
+	add x26, x0, #96
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	movz x1, #0, lsl #0
+	orr x1, x1, x17
+	orr x1, x1, x22
+	orr x1, x1, x23
+	orr x1, x1, x11
+	orr x1, x1, x12
+	orr x1, x1, x13
+	cbnz x1, 223f
+	add x28, x0, #240
+	add x26, x0, #192
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x26, x0, #240
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	movz x1, #0, lsl #0
+	orr x1, x1, x17
+	orr x1, x1, x22
+	orr x1, x1, x23
+	orr x1, x1, x11
+	orr x1, x1, x12
+	orr x1, x1, x13
+	cbnz x1, 224f
+	add x26, x0, #480
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #0
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x28, x0, #48
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	movz x1, #1, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #96
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #1, lsl #0
+	str x1, [x0, #576]
+	bl {vg_p384_plain_double}
+	b 225f
+224:
+	movz x1, #0, lsl #0
+	str x1, [x0, #576]
+225:
+223:
+222:
+220:
+	umov x16, v30.d[0]
+	sub x16, x16, #1
+	mov v30.d[0], x16
+	cbnz x16, 211b
+	ldr x1, [x0, #576]
+	cbnz x1, 226f
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #0
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #1, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #48
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	add x28, x0, #96
+	stp x1, x2, [x28, #0]
+	stp x2, x2, [x28, #16]
+	stp x2, x2, [x28, #32]
+	b 227f
+226:
+	add x28, x0, #144
+	add x26, x0, #96
+	add x27, x0, #0
+	bl {vg_p384_plain_sqr}
+	add x28, x0, #0
+	add x26, x0, #0
+	add x27, x0, #96
+	bl {vg_p384_plain_mul}
+	add x28, x0, #96
+	add x26, x0, #96
+	add x27, x0, #144
+	bl {vg_p384_plain_mul}
+227:
+	umov x20, v30.d[1]
+	ldr x26, [x0, #3960]
+	ldr x27, [x0, #3968]
+	ldr x28, [x0, #3976]
+	sub x0, x0, #2048
+	sub x0, x0, #2048
+	ldr x1, [x0, #4096]
+	str x1, [x0, #736]
+	ldr x1, [x0, #4104]
+	str x1, [x0, #744]
+	ldr x1, [x0, #4112]
+	str x1, [x0, #752]
+	ldr x1, [x0, #4120]
+	str x1, [x0, #760]
+	ldr x1, [x0, #4128]
+	str x1, [x0, #768]
+	ldr x1, [x0, #4136]
+	str x1, [x0, #776]
+	ldr x1, [x0, #4144]
+	str x1, [x0, #784]
+	ldr x1, [x0, #4152]
+	str x1, [x0, #792]
+	ldr x1, [x0, #4160]
+	str x1, [x0, #800]
+	ldr x1, [x0, #4168]
+	str x1, [x0, #808]
+	ldr x1, [x0, #4176]
+	str x1, [x0, #816]
+	ldr x1, [x0, #4184]
+	str x1, [x0, #824]
+	ldr x1, [x0, #4192]
+	str x1, [x0, #832]
+	ldr x1, [x0, #4200]
+	str x1, [x0, #840]
+	ldr x1, [x0, #4208]
+	str x1, [x0, #848]
+	ldr x1, [x0, #4216]
+	str x1, [x0, #856]
+	ldr x1, [x0, #4224]
+	str x1, [x0, #864]
+	ldr x1, [x0, #4232]
+	str x1, [x0, #872]
 	movz x1, #1, lsl #0
 	movk x1, #65534, lsl #32
 	movk x1, #65535, lsl #48

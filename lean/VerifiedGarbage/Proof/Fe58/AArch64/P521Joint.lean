@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Fe58.AArch64.P521
+public import VerifiedGarbage.Proof.Fe58.AArch64.Det
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Joint
 public import VerifiedGarbage.Proof.Weierstrass.Joint
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -157,71 +157,6 @@ theorem aK_pt (H : Crv C) {G Q : Point C} (hG : onCurve C G = true) (hQ : onCurv
     rw [aK, ite_eq_left (by omega)]
     exact h2
 
-/-! ## Correct and constant time
-
-The code's loop depends on data that is public, but that the analysis of constant time cannot see through. So each piece is
-proven with what both runs know before it. -/
-
-/-- Two states that `I` describes. -/
-def Pr {σ : Type} (I : σ → State → Prop) (s t : State) : Prop := (∃ x, I x s) ∧ ∃ x, I x t
-
-/-- From `I x`, the code ends in `F x`, and from any two such states it runs alike. -/
-structure D {σ : Type} (c : Prog isa) (I F : σ → State → Prop) : Prop where
-  ok : ∀ x s, I x s → WP isa c s (F x)
-  ct : RelCT isa (Pr I) c fun _ _ => True
-
-section
-variable {σ : Type} {c d : Prog isa} {I J F : σ → State → Prop}
-
-theorem D.rel (h : D c I F) : RelCT isa (Pr I) c (Pr F) :=
-  (h.ct.wp (F₁ := fun t => ∃ x, F x t) (F₂ := fun t => ∃ x, F x t) fun _ _ ⟨⟨x, hx⟩, y, hy⟩ =>
-    ⟨WP.mono (h.ok x _ hx) fun _ h => ⟨x, h⟩, WP.mono (h.ok y _ hy) fun _ h => ⟨y, h⟩⟩).mono (fun _ _ h => h) fun _ _ h => h.2
-
-theorem D.seq (h : D c I J) (k : D d J F) : D (.seq c d) I F :=
-  ⟨fun x s hi => WP.seq (WP.mono (h.ok x s hi) fun t hj => k.ok x t hj), h.rel.seq k.ct⟩
-
-theorem D.mono {I' F' : σ → State → Prop} (h : D c I F) (hi : ∀ x s, I' x s → I x s) (hf : ∀ x s, F x s → F' x s) : D c I' F' :=
-  ⟨fun x s h' => WP.mono (h.ok x s (hi x s h')) (hf x), h.ct.mono (fun _ _ ⟨⟨x, hx⟩, y, hy⟩ => ⟨⟨x, hi _ _ hx⟩, y, hi _ _ hy⟩) fun _ _ h => h⟩
-
-theorem D.nil (h : ∀ x s, I x s → F x s) : D (.block []) I F := ⟨fun x s hi => WP.block_nil (h x s hi), RelCT.block_nil fun _ _ _ => trivial⟩
-
-/-- A branch that both runs take. -/
-theorem D.ite {b : Bool} {q : Cond} (hb : ∀ x s, I x s → eval q s = some b) (h : D (if b then c else d) I F) : D (.ite q c d) I F := by
-  refine ⟨fun x s hi => WP.ite b (hb x s hi) (fun e => ?_) fun e => ?_, RelCT.ite (fun s t ⟨⟨x, hx⟩, y, hy⟩ => (hb x s hx).trans (hb y t hy).symm) ?_ ?_⟩
-  · have := h.ok x s hi; rwa [e] at this
-  · have := h.ok x s hi; rwa [e] at this
-  · cases b with
-    | true => exact h.ct.mono (fun _ _ h => h.1) fun _ _ h => h
-    | false => exact RelCT.of_false fun s _ ⟨⟨⟨x, hx⟩, _⟩, e⟩ => by cases (hb x s hx).symm.trans e
-  · cases b with
-    | false => exact h.ct.mono (fun _ _ h => h.1) fun _ _ h => h
-    | true => exact RelCT.of_false fun s _ ⟨⟨⟨x, hx⟩, _⟩, e⟩ => by cases (hb x s hx).symm.trans e
-
-theorem eval_nz (r : Reg) (s : State) : isa.eval (.nonzero .x r) s = some (s.gpr r != 0) := congrArg (fun x : BitVec 64 => some (x != 0)) (BitVec.setWidth_eq _)
-
-/-- A loop that counts down in `T0`. -/
-theorem D.loop {I : Nat → σ → State → Prop} (h : ∀ j, D c (I (j + 1)) fun x t => I j x t ∧ (t.gpr T0 = 0 ↔ j = 0)) (n : Nat) : D (.loop c (.nonzero .x T0)) (I (n + 1)) (I 0) := by
-  have ev {j : Nat} {t : State} (h : t.gpr T0 = 0 ↔ j = 0) : isa.eval (.nonzero .x T0) t = some (decide (j ≠ 0)) := by
-    rw [eval_nz]
-    by_cases hj : j = 0
-    · rw [h.mpr hj, hj]; rfl
-    · rw [decide_eq_true hj, bne_iff_ne.mpr fun e => hj (h.mp e)]
-  refine ⟨fun x s hi => WP.loop (M := isa) (fun k t => ∃ i, k = i + 1 ∧ I (i + 1) x t) (fun k t ⟨i, hk, ht⟩ => ?_) (n + 1) s ⟨n, rfl, hi⟩, ?_⟩
-  · refine WP.mono ((h i).ok x t ht) fun u ⟨q, hz⟩ => ?_
-    match i with
-    | 0 => exact .inl ⟨ev hz, q⟩
-    | i + 1 => exact .inr ⟨ev hz, i + 1, by omega, i, rfl, q⟩
-  · refine (RelCT.loop (Q := fun _ _ => True) (fun k s t => ∃ i, k = i + 1 ∧ Pr (I (i + 1)) s t) (fun k => ?_) (n + 1)).mono (fun _ _ h => ⟨n, rfl, h⟩) fun _ _ h => h
-    refine RelCT.exists_ fun i => ?_
-    by_cases hk : k = i + 1
-    · refine (h i).rel.mono (fun _ _ h => h.2) fun s t ⟨⟨x, hx, sx⟩, y, hy, sy⟩ => ⟨(ev sx).trans (ev sy).symm, fun _ => trivial, fun e => ?_⟩
-      match i with
-      | 0 => cases (ev sx).symm.trans e
-      | i + 1 => exact ⟨i + 1, by omega, i, rfl, ⟨x, hx⟩, y, hy⟩
-    · exact RelCT.of_false fun _ _ h => hk h.1
-
-end
-
 /-! ## The loop's states -/
 
 /-- What an entry's slots are. -/
@@ -295,19 +230,7 @@ structure LS (b T S : Addr) (G Q : Point C) (u v : Nat) (X : M → Prop) (j : Na
 section
 variable {b τ S : Addr} {G Q : Point C} {u v : Nat} {X Y : M → Prop} {j j' : Nat} {a a' : Ac C} {c : Prog isa}
 
-/-- Constant time for public registers, where the table's address is public. -/
-abbrev CT (rs : List Reg) (c : Prog isa) : Prop := ConstantTime isa (fun _ => True) (Taint.AgreeS ["VG_P521_COMB"] (Taint.ofRegs rs)) c
-
-theorem D.of {rs : List Reg} {I F : State → State → Prop} (hc : CT rs c) (g : Reg → BitVec 64) (hg : ∀ s₀ s, I s₀ s → s.sp = S ∧ s.syms "VG_P521_COMB" = τ ∧ ∀ r ∈ rs, s.gpr r = g r)
-    (h : ∀ s₀ s, I s₀ s → WP isa c s (F s₀)) : D c I F := by
-  refine ⟨h, fun s t ts tt s' t' ⟨⟨x, hx⟩, y, hy⟩ es et => ⟨?_, trivial⟩⟩
-  obtain ⟨x1, x2, x3⟩ := hg x s hx
-  obtain ⟨y1, y2, y3⟩ := hg y t hy
-  refine hc _ _ _ _ _ _ trivial trivial ⟨⟨x1.trans y1.symm, fun r hr => ?_⟩, fun n hn => ?_⟩ es et
-  · rw [Taint.mem_ofRegs] at hr
-    exact (x3 r hr).trans (y3 r hr).symm
-  · rw [List.mem_singleton.mp hn]
-    exact x2.trans y2.symm
+abbrev CT (rs : List Reg) (c : Prog isa) : Prop := CTs "VG_P521_COMB" rs c
 
 theorem LS.pub {s₀ s : State} (h : LS b τ S G Q u v X j a s₀ s) : s.sp = S ∧ s.syms "VG_P521_COMB" = τ := ⟨h.fr.sp.trans h.o.sp, by rw [h.sy]; exact h.o.t.sym⟩
 
@@ -342,20 +265,6 @@ theorem below {d : Nat} (hd : d < 4096 ∧ 522 < d) (hj : j < 522) : 0 + 4096 �
   rw [ofs, e, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
 
-/-- A byte outside the area. -/
-theorem ldrb_ok {s : State} {t n : Reg} (h : InRegions (s.rd ++ s.wr) (s.gpr n) 1) :
-    ∃ s', exec (.ldrb t n 0) s = some s' ∧ look b s' = (look b s).set t (BitVec.ofNat 64 (s.mem (s.gpr n)).toNat) ∧ Fr b s s' := by
-  have e : s.gpr n + BitVec.ofNat 64 0 = s.gpr n := by simp
-  refine ⟨s.write .w t ((s.mem.read (s.gpr n) 1).setWidth 32), ?_, ?_, rfl, rfl, rfl, Weierstrass.Unch.refl _ _ _⟩
-  · simp only [exec, addr, e, Nat.mod_one, show 0 < 4096 * 1 by decide, true_and, ite_true, Option.bind_some, State.load, h, Option.map_some]
-  · have : ((s.mem.read (s.gpr n) 1).setWidth 32).setWidth 64 = BitVec.ofNat 64 (s.mem (s.gpr n)).toNat := by
-      apply BitVec.eq_of_toNat_eq
-      simp only [BitVec.toNat_setWidth, Mem.read, BitVec.toNat_append, show (0#0).toNat = 0 from rfl, Nat.zero_shiftLeft, Nat.zero_or, BitVec.toNat_ofNat]
-      have := (s.mem (s.gpr n)).isLt
-      omega
-    simp only [look, M.set, State.write, this]
-    rfl
-
 /-- The digit's byte, and whether the accumulator is set. -/
 theorem byte_D {d w k : Nat} (hd : d < 4096 ∧ 522 < d) (hj : j < 522) (hD : ∀ s, Jo b τ S G u v s → Dig b d w k s) (ht : CT [.x0, T0] (.block (byte d))) :
     D (.block (byte d)) (LS b τ S G Q u v (Xc (j + 1)) (j + 1) a) (LS b τ S G Q u v (Xb (FastNaf.byte w k j).toNat a) (j + 1) a) := by
@@ -373,7 +282,7 @@ theorem byte_D {d w k : Nat} (hd : d < 4096 ∧ 522 < d) (hj : j < 522) (hD : �
   refine WP.block_append_iff (l₁ := [_, _, _]) (l₂ := [_, _]) |>.mpr (WP.mono (hm s ha rfl) fun s1 ⟨⟨g1, k1⟩, f1⟩ => ?_)
   have g1 : s1.gpr T1 = _ := g1
   obtain ⟨r, v'⟩ := hD _ hs.o j hj
-  obtain ⟨s2, x2, l2, f2⟩ := ldrb_ok (b := b) (s := s1) (t := B 0) (n := T1) (by rw [g1, f1.rd, f1.wr, hs.fr.rd, hs.fr.wr]; exact r)
+  obtain ⟨s2, x2, l2, f2⟩ := ldrb_ok (b := b) (s := s1) (t := B 0) (n := T1) (o := 0) (by decide) (BitVec.add_zero _) (by rw [g1, f1.rd, f1.wr, hs.fr.rd, hs.fr.wr]; exact r)
   have hv : s1.mem (s1.gpr T1) = FastNaf.byte w k j := by
     rw [g1, ← v']
     have := below hd hj (b := b)

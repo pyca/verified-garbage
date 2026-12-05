@@ -56,7 +56,6 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrep
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrepTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindow
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindowTiming
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafMul
 import VerifiedGarbage.Proof.P521.Point
 import VerifiedGarbage.Proof.Weierstrass.AArch64.AddConst
 import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen

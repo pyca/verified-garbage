@@ -900,9 +900,6 @@ abbrev lpV : List VReg := selV ++ [.v24, .v30, .v31]
 abbrev pkW : Nat → Prop := fun i => 60 ≤ i ∧ i < 78
 
 omit H in
-theorem p_eq : p < 2 ^ 384 := by decide +kernel
-
-omit H in
 theorem wv_at {w w' : Nat → BitVec 64} : ∀ {k u u' : Nat}, (∀ i < k, w' (u' + i) = w (u + i)) → wv w' u' k = wv w u k
   | 0, _, _, _ => rfl
   | k + 1, u, u', h => by

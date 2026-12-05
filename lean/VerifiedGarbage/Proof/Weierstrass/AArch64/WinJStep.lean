@@ -60,11 +60,6 @@ def DblSpec (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (prog : Prog isa
         runOps (dblJChoiceN (K.M.n == 4)) (fun y => E (rcbσ K.S p p o y)) 7,
         runOps (dblJChoiceN (K.M.n == 4)) (fun y => E (rcbσ K.S p p o y)) 8)
 
-/-- The doublings a window is given (`WinCfg.dblRD`, `dblDR`) do what the
-field programs do. -/
-def DblsOk (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (dd : Option (Prog isa)) : Prop :=
-  ∀ d, dd = some d → DblSpec K C base size d K.R K.R (dblVR K)
-
 /-! ## Calls for sums and differences -/
 
 /-- What a field operation keeps, calls of it included: all but the link. -/

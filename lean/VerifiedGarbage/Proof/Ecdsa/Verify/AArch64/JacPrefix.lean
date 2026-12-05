@@ -249,7 +249,6 @@ end
 
 end
 
-
 /-! ## `Timing` -/
 
 @[expose] public section
@@ -440,13 +439,6 @@ theorem verify_public_ctWithWindow (window : Prog isa) (hc : CfgOk c) (hC : Law 
       rw [keep₁.gpr _ (x0_not_tcombClob hc.n10), keep₂.gpr _ (x0_not_tcombClob hc.n10),
         ready₁.1.x0, ready₂.1.x0, base]⟩ es₁ es₂
   rw [et₁, et₂, ht, hh.1, ht']
-
-
-theorem verify_public_ct (hc : CfgOk c) (hC : Law c.C)
-    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start)
-    (checks : VerifyChecks c) :
-    ConstantTime isa (VPre c) (VerifyPublic c) (Impl.Ecdsa.Verify.AArch64.Cfg.verify c) :=
-  verify_public_ctWithWindow _ hc hC hT checks
 
 end VG.Proof.Ecdsa.Verify.AArch64
 

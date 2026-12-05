@@ -39,7 +39,6 @@ meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Stages
 meta import VerifiedGarbage.Proof.Ecdsa.Projective
 meta import VerifiedGarbage.Proof.Ecdsa.Verify
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.Main
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafMul
 meta import VerifiedGarbage.Proof.Ed25519.AArch64.SqrRows
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.RelCT
