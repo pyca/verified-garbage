@@ -23,25 +23,25 @@ namespace VG.Artifacts.MlDsa.X86_64.KeyGen
 open VG
 open VG.Proof.MlDsa.X86_64 (ArithImpl)
 
-def artifactsFor (v : ArithImpl) : List (Artifact X86_64.target) := [
+def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (Artifact X86_64.target) := [
   Spec.MlDsa.keyGen44Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" v.level v.code Spec.MlDsa.mlDsa44
-    verified := Proof.MlDsa.X86_64.FnScrub.keyGen44_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen44_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" (v.level.join k.callee.vec) v.code k.callee Spec.MlDsa.mlDsa44
+    verified := Proof.MlDsa.X86_64.FnScrub.keyGen44_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen44_spSafe v k },
   Spec.MlDsa.keyGen65Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa65_keygen_shared" v.level v.code Spec.MlDsa.mlDsa65
-    verified := Proof.MlDsa.X86_64.FnScrub.keyGen65_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen65_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa65_keygen_shared" (v.level.join k.callee.vec) v.code k.callee Spec.MlDsa.mlDsa65
+    verified := Proof.MlDsa.X86_64.FnScrub.keyGen65_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen65_spSafe v k },
   Spec.MlDsa.keyGen87Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa87_keygen_shared" v.level v.code Spec.MlDsa.mlDsa87
-    verified := Proof.MlDsa.X86_64.FnScrub.keyGen87_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen87_spSafe v }]
+    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa87_keygen_shared" (v.level.join k.callee.vec) v.code k.callee Spec.MlDsa.mlDsa87
+    verified := Proof.MlDsa.X86_64.FnScrub.keyGen87_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen87_spSafe v k }]
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.MlDsaArith.X86_64.variants.flatMap fun v => artifactsFor v
+  VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k
 
 end VG.Artifacts.MlDsa.X86_64.KeyGen
 

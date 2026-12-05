@@ -58,7 +58,7 @@ samplers leak (`ρ` and which half-bytes `RejBoundedPoly` rejects).
 namespace VG.Impl.MlDsa.X86_64.KeyGen
 
 open VG.X86_64
-open VG.Impl.MlKem.X86_64 (Ptr sc lea setB copy hashAt seqR topPro topEpi at_ oSS)
+open VG.Impl.MlKem.X86_64 (Ptr sc lea setB copy kzero totLen loadImm seqR topPro topEpi at_ oSS)
 open VG.Spec.MlDsa (Params bitlen)
 
 /-! ## The layout of the working space -/
@@ -91,13 +91,52 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
 /-- How the functions that differ between the variants are called: which of
-them (0–7: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_row_pack`,
+them (0–10: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_row_pack`,
 `vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams4`, the inverse NTT,
-`vg_mldsa_bit_pack`, `vg_mldsa_rej_bounded_poly`), its name and its code. -/
+`vg_mldsa_bit_pack`, `vg_mldsa_rej_bounded_poly`, and
+`vg_keccak_absorb_scratch`, `_pad_scratch`, `_squeeze_scratch`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
 abbrev direct : Caller := fun _ n c => .call n c
+
+/-! ## The sponge, calling `P`'s functions by `cl` -/
+
+section
+variable (P : Prims) (cl : Caller)
+
+/-- `Impl.MlKem.X86_64.kabsWith`: absorb the `len` bytes at `src`, at
+position `pos` of the block of `rate` bytes. -/
+def kabsC (src : Ptr) (len rate pos : Nat) : Prog isa :=
+  .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), loadImm .rdx (BitVec.ofNat 32 pos)] ++
+      lea .rcx src ++ [.mov32 .r8 (.imm (BitVec.ofNat 32 len))] ++ lea .r9 (sc 200)))
+    (cl 8 ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb)
+
+/-- `Impl.MlKem.X86_64.kpadWith`: pad, at position `pos`, with the suffix `suffix`. -/
+def kpadC (rate pos suffix : Nat) : Prog isa :=
+  .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .mov32 .rdx (.imm (BitVec.ofNat 32 pos)),
+      .mov32 .rcx (.imm (BitVec.ofNat 32 suffix))] ++ lea .r8 (sc 200)))
+    (cl 9 ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad)
+
+/-- `Impl.MlKem.X86_64.ksqzWith`: squeeze `len` bytes from position 0 to `dst`. -/
+def ksqzC (rate : Nat) (dst : Ptr) (len : Nat) : Prog isa :=
+  .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .alu32 .xor .rdx (.reg .rdx)] ++
+      lea .rcx dst ++ [.mov32 .r8 (.imm (BitVec.ofNat 32 len))] ++ lea .r9 (sc 200)))
+    (cl 10 ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze)
+
+/-- Absorb the pieces `ps`, from position `pos` of the block. -/
+def absAllC (rate : Nat) : List (Ptr × Nat) → Nat → Prog isa
+  | [], _ => .block []
+  | (p, l) :: ps, pos => .seq (kabsC P cl p l rate pos) (absAllC rate ps ((pos + l) % rate))
+
+/-- `Impl.MlKem.X86_64.hashAtWith`: the SHA-3 function or SHAKE (of rate
+`rate`, with the suffix `suffix`) of the concatenation of the pieces `ps`,
+`len` bytes of it to `out`. -/
+def hashC (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) : Prog isa :=
+  .seq (.block kzero) (.seq (absAllC P cl rate ps 0) (.seq (kpadC P cl rate (totLen ps % rate) suffix)
+    (ksqzC P cl rate out len)))
+
+end
 
 def nttAt (sfx : String) (c : Prog isa) (f : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (cl 0 ("vg_mldsa_ntt" ++ sfx) c)
@@ -147,9 +186,9 @@ def pro : List Instr := topPro .rcx [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx)]
 
 /-- `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, `ρ′ ‖ 0` to the seed of `RejBoundedPoly`, and
 `ρ` to the eight of `vg_mldsa_rej_ntt_poly8`. -/
-def seeds (p : Params) : Prog isa :=
+def seeds (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ))
-    (.seq (hashAt [((.rbp, 0), 32), (sc oKL, 2)] 136 0x1f (sc oHX) 128)
+    (.seq (hashC P cl [((.rbp, 0), 32), (sc oKL, 2)] 136 0x1f (sc oHX) 128)
       (.seq (copy (sc oSB) (sc (oHX + 32)) 64) (.seq (.block (setB (sc (oSB + 65)) 0))
         (seqR (fun j => copy (sc (oSA8 + 34 * j)) (sc oHX) 32) 0 8))))
 
@@ -202,17 +241,18 @@ def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
       (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i) cl))
 
 /-- `tr = H(pk, 64)` to `sk`. -/
-def trHash (p : Params) : Prog isa := hashAt [((.r12, 0), p.pkLen)] 136 0x1f (.r13, 64) 64
+def trHash (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
+  hashC P cl [((.r12, 0), p.pkLen)] 136 0x1f (.r13, 64) 64
 
 /-- Everything after the samplers. -/
 def rest (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
   .seq copies (.seq (seqR (packS P p · cl) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P p · cl) 0 p.ℓ)
-    (.seq (seqR (row P p · cl) 0 p.k) (trHash p))))
+    (.seq (seqR (row P p · cl) 0 p.k) (trHash P p cl))))
 
 /-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`,
 those that differ between the variants by `cl`. -/
 def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
-  .seq (.block pro) (.seq (seeds p) (.seq (expAll P p cl)
+  .seq (.block pro) (.seq (seeds P p cl) (.seq (expAll P p cl)
     (.seq (seqR (expS4 P p · cl) 0 ((p.ℓ + p.k + 3) / 4)) (.seq (rest P p cl) (.block topEpi)))))
 
 /-! ## The code every variant shares -/
@@ -221,7 +261,8 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 def slotNames (P : Prims) (p : Params) : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx, Sign.dotName p.ℓ ++ P.nsfx, "vg_mldsa_row_pack" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bounded_streams4" ++ P.sfx, P.invNttName,
-    "vg_mldsa_bit_pack" ++ P.asfx, "vg_mldsa_rej_bounded_poly" ++ P.asfx]
+    "vg_mldsa_bit_pack" ++ P.asfx, "vg_mldsa_rej_bounded_poly" ++ P.asfx,
+    "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx]
 
 /-- Calls through the slots, which are above the return address. -/
 abbrev slots : Caller := fun i n c =>
@@ -233,6 +274,6 @@ def shared (P : Prims) (p : Params) : Prog isa := keyGen P p slots
 /-- A variant's entry: the addresses of its functions in the slots, then the
 shared code, called as `n`. -/
 def entry (n : String) (P : Prims) (p : Params) : Prog isa :=
-  VG.Impl.ForwardCall.X86_64.forwardAt 72 0 (slotNames P p) n (shared P p)
+  VG.Impl.ForwardCall.X86_64.forwardAt 88 0 (slotNames P p) n (shared P p)
 
 end VG.Impl.MlDsa.X86_64.KeyGen

@@ -43,7 +43,7 @@ namespace VG.Proof.MlDsa.X86_64.PkTr
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
 open VG.Impl.MlKem.X86_64 (Ptr sc topEpi oSV at_)
 open VG.Impl.MlDsa.X86_64.PkTr
-open VG.Proof.MlDsa.X86_64.KeyGen (MX noLd noLd_spec noLd_seq noLd_call shake31')
+open VG.Proof.MlDsa.X86_64.KeyGen (MX noLd_spec hash_noLd shake31')
 open VG.Proof.Sha3.X86_64 (Permutation)
 open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
@@ -177,27 +177,6 @@ theorem pro_tr (p : Params) : RelCT isa (R p fun σ s => s = σ) (.block pro) fu
     exact fa3 pub.2.2.1 pub.1 pub.2.1) (by taint_decide)
 
 /-! ## The hash -/
-
-theorem absorb_noLd (P : Permutation) : noLd (Impl.Sha3.X86_64.Stream.absorbWith P.callee) = true :=
-  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) P.noMx (by decide +kernel)
-
-theorem pad_noLd (P : Permutation) : noLd (Impl.Sha3.X86_64.Stream.padWith P.callee) = true :=
-  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) P.noMx (by decide +kernel)
-
-theorem squeeze_noLd (P : Permutation) : noLd (Impl.Sha3.X86_64.Stream.squeezeWith P.callee) = true :=
-  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Squeeze.squeeze_fill _) P.noMx (by decide +kernel)
-
-theorem absAll_noLd (P : Permutation) (rate : Nat) :
-    ∀ (ps : List (Ptr × Nat)) (pos : Nat), noLd (VG.Impl.MlKem.X86_64.absAllWith P.callee rate ps pos) = true
-  | [], _ => rfl
-  | _ :: ps, pos => noLd_seq (noLd_seq (by
-      rcases loadImm_cases .rdx (BitVec.ofNat 32 pos) with h | ⟨_, h⟩ <;> rw [h] <;> rfl)
-      (noLd_call (absorb_noLd P))) (absAll_noLd P rate ps _)
-
-theorem hash_noLd (P : Permutation) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
-    noLd (VG.Impl.MlKem.X86_64.hashAtWith P.callee ps rate suffix out len) = true :=
-  noLd_seq (by rfl) (noLd_seq (absAll_noLd P rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call (pad_noLd P)))
-    (noLd_seq (by rfl) (noLd_call (squeeze_noLd P)))))
 
 theorem hash_chk {p : Params} (hp : PS p) :
     hashChk (ptR p ++ ptW p) (ptW p) [((.r12, 0), p.pkLen)] 136 (.r13, 0) 64 = true := by

@@ -55,7 +55,7 @@ vg_mldsa44_keygen_shared:
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -65,7 +65,7 @@ vg_mldsa44_keygen_shared:
 	mov r8d, 2
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -73,7 +73,7 @@ vg_mldsa44_keygen_shared:
 	mov ecx, 31
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch}
+	call QWORD PTR [rsp+80]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -83,7 +83,7 @@ vg_mldsa44_keygen_shared:
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch}
+	call QWORD PTR [rsp+88]
 	mov rdi, rbx
 	add rdi, 1216
 	mov rsi, rbx
@@ -673,7 +673,7 @@ vg_mldsa44_keygen_shared:
 	mov r8d, 1312
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch}
+	call QWORD PTR [rsp+72]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -681,7 +681,7 @@ vg_mldsa44_keygen_shared:
 	mov ecx, 31
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch}
+	call QWORD PTR [rsp+80]
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -691,7 +691,7 @@ vg_mldsa44_keygen_shared:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch}
+	call QWORD PTR [rsp+88]
 	mov eax, r15d
 	mov r15, QWORD PTR [rbx+880]
 	mov r14, QWORD PTR [rbx+872]

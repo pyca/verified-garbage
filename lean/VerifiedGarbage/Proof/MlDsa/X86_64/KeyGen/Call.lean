@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Lay
+public import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.RowPackContract
@@ -91,6 +92,12 @@ structure Callee8 (c : Prog isa) : Prop where
   mx : c.allInstrs (fun i => !touchesMxcsr i) = true
   depth : c.depth ≤ 3
 
+/-- The sponge functions of `P` are those over an implementation of
+Keccak-f[1600], with the names its callers call them by. -/
+def KeccakOk (P : Prims) : Prop := ∃ Q : Proof.Sha3.X86_64.Permutation,
+  P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee ∧ P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee ∧
+    P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee ∧ P.ksfx = Q.callee.suffix
+
 /-- Verified implementations of the primitives key generation calls. -/
 structure PrimsOk (P : Prims) : Prop where
   ntt : Callee P.ntt (fun stk => Proof.MlDsa.nttContract X86_64.abi stk)
@@ -103,6 +110,7 @@ structure PrimsOk (P : Prims) : Prop where
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     Callee (P.dot c) (fun stk => Proof.MlDsa.Arith.Representation.dotContract c P.montgomery X86_64.abi stk)
   invNtt : Callee P.invNtt (fun stk => Proof.MlDsa.Arith.Representation.inverseContract P.montgomery X86_64.abi stk)
+  keccak : KeccakOk P
 
 /-! ## MXCSR -/
 
