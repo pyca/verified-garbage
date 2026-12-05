@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Impl.Sha3.X86_64.Instances
 public import VerifiedGarbage.Spec.Sha3.Instances
 import VerifiedGarbage.Proof.Sha3.Arith
+import VerifiedGarbage.Proof.Framework.X86_64.DepthFill
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Prologue
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
@@ -20,6 +22,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Impl.Sha3.X86_64.Instances
 meta import VerifiedGarbage.Spec.Sha3.Instances
 meta import VerifiedGarbage.Proof.Sha3.Arith
+meta import VerifiedGarbage.Proof.Framework.X86_64.DepthFill
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.Prologue
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Block
@@ -117,11 +121,11 @@ theorem update_sat {rate : Nat} (hr : rate ∈ rates) : ∃ s, (updateX86_64 rat
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), h0⟩
 
-theorem update_verified' {rate : Nat} (hr : rate ∈ rates) :
-    Verified X86_64.target (update rate) (updateX86_64 rate) := by
+theorem update_verified' (P : Permutation) {rate : Nat} (hr : rate ∈ rates) :
+    Verified X86_64.target (update P.callee rate) (updateX86_64 rate) := by
   obtain hr' : rate < 2 ^ 32 := by simp [rates] at hr; omega_using [hr]
-  obtain hv : Verified X86_64.target Impl.Sha3.X86_64.Stream.absorb Proof.Sha3.absorbX86_64 :=
-    Verified.of_correct Stream.Absorb.absorb_correct Stream.Absorb.absorb_ct
+  obtain hv : Verified X86_64.target (Impl.Sha3.X86_64.Stream.absorbWith P.callee) Proof.Sha3.absorbX86_64 :=
+    Verified.of_correct (Stream.Absorb.absorbWith_correct P) P.absorbCt
       (Contract.Implies.refl absorb_sat)
   refine Verified.of_prologue hv (updateState rate) (fun s _ => updateArgs_run rate s)
     (fun s hs => ?_) (fun s s' _ ha => ?_) (fun s s' _ hq => ?_) (fun s₁ s₂ _ _ hp => ?_) (update_sat hr)
@@ -145,10 +149,10 @@ theorem update_verified' {rate : Nat} (hr : rate ∈ rates) :
     simp only [Proof.Sha3.absorbX86_64, updateState_gpr hr', reduceCtorEq, ite_false, ite_true]
     exact ⟨p1, trivial, p2, p3, p4, p5, p6⟩
 
-theorem update_verified {rate : Nat} (hr : rate ∈ rates) :
-    Verified X86_64.target (update rate) (Proof.Sha3.updateScratchContract X86_64.abi rate 8) := by
+theorem update_verified (P : Permutation) {rate : Nat} (hr : rate ∈ rates) :
+    Verified X86_64.target (update P.callee rate) (Proof.Sha3.updateScratchContract X86_64.abi rate 8) := by
   obtain h0 : 0 < rate := by simp [rates] at hr; omega_using [hr]
-  refine (update_verified' hr).of_implies
+  refine (update_verified' P hr).of_implies
     { pre := by sig_implies_pre [Proof.Sha3.updateScratchContract, Proof.Sha3.updateScratchSig, Proof.Sha3.updateScratchPre,
           Proof.Sha3.updateScratchPost, updateX86_64, X86_64.abi, X86_64.argRegs]
       post := by sig_implies_post [Proof.Sha3.updateScratchContract, Proof.Sha3.updateScratchSig, Proof.Sha3.updateScratchPre,
@@ -221,13 +225,13 @@ def xofPadSat : State :=
 theorem pad_sat : ∃ s, Proof.Sha3.padX86_64.pre s := by
   implies_sat [Proof.Sha3.padX86_64, rates] [Stream.Pad.sat] using Stream.Pad.sat
 
-theorem xofPad_verified' {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
-    Verified X86_64.target (.seq (.block (xofPadArgs X.rate)) Impl.Sha3.X86_64.Stream.pad)
+theorem xofPad_verified' (P : Permutation) {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
+    Verified X86_64.target (.seq (.block (xofPadArgs X.rate)) (Impl.Sha3.X86_64.Stream.padWith P.callee))
       (xofPadX86_64 X) := by
   obtain hr' : X.rate < 2 ^ 32 := by simp [rates] at hr; omega_using [hr]
   obtain h0 : 0 < X.rate := by simp [rates] at hr; omega_using [hr]
-  obtain hv : Verified X86_64.target Impl.Sha3.X86_64.Stream.pad Proof.Sha3.padX86_64 :=
-    Verified.of_correct Stream.Pad.pad_correct Stream.Pad.pad_ct (Contract.Implies.refl pad_sat)
+  obtain hv : Verified X86_64.target (Impl.Sha3.X86_64.Stream.padWith P.callee) Proof.Sha3.padX86_64 :=
+    Verified.of_correct (Stream.Pad.padWith_correct P) P.padCt (Contract.Implies.refl pad_sat)
   obtain hsuf : (0x1f : BitVec 64).setWidth 8 = Spec.Sha3.shakeSuffix := by decide
   refine Verified.of_prologue hv (xofPadState X.rate) (fun s _ => xofPadArgs_run X.rate s)
     (fun s hs => ?_) (fun s s' _ ha => ?_) (fun s s' _ hq => ?_) (fun s₁ s₂ _ _ hp => ?_)
@@ -254,11 +258,11 @@ theorem xofPad_verified' {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
     simp only [Proof.Sha3.padX86_64, xofPadState_gpr hr', reduceCtorEq, ite_false, ite_true]
     exact ⟨p1, trivial, p2, p3, p4⟩
 
-theorem xofPad_verified {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
-    Verified X86_64.target (.seq (.block (xofPadArgs X.rate)) Impl.Sha3.X86_64.Stream.pad)
+theorem xofPad_verified (P : Permutation) {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
+    Verified X86_64.target (.seq (.block (xofPadArgs X.rate)) (Impl.Sha3.X86_64.Stream.padWith P.callee))
       (xofFinalizeScratchContract X86_64.abi X 8) := by
   obtain h0 : 0 < X.rate := by simp [rates] at hr; omega_using [hr]
-  refine (xofPad_verified' hX hr).of_implies
+  refine (xofPad_verified' P hX hr).of_implies
     { pre := by sig_implies_pre [VG.Proof.Sha3.Instances.xofFinalizeScratchContract, VG.Proof.Sha3.Instances.xofFinalizeScratchSig,
           Spec.Sha3.xofFinalizePre, Spec.Sha3.xofFinalizePost, xofPadX86_64, X86_64.abi,
           X86_64.argRegs]
@@ -282,18 +286,20 @@ theorem xofPad_verified {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
 /-- A state satisfying SHAKE's `finalize`'s precondition, with no working space. -/
 def xofFinalizeSat : State := { xofPadSat with wr := [⟨0x1000, 200⟩] }
 
-theorem xofFinalize_verified {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates)
-    (hsp : (Code.seq (.block (xofPadArgs X.rate)) Impl.Sha3.X86_64.Stream.pad).all
+theorem xofFinalize_verified (P : Permutation) {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates)
+    (hsp : (Code.seq (.block (xofPadArgs X.rate)) (Impl.Sha3.X86_64.Stream.padWith hole)).all
       (fun i => !isa.writesSp i) = true := by exact VG.Code.all_of_spTest (by lit_decide))
-    (hd : (Code.seq (.block (xofPadArgs X.rate)) Impl.Sha3.X86_64.Stream.pad).x86_64Depth ≤ 8 := by
+    (hd : (Code.seq (.block (xofPadArgs X.rate)) (Impl.Sha3.X86_64.Stream.padWith hole)).x86_64Depth ≤ 8 := by
       lit_decide) :
-    Verified X86_64.target (xofFinalize X.rate) (Spec.Sha3.xofFinalizeContract X86_64.abi X 656) := by
+    Verified X86_64.target (xofFinalize P.callee X.rate) (Spec.Sha3.xofFinalizeContract X86_64.abi X 656) := by
   obtain h0 : 0 < X.rate := by simp [rates] at hr; omega_using [hr]
   refine X86_64.Verified.stackScratch (hpostOut := Proof.Sha3.Instances.xofFinalizePostOut_local _ _)
     (sig := Spec.Sha3.xofFinalizeSig) (nm := "scratch") (e := .u64)
     (n := 80) (pre := Spec.Sha3.xofFinalizePre X X86_64.abi.ptrBits)
     (post := Spec.Sha3.xofFinalizePost X X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 648) (xofPad_verified hX hr) (by decide) (by decide) (by decide) hsp hd
+    (bytes := 648) (xofPad_verified P hX hr) (by decide) (by decide) (by decide)
+    (Code.all_of_fillDeep (by kernel_rfl) P.spSafe hsp)
+    (Code.x86_64Depth_le_of_fillDeep (by kernel_rfl) P.noStack hd)
     ⟨xofFinalizeSat, ?_⟩
   sig_pre [Spec.Sha3.xofFinalizeContract, Spec.Sha3.xofFinalizeSig, Spec.Sha3.xofFinalizePre,
     Spec.Sha3.xofFinalizePost, X86_64.abi, X86_64.argRegs, xofFinalizeSat, xofPadSat,
@@ -342,12 +348,12 @@ def xofSqueezeSat : State :=
 theorem squeeze_sat : ∃ s, Proof.Sha3.squeezeX86_64.pre s := by
   implies_sat [Proof.Sha3.squeezeX86_64, rates] [Stream.Squeeze.sat] using Stream.Squeeze.sat
 
-theorem xofSqueeze_verified' {X : Xof} (hr : X.rate ∈ rates) :
-    Verified X86_64.target (.seq (.block (updateArgs X.rate)) Impl.Sha3.X86_64.Stream.squeeze)
+theorem xofSqueeze_verified' (P : Permutation) {X : Xof} (hr : X.rate ∈ rates) :
+    Verified X86_64.target (.seq (.block (updateArgs X.rate)) (Impl.Sha3.X86_64.Stream.squeezeWith P.callee))
       (xofSqueezeX86_64 X) := by
   obtain hr' : X.rate < 2 ^ 32 := by simp [rates] at hr; omega_using [hr]
-  obtain hv : Verified X86_64.target Impl.Sha3.X86_64.Stream.squeeze Proof.Sha3.squeezeX86_64 :=
-    Verified.of_correct Stream.Squeeze.squeeze_correct Stream.Squeeze.squeeze_ct
+  obtain hv : Verified X86_64.target (Impl.Sha3.X86_64.Stream.squeezeWith P.callee) Proof.Sha3.squeezeX86_64 :=
+    Verified.of_correct (Stream.Squeeze.squeezeWith_correct P) P.squeezeCt
       (Contract.Implies.refl squeeze_sat)
   obtain e64 : (BitVec.ofNat 64 X.rate).toNat = X.rate :=
     by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_trans hr' (by decide : 2 ^ 32 < 2 ^ 64))]
@@ -375,10 +381,10 @@ theorem xofSqueeze_verified' {X : Xof} (hr : X.rate ∈ rates) :
     simp only [Proof.Sha3.squeezeX86_64, updateState_gpr hr', reduceCtorEq, ite_false, ite_true]
     exact ⟨p1, trivial, p2, p3, p4, p5, p6⟩
 
-theorem xofSqueezeS_verified {X : Xof} (hr : X.rate ∈ rates) :
-    Verified X86_64.target (.seq (.block (updateArgs X.rate)) Impl.Sha3.X86_64.Stream.squeeze)
+theorem xofSqueezeS_verified (P : Permutation) {X : Xof} (hr : X.rate ∈ rates) :
+    Verified X86_64.target (.seq (.block (updateArgs X.rate)) (Impl.Sha3.X86_64.Stream.squeezeWith P.callee))
       (xofSqueezeScratchContract X86_64.abi X 8) := by
-  refine (xofSqueeze_verified' hr).of_implies
+  refine (xofSqueeze_verified' P hr).of_implies
     { pre := by sig_implies_pre [VG.Proof.Sha3.Instances.xofSqueezeScratchContract, VG.Proof.Sha3.Instances.xofSqueezeScratchSig,
           Spec.Sha3.xofSqueezePre, Spec.Sha3.xofSqueezePost, xofSqueezeX86_64, X86_64.abi,
           X86_64.argRegs]
@@ -402,17 +408,19 @@ theorem xofSqueezeS_verified {X : Xof} (hr : X.rate ∈ rates) :
 /-- A state satisfying SHAKE's `squeeze`'s precondition, with no working space. -/
 def xofSqueezeTopSat : State := { xofSqueezeSat with wr := [⟨0x1000, 200⟩, ⟨0x2000, 0⟩] }
 
-theorem xofSqueeze_verified {X : Xof} (hr : X.rate ∈ rates)
-    (hsp : (Code.seq (.block (updateArgs X.rate)) Impl.Sha3.X86_64.Stream.squeeze).all
+theorem xofSqueeze_verified (P : Permutation) {X : Xof} (hr : X.rate ∈ rates)
+    (hsp : (Code.seq (.block (updateArgs X.rate)) (Impl.Sha3.X86_64.Stream.squeezeWith hole)).all
       (fun i => !isa.writesSp i) = true := by exact VG.Code.all_of_spTest (by lit_decide))
-    (hd : (Code.seq (.block (updateArgs X.rate)) Impl.Sha3.X86_64.Stream.squeeze).x86_64Depth ≤ 8 :=
+    (hd : (Code.seq (.block (updateArgs X.rate)) (Impl.Sha3.X86_64.Stream.squeezeWith hole)).x86_64Depth ≤ 8 :=
       by lit_decide) :
-    Verified X86_64.target (xofSqueeze X.rate) (Spec.Sha3.xofSqueezeContract X86_64.abi X 656) := by
+    Verified X86_64.target (xofSqueeze P.callee X.rate) (Spec.Sha3.xofSqueezeContract X86_64.abi X 656) := by
   refine X86_64.Verified.stackScratch (hpostOut := Proof.Sha3.Instances.xofSqueezePostOut_local _ _)
     (sig := Spec.Sha3.xofSqueezeSig) (nm := "scratch") (e := .u64)
     (n := 80) (pre := Spec.Sha3.xofSqueezePre X X86_64.abi.ptrBits)
     (post := Spec.Sha3.xofSqueezePost X X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 648) (xofSqueezeS_verified hr) (by decide) (by decide) (by decide) hsp hd
+    (bytes := 648) (xofSqueezeS_verified P hr) (by decide) (by decide) (by decide)
+    (Code.all_of_fillDeep (by kernel_rfl) P.spSafe hsp)
+    (Code.x86_64Depth_le_of_fillDeep (by kernel_rfl) P.noStack hd)
     ⟨xofSqueezeTopSat, ?_⟩
   sig_pre [Spec.Sha3.xofSqueezeContract, Spec.Sha3.xofSqueezeSig, Spec.Sha3.xofSqueezePre,
     Spec.Sha3.xofSqueezePost, X86_64.abi, X86_64.argRegs, xofSqueezeTopSat, xofSqueezeSat,
@@ -508,22 +516,34 @@ theorem call_disj {B : Addr} {R : Region}
     Region.Disjoint ⟨B + BitVec.ofNat 64 8, 8⟩ R ∧ Region.Disjoint ⟨B, 8⟩ R :=
   ⟨h.sub_left (Offset.sub_base B (by omega_using [])), h.sub_left (sub_prefix B (by omega_using []))⟩
 
-theorem pad_nosp : NoSp Impl.Sha3.X86_64.Stream.pad := by
-  have : ((instrs Impl.Sha3.X86_64.Stream.pad).all fun i => !Taint.clobbers i .rsp) = true := by
-    rw [← Code.allInstrs_eq]; decide +kernel
+theorem pad_nosp (P : Permutation) : NoSp (Impl.Sha3.X86_64.Stream.padWith P.callee) := by
+  have : (Impl.Sha3.X86_64.Stream.padWith P.callee).allInstrs (fun i => !Taint.clobbers i .rsp) = true :=
+    Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _)
+      (by have h := P.nosp; rw [Code.allInstrs_eq, List.all_eq_true]; intro i hi; simp [h i hi])
+      (by decide +kernel)
+  rw [Code.allInstrs_eq] at this
   intro i hi; simpa using List.all_eq_true.mp this i hi
 
-theorem squeeze_nosp : NoSp Impl.Sha3.X86_64.Stream.squeeze := by
-  have : ((instrs Impl.Sha3.X86_64.Stream.squeeze).all fun i => !Taint.clobbers i .rsp) = true := by
-    rw [← Code.allInstrs_eq]; decide +kernel
+theorem squeeze_nosp (P : Permutation) : NoSp (Impl.Sha3.X86_64.Stream.squeezeWith P.callee) := by
+  have : (Impl.Sha3.X86_64.Stream.squeezeWith P.callee).allInstrs (fun i => !Taint.clobbers i .rsp) = true :=
+    Code.allInstrs_of_fillDeep (Stream.Squeeze.squeeze_fill _)
+      (by have h := P.nosp; rw [Code.allInstrs_eq, List.all_eq_true]; intro i hi; simp [h i hi])
+      (by decide +kernel)
+  rw [Code.allInstrs_eq] at this
   intro i hi; simpa using List.all_eq_true.mp this i hi
 
-theorem pad_depth : Impl.Sha3.X86_64.Stream.pad.depth = 1 := by decide +kernel
-theorem squeeze_depth : Impl.Sha3.X86_64.Stream.squeeze.depth = 1 := by decide +kernel
+theorem pad_depth (P : Permutation) : (Impl.Sha3.X86_64.Stream.padWith P.callee).depth = 1 := by
+  simp only [Impl.Sha3.X86_64.Stream.padWith, Code.depth, P.depth]; decide
 
-theorem pad_rdi : ∀ i ∈ instrs Impl.Sha3.X86_64.Stream.pad, Taint.clobbers i .rdi = false := by
-  have : ((instrs Impl.Sha3.X86_64.Stream.pad).all fun i => !Taint.clobbers i .rdi) = true := by
-    rw [← Code.allInstrs_eq]; decide +kernel
+theorem squeeze_depth (P : Permutation) : (Impl.Sha3.X86_64.Stream.squeezeWith P.callee).depth = 1 := by
+  simp only [Impl.Sha3.X86_64.Stream.squeezeWith, Impl.Sha3.X86_64.Stream.squeezeBody,
+    Impl.Sha3.X86_64.Stream.permuteAt, Code.depth, P.depth]; decide
+
+theorem pad_rdi (P : Permutation) :
+    ∀ i ∈ instrs (Impl.Sha3.X86_64.Stream.padWith P.callee), Taint.clobbers i .rdi = false := by
+  have : (Impl.Sha3.X86_64.Stream.padWith P.callee).allInstrs (fun i => !Taint.clobbers i .rdi) = true :=
+    Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _) P.keepsRdi (by decide +kernel)
+  rw [Code.allInstrs_eq] at this
   intro i hi; simpa using List.all_eq_true.mp this i hi
 
 /-- `pad`'s precondition at the call, with its permissions narrowed to the
@@ -554,22 +574,22 @@ theorem finPad_cov {st op sc : Addr} {len : Nat} {t : State}
     · exact ⟨⟨sc, 656⟩, by simp [hwr], 0, by simp, by simp⟩
 
 /-- The call of `pad`, with SHA-3's suffix. -/
-theorem finPadCall {st op sc B : Addr} {len rate : Nat} (hL : Lay st op sc B len) (hr : rate ∈ rates)
+theorem finPadCall (P : Permutation) {st op sc B : Addr} {len rate : Nat} (hL : Lay st op sc B len) (hr : rate ∈ rates)
     {t : State} (hwr : t.wr = [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 656⟩])
     (hdi : t.gpr .rdi = st) (hsi : t.gpr .rsi = BitVec.ofNat 64 rate) (hdx : (t.gpr .rdx).toNat < rate)
     (hcx : t.gpr .rcx = 0x06) (h8 : t.gpr .r8 = sc) (hsp : t.gpr .rsp = B + BitVec.ofNat 64 16) :
-    WP isa (.call "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad) t fun u =>
+    WP isa (Impl.Sha3.X86_64.Stream.padCall P.callee) t fun u =>
       u.rd = t.rd ∧ u.wr = t.wr ∧ (∀ r ∈ calleeSaved, u.gpr r = t.gpr r) ∧ u.gpr .rdi = st ∧
       Frame [⟨st, 200⟩, ⟨sc, 640⟩, below (B + BitVec.ofNat 64 16) 16] t.mem u.mem ∧
       ∀ msg, Repr t.mem st rate msg → (t.gpr .rdx).toNat = msg.length % rate →
         stateAt u.mem st = Spec.Sha3.absorb rate (Spec.Sha3.pad rate Spec.Sha3.sha3Suffix msg) := by
   obtain hr64 : rate < 2 ^ 64 := by simp [rates] at hr; omega_using [hr]
   obtain ⟨r1, -⟩ := call_disj hL.stk_st
-  refine WP.call (k := Proof.Sha3.padX86_64) Stream.Pad.pad_correct pad_nosp
-    (by rw [pad_depth]; decide) (rd := []) (wr := [⟨st, 200⟩, ⟨sc, 640⟩])
+  refine WP.call (k := Proof.Sha3.padX86_64) (Stream.Pad.padWith_correct P) (pad_nosp P)
+    (by rw [pad_depth P]; decide) (rd := []) (wr := [⟨st, 200⟩, ⟨sc, 640⟩])
     (finPad_pre hL hr hdi hsi hdx h8 hsp) (finPad_cov hwr).1 (finPad_cov hwr).2
-    fun u h1 h2 h3 h4 h5 ⟨s₂, hm, _, hpost⟩ => ⟨h1, h2, h3, (h5 .rdi pad_rdi).trans hdi,
-      by rw [pad_depth, hsp] at h4; exact h4, fun msg hm' hp => ?_⟩
+    fun u h1 h2 h3 h4 h5 ⟨s₂, hm, _, hpost⟩ => ⟨h1, h2, h3, (h5 .rdi (pad_rdi P)).trans hdi,
+      by rw [pad_depth P, hsp] at h4; exact h4, fun msg hm' hp => ?_⟩
   simp only [Proof.Sha3.padX86_64, gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
     gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp),
     gpr_ce _ _ _ (by decide : Reg.rcx ≠ .rsp), State.withRegions_mem, hdi, hsi, hcx,
@@ -616,23 +636,23 @@ theorem finSqz_cov {st op sc : Addr} {len : Nat} {t : State}
     · exact ⟨⟨sc, 656⟩, by simp [hwr], 0, by simp, by simp⟩
 
 /-- The call of `squeeze`, from position 0, for `len` bytes into `out`. -/
-theorem finSqzCall {st op sc B : Addr} {len rate : Nat} (hL : Lay st op sc B len) (hr : rate ∈ rates)
+theorem finSqzCall (P : Permutation) {st op sc B : Addr} {len rate : Nat} (hL : Lay st op sc B len) (hr : rate ∈ rates)
     (hl : len < 2 ^ 32) {t : State} (hwr : t.wr = [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 656⟩])
     (hdi : t.gpr .rdi = st) (hsi : t.gpr .rsi = BitVec.ofNat 64 rate) (hdx : t.gpr .rdx = 0)
     (hcx : t.gpr .rcx = op) (h8 : t.gpr .r8 = BitVec.ofNat 64 len) (h9 : t.gpr .r9 = sc)
     (hsp : t.gpr .rsp = B + BitVec.ofNat 64 16) :
-    WP isa (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze) t fun u =>
+    WP isa (Impl.Sha3.X86_64.Stream.squeezeCall P.callee) t fun u =>
       u.rd = t.rd ∧ u.wr = t.wr ∧ (∀ r ∈ calleeSaved, u.gpr r = t.gpr r) ∧
       Frame [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩, below (B + BitVec.ofNat 64 16) 16] t.mem u.mem ∧
       bytesAt u.mem op len = Spec.Sha3.squeezeFrom rate (stateAt t.mem st) 0 len := by
   obtain hr64 : rate < 2 ^ 64 := by simp [rates] at hr; omega_using [hr]
   obtain hl64 : len < 2 ^ 64 := by omega_using [hl]
   obtain ⟨r1, -⟩ := call_disj hL.stk_st
-  refine WP.call (k := Proof.Sha3.squeezeX86_64) Stream.Squeeze.squeeze_correct squeeze_nosp
-    (by rw [squeeze_depth]; decide) (rd := []) (wr := [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩])
+  refine WP.call (k := Proof.Sha3.squeezeX86_64) (Stream.Squeeze.squeezeWith_correct P) (squeeze_nosp P)
+    (by rw [squeeze_depth P]; decide) (rd := []) (wr := [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩])
     (finSqz_pre hL hr hl hdi hsi hdx hcx h8 h9 hsp) (finSqz_cov hwr).1 (finSqz_cov hwr).2
     fun u h1 h2 h3 h4 _ ⟨s₂, hm, _, hpost, _⟩ => ⟨h1, h2, h3,
-      by rw [squeeze_depth, hsp] at h4; exact h4, ?_⟩
+      by rw [squeeze_depth P, hsp] at h4; exact h4, ?_⟩
   simp only [gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
     gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp),
     gpr_ce _ _ _ (by decide : Reg.rcx ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.r8 ≠ .rsp),
@@ -902,9 +922,9 @@ theorem finCopyCall {st op sc B : Addr} {len rate : Nat}
 
 /-- `finBody` meets `finX86_64`, and keeps the callee-saved registers and the
 return address. -/
-theorem finBody_correct {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
+theorem finBody_correct (P : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
     (_hl : H.len < 2 ^ 32) (hlen : H.len ≤ H.rate) (hmod : H.len % 8 = 0 ∨ H.len % 8 = 4) {s : State} (hp : (finX86_64 H).pre s) :
-    WP isa (finBody H.rate H.len) s fun s' => gprPreserved s s' ∧ (finX86_64 H).post s s' := by
+    WP isa (finBody P.callee H.rate H.len) s fun s' => gprPreserved s s' ∧ (finX86_64 H).post s s' := by
   obtain ⟨p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12⟩ := hp
   obtain hr' : H.rate < 2 ^ 32 := by simp [rates] at hr; omega_using [hr]
   -- The layout, with `B` the bottom of the stack the calls use.
@@ -930,7 +950,7 @@ theorem finBody_correct {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate 
     t8, toth⟩ => ?_)
   obtain tsp : t.gpr .rsp = B + BitVec.ofNat 64 16 := by rw [toth _ (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide), hsp]
-  refine WP.seq (WP.mono (finPadCall hL hr (by rw [twr, p2]) tdi tsi (by rw [tdx]; exact p12) tcx t8 tsp)
+  refine WP.seq (WP.mono (finPadCall P hL hr (by rw [twr, p2]) tdi tsi (by rw [tdx]; exact p12) tcx t8 tsp)
     fun u ⟨urd, uwr, ucs, udi, uf, upad⟩ => ?_)
   obtain u12 : u.gpr .r12 = s.gpr .rcx := by rw [ucs .r12 (by decide), t12]
   obtain ubp : u.gpr .rbp = s.gpr .rdx := by rw [ucs .rbp (by decide), tbp]
@@ -1045,27 +1065,27 @@ theorem g1_ok {H : Spec.Sha3.HashFn} (hr : H.rate < 2 ^ 32) {σ : State} (hp : (
     ⟨h1, h2, h5, h9, h8, h10, h11, h6, h7, h12 _ (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide)⟩
 
-theorem g2_ok {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) {σ t : State} (hp : (finX86_64 H).pre σ)
+theorem g2_ok (P : Permutation) {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) {σ t : State} (hp : (finX86_64 H).pre σ)
     (h : G1 H.rate σ t) :
-    WP isa (.call "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad) t (G2 σ) := by
+    WP isa (Impl.Sha3.X86_64.Stream.padCall P.callee) t (G2 σ) := by
   obtain ⟨hL, hsp⟩ := lay_of_pre hp
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
-  refine WP.mono (finPadCall hL hr (by rw [h2, hp.2.1]) h3 h4 (by rw [h5]; exact hp.2.2.2.2.2.2.2.2.2.2.2)
+  refine WP.mono (finPadCall P hL hr (by rw [h2, hp.2.1]) h3 h4 (by rw [h5]; exact hp.2.2.2.2.2.2.2.2.2.2.2)
     h6 h7 (by rw [h10, ← hsp])) fun u ⟨u1, u2, u3, u4, _, _⟩ => ⟨by rw [u1, h1], by rw [u2, h2], u4,
       by rw [u3 .r12 (by decide), h8], by rw [u3 .rbp (by decide), h9], by rw [u3 .rsp (by decide), h10]⟩
 
 /-- `finBody`'s constant time, from the taint analysis of its three blocks
 (which the instances decide) and the constant time of the calls. -/
-theorem finBody_ct {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 32)
+theorem finBody_ct (P : Permutation) {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 32)
     {h₁ h₂ : VG.Taint.Hint X86_64.Taint.T}
     (hb₁ : (X86_64.taint.check (finTaint H.len) (.block (finPadArgs H.rate)) h₁).isSome = true)
     (hb₂ : (X86_64.taint.check (X86_64.Taint.ofRegs [.rdi, .rbp, .r12])
       (.seq (.block (finCopy H.len)) (.block finRestore)) h₂).isSome = true) :
-    ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody H.rate H.len) := by
+    ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody P.callee H.rate H.len) := by
   obtain hr' : H.rate < 2 ^ 32 := by simp [rates] at hr; omega_using [hr]
   intro σ₁ σ₂ t₁ t₂ σ₁' σ₂' p₁ p₂ hp e₁ e₂
   obtain ⟨q1, q2, q3, q4, q5⟩ := hp
-  obtain hP : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (finBody H.rate H.len) fun _ _ => True := by
+  obtain hP : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (finBody P.callee H.rate H.len) fun _ _ => True := by
     unfold finBody
     -- The first block.
     refine RelCT.seq (RelCT.wp (F₁ := G1 H.rate σ₁) (F₂ := G1 H.rate σ₂)
@@ -1074,8 +1094,8 @@ theorem finBody_ct {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 
       fun a b ⟨ea, eb⟩ => by subst ea eb; exact ⟨g1_ok hr' p₁, g1_ok hr' p₂⟩) ?_
     -- The call of `pad`.
     refine RelCT.seq (RelCT.wp (F₁ := G2 σ₁) (F₂ := G2 σ₂)
-      (RelCT.call Stream.Pad.pad_correct Stream.Pad.pad_ct [] [⟨σ₁.gpr .rdi, 200⟩, ⟨σ₁.gpr .rcx, 640⟩]
-        fun a b ⟨_, ha, hb⟩ => ?_) fun a b ⟨_, ha, hb⟩ => ⟨g2_ok hr p₁ ha, g2_ok hr p₂ hb⟩) ?_
+      (RelCT.call (Stream.Pad.padWith_correct P) P.padCt [] [⟨σ₁.gpr .rdi, 200⟩, ⟨σ₁.gpr .rcx, 640⟩]
+        fun a b ⟨_, ha, hb⟩ => ?_) fun a b ⟨_, ha, hb⟩ => ⟨g2_ok P hr p₁ ha, g2_ok P hr p₂ hb⟩) ?_
     · obtain ⟨hL₁, hs₁⟩ := lay_of_pre p₁
       obtain ⟨hL₂, hs₂⟩ := lay_of_pre p₂
       obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩ := ha
@@ -1103,14 +1123,41 @@ theorem finBody_ct {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 
 
 /-! ### `Verified` -/
 
-theorem finBody_verified' {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
+/-! ### The code with any permutation, from the code with a hole -/
+
+theorem update_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
+    (update c rate).eraseNames = Code.fillDeep c.code.eraseNames (update hole rate).eraseNames := by
+  kernel_rfl
+
+theorem absorb_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
+    (absorb c rate).eraseNames = Code.fillDeep c.code.eraseNames (absorb hole rate).eraseNames := by
+  kernel_rfl
+
+theorem xofFinalize_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
+    (xofFinalize c rate).eraseNames = Code.fillDeep c.code.eraseNames (xofFinalize hole rate).eraseNames := by
+  kernel_rfl
+
+theorem xofSqueeze_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
+    (xofSqueeze c rate).eraseNames = Code.fillDeep c.code.eraseNames (xofSqueeze hole rate).eraseNames := by
+  kernel_rfl
+
+theorem finalize_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate len : Nat) :
+    (finalize c rate len).eraseNames = Code.fillDeep c.code.eraseNames (finalize hole rate len).eraseNames := by
+  kernel_rfl
+
+theorem finBody_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate len : Nat) :
+    (finBody c rate len).eraseNames = Code.fillDeep c.code.eraseNames (finBody hole rate len).eraseNames := by
+  kernel_rfl
+
+
+theorem finBody_verified' (P : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
     (hl : H.len < 2 ^ 32) (hlen : H.len ≤ H.rate) (hmod : H.len % 8 = 0 ∨ H.len % 8 = 4)
-    (hmx : (finBody H.rate H.len).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hct : ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody H.rate H.len))
+    (hmx : (finBody P.callee H.rate H.len).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hct : ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody P.callee H.rate H.len))
     (hsat : ∃ s, (finX86_64 H).pre s) :
-    Verified X86_64.target (finBody H.rate H.len) (finX86_64 H) := by
+    Verified X86_64.target (finBody P.callee H.rate H.len) (finX86_64 H) := by
   refine Verified.of_correct (fun s hs => ?_) hct (Contract.Implies.refl hsat)
-  obtain ⟨t, s', he, h⟩ := finBody_correct hH hr hl hlen hmod hs
+  obtain ⟨t, s', he, h⟩ := finBody_correct P hH hr hl hlen hmod hs
   exact ⟨t, s', he, abiPreserved_of_exec hmx he h.1, h.2⟩
 
 /-- A state satisfying `finX86_64`'s precondition. -/
@@ -1121,13 +1168,13 @@ def finSat (len : Nat) : State :=
     rd := []
     wr := [⟨0x1000, 200⟩, ⟨0x2000, len⟩, ⟨0x3000, 656⟩] }
 
-theorem finBody_verified {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
+theorem finBody_verified (P : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
     (hl : H.len < 2 ^ 32) (hlen : H.len ≤ H.rate) (hmod : H.len % 8 = 0 ∨ H.len % 8 = 4)
-    (hmx : (finBody H.rate H.len).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hct : ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody H.rate H.len))
+    (hmx : (finBody P.callee H.rate H.len).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hct : ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody P.callee H.rate H.len))
     (hsat : ∃ s, (finX86_64 H).pre s) (hsat' : ∃ s, (finScratchContract X86_64.abi H 82 16).pre s) :
-    Verified X86_64.target (finBody H.rate H.len) (finScratchContract X86_64.abi H 82 16) :=
-  (finBody_verified' hH hr hl hlen hmod hmx hct hsat).of_implies
+    Verified X86_64.target (finBody P.callee H.rate H.len) (finScratchContract X86_64.abi H 82 16) :=
+  (finBody_verified' P hH hr hl hlen hmod hmx hct hsat).of_implies
     { pre := by sig_implies_pre [VG.Proof.Sha3.Instances.finScratchContract, VG.Proof.Sha3.Instances.finScratchSig, Spec.Sha3.finalizePre,
           Spec.Sha3.finalizePost, finX86_64, X86_64.abi, X86_64.argRegs]
       post := by sig_implies_post [VG.Proof.Sha3.Instances.finScratchContract, VG.Proof.Sha3.Instances.finScratchSig, Spec.Sha3.finalizePre,
@@ -1136,90 +1183,94 @@ theorem finBody_verified {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate
           Spec.Sha3.finalizePost, finX86_64, X86_64.abi, X86_64.argRegs]
       sat := hsat' }
 
-theorem finalize_verified {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
+theorem finalize_verified (P : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
     (hl : H.len < 2 ^ 32) (hlen : H.len ≤ H.rate) (hmod : H.len % 8 = 0 ∨ H.len % 8 = 4)
-    (hmx : (finBody H.rate H.len).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hct : ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody H.rate H.len))
+    (hmx : (finBody P.callee H.rate H.len).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hct : ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody P.callee H.rate H.len))
     (hsat : ∃ s, (finX86_64 H).pre s) (hsat' : ∃ s, (finScratchContract X86_64.abi H 82 16).pre s)
-    (hsp : (finBody H.rate H.len).all (fun i => !isa.writesSp i) = true)
-    (hd : (finBody H.rate H.len).x86_64Depth ≤ 16)
+    (hsp : (finBody P.callee H.rate H.len).all (fun i => !isa.writesSp i) = true)
+    (hd : (finBody P.callee H.rate H.len).x86_64Depth ≤ 16)
     (hsat'' : ∃ s, (Spec.Sha3.finalizeContract X86_64.abi H 680).pre s) :
-    Verified X86_64.target (finalize H.rate H.len) (Spec.Sha3.finalizeContract X86_64.abi H 680) :=
+    Verified X86_64.target (finalize P.callee H.rate H.len) (Spec.Sha3.finalizeContract X86_64.abi H 680) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.Sha3.Instances.finalizePostOut_local _ _) (sig := Spec.Sha3.finalizeSig H.len) (nm := "scratch") (e := .u64)
     (n := 82) (pre := Spec.Sha3.finalizePre H X86_64.abi.ptrBits)
     (post := Spec.Sha3.finalizePost H X86_64.abi.ptrBits) (wa := true) (stack := 16)
-    (bytes := 664) (finBody_verified hH hr hl hlen hmod hmx hct hsat hsat') (by exact (by decide : 3 < 6))
+    (bytes := 664) (finBody_verified P hH hr hl hlen hmod hmx hct hsat hsat') (by exact (by decide : 3 < 6))
     (by decide) (by decide) hsp hd hsat'' rfl
 
 /-! ### The instances -/
 
 /-- `finalize`'s constant time for an instance, from the taint analysis of
 its blocks. -/
-macro "fin_ct" : term => `(finBody_ct (by decide) (by decide)
+macro "fin_ct" p:term:max : term => `(finBody_ct $p (by decide) (by decide)
   (by taint_decide_weak VG.Proof.Sha3.X86_64.dropRC) (by taint_decide_weak VG.Proof.Sha3.X86_64.dropRC))
 
-theorem finalize_sha3_224 :
-    Verified X86_64.target (finalize Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len)
+theorem finalize_sha3_224 (P : Permutation) :
+    Verified X86_64.target (finalize P.callee Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len)
       (Spec.Sha3.finalizeContract X86_64.abi Spec.Sha3.hashSha3_224 680) :=
-  finalize_verified VG.Proof.Sha3.Instances.sha3_224_sponge (by decide) (by decide) (by decide) (by decide) (by decide +kernel) fin_ct
+  finalize_verified P VG.Proof.Sha3.Instances.sha3_224_sponge (by decide) (by decide) (by decide) (by decide) (Code.allInstrs_of_fillDeep (finBody_fill _ _ _) P.noMx (by decide +kernel)) (fin_ct P)
     (by implies_sat [finX86_64, Spec.Sha3.hashSha3_224] [finSat, Stream.Absorb.sat] using finSat 28)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract, VG.Proof.Sha3.Instances.finScratchSig, Spec.Sha3.finalizePre, Spec.Sha3.finalizePost,
       X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_224] [finSat, Stream.Absorb.sat] using finSat 28)
-    (Code.all_of_spTest (by decide +kernel)) (by decide +kernel)
+    (Code.all_of_fillDeep (finBody_fill _ _ _) P.spSafe (Code.all_of_spTest (by decide +kernel)))
+    (Code.x86_64Depth_le_of_fillDeep (finBody_fill _ _ _) P.noStack (by decide +kernel))
     (by implies_sat [Spec.Sha3.finalizeContract, Spec.Sha3.finalizeSig, Spec.Sha3.finalizePre,
       Spec.Sha3.finalizePost, X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_224] [finSat, Stream.Absorb.sat]
       using { finSat 28 with wr := [⟨0x1000, 200⟩, ⟨0x2000, 28⟩] })
 
-theorem finalize_sha3_256 :
-    Verified X86_64.target (finalize Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len)
+theorem finalize_sha3_256 (P : Permutation) :
+    Verified X86_64.target (finalize P.callee Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len)
       (Spec.Sha3.finalizeContract X86_64.abi Spec.Sha3.hashSha3_256 680) :=
-  finalize_verified VG.Proof.Sha3.Instances.sha3_256_sponge (by decide) (by decide) (by decide) (by decide) (by decide +kernel) fin_ct
+  finalize_verified P VG.Proof.Sha3.Instances.sha3_256_sponge (by decide) (by decide) (by decide) (by decide) (Code.allInstrs_of_fillDeep (finBody_fill _ _ _) P.noMx (by decide +kernel)) (fin_ct P)
     (by implies_sat [finX86_64, Spec.Sha3.hashSha3_256] [finSat, Stream.Absorb.sat] using finSat 32)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract, VG.Proof.Sha3.Instances.finScratchSig, Spec.Sha3.finalizePre, Spec.Sha3.finalizePost,
       X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_256] [finSat, Stream.Absorb.sat] using finSat 32)
-    (Code.all_of_spTest (by decide +kernel)) (by decide +kernel)
+    (Code.all_of_fillDeep (finBody_fill _ _ _) P.spSafe (Code.all_of_spTest (by decide +kernel)))
+    (Code.x86_64Depth_le_of_fillDeep (finBody_fill _ _ _) P.noStack (by decide +kernel))
     (by implies_sat [Spec.Sha3.finalizeContract, Spec.Sha3.finalizeSig, Spec.Sha3.finalizePre,
       Spec.Sha3.finalizePost, X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_256] [finSat, Stream.Absorb.sat]
       using { finSat 32 with wr := [⟨0x1000, 200⟩, ⟨0x2000, 32⟩] })
 
-theorem finalize_sha3_384 :
-    Verified X86_64.target (finalize Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len)
+theorem finalize_sha3_384 (P : Permutation) :
+    Verified X86_64.target (finalize P.callee Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len)
       (Spec.Sha3.finalizeContract X86_64.abi Spec.Sha3.hashSha3_384 680) :=
-  finalize_verified VG.Proof.Sha3.Instances.sha3_384_sponge (by decide) (by decide) (by decide) (by decide) (by decide +kernel) fin_ct
+  finalize_verified P VG.Proof.Sha3.Instances.sha3_384_sponge (by decide) (by decide) (by decide) (by decide) (Code.allInstrs_of_fillDeep (finBody_fill _ _ _) P.noMx (by decide +kernel)) (fin_ct P)
     (by implies_sat [finX86_64, Spec.Sha3.hashSha3_384] [finSat, Stream.Absorb.sat] using finSat 48)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract, VG.Proof.Sha3.Instances.finScratchSig, Spec.Sha3.finalizePre, Spec.Sha3.finalizePost,
       X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_384] [finSat, Stream.Absorb.sat] using finSat 48)
-    (Code.all_of_spTest (by decide +kernel)) (by decide +kernel)
+    (Code.all_of_fillDeep (finBody_fill _ _ _) P.spSafe (Code.all_of_spTest (by decide +kernel)))
+    (Code.x86_64Depth_le_of_fillDeep (finBody_fill _ _ _) P.noStack (by decide +kernel))
     (by implies_sat [Spec.Sha3.finalizeContract, Spec.Sha3.finalizeSig, Spec.Sha3.finalizePre,
       Spec.Sha3.finalizePost, X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_384] [finSat, Stream.Absorb.sat]
       using { finSat 48 with wr := [⟨0x1000, 200⟩, ⟨0x2000, 48⟩] })
 
-theorem finalize_sha3_512 :
-    Verified X86_64.target (finalize Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len)
+theorem finalize_sha3_512 (P : Permutation) :
+    Verified X86_64.target (finalize P.callee Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len)
       (Spec.Sha3.finalizeContract X86_64.abi Spec.Sha3.hashSha3_512 680) :=
-  finalize_verified VG.Proof.Sha3.Instances.sha3_512_sponge (by decide) (by decide) (by decide) (by decide) (by decide +kernel) fin_ct
+  finalize_verified P VG.Proof.Sha3.Instances.sha3_512_sponge (by decide) (by decide) (by decide) (by decide) (Code.allInstrs_of_fillDeep (finBody_fill _ _ _) P.noMx (by decide +kernel)) (fin_ct P)
     (by implies_sat [finX86_64, Spec.Sha3.hashSha3_512] [finSat, Stream.Absorb.sat] using finSat 64)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract, VG.Proof.Sha3.Instances.finScratchSig, Spec.Sha3.finalizePre, Spec.Sha3.finalizePost,
       X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_512] [finSat, Stream.Absorb.sat] using finSat 64)
-    (Code.all_of_spTest (by decide +kernel)) (by decide +kernel)
+    (Code.all_of_fillDeep (finBody_fill _ _ _) P.spSafe (Code.all_of_spTest (by decide +kernel)))
+    (Code.x86_64Depth_le_of_fillDeep (finBody_fill _ _ _) P.noStack (by decide +kernel))
     (by implies_sat [Spec.Sha3.finalizeContract, Spec.Sha3.finalizeSig, Spec.Sha3.finalizePre,
       Spec.Sha3.finalizePost, X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_512] [finSat, Stream.Absorb.sat]
       using { finSat 64 with wr := [⟨0x1000, 200⟩, ⟨0x2000, 64⟩] })
 
-theorem finalize_shake128 :
-    Verified X86_64.target (xofFinalize Spec.Sha3.xofShake128.rate) (Spec.Sha3.xofFinalizeContract X86_64.abi Spec.Sha3.xofShake128 656) :=
-  xofFinalize_verified VG.Proof.Sha3.Instances.shake128_sponge (by decide)
+theorem finalize_shake128 (P : Permutation) :
+    Verified X86_64.target (xofFinalize P.callee Spec.Sha3.xofShake128.rate) (Spec.Sha3.xofFinalizeContract X86_64.abi Spec.Sha3.xofShake128 656) :=
+  xofFinalize_verified P VG.Proof.Sha3.Instances.shake128_sponge (by decide)
 
-theorem squeeze_shake128 :
-    Verified X86_64.target (xofSqueeze Spec.Sha3.xofShake128.rate) (Spec.Sha3.xofSqueezeContract X86_64.abi Spec.Sha3.xofShake128 656) :=
-  xofSqueeze_verified (by decide)
+theorem squeeze_shake128 (P : Permutation) :
+    Verified X86_64.target (xofSqueeze P.callee Spec.Sha3.xofShake128.rate) (Spec.Sha3.xofSqueezeContract X86_64.abi Spec.Sha3.xofShake128 656) :=
+  xofSqueeze_verified P (by decide)
 
-theorem finalize_shake256 :
-    Verified X86_64.target (xofFinalize Spec.Sha3.xofShake256.rate) (Spec.Sha3.xofFinalizeContract X86_64.abi Spec.Sha3.xofShake256 656) :=
-  xofFinalize_verified VG.Proof.Sha3.Instances.shake256_sponge (by decide)
+theorem finalize_shake256 (P : Permutation) :
+    Verified X86_64.target (xofFinalize P.callee Spec.Sha3.xofShake256.rate) (Spec.Sha3.xofFinalizeContract X86_64.abi Spec.Sha3.xofShake256 656) :=
+  xofFinalize_verified P VG.Proof.Sha3.Instances.shake256_sponge (by decide)
 
-theorem squeeze_shake256 :
-    Verified X86_64.target (xofSqueeze Spec.Sha3.xofShake256.rate) (Spec.Sha3.xofSqueezeContract X86_64.abi Spec.Sha3.xofShake256 656) :=
-  xofSqueeze_verified (by decide)
+theorem squeeze_shake256 (P : Permutation) :
+    Verified X86_64.target (xofSqueeze P.callee Spec.Sha3.xofShake256.rate) (Spec.Sha3.xofSqueezeContract X86_64.abi Spec.Sha3.xofShake256 656) :=
+  xofSqueeze_verified P (by decide)
 
 end VG.Proof.Sha3.X86_64.Instances

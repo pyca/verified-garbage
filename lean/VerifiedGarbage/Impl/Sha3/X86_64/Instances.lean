@@ -41,13 +41,13 @@ def updateArgs (rate : Nat) : List Instr :=
   [.mov .r9 (.reg .r8), .mov .r8 (.reg .rcx), .mov .rcx (.reg .rdx), .mov .rdx (.reg .rsi),
     .mov32 .rsi (.imm (BitVec.ofNat 32 rate))]
 
-def update (rate : Nat) : Prog isa := .seq (.block (updateArgs rate)) Stream.absorb
+def update (c : Stream.Callee) (rate : Nat) : Prog isa := .seq (.block (updateArgs rate)) (Stream.absorbWith c)
 
 /-- `absorb rate (state = rdi, pos = rsi, data = rdx, len = rcx)`: `update`,
 with its working space `scratch` in a frame of 648 bytes on the stack, passed
 in `r8` (`withStackScratch`), so that it is left in no memory of the caller's. -/
-def absorb (rate : Nat) : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratch 648 .r8 (update rate)
+def absorb (c : Stream.Callee) (rate : Nat) : Prog isa :=
+  Impl.StackScratch.X86_64.withStackScratch 648 .r8 (update c rate)
 
 /-- SHAKE's `finalize`'s arguments, with the working space in `rdx`, moved to
 `pad`'s: the working space to `r8`, `pos` to `rdx`, `rate` into `rsi` and
@@ -56,11 +56,11 @@ def xofPadArgs (rate : Nat) : List Instr :=
   [.mov .r8 (.reg .rdx), .mov .rdx (.reg .rsi), .mov32 .rsi (.imm (BitVec.ofNat 32 rate)),
     .mov32 .rcx (.imm 0x1f)]
 
-def xofFinalize (rate : Nat) : Prog isa :=
-  StackScratch.X86_64.withStackScratch 648 .rdx (.seq (.block (xofPadArgs rate)) Stream.pad)
+def xofFinalize (c : Stream.Callee) (rate : Nat) : Prog isa :=
+  StackScratch.X86_64.withStackScratch 648 .rdx (.seq (.block (xofPadArgs rate)) (Stream.padWith c))
 
-def xofSqueeze (rate : Nat) : Prog isa :=
-  StackScratch.X86_64.withStackScratch 648 .r8 (.seq (.block (updateArgs rate)) Stream.squeeze)
+def xofSqueeze (c : Stream.Callee) (rate : Nat) : Prog isa :=
+  StackScratch.X86_64.withStackScratch 648 .r8 (.seq (.block (updateArgs rate)) (Stream.squeezeWith c))
 
 /-- Save `r12` and `rbp` in `scratch[640..656)`, keep `scratch` in `r12` and
 `out` in `rbp`, and move the arguments to `pad`'s: `pos` to `rdx`, `rate`
@@ -93,12 +93,12 @@ def finCopy (len : Nat) : List Instr :=
        .store32 (at_ .rbp (8 * (len / 8))) .rax]
     else []
 
-def finBody (rate len : Nat) : Prog isa :=
+def finBody (c : Stream.Callee) (rate len : Nat) : Prog isa :=
   .seq (.block (finPadArgs rate)) <|
-  .seq (.call "vg_keccak_pad_scratch" Stream.pad) <|
+  .seq (Stream.padCall c) <|
   .seq (.block (finCopy len)) (.block finRestore)
 
-def finalize (rate len : Nat) : Prog isa :=
-  StackScratch.X86_64.withStackScratch 664 .rcx (finBody rate len)
+def finalize (c : Stream.Callee) (rate len : Nat) : Prog isa :=
+  StackScratch.X86_64.withStackScratch 664 .rcx (finBody c rate len)
 
 end VG.Impl.Sha3.X86_64.Instances
