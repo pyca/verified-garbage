@@ -40,62 +40,71 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The callees of the words above the return address are the variant's
-(`slotNames`), but for the dot product (slot 2), whose name depends on the
-parameter set. -/
+(`slotNames`), but for the dot product (slot 2) and the sampler of `y` (slot 7),
+whose names depend on the parameter set. -/
 def SlotsOk (P : Prims) (SL : List String) : Prop :=
-  ∀ i, i ≠ 2 → P.viaSlots = true → SL[i]? = (slotNames P 0)[i]?
+  ∀ i, i ≠ 2 → i ≠ 7 → P.viaSlots = true → SL[i]? = (slotNames P 0)[i]?
 
 section
 variable {P : Prims} {SL : List String} (h : SlotsOk P SL)
 include h
 
 theorem SlotsOk.ntt : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt" ++ P.nsfx) :=
-  fun hv => (h 0 (by decide) hv).trans rfl
+  fun hv => (h 0 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) :=
-  fun hv => (h 1 (by decide) hv).trans rfl
+  fun hv => (h 1 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.mul : P.viaSlots = true → SL[3]? = some ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) :=
-  fun hv => (h 3 (by decide) hv).trans rfl
+  fun hv => (h 3 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.add : P.viaSlots = true → SL[4]? = some ("vg_mldsa_add" ++ P.asfx) :=
-  fun hv => (h 4 (by decide) hv).trans rfl
+  fun hv => (h 4 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.sub : P.viaSlots = true → SL[5]? = some ("vg_mldsa_sub" ++ P.asfx) :=
-  fun hv => (h 5 (by decide) hv).trans rfl
+  fun hv => (h 5 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.rej8 : P.viaSlots = true → SL[6]? = some ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :=
-  fun hv => (h 6 (by decide) hv).trans rfl
-
-theorem SlotsOk.mask4 : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx) :=
-  fun hv => (h 7 (by decide) hv).trans rfl
+  fun hv => (h 6 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.highPack : P.viaSlots = true → SL[8]? = some ("vg_mldsa_high_pack" ++ P.asfx) :=
-  fun hv => (h 8 (by decide) hv).trans rfl
+  fun hv => (h 8 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.lowBits : P.viaSlots = true → SL[9]? = some ("vg_mldsa_low_bits" ++ P.asfx) :=
-  fun hv => (h 9 (by decide) hv).trans rfl
+  fun hv => (h 9 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.normLt : P.viaSlots = true → SL[10]? = some ("vg_mldsa_norm_lt" ++ P.asfx) :=
-  fun hv => (h 10 (by decide) hv).trans rfl
+  fun hv => (h 10 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.makeHint : P.viaSlots = true → SL[11]? = some ("vg_mldsa_make_hint" ++ P.asfx) :=
-  fun hv => (h 11 (by decide) hv).trans rfl
+  fun hv => (h 11 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.addWin : P.viaSlots = true → SL[12]? = some ("vg_mldsa_add_windows" ++ P.asfx) :=
-  fun hv => (h 12 (by decide) hv).trans rfl
+  fun hv => (h 12 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_bit_unpack" ++ P.asfx) :=
-  fun hv => (h 13 (by decide) hv).trans rfl
+  fun hv => (h 13 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitPack : P.viaSlots = true → SL[14]? = some ("vg_mldsa_bit_pack" ++ P.asfx) :=
-  fun hv => (h 14 (by decide) hv).trans rfl
+  fun hv => (h 14 (by decide) (by decide) hv).trans rfl
 
 end
 
-/-- The callee of slot 2 is the dot product of the parameter set's `ℓ`. -/
+/-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, and that of slot 7 its sampler of
+`y`. -/
 abbrev DotSl (P : Prims) (p : Spec.MlDsa.Params) (SL : List String) : Prop :=
-  P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx)
+  P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) ∧ SL[7]? = some (maskName p.ℓ ++ P.sfx)
+
+theorem DotSl.dot {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
+    P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) := fun hv => (h hv).1
+
+theorem DotSl.mask4 {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hl : p.ℓ % 4 ≠ 3) :
+    P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx) := fun hv => by
+  rw [(h hv).2, maskName, ite_eq_right hl]
+
+theorem DotSl.mask8 {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hl : p.ℓ % 4 = 3) :
+    P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly8" ++ P.sfx) := fun hv => by
+  rw [(h hv).2, maskName, ite_eq_left hl]
 
 /-- What the proofs need of the implementations `P` of the primitives, with
 `D` bytes of stack for each call. -/
@@ -115,6 +124,7 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   hintBitPack : Callee (fun S => hintBitPackContract X86_64.abi S) D P.hintBitPack
   rej8 : Callee (fun S => rejNTT8Contract X86_64.abi S) D P.rej8
   expandMask4 : Callee (fun S => expandMask4Contract X86_64.abi S) D P.expandMask4
+  expandMask8 : Callee (fun S => expandMask8Contract X86_64.abi S) D P.expandMask8
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c)
   addWin : Callee (fun S => addWindowsContract X86_64.abi S) D P.addWin
   windows : Callee (fun S => windowsContract X86_64.abi S) D P.windows

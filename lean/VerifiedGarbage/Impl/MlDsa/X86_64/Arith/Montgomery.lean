@@ -98,6 +98,7 @@ def Backend.avx2Combined : Backend :=
     Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.W1.useHintPack true, Sample.Rej8.rej8 (some false),
     Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", true, dotAvx2 4, dotAvx2 5, dotAvx2 6, dotAvx2 7,
     dotAvx2 8, Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2,
-    Round.RowPack.rowPack true, Pack.bitPackAvx2, Sample.rejBoundedAvx2, "_avx2", "_avx2"⟩
+    Round.RowPack.rowPack true, Pack.bitPackAvx2, Sample.rejBoundedAvx2, "_avx2", "_avx2",
+    Sample.Mask8.expandMask8 (some false)⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

@@ -50,6 +50,8 @@ structure Prims where
   rej8 : Prog isa
   /-- `vg_mldsa_expand_mask_poly4` -/
   expandMask4 : Prog isa
+  /-- `vg_mldsa_expand_mask_poly8` -/
+  expandMask8 : Prog isa := .block []
   /-- What the names of the polynomial arithmetic's functions end with (`Arith.Backend`). -/
   sfx : String := ""
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
@@ -84,8 +86,9 @@ seeds of `vg_mldsa_rej_ntt_poly8` (`RS8`, 272 bytes) at 1152; the four
 seeds of `vg_mldsa_expand_mask_poly4` (`MS4`, 264 bytes) at 1424; the
 offsets of the challenge's windows (`WN`, 244 bytes) at 1696; the
 encoding of `w₁` (`W1`, up to 1024 bytes) at 2048; the working space of
-the primitives (`PS`, 2048 bytes) at 3072; and polynomials of 1024 bytes
-from 5120 (`P i`). -/
+the primitives (`PS`, 2048 bytes) at 3072, whose first 528 bytes also hold
+the eight seeds of `vg_mldsa_expand_mask_poly8` (`MS8`) until it is called;
+and polynomials of 1024 bytes from 5120 (`P i`). -/
 
 def oSV : Nat := 840
 def oCNT : Nat := 888
@@ -98,6 +101,7 @@ def oMS4 : Nat := 1424
 def oWN : Nat := 1696
 def oW1 : Nat := 2048
 def oPS : Nat := 3072
+def oMS8 : Nat := 3072
 /-- Polynomial `i`. -/
 def oP (i : Nat) : Nat := 5120 + 1024 * i
 
@@ -241,6 +245,11 @@ with the working space `w`. -/
 def mask4At (gamma1 : Nat) (a w : Ptr) : Prog isa :=
   callV P.viaSlots 7 ("vg_mldsa_expand_mask_poly4" ++ P.sfx) P.expandMask4 [.ptr (sc oMS4), .imm gamma1, .ptr a, .ptr w]
 
+/-- `vg_mldsa_expand_mask_poly8` from the seeds at `MS8`, to the eight polynomials from `a`, with the
+working space `w`. -/
+def mask8At (gamma1 : Nat) (a w : Ptr) : Prog isa :=
+  callV P.viaSlots 7 ("vg_mldsa_expand_mask_poly8" ++ P.sfx) P.expandMask8 [.ptr (sc oMS8), .imm gamma1, .ptr a, .ptr w]
+
 /-- `SampleInBall` of the `len` bytes at `CT` to `c`. -/
 def ballAt (len tau : Nat) (c : Ptr) : Prog isa :=
   callP "vg_mldsa_sample_in_ball" P.ball [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)]
@@ -286,6 +295,11 @@ abbrev smallTableName (eta : Nat) : String :=
 def smallTableAt (eta : Nat) (v e : Ptr) : Prog isa :=
   callP (smallTableName eta) (P.smallTable eta) [.ptr v, .ptr e]
 
+/-- The sampler of `y` that signing calls for `ℓ` polynomials of `y`: eight at a time if `ℓ mod 4 = 3`,
+and otherwise four at a time. -/
+def maskName (ℓ : Nat) : String :=
+  if ℓ % 4 = 3 then "vg_mldsa_expand_mask_poly8" else "vg_mldsa_expand_mask_poly4"
+
 /-- The variant callees the body calls by their words when `viaSlots`
 (`callV`), in the order of their words, for `ℓ` the number of products of
 each dot product (`dotAt`). -/
@@ -295,7 +309,7 @@ def slotNames (ℓ : Nat) : List String :=
     dotName ℓ ++ P.nsfx,
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_expand_mask_poly4" ++ P.sfx,
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, maskName ℓ ++ P.sfx,
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.asfx, "vg_mldsa_bit_unpack" ++ P.asfx,
     "vg_mldsa_bit_pack" ++ P.asfx]

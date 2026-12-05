@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.NormLt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.W1
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.RowPack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Mask8
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Streams4
 public import VerifiedGarbage.Proof.MlKem.X86_64.ArithOk
@@ -695,6 +696,16 @@ structure Mask4Ok (c : Prog isa) : Prop where
   ctl : ctlOk c = true
   sp : c.all (fun i => !isa.writesSp i) = true
 
+/-- What a caller needs of `vg_mldsa_expand_mask_poly8`, which calls three
+deep and takes 24 bytes of stack. -/
+structure Mask8Ok (c : Prog isa) : Prop where
+  ver : Verified X86_64.target c (Proof.MlDsa.expandMask8Contract X86_64.abi 24)
+  nosp : NoSp c
+  mx : c.allInstrs (fun i => !touchesMxcsr i) = true
+  depth : c.depth ≤ 3
+  ctl : ctlOk c = true
+  sp : c.all (fun i => !isa.writesSp i) = true
+
 /-- What a caller needs of `vg_mldsa_rej_bounded_poly`, which takes 16 bytes of stack. -/
 structure BoundedOk (c : Prog isa) : Prop where
   ver : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16)
@@ -729,6 +740,7 @@ structure BackendOk (B : Backend) : Prop where
   rowPack : FnOk (fun S => Proof.MlDsa.rowPackContract X86_64.abi S) B.rowPack
   bitPack : FnOk (fun S => Proof.MlDsa.bitPackContract X86_64.abi S) B.bitPack
   rejBounded : BoundedOk B.rejBounded
+  expandMask8 : Mask8Ok B.expandMask8
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -759,6 +771,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   rowPack : X86_64.Scrub.calleeSide B.rowPack k 24 = true
   bitPack : X86_64.Scrub.calleeSide B.bitPack k 24 = true
   rejBounded : X86_64.Scrub.calleeSide B.rejBounded k 24 = true
+  expandMask8 : X86_64.Scrub.calleeSide B.expandMask8 k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -821,7 +834,7 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -858,7 +871,10 @@ def ArithImpl.sse2 : ArithImpl where
       unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       rowPack := FnOk.of_bits (Round.RowPack.row_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel) }
+      rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel)
+      expandMask8 :=
+        have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.sse2.expandMask8) (by lit_decide)
+        ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩ }
   features := []
   level := .sse
   sides := sse2_sides

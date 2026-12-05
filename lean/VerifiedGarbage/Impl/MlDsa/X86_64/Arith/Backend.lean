@@ -11,6 +11,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.RowPack
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask4
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask8
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Streams4
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 
@@ -76,6 +77,8 @@ structure Backend where
   /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt` and `vg_mldsa_dot4` to `8` end with: `asfx`, but for an
   implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
+  /-- `vg_mldsa_expand_mask_poly8`: eight polynomials of `ExpandMask` (named with `sfx`). -/
+  expandMask8 : Prog isa
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
@@ -83,7 +86,7 @@ def Backend.sse2 : Backend :=
     Round.lowBits, Round.normLt, Round.makeHint, Round.W1.useHintPack false, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
-    Sample.rejBoundedShort, "", ""⟩
+    Sample.rejBoundedShort, "", "", Sample.Mask8.expandMask8 none⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -99,6 +102,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], "", ""⟩
+    .block [], .block [], .block [], .block [], .block [], "", "", .block []⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

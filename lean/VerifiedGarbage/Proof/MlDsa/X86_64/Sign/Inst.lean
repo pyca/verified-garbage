@@ -60,6 +60,7 @@ def prims : Prims where
   hintBitPack := Impl.MlDsa.X86_64.Pack.hintBitPack
   rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 none
   expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4
+  expandMask8 := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 none
   addWin := Impl.MlDsa.X86_64.Arith.Small.addWindows false
   windows := Impl.MlDsa.X86_64.Arith.Small.windows
   smallTable := Impl.MlDsa.X86_64.Arith.Small.smallTable
@@ -76,6 +77,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     sub := B.sub
     rej8 := B.rej8
     expandMask4 := B.expandMask4
+    expandMask8 := B.expandMask8
     highPack := B.highPack
     lowBits := B.lowBits
     normLt := B.normLt
@@ -159,6 +161,10 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
     have := v.ok.expandMask4.depth
     show 8 * (v.code.expandMask4.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
+  expandMask8 := ⟨24, by decide, v.ok.expandMask8.ver, v.ok.expandMask8.nosp, v.ok.expandMask8.mx, by
+    have := v.ok.expandMask8.depth
+    show 8 * (v.code.expandMask8.depth + 1) ≤ signStack
+    unfold signStack; omega_using [this]⟩
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   addWin := calleeOf v.ok.addWin
   windows := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.windows) (by decide +kernel)
@@ -184,15 +190,20 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
 
 /-- The primitives, with the polynomial arithmetic of `v`, called directly. -/
 def prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) signStack [] :=
-  prims_okWithS v false [] fun _ _ h => Bool.noConfusion h
+  prims_okWithS v false [] fun _ _ _ h => Bool.noConfusion h
 
 /-- The callees named for the parameter set's `ℓ` are those the slots hold. -/
-theorem slotNames_ok (P : Prims) (ℓ : Nat) : SlotsOk P (slotNames P ℓ) := fun i hi _ =>
-  match i, hi with
-  | 0, _ => rfl
-  | 1, _ => rfl
-  | 2, h => absurd rfl h
-  | _ + 3, _ => rfl
+theorem slotNames_ok (P : Prims) (ℓ : Nat) : SlotsOk P (slotNames P ℓ) := fun i hi hi' _ =>
+  match i, hi, hi' with
+  | 0, _, _ => rfl
+  | 1, _, _ => rfl
+  | 2, h, _ => absurd rfl h
+  | 3, _, _ => rfl
+  | 4, _, _ => rfl
+  | 5, _, _ => rfl
+  | 6, _, _ => rfl
+  | 7, _, h => absurd rfl h
+  | _ + 8, _, _ => rfl
 
 /-- The primitives, with the polynomial arithmetic of `v`, called by their
 addresses, which the slots hold for the parameter set's `ℓ`. -/
