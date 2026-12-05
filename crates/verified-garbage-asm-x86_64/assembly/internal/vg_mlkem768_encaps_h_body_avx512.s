@@ -230,22 +230,22 @@ vg_mlkem768_encaps_h_body_avx512:
 	add rdi, 16336
 	mov rsi, rbx
 	add rsi, 10240
-	call {vg_mlkem16_cbd2_avx2}
+	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
 	add rdi, 16504
 	mov rsi, rbx
 	add rsi, 10752
-	call {vg_mlkem16_cbd2_avx2}
+	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
 	add rdi, 24528
 	mov rsi, rbx
 	add rsi, 11264
-	call {vg_mlkem16_cbd2_avx2}
+	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
 	add rdi, 24696
 	mov rsi, rbx
 	add rsi, 11776
-	call {vg_mlkem16_cbd2_avx2}
+	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
@@ -351,17 +351,17 @@ vg_mlkem768_encaps_h_body_avx512:
 	add rdi, 19712
 	mov rsi, rbx
 	add rsi, 8704
-	call {vg_mlkem16_cbd2_avx2}
+	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
 	add rdi, 19840
 	mov rsi, rbx
 	add rsi, 9216
-	call {vg_mlkem16_cbd2_avx2}
+	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
 	add rdi, 19968
 	mov rsi, rbx
 	add rsi, 9728
-	call {vg_mlkem16_cbd2_avx2}
+	call {vg_mlkem16_cbd2_avx512}
 	test r15d, r15d
 	jne 218f
 	jmp 219f

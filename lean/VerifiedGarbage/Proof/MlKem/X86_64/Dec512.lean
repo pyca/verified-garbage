@@ -32,10 +32,6 @@ open VG.Proof.MlKem.KPke (dotK foldK_succ)
 
 /-! ## Fields of bits -/
 
-theorem upd_srlv (s : State) (d a b : XReg) : WUpd s ((ZOp.vpsrlvw d a b).exec s) d fun e => s.srlvWord a b e :=
-  (WUpd.setZ s d fun l => ofWords fun j => s.srlvWord a b (8 * l + j)).congr fun e _ => by
-    rw [word_ofWords _ (mod8_lt e), show 8 * (e / 8) + e % 8 = e by omega_using []]
-
 /-- A field of `d` bits from bit `b` of a word `u` on, in `u` and the next one `v`. -/
 theorem field_eq {X d b : Nat} {u v : BitVec 16} (hd : d ≤ 16) (hb : b < 16) (hu : u.toNat = X % 2 ^ 16)
     (hv : 16 < b + d → v.toNat = X / 2 ^ 16 % 2 ^ 16) :
@@ -201,22 +197,6 @@ theorem uW_rep {d : Nat} (hd : d = 10 ∨ d = 11) {x : BitVec 16} : Rep 1 (uW d 
     omega
 
 /-! ## The rows -/
-
-/-- A word of the table. -/
-abbrev rowW (k e : Nat) : BitVec 16 := BitVec.ofNat 16 ((rows.getD k []).getD e default).val
-
-theorem zrows_ok : ∀ (l : List (XReg × Nat)) {s : State}, (l.map (·.1)).Nodup → (∀ p ∈ l, p.2 < 165) → s.gpr .r9 = s.syms zTbl →
-    WP isa (.block (l.map fun p => zrow p.1 p.2)) s fun s' => Same (l.map (·.1)) s s' ∧
-      ∀ p ∈ l, ∀ e < 32, s'.zword p.1 e = rowW p.2 e
-  | [], s, _, _, _ => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ h => absurd h List.not_mem_nil⟩
-  | p :: l, s, hn, hk, h9 => by
-    rw [List.map_cons, List.nodup_cons] at hn
-    refine (WP.block_append_iff (M := isa) (l₁ := ([zrow p.1 p.2] : List Instr))).mpr
-      (WP.mono (ztbl_ok (hk p List.mem_cons_self) h9) fun s1 u1 => WP.mono (zrows_ok l hn.2 (fun p h => hk p (List.mem_cons_of_mem _ h))
-        (by rw [u1.gpr, u1.syms]; exact h9)) fun s2 ⟨u2, v2⟩ => ⟨u1.same.trans u2, fun p' h' e he => ?_⟩)
-    rcases List.mem_cons.mp h' with rfl | h'
-    · rw [u2.other _ hn.1 e he, u1.val e he]
-    · exact v2 p' h' e he
 
 /-- The rows of `frows`. -/
 abbrev FR (d o a b t m : Nat) : Prop := ∀ e < 32, rowW a e = BitVec.ofNat 16 (o + d * e / 16) ∧
