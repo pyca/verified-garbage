@@ -12,7 +12,8 @@ working space and pointers it shares) with SHAKE256's rate, 136 bytes, and
 seeds of 66 bytes: the padded seed is lanes 0 to 7 of the seed, lane 8 of
 its last two bytes and SHAKE's suffix `0x1f` (at byte 66), and lane 16 of the
 last bit of the padding (`0x80`, at byte 135); each block of output is the
-first 17 lanes of the state.
+first 17 lanes of the state. With `fast`, four seeds are permuted with
+AVX-512VL's four-state permutation (`X4.permute4 true`).
 
 Every address is a pointer plus a constant, and the only branches are the
 loops', so only the pointers can affect timing.
@@ -48,14 +49,14 @@ def extract (w : Bool) : List Instr :=
     [.mov .rax (.mem (at_ .rdi (sOff k i))), .store (at_ .r8 (680 * k + 8 * i)) .rax]
 
 /-- Permute the states, and write a block of each output. -/
-def block (w : Bool) : Prog isa :=
+def block (w : Bool) (fast : Bool := false) : Prog isa :=
   .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)])
-    (.seq (bif w then X4R.permute8R else permute4)
+    (.seq (bif w then X4R.permute8R else permute4 fast)
       (.block (extract w ++ ([.alu .add .r8 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr))))
 
-/-- SHAKE256 of the seeds. -/
-def shake66 (w : Bool) : Prog isa :=
+/-- SHAKE256 of the seeds: of four with AVX-512VL's permutation if `fast`. -/
+def shake66 (w : Bool) (fast : Bool := false) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ absorb w ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
-    (.seq (.loop (block w) .ne) (.block [.vop .vzeroupper]))
+    (.seq (.loop (block w fast) .ne) (.block [.vop .vzeroupper]))
 
 end VG.Impl.Sha3.X86_64.Shake66
