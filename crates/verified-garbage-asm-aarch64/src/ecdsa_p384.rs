@@ -339,7 +339,7 @@ bl {vg_p384_mul_mod_p}
         vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
         vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
         vg_ecdsa_p384_verify_digits = sym super::ecdsa_p384::vg_ecdsa_p384_verify_digits::vg_ecdsa_p384_verify_digits,
-        vg_p384_window_double = sym super::ecdh_p384::vg_p384_window_double::vg_p384_window_double,
+        vg_p384_window_double = sym super::ecdsa_p384::vg_p384_window_double::vg_p384_window_double,
     )
 }
 
@@ -494,3 +494,7 @@ pub(crate) mod vg_ecdsa_p384_verify_digits;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_n.rs"]
 pub(crate) mod vg_p384_mul_mod_n;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_window_double.rs"]
+pub(crate) mod vg_p384_window_double;

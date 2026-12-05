@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNaf
 /-! # ECDSA verification over P-384 on AArch64: one loop for `[u]G + [v]Q`
 
 The public width-five NAF of `v` (`PubNaf`) and the width-nine NAF of `u`, as sixteen-bit words
-(`PubNafWide.prep9`), share their doublings (those of ECDH's window); each
+(`PubNafWide.prep9`), share their doublings; each
 digit of `u` other than 0 adds `[m]G` by a mixed addition, from the static `VG_P384_GTAB` of
 `[m]G` for `m = 1 … 256`, read directly at the digit. -/
 
@@ -43,14 +43,14 @@ def fixedAddress : List Instr :=
 def fixedLoad : List Instr :=
   Joint.fixedIndex cfg ++ fixedAddress ++ Joint.loadWords K.E.x 12 ++ copy 6 K.E.z (p384.sl ONEP)
 def fixedEntry : Prog isa := .seq (.block fixedLoad) (Joint.signEntry cfg)
-/-- `R = 2R`, calling the function the window of ECDH calls. -/
+/-- `R = 2R`. -/
 def double : Prog isa := Impl.P384.EcdhDouble.callR
 def fixedDigit : Prog isa := .seq (.block (Joint.fixedRead cfg)) <|
  .ite (.nonzero .x .x2)
   (.seq fixedEntry <| .seq (.block (copyPt 6 K.D K.R)) (jacMixedAdd K double K.D K.E K.R)) (.block [])
 def digitsBody : Prog isa := .seq (PubNaf.digitR K double) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p384_verify_digits" digitsBody
-/-- The functions of the table's sums and differences, the complete addition's of ECDH's window. -/
+/-- The functions of the table's sums and differences. -/
 def lin : WinCfg.LinFns := ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩
 def step : Prog isa := .seq (.block [decCounter]) <| .seq double digits
 def window : Prog isa :=

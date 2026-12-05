@@ -55,7 +55,7 @@ open VG.Impl.Ecdsa.Verify.AArch64.P521Limbs
 open VG.Impl.Ecdh.AArch64.P521Window (table)
 open VG.Impl.Fe58.AArch64.Area (near enter leave at_)
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64
-open VG.Proof.Ecdh.AArch64.P521.Window
+open VG.Proof.Ecdh.AArch64.Area VG.Proof.Ecdh.AArch64.P521.Window
 open VG.Proof.Ecdsa.Verify.AArch64.P521.Joint (FixedGenerator pointRanges)
 open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)

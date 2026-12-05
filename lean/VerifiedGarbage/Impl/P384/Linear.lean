@@ -18,6 +18,7 @@ of `t c`, added to the low six, leave less than `2p` (`fold`).
 namespace VG.Impl.P384.Linear
 open VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64
 open VG.Impl.P384.Ops (M)
+open VG.Impl.Mont.AArch64.P384Field (shl)
 
 /-- `A`'s words. -/
 abbrev aw : List Reg := [.x1, .x3, .x4, .x5, .x6, .x16]
@@ -25,18 +26,6 @@ abbrev aw : List Reg := [.x1, .x3, .x4, .x5, .x6, .x16]
 abbrev bw : List Reg := [.x17, .x21, .x22, .x23, .x24, .x25]
 /-- The sum's low six words; `x14` is the seventh. -/
 abbrev sw : List Reg := [.x8, .x9, .x10, .x11, .x12, .x13]
-
-/-- The words above a word `b` of a number shifted left by `k`, high ones first:
-`ds` may be `ss`. The words past the end of `ss` are the bits shifted out. -/
-def shlUp (k : Nat) : Reg → List Reg → List Reg → List Instr
-  | b, d :: ds, s :: ss => shlUp k s ds ss ++ [.extr .x d s b (64 - k)]
-  | b, d :: _, [] => [.lsr .x d b (64 - k)]
-  | _, [], _ => []
-
-/-- `ds = 2^k ss`. -/
-def shl (k : Nat) : List Reg → List Reg → List Instr
-  | d :: ds, s :: ss => shlUp k s ds ss ++ [.lsl .x d s k]
-  | _, _ => []
 
 /-- `A` and `p - B`, and `x7 = 0`. -/
 def operands (a b : Nat) : List Instr :=

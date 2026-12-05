@@ -1,65 +1,28 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdh.AArch64.Main
-public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
-import VerifiedGarbage.Proof.P384.EcdhDouble
+public import VerifiedGarbage.Proof.Ecdh.AArch64.Area
+public import VerifiedGarbage.Proof.P384.AArch64.Window
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Verified
-import VerifiedGarbage.Proof.Ecdh.AArch64.MulJ4
 import VerifiedGarbage.Proof.Ecdh.AArch64.WithMul
 import VerifiedGarbage.Proof.Ecdh.AArch64.P384.Lit
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 public import VerifiedGarbage.Impl.Ecdh.P384.AArch64
-import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
-meta import VerifiedGarbage.Proof.Ecdh.AArch64.Main
-meta import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Verified
-meta import VerifiedGarbage.Proof.Ecdh.AArch64.MulJ4
-meta import VerifiedGarbage.Proof.Ecdh.AArch64.WithMul
 meta import VerifiedGarbage.Proof.Ecdh.AArch64.P384.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Impl.Ecdh.P384.AArch64
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
-public import VerifiedGarbage.Impl.P384.EcdhMadd
-import VerifiedGarbage.Proof.P384.Ops
-import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowQuad
-meta import VerifiedGarbage.Impl.P384.EcdhMadd
-meta import VerifiedGarbage.Proof.P384.Ops
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowQuad
-public import VerifiedGarbage.Impl.P384.EcdhSelect
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowEntry
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombSelectV
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombSelectV
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Weierstrass.Words
-import VerifiedGarbage.Proof.Framework.Range
-import VerifiedGarbage.Proof.Framework.AArch64.Simd64
-import VerifiedGarbage.Proof.Framework.AArch64.SimdMem64
-import VerifiedGarbage.Proof.Framework.AArch64.Reduce
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-public import VerifiedGarbage.Proof.Weierstrass.PointOpsContract
-public import VerifiedGarbage.Proof.Weierstrass.CheckPointContract
-public import VerifiedGarbage.Proof.Weierstrass.InverseContract
-meta import VerifiedGarbage.Impl.P384.EcdhSelect
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowEntry
-meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
-meta import VerifiedGarbage.Proof.Weierstrass.PointOpsContract
-meta import VerifiedGarbage.Proof.Weierstrass.CheckPointContract
-meta import VerifiedGarbage.Proof.Weierstrass.InverseContract
 public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Spec.Ecdh.Generic
-import VerifiedGarbage.Proof.Framework.GetElem
-meta import VerifiedGarbage.TCB.AArch64.Target
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Spec.EcKey.P384
-meta import VerifiedGarbage.Spec.Ecdh.Generic
-meta import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdh.P384
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 
 /-! ### `Ecdh.AArch64.P384.Contract`, which only this module used -/
 
@@ -140,361 +103,284 @@ end
 
 end
 
-/-! ### `P384.EcdhSelect`, which only this module used -/
+/-! ## `[k]P` -/
 
 section
 
-/-!
-# P-384's table entry for ECDH's window, selected by vectors
-
-`sel_ok`: the selection (`Impl/P384/EcdhSelect.lean`) does what the window's
-must (`SelOk`). The accumulators hold `(0 : R : 0)` at the start (`start_ok`),
-and after `q` entries of the table still do unless the magnitude is among
-`1 … q`, when they hold its entry (`entry_ok`, `scan_ok`); so the words stored
-are the magnitude's (`words_ok`).
--/
-
 @[expose] public section
 
-namespace VG.Proof.P384.EcdhSelect
-open VG VG.AArch64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64 VG.Impl.P384.EcdhDouble
-open VG.Impl.P384.EcdhSelect
-open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
-open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
+set_option exponentiation.threshold 1024
 
-/-- The registers of the selection are apart. -/
-theorem bank_ok : GOk bank 9 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
+namespace VG.Proof.Ecdh.AArch64.P384.Window
 
-/-- Word `j` of `(0 : R : 0)`. -/
-def zeroW (j : Nat) : BitVec 64 := if 6 ≤ j ∧ j < 12 then wordOf K.one (j - 6) else 0
+open VG VG.AArch64
+open VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdh.AArch64.P384Window
+open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64.Area
+open VG.Proof.Mont.AArch64.P384Field (p)
+open VG.Proof.Fe58.AArch64 (T M look Kp Kv)
+open VG.Proof.P384.AArch64 (sl ev wv sl6 sl_w ev_w Crv Pt Fwd Bd tfwd_ok tback_ok mult_ok mul_evK evK tfW lpV stepR blw)
+open VG.Spec.Weierstrass
+open VG.Impl.Ecdh.AArch64 (PX PY)
 
-/-- What accumulator `i` starts as. -/
-def zeroV (i : Nat) : BitVec 128 := ofVDwords (zeroW (2 * i)) (zeroW (2 * i + 1))
+/-- A slot's number. -/
+theorem look_sl (base : Addr) (s : State) {n : Nat} (hn : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s) n = wordsVal s.mem base (at_ n) 6 := by
+  rw [sl6 _ h8]
+  have h (i : Nat) (hi : i < 6) : (look (base + 4096#64) s).w (6 * n + i) = word s.mem base (at_ n + 8 * i) :=
+    (look_w base s (by omega)).trans (by rw [at_]; congr 1; omega)
+  have h0 : _ = word s.mem base (at_ n) := h 0 (by decide)
+  rw [Nat.add_zero] at h0
+  simp only [wv, wordsVal, Nat.add_assoc, Nat.reduceAdd, ← h 1 (by decide), ← h 2 (by decide), ← h 3 (by decide), ← h 4 (by decide), ← h 5 (by decide), h0, Nat.mul_zero, Nat.add_zero]
 
-theorem vdword_zeroV : ∀ j < 18, vdword (zeroV (j / 2)) (j % 2) = zeroW j := by decide +kernel
+/-- A number copied to slot `n`. -/
+theorem cp_ok {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i < 45) (ht : i ≠ TMP) :
+    WP isa (.block (copy 6 (at_ n) (c.sl i))) s fun t => sl (look (base + 4096#64) t) n = sv c base s i ∧ Part (mulW c) base s t ∧
+      ∀ j < 512, (j < 6 * n ∨ 6 * n + 6 ≤ j) → (look (base + 4096#64) t).w j = (look (base + 4096#64) s).w j := by
+  have h := (sl9 (c := c) (by omega) hi ht).1
+  rw [h6] at h
+  refine WP.mono (Weierstrass.AArch64.copy_ok 6 hs (o := at_ n) (a := c.sl i) (by simp only [at_, size]; omega) (by simp only [size]; omega) (by simp only [at_]; omega) (sl_mod8 c i) (.inr (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ =>
+    ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp o.unch fun w hw => ⟨_, List.mem_cons_self .., ?_⟩, fun j hj h => look_keep o.unch hj fun w hw => ?_⟩
+  · rw [look_sl _ _ hn h8, v, sv, h6]
+  · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
+  · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
 
-/-- The magnitude and `1` in the lanes, and the count zero. -/
-theorem count_ok (s : State) : WP isa (.block count) s fun t =>
-    t.gpr .x5 = 1 ∧ t.v .v19 = dup2 (s.gpr .x2) ∧ t.v .v28 = dup2 1 ∧ t.v bank.idx = dup2 0 ∧
-      VKeep [.x5] [.v19, .v28, bank.idx] s t := by
-  apply WP.of_runBlock
-  simp only [count, show bank.idx = .v30 from rfl, runBlock_cons, runStep_some, runBlock_nil, exec, reduceVOpEval, Option.map_some,
-    show 16 * 0 < Size.x.bits from by decide, RegUpd.v_setV, RegUpd.gpr_setV, RegUpd.gpr_write,
-    reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left']
-  refine ⟨by decide, trivial, by decide, by decide, fun r hr => ?_, rfl, rfl, rfl, rfl, fun r hr => ?_⟩
-  · simp only [List.mem_singleton] at hr
-    simp only [RegUpd.gpr_setV, RegUpd.gpr_write, hr, ite_false]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.v_setV, RegUpd.v_write, hr.1, hr.2.1, hr.2.2, ite_false]
+/-- Slot `n`'s number copied out. -/
+theorem out_ok {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i ∈ [RX, RY, RZ]) :
+    WP isa (.block (copy 6 (c.sl i) (at_ n))) s fun t => sv c base t i = sl (look (base + 4096#64) s) n ∧ Part (mulW c) base s t ∧ Unch base (slW c [i]) s.mem t.mem := by
+  have hi' := (by decide : ∀ i ∈ [RX, RY, RZ], i < 45 ∧ i ≠ TMP) i hi
+  have h := (sl9 (c := c) (by omega) hi'.1 hi'.2).1
+  rw [h6] at h
+  refine WP.mono (Weierstrass.AArch64.copy_ok 6 hs (o := c.sl i) (a := at_ n) (by simp only [size]; omega) (by simp only [at_, size]; omega) (sl_mod8 c i) (by simp only [at_]; omega) (.inl (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ => ?_
+  have u : Unch base (slW c [i]) s.mem t.mem := o.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; simp [h6]
+  refine ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp u fun w hw => ⟨w, ?_, Nat.le_refl _, Nat.le_refl _⟩, u⟩
+  · rw [look_sl _ _ hn h8, ← v, sv, h6]
+  · rw [List.mem_singleton.mp hw]
+    exact List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨i, hi, rfl⟩))
 
-private theorem zero_words :
-    ofVDwords ((1 : BitVec 64) - (1 : BitVec 64) <<< 32) ((1 : BitVec 64) <<< 32 - 1) = zeroV 3 ∧
-      setLane 0 64 0 (1 : BitVec 64) = zeroV 4 ∧ ∀ i < 9, i ≠ 3 → i ≠ 4 → zeroV i = 0 := by
-  decide +kernel
+/-! ### Values -/
 
-private theorem acc_34 : ∀ i < 9, (acc i = .v3 ↔ i = 3) ∧ (acc i = .v4 ↔ i = 4) ∧ acc i ∈ bank.acc := by
-  decide
+/-- `R` as an element. -/
+abbrev r6 (C : Curve) : Fe C := Fin.ofNat C.p (2 ^ (64 * 6))
 
-theorem start_ok {s : State} (h5 : s.gpr .x5 = 1) : WP isa (.block start) s fun t =>
-    (∀ i < 9, t.v (acc i) = zeroV i) ∧ VKeep [.x4, .x6] bank.acc s t := by
-  rw [start, WP.block_append_iff]
-  refine WP.mono (movisV_ok s bank.acc) fun a ⟨z, k⟩ => ?_
-  have a5 : a.gpr .x5 = 1 := by rw [k.gpr _ List.not_mem_nil, h5]
-  have z3 : a.v .v3 = 0 := z _ (by decide)
-  have z4 : a.v .v4 = 0 := z _ (by decide)
-  obtain ⟨w3, w4, w0⟩ := zero_words
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, reduceVOpEval, Option.map_some,
-    Size.bits, show (32 : Nat) < 64 from by decide, Nat.zero_lt_two, Nat.one_lt_two, RegUpd.v_setV,
-    RegUpd.gpr_setV, RegUpd.gpr_write, RegUpd.v_write, BitVec.setWidth_eq, a5, z3, z4, setLane_two, w3, w4,
-    reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left']
-  refine ⟨fun i hi => ?_, fun r hr => ?_, k.mem, k.rd, k.wr, k.sp, fun r hr => ?_⟩
-  · obtain ⟨e3, e4, hm⟩ := acc_34 i hi
-    simp only [e3, e4]
-    split
-    · rename_i h; rw [h]
-    · split
-      · rename_i h; rw [h]
-      · rename_i h4 h3; rw [z _ hm, w0 i hi h3 h4]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setV, RegUpd.gpr_write, hr.1, hr.2, ite_false]
-    exact k.gpr _ List.not_mem_nil
-  · have n3 : r ≠ .v3 := fun e => hr (by rw [e]; decide)
-    have n4 : r ≠ .v4 := fun e => hr (by rw [e]; decide)
-    simp only [RegUpd.v_setV, RegUpd.v_write, n3, n4, ite_false]
-    exact k.v _ hr
+theorem r6_inv {C : Curve} (hp : C.p % 2 = 1) : r6 C * rinv C.p (2 ^ (64 * 6)) = 1 := mul_rinv (unitMod_pow_two hp (64 * 6))
 
-/-- Pair `i` of entry `m + 1`. -/
-abbrev pairAt (s : State) (m i : Nat) : BitVec 128 :=
-  s.mem.read (s.gpr .x0 + BitVec.ofNat 64 (K.tbl + 144 * m + 16 * i)) 16
+theorem fe_toM {C : Curve} (hp : C.p % 2 = 1) (v : Nat) : Fin.ofNat C.p v = toM C.p (2 ^ (64 * 6)) v * r6 C := by
+  have := r6_inv hp
+  rw [toM]
+  generalize rinv C.p (2 ^ (64 * 6)) = r at *
+  grind
 
-/-- Entry `m + 1`: into the accumulators if it is the magnitude `a`'s. -/
-theorem entry_ok {s : State} {base : Addr} {a m : Nat} (hs : Scr s base 8192) (ha : a ≤ 8) (hm : m < 8)
-    (hi : s.v bank.idx = dup2 (BitVec.ofNat 64 m)) (h28 : s.v .v28 = dup2 1)
-    (h19 : s.v .v19 = dup2 (BitVec.ofNat 64 a)) :
-    WP isa (.block (entry m)) s fun t =>
-      t.v bank.idx = dup2 (BitVec.ofNat 64 (m + 1)) ∧
-      (∀ i < 9, t.v (acc i) = if a = m + 1 then pairAt s m i else s.v (acc i)) ∧
-      VKeep [] bank.wr s t := by
-  have hG := bank_ok
-  have hK : K.tbl = 4240 := by decide
-  rw [entry]
-  simp only [List.cons_append, List.nil_append]
-  refine wp_vop (d := bank.idx) (x := dup2 (BitVec.ofNat 64 (m + 1)))
-    (by simp only [reduceVOpEval, hi, h28, map2_dup2, BitVec.ofNat_add]; rfl) ?_
-  refine wp_vop (d := bank.mask) (x := if a = m + 1 then BitVec.allOnes 128 else 0)
-    (by simp only [reduceVOpEval, RegUpd.v_setV_self,
-      RegUpd.v_setV_of_ne _ _ (show VReg.v19 ≠ bank.idx by decide), h19, cmeq_dup2,
-      ofNat_eq_iff (a := a) (m := m + 1) (by omega_using [ha]) (by omega_using [hm])]) ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (ldsV_ok 9 hG (tb := .x0) (o := K.tbl + 144 * m)
-    (s := (s.setV bank.idx (dup2 (BitVec.ofNat 64 (m + 1)))).setV bank.mask
-      (if a = m + 1 then BitVec.allOnes 128 else 0))
-    (by omega_using [hK, hm]) (by omega_using [hK])
-    (fun i hi => by
-      show InRegions (s.rd ++ s.wr) (s.gpr .x0 + _) 16
-      rw [hs.x0]
-      exact ⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega_using [hK, hm, hi]) (by decide)⟩)
-    9 (Nat.le_refl _)) fun u ⟨l, ku⟩ => ?_
-  refine WP.mono (bselsV_ok 9 hG (s := u) 9 (Nat.le_refl _)) fun t ⟨b, kt⟩ => ?_
-  have nl : ∀ r, (∀ i < 9, bank.ld.getD i .v20 ≠ r) → r ∉ (List.range 9).map fun i => bank.ld.getD i .v20 :=
-    fun _ h => not_mem_map_range h
-  have na : ∀ r, (∀ i < 9, bank.acc.getD i .v0 ≠ r) → r ∉ (List.range 9).map fun i => bank.acc.getD i .v0 :=
-    fun _ h => not_mem_map_range h
-  refine ⟨?_, fun i hi' => ?_, ?_⟩
-  · rw [kt.v _ (na _ (by decide)), ku.v _ (nl _ (by decide)),
-      RegUpd.v_setV_of_ne _ _ (show bank.idx ≠ bank.mask by decide), RegUpd.v_setV_self]
-  · have um : u.v bank.mask = if a = m + 1 then BitVec.allOnes 128 else 0 := by
-      rw [ku.v _ (nl _ (by decide)), RegUpd.v_setV_self]
-    have ua : u.v (bank.acc.getD i .v0) = s.v (bank.acc.getD i .v0) := by
-      rw [ku.v _ (nl _ fun j hj e => hG.acc_ld i hi' j hj e.symm),
-        RegUpd.v_setV_of_ne _ _ fun e => hG.acc_o i hi' (by rw [e]; simp),
-        RegUpd.v_setV_of_ne _ _ fun e => hG.acc_o i hi' (by rw [e]; simp)]
-    have e := b i hi'
-    rw [ua, l i hi', um, bit_mask] at e
-    exact e
-  · have w1 : VKeep [] bank.wr s (s.setV bank.idx (dup2 (BitVec.ofNat 64 (m + 1)))) :=
-      VKeep.setV' _ _ (by decide)
-    exact ((w1.trans (VKeep.setV' _ _ (by decide))).trans
-      (ku.mono (fun _ h => h) (map_range_sub hG.ld_wr))).trans
-      (kt.mono (fun _ h => h) (map_range_sub hG.acc_wr))
+theorem toM_fe {C : Curve} (hp : C.p % 2 = 1) {v : Nat} {x : Fe C} (h : Fin.ofNat C.p v = x * r6 C) : toM C.p (2 ^ (64 * 6)) v = x := by
+  have := r6_inv hp
+  rw [toM, h]
+  generalize rinv C.p (2 ^ (64 * 6)) = r at *
+  grind
 
-private theorem acc_wr : ∀ i < 9, acc i ∉ [VReg.v19, .v28, bank.idx] := by decide
+theorem rep_scale {C : Curve} (hC : Law C) {X y Z s : Fe C} (hs : s ≠ 0) {Q : Point C} (h : Rep C X y Z Q) : Rep C (X * s) (y * s) (Z * s) Q := by
+  cases Q with
+  | infinity =>
+    obtain ⟨h1, h2, h3⟩ := h
+    exact ⟨by rw [h1]; grind, hC.mul_ne_zero h2 hs, by rw [h3]; grind⟩
+  | affine a b =>
+    obtain ⟨h1, h2, h3⟩ := h
+    exact ⟨hC.mul_ne_zero h1 hs, by rw [h2]; grind, by rw [h3]; grind⟩
 
-/-- Every entry. -/
-theorem scan_ok {s : State} {base : Addr} {a : Nat} (hs : Scr s base 8192) (ha : a ≤ 8)
-    (hi : s.v bank.idx = dup2 0) (h28 : s.v .v28 = dup2 1) (h19 : s.v .v19 = dup2 (BitVec.ofNat 64 a)) :
-    WP isa (.block ((List.range 8).flatMap entry)) s fun t =>
-      (∀ i < 9, t.v (acc i) = if a = 0 then s.v (acc i) else pairAt s (a - 1) i) ∧
-      VKeep [] bank.wr s t := by
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 8)
-    (fun q t => t.v bank.idx = dup2 (BitVec.ofNat 64 q) ∧
-      (∀ i < 9, t.v (acc i) = if 1 ≤ a ∧ a ≤ q then pairAt s (a - 1) i else s.v (acc i)) ∧
-      VKeep [] bank.wr s t) (fun q t hq ⟨ti, ta, k⟩ => ?_) 8 (Nat.le_refl _) s
-    ⟨hi, fun i _ => by rw [ite_eq_right (by omega_using [])], VKeep.refl _ _ _⟩) fun t ⟨_, ta, k⟩ => ⟨fun i hi => ?_, k⟩
-  · refine WP.mono (entry_ok (hs.of_keeps k.keeps List.not_mem_nil) ha hq ti
-      (by rw [k.v _ (by decide), h28]) (by rw [k.v _ (by decide), h19]))
-      fun u ⟨ui, ua, ku⟩ => ⟨ui, fun i hi => ?_, k.trans ku⟩
-    rw [ua i hi, ta i hi]
-    have hp : pairAt t q i = pairAt s q i := by
-      show t.mem.read (t.gpr .x0 + _) 16 = _
-      rw [k.mem, k.gpr _ List.not_mem_nil]
-    by_cases h1 : a = q + 1
-    · rw [ite_eq_left h1, ite_eq_left (by omega_using [h1]), hp, show a - 1 = q by omega_using [h1]]
-    · rw [ite_eq_right h1]
-      by_cases h2 : 1 ≤ a ∧ a ≤ q
-      · rw [ite_eq_left h2, ite_eq_left (by omega_using [h2])]
-      · rw [ite_eq_right h2, ite_eq_right (by omega_using [h1, h2])]
-  · rw [ta i hi]
-    by_cases h : a = 0
-    · rw [ite_eq_left h, ite_eq_right (by omega_using [h])]
-    · rw [ite_eq_right h, ite_eq_left (by omega_using [h, ha])]
+/-- The result's `x`, for a valid scalar. -/
+theorem odd_rep {C : Curve} (H : Crv C) (hK : KilledByN C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity) {X Y Z : Fe C} {k : Nat} (h1 : 1 ≤ k) (hk : k < C.n)
+    (h : InvJ C X Y Z (mul (C.n + evK C.n k) P)) : ∃ y, Rep C X y (Z * Z) (mul k P) := by
+  have h0 : mul k P ≠ .infinity := fun e => absurd (Nat.le_of_dvd h1 (H.ord P hP hP0 k e)) (by omega)
+  rw [mul_evK H.law hP (hK P hP) hk] at h
+  split at h
+  · refine (rep_x H.law h fun e => h0 ?_).elim fun _ h => rep_neg h
+    revert e
+    cases mul k P with
+    | infinity => exact fun _ => rfl
+    | affine => exact fun e => nomatch e
+  · exact rep_x H.law h h0
 
-private theorem wr_sub : (∀ r ∈ [Reg.x2, .x4, .x16], r ∈ combClob 6) ∧
-    (∀ r ∈ [Reg.x2, .x3, .x4, .x9], r ∈ combClob 6) ∧ (∀ r ∈ [Reg.x5], r ∈ combClob 6) ∧
-    ∀ r ∈ [Reg.x4, .x6], r ∈ combClob 6 := by decide
+/-! ### The multiplication -/
 
-/-- `wordsVal_of_shifts`, of a number of at most `k` bits. -/
-private theorem wordsVal_of_shifts' {m : Mem} {base : Addr} {o n x k : Nat} (hx : x < 2 ^ k) (hk : k ≤ 64 * n)
-    (h : ∀ j < n, word m base (o + 8 * j) = BitVec.ofNat 64 (x >>> (64 * j))) : wordsVal m base o n = x :=
-  wordsVal_of_shifts m base o n x (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by decide) hk)) h
+/-- What the table's slots hold, and the point's, in slots that are the same. -/
+theorem fwd_w {C : Curve} {P : Point C} {f : Fe C} {m m' : M} (h : Fwd P f m) (k : ∀ n, 13 ≤ n → n < 48 → sl m' n = sl m n) : Fwd P f m' :=
+  ⟨h.bd.w fun n hn _ => k n ((by decide : ∀ n ∈ VG.Proof.P384.AArch64.tV, 13 ≤ n) n hn) ((by decide : ∀ n ∈ VG.Proof.P384.AArch64.tV, n < 48) n hn), h.nz,
+    h.ch.congr fun n h1 h2 => ev_w (k n (by omega) (by omega))⟩
 
-/-- The coordinates' words at `K.E.x`, from those of `j < 18`. -/
-theorem coord_ok {m m' : Mem} {base : Addr} {a : Nat} (c : Nat) (hc : c < 3)
-    (h : ∀ j < 18, word m' base (1024 + 8 * j) =
-      if a = 0 then zeroW j else word m base (4240 + 144 * (a - 1) + 8 * j)) :
-    wordsVal m' base (1024 + 48 * c) 6 =
-      if a = 0 then (if c = 1 then K.one else 0) else wordsVal m base (tblSlot K c (a - 1)) 6 := by
-  have hj : ∀ j < 6, word m' base (1024 + 48 * c + 8 * j) =
-      if a = 0 then zeroW (6 * c + j) else word m base (4240 + 144 * (a - 1) + 48 * c + 8 * j) := by
-    intro j hj
-    have := h (6 * c + j) (by omega_using [hc, hj])
-    rw [show 1024 + 8 * (6 * c + j) = 1024 + 48 * c + 8 * j by omega_using [],
-      show 4240 + 144 * (a - 1) + 8 * (6 * c + j) = 4240 + 144 * (a - 1) + 48 * c + 8 * j by omega_using []] at this
-    exact this
-  by_cases ha : a = 0
-  · simp only [ha, ↓reduceIte] at hj ⊢
-    have hz : ∀ c < 3, (if c = 1 then K.one else 0) < 2 ^ 129 ∧ ∀ j < 6, zeroW (6 * c + j) =
-        BitVec.ofNat 64 ((if c = 1 then K.one else 0) >>> (64 * j)) := by decide +kernel
-    exact wordsVal_of_shifts' (hz c hc).1 (by decide)
-      fun j h' => by rw [hj j h', (hz c hc).2 j h']
-  · simp only [ha, ↓reduceIte] at hj ⊢
-    have ht : tblSlot K c (a - 1) = 4240 + 144 * (a - 1) + 48 * c := by
-      have h1 : K.tbl = 4240 := by decide
-      have h2 : K.M.n = 6 := rfl
-      rw [tblSlot, h1, h2]
-    rw [ht]
-    exact wordsVal_of_words _ _ _ _ _ _ hj
+theorem pt_w {C : Curve} {P : Point C} {m m' : M} (h : Pt P m) (k : ∀ n, 13 ≤ n → n < 16 → sl m' n = sl m n) : Pt P m' :=
+  ⟨h.bd.w fun n hn _ => k n ((by decide : ∀ n ∈ [13, 14, 15], 13 ≤ n) n hn) ((by decide : ∀ n ∈ [13, 14, 15], n < 16) n hn), by
+    rw [ev_w (k 13 (by decide) (by decide))]; exact h.nz, by
+    rw [ev_w (k 13 (by decide) (by decide)), ev_w (k 14 (by decide) (by decide)), ev_w (k 15 (by decide) (by decide))]; exact h.e⟩
 
-/-- P-384's selection, as the window's. -/
-theorem sel_ok : SelOk K 8192 (WinCfg.selOf K (some Impl.P384.EcdhSelect.sel)) := by
-  intro base k i s hL hA hs hi hx hbits
-  have hmag := mag_le (nib_lt k i)
-  have hKs : K.tbl = 4240 ∧ K.E.x = 1024 ∧ K.E.y = 1072 ∧ K.E.z = 1120 ∧ K.M.n = 6 := by decide
-  obtain ⟨hKt, hKx, hKy, hKz, hKn⟩ := hKs
-  obtain ⟨c1, c2, c3, c4⟩ := wr_sub
-  show WP isa (.block Impl.P384.EcdhSelect.sel) s _
-  rw [Impl.P384.EcdhSelect.sel, WP.block_append_iff]
-  refine WP.mono (nibble_ok hs K.bits (k := k) (j := i) (N := 4 * K.J) (by omega_using [hi]) hL.bits hA.bits4 hx
-    hbits) fun s₁ ⟨x₁, k₁⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (magnitude_ok s₁ (nib_lt k i) x₁) fun s₂ ⟨x₂, _, k₂⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (count_ok s₂) fun s₃ ⟨x₃, a₃, b₃, i₃, k₃⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (start_ok x₃) fun s₄ ⟨z₄, k₄⟩ => ?_
-  have K₄ : Keeps (combClob 6) s s₄ := (((k₁.mono c1).trans (k₂.mono c2)).trans
-    (k₃.keeps.mono c3)).trans (k₄.keeps.mono c4)
-  have hx0 : Reg.x0 ∉ combClob 6 := by decide
-  have hs₄ := hs.of_keeps K₄ hx0
-  rw [WP.block_append_iff]
-  refine WP.mono (scan_ok hs₄ hmag (by rw [k₄.v _ (by decide), i₃]) (by rw [k₄.v _ (by decide), b₃])
-    (by rw [k₄.v _ (by decide), a₃, x₂])) fun s₅ ⟨v₅, k₅⟩ => ?_
-  have K₅ := K₄.trans (k₅.keeps.mono fun _ h => absurd h List.not_mem_nil)
-  refine WP.mono (qstoresV_ok acc (o := K.E.x) (hs.of_keeps K₅ hx0) (by rw [hKx]) 9
-    (by rw [hKx]; decide)) fun t ⟨w, kt, _, O⟩ => ?_
-  have hw : ∀ j < 18, word t.mem base (1024 + 8 * j) = if mag (nib k i) = 0 then zeroW j else
-      word s.mem base (4240 + 144 * (mag (nib k i) - 1) + 8 * j) := by
-    intro j hj
-    have e := w j hj
-    rw [hKx] at e
-    rw [e, v₅ _ (by omega_using [hj])]
-    by_cases h : mag (nib k i) = 0
-    · rw [ite_eq_left h, ite_eq_left h, z₄ _ (by omega_using [hj]), vdword_zeroV j hj]
-    · rw [ite_eq_right h, ite_eq_right h, pairAt, vdword_read16 _ _ (by omega_using []), hs₄.x0, K₄.mem,
-        BitVec.add_assoc, BitVec.ofNat_add_ofNat, hKt]
-      exact congrArg (word s.mem base) (by omega_using [])
-  have hc := fun c hc => coord_ok c hc hw
-  have KR : KeepRegs (combClob 6) s t := (Keeps.regs K₅).trans (kt.mono fun _ h => absurd h List.not_mem_nil)
-  refine ⟨KR, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact KR.gpr _ hx0
-  · rw [kt.gpr _ List.not_mem_nil, k₅.gpr _ List.not_mem_nil, k₄.gpr _ (by decide), k₃.gpr _ (by decide),
-      k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
-  · rw [← K₅.mem]
-    refine fun x hx => O x ?_
-    rw [hKn, hKx, hKy, hKz] at hx
-    have h1 := hx (1024, 48) (by decide)
-    have h2 := hx (1072, 48) (by decide)
-    have h3 := hx (1120, 48) (by decide)
-    rw [hKx]
-    omega_using [h1, h2, h3]
-  · have := hc 0 (by decide)
-    rw [hKx, hKn]; exact this
-  · have := hc 1 (by decide)
-    rw [hKy, hKn]; exact this
-  · have := hc 2 (by decide)
-    rw [hKz, hKn]; exact this
+theorem Part.look {W : List (Nat × Nat)} {base : Addr} {s t : State} (u : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 4096) {n : Nat} (hn : n < 48) (h8 : n ≠ 8) :
+    sl (look (base + 4096#64) t) n = sl (look (base + 4096#64) s) n :=
+  sl_w h8 fun i h1 h2 => look_keep u (by omega) fun w hw => .inr (by have := hW w hw; omega)
 
-end VG.Proof.P384.EcdhSelect
+/-- The table's sums, and the inverse of the last one's `Z`. -/
+structure Tab {C : Curve} (P : Point C) (m : M) : Prop where
+  pt : Pt P m
+  f : ∃ f, Fwd P f m ∧ ev C.p m 12 * f = 1
+  l : sl m 12 ≤ p
 
-end
+theorem table_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
+    (lx : sv c base s PX < c.C.p) (ly : sv c base s PY < c.C.p)
+    (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
+    P ≠ .infinity ∧ WP isa (table c) s fun t => Part (mulW c) base s t ∧ Tab P (look (base + 4096#64) t) := by
+  have h9 : c.n ≤ 9 := by omega
+  have t6 (t : State) (i : Nat) : toM c.C.p (2 ^ (64 * 6)) (sv c base t i) = tmv c.C c.n base t (c.sl i) := by
+    show _ = toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n); rw [sv, h6]
+  have fe (t : State) (i : Nat) : Fin.ofNat c.C.p (sv c base t i) = tmv c.C c.n base t (c.sl i) * r6 c.C := (fe_toM hc.p_odd _).trans (congrArg (· * r6 c.C) (t6 t i))
+  have hone : tmv c.C c.n base s (c.sl ONEP) = 1 := by
+    show toM _ _ (wordsVal s.mem base (c.sl ONEP) c.n) = 1
+    rw [F.onep]; exact toM_one (unitMod_pow_two hc.p_odd _)
+  have h1p : sv c base s ONEP < c.C.p := lt_of_eq_of_lt F.onep (Nat.mod_lt _ (by have := hc.p_ge; omega))
+  rw [hone] at hrep
+  have hP0 : P ≠ .infinity := fun e => H.law.one_ne_zero (hrep.z_eq_zero_iff.mpr e)
+  have hR : r6 c.C ≠ 0 := fun e => H.law.one_ne_zero (by rw [← r6_inv hc.p_odd, e]; grind)
+  refine ⟨hP0, ?_⟩
+  rw [table]
+  -- The point, then the table's sums.
+  refine WP.seq (WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (cp_ok h6 hs (n := 13) (i := ONEP) (by decide) (by decide) (by decide) (by decide)) fun s1 ⟨v1, k1, w1⟩ =>
+    WP.mono (cp_ok h6 (k1.scr hs) (n := 14) (i := PX) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_)))
+  refine WP.mono (cp_ok h6 ((k1.trans k2).scr hs) (n := 15) (i := PY) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
+  have q3 := (k1.trans k2).trans k3
+  rw [(k1.trans k2).sv hc h9 hs (by decide) (by decide)] at v3
+  rw [k1.sv hc h9 hs (by decide) (by decide)] at v2
+  have v2 := (sl_w (n := 14) (by decide) fun i h1 h2 => w3 i (by omega) (by omega)).trans v2
+  have v1 := (sl_w (n := 13) (by decide) fun i h1 h2 => (w3 i (by omega) (by omega)).trans (w2 i (by omega) (by omega))).trans v1
+  -- `s3`'s slots.
+  have b3 : Bd [13, 14, 15] (look (base + 4096#64) s3) := fun n hn _ => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rw [← H.p]
+    rcases hn with rfl | rfl | rfl
+    · rw [v1]; exact Nat.le_of_lt h1p
+    · rw [v2]; exact Nat.le_of_lt lx
+    · rw [v3]; exact Nat.le_of_lt ly
+  have e13 : ev c.C.p (look (base + 4096#64) s3) 13 = r6 c.C := (congrArg (Fin.ofNat c.C.p) v1).trans ((fe s ONEP).trans (by rw [hone]; grind))
+  have P3 : Pt P (look (base + 4096#64) s3) := ⟨b3, by rw [e13]; exact hR, by
+    cases P with
+    | infinity => exact absurd rfl hP0
+    | affine x y =>
+      refine ⟨x, y, rfl, ?_, ?_⟩
+      · rw [e13]; exact (congrArg (Fin.ofNat c.C.p) v2).trans ((fe s PX).trans (by rw [hrep.2.1]; grind))
+      · rw [e13]; exact (congrArg (Fin.ofNat c.C.p) v3).trans ((fe s PY).trans (by rw [hrep.2.2]; grind))⟩
+  refine WP.seq (WP.mono (near_st (W := mulW c) (V := [.v31]) (Q := fun m => Pt P m ∧ ∃ f, Fwd P f m ∧ sl m 12 < p ∧ ev c.C.p m 12 = f * r6 c.C * r6 c.C) (q3.scr hs) fun m hx hm _ => ?_)
+    fun s4 ⟨⟨m, ⟨p4, f, f4, l4, e4⟩, g4⟩, k4⟩ => ?_)
+  · have sm (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s3) n := sl_w h8 fun i h1 h2 => hm i (by omega)
+    have pm := pt_w P3 fun n h1 h2 => sm n (by omega) (by omega)
+    refine T.mono (tfwd_ok H hP hP0 hx pm) fun m' ⟨f, a1, a2, a3, a4⟩ => ⟨⟨?_, f, a1, a2, ?_⟩, ?_, ?_⟩
+    · exact pt_w pm fun n h1 h2 => sl_w (by omega) fun i h3 h4 => a4.w i (by simp only [tfW]; omega)
+    · rw [a3, ev_w (sm 13 (by decide) (by decide)), e13]
+    · rw [M.ln, M.ln, a4.v _ (by decide)]
+    · exact (Kv.refl _ _ _ _).trans a4 (by decide) (fun _ h => h) fun j hj => by simp only [tfW] at hj; omega
+  have m4 (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s4) n = sl m n := sl_w h8 fun i h1 h2 => g4 i (by omega)
+  have q4 := q3.trans k4
+  -- Its inversion.
+  refine WP.seq (WP.mono (out_ok h6 (q4.scr hs) (n := 12) (i := RZ) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
+  have l5 : sv c base s5 RZ < c.C.p := by rw [v5, m4 12 (by decide) (by decide), H.p]; exact l4
+  have t5 : tmv c.C c.n base s5 (c.sl RZ) = f * r6 c.C := by
+    rw [← t6]
+    exact toM_fe hc.p_odd ((congrArg (Fin.ofNat c.C.p) (v5.trans (m4 12 (by decide) (by decide)))).trans e4)
+  have q5 := q4.trans k5
+  have F5 := F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) q5.mem
+  refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (q5.scr hs) (modP_of hc.toBaseCfgOk F5.mp) l5) fun s6 ⟨K6, U6, l6, v6⟩ => ?_)
+  have q6 := q5.trans (Part.of K6.gpr (by rw [h6]; decide) K6.rd K6.wr K6.sp U6 fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
+  have hi : tmv c.C c.n base s6 (c.sl ACC) * (f * r6 c.C) = 1 := by
+    rw [← t5]
+    have h := Point.fermat_of_law H.law _ (show tmv c.C c.n base s5 (c.sl RZ) ≠ 0 from t5 ▸ H.law.mul_ne_zero f4.nz hR)
+    rw [pow_eq_npow] at h
+    exact ((congrArg (· * _) v6).trans (Lean.Grind.CommSemiring.mul_comm _ _)).trans h
+  refine WP.mono (cp_ok h6 (q6.scr hs) (n := 12) (i := ACC) (by decide) (by decide) (by decide) (by decide)) fun s7 ⟨v7, k7, w7⟩ => ⟨q6.trans k7, ?_⟩
+  have m7 (n : Nat) (h1 : 13 ≤ n) (h : n < 48) : sl (look (base + 4096#64) s7) n = sl m n :=
+    ((sl_w (by omega) fun i h1 h2 => w7 i (by omega) (by omega)).trans ((Part.look U6 hw h (by omega)).trans (Part.look u5 (fun w hw => by
+      rw [List.mem_singleton.mp hw]
+      have := (sl9 h9 (i := RZ) (by decide) (by decide)).1
+      dsimp only; omega) h (by omega)))).trans (m4 n h (by omega))
+  refine ⟨pt_w p4 fun n h1 h2 => m7 n h1 (by omega), ⟨f, fwd_w f4 m7, ?_⟩, ?_⟩
+  · have e : ev c.C.p (look (base + 4096#64) s7) 12 = _ := (congrArg (Fin.ofNat c.C.p) v7).trans (fe s6 ACC)
+    rw [e]
+    grind
+  · rw [v7, ← H.p]; exact Nat.le_of_lt l6
 
-end
+theorem main_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
+    (lx : sv c base s PX < c.C.p) (ly : sv c base s PY < c.C.p)
+    (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
+    WP isa (multiply c) s fun t => Part (mulW c) base s t ∧ sv c base t RZ < c.C.p ∧ P ≠ .infinity ∧ ∃ X Y Z r, r ≠ 0 ∧ tmv c.C c.n base t (c.sl RX) = X * r ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z * r ∧
+      (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (c.C.n + evK c.C.n (sv c base s K)) P)) := by
+  have h9 : c.n ≤ 9 := by omega
+  obtain ⟨hP0, ht⟩ := table_ok hc h6 hw H hs F hP lx ly hrep
+  rw [multiply]
+  refine WP.seq (WP.mono ht fun s1 ⟨q1, t1⟩ => ?_)
+  -- The scalar and the order.
+  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok h6 (q1.scr hs) (n := 10) (i := K) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_))
+  refine WP.mono (cp_ok h6 ((q1.trans k2).scr hs) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
+  have v2 := (sl_w (n := 10) (by decide) fun i h1 h2 => w3 i (by omega) (by omega)).trans v2
+  rw [q1.sv hc h9 hs (by decide) (by decide)] at v2
+  rw [(q1.trans k2).sv hc h9 hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v3
+  have q3 := (q1.trans k2).trans k3
+  have m3 (n : Nat) (h1 : 12 ≤ n) (h : n < 48) : sl (look (base + 4096#64) s3) n = sl (look (base + 4096#64) s1) n :=
+    sl_w (by omega) fun i h1 h2 => (w3 i (by omega) (by omega)).trans (w2 i (by omega) (by omega))
+  obtain ⟨f, f1, e1⟩ := t1.f
+  -- The multiplication.
+  refine WP.seq (WP.mono (near_st (W := mulW c) (V := lpV) (Q := fun m => ∃ X Y Z, ev c.C.p m 0 = X ∧ ev c.C.p m 1 = Z * Z ∧ sl m 0 ≤ p ∧ sl m 1 < p ∧
+      (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (c.C.n + evK c.C.n (sv c base s K)) P))) (q3.scr hs) fun m hx hm _ => ?_)
+    fun s4 ⟨⟨m, ⟨X, Y, Z, x4, z4, _, l4, r4⟩, g4⟩, k4⟩ => ?_)
+  · have sm (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s3) n := sl_w h8 fun i h1 h2 => hm i (by omega)
+    have s12 (n : Nat) (h1 : 12 ≤ n) (h : n < 48) := (sm n h (by omega)).trans (m3 n h1 h)
+    refine T.seq (T.mono (tback_ok H hx (fwd_w f1 fun n h1 h2 => s12 n (by omega) h2) (by rw [s12 12 (by decide) (by decide)]; exact t1.l) (by rw [ev_w (s12 12 (by decide) (by decide))]; exact e1)) fun m1 ⟨t5, k5⟩ => ?_)
+    have s5 (n : Nat) (h : 10 ≤ n) (h' : n < 16) (h12 : n ≠ 12) : sl m1 n = sl m n := sl_w (by omega) fun i h3 h4 => k5.w i (by simp only [tfW]; omega)
+    refine T.mono (mult_ok H hP hP0 ((k5.g .x0 (by decide)).trans hx) t5 (pt_w (pt_w t1.pt fun n h1 h2 => s12 n (by omega) (by omega)) fun n h1 h2 => s5 n (by omega) h2 (by omega))
+      ((s5 11 (by decide) (by decide) (by decide)).trans ((sm 11 (by decide) (by decide)).trans v3))) fun m2 h2 => ⟨?_, h2.ln1.trans (by rw [M.ln, M.ln, k5.v]), ?_⟩
+    · have h := h2.r
+      rw [(s5 10 (by decide) (by decide) (by decide)).trans ((sm 10 (by decide) (by decide)).trans v2)] at h
+      exact h
+    · exact ((Kv.refl _ _ _ _).trans (k5.kv []) (by decide) (fun _ h => absurd h List.not_mem_nil) fun j hj => by simp only [tfW] at hj; omega).trans h2.fr (by decide) (fun _ h => h) fun j hj => by simp only [blw] at hj; omega
+  have m4 (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s4) n = sl m n := sl_w h8 fun i h1 h2 => g4 i (by omega)
+  have q4 := q3.trans k4
+  refine WP.block_append_iff.2 (WP.mono (out_ok h6 (q4.scr hs) (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
+  refine WP.mono (out_ok h6 ((q4.trans k5).scr hs) (n := 1) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨vt, kt, ut⟩ => ?_
+  have u5' (w : Nat × Nat) (hw : w ∈ slW c [RX]) : w.1 + w.2 ≤ 4096 := by
+    rw [List.mem_singleton.mp hw]
+    have := (sl9 h9 (i := RX) (by decide) (by decide)).1
+    dsimp only; omega
+  have vt := vt.trans ((Part.look u5 u5' (by decide) (by decide)).trans (m4 1 (by decide) (by decide)))
+  have vx : sv c base t RX = sl m 0 := ((sv_unch ut hc.n10 hs.nowrap (by decide) (apart_slW (by decide))).trans v5).trans (m4 0 (by decide) (by decide))
+  have t6 (i : Nat) {x : Fe c.C} {n : Nat} (h : sv c base t i = sl m n) (hx : ev c.C.p m n = x) : tmv c.C c.n base t (c.sl i) = x * rinv c.C.p (2 ^ (64 * 6)) := by
+    show toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n) = _
+    rw [← hx, show wordsVal t.mem base (c.sl i) c.n = sl m n from h, h6, toM]
+  exact ⟨(q4.trans k5).trans kt, by rw [vt, H.p]; exact l4, hP0, X, Y, Z, _, fun e => H.law.one_ne_zero (by rw [← r6_inv hc.p_odd, e]; grind), t6 RX vx x4, t6 RZ vt z4, r4⟩
 
-/-! ### `P384.EcdhMadd`, which only this module used -/
+theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096) (H : Crv c.C) (hK : KilledByN c.C) : MulOk c (multiply c) := by
+  intro base s hs g F P hP lx ly hrep rest R h
+  have h9 : c.n ≤ 9 := by omega
+  refine WP.seq (WP.mono (main_ok hc h6 hw H hs F hP lx ly hrep) fun s1 ⟨k1, l1, hP0, X, Y, Z, u, hu, x1, z1, r1⟩ => ?_)
+  have F1 := F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k1.mem
+  refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
+  have k := k1.trans (Part.of K.gpr (by rw [h6]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
+  have e {i : Nat} (hi : i < 45) (h : i ∉ [ACC, TMP]) : sv c base t i = sv c base s1 i := sv_unch U hc.n10 hs.nowrap hi (apart_chainWc hc.toBaseCfgOk hi h)
+  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
+    k.sv hc h9 hs (by decide) (by decide), ?_, l, ?_, ?_⟩
+  · refine k.mem.word (fun w hw => ?_) (by have := (sl9 h9 (i := FLAG) (by decide) (by decide)).2; omega)
+    have := mulW_apart hc h9 (i := FLAG) (by decide) (by decide) w hw
+    omega
+  · by_cases hk : 1 ≤ sv c base s Impl.Ecdsa.AArch64.K ∧ sv c base s Impl.Ecdsa.AArch64.K < c.C.n
+    · obtain ⟨y, h2⟩ := odd_rep H hK hP hP0 hk.1 hk.2 (r1 hk.1 hk.2)
+      have h2 := rep_scale H.law hu h2
+      rw [← x1, ← z1] at h2
+      refine ⟨y * u, fun _ _ => ?_⟩
+      show Rep _ (toM _ _ (Ecdsa.AArch64.sv c base t RX)) _ (toM _ _ (Ecdsa.AArch64.sv c base t RZ)) _
+      rw [e (by decide) (by decide), e (by decide) (by decide)]
+      exact h2
+    · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ hk⟩
+  · refine v.trans (congrArg (toM _ _ · ^ _) (e (i := RZ) (by decide) (by decide)).symm)
+  · exact lt_of_eq_of_lt (e (i := RZ) (by decide) (by decide)) l1
 
-section
-
-/-!
-# P-384's inline mixed addition
-
-`madd_ok`: the inline mixed addition (`Impl/P384/EcdhMadd.lean`) does what
-the window's must (`MaddSpec`), as `ofN_ok` shows of the field program's: its
-operations are `fprog_ok`'s, on the slots the field program uses.
--/
-
-@[expose] public section
-
--- Powers of two up to `2^384` are evaluated.
-set_option exponentiation.threshold 512
-
-namespace VG.Proof.P384.EcdhMadd
-open VG VG.AArch64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64 VG.Impl.P384.EcdhDouble
-open VG.Impl.P384.EcdhMadd
-open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
-open VG.Proof.P384.Ops (clobX ProgKeepX)
-open VG.Proof.Weierstrass.AArch64.Mont (p384)
-open Spec.Weierstrass
-
-/-- The inline mixed addition, as the window's. -/
-theorem madd_ok {C : Curve} (hC : C.p = p384) {base : Addr} {size : Nat} (hL : WinLay K size)
-    (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) : MaddSpec K C base size (.block madd) := by
-  intro E s hI
-  have oR := pt_other (K := K) (p := K.R) (Or.inl rfl)
-  have oE := pt_other (K := K) (p := K.E) (Or.inr (Or.inl rfl))
-  have oD := pt_other (K := K) (p := K.D) (Or.inr (Or.inr rfl))
-  have sl := fun (P : Pt) (h : ∀ x ∈ [P.x, P.y, P.z], x ∈ winOther K) x (hx : x ∈ [P.x, P.y, P.z]) =>
-    List.mem_append_right (winRo K) (h x hx)
-  have w1 := winJ_sl oD (sl _ oR) (sl _ oE)
-  have hAp := hL.rcbApart_D (Or.inr rfl)
-  rw [madd, maddJ_eq]
-  refine WP.mono (Ops.fprog_ok hC hL.lay hA.al hp _ hI (fun op hop x hx => w1.1 x (ofN_slots op hop x hx))
-    (readsOk_mono (ofN_readsOk maddJN_ok _ _ _ _) fun x hx => hx)) fun s' ⟨k, I⟩ => ?_
-  have hw : ∀ w ∈ (ofN maddJN K.S K.R K.E K.D).map FOp.out, w ∈ rcbW K.S K.D := fun w hw => by
-    obtain ⟨op, hop, rfl⟩ := List.mem_map.mp hw
-    exact ofN_out maddJN_ok op hop
-  refine ⟨⟨fun r hr => k.gpr r fun h => hr (by
-      have : ∀ r ∈ clobX, r ∈ clob K.M.n ++ winSaved K.M.n := by decide
-      exact this r h), k.rd, k.wr, k.sp⟩,
-    (ProgKeepX.mono k hw).unch.mono fun w hw => ?_, _, I.sub fun x hx => ?_,
-    fun x hx => runOps_of_not_out _ _ fun op hop h => hx (h ▸ ofN_out maddJN_ok op hop),
-    (congr (congrArg Prod.mk (ofN_run maddJN_ok hAp E 6))
-      (congr (congrArg Prod.mk (ofN_run maddJN_ok hAp E 7)) (ofN_run maddJN_ok hAp E 8))).trans (maddJN_run _)⟩
-  · simp only [loopW, List.mem_append, List.mem_map, List.mem_singleton] at hw ⊢
-    rcases hw with ⟨y, hy, rfl⟩ | rfl
-    · exact Or.inl ⟨y, w1.2.1 y hy, rfl⟩
-    · exact Or.inr rfl
-  · rw [mem_validAfter]
-    rcases List.mem_append.mp hx with hx | hx
-    · exact Or.inr (ofN_out_mem maddJN_ok hx)
-    · exact Or.inl hx
-
-/-- P-384's inline mixed addition, as the window's. -/
-theorem maddOk {C : Curve} (hC : C.p = p384) (hL : WinLay K 8192) (hA : WinA K)
-    (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (base : Addr) : MaddOk K C base 8192 (some (.block madd)) := by
-  intro m hm
-  cases hm
-  exact madd_ok hC hL hA hp
-
-end VG.Proof.P384.EcdhMadd
+end VG.Proof.Ecdh.AArch64.P384.Window
 
 end
 
 end
 
-/-!
-# ECDH over P-384 on AArch64: `Verified`
-
-P-384 is a curve the proof supports (`p384_ok`, given the inversions' soundness `InvSounds`, and `Law` for its group
-law, which the registration file supplies: `Proof.P384.law` and `invSound_of_toM`), and of prime order
-(`Proof.P384.primeOrder`), so the windows with a Jacobian accumulator compute `[d]P` (`mulJ4_ok`) and
-`exchangeWith_ok'` gives the contract's postcondition; `x19`–`x25` are restored, and no
-instruction writes the other callee-saved registers, `sp` or a SIMD register
-(`abiPreserved_of`). Constant time by taint tracking: the only branches are on
-loop counters, and every address is an argument plus a constant or a counter,
-so not even the peer's key (which the contract would let leak) affects timing.
--/
+/-! ## `Verified` -/
 
 @[expose] public section
 
@@ -516,37 +402,29 @@ theorem post_of {s s' : State} (h : EPost p384 s s') : ecdhAArch64.post s s' := 
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .x2) (1 + 2 * p384.C.len)) = ex s.mem (s.gpr .x1) (s.gpr .x2) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-theorem ecdh_a64 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (s : State) (hs : ecdhAArch64.pre s) :
-    ∃ t s', Exec isa exchangeP384 s t s' ∧ abiPreserved s s' ∧ ecdhAArch64.post s s' := by
+/-- The curve meets what the multiplication's proofs need. -/
+theorem crv (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (h3 : Weierstrass.AM3 Spec.P384.curve) : Proof.P384.AArch64.Crv Spec.P384.curve :=
+  ⟨hL, hO, h3, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+theorem ecdh_a64 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve)
+    (s : State) (hs : ecdhAArch64.pre s) : ∃ t s', Exec isa exchangeP384 s t s' ∧ abiPreserved s s' ∧ ecdhAArch64.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-384's
   -- terms before the literals' facts are known.
-  have ha : abiK exchangeP384 = true := by lit_decide
+  have hv : exchangeP384.allInstrs keepsV = true := by lit_decide
   have hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p384) :=
     callsKeep_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p384) (by lit_decide)
   have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p384) :=
     keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p384) (by lit_decide)
-  have hf : Weierstrass.AArch64.CallsOk Impl.P384.EcdhDouble.K (some Impl.P384.EcdhSelect.sel)
-      ⟨some "vg_p384_window_add", some ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩, some "vg_p384_window_entry",
-        some ⟨"vg_p384_window_load", "vg_p384_window_store"⟩⟩ := ⟨fun _ => by lit_decide, fun _ h => (by cases h; lit_decide), fun _ => by lit_decide⟩
-  have hm : Ecdh.AArch64.MulOk p384 (Cfg.mulJ4 p384
-      (some Impl.P384.EcdhDouble.callR)
-      (some (.block Impl.P384.EcdhMadd.madd)) (some Impl.P384.EcdhSelect.sel)
-      ⟨some "vg_p384_window_add", some ⟨"vg_p384_add_mod_p", "vg_p384_sub_mod_p"⟩, some "vg_p384_window_entry",
-        some ⟨"vg_p384_window_load", "vg_p384_window_store"⟩⟩) :=
-    Ecdh.AArch64.mulJ4_ok (p384_ok hI) hL hO (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)
-      (P384.EcdhDouble.dblsOk P384.EcdhDouble.p384_C_p (Ecdh.AArch64.winLayQ (p384_ok hI)) (Ecdh.AArch64.winAQ (p384_ok hI))
-        (Weierstrass.unitMod_pow_two (p384_ok hI).p_odd _))
-      (P384.EcdhMadd.maddOk P384.EcdhDouble.p384_C_p (Ecdh.AArch64.winLayQ (p384_ok hI))
-        (Ecdh.AArch64.winAQ (p384_ok hI)) (Weierstrass.unitMod_pow_two (p384_ok hI).p_odd _))
-      P384.EcdhSelect.sel_ok hf
-  obtain ⟨t, s', he, hsv, -, hpost⟩ :=
-    Ecdh.AArch64.exchangeWith_ok' (p384_ok hI) hL hm (by decide +kernel) hmc hmu (pre_of hs)
-  exact ⟨t, s', he, abiPreserved_ofK he ha hsv, post_of hpost⟩
+  have hc := p384_ok hI
+  have hm : Ecdh.AArch64.MulOk p384 (P384Window.multiply p384) := Window.multiply_ok hc rfl (by decide +kernel) (crv hL hO hc.am3) hK
+  obtain ⟨t, s', he, hsv, hun, hpost⟩ := exchangeWith_ok' (c := p384) hc hL hm (by decide +kernel) hmc hmu (pre_of hs)
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, post_of hpost⟩
+  by_cases h : r ∈ untouched
+  · exact hun r h
+  · exact hsv r (by revert h; revert r; decide)
 
 theorem ecdh_ct : ConstantTime isa ecdhAArch64.pre ecdhAArch64.pub exchangeP384 :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3])
+  LaneTaint.constantTime (Taint.ofRegs [.x0, .x1, .x2, .x3])
     (fun _ _ _ _ ⟨h0, h1, h2, h3, hsp⟩ => ⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -556,21 +434,20 @@ theorem ecdh_ct : ConstantTime isa ecdhAArch64.pre ecdhAArch64.pub exchangeP384 
       · exact h3⟩) (by taint_decide)
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
     Verified AArch64.target exchangeP384
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi) :=
-  Verified.of_correct (ecdh_a64 hL hI hO) ecdh_ct implies
-
+  Verified.of_correct (ecdh_a64 hL hI hO hK) ecdh_ct implies
 
 /-- ECDH over P-384 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeP384`), meets its contract in constant time and
 returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP384
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi) 32 :=
   VG.AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
-    { code := exchangeP384, verified := ecdh_verified hL hI hO } _
+    { code := exchangeP384, verified := ecdh_verified hL hI hO hK } _
     (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _) (by dsimp only; lit_decide)
 
 end VG.Proof.Ecdh.AArch64.P384

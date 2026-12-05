@@ -1533,7 +1533,7 @@ end
 P-384 is a curve the proof supports (`p384_ok`, given the inversions' soundness `InvSounds`, and
 `Law` for its group law, which the registration file supplies: `Proof.P384.law` and
 `invSound_of_toM`), so the joint loop (`Joint.verify_ok`) gives the contract's postcondition, its
-doublings those of ECDH (`P384.EcdhDouble.dblsOk`), its generator's
+doublings by `P384.EcdhDouble.dblsOk`, its generator's
 multiples those of `VG_P384_GTAB` (`Proof.P384.gtabOk9`); `x19`–`x25` are restored, and no
 instruction writes the other callee-saved registers, `sp` or a SIMD register (`abiPreserved_of`).
 Constant time relative to the contract's public inputs (`Joint.verify_public_ct`): the loop

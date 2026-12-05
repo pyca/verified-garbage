@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Mont.AArch64.P521
 public import VerifiedGarbage.Proof.Fe58.AArch64.P521
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Ecdh.AArch64.Main
-public import VerifiedGarbage.Proof.Ecdh.AArch64.MulJ4
 import VerifiedGarbage.Proof.Ecdh.AArch64.WithMul
 public import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Contract
 public import VerifiedGarbage.Impl.Ecdh.P521.AArch64
@@ -29,7 +28,7 @@ open VG VG.AArch64
 open VG.Impl.Fe58.AArch64 VG.Proof.Fe58.AArch64
 
 open VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdh.AArch64.P521Window VG.Impl.Fe58.AArch64.Area
-open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64
+open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64.Area
 open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
@@ -52,8 +51,8 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h9 (q6.scr hs) (n := 18) (i := K) (by decide) (by decide) (by decide)) fun s7 ⟨v7, k7, w7⟩ => ?_))
   refine WP.mono (cp_ok (W := mulW c) h9 ((q6.trans k7).scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide)) fun s8 ⟨v8, k8, w8⟩ => ?_
   have v7 := (sl_w (n := 18) (o := 18) fun i hi => w8 _ (by omega) (by omega)).trans v7
-  rw [q6.sv hc h9 hs (by decide) (by decide)] at v7
-  rw [(q6.trans k7).sv hc h9 hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v8
+  rw [q6.sv hc (Nat.le_of_eq h9) hs (by decide) (by decide)] at v7
+  rw [(q6.trans k7).sv hc (Nat.le_of_eq h9) hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v8
   have q8 := (q6.trans k7).trans k8
   have g8 (n : Nat) (h : n < 50) (h1 : n ≠ 18) (h2 : n ≠ 19) : Sm (look (base + 4096#64) s8) n (look (base + 4096#64) s6) n := fun i hi => (w8 _ (by omega) (by omega)).trans (w7 _ (by omega) (by omega))
   have v6 := (g8 16 (by decide) (by decide) (by decide)).wv.trans v6
@@ -73,7 +72,7 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   have z9 := z9.sm (m' := look (base + 4096#64) s9) (fun i hi => g9 _ (by omega)) (fun i hi => g9 _ (by omega))
   have q9 := q8.trans k9
   refine WP.block_append_iff.2 (WP.mono (two_ok (W := mulW c) h9 H hp (q9.scr hs) (by decide) (by simp) x9) fun s10 ⟨⟨_, v10⟩, k10, u10⟩ => ?_)
-  have hR := sl9 h9 (i := RX) (by decide) (by decide)
+  have hR := (sl9 (Nat.le_of_eq h9) (i := RX) (by decide) (by decide)).2
   have g10 (n : Nat) (h : n < 56) : Sm (look (base + 4096#64) s10) n (look (base + 4096#64) s9) n := fun i hi => look_keep u10 (by omega) fun w hw => by
     rw [List.mem_singleton.mp hw]; exact .inr (by dsimp only; omega)
   refine WP.mono (two_ok (W := mulW c) h9 H hp ((q9.trans k10).scr hs) (by decide) (by simp) (z9.sm (g10 _ (by decide)) (g10 _ (by decide)))) fun t ⟨⟨lt, vt⟩, kt, ut⟩ =>
@@ -87,14 +86,14 @@ theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArc
     (H : Crv c.C) (hK : KilledByN c.C) : MulOk c (multiply c) := by
   intro base s hs g F P hP _ _ hrep rest R h
   refine WP.seq (WP.mono (main_ok hc h9 hp hw H hs F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
-  have F1 := F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k1.mem
+  have F1 := F.unch hc.n10 hs.nowrap (mulW_fixed hc (Nat.le_of_eq h9)) k1.mem
   refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
   have k := k1.trans (Part.of K.gpr (by rw [h9]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
   have e {i : Nat} (hi : i < 45) (h : i ∉ [ACC, TMP]) : sv c base t i = sv c base s1 i := sv_unch U hc.n10 hs.nowrap hi (apart_chainWc hc.toBaseCfgOk hi h)
-  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
-    k.sv hc h9 hs (by decide) (by decide), ?_, l, ?_, ?_⟩
-  · refine k.mem.word (fun w hw => ?_) (by have := sl9 h9 (i := FLAG) (by decide) (by decide); omega)
-    have := mulW_apart hc h9 (i := FLAG) (by decide) (by decide) w hw
+  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulW_fixed hc (Nat.le_of_eq h9)) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
+    k.sv hc (Nat.le_of_eq h9) hs (by decide) (by decide), ?_, l, ?_, ?_⟩
+  · refine k.mem.word (fun w hw => ?_) (by have := (sl9 (Nat.le_of_eq h9) (i := FLAG) (by decide) (by decide)).2; omega)
+    have := mulW_apart hc (Nat.le_of_eq h9) (i := FLAG) (by decide) (by decide) w hw
     omega
   · by_cases hk : 1 ≤ sv c base s Impl.Ecdsa.AArch64.K ∧ sv c base s Impl.Ecdsa.AArch64.K < c.C.n
     · obtain ⟨hP0, h1⟩ := r1 hk.1 hk.2
