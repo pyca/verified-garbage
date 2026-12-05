@@ -51,6 +51,10 @@ mod vg_gcm_consts;
 pub use vg_gcm_consts::VG_GCM_CONSTS;
 
 #[rustfmt::skip]
+mod vg_keccak_zmm_tbl;
+pub use vg_keccak_zmm_tbl::VG_KECCAK_ZMM_TBL;
+
+#[rustfmt::skip]
 mod vg_mldsa_bounded_tbl;
 pub use vg_mldsa_bounded_tbl::VG_MLDSA_BOUNDED_TBL;
 
