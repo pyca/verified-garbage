@@ -350,7 +350,7 @@ def step (τ : T) : Instr → Option T
   | .movdquStore m _ => storeStep τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setX τ d (pub τ r) }
   | .xop _ | .vop _ => some (noX τ)
-  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vbinLoad _ _ _ _ m => if memPub τ m then some (noX τ) else none
+  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m => if memPub τ m then some (noX τ) else none
   -- Words of a table of constants: secret, as every vector register the
   -- analysis does not track. Its offset in the table is observed.
   | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m .. => if idxPub τ m then some (noX τ) else none
@@ -1491,7 +1491,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
     exact ⟨congrArg (fun a => [a]) (ha.off hok), ha.withXmm _ _⟩
-  | vbroadcasti128 d m =>
+  | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
@@ -2556,7 +2556,7 @@ def stepK (τ : T) : Instr → Option T
   | .movdquStore m _ => storeStepK τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setXK τ d (pub τ r) }
   | .xop _ | .vop _ => some (noX τ)
-  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vbinLoad _ _ _ _ m => bif memPub τ m then some (noX τ) else none
+  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m => bif memPub τ m then some (noX τ) else none
   | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m .. => bif idxPub τ m then some (noX τ) else none
   | .movdquTbl _ m .. => bif idxPub τ m then some (noX τ) else none
   | .vmovdquStore .l128 m _ => storeStepK τ m 16 false
@@ -2856,7 +2856,7 @@ def stepKDFn : Instr → Step
   | .movdquStore m _ => ⟨fun τ => storeStepKD τ m 16 false⟩
   | .xop op => xopStepFn op
   | .vop _ => ⟨fun τ => some (noX τ)⟩
-  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vbinLoad _ _ _ _ m =>
+  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m =>
     ⟨fun τ => bif memPub τ m then some (noX τ) else none⟩
   | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩
   | .movdquTbl _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩

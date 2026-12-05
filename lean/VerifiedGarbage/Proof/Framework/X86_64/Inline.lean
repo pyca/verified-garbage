@@ -278,6 +278,11 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨v, hv, rfl⟩ := h
     simp only [reduceExec]
     rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, load128_widen hc hv]; rfl
+  | vmovqLoad d m | vpbroadcastqLoad d m =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨v, hv, rfl⟩ := h
+    simp only [reduceExec]
+    rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, load64_widen hc hv]; rfl
   | vbinLoad op len d a m =>
     cases len
     · simp only [reduceExec, Option.map_eq_some_iff] at h
@@ -490,7 +495,7 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     cases len <;> simp only [reduceExec, Option.map_eq_some_iff] at h <;> obtain ⟨_, _, rfl⟩ := h <;>
       exact Frame.refl _ _
   | vmovdquTbl d m n ws | vmovdqu32Tbl d m n ws | movdquTbl d m n ws => simp only [reduceExec] at h; split at h <;> cases h; exact Frame.refl _ _
-  | vbroadcasti128 d m =>
+  | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact Frame.refl _ _
   | vmovdquStore len m r =>
     cases len
@@ -711,6 +716,8 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
       · simp only [reduceExec, State.store128] at h; split at h <;> cases h; rfl
       · simp only [reduceExec, State.store256] at h; split at h <;> cases h; rfl
     · simp only [reduceExec] at h; split at h <;> cases h; rfl
+    · simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
+    · simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
     · simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
     · rename_i len _ _ _; cases len <;> simp only [reduceExec, Option.map_eq_some_iff] at h <;>
         obtain ⟨_, _, rfl⟩ := h <;> rfl
