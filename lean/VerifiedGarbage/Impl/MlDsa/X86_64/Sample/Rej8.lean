@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejNtt
-public import VerifiedGarbage.Impl.MlKem.X86_64.Avx
+public import VerifiedGarbage.Impl.MlKem.X86_64.Sample4
 public import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 
 /-!
@@ -13,8 +13,8 @@ eight polynomials at `a`. It returns 1 if each seed has 256 coefficients in
 its first 1008 bytes of SHAKE128 output, and 0 otherwise.
 
 With AVX2 or AVX-512 (`w`), it squeezes 840 bytes of each seed, of four or
-eight at once (`shake34`), and reads the candidates of each eight at a time
-(`parse`). A seed whose 840 bytes have fewer than 256 coefficients is
+eight at once (`shake34`), and reads the candidates of each eight or sixteen
+at a time (`parse`). A seed whose 840 bytes have fewer than 256 coefficients is
 sampled again, by `vg_mldsa_rej_ntt_poly`, which the baseline implementation
 calls for every seed.
 -/
@@ -25,10 +25,11 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Rej8
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
+open VG.Impl.MlKem.X86_64.Sample4 (permQ)
 open VG.Impl.Sha3.X86_64.X4 (vb)
 open VG.Impl.Sha3.X86_64.Shake34 (shake34)
 
-/-- The constants of `parse`. -/
+/-- The constants of `parse false`. -/
 def consts : List (BitVec 64) :=
   [0x8005040380020100, 0x800b0a0980080706, 0x8009080780060504, 0x800f0e0d800c0b0a,
     0x007fffff007fffff, 0x007fffff007fffff, 0x007fffff007fffff, 0x007fffff007fffff,
@@ -48,6 +49,34 @@ def cand : List Instr :=
     vb .vpand .xmm0 .xmm0 .xmm3, vb .vpsubd .xmm1 .xmm0 .xmm4, .vpmovmskb .l256 .rax .xmm1,
     .alu32 .and .rax (.imm 0x88888888), .alu32 .cmp .rax (.imm 0x88888888)]
 
+/-- The constants of `parse true`: the indices of `vpermw`, which moves 12 bytes to each lane, and a
+lane each of `vpshufb`'s indices, `2²³ - 1`, `q` and the comparison's `2¹⁶`. -/
+def constsZ : List (BitVec 64) :=
+  (List.range 8).map permQ ++ [0x8005040380020100, 0x800b0a0980080706, 0x007fffff007fffff, 0x007fffff007fffff,
+    0x007fe001007fe001, 0x007fe001007fe001, 0x0001000000010000, 0x0001000000010000]
+
+/-- Their name. -/
+def tblZ : String := "VG_MLDSA_PARSE16_TBL"
+
+/-- The constants, to `zmm5`, `zmm2`, `zmm3`, `zmm4` and `zmm6`. -/
+def cstZ : List Instr :=
+  [.leaSym .r11 tblZ, .vmovdqu32Tbl .xmm5 (at_ .r11 0) tblZ constsZ, .vmovdqu32Tbl .xmm6 (at_ .r11 64) tblZ constsZ,
+    .zop (.vshufi32x4 .xmm2 .xmm6 .xmm6 0), .zop (.vshufi32x4 .xmm3 .xmm6 .xmm6 0x55),
+    .zop (.vshufi32x4 .xmm4 .xmm6 .xmm6 0xaa), .zop (.vshufi32x4 .xmm6 .xmm6 .xmm6 0xff)]
+
+/-- The sixteen candidates of the 48 bytes at `rsi` in `zmm0`, and ZF iff all are less than `q`: no word of
+the candidates minus `q` is then less than the word of `zmm6`, 0 for a low half and 1 for a high one. -/
+def candZ : List Instr :=
+  [.vmovdqu32Load .xmm0 (at_ .rsi 0), .zop (.vpermw .xmm0 .xmm5 .xmm0), .zop (.zbin .vpshufb .xmm0 .xmm0 .xmm2),
+    .zop (.zbin .vpandq .xmm0 .xmm0 .xmm3), .zop (.zbin .vpsubd .xmm1 .xmm0 .xmm4), .vpcmpltuw .rax .xmm1 .xmm6,
+    .alu32 .cmp .rax (.imm 0)]
+
+/-- The candidates of a group. -/
+def gz (z : Bool) : Nat := bif z then 16 else 8
+
+/-- The groups. -/
+def gn (z : Bool) : Nat := bif z then 16 else 32
+
 /-- `[rbp + 4 rdi]`: `a[j]`. -/
 def aJ : MemOp := { base := .rbp, index := some .rdi, scale := 4 }
 
@@ -55,18 +84,24 @@ def aJ : MemOp := { base := .rbp, index := some .rdi, scale := 4 }
 def all8 : List Instr :=
   [.vmovdquStore .l256 aJ .xmm0, .alu .add .rdi (.imm 8), .alu .add .rsi (.imm 24)]
 
-/-- Eight iterations of `vg_mldsa_rej_ntt_poly`'s loop. -/
-def sca8 : Prog isa := .seq (.block [.mov32 .rcx (.imm 8)]) (.loop rnBody .ne)
+/-- All sixteen candidates stored. -/
+def all16 : List Instr :=
+  [.vmovdqu32Store aJ .xmm0, .alu .add .rdi (.imm 16), .alu .add .rsi (.imm 48)]
 
-/-- Eight candidates. -/
-def grp : Prog isa :=
-  .seq (.block cand) (.seq (.ite .e (.block all8) sca8) (.block [.alu .sub .r10 (.imm 1)]))
+/-- A group's iterations of `vg_mldsa_rej_ntt_poly`'s loop. -/
+def scaG (z : Bool) : Prog isa := .seq (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 (gz z)))]) (.loop rnBody .ne)
 
-/-- `parse(x = rdi, a = rsi) -> eax`: the coefficients of the 840 bytes at `x`, to `a`, and whether there are 256. -/
-def parse : Prog isa :=
+/-- A group: eight candidates, or sixteen if `z`. -/
+def grp (z : Bool) : Prog isa :=
+  .seq (.block (bif z then candZ else cand))
+    (.seq (.ite .e (.block (bif z then all16 else all8)) (scaG z)) (.block [.alu .sub .r10 (.imm 1)]))
+
+/-- `parse(x = rdi, a = rsi) -> eax`: the coefficients of the 840 bytes at `x`, to `a`, and whether there are 256,
+with AVX-512 if `z` and AVX2 otherwise. -/
+def parse (z : Bool) : Prog isa :=
   .seq (.block ([.mov .r9 (.reg .rbp), .mov .rbp (.reg .rsi), .mov .rsi (.reg .rdi), .mov32 .rdi (.imm 0),
-      .mov32 .r10 (.imm 32)] ++ cst))
-    (.seq (.loop grp .ne)
+      .mov32 .r10 (.imm (BitVec.ofNat 32 (gn z)))] ++ bif z then cstZ else cst))
+    (.seq (.loop (grp z) .ne)
       (.seq (.block [.alu .cmp .rdi (.imm 256)])
         (.seq (.ite .e (.block []) (.seq (.block [.mov32 .rcx (.imm 24)]) (.loop rnBody .ne)))
           (.block [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .rbp (.reg .r9), .vop .vzeroupper]))))
@@ -109,24 +144,24 @@ def scalar (k : Nat) : Prog isa :=
     (.call "vg_mldsa_rej_ntt_poly" rejNTTShort)
 
 /-- Polynomial `k`, from the output of seed `k`, or from the seed if that does not suffice. -/
-def vector (k : Nat) : Prog isa :=
+def vector (z : Bool) (k : Nat) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .rbx), .alu .add .rdi (.imm (BitVec.ofNat 32 (840 * k))),
       .mov .rsi (.reg .r13), .alu .add .rsi (.imm (BitVec.ofNat 32 (1024 * k)))])
-    (.seq (.call "vg_mldsa_rej_ntt_parse" parse)
+    (.seq (.call (bif z then "vg_mldsa_rej_ntt_parse_avx512" else "vg_mldsa_rej_ntt_parse") (parse z))
       (.seq (.block [.alu32 .cmp .rax (.imm 0)]) (.ite .e (scalar k) (.block []))))
 
 /-- Polynomial `k`, and `r14 ← r14 ∧ result`. -/
-def step (v : Bool) (k : Nat) : Prog isa :=
-  .seq (bif v then vector k else scalar k) (.block [.alu32 .and .r14 (.reg .rax)])
+def step (w : Option Bool) (k : Nat) : Prog isa :=
+  .seq (w.elim (scalar k) (vector · k)) (.block [.alu32 .and .r14 (.reg .rax)])
 
 /-- The first `n` polynomials. -/
-def steps (v : Bool) : Nat → Prog isa
+def steps (w : Option Bool) : Nat → Prog isa
   | 0 => .block []
-  | n + 1 => .seq (steps v n) (step v n)
+  | n + 1 => .seq (steps w n) (step w n)
 
 /-- `vg_mldsa_rej_ntt_poly8`: the baseline implementation for `none`, with AVX2 for `some false`
 and with AVX-512 for `some true`. -/
 def rej8 (w : Option Bool) : Prog isa :=
-  .seq (.block pro) (.seq (fills w) (.seq (steps w.isSome 8) (.block epi)))
+  .seq (.block pro) (.seq (fills w) (.seq (steps w 8) (.block epi)))
 
 end VG.Impl.MlDsa.X86_64.Sample.Rej8

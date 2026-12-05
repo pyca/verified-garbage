@@ -24,7 +24,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 0
 	mov rsi, r13
 	add rsi, 0
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 20f
 	jmp 21f
@@ -42,7 +42,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 840
 	mov rsi, r13
 	add rsi, 1024
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 22f
 	jmp 23f
@@ -60,7 +60,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 1680
 	mov rsi, r13
 	add rsi, 2048
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 24f
 	jmp 25f
@@ -78,7 +78,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 2520
 	mov rsi, r13
 	add rsi, 3072
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 26f
 	jmp 27f
@@ -96,7 +96,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 3360
 	mov rsi, r13
 	add rsi, 4096
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 28f
 	jmp 29f
@@ -114,7 +114,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 4200
 	mov rsi, r13
 	add rsi, 5120
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 210f
 	jmp 211f
@@ -132,7 +132,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 5040
 	mov rsi, r13
 	add rsi, 6144
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 212f
 	jmp 213f
@@ -150,7 +150,7 @@ vg_mldsa_rej_ntt_poly8_avx512:
 	add rdi, 5880
 	mov rsi, r13
 	add rsi, 7168
-	call {vg_mldsa_rej_ntt_parse}
+	call {vg_mldsa_rej_ntt_parse_avx512}
 	cmp eax, 0
 	je 214f
 	jmp 215f
