@@ -14,7 +14,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_poly8_avx512() {
         r#".base64 "SImagCMAAEyJoogjAABMiaqQIwAATImymCMAAEiJ00mJ/EmJ9UG+AQAAAEyJ50iDxwBIid5Ig8YASInaSIHCQBoAAA=="
 call {vg_shake128_34x8_avx512}
 .base64 "SInfSIPHAEyJ7kiDxgA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 20f
 jmp 21f
@@ -23,7 +23,7 @@ jmp 21f
 call {vg_mldsa_rej_ntt_poly}
 21:
 .base64 "QSHGSInfSIHHSAMAAEyJ7kiBxgAEAAA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 22f
 jmp 23f
@@ -32,7 +32,7 @@ jmp 23f
 call {vg_mldsa_rej_ntt_poly}
 23:
 .base64 "QSHGSInfSIHHkAYAAEyJ7kiBxgAIAAA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 24f
 jmp 25f
@@ -41,7 +41,7 @@ jmp 25f
 call {vg_mldsa_rej_ntt_poly}
 25:
 .base64 "QSHGSInfSIHH2AkAAEyJ7kiBxgAMAAA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 26f
 jmp 27f
@@ -50,7 +50,7 @@ jmp 27f
 call {vg_mldsa_rej_ntt_poly}
 27:
 .base64 "QSHGSInfSIHHIA0AAEyJ7kiBxgAQAAA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 28f
 jmp 29f
@@ -59,7 +59,7 @@ jmp 29f
 call {vg_mldsa_rej_ntt_poly}
 29:
 .base64 "QSHGSInfSIHHaBAAAEyJ7kiBxgAUAAA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 210f
 jmp 211f
@@ -68,7 +68,7 @@ jmp 211f
 call {vg_mldsa_rej_ntt_poly}
 211:
 .base64 "QSHGSInfSIHHsBMAAEyJ7kiBxgAYAAA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 212f
 jmp 213f
@@ -77,7 +77,7 @@ jmp 213f
 call {vg_mldsa_rej_ntt_poly}
 213:
 .base64 "QSHGSInfSIHH+BYAAEyJ7kiBxgAcAAA="
-call {vg_mldsa_rej_ntt_parse}
+call {vg_mldsa_rej_ntt_parse_avx512}
 .base64 "g/gA"
 je 214f
 jmp 215f
@@ -88,7 +88,7 @@ call {vg_mldsa_rej_ntt_poly}
 .base64 "QSHGTInwSInaSIuagCMAAEyLoogjAABMi6qQIwAATIuymCMAAMM="
 .p2align 6"#,
         vg_shake128_34x8_avx512 = sym crate::mldsa44::vg_shake128_34x8_avx512::vg_shake128_34x8_avx512,
-        vg_mldsa_rej_ntt_parse = sym crate::mldsa44::vg_mldsa_rej_ntt_parse::vg_mldsa_rej_ntt_parse,
+        vg_mldsa_rej_ntt_parse_avx512 = sym crate::mldsa44::vg_mldsa_rej_ntt_parse_avx512::vg_mldsa_rej_ntt_parse_avx512,
         vg_mldsa_rej_ntt_poly = sym crate::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
     )
 }

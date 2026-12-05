@@ -220,9 +220,9 @@ theorem rn_nosp : NoSp rejNTTShort := nosp_of (by decide +kernel)
 omit hp in
 theorem rn_depth : rejNTTShort.depth = 2 := by decide +kernel
 omit hp in
-theorem pa_nosp : NoSp parse := nosp_of (by decide +kernel)
+theorem pa_nosp (z : Bool) : NoSp (parse z) := nosp_of (by cases z <;> decide +kernel)
 omit hp in
-theorem pa_depth : parse.depth = 0 := by decide +kernel
+theorem pa_depth (z : Bool) : (parse z).depth = 0 := by cases z <;> decide +kernel
 omit hp in
 theorem sh_nosp (w : Bool) : NoSp (shake34 w) := nosp_of (by cases w <;> decide +kernel)
 omit hp in
@@ -327,7 +327,7 @@ theorem scall_ok {F K : Nat} (hF : F ≤ 8) (hK : K < 8) {s : State} (h : ArgS �
 theorem scalar_ok {F K : Nat} (hF : F ≤ 8) (hK : K < 8) {s : State} (h : PC σ F K s) : WP isa (scalar K) s (Done σ F K) :=
   WP.seq (WP.mono (sargs_ok hK h) fun _ h' => scall_ok hp hF hK h')
 
-/-! ## Eight candidates at a time -/
+/-! ## A group of candidates at a time -/
 
 /-- The arguments of `parse` for seed `K`. -/
 structure ArgP (σ : State) (F K : Nat) (s : State) : Prop where
@@ -377,11 +377,11 @@ theorem pbytes {F K : Nat} (hK : K < 8) (hF : K < F) {s : State} (h : PC σ F K 
     bytesAt s.callEntry.mem (at' σ (840 * K)) 840 = G (B σ K) 840 := by
   rw [ce_bytesAt24 s (by decide) (by rw [h.rsp]; exact hp.stk_scr.sub_right (sub_scr (by omega_using [hK]))), buf_eq h hF]
 
-theorem pcall_ok {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : ArgP σ F K s) :
-    WP isa (.call "vg_mldsa_rej_ntt_parse" parse) s (Parsed σ F K) := by
+theorem pcall_ok {z : Bool} {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : ArgP σ F K s) :
+    WP isa (.call (bif z then "vg_mldsa_rej_ntt_parse_avx512" else "vg_mldsa_rej_ntt_parse") (parse z)) s (Parsed σ F K) := by
   have hK8 : K < 8 := by omega_using [hF, hK]
   have hcv := pcov hp h.pc hK8
-  refine WP.call VG.Proof.MlDsa.X86_64.Sample.Parse.correct pa_nosp (by rw [pa_depth]; decide) (p_pre hp hK8 h) hcv.1 hcv.2
+  refine WP.call (VG.Proof.MlDsa.X86_64.Sample.Parse.correct z) (pa_nosp z) (by rw [pa_depth]; decide) (p_pre hp hK8 h) hcv.1 hcv.2
     fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, hg₃, hpost⟩ => ?_
   rw [pa_depth, h.pc.rsp] at hf
   have h₃ : PC σ F K s₃ := h.pc.call hp hF hK8 hrd hwr hcs (hf.sub fun r hr => by
@@ -407,7 +407,7 @@ theorem cmp_ok {F K : Nat} {s : State} (h : Parsed σ F K s) : WP isa (.block [.
   rw [hz, h.rax]
   split <;> rename_i e <;> simp [e]
 
-theorem vector_ok {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : PC σ F K s) : WP isa (vector K) s (Done σ F K) := by
+theorem vector_ok {z : Bool} {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : PC σ F K s) : WP isa (vector z K) s (Done σ F K) := by
   have hK8 : K < 8 := by omega_using [hF, hK]
   refine WP.seq (WP.mono (pargs_ok hK8 h) fun _ h₁ => WP.seq (WP.mono (pcall_ok hp hF hK h₁) fun _ h₂ =>
     WP.seq (WP.mono (cmp_ok h₂) fun s₃ h₃ => ?_)))
@@ -450,14 +450,14 @@ omit hp in
 theorem nF_le (w : Option Bool) : nF w ≤ 8 := by rcases w with _ | _ | _ <;> decide
 
 theorem step_ok {w : Option Bool} {K : Nat} (hK : K < 8) {s : State} (h : PC σ (nF w) K s) :
-    WP isa (step w.isSome K) s (PC σ (nF w) (K + 1)) := by
+    WP isa (step w K) s (PC σ (nF w) (K + 1)) := by
   refine WP.seq (WP.mono (Q := Done σ (nF w) K) ?_ fun _ h' => and_ok h')
   rcases w with _ | w
   · exact scalar_ok hp (by decide) hK h
   · exact vector_ok hp (F := 8) (by decide) hK h
 
 theorem steps_ok {w : Option Bool} : ∀ {n : Nat}, n ≤ 8 → ∀ {s : State}, PC σ (nF w) 0 s →
-    WP isa (steps w.isSome n) s (PC σ (nF w) n)
+    WP isa (steps w n) s (PC σ (nF w) n)
   | 0, _, _, h => WP.block_nil h
   | n + 1, hn, _, h => WP.seq (WP.mono (steps_ok (by omega_using [hn]) h) fun _ h' => step_ok hp hn h')
 
@@ -682,11 +682,11 @@ theorem scalar_ct {F K : Nat} (hF : F ≤ 8) (hK : K < 8) : RelCT isa (RR fun σ
     seed_bytes (pre_of p₁) hK h₁.pc.frame, seed_bytes (pre_of p₂) hK h₂.pc.frame, pub_B hq hK]
   simp only [hq.1, hq.2.1, hq.2.2.1, sd, aP, at', scr, hsp, and_self]
 
-theorem vector_ct {F K : Nat} (hF : F ≤ 8) (hK : K < F) : RelCT isa (RR fun σ s => PC σ F K s) (vector K) fun _ _ => True := by
+theorem vector_ct {z : Bool} {F K : Nat} (hF : F ≤ 8) (hK : K < F) : RelCT isa (RR fun σ s => PC σ F K s) (vector z K) fun _ _ => True := by
   have hK8 : K < 8 := by omega_using [hF, hK]
   refine RelCT.seq (R := RR fun σ s => ArgP σ F K s) (relInv (fun σ s _ h => pargs_ok hK8 h) (taintRel [.r12, .r13, .rbx] (fun _ _ h => pc_regs h) (hc := .block []) (by kernel_rfl)))
     (RelCT.seq (R := RR fun σ s => Parsed σ F K s) (relInv (fun σ s hp h => pcall_ok (pre_of hp) hF hK h)
-      (RelCT.callEx VG.Proof.MlDsa.X86_64.Sample.Parse.correct VG.Proof.MlDsa.X86_64.Sample.Parse.ct
+      (RelCT.callEx (VG.Proof.MlDsa.X86_64.Sample.Parse.correct z) (VG.Proof.MlDsa.X86_64.Sample.Parse.ct z)
         fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ?_))
       (RelCT.seq (relInv (I' := fun σ s => Cmp σ F K s) (fun _ _ _ h => cmp_ok h) (taintRel [] nil_regs (by taint_decide)))
         (RelCT.ite ?_ ?_ (taintRel [] nil_regs (by taint_decide)))))
@@ -703,14 +703,14 @@ theorem vector_ct {F K : Nat} (hF : F ≤ 8) (hK : K < F) : RelCT isa (RR fun σ
     simp only [hq.2.1, hq.2.2.1, aP, at', scr, hsp, and_self]
 
 theorem step_ct {w : Option Bool} {K : Nat} (hK : K < 8) :
-    RelCT isa (RR fun σ s => PC σ (nF w) K s) (step w.isSome K) (RR fun σ s => PC σ (nF w) (K + 1) s) := by
+    RelCT isa (RR fun σ s => PC σ (nF w) K s) (step w K) (RR fun σ s => PC σ (nF w) (K + 1) s) := by
   refine RelCT.seq (R := RR fun σ s => Done σ (nF w) K s) ?_ (relInv (fun _ _ _ h => and_ok h) (taintRel [] nil_regs (by taint_decide)))
   rcases w with _ | w
   · exact scalar_ct (by decide) hK
   · exact relInv (fun σ s hp h => vector_ok (pre_of hp) (F := 8) (by decide) hK h) (vector_ct (F := 8) (by decide) hK)
 
 theorem steps_ct {w : Option Bool} : ∀ {n : Nat}, n ≤ 8 →
-    RelCT isa (RR fun σ s => PC σ (nF w) 0 s) (steps w.isSome n) (RR fun σ s => PC σ (nF w) n s)
+    RelCT isa (RR fun σ s => PC σ (nF w) 0 s) (steps w n) (RR fun σ s => PC σ (nF w) n s)
   | 0, _ => relInv (fun _ _ _ h => WP.block_nil h) nil_ct
   | n + 1, hn => RelCT.seq (steps_ct (by omega_using [hn])) (step_ct hn)
 

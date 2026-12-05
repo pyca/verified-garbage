@@ -55,6 +55,10 @@ mod vg_mldsa_bounded_tbl;
 pub use vg_mldsa_bounded_tbl::VG_MLDSA_BOUNDED_TBL;
 
 #[rustfmt::skip]
+mod vg_mldsa_parse16_tbl;
+pub use vg_mldsa_parse16_tbl::VG_MLDSA_PARSE16_TBL;
+
+#[rustfmt::skip]
 mod vg_mldsa_parse_tbl;
 pub use vg_mldsa_parse_tbl::VG_MLDSA_PARSE_TBL;
 
