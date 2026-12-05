@@ -42,13 +42,10 @@ structure Prims where
   /-- The suffix of `rej3`, which calls only the paired-state kernels. -/
   pairSuffix : String := ""
   ntt : Prog isa
-  add : Prog isa
   rejNtt : Prog isa
   rej3 : Prog isa
   ball : Prog isa
-  power2Round : Prog isa
   normLt : Prog isa
-  simpleBitPack : Prog isa
   bitPack : Prog isa
   bitUnpack : Prog isa
   unpackT1 : Prog isa

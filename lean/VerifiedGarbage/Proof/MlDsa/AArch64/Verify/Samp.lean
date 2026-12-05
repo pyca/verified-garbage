@@ -32,7 +32,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Hash
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Round
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Blocks
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.CallRound
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
@@ -69,7 +68,6 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Hash
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Round
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Blocks
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.CallRound
 meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly

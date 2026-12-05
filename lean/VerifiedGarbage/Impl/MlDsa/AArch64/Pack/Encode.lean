@@ -5,17 +5,15 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentUnpack
 public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 
 /-!
-# ML-DSA on AArch64: `vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`, `vg_mldsa_bit_unpack` and `vg_mldsa_unpack_t1`
+# ML-DSA on AArch64: `vg_mldsa_bit_pack`, `vg_mldsa_bit_unpack` and `vg_mldsa_unpack_t1`
 
 Each branches on its public length argument (which its contract makes
 `32 d`) to a loop of `Stream.lean` for that width `d`, with groups of `c`
 coefficients and `nb` bytes: `(d, c, nb)` is `(3, 8, 3)`, `(4, 2, 1)`,
-`(6, 4, 3)`, `(10, 4, 5)`, `(13, 8, 13)`, `(18, 4, 9)` or `(20, 2, 5)`. The
+`(10, 4, 5)`, `(13, 8, 13)`, `(18, 4, 9)` or `(20, 2, 5)`. The
 widths `a` and `b` themselves are 32-bit arguments that the code never
 reads: the length determines them.
 
-* `simpleBitPack(f = x0, b = w1, out = x2, len = x3)`: the value of a
-  coefficient is the coefficient.
 * `bitPack(f = x0, a = w1, b = w2, out = x3, len = x4)` (`out` moved to
   `x2`): the value of a reduced coefficient `x` is `b - (x mod± q)`, which
   is `b - x` if `x ≤ b` and `b - x + q` otherwise: `b - x` in 64 bits (`b`
@@ -43,14 +41,6 @@ open VG.Impl.MlDsa.AArch64.Optimized.ResidentMask.Unpack (byteIndices vector spl
 /-- `p` if `r = v` (for `v < 4096`), else `e`. Uses `x9`. -/
 def sel (r : Reg) (v : Nat) (p e : Prog isa) : Prog isa :=
   .seq (.block [.subImm .x .x9 r v]) (.ite (.zero .x .x9) p e)
-
-/-! ## `vg_mldsa_simple_bit_pack` -/
-
-/-- Coefficient `j` of the group at `x0`, into `x10`. -/
-def sbpLd (j : Nat) : List Instr := [.ldr .w .x10 .x0 (4 * j)]
-
-def simpleBitPack : Prog isa :=
-  sel .x3 128 (packLoop sbpLd 4 2 1) (sel .x3 192 (packLoop sbpLd 6 4 3) (packLoop sbpLd 10 4 5))
 
 /-! ## `vg_mldsa_bit_pack` -/
 

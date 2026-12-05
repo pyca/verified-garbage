@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.CallRound
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RowPack
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 import VerifiedGarbage.Proof.Framework.Contract
@@ -90,10 +90,8 @@ end
 /-!
 # ML-DSA key generation on AArch64: the rows of `t`
 
-Row `i` of `t`: the layout checks of the calls that add `s₂[i]`, round the
-row and pack `t₁[i]` to `pk` and `t₀[i]` to `sk` (`add_chk`, `p2r_chk`,
-`sbp_chk`, `bp_chk`), and that `t₁[i]` and `t₀[i]` are in the ranges their
-packings need (`sbpOk_t1`, `bpOk_t0`).
+Row `i` of `t`: the layout checks of the call that adds `s₂[i]` to it and
+writes its encodings to `pk` and `sk` (`pack_chk`, `chk_pack`).
 -/
 
 @[expose] public section
@@ -116,69 +114,21 @@ theorem idx_lt {p : Params} {i j : Nat} (hi : i < p.k) (hj : j < p.ℓ) : p.ℓ 
 abbrev tIs (p : Params) (g : (Nat → Poly) → (Nat → IPoly) → Poly) (A : Nat → Poly) (S : Nat → IPoly) (s : State) :
     Prop := PolyIs s.mem (pa s (tP p)) (g A S)
 
-theorem range_t0 {m : Mem} {q : Addr} {t : Poly} (h : PolyIs m q (t.map fun c => ofInt (power2Round c).2)) :
-    BpRange m q 4095 4096 := fun j hj => by
-  rw [coeff_val h hj]
-  simp only [Vector.getElem_map]
-  have := Proof.MlDsa.KeyGen.power2Round_snd (t[j]'hj)
-  rw [Proof.MlDsa.KeyGen.modPm_ofInt (by omega) (by omega)]
-  omega
-
-theorem modPm_t0 (t : Poly) :
-    ((t.map fun c => ofInt (power2Round c).2).map fun c => Spec.MlDsa.modPm c.val Spec.MlDsa.q) =
-      t.map fun c => (power2Round c).2 := by
-  rw [Vector.map_map]
-  refine Vector.map_congr_left fun c _ => ?_
-  have := Proof.MlDsa.KeyGen.power2Round_snd c
-  exact Proof.MlDsa.KeyGen.modPm_ofInt (by omega_using [this]) (by omega_using [this])
-
-theorem t1_bound {m : Mem} {q : Addr} {p : Params} {A : Nat → Poly} {S : Nat → IPoly} {i : Nat}
-    (h1 : NatPolyIs m q (t1K p A S i)) : ∀ j < 256, (coeffAt m q j).toNat ≤ 1023 := fun j hj => by
-  rw [show (coeffAt m q j).toNat = (t1K p A S i)[j]'hj from by
-    rw [← h1]; simp only [natPolyAt, Vector.getElem_ofFn]]
-  simp only [Proof.MlDsa.KeyGen.t1K, Vector.getElem_map]
-  have := Proof.MlDsa.KeyGen.power2Round_fst ((Proof.MlDsa.KeyGen.tK p A S i)[j]'hj)
-  omega
-
-/-! ## The checks of the calls -/
+/-! ## The check of the call -/
 
 section
 variable {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k)
 include hF hi
 
-theorem add_chk : accChk kgR (kgW p) (tP p) (sP p (p.ℓ + i)) = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  unfold accChk; layd
-
-theorem p2r_chk : p2rChk kgR (kgW p) (tP p) (t1P p) (t0P p) = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  unfold p2rChk; lay
-
-theorem sbp_chk : rwChk kgR (kgW p) (t1P p) 1024 (.x26, 32 + 320 * i) 320 = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  unfold rwChk; layd
-
-theorem bp_chk : rwChk kgR (kgW p) (t0P p) 1024 (.x27, oT0 p + 416 * i) 416 = true := by
+theorem pack_chk : Optimized.RowPack.callChk kgR (kgW p) (tP p) (sP p (p.ℓ + i)) (.x26, 32 + 320 * i)
+    (.x27, oT0 p + 416 * i) = true := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
-  unfold rwChk; layd
+  unfold Optimized.RowPack.callChk; layd
 
 end
 
-/-! ## The checks of the writes of a row, once each -/
-
-theorem chk_poly {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) {j : Nat} (hj : j < 3) :
-    KRChk p (p.ℓ + p.k) p.ℓ i [(sc (oP (p.k * p.ℓ + p.ℓ + p.k + j)), 1024)] := by
-  have := hF.k; have := hF.l; have := hF.kl
-  exact KRChk.x28 hF (by omega_using []) (by omega_using [hi]) (.inr (by simp only [SV, oP]; omega_using []))
-    (.inr (by simp only [oP]; omega_using [])) (by rw [hF.scr]; simp only [oP]; omega_using [hj])
-
-theorem chk_t {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) : KRChk p (p.ℓ + p.k) p.ℓ i [(tP p, 1024)] := by
-  have := chk_poly hF hi (j := 0) (by decide); rwa [Nat.add_zero] at this
-
-theorem chk_p2r {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
-    KRChk p (p.ℓ + p.k) p.ℓ i [(t1P p, 1024), (t0P p, 1024)] :=
-  (chk_poly hF hi (j := 1) (by decide)).append (ws₁ := [_]) (chk_poly hF hi (j := 2) (by decide))
+/-! ## The checks of the writes of a row -/
 
 theorem chk_sbp {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
     KRChk p (p.ℓ + p.k) p.ℓ i [((.x26, 32 + 320 * i), 320)] :=
@@ -190,8 +140,8 @@ theorem chk_bp {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
   exact KRChk.x27 hF (Nat.le_refl _) (Nat.le_of_lt hi) (by simp only [oT0]; omega_using []) (.inr (by simp only [oT0]; omega_using []))
     (.inr (Nat.le_refl _)) (by rw [hF.sk]; omega_using [hi])
 
-theorem sbpOk_t1 : SbpOk 1023 320 := ⟨by decide, by decide, by decide⟩
-
-theorem bpOk_t0 : BpOk 4095 4096 416 := ⟨by decide, by decide, by decide⟩
+theorem chk_pack {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
+    KRChk p (p.ℓ + p.k) p.ℓ i [((.x26, 32 + 320 * i), 320), ((.x27, oT0 p + 416 * i), 416)] :=
+  (chk_sbp hF hi).append (ws₁ := [_]) (chk_bp hF hi)
 
 end VG.Proof.MlDsa.AArch64.KeyGen

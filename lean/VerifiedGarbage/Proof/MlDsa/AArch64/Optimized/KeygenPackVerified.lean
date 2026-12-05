@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Contracts
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Loop
-import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.SimpleBitPack
 import VerifiedGarbage.Proof.MlDsa.Pack.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.BitPack
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
@@ -16,7 +15,6 @@ meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Contracts
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.BitPack
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.SimpleBitPack
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 
@@ -36,10 +34,6 @@ open VG.Proof.MlDsa.AArch64.Pack
 open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
 open VG.Proof.MlKem.AArch64 (agree_of)
 
-theorem simple_ct : ConstantTime isa simpleBitPackK.pre simpleBitPackK.pub simple :=
-  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0,.x2,.x3])
-    (fun _ _ _ _ ⟨h0,h2,h3,hsp⟩=>agree_of hsp (by simp [h0,h2,h3])) (by taint_decide)
-
 theorem signed_ct : ConstantTime isa bitPackK.pre bitPackK.pub signed :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0,.x3,.x4])
     (fun _ _ _ _ ⟨h0,h3,h4,hsp⟩=>agree_of hsp (by simp [h0,h3,h4])) (by taint_decide)
@@ -57,19 +51,6 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Pack
 open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
 open VG.Proof.MlKem.AArch64 (abi_of)
-
-theorem simple_verified_of_wp
-    (hwp : ∀{s:State},simpleBitPackK.pre s → WP isa simple s (fun t=>simpleBitPackK.post s t)) :
-    Verified AArch64.target simple (simpleBitPackContract AArch64.abi) := by
-  have hcorrect : ∀s,simpleBitPackK.pre s → ∃tr t,Exec isa simple s tr t ∧ abiPreserved s t ∧ simpleBitPackK.post s t := by
-    intro s hs
-    obtain ⟨tr,t,he,hp⟩ := hwp hs
-    exact ⟨tr,t,he,abi_of rfl (by lit_decide) he,hp⟩
-  exact Verified.of_correct hcorrect simple_ct
-    { pre := by sig_implies_pre [simpleBitPackContract,simpleBitPackSig,simpleBitPackK,AArch64.abi,AArch64.argRegs]
-      post := by sig_implies_post [simpleBitPackContract,simpleBitPackSig,simpleBitPackK,AArch64.abi,AArch64.argRegs]
-      pub := by sig_implies_pub [simpleBitPackContract,simpleBitPackSig,simpleBitPackK,AArch64.abi,AArch64.argRegs]
-      sat := VG.Proof.MlDsa.AArch64.Pack.simpleBitPack_verified.2.2 }
 
 theorem signed_verified_of_wp
     (hwp : ∀{s:State},bitPackK.pre s → WP isa signed s (fun t=>bitPackK.post s t)) :
@@ -107,28 +88,6 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.Pack
 open VG.Proof.MlDsa.AArch64.Pack
 open VG.Proof.MlKem.AArch64 (Only)
-
-theorem simple_width_wp {s₀ s : State} (hp : simpleBitPackK.pre s₀) (ho : Only [.x9] s₀ s)
-    {d c : Nat} (hs : Shape d c (d*c/8)) (hc4 : c%4=0) (ht : TailWidth (d*c/8))
-    (hd : bitlen (wArg s₀ .x1)=d) :
-    WP isa (Impl.MlDsa.AArch64.Optimized.KeygenPack.width false 0 d c) s
-      (fun t=>simpleBitPackK.post s₀ t) := by
-  obtain ⟨hrd,hwr,hsep,hb,hlen,hle⟩ := hp
-  rw [hd] at hlen
-  refine WP.mono (width_ok false 0 d c hs hc4 ht s BitVec.toNat ?_ ?_ ?_ ?_ ?_) fun t ⟨hbytes,_,_⟩=>?_
-  · rw [ho.get .x0,ho.rd,ho.wr,hrd]
-    exact List.mem_append_left _ (List.mem_singleton_self _)
-  · rw [ho.get .x2,ho.wr,hwr,hlen]
-    exact List.mem_singleton_self _
-  · simpa only [ho.get .x0,ho.get .x2,hlen,Bool.false_eq_true,↓reduceIte] using hsep
-  · intro i hi
-    rw [ho.mem,ho.get .x0,←hd]
-    exact lt_bitlen (hle i hi)
-  · intro i _
-    simp [inputValue]
-  · change VG.Spec.Sha3.bytesAt t.mem (s₀.gpr .x2) (s₀.gpr .x3).toNat=simpleBitPack _ _
-    simp only [Bool.false_eq_true,↓reduceIte,ho.get .x2,ho.get .x0,ho.mem] at hbytes
-    rw [hlen,hbytes,simpleBitPack_eq,natPolyAt_toList,hd]
 
 theorem signed_width_wp {s₀ s : State} (hp : bitPackK.pre s₀) (ho : Only [.x9] s₀ s)
     {B d c : Nat} (hs : Shape d c (d*c/8)) (hc4 : c%4=0) (ht : TailWidth (d*c/8))
@@ -174,26 +133,6 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Pack
 open VG.Proof.MlKem.AArch64 (Only)
 open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
-
-theorem simple_wp_of_four
-    (four_ok : ∀{s₀ s:State},simpleBitPackK.pre s₀ → Only [.x9] s₀ s →
-      (s₀.gpr .x3).toNat=128 → WP isa (four false) s (fun t=>simpleBitPackK.post s₀ t))
-    {s₀ : State} (hp : simpleBitPackK.pre s₀) :
-    WP isa simple s₀ (fun t=>simpleBitPackK.post s₀ t) := by
-  have hcases := sbp_cases hp.2.2.2.1 hp.2.2.2.2.1
-  unfold simple
-  refine sel_ok (by decide) (fun s₁ o₁ h=>?_) (fun s₁ o₁ h=>?_) (s:=s₀)
-  · exact four_ok hp o₁ h
-  refine sel_ok (by decide) (fun s₂ o₂ h₂=>?_) (fun s₂ o₂ h₂=>?_)
-  · rw [o₁.get .x3] at h₂
-    exact simple_width_wp hp (o₁.trans o₂).mono (d:=6) (c:=8)
-      ⟨by decide,by decide,rfl,by decide,by decide,rfl,rfl⟩ (by decide) (.inr (.inl rfl)) (by omega_using [hcases, h₂])
-  rw [o₁.get .x3] at h₂
-  refine sel_ok (by decide) (fun s₃ o₃ h₃=>?_) (fun s₃ o₃ h₃=>?_)
-  · exact simple_width_wp hp ((o₁.trans o₂).trans o₃).mono (d:=10) (c:=8)
-      ⟨by decide,by decide,rfl,by decide,by decide,rfl,rfl⟩ (by decide) (.inr (.inr (.inr (.inl rfl)))) (by omega_using [hcases, h, h₂])
-  · rw [o₂.get .x3,o₁.get .x3] at h₃
-    omega
 
 theorem signed_wp_of_four
     (four_ok : ∀{s₀ s:State},bitPackK.pre s₀ → Only [.x9] s₀ s →
@@ -242,9 +181,6 @@ end
 namespace VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
-
-theorem simple_verified : Verified AArch64.target simple (simpleBitPackContract AArch64.abi) :=
-  simple_verified_of_wp (simple_wp_of_four simple_four_wp)
 
 theorem signed_verified : Verified AArch64.target signed (bitPackContract AArch64.abi) :=
   signed_verified_of_wp (signed_wp_of_four signed_four_wp)

@@ -1480,10 +1480,6 @@ pub(crate) mod vg_mldsa44_verify_with_cache_sha3;
 pub(crate) mod vg_mldsa44_verify_with_cache_x2_sha3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_add.rs"]
-pub(crate) mod vg_mldsa_add;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_bit_pack.rs"]
 pub(crate) mod vg_mldsa_bit_pack;
 
@@ -1564,10 +1560,6 @@ pub(crate) mod vg_mldsa_ntt_positive;
 pub(crate) mod vg_mldsa_ntt_positive_from;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_power2round.rs"]
-pub(crate) mod vg_mldsa_power2round;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_bounded_parse3.rs"]
 pub(crate) mod vg_mldsa_rej_bounded_parse3;
 
@@ -1592,6 +1584,10 @@ pub(crate) mod vg_mldsa_rej_ntt_poly3_sha3;
 pub(crate) mod vg_mldsa_rej_ntt_poly_sha3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_row_pack.rs"]
+pub(crate) mod vg_mldsa_row_pack;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_sample_in_ball.rs"]
 pub(crate) mod vg_mldsa_sample_in_ball;
 
@@ -1610,10 +1606,6 @@ pub(crate) mod vg_mldsa_signed_add_norm;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_signed_sub_low_norm.rs"]
 pub(crate) mod vg_mldsa_signed_sub_low_norm;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_simple_bit_pack.rs"]
-pub(crate) mod vg_mldsa_simple_bit_pack;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table2.rs"]

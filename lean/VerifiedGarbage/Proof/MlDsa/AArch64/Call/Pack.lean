@@ -8,8 +8,7 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 /-!
 # ML-DSA on AArch64: calls of the encodings
 
-For each call of `vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack` and
-`vg_mldsa_bit_unpack`: what it needs of the layout (`…Chk`), what it does
+For each call of `vg_mldsa_bit_pack` and `vg_mldsa_bit_unpack`: what it needs of the layout (`…Chk`), what it does
 (`…_ok`), and that two runs whose layout registers agree leak the same
 (`…_tr`).
 -/
@@ -43,78 +42,6 @@ theorem rw_parts {rbs wbs : List (Reg × Nat)} {f out : Ptr} {lf lo : Nat} (hc :
     sepB rbs wbs f lf out lo = true ∧ inB (rbs ++ wbs) f lf = true ∧ inB (rbs ++ wbs) out lo = true := by
   simp only [rwChk, Bool.and_eq_true, and_assoc] at hc
   exact ⟨hc.1, hc.2.1, hc.2.2.1⟩
-
-/-! ## `SimpleBitPack` -/
-
-abbrev sbpArgs (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) : List (Reg × Arg) :=
-  [(.x0, .ptr f), (.x1, .imm b), (.x2, .ptr out), (.x3, .imm len)]
-
-theorem sbp_args {B : List Reg} {bs : List (Reg × Nat)} (L : LayIn B bs) {f out : Ptr} (b len : Nat) (c2 : inB bs f 1024 = true)
-    (c3 : inB bs out len = true) : ∀ x ∈ sbpArgs f b out len, x.2.Ok ∧ x.1 ∈ argRegs := by
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-  exact ⟨⟨ptr_ok (ptr_kept L c2), by decide⟩, ⟨trivial, by decide⟩, ⟨ptr_ok (ptr_kept L c3), by decide⟩,
-    ⟨trivial, by decide⟩⟩
-
-/-- What `SimpleBitPack` asks of its arguments. -/
-structure SbpOk (b len : Nat) : Prop where
-  hb : b ∈ simpleBitPackBounds
-  hlen : len = 32 * bitlen b
-  hlt : b < 2 ^ 32 ∧ len < 2 ^ 32
-
-section
-variable {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {f out : Ptr} {b len : Nat}
-  (hc : rwChk rbs wbs f 1024 out len = true)
-include L hc
-
-theorem sbp_pre (hb : SbpOk b len) (hf : ∀ i < n, (coeffAt s.mem (pa s f) i).toNat ≤ b) {s1 : State}
-    (h1 : Args (sbpArgs f b out len) s s1) :
-    (simpleBitPackContract AArch64.abi S).pre (s1.callEntry.withRegions [⟨pa s f, 1024⟩] [⟨pa s out, len⟩]) := by
-  obtain ⟨c1, c2, c3⟩ := rw_parts hc
-  sig_pre [simpleBitPackContract, simpleBitPackSig, AArch64.abi, VG.AArch64.argRegs]
-  rw [Args.r0 h1, Args.r1 h1, Args.r2 h1, Args.r3 h1, Args.sp h1, Args.mem h1]
-  simp only [Arg.val, imm32 hb.hlt.1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show len < 2 ^ 64 by have := hb.hlt.2; omega_using [this])]
-  cpre L
-  exacts [hb.hb, hb.hlen, hf]
-
-end
-
-theorem sbpAt_ok {S : Nat} (hS : S < 2 ^ 64) {nm : String} {cd : Prog isa}
-    (C : CalleeOk S cd (simpleBitPackContract AArch64.abi S))
-    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {f out : Ptr} {b len : Nat}
-    (hc : rwChk rbs wbs f 1024 out len = true) (hb : SbpOk b len)
-    (hf : ∀ i < n, (coeffAt s.mem (pa s f) i).toNat ≤ b) :
-    WP isa (callAt nm cd (sbpArgs f b out len)) s fun s' => PPostB S s s' [(out, len)] ∧ s'.gpr .x24 = s.gpr .x24 ∧
-      bytesAt s'.mem (pa s out) len = simpleBitPack (natPolyAt s.mem (pa s f)) b := by
-  obtain ⟨_, c2, c3⟩ := rw_parts hc
-  refine WP.mono (callAt_ok hS C (sbp_args L.ok b len c2 c3) (by simp only [List.map_cons, List.map_nil]; decide)
-    (fun s1 h1 => sbp_pre L hc hb hf h1) (rw_cov L hc).1 (rw_cov L hc).2)
-    fun s' ⟨hP, s1, h1, hq⟩ => ⟨hP.b, hP.cs .x24 (by decide) (by decide), ?_⟩
-  sig_post [simpleBitPackContract, simpleBitPackSig, AArch64.abi, VG.AArch64.argRegs] at hq
-  rw [Args.r0 h1, Args.r1 h1, Args.r2 h1, Args.r3 h1, Args.mem h1] at hq
-  simp only [Arg.val, imm32 hb.hlt.1, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (show len < 2 ^ 64 by have := hb.hlt.2; omega_using [this])] at hq
-  exact hq
-
-theorem sbpAt_tr {S : Nat} {nm : String} {cd : Prog isa} (C : CalleeOk S cd (simpleBitPackContract AArch64.abi S))
-    {rbs wbs : List (Reg × Nat)} {B : List Reg} (hB : LayIn B (rbs ++ wbs)) {f out : Ptr} {b len : Nat}
-    (hc : rwChk rbs wbs f 1024 out len = true) (hb : SbpOk b len) {Q : State → State → Prop}
-    (hQ : ∀ x y, Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ (∀ i < n, (coeffAt x.mem (pa x f) i).toNat ≤ b) ∧
-      (∀ i < n, (coeffAt y.mem (pa y f) i).toNat ≤ b) ∧ SameIn B x y) :
-    RelCT isa Q (callAt nm cd (sbpArgs f b out len)) fun _ _ => True := by
-  obtain ⟨_, c2, c3⟩ := rw_parts hc
-  have hbs : f.1 ∈ B ∧ out.1 ∈ B := ⟨ptr_bs hB c2, ptr_bs hB c3⟩
-  refine callAt_tr C (sbp_args hB b len c2 c3) (by simp only [List.map_cons, List.map_nil]; decide)
-    fun x y x1 y1 hp h1 h2 => ?_
-  obtain ⟨Lx, Ly, rx, ry, e⟩ := hQ x y hp
-  refine ⟨_, _, sbp_pre Lx hc hb rx h1, ?_, ?_, (rw_cov Lx hc).1, (rw_cov Lx hc).2, ?_, ?_⟩
-  · rw [e.pa hbs.1, e.pa hbs.2]; exact sbp_pre Ly hc hb ry h2
-  · sig_pub [simpleBitPackContract, simpleBitPackSig, AArch64.abi, VG.AArch64.argRegs]
-    rw [Args.r0 h1, Args.r1 h1, Args.r2 h1, Args.r3 h1, Args.r0 h2, Args.r1 h2, Args.r2 h2, Args.r3 h2,
-      Args.sp h1, Args.sp h2]
-    simp only [Arg.val]
-    exact ⟨e.2, e.pa hbs.1, trivial, e.pa hbs.2, trivial⟩
-  · rw [e.pa hbs.1, e.pa hbs.2]; exact (rw_cov Ly hc).1
-  · rw [e.pa hbs.2]; exact (rw_cov Ly hc).2
 
 /-! ## `BitPack` -/
 

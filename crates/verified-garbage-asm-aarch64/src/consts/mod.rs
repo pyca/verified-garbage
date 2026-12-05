@@ -91,6 +91,10 @@ mod vg_mldsa_ntt_expanded;
 pub use vg_mldsa_ntt_expanded::VG_MLDSA_NTT_EXPANDED;
 
 #[rustfmt::skip]
+mod vg_mldsa_row_pack;
+pub use vg_mldsa_row_pack::VG_MLDSA_ROW_PACK;
+
+#[rustfmt::skip]
 mod vg_mldsa_secret_tables;
 pub use vg_mldsa_secret_tables::VG_MLDSA_SECRET_TABLES;
 

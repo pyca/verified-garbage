@@ -26,7 +26,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedEntry
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRow
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.CallRound
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
@@ -340,41 +339,6 @@ end
 
 end
 
--- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/KeyGen/OptimizedRoundCall.lean`, which only this module imported.
-section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Impl.MlDsa.AArch64.KeyGen
-open VG.Impl.MlDsa.AArch64.KeyGen.Optimized (power2RoundAt)
-open VG.Impl.MlDsa.AArch64.Call (Ptr)
-
-theorem p2rAt_ok {S : Nat} (hS : S < 2 ^ 64) {P : Prims}
-    (C : CalleeOk S P.power2Round (power2RoundContract AArch64.abi S))
-    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {t t1 t0 : Ptr}
-    (hc : p2rChk rbs wbs t t1 t0 = true) (hr : Reduced s.mem (pa s t)) :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.power2RoundAt P t t1 t0) s fun s' => PPostB S s s' [(t1, 1024), (t0, 1024)] ∧
-      s'.gpr .x24 = s.gpr .x24 ∧
-      NatPolyIs s'.mem (pa s t1) ((polyAt s.mem (pa s t)).map fun c => (power2Round c).1.toNat) ∧
-      PolyIs s'.mem (pa s t0) ((polyAt s.mem (pa s t)).map fun c => ofInt (power2Round c).2) := by
-  have hc' := hc
-  simp only [p2rChk, Bool.and_eq_true, and_assoc] at hc'
-  obtain ⟨_, _, _, c4, c5, c6, _, _⟩ := hc'
-  refine WP.mono (callAt_ok hS C (p2r_args L.ok c4 c5 c6) (by simp only [List.map_cons, List.map_nil]; decide)
-    (fun s1 h1 => p2r_pre L hc hr h1) (p2r_cov L hc).1 (p2r_cov L hc).2)
-    fun s' ⟨hP, s1, h1, hq⟩ => ⟨hP.b, hP.cs .x24 (by decide) (by decide), ?_⟩
-  sig_post [power2RoundContract, power2RoundSig, AArch64.abi, VG.AArch64.argRegs] at hq
-  rw [Args.r0 h1, Args.r1 h1, Args.r2 h1, Args.mem h1] at hq
-  exact hq
-
-
-end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-end
-
-end
-
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
@@ -384,97 +348,46 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.KeyGen (dotK tK t1K t0K)
 
 section
-variable {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params} (hF : PFacts p) {σ : State} (hp : kgPre p S' σ)
-  {i : Nat} (hi : i < p.k)
-include hP hF hp hi
+variable {S' : Nat} {p : Params} (hF : PFacts p) {σ : State} (hp : kgPre p S' σ) {i : Nat} (hi : i < p.k)
+include hF hp hi
 
-theorem addS2_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s) :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.addAt P (tP p) (sP p (p.ℓ + i))) s fun s' =>
-      PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs p (fun A S => tK p A S i) A S s' := by
+/-- Row `i` of `t`, to `pk` and `sk`. -/
+theorem pack_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
+    (h : PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s)
+    (nm : String) :
+    WP isa (Impl.MlDsa.AArch64.Call.callAt nm Impl.MlDsa.AArch64.Optimized.RowPack.code (Optimized.RowPack.callArgs (tP p) (sP p (p.ℓ + i))
+      (.x26, 32 + 320 * i) (.x27, oT0 p + 416 * i))) s (PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
   dsimp only [tIs] at ht
-  have L := h.kc.lay hF hp
   have hS := h.s2 i hi
-  unfold Impl.MlDsa.AArch64.KeyGen.Optimized.addAt
-  refine WP.mono (accAt_ok (op := add) hP.s64 hP.add L (add_chk hF hi) ht.1 hS.1) fun s' ⟨hP', x', hb⟩ => ?_
-  refine ⟨h.keep hF hp hP' x' (chk_t hF hi), ?_⟩
-  rw [tIs, hP'.pa (show Reg.x28 ∈ keptRegs by decide), Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]
-  exact hb
-
-/-- `Power2Round` of `t`. -/
-theorem p2r_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => tK p A S i) A S s) :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.power2RoundAt P (tP p) (t1P p) (t0P p)) s fun s' =>
-      PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ NatPolyIs s'.mem (pa s' (t1P p)) (t1K p A S i) ∧
-      PolyIs s'.mem (pa s' (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2) := by
-  dsimp only [tIs] at ht
-  have L := h.kc.lay hF hp
-  refine WP.mono (p2rAt_ok hP.s64 hP.power2Round L (p2r_chk hF hi) ht.1) fun s' ⟨hP', x', h1, h0⟩ => ?_
-  refine ⟨h.keep hF hp hP' x' (chk_p2r hF hi), ?_, ?_⟩
-  · rw [hP'.pa (p := t1P p) (show Reg.x28 ∈ keptRegs by decide), Proof.MlDsa.KeyGen.t1K, ← ht.2]; exact h1
-  · rw [hP'.pa (p := t0P p) (show Reg.x28 ∈ keptRegs by decide), ← ht.2]; exact h0
-
-/-- `t₁[i]` to `pk`. -/
-theorem sbp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s) (h1 : NatPolyIs s.mem (pa s (t1P p)) (t1K p A S i))
-    (h0 : PolyIs s.mem (pa s (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2)) :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.simpleBitPackAt P (t1P p) 1023 (.x26, 32 + 320 * i) 320) s fun s' =>
-      PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧
-      PolyIs s'.mem (pa s' (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2) ∧
-      bytesAt s'.mem (pa s' (.x26, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023 := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have L := h.kc.lay hF hp
-  refine WP.mono (sbpAt_ok hP.s64 hP.simpleBitPack L (sbp_chk hF hi) sbpOk_t1 (t1_bound h1))
-    fun s' ⟨hP', x', hb⟩ => ?_
-  refine ⟨h.keep hF hp hP' x' (chk_sbp hF hi), L.keepPoly hP' (by layd) h0, ?_⟩
-  rw [hP'.pa (show Reg.x26 ∈ keptRegs by decide), hb, h1]
-
-/-- `t₀[i]` to `sk`. -/
-theorem bp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s)
-    (h0 : PolyIs s.mem (pa s (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2))
-    (h1 : bytesAt s.mem (pa s (.x26, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023) :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.bitPackAt P (t0P p) 4095 4096 (.x27, oT0 p + 416 * i) 416) s
-      (PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have L := h.kc.lay hF hp
-  refine WP.mono (bpAt_ok hP.s64 hP.bitPack L (bp_chk hF hi) bpOk_t0 h0.1 (range_t0 h0))
-    fun s' ⟨hP', x', hb⟩ => ?_
-  have hk' := h.keep hF hp hP' x' (chk_bp hF hi)
+  refine WP.mono (Optimized.RowPack.call_ok (h.kc.lay hF hp) (pack_chk hF hi) nm ht.1 hS.1) fun s' ⟨hP', x', h1, h0⟩ => ?_
+  have hk' := h.keep hF hp hP' x' (chk_pack hF hi)
   refine ⟨hk'.kc, hk'.x24, hk'.good, hk'.small, hk'.aS, hk'.s2, hk'.s1, hk'.pk0, hk'.sk0, hk'.sk1, hk'.packs,
     fun i' hi' => ?_⟩
   rcases (by omega_using [hi'] : i' < i ∨ i' = i) with hi' | rfl
   · exact hk'.rows i' hi'
-  · refine ⟨by
-      have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
-      rw [L.keepBytes hP' (by layd)]; exact h1, ?_⟩
-    rw [hP'.pa (show Reg.x27 ∈ keptRegs by decide), hb, h0.2, modPm_t0]
-    rfl
+  · have e : Optimized.RowPack.row s.mem (pa s (tP p)) (pa s (sP p (p.ℓ + i'))) = tK p A S i' := by
+      rw [Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]
+    rw [hP'.pa (show Reg.x26 ∈ keptRegs by decide), hP'.pa (show Reg.x27 ∈ keptRegs by decide), h1, h0, e]
+    exact ⟨rfl, rfl⟩
 
 end
 
 
 /-- One complete measured row, retaining lazy secret transforms and emitting
 exactly the reference public and private key encodings. -/
-theorem row_ok {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params}
+theorem row_ok {S' : Nat} (hS' : S' < 2 ^ 64) {p : Params}
     (hF : PFacts p) {σ s : State} (hp : kgPre p S' σ) {i : Nat} (hi : i<p.k)
     {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64}
     (h : PositiveKR p σ A S R (p.ℓ+p.k) p.ℓ i s)
     (roots : Sign.StaticRoots S' s)
-    (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S') :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i) s fun t =>
+    (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S') :
+    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) s fun t =>
       PositiveKR p σ A S R (p.ℓ+p.k) p.ℓ (i+1) t ∧ Sign.StaticRoots S' t := by
-  apply roots.phase hd hP.s64
+  apply roots.phase hd hS'
   unfold Impl.MlDsa.AArch64.KeyGen.Optimized.row
   apply WP.seq
   refine WP.mono (dotRow_value hF hp hi h roots) fun a ⟨ha,_,hv⟩ => ?_
-  apply WP.seq
-  refine WP.mono (addS2_ok hP hF hp hi ha hv) fun b ⟨hb,hv⟩ => ?_
-  apply WP.seq
-  refine WP.mono (p2r_ok hP hF hp hi hb hv) fun c ⟨hc,h1,h0⟩ => ?_
-  apply WP.seq
-  refine WP.mono (sbp_ok hP hF hp hi hc h1 h0) fun d ⟨hd,h0,h1⟩ => ?_
-  exact bp_ok hP hF hp hi hd h0 h1
+  exact pack_ok hF hp hi ha hv _
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 
@@ -697,7 +610,7 @@ theorem rest_ok {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params}
     (hF : PFacts p) {σ s : State} (hp : kgPre p S' σ)
     (h : KSamp p σ (p.k*p.ℓ) (p.ℓ+p.k) s) (roots : Sign.StaticRoots S' s)
     (hdpack : ∀j<p.ℓ+p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.packSecret P p j).aarch64Depth≤S')
-    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S') :
+    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S') :
     WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.restWith keccak.callee P p) s (KFin p σ) := by
   unfold Impl.MlDsa.AArch64.KeyGen.Optimized.restWith
   apply WP.seq
@@ -716,7 +629,7 @@ theorem rest_ok {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params}
   simp only [Nat.zero_add] at hc
   apply WP.seq
   refine WP.mono (seqR_ok (I := fun i t => PositiveKR p σ A T R (p.ℓ+p.k) p.ℓ i t ∧ Sign.StaticRoots S' t)
-    p.k 0 (fun i _ hi t ⟨ht,rt⟩ => row_ok hP hF hp (by omega_using [hi]) ht rt (hdrow i (by omega_using [hi])))
+    p.k 0 (fun i _ hi t ⟨ht,rt⟩ => row_ok hP.s64 hF hp (by omega_using [hi]) ht rt (hdrow i (by omega_using [hi])))
     c ⟨hc,rc⟩) fun d ⟨hd,_⟩ => ?_
   simp only [Nat.zero_add] at hd
   exact (trHash_piece hF hP.s16 hP.s64).ok σ d hp ⟨A,T,R,hd⟩
@@ -1011,7 +924,7 @@ theorem codeWith_ok {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {s : State} (hp : kgPre p S s) (roots : Sign.StaticRoots S s)
     (hdprefix : 16*(prefixWith keccak.callee P p).aarch64Depth≤S)
     (hdpack : ∀j<p.ℓ+p.k,16*(packSecret P p j).aarch64Depth≤S)
-    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S) :
+    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S) :
     WP isa (codeWith keccak.callee P p) s fun t =>
       abiPreserved s t ∧ (Spec.MlDsa.keyGenContract p AArch64.abi S).post s t := by
   unfold codeWith
@@ -1077,42 +990,6 @@ end
 end
 
 
--- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/KeyGen/OptimizedRoundTiming.lean`, which only this module imported.
-section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Call
-
-theorem p2rAt_tr {S : Nat} {P : Prims} (C : CalleeOk S P.power2Round (power2RoundContract AArch64.abi S))
-    {rbs wbs : List (Reg × Nat)} (hB : LayOk (rbs ++ wbs)) {t t1 t0 : Ptr} (hc : p2rChk rbs wbs t t1 t0 = true)
-    {Q : State → State → Prop}
-    (hQ : ∀ x y, Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ Reduced x.mem (pa x t) ∧ Reduced y.mem (pa y t) ∧
-      SameB x y) :
-    RelCT isa Q (Impl.MlDsa.AArch64.KeyGen.Optimized.power2RoundAt P t t1 t0) fun _ _ => True := by
-  have hc' := hc
-  simp only [p2rChk, Bool.and_eq_true, and_assoc] at hc'
-  obtain ⟨_, _, _, c4, c5, c6, _, _⟩ := hc'
-  have hb : t.1 ∈ bases ∧ t1.1 ∈ bases ∧ t0.1 ∈ bases := ⟨ptr_bs hB c4, ptr_bs hB c5, ptr_bs hB c6⟩
-  refine callAt_tr C (p2r_args hB c4 c5 c6) (by simp only [List.map_cons, List.map_nil]; decide)
-    fun x y x1 y1 hp h1 h2 => ?_
-  obtain ⟨Lx, Ly, rx, ry, e⟩ := hQ x y hp
-  refine ⟨_, _, p2r_pre Lx hc rx h1, ?_, ?_, (p2r_cov Lx hc).1, (p2r_cov Lx hc).2, ?_, ?_⟩
-  · rw [e.pa hb.1, e.pa hb.2.1, e.pa hb.2.2]; exact p2r_pre Ly hc ry h2
-  · sig_pub [power2RoundContract, power2RoundSig, AArch64.abi, VG.AArch64.argRegs]
-    rw [Args.r0 h1, Args.r1 h1, Args.r2 h1, Args.r0 h2, Args.r1 h2, Args.r2 h2, Args.sp h1, Args.sp h2]
-    simp only [Arg.val]
-    exact ⟨e.2, e.pa hb.1, e.pa hb.2.1, e.pa hb.2.2⟩
-  · rw [e.pa hb.1, e.pa hb.2.1, e.pa hb.2.2]; exact (p2r_cov Ly hc).1
-  · rw [e.pa hb.2.1, e.pa hb.2.2]; exact (p2r_cov Ly hc).2
-
-end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
-end
-
-end
-
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/KeyGen/OptimizedRowPieces.lean`, which only this module imported.
 section
 
@@ -1127,58 +1004,19 @@ abbrev RowI (p : Params) (i : Nat) (f : (Nat → Poly) → (Nat → IPoly) → S
   ∃ A S R, PositiveKR p σ A S R (p.ℓ+p.k) p.ℓ i s ∧ f A S s
 
 section
-variable {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params} (hF : PFacts p) {i : Nat} (hi : i<p.k)
-include hP hF hi
+variable {S' : Nat} {p : Params} (hF : PFacts p) {i : Nat} (hi : i<p.k)
+include hF hi
 
-theorem addS2_piece : Piece p S' (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ)))
-    (RowI p i (tIs p fun A S => tK p A S i)) (Impl.MlDsa.AArch64.KeyGen.Optimized.addAt P (tP p) (sP p (p.ℓ + i))) := by
-  refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (addS2_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h⟩, ?_⟩
+theorem pack_piece (nm : String) : Piece p S' (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ)))
+    (KRx p (p.ℓ + p.k) p.ℓ (i + 1)) (Impl.MlDsa.AArch64.Call.callAt nm Impl.MlDsa.AArch64.Optimized.RowPack.code (Optimized.RowPack.callArgs (tP p)
+      (sP p (p.ℓ + i)) (.x26, 32 + 320 * i) (.x27, oT0 p + 416 * i))) := by
+  refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (pack_ok hF hp hi h ht nm) fun _ h => ⟨A, S, R, h⟩, ?_⟩
   refine rel_of (Q := fun x y => Two p S' x y ∧
     (Reduced x.mem (pa x (tP p)) ∧ Reduced x.mem (pa x (sP p (p.ℓ + i)))) ∧
     (Reduced y.mem (pa y (tP p)) ∧ Reduced y.mem (pa y (sP p (p.ℓ + i))))) ?_
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ =>
       ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, ⟨t₁.1, (h₁.s2 i hi).1⟩, ⟨t₂.1, (h₂.s2 i hi).1⟩⟩
-  unfold Impl.MlDsa.AArch64.KeyGen.Optimized.addAt
-  exact accAt_tr (op := add) hP.add (kgOk p) (add_chk hF hi) fun x y h => ⟨h.1.lx, h.1.ly, h.2.1, h.2.2, h.1.same⟩
-
-/-- After `Power2Round`. -/
-abbrev p2rIs (p : Params) (i : Nat) (A : Nat → Poly) (S : Nat → IPoly) (s : State) : Prop :=
-  NatPolyIs s.mem (pa s (t1P p)) (t1K p A S i) ∧
-    PolyIs s.mem (pa s (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2)
-
-theorem p2r_piece : Piece p S' (RowI p i (tIs p fun A S => tK p A S i)) (RowI p i (p2rIs p i))
-    (Impl.MlDsa.AArch64.KeyGen.Optimized.power2RoundAt P (tP p) (t1P p) (t0P p)) := by
-  refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (p2r_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h.1, h.2⟩, ?_⟩
-  refine rel_of (Q := fun x y => Two p S' x y ∧ Reduced x.mem (pa x (tP p)) ∧ Reduced y.mem (pa y (tP p))) ?_
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ => ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, t₁.1, t₂.1⟩
-  exact p2rAt_tr hP.power2Round (kgOk p) (p2r_chk hF hi) fun x y h => ⟨h.1.lx, h.1.ly, h.2.1, h.2.2, h.1.same⟩
-
-/-- After `t₁[i]` to `pk`. -/
-abbrev sbpIs (p : Params) (i : Nat) (A : Nat → Poly) (S : Nat → IPoly) (s : State) : Prop :=
-  PolyIs s.mem (pa s (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2) ∧
-    bytesAt s.mem (pa s (.x26, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023
-
-theorem sbp_piece : Piece p S' (RowI p i (p2rIs p i)) (RowI p i (sbpIs p i))
-    (Impl.MlDsa.AArch64.KeyGen.Optimized.simpleBitPackAt P (t1P p) 1023 (.x26, 32 + 320 * i) 320) := by
-  refine ⟨fun _ _ hp ⟨A, S, R, h, h1, h0⟩ => WP.mono (sbp_ok hP hF hp hi h h1 h0) fun _ h => ⟨A, S, R, h⟩, ?_⟩
-  refine rel_of (Q := fun x y => Two p S' x y ∧ (∀ j < 256, (coeffAt x.mem (pa x (t1P p)) j).toNat ≤ 1023) ∧
-    (∀ j < 256, (coeffAt y.mem (pa y (t1P p)) j).toNat ≤ 1023)) ?_
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ =>
-      ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, t1_bound t₁.1, t1_bound t₂.1⟩
-  unfold Impl.MlDsa.AArch64.KeyGen.Optimized.simpleBitPackAt
-  exact sbpAt_tr hP.simpleBitPack (kgOk p) (sbp_chk hF hi) sbpOk_t1 fun x y h =>
-    ⟨h.1.lx, h.1.ly, h.2.1, h.2.2, h.1.same⟩
-
-theorem bp_piece : Piece p S' (RowI p i (sbpIs p i)) (KRx p (p.ℓ + p.k) p.ℓ (i + 1))
-    (Impl.MlDsa.AArch64.KeyGen.Optimized.bitPackAt P (t0P p) 4095 4096 (.x27, oT0 p + 416 * i) 416) := by
-  refine ⟨fun _ _ hp ⟨A, S, R, h, h0, h1⟩ => WP.mono (bp_ok hP hF hp hi h h0 h1) fun _ h => ⟨A, S, R, h⟩, ?_⟩
-  refine rel_of (Q := fun x y => Two p S' x y ∧
-    (Reduced x.mem (pa x (t0P p)) ∧ BpRange x.mem (pa x (t0P p)) 4095 4096) ∧
-    (Reduced y.mem (pa y (t0P p)) ∧ BpRange y.mem (pa y (t0P p)) 4095 4096)) ?_
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ =>
-      ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, ⟨t₁.1.1, range_t0 t₁.1⟩, ⟨t₂.1.1, range_t0 t₂.1⟩⟩
-  unfold Impl.MlDsa.AArch64.KeyGen.Optimized.bitPackAt
-  exact bpAt_tr hP.bitPack (kgOk p) (bp_chk hF hi) bpOk_t0 fun x y h => ⟨h.1.lx, h.1.ly, h.2.1, h.2.2, h.1.same⟩
+  exact Optimized.RowPack.call_tr (kgOk p) (pack_chk hF hi) nm fun x y h => ⟨h.1.lx, h.1.ly, h.2.1, h.2.2, h.1.same⟩
 
 end
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
@@ -1262,22 +1100,19 @@ section
 namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.KeyGen
 
-theorem row_relCT {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params}
+theorem row_relCT {S' : Nat} (hS' : S' < 2 ^ 64) {p : Params}
     (hF : PFacts p) {i : Nat} (hi : i<p.k)
-    (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S') :
+    (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S') :
     RelCT isa (RootPair p S' (KRx p (p.ℓ+p.k) p.ℓ i))
-      (Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i)
+      (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i)
       (RootPair p S' (KRx p (p.ℓ+p.k) p.ℓ (i+1))) := by
-  have hd' : (Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S'/16 :=
+  have hd' : (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S'/16 :=
     (Nat.le_div_iff_mul_le (by decide : 0<16)).mpr (by simpa only [Nat.mul_comm] using hd)
   simp only [Impl.MlDsa.AArch64.KeyGen.Optimized.row,Code.aarch64Depth,Nat.max_le] at hd'
   have hrem := Nat.div_mul_le_self S' 16
   unfold Impl.MlDsa.AArch64.KeyGen.Optimized.row
   exact (dotRow_relCT hF hi).seq
-    ((piece_rooted (addS2_piece hP hF hi) (by omega) hP.s64).seq
-      ((piece_rooted (p2r_piece hP hF hi) (by omega) hP.s64).seq
-        ((piece_rooted (sbp_piece hP hF hi) (by omega) hP.s64).seq
-          (piece_rooted (bp_piece hP hF hi) (by omega) hP.s64))))
+    (piece_rooted (pack_piece hF hi _) (by omega) hS')
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 end
@@ -1352,7 +1187,7 @@ theorem canonicalRootPair {p : Params} {S : Nat} {x y : State}
 theorem rest_tr_of_rows {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
     (hdpack : ∀j<p.ℓ+p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.packSecret P p j).aarch64Depth≤S)
     (hr : ∀i<p.k,RelCT isa (RootPair p S (KRx p (p.ℓ+p.k) p.ℓ i))
-      (Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i)
+      (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i)
       (RootPair p S (KRx p (p.ℓ+p.k) p.ℓ (i+1)))) :
     RelCT isa (RootPair p S (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k)))
       (Impl.MlDsa.AArch64.KeyGen.Optimized.restWith keccak.callee P p) fun _ _ => True := by
@@ -1378,11 +1213,11 @@ theorem rest_tr_of_rows {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (h
 
 theorem rest_relCT {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p)
     (hdpack : ∀j<p.ℓ+p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.packSecret P p j).aarch64Depth≤S)
-    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S) :
+    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S) :
     RelCT isa (RootPair p S (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k)))
       (Impl.MlDsa.AArch64.KeyGen.Optimized.restWith keccak.callee P p) (R p S (KFin p)) :=
   rootPair_finish (fun _ _ hp h roots => rest_ok hP hF hp h roots hdpack hdrow)
-    (rest_tr_of_rows hP hF hdpack (fun i hi => row_relCT hP hF hi (hdrow i hi)))
+    (rest_tr_of_rows hP hF hdpack (fun i hi => row_relCT hP.s64 hF hi (hdrow i hi)))
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 end
@@ -1404,7 +1239,7 @@ theorem codeWith_ct {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {p : Params} (hF : PFacts p)
     (hdprefix : 16*(prefixWith keccak.callee P p).aarch64Depth≤S)
     (hdpack : ∀j<p.ℓ+p.k,16*(packSecret P p j).aarch64Depth≤S)
-    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S) :
+    (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S) :
     ConstantTime isa (fun s => kgPre p S s ∧ Sign.StaticRoots S s)
       (fun s t => kgPub p S s t ∧ TableEq s t) (codeWith keccak.callee P p) := by
   have ht : RelCT isa (RootPair p S (fun σ s => s=σ))
@@ -1435,8 +1270,8 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
     have h := (prefix_dle v p).le; omega_using [h]
   have hdpack : ∀j<p.ℓ+p.k,16*(packSecret (primitives v.callee) p j).aarch64Depth≤16 := by
     intro j _; have h := (packSecret_dle v p j).le; omega_using [h]
-  have hdrow : ∀i<p.k,16*(row (primitives v.callee) p i).aarch64Depth≤16 := by
-    intro i _; have h := (row_dle v hp i).le; omega_using [h]
+  have hdrow : ∀i<p.k,16*(row p i).aarch64Depth≤16 := by
+    intro i _; have h := (row_dle hp i).le; omega_using [h]
   refine ⟨?_,?_,⟨keyGenSat p,keyGen_sat hp (.inl rfl)⟩⟩
   · intro s h
     obtain ⟨pre,roots⟩ := staticRoots_entry (by decide) h

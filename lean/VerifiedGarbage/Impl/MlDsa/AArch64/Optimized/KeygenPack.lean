@@ -54,9 +54,6 @@ def four (signed : Bool) : Prog isa :=
    .vop (.shift .ushr .s4 .v1 .v0 8),.vop (.logic .orr .v0 .v0 .v1),
    .vop (.tbl .v0 .v0 .v19),.umov .x .x9 .v0 0,.str .x .x9 .x2 0,
    .addImm .x .x0 .x0 64,.addImm .x .x2 .x2 8,.subImm .x .x15 .x15 1] : List Instr))) (.nonzero .x .x15)
-def simple : Prog isa :=
- sel .x3 128 (four false) <| sel .x3 192 (width false 0 6 8) <|
- sel .x3 320 (width false 0 10 8) simpleBitPack
 def signed : Prog isa :=
  sel .x4 96 (width true 2 3 8) <| sel .x4 128 (four true) <|
  sel .x4 416 (width true 4096 13 8) <| sel .x4 576 (width true 131072 18 4) <|

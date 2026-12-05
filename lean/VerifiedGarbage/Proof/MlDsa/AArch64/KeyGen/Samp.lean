@@ -214,14 +214,11 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   s16 : 16 ≤ S
   sl : S < 2 ^ 16
   ntt : CalleeOk S P.ntt (nttContract AArch64.abi S)
-  add : CalleeOk S P.add (addContract AArch64.abi S)
   rejNtt : CalleeOk S P.rejNtt (rejNTTContract AArch64.abi S)
   rej3 : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S)
   rej3Ret : RetPub (rejNTT3Contract AArch64.abi S) P.rej3
   ball : CalleeOk S P.ball (sampleInBallContract AArch64.abi S)
-  power2Round : CalleeOk S P.power2Round (power2RoundContract AArch64.abi S)
   normLt : CalleeOk S P.normLt (normLtContract AArch64.abi S)
-  simpleBitPack : CalleeOk S P.simpleBitPack (simpleBitPackContract AArch64.abi S)
   bitPack : CalleeOk S P.bitPack (bitPackContract AArch64.abi S)
   bitUnpack : CalleeOk S P.bitUnpack (bitUnpackContract AArch64.abi S)
   unpackT1 : CalleeOk S P.unpackT1 (unpackT1Contract AArch64.abi S)
