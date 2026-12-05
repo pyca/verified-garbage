@@ -642,7 +642,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Verify
 open VG.Proof.MlKem.X86_64
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlDsa.Verify (vHint vZ vCt vRho aSeed zHat dotAcc t1Hat wRow w1Row vT1 add_zero_left hintAt_row useHint_le)
+open VG.Proof.MlDsa.Verify (vHint vZ vCt vRho aSeed zHat dotAcc t1Hat wRow w1Row vT1 add_zero_left hintAt_row coeffAt_row)
 
 /-- While computing, with the hint `h`, `Â = A'`, the result so far `Q`:
 `ẑ[i]` for `i < j` (`z[i]` after), `ĉ` or `c` at `C` (`cH`), the rows of
@@ -790,20 +790,18 @@ end Neg
 
 /-- What row `r` writes. -/
 abbrev wsR (p : Params) (r : Nat) : List (Ptr × Nat) :=
-  [(pW, 1024), (pT p.ℓ r, 1024), (sc oSS, 1024), (pW1, 1024), (sc (oB + w1Len p * r), w1Len p)]
+  [(pW, 1024), (pT p.ℓ r, 1024), (sc oSS, 1024), (sc (oB + w1Len p * r), w1Len p)]
 
 /-- The facts about the parameters row `r` needs. -/
 def rowChk (p : Params) (r : Nat) : Bool :=
   dotChk (vB p) (vW p) (p.ℓ + 1) pW (pT p.ℓ r) pN &&
     t1Chk (vB p) (vW p) (.rbp, 32 + 320 * r) (pT p.ℓ r) && decide (32 + 320 * r + 320 ≤ p.pkLen) &&
-    ipChk (vB p) (vW p) (pT p.ℓ r) && ipChk (vB p) (vW p) pW && uhChk (vB p) (vW p) (pH r) pW pW1 &&
+    ipChk (vB p) (vW p) (pT p.ℓ r) && ipChk (vB p) (vW p) pW && uhChk (vB p) (vW p) (pH r) pW (sc (oB + w1Len p * r)) (w1Len p) &&
     decide (p.γ₂ ∈ gamma2s) &&
-    sbpChk (vB p) (vW p) pW1 (sc (oB + w1Len p * r)) (w1Len p) && decide (w1Max p ∈ simpleBitPackBounds) &&
-    decide (w1Len p = 32 * bitlen (w1Max p)) && keepC p (wsR p r) 100 r && keepB (vB p) (wsR p r) pC 1024 &&
+    decide (w1Len p = 32 * bitlen (highMax p.γ₂)) && keepC p (wsR p r) 100 r && keepB (vB p) (wsR p r) pC 1024 &&
     keepB (vB p) (wsR p r) pN 1024 &&
     (List.range r).all (fun r' => keepB (vB p) (wsR p r) (sc (oB + w1Len p * r')) (w1Len p)) &&
-    decide (p.ℓ + 1 = 5 ∨ p.ℓ + 1 = 6 ∨ p.ℓ + 1 = 8) &&
-    decide (w1Max p = (q - 1) / (2 * p.γ₂) - 1)
+    decide (p.ℓ + 1 = 5 ∨ p.ℓ + 1 = 6 ∨ p.ℓ + 1 = 8)
 
 theorem rowChk_all : ∀ p ∈ params, ∀ r < p.k, rowChk p r = true := by decide +kernel
 
@@ -814,7 +812,7 @@ theorem hintRow_pa (s : State) (r : Nat) : pa s (pH r) = pa s (pH 0) + BitVec.of
 theorem wsR_bases (p : Params) (r : Nat) : ∀ w ∈ wsR p r, w.1.1 ∈ bases := by
   intro w hw
   simp only [wsR, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl <;> exact (show Reg.rbx ∈ bases by decide)
+  rcases hw with rfl | rfl | rfl | rfl <;> exact (show Reg.rbx ∈ bases by decide)
 
 /-- `rowChk`, piece by piece. -/
 structure RowC (p : Params) (r : Nat) : Prop where
@@ -823,28 +821,25 @@ structure RowC (p : Params) (r : Nat) : Prop where
   pk : 32 + 320 * r + 320 ≤ p.pkLen
   ipT : ipChk (vB p) (vW p) (pT p.ℓ r) = true
   ipW : ipChk (vB p) (vW p) pW = true
-  uh : uhChk (vB p) (vW p) (pH r) pW pW1 = true
+  uh : uhChk (vB p) (vW p) (pH r) pW (sc (oB + w1Len p * r)) (w1Len p) = true
   g2 : p.γ₂ ∈ gamma2s
-  sbp : sbpChk (vB p) (vW p) pW1 (sc (oB + w1Len p * r)) (w1Len p) = true
-  sbpB : w1Max p ∈ simpleBitPackBounds
-  len : w1Len p = 32 * bitlen (w1Max p)
+  len : w1Len p = 32 * bitlen (highMax p.γ₂)
   keep : keepC p (wsR p r) 100 r = true
   keepC' : keepB (vB p) (wsR p r) pC 1024 = true
   keepN : keepB (vB p) (wsR p r) pN 1024 = true
   rows : ∀ r' < r, keepB (vB p) (wsR p r) (sc (oB + w1Len p * r')) (w1Len p) = true
   l : p.ℓ + 1 = 5 ∨ p.ℓ + 1 = 6 ∨ p.ℓ + 1 = 8
-  max : w1Max p = (q - 1) / (2 * p.γ₂) - 1
 
 theorem rowC {p : Params} (hp : p ∈ params) {r : Nat} (hr : r < p.k) : RowC p r := by
   have hc := rowChk_all p hp r hr
   simp only [rowChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩, c7⟩, c8⟩, c9⟩, c10⟩, c11⟩, c12⟩, c13⟩, c14⟩, c15⟩, c16⟩ := hc
-  exact ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩, c7⟩, c8⟩, c9⟩, c10⟩, c11⟩, c12⟩, c13⟩ := hc
+  exact ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13⟩
 
 theorem wsR_mem (p : Params) (r : Nat) :
     (pW, 1024) ∈ wsR p r ∧ (pT p.ℓ r, 1024) ∈ wsR p r ∧ (sc oSS, 1024) ∈ wsR p r ∧
-      (pW1, 1024) ∈ wsR p r ∧ (sc (oB + w1Len p * r), w1Len p) ∈ wsR p r := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [wsR, List.mem_cons, true_or, or_true]
+      (sc (oB + w1Len p * r), w1Len p) ∈ wsR p r := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [wsR, List.mem_cons, true_or, or_true]
 
 theorem sub1 {α : Type} {x : α} {l : List α} (h : x ∈ l) : ∀ w ∈ [x], w ∈ l := fun _ hw => by
   rw [List.mem_singleton.mp hw]; exact h
@@ -892,9 +887,6 @@ def RF5 (mont : Bool) (p : Params) (σ : State) (A' : Nat → Nat → Poly) (cH 
   RB p r s₀ s ∧ PolyIs s.mem (pa s pW) (encode mont (sub (rDot p σ A' r) (rCT p σ cH r)))
 def RF6 (p : Params) (σ : State) (A' : Nat → Nat → Poly) (cH : Poly) (r : Nat) (s₀ s : State) : Prop :=
   RB p r s₀ s ∧ PolyIs s.mem (pa s pW) (wRow p (vPk p σ) (vSig p σ) A' cH r)
-def RF7 (p : Params) (σ : State) (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (cH : Poly) (r : Nat)
-    (s₀ s : State) : Prop :=
-  RB p r s₀ s ∧ NatPolyIs s.mem (pa s pW1) (w1Row p (vPk p σ) (vSig p σ) A' cH h r)
 
 theorem RB.acc {s₀ s s' : State} (hb : RB p r s₀ s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
     (e : s'.gpr .r15 = s.gpr .r15) (hw : ∀ w ∈ ws, w ∈ wsR p r) : RB p r s₀ s' :=
@@ -963,34 +955,23 @@ theorem row5_ok {s : State} (hf : RF5 P.montgomery p σ A' cH r s₀ s) : WP isa
   rw [inverse_encode] at hq
   exact hq
 
-theorem row6_ok {s : State} (hf : RF6 p σ A' cH r s₀ s) : WP isa (useHintAt P (pH r) pW p.γ₂ pW1) s (RF7 p σ h A' cH r s₀) := by
-  have R := rowC hp hr
-  have L₀ := hs.t.lay hp hv
-  have L := L₀.post hf.1.1
-  have hh := L₀.keepHint hf.1.1 (keepC_spec R.keep).2.1 hs.hint
-  refine WP.mono (useHintAt_ok C.useHint L R.g2 R.uh hf.2.1) fun s' ⟨hP, e, hq⟩ => ⟨hf.1.acc hP e
-    (sub1 (wsR_mem p r).2.2.2.1), ?_⟩
-  have hq' : natPolyAt s'.mem (pa s pW1) = _ := hq
-  rw [hintRow_pa s r, hintAt_row hh hr, hf.2.2] at hq'
-  show natPolyAt s'.mem (pa s' pW1) = _
-  rw [pa_rbx hP]
-  exact hq'
+omit C in
+/-- Each coefficient of the hint is 0 or 1. -/
+theorem RB.hint {s : State} (hf : RB p r s₀ s) : ∀ i < n, (coeffAt s.mem (pa s (pH r)) i).toNat ≤ 1 := fun i hi => by
+  have hh := (hs.t.lay hp hv).keepHint hf.1 (keepC_spec (rowC hp hr).keep).2.1 hs.hint
+  rw [hintRow_pa s r, coeffAt_row, hh.2 r hr i hi]
+  cases (h.getD r (Vector.replicate n false))[i]! <;> decide
 
-theorem row7_ok {s : State} (hf : RF7 p σ h A' cH r s₀ s) :
-    WP isa (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)) s (SR p h A' Q cH (r + 1) σ) := by
+theorem row6_ok {s : State} (hf : RF6 p σ A' cH r s₀ s) :
+    WP isa (useHintPackAt P (pH r) pW p.γ₂ (sc (oB + w1Len p * r)) (w1Len p)) s (SR p h A' Q cH (r + 1) σ) := by
   have R := rowC hp hr
   have L₀ := hs.t.lay hp hv
   have L := L₀.post hf.1.1
   obtain ⟨tk, hH, hZ, hA⟩ := keepC_spec R.keep
-  have hq₇ : natPolyAt s.mem (pa s pW1) = _ := hf.2
-  have hb : ∀ i < n, (coeffAt s.mem (pa s pW1) i).toNat ≤ w1Max p := fun i hi => by
-    have := congrArg (·[i]'hi) hq₇
-    simp only [natPolyAt, Vector.getElem_ofFn, w1Row, Vector.getElem_zipWith] at this
-    rw [this, R.max]
-    exact useHint_le R.g2 _ _
-  refine WP.mono (sbpAt_ok C.simpleBitPack L R.sbpB R.len R.sbp hb) fun s' ⟨hP, e, hq⟩ => ?_
-  rw [hq₇] at hq
-  have H := hf.1.1.accR hP (sub1 (wsR_mem p r).2.2.2.2)
+  have hh := L₀.keepHint hf.1.1 hH hs.hint
+  refine WP.mono (useHintPackAt_ok C.useHintPack L R.g2 R.len R.uh hf.2.1 (RB.hint hp hv hr hs hf.1)) fun s' ⟨hP, e, hq⟩ => ?_
+  rw [hintRow_pa s r, hintAt_row hh hr, hf.2.2] at hq
+  have H := hf.1.1.accR hP (sub1 (wsR_mem p r).2.2.2)
   refine ⟨⟨hs.t.step hp hv H tk, L₀.keepHint H hH hs.hint,
     fun r' hr' hl c hc => L₀.keepPoly H (hA r' hr' (Nat.le_of_succ_le hl) c hc) (hs.a r' hr' (Nat.le_of_succ_le hl) c hc),
     fun i hi => L₀.keepPoly H (hZ i hi (by have := kl_le p hp; omega_using [hi, this])) (hs.z i hi), L₀.keepPoly H R.keepC' hs.c,
@@ -1094,8 +1075,7 @@ theorem row_ok : WP isa (row P p r) s₀ (SR p h A' Q cH (r + 1) σ) := by
   unfold row
   exact WP.seq (WP.mono (keyRow_ok C hp hv hr hs (RB.refl s₀)) fun _ h3 =>
     WP.seq (WP.mono (row3_ok C hp hv hr hs h3) fun _ h5 =>
-    WP.seq (WP.mono (row5_ok C hp hv hr hs h5) fun _ h6 =>
-    WP.seq (WP.mono (row6_ok C hp hv hr hs h6) fun _ h7 => row7_ok C hp hv hr hs h7))))
+    WP.seq (WP.mono (row5_ok C hp hv hr hs h5) fun _ h6 => row6_ok C hp hv hr hs h6)))
 
 end Row
 

@@ -30,9 +30,9 @@ section
 /-!
 # ML-DSA signing on x86-64: calls of rounding, norms, hints and packing
 
-As `Prims.lean`, for `vg_mldsa_high_bits`, `vg_mldsa_low_bits`,
-`vg_mldsa_norm_lt`, `vg_mldsa_make_hint`, `vg_mldsa_simple_bit_pack`,
-`vg_mldsa_bit_pack`, `vg_mldsa_bit_unpack` and `vg_mldsa_hint_bit_pack`.
+As `Prims.lean`, for `vg_mldsa_high_pack`, `vg_mldsa_low_bits`,
+`vg_mldsa_norm_lt`, `vg_mldsa_make_hint`, `vg_mldsa_bit_pack`,
+`vg_mldsa_bit_unpack` and `vg_mldsa_hint_bit_pack`.
 -/
 
 @[expose] public section
@@ -63,7 +63,7 @@ theorem rwChk_spec {bs wbs : List (Reg × Nat)} {f out : Ptr} {lf l : Nat} (hc :
   obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := hc
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
 
-/-! ## `HighBits` and `LowBits` -/
+/-! ## `LowBits` -/
 
 theorem gamma2_lt {γ : Nat} (h : γ ∈ gamma2s) : γ < 2 ^ 32 := by
   simp only [gamma2s, List.mem_cons, List.not_mem_nil, or_false] at h
@@ -75,7 +75,7 @@ theorem bitsArgs_ok {bs : List (Reg × Nat)} {r out : Ptr} {γ : Nat} (hγ : γ 
   simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, b2, o2, decide_true, Bool.and_true,
     decide_eq_true (gamma2_lt hγ)]
 
-/-- The contract of `vg_mldsa_high_bits` or `vg_mldsa_low_bits`: `bitsSig`'s,
+/-- The contract of `vg_mldsa_low_bits`: `bitsSig`'s,
 with the postcondition `Q`. -/
 abbrev bitsC (Q : Nat → Poly → Mem → Addr → Prop) (S : Nat) : Contract isa :=
   bitsSig.contract X86_64.abi
@@ -136,19 +136,6 @@ theorem bitsAt_tr {Q : Nat → Poly → Mem → Addr → Prop} {v : Bool} {i : N
   sig_pub [Contract.mxFree, bitsSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hx1, hx2, hx3, hy1, hy2, hy3, Arg.val, R.pa i1, R.pa i2,
     (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
-
-theorem highBitsAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {r out : Ptr} {γ : Nat}
-    (hγ : γ ∈ gamma2s) (hc : rwChk (rbs ++ wbs) wbs r 1024 out 1024 = true) (hr : Reduced s.mem (pa s r)) :
-    WP isa (highBitsAt P r γ out) s fun s' => PPostB D s s' [(out, 1024)] ∧
-      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      NatPolyIs s'.mem (pa s out) ((polyAt s.mem (pa s r)).map fun c => (highBits γ c).toNat) :=
-  bitsAt_ok (Q := fun γ f m out => NatPolyIs m out (f.map fun c => (highBits γ c).toNat)) hP.sl.highBits hP.highBits L hγ hc hr
-
-theorem highBitsAt_tr {P : Prims} (hP : PrimsOk P D SL) {r out : Ptr} {γ : Nat} (hγ : γ ∈ gamma2s)
-    (hc : rwChk (rbs ++ wbs) wbs r 1024 out 1024 = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ Reduced x.mem (pa x r) ∧ Reduced y.mem (pa y r))
-      (highBitsAt P r γ out) fun _ _ => True :=
-  bitsAt_tr (Q := fun γ f m out => NatPolyIs m out (f.map fun c => (highBits γ c).toNat)) hP.sl.highBits hP.highBits hγ hc
 
 theorem lowBitsAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {r out : Ptr} {γ : Nat}
     (hγ : γ ∈ gamma2s) (hc : rwChk (rbs ++ wbs) wbs r 1024 out 1024 = true) (hr : Reduced s.mem (pa s r)) :
@@ -321,7 +308,7 @@ end
 /-!
 # ML-DSA signing on x86-64: calls of the packing primitives
 
-As `Prims.lean`, for `vg_mldsa_simple_bit_pack`, `vg_mldsa_bit_pack`,
+As `Prims.lean`, for `vg_mldsa_high_pack`, `vg_mldsa_bit_pack`,
 `vg_mldsa_bit_unpack` and `vg_mldsa_hint_bit_pack` (which may leak the hint:
 two runs leak the same when their hints agree, `hbpAt_tr`).
 -/
@@ -343,65 +330,64 @@ variable {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)}
 
 /-! ## `SimpleBitPack` -/
 
-theorem sbpArgs_ok {bs : List (Reg × Nat)} {f out : Ptr} {b len : Nat} (hb : b < 2 ^ 32) (hl : len < 2 ^ 32)
-    (hc : rwChk bs wbs f 1024 out len = true) : [Arg.ptr f, .imm b, .ptr out, .imm len].all Arg.ok = true := by
+theorem hp_small {γ len : Nat} (hb : γ ∈ gamma2s) (hl : len = 32 * bitlen (highMax γ)) : γ < 2 ^ 32 ∧ len < 2 ^ 32 := by
+  simp only [gamma2s, List.mem_cons, List.not_mem_nil, or_false] at hb
+  rcases hb with rfl | rfl <;> subst hl <;> decide
+
+theorem hpArgs_ok {bs : List (Reg × Nat)} {r out : Ptr} {γ len : Nat} (hb : γ < 2 ^ 32) (hl : len < 2 ^ 32)
+    (hc : rwChk bs wbs r 1024 out len = true) : [Arg.ptr r, .imm γ, .ptr out, .imm len].all Arg.ok = true := by
   obtain ⟨_, _, _, _, b1, o1, b2, o2⟩ := rwChk_spec hc
   simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, b2, o2, decide_true, Bool.and_true,
     decide_eq_true hb, decide_eq_true hl]
 
-theorem sbpPre {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {f out : Ptr} {b len : Nat}
-    (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b) (hc : rwChk (rbs ++ wbs) wbs f 1024 out len = true)
-    (hA : ArgsIn [.ptr f, .imm b, .ptr out, .imm len] s s1)
-    (hle : ∀ i < 256, (coeffAt s.mem (pa s f) i).toNat ≤ b) :
-    (simpleBitPackContract X86_64.abi S).pre (s1.callEntry.withRegions [pR (pa s f)] [⟨pa s out, len⟩]) := by
+theorem hpPre {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {r out : Ptr} {γ len : Nat}
+    (hb : γ ∈ gamma2s) (hl : len = 32 * bitlen (highMax γ)) (hc : rwChk (rbs ++ wbs) wbs r 1024 out len = true)
+    (hA : ArgsIn [.ptr r, .imm γ, .ptr out, .imm len] s s1)
+    (hr : Reduced s.mem (pa s r)) :
+    (w1HighContract X86_64.abi S).pre (s1.callEntry.withRegions [pR (pa s r)] [⟨pa s out, len⟩]) := by
   obtain ⟨_, i1, i2, d12, _⟩ := rwChk_spec hc
   obtain ⟨e1, e2, e3, e4⟩ := argsIn4 hA
   have hD : 8 ≤ D := by omega_arith
-  have hb' : b < 2 ^ 32 ∧ len < 2 ^ 32 := by
-    simp only [simpleBitPackBounds, t1Max, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl <;> subst hl <;> decide
-  have hwf := ce_wfS (ws := [64, 32, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [pR (pa s f)] [⟨pa s out, len⟩]
-  sig_pre [simpleBitPackContract, simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs]
+  have hb' := hp_small hb hl
+  have hwf := ce_wfS (ws := [64, 32, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [pR (pa s r)] [⟨pa s out, len⟩]
+  sig_pre [w1HighContract, w1HighSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [e1, e2, e3, e4, Arg.val, sw32_ofNat hb'.1, toNat64 hb'.2]
   refine ⟨hwf, trivial, trivial, A.L.disj d12, A.ret i1 hD, ?_, A.L.nwp i1, A.L.nwp i2, hb, hl,
-    fun i hi => by rw [A.coeff' i1 hD hi]; exact hle i hi⟩
-  refine Sig.conj_cons.mpr ⟨A.ret i2 hD, conj_stk [pR (pa s f), ⟨pa s out, len⟩] ?_⟩
+    A.red' i1 hD hr⟩
+  refine Sig.conj_cons.mpr ⟨A.ret i2 hD, conj_stk [pR (pa s r), ⟨pa s out, len⟩] ?_⟩
   simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
   exact ⟨A.stk hS i1, A.stk hS i2⟩
 
-theorem sbpAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {f out : Ptr} {b len : Nat}
-    (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b) (hc : rwChk (rbs ++ wbs) wbs f 1024 out len = true)
-    (hle : ∀ i < 256, (coeffAt s.mem (pa s f) i).toNat ≤ b) :
-    WP isa (simpleBitPackAt P f b out len) s fun s' => PPostB D s s' [(out, len)] ∧
+theorem highPackAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {r out : Ptr} {γ len : Nat}
+    (hb : γ ∈ gamma2s) (hl : len = 32 * bitlen (highMax γ)) (hc : rwChk (rbs ++ wbs) wbs r 1024 out len = true)
+    (hr : Reduced s.mem (pa s r)) :
+    WP isa (highPackAt P r γ out len) s fun s' => PPostB D s s' [(out, len)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      bytesAt s'.mem (pa s out) len = simpleBitPack (natPolyAt s.mem (pa s f)) b := by
+      bytesAt s'.mem (pa s out) len =
+        simpleBitPack ((polyAt s.mem (pa s r)).map fun c => (highBits γ c).toNat) (highMax γ) := by
   obtain ⟨w1, i1, i2, _, _⟩ := rwChk_spec hc
-  have hD : 8 ≤ D := by have := hP.simpleBitPack.hS; omega_arith
-  have hb' : b < 2 ^ 32 ∧ len < 2 ^ 32 := by
-    simp only [simpleBitPackBounds, t1Max, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl <;> subst hl <;> decide
-  refine WP.mono (callV_ok hP.simpleBitPack.ver.1 hP.simpleBitPack.nosp hP.simpleBitPack.depth L.dsm
-    (sbpArgs_ok hb'.1 hb'.2 hc) L hP.sl.simpleBitPack (fun s1 hA hm k => sbpPre hP.simpleBitPack.hS (At.of L hm k) hb hl hc hA hle)
+  have hD : 8 ≤ D := by have := hP.highPack.hS; omega_arith
+  have hb' := hp_small hb hl
+  refine WP.mono (callV_ok hP.highPack.ver.1 hP.highPack.nosp hP.highPack.depth L.dsm
+    (hpArgs_ok hb'.1 hb'.2 hc) L hP.sl.highPack (fun s1 hA hm k => hpPre hP.highPack.hS (At.of L hm k) hb hl hc hA hr)
     (Covers.append_left (L.cR i1) (Covers.right (L.cW w1))) (L.cW w1))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
   obtain ⟨e1, e2, e3, e4⟩ := argsIn4 hA
-  sig_post [simpleBitPackContract, simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  simp only [e1, e2, e3, e4, Arg.val, hm₂, A.natPoly' i1 hD, sw32_ofNat hb'.1, toNat64 hb'.2] at hq
+  sig_post [w1HighContract, w1HighSig, X86_64.abi, VG.X86_64.argRegs] at hq
+  simp only [e1, e2, e3, e4, Arg.val, hm₂, A.poly' i1 hD, sw32_ofNat hb'.1, toNat64 hb'.2] at hq
   exact hq
 
-theorem sbpAt_tr {P : Prims} (hP : PrimsOk P D SL) {f out : Ptr} {b len : Nat}
-    (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b) (hc : rwChk (rbs ++ wbs) wbs f 1024 out len = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ (∀ i < 256, (coeffAt x.mem (pa x f) i).toNat ≤ b) ∧
-      (∀ i < 256, (coeffAt y.mem (pa y f) i).toNat ≤ b)) (simpleBitPackAt P f b out len) fun _ _ => True := by
+theorem highPackAt_tr {P : Prims} (hP : PrimsOk P D SL) {r out : Ptr} {γ len : Nat}
+    (hb : γ ∈ gamma2s) (hl : len = 32 * bitlen (highMax γ)) (hc : rwChk (rbs ++ wbs) wbs r 1024 out len = true) :
+    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ Reduced x.mem (pa x r) ∧
+      Reduced y.mem (pa y r)) (highPackAt P r γ out len) fun _ _ => True := by
   obtain ⟨w1, i1, i2, _, _⟩ := rwChk_spec hc
-  have hb' : b < 2 ^ 32 ∧ len < 2 ^ 32 := by
-    simp only [simpleBitPackBounds, t1Max, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl <;> subst hl <;> decide
-  refine callV_tr hP.simpleBitPack.okMx (hP.simpleBitPack.ctMx fun _ _ h => h) (sbpArgs_ok hb'.1 hb'.2 hc) (fun _ _ h => h.1) hP.sl.simpleBitPack
+  have hb' := hp_small hb hl
+  refine callV_tr hP.highPack.okMx (hP.highPack.ctMx fun _ _ h => h) (hpArgs_ok hb'.1 hb'.2 hc) (fun _ _ h => h.1) hP.sl.highPack
     fun x y x1 y1 ⟨R, rx, ry⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
-      ⟨_, _, _, _, sbpPre hP.simpleBitPack.hS (At.of R.lx hmx kx) hb hl hc hAx rx,
-        sbpPre hP.simpleBitPack.hS (At.of R.ly hmy ky) hb hl hc hAy ry, ?_,
+      ⟨_, _, _, _, hpPre hP.highPack.hS (At.of R.lx hmx kx) hb hl hc hAx rx,
+        hpPre hP.highPack.hS (At.of R.ly hmy ky) hb hl hc hAy ry, ?_,
         by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i1) (Covers.right (R.lx.cW w1)),
         by rw [kx.2.2]; exact R.lx.cW w1,
         by rw [ky.2.1, ky.2.2]; exact Covers.append_left (R.ly.cR i1) (Covers.right (R.ly.cW w1)),
@@ -409,7 +395,7 @@ theorem sbpAt_tr {P : Prims} (hP : PrimsOk P D SL) {f out : Ptr} {b len : Nat}
         by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
   obtain ⟨hx1, hx2, hx3, hx4⟩ := argsIn4 hAx
   obtain ⟨hy1, hy2, hy3, hy4⟩ := argsIn4 hAy
-  sig_pub [Contract.mxFree, simpleBitPackContract, simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pub [Contract.mxFree, w1HighContract, w1HighSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hx1, hx2, hx3, hx4, hy1, hy2, hy3, hy4, Arg.val, R.pa i1, R.pa i2,
     (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
 

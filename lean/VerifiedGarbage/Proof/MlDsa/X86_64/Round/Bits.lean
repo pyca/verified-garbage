@@ -18,9 +18,9 @@ section
 /-!
 # ML-DSA on x86-64: the functions with `γ₂` and one output
 
-`vg_mldsa_high_bits`, `vg_mldsa_low_bits` and `vg_mldsa_use_hint` compare `γ₂`
-(in `gr`) with `(q - 1)/32`, move their output pointer (in `oa`) to `r10`, and
-run the loop of the body for the `γ₂` they found. `oneOut_ok` proves this
+`vg_mldsa_low_bits` compares `γ₂` (in `gr`) with `(q - 1)/32`, moves its
+output pointer (in `oa`) to `r10`, and runs the loop of the body for the `γ₂`
+it found. `oneOut_ok` proves this
 once, from a body that stores `F γ₂ x` for the coefficients `x p` of the
 inputs `p`.
 -/
@@ -55,12 +55,6 @@ def Prologue (gr oa : Reg) (s s' : State) : Prop :=
 
 theorem prologue_rsi_rdx (s : State) :
     WP isa (.block (gammaCmp .rsi ++ ([.mov .r10 (.reg .rdx)] : List Instr))) s (Prologue .rsi .rdx s) := by
-  refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
-  unfold gammaCmp
-  xrun [List.cons_append, List.nil_append]
-
-theorem prologue_rdx_rcx (s : State) :
-    WP isa (.block (gammaCmp .rdx ++ ([.mov .r10 (.reg .rcx)] : List Instr))) s (Prologue .rdx .rcx s) := by
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
   unfold gammaCmp
   xrun [List.cons_append, List.nil_append]
@@ -126,7 +120,7 @@ end
 end
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_high_bits` and `vg_mldsa_low_bits`
+# ML-DSA on x86-64: `vg_mldsa_low_bits`
 -/
 
 @[expose] public section
@@ -142,26 +136,11 @@ theorem dShift_le (g : Nat) : dShift g ≤ 63 := by unfold dShift; split <;> dec
 
 /-! ## The bodies -/
 
-/-- The `r₁` the body of `highBits` stores. -/
-def hbS (g : Nat) (x : BitVec 32) : BitVec 32 := BitVec.setWidth 32 (hbV g (BitVec.setWidth 64 x))
-
 /-- The `r₀` the body of `lowBits` stores. -/
 def lbS (g : Nat) (x : BitVec 32) : BitVec 32 :=
   BitVec.setWidth 32 (condAddV (BitVec.setWidth 64 x)
     (BitVec.ofNat 64 ((hbV g (BitVec.setWidth 64 x)).toNat * (BitVec.setWidth 64 (BitVec.ofNat 32 (2 * g))).toNat))
     qImm)
-
-theorem hbBody_ok {g : Nat} (hg : g = g32 ∨ g = g88) (s : State) (h1 : InRegions (s.rd ++ s.wr) (cfAddr (s.gpr .rdi) (s.gpr .rcx)) 4)
-    (h2 : InRegions s.wr (cfAddr (s.gpr .r10) (s.gpr .rcx)) 4) :
-    WP isa (.block (hbBody g ++ ([.alu .sub .rcx (.imm 1)] : List Instr))) s fun s' =>
-      (s'.mem = s.mem.writeW (cfAddr (s.gpr .r10) (s.gpr .rcx))
-          (hbS g (s.mem.readW (cfAddr (s.gpr .rdi) (s.gpr .rcx)) 32)) ∧
-        s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0)) ∧
-      Keep [.rax, .rdx, .r8, .rcx] s s' := by
-  refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by rcases hg with rfl | rfl <;> decide))
-  unfold hbBody hb hbRaw condAdd
-  xrun [h1, h2, ea_cf, List.cons_append, List.nil_append, hbS, hbV, hbRawV, condAddV, dShift_ge, dShift_le]
-  rfl
 
 theorem lbBody_ok {g : Nat} (hg : g = g32 ∨ g = g88) (s : State) (h1 : InRegions (s.rd ++ s.wr) (cfAddr (s.gpr .rdi) (s.gpr .rcx)) 4)
     (h2 : InRegions s.wr (cfAddr (s.gpr .r10) (s.gpr .rcx)) 4) :
@@ -176,14 +155,6 @@ theorem lbBody_ok {g : Nat} (hg : g = g32 ∨ g = g88) (s : State) (h1 : InRegio
   rfl
 
 /-! ## The values -/
-
-theorem hbS_toNat {g : Nat} (h : g ∈ gamma2s) {x : BitVec 32} (hx : x.toNat < q) :
-    (hbS g x).toNat = hbF g x.toNat % Proof.MlDsa.Round.hbM g := by
-  have hx' : (BitVec.setWidth 64 x).toNat < q := by rw [setWidth64_toNat]; exact hx
-  have hM : Proof.MlDsa.Round.hbM g ≤ 44 := by rcases mem_gamma2s h with rfl | rfl <;> decide
-  have := Nat.mod_lt (hbF g x.toNat) (show Proof.MlDsa.Round.hbM g > 0 by rcases mem_gamma2s h with rfl | rfl <;> decide)
-  rw [hbS, BitVec.toNat_setWidth, hbV_toNat h hx', setWidth64_toNat]
-  omega_arith
 
 theorem lbS_toNat {g : Nat} (h : g ∈ gamma2s) {x : BitVec 32} (hx : x.toNat < q) :
     (lbS g x).toNat = (ofInt (lowBits g (Fin.ofNat q x.toNat))).val := by
@@ -236,19 +207,6 @@ theorem bits_ok {body : Nat → List Instr} {F : Nat → List (BitVec 32) → Bi
 
 end
 
-theorem highBits_correct (s₀ : State) (hp : highBitsK.pre s₀) :
-    ∃ t s', Exec isa highBits s₀ t s' ∧ abiPreserved s₀ s' ∧ highBitsK.post s₀ s' := by
-  obtain ⟨t, s', he, ⟨hv, hf⟩, hk⟩ := WP.keep [.rax, .rcx, .rdx, .rsi, .r8, .r10]
-    (bits_ok hp (F := fun g xs => hbS g (xs.headD 0)) (by decide) (by decide)
-      fun g hg s h1 h2 => hbBody_ok hg s (h1 _ (List.mem_singleton_self _)) h2) (by decide)
-  have hr : Reduced s₀.mem (s₀.gpr .rdi) := hp.2.2.2.2.2.2
-  refine ⟨t, s', he, abiPreserved_of_exec (by decide) he (gprPreserved_of hk (by decide) hf ?_), ?_⟩
-  · simpa using hp.2.2.2.2.1
-  · refine natPolyIs_of_toNat fun k hk => ?_
-    rw [hv k hk, map_get _ _ hk, List.headD_cons, hbS_toNat hp.2.2.2.2.2.1 (hr k hk), highBits_eq hp.2.2.2.2.2.1,
-      polyAt_val hr hk]
-    exact (Int.toNat_natCast _).symm
-
 theorem lowBits_correct (s₀ : State) (hp : lowBitsK.pre s₀) :
     ∃ t s', Exec isa lowBits s₀ t s' ∧ abiPreserved s₀ s' ∧ lowBitsK.post s₀ s' := by
   obtain ⟨t, s', he, ⟨hv, hf⟩, hk⟩ := WP.keep [.rax, .rcx, .rdx, .rsi, .r8, .r10, .r11]
@@ -271,9 +229,6 @@ theorem bits_agree {post : State → State → Prop} (s₁ s₂ : State) (_ : (b
     exacts [hp.1, hp.2.1, hp.2.2.1]) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hp.2.2.2
 
-theorem highBits_ct : ConstantTime isa highBitsK.pre highBitsK.pub highBits :=
-  VG.Taint.constantTime (A := X86_64.taint) bitsτ bits_agree (by taint_decide)
-
 theorem lowBits_ct : ConstantTime isa lowBitsK.pre lowBitsK.pub lowBits :=
   VG.Taint.constantTime (A := X86_64.taint) bitsτ bits_agree (by taint_decide)
 
@@ -288,11 +243,6 @@ def bitsSat : State where
   mem _ := 0
   rd := [⟨0x1000, 1024⟩]
   wr := [⟨0x3000, 1024⟩]
-
-theorem highBits_verified : Verified X86_64.target highBits (highBitsContract X86_64.abi) :=
-  Verified.of_correct highBits_correct highBits_ct (by
-    round_implies [highBitsContract, bitsSig, highBitsK, bitsK, X86_64.abi, X86_64.argRegs] [bitsSat]
-      using bitsSat)
 
 theorem lowBits_verified : Verified X86_64.target lowBits (lowBitsContract X86_64.abi) :=
   Verified.of_correct lowBits_correct lowBits_ct (by

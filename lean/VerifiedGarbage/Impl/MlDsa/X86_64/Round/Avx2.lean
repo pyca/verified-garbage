@@ -7,15 +7,12 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Avx
 /-!
 # ML-DSA on x86-64: rounding with AVX2
 
-`vg_mldsa_high_bits_avx2`, `vg_mldsa_low_bits_avx2`,
-`vg_mldsa_norm_lt_avx2`, `vg_mldsa_make_hint_avx2`,
-`vg_mldsa_use_hint_avx2` and `vg_mldsa_power2round_avx2` are
-`vg_mldsa_high_bits`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`,
-`vg_mldsa_make_hint`, `vg_mldsa_use_hint` and `vg_mldsa_power2round`
-(`Round.lean`) on eight
-coefficients at a time, in the doublewords of `ymm` registers: in each
+`vg_mldsa_low_bits_avx2`, `vg_mldsa_norm_lt_avx2`,
+`vg_mldsa_make_hint_avx2` and `vg_mldsa_power2round_avx2` are
+`vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and
+`vg_mldsa_power2round` (`Round.lean`) on eight coefficients at a time, in the doublewords of `ymm` registers: in each
 128-bit lane, the VEX.256 form (`toY`) of SSE2 code on the four doublewords
-of an `xmm` register (`hbX`, `lbX`, `nlX`, `mhX`, `uhX`, `prX`), with `rdi` and `r10` at the eight
+of an `xmm` register (`hbX`, `lbX`, `nlX`, `mhX`, `prX`), with `rdi` and `r10` at the eight
 coefficients of `r` and `out` and `rcx` counting down the 32 vectors.
 
 `Decompose` is the reference implementation's, as in `Round.lean`:
@@ -84,8 +81,6 @@ def bitsY (x : Nat → List Instr) (d : XReg) : Prog isa :=
   .seq (.block (gammaCmp .rsi ++ ([.mov .r10 (.reg .rdx)] : List Instr)))
     (.seq (.ite .e (.seq (.block (yC g32)) (rcxLoop 32 (bitsBodyY (x g32) d)))
       (.seq (.block (yC g88)) (rcxLoop 32 (bitsBodyY (x g88) d)))) (.block [.vop .vzeroupper]))
-
-def highBitsAvx2 : Prog isa := bitsY hbX .xmm0
 
 def lowBitsAvx2 : Prog isa := bitsY lbX .xmm3
 
@@ -163,38 +158,6 @@ def mhY (g : Nat) : Prog isa := .seq (.block (yC g ++ yconst .xmm11 63)) (rcxLoo
 def makeHintAvx2 : Prog isa :=
   .seq (.block (gammaCmp .rdx ++ ([.mov .r10 (.reg .rcx), .mov32 .r9 (.imm 0)] : List Instr)))
     (.seq (.ite .e (mhY g32) (mhY g88)) (.block [.mov .rax (.reg .r9), .vop .vzeroupper]))
-
-/-! ## `vg_mldsa_use_hint_avx2`
-
-In each lane, `f` of `r` (`hfX`, which `hbX` reduces modulo `m`), the sign
-`P` of `f · 2γ₂ - r` (all ones exactly when `r₀ > 0`), and the sign `H` of
-`h | -h` (all ones exactly when the hint is not 0); then `δ = ¬(P + P) ∧ H`
-is `1` if `P` is set, `-1` if not, and `0` if the hint is 0, and the result
-is `(f + δ + m) mod m`, by two conditional subtractions of `m` (`msub`), as
-in `vg_mldsa_use_hint` (`Round.lean`). -/
-
-/-- `x ← x - m`, plus `m` if negative, with `m` in `xmm10`, through `t`. -/
-def msub (x t : XReg) : List Instr :=
-  [xb .psubd x .xmm10, xmov t x, .xop (.shift .psrad t 31), xb .pand t .xmm10, xb .paddd x t]
-
-/-- `xmm4 ← UseHint` of the hint in `xmm5` and `r` in `xmm0`. -/
-def uhX (g : Nat) : List Instr :=
-  xmov .xmm3 .xmm0 :: hfX g ++ xmov .xmm4 .xmm0 :: mul2X g ++
-    [xb .psubd .xmm1 .xmm3, .xop (.shift .psrad .xmm1 31), xb .paddd .xmm1 .xmm1, xb .pxor .xmm2 .xmm2,
-      xb .psubd .xmm2 .xmm5, xb .por .xmm2 .xmm5, .xop (.shift .psrad .xmm2 31), xb .pandn .xmm1 .xmm2,
-      xb .paddd .xmm4 .xmm1, xb .paddd .xmm4 .xmm10] ++ msub .xmm4 .xmm1 ++ msub .xmm4 .xmm1
-
-/-- Eight hints (at `rdi`) and coefficients of `r` (at `rsi`) to `out` (at `r10`). -/
-def uhBodyY (g : Nat) : List Instr :=
-  ([.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vmovdquLoad .l256 .xmm5 (at_ .rdi 0)] : List Instr) ++ toY (uhX g) ++
-    ([.vmovdquStore .l256 (at_ .r10 0) .xmm4, .alu .add .rdi (.imm 32), .alu .add .rsi (.imm 32),
-      .alu .add .r10 (.imm 32)] : List Instr)
-
-def uhY (g : Nat) : Prog isa := .seq (.block (yC g)) (rcxLoop 32 (uhBodyY g))
-
-def useHintAvx2 : Prog isa :=
-  .seq (.block (gammaCmp .rdx ++ ([.mov .r10 (.reg .rcx)] : List Instr)))
-    (.seq (.ite .e (uhY g32) (uhY g88)) (.block [.vop .vzeroupper]))
 
 /-! ## `vg_mldsa_power2round_avx2`
 

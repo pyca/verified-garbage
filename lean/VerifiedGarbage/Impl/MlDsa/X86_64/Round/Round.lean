@@ -5,9 +5,8 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 /-!
 # ML-DSA on x86-64: rounding and hints
 
-`vg_mldsa_power2round`, `vg_mldsa_high_bits`, `vg_mldsa_low_bits`,
-`vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_use_hint` each run
-one loop over the 256 coefficients (`mapLoop`), with `rcx` counting down
+`vg_mldsa_power2round`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt` and
+`vg_mldsa_make_hint` each run one loop over the 256 coefficients (`mapLoop`), with `rcx` counting down
 from 256: iteration `rcx` handles coefficient `rcx - 1` of each polynomial
 `p`, at `[p + 4·rcx - 4]` (`cf p`). There is no branch on data: a
 conditional step is a subtraction whose borrow `sbb` turns into a mask
@@ -22,7 +21,6 @@ branch on it once, to one loop for each value.
 
 * `power2Round(t = rdi, t1 = rsi, t0 = rdx)`: `x = a + 4095`, `t1 = x >> 13`
   and `t0 = (x mod 2¹³) - 4095`, plus `q` if negative.
-* `highBits(r = rdi, gamma2 = esi, out = rdx → r10)`: `r₁`.
 * `lowBits(r = rdi, gamma2 = esi, out = rdx → r10)`: `a - r₁ · 2γ₂`, plus
   `q` if negative.
 * `normLt(f = rdi, bound = esi)`: the top bit of `r9` stays set while every
@@ -31,9 +29,8 @@ branch on it once, to one loop for each value.
 * `makeHint(z = rdi, r = rsi, gamma2 = edx, h = rcx → r10)`: `r₁` of `r` (kept
   in `r11`) and of `r + z mod q`, xored, is nonzero (`(x + 63) >> 6`, as
   `x < 64`) exactly when the hint is 1; `r9` counts the 1s.
-* `useHint(h = rdi, r = rsi, gamma2 = edx, out = rcx → r10)`: `(f + m + δ)
-  mod m` by two conditional subtractions of `m`, for `δ` 0 if the hint is 0
-  and else 1 if `f · 2γ₂ < a` (`r₀ > 0`), -1 otherwise, as masks.
+
+`HighBits` and `UseHint`, whose results are packed at once, are in `W1.lean`.
 -/
 
 @[expose] public section
@@ -95,11 +92,6 @@ def power2Round : Prog isa := mapLoop p2rBody
 /-- `γ₂` (in `rsi` or `rdx`), zero-extended, compared with `(q - 1)/32`. -/
 def gammaCmp (r : Reg) : List Instr := [.mov32 r (.reg r), .alu32 .cmp r (.imm (BitVec.ofNat 32 g32))]
 
-def hbBody (g : Nat) : List Instr := ([.mov32 .rax (.mem (cf .rdi))] : List Instr) ++ hb g ++ ([.store32 (cf .r10) .rax] : List Instr)
-
-def highBits : Prog isa :=
-  .seq (.block (gammaCmp .rsi ++ ([.mov .r10 (.reg .rdx)] : List Instr))) (.ite .e (mapLoop (hbBody g32)) (mapLoop (hbBody g88)))
-
 def lbBody (g : Nat) : List Instr :=
   ([.mov32 .rax (.mem (cf .rdi)), .mov .r11 (.reg .rax)] : List Instr) ++ hb g ++
     ([.mov32 .r8 (.imm (BitVec.ofNat 32 (2 * g))), .mul .r8] : List Instr) ++ condAdd .r11 (.reg .rax) .r8 qImm ++
@@ -126,18 +118,5 @@ def mhBody (g : Nat) : List Instr :=
 def makeHint : Prog isa :=
   .seq (.block (gammaCmp .rdx ++ ([.mov .r10 (.reg .rcx), .mov32 .r9 (.imm 0)] : List Instr)))
     (.seq (.ite .e (mapLoop (mhBody g32)) (mapLoop (mhBody g88))) (.block [.mov .rax (.reg .r9)]))
-
-def uhBody (g : Nat) : List Instr :=
-  ([.mov32 .rax (.mem (cf .rsi)), .mov .r11 (.reg .rax)] : List Instr) ++ hbRaw g ++
-    ([.mov .r9 (.reg .rax), .mov32 .r8 (.imm (BitVec.ofNat 32 (2 * g))), .mul .r8, .alu .sub .rax (.reg .r11),
-      .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 2), .alu .sub .rax (.imm 1),
-      .mov32 .r11 (.mem (cf .rdi)), .mov32 .r8 (.imm 0), .alu .sub .r8 (.reg .r11), .alu .sbb .r8 (.reg .r8),
-      .alu .and .rax (.reg .r8), .alu .add .rax (.reg .r9), .alu .add .rax (.imm (BitVec.ofNat 32 (dMod g)))] : List Instr) ++
-    condAdd .rax (.imm (BitVec.ofNat 32 (dMod g))) .r8 (BitVec.ofNat 32 (dMod g)) ++
-    condAdd .rax (.imm (BitVec.ofNat 32 (dMod g))) .r8 (BitVec.ofNat 32 (dMod g)) ++
-    ([.store32 (cf .r10) .rax] : List Instr)
-
-def useHint : Prog isa :=
-  .seq (.block (gammaCmp .rdx ++ ([.mov .r10 (.reg .rcx)] : List Instr))) (.ite .e (mapLoop (uhBody g32)) (mapLoop (uhBody g88)))
 
 end VG.Impl.MlDsa.X86_64.Round

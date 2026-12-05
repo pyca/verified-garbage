@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CallSample
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -7,8 +8,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 /-!
 # ML-DSA verification on x86-64: calls of the rounding and encoding primitives
 
-The calls of `vg_mldsa_use_hint`, `vg_mldsa_simple_bit_pack`,
-`vg_mldsa_bit_unpack`, `vg_mldsa_unpack_t1`, `vg_mldsa_hint_bit_unpack` and
+The calls of `vg_mldsa_use_hint_pack`, `vg_mldsa_bit_unpack`, `vg_mldsa_unpack_t1`, `vg_mldsa_hint_bit_unpack` and
 `vg_mldsa_norm_lt`: what they need of the layout (`…Chk`), what they do
 (`…_ok`), and that two runs whose layout registers agree (and, for
 `vg_mldsa_hint_bit_unpack`, the encoded hint) leak the same (`…_tr`).
@@ -26,171 +26,102 @@ open VG.Spec.Sha3 (bytesAt)
 theorem gamma2s_lt {g : Nat} (h : g ∈ gamma2s) : g < 2 ^ 31 := by
   simp only [gamma2s, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> decide
 
-/-! ## `UseHint` -/
+/-! ## `UseHint`, packed -/
 
-def uhChk (bs wbs : List (Reg × Nat)) (h r out : Ptr) : Bool :=
-  sepB bs h 1024 out 1024 && sepB bs r 1024 out 1024 && inB bs h 1024 && inB bs r 1024 && inB bs out 1024 &&
-    inB wbs out 1024
+def uhChk (bs wbs : List (Reg × Nat)) (h r out : Ptr) (len : Nat) : Bool :=
+  sepB bs h 1024 out len && sepB bs r 1024 out len && inB bs h 1024 && inB bs r 1024 && inB bs out len &&
+    inB wbs out len
 
-abbrev uhArgs (h r : Ptr) (g2 : Nat) (out : Ptr) : List (Reg × Arg) :=
-  [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out)]
+abbrev uhArgs (h r : Ptr) (g2 : Nat) (out : Ptr) (len : Nat) : List (Reg × Arg) :=
+  [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out), (.r8, .imm len)]
 
-theorem uh_args {bs wbs : List (Reg × Nat)} (L : LayOk bs) {h r out : Ptr} {g2 : Nat} (hg : g2 ∈ gamma2s)
-    (hc : uhChk bs wbs h r out = true) : ∀ a ∈ uhArgs h r g2 out, a.2.Ok ∧ a.1 ∈ argRegs := by
+theorem uh_small {g2 len : Nat} (hg : g2 ∈ gamma2s) (hl : len = 32 * bitlen (highMax g2)) :
+    g2 < 2 ^ 31 ∧ len < 2 ^ 31 := by
+  simp only [gamma2s, List.mem_cons, List.not_mem_nil, or_false] at hg
+  subst hl
+  rcases hg with rfl | rfl <;> decide
+
+theorem uh_args {bs wbs : List (Reg × Nat)} (L : LayOk bs) {h r out : Ptr} {g2 len : Nat} (hg : g2 ∈ gamma2s)
+    (hl : len = 32 * bitlen (highMax g2)) (hc : uhChk bs wbs h r out len = true) :
+    ∀ a ∈ uhArgs h r g2 out len, a.2.Ok ∧ a.1 ∈ argRegs := by
   simp only [uhChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, _⟩ := hc
+  have := uh_small hg hl
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-  exact ⟨⟨ptr_ok L c3, by decide⟩, ⟨ptr_ok L c4, by decide⟩, ⟨gamma2s_lt hg, by decide⟩, ⟨ptr_ok L c5, by decide⟩⟩
+  exact ⟨⟨ptr_ok L c3, by decide⟩, ⟨ptr_ok L c4, by decide⟩, ⟨this.1, by decide⟩, ⟨ptr_ok L c5, by decide⟩,
+    ⟨this.2, by decide⟩⟩
 
 section
-variable {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {h r out : Ptr} {g2 : Nat}
-  (hc : uhChk (rbs ++ wbs) wbs h r out = true)
+variable {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {h r out : Ptr} {g2 len : Nat}
+  (hc : uhChk (rbs ++ wbs) wbs h r out len = true)
 include L hc
 
-theorem uh_cov : Covers ([⟨pa s h, 1024⟩, ⟨pa s r, 1024⟩] ++ [⟨pa s out, 1024⟩]) (s.rd ++ s.wr) ∧
-    Covers [⟨pa s out, 1024⟩] s.wr := by
+theorem uh_cov : Covers ([⟨pa s h, 1024⟩, ⟨pa s r, 1024⟩] ++ [⟨pa s out, len⟩]) (s.rd ++ s.wr) ∧
+    Covers [⟨pa s out, len⟩] s.wr := by
   simp only [uhChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, c6⟩ := hc
   exact ⟨Covers.append_left (Covers.cons (L.cR c3) (L.cR c4)) (L.cR c5), L.cW c6⟩
 
-theorem uh_pre (hg : g2 ∈ gamma2s) (hr : Reduced s.mem (pa s r)) {s1 : State} (h1 : Args (uhArgs h r g2 out) s s1) :
-    (useHintContract X86_64.abi 16).pre
-      (s1.callEntry.withRegions [⟨pa s h, 1024⟩, ⟨pa s r, 1024⟩] [⟨pa s out, 1024⟩]) := by
+theorem uh_pre (hg : g2 ∈ gamma2s) (hl : len = 32 * bitlen (highMax g2)) (hr : Reduced s.mem (pa s r))
+    (hh : ∀ i < n, (coeffAt s.mem (pa s h) i).toNat ≤ 1) {s1 : State} (h1 : Args (uhArgs h r g2 out len) s s1) :
+    (w1HintContract X86_64.abi 16).pre
+      (s1.callEntry.withRegions [⟨pa s h, 1024⟩, ⟨pa s r, 1024⟩] [⟨pa s out, len⟩]) := by
   simp only [uhChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, _⟩ := hc
-  sig_pre [useHintContract, useHintSig, X86_64.abi, VG.X86_64.argRegs]
-  rw [h1.r0, h1.r1, h1.r2, h1.r3, h1.rsp, h1.1.2]
+  have hs := uh_small hg hl
+  sig_pre [w1HintContract, w1HintSig, X86_64.abi, VG.X86_64.argRegs]
+  rw [h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, h1.rsp, h1.1.2]
   simp only [Arg.val]
-  rw [imm32 (show g2 < 2 ^ 32 by have := gamma2s_lt hg; omega_using [this])]
+  rw [imm32 (show g2 < 2 ^ 32 by omega_using [hs]), imm64 (show len < 2 ^ 64 by omega_using [hs])]
   exact ⟨L.sp16, by first | rfl | trivial, by first | rfl | trivial, L.disj c1, L.disj c2, L.ret8 c3, L.ret8 c4,
-    L.ret8 c5, L.stk16 c3, L.stk16 c4, L.stk16 c5, L.nwp c3, L.nwp c4, L.nwp c5, hg, L.wreduced c4 _ hr⟩
+    L.ret8 c5, L.stk16 c3, L.stk16 c4, L.stk16 c5, L.nwp c3, L.nwp c4, L.nwp c5, hg, hl, L.wreduced c4 _ hr,
+    fun i hi => by rw [L.wcoeffAt c3 _ hi]; exact hh i hi⟩
 
 end
 
-theorem useHintAt_ok {P : Prims} (C : CalleeOk P.useHint (useHintContract X86_64.abi 16)) {rbs wbs : List (Reg × Nat)}
-    {s : State} (L : Lay rbs wbs s) {h r out : Ptr} {g2 : Nat} (hg : g2 ∈ gamma2s)
-    (hc : uhChk (rbs ++ wbs) wbs h r out = true) (hr : Reduced s.mem (pa s r)) :
-    WP isa (useHintAt P h r g2 out) s fun s' => PPostB s s' [(out, 1024)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      NatPolyIs s'.mem (pa s out) (Vector.zipWith (fun hj rj => (useHint g2 hj rj).toNat)
-        ((hintAt s.mem (pa s h) 1).headD (Vector.replicate n false)) (polyAt s.mem (pa s r))) := by
-  refine WP.mono (callAt_ok C.correct C.nosp C.depth (uh_args L.ok hg hc)
+theorem useHintPackAt_ok {P : Prims} (C : CalleeOk P.useHintPack (w1HintContract X86_64.abi 16))
+    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {h r out : Ptr} {g2 len : Nat} (hg : g2 ∈ gamma2s)
+    (hl : len = 32 * bitlen (highMax g2)) (hc : uhChk (rbs ++ wbs) wbs h r out len = true)
+    (hr : Reduced s.mem (pa s r)) (hh : ∀ i < n, (coeffAt s.mem (pa s h) i).toNat ≤ 1) :
+    WP isa (useHintPackAt P h r g2 out len) s fun s' => PPostB s s' [(out, len)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+      bytesAt s'.mem (pa s out) len = simpleBitPack (Vector.zipWith (fun hj rj => (useHint g2 hj rj).toNat)
+        ((hintAt s.mem (pa s h) 1).headD (Vector.replicate n false)) (polyAt s.mem (pa s r))) (highMax g2) := by
+  have hs := uh_small hg hl
+  refine WP.mono (callAt_ok C.correct C.nosp C.depth (uh_args L.ok hg hl hc)
     (by simp only [List.map_cons, List.map_nil]; decide)
-    (fun s1 h1 => uh_pre L hc hg hr h1) (uh_cov L hc).1 (uh_cov L hc).2)
+    (fun s1 h1 => uh_pre L hc hg hl hr hh h1) (uh_cov L hc).1 (uh_cov L hc).2)
     fun s' ⟨hP, s1, h1, s₂, hm, _, hq⟩ => ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
   have hc' := hc
   simp only [uhChk, Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨_, c3⟩, c4⟩, _⟩, _⟩ := hc'
-  sig_post [useHintContract, useHintSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  rw [h1.r0, h1.r1, h1.r2, h1.r3, hm, h1.rsp, h1.1.2] at hq
+  sig_post [w1HintContract, w1HintSig, X86_64.abi, VG.X86_64.argRegs] at hq
+  rw [h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, hm, h1.rsp, h1.1.2] at hq
   simp only [Arg.val] at hq
-  rw [imm32 (show g2 < 2 ^ 32 by have := gamma2s_lt hg; omega_using [this]), L.whintAt c3, L.wpolyAt c4] at hq
+  rw [imm32 (show g2 < 2 ^ 32 by omega_using [hs]), imm64 (show len < 2 ^ 64 by omega_using [hs]), L.whintAt c3,
+    L.wpolyAt c4] at hq
   exact hq
 
-theorem useHintAt_tr {P : Prims} (C : CalleeOk P.useHint (useHintContract X86_64.abi 16)) {rbs wbs : List (Reg × Nat)}
-    (hS : LayOk (rbs ++ wbs)) {h r out : Ptr} {g2 : Nat} (hg : g2 ∈ gamma2s)
-    (hc : uhChk (rbs ++ wbs) wbs h r out = true) {Q : State → State → Prop}
-    (hQ : ∀ x y, Q x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧ Reduced x.mem (pa x r) ∧ Reduced y.mem (pa y r) ∧ SameB x y) :
-    RelCT isa Q (useHintAt P h r g2 out) fun _ _ => True := by
-  refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (uh_args hS hg hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
+theorem useHintPackAt_tr {P : Prims} (C : CalleeOk P.useHintPack (w1HintContract X86_64.abi 16))
+    {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) {h r out : Ptr} {g2 len : Nat} (hg : g2 ∈ gamma2s)
+    (hl : len = 32 * bitlen (highMax g2)) (hc : uhChk (rbs ++ wbs) wbs h r out len = true) {Q : State → State → Prop}
+    (hQ : ∀ x y, Q x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧
+      (Reduced x.mem (pa x r) ∧ ∀ i < n, (coeffAt x.mem (pa x h) i).toNat ≤ 1) ∧
+      (Reduced y.mem (pa y r) ∧ ∀ i < n, (coeffAt y.mem (pa y h) i).toNat ≤ 1) ∧ SameB x y) :
+    RelCT isa Q (useHintPackAt P h r g2 out len) fun _ _ => True := by
+  refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (uh_args hS hg hl hc)
+    (by simp only [List.map_cons, List.map_nil]; decide) ?_
   intro x y x1 y1 hp h1 h2
-  obtain ⟨Lx, Ly, rx, ry, e⟩ := hQ x y hp
-  refine ⟨_, _, _, _, uh_pre Lx hc hg rx h1, uh_pre Ly hc hg ry h2, ?_, (uh_cov Lx hc).1, (uh_cov Lx hc).2,
+  obtain ⟨Lx, Ly, ⟨rx, bx⟩, ⟨ry, bY⟩, e⟩ := hQ x y hp
+  refine ⟨_, _, _, _, uh_pre Lx hc hg hl rx bx h1, uh_pre Ly hc hg hl ry bY h2, ?_, (uh_cov Lx hc).1, (uh_cov Lx hc).2,
     (uh_cov Ly hc).1, (uh_cov Ly hc).2, e.2⟩
   have hc' := hc
   simp only [uhChk, Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, _⟩ := hc'
-  sig_pub [Contract.mxFree, useHintContract, useHintSig, X86_64.abi, VG.X86_64.argRegs]
-  rw [h1.r0, h1.r1, h1.r2, h1.r3, h2.r0, h2.r1, h2.r2, h2.r3, h1.rsp, h2.rsp]
+  sig_pub [Contract.mxFree, w1HintContract, w1HintSig, X86_64.abi, VG.X86_64.argRegs]
+  rw [h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, h2.r0, h2.r1, h2.r2, h2.r3, h2.r4, h1.rsp, h2.rsp]
   simp only [Arg.val]
-  exact ⟨by rw [e.2], e.pa (ptr_bs hS c3), e.pa (ptr_bs hS c4), by first | rfl | trivial, e.pa (ptr_bs hS c5)⟩
-
-/-! ## `SimpleBitPack` -/
-
-def sbpChk (bs wbs : List (Reg × Nat)) (f out : Ptr) (len : Nat) : Bool :=
-  sepB bs f 1024 out len && inB bs f 1024 && inB bs out len && inB wbs out len
-
-abbrev sbpArgs (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) : List (Reg × Arg) :=
-  [(.rdi, .ptr f), (.rsi, .imm b), (.rdx, .ptr out), (.rcx, .imm len)]
-
-theorem sbp_small {b len : Nat} (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b) :
-    b < 2 ^ 31 ∧ len < 2 ^ 31 := by
-  simp only [simpleBitPackBounds, List.mem_cons, List.not_mem_nil, or_false] at hb
-  subst hl
-  rcases hb with rfl | rfl | rfl <;> decide
-
-theorem sbp_args {bs wbs : List (Reg × Nat)} (L : LayOk bs) {f out : Ptr} {b len : Nat}
-    (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b) (hc : sbpChk bs wbs f out len = true) :
-    ∀ a ∈ sbpArgs f b out len, a.2.Ok ∧ a.1 ∈ argRegs := by
-  simp only [sbpChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨_, c2⟩, c3⟩, _⟩ := hc
-  have := sbp_small hb hl
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-  exact ⟨⟨ptr_ok L c2, by decide⟩, ⟨this.1, by decide⟩, ⟨ptr_ok L c3, by decide⟩, ⟨this.2, by decide⟩⟩
-
-section
-variable {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {f out : Ptr} {b len : Nat}
-  (hc : sbpChk (rbs ++ wbs) wbs f out len = true)
-include L hc
-
-theorem sbp_cov : Covers ([⟨pa s f, 1024⟩] ++ [⟨pa s out, len⟩]) (s.rd ++ s.wr) ∧ Covers [⟨pa s out, len⟩] s.wr := by
-  simp only [sbpChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨_, c2⟩, c3⟩, c4⟩ := hc
-  exact ⟨Covers.append_left (L.cR c2) (L.cR c3), L.cW c4⟩
-
-theorem sbp_pre (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b)
-    (hf : ∀ i < n, (coeffAt s.mem (pa s f) i).toNat ≤ b) {s1 : State} (h1 : Args (sbpArgs f b out len) s s1) :
-    (simpleBitPackContract X86_64.abi 16).pre (s1.callEntry.withRegions [⟨pa s f, 1024⟩] [⟨pa s out, len⟩]) := by
-  simp only [sbpChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨c1, c2⟩, c3⟩, _⟩ := hc
-  have hs := sbp_small hb hl
-  sig_pre [simpleBitPackContract, simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs]
-  rw [h1.r0, h1.r1, h1.r2, h1.r3, h1.rsp, h1.1.2]
-  simp only [Arg.val]
-  rw [imm32 (show b < 2 ^ 32 by omega_using [hs]), imm64 (show len < 2 ^ 64 by omega_using [hs])]
-  exact ⟨L.sp16, by first | rfl | trivial, by first | rfl | trivial, L.disj c1, L.ret8 c2, L.ret8 c3, L.stk16 c2,
-    L.stk16 c3, L.nwp c2, L.nwp c3, hb, hl, fun i hi => by rw [L.wcoeffAt c2 _ hi]; exact hf i hi⟩
-
-end
-
-theorem sbpAt_ok {P : Prims} (C : CalleeOk P.simpleBitPack (simpleBitPackContract X86_64.abi 16))
-    {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {f out : Ptr} {b len : Nat}
-    (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b) (hc : sbpChk (rbs ++ wbs) wbs f out len = true)
-    (hf : ∀ i < n, (coeffAt s.mem (pa s f) i).toNat ≤ b) :
-    WP isa (sbpAt P f b out len) s fun s' => PPostB s s' [(out, len)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      bytesAt s'.mem (pa s out) len = simpleBitPack (natPolyAt s.mem (pa s f)) b := by
-  have hs := sbp_small hb hl
-  refine WP.mono (callAt_ok C.correct C.nosp C.depth (sbp_args L.ok hb hl hc)
-    (by simp only [List.map_cons, List.map_nil]; decide)
-    (fun s1 h1 => sbp_pre L hc hb hl hf h1) (sbp_cov L hc).1 (sbp_cov L hc).2)
-    fun s' ⟨hP, s1, h1, s₂, hm, _, hq⟩ => ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
-  have hc' := hc
-  simp only [sbpChk, Bool.and_eq_true] at hc'
-  obtain ⟨⟨⟨_, c2⟩, _⟩, _⟩ := hc'
-  sig_post [simpleBitPackContract, simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  rw [h1.r0, h1.r1, h1.r2, h1.r3, hm, h1.rsp, h1.1.2] at hq
-  simp only [Arg.val] at hq
-  rw [imm32 (show b < 2 ^ 32 by omega_using [hs]), imm64 (show len < 2 ^ 64 by omega_using [hs]), L.wnatPolyAt c2] at hq
-  exact hq
-
-theorem sbpAt_tr {P : Prims} (C : CalleeOk P.simpleBitPack (simpleBitPackContract X86_64.abi 16))
-    {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) {f out : Ptr} {b len : Nat}
-    (hb : b ∈ simpleBitPackBounds) (hl : len = 32 * bitlen b) (hc : sbpChk (rbs ++ wbs) wbs f out len = true)
-    {Q : State → State → Prop}
-    (hQ : ∀ x y, Q x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧ (∀ i < n, (coeffAt x.mem (pa x f) i).toNat ≤ b) ∧
-      (∀ i < n, (coeffAt y.mem (pa y f) i).toNat ≤ b) ∧ SameB x y) :
-    RelCT isa Q (sbpAt P f b out len) fun _ _ => True := by
-  refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (sbp_args hS hb hl hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
-  intro x y x1 y1 hp h1 h2
-  obtain ⟨Lx, Ly, rx, ry, e⟩ := hQ x y hp
-  refine ⟨_, _, _, _, sbp_pre Lx hc hb hl rx h1, sbp_pre Ly hc hb hl ry h2, ?_, (sbp_cov Lx hc).1, (sbp_cov Lx hc).2,
-    (sbp_cov Ly hc).1, (sbp_cov Ly hc).2, e.2⟩
-  have hc' := hc
-  simp only [sbpChk, Bool.and_eq_true] at hc'
-  obtain ⟨⟨⟨_, c2⟩, c3⟩, _⟩ := hc'
-  sig_pub [Contract.mxFree, simpleBitPackContract, simpleBitPackSig, X86_64.abi, VG.X86_64.argRegs]
-  rw [h1.r0, h1.r1, h1.r2, h1.r3, h2.r0, h2.r1, h2.r2, h2.r3, h1.rsp, h2.rsp]
-  simp only [Arg.val]
-  exact ⟨by rw [e.2], e.pa (ptr_bs hS c2), by first | rfl | trivial, e.pa (ptr_bs hS c3), by first | rfl | trivial⟩
+  exact ⟨by rw [e.2], e.pa (ptr_bs hS c3), e.pa (ptr_bs hS c4), by first | rfl | trivial, e.pa (ptr_bs hS c5),
+    by first | rfl | trivial⟩
 
 /-! ## `BitUnpack` -/
 

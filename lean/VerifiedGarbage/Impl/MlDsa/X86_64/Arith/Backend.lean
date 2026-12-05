@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Dot
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.AddSub
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Round
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.W1
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask4
@@ -18,8 +19,8 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 Key generation, signing and verification call the polynomial arithmetic of
 one implementation, a `Backend`: the code of `vg_mldsa_ntt`,
 `vg_mldsa_inv_ntt`, `vg_mldsa_multiply_ntt`,
-`vg_mldsa_add`, `vg_mldsa_sub` and `vg_mldsa_add_windows`, of `vg_mldsa_high_bits`, `vg_mldsa_low_bits`,
-`vg_mldsa_norm_lt`, `vg_mldsa_make_hint`, `vg_mldsa_use_hint` and `vg_mldsa_power2round`, of `vg_mldsa_bit_unpack`,
+`vg_mldsa_add`, `vg_mldsa_sub` and `vg_mldsa_add_windows`, of `vg_mldsa_high_pack`, `vg_mldsa_low_bits`,
+`vg_mldsa_norm_lt`, `vg_mldsa_make_hint`, `vg_mldsa_use_hint_pack` and `vg_mldsa_power2round`, of `vg_mldsa_bit_unpack`,
 `vg_mldsa_unpack_t1`, `vg_mldsa_simple_bit_pack` and `vg_mldsa_bit_pack`, of `vg_mldsa_rej_bounded_poly`, and of
 `vg_mldsa_rej_ntt_poly8` and `vg_mldsa_expand_mask_poly4` (which sample eight and four polynomials at once) and
 `vg_mldsa_bounded_streams4` (which may start the hashes of four), whose names end with `sfx` (e.g.
@@ -42,11 +43,11 @@ structure Backend where
   mul : Prog isa
   add : Prog isa
   sub : Prog isa
-  highBits : Prog isa
+  highPack : Prog isa
   lowBits : Prog isa
   normLt : Prog isa
   makeHint : Prog isa
-  useHint : Prog isa
+  useHintPack : Prog isa
   rej8 : Prog isa
   expandMask4 : Prog isa
   streams4 : Prog isa
@@ -77,8 +78,8 @@ structure Backend where
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
-  ⟨Arith.ntt, Arith.nttInv, Arith.mul, Arith.add, Arith.sub, Round.highBits,
-    Round.lowBits, Round.normLt, Round.makeHint, Round.useHint, Sample.Rej8.rej8 none,
+  ⟨Arith.ntt, Arith.nttInv, Arith.mul, Arith.add, Arith.sub, Round.W1.highPack false,
+    Round.lowBits, Round.normLt, Round.makeHint, Round.W1.useHintPack false, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Pack.simpleBitPack, Pack.bitPack,
     Round.power2Round, Sample.rejBoundedShort, "", ""⟩

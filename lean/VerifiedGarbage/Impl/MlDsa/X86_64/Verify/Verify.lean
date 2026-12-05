@@ -32,8 +32,8 @@ step 4 copies instead of computing them (`keyRow`).
    branch on the result; for `Â`, nothing is masked if the result is 1.
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)` and `-ĉ` (polynomial 8); for each row `r`:
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
-   `w′₁ = UseHint(h[r], w′)` (polynomial 17), and its `SimpleBitPack` to
-   `B + r · 32 bitlen b`. The product with `ĉ` is another term of the sum, its
+   and the `SimpleBitPack` of `w′₁ = UseHint(h[r], w′)` to
+   `B + r · 32 bitlen b` (`vg_mldsa_use_hint_pack`). The product with `ĉ` is another term of the sum, its
    first one: `-ĉ` is just before `ẑ`, and `NTT(t₁[r] · 2ᵈ)` is written just
    before row `r` of `Â`.
 5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `CT`, and `r15 ← 0` unless `c̃′ = c̃`,
@@ -118,7 +118,7 @@ def keyRow (r : Nat) (cl : Caller := direct) : Prog isa :=
 /-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (keyRow P p r cl) (.seq (dot P p r cl) (.seq (invNttAt P pW cl)
-    (.seq (useHintAt P (pH r) pW p.γ₂ pW1 cl) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p) cl))))
+    (useHintPackAt P (pH r) pW p.γ₂ (sc (oB + w1Len p * r)) (w1Len p) cl)))
 
 /-- 0 to `N`, masking it by 0. -/
 def zeroN : Prog isa := .seq (.block [.mov32 .rax (.imm 0)]) (mask pN)
@@ -144,9 +144,8 @@ def verify (cl : Caller := direct) : Prog isa := .seq (.block proF) (.seq (body 
 def slotNames : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx, (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName (p.ℓ + 1) ++ P.nsfx,
-    "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx,
-    "vg_mldsa_simple_bit_pack" ++ P.asfx]
+    "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint_pack" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx]
 
 /-- Calls through slots `d` bytes above `rsp`. -/
 abbrev slots (d : Nat) : Caller := fun i n c =>

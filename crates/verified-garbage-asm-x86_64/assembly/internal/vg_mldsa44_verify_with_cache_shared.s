@@ -375,15 +375,9 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 95232
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1024
+	mov r8d, 192
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 43
-	mov rdx, rbx
-	add rdx, 1024
-	mov ecx, 192
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 219f
@@ -430,15 +424,9 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 95232
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1216
+	mov r8d, 192
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 43
-	mov rdx, rbx
-	add rdx, 1216
-	mov ecx, 192
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 222f
@@ -485,15 +473,9 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 95232
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1408
+	mov r8d, 192
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 43
-	mov rdx, rbx
-	add rdx, 1408
-	mov ecx, 192
-	call QWORD PTR [rsp+176]
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax
 	jne 225f
@@ -540,15 +522,9 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 26624
 	mov edx, 95232
 	mov rcx, rbx
-	add rcx, 25600
+	add rcx, 1600
+	mov r8d, 192
 	call QWORD PTR [rsp+136]
-	mov rdi, rbx
-	add rdi, 25600
-	mov esi, 43
-	mov rdx, rbx
-	add rdx, 1600
-	mov ecx, 192
-	call QWORD PTR [rsp+176]
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

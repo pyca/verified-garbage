@@ -8,9 +8,7 @@ meta import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Contracts
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.MlDsa.X86_64.Round.UseHint
 import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
-meta import VerifiedGarbage.Proof.MlDsa.X86_64.Round.UseHint
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
 
 /-! ### `MlDsa.X86_64.Round.MakeHint`, which the modules that import this one used -/
@@ -228,6 +226,18 @@ theorem makeHint_ct : ConstantTime isa makeHintK.pre makeHintK.pub makeHint :=
       exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1]) fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact hp.2.2.2.2)
     (by taint_decide)
+
+/-- A state satisfying the precondition. -/
+def hintSat : State where
+  gpr r := match r with
+    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 95232 | .rcx => 0x3000 | .rsp => 0x8000 | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem _ := 0
+  rd := [⟨0x1000, 1024⟩, ⟨0x2000, 1024⟩]
+  wr := [⟨0x3000, 1024⟩]
 
 theorem makeHint_verified : Verified X86_64.target makeHint (makeHintContract X86_64.abi) :=
   Verified.of_correct (fun _ hp => mh_correct hp) makeHint_ct (by

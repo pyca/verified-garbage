@@ -104,7 +104,7 @@ theorem signRegsL {L : Lay} (hE : oE p = L.E) {g : Reg → BitVec 64} {mx : BitV
 theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p) fun L m t => SOk p prep L m ∧ MuOk L m t ∧ SyOk N L t)
       (callA n c (signArgs p prep)) fun _ _ => True := by
-  refine call_tr (k := Sign.signKN p 176 N) (signArgs_ok hp) hS.ok hS.ct
+  refine call_tr (k := Sign.signKN p 160 N) (signArgs_ok hp) hS.ok hS.ct
     (fun L => [⟨L.key, L.keyLen⟩, ⟨L.MU, 64⟩, ⟨L.rnd, 32⟩]) (fun L => [⟨L.sig, p.sigLen⟩, ⟨L.scr, scrLen p⟩])
     (fun L g mx m₀ t t1 hL hc hφ hm => ?_) (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ ya yb => ?_)
     (fun L g mx m₀ t hL hc hφ => ?_)
@@ -133,17 +133,17 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
     have ek : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → Moved (signArgs p prep) a a1 →
         bytesAt a1.callEntry.mem L.key p.skLen = bytesAt m₀ L.key p.skLen := fun c f => by
       rw [(c.regs f.2.2.1 f.2.2.2 f.1.2.1 f.1.2.2 fun r hr => f.2.gpr (argRegs_cs r hr)).ce_bytesAt
-        (hL.stk_r (r := ⟨L.key, p.skLen⟩) kK (d := 176) (n := 8) (by decide)) (by omega_using [hk, hkk]),
+        (hL.stk_r (r := ⟨L.key, p.skLen⟩) kK (d := 160) (n := 8) (by decide)) (by omega_using [hk, hkk]),
         f.1.2.1, c.bytesAt_eq xK kK (by omega_using [hk, hkk])]
     have er : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → Moved (signArgs p prep) a a1 →
         bytesAt a1.callEntry.mem L.rnd 32 = bytesAt m₀ L.rnd 32 := fun c f => by
       rw [(c.regs f.2.2.1 f.2.2.2 f.1.2.1 f.1.2.2 fun r hr => f.2.gpr (argRegs_cs r hr)).ce_bytesAt
-        (hL.stk_r F.kRnd (d := 176) (n := 8) (by decide)) (by decide), f.1.2.1,
+        (hL.stk_r F.kRnd (d := 160) (n := 8) (by decide)) (by decide), f.1.2.1,
         c.bytesAt_eq F.xRnd F.kRnd (by decide)]
     have eμ : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → Moved (signArgs p prep) a a1 →
         bytesAt a1.callEntry.mem L.MU 64 = bytesAt a.mem L.MU 64 := fun c f => by
       rw [(c.regs f.2.2.1 f.2.2.2 f.1.2.1 f.1.2.2 fun r hr => f.2.gpr (argRegs_cs r hr)).ce_bytesAt
-        (hL.stk_x (d := 176) (n := 8) (e := 840) (k := 64) (by decide) (by decide)) (by decide), f.1.2.1]
+        (hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by decide) (by decide)) (by decide), f.1.2.1]
     rw [ek c₁ f₁, ek c₂ f₂, er c₁ f₁, er c₂ f₂, eμ c₁ f₁, eμ c₂ f₂, φ₁.2.1, φ₂.2.1,
       ← leak_eq F.sk hL, ← leak_eq F.sk hL]
     exact hi
@@ -175,12 +175,12 @@ structure SPub (p : Params) (s₁ s₂ : State) : Prop where
   a0 : stackArg s₁ 0 = stackArg s₂ 0
   a1 : stackArg s₁ 1 = stackArg s₂ 1
 
-theorem sPub_of {s₁ s₂ : State} (h : (signMessageContract p X86_64.abi 256).pub s₁ s₂) : SPub p s₁ s₂ := by
+theorem sPub_of {s₁ s₂ : State} (h : (signMessageContract p X86_64.abi 240).pub s₁ s₂) : SPub p s₁ s₂ := by
   sig_pub [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range, List.range.loop] at h
   obtain ⟨a, b, c, d, e, f, g, h, i, j⟩ := h
   exact ⟨a, b, c, d, e, f, g, h, i, j⟩
 
-theorem sPubP_of {s₁ s₂ : State} (h : (preparedSignMessageContract p X86_64.abi 256).pub s₁ s₂) :
+theorem sPubP_of {s₁ s₂ : State} (h : (preparedSignMessageContract p X86_64.abi 240).pub s₁ s₂) :
     SPub p s₁ s₂ := by
   sig_pub [preparedSignMessageContract, preparedSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop] at h
@@ -212,7 +212,7 @@ theorem signBody_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
       exact ⟨⟨_, List.mem_append_left _ hL.inKey, w⟩,
         (hL.xKey.symm.sub_left w.sub).sub_right (Region.sub_prefix (by decide : 200 ≤ 1024)),
         (hL.xKey.symm.sub_left w.sub).sub_right (Offset.sub_base _ (by decide : 200 + 640 ≤ 1024)),
-        (hL.kKey.sub_left (Region.sub_prefix (by decide : 184 ≤ 256))).sub_right w.sub⟩
+        (hL.kKey.sub_left (Region.sub_prefix (by decide : 168 ≤ 240))).sub_right w.sub⟩
   have mh' := two_wp (I := signI p) (Φ := fun L m t => SOk p prep L m ∧ SyOk N L t)
     (Ψ := fun L m t => SOk p prep L m ∧ MuOk L m t ∧ SyOk N L t) mh
     fun L g mx m₀ t hL hc hφ => by
@@ -222,7 +222,7 @@ theorem signBody_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
         (fun t' hc' => by rw [hc'.slotOff, fKey, hc'.pKey]) ⟨_, List.mem_append_left _ hL.inKey, w⟩
         ((hL.xKey.symm.sub_left w.sub).sub_right (Region.sub_prefix (by decide : 200 ≤ 1024)))
         ((hL.xKey.symm.sub_left w.sub).sub_right (Offset.sub_base _ (by decide : 200 + 640 ≤ 1024)))
-        ((hL.kKey.sub_left (Region.sub_prefix (by decide : 184 ≤ 256))).sub_right w.sub))
+        ((hL.kKey.sub_left (Region.sub_prefix (by decide : 168 ≤ 240))).sub_right w.sub))
         fun t' ⟨hc', _, hμ⟩ hy => ⟨hc', hφ.1, ?_, by rw [SyOk, hy]; exact hφ.2⟩
       unfold MuOk
       rw [hμ, hc.bytesAt_eq (hL.xKey.sub_right w.sub) (hL.kKey.sub_right w.sub) (by decide)]

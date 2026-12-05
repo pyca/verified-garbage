@@ -1035,37 +1035,22 @@ structure ICh (p : Params) (D : Nat) (SL : List String) (σ : State) (t i : Nat)
 def hChk (p : Params) (i : Nat) : Bool :=
   let w := pS (wBase p + i)
   let o := sc (oW1 + w1Len p * i)
-  rwChk (sgB p) (sgW p) w 1024 t1P 1024 && rwChk (sgB p) (sgW p) t1P 1024 o (w1Len p) &&
-    icwChk p [(t1P, 1024)] p.k && icwChk p [(o, w1Len p)] p.k && keepB (sgB p) [(t1P, 1024)] (sc oW1) (w1Len p * i) &&
-    keepB (sgB p) [(o, w1Len p)] (sc oW1) (w1Len p * i) && decide (w1Max p ∈ simpleBitPackBounds) &&
-    decide (p.γ₂ ∈ gamma2s)
-
-theorem natPolyIs_coeff {m : Mem} {a : Addr} {f : Vector Nat n} (h : NatPolyIs m a f) {j : Nat} (hj : j < 256) :
-    (coeffAt m a j).toNat = f[j] := by
-  have := congrArg (·[j]) h
-  simp only [natPolyAt, Vector.getElem_ofFn] at this
-  exact this
+  rwChk (sgB p) (sgW p) w 1024 o (w1Len p) && icwChk p [(o, w1Len p)] p.k &&
+    keepB (sgB p) [(o, w1Len p)] (sc oW1) (w1Len p * i) && decide (p.γ₂ ∈ gamma2s)
 
 theorem w1R_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t i : Nat}
     (hc : hChk p i = true) (hi : i < p.k) {s : State} (h : ICh p D SL σ t i s) :
     WP isa (w1R P p i) s (ICh p D SL σ t (i + 1)) := by
   simp only [hChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, k1⟩, k2⟩, e1⟩, e2⟩, hb⟩, hγ⟩ := hc
+  obtain ⟨⟨⟨c, k⟩, e⟩, hγ⟩ := hc
   unfold w1R
-  refine WP.seq (WP.mono (highBitsAt_ok hP h.c.l.st.lay hγ c1 (h.c.w i hi).1) fun s1 ⟨hP1, _, hq1⟩ => ?_)
-  have I1 := h.c.step hP1 k1
-  rw [(h.c.w i hi).2] at hq1
-  refine WP.mono (sbpAt_ok hP I1.l.st.lay hb rfl c2 fun j hj => ?_) fun s2 ⟨hP2, _, hq2⟩ => ?_
-  · rw [hP1.pa (by decide), natPolyIs_coeff hq1 hj]
-    simp only [Vector.getElem_map]
-    exact highBits_le hγ _
-  have I2 := I1.step hP2 k2
-  refine ⟨I2, ?_⟩
-  have b1 : bytesAt s2.mem (pa s2 (sc oW1)) (w1Len p * i) = w1Enc p σ (p.ℓ * t) i := by
-    rw [I1.l.st.lay.keepBytes hP2 e2, h.c.l.st.lay.keepBytes hP1 e1, h.w1]
-  have b2 : bytesAt s2.mem (pa s2 (sc (oW1 + w1Len p * i))) (w1Len p) =
+  refine WP.mono (highPackAt_ok hP h.c.l.st.lay hγ rfl c (h.c.w i hi).1) fun s1 ⟨hP1, _, hq1⟩ => ?_
+  refine ⟨h.c.step hP1 k, ?_⟩
+  have b1 : bytesAt s1.mem (pa s1 (sc oW1)) (w1Len p * i) = w1Enc p σ (p.ℓ * t) i := by
+    rw [h.c.l.st.lay.keepBytes hP1 e, h.w1]
+  have b2 : bytesAt s1.mem (pa s1 (sc (oW1 + w1Len p * i))) (w1Len p) =
       simpleBitPack (w1F p (Am p σ) (rppOf p σ) (p.ℓ * t) i) (w1Max p) := by
-    rw [hP2.pa (sc_bases _), hq2, hP1.pa (by decide), show natPolyAt s1.mem (pa s t1P) = _ from hq1]
+    rw [hP1.pa (sc_bases _), hq1, (h.c.w i hi).2]
     rfl
   rw [Nat.mul_succ, VG.Proof.MlKem.bytesAt_add, pa_sc_add, b1, b2, w1Enc, w1Enc, List.range_succ,
     List.flatMap_append, List.flatMap_singleton]
@@ -1379,17 +1364,9 @@ theorem w1R_trL {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {
     RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (∃ σ, ICh p D SL σ t i x) ∧ ∃ σ, ICh p D SL σ t i y) (w1R P p i)
       fun _ _ => True := by
   simp only [hChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, _⟩, _⟩, _⟩, _⟩, hb⟩, hγ⟩ := hc
-  unfold w1R
-  refine seqL (J := fun s => ∀ j < 256, (coeffAt s.mem (pa s t1P) j).toNat ≤ w1Max p) ?_ ?_
-    (sbpAt_tr hP hb rfl c2)
-  · exact RelCT.mono (highBitsAt_tr hP hγ c1) (fun x y ⟨R, ⟨_, I₁⟩, ⟨_, I₂⟩⟩ => ⟨R, (I₁.c.w i hi).1, (I₂.c.w i hi).1⟩)
-      fun _ _ h => h
-  · rintro x L ⟨σ, I⟩
-    refine WP.mono (highBitsAt_ok hP L hγ c1 (I.c.w i hi).1) fun x' ⟨hP', _, hq⟩ => ⟨⟨_, hP'⟩, fun j hj => ?_⟩
-    rw [hP'.pa (by decide), natPolyIs_coeff hq hj]
-    simp only [Vector.getElem_map]
-    exact highBits_le hγ _
+  obtain ⟨⟨⟨c, _⟩, _⟩, hγ⟩ := hc
+  exact RelCT.mono (highPackAt_tr hP hγ rfl c) (fun x y ⟨R, ⟨_, I₁⟩, ⟨_, I₂⟩⟩ => ⟨R, (I₁.c.w i hi).1, (I₂.c.w i hi).1⟩)
+    fun _ _ h => h
 
 /-! ## The commitment -/
 

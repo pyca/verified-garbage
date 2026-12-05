@@ -51,11 +51,10 @@ def prims : Prims where
   add := Impl.MlDsa.X86_64.Arith.add
   sub := Impl.MlDsa.X86_64.Arith.sub
   ball := Impl.MlDsa.X86_64.Sample.sampleInBall
-  highBits := Impl.MlDsa.X86_64.Round.highBits
+  highPack := Impl.MlDsa.X86_64.Round.W1.highPack false
   lowBits := Impl.MlDsa.X86_64.Round.lowBits
   normLt := Impl.MlDsa.X86_64.Round.normLt
   makeHint := Impl.MlDsa.X86_64.Round.makeHint
-  simpleBitPack := Impl.MlDsa.X86_64.Pack.simpleBitPack
   bitPack := Impl.MlDsa.X86_64.Pack.bitPack
   bitUnpack := Impl.MlDsa.X86_64.Pack.bitUnpack
   hintBitPack := Impl.MlDsa.X86_64.Pack.hintBitPack
@@ -77,7 +76,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     sub := B.sub
     rej8 := B.rej8
     expandMask4 := B.expandMask4
-    highBits := B.highBits
+    highPack := B.highPack
     lowBits := B.lowBits
     normLt := B.normLt
     makeHint := B.makeHint
@@ -89,7 +88,6 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     dot5 := B.dot5
     dot7 := B.dot7
     addWin := B.addWin
-    simpleBitPack := B.simpleBitPack
     bitPack := B.bitPack
     bitUnpack := B.bitUnpack }
 
@@ -145,11 +143,10 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
   sub := calleeOf v.ok.sub
   ball := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.ball) (by decide +kernel)
     ⟨16, by decide, Proof.MlDsa.X86_64.Sample.sampleInBall_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.ball)
-  highBits := calleeOf v.ok.highBits
+  highPack := calleeOf v.ok.highPack
   lowBits := calleeOf v.ok.lowBits
   normLt := calleeOf v.ok.normLt
   makeHint := calleeOf v.ok.makeHint
-  simpleBitPack := calleeOf v.ok.simpleBitPack
   bitPack := calleeOf v.ok.bitPack
   bitUnpack := calleeOf v.ok.bitUnpack
   hintBitPack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.hintBitPack) (by decide +kernel)

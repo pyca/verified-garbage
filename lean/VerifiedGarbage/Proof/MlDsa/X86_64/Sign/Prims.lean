@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Glue
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
+public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Sparse
@@ -69,7 +70,7 @@ theorem SlotsOk.rej8 : P.viaSlots = true → SL[6]? = some ("vg_mldsa_rej_ntt_po
 theorem SlotsOk.mask4 : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx) :=
   fun hv => (h 7 (by decide) hv).trans rfl
 
-theorem SlotsOk.highBits : P.viaSlots = true → SL[8]? = some ("vg_mldsa_high_bits" ++ P.asfx) :=
+theorem SlotsOk.highPack : P.viaSlots = true → SL[8]? = some ("vg_mldsa_high_pack" ++ P.asfx) :=
   fun hv => (h 8 (by decide) hv).trans rfl
 
 theorem SlotsOk.lowBits : P.viaSlots = true → SL[9]? = some ("vg_mldsa_low_bits" ++ P.asfx) :=
@@ -84,14 +85,11 @@ theorem SlotsOk.makeHint : P.viaSlots = true → SL[11]? = some ("vg_mldsa_make_
 theorem SlotsOk.addWin : P.viaSlots = true → SL[12]? = some ("vg_mldsa_add_windows" ++ P.asfx) :=
   fun hv => (h 12 (by decide) hv).trans rfl
 
-theorem SlotsOk.simpleBitPack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_simple_bit_pack" ++ P.asfx) :=
+theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_bit_unpack" ++ P.asfx) :=
   fun hv => (h 13 (by decide) hv).trans rfl
 
 theorem SlotsOk.bitPack : P.viaSlots = true → SL[14]? = some ("vg_mldsa_bit_pack" ++ P.asfx) :=
   fun hv => (h 14 (by decide) hv).trans rfl
-
-theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[15]? = some ("vg_mldsa_bit_unpack" ++ P.asfx) :=
-  fun hv => (h 15 (by decide) hv).trans rfl
 
 end
 
@@ -108,11 +106,10 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   add : Callee (fun S => addContract X86_64.abi S) D P.add
   sub : Callee (fun S => subContract X86_64.abi S) D P.sub
   ball : Callee (fun S => sampleInBallContract X86_64.abi S) D P.ball
-  highBits : Callee (fun S => highBitsContract X86_64.abi S) D P.highBits
+  highPack : Callee (fun S => w1HighContract X86_64.abi S) D P.highPack
   lowBits : Callee (fun S => lowBitsContract X86_64.abi S) D P.lowBits
   normLt : Callee (fun S => normLtContract X86_64.abi S) D P.normLt
   makeHint : Callee (fun S => makeHintContract X86_64.abi S) D P.makeHint
-  simpleBitPack : Callee (fun S => simpleBitPackContract X86_64.abi S) D P.simpleBitPack
   bitPack : Callee (fun S => bitPackContract X86_64.abi S) D P.bitPack
   bitUnpack : Callee (fun S => bitUnpackContract X86_64.abi S) D P.bitUnpack
   hintBitPack : Callee (fun S => hintBitPackContract X86_64.abi S) D P.hintBitPack
@@ -177,10 +174,6 @@ theorem At.poly {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) :
     polyAt s1.callEntry.mem (pa s p) = polyAt s.mem (pa s p) := by
   rw [ce_polyAt s1 (A.k1 h) hD A.L.dsm, A.mem]
 
-theorem At.natPoly {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) :
-    natPolyAt s1.callEntry.mem (pa s p) = natPolyAt s.mem (pa s p) := by
-  rw [ce_natPolyAt s1 (A.k1 h) hD A.L.dsm, A.mem]
-
 theorem At.red {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) :
     Reduced s1.callEntry.mem (pa s p) ↔ Reduced s.mem (pa s p) := by
   rw [ce_reduced s1 (A.k1 h) hD A.L.dsm, A.mem]
@@ -215,10 +208,6 @@ theorem At.coeff' {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) 
 theorem At.poly' {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) :
     polyAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s p) = polyAt s.mem (pa s p) :=
   A.poly h hD
-
-theorem At.natPoly' {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) :
-    natPolyAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s p) = natPolyAt s.mem (pa s p) :=
-  A.natPoly h hD
 
 theorem At.bytes' {p : Ptr} {l : Nat} (h : inB (rbs ++ wbs) p l = true) (hD : 8 ≤ D) :
     VG.Spec.Sha3.bytesAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s p) l = bytesAt s.mem (pa s p) l :=

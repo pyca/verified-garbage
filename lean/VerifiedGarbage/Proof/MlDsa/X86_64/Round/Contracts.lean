@@ -356,10 +356,6 @@ def bitsK (post : State → State → Prop) : Contract isa where
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧
     (s₁.gpr .rsi).setWidth 32 = (s₂.gpr .rsi).setWidth 32
 
-/-- `vg_mldsa_high_bits(r = rdi, gamma2 = esi, out = rdx)`. -/
-def highBitsK : Contract isa := bitsK fun s s' =>
-  NatPolyIs s'.mem (s.gpr .rdx) ((polyAt s.mem (s.gpr .rdi)).map fun c => (highBits (arg32 s .rsi) c).toNat)
-
 /-- `vg_mldsa_low_bits(r = rdi, gamma2 = esi, out = rdx)`. -/
 def lowBitsK : Contract isa := bitsK fun s s' =>
   PolyIs s'.mem (s.gpr .rdx) ((polyAt s.mem (s.gpr .rdi)).map fun c => ofInt (lowBits (arg32 s .rsi) c))
@@ -388,12 +384,6 @@ def makeHintK : Contract isa :=
   hintK (fun s => Reduced s.mem (s.gpr .rdi) ∧ Reduced s.mem (s.gpr .rsi)) fun s s' =>
     let hint := Vector.zipWith (makeHint (arg32 s .rdx)) (polyAt s.mem (s.gpr .rdi)) (polyAt s.mem (s.gpr .rsi))
     HintIs s'.mem (s.gpr .rcx) 1 [hint] ∧ ((s'.gpr .rax).setWidth 32).toNat = hintOnes [hint]
-
-/-- `vg_mldsa_use_hint(h = rdi, r = rsi, gamma2 = edx, out = rcx)`. -/
-def useHintK : Contract isa :=
-  hintK (fun s => Reduced s.mem (s.gpr .rsi)) fun s s' =>
-    NatPolyIs s'.mem (s.gpr .rcx) (Vector.zipWith (fun hj rj => (useHint (arg32 s .rdx) hj rj).toNat)
-      ((hintAt s.mem (s.gpr .rdi) 1).headD (Vector.replicate n false)) (polyAt s.mem (s.gpr .rsi)))
 
 /-- The taint in which the registers `rs` are public, and the low halves of
 `los` (public 32-bit arguments). -/

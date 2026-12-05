@@ -5,7 +5,7 @@
 // gives.
 
 vg_mldsa44_sign_with_cache:
-	lea rsp, [rsp-136]
+	lea rsp, [rsp-120]
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_inv_ntt}
@@ -22,7 +22,7 @@ vg_mldsa44_sign_with_cache:
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_expand_mask_poly4}
 	mov QWORD PTR [rsp+56], rax
-	lea rax, {vg_mldsa_high_bits}
+	lea rax, {vg_mldsa_high_pack}
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_low_bits}
 	mov QWORD PTR [rsp+72], rax
@@ -32,13 +32,11 @@ vg_mldsa44_sign_with_cache:
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_add_windows}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_mldsa_simple_bit_pack}
+	lea rax, {vg_mldsa_bit_unpack}
 	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_mldsa_bit_pack}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_mldsa_bit_unpack}
-	mov QWORD PTR [rsp+120], rax
 	call {vg_mldsa44_sign_with_cache_body}
-	lea rsp, [rsp+136]
+	lea rsp, [rsp+120]
 	ret
 	.p2align 6

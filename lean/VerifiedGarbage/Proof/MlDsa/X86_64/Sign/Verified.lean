@@ -43,10 +43,10 @@ with no implementation of it. -/
 
 theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
     (h2 : mc B.invNtt = true) (h3 : mc B.mul = true) (h5 : mc B.add = true)
-    (h6 : mc B.sub = true) (h7 : mc B.rej8 = true) (h8 : mc B.expandMask4 = true) (h9 : mc B.highBits = true)
+    (h6 : mc B.sub = true) (h7 : mc B.rej8 = true) (h8 : mc B.expandMask4 = true) (h9 : mc B.highPack = true)
     (h10 : mc B.lowBits = true) (h11 : mc B.normLt = true) (h12 : mc B.makeHint = true)
     (h13 : mc B.dot4 = true) (h14 : mc B.dot5 = true) (h15 : mc B.dot7 = true)
-    (h16 : mc B.addWin = true) (h17 : mc B.simpleBitPack = true) (h18 : mc B.bitPack = true)
+    (h16 : mc B.addWin = true) (h18 : mc B.bitPack = true)
     (h19 : mc B.bitUnpack = true) (p : Params)
     (vs : Bool := false) :
     Same m (Impl.MlDsa.X86_64.Sign.sign (primsWith B vs) p) (Impl.MlDsa.X86_64.Sign.sign (primsWith .empty vs) p) := by
@@ -89,9 +89,9 @@ include h3
 
 theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs) p) = true :=
   ctlOk_of_ctlC (Same.ok (sign_same Comp.ctlC v.ok.ntt.ctl v.ok.invNtt.ctl v.ok.mul.ctl
-    v.ok.add.ctl v.ok.sub.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highBits.ctl v.ok.lowBits.ctl
+    v.ok.add.ctl v.ok.sub.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highPack.ctl v.ok.lowBits.ctl
     v.ok.normLt.ctl v.ok.makeHint.ctl (v.ok.dot 4 (.inl rfl)).ctl (v.ok.dot 5 (.inr (.inl rfl))).ctl
-    (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.simpleBitPack.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl p vs) (sign0_ctlC h3 vs))
+    (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl p vs) (sign0_ctlC h3 vs))
 
 theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
@@ -99,11 +99,11 @@ theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs) p).all 
     (Code.allInstrs_of_all v.ok.add.sp)
     (Code.allInstrs_of_all v.ok.sub.sp) (Code.allInstrs_of_all v.ok.rej8.sp)
     (Code.allInstrs_of_all v.ok.expandMask4.sp)
-    (Code.allInstrs_of_all v.ok.highBits.sp) (Code.allInstrs_of_all v.ok.lowBits.sp)
+    (Code.allInstrs_of_all v.ok.highPack.sp) (Code.allInstrs_of_all v.ok.lowBits.sp)
     (Code.allInstrs_of_all v.ok.normLt.sp) (Code.allInstrs_of_all v.ok.makeHint.sp)
     (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
     (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp)
-    (Code.allInstrs_of_all v.ok.addWin.sp) (Code.allInstrs_of_all v.ok.simpleBitPack.sp)
+    (Code.allInstrs_of_all v.ok.addWin.sp)
     (Code.allInstrs_of_all v.ok.bitPack.sp) (Code.allInstrs_of_all v.ok.bitUnpack.sp) p vs) (sign0_sp h3 vs))
 
 end VG.Proof.MlDsa.X86_64.Sign

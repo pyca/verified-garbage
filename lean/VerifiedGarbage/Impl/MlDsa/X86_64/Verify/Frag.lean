@@ -64,7 +64,6 @@ abbrev pH (r : Nat) : Ptr := pS r
 abbrev pN : Ptr := pS 8
 abbrev pZ (i : Nat) : Ptr := pS (9 + i)
 abbrev pC : Ptr := pS 16
-abbrev pW1 : Ptr := pS 17
 abbrev pW : Ptr := pS 18
 /-- `NTT(t₁[r] · 2ᵈ)`, just before row `r` of `Â` (of `l` entries), over the last entry of the row before. -/
 abbrev pT (l r : Nat) : Ptr := pS (19 + l * r)
@@ -89,8 +88,8 @@ def glue : List (Reg × Arg) → List Instr
   | (d, a) :: as => a.instrs d ++ glue as
 
 /-- How the functions that differ between the variants are called: which of
-them (0–9: `vg_mldsa_ntt`, `_inv_ntt`, `_dot{ℓ + 1}`,
-`_sub`, `_use_hint`, `_norm_lt`, `_rej_ntt_poly8`, `_bit_unpack`, `_unpack_t1`, `_simple_bit_pack`), its name and its code. -/
+them (0–8: `vg_mldsa_ntt`, `_inv_ntt`, `_dot{ℓ + 1}`,
+`_sub`, `_use_hint_pack`, `_norm_lt`, `_rej_ntt_poly8`, `_bit_unpack`, `_unpack_t1`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -145,8 +144,8 @@ structure Prims where
   dot8 : Prog isa
   sub : Prog isa
   ball : Prog isa
-  useHint : Prog isa
-  simpleBitPack : Prog isa
+  /-- `vg_mldsa_use_hint_pack` -/
+  useHintPack : Prog isa
   bitUnpack : Prog isa
   unpackT1 : Prog isa
   hintUnpack : Prog isa
@@ -189,12 +188,10 @@ def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt "vg_mldsa_sample_in_ball" P.ball
     [(.rdi, .ptr ct), (.rsi, .imm len), (.rdx, .imm tau), (.rcx, .ptr c), (.r8, .ptr (sc oSS))]
 
-def useHintAt (h r : Ptr) (g2 : Nat) (out : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_use_hint" ++ P.asfx) P.useHint [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out)] (cl 4)
-
-def sbpAt (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_simple_bit_pack" ++ P.asfx) P.simpleBitPack
-    [(.rdi, .ptr f), (.rsi, .imm b), (.rdx, .ptr out), (.rcx, .imm len)] (cl 9)
+/-- `UseHint` of `h` and `r`, packed to the `len` bytes at `out`. -/
+def useHintPackAt (h r : Ptr) (g2 : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_use_hint_pack" ++ P.asfx) P.useHintPack
+    [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out), (.r8, .imm len)] (cl 4)
 
 def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt ("vg_mldsa_bit_unpack" ++ P.asfx) P.bitUnpack

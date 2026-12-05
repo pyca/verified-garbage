@@ -740,10 +740,6 @@ theorem Lay.wpolyAt {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 6
     polyAt (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p) = polyAt s.mem (pa s p) :=
   Proof.MlDsa.Verify.polyAt_congr (L.wbytes h v)
 
-theorem Lay.wnatPolyAt {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 64) :
-    natPolyAt (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p) = natPolyAt s.mem (pa s p) :=
-  Proof.MlDsa.Verify.natPolyAt_congr (L.wbytes h v)
-
 theorem Lay.wcoeffAt {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 64) {i : Nat} (hi : i < n) :
     coeffAt (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p) i = coeffAt s.mem (pa s p) i :=
   Proof.MlDsa.Verify.coeffAt_congr (L.wbytes h v) hi
