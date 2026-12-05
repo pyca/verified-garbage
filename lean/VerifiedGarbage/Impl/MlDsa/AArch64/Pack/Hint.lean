@@ -5,22 +5,22 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 /-!
 # ML-DSA on AArch64: `vg_mldsa_hint_bit_pack` and `vg_mldsa_hint_bit_unpack`
 
-Both follow Algorithms 20 and 21 (the spec's `hintBitPack` and
-`hintBitUnpack`) step by step. They may leak the hint, and branch and index
-memory on it; each first zeroes its output, whose contents are then a
-function of the hint alone. Neither reads its 32-bit argument `omega`:
-`ω = len - k` for `k = hlen / 256`, which the contracts require.
+They compute Algorithms 20 and 21 (the spec's `hintBitPack` and
+`hintBitUnpack`). They may leak the hint, and branch and index memory on it;
+each first zeroes its output, whose contents are then a function of the hint
+alone. Neither reads its 32-bit argument `omega`: `ω = len - k` for
+`k = hlen / 256`, which the contracts require.
 
 Comparisons of numbers less than `2⁶³` are the sign bit of their difference
 (`sub`, then `lsr` by 63), and branches test it (`cbnz`).
 
-* `hintBitPack(h = x0, hlen = x1, omega = w2, y = x3, len = x4)`: `k` into
-  `x12` and `ω` into `x2`; zeroes the `len` bytes of `y`; then, with the
-  index in `x5`, for each of the `k` polynomials (`x12` counting down; `x6`
-  pointing at `y[ω + i]`) and each of their 256 coefficients (`x7` = `j`,
-  `x8` counting down, `x0` walking the words), stores `j` to `y[index]` and
-  increments the index if the coefficient is not 0, and then stores the
-  index to `y[ω + i]`.
+* `hintBitPack(h = x0, hlen = x1, omega = w2, y = x3, len = x4)`: zeroes the
+  `len` bytes of `y`; then, with `x5` pointing at `y[index]`, for each of the
+  `k` polynomials (`x12` counting down) and 16 coefficients at a time (`x7` =
+  `j`, `x0` walking the words), stores the positions of those that are not 0
+  to `y[index]`, with a branch only where a group has more than one. A group
+  with none also stores a byte at the index, which may be the first of the
+  counts' (`y[ω]`), so the counts are kept in `x9` and written last.
 * `hintBitUnpack(y = x0, len = x1, omega = w2, h = x3, hlen = x4)`: `k` into
   `x12`, `ω` into `x2`, `y` into `x9`; zeroes the `hlen` words of `h`; then,
   with the index in `x5`, for each of the `k` polynomials (`x6` pointing at
@@ -43,37 +43,49 @@ open VG.Impl.MlKem.AArch64 (mov)
 
 /-! ## `vg_mldsa_hint_bit_pack` -/
 
-/-- `k`, `ω`, and the zeroing loop's pointer and count. -/
-def hbpPro : List Instr :=
-  [.lsr .x .x12 .x1 8, .sub .x .x2 .x4 .x12, .movz .x .x15 0 0, mov .x9 .x3, mov .x10 .x4]
-
-/-- Zero the `len` bytes of `y`. -/
+/-- Zero the `len` bytes of `y` (48 to 96): `x2` is then `y + len - 48`. -/
 def hbpZero : Prog isa :=
-  .loop (.block [.strb .x15 .x9 0, .addImm .x .x9 .x9 1, .subImm .x .x10 .x10 1]) (.nonzero .x .x10)
+  .block [.add .x .x2 .x3 .x4, .subImm .x .x2 .x2 48, .vop (.movi0 .v0), .stpq .v0 .v0 .x3 0, .strq .v0 .x3 32,
+    .stpq .v0 .v0 .x2 0, .strq .v0 .x2 32]
 
-def hbpInit : Prog isa := .seq (.block hbpPro) hbpZero
+/-- `k`, the index, the counts, and the constant of `hbpMask`. -/
+def hbpPro : List Instr :=
+  [.lsr .x .x12 .x1 8, mov .x5 .x3, .movz .x .x9 0 0, .movz .x .x6 0x1111 0, .movk .x .x6 0x1111 1,
+    .movk .x .x6 0x1111 2, .movk .x .x6 0x1111 3]
 
-/-- `y[index] ← j`, and the index is incremented. -/
-def hbpSet : List Instr := [.add .x .x10 .x3 .x5, .strb .x7 .x10 0, .addImm .x .x5 .x5 1]
+/-- Which of the 16 coefficients at `x0` are not 0: bit `4 c` of `x8`, for
+coefficient `c`. -/
+def hbpMask : List Instr :=
+  [.vop (.movi0 .v0), .ldpq .v1 .v2 .x0 0, .ldpq .v3 .v4 .x0 32, .vop (.cmp .hi .s4 .v1 .v1 .v0),
+    .vop (.cmp .hi .s4 .v2 .v2 .v0), .vop (.cmp .hi .s4 .v3 .v3 .v0), .vop (.cmp .hi .s4 .v4 .v4 .v0),
+    .vop (.perm .uzp1 .b16 .v1 .v1 .v2), .vop (.perm .uzp1 .b16 .v3 .v3 .v4), .vop (.perm .uzp1 .b16 .v1 .v1 .v3),
+    .vop (.shift .ushr .h8 .v1 .v1 4), .vop (.perm .uzp1 .b16 .v1 .v1 .v1), .umov .x .x8 .v1 0, .logic .and .x .x8 .x8 .x6]
 
-/-- Coefficient `j = x7` of the polynomial, the word at `x0`: if it is not
-0, `y[index] ← j` and the index is incremented. -/
-def hbpCoef : Prog isa :=
-  .seq (.block [.ldr .w .x9 .x0 0])
-    (.seq (.ite (.nonzero .x .x9) (.block hbpSet) (.block []))
-      (.block [.addImm .x .x0 .x0 4, .addImm .x .x7 .x7 1, .subImm .x .x8 .x8 1]))
+/-- The lowest coefficient `c` in `x8`: `y[index] ← j + c`, the index is
+incremented, and `c` leaves `x8`. If there is none, it stores a byte that is
+written again later. -/
+def hbpPos : List Instr :=
+  [.rbit .x .x10 .x8, .clz .x .x10 .x10, .lsr .x .x15 .x10 2, .add .x .x15 .x15 .x7, .strb .x15 .x5 0,
+    .lsr .x .x10 .x10 6, .sub .x .x5 .x5 .x10, .addImm .x .x5 .x5 1, .subImm .x .x10 .x8 1, .logic .and .x .x8 .x10 .x8]
 
-/-- Polynomial `i`: its coefficients, then `y[ω + i] ← index`. -/
+/-- The 16 coefficients at `x0`. -/
+def hbpGroup : Prog isa :=
+  .seq (.block hbpMask) (.seq (.loop (.block hbpPos) (.nonzero .x .x8))
+    (.block [.addImm .x .x0 .x0 64, .addImm .x .x7 .x7 16, .subImm .x .x10 .x7 256]))
+
+/-- Polynomial `i`: its coefficients, then the index as the next byte of the
+counts `x9`. -/
 def hbpPoly : Prog isa :=
-  .seq (.block [.movz .x .x7 0 0, .movz .x .x8 256 0])
-    (.seq (.loop hbpCoef (.nonzero .x .x8))
-      (.block [.strb .x5 .x6 0, .addImm .x .x6 .x6 1, .subImm .x .x12 .x12 1]))
+  .seq (.block [.movz .x .x7 0 0]) (.seq (.loop hbpGroup (.nonzero .x .x10))
+    (.block [.sub .x .x10 .x5 .x3, .extr .x .x9 .x10 .x9 8, .subImm .x .x12 .x12 1]))
 
-/-- The `k` polynomials, from `x6 = y + ω`. -/
-def hbpMain : Prog isa :=
-  .seq (.block [.movz .x .x5 0 0, .add .x .x6 .x3 .x2]) (.loop hbpPoly (.nonzero .x .x12))
+/-- The byte at the index, which is past the last position, is 0 again, and
+the counts are the last `k` bytes of `y`. -/
+def hbpEnd : List Instr :=
+  [.movz .x .x15 0 0, .strb .x15 .x5 0, .ldr .x .x10 .x2 40, .logic .orr .x .x10 .x9 .x10, .str .x .x10 .x2 40]
 
-def hintBitPack : Prog isa := .seq hbpInit hbpMain
+def hintBitPack : Prog isa :=
+  .seq hbpZero (.seq (.block hbpPro) (.seq (.loop hbpPoly (.nonzero .x .x12)) (.block hbpEnd)))
 
 /-! ## `vg_mldsa_hint_bit_unpack` -/
 

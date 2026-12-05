@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Hint
 public import VerifiedGarbage.Proof.MlDsa.Pack.Hint
+public import VerifiedGarbage.Proof.MlDsa.Pack.HintGroups
 public import VerifiedGarbage.Proof.MlDsa.Pack.Mem
 public import VerifiedGarbage.Proof.MlKem.X86_64.Contracts
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
@@ -270,10 +271,9 @@ end
 /-!
 # ML-DSA on x86-64: `vg_mldsa_hint_bit_pack`
 
-The code follows the fold form of `HintBitPack` (`Pack/Hint.lean`) step by
-step: the bytes of `y` are the array of the spec, and `rax` its index, which
-stays below `ω` because it counts the 1s before the current coefficient
-(`hpIdx_lt`).
+The code finds the 1s of 16 coefficients with a mask (`maskV_bit`), and
+stores their positions one by one: what `y` holds after each is the state of
+the fold form of `HintBitPack` (`Pack/HintGroups.lean`).
 
 Constant time but for the hint: once `y` is zeroed, the two runs agree on
 all the memory the function may access (the hint, which the contract lets it
@@ -439,45 +439,17 @@ theorem maskV_bit {V : Nat → BitVec 128} {r : Nat} (hr : r < 64) :
   · rw [decide_eq_false h, Bool.cond_false, hz _ (by omega_arith), show (2 * (r / 8) + 1) / 4 = r / 16 by omega_arith,
       show (2 * (r / 8) + 1) % 4 = r / 4 % 4 by omega_arith]; simp
 
-/-- The lowest bit of `x`, and the others. -/
-theorem lowBit {x : BitVec 64} {l : Nat} (hl : l < 64) (h1 : x.getLsbD l = true) (h0 : ∀ i < l, x.getLsbD i = false) :
-    (∀ i < 64, (x - 1 &&& x).getLsbD i = (x.getLsbD i && decide (i ≠ l))) ∧ x ^^^ (x - 1 &&& x) = BitVec.twoPow 64 l := by
-  have hx0 : 2 ^ l ∣ x.toNat := by
-    refine Nat.dvd_of_mod_eq_zero (Nat.eq_of_testBit_eq fun i => ?_)
-    rw [Nat.testBit_mod_two_pow, Nat.zero_testBit]
-    by_cases h : i < l
-    · rw [← BitVec.getLsbD, h0 i h, Bool.and_false]
-    · rw [decide_eq_false h, Bool.false_and]
-  obtain ⟨u, hu⟩ := hx0
-  have hodd : u % 2 = 1 := by
-    have : x.toNat.testBit l = true := h1
-    rw [hu, Nat.testBit_two_pow_mul, decide_eq_true (Nat.le_refl l), Bool.true_and, Nat.sub_self, Nat.testBit_zero] at this
-    simpa using this
-  have hp := Nat.two_pow_pos l
-  have hm : (x - 1).toNat = 2 ^ l * (u - 1) + (2 ^ l - 1) := by
-    have : 2 ^ l * u = 2 ^ l * (u - 1) + 2 ^ l := by
-      rw [← Nat.mul_succ]; congr 1; omega_arith
-    rw [BitVec.toNat_sub]
-    have := x.isLt
-    rw [show (1 : BitVec 64).toNat = 1 from rfl]
-    omega_arith
-  have hb : ∀ i, (x - 1 &&& x).getLsbD i = (x.getLsbD i && decide (i ≠ l)) := fun i => by
-    rw [BitVec.getLsbD_and, BitVec.getLsbD, hm, Nat.testBit_two_pow_mul_add _ (Nat.sub_lt hp Nat.one_pos)]
-    by_cases h : i < l
-    · rw [h0 i h, Bool.and_false, Bool.false_and]
-    · rw [ite_eq_right h, Bool.and_comm]
-      by_cases e : i = l
-      · subst e; rw [Nat.sub_self, Nat.testBit_zero]; simp; omega_arith
-      · rw [decide_eq_true e, Bool.and_true, BitVec.getLsbD, hu, Nat.testBit_two_pow_mul, decide_eq_true (by omega_arith), Bool.true_and]
-        have e1 : i - l = (i - l - 1) + 1 := by omega_arith
-        rw [e1, Nat.testBit_succ, Nat.testBit_succ, show (u - 1) / 2 = u / 2 by omega_arith, Bool.and_self]
-  refine ⟨fun i _ => hb i, BitVec.eq_of_getLsbD_eq fun i hi => ?_⟩
-  rw [BitVec.getLsbD_xor, hb, BitVec.getLsbD_twoPow, decide_eq_true hl, Bool.true_and]
-  by_cases e : i = l
-  · subst e; rw [h1]; simp
-  · simp [e, Ne.symm e]
 theorem nib_index : ∀ c < 16, ((0x0123456789ABCDEF : BitVec 64) * BitVec.twoPow 64 (4 * c)) >>> 60 = BitVec.ofNat 64 c := by
   decide
+include hp in
+theorem hok : HOk (hω s₀) (hk s₀) (hH s₀) := by
+  obtain ⟨hk4, hk8, hω80, hsum, -⟩ := hp_facts hp
+  refine ⟨hintAt_length _ _ _, hp.2.2.2.2.2.2.2.2, hk4, hk8, ?_, hω80⟩
+  have h := hp.2.2.2.2.2.1
+  simp only [hintParams, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+  simp only [hk, hω]
+  omega_using [h]
+
 include hp in
 theorem hp_len : 48 ≤ hLen s₀ ∧ hLen s₀ ≤ 88 := by
   have h := hp.2.2.2.2.2.1
@@ -487,22 +459,6 @@ theorem hp_len : 48 ≤ hLen s₀ ∧ hLen s₀ ≤ 88 := by
   omega_using [h, h2]
 
 /-! ## Zeroing `y` -/
-
-/-- 16 bytes of zeros at `y + d`. -/
-theorem zero16 {m : Mem} {y : Addr} {N d : Nat} {p : Nat → Prop} (hN : N < 2 ^ 64) (hd : d + 16 ≤ N)
-    (h : ∀ u < N, p u → m (y + BitVec.ofNat 64 u) = 0) :
-    ∀ u < N, (p u ∨ d ≤ u ∧ u < d + 16) →
-      (m.writeW (y + BitVec.ofNat 64 d) (0 : BitVec 128)) (y + BitVec.ofNat 64 u) = 0 := fun u hu hp => by
-  by_cases hr : d ≤ u ∧ u < d + 16
-  · rw [show y + BitVec.ofNat 64 u = y + BitVec.ofNat 64 d + BitVec.ofNat 64 (u - d) by
-      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]; congr 2; omega_using [hr]]
-    rw [writeW_byte _ _ _ (by omega_using [hr]) (by decide)]
-    exact BitVec.extractLsb'_zero ..
-  · rw [writeW_byte_off _ _ _ _ (by
-      rw [show y + BitVec.ofNat 64 u - (y + BitVec.ofNat 64 d) = BitVec.ofNat 64 u - BitVec.ofNat 64 d by bv_omega]
-      simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
-      omega_using [hr, hu, hN, hd])]
-    exact h u hu (hp.resolve_right hr)
 
 /-- The registers `hbpZero` sets before it stores. -/
 theorem hbpZeroPro_ok (s : State) :
@@ -576,146 +532,16 @@ theorem hbpZero_ok :
     exact w (w (w (w (w (w (Frame.refl _ _) _ (by omega_using [hL1])) _ (by omega_using [hL1])) _ (by omega_using [hL1]))
       _ (by omega_using [hL1])) _ (by omega_using [hL1])) _ (by omega_using [hL1])
 
-/-! ## The polynomials -/
-
-/-- The spec's state after `i` polynomials. -/
-abbrev hpS (s₀ : State) (i : Nat) : Array Byte × Nat :=
-  (List.range i).foldl (hpPoly (hω s₀) (hH s₀)) (Array.replicate (hω s₀ + hk s₀) 0, 0)
-
-/-- ... and `j` coefficients of polynomial `i`. -/
-abbrev hpT (s₀ : State) (i j : Nat) : Array Byte × Nat :=
-  (List.range j).foldl (hpStep ((hH s₀).getD i noHint)) (hpS s₀ i)
-
-theorem hpT_zero (s₀ : State) (i : Nat) : hpT s₀ i 0 = hpS s₀ i := by
-  simp only [hpT, List.range_zero, List.foldl_nil]
-
-
-theorem hpS_idx (s₀ : State) (i : Nat) : (hpS s₀ i).2 = onesBefore (hH s₀) i 0 := by
-  rw [hpS, hpPolys_idx]; exact Nat.zero_add _
-
-theorem hpT_idx (s₀ : State) (i j : Nat) : (hpT s₀ i j).2 = onesBefore (hH s₀) i j := by
-  rw [hpT, hpSteps_idx, hpS_idx]; unfold onesBefore; rfl
-
-theorem hpT_succ (s₀ : State) (i j : Nat) :
-    hpT s₀ i (j + 1) = hpStep ((hH s₀).getD i noHint) (hpT s₀ i j) j := by
-  rw [hpT, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-
-theorem hpS_succ (s₀ : State) (i : Nat) :
-    hpS s₀ (i + 1) = ((hpT s₀ i n).1.set! (hω s₀ + i) (BitVec.ofNat 8 (hpT s₀ i n).2), (hpT s₀ i n).2) := by
-  rw [hpS, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-  rfl
-
-/-- Byte `u` of an array of bytes. -/
-abbrev bat (a : Array Byte) (u : Nat) : Byte := a[u]?.getD 0
-
-theorem bat_set (a : Array Byte) (v : Byte) {t : Nat} (ht : t < a.size) (u : Nat) :
-    bat (a.set! t v) u = if u = t then v else bat a u := by
-  simp only [bat, Array.set!_eq_setIfInBounds, Array.getElem?_setIfInBounds, ht, ↓reduceIte]
-  by_cases h : t = u
-  · rw [ifp h, ifp h.symm, Option.getD_some]
-  · rw [ifn h, ifn (Ne.symm h)]
-
-/-- What the spec's array holds after `i` polynomials and some coefficients: zeros from the index up to `ω`, and the
-counts of the `i` polynomials. -/
-structure Arr (s₀ : State) (i : Nat) (a : Array Byte × Nat) : Prop where
-  size : a.1.size = hLen s₀
-  zero : ∀ u, a.2 ≤ u → u < hω s₀ → bat a.1 u = 0
-  cnt : ∀ t < i, bat a.1 (hω s₀ + t) = BitVec.ofNat 8 (hpS s₀ (t + 1)).2
-
-/-- A coefficient of the hint. -/
-abbrev hbit (s₀ : State) (i j : Nat) : Bool := decide (coeffAt s₀.mem (s₀.gpr .rdi) (256 * i + j) ≠ 0)
-
-theorem hpT_step {i j : Nat} (hi : i < hk s₀) (hj : j < 256) :
-    hpT s₀ i (j + 1) = if hbit s₀ i j then ((hpT s₀ i j).1.set! (hpT s₀ i j).2 (BitVec.ofNat 8 j), (hpT s₀ i j).2 + 1)
-      else hpT s₀ i j := by
-  rw [hpT_succ, hpStep, hintAt_get hi hj]
-
-/-- Coefficients that are 0 change nothing. -/
-theorem hpT_skip {i a : Nat} (hi : i < hk s₀) : ∀ d, a + d ≤ 256 → (∀ j, a ≤ j → j < a + d → hbit s₀ i j = false) →
-    hpT s₀ i (a + d) = hpT s₀ i a
-  | 0, _, _ => rfl
-  | d + 1, hd, h => by
-    rw [← Nat.add_assoc, hpT_step hi (by omega_using [hd]), ifn (by rw [h _ (by omega_using []) (by omega_using [])]; decide)]
-    exact hpT_skip hi d (by omega_using [hd]) fun j h1 h2 => h j h1 (by omega_using [h2])
-
-include hp in
-theorem idx_lt {i j : Nat} (hi : i < hk s₀) (hj : j < 256) (h1 : hbit s₀ i j = true) : (hpT s₀ i j).2 < hω s₀ := by
-  have h : onesBefore (hH s₀) i j < hintOnes (hH s₀) :=
-    hpIdx_lt (hintAt_length s₀.mem (s₀.gpr .rdi) _) hi hj (by rw [hintAt_get hi hj]; exact h1)
-  have hones : hintOnes (hH s₀) ≤ hω s₀ := hp.2.2.2.2.2.2.2.2
-  rw [hpT_idx]; omega_using [h, hones]
-
-include hp in
-theorem idx_le {i j : Nat} (hi : i < hk s₀) (hj : j ≤ 256) : (hpT s₀ i j).2 ≤ hω s₀ := by
-  have h : onesBefore (hH s₀) i n ≤ hintOnes (hH s₀) := onesBefore_n_le (hintAt_length _ _ _) hi
-  have h' : onesBefore (hH s₀) i j ≤ onesBefore (hH s₀) i n := Nat.add_le_add_left (count_mono _ hj) _
-  have hones : hintOnes (hH s₀) ≤ hω s₀ := hp.2.2.2.2.2.2.2.2
-  rw [hpT_idx]; omega_using [h, h', hones]
-
-include hp in
-theorem idxS_le : ∀ {i : Nat}, i ≤ hk s₀ → (hpS s₀ i).2 ≤ hω s₀
-  | 0, _ => Nat.zero_le _
-  | i + 1, h => by rw [hpS_succ]; exact idx_le hp h (Nat.le_refl _)
-
-include hp in
-theorem arrT {i : Nat} (hi : i < hk s₀) (h0 : Arr s₀ i (hpS s₀ i)) : ∀ j ≤ 256, Arr s₀ i (hpT s₀ i j)
-  | 0, _ => by rw [hpT_zero]; exact h0
-  | j + 1, hj => by
-    have ih := arrT hi h0 j (by omega_using [hj])
-    have hsum := (hp_facts hp).2.2.2.1
-    rw [hpT_step hi hj]
-    by_cases h1 : hbit s₀ i j = true
-    · have hlt := idx_lt hp hi hj h1
-      have hs : (hpT s₀ i j).2 < (hpT s₀ i j).1.size := by rw [ih.size]; omega_using [hlt, hsum]
-      rw [ifp h1]
-      refine ⟨by simpa using ih.size, fun u h h' => ?_, fun t ht => ?_⟩
-      · dsimp only at h ⊢
-        rw [bat_set _ _ hs, ifn (by omega_using [h])]; exact ih.zero u (by omega_using [h]) h'
-      · dsimp only
-        rw [bat_set _ _ hs, ifn (by omega_using [hlt])]; exact ih.cnt t ht
-    · rw [ifn h1]; exact ih
-
-include hp in
-theorem arrS : ∀ i ≤ hk s₀, Arr s₀ i (hpS s₀ i)
-  | 0, _ => by
-    have hsum := (hp_facts hp).2.2.2.1
-    refine ⟨?_, fun u _ h => ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-    · show (Array.replicate _ _).size = _; rw [Array.size_replicate, hsum]
-    · show ((Array.replicate (hω s₀ + hk s₀) (0 : Byte))[u]?).getD 0 = 0
-      rw [Array.getElem?_replicate]; split <;> rfl
-  | i + 1, hi => by
-    have ih := arrT hp hi (arrS i (by omega_using [hi])) 256 (Nat.le_refl _)
-    have hle := idx_le hp hi (Nat.le_refl 256)
-    have hsum := (hp_facts hp).2.2.2.1
-    have hs : hω s₀ + i < (hpT s₀ i n).1.size := by
-      have : (hpT s₀ i n).1.size = _ := ih.size
-      rw [this]; omega_using [hi, hsum]
-    have e := hpS_succ s₀ i
-    refine ⟨by rw [e]; simpa using ih.size, fun u h h' => ?_, fun t ht => ?_⟩
-    · rw [e] at h ⊢; dsimp only at h ⊢
-      rw [bat_set _ _ hs, ifn (by omega_using [h'])]; exact ih.zero u h h'
-    · by_cases ht' : t = i
-      · subst ht'; rw [e]; dsimp only; rw [bat_set _ _ hs, ifp rfl]
-      · conv => lhs; rw [e]
-        dsimp only
-        rw [bat_set _ _ hs, ifn (by omega_using [ht'])]; exact ih.cnt t (by omega_using [ht, ht'])
-
 theorem ofNat_succ64 (x : Nat) : BitVec.ofNat 64 x + 1 = BitVec.ofNat 64 (x + 1) := by
   rw [show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, BitVec.ofNat_add_ofNat]
 
 /-! ## The positions of a group -/
 
-/-- `y` and the index, at coefficient `j` of polynomial `i`: the byte at the index may hold anything, and the counts are
-not written yet. -/
+/-- The index and `y`, at coefficient `j` of polynomial `i`. -/
 structure YInv (s₀ : State) (i j : Nat) (s : State) : Prop where
-  rax : s.gpr .rax = BitVec.ofNat 64 (hpT s₀ i j).2
-  lo : ∀ u < (hpT s₀ i j).2, s.mem (s₀.gpr .rcx + BitVec.ofNat 64 u) = bat (hpT s₀ i j).1 u
-  hi : ∀ u, (hpT s₀ i j).2 < u → u < hLen s₀ → s.mem (s₀.gpr .rcx + BitVec.ofNat 64 u) = 0
+  rax : s.gpr .rax = BitVec.ofNat 64 (hpT (hω s₀) (hk s₀) (hH s₀) i j).2
+  y : YMem (hω s₀) (hk s₀) (hH s₀) (s₀.gpr .rcx) i j s.mem
   frame : Frame [⟨s₀.gpr .rcx, hLen s₀⟩] s₀.mem s.mem
-
-/-- `x` has bit `4 c` for each coefficient `c` from `m` of the 16 from `j₀` that is not 0. -/
-def Rem (s₀ : State) (i j₀ m : Nat) (x : BitVec 64) : Prop :=
-  ∀ r < 64, x.getLsbD r = (decide (r % 4 = 0) && (decide (m ≤ r / 4) && hbit s₀ i (j₀ + r / 4)))
 
 theorem mulK (x : BitVec 64) : BitVec.ofInt 64 ((0x0123456789ABCDEF : BitVec 64).toInt * x.toInt) = 0x0123456789ABCDEF * x := by
   rw [BitVec.ofInt_mul, BitVec.ofInt_toInt, BitVec.ofInt_toInt]
@@ -742,150 +568,54 @@ theorem hbpPos_ok (s : State) {x t : BitVec 64} (hx : s.gpr .r10 - 1 &&& s.gpr .
   xrun [execImul, ea_idx, hout, hx, ht, mulK, hz]
   exact ⟨sbb_m1 _ _, rfl⟩
 
-/-- The first coefficient from `m` with a property. -/
-theorem first_of (p : Nat → Bool) (m : Nat) : ∀ d, (∀ c, m ≤ c → c < m + d → p c = false) ∨
-    ∃ c, m ≤ c ∧ c < m + d ∧ p c = true ∧ ∀ c', m ≤ c' → c' < c → p c' = false
-  | 0 => .inl fun c h h' => absurd h' (Nat.not_lt.mpr h)
-  | d + 1 => by
-    rcases first_of p m d with h | ⟨c, h1, h2, h3, h4⟩
-    · cases hp : p (m + d)
-      · refine .inl fun c h1 h2 => ?_
-        by_cases e : c = m + d
-        · rw [e, hp]
-        · exact h c h1 (by omega_using [h2, e])
-      · exact .inr ⟨m + d, by omega_using [], by omega_using [], hp, h⟩
-    · exact .inr ⟨c, h1, by omega_using [h2], h3, h4⟩
-
-/-- A byte stored at the index. -/
-theorem mem_idx {m : Mem} {y : Addr} {t u N : Nat} (v : Byte) (ht : t < N) (hu : u < N) (hN : N < 2 ^ 64) :
-    (m.writeW (y + BitVec.ofNat 64 t) v) (y + BitVec.ofNat 64 u) = if u = t then v else m (y + BitVec.ofNat 64 u) := by
-  rw [VG.WriteBytes.writeW8_apply]
-  by_cases h : u = t
-  · rw [ifp (by rw [h]), ifp h]
-  · rw [ifn (fun e => h ?_), ifn h]
-    have := congrArg BitVec.toNat (show BitVec.ofNat 64 u = BitVec.ofNat 64 t by bv_omega)
-    rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hu, hN]),
-      Nat.mod_eq_of_lt (by omega_using [ht, hN])] at this
-
 include hp in
 /-- One round of the position loop, from coefficient `m` of the group: there is nothing left, or some later coefficient. -/
 theorem pos_ok {i j₀ m : Nat} (hi : i < hk s₀) (hj : j₀ + 16 ≤ 256) (hm : m < 16) {s : State}
-    (hI : YInv s₀ i (j₀ + m) s) (hR : Rem s₀ i j₀ m (s.gpr .r10)) (hcx : s.gpr .rcx = s₀.gpr .rcx) (hwr : s.wr = s₀.wr)
+    (hI : YInv s₀ i (j₀ + m) s) (hR : Rem (hH s₀) i j₀ m (s.gpr .r10)) (hcx : s.gpr .rcx = s₀.gpr .rcx) (hwr : s.wr = s₀.wr)
     (hsi : ∀ c < 16, BitVec.setWidth 8 (BitVec.ofNat 64 c - s.gpr .rsi) = BitVec.ofNat 8 (j₀ + c)) :
     WP isa (.block hbpPos) s fun s' => Keep [.rax, .r8, .r10, .r11] s s' ∧ s'.xmm = s.xmm ∧
       ((s'.zf = some true ∧ YInv s₀ i (j₀ + 16) s') ∨
-        (s'.zf = some false ∧ ∃ m', m < m' ∧ m' < 16 ∧ YInv s₀ i (j₀ + m') s' ∧ Rem s₀ i j₀ m' (s'.gpr .r10))) := by
+        (s'.zf = some false ∧ ∃ m', m < m' ∧ m' < 16 ∧ YInv s₀ i (j₀ + m') s' ∧ Rem (hH s₀) i j₀ m' (s'.gpr .r10))) := by
+  have ho := hok hp
+  have hk4 := ho.k4; have hk8 := ho.k8; have hω80 := ho.hi
   have hsum := (hp_facts hp).2.2.2.1
-  obtain ⟨-, hL2⟩ := hp_len hp
-  have hk0 := (hp_facts hp).1
-  have hle : (hpT s₀ i (j₀ + m)).2 < hLen s₀ := by
-    have := idx_le hp hi (show j₀ + m ≤ 256 by omega_using [hj, hm]); omega_using [this, hsum, hk0]
-  have hin : (⟨s₀.gpr .rcx, hLen s₀⟩ : Region).Contains (s₀.gpr .rcx + BitVec.ofNat 64 (hpT s₀ i (j₀ + m)).2) 1 :=
-    Offset.contains_base _ (by omega_using [hle]) (by omega_using [hle, hL2])
+  have hle : (hpT (hω s₀) (hk s₀) (hH s₀) i (j₀ + m)).2 < hLen s₀ := by
+    have := ho.idx_le hi (show j₀ + m ≤ 256 by omega_using [hj, hm]); omega_using [this, hsum, hk4]
+  have hin : (⟨s₀.gpr .rcx, hLen s₀⟩ : Region).Contains
+      (s₀.gpr .rcx + BitVec.ofNat 64 (hpT (hω s₀) (hk s₀) (hH s₀) i (j₀ + m)).2) 1 :=
+    Offset.contains_base _ (by omega_using [hle]) (by omega_using [hle, hsum, hk8, hω80])
   have hout : InRegions s.wr (s.gpr .rcx + s.gpr .rax) 1 := by
     rw [hwr, hp.2.1, hcx, hI.rax]; exact ⟨_, List.mem_singleton_self _, hin⟩
   refine WP.mono (hbpPos_ok s rfl rfl hout) fun s' ⟨⟨r10, zf, rax, mem, xmm⟩, k⟩ => ⟨k, xmm, ?_⟩
   rw [hcx, hI.rax] at mem
-  have hmem : ∀ u < hLen s₀, s'.mem (s₀.gpr .rcx + BitVec.ofNat 64 u) = if u = (hpT s₀ i (j₀ + m)).2 then
-      BitVec.setWidth 8 ((0x0123456789ABCDEF * (s.gpr .r10 ^^^ (s.gpr .r10 - 1 &&& s.gpr .r10))) >>> 60 - s.gpr .rsi)
-      else s.mem (s₀.gpr .rcx + BitVec.ofNat 64 u) := fun u hu => by
-    rw [mem]; exact mem_idx _ hle hu (by omega_using [hL2])
-  have hfr : Frame [⟨s₀.gpr .rcx, hLen s₀⟩] s₀.mem s'.mem := by
-    rw [mem]; exact hI.frame.writeW (List.mem_singleton_self _) _ hin
-  rcases first_of (fun c => hbit s₀ i (j₀ + c)) m (16 - m) with h0 | ⟨c, h1, h2, h3, h4⟩
-  · -- Nothing is left.
-    have hx : s.gpr .r10 = 0#64 := by
-      apply BitVec.eq_of_getLsbD_eq; intro r hr
-      rw [hR r hr, BitVec.getLsbD_zero]
-      by_cases h : m ≤ r / 4
-      · rw [h0 (r / 4) h (by omega_using [hr, hm]), Bool.and_false, Bool.and_false]
-      · rw [decide_eq_false h, Bool.false_and, Bool.and_false]
-    have e : s.gpr .r10 - 1 &&& s.gpr .r10 = 0#64 := by rw [hx, BitVec.and_zero]
-    have eT : hpT s₀ i (j₀ + 16) = hpT s₀ i (j₀ + m) := by
-      have := hpT_skip (s₀ := s₀) (a := j₀ + m) hi (16 - m) (by omega_using [hj, hm]) fun j h h' => by
-        have := h0 (j - j₀) (by omega_using [h]) (by omega_using [h, h'])
-        rwa [show j₀ + (j - j₀) = j by omega_using [h]] at this
-      rwa [show j₀ + m + (16 - m) = j₀ + 16 by omega_using [hm]] at this
-    refine .inl ⟨by rw [zf, e]; rfl, ⟨?_, ?_, ?_, hfr⟩⟩
-    · rw [rax, e, hx, eT, hI.rax]; rfl
-    · rw [eT]; intro u hu
-      rw [hmem u (by omega_using [hu, hle]), ifn (by omega_using [hu])]; exact hI.lo u hu
-    · rw [eT]; intro u hu hu'
-      rw [hmem u hu', ifn (by omega_using [hu])]; exact hI.hi u hu hu'
-  · -- Coefficient `c` is the lowest.
-    have hc : c < 16 := by omega_using [h2, hm]
-    have b1 : (s.gpr .r10).getLsbD (4 * c) = true := by
-      rw [hR _ (by omega_using [hc]), show 4 * c / 4 = c by omega_using [], h3, decide_eq_true h1,
-        decide_eq_true (show 4 * c % 4 = 0 by omega_using [])]; rfl
-    have b0 : ∀ r < 4 * c, (s.gpr .r10).getLsbD r = false := fun r hr => by
-      rw [hR r (by omega_using [hr, hc])]
-      by_cases h : m ≤ r / 4
-      · rw [h4 (r / 4) h (by omega_using [hr]), Bool.and_false, Bool.and_false]
-      · rw [decide_eq_false h, Bool.false_and, Bool.and_false]
-    obtain ⟨ha, hb⟩ := lowBit (show 4 * c < 64 by omega_using [hc]) b1 b0
-    have eT : hpT s₀ i (j₀ + c) = hpT s₀ i (j₀ + m) := by
-      have := hpT_skip (s₀ := s₀) (a := j₀ + m) hi (c - m) (by omega_using [hj, hc, h1]) fun j h h' => by
-        have := h4 (j - j₀) (by omega_using [h]) (by omega_using [h, h'])
-        rwa [show j₀ + (j - j₀) = j by omega_using [h]] at this
-      rwa [show j₀ + m + (c - m) = j₀ + c by omega_using [h1]] at this
-    have eS := hpT_step (s₀ := s₀) (i := i) (j := j₀ + c) hi (by omega_using [hj, hc])
-    rw [ifp h3, eT] at eS
-    have hlt : (hpT s₀ i (j₀ + m)).2 < hω s₀ := by rw [← eT]; exact idx_lt hp hi (by omega_using [hj, hc]) h3
-    have hsz : (hpT s₀ i (j₀ + m)).2 < (hpT s₀ i (j₀ + m)).1.size := by
-      rw [(arrT hp hi (arrS hp i (by omega_using [hi])) (j₀ + m) (by omega_using [hj, hm])).size]; exact hle
-    rw [hb] at rax hmem
-    have hY : YInv s₀ i (j₀ + (c + 1)) s' := by
-      refine ⟨?_, ?_, ?_, hfr⟩
-      · rw [rax, ← Nat.add_assoc, eS, hI.rax, ifn (by
-          rw [BitVec.toNat_twoPow, Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega_using [hc]))]
-          simp), ofNat_succ64]
-      · rw [← Nat.add_assoc, eS]; intro u hu
-        dsimp only at hu ⊢
-        rw [hmem u (by omega_using [hu, hle]), bat_set _ _ hsz]
-        by_cases e : u = (hpT s₀ i (j₀ + m)).2
-        · rw [ifp e, ifp e, nib_index c hc]; exact hsi c hc
-        · rw [ifn e, ifn e]; exact hI.lo u (by omega_using [hu, e])
-      · rw [← Nat.add_assoc, eS]; intro u hu hu'
-        dsimp only at hu
-        rw [hmem u hu', ifn (by omega_using [hu])]; exact hI.hi u (by omega_using [hu]) hu'
-    have hR' : Rem s₀ i j₀ (c + 1) (s'.gpr .r10) := fun r hr => by
-      rw [r10, ha r hr, hR r hr]
-      by_cases h : r % 4 = 0
-      · rw [decide_eq_true h, Bool.true_and, Bool.true_and]
-        by_cases h' : r / 4 < c
-        · rw [decide_eq_false (show ¬ c + 1 ≤ r / 4 by omega_using [h']), Bool.false_and]
-          by_cases h'' : m ≤ r / 4
-          · rw [h4 _ h'' h', Bool.and_false, Bool.false_and]
-          · rw [decide_eq_false h'', Bool.false_and, Bool.false_and]
-        · rw [decide_eq_true (show m ≤ r / 4 by omega_using [h', h1]), Bool.true_and, Bool.and_comm]
-          congr 1
-          rw [decide_eq_decide]; omega_using [h, h']
-      · rw [decide_eq_false h, Bool.false_and, Bool.false_and, Bool.false_and]
-    by_cases hz : s.gpr .r10 - 1 &&& s.gpr .r10 = 0#64
-    · refine .inl ⟨by rw [zf, hz]; rfl, ?_⟩
-      have eT' : hpT s₀ i (j₀ + 16) = hpT s₀ i (j₀ + (c + 1)) := by
-        have := hpT_skip (s₀ := s₀) (a := j₀ + (c + 1)) hi (16 - (c + 1)) (by omega_using [hj, hc]) fun j h h' => by
-          have := hR' (4 * (j - j₀)) (by omega_using [h, h', hc])
-          rw [r10, hz, BitVec.getLsbD_zero, decide_eq_true (show 4 * (j - j₀) % 4 = 0 by omega_using []),
-            show 4 * (j - j₀) / 4 = j - j₀ by omega_using [], decide_eq_true (show c + 1 ≤ j - j₀ by omega_using [h]),
-            Bool.true_and, Bool.true_and, show j₀ + (j - j₀) = j by omega_using [h]] at this
-          exact this.symm
-        rwa [show j₀ + (c + 1) + (16 - (c + 1)) = j₀ + 16 by omega_using [hc]] at this
-      exact ⟨by rw [eT']; exact hY.rax, by rw [eT']; exact hY.lo, by rw [eT']; exact hY.hi, hfr⟩
-    · refine .inr ⟨zf.trans (congrArg some (beq_eq_false_iff_ne.mpr hz)), c + 1, by omega_using [h1], ?_, hY, hR'⟩
-      by_contra h16
-      refine hz (BitVec.eq_of_getLsbD_eq fun r hr => ?_)
-      rw [← r10, hR' r hr, decide_eq_false (show ¬ c + 1 ≤ r / 4 by omega_using [h16, hr]), Bool.false_and, Bool.and_false,
-        BitVec.getLsbD_zero]
+  obtain ⟨m', h1, h2, hz, hY, hR', hidx⟩ := ho.pos hi hj hm hI.y hR mem fun c hc b1 b0 => by
+    rw [(lowBit (show 4 * c < 64 by omega_using [hc]) b1 b0).2, nib_index c hc]; exact hsi c hc
+  have hY' : YInv s₀ i (j₀ + m') s' := by
+    refine ⟨?_, hY, by rw [mem]; exact hI.frame.writeW (List.mem_singleton_self _) _ hin⟩
+    rw [rax, hI.rax, hidx]
+    by_cases hx : s.gpr .r10 = 0#64
+    · rw [hx]; rfl
+    · have ht : s.gpr .r10 ^^^ (s.gpr .r10 - 1 &&& s.gpr .r10) ≠ 0#64 := fun e => by
+        have e := congrArg BitVec.toNat (BitVec.xor_eq_zero_iff.mp e)
+        have h := Nat.and_le_left (n := (s.gpr .r10 - 1).toNat) (m := (s.gpr .r10).toNat)
+        rw [← BitVec.toNat_and, ← e] at h
+        exact hx (by bv_omega)
+      rw [ite_eq_right hx, ite_eq_right (by
+        rw [decide_eq_true_iff]; exact fun h => ht (BitVec.eq_of_toNat_eq (Nat.lt_one_iff.mp h))), ofNat_succ64]
+  by_cases e : m' = 16
+  · subst e
+    exact .inl ⟨by rw [zf, hz.mpr rfl]; rfl, hY'⟩
+  · exact .inr ⟨zf.trans (congrArg some (beq_eq_false_iff_ne.mpr fun h => e (hz.mp h))), m', h1, by omega_using [h2, e], hY',
+      by rw [r10]; exact hR'⟩
 
 include hp in
 theorem posLoop_ok {i j₀ : Nat} (hi : i < hk s₀) (hj : j₀ + 16 ≤ 256) {s : State}
-    (hI : YInv s₀ i j₀ s) (hR : Rem s₀ i j₀ 0 (s.gpr .r10)) (hcx : s.gpr .rcx = s₀.gpr .rcx) (hwr : s.wr = s₀.wr)
+    (hI : YInv s₀ i j₀ s) (hR : Rem (hH s₀) i j₀ 0 (s.gpr .r10)) (hcx : s.gpr .rcx = s₀.gpr .rcx) (hwr : s.wr = s₀.wr)
     (hsi : ∀ c < 16, BitVec.setWidth 8 (BitVec.ofNat 64 c - s.gpr .rsi) = BitVec.ofNat 8 (j₀ + c)) :
     WP isa (.loop (.block hbpPos) .ne) s fun s' => Keep [.rax, .r8, .r10, .r11] s s' ∧ s'.xmm = s.xmm ∧
       YInv s₀ i (j₀ + 16) s' := by
   refine WP.loop (M := isa) (fun t s' => ∃ m, m < 16 ∧ t = 16 - m ∧ Keep [.rax, .r8, .r10, .r11] s s' ∧ s'.xmm = s.xmm ∧
-    YInv s₀ i (j₀ + m) s' ∧ Rem s₀ i j₀ m (s'.gpr .r10)) (fun t s' ⟨m, hm, ht, hk', hx', hI', hR'⟩ => ?_) 16 s
+    YInv s₀ i (j₀ + m) s' ∧ Rem (hH s₀) i j₀ m (s'.gpr .r10)) (fun t s' ⟨m, hm, ht, hk', hx', hI', hR'⟩ => ?_) 16 s
     ⟨0, by decide, rfl, Keep.refl _ _, rfl, hI, hR⟩
   refine WP.mono (pos_ok hp hi hj hm hI' hR' (by rw [hk'.gpr (by decide), hcx]) (by rw [hk'.2.2, hwr])
     fun c hc => by rw [hk'.gpr (by decide)]; exact hsi c hc) fun s'' ⟨k'', x'', h⟩ => ?_
@@ -955,10 +685,11 @@ theorem group_ok {i g : Nat} (hi : i < hk s₀) (hg : g < 16) {s : State} (hI : 
     exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _),
       Offset.contains_base _ (by omega_using [hrsi, hi, hg, ht]) (by omega_using [hk8, hi, hg, ht])⟩)
     fun s₁ ⟨⟨r10, m₁, c₁⟩, k₁⟩ => ?_)
-  have hR : Rem s₀ i (16 * g) 0 (s₁.gpr .r10) := fun r hr => by
+  have hR : Rem (hH s₀) i (16 * g) 0 (s₁.gpr .r10) := fun r hr => by
     rw [r10, maskV_bit hr, decide_eq_true (Nat.zero_le _), Bool.true_and, dword_readW _ _ (Nat.mod_lt _ (by decide)), ha,
       BitVec.add_assoc, BitVec.ofNat_add_ofNat, show 4 * (256 * i + 16 * g) + 16 * (r / 16) + 4 * (r / 4 % 4) =
-        4 * (256 * i + (16 * g + r / 4)) by omega_using []]
+        4 * (256 * i + (16 * g + r / 4)) by omega_using [], hbit, hintAt_get hi (show 16 * g + r / 4 < n by
+        rw [n_eq]; omega_using [hg, hr])]
     have hw : s.mem.readW (s₀.gpr .rdi + BitVec.ofNat 64 (4 * (256 * i + (16 * g + r / 4)))) 32 =
         coeffAt s₀.mem (s₀.gpr .rdi) (256 * i + (16 * g + r / 4)) :=
       hI.frame.readW (r := ⟨s₀.gpr .rdi, (s₀.gpr .rsi).toNat * 4⟩)
@@ -966,15 +697,14 @@ theorem group_ok {i g : Nat} (hi : i < hk s₀) (hg : g < 16) {s : State} (hI : 
         (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hsep) (by decide)
     rw [hw]
   refine WP.seq (WP.mono (posLoop_ok hp0 hi (j₀ := 16 * g) (by omega_using [hg])
-    ⟨by rw [k₁.gpr (by decide)]; exact hI.rax, by rw [m₁]; exact hI.lo, by rw [m₁]; exact hI.hi, by rw [m₁]; exact hI.frame⟩
+    ⟨by rw [k₁.gpr (by decide)]; exact hI.rax, by rw [m₁]; exact hI.y, by rw [m₁]; exact hI.frame⟩
     hR (by rw [k₁.gpr (by decide), hcx]) (by rw [k₁.2.2, hwr]) fun c hc => by
       rw [k₁.gpr (by decide), hsi]; exact si_byte (by omega_using [hi]) (by omega_using [hk8]) hg hc)
     fun s₂ ⟨k₂, x₂, hY⟩ => ?_)
   obtain ⟨e1, e2⟩ := si_end (hk s₀ - i) (by omega_using [hk8]) (by omega_using [hi]) g hg
   refine WP.mono (hbpGroupEnd_ok s₂) fun s₃ ⟨⟨di, si, z, m₃, x₃⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, ?_, ((k₁.trans k₂).trans k₃).mono (by decide)⟩
   · rw [show 16 * (g + 1) = 16 * g + 16 by omega_using []]
-    exact ⟨by rw [k₃.gpr (by decide)]; exact hY.rax, by rw [m₃]; exact hY.lo, by rw [m₃]; exact hY.hi,
-      by rw [m₃]; exact hY.frame⟩
+    exact ⟨by rw [k₃.gpr (by decide)]; exact hY.rax, by rw [m₃]; exact hY.y, by rw [m₃]; exact hY.frame⟩
   · rw [Cst, x₃, x₂]; exact c₁
   · rw [di, k₂.gpr (by decide), k₁.gpr (by decide), hdi, show (64 : BitVec 64) = BitVec.ofNat 64 64 from rfl, ha]
     rw [show 4 * (256 * i + 16 * g) + 64 = 4 * (256 * i + 16 * (g + 1)) by omega_using []]
@@ -982,10 +712,6 @@ theorem group_ok {i g : Nat} (hi : i < hk s₀) (hg : g < 16) {s : State} (hI : 
   · rw [z, k₂.gpr (by decide), k₁.gpr (by decide), hsi, e1, e2]
 
 /-! ## A polynomial -/
-
-/-- The counts of the first `i` polynomials are the last `i` bytes of `v`, and its others are 0. -/
-def CN (s₀ : State) (i : Nat) (v : BitVec 64) : Prop :=
-  ∀ b < 8, v.extractLsb' (8 * b) 8 = if b + i < 8 then 0#8 else BitVec.ofNat 8 (hpS s₀ (b + i - 8 + 1)).2
 
 theorem rot_byte {v x : BitVec 64} (hx : x.toNat < 256) {b : Nat} (hb : b < 8) :
     ((v ||| x).rotateRight 8).extractLsb' (8 * b) 8 =
@@ -1006,17 +732,6 @@ theorem rot_byte {v x : BitVec 64} (hx : x.toNat < 256) {b : Nat} (hb : b < 8) :
       Bool.true_and, BitVec.getLsbD_ofNat, decide_eq_true hr, Bool.true_and]
     rfl
 
-theorem cn_step {i : Nat} (hi : i < 8) {v x : BitVec 64} (h : CN s₀ i v) (hx : x.toNat = (hpS s₀ (i + 1)).2)
-    (hx' : x.toNat < 256) : CN s₀ (i + 1) ((v ||| x).rotateRight 8) := fun b hb => by
-  rw [rot_byte hx' hb]
-  by_cases h7 : b < 7
-  · rw [ifp h7, h (b + 1) (by omega_using [h7]), show b + 1 + i = b + (i + 1) by omega_using []]
-  · have hb7 : b = 7 := by omega_using [hb, h7]
-    subst hb7
-    have h0 := h 0 (by decide)
-    rw [ifp (by omega_using [hi]), Nat.mul_zero] at h0
-    rw [ifn h7, ifn (by omega_using []), h0, BitVec.zero_or, hx, show 7 + (i + 1) - 8 + 1 = i + 1 by omega_using []]
-
 theorem hbpPolyEnd_ok (s : State) :
     WP isa (.block [.alu .or .r9 (.reg .rax), .shift .ror .r9 8, .alu .cmp .rsi (.imm 0)]) s fun s' =>
       (s'.gpr .r9 = (s.gpr .r9 ||| s.gpr .rax).rotateRight 8 ∧ s'.gpr .rsi = s.gpr .rsi ∧
@@ -1031,7 +746,7 @@ theorem hbpPolyEnd_ok (s : State) :
 structure HPInv (s₀ : State) (i : Nat) (s : State) : Prop where
   rdi : s.gpr .rdi = s₀.gpr .rdi + BitVec.ofNat 64 (4 * (256 * i))
   rsi : s.gpr .rsi = siV (hk s₀ - i) 0
-  r9 : CN s₀ i (s.gpr .r9)
+  r9 : CN (hω s₀) (hk s₀) (hH s₀) i (s.gpr .r9)
   rcx : s.gpr .rcx = s₀.gpr .rcx
   rdx : s.gpr .rdx = s₀.gpr .rcx + BitVec.ofNat 64 (hLen s₀ - 48)
   rd : s.rd = s₀.rd
@@ -1069,30 +784,23 @@ theorem poly_ok {i : Nat} (hi : i < hk s₀) {s : State} (hP : HPInv s₀ i s) :
   refine WP.seq (WP.mono (groups16_ok hp hi hP) fun s₁ ⟨hY, hC, hdi, hsi, k₁⟩ => ?_)
   have e1 : siV (hk s₀ - i) 16 = siV (hk s₀ - (i + 1)) 0 := by
     exact congrArg (BitVec.ofNat 64) (by omega_using [hi])
-  have hle := idx_le hp hi (Nat.le_refl 256)
-  have eS : (hpS s₀ (i + 1)).2 = (hpT s₀ i 256).2 := by rw [hpS_succ]
-  have hax : (s₁.gpr .rax).toNat = (hpS s₀ (i + 1)).2 := by
+  have ho := hok hp
+  have hle := ho.idx_le hi (Nat.le_refl 256)
+  have eS : (hpS (hω s₀) (hk s₀) (hH s₀) (i + 1)).2 = (hpT (hω s₀) (hk s₀) (hH s₀) i 256).2 := by rw [hpS_succ]
+  have hax : (s₁.gpr .rax).toNat = (hpS (hω s₀) (hk s₀) (hH s₀) (i + 1)).2 := by
     rw [hY.rax, BitVec.toNat_ofNat, eS, Nat.mod_eq_of_lt (by omega_using [hle, hω80])]
-  have hsz : hω s₀ + i < (hpT s₀ i 256).1.size := by
-    rw [(arrT hp hi (arrS hp i (by omega_using [hi])) 256 (Nat.le_refl _)).size]; omega_using [hi, hsum]
   refine WP.mono (hbpPolyEnd_ok s₁) fun s₂ ⟨⟨r9, si₂, z, m₂, x₂⟩, k₂⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [k₂.gpr (by decide), hdi]
   · rw [si₂, hsi, e1]
   · rw [r9, k₁.gpr (by decide)]
-    exact cn_step (by omega_using [hi, hk8]) hP.r9 hax (by rw [hax, eS]; omega_using [hle, hω80])
+    refine cn_step (by omega_using [hi, hk8]) hP.r9 fun h0 b hb => ?_
+    rw [rot_byte (by rw [hax, eS]; omega_using [hle, hω80]) hb, h0, BitVec.zero_or, hax]
   · rw [k₂.gpr (by decide), k₁.gpr (by decide), hP.rcx]
   · rw [k₂.gpr (by decide), k₁.gpr (by decide), hP.rdx]
   · rw [k₂.2.1, k₁.2.1, hP.rd]
   · rw [k₂.2.2, k₁.2.2, hP.wr]
   · rw [Cst, x₂]; exact hC
-  · refine ⟨?_, ?_, ?_, by rw [m₂]; exact hY.frame⟩
-    · rw [k₂.gpr (by decide), hpT_zero, eS, hY.rax]
-    · rw [hpT_zero, eS]; intro u hu
-      rw [m₂, hpS_succ]
-      have hb := bat_set (hpT s₀ i 256).1 (BitVec.ofNat 8 (hpT s₀ i 256).2) hsz u
-      rw [ifn (by omega_using [hu, hle])] at hb
-      exact (hY.lo u hu).trans hb.symm
-    · rw [hpT_zero, eS, m₂]; exact hY.hi
+  · exact ⟨by rw [k₂.gpr (by decide), hpT_zero, eS, hY.rax], by rw [m₂]; exact ho.next hi hY.y, by rw [m₂]; exact hY.frame⟩
   · rw [z, hsi, e1, siV_zero _ (by omega_using [hk8])]
     congr 1; rw [decide_eq_decide]; omega_using [hi]
 
@@ -1110,66 +818,27 @@ include hp in
 theorem end_ok {s : State} (hP : HPInv s₀ (hk s₀) s) :
     WP isa (.block hbpEnd) s fun s' =>
       hintBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rcx, (s₀.gpr .r8).toNat⟩] s₀.mem s'.mem := by
-  obtain ⟨hk4, hk8, hω80, hsum, hrsi⟩ := hp_facts hp
-  obtain ⟨hL1, hL2⟩ := hp_len hp
-  have e1 : hLen s₀ = (s₀.gpr .r8).toNat := rfl
-  have hA := arrS hp (hk s₀) (Nat.le_refl _)
-  have hle := idxS_le hp (Nat.le_refl (hk s₀))
-  have hY := hP.y
-  have eT := hpT_zero s₀ (hk s₀)
-  have hlt : (hpS s₀ (hk s₀)).2 < hLen s₀ := by omega_using [hle, hsum, hk4]
-  have c1 : (⟨s₀.gpr .rcx, hLen s₀⟩ : Region).Contains (s₀.gpr .rcx + BitVec.ofNat 64 (hpS s₀ (hk s₀)).2) 1 :=
-    Offset.contains_base _ (by omega_using [hlt]) (by omega_using [hlt, hL2])
-  have c2 : (⟨s₀.gpr .rcx, hLen s₀⟩ : Region).Contains (s₀.gpr .rcx + BitVec.ofNat 64 (hLen s₀ - 8)) 8 :=
-    Offset.contains_base _ (by omega_using [hL1]) (by omega_using [hL2])
-  refine WP.mono (hbpEnd_ok s (a := s₀.gpr .rcx + BitVec.ofNat 64 (hpS s₀ (hk s₀)).2)
-    (b := s₀.gpr .rcx + BitVec.ofNat 64 (hLen s₀ - 8)) (by rw [hP.rcx, hY.rax, eT]) (by
-      rw [hP.rdx, BitVec.add_assoc, BitVec.ofNat_add_ofNat, show hLen s₀ - 48 + 40 = hLen s₀ - 8 by omega_using [hL1]])
+  have ho := hok hp
+  have hk4 := ho.k4; have hk8 := ho.k8; have hω80 := ho.hi; have hL1 := ho.lo
+  have hsum := (hp_facts hp).2.2.2.1
+  have hle := ho.idxS_le (Nat.le_refl (hk s₀))
+  have c1 : (⟨s₀.gpr .rcx, hLen s₀⟩ : Region).Contains
+      (s₀.gpr .rcx + BitVec.ofNat 64 (hpS (hω s₀) (hk s₀) (hH s₀) (hk s₀)).2) 1 :=
+    Offset.contains_base _ (by omega_using [hle, hsum, hk4]) (by omega_using [hle, hω80])
+  have c2 : (⟨s₀.gpr .rcx, hLen s₀⟩ : Region).Contains (s₀.gpr .rcx + BitVec.ofNat 64 (hω s₀ + hk s₀ - 8)) 8 :=
+    Offset.contains_base _ (by omega_using [hL1, hsum]) (by omega_using [hω80, hk8])
+  refine WP.mono (hbpEnd_ok s (a := s₀.gpr .rcx + BitVec.ofNat 64 (hpS (hω s₀) (hk s₀) (hH s₀) (hk s₀)).2)
+    (b := s₀.gpr .rcx + BitVec.ofNat 64 (hω s₀ + hk s₀ - 8)) (by rw [hP.rcx, hP.y.rax, hpT_zero]) (by
+      rw [hP.rdx, BitVec.add_assoc, BitVec.ofNat_add_ofNat,
+        show hLen s₀ - 48 + 40 = hω s₀ + hk s₀ - 8 by omega_using [hL1, hsum]])
     (by rw [hP.wr, hp.2.1]; exact ⟨_, List.mem_singleton_self _, c1⟩)
     (by rw [hP.wr, hp.2.1]; exact ⟨_, List.mem_singleton_self _, c2⟩)
     (by rw [hP.wr, hP.rd, hp.2.1]; exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), c2⟩)) fun s' hm => ⟨?_, ?_⟩
-  · refine (bytesAt_eq (L := (hpS s₀ (hk s₀)).1.toList) (by rw [Array.length_toList, hA.size]) fun u hu => ?_).trans
-      (hintBitPack_eq _ _ _).symm
-    have eb : (hpS s₀ (hk s₀)).1.toList[u]'(by rw [Array.length_toList, hA.size]; exact hu) = bat (hpS s₀ (hk s₀)).1 u := by
-      rw [bat, Array.getElem?_eq_getElem (by rw [hA.size]; exact hu), Option.getD_some, Array.getElem_toList]
-    rw [eb]
-    -- The positions, with the byte at the index cleared.
-    have h1 : (s.mem.writeW (s₀.gpr .rcx + BitVec.ofNat 64 (hpS s₀ (hk s₀)).2) (0 : Byte)) (s₀.gpr .rcx + BitVec.ofNat 64 u) =
-        if u < (hpS s₀ (hk s₀)).2 then bat (hpS s₀ (hk s₀)).1 u else 0#8 := by
-      rw [mem_idx _ hlt hu (by omega_using [hL2])]
-      rcases Nat.lt_trichotomy u (hpS s₀ (hk s₀)).2 with h | h | h
-      · rw [ifn (by omega_using [h]), ifp h]; have := hY.lo u (by rw [eT]; exact h); rwa [eT] at this
-      · rw [ifp h, ifn (by omega_using [h])]; rfl
-      · rw [ifn (by omega_using [h]), ifn (by omega_using [h])]; exact hY.hi u (by rw [eT]; exact h) hu
-    rw [hm]
-    by_cases h8 : u < hLen s₀ - 8
-    · rw [writeW_byte_off _ _ _ _ (by
-        rw [show s₀.gpr .rcx + BitVec.ofNat 64 u - (s₀.gpr .rcx + BitVec.ofNat 64 (hLen s₀ - 8)) =
-          BitVec.ofNat 64 u - BitVec.ofNat 64 (hLen s₀ - 8) by bv_omega]
-        simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
-        omega_using [h8, hL2]), h1]
-      split
-      · rfl
-      · rename_i h; exact (hA.zero u (by omega_using [h]) (by omega_using [h8, hsum, hk8])).symm
-    · have hb : u - (hLen s₀ - 8) < 8 := by omega_using [hu, h8, e1]
-      have ea : s₀.gpr .rcx + BitVec.ofNat 64 u =
-          s₀.gpr .rcx + BitVec.ofNat 64 (hLen s₀ - 8) + BitVec.ofNat 64 (u - (hLen s₀ - 8)) := by
-        rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, show hLen s₀ - 8 + (u - (hLen s₀ - 8)) = u by omega_using [h8]]
-      rw [ea, writeW_byte _ _ _ (by omega_using [hb]) (by decide), BitVec.extractLsb'_or, hP.r9 _ hb,
-        show ∀ m : Mem, (m.readW (s₀.gpr .rcx + BitVec.ofNat 64 (hLen s₀ - 8)) 64).extractLsb' (8 * (u - (hLen s₀ - 8))) 8 =
-          m (s₀.gpr .rcx + BitVec.ofNat 64 (hLen s₀ - 8) + BitVec.ofNat 64 (u - (hLen s₀ - 8))) from
-          fun m => Mem.extractLsb'_read m _ (n := 8) hb, ← ea, h1]
-      by_cases h : u < hω s₀
-      · rw [ifp (by omega_using [h, hsum, h8, hL1]), BitVec.zero_or]
-        split
-        · rfl
-        · rename_i h'; exact (hA.zero u (by omega_using [h']) h).symm
-      · rw [ifn (by omega_using [h, hsum, h8, hL1]), ifn (by omega_using [h, hle]), BitVec.or_zero]
-        have := hA.cnt (u - hω s₀) (by omega_using [hu, hsum, h, e1])
-        rw [show hω s₀ + (u - hω s₀) = u by omega_using [h]] at this
-        rw [this, show u - (hLen s₀ - 8) + hk s₀ - 8 + 1 = u - hω s₀ + 1 by omega_using [h, hsum, h8, hL1]]
+  · have := ho.fin hP.y.y hP.r9
+    rw [← hm, hsum] at this
+    exact this
   · rw [hm]
-    exact (hY.frame.writeW (List.mem_singleton_self _) _ c1).writeW (List.mem_singleton_self _) _ c2
+    exact (hP.y.frame.writeW (List.mem_singleton_self _) _ c1).writeW (List.mem_singleton_self _) _ c2
 
 theorem hbpConsts_ok (s : State) (hax : s.gpr .rax = 0) :
     WP isa (.block hbpConsts) s fun s' => (Cst s' ∧ s'.gpr .r9 = 0 ∧ s'.mem = s.mem) ∧ Keep [.r8, .r9] s s' := by
@@ -1188,7 +857,7 @@ theorem hbp_wp :
   refine WP.seq (WP.seq (WP.mono (hbpConsts_ok s₁ ax₁) fun s₂ ⟨⟨hC, r9₂, m₂⟩, k₂⟩ => ?_))
   refine WP.loop (M := isa) (fun t s => ∃ i, i < hk s₀ ∧ t = hk s₀ - i ∧ HPInv s₀ i s)
     (fun t s ⟨i, hi, ht, hP⟩ => WP.mono (poly_ok hp hi hP) fun s' ⟨hP', hz⟩ => ?_) (hk s₀) s₂
-    ⟨0, by omega_using [hk4], rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hC, ⟨?_, ?_, ?_, ?_⟩⟩⟩
+    ⟨0, by omega_using [hk4], rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hC, ⟨?_, ?_, ?_⟩⟩⟩
   · have hc : isa.eval .ne s' = some (!decide (i + 1 = hk s₀)) := by
       show Option.map _ s'.zf = _; rw [hz]; rfl
     by_cases e : i + 1 = hk s₀
@@ -1200,14 +869,13 @@ theorem hbp_wp :
     apply BitVec.eq_of_toNat_eq
     have := (s₀.gpr .rsi).isLt
     rw [BitVec.toNat_ofNat]; omega_using [hrsi, hk8]
-  · rw [r9₂]; intro b hb; rw [ifp (by omega_using [hb])]; exact BitVec.extractLsb'_zero ..
+  · rw [r9₂]; exact cn_zero
   · rw [k₂.gpr (by decide), k₁.gpr (by decide)]
   · rw [k₂.gpr (by decide), dx₁]
   · rw [k₂.2.1, k₁.2.1]
   · rw [k₂.2.2, k₁.2.2]
   · rw [k₂.gpr (by decide), ax₁]; rfl
-  · exact fun _ h => absurd h (Nat.not_lt_zero _)
-  · rw [m₂]; exact fun u _ hu => hy₁ u hu
+  · rw [m₂]; exact ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun u _ hu => hy₁ u (by omega_using [hu, hsum])⟩
   · rw [m₂]; exact hf₁
 
 end
