@@ -225,6 +225,8 @@ def ZOp.asm : ZOp → String
   | .vpermw d a b => s!"vpermw {d.zname}, {a.zname}, {b.zname}"
   | .vpermt2d d a b => s!"vpermt2d {d.zname}, {a.zname}, {b.zname}"
   | .vpsrlvw d a b => s!"vpsrlvw {d.zname}, {a.zname}, {b.zname}"
+  | .vpermqv d a b => s!"vpermq {d.zname}, {a.zname}, {b.zname}"
+  | .vprolvq d a b => s!"vprolvq {d.zname}, {a.zname}, {b.zname}"
   | .vextracti32x4 d r n => s!"vextracti32x4 {d.name}, {r.zname}, {n.toNat}"
 
 /-- The name of the `xmm` register of a `VReg`. -/
