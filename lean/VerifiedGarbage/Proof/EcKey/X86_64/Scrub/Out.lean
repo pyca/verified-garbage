@@ -120,9 +120,9 @@ theorem validateOut :
     obtain rfl := List.eq_nil_of_length_eq_zero (Nat.succ.inj hlen)
     exact h
 
-theorem exchangeOut :
-    PostOut (Spec.Ecdh.Instance.exchangeContract I X86_64.abi stack)
-      ((Spec.Ecdh.Instance.exchangeSig I).retBits 64) :=
+theorem exchangeOut (words : Nat := Spec.EcKey.scratchWords) :
+    PostOut (Spec.Ecdh.Instance.exchangeContract I X86_64.abi stack words)
+      ((Spec.Ecdh.Instance.exchangeSig I words).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 3) hlen
     replace hlen := Nat.succ.inj hlen

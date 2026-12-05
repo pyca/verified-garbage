@@ -172,8 +172,8 @@ theorem ecdh_ct : ConstantTime isa ecdhAArch64.pre ecdhAArch64.pub exchangeP521 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) :
     Verified AArch64.target exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi) :=
-  Verified.of_correct (ecdh_a64 hL hI hO hK) ecdh_ct implies
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) :=
+  verified_wide (Verified.of_correct (ecdh_a64 hL hI hO hK) ecdh_ct implies)
 
 /-- ECDH over P-521 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeP521`), meets its contract in constant time and
@@ -181,9 +181,9 @@ returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi) 32 :=
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) 32 :=
   VG.AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521, verified := ecdh_verified hL hI hO hK } _
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _) (by dsimp only; lit_decide)
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _ Spec.Ecdh.P521.scratchWords) (by dsimp only; lit_decide)
 
 end VG.Proof.Ecdh.AArch64.P521

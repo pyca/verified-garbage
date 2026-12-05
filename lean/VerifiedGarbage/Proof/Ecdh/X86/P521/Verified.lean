@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Ecdsa.X86.P521.Verified
 public import VerifiedGarbage.Proof.Framework.X86.TaintMono
 public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Spec.Ecdh.Generic
+public import VerifiedGarbage.Proof.Ecdh.Widen
+public import VerifiedGarbage.Spec.Ecdh.P521
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Ecdh.X86.P521.Lit
 public import VerifiedGarbage.Impl.Ecdh.P521.X86
@@ -281,7 +283,7 @@ theorem ecdhWide_implies :
     Spec.P521.curve, Spec.EcKey.scratchWords, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, stackBelow, ecdhWide,
     ecdhX86, ex] [a0, a1, a2, a3, e, esp] using satState
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) :
     Verified X86.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86.abi 28) := by
   have hsat := ecdhWide_implies.sat_left
   have satLocal : ∃ s, ecdhX86.pre s := hsat.elim fun s h => ⟨_, ecdhWide_pre s h⟩
@@ -304,5 +306,60 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) :
     simpa only [ecdhWide, ecdhX86, arg_withRegions, State.withRegions_mem, State.withRegions_gpr] using h
   · intro s t _ _ h
     simpa only [ecdhWide, ecdhX86, arg_withRegions, State.withRegions_gpr] using h
+
+theorem argSlots_length : ∀ (ws : List Nat) (i : Nat), (X86.argSlots ws i).length = ws.length
+  | [], _ => rfl
+  | _ :: ws, i => by simp only [X86.argSlots, List.length_cons, argSlots_length ws]
+
+/-- The calling convention keeps all but the writable regions of a state
+that permits writing other regions. -/
+theorem narrows : Proof.Ecdh.Narrows X86.abi (fun s r w => s.withRegions r w) (·.rd) where
+  rd _ _ := rfl
+  wr _ _ _ := rfl
+  mem _ _ _ := rfl
+  ret _ _ _ := rfl
+  args ws f h s r w := by
+    simp only [X86.abi] at h
+    split at h
+    · cases h; rfl
+    · cases h
+  len ws f h s := by
+    simp only [X86.abi] at h
+    split at h
+    · cases h
+      simp only [List.length_map, List.length_zip, argSlots_length, Nat.min_self]
+    · cases h
+  argArea _ _ _ _ := rfl
+  reserved _ _ _ _ := rfl
+  wf _ _ _ _ _ h := h
+  pub _ _ _ _ _ _ h := h
+  sym f h s r w := by
+    simp only [X86.abi, Option.some.injEq] at h
+    subst h
+    rfl
+
+/-- A state satisfying the precondition with `vg_ecdh_p521`'s working space. -/
+def satStateW : State := { satState with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩, ⟨0x20004, 16⟩] }
+
+theorem satW : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86.abi 28
+    Spec.Ecdh.P521.scratchWords).pre s := by
+  have a0 : arg satStateW 0 = 0x1000 := by decide
+  have a1 : arg satStateW 1 = 0x2000 := by decide
+  have a2 : arg satStateW 2 = 0x3000 := by decide
+  have a3 : arg satStateW 3 = 0x8000 := by decide
+  have e : argAddr satStateW 0 = 0x20004 := by decide
+  have esp : satStateW.gpr .esp = 0x20000 := rfl
+  sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract, Spec.Ecdh.Instance.exchangeSig,
+    Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, stackBelow,
+    satStateW, satState] [a0, a1, a2, a3, e, esp] using satStateW
+
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) :
+    Verified X86.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86.abi 28
+      Spec.Ecdh.P521.scratchWords) :=
+  Verified.widen (ecdh_verified8 hL) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+    (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).2)
+    (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).1)
+    (fun _ _ _ h => Proof.Ecdh.post_narrow narrows h)
+    (fun _ _ _ _ h => Proof.Ecdh.pub_narrow narrows h) satW
 
 end VG.Proof.Ecdh.X86.P521

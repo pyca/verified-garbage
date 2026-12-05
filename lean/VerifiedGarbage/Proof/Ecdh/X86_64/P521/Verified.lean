@@ -155,9 +155,10 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
-    Verified X86_64.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8) :=
-  Verified.of_inline_ct ecdh_inlineOk (ecdh_x86 hL hI hO) ecdh_ct implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+    Verified X86_64.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8
+      Spec.Ecdh.P521.scratchWords) :=
+  verified_wide (Verified.of_inline_ct ecdh_inlineOk (ecdh_x86 hL hI hO) ecdh_ct implies8
+    (fun _ h => Sig.clear_of_pre h) ecdh_patch) satW8
 
 /-! ## Without secret residue -/
 
@@ -173,7 +174,8 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstra
     { code := exchangeP521
       stack := 8
       verified := ecdh_verified hL hI hO
-      spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
+      spSafe := exchange_codeSp } .sse
+      (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
 
 theorem exchange_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP521.all (fun i => !VG.X86_64.isa.writesSp i) = true :=

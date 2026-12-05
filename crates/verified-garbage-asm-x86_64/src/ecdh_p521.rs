@@ -17,13 +17,13 @@ pub const VG_ECDH_P521_IFMA_FEATURES: verified_garbage_cpu::Features = verified_
 /// * `out` must be valid for reads and writes of 66 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `peer` must be valid for reads of 133 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
 /// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx512f`, `avx512vl`, `bmi2`, `avx`, `avx2`, `adx` and `avx512ifma` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521_ifma(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521_ifma(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SYnISYnRSInxSIPCAQ=="
 call {vg_p521_setup}
@@ -103,13 +103,13 @@ pub const VG_ECDH_P521_AVX2_FEATURES: verified_garbage_cpu::Features = verified_
 /// * `out` must be valid for reads and writes of 66 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `peer` must be valid for reads of 133 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
 /// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521_avx2(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521_avx2(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SYnISYnRSInxSIPCAQ=="
 call {vg_p521_setup}
@@ -186,12 +186,12 @@ call {vg_p521_mul_mod_p_adx}
 /// * `out` must be valid for reads and writes of 66 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `peer` must be valid for reads of 133 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
 /// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SYnISYnRSInxSIPCAQ=="
 call {vg_p521_setup}

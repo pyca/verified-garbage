@@ -14,12 +14,12 @@
 /// * `out` must be valid for reads and writes of 66 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `peer` must be valid for reads of 133 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
 /// * None of `out`, `d`, `peer` and `scratch` may wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_ecdh_p521(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_ecdh_p521(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "AADG+QgA5vumAgh8EAAG+Hgbbnx4M8N8OgAgOShMBH34CAP5MgAgOShMBH0ACQP5KgAgOShMBH0ICQP5IgAgOShMBH0QCQP5GgAgOShMBH0YCQP5EgAgOShMBH0gCQP5CgAgOShMBH0oCQP5AgAgOShMBH0wCQP5AAAgOShMBH0ghAh5OAkD+ToAIDkoTAR9QAkD+TIAIDkoTAR9SAkD+SoAIDkoTAR9UAkD+SIAIDkoTAR9WAkD+RoAIDkoTAR9YAkD+RIAIDkoTAR9aAkD+QoAIDkoTAR9cAkD+QIAIDkoTAR9eAkD+QAAIDkoTAR9IIQIeYAJA/k6ACA5KEwEfYgJA/kyACA5KEwEfZAJA/kqACA5KEwEfZgJA/kiACA5KEwEfaAJA/kaACA5KEwEfagJA/kSACA5KEwEfbAJA/kKACA5KEwEfbgJA/kCACA5KEwEfcAJA/kAACA5KEwEfSCECHnICQP5pgJofQ=="
 bcl 20, 31, 2f
