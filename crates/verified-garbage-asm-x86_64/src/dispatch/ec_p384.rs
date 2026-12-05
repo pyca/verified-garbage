@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ec_p384_public_key_ifma` if the CPU supports its features (`VG_EC_P384_PUBLIC_KEY_IFMA_FEATURES`); `vg_ec_p384_public_key_adx` if the CPU supports its features (`VG_EC_P384_PUBLIC_KEY_ADX_FEATURES`); or else `vg_ec_p384_public_key`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ec_p384_public_key_ifma` if the CPU supports its features (`VG_EC_P384_PUBLIC_KEY_IFMA_FEATURES`); `vg_ec_p384_public_key_avx2` if the CPU supports its features (`VG_EC_P384_PUBLIC_KEY_AVX2_FEATURES`); or else `vg_ec_p384_public_key`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -35,10 +35,10 @@ pub unsafe fn vg_ec_p384_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, ou
         {
             return crate::ec_p384::vg_ec_p384_public_key_ifma;
         }
-        if const { verified_garbage_cpu::target_contains(crate::ec_p384::VG_EC_P384_PUBLIC_KEY_ADX_FEATURES) }
-            || cpu.contains(crate::ec_p384::VG_EC_P384_PUBLIC_KEY_ADX_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::ec_p384::VG_EC_P384_PUBLIC_KEY_AVX2_FEATURES) }
+            || cpu.contains(crate::ec_p384::VG_EC_P384_PUBLIC_KEY_AVX2_FEATURES)
         {
-            return crate::ec_p384::vg_ec_p384_public_key_adx;
+            return crate::ec_p384::vg_ec_p384_public_key_avx2;
         }
         crate::ec_p384::vg_ec_p384_public_key
     }

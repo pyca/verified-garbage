@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521JointAvx2
+public import VerifiedGarbage.Impl.Fe48.X86_64.CombAvx2
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Comb
 
 /-!
@@ -33,51 +34,18 @@ def KC : Nat := 2560
 def EN : Nat := 2880
 def KD : Nat := 3024
 
-/-! ## The addition -/
+/-! ## The addition (`CombAvx2.lean`) -/
 
-/-- A limb of the second factor, and the registers a block has for a while. -/
-def y : Nat := 9
-def t (k : Nat) : Nat := 10 + k
-
-/-- `a`, with the bits of the mask `m` of `x - a` added: `x` where the mask is all ones, else `a`. -/
-def keepIn (a x : Nat) : List Instr :=
-  [Vec.avx2.psb (t 2) x a, .vop (.vbin .vpand .l256 (yr (t 2)) (yr (t 2)) (yr 13)), Vec.avx2.pad a a (t 2)]
-
-/-- `[ZZ, ZZZ, R, P]` by `[x', y', R, P]`, for the next entry `(x', y')` in slot `SE`. -/
-def madd1 : List Instr := Vec.avx2.limbsY 9 [(29, 12)] fun bl i =>
-  [Vec.avx2.lds 9 SLOTS i SA i, Vec.avx2.lds 9 SLOTS (t 0) SB i, Vec.avx2.lds 9 SLOTS y SE i, bl i (t 0) 29, bl y (t 0) 29]
-
-/-- After `[ZZ x', ZZZ y', R², P²]`: `[ZZ x', ZZ, X, P]` by `P²`. -/
-def madd2 : List Instr := Vec.avx2.limbsY 9 [(31, 1), (30, 8)] fun bl i =>
-  [Vec.avx2.sts 9 SLOTS SE i i, Vec.avx2.prm y i 3 3 3 3, Vec.avx2.lds 9 SLOTS (t 0) SA i, Vec.avx2.prm (t 0) (t 0) 0 0 3 0,
-    Vec.avx2.lds 9 SLOTS (t 1) SB i, bl (t 0) (t 1) 30, bl (t 0) i 31, Vec.avx2.mov i (t 0)]
-
-/-- After `[ZZ' x', ZZ', X P², P³]`: `[ZZZ, ZZZ y', R, Y]` by `[P³, P³, X P² - X', P³]`. -/
-def madd3 : List Instr := Vec.avx2.limbsY 9 [(29, 2), (30, 4)] fun bl i =>
-  [Vec.avx2.prm y i 3 3 3 3, Vec.avx2.pad (t 0) i i, Vec.avx2.pad (t 0) (t 0) y, Vec.avx2.lds 9 SLOTS (t 1) SE i,
-    Vec.avx2.psb (t 0) (t 1) (t 0), Vec.avx2.psb (t 2) i (t 0), bl y (t 2) 30, bl i (t 0) 30, Vec.avx2.sts 9 SLOTS ST i i,
-    Vec.avx2.lds 9 SLOTS (t 0) SA i, Vec.avx2.prm (t 0) (t 0) 1 1 1 2, bl (t 0) (t 1) 29, Vec.avx2.lds 9 SLOTS (t 2) SB i,
-    bl (t 0) (t 2) 30, Vec.avx2.mov i (t 0)]
-
-/-- After `[ZZZ', ZZZ' y', R (X P² - X'), Y P³]`: the sum, or the accumulator before by the mask at `KC + 160`, and its
-`[_, _, R', P']` for `(x', y')`. -/
-def madd4 : List Instr := .vmovdquLoad .l256 (yr 13) (at_ .r10 160) :: Vec.avx2.limbs 9 [(27, 2), (28, 4), (29, 1)] fun bl _ i =>
-  [Vec.avx2.lds 9 SLOTS (t 0) ST i, Vec.avx2.mov (t 1) (t 0), bl (t 1) i 29, Vec.avx2.prm (t 1) (t 1) 1 0 2 2,
-    Vec.avx2.prm (t 2) i 3 3 3 3, Vec.avx2.psb (t 2) i (t 2), bl (t 1) (t 2) 28, Vec.avx2.lds 9 SLOTS (t 2) SA i] ++
-  keepIn (t 1) (t 2) ++ [Vec.avx2.sts 9 SLOTS SA i (t 1), bl (t 0) i 27, Vec.avx2.lds 9 SLOTS (t 2) SE i] ++ keepIn (t 0) (t 2) ++
-  [Vec.avx2.prm (t 0) (t 0) 1 1 1 0, Vec.avx2.psb (t 0) (t 0) (t 1), Vec.avx2.sts 9 SLOTS SB i (t 0)]
-
-def madd : Prog isa :=
-  .seq (.block madd1) <| .seq mul4 <| .seq (.block madd2) <| .seq mul4 <| .seq (.block madd3) <| .seq mul4 (.block madd4)
-
-/-- `[X, Y, ZZ, _]` by `[ZZZ, ZZ, ZZZ, _]`: projective coordinates. -/
-def out : List Instr := Vec.avx2.limbsY 9 [] fun _ i =>
-  [Vec.avx2.lds 9 SLOTS i SA i, Vec.avx2.prm y i 1 0 1 1, Vec.avx2.prm i i 3 2 0 0]
+def madd1 : List Instr := CombAvx2.madd1 9 SLOTS
+def madd2 : List Instr := CombAvx2.madd2 9 SLOTS
+def madd3 : List Instr := CombAvx2.madd3 9 SLOTS
+def madd4 : List Instr := CombAvx2.madd4 9 SLOTS 160
+def madd : Prog isa := CombAvx2.madd 9 SLOTS 160 mul4
+def out : List Instr := CombAvx2.out 9 SLOTS
 
 /-! ## The entries -/
 
-/-- The magnitude in `r8`, and `r12` all ones if it is zero. -/
-def index : List Instr := [.mov .r8 (.reg .rax), .alu .cmp .r8 (.imm 1), .alu .sbb .r12 (.reg .r12)]
+def index : List Instr := CombAvx2.index
 
 /-- The point of digit `rbx` into slot `SE`, as `(x, y, 0, 0)`: its entry selected to `EN` (zeros for a digit of zero), and
 its limbs. -/
@@ -98,13 +66,10 @@ def set : List Instr :=
       Vec.avx2.sts 9 SLOTS SB i i]) ++
     ([.alu32 .xor .r12 (.reg .r12), .alu .sub .r12 (.imm 1)] : List Instr)
 
-/-- The mask for the next addition from `r12`. -/
-def putKeep : List Instr := (List.range 4).map fun i => .store (at_ .r10 (160 + 8 * i)) .r12
+def putKeep : List Instr := CombAvx2.putKeep 160
 
 /-- The point of digit `rbx` added, and the next one selected, if there is one. -/
-def step : Prog isa :=
-  .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 75)] : List Instr))) <|
-  .seq (.ite .e (.block []) point) <| .seq madd (.block [.alu .cmp .rbx (.imm 75)])
+def step : Prog isa := CombAvx2.step 9 SLOTS 160 75 point mul4
 
 /-- The odd scalar, the constants and the first digit. -/
 def init : List Instr :=

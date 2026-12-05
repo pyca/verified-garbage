@@ -568,10 +568,6 @@ pub(crate) mod vg_p384_double_ifma;
 pub(crate) mod vg_p384_double_in;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_mul4_avx2.rs"]
-pub(crate) mod vg_p384_mul4_avx2;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_result_avx2.rs"]
 pub(crate) mod vg_p384_result_avx2;
 
