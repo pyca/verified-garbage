@@ -239,11 +239,12 @@ def VReg.zname (r : VReg) : String := "z" ++ (r.name.drop 1).toString
 
 def EBinOp.name : EBinOp → String
   | .vpaddq => "vpaddq" | .vpsubq => "vpsubq" | .vpxorq => "vpxorq" | .vpandq => "vpandq" | .vporq => "vporq"
+  | .vpshufb => "vpshufb"
 
 /-- The mnemonics of `Evex.lean`, which the assembler encodes with EVEX for
 `ymm16`–`ymm31` and may encode with VEX for the others where a VEX form with
 the same operation exists (`vpaddq`, `vpsubq`, `vpermq`, `vpbroadcastq`,
-`vmovq`, the logical shifts): the VEX.256 forms compute the same 256 bits and zero bits
+`vmovq`, `vpshufb`, the logical shifts): the VEX.256 forms compute the same 256 bits and zero bits
 `MAXVL-1:256` too (see `State.setV`). -/
 def EOp.asm : EOp → String
   | .bin op d a b => s!"{op.name} {d.yname}, {a.yname}, {b.yname}"

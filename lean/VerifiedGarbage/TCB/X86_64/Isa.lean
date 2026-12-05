@@ -619,7 +619,8 @@ and VAESDEC/VAESDECLAST (`EVEX.512.66.0F38.WIG DC/DD/DE/DF /r`) require
 VAES and AVX512F; EVEX.512
 VPCLMULQDQ (`EVEX.512.66.0F3A.WIG 44 /r ib`) requires VPCLMULQDQ and
 AVX512F. EVEX.512 VPSHUFB (`EVEX.512.66.0F38.WIG 00 /r`), VPSLLDQ and
-VPSRLDQ (`EVEX.512.66.0F.WIG 73 /7 ib`, `/3 ib`) require AVX512BW.
+VPSRLDQ (`EVEX.512.66.0F.WIG 73 /7 ib`, `/3 ib`) require AVX512BW, and
+EVEX.256 VPSHUFB (`EVEX.256.66.0F38.WIG 00 /r`) AVX512VL and AVX512BW.
 
 Word additions: SDM Vol. 2, the opcode tables' "CPUID Feature Flag": the
 EVEX.512 VPERMW (`EVEX.512.66.0F38.W1 8D /r`) and VPSRLVW
@@ -691,9 +692,11 @@ def Instr.requires : Instr → List String
     ["avx512ifma", "avx512vl"]
   | .vop (.vprold ..) | .vop (.vpternlogd ..) | .vop (.vprorq ..) => ["avx512f", "avx512vl"]
   | .eop (.vpmadd52 ..) | .evMadd52Load .. => ["avx512ifma", "avx512vl"]
+  | .eop (.bin .vpshufb ..) => ["avx512bw", "avx512vl"]
   | .eop (.vmovq ..) | .eop (.vmovqx ..) => ["avx512f"]
   | .eop _ | .evLoad .. | .evStore .. | .evBroadcastLoad .. => ["avx512f", "avx512vl"]
   | .e5op (.vpmadd52 ..) => ["avx512ifma", "avx512f"]
+  | .e5op (.bin .vpshufb ..) => ["avx512bw", "avx512f"]
   | .e5op _ | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. => ["avx512f"]
   | _ => []
 
