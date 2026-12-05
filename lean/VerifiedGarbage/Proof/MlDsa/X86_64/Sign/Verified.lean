@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Inv
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Top
 public import VerifiedGarbage.Spec.MlDsa.Contract
 import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
+import VerifiedGarbage.Proof.Sha3.X86_64.Instances
 
 /-!
 # ML-DSA signing on x86-64: verified
@@ -47,16 +48,18 @@ theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 
     (h10 : mc B.lowBits = true) (h11 : mc B.normLt = true) (h12 : mc B.makeHint = true)
     (h13 : mc B.dot4 = true) (h14 : mc B.dot5 = true) (h15 : mc B.dot7 = true)
     (h16 : mc B.addWin = true) (h18 : mc B.bitPack = true)
-    (h19 : mc B.bitUnpack = true) (h20 : mc B.expandMask8 = true) (p : Params)
+    (h19 : mc B.bitUnpack = true) (h20 : mc B.expandMask8 = true) {K : Impl.Sha3.X86_64.Stream.Callee}
+    (h21 : mc (Impl.Sha3.X86_64.Stream.absorbWith K) = true) (h22 : mc (Impl.Sha3.X86_64.Stream.padWith K) = true)
+    (h23 : mc (Impl.Sha3.X86_64.Stream.squeezeWith K) = true) (p : Params)
     (vs : Bool := false) :
-    Same m (Impl.MlDsa.X86_64.Sign.sign (primsWith B vs) p) (Impl.MlDsa.X86_64.Sign.sign (primsWith .empty vs) p) := by
-  have hd : mc ((primsWith B vs).dot p.ℓ) = true := by
+    Same m (Impl.MlDsa.X86_64.Sign.sign (primsWith B vs K) p) (Impl.MlDsa.X86_64.Sign.sign (primsE vs) p) := by
+  have hd : mc ((primsWith B vs K).dot p.ℓ) = true := by
     unfold Prims.dot; split
     · exact h13
     · split
       · exact h14
       · exact h15
-  have he : (primsWith Backend.empty vs).dot p.ℓ = .block [] := by
+  have he : (primsE vs).dot p.ℓ = .block [] := by
     unfold Prims.dot; split
     · rfl
     · split <;> rfl
@@ -65,7 +68,7 @@ theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 
   all_goals exact Same.callV' hm hd he _ _ _ _ _
 
 theorem sign0_ctlC {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
-    ctlC (Impl.MlDsa.X86_64.Sign.sign (primsWith .empty vs) p) = true := by
+    ctlC (Impl.MlDsa.X86_64.Sign.sign (primsE vs) p) = true := by
   rcases h3 with rfl | rfl | rfl <;> cases vs
   · exact (by lit_decide : ctlC sign44 = true)
   · exact (by lit_decide : ctlC sign44V = true)
@@ -75,7 +78,7 @@ theorem sign0_ctlC {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
   · exact (by lit_decide : ctlC sign87V = true)
 
 theorem sign0_sp {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
-    (Impl.MlDsa.X86_64.Sign.sign (primsWith .empty vs) p).allInstrs (fun i => !isa.writesSp i) = true := by
+    (Impl.MlDsa.X86_64.Sign.sign (primsE vs) p).allInstrs (fun i => !isa.writesSp i) = true := by
   rcases h3 with rfl | rfl | rfl <;> cases vs
   · exact (by lit_decide : sign44.allInstrs (fun i => !isa.writesSp i) = true)
   · exact (by lit_decide : sign44V.allInstrs (fun i => !isa.writesSp i) = true)
@@ -84,16 +87,19 @@ theorem sign0_sp {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
   · exact (by lit_decide : sign87.allInstrs (fun i => !isa.writesSp i) = true)
   · exact (by lit_decide : sign87V.allInstrs (fun i => !isa.writesSp i) = true)
 
-variable (v : ArithImpl) {p : Params} (h3 : Ok3 p) (vs : Bool := false)
+variable (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (h3 : Ok3 p) (vs : Bool := false)
 include h3
 
-theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs) p) = true :=
+theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs Q.callee) p) = true :=
   ctlOk_of_ctlC (Same.ok (sign_same Comp.ctlC v.ok.ntt.ctl v.ok.invNtt.ctl v.ok.mul.ctl
     v.ok.add.ctl v.ok.sub.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highPack.ctl v.ok.lowBits.ctl
     v.ok.normLt.ctl v.ok.makeHint.ctl (v.ok.dot 4 (.inl rfl)).ctl (v.ok.dot 5 (.inr (.inl rfl))).ctl
-    (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl v.ok.expandMask8.ctl p vs) (sign0_ctlC h3 vs))
+    (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl v.ok.expandMask8.ctl
+    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).1)
+    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.1)
+    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) p vs) (sign0_ctlC h3 vs))
 
-theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs) p).all (fun i => !isa.writesSp i) = true :=
+theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs Q.callee) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.mul.sp)
     (Code.allInstrs_of_all v.ok.add.sp)
@@ -105,6 +111,9 @@ theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs) p).all 
     (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp)
     (Code.allInstrs_of_all v.ok.addWin.sp)
     (Code.allInstrs_of_all v.ok.bitPack.sp) (Code.allInstrs_of_all v.ok.bitUnpack.sp)
-    (Code.allInstrs_of_all v.ok.expandMask8.sp) p vs) (sign0_sp h3 vs))
+    (Code.allInstrs_of_all v.ok.expandMask8.sp)
+    (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).1)
+    (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.1)
+    (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.2) p vs) (sign0_sp h3 vs))
 
 end VG.Proof.MlDsa.X86_64.Sign

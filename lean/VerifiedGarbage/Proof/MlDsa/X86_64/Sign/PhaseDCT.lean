@@ -837,10 +837,10 @@ theorem decT0_ok {i : Nat} (hi : i < p.k) {s : State} (hs : ID p D SL σ p.ℓ p
   rw [sk_slice hs.im.st ck, e] at hq
   exact hq
 
-theorem rpp_ok {s : State} (hs : ID p D SL σ p.ℓ p.k p.k s) : WP isa rpp s (IK p D SL σ) := by
+theorem rpp_ok {s : State} (hs : ID p D SL σ p.ℓ p.k p.k s) : WP isa (rpp P) s (IK p D SL σ) := by
   unfold rpp
   obtain ⟨_, _, _, h4, h5, _, _, hsk⟩ := dChk_spec hc
-  refine WP.mono (shake_ok (sgB_bases p) hP.hD h4 hs.im.st.lay) fun s4 ⟨hP4, _, hb⟩ =>
+  refine WP.mono (shake_ok hP.kok (sgB_bases p) hP.hD h4 hs.im.st.lay) fun s4 ⟨hP4, _, hb⟩ =>
     ⟨hs.step hP4 h5, ?_⟩
   rw [hP4.pa (by decide), hb]
   simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil]
@@ -1257,6 +1257,6 @@ theorem decode_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc :
           ⟨h.im, h.s1, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩)
       fun x y h => by rwa [Nat.zero_add] at h
   · exact liftT (fun _ _ h => h.im.st) (fun _ _ _ h => rpp_ok hP hc h)
-      (RelCT.mono (shake_tr (sgB_bases p) hP.hD hs.2.2.2.1) (fun _ _ h => h) fun _ _ _ => trivial)
+      (RelCT.mono (shake_tr hP.kok (sgB_bases p) hP.hD hs.2.2.2.1) (fun _ _ h => h) fun _ _ _ => trivial)
 
 end VG.Proof.MlDsa.X86_64.Sign

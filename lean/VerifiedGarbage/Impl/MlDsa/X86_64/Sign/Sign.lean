@@ -150,7 +150,7 @@ def decT0 (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.rbp, skT0 p i) 416 4095 4096 (t0P p i)) (nttAt P (t0P p i))
 
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`. -/
-def rpp : Prog isa := shakeAt [((.rbp, 32), 32), ((.r13, 0), 32), ((.r12, 0), 64)] (sc oMS) 64
+def rpp : Prog isa := shakeAt P [((.rbp, 32), 32), ((.r13, 0), 32), ((.r12, 0), 64)] (sc oMS) 64
 
 /-! ### An iteration -/
 
@@ -212,7 +212,7 @@ def maskY : Prog isa :=
 def commit : Prog isa :=
   .seq (refill P p) (.seq (maskY P p)
     (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
-      (shakeAt [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
+      (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
 
 /-- What `vg_mldsa_add_windows` adds to the coefficients of a table, which are then not negative
 and at most twice this. -/
@@ -303,7 +303,7 @@ def t0s : Prog isa := .seq (.block testFlag) (.ite .ne (copyKey p) (seqR (decT0 
 
 /-- The tables of `s₁` and `s₂`, `t̂₀` and `ρ″`. -/
 def decode : Prog isa :=
-  .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k) (.seq (t0s P p) rpp))
+  .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k) (.seq (t0s P p) (rpp P)))
 
 /-- Once `Â` is sampled: the private key, the loop, and the signature if the
 loop succeeded. -/

@@ -5,7 +5,7 @@
 // gives.
 
 vg_mldsa44_sign_with_cache_avx512:
-	lea rsp, [rsp-120]
+	lea rsp, [rsp-152]
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
@@ -36,7 +36,13 @@ vg_mldsa44_sign_with_cache_avx512:
 	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_mldsa_bit_pack_avx2}
 	mov QWORD PTR [rsp+112], rax
+	lea rax, {vg_keccak_absorb_scratch_avx512}
+	mov QWORD PTR [rsp+120], rax
+	lea rax, {vg_keccak_pad_scratch_avx512}
+	mov QWORD PTR [rsp+128], rax
+	lea rax, {vg_keccak_squeeze_scratch_avx512}
+	mov QWORD PTR [rsp+136], rax
 	call {vg_mldsa44_sign_with_cache_body}
-	lea rsp, [rsp+120]
+	lea rsp, [rsp+152]
 	ret
 	.p2align 6

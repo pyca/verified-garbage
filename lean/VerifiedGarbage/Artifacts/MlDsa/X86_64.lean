@@ -95,40 +95,40 @@ namespace VG.Artifacts.MlDsa.X86_64.Sign
 open VG
 open VG.Proof.MlDsa.X86_64 (ArithImpl)
 
-def artifactsFor (v : ArithImpl) : List (Artifact X86_64.target) := [
+def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (Artifact X86_64.target) := [
   Spec.MlDsa.sign44Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signEntry v.level (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa44 0
-    verified := Proof.MlDsa.X86_64.SignScrub.sign44_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.sign44_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 0
+    verified := Proof.MlDsa.X86_64.SignScrub.sign44_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.sign44_spSafe v k },
   Spec.MlDsa.sign65Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signEntry v.level (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa65 0
-    verified := Proof.MlDsa.X86_64.SignScrub.sign65_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.sign65_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 0
+    verified := Proof.MlDsa.X86_64.SignScrub.sign65_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.sign65_spSafe v k },
   Spec.MlDsa.sign87Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signEntry v.level (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa87 0
-    verified := Proof.MlDsa.X86_64.SignScrub.sign87_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.sign87_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 0
+    verified := Proof.MlDsa.X86_64.SignScrub.sign87_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.sign87_spSafe v k },
   Spec.MlDsa.preparedSign44Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signEntry v.level (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa44 1
-    verified := Proof.MlDsa.X86_64.SignScrub.preparedSign44_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSign44_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 1
+    verified := Proof.MlDsa.X86_64.SignScrub.preparedSign44_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSign44_spSafe v k },
   Spec.MlDsa.preparedSign65Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signEntry v.level (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa65 1
-    verified := Proof.MlDsa.X86_64.SignScrub.preparedSign65_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSign65_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 1
+    verified := Proof.MlDsa.X86_64.SignScrub.preparedSign65_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSign65_spSafe v k },
   Spec.MlDsa.preparedSign87Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signEntry v.level (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa87 1
-    verified := Proof.MlDsa.X86_64.SignScrub.preparedSign87_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSign87_spSafe v }]
+    code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 1
+    verified := Proof.MlDsa.X86_64.SignScrub.preparedSign87_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSign87_spSafe v k }]
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.MlDsaArith.X86_64.variants.flatMap fun v => artifactsFor v
+  VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k
 
 end VG.Artifacts.MlDsa.X86_64.Sign
 
@@ -138,40 +138,40 @@ namespace VG.Artifacts.MlDsa.X86_64.SignMessage
 open VG
 open VG.Proof.MlDsa.X86_64 (ArithImpl)
 
-def artifactsFor (v : ArithImpl) : List (Artifact X86_64.target) := [
+def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (Artifact X86_64.target) := [
   Spec.MlDsa.signMessage44Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signMessage v.level (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa44 0
-    verified := Proof.MlDsa.X86_64.SignScrub.signMessage44_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage44_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 0
+    verified := Proof.MlDsa.X86_64.SignScrub.signMessage44_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage44_spSafe v k },
   Spec.MlDsa.signMessage65Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signMessage v.level (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa65 0
-    verified := Proof.MlDsa.X86_64.SignScrub.signMessage65_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage65_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 0
+    verified := Proof.MlDsa.X86_64.SignScrub.signMessage65_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage65_spSafe v k },
   Spec.MlDsa.signMessage87Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signMessage v.level (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa87 0
-    verified := Proof.MlDsa.X86_64.SignScrub.signMessage87_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage87_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 0
+    verified := Proof.MlDsa.X86_64.SignScrub.signMessage87_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage87_spSafe v k },
   Spec.MlDsa.preparedSignMessage44Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signMessage v.level (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa44 1
-    verified := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage44_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage44_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 1
+    verified := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage44_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage44_spSafe v k },
   Spec.MlDsa.preparedSignMessage65Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signMessage v.level (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa65 1
-    verified := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage65_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage65_spSafe v },
+    code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 1
+    verified := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage65_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage65_spSafe v k },
   Spec.MlDsa.preparedSignMessage87Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.signMessage v.level (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true) Spec.MlDsa.mlDsa87 1
-    verified := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage87_scrubbed v
-    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage87_spSafe v }]
+    code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 1
+    verified := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage87_scrubbed v k
+    spSafe := Proof.MlDsa.X86_64.SignScrub.preparedSignMessage87_spSafe v k }]
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.MlDsaArith.X86_64.variants.flatMap fun v => artifactsFor v
+  VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k
 
 end VG.Artifacts.MlDsa.X86_64.SignMessage
 

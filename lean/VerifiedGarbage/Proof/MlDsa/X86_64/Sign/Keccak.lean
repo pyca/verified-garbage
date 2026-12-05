@@ -40,11 +40,24 @@ namespace VG.Proof.MlDsa.X86_64.Sign
 variable {SL : List String}
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Sign
-open VG.Proof.MlKem.X86_64 (Keep WP.keep AbsorbArgs PadArgs SqueezeArgs absorb_pre pad_pre squeeze_pre absorb_call
-  pad_call squeeze_call)
+open VG.Proof.MlKem.X86_64 (Keep WP.keep AbsorbArgs PadArgs SqueezeArgs absorb_pre pad_pre squeeze_pre absorbWith_call
+  padWith_call squeezeWith_call)
 open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt stateAt rates absorb pad squeezeFrom Repr)
+
+/-! ## The sponge functions -/
+
+/-- The sponge functions of `P` are those of the permutation `Q`, which the
+words 15 to 17 above the return address name (`slotNames`) when `P` calls
+them by their addresses. -/
+structure KOk (P : Prims) (SL : List String) (Q : Proof.Sha3.X86_64.Permutation) : Prop where
+  absorb : P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee
+  pad : P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee
+  squeeze : P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee
+  absorbSl : P.viaSlots = true → SL[15]? = some ("vg_keccak_absorb_scratch" ++ P.ksfx)
+  padSl : P.viaSlots = true → SL[16]? = some ("vg_keccak_pad_scratch" ++ P.ksfx)
+  squeezeSl : P.viaSlots = true → SL[17]? = some ("vg_keccak_squeeze_scratch" ++ P.ksfx)
 
 /-! ## Checks -/
 
@@ -185,21 +198,24 @@ theorem kabsOk {bs : List (Reg × Nat)} {src : Ptr} {len rate pos : Nat} (hc : k
     decide_eq_true (show len < 2 ^ 32 by omega_arith)]
   decide
 
-theorem kabs_ok {s : State} (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem kabs_ok {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q) {s : State}
+    (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
     {src : Ptr} {len rate pos : Nat} (hc : kabsChk (rbs ++ wbs) src len = true) (hrate : rate ∈ rates)
     (hpos : pos < rate) :
-    WP isa (kabs src len rate pos) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640)] ∧
+    WP isa (kabs P src len rate pos) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       ∀ msg, Repr s.mem (pa s (sc 0)) rate msg → pos = msg.length % rate →
         Repr s'.mem (pa s (sc 0)) rate (msg ++ bytesAt s.mem (pa s src) len) := by
   obtain ⟨w0, w1, _, _, _⟩ := kChk_spec hk
   obtain ⟨is, _, _, _, _, _⟩ := kabsChk_spec hc
+  refine WP.callV_of L (kabsOk hc hrate hpos) hK.absorbSl ?_
+  rw [hK.absorb]
   refine VG.X86_64.WP.of_syms ?_
   refine WP.seq (WP.mono (setArgs_ok _ (kabsOk hc hrate hpos) s) fun s1 ⟨⟨hA, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have cW : Covers [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] s1.wr := by
     rw [k.2.2]; exact Covers.cons (L.cW w0) (L.cW w1)
-  refine absorb_call (kabsArgs L hD hk hc hrate hpos hA hsp)
+  refine absorbWith_call Q (kabsArgs L hD hk hc hrate hpos hA hsp)
     (Covers.append_left (by rw [k.2.1, k.2.2]; exact L.cR is) (Covers.right cW)) cW
     fun s' hrd hwr hcs hf hR _ => fun hsy => ⟨⟨hrd.trans k.2.1, hwr.trans k.2.2,
       fun r hr => by rw [hcs r (bases_cs r hr), k.gpr (argRegs_cs r (bases_cs r hr))],
@@ -215,12 +231,15 @@ theorem kabs_ok {s : State} (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk 
     rw [← hm] at hmsg ⊢
     exact hR msg hmsg hpos'
 
-theorem kabs_tr (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true) {src : Ptr} {len rate pos : Nat}
+theorem kabs_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q) (hD : 24 ≤ D)
+    (hk : kChk (rbs ++ wbs) wbs = true) {src : Ptr} {len rate pos : Nat}
     (hc : kabsChk (rbs ++ wbs) src len = true) (hrate : rate ∈ rates) (hpos : pos < rate) :
-    RelCT isa (LRel D SL rbs wbs) (kabs src len rate pos) fun _ _ => True := by
+    RelCT isa (LRel D SL rbs wbs) (kabs P src len rate pos) fun _ _ => True := by
   obtain ⟨w0, w1, i0, i1, _⟩ := kChk_spec hk
   obtain ⟨is, _, _, _, _, _⟩ := kabsChk_spec hc
-  refine callP_tr Proof.Sha3.X86_64.Stream.Absorb.absorb_correct Proof.Sha3.X86_64.Stream.Absorb.absorb_ct
+  refine RelCT.callV_of (kabsOk hc hrate hpos) (fun _ _ h => h) hK.absorbSl ?_
+  rw [hK.absorb]
+  refine callP_tr (Proof.Sha3.X86_64.Stream.Absorb.absorbWith_correct Q) Q.absorbCt
     (kabsOk hc hrate hpos) fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
   have hsx : x1.gpr .rsp = x.gpr .rsp := kx.gpr (by decide)
   have hsy : y1.gpr .rsp = y.gpr .rsp := ky.gpr (by decide)
@@ -262,20 +281,23 @@ theorem b8_ofNat64 {v : Nat} (_hv : v < 256) : BitVec.setWidth 8 (BitVec.ofNat 6
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   omega_arith
 
-theorem kpad_ok {s : State} (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem kpad_ok {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q) {s : State}
+    (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
     {rate pos suffix : Nat} (hrate : rate ∈ rates) (hpos : pos < rate) (hs : suffix < 256) :
-    WP isa (kpad rate pos suffix) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640)] ∧
+    WP isa (kpad P rate pos suffix) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       ∀ msg, Repr s.mem (pa s (sc 0)) rate msg → pos = msg.length % rate →
         stateAt s'.mem (pa s (sc 0)) = absorb rate (pad rate (BitVec.ofNat 8 suffix) msg) := by
   obtain ⟨w0, w1, _, _, _⟩ := kChk_spec hk
+  refine WP.callV_of L (kpadOk hrate hpos hs) hK.padSl ?_
+  rw [hK.pad]
   refine VG.X86_64.WP.of_syms ?_
   refine WP.seq (WP.mono (setArgs_ok _ (kpadOk hrate hpos hs) s) fun s1 ⟨⟨hA, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have cW : Covers [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] s1.wr := by
     rw [k.2.2]; exact Covers.cons (L.cW w0) (L.cW w1)
   have hcx : s1.gpr .rcx = BitVec.ofNat 64 suffix := (argsIn5 hA).2.2.2.1
-  refine pad_call (kpadArgs L hD hk hrate hpos hA hsp) (Covers.append_left Covers.nil (Covers.right cW)) cW
+  refine padWith_call Q (kpadArgs L hD hk hrate hpos hA hsp) (Covers.append_left Covers.nil (Covers.right cW)) cW
     fun s' hrd hwr hcs hf hR => fun hsy => ⟨⟨hrd.trans k.2.1, hwr.trans k.2.2,
       fun r hr => by rw [hcs r (bases_cs r hr), k.gpr (argRegs_cs r (bases_cs r hr))],
       by rw [hcs .rsp (by decide), hsp], ?_, hsy, ?_⟩, fun r hr => by rw [hcs r hr, k.gpr (argRegs_cs r hr)], ?_⟩
@@ -289,11 +311,14 @@ theorem kpad_ok {s : State} (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk 
     rw [← hm] at hmsg
     rw [hR msg hmsg hpos', hcx, b8_ofNat64 hs]
 
-theorem kpad_tr (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true) {rate pos suffix : Nat} (hrate : rate ∈ rates)
+theorem kpad_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q) (hD : 24 ≤ D)
+    (hk : kChk (rbs ++ wbs) wbs = true) {rate pos suffix : Nat} (hrate : rate ∈ rates)
     (hpos : pos < rate) (hs : suffix < 256) :
-    RelCT isa (LRel D SL rbs wbs) (kpad rate pos suffix) fun _ _ => True := by
+    RelCT isa (LRel D SL rbs wbs) (kpad P rate pos suffix) fun _ _ => True := by
   obtain ⟨w0, w1, i0, i1, _⟩ := kChk_spec hk
-  refine callP_tr Proof.Sha3.X86_64.Stream.Pad.pad_correct Proof.Sha3.X86_64.Stream.Pad.pad_ct
+  refine RelCT.callV_of (kpadOk hrate hpos hs) (fun _ _ h => h) hK.padSl ?_
+  rw [hK.pad]
+  refine callP_tr (Proof.Sha3.X86_64.Stream.Pad.padWith_correct Q) Q.padCt
     (kpadOk hrate hpos hs) fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
   have hsx : x1.gpr .rsp = x.gpr .rsp := kx.gpr (by decide)
   have hsy : y1.gpr .rsp = y.gpr .rsp := ky.gpr (by decide)
@@ -330,19 +355,22 @@ theorem ksqzOk {bs wbs : List (Reg × Nat)} {dst : Ptr} {len rate : Nat} (hc : k
     decide_eq_true (show rate < 2 ^ 32 by omega_arith), decide_eq_true (show len < 2 ^ 32 by omega_arith)]
   decide
 
-theorem ksqz_ok {s : State} (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
+theorem ksqz_ok {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q) {s : State}
+    (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
     {dst : Ptr} {len rate : Nat} (hc : ksqzChk (rbs ++ wbs) wbs dst len = true) (hrate : rate ∈ rates) :
-    WP isa (ksqz rate dst len) s fun s' => PPostB D s s' [(sc 0, 200), (dst, len), (sc 200, 640)] ∧
+    WP isa (ksqz P rate dst len) s fun s' => PPostB D s s' [(sc 0, 200), (dst, len), (sc 200, 640)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       bytesAt s'.mem (pa s dst) len = squeezeFrom rate (stateAt s.mem (pa s (sc 0))) 0 len := by
   obtain ⟨w0, w1, _, _, _⟩ := kChk_spec hk
   obtain ⟨wd, _, _, _, _, _, _⟩ := ksqzChk_spec hc
+  refine WP.callV_of L (ksqzOk hc hrate) hK.squeezeSl ?_
+  rw [hK.squeeze]
   refine VG.X86_64.WP.of_syms ?_
   refine WP.seq (WP.mono (setArgs_ok _ (ksqzOk hc hrate) s) fun s1 ⟨⟨hA, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have cW : Covers [⟨pa s (sc 0), 200⟩, ⟨pa s dst, len⟩, ⟨pa s (sc 200), 640⟩] s1.wr := by
     rw [k.2.2]; exact Covers.cons (L.cW w0) (Covers.cons (L.cW wd) (L.cW w1))
-  refine squeeze_call (ksqzArgs L hD hk hc hrate hA hsp) (Covers.append_left Covers.nil (Covers.right cW)) cW
+  refine squeezeWith_call Q (ksqzArgs L hD hk hc hrate hA hsp) (Covers.append_left Covers.nil (Covers.right cW)) cW
     fun s' hrd hwr hcs hf ho => fun hsy => ⟨⟨hrd.trans k.2.1, hwr.trans k.2.2,
       fun r hr => by rw [hcs r (bases_cs r hr), k.gpr (argRegs_cs r (bases_cs r hr))],
       by rw [hcs .rsp (by decide), hsp], ?_, hsy, ?_⟩, fun r hr => by rw [hcs r hr, k.gpr (argRegs_cs r hr)], ?_⟩
@@ -354,12 +382,15 @@ theorem ksqz_ok {s : State} (L : Lay D SL rbs wbs s) (hD : 24 ≤ D) (hk : kChk 
       (show 16 ≤ D by omega_arith) (by have := L.dsm; omega_arith)
   · rw [ho, hm]
 
-theorem ksqz_tr (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true) {dst : Ptr} {len rate : Nat}
+theorem ksqz_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q) (hD : 24 ≤ D)
+    (hk : kChk (rbs ++ wbs) wbs = true) {dst : Ptr} {len rate : Nat}
     (hc : ksqzChk (rbs ++ wbs) wbs dst len = true) (hrate : rate ∈ rates) :
-    RelCT isa (LRel D SL rbs wbs) (ksqz rate dst len) fun _ _ => True := by
+    RelCT isa (LRel D SL rbs wbs) (ksqz P rate dst len) fun _ _ => True := by
   obtain ⟨w0, w1, i0, i1, _⟩ := kChk_spec hk
   obtain ⟨wd, id, _, _, _, _, _⟩ := ksqzChk_spec hc
-  refine callP_tr Proof.Sha3.X86_64.Stream.Squeeze.squeeze_correct Proof.Sha3.X86_64.Stream.Squeeze.squeeze_ct
+  refine RelCT.callV_of (ksqzOk hc hrate) (fun _ _ h => h) hK.squeezeSl ?_
+  rw [hK.squeeze]
+  refine callP_tr (Proof.Sha3.X86_64.Stream.Squeeze.squeezeWith_correct Q) Q.squeezeCt
     (ksqzOk hc hrate) fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
   have hsx : x1.gpr .rsp = x.gpr .rsp := kx.gpr (by decide)
   have hsy : y1.gpr .rsp = y.gpr .rsp := ky.gpr (by decide)

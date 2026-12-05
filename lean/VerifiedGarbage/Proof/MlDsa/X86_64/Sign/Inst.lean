@@ -65,11 +65,17 @@ def prims : Prims where
   windows := Impl.MlDsa.X86_64.Arith.Small.windows
   smallTable := Impl.MlDsa.X86_64.Arith.Small.smallTable
 
-/-- The primitives, with the polynomial arithmetic of `B`, called by their
-addresses if `vs` (`Prims.viaSlots`). -/
-def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims :=
+/-- The primitives, with the polynomial arithmetic of `B` and the sponge
+functions over the permutation `K`, called by their addresses if `vs`
+(`Prims.viaSlots`). -/
+def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
+    (K : Impl.Sha3.X86_64.Stream.Callee := .scalar) : Prims :=
   { prims with
     viaSlots := vs
+    absorb := Impl.Sha3.X86_64.Stream.absorbWith K
+    pad := Impl.Sha3.X86_64.Stream.padWith K
+    squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K
+    ksfx := K.suffix
     ntt := B.ntt
     invNtt := B.invNtt
     mul := B.mul
@@ -92,6 +98,11 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false) : Prims
     addWin := B.addWin
     bitPack := B.bitPack
     bitUnpack := B.bitUnpack }
+
+/-- The primitives with every function of the polynomial arithmetic and every
+sponge function empty, called by their addresses if `vs`. -/
+def primsE (vs : Bool := false) : Prims :=
+  { primsWith .empty vs with absorb := .block [], pad := .block [], squeeze := .block [] }
 
 theorem nosp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c := by
   rw [Code.allInstrs_eq] at h
@@ -135,9 +146,12 @@ def calleeOf {k : Nat → Contract isa} {c : Prog isa} (h : FnOk k c) : Callee k
 
 /-- The primitives, with the polynomial arithmetic of `v`, satisfy what the
 proofs of signing need of them, with the variant's callees named `SL`. -/
-def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk (primsWith v.code vs) SL) :
-    PrimsOk (primsWith v.code vs) signStack SL where
+def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool) (SL : List String)
+    (hsl : SlotsOk (primsWith v.code vs Q.callee) SL) :
+    PrimsOk (primsWith v.code vs Q.callee) signStack SL where
   sl := hsl
+  perm := Q
+  keccak := ⟨rfl, rfl, rfl⟩
   ntt := calleeOf v.ok.ntt
   invNtt := calleeOf v.ok.invNtt
   mul := calleeOf v.ok.mul
@@ -190,7 +204,7 @@ def prims_okWithS (v : ArithImpl) (vs : Bool) (SL : List String) (hsl : SlotsOk 
 
 /-- The primitives, with the polynomial arithmetic of `v`, called directly. -/
 def prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) signStack [] :=
-  prims_okWithS v false [] fun _ _ _ h => Bool.noConfusion h
+  prims_okWithS v .scalar false [] fun _ _ _ h => Bool.noConfusion h
 
 /-- The callees named for the parameter set's `ℓ` are those the slots hold. -/
 theorem slotNames_ok (P : Prims) (ℓ : Nat) : SlotsOk P (slotNames P ℓ) := fun i hi hi' _ =>
@@ -207,8 +221,8 @@ theorem slotNames_ok (P : Prims) (ℓ : Nat) : SlotsOk P (slotNames P ℓ) := fu
 
 /-- The primitives, with the polynomial arithmetic of `v`, called by their
 addresses, which the slots hold for the parameter set's `ℓ`. -/
-def prims_okWithV (v : ArithImpl) (ℓ : Nat) :
-    PrimsOk (primsWith v.code true) signStack (slotNames (primsWith v.code true) ℓ) :=
-  prims_okWithS v true _ (slotNames_ok _ ℓ)
+def prims_okWithV (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (ℓ : Nat) :
+    PrimsOk (primsWith v.code true Q.callee) signStack (slotNames (primsWith v.code true Q.callee) ℓ) :=
+  prims_okWithS v Q true _ (slotNames_ok _ ℓ)
 
 end VG.Proof.MlDsa.X86_64.Sign

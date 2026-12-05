@@ -1047,7 +1047,7 @@ theorem commit_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
     (fun i _ hi s hs => w1R_ok hP (hh i (by omega_using [hi])) (by omega_using [hi]) hs) s2
     ⟨hs2, by simp [w1Enc]; rfl⟩) fun s3 hs3 => ?_)
   rw [Nat.zero_add] at hs3
-  refine WP.mono (shake_ok (sgB_bases p) hP.hD hs hs3.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ =>
+  refine WP.mono (shake_ok hP.kok (sgB_bases p) hP.hD hs hs3.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ =>
     ⟨hs3.c.step hP4 hk, ?_⟩
   rw [hP4.pa (by decide), hb]
   simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil]
@@ -1317,10 +1317,10 @@ theorem w1R_trL {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {
 
 theorem ctShake_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : cChk p = true) {σ : State} {t : Nat}
     {s : State} (h : ICh p D SL σ t p.k s) :
-    WP isa (shakeAt [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)) s (IC p D SL σ t) := by
+    WP isa (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)) s (IC p D SL σ t) := by
   simp only [cChk, Bool.and_eq_true] at hc
   obtain ⟨⟨_, hs⟩, hk⟩ := hc
-  refine WP.mono (shake_ok (sgB_bases p) hP.hD hs h.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ => ⟨h.c.step hP4 hk, ?_⟩
+  refine WP.mono (shake_ok hP.kok (sgB_bases p) hP.hD hs h.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ => ⟨h.c.step hP4 hk, ?_⟩
   rw [hP4.pa (by decide), hb]
   simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil]
   rw [Nat.mul_comm p.k, h.w1, h.c.l.st.mu]
@@ -1350,6 +1350,6 @@ theorem commit_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
         (fun _ _ _ h => w1R_ok hP (hh i (by omega_using [hi])) (by omega_using [hi]) h) (w1R_trL hP (hh i (by omega_using [hi])) (by omega_using [hi])))
       (fun x y h => h) fun x y h => by rwa [Nat.zero_add] at h
   · exact liftT (fun _ _ h => h.c.l.st) (fun _ _ _ h => ctShake_ok hP hc h)
-      (RelCT.mono (shake_tr (sgB_bases p) hP.hD hs) (fun _ _ h => h) fun _ _ _ => trivial)
+      (RelCT.mono (shake_tr hP.kok (sgB_bases p) hP.hD hs) (fun _ _ h => h) fun _ _ _ => trivial)
 
 end VG.Proof.MlDsa.X86_64.Sign

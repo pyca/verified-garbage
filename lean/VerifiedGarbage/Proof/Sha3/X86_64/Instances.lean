@@ -532,6 +532,24 @@ theorem squeeze_nosp (P : Permutation) : NoSp (Impl.Sha3.X86_64.Stream.squeezeWi
   rw [Code.allInstrs_eq] at this
   intro i hi; simpa using List.all_eq_true.mp this i hi
 
+/-- The sponge functions over `P` load MXCSR only where `P` does: nowhere. -/
+theorem sponge_noMx (P : Permutation) :
+    (Impl.Sha3.X86_64.Stream.absorbWith P.callee).allInstrs (fun i => !loadsMxcsr i) = true ∧
+      (Impl.Sha3.X86_64.Stream.padWith P.callee).allInstrs (fun i => !loadsMxcsr i) = true ∧
+      (Impl.Sha3.X86_64.Stream.squeezeWith P.callee).allInstrs (fun i => !loadsMxcsr i) = true :=
+  ⟨Code.allInstrs_of_fillDeep (Stream.Absorb.absorb_fill _) P.noMx (by decide +kernel),
+    Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _) P.noMx (by decide +kernel),
+    Code.allInstrs_of_fillDeep (Stream.Squeeze.squeeze_fill _) P.noMx (by decide +kernel)⟩
+
+/-- The sponge functions over `P` never write `rsp`. -/
+theorem sponge_spSafe (P : Permutation) :
+    (Impl.Sha3.X86_64.Stream.absorbWith P.callee).all (fun i => !isa.writesSp i) = true ∧
+      (Impl.Sha3.X86_64.Stream.padWith P.callee).all (fun i => !isa.writesSp i) = true ∧
+      (Impl.Sha3.X86_64.Stream.squeezeWith P.callee).all (fun i => !isa.writesSp i) = true :=
+  ⟨Code.all_of_fillDeep (Stream.Absorb.absorb_fill _) P.spSafe (by decide +kernel),
+    Code.all_of_fillDeep (Stream.Pad.pad_fill _) P.spSafe (by decide +kernel),
+    Code.all_of_fillDeep (Stream.Squeeze.squeeze_fill _) P.spSafe (by decide +kernel)⟩
+
 theorem pad_depth (P : Permutation) : (Impl.Sha3.X86_64.Stream.padWith P.callee).depth = 1 := by
   simp only [Impl.Sha3.X86_64.Stream.padWith, Code.depth, P.depth]; decide
 
