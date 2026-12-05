@@ -259,20 +259,4 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
       (fun q hq => RegUpd.gpr_write_of_ne _ _ _ (fun e : q = .x30 => hq (by rw [e]; simp [tcombClob])))
       rfl rfl rfl rfl h⟩
 
-/-! ### The comb's field operations by calls -/
-
-/-- `WinCfg.linProg`, the products, sums and differences by the functions `F`, where their
-calls write no register the link is in. -/
-noncomputable def linIf (F : WinCfg.LinFns) (M : Mod) (ops : List FOp) : Prog isa :=
-  if (progs (ops.map (WinCfg.opLin F M))).allInstrs (fun i => !vclobbers i .v30) = true then
-    WinCfg.linProg (some F) M ops
-  else fprogB M ops
-
-theorem linIf_ok (F : WinCfg.LinFns) (M : Mod) (C : Curve) : FieldCompilerOn M C [] (linIf F) size := by
-  refine FieldCompilerCorrect.on (fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => ?_) _ _
-  unfold linIf
-  split
-  · next h => exact linProg_ok hL hAl hm ops (fun G e => by obtain rfl := Option.some.inj e; exact h) hI hS hLo hR
-  · exact fprogB_ok hL hAl hm ops hI hS hLo hR
-
 end VG.Proof.Ecdsa.AArch64

@@ -253,18 +253,6 @@ theorem gMulP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.c
     (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) : CombCorrect p521 gMulP521 :=
   combCorrect_call (comb := combP521) (combP521_correct hL hO hI hT) (by lit_decide)
 
-/-- A run that keeps the callee-saved registers preserves what the ABI asks. -/
-theorem abiPreserved_of_kept {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s t s') (hv : c.allInstrs keepsV = true)
-    (hu : ∀ r ∈ untouched, s'.gpr r = s.gpr r) (hsv : ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) : abiPreserved s s' := by
-  refine ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩
-  by_cases h : r ∈ untouched
-  · exact hu r h
-  · exact hsv r (by revert h; revert r; decide)
-
-/-- Code that keeps `x26`–`x28`, as a check of its instructions shows. -/
-theorem keeps_of {c : Prog isa} (h : abiK c = true) {s s' : State} {t : List Leak} (he : Exec isa c s t s') : ∀ r ∈ untouched, s'.gpr r = s.gpr r :=
-  untouched_keepN he (abiK_callsKeep h) (abiK_untouched h)
-
 theorem sign_a64 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (s : State)
     (hs : signAArch64.pre s) :

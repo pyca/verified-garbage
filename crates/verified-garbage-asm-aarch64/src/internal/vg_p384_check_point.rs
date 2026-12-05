@@ -60,6 +60,6 @@ bl {vg_p384_mul_mod_p}
 .inst 0xca020021,0xf9043c01,0xd65f03c0
 .p2align 6",
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_sqr_mod_p = sym crate::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
+        vg_p384_sqr_mod_p = sym crate::ec_p384_compressed::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
     )
 }

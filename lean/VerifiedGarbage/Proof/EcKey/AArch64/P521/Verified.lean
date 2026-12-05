@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.AArch64.Main
+meta import VerifiedGarbage.Proof.EcKey.AArch64.P521.Lit
+import VerifiedGarbage.Proof.EcKey.AArch64.P521.Lit
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 public import VerifiedGarbage.Impl.EcKey.P521.AArch64

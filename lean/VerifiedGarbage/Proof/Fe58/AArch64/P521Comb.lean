@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Fe58.AArch64.P521
+public import VerifiedGarbage.Proof.Fe58.AArch64.CombTable
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Comb
 public import VerifiedGarbage.Proof.Weierstrass.OddComb
 public import VerifiedGarbage.Proof.Framework.Interleave
@@ -30,158 +30,11 @@ open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.OddComb
 
 variable {b : Addr}
 
-theorem _root_.VG.Proof.Fe58.AArch64.Kv.mono {rs : List Reg} {vs vs' : List VReg} {W : Nat → Prop} {m m' : M} (h : Kv rs vs W m m') (hv : ∀ r ∈ vs, r ∈ vs') : Kv rs vs' W m m' :=
-  ⟨h.g, fun r hr => h.v r fun c => hr (hv r c), h.w⟩
-
-theorem _root_.VG.Proof.Fe58.AArch64.Kv.mono' {rs rs' : List Reg} {vs : List VReg} {W W' : Nat → Prop} {m m' : M} (h : Kv rs vs W m m') (hr : ∀ r ∈ rs, r ∈ rs')
-    (hW : ∀ i, W i → W' i) : Kv rs' vs W' m m' :=
-  ⟨fun r h' => h.g r fun c => h' (hr r c), h.v, fun i hi => h.w i fun c => hi (hW i c)⟩
-
-theorem _root_.VG.Proof.Fe58.AArch64.T.env' {c : Prog isa} {m : M} {Q : M → Prop} (h : T b c m Q) : T b c m fun m' => Q m' ∧ m'.e = m.e :=
-  T.env (T.mono h fun _ q e => ⟨q, e⟩)
-
-/-! ## A product and loads from the table, woven -/
-
-/-- A scalar instruction that stores only into the area, at `x0` or where the result goes. -/
-def scal1 (i : Instr) : Bool :=
-  scalOk .x0 .x30 1024 i && scalOk .x0 OP 1024 i || scalOk OP .x30 1024 i && scalOk OP .x0 1024 i
-
-/-- The table's nine entries are apart from where the product's instructions store. -/
-structure Ap (s : State) : Prop where
-  x0 : TabApart .x0 .x30 1024 1296 s
-  op : TabApart OP .x30 1024 1296 s
-
-/-- A pair of loads or stores as two. -/
-def two : Instr → Option (Instr × Instr)
-  | .ldp t t' n o => if t ≠ t' ∧ t ≠ n ∧ o % 8 = 0 ∧ o ≤ 504 then some (.ldr .x t n o, .ldr .x t' n (o + 8)) else none
-  | .stp t t' n o => if o % 8 = 0 ∧ o ≤ 504 then some (.str .x t n o, .str .x t' n (o + 8)) else none
-  | _ => none
-
-theorem addr_x (s : State) (n : Reg) {o : Nat} (h : o % 8 = 0) (h' : o < 8 * 4096) : addr s Size.x.bytes n o = some (s.gpr n + BitVec.ofNat 64 o) :=
-  ite_eq_left ⟨h, h'⟩
-
-theorem two_ok {i x y : Instr} (h : two i = some (x, y)) (s : State) : exec i s = (exec x s).bind (exec y) := by
-  unfold two at h
-  split at h
-  · rename_i t t' n o
-    split at h
-    · rename_i c
-      cases h
-      have e2 (x : BitVec 64) : (s.write .x t x).gpr n + BitVec.ofNat 64 (o + 8) = s.gpr n + BitVec.ofNat 64 o + 8 := by
-        rw [show (s.write .x t x).gpr n = s.gpr n from ite_eq_right fun e => c.2.1 e.symm, BitVec.ofNat_add, BitVec.add_assoc]
-        rfl
-      refine (ite_eq_left ⟨c.1, c.2.2⟩).trans ?_
-      show _ = ((addr s Size.x.bytes n o).bind _).bind _
-      rw [addr_x s n c.2.2.1 (by omega)]
-      show (s.load (s.gpr n + BitVec.ofNat 64 o) 8).bind _ = ((s.load (s.gpr n + BitVec.ofNat 64 o) 8).map _).bind _
-      cases s.load (s.gpr n + BitVec.ofNat 64 o) 8 with
-      | none => rfl
-      | some v =>
-        show _ = (addr _ Size.x.bytes n (o + 8)).bind _
-        rw [addr_x _ n (by omega) (by omega)]
-        show _ = ((s.write .x t v).load ((s.write .x t v).gpr n + BitVec.ofNat 64 (o + 8)) 8).map _
-        rw [e2]
-        rfl
-    · cases h
-  · rename_i t t' n o
-    split at h
-    · rename_i c
-      cases h
-      refine (ite_eq_left c).trans ?_
-      show _ = ((addr s Size.x.bytes n o).bind _).bind _
-      rw [addr_x s n c.1 (by omega)]
-      show _ = (s.store (s.gpr n + BitVec.ofNat 64 o) 8 _).bind _
-      refine Option.bind_congr fun u hu => ?_
-      have k : u.gpr = s.gpr := by
-        unfold State.store at hu
-        split at hu
-        · cases hu; rfl
-        · cases hu
-      show _ = (addr u Size.x.bytes n (o + 8)).bind _
-      rw [addr_x u n (by omega) (by omega), BitVec.ofNat_add, ← BitVec.add_assoc]
-      show _ = u.store _ 8 ((u.gpr t').setWidth 64)
-      rw [k]
-      rfl
-    · cases h
-  · cases h
-
-/-- The product's instructions: no vector registers, and stores only into the area. -/
-def scal (i : Instr) : Bool := match two i with
-  | some (x, y) => scal1 x && scal1 y
-  | none => scal1 i
-
-theorem scal1_keeps {i : Instr} (h : scal1 i = true) {s s' : State} (e : exec i s = some s') (a : Ap s) : Ap s' := by
-  have k : s'.gpr .x0 = s.gpr .x0 ∧ s'.gpr OP = s.gpr OP ∧ s'.gpr .x30 = s.gpr .x30 := by
-    simp only [scal1, Bool.or_eq_true, Bool.and_eq_true] at h
-    rcases h with ⟨p, q⟩ | ⟨p, q⟩
-    · exact ⟨(Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxt⟩
-    · exact ⟨(Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps p e).hxt⟩
-  exact ⟨fun o ho t ht => by rw [k.1, k.2.2]; exact a.x0 o ho t ht, fun o ho t ht => by rw [k.2.1, k.2.2]; exact a.op o ho t ht⟩
-
-theorem scal_keeps {i : Instr} (h : scal i = true) {s s' : State} (e : exec i s = some s') (a : Ap s) : Ap s' := by
-  unfold scal at h
-  split at h
-  · rename_i x y t
-    rw [two_ok t] at e
-    cases k : exec x s with
-    | none => rw [k] at e; cases e
-    | some u => rw [k] at e; exact scal1_keeps (Bool.and_eq_true_iff.mp h).2 e (scal1_keeps (Bool.and_eq_true_iff.mp h).1 k a)
-  · exact scal1_keeps h e a
-
-theorem vec_keeps {i : Instr} (h : vecOk .x30 1296 i = true) {s s' : State} (e : exec i s = some s') (a : Ap s) : Ap s' :=
-  ⟨Interleave.vec_preserves h s s' a.x0 e, Interleave.vec_preserves h s s' a.op e⟩
-
-theorem comm1 {x y : Instr} (hx : scal1 x = true) (hy : vecOk .x30 1296 y = true) : VG.Interleave.CommuteOn isa Ap x y := fun s a => by
-  simp only [scal1, Bool.or_eq_true, Bool.and_eq_true] at hx
-  rcases hx with ⟨p, -⟩ | ⟨p, -⟩
-  · exact Interleave.comm_tab p hy s a.x0
-  · exact Interleave.comm_tab p hy s a.op
-
-theorem comm {x y : Instr} (hx : scal x = true) (hy : vecOk .x30 1296 y = true) : VG.Interleave.CommuteOn isa Ap x y := fun s a => by
-  unfold scal at hx
-  split at hx
-  · rename_i x1 x2 t
-    have h1 : (exec x1 s).bind (exec y) = (exec y s).bind (exec x1) := comm1 (Bool.and_eq_true_iff.mp hx).1 hy s a
-    show (exec x s).bind (exec y) = (exec y s).bind (exec x)
-    rw [two_ok t, show exec x = fun u => (exec x1 u).bind (exec x2) from funext (two_ok t)]
-    refine Eq.trans ?_ ((congrArg (·.bind (exec x2)) h1).trans (Option.bind_assoc ..))
-    cases k : exec x1 s with
-    | none => rfl
-    | some u => exact comm1 (Bool.and_eq_true_iff.mp hx).2 hy u (scal1_keeps (Bool.and_eq_true_iff.mp hx).1 k a)
-  · exact comm1 hx hy s a
-
-/-- A product woven with loads from the table runs as the loads and then the product. -/
-theorem weave_ok {x y : List Instr} (hx : x.all scal = true) (hy : y.all (vecOk .x30 1296) = true) {s : State} (a : Ap s) {Q : State → Prop}
-    (h : WP isa (.block (y ++ x)) s Q) : WP isa (.block (Impl.Weave.weave x y)) s Q :=
-  VG.Interleave.WP.merge (Interleave.merge_swap (VG.Interleave.weave_merge x y))
-    ⟨fun y h _ _ a e => vec_keeps (List.all_eq_true.mp hy y h) e a, fun x h _ _ a e => scal_keeps (List.all_eq_true.mp hx x h) e a,
-      fun y hy' x hx' s a => (comm (List.all_eq_true.mp hx x hx') (List.all_eq_true.mp hy y hy') s a).symm⟩ a h
-
-theorem scal_mul : (mulC false).all scal = true := by decide +kernel
+theorem scal_mul : (mulC false).all (scal OP) = true := by decide +kernel
 
 theorem vec_sel : sel9.all (vecOk .x30 1296) = true := by decide +kernel
 
 /-! ## Entries of a table -/
-
-/-- A table of 64 entries of 144 bytes at `τ`, outside the area, which can be read. -/
-structure Tn (b : Addr) (E : Env) (τ : Addr) : Prop where
-  rd : ∀ o, o + 16 ≤ 9216 → InRegions E.rg (τ + BitVec.ofNat 64 o) 16
-  ap : ∀ o < 9216, 4096 ≤ ofs b (τ + BitVec.ofNat 64 o)
-
-theorem ldq_ok {m : M} {τ : Addr} (H : Tn b m.e τ) {n : Reg} {u o : Nat} (hn : m.g n = τ + BitVec.ofNat 64 u) (h : u + o + 16 ≤ 9216) (ho : o % 16 = 0) (t : VReg) :
-    ex b (.ldrq t n o) m = some (m.setV t (m.e.o.read (τ + BitVec.ofNat 64 (u + o)) 16)) := by
-  have e : m.g n + BitVec.ofNat 64 o = τ + BitVec.ofNat 64 (u + o) := by rw [hn, BitVec.add_assoc, ← BitVec.ofNat_add]
-  have hx : m.ix b n o = none := by
-    refine ite_eq_right fun c => ?_
-    have k := H.ap (u + o) (by omega)
-    rw [← e] at k
-    have k' : 4096 ≤ (m.g n + BitVec.ofNat 64 o - b).toNat := k
-    have e' : m.g n + BitVec.ofNat 64 o - b = (m.g n - b) + BitVec.ofNat 64 o := by grind
-    rw [e', BitVec.toNat_add, BitVec.toNat_ofNat] at k'
-    omega_using [c, k']
-  have ht : m.tab b (τ + BitVec.ofNat 64 (u + o)) = some (m.e.o.read (τ + BitVec.ofNat 64 (u + o)) 16) :=
-    ite_eq_left ⟨H.rd _ h, fun i => by rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact H.ap _ (by omega)⟩
-  simp only [ex, ho, ite_true, hx, e, ht, show o < 65536 by omega, Option.map_some]
 
 /-- The pair of words `i` of entry `x`, once `e` entries are read. -/
 def tq (E : Env) (τ : Addr) (x : BitVec 64) (e i : Nat) : BitVec 128 := if x.toNat < e then E.o.read (τ + BitVec.ofNat 64 (144 * x.toNat + 16 * i)) 16 else 0
@@ -193,22 +46,9 @@ structure Se (τ : Addr) (x : BitVec 64) (e : Nat) (m : M) : Prop where
   o : m.v .v20 = dup2 1
   q : ∀ i < 9, m.v (Q i) = tq m.e τ x e i
 
-/-- What changes only `selV`. -/
-structure Vs (m m' : M) : Prop where
-  g : m'.g = m.g
-  w : m'.w = m.w
-  e : m'.e = m.e
-  v : ∀ r, r ∉ selV → m'.v r = m.v r
-
-theorem Vs.trans {m m' m'' : M} (h : Vs m m') (k : Vs m' m'') : Vs m m'' :=
-  ⟨k.g.trans h.g, k.w.trans h.w, k.e.trans h.e, fun r hr => (k.v r hr).trans (h.v r hr)⟩
-
-theorem Vs.set {m m' : M} (h : Vs m m') {d : VReg} (hd : d ∈ selV) (x : BitVec 128) : Vs m (m'.setV d x) :=
-  ⟨h.g, h.w, h.e, fun r hr => (M.vn _ _ fun e => hr (by rw [e]; exact hd)).trans (h.v r hr)⟩
-
-theorem sel1_ok {τ : Addr} {x : BitVec 64} {e t : Nat} {m : M} (H : Tn b m.e τ) (ht : t < 9) (he : e + 9 ≤ 64) (hn : m.g .x30 = τ + BitVec.ofNat 64 (144 * e)) (I : Se τ x (e + t) m) :
+theorem sel1_ok {τ : Addr} {x : BitVec 64} {e t : Nat} {m : M} (H : Tn 9216 b m.e τ) (ht : t < 9) (he : e + 9 ≤ 64) (hn : m.g .x30 = τ + BitVec.ofNat 64 (144 * e)) (I : Se τ x (e + t) m) :
     T b (.block (([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
-      ((List.range 9).flatMap fun i => [.ldrq .v17 .x30 (144 * t + 16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]))) m fun m' => Se τ x (e + t + 1) m' ∧ Vs m m' := by
+      ((List.range 9).flatMap fun i => [.ldrq .v17 .x30 (144 * t + 16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]))) m fun m' => Se τ x (e + t + 1) m' ∧ Vs selV m m' := by
   have hj : x = BitVec.ofNat 64 (e + t) ↔ x.toNat = e + t := by
     rw [← BitVec.toNat_inj, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have e18 : VArr.d2.map2 (fun w x y => if x = y then BitVec.allOnes w else 0) (m.v .v19) (m.v .v24) = if x.toNat = e + t then BitVec.allOnes 128 else 0 := by
@@ -222,9 +62,9 @@ theorem sel1_ok {τ : Addr} {x : BitVec 64} {e t : Nat} {m : M} (H : Tn b m.e τ
   refine T.app (T.run (m' := m1) ?_ ?_)
   · simp only [run, ex, VOp.eval, M.st, Option.map_some, Option.bind_some, e18]
     rw [show (m.setV .v18 (if x.toNat = e + t then BitVec.allOnes 128 else 0)).v .v19 = m.v .v19 from rfl, show (m.setV .v18 (if x.toNat = e + t then BitVec.allOnes 128 else 0)).v .v20 = m.v .v20 from rfl, e19]
-  have k1 : Vs m m1 := (Vs.set ⟨rfl, rfl, rfl, fun _ _ => rfl⟩ (by decide) _).set (by decide) _
+  have k1 : Vs selV m m1 := (Vs.set ⟨rfl, rfl, rfl, fun _ _ => rfl⟩ (by decide) _).set (by decide) _
   refine T.mono (T.each (fun i m' => (∀ n < 9, m'.v (Q n) = tq m.e τ x (e + t + (if n < i then 1 else 0)) n) ∧ m'.v .v18 = m1.v .v18 ∧
-    m'.v .v19 = m1.v .v19 ∧ m'.v .v20 = m1.v .v20 ∧ m'.v .v24 = m1.v .v24 ∧ Vs m m') (fun i hi m2 ⟨q2, a2, c2, o2, d2, k2⟩ => ?_)
+    m'.v .v19 = m1.v .v19 ∧ m'.v .v20 = m1.v .v20 ∧ m'.v .v24 = m1.v .v24 ∧ Vs selV m m') (fun i hi m2 ⟨q2, a2, c2, o2, d2, k2⟩ => ?_)
     ⟨fun n hn => ?_, rfl, rfl, rfl, rfl, k1⟩) fun m2 ⟨q2, a2, c2, o2, d2, k2⟩ => ?_
   · have hq := Q_nq i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
@@ -262,9 +102,9 @@ theorem sel1_ok {τ : Addr} {x : BitVec 64} {e t : Nat} {m : M} (H : Tn b m.e τ
     · rw [q2 i hi, ite_eq_left hi, k2.e]
 
 /-- Nine entries. -/
-theorem sel9_ok {τ : Addr} {x : BitVec 64} {e : Nat} {m : M} (H : Tn b m.e τ) (he : e + 9 ≤ 64) (hn : m.g .x30 = τ + BitVec.ofNat 64 (144 * e)) (I : Se τ x e m) :
-    T b (.block sel9) m fun m' => Se τ x (e + 9) m' ∧ Vs m m' :=
-  T.each (fun t m' => Se τ x (e + t) m' ∧ Vs m m') (fun t ht m' ⟨I', k⟩ => T.mono (sel1_ok (by rw [k.e]; exact H) ht he (by rw [k.g]; exact hn) I') fun _ ⟨J, k'⟩ => ⟨J, k.trans k'⟩)
+theorem sel9_ok {τ : Addr} {x : BitVec 64} {e : Nat} {m : M} (H : Tn 9216 b m.e τ) (he : e + 9 ≤ 64) (hn : m.g .x30 = τ + BitVec.ofNat 64 (144 * e)) (I : Se τ x e m) :
+    T b (.block sel9) m fun m' => Se τ x (e + 9) m' ∧ Vs selV m m' :=
+  T.each (fun t m' => Se τ x (e + t) m' ∧ Vs selV m m') (fun t ht m' ⟨I', k⟩ => T.mono (sel1_ok (by rw [k.e]; exact H) ht he (by rw [k.g]; exact hn) I') fun _ ⟨J, k'⟩ => ⟨J, k.trans k'⟩)
     ⟨I, rfl, rfl, rfl, fun _ _ => rfl⟩
 
 /-! ## Steps that select -/
@@ -273,14 +113,14 @@ theorem sel9_ok {τ : Addr} {x : BitVec 64} {e : Nat} {m : M} (H : Tn b m.e τ) 
 structure Sp (b : Addr) (τ : Addr) (x : BitVec 64) (e : Nat) (m : M) : Prop where
   s : Se τ x e m
   p : (m.v .v29).extractLsb' (64 * 1) 64 = τ + BitVec.ofNat 64 (144 * e)
-  H : Tn b m.e τ
+  H : Tn 9216 b m.e τ
 
 theorem Sp.kv {τ : Addr} {x : BitVec 64} {e : Nat} {m m' : M} (h : Sp b τ x e m) (hv : m'.v = m.v) (he : m'.e = m.e) : Sp b τ x e m' := by
   obtain ⟨⟨a, c, o, q⟩, p, H⟩ := h
   exact ⟨⟨by rw [hv]; exact a, by rw [hv]; exact c, by rw [hv]; exact o, fun i hi => by rw [hv, he]; exact q i hi⟩, by rw [hv]; exact p, by rw [he]; exact H⟩
 
-theorem ap_of {τ : Addr} {e u : Nat} {s : State} (H : Tn b (look b s).e τ) (h0 : (look b s).g .x0 = b) (ho : (look b s).g OP = b + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 4096)
-    (he : e + 9 ≤ 64) (hn : (look b s).g .x30 = τ + BitVec.ofNat 64 (144 * e)) : Ap s := by
+theorem ap_of {τ : Addr} {e u : Nat} {s : State} (H : Tn 9216 b (look b s).e τ) (h0 : (look b s).g .x0 = b) (ho : (look b s).g OP = b + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 4096)
+    (he : e + 9 ≤ 64) (hn : (look b s).g .x30 = τ + BitVec.ofNat 64 (144 * e)) : Ap OP 1296 s := by
   have k (v : Nat) (hv : v < 4096) (t : Nat) (ht : t < 1296) : b + BitVec.ofNat 64 v ≠ s.gpr .x30 + BitVec.ofNat 64 t := fun c => by
     have a := H.ap (144 * e + t) (by omega)
     rw [BitVec.ofNat_add, ← BitVec.add_assoc, ← hn] at a
@@ -291,15 +131,11 @@ theorem ap_of {τ : Addr} {e u : Nat} {s : State} (H : Tn b (look b s).e τ) (h0
   · rw [← c]; exact congrArg (· + _) h0.symm
   · rw [← c, BitVec.ofNat_add, ← BitVec.add_assoc]; exact congrArg (· + _) ho.symm
 
-theorem weave_t {τ : Addr} {e u : Nat} {m : M} (H : Tn b m.e τ) (h0 : m.g .x0 = b) (ho : m.g OP = b + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 4096)
+theorem weave_t {τ : Addr} {e u : Nat} {m : M} (H : Tn 9216 b m.e τ) (h0 : m.g .x0 = b) (ho : m.g OP = b + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 4096)
     (he : e + 9 ≤ 64) (hn : m.g .x30 = τ + BitVec.ofNat 64 (144 * e)) {Q : M → Prop} (h : T b (.block (sel9 ++ mulC false)) m Q) :
     T b (.block (Impl.Weave.weave (mulC false) sel9)) m Q := fun s hs hm => by
   subst hm
   exact weave_ok scal_mul vec_sel (ap_of H h0 ho hu he hn) (h s hs rfl)
-
-/-- The lanes of `v29`, with one written. -/
-theorem ln29 (x : BitVec 128) (y : BitVec 64) {i j : Nat} (hi : i < 2) (hj : j < 2) : (setLane x 64 i y).extractLsb' (64 * j) 64 = if i = j then y else x.extractLsb' (64 * j) 64 := by
-  exact extract_setLane64 x y hi hj
 
 theorem num0 : num (fun _ => 0) = 0 := by simp only [num, sumN, Nat.zero_mul, Nat.add_zero]
 
@@ -326,7 +162,7 @@ theorem mulS_ok {τ : Addr} {x : BitVec 64} {e u : Nat} (hu : Rng u) (hu' : 8 * 
   have S1 : Se τ x e n1 := ⟨(v1 _ (by decide)).trans In.s.a, (v1 _ (by decide)).trans In.s.c, (v1 _ (by decide)).trans In.s.o,
     fun i hi => by rw [v1 _ ((by decide : ∀ i < 9, Q i ≠ .v29) i hi), e1, ← en]; exact In.s.q i hi⟩
   have k1' : Kv [.x30, .x16, .x17] [.v29] nW m n1 := (k0.mono (by simp)).trans k1 (by decide) (by simp) fun _ h => h
-  have H1 : Tn b n1.e τ := by rw [e1]; exact I.H
+  have H1 : Tn 9216 b n1.e τ := by rw [e1]; exact I.H
   have O1 : Opd b u a c n1 := ⟨fun i hi => by rw [k1'.g _ ((by decide : ∀ i < 9, A i ∉ [.x30, .x16, .x17]) i hi)]; exact h.a i hi,
     fun i hi => by rw [k1'.g _ ((by decide : ∀ i < 9, B i ∉ [.x30, .x16, .x17]) i hi)]; exact h.c i hi, (k1'.g _ (by decide)).trans h.x0, (k1'.g _ (by decide)).trans h.op,
     (congrArg _ (k1'.g _ (by decide))).trans h.msk⟩
@@ -534,15 +370,11 @@ theorem digit_ok {m : M} (h0 : m.g .x0 = b) :
   · have f1 := (k1.mono (rs' := dgR) (W' := dgW) (by decide) fun _ h => absurd h id).trans k2 (by decide) fun _ h => .inr h
     exact (f1.trans k3 (by decide) fun _ h => absurd h id).trans k4 (by decide) fun j hj => .inl hj
 
-/-- A digit's magnitude. -/
-def mag (d : Nat) : Nat := if 128 ≤ d then (256 - d) / 2 else (d + 1) / 2
-
 theorem index_ok {m : M} {d : Nat} (hd : d < 256) (h : m.g (B 0) = BitVec.ofNat 64 d) :
     T b (.block index) m fun m' => m'.g (B 1) = BitVec.ofNat 64 (mag d) - 1 ∧ Kp [T0, T1, B 1] nW m m' := by
-  have e : ∀ d < 256, ((((BitVec.ofNat 64 d ^^^ (0#64 - BitVec.ofNat 64 d >>> 7)) &&& 255#64) + 1#64) >>> 1) - 1#64 = BitVec.ofNat 64 (mag d) - 1 := by decide +kernel
   refine T.run rfl ⟨?_, ?_⟩
   · show ((((m.g (B 0) ^^^ (0#64 - m.g (B 0) >>> 7)) &&& 255#64) + 1#64) >>> 1) - 1#64 = _
-    rw [h]; exact e d hd
+    rw [h]; exact mag_bv d hd
   · refine ⟨fun r hr => ?_, rfl, fun _ _ => rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [M.set, hr.1, hr.2.1, hr.2.2, ite_false]
@@ -559,7 +391,7 @@ theorem table_ok {m : M} {c : Nat} (h : m.ln 0 = BitVec.ofNat 64 c) (hc : 1 ≤ 
     simp only [M.set, hr.1, hr.2, ite_false]
 
 /-- The first entry. -/
-theorem start_ok {m : M} {τ : Addr} {x : BitVec 64} (H : Tn b m.e τ) (hT : m.g T0 = τ) (hx : m.g (B 1) = x) :
+theorem start_ok {m : M} {τ : Addr} {x : BitVec 64} (H : Tn 9216 b m.e τ) (hT : m.g T0 = τ) (hx : m.g (B 1) = x) :
     T b (.block start) m fun m' => Sp b τ x 1 m' ∧ Kv [T0, T1] (.v24 :: spV) nW m m' := by
   unfold start
   rw [List.append_assoc]
@@ -610,8 +442,6 @@ theorem start_ok {m : M} {τ : Addr} {x : BitVec 64} (H : Tn b m.e τ) (hT : m.g
     refine k1.trans (rs' := [T0]) (vs' := spV) (W' := nW) ⟨fun r hr => ?_, fun r hr => ?_, fun _ _ => by show m2.w _ = _; rw [w2]⟩ (by decide) (fun _ h => .tail _ h) fun _ h => h
     · exact (ite_eq_right fun e => hr (by rw [e]; decide)).trans (by rw [g2])
     · exact (M.vn _ _ fun e => hr (by rw [e]; decide)).trans (v2 r fun n hn e => hr (by rw [e]; exact .tail _ (Q_mem hn)))
-
-theorem mag_le {d : Nat} (hd : d < 256) : mag d ≤ 64 := by unfold mag; split <;> omega
 
 /-- The mask for a digit that is zero. -/
 theorem zero_ok {m : M} (h0 : m.g .x0 = b) {k : Nat} (hk : k ≤ 64) (h : m.g (B 1) = BitVec.ofNat 64 k - 1) :
@@ -738,12 +568,6 @@ theorem finish_ok (H : Crv C) {m : M} (c : Cx b m) {τ : Addr} {d : Nat} (hd : d
     · simp [h1]
     · simp [h1]
 
-theorem bif_mask (d n : BitVec 128) (c : Prop) [Decidable c] : VSelOp.bif.eval d n (if c then BitVec.allOnes 128 else 0) = if c then d else n := by
-  by_cases h : c
-  · simp [VSelOp.eval, h]
-  · simp only [VSelOp.eval, h, ite_false]
-    rw [show ~~~(0 : BitVec 128) = BitVec.allOnes 128 from rfl, BitVec.and_allOnes, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
-
 abbrev accW : Nat → Prop := fun j => 36 ≤ j ∧ j < 72
 
 /-- The accumulator taken, unless the digit is zero. -/
@@ -825,7 +649,7 @@ structure Hd (b : Addr) (S c : Nat) (m m' : M) : Prop where
   e : m'.e = m.e
   kp : Kv hdR (.v24 :: spV) dgW m m'
 
-theorem head_ok {m : M} (h0 : m.g .x0 = b) (H : ∀ j < 75, Tn b m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c) :
+theorem head_ok {m : M} (h0 : m.g .x0 = b) (H : ∀ j < 75, Tn 9216 b m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c) :
     T b (.block (Comb.digit ++ index ++ table ++ start)) m (Hd b (wnum (m.sl 20)) c m) := by
   simp only [List.append_assoc]
   have hd : wnum (m.sl 20) % 256 < 256 := Nat.mod_lt _ (by decide)
@@ -855,7 +679,7 @@ structure Pt (b : Addr) (C : Curve) (S c : Nat) (m m' : M) : Prop where
   kp : Kv ptR (.v24 :: spV) ptW m m'
 
 /-- The other 63 entries. -/
-theorem selL_ok {τ : Addr} {x : BitVec 64} {m2 : M} (hTn : Tn b m2.e τ) (t2 : m2.g T1 = BitVec.ofNat 64 7) (p2 : m2.g .x30 = τ + BitVec.ofNat 64 (144 * 1)) (S2 : Se τ x 1 m2) :
+theorem selL_ok {τ : Addr} {x : BitVec 64} {m2 : M} (hTn : Tn 9216 b m2.e τ) (t2 : m2.g T1 = BitVec.ofNat 64 7) (p2 : m2.g .x30 = τ + BitVec.ofNat 64 (144 * 1)) (S2 : Se τ x 1 m2) :
     T b (.loop (.block (sel9 ++ ([.addImm .x .x30 .x30 1296, .subImm .x T1 T1 1] : List Instr))) (.nonzero .x T1)) m2 fun m' => Se τ x 64 m' ∧ m'.e = m2.e ∧ Kv [.x30, T1] selV nW m2 m' := by
   refine T.loop (fun i m' => i ≤ 7 ∧ m'.g T1 = BitVec.ofNat 64 i ∧ m'.g .x30 = τ + BitVec.ofNat 64 (144 * (64 - 9 * i)) ∧ Se τ x (64 - 9 * i) m' ∧ m'.e = m2.e ∧ Kv [.x30, T1] selV nW m2 m')
     (n := 6) (fun i m' ⟨hi, t, p, I, e, k⟩ => ?_) (fun m3 ⟨_, _, _, S3, e3, k3⟩ => ⟨S3, e3, k3⟩) ⟨by decide, t2, p2, S2, rfl, Kv.refl _ _ _ _⟩
@@ -881,7 +705,7 @@ theorem selL_ok {τ : Addr} {x : BitVec 64} {m2 : M} (hTn : Tn b m2.e τ) (t2 : 
     · rw [g4]
       exact (by decide : ∀ i < 7, BitVec.ofNat 64 i = 0 ↔ i = 0) i (by omega)
 
-theorem point_ok (H : Crv C) {m : M} (cx : Cx b m) (hT : ∀ j < 75, Tn b m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c) :
+theorem point_ok (H : Crv C) {m : M} (cx : Cx b m) (hT : ∀ j < 75, Tn 9216 b m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c) :
     T b point m (Pt b C (wnum (m.sl 20)) c m) := by
   refine T.callE fun n gn vn wn en => ?_
   have k0 : Kp ptR nW m n := ⟨fun r hr => gn r (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide)) fun e => hr (by rw [e]; decide), vn, fun _ _ => by rw [wn]⟩
@@ -894,7 +718,7 @@ theorem point_ok (H : Crv C) {m : M} (cx : Cx b m) (hT : ∀ j < 75, Tn b m.e (t
   generalize wnum (n.sl 20) = S at *
   generalize hτ : tau n.e (min (76 - c) 74) = τ at *
   have hm' : tau m.e (min (76 - c) 74) = τ := by rw [← hτ, en]
-  have hTn : Tn b n.e τ := by rw [en, ← hm']; exact hT _ (by omega)
+  have hTn : Tn 9216 b n.e τ := by rw [en, ← hm']; exact hT _ (by omega)
   obtain ⟨x, hx⟩ : ∃ x, BitVec.ofNat 64 (mag (S % 256)) - 1 = x := ⟨_, rfl⟩
   obtain ⟨I, w1, s1, e1, k1⟩ := h1
   rw [hτ, hx] at I
@@ -934,17 +758,9 @@ theorem point_ok (H : Crv C) {m : M} (cx : Cx b m) (hT : ∀ j < 75, Tn b m.e (t
 
 /-- The comb's tables, with the entries `xy`. -/
 structure Tbs (b : Addr) (C : Curve) (xy : Nat → Nat → Fe C × Fe C) (E : Env) : Prop where
-  tn : ∀ j < 75, Tn b E (tau E j)
+  tn : ∀ j < 75, Tn 9216 b E (tau E j)
   x : ∀ j < 75, ∀ e < 64, tw C E (tau E j) (144 * e) = (xy j e).1 * R55 C
   y : ∀ j < 75, ∀ e < 64, tw C E (tau E j) (144 * e + 72) = (xy j e).2 * R55 C
-
-/-- The bits from digit `j` on. -/
-abbrev dS (S j : Nat) : Nat := S / 2 ^ (7 * j)
-
-theorem dS_next (S j : Nat) : dS S j / 128 = dS S (j + 1) := by
-  rw [dS, dS, Nat.div_div_eq_div_mul, Nat.mul_add, Nat.pow_add]
-
-theorem mag_b (k j : Nat) : mag (dS (2 * k) j % 256) = bmag 7 k j := (dbits_mag k j).symm
 
 /-- A digit's entry is the digit's multiple. -/
 theorem ent_r (H : Crv C) {kmax k : Nat} {xy : Nat → Nat → Fe C × Fe C} (h : Hyp C 75 kmax xy k) {E : Env} (t : Tbs b C xy E) {j : Nat} (hj : j < 75) {X Y : Fe C}

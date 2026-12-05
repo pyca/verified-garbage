@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdh.AArch64.WithMul
-public import VerifiedGarbage.Impl.Ecdsa.P384.AArch64
+public import VerifiedGarbage.Impl.Ecdsa.P384.AArch64.Cfg
 public import VerifiedGarbage.Impl.P384.AArch64.Window
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 

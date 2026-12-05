@@ -431,4 +431,16 @@ theorem abiPreserved_ofK {c : Prog isa} {s s' : State} {t : List Leak} (he : Exe
     abiPreserved s s' :=
   abiPreserved_ofN he (abiK_callsKeep h) (abiK_untouched h) (abiK_keepsV h) hsv
 
+/-- A run that keeps the callee-saved registers preserves what the ABI asks. -/
+theorem abiPreserved_of_kept {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s t s') (hv : c.allInstrs keepsV = true)
+    (hu : ∀ r ∈ untouched, s'.gpr r = s.gpr r) (hsv : ∀ r ∈ [Reg.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x30], s'.gpr r = s.gpr r) : abiPreserved s s' := by
+  refine ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩
+  by_cases h : r ∈ untouched
+  · exact hu r h
+  · exact hsv r (by revert h; revert r; decide)
+
+/-- Code that keeps `x26`–`x28`, as a check of its instructions shows. -/
+theorem keeps_of {c : Prog isa} (h : abiK c = true) {s s' : State} {t : List Leak} (he : Exec isa c s t s') : ∀ r ∈ untouched, s'.gpr r = s.gpr r :=
+  untouched_keepN he (abiK_callsKeep h) (abiK_untouched h)
+
 end VG.Proof.Ecdsa.AArch64
