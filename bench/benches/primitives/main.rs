@@ -140,6 +140,7 @@ mod seed_ofb;
 mod sha1;
 mod sha224;
 mod sha256;
+mod kmix;
 mod sha3;
 mod sha384;
 mod sha512;
@@ -624,6 +625,7 @@ macro_rules! benches {
 
 benches! {
     (aes_cbc::USES, aes_cbc::bench),
+    (kmix::USES, kmix::bench),
     (aes_ccm::USES, aes_ccm::bench),
     (aes_cfb::USES, aes_cfb::bench),
     (aes_cfb8::USES, aes_cfb8::bench),
