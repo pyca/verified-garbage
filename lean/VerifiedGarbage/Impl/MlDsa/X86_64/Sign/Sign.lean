@@ -257,8 +257,10 @@ combined into `r15` and run only if those before it passed: the norms of
 then those of `ct₀` and the number of 1s of the hint; then, if they passed, `CNT ← 1` (the loop ends with `r15 = 1`), and
 otherwise `κ ← κ + ℓ`. -/
 def checks : Prog isa :=
-  .seq (windowsAt P cP) (.seq (.block (([.mov32 .r15 (.imm 1)] : List Instr) ++ setQ (sc oONES) 0))
-    (.seq (seqOk (zR P p) 0 p.ℓ) (.seq (ifOk (checksR0 P p))
+  .seq (.block (([.mov32 .r15 (.imm 1)] : List Instr) ++ setQ (sc oONES) 0)) (.seq
+    (.seq (callP "proto_filter" (.block []) [.ptr cP, .ptr (yP p 0), .ptr (wP p 0), .ptr (.rbp, 0), .ptr (sc oKAP), .imm p.k])
+      (.block [.alu32 .and .r15 (.reg .rax)]))
+    (.seq (ifOk (.seq (windowsAt P cP) (seqOk (zR P p) 0 p.ℓ))) (.seq (ifOk (checksR0 P p))
       (ifOkElse (.block (setQ (sc oCNT) 1))
         (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)),
           .store (at_ .rbx oKAP) .rax])))))
