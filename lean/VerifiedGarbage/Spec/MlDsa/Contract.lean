@@ -47,7 +47,7 @@ declare they may leak (`Sig.contract`'s `leak`): `ρ`, the seed of the matrix
 `Â`, which is part of the public key; in key generation, which half-bytes
 `RejBoundedPoly` rejects (`rejBoundedLeak`); and in signing, the number of
 iterations of the rejection sampling loop, the commitment hash `c̃` of
-each and which validity check rejected it, and the hint of the signature
+each and how its validity checks rejected it, and the hint of the signature
 (`signLeak`), which `vg_mldsa*_sign_message` leaks for
 the `μ` it computes (`signMessageLeak`): the contents of the message and the
 context string are secret, as `μ` is, and only their lengths are public.
@@ -183,12 +183,53 @@ def signRejectTag (p : Params) (b : Bounds) (Â : List (List Poly)) (ŝ₁ ŝ₂
     else if normRq (t₀Hat.map fun t => nttInv (multiplyNTT ĉ t)) ≥ p.γ₂ then 3
     else 4
 
+/-- Whether the first `i` with `near ≤ as[i]` also has `bound ≤ bs[i]`; false
+if there is no such `i`. -/
+def firstNearFails (near bound : Nat) (as bs : List Nat) : Bool :=
+  ((as.zip bs).find? fun x => decide (near ≤ x.1)).any fun x => decide (bound ≤ x.2)
+
+/-- The first polynomial of `z` (from 0), then of `r₀` (from `ℓ`), that fails
+its validity check at the first of its coefficients that can, in the iteration
+with counter `κ`; `ℓ + k` if none. No coefficient of `cs₁` or `cs₂` exceeds `β`,
+so a coefficient of `z` can only reach `γ₁ - β` if that of `y` is *near*, at
+least `γ₁ - 2β`, and one of `r₀` can only reach `γ₂ - β` if that of `LowBits(w)`
+is at least `γ₂ - 2β`. It is what an implementation that looks for a reason to
+reject the iteration in one coefficient of each polynomial, before it computes
+all of `cs₁` and `cs₂`, reveals of a rejected iteration. It reveals nothing of
+one that passes, where no coefficient fails.
+
+Which coefficients are near depends on `y` and `w = Ay`, not on `s₁` and `s₂`.
+And for every coefficient `v` of `cs₁` from `-β` to `β`, as many values of
+that of `y`, from `-γ₁ + 1` to `γ₁`, are near and fail, and as many are near and
+pass; likewise for `cs₂` and the values of `w` modulo `q`. So the probability
+that a near coefficient fails is independent of secret data, as is that of any
+coefficient (see `signRejectTag`). (Its value for an iteration that passes, or
+whose `SampleInBall` does not finish, is not used.)
+
+Checking only the coefficients near their bounds is idea P1 of
+<https://github.com/bwesterb/mldsa-rejorder> (`IDEAS.md`). -/
+def signRejectNear (p : Params) (b : Bounds) (Â : List (List Poly)) (ŝ₁ ŝ₂ : List Poly)
+    (μ ρ'' : List Byte) (κ : Nat) : Nat :=
+  let (y, w, ctilde) := signCommit p Â μ ρ'' κ
+  match sampleInBall p.τ b.ball ctilde with
+  | none => 0
+  | some c =>
+    let ĉ := ntt (toRq c)
+    let z := addVec (y.map toRq) (ŝ₁.map fun s => nttInv (multiplyNTT ĉ s))
+    let r := subVec w (ŝ₂.map fun s => nttInv (multiplyNTT ĉ s))
+    let low := fun (f : Poly) => f.toList.map fun a => (lowBits p.γ₂ a).natAbs
+    (List.zipWith (fun yj zj => firstNearFails (p.γ₁ - 2 * p.β) (p.γ₁ - p.β) (yj.toList.map Int.natAbs)
+        (zj.toList.map normZq)) y z ++
+      List.zipWith (fun wi ri => firstNearFails (p.γ₂ - 2 * p.β) (p.γ₂ - p.β) (low wi) (low ri)) w r).findIdx id
+
 /-- What the signing loop may leak (lines 10–32 of Algorithm 7, as
 `signLoop`), from the counter `κ`, for at most `iters` more iterations: the
 commitment hash `c̃` of each iteration, each followed by how the iteration
-ended: which validity check rejected it, and for the first two at which
-polynomial (`signRejectTag`, never 1), if one did, and 1 then its hint `h` (as 0s and 1s, which the signature
-contains) if they passed; nothing if its `SampleInBall` did not finish.
+ended: if a validity check rejected it, which, and for the first two at which
+polynomial (`signRejectTag`, never 1), then the first polynomial that fails at
+its first near coefficient (`signRejectNear`); 1 then its hint `h` (as 0s and
+1s, which the signature contains) if they passed; nothing if its `SampleInBall`
+did not finish.
 (The tags say where each iteration's leakage ends: without them, a hint of
 0s and 1s would read as the `c̃`s of more iterations.) -/
 def signLeakLoop (p : Params) (b : Bounds) (Â : List (List Poly)) (ŝ₁ ŝ₂ t₀Hat : List Poly)
@@ -198,13 +239,14 @@ def signLeakLoop (p : Params) (b : Bounds) (Â : List (List Poly)) (ŝ₁ ŝ₂ 
     leakBytes (signCommit p Â μ ρ'' κ).2.2 ++
       match signIteration p b Â ŝ₁ ŝ₂ t₀Hat μ ρ'' κ with
       | some (_, none) =>
-        signRejectTag p b Â ŝ₁ ŝ₂ t₀Hat μ ρ'' κ :: signLeakLoop p b Â ŝ₁ ŝ₂ t₀Hat μ ρ'' iters (κ + p.ℓ)
+        signRejectTag p b Â ŝ₁ ŝ₂ t₀Hat μ ρ'' κ :: signRejectNear p b Â ŝ₁ ŝ₂ μ ρ'' κ ::
+          signLeakLoop p b Â ŝ₁ ŝ₂ t₀Hat μ ρ'' iters (κ + p.ℓ)
       | some (_, some (_, h)) => 1 :: h.flatMap fun hi => hi.toList.map Bool.toNat
       | none => []
 
 /-- What `ML-DSA.Sign_internal(sk, M′, rnd)` with the message representative
 `μ` (`signMu`) may leak: `ρ`, and the commitment hash `c̃` of each iteration
-of the signing loop, which check rejected it, if one did, and the hint of
+of the signing loop, how its checks rejected it, if they did, and the hint of
 the signature (`signLeakLoop`), for
 loops bounded by `maxBounds`. The number of iterations, and their `c̃`
 (pseudorandom outputs of `H` on commitments that are never revealed),
@@ -358,8 +400,8 @@ def signApi (p : Params) (module name : String) : Api where
     outcomeDoc ++ "\n\n\
     Contract: `VG.Spec.MlDsa.signContract`. Constant time but for `ρ` and the rejection \
     sampling: timing may depend on the pointers, on `ρ` (the first 32 bytes of `*sk`), on the \
-    number of iterations of the signing loop, the commitment hash of each and which validity \
-    check rejected it, and on the hint of the signature (`signLeak`), but not on anything else \
+    number of iterations of the signing loop, the commitment hash of each and how its validity \
+    checks rejected it, and on the hint of the signature (`signLeak`), but not on anything else \
     of the key, the message representative or the randomness."
   safety := [
     "`sk` must have been written by `" ++ s!"vg_{module}_keygen" ++ "`.",
@@ -404,7 +446,7 @@ def signMessageApi (p : Params) (module name : String) : Api where
     Contract: `VG.Spec.MlDsa.signMessageContract`. Constant time but for `ρ` and the rejection \
     sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first \
     32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash \
-    of each and which validity check rejected it, and on the hint of the signature \
+    of each and how its validity checks rejected it, and on the hint of the signature \
     (`signMessageLeak`), but not on anything \
     else of the key, the message, the context string or the randomness."
   safety := [

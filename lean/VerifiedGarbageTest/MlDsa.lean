@@ -31,8 +31,8 @@ formats the message with its context string), deterministic and hedged; and
 of signature verification, in each such test group, the first vector of
 each reason a signature is valid or not. The contracts' leakage functions
 are checked on the same vectors: signing's (`signLeak`) starts with `ρ` and
-ends with the hint of the signature, each iteration's `c̃` tagged with
-the check that rejected it, if one did. HashML-DSA has no spec, so its
+ends with the hint of the signature, each iteration's `c̃` tagged with how
+it was rejected, if it was. HashML-DSA has no spec, so its
 test groups are skipped. (Only these are checked here; the Rust tests run
 the implementation on every vector.)
 -/
@@ -116,7 +116,8 @@ def leakLoopCached (p : Params) (b : Bounds) (a : List (List Poly))
   | iters + 1, k =>
     match signIteration p b a s1 s2 t0 mu rho k with
     | some (ct, none) =>
-      leakBytes ct ++ signRejectTag p b a s1 s2 t0 mu rho k :: leakLoopCached p b a s1 s2 t0 mu rho iters (k + p.ℓ)
+      leakBytes ct ++ signRejectTag p b a s1 s2 t0 mu rho k ::
+        signRejectNear p b a s1 s2 mu rho k :: leakLoopCached p b a s1 s2 t0 mu rho iters (k + p.ℓ)
     | some (ct, some (_, h)) => leakBytes ct ++ 1 :: h.flatMap (fun hi => hi.toList.map Bool.toNat)
     | none => leakBytes (signCommit p a mu rho k).2.2
 
@@ -180,7 +181,8 @@ def traceLoop (p : Params) (b : Bounds) (a : List (List Poly))
       return ((ct, z, h), leakBytes ct ++ 1 :: h.flatMap (fun hi => hi.toList.map Bool.toNat))
     | (ct, none) =>
       let (sig, leak) ← traceLoop p b a s1 s2 t0 mu rho iters (k + p.ℓ)
-      return (sig, leakBytes ct ++ signRejectTag p maxBounds a s1 s2 t0 mu rho k :: leak)
+      return (sig, leakBytes ct ++ signRejectTag p maxBounds a s1 s2 t0 mu rho k ::
+        signRejectNear p maxBounds a s1 s2 mu rho k :: leak)
 
 theorem traceLoop_sig (p : Params) (b : Bounds) (a : List (List Poly))
     (s1 s2 t0 : List Poly) (mu rho : List Byte) (iters k : Nat) :
@@ -395,17 +397,22 @@ def check (name : String) : CommandElabM Unit := do
     -- What the contract lets signing leak ends with the hint of the signature.
     let some h := (sigDecode g.params σ).2.2 | throw "the signature's hint is malformed"
 
-    -- `ρ`, then each iteration's `c̃` and the check that rejected it (`5j` for
-    -- `z[j]`, `2 + 5i` for `r₀[i]`, 3 or 4), then the last one's `c̃`, 1 and
-    -- hint.
+    -- `ρ`, then each rejected iteration's `c̃`, the check that rejected it (`5j`
+    -- for `z[j]`, `2 + 5i` for `r₀[i]`, 3 or 4) and the first polynomial that one
+    -- coefficient rejects (none before the first that fails, and none at all if
+    -- `z` and `r₀` pass), then the last one's `c̃`, 1 and hint.
     let hint := h.flatMap (·.toList.map Bool.toNat)
-    let iters := (leak.length - 32 - hint.length) / (g.params.ctildeLen + 1)
+    let (len, ℓ, k) := (g.params.ctildeLen + 2, g.params.ℓ, g.params.k)
+    let iters := (leak.length + 1 - 32 - hint.length) / len
     unless leak.take 32 == leakBytes (sk.take 32) && leak.drop (leak.length - hint.length) == hint &&
-        32 + iters * (g.params.ctildeLen + 1) + hint.length == leak.length &&
+        32 + iters * len + hint.length == leak.length + 1 &&
         (List.range iters).all (fun i =>
-          let tag := leak.getD (32 + (i + 1) * (g.params.ctildeLen + 1) - 1) 1
+          let tag := leak.getD (32 + (i + 1) * len - 2) 1
+          let near := leak.getD (32 + (i + 1) * len - 1) 0
           if i + 1 = iters then tag == 1
-          else tag ∈ [3, 4] || (tag % 5 == 0 && tag / 5 < g.params.ℓ) || (tag % 5 == 2 && tag / 5 < g.params.k)) do
+          else if tag ∈ [3, 4] then near == ℓ + k
+          else if tag % 5 == 0 then tag / 5 < ℓ && tag / 5 ≤ near && near ≤ ℓ + k
+          else tag % 5 == 2 && tag / 5 < k && ℓ + tag / 5 ≤ near && near ≤ ℓ + k) do
       throw "signLeak is wrong"
   checkGroups name "ML-DSA-sigVer-FIPS204" fun g => do
     if g.preHash == "preHash" then return
