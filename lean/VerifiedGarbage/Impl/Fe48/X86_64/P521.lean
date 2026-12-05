@@ -50,22 +50,21 @@ def sums (o : Ops m α) (L H : List α) : m (List α) := do
     let j := (k + 10) % 11
     o.add (L.getD k d) (← o.sll (H.getD j d) (52 - w j))
 
+/-- The columns of a product six at a time, a product of each in turn, so that twelve sums are under way at once rather than two, whose
+products wait for each other. -/
 def mul (o : Ops m α) (a b : List α) : m (List α) := do
   let some d := a.head? | pure []
   let b2 ← b.mapM fun x => o.add x x
-  let mut L := []
-  let mut H := []
-  for k in List.range 11 do
-    let mut l := none
-    let mut h := none
+  let mut L : List (Option α) := List.replicate 11 none
+  let mut H : List (Option α) := List.replicate 11 none
+  for g in [0, 6] do
     for i in List.range 11 do
-      let j := (k + 11 - i) % 11
-      let y := if two i j then b2.getD j d else b.getD j d
-      l := some (← o.madd false l (a.getD i d) y)
-      h := some (← o.madd true h (a.getD i d) y)
-    L := L ++ [l.getD d]
-    H := H ++ [h.getD d]
-  sums o L H
+      for k in ((List.range 6).map (g + ·)).filter (· < 11) do
+        let j := (k + 11 - i) % 11
+        let y := if two i j then b2.getD j d else b.getD j d
+        L := L.set k (some (← o.madd false (L.getD k none) (a.getD i d) y))
+        H := H.set k (some (← o.madd true (H.getD k none) (a.getD i d) y))
+  sums o (L.map (·.getD d)) (H.map (·.getD d))
 
 def sqr (o : Ops m α) (a : List α) : m (List α) := do
   let some d := a.head? | pure []
