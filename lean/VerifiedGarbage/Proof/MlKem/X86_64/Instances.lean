@@ -7,8 +7,8 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.Top768
 public import VerifiedGarbage.Impl.MlKem.X86_64.EncapsHP16
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Top768
 import VerifiedGarbage.Proof.MlKem1024.X86_64.Top
-import VerifiedGarbage.Proof.MlKem.X86_64.DjSel16
-meta import VerifiedGarbage.Proof.MlKem.X86_64.DjSel16
+import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
+meta import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
 import VerifiedGarbage.Impl.MlKem.X86_64.KeyGenH16
 
 /-!
@@ -39,7 +39,8 @@ theorem encaps_spSafe (v : Sample4Impl) :
 
 theorem decaps_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.decaps v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  decapsSel_sp v (fun _ c b S B => by ek16_sp v c b S B kpke768) (by s4_sp v)
+  decapsSel_of (P := fun c => c.all (fun i => !X86_64.isa.writesSp i) = true) v (fun b B => by ek16_sp v b b B B kpke768)
+    (fun _ c b S B => by ek16_sp v c b S B kpke768) (by s4_sp v)
 
 theorem keyGen1024_spSafe (v : Sample4Impl) :
     (Impl.MlKem1024.X86_64.keyGen1024 v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
@@ -61,7 +62,8 @@ theorem encaps1024_spSafe (v : Sample4Impl) :
 
 theorem decaps1024_spSafe (v : Sample4Impl) :
     (Impl.MlKem1024.X86_64.decaps1024 v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  decapsSel_sp v (fun m _ _ S B => MlKem1024.X86_64.decaps16_1024_sp v m S B) (by
+  decapsSel_of (P := fun c => c.all (fun i => !X86_64.isa.writesSp i) = true) v (fun _ B => MlKem1024.X86_64.decapsJ8_1024_sp v B)
+    (fun m _ _ S B => MlKem1024.X86_64.decapsJ16_1024_sp v m S B) (by
     s4_sp v
     all_goals first | exact MlKem1024.X86_64.ce1024_sp _ | exact MlKem1024.X86_64.dd1024_sp _)
 

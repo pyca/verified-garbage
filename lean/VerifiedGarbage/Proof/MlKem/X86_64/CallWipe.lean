@@ -7,8 +7,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallWipe
 public import VerifiedGarbage.Proof.Zeroize.X86_64Impl
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
-public import VerifiedGarbage.Proof.MlKem.X86_64.DjSel16
-meta import VerifiedGarbage.Proof.MlKem.X86_64.DjSel16
+public import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
+meta import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Top768
 import VerifiedGarbage.Proof.MlKem.X86_64.Sample4Impl
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Sample4Impl
@@ -115,9 +115,9 @@ theorem decaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
     simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem1024.decapsSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
-    exact decapsSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v djHWf1024 djtWf1024 hm hb
+    exact decapsSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v djHWf1024 djtWf1024 d8Ok1024 hm hb
       (decaps16_1024_ctl v m hS hB) (SpSafe.of_all (decaps16_1024_sp v m hS hB))
-      (xdLe_spec (by ek16_xd v c b hS hB kpke1024)) (decapsImp1024.pre s hs) he h1
+      (xdLe_spec (decapsJ_of (P := fun c => xdLe 32 c = true) (by ek16_xd v b b hB hB kpke1024) (by ek16_xd v c b hS hB kpke1024))) (decapsImp1024.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
 end VG.Proof.MlKem1024.X86_64
@@ -266,16 +266,6 @@ theorem encapsSel_of {K : Kem16} (v : Sample4Impl) {P : Prog isa → Prop}
     exact h16 n c b (v.s16 n c hs) (v.batchH16 b hb)
   · exact h
 
-theorem decapsSel_of {K : Kem16} (v : Sample4Impl) {P : Prog isa → Prop}
-    (h16 : ∀ n c b, S16Ok c → BatchHOk16 b → P (kemDecapsJ16 K v.callee (n, c) b))
-    (h : P (kemDecaps K.L v.callee)) : P (kemDecapsSel K v.callee) := by
-  unfold kemDecapsSel
-  split
-  · rename_i q b hs hb
-    obtain ⟨n, c⟩ := q
-    exact h16 n c b (v.s16 n c hs) (v.batchH16 b hb)
-  · exact h
-
 theorem keyGenHSel_of (v : Sample4Impl) {P : Prog isa → Prop}
     (hH : ∀ (b : Nat → Prog isa) (p : Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
       BatchPOk16 p →
@@ -303,7 +293,7 @@ theorem encaps_xd (v : Sample4Impl) : (encaps v.callee).x86_64Depth ≤ 32 :=
 
 theorem decaps_xd (v : Sample4Impl) : (decaps v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (decapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c b S B => by ek16_xd v c b S B kpke768) (by s4_xd v))
+    (fun b B => by ek16_xd v b b B B kpke768) (fun _ c b S B => by ek16_xd v c b S B kpke768) (by s4_xd v))
 
 theorem keyGen1024_xd (v : Sample4Impl) : (keyGen1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (keyGenSel_of (P := fun c => xdLe 32 c = true) v
@@ -319,7 +309,7 @@ theorem encaps1024_xd (v : Sample4Impl) : (encaps1024 v.callee).x86_64Depth ≤ 
 
 theorem decaps1024_xd (v : Sample4Impl) : (decaps1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (decapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
+    (fun b B => by ek16_xd v b b B B MlKem1024.X86_64.kpke1024) (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
 
 /-! ## What the contracts read of the memory -/
 

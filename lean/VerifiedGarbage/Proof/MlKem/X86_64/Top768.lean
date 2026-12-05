@@ -2,13 +2,13 @@ module
 
 public import VerifiedGarbage.Proof.MlKem.Scrubbed
 public import VerifiedGarbage.Spec.MlKem.EncapsH
-public import VerifiedGarbage.Proof.MlKem.X86_64.DjSel16
+public import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlKem.X86_64.NttR.RunA16
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 meta import VerifiedGarbage.Spec.MlKem.EncapsH
-public meta import VerifiedGarbage.Proof.MlKem.X86_64.DjSel16
+public meta import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.RunA16
@@ -1344,6 +1344,15 @@ theorem djtWf768 : DjF16.DjTWf kem768w where
   kT := ⟨_, by taint_decide⟩
   ij := by decide +kernel
 
+/-- The layout of the decapsulation with eight Keccak states. -/
+theorem d8Ok768 : DjP16.D8Ok kem768w where
+  wf := by kem_wf dc16Wf768
+  snd h := absurd h (by decide)
+  jT := by
+    intro i hi
+    have : i = 0 ∨ i = 1 ∨ i = 2 := by rw [show Encaps.nb kem768w.L = 3 by decide] at hi; omega_using [hi]
+    rcases this with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
+
 /-- The taint checks of the fused encapsulation's pieces, with 16-bit polynomials. -/
 theorem ekt16Wf768 : EkF16.EkT16Wf kem768w where
   rT := ⟨_, by taint_decide⟩
@@ -1483,7 +1492,7 @@ theorem decapsImp768 : (decapsK kem768).Implies (Proof.MlKem.Scrubbed.decapsBody
 
 theorem decaps_verified (v : Sample4Impl) :
     Verified X86_64.target (Impl.MlKem.X86_64.decaps v.callee) (Proof.MlKem.Scrubbed.decapsBodyContract X86_64.abi 32) :=
-  decapsSel_verified (n := kem768.scr) (Nat.le_refl _) kpke768 v djHWf768 djtWf768 dcWf768 calls768 decapsImp768
-    (fun _ c b S B => by ek16_ctl v c b S B kpke768) (by s4_ctl v)
+  decapsSel_verified (n := kem768.scr) (Nat.le_refl _) kpke768 v djHWf768 djtWf768 d8Ok768 dcWf768 calls768 decapsImp768
+    (fun _ c b S B => decapsJ_of (P := fun c => ctlOk c = true) (by ek16_ctl v b b B B kpke768) (by ek16_ctl v c b S B kpke768)) (by s4_ctl v)
 
 end VG.Proof.MlKem.X86_64

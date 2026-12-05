@@ -125,7 +125,7 @@ jne 220b
         vg_mlkem16_sample8_start_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_start_avx512::vg_mlkem16_sample8_start_avx512,
         vg_mlkem16_sample8_squeeze_g_avx512 = sym crate::mlkem768::vg_mlkem16_sample8_squeeze_g_avx512::vg_mlkem16_sample8_squeeze_g_avx512,
         vg_mlkem16_cbd2_avx2 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx2::vg_mlkem16_cbd2_avx2,
-        vg_mlkem16_sample8_fin3_avx512 = sym crate::mlkem768::vg_mlkem16_sample8_fin3_avx512::vg_mlkem16_sample8_fin3_avx512,
+        vg_mlkem16_sample8_fin3_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_fin3_avx512::vg_mlkem16_sample8_fin3_avx512,
         vg_mlkem16_sample_prf_avx512 = sym crate::mlkem768::vg_mlkem16_sample_prf_avx512::vg_mlkem16_sample_prf_avx512,
         vg_mlkem768_kpke_encrypt_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_encrypt_avx512::vg_mlkem768_kpke_encrypt_avx512,
     )

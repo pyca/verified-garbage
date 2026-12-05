@@ -25,70 +25,6 @@ vg_mlkem1024_decaps_body_avx512:
 	mov rcx, rbx
 	add rcx, 16896
 	call {vg_mlkem1024_kpke_decrypt_avx512}
-	xor eax, eax
-	mov QWORD PTR [rbx], rax
-	mov QWORD PTR [rbx+8], rax
-	mov QWORD PTR [rbx+16], rax
-	mov QWORD PTR [rbx+24], rax
-	mov QWORD PTR [rbx+32], rax
-	mov QWORD PTR [rbx+40], rax
-	mov QWORD PTR [rbx+48], rax
-	mov QWORD PTR [rbx+56], rax
-	mov QWORD PTR [rbx+64], rax
-	mov QWORD PTR [rbx+72], rax
-	mov QWORD PTR [rbx+80], rax
-	mov QWORD PTR [rbx+88], rax
-	mov QWORD PTR [rbx+96], rax
-	mov QWORD PTR [rbx+104], rax
-	mov QWORD PTR [rbx+112], rax
-	mov QWORD PTR [rbx+120], rax
-	mov QWORD PTR [rbx+128], rax
-	mov QWORD PTR [rbx+136], rax
-	mov QWORD PTR [rbx+144], rax
-	mov QWORD PTR [rbx+152], rax
-	mov QWORD PTR [rbx+160], rax
-	mov QWORD PTR [rbx+168], rax
-	mov QWORD PTR [rbx+176], rax
-	mov QWORD PTR [rbx+184], rax
-	mov QWORD PTR [rbx+192], rax
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 72
-	xor edx, edx
-	mov rcx, rbx
-	add rcx, 1248
-	mov r8d, 32
-	mov r9, rbx
-	add r9, 200
-	call {vg_keccak_absorb_scratch}
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 72
-	mov edx, 32
-	mov rcx, rbp
-	add rcx, 3104
-	mov r8d, 32
-	mov r9, rbx
-	add r9, 200
-	call {vg_keccak_absorb_scratch}
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 72
-	mov edx, 64
-	mov ecx, 6
-	mov r8, rbx
-	add r8, 200
-	call {vg_keccak_pad_scratch}
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 72
-	xor edx, edx
-	mov rcx, rbx
-	add rcx, 1024
-	mov r8d, 64
-	mov r9, rbx
-	add r9, 200
-	call {vg_keccak_squeeze_scratch}
 	mov rdi, rbx
 	add rdi, 904
 	mov rsi, rbp
@@ -102,33 +38,33 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 20b
 	xor eax, eax
-	mov QWORD PTR [rbx+23616], rax
-	mov QWORD PTR [rbx+23624], rax
-	mov QWORD PTR [rbx+23632], rax
-	mov QWORD PTR [rbx+23640], rax
-	mov QWORD PTR [rbx+23648], rax
-	mov QWORD PTR [rbx+23656], rax
-	mov QWORD PTR [rbx+23664], rax
-	mov QWORD PTR [rbx+23672], rax
-	mov QWORD PTR [rbx+23680], rax
-	mov QWORD PTR [rbx+23688], rax
-	mov QWORD PTR [rbx+23696], rax
-	mov QWORD PTR [rbx+23704], rax
-	mov QWORD PTR [rbx+23712], rax
-	mov QWORD PTR [rbx+23720], rax
-	mov QWORD PTR [rbx+23728], rax
-	mov QWORD PTR [rbx+23736], rax
-	mov QWORD PTR [rbx+23744], rax
-	mov QWORD PTR [rbx+23752], rax
-	mov QWORD PTR [rbx+23760], rax
-	mov QWORD PTR [rbx+23768], rax
-	mov QWORD PTR [rbx+23776], rax
-	mov QWORD PTR [rbx+23784], rax
-	mov QWORD PTR [rbx+23792], rax
-	mov QWORD PTR [rbx+23800], rax
-	mov QWORD PTR [rbx+23808], rax
+	mov QWORD PTR [rbx+33280], rax
+	mov QWORD PTR [rbx+33288], rax
+	mov QWORD PTR [rbx+33296], rax
+	mov QWORD PTR [rbx+33304], rax
+	mov QWORD PTR [rbx+33312], rax
+	mov QWORD PTR [rbx+33320], rax
+	mov QWORD PTR [rbx+33328], rax
+	mov QWORD PTR [rbx+33336], rax
+	mov QWORD PTR [rbx+33344], rax
+	mov QWORD PTR [rbx+33352], rax
+	mov QWORD PTR [rbx+33360], rax
+	mov QWORD PTR [rbx+33368], rax
+	mov QWORD PTR [rbx+33376], rax
+	mov QWORD PTR [rbx+33384], rax
+	mov QWORD PTR [rbx+33392], rax
+	mov QWORD PTR [rbx+33400], rax
+	mov QWORD PTR [rbx+33408], rax
+	mov QWORD PTR [rbx+33416], rax
+	mov QWORD PTR [rbx+33424], rax
+	mov QWORD PTR [rbx+33432], rax
+	mov QWORD PTR [rbx+33440], rax
+	mov QWORD PTR [rbx+33448], rax
+	mov QWORD PTR [rbx+33456], rax
+	mov QWORD PTR [rbx+33464], rax
+	mov QWORD PTR [rbx+33472], rax
 	mov rdi, rbx
-	add rdi, 23816
+	add rdi, 33480
 	mov rsi, rbp
 	add rsi, 3136
 	mov ecx, 4
@@ -140,7 +76,7 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 21b
 	mov rdi, rbx
-	add rdi, 23848
+	add rdi, 33512
 	mov rsi, r14
 	add rsi, 0
 	mov ecx, 47
@@ -216,18 +152,10 @@ vg_mlkem1024_decaps_body_avx512:
 	xor eax, eax
 	mov BYTE PTR [rbx+135], al
 	mov rdi, rbx
-	add rdi, 0
+	add rdi, 136
 	mov rsi, rbx
-	add rsi, 4096
-	mov rdx, rbx
-	add rdx, 16896
-	call {vg_mlkem16_sample_hash_avx512}
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 23816
-	mov rsi, r14
-	add rsi, 376
-	mov ecx, 51
+	add rsi, 904
+	mov ecx, 4
 27:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -235,8 +163,12 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 27b
+	xor eax, eax
+	mov BYTE PTR [rbx+168], al
+	mov eax, 1
+	mov BYTE PTR [rbx+169], al
 	mov rdi, rbx
-	add rdi, 0
+	add rdi, 170
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -247,12 +179,12 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 28b
-	mov eax, 3
-	mov BYTE PTR [rbx+32], al
-	xor eax, eax
-	mov BYTE PTR [rbx+33], al
+	mov eax, 1
+	mov BYTE PTR [rbx+202], al
+	mov eax, 1
+	mov BYTE PTR [rbx+203], al
 	mov rdi, rbx
-	add rdi, 34
+	add rdi, 204
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -263,12 +195,12 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 29b
-	xor eax, eax
-	mov BYTE PTR [rbx+66], al
+	mov eax, 2
+	mov BYTE PTR [rbx+236], al
 	mov eax, 1
-	mov BYTE PTR [rbx+67], al
+	mov BYTE PTR [rbx+237], al
 	mov rdi, rbx
-	add rdi, 68
+	add rdi, 238
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -279,14 +211,28 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 210b
+	mov eax, 3
+	mov BYTE PTR [rbx+270], al
 	mov eax, 1
-	mov BYTE PTR [rbx+100], al
-	mov eax, 1
-	mov BYTE PTR [rbx+101], al
+	mov BYTE PTR [rbx+271], al
+	mov rdi, rbx
+	add rdi, 0
+	mov rsi, rbx
+	add rsi, 4096
+	mov rdx, rbx
+	add rdx, 16896
+	call {vg_mlkem16_sample8_start_avx512}
 	mov rdi, rbx
 	add rdi, 102
 	mov rsi, rbx
-	add rsi, 904
+	add rsi, 5632
+	mov rdx, rbx
+	add rdx, 25088
+	call {vg_mlkem16_sample8_start_avx512}
+	mov rdi, rbx
+	add rdi, 1024
+	mov rsi, rbx
+	add rsi, 1248
 	mov ecx, 4
 211:
 	mov rax, QWORD PTR [rsi]
@@ -295,23 +241,11 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 211b
-	mov eax, 2
-	mov BYTE PTR [rbx+134], al
-	mov eax, 1
-	mov BYTE PTR [rbx+135], al
 	mov rdi, rbx
-	add rdi, 0
-	mov rsi, rbx
-	add rsi, 5632
-	mov rdx, rbx
-	add rdx, 16896
-	call {vg_mlkem16_sample_hash_avx512}
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 23816
-	mov rsi, r14
-	add rsi, 784
-	mov ecx, 51
+	add rdi, 1056
+	mov rsi, rbp
+	add rsi, 3104
+	mov ecx, 4
 212:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -320,10 +254,71 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 212b
 	mov rdi, rbx
-	add rdi, 0
+	add rdi, 16896
+	mov r11, rbx
+	add r11, 1024
+	mov rax, QWORD PTR [r11]
+	mov QWORD PTR [rdi+24], rax
+	mov rax, QWORD PTR [r11+8]
+	mov QWORD PTR [rdi+56], rax
+	mov rax, QWORD PTR [r11+16]
+	mov QWORD PTR [rdi+88], rax
+	mov rax, QWORD PTR [r11+24]
+	mov QWORD PTR [rdi+120], rax
+	mov rax, QWORD PTR [r11+32]
+	mov QWORD PTR [rdi+152], rax
+	mov rax, QWORD PTR [r11+40]
+	mov QWORD PTR [rdi+184], rax
+	mov rax, QWORD PTR [r11+48]
+	mov QWORD PTR [rdi+216], rax
+	mov rax, QWORD PTR [r11+56]
+	mov QWORD PTR [rdi+248], rax
+	movabs rax, -9223372036854775802
+	mov QWORD PTR [rdi+280], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+312], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+344], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+376], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+408], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+440], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+472], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+504], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+536], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+568], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+600], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+632], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+664], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+696], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+728], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+760], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+792], rax
+	mov rdi, rbx
+	add rdi, 16896
 	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
+	add rsi, 25088
+	mov rdx, rbx
+	add rdx, 33280
+	call {vg_mlkem16_sample8_squeeze_j_avx512}
+	mov rdi, rbx
+	add rdi, 1024
+	mov rsi, rbx
+	add rsi, 20776
+	mov ecx, 8
 213:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -331,15 +326,27 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 213b
-	mov eax, 2
-	mov BYTE PTR [rbx+32], al
-	mov eax, 1
-	mov BYTE PTR [rbx+33], al
 	mov rdi, rbx
-	add rdi, 34
+	add rdi, 0
 	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
+	add rsi, 4096
+	mov rdx, rbx
+	add rdx, 16896
+	call {vg_mlkem16_sample8_fin3_avx512}
+	and r15d, eax
+	mov rdi, rbx
+	add rdi, 102
+	mov rsi, rbx
+	add rsi, 5632
+	mov rdx, rbx
+	add rdx, 25088
+	call {vg_mlkem16_sample8_fin3_avx512}
+	and r15d, eax
+	mov rdi, rbx
+	add rdi, 33480
+	mov rsi, r14
+	add rsi, 376
+	mov ecx, 51
 214:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -347,12 +354,8 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 214b
-	mov eax, 3
-	mov BYTE PTR [rbx+66], al
-	mov eax, 1
-	mov BYTE PTR [rbx+67], al
 	mov rdi, rbx
-	add rdi, 68
+	add rdi, 0
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -363,12 +366,12 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 215b
-	xor eax, eax
-	mov BYTE PTR [rbx+100], al
 	mov eax, 2
-	mov BYTE PTR [rbx+101], al
+	mov BYTE PTR [rbx+32], al
+	mov eax, 1
+	mov BYTE PTR [rbx+33], al
 	mov rdi, rbx
-	add rdi, 102
+	add rdi, 34
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -379,23 +382,15 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 216b
+	mov eax, 3
+	mov BYTE PTR [rbx+66], al
 	mov eax, 1
-	mov BYTE PTR [rbx+134], al
-	mov eax, 2
-	mov BYTE PTR [rbx+135], al
+	mov BYTE PTR [rbx+67], al
 	mov rdi, rbx
-	add rdi, 0
+	add rdi, 68
 	mov rsi, rbx
-	add rsi, 7168
-	mov rdx, rbx
-	add rdx, 16896
-	call {vg_mlkem16_sample_hash_avx512}
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 23816
-	mov rsi, r14
-	add rsi, 1192
-	mov ecx, 47
+	add rsi, 904
+	mov ecx, 4
 217:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -404,16 +399,11 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 217b
 	xor eax, eax
-	mov QWORD PTR [rbx+24192], rax
-	mov QWORD PTR [rbx+24200], rax
-	mov QWORD PTR [rbx+24208], rax
-	mov QWORD PTR [rbx+24216], rax
-	mov eax, 31
-	mov BYTE PTR [rbx+24192], al
-	mov eax, 128
-	mov BYTE PTR [rbx+24223], al
+	mov BYTE PTR [rbx+100], al
+	mov eax, 2
+	mov BYTE PTR [rbx+101], al
 	mov rdi, rbx
-	add rdi, 0
+	add rdi, 102
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -425,11 +415,11 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 218b
 	mov eax, 1
-	mov BYTE PTR [rbx+32], al
+	mov BYTE PTR [rbx+134], al
 	mov eax, 2
-	mov BYTE PTR [rbx+33], al
+	mov BYTE PTR [rbx+135], al
 	mov rdi, rbx
-	add rdi, 34
+	add rdi, 136
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -441,11 +431,11 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 219b
 	mov eax, 2
-	mov BYTE PTR [rbx+66], al
+	mov BYTE PTR [rbx+168], al
 	mov eax, 2
-	mov BYTE PTR [rbx+67], al
+	mov BYTE PTR [rbx+169], al
 	mov rdi, rbx
-	add rdi, 68
+	add rdi, 170
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -457,11 +447,11 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 220b
 	mov eax, 3
-	mov BYTE PTR [rbx+100], al
+	mov BYTE PTR [rbx+202], al
 	mov eax, 2
-	mov BYTE PTR [rbx+101], al
+	mov BYTE PTR [rbx+203], al
 	mov rdi, rbx
-	add rdi, 102
+	add rdi, 204
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -473,21 +463,13 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 221b
 	xor eax, eax
-	mov BYTE PTR [rbx+134], al
+	mov BYTE PTR [rbx+236], al
 	mov eax, 3
-	mov BYTE PTR [rbx+135], al
+	mov BYTE PTR [rbx+237], al
 	mov rdi, rbx
-	add rdi, 0
+	add rdi, 238
 	mov rsi, rbx
-	add rsi, 8704
-	mov rdx, rbx
-	add rdx, 16896
-	call {vg_mlkem16_sample_hash_avx512}
-	and r15d, eax
-	mov rdi, rbx
-	add rdi, 1280
-	mov rsi, rbx
-	add rsi, 23616
+	add rsi, 904
 	mov ecx, 4
 222:
 	mov rax, QWORD PTR [rsi]
@@ -496,11 +478,52 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 222b
+	mov eax, 1
+	mov BYTE PTR [rbx+270], al
+	mov eax, 3
+	mov BYTE PTR [rbx+271], al
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
+	add rsi, 7168
+	mov rdx, rbx
+	add rdx, 16896
+	call {vg_mlkem16_sample8_start_avx512}
+	mov rdi, rbx
+	add rdi, 136
+	mov rsi, rbx
+	add rsi, 9216
+	mov rdx, rbx
+	add rdx, 25088
+	call {vg_mlkem16_sample8_start_avx512}
+	mov rdi, rbx
+	add rdi, 16896
+	mov rsi, rbx
+	add rsi, 25088
+	mov rdx, rbx
+	add rdx, 33280
+	call {vg_mlkem16_sample8_squeeze_j_avx512}
+	mov rdi, rbx
+	add rdi, 0
+	mov rsi, rbx
+	add rsi, 7168
+	mov rdx, rbx
+	add rdx, 16896
+	call {vg_mlkem16_sample8_fin_avx512}
+	and r15d, eax
+	mov rdi, rbx
+	add rdi, 136
+	mov rsi, rbx
+	add rsi, 9216
+	mov rdx, rbx
+	add rdx, 25088
+	call {vg_mlkem16_sample8_fin3_avx512}
+	and r15d, eax
+	mov rdi, rbx
+	add rdi, 33480
+	mov rsi, r14
+	add rsi, 784
+	mov ecx, 51
 223:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
@@ -508,12 +531,8 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 223b
-	xor eax, eax
-	mov BYTE PTR [rbx+32], al
-	mov eax, 3
-	mov BYTE PTR [rbx+33], al
 	mov rdi, rbx
-	add rdi, 34
+	add rdi, 0
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -525,11 +544,11 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 224b
 	mov eax, 1
-	mov BYTE PTR [rbx+66], al
+	mov BYTE PTR [rbx+32], al
 	mov eax, 3
-	mov BYTE PTR [rbx+67], al
+	mov BYTE PTR [rbx+33], al
 	mov rdi, rbx
-	add rdi, 68
+	add rdi, 34
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -541,11 +560,11 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 225b
 	mov eax, 2
-	mov BYTE PTR [rbx+100], al
+	mov BYTE PTR [rbx+66], al
 	mov eax, 3
-	mov BYTE PTR [rbx+101], al
+	mov BYTE PTR [rbx+67], al
 	mov rdi, rbx
-	add rdi, 102
+	add rdi, 68
 	mov rsi, rbx
 	add rsi, 904
 	mov ecx, 4
@@ -557,600 +576,118 @@ vg_mlkem1024_decaps_body_avx512:
 	sub rcx, 1
 	jne 226b
 	mov eax, 3
-	mov BYTE PTR [rbx+134], al
+	mov BYTE PTR [rbx+100], al
 	mov eax, 3
-	mov BYTE PTR [rbx+135], al
+	mov BYTE PTR [rbx+101], al
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 10240
+	add rsi, 10752
 	mov rdx, rbx
-	add rdx, 16896
-	call {vg_mlkem16_sample_ntt4_avx512}
+	add rdx, 26560
+	call {vg_mlkem16_sample_hash_avx512}
 	and r15d, eax
-	test r15d, r15d
-	jne 227f
-	jmp 228f
+	mov rdi, rbx
+	add rdi, 33480
+	mov rsi, r14
+	add rsi, 1192
+	mov ecx, 47
 227:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 227b
 	xor eax, eax
-	mov BYTE PTR [rbx+896], al
-	xor eax, eax
-	mov QWORD PTR [rbx], rax
-	mov QWORD PTR [rbx+8], rax
-	mov QWORD PTR [rbx+16], rax
-	mov QWORD PTR [rbx+24], rax
-	mov QWORD PTR [rbx+32], rax
-	mov QWORD PTR [rbx+40], rax
-	mov QWORD PTR [rbx+48], rax
-	mov QWORD PTR [rbx+56], rax
-	mov QWORD PTR [rbx+64], rax
-	mov QWORD PTR [rbx+72], rax
-	mov QWORD PTR [rbx+80], rax
-	mov QWORD PTR [rbx+88], rax
-	mov QWORD PTR [rbx+96], rax
-	mov QWORD PTR [rbx+104], rax
-	mov QWORD PTR [rbx+112], rax
-	mov QWORD PTR [rbx+120], rax
-	mov QWORD PTR [rbx+128], rax
-	mov QWORD PTR [rbx+136], rax
-	mov QWORD PTR [rbx+144], rax
-	mov QWORD PTR [rbx+152], rax
-	mov QWORD PTR [rbx+160], rax
-	mov QWORD PTR [rbx+168], rax
-	mov QWORD PTR [rbx+176], rax
-	mov QWORD PTR [rbx+184], rax
-	mov QWORD PTR [rbx+192], rax
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 136
-	xor edx, edx
-	mov rcx, rbx
-	add rcx, 1056
-	mov r8d, 32
-	mov r9, rbx
-	add r9, 200
-	call {vg_keccak_absorb_scratch}
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 136
-	mov edx, 32
-	mov rcx, rbx
-	add rcx, 896
-	mov r8d, 1
-	mov r9, rbx
-	add r9, 200
-	call {vg_keccak_absorb_scratch}
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 136
-	mov edx, 33
-	mov ecx, 31
-	mov r8, rbx
-	add r8, 200
-	call {vg_keccak_pad_scratch}
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 136
-	xor edx, edx
-	mov rcx, rbx
-	add rcx, 25088
-	mov r8d, 128
-	mov r9, rbx
-	add r9, 200
-	call {vg_keccak_squeeze_scratch}
-	mov r8, rbx
-	add r8, 25216
-	mov r9d, 1
-	mov r10d, 2
-229:
-	mov rax, 1
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18496], ymm0
-	mov rax, 32898
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18528], ymm0
-	movabs rax, -9223372036854742902
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18560], ymm0
-	movabs rax, -9223372034707259392
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18592], ymm0
-	mov rax, 32907
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18624], ymm0
-	movabs rax, 2147483649
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18656], ymm0
-	movabs rax, -9223372034707259263
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18688], ymm0
-	movabs rax, -9223372036854743031
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18720], ymm0
-	mov rax, 138
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18752], ymm0
-	mov rax, 136
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18784], ymm0
-	movabs rax, 2147516425
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18816], ymm0
-	movabs rax, 2147483658
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18848], ymm0
-	movabs rax, 2147516555
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18880], ymm0
-	movabs rax, -9223372036854775669
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18912], ymm0
-	movabs rax, -9223372036854742903
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18944], ymm0
-	movabs rax, -9223372036854743037
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+18976], ymm0
-	movabs rax, -9223372036854743038
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19008], ymm0
-	movabs rax, -9223372036854775680
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19040], ymm0
-	mov rax, 32778
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19072], ymm0
-	movabs rax, -9223372034707292150
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19104], ymm0
-	movabs rax, -9223372034707259263
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19136], ymm0
-	movabs rax, -9223372036854742912
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19168], ymm0
-	movabs rax, 2147483649
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19200], ymm0
-	movabs rax, -9223372034707259384
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+19232], ymm0
-	vpxor ymm0, ymm0, ymm0
-	vmovdqu YMMWORD PTR [rbx+16896], ymm0
-	vmovdqu YMMWORD PTR [rbx+16928], ymm0
-	vmovdqu YMMWORD PTR [rbx+16960], ymm0
-	vmovdqu YMMWORD PTR [rbx+16992], ymm0
-	vmovdqu YMMWORD PTR [rbx+17024], ymm0
-	vmovdqu YMMWORD PTR [rbx+17056], ymm0
-	vmovdqu YMMWORD PTR [rbx+17088], ymm0
-	vmovdqu YMMWORD PTR [rbx+17120], ymm0
-	vmovdqu YMMWORD PTR [rbx+17152], ymm0
-	vmovdqu YMMWORD PTR [rbx+17184], ymm0
-	vmovdqu YMMWORD PTR [rbx+17216], ymm0
-	vmovdqu YMMWORD PTR [rbx+17248], ymm0
-	vmovdqu YMMWORD PTR [rbx+17280], ymm0
-	vmovdqu YMMWORD PTR [rbx+17312], ymm0
-	vmovdqu YMMWORD PTR [rbx+17344], ymm0
-	vmovdqu YMMWORD PTR [rbx+17376], ymm0
-	vmovdqu YMMWORD PTR [rbx+17408], ymm0
-	vmovdqu YMMWORD PTR [rbx+17440], ymm0
-	vmovdqu YMMWORD PTR [rbx+17472], ymm0
-	vmovdqu YMMWORD PTR [rbx+17504], ymm0
-	vmovdqu YMMWORD PTR [rbx+17536], ymm0
-	vmovdqu YMMWORD PTR [rbx+17568], ymm0
-	vmovdqu YMMWORD PTR [rbx+17600], ymm0
-	vmovdqu YMMWORD PTR [rbx+17632], ymm0
-	vmovdqu YMMWORD PTR [rbx+17664], ymm0
-	mov rax, QWORD PTR [rbx+1056]
-	mov QWORD PTR [rbx+16896], rax
-	mov QWORD PTR [rbx+16904], rax
-	mov QWORD PTR [rbx+16912], rax
-	mov QWORD PTR [rbx+16920], rax
-	mov rax, QWORD PTR [rbx+1064]
-	mov QWORD PTR [rbx+16928], rax
-	mov QWORD PTR [rbx+16936], rax
-	mov QWORD PTR [rbx+16944], rax
-	mov QWORD PTR [rbx+16952], rax
-	mov rax, QWORD PTR [rbx+1072]
-	mov QWORD PTR [rbx+16960], rax
-	mov QWORD PTR [rbx+16968], rax
-	mov QWORD PTR [rbx+16976], rax
-	mov QWORD PTR [rbx+16984], rax
-	mov rax, QWORD PTR [rbx+1080]
-	mov QWORD PTR [rbx+16992], rax
-	mov QWORD PTR [rbx+17000], rax
-	mov QWORD PTR [rbx+17008], rax
-	mov QWORD PTR [rbx+17016], rax
-	mov rax, r9
-	mov BYTE PTR [rbx+17024], al
-	add rax, 1
-	mov BYTE PTR [rbx+17032], al
-	add rax, 1
-	mov BYTE PTR [rbx+17040], al
-	add rax, 1
-	mov BYTE PTR [rbx+17048], al
-	add rax, 1
+	mov QWORD PTR [rbx+33856], rax
+	mov QWORD PTR [rbx+33864], rax
+	mov QWORD PTR [rbx+33872], rax
+	mov QWORD PTR [rbx+33880], rax
 	mov eax, 31
-	mov BYTE PTR [rbx+17025], al
-	mov BYTE PTR [rbx+17033], al
-	mov BYTE PTR [rbx+17041], al
-	mov BYTE PTR [rbx+17049], al
+	mov BYTE PTR [rbx+33856], al
 	mov eax, 128
-	mov BYTE PTR [rbx+17415], al
-	mov BYTE PTR [rbx+17423], al
-	mov BYTE PTR [rbx+17431], al
-	mov BYTE PTR [rbx+17439], al
+	mov BYTE PTR [rbx+33887], al
 	mov rdi, rbx
-	add rdi, 16896
+	add rdi, 33888
 	mov rsi, rbx
-	add rsi, 17696
+	add rsi, 1056
+	mov ecx, 4
+228:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 228b
+	mov rdi, rbx
+	add rdi, 0
+	mov rsi, rbx
+	add rsi, 12288
 	mov rdx, rbx
-	add rdx, 18496
-	mov rcx, rbx
-	add rcx, 19264
-	vmovdqu64 ymm0, YMMWORD PTR [rdi]
-	vmovdqu64 ymm1, YMMWORD PTR [rdi+32]
-	vmovdqu64 ymm16, YMMWORD PTR [rdi+64]
-	vmovdqu64 ymm17, YMMWORD PTR [rdi+96]
-	vmovdqu64 ymm18, YMMWORD PTR [rdi+128]
-	vmovdqu64 ymm19, YMMWORD PTR [rdi+160]
-	vmovdqu64 ymm20, YMMWORD PTR [rdi+192]
-	vmovdqu64 ymm2, YMMWORD PTR [rdi+224]
-	vmovdqu64 ymm3, YMMWORD PTR [rdi+256]
-	vmovdqu64 ymm21, YMMWORD PTR [rdi+288]
-	vmovdqu64 ymm5, YMMWORD PTR [rdi+320]
-	vmovdqu64 ymm22, YMMWORD PTR [rdi+352]
-	vmovdqu64 ymm23, YMMWORD PTR [rdi+384]
-	vmovdqu64 ymm24, YMMWORD PTR [rdi+416]
-	vmovdqu64 ymm4, YMMWORD PTR [rdi+448]
-	vmovdqu64 ymm25, YMMWORD PTR [rdi+480]
-	vmovdqu64 ymm6, YMMWORD PTR [rdi+512]
-	vmovdqu64 ymm7, YMMWORD PTR [rdi+544]
-	vmovdqu64 ymm26, YMMWORD PTR [rdi+576]
-	vmovdqu64 ymm27, YMMWORD PTR [rdi+608]
-	vmovdqu64 ymm28, YMMWORD PTR [rdi+640]
-	vmovdqu64 ymm29, YMMWORD PTR [rdi+672]
-	vmovdqu64 ymm30, YMMWORD PTR [rdi+704]
-	vmovdqu64 ymm8, YMMWORD PTR [rdi+736]
-	vmovdqu64 ymm9, YMMWORD PTR [rdi+768]
-230:
-	vmovdqa ymm10, ymm0
-	vpternlogq ymm10, ymm19, ymm5, 150
-	vpternlogq ymm10, ymm25, ymm28, 150
-	vmovdqa ymm11, ymm1
-	vpternlogq ymm11, ymm20, ymm22, 150
-	vpternlogq ymm11, ymm6, ymm29, 150
-	vmovdqa ymm12, ymm2
-	vpternlogq ymm12, ymm16, ymm23, 150
-	vpternlogq ymm12, ymm7, ymm30, 150
-	vmovdqa ymm13, ymm3
-	vpternlogq ymm13, ymm17, ymm24, 150
-	vpternlogq ymm13, ymm26, ymm8, 150
-	vmovdqa ymm14, ymm4
-	vpternlogq ymm14, ymm18, ymm21, 150
-	vpternlogq ymm14, ymm27, ymm9, 150
-	vprorq ymm15, ymm11, 63
-	vpternlogq ymm0, ymm14, ymm15, 150
-	vpternlogq ymm19, ymm14, ymm15, 150
-	vpternlogq ymm5, ymm14, ymm15, 150
-	vpternlogq ymm25, ymm14, ymm15, 150
-	vpternlogq ymm28, ymm14, ymm15, 150
-	vprorq ymm15, ymm12, 63
-	vpternlogq ymm1, ymm10, ymm15, 150
-	vpternlogq ymm20, ymm10, ymm15, 150
-	vpternlogq ymm22, ymm10, ymm15, 150
-	vpternlogq ymm6, ymm10, ymm15, 150
-	vpternlogq ymm29, ymm10, ymm15, 150
-	vprorq ymm15, ymm13, 63
-	vpternlogq ymm16, ymm11, ymm15, 150
-	vpternlogq ymm2, ymm11, ymm15, 150
-	vpternlogq ymm23, ymm11, ymm15, 150
-	vpternlogq ymm7, ymm11, ymm15, 150
-	vpternlogq ymm30, ymm11, ymm15, 150
-	vprorq ymm15, ymm14, 63
-	vpternlogq ymm17, ymm12, ymm15, 150
-	vpternlogq ymm3, ymm12, ymm15, 150
-	vpternlogq ymm24, ymm12, ymm15, 150
-	vpternlogq ymm26, ymm12, ymm15, 150
-	vpternlogq ymm8, ymm12, ymm15, 150
-	vprorq ymm15, ymm10, 63
-	vpternlogq ymm18, ymm13, ymm15, 150
-	vpternlogq ymm21, ymm13, ymm15, 150
-	vpternlogq ymm4, ymm13, ymm15, 150
-	vpternlogq ymm27, ymm13, ymm15, 150
-	vpternlogq ymm9, ymm13, ymm15, 150
-	vmovdqa ymm15, ymm1
-	vprorq ymm1, ymm20, 20
-	vprorq ymm20, ymm21, 44
-	vprorq ymm21, ymm30, 3
-	vprorq ymm30, ymm4, 25
-	vprorq ymm4, ymm28, 46
-	vprorq ymm28, ymm16, 2
-	vprorq ymm16, ymm23, 21
-	vprorq ymm23, ymm24, 39
-	vprorq ymm24, ymm27, 56
-	vprorq ymm27, ymm8, 8
-	vprorq ymm8, ymm25, 23
-	vprorq ymm25, ymm18, 37
-	vprorq ymm18, ymm9, 50
-	vprorq ymm9, ymm29, 62
-	vprorq ymm29, ymm3, 9
-	vprorq ymm3, ymm6, 19
-	vprorq ymm6, ymm19, 28
-	vprorq ymm19, ymm17, 36
-	vprorq ymm17, ymm26, 43
-	vprorq ymm26, ymm7, 49
-	vprorq ymm7, ymm22, 54
-	vprorq ymm22, ymm2, 58
-	vprorq ymm2, ymm5, 61
-	vprorq ymm5, ymm15, 63
-	vmovdqa ymm10, ymm0
-	vmovdqa ymm11, ymm1
-	vpternlogq ymm0, ymm1, ymm16, 210
-	vpternlogq ymm1, ymm16, ymm17, 210
-	vpternlogq ymm16, ymm17, ymm18, 210
-	vpternlogq ymm17, ymm18, ymm10, 210
-	vpternlogq ymm18, ymm10, ymm11, 210
-	vmovdqa ymm10, ymm2
-	vmovdqa ymm11, ymm3
-	vpternlogq ymm2, ymm3, ymm21, 210
-	vpternlogq ymm3, ymm21, ymm19, 210
-	vpternlogq ymm21, ymm19, ymm20, 210
-	vpternlogq ymm19, ymm20, ymm10, 210
-	vpternlogq ymm20, ymm10, ymm11, 210
-	vmovdqa ymm10, ymm4
-	vmovdqa ymm11, ymm5
-	vpternlogq ymm4, ymm5, ymm22, 210
-	vpternlogq ymm5, ymm22, ymm23, 210
-	vpternlogq ymm22, ymm23, ymm24, 210
-	vpternlogq ymm23, ymm24, ymm10, 210
-	vpternlogq ymm24, ymm10, ymm11, 210
-	vmovdqa ymm10, ymm6
-	vmovdqa ymm11, ymm7
-	vpternlogq ymm6, ymm7, ymm26, 210
-	vpternlogq ymm7, ymm26, ymm27, 210
-	vpternlogq ymm26, ymm27, ymm25, 210
-	vpternlogq ymm27, ymm25, ymm10, 210
-	vpternlogq ymm25, ymm10, ymm11, 210
-	vmovdqa ymm10, ymm8
-	vmovdqa ymm11, ymm9
-	vpternlogq ymm8, ymm9, ymm28, 210
-	vpternlogq ymm9, ymm28, ymm29, 210
-	vpternlogq ymm28, ymm29, ymm30, 210
-	vpternlogq ymm29, ymm30, ymm10, 210
-	vpternlogq ymm30, ymm10, ymm11, 210
-	vmovdqu64 ymm15, YMMWORD PTR [rdx]
-	vpxorq ymm0, ymm0, ymm15
-	add rdx, 32
-	cmp rdx, rcx
-	jne 230b
-	vmovdqu64 YMMWORD PTR [rdi], ymm0
-	vmovdqu64 YMMWORD PTR [rdi+32], ymm1
-	vmovdqu64 YMMWORD PTR [rdi+64], ymm16
-	vmovdqu64 YMMWORD PTR [rdi+96], ymm17
-	vmovdqu64 YMMWORD PTR [rdi+128], ymm18
-	vmovdqu64 YMMWORD PTR [rdi+160], ymm19
-	vmovdqu64 YMMWORD PTR [rdi+192], ymm20
-	vmovdqu64 YMMWORD PTR [rdi+224], ymm2
-	vmovdqu64 YMMWORD PTR [rdi+256], ymm3
-	vmovdqu64 YMMWORD PTR [rdi+288], ymm21
-	vmovdqu64 YMMWORD PTR [rdi+320], ymm5
-	vmovdqu64 YMMWORD PTR [rdi+352], ymm22
-	vmovdqu64 YMMWORD PTR [rdi+384], ymm23
-	vmovdqu64 YMMWORD PTR [rdi+416], ymm24
-	vmovdqu64 YMMWORD PTR [rdi+448], ymm4
-	vmovdqu64 YMMWORD PTR [rdi+480], ymm25
-	vmovdqu64 YMMWORD PTR [rdi+512], ymm6
-	vmovdqu64 YMMWORD PTR [rdi+544], ymm7
-	vmovdqu64 YMMWORD PTR [rdi+576], ymm26
-	vmovdqu64 YMMWORD PTR [rdi+608], ymm27
-	vmovdqu64 YMMWORD PTR [rdi+640], ymm28
-	vmovdqu64 YMMWORD PTR [rdi+672], ymm29
-	vmovdqu64 YMMWORD PTR [rdi+704], ymm30
-	vmovdqu64 YMMWORD PTR [rdi+736], ymm8
-	vmovdqu64 YMMWORD PTR [rdi+768], ymm9
-	mov rax, QWORD PTR [rbx+16896]
-	mov QWORD PTR [r8], rax
-	mov rax, QWORD PTR [rbx+16928]
-	mov QWORD PTR [r8+8], rax
-	mov rax, QWORD PTR [rbx+16960]
-	mov QWORD PTR [r8+16], rax
-	mov rax, QWORD PTR [rbx+16992]
-	mov QWORD PTR [r8+24], rax
-	mov rax, QWORD PTR [rbx+17024]
-	mov QWORD PTR [r8+32], rax
-	mov rax, QWORD PTR [rbx+17056]
-	mov QWORD PTR [r8+40], rax
-	mov rax, QWORD PTR [rbx+17088]
-	mov QWORD PTR [r8+48], rax
-	mov rax, QWORD PTR [rbx+17120]
-	mov QWORD PTR [r8+56], rax
-	mov rax, QWORD PTR [rbx+17152]
-	mov QWORD PTR [r8+64], rax
-	mov rax, QWORD PTR [rbx+17184]
-	mov QWORD PTR [r8+72], rax
-	mov rax, QWORD PTR [rbx+17216]
-	mov QWORD PTR [r8+80], rax
-	mov rax, QWORD PTR [rbx+17248]
-	mov QWORD PTR [r8+88], rax
-	mov rax, QWORD PTR [rbx+17280]
-	mov QWORD PTR [r8+96], rax
-	mov rax, QWORD PTR [rbx+17312]
-	mov QWORD PTR [r8+104], rax
-	mov rax, QWORD PTR [rbx+17344]
-	mov QWORD PTR [r8+112], rax
-	mov rax, QWORD PTR [rbx+17376]
-	mov QWORD PTR [r8+120], rax
-	mov rax, QWORD PTR [rbx+16904]
-	mov QWORD PTR [r8+128], rax
-	mov rax, QWORD PTR [rbx+16936]
-	mov QWORD PTR [r8+136], rax
-	mov rax, QWORD PTR [rbx+16968]
-	mov QWORD PTR [r8+144], rax
-	mov rax, QWORD PTR [rbx+17000]
-	mov QWORD PTR [r8+152], rax
-	mov rax, QWORD PTR [rbx+17032]
-	mov QWORD PTR [r8+160], rax
-	mov rax, QWORD PTR [rbx+17064]
-	mov QWORD PTR [r8+168], rax
-	mov rax, QWORD PTR [rbx+17096]
-	mov QWORD PTR [r8+176], rax
-	mov rax, QWORD PTR [rbx+17128]
-	mov QWORD PTR [r8+184], rax
-	mov rax, QWORD PTR [rbx+17160]
-	mov QWORD PTR [r8+192], rax
-	mov rax, QWORD PTR [rbx+17192]
-	mov QWORD PTR [r8+200], rax
-	mov rax, QWORD PTR [rbx+17224]
-	mov QWORD PTR [r8+208], rax
-	mov rax, QWORD PTR [rbx+17256]
-	mov QWORD PTR [r8+216], rax
-	mov rax, QWORD PTR [rbx+17288]
-	mov QWORD PTR [r8+224], rax
-	mov rax, QWORD PTR [rbx+17320]
-	mov QWORD PTR [r8+232], rax
-	mov rax, QWORD PTR [rbx+17352]
-	mov QWORD PTR [r8+240], rax
-	mov rax, QWORD PTR [rbx+17384]
-	mov QWORD PTR [r8+248], rax
-	mov rax, QWORD PTR [rbx+16912]
-	mov QWORD PTR [r8+256], rax
-	mov rax, QWORD PTR [rbx+16944]
-	mov QWORD PTR [r8+264], rax
-	mov rax, QWORD PTR [rbx+16976]
-	mov QWORD PTR [r8+272], rax
-	mov rax, QWORD PTR [rbx+17008]
-	mov QWORD PTR [r8+280], rax
-	mov rax, QWORD PTR [rbx+17040]
-	mov QWORD PTR [r8+288], rax
-	mov rax, QWORD PTR [rbx+17072]
-	mov QWORD PTR [r8+296], rax
-	mov rax, QWORD PTR [rbx+17104]
-	mov QWORD PTR [r8+304], rax
-	mov rax, QWORD PTR [rbx+17136]
-	mov QWORD PTR [r8+312], rax
-	mov rax, QWORD PTR [rbx+17168]
-	mov QWORD PTR [r8+320], rax
-	mov rax, QWORD PTR [rbx+17200]
-	mov QWORD PTR [r8+328], rax
-	mov rax, QWORD PTR [rbx+17232]
-	mov QWORD PTR [r8+336], rax
-	mov rax, QWORD PTR [rbx+17264]
-	mov QWORD PTR [r8+344], rax
-	mov rax, QWORD PTR [rbx+17296]
-	mov QWORD PTR [r8+352], rax
-	mov rax, QWORD PTR [rbx+17328]
-	mov QWORD PTR [r8+360], rax
-	mov rax, QWORD PTR [rbx+17360]
-	mov QWORD PTR [r8+368], rax
-	mov rax, QWORD PTR [rbx+17392]
-	mov QWORD PTR [r8+376], rax
-	mov rax, QWORD PTR [rbx+16920]
-	mov QWORD PTR [r8+384], rax
-	mov rax, QWORD PTR [rbx+16952]
-	mov QWORD PTR [r8+392], rax
-	mov rax, QWORD PTR [rbx+16984]
-	mov QWORD PTR [r8+400], rax
-	mov rax, QWORD PTR [rbx+17016]
-	mov QWORD PTR [r8+408], rax
-	mov rax, QWORD PTR [rbx+17048]
-	mov QWORD PTR [r8+416], rax
-	mov rax, QWORD PTR [rbx+17080]
-	mov QWORD PTR [r8+424], rax
-	mov rax, QWORD PTR [rbx+17112]
-	mov QWORD PTR [r8+432], rax
-	mov rax, QWORD PTR [rbx+17144]
-	mov QWORD PTR [r8+440], rax
-	mov rax, QWORD PTR [rbx+17176]
-	mov QWORD PTR [r8+448], rax
-	mov rax, QWORD PTR [rbx+17208]
-	mov QWORD PTR [r8+456], rax
-	mov rax, QWORD PTR [rbx+17240]
-	mov QWORD PTR [r8+464], rax
-	mov rax, QWORD PTR [rbx+17272]
-	mov QWORD PTR [r8+472], rax
-	mov rax, QWORD PTR [rbx+17304]
-	mov QWORD PTR [r8+480], rax
-	mov rax, QWORD PTR [rbx+17336]
-	mov QWORD PTR [r8+488], rax
-	mov rax, QWORD PTR [rbx+17368]
-	mov QWORD PTR [r8+496], rax
-	mov rax, QWORD PTR [rbx+17400]
-	mov QWORD PTR [r8+504], rax
-	vzeroupper
-	add r8, 512
-	add r9, 4
-	sub r10, 1
+	add rdx, 26560
+	call {vg_mlkem16_prf_j_avx512}
+	mov rdi, rbx
+	add rdi, 1280
+	mov rsi, rbx
+	add rsi, 33280
+	mov ecx, 4
+229:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
 	jne 229b
 	mov rdi, rbx
-	add rdi, 25088
+	add rdi, 28928
 	mov rsi, rbx
 	add rsi, 12288
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25216
+	add rdi, 29432
 	mov rsi, rbx
 	add rsi, 12800
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25344
+	add rdi, 29936
 	mov rsi, rbx
 	add rsi, 13312
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25472
+	add rdi, 29096
 	mov rsi, rbx
 	add rsi, 13824
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25600
+	add rdi, 29600
 	mov rsi, rbx
 	add rsi, 14336
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25728
+	add rdi, 30104
 	mov rsi, rbx
 	add rsi, 14848
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25856
+	add rdi, 29264
 	mov rsi, rbx
 	add rsi, 15360
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25984
+	add rdi, 29768
 	mov rsi, rbx
 	add rsi, 15872
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 26112
+	add rdi, 30272
 	mov rsi, rbx
 	add rsi, 16384
 	call {vg_mlkem16_cbd2_avx2}
+	test r15d, r15d
+	jne 230f
+	jmp 231f
+230:
 	mov rdi, rbx
 	add rdi, 2048
 	mov rsi, rbx
@@ -1164,13 +701,13 @@ vg_mlkem1024_decaps_body_avx512:
 	mov r9, rbx
 	add r9, 16896
 	call {vg_mlkem1024_kpke_encrypt_avx512}
-228:
+231:
 	mov rsi, r14
 	mov rdi, rbx
 	add rdi, 2048
 	mov ecx, 196
 	mov edx, 0
-231:
+232:
 	mov rax, QWORD PTR [rsi]
 	mov r8, QWORD PTR [rdi]
 	xor rax, r8
@@ -1178,7 +715,7 @@ vg_mlkem1024_decaps_body_avx512:
 	add rsi, 8
 	add rdi, 8
 	sub rcx, 1
-	jne 231b
+	jne 232b
 	sub rdx, 1
 	sbb rax, rax
 	mov rsi, rbx
@@ -1187,7 +724,7 @@ vg_mlkem1024_decaps_body_avx512:
 	add rdi, 1280
 	mov r8, r12
 	mov ecx, 32
-232:
+233:
 	movzx r9d, BYTE PTR [rsi]
 	movzx r10d, BYTE PTR [rdi]
 	xor r9, r10
@@ -1198,7 +735,7 @@ vg_mlkem1024_decaps_body_avx512:
 	add rdi, 1
 	add r8, 1
 	sub rcx, 1
-	jne 232b
+	jne 233b
 	mov eax, r15d
 	mov r15, QWORD PTR [rbx+880]
 	mov r14, QWORD PTR [rbx+872]

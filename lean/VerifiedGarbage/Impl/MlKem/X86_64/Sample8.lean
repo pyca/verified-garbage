@@ -109,6 +109,33 @@ def squeezeG8 (st : Prog isa := stepCall) : Prog isa :=
     (.loop (.seq (.block (pload .rdi 0x1f05 ++ pload .rsi 0x1f07))
       (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne))))
 
+/-! ## Three blocks of a sponge
+
+`squeezeJ8(p = rdi, q = rsi, m = rdx)` is `squeeze8` with the fourth state of
+the second group absorbing three blocks of `J`'s input (SHAKE256, rate 136): the
+state of that sponge is at `m` (200 bytes) and the blocks after it (408 bytes),
+as at `Sample4.oHS` in a working space. The fourth state of the first group is
+squeezed as it is. -/
+
+/-- The sponge's state to the fourth state of `rsi`. -/
+def jload : List Instr :=
+  (List.range 25).flatMap fun i => [.mov .rax (.mem (at_ .r11 (8 * i))), .store (at_ .rsi (32 * i + 24)) .rax]
+
+/-- The block at `r11 + 200` XORed into the fourth state of `rsi`, and `r11` to the next. -/
+def jxor : List Instr :=
+  ((List.range 17).flatMap fun i => [.mov .rax (.mem (at_ .r11 (200 + 8 * i))),
+    .alu .xor .rax (.mem (at_ .rsi (32 * i + 24))), .store (at_ .rsi (32 * i + 24)) .rax]) ++
+  [.alu .add .r11 (.imm 136)]
+
+/-- The fourth state of `rsi` back to the sponge's. -/
+def jsave : List Instr := .alu .sub .r11 (.imm 408) ::
+  (List.range 25).flatMap fun i => [.mov .rax (.mem (at_ .rsi (32 * i + 24))), .store (at_ .r11 (8 * i)) .rax]
+
+/-- Three blocks of each of the eight states, the last of them absorbing three. -/
+def squeezeJ8 (st : Prog isa := stepCall) : Prog isa :=
+  .seq (.block (.mov .r11 (.reg .rdx) :: init8)) (.seq (.block jload)
+    (.seq (.loop (.seq (.block jxor) (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne) (.block jsave)))
+
 /-- The polynomials of three seeds, from three blocks of each. -/
 def fin3 : Prog isa := .seq (.block pro) (tailCall true)
 
