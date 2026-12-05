@@ -112,19 +112,19 @@ call {vg_mlkem16_prf_j_avx512}
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 220b
 .base64 "SInfSIHHAF8AAEiJ3kiBxgAiAAA="
-call {vg_mlkem16_cbd2_avx2}
+call {vg_mlkem16_cbd2_avx512}
 .base64 "SInfSIHH+GAAAEiJ3kiBxgAkAAA="
-call {vg_mlkem16_cbd2_avx2}
+call {vg_mlkem16_cbd2_avx512}
 .base64 "SInfSIHH8GIAAEiJ3kiBxgAmAAA="
-call {vg_mlkem16_cbd2_avx2}
+call {vg_mlkem16_cbd2_avx512}
 .base64 "SInfSIHHqF8AAEiJ3kiBxgAoAAA="
-call {vg_mlkem16_cbd2_avx2}
+call {vg_mlkem16_cbd2_avx512}
 .base64 "SInfSIHHoGEAAEiJ3kiBxgAqAAA="
-call {vg_mlkem16_cbd2_avx2}
+call {vg_mlkem16_cbd2_avx512}
 .base64 "SInfSIHHmGMAAEiJ3kiBxgAsAAA="
-call {vg_mlkem16_cbd2_avx2}
+call {vg_mlkem16_cbd2_avx512}
 .base64 "SInfSIHHUGAAAEiJ3kiBxgAuAAA="
-call {vg_mlkem16_cbd2_avx2}
+call {vg_mlkem16_cbd2_avx512}
 .base64 "RYX/"
 jne 221f
 jmp 222f
@@ -148,7 +148,7 @@ jne 224b
         vg_mlkem16_sample8_fin3_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_fin3_avx512::vg_mlkem16_sample8_fin3_avx512,
         vg_mlkem16_sample_hash_avx512 = sym crate::mlkem1024::vg_mlkem16_sample_hash_avx512::vg_mlkem16_sample_hash_avx512,
         vg_mlkem16_prf_j_avx512 = sym crate::mlkem1024::vg_mlkem16_prf_j_avx512::vg_mlkem16_prf_j_avx512,
-        vg_mlkem16_cbd2_avx2 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx2::vg_mlkem16_cbd2_avx2,
+        vg_mlkem16_cbd2_avx512 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx512::vg_mlkem16_cbd2_avx512,
         vg_mlkem768_kpke_encrypt_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_encrypt_avx512::vg_mlkem768_kpke_encrypt_avx512,
     )
 }

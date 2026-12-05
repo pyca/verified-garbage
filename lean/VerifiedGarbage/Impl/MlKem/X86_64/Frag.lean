@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.KpkeMul
 public import VerifiedGarbage.Impl.MlKem.X86_64.Encode12
 public import VerifiedGarbage.Impl.MlKem.X86_64.Encode12Avx2
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd16Avx2
+public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd512
 public import VerifiedGarbage.Impl.MlKem.X86_64.CompressAvx2
 public import VerifiedGarbage.Impl.MlKem.X86_64.SampleH
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd16
@@ -191,6 +192,9 @@ def Arith.sse : Arith where
 /-- The baseline, but for `vg_mlkem16_cbd2_avx2`: what the implementations
 with AVX2 call, whose top-level functions run with 16-bit polynomials. -/
 def Arith.sse16 : Arith := { Arith.sse with cbd16N := "vg_mlkem16_cbd2_avx2", cbd16 := cbd2_16Avx2 }
+
+/-- The same with `vg_mlkem16_cbd2_avx512`. -/
+def Arith.sse512 : Arith := { Arith.sse with cbd16N := "vg_mlkem16_cbd2_avx512", cbd16 := Z.cbd16 }
 
 def addAt (A : Arith) (f g : Ptr) : Prog isa := .seq (.block (lea .rdi f ++ lea .rsi g)) (.call A.addN A.add)
 
@@ -434,7 +438,7 @@ def Callee4.avx2 : Callee4 :=
 
 /-- Four-way sampling with AVX-512VL quadword rotates. -/
 def Callee4.avx512 : Callee4 :=
-  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w true), .sse16,
+  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w true), .sse512,
     some ("vg_mlkem16_sample_ntt4_avx512", Sample4.ntt4C true),
     some (Sample4.sampleHC true), some (Sample4.sampleHMC true), some (Sample4.samplePC true),
     some (Sample4.sampleGC true), .avx512, true⟩

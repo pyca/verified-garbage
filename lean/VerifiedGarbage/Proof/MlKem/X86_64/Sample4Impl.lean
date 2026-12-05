@@ -1550,7 +1550,7 @@ def avx512 : Sample4Impl where
   prfs_ctl := prfsAvx2_ctl
   prfs_sp := prfsAvx2_sp
   prfs_xd := prfsAvx2_xd
-  arith := ArithOk.sse16
+  arith := ArithOk.sse512
   batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok true
   batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok true hm
   batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok true
