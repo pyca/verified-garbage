@@ -365,7 +365,7 @@ theorem last_D (hc : CfgOk p384) (H : Crv C) (p : In) : D (.block last) (fun x t
     exact ⟨a.sp, a.w.scr.x0⟩
   have a := h.now hc
   have kl {s t : State} {i n : Nat} (hi : i ∈ [RX, RY, RZ]) (u : Unch p.base (slW p384 [i]) s.mem t.mem) (hn : n < 48) (h8 : n ≠ 8) : sl (look p.b t) n = sl (look p.b s) n :=
-    Part.look u (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).1) hn h8
+    Part.look u (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).1) (by omega) h8
   have ks {s t : State} {i j : Nat} (hi : i ∈ [RX, RY, RZ]) (hj : j ∈ [RX, RY, RZ]) (hij : i ≠ j) (u : Unch p.base (slW p384 [i]) s.mem t.mem) : sv p384 p.base t j = sv p384 p.base s j :=
     u.wordsVal (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).2 j hj hij) (by have := (sl_apart j hj).1; show p384.sl j + 48 ≤ _; omega)
   refine WP.mono (wpP (Q := fun t => sv p384 p.base t RX = sl (look p.b s) 0 ∧ sv p384 p.base t RY = sl (look p.b s) 1 ∧ sv p384 p.base t RZ = sl (look p.b s) 2) ?_) fun t ⟨⟨e0, e1, e2⟩, k⟩ => ⟨h.k.trans k, k.scr a.w.scr, ?_, ?_, ?_⟩
