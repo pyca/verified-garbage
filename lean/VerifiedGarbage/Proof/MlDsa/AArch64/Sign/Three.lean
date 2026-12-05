@@ -33,90 +33,9 @@ open VG.Impl.MlDsa.AArch64.Sign hiding masks
 open VG.Impl.MlDsa.AArch64.Sign.Three
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc callAt seqR)
 open VG.Proof.MlDsa.AArch64.Optimized
+open VG.Proof.MlDsa.AArch64.Optimized.MaskThree (seedMessage seedMessage_eq third_bytes zeroMessage_ok padSeed_ok)
 open VG.Proof.MlKem.AArch64 (Keep wp_movz wp_strx wp_strb wp_nil wp_strq wp_vop)
 open VG.Spec.Sha3 (bytesAt stateAt keccakF)
-
-/-! ## A seed and blocks of zeros -/
-
-/-- The message of the third state when it expands a mask. -/
-abbrev seedMessage (Bs : List Byte) : List Byte := Spec.Sha3.pad 136 Spec.Sha3.shakeSuffix Bs ++ List.replicate 544 0
-
-theorem pad_length {Bs : List Byte} (h : Bs.length=66) : (Spec.Sha3.pad 136 Spec.Sha3.shakeSuffix Bs).length=136 := by
-  simp [Spec.Sha3.pad,Spec.Sha3.padding,h]
-
-theorem zero_block {Bs : List Byte} (h : Bs.length=66) {b : Nat} (hb : b+1<5) :
-    Spec.Sha3.block 136 (seedMessage Bs) (b+1)=List.replicate 136 0 := by
-  have hl := pad_length h
-  rw [Spec.Sha3.block,seedMessage,List.drop_append,List.drop_of_length_le (by omega_using [hl]),List.nil_append,hl,
-    List.drop_replicate,List.take_replicate,Nat.min_eq_left (by omega_using [hb])]
-
-theorem permuted_one (A : Spec.Sha3.State) : Resident.permuted A (0+1)=keccakF A := rfl
-
-/-- Absorbing a seed, then zeros, gives the states SHAKE256 squeezes. -/
-theorem absorb_seed {Bs : List Byte} (h : Bs.length=66) : ∀{b : Nat},b<5 →
-    VG.Proof.Sha3.absorbN 136 (seedMessage Bs) (b+1)=Resident.permuted (ResidentSeed66.A0 Bs) (b+1)
-  | 0,_ => by
-    have hl := pad_length h
-    have e := ResidentSeed66.padded_A0 h
-    unfold VG.Proof.MlKem.padded at e
-    rw [VG.Proof.Sha3.absorb_eq,hl] at e
-    rw [VG.Proof.Sha3.absorbN_append _ (by omega_using [hl]),permuted_one]
-    exact e
-  | b+1,hb => by
-    rw [VG.Proof.Sha3.absorbN_succ,zero_block h hb,absorb_seed h (by omega_using [hb])]
-    exact congrArg keccakF (by simpa only [List.nil_append,VG.Proof.Sha3.xorBytes_nil] using
-      VG.Proof.Sha3.xorBytes_append_replicate (Resident.permuted (ResidentSeed66.A0 Bs) (b+1)) [] 136)
-
-/-! ## Zeros in memory -/
-
-def Zeros (m : Mem) (a : Addr) (n : Nat) : Prop := ∀i<n,m (a+BitVec.ofNat 64 i)=0
-
-theorem Zeros.write {m : Mem} {a : Addr} {n k : Nat} (h : Zeros m a n) (hk : n+k≤2^64) :
-    Zeros (m.write (a+BitVec.ofNat 64 n) k 0) a (n+k) := by
-  intro i hi
-  simp only [Mem.write]
-  split
-  · exact BitVec.extractLsb'_zero ..
-  · rename_i hn
-    refine h i (Classical.byContradiction fun hc => hn ?_)
-    rw [show i=n+(i-n) by omega_using [hc],BitVec.ofNat_add,← BitVec.add_assoc,Mem.sub_ofNat_toNat _ (by omega_using [hi, hk])]
-    omega_using [hi, hc]
-
-theorem Zeros.bytes {m : Mem} {a : Addr} {n : Nat} (h : Zeros m a n) {d k : Nat} (hd : d+k≤n) :
-    bytesAt m (a+BitVec.ofNat 64 d) k=List.replicate k 0 := by
-  refine List.eq_replicate_iff.mpr ⟨VG.Proof.Sha3.bytesAt_length _ _ _,fun x hx => ?_⟩
-  simp only [bytesAt,List.mem_map,List.mem_range] at hx
-  obtain ⟨i,hi,rfl⟩ := hx
-  rw [BitVec.add_assoc,← BitVec.ofNat_add]
-  exact h _ (by omega_using [hd, hi])
-
-theorem zeroMessage_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
-    (hc : inB wbs (sc oMG) 680=true) : WP isa (.block zeroMessage) s fun t =>
-      PPostB S s t [(sc oMG,680)] ∧ Zeros t.mem (pa s (sc oMG)) 680 := by
-  have hw := L.inW hc
-  have hin {d k : Nat} (hd : d+k≤680) : InRegions s.wr (pa s (sc oMG)+BitVec.ofNat 64 d) k :=
-    inRegions_sub hw hd (by omega_using [hd])
-  have hf {m m' : Mem} {d k : Nat} {v : BitVec (8*k)} (hd : d+k≤680) (hf : Frame [⟨pa s (sc oMG),680⟩] m m') :
-      Frame [⟨pa s (sc oMG),680⟩] m (m'.write (pa s (sc oMG)+BitVec.ofNat 64 d) k v) :=
-    hf.write (List.mem_singleton_self _) _ (Offset.contains_base _ hd (by omega_using [hd]))
-  unfold zeroMessage
-  rw [WP.block_append_iff,List.map_eq_flatMap]
-  refine wp_vop (d:=.v0) (x:=0) rfl fun a ha => ?_
-  refine WP.mono (wp_range_flatMap (M:=isa) (fun k t => t.v .v0=0 ∧ Keep [] s t ∧
-    Frame [⟨pa s (sc oMG),680⟩] s.mem t.mem ∧ Zeros t.mem (pa s (sc oMG)) (16*k))
-    (fun k t hk ⟨hv,ht,hm,hz⟩ => ?_) 42 (Nat.le_refl _) a
-    ⟨ha.v,ha.keep,by rw [ha.mem]; exact Frame.refl _ _,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨_,ht,hm,hz⟩ => ?_
-  · refine wp_strq (a:=pa s (sc oMG)+BitVec.ofNat 64 (16*k)) ⟨by simp only [oMG]; omega,by simp only [oMG]; omega⟩
-      (by rw [ht.gpr .x28 (by simp),pa_sc_add]) (by rw [ht.wr]; exact hin (by omega_using [hk])) fun u hu => wp_nil ?_
-    refine ⟨by rw [hu.v,hv],(ht.trans hu.keep).mono (by simp),?_,?_⟩
-    · rw [hu.mem]; exact hf (by omega_using [hk]) hm
-    · rw [hu.mem,hv,Nat.mul_succ]; exact hz.write (by omega_using [hk])
-  · refine wp_movz fun b hb e9 => wp_strx (a:=pa s (sc oMG)+BitVec.ofNat 64 672) (by decide)
-      (by rw [hb.get .x28,ht.gpr .x28 (by simp),pa_sc_add]) (by rw [hb.wr,ht.wr]; exact hin (by decide)) fun u hu => wp_nil ?_
-    have k := ((ht.trans hb.keep).trans hu.keep)
-    refine ⟨postB_of_keep (k.mono (rs':=[.x9]) (by simp)) (by decide) ?_,?_⟩
-    · rw [hu.mem,hb.mem]; exact hf (k:=8) (by decide) hm
-    · rw [hu.mem,hb.mem,e9]; exact hz.write (k:=8) (by decide)
 
 /-! ## The third seed -/
 
@@ -129,13 +48,6 @@ def thirdWrites : List (Ptr × Nat) := (sc oMG,680) :: seedWrites oMG
 
 theorem seedWrites_kept (d : Nat) : ∀w∈seedWrites d,w.1.1∈keptRegs := by simp [seedWrites,sc,keptRegs]
 
-theorem seedMessage_eq {Bs : List Byte} (h : Bs.length=66) :
-    ((Bs++List.replicate 614 0).set 66 0x1f).set 135 0x80=seedMessage Bs := by
-  have e : ((List.replicate 614 (0 : Byte)).set 0 0x1f).set 69 0x80=
-      Spec.Sha3.padding 136 Spec.Sha3.shakeSuffix 66++List.replicate 544 0 := by decide +kernel
-  rw [List.set_append_right _ _ (by omega_using [h]),List.set_append_right _ _ (by omega_using [h]),h,e,← List.append_assoc]
-  rw [seedMessage,Spec.Sha3.pad,h]
-
 theorem thirdSeed_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {r x : Nat}
     (hc : thirdChk rbs wbs=true) (hr : r<4096) (hx : x+r<2^16) {R : List Byte}
     (hR : bytesAt s.mem (pa s (sc oMS)) 64=R) (hk : s.mem.readW (pa s (sc oKAP)) 64=BitVec.ofNat 64 x) :
@@ -144,7 +56,7 @@ theorem thirdSeed_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : La
   simp only [thirdChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨cw,cs,k0,k1,k2⟩ := hc
   unfold thirdSeed
-  refine WP.seq (WP.mono (zeroMessage_ok L cw) fun a ⟨ha,hz⟩ => ?_)
+  refine WP.seq (WP.mono (zeroMessage_ok L (by decide) cw) fun a ⟨ha,hz,_⟩ => ?_)
   have La := L.post ha
   refine WP.seq (WP.mono (maskSeedAt_ok La cs hr hx ((L.keepBytes ha k0).trans hR) ((L.keepW ha k1).trans hk))
     fun b ⟨hb,hs⟩ => ?_)
@@ -154,85 +66,18 @@ theorem thirdSeed_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : La
   have h680 : bytesAt b.mem (pa b (sc oMG)) 680=(R++integerToBytes (x+r) 2)++List.replicate 614 0 := by
     rw [VG.Proof.MlKem.bytesAt_add _ _ 66 614,hs,pa_sc_add,La.keepBytes hb k2,← pa_sc_add,ha.pa (by simp [keptRegs]),
       hz.bytes (by decide)]
-  have hin {d : Nat} (hd : d+1≤680) : InRegions b.wr (pa b (sc oMG)+BitVec.ofNat 64 d) 1 :=
-    inRegions_sub ((L.post hab).inW cw) hd (by omega_using [hd])
-  have hf {m m' : Mem} {d : Nat} {v : Byte} (hd : d+1≤680) (hf : Frame [⟨pa b (sc oMG),680⟩] m m') :
-      Frame [⟨pa b (sc oMG),680⟩] m (m'.writeW (pa b (sc oMG)+BitVec.ofNat 64 d) v) :=
-    hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ hd (by omega_using [hd]))
-  have hp : WP isa (.block padSeed) b fun u => PPostB S b u [(sc oMG,680)] ∧
-      u.mem=(b.mem.writeW (pa b (sc oMG)+BitVec.ofNat 64 66) (0x1f : Byte)).writeW
-        (pa b (sc oMG)+BitVec.ofNat 64 135) (0x80 : Byte) := by
-    unfold padSeed
-    refine wp_movz fun c hc e => wp_strb (a:=pa b (sc oMG)+BitVec.ofNat 64 66) (by decide)
-      (by rw [hc.get .x28,pa_sc_add]) (by rw [hc.wr]; exact hin (by decide)) fun d hd => ?_
-    refine wp_movz fun c' hc' e' => wp_strb (a:=pa b (sc oMG)+BitVec.ofNat 64 135) (by decide)
-      (by rw [hc'.get .x28,hd.gpr,hc.get .x28,pa_sc_add]) (by rw [hc'.wr,hd.wr,hc.wr]; exact hin (by decide)) fun u hu => wp_nil ?_
-    have hm : u.mem=(b.mem.writeW (pa b (sc oMG)+BitVec.ofNat 64 66) (0x1f : Byte)).writeW
-        (pa b (sc oMG)+BitVec.ofNat 64 135) (0x80 : Byte) := by
-      rw [hu.mem,e',hc'.mem,hd.mem,e,hc.mem]; rfl
-    refine ⟨postB_of_keep ((((hc.keep.trans hd.keep).trans hc'.keep).trans hu.keep).mono (rs':=[.x9]) (by simp))
-      (by decide) ?_,hm⟩
-    rw [hm]; exact hf (by decide) (hf (by decide) (Frame.refl _ _))
-  refine WP.mono hp fun u ⟨hu,hm⟩ => ⟨PPostB.trans hab hu (by simp [sc,keptRegs]) (fun _ h => h) (by simp [thirdWrites]),?_⟩
+  refine WP.mono (padSeed_ok (L.post hab) (by decide) cw) fun u ⟨hu,hm,_⟩ => ⟨PPostB.trans hab hu (by simp [sc,keptRegs]) (fun _ h => h) (by simp [thirdWrites]),?_⟩
   rw [hu.pa (by simp [keptRegs]),hm,VG.Proof.MlKem.bytesAt_writeW8 _ _ (by decide) (by decide),
     VG.Proof.MlKem.bytesAt_writeW8 _ _ (by decide) (by decide),h680,seedMessage_eq h66]
 
 /-! ## The three states -/
 
-def permuteChk (p : Params) : Bool :=
-  inB (sgB p) (sc oMP) 132 && inB (sgB p) (sc oMG) 680 && inB (sgW p) (sc (oR4 p)) 2040 && inB (sgW p) (sc oPS) 776 &&
-  sepB (sgR p) (sgW p) (sc oMP) 132 (sc (oR4 p)) 2040 && sepB (sgR p) (sgW p) (sc oMP) 132 (sc oPS) 776 &&
-  sepB (sgR p) (sgW p) (sc oMG) 680 (sc (oR4 p)) 2040 && sepB (sgR p) (sgW p) (sc oMG) 680 (sc oPS) 776 &&
-  sepB (sgR p) (sgW p) (sc (oR4 p)) 2040 (sc oPS) 776
+abbrev permuteChk (p : Params) : Bool := MaskThree.callChk (sgR p) (sgW p) oMP oMG (oR4 p) oPS
 
 theorem permuteChk_ok {p : Params} (hp : Ok3 p) : permuteChk p=true := by
   rcases hp with rfl|rfl|rfl <;> decide
 
 abbrev permuteWrites (p : Params) : List (Ptr × Nat) := [(sc (oR4 p),2040),(sc oPS,776)]
-
-abbrev permuteArgs (p : Params) : List (Reg × Impl.MlDsa.AArch64.Call.Arg) :=
-  [(.x0,.ptr (sc oMP)),(.x1,.ptr (sc oMG)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc oPS))]
-
-theorem permuteArgs_ok (p : Params) : ∀a∈permuteArgs p,a.2.Ok ∧ a.1∈argRegs := by
-  simp only [permuteArgs,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
-  exact ⟨⟨ptr_ok (sc_bases _),by decide⟩,⟨ptr_ok (sc_bases _),by decide⟩,⟨ptr_ok (sc_bases _),by decide⟩,
-    ptr_ok (sc_bases _),by decide⟩
-
-theorem permuteArgs_val {p : Params} {s s1 : State} (h : Args (permuteArgs p) s s1) (r : Reg) (q : Ptr)
-    (hm : (r,Impl.MlDsa.AArch64.Call.Arg.ptr q)∈permuteArgs p) : s1.gpr r=pa s q := h.1.1 _ hm
-
-abbrev permuteReads (s : State) : List Region := [⟨pa s (sc oMP),132⟩,⟨pa s (sc oMG),680⟩]
-abbrev permuteOuts (p : Params) (s : State) : List Region := [⟨pa s (sc (oR4 p)),2040⟩,⟨pa s (sc oPS),776⟩]
-
-section
-variable {p : Params} {S : Nat} {s s1 : State} (hp : Ok3 p) (L : Lay S (sgR p) (sgW p) s)
-include hp L
-
-theorem permute_pre (h1 : Args (permuteArgs p) s s1) :
-    MaskThree.K.pre (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s)) := by
-  have hc := permuteChk_ok hp
-  simp only [permuteChk,Bool.and_eq_true,and_assoc] at hc
-  obtain ⟨_,_,_,_,d1,d2,d3,d4,d5⟩ := hc
-  have e0 : MaskThree.sd (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc oMP) := permuteArgs_val h1 .x0 _ (by simp)
-  have e1 : MaskThree.mg (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc oMG) := permuteArgs_val h1 .x1 _ (by simp)
-  have e2 : MaskThree.ou (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc (oR4 p)) := permuteArgs_val h1 .x2 _ (by simp)
-  have e3 : MaskThree.sr (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc oPS) := permuteArgs_val h1 .x3 _ (by simp)
-  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
-  · rw [e0,e1]; rfl
-  · rw [e2,e3]; rfl
-  · rw [e0,e2]; exact L.disj d1
-  · rw [e0,e3]; exact L.disj d2
-  · rw [e1,e2]; exact L.disj d3
-  · rw [e1,e3]; exact L.disj d4
-  · rw [e2,e3]; exact L.disj d5
-
-theorem permute_cov : Covers (permuteReads s++permuteOuts p s) (s.rd++s.wr) ∧ Covers (permuteOuts p s) s.wr := by
-  have hc := permuteChk_ok hp
-  simp only [permuteChk,Bool.and_eq_true,and_assoc] at hc
-  obtain ⟨i1,i2,w1,w2,_⟩ := hc
-  have hW : Covers (permuteOuts p s) s.wr := Covers.cons (L.cW w1) (L.cW w2)
-  exact ⟨Covers.append_left (Covers.cons (L.cR i1) (L.cR i2)) (Covers.right hW),hW⟩
-end
 
 /-- What the streams of the two seeds and of the message give. -/
 theorem permute_ok {p : Params} {S : Nat} {s : State} (hp : Ok3 p) (L : Lay S (sgR p) (sgW p) s) :
@@ -240,47 +85,14 @@ theorem permute_ok {p : Params} {S : Nat} {s : State} (hp : Ok3 p) (L : Lay S (s
       (∀j<2,bytesAt u.mem (pa u (sc (oR4 p+680*j))) (zLen p)=H (bytesAt s.mem (pa s (sc (oMP+66*j))) 66) (zLen p)) ∧
       MaskThree.Blocks u.mem (pa u (sc (oR4 p+1360))) 5 (VG.Proof.Sha3.absorbN 136 (bytesAt s.mem (pa s (sc oMG)) 680)) ∧
       stateAt u.mem (pa u (sc (oPS+400)))=Spec.Sha3.absorb 136 (bytesAt s.mem (pa s (sc oMG)) 680) := by
-  have cv := permute_cov hp L
-  refine WP.mono (callAt_ok L.s64 (MaskThree.callee S) (permuteArgs_ok p) (by simp [permuteArgs])
-    (fun s1 h1 => permute_pre hp L h1) cv.1 cv.2) fun u ⟨hP,s1,h1,hq⟩ => ?_
-  have hu : PPostB S s u (permuteWrites p) := hP.b
-  have e0 : MaskThree.sd (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc oMP) := permuteArgs_val h1 .x0 _ (by simp)
-  have e1 : MaskThree.mg (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc oMG) := permuteArgs_val h1 .x1 _ (by simp)
-  have e2 : MaskThree.ou (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc (oR4 p)) := permuteArgs_val h1 .x2 _ (by simp)
-  have e3 : MaskThree.sr (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s))=pa s (sc oPS) := permuteArgs_val h1 .x3 _ (by simp)
-  have em : (s1.callEntry.withRegions (permuteReads s) (permuteOuts p s)).mem=s.mem := show s1.mem=s.mem from Args.mem h1
-  obtain ⟨o0,o1,o2,o3⟩ := hq
-  rw [e2,e0,em,ResidentMask.seedState_eq] at o0
-  rw [e2,e0,em,ResidentMask.seedState_eq] at o1
-  rw [e2,MaskThree.msg,e1,em] at o2
-  rw [MaskThree.th,e3,MaskThree.msg,e1,em] at o3
-  have hz : ∃d,(d=18∨d=20) ∧ zLen p=32*d := by
-    rcases hp with rfl|rfl|rfl
-    exacts [⟨18,.inl rfl,by decide⟩,⟨20,.inr rfl,by decide⟩,⟨20,.inr rfl,by decide⟩]
-  obtain ⟨d,hd,ez⟩ := hz
-  refine ⟨hu,fun j hj => ?_,?_,?_⟩
-  · rw [ez,← pa_sc_add,← pa_sc_add,hu.pa (by simp [keptRegs])]
-    rcases (by omega_using [hj] : j=0∨j=1) with rfl|rfl
-    · rw [BitVec.add_zero,BitVec.add_zero]
-      exact ResidentMask.stream_mask_bytes hd (VG.Proof.Sha3.bytesAt_length _ _ _) o0
-    · exact ResidentMask.stream_mask_bytes hd (VG.Proof.Sha3.bytesAt_length _ _ _) o1
-  · rw [← pa_sc_add,hu.pa (by simp [keptRegs])]; exact o2
-  · rw [← pa_sc_add,hu.pa (by simp [keptRegs])]; exact o3
+  refine WP.mono (MaskThree.call_ok L (permuteChk_ok hp) true (n := 5) (by decide) (by decide)) fun u ⟨hu,h2,hb,ht,_⟩ =>
+    ⟨hu,fun j hj => ?_,hb,?_⟩
+  · exact ResidentMask.stream_bytes (b := 5) (by rcases hp with rfl|rfl|rfl <;> decide) (VG.Proof.Sha3.bytesAt_length _ _ _) (h2 j hj)
+  · rw [ht,VG.Proof.Sha3.absorb_eq,VG.Proof.Sha3.bytesAt_length]
 
 theorem permute_tr {p : Params} {S : Nat} (hp : Ok3 p) :
-    RelCT isa (LRel S (sgR p) (sgW p)) (permute p) fun _ _ => True := by
-  refine callAt_tr (MaskThree.callee S) (permuteArgs_ok p) (by simp [permuteArgs]) fun x y x1 y1 R h1 h2 => ?_
-  have a0 : pa x (sc oMP)=pa y (sc oMP) := R.pa (by change Reg.x28∈bases; decide)
-  have a1 : pa x (sc oMG)=pa y (sc oMG) := R.pa (by change Reg.x28∈bases; decide)
-  have a2 : pa x (sc (oR4 p))=pa y (sc (oR4 p)) := R.pa (by change Reg.x28∈bases; decide)
-  have a3 : pa x (sc oPS)=pa y (sc oPS) := R.pa (by change Reg.x28∈bases; decide)
-  have er : permuteReads x=permuteReads y := by simp only [permuteReads,a0,a1]
-  have ew : permuteOuts p x=permuteOuts p y := by simp only [permuteOuts,a2,a3]
-  refine ⟨permuteReads x,permuteOuts p x,permute_pre hp R.lx h1,by rw [er,ew]; exact permute_pre hp R.ly h2,?_,
-    (permute_cov hp R.lx).1,(permute_cov hp R.lx).2,by rw [er,ew]; exact (permute_cov hp R.ly).1,
-    by rw [ew]; exact (permute_cov hp R.ly).2⟩
-  exact ⟨(Args.r0 h1).trans (a0.trans (Args.r0 h2).symm),(Args.r1 h1).trans (a1.trans (Args.r1 h2).symm),(Args.r2 h1).trans (a2.trans (Args.r2 h2).symm),
-    (Args.r3 h1).trans (a3.trans (Args.r3 h2).symm),(Args.sp h1).trans (R.sp.trans (Args.sp h2).symm)⟩
+    RelCT isa (LRel S (sgR p) (sgW p)) (permute p) fun _ _ => True :=
+  MaskThree.call_tr (permuteChk_ok hp) true (by decide) (by decide) fun _ _ R => ⟨R.lx,R.ly,R.regs .x28 (by decide),R.sp⟩
 
 /-! ## Two seeds -/
 
@@ -320,6 +132,7 @@ open VG.Impl.MlDsa.AArch64.Sign hiding masks
 open VG.Impl.MlDsa.AArch64.Sign.Three
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc seqR)
 open VG.Proof.MlDsa.AArch64.Optimized
+open VG.Proof.MlDsa.AArch64.Optimized.MaskThree (Zeros seedMessage seedMessage_eq third_bytes)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The bytes of `n` masks from `x`, as SHAKE256 gives them. -/
@@ -378,14 +191,6 @@ theorem finish_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r x n : 
     ⟨h.l.k.d.roots.nttTableAt (h.l.st.lay.inW hw),h.l.k.d.roots.forward.readable⟩ (hy r (Nat.lt_succ_self r)).1)
     fun u ⟨hu,_⟩ => raw.keep h.l.st.lay hu (rawChk_le hn c5)
 
-/-- The bytes SHAKE256 gives of `Bs`, from the states of the padded seed and zeros. -/
-theorem third_bytes {m : Mem} {a : Addr} {Bs : List Byte} {d : Nat} (hd : d=18∨d=20) (h : Bs.length=66)
-    (hb : MaskThree.Blocks m a 5 (VG.Proof.Sha3.absorbN 136 (seedMessage Bs))) : bytesAt m a (32*d)=H Bs (32*d) :=
-  ResidentMask.stream_mask_bytes hd h fun i hi => by
-    have := hb i hi
-    rw [absorb_seed h hi] at this
-    exact this
-
 /-- What preparing seeds and permuting the states needs, when `r` masks are ready. -/
 def tripleChk (p : Params) (r : Nat) : Bool :=
   seedsChk (sgR p) (sgW p) && positiveIcmChk p seedsWrites r && thirdChk (sgR p) (sgW p) &&
@@ -441,16 +246,11 @@ theorem permute3_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r : Na
   · have e : j=2 := by omega_using [hj, h3]
     subst e
     rw [hm] at hb
-    have hz : ∃d,(d=18∨d=20) ∧ zLen p=32*d := by
-      rcases hp with rfl|rfl|rfl
-      exacts [⟨18,.inl rfl,by decide⟩,⟨20,.inr rfl,by decide⟩,⟨20,.inr rfl,by decide⟩]
-    obtain ⟨d,hd,ez⟩ := hz
     have h66 : (rppOf p σ++integerToBytes (p.ℓ*t+(r+2)) 2).length=66 := by
       have := hs 0 (by decide)
       have hl : (rppOf p σ).length=64 := by rw [← h.l.k.rpp]; exact VG.Proof.Sha3.bytesAt_length _ _ _
       rw [List.length_append,hl]; simp [integerToBytes]
-    rw [ez]
-    exact third_bytes hd h66 hb
+    exact third_bytes (by rcases hp with rfl|rfl|rfl <;> decide) (by decide) h66 hb
 
 /-- The masks of the streams. -/
 theorem unpacks_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {σ s : State} {t r n : Nat}
@@ -498,6 +298,7 @@ open VG.Impl.MlDsa.AArch64.Sign hiding masks
 open VG.Impl.MlDsa.AArch64.Sign.Three
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc seqR)
 open VG.Proof.MlDsa.AArch64.Optimized
+open VG.Proof.MlDsa.AArch64.Optimized.MaskThree (Zeros seedMessage seedMessage_eq third_bytes)
 open VG.Spec.Sha3 (bytesAt stateAt)
 open VG.Proof.MlDsa.Sign (ctF)
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
@@ -655,6 +456,7 @@ open VG.Impl.MlDsa.AArch64.Sign hiding masks
 open VG.Impl.MlDsa.AArch64.Sign.Three
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc seqR)
 open VG.Proof.MlDsa.AArch64.Optimized
+open VG.Proof.MlDsa.AArch64.Optimized.MaskThree (Zeros seedMessage seedMessage_eq third_bytes)
 open VG.Spec.Sha3 (bytesAt stateAt)
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
@@ -766,6 +568,7 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign hiding masks
 open VG.Impl.MlDsa.AArch64.Sign.Three
 open VG.Proof.MlDsa.AArch64.Optimized
+open VG.Proof.MlDsa.AArch64.Optimized.MaskThree (Zeros seedMessage seedMessage_eq third_bytes)
 open VG.Proof.MlDsa.AArch64.Message
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
@@ -789,7 +592,7 @@ theorem held_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} (h : First p 
     (h2 j (by omega_using [hj, hn])).trans (congrArg (H · (zLen p)) (h.2 j (by omega_using [hj, hn])))⟩
 
 theorem entry_dle (p : Params) (r : Nat) : DLe 1 (.seq (seeds r) (permute p)) := by
-  have h := DLe.of_fd (MaskThree.callee 16).fd (MaskThree.callee 16).nd
+  have h := DLe.of_fd (MaskThree.callee 16 true).fd (MaskThree.callee 16 true).nd
   exact DLe.seq (by unfold seeds maskSeedAt; dle_tac) (by unfold permute; dle_tac)
 
 theorem entry_depth {S : Nat} (h : 16≤S) (p : Params) : 16*(Code.seq (seeds 0) (permute p)).aarch64Depth≤S := by
@@ -821,7 +624,7 @@ theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : 
 theorem commit_dle {p : Params} (hp : Ok3 p) : DLe 1 (commit keccak.callee (primsWith keccak.callee) p) := by
   have C := prims_okWith (keccak := keccak)
   obtain ⟨ha,hpad,hs⟩ := keccak_dle keccak
-  have hm := DLe.of_fd (MaskThree.callee 16).fd (MaskThree.callee 16).nd
+  have hm := DLe.of_fd (MaskThree.callee 16 true).fd (MaskThree.callee 16 true).nd
   have hu := DLe.of_fd C.bitUnpack.fd C.bitUnpack.nd
   have hn : DLe 1 Impl.MlDsa.AArch64.Optimized.Ntt.outNtt := ⟨by decide +kernel,by lit_decide⟩
   have hd : DLe 1 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by

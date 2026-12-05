@@ -3,7 +3,8 @@ module
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedPrims
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecretCall
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaParse
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MaskThree
 
 @[expose] public section
 
@@ -30,16 +31,17 @@ theorem row_dle {p : Spec.MlDsa.Params}
     rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
   dle_tac
 
-theorem prefix_dle {p : Spec.MlDsa.Params} (hF : PFacts p) :
+theorem prefix_dle (p : Spec.MlDsa.Params) :
     DLe 1 (prefixWith v.callee (primitives v.callee) p) := by
   have C := primitives_ok (keccak := v)
   obtain ⟨ha,hp,hs⟩ := keccak_dle v
   have hn := DLe.of_fd C.rejNtt.fd C.rejNtt.nd
   have h3 := DLe.of_fd C.rej3.fd C.rej3.nd
-  have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.BoundedFour.sampler_callee 16 v.callee.pairedSha3
-    (hF.eta.imp And.left And.left)).fd (VG.Proof.MlDsa.AArch64.Optimized.BoundedFour.sampler_callee 16
-    v.callee.pairedSha3 (hF.eta.imp And.left And.left)).nd
-  unfold prefixWith secretsWith
-  split <;> dle_tac
+  have hm := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).nd
+  have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).nd
+  unfold prefixWith secretsWith secretGroup secretTry
+  dle_tac
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized

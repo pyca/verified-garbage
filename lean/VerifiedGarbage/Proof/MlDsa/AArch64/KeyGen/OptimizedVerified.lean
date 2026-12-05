@@ -998,18 +998,16 @@ open VG.Spec.MlDsa (Params)
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 theorem prefix_piece {P : Prims} {S : Nat} (hP : PrimsOk P S)
-    {p : Params} (hF : PFacts p)
-    (hs : (p.ℓ+p.k)%4=0 ∨ (p.ℓ+p.k)%4=3) :
+    {p : Params} (hF : PFacts p) :
     Piece p S (fun σ s => s=σ) (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k))
       (prefixWith keccak.callee P p) :=
   Piece.seq (pro_piece hF) (Piece.seq (seeds_piece hF hP.s16 hP.s64)
-    (Piece.seq (expAll_piece hP hF) (secrets_piece keccak.callee hF hs S)))
+    (Piece.seq (expAll_piece hP hF) (secrets_piece keccak.callee hF S)))
 
 /-- The selected key-generation computation retains the original outcome and
 ABI. Immutable tables are the only additional entry resources. -/
 theorem codeWith_ok {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {p : Params} (hF : PFacts p)
-    (hs : (p.ℓ+p.k)%4=0 ∨ (p.ℓ+p.k)%4=3)
     {s : State} (hp : kgPre p S s) (roots : Sign.StaticRoots S s)
     (hdprefix : 16*(prefixWith keccak.callee P p).aarch64Depth≤S)
     (hdpack : ∀j<p.ℓ+p.k,16*(packSecret P p j).aarch64Depth≤S)
@@ -1018,7 +1016,7 @@ theorem codeWith_ok {P : Prims} {S : Nat} (hP : PrimsOk P S)
       abiPreserved s t ∧ (Spec.MlDsa.keyGenContract p AArch64.abi S).post s t := by
   unfold codeWith
   apply WP.seq
-  refine WP.mono (roots.phase hdprefix hP.s64 ((prefix_piece hP hF hs).ok s s hp rfl))
+  refine WP.mono (roots.phase hdprefix hP.s64 ((prefix_piece hP hF).ok s s hp rfl))
     fun u ⟨hu,ru⟩ => ?_
   apply WP.seq
   refine WP.mono (rest_ok hP hF hp hu ru hdpack hdrow) fun v hv => ?_
@@ -1404,7 +1402,6 @@ variable {keccak : Proof.Sha3.AArch64.Permutation}
 
 theorem codeWith_ct {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {p : Params} (hF : PFacts p)
-    (hs : (p.ℓ+p.k)%4=0∨(p.ℓ+p.k)%4=3)
     (hdprefix : 16*(prefixWith keccak.callee P p).aarch64Depth≤S)
     (hdpack : ∀j<p.ℓ+p.k,16*(packSecret P p j).aarch64Depth≤S)
     (hdrow : ∀i<p.k,16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row P p i).aarch64Depth≤S) :
@@ -1412,7 +1409,7 @@ theorem codeWith_ct {P : Prims} {S : Nat} (hP : PrimsOk P S)
       (fun s t => kgPub p S s t ∧ TableEq s t) (codeWith keccak.callee P p) := by
   have ht : RelCT isa (RootPair p S (fun σ s => s=σ))
       (codeWith keccak.callee P p) (fun _ _ => True) :=
-    RelCT.seq (piece_rooted (prefix_piece hP hF hs) hdprefix hP.s64)
+    RelCT.seq (piece_rooted (prefix_piece hP hF) hdprefix hP.s64)
       (RelCT.seq (rest_relCT hP hF hdpack hdrow) (epi_piece hF).tr)
   intro s t tr ur s' t' hs ht' pub es et
   exact (ht _ _ _ _ _ _ ⟨⟨s,t,hs.1,ht'.1,pub.1,⟨rfl,hs.2⟩,⟨rfl,ht'.2⟩⟩,pub.2⟩ es et).1
@@ -1433,10 +1430,9 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
     (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) :
     Verified target (keyGenWith v.callee p) (keyGenContract p (abi.withConsts signRootConsts) 16) := by
   have hF := pfacts hp
-  have hs : (p.ℓ+p.k)%4=0∨(p.ℓ+p.k)%4=3 := by rcases hp with rfl|rfl|rfl <;> decide
   have hP := primitives_ok (keccak := v)
   have hdpre : 16*(prefixWith v.callee (primitives v.callee) p).aarch64Depth≤16 := by
-    have h := (prefix_dle v hF).le; omega_using [h]
+    have h := (prefix_dle v p).le; omega_using [h]
   have hdpack : ∀j<p.ℓ+p.k,16*(packSecret (primitives v.callee) p j).aarch64Depth≤16 := by
     intro j _; have h := (packSecret_dle v p j).le; omega_using [h]
   have hdrow : ∀i<p.k,16*(row (primitives v.callee) p i).aarch64Depth≤16 := by
@@ -1444,7 +1440,7 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
   refine ⟨?_,?_,⟨keyGenSat p,keyGen_sat hp (.inl rfl)⟩⟩
   · intro s h
     obtain ⟨pre,roots⟩ := staticRoots_entry (by decide) h
-    exact codeWith_ok hP hF hs pre roots hdpre hdpack hdrow
+    exact codeWith_ok hP hF pre roots hdpre hdpack hdrow
   · intro s t tr ur s' t' hσ hτ pub es et
     have preσ := staticRoots_entry (by decide) hσ
     have preτ := staticRoots_entry (by decide) hτ
@@ -1455,7 +1451,7 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
       dsimp only [kgPub]
       sig_pub [keyGenContract,keyGenSig,abi,argRegs]
       exact ⟨hsp,hd,hb,h0,h1,h2,h3⟩
-    exact codeWith_ct hP hF hs hdpre hdpack hdrow
+    exact codeWith_ct hP hF hdpre hdpack hdrow
       s t tr ur s' t' preσ preτ pb es et
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized

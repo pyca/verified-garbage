@@ -5,14 +5,14 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.Hybrid.X3Call
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
 
 /-!
-# ML-DSA on AArch64: five blocks of three SHAKE256 states at a time
+# ML-DSA on AArch64: up to five blocks of three SHAKE256 states at a time
 
-`maskThree (seeds = x0, msg = x1, out = x2, scratch = x3)`: the first two states
-absorb a seed of `ExpandMask` each (66 bytes), and five blocks of each are
-squeezed, 680 bytes, to `out` and `out + 680`. The third absorbs five blocks of
-`msg` (680 bytes), and its rate words after each permutation go to `out + 1360`:
-what a third seed squeezes, if `msg` is the padded seed and then zeros. Of a
-longer message, the state to go on from is left at `scratch + 400`.
+`maskThree (seeds = x0, msg = x1, out = x2, scratch = x3, n = x4)`, of `n` blocks,
+1 to 5: the first two states absorb a seed of `ExpandMask` or `ExpandS` each (66
+bytes), and `n` blocks of each are squeezed to `out` and `out + 680`. The third
+absorbs `n` blocks of `msg`, and its rate words after each permutation go to
+`out + 1360`: what a third seed squeezes, if `msg` is the padded seed and then
+zeros. Of a longer message, the state to go on from is left at `scratch + 400`.
 
 `scratch` has the first two states, interleaved, the third (at 400), the
 permutation's working space (at 600) and the caller's registers (at 736).
@@ -28,13 +28,13 @@ def saved : List Reg := [.x19,.x20,.x21,.x22,.x23]
 
 def pro : List Instr :=
   (List.range 5).map (fun i => .str .x (saved[i]!) .x3 (736+8*i)) ++
-  ([mov .x19 .x3, mov .x20 .x0, mov .x21 .x1, mov .x22 .x2] : List Instr)
+  ([mov .x19 .x3, mov .x20 .x0, mov .x21 .x1, mov .x22 .x2, mov .x23 .x4] : List Instr)
 
 /-- All three states. -/
 def zero : List Instr := ([.movz .x .x6 0 0] : List Instr) ++
   (List.range 75).map (fun i => .str .x .x6 .x19 (8*i))
 
-def start : List Instr := pro ++ zero ++ ResidentMask.absorb 0 ++ ([.movz .x .x23 5 0] : List Instr)
+def start : List Instr := pro ++ zero ++ ResidentMask.absorb 0
 
 /-- The next block of the message to the third state, at `x5`. -/
 def absorbThird : List Instr :=
@@ -60,12 +60,26 @@ def serialize : List Instr :=
   squeezePair ++ copyThird ++
   ([.addImm .x .x21 .x21 136, .addImm .x .x22 .x22 136, .subImm .x .x23 .x23 1] : List Instr)
 
-def step : Prog isa :=
-  .seq (.block absorbThird) (.seq (Impl.Sha3.AArch64.Hybrid.X3.call true .x19 400 600) (.block serialize))
+def step (sha3 : Bool) : Prog isa :=
+  .seq (.block absorbThird) (.seq (Impl.Sha3.AArch64.Hybrid.X3.call sha3 .x19 400 600) (.block serialize))
 
 def epi : List Instr :=
   (List.range 4).map (fun i => .ldr .x (saved[i+1]!) .x19 (744+8*i)) ++ ([.ldr .x .x19 .x19 736] : List Instr)
 
-def code : Prog isa := .seq (.block start) (.seq (.loop step (.nonzero .x .x23)) (.block epi))
+/-- The function's name. -/
+def name (sha3 : Bool) : String := if sha3 then "vg_mldsa_mask3_sha3" else "vg_mldsa_mask3"
+
+def code (sha3 : Bool) : Prog isa := .seq (.block start) (.seq (.loop (step sha3) (.nonzero .x .x23)) (.block epi))
+
+/-! ## The message of the third state, from a seed -/
+
+/-- 680 zero bytes at `x28 + o`. -/
+def zeroMessage (o : Nat) : List Instr :=
+  .vop (.movi0 .v0) :: (List.range 42).map (fun i => .strq .v0 .x28 (o+16*i)) ++
+    ([.movz .x .x9 0 0, .str .x .x9 .x28 (o+672)] : List Instr)
+
+/-- The padding of the 66-byte seed at `x28 + o`. -/
+def padSeed (o : Nat) : List Instr :=
+  [.movz .x .x9 0x1f 0,.strb .x9 .x28 (o+66),.movz .x .x9 0x80 0,.strb .x9 .x28 (o+135)]
 
 end VG.Impl.MlDsa.AArch64.Optimized.MaskThree

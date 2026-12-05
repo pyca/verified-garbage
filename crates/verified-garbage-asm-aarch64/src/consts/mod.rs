@@ -91,6 +91,10 @@ mod vg_mldsa_ntt_expanded;
 pub use vg_mldsa_ntt_expanded::VG_MLDSA_NTT_EXPANDED;
 
 #[rustfmt::skip]
+mod vg_mldsa_secret_tables;
+pub use vg_mldsa_secret_tables::VG_MLDSA_SECRET_TABLES;
+
+#[rustfmt::skip]
 mod vg_mlkem16_intt_zetas;
 pub use vg_mlkem16_intt_zetas::VG_MLKEM16_INTT_ZETAS;
 

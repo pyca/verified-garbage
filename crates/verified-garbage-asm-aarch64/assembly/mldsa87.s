@@ -7,8 +7,8 @@
 vg_mldsa87_keygen_sha3:
 	sub sp, sp, #64
 	str x30, [sp, #48]
-	adrp x16, {vg_keccak_f1600_x2_sha3}
-	add x16, x16, {vg_keccak_f1600_x2_sha3}
+	adrp x16, {vg_mldsa_mask3_sha3}
+	add x16, x16, {vg_mldsa_mask3_sha3}
 	str x16, [sp, #0]
 	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
@@ -45,8 +45,8 @@ vg_mldsa87_keygen_sha3:
 vg_mldsa87_keygen_x2_sha3:
 	sub sp, sp, #64
 	str x30, [sp, #48]
-	adrp x16, {vg_keccak_f1600_x2_sha3}
-	add x16, x16, {vg_keccak_f1600_x2_sha3}
+	adrp x16, {vg_mldsa_mask3_sha3}
+	add x16, x16, {vg_mldsa_mask3_sha3}
 	str x16, [sp, #0]
 	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
@@ -83,8 +83,8 @@ vg_mldsa87_keygen_x2_sha3:
 vg_mldsa87_keygen:
 	sub sp, sp, #64
 	str x30, [sp, #48]
-	adrp x16, {vg_keccak_f1600_x2}
-	add x16, x16, {vg_keccak_f1600_x2}
+	adrp x16, {vg_mldsa_mask3}
+	add x16, x16, {vg_mldsa_mask3}
 	str x16, [sp, #0]
 	adrp x16, {vg_mldsa_rej_ntt_poly3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3}

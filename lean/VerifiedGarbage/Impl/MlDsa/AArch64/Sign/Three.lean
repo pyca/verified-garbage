@@ -30,6 +30,7 @@ that `μ`, once copied there, and `w₁` are the commitment hash's message.
 namespace VG.Impl.MlDsa.AArch64.Sign.Three
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Call
+open VG.Impl.MlDsa.AArch64.Optimized.MaskThree (zeroMessage padSeed)
 
 /-- The message of the third state. -/
 def oMG : Nat := 1984
@@ -39,26 +40,17 @@ abbrev carried (p : Params) : Nat := p.ℓ % 3
 
 /-- Five blocks of the two seeds at `oMP` and of the message. -/
 def permute (p : Params) : Prog isa :=
-  callAt "vg_mldsa_mask3_sha3" VG.Impl.MlDsa.AArch64.Optimized.MaskThree.code
-    [(.x0,.ptr (sc oMP)),(.x1,.ptr (sc oMG)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc oPS))]
+  callAt (VG.Impl.MlDsa.AArch64.Optimized.MaskThree.name true) (VG.Impl.MlDsa.AArch64.Optimized.MaskThree.code true)
+    [(.x0,.ptr (sc oMP)),(.x1,.ptr (sc oMG)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc oPS)),(.x4,.imm 5)]
 
 /-- Mask `r` from the bytes of stream `j`. -/
 def unpack (P : Prims) (p : Params) (j r : Nat) : Prog isa :=
   .seq (bitUnpackAt P (sc (oR4 p+680*j)) (zLen p) (p.γ₁-1) p.γ₁ (yP p r)) (Optimized.maskFinish p r)
 
-/-- 680 zero bytes at `oMG`. -/
-def zeroMessage : List Instr :=
-  .vop (.movi0 .v0) :: (List.range 42).map (fun i => .strq .v0 .x28 (oMG+16*i)) ++
-    ([.movz .x .x9 0 0, .str .x .x9 .x28 (oMG+672)] : List Instr)
-
-/-- The padding of the 66-byte seed at `oMG`. -/
-def padSeed : List Instr :=
-  [.movz .x .x9 0x1f 0,.strb .x9 .x28 (oMG+66),.movz .x .x9 0x80 0,.strb .x9 .x28 (oMG+135)]
-
 /-- The padded seed of mask `r`, a whole block, and zeros: absorbing a block of
 zeros only permutes the state, so the third state squeezes the mask. -/
 def thirdSeed (r : Nat) : Prog isa :=
-  .seq (.block zeroMessage) (.seq (maskSeedAt oMG r) (.block padSeed))
+  .seq (.block (zeroMessage oMG)) (.seq (maskSeedAt oMG r) (.block (padSeed oMG)))
 
 /-- The seeds of masks `r` and `r+1`. -/
 def seeds (r : Nat) : Prog isa := .seq (maskSeedAt oMP r) (maskSeedAt (oMP+66) (r+1))

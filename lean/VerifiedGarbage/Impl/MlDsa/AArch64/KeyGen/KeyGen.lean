@@ -19,7 +19,8 @@ functions' working space at 200, the saved registers at 840; `k` and `ℓ`
 at 896 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the seed of
 `RejNTTPoly` at 1152 (`oSA`, 34 bytes) and of `RejBoundedPoly` at 1216
 (`oSB`, 66 bytes); the seeds of a sampler of several polynomials at 1408 (`oSA4`, 34 or
-66 bytes each); the working space of the primitives at 2048 (2048 bytes);
+66 bytes each); the working space of the primitives at 2048 (2048 bytes), and of
+the sampler of `s₁ ‖ s₂` (`OptimizedSecrets.lean`);
 polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is polynomial
 `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`, `s₂[i]` polynomial
 `kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after them; and those
@@ -27,12 +28,11 @@ samplers' working space after those (`oR4`, 8 KiB).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
-   (`ExpandA`, `ExpandS`), three polynomials per call of the sampler of `Â`'s
-   entries and four of that of `s₁ ‖ s₂`'s, where they can. After each call, `x24 ← x24 ∧ result`,
-   and a failed sampler's polynomial is zeroed (`mask`, or by the masked
-   four-way sampler), so that every polynomial is reduced, and small,
-   whatever the samplers return, without a branch, but after the sampler of
-   three of `Â`'s entries, whose result is public (`mask3`).
+   (`ExpandA`, `ExpandS`), three polynomials per call of a sampler,
+   where they can. After each call, `x24 ← x24 ∧ result`. A failed sampler of
+   `Â`'s entries has its polynomials zeroed (`mask`; `mask3`, which branches on
+   the sampler's public result), and that of `s₁ ‖ s₂` gives small polynomials
+   whatever it returns, so that every polynomial is reduced, and small.
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
 4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, `Power2Round`, and
    `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
