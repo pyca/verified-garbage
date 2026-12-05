@@ -276,7 +276,7 @@ theorem lim_int (V : Nat) {i : Nat} (hi : i < 11) : (BitVec.ofNat 64 (lim V i)).
 
 theorem hd_nat {m : Nat} [NeZero m] {t : State} {k V : Nat} (hV : V < 2 ^ 521) (h : ∀ i < 11, (envOf t).v (0 + i) k = (lim V i : Int)) :
     Hd 0 11 t ⟨0, k, 1⟩ (Fin.ofNat m V) := by
-  refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [h j hj]; have := lim_lt V hj; omega, ?_⟩
+  refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [h j hj]; have := lim_lt V hj; have := le_un 11; omega, ?_⟩
   have hs : nR 11 t 0 k = (V : Nat) := by
     rw [← lim_sum hV]
     exact sumL_congr fun j hj => h j (List.mem_range.1 hj)
@@ -507,9 +507,11 @@ theorem sign_ok {s : State} {b : Bool} (h9 : s.gpr .r9 = sg b) {x y : Fin p} (hE
     have bd (i : Nat) (hi : i < 11) := h'.1 i hi
     have e (i : Nat) (hi : i < 11) : (envOf t).v (0 + i) 1 = if b then -(envOf s).v (0 + i) 1 else (envOf s).v (0 + i) 1 := by
       have := bd i hi
+      have u0 : un 11 = 3 * 2 ^ 55 := rfl
+      have u1 : (1 - X86_64.nn 11) * un 11 = 3 * 2 ^ 55 := rfl
       rw [es] at this
       rw [en i hi 1 (by decide), es]; exact sg_sint (by omega) b
-    refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e j hj]; have := bd j hj; split <;> omega, ?_⟩
+    refine (hd_reg (by decide)).2 ⟨fun j hj => by rw [e j hj]; have := bd j hj; have u1 : (1 - X86_64.nn 11) * un 11 = un 11 := rfl; split <;> omega, ?_⟩
     cases b with
     | false => exact (congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))).trans h'.2
     | true =>

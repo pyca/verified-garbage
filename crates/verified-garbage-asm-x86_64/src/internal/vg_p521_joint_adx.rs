@@ -345,8 +345,8 @@ jne 217b
 .base64 "ww=="
 .p2align 6"#,
         vg_p521_mul_mod_p_adx = sym crate::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
-        vg_p521_win_sqr_adx = sym crate::ecdh_p521::vg_p521_win_sqr_adx::vg_p521_win_sqr_adx,
-        vg_p521_win_mul_adx = sym crate::ecdh_p521::vg_p521_win_mul_adx::vg_p521_win_mul_adx,
+        vg_p521_win_sqr_adx = sym crate::ecdsa_p521::vg_p521_win_sqr_adx::vg_p521_win_sqr_adx,
+        vg_p521_win_mul_adx = sym crate::ecdsa_p521::vg_p521_win_mul_adx::vg_p521_win_mul_adx,
         VG_P521_COMB = sym crate::consts::VG_P521_COMB,
     )
 }

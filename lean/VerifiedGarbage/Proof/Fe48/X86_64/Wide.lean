@@ -1145,7 +1145,7 @@ structure SumOk (P : Par) (n q : Nat) (zs : List (Nat × Nat)) (g : Geo) : Prop 
   pz : P.zs = [(g.n, g.l)]
   nar : Wide.nar g ((List.range n).map fun i => ld true n g.w i SA i) = some ((List.range n).map fun i => ld false n g.n i SA i)
   ld : linChk P n (cK n q) ldO ((List.range n).map fun i => Comb.ld false n g.n i SA i) = some ()
-  le : LeK (outK (cK n q) ldO) [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 2⟩, ⟨0, 3, 4⟩]
+  le : LeK (outK (cK n q) ldO (nn n)) [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 2⟩, ⟨0, 3, 4⟩]
   a : Run P n n zs (uK n q) (uA n q g.n) (uM n q)
   b : Run P n n zs (uM n q ++ ([⟨n, 1, 1⟩] : List Ent)) (uB n q g.n) one4
 
@@ -1195,7 +1195,7 @@ theorem rhoV_ok {m : Nat} [NeZero m] {s : State} (hs : Scr s base 8192) {d : Nat
       have e : (BitVec.ofNat 64 (L i)).toNat = L i := by rw [BitVec.toNat_ofNat]; omega
       have : (envOf t).v (n + i) k = (VG.Proof.Bignum.X86_64.Ifma.qv t (vreg (n + i)) k).toInt := rfl
       rw [this, hi i hi' k hk, toInt48 (by rw [e]; exact hlt), e]
-    refine (hd_reg (by omega)).2 ⟨fun j hj => by rw [hv j hj]; have := hL.lt j hj; omega, ?_⟩
+    refine (hd_reg (by omega)).2 ⟨fun j hj => by rw [hv j hj]; have := hL.lt j hj; have := le_un n; omega, ?_⟩
     rw [← hL.val]
     exact congrArg _ (sumL_congr fun j hj => hv j (List.mem_range.1 hj))
 
@@ -1356,9 +1356,9 @@ structure StartOk (P : Par) (n q : Nat) (zs : List (Nat × Nat)) (g : Geo) : Pro
   n1 : nar g (start1 n g.w) = some (startN1 n g.n)
   n2 : nar g (start2 n g.w) = some (startN2 n g.n)
   c1 : linChk P n (eK q ++ eK (q + 3 * n)) (s1O q) (startN1 n g.n) = some ()
-  l1 : LeK (outK (eK q ++ eK (q + 3 * n)) (s1O q)) (one4 ++ eK q)
+  l1 : LeK (outK (eK q ++ eK (q + 3 * n)) (s1O q) (nn n)) (one4 ++ eK q)
   c2 : linChk P n ((one4 ++ eK q) ++ rK n) (s2O n q) (startN2 n g.n) = some ()
-  l2 : LeK (outK ((one4 ++ eK q) ++ rK n) (s2O n q)) (cK n q)
+  l2 : LeK (outK ((one4 ++ eK q) ++ rK n) (s2O n q) (nn n)) (cK n q)
   mul : Run P n n zs ((one4 ++ rK n) ++ eK q) [.mul] (one4 ++ eK q)
 
 /-- After `start1`. -/

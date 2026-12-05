@@ -74,7 +74,7 @@ theorem fld : FldOk par p 8 [(3264, 32)] carI car2I sqrI mulI :=
 def xp : List Nat := List.range 8 ++ (List.range 8).map fun i => 32 + Avx2.slots.getD (16 + i) 0
 def yp : List Nat := (List.range 16).map fun i => 32 + Avx2.slots.getD i 0
 
-theorem half : HalfOk (par .avx2) p 8 992 Avx2.zones xp yp Avx2.sqrSplit Avx2.sqrTiles Avx2.mulSplit Avx2.mulTiles :=
+theorem half : HalfOk (par .avx2) p 8 992 Avx2.zones xp xp yp Avx2.sqrSplit Avx2.sqrTiles Avx2.mulSplit Avx2.mulTiles :=
   ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel⟩
 
 /-! ## The blocks between the products -/
@@ -105,7 +105,7 @@ theorem prods0 : Prods (par0 A) p 8 (A.yp 8) (pz A) (sqC A) (mlC A) := by
   cases A
   · exact (⟨by decide, by decide, by decide, by decide, fld.car, fld.car2a, fld.car2b, fld.sqr, fld.mul⟩ : FldOk par0 p 8 [(3264, 32)] carI car2I sqrI mulI).prods
   · exact (⟨by decide, by decide, by decide, by decide, by decide, by decide, half.sqr, half.mul⟩ :
-      HalfOk (par0 .avx2) p 8 992 Avx2.zones xp yp Avx2.sqrSplit Avx2.sqrTiles Avx2.mulSplit Avx2.mulTiles).prods
+      HalfOk (par0 .avx2) p 8 992 Avx2.zones xp xp yp Avx2.sqrSplit Avx2.sqrTiles Avx2.mulSplit Avx2.mulTiles).prods
 
 theorem pts : PtOk (par A) (par0 A) p 8 (pz A) 102 base (sqC A) (mlC A) A where
   fld := prods
@@ -329,9 +329,9 @@ theorem hd_ent {t : State} {base : Addr} (hdi : t.gpr .rdi = base) {l : Nat} {m 
   refine ⟨fun j hj => ?_, ?_⟩
   · show _ ≤ pl 0 t (102 + j) l ∧ pl 0 t (102 + j) l ≤ _
     by_cases h : j < 4
-    · rw [e0 j h]; have := b0 j; dsimp only; omega
+    · rw [e0 j h]; have := b0 j; have := le_un 8; dsimp only; omega
     · obtain ⟨i, rfl⟩ : ∃ i, j = 4 + i := ⟨j - 4, by omega⟩
-      rw [e1 i (by omega)]; have := b1 i; dsimp only; omega
+      rw [e1 i (by omega)]; have := b1 i; have := le_un 8; dsimp only; omega
   · have ev : numL (fun j => pl 0 t (102 + j) l) 8 = ((wordsVal m base a 6 : Nat) : Int) := by
       show pl 0 t (102 + 0) l + 2 ^ 48 * (pl 0 t (102 + 1) l + 2 ^ 48 * (pl 0 t (102 + 2) l + 2 ^ 48 * (pl 0 t (102 + 3) l +
         2 ^ 48 * (pl 0 t (102 + (4 + 0)) l + 2 ^ 48 * (pl 0 t (102 + (4 + 1)) l + 2 ^ 48 * (pl 0 t (102 + (4 + 2)) l +

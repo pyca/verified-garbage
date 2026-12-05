@@ -270,7 +270,7 @@ theorem toV_ok {s : State} (hs : Scr s base 8192) (hb : ∀ l < 4, wordsVal s.me
     refine ⟨fun j hj => ?_, ?_⟩
     · show _ ≤ pl 0 t (136 + j) l ∧ pl 0 t (136 + j) l ≤ _
       have hlt := lim_lt (wordsVal s.mem base (1704 + 72 * l) 9) hj
-      rw [ti j hj]; dsimp only; omega
+      have := le_un 11; rw [ti j hj]; dsimp only; omega
     · have e : numL (fun j => pl 0 t (136 + j) l) 11 = ((wordsVal s.mem base (1704 + 72 * l) 9 : Nat) : Int) := by
         rw [← lim_sum (hb l hl)]
         exact sumL_congr fun j hj => ti j (List.mem_range.1 hj)

@@ -63,7 +63,7 @@ def riY : List Instr :=
   | .ifma => (List.range 8).map fun i => .evBroadcastLoad (v (8 + i)) (sc (RI + 8 * i))
   | .avx2 => (List.range 8).flatMap fun i =>
       [.vmovdquLoad .l256 (yr 8) (sc (RI + 32 * (i / 4))), .vop (.vpermq (yr 8) (yr 8) (BitVec.ofNat 8 (85 * (i % 4)))),
-        .vmovdquStore .l256 (sc (YS + 32 * i)) (yr 8)]
+        .vmovdquStore .l256 (sc (YS 8 + 32 * i)) (yr 8)]
 
 /-- `ymm0`–`ymm7` to the entry's slot. -/
 def saveE : List Instr := (List.range 8).map fun i => a.sts 8 SLOTS SE i i

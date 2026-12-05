@@ -69,7 +69,7 @@ structure MaddOk (P : Par) (m n : Nat) (zs : List (Nat × Nat)) (q base : Nat) [
   al : P.al = 0
   run : Run P n n zs (cK n q) (maB n q base) (mK n q)
   a4 : ∀ k, linChk (kPar P k) n (mK n q) (a4O n q k) (madd4 n base) = some ()
-  le : ∀ k, LeK (outK (mK n q) (a4O n q k)) (cK n q)
+  le : ∀ k, LeK (outK (mK n q) (a4O n q k) (nn n)) (cK n q)
 end
 
 section

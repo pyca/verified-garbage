@@ -67,14 +67,14 @@ def seqC : List Blk → Prog isa
 end
 
 /-- The elements known after a block. -/
-def Blk.ents (K : List Ent) : Blk → List Ent
+def Blk.ents (n : Nat) (K : List Ent) : Blk → List Ent
   | .sqr => one4 ++ K.drop 4
   | .mul => one4 ++ K.drop 8
-  | .lin o _ => outK K o
+  | .lin o _ => outK K o (nn n)
 
-def seqK (K : List Ent) : List Blk → List Ent
+def seqK (n : Nat) (K : List Ent) : List Blk → List Ent
   | [] => K
-  | b :: l => seqK (b.ents K) l
+  | b :: l => seqK n (b.ents n K) l
 
 /-- The checks of the blocks. -/
 def Blk.Ok (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) : Blk → Prop
@@ -89,11 +89,11 @@ noncomputable instance (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List
 
 def SeqOk (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) : List Blk → Prop
   | [] => True
-  | b :: l => b.Ok P n yb zs K ∧ SeqOk P n yb zs (b.ents K) l
+  | b :: l => b.Ok P n yb zs K ∧ SeqOk P n yb zs (b.ents n K) l
 
 noncomputable instance SeqOk.dec (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) : (K : List Ent) → (l : List Blk) → Decidable (SeqOk P n yb zs K l)
   | _, [] => inferInstanceAs (Decidable True)
-  | K, b :: l => @instDecidableAnd _ _ _ (SeqOk.dec P n yb zs (b.ents K) l)
+  | K, b :: l => @instDecidableAnd _ _ _ (SeqOk.dec P n yb zs (b.ents n K) l)
 
 /-- The same places, with larger bounds. -/
 def LeK (K K' : List Ent) : Prop := K'.length ≤ K.length ∧ ∀ i < K'.length, (K.getD i .zero).b = (K'.getD i .zero).b ∧
@@ -104,10 +104,10 @@ instance (K K' : List Ent) : Decidable (LeK K K') := inferInstanceAs (Decidable 
 /-- From the elements `K` the blocks can run, and give the elements `K'`. -/
 structure Run (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) (l : List Blk) (K' : List Ent) : Prop where
   ok : SeqOk P n yb zs K l
-  le : LeK (seqK K l) K'
+  le : LeK (seqK n K l) K'
 
 noncomputable instance (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (K : List Ent) (l : List Blk) (K' : List Ent) : Decidable (Run P n yb zs K l K') :=
-  decidable_of_iff (SeqOk P n yb zs K l ∧ LeK (seqK K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
+  decidable_of_iff (SeqOk P n yb zs K l ∧ LeK (seqK n K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
 
 section
 variable {m : Nat} [NeZero m]
@@ -125,8 +125,9 @@ def seqX (x : Nat → Fin m) : List Blk → Nat → Fin m
   | [] => x
   | b :: l => seqX (b.val x) l
 
-theorem bd_le {u u' D : Nat} (h : u ≤ u') {v : Int} (hv : -(u * D : Nat) ≤ v ∧ v ≤ (u * D : Nat)) : -(u' * D : Nat) ≤ v ∧ v ≤ (u' * D : Nat) := by
+theorem bd_le {d u u' D : Nat} (h : u ≤ u') {v : Int} (hv : -((u - d) * D : Nat) ≤ v ∧ v ≤ (u * D : Nat)) : -((u' - d) * D : Nat) ≤ v ∧ v ≤ (u' * D : Nat) := by
   have := Nat.mul_le_mul_right D h
+  have := Nat.mul_le_mul_right D (Nat.sub_le_sub_right h d)
   omega
 
 /-- Larger bounds, and equal elements. -/
@@ -143,14 +144,14 @@ theorem holds_le {m : Nat} [NeZero m] {al n : Nat} {s : State} {K K' : List Ent}
   obtain ⟨b2, k2, u2⟩ := b
   obtain rfl : b1 = b2 := e1
   obtain rfl : k1 = k2 := e2
-  exact ⟨fun j hj => bd_le (D := 3 * 2 ^ 55) e3 (h'.bd j hj), h'.val⟩
+  exact ⟨fun j hj => bd_le (D := un n) e3 (h'.bd j hj), h'.val⟩
 
 
 variable {P : Par} {n yb : Nat} {zs : List (Nat × Nat)} {sq ml : List Instr}
 
 theorem blk_ok (h : Prods P m n yb zs sq ml) (hal : P.al < 32) {s₀ : State} (hc : Ctx P s₀) {K : List Ent} {x : Nat → Fin m}
     (hH : Holds P.al n s₀ K x) {b : Blk} (hb : b.Ok P n yb zs K) :
-    WP isa (.block (b.code sq ml)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (b.ents K) (b.val x) :=
+    WP isa (.block (b.code sq ml)) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (b.ents n K) (b.val x) :=
   match b, hb with
   | .sqr, hb => WP.mono (h.sqr_ok hc hb hH) fun _ ⟨v, H⟩ => ⟨v, hc.vs h.cst v, H⟩
   | .mul, hb => WP.mono (h.mul_ok hc hb hH) fun _ ⟨v, H⟩ => ⟨v, hc.vs h.cst v, H⟩
@@ -158,7 +159,7 @@ theorem blk_ok (h : Prods P m n yb zs sq ml) (hal : P.al < 32) {s₀ : State} (h
 
 theorem seq_ok (h : Prods P m n yb zs sq ml) (hal : P.al < 32) : ∀ (l : List Blk) {s₀ : State}, Ctx P s₀ → ∀ {K : List Ent} {x : Nat → Fin m},
     Holds P.al n s₀ K x → SeqOk P n yb zs K l →
-    WP isa (seqC sq ml l) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (seqK K l) (seqX x l)
+    WP isa (seqC sq ml l) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holds P.al n s (seqK n K l) (seqX x l)
   | [], _, hc, _, _, hH, _ => WP.block_nil ⟨Vs.refl _ _, hc, hH⟩
   | [_], _, hc, _, _, hH, hl => blk_ok h hal hc hH hl.1
   | _ :: b :: l, _, hc, _, _, hH, hl => WP.seq (WP.mono (blk_ok h hal hc hH hl.1) fun _ ⟨v, c, H⟩ =>
@@ -280,19 +281,22 @@ def set1O : List Out := [
   ⟨q + 2 * n, 2, [⟨7, 3, false⟩, ⟨0, 3, true⟩]⟩, ⟨q + 2 * n, 3, [⟨0, 3, false⟩, ⟨7, 3, true⟩]⟩, ⟨q + 3 * n, 3, [⟨0, 1, false⟩]⟩]
 def out1O : List Out := [⟨0, 0, [⟨2, 2, true⟩]⟩, ⟨0, 1, [⟨3, 2, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, [⟨0, 1, false⟩]⟩]
 
+/-- The units of a doubled point's `-X`. -/
+def xu (n : Nat) : Nat := bif Nat.beq n 9 then 13 else 16
+
 /-- Elements: the accumulator in the registers as a doubling takes it, and in its slots; its slots between additions; a
 step of the table's, which is the factors of the first products, slot `SA` and lane 0 of `SB`; a sum in slot `ST`; and an
 entry in its slot. -/
-def accK : List Ent := [⟨0, 0, 13⟩, ⟨0, 1, 10⟩, ⟨0, 2, 6⟩, ⟨0, 3, 10⟩, ⟨q + n, 0, 3⟩, ⟨q + n, 2, 1⟩, ⟨q + n, 3, 16⟩, ⟨q + 2 * n, 1, 10⟩, ⟨q + 2 * n, 2, 6⟩,
+def accK : List Ent := [⟨0, 0, 13⟩, ⟨0, 1, 10⟩, ⟨0, 2, 6⟩, ⟨0, 3, 10⟩, ⟨q + n, 0, 3⟩, ⟨q + n, 2, 1⟩, ⟨q + n, 3, xu n⟩, ⟨q + 2 * n, 1, 10⟩, ⟨q + 2 * n, 2, 6⟩,
   ⟨q + 2 * n, 3, 6⟩, ⟨q + 3 * n, 3, 1⟩]
-def accS : List Ent := [⟨q + n, 0, 3⟩, ⟨q + n, 2, 1⟩, ⟨q + n, 3, 16⟩, ⟨q + 2 * n, 1, 10⟩, ⟨q + 2 * n, 2, 6⟩, ⟨q + 2 * n, 3, 6⟩, ⟨q + 3 * n, 3, 1⟩]
-def stK : List Ent := [⟨0, 0, 17⟩, ⟨0, 1, 9⟩, ⟨0, 2, 13⟩, ⟨0, 3, 2⟩, ⟨y, 0, 17⟩, ⟨y, 1, 1⟩, ⟨y, 2, 1⟩, ⟨y, 3, 13⟩,
-  ⟨q + n, 0, 17⟩, ⟨q + n, 1, 9⟩, ⟨q + n, 2, 13⟩, ⟨q + n, 3, 2⟩, ⟨q + 2 * n, 0, 9⟩]
+def accS : List Ent := [⟨q + n, 0, 3⟩, ⟨q + n, 2, 1⟩, ⟨q + n, 3, xu n⟩, ⟨q + 2 * n, 1, 10⟩, ⟨q + 2 * n, 2, 6⟩, ⟨q + 2 * n, 3, 6⟩, ⟨q + 3 * n, 3, 1⟩]
+def stK : List Ent := [⟨0, 0, 18⟩, ⟨0, 1, 9⟩, ⟨0, 2, 13⟩, ⟨0, 3, 2⟩, ⟨y, 0, 18⟩, ⟨y, 1, 1⟩, ⟨y, 2, 1⟩, ⟨y, 3, 13⟩,
+  ⟨q + n, 0, 18⟩, ⟨q + n, 1, 9⟩, ⟨q + n, 2, 13⟩, ⟨q + n, 3, 2⟩, ⟨q + 2 * n, 0, 10⟩]
 def sumK : List Ent := [⟨q + 3 * n, 0, 13⟩, ⟨q + 3 * n, 1, 13⟩, ⟨q + 3 * n, 2, 13⟩, ⟨q + 3 * n, 3, 13⟩]
 def xyK : List Ent := [⟨q, 0, 1⟩, ⟨q, 1, 1⟩, ⟨q, 2, 1⟩, ⟨q, 3, 1⟩]
 
-/-- The accumulator in its slots and an entry. -/
-def entK : List Ent := accS n q ++ xyK q
+/-- The accumulator in its slots and an entry, whose `y` may be negated. -/
+def entK : List Ent := accS n q ++ [⟨q, 0, 1⟩, ⟨q, 1, 1 + nn n⟩, ⟨q, 2, 1⟩, ⟨q, 3, 1⟩]
 
 end
 
@@ -769,7 +773,7 @@ end
 
 /-- An element in the memory: its limbs 32 bytes apart. -/
 structure MEnt {m : Nat} [NeZero m] (n : Nat) (base : Addr) (M : Mem) (o u : Nat) (x : Fin m) : Prop where
-  bd : ∀ j < n, -(u * (3 * 2 ^ 55) : Nat) ≤ (word M base (o + 32 * j)).toInt ∧ (word M base (o + 32 * j)).toInt ≤ (u * (3 * 2 ^ 55) : Nat)
+  bd : ∀ j < n, -((u - nn n) * un n : Nat) ≤ (word M base (o + 32 * j)).toInt ∧ (word M base (o + 32 * j)).toInt ≤ (u * un n : Nat)
   val : ofI m (numL (fun j => (word M base (o + 32 * j)).toInt) n) = x
 
 theorem MEnt.congr {m n : Nat} [NeZero m] {base : Addr} {M M' : Mem} {o o' u : Nat} {x : Fin m} (h : MEnt n base M o u x)
@@ -898,10 +902,10 @@ theorem xrbx_ok (s : State) : WP isa (.block [.alu32 .xor .rbx (.reg .rbx)]) s f
 abbrev mS : Nat := 2 ^ 60
 instance : NeZero mS := ⟨by decide⟩
 
-theorem ofI_inj {x y : Int} (h : ofI mS x = ofI mS y) (hx : -(2 ^ 57) ≤ x ∧ x ≤ 2 ^ 57) (hy : -(2 ^ 57) ≤ y ∧ y ≤ 2 ^ 57) : x = y := by
-  have h1 : ofI mS (x + 2 ^ 57) = ofI mS (y + 2 ^ 57) := by rw [ofI_add, ofI_add, h]
-  obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ x + 2 ^ 57 by omega)
-  obtain ⟨b, hb⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ y + 2 ^ 57 by omega)
+theorem ofI_inj {x y : Int} (h : ofI mS x = ofI mS y) (hx : -(3 * 2 ^ 57) ≤ x ∧ x ≤ 3 * 2 ^ 57) (hy : -(3 * 2 ^ 57) ≤ y ∧ y ≤ 3 * 2 ^ 57) : x = y := by
+  have h1 : ofI mS (x + 3 * 2 ^ 57) = ofI mS (y + 3 * 2 ^ 57) := by rw [ofI_add, ofI_add, h]
+  obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ x + 3 * 2 ^ 57 by omega)
+  obtain ⟨b, hb⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ y + 3 * 2 ^ 57 by omega)
   rw [ha, hb, ofI_natCast, ofI_natCast] at h1
   have h2 := congrArg Fin.val h1
   rw [Fin.val_ofNat, Fin.val_ofNat, Nat.mod_eq_of_lt (by unfold mS; omega), Nat.mod_eq_of_lt (by unfold mS; omega)] at h2
@@ -916,14 +920,14 @@ theorem toNat_toInt (x : BitVec 64) (h : 0 ≤ x.toInt) : (x.toNat : Int) = x.to
   split at h <;> omega
 
 /-- Each limb of the registers as an element of its own, and where they go. -/
-def saveK (n : Nat) : List Ent := (List.range (4 * n)).map fun a => ⟨a / 4, a % 4, 1⟩
+def saveK (n : Nat) : List Ent := (List.range (4 * n)).map fun a => ⟨a / 4, a % 4, 3⟩
 def saveO (n q : Nat) : List Out := (List.range (4 * n)).map fun a => ⟨q + a / 4, a % 4, [⟨a, 1, false⟩]⟩
 
 /-- The word of limb `i` of lane `l` of the elements at `q`. -/
 def laneW (base : Addr) (m : Mem) (q l i : Nat) : BitVec 64 := word m base (32 * (q - 32) + 32 * i + 8 * l)
 
 theorem save_ok {P : Par} (hP : P.al = 0) {n q : Nat} (hn : n ≤ 32) (hq : 32 ≤ q) {is : List Instr} (hS : linChk P 1 (saveK n) (saveO n q) is = some ())
-    {s : State} {base : Addr} (hc : Ctx P s) (hdi : s.gpr .rdi = base) (hb : ∀ k < 4, ∀ j < n, 0 ≤ (envOf s).v j k ∧ (envOf s).v j k ≤ 3 * 2 ^ 55) :
+    {s : State} {base : Addr} (hc : Ctx P s) (hdi : s.gpr .rdi = base) (hb : ∀ k < 4, ∀ j < n, 0 ≤ (envOf s).v j k ∧ (envOf s).v j k ≤ un n) :
     WP isa (.block is) s fun t => Vs P s t ∧ ∀ l < 4, ∀ i < n, ((laneW base t.mem q l i).toNat : Int) = (envOf s).v i l := by
   have one (f : Nat → Int) : numL f 1 = f 0 := by show f 0 + 2 ^ 48 * 0 = _; omega
   have H : Holds P.al 1 s (saveK n) fun a => ofI mS ((envOf s).v (a / 4) (a % 4)) := fun i hi => by
@@ -931,10 +935,11 @@ theorem save_ok {P : Par} (hP : P.al = 0) {n q : Nat} (hn : n ≤ 32) (hq : 32 �
     rw [saveK, getD_range _ _ hi, hP]
     have e := pl_reg 0 s (p := i / 4) (by omega) (i % 4)
     have := hb (i % 4) (by omega) (i / 4) (by omega)
+    have := un_le n
     refine ⟨fun j hj => ?_, ?_⟩
     · obtain rfl : j = 0 := by omega
       show _ ≤ pl 0 s (i / 4 + 0) (i % 4) ∧ pl 0 s (i / 4 + 0) (i % 4) ≤ _
-      rw [Nat.add_zero, e]; dsimp only; omega
+      rw [Nat.add_zero, e, show un 1 = 3 * 2 ^ 55 from rfl]; dsimp only; omega
     · rw [one]
       show ofI mS (pl 0 s (i / 4 + 0) (i % 4)) = _
       rw [Nat.add_zero, e]
@@ -943,30 +948,32 @@ theorem save_ok {P : Par} (hP : P.al = 0) {n q : Nat} (hn : n ≤ 32) (hq : 32 �
   rw [hP] at h
   refine ⟨v, fun l hl i hi => ?_⟩
   have h' := h (4 * i + l) (by simp [outK, saveO]; omega)
-  have ek : ∀ a < 4 * n, (outK (saveK n) (saveO n q)).getD a .zero = ⟨q + a / 4, a % 4, 1⟩ := fun a ha => by
+  have ek : ∀ a < 4 * n, (outK (saveK n) (saveO n q)).getD a .zero = ⟨q + a / 4, a % 4, 3⟩ := fun a ha => by
     rw [outK, saveO, List.map_map, getD_range _ _ ha]
-    show (⟨q + a / 4, a % 4, 0 + 1 * ((saveK n).getD a .zero).u⟩ : Ent) = _
-    rw [saveK, getD_range _ _ ha]
-    simp only [Nat.zero_add, Nat.one_mul]
-  rw [ek _ (by omega)] at h'
+    show (⟨q + a / 4, a % 4, evU 0 (saveK n) [⟨a, 1, false⟩]⟩ : Ent) = _
+    simp only [evU, evL, evH, saveK, getD_range (fun a => (⟨a / 4, a % 4, 3⟩ : Ent)) .zero ha]
+    rfl
+  rw [show nn 1 = 0 from rfl, ek _ (by omega)] at h'
   simp only [show (4 * i + l) / 4 = i by omega, show (4 * i + l) % 4 = l by omega] at h'
   have hb' := h'.bd 0 (by decide)
   have hv := h'.val
   rw [one] at hv
   dsimp only at hb' hv
+  rw [show un 1 = 3 * 2 ^ 55 from rfl, show nn 1 = 0 from rfl] at hb'
   rw [Nat.add_zero, pl_slot (s := t) (base := base) (by rw [v.gpr]; exact hdi) (by omega), show 32 * (q + i - 32) + 8 * l = 32 * (q - 32) + 32 * i + 8 * l by omega] at hb' hv
   have hbb := hb l hl i hi
   have hx : outX (fun a => ofI mS ((envOf s).v (a / 4) (a % 4))) (saveO n q) (4 * i + l) = ofI mS ((envOf s).v i l) := by
     rw [outX, saveO, getD_range _ _ (by omega)]
     refine (one_term _ _).trans ?_
     rw [show (4 * i + l) / 4 = i by omega, show (4 * i + l) % 4 = l by omega]
+  have := un_le n
   have := ofI_inj (x := (laneW base t.mem q l i).toInt) (hv.trans hx) (by unfold laneW; omega) (by omega)
   rw [← this]
   exact toNat_toInt _ (by omega)
 
 /-- The registers' elements, carried, in the slot at `q`. -/
-theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q yb H : Nat} {zs ys : List (Nat × Nat)} (hn : n ≤ 32) (hq : 32 ≤ q) (hlo : SubZ P.zs ys) (hys : ∀ z ∈ ys, z.1 + z.2 < 2 ^ 62) (hH : H ≤ 3 * 2 ^ 55) {car save : List Instr}
-    (hC : check { P with zs := ys } m (bd n (-(31 * 2 ^ 57)) (-2 ^ 63)) (bd n (31 * 2 ^ 57) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg 0 n)) (wds n) (rg 0 n) ivO (ivO + H) car = some ())
+theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q yb H : Nat} {zs ys : List (Nat × Nat)} (hn : n ≤ 32) (hq : 32 ≤ q) (hlo : SubZ P.zs ys) (hys : ∀ z ∈ ys, z.1 + z.2 < 2 ^ 62) (hH : H ≤ un n) {car save : List Instr}
+    (hC : check { P with zs := ys } m (bd n (-ul n) (-2 ^ 63)) (bd n (ul n) (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg 0 n)) (wds n) (rg 0 n) ivO (ivO + H) car = some ())
     (hS : linChk P 1 (saveK n) (saveO n q) save = some ()) (h4 : 4 ≤ P.cst.length) {s : State} {base : Addr} (hc : Ctx P s) (hdi : s.gpr .rdi = base)
     {x : Nat → Fin m} {K : List Ent} (hA : Args 0 n yb zs 4 K) (h : Holds 0 n s K x) :
     WP isa (.block (car ++ save)) s fun t => Vs P s t ∧
@@ -974,7 +981,7 @@ theorem lanes_ok {m : Nat} [NeZero m] {P : Par} (hP : P.al = 0) {n q yb H : Nat}
   obtain ⟨wa, xa⟩ := args_reg (N := 1) (by omega) rfl (.inl rfl) hA h
   rw [Nat.one_mul] at wa
   rw [WP.block_append_iff]
-  refine WP.mono (carry_ok (hc.zs hlo hys) wa (by omega) (by decide) (by unfold ivO; omega) hC) fun b ⟨vb, hb⟩ => ?_
+  refine WP.mono (carry_ok (hc.zs hlo hys) wa (by omega) (by decide) (by have := un_le n; omega) hC) fun b ⟨vb, hb⟩ => ?_
   have vb := vb.mono hlo
   have hb' : ∀ k < 4, ∀ j < n, 0 ≤ (envOf b).v j k ∧ (envOf b).v j k ≤ H := fun k hk j hj => by
     have := (hb k hk).2 j hj

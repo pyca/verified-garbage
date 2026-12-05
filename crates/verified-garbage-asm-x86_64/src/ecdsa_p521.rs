@@ -862,3 +862,11 @@ pub(crate) mod vg_p521_setup_d;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_setup_e.rs"]
 pub(crate) mod vg_p521_setup_e;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_win_mul_adx.rs"]
+pub(crate) mod vg_p521_win_mul_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_win_sqr_adx.rs"]
+pub(crate) mod vg_p521_win_sqr_adx;
