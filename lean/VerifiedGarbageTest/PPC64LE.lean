@@ -268,6 +268,22 @@ def sRot : State := { sVec with vpr := fun r =>
 #guard Instr.asm (.vop (.rlw .v19 .v0 .v17)) == ["vrlw %v19, %v0, %v17"]
 -- The same word as LLVM 18's `llvm-mc -triple=powerpc64le -show-encoding`.
 #guard Instr.encode (.vop (.rlw .v19 .v0 .v17)) == some [0x12608884]
+-- VRLD rotates each doubleword left by the low six bits of the same
+-- doubleword of VB (Book I §6.9.5.1's RTL, worked by hand): by 1, and by 4
+-- (0xffffffffffffffc4).
+def sRotD : State := { sVec with vpr := fun r =>
+  if r = .v0 then 0x80000000000000010123456789abcdef
+  else 0x0000000000000001ffffffffffffffc4 }
+#guard (exec (.vop (.rld .v3 .v0 .v1)) sRotD).map (·.vpr .v3) ==
+  some 0x0000000000000003123456789abcdef0
+#guard Instr.asm (.vop (.rld .v19 .v0 .v17)) == ["vrld %v19, %v0, %v17"]
+-- The same words as LLVM 18's `llvm-mc -triple=powerpc64le -show-encoding`.
+#guard Instr.encode (.vop (.rld .v19 .v0 .v17)) == some [0x126088c4]
+-- VANDC is VA & ~VB (§6.9.4).
+#guard (exec (.vop (.logic .andc .v3 .v0 .v1)) sVec).map (·.vpr .v3) ==
+  some 0x00102030405060708090a0b0c0d0e0f
+#guard Instr.asm (.vop (.logic .andc .v19 .v0 .v17)) == ["vandc %v19, %v0, %v17"]
+#guard Instr.encode (.vop (.logic .andc .v19 .v0 .v17)) == some [0x12608c44]
 -- The halfword and word arithmetic, multiplies and splats, each worked from
 -- its Book I RTL (§§6.8.4, 6.9.1.1–6.9.1.4, 6.9.2.2, 6.9.6) on halfwords
 -- A = 0001 0002 ffff 8000 1234 0000 7fff 00ff (words 00010002 ffff8000

@@ -117,9 +117,10 @@ def VOp.encode : VOp → Option Nat
     if six < 16 then some (vx 1730 dr.ctorIdx n.ctorIdx ((if st then 16 else 0) ||| six)) else none
   -- "vpmsumd" (VX, 1224).
   | .pmsumd dr n m => some (vx 1224 dr.ctorIdx n.ctorIdx m.ctorIdx)
-  -- "vand", "vor", "vxor" (VX, 1028, 1156, 1220).
+  -- "vand", "vor", "vxor", "vandc" (VX, 1028, 1156, 1220, 1092).
   | .logic op dr n m =>
-    some (vx (match op with | .and => 1028 | .or => 1156 | .xor => 1220) dr.ctorIdx n.ctorIdx m.ctorIdx)
+    some (vx (match op with | .and => 1028 | .or => 1156 | .xor => 1220 | .andc => 1092)
+      dr.ctorIdx n.ctorIdx m.ctorIdx)
   -- "vsel" (VA, 42), "vperm" (VA, 43).
   | .sel dr n m mask => some (va 42 dr.ctorIdx n.ctorIdx m.ctorIdx mask.ctorIdx)
   | .perm dr n m c => some (va 43 dr.ctorIdx n.ctorIdx m.ctorIdx c.ctorIdx)
@@ -129,6 +130,8 @@ def VOp.encode : VOp → Option Nat
   | .sldoi dr n m sh => if sh < 16 then some (va 44 dr.ctorIdx n.ctorIdx m.ctorIdx sh) else none
   -- "vrlw" (VX, 132).
   | .rlw dr n m => some (vx 132 dr.ctorIdx n.ctorIdx m.ctorIdx)
+  -- "vrld" (VX, 196).
+  | .rld dr n m => some (vx 196 dr.ctorIdx n.ctorIdx m.ctorIdx)
   -- "vadduhm" (VX, 64), "vsubuhm", "vsubuwm" (VX, 1088, 1152), "vminuh",
   -- "vminuw" (VX, 578, 642).
   | .addh dr n m => some (vx 64 dr.ctorIdx n.ctorIdx m.ctorIdx)
