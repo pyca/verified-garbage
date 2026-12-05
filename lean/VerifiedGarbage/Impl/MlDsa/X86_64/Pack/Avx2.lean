@@ -16,9 +16,9 @@ last 16 (or 8, or all of them, for narrower fields), so that no load leaves
 them. `vpshufb` puts the three bytes from the one field `j` starts in, which
 hold all of it, in doubleword `j`, and `vpsrlvd` and `vpand` leave the field.
 
-## `vg_mldsa_simple_bit_pack_avx2` and `vg_mldsa_bit_pack_avx2`
+## `vg_mldsa_bit_pack_avx2`
 
-`vg_mldsa_simple_bit_pack` and `vg_mldsa_bit_pack`, eight coefficients at a
+`vg_mldsa_bit_pack`, eight coefficients at a
 time, to `d` bytes. Shifts of each doubleword and quadword join the fields of
 each quadword (`pairs`). For at most 13 bits, the two quadwords of a lane join
 in one, and the two lanes in general registers (`packJoin`). For 18 and 20,
@@ -137,11 +137,6 @@ def packVecY (fin : List Instr) (d : Nat) : List Instr :=
 
 def packVecsY (pre fin : List Instr) (d : Nat) : Prog isa :=
   .seq (.block (packCst d ++ (pre ++ ([.mov32 .rcx (.imm 32)] : List Instr)))) (.loop (.block (packVecY fin d)) .ne)
-
-/-- `vg_mldsa_simple_bit_pack_avx2`. -/
-def simpleBitPackAvx2 : Prog isa :=
-  .seq (.block [.mov32 .rsi (.reg .rsi), .mov .r8 (.reg .rdx)])
-    (.seq (sel .rsi 15 (packVecsY [] [] 4) (sel .rsi 43 (packVecsY [] [] 6) (packVecsY [] [] 10))) (.block [.vop .vzeroupper]))
 
 /-- `vg_mldsa_bit_pack_avx2`. -/
 def bitPackAvx2 : Prog isa :=

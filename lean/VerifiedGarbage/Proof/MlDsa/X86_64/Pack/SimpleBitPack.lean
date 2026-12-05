@@ -67,18 +67,6 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Pack
 open VG.Spec.MlDsa
 open VG.Proof.MlKem.X86_64 (retR pR dArg sub_beq_zero32)
 
-/-- `vg_mldsa_simple_bit_pack(f = rdi, b = esi, out = rdx, len = rcx)`. -/
-def simpleBitPackK : Contract isa where
-  pre s :=
-    s.rd = [pR (s.gpr .rdi)] ∧ s.wr = [⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩] ∧
-    (pR (s.gpr .rdi)).Disjoint ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩ ∧ (retR s).Disjoint (pR (s.gpr .rdi)) ∧
-    (retR s).Disjoint ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩ ∧ dArg s .rsi ∈ simpleBitPackBounds ∧
-    (s.gpr .rcx).toNat = 32 * bitlen (dArg s .rsi) ∧ ∀ i < n, (coeffAt s.mem (s.gpr .rdi) i).toNat ≤ dArg s .rsi
-  post s s' := Spec.Sha3.bytesAt s'.mem (s.gpr .rdx) (s.gpr .rcx).toNat =
-    simpleBitPack (natPolyAt s.mem (s.gpr .rdi)) (dArg s .rsi)
-  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧
-    s₁.gpr .rsp = s₂.gpr .rsp ∧ (s₁.gpr .rsi).setWidth 32 = (s₂.gpr .rsi).setWidth 32
-
 /-- `vg_mldsa_bit_pack(f = rdi, a = esi, b = edx, out = rcx, len = r8)`. -/
 def bitPackK : Contract isa where
   pre s :=
@@ -1107,148 +1095,18 @@ end
 
 end
 
-/-!
-# ML-DSA on x86-64: `vg_mldsa_simple_bit_pack`
-
-The loop is proven once for every width (`groups_ok`), and the function by
-its three cases.
--/
-
 @[expose] public section
 
 namespace VG.Proof.MlDsa.X86_64.Pack
 
-open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Pack
-open VG.Spec.MlDsa
-open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlKem.X86_64 (Keep Keep.refl Keep.trans Keep.mono Keep.gpr WP.keep retR pR dArg regsLo agree_regsLo
-  gprPreserved_of read_zero xmm_setXmm)
-open VG.Proof.MlDsa.Pack
+open VG VG.X86_64
+open VG.Spec.MlDsa (bitlen)
+open VG.Proof.MlKem.X86_64 (read_zero)
 
-theorem sbpVld_ok : VldOk sbpVld BitVec.toNat fun _ => True := fun k s _ hin => by
-  refine WP.keep _ ?_ (by rfl)
-  unfold sbpVld
-  vrunm [ea_at', hin]
-  refine ⟨fun j hj => ?_, fun r h0 _ => by simp only [xmm_setXmm, h0, ite_false]⟩
-  rw [dword_readW _ _ hj, off_add]
-  congr 4; omega_arith
-
-/-- A value at most `b` is less than `2 ^ bitlen b`. -/
 theorem lt_bitlen {x b : Nat} (h : x ≤ b) : x < 2 ^ bitlen b := Nat.lt_of_le_of_lt h Nat.lt_log2_self
 
-theorem sbpPro_ok (s : State) :
-    WP isa (.block [.mov32 .rsi (.reg .rsi), .mov .r8 (.reg .rdx)]) s fun s' =>
-      (dArg s' .rsi = dArg s .rsi ∧ s'.gpr .r8 = s.gpr .rdx ∧ s'.mem = s.mem) ∧ Keep [.rsi, .r8] s s' := by
-  refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
-  xrun [dArg]
-
-/-- The loop of one width. -/
-theorem sbp_loop {s₀ : State} (hp : simpleBitPackK.pre s₀) {d : Nat} {pre body : List Instr} {I : State → Prop}
-    (hG : GroupOk body BitVec.toNat d 8 d I) (hpre : ∀ s, WP isa (.block pre) s fun s' =>
-      (s'.gpr .rcx = BitVec.ofNat 64 (256 / 8) ∧ s'.mem = s.mem ∧ I s') ∧ Keep [.rax, .rcx] s s')
-    (hs : Shape d 8 d) (hd : bitlen (dArg s₀ .rsi) = d) (s : State)
-    (h1 : s.gpr .rdi = s₀.gpr .rdi) (h2 : s.gpr .r8 = s₀.gpr .rdx) (h3 : s.rd = s₀.rd) (h4 : s.wr = s₀.wr) (h5 : s.mem = s₀.mem) :
-    WP isa (.seq (.block pre) (.loop (.block body) .ne)) s fun s' =>
-      simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
-  obtain ⟨hrd, hwr, hsep, -, -, hb, hlen, hle⟩ := hp
-  rw [hd] at hlen
-  refine WP.mono (groups_ok hG hs (f := s₀.gpr .rdi) (o := s₀.gpr .rdx) (s₀ := s₀)
-    (by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _))
-    (by rw [hwr, hlen]; exact List.mem_singleton_self _) (by rw [← hlen]; exact hsep)
-    (fun i hi => by rw [← hd]; exact lt_bitlen (hle i hi)) (hpre s) h1 h2 h3 h4 h5)
-    fun s' ⟨hB, hf, _⟩ => ⟨?_, by rw [hlen]; exact hf⟩
-  show bytesAt s'.mem (s₀.gpr .rdx) (s₀.gpr .rcx).toNat = simpleBitPack _ _
-  rw [hlen, hB, simpleBitPack_eq, natPolyAt_toList, hd]
-
-theorem sbp_wp {s₀ : State} (hp : simpleBitPackK.pre s₀) :
-    WP isa Impl.MlDsa.X86_64.Pack.simpleBitPack s₀ fun s' =>
-      simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem := by
-  have hb := hp.2.2.2.2.2.1
-  have go : ∀ {d : Nat}, Shape d 8 d → (2 ≤ d ∧ d ≤ 6 ∨ 10 ≤ d ∧ d ≤ 13) → bitlen (dArg s₀ .rsi) = d → ∀ s : State,
-      s.gpr .rdi = s₀.gpr .rdi → s.gpr .r8 = s₀.gpr .rdx → s.rd = s₀.rd → s.wr = s₀.wr → s.mem = s₀.mem →
-      WP isa (packVecLoop [] sbpVld d) s fun s' =>
-        simpleBitPackK.post s₀ s' ∧ Frame [⟨s₀.gpr .rdx, (s₀.gpr .rcx).toNat⟩] s₀.mem s'.mem :=
-    fun hs hw hd => sbp_loop hp (packVec_ok sbpVld_ok (fun _ _ _ h => h) hw) (fun _ => WP.keep _ (by xrun [List.nil_append]) (by rfl)) hs hd
-  unfold Impl.MlDsa.X86_64.Pack.simpleBitPack
-  refine WP.seq (WP.mono (sbpPro_ok s₀) fun s₁ ⟨⟨si₁, r8₁, m₁⟩, k₁⟩ => ?_)
-  have di₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr (by decide)
-  refine sel_ok .rsi 15 _ _ s₁ (fun s₂ ⟨g₂, m₂, rd₂, wr₂⟩ h => ?_) (fun s₂ ⟨g₂, m₂, rd₂, wr₂⟩ h => ?_)
-  · have e : dArg s₀ .rsi = 15 := by rw [← si₁, lo_of_eq h]
-    exact go (d := 4) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ (by decide)
-      (by rw [e]; decide) s₂
-      (by rw [g₂, di₁]) (by rw [g₂, r8₁]) (by rw [rd₂, k₁.2.1]) (by rw [wr₂, k₁.2.2]) (by rw [m₂, m₁])
-  have n15 : dArg s₀ .rsi ≠ 15 := by rw [← si₁]; exact lo_ne h
-  have ds₂ : dArg s₂ .rsi = dArg s₀ .rsi := by unfold dArg; rw [g₂]; exact si₁
-  refine sel_ok .rsi 43 _ _ s₂ (fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ h => ?_) (fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ h => ?_)
-  · have e : dArg s₀ .rsi = 43 := by rw [← ds₂, lo_of_eq h]
-    exact go (d := 6) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ (by decide)
-      (by rw [e]; decide) s₃
-      (by rw [g₃, g₂, di₁]) (by rw [g₃, g₂, r8₁]) (by rw [rd₃, rd₂, k₁.2.1]) (by rw [wr₃, wr₂, k₁.2.2])
-      (by rw [m₃, m₂, m₁])
-  · have n43 : dArg s₀ .rsi ≠ 43 := by rw [← ds₂]; exact lo_ne h
-    have e : dArg s₀ .rsi = 1023 := by
-      simp only [simpleBitPackBounds, t1Max, List.mem_cons, List.not_mem_nil, or_false] at hb
-      rcases hb with e | e | e
-      · exact e
-      · exact absurd e n43
-      · exact absurd e n15
-    exact go (d := 10) ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩ (by decide)
-      (by rw [e]; decide) s₃
-      (by rw [g₃, g₂, di₁]) (by rw [g₃, g₂, r8₁]) (by rw [rd₃, rd₂, k₁.2.1]) (by rw [wr₃, wr₂, k₁.2.2])
-      (by rw [m₃, m₂, m₁])
-
-theorem simpleBitPack_correct (s : State) (hs : simpleBitPackK.pre s) :
-    ∃ t s', Exec isa Impl.MlDsa.X86_64.Pack.simpleBitPack s t s' ∧ abiPreserved s s' ∧
-      simpleBitPackK.post s s' := by
-  obtain ⟨t, s', he, ⟨hb, hf⟩, hk⟩ := WP.keep (c := Impl.MlDsa.X86_64.Pack.simpleBitPack)
-    [.rax, .rcx, .rsi, .rdi, .r8, .r10, .r11] (sbp_wp hs) (by decide)
-  exact ⟨t, s', he, abiPreserved_of_exec (by decide) he (gprPreserved_of hk (by decide) hf
-    (by simpa using hs.2.2.2.2.1)), hb⟩
-
-theorem simpleBitPack_ct :
-    ConstantTime isa simpleBitPackK.pre simpleBitPackK.pub Impl.MlDsa.X86_64.Pack.simpleBitPack :=
-  VG.Taint.constantTime (A := taint) (regsLo [.rdi, .rdx, .rcx, .rsp] [.rsi])
-    (fun _ _ _ _ hp => agree_regsLo (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1])
-      fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; exact hp.2.2.2.2)
-    (by taint_decide)
-
-/-- In memory of zeros, every coefficient is 0. -/
 theorem coeffAt_zero (p : Addr) (i : Nat) : coeffAt (fun _ => 0) p i = 0 := by
   simp only [coeffAt, Mem.readW, read_zero]
   rfl
-
-/-- A state satisfying the precondition. -/
-def simpleBitPackSat : State where
-  gpr r := match r with
-    | .rdi => 0x1000 | .rsi => 15 | .rdx => 0x2000 | .rcx => 128 | .rsp => 0x4000 | _ => 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem _ := 0
-  rd := [⟨0x1000, 1024⟩]
-  wr := [⟨0x2000, 128⟩]
-
-theorem simpleBitPack_implies : simpleBitPackK.Implies (simpleBitPackContract X86_64.abi) where
-  pre := by sig_implies_pre [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
-  post := by sig_implies_post [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
-  pub := by sig_implies_pub [simpleBitPackContract, simpleBitPackSig, simpleBitPackK, X86_64.abi, X86_64.argRegs]
-  sat := by
-    refine ⟨simpleBitPackSat, ?_⟩
-    sig_pre [simpleBitPackContract, simpleBitPackSig, X86_64.abi, X86_64.argRegs]
-    and_intros
-    all_goals first
-      | rfl
-      | exact Region.disjoint_of_sep (by decide)
-      | exact fun i _ => by rw [coeffAt_zero]; exact Nat.zero_le _
-      | (simp only [simpleBitPackBounds, t1Max_eq]; decide)
-      | decide
-
-theorem simpleBitPack_verified :
-    Verified X86_64.target Impl.MlDsa.X86_64.Pack.simpleBitPack (simpleBitPackContract X86_64.abi) :=
-  Verified.of_correct simpleBitPack_correct simpleBitPack_ct simpleBitPack_implies
 
 end VG.Proof.MlDsa.X86_64.Pack
