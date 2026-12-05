@@ -747,13 +747,16 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
     expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
     streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
+    dot4 := Avx512.dot 4
+    dot5 := Avx512.dot 5
+    dot7 := Avx512.dot 7
     sfx := "_avx512"
     nsfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
   ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
-/-- AVX2 arithmetic with AVX-512 transforms, and the AVX-512VL four-state permutation in the
+/-- AVX2 arithmetic with AVX-512 transforms and sums of products, and the AVX-512VL four-state permutation in the
 samplers: its other functions are the AVX2 code's, which it calls by their names (`asfx`,
 `_avx2`), so that they are emitted once. -/
 def ArithImpl.avx512 : ArithImpl where
@@ -770,7 +773,12 @@ def ArithImpl.avx512 : ArithImpl where
       ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,
         by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
     streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
-      (by lit_decide)⟩ }
+      (by lit_decide)⟩
+    dot := fun c hc => by
+      rcases hc with rfl | rfl | rfl
+      · exact FnOk.of Arith.ZDot.sum_verified4 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+      · exact FnOk.of Arith.ZDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+      · exact FnOk.of Arith.ZDot.sum_verified7 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
   features := ["avx", "avx2", "avx512f", "avx512vl"]
   level := .evex
   sides := avx512_sides

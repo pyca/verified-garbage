@@ -97,7 +97,7 @@ end
 
 /-- The callee of slot 2 is the dot product of the parameter set's `ℓ`. -/
 abbrev DotSl (P : Prims) (p : Spec.MlDsa.Params) (SL : List String) : Prop :=
-  P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.asfx)
+  P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx)
 
 /-- What the proofs need of the implementations `P` of the primitives, with
 `D` bytes of stack for each call. -/
@@ -425,7 +425,7 @@ theorem dotPre {c S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wb
 
 
 theorem dotAt_ok {P : Prims} {c : Nat} (C : Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c))
-    (hsl : P.viaSlots = true → SL[2]? = some (dotName c ++ P.asfx))
+    (hsl : P.viaSlots = true → SL[2]? = some (dotName c ++ P.nsfx))
     {s : State} (L : Lay D SL rbs wbs s) {h f g : Ptr} (hc : dotChk (rbs ++ wbs) wbs h f g c = true)
     (rf : ∀ j < c, Reduced s.mem (pa s (famP f j))) (rg : ∀ j < c, Reduced s.mem (pa s (famP g j))) :
     WP isa (dotAt P c h f g) s fun s' => PPostB D s s' [(h, 1024)] ∧
@@ -448,7 +448,7 @@ theorem dotAt_ok {P : Prims} {c : Nat} (C : Callee (fun S => dotContract c P.mon
   exact hq
 
 theorem dotAt_tr {P : Prims} {c : Nat} (C : Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c))
-    (hsl : P.viaSlots = true → SL[2]? = some (dotName c ++ P.asfx))
+    (hsl : P.viaSlots = true → SL[2]? = some (dotName c ++ P.nsfx))
     {h f g : Ptr} (hc : dotChk (rbs ++ wbs) wbs h f g c = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧
       ((∀ j < c, Reduced x.mem (pa x (famP f j))) ∧ ∀ j < c, Reduced x.mem (pa x (famP g j))) ∧

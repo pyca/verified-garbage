@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
+public import VerifiedGarbage.Proof.Framework.X86_64.ZLaneSse
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
@@ -16,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
+meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 meta import VerifiedGarbage.Proof.Framework.Lit
 
@@ -1642,3 +1644,378 @@ theorem inv_verified : Verified X86_64.target Avx512.nttInv (Proof.MlDsa.montgom
       X86_64.abi, X86_64.argRegs] [inPlaceSat] using inPlaceSat)
 
 end VG.Proof.MlDsa.X86_64.Arith.Avx512
+
+/-!
+## A row's sum of products, sixteen coefficients at a time
+
+Each 128-bit lane of the registers holds what a register of the SSE2 code does
+(`zlanes`), so `dot_lane` gives the doublewords of each of the four lanes, as
+in the AVX2 code (`YDot`).
+-/
+
+namespace VG.Proof.MlDsa.X86_64.Arith.ZDot
+
+open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
+open VG.Proof.MlDsa.Arith
+open VG.Proof.MlDsa.X86_64.Arith
+open VG.Proof.MlKem.X86_64 (writesIn writesOnly_of Keep XOnly GOnly WP.keep gprPreserved_of ifp ifn add_ofNat_zero
+  wp_countdown)
+open VG.Impl.MlKem.X86_64 (xb xmov rcxLoop)
+open VG.Spec.MlDsa (q n)
+open VG.Proof.MlDsa (coeffAt polyAt PolyIs)
+open VG.Proof.MlDsa.X86_64.Arith.Avx512 (coeffAt_write512 pR_contains64)
+
+/-- Only the vector registers `rs` changed, in any lane. -/
+structure ZOnly (rs : List XReg) (s s' : State) : Prop extends VKeep s s' where
+  lane : ∀ r ∉ rs, ∀ l < 4, s'.zlane r l = s.zlane r l
+
+theorem ZOnly.trans {rs rs' : List XReg} {s₁ s₂ s₃ : State} (h₁ : ZOnly rs s₁ s₂) (h₂ : ZOnly rs' s₂ s₃) :
+    ZOnly (rs ++ rs') s₁ s₃ :=
+  { toVKeep := h₁.toVKeep.trans h₂.toVKeep
+    lane := fun r hr l hl => by
+      rw [List.mem_append, not_or] at hr
+      rw [h₂.lane r hr.2 l hl, h₁.lane r hr.1 l hl] }
+
+theorem ZOnly.mono {rs rs' : List XReg} {s s' : State} (h : ZOnly rs s s') (hs : ∀ r ∈ rs, r ∈ rs') :
+    ZOnly rs' s s' := { toVKeep := h.toVKeep, lane := fun r hr => h.lane r fun h' => hr (hs r h') }
+
+theorem ZOnly.refl (rs : List XReg) (s : State) : ZOnly rs s s :=
+  { toVKeep := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, lane := fun _ _ _ _ => rfl }
+
+/-- A block of AVX-512 code that does to each lane what an SSE2 block does. -/
+theorem zlanes {vs ss : List Instr} (h : zlaneSseBlock vs = some ss) {rs : List XReg} {s : State}
+    {P : Nat → State → Prop} (hq : ∀ l < 4, WP isa (.block ss) (s.zproj l) fun t => P l t ∧ XOnly rs (s.zproj l) t) :
+    WP isa (.block vs) s fun s' => (∀ l < 4, P l (s'.zproj l)) ∧ ZOnly rs s s' :=
+  WP.mono (WP.zlanes h hq) fun _ ⟨k, q⟩ =>
+    ⟨fun l hl => (q l hl).1, { toVKeep := k, lane := fun r hr l hl => (q l hl).2.xmm r hr }⟩
+
+theorem setZ_ok (s : State) (d : XReg) (f : Nat → BitVec 128) :
+    (∀ l < 4, (s.setZ d (f 0) (f 1) (f 2) (f 3)).zlane d l = f l) ∧ ZOnly [d] s (s.setZ d (f 0) (f 1) (f 2) (f 3)) :=
+  ⟨fun l hl => by rw [State.zlane_setZ _ _ _ _ _ _ _ hl, ifp rfl, pick4_lanes f hl],
+    { toVKeep := VKeep.setZ .., lane := fun r hr l hl => by
+        rw [State.zlane_setZ _ _ _ _ _ _ _ hl, ifn (by simpa using hr)] }⟩
+
+theorem lane_readW512 (m : VG.Mem) (a : Addr) {l : Nat} (hl : l < 4) :
+    (m.readW a 512).extractLsb' (128 * l) 128 = m.readW (a + BitVec.ofNat 64 (16 * l)) 128 := by
+  rw [show 128 * l = 8 * (16 * l) by omega_using []]
+  exact readW_extract m a (k := 16 * l) (n := 16) (by omega_using [hl])
+
+/-- The loads of a product, whose operands' lane `l` is in `A l` and `B l`. -/
+theorem loads_ok {s : State} {j : Nat} {A B : Nat → BitVec 128}
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r10 + BitVec.ofNat 64 (1024 * j)) 64)
+    (hr' : InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)) 64)
+    (hA : ∀ l < 4, s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (16 * l)) 128 = A l)
+    (hB : ∀ l < 4, s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (16 * l)) 128 = B l) :
+    WP isa (.block (Avx512.dotLoads j)) s fun s' =>
+      (∀ l < 4, s'.zlane .xmm0 l = A l ∧ s'.zlane .xmm1 l = B l ∧ s'.zlane .xmm2 l = shufDwords (A l) 0xF5 ∧
+        s'.zlane .xmm3 l = shufDwords (B l) 0xF5) ∧ ZOnly [.xmm0, .xmm1, .xmm2, .xmm3] s s' := by
+  obtain ld : ∀ {t : State} {d : XReg} {r : Reg} {is : List Instr} {Q : State → Prop}, t.mem = s.mem → t.gpr = s.gpr →
+      t.rd = s.rd → t.wr = s.wr → InRegions (s.rd ++ s.wr) (s.gpr r + BitVec.ofNat 64 (1024 * j)) 64 →
+      (∀ t', (∀ l < 4, t'.zlane d l = s.mem.readW (s.gpr r + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (16 * l)) 128) ∧
+        ZOnly [d] t t' → WP isa (.block is) t' Q) → WP isa (.block (.vmovdqu32Load d (at_ r (1024 * j)) :: is)) t Q := by
+    intro t d r is Q hm hg h1 h2 hin k
+    refine WP.block_cons_iff.mpr ⟨_, by
+      simp only [exec, State.load512, ea_atD, hm, hg, h1, h2, hin, ite_true, Option.map_some]; rfl, k _ ?_⟩
+    obtain ⟨a, b⟩ := setZ_ok t d fun l => (s.mem.readW (s.gpr r + BitVec.ofNat 64 (1024 * j)) 512).extractLsb' (128 * l) 128
+    exact ⟨fun l hl => by rw [a l hl, lane_readW512 _ _ hl], b⟩
+  obtain sh : ∀ {t : State} {d : XReg} {r : Reg} {is : List Instr} {Q : State → Prop}, t.mem = s.mem → t.gpr = s.gpr →
+      t.rd = s.rd → t.wr = s.wr → InRegions (s.rd ++ s.wr) (s.gpr r + BitVec.ofNat 64 (1024 * j)) 64 →
+      (∀ t', (∀ l < 4, t'.zlane d l = shufDwords (s.mem.readW (s.gpr r + BitVec.ofNat 64 (1024 * j) +
+        BitVec.ofNat 64 (16 * l)) 128) 0xF5) ∧
+        ZOnly [d] t t' → WP isa (.block is) t' Q) → WP isa (.block (.vmovshdupLoad d (at_ r (1024 * j)) :: is)) t Q := by
+    intro t d r is Q hm hg h1 h2 hin k
+    refine WP.block_cons_iff.mpr ⟨_, by
+      simp only [exec, State.load512, ea_atD, hm, hg, h1, h2, hin, ite_true, Option.map_some]; rfl, k _ ?_⟩
+    obtain ⟨a, b⟩ := setZ_ok t d fun l =>
+      shufDwords ((s.mem.readW (s.gpr r + BitVec.ofNat 64 (1024 * j)) 512).extractLsb' (128 * l) 128) 0xF5
+    exact ⟨fun l hl => by rw [a l hl, lane_readW512 _ _ hl], b⟩
+  refine ld rfl rfl rfl rfl hr fun s1 ⟨v1, o1⟩ => ld o1.mem o1.gpr o1.rd o1.wr hr' fun s2 ⟨v2, o2⟩ => ?_
+  obtain o12 := o1.trans o2
+  refine sh o12.mem o12.gpr o12.rd o12.wr hr fun s3 ⟨v3, o3⟩ => ?_
+  obtain o13 := o12.trans o3
+  refine sh o13.mem o13.gpr o13.rd o13.wr hr' fun s4 ⟨v4, o4⟩ => WP.block_nil ⟨fun l hl => ⟨?_, ?_, ?_, ?_⟩, o13.trans o4⟩
+  · rw [o4.lane _ (by decide) l hl, o3.lane _ (by decide) l hl, o2.lane _ (by decide) l hl, v1 l hl, hA l hl]
+  · rw [o4.lane _ (by decide) l hl, o3.lane _ (by decide) l hl, v2 l hl, hB l hl]
+  · rw [o4.lane _ (by decide) l hl, v3 l hl, hA l hl]
+  · rw [v4 l hl, hB l hl]
+
+/-- What `dotOp` does to each lane. -/
+def opS : Nat → List Instr
+  | 0 => [xmov .xmm5 .xmm0, xb .pmuludq .xmm5 .xmm1, xmov .xmm6 .xmm2, xb .pmuludq .xmm6 .xmm3]
+  | _ + 1 => [xb .pmuludq .xmm0 .xmm1, xb .pmuludq .xmm2 .xmm3, xb .paddq .xmm5 .xmm0, xb .paddq .xmm6 .xmm2]
+
+theorem lane_op : ∀ j, zlaneSseBlock (Avx512.dotOp j) = some (opS j)
+  | 0 => by decide +kernel
+  | _ + 1 => (by decide +kernel : zlaneSseBlock (Avx512.dotOp 1) = some (opS 1))
+
+theorem lane_red : zlaneSseBlock Avx512.dotRed = some (dotRed ++ vcsubS .xmm5 .xmm2) := by decide +kernel
+
+theorem opS_ok (s : State) (h2 : s.xmm .xmm2 = shufDwords (s.xmm .xmm0) 0xF5)
+    (h3 : s.xmm .xmm3 = shufDwords (s.xmm .xmm1) 0xF5) : ∀ j,
+    WP isa (.block (opS j)) s fun s' => (s'.xmm .xmm5 = macE (acc j (s.xmm .xmm5)) (s.xmm .xmm0) (s.xmm .xmm1) ∧
+      s'.xmm .xmm6 = macO (acc j (s.xmm .xmm6)) (s.xmm .xmm0) (s.xmm .xmm1)) ∧
+      XOnly [.xmm0, .xmm2, .xmm5, .xmm6] s s'
+  | 0 => by
+    simp only [opS, xmov, xb, acc, macE, macO, zero_paddq]
+    vrun [eval_movdqa]
+    rw [h2, h3]
+    exact ⟨⟨trivial, rfl⟩, by xonly⟩
+  | _ + 1 => by
+    simp only [opS, xb, acc, macE, macO]
+    vrun
+    rw [h2, h3]
+    exact ⟨⟨trivial, rfl⟩, by xonly⟩
+
+theorem redS_ok {s : State} (hc : VConsts s) :
+    WP isa (.block (dotRed ++ vcsubS .xmm5 .xmm2)) s fun s' =>
+      s'.xmm .xmm5 = Lazy.csubVS (redV (s.xmm .xmm5) (s.xmm .xmm6)) ∧ XOnly [.xmm2, .xmm5, .xmm6] s s' :=
+  YDot.dotRedC_ok hc
+
+/-- `VConsts` in every lane. -/
+def ZConsts (s : State) : Prop := ∀ l < 4, VConsts (s.zproj l)
+
+theorem ZOnly.consts {rs : List XReg} {s s' : State} (h : ZOnly rs s s') (hc : ZConsts s)
+    (h14 : XReg.xmm14 ∉ rs) (h15 : XReg.xmm15 ∉ rs) : ZConsts s' := fun l hl =>
+  ⟨by rw [State.zproj_xmm, h.lane _ h15 l hl]; exact (hc l hl).q,
+    by rw [State.zproj_xmm, h.lane _ h14 l hl]; exact (hc l hl).qinv⟩
+
+/-- The sums of the first `n` products of the sixteen coefficients `Av j t`,
+`Bv j t` (`t < 16`) in the quadwords of the lanes of `zmm5` (even `t`) and
+`zmm6` (odd), or for `n = 0` anything. -/
+def AccOk (s : State) (Av Bv : Nat → Nat → Nat) (n : Nat) : Prop :=
+  ∀ l < 4, ∀ k < 2,
+    (qword (acc n (s.zlane .xmm5 l)) k).toNat = dsum (fun j => Av j (4 * l + 2 * k)) (fun j => Bv j (4 * l + 2 * k)) n ∧
+    (qword (acc n (s.zlane .xmm6 l)) k).toNat = dsum (fun j => Av j (4 * l + 2 * k + 1)) (fun j => Bv j (4 * l + 2 * k + 1)) n
+
+/-- The first `n` products. -/
+theorem macs_ok {c : Nat} (hc : c ≤ 7) {Av Bv : Nat → Nat → Nat} (hA : ∀ j < c, ∀ t < 16, Av j t < 3 * q)
+    (hB : ∀ j < c, ∀ t < 16, Bv j t < 3 * q) {s : State}
+    (hr : ∀ j < c, InRegions (s.rd ++ s.wr) (s.gpr .r10 + BitVec.ofNat 64 (1024 * j)) 64)
+    (hr' : ∀ j < c, InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)) 64)
+    (ha : ∀ j < c, ∀ l < 4, ∀ e < 4, (dword (s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (1024 * j) +
+      BitVec.ofNat 64 (16 * l)) 128) e).toNat = Av j (4 * l + e))
+    (hb : ∀ j < c, ∀ l < 4, ∀ e < 4, (dword (s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (1024 * j) +
+      BitVec.ofNat 64 (16 * l)) 128) e).toNat = Bv j (4 * l + e)) :
+    ∀ n ≤ c, WP isa (.block ((List.range n).flatMap fun j => Avx512.dotLoads j ++ Avx512.dotOp j)) s fun s' =>
+      AccOk s' Av Bv n ∧ ZOnly [.xmm0, .xmm1, .xmm2, .xmm3, .xmm5, .xmm6] s s'
+  | 0, _ => WP.block_nil
+    ⟨fun _ _ _ _ => ⟨by simp [acc, qword, dsum], by simp [acc, qword, dsum]⟩, ZOnly.refl _ s⟩
+  | n + 1, hn => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      WP.block_append_iff]
+    refine WP.mono (macs_ok hc hA hB hr hr' ha hb n (by omega_using [hn])) fun s1 ⟨A1, o1⟩ => ?_
+    rw [WP.block_append_iff]
+    refine WP.mono (loads_ok (s := s1) (j := n)
+      (A := fun l => s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (1024 * n) + BitVec.ofNat 64 (16 * l)) 128)
+      (B := fun l => s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (1024 * n) + BitVec.ofNat 64 (16 * l)) 128)
+      (by rw [o1.rd, o1.wr, o1.gpr]; exact hr n (by omega_using [hn]))
+      (by rw [o1.rd, o1.wr, o1.gpr]; exact hr' n (by omega_using [hn]))
+      (fun l _ => by rw [o1.mem, o1.gpr]) (fun l _ => by rw [o1.mem, o1.gpr])) fun s2 ⟨L2, o2⟩ => ?_
+    refine WP.mono (zlanes (lane_op n) (P := fun l t =>
+        t.xmm .xmm5 = macE (acc n ((s2.zproj l).xmm .xmm5)) ((s2.zproj l).xmm .xmm0) ((s2.zproj l).xmm .xmm1) ∧
+        t.xmm .xmm6 = macO (acc n ((s2.zproj l).xmm .xmm6)) ((s2.zproj l).xmm .xmm0) ((s2.zproj l).xmm .xmm1))
+      fun l hl => opS_ok _ (by rw [State.zproj_xmm, State.zproj_xmm, (L2 l hl).2.2.1, (L2 l hl).1])
+        (by rw [State.zproj_xmm, State.zproj_xmm, (L2 l hl).2.2.2, (L2 l hl).2.1]) n) fun s3 ⟨M3, o3⟩ => ⟨?_, ?_⟩
+    · intro l hl k hk
+      obtain x5 : (s2.zproj l).xmm .xmm5 = s1.zlane .xmm5 l := by rw [State.zproj_xmm, o2.lane _ (by decide) l hl]
+      obtain x6 : (s2.zproj l).xmm .xmm6 = s1.zlane .xmm6 l := by rw [State.zproj_xmm, o2.lane _ (by decide) l hl]
+      obtain e5 : s3.zlane .xmm5 l = _ := (M3 l hl).1
+      obtain e6 : s3.zlane .xmm6 l = _ := (M3 l hl).2
+      obtain a0 := ha n (by omega_using [hn]) l hl (2 * k) (by omega_using [hk])
+      obtain a1 := ha n (by omega_using [hn]) l hl (2 * k + 1) (by omega_using [hk])
+      obtain b0 := hb n (by omega_using [hn]) l hl (2 * k) (by omega_using [hk])
+      obtain b1 := hb n (by omega_using [hn]) l hl (2 * k + 1) (by omega_using [hk])
+      rw [← (L2 l hl).1, ← State.zproj_xmm] at a0 a1
+      rw [← (L2 l hl).2.1, ← State.zproj_xmm] at b0 b1
+      rw [show 4 * l + (2 * k + 1) = 4 * l + 2 * k + 1 by omega_using []] at a1 b1
+      refine ⟨?_, ?_⟩
+      · rw [e5, acc_succ, qword_macE hk (by rw [x5, (A1 l hl k hk).1, a0, b0]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hl, hk])), x5,
+          (A1 l hl k hk).1, a0, b0]
+        rfl
+      · rw [e6, acc_succ, qword_macO hk (by rw [x6, (A1 l hl k hk).2, a1, b1]; exact prod_bound hc hA hB (by omega_using [hn]) (by omega_using [hl, hk])), x6,
+          (A1 l hl k hk).2, a1, b1]
+        rfl
+    · exact ((o1.trans o2).trans o3).mono (by simp)
+
+theorem ZConsts.gpr {s s' : State} (hc : ZConsts s) (h : ∀ r l, s'.zlane r l = s.zlane r l) : ZConsts s' := fun l hl =>
+  ⟨by rw [State.zproj_xmm, h]; exact (hc l hl).q, by rw [State.zproj_xmm, h]; exact (hc l hl).qinv⟩
+
+/-- The constants, broadcast from those of the low lane. -/
+theorem zconsts_ok (s : State) : WP isa (.block Avx512.zconsts) s fun s' => ZConsts s' ∧ Keep [.rax] s s' ∧ s'.mem = s.mem := by
+  rw [Avx512.zconsts, WP.block_append_iff]
+  refine WP.mono (yconsts_ok s) fun s1 ⟨c1, k1, m1, _, _⟩ => ?_
+  obtain h15 : s1.xmm .xmm15 = qV := (c1 0 (by decide)).q
+  obtain h14 : s1.xmm .xmm14 = qinvV := (c1 0 (by decide)).qinv
+  refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ⟨fun l hl => ⟨?_, ?_⟩, ?_, ?_⟩⟩⟩
+  · rw [State.zproj_xmm, zlane_vpbroadcastq _ _ _ _ hl, ifn (by decide), zlane_vpbroadcastq _ _ _ _ hl, ifp rfl, h15]; decide
+  · rw [State.zproj_xmm, zlane_vpbroadcastq _ _ _ _ hl, ifp rfl]
+    rw [show ((ZOp.vpbroadcastq .xmm15 .xmm15).exec s1).xmm .xmm14 = s1.xmm .xmm14 from rfl, h14]; decide
+  · exact ⟨fun r hr => by rw [ZOp.exec_gpr, ZOp.exec_gpr]; exact k1.1 r hr, by rw [ZOp.exec_rd, ZOp.exec_rd]; exact k1.2.1,
+      by rw [ZOp.exec_wr, ZOp.exec_wr]; exact k1.2.2⟩
+  · rw [ZOp.exec_mem, ZOp.exec_mem, m1]
+
+/-- After `i` iterations of the loop, from `s₀`. -/
+structure DI (o a b : Addr) (c : Nat) (s₀ : State) (i : Nat) (s : State) : Prop where
+  r8 : s.gpr .r8 = coeffAddr o (16 * i)
+  r10 : s.gpr .r10 = coeffAddr a (16 * i)
+  rdx : s.gpr .rdx = coeffAddr b (16 * i)
+  keep : Keep [.r8, .r10, .rdx, .rcx, .rax] s₀ s
+  zc : ZConsts s
+  frame : Frame [pR o] s₀.mem s.mem
+  done : ∀ k < 16 * i, (coeffAt s.mem o k).toNat = (YDot.dotOut s₀.mem a b c k).val
+
+section
+variable {o a b : Addr} {c : Nat} {s₀ : State} (hc0 : 0 < c) (hc7 : c ≤ 7) (hwo : pR o ∈ s₀.wr)
+  (hra : ∀ j < c, ∀ k, k + 16 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (a + BitVec.ofNat 64 (1024 * j)) k) 64)
+  (hrb : ∀ j < c, ∀ k, k + 16 ≤ 256 → InRegions (s₀.rd ++ s₀.wr) (coeffAddr (b + BitVec.ofNat 64 (1024 * j)) k) 64)
+  (hda : ∀ j < c, (pR (a + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
+  (hdb : ∀ j < c, (pR (b + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o))
+  (hA : ∀ j < c, ∀ k < 256, famV s₀.mem a j k < 3 * q) (hB : ∀ j < c, ∀ k < 256, famV s₀.mem b j k < 3 * q)
+include hc0 hc7 hwo hra hrb hda hdb hA hB
+
+theorem step {i : Nat} (hi : i < 16) {s : State} (hI : DI o a b c s₀ i s) :
+    WP isa (.block (Avx512.dotBody c ++ ([.alu .sub .rcx (.imm 1)] : List Instr))) s fun s' =>
+      DI o a b c s₀ (i + 1) s' ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) := by
+  obtain j0 : 16 * i + 16 ≤ 256 := by omega_using [hi]
+  -- the values of the coefficients loaded
+  obtain hv : ∀ (p : Addr), (∀ j < c, (pR (p + BitVec.ofNat 64 (1024 * j))).Disjoint (pR o)) → ∀ j < c, ∀ l < 4,
+      ∀ e < 4, (dword (s.mem.readW (coeffAddr p (16 * i) + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (16 * l)) 128)
+        e).toNat = famV s₀.mem p j (16 * i + (4 * l + e)) := fun p hd j hj l hl e he => by
+    rw [addr_fam, dword_readW _ _ he, lane_load, coeffAddr_add, ← coeffAt_eq, famV, ← Nat.add_assoc,
+      coeffAt_frame hI.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd j hj) (by rw [n_eq]; omega_using [hi, hl, he])]
+  simp only [Avx512.dotBody, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (macs_ok hc7 (Av := fun j t => famV s₀.mem a j (16 * i + t)) (Bv := fun j t => famV s₀.mem b j (16 * i + t))
+    (fun j hj t ht => hA j hj _ (by omega_using [hi, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, ht]))
+    (fun j hj => by
+      rw [hI.r10, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hra j hj _ j0)
+    (fun j hj => by
+      rw [hI.rdx, hI.keep.2.1, hI.keep.2.2, addr_fam]; exact hrb j hj _ j0)
+    (fun j hj l hl e he => by rw [hI.r10]; exact hv a hda j hj l hl e he)
+    (fun j hj l hl e he => by rw [hI.rdx]; exact hv b hdb j hj l hl e he)
+    c (Nat.le_refl _)) fun s2 ⟨A2, o12⟩ => ?_
+  simp only [AccOk, acc_pos hc0] at A2
+  rw [WP.block_append_iff]
+  refine WP.mono (zlanes lane_red (P := fun l t => t.xmm .xmm5 = Lazy.csubVS (redV ((s2.zproj l).xmm .xmm5) ((s2.zproj l).xmm .xmm6)))
+    fun l hl => WP.mono (redS_ok (o12.consts hI.zc (by decide) (by decide) l hl)) fun t ⟨h5, ht⟩ => ⟨h5, ht⟩)
+    fun s3 ⟨R3, o3⟩ => ?_
+  obtain o13 := o12.trans o3
+  -- the eight results
+  obtain hres : ∀ l < 4, ∀ e < 4, (dword (s3.zlane .xmm5 l) e).toNat = (YDot.dotOut s₀.mem a b c (16 * i + 4 * l + e)).val := by
+    intro l hl e he
+    obtain e3 : s3.zlane .xmm5 l = _ := R3 l hl
+    obtain ⟨d1, d2⟩ := dot_lane (e := (s2.zproj l).xmm .xmm5) (o := (s2.zproj l).xmm .xmm6)
+      (A := fun j t => famV s₀.mem a j (16 * i + (4 * l + t)))
+      (B := fun j t => famV s₀.mem b j (16 * i + (4 * l + t))) hc7
+      (fun j hj t ht => hA j hj _ (by omega_using [hi, hl, ht])) (fun j hj t ht => hB j hj _ (by omega_using [hi, hl, ht]))
+      (fun k hk => by rw [State.zproj_xmm]; exact (A2 l hl k hk).1)
+      (fun k hk => by rw [State.zproj_xmm, (A2 l hl k hk).2]; simp only [Nat.add_assoc]) he
+    rw [e3, Lazy.dword_csubVS _ he, Lazy.csubS_toNat d1]
+    refine d2.trans ?_
+    simp only [YDot.dotOut, Nat.add_assoc]
+  obtain g3 : s3.gpr .r8 = coeffAddr o (16 * i) := by rw [o13.gpr, hI.r8]
+  obtain w0 : InRegions s3.wr (s3.gpr .r8) 64 := by
+    rw [o13.wr, g3, hI.keep.2.2]; exact ⟨_, hwo, pR_contains64 o hi⟩
+  simp only [Avx512.zadd]
+  vrund [State.store512_eq, State.setMem_gpr, State.setMem_wr, State.setMem_mem, State.setMem_rd, w0]
+  rw [g3, o13.mem]
+  obtain pa : ∀ p : Addr, coeffAddr p (16 * i) + 64 = coeffAddr p (16 * (i + 1)) := fun p => by
+    rw [show (64 : BitVec 64) = BitVec.ofNat 64 (4 * 16) from rfl, coeffAddr_add, show 16 * i + 16 = 16 * (i + 1) by omega_using []]
+  refine ⟨⟨?_, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_, fun k hk => ?_⟩, by rw [o13.gpr], by rw [o13.gpr]⟩
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq, State.setMem_gpr]
+    exact pa o
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq, State.setMem_gpr]
+    rw [o13.gpr, hI.r10]; exact pa a
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq, State.setMem_gpr]
+    rw [o13.gpr, hI.rdx]; exact pa b
+  · have hr0 := hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, ite_false,
+      State.setMem_gpr]
+    rw [o13.gpr, hI.keep.1 r hr0]
+  · simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags, State.setMem_rd]; rw [o13.rd, hI.keep.2.1]
+  · simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags, State.setMem_wr]; rw [o13.wr, hI.keep.2.2]
+  · exact ZConsts.gpr (o13.consts hI.zc (by decide) (by decide)) fun _ _ => rfl
+  · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags, State.setMem_mem]
+    exact hI.frame.writeW (List.mem_singleton_self _) _ (pR_contains64 _ hi)
+  · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags, State.setMem_mem]
+    rw [coeffAt_write512 _ _ hi _ (by omega_using [hi, hk])]
+    split
+    · rename_i hk'
+      rw [show 32 * (k % 16) = 8 * (16 * (k % 16 / 4) + 4 * (k % 16 % 4)) by omega_using [],
+        show (32 : Nat) = 8 * 4 from rfl, State.zmm_extract s3 _ (by omega_using []) (by omega_using []),
+        hres _ (by omega_using []) _ (by omega_using []), show 16 * i + 4 * (k % 16 / 4) + k % 16 % 4 = k by omega_using [hk']]
+    · exact hI.done k (by omega_arith)
+
+/-- The loop, from the constants and the pointers, in `s₀`. -/
+theorem pass_ok (h8 : s₀.gpr .r8 = o) (h10 : s₀.gpr .r10 = a) (hdx : s₀.gpr .rdx = b) (hc : ZConsts s₀) :
+    WP isa (rcxLoop 16 (Avx512.dotBody c)) s₀ fun s' => PolyIs s'.mem o (Vector.ofFn fun k => YDot.dotOut s₀.mem a b c k.val) ∧
+      Keep [.r8, .r10, .rdx, .rcx, .rax] s₀ s' ∧ Frame [pR o] s₀.mem s'.mem := by
+  refine WP.seq (WP.mono (Q := fun (s1 : State) => GOnly [.rcx] s₀ s1 ∧ (∀ r l, s1.zlane r l = s₀.zlane r l) ∧
+    s1.gpr .rcx = BitVec.ofNat 64 16) (by vrund; exact ⟨by gonlyd, fun _ _ => rfl⟩) fun s1 ⟨o1, z1, hcx⟩ => ?_)
+  refine wp_countdown (N := 16) (by decide) (by decide) (DI o a b c s₀)
+    (fun i hi u hI _ => step hc0 hc7 hwo hra hrb hda hdb hA hB hi hI) (fun u hI => ⟨⟨fun k hk => ?_, ?_⟩, hI.keep, hI.frame⟩)
+    ⟨by rw [o1.keep.gpr (by decide), h8, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
+      by rw [o1.keep.gpr (by decide), h10, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
+      by rw [o1.keep.gpr (by decide), hdx, Nat.mul_zero, coeffAddr, Nat.mul_zero, add_ofNat_zero],
+      o1.keep.mono (by simp), hc.gpr z1, by rw [o1.mem]; exact Frame.refl _ _, fun k hk => absurd hk (by omega_using [])⟩ hcx
+  · rw [n_eq] at hk
+    rw [hI.done k (by omega_using [hk])]; exact (YDot.dotOut s₀.mem a b c k).isLt
+  · apply Vector.ext; intro k hk
+    rw [polyAt, Vector.getElem_ofFn, Vector.getElem_ofFn]
+    apply Fin.ext
+    rw [Fin.val_ofNat, hI.done k (by rw [n_eq] at hk; omega_using [hk]), Nat.mod_eq_of_lt (YDot.dotOut s₀.mem a b c k).isLt]
+
+end
+
+/-! ## The function -/
+
+theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc7 : c ≤ 7)
+    (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (Avx512.dot c) = true)
+    (hctl : ctlOk (Avx512.dot c) = true) (s : State) (hs : (sumK true c).pre s) :
+    ∃ t s', Exec isa (Avx512.dot c) s t s' ∧ abiPreserved s s' ∧ (sumK true c).post s s' := by
+  obtain ⟨hrd, hwr, d1, d2, r1, pa, pb⟩ := hs
+  have hW : WP isa (Avx512.dot c) s fun s' => PolyIs s'.mem (s.gpr .rdi) (Representation.encode true (Proof.MlDsa.dotNTT
+      (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
+      (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c)) ∧
+      Frame [pR (s.gpr .rdi)] s.mem s'.mem := by
+    refine WP.seq ?_
+    rw [WP.block_append_iff]
+    refine WP.mono (zconsts_ok s) fun s2 ⟨c2, k2, m2⟩ => ?_
+    refine WP.mono (Q := fun (s3 : State) => s3.gpr .r8 = s.gpr .rdi ∧ s3.gpr .r10 = s.gpr .rsi ∧
+        GOnly [.r8, .r10] s2 s3 ∧ ∀ r l, s3.zlane r l = s2.zlane r l)
+      (by vrund [k2.gpr (r := .rdi) (by decide), k2.gpr (r := .rsi) (by decide)]; exact ⟨by gonlyd, fun _ _ => rfl⟩)
+      fun s3 ⟨h8, h10, og, hy⟩ => ?_
+    have c3 : ZConsts s3 := c2.gpr hy
+    have k3 : Keep [.rax, .r8, .r10] s s3 := (k2.trans og.keep).mono (by simp)
+    have m3 : s3.mem = s.mem := by rw [og.mem, m2]
+    have hr : ∀ p : Addr, famR p c ∈ s.rd → ∀ j < c, ∀ k, k + 16 ≤ 256 →
+        InRegions (s3.rd ++ s3.wr) (coeffAddr (p + BitVec.ofNat 64 (1024 * j)) k) 64 := fun p hp j hj k hk =>
+      ⟨famR p c, by rw [k3.2.1]; exact List.mem_append_left _ hp, by
+        rw [coeffAddr, VG.Offset.add_add]; exact VG.Offset.contains_base _ (by omega_using [hj, hk]) (by omega_using [hc7, hj, hk])⟩
+    refine WP.seq (WP.mono (pass_ok (s₀ := s3) hc0 hc7 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
+      (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
+      (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
+      (fun j hj k hk => by rw [famV, m3]; exact pa j hj k (by rw [n_eq]; exact hk))
+      (fun j hj k hk => by rw [famV, m3]; exact pb j hj k (by rw [n_eq]; exact hk))
+      h8 h10 (k3.gpr (by decide)) c3) fun u ⟨hP, _, fu⟩ => ?_)
+    refine WP.mono (Q := fun (v : State) => v.mem = u.mem) (by simp only [yepi]; vrund; rfl) fun v hv => ?_
+    rw [hv]
+    rw [YDot.dotOut_eq (m := s.mem) (fun _ _ _ _ => by rw [m3]) (fun _ _ _ _ => by rw [m3])] at hP
+    exact ⟨hP, by rw [← m3]; exact fu⟩
+  obtain ⟨tr, s', he, ⟨hP, hf⟩, hk2⟩ := WP.keep [.rax, .rcx, .rdx, .r8, .r10] hW (writesOnly_of hk)
+  exact ⟨tr, s', he, abiPreserved_of_ctl hctl he (gprPreserved_of hk2 (by decide) hf (by simpa using r1)), hP⟩
+
+theorem sum_verified4 : Verified X86_64.target (Avx512.dot 4) (Representation.dotContract 4 true X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 4) (by taint_decide)) (by sum_implies 4)
+
+theorem sum_verified5 : Verified X86_64.target (Avx512.dot 5) (Representation.dotContract 5 true X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 5) (by taint_decide)) (by sum_implies 5)
+
+theorem sum_verified7 : Verified X86_64.target (Avx512.dot 7) (Representation.dotContract 7 true X86_64.abi) :=
+  Verified.of_correct (sum_correct (by decide) (by decide) (by decide +kernel) (by decide +kernel))
+    (VG.Taint.constantTime (A := taint) sumτ (sum_agree true 7) (by taint_decide)) (by sum_implies 7)
+
+end VG.Proof.MlDsa.X86_64.Arith.ZDot

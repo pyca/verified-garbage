@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 
 /-!
-# ML-DSA on x86-64: the NTT and its inverse with AVX-512
+# ML-DSA on x86-64: the NTT, its inverse and a row's sum of products with AVX-512
 
 Sixteen signed coefficients in each register, in `(-b q, b q)` for a `b` that
 grows with the layers, as in the AVX2 code (`Lazy.lean`, `Montgomery.lean`).
@@ -239,5 +239,40 @@ def nttInv : Prog isa :=
   .seq (rcxLoop 4 (zload4 4 ++ zinv4 .xmm7 .xmm8 ++ [zrow .xmm1 45] ++ zmont .xmm0 .xmm14 .xmm1 ++
     zmont .xmm3 .xmm14 .xmm1 ++ zcadd .xmm0 ++ zcadd .xmm3 ++ zcadd .xmm6 ++ zcadd .xmm5 ++ zstore4 4 ++ [zadd .rdx 1]))
     (.block yepi)
+
+/-! ## A row's sum of products -/
+
+/-- `q` and `-q⁻¹ mod 2³²` in the doublewords of `xmm15` and `xmm14`. -/
+def zconsts : List Instr :=
+  yconsts ++ [.zop (.vpbroadcastq .xmm15 .xmm15), .zop (.vpbroadcastq .xmm14 .xmm14)]
+
+/-- The coefficients of `a[j]` and `b[j]`, and the odd ones of both at the even places. -/
+def dotLoads (j : Nat) : List Instr :=
+  [.vmovdqu32Load .xmm0 (at_ .r10 (1024 * j)), .vmovdqu32Load .xmm1 (at_ .rdx (1024 * j)),
+    .vmovshdupLoad .xmm2 (at_ .r10 (1024 * j)), .vmovshdupLoad .xmm3 (at_ .rdx (1024 * j))]
+
+/-- The `j`th product, as `Arith.dotOp`: the first one starts the sums, the others are added to them. -/
+def dotOp : Nat → List Instr
+  | 0 => [zb .vpmuludq .xmm5 .xmm0 .xmm1, zb .vpmuludq .xmm6 .xmm2 .xmm3]
+  | _ + 1 => [zb .vpmuludq .xmm0 .xmm0 .xmm1, zb .vpmuludq .xmm2 .xmm2 .xmm3, zb .vpaddq .xmm5 .xmm5 .xmm0,
+      zb .vpaddq .xmm6 .xmm6 .xmm2]
+
+/-- `d ← d + m q`, whose low doublewords are 0. -/
+def zredc (d : XReg) : List Instr :=
+  [zb .vpmuludq .xmm2 d .xmm14, zb .vpmuludq .xmm2 .xmm2 .xmm15, zb .vpaddq d d .xmm2]
+
+/-- The sums times `2⁻³²`, merged into the doublewords of `xmm5` and reduced to `[0, q)`. -/
+def dotRed : List Instr :=
+  zredc .xmm5 ++ ([.zop (.vshift .vpsrlq .xmm5 .xmm5 32)] : List Instr) ++ zredc .xmm6 ++
+    [zb .vporq .xmm5 .xmm5 .xmm6, zb .vpsubd .xmm2 .xmm5 .xmm15, zb .vpminud .xmm5 .xmm5 .xmm2]
+
+/-- Sixteen coefficients of the sum of the `c` products, scaled by `2⁻³²`. -/
+def dotBody (c : Nat) : List Instr :=
+  (List.range c).flatMap (fun j => dotLoads j ++ dotOp j) ++ dotRed ++
+    [.vmovdqu32Store (at_ .r8 0) .xmm5, zadd .r8 1, zadd .r10 1, zadd .rdx 1]
+
+/-- `vg_mldsa_dot{c}_avx512`: the sum of the `c` products scaled by `2⁻³²`. -/
+def dot (c : Nat) : Prog isa :=
+  .seq (.block (zconsts ++ [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi)])) (.seq (rcxLoop 16 (dotBody c)) (.block yepi))
 
 end VG.Impl.MlDsa.X86_64.Arith.Avx512

@@ -156,7 +156,7 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
-  /-- What those of the NTT and its inverse end with (`Arith.Backend.nsfx`). -/
+  /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
   nsfx : String := asfx
   montgomery : Bool := false
 
@@ -176,7 +176,7 @@ abbrev Prims.dot (c : Nat) : Prog isa := if c = 4 then P.dot4 else if c = 5 then
 
 /-- The sum of the products of the `c` polynomials from `f` and the `c` from `g`, to `h`. -/
 def dotAt (c : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt (Sign.dotName c ++ P.asfx) (P.dot c) [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 3)
+  callAt (Sign.dotName c ++ P.nsfx) (P.dot c) [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 3)
 
 def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_sub" ++ P.asfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)] (cl 4)
 

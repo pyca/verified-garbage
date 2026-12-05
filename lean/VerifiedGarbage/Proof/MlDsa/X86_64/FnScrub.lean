@@ -62,9 +62,9 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_bit_pack", "vg_mldsa_bit_pack" ++ B.asfx, B.bitPack),
   ("vg_mldsa_power2round", "vg_mldsa_power2round" ++ B.asfx, B.power2Round),
   ("vg_mldsa_rej_bounded_poly", "vg_mldsa_rej_bounded_poly" ++ B.asfx, B.rejBounded),
-  (Impl.MlDsa.X86_64.Sign.dotName 4, Impl.MlDsa.X86_64.Sign.dotName 4 ++ B.asfx, B.dot4),
-  (Impl.MlDsa.X86_64.Sign.dotName 5, Impl.MlDsa.X86_64.Sign.dotName 5 ++ B.asfx, B.dot5),
-  (Impl.MlDsa.X86_64.Sign.dotName 7, Impl.MlDsa.X86_64.Sign.dotName 7 ++ B.asfx, B.dot7)]
+  (Impl.MlDsa.X86_64.Sign.dotName 4, Impl.MlDsa.X86_64.Sign.dotName 4 ++ B.nsfx, B.dot4),
+  (Impl.MlDsa.X86_64.Sign.dotName 5, Impl.MlDsa.X86_64.Sign.dotName 5 ++ B.nsfx, B.dot5),
+  (Impl.MlDsa.X86_64.Sign.dotName 7, Impl.MlDsa.X86_64.Sign.dotName 7 ++ B.nsfx, B.dot7)]
 
 /-- The backend `B`'s functions, by the names the stub's code calls them by (`table`). -/
 def sigma (B : Impl.MlDsa.X86_64.Arith.Backend) (f : String) : Option (String × Prog isa) := (table B).lookup f
@@ -101,8 +101,8 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
     Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.keyGen P p) (shared P p) := by
   have h₀ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 0 ("vg_mldsa_ntt" ++ P.nsfx) c)
       (slots 0 ("vg_mldsa_ntt" ++ P.nsfx) c) := fun c => .slot _ (.head _)
-  have h₁ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.asfx) c)
-      (slots 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.asfx) c) := fun c => .slot _ (.tail _ (.head _))
+  have h₁ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.nsfx) c)
+      (slots 1 (Impl.MlDsa.X86_64.Sign.dotName p.ℓ ++ P.nsfx) c) := fun c => .slot _ (.tail _ (.head _))
   have h₂ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 2 ("vg_mldsa_add" ++ P.asfx) c)
       (slots 2 ("vg_mldsa_add" ++ P.asfx) c) := fun c => .slot _ (.tail _ (.tail _ (.head _)))
   have h₃ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (direct 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) c)
