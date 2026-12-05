@@ -160,6 +160,14 @@ theorem d8Ok1024 : DjP16.D8Ok (narrowK kem1024w scr16) where
     have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by rw [show Encaps.nb (narrowK kem1024w scr16).L = 4 by decide] at hi; omega_using [hi]
     rcases this with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
+/-- The layout of the encapsulation with eight Keccak states. -/
+theorem e8Ok1024 : DjP16.E8Ok (narrowK kem1024w scr16) where
+  wf := by kem_wf ek16FWf1024
+  hT := by
+    intro i hi
+    have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by rw [show Encaps.nb (narrowK kem1024w scr16).L = 4 by decide] at hi; omega_using [hi]
+    rcases this with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
+
 /-- The taint checks of the fused encapsulation's pieces, with 16-bit polynomials. -/
 theorem ekt16Wf1024 : EkF16.EkT16Wf (narrowK kem1024w scr16) where
   rT := ⟨_, by taint_decide⟩
@@ -260,11 +268,19 @@ theorem encapsH16_1024_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16
   exact mat1024_sp v m S
 
 theorem encaps16_1024_ctl (v : Sample4Impl) (m : String) {c b : Prog isa} (S : S16Ok c) (B : BatchHOk16 b) :
-    ctlOk (kemEncaps16 kem1024w v.callee (m, c) b) = true := by ek16_ctl v c b S B kpke1024
+    ctlOk (kemEncapsE kem1024w v.callee (m, c) b) = true :=
+  encapsE_of (P := fun c => ctlOk c = true) (fun _ => by ek16_ctl v b b B B kpke1024) (by ek16_ctl v c b S B kpke1024)
+
+theorem encaps8_1024_sp (v : Sample4Impl) {b : Prog isa} (B : BatchHOk16 b) :
+    (kemEncaps8 kem1024w v.callee b).all (fun i => !isa.writesSp i) = true := by ek16_sp v b b B B kpke1024
 
 theorem encaps16_1024_sp (v : Sample4Impl) (m : String) {c b : Prog isa} (S : S16Ok c) (B : BatchHOk16 b) :
     (kemEncaps16 kem1024w v.callee (m, c) b).all (fun i => !isa.writesSp i) = true := by
   ek16_sp v c b S B kpke1024
+
+theorem encapsE_1024_sp (v : Sample4Impl) (m : String) {c b : Prog isa} (S : S16Ok c) (B : BatchHOk16 b) :
+    (kemEncapsE kem1024w v.callee (m, c) b).all (fun i => !isa.writesSp i) = true :=
+  encapsE_of (P := fun c => c.all (fun i => !isa.writesSp i) = true) (fun _ => encaps8_1024_sp v B) (encaps16_1024_sp v m S B)
 
 theorem decaps16_1024_ctl (v : Sample4Impl) (m : String) {c b : Prog isa} (S : S16Ok c) (B : BatchHOk16 b) :
     ctlOk (kemDecapsJ kem1024w v.callee (m, c) b) = true :=
@@ -341,7 +357,7 @@ theorem encapsImp1024 : (encK kem1024).Implies (Proof.MlKem.Scrubbed.encaps1024B
 
 theorem encaps1024_verified (v : Sample4Impl) :
     Verified X86_64.target (encaps1024 v.callee) (Proof.MlKem.Scrubbed.encaps1024BodyContract X86_64.abi 32) :=
-  encapsSel_verified (n := scr16) (by decide) kpke1024 v ek16HWf1024 ekt16Wf1024 ekWf1024 calls1024 encapsImp1024
+  encapsSel_verified (n := scr16) (by decide) kpke1024 v ek16HWf1024 ekt16Wf1024 (fun _ => e8Ok1024) ekWf1024 calls1024 encapsImp1024
     (fun m _ _ S B => encaps16_1024_ctl v m S B) (encaps1024_ctl v)
 
 /-- The shared contract of `decaps1024`, from the contract its proofs are written against. -/

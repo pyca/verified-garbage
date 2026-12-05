@@ -1121,7 +1121,7 @@ theorem frag16_tr {name : String} (F : Ek16HWf K) (T : EkT16Wf K) {b : Prog isa}
   · unfold frag
     have hok : ∀ x, FIρ16 K ρ i x → WP isa (hblk K i) x fun x' =>
         PPostB x x' [(sc (oHB K), 408)] ∧ SeedsIs ρ K.L.k (3 * i) 0 x' := fun x ⟨σ, hp, h, e⟩ =>
-      WP.mono (hblk16_ok F.toEk16FWf hp hi h) fun x' ⟨hP, h15, _⟩ =>
+      WP.mono (hblk16_ok F.b hi (h.ec.lay W hp) h.ec) fun x' ⟨hP, h15, _⟩ =>
         ⟨hP, ⟨by rw [(h.keep W hp hP h15 hc.2).sb, e], fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
     refine RelCT.seq (RelCT.postDep (RelCT.mono (trL W t) (fun _ _ h => h.1) fun _ _ h => h)
       (F := fun x x' => PPostB x x' [(sc (oHB K), 408)] ∧ SeedsIs ρ K.L.k (3 * i) 0 x')
@@ -1328,7 +1328,7 @@ open VG.Spec.Sha3 (bytesAt stateAt keccakF)
 open VG.Proof.MlKem.X86_64.Decaps (DC dcDk dcC dcEk dcM' dcG dcKb dcR dcW dcB dcB_bases dcChk DcWfB slice_of)
 open VG.Proof.MlKem.HSponge (hstate)
 open VG.Proof.MlKem.X86_64.EkF (blk Partial stateAt_keep hbE hbE_blk habs_blk habs_congr)
-open VG.Proof.MlKem.X86_64.EkF16 (padTail16_ok)
+open VG.Proof.MlKem.X86_64.EkF16 (padTail16_ok blocks16_eq)
 open VG.Impl.MlKem.X86_64.Encaps (nb)
 open VG.Impl.MlKem.X86_64.Encaps16 (oHS oHB padTail)
 open VG.Impl.MlKem.X86_64.DecapsJ16 (jLen jblk frag)
@@ -1568,18 +1568,6 @@ theorem seedJ_ok (F : DjFWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {J : Nat
     ⟨h.fi.keep hP.b (hP.cs .r15 (by decide)) hk, hS, ?_⟩
   rw [L₀.keepBytes hP.b hB]; exact h.hb
 
-theorem blocksJ_eq (F : JbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : State}
-    (hb : bytesAt s.mem (pa s (sc (oHB K))) 408 = hbE (zcE K.L σ) i (BitVec.ofNat 8 0x1f)) {j : Nat} (hj : j < 3) :
-    bytesAt s.mem (pa s (sc (K.oW)) + BitVec.ofNat 64 (Sample4.oHB + 136 * j)) 136 =
-      blk (zcE K.L σ) (3 * i + j) (BitVec.ofNat 8 0x1f) := by
-  have hE : (zcE K.L σ).length = jLen K := zcE_length K.L σ
-  have hl := F.last
-  have hn := F.nbJ
-  rw [← hbE_blk hj (by rw [hE]; omega_using [hi, hl]), ← hb, bytesAt_slice _ _ (by omega_using [hj])]
-  show bytesAt _ (s.gpr .rbx + BitVec.ofNat 64 (K.oW) + BitVec.ofNat 64 (Sample4.oHB + 136 * j)) 136 =
-    bytesAt _ (s.gpr .rbx + BitVec.ofNat 64 (K.oW + Sample4.oHB) + BitVec.ofNat 64 (136 * j)) 136
-  rw [off_add, off_add, Nat.add_assoc]
-
 theorem fragJ_ok {name : String} (F : DjFWf K) {b : Prog isa} (hb : BatchHOk16 b) {σ : State} {i : Nat} (hi : i < nb K.L)
     {s : State} (h : FJ F.toDcWfB σ i s) : WP isa (frag K name b i) s (FJ F.toDcWfB σ (i + 1)) := by
   have hsm := F.sm i hi
@@ -1613,7 +1601,7 @@ theorem fragJ_ok {name : String} (F : DjFWf K) {b : Prog isa} (hb : BatchHOk16 b
       rwa [poly4W, pBytes_true, pa, off_add] at this
   · have e1 : pa s₅ (sc (oHS K)) = pa s₅ (sc (K.oW)) + BitVec.ofNat 64 Sample4.oHS := (off_add _ _ _).symm
     rw [h₆.b.pa rbx_bases, e1, h₆.hs, ← e1, i₅.fi.hs,
-      habs_congr _ 3 fun j hj => blocksJ_eq F.j hi i₅.hb hj, show 3 * (i + 1) = 3 * i + 3 by omega_using []]
+      habs_congr _ 3 fun j hj => blocks16_eq hlen hl hi i₅.hb hj, show 3 * (i + 1) = 3 * i + 3 by omega_using []]
     exact habs_blk hpart (by rw [hlen]; omega_using [hi, hl])
 
 theorem fragsJ_ok {name : String} (F : DjFWf K) {b : Prog isa} (hb : BatchHOk16 b) {σ : State} {s : State}
@@ -2087,52 +2075,6 @@ theorem encaps16_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk 
   Verified.of_correct (kemEncaps16_correct (K := narrowK K n) (hK.narrow n) v F16 hs hb hctl)
     (kemEncaps16_ct (K := narrowK K n) (hK.narrow n) v F16 T16 hs hb)
     (.refl (hsat.elim fun _ hs => ⟨_, encK_pre hn hs⟩))
-
-theorem encapsSel_verified {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
-    (F16 : EkF16.Ek16HWf (narrowK K n)) (T16 : EkF16.EkT16Wf (narrowK K n)) (W : Ek.EkWf K.L)
-    {wc wd : List Nat} (C : KemCalls K.L wc wd) {k : Contract isa} (hk : (encK K.L).Implies k)
-    (hctl16 : ∀ n c b, S16Ok c → BatchHOk16 b → ctlOk (kemEncaps16 K v.callee (n, c) b) = true)
-    (hctl : ctlOk (kemEncaps K.L v.callee) = true) :
-    Verified X86_64.target (kemEncapsSel K v.callee) k := by
-  unfold kemEncapsSel
-  split
-  · rename_i p b hs hb
-    obtain ⟨m, c⟩ := p
-    exact Verified.of_implies (encK_widen hn (encaps16_narrow hn hK v F16 T16 hs hb
-      (hctl16 m c b (v.s16 m c hs) (v.batchH16 b hb)) hk.sat_left) hk.sat_left) hk
-  · exact Verified.of_correct (kemEncaps_correct v W C hctl) (kemEncaps_ct v W C) hk
-
-/-- Encapsulation with 16-bit polynomials leaves `scratch` from its `n`-th
-byte on as it was. -/
-theorem encapsSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
-    (F16 : EkF16.Ek16HWf (narrowK K n)) (T16 : EkF16.EkT16Wf (narrowK K n)) {m : String} {c : Prog isa}
-    (hs : v.callee.s16 = some (m, c)) {b : Prog isa} (hb : v.callee.batchH16 = some b)
-    (hctl : ctlOk (kemEncaps16 K v.callee (m, c) b) = true) (hsp : SpSafe (kemEncaps16 K v.callee (m, c) b))
-    (hd : (kemEncaps16 K v.callee (m, c) b).x86_64Depth ≤ 32) {s : State} (hp : (encK K.L).pre s)
-    {t : List Leak} {s' : State} (he : Exec isa (kemEncapsSel K v.callee) s t s') {i : Nat} (hi : n ≤ i)
-    (hil : i < K.L.scr) : s'.mem (s.gpr .r8 + BitVec.ofNat 64 i) = s.mem (s.gpr .r8 + BitVec.ofNat 64 i) := by
-  unfold kemEncapsSel at he
-  rw [hs, hb] at he
-  obtain ⟨-, hwr, -, -, -, -, -, -, -, d8, d9, -, -, -, -, -, -, -, -, -, b5, -, -, -, -, o5⟩ := id hp
-  refine verified_keepTail (encaps16_narrow hn hK v F16 T16 hs hb hctl ⟨s, hp⟩) hsp hd (encK_pre hn hp)
-    (by rw [hwr]; exact prefix3 hn) he o5 (fun r hr => ?_) b5 hi hil
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · exact .inr d8
-  · exact .inr d9
-  · exact .inl rfl
-
-/-- No instruction of `kemEncapsSel K c` writes the stack pointer, if neither
-of the functions it may run does. -/
-theorem encapsSel_sp {K : Kem16} (v : Sample4Impl) {p : Instr → Bool}
-    (h16 : ∀ n c b, S16Ok c → BatchHOk16 b → (kemEncaps16 K v.callee (n, c) b).all p = true)
-    (h : (kemEncaps K.L v.callee).all p = true) : (kemEncapsSel K v.callee).all p = true := by
-  unfold kemEncapsSel
-  split
-  · rename_i q b hs hb
-    obtain ⟨n, c⟩ := q
-    exact h16 n c b (v.s16 n c hs) (v.batchH16 b hb)
-  · exact h
 
 end VG.Proof.MlKem.X86_64
 

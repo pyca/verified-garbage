@@ -752,10 +752,6 @@ pub(crate) mod vg_mlkem16_sample_hash_avx512;
 pub(crate) mod vg_mlkem16_sample_ntt4_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_ntt4_avx512.rs"]
-pub(crate) mod vg_mlkem16_sample_ntt4_avx512;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_tail_avx2.rs"]
 pub(crate) mod vg_mlkem16_sample_tail_avx2;
 

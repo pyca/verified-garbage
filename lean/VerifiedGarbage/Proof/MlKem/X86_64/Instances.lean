@@ -35,7 +35,8 @@ theorem encapsH_spSafe (v : Sample4Impl) :
 
 theorem encaps_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.encaps v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  encapsSel_sp v (fun _ c b S B => by ek16_sp v c b S B kpke768) (by s4_sp v)
+  encapsSel_of (P := fun c => c.all (fun i => !X86_64.isa.writesSp i) = true) v (fun h => absurd h (by decide))
+    (fun _ c b S B => by ek16_sp v c b S B kpke768) (by s4_sp v)
 
 theorem decaps_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.decaps v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
@@ -56,7 +57,8 @@ theorem encapsH1024_spSafe (v : Sample4Impl) :
 
 theorem encaps1024_spSafe (v : Sample4Impl) :
     (Impl.MlKem1024.X86_64.encaps1024 v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  encapsSel_sp v (fun m _ _ S B => MlKem1024.X86_64.encaps16_1024_sp v m S B) (by
+  encapsSel_of (P := fun c => c.all (fun i => !X86_64.isa.writesSp i) = true) v (fun _ _ B => MlKem1024.X86_64.encaps8_1024_sp v B)
+    (fun m _ _ S B => MlKem1024.X86_64.encaps16_1024_sp v m S B) (by
     s4_sp v
     all_goals first | exact MlKem1024.X86_64.ce1024_sp _ | exact MlKem1024.X86_64.dd1024_sp _)
 
