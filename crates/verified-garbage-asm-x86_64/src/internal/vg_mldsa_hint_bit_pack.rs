@@ -11,25 +11,18 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_hint_bit_pack() {
     core::arch::naked_asm!(
-        r#".base64 "idK4AAAAAEmJyU2Jwg=="
+        r#".base64 "SInKTAHCSIPqMLgAAAAAZkgPbsDzD38B8w9/QRDzD39BIPMPfwLzD39CEPMPf0IgZkgPbsBJuAEQARABEAEQZkkPbuBmD2zkSbj/AP8A/wD/AGZJD27oZg9s7UG5AAAAAA=="
 20:
-.base64 "QYgBSYPBAUmD6gE="
-jne 20b
-.base64 "SYnJSQHRTYnCSSnS"
 21:
-.base64 "QbsAAAAA"
+.base64 "8w9vD/MPb1cQ8w9vXyBmD3bIZg920GYPdthmD2vK8w9vVzBmD3bQZg9r2mYPY8tmD9/MZg9v0WYPcdIIZg/rymYP281mD2PJZkkPfso="
 22:
-.base64 "izeD/gA="
-jne 23f
-jmp 24f
-23:
-.base64 "RIgcAUiDwAE="
-24:
-.base64 "SIPHBEmDwwFBgfsAAQAA"
+.base64 "TYnTSYPrAU0h000x2km4782riWdFIwFND6/CScHoPEkp8ESIBAFJg/oBSIPY/02J2kmD+gA="
 jne 22b
-.base64 "QYgBSYPBAUmD6gE="
+.base64 "SIPHQEiD7hBBifBBgeD/AAAA"
 jne 21b
-.base64 "ww=="
+.base64 "SQnBScHJCEiD/gA="
+jne 20b
+.base64 "QbgAAAAARIgEAUwLSihMiUooww=="
 .p2align 6"#,
     )
 }
