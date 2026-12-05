@@ -201,13 +201,17 @@ one that passes, where no coefficient fails.
 Which coefficients are near depends on `y` and `w = Ay`, not on `s₁` and `s₂`.
 And for every coefficient `v` of `cs₁` from `-β` to `β`, as many values of
 that of `y`, from `-γ₁ + 1` to `γ₁`, are near and fail, and as many are near and
-pass; likewise for `cs₂` and the values of `w` modulo `q`. So the probability
-that a near coefficient fails is independent of secret data, as is that of any
-coefficient (see `signRejectTag`). (Its value for an iteration that passes, or
-whose `SampleInBall` does not finish, is not used.)
+pass; likewise for `cs₂` and the values of `w` modulo `q`. So this would be
+independent of `s₁` and `s₂` if `w` were uniform and independent of `y`. It is
+not, as `w = Ay`, so that unlike what `signRejectTag` reveals, this is
+independent of them only up to a statistical distance, which is negligible for
+all but a negligible fraction of the matrices `A`: #7060 links to a proof.
+(Its value for an iteration that passes, or whose `SampleInBall` does not
+finish, is not used.)
 
 Checking only the coefficients near their bounds is idea P1 of
-<https://github.com/bwesterb/mldsa-rejorder> (`IDEAS.md`). -/
+<https://github.com/bwesterb/mldsa-rejorder> (`IDEAS.md`), and the proof extends
+that repository's, of the order of the checks (`RejOrder.lean`). -/
 def signRejectNear (p : Params) (b : Bounds) (Â : List (List Poly)) (ŝ₁ ŝ₂ : List Poly)
     (μ ρ'' : List Byte) (κ : Nat) : Nat :=
   let (y, w, ctilde) := signCommit p Â μ ρ'' κ
