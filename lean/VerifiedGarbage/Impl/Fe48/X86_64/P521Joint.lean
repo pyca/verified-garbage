@@ -56,10 +56,12 @@ def gEnt : List Instr :=
   [mk 29 2, mk 26 3, .evLoad (v 27) (at_ .r10 64), .evLoad (v 28) (at_ .r10 96), pan 27 27 26, pan 28 28 26] ++
   (List.range 11).flatMap gLimb
 
+/-- The `y` of the entry in `ymm0`–`ymm10` with the sign in `r9`. -/
+def signE : List Instr :=
+  [.eop (.vmovq (v 30) .r9), prm 30 30 1 0 1 1] ++ ((List.range 11).flatMap fun i => [.eop (.bin .vpxorq (v i) (v i) (v 30)), psb i i 30])
+
 /-- The entry in `ymm0`–`ymm10` into its slot, its `y` with the sign in `r9`. -/
-def saveE : List Instr :=
-  [.eop (.vmovq (v 30) .r9), prm 30 30 1 0 1 1] ++ ((List.range 11).flatMap fun i => [.eop (.bin .vpxorq (v i) (v i) (v 30)), psb i i 30]) ++
-  (List.range 11).map fun i => sts 11 SLOTS SE i i
+def saveE : List Instr := signE ++ (List.range 11).map fun i => sts 11 SLOTS SE i i
 
 /-- A digit of `Q`'s scalar: a signed odd magnitude below 16 or zero. -/
 def qPass (c : Joint.Cfg) (add : Prog isa) : Prog isa :=

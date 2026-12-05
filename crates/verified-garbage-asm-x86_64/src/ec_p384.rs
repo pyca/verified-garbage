@@ -133,8 +133,16 @@ call {vg_p384_mul_mod_p_adx}
 pub(crate) mod vg_inv6;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_comb_point_ifma.rs"]
+pub(crate) mod vg_p384_comb_point_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_mul4_ifma.rs"]
 pub(crate) mod vg_p384_mul4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_mul8_ifma.rs"]
+pub(crate) mod vg_p384_mul8_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_base.rs"]

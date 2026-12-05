@@ -114,8 +114,16 @@ pub(crate) mod vg_ec_p521_public_key_out_adx;
 pub(crate) mod vg_inv9;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_comb_point_ifma.rs"]
+pub(crate) mod vg_p521_comb_point_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_mul4_ifma.rs"]
 pub(crate) mod vg_p521_mul4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul8_ifma.rs"]
+pub(crate) mod vg_p521_mul8_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_base.rs"]
