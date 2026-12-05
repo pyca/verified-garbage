@@ -57,8 +57,8 @@ jne 21b
         vg_p521_mul_mod_p_adx = sym crate::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         vg_p521_limbs_avx2 = sym crate::ecdh_p521::vg_p521_limbs_avx2::vg_p521_limbs_avx2,
         vg_p521_sqr4_avx2 = sym crate::ecdh_p521::vg_p521_sqr4_avx2::vg_p521_sqr4_avx2,
-        vg_p521_mul4_avx2 = sym crate::ecdh_p521::vg_p521_mul4_avx2::vg_p521_mul4_avx2,
-        vg_p521_words_avx2 = sym crate::ecdh_p521::vg_p521_words_avx2::vg_p521_words_avx2,
+        vg_p521_mul4_avx2 = sym crate::ec_p521::vg_p521_mul4_avx2::vg_p521_mul4_avx2,
+        vg_p521_words_avx2 = sym crate::ec_p521::vg_p521_words_avx2::vg_p521_words_avx2,
         vg_inv9 = sym crate::ec_p521::vg_inv9::vg_inv9,
     )
 }

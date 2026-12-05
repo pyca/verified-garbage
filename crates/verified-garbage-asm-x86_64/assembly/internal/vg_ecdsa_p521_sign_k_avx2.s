@@ -1,12 +1,12 @@
-// The functions of `src/internal/vg_ecdsa_p521_sign_k_adx.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_ecdsa_p521_sign_k_avx2.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ecdsa_p521_sign_k_adx:
+vg_ecdsa_p521_sign_k_avx2:
 	call {vg_p521_setup_e}
-	call {vg_p521_mul_base_adx}
+	call {vg_p521_mul_base_avx2}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+1288], rax
 	mov rax, QWORD PTR [rdi+72]

@@ -170,7 +170,7 @@ call {vg_p521_mul_mod_p_adx}
         vg_p521_sqr4_avx2 = sym super::ecdh_p521::vg_p521_sqr4_avx2::vg_p521_sqr4_avx2,
         vg_p521_double_avx2 = sym super::ecdh_p521::vg_p521_double_avx2::vg_p521_double_avx2,
         vg_p521_add_avx2 = sym super::ecdh_p521::vg_p521_add_avx2::vg_p521_add_avx2,
-        vg_p521_words_avx2 = sym super::ecdh_p521::vg_p521_words_avx2::vg_p521_words_avx2,
+        vg_p521_words_avx2 = sym super::ec_p521::vg_p521_words_avx2::vg_p521_words_avx2,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
     )
 }
@@ -495,10 +495,6 @@ pub(crate) mod vg_p521_limbs_avx2;
 pub(crate) mod vg_p521_limbs_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_mul4_avx2.rs"]
-pub(crate) mod vg_p521_mul4_avx2;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p521_sqr4_avx2.rs"]
 pub(crate) mod vg_p521_sqr4_avx2;
 
@@ -517,7 +513,3 @@ pub(crate) mod vg_p521_table_ifma;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_win_entry.rs"]
 pub(crate) mod vg_p521_win_entry;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_words_avx2.rs"]
-pub(crate) mod vg_p521_words_avx2;

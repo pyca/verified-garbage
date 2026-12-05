@@ -64,7 +64,7 @@ theorem p521Ti_verified (hL : Weierstrass.Law Spec.P521.curve)
 
 theorem p521i_stub (hL : Weierstrass.Law Spec.P521.curve) (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) : SignStubE (p521i hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries := by
-  dsimp only [SignStubE, cfgS, cfgT, p521i]; exact ⟨by lit_decide, by lit_decide⟩
+  dsimp only [SignStubE, SignStubV, cfgS, cfgT, p521i]; exact ⟨by lit_decide, by lit_decide⟩
 
 /-- `vg_ecdsa_p521_sign_ifma`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/

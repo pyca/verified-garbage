@@ -64,7 +64,7 @@ theorem p384Ti_verified (hL : Weierstrass.Law Spec.P384.curve)
 
 theorem p384i_stub (hL : Weierstrass.Law Spec.P384.curve) (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) : SignStubE (p384i hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries := by
-  dsimp only [SignStubE, cfgS, cfgT, p384i]; exact ⟨by lit_decide, by lit_decide⟩
+  dsimp only [SignStubE, SignStubV, cfgS, cfgT, p384i]; exact ⟨by lit_decide, by lit_decide⟩
 
 /-- `vg_ecdsa_p384_sign_ifma`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/

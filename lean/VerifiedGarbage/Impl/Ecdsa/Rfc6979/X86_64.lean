@@ -478,4 +478,7 @@ def sign (c : Cfg) : Prog isa := scrubAll .sse 32 640 (_root_.VG.Impl.Ecdsa.Rfc6
 /-- `sign`, for a signature that uses `EVEX` instructions. -/
 def signEvex (c : Cfg) : Prog isa := scrubAll .evex 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
 
+/-- `sign`, for a signature that uses `VEX.256` instructions. -/
+def signAvx (c : Cfg) : Prog isa := scrubAll .avx 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
+
 end VG.Impl.Ecdsa.Rfc6979.X86_64.Fn
