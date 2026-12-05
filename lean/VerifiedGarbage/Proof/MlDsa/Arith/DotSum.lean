@@ -52,4 +52,23 @@ theorem dotNTT_congr {f g f' g' : Nat → Poly} {c : Nat} (hf : ∀ j < c, f j =
   exact List.map_congr_left fun j hj => by
     rw [hf j (List.mem_range.mp hj), hg j (List.mem_range.mp hj)]
 
+/-- A sum of products with its first term last. -/
+theorem dotNTT_head (f g : Nat → Poly) : ∀ c, dotNTT f g (c + 1) =
+    add (dotNTT (fun j => f (j + 1)) (fun j => g (j + 1)) c) (multiplyNTT (f 0) (g 0))
+  | 0 => dotNTT_succ f g 0
+  | c + 1 => by
+    rw [dotNTT_succ, dotNTT_head f g c, dotNTT_succ]
+    refine ext_getElem! fun i hi => ?_
+    simp only [add_get _ _ hi]
+    grind
+
+/-- Adding a product with `-c` subtracts that with `c`. -/
+theorem add_mul_neg (a t c : Poly) : add a (multiplyNTT t (sub zero c)) = sub a (multiplyNTT c t) := by
+  refine ext_getElem! fun i hi => ?_
+  have hz : zero[i]! = 0 := by
+    rw [getElem!_eq zero hi]
+    simp only [zero, Vector.getElem_replicate]
+  rw [add_get _ _ hi, sub_get _ _ hi, mul_get _ _ hi, mul_get _ _ hi, sub_get _ _ hi, hz]
+  grind
+
 end VG.Proof.MlDsa.Arith

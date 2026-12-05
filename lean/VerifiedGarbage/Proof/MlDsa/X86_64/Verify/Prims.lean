@@ -37,10 +37,9 @@ open VG.Proof.MlDsa.X86_64 (FnOk ArithImpl)
 def prims : Prims where
   ntt := Arith.ntt
   invNtt := Arith.nttInv
-  mul := Arith.mul
-  dot4 := Arith.dotSse2 4
   dot5 := Arith.dotSse2 5
-  dot7 := Arith.dotSse2 7
+  dot6 := Arith.dotSse2 6
+  dot8 := Arith.dotSse2 8
   sub := Arith.sub
   ball := Sample.sampleInBall
   useHint := Round.useHint
@@ -56,10 +55,9 @@ def primsWith (B : Arith.Backend) : Prims :=
   { prims with
     ntt := B.ntt
     invNtt := B.invNtt
-    mul := B.mul
-    dot4 := B.dot4
     dot5 := B.dot5
-    dot7 := B.dot7
+    dot6 := B.dot6
+    dot8 := B.dot8
     sub := B.sub
     normLt := B.normLt
     useHint := B.useHint
@@ -88,8 +86,7 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
     have h := v.ok.invNtt
     unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.inPlaceContract at h ⊢
     exact calleeOf h
-  mul := calleeOf v.ok.mul
-  dot c hc := calleeOf (v.ok.dot c hc)
+  dot c hc := calleeOf (v.ok.dotV c hc)
   sub := calleeOf v.ok.sub
   ball := (CalleeOk.of_verified Proof.MlDsa.X86_64.Sample.sampleInBall_verified (by decide)
     (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)

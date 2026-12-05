@@ -42,10 +42,14 @@ materialize_code Arith.Avx512.nttInv
 materialize_code Arith.montMulAvx2
 materialize_code Arith.dot4Avx2 := Arith.dotAvx2 4
 materialize_code Arith.dot5Avx2 := Arith.dotAvx2 5
+materialize_code Arith.dot6Avx2 := Arith.dotAvx2 6
 materialize_code Arith.dot7Avx2 := Arith.dotAvx2 7
+materialize_code Arith.dot8Avx2 := Arith.dotAvx2 8
 materialize_code Arith.dot4Avx512 := Arith.Avx512.dot 4
 materialize_code Arith.dot5Avx512 := Arith.Avx512.dot 5
+materialize_code Arith.dot6Avx512 := Arith.Avx512.dot 6
 materialize_code Arith.dot7Avx512 := Arith.Avx512.dot 7
+materialize_code Arith.dot8Avx512 := Arith.Avx512.dot 8
 materialize_code Arith.Small.addWindowsAvx2 := Arith.Small.addWindows true
 materialize_code Arith.addAvx2
 materialize_code Arith.subAvx2

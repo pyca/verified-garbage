@@ -54,10 +54,12 @@ structure Backend where
   sfx : String
   /-- Whether products and the inverse transform use Montgomery scaling. -/
   montgomery : Bool := false
-  /-- `vg_mldsa_dot4`, `5` and `7`: a row's sum of products. -/
+  /-- `vg_mldsa_dot4` to `8`: a row's sum of products. Key generation and signing use `4`, `5` and `7`, verification `5`, `6` and `8`. -/
   dot4 : Prog isa
   dot5 : Prog isa
+  dot6 : Prog isa
   dot7 : Prog isa
+  dot8 : Prog isa
   /-- `vg_mldsa_add_windows`: a sum with the challenge times a small polynomial. -/
   addWin : Prog isa
   bitUnpack : Prog isa
@@ -69,7 +71,7 @@ structure Backend where
   /-- What the names of its functions but those that hash several messages at once (`rej8`,
   `expandMask4`, `streams4`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
-  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt` and `vg_mldsa_dot4` to `7` end with: `asfx`, but for an
+  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt` and `vg_mldsa_dot4` to `8` end with: `asfx`, but for an
   implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
 
@@ -77,7 +79,7 @@ structure Backend where
 def Backend.sse2 : Backend :=
   ⟨Arith.ntt, Arith.nttInv, Arith.mul, Arith.add, Arith.sub, Round.highBits,
     Round.lowBits, Round.normLt, Round.makeHint, Round.useHint, Sample.Rej8.rej8 none,
-    Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 7,
+    Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Pack.simpleBitPack, Pack.bitPack,
     Round.power2Round, Sample.rejBoundedShort, "", ""⟩
 
@@ -85,12 +87,16 @@ def Backend.sse2 : Backend :=
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
   if c = 4 then B.dot4 else if c = 5 then B.dot5 else B.dot7
 
+/-- `vg_mldsa_dot{c}`, for `c` of 5, 6 and 8. -/
+abbrev Backend.dotV (B : Backend) (c : Nat) : Prog isa :=
+  if c = 5 then B.dot5 else if c = 6 then B.dot6 else B.dot8
+
 /-- Every function empty, which the proofs that the functions calling a
 backend never write `rsp` (and load MXCSR only to restore it) evaluate in
 its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [],
+    .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], .block [], .block [], "", ""⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

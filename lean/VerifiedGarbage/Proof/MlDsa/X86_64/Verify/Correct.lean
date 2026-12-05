@@ -59,7 +59,7 @@ theorem S2.flag {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {
 theorem S4.toSC {p : Params} {h : List (Vector Bool n)} {σ s : State} (hs : S4 p h σ s) {q : Bool}
     (h15 : s.gpr .r15 = flag (q = true)) :
     SC p h (fun r c => polyAt s.mem (pa s (pA p.ℓ r c))) (q = true) 0 (polyAt s.mem (pa s pC)) 0 σ s :=
-  ⟨hs.t, hs.hint, fun r hr c hc => ⟨hs.red r hr c hc, rfl⟩,
+  ⟨hs.t, hs.hint, fun r hr _ c hc => ⟨hs.red r hr c hc, rfl⟩,
     fun i hi => by rw [iteN (Nat.not_lt_zero _)]; exact hs.z i hi, ⟨hs.redC, rfl⟩,
     fun _ h => absurd h (Nat.not_lt_zero _), h15⟩
 
