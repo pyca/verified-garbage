@@ -15,6 +15,6 @@ pub(crate) unsafe extern "sysv64" fn vg_keccak_pad_scratch_avx512() {
 call {vg_keccak_f1600_avx512}
 .base64 "ww=="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym crate::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym crate::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }

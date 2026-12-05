@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.SignScrub
 import VerifiedGarbage.Proof.MlDsa.X86_64.VerifyScrub
 import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Scrub
 import VerifiedGarbage.Proof.Variants.MlDsaArith.X86_64
+import VerifiedGarbage.Proof.Variants.Keccak.X86_64
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # ML-DSA (FIPS 204) on x86-64 -/
@@ -260,14 +261,36 @@ def artifacts : List (Artifact X86_64.target) :=
 
 end VG.Artifacts.MlDsa.X86_64.VerifyMessageCached
 
+-- ML-DSA (FIPS 204) on x86-64: the hash of the public key
+namespace VG.Artifacts.MlDsa.X86_64.PkTr
+
+open VG
+
+def artifacts : List (Artifact X86_64.target) :=
+  VG.Proof.Variants.Keccak.X86_64.variants.flatMap fun (v : Proof.Sha3.X86_64.Scrub.Variant) => [
+    Spec.MlDsa.pkTr44Api.artifact X86_64.target {
+      suffix := v.callee.suffix
+      code := Impl.MlDsa.X86_64.Fn.pkTr v.callee Spec.MlDsa.mlDsa44
+      verified := Proof.MlDsa.X86_64.FnScrub.pkTr44_scrubbed v
+      spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr44_spSafe v },
+    Spec.MlDsa.pkTr65Api.artifact X86_64.target {
+      suffix := v.callee.suffix
+      code := Impl.MlDsa.X86_64.Fn.pkTr v.callee Spec.MlDsa.mlDsa65
+      verified := Proof.MlDsa.X86_64.FnScrub.pkTr65_scrubbed v
+      spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr65_spSafe v },
+    Spec.MlDsa.pkTr87Api.artifact X86_64.target {
+      suffix := v.callee.suffix
+      code := Impl.MlDsa.X86_64.Fn.pkTr v.callee Spec.MlDsa.mlDsa87
+      verified := Proof.MlDsa.X86_64.FnScrub.pkTr87_scrubbed v
+      spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr87_spSafe v }]
+
+end VG.Artifacts.MlDsa.X86_64.PkTr
+
 namespace VG.Artifacts.MlDsa.X86_64
 
 public def artifacts : List (Artifact X86_64.target) :=
   KeyGen.artifacts ++
-  [
-    Spec.MlDsa.pkTr44Api.artifact X86_64.target { code := Impl.MlDsa.X86_64.Fn.pkTr Spec.MlDsa.mlDsa44, verified := Proof.MlDsa.X86_64.FnScrub.pkTr44_scrubbed, spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr44_spSafe },
-    Spec.MlDsa.pkTr65Api.artifact X86_64.target { code := Impl.MlDsa.X86_64.Fn.pkTr Spec.MlDsa.mlDsa65, verified := Proof.MlDsa.X86_64.FnScrub.pkTr65_scrubbed, spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr65_spSafe },
-    Spec.MlDsa.pkTr87Api.artifact X86_64.target { code := Impl.MlDsa.X86_64.Fn.pkTr Spec.MlDsa.mlDsa87, verified := Proof.MlDsa.X86_64.FnScrub.pkTr87_scrubbed, spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr87_spSafe }] ++
+  PkTr.artifacts ++
   PreparedKey.artifacts ++
   Sign.artifacts ++
   SignMessage.artifacts ++

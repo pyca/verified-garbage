@@ -45,7 +45,7 @@ jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -74,7 +74,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha3_224_finalize_avx512(state: *mut [u6
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRCLRxiJRRhJi6wkiAIAAE2LpCSAAgAASI2kJJgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkYP3//8X+f4QkgAIAAMX+f4QkYAIAAMX+f4QkQAIAAMX+f4QkIAIAAMX+f4QkAAIAAMX+f4Qk4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJKACAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_keccak_pad_scratch_avx512 = sym super::sha3::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
     )
 }
 
@@ -120,7 +120,7 @@ jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -149,7 +149,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha3_256_finalize_avx512(state: *mut [u6
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEmLrCSIAgAATYukJIACAABIjaQkmAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iNZCT4TIkcJEiNpCRg/f//xf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkoAIAAEiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_pad_scratch_avx512 = sym super::sha3::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
     )
 }
 
@@ -195,7 +195,7 @@ jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -224,7 +224,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha3_384_finalize_avx512(state: *mut [u6
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEiLRyBIiUUgSItHKEiJRShJi6wkiAIAAE2LpCSAAgAASI2kJJgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkYP3//8X+f4QkgAIAAMX+f4QkYAIAAMX+f4QkQAIAAMX+f4QkIAIAAMX+f4QkAAIAAMX+f4Qk4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJKACAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_keccak_pad_scratch_avx512 = sym super::sha3::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
     )
 }
 
@@ -270,7 +270,7 @@ jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -299,7 +299,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha3_512_finalize_avx512(state: *mut [u6
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEiLRyBIiUUgSItHKEiJRShIi0cwSIlFMEiLRzhIiUU4SYusJIgCAABNi6QkgAIAAEiNpCSYAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJGD9///F/n+EJIACAADF/n+EJGACAADF/n+EJEACAADF/n+EJCACAADF/n+EJAACAADF/n+EJOABAADF/n+EJMABAADF/n+EJKABAADF/n+EJIABAADF/n+EJGABAADF/n+EJEABAADF/n+EJCABAADF/n+EJAABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiNpCSgAgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_keccak_pad_scratch_avx512 = sym super::sha3::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
     )
 }
 
@@ -345,7 +345,7 @@ jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -371,7 +371,7 @@ pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize_avx512(state: *mut [u6
 call {vg_keccak_f1600_avx512}
 .base64 "SI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -417,7 +417,7 @@ jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -443,7 +443,7 @@ pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize_avx512(state: *mut [u6
 call {vg_keccak_f1600_avx512}
 .base64 "SI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -489,7 +489,7 @@ jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJIgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkeP3//8X+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCSIAgAASI1kJAgxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::sha3::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }
 
@@ -930,11 +930,3 @@ jne 21b
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600_avx512.rs"]
-pub(crate) mod vg_keccak_f1600_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_pad_scratch_avx512.rs"]
-pub(crate) mod vg_keccak_pad_scratch_avx512;

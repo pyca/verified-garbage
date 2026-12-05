@@ -26,6 +26,7 @@ meta import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 import VerifiedGarbage.Proof.Sha3.PostOut
 meta import VerifiedGarbage.Proof.Sha3.PostOut
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelAll
+public import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
 public meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelAll
 
 /-!
@@ -185,6 +186,10 @@ structure Variant extends Permutation where
   xofFinRuns : List (Nat × Nat)
   residue : Residues callee xofFinRuns
   sides : Sides callee xofFinRuns
+  /-- What the whole-frame cleanup of a function that calls it needs of the
+  permutation's own code (`calleeSide`), at the level of its vector
+  instructions: callers generic over it prove theirs from it (`Fill`). -/
+  side : calleeSide callee.code callee.vec.level 0 = true
 
 
 /-! ## The functions as emitted -/
@@ -440,10 +445,14 @@ theorem scalar_residue : Residues Permutation.scalar.callee [(8, 13), (456, 13)]
 theorem scalar_sides : Sides Permutation.scalar.callee [(8, 13), (456, 13)] := by
   lit_decide
 
+theorem scalar_side : calleeSide Impl.Sha3.X86_64.Stream.Callee.scalar.code VecLevel.sse.level 0 = true := by
+  lit_decide
+
 def Variant.scalar : Variant where
   toPermutation := .scalar
   xofFinRuns := [(8, 13), (456, 13)]
   residue := scalar_residue
   sides := scalar_sides
+  side := scalar_side
 
 end VG.Proof.Sha3.X86_64.Scrub
