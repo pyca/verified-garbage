@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedSecrets
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaPack
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaParse
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MaskThree
 import VerifiedGarbage.Proof.Framework.Block
@@ -237,9 +238,14 @@ theorem streams_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.�
 
 /-! ## The polynomials -/
 
+/-- The half-bytes that `x` is of, polynomial `i` of a group. -/
+def Halves (p : Params) (s : State) (i : Nat) (x : IPoly) : Prop :=
+  ∀k : Fin 256,x[k]=EtaParse.coeffI p.η (s.mem (pa s (sc (2736+256*i))+BitVec.ofNat 64 k)).toNat
+
 /-- Polynomial `r + i` is small, and is that of the standard if `b` blocks are enough for it; if not,
 `RejBoundedPoly` fails within them. -/
 structure Fresh (p : Params) (σ : State) (r b : Nat) (s : State) (i : Nat) (x : IPoly) : Prop where
+  buf : Halves p s i x
   is : PolyIs s.mem (pa s (sP p (r+i))) (toRq x)
   small : Small p.η x
   some : EtaParse.enough p.η (H (seedS (rho'Of p σ) (r+i)) (136*b))=true →
@@ -272,9 +278,9 @@ theorem secretPoly_add (p : Params) (r i : Nat) : oP (p.k*p.ℓ+r)+1024*i=oP (p.
 
 theorem parsed_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) :
     Piece p S (Streams p · r b) (Parsed p · r b) (callAt secretParse Impl.MlDsa.AArch64.Optimized.EtaParse.code
-      (EtaParse.callArgs (oR4 p) (oP (p.k*p.ℓ+r)) 3520 (b*136/16) p.η)) := by
+      (EtaParse.callArgs (oR4 p) (oP (p.k*p.ℓ+r)) 2736 (b*136/16) p.η)) := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
-  have hc : EtaParse.callChk kgR (kgW p) (oR4 p) (oP (p.k*p.ℓ+r)) 3520=true := by layd
+  have hc : EtaParse.callChk kgR (kgW p) (oR4 p) (oP (p.k*p.ℓ+r)) 2736=true := by layd
   have b1 : 1≤b*136/16 := by omega_using [hb]
   have b5 : b*136/16≤42 := by omega_using [hb]
   have e16 : 16*(b*136/16)=136*b := by rcases hb with rfl|rfl <;> rfl
@@ -283,14 +289,14 @@ theorem parsed_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.�
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ?_⟩
   · have L:=h.fed.ks.k1.kc.lay hF hp
     refine WP.mono (EtaParse.call_ok L hc secretParse b1 b5 (eta24 hF)) fun u ⟨P,ho,h0,h24⟩ =>
-      ⟨⟨h.fed.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>by lay) (fun k hk=>by lay) h24,
+      ⟨⟨h.fed.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>by lay) (fun k hk=>Bool.and_eq_true_iff.mpr ⟨by lay,by layd⟩) h24,
         h.fed.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd),fun j hj => (L.keepBytes P (by layd)).trans (h.fed.nr j hj)⟩,
         ?_,?_⟩
     · refine choose3 (α := IPoly) fun i hi => ?_
       have g := ho i hi
       rw [EtaParse.inBytes,e16,h.raw i hi,secretPoly_add] at g
-      obtain ⟨x,h1,h2,h3,h4⟩ := g.poly (eta24 hF)
-      exact ⟨x,h1,h2,h3,h4⟩
+      obtain ⟨x,h1,h2,h0,h3,h4⟩ := g.poly (eta24 hF)
+      exact ⟨x,h0,h1,h2,h3,h4⟩
     · rw [h0]
       have e : ∀i<3,EtaParse.enough p.η (EtaParse.inBytes s (oR4 p) (b*136/16) i)=
           EtaParse.enough p.η (H (seedS (rho'Of p σ) (r+i)) (136*b)) := fun i hi => by
@@ -308,13 +314,13 @@ theorem parsed_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.�
 /-- The result says whether the polynomials from `r` on are those of the standard. -/
 structure Grouped (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
   fed : Fed p σ r s
-  ex : ∃fresh : Nat → IPoly,(∀i<3,PolyIs s.mem (pa s (sP p (r+i))) (toRq (fresh i)) ∧ Small p.η (fresh i)) ∧
+  ex : ∃fresh : Nat → IPoly,(∀i<3,PolyIs s.mem (pa s (sP p (r+i))) (toRq (fresh i)) ∧ Small p.η (fresh i) ∧ Halves p s i (fresh i)) ∧
     ((s.gpr .x0=1 ∧ ∃B : Bounds,∀i<3,rejBoundedPoly p.η B.rejBounded (seedS (rho'Of p σ) (r+i))=some (fresh i)) ∨
      (s.gpr .x0=0 ∧ ∃i<3,rejBoundedPoly p.η minBounds.rejBounded (seedS (rho'Of p σ) (r+i))=none))
 
 theorem Parsed.ok {p : Params} {σ s : State} {r b : Nat} (h : Parsed p σ r b s) (hb : b=4 ∨ s.gpr .x0≠0) : Grouped p σ r s := by
   obtain ⟨fresh,hs⟩ := h.ex
-  refine ⟨h.fed,fresh,fun i hi => ⟨(hs i hi).is,(hs i hi).small⟩,?_⟩
+  refine ⟨h.fed,fresh,fun i hi => ⟨(hs i hi).is,(hs i hi).small,(hs i hi).buf⟩,?_⟩
   have e0 := h.x0
   by_cases ha : ((List.range 3).all fun i => EtaParse.enough p.η (H (seedS (rho'Of p σ) (r+i)) (136*b)))=true
   · rw [ite_eq_left ha] at e0
@@ -358,24 +364,41 @@ def secretUpdate (r : Nat) (old fresh : Nat → IPoly) (i : Nat) : IPoly := if r
 /-- What holds between the groups. -/
 abbrev GI (p : Params) (r : Nat) (σ s : State) : Prop := KSamp p σ (p.k*p.ℓ) r s ∧ Seeded p σ s
 
+/-- The group's polynomials are there, but not in `sk` yet. -/
+structure Joined (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
+  k1 : K1 p σ s
+  sd : Seeded p σ s
+  ex : ∃ (A : Nat → Poly) (T : Nat → IPoly),(∀e'<p.k*p.ℓ,PolyIs s.mem (pa s (aP e')) (A e')) ∧
+    (∀r'<r+3,PolyIs s.mem (pa s (sP p r')) (toRq (T r')) ∧ Small p.η (T r')) ∧
+    (∀r'<r,bytesAt s.mem (pa s (.x27,128+lenS p*r')) (lenS p)=bitPack (T r') p.η p.η) ∧
+    (∀i<3,Halves p s i (T (r+i))) ∧ Good p σ (p.k*p.ℓ) (r+3) A T (s.gpr .x24)
+
 theorem Grouped.and_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {r : Nat} (hr : r+3≤p.ℓ+p.k)
-    {s : State} (h : Grouped p σ r s) : WP isa (.block and24) s (GI p (r+3) σ) := by
+    {s : State} (h : Grouped p σ r s) : WP isa (.block and24) s (Joined p σ r) := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have L:=h.fed.ks.k1.kc.lay hF hp
   refine WP.mono (and24_ok s) fun t ⟨ht,hv⟩ => ?_
   have P : PPostB S s t [] := postB_of_keep ht.keep (by decide) (by rw [ht.mem]; exact Frame.refl _ _)
   obtain ⟨A,old,hA,hS,hG⟩ := h.fed.ks.ex
   obtain ⟨fresh,hs,ho⟩ := h.ex
-  refine ⟨⟨h.fed.ks.k1.step hF hp P (by unfold k1Chk kcChk; layd),A,secretUpdate r old fresh,
-    fun i hi=>L.keepPoly P (by layd) (hA i hi),fun i hi=>?_,?_⟩,h.fed.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd)⟩
+  refine ⟨h.fed.ks.k1.step hF hp P (by unfold k1Chk kcChk; layd),h.fed.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd),
+    A,secretUpdate r old fresh,fun i hi=>L.keepPoly P (by layd) (hA i hi),fun i hi=>?_,fun i hi=>?_,fun i hi=>?_,?_⟩
   · unfold secretUpdate
     by_cases hir : r≤i
     · rw [ite_eq_left hir]
       have g := hs (i-r) (by omega_using [hi,hir])
       rw [show r+(i-r)=i by omega_using [hir]] at g
-      exact ⟨L.keepPoly P (by lay) g.1,g.2⟩
+      exact ⟨L.keepPoly P (by lay) g.1,g.2.1⟩
     · rw [ite_eq_right hir]
-      exact ⟨L.keepPoly P (by lay) (hS i (by omega_using [hir])).1,(hS i (by omega_using [hir])).2⟩
+      exact ⟨L.keepPoly P (by lay) (hS i (by omega_using [hir])).1,(hS i (by omega_using [hir])).2.1⟩
+  · unfold secretUpdate
+    rw [ite_eq_right (by omega_using [hi]),P.pa (show Reg.x27∈keptRegs by decide),ht.mem]
+    exact (hS i hi).2.2
+  · unfold secretUpdate
+    rw [ite_eq_left (Nat.le_add_right r i),show r+i-r=i by omega_using []]
+    intro k
+    rw [sc_pa P,ht.mem]
+    exact (hs i hi).2.2 k
   · rcases ho with ⟨e0,B,hB⟩|⟨e0,i,hi,hf⟩
     · rcases hG with ⟨hv1,C,ha,hb⟩|⟨hv0,hf⟩
       · refine .inl ⟨by rw [hv,hv1,e0]; decide,bmax C B,fun i hi => VG.Proof.MlDsa.KeyGen.rejNTTPoly_mono
@@ -393,6 +416,30 @@ theorem Grouped.and_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp :
     · exact .inr ⟨by rw [hv,e0]; rcases good_01 hG with h|h <;> rw [h] <;> decide,
         VG.Proof.MlDsa.KeyGen.keyGenInternal_none_S (by omega_using [hr,hi]) hf⟩
 
+theorem lenS_wd {p : Params} (hF : PFacts p) : lenS p=32*EtaPack.wd p.η := by
+  rcases hF.eta with ⟨h,e⟩|⟨h,e⟩ <;> rw [e,h] <;> rfl
+
+theorem packGroup_piece {p : Params} (hF : PFacts p) {S r : Nat} (hr : r+3≤p.ℓ+p.k) :
+    Piece p S (Joined p · r) (GI p (r+3)) (callAt (secretPack p.η) (Impl.MlDsa.AArch64.Optimized.EtaPack.code p.η)
+      (EtaPack.callArgs (sc 2736) (.x27,128+lenS p*r))) := by
+  have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
+  have hc : EtaPack.callChk kgR (kgW p) p.η (sc 2736) (.x27,128+lenS p*r)=true := by layd
+  have hw : 128+lenS p*r+EtaPack.size p.η≤p.skLen := by layd
+  refine ⟨fun σ s hp h => ?_,rel_of (EtaPack.call_tr (kgOk p) (eta24 hF) hc (secretPack p.η) (Q := Two p S) fun _ _ h => ⟨h.lx,h.ly,h.same⟩)
+    fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc⟩
+  have L:=h.k1.kc.lay hF hp
+  refine WP.mono (EtaPack.call_ok L (eta24 hF) hc (secretPack p.η)) fun u ⟨P,h24,hq⟩ => ?_
+  obtain ⟨A,T,hA,hT,hb,hf,hG⟩ := h.ex
+  refine ⟨⟨h.k1.step hF hp P (by unfold k1Chk kcChk; layd),A,T,fun i hi => L.keepPoly P (by lay) (hA i hi),
+    fun i hi => ⟨L.keepPoly P (by layd) (hT i hi).1,(hT i hi).2,?_⟩,by rw [h24]; exact hG⟩,h.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd)⟩
+  by_cases hir : i<r
+  · exact (L.keepBytes P (by layd)).trans (hb i hir)
+  · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt hir)
+    have hj : j<3 := by omega_using [hi]
+    have g := hq j hj (T (r+j)) fun k => by rw [sc_add]; exact hf j hj k
+    rw [← lenS_wd hF] at g
+    rw [P.pa (show Reg.x27∈keptRegs by decide),← g,pa,pa,BitVec.add_assoc,← BitVec.ofNat_add,Nat.mul_add,Nat.add_assoc]
+
 theorem group_piece {p : Params} (hF : PFacts p) {S r r' : Nat} (hr : r+3≤p.ℓ+p.k) (h' : r≤r') (c : Impl.Sha3.AArch64.Callee) :
     Piece p S (GI p r') (GI p (r+3)) (secretGroup c p r) := by
   have hn : Piece p S (GI p r') (Fed p · r) (.block (secretNumbers r)) := by
@@ -401,8 +448,8 @@ theorem group_piece {p : Params} (hF : PFacts p) {S r r' : Nat} (hr : r+3≤p.�
     obtain ⟨_,hc⟩ := hc
     exact rel_of (taintRel [.x28] (fun _ _ h=>Two.x28 h) hc) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1.k1.kc h₂.1.k1.kc
   exact hn.seq ((try_piece hF hr (.inl rfl) c).seq ((retry_piece hF hr c).seq
-    ⟨fun σ s hp h => h.and_ok hF hp hr,block_nomem_tr fun i hi _ => by
-      simp only [and24,List.mem_singleton] at hi; subst i; rfl⟩))
+    (Piece.seq ⟨fun σ s hp h => h.and_ok hF hp hr,block_nomem_tr fun i hi _ => by
+      simp only [and24,List.mem_singleton] at hi; subst i; rfl⟩ (packGroup_piece hF hr))))
 
 theorem init_piece {p : Params} (hF : PFacts p) {S : Nat} : Piece p S (KSamp p · (p.k*p.ℓ) 0) (GI p 0) (.block secretInit) := by
   refine ⟨fun σ s hp h => secretInit_ok hF hp (Nat.zero_le _) h,?_⟩

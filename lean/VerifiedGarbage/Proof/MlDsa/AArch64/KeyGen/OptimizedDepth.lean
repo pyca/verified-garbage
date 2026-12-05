@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedPrims
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaPack
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaParse
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MaskThree
 
@@ -14,11 +15,6 @@ open VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 open VG.Proof.MlDsa.AArch64.Message
 variable (v : Proof.Sha3.AArch64.Permutation)
 
-theorem packSecret_dle (p : Spec.MlDsa.Params) (j : Nat) :
-    DLe 1 (Impl.MlDsa.AArch64.KeyGen.Optimized.packSecret (primitives v.callee) p j) := by
-  have hb := DLe.of_fd (primitives_ok (keccak := v)).bitPack.fd (primitives_ok (keccak := v)).bitPack.nd
-  dle_tac
-
 theorem row_dle {p : Spec.MlDsa.Params}
     (hp : p=Spec.MlDsa.mlDsa44∨p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) (i : Nat) :
     DLe 1 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
@@ -27,7 +23,7 @@ theorem row_dle {p : Spec.MlDsa.Params}
     rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
   dle_tac
 
-theorem prefix_dle (p : Spec.MlDsa.Params) :
+theorem prefix_dle {p : Spec.MlDsa.Params} (he : p.η=2∨p.η=4) :
     DLe 1 (prefixWith v.callee (primitives v.callee) p) := by
   have C := primitives_ok (keccak := v)
   obtain ⟨ha,hp,hs⟩ := keccak_dle v
@@ -37,6 +33,8 @@ theorem prefix_dle (p : Spec.MlDsa.Params) :
     (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).nd
   have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).fd
     (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).nd
+  have hk := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).nd
   unfold prefixWith secretsWith secretGroup secretTry
   dle_tac
 

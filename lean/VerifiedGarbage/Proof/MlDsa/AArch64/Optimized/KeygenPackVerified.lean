@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackFourContracts
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackWidth
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
 public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.TCB.AArch64.Target
@@ -134,38 +134,24 @@ open VG.Proof.MlDsa.AArch64.Pack
 open VG.Proof.MlKem.AArch64 (Only)
 open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
 
-theorem signed_wp_of_four
-    (four_ok : ∀{s₀ s:State},bitPackK.pre s₀ → Only [.x9] s₀ s →
-      (s₀.gpr .x4).toNat=128 → WP isa (four true) s (fun t=>bitPackK.post s₀ t))
-    {s₀ : State} (hp : bitPackK.pre s₀) :
+theorem signed_wp {s₀ : State} (hp : bitPackK.pre s₀) :
     WP isa signed s₀ (fun t=>bitPackK.post s₀ t) := by
   have hcases := bp_cases hp.2.2.2.1 hp.2.2.2.2.1
   unfold signed
-  refine sel_ok (by decide) (fun s₁ o₁ h=>?_) (fun s₁ o₁ h=>?_) (s:=s₀)
-  · exact signed_width_wp hp o₁ (B:=2) (d:=3) (c:=8)
-      ⟨by decide,by decide,rfl,by decide,by decide,rfl,rfl⟩ (by decide) (.inl rfl) (by omega_using [hcases, h]) (by omega_using [hcases, h])
-  refine sel_ok (by decide) (fun s₂ o₂ h₂=>?_) (fun s₂ o₂ h₂=>?_)
+  refine sel_ok (by decide) (fun s₁ o₁ h₁=>?_) (fun s₁ o₁ h₁=>?_) (s:=s₀)
+  · exact signed_width_wp hp o₁ (B:=131072) (d:=18) (c:=4)
+      ⟨by decide,by decide,rfl,by decide,by decide,rfl,rfl⟩ (by decide)
+      (.inr (.inr (.inl rfl))) (by omega_using [hcases, h₁]) (by omega_using [hcases, h₁])
+  refine sel_ok (by decide) (fun s₂ o₂ h₂=>?_) (fun s₂ o₂ _=>?_)
   · rw [o₁.get .x4] at h₂
-    exact four_ok hp (o₁.trans o₂).mono h₂
-  rw [o₁.get .x4] at h₂
-  refine sel_ok (by decide) (fun s₃ o₃ h₃=>?_) (fun s₃ o₃ h₃=>?_)
-  · rw [o₂.get .x4,o₁.get .x4] at h₃
-    exact signed_width_wp hp ((o₁.trans o₂).trans o₃).mono (B:=4096) (d:=13) (c:=8)
+    exact signed_width_wp hp (o₁.trans o₂).mono (B:=524288) (d:=20) (c:=4)
       ⟨by decide,by decide,rfl,by decide,by decide,rfl,rfl⟩ (by decide)
-      (.inr (.inr (.inr (.inr rfl)))) (by omega_using [hcases, h₃]) (by omega_using [hcases, h₃])
-  rw [o₂.get .x4,o₁.get .x4] at h₃
-  refine sel_ok (by decide) (fun s₄ o₄ h₄=>?_) (fun s₄ o₄ h₄=>?_)
-  · rw [o₃.get .x4,o₂.get .x4,o₁.get .x4] at h₄
-    exact signed_width_wp hp (((o₁.trans o₂).trans o₃).trans o₄).mono (B:=131072) (d:=18) (c:=4)
-      ⟨by decide,by decide,rfl,by decide,by decide,rfl,rfl⟩ (by decide)
-      (.inr (.inr (.inl rfl))) (by omega_using [hcases, h₄]) (by omega_using [hcases, h₄])
-  rw [o₃.get .x4,o₂.get .x4,o₁.get .x4] at h₄
-  refine sel_ok (by decide) (fun s₅ o₅ h₅=>?_) (fun s₅ o₅ h₅=>?_)
-  · exact signed_width_wp hp ((((o₁.trans o₂).trans o₃).trans o₄).trans o₅).mono (B:=524288) (d:=20) (c:=4)
-      ⟨by decide,by decide,rfl,by decide,by decide,rfl,rfl⟩ (by decide)
-      (.inr (.inr (.inr (.inl rfl)))) (by omega_using [hcases, h, h₂, h₃, h₄]) (by omega_using [hcases, h, h₂, h₃, h₄])
-  · rw [o₄.get .x4,o₃.get .x4,o₂.get .x4,o₁.get .x4] at h₅
-    omega
+      (.inr (.inr (.inr (.inl rfl)))) (by omega_using [hcases, h₂]) (by omega_using [hcases, h₂])
+  · have o : Only [.x9] s₀ s₂ := (o₁.trans o₂).mono
+    have e : bitPackK.pre s₂ := by
+      simpa only [bitPackK,wArg,o.get .x0,o.get .x1,o.get .x2,o.get .x3,o.get .x4,o.mem,o.rd,o.wr] using hp
+    refine WP.mono (bp_wp e) fun t ht=>?_
+    simpa only [bitPackK,wArg,o.get .x0,o.get .x1,o.get .x2,o.get .x3,o.get .x4,o.mem] using ht
 
 end VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
 
@@ -183,6 +169,6 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
 
 theorem signed_verified : Verified AArch64.target signed (bitPackContract AArch64.abi) :=
-  signed_verified_of_wp (signed_wp_of_four signed_four_wp)
+  signed_verified_of_wp signed_wp
 
 end VG.Proof.MlDsa.AArch64.Optimized.KeygenPack

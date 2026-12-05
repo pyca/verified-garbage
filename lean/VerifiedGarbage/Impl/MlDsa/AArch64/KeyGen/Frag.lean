@@ -46,7 +46,6 @@ structure Prims where
   rej3 : Prog isa
   ball : Prog isa
   normLt : Prog isa
-  bitPack : Prog isa
   bitUnpack : Prog isa
   unpackT1 : Prog isa
   hintUnpack : Prog isa

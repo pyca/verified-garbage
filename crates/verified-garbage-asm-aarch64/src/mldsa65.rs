@@ -1496,6 +1496,10 @@ pub(crate) mod vg_mldsa_commit_tail;
 pub(crate) mod vg_mldsa_dot_inverse5;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_eta4_pack3.rs"]
+pub(crate) mod vg_mldsa_eta4_pack3;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_expand_mask_poly_sha3.rs"]
 pub(crate) mod vg_mldsa_expand_mask_poly_sha3;
 

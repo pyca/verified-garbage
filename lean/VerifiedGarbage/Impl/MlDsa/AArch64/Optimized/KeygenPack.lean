@@ -38,25 +38,8 @@ def width (signed : Bool) (b d c : Nat) : Prog isa :=
  .seq (.block (setup signed b ++ ([.movz .x .x15 (BitVec.ofNat 16 (256/c)) 0] : List Instr))) <|
  .loop (.block (loadVec signed c ++ (List.range c).flatMap (field d) ++ tail (d*c/8) ++
   ([.addImm .x .x0 .x0 (4*c),.addImm .x .x2 .x2 (d*c/8),.subImm .x .x15 .x15 1] : List Instr))) (.nonzero .x .x15)
-def tblc (r : VReg) (xs : List Nat) : List Instr :=
- let lo := (List.range 8).foldl (fun v i => v + xs[i]! * 2^(8*i)) 0
- let hi := (List.range 8).foldl (fun v i => v + xs[8+i]! * 2^(8*i)) 0
- movImm .x9 (BitVec.ofNat 64 lo) ++ movImm .x10 (BitVec.ofNat 64 hi) ++
- ([.vop (.dup .d2 r .x9),.vop (.ins .d2 r 1 .x10)] : List Instr)
-def four (signed : Bool) : Prog isa :=
- .seq (.block (setup signed 4 ++
-  tblc .v18 [0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60] ++
-  tblc .v19 [0,1,4,5,8,9,12,13,255,255,255,255,255,255,255,255] ++
-  vc .v20 0x00ff00ff ++ ([.movz .x .x15 16 0] : List Instr))) <|
- .loop (.block (loadVec signed 16 ++
-  ([.vop (.tblN false 4 .v0 .v0 .v18),.vop (.shift .ushr .s4 .v1 .v0 4),
-   .vop (.logic .orr .v0 .v0 .v1),.vop (.logic .and .v0 .v0 .v20),
-   .vop (.shift .ushr .s4 .v1 .v0 8),.vop (.logic .orr .v0 .v0 .v1),
-   .vop (.tbl .v0 .v0 .v19),.umov .x .x9 .v0 0,.str .x .x9 .x2 0,
-   .addImm .x .x0 .x0 64,.addImm .x .x2 .x2 8,.subImm .x .x15 .x15 1] : List Instr))) (.nonzero .x .x15)
 def signed : Prog isa :=
- sel .x4 96 (width true 2 3 8) <| sel .x4 128 (four true) <|
- sel .x4 416 (width true 4096 13 8) <| sel .x4 576 (width true 131072 18 4) <|
+ sel .x4 576 (width true 131072 18 4) <|
  sel .x4 640 (width true 524288 20 4) bitPack
 
 end VG.Impl.MlDsa.AArch64.Optimized.KeygenPack

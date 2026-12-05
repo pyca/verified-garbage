@@ -130,6 +130,8 @@ vg_mldsa_rej_bounded_parse3:
 	sub x7, x7, #1
 	cbnz x7, 24b
 	add x0, x0, #680
+	add x2, x2, #256
+	add x8, x8, #256
 	sub x10, x10, #1
 	cbnz x10, 22b
 	add x0, x12, #0

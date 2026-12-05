@@ -431,7 +431,7 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #34816, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #17, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
@@ -450,12 +450,15 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #34816, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #34, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
 211:
 	and w24, w24, w0
+	add x0, x28, #2736
+	add x1, x27, #128
+	bl {vg_mldsa_eta4_pack3}
 	movz x9, #3, lsl #0
 	strb w9, [x28, #1472]
 	movz x9, #4, lsl #0
@@ -474,7 +477,7 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #37888, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #17, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
@@ -493,12 +496,15 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #37888, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #34, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
 213:
 	and w24, w24, w0
+	add x0, x28, #2736
+	add x1, x27, #512
+	bl {vg_mldsa_eta4_pack3}
 	movz x9, #6, lsl #0
 	strb w9, [x28, #1472]
 	movz x9, #7, lsl #0
@@ -517,7 +523,7 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #40960, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #17, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
@@ -536,12 +542,15 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #40960, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #34, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
 215:
 	and w24, w24, w0
+	add x0, x28, #2736
+	add x1, x27, #896
+	bl {vg_mldsa_eta4_pack3}
 	movz x9, #8, lsl #0
 	strb w9, [x28, #1472]
 	movz x9, #9, lsl #0
@@ -560,7 +569,7 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #43008, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #17, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
@@ -579,12 +588,15 @@ vg_mldsa65_keygen_core:
 	add x0, x28, x0
 	movz x1, #43008, lsl #0
 	add x1, x28, x1
-	add x2, x28, #3520
+	add x2, x28, #2736
 	movz x3, #34, lsl #0
 	movz x4, #2, lsl #0
 	bl {vg_mldsa_rej_bounded_parse3}
 217:
 	and w24, w24, w0
+	add x0, x28, #2736
+	add x1, x27, #1152
+	bl {vg_mldsa_eta4_pack3}
 	ldr x9, [x28, #1024]
 	str x9, [x26, #0]
 	ldr x9, [x28, #1032]
@@ -609,83 +621,6 @@ vg_mldsa65_keygen_core:
 	str x9, [x27, #48]
 	ldr x9, [x28, #1144]
 	str x9, [x27, #56]
-	movz x0, #34816, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #128
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #35840, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #256
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #36864, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #384
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #37888, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #512
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #38912, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #640
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #39936, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #768
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #40960, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #896
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #41984, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #1024
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #43008, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #1152
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #44032, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #1280
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
-	movz x0, #45056, lsl #0
-	add x0, x28, x0
-	movz x1, #4, lsl #0
-	movz x2, #4, lsl #0
-	add x3, x27, #1408
-	movz x4, #128, lsl #0
-	bl {vg_mldsa_bit_pack}
 	movz x0, #34816, lsl #0
 	add x0, x28, x0
 	bl {vg_mldsa_ntt_positive}

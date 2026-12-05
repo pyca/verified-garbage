@@ -219,7 +219,6 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   rej3Ret : RetPub (rejNTT3Contract AArch64.abi S) P.rej3
   ball : CalleeOk S P.ball (sampleInBallContract AArch64.abi S)
   normLt : CalleeOk S P.normLt (normLtContract AArch64.abi S)
-  bitPack : CalleeOk S P.bitPack (bitPackContract AArch64.abi S)
   bitUnpack : CalleeOk S P.bitUnpack (bitUnpackContract AArch64.abi S)
   unpackT1 : CalleeOk S P.unpackT1 (unpackT1Contract AArch64.abi S)
   hintUnpack : CalleeOk S P.hintUnpack (hintBitUnpackContract AArch64.abi S)
@@ -456,7 +455,7 @@ namespace VG.Proof.MlDsa.AArch64.KeyGen
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
 open VG.Proof.MlKem.AArch64 (Keep)
-open VG.Spec.MlDsa (Params keyGenSeeds Poly IPoly Bounds minBounds rejNTTPoly rejBoundedPoly keyGenInternal toRq)
+open VG.Spec.MlDsa (Params keyGenSeeds Poly IPoly Bounds minBounds bitPack rejNTTPoly rejBoundedPoly keyGenInternal toRq)
 open VG.Proof.MlDsa (polyAt coeffAt Reduced PolyIs)
 open VG.Proof.MlDsa.KeyGen (seedA seedS Bounds.Le bmax Small ifp ifn)
 open VG.Spec.Sha3 (bytesAt)
@@ -476,21 +475,25 @@ theorem good_01 {p : Params} {σ : State} {e r : Nat} {A : Nat → Poly} {S : Na
   rcases h with ⟨h, _⟩ | ⟨h, _⟩
   exacts [.inr h, .inl h]
 
-/-- After the first `e` entries of `Â` and `r` of `s₁ ‖ s₂`. -/
+/-- After the first `e` entries of `Â` and `r` of `s₁ ‖ s₂`, which are also in `sk`. -/
 structure KSamp (p : Params) (σ : State) (e r : Nat) (s : State) : Prop where
   k1 : K1 p σ s
   ex : ∃ (A : Nat → Poly) (S : Nat → IPoly), (∀ e' < e, PolyIs s.mem (pa s (aP e')) (A e')) ∧
-    (∀ r' < r, PolyIs s.mem (pa s (sP p r')) (toRq (S r')) ∧ Small p.η (S r')) ∧ Good p σ e r A S (s.gpr .x24)
+    (∀ r' < r, PolyIs s.mem (pa s (sP p r')) (toRq (S r')) ∧ Small p.η (S r') ∧
+      bytesAt s.mem (pa s (.x27, 128 + lenS p * r')) (lenS p) = bitPack (S r') p.η p.η) ∧ Good p σ e r A S (s.gpr .x24)
 
 theorem KSamp.keep {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {e r : Nat} {s s' : State}
     (h : KSamp p σ e r s) {ws : List (Ptr × Nat)} (hP : PPostB S s s' ws) (hc : k1Chk p ws = true)
     (ha : ∀ e' < e, keepB kgR (kgW p) ws (aP e') 1024 = true)
-    (hs : ∀ r' < r, keepB kgR (kgW p) ws (sP p r') 1024 = true) (h24 : s'.gpr .x24 = s.gpr .x24) :
+    (hs : ∀ r' < r, (keepB kgR (kgW p) ws (sP p r') 1024 && keepB kgR (kgW p) ws (.x27, 128 + lenS p * r') (lenS p)) = true)
+    (h24 : s'.gpr .x24 = s.gpr .x24) :
     KSamp p σ e r s' := by
   have L := h.k1.kc.lay hF hp
   obtain ⟨A, S', hA, hS, hG⟩ := h.ex
   refine ⟨h.k1.step hF hp hP hc, A, S', fun e' he' => L.keepPoly hP (ha e' he') (hA e' he'),
-    fun r' hr' => ⟨L.keepPoly hP (hs r' hr') (hS r' hr').1, (hS r' hr').2⟩, by rw [h24]; exact hG⟩
+    fun r' hr' => ?_, by rw [h24]; exact hG⟩
+  have hk := Bool.and_eq_true_iff.mp (hs r' hr')
+  exact ⟨L.keepPoly hP hk.1 (hS r' hr').1, (hS r' hr').2.1, (L.keepBytes hP hk.2).trans (hS r' hr').2.2⟩
 
 theorem KSamp.zero {p : Params} {σ s : State} (h : K1 p σ s) (h24 : s.gpr .x24 = 1) : KSamp p σ 0 0 s :=
   ⟨h, fun _ => Vector.replicate 256 0, fun _ => Vector.replicate 256 0, fun _ h => absurd h (Nat.not_lt_zero _),
