@@ -71,7 +71,7 @@ open VG.Spec.MlDsa (Params)
 
 /-- The registers preparing a verification key writes. -/
 def preparePublicClear : Impl.Scrub.AArch64.Clear :=
-  ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x9, .x10, .x11, .x15, .x16, .x17],
+  ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x9, .x10, .x11, .x16, .x17],
    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18], []⟩
 
 /-- The registers preparing a signing key writes. -/
