@@ -61,20 +61,20 @@ theorem dotNat_le (a b : Nat → BitVec 32) (n : Nat)
     simp only [dotNat,Nat.succ_mul]
     exact Nat.add_le_add hi (by omega_using [hp])
 
-theorem dotNat_lt_qR (a b : Nat → BitVec 32) {n : Nat} (hn : n≤7)
+theorem dotNat_lt_qR (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
     (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
     dotNat a b n<q*2^32 := by
   have h := dotNat_le a b n ha hb
-  have hc : 7*(9*q^2-1)<q*2^32 := by decide
+  have hc : 8*(9*q^2-1)<q*2^32 := by decide
   exact Nat.lt_of_le_of_lt (Nat.le_trans h (Nat.mul_le_mul_right _ hn)) hc
 
-theorem dotWord_nat (a b : Nat → BitVec 32) {n : Nat} (hn : n≤7)
+theorem dotWord_nat (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
     (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
     (dotWord a b n).toNat=dotNat a b n := by
   have h := dotNat_lt_qR a b hn ha hb
   rw [dotWord,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (Nat.lt_trans h (by decide))]
 
-theorem centeredDot_int (a b : Nat → BitVec 32) {n : Nat} (hn : n≤7)
+theorem centeredDot_int (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
     (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
     (centeredDot a b n).toInt=(mont (dotNat a b n) : Int)-q := by
   have hw := dotWord_nat a b hn ha hb
@@ -85,14 +85,14 @@ theorem centeredDot_int (a b : Nat → BitVec 32) {n : Nat} (hn : n≤7)
   rw [centeredWord_int _ (by rw [hr]; exact hbnd),hr]
   rfl
 
-theorem centeredDot_bound (a b : Nat → BitVec 32) {n : Nat} (hn : n≤7)
+theorem centeredDot_bound (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
     (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
     -(q : Int)≤(centeredDot a b n).toInt ∧ (centeredDot a b n).toInt<(q : Int) := by
   rw [centeredDot_int a b hn ha hb]
   have h := mont_lt (dotNat_lt_qR a b hn ha hb)
   omega_using [h]
 
-theorem centeredDot_scaled (a b : Nat → BitVec 32) {n : Nat} (hn : n≤7)
+theorem centeredDot_scaled (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
     (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
     ofInt (centeredDot a b n).toInt*ofInt 4294967296=ofInt (dotNat a b n : Int) := by
   rw [centeredDot_int a b hn ha hb,centeredMont_scaled]
@@ -134,7 +134,7 @@ theorem dotNat_field (a b : Nat → BitVec 32) (f g : Nat → Poly) (count : Nat
       ha count (by omega_using []),hb count (by omega_using [])]
 
 theorem centeredDot_field (a b : Nat → BitVec 32) (f g : Nat → Poly) {count : Nat}
-    (hc : count≤7) (ha : ∀j<count,(a j).toNat<3*q) (hb : ∀j<count,(b j).toNat<3*q)
+    (hc : count≤8) (ha : ∀j<count,(a j).toNat<3*q) (hb : ∀j<count,(b j).toNat<3*q)
     {i : Nat} (hi : i<n)
     (hf : ∀j<count,ofInt ((a j).toNat : Int)=(f j)[i]!)
     (hg : ∀j<count,ofInt ((b j).toNat : Int)=(g j)[i]!) :

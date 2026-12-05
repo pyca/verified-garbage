@@ -92,6 +92,26 @@ theorem scale_sub (c : Zq) (f g : Poly) : scale c (sub f g) = sub (scale c f) (s
   intro i hi
   rw [scale_get, sub_get _ _ hi, sub_get _ _ hi, scale_get, scale_get, sub_mul]
 
+theorem bfly_scale (c : Zq) (f : Poly) (j len : Nat) (z : Zq) :
+    bfly (scale c f) j len z = scale c (bfly f j len z) := by
+  simp only [bfly, scale_get, ← add_mul, ← sub_mul, ← Fin.mul_assoc, ← scale_set]
+
+theorem ntt_scale (c : Zq) (f : Poly) : ntt (scale c f) = scale c (ntt f) := by
+  rw [ntt_eq_layers, ntt_eq_layers]
+  refine fold_scale _ (fun c f len => ?_) _ c f
+  unfold nttLayer layerN
+  refine fold_scale _ (fun c f k => ?_) _ c f
+  unfold blockN
+  exact fold_scale _ (fun c f j => bfly_scale c f j len _) _ c f
+
+theorem ntt_neg (f : Poly) : ntt (sub zero f) = sub zero (ntt f) := by
+  have h (g : Poly) : sub zero g = scale (-1) g := by
+    refine ext_getElem! fun i hi => ?_
+    rw [sub_get _ _ hi, scale_get, getElem!_eq zero hi]
+    simp only [zero, Vector.getElem_replicate]
+    grind
+  rw [h, h, ntt_scale]
+
 end VG.Proof.MlDsa.Arith.Montgomery
 
 end

@@ -58,14 +58,18 @@ structure SC (p : Params) (σ : State) (h : List (Vector Bool Spec.MlDsa.n)) (A'
 abbrev SCx (p : Params) (j : Nat) (cn : Bool) (r : Nat) (σ s : State) : Prop :=
   ∃ h A' c0 q, SC p σ h A' c0 q j cn r s
 
-/-- A piece that writes `ws` keeps `SC`. -/
-structure SCChk (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop where
+/-- A piece that writes `ws` keeps `SC` from row `r` on, but for `NTT(-c)`. -/
+structure SCChk₀ (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop where
   vc : vcChk p ws = true
   hint : keepB (vR p) (vW p) ws (hP p 0) (1024 * p.k) = true
-  a : ∀ r' < p.k, ∀ c < p.ℓ, keepB (vR p) (vW p) ws (aP (p.ℓ * r' + c)) 1024 = true
+  a : ∀ r' < p.k, r ≤ r' → ∀ c < p.ℓ, keepB (vR p) (vW p) ws (aP (p.ℓ * r' + c)) 1024 = true
   z : ∀ i < p.ℓ, keepB (vR p) (vW p) ws (zP p i) 1024 = true
   c : keepB (vR p) (vW p) ws (cP p) 1024 = true
   rows : ∀ r' < r, keepB (vR p) (vW p) ws (rowP p r') (w1Len p) = true
+
+/-- A piece that writes `ws` keeps `SC` from row `r` on. -/
+structure SCChk (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop extends SCChk₀ p r ws where
+  nc : keepB (vR p) (vW p) ws (nP p) 1024 = true
 
 theorem ar_lt {p : Params} {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) : p.ℓ * r + c < p.k * p.ℓ := by
   have := Nat.mul_le_mul_left p.ℓ (show r + 1 ≤ p.k by omega_arith)
@@ -87,9 +91,10 @@ theorem vcChk_append {p : Params} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : vcCh
 /-- The checks of two pieces of writes, for both. -/
 theorem SCChk.append {p : Params} {r : Nat} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : SCChk p r ws₁)
     (h₂ : SCChk p r ws₂) : SCChk p r (ws₁ ++ ws₂) :=
-  ⟨vcChk_append h₁.vc h₂.vc, keepB_append h₁.hint h₂.hint,
-    fun r' hr' c hc => keepB_append (h₁.a r' hr' c hc) (h₂.a r' hr' c hc), fun i hi => keepB_append (h₁.z i hi) (h₂.z i hi),
-    keepB_append h₁.c h₂.c, fun r' hr' => keepB_append (h₁.rows r' hr') (h₂.rows r' hr')⟩
+  ⟨⟨vcChk_append h₁.vc h₂.vc, keepB_append h₁.hint h₂.hint,
+    fun r' hr' hl c hc => keepB_append (h₁.a r' hr' hl c hc) (h₂.a r' hr' hl c hc),
+    fun i hi => keepB_append (h₁.z i hi) (h₂.z i hi),
+    keepB_append h₁.c h₂.c, fun r' hr' => keepB_append (h₁.rows r' hr') (h₂.rows r' hr')⟩, keepB_append h₁.nc h₂.nc⟩
 
 /-- A write to `scratch` keeps a region of another buffer, both in the layout. -/
 theorem vkeepB_one_diff {p : Params} {r' : Reg} {o n o' l : Nat} (hne : r' ≠ .x28)
@@ -108,14 +113,18 @@ theorem vkeepB_one_same {p : Params} {o n o' l : Nat} (hq : o' + l ≤ scrLen p)
 
 /-- No writes. -/
 theorem SCChk.nil {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) : SCChk p r [] :=
-  ⟨by vlayd, by vlayd, fun _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ _ => by vlayd⟩
+  ⟨⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ _ => by vlayd⟩, by vlayd⟩
+
+/-- A write to `NTT(-c)`, before the rows. -/
+theorem SCChk₀.n {p : Params} (hF : VFacts p) : SCChk₀ p 0 [(nP p, 1024)] :=
+  ⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
 /-- A write to `scratch` apart from what `SC` holds, proved once for any region: each check is about
 the write and one region. -/
 theorem SCChk.x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat}
-    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP 0 ∨ oP (p.k * p.ℓ) ≤ o)
+    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
     (h3 : o + n ≤ oP (p.k * p.ℓ) ∨ oP (p.k * p.ℓ) + w1Len p * r ≤ o)
-    (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (1 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p) :
+    (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p) :
     SCChk p r [((.x28, o), n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hs := scr_eq p
@@ -126,7 +135,8 @@ theorem SCChk.x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   have hw : w1Len p * r ≤ 1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
   simp only [SV, oP] at h1 h2 h3 h4
-  refine ⟨?_, bx ?_ ?_, fun r' hr' c hc => bx ?_ ?_, fun i hi' => bx ?_ ?_, bx ?_ ?_, fun r' hr' => bx ?_ ?_⟩
+  refine ⟨⟨?_, bx ?_ ?_, fun r' hr' hl c hc => bx ?_ ?_, fun i hi' => bx ?_ ?_, bx ?_ ?_, fun r' hr' => bx ?_ ?_⟩,
+    bx ?_ ?_⟩
   · have hpk := hF.pk; have hsg := hF.sig
     simp only [vcChk, Bool.and_eq_true]
     exact ⟨⟨⟨bx (by rw [hs]; simp only [SV]; omega_arith) (by simp only [SV]; omega_arith),
@@ -137,18 +147,20 @@ theorem SCChk.x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   · rw [hs]; omega_arith
   · omega_arith
   · have := ar_lt hr' hc; rw [hs]; omega_arith
-  · have := ar_lt hr' hc; omega_arith
+  · have := ar_lt hr' hc; have := Nat.mul_le_mul_left p.ℓ hl; omega_arith
   · rw [hs]; omega_arith
   · omega_arith
   · rw [hs]; omega_arith
   · omega_arith
   · rcases hF.wl with e | e <;> rw [e] at h3 hw ⊢ <;> rw [hs] <;> omega_arith
   · rcases hF.wl with e | e <;> rw [e] at h3 hw ⊢ <;> omega_arith
+  · rw [hs]; omega_arith
+  · omega_arith
 
 theorem SCChk.cons_x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat} {ws : List (Ptr × Nat)}
-    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP 0 ∨ oP (p.k * p.ℓ) ≤ o)
+    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
     (h3 : o + n ≤ oP (p.k * p.ℓ) ∨ oP (p.k * p.ℓ) + w1Len p * r ≤ o ∨ oP (p.k * p.ℓ) + 1024 ≤ o)
-    (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (1 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p)
+    (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p)
     (h : SCChk p r ws) : SCChk p r (((.x28, o), n) :: ws) := by
   have : w1Len p * r ≤ 1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
