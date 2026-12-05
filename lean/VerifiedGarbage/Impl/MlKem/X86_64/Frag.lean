@@ -353,6 +353,68 @@ the first `prfsLead n` one at a time, and the others four at a time. -/
 def prfsAvx2 (N₀ n o wl : Nat) (fast : Bool := false) : Prog isa :=
   .seq (prfsScalar N₀ (prfsLead n) o wl) (prfsX4 fast (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl)
 
+namespace Prf8
+
+open VG.Impl.Sha3.X86_64.X4 (vb st rcTable)
+
+/-! Up to eight instances of `PRF₂` at once, in the eight 64-bit elements of `zmm`
+registers (`X4R.permute8R`): `prf8(w = rdi, σ = rsi, n = rdx, out = r8, v = r9)`
+writes `PRF₂(σ, N)`, `PRF₂(σ, N + 1)`, … (`n` of them, at most eight) to `out`,
+for `v = 0x1f00 + N`. The 2368 bytes at `w` are working space: four states, the four
+others, and the round constants. Output `i` is of the state at `8 (i / 2)` into the first
+four if `i` is even and into the others otherwise. -/
+
+/-- Lane `j` of every state: the elements of `xmm0`. -/
+def lanes (j : Nat) : List Instr := [st .rdi j .xmm0, st .rdi (25 + j) .xmm0]
+
+/-- `rax` in every element of `xmm0`. -/
+def spread : List Instr := [.vop (.vmovq .xmm0 .rax), .vop (.vpbroadcastq .l256 .xmm0 .xmm0)]
+
+/-- The lanes that are zero in every state: all but 0 to 4 and 16. -/
+def zlane (i : Nat) : Nat := if i < 11 then 5 + i else 6 + i
+
+/-- The padded blocks of `σ ‖ N`, …, `σ ‖ N + 7`: lane 4 has `N` and SHAKE's suffix, and lane 16 the last bit. -/
+def fill : List Instr :=
+  vb .vpxor .xmm0 .xmm0 .xmm0 :: ((List.range 19).flatMap fun i => lanes (zlane i)) ++
+    ((List.range 4).flatMap fun j => .mov .rax (.mem (at_ .rsi (8 * j))) :: (spread ++ lanes j)) ++
+    .movImm64 .rax 0x8000000000000000#64 :: (spread ++ lanes 16) ++
+    (List.range 4).flatMap fun k => [.store (at_ .rdi (128 + 8 * k)) .r9, .alu .add .r9 (.imm 1),
+      .store (at_ .rdi (928 + 8 * k)) .r9, .alu .add .r9 (.imm 1)]
+
+/-- The arguments of `permute8R`, and `n` in `r10`. -/
+def args : List Instr :=
+  [.mov .r10 (.reg .rdx), .mov .rsi (.reg .rdi), .alu .add .rsi (.imm 800), .mov .rdx (.reg .rdi),
+    .alu .add .rdx (.imm 1600), .mov .rcx (.reg .rdi), .alu .add .rcx (.imm 2368)]
+
+/-- The first 128 bytes of the state at `rdi` to `r8`. -/
+def out : List Instr :=
+  (List.range 16).flatMap fun i => [.mov .rax (.mem (at_ .rdi (32 * i))), .store (at_ .r8 (8 * i)) .rax]
+
+/-- The next state, `rsi`, to `rdi`, and the one after the one at `rdi` to `rsi`; and the next output. -/
+def next : List Instr :=
+  [.mov .rax (.reg .rdi), .alu .add .rax (.imm 8), .mov .rdi (.reg .rsi), .mov .rsi (.reg .rax),
+    .alu .add .r8 (.imm 128), .alu .sub .r10 (.imm 1)]
+
+end Prf8
+
+open Prf8 in
+/-- `vg_mlkem_prf8_avx512`: see above. -/
+def prf8 : Prog isa :=
+  .seq (.block (Impl.Sha3.X86_64.X4.rcTable .rdi 50 ++ fill ++ args)) (.seq Impl.Sha3.X86_64.X4R.permute8R
+    (.seq (.loop (.block (out ++ next)) .ne) (.block [.vop .vzeroupper])))
+
+/-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, `n ≤ 8`, with `prf8`. -/
+def prf8At (N₀ n o wl : Nat) : Prog isa :=
+  .seq (.block (lea .rdi (sc (32 * wl)) ++ lea .rsi sigP ++ lea .r8 (sc o) ++
+    ([.mov32 .rdx (.imm (BitVec.ofNat 32 n)), .mov32 .r9 (.imm (BitVec.ofNat 32 (0x1f00 + N₀)))] : List Instr)))
+    (.call "vg_mlkem_prf8_avx512" prf8)
+
+/-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, with AVX-512: up to four
+as `prfsAvx2` does, and of more the last eight at once and any others one at a time. -/
+def prfsAvx512 (N₀ n o wl : Nat) : Prog isa :=
+  if n ≤ 4 then prfsAvx2 N₀ n o wl true
+  else .seq (prfsScalar N₀ (n - 8) o wl) (prf8At (N₀ + (n - 8)) (n - (n - 8)) (o + 128 * (n - 8)) wl)
+
 /-- An implementation of the products of K-PKE (`Kpke16.lean`). -/
 inductive KMul
   | avx2
@@ -438,7 +500,7 @@ def Callee4.avx2 : Callee4 :=
 
 /-- Four-way sampling with AVX-512VL quadword rotates. -/
 def Callee4.avx512 : Callee4 :=
-  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w true), .sse512,
+  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, prfsAvx512, .sse512,
     some ("vg_mlkem16_sample_ntt4_avx512", Sample4.ntt4C true),
     some (Sample4.sampleHC true), some (Sample4.sampleHMC true), some (Sample4.samplePC true),
     some (Sample4.sampleGC true), .avx512, true⟩

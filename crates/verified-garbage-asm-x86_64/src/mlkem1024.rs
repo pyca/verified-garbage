@@ -796,6 +796,10 @@ pub(crate) mod vg_mlkem_decode_decompress;
 pub(crate) mod vg_mlkem_encode12;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_prf8_avx512.rs"]
+pub(crate) mod vg_mlkem_prf8_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_sample_ntt.rs"]
 pub(crate) mod vg_mlkem_sample_ntt;
 

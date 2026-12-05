@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.SHCT
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.MlKem.X86_64.FragPrim
 public import VerifiedGarbage.Proof.MlKem.X86_64.Prfs
+public import VerifiedGarbage.Proof.MlKem.X86_64.Prf8
 import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
 public import VerifiedGarbage.Proof.Bignum.X86_64.Loop
 public import VerifiedGarbage.Proof.Framework.Range
@@ -143,59 +144,6 @@ open VG.Proof.MlKem.X86_64.S4
 open VG.Proof.Sha3 (byteOf byteOf_eq iterF)
 open VG.Proof.Sha3.X86_64.X4 (la lane_ext)
 open VG.Proof.MlKem.X86_64.Prf4 (P0 byteOf_P0 bytes_prf)
-
-/-! ## The padded block, lane by lane -/
-
-/-- Lane `j` of the padded block of `σ ‖ N`, with `σ` at `p` and lane 4 `v`. -/
-def PV (m : Mem) (p : Addr) (v : BitVec 64) (j : Nat) : BitVec 64 :=
-  if j < 4 then m.readW (p + BitVec.ofNat 64 (8 * j)) 64 else if j = 4 then v
-  else if j = 16 then 0x8000000000000000#64 else 0
-
-theorem PF_hi {σ : List Byte} {n : Byte} {q : Nat} (hq : 34 ≤ q) : Prf4.PF σ n q = if q = 135 then 0x80 else 0 := by
-  unfold Prf4.PF
-  rw [ifn (by omega_arith), ifn (by omega_arith), ifn (by omega_arith)]
-
-theorem lane4_byte {N : Nat} (hN : N < 256) {b : Nat} (hb : b < 8) :
-    (BitVec.ofNat 64 (0x1f00 + N)).extractLsb' (8 * b) 8 =
-      if b = 0 then BitVec.ofNat 8 N else if b = 1 then 0x1f else 0 := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.extractLsb'_toNat, BitVec.toNat_ofNat]
-  rcases (by omega_arith : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7) with
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp <;> omega_arith
-
-theorem lane16_byte : ∀ b < 8, (0x8000000000000000#64).extractLsb' (8 * b) 8 = if b = 7 then 0x80 else 0 := by
-  decide
-
-/-- Lane `j` of `Prf4.P0`: of `σ` in memory, of the index and suffix, of the
-padding's last byte, and zero. -/
-theorem P0_lane {m : Mem} {p : Addr} {N : Nat} (hN : N < 256) {j : Nat} (hj : j < 25) :
-    (P0 (bytesAt m p 32) (BitVec.ofNat 8 N))[j]! = PV m p (BitVec.ofNat 64 (0x1f00 + N)) j := by
-  have hl : (bytesAt m p 32).length = 32 := VG.Proof.MlKem.bytesAt_length _ _ _
-  refine lane_ext fun b hb => ?_
-  have e := byteOf_eq (P0 (bytesAt m p 32) (BitVec.ofNat 8 N)) hj hb
-  rw [byteOf_P0 hl _ (by omega_arith)] at e
-  rw [VG.Proof.Sha3.getElem!_eq _ hj, ← e]
-  unfold PV
-  by_cases h4 : j < 4
-  · rw [ifp h4, byte_readW _ _ (by omega_arith), Offset.add_add, Prf4.PF, ifp (by omega_arith),
-      VG.Proof.MlKem.bytesAt_getD _ _ (by omega_arith)]
-  · rw [ifn h4]
-    by_cases e4 : j = 4
-    · subst e4
-      rw [ifp rfl, lane4_byte hN hb, Prf4.PF, ifn (by omega_arith)]
-      rcases (by omega_arith : b = 0 ∨ b = 1 ∨ 2 ≤ b) with rfl | rfl | h2
-      · rw [ifp rfl, ifp rfl]
-      · rw [ifn (show ¬ 8 * 4 + 1 = 32 by decide), ifp (show 8 * 4 + 1 = 33 by decide), ifn (by decide), ifp rfl]
-      · rw [ifn (by omega_arith), ifn (by omega_arith), ifn (by omega_arith), ifn (by omega_arith), ifn (by omega_arith)]
-    · rw [ifn e4, PF_hi (by omega_arith)]
-      by_cases e16 : j = 16
-      · subst e16
-        rw [ifp rfl, lane16_byte b hb]
-        by_cases e7 : b = 7
-        · subst e7; rfl
-        · rw [ifn e7, ifn (by omega_arith)]
-      · rw [ifn e16, ifn (by omega_arith)]
-        exact (BitVec.extractLsb'_zero ..).symm
 
 /-! ### `G`'s -/
 
@@ -1387,11 +1335,11 @@ structure Sample4Impl where
   s16 : ∀ n c, callee.s16 = some (n, c) → S16Ok c
   /-- Its outputs of `PRF₂` are correct. -/
   prfs_ok : ∀ {rbs wbs : List (Reg × Nat)} {s : State}, Lay rbs wbs s → (∀ b ∈ rbs ++ wbs, b.1 ∈ bases) →
-    ∀ {N₀ n o wl : Nat}, N₀ + n + 4 ≤ 256 → prfsChk (rbs ++ wbs) wbs n o wl = true →
+    ∀ {N₀ n o wl : Nat}, N₀ + n + 8 ≤ 256 → prfsChk (rbs ++ wbs) wbs n o wl = true →
       WP isa (callee.prfs N₀ n o wl) s (PrfsPost s N₀ n o wl)
   /-- They are constant time. -/
   prfs_tr : ∀ {rbs wbs : List (Reg × Nat)}, (∀ b ∈ rbs ++ wbs, b.1 ∈ bases) →
-    ∀ {N₀ n o wl : Nat}, N₀ + n + 4 ≤ 256 → prfsChk (rbs ++ wbs) wbs n o wl = true →
+    ∀ {N₀ n o wl : Nat}, N₀ + n + 8 ≤ 256 → prfsChk (rbs ++ wbs) wbs n o wl = true →
       RelCT isa (LRel rbs wbs) (callee.prfs N₀ n o wl) fun _ _ => True
   prfs_ctl : ∀ N₀ n o wl, ctlOk (callee.prfs N₀ n o wl) = true
   prfs_sp : ∀ N₀ n o wl, (callee.prfs N₀ n o wl).all (fun i => !isa.writesSp i) = true
@@ -1545,18 +1493,18 @@ def avx512 : Sample4Impl where
   mxcsr := (codeChecks_spec scalar_checks).2.2.1
   spSafe := (codeChecks_spec scalar_checks).2.2.2
   s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 true
-  prfs_ok := fun L hcs => prfsAvx2_ok L hcs
-  prfs_tr := fun hcs => prfsAvx2_tr hcs
-  prfs_ctl := prfsAvx2_ctl
-  prfs_sp := prfsAvx2_sp
-  prfs_xd := prfsAvx2_xd
+  prfs_ok := fun L hcs => prfsAvx512_ok L hcs
+  prfs_tr := fun hcs => prfsAvx512_tr hcs
+  prfs_ctl := prfsAvx512_ctl
+  prfs_sp := prfsAvx512_sp
+  prfs_xd := prfsAvx512_xd
   arith := ArithOk.sse512
   batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok true
   batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok true hm
   batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok true
   batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok true
   suffix := "_avx512"
-  prfsDoc := "four at a time, with AVX-512VL quadword rotates (and the first one or two of `4k + 1` or `4k + 2` on their own)"
+  prfsDoc := "up to eight at once, with AVX-512 (and the first of nine on its own)"
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw"]
   level := .evex
   sides := avx512_sides
