@@ -606,12 +606,15 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .xop op => op.encode.map ([·])
   | .vop op => op.encode.map ([·])
   -- "MOVDQU" (`VEX.F3.0F.WIG 6F /r`, `7F /r`), "VBROADCASTI128"
-  -- (`VEX.256.66.0F38.W0 5A /r`), the memory forms of `VBinOp.opc`'s, "PMOVMSKB"
+  -- (`VEX.256.66.0F38.W0 5A /r`), "MOVQ" (`VEX.128.F3.0F.WIG 7E /r`),
+  -- "VPBROADCAST" (`VEX.256.66.0F38.W0 59 /r`), the memory forms of `VBinOp.opc`'s, "PMOVMSKB"
   -- (`VEX.66.0F.WIG D7 /r`).
   | .vmovdquLoad l d m => (vex 2 1 false (len l) 0 0x6F (xreg d) (.mem m)).map ([·])
   | .vmovdquStore l m r => (vex 2 1 false (len l) 0 0x7F (xreg r) (.mem m)).map ([·])
   | .vmovdquTbl d m .. => (vex 2 1 false 1 0 0x6F (xreg d) (.mem m)).map ([·])
   | .vbroadcasti128 d m => (vex 1 2 false 1 0 0x5A (xreg d) (.mem m)).map ([·])
+  | .vmovqLoad d m => (vex 2 1 false 0 0 0x7E (xreg d) (.mem m)).map ([·])
+  | .vpbroadcastqLoad d m => (vex 1 2 false 1 0 0x59 (xreg d) (.mem m)).map ([·])
   | .vbinLoad op l d a m =>
     let (pp, map, o, _) := op.opc; (vex pp map false (len l) (xreg a) o (xreg d) (.mem m)).map ([·])
   | .vpmovmskb l d r => (vex 1 1 false (len l) 0 0xD7 (reg d) (.reg (xreg r))).map ([·])

@@ -551,7 +551,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d (RegSet.mem_of_subset hw.xregs)) h.flags (h.killM d) empty_subset'⟩
-  | movdquLoad _ m | vmovdquLoad _ _ m | vbroadcasti128 _ m | vbinLoad _ _ _ _ m | vmovdqu32Load _ m
+  | movdquLoad _ m | vmovdquLoad _ _ m | vbroadcasti128 _ m | vmovqLoad _ m | vpbroadcastqLoad _ m | vbinLoad _ _ _ _ m | vmovdqu32Load _ m
   | vbroadcasti32x4 _ m | vbroadcasti32x4H _ m | zbcst _ _ _ m | vpbroadcastdZ _ m | vmovshdupLoad _ m | zbcstd _ _ _ m | vpmadd52Load _ _ _ m | evLoad _ m
   | evMadd52Load _ _ _ m | evBroadcastLoad _ m | e5InsertLoad _ _ m _ | e5Load _ m | e5Broadcast _ m =>
     exact h.memSomeX hs

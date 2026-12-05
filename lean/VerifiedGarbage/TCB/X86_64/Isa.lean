@@ -147,7 +147,8 @@ Modelling choices:
   bytes) of the register it moves to `k1` (`addrs`).
   No SSE, AVX or AVX-512 instruction has a memory operand except the
   unaligned `movdqu`/`vmovdqu`/`vmovdqu32` loads and stores,
-  `vbroadcasti128`/`vbroadcasti32x4`, the `vmovdqu64` loads and stores
+  `vbroadcasti128`/`vbroadcasti32x4`, the quadword sources of `vmovqLoad` and
+  `vpbroadcastqLoad` (`m64`), the `vmovdqu64` loads and stores
   (`evLoad`, `evStore`), the quadword source of `evBroadcastLoad` (`m64`),
   the 256-bit source of `e5InsertLoad` and destination of `e5ExtractStore`
   (`m256`), the 512-bit `vmovdqu64` loads and stores (`e5Load`, `e5Store`),
@@ -329,6 +330,10 @@ inductive Instr
   | vmovdquTbl (dst : XReg) (m : MemOp) (name : String) (words : List (BitVec 64))
   /-- `vbroadcasti128 ymm, XMMWORD PTR [src]` (`VEX.256.66.0F38.W0 5A /r`) -/
   | vbroadcasti128 (dst : XReg) (src : MemOp)
+  /-- `vmovq xmm, QWORD PTR [src]` (`VEX.128.F3.0F.WIG 7E /r`) -/
+  | vmovqLoad (dst : XReg) (src : MemOp)
+  /-- `vpbroadcastq ymm, QWORD PTR [src]` (`VEX.256.66.0F38.W0 59 /r`) -/
+  | vpbroadcastqLoad (dst : XReg) (src : MemOp)
   /-- `op xmm1, xmm2, XMMWORD PTR [src2]` or `op ymm1, ymm2, YMMWORD PTR
   [src2]`: the form of `VOp.vbin op` whose second source is the 16 or 32
   bytes at `src2` (`xmm3/m128`, `ymm3/m256`, the same opcode as the register
@@ -654,11 +659,11 @@ def Instr.requires : Instr → List String
   | .vop (.vpshufd .l256 ..) | .vop (.vpalignr .l256 ..) | .vop (.vpblendw .l256 ..) => ["avx2"]
   | .vop (.vbin _ .l128 ..) | .vbinLoad _ .l128 .. | .vop (.vshift _ .l128 ..)
   | .vop (.vpshufd .l128 ..)
-  | .vop (.vpalignr .l128 ..) | .vop (.vpblendw .l128 ..) | .vop (.vmovdqa ..) | .vop (.vmovq ..) | .vop .vzeroupper
+  | .vop (.vpalignr .l128 ..) | .vop (.vpblendw .l128 ..) | .vop (.vmovdqa ..) | .vop (.vmovq ..) | .vop .vzeroupper | .vmovqLoad ..
   | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. => ["avx"]
   | .vop (.vpblendd ..) | .vop (.vvar ..) | .vop (.vpbroadcastd ..) | .vop (.vpbroadcastq ..)
   | .vop (.vpermq ..) | .vop (.vpermd ..) | .vop (.vperm2i128 ..) | .vop (.vinserti128 ..) | .vop (.vextracti128 ..)
-  | .vbroadcasti128 .. | .vpmovmskb .l256 .. => ["avx2"]
+  | .vbroadcasti128 .. | .vpbroadcastqLoad .. | .vpmovmskb .l256 .. => ["avx2"]
   | .vpmovmskb .l128 .. => ["avx"]
   | .rorx32 .. | .rorx .. | .mulx .. | .shiftx .. => ["bmi2"]
   | .adcx .. | .adox .. => ["adx"]
@@ -833,6 +838,13 @@ def exec : Instr → State → Option State
   -- SDM Vol. 2, "VBROADCAST": `DEST[127:0] := SRC[127:0]; DEST[255:128] :=
   -- SRC[127:0]`; no alignment is required.
   | .vbroadcasti128 d m, s => (s.load128 (s.ea m)).map fun v => s.setV .l256 d v v
+  -- SDM Vol. 2, "MOVQ—Move Quadword" (VMOVQ, VEX.128.F3.0F 7E, from memory):
+  -- `DEST[63:0] := SRC[63:0]; DEST[127:64] := 0; DEST[MAXVL-1:128] := 0`.
+  | .vmovqLoad d m, s => (s.load64 (s.ea m)).map fun q => s.setV .l128 d ((0 : BitVec 64) ++ q) 0
+  -- SDM Vol. 2, "VPBROADCAST—Load Integer and Broadcast", "VPBROADCASTQ
+  -- (VEX.256 Encoded Version)", from memory: `temp := SRC[63:0]`, which each of
+  -- the four quadwords of the destination is, and `DEST[MAXVL-1:256] := 0`.
+  | .vpbroadcastqLoad d m, s => (s.load64 (s.ea m)).map fun q => s.setV .l256 d (q ++ q) (q ++ q)
   -- SDM Vol. 2, each instruction of `VBinOp` (VEX.128 and VEX.256 encoded,
   -- `SRC2` a memory operand): as the register form (`VOp.exec`'s `vbin`),
   -- with `SRC2` the 16 or 32 bytes at the address, in little-endian byte
@@ -1061,6 +1073,8 @@ def addrs : Instr → State → List Addr
   | .vmovdquLoad _ _ m, s => [s.ea m]
   | .vmovdquStore _ m _, s => [s.ea m]
   | .vbroadcasti128 _ m, s => [s.ea m]
+  | .vmovqLoad _ m, s => [s.ea m]
+  | .vpbroadcastqLoad _ m, s => [s.ea m]
   | .vbinLoad _ _ _ _ m, s => [s.ea m]
   | .vpmovmskb .., _ => []
   | .zop _, _ => []
@@ -1246,6 +1260,7 @@ def Instr.dst : Instr → Option Reg
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
   | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
   | .vpmadd52Load .. | .vmovshdupLoad ..
+  | .vmovqLoad .. | .vpbroadcastqLoad ..
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none

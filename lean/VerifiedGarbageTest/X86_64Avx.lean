@@ -329,6 +329,14 @@ def M : BitVec 256 := s.mem.readW 0x100 256
 #guard ((exec (.vbroadcasti128 .xmm5 { base := .rdi }) s).map (·.ymm .xmm5)) ==
   some (M.extractLsb' 0 128 ++ M.extractLsb' 0 128)
 #guard (exec (.vbroadcasti128 .xmm5 { base := .rdi, disp := 17 }) s).isNone
+#guard ((exec (.vmovqLoad .xmm5 { base := .rdi, disp := 8 }) s).map (·.ymm .xmm5)) ==
+  some ((M.extractLsb' 64 64).setWidth 256)
+#guard (exec (.vmovqLoad .xmm5 { base := .rdi, disp := 25 }) s).isNone
+#guard ((exec (.vpbroadcastqLoad .xmm5 { base := .rdi, disp := 8 }) s).map (·.ymm .xmm5)) ==
+  some (M.extractLsb' 64 64 ++ M.extractLsb' 64 64 ++ M.extractLsb' 64 64 ++ M.extractLsb' 64 64)
+#guard (exec (.vpbroadcastqLoad .xmm5 { base := .rdi, disp := 25 }) s).isNone
+#guard addrs (.vmovqLoad .xmm5 { base := .rdi, disp := 8 }) s == [0x108]
+#guard addrs (.vpbroadcastqLoad .xmm5 { base := .rdi, disp := 8 }) s == [0x108]
 
 /-! `op` with a memory second source (`vbinLoad`), run as the printed
 instructions in inline assembly with `A` in `ymm0`, `M` in memory and `ymm5`
@@ -473,6 +481,16 @@ def madd (hi : Bool) (d a : XReg) (disp : Int := 0) : Option (BitVec 256) :=
   ["vmovdqu YMMWORD PTR [rsi+rcx*8], ymm15"]
 #guard Instr.asm (.vbroadcasti128 .xmm1 { base := .rdx }) ==
   ["vbroadcasti128 ymm1, XMMWORD PTR [rdx]"]
+#guard Instr.asm (.vmovqLoad .xmm12 { base := .r10, disp := 1024 }) == ["vmovq xmm12, QWORD PTR [r10+1024]"]
+#guard Instr.asm (.vpbroadcastqLoad .xmm12 { base := .r10, disp := 1024 }) ==
+  ["vpbroadcastq ymm12, QWORD PTR [r10+1024]"]
+-- The encodings are GNU as's.
+#guard Instr.encode (.vmovqLoad .xmm1 { base := .rdx }) == some [[0xc5, 0xfa, 0x7e, 0x0a]]
+#guard Instr.encode (.vmovqLoad .xmm12 { base := .r10, disp := 1024 }) ==
+  some [[0xc4, 0x41, 0x7a, 0x7e, 0xa2, 0x00, 0x04, 0x00, 0x00]]
+#guard Instr.encode (.vpbroadcastqLoad .xmm1 { base := .rdx }) == some [[0xc4, 0xe2, 0x7d, 0x59, 0x0a]]
+#guard Instr.encode (.vpbroadcastqLoad .xmm12 { base := .r10, disp := 1024 }) ==
+  some [[0xc4, 0x42, 0x7d, 0x59, 0xa2, 0x00, 0x04, 0x00, 0x00]]
 #guard Instr.asm (.vbinLoad .vpand .l256 .xmm11 .xmm15 { base := .rdx, disp := 4064 }) ==
   ["vpand ymm11, ymm15, YMMWORD PTR [rdx+4064]"]
 #guard Instr.asm (.vbinLoad .vpaddd .l128 .xmm1 .xmm2 { base := .rsi, index := some .rcx, scale := 8 }) ==
@@ -540,6 +558,8 @@ def madd (hi : Bool) (d a : XReg) (disp : Int := 0) : Option (BitVec 256) :=
 #guard isa.requires (.vop (.vinserti128 .xmm0 .xmm1 .xmm2 0)) == ["avx2"]
 #guard isa.requires (.vop (.vextracti128 .xmm0 .xmm1 0)) == ["avx2"]
 #guard isa.requires (.vbroadcasti128 .xmm0 { base := .rdi }) == ["avx2"]
+#guard isa.requires (.vmovqLoad .xmm0 { base := .rdi }) == ["avx"]
+#guard isa.requires (.vpbroadcastqLoad .xmm0 { base := .rdi }) == ["avx2"]
 #guard isa.requires (.vbinLoad .vpand .l256 .xmm0 .xmm1 { base := .rdi }) == ["avx2"]
 #guard isa.requires (.vbinLoad .vpand .l128 .xmm0 .xmm1 { base := .rdi }) == ["avx"]
 #guard isa.requires (.vbinLoad .vaesenc .l128 .xmm0 .xmm1 { base := .rdi }) == ["aes", "avx"]
