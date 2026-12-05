@@ -65,10 +65,12 @@ def hintBitPack : Prog isa := .seq hbpZero hbpMain
 
 /-! ## `vg_mldsa_hint_bit_unpack` -/
 
-/-- Zero the `hlen` words of `h`; `rax` is then 0. -/
+/-- Zero the `hlen` words of `h`, 16 at a time; `rax` is then 0. -/
 def hbuZero : Prog isa :=
-  .seq (.block [.mov32 .rdx (.reg .rdx), .mov32 .rax (.imm 0), .mov .r9 (.reg .rcx), .mov .r10 (.reg .r8)])
-    (.loop (.block [.store32 (at_ .r9 0) .rax, .alu .add .r9 (.imm 4), .alu .sub .r10 (.imm 1)]) .ne)
+  .seq (.block [.mov32 .rdx (.reg .rdx), .mov32 .rax (.imm 0), .mov .r9 (.reg .rcx), .mov .r10 (.reg .r8),
+      .shift .shr .r10 4, .xop (.bin .pxor .xmm0 .xmm0)])
+    (.loop (.block [.movdquStore (at_ .r9 0) .xmm0, .movdquStore (at_ .r9 16) .xmm0, .movdquStore (at_ .r9 32) .xmm0,
+      .movdquStore (at_ .r9 48) .xmm0, .alu .add .r9 (.imm 64), .alu .sub .r10 (.imm 1)]) .ne)
 
 /-- A failed check: the index becomes 256. -/
 def hbuFail : Prog isa := .block [.mov32 .rax (.imm 256)]

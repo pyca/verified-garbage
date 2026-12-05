@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.MlKem.AArch64.MemTaint
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.HintPack
 import VerifiedGarbage.Proof.MlDsa.Pack.HintMem
 import VerifiedGarbage.Proof.MlKem.AArch64.Common
+import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.AArch64.Taint
@@ -50,7 +51,7 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_add wp_sub wp_lsr wp_lsl wp_ldrb wp_strw wp_addImm wp_subImm wp_movz
   wp_mov wp_orr wp_nil eval_nonzero ne_zero_iff toNat_byte toNat_ofNat_lt toNat_imm toNat_lsl_n ptr_add
-  ptr_zero count_loop)
+  ptr_zero count_loop VMem VMem.keep wp_vop)
 open VG.Proof.MlKem (bytesAt_getD bytesAt_length)
 open VG.Proof.MlDsa.Pack
 
@@ -114,45 +115,66 @@ def hbuInitPost (s₀ s : State) : Prop :=
     s.gpr .x9 = s₀.gpr .x0 ∧ s.gpr .x3 = s₀.gpr .x3 ∧ s.gpr .x2 = s₀.gpr .x1 - (s₀.gpr .x4 >>> 8) ∧
     s.gpr .x12 = s₀.gpr .x4 >>> 8 ∧ s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.sp = s₀.sp
 
+/-- A store of two zeroed vectors. -/
+private theorem wp_zero32 {s : State} {is : List Instr} {Q : State → Prop} {off : Nat} {a : Addr} (hv : s.v .v0 = 0)
+    (ho : off % 16 = 0 ∧ off ≤ 1008) (ha : s.gpr .x10 + BitVec.ofNat 64 off = a) (h : InRegions s.wr a 16)
+    (h' : InRegions s.wr (a + BitVec.ofNat 64 16) 16)
+    (k : ∀ s', VMem s s' ((s.mem.write a 16 0).write (a + BitVec.ofNat 64 16) 16 0) →
+      WP isa (.block is) s' Q) : WP isa (.block (.stpq .v0 .v0 .x10 off :: is)) s Q :=
+  Proof.MlKem.AArch64.WP.cons (s' := { s with mem := (s.mem.write a 16 0).write (a + BitVec.ofNat 64 16) 16 0 })
+    (by
+      have h' : InRegions s.wr (a + 16) 16 := h'
+      simp only [exec, ho, and_self, ite_true, ha, State.store, h, h', hv, Option.bind_some]; rfl)
+    (k _ ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
+
 include hp in
 theorem hbuInit_ok : WP isa hbuInit s₀ (hbuInitPost s₀) := by
   obtain ⟨hk4, hk8, -, hsum, hr4⟩ := up_facts hp
   have hwr := hp.2.1
-  obtain hl := (s₀.gpr .x4).isLt
+  generalize uk s₀ = K at hk4 hk8 hsum hr4
   unfold hbuInit hbuPro
-  refine WP.seq (wp_lsr (by decide) fun s₁ o₁ e₁ => wp_sub fun s₂ o₂ e₂ => wp_movz fun s₃ o₃ e₃ =>
-    wp_mov fun s₄ o₄ e₄ => wp_mov fun s₅ o₅ e₅ => wp_mov fun s₆ o₆ e₆ => wp_nil ?_)
-  obtain k₆ := ((((o₁.trans o₂).trans o₃).trans o₄).trans o₅).trans o₆
-  obtain x15 : s₆.gpr .x15 = 0 := by rw [o₆.get .x15, o₅.get .x15, o₄.get .x15, e₃]; rfl
-  refine WP.mono (count_loop (n := (s₀.gpr .x4).toNat) (by omega_arith) (fun t s =>
-      s.gpr .x10 = s₀.gpr .x3 + BitVec.ofNat 64 (4 * t) ∧
-      (s.gpr .x8).toNat = (s₀.gpr .x4).toNat - t ∧ Keep [.x8, .x10] s₆ s ∧ Frame [uR s₀] s₀.mem s.mem ∧
-      ∀ u < t, coeffAt s.mem (s₀.gpr .x3) u = 0)
-    (fun t ht s ⟨h10, h8, hk, hf, hz⟩ => ?_)
-    ⟨by rw [o₆.get .x10, e₅, o₄.get .x3, o₃.get .x3, o₂.get .x3, o₁.get .x3, Nat.mul_zero, ptr_zero],
-      (by rw [e₆, o₅.get .x4, o₄.get .x4, o₃.get .x4, o₂.get .x4, o₁.get .x4, Nat.sub_zero]), Keep.refl _ _,
-      by rw [k₆.mem]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
-    fun s ⟨_, _, hk, hf, hz⟩ => ⟨hz, hf, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have hc : (uR s₀).Contains (coeffAddr (s₀.gpr .x3) t) 4 := Offset.contains_base _ (by omega_arith) (by omega_arith)
-    refine wp_strw ⟨by decide, by decide⟩ (by rw [h10, ptr_zero]) (by rw [hk.wr, k₆.wr, hwr]; exact ⟨_, .head _, hc⟩)
-      fun s₁ h₁ => wp_addImm (by decide) fun s₂ o₂ e₂ => wp_subImm (by decide) fun s₃ o₃ e₃ => wp_nil
-        ⟨⟨by rw [o₃.get .x10, e₂, h₁.gpr, h10, ptr_add, show 4 * t + 4 = 4 * (t + 1) by omega_arith],
-          by rw [e₃, o₂.get .x8, h₁.gpr]; exact count_step h8 ht,
-          ((hk.trans h₁.keep).trans (o₂.keep.trans o₃.keep)).mono, ?_, fun u hu => ?_⟩, ?_⟩
-    · rw [o₃.mem, o₂.mem, h₁.mem]
-      exact hf.writeW (List.mem_singleton_self _) _ hc
-    · rw [o₃.mem, o₂.mem, h₁.mem, coeffAt_writeW _ _ (by omega_arith) (by omega_arith)]
-      by_cases e : t = u
-      · subst e; rw [ite_eq_left rfl, hk.get .x15, x15]; rfl
-      · rw [ite_eq_right e]; exact hz u (by omega_arith)
-    · rw [e₃, o₂.get .x8, h₁.gpr, count_step h8 ht]; omega_arith
-  · rw [hk.get .x9, o₆.get .x9, o₅.get .x9, e₄, o₃.get .x0, o₂.get .x0, o₁.get .x0]
-  · rw [hk.get .x3, k₆.get .x3]
-  · rw [hk.get .x2, o₆.get .x2, o₅.get .x2, o₄.get .x2, o₃.get .x2, e₂, o₁.get .x1, e₁]
-  · rw [hk.get .x12, o₆.get .x12, o₅.get .x12, o₄.get .x12, o₃.get .x12, o₂.get .x12, e₁]
-  · rw [hk.rd, k₆.rd]
-  · rw [hk.wr, k₆.wr]
-  · rw [hk.sp, k₆.sp]
+  refine WP.seq (wp_lsr (by decide) fun s₁ o₁ e₁ => wp_sub fun s₂ o₂ e₂ => wp_lsr (by decide) fun s₃ o₃ e₃ =>
+    wp_mov fun s₄ o₄ e₄ => wp_mov fun s₅ o₅ e₅ => wp_vop rfl fun s₆ u₆ => wp_nil ?_)
+  obtain k₅ := (((o₁.trans o₂).trans o₃).trans o₄).trans o₅
+  have k₆ : Keep [] s₅ s₆ := ⟨fun _ _ => congrFun u₆.gpr _, u₆.rd, u₆.wr, u₆.sp, fun r hr => by
+    rw [u₆.get r (by rintro rfl; revert hr; decide)]⟩
+  have x8 : (s₆.gpr .x8).toNat = 16 * K := by
+    rw [u₆.gpr, o₅.get .x8, o₄.get .x8, e₃, o₂.get .x4, o₁.get .x4, BitVec.toNat_ushiftRight,
+      Nat.shiftRight_eq_div_pow, hr4]
+    omega_arith
+  refine WP.mono (count_loop (n := 16 * K) (by omega_arith) (fun t s =>
+      s.gpr .x10 = s₀.gpr .x3 + BitVec.ofNat 64 (64 * t) ∧ s.v .v0 = 0 ∧
+      (s.gpr .x8).toNat = 16 * K - t ∧ Keep [.x8, .x10] s₆ s ∧ ZeroFill (s₀.gpr .x3) (64 * t) s₀.mem s.mem)
+    (fun t ht s ⟨h10, hv, h8, hk, hz⟩ => ?_)
+    ⟨by rw [u₆.gpr, e₅, o₄.get .x3, o₃.get .x3, o₂.get .x3, o₁.get .x3, Nat.mul_zero, ptr_zero], u₆.v,
+      x8, Keep.refl _ _, by rw [u₆.mem, k₅.mem]; exact .none _ _⟩)
+    fun s ⟨_, _, _, hk, hz⟩ => ⟨fun t ht => ?_, hz.frame (by omega_arith), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have hc : ∀ j, j = 0 ∨ j = 16 ∨ j = 32 ∨ j = 48 → InRegions s.wr (s₀.gpr .x3 + BitVec.ofNat 64 (64 * t + j)) 16 :=
+      fun j hj => by
+        rw [hk.wr, k₆.wr, k₅.wr, hwr]
+        exact ⟨_, .head _, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+    refine wp_zero32 hv (by decide) (by rw [h10, ptr_add]) (hc 0 (by decide)) (by rw [ptr_add]; exact hc 16 (by decide))
+      fun s₁ h₁ => wp_zero32 (h₁.v ▸ hv) (by decide) (by rw [h₁.gpr, h10, ptr_add]) (by rw [h₁.wr]; exact hc 32 (by decide))
+        (by rw [h₁.wr, ptr_add]; exact hc 48 (by decide)) fun s₂ h₂ => WP.mono (Proof.MlKem.AArch64.WP.keepV
+          (Q := fun s₄ => ∃ s₃, Only [.x10] s₂ s₃ ∧ s₃.gpr .x10 = s₂.gpr .x10 + BitVec.ofNat 64 64 ∧ Only [.x8] s₃ s₄ ∧
+            s₄.gpr .x8 = s₃.gpr .x8 - BitVec.ofNat 64 1) (by rfl)
+          (wp_addImm (by decide) fun s₃ o₃ e₃ => wp_subImm (by decide) fun s₄ o₄ e₄ => wp_nil ⟨s₃, o₃, e₃, o₄, e₄⟩))
+        fun s₄ ⟨⟨s₃, o₃, e₃, o₄, e₄⟩, v₄⟩ =>
+        ⟨⟨by rw [o₄.get .x10, e₃, h₂.gpr, h₁.gpr, h10, ptr_add, Nat.mul_succ], by rw [v₄, h₂.v, h₁.v, hv],
+          by rw [e₄, o₃.get .x8, h₂.gpr, h₁.gpr]; exact count_step h8 ht,
+          ((hk.trans h₁.keep).trans (h₂.keep.trans (o₃.keep.trans o₄.keep))).mono, ?_⟩, ?_⟩
+    · rw [o₄.mem, o₃.mem, h₂.mem, h₁.mem]
+      simp only [ptr_add, Nat.add_assoc]
+      exact (((hz.write (by omega_arith)).write (by omega_arith)).write (by omega_arith)).write (by omega_arith)
+    · rw [e₄, o₃.get .x8, h₂.gpr, h₁.gpr, count_step h8 ht]; omega_arith
+  · exact ZeroFill.coeffAt (N := 256 * K) (by rw [← Nat.mul_assoc] at hz ⊢; exact hz) (by omega_arith) (hr4 ▸ ht)
+  · rw [hk.get .x9, u₆.gpr, o₅.get .x9, e₄, o₃.get .x0, o₂.get .x0, o₁.get .x0]
+  · rw [hk.get .x3, u₆.gpr, k₅.get .x3]
+  · rw [hk.get .x2, u₆.gpr, o₅.get .x2, o₄.get .x2, o₃.get .x2, e₂, o₁.get .x1, e₁]
+  · rw [hk.get .x12, u₆.gpr, o₅.get .x12, o₄.get .x12, o₃.get .x12, o₂.get .x12, e₁]
+  · rw [hk.rd, k₆.rd, k₅.rd]
+  · rw [hk.wr, k₆.wr, k₅.wr]
+  · rw [hk.sp, k₆.sp, k₅.sp]
 
 /-! ## The hint in memory -/
 

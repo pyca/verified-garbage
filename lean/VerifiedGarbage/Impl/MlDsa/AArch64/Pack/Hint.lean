@@ -79,11 +79,12 @@ def hintBitPack : Prog isa := .seq hbpInit hbpMain
 
 /-- `k`, `ω`, `y`, and the zeroing loop's pointer and count. -/
 def hbuPro : List Instr :=
-  [.lsr .x .x12 .x4 8, .sub .x .x2 .x1 .x12, .movz .x .x15 0 0, mov .x9 .x0, mov .x10 .x3, mov .x8 .x4]
+  [.lsr .x .x12 .x4 8, .sub .x .x2 .x1 .x12, .lsr .x .x8 .x4 4, mov .x9 .x0, mov .x10 .x3, .vop (.movi0 .v0)]
 
-/-- Zero the `hlen` words of `h`. -/
+/-- Zero the `hlen` words of `h`, 16 at a time. -/
 def hbuZero : Prog isa :=
-  .loop (.block [.str .w .x15 .x10 0, .addImm .x .x10 .x10 4, .subImm .x .x8 .x8 1]) (.nonzero .x .x8)
+  .loop (.block [.stpq .v0 .v0 .x10 0, .stpq .v0 .v0 .x10 32, .addImm .x .x10 .x10 64, .subImm .x .x8 .x8 1])
+    (.nonzero .x .x8)
 
 def hbuInit : Prog isa := .seq (.block hbuPro) hbuZero
 

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.Pack.Hint
 public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.MlDsa.Pack.Mem
 import VerifiedGarbage.Proof.Framework.InstancePriority
 import VerifiedGarbage.Proof.Framework.GetElem
@@ -66,6 +67,42 @@ theorem byte_of_zero_words {m : Mem} {p : Addr} {N : Nat} (hz : ∀ t < N, coeff
       BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
   rw [ea, Mem.readW_byte m (coeffAddr p _) ht, ← coeffAt_eq, hz _ (by omega_using [ha])]
   simp
+
+/-- `m'` is `m` with the `n` bytes from `p` zeroed. -/
+def ZeroFill (p : Addr) (n : Nat) (m m' : Mem) : Prop := ∀ x, m' x = if (x - p).toNat < n then 0 else m x
+
+namespace ZeroFill
+variable {p : Addr} {n : Nat} {m m' : Mem}
+
+theorem none (p : Addr) (m : Mem) : ZeroFill p 0 m m := fun _ => (ite_eq_right (Nat.not_lt_zero _)).symm
+
+/-- Sixteen more bytes. -/
+theorem write (h : ZeroFill p n m m') (hn : n + 16 ≤ 2 ^ 64) :
+    ZeroFill p (n + 16) m (m'.write (p + BitVec.ofNat 64 n) 16 0) := fun x => by
+  have e : (x - (p + BitVec.ofNat 64 n)).toNat < 16 ↔ n ≤ (x - p).toNat ∧ (x - p).toNat < n + 16 := by
+    rw [← BitVec.sub_sub, BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := n) (by omega_using [hn])]
+    have := (x - p).isLt
+    omega_using [hn]
+  rw [Mem.write, h x]
+  by_cases h₁ : (x - p).toNat < n
+  · rw [ite_eq_right (by rw [e]; omega_using [h₁]), ite_eq_left h₁, ite_eq_left (by omega_using [h₁])]
+  · by_cases h₂ : (x - p).toNat < n + 16
+    · rw [ite_eq_left (e.mpr ⟨by omega_using [h₁], h₂⟩), ite_eq_left h₂]; simp
+    · rw [ite_eq_right (by rw [e]; omega_using [h₂]), ite_eq_right h₁, ite_eq_right h₂]
+
+theorem frame (h : ZeroFill p n m m') {N : Nat} (hN : n ≤ N) : Frame [⟨p, N⟩] m m' := fun x hx => by
+  refine (h x).trans (ite_eq_right fun h' => hx _ (List.mem_singleton_self _) ?_)
+  simp only [Region.Contains]
+  omega_using [h', hN]
+
+/-- The words of the zeroed bytes. -/
+theorem coeffAt {N : Nat} (h : ZeroFill p (4 * N) m m') (hN : 4 * N ≤ 2 ^ 64) {t : Nat} (ht : t < N) :
+    coeffAt m' p t = 0 := by
+  refine Eq.trans (Mem.readW_congr (w := 32) (m' := fun _ => 0) fun j hj => ?_) (coeffAt_zeroMem p t)
+  rw [h, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Mem.sub_ofNat_toNat p (by omega_using [ht, hj, hN]),
+    ite_eq_left (by omega_using [ht, hj])]
+
+end ZeroFill
 
 /-- `a - b` in 64 bits, for `a, b < 2⁶³`: its sign bit says whether `a < b`. -/
 theorem sub_lsr63 {a b : BitVec 64} (ha : a.toNat < 2 ^ 63) (hb : b.toNat < 2 ^ 63) :

@@ -7,13 +7,14 @@
 vg_mldsa_hint_bit_unpack:
 	lsr x12, x4, #8
 	sub x2, x1, x12
-	movz x15, #0, lsl #0
+	lsr x8, x4, #4
 	add x9, x0, #0
 	add x10, x3, #0
-	add x8, x4, #0
+	movi v0.2d, #0
 20:
-	str w15, [x10, #0]
-	add x10, x10, #4
+	stp q0, q0, [x10, #0]
+	stp q0, q0, [x10, #32]
+	add x10, x10, #64
 	sub x8, x8, #1
 	cbnz x8, 20b
 	movz x5, #0, lsl #0
