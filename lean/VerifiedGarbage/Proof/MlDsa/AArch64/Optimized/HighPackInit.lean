@@ -63,37 +63,6 @@ theorem SetupKeep.trans {rs qs : List VReg} {s t u : State}
   rw [List.mem_append,not_or] at hr
   exact (k.vec r hr.2).trans (h.vec r hr.1)
 
-/-- Initialize the three shuffle tables and zero vector used by both packers. -/
-theorem packSetup_ok (s : State) :
-    WP isa (.block packSetup) s fun t =>
-      SetupKeep [.v28,.v29,.v24,.v25] s t ∧
-      t.v .v28=0 ∧
-      t.v .v29=ofVDwords 0x0908060504020100 0xffffffff0e0d0c0a ∧
-      t.v .v24=ofVDwords 0xffff0504ffff0100 0xffff0d0cffff0908 ∧
-      t.v .v25=ofVDwords 0xffff0706ffff0302 0xffff0f0effff0b0a := by
-  change WP isa (.block (.vop (.movi0 .v28) ::
-    ((Impl.MlKem.AArch64.movImm .x9 0x0908060504020100 ++ [.vop (.dup .d2 .v29 .x9)] ++
-      Impl.MlKem.AArch64.movImm .x9 0xffffffff0e0d0c0a ++ [.vop (.ins .d2 .v29 1 .x9)]) ++
-    (Impl.MlKem.AArch64.movImm .x9 0xffff0504ffff0100 ++ [.vop (.dup .d2 .v24 .x9)] ++
-      Impl.MlKem.AArch64.movImm .x9 0xffff0d0cffff0908 ++ [.vop (.ins .d2 .v24 1 .x9)]) ++
-    (Impl.MlKem.AArch64.movImm .x9 0xffff0706ffff0302 ++ [.vop (.dup .d2 .v25 .x9)] ++
-      Impl.MlKem.AArch64.movImm .x9 0xffff0f0effff0b0a ++ [.vop (.ins .d2 .v25 1 .x9)])))) s _
-  refine wp_vop (d := .v28) rfl fun a ha => ?_
-  rw [List.append_assoc,WP.block_append_iff]
-  refine WP.mono (pairConst_ok a .v29 _ _) fun b hb => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (pairConst_ok b .v24 _ _) fun c hc => ?_
-  refine WP.mono (pairConst_ok c .v25 _ _) fun t ht => ?_
-  have h0 : SetupKeep [.v28] s a :=
-    ⟨fun r _ => congrFun ha.gpr r,fun r hr => ha.other r (by simpa using hr),
-      ha.mem,ha.rd,ha.wr,ha.sp⟩
-  refine ⟨((h0.trans (SetupKeep.ofConst hb.1)).trans (SetupKeep.ofConst hc.1)).trans
-    (SetupKeep.ofConst ht.1),?_,?_,?_,ht.2⟩
-  · rw [ht.1.vec .v28 (by decide),hc.1.vec .v28 (by decide),hb.1.vec .v28 (by decide),ha.v]
-  · rw [ht.1.vec .v29 (by decide),hc.1.vec .v29 (by decide),hb.2]
-  · rw [ht.1.vec .v24 (by decide),hc.2]
-
-
 /-- All decomposition constants are initialized with the exact measured code. -/
 theorem constants_ok (s : State) (g : Nat) :
     WP isa (.block (constants g)) s fun t =>

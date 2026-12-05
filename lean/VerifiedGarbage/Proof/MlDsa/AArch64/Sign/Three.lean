@@ -827,7 +827,7 @@ theorem commit_dle {p : Params} (hp : Ok3 p) : DLe 1 (commit keccak.callee (prim
   have hd : DLe 1 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
     rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel,by lit_decide⟩
   have hh : DLe 1 ((primsWith keccak.callee).highPack p.γ₂) := by
-    rcases hp with rfl|rfl|rfl <;> (dsimp only [primsWith,Impl.MlDsa.AArch64.Optimized.HighPack.code]; dle_tac)
+    rcases hp with rfl|rfl|rfl <;> (dsimp only [primsWith,Impl.MlDsa.AArch64.Optimized.W1.highPack]; dle_tac)
   unfold commit Three.masks Three.hash
   dle_tac
 

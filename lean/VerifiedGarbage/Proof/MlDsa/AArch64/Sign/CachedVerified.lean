@@ -883,7 +883,7 @@ theorem cachedCommit_dle (v : Proof.Sha3.AArch64.Permutation)
     rcases hp3 with rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
   have hh : DLe 1 ((Sign.primsWith v.callee).highPack p.γ₂) := by
     rcases hp3 with rfl|rfl <;>
-    (dsimp only [Sign.primsWith,Impl.MlDsa.AArch64.Optimized.HighPack.code]; dle_tac)
+    (dsimp only [Sign.primsWith,Impl.MlDsa.AArch64.Optimized.W1.highPack]; dle_tac)
   have hc : DLe 1 Impl.MlDsa.AArch64.Sign.CommitTail.code := ⟨by decide +kernel, by lit_decide⟩
   unfold Impl.MlDsa.AArch64.Sign.Cached.commit
   dle_tac
