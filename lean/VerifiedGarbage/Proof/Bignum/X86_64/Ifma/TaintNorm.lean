@@ -33,7 +33,7 @@ namespace VG.X86_64
 def Instr.normF : Instr → Instr
   | .vop _ | .zop _ | .eop _ | .e5op _ => .eop (.vpbroadcastq (.lo .xmm0) (.lo .xmm0))
   | .movdquLoad _ m | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vbinLoad _ _ _ _ m | .vmovdqu32Load _ m
-  | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .zbcstd _ _ _ m
+  | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m
   | .vpmadd52Load _ _ _ m | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m
   | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m => .evLoad (.lo .xmm0) m.erase
   | .store m _ | .store32 m _ | .store8 m _ | .store16 m _ | .movdquStore m _ | .vmovdquStore _ m _

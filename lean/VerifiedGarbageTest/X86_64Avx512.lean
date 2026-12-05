@@ -219,6 +219,11 @@ def s5 : State := (ZOp.vpshufd .xmm5 .xmm0 0xe4).exec s
 
 #guard ((exec (.vmovdqu32Load .xmm5 { base := .rdi }) s).map (·.zmm .xmm5)) == some A
 #guard (exec (.vmovdqu32Load .xmm5 { base := .rdi, disp := 1 }) s).isNone
+-- The expected value is an Intel Xeon's.
+#guard ((exec (.vmovshdupLoad .xmm5 { base := .rdi }) s).map (·.zmm .xmm5)) ==
+  some 0x0badf00d0badf00ddeadbeefdeadbeef8899aabb8899aabb00112233001122330f1e2d3c0f1e2d3cc3d2e1f0c3d2e1f089abcdef89abcdeffedcba98fedcba98#512
+#guard (exec (.vmovshdupLoad .xmm5 { base := .rdi, disp := 1 }) s).isNone
+#guard addrs (.vmovshdupLoad .xmm5 { base := .rdi, disp := 8 }) s == [0x108]
 #guard ((exec (.vbroadcasti32x4 .xmm5 { base := .rdi, disp := 16 }) s).map (·.zmm .xmm5)) ==
   some 0x0f1e2d3c4b5a6978c3d2e1f08796a5b40f1e2d3c4b5a6978c3d2e1f08796a5b40f1e2d3c4b5a6978c3d2e1f08796a5b40f1e2d3c4b5a6978c3d2e1f08796a5b4#512
 #guard (exec (.vbroadcasti32x4 .xmm5 { base := .rdi, disp := 49 }) s).isNone
@@ -351,6 +356,8 @@ def bcstAdd (disp : Int) : Option (BitVec 512) :=
 #guard Instr.asm (.zop (.vpermq .xmm15 .xmm2 0x93)) == ["vpermq zmm15, zmm2, 147"]
 #guard Instr.asm (.vmovdqu32Load .xmm0 { base := .rsi, disp := 64 }) ==
   ["vmovdqu32 zmm0, ZMMWORD PTR [rsi+64]"]
+#guard Instr.asm (.vmovshdupLoad .xmm12 { base := .r10, disp := 1024 }) ==
+  ["vmovshdup zmm12, ZMMWORD PTR [r10+1024]"]
 #guard Instr.asm (.vmovdqu32Store { base := .rcx } .xmm14) == ["vmovdqu32 ZMMWORD PTR [rcx], zmm14"]
 #guard Instr.asm (.kLoad .rcx .xmm3 { base := .rdx, disp := 64 }) ==
   ["kmovw k1, ecx", "vmovdqu64 zmm3 {k1}{z}, ZMMWORD PTR [rdx+64]"]
@@ -388,6 +395,7 @@ def bcstAdd (disp : Int) : Option (BitVec 512) :=
 #guard isa.requires (.zop (.vpbroadcastq .xmm0 .xmm1)) == ["avx512f"]
 #guard isa.requires (.zop (.vmovdqa64 .xmm0 .xmm1)) == ["avx512f"]
 #guard isa.requires (.vmovdqu32Load .xmm0 { base := .rdi }) == ["avx512f"]
+#guard isa.requires (.vmovshdupLoad .xmm0 { base := .rdi }) == ["avx512f"]
 #guard isa.requires (.vmovdqu32Store { base := .rdi } .xmm0) == ["avx512f"]
 #guard isa.requires (.vbroadcasti32x4 .xmm0 { base := .rdi }) == ["avx512f"]
 #guard isa.requires (.kLoad .rax .xmm0 { base := .rdi }) == ["avx512f"]
@@ -541,6 +549,9 @@ example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [
 #guard Instr.encode (.vpcompressw .xmm5 .rax .xmm0) == some [[0xc5, 0xfb, 0x92, 0xc8], [0x62, 0xf2, 0xfd, 0xc9, 0x63, 0xc5]]
 #guard Instr.encode (.vpcompressw .xmm12 .r11 .xmm9) ==
   some [[0xc4, 0xc1, 0x7b, 0x92, 0xcb], [0x62, 0x52, 0xfd, 0xc9, 0x63, 0xcc]]
+#guard Instr.encode (.vmovshdupLoad .xmm0 { base := .rsi, disp := 64 }) == some [[0x62, 0xf1, 0x7e, 0x48, 0x16, 0x46, 0x01]]
+#guard Instr.encode (.vmovshdupLoad .xmm12 { base := .r10, disp := 1024 }) ==
+  some [[0x62, 0x51, 0x7e, 0x48, 0x16, 0x62, 0x10]]
 #guard Instr.encode (.popcnt .rax .rcx) == some [[0xf3, 0x48, 0x0f, 0xb8, 0xc1]]
 #guard Instr.encode (.popcnt .r11 .r9) == some [[0xf3, 0x4d, 0x0f, 0xb8, 0xd9]]
 

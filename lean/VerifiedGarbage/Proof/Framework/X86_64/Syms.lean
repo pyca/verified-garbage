@@ -34,7 +34,7 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | vmovdqu32Store m r | e5Store m r =>
     simp only [reduceExec, State.store512] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | mov _ _ | mov32 _ _ | movzx8 _ _ | movzx16 _ _ | movdquLoad _ _ | vbroadcasti128 _ _ | vmovdqu32Load _ _
-  | vbroadcasti32x4 _ _ | vbroadcasti32x4H _ _ | zbcst _ _ _ _ | vpbroadcastdZ _ _ | zbcstd _ _ _ _ | vpmadd52Load _ _ _ _ =>
+  | vbroadcasti32x4 _ _ | vbroadcasti32x4H _ _ | zbcst _ _ _ _ | vpbroadcastdZ _ _ | vmovshdupLoad _ _ | zbcstd _ _ _ _ | vpmadd52Load _ _ _ _ =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquLoad len d m | vbinLoad _ len d _ m =>
     cases len <;> simp only [reduceExec, Option.map_eq_some_iff] at h <;> obtain ⟨_, _, rfl⟩ := h <;> exact ⟨rfl, rfl, rfl, rfl⟩
