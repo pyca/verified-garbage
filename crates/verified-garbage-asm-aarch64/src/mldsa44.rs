@@ -1496,6 +1496,10 @@ pub(crate) mod vg_mldsa_canonicalize_signed;
 pub(crate) mod vg_mldsa_dot_inverse4;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_eta2_pack3.rs"]
+pub(crate) mod vg_mldsa_eta2_pack3;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_expand_mask_pair_sha3.rs"]
 pub(crate) mod vg_mldsa_expand_mask_pair_sha3;
 

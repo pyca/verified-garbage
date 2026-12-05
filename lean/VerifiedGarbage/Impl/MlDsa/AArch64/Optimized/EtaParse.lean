@@ -11,8 +11,9 @@ polynomials of `RejBoundedPoly` from `16 · count` bytes each, which are at `in`
 `sel` is 0, and 4 if not. It returns whether all three streams gave 256
 coefficients.
 
-For each stream, first the half-bytes that are accepted go to `buf`, in order
-(`compact`, 16 bytes at a time), until there are 256. Four half-bytes at a time,
+For each stream, first the half-bytes that are accepted go to its 256 bytes of
+`buf`, in order (`compact`, 16 bytes at a time), until there are 256; `EtaPack`
+packs them from there. Four half-bytes at a time,
 the bits of the accepted ones index tables in `v27`–`v30`: how many there are,
 and where the first three are (the fourth can only be the last). Then each
 half-byte is replaced by its coefficient's three bytes, with tables in
@@ -119,7 +120,8 @@ def start : List Instr :=
 def full : List Instr :=
   [.subs .x .x13 .x6 .x8, .cselc .x .x13 .x12 .x9 .hs, .addImm .x .x12 .x13 0, .addImm .x .x6 .x2 0, .movz .x .x7 16 0]
 
-def next : List Instr := [.addImm .x .x0 .x0 680, .subImm .x .x10 .x10 1]
+def next : List Instr :=
+  [.addImm .x .x0 .x0 680, .addImm .x .x2 .x2 256, .addImm .x .x8 .x8 256, .subImm .x .x10 .x10 1]
 
 def stream : Prog isa :=
   .seq (.block start) (.seq (.loop compact (.nonzero .x .x13)) (.seq (.block full)

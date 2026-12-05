@@ -7,14 +7,6 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.RowPack
 
 namespace VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Call
-variable (P : Prims)
-
-def bitPackAt (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
-  callAt "vg_mldsa_bit_pack" P.bitPack
-    [(.x0,.ptr f),(.x1,.imm a),(.x2,.imm b),(.x3,.ptr out),(.x4,.imm len)]
-
-def packSecret (p : Spec.MlDsa.Params) (r : Nat) : Prog isa :=
-  bitPackAt P (sP p r) p.η p.η (.x27,128+lenS p*r) (lenS p)
 
 /-- Row `i` of `t`, and its encodings in `pk` and `sk`. -/
 def row (p : Spec.MlDsa.Params) (i : Nat) : Prog isa :=

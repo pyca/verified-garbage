@@ -79,6 +79,14 @@ mod vg_keccak_rc_pairs;
 pub use vg_keccak_rc_pairs::VG_KECCAK_RC_PAIRS;
 
 #[rustfmt::skip]
+mod vg_mldsa_eta2_pack;
+pub use vg_mldsa_eta2_pack::VG_MLDSA_ETA2_PACK;
+
+#[rustfmt::skip]
+mod vg_mldsa_eta4_pack;
+pub use vg_mldsa_eta4_pack::VG_MLDSA_ETA4_PACK;
+
+#[rustfmt::skip]
 mod vg_mldsa_inv_folded;
 pub use vg_mldsa_inv_folded::VG_MLDSA_INV_FOLDED;
 

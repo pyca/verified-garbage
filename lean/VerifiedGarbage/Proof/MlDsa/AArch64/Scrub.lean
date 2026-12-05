@@ -899,7 +899,7 @@ private theorem keyGen_via {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p 
     · exact .refl
     · exact via_seqR (fun e => .seq .refl (.seq (.seq .refl (via_as 5 true fun _ => rfl)) .refl)) _ _
   exact .seq (.seq .refl (.seq (.seq .refl (.seq (via_shake c hs _ _) .refl)) (.seq hmat hsec)))
-    (.seq (.seq .refl (.seq .refl (.seq .refl (.seq .refl (via_shake c hs _ _))))) .refl)
+    (.seq (.seq .refl (.seq .refl (.seq .refl (via_shake c hs _ _)))) .refl)
 
 open VG.Impl.MlDsa.AArch64.Fn (messageAddrs) in
 omit hs in

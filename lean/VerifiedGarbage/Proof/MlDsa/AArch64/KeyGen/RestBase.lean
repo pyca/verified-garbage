@@ -228,23 +228,10 @@ theorem KRChk.x27 {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.
   · simp only [oT0] at hsk hr ⊢; omega_using [hnr, hsk, hi']
   · simp only [oT0] at hr ⊢; omega_using [hr, hi']
 
-theorem KR.keep {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPre p S' σ) {A : Nat → Poly}
-    {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat} {s s' : State} (h : KR p σ A S R np nj nr s)
-    {ws : List (Ptr × Nat)} (hP : PPostB S' s s' ws) (h24 : s'.gpr .x24 = s.gpr .x24) (hc : KRChk p np nj nr ws) :
-    KR p σ A S R np nj nr s' := by
-  have L := h.kc.lay hF hp
-  exact ⟨h.kc.step hF hp hP hc.kc, h24.trans h.x24, h.good, h.small,
-    fun e he => L.keepPoly hP (hc.aS e he) (h.aS e he), fun i hi => L.keepPoly hP (hc.s2 i hi) (h.s2 i hi),
-    fun j hj => L.keepPoly hP (hc.s1 j hj) (h.s1 j hj), by rw [L.keepBytes hP hc.pk0]; exact h.pk0,
-    by rw [L.keepBytes hP hc.sk0]; exact h.sk0, by rw [L.keepBytes hP hc.sk1]; exact h.sk1,
-    fun r hr => by rw [L.keepBytes hP (hc.packs r hr)]; exact h.packs r hr,
-    fun i hi => ⟨by rw [L.keepBytes hP (hc.rows i hi).1]; exact (h.rows i hi).1,
-      by rw [L.keepBytes hP (hc.rows i hi).2]; exact (h.rows i hi).2⟩⟩
-
 /-! ## `ρ` and `K` to the keys -/
 
-/-- After the copies, for some `A`, `S` and `R`. -/
-abbrev KR0 (p : Params) (σ s : State) : Prop := ∃ A S R, KR p σ A S R 0 0 0 s
+/-- After the copies, with `s₁ ‖ s₂` in `sk` since it was sampled, for some `A`, `S` and `R`. -/
+abbrev KR0 (p : Params) (σ s : State) : Prop := ∃ A S R, KR p σ A S R (p.ℓ + p.k) 0 0 s
 
 theorem b27 (o n : Nat) : ∀ w ∈ [(((.x27, o) : Ptr), n)], w.1.1 ∈ keptRegs := fun w hw => by
   rw [List.mem_singleton] at hw; subst hw; show Reg.x27 ∈ keptRegs; decide
@@ -271,9 +258,11 @@ theorem copies_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgP
       (∀ e < p.k * p.ℓ, keepB kgR (kgW p) ([((.x26, 0), 32)] ++ [((.x27, 0), 32)] ++ [((.x27, 32), 32)])
         (aP e) 1024 = true) ∧
       (∀ r < p.ℓ + p.k, keepB kgR (kgW p) ([((.x26, 0), 32)] ++ [((.x27, 0), 32)] ++ [((.x27, 32), 32)])
-        (sP p r) 1024 = true) :=
+        (sP p r) 1024 = true) ∧
+      (∀ r < p.ℓ + p.k, keepB kgR (kgW p) ([((.x26, 0), 32)] ++ [((.x27, 0), 32)] ++ [((.x27, 32), 32)])
+        (.x27, 128 + lenS p * r) (lenS p) = true) :=
     ⟨by unfold kcChk; layd, fun _ _ => by layd,
-      fun _ _ => by layd⟩
+      fun _ _ => by layd, fun _ _ => by layd⟩
   have hHX₁ : bytesAt s₁.mem (pa s₁ (sc oHX)) 128 = hxOf p σ := by
     rw [L.keepBytes hP₁ (by layd)]; exact h.k1.hx
   have hHX₂ : bytesAt s₂.mem (pa s₂ (sc oHX)) 128 = hxOf p σ := by
@@ -284,11 +273,11 @@ theorem copies_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgP
     rw [rho_eq, ← hHX₁, Proof.MlKem.bytesAt_take _ _ (show 32 ≤ 128 by decide)]
   have e2 : bytesAt s₂.mem (pa s₂ (sc (oHX + 96))) 32 = kOf p σ := by
     rw [kOf_eq, ← hHX₂, Proof.MlKem.bytesAt_slice _ _ (show 96 + 32 ≤ 128 by decide), sc_add]
-  refine ⟨A, S, s.gpr .x24, ⟨h.k1.kc.step hF hp hP hc.1, h24, hG, fun r hr => (hS r hr).2,
+  refine ⟨A, S, s.gpr .x24, ⟨h.k1.kc.step hF hp hP hc.1, h24, hG, fun r hr => (hS r hr).2.1,
     fun e he => L.keepPoly hP (hc.2.1 e he) (hA e he),
-    fun i hi => L.keepPoly hP (hc.2.2 _ (by omega_using [hi])) (hS (p.ℓ + i) (by omega_using [hi])).1,
-    fun j hj => by rw [ifn (Nat.not_lt_zero j)]; exact L.keepPoly hP (hc.2.2 j (by omega_using [hj])) (hS j (by omega_using [hj])).1,
-    ?_, ?_, ?_, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
+    fun i hi => L.keepPoly hP (hc.2.2.1 _ (by omega_using [hi])) (hS (p.ℓ + i) (by omega_using [hi])).1,
+    fun j hj => by rw [ifn (Nat.not_lt_zero j)]; exact L.keepPoly hP (hc.2.2.1 j (by omega_using [hj])) (hS j (by omega_using [hj])).1,
+    ?_, ?_, ?_, fun r hr => (L.keepBytes hP (hc.2.2.2 r hr)).trans (hS r hr).2.2, fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
   · rw [L₂.keepBytes hP₃ (by layd), L₁.keepBytes hP₂ (by layd),
       hP₁.pa (show Reg.x26 ∈ keptRegs by decide), hb₁, e1]
   · rw [L₂.keepBytes hP₃ (by layd), hP₂.pa (show Reg.x27 ∈ keptRegs by decide), hb₂, e1']

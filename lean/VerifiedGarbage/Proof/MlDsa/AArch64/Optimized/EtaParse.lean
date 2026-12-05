@@ -861,16 +861,20 @@ theorem acc_full {η : Nat} {a : Addr} {N : Nat} {r : State} {k : Nat} (hk : k �
 
 /-! ## A stream -/
 
-/-- The bytes of a stream give the polynomial at `o`, if they are enough. -/
-def Out (η : Nat) (m : Mem) (o : Addr) (L : List Byte) : Prop :=
-  ∃ b : Nat → Nat, Cf m o (fun i => coeff η (b i)) 256 ∧
-    (256 ≤ (accepted η (halves L)).length → ∀ i < 256, b i = (accepted η (halves L)).getD i 0)
+/-- The half-bytes at `p` give the polynomial at `o`, and are those that the bytes of a stream give, if these are
+enough. -/
+def Out (η : Nat) (m : Mem) (o p : Addr) (L : List Byte) : Prop :=
+  Cf m o (cf η m p) 256 ∧
+    (256 ≤ (accepted η (halves L)).length → ∀ i < 256, (m (p + BitVec.ofNat 64 i)).toNat = (accepted η (halves L)).getD i 0)
 
 /-- Whether they are enough. -/
 def enough (η : Nat) (L : List Byte) : Bool := decide (256 ≤ (accepted η (halves L)).length)
 
-/-- The registers of a stream. -/
-abbrev sRegs : List Reg := [.x0, .x1, .x5, .x6, .x7, .x10, .x12, .x13, .x14, .x15, .x16, .x17]
+/-- The registers that `stream` writes before the step to the next one. -/
+abbrev tRegs : List Reg := [.x0, .x1, .x5, .x6, .x7, .x10, .x12, .x13, .x14, .x15, .x16, .x17]
+
+/-- The registers that `stream` writes. -/
+abbrev sRegs : List Reg := .x2 :: .x8 :: tRegs
 
 /-- What a stream at `a` needs. -/
 structure SEnv (η : Nat) (a o p : Addr) (N : Nat) (s : State) : Prop where
@@ -893,9 +897,10 @@ structure SEnv (η : Nat) (a o p : Addr) (N : Nat) (s : State) : Prop where
 
 theorem stream_ok {η : Nat} (hη : η = 2 ∨ η = 4) {a o p : Addr} {N : Nat} (hE : SEnv η a o p N s) :
     WP isa stream s fun t => Keep sRegs s t ∧ Tabs η t.v ∧ Frame [⟨o, 1024⟩, ⟨p, 288⟩] s.mem t.mem ∧
-      t.gpr .x0 = a + 680#64 ∧ t.gpr .x1 = o + 1024#64 ∧ t.gpr .x10 = s.gpr .x10 - 1#64 ∧
+      t.gpr .x0 = a + 680#64 ∧ t.gpr .x1 = o + 1024#64 ∧ t.gpr .x2 = p + 256#64 ∧ t.gpr .x8 = p + 256#64 + 256#64 ∧
+      t.gpr .x10 = s.gpr .x10 - 1#64 ∧
       t.gpr .x12 = (if enough η (Spec.Sha3.bytesAt s.mem a (16 * N)) then s.gpr .x12 else 0#64) ∧
-      Out η t.mem o (Spec.Sha3.bytesAt s.mem a (16 * N)) := by
+      Out η t.mem o p (Spec.Sha3.bytesAt s.mem a (16 * N)) := by
   unfold stream
   have h1 : WP isa (.block start) s fun t => Only [.x5, .x6, .x7] s t ∧ t.gpr .x5 = a ∧ t.gpr .x6 = p ∧ t.gpr .x7 = BitVec.ofNat 64 N := by
     unfold start
@@ -909,7 +914,7 @@ theorem stream_ok {η : Nat} (hη : η = 2 ∨ η = 4) {a o p : Addr} {N : Nat} 
     by rw [hb.gpr _ (by decide), hE.x8], by rw [hb.gpr _ (by decide), hE.x9], by rw [hb.gpr _ (by decide), hE.x11]⟩
   refine WP.seq (WP.mono (compactLoop_ok hC (s := b) ⟨by rw [vb]; exact hE.tabs, fun i hi => absurd hi (Nat.not_lt_zero _),
     by rw [b5]; exact (BitVec.add_zero _).symm, by rw [b6]; exact (BitVec.add_zero _).symm, b7, Keep.refl _ _, Frame.refl _ _⟩) fun c ⟨k, hl, hk, hc, hd⟩ => ?_)
-  have kc : Keep sRegs s c := (hb.keep.trans hc.keep).mono (by simp)
+  have kc : Keep tRegs s c := (hb.keep.trans hc.keep).mono (by simp)
   have hf := acc_full (η := η) (a := a) (r := b) hk hd
   rw [hb.mem] at hf
   have hbuf := hc.buf
@@ -954,19 +959,30 @@ theorem stream_ok {η : Nat} (hη : η = 2 ∨ η = 4) {a o p : Addr} {N : Nat} 
     rw [hd'.mem] at f2
     exact (f1.mono (by simp)).trans (f2.mono (by simp))
   have hcf := he.cf
-  refine WP.mono (VG.Proof.MlKem.AArch64.WP.keepV (by rfl) (wp_addImm (by decide) fun v hv ev => wp_subImm (by decide) fun w hw ew => wp_nil
-    (Q := fun t => Only [.x0, .x10] e t ∧ t.gpr .x0 = e.gpr .x0 + 680#64 ∧ t.gpr .x10 = e.gpr .x10 - 1#64)
-    ⟨(hv.trans hw).mono (by simp), by rw [hw.gpr _ (by decide), ev], by rw [ew, hv.gpr _ (by decide)]⟩)) fun t ⟨⟨ht, t0, t10⟩, vt⟩ => ?_
-  refine ⟨(ke.trans ht.keep).mono (by simp), by rw [vt]; exact he.tabs, by rw [ht.mem]; exact fe, ?_, ?_, ?_, ?_, ?_⟩
+  refine WP.mono (VG.Proof.MlKem.AArch64.WP.keepV (by rfl) (wp_addImm (by decide) fun v hv ev => wp_addImm (by decide) fun x hx ex =>
+    wp_addImm (by decide) fun y hy ey => wp_subImm (by decide) fun w hw ew => wp_nil
+    (Q := fun t => Only [.x0, .x2, .x8, .x10] e t ∧ t.gpr .x0 = e.gpr .x0 + 680#64 ∧ t.gpr .x2 = e.gpr .x2 + 256#64 ∧
+      t.gpr .x8 = e.gpr .x8 + 256#64 ∧ t.gpr .x10 = e.gpr .x10 - 1#64)
+    ⟨(((hv.trans hx).trans hy).trans hw).mono (by simp), by rw [hw.gpr _ (by decide), hy.gpr _ (by decide), hx.gpr _ (by decide), ev],
+      by rw [hw.gpr _ (by decide), hy.gpr _ (by decide), ex, hv.gpr _ (by decide)], by rw [hw.gpr _ (by decide), ey, hx.gpr _ (by decide), hv.gpr _ (by decide)],
+      by rw [ew, hy.gpr _ (by decide), hx.gpr _ (by decide), hv.gpr _ (by decide)]⟩)) fun t ⟨⟨ht, t0, t2, t8, t10⟩, vt⟩ => ?_
+  refine ⟨(ke.trans ht.keep).mono (by simp), by rw [vt]; exact he.tabs, by rw [ht.mem]; exact fe, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [t0, he.keep.gpr _ (by decide), hd'.gpr _ (by decide), hc.keep.gpr _ (by decide), hb.gpr _ (by decide), hE.x0]
   · rw [ht.gpr _ (by decide), e1]
+  · rw [t2, ke.gpr _ (by decide), hE.x2]
+  · rw [t8, ke.gpr _ (by decide), hE.x8]
   · rw [t10, he.keep.gpr _ (by decide), hd'.gpr _ (by decide), hc.keep.gpr _ (by decide), hb.gpr _ (by decide)]
   · rw [ht.gpr _ (by decide), he.keep.gpr _ (by decide), d12]
-  · refine ⟨fun i => (d.mem (p + BitVec.ofNat 64 i)).toNat, by rw [ht.mem]; exact hcf, fun h i hi => ?_⟩
-    have hl' := hf.1.mpr h
-    change (d.mem _).toNat = _
-    rw [hd'.mem, hbuf i (by omega)]
-    exact hf.2 h i hi
+  · have hp : ∀ i < 256, e.mem (p + BitVec.ofNat 64 i) = d.mem (p + BitVec.ofNat 64 i) := fun i hi =>
+      he.frame _ fun r hr => by
+        obtain rfl := List.mem_singleton.mp hr
+        exact hE.po _ (Offset.contains_base _ (n := 1) (by omega) (by omega))
+    rw [ht.mem]
+    refine ⟨fun i hi => ?_, fun h i hi => ?_⟩
+    · rw [cf, hp i hi]; exact hcf i hi
+    · have hl' := hf.1.mpr h
+      rw [hp i hi, hd'.mem, hbuf i (by omega)]
+      exact hf.2 h i hi
 
 /-! ## The constants -/
 
@@ -1100,32 +1116,33 @@ structure Env (a o p : Addr) (N : Nat) (s : State) : Prop where
   n1 : 1 ≤ N
   n2 : N ≤ 42
   ri : InRegions (s.rd ++ s.wr) a 2040
-  rb : InRegions s.wr p 288
+  rb : InRegions s.wr p 800
   ro : InRegions s.wr o 3072
-  ap : (Region.mk a 2040).Disjoint ⟨p, 288⟩
+  ap : (Region.mk a 2040).Disjoint ⟨p, 800⟩
   ao : (Region.mk a 2040).Disjoint ⟨o, 3072⟩
-  po : (Region.mk p 288).Disjoint ⟨o, 3072⟩
-  nw : p.toNat + 288 ≤ 2 ^ 64
-  x2 : s.gpr .x2 = p
+  po : (Region.mk p 800).Disjoint ⟨o, 3072⟩
+  nw : p.toNat + 800 ≤ 2 ^ 64
   x3 : s.gpr .x3 = BitVec.ofNat 64 N
-  x8 : s.gpr .x8 = p + 256#64
   x9 : s.gpr .x9 = 0#64
   x11 : s.gpr .x11 = 7#64
 
 /-- After `j` streams. -/
 structure SInv (η : Nat) (a o p : Addr) (N : Nat) (r : State) (j : Nat) (s : State) : Prop where
   tabs : Tabs η s.v
-  out : ∀ i < j, Out η s.mem (o + BitVec.ofNat 64 (1024 * i)) (sbytes r.mem a N i)
+  out : ∀ i < j, Out η s.mem (o + BitVec.ofNat 64 (1024 * i)) (p + BitVec.ofNat 64 (256 * i)) (sbytes r.mem a N i)
   x0 : s.gpr .x0 = a + BitVec.ofNat 64 (680 * j)
   x1 : s.gpr .x1 = o + BitVec.ofNat 64 (1024 * j)
+  x2 : s.gpr .x2 = p + BitVec.ofNat 64 (256 * j)
+  x8 : s.gpr .x8 = p + BitVec.ofNat 64 (256 * j) + 256#64
   x12 : s.gpr .x12 = if (List.range j).all fun i => enough η (sbytes r.mem a N i) then 1#64 else 0#64
   keep : Keep sRegs r s
-  frame : Frame [⟨o, 3072⟩, ⟨p, 288⟩] r.mem s.mem
+  frame : Frame [⟨o, 3072⟩, ⟨p, 800⟩] r.mem s.mem
 
-theorem Out.frame {η : Nat} {m m' : Mem} {o : Addr} {L : List Byte} {rs : List Region} (h : Out η m o L) (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, (Region.mk o 1024).Disjoint r) : Out η m' o L := by
-  obtain ⟨b, hb, e⟩ := h
-  exact ⟨b, fun i hi => by rw [Arith.coeffAt_frame hf hd hi]; exact hb i hi, e⟩
+theorem Out.frame {η : Nat} {m m' : Mem} {o p : Addr} {L : List Byte} {rs : List Region} (h : Out η m o p L) (hf : Frame rs m m')
+    (hd : ∀ r ∈ rs, (Region.mk o 1024).Disjoint r) (hd' : ∀ r ∈ rs, (Region.mk p 256).Disjoint r) : Out η m' o p L := by
+  have hp : ∀ i < 256, m' (p + BitVec.ofNat 64 i) = m (p + BitVec.ofNat 64 i) := fun i hi =>
+    hf _ fun r hr => hd' r hr _ (Offset.contains_base _ (n := 1) (by omega) (by omega))
+  exact ⟨fun i hi => by rw [cf, hp i hi, Arith.coeffAt_frame hf hd hi]; exact h.1 i hi, fun e i hi => by rw [hp i hi]; exact h.2 e i hi⟩
 
 /-- The bytes of stream `j` are what they were. -/
 theorem SInv.bytes {η : Nat} {a o p : Addr} {N : Nat} {r : State} {j : Nat} (hE : Env a o p N r) (hi : SInv η a o p N r j s) (hj : j < 3) :
@@ -1139,46 +1156,54 @@ theorem SInv.bytes {η : Nat} {a o p : Addr} {N : Nat} {r : State} {j : Nat} (hE
     · exact (hE.ap.sub_left sa).sub_left d) (by have := hE.n2; omega)
 
 theorem SInv.env {η : Nat} {a o p : Addr} {N : Nat} {r : State} {j : Nat} (hE : Env a o p N r) (hi : SInv η a o p N r j s) (hj : j < 3) :
-    SEnv η (a + BitVec.ofNat 64 (680 * j)) (o + BitVec.ofNat 64 (1024 * j)) p N s where
+    SEnv η (a + BitVec.ofNat 64 (680 * j)) (o + BitVec.ofNat 64 (1024 * j)) (p + BitVec.ofNat 64 (256 * j)) N s where
   n1 := hE.n1
   n2 := hE.n2
   ri := by rw [hi.keep.rd, hi.keep.wr]; exact CallLay.inRegions_sub (off := 680 * j) (l := 680) hE.ri (by omega) (by decide)
-  rb := by rw [hi.keep.wr]; exact hE.rb
+  rb := by rw [hi.keep.wr]; exact CallLay.inRegions_sub (off := 256 * j) (l := 288) hE.rb (by omega) (by decide)
   ro := by rw [hi.keep.wr]; exact CallLay.inRegions_sub (off := 1024 * j) (l := 1024) hE.ro (by omega) (by decide)
-  ap := hE.ap.sub_left (Offset.sub_base a (d := 680 * j) (n := 680) (k := 2040) (by omega))
-  po := hE.po.sub_right (Offset.sub_base o (d := 1024 * j) (n := 1024) (k := 3072) (by omega))
-  nw := hE.nw
+  ap := (hE.ap.sub_left (Offset.sub_base a (d := 680 * j) (n := 680) (k := 2040) (by omega))).sub_right
+    (Offset.sub_base p (d := 256 * j) (n := 288) (k := 800) (by omega))
+  po := (hE.po.sub_right (Offset.sub_base o (d := 1024 * j) (n := 1024) (k := 3072) (by omega))).sub_left
+    (Offset.sub_base p (d := 256 * j) (n := 288) (k := 800) (by omega))
+  nw := by
+    have := hE.nw
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   tabs := hi.tabs
   x0 := hi.x0
   x1 := hi.x1
-  x2 := by rw [hi.keep.gpr _ (by decide), hE.x2]
+  x2 := hi.x2
   x3 := by rw [hi.keep.gpr _ (by decide), hE.x3]
-  x8 := by rw [hi.keep.gpr _ (by decide), hE.x8]
+  x8 := hi.x8
   x9 := by rw [hi.keep.gpr _ (by decide), hE.x9]
   x11 := by rw [hi.keep.gpr _ (by decide), hE.x11]
 
 theorem streamStep_ok {η : Nat} (hη : η = 2 ∨ η = 4) {a o p : Addr} {N : Nat} {r : State} {j : Nat} (hE : Env a o p N r)
     (hi : SInv η a o p N r j s) (hj : j < 3) : WP isa stream s fun t => SInv η a o p N r (j + 1) t ∧ t.gpr .x10 = s.gpr .x10 - BitVec.ofNat 64 1 := by
   have so : Region.Sub ⟨o + BitVec.ofNat 64 (1024 * j), 1024⟩ ⟨o, 3072⟩ := Offset.sub_base o (d := 1024 * j) (n := 1024) (k := 3072) (by omega)
-  refine WP.mono (stream_ok hη (hi.env hE hj)) fun t ⟨kt, vt, ft, t0, t1, t10, t12, ot⟩ => ?_
+  have sp : Region.Sub ⟨p + BitVec.ofNat 64 (256 * j), 288⟩ ⟨p, 800⟩ := Offset.sub_base p (d := 256 * j) (n := 288) (k := 800) (by omega)
+  refine WP.mono (stream_ok hη (hi.env hE hj)) fun t ⟨kt, vt, ft, t0, t1, t2, t8, t10, t12, ot⟩ => ?_
   rw [hi.bytes hE hj] at t12 ot
-  refine ⟨⟨vt, fun i hi' => ?_, ?_, ?_, ?_, (hi.keep.trans kt).mono (by simp), ?_⟩, t10⟩
+  refine ⟨⟨vt, fun i hi' => ?_, ?_, ?_, ?_, ?_, ?_, (hi.keep.trans kt).mono (by simp), ?_⟩, t10⟩
   · by_cases e : i = j
     · subst e; exact ot
-    · refine (hi.out i (by omega)).frame ft fun r hr => ?_
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+    · refine (hi.out i (by omega)).frame ft (fun r hr => ?_) fun r hr => ?_ <;>
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr <;> rcases hr with rfl | rfl
       · exact Offset.disjoint o (by omega) (by omega) (by omega)
-      · exact (hE.po.sub_right (Offset.sub_base o (d := 1024 * i) (n := 1024) (k := 3072) (by omega))).symm
+      · exact ((hE.po.sub_right (Offset.sub_base o (d := 1024 * i) (n := 1024) (k := 3072) (by omega))).sub_left sp).symm
+      · exact (hE.po.sub_right so).sub_left (Offset.sub_base p (d := 256 * i) (n := 256) (k := 800) (by omega))
+      · exact Offset.disjoint p (by omega) (by omega) (by omega)
   · rw [t0, Offset.add_add_eq _ (show 680 * j + 680 = 680 * (j + 1) by omega)]
   · rw [t1, Offset.add_add_eq _ (show 1024 * j + 1024 = 1024 * (j + 1) by omega)]
+  · rw [t2, Offset.add_add_eq _ (show 256 * j + 256 = 256 * (j + 1) by omega)]
+  · rw [t8, Offset.add_add_eq _ (show 256 * j + 256 = 256 * (j + 1) by omega)]
   · rw [t12, hi.x12, List.range_succ, List.all_append, List.all_cons, List.all_nil, Bool.and_true]
     cases enough η (sbytes r.mem a N j) <;> cases (List.range j).all fun i => enough η (sbytes r.mem a N i) <;> rfl
   · refine hi.frame.trans (ft.sub fun r hr => ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self .., so⟩
-    · exact ⟨⟨p, 288⟩, by simp, fun _ h => h⟩
+    · exact ⟨⟨p, 800⟩, by simp, sp⟩
 
 open VG.Proof.AesGcm.AArch64 (rel_seq rel_taint rel_ite ct_of Eq2 TT)
 
@@ -1359,33 +1384,35 @@ abbrev ct (σ : State) : Nat := (σ.gpr .x3).toNat
 /-- The streams, the polynomials and the buffer may not overlap. -/
 structure Pre (σ : State) : Prop where
   rd : σ.rd = [⟨σ.gpr .x0, 2040⟩]
-  wr : σ.wr = [⟨σ.gpr .x1, 3072⟩, ⟨σ.gpr .x2, 288⟩]
+  wr : σ.wr = [⟨σ.gpr .x1, 3072⟩, ⟨σ.gpr .x2, 800⟩]
   ao : (Region.mk (σ.gpr .x0) 2040).Disjoint ⟨σ.gpr .x1, 3072⟩
-  ap : (Region.mk (σ.gpr .x0) 2040).Disjoint ⟨σ.gpr .x2, 288⟩
-  po : (Region.mk (σ.gpr .x2) 288).Disjoint ⟨σ.gpr .x1, 3072⟩
-  nw : (σ.gpr .x2).toNat + 288 ≤ 2 ^ 64
+  ap : (Region.mk (σ.gpr .x0) 2040).Disjoint ⟨σ.gpr .x2, 800⟩
+  po : (Region.mk (σ.gpr .x2) 800).Disjoint ⟨σ.gpr .x1, 3072⟩
+  nw : (σ.gpr .x2).toNat + 800 ≤ 2 ^ 64
   n1 : 1 ≤ ct σ
   n2 : ct σ ≤ 42
   eta : et σ = 2 ∨ et σ = 4
 
 /-- Every stream gives a polynomial, and the result says whether all were enough. -/
 structure Result (σ t : State) : Prop where
-  out : ∀ i < 3, Out (et σ) t.mem (σ.gpr .x1 + BitVec.ofNat 64 (1024 * i)) (sbytes σ.mem (σ.gpr .x0) (ct σ) i)
+  out : ∀ i < 3, Out (et σ) t.mem (σ.gpr .x1 + BitVec.ofNat 64 (1024 * i)) (σ.gpr .x2 + BitVec.ofNat 64 (256 * i))
+    (sbytes σ.mem (σ.gpr .x0) (ct σ) i)
   x0 : t.gpr .x0 = if (List.range 3).all fun i => enough (et σ) (sbytes σ.mem (σ.gpr .x0) (ct σ) i) then 1#64 else 0#64
 
 variable {σ τ : State}
 
 theorem start_ok (hp : Pre σ) : WP isa init σ fun t => Env (σ.gpr .x0) (σ.gpr .x1) (σ.gpr .x2) (ct σ) t ∧
     SInv (et σ) (σ.gpr .x0) (σ.gpr .x1) (σ.gpr .x2) (ct σ) t 0 t ∧ t.mem = σ.mem ∧ t.sp = σ.sp ∧ t.gpr .x10 = 3#64 := by
-  refine WP.mono (init_ok hp.eta (by simp [et])) fun t ⟨kt, vt, mt, t8, t9, t10, t11, t12⟩ => ⟨⟨hp.n1, hp.n2, ?_, ?_, ?_, hp.ap, hp.ao, hp.po, hp.nw, kt.gpr _ (by decide),
-    ?_, ?_, t9, t11⟩, ⟨vt, fun _ h => absurd h (Nat.not_lt_zero _), ?_, ?_, ?_, Keep.refl _ _, Frame.refl _ _⟩, mt, kt.sp, t10⟩
+  refine WP.mono (init_ok hp.eta (by simp [et])) fun t ⟨kt, vt, mt, t8, t9, t10, t11, t12⟩ => ⟨⟨hp.n1, hp.n2, ?_, ?_, ?_, hp.ap, hp.ao, hp.po, hp.nw,
+    ?_, t9, t11⟩, ⟨vt, fun _ h => absurd h (Nat.not_lt_zero _), ?_, ?_, ?_, ?_, ?_, Keep.refl _ _, Frame.refl _ _⟩, mt, kt.sp, t10⟩
   · rw [kt.rd, kt.wr, hp.rd]; exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _), Region.contains_self _ _⟩
-  · rw [kt.wr, hp.wr]; exact ⟨⟨σ.gpr .x2, 288⟩, by simp, Region.contains_self _ _⟩
+  · rw [kt.wr, hp.wr]; exact ⟨⟨σ.gpr .x2, 800⟩, by simp, Region.contains_self _ _⟩
   · rw [kt.wr, hp.wr]; exact ⟨_, List.mem_cons_self .., Region.contains_self _ _⟩
   · rw [kt.gpr _ (by decide), BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  · rw [t8]
   · rw [kt.gpr _ (by decide)]; exact (BitVec.add_zero _).symm
   · rw [kt.gpr _ (by decide)]; exact (BitVec.add_zero _).symm
+  · rw [kt.gpr _ (by decide)]; exact (BitVec.add_zero _).symm
+  · rw [t8]; exact congrArg (· + 256#64) (BitVec.add_zero _).symm
   · rw [t12]; rfl
 
 theorem code_ok (hp : Pre σ) : WP isa code σ (Result σ) := by
@@ -1468,18 +1495,22 @@ theorem small_inj {η : Nat} (hη : η ≤ 4) {a b : IPoly} (ha : KeyGen.Small �
 
 /-- A stream's polynomial is small, and is that of the seed if the stream was enough; if not, `RejBoundedPoly`
 fails within it. -/
-theorem Out.poly {η : Nat} (hη : η = 2 ∨ η = 4) {m : Mem} {o : Addr} {ρ : List Byte} {B : Nat} (h : Out η m o (H ρ B)) :
-    ∃ x : IPoly, PolyIs m o (toRq x) ∧ KeyGen.Small η x ∧
+theorem Out.poly {η : Nat} (hη : η = 2 ∨ η = 4) {m : Mem} {o p : Addr} {ρ : List Byte} {B : Nat} (h : Out η m o p (H ρ B)) :
+    ∃ x : IPoly, PolyIs m o (toRq x) ∧ KeyGen.Small η x ∧ (∀ i : Fin 256, x[i] = coeffI η (m (p + BitVec.ofNat 64 i)).toNat) ∧
       (enough η (H ρ B) = true → rejBoundedPoly η B ρ = some x) ∧
       (enough η (H ρ B) = false → ∀ B' ≤ B, rejBoundedPoly η B' ρ = none) := by
-  obtain ⟨b, hb, he⟩ := h
+  obtain ⟨hb, he⟩ := h
+  unfold cf at hb
+  generalize hbe : (fun i => (m (p + BitVec.ofNat 64 i)).toNat) = b
+  have hbi (i : Nat) : (m (p + BitVec.ofNat 64 i)).toNat = b i := congrFun hbe i
+  simp only [hbi] at hb he ⊢
   have hs : KeyGen.Small η (Vector.ofFn fun i : Fin 256 => coeffI η (b i)) := fun c hc => by
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hc
     rw [Vector.getElem_toList, Vector.getElem_ofFn]
     exact (coeffI_ok hη _).2
   have hg : ∀ i < 256, (toRq (Vector.ofFn fun i : Fin 256 => coeffI η (b i)))[i]! = ofInt (coeffI η (b i)) := fun i hi => by
     rw [toRq, getElem!_pos (Vector.map ofInt _) i hi, Vector.getElem_map, Vector.getElem_ofFn]
-  refine ⟨_, Arith.polyIs_of_toNat fun i hi => ?_, hs, fun hf => ?_, fun hf B' hB => rejBounded_none η hB ?_⟩
+  refine ⟨_, Arith.polyIs_of_toNat fun i hi => ?_, hs, fun i => Vector.getElem_ofFn i.isLt, fun hf => ?_, fun hf B' hB => rejBounded_none η hB ?_⟩
   · rw [hg i hi, (coeffI_ok hη _).1]; exact hb i hi
   · have hl := of_decide_eq_true hf
     have e := rejBounded_some η (ρ := ρ) (B := B) (by rw [rbFold_length hη]; omega_using [hl])
@@ -1528,14 +1559,14 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr Arg sc callAt)
 
 /-- The streams at `a`, the polynomials at `o` and the buffer at `w`. -/
 def callChk (rbs wbs : List (Reg × Nat)) (a o w : Nat) : Bool :=
-  inB (rbs ++ wbs) (sc a) 2040 && inB wbs (sc o) 3072 && inB wbs (sc w) 288 &&
-  sepB rbs wbs (sc a) 2040 (sc o) 3072 && sepB rbs wbs (sc a) 2040 (sc w) 288 && sepB rbs wbs (sc w) 288 (sc o) 3072
+  inB (rbs ++ wbs) (sc a) 2040 && inB wbs (sc o) 3072 && inB wbs (sc w) 800 &&
+  sepB rbs wbs (sc a) 2040 (sc o) 3072 && sepB rbs wbs (sc a) 2040 (sc w) 800 && sepB rbs wbs (sc w) 800 (sc o) 3072
 
 abbrev callArgs (a o w n η : Nat) : List (Reg × Arg) :=
   [(.x0, .ptr (sc a)), (.x1, .ptr (sc o)), (.x2, .ptr (sc w)), (.x3, .imm n), (.x4, .imm (η - 2))]
 
 abbrev callReads (s : State) (a : Nat) : List Region := [⟨pa s (sc a), 2040⟩]
-abbrev callOuts (s : State) (o w : Nat) : List Region := [⟨pa s (sc o), 3072⟩, ⟨pa s (sc w), 288⟩]
+abbrev callOuts (s : State) (o w : Nat) : List Region := [⟨pa s (sc o), 3072⟩, ⟨pa s (sc w), 800⟩]
 
 variable {a o w n η : Nat}
 
@@ -1591,22 +1622,24 @@ abbrev inBytes (s : State) (a n i : Nat) : List Byte := Spec.Sha3.bytesAt s.mem 
 theorem call_ok (L : Lay S rbs wbs s) (hc : callChk rbs wbs a o w = true) (nm : String) (h1n : 1 ≤ n) (hn : n ≤ 42)
     (hη : η = 2 ∨ η = 4) :
     WP isa (callAt nm code (callArgs a o w n η)) s fun u =>
-      PPostB S s u [(sc o, 3072), (sc w, 288)] ∧ (∀ i < 3, Out η u.mem (pa u (sc (o + 1024 * i))) (inBytes s a n i)) ∧
+      PPostB S s u [(sc o, 3072), (sc w, 800)] ∧ (∀ i < 3, Out η u.mem (pa u (sc (o + 1024 * i))) (pa u (sc (w + 256 * i))) (inBytes s a n i)) ∧
       u.gpr .x0 = (if (List.range 3).all fun i => enough η (inBytes s a n i) then 1#64 else 0#64) ∧
       u.gpr .x24 = s.gpr .x24 := by
   have cv := call_cov L hc
   refine WP.mono (callAt_ok L.s64 (callee S) callArgs_ok (by simp [callArgs])
     (fun s1 h1 => call_pre L hc h1n hn hη h1) cv.1 cv.2) fun u ⟨hP, s1, h1, hq⟩ => ?_
-  have hu : PPostB S s u [(sc o, 3072), (sc w, 288)] := hP.b
+  have hu : PPostB S s u [(sc o, 3072), (sc w, 800)] := hP.b
   have I := callIn hn hη h1 (callReads s a) (callOuts s o w)
   obtain ⟨o1, o0⟩ := hq
   have e (i : Nat) : pa s (sc a) + BitVec.ofNat 64 (680 * i) = pa s (sc (a + 680 * i)) := by
     rw [pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
   have e' (i : Nat) : pa s (sc o) + BitVec.ofNat 64 (1024 * i) = pa s (sc (o + 1024 * i)) := by
     rw [pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
-  simp only [I.ct, I.et, I.x0, I.x1, I.mem, sbytes, e, e'] at o1 o0
+  have e'' (i : Nat) : pa s (sc w) + BitVec.ofNat 64 (256 * i) = pa s (sc (w + 256 * i)) := by
+    rw [pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
+  simp only [I.ct, I.et, I.x0, I.x1, I.x2, I.mem, sbytes, e, e', e''] at o1 o0
   refine ⟨hu, fun i hi => ?_, o0, hP.cs .x24 (by decide) (by decide)⟩
-  rw [hu.pa (by simp [keptRegs])]
+  rw [hu.pa (by simp [keptRegs]), hu.pa (by simp [keptRegs])]
   exact o1 i hi
 
 theorem call_tr (hc : callChk rbs wbs a o w = true) (nm : String) (h1n : 1 ≤ n) (hn : n ≤ 42) (hη : η = 2 ∨ η = 4)
