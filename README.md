@@ -2946,7 +2946,7 @@ The tables are generated from the code by `ci/algorithms_table.py`.
   is nothing secret; a few leak values computed from secrets by SHAKE:
   ML-DSA key generation leaks `ρ` (from `H(ξ ‖ k ‖ ℓ)`) and which
   half-bytes of the `ρ′`-derived stream `ExpandS` rejects; ML-DSA signing
-  leaks each iteration's commitment hash `c̃`, whether it was rejected, and
+  leaks each iteration's commitment hash `c̃`, how it was rejected, if it was, and
   the hint of the signature;
   ML-KEM key generation leaks `ρ` (from `G(d ‖ k)`)
   (`Spec/MlDsa/Contract.lean`, `Spec/MlKem/Contract.lean`). `ρ` is part of
