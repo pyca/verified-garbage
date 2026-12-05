@@ -115,6 +115,7 @@ tactic_template "s16_ctl " v:ident c:ident S:ident hK:ident : tactic =>
     | with_reducible exact ($hK).dec.ctl | with_reducible exact ($S).mxcsr
     | (closed16_in $v $c; decide +kernel) | (code_whnf; closed16_in $v $c; decide +kernel)
     | with_reducible exact ($v).prfs_ctl _ _ _ _ | with_reducible exact ($v).arith.cbd16.ctl
+    | with_reducible exact S8.fin_ctl _ | with_reducible exact S8.fin3_ctl _
     | (code_whnf; with_reducible apply ctlOk_seq) | (code_whnf; with_reducible apply ctlOk_ite)
     | (code_whnf; with_reducible apply ctlOk_call)))
 
@@ -148,6 +149,9 @@ theorem xdLe_callee {k : Nat} {kk : Contract isa} {c : Prog isa} (h : CalleeOk k
 theorem xdLe_s16 {k : Nat} {c : Prog isa} (S : S16Ok c) (hk : 24 ≤ k) : xdLe k c = true :=
   xdLe_of_le (by rw [x86_64Depth_noSp S.nosp]; have := S.depth_le; omega_using [hk, this])
 
+theorem xdLe_s8 {k : Nat} {K : Contract isa} {c : Prog isa} (S : S8.FnOk K c) (hk : 24 ≤ k) : xdLe k c = true :=
+  xdLe_of_le (by rw [x86_64Depth_noSp S.nosp]; have := S.depth_le; omega_using [hk, this])
+
 theorem xdLe_prfs {k : Nat} (v : Sample4Impl) (N₀ n o wl : Nat) (hk : 16 ≤ k) :
     xdLe k (v.callee.prfs N₀ n o wl) = true :=
   xdLe_of_le (Nat.le_trans (v.prfs_xd N₀ n o wl) hk)
@@ -165,6 +169,7 @@ tactic_template "s16_xd " v:ident c:ident S:ident hK:ident : tactic =>
     | with_reducible apply xdLe_callee ($hK).dec | with_reducible apply xdLe_s16 $S (by decide)
     | (code_whnf; closed16_in $v $c; decide +kernel)
     | with_reducible apply xdLe_prfs $v _ _ _ _ (by decide) | with_reducible apply xdLe_callee ($v).arith.cbd16
+    | with_reducible apply xdLe_s8 (S8.fin_fn _) (by decide) | with_reducible apply xdLe_s8 (S8.fin3_fn _) (by decide)
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
     | (code_whnf; with_reducible apply xdLe_call)))
 
@@ -178,6 +183,7 @@ tactic_template "s16_sp " v:ident c:ident S:ident hK:ident : tactic =>
     | (closed16_in $v $c; exact Code.all_of_spTest (by decide +kernel))
     | (code_whnf; closed16_in $v $c; exact Code.all_of_spTest (by decide +kernel))
     | with_reducible exact ($v).prfs_sp _ _ _ _ | with_reducible exact ($v).arith.cbd16.sp
+    | with_reducible exact S8.fin_sp _ | with_reducible exact S8.fin3_sp _
     | (code_whnf; with_reducible apply all_seq) | (code_whnf; with_reducible apply all_ite)
     | (code_whnf; with_reducible apply all_call)))
 

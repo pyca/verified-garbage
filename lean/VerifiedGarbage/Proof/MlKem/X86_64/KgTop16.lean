@@ -88,8 +88,8 @@ theorem quad_tr {n : String} {c : Prog isa} (v : S16Ok c) {q : Nat} (hq : q < K.
       ⟨h₁.a.sb, fun _ h => absurd h (Nat.not_lt_zero _)⟩,
       ⟨h₂.a.sb.trans (rho_pub pub).symm, fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
 
-theorem oct_tr (hk : K.L.k = 4) {q : Nat} (hq : q < 2) :
-    RelCT isa (R K.L (KB16 K (8 * q))) (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW) fun _ _ => True := by
+theorem oct_tr {cm : Bool} (hk : K.L.k = 4) {q : Nat} (hq : q < 2) :
+    RelCT isa (R K.L (KB16 K (8 * q))) (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW cm) fun _ _ => True := by
   have hc := W.ko hk q hq
   simp only [koChk, Bool.and_eq_true] at hc
   exact rel2_of (RelCT.exists_ fun ρ => oct16_tr (ρ := ρ) (kgB_bases K.L) (.of hc.1) (by omega_using [hq])
@@ -98,8 +98,8 @@ theorem oct_tr (hk : K.L.k = 4) {q : Nat} (hq : q < 2) :
       kc_lrel W p₁ p₂ pub h₁.a.kc h₂.a.kc, ⟨h₁.a.sb, fun _ h => absurd h (Nat.not_lt_zero _)⟩,
       ⟨h₂.a.sb.trans (rho_pub pub).symm, fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
 
-theorem samples_tr (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) :
-    RelCT isa (R K.L (KB16 K 0)) (mat K s8 (n, c)) (R K.L (KB16 K (K.L.k * K.L.k))) :=
+theorem samples_tr {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) :
+    RelCT isa (R K.L (KB16 K 0)) (mat K s8 (n, c) cm) (R K.L (KB16 K (K.L.k * K.L.k))) :=
   mat_tr' s8 (n, c) (R := fun e => R K.L (KB16 K e))
     (fun _ he he' => relInv (fun _ _ hp hs => sample_step W hp he he' hs) (sample_tr W he he'))
     (fun _ hq => relInv (fun _ _ hp hs => quad_step W hp v hq hs) (quad_tr W v hq))

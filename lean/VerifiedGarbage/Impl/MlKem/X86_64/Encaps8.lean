@@ -28,8 +28,8 @@ open DecapsJ8 (kJ seven three)
 variable (K : Kem16)
 
 /-- `ρ` to `SB`, `Â` and `H(ek)` to `H`. -/
-def mat (n : String) (b : Prog isa) : Prog isa :=
-  .seq (copy (sc oSB) (.r14, 384 * K.L.k) 32) (.seq (.block (hzero (kJ K))) (.seq (hblk (kJ K) 0) (.seq (seven K 0)
+def mat (n : String) (b : Prog isa) (c : Bool := false) : Prog isa :=
+  .seq (copy (sc oSB) (.r14, 384 * K.L.k) 32) (.seq (.block (hzero (kJ K))) (.seq (hblk (kJ K) 0) (.seq (seven K 0 c)
     (.seq (seqR (fun i => .seq (hblk (kJ K) (i + 1)) (three K n b (7 + 3 * i))) 0 3) (copy (sc oH) (sc (oHS (kJ K))) 32)))))
 
 end Encaps8
@@ -37,7 +37,7 @@ end Encaps8
 /-- The encapsulation of the parameter set of `K`, hashing the key, with eight Keccak states, with the fragment `b`
 of the implementation `c`. -/
 def kemEncaps8 (K : Kem16) (c : Callee4) (b : Prog isa) : Prog isa :=
-  .seq (.block Encaps.pro) (.seq (Encaps8.mat K c.hashName b) (.seq EncapsH.hashes
+  .seq (.block Encaps.pro) (.seq (Encaps8.mat K c.hashName b c.cmp) (.seq EncapsH.hashes
     (.seq (ifOk (Top16.encRest K c (.r14, 0) (.r13, 0))) (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi)))))
 
 /-- The encapsulation of an implementation with a 16-bit sampler `p` and a

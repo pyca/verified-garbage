@@ -1334,18 +1334,18 @@ def finK : Contract isa where
   pub := sample4K.pub
 
 /-- `fin`, its calls inlined. -/
-abbrev finI : Prog isa := .seq (.block pro) (fin4 true true)
+abbrev finI (c : Bool) : Prog isa := .seq (.block pro) (fin4 true true (c := c))
 
 theorem proT_ok {σ : State} (hp : finK.pre σ) : WP isa (.block pro) σ (S4.SqTW true σ 0 3) := by
   refine WP.mono (SH.proF_ok (S4.preW_of hp.1)) fun s ⟨h, f⟩ => ?_
   have q := hp.2.frame (by decide) (by decide) f (by simpa using Offset.base_disjoint (σ.gpr .rdx) (by decide) (by decide))
   exact ⟨h.env, h.r14, q.rc, by rw [Nat.zero_add]; exact q.lanes, fun k hk p hp => by rw [Nat.mul_zero, Nat.zero_add]; exact q.buf k hk p hp⟩
 
-theorem finI_correct (σ : State) (hp : finK.pre σ) : ∃ t s', Exec isa finI σ t s' ∧ abiPreserved σ s' ∧ finK.post σ s' := by
+theorem finI_correct (c : Bool) (σ : State) (hp : finK.pre σ) : ∃ t s', Exec isa (finI c) σ t s' ∧ abiPreserved σ s' ∧ finK.post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (proT_ok hp) fun _ h => S4.fin4_ok (S4.preW_of hp.1) h)
-  exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases c <;> decide +kernel) he hF.2, hF.1⟩
 
-theorem finI_ct : ConstantTime isa finK.pre finK.pub finI := by
+theorem finI_ct (c : Bool) : ConstantTime isa finK.pre finK.pub (finI c) := by
   have h : RelCT isa (Rel2 finK.pre finK.pub fun σ s => s = σ) (.block pro) (S4.R4W true fun σ s => S4.SqTW true σ 0 3 s) :=
     RelCT.mono (relInv (I' := fun σ s => S4.SqTW true σ 0 3 s) (fun σ s hp h => by subst h; exact proT_ok hp)
       (taintRel [.rdi, .rsi, .rdx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
@@ -1363,7 +1363,7 @@ def fin3K : Contract isa where
   pub := sample4K.pub
 
 /-- `fin3`, its calls inlined. -/
-abbrev fin3I : Prog isa := .seq (.block pro) (Impl.MlKem.X86_64.Sample4.sampleTail true true)
+abbrev fin3I (c : Bool) : Prog isa := .seq (.block pro) (Impl.MlKem.X86_64.Sample4.sampleTail true true (c := c))
 
 /-- The fourth state at the start. -/
 abbrev Y3 (σ : State) : Spec.Sha3.State := laneS σ.mem (σ.gpr .rdx) 3
@@ -1379,12 +1379,12 @@ theorem pro3_ok {σ : State} (hp : fin3K.pre σ) : WP isa (.block pro) σ fun s 
   · rw [show k = 3 by omega_arith, SH.L3_three, laneS_get hi]
     exact f.readW (Region.contains_self _ _) (fun r hr => (hd r hr).sub_left (Offset.sub_base _ (d := 32 * i + 8 * 3) (by simp only [oSave]; omega_arith))) (by decide)
 
-theorem fin3I_correct (σ : State) (hp : fin3K.pre σ) : ∃ t s', Exec isa fin3I σ t s' ∧ abiPreserved σ s' ∧ fin3K.post σ s' := by
+theorem fin3I_correct (c : Bool) (σ : State) (hp : fin3K.pre σ) : ∃ t s', Exec isa (fin3I c) σ t s' ∧ abiPreserved σ s' ∧ fin3K.post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro3_ok hp) fun _ h =>
-    SH.run3G_ok (fast := true) (H := fun _ => True) (S4.preW_of hp.1) h.1 trivial fun _ _ _ => trivial)
-  exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he hF.2.2, hF.1⟩
+    SH.run3G_ok (fast := true) (c := c) (H := fun _ => True) (S4.preW_of hp.1) h.1 trivial fun _ _ _ => trivial)
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases c <;> decide +kernel) he hF.2.2, hF.1⟩
 
-theorem fin3I_ct : ConstantTime isa fin3K.pre fin3K.pub fin3I := by
+theorem fin3I_ct (c : Bool) : ConstantTime isa fin3K.pre fin3K.pub (fin3I c) := by
   have h : RelCT isa (Rel2 fin3K.pre fin3K.pub fun σ s => s = σ) (.block pro) (S4.R4W true fun σ s => SH.SqY true σ (Y3 σ) 0 3 s ∧ True) :=
     RelCT.mono (relInv (I' := fun σ s => SH.SqY true σ (Y3 σ) 0 3 s ∧ True) (fun σ s hp h => by subst h; exact pro3_ok hp)
       (taintRel [.rdi, .rsi, .rdx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
@@ -1413,15 +1413,16 @@ structure FnOk (K : Contract isa) (c : Prog isa) : Prop where
 abbrev prfJC : Prog isa := Impl.MlKem.X86_64.Sample4.prfJ true (Impl.MlKem.X86_64.Sample4.squeezeCall true)
 
 /-- The checks of the functions' instructions, at once. -/
-theorem checks8 : Sample4Impl.codeChecks start = true ∧ (Sample4Impl.codeChecks squeeze8 = true ∧ squeeze8.InlineOkN 1 = true) ∧
-    (Sample4Impl.codeChecks fin = true ∧ fin.InlineOkN 2 = true) ∧ (Sample4Impl.codeChecks squeezeG8 = true ∧ squeezeG8.InlineOkN 1 = true) ∧
-    (Sample4Impl.codeChecks fin3 = true ∧ fin3.InlineOkN 2 = true) ∧ (Sample4Impl.codeChecks squeezeJ8 = true ∧ squeezeJ8.InlineOkN 1 = true) ∧
+theorem checks8 (c : Bool) : Sample4Impl.codeChecks start = true ∧ (Sample4Impl.codeChecks squeeze8 = true ∧ squeeze8.InlineOkN 1 = true) ∧
+    (Sample4Impl.codeChecks (fin c) = true ∧ (fin c).InlineOkN 2 = true) ∧ (Sample4Impl.codeChecks squeezeG8 = true ∧ squeezeG8.InlineOkN 1 = true) ∧
+    (Sample4Impl.codeChecks (fin3 c) = true ∧ (fin3 c).InlineOkN 2 = true) ∧ (Sample4Impl.codeChecks squeezeJ8 = true ∧ squeezeJ8.InlineOkN 1 = true) ∧
     Sample4Impl.codeChecks prfJC = true ∧ prfJC.InlineOkN 2 = true := by
-  have h : (Sample4Impl.codeChecksB start && ((Sample4Impl.codeChecksB squeeze8 && squeeze8.InlineOkN 1) &&
-      ((Sample4Impl.codeChecksB fin && fin.InlineOkN 2) && ((Sample4Impl.codeChecksB squeezeG8 && squeezeG8.InlineOkN 1) &&
-      ((Sample4Impl.codeChecksB fin3 && fin3.InlineOkN 2) && ((Sample4Impl.codeChecksB squeezeJ8 && squeezeJ8.InlineOkN 1) &&
+  have h : ([false, true].all fun c => Sample4Impl.codeChecksB start && ((Sample4Impl.codeChecksB squeeze8 && squeeze8.InlineOkN 1) &&
+      ((Sample4Impl.codeChecksB (fin c) && (fin c).InlineOkN 2) && ((Sample4Impl.codeChecksB squeezeG8 && squeezeG8.InlineOkN 1) &&
+      ((Sample4Impl.codeChecksB (fin3 c) && (fin3 c).InlineOkN 2) && ((Sample4Impl.codeChecksB squeezeJ8 && squeezeJ8.InlineOkN 1) &&
       (Sample4Impl.codeChecksB prfJC && prfJC.InlineOkN 2))))))) = true := by
     decide +kernel
+  have h := List.all_eq_true.mp h c (by cases c <;> decide)
   simp only [Bool.and_eq_true] at h
   obtain ⟨h₁, ⟨h₂, i₂⟩, ⟨h₃, i₃⟩, ⟨h₄, i₄⟩, ⟨h₅, i₅⟩, ⟨h₆, i₆⟩, h₇, i₇⟩ := h
   exact ⟨Sample4Impl.codeChecks_of_B h₁, ⟨Sample4Impl.codeChecks_of_B h₂, i₂⟩, ⟨Sample4Impl.codeChecks_of_B h₃, i₃⟩,
@@ -1431,7 +1432,7 @@ theorem FnOk.of {K : Contract isa} {c : Prog isa} (hc : Sample4Impl.codeChecks c
     (ok : ∀ s, K.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ K.post s s') (ct : ConstantTime isa K.pre K.pub c) : FnOk K c :=
   ⟨ok, ct, (Sample4Impl.codeChecks_spec hc).1, (Sample4Impl.codeChecks_spec hc).2.1⟩
 
-theorem start_fn : FnOk startK start := .of checks8.1 start_correct start_ct
+theorem start_fn : FnOk startK start := .of (checks8 false).1 start_correct start_ct
 
 /-- A function that calls one that calls none: it meets `K` if its code with the call inlined does,
 and `K` reads only buffers apart from the return address. -/
@@ -1446,7 +1447,7 @@ theorem FnOk.ofCall {K : Contract isa} {c ci : Prog isa} (hc : Sample4Impl.codeC
 
 theorem squeeze8_fn {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34) (hB : ∀ k, (BB k).length = 34) :
     FnOk (squeeze8K BA BB) squeeze8 := by
-  refine .ofCall checks8.2.1.1 checks8.2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, ha, hb⟩, _⟩ r h => ?_) (fun _ _ h => h.2.2)
+  refine .ofCall (checks8 false).2.1.1 (checks8 false).2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, ha, hb⟩, _⟩ r h => ?_) (fun _ _ h => h.2.2)
     (fun s b b' ⟨_, _, _, ⟨_, _, ha, hb⟩, _⟩ f ⟨pa, pb⟩ => ⟨pa.frame (by decide) (by decide) f (below8 ha), pb.frame (by decide) (by decide) f (below8 hb)⟩)
     (squeeze8_correct hA hB) squeeze8_ct
   rw [hr, hw] at h
@@ -1456,7 +1457,7 @@ theorem squeeze8_fn {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34)
 
 theorem squeezeG8_fn {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34) (hB : ∀ k, (BB k).length = 34) :
     FnOk (squeezeG8K BA BB) squeezeG8 := by
-  refine .ofCall checks8.2.2.2.1.1 checks8.2.2.2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, ha, hb⟩, ⟨hs, _⟩, _⟩ r h => ?_) (fun _ _ h => h.2)
+  refine .ofCall (checks8 false).2.2.2.1.1 (checks8 false).2.2.2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, ha, hb⟩, ⟨hs, _⟩, _⟩ r h => ?_) (fun _ _ h => h.2)
     (fun s b b' ⟨_, _, _, ⟨_, _, ha, hb⟩, _⟩ f ⟨⟨pa, pb⟩, ka, oa, ob⟩ =>
       ⟨⟨pa.frame (by decide) (by decide) f (below8 ha), pb.frame (by decide) (by decide) f (below8 hb)⟩, ka.frame f (below8' ha),
         oa.frame (by decide) f (below8' ha), ob.frame (by decide) f (below8' hb)⟩)
@@ -1468,7 +1469,7 @@ theorem squeezeG8_fn {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34
 
 theorem squeezeJ8_fn {K : Nat} (hK : K ≤ 4) {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34) (hB : ∀ k, (BB k).length = 34) :
     FnOk (squeezeJ8K K BA BB) squeezeJ8 := by
-  refine .ofCall checks8.2.2.2.2.2.1.1 checks8.2.2.2.2.2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, _, ha, hb, hm⟩, _⟩ r h => ?_) (fun _ _ h => h.2)
+  refine .ofCall (checks8 false).2.2.2.2.2.1.1 (checks8 false).2.2.2.2.2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, _, ha, hb, hm⟩, _⟩ r h => ?_) (fun _ _ h => h.2)
     (fun s b b' ⟨_, _, _, ⟨_, _, _, ha, hb, hm⟩, _⟩ f ⟨⟨pa, pb⟩, oa, os⟩ =>
       ⟨⟨pa.frame hK (by decide) f (below8 ha), pb.frame (by decide) (by decide) f (below8 hb)⟩, oa.frame f (below8' ha), ?_⟩)
     (squeezeJ8_correct hK hA hB) squeezeJ8_ct
@@ -1480,29 +1481,36 @@ theorem squeezeJ8_fn {K : Nat} (hK : K ≤ 4) {BA BB : Nat → List Byte} (hA : 
       rw [List.mem_singleton.mp hr]
       exact (hm.sub_right (Region.sub_prefix (by decide))).symm).trans os
 
-theorem fin_inline : fin.inlineAll = finI := by kernel_rfl
+theorem fin_inline (c : Bool) : (fin c).inlineAll = finI c := by cases c <;> kernel_rfl
 
 theorem finCtr : S4Ctr finK where
   pre _ h := h.1
   rsp _ _ h := h.2.2.2.1
   post s b b' hs := s4Ctr.post s b b' hs.1
 
-theorem fin_fn : FnOk finK fin := by
-  have h : ∀ s, finK.pre s → ∃ t s', Exec isa fin.inlineAll s t s' ∧ abiPreserved s s' ∧ finK.post s s' := by
-    rw [fin_inline]; exact finI_correct
-  exact .of checks8.2.2.1.1 (finCtr.ok checks8.2.2.1.2 h) (finCtr.ct checks8.2.2.1.2 h (by rw [fin_inline]; exact finI_ct))
+theorem fin_fn (c : Bool) : FnOk finK (fin c) := by
+  have h : ∀ s, finK.pre s → ∃ t s', Exec isa (fin c).inlineAll s t s' ∧ abiPreserved s s' ∧ finK.post s s' := by
+    rw [fin_inline]; exact finI_correct c
+  exact .of (checks8 c).2.2.1.1 (finCtr.ok (checks8 c).2.2.1.2 h) (finCtr.ct (checks8 c).2.2.1.2 h (by rw [fin_inline]; exact finI_ct c))
 
-theorem fin3_inline : fin3.inlineAll = fin3I := by kernel_rfl
+theorem fin3_inline (c : Bool) : (fin3 c).inlineAll = fin3I c := by cases c <;> kernel_rfl
 
 theorem fin3Ctr : S4Ctr fin3K where
   pre _ h := h.1
   rsp _ _ h := h.2.2.2.1
   post _ _ _ hs hr hf h := ⟨by rw [hr]; exact h.1, fun k hk f hk' => s4_polys hs.1 hf (by omega_arith) (h.2 k hk f hk')⟩
 
-theorem fin3_fn : FnOk fin3K fin3 := by
-  have h : ∀ s, fin3K.pre s → ∃ t s', Exec isa fin3.inlineAll s t s' ∧ abiPreserved s s' ∧ fin3K.post s s' := by
-    rw [fin3_inline]; exact fin3I_correct
-  exact .of checks8.2.2.2.2.1.1 (fin3Ctr.ok checks8.2.2.2.2.1.2 h) (fin3Ctr.ct checks8.2.2.2.2.1.2 h (by rw [fin3_inline]; exact fin3I_ct))
+theorem fin3_fn (c : Bool) : FnOk fin3K (fin3 c) := by
+  have h : ∀ s, fin3K.pre s → ∃ t s', Exec isa (fin3 c).inlineAll s t s' ∧ abiPreserved s s' ∧ fin3K.post s s' := by
+    rw [fin3_inline]; exact fin3I_correct c
+  exact .of (checks8 c).2.2.2.2.1.1 (fin3Ctr.ok (checks8 c).2.2.2.2.1.2 h) (fin3Ctr.ct (checks8 c).2.2.2.2.1.2 h (by rw [fin3_inline]; exact fin3I_ct c))
+
+/-- `fin` and `fin3` keep MXCSR's control bits, and never write the stack pointer. -/
+theorem fin_ctl (c : Bool) : ctlOk (fin c) = true := (Sample4Impl.codeChecks_spec (checks8 c).2.2.1.1).2.2.1
+theorem fin3_ctl (c : Bool) : ctlOk (fin3 c) = true := (Sample4Impl.codeChecks_spec (checks8 c).2.2.2.2.1.1).2.2.1
+theorem fin_sp (c : Bool) : (fin c).all (fun i => !isa.writesSp i) = true := (Sample4Impl.codeChecks_spec (checks8 c).2.2.1.1).2.2.2
+theorem fin3_sp (c : Bool) : (fin3 c).all (fun i => !isa.writesSp i) = true :=
+  (Sample4Impl.codeChecks_spec (checks8 c).2.2.2.2.1.1).2.2.2
 
 theorem prfJ_inline : prfJC.inlineAll = Impl.MlKem.X86_64.Sample4.prfJ true := by kernel_rfl
 
@@ -1515,6 +1523,6 @@ theorem prfJCtr : S4Ctr prfJK where
 theorem prfJ_fn : FnOk prfJK prfJC := by
   have h : ∀ s, prfJK.pre s → ∃ t s', Exec isa prfJC.inlineAll s t s' ∧ abiPreserved s s' ∧ prfJK.post s s' := by
     rw [prfJ_inline]; exact prfJ_correct
-  exact .of checks8.2.2.2.2.2.2.1 (prfJCtr.ok checks8.2.2.2.2.2.2.2 h) (prfJCtr.ct checks8.2.2.2.2.2.2.2 h (by rw [prfJ_inline]; exact prfJ_ct))
+  exact .of (checks8 false).2.2.2.2.2.2.1 (prfJCtr.ok (checks8 false).2.2.2.2.2.2.2 h) (prfJCtr.ct (checks8 false).2.2.2.2.2.2.2 h (by rw [prfJ_inline]; exact prfJ_ct))
 
 end VG.Proof.MlKem.X86_64.S8

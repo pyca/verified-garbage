@@ -59,17 +59,17 @@ def gload : Prog isa :=
 def seeds (e : Nat) : Prog isa := seqR (fun i => seedAt i ((e + i) / K.L.k) ((e + i) % K.L.k)) 0 8
 
 /-- Entries 0 to 5 of `Â`, `(K', r')` to `G`, and the first three blocks of `pad(z ‖ c)`. -/
-def first : Prog isa :=
+def first (c : Bool := false) : Prog isa :=
   .seq (jblk (kJ K) 0) (.seq (seeds K 0) (.seq (start16 0 K.oA K.oW) (.seq (start16 102 (K.oA + 1536) (K.oW + 8192))
     (.seq (gload K) (.seq (squeezeJ16 K.oW (oHS (kJ K)))
       (.seq (copy (sc oG) (sc (K.oW + (Sample4.oBuf + 504 * 3))) 64)
-        (.seq (fin3At 0 K.oA K.oW) (fin3At 102 (K.oA + 1536) (K.oW + 8192)))))))))
+        (.seq (fin3At 0 K.oA K.oW c) (fin3At 102 (K.oA + 1536) (K.oW + 8192) c))))))))
 
 /-- Entries `e` to `e + 6` of `Â`, and the sponge's next three blocks. -/
-def seven (e : Nat) : Prog isa :=
+def seven (e : Nat) (c : Bool := false) : Prog isa :=
   .seq (seeds K e) (.seq (start16 0 (K.oA + 512 * e) K.oW) (.seq (start16 136 (K.oA + 512 * (e + 4)) (K.oW + 8192))
     (.seq (squeezeJ16 K.oW (oHS (kJ K)))
-      (.seq (fin16 0 (K.oA + 512 * e) K.oW) (fin3At 136 (K.oA + 512 * (e + 4)) (K.oW + 8192))))))
+      (.seq (fin16 0 (K.oA + 512 * e) K.oW c) (fin3At 136 (K.oA + 512 * (e + 4)) (K.oW + 8192) c)))))
 
 /-- Entries `e` to `e + 2` of `Â`, and the sponge's next three blocks. (The fourth seed, whose state absorbs them, stays
 another entry's.) -/
@@ -77,7 +77,7 @@ def three (n : String) (b : Prog isa) (e : Nat) : Prog isa :=
   .seq (seqR (fun i => seedAt i ((e + i) / K.L.k) ((e + i) % K.L.k)) 0 3) (Encaps.sampleHAt n b (Top16.aP K e) (sc (kJ K).oW))
 
 /-- Entries 6 to 12 of `Â`, and the next three blocks. -/
-def second : Prog isa := .seq (jblk (kJ K) 1) (seven K 6)
+def second (c : Bool := false) : Prog isa := .seq (jblk (kJ K) 1) (seven K 6 c)
 
 /-- The last three entries, and the next three blocks. -/
 def row (n : String) (b : Prog isa) : Prog isa := .seq (jblk (kJ K) (K.L.k - 2)) (three K n b (K.L.k * K.L.k - 3))
@@ -93,8 +93,8 @@ def noise (A : Arith) : Prog isa :=
 
 /-- `ρ` to `SB`, `Â`, `(K', r')` to `G`, `J(z ‖ c)` to `KB`, and the noise. -/
 def mat (c : Callee4) (b : Prog isa) : Prog isa :=
-  .seq (copy (sc oSB) (.rbp, 384 * K.L.k + 384 * K.L.k) 32) (.seq (.block (hzero (kJ K))) (.seq (first K)
-    (.seq (if K.L.k = 4 then second K else .block []) (.seq (row K c.hashName b) (noise K c.arith)))))
+  .seq (copy (sc oSB) (.rbp, 384 * K.L.k + 384 * K.L.k) 32) (.seq (.block (hzero (kJ K))) (.seq (first K c.cmp)
+    (.seq (if K.L.k = 4 then second K c.cmp else .block []) (.seq (row K c.hashName b) (noise K c.arith)))))
 
 end DecapsJ8
 

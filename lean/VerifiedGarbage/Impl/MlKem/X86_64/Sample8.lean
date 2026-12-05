@@ -66,7 +66,7 @@ def squeeze8 (st : Prog isa := stepCall) : Prog isa :=
   .seq (.block init8) (.loop (.seq st (.block [.alu .sub .r10 (.imm 1)])) .ne)
 
 /-- The polynomials of four seeds, from three blocks of each. -/
-def fin : Prog isa := .seq (.block pro) finCall
+def fin (c : Bool := false) : Prog isa := .seq (.block pro) (finCall c)
 
 /-! ## Three seeds in each group, `G`, and outputs of `PRF₂`
 
@@ -137,6 +137,6 @@ def squeezeJ8 (st : Prog isa := stepCall) : Prog isa :=
     (.seq (.loop (.seq (.block jxor) (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne) (.block jsave)))
 
 /-- The polynomials of three seeds, from three blocks of each. -/
-def fin3 : Prog isa := .seq (.block pro) (tailCall true)
+def fin3 (c : Bool := false) : Prog isa := .seq (.block pro) (tailCall true c)
 
 end VG.Impl.MlKem.X86_64.Sample8

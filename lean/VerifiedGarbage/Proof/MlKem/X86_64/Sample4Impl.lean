@@ -730,26 +730,26 @@ theorem squeezesG_ok {fast : Bool} {σ : State} (hp : PreW true σ) {N₀ : Nat}
       (fun i t h1 hi hI hbp => squeezeP2_ok (fast := fast) hp h1 (by omega_arith) (by omega_arith) hI (by
         rw [hbp, h₁.sq.env.rbx, at', Offset.add_add, show oBuf + 168 + 168 * (i - 1) = oBuf + 168 * i by omega_arith])) h₁
 
-theorem correctG {fast : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256)
-    (hc : (sampleG fast).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State)
+theorem correctG {fast : Bool} (c : Bool := false) {N₀ : Nat} (hN : N₀ + 3 ≤ 256)
+    (hc : (sampleG fast (tl := sampleTail fast true (c := c))).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State)
     (hs : (samplePK N₀ true).pre σ) :
-    ∃ t s', Exec isa (sampleG fast) σ t s' ∧ abiPreserved σ s' ∧ (samplePK N₀ true).post σ s' := by
+    ∃ t s', Exec isa (sampleG fast (tl := sampleTail fast true (c := c))) σ t s' ∧ abiPreserved σ s' ∧ (samplePK N₀ true).post σ s' := by
   have hp := preW_of (w16 := true) hs.1
   unfold sampleG at hc ⊢
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (startP_ok hp hs.2) fun s₁ h₁ =>
     WP.seq (WP.mono (squeezesG_ok (fast := fast) hp hN h₁) fun s₂ h₂ =>
-      run3G_ok (fast := fast) (H := GOut N₀ (gB σ) (scr σ)) hp h₂.sq ⟨h₂.k, h₂.out⟩ (GOut.stab σ)))
+      run3G_ok (fast := fast) (c := c) (H := GOut N₀ (gB σ) (scr σ)) hp h₂.sq ⟨h₂.k, h₂.out⟩ (GOut.stab σ)))
   exact ⟨t, s', he, abiPreserved_of_exec hc he hF.2.2, hF.1, hF.2.1⟩
 
-theorem correctP {fast : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256)
-    (hc : (sampleP fast).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State)
+theorem correctP {fast : Bool} (c : Bool := false) {N₀ : Nat} (hN : N₀ + 3 ≤ 256)
+    (hc : (sampleP fast (tl := sampleTail fast true (c := c))).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State)
     (hs : (samplePK N₀).pre σ) :
-    ∃ t s', Exec isa (sampleP fast) σ t s' ∧ abiPreserved σ s' ∧ (samplePK N₀).post σ s' := by
+    ∃ t s', Exec isa (sampleP fast (tl := sampleTail fast true (c := c))) σ t s' ∧ abiPreserved σ s' ∧ (samplePK N₀).post σ s' := by
   have hp := preW_of (w16 := true) hs.1
   unfold sampleP at hc ⊢
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (startP_ok hp hs.2) fun s₁ h₁ =>
     WP.seq (WP.mono (squeezesP_ok (fast := fast) hp (by decide) (Nat.le_refl 3) hN h₁) fun s₂ h₂ =>
-      run3G_ok (fast := fast) (H := HP σ N₀ 3) hp h₂.sq h₂.out (HP.stab σ (Nat.le_refl 3))))
+      run3G_ok (fast := fast) (c := c) (H := HP σ N₀ 3) hp h₂.sq h₂.out (HP.stab σ (Nat.le_refl 3))))
   exact ⟨t, s', he, abiPreserved_of_exec hc he hF.2.2, hF.1, hF.2.1⟩
 
 end
@@ -815,9 +815,9 @@ theorem sqP_ct {fast : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256) {hc : VG.Taint
     (taintRel [.rbx, .r8] sqP_regs c)
 
 /-- What follows the squeezes. -/
-theorem runs_ct {fast : Bool} {Y : State → Spec.Sha3.State} {H : State → Mem → Prop} (hH : ∀ σ, Stab σ (H σ)) :
+theorem runs_ct {fast c : Bool} {Y : State → Spec.Sha3.State} {H : State → Mem → Prop} (hH : ∀ σ, Stab σ (H σ)) :
     RelCT isa (S4.R4W true fun σ s => SqY true σ (Y σ) 0 3 s ∧ H σ s.mem)
-      (.seq (.block tabAddr) (.seq (run1 0 true fast) (.seq (run1 1 true fast) (.seq (run1 2 true fast) (tail3 fast true)))))
+      (.seq (.block tabAddr) (.seq (run1 0 true fast c) (.seq (run1 1 true fast c) (.seq (run1 2 true fast c) (tail3 fast true (c := c))))))
       fun _ _ => True := by
   refine RelCT.seq (tabY_ct hH) ?_
   refine RelCT.seq (run1Y_ct (K := 0) (by decide) (by taint_decide)) ?_
@@ -825,34 +825,34 @@ theorem runs_ct {fast : Bool} {Y : State → Spec.Sha3.State} {H : State → Mem
   refine RelCT.seq (run1Y_ct (K := 2) (by decide) (by taint_decide)) ?_
   exact tail3_ct
 
-theorem ctP_of {fast : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256) {hc : VG.Taint.Hint X86_64.Taint.T}
-    (c : (taint.check (X86_64.Taint.ofRegs [.rbx, .r8]) (blocks oBuf 168 3 (squeezeP fast)) hc).isSome = true) :
-    ConstantTime isa (samplePK N₀).pre (samplePK N₀).pub (sampleP fast) := by
-  have h : RelCT isa (S4.R4W true (PE N₀)) (sampleP fast) fun _ _ => True := by
+theorem ctP_of {fast : Bool} {c : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256) {hc : VG.Taint.Hint X86_64.Taint.T}
+    (tc : (taint.check (X86_64.Taint.ofRegs [.rbx, .r8]) (blocks oBuf 168 3 (squeezeP fast)) hc).isSome = true) :
+    ConstantTime isa (samplePK N₀).pre (samplePK N₀).pub (sampleP fast (tl := sampleTail fast true (c := c))) := by
+  have h : RelCT isa (S4.R4W true (PE N₀)) (sampleP fast (tl := sampleTail fast true (c := c))) fun _ _ => True := by
     unfold sampleP
-    exact RelCT.seq startP_ct (RelCT.seq (sqP_ct hN c) (runs_ct (Y := fun σ => iterF (3 - 3) (Yp σ N₀ 3)) (H := fun σ => HP σ N₀ 3)
+    exact RelCT.seq startP_ct (RelCT.seq (sqP_ct hN tc) (runs_ct (Y := fun σ => iterF (3 - 3) (Yp σ N₀ 3)) (H := fun σ => HP σ N₀ 3)
       fun σ => HP.stab σ (Nat.le_refl 3)))
   exact fun s₁ s₂ t₁ t₂ s₁' s₂' hs₁ hs₂ hp e₁ e₂ =>
     (h s₁ s₂ t₁ t₂ s₁' s₂' ⟨s₁, s₂, hs₁.1, hs₂.1, hp, ⟨rfl, hs₁.2⟩, ⟨rfl, hs₂.2⟩⟩ e₁ e₂).1
 
-theorem ctP {fast : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256) :
-    ConstantTime isa (samplePK N₀).pre (samplePK N₀).pub (sampleP fast) := by
+theorem ctP {fast : Bool} (c : Bool := false) {N₀ : Nat} (hN : N₀ + 3 ≤ 256) :
+    ConstantTime isa (samplePK N₀).pre (samplePK N₀).pub (sampleP fast (tl := sampleTail fast true (c := c))) := by
   cases fast <;> refine ctP_of hN (hc := ?_) ?_
   taint_decide_all
 
-theorem ctG_of {fast : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256) {hc : VG.Taint.Hint X86_64.Taint.T}
-    (c : (taint.check (X86_64.Taint.ofRegs [.rbx, .r8]) (squeezesG fast) hc).isSome = true) :
-    ConstantTime isa (samplePK N₀ true).pre (samplePK N₀ true).pub (sampleG fast) := by
-  have h : RelCT isa (S4.R4W true (PE N₀)) (sampleG fast) fun _ _ => True := by
+theorem ctG_of {fast : Bool} {c : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256) {hc : VG.Taint.Hint X86_64.Taint.T}
+    (tc : (taint.check (X86_64.Taint.ofRegs [.rbx, .r8]) (squeezesG fast) hc).isSome = true) :
+    ConstantTime isa (samplePK N₀ true).pre (samplePK N₀ true).pub (sampleG fast (tl := sampleTail fast true (c := c))) := by
+  have h : RelCT isa (S4.R4W true (PE N₀)) (sampleG fast (tl := sampleTail fast true (c := c))) fun _ _ => True := by
     unfold sampleG
     refine RelCT.seq startP_ct (RelCT.seq (relInv (fun σ s hp h => WP.mono (squeezesG_ok (fast := fast) (preW_of hp) hN h)
-        fun _ h => ⟨h.sq, ⟨h.k, h.out⟩⟩) (taintRel [.rbx, .r8] (sqP_regs) c))
+        fun _ h => ⟨h.sq, ⟨h.k, h.out⟩⟩) (taintRel [.rbx, .r8] (sqP_regs) tc))
       (runs_ct (Y := fun σ => Yg σ N₀ 3) (H := fun σ => GOut N₀ (gB σ) (scr σ)) fun σ => GOut.stab σ))
   exact fun s₁ s₂ t₁ t₂ s₁' s₂' hs₁ hs₂ hp e₁ e₂ =>
     (h s₁ s₂ t₁ t₂ s₁' s₂' ⟨s₁, s₂, hs₁.1, hs₂.1, hp, ⟨rfl, hs₁.2⟩, ⟨rfl, hs₂.2⟩⟩ e₁ e₂).1
 
-theorem ctG {fast : Bool} {N₀ : Nat} (hN : N₀ + 3 ≤ 256) :
-    ConstantTime isa (samplePK N₀ true).pre (samplePK N₀ true).pub (sampleG fast) := by
+theorem ctG {fast : Bool} (c : Bool := false) {N₀ : Nat} (hN : N₀ + 3 ≤ 256) :
+    ConstantTime isa (samplePK N₀ true).pre (samplePK N₀ true).pub (sampleG fast (tl := sampleTail fast true (c := c))) := by
   cases fast <;> refine ctG_of hN (hc := ?_) ?_
   taint_decide_all
 
@@ -903,15 +903,15 @@ theorem squeezesHM_ok {fast : Bool} {m : Nat} (hm : m ≤ 3) {σ : State} (hp : 
     refine ⟨by rwa [show m + (3 - m) = 3 by omega_using [hm]] at q', HS.stab σ _ e₂ f' fun r hr => ?_⟩
     rw [List.mem_singleton.mp hr]; exact (low_hs σ).symm
 
-theorem correctHM {fast : Bool} {m : Nat} (hm : m ≤ 3) (σ : State) (hs : (sampleHMKW true m).pre σ) :
-    ∃ t s', Exec isa (sampleHM fast m) σ t s' ∧ abiPreserved σ s' ∧ (sampleHMKW true m).post σ s' := by
+theorem correctHM {fast : Bool} (c : Bool := false) {m : Nat} (hm : m ≤ 3) (σ : State) (hs : (sampleHMKW true m).pre σ) :
+    ∃ t s', Exec isa (sampleHM fast m (tl := sampleTail fast true (c := c))) σ t s' ∧ abiPreserved σ s' ∧ (sampleHMKW true m).post σ s' := by
   have hp := preW_of (w16 := true) hs
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (startF_ok hp) fun s₁ ⟨h₁, r₁⟩ =>
     WP.seq (WP.mono (hload_ok hp h₁ r₁) fun s₂ ⟨h₂, r₂⟩ =>
       WP.seq (WP.mono (squeezesHM_ok (fast := fast) hm hp h₂ r₂) fun s₃ ⟨h₃, e₃⟩ =>
-        run3_ok (fast := fast) hp h₃ e₃)))
+        run3_ok (fast := fast) (c := c) hp h₃ e₃)))
   refine ⟨t, s', he, abiPreserved_of_exec ?_ he hF.2, hF.1⟩
-  rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases fast <;> decide +kernel
+  rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases fast <;> cases c <;> decide +kernel
 
 theorem squeezesHM_ct {fast : Bool} {m : Nat} (hm : m ≤ 3) :
     RelCT isa (S4.R4W true fun σ s => SqY true σ (hst σ 0) 0 0 s ∧ HR σ s.mem) (squeezesHM fast m)
@@ -925,8 +925,8 @@ theorem squeezesHM_ct {fast : Bool} {m : Nat} (hm : m ≤ 3) :
     (taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact env_rbx hq h₁.1.env h₂.1.env) c)
 
-theorem ctHM {fast : Bool} {m : Nat} (hm : m ≤ 3) :
-    ConstantTime isa (sampleHMKW true m).pre (sampleHMKW true m).pub (sampleHM fast m) := by
+theorem ctHM {fast : Bool} (c : Bool := false) {m : Nat} (hm : m ≤ 3) :
+    ConstantTime isa (sampleHMKW true m).pre (sampleHMKW true m).pub (sampleHM fast m (tl := sampleTail fast true (c := c))) := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq startH_ct (RelCT.seq hload_ct
     (RelCT.seq (squeezesHM_ct (fast := fast) hm)
       (RelCT.seq (tabY_ct (Y := fun σ => iterF (3 - m) (hst σ m)) (H := fun σ => HS σ (hst σ m)) fun σ => HS.stab σ _) ?_))))
@@ -1197,45 +1197,56 @@ theorem batchChecks_spec {b : Prog isa} (h : batchChecks b = true) :
   exact ⟨ctlOk_of_noLoad (Code.noMx_of_bits rfl h.1.1), Code.all_of_allInstrs (Code.sp_of_bits rfl h.1.1), h.1.2,
     nosp_of (Code.noRsp_of_bits rfl h.1.1), h.2⟩
 
-theorem samplers_checks (fast : Bool) :
-    (batchChecks (Impl.MlKem.X86_64.Sample4.sampleHC fast) = true ∧ batchChecks (Impl.MlKem.X86_64.Sample4.samplePC fast) = true ∧
-      batchChecks (Impl.MlKem.X86_64.Sample4.sampleGC fast) = true) ∧
-      ∀ m ≤ 3, batchChecks (Impl.MlKem.X86_64.Sample4.sampleHMC fast m) = true := by
-  have h : ([false, true].all fun fast => (batchChecks (Impl.MlKem.X86_64.Sample4.sampleHC fast) &&
-      (batchChecks (Impl.MlKem.X86_64.Sample4.samplePC fast) && batchChecks (Impl.MlKem.X86_64.Sample4.sampleGC fast))) && (List.range 4).all fun m =>
-      batchChecks (Impl.MlKem.X86_64.Sample4.sampleHMC fast m)) = true := by decide +kernel
-  have h := List.all_eq_true.mp h fast (by cases fast <;> decide)
+/-- The samplers emitted with AVX2, with AVX-512 and, with `c`, with AVX512_VBMI2. -/
+def kinds : List (Bool × Bool) := [(false, false), (true, false), (true, true)]
+
+theorem kinds_cases {fast c : Bool} (h : (fast, c) ∈ kinds) :
+    (fast = false ∧ c = false) ∨ (fast = true ∧ c = false) ∨ (fast = true ∧ c = true) := by
+  simpa [kinds] using h
+
+theorem samplers_checks {fast c : Bool} (hf : (fast, c) ∈ kinds) :
+    (batchChecks (Impl.MlKem.X86_64.Sample4.sampleHC fast c) = true ∧ batchChecks (Impl.MlKem.X86_64.Sample4.samplePC fast c) = true ∧
+      batchChecks (Impl.MlKem.X86_64.Sample4.sampleGC fast c) = true) ∧
+      ∀ m ≤ 3, batchChecks (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c) = true := by
+  have h : (kinds.all fun (fast, c) => (batchChecks (Impl.MlKem.X86_64.Sample4.sampleHC fast c) &&
+      (batchChecks (Impl.MlKem.X86_64.Sample4.samplePC fast c) && batchChecks (Impl.MlKem.X86_64.Sample4.sampleGC fast c))) && (List.range 4).all fun m =>
+      batchChecks (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c)) = true := by decide +kernel
+  have h := List.all_eq_true.mp h _ hf
   simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range] at h
   exact ⟨h.1, fun m hm => h.2 m (by omega_using [hm])⟩
 
-theorem sampleHC_inline (fast : Bool) : (Impl.MlKem.X86_64.Sample4.sampleHC fast).inlineAll =
-    Impl.MlKem.X86_64.Sample4.sampleH fast true := by cases fast <;> kernel_rfl
+theorem sampleHC_inline {fast c : Bool} (hf : (fast, c) ∈ kinds) : (Impl.MlKem.X86_64.Sample4.sampleHC fast c).inlineAll =
+    Impl.MlKem.X86_64.Sample4.sampleH fast true (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c)) := by
+  rcases kinds_cases hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> kernel_rfl
 
-theorem sampleHMC_inline (fast : Bool) {m : Nat} (hm : m ≤ 3) : (Impl.MlKem.X86_64.Sample4.sampleHMC fast m).inlineAll =
-    Impl.MlKem.X86_64.Sample4.sampleHM fast m := by
-  rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases fast <;> kernel_rfl
+theorem sampleHMC_inline {fast c : Bool} (hf : (fast, c) ∈ kinds) {m : Nat} (hm : m ≤ 3) : (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c).inlineAll =
+    Impl.MlKem.X86_64.Sample4.sampleHM fast m (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c)) := by
+  rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;>
+    rcases kinds_cases hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> kernel_rfl
 
-theorem samplePC_inline (fast : Bool) : (Impl.MlKem.X86_64.Sample4.samplePC fast).inlineAll =
-    Impl.MlKem.X86_64.Sample4.sampleP fast := by cases fast <;> kernel_rfl
+theorem samplePC_inline {fast c : Bool} (hf : (fast, c) ∈ kinds) : (Impl.MlKem.X86_64.Sample4.samplePC fast c).inlineAll =
+    Impl.MlKem.X86_64.Sample4.sampleP fast (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c)) := by
+  rcases kinds_cases hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> kernel_rfl
 
-theorem sampleGC_inline (fast : Bool) : (Impl.MlKem.X86_64.Sample4.sampleGC fast).inlineAll =
-    Impl.MlKem.X86_64.Sample4.sampleG fast := by cases fast <;> kernel_rfl
+theorem sampleGC_inline {fast c : Bool} (hf : (fast, c) ∈ kinds) : (Impl.MlKem.X86_64.Sample4.sampleGC fast c).inlineAll =
+    Impl.MlKem.X86_64.Sample4.sampleG fast (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c)) := by
+  rcases kinds_cases hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> kernel_rfl
 
-theorem sampleH16_ok (fast : Bool) : BatchHOk16 (Impl.MlKem.X86_64.Sample4.sampleHC fast) := by
-  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec (samplers_checks fast).1.1
-  have h : ∀ s, (sampleHMKW true 3).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleHC fast).inlineAll s t s' ∧
+theorem sampleH16_ok {fast c : Bool} (hf : (fast, c) ∈ kinds) : BatchHOk16 (Impl.MlKem.X86_64.Sample4.sampleHC fast c) := by
+  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec (samplers_checks hf).1.1
+  have h : ∀ s, (sampleHMKW true 3).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleHC fast c).inlineAll s t s' ∧
       abiPreserved s s' ∧ (sampleHMKW true 3).post s s' := by
-    rw [sampleHC_inline]; exact SH.correctW (w16 := true) (fast := fast)
+    rw [sampleHC_inline hf]; exact SH.correctW (w16 := true) (fast := fast) c
   exact ⟨(sampleHMCtr 3).ok hc h, (sampleHMCtr 3).ct hc h (by
-    rw [sampleHC_inline]; exact SH.ctW (w16 := true) (fast := fast)), hl, hs, hx, hn⟩
+    rw [sampleHC_inline hf]; exact SH.ctW (w16 := true) (fast := fast) c), hl, hs, hx, hn⟩
 
-theorem sampleHM16_ok (fast : Bool) {m : Nat} (hm : m ≤ 3) : BatchHMOk16 m (Impl.MlKem.X86_64.Sample4.sampleHMC fast m) := by
-  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec ((samplers_checks fast).2 m hm)
-  have h : ∀ s, (sampleHMKW true m).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleHMC fast m).inlineAll s t s' ∧
+theorem sampleHM16_ok {fast c : Bool} (hf : (fast, c) ∈ kinds) {m : Nat} (hm : m ≤ 3) : BatchHMOk16 m (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c) := by
+  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec ((samplers_checks hf).2 m hm)
+  have h : ∀ s, (sampleHMKW true m).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c).inlineAll s t s' ∧
       abiPreserved s s' ∧ (sampleHMKW true m).post s s' := by
-    rw [sampleHMC_inline fast hm]; exact SH.correctHM (fast := fast) hm
+    rw [sampleHMC_inline hf hm]; exact SH.correctHM (fast := fast) c hm
   exact ⟨(sampleHMCtr m).ok hc h, (sampleHMCtr m).ct hc h (by
-    rw [sampleHMC_inline fast hm]; exact SH.ctHM (fast := fast) hm), hl, hs, hx, hn⟩
+    rw [sampleHMC_inline hf hm]; exact SH.ctHM (fast := fast) c hm), hl, hs, hx, hn⟩
 
 /-- What key generation and encapsulation need of the function they call that
 computes outputs of `PRF₂` (`Callee4.batchP16`) and, with `g`, of the one that computes `G` too
@@ -1250,29 +1261,29 @@ structure BatchPOk16 (b : Prog isa) (g : Bool := false) : Prop where
   xd : b.x86_64Depth ≤ 16
   nosp : NoSp b
 
-theorem sampleP_noMx (fast : Bool) : (Impl.MlKem.X86_64.Sample4.sampleP fast).allInstrs (fun i => !loadsMxcsr i) = true ∧
-    (Impl.MlKem.X86_64.Sample4.sampleG fast).allInstrs (fun i => !loadsMxcsr i) = true := by
-  have h : ([false, true].all fun fast => (Impl.MlKem.X86_64.Sample4.sampleP fast).allInstrs (hasBits bMx) &&
-      (Impl.MlKem.X86_64.Sample4.sampleG fast).allInstrs (hasBits bMx)) = true := by decide +kernel
-  have h := List.all_eq_true.mp h fast (by cases fast <;> decide)
+theorem sampleP_noMx {fast c : Bool} (hf : (fast, c) ∈ kinds) : (Impl.MlKem.X86_64.Sample4.sampleP fast (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c))).allInstrs (fun i => !loadsMxcsr i) = true ∧
+    (Impl.MlKem.X86_64.Sample4.sampleG fast (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c))).allInstrs (fun i => !loadsMxcsr i) = true := by
+  have h : (kinds.all fun (fast, c) => (Impl.MlKem.X86_64.Sample4.sampleP fast (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c))).allInstrs (hasBits bMx) &&
+      (Impl.MlKem.X86_64.Sample4.sampleG fast (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c))).allInstrs (hasBits bMx)) = true := by decide +kernel
+  have h := List.all_eq_true.mp h _ hf
   rw [Bool.and_eq_true] at h
   exact ⟨Code.noMx_of_bits rfl h.1, Code.noMx_of_bits rfl h.2⟩
 
-theorem sampleP16_ok (fast : Bool) : BatchPOk16 (Impl.MlKem.X86_64.Sample4.samplePC fast) := by
-  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec (samplers_checks fast).1.2.1
+theorem sampleP16_ok {fast c : Bool} (hf : (fast, c) ∈ kinds) : BatchPOk16 (Impl.MlKem.X86_64.Sample4.samplePC fast c) := by
+  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec (samplers_checks hf).1.2.1
   have h : ∀ N₀, N₀ + 3 ≤ 256 → ∀ s, (samplePK N₀).pre s →
-      ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.samplePC fast).inlineAll s t s' ∧ abiPreserved s s' ∧ (samplePK N₀).post s s' := by
-    rw [samplePC_inline]; exact fun _ hN => SH.correctP (fast := fast) hN (sampleP_noMx fast).1
+      ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.samplePC fast c).inlineAll s t s' ∧ abiPreserved s s' ∧ (samplePK N₀).post s s' := by
+    rw [samplePC_inline hf]; exact fun _ hN => SH.correctP (fast := fast) c hN (sampleP_noMx hf).1
   exact ⟨fun N₀ hN => (samplePCtr N₀ false).ok hc (h N₀ hN), fun N₀ hN => (samplePCtr N₀ false).ct hc (h N₀ hN) (by
-    rw [samplePC_inline]; exact SH.ctP (fast := fast) hN), hl, hs, hx, hn⟩
+    rw [samplePC_inline hf]; exact SH.ctP (fast := fast) c hN), hl, hs, hx, hn⟩
 
-theorem sampleG16_ok (fast : Bool) : BatchPOk16 (Impl.MlKem.X86_64.Sample4.sampleGC fast) true := by
-  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec (samplers_checks fast).1.2.2
+theorem sampleG16_ok {fast c : Bool} (hf : (fast, c) ∈ kinds) : BatchPOk16 (Impl.MlKem.X86_64.Sample4.sampleGC fast c) true := by
+  obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec (samplers_checks hf).1.2.2
   have h : ∀ N₀, N₀ + 3 ≤ 256 → ∀ s, (samplePK N₀ true).pre s →
-      ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleGC fast).inlineAll s t s' ∧ abiPreserved s s' ∧ (samplePK N₀ true).post s s' := by
-    rw [sampleGC_inline]; exact fun _ hN => SH.correctG (fast := fast) hN (sampleP_noMx fast).2
+      ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleGC fast c).inlineAll s t s' ∧ abiPreserved s s' ∧ (samplePK N₀ true).post s s' := by
+    rw [sampleGC_inline hf]; exact fun _ hN => SH.correctG (fast := fast) c hN (sampleP_noMx hf).2
   exact ⟨fun N₀ hN => (samplePCtr N₀ true).ok hc (h N₀ hN), fun N₀ hN => (samplePCtr N₀ true).ct hc (h N₀ hN) (by
-    rw [sampleGC_inline]; exact SH.ctG (fast := fast) hN), hl, hs, hx, hn⟩
+    rw [sampleGC_inline hf]; exact SH.ctG (fast := fast) c hN), hl, hs, hx, hn⟩
 
 /-- What a caller needs of an implementation's code with 16-bit
 coefficients (`Callee4.s16`): it meets `sample4KW true`, in constant time,
@@ -1426,24 +1437,25 @@ def scalar : Sample4Impl where
   sides := scalar_sides
 
 /-- The checks of the AVX2 and the AVX-512 code, which share most of it, at once. -/
-theorem avx_checks16 (fast : Bool) : codeChecks (Impl.MlKem.X86_64.Sample4.ntt4C fast) = true ∧
-    (Impl.MlKem.X86_64.Sample4.ntt4C fast).InlineOkN 2 = true := by
-  have h : ([false, true].all fun fast => codeChecksB (Impl.MlKem.X86_64.Sample4.ntt4C fast) &&
-      (Impl.MlKem.X86_64.Sample4.ntt4C fast).InlineOkN 2) = true := by decide +kernel
-  have h := List.all_eq_true.mp h fast (by cases fast <;> decide)
+theorem avx_checks16 {fast c : Bool} (hf : (fast, c) ∈ kinds) : codeChecks (Impl.MlKem.X86_64.Sample4.ntt4C fast c) = true ∧
+    (Impl.MlKem.X86_64.Sample4.ntt4C fast c).InlineOkN 2 = true := by
+  have h : (kinds.all fun (fast, c) => codeChecksB (Impl.MlKem.X86_64.Sample4.ntt4C fast c) &&
+      (Impl.MlKem.X86_64.Sample4.ntt4C fast c).InlineOkN 2) = true := by decide +kernel
+  have h := List.all_eq_true.mp h _ hf
   rw [Bool.and_eq_true] at h
   exact ⟨codeChecks_of_B h.1, h.2⟩
 
-theorem ntt4C_inline (fast : Bool) : (Impl.MlKem.X86_64.Sample4.ntt4C fast).inlineAll =
-    Impl.MlKem.X86_64.Sample4.sampleNTT4Avx2 fast true := by cases fast <;> kernel_rfl
+theorem ntt4C_inline {fast c : Bool} (hf : (fast, c) ∈ kinds) : (Impl.MlKem.X86_64.Sample4.ntt4C fast c).inlineAll =
+    Impl.MlKem.X86_64.Sample4.sampleNTT4Avx2 fast true (fin := Impl.MlKem.X86_64.Sample4.fin4 fast true (c := c)) := by
+  rcases kinds_cases hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> kernel_rfl
 
-theorem ntt4C_s16 (fast : Bool) : S16Ok (Impl.MlKem.X86_64.Sample4.ntt4C fast) := by
-  obtain ⟨hk, hc⟩ := avx_checks16 fast
+theorem ntt4C_s16 {fast c : Bool} (hf : (fast, c) ∈ kinds) : S16Ok (Impl.MlKem.X86_64.Sample4.ntt4C fast c) := by
+  obtain ⟨hk, hc⟩ := avx_checks16 hf
   have hk := codeChecks_spec hk
-  have h : ∀ s, (sample4KW true).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.ntt4C fast).inlineAll s t s' ∧
+  have h : ∀ s, (sample4KW true).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.ntt4C fast c).inlineAll s t s' ∧
       abiPreserved s s' ∧ (sample4KW true).post s s' := by
-    rw [ntt4C_inline]; exact S4.correct (w16 := true) (fast := fast)
-  exact ⟨s4Ctr.ok hc h, s4Ctr.ct hc h (by rw [ntt4C_inline]; exact S4.ct (w16 := true) (fast := fast)),
+    rw [ntt4C_inline hf]; exact S4.correct (w16 := true) (fast := fast) c
+  exact ⟨s4Ctr.ok hc h, s4Ctr.ct hc h (by rw [ntt4C_inline hf]; exact S4.ct (w16 := true) (fast := fast) c),
     hk.1, hk.2.1, hk.2.2.1, hk.2.2.2⟩
 
 /-- What the cleanup of ML-KEM's functions over `avx2` needs of their code. -/
@@ -1460,17 +1472,17 @@ def avx2 : Sample4Impl where
   depth_le := (codeChecks_spec scalar_checks).2.1
   mxcsr := (codeChecks_spec scalar_checks).2.2.1
   spSafe := (codeChecks_spec scalar_checks).2.2.2
-  s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 false
+  s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 (fast := false) (c := false) (by decide)
   prfs_ok := fun L hcs => prfsAvx2_ok L hcs
   prfs_tr := fun hcs => prfsAvx2_tr hcs
   prfs_ctl := prfsAvx2_ctl
   prfs_sp := prfsAvx2_sp
   prfs_xd := prfsAvx2_xd
   arith := ArithOk.sse16
-  batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok false
-  batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok false hm
-  batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok false
-  batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok false
+  batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok (fast := false) (c := false) (by decide)
+  batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok (fast := false) (c := false) (by decide) hm
+  batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok (fast := false) (c := false) (by decide)
+  batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok (fast := false) (c := false) (by decide)
   suffix := "_avx2"
   prfsDoc := "four at a time, with AVX2 (and the first one or two of `4k + 1` or `4k + 2` on their own)"
   features := ["avx", "avx2"]
@@ -1492,22 +1504,53 @@ def avx512 : Sample4Impl where
   depth_le := (codeChecks_spec scalar_checks).2.1
   mxcsr := (codeChecks_spec scalar_checks).2.2.1
   spSafe := (codeChecks_spec scalar_checks).2.2.2
-  s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 true
+  s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 (fast := true) (c := false) (by decide)
   prfs_ok := fun L hcs => prfsAvx512_ok L hcs
   prfs_tr := fun hcs => prfsAvx512_tr hcs
   prfs_ctl := prfsAvx512_ctl
   prfs_sp := prfsAvx512_sp
   prfs_xd := prfsAvx512_xd
   arith := ArithOk.sse512
-  batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok true
-  batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok true hm
-  batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok true
-  batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok true
+  batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok (fast := true) (c := false) (by decide)
+  batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok (fast := true) (c := false) (by decide) hm
+  batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok (fast := true) (c := false) (by decide)
+  batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok (fast := true) (c := false) (by decide)
   suffix := "_avx512"
   prfsDoc := "up to eight at once, with AVX-512 (and the first of nine on its own)"
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw"]
   level := .evex
   sides := avx512_sides
+
+/-- What the cleanup of ML-KEM's functions over `vbmi2` needs of their code. -/
+theorem vbmi2_sides : KemSides .vbmi2 Impl.Scrub.X86_64.VecLevel.evex.level :=
+  kemSides_spec (by lit_decide)
+
+/-- The implementation with AVX512_VBMI2, `vg_mlkem16_sample_ntt4_vbmi2`: as `avx512`, storing the
+candidates less than `q` of each vector at once (`Sample4.cbody`). -/
+def vbmi2 : Sample4Impl where
+  callee := .vbmi2
+  ok := sample4_scalar_correct
+  ct := sample4_scalar_ct
+  nosp := (codeChecks_spec scalar_checks).1
+  depth_le := (codeChecks_spec scalar_checks).2.1
+  mxcsr := (codeChecks_spec scalar_checks).2.2.1
+  spSafe := (codeChecks_spec scalar_checks).2.2.2
+  s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 (fast := true) (c := true) (by decide)
+  prfs_ok := fun L hcs => prfsAvx512_ok L hcs
+  prfs_tr := fun hcs => prfsAvx512_tr hcs
+  prfs_ctl := prfsAvx512_ctl
+  prfs_sp := prfsAvx512_sp
+  prfs_xd := prfsAvx512_xd
+  arith := ArithOk.sse512
+  batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok (fast := true) (c := true) (by decide)
+  batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok (fast := true) (c := true) (by decide) hm
+  batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok (fast := true) (c := true) (by decide)
+  batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok (fast := true) (c := true) (by decide)
+  suffix := "_vbmi2"
+  prfsDoc := "up to eight at once, with AVX-512 (and the first of nine on its own)"
+  features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw", "avx512vbmi2", "popcnt"]
+  level := .evex
+  sides := vbmi2_sides
 
 end Sample4Impl
 

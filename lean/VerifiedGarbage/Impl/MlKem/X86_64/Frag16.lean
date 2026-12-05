@@ -60,8 +60,9 @@ def squeeze16 (oz : Nat) : Prog isa :=
 
 /-- `Sample8.fin` of the four seeds at `sc os` to the polynomials from `sc oa`,
 with the working space `sc oz`, and `r15 ← r15 ∧ result`. -/
-def fin16 (os oa oz : Nat) : Prog isa :=
-  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz))) (.call "vg_mlkem16_sample8_fin_avx512" Sample8.fin))
+def fin16 (os oa oz : Nat) (c : Bool := false) : Prog isa :=
+  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz)))
+    (.call (bif c then "vg_mlkem16_sample8_fin_vbmi2" else "vg_mlkem16_sample8_fin_avx512") (Sample8.fin c)))
     (.block [.alu32 .and .r15 (.reg .rax)])
 
 /-- `Sample8.squeezeG8` of the working spaces `sc oz` and `sc (oz + 8192)`, with `G`'s input at `sc os`. -/
@@ -71,16 +72,17 @@ def squeezeG16 (oz os : Nat) : Prog isa :=
 
 /-- `Sample8.fin3` of the first three of the four seeds at `sc os` to the polynomials from `sc oa`,
 with the working space `sc oz`, and `r15 ← r15 ∧ result`. -/
-def fin3At (os oa oz : Nat) : Prog isa :=
-  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz))) (.call "vg_mlkem16_sample8_fin3_avx512" Sample8.fin3))
+def fin3At (os oa oz : Nat) (c : Bool := false) : Prog isa :=
+  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz)))
+    (.call (bif c then "vg_mlkem16_sample8_fin3_vbmi2" else "vg_mlkem16_sample8_fin3_avx512") (Sample8.fin3 c)))
     (.block [.alu32 .and .r15 (.reg .rax)])
 
 /-- Entries `e₀, …, e₀ + 7` of a matrix of `n` columns, from polynomial `sc oa`,
 with `SampleNTT` on the eight seeds at once and 16384 bytes of working space at `sc oz`. -/
-def oct16 (n e₀ oa oz : Nat) : Prog isa :=
+def oct16 (n e₀ oa oz : Nat) (c : Bool := false) : Prog isa :=
   .seq (seqR (fun k => seedAt k ((e₀ + k) / n) ((e₀ + k) % n)) 0 8)
     (.seq (start16 0 oa oz) (.seq (start16 136 (oa + 2048) (oz + 8192)) (.seq (squeeze16 oz)
-      (.seq (fin16 0 oa oz) (fin16 136 (oa + 2048) (oz + 8192))))))
+      (.seq (fin16 0 oa oz c) (fin16 136 (oa + 2048) (oz + 8192) c)))))
 
 /-- Entries `e, …, e + n - 1` of the `k × k` matrix whose entry `e = k i + j`
 is at `sc (oa + 512 e)`, four at a time and the last `n mod 4` one at a
