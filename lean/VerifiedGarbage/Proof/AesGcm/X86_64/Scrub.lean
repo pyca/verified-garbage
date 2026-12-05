@@ -166,9 +166,7 @@ bytes at 512, 768 (`_framed96`), rather than 2.5 KB; followed by the
 clearing of that whole frame (`Impl.Scrub.X86_64.scrubAll`): the residue
 analysis would keep all of it, as it cannot place the byte copies into the
 state. SM4-GCM's are the same functions (`Spec.Sm4.Gcm.streamInitApi`,
-`streamAadApi`). The instances `vg_aes_gcm_seal_gather_prepared` calls are
-internal functions of their own, `vg_aes_gcm_stream_init<suffix>_core`, …
-(`initFn`, `aadFn`), with the code as it was. -/
+`streamAadApi`). -/
 
 theorem streamInitOut (stack : Nat) :
     PostOut (Spec.Gcm.streamInitContract X86_64.abi stack) (Spec.Gcm.streamInitSig.retBits 64) :=
@@ -399,10 +397,7 @@ which need none either, the 208 and 272 bytes they use themselves
 256 bytes at 512, 768 (`_framed96`); followed by the clearing of that whole
 frame (`Impl.Scrub.X86_64.scrubAll`). Over the bitsliced `vg_aes_ctr32`, whose
 working space is most of the frame, in the frame of 2.5 KB, wiped whole, as
-`vg_cmac_aes_finish` over it is.
-`vg_aes_gcm_seal_gather_prepared` calls the first by name: it calls
-internal functions of its own instead,
-`vg_aes_gcm_stream_finish<suffix>_core` (`finFn`), with the code as it was. -/
+`vg_cmac_aes_finish` over it is. -/
 
 theorem streamFinishOut (stack : Nat) :
     PostOut (Spec.Gcm.streamFinishContract X86_64.abi stack) (Spec.Gcm.streamFinishSig.retBits 64) :=

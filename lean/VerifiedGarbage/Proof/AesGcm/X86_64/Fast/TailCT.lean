@@ -636,15 +636,13 @@ end
 end
 
 /-!
-# AES-GCM `seal_split`'s path for TLS records: at most 16 bytes left
+# AES-GCM on x86-64 from a prepared key context: at most 16 bytes left
 
-Untrusted: everything here is checked by Lean. `Fast.tail` ends `seal_split`
-for the at most 16 bytes left after `prefix` without `oneBlocks`: the total
-length put back (`fixTlen_ok`), `H'` and `H'²` loaded from the prepared key
-context (`finPowP_ok`, which `ShortFacts.pp1` and `pp2` make multiply as `H`
-and `H²`), and `finish`'s end for no whole blocks (`Short.finRest_ok` with
-`q = 0`). It leaves what `SealSplit.body` does (`Split.body_ok`): `tail_ok`;
-and so does `Fast.run`'s choice between them on the bytes left (`fbody_ok`).
+Untrusted: everything here is checked by Lean. `Short.finishP` loads `H'`
+and `H'²` from the prepared key context (`finPowP_ok`, which `ShortFacts.pp1`
+and `pp2` make multiply as `H` and `H²`), and then ends as
+`Short.finishWith` does for no whole blocks (`Short.finRest_ok` with
+`q = 0`).
 -/
 
 @[expose] public section
@@ -717,24 +715,6 @@ include L
 
 end
 
-/-- The bytes left compared with 17. -/
-theorem lenTest_ok {Ctx St W SP : Addr} {n : Nat} (hn : n < 2 ^ 64) (s : State) (he : Env Ctx St W SP s)
-    (hl : s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 n) :
-    WP isa (.block [.mov .rax (.mem (at_ .r15 lenO)), .alu .cmp .rax (imm 17)]) s fun t =>
-      t.cf = some (decide (n < 17)) ∧ (∀ g, g ≠ .rax → t.gpr g = s.gpr g) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
-      t.wr = s.wr := by
-  obtain q₁ := he.perm.wR (show 208 + 8 ≤ 2560 by decide)
-  obtain ⟨s₃, run₃, ax₃, g₃, m₃, rd₃, wr₃⟩ : ∃ s₃, runBlock isa [.mov .rax (.mem (at_ .r15 lenO))] s = some s₃ ∧
-      s₃.gpr .rax = BitVec.ofNat 64 n ∧ (∀ g, g ≠ .rax → s₃.gpr g = s.gpr g) ∧ s₃.mem = s.mem ∧ s₃.rd = s.rd ∧
-      s₃.wr = s.wr := by
-    refine ⟨_, by xrun [he.r15, q₁, hl], ?_, ?_, ?_, ?_, ?_⟩
-    · simp [gpr_setReg]
-    · intro g hg; simp [gpr_setReg, hg]
-    all_goals rfl
-  obtain ⟨s₄, run₄, -, cf₄, g₄, m₄, rd₄, wr₄⟩ := cmpImm_ok s₃ .rax ax₃ hn (show 17 < 2 ^ 31 by decide)
-  exact WP.block_append_iff.mpr (WP.of_runBlock ⟨s₃, run₃, WP.of_runBlock ⟨s₄, run₄, cf₄,
-    fun g hg => by rw [g₄, g₃ g hg], m₄.trans m₃, rd₄.trans rd₃, wr₄.trans wr₃⟩⟩)
-
 end VG.Proof.AesGcm.X86_64.Fast
 
 end
@@ -742,13 +722,11 @@ end
 end
 
 /-!
-# AES-GCM `seal_split`'s path for TLS records: at most 16 bytes left, in two runs
+# AES-GCM on x86-64 from a prepared key context: at most 16 bytes left, in two runs
 
 Untrusted: everything here is checked by Lean. `Short.finishP` loads `H'`
 and `H'²` from the key context's address, which is public, and then ends as
-`Short.finishWith` does (`Short.finRest_rel`): `finishP_rel`. Two runs test
-the same public number of bytes left, so `Fast.run` takes `Fast.tail` in
-both or `SealSplit.body` in both (`fbody_rel`).
+`Short.finishWith` does (`Short.finRest_rel`): `finishP_rel`.
 -/
 
 @[expose] public section
@@ -784,9 +762,5 @@ theorem finishP_rel {ks : Prog isa} (hks : KsOk ks) (hkr : KsRel ks) {Ctx W SP D
     (c := .block Short.finPowP) ⟨_, by taint_decide⟩) wPow wPow
   unfold Short.finishP
   exact RelCT.seq p (finRest_rel hks hkr hR hr)
-
-theorem lenTest_check :
-    ∃ hc, (taint.check (Taint.ofRegs [.r15]) (.block [.mov .rax (.mem (at_ .r15 lenO)), .alu .cmp .rax (imm 17)])
-      hc).isSome = true := ⟨_, by taint_decide⟩
 
 end VG.Proof.AesGcm.X86_64.Fast

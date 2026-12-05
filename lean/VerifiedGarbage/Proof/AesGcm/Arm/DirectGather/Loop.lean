@@ -452,9 +452,6 @@ theorem frameSub (hi : i<a.count) (hn : 0<sl a.orig.mem a.src i) {m m' : Mem} (f
   · exact ⟨a.dstR,List.mem_cons_self ..,l.destSub hi hn⟩
   all_goals exact ⟨_,by simp [Stream.changes,Stream.ctrR,Stream.workR,below],fun _ => id⟩
 
-theorem ctx (u : At a i s) : ciphOf s.mem (State.addr a.c) a.rounds = a.cipher :=
-  ciph_frame u.frame l.ctxSafe l.rounds
-
 theorem metaFrame {m : Mem} (val : BitVec 32) {d : Nat} (low : 256≤d) (high : d+4≤264) :
     Frame [⟨State.addr a.w+BitVec.ofNat 64 d,4⟩] m (m.writeW (State.addr (a.w+BitVec.ofNat 32 d)) val) := by
   rw [l.machine.wA (by omega)]

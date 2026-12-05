@@ -172,8 +172,4 @@ theorem boundedText_ok {s : State} {P Q D K G : Addr} {m n : Nat}
 
 abbrev spanRegs : List Reg := [.rbx,.rbp,.r12,.rsi,.rdx,.rdi,.rcx]
 
-theorem boundedText_rel : RelCT isa (fun s t => ∀ r ∈ spanRegs, s.gpr r = t.gpr r)
-    boundedText (fun _ _ => True) :=
-  rel_taint spanRegs (fun _ _ h => h) ⟨_, by taint_decide⟩
-
 end VG.Proof.AesGcm.X86_64.Short

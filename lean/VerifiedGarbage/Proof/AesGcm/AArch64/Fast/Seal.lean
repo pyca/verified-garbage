@@ -4,17 +4,15 @@ public import VerifiedGarbage.Proof.Gcm.AArch64.Pmull.Groups
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Seal
 
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Run
-import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Entry
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 
 /-!
-# AES-GCM on AArch64: `vg_aes_gcm_seal` with the path for TLS records
+# AES-GCM on AArch64: the test for the path for TLS records
 
-Untrusted: everything here is checked by Lean. After the entry
-(`fastEntry_ok`), `cond` sets `x10` to 0 exactly for a 12-byte nonce and at
-most 16 bytes of additional data (`cond_ok`); then `runWithP`
-(`runWithP_ok`) or `sealRest` (`sealRest_ok`) (`sealWithE_wp`, `seal_wp`).
+Untrusted: everything here is checked by Lean. `cond` sets `x10` to 0
+exactly for a 12-byte nonce and at most 16 bytes of additional data
+(`cond_ok`).
 -/
 
 @[expose] public section
@@ -84,58 +82,5 @@ theorem cond_ok {s : State} {al nl : Nat} (h5 : s.gpr .x5 = BitVec.ofNat 64 al) 
       refine ⟨_, by arun [], ?_⟩
       exact ⟨by simp [gpr_write], ⟨by others_tac, rfl, rfl, rfl, rfl⟩⟩
     exact WP.of_runBlock ⟨s₄, run₄, by rw [x10₄]; simp [this], (r₂.trans r₃).trans r₄⟩
-
-/-- `SealEntry` after code that writes only `x9` and `x10`. -/
-theorem SealEntry.of_regs {Wn : Nat} {w : Nat} {s s₁ s₂ : State} (h : SealEntry Wn w s s₁) (r : Regs [.x9, .x10] s₁ s₂) :
-    SealEntry Wn w s s₂ :=
-  ⟨h.env.of_regs r, by rw [r.others _ (by decide), h.x22], by rw [r.others _ (by decide), h.x23],
-    by rw [r.others _ (by decide), h.x24], by rw [r.others _ (by decide), h.x26],
-    by rw [r.others _ (by decide), h.x27], by rw [r.others _ (by decide), h.x28],
-    by rw [r.mem, h.sA], by rw [r.mem, h.sL], by rw [r.mem, h.sD], by rw [r.mem, h.sN], by rw [r.mem, h.sT],
-    by rw [r.mem]; exact h.frame, by rw [r.mem]; exact h.saved, by rw [r.rd, h.rd], by rw [r.wr, h.wr]⟩
-
-/-- `vg_aes_gcm_seal` with the path for TLS records, `work` the stack
-argument `w`, and its whole blocks hashed by `cl`, which hashes as a call of
-`vg_ghash` when run with memory changed since the entry only in the working
-space and the text. -/
-theorem sealWithE_wp {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) {w : Nat}
-    (hw : w = 1 ∨ w = 2) {extra extraW : List Region} {s : State} (hs : sealPreXW (Wn := Wn) w extra s extraW)
-    (hgh : ∀ (s' : State) {Y Dd S : Addr} {nb : Nat}, GhCall s' (s.gpr .x0 + BitVec.ofNat 64 240) Y Dd S nb →
-      Region.Sub ⟨Y, 16⟩ (workR Wn (stackArg s w)) → Region.Sub ⟨S, 256⟩ (workR Wn (stackArg s w)) →
-      s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
-      Frame [workR Wn (stackArg s w), ⟨s.gpr .x6, (s.gpr .x7).toNat⟩] s.mem s'.mem →
-      WP isa cl s' (GhPost s' (s.gpr .x0 + BitVec.ofNat 64 240) Y Dd S nb)) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    WP isa (Impl.AesGcm.AArch64.Fast.sealWithE v.callees (8 * w) cl) s fun s' =>
-      GprAbi s s' ∧ (sealAArch64 Wn).post s s' := by
-  refine WP.seq (WP.mono (fastEntry_ok hw hs) fun s₁ ⟨h₁, hx⟩ => ?_)
-  refine WP.seq (WP.mono (cond_ok (al := (s.gpr .x5).toNat) (nl := (s.gpr .x3).toNat)
-    (by rw [hx .x5 (by simp), ofNat_toNat']) (s.gpr .x5).isLt (by rw [h₁.x24, ofNat_toNat']) (s.gpr .x3).isLt)
-    fun s₂ ⟨x10₂, r₂⟩ => ?_)
-  have h₂ := SealEntry.of_regs h₁ r₂
-  have hx₂ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₂.gpr r = s.gpr r := fun r hr => by
-    rw [r₂.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx r hr]
-  by_cases hc : (s.gpr .x5).toNat ≤ 16 ∧ (s.gpr .x3).toNat = 12
-  · refine WP.ite true (by rw [eval_zero x10₂ (by split <;> decide)]; simp [hc]) (fun _ => ?_) (fun h => by cases h)
-    exact runWithP_ok v cl hMK hs hgh h₂ hx₂ hc.2 hc.1
-  · refine WP.ite false (by rw [eval_zero x10₂ (by split <;> decide)]; simp [hc]) (fun h => by cases h) (fun _ => ?_)
-    exact sealRest_ok v hs h₂
-
-/-- `vg_aes_gcm_seal` with the path for TLS records, its whole blocks hashed
-by `gh`, which hashes as `vg_ghash` when called with memory changed since the
-entry only in the working space and the text. -/
-theorem sealWith_wp {Wn : Nat} (v : GcmImpl) (gh : Fn) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) {extra : List Region}
-    {s : State} (hs : sealPreX (Wn := Wn) extra s)
-    (hgh : ∀ (s' : State) {Y Dd S : Addr} {nb : Nat}, GhCall s' (s.gpr .x0 + BitVec.ofNat 64 240) Y Dd S nb →
-      Region.Sub ⟨Y, 16⟩ (workR Wn (stackArg s 1)) → Region.Sub ⟨S, 256⟩ (workR Wn (stackArg s 1)) →
-      s'.rd = s.rd → s'.wr = s.wr →
-      Frame [workR Wn (stackArg s 1), ⟨s.gpr .x6, (s.gpr .x7).toNat⟩] s.mem s'.mem →
-      WP isa (.call gh.name gh.code) s' (GhPost s' (s.gpr .x0 + BitVec.ofNat 64 240) Y Dd S nb)) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    WP isa (Impl.AesGcm.AArch64.Fast.sealWith v.callees gh) s fun s' => GprAbi s s' ∧ (sealAArch64 Wn).post s s' :=
-  sealWithE_wp (w := 1) v _ hMK (.inl rfl) (sealPreX_W hs) fun s' _ _ _ _ c y z r w _ f => hgh s' c y z r w f
-
-/-- `vg_aes_gcm_seal` with the path for TLS records. -/
-theorem seal_wp {Wn : Nat} (v : GcmImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) {s : State} (hs : (sealAArch64 Wn).pre s) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    WP isa (Impl.AesGcm.AArch64.Fast.«seal» v.callees) s fun s' => GprAbi s s' ∧ (sealAArch64 Wn).post s s' :=
-  sealWith_wp (extra := []) v v.gh.fn hMK hs fun _ _ _ _ _ hc _ _ _ _ _ => gh_call v.gh hc
 
 end VG.Proof.AesGcm.AArch64.Fast

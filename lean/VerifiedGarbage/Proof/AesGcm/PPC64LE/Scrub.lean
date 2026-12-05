@@ -18,7 +18,6 @@ public import VerifiedGarbage.Spec.Gcm.Contract
 public import VerifiedGarbage.Spec.Gcm.OutOfPlace
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Blocks
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.SplitBlocks.Verified
-public import VerifiedGarbage.Proof.AesGcm.PPC64LE.SealSplit.Frame
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Frame
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.OpenTo.Verified
 public import VerifiedGarbage.Proof.AesGcm.RoundsTo

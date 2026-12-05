@@ -20,7 +20,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.AesGcm.AArch64.BodyCT
 import VerifiedGarbage.Proof.AesGcm.AArch64.Cmp
-import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Entry
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Pad
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fn
 import VerifiedGarbage.Proof.AesGcm.AArch64.PieceCT
@@ -38,7 +37,6 @@ import VerifiedGarbage.Proof.Gcm.Bits
 meta import VerifiedGarbage.Impl.Aes.AArch64.Alloc
 meta import VerifiedGarbage.Proof.AesGcm.AArch64.BodyCT
 meta import VerifiedGarbage.Proof.AesGcm.AArch64.Cmp
-meta import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Entry
 meta import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Pad
 meta import VerifiedGarbage.Proof.AesGcm.AArch64.Fn
 meta import VerifiedGarbage.Proof.AesGcm.AArch64.PieceCT
@@ -61,8 +59,8 @@ Untrusted: everything here is checked by Lean. The code of `openRunA` between
 its calls by the taint analysis, from the registers that hold the pointers
 and lengths (public in both runs), the call of `gh` by a hypothesis
 (`hrel`), the tag's by `rel_ctr`; at each call, the correctness lemmas give
-both runs' states (`Mid`, from `openA1_ok`). The rest of the path is
-`openMain`'s (`omB_rel`), and the rest of `open` is `open`'s
+both runs' states (`MidG`, from `openA1_ok`). The rest of the path is
+`openMain`'s (`omB_relDTG`), and the rest of `open` is `open`'s
 (`openRestWith_rel`, `open_ct_of`).
 -/
 
@@ -79,7 +77,7 @@ open VG.Impl.Gcm.AArch64.Pmull (LO MID HI A T C Y tReg sReg poly)
 open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt zeros padLen ctxH ctxCiph)
 
-/-- `omB_relD`, decrypting with `Tail.cryptAlT`, for a text of `x26` bytes. -/
+/-- The open's middle in two runs, decrypting with `Tail.cryptAlT`, for a text of `x26` bytes. -/
 theorem omB_relDT {Wn : Nat} (v : GcmImpl) {Ctx W SP D Np A : Addr} {R nl al n tl : Nat}
     (L : Lay Wn Ctx (W + BitVec.ofNat 64 16) W) {fr : List Region} {s s' m₁ m₂ : State}
     (hR : R = 10 ∨ R = 12 ∨ R = 14)
@@ -115,7 +113,7 @@ theorem omB_relDT {Wn : Nat} (v : GcmImpl) {Ctx W SP D Np A : Addr} {R nl al n t
 section
 variable {Ctx W SP Np A D Tg : Addr} {R al n tl : Nat}
 
-/-- `front` and the arguments of the call on the whole blocks: `Mid` after
+/-- `front` and the arguments of the call on the whole blocks: `MidG` after
 `front`, and `Abs3`. -/
 theorem openA1_ok {Wn : Nat} (hMK : MulKey) {to : Bool} {O : Addr} {s₀ t : State}
     (o : OpenInG Wn to Ctx W SP Np A D O Tg R 12 al n tl s₀ t)

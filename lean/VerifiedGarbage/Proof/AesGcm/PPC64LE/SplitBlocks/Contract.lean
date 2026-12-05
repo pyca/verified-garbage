@@ -206,8 +206,6 @@ the extra registers saved and the core's arguments set. -/
 
 def prep (t : State) : State := Wrapper.restState t
 
-theorem prepared_eq (s : State) : prepared s=prep (Wrapper.headState s) := rfl
-
 theorem prep_frame (t : State) : Frame [⟨t.gpr .r11+152,16⟩] t.mem (prep t).mem :=
   Wrapper.rest_frame t
 

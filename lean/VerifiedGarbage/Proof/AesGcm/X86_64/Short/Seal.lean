@@ -1604,12 +1604,10 @@ end
 /-!
 # AES-GCM's short path on x86-64: `seal`
 
-Untrusted: everything here is checked by Lean. After `front_ok`, the text
-is encrypted in place with the keystream and copied to `G`
-(`xorText true`), the lengths block ends `G` (`lens`), `GHASH` of `G`
-(`ghash`), and the tag at `W` (`tagK 0`): `sealBack_ok`. With
-`shortStart_ok` and `front_ok`, `sealShort_ok` leaves what `sealRun_ok`
-does.
+Untrusted: everything here is checked by Lean. After `front_ok`, a payload
+writer encrypts the text with the keystream and copies it to `G`
+(`TextDone`), then `GHASH` of `G` and the tag at `W` (`tagK 0`) leave what
+`seal` leaves (`SealPostFrom`): `sealBack_parts`.
 -/
 
 @[expose] public section
@@ -1629,7 +1627,8 @@ open VG.Proof.Gcm (padded lensBlock)
 theorem bytesAt_toBytes' (m : Mem) (p : Addr) : bytesAt m p 16 = toBytes (blockAt m p) := by
   rw [blockAt, Proof.Cmac.toBytes_ofBytes (length_bytesAt _ _ _)]
 
-/-- What `seal` leaves (`sealRun_ok`'s postcondition). -/
+/-- What `seal` leaves: `SealRunPost`, with `H`, `J` and the input as
+parameters. -/
 abbrev SealPostFrom (s₀ : State) (Ctx W SP D : Addr) (n R al : Nat) (H J : Block) (a input : List Byte) (s : State) :
     Prop :=
   Env Ctx (W + BitVec.ofNat 64 16) W SP s ∧ s.rd = s₀.rd ∧ s.wr = s₀.wr ∧
@@ -1637,9 +1636,6 @@ abbrev SealPostFrom (s₀ : State) (Ctx W SP D : Addr) (n R al : Nat) (H J : Blo
     bytesAt s.mem D n = gctr (ctxCiph s₀.mem Ctx R) (inc32 J) input ∧
     bytesAt s.mem W 16 = toBytes (ghashFrom H (ghash H (blocks (padded a (bytesAt s.mem D n))))
       [ofBytes (lensBlock al n)] ^^^ ctxCiph s₀.mem Ctx R J)
-
-abbrev SealPost (s₀ : State) (Ctx W SP D : Addr) (n R al : Nat) (H J : Block) (a : List Byte) :=
-  SealPostFrom s₀ Ctx W SP D n R al H J a (bytesAt s₀.mem D n)
 
 /-- The GHASH input slot holding the bounded record's ciphertext. -/
 abbrev textSlot (W : Addr) (al n : Nat) : Addr :=
@@ -1821,43 +1817,5 @@ theorem sealBack_parts (hF : ShortFacts) {gh : Prog isa} {tm : Mem → Mem} {k :
   rw [t5, hx2, hK₀, Proof.Gcm.blocksAt_eq, hG, gBlocks, List.append_assoc, ghashFrom_zeros,
     Proof.Gcm.ghashFrom_append, length_bytesAt, hcl]
   rfl
-
-theorem sealBack_ok (hF : ShortFacts) {gh : Prog isa} {tm : Mem → Mem} {k : Nat} {s₀ s : State}
-    {Ctx W SP Np A D : Addr} {nl al n R : Nat} {J : Block} {tl : BitVec 64}
-    (hgh : GhFrom gh tm s₀ Ctx W SP) (htv : TabView tm W D n)
-    (C : OneCtx s₀ k Ctx W SP Np A D nl al n) (hal5 : al < 512) (hn5 : n < 512) (h32 : nb16 al + nb16 n < 32)
-    (F : Front tm s₀ Ctx W SP A D R al n J tl (bytesAt s₀.mem A al) s) :
-    WP isa (.seq (.seq (.block textArgs) (xorText true)) (.seq (sealShort.ghash' gh) (.block (tagK 0)))) s
-      (SealPost s₀ Ctx W SP D n R al (ctxH s₀.mem Ctx) J (bytesAt s₀.mem A al)) := by
-  refine sealBack_parts hF hgh htv C hal5 hn5 h32 (xorText true) (bytesAt s₀.mem D n)
-    (length_bytesAt _ _ _) F ?_
-  intro t xp hm _ _ _
-  refine WP.mono (xorText_ok true t xp) fun u ⟨m, regs, rd, wr, z⟩ => ?_
-  have crypt : xb t.mem D (W + BitVec.ofNat 64 1040) n =
-      gctr (ctxCiph s₀.mem Ctx R) (inc32 J) (bytesAt s₀.mem D n) := by
-    rw [← F.dat, ← hm]
-    refine xb_gctr fun b hb => ?_
-    rw [hm, show W + BitVec.ofNat 64 1040 + BitVec.ofNat 64 (16 * b) =
-        W + BitVec.ofNat 64 1024 + BitVec.ofNat 64 (16 * (b + 1)) by
-      rw [add_ofNat_ofNat, add_ofNat_ofNat, show 1040 + 16 * b = 1024 + 16 * (b + 1) by omega_arith]]
-    exact F.ks (b + 1) (by simp only [nb16]; omega_using [hb])
-  refine ⟨by rw [m, crypt], ?_, rd, wr, z⟩
-  intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl <;> exact regs _ (by decide) (by decide) (by decide) (by decide)
-
-/-- The short `seal`, after the entry, for a 12-byte nonce and at most 32
-blocks to hash: what `sealRun_ok` leaves. -/
-theorem sealShort_ok (hF : ShortFacts) {pw gh : Prog isa} {tm : Mem → Mem} {k : Nat} {s₀ s₁ : State}
-    {Ctx W SP Np A D : Addr}
-    {nl al n : Nat} (C : OneCtx s₀ k Ctx W SP Np A D nl al n) (hpw : PowFrom pw gh tm s₀ Ctx W SP D n)
-    (E : OneEntry s₀ Ctx W SP A D n s₁)
-    (hNp : s₀.gpr .rdx = Np) (hnl' : (s₀.gpr .rcx).toNat = nl) (hal' : (s₀.gpr .r9).toNat = al)
-    (hnl : nl = 12) (hal5 : al < 512) (hn5 : n < 512) (h32 : nb16 al + nb16 n < 32) :
-    WP isa (sealShort pw gh) s₁ (SealPost s₀ Ctx W SP D n (s₀.gpr .rsi).toNat al (ctxH s₀.mem Ctx)
-      (Spec.Gcm.j0 (ctxH s₀.mem Ctx) (bytesAt s₀.mem Np nl)) (bytesAt s₀.mem A al)) := by
-  subst hnl
-  exact WP.seq (WP.mono (shortStart_ok C E hNp hnl' rfl hal' hal5 hn5) fun s₂ ⟨S, haad, hdat⟩ =>
-    front_ok C hpw rfl hal5 hn5 h32 S haad hdat fun t F => sealBack_ok hF hpw.gh hpw.view C hal5 hn5 h32 F)
 
 end VG.Proof.AesGcm.X86_64.Short

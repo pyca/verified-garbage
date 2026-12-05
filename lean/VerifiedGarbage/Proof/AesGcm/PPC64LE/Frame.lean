@@ -547,12 +547,6 @@ theorem streamVerify_correct [VG.Proof.Gcm.PPC64LE.GhashLaw] (s : State) (hs : s
     ∃ t s', Exec isa streamVerify s t s' ∧ abiPreserved s s' ∧ streamVerifyPPC64LE.post s s' :=
   streamVerify_wp hs
 
-theorem sealFused_correct [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (s : State) (hs : sealPPC64LE.pre s) :
-    ∃ t s', Exec isa Impl.AesGcm.PPC64LE.SealFused.seal s t s' ∧
-      abiPreserved s s' ∧ sealPPC64LE.post s s' :=
-  sealFused_wp hs
-
 theorem open_correct [VG.Proof.Gcm.PPC64LE.GhashLaw] (s : State) (hs : openPPC64LE.pre s) :
     ∃ t s', Exec isa «open» s t s' ∧ abiPreserved s s' ∧ openPPC64LE.post s s' :=
   open_wp hs
@@ -662,25 +656,6 @@ theorem streamVerify_verified [VG.Proof.Gcm.PPC64LE.GhashLaw] :
     sig_implies [Proof.AesGcm.streamVerifyScratchContract, Proof.AesGcm.streamVerifyScratchSig,
       Spec.Gcm.streamVerifyPre, Proof.AesGcm.streamVerifyRoundsPost, streamVerifyPPC64LE, verPre, rounds, PPC64LE.abi,
       PPC64LE.argRegs] [verSat] using verSat)
-
-/-- `tag` at `0x5000` and the working space at `0x6000`, the stack arguments. -/
-def sealSat : State where
-  gpr r := match r with
-    | .r3 => 0x1000 | .r4 => 10 | .r5 => 0x2000 | .r7 => 0x3000 | .r9 => 0x4000 | _ => 0
-  lr := 0
-  sp := 0x9000
-  mem a := bif Nat.beq a.toNat 0x9061 then 0x50 else bif Nat.beq a.toNat 0x9069 then 0x60 else 0
-  rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x9060, 16⟩]
-  wr := [⟨0x4000, 0⟩, ⟨0x5000, 16⟩, ⟨0x6000, 1152⟩]
-
-theorem sealFused_verified [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] :
-    Verified PPC64LE.target Impl.AesGcm.PPC64LE.SealFused.seal
-      (Proof.AesGcm.sealScratchContract PPC64LE.abi (n := 144)) :=
-  Verified.of_correct sealFused_correct sealFused_ct (by
-    sig_implies [Proof.AesGcm.sealScratchContract, Proof.AesGcm.sealScratchSig, Spec.Gcm.sealPre,
-      Proof.AesGcm.sealRoundsPost, sealPPC64LE, sealPre, onePub, args, rounds, PPC64LE.abi, PPC64LE.argRegs,
-      stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
-      [sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using sealSat)
 
 /-- `tag` at `0x5000`, `tag_len` 0 and the working space at `0x6000`, the stack arguments. -/
 def openSat : State where
@@ -901,32 +876,6 @@ theorem streamVerify_framed [VG.Proof.Gcm.PPC64LE.GhashLaw] :
     (bytes := 320) streamVerify_verified (by decide) (by decide)
     (Proof.AesGcm.streamVerifyPre_local _) (Proof.AesGcm.streamVerifyPost_local _)
     (fun vs m m₁ m₂ r hl _ => Proof.AesGcm.streamVerifyPostOut_local _ vs m m₁ m₂ r hl) verFrameSat_pre
-
-/-- A state satisfying `vg_aes_gcm_seal`'s precondition, without the working
-space: `tag` alone on the stack. -/
-def sealFrameSat : State where
-  gpr := sealSat.gpr
-  lr := 0
-  sp := 0x9000
-  mem := sealSat.mem
-  rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x9060, 8⟩]
-  wr := [⟨0x4000, 0⟩, ⟨0x5000, 16⟩]
-
-theorem sealFrameSat_pre : ∃ s, (Proof.AesGcm.sealRoundsContract PPC64LE.abi 1264).pre s := by
-  implies_sat [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Spec.Gcm.sealPre, Proof.AesGcm.sealRoundsPost, PPC64LE.abi,
-    PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
-    [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using sealFrameSat
-
-/-- `seal`, whose `tag` arrives on the stack: the frame copies it, then the
-working space's address, above its stack pointer (`Verified.stackScratchArgs`). -/
-theorem seal_framed [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchArgs 1264 1 Impl.AesGcm.PPC64LE.SealFused.seal)
-      (Proof.AesGcm.sealRoundsContract PPC64LE.abi 1264) :=
-  PPC64LE.Verified.stackScratchArgs (sig := Spec.Gcm.sealSig) (nm := "work") (e := .u64) (n := 144)
-    (pre := Spec.Gcm.sealPre PPC64LE.abi.ptrBits) (post := Proof.AesGcm.sealRoundsPost PPC64LE.abi.ptrBits)
-    (wa := true) (stack := 0) (bytes := 1264) (m := 1) sealFused_verified (by decide) (by decide)
-    (Proof.AesGcm.sealPre_local _) (Proof.AesGcm.sealPost_local _)
-    (fun vs m m₁ m₂ r hl _ => Proof.AesGcm.sealPostOut_local _ vs m m₁ m₂ r hl) sealFrameSat_pre
 
 /-- A state satisfying `vg_aes_gcm_open`'s precondition, without the working
 space: `tag` and `tag_len` alone on the stack. -/

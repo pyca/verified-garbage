@@ -156,33 +156,6 @@ def ghashWith (pro pow : List Instr) : Prog isa :=
 
 
 
-/-! ## With the prepared powers
-
-`vg_ghash_prepared_aes`: `h` is byte 240 of a prepared key context
-(`Spec.Gcm.PreparedPowersRepr`), whose powers `preparedPower(Hᵏ) = Hᵏ · x⁻¹`
-are `H'ᵏ`, stored as `tReg k` holds them: `H'ᵏ` is at `h + powOff k`. They
-are loaded instead of computed: `H'` in the prologue, `H'²` to `H'⁸` when
-there are at least eight blocks. -/
-
-/-- Where `H'ᵏ` is, from `h`: the even powers at `16 + 32 j` (`k = 2j + 2`),
-the odd ones 16 bytes after (`k = 2j + 1`). -/
-def powOff (k : Nat) : Nat := if k % 2 = 0 then 16 * k - 16 else 16 * k + 16
-
-/-- `H'ᵏ` loaded, and with its halves swapped. -/
-def loadPow (k : Nat) : List Instr :=
-  [.ldrq (tReg k) .x0 (powOff k), .vop (.ext (sReg k) (tReg k) (tReg k) 8)]
-
-/-- `H'` loaded, the reduction constant, and `Y`. -/
-def prologueP : List Instr :=
-  loadPow 1 ++ ([.movz .x .x5 0xc200 3, .vop (.dup .d2 C .x5)] : List Instr) ++ loadRev Y .x1 0 ++
-    ([.lsr .x .x5 .x3 3] : List Instr)
-
-/-- `H'²` to `H'⁸` loaded. -/
-def powersP : List Instr :=
-  loadPow 2 ++ loadPow 3 ++ loadPow 4 ++ loadPow 5 ++ loadPow 6 ++ loadPow 7 ++ loadPow 8
-
-def ghashP : Prog isa := ghashWith prologueP powersP
-
 /-! ## With the powers in their own buffer
 
 `vg_ghash_with_powers_aes`, whose sixth argument `pw` (`x5`) is a 128-byte

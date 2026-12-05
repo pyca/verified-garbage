@@ -51,13 +51,6 @@ theorem powers8Repr_of_zeroMem {m : Mem} {p : Addr} {H : Block} (hH : H = 0)
   subst hH
   exact powers8Repr_congr (m₁ := fun _ => 0) h (powers8Repr_zeroMem p)
 
-/-- `vg_aes_gcm_seal_with_powers` with `work: *mut [u64; n]`. -/
-def sealWithPowersScratchSig (n : Nat := 320) : Sig where
-  params := [("ctx", .array false .u64 32), ("rounds", .int .usize true),
-    ("nonce", .slice false .u8 "nonce_len"), ("aad", .slice false .u8 "aad_len"),
-    ("data", .slice true .u8 "len"), ("tag", .array true .u8 16), ("pw", .array false .u64 16),
-    ("work", .array true .u64 n)]
-
 /-- `vg_aes_gcm_open_with_powers` with `work: *mut [u64; n]`. -/
 def openWithPowersScratchSig (n : Nat := 320) : Sig where
   params := [("ctx", .array false .u64 32), ("rounds", .int .usize true),
@@ -80,31 +73,6 @@ def openWithPowersScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) (n : 
 /-! ## Locality -/
 
 variable (pb : Nat)
-
-theorem sealWithPowersPre_local : ∀ vs m₁ m₂, vs.length = (Proof.Gcm.sealWithPowersSig.words pb).length →
-    (∀ b ∈ Sig.bufs Proof.Gcm.sealWithPowersSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (Proof.Gcm.sealWithPowersSig.words pb) (Proof.Gcm.sealWithPowersPre pb) vs m₁ →
-      Curry.apply (Proof.Gcm.sealWithPowersSig.words pb) (Proof.Gcm.sealWithPowersPre pb) vs m₂ := by
-  intro vs m₁ m₂ hlen hb h
-  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 9) hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 8
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain ⟨pw, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Proof.Gcm.sealWithPowersSig, sealSig, Proof.Gcm.withPowersParam, List.cons_append, List.nil_append, Sig.bufs,
-    List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  have hc := agree_of hb.1
-  have hp := agree_of hb.2.2.2.2.2
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.addr] (Proof.Gcm.sealWithPowersPre pb) _ m₁ at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.addr] (Proof.Gcm.sealWithPowersPre pb) _ m₂
-  dsimp only [Curry.apply, Proof.Gcm.sealWithPowersPre, sealPre, ArgWord.ofRaw] at h ⊢
-  rw [ctxH_congr fun i hi => hc i (by omega_using [hi])]
-  exact ⟨h.1, powers8Repr_congr hp h.2⟩
 
 theorem openWithPowersPre_local : ∀ vs m₁ m₂, vs.length = (Proof.Gcm.openWithPowersSig.words pb).length →
     (∀ b ∈ Sig.bufs Proof.Gcm.openWithPowersSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
@@ -268,21 +236,5 @@ theorem openWithPowersPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (Proof.G
   rw [bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := data) (n := (len.setWidth pb).toNat) fun i hi =>
       agree_of hb.2.2.2.1 i (by rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi])]
   exact h hr
-
-/-- `storePowersPost` reads the memory on return only within the buffers: the
-powers. -/
-theorem storePowersPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (Proof.Gcm.storePowersSig.words pb).length →
-    (∀ b ∈ Sig.bufs Proof.Gcm.storePowersSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (Proof.Gcm.storePowersSig.words pb) (Proof.Gcm.storePowersPost pb) vs m m₁ r →
-      Curry.apply (Proof.Gcm.storePowersSig.words pb) (Proof.Gcm.storePowersPost pb) vs m m₂ r := by
-  intro vs m m₁ m₂ r hlen hb h
-  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 1) hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨pw, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Proof.Gcm.storePowersSig, Proof.Gcm.storePowersParam, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size] at hb
-  exact powers8Repr_congr (fun i hi => agree_of hb.2 i (by omega_using [hi])) h
 
 end VG.Proof.AesGcm

@@ -61,27 +61,6 @@ def ghashWithAArch64 : Contract AArch64.isa where
   post := ghashAArch64.post
   pub s₁ s₂ := ghashAArch64.pub s₁ s₂ ∧ s₁.gpr .x5 = s₂.gpr .x5
 
-/-- The first eight prepared powers in a prepared context. -/
-def PreparedPowers8Repr (m : Mem) (p : Addr) : Prop :=
-  ∀ k < 4,
-    m.readW (p + BitVec.ofNat 64 (256 + 32 * k)) 128 = preparedPower (hpow (ctxH m p) (2 * k + 2)) ∧
-    m.readW (p + BitVec.ofNat 64 (272 + 32 * k)) 128 = preparedPower (hpow (ctxH m p) (2 * k + 1))
-
-open VG.AArch64 in
-/-- `ghashAArch64`, the hash subkey followed by its first eight prepared
-powers. -/
-def ghashPreparedAArch64 : Contract AArch64.isa where
-  pre s :=
-    let h : Region := ⟨s.gpr .x0, 144⟩
-    let y : Region := ⟨s.gpr .x1, 16⟩
-    let data : Region := ⟨s.gpr .x2, 16 * (s.gpr .x3).toNat⟩
-    let scratch : Region := ⟨s.gpr .x4, 256⟩
-    s.rd = [h, data] ∧ s.wr = [y, scratch] ∧
-    h.Disjoint y ∧ h.Disjoint scratch ∧ y.Disjoint data ∧ y.Disjoint scratch ∧ data.Disjoint scratch ∧
-    PreparedPowers8Repr s.mem (s.gpr .x0 - 240)
-  post := ghashAArch64.post
-  pub := ghashAArch64.pub
-
 end VG.Proof.Gcm
 
 namespace VG.Proof.Gcm.AArch64

@@ -277,10 +277,6 @@ theorem prepare16_ok' {s₀ : State} (hw : InRegions s₀.wr (s₀.gpr .rdi) 102
   · rw [← State.proj_wr s 0, wr]
   · have := hi.fr; rw [State.proj_mem] at this; exact this
 
-theorem prepare16_ok {s₀ : State} (hw : InRegions s₀.wr (s₀.gpr .rdi) 1024) :
-    WP isa Impl.Gcm.X86_64.PrepareAvx.prepare16 s₀ (Prepare16.PrepOk16W s₀) :=
-  WP.mono (prepare16_ok' hw) fun _ h => h.1
-
 /-- `prepare16` after setting the count to 16, on the prepared key context. -/
 theorem prepareFlagged_verified :
     Verified X86_64.target (Impl.Gcm.X86_64.Flag.prepareFlagged 16 Impl.Gcm.X86_64.PrepareAvx.prepare16)

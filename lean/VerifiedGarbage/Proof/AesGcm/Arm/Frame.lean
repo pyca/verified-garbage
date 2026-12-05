@@ -174,28 +174,6 @@ theorem streamVerify_framed [VG.Proof.Gcm.Arm.GhashLaw] :
     (streamVerifyPre_local _) (streamVerifyPost_local _)
     (fun vs mm m₁ m₂ r hl _ => streamVerifyPostOut_local _ vs mm m₁ m₂ r hl) verFrameSat_pre
 
-/-- A state satisfying `vg_aes_gcm_seal`'s precondition, without the working
-space: its five words of stack arguments at `0x8000`. -/
-def sealFrameSat : State :=
-  mkSat4 (fun r => match r with | .r0 => 0x1000 | .r1 => 10 | .r2 => 0x2000 | _ => 0)
-    [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0, 0⟩, ⟨0x8000, 20⟩] [⟨0, 0⟩, ⟨0x4000, 16⟩]
-
-theorem sealFrameSat_pre : ∃ s, (Proof.AesGcm.sealRoundsContract Arm.abi 2600).pre s := by
-  implies_sat [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Spec.Gcm.sealPre, Proof.AesGcm.sealRoundsPost,
-    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
-    [sealFrameSat, mkSat4, mkSat, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read]
-    using sealFrameSat
-
-theorem seal_framed [VG.Proof.Gcm.Arm.GhashLaw] :
-    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 2592 5 «seal»)
-      (Proof.AesGcm.sealRoundsContract Arm.abi 2600) :=
-  Arm.Verified.stackScratch (sig := Spec.Gcm.sealSig) (nm := "work") (e := .u64)
-    (n := 320) (pre := Spec.Gcm.sealPre Arm.abi.ptrBits)
-    (post := Proof.AesGcm.sealRoundsPost Arm.abi.ptrBits) (wa := true) (stack := 8)
-    (m := 5) seal_verified (by decide) (by decide) (by decide) (by decide)
-    (sealPre_local _) (sealPost_local _)
-    (fun vs mm m₁ m₂ r hl _ => sealPostOut_local _ vs mm m₁ m₂ r hl) sealFrameSat_pre
-
 /-- A state satisfying `vg_aes_gcm_open`'s precondition, without the working
 space: its six words of stack arguments at `0x8000`. -/
 def openFrameSat : State :=

@@ -228,10 +228,6 @@ theorem AInvM.keys {ix : Bool} {s₀ : State} (hp : LPre ix s₀) {c : Nat} {s :
       rw [hI.rd, hI.wr, hI.rdi]
       exact in_sub_int hp.k_in (by rcases hp.rounds with h | h | h <;> omega_using [hj, h])⟩
 
-theorem AInv.keys {s₀ : State} (hp : SPre s₀) {c : Nat} {s : State} (hI : AInv s₀ c s) :
-    Keys (nr s₀) (sch s₀) s :=
-  hI.toM.keys hp.toM
-
 /-- Addresses at offsets of two bases, equal as numbers. -/
 theorem addr_eq {a b : Addr} {x y : Nat} (h : a.toNat + x = b.toNat + y) :
     a + BitVec.ofNat 64 x = b + BitVec.ofNat 64 y := by
@@ -517,23 +513,5 @@ theorem batchM_ok {ix st ld : Bool} {s₀ : State} (hp : LPre ix s₀) (hst : st
   · intro k hk hck
     rw [blockAt_frame fr' (dsep k hk hck)]
     exact hI.src k hk (by omega_using [hck])
-
-theorem batch_ok {s₀ : State} (hp : SPre s₀) (g : Nat → List Instr) (G : List XReg)
-    (hG : ∀ r ∈ G, r ≠ .xmm13 ∧ r ∉ aregs ∧ r ≠ .xmm14 ∧ r ≠ .xmm0 ∧ r ≠ .xmm15)
-    (Q : Nat → State → Prop)
-    (hg : ∀ j, 1 ≤ j → j ≤ 9 → ∀ s, Keys (nr s₀) (sch s₀) s → Q j s →
-      WP isa (.block (g j)) s fun s' => Q (j + 1) s' ∧ YFrame G s s')
-    (hq : ∀ j s s', Q j s → YFrame (.xmm13 :: .xmm14 :: aregs) s s' → Q j s')
-    {c j : Nat}
-    (hqx : ∀ s s', Q 10 s → s'.gpr = s.gpr → s'.rd = s.rd → s'.wr = s.wr →
-      (∀ r, r ≠ .xmm13 → r ∉ aregs → ∀ l < 2, s'.lane r l = s.lane r l) →
-      Frame [⟨bAddr s₀ c, 128⟩] s.mem s'.mem → Q 10 s')
-    (hc : c + 8 ≤ nb s₀) {s : State} (hI : AInv s₀ c s)
-    (hrdx : (s.gpr .rdx).toNat + 32 * j = (dp s₀).toNat + 16 * c) (hQ : Q 1 s) :
-    WP isa (batch j g) s fun s' => AInv s₀ (c + 8) s' ∧ Q 10 s' ∧ s'.gpr = s.gpr ∧
-      (∀ r, r ≠ .xmm13 → r ≠ .xmm14 → r ∉ aregs → r ∉ G → ∀ l < 2, s'.lane r l = s.lane r l) ∧
-      Frame [⟨bAddr s₀ c, 128⟩] s.mem s'.mem :=
-  WP.mono (batchM_ok (ld := false) hp.toM rfl (fun h => absurd h (by decide)) g G hG Q hg hq hqx hc hI.toM
-    (fun h => absurd h (by decide)) hrdx hQ) fun _ ⟨hA, h⟩ => ⟨hA.toAInv, h⟩
 
 end VG.Proof.Gcm.X86_64.Stitch

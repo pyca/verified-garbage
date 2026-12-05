@@ -352,11 +352,6 @@ theorem copyLoop_ct {I : State → Prop} (hr : ∀ s₁ s₂, I s₁ → I s₂ 
     CT I copyLoop :=
   CT.taint _ hr (by taint_decide)
 
-theorem xorLoopTo_ct {I : State → Prop}
-    (hr : ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.edi, .edx, .ecx, .esi], s₁.gpr r = s₂.gpr r) :
-    CT I (xorLoopG true) :=
-  CT.taint _ hr (by taint_decide)
-
 theorem xorLoop_ct {I : State → Prop} (hr : ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.edi, .edx, .ecx], s₁.gpr r = s₂.gpr r) :
     CT I xorLoop :=
   CT.taint _ hr (by taint_decide)

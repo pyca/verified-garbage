@@ -84,14 +84,6 @@ def CtxMode.flaggedT (t : Nat) : CtxMode where
       fun h16 => CtxMode.prepared16.frame hf hd' hw' (h.2.2.1 h16),
       fun h48 => CtxMode.prepared.frame hf hd' hw' (h.2.2.2 h48)⟩
 
-/-- The pairs of a context whose count is at least 16 or 48: the first 8 or
-all 24. -/
-theorem CtxMode.flaggedT_pow {t : Nat} (ht : t = 16 ∨ t = 48) {m : Mem} {p : Addr}
-    (h : (CtxMode.flaggedT t).ok m p) : PowersN (t / 2) m p := by
-  rcases ht with rfl | rfl
-  · exact h.2.2.1 h.1
-  · exact h.2.2.2 h.1
-
 /-- `CtxMode.flaggedT` of the 48 powers. -/
 abbrev CtxMode.flagged : CtxMode := CtxMode.flaggedT 48
 

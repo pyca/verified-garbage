@@ -580,26 +580,6 @@ theorem openWith_spSafe (v : GcmImpl) (wide : Bool) :
   | some lp => exact openS_spSafe v (ecbOf v) wide (loopsOf_ok v h).2
   | none => exact open_spSafe v (ecbOf v) wide
 
-/-- The code of `open` for `v`. -/
-def openCode (v : GcmImpl) : Prog X86_64.isa := openWith v (sivWide v) (loopsOf v)
-
-/-- The code of `seal` for `v`. -/
-def sealCode (v : GcmImpl) : Prog X86_64.isa := sealWith v (sivWide v) (loopsOf v)
-
-theorem sealCode_framed (v : GcmImpl) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (sealCode v))
-      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856) := sealWith_framed v _
-
-theorem sealCode_spSafe (v : GcmImpl) : (sealCode v).all (fun i => !X86_64.isa.writesSp i) = true :=
-  sealWith_spSafe v _
-
-theorem openCode_framed (v : GcmImpl) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (openCode v))
-      (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856) := openWith_framed v _
-
-theorem openCode_spSafe (v : GcmImpl) : (openCode v).all (fun i => !X86_64.isa.writesSp i) = true :=
-  openWith_spSafe v _
-
 /-- Whether `v`'s `seal` and `open` have instances with the AVX2 copies
 (`_avx2`), which the CPUs with AVX2 run at every length: not the code in
 registers (`sivReg`), which copies nothing, nor with VAES and VPCLMULQDQ
@@ -793,10 +773,6 @@ theorem open_bySize {wide narrow : Prog isa}
     obtain ⟨hsp, -, -, -, -, -, h8, -, h6, -⟩ := q
     exact ⟨by simpa [List.getD, List.range, List.range.loop] using h6, h8, hsp⟩
 
-/-- The working space of `seal` and `open` on the stack: of the code in
-registers (`sivReg`), or of the other code. -/
-def sivStack (v : GcmImpl) : Nat := if sivReg v then 784 else 3856
-
 /-- `seal` in registers, with `v`'s loops (`loopsOf`) if it has them. -/
 abbrev regSeal (lp : Option Impl.AesGcmSiv.X86_64Stitch.Loops) : Prog isa :=
   Impl.AesGcmSiv.X86_64.Fn.regSealCode lp
@@ -819,18 +795,6 @@ private def mulFacts : Proof.AesGcmSivReg.X86_64.MulFacts where
   inv := Proof.Gcm.X86_64.Pclmul.hInvImm_ok
   pows := fun _ s h1 hH => Proof.Gcm.X86_64.Pclmul.pows_ok s h1 hH
   pv := GcmSiv.Polyval.polyvalFrom_eq
-
-/-- The code of `v`'s `seal`, in its frame: in registers where `v` has the
-instructions (`sivReg`), with `v`'s loops, which interleave counter mode
-and POLYVAL, from 256 bytes. -/
-def framedSeal (v : GcmImpl) : Prog isa :=
-  if sivReg v then Impl.StackScratch.X86_64.withStackArgScratch 776 2 (regSeal (loopsOf v))
-  else Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (sealCode v)
-
-/-- `open`'s, as `framedSeal`. -/
-def framedOpen (v : GcmImpl) : Prog isa :=
-  if sivReg v then Impl.StackScratch.X86_64.withStackArgScratch 776 2 (regOpen (loopsOf v))
-  else Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (openCode v)
 
 /-- The code of `v`'s `seal` with the AVX2 copies (its `_avx2` instance):
 when `v`'s code does not take them already (`sivWide`), by the lengths,

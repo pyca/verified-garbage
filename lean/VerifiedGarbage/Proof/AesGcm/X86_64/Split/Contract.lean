@@ -33,39 +33,4 @@ open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
 the stack of a call. -/
 abbrev stk56 (s : State) : Region := below (s.gpr .rsp) 56
 
-/-- What `vg_aes_gcm_seal_split` needs, for a key context of `cl` bytes. -/
-def splitPre (cl : Nat) (s : State) : Prop :=
-  let ctx : Region := ⟨s.gpr .rdi, cl⟩
-  let nonce : Region := ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩
-  let aad : Region := ⟨s.gpr .r8, (s.gpr .r9).toNat⟩
-  let src : Region := ⟨arg s 0, (arg s 1).toNat⟩
-  let data : Region := ⟨arg s 2, (arg s 3).toNat⟩
-  let tag : Region := ⟨arg s 4, 16⟩
-  let work : Region := ⟨arg s 5, 2560⟩
-  s.rd = [ctx, nonce, aad, src, args s 6] ∧ s.wr = [data, tag, work] ∧
-    ctx.Disjoint data ∧ ctx.Disjoint work ∧ nonce.Disjoint data ∧ nonce.Disjoint work ∧
-    aad.Disjoint data ∧ aad.Disjoint work ∧ src.Disjoint data ∧ src.Disjoint work ∧
-    data.Disjoint work ∧ data.Disjoint (args s 6) ∧ work.Disjoint (args s 6) ∧
-    tag.Disjoint data ∧ tag.Disjoint work ∧
-    (ret s).Disjoint data ∧ (ret s).Disjoint work ∧ (ret s).Disjoint tag ∧
-    (stk56 s).Disjoint ctx ∧ (stk56 s).Disjoint nonce ∧ (stk56 s).Disjoint aad ∧ (stk56 s).Disjoint src ∧
-    (stk56 s).Disjoint data ∧ (stk56 s).Disjoint work ∧
-    (s.gpr .rdi).toNat + cl ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + (s.gpr .rcx).toNat ≤ 2 ^ 64 ∧
-    (s.gpr .r8).toNat + (s.gpr .r9).toNat ≤ 2 ^ 64 ∧ (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 64 ∧
-    (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 64 ∧ (arg s 4).toNat + 16 ≤ 2 ^ 64 ∧
-    (arg s 5).toNat + 2560 ≤ 2 ^ 64 ∧ 56 ≤ (s.gpr .rsp).toNat ∧ (s.gpr .rsp).toNat + 56 ≤ 2 ^ 64 ∧
-    (arg s 1).toNat ≤ (arg s 3).toNat ∧ rounds s
-
-/-- `vg_aes_gcm_seal_split`, for a key context of kind `M`. -/
-def sealSplitX86_64M (M : CtxMode) : Contract isa where
-  pre s := splitPre M.len s ∧ M.ok s.mem (s.gpr .rdi)
-  post s s' :=
-    (arg s 1).toNat ≤ (arg s 3).toNat →
-    encryptWith (ctxCiph s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) (ctxH s.mem (s.gpr .rdi)) 16
-        (bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat)
-        (bytesAt s.mem (arg s 0) (arg s 1).toNat ++ (bytesAt s.mem (arg s 2) (arg s 3).toNat).drop (arg s 1).toNat)
-        (bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat) =
-      (bytesAt s'.mem (arg s 2) (arg s 3).toNat, bytesAt s'.mem (arg s 4) 16)
-  pub := onePub 6
-
 end VG.Proof.AesGcm

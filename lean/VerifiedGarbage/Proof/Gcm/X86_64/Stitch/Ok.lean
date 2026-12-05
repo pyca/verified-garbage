@@ -102,15 +102,6 @@ theorem setup_ok {s₀ : State} (hp : SPre s₀) :
   exact WP.mono (setupG_ok hp) fun s₁ ⟨l0, l1, pw, g₁, m₁, rd₁, wr₁⟩ =>
     WP.mono (setupT_ok hp l0 l1 g₁ m₁ rd₁ wr₁) fun _ hR => ⟨_, hR, pw⟩
 
-/-- `setup_ok`, and what the setup writes: the powers, at `scratch`. -/
-theorem setup_okF {s₀ : State} (hp : SPre s₀) :
-    WP isa (.block setup) s₀ fun s => ∃ P, Ready s₀ P s ∧
-      (∀ k < 8, ∀ l < 2, x * φ (P k l) = φ (hk s₀) ^ (16 - 2 * k - l)) ∧ Frame [⟨pp s₀, 256⟩] s₀.mem s.mem := by
-  simp only [setup, List.append_assoc]
-  rw [WP.block_append_iff]
-  exact WP.mono (setupG_ok hp) fun s₁ ⟨l0, l1, pw, g₁, m₁, rd₁, wr₁⟩ =>
-    WP.mono (setupT_okF hp l0 l1 g₁ m₁ rd₁ wr₁) fun _ ⟨hR, f⟩ => ⟨_, hR, pw, f⟩
-
 /-! ## The products of a body, in the field -/
 
 /-- Sixteen blocks, in `Q`, the products in the order of a decryption body. -/

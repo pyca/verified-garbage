@@ -166,8 +166,6 @@ theorem arg6 : arg (pushed ctrToRegs s).callEntry 6 = T := by
     exact ret_below (k := 24) (by have := h.esp; omega_using [this])) (by decide)]
   exact h.dst
 
-theorem sub24 : Region.Sub (below (s.gpr .esp) 24) (below (s.gpr .esp) 28) := below_sub (by omega_using []) h.esp
-
 theorem sub4 : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 28).setWidth 64, 4⟩ (below (s.gpr .esp) 28) := by
   have := below_inner (sp := s.gpr .esp) (a := 4) (b := 28) (k := 24) (by omega_using []) h.esp
   rw [show s.gpr .esp - BitVec.ofNat 32 28 = s.gpr .esp - BitVec.ofNat 32 24 - BitVec.ofNat 32 4 by

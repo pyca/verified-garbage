@@ -18,7 +18,6 @@ import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Mul
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fn
 import VerifiedGarbage.Proof.Cmac.Spec
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Seal
-import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Entry
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Seal
 public import VerifiedGarbage.Proof.Gcm.Ctr
 public import VerifiedGarbage.Proof.Framework.WriteBytes
@@ -1098,15 +1097,13 @@ end
 end
 
 /-!
-# AES-GCM on AArch64, short records: `sealShort`
+# AES-GCM on AArch64, short records: the length tests
 
-Untrusted: everything here is checked by Lean. `sealShort`
-(`Impl/AesGcm/AArch64/Stitch.lean`) seals a record of 17 to 96 bytes as
-`seal` does (`sealShort_ok`): `J₀` and the first counter block as `front`
-leaves them (`j012_ok`, `initState_ok`), the table of keys (`TbFor`), one
-`aesPart` over `B₁` and one `ghPart` over `B₂` (`Gh8Ok`), whose zero first
-blocks leave GHASH from zero as it is (`ghashFrom_zeros`), and the counter
-block `2³² − 1` steps after `inc₃₂(J₀)`, `J₀` (`repeat_inc32_pred`).
+Untrusted: everything here is checked by Lean. For `sealShort`
+(`Impl/AesGcm/AArch64/Stitch.lean`), which seals a record of 17 to 96 bytes:
+the tests of its length (`shortThr_ok`, `shortMin_ok`), the bound on the
+length of a region apart from the working space (`len_of_disjoint`), and the
+table of keys outside a frame apart from it (`tblOk_frame`).
 -/
 
 @[expose] public section

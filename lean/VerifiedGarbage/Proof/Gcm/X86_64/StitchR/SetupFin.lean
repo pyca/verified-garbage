@@ -27,8 +27,8 @@ As `Stitch/Loop.lean` and `Stitch/Enc.lean` do in place. The setup is
 `EInvTo s₀ P e s`: `e` groups of sixteen blocks are encrypted (`AInvTo`),
 the ciphertext of the first `e - 1` hashed into `Y`; `rdx` points to output
 group `e - 1`, the next to hash. The loop is the in-place one, out of place,
-and so are its proofs: `bodyTo_ok`, `firstTo_ok`, `finalTo_ok` and
-`encTailTo_ok` are `Stitch.bodyM_ok` and its neighbours for the output at
+and so are its proofs: `bodyTo_ok`, `firstTo_ok` and `finalTo_ok` are
+`Stitch.bodyM_ok` and its neighbours for the output at
 `r10` (`EInvTo.toM`, `EPostM.toEPostTo`).
 -/
 
@@ -119,23 +119,10 @@ theorem cmpE_ok {s₀ : State} {P : Nat → Nat → Block} {e : Nat} {s : State}
   refine ⟨{ hI with a := { hI.a with } }, ?_⟩
   rw [toNat_ofNat_lt (by omega_arith)]; rfl
 
-theorem loopE_ok {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block}
-    (hf : FinOk ordE (hk s₀) P) {s : State}
-    (hI : EInvTo s₀ P 1 s) (hcf : s.cf = some (decide (nb s₀ - 16 * (1 - 1) < 32))) :
-    WP isa (.ite .b (.block []) (.loop bodyTo .ae)) s fun s' => ∃ e, nb s₀ = 16 * e ∧ EInvTo s₀ P e s' :=
-  WP.mono (Stitch.loopEM_from_ok hm hp.toM hf hI.toM hcf) fun _ ⟨e, he, h⟩ => ⟨e, he, h.toTo⟩
-
 theorem finalTo_ok {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) {P : Nat → Nat → Block}
     (hf : FinOk ordE (hk s₀) P) {e : Nat} (he : nb s₀ = 16 * e) {s : State} (hI : EInvTo s₀ P e s) :
     WP isa (.block (storeCtr ++ lastG ++ storeY)) s (EPostTo s₀) :=
   WP.mono (Stitch.finalM_ok hp.toM hf he hI.toM) fun _ h => h.toEPostTo
-
-theorem encTailTo_ok {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block}
-    (hf : FinOk ordE (hk s₀) P) {s : State} (hR : ReadyTo s₀ P s) :
-    WP isa (.seq firstTo (.seq (.block [.alu .cmp .r9 (.imm 32)])
-      (.seq (.ite .b (.block []) (.loop bodyTo .ae)) (.block (storeCtr ++ lastG ++ storeY))))) s
-      (EPostTo s₀) :=
-  WP.mono (Stitch.encTailM_ok hp.toM hp.nb16 hm hf hR.toM) fun _ h => h.toEPostTo
 
 end VG.Proof.Gcm.X86_64.StitchTo
 

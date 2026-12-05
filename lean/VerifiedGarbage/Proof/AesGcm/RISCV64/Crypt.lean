@@ -241,11 +241,6 @@ theorem Alias.rest {o : Bool} {S D : Addr} {n : Nat} (ha : Alias o S D n) {j l :
   · exact Offset.disjoint S (.inl (by omega_using [])) (by omega_using [hl, hn]) (by omega_using [hl, hn])
   · exact (apart.sub_left (Offset.sub_base _ (by omega_using [hl]))).sub_right (Offset.sub_base _ (by omega_using [hl])) |>.symm
 
-/-- The source, part of the way: what is left of it. -/
-theorem Alias.rest_sub {S : Addr} {n j : Nat} (hj : j ≤ n) :
-    Region.Sub ⟨S + BitVec.ofNat 64 j, n - j⟩ ⟨S, n⟩ :=
-  Offset.sub_base _ (by omega_using [hj])
-
 /-- The bytes done so far and the next ones. -/
 theorem done_append {m m₀ : Mem} {ciph : Block → Block} {icb : Block} {P : Nat} {S D : Addr} {j l : Nat}
     (h₁ : bytesAt m D j = xorKs ciph icb P (bytesAt m₀ S j))

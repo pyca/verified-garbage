@@ -104,8 +104,6 @@ place (`to`), to the destination at `x15`. -/
 abbrev op (to : Bool) : Addr := cond to (s₀.gpr .x15) (dp s₀)
 abbrev oR (to : Bool) : Region := ⟨op s₀ to, 128 * nb s₀⟩
 
-theorem op_false : op s₀ false = dp s₀ := rfl
-
 end
 
 /-- The registers the decryption writes: out of place, `x15` too. -/
@@ -343,30 +341,6 @@ theorem LInv.src {s₀ : State} {to : Bool} (hp : KPreM s₀ to) {hb : Nat → B
       exact hd.sub_left (Region.sub_prefix (by omega_using []))) (by simp only; omega_using [hn]) hi
 
 /-! ## The blocks -/
-
-/-- A block XORed with the keystream, by `DataInv`. -/
-theorem blockAt_of_dataInv {m₀ m : Mem} {D : Addr} {n k R : Nat} {w : List Byte} {icb : Block}
-    (h : DataInv m₀ m D n k (keyStream R w icb)) {i : Nat} (hi : i < k) (hk : k ≤ n) :
-    blockAt m (D + BitVec.ofNat 64 (16 * i)) =
-      blockAt m₀ (D + BitVec.ofNat 64 (16 * i)) ^^^ aesWith R w (Nat.repeat inc32 i icb) := by
-  refine Proof.Aes.block_ext fun t ht => ?_
-  rw [Proof.Aes.toBytes_xor _ _ ht, Proof.Aes.toBytes_blockAt _ _ ht, Proof.Aes.toBytes_blockAt _ _ ht,
-    BitVec.add_assoc, ← BitVec.ofNat_add, h _ (by omega_using [hi, hk, ht]), ite_eq_left (by omega_using [hi, ht])]
-  refine congrArg (_ ^^^ ·) ?_
-  unfold Spec.Gcm.aesWith
-  rw [Proof.Aes.toBytes_ofBytes (by simp) ht, keyStream, show (16 * i + t) / 16 = i by omega_using [ht],
-    show (16 * i + t) % 16 = t by omega_using [ht], Proof.Aes.getD_eq _ ht, List.getD_eq_getElem?_getD,
-    Vector.getElem?_toList, Vector.getElem?_eq_getElem ht, Option.getD_some]
-  rfl
-
-/-- A block not yet XORed. -/
-theorem blockAt_of_dataInv' {m₀ m : Mem} {D : Addr} {n k : Nat} {ks : Nat → Byte}
-    (h : DataInv m₀ m D n k ks) {i : Nat} (hi : k ≤ i) (hn : i < n) :
-    blockAt m (D + BitVec.ofNat 64 (16 * i)) = blockAt m₀ (D + BitVec.ofNat 64 (16 * i)) := by
-  refine Proof.Aes.block_ext fun t ht => ?_
-  rw [Proof.Aes.toBytes_blockAt _ _ ht, Proof.Aes.toBytes_blockAt _ _ ht, BitVec.add_assoc, ← BitVec.ofNat_add,
-    h _ (by omega_using [hn, ht]), ite_eq_right (by omega_using [hi])]
-  exact BitVec.xor_zero
 
 /-- The blocks of `ctr32`. -/
 theorem ctr32_eq_map (ciph : Block → Block) (icb : Block) (m : Mem) (D : Addr) (n : Nat) :

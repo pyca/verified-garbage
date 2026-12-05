@@ -422,6 +422,5 @@ open VG.Proof.AesGcm.AArch64.Gather (sb sl pt_succ gl_succ gl_mono slice_mem)
 
 abbrev ds (s : State) := s.gpr .x6
 abbrev num (s : State) := (s.gpr .x7).toNat
-abbrev pt (s : State) (i : Nat) := gathered 64 s.mem (ds s) i
 
 end VG.Proof.AesGcm.AArch64.DirectGather.Fragment

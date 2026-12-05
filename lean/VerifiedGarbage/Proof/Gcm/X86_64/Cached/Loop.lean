@@ -258,34 +258,6 @@ theorem batchM_ok {ix st ld : Bool} {s₀ : State} (hp : Stitch.LPre ix s₀) (h
   exact batchAt_ok hp g G hG Q hg hq hqx hc hI hCache hgh (same ▸ addr) oaddr
     (by simp only [aregs, List.length_cons, List.length_nil]; omega_using [hc, hrdx, hwr]) hQ
 
-theorem batch_ok {s₀ : State} (hp : SPre s₀) (g : Nat → List Instr) (G : List XReg)
-    (hG : ∀ r ∈ G, r ∉ aregs ∧ r ≠ .xmm14 ∧ r ≠ .xmm0 ∧ r ≠ .xmm15)
-    (Q : Nat → State → Prop)
-    (hg : ∀ j, 1 ≤ j → j ≤ 9 → ∀ s, Keys (nr s₀) (sch s₀) s → Q j s →
-      WP isa (.block (g j)) s fun s' => Q (j + 1) s' ∧ ZFrame G s s')
-    (hq : ∀ j s s', Q j s → ZFrame (.xmm13 :: .xmm14 :: aregs) s s' → Q j s')
-    {c j : Nat}
-    (hqx : ∀ s s', Q 10 s → s'.gpr = s.gpr → s'.rd = s.rd → s'.wr = s.wr →
-      (∀ r, r ≠ .xmm13 → r ∉ aregs → ∀ l < 4, s'.zlane r l = s.zlane r l) →
-      Frame [⟨bAddr s₀ c, 256⟩] s.mem s'.mem → Q 10 s')
-    (hc : c + 16 ≤ nb s₀) {s : State} (hI : AInv s₀ c s)
-    (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s)
-    (hgh : ∀ j, (g j).all Instr.keepsH = true)
-    (hrdx : (s.gpr .rdx).toNat + 64 * j = (dp s₀).toNat + 16 * c) (hQ : Q 1 s)
-    (indexed : Bool := false) (zero : indexed = true → s.gpr .r8 = 0 := by decide) :
-    WP isa (batch j g false indexed) s fun s' => AInv s₀ (c + 16) s' ∧ Q 10 s' ∧ s'.gpr = s.gpr ∧
-      (∀ r, r ≠ .xmm13 → r ≠ .xmm14 → r ∉ aregs → r ∉ G → ∀ l < 4, s'.zlane r l = s.zlane r l) ∧
-      Frame [⟨bAddr s₀ c, 256⟩] s.mem s'.mem ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' := by
-  have same : Stitch.oA s indexed = Stitch.oA s false := by
-    cases indexed with
-    | false => rfl
-    | true =>
-      change s.gpr .rdx + s.gpr .r8 = s.gpr .rdx
-      rw [zero rfl, show (0 : Addr) = 0#64 from rfl, BitVec.add_zero]
-  exact WP.mono (batchM_ok (ld := false) hp.toM rfl (fun h => absurd h (by decide)) g G hG Q hg hq hqx
-    hc hI.toM hCache hgh (fun h => absurd h (by decide)) hrdx hQ indexed same)
-    fun _ ⟨hA, h⟩ => ⟨hA.toAInv, h⟩
-
 end VG.Proof.Gcm.X86_64.StitchZH
 
 end
@@ -373,12 +345,6 @@ theorem bodyM_ok {ix : Bool} {s₀ : State} (hp : Stitch.LPre ix s₀) {P : Nat 
   · rw [fl, h2.1, hf X yl hI.y1,
       show e + 1 - 1 = (e - 1) + 1 by omega_arith, ghash_append16, ← hI.y]
   · rw [fcf, hr9, toNat_ofNat_lt (by omega_arith), show e + 1 - 1 = e by omega_arith]
-
-theorem body_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk (hk s₀) P) {e : Nat}
-    (he : 16 * (e + 1) ≤ nb s₀) {s : State} (hI : EInv s₀ P e s)
-    (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s) :
-    WP isa body s fun s' => EInv s₀ P (e + 1) s' ∧ s'.cf = some (decide (nb s₀ - 16 * e < 32)) ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' :=
-  WP.mono (bodyM_ok (Stitch.SPre.toM hp) hf he hI.toM hCache) fun _ ⟨h, hc, hk⟩ => ⟨h.toEInv, hc, hk⟩
 
 /-- The first group, with nothing between its rounds. -/
 theorem firstM_ok {ix : Bool} {s₀ : State} (hp : Stitch.LPre ix s₀) (h16 : 16 ≤ nb s₀) {P : Nat → Nat → Block}
@@ -494,11 +460,5 @@ theorem dbodyM_ok {ix : Bool} {s₀ : State} (hp : Stitch.LPre ix s₀) {P : Nat
     rw [ghash_append16]
     exact congrArg (fun y => ghashFrom (hk s₀) y ((List.range 16).map X)) hI.y
   · rw [fcf, hr9, toNat_ofNat_lt (by omega_arith)]
-
-theorem dbody_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk (hk s₀) P) {e : Nat}
-    (he : 16 * (e + 1) ≤ nb s₀) {s : State} (hI : DInv s₀ P e s)
-    (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s) :
-    WP isa dbody s fun s' => DInv s₀ P (e + 1) s' ∧ s'.cf = some (decide (nb s₀ - 16 * (e + 1) < 16)) ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' :=
-  WP.mono (dbodyM_ok (Stitch.SPre.toM hp) hf he hI.toM hCache) fun _ ⟨h, hc, hk⟩ => ⟨h.toDInv, hc, hk⟩
 
 end VG.Proof.Gcm.X86_64.StitchZH

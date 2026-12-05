@@ -114,31 +114,6 @@ structure OP (N : Nat) (nA w : Nat) (s : State) : Prop where
   fg : (s.gpr .esp).toNat + 4 + 4 * nA ≤ 2 ^ 32
   rounds : roundsOk s 1
 
-theorem op_of_seal {s : State} (h : sealPre N s) : OP N 10 9 s := by
-  simp only [sealPre] at h
-  obtain ⟨hrd, hwr, -, -, c_w, -, -, -, n_w, -, -, -, a_w, -, -, d_w, d_a, -, -, w_a, -, -, -, r_d, -, r_w, -,
-    k_c, k_n, k_a, k_d, -, k_w, -, fc, fn, fa, fd, -, fw, sp, fg, hR⟩ := h
-  rw [ofNat_lit, below_eq sp] at k_c k_n k_a k_d k_w
-  exact ⟨by rw [hrd, hwr]; exact covers_of_mem (by simp), by rw [hrd, hwr]; exact covers_of_mem (by simp),
-    by rw [hrd, hwr]; exact covers_of_mem (by simp), by rw [hrd, hwr]; exact covers_of_mem (by simp),
-    by rw [hwr]; exact covers_of_mem (by simp), by rw [hrd, hwr]; exact covers_of_mem (by simp), c_w,
-    n_w, a_w, d_w, d_a, w_a, r_d, r_w, k_c, k_n, k_a, k_d, k_w, fc, fn, fa, fd, fw, sp, by omega_arith, hR⟩
-
-/-- The tag `seal` writes. -/
-theorem sealPre_tag {s : State} (h : sealPre N s) : Covers [⟨w64 (arg s 8), 16⟩] s.wr ∧
-    (arg s 8).toNat + 16 ≤ 2 ^ 32 ∧ (⟨w64 (arg s 8), 16⟩ : Region).Disjoint ⟨w64 (arg s 9), N⟩ ∧
-    (⟨w64 (s.gpr .esp), 4⟩ : Region).Disjoint ⟨w64 (arg s 8), 16⟩ ∧
-    (⟨w64 (arg s 6), (arg s 7).toNat⟩ : Region).Disjoint ⟨w64 (arg s 8), 16⟩ := by
-  simp only [sealPre] at h
-  obtain ⟨-, hwr, -, -, -, -, -, -, -, -, -, -, -, -, d_t, -, -, t_w, -, -, -, -, -, -, r_t, -, -, -, -, -, -, -, -, -,
-    -, -, -, -, ft, -, -, -, -⟩ := h
-  exact ⟨by rw [hwr]; exact covers_of_mem (by simp), ft, t_w, r_t, d_t⟩
-
-/-- The data `seal` and `open` write in place. -/
-theorem sealPre_data {s : State} (h : sealPre N s) : Covers [⟨w64 (arg s 6), (arg s 7).toNat⟩] s.wr := by
-  simp only [sealPre] at h
-  rw [h.2.1]; exact covers_of_mem (by simp)
-
 theorem openPre_data {s : State} (h : openPre N s) : Covers [⟨w64 (arg s 6), (arg s 7).toNat⟩] s.wr := by
   simp only [openPre] at h
   rw [h.2.1]; exact covers_of_mem (by simp)
@@ -158,11 +133,6 @@ additional data apart from it. -/
 structure OPD (s : State) : Prop where
   c_d : (⟨w64 (arg s 0), 256⟩ : Region).Disjoint ⟨w64 (arg s 6), (arg s 7).toNat⟩
   a_d : (⟨w64 (arg s 4), (arg s 5).toNat⟩ : Region).Disjoint ⟨w64 (arg s 6), (arg s 7).toNat⟩
-
-theorem opd_of_seal {s : State} (h : sealPre N s) : OPD s := by
-  simp only [sealPre] at h
-  obtain ⟨-, -, c_d, -, -, -, -, -, -, -, a_d, -⟩ := h
-  exact ⟨c_d, a_d⟩
 
 theorem opd_of_open {s : State} (h : openPre N s) : OPD s := by
   simp only [openPre] at h
@@ -1145,13 +1115,11 @@ end
 end
 
 /-!
-# AES-GCM on x86: `vg_aes_gcm_seal`
+# AES-GCM on x86: the padded input of GHASH, and the data under the frames
 
-Untrusted: everything here is checked by Lean. The entry (`oneEntry_pc`),
-`J₀` and the additional data (`oneAad_pc`), the data encrypted
-(`oneCrypt_pc`), the tag into `W` (`oneTag_pc`) and copied to `tag`
-(`tagOut_ok`), and the exit, as one `Pc` (`seal_pc`): correct
-(`seal_correct`) and constant time (`seal_ct`).
+Untrusted: everything here is checked by Lean. The input of GHASH as the
+pieces absorb it (`padded_eq`), and the data apart from what they write in
+`W` and on the stack (`d_oF`, `d_woF`).
 -/
 
 @[expose] public section
@@ -1222,95 +1190,6 @@ theorem d_woF {o : Nat} (ho : o + 16 ≤ 768) :
   · exact d_oF G r hr
 
 end
-
-theorem seal_eq : («seal» vg.callees) = .seq (oneEntry 9 ([(8, tpO)].flatMap (fun (p : Nat × Nat) => keep p.1 p.2)))
-    (.seq (oneAad vg.callees) (.seq (oneCrypt vg.callees) (.seq (oneTag vg.callees 0)
-      (.seq (tagOut 0) (.block restore))))) := rfl
-
-theorem seal_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32)) :
-    Pc (fun (s₀ : State) s => sealPre N s₀ ∧ pubSw 10 8 s₀ = p ∧ s = s₀) («seal» vg.callees)
-      (fun s₀ s' => abiPreserved s₀ s' ∧ (sealX86 N).post s₀ s') := by
-  by_cases hex : ∃ s₀, sealPre N s₀ ∧ pubSw 10 8 s₀ = p
-  swap
-  · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
-  obtain ⟨z, hz, hzp⟩ := hex
-  have G : OL N p := (op_of_seal hz).ol rfl (by decide) hzp
-  have D : OLD p := (opd_of_seal hz).old (by decide) hzp
-  have L := G.L
-  have a8 : ∀ {s₀ : State}, pubSw 10 8 s₀ = p → arg s₀ 8 = p.2 9 := fun h => pubSw_last h (by decide) rfl
-  have a67 : ∀ {s₀ : State}, pubSw 10 8 s₀ = p → arg s₀ 6 = p.2 6 ∧ arg s₀ 7 = p.2 7 := fun h =>
-    ⟨pubSw_arg h (by decide) (by decide) (by decide), pubSw_arg h (by decide) (by decide) (by decide)⟩
-  obtain ⟨-, fT, tw, rt, dt⟩ := sealPre_tag hz
-  rw [a8 hzp] at fT
-  rw [a8 hzp, pubSw_W hzp (m := 9) (by decide) rfl] at tw
-  rw [a8 hzp, pubSw_esp hzp] at rt
-  rw [a8 hzp, (a67 hzp).1, (a67 hzp).2] at dt
-  rw [seal_eq]
-  -- The entry, `J₀` and the additional data.
-  refine Pc.seq (oneEntry_pc 10 9 rfl (by decide) [(8, tpO)] (by decide) (by decide) (by simp) (sealPre N)
-    (fun _ h => op_of_seal h) p G (by taint_decide) (by taint_decide)) ?_
-  refine Pc.seq (Pc.lift (oneAad_pc G) (fun s₀ s => (s₀, s)) fun s₀ s h => ⟨h.1, rfl⟩) ?_
-  -- The data encrypted.
-  refine Pc.seq (Pc.lift (oneCrypt_pc G D (fun s₀ => inc32 (jOf p s₀))) (fun s₀ s => (s₀, s))
-    fun s₀ s ⟨_, ⟨_, _, hpub, hpre⟩, ⟨ha, _⟩, _⟩ => ⟨⟨ha.o, Proof.Gcm.ctr_zero _ _ _ _ ha.cb, by
-      rw [ha.o.wr, ← pubSw_arg hpub (k := 6) (by decide) (by decide) (by decide),
-        ← pubSw_arg hpub (k := 7) (by decide) (by decide) (by decide)]
-      exact sealPre_data hpre⟩, rfl⟩) ?_
-  -- The tag.
-  refine Pc.seq (Pc.lift (oneTag_pc G (o := 0) (.inl rfl)) (fun s₀ s => (s₀, s))
-    fun s₀ s ⟨s₂, ⟨_, _, ⟨ha, _⟩, _⟩, ⟨o', _, fC⟩, _⟩ => ⟨⟨o', ?_, ?_⟩, rfl⟩) ?_
-  · have := blockAt_frame fC (st_crFrameO G (d := 0) (by decide))
-    rw [BitVec.add_zero] at this
-    rw [this]; exact ha.j
-  · have hl : (xA p s₀).length % 16 = 0 := by
-      simp only [xA, List.length_append, length_bytesAt, Proof.Gcm.length_zeros]; exact Proof.Gcm.length_pad_mod _
-    exact ha.y.congr (blockAt_frame fC (st_crFrameO G (by decide))) (by rw [hl]; rfl)
-  -- The tag copied to `tag`.
-  refine Pc.seq (Pc.of (I := fun s => WEnv N (p.2 8) s ∧ slotv s.mem (p.2 8) tpO = p.2 9 ∧
-      Covers [⟨w64 (p.2 9), 16⟩] s.wr)
-    (R := fun s s' => bytesAt s'.mem (w64 (p.2 9)) 16 = bytesAt s.mem (w64 (p.2 8) + BitVec.ofNat 64 0) 16 ∧
-      Frame [⟨w64 (p.2 9), 16⟩] s.mem s'.mem ∧ s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esi = s.gpr .esi ∧
-      s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr)
-    (fun s hs => tagOut_ok hs.1 (by decide) hs.2.1 hs.2.2 fT) (tagOut_ct rfl fun s hs => ⟨hs.1, hs.2.1⟩) _
-    (fun s₀ s ⟨_, ⟨_, ⟨_, ⟨_, _, hpub, hpre⟩, _⟩, _⟩, ⟨o₄, _, _⟩, _⟩ => ⟨⟨o₄.env.ebp, o₄.env.wW, L.fw, L.big⟩,
-      by rw [o₄.tp, a8 hpub], by rw [o₄.wr, ← a8 hpub]; exact (sealPre_tag hpre).1⟩)) ?_
-  -- The exit.
-  refine Pc.taint [.ebp] (fun s₀ s'' ⟨s, ⟨s₃, ⟨s₂, ⟨sE, ⟨hE, _, hpub, _⟩, ⟨_, fA⟩, _⟩, ⟨_, hc, _⟩, _⟩,
-      ⟨o₄, ht, fT⟩, _⟩, b, f, bp, si, sp, rd, wr⟩ => ?_)
-    (fun _ _ s₁ s₂ ⟨_, ⟨_, _, ⟨o₁, _⟩, _⟩, _, _, e₁, _⟩ ⟨_, ⟨_, _, ⟨o₂, _⟩, _⟩, _, _, e₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [e₁, e₂, o₁.env.ebp, o₂.env.ebp]) (by taint_decide)
-  have esp := pubSw_esp hpub
-  have a : ∀ i, i < 8 → arg s₀ i = p.2 i := fun i hi => pubSw_arg hpub (by omega_using [hi]) (by omega_using [hi]) (by omega_using [hi])
-  have tS : ∀ r ∈ [(⟨w64 (p.2 9), 16⟩ : Region)], (savedR (p.2 8)).Disjoint r := fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact (tw.sub_right (Lay.wSub (by decide))).symm
-  have tR : ∀ r ∈ [(⟨w64 (p.2 9), 16⟩ : Region)], (⟨w64 p.1, 4⟩ : Region).Disjoint r := fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact rt
-  refine WP.mono (exit_ok (W := p.2 8) (by rw [bp, o₄.env.ebp]) (by rw [sp, o₄.env.esp, esp])
-    (by rw [rd, wr]; exact covers_left o₄.env.wW) L.fw (o₄.saved.frame f tS)
-    (by rw [esp, ret_kept f tR]; exact o₄.ret)) fun s' ⟨abi, m', _, _, _⟩ => ⟨abi, ?_⟩
-  have hD₂ : bytesAt s₂.mem (w64 (p.2 6)) (p.2 7).toNat = bytesAt s₀.mem (w64 (p.2 6)) (p.2 7).toNat := by
-    rw [bytesAt_frame fA (d_oF G) (by have := G.fd; omega_using [])]; exact hE.data
-  have hD₄ : bytesAt s.mem (w64 (p.2 6)) (p.2 7).toNat = bytesAt s₃.mem (w64 (p.2 6)) (p.2 7).toNat :=
-    bytesAt_frame (oT_oF fT) (d_woF G (by decide)) (by have := G.fd; omega_using [])
-  have hD₅ : bytesAt s''.mem (w64 (p.2 6)) (p.2 7).toNat = bytesAt s.mem (w64 (p.2 6)) (p.2 7).toNat :=
-    bytesAt_frame f (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dt) (by have := G.fd; omega_using [])
-  have hcg : gctr (ctxCiph s₀.mem (w64 (p.2 0)) (p.2 1).toNat) (inc32 (jOf p s₀))
-      (bytesAt s₀.mem (w64 (p.2 6)) (p.2 7).toNat) = bytesAt s₃.mem (w64 (p.2 6)) (p.2 7).toNat := by
-    rw [hc, hD₂, Proof.Gcm.gctr_eq]
-  simp only [sealX86]
-  rw [a 0 (by decide), a 1 (by decide), a 2 (by decide), a 3 (by decide), a 4 (by decide), a 5 (by decide),
-    a 6 (by decide), a 7 (by decide), a8 hpub, m']
-  simp only [encryptWith]
-  rw [hcg, hD₅, hD₄, Prod.mk.injEq]
-  refine ⟨rfl, ?_⟩
-  rw [b, ht, Proof.Gcm.fullTag_eq, toBytes_take16, padded_eq, length_bytesAt, length_bytesAt]
-
-theorem seal_correct [WSize N vg.ctr.scr] (s : State) (hs : (sealX86 N).pre s) :
-    ∃ t s', Exec isa («seal» vg.callees) s t s' ∧ abiPreserved s s' ∧ (sealX86 N).post s s' :=
-  (seal_pc (pubSw 10 8 s)).wp s s ⟨hs, rfl, rfl⟩
-
-theorem seal_ct [WSize N vg.ctr.scr] : ConstantTime isa (sealX86 N).pre (sealX86 N).pub («seal» vg.callees) :=
-  Pc.constantTime (pubSw 10 8) (fun _ _ _ _ h => pubSw_eq (by decide) h) seal_pc fun _ hs => ⟨hs, rfl, rfl⟩
 
 end VG.Proof.AesGcm.X86
 

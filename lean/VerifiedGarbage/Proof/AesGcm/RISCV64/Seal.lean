@@ -26,16 +26,16 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Run
 section
 
 /-!
-# AES-GCM on RISC-V: the pieces of `vg_aes_gcm_seal_bitsliced` and `vg_aes_gcm_open_bitsliced`
+# AES-GCM on RISC-V: the pieces of the one-shot functions
 
 Untrusted: everything here is checked by Lean. As on ARMv7
-(`Proof/AesGcm/Arm/CTCrypt.lean`): both keep a streaming state at `W + 16`;
+(`Proof/AesGcm/Arm/CTCrypt.lean`): they keep a streaming state at `W + 16`;
 `oneAad` writes `J₀` and absorbs the additional data, padded (`oneAad_ok`),
 `oneCrypt` runs counter mode over the data from the first counter block
 (`oneCryptB_ok`), and `oneTag o` absorbs the data as ciphertext, padded, then
 the lengths block, and writes the tag to `W + o` (`oneTagB_ok`). The pieces
-are stated for an environment `Env V sp s`, whose registers the entries of
-`seal` and `open` fill, and the addresses of the additional data and the
+are stated for an environment `Env V sp s`, whose registers their entries
+fill, and the addresses of the additional data and the
 data, `A` and `D`, which they keep in `W` (at `aadO` and `dataO`).
 -/
 
@@ -436,21 +436,6 @@ theorem oneTagAbsorb_ok_with {invoke : Prog isa} {H : Block} {a : List Byte} {D 
   exact k s₄ fl.env fl.hH hw (rd₄.trans (k₃.rd.trans (rd₂.trans k₁.rd)))
     (wr₄.trans (k₃.wr.trans (wr₂.trans k₁.wr))) f₄
 
-theorem oneTagAbsorb_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {H : Block} {a : List Byte} {D : Addr} {s : State}
-    (he : Env V sp s) (hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H)
-    (hab : Absorbed s.mem (V .s1 + BitVec.ofNat 64 16) (V .s1 + BitVec.ofNat 64 32) H (a ++ zeros (padLen a.length)))
-    (hd : DataOk (V .s1) (V .s0) s D (V .s11).toNat)
-    (hDs : s.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    {tail : Prog isa} {post : State → Prop}
-    (k : ∀ t, Env V sp t → blockAt t.mem (V .s2+BitVec.ofNat 64 240)=H →
-      blockAt t.mem (V .s1+BitVec.ofNat 64 16)=ghash H (blocks (padded a (bytesAt s.mem D (V .s11).toNat))) →
-      t.rd=s.rd → t.wr=s.wr →
-      Frame (absFrame (V .s1) (V .s0) 16 sp ++ tFrame (V .s1) (V .s0) 16 sp) s.mem t.mem →
-      WP isa tail t post) :
-    WP isa (.seq (.block dataArgs) (.seq (absorb 16) (.seq (.block [.logicImm .and .s6 .s11 15])
-      (.seq (flush 16) tail)))) s post :=
-  oneTagAbsorb_ok_with L he hH hab hd hDs k (ordinaryFramedHashAction _ _ _)
-
 /-- `oneTag o`, or with the round keys bitsliced (`bs`), from the buffer at `V s7`. -/
 theorem oneTagB_ok_with {invoke : Prog isa} {bs : Bool} {o R : Nat} (ho : o = 0 ∨ o = 112) {H : Block}
     {a : List Byte} {D : Addr} {s : State}
@@ -538,12 +523,11 @@ end
 end
 
 /-!
-# AES-GCM on RISC-V: the entry of `vg_aes_gcm_seal_bitsliced`
+# AES-GCM on RISC-V: the entry of the one-shot functions
 
 Untrusted: everything here is checked by Lean. As on ARMv7
-(`Proof/AesGcm/Arm/CTCrypt.lean`): the entry, `oneAad`, `oneCrypt`, `oneTag 0`
-and the tag copied out to `tag` (`sealBs_wp`, `OneBs.lean`): the layout the
-entry gives and what it keeps.
+(`Proof/AesGcm/Arm/CTCrypt.lean`): the layout the entry gives and what it
+keeps.
 -/
 
 @[expose] public section

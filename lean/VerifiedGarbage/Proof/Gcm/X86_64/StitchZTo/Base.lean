@@ -53,7 +53,6 @@ def dst (s₀ : State) : State := s₀.setReg .r8 (s₀.gpr .r10)
 theorem dst_mem (s₀ : State) : (dst s₀).mem = s₀.mem := rfl
 theorem dst_gpr_ne (s₀ : State) {r : Reg} (h : r ≠ .r8) : (dst s₀).gpr r = s₀.gpr r := by
   simp [dst, State.setReg, h]
-theorem nb_dst (s₀ : State) : nb (dst s₀) = nb s₀ := rfl
 theorem inRegions_prefix {rs : List Region} {a : Addr} {n L : Nat} (h : InRegions rs a L) (hn : n ≤ L) :
     InRegions rs a n := by
   obtain ⟨r, hr, hc⟩ := h
@@ -83,10 +82,6 @@ theorem _root_.VG.Proof.Gcm.X86_64.Stitch.SPreTo.toD {M : CtxMode} {s₀ : State
     have := hp.wrap_k; have := M.ge
     show (kp s₀).toNat + 256 ≤ 2 ^ 64; omega_arith
   wrap_p := hp.wrap_p
-
-/-- The same, with the powers in the key context. -/
-theorem _root_.VG.Proof.Gcm.X86_64.Stitch.SPreTo.toP {s₀ : State} (hp : SPreTo CtxMode.powers s₀) : SPreP (dst s₀) :=
-  ⟨hp.toD, hp.k_in, hp.wrap_k, hp.k_o.symm, hp.k_p.symm, hp.ok⟩
 
 /-! ## The plaintext and the ciphertext -/
 

@@ -61,9 +61,6 @@ open VG.Impl.Gcm.X86_64.Pclmul (zero acc reduce pows poly constImm hInvImm)
 open VG.Impl.AesGcmSiv.X86_64 (tagO akO ekO bO okO roundsO nonceO aadO alenO dataO lenO skO entry recv tagOut
   restore cmp mask)
 
-/-- The size of the working space. -/
-def workLen : Nat := 744
-
 /-- The last round key's address for `aes`, from the schedule in `rdi` and
 `rounds` in `rsi`. -/
 def lastKey : List Instr := [.mov .r10 (.reg .rsi), .shift .shl .r10 4, .alu .add .r10 (.reg .rdi)]

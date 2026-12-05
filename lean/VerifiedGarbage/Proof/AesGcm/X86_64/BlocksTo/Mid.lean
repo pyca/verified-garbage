@@ -119,9 +119,6 @@ theorem BT.layout {M : CtxMode} {s : State} {aliasOK compact : Bool} (hp : BT M 
   · exact Or.inr hp.r_d
   · exact hp.r_d
 
-theorem BT.buffers {M : CtxMode} {s : State} (hp : BT M s) : BT M s true :=
-  { hp with r_d := hp.layout }
-
 theorem BT.ofM {M : CtxMode} {s : State} (h : Proof.AesGcm.blocksToPreM M s) : BT M s := by
   simp only [Proof.AesGcm.blocksToPreM, Proof.AesGcm.args, Proof.AesGcm.arg, Proof.AesGcm.ret,
     Proof.AesGcm.stk24, Proof.AesGcm.rounds] at h
@@ -448,73 +445,6 @@ theorem Mid.slots {q k k' : Nat} {st st' : State} (h : Mid s q k st compact)
       (by have := hp.w_d; have := h.q_le; omega_arith)
   · rw [← h.ctr]; exact block_kR' hf (kR'_disj hp _ (by simp)).symm
   · rw [← h.y]; exact block_kR' hf (kR'_disj hp _ (by simp)).symm
-
-end
-
-section
-variable {M : CtxMode} {s : State} {aliasOK : Bool} (hp : BT M s aliasOK)
-include hp
-
-/-- `rest`: the arguments of the `n mod 16` blocks after the first
-`16 ⌊n / 16⌋`. -/
-theorem rest_ok {q : Nat} (hq : q = n s - n s % 16) {st : State} (h : Mid s q 0 st) :
-    WP isa (.block rest) st (Mid s q q) := by
-  have hn : n s < 2 ^ 64 := (s.gpr .r9).isLt
-  have a₂ : InRegions (st.rd ++ st.wr) (st.gpr .rsp + BitVec.ofNat 64 24) 8 := by
-    rw [h.rd, h.wr, h.rsp]; exact a_in hp (i := 2) (by decide)
-  have hS : st.mem.readW (st.gpr .rsp + BitVec.ofNat 64 24) 64 = S s := by
-    rw [h.rsp, show (24 : Nat) = 8 * (2 + 1) from rfl, keep_a hp h.frame (by decide)]; rfl
-  have r₅ : InRegions (st.rd ++ st.wr) (S s + BitVec.ofNat 64 32) 8 := by rw [h.rd, h.wr]; exact s_in' hp (by decide)
-  have r₆ : InRegions (st.rd ++ st.wr) (S s + BitVec.ofNat 64 40) 8 := by rw [h.rd, h.wr]; exact s_in' hp (by decide)
-  have r₇ : InRegions (st.rd ++ st.wr) (S s + BitVec.ofNat 64 48) 8 := by rw [h.rd, h.wr]; exact s_in' hp (by decide)
-  have w₅ : InRegions st.wr (S s + BitVec.ofNat 64 32) 8 := by rw [h.wr]; exact s_in hp (by decide)
-  have w₆ : InRegions st.wr (S s + BitVec.ofNat 64 40) 8 := by rw [h.wr]; exact s_in hp (by decide)
-  have w₇ : InRegions st.wr (S s + BitVec.ofNat 64 48) 8 := by rw [h.wr]; exact s_in hp (by decide)
-  have kr := h.kept.src
-  have kn := h.kept.n
-  have kd := h.kept.dst
-  simp only [Nat.mul_zero, BitVec.add_zero, Nat.sub_zero] at kr kn kd
-  have e15 := and15 (BitVec.ofNat 64 (n s))
-  rw [toNat_ofNat_of_lt hn, imm_eq (by decide)] at e15
-  have esub : BitVec.ofNat 64 (n s) - BitVec.ofNat 64 (n s % 16) = BitVec.ofNat 64 q := by
-    rw [hq]; exact ofNat_sub (Nat.mod_le _ _) hn
-  have sep : ∀ a d : Nat, a + 8 ≤ d ∨ d + 8 ≤ a → a + 8 ≤ 2112 → d + 8 ≤ 2112 →
-      Mem.Sep (S s + BitVec.ofNat 64 a) (64 / 8) (S s + BitVec.ofNat 64 d) (64 / 8) :=
-    fun a d h ha hd => Offset.sep _ h (by omega_arith) (by omega_arith)
-  have s₅₇ := sep 32 48 (by decide) (by decide) (by decide)
-  have s₅₆ := sep 32 40 (by decide) (by decide) (by decide)
-  have s₆₇ := sep 40 48 (by decide) (by decide) (by decide)
-  have s₇₅ := sep 48 32 (by decide) (by decide) (by decide)
-  have kp : ∀ d, d + 8 ≤ 32 → ∀ u v w : BitVec 64,
-      (((st.mem.writeW (S s + BitVec.ofNat 64 32) u).writeW (S s + BitVec.ofNat 64 48) v).writeW
-        (S s + BitVec.ofNat 64 40) w).readW (S s + BitVec.ofNat 64 d) 64 =
-        st.mem.readW (S s + BitVec.ofNat 64 d) 64 := fun d h₁ u v w => by
-    rw [Mem.readW_writeW_sep (sep d 40 (.inl (by omega_arith)) (by omega_arith) (by decide)) (by decide),
-      Mem.readW_writeW_sep (sep d 48 (.inl (by omega_arith)) (by omega_arith) (by decide)) (by decide),
-      Mem.readW_writeW_sep (sep d 32 (.inl (by omega_arith)) (by omega_arith) (by decide)) (by decide)]
-  apply WP.of_runBlock
-  refine ⟨_, by
-    simp only [rest, argSrc, argN, argDst]
-    xrun [a₂, hS, r₅, r₆, r₇, w₅, w₆, w₇, kn, e15, esub, times16_val, kr, kd, s₅₇, s₅₆, s₆₇, s₇₅,
-      Mem.readW_writeW_sep, Mem.readW_writeW_self64], ?_⟩
-  refine h.slots hp (by simp [gpr_setReg, gpr_arithFlags]) (fun r hr => ?_) ?_ ?_ rfl rfl
-  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_arithFlags]
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · have := kp 0 (by decide); simp only [BitVec.add_zero] at this; rw [this]; exact h.kept.ctx
-    · rw [kp 8 (by decide)]; exact h.kept.rounds
-    · rw [kp 16 (by decide)]; exact h.kept.ctr
-    · rw [kp 24 (by decide)]; exact h.kept.y
-    · rw [Mem.readW_writeW_sep (sep 32 40 (.inl (by decide)) (by decide) (by decide)) (by decide),
-        Mem.readW_writeW_sep (sep 32 48 (.inl (by decide)) (by decide) (by decide)) (by decide),
-        Mem.readW_writeW_self64, BitVec.add_comm]
-    · rw [Mem.readW_writeW_self64, hq]; congr 1; omega_arith
-    · rw [Mem.readW_writeW_sep (sep 48 40 (.inr (by decide)) (by decide) (by decide)) (by decide),
-        Mem.readW_writeW_self64, BitVec.add_comm]
-  · have c : ∀ d, d + 8 ≤ 56 → (kR' s).Contains (S s + BitVec.ofNat 64 d) (64 / 8) :=
-      fun d h₁ => Offset.contains_base _ h₁ (by omega_arith)
-    exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 32 (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 48 (by decide))).writeW (List.mem_singleton_self _) _ (c 40 (by decide))
 
 end
 

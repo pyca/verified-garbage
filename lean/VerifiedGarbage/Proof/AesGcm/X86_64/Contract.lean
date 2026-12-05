@@ -247,18 +247,6 @@ def oneLay (cl w n : Nat) (s : State) (id : Nat := 0) (il : Nat := 1) : Prop :=
     (arg s w).toNat + 2560 ≤ 2 ^ 64 ∧ 24 ≤ (s.gpr .rsp).toNat ∧ (s.gpr .rsp).toNat + 8 * (n + 1) ≤ 2 ^ 64 ∧
     rounds s
 
-/-- What `vg_aes_gcm_seal` needs: `oneLay`, with `tag` a 16-byte buffer to
-write and `work = [rsp + 32]`, for a key context of `cl` bytes. -/
-def sealPre (cl : Nat) (s : State) : Prop :=
-  let ctx : Region := ⟨s.gpr .rdi, cl⟩
-  let nonce : Region := ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩
-  let aad : Region := ⟨s.gpr .r8, (s.gpr .r9).toNat⟩
-  let data : Region := ⟨arg s 0, (arg s 1).toNat⟩
-  let tag : Region := ⟨arg s 2, 16⟩
-  let work : Region := ⟨arg s 3, 2560⟩
-  s.rd = [ctx, nonce, aad, args s 4] ∧ s.wr = [data, tag, work] ∧ oneLay cl 3 4 s ∧
-    tag.Disjoint data ∧ tag.Disjoint work ∧ (ret s).Disjoint tag ∧ (arg s 2).toNat + 16 ≤ 2 ^ 64
-
 /-- What `vg_aes_gcm_open` needs: `oneLay`, with the received tag the
 `tag_len = [rsp + 32]` bytes at `tag`, to read, and `work = [rsp + 40]`, for
 a key context of `cl` bytes. -/
@@ -276,16 +264,6 @@ def onePub (n : Nat) (s₁ s₂ : State) : Prop :=
   s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .r9 = s₂.gpr .r9 ∧
     s₁.gpr .rsp = s₂.gpr .rsp ∧ ∀ i < n, arg s₁ i = arg s₂ i
-
-/-- `vg_aes_gcm_seal`. -/
-def sealX86_64 : Contract isa where
-  pre := sealPre 256
-  post s s' :=
-    encryptWith (ctxCiph s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) (ctxH s.mem (s.gpr .rdi)) 16
-        (bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat) (bytesAt s.mem (arg s 0) (arg s 1).toNat)
-        (bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat) =
-      (bytesAt s'.mem (arg s 0) (arg s 1).toNat, bytesAt s'.mem (arg s 2) 16)
-  pub := onePub 4
 
 /-- What `vg_aes_gcm_open` may leak (`Spec.Gcm.openLeak`): whether it succeeds. -/
 def openLeak (s : State) : List Nat :=

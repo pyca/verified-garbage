@@ -39,22 +39,4 @@ theorem bounded_call_ok {k : Nat} {o s : State} {Ctx W SP Np A D : Addr} {nl n a
     exact ⟨_,by simp,List.mem_singleton.mp hr ▸ sub⟩
   · rw [bytesD,bytesW]; exact tag
 
-/-- The only additional address leaked by the shared call is the caller's public stack slot. -/
-theorem bounded_call_rel {P : State → State → Prop}
-    (clear : ∀ a b, P a b → Clear (hole (a.gpr .rsp)) a ∧ Clear (hole (b.gpr .rsp)) b)
-    (rsp : ∀ a b, P a b → a.gpr .rsp = b.gpr .rsp)
-    (runs : ∀ a b, P a b → WP isa bounded.code a (fun _ => True) ∧ WP isa bounded.code b (fun _ => True))
-    (ct : RelCT isa P bounded.code (fun _ _ => True)) :
-    RelCT isa P (.call bounded.name bounded.code) (fun _ _ => True) := by
-  intro a b ta tb u v h ea eb
-  obtain ⟨⟨la,sa,ra,_⟩,⟨lb,sb,rb,_⟩⟩ := runs a b h
-  obtain ⟨cl,cl'⟩ := clear a b h
-  obtain ⟨_,_,_,exa,_,liftA⟩ := Exec.of_inline bounded_inline_ok ra cl
-  obtain ⟨_,_,_,exb,_,liftB⟩ := Exec.of_inline bounded_inline_ok rb cl'
-  obtain ⟨rfl,_⟩ := Exec.det ea exa
-  obtain ⟨rfl,_⟩ := Exec.det eb exb
-  have eq := (ct _ _ _ _ _ _ h ra rb).1
-  rw [eq,rsp a b h] at liftA
-  exact ⟨liftA.unique liftB,trivial⟩
-
 end VG.Proof.AesGcm.X86_64.Short

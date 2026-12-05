@@ -163,11 +163,6 @@ theorem StreamAt.cipher (c : StreamAt a s pt n h t) (pr : PiecesPre a s) (hb : n
     a.ciph t = a.ciph s :=
   ciph_frame c.frame (textApart pr (pr.dst.ctx.sub_right (Region.sub_prefix hb)) pr.lay.cs pr.lay.cw') pr.rounds
 
-theorem StreamAt.data {D : Addr} {l : Nat} (c : StreamAt a s pt n h t) (pr : PiecesPre a s)
-    (hb : n ≤ a.total s) (ok : DataOk a.Wn a.St a.W s D l) (dst : (⟨D,l⟩ : Region).Disjoint ⟨a.dst,a.total s⟩) :
-    bytesAt t.mem D l = bytesAt s.mem D l :=
-  bytesAt_frame c.frame (textApart pr (dst.sub_right (Region.sub_prefix hb)) ok.st ok.w) (Nat.le_of_lt ok.lt)
-
 theorem frameGrow {m m' : Mem} {base O : Addr} {j l : Nat} {rs rs' : List Region}
     (f : Frame (⟨O,l⟩::rs) m m') (cover : Region.Sub ⟨O,l⟩ ⟨base,j⟩) (other : ∀ r ∈ rs, r ∈ rs') :
     Frame (⟨base,j⟩::rs') m m' := f.sub fun r hr => by
