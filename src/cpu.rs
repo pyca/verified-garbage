@@ -170,6 +170,28 @@ mod tests {
         }
     }
 
+    /// POPCNT is leaf 1's ECX bit 23, and AVX512_VBMI2 leaf 7's ECX bit 6
+    /// (Intel SDM Vol. 2, "CPUID"), reported only where the operating system
+    /// saves the `zmm` state, as the other AVX-512 features are.
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    #[test]
+    fn decode_popcnt_avx512vbmi2() {
+        let mut leaves = [[0; 4]; 8];
+        leaves[0][0] = 7;
+        leaves[1][2] = 1 << 23 | 1 << 27 | 1 << 28;
+        leaves[7][2] = 1 << 6;
+        for (xcr0, want) in [
+            (
+                0b1110_0111,
+                feature::AVX | feature::POPCNT | feature::AVX512VBMI2,
+            ),
+            (0b111, feature::AVX | feature::POPCNT),
+        ] {
+            let f = decode(|leaf, _| leaves[leaf as usize], || xcr0);
+            assert_eq!(Features(f), Features(want));
+        }
+    }
+
     /// `cpuid` leaf 1 EAX for a family and model (AMD64 Architecture
     /// Programmer's Manual, Vol. 3, Appendix E, "CPUID Fn0000_0001_EAX"):
     /// families from Fh up as base family Fh plus the extended family, with
@@ -407,6 +429,8 @@ mod tests {
         assert_eq!(parse("avx512fp16"), Some(1 << 23));
         assert_eq!(parse("zen5"), Some(1 << 24));
         assert_eq!(parse("sm4"), Some(1 << 25));
+        assert_eq!(parse("popcnt"), Some(1 << 26));
+        assert_eq!(parse("avx512vbmi2"), Some(1 << 27));
         for bad in ["avx512vbmi", "aes,", "aes,none", " aes", "AES"] {
             assert_eq!(parse(bad), None, "{bad}");
         }

@@ -55,6 +55,8 @@ pub mod feature {
     /// feature, so no code needs it ([`TUNING`](crate::TUNING)).
     pub const ZEN5: u32 = 1 << 24;
     pub const SM4: u32 = 1 << 25;
+    pub const POPCNT: u32 = 1 << 26;
+    pub const AVX512VBMI2: u32 = 1 << 27;
 }
 
 /// The bits of [`feature`] that are microarchitectures, not instruction
