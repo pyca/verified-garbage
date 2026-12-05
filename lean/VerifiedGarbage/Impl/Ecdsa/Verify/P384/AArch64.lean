@@ -7,9 +7,9 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 
 /-! # ECDSA verification over P-384 on AArch64: six-word field elements and scalars
 
-`[u]G + [v]Q` by one loop (`P384Joint`): the public width-five NAF of `v` and the width-nine NAF
-of `u` share their doublings (`Impl/P384/EcdhDouble.lean`), `u`'s digits reading `[m]G` from the
-static `VG_P384_GTAB`. -/
+`[u]G + [v]Q` by one loop (`P384Joint`), on plain residues: the public width-five NAF of `v` and
+the width-nine NAF of `u` share their doublings, `u`'s digits reading `[m]G` from the static
+`VG_P384_GTAB`. -/
 
 @[expose] public section
 

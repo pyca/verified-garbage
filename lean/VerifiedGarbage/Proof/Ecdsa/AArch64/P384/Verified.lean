@@ -41,7 +41,6 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Mont.AArch64.Chain
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Weierstrass.Jac
-public import VerifiedGarbage.Proof.P384.EcdhDouble
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Weierstrass.JacMul
 meta import VerifiedGarbage.Impl.P384.CombArithmetic
@@ -167,7 +166,7 @@ open VG.Proof.Weierstrass.AArch64
 theorem compiler_on (size : Nat) :
     FieldCompilerOn Impl.P384.Ops.M Spec.P384.curve [.x21, .x22, .x23, .x24, .x25] program size := by
   intro base Sl hL hAl hm ops V E s hI hS _ hV
-  exact WP.mono (Ops.fprog_ok P384.EcdhDouble.p384_C_p hL hAl hm ops hI hS hV)
+  exact WP.mono (Ops.fprog_ok (by decide) hL hAl hm ops hI hS hV)
     fun _ ⟨k, I⟩ => ⟨⟨k.gpr, k.rd, k.wr, k.sp, k.mem⟩, I⟩
 
 end VG.Proof.P384.CombArithmetic

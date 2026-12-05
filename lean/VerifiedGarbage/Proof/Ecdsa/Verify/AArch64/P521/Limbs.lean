@@ -47,7 +47,7 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.P521.Limbs
 open VG VG.AArch64
 open VG.Impl.Fe58.AArch64 (tfwd tback jmult QD GD)
 open VG.Proof.Fe58.AArch64 (Crv M look Ar Fr T Kv Two Tbl tR lpV wnum R55 wv ev)
-open VG.Proof.Fe58.AArch64.Joint (D Pr J0 Jo JR Gen Dig gA aK xyz AcPt)
+open VG.Proof.Fe58.AArch64.Joint (D fcD relD J0 Jo JR Gen Dig gA aK xyz AcPt)
 open VG.Impl.Mont VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 hiding D
 open VG.Impl.Ecdsa.Verify.AArch64 (U V RM')
@@ -147,20 +147,6 @@ theorem St.keep (hc : CfgOk p521) (h : St p s) (k : Kp p.base s t) : St p t := b
 end
 
 /-! ## The parts -/
-
-/-- Code that is constant time for the pointer in `x0`. -/
-theorem fcD {σ : Type} {c : Prog isa} {I F : σ → State → Prop} {a S : BitVec 64} (hc : FieldCT c) (hg : ∀ x s, I x s → s.sp = S ∧ s.gpr .x0 = a) (h : ∀ x s, I x s → WP isa c s (F x)) : D c I F := by
-  refine ⟨h, fun s t ts tt s' t' ⟨⟨x, hx⟩, y, hy⟩ es et => ⟨hc _ _ _ _ _ _ trivial trivial ⟨(hg x s hx).1.trans (hg y t hy).1.symm, fun r hr => ?_⟩ es et, trivial⟩⟩
-  rw [Taint.mem_ofRegs, List.mem_singleton] at hr
-  rw [hr, (hg x s hx).2, (hg y t hy).2]
-
-theorem relD {σ : Type} {c : Prog isa} {I F : σ → State → Prop} {A B : State → State → Prop} (hc : RelCT isa A c B) (hg : ∀ x y s t, I x s → I y t → A s t) (h : ∀ x s, I x s → WP isa c s (F x)) : D c I F :=
-  ⟨h, hc.mono (fun _ _ ⟨⟨_, hx⟩, _, hy⟩ => hg _ _ _ _ hx hy) fun _ _ _ => trivial⟩
-
-/-- A part that is proven from the state where it starts. -/
-theorem _root_.VG.Proof.Fe58.AArch64.Joint.D.ix {σ : Type} {c : Prog isa} {I F : State → State → Prop} {I' : σ → State → Prop} (h : D c I F) (hi : ∀ x s, I' x s → I s s) :
-    D c I' fun x t => ∃ y, I' x y ∧ F y t ∧ t.syms = y.syms :=
-  ⟨fun x s hx => WP.mono_syms (h.ok s s (hi x s hx)) fun _ hf k => ⟨s, hx, hf, k⟩, h.ct.mono (fun _ _ ⟨⟨x, hx⟩, y, hy⟩ => ⟨⟨_, hi x _ hx⟩, _, hi y _ hy⟩) fun _ _ h => h⟩
 
 abbrev C := p521.C
 
@@ -507,59 +493,8 @@ theorem points_relCT (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 7 75 p521.tbl
   rw [Taint.mem_ofRegs, List.mem_singleton] at hr
   rw [hr, fs.scr.x0, ft.scr.x0]
 
-theorem verify_cut_generic {c : Cfg} {points : Prog isa} {s s' : State} {t : List Leak}
-    (he : Exec isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) <| .seq (Impl.Ecdh.AArch64.Cfg.prefixWith c (some Impl.Ecdsa.AArch64.D)) <|
-      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) <| .seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) <|
-      .seq (Impl.Ecdh.AArch64.Cfg.validate c) <| .seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c) <|
-      .seq c.nPow <| .seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c) <| .seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c)) s t s') :
-    ∃ a b tp tq tt,Exec isa (jointPrefix c) s tp a ∧
-      Exec isa points a tq b ∧
-      Exec isa (Impl.Ecdsa.Verify.AArch64.Cfg.tail c) b tt s' ∧ t=tp++tq++tt := by
-  cases he with
-  | seq e0 e => cases e with
-    | seq e1 e => cases e with
-      | seq e2 e => cases e with
-        | seq e3 e => cases e with
-          | seq e4 e => cases e with
-            | seq e5 e => cases e with
-              | seq e6 e => cases e with
-                | seq e7 e => cases e with
-                  | seq ep et =>
-                    have nil : ∀ a : State,Exec isa (.block []) a [] a := fun _ => .block rfl
-                    have pre := Exec.seq e0 (.seq e1 (.seq e2 (.seq e3 (.seq e4
-                      (.seq e5 (.seq e6 (.seq e7 (nil _))))))))
-                    exact ⟨_,_,_,_,_,pre,ep,et,by simp only [List.append_nil,List.append_assoc]⟩
-
-/-- The sum has the same public leakage boundary as the original verifier. -/
-theorem verify_ct_of
-    (hc : CfgOk p521)
-    (hbefore : ConstantTime isa (fun _ => True)
-      (AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3])) (jointPrefix p521))
-    (hpoints : ∀ s₀ t₀,VPre p521 s₀ → VPre p521 t₀ →
-      RelCT isa (JointBoundary p521 s₀ t₀) points
-        (AArch64.Taint.Agree (Taint.ofRegs [.x0])))
-    (htail : FieldCT (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521)) :
-    ConstantTime isa (VPre p521) (JacPublic p521) verify := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
-  obtain ⟨a₁,b₁,tp₁,tq₁,tt₁,ep₁,eq₁,et₁,h₁⟩ := verify_cut_generic e₁
-  obtain ⟨a₂,b₂,tp₂,tq₂,tt₂,ep₂,eq₂,et₂,h₂⟩ := verify_cut_generic e₂
-  have ht := hbefore _ _ _ _ _ _ trivial trivial pub.ptrs ep₁ ep₂
-  obtain ⟨_,_,wp₁,m₁⟩ := jointPrefix_ok hc pre₁
-  obtain ⟨_,_,wp₂,m₂⟩ := jointPrefix_ok hc pre₂
-  obtain ⟨_,rfl⟩ := Exec.det ep₁ wp₁
-  obtain ⟨_,rfl⟩ := Exec.det ep₂ wp₂
-  have base : s₁.gpr .x3=s₂.gpr .x3 := pub.ptrs.2 .x3 (by decide)
-  have sp : a₁.sp=a₂.sp := (Exec.rdwr ep₁).2.2.trans
-    (pub.ptrs.1.trans (Exec.rdwr ep₂).2.2.symm)
-  have boundary : JointBoundary p521 s₁ s₂ a₁ a₂ := by
-    refine ⟨pub,m₁,?_,sp⟩
-    rw [base]; exact m₂
-  obtain ⟨hq,tailpub⟩ := hpoints s₁ s₂ pre₁ pre₂ _ _ _ _ _ _ boundary eq₁ eq₂
-  have hf := htail _ _ _ _ _ _ trivial trivial tailpub et₁ et₂
-  rw [h₁,h₂,ht,hq,hf]
-
 theorem verify_ct (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 7 75 p521.tbl p521.start) : ConstantTime isa (VPre p521) (JacPublic p521) verify :=
-  verify_ct_of hc Joint.before_ct (fun _ _ hs ht => points_relCT hc H hT hs ht) Joint.tail_ct
+  ct_of_points hc rfl Joint.before_ct (fun _ _ hs ht => points_relCT hc H hT hs ht) Joint.tail_ct
 
 theorem around_keep : (CallsKeepN (jointPrefix p521) ∧ KeepsUntouched (jointPrefix p521)) ∧ CallsKeepN (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) ∧ KeepsUntouched (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) := by
   have h1 : abiK (jointPrefix p521) = true := by lit_decide
@@ -569,7 +504,7 @@ theorem around_keep : (CallsKeepN (jointPrefix p521) ∧ KeepsUntouched (jointPr
 /-- The registers that the verifier's first and last parts do not save. -/
 theorem verify_untouched (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 7 75 p521.tbl p521.start) {s t : State} {l : List Leak} (hp : VPre p521 s) (he : Exec isa verify s l t) :
     ∀ r ∈ untouched, t.gpr r = s.gpr r := by
-  obtain ⟨a, b, _, _, _, ea, eb, et, _⟩ := verify_cut_generic he
+  obtain ⟨a, b, _, _, _, ea, eb, et, _⟩ := withPoints_cut he
   obtain ⟨_, _, wa, _, m⟩ := jointPrefix_ok hc hp
   obtain ⟨_, rfl⟩ := Exec.det ea wa
   obtain ⟨_, _, wb, f⟩ := (sum_ok hc H hT m hp.tbl (peerPt_onCurve hc _ _ _) (m.peer_rep hc H.law)).2.2

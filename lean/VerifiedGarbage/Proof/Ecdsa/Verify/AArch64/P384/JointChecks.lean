@@ -1,59 +1,29 @@
 module
 
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P384.Checks
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WindowTiming
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
-import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
-import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Snapshot
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P384.Checks
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
-meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
-meta import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
-meta import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Snapshot
 import VerifiedGarbage.Proof.Weierstrass.AArch64.P384Literals
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
+meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
+meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.P384Literals
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.PrepTiming
-public import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNafWide
-import VerifiedGarbage.Proof.Framework.PlainSimp
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Prep
 public import VerifiedGarbage.Proof.Weierstrass.FastNaf
-import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
-import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafArith
-import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafExec
-import VerifiedGarbage.Proof.Weierstrass.AArch64.Loop
-import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
-import VerifiedGarbage.Proof.Mont.AArch64.Csub
-import VerifiedGarbage.Proof.Mont.AArch64.Blocks
-import VerifiedGarbage.Proof.Mont.AArch64.Chain
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.PrepTiming
-meta import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNafWide
-meta import VerifiedGarbage.Proof.Framework.PlainSimp
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Prep
-meta import VerifiedGarbage.Proof.Weierstrass.FastNaf
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafArith
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafExec
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.Loop
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
-meta import VerifiedGarbage.Proof.Mont.AArch64.Csub
 meta import VerifiedGarbage.Proof.Mont.AArch64.Blocks
 meta import VerifiedGarbage.Proof.Mont.AArch64.Chain
-meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Framework.Offset
 
 /-! ### `Weierstrass.AArch64.PubNaf.Wide9Timing`, which this module and modules that import it used -/
 
@@ -578,17 +548,17 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.P384.Joint
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64
 open VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64
 
+/-- Constant time for the registers `rs`, by taint tracking. -/
+local macro "reg_ct" rs:term : tactic => `(tactic|
+  exact VG.Taint.constantTime (A := taint) (Taint.ofRegs $rs) (fun _ _ _ _ h => h) (by taint_decide))
+
 theorem prep9_checks : PubNafWide.Prep9Checks P384Joint.KG (p384.sl U) where
   init := by reg_ct [.x0]
   step := by reg_ct (PubNaf.prepPublic P384Joint.KG.M.n)
 
-theorem prep5_checks : PubNaf.PrepChecks P384Joint.K (p384.sl V) :=
-  P384.prep_checks
-
-theorem window_checks : PubNaf.WindowChecks P384Joint.K (some P384Joint.lin) := P384.window_checks
-
-theorem double_ct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
-    P384Joint.double := by reg_ct [.x0]
+theorem prep5_checks : PubNaf.PrepChecks P384Joint.K (p384.sl V) where
+  init := by reg_ct [.x0]
+  step := by reg_ct (PubNaf.prepPublic P384Joint.K.M.n)
 
 /-! The code before the joint loop, as a literal: its check (`taint_decide`) reads the literals
 of the field's functions (`P384Literals`) only through it, since those are literals of
@@ -602,15 +572,5 @@ theorem before_ct : ConstantTime isa (fun _=>True)
   LaneTaint.constantTime (Taint.ofRegs [.x0,.x1,.x2,.x3]) (fun _ _ _ _ h=>h) (by taint_decide)
 
 theorem tail_ct : FieldCT (VG.Impl.Ecdsa.Verify.AArch64.Cfg.tail p384) := by reg_ct [.x0]
-theorem mixed_checks : JacMixedChecks P384Joint.K P384Joint.K.D P384Joint.K.E P384Joint.K.R where
-  zero := by
-    intro a ha
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ha
-    rcases ha with rfl | rfl | rfl <;> reg_ct [.x0]
-  copyP := by reg_ct [.x0]
-  copyQ := by reg_ct [.x0]
-  init := by reg_ct [.x0]
-  head := by reg_ct [.x0]
-  tail := by reg_ct [.x0]
-  infinity := by reg_ct [.x0]
+
 end VG.Proof.Ecdsa.Verify.AArch64.P384.Joint
