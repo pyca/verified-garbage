@@ -260,6 +260,23 @@ def expandMask4Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (writeArgs := true)
     (stack := stack)
 
+/-- `vg_mldsa_expand_mask_poly8(seeds: *const [u8; 528], gamma1: u32, a: *mut [u32; 2048], scratch: *mut [u64; 980])`. -/
+def expandMask8Sig : Sig where
+  params := [("seeds", .array false .u8 528), ("gamma1", .int .u32 true),
+    ("a", .array true .u32 2048), ("scratch", .array true .u64 980)]
+
+/-- Eight polynomials of `ExpandMask`, as `expandMask4Contract` writes four:
+with the eight 66-byte seeds at `seeds` (`seed66`), the polynomial of seed
+`k` at `a + 1024 k` (`poly4`), for each `k`. -/
+def expandMask8Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  expandMask8Sig.contract A
+    (pre := fun _seeds gamma1 _a _scratch _m => gamma1.toNat = 2 ^ 17 ∨ gamma1.toNat = 2 ^ 19)
+    (post := fun seeds gamma1 a _scratch m m' _ => ∀ k < 8,
+      PolyIs m' (poly4 a k) (toRq (bitUnpack (H (seed66 m seeds k) (32 * (1 + bitlen (gamma1.toNat - 1))))
+        (gamma1.toNat - 1) gamma1.toNat)))
+    (writeArgs := true)
+    (stack := stack)
+
 /-- The values of `(λ/4, τ)` of the parameter sets (Table 1). -/
 def ballParams : List (Nat × Nat) := [(32, 39), (48, 49), (64, 60)]
 

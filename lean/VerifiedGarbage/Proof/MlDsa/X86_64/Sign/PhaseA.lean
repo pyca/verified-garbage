@@ -294,8 +294,9 @@ theorem At.seeds66 {s s1 : State} (A : At D SL rbs wbs s s1) (hi : inB (rbs ++ w
     ← VG.Proof.MlKem.bytesAt_slice s.mem _ (show 66 * k + 66 ≤ 264 by omega_arith), A.bytes' hi hD]
 
 /-- The call of `vg_mldsa_expand_mask_poly4`. -/
-theorem mask4Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {γ : Nat} {a w : Ptr}
-    (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask4Chk (rbs ++ wbs) wbs a w = true) :
+theorem mask4Call_ok {P : Prims} (hP : PrimsOk P D SL)
+    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx)) {s : State} (L : Lay D SL rbs wbs s)
+    {γ : Nat} {a w : Ptr} (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask4Chk (rbs ++ wbs) wbs a w = true) :
     WP isa (mask4At P γ a w) s fun s' => PPostB D s s' [(a, 4096), (w, 8192)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ ∀ k < 4,
       PolyIs s'.mem (poly4 (pa s a) k) (toRq (bitUnpack
@@ -305,7 +306,7 @@ theorem mask4Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL
   have hγ' : γ < 2 ^ 32 := by omega_arith
   refine WP.mono (callV_ok hP.expandMask4.ver.1 hP.expandMask4.nosp hP.expandMask4.depth L.dsm
     (by simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, b2, o2, decide_true, Bool.and_true,
-      decide_eq_true hγ']; decide) L hP.sl.mask4
+      decide_eq_true hγ']; decide) L hsl
     (fun s1 hA hm k => mask4Pre hP.expandMask4.hS (At.of L hm k) hγ hc hA)
     (Covers.append_left (L.cR i1) (Covers.right (Covers.cons (L.cW w1) (L.cW w2)))) (Covers.cons (L.cW w1) (L.cW w2)))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
@@ -315,14 +316,15 @@ theorem mask4Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL
   simp only [e1, e2, e3, Arg.val, hm₂, sw32_ofNat hγ'] at hq
   exact fun k hk => by rw [← A.seeds66 i1 hD hk]; exact hq k hk
 
-theorem mask4Call_tr {P : Prims} (hP : PrimsOk P D SL) {γ : Nat} {a w : Ptr} (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19)
-    (hc : mask4Chk (rbs ++ wbs) wbs a w = true) :
+theorem mask4Call_tr {P : Prims} (hP : PrimsOk P D SL)
+    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx)) {γ : Nat} {a w : Ptr}
+    (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask4Chk (rbs ++ wbs) wbs a w = true) :
     RelCT isa (LRel D SL rbs wbs) (mask4At P γ a w) fun _ _ => True := by
   obtain ⟨w1, w2, i1, i2, i3, _, _, _, b1, o1, b2, o2⟩ := mask4Chk_spec hc
   have hγ' : γ < 2 ^ 32 := by omega_arith
   refine callV_tr hP.expandMask4.okMx (hP.expandMask4.ctMx fun _ _ h => h)
     (by simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, b2, o2, decide_true, Bool.and_true,
-      decide_eq_true hγ']; decide) (fun _ _ h => h) hP.sl.mask4
+      decide_eq_true hγ']; decide) (fun _ _ h => h) hsl
     fun x y x1 y1 R ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, mask4Pre hP.expandMask4.hS (At.of R.lx hmx kx) hγ hc hAx,
         mask4Pre hP.expandMask4.hS (At.of R.ly hmy ky) hγ hc hAy, ?_,
@@ -334,6 +336,96 @@ theorem mask4Call_tr {P : Prims} (hP : PrimsOk P D SL) {γ : Nat} {a w : Ptr} (h
   obtain ⟨hx1, hx2, hx3, hx4⟩ := argsIn4 hAx
   obtain ⟨hy1, hy2, hy3, hy4⟩ := argsIn4 hAy
   sig_pub [Contract.mxFree, expandMask4Contract, expandMask4Sig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [hx1, hx2, hx3, hx4, hy1, hy2, hy3, hy4, Arg.val, R.pa i1, R.pa i2, R.pa i3,
+    (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
+
+/-! ## `ExpandMask` eight times -/
+
+/-- What the call of `vg_mldsa_expand_mask_poly8` from the seeds at `MS8` to the eight polynomials from `a`,
+with the working space `w`, needs of the layout. -/
+def mask8Chk (bs wbs : List (Reg × Nat)) (a w : Ptr) : Bool :=
+  inB wbs a 8192 && inB wbs w 7840 && inB bs (sc oMS8) 528 && inB bs a 8192 && inB bs w 7840 &&
+    sepB bs (sc oMS8) 528 a 8192 && sepB bs (sc oMS8) 528 w 7840 && sepB bs a 8192 w 7840 &&
+    decide (a.1 ∈ bases) && decide (a.2 < 2 ^ 31) && decide (w.1 ∈ bases) && decide (w.2 < 2 ^ 31)
+
+theorem mask8Chk_spec {bs wbs : List (Reg × Nat)} {a w : Ptr} (hc : mask8Chk bs wbs a w = true) :
+    inB wbs a 8192 = true ∧ inB wbs w 7840 = true ∧ inB bs (sc oMS8) 528 = true ∧ inB bs a 8192 = true ∧
+      inB bs w 7840 = true ∧ sepB bs (sc oMS8) 528 a 8192 = true ∧ sepB bs (sc oMS8) 528 w 7840 = true ∧
+      sepB bs a 8192 w 7840 = true ∧ a.1 ∈ bases ∧ a.2 < 2 ^ 31 ∧ w.1 ∈ bases ∧ w.2 < 2 ^ 31 := by
+  simp only [mask8Chk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩ := hc
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+
+theorem mask8Pre {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {γ : Nat} {a w : Ptr}
+    (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask8Chk (rbs ++ wbs) wbs a w = true)
+    (hA : ArgsIn [.ptr (sc oMS8), .imm γ, .ptr a, .ptr w] s s1) :
+    (expandMask8Contract X86_64.abi S).pre
+      (s1.callEntry.withRegions [⟨pa s (sc oMS8), 528⟩] [⟨pa s a, 8192⟩, ⟨pa s w, 7840⟩]) := by
+  obtain ⟨_, _, i1, i2, i3, d12, d13, d23, _⟩ := mask8Chk_spec hc
+  obtain ⟨e1, e2, e3, e4⟩ := argsIn4 hA
+  have hD : 8 ≤ D := by omega_arith
+  have hγ' : γ < 2 ^ 32 := by omega_arith
+  have hwf := ce_wfS (ws := [64, 32, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [⟨pa s (sc oMS8), 528⟩]
+    [⟨pa s a, 8192⟩, ⟨pa s w, 7840⟩]
+  sig_pre [expandMask8Contract, expandMask8Sig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [e1, e2, e3, e4, Arg.val, sw32_ofNat hγ']
+  refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.L.disj d23, A.ret i1 hD, A.ret i2 hD, ?_,
+    A.L.nwp i1, A.L.nwp i2, A.L.nwp i3, hγ⟩
+  refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [⟨pa s (sc oMS8), 528⟩, ⟨pa s a, 8192⟩, ⟨pa s w, 7840⟩] ?_⟩
+  simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
+  exact ⟨A.stk hS i1, A.stk hS i2, A.stk hS i3⟩
+
+/-- The seeds on entry to the call are those before it. -/
+theorem At.seeds66x8 {s s1 : State} (A : At D SL rbs wbs s s1) (hi : inB (rbs ++ wbs) (sc oMS8) 528 = true) (hD : 8 ≤ D)
+    {k : Nat} (hk : k < 8) :
+    seed66 (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s (sc oMS8)) k = seed66 s.mem (pa s (sc oMS8)) k := by
+  unfold seed66
+  rw [← VG.Proof.MlKem.bytesAt_slice _ _ (show 66 * k + 66 ≤ 528 by omega_arith),
+    ← VG.Proof.MlKem.bytesAt_slice s.mem _ (show 66 * k + 66 ≤ 528 by omega_arith), A.bytes' hi hD]
+
+/-- The call of `vg_mldsa_expand_mask_poly8`. -/
+theorem mask8Call_ok {P : Prims} (hP : PrimsOk P D SL)
+    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly8" ++ P.sfx)) {s : State} (L : Lay D SL rbs wbs s)
+    {γ : Nat} {a w : Ptr} (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask8Chk (rbs ++ wbs) wbs a w = true) :
+    WP isa (mask8At P γ a w) s fun s' => PPostB D s s' [(a, 8192), (w, 7840)] ∧
+      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ ∀ k < 8,
+      PolyIs s'.mem (poly4 (pa s a) k) (toRq (bitUnpack
+        (H (seed66 s.mem (pa s (sc oMS8)) k) (32 * (1 + bitlen (γ - 1)))) (γ - 1) γ)) := by
+  obtain ⟨w1, w2, i1, i2, i3, _, _, _, b1, o1, b2, o2⟩ := mask8Chk_spec hc
+  have hD : 8 ≤ D := by have := hP.expandMask8.hS; omega_arith
+  have hγ' : γ < 2 ^ 32 := by omega_arith
+  refine WP.mono (callV_ok hP.expandMask8.ver.1 hP.expandMask8.nosp hP.expandMask8.depth L.dsm
+    (by simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, b2, o2, decide_true, Bool.and_true,
+      decide_eq_true hγ']; decide) L hsl
+    (fun s1 hA hm k => mask8Pre hP.expandMask8.hS (At.of L hm k) hγ hc hA)
+    (Covers.append_left (L.cR i1) (Covers.right (Covers.cons (L.cW w1) (L.cW w2)))) (Covers.cons (L.cW w1) (L.cW w2)))
+    fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
+  have A := At.of L hm k
+  obtain ⟨e1, e2, e3, _⟩ := argsIn4 hA
+  sig_post [expandMask8Contract, expandMask8Sig, X86_64.abi, VG.X86_64.argRegs] at hq
+  simp only [e1, e2, e3, Arg.val, hm₂, sw32_ofNat hγ'] at hq
+  exact fun k hk => by rw [← A.seeds66x8 i1 hD hk]; exact hq k hk
+
+theorem mask8Call_tr {P : Prims} (hP : PrimsOk P D SL)
+    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly8" ++ P.sfx)) {γ : Nat} {a w : Ptr}
+    (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask8Chk (rbs ++ wbs) wbs a w = true) :
+    RelCT isa (LRel D SL rbs wbs) (mask8At P γ a w) fun _ _ => True := by
+  obtain ⟨w1, w2, i1, i2, i3, _, _, _, b1, o1, b2, o2⟩ := mask8Chk_spec hc
+  have hγ' : γ < 2 ^ 32 := by omega_arith
+  refine callV_tr hP.expandMask8.okMx (hP.expandMask8.ctMx fun _ _ h => h)
+    (by simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, b2, o2, decide_true, Bool.and_true,
+      decide_eq_true hγ']; decide) (fun _ _ h => h) hsl
+    fun x y x1 y1 R ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
+      ⟨_, _, _, _, mask8Pre hP.expandMask8.hS (At.of R.lx hmx kx) hγ hc hAx,
+        mask8Pre hP.expandMask8.hS (At.of R.ly hmy ky) hγ hc hAy, ?_,
+        by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i1) (Covers.right (Covers.cons (R.lx.cW w1) (R.lx.cW w2))),
+        by rw [kx.2.2]; exact Covers.cons (R.lx.cW w1) (R.lx.cW w2),
+        by rw [ky.2.1, ky.2.2]; exact Covers.append_left (R.ly.cR i1) (Covers.right (Covers.cons (R.ly.cW w1) (R.ly.cW w2))),
+        by rw [ky.2.2]; exact Covers.cons (R.ly.cW w1) (R.ly.cW w2),
+        by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
+  obtain ⟨hx1, hx2, hx3, hx4⟩ := argsIn4 hAx
+  obtain ⟨hy1, hy2, hy3, hy4⟩ := argsIn4 hAy
+  sig_pub [Contract.mxFree, expandMask8Contract, expandMask8Sig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hx1, hx2, hx3, hx4, hy1, hy2, hy3, hy4, Arg.val, R.pa i1, R.pa i2, R.pa i3,
     (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
 

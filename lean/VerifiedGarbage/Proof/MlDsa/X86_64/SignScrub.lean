@@ -112,7 +112,8 @@ the body over the stub calls them by, with the names it calls them by. -/
 def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (ℓ : Nat) : List (String × String × Prog isa) :=
   (Impl.MlDsa.X86_64.Sign.slotNames (primsWith stub true) ℓ).zip
     ((Impl.MlDsa.X86_64.Sign.slotNames (primsWith B true) ℓ).zip
-      [B.ntt, B.invNtt, (primsWith B true).dot ℓ, B.mul, B.add, B.sub, B.rej8, B.expandMask4,
+      [B.ntt, B.invNtt, (primsWith B true).dot ℓ, B.mul, B.add, B.sub, B.rej8,
+        if ℓ % 4 = 3 then B.expandMask8 else B.expandMask4,
         B.highPack, B.lowBits, B.normLt, B.makeHint, B.addWin, B.bitUnpack, B.bitPack])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
@@ -142,6 +143,7 @@ theorem sigmaV_side (v : ArithImpl) {ℓ : Nat} (hℓ : ℓ = 4 ∨ ℓ = 5 ∨ 
   intro f g d h
   have hm := FnScrub.mem_of_lookup h
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := v.sides
+  have h25 := v.sides.expandMask8
   simp only [tableV, Impl.MlDsa.X86_64.Sign.slotNames, List.zip_cons_cons, List.zip_nil_right, List.map_cons,
     List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
   rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |

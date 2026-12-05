@@ -26,7 +26,7 @@ lea rax, [rip + {vg_mldsa_sub}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 .base64 "SIlEJDA="
-lea rax, [rip + {vg_mldsa_expand_mask_poly4}]
+lea rax, [rip + {vg_mldsa_expand_mask_poly8}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_high_pack}]
 .base64 "SIlEJEA="
@@ -53,7 +53,7 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_mldsa_add = sym crate::mldsa44::vg_mldsa_add::vg_mldsa_add,
         vg_mldsa_sub = sym crate::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_rej_ntt_poly8 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
-        vg_mldsa_expand_mask_poly4 = sym crate::mldsa44::vg_mldsa_expand_mask_poly4::vg_mldsa_expand_mask_poly4,
+        vg_mldsa_expand_mask_poly8 = sym crate::mldsa87::vg_mldsa_expand_mask_poly8::vg_mldsa_expand_mask_poly8,
         vg_mldsa_high_pack = sym crate::mldsa44::vg_mldsa_high_pack::vg_mldsa_high_pack,
         vg_mldsa_low_bits = sym crate::mldsa44::vg_mldsa_low_bits::vg_mldsa_low_bits,
         vg_mldsa_norm_lt = sym crate::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,

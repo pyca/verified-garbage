@@ -20,7 +20,7 @@ vg_mldsa87_sign_with_cache_avx2:
 	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+48], rax
-	lea rax, {vg_mldsa_expand_mask_poly4_avx2}
+	lea rax, {vg_mldsa_expand_mask_poly8_avx2}
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_high_pack_avx2}
 	mov QWORD PTR [rsp+64], rax

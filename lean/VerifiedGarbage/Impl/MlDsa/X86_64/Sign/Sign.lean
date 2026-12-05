@@ -162,13 +162,18 @@ def setKap (o r : Nat) : List Instr :=
 /-- `ŷ[r] = NTT(y[r])`. -/
 def yhR (r : Nat) : Prog isa := .seq (copy (yhP p r) (yP p r) 1024) (nttAt P (yhP p r))
 
-/-- `ρ″ ‖ κ + 4g + k` to seed `k` of `MS4`. -/
-def cpM4 (g k : Nat) : Prog isa :=
-  .seq (copy (sc (oMS4 + 66 * k)) (sc oMS) 64) (.block (setKap (oMS4 + 66 * k + 64) (4 * g + k)))
+/-- `ρ″ ‖ κ + 4g + k` to seed `k` of the seeds at `o` (`MS4` or `MS8`). -/
+def cpM4 (o g k : Nat) : Prog isa :=
+  .seq (copy (sc (o + 66 * k)) (sc oMS) 64) (.block (setKap (o + 66 * k + 64) (4 * g + k)))
 
 /-- `y[4g], …, y[4g + 3]`, four at a time, and their `ŷ`. -/
 def mask4 (g : Nat) : Prog isa :=
-  .seq (seqR (cpM4 g) 0 4) (.seq (mask4At P p.γ₁ (yP p (4 * g)) (r8P p)) (seqR (yhR P p) (4 * g) 4))
+  .seq (seqR (cpM4 oMS4 g) 0 4) (.seq (mask4At P p.γ₁ (yP p (4 * g)) (r8P p)) (seqR (yhR P p) (4 * g) 4))
+
+/-- `y`, eight at a time, from `y[0]` (the eighth polynomial, of `κ + 7`, is not
+used: it lands on `ŷ[0]` when `ℓ = 7`), and its `ŷ`. -/
+def mask8 : Prog isa :=
+  .seq (seqR (cpM4 oMS8 0) 0 8) (.seq (mask8At P p.γ₁ (yP p 0) (r8P p)) (seqR (yhR P p) 0 p.ℓ))
 
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
 def rowW (i : Nat) : Prog isa := .seq (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 0)) (invNttAt P (wP p i))
@@ -176,16 +181,6 @@ def rowW (i : Nat) : Prog isa := .seq (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 
 /-- `w1Encode(HighBits(w[i]))` to `W1 + i · w1Len`. -/
 def w1R (i : Nat) : Prog isa :=
   highPackAt P (wP p i) p.γ₂ (sc (oW1 + w1Len p * i)) (w1Len p)
-
-/-- `y[r]` from the temporary the four-at-a-time call of `maskTail` wrote it
-to, and its `ŷ[r]`. -/
-def tailR (r : Nat) : Prog isa := .seq (copy (yP p r) (pS (1 + (r - 4 * (p.ℓ / 4)))) 1024) (yhR P p r)
-
-/-- The last three polynomials of `y` when `ℓ mod 4 = 3`: four at a time, to the
-temporaries (the fourth, of `κ + ℓ`, is not used), then each to `y` with its
-`ŷ`. -/
-def maskTail : Prog isa :=
-  .seq (seqR (cpM4 (p.ℓ / 4)) 0 4) (.seq (mask4At P p.γ₁ t1P (r8P p)) (seqR (tailR P p) (4 * (p.ℓ / 4)) 3))
 
 /-- `ρ″ ‖ κ + (ℓ - 1) + ℓk` to seed `k` of `MS4`: that of the last polynomial of `y` of the `k`-th
 iteration from this one. -/
@@ -205,15 +200,19 @@ def kept : Prog isa :=
       .alu .add .rax (.reg .rbx)])
     (.seq (copy (yP p (p.ℓ - 1)) (.rax, (kpP p 0).2) 1024) (yhR P p (p.ℓ - 1)))
 
-/-- The polynomials of `y` after the groups of four: three, or the one `refill` sampled. -/
+/-- The polynomial of `y` after the groups of four that `refill` sampled, if any. -/
 def maskRest : Prog isa :=
-  bif p.ℓ % 4 == 3 then maskTail P p else bif p.ℓ % 4 == 1 then kept P p else .block []
+  bif p.ℓ % 4 == 1 then kept P p else .block []
+
+/-- `y` and `ŷ`: eight at a time when `ℓ mod 4 = 3`, and otherwise four at a time and the rest. -/
+def maskY : Prog isa :=
+  bif p.ℓ % 4 == 3 then mask8 P p else .seq (seqR (mask4 P p) 0 (p.ℓ / 4)) (maskRest P p)
 
 /-- `y`, `ŷ`, `w`, `w₁` and `c̃ = H(μ ‖ w1Encode(w₁), λ/4)` to `CT`. -/
 def commit : Prog isa :=
-  .seq (refill P p) (.seq (seqR (mask4 P p) 0 (p.ℓ / 4)) (.seq (maskRest P p)
+  .seq (refill P p) (.seq (maskY P p)
     (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
-      (shakeAt [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p))))))
+      (shakeAt [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
 
 /-- What `vg_mldsa_add_windows` adds to the coefficients of a table, which are then not negative
 and at most twice this. -/
