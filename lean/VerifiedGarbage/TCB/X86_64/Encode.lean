@@ -57,7 +57,7 @@ assembler's for the printed text, so that the bytes are those it produced:
   source in ModR/M's `reg` field;
 * the mnemonics of `Evex.lean` with every operand in `xmm0`–`xmm15`
   (`.lo`) that have a VEX form (`vpaddq`, `vpsubq`, the logical shifts,
-  `vpermq`, `vpbroadcastq`, `vmovq`) are encoded with VEX, as `Print.lean`'s
+  `vpermq`, `vpbroadcastq`, `vmovq`, `vpshufb`) are encoded with VEX, as `Print.lean`'s
   docs of `EOp.asm` say.
 
 `encode` is `none` for an instruction whose operand does not fit its field
@@ -471,7 +471,8 @@ def EOp.encode : EOp → Option (List Nat)
   -- "PADDQ" (`VEX.256.66.0F.WIG D4 /r`, `EVEX.256.66.0F.W1 D4 /r`), "PSUBQ"
   -- (`VEX.256.66.0F.WIG FB /r`, `EVEX.256.66.0F.W1 FB /r`), "PXOR"
   -- (`EVEX.256.66.0F.W1 EF /r`, VPXORQ), "PAND" (`DB`, VPANDQ), "POR" (`EB`,
-  -- VPORQ).
+  -- VPORQ), "PSHUFB" (`VEX.256.66.0F38.WIG 00 /r`, `EVEX.256.66.0F38.WIG 00
+  -- /r`).
   | .bin op d a b =>
     match op with
     | .vpaddq =>
@@ -483,6 +484,9 @@ def EOp.encode : EOp → Option (List Nat)
     | .vpxorq => evex 1 1 true 1 (vreg a) 0xEF (vreg d) (.reg (vreg b))
     | .vpandq => evex 1 1 true 1 (vreg a) 0xDB (vreg d) (.reg (vreg b))
     | .vporq => evex 1 1 true 1 (vreg a) 0xEB (vreg d) (.reg (vreg b))
+    | .vpshufb =>
+      if d.isLo && a.isLo && b.isLo then vexBin 1 2 0x00 false 1 (vreg d) (vreg a) (vreg b)
+      else evex 1 2 false 1 (vreg a) 0x00 (vreg d) (.reg (vreg b))
   -- "PSLLQ"/"PSRLQ" (`VEX.256.66.0F.WIG 73 /6`, `/2 ib`; `EVEX.256.66.0F.W1`).
   | .shift op d s n =>
     let digit := match op with | .vpsllq => 6 | .vpsrlq => 2
@@ -521,10 +525,13 @@ def EOp.encode : EOp → Option (List Nat)
 def E5Op.encode : E5Op → Option (List Nat)
   -- "PADDQ" (`EVEX.512.66.0F.W1 D4 /r`), "PSUBQ" (`EVEX.512.66.0F.W1 FB
   -- /r`), "PXOR" (`EVEX.512.66.0F.W1 EF /r`,
-  -- VPXORQ), "PAND" (`DB`, VPANDQ), "POR" (`EB`, VPORQ).
+  -- VPXORQ), "PAND" (`DB`, VPANDQ), "POR" (`EB`, VPORQ), "PSHUFB"
+  -- (`EVEX.512.66.0F38.WIG 00 /r`).
   | .bin op d a b =>
-    let o := match op with | .vpaddq => 0xD4 | .vpsubq => 0xFB | .vpxorq => 0xEF | .vpandq => 0xDB | .vporq => 0xEB
-    evex 1 1 true 2 (vreg a) o (vreg d) (.reg (vreg b))
+    let (mm, o, w) := match op with
+      | .vpaddq => (1, 0xD4, true) | .vpsubq => (1, 0xFB, true) | .vpxorq => (1, 0xEF, true)
+      | .vpandq => (1, 0xDB, true) | .vporq => (1, 0xEB, true) | .vpshufb => (2, 0x00, false)
+    evex 1 mm w 2 (vreg a) o (vreg d) (.reg (vreg b))
   -- "PSLLQ"/"PSRLQ" (`EVEX.512.66.0F.W1 73 /6`, `/2 ib`).
   | .shift op d s n =>
     let digit := match op with | .vpsllq => 6 | .vpsrlq => 2

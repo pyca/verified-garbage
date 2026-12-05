@@ -611,6 +611,8 @@ def e5 (op : E5Op) (r : VReg) : BitVec 512 := z5 (op.exec sE) r
 #guard e5 (.bin .vpxorq h20 h16 h17) h20 == 0x04a2ff020e1d0a3e8bf8144533f3332278787878787878781346b9ec603dca970e3d685bc2f1a4971d7f5f1f4d681f0a76543210812345678123456764606468#512
 #guard e5 (.bin .vpandq h20 h16 h17) h20 == 0x0b0d000df0e0f0c05405aaaa0000cccc8081828384858687001102130440246001020524090a4968c280a0e08296a0b489abcdef000000007edcba9812141210#512
 #guard e5 (.bin .vporq h20 h16 h17) h20 == 0x0fafff0ffefdfafedffdbeef33f3ffeef8f9fafbfcfdfeff1357bbff647deef70f3f6d7fcbfbedffdfffffffcffebfbeffffffff81234567ffffffff76747678#512
+#guard e5 (.bin .vpshufb h20 h16 h17) h20 == 0x0b0b0b0b00000000bebe00000000000000000000000000004400000033ff0000a587e1c30000000000000000000000000000000000101010890000005498dc67#512
+#guard e5 (.bin .vpshufb h16 h17 h16) h16 == 0xf000000f0000000000000000cc0000000000000000000000e0ac6824df9b57130123456789abcdef0000000000000000000000005612ff7f00000000ffff3478#512
 -- Of `zmm0`–`zmm15` and of both halves of the registers together.
 #guard e5 (.bin .vpaddq (.lo .xmm5) (.lo .xmm0) (.lo .xmm1)) (.lo .xmm5) == 0x1abcff1defdeebbe3403699933f4ccba797b7d7f818385861368be1268be1357104172a3d5063767a280a0e05295607289abcdee812345677edcba9788888888#512
 #guard e5 (.bin .vpaddq (.lo .xmm5) h16 (.lo .xmm1)) (.lo .xmm5) == 0x1abcff1defdeebbe3403699933f4ccba797b7d7f818385861368be1268be1357104172a3d5063767a280a0e05295607289abcdee812345677edcba9788888888#512
@@ -719,6 +721,7 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard Instr.asm (.e5op (.bin .vpxorq (.lo .xmm0) (.lo .xmm0) (.lo .xmm0))) == ["vpxorq zmm0, zmm0, zmm0"]
 #guard Instr.asm (.e5op (.bin .vpandq (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) == ["vpandq zmm9, zmm25, zmm14"]
 #guard Instr.asm (.e5op (.bin .vporq (.hi .xmm30) (.lo .xmm1) (.lo .xmm8))) == ["vporq zmm30, zmm1, zmm8"]
+#guard Instr.asm (.e5op (.bin .vpshufb (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) == ["vpshufb zmm9, zmm25, zmm14"]
 #guard Instr.asm (.e5op (.shift .vpsllq h20 h16 13)) == ["vpsllq zmm20, zmm16, 13"]
 #guard Instr.asm (.e5op (.shift .vpsrlq (.lo .xmm5) (.hi .xmm31) 52)) == ["vpsrlq zmm5, zmm31, 52"]
 #guard Instr.asm (.e5op (.vpermq h20 h16 249)) == ["vpermq zmm20, zmm16, 249"]
@@ -742,6 +745,8 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 -- `vpbroadcastq` with `{evex}`, as the model's is the EVEX form of every
 -- register).
 #guard Instr.encode (.e5op (.bin .vpaddq h20 h16 h17)) == some [[0x62, 0xa1, 0xfd, 0x40, 0xd4, 0xe1]]
+#guard Instr.encode (.e5op (.bin .vpshufb h20 h16 h17)) == some [[0x62, 0xa2, 0x7d, 0x40, 0x00, 0xe1]]
+#guard Instr.encode (.e5op (.bin .vpshufb (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) == some [[0x62, 0x52, 0x35, 0x40, 0x00, 0xce]]
 #guard Instr.encode (.e5op (.bin .vpsubq h20 h16 h17)) == some [[0x62, 0xa1, 0xfd, 0x40, 0xfb, 0xe1]]
 #guard Instr.encode (.e5op (.bin .vpsubq (.lo .xmm1) (.lo .xmm2) (.lo .xmm3))) ==
   some [[0x62, 0xf1, 0xed, 0x48, 0xfb, 0xcb]]
@@ -846,6 +851,7 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
   some [[0x62, 0x42, 0xfd, 0x48, 0x5b, 0xba, 0x88, 0x00, 0x00, 0x00]]
 
 #guard isa.requires (.e5op (.bin .vpaddq h20 h16 h17)) == ["avx512f"]
+#guard isa.requires (.e5op (.bin .vpshufb h20 h16 h17)) == ["avx512bw", "avx512f"]
 #guard isa.requires (.e5op (.shift .vpsrlq h20 h16 52)) == ["avx512f"]
 #guard isa.requires (.e5op (.vpermq h20 h16 0)) == ["avx512f"]
 #guard isa.requires (.e5op (.vinserti64x4 h20 h16 h17 1)) == ["avx512f"]

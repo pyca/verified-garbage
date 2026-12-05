@@ -59,7 +59,7 @@ end State
 /-- `EVEX.256` instructions `vop ymm1, ymm2, ymm3` that act on each 128-bit
 lane as the legacy SSE instruction does on its destination (`src1`) and
 source (`src2`); see `EBinOp.sse`. -/
-inductive EBinOp | vpaddq | vpsubq | vpxorq | vpandq | vporq
+inductive EBinOp | vpaddq | vpsubq | vpxorq | vpandq | vporq | vpshufb
   deriving DecidableEq, Repr
 
 /-- The legacy SSE instruction whose operation `op` applies to each lane:
@@ -73,9 +73,12 @@ VPXORQ ("PXOR", `EVEX.256.66.0F.W1 EF /r`):
 `EVEX.256.66.0F.W1 DB /r`): `... BITWISE AND ...`; VPORQ ("POR",
 `EVEX.256.66.0F.W1 EB /r`): `... BITWISE OR ...`; for each quadword `j` from
 0 to 3 (`i := j * 64`), which on each 128-bit lane is what PADDQ, PSUBQ,
-PXOR, PAND and POR compute. -/
+PXOR, PAND and POR compute. VPSHUFB ("PSHUFB", `EVEX.256.66.0F38.WIG 00 /r`),
+"VPSHUFB (EVEX Encoded Versions)": byte `j` of `DEST` is 0 if bit 7 of byte
+`j` of `SRC2` is 1, else the byte of `SRC1` that its low four bits select in
+byte `j`'s 128-bit lane, which on each lane is what PSHUFB computes. -/
 def EBinOp.sse : EBinOp → XBinOp
-  | .vpaddq => .paddq | .vpsubq => .psubq | .vpxorq => .pxor | .vpandq => .pand | .vporq => .por
+  | .vpaddq => .paddq | .vpsubq => .psubq | .vpxorq => .pxor | .vpandq => .pand | .vporq => .por | .vpshufb => .pshufb
 
 /-- Lane `i` (bits `128i+127:128i`, `i` 0 or 1) of a 256-bit value. -/
 def lane256 (x : BitVec 256) (i : Nat) : BitVec 128 := x.extractLsb' (128 * i) 128
@@ -231,7 +234,8 @@ def insert64x4 (a : Nat → BitVec 128) (b : BitVec 256) (imm : BitVec 8) (j : N
 256-bit second source) that write only a vector register. -/
 inductive E5Op
   /-- `vop zmm1, zmm2, zmm3`: `vpaddq` (`EVEX.512.66.0F.W1 D4 /r`), `vpxorq`
-  (`EF /r`), `vpandq` (`DB /r`) or `vporq` (`EB /r`) -/
+  (`EF /r`), `vpandq` (`DB /r`), `vporq` (`EB /r`) or `vpshufb`
+  (`EVEX.512.66.0F38.WIG 00 /r`) -/
   | bin (op : EBinOp) (dst src1 src2 : VReg)
   /-- `vpsllq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /6 ib`) or `vpsrlq
   zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /2 ib`) -/

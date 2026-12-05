@@ -221,6 +221,13 @@ def sraq (n : BitVec 8) : BitVec 256 := ((EOp.vpsraq (.hi .xmm20) (.hi .xmm16) n
 #guard ((EOp.vmovdqa64 (.hi .xmm20) (.hi .xmm17)).exec sH).vy (.hi .xmm16) == A
 #guard ((EOp.vpsraq (.hi .xmm20) (.hi .xmm16) 13).exec sH).vy (.hi .xmm17) == B
 
+/-! `vpshufb` on `ymm0`–`ymm31` (`EOp`; on an Intel Xeon with AVX512BW) -/
+
+#guard ((EOp.bin .vpshufb (.hi .xmm20) (.hi .xmm16) (.hi .xmm17)).exec sH).vy (.hi .xmm20) ==
+  0xe1c3a5870000000000000000000000000000000000101010890000005498dc67#256
+#guard ((EOp.bin .vpshufb (.lo .xmm5) (.hi .xmm16) (.hi .xmm17)).exec sH).ymm .xmm5 ==
+  0xe1c3a5870000000000000000000000000000000000101010890000005498dc67#256
+
 /-- `ymm5` after `op ymm5, ymm0, n`. -/
 def shift (op : XShiftOp) (n : BitVec 8) : BitVec 256 := run (.vshift op .l256 .xmm5 .xmm0 n)
 
@@ -418,6 +425,12 @@ def madd (hi : Bool) (d a : XReg) (disp : Int := 0) : Option (BitVec 256) :=
   some [[0xc4, 0x41, 0x6d, 0xfb, 0xcb]]
 #guard Instr.encode (.eop (.bin .vpsubq (.lo .xmm5) (.hi .xmm16) (.lo .xmm1))) ==
   some [[0x62, 0xf1, 0xfd, 0x20, 0xfb, 0xe9]]
+#guard Instr.asm (.eop (.bin .vpshufb (.hi .xmm20) (.hi .xmm16) (.lo .xmm1))) == ["vpshufb ymm20, ymm16, ymm1"]
+#guard Instr.encode (.eop (.bin .vpshufb (.hi .xmm20) (.hi .xmm16) (.hi .xmm17))) == some [[0x62, 0xa2, 0x7d, 0x20, 0x00, 0xe1]]
+#guard Instr.encode (.eop (.bin .vpshufb (.lo .xmm1) (.lo .xmm2) (.lo .xmm3))) == some [[0xc4, 0xe2, 0x6d, 0x00, 0xcb]]
+#guard Instr.encode (.eop (.bin .vpshufb (.lo .xmm9) (.lo .xmm2) (.lo .xmm11))) == some [[0xc4, 0x42, 0x6d, 0x00, 0xcb]]
+#guard Instr.encode (.eop (.bin .vpshufb (.lo .xmm5) (.hi .xmm16) (.lo .xmm1))) == some [[0x62, 0xf2, 0x7d, 0x20, 0x00, 0xe9]]
+#guard Instr.encode (.eop (.bin .vpshufb (.lo .xmm9) (.lo .xmm3) (.hi .xmm31))) == some [[0x62, 0x12, 0x65, 0x28, 0x00, 0xcf]]
 #guard Instr.encode (.eop (.vpsraq (.hi .xmm20) (.hi .xmm16) 52)) == some [[0x62, 0xb1, 0xdd, 0x20, 0x72, 0xe0, 0x34]]
 #guard Instr.encode (.eop (.vpsraq (.lo .xmm1) (.lo .xmm2) 48)) == some [[0x62, 0xf1, 0xf5, 0x28, 0x72, 0xe2, 0x30]]
 #guard Instr.encode (.eop (.vpsraq (.lo .xmm9) (.hi .xmm31) 1)) == some [[0x62, 0x91, 0xb5, 0x28, 0x72, 0xe7, 0x01]]
@@ -540,6 +553,7 @@ def madd (hi : Bool) (d a : XReg) (disp : Int := 0) : Option (BitVec 256) :=
 #guard isa.requires (.eop (.vpternlogq (.hi .xmm16) (.lo .xmm1) (.hi .xmm31) 0)) == ["avx512f", "avx512vl"]
 #guard isa.requires (.eop (.vprorq (.hi .xmm16) (.lo .xmm1) 1)) == ["avx512f", "avx512vl"]
 #guard isa.requires (.eop (.bin .vpsubq (.hi .xmm16) (.lo .xmm1) (.lo .xmm2))) == ["avx512f", "avx512vl"]
+#guard isa.requires (.eop (.bin .vpshufb (.hi .xmm16) (.lo .xmm1) (.lo .xmm2))) == ["avx512bw", "avx512vl"]
 #guard isa.requires (.eop (.vpsraq (.hi .xmm16) (.lo .xmm1) 52)) == ["avx512f", "avx512vl"]
 #guard isa.requires (.eop (.vmovdqa64 (.hi .xmm16) (.lo .xmm1))) == ["avx512f", "avx512vl"]
 #guard isa.requires (.vop (.vshift .psraw .l256 .xmm0 .xmm1 1)) == ["avx2"]
