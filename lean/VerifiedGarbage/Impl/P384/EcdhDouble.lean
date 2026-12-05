@@ -1,10 +1,11 @@
 module
 
 public import VerifiedGarbage.Impl.P384.Linear
-public import VerifiedGarbage.Impl.Ecdh.AArch64.WindowJ
+public import VerifiedGarbage.Impl.Ecdh.AArch64
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.WindowJ
 
 /-!
-# P-384's doubling for the windows on AArch64
+# P-384's doubling in verification on AArch64
 
 `raw p o` is the doubling `o = 2 p` in Jacobian coordinates for `a = -3`, in a
 straight line of steps. With `d = Z²`, `g = Y²`, `b = X g` and `v = (X - d)(X + d)`, the
@@ -13,8 +14,8 @@ tangent's slope is `3v / 2YZ`, and
     X' = 9v² - 8b,  Y' = 3v(4b - X') - 8g²,  Z' = 2YZ,
 
 four products, four squares and six sums, three of which are fused
-(`Linear.lean`). It uses the registers `x1`–`x17` and `x21`–`x25`, which ECDH and
-ECDSA save on entry.
+(`Linear.lean`). It uses the registers `x1`–`x17` and `x21`–`x25`, which
+verification saves on entry.
 -/
 
 @[expose] public section
@@ -53,7 +54,7 @@ def raw (p o : Pt) : List Instr := (steps K.S p o).flatMap Step.code
 def regs : List Reg := [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
   .x21, .x22, .x23, .x24, .x25]
 
-/-- The doubling of the accumulator `R` in place, also used by ECDSA verification: no step reads
+/-- The doubling of the accumulator `R` in place: no step reads
 a coordinate that an earlier one wrote over. -/
 def doubleBody : Prog isa := .block (raw K.R K.R)
 

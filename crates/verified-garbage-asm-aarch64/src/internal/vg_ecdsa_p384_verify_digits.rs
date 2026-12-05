@@ -287,7 +287,7 @@ b 217f
 .p2align 6",
         vg_p384_sqr_mod_p = sym crate::ec_p384::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_window_double = sym crate::ecdh_p384::vg_p384_window_double::vg_p384_window_double,
+        vg_p384_window_double = sym crate::ecdsa_p384::vg_p384_window_double::vg_p384_window_double,
         VG_P384_GTAB = sym crate::consts::VG_P384_GTAB,
     )
 }

@@ -107,7 +107,8 @@ section Comb
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 open VG.Proof.Fe58.AArch64 (Crv Two M T wnum wnum_congr sumN Kv tR R55 look env Env)
 open VG.Proof.Fe58.AArch64.Comb (Tbs Tn tau tw Mu mult_ok bdV)
-open VG.Proof.Ecdh.AArch64.P521.Window (Part near_st cp_ok two_ok r576 sl9 look_keep sl_w)
+open VG.Proof.Ecdh.AArch64.Area (Part near_st sl9 look_keep)
+open VG.Proof.Ecdh.AArch64.P521.Window (cp_ok two_ok r576 sl_w)
 
 /-- The table's entries. -/
 def xy (c : Cfg) (j e : Nat) : Fe c.C × Fe c.C := (Fin.ofNat c.C.p (combAt c.tbl j e).1, Fin.ofNat c.C.p (combAt c.tbl j e).2)
@@ -131,7 +132,7 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
     rw [Offset.add_add, Nat.div_add_mod] at this
     generalize τ + BitVec.ofNat 64 (9216 * j + u) = x at *
     simp only [ofs, size] at this ⊢
-    rw [VG.Proof.Ecdh.AArch64.P521.Window.sub_sub]
+    rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
     bv_omega
   have rd {j u : Nat} (hj : j < 75) (hu : u + 72 ≤ 9216) : (wnum fun i => ((env (base + 4096#64) s).o.readW (tau (env (base + 4096#64) s) j + BitVec.ofNat 64 (u + 8 * i)) 64).toNat) = wordsVal s.mem τ (9216 * j + u) 9 := by
@@ -196,7 +197,7 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
   have up {s t : State} {i : Nat} (hi : i ∈ [RX, RY, RZ]) (u : Unch base (slW c [i]) s.mem t.mem) (n : Nat) (hn : n < 56) : VG.Proof.Fe58.AArch64.Sm (look (base + 4096#64) t) n (look (base + 4096#64) s) n := fun j hj =>
     look_keep u (by omega) fun w hw => by
       have h := (by decide : ∀ i ∈ [RX, RY, RZ], i < 45 ∧ i ≠ TMP) i hi
-      have := sl9 h9 h.1 h.2
+      have := (sl9 (Nat.le_of_eq h9) h.1 h.2).2
       rw [List.mem_singleton.mp hw]; exact .inr (by dsimp only; omega)
   refine WP.block_append_iff.2 (WP.mono (two_ok h9 H hp (q3.scr hs) (by decide) (i := RX) (by simp) (x3.sm (g3 _ (by decide)) (g3 _ (by decide))) (hR _ (by simp))) fun s4 ⟨⟨l4, v4⟩, k4, u4⟩ => ?_)
   refine WP.block_append_iff.2 (WP.mono (two_ok h9 H hp ((q3.trans k4).scr hs) (by decide) (i := RY) (by simp)
