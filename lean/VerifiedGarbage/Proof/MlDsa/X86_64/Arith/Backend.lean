@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.NormLt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.W1
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.RowPack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Streams4
@@ -725,9 +726,8 @@ structure BackendOk (B : Backend) : Prop where
   addWin : FnOk (fun S => Proof.MlDsa.addWindowsContract X86_64.abi S) B.addWin
   bitUnpack : FnOk (fun S => Proof.MlDsa.bitUnpackContract X86_64.abi S) B.bitUnpack
   unpackT1 : FnOk (fun S => Proof.MlDsa.unpackT1Contract X86_64.abi S) B.unpackT1
-  simpleBitPack : FnOk (fun S => Proof.MlDsa.simpleBitPackContract X86_64.abi S) B.simpleBitPack
+  rowPack : FnOk (fun S => Proof.MlDsa.rowPackContract X86_64.abi S) B.rowPack
   bitPack : FnOk (fun S => Proof.MlDsa.bitPackContract X86_64.abi S) B.bitPack
-  power2Round : FnOk (fun S => Proof.MlDsa.power2RoundContract X86_64.abi S) B.power2Round
   rejBounded : BoundedOk B.rejBounded
 
 /-- What the cleanup of a function that calls the functions of the backend
@@ -756,9 +756,8 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   addWin : X86_64.Scrub.calleeSide B.addWin k 24 = true
   bitUnpack : X86_64.Scrub.calleeSide B.bitUnpack k 24 = true
   unpackT1 : X86_64.Scrub.calleeSide B.unpackT1 k 24 = true
-  simpleBitPack : X86_64.Scrub.calleeSide B.simpleBitPack k 24 = true
+  rowPack : X86_64.Scrub.calleeSide B.rowPack k 24 = true
   bitPack : X86_64.Scrub.calleeSide B.bitPack k 24 = true
-  power2Round : X86_64.Scrub.calleeSide B.power2Round k 24 = true
   rejBounded : X86_64.Scrub.calleeSide B.rejBounded k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
@@ -804,7 +803,7 @@ theorem BoundedOk.of_bits {c : Prog isa} (h : Verified X86_64.target c (Sample.r
   have h' := fnOkB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- The tests of the SSE2 code's functions, in one declaration: twenty-four
+/-- The tests of the SSE2 code's functions, in one declaration: twenty-three
 functions, of four tests each. -/
 theorem sse2_checks :
     fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧ fnOkB 2 Backend.sse2.mul = true ∧
@@ -815,14 +814,14 @@ theorem sse2_checks :
     fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 Backend.sse2.streams4 = true ∧ fnOkB 2 (Backend.sse2.dot 4) = true ∧
     fnOkB 2 (Backend.sse2.dot 5) = true ∧ fnOkB 2 (Backend.sse2.dot 7) = true ∧
     fnOkB 2 Backend.sse2.addWin = true ∧ fnOkB 2 Backend.sse2.bitUnpack = true ∧ fnOkB 2 Backend.sse2.unpackT1 = true ∧
-    fnOkB 2 Backend.sse2.simpleBitPack = true ∧ fnOkB 2 Backend.sse2.bitPack = true ∧
-    fnOkB 2 Backend.sse2.power2Round = true ∧ fnOkB 2 (Backend.sse2.dotV 6) = true ∧
+    fnOkB 2 Backend.sse2.rowPack = true ∧ fnOkB 2 Backend.sse2.bitPack = true ∧
+    fnOkB 2 (Backend.sse2.dotV 6) = true ∧
     fnOkB 2 (Backend.sse2.dotV 8) = true := by
   decide +kernel
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -852,14 +851,13 @@ def ArithImpl.sse2 : ArithImpl where
       dotV := fun c hc => by
         rcases hc with rfl | rfl | rfl
         · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified6 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified8 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        · exact FnOk.of_bits Arith.DotS.sum_verified6 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified8 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       addWin := FnOk.of_bits (Arith.AddWindows.verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       bitUnpack := FnOk.of_bits Pack.bitUnpack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      simpleBitPack := FnOk.of_bits Pack.simpleBitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      rowPack := FnOk.of_bits (Round.RowPack.row_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      power2Round := FnOk.of_bits Round.power2Round_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel) }
   features := []
   level := .sse

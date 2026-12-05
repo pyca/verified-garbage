@@ -467,9 +467,8 @@ end
 # ML-DSA key generation on x86-64: the rows of `t`
 
 Row `i` of `t`: `NTT⁻¹` of the sum of the products `Â[i, j] ŝ₁[j]` in `t`, in
-one call (`dot_ok`), plus `s₂[i]` (`addS2_ok`), then
-`Power2Round` (`p2r_ok`) and `t₁[i]` packed to `pk` and `t₀[i]` to `sk`
-(`sbp_ok`, `bp_ok`).
+one call (`dot_ok`), then in another `s₂[i]` added, `Power2Round`, and
+`t₁[i]` packed to `pk` and `t₀[i]` to `sk` (`rp_ok`).
 -/
 
 @[expose] public section
@@ -525,29 +524,6 @@ theorem l457 {p : Params} (hF : PFacts p) : p.ℓ = 4 ∨ p.ℓ = 5 ∨ p.ℓ = 
 theorem tP_ok {p : Params} (hF : PFacts p) : PtrOk (tP p) :=
   sc_ok _ (by have := hF.kl; have := hF.l; have := hF.k; simp only [oP]; omega_arith)
 
-theorem tP1_ok {p : Params} (hF : PFacts p) : PtrOk (t1P p) :=
-  sc_ok _ (by have := hF.kl; have := hF.l; have := hF.k; simp only [oP]; omega_arith)
-
-theorem tP0_ok {p : Params} (hF : PFacts p) : PtrOk (t0P p) :=
-  sc_ok _ (by have := hF.kl; have := hF.l; have := hF.k; simp only [oP]; omega_arith)
-
-theorem modPm_t0 (t : Poly) :
-    ((t.map fun c => ofInt (power2Round c).2).map fun c => Spec.MlDsa.modPm c.val Spec.MlDsa.q) =
-      t.map fun c => (power2Round c).2 := by
-  rw [Vector.map_map]
-  refine Vector.map_congr_left fun c _ => ?_
-  have := Proof.MlDsa.KeyGen.power2Round_snd c
-  exact Proof.MlDsa.KeyGen.modPm_ofInt (by omega_arith) (by omega_arith)
-
-theorem packIn_t0 {m : Mem} {q : Addr} {t : Poly} (h : PolyIs m q (t.map fun c => ofInt (power2Round c).2)) :
-    PackIn m q 4095 4096 := by
-  refine ⟨h.1, fun j hj => ?_⟩
-  rw [coeff_val h hj]
-  simp only [Vector.getElem_map]
-  have := Proof.MlDsa.KeyGen.power2Round_snd (t[j]'hj)
-  rw [Proof.MlDsa.KeyGen.modPm_ofInt (by omega_arith) (by omega_arith)]
-  omega_arith
-
 /-! ## The checks of the writes of a row, once each -/
 
 /-- Polynomial `j` of `scratch` after `s₁ ‖ s₂`. -/
@@ -566,10 +542,6 @@ theorem chk_inv {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
   exact (chk_t hF hi).append (ws₁ := [_]) (KRChk.rbx (o := VG.Impl.MlKem.X86_64.oSS) (n := 1024) hF (by omega_arith)
     (by omega_arith) (.inr (by decide)) (.inl (by decide))
     (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, VG.Impl.MlKem.X86_64.oSS]; omega_arith))
-
-theorem chk_p2r {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
-    KRChk p (p.ℓ + p.k) p.ℓ i [(t1P p, 1024), (t0P p, 1024)] :=
-  (chk_poly hF hi (j := 1) (by decide)).append (ws₁ := [_]) (chk_poly hF hi (j := 2) (by decide))
 
 theorem chk_sbp {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
     KRChk p (p.ℓ + p.k) p.ℓ i [((.r12, 32 + 320 * i), 320)] :=
@@ -626,96 +598,35 @@ theorem inv_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State
   rw [tIs, hP''.pa (p := tP p) rbx_bases, ← inverse_encode P.montgomery, ← ht.2]
   exact hb
 
-/-- `t = t + s₂[i]`. -/
-theorem addS2_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
+/-- `t = t + s₂[i]`, `Power2Round`, and `t₁[i]` to `pk` and `t₀[i]` to `sk`. -/
+theorem rp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
     (h : KR p σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s) :
-    WP isa (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i))) s fun s' =>
-      KR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs p (fun A S => tK p A S i) A S s' := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  dsimp only [tIs] at ht
-  have S₀ := h.kc.site hF hp
-  have hS := h.s2 i hi
-  refine WP.mono (addAt_ok (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith)) (by layd) (by layd) hP.add S₀ ht.1 hS.1)
-    fun s' ⟨hP', hx, hb⟩ => ?_
-  have hP'' : PPostB s s' [(tP p, 1024)] := hP'.b
-  refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_t hF hi), ?_⟩
-  rw [tIs, hP''.pa (p := tP p) rbx_bases, Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]
-  exact hb
-
-/-- `Power2Round` of `t`. -/
-theorem p2r_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => tK p A S i) A S s) :
-    WP isa (power2RoundAt P.asfx P.power2Round (tP p) (t1P p) (t0P p)) s fun s' =>
-      KR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ NatPolyIs s'.mem (pa s' (t1P p)) (t1K p A S i) ∧
-      PolyIs s'.mem (pa s' (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  dsimp only [tIs] at ht
-  have S₀ := h.kc.site hF hp
-  refine WP.mono (p2rAt_ok (tP_ok hF) (tP1_ok hF) (tP0_ok hF) (by layd) (by layd) (by layd) (by layd) (by layd)
-    hP.power2Round S₀ ht.1) fun s' ⟨hP', hx, h1, h0⟩ => ?_
-  have hP'' : PPostB s s' [(t1P p, 1024), (t0P p, 1024)] := hP'.b
-  refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_p2r hF hi), ?_, ?_⟩
-  · rw [hP''.pa (p := t1P p) rbx_bases, Proof.MlDsa.KeyGen.t1K, ← ht.2]; exact h1
-  · rw [hP''.pa (p := t0P p) rbx_bases, ← ht.2]; exact h0
-
-/-- `t₁[i]` to `pk`. -/
-theorem sbp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p σ A S R (p.ℓ + p.k) p.ℓ i s) (h1 : NatPolyIs s.mem (pa s (t1P p)) (t1K p A S i))
-    (h0 : PolyIs s.mem (pa s (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2)) :
-    WP isa (simpleBitPackAt P.asfx P.simpleBitPack (t1P p) 1023 (.r12, 32 + 320 * i) 320) s fun s' =>
-      KR p σ A S R (p.ℓ + p.k) p.ℓ i s' ∧
-      PolyIs s'.mem (pa s' (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2) ∧
-      bytesAt s'.mem (pa s' (.r12, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023 := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  have S₀ := h.kc.site hF hp
-  have L := S₀.lay
-  refine WP.mono (sbpAt_ok (by decide) (by decide) (tP1_ok hF)
-    ⟨by omega_arith, show Reg.r12 ∉ MlKem.X86_64.argRegs by decide⟩ (by layd) (by layd) hP.simpleBitPack S₀
-    fun j hj => ?_) fun s' ⟨hP', hx, hb⟩ => ?_
-  · rw [show (coeffAt s.mem (pa s (t1P p)) j).toNat = (t1K p A S i)[j]'hj from by
-      rw [← h1]; simp only [Proof.MlDsa.natPolyAt, Vector.getElem_ofFn]]
-    simp only [Proof.MlDsa.KeyGen.t1K, Vector.getElem_map]
-    have := Proof.MlDsa.KeyGen.power2Round_fst ((tK p A S i)[j]'hj)
-    omega_arith
-  · have hP'' : PPostB s s' [((.r12, 32 + 320 * i), 320)] := hP'.b
-    refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_sbp hF hi),
-      polyIs_frame' L hP'' (by layd) h0, ?_⟩
-    rw [hP''.pa (p := (.r12, 32 + 320 * i)) (show Reg.r12 ∈ bases by decide), hb, h1]
-
-/-- `t₀[i]` to `sk`. -/
-theorem bp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p σ A S R (p.ℓ + p.k) p.ℓ i s)
-    (h0 : PolyIs s.mem (pa s (t0P p)) ((tK p A S i).map fun c => ofInt (power2Round c).2))
-    (h1 : bytesAt s.mem (pa s (.r12, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023) :
-    WP isa (bitPackAt P.asfx P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416) s
+    WP isa (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) s
       (KR p σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
+  dsimp only [tIs] at ht
   have S₀ := h.kc.site hF hp
   have L := S₀.lay
+  have hS := h.s2 i hi
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
-  refine WP.mono (bpAt_ok (by decide) (by decide) (tP0_ok hF)
-    ⟨by rcases hlen with hl | hl <;> simp only [oT0, hl] <;> omega_arith,
-      show Reg.r13 ∉ MlKem.X86_64.argRegs by decide⟩ (by layd)
-    (by layd) hP.bitPack S₀ (packIn_t0 h0)) fun s' ⟨hP', hx, hb⟩ => ?_
-  have hP'' : PPostB s s' [((.r13, oT0 p + 416 * i), 416)] := hP'.b
-  have hk' := h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_bp hF hi)
+  refine WP.mono (rpAt_ok (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith))
+    ⟨by omega_arith, show Reg.r12 ∉ MlKem.X86_64.argRegs by decide⟩
+    ⟨by rcases hlen with hl | hl <;> simp only [oT0, hl] <;> omega_arith, show Reg.r13 ∉ MlKem.X86_64.argRegs by decide⟩
+    (by layd) (by layd) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rowPack S₀ ht.1 hS.1)
+    fun s' ⟨hP', hx, h1, h0⟩ => ?_
+  have hP'' : PPostB s s' [((.r12, 32 + 320 * i), 320), ((.r13, oT0 p + 416 * i), 416)] := hP'.b
+  have hk' := h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) ((chk_sbp hF hi).append (ws₁ := [_]) (chk_bp hF hi))
+  have e : add (polyAt s.mem (pa s (tP p))) (polyAt s.mem (pa s (sP p (p.ℓ + i)))) = tK p A S i := by
+    rw [Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]
   refine ⟨hk'.kc, hk'.r15, hk'.good, hk'.small, hk'.aS, hk'.s2, hk'.s1, hk'.pk0, hk'.sk0, hk'.sk1, hk'.packs,
     fun i' hi' => ?_⟩
   rcases (by omega_arith : i' < i ∨ i' = i) with hi' | rfl
   · exact hk'.rows i' hi'
-  · refine ⟨by rw [L.keepBytes hP'' (by layd)]; exact h1, ?_⟩
-    rw [hP''.pa (p := (.r13, oT0 p + 416 * i')) (show Reg.r13 ∈ bases by decide), hb, h0.2, modPm_t0]
-    rfl
+  · refine ⟨?_, ?_⟩
+    · rw [hP''.pa (p := (.r12, 32 + 320 * i')) (show Reg.r12 ∈ bases by decide), h1, e]; rfl
+    · rw [hP''.pa (p := (.r13, oT0 p + 416 * i')) (show Reg.r13 ∈ bases by decide), h0, e]; rfl
 
 end
-
-theorem t1_bound {m : Mem} {q : Addr} {p : Params} {A : Nat → Poly} {S : Nat → IPoly} {i : Nat}
-    (h1 : NatPolyIs m q (t1K p A S i)) : ∀ j < 256, (coeffAt m q j).toNat ≤ 1023 := fun j hj => by
-  rw [show (coeffAt m q j).toNat = (t1K p A S i)[j]'hj from by
-    rw [← h1]; simp only [Proof.MlDsa.natPolyAt, Vector.getElem_ofFn]]
-  simp only [Proof.MlDsa.KeyGen.t1K, Vector.getElem_map]
-  have := Proof.MlDsa.KeyGen.power2Round_fst ((Proof.MlDsa.KeyGen.tK p A S i)[j]'hj)
-  omega_arith
 
 /-! ## The pieces of a row -/
 
@@ -753,61 +664,21 @@ theorem inv_piece : Piece p (RowI p i (tIs p fun A S => encode P.montgomery (dot
   exact ipAt_tr (t := inverse P.montgomery) (f := tP p) (tP_ok hF) (by layd) (by layd) (by layd) hP.invNtt
     (show Reg.rbx ∈ kgRegs by decide)
 
-theorem addS2_piece : Piece p (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ)))
-    (RowI p i (tIs p fun A S => Proof.MlDsa.KeyGen.tK p A S i)) (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i))) := by
+theorem rp_piece : Piece p (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ))) (KRx p (p.ℓ + p.k) p.ℓ (i + 1))
+    (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (addS2_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h⟩, ?_⟩
+  refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (rp_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h⟩, ?_⟩
   refine rel_of (Q := fun x y => Two p x y ∧ (Reduced x.mem (pa x (tP p)) ∧ Reduced x.mem (pa x (sP p (p.ℓ + i)))) ∧
     (Reduced y.mem (pa y (tP p)) ∧ Reduced y.mem (pa y (sP p (p.ℓ + i))))) ?_
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ =>
       ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, ⟨t₁.1, (h₁.s2 i hi).1⟩, ⟨t₂.1, (h₂.s2 i hi).1⟩⟩
-  exact addAt_tr (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith)) (by layd) (by layd) hP.add
-    (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide)
-
-/-- After `Power2Round`. -/
-abbrev p2rIs (p : Params) (i : Nat) (A : Nat → Poly) (S : Nat → IPoly) (s : State) : Prop :=
-  NatPolyIs s.mem (pa s (t1P p)) (t1K p A S i) ∧
-    PolyIs s.mem (pa s (t0P p)) ((Proof.MlDsa.KeyGen.tK p A S i).map fun c => ofInt (power2Round c).2)
-
-theorem p2r_piece : Piece p (RowI p i (tIs p fun A S => Proof.MlDsa.KeyGen.tK p A S i)) (RowI p i (p2rIs p i))
-    (power2RoundAt P.asfx P.power2Round (tP p) (t1P p) (t0P p)) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (p2r_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h.1, h.2⟩, ?_⟩
-  refine rel_of (Q := fun x y => Two p x y ∧ Reduced x.mem (pa x (tP p)) ∧ Reduced y.mem (pa y (tP p))) ?_
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ => ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, t₁.1, t₂.1⟩
-  exact p2rAt_tr (tP_ok hF) (tP1_ok hF) (tP0_ok hF) (by layd) (by layd) (by layd) (by layd) (by layd) hP.power2Round
-    (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide)
-
-/-- After `t₁[i]` to `pk`. -/
-abbrev sbpIs (p : Params) (i : Nat) (A : Nat → Poly) (S : Nat → IPoly) (s : State) : Prop :=
-  PolyIs s.mem (pa s (t0P p)) ((Proof.MlDsa.KeyGen.tK p A S i).map fun c => ofInt (power2Round c).2) ∧
-    bytesAt s.mem (pa s (.r12, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023
-
-theorem sbp_piece : Piece p (RowI p i (p2rIs p i)) (RowI p i (sbpIs p i))
-    (simpleBitPackAt P.asfx P.simpleBitPack (t1P p) 1023 (.r12, 32 + 320 * i) 320) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  refine ⟨fun _ _ hp ⟨A, S, R, h, h1, h0⟩ => WP.mono (sbp_ok hP hF hp hi h h1 h0) fun _ h => ⟨A, S, R, h⟩, ?_⟩
-  refine rel_of (Q := fun x y => Two p x y ∧ (∀ j < 256, (coeffAt x.mem (pa x (t1P p)) j).toNat ≤ 1023) ∧
-    (∀ j < 256, (coeffAt y.mem (pa y (t1P p)) j).toNat ≤ 1023)) ?_
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ =>
-      ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, t1_bound t₁.1, t1_bound t₂.1⟩
-  exact sbpAt_tr (by decide) (by decide) (tP1_ok hF) ⟨by omega_arith, show Reg.r12 ∉ MlKem.X86_64.argRegs by decide⟩
-    (by layd) (by layd) hP.simpleBitPack (show Reg.rbx ∈ kgRegs by decide)
-    (show Reg.r12 ∈ kgRegs by decide)
-
-theorem bp_piece : Piece p (RowI p i (sbpIs p i)) (KRx p (p.ℓ + p.k) p.ℓ (i + 1))
-    (bitPackAt P.asfx P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  refine ⟨fun _ _ hp ⟨A, S, R, h, h0, h1⟩ => WP.mono (bp_ok hP hF hp hi h h0 h1) fun _ h => ⟨A, S, R, h⟩, ?_⟩
-  refine rel_of (Q := fun x y => Two p x y ∧ PackIn x.mem (pa x (t0P p)) 4095 4096 ∧
-    PackIn y.mem (pa y (t0P p)) 4095 4096) ?_
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ =>
-      ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, packIn_t0 t₁.1, packIn_t0 t₂.1⟩
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
-  exact bpAt_tr (by decide) (by decide) (tP0_ok hF)
-    ⟨by rcases hlen with hl | hl <;> simp only [oT0, hl] <;> omega_arith,
-      show Reg.r13 ∉ MlKem.X86_64.argRegs by decide⟩ (by layd)
-    (by layd) hP.bitPack (show Reg.rbx ∈ kgRegs by decide) (show Reg.r13 ∈ kgRegs by decide)
+  exact rpAt_tr (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith))
+    ⟨by omega_arith, show Reg.r12 ∉ MlKem.X86_64.argRegs by decide⟩
+    ⟨by rcases hlen with hl | hl <;> simp only [oT0, hl] <;> omega_arith, show Reg.r13 ∉ MlKem.X86_64.argRegs by decide⟩
+    (by layd) (by layd) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rowPack
+    (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide) (show Reg.r12 ∈ kgRegs by decide)
+    (show Reg.r13 ∈ kgRegs by decide)
 
 end
 

@@ -57,7 +57,7 @@ private theorem kupd {s s' : State} {r : XReg} {v : Nat → BitVec 128} (u : LUp
 abbrev Ps : List Nat := [3, 4, 6, 10, 13, 18, 20]
 
 /-- What the high quadword of a lane is shifted left by. -/
-abbrev sh (d : Nat) : Nat := if d = 18 then 4 else 0
+abbrev sh (d : Nat) : Nat := if d = 18 then 4 else if d = 26 then 4 else 0
 
 abbrev cA (d : Nat) : BitVec 128 := ofDwords (BitVec.ofNat 32 (32 - d)) 0 (BitVec.ofNat 32 (32 - d)) 0
 abbrev cB (d : Nat) : BitVec 128 := ofDwords (BitVec.ofNat 32 (32 - d)) 0 (BitVec.ofNat 32 (32 - d - sh d)) 0
@@ -70,17 +70,17 @@ theorem qword_srlv (a b : BitVec 128) {i : Nat} (hi : i < 2) :
   rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> simp only [VVarOp.eval, qword_app0, qword_app1]
 
 /-- The two fields of each quadword, joined. -/
-theorem pair_ok {d : Nat} (hd : d ∈ Ps) {a : BitVec 128} (h : ∀ e < 4, (dword a e).toNat < 2 ^ d) :
+theorem pair_ok {d : Nat} (hd : d ∈ 26 :: Ps) {a : BitVec 128} (h : ∀ e < 4, (dword a e).toNat < 2 ^ d) :
     (qword (pairV d a) 0).toNat = (dword a 0).toNat + 2 ^ d * (dword a 1).toNat ∧
     (qword (pairV d a) 1).toNat = 2 ^ sh d * ((dword a 2).toNat + 2 ^ d * (dword a 3).toNat) := by
   have h0 := h 0 (by decide); have h1 := h 1 (by decide); have h2 := h 2 (by decide); have h3 := h 3 (by decide)
-  have e : ∀ d ∈ Ps, (dword (cA d) 0).toNat = 32 - d ∧ (dword (cA d) 1).toNat = 0 ∧ (dword (cA d) 2).toNat = 32 - d ∧
+  have e : ∀ d ∈ 26 :: Ps, (dword (cA d) 0).toNat = 32 - d ∧ (dword (cA d) 1).toNat = 0 ∧ (dword (cA d) 2).toNat = 32 - d ∧
     (dword (cA d) 3).toNat = 0 ∧ (qword (cB d) 0).toNat = 32 - d ∧ (qword (cB d) 1).toNat = 32 - d - sh d := by decide
   obtain ⟨a0, a1, a2, a3, b0, b1⟩ := e d hd
   rw [pairV, qword_srlv _ _ (by decide), qword_srlv _ _ (by decide), b0, b1, ite_eq_left (by omega_using []), ite_eq_left (by omega_using []),
     BitVec.toNat_ushiftRight, BitVec.toNat_ushiftRight, toNat_qword0, toNat_qword1, dword_sllv _ _ (by decide), dword_sllv _ _ (by decide),
     dword_sllv _ _ (by decide), dword_sllv _ _ (by decide), a0, a1, a2, a3]
-  have hl : 32 - d < 32 := (by decide : ∀ d ∈ Ps, 32 - d < 32) d hd
+  have hl : 32 - d < 32 := (by decide : ∀ d ∈ 26 :: Ps, 32 - d < 32) d hd
   simp only [hl, Nat.shiftRight_eq_div_pow, show (0 < 32) = True from eq_true (by decide), ite_true, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.shiftLeft_zero]
   generalize (dword a 0).toNat = x0 at *
   generalize (dword a 1).toNat = x1 at *
@@ -88,7 +88,7 @@ theorem pair_ok {d : Nat} (hd : d ∈ Ps) {a : BitVec 128} (h : ∀ e < 4, (dwor
   generalize (dword a 3).toNat = x3 at *
   clear hl e a0 a1 a2 a3 b0 b1 h
   simp only [Ps, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [sh, Nat.reduceSub, Nat.reducePow, Nat.reduceEqDiff, ite_true, ite_false] at * <;>
     constructor <;> omega_arith
 
@@ -109,19 +109,19 @@ theorem lo_ok {d : Nat} (hd : d ≤ 13) {a : BitVec 128} {p0 p1 : Nat} (h0 : (qw
   rw [XBinOp.eval, StraightY.qword_or, StraightY.qword_psllq _ (by rw [hn]; omega_using [hd]) (by decide), hn, qword_punpckhqdq0,
     or_toNat (by rw [h0]; exact l0) hB, h0, hB]
 
-/-! ### 18 and 20 bits -/
+/-! ### 18, 20 and 26 bits -/
 
 abbrev hiV (d : Nat) (a : BitVec 128) : BitVec 128 :=
-  XBinOp.eval .por (blendDwords a 0 0xC) (blendDwords (XShiftOp.eval .psrldq a (BitVec.ofNat 8 (8 - d / 4))) 0 1)
+  XBinOp.eval .por (blendDwords a 0 0xC) (XShiftOp.eval .psrldq (blendDwords a 0 3) (BitVec.ofNat 8 (8 - d / 4)))
 
 theorem blendC (a : BitVec 128) : (blendDwords a 0 0xC).toNat = a.toNat % 2 ^ 64 := by
   have e : blendDwords a 0 0xC = ofDwords (dword a 0) (dword a 1) 0 0 := rfl
   rw [e, toNat_ofDwords, toNat_dword', toNat_dword', show (0 : BitVec 32).toNat = 0 from rfl]; simp only [Nat.reduceMul, Nat.reducePow, Nat.div_one]; omega_arith
 
-theorem blend1 (a : BitVec 128) : (blendDwords a 0 1).toNat = a.toNat / 2 ^ 32 * 2 ^ 32 := by
-  have e : blendDwords a 0 1 = ofDwords 0 (dword a 1) (dword a 2) (dword a 3) := rfl
+theorem blend3 (a : BitVec 128) : (blendDwords a 0 3).toNat = a.toNat / 2 ^ 64 * 2 ^ 64 := by
+  have e : blendDwords a 0 3 = ofDwords 0 0 (dword a 2) (dword a 3) := rfl
   have := a.isLt
-  rw [e, toNat_ofDwords, toNat_dword', toNat_dword', toNat_dword', show (0 : BitVec 32).toNat = 0 from rfl]; simp only [Nat.reduceMul, Nat.reducePow] at *; omega_arith
+  rw [e, toNat_ofDwords, toNat_dword', toNat_dword', show (0 : BitVec 32).toNat = 0 from rfl]; simp only [Nat.reduceMul, Nat.reducePow] at *; omega_arith
 
 theorem toNat_psrldq (a : BitVec 128) {n : Nat} (hn : n ≤ 16) : (XShiftOp.eval .psrldq a (BitVec.ofNat 8 n)).toNat = a.toNat / 2 ^ (8 * n) := by
   have e : (BitVec.ofNat 8 n).toNat = n := by rw [BitVec.toNat_ofNat]; omega_using [hn]
@@ -132,32 +132,32 @@ theorem toNat_pslldq (a : BitVec 128) {n : Nat} (hn : n ≤ 16) :
   have e : (BitVec.ofNat 8 n).toNat = n := by rw [BitVec.toNat_ofNat]; omega_using [hn]
   simp only [XShiftOp.eval, e, Nat.min_eq_left hn, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.mul_comm]
 
-theorem hi_ok {d : Nat} (hd : d = 18 ∨ d = 20) {a : BitVec 128} {p0 p1 : Nat} (h0 : (qword a 0).toNat = p0)
+theorem hi_ok {d : Nat} (hd : d = 18 ∨ d = 20 ∨ d = 26) {a : BitVec 128} {p0 p1 : Nat} (h0 : (qword a 0).toNat = p0)
     (h1 : (qword a 1).toNat = 2 ^ sh d * p1) (l0 : p0 < 2 ^ (2 * d)) (l1 : p1 < 2 ^ (2 * d)) :
     (hiV d a).toNat = p0 + 2 ^ (2 * d) * p1 := by
   have ha := a.isLt
   rw [toNat_qword] at h0 h1
   have hA : (blendDwords a 0 0xC).toNat = p0 := by rw [blendC]; omega_using [h0]
-  have hB : (blendDwords (XShiftOp.eval .psrldq a (BitVec.ofNat 8 (8 - d / 4))) 0 1).toNat = 2 ^ (2 * d) * p1 := by
-    rw [blend1, toNat_psrldq _ (by omega_using [])]
+  have hB : (XShiftOp.eval .psrldq (blendDwords a 0 3) (BitVec.ofNat 8 (8 - d / 4))).toNat = 2 ^ (2 * d) * p1 := by
+    rw [toNat_psrldq _ (by omega_using []), blend3]
     generalize a.toNat = A at *
-    rcases hd with rfl | rfl <;> simp only [sh, Nat.reducePow, Nat.reduceMul, Nat.reduceDiv, Nat.reduceSub, Nat.reduceEqDiff, ite_true, ite_false] at * <;> omega_arith
+    rcases hd with rfl | rfl | rfl <;> simp only [sh, Nat.reducePow, Nat.reduceMul, Nat.reduceDiv, Nat.reduceSub, Nat.reduceEqDiff, ite_true, ite_false] at * <;> omega_arith
   rw [hiV, XBinOp.eval, or_toNat (by rw [hA]; exact l0) hB, hA, hB]
 
 /-- The last 16 bytes of a group. -/
 abbrev hi2 (d : Nat) (a b : BitVec 128) : BitVec 128 :=
   XBinOp.eval .por (XShiftOp.eval .psrldq a (BitVec.ofNat 8 (d - 16))) (XShiftOp.eval .pslldq b (BitVec.ofNat 8 (16 - d / 2)))
 
-theorem hi2_ok {d : Nat} (hd : d = 18 ∨ d = 20) {a b : BitVec 128} (ha : a.toNat < 2 ^ (4 * d)) (hb : b.toNat < 2 ^ (4 * d)) :
+theorem hi2_ok {d : Nat} (hd : d = 18 ∨ d = 20 ∨ d = 26) {a b : BitVec 128} (ha : a.toNat < 2 ^ (4 * d)) (hb : b.toNat < 2 ^ (4 * d)) :
     (hi2 d a b).toNat = (a.toNat + 2 ^ (4 * d) * b.toNat) / 2 ^ (8 * (d - 16)) := by
   have hA := toNat_psrldq a (n := d - 16) (by omega_using [hd])
   have hB := toNat_pslldq b (n := 16 - d / 2) (by omega_using [hd])
   have l : (XShiftOp.eval .psrldq a (BitVec.ofNat 8 (d - 16))).toNat < 2 ^ (128 - 4 * d) := by
-    rw [hA]; rcases hd with rfl | rfl <;> simp only [Nat.reducePow, Nat.reduceMul, Nat.reduceSub] at * <;> omega_arith
+    rw [hA]; rcases hd with rfl | rfl | rfl <;> simp only [Nat.reducePow, Nat.reduceMul, Nat.reduceSub] at * <;> omega_arith
   have m : (XShiftOp.eval .pslldq b (BitVec.ofNat 8 (16 - d / 2))).toNat = 2 ^ (128 - 4 * d) * b.toNat := by
-    rw [hB]; rcases hd with rfl | rfl <;> simp only [Nat.reducePow, Nat.reduceMul, Nat.reduceSub, Nat.reduceDiv] at * <;> omega_arith
+    rw [hB]; rcases hd with rfl | rfl | rfl <;> simp only [Nat.reducePow, Nat.reduceMul, Nat.reduceSub, Nat.reduceDiv] at * <;> omega_arith
   rw [hi2, XBinOp.eval, or_toNat l m, m, hA]
-  rcases hd with rfl | rfl <;> simp only [Nat.reducePow, Nat.reduceMul, Nat.reduceSub] at * <;> omega_arith
+  rcases hd with rfl | rfl | rfl <;> simp only [Nat.reducePow, Nat.reduceMul, Nat.reduceSub] at * <;> omega_arith
 
 /-- `e + n` bytes written by two stores that may overlap. -/
 theorem written_two' {m m₁ m₂ : Mem} {o : Addr} {a e n : Nat} {v₁ v₂ : Nat → Byte} (h₁ : Written m m₁ o a v₁)
@@ -210,7 +210,7 @@ theorem packLo_ok {d : Nat} (hd : d ∈ Ps) (h13 : d ≤ 13) {p : Nat → Nat �
     (h : Pairs d p s) (hout : ∀ u k, u + k ≤ d → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 u) k) :
     WP isa (.block (packLo d)) s fun s' => (Written s.mem s'.mem (s.gpr .r8) d (bytesOf (num d p 0 + 2 ^ (4 * d) * num d p 1)) ∧ Keep2 s s') ∧
       Keep [.rax, .r10, .r11] s s' := by
-  have e : sh d = 0 := ite_eq_right (by omega_using [h13])
+  have e : sh d = 0 := by rw [sh, ite_eq_right (by omega_using [h13]), ite_eq_right (by omega_using [h13])]
   have v : ∀ l < 2, ∀ s3 : State, ∀ {s1 s2 : State}, LUpd s2 s3 .xmm0 (fun l => XBinOp.eval .por (s2.lane .xmm0 l) (s2.lane .xmm1 l)) →
       LUpd s1 s2 .xmm1 (fun l => XShiftOp.eval .psllq (s1.lane .xmm1 l) (BitVec.ofNat 8 (2 * d))) →
       LUpd s s1 .xmm1 (fun l => XBinOp.eval .punpckhqdq (s.lane .xmm0 l) (s.lane .xmm0 l)) → (qword (s3.lane .xmm0 l) 0).toNat = num d p l := by
@@ -240,19 +240,19 @@ theorem packLo_ok {d : Nat} (hd : d ∈ Ps) (h13 : d ≤ 13) {p : Nat → Nat �
     · rwa [h10, hax, m6, k.gpr (by decide)] at w
     · rw [State.lane, State.lane, x, y]
 
-theorem packHi_ok {d : Nat} (hd : d = 18 ∨ d = 20) {p : Nat → Nat → Nat} (hp : ∀ l < 2, ∀ i < 2, p l i < 2 ^ (2 * d)) {s : State}
+theorem packHi_ok {d : Nat} (hd : d = 18 ∨ d = 20 ∨ d = 26) {p : Nat → Nat → Nat} (hp : ∀ l < 2, ∀ i < 2, p l i < 2 ^ (2 * d)) {s : State}
     (h : Pairs d p s) (z : ∀ l < 2, s.lane .xmm4 l = 0) (hout : ∀ u k, u + k ≤ d → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 u) k) :
     WP isa (.block (packHi d)) s fun s' => (Written s.mem s'.mem (s.gpr .r8) d (bytesOf (num d p 0 + 2 ^ (4 * d) * num d p 1)) ∧ Keep2 s s') ∧
       Keep [.rax, .r10, .r11] s s' := by
   unfold packHi
-  refine wp_vshift fun s1 u1 => wp_vblend fun s2 u2 => wp_vblend fun s3 u3 => wp_vbin fun s4 u4 => ?_
+  refine wp_vblend fun s1 u1 => wp_vshift fun s2 u2 => wp_vblend fun s3 u3 => wp_vbin fun s4 u4 => ?_
   have v : ∀ l < 2, s4.lane .xmm0 l = hiV d (s.lane .xmm0 l) := fun l hl => by
-    rw [u4.val l hl, u3.val l hl, u3.other _ (by decide) l hl, u2.val l hl]
+    rw [u4.val l hl, u3.val l hl, u3.other _ (by decide) l hl, u2.val l hl, u1.val l hl]
     rcases (by omega_using [hl] : l = 0 ∨ l = 1) with rfl | rfl
-    · rw [ite_eq_left rfl, ite_eq_left rfl, u2.other .xmm0 (by decide) 0 (by decide), u2.other .xmm4 (by decide) 0 (by decide), u1.other .xmm0 (by decide) 0 (by decide), u1.other .xmm4 (by decide) 0 (by decide),
-        u1.val 0 (by decide), z 0 (by decide)]; rfl
-    · rw [ite_eq_right (by decide), ite_eq_right (by decide), u2.other .xmm0 (by decide) 1 (by decide), u2.other .xmm4 (by decide) 1 (by decide), u1.other .xmm0 (by decide) 1 (by decide), u1.other .xmm4 (by decide) 1 (by decide),
-        u1.val 1 (by decide), z 1 (by decide)]; rfl
+    · rw [ite_eq_left rfl, ite_eq_left rfl, u2.other .xmm0 (by decide) 0 (by decide), u2.other .xmm4 (by decide) 0 (by decide), u1.other .xmm0 (by decide) 0 (by decide),
+        u1.other .xmm4 (by decide) 0 (by decide), z 0 (by decide)]; rfl
+    · rw [ite_eq_right (by decide), ite_eq_right (by decide), u2.other .xmm0 (by decide) 1 (by decide), u2.other .xmm4 (by decide) 1 (by decide), u1.other .xmm0 (by decide) 1 (by decide),
+        u1.other .xmm4 (by decide) 1 (by decide), z 1 (by decide)]; rfl
   have n : ∀ l < 2, (s4.lane .xmm0 l).toNat = num d p l := fun l hl => by
     rw [v l hl]; exact hi_ok hd (h l hl).1 (h l hl).2 (hp l hl 0 (by decide)) (hp l hl 1 (by decide))
   have g4 : s4.gpr = s.gpr := by rw [u4.gpr, u3.gpr, u2.gpr, u1.gpr]
@@ -331,7 +331,7 @@ theorem vec_group {fin : List Instr} {W : Nat → BitVec 32} {J : State → Prop
   refine WP.mono (Q := fun s' : State => Pairs d p s' ∧ s'.mem = s2.mem ∧ Keep2 s2 s' ∧ Keep [] s2 s')
     (wp_vvar fun s3 u3 => wp_vvar fun s4 u4 => WP.block_nil ⟨fun l hl => ?_, by rw [u4.mem, u3.mem], (kupd u3 (.inl rfl)).trans (kupd u4 (.inl rfl)),
       fun r _ => by rw [u4.gpr, u3.gpr], by rw [u4.rd, u3.rd], by rw [u4.wr, u3.wr]⟩) fun s3 ⟨h3, m3, k3, g3⟩ => ?_
-  · have q := pair_ok hd (a := s2.lane .xmm0 l) fun e he => by rw [h2 l hl e he]; exact hlt _ (by omega_using [hl, he])
+  · have q := pair_ok (List.mem_cons_of_mem _ hd) (a := s2.lane .xmm0 l) fun e he => by rw [h2 l hl e he]; exact hlt _ (by omega_using [hl, he])
     rw [h2 l hl 0 (by decide), h2 l hl 1 (by decide), h2 l hl 2 (by decide), h2 l hl 3 (by decide)] at q
     rw [u4.val l hl, u3.other _ (pairC_ne d).1 l hl, u3.val l hl, c2.a l hl, c2.b l hl]
     exact q
@@ -345,7 +345,7 @@ theorem vec_group {fin : List Instr} {W : Nat → BitVec 32} {J : State → Prop
       Keep [.rax, .r10, .r11] s3 s') ?_ fun s4 ⟨⟨w4, k4⟩, g4⟩ => ?_
   · split
     · rename_i h; exact packLo_ok hd h hp h3 ho
-    · rename_i h; exact packHi_ok ((by decide : ∀ d ∈ Ps, ¬ d ≤ 13 → d = 18 ∨ d = 20) d hd h) hp h3 c3.z ho
+    · rename_i h; exact packHi_ok ((by decide : ∀ d ∈ Ps, ¬ d ≤ 13 → d = 18 ∨ d = 20 ∨ d = 26) d hd h) hp h3 c3.z ho
   refine WP.mono (tail_ok hd20) fun s5 ⟨⟨di, r8, cx, z, m5, k5⟩, g5⟩ => ?_
   have k45 := (k.trans g4)
   have k05 := (k03.trans k4).trans k5
@@ -385,7 +385,7 @@ theorem cst_ok {pre : List Instr} {J : State → Prop} (hp : UnpackY.PreY pre J)
         ⟨⟨fun l hl => ?_, fun l hl => ?_, fun l hl => ?_⟩, by rw [u3.mem, u2.mem, m1],
           fun r hr => ?_, by rw [u3.rd, u2.rd, r1], by rw [u3.wr, u2.wr, w1]⟩
       · rw [u3.other _ (by decide) l hl, a2 l hl]
-      · rw [show pairC d = .xmm2 from ite_eq_right h, u3.other _ (by decide) l hl, a2 l hl, cB, show sh d = 0 from ite_eq_right h, Nat.sub_zero]
+      · rw [show pairC d = .xmm2 from ite_eq_right h, u3.other _ (by decide) l hl, a2 l hl, cB, show sh d = 0 by rw [sh, ite_eq_right h, ite_eq_right (by rintro rfl; exact absurd hd (by decide))], Nat.sub_zero]
       · rw [u3.val l hl]; exact BitVec.xor_self
       · rw [u3.gpr, u2.gpr, g1 r (by simpa using hr)]
   · rw [WP.block_append_iff]

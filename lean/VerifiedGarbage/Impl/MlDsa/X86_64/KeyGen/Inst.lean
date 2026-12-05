@@ -23,10 +23,8 @@ open VG.X86_64
 /-- The x86-64 implementations of the primitives key generation calls. -/
 def prims : Prims where
   ntt := Arith.ntt
-  add := Arith.add
   rejBounded := Sample.rejBoundedShort
-  power2Round := Round.power2Round
-  simpleBitPack := Pack.simpleBitPack
+  rowPack := Round.RowPack.rowPack false
   bitPack := Pack.bitPack
   rej8 := Sample.Rej8.rej8 none
   streams4 := Sample.Streams4.streams4
@@ -39,12 +37,10 @@ def prims : Prims where
 def primsWith (B : Arith.Backend) : Prims :=
   { prims with
     ntt := B.ntt
-    add := B.add
     rej8 := B.rej8
     streams4 := B.streams4
-    simpleBitPack := B.simpleBitPack
     bitPack := B.bitPack
-    power2Round := B.power2Round
+    rowPack := B.rowPack
     rejBounded := B.rejBounded
     dot4 := B.dot4
     dot5 := B.dot5
