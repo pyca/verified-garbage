@@ -537,7 +537,7 @@ def verifySat (p : Params) : State where
   wr := [⟨0x10000, mScrLen p⟩]
 
 theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (verifyMessageCachedContract p X86_64.abi 336).pre s := by
+    ∃ s, (verifyMessageCachedContract p X86_64.abi 368).pre s := by
   refine ⟨verifySat p, ?_⟩
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   have a0 : stackArg (verifySat p) 0 = 0x10000 := by

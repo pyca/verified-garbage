@@ -88,8 +88,9 @@ def glue : List (Reg × Arg) → List Instr
   | (d, a) :: as => a.instrs d ++ glue as
 
 /-- How the functions that differ between the variants are called: which of
-them (0–8: `vg_mldsa_ntt`, `_inv_ntt`, `_dot{ℓ + 1}`,
-`_sub`, `_use_hint_pack`, `_norm_lt`, `_rej_ntt_poly8`, `_bit_unpack`, `_unpack_t1`), its name and its code. -/
+them (0–11: `vg_mldsa_ntt`, `_inv_ntt`, `_dot{ℓ + 1}`,
+`_sub`, `_use_hint_pack`, `_norm_lt`, `_rej_ntt_poly8`, `_bit_unpack`, `_unpack_t1`,
+and `vg_keccak_absorb_scratch`, `_pad_scratch`, `_squeeze_scratch`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -108,29 +109,6 @@ def setB (p : Ptr) (v : Nat) : List Instr :=
 
 /-- Zero the Keccak state. -/
 def kzero : List Instr := .alu32 .xor .rax (.reg .rax) :: Impl.MlKem.X86_64.zeroSt .rbx 0
-
-/-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
-def kabs (src : Ptr) (len rate pos : Nat) : Prog isa :=
-  callAt "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb
-    [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm pos), (.rcx, .ptr src), (.r8, .imm len),
-      (.r9, .ptr (sc 200))]
-
-/-- Pad, at position `pos`, with the suffix `suffix`. -/
-def kpad (rate pos suffix : Nat) : Prog isa :=
-  callAt "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad
-    [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm pos), (.rcx, .imm suffix), (.r8, .ptr (sc 200))]
-
-/-- Squeeze `len` bytes from position 0 to `dst`. -/
-def ksqz (rate : Nat) (dst : Ptr) (len : Nat) : Prog isa :=
-  callAt "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze
-    [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm 0), (.rcx, .ptr dst), (.r8, .imm len),
-      (.r9, .ptr (sc 200))]
-
-/-- `H(a ‖ b, len)` (SHAKE256) of the `la` bytes at `a` and the `lb` bytes at
-`b`, to `out`. -/
-def hash2 (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat) : Prog isa :=
-  .seq (.block kzero) (.seq (kabs a la 136 0) (.seq (kabs b lb 136 (la % 136))
-    (.seq (kpad 136 ((la + lb) % 136) 0x1f) (ksqz 136 out len))))
 
 /-! ## The primitives -/
 
@@ -159,9 +137,39 @@ structure Prims where
   /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
   nsfx : String := asfx
   montgomery : Bool := false
+  /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
+  `_squeeze_scratch`, over an implementation of Keccak-f[1600], and what
+  their names end with. -/
+  absorb : Prog isa := Impl.Sha3.X86_64.Stream.absorb
+  pad : Prog isa := Impl.Sha3.X86_64.Stream.pad
+  squeeze : Prog isa := Impl.Sha3.X86_64.Stream.squeeze
+  ksfx : String := ""
 
 section
 variable (P : Prims)
+
+/-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
+def kabs (src : Ptr) (len rate pos : Nat) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
+    [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm pos), (.rcx, .ptr src), (.r8, .imm len),
+      (.r9, .ptr (sc 200))] (cl 9)
+
+/-- Pad, at position `pos`, with the suffix `suffix`. -/
+def kpad (rate pos suffix : Nat) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
+    [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm pos), (.rcx, .imm suffix), (.r8, .ptr (sc 200))] (cl 10)
+
+/-- Squeeze `len` bytes from position 0 to `dst`. -/
+def ksqz (rate : Nat) (dst : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze
+    [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm 0), (.rcx, .ptr dst), (.r8, .imm len),
+      (.r9, .ptr (sc 200))] (cl 11)
+
+/-- `H(a ‖ b, len)` (SHAKE256) of the `la` bytes at `a` and the `lb` bytes at
+`b`, to `out`. -/
+def hash2 (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (.block kzero) (.seq (kabs P a la 136 0 cl) (.seq (kabs P b lb 136 (la % 136) cl)
+    (.seq (kpad P 136 ((la + lb) % 136) 0x1f cl) (ksqz P 136 out len cl))))
 
 def nttAt (f : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_ntt" ++ P.nsfx) P.ntt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 0)
 

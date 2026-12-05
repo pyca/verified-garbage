@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Top
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Same
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
+import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 
 /-!
 # ML-DSA verification on x86-64: properties of every instruction
@@ -27,7 +29,7 @@ open VG.Spec.MlDsa
 
 /-- The primitives, each empty. -/
 def P0 : Prims := ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
-  .block [], .block [], .block [], .block [], .block [], "", "", "", false⟩
+  .block [], .block [], .block [], .block [], .block [], "", "", "", false, .block [], .block [], .block [], ""⟩
 
 theorem P0_dot (c : Nat) : P0.dot c = .block [] := by
   unfold Prims.dot; (repeat' split) <;> rfl
@@ -45,6 +47,9 @@ structure PrimsQ (q : Instr → Bool) (P : Prims) : Prop where
   hintUnpack : P.hintUnpack.allInstrs q = true
   normLt : P.normLt.allInstrs q = true
   rej8 : P.rej8.allInstrs q = true
+  absorb : P.absorb.allInstrs q = true
+  pad : P.pad.allInstrs q = true
+  squeeze : P.squeeze.allInstrs q = true
 
 /-- `q` holds of every instruction of `c` exactly when it does of `c'`. -/
 def SameQ (q : Instr → Bool) (c c' : Prog isa) : Prop := c.allInstrs q = c'.allInstrs q
@@ -107,9 +112,15 @@ theorem row_q (r : Nat) : SameQ q (row P p r) (row P0 p r) :=
   (SameQ.seq rfl (SameQ.ite rfl ((SameQ.call hP.unpackT1 _).seq (SameQ.call hP.ntt _)))).seq
     ((dot_q hP p r).seq ((SameQ.call hP.invNtt _).seq (SameQ.call hP.useHintPack _)))
 
+theorem hash2_q (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat) :
+    SameQ q (hash2 P a la b lb out len) (hash2 P0 a la b lb out len) :=
+  SameQ.seq rfl ((SameQ.call hP.absorb _).seq ((SameQ.call hP.absorb _).seq
+    ((SameQ.call hP.pad _).seq (SameQ.call hP.squeeze _))))
+
 theorem compute_q : SameQ q (compute P p) (compute P0 p) :=
   (SameQ.seqR (fun _ => SameQ.call hP.ntt _) _ _).seq ((SameQ.call hP.ntt _).seq
-    ((SameQ.seq rfl (SameQ.call hP.sub _)).seq ((SameQ.seqR (row_q hP p) _ _).seq rfl)))
+    ((SameQ.seq rfl (SameQ.call hP.sub _)).seq ((SameQ.seqR (row_q hP p) _ _).seq
+      ((hash2_q hP _ _ _ _ _ _).seq rfl))))
 
 theorem verify_q : SameQ q (verify P p) (verify P0 p) :=
   SameQ.seq rfl (((hint_q hP p).seq (SameQ.ifOk ((SameQ.seqR (zOne_q hP p) _ _).seq
@@ -135,6 +146,9 @@ structure PrimsC (P : Prims) : Prop where
   hintUnpack : ctlOk P.hintUnpack = true
   normLt : ctlOk P.normLt = true
   rej8 : ctlOk P.rej8 = true
+  absorb : ctlOk P.absorb = true
+  pad : ctlOk P.pad = true
+  squeeze : ctlOk P.squeeze = true
 
 /-- `ctlC` holds of `c` exactly when it does of `c'`. -/
 def SameC (c c' : Prog isa) : Prop := ctlC c = ctlC c'
@@ -185,7 +199,9 @@ theorem verify_c : SameC (verify P p) (verify P0 p) := by
       (SameC.sampled (SameC.call hP.ball _) _)))
   have compute : SameC (compute P p) (compute P0 p) :=
     (SameC.seqR (fun _ => SameC.call hP.ntt _) _ _).seq ((SameC.call hP.ntt _).seq
-      ((SameC.seq rfl (SameC.call hP.sub _)).seq ((SameC.seqR row _ _).seq rfl)))
+      ((SameC.seq rfl (SameC.call hP.sub _)).seq ((SameC.seqR row _ _).seq
+        ((SameC.seq rfl ((SameC.call hP.absorb _).seq ((SameC.call hP.absorb _).seq
+          ((SameC.call hP.pad _).seq (SameC.call hP.squeeze _))))).seq rfl))))
   have zOne : ∀ i, SameC (zOne P p i) (zOne P0 p i) := fun _ =>
     (SameC.call hP.bitUnpack _).seq ((SameC.call hP.normLt _).seq rfl)
   exact SameC.seq rfl ((((SameC.call hP.hintUnpack _).seq rfl).seq (SameC.ifOk ((SameC.seqR zOne _ _).seq
@@ -196,13 +212,37 @@ end
 theorem verify0_ctlC : ∀ p ∈ params, ctlC (verify P0 p) = true := by
   decide +kernel
 
+/-! ## The sponge's functions -/
+
+section
+open Impl.Sha3.X86_64.Stream Proof.Sha3.X86_64
+
+theorem keccak_ctl {P : Prims} (hK : KeccakOk P) :
+    ctlOk P.absorb = true ∧ ctlOk P.pad = true ∧ ctlOk P.squeeze = true := by
+  obtain ⟨Q, ha, hp, hs⟩ := hK
+  rw [ha, hp, hs]
+  exact ⟨ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Stream.Absorb.absorb_fill _) Q.noMx (by decide +kernel)),
+    ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _) Q.noMx (by decide +kernel)),
+    ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Stream.Squeeze.squeeze_fill _) Q.noMx (by decide +kernel))⟩
+
+theorem keccak_sp {P : Prims} (hK : KeccakOk P) :
+    P.absorb.all (fun i => !isa.writesSp i) = true ∧ P.pad.all (fun i => !isa.writesSp i) = true ∧
+      P.squeeze.all (fun i => !isa.writesSp i) = true := by
+  obtain ⟨Q, ha, hp, hs⟩ := hK
+  rw [ha, hp, hs]
+  exact ⟨Code.all_of_fillDeep (Stream.Absorb.absorb_fill _) Q.spSafe (by decide +kernel),
+    Code.all_of_fillDeep (Stream.Pad.pad_fill _) Q.spSafe (by decide +kernel),
+    Code.all_of_fillDeep (Stream.Squeeze.squeeze_fill _) Q.spSafe (by decide +kernel)⟩
+end
+
 variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params)
 include C hp
 
 theorem verify_ctl : ctlOk (verify P p) = true :=
   ctlOk_of_ctlC ((verify_c ⟨C.ntt.ctl, C.invNtt.ctl, dot_any (q := fun c => ctlOk c = true) fun c hc => (C.dot c hc).ctl, C.sub.ctl, C.ball.ctl,
     C.useHintPack.ctl, C.bitUnpack.ctl, C.unpackT1.ctl, C.hintUnpack.ctl,
-    C.normLt.ctl, C.rej8.ctl⟩ p).trans (verify0_ctlC p hp))
+    C.normLt.ctl, C.rej8.ctl, (keccak_ctl C.keccak).1, (keccak_ctl C.keccak).2.1,
+    (keccak_ctl C.keccak).2.2⟩ p).trans (verify0_ctlC p hp))
 
 theorem verify_spSafe : (verify P p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs ((verify_q ⟨Code.allInstrs_of_all C.ntt.spSafe, Code.allInstrs_of_all C.invNtt.spSafe,
@@ -211,6 +251,7 @@ theorem verify_spSafe : (verify P p).all (fun i => !isa.writesSp i) = true :=
     Code.allInstrs_of_all C.useHintPack.spSafe,
     Code.allInstrs_of_all C.bitUnpack.spSafe, Code.allInstrs_of_all C.unpackT1.spSafe,
     Code.allInstrs_of_all C.hintUnpack.spSafe, Code.allInstrs_of_all C.normLt.spSafe,
-    Code.allInstrs_of_all C.rej8.spSafe⟩ p).trans (verify0_sp p hp))
+    Code.allInstrs_of_all C.rej8.spSafe, Code.allInstrs_of_all (keccak_sp C.keccak).1,
+    Code.allInstrs_of_all (keccak_sp C.keccak).2.1, Code.allInstrs_of_all (keccak_sp C.keccak).2.2⟩ p).trans (verify0_sp p hp))
 
 end VG.Proof.MlDsa.X86_64.Verify

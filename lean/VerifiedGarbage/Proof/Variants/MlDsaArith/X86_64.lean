@@ -3,8 +3,12 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.BackendAvx2
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Scrub
+public import VerifiedGarbage.Proof.Variants.Keccak.X86_64
 
-/-! # The implementations of `MlDsaArith` on x86-64 -/
+/-! # The implementations of `MlDsaArith` on x86-64
+
+And the pairs of one of them and an implementation of Keccak-f[1600] that
+the verification is emitted for (`withKeccak`). -/
 
 @[expose] public section
 
@@ -27,5 +31,15 @@ it: those of `variants` but `avx512`, which would speed up only their
 transforms, a small part of using a prepared key, for twice their code. -/
 def samplerFreeVariants : List Proof.MlDsa.X86_64.PreparedKey.Scrub.PrepImpl :=
   [Proof.MlDsa.X86_64.PreparedKey.Scrub.avx2, Proof.MlDsa.X86_64.PreparedKey.Scrub.sse2]
+
+/-- The pairs of an implementation and a Keccak-f[1600] permutation that the
+verification is emitted for, best first: each implementation with the
+permutation of its suffix, or the baseline permutation where there is none.
+The AVX-512 permutation needs only features the `_avx512` arithmetic needs
+too. -/
+def withKeccak : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant) :=
+  variants.map fun v =>
+    (v, (Proof.Variants.Keccak.X86_64.variants.find? (·.callee.suffix == v.code.sfx)).getD
+      Proof.Variants.Keccak.X86_64.scalar)
 
 end VG.Proof.Variants.MlDsaArith.X86_64

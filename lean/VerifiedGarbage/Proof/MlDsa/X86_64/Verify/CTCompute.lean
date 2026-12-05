@@ -216,11 +216,11 @@ theorem compute_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) 
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     have hn' : p.ctildeLen < 2 ^ 31 := by obtain ⟨m, hm, hl⟩ := inB_spec c3; have := (hS _ hm).1; omega
     exact ⟨⟨ptr_ok hS c3, by decide⟩, ⟨ptr_ok hS c4, by decide⟩, ⟨hn', by decide⟩⟩
-  refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (tail_ok hp hv hs.toSC) fun _ h' => h'.1) ?_
-  refine RelCT.seq (RelCT.sameB (RelCT.mono (hash2_tr hS c1) (fun x y h => RV.lrel hp hT h) fun _ _ h => h)
+  refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (tail_ok C.keccak hp hv hs.toSC) fun _ h' => h'.1) ?_
+  refine RelCT.seq (RelCT.sameB (RelCT.mono (hash2_tr C.keccak hS c1) (fun x y h => RV.lrel hp hT h) fun _ _ h => h)
     (fun x y hxy => ?_) (fun x y h => (RV.lrel hp hT h).2.2))
     (cmpAnd_tr hok (by decide) (by decide) fun _ _ h => h)
   have L := RV.lrel hp hT hxy
-  exact ⟨WP.mono (hash2_ok L.1 c1) fun _ h' => ⟨_, h'.1⟩, WP.mono (hash2_ok L.2.1 c1) fun _ h' => ⟨_, h'.1⟩⟩
+  exact ⟨WP.mono (hash2_ok C.keccak L.1 c1) fun _ h' => ⟨_, h'.1⟩, WP.mono (hash2_ok C.keccak L.2.1 c1) fun _ h' => ⟨_, h'.1⟩⟩
 
 end VG.Proof.MlDsa.X86_64.Verify
