@@ -539,6 +539,10 @@ def E5Op.encode : E5Op → Option (List Nat)
   -- (`EVEX.512.66.0F.W1 72 /0 ib`).
   | .vpternlogq d a b n => evex 1 3 true 2 (vreg a) 0x25 (vreg d) (.reg (vreg b)) (imm := [n.toNat])
   | .vprorq d s n => evex 1 1 true 2 (vreg d) 0x72 0 (.reg (vreg s)) (imm := [n.toNat])
+  -- "PSRAQ" (`EVEX.512.66.0F.W1 72 /4 ib`), "MOVDQA" (`EVEX.512.66.0F.W1 6F
+  -- /r`, VMOVDQA64).
+  | .vpsraq d s n => evex 1 1 true 2 (vreg d) 0x72 4 (.reg (vreg s)) (imm := [n.toNat])
+  | .vmovdqa64 d s => evex 1 1 true 2 0 0x6F (vreg d) (.reg (vreg s))
 
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
 order; `none` if an operand does not fit its field (see the module docs),
@@ -646,6 +650,9 @@ def Instr.encode : Instr → Option (List (List Nat))
     (evex 1 3 true 2 (vreg a) 0x3A (vreg d) (.mem m) 32 (imm := [n.toNat])).map ([·])
   | .e5ExtractStore m r n =>
     (evex 1 3 true 2 0 0x3B (vreg r) (.mem m) 32 (imm := [n.toNat])).map ([·])
+  -- "MOVDQU64" (`EVEX.512.F3.0F.W1 6F /r`, `7F /r`, Full Mem: `N = 64`).
+  | .e5Load d m => (evex 2 1 true 2 0 0x6F (vreg d) (.mem m) 64).map ([·])
+  | .e5Store m r => (evex 2 1 true 2 0 0x7F (vreg r) (.mem m) 64).map ([·])
   -- "KMOVW" (`VEX.L0.0F.W0 92 /r`), "KMOVQ" (`VEX.L0.F2.0F.W1 92 /r`), into
   -- `k1`; then "MOVDQU64" (`EVEX.512.F3.0F.W1 6F`/`7F /r`) or "MOVDQU8"
   -- (`EVEX.512.F2.0F.W0 6F`/`7F /r`), masked by `k1` (`aaa = 001`), zeroing

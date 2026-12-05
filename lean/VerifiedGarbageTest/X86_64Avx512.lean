@@ -578,6 +578,17 @@ def e5 (op : E5Op) (r : VReg) : BitVec 512 := z5 (op.exec sE) r
 #guard e5 (.vprorq (.lo .xmm5) h16 0) (.lo .xmm5) == 0x0badf00dfeedfacedeadbeef00c0ffee8899aabbccddeeff00112233445566770f1e2d3c4b5a6978c3d2e1f08796a5b489abcdef01234567fedcba9876543210#512
 -- The count is taken modulo 64.
 #guard e5 (.vprorq h20 (.lo .xmm1) 77) h20 == 0x87807878787f87876662aaad5551999eb43f870e961da52c67009abcdef923456f78091a2b3c4d5ed5f6f56df77e57f50007fffffffc0000b3c3fffffff891a2#512
+#guard e5 (.vpsraq h20 h16 0) h20 == A
+#guard e5 (.vpsraq h20 h16 1) h20 == 0x05d6f806ff76fd67ef56df7780607ff7c44cd55de66ef77f00089119a22ab33b078f169e25ad34bce1e970f843cb52dac4d5e6f78091a2b3ff6e5d4c3b2a1908#512
+#guard e5 (.vpsraq h20 h16 52) h20 == 0x00000000000000bafffffffffffffdeafffffffffffff889000000000000000100000000000000f1fffffffffffffc3dfffffffffffff89affffffffffffffed#512
+#guard e5 (.vpsraq h20 h16 63) h20 == 0x0000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffff#512
+#guard e5 (.vpsraq h17 h17 13) h17 == 0x00007878787f87870002aaad5551999effff870e961da52c00009abcdef923450000091a2b3c4d5efffef56df77e57f5fffffffffffc00000003fffffff891a2#512
+#guard e5 (.vpsraq (.lo .xmm5) (.lo .xmm0) 52) (.lo .xmm5) == 0x00000000000000bafffffffffffffdeafffffffffffff889000000000000000100000000000000f1fffffffffffffc3dfffffffffffff89affffffffffffffed#512
+-- A count above 63 fills each quadword with its sign.
+#guard e5 (.vpsraq h20 h16 64) h20 == 0x0000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffff#512
+#guard e5 (.vpsraq h20 h16 200) h20 == 0x0000000000000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffff#512
+#guard e5 (.vmovdqa64 h20 h17) h20 == B
+#guard e5 (.vmovdqa64 (.lo .xmm5) h17) (.lo .xmm5) == B
 -- Nothing but the destination changes.
 #guard (fun t : State => (z5 t h16, z5 t h17, z5 t h18, z5 t (.lo .xmm0), z5 t (.lo .xmm5), t.gpr .rdi,
     t.mem.readW 0x100 512, t.cf, t.mxcsr)) ((E5Op.vpmadd52 true h20 h16 h17).exec sE) ==
@@ -600,6 +611,10 @@ def m5 (i : Instr) : Option (BitVec 512) := (exec i sE).map fun t => z5 t h20
 #guard (m5 (.evBroadcastLoad h20 { base := .rdi, disp := 57 })).isNone
 #guard (m5 (.e5InsertLoad h20 h16 { base := .rdi, disp := 32 } 1)).isSome
 #guard (m5 (.e5InsertLoad h20 h16 { base := .rdi, disp := 33 } 1)).isNone
+-- `vmovdqu64 zmm20, [rdi]`: the 64 bytes, which must be readable.
+#guard m5 (.e5Load h20 { base := .rdi }) == some B
+#guard (exec (.e5Load (.lo .xmm5) { base := .rdi }) sE).map (fun t => z5 t (.lo .xmm5)) == some B
+#guard (m5 (.e5Load h20 { base := .rdi, disp := 1 })).isNone
 
 /-- The 32 bytes at `0x200` after `vextracti64x4 [rdi + 0x100], zmm r, imm8`. -/
 def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
@@ -615,6 +630,11 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard (x5 h17 0).isSome && (exec (.e5ExtractStore { base := .rdi } h17 0) sE).isNone
 #guard (exec (.e5ExtractStore { base := .rdi, disp := 0x120 } h17 0) sE).isSome
 #guard (exec (.e5ExtractStore { base := .rdi, disp := 0x121 } h17 0) sE).isNone
+-- `vmovdqu64 [rdi + 0x100], zmm17`: the 64 bytes, which must be writable, and no register changes.
+#guard (exec (.e5Store { base := .rdi, disp := 0x100 } h17) sE).map
+  (fun t => (t.mem.readW 0x200 512, z5 t h17, z5 t h16, t.mem.readW 0x100 512)) == some (B, B, A, B)
+#guard (exec (.e5Store { base := .rdi, disp := 0x100 } (.lo .xmm0)) sE).map (·.mem.readW 0x200 512) == some A
+#guard (exec (.e5Store { base := .rdi, disp := 0x101 } h17) sE).isNone && (exec (.e5Store { base := .rdi } h17) sE).isNone
 
 /-! ### Printing, encoding and CPU features -/
 
@@ -630,6 +650,10 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard Instr.asm (.e5op (.vinserti64x4 h20 h16 h17 1)) == ["vinserti64x4 zmm20, zmm16, ymm17, 1"]
 #guard Instr.asm (.e5op (.vpternlogq h20 h16 h17 150)) == ["vpternlogq zmm20, zmm16, zmm17, 150"]
 #guard Instr.asm (.e5op (.vprorq h20 h16 63)) == ["vprorq zmm20, zmm16, 63"]
+#guard Instr.asm (.e5op (.vpsraq h20 h16 63)) == ["vpsraq zmm20, zmm16, 63"]
+#guard Instr.asm (.e5op (.vmovdqa64 (.lo .xmm3) h16)) == ["vmovdqa64 zmm3, zmm16"]
+#guard Instr.asm (.e5Load h20 { base := .r10, disp := 64 }) == ["vmovdqu64 zmm20, ZMMWORD PTR [r10+64]"]
+#guard Instr.asm (.e5Store { base := .r11, disp := 8 } (.lo .xmm0)) == ["vmovdqu64 ZMMWORD PTR [r11+8], zmm0"]
 #guard Instr.asm (.evBroadcastLoad h20 { base := .rdi }) == ["vpbroadcastq ymm20, QWORD PTR [rdi]"]
 #guard Instr.asm (.e5InsertLoad h17 h17 { base := .r8, disp := 3744 } 1) ==
   ["vinserti64x4 zmm17, zmm17, YMMWORD PTR [r8+3744], 1"]
@@ -684,9 +708,21 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
   some [[0x62, 0xd1, 0x85, 0x40, 0x72, 0xc1, 0x2c]]
 #guard Instr.encode (.e5op (.vpternlogq h20 h16 h17 150)) ==
   some [[0x62, 0xa3, 0xfd, 0x40, 0x25, 0xe1, 0x96]]
+#guard Instr.encode (.e5op (.vpsraq h20 h16 63)) ==
+  some [[0x62, 0xb1, 0xdd, 0x40, 0x72, 0xe0, 0x3f]]
+#guard Instr.encode (.e5op (.vpsraq (.lo .xmm3) (.lo .xmm12) 52)) ==
+  some [[0x62, 0xd1, 0xe5, 0x48, 0x72, 0xe4, 0x34]]
+#guard Instr.encode (.e5op (.vpsraq (.hi .xmm31) (.lo .xmm9) 1)) ==
+  some [[0x62, 0xd1, 0x85, 0x40, 0x72, 0xe1, 0x01]]
+#guard Instr.encode (.e5op (.vmovdqa64 h20 h16)) ==
+  some [[0x62, 0xa1, 0xfd, 0x48, 0x6f, 0xe0]]
+#guard Instr.encode (.e5op (.vmovdqa64 (.lo .xmm3) (.lo .xmm12))) ==
+  some [[0x62, 0xd1, 0xfd, 0x48, 0x6f, 0xdc]]
+#guard Instr.encode (.e5op (.vmovdqa64 (.hi .xmm31) (.lo .xmm9))) ==
+  some [[0x62, 0x41, 0xfd, 0x48, 0x6f, 0xf9]]
 -- A displacement that is a multiple of the operand's size and fits a byte
 -- once divided by it is one byte (`disp8*N`: `N = 8` for the quadword, 32
--- for the 32 bytes).
+-- for the 32 bytes, 64 for the 64 bytes).
 #guard Instr.encode (.evBroadcastLoad h20 { base := .rdi }) == some [[0x62, 0xe2, 0xfd, 0x28, 0x59, 0x27]]
 #guard Instr.encode (.evBroadcastLoad (.hi .xmm31) { base := .r9, disp := 8 }) ==
   some [[0x62, 0x42, 0xfd, 0x28, 0x59, 0x79, 0x01]]
@@ -710,6 +746,20 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
   some [[0x62, 0x43, 0xfd, 0x48, 0x3b, 0x6b, 0x02, 0x01]]
 #guard Instr.encode (.e5ExtractStore { base := .r11, disp := 8 } (.lo .xmm5) 0) ==
   some [[0x62, 0xd3, 0xfd, 0x48, 0x3b, 0xab, 0x08, 0x00, 0x00, 0x00, 0x00]]
+#guard Instr.encode (.e5Load h20 { base := .rdi }) ==
+  some [[0x62, 0xe1, 0xfe, 0x48, 0x6f, 0x27]]
+#guard Instr.encode (.e5Load (.lo .xmm2) { base := .r10, disp := 64 }) ==
+  some [[0x62, 0xd1, 0xfe, 0x48, 0x6f, 0x52, 0x01]]
+#guard Instr.encode (.e5Load (.hi .xmm31) { base := .r11, index := some .rcx, scale := 8, disp := 3712 }) ==
+  some [[0x62, 0x41, 0xfe, 0x48, 0x6f, 0x7c, 0xcb, 0x3a]]
+#guard Instr.encode (.e5Load (.lo .xmm9) { base := .rsp, disp := 8 }) ==
+  some [[0x62, 0x71, 0xfe, 0x48, 0x6f, 0x8c, 0x24, 0x08, 0x00, 0x00, 0x00]]
+#guard Instr.encode (.e5Store { base := .rsi } h17) ==
+  some [[0x62, 0xe1, 0xfe, 0x48, 0x7f, 0x0e]]
+#guard Instr.encode (.e5Store { base := .r11, disp := 8192 } (.lo .xmm0)) ==
+  some [[0x62, 0xd1, 0xfe, 0x48, 0x7f, 0x83, 0x00, 0x20, 0x00, 0x00]]
+#guard Instr.encode (.e5Store { base := .r11, disp := 8 } (.hi .xmm29)) ==
+  some [[0x62, 0x41, 0xfe, 0x48, 0x7f, 0xab, 0x08, 0x00, 0x00, 0x00]]
 
 #guard isa.requires (.e5op (.bin .vpaddq h20 h16 h17)) == ["avx512f"]
 #guard isa.requires (.e5op (.shift .vpsrlq h20 h16 52)) == ["avx512f"]
@@ -722,10 +772,16 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard isa.requires (.evBroadcastLoad h20 { base := .rdi }) == ["avx512f", "avx512vl"]
 #guard isa.requires (.e5InsertLoad h20 h16 { base := .rdi } 1) == ["avx512f"]
 #guard isa.requires (.e5ExtractStore { base := .rdi } h17 1) == ["avx512f"]
+#guard isa.requires (.e5op (.vpsraq h20 h16 1)) == ["avx512f"]
+#guard isa.requires (.e5op (.vmovdqa64 h20 h16)) == ["avx512f"]
+#guard isa.requires (.e5Load h20 { base := .rdi }) == ["avx512f"]
+#guard isa.requires (.e5Store { base := .rdi } h17) == ["avx512f"]
 -- Each memory form's address is observed.
 #guard addrs (.evBroadcastLoad h20 { base := .rdi, disp := 8 }) sE == [0x108]
 #guard addrs (.e5InsertLoad h20 h16 { base := .rdi, disp := 32 } 1) sE == [0x120]
 #guard addrs (.e5ExtractStore { base := .rdi, disp := 0x100 } h17 1) sE == [0x200]
+#guard addrs (.e5Load h20 { base := .rdi, disp := 32 }) sE == [0x120]
+#guard addrs (.e5Store { base := .rdi, disp := 0x100 } h17) sE == [0x200]
 #guard addrs (.e5op (.vpmadd52 true h18 h16 h17)) sE == []
 
 /-! ## VPERMT2D, VPMULDQ, VPSUBD and VPMINUD

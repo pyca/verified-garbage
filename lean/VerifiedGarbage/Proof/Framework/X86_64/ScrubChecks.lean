@@ -67,6 +67,7 @@ def dstOf : Instr → Option Reg
   | .stmxcsr _ | .ldmxcsr _
   | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .lfence
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore ..
+  | .e5Load .. | .e5Store ..
   | .mul _ | .mulx .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .callm _ => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
@@ -87,7 +88,7 @@ def Instr.vecLevel : Instr → Nat
   | .vpmadd52Load .. | .zop _ | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .zbcst ..
   | .vpbroadcastdZ .. | .zbcstd .. | .kLoad .. | .kLoad8 .. => 1
   | .vbroadcasti32x4H .. | .eop _ | .evLoad .. | .evMadd52Load .. | .ldmxcsr _
-  | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. => 2
+  | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. => 2
   | _ => 0
 
 /-- The level of the vector registers alone: `vecLevel`, but `ldmxcsr`,
@@ -105,7 +106,7 @@ def storeW : Instr → Option (MemOp × Nat)
   | .movdquStore m _ => some (m, 16)
   | .vmovdquStore .l128 m _ => some (m, 16)
   | .vmovdquStore .l256 m _ => some (m, 32)
-  | .vmovdqu32Store m _ => some (m, 64)
+  | .vmovdqu32Store m _ | .e5Store m _ => some (m, 64)
   | .evStore m _ | .e5ExtractStore m _ _ => some (m, 32)
   | .stmxcsr m => some (m, 4)
   | _ => none
