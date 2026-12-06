@@ -94,7 +94,7 @@ theorem verified (hI : InvSounds) (adx : Bool) :
     exact Code.allInstrs_inlineAll (hmx adx)
   refine Verified.of_inlineAll_ct (inlineOk adx) (by decide)
     (by rw [inlineAll]; simpa only [Inverse.cfg_C] using (compress_correct (Inverse.cfg adx) hc.toBaseCfgOk (inlineOkF adx) hmF
-      (by simp only [CheckInl, Bool.or_true, Bool.true_or])))
+      (by simp only [Proof.Ecdh.X86_64.CheckInl, Bool.or_true, Bool.true_or])))
     (ct adx) (compress_implies Spec.EcKey.P521.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
   intro s b hv u hs hp
   exact compress_post_patch _ s b hv u (compress_implies _ sat |>.pre s hs)
