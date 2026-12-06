@@ -1270,7 +1270,8 @@ theorem cachedCopy_ok {D : Nat} {p : Params} (hc : dcChk p = true) {σ s : State
   have ad := L.pa32 iw hlen0
   have as : State.addr (s.gpr .r9 + BitVec.ofNat 32 0) = State.addr (stackArg σ 1) := by
     rw [e9]; simp
-  refine WP.mono (VG.Proof.MlKem.Arm.copy_loop (by rw [e9]; simpa using hfit) (L.fit iw hlen0) hlen hlen0
+  refine WP.mono (copyW_loopB (by rw [e9]; simpa using hfit) (L.fit iw hlen0) hlen hlen0
+    (by simp only [cacheLen]; omega_using [])
     (by rw [as, ad]; exact cacheR_disj d1 d2 ht hin)
     (by rw [as, k.rd, k.wr]
         exact Covers.one ⟨_, List.mem_append_left _ (by rw [ht.rd]; exact cacheR_rd hpre hne),

@@ -496,7 +496,7 @@ theorem maskR_trL {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {r : Nat
       (fun x L _ => WP.mono (maskAt_ok hP L hγ cm) fun x' ⟨hP', _, hq⟩ =>
         ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases _)]; exact hq.1⟩)
       (seqL (J := fun s => Reduced s.mem (pa s (yhP p r)))
-        (RelCT.mono (copy_tr hcc.2.2.2.2.1 hcc.2.2.2.2.2
+        (RelCT.mono (copy_tr hcc.2.2.2.2.1 hcc.2.2.2.2.2.1
           fun x y h => ⟨lrel_r7 h.1 _ (List.mem_singleton_self _), lrel_r7 h.1 _ (List.mem_singleton_self _)⟩)
           (fun _ _ h => h) fun _ _ h => h)
         (fun x L hy => WP.mono (copy_okB L cc) fun x' ⟨hP', _, hb⟩ =>
