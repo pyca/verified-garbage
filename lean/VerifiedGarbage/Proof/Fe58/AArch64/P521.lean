@@ -1434,12 +1434,12 @@ theorem win_bits {k j : Nat} (hj : 1 ≤ j) (hj' : j ≤ 104) {R : Nat} (hR : R 
 /-- The vector registers a doubling may write: all but `v8`–`v15` and `v30`. -/
 abbrev dblV : List VReg := [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27,
   .v28, .v29, .v31]
-/-- The words a doubling may write: the steps', and the area's from word 672. -/
-abbrev dblW : Nat → Prop := fun j => j < 117 ∨ 672 ≤ j
+/-- The words a doubling may write: the steps', and words 144 to 233, between slot 15 and the table. -/
+abbrev dblW : Nat → Prop := fun j => j < 117 ∨ 144 ≤ j ∧ j < 234
 /-- The vector registers the loop writes. -/
 abbrev lpW : List VReg := lpV ++ [.v21, .v22, .v23, .v25, .v26, .v27, .v28, .v29]
 /-- The words the loop writes. -/
-abbrev lpWW : Nat → Prop := fun j => j < 144 ∨ 672 ≤ j
+abbrev lpWW : Nat → Prop := fun j => j < 234
 
 /-- With `j` digits left. -/
 structure LInv (b : Area) (P : Point C) (k : Nat) (V : Prop) (m₀ : M) (j : Nat) (m : M) : Prop where
@@ -1482,25 +1482,25 @@ theorem body_ok (H : Crv C) {D : Prog isa} (hD : DblOk C b D) {P : Point C} (hP 
   refine T.seq (T.mono (dblP H hD hP c4 b4 a4) fun m₅ ⟨c₅, b₅, a₅, k₅⟩ => ?_)
   refine T.seq (T.mono (dblP H hD hP c₅ b₅ a₅) fun m5 ⟨c5, b5, a5, k5⟩ => ?_)
   have kd := (((k2.trans k3 (fun _ h => h) (fun _ h => h) fun _ h => h).trans k4 (fun _ h => h) (fun _ h => h) fun _ h => h).trans k₅ (fun _ h => h) (fun _ h => h) fun _ h => h).trans k5 (fun _ h => h) (fun _ h => h) fun _ h => h
-  have s5 (n : Nat) (h : 13 ≤ n) (h' : n < 74) : Sm m5 n m1 n := kd.sm fun i hi => by simp only [dblW]; omega
+  have s5 (n : Nat) (h : 13 ≤ n) (h' : n < 74) (h'' : n < 16 ∨ 26 ≤ n) : Sm m5 n m1 n := kd.sm fun i hi => by simp only [dblW]; omega
   have B5 : Bd [4, 5, 6, 13, 14] m5 := fun n hn i hi => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
     rcases hn with rfl | rfl | rfl | rfl | rfl
     · exact b5 4 (by decide) i hi
     · exact b5 5 (by decide) i hi
     · exact b5 6 (by decide) i hi
-    · exact (s5 13 (by decide) (by decide)).lt p.bx i hi
-    · exact (s5 14 (by decide) (by decide)).lt p.by' i hi
+    · exact (s5 13 (by decide) (by decide) (by decide)).lt p.bx i hi
+    · exact (s5 14 (by decide) (by decide) (by decide)).lt p.by' i hi
   refine T.seq (T.mono (steps_ev H.z rfl (maddS 13 14) c5.x0 c5.msk B5 (by decide)) fun m6 ⟨b6, e6, k6⟩ => ?_)
   have l5 : m6.v .v30 = m1.v .v30 := by rw [k6.v]; exact kd.v _ (by decide)
   refine T.mono (next_ok m6 (k := j) ?_ (by omega)) fun m7 ⟨n0, n1, n2, k7⟩ => ⟨?_, n2⟩
   · exact (congrArg (BitVec.extractLsb' (64 * 0) 64) l5).trans (p.ln0.trans I.ln0)
   have s7 (n : Nat) : Sm m7 n m6 n := k7.sm fun _ _ => id
-  have s6 (n : Nat) (h : 13 ≤ n) (h' : n < 74) : Sm m7 n m1 n := ((s7 n).trans (k6.sm fun i hi => by simp only [stW]; omega)).trans (s5 n h h')
+  have s6 (n : Nat) (h : 13 ≤ n) (h' : n < 74) (h'' : n < 16 ∨ 26 ≤ n) : Sm m7 n m1 n := ((s7 n).trans (k6.sm fun i hi => by simp only [stW]; omega)).trans (s5 n h h' h'')
   have fr : Kv tR lpW lpWW m m7 := by
-    have f1 := ((Kv.refl tR lpW lpWW m).trans p.fr (by decide) (by decide) fun _ h => .inl h.2).trans kd (by decide) (by decide) fun j hj => by simp only [dblW] at hj; omega
+    have f1 := ((Kv.refl tR lpW lpWW m).trans p.fr (by decide) (by decide) fun _ h => by have := h.2; omega).trans kd (by decide) (by decide) fun j hj => by simp only [dblW] at hj; omega
     exact (f1.trans (k6.kv []) (by decide) (by simp) fun j hj => by simp only [stW] at hj; omega).trans k7 (by decide) (by decide) fun _ h => absurd h id
-  have tb {n : Nat} (h : 16 ≤ n) (h' : n < 74) : Sm m7 n m n := (s6 n (by omega) h').trans (s1 n (.inr h))
+  have tb {n : Nat} (h : 26 ≤ n) (h' : n < 74) : Sm m7 n m n := (s6 n (by omega) h' (.inr h)).trans (s1 n (.inr (by omega)))
   have hw : wnum (m1.sl 15) < (2 ^ 64) ^ 9 := wnum_lt fun i _ => (m1.w _).isLt
   have hq : m.sl 15 8 / 2 ^ 59 = wnum (m.sl 15) * 32 / (2 ^ 64) ^ 9 ∧ wnum (m1.sl 15) = wnum (m.sl 15) * 32 % (2 ^ 64) ^ 9 := by
     rw [← p.k]
@@ -1524,7 +1524,7 @@ theorem body_ok (H : Crv C) {D : Prog isa} (hD : DblOk C b D) {P : Point C} (hP 
     unfold Ent at hE
     rw [← px] at hE
     have hE := OddWin.ent_pt py hE
-    rw [← (s5 13 (by decide) (by decide)).ev, ← (s5 14 (by decide) (by decide)).ev] at hE
+    rw [← (s5 13 (by decide) (by decide) (by decide)).ev, ← (s5 14 (by decide) (by decide) (by decide)).ev] at hE
     obtain ⟨q0, q1, -⟩ := OddWin.loop_noexc (J := 105) (j := j) H.law H.ord hP hP0 H.n2 H.n5 H.n1 hk1 hk2 (by omega)
     have a5 := a5 hv
     rw [show 2 * (2 * (2 * (2 * (2 * OddWin.oS 105 k (j + 1))))) = 32 * OddWin.oS 105 k (j + 1) by omega] at a5
@@ -1532,11 +1532,11 @@ theorem body_ok (H : Crv C) {D : Prog isa} (hD : DblOk C b D) {P : Point C} (hP 
     rw [← maddS_ev, OddWin.win_add H.law hP hk1 (by omega)] at this
     rw [(s7 4).ev, (s7 5).ev, (s7 6).ev, e6 4 (by decide), e6 5 (by decide), e6 6 (by decide)]
     exact this
-  · have e15 : wnum (m7.sl 15) = wnum (m1.sl 15) := wnum_congr fun i hi => congrArg BitVec.toNat (s6 15 (by decide) (by decide) i hi)
+  · have e15 : wnum (m7.sl 15) = wnum (m1.sl 15) := wnum_congr fun i hi => congrArg BitVec.toNat (s6 15 (by decide) (by decide) (by decide) i hi)
     rw [e15, hq.2, I.d hv]
     exact (win_bits (k := k) (j := j + 1) (by omega) hj (R := (2 ^ 64) ^ 9) rfl).2
 
-abbrev mlW : Nat → Prop := fun j => j < 180 ∨ 672 ≤ j
+abbrev mlW : Nat → Prop := fun j => j < 234
 
 /-- What the multiplication leaves: the result's `X`, and its `Z²`. -/
 structure Mul (P : Point C) (K : Nat) (m m' : M) : Prop where
@@ -1562,7 +1562,7 @@ theorem mult_ok (H : Crv C) {D : Prog isa} (hD : DblOk C b D) {P : Point C} (hP 
   have f5 : Kv tR lpW lpWW m m5 := by
     have f1 := ((Kv.refl tR lpW lpWW m).trans (k1.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans (k2.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega
     exact ((f1.trans (k3.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans (k4.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans k5 (by decide) (by decide) fun _ h => absurd h id
-  have a (n : Nat) (h : 16 ≤ n ∧ n < 74) : Sm m5 n m n := f5.sm fun i hi => by simp only [lpWW]; omega
+  have a (n : Nat) (h : 26 ≤ n ∧ n < 74) : Sm m5 n m n := f5.sm fun i hi => by simp only [lpWW]; omega
   have a4 : Sm m5 4 m 26 := (k5.sm fun _ _ => id).trans ((k4.sm (by intro i hi; simp only [slW]; omega)).trans ((k3.sm (by intro i hi; simp only [slW]; omega)).trans (s2.trans (k1.sm (by intro i hi; simp only [slW]; omega)))))
   have a5 : Sm m5 5 m 27 := (k5.sm fun _ _ => id).trans ((k4.sm (by intro i hi; simp only [slW]; omega)).trans (s3.trans ((k2.sm (by intro i hi; simp only [slW]; omega)).trans (k1.sm (by intro i hi; simp only [slW]; omega)))))
   have a6 : Sm m5 6 m4 6 := k5.sm fun _ _ => id

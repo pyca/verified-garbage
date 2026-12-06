@@ -125,8 +125,8 @@ theorem sqrMid_ok {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 �
       Res Z (9 * o₁) (num (limF m.sl f₁) * num (limF m.sl f₁)) m' ∧
         Res Z (9 * o₂) (num (limF m.sl f₂) * num (limF m.sl f₂)) m' ∧ Res Z u N m' ∧
         Kv stepR loV (fun j => MW j ∨ rsW o₁ o₂ j) m m' := by
-  have hS : SB / 8 = 744 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SB / 8 = 216 := rfl
+  have hSC : SC / 8 = 198 := rfl
   rw [List.append_assoc]
   refine T.app (T.mono (prep_ok h0 hC (by omega) hf₁ hf₂ hs₁ hs₂) fun m1 ⟨l1, f1⟩ => ?_)
   refine T.app (T.mono (hmid m1 f1.g (funext fun j => f1.w j id)) fun m2 ⟨q2, k2⟩ => ?_)
@@ -157,9 +157,9 @@ theorem mulMid_ok {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 �
       Res Z (9 * o₁) (num (limF m.sl f₁) * num (limF m.sl g₁)) m' ∧
         Res Z (9 * o₂) (num (limF m.sl f₂) * num (limF m.sl g₂)) m' ∧ Res Z u N m' ∧
         Kv stepR loV (fun j => MW j ∨ rsW o₁ o₂ j) m m' := by
-  have hS : SB / 8 = 744 := rfl
-  have hSL : SL / 8 = 672 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SB / 8 = 216 := rfl
+  have hSL : SL / 8 = 144 := rfl
+  have hSC : SC / 8 = 198 := rfl
   rw [mulPrep, List.append_assoc, List.append_assoc, List.append_assoc]
   refine T.app (T.mono (prep_ok h0 hC (by omega) hf₁ hf₂ hs₁ hs₂) fun m1 ⟨l1, f1⟩ => ?_)
   have g1 : m1.g .x0 = b.base := by rw [f1.g]; exact h0
@@ -220,29 +220,29 @@ theorem rd_of {m : M} {V : List Nat} (hB : Bd V m) {f : Fo} (hf : ∀ n ∈ rdF 
     ∀ n ∈ rdF f, okN n = true ∧ ∀ i < 9, m.sl n i < lm n :=
   fun n hn => ⟨(hf n hn).2, hB n (hf n hn).1⟩
 
-theorem slotOk_of {m : M} {V : List Nat} (hB : Bd V m) (hn : 766 ≤ b.n) {f : Fo}
-    (hf : ∀ n ∈ rdF f, n ∈ V ∧ (n != 14) = true ∧ n < 56) : SlotOk b m f :=
+theorem slotOk_of {m : M} {V : List Nat} (hB : Bd V m) (hn : 234 ≤ b.n) {f : Fo}
+    (hf : ∀ n ∈ rdF f, n ∈ V ∧ (n != 14) = true ∧ n < 16) : SlotOk b m f :=
   ⟨fun n h i hi => by have := hB n (hf n h).1 i hi; rwa [lm_ne (hf n h).2.1] at this,
     fun n h => by have := (hf n h).2.2; omega⟩
 
-theorem sl_of {m m' : M} (h : ∀ j, j < SL / 8 → m'.w j = m.w j) {n : Nat} (hn : n < 56) (i : Nat) (hi : i < 9) :
+theorem sl_of {m m' : M} (h : ∀ j, j < SL / 8 → m'.w j = m.w j) {n : Nat} (hn : n < 16) (i : Nat) (hi : i < 9) :
     m'.sl n i = m.sl n i := by
   show (m'.w _).toNat = (m.w _).toNat
   rw [h _ (by unfold SL; omega)]
 
-theorem Bd.of {m m' : M} {V : List Nat} (hB : Bd V m) (hV : ∀ n ∈ V, n < 56) (h : ∀ j, j < SL / 8 → m'.w j = m.w j) :
+theorem Bd.of {m m' : M} {V : List Nat} (hB : Bd V m) (hV : ∀ n ∈ V, n < 16) (h : ∀ j, j < SL / 8 → m'.w j = m.w j) :
     Bd V m' := fun n hn i hi => by rw [sl_of h (hV n hn) i hi]; exact hB n hn i hi
 
 /-- The words the first stage writes: the scalar product's scratch and slot 6, the kernel's scratch and slots 8 and 10. -/
 abbrev W1 : Nat → Prop := fun j => (j < 36 ∨ 9 * 6 ≤ j ∧ j < 9 * 6 + 9) ∨ rsW 8 10 j
 
 /-- `d = Z²` (slot 8) and `g = Y²` (10) in AdvSIMD, and `Z = 2 Y Z` (6). -/
-theorem hyb1_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 766 ≤ b.n) (hB : Bd [5, 6] m) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) :
+theorem hyb1_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 234 ≤ b.n) (hB : Bd [5, 6] m) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) :
     T b (.block (hyb (prep (.sc 1 6) (.sc 1 5)) (sqrRest 8 10) (scal (.sc 2 5) (some (.sc 1 6)) 6))) m fun m' =>
       Res Z (9 * 8) (num (limF m.sl (.sc 1 6)) * num (limF m.sl (.sc 1 6))) m' ∧
         Res Z (9 * 10) (num (limF m.sl (.sc 1 5)) * num (limF m.sl (.sc 1 5))) m' ∧
         Res Z (9 * 6) (num (limF m.sl (.sc 2 5)) * num (limF m.sl (.sc 1 6))) m' ∧ Kv stepR loV W1 m m' := by
-  have hS : SB / 8 = 744 := rfl
+  have hS : SB / 8 = 216 := rfl
   unfold hyb
   refine T.weaveR ind1 ?_
   rw [show ∀ x y z w : List Instr, (x ++ y) ++ (z ++ w) = x ++ (y ++ z) ++ w by intros; simp only [List.append_assoc]]
@@ -258,13 +258,13 @@ theorem hyb1_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 766 ≤ b.n) (hB : Bd [5,
 abbrev W2 : Nat → Prop := fun j => (j < 36 ∨ 9 * 5 ≤ j ∧ j < 9 * 5 + 9) ∨ rsW 8 10 j
 
 /-- `a = (X - d) (X + d)` (slot 8) and `s = (2 g)²` (10) in AdvSIMD, and `b = 4 X g` (5). -/
-theorem hyb2_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 766 ≤ b.n) (hB : Bd [4, 8, 10] m) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) :
+theorem hyb2_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 234 ≤ b.n) (hB : Bd [4, 8, 10] m) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) :
     T b (.block (hyb (mulPrep (.diff 4 8) (.sum 4 8) (.sc 2 10) (.sc 2 10)) (mulRest 8 10) (scal (.sc 1 4) (some (.sc 4 10)) 5))) m
       fun m' =>
       Res Z (9 * 8) (num (limF m.sl (.diff 4 8)) * num (limF m.sl (.sum 4 8))) m' ∧
         Res Z (9 * 10) (num (limF m.sl (.sc 2 10)) * num (limF m.sl (.sc 2 10))) m' ∧
         Res Z (9 * 5) (num (limF m.sl (.sc 1 4)) * num (limF m.sl (.sc 4 10))) m' ∧ Kv stepR loV W2 m m' := by
-  have hS : SB / 8 = 744 := rfl
+  have hS : SB / 8 = 216 := rfl
   unfold hyb
   refine T.weaveR ind2 ?_
   rw [show ∀ x y z w : List Instr, (x ++ y) ++ (z ++ w) = x ++ (y ++ z) ++ w by intros; simp only [List.append_assoc]]
@@ -294,9 +294,9 @@ theorem restore_eq : restore = (List.range 8).map fun i => ldq (svr i) (SV + 16 
 /-- The words the saved registers take. -/
 abbrev svW : Nat → Prop := fun j => SV / 8 ≤ j ∧ j < SV / 8 + 16
 
-theorem save_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
+theorem save_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 234 ≤ b.n) :
     T b (.block save) m fun m' => (∀ i < 8, vat m' (SV / 8 + 2 * i) = m.v (V (svr i))) ∧ Fv (fun _ => False) svW m m' := by
-  have hSV : SV / 8 = 746 := rfl
+  have hSV : SV / 8 = 218 := rfl
   rw [save_eq]
   refine T.rangeMap (I := fun u m' => (∀ i < u, vat m' (SV / 8 + 2 * i) = m.v (V (svr i))) ∧ Fv (fun _ => False) svW m m')
     8 ⟨fun _ h => absurd h (by omega), Fv.refl _ _ _⟩ fun u hu m1 ⟨l1, f1⟩ => ?_
@@ -309,10 +309,10 @@ theorem save_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
   · exact (f1.trans (Fv.put (P := fun _ => False) (W := svW) _ ⟨by omega, by omega⟩ _) (fun _ h => h) fun _ h => h).trans
       (Fv.put (P := fun _ => False) (W := svW) _ ⟨by omega, by omega⟩ _) (fun _ h => h) fun _ h => h
 
-theorem restore_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
+theorem restore_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 234 ≤ b.n) :
     T b (.block restore) m fun m' => (∀ i < 8, m'.v (V (svr i)) = vat m (SV / 8 + 2 * i)) ∧ m'.g = m.g ∧ m'.w = m.w ∧
       m'.v (V 30) = m.v (V 30) := by
-  have hSV : SV / 8 = 746 := rfl
+  have hSV : SV / 8 = 218 := rfl
   rw [restore_eq]
   refine T.rangeMap (I := fun u m' => (∀ i < u, m'.v (V (svr i)) = vat m (SV / 8 + 2 * i)) ∧ m'.g = m.g ∧ m'.w = m.w ∧
       m'.v (V 30) = m.v (V 30))
@@ -353,9 +353,9 @@ theorem T.exG {i : Instr} {is : List Instr} {m : M} {Q : M → Prop} {r : Reg} {
 /-- The vector registers `consts` writes. -/
 abbrev csV : List VReg := [V 28, V 29, V 31]
 
-theorem consts_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
+theorem consts_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 234 ≤ b.n) :
     T b (.block consts) m fun m' => Cs m' ∧ Kv [T0] csV (fun j => SB / 8 ≤ j ∧ j < SB / 8 + 2) m m' := by
-  have hSB : SB / 8 = 744 := rfl
+  have hSB : SB / 8 = 216 := rfl
   unfold consts
   refine T.exV (d := 29) (by decide) (P := fun z => z = 0) ⟨_, rfl, rfl⟩ fun m1 v1 g1 w1 o1 => ?_
   refine T.exV (d := 29) (by decide) (P := fun z => ∀ e < 2, (vdword z e).toNat = 2 ^ 64 - 1) ⟨_, rfl, by
@@ -428,13 +428,13 @@ theorem notLoV {r : Nat} (hr : r < 32) (h : 29 ≤ r) : V r ∉ loV := fun hm =>
 
 theorem dblV_svr : ∀ a < 32, V a ∉ dblV → a = 30 ∨ ∃ i < 8, svr i = a := by decide
 
-theorem code_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 766 ≤ b.n) (hB : Bd accV m) :
+theorem code_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 234 ≤ b.n) (hB : Bd accV m) :
     T b (.block dblNcode) m fun m' => Cx b m' ∧ Bd [4, 5, 6, 8, 10] m' ∧
       (∀ n ∈ [4, 5, 6, 8, 10], ev C.p m' n = evs (ev C.p m) dblN6 n) ∧ Kv stepR dblV dblW m m' := by
-  have hSV : SV / 8 = 746 := rfl
-  have hSB : SB / 8 = 744 := rfl
-  have hSL : SL / 8 = 672 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hSV : SV / 8 = 218 := rfl
+  have hSB : SB / 8 = 216 := rfl
+  have hSL : SL / 8 = 144 := rfl
+  have hSC : SC / 8 = 198 := rfl
   unfold dblNcode
   simp only [List.append_assoc]
   refine T.app (T.mono (save_ok c.x0 hn) fun m1 ⟨s1, f1⟩ => ?_)
@@ -443,7 +443,7 @@ theorem code_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 766 ≤ b.n) (hB : Bd acc
   have c2 : Cx b m2 := c1.kv k2 (by decide) (by decide)
   have w2 : ∀ j, j < SL / 8 → m2.w j = m.w j := fun j hj => (k2.w j (by omega)).trans (f1.w j (by omega))
   have B2 : Bd accV m2 := Bd.of hB (by decide) w2
-  have E2 (n : Nat) (hn : n < 56) : ev C.p m2 n = ev C.p m n :=
+  have E2 (n : Nat) (hn : n < 16) : ev C.p m2 n = ev C.p m n :=
     congrArg (Fin.ofNat C.p) (num_congr fun i hi => sl_of w2 hn i hi)
   refine T.app (T.mono (hyb1_ok c2 cs2 hn (fun n hn => B2 n (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hn ⊢; omega)) H.z)
     fun m3 ⟨r8, r10, r6, k3⟩ => ?_)
@@ -540,7 +540,8 @@ theorem T.keepG {is : List Instr} {r : Reg}
       exact (frame_block (xb := .x0) e hc.1 (runBlock_of_execBlock he)).gpr r hc.2
 
 /-- The doubling, two of its products at a time in AdvSIMD. -/
-theorem dblN_dok (H : Crv C) (hn : 766 ≤ b.n) : DblOk C b dblN := fun m c hB => by
+theorem dblN_dok (H : Crv C) : DblOk C b dblN := fun m c hB => by
+  have hn : 234 ≤ b.n := Nat.le_trans (by decide) b.le
   refine T.seq (T.call fun n gn vn wn => ?_)
   have cn : Cx b n := ⟨(gn _ (by decide) (by decide) (by decide)).trans c.x0, (congrArg _ (gn _ (by decide) (by decide) (by decide))).trans c.msk⟩
   have en (i : Nat) : Sm n i m i := fun j _ => by rw [wn]

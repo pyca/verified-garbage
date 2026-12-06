@@ -17,8 +17,9 @@ square counts it twice. The eighteen columns, in 64-bit lanes, are carried twice
 of 58 bits.
 
 The code is in parts, so that a doubling can run a scalar product among them: `prep`, the operands, which loads from
-slots, and the rest, which reads and writes only registers and the vector working space (bytes `NS` on), but for
-its stores to the results' slots, at its end. A result's last store also writes the word after the slot.
+slots, and the rest, which reads and writes only registers and the vector working space, but for its stores to the
+results' slots, at its end. That space is bytes `SL` to `SL + 720` of the area, its words 144 to 233: between slot 15,
+where ECDH's loop keeps its digits, and slot 26, where the tables of ECDH's and of verification's loops start. A result's last store also writes the word after the slot.
 
 The code uses every vector register, and no general-purpose register but `x0`, the area, and `T0`. `v29` holds the
 bias of a difference (`2⁶⁰ - 4` in each lane) and `v31` the mask `2²⁹ - 1` (`consts`). It leaves `v30` as it is.
@@ -38,7 +39,7 @@ def stq (t off : Nat) : Instr := .strq (V t) .x0 off
 /-! ## The vector working space (bytes from `x0`) -/
 
 /-- The left operand's copies: times 1, 2 and 4. -/
-def SL : Nat := 5376
+def SL : Nat := 1152
 /-- The columns of the first pass. -/
 def SC : Nat := SL + 432
 /-- The bias of limbs 0 and 1 of a difference. -/

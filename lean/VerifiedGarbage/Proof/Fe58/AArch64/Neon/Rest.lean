@@ -168,8 +168,8 @@ theorem sqcopy_ok {A : Nat → Nat → Nat} {m : M} (h0 : m.g .x0 = b.base) (hn 
         stq 28 (SL + 288 + 16 * i)]) 9 ⟨fun _ h => absurd h (by omega), Fv.refl _ _ _⟩ fun u hu m1 ⟨l1, f1⟩ => ?_)
     fun m' ⟨l, f⟩ => ⟨l, f⟩
   have g1 : m1.g .x0 = b.base := by rw [f1.g]; exact h0
-  have hS : SL / 8 = 672 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SL / 8 = 144 := rfl
+  have hSC : SC / 8 = 198 := rfl
   have v1 : m1.v (V u) = m.v (V u) := f1.v u (by omega) (by omega)
   refine T.copy g1 27 u (w := SL / 8 + 18 + 2 * u) (by decide) (by unfold SL; omega) (by omega) (by omega) fun z1 h1 => ?_
   refine T.copy (m := ((m1.setV (V 27) z1).put _ _).put _ _) g1 28 u (w := SL / 8 + 36 + 2 * u) (by decide)
@@ -201,8 +201,8 @@ theorem sqrRest_ok {A : Nat → Nat → Nat} {m : M} (h0 : m.g .x0 = b.base) (h3
       (∀ i < 9, (m'.w (9 * o₁ + i)).toNat = fin (fun k => csum A A 0 sqTerms k % 2 ^ 64) i ∧
         (m'.w (9 * o₂ + i)).toNat = fin (fun k => csum A A 1 sqTerms k % 2 ^ 64) i) ∧
         Fv (fun r => r ≤ 28) (rsW o₁ o₂) m m' := by
-  have hS : SL / 8 = 672 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SL / 8 = 144 := rfl
+  have hSC : SC / 8 = 198 := rfl
   rw [sqrRest, List.append_assoc, List.append_assoc]
   refine T.app (T.mono (sqcopy_ok h0 (by omega) hA hAl) fun m1 ⟨l1, f1⟩ => ?_)
   have a1 : Ops A m1 := hA.of fun r hr => f1.v r (by omega) (by omega)
@@ -279,8 +279,8 @@ theorem mulcopy_ok {A : Nat → Nat → Nat} {m : M} (h0 : m.g .x0 = b.base) (hn
       [stq i (SL + 16 * i), vo (.shift .shl .s4 (V 27) (V i) 1), stq 27 (SL + 144 + 16 * i)]) 9
     ⟨fun _ h => absurd h (by omega), Fv.refl _ _ _⟩ fun u hu m1 ⟨l1, f1⟩ => ?_) fun m' ⟨l, f⟩ => ⟨l, f⟩
   have g1 : m1.g .x0 = b.base := by rw [f1.g]; exact h0
-  have hS : SL / 8 = 672 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SL / 8 = 144 := rfl
+  have hSC : SC / 8 = 198 := rfl
   have v1 : m1.v (V u) = m.v (V u) := f1.v u (by omega) (by omega)
   refine T.cons (ex_stq g1 u (w := SL / 8 + 2 * u) (by unfold SL; omega) (by omega) (by omega)) ?_
   refine T.copy (m := (m1.put _ _).put _ _) g1 27 u (w := SL / 8 + 18 + 2 * u) (by decide) (by unfold SL; omega) (by omega)
@@ -309,8 +309,8 @@ theorem mulRest_ok {A B : Nat → Nat → Nat} {m : M} (h0 : m.g .x0 = b.base) (
       (∀ i < 9, (m'.w (9 * o₁ + i)).toNat = fin (fun k => csum A B 0 mulTerms k % 2 ^ 64) i ∧
         (m'.w (9 * o₂ + i)).toNat = fin (fun k => csum A B 1 mulTerms k % 2 ^ 64) i) ∧
         Fv (fun r => r ≤ 28) (rsW o₁ o₂) m m' := by
-  have hS : SL / 8 = 672 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SL / 8 = 144 := rfl
+  have hSC : SC / 8 = 198 := rfl
   rw [mulRest, List.append_assoc]
   refine T.app (T.mono (shifted_ok hB) fun m2 ⟨r2, _, f2⟩ => ?_)
   have g2 : m2.g .x0 = b.base := by rw [f2.g]; exact h0
@@ -377,8 +377,8 @@ theorem sqr2_ok {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 ≤
       (∀ i < 9, (m'.w (9 * o₁ + i)).toNat = fin (fun k => csum (hv (pY m.sl f₁ f₂)) (hv (pY m.sl f₁ f₂)) 0 sqTerms k % 2 ^ 64) i ∧
         (m'.w (9 * o₂ + i)).toNat = fin (fun k => csum (hv (pY m.sl f₁ f₂)) (hv (pY m.sl f₁ f₂)) 1 sqTerms k % 2 ^ 64) i) ∧
         Fv (fun r => r ≤ 28) (rsW o₁ o₂) m m' := by
-  have hS : SB / 8 = 744 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SB / 8 = 216 := rfl
+  have hSC : SC / 8 = 198 := rfl
   refine T.app (T.mono (prep_ok h0 hC (by omega) hf₁ hf₂ hs₁ hs₂) fun m1 ⟨l1, f1⟩ => ?_)
   have g1 : m1.g .x0 = b.base := by rw [f1.g]; exact h0
   have h31 : ∀ e < 2, lv m1 31 e = 2 ^ 29 - 1 := fun e he => by
@@ -397,9 +397,9 @@ theorem mul2_ok {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 ≤
       (∀ i < 9, (m'.w (9 * o₁ + i)).toNat = fin (fun k => csum (hv (pY m.sl f₁ f₂)) (hv (pY m.sl g₁ g₂)) 0 mulTerms k % 2 ^ 64) i ∧
         (m'.w (9 * o₂ + i)).toNat = fin (fun k => csum (hv (pY m.sl f₁ f₂)) (hv (pY m.sl g₁ g₂)) 1 mulTerms k % 2 ^ 64) i) ∧
         Fv (fun r => r ≤ 28) (rsW o₁ o₂) m m' := by
-  have hS : SB / 8 = 744 := rfl
-  have hSL : SL / 8 = 672 := rfl
-  have hSC : SC / 8 = 726 := rfl
+  have hS : SB / 8 = 216 := rfl
+  have hSL : SL / 8 = 144 := rfl
+  have hSC : SC / 8 = 198 := rfl
   rw [mul2, mulPrep, List.append_assoc, List.append_assoc]
   refine T.app (T.mono (prep_ok h0 hC (by omega) hf₁ hf₂ hs₁ hs₂) fun m1 ⟨l1, f1⟩ => ?_)
   have g1 : m1.g .x0 = b.base := by rw [f1.g]; exact h0

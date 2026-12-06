@@ -41,7 +41,7 @@ theorem ecdhNeon_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AA
   have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521) :=
     keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
   have hnf : exchangeP521Neon.noFrames = true := by lit_decide
-  exact ecdh_with hL hI hO hK (fun H A hA => Fe58.AArch64.Neon.dblN_dok H (by omega)) hnf hmc hmu
+  exact ecdh_with hL hI hO hK (fun H _ _ => Fe58.AArch64.Neon.dblN_dok H) hnf hmc hmu
     (fun he r hr => by rw [Exec.preservedV_saved he hv r hr]) s hs
 
 /-- In constant time, by the analysis where a write of a vector register makes only that one secret (`taintLS`): the
