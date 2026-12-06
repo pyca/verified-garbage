@@ -33,7 +33,6 @@ def prims : Prims where
   mulAdd := Arith.mulAdd
   add := Arith.add
   sub := Arith.sub
-  rejNTT := Sample.rejNTT
   expandMask := Sample.expandMask
   ball := Sample.sampleInBall
   highBits := Round.highBits

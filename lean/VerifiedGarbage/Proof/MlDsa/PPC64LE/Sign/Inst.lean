@@ -834,10 +834,10 @@ end
 
 The PPC64LE implementations of the primitives (`prims`) are verified with at
 most 96 bytes of stack, and their frames use no more; with the 48 bytes they
-are verified with, the two samplers whose results signing branches on return
-what depends only on their public data, and succeed only if their algorithm
-finishes within `maxBounds` (`rn_ret`, `sb_ret`, from what their own proofs
-say they return). So the kernels with them are verified with 96, and the 96
+are verified with, `vg_mldsa_sample_in_ball`, whose result signing branches
+on, returns what depends only on its public data, and succeeds only if
+`SampleInBall` finishes within `maxBounds` (`sb_ret`, from what its own proof
+says it returns). So the kernels with them are verified with 96, and the 96
 of their own frames (`withCache44_verified`, …), and the entries calling
 them with 48 more (`sign44_verified`, `signPrepared44_verified`, …): the
 precondition of a prepared key's holds of the memory its preparation writes
@@ -856,19 +856,6 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The samplers' results -/
-
-theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract PPC64LE.abi 48).pre s)
-    (e : Exec isa Impl.MlDsa.PPC64LE.Sample.rejNTT s tr s') :
-    s'.gpr .r3 = if (Sample.RejNtt.Lr s).length = 256 then 1 else 0 := by
-  obtain ⟨_, _, e', h0, _⟩ := Sample.RejNtt.correct (Sample.RejNtt.spOk_of h)
-  obtain ⟨-, rfl⟩ := Exec.det e e'
-  exact h0
-
-theorem rn_pub (s₁ s₂ : State) (h : (rejNTTContract PPC64LE.abi 48).pub s₁ s₂) :
-    bytesAt s₁.mem (s₁.gpr .r3) 34 = bytesAt s₂.mem (s₂.gpr .r3) 34 := by
-  sig_pub [rejNTTContract, rejNTTSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨_, hb, _⟩ := h
-  exact Proof.MlDsa.Sign.leakBytes_inj hb
 
 theorem sb_ret {s s' : State} {tr : List Leak} (h : (sampleInBallContract PPC64LE.abi 48).pre s)
     (e : Exec isa Impl.MlDsa.PPC64LE.Sample.sampleInBall s tr s') :
@@ -895,7 +882,6 @@ theorem prims_ok : SPrimsOk prims 96 where
   mulAdd := ⟨⟨0, by decide, Arith.Mul.mulAdd_verified⟩, by decide +kernel⟩
   add := ⟨⟨0, by decide, Arith.AddSub.add_verified⟩, by decide +kernel⟩
   sub := ⟨⟨0, by decide, Arith.AddSub.sub_verified⟩, by decide +kernel⟩
-  rejNTT := ⟨⟨48, by decide, Sample.rejNTT_verified⟩, by decide +kernel⟩
   expandMask := ⟨⟨48, by decide, Sample.expandMask_verified⟩, by decide +kernel⟩
   ball := ⟨⟨48, by decide, Sample.sampleInBall_verified⟩, by decide +kernel⟩
   highBits := ⟨⟨0, by decide, Round.HighLow.high_verified⟩, by decide +kernel⟩
@@ -906,21 +892,6 @@ theorem prims_ok : SPrimsOk prims 96 where
   bitPack := ⟨⟨0, by decide, Pack.bitPack_verified⟩, by decide +kernel⟩
   bitUnpack := ⟨⟨0, by decide, Pack.bitUnpack_verified⟩, by decide +kernel⟩
   hintBitPack := ⟨⟨0, by decide, Pack.hintBitPack_verified⟩, by decide +kernel⟩
-  rejX := ⟨48, by decide, Sample.rejNTT_verified,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
-      ⟨Sample.rejNTT_verified.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
-        show _ = _ by
-          rw [rn_ret h₁ e₁, rn_ret h₂ e₂]
-          simp only [Sample.RejNtt.Lr, Sample.RejNtt.X, Sample.RejNtt.B, rn_pub s₁ s₂ hp]⟩,
-    fun s t s' h e h1 => by
-      rw [rn_ret h e] at h1
-      simp only [Sample.RejNtt.Lr, Sample.RejNtt.X, Sample.RejNtt.B] at h1
-      by_cases h0 : (rnFold [] (G (bytesAt s.mem (s.gpr .r3) 34) (3 * 280))).length = 256
-      · rw [rejNTTPoly_mono (show 3 * 280 ≤ maxBounds.rejNTT by decide) (rejNTT_some h0)]; rfl
-      rw [ifn h0] at h1
-      by_cases hf : (rnFold [] (G (bytesAt s.mem (s.gpr .r3) 34) (3 * 336))).length = 256
-      · rw [rejNTTPoly_mono (show 3 * 336 ≤ maxBounds.rejNTT by decide) (rejNTT_some hf)]; rfl
-      · rw [ifn hf] at h1; exact absurd h1 zero_ne_one32⟩
   ballX := ⟨48, by decide, Sample.sampleInBall_verified,
     fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
       ⟨Sample.sampleInBall_verified.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
