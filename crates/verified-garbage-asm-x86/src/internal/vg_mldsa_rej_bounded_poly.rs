@@ -19,11 +19,11 @@ jne 20b
 call {vg_keccak_absorb_scratch}
 .base64 "WFhYWFhYifC5iAAAALpCAAAAux8AAACJ94HHyAAAAFdTUlFQ"
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAL0gAgAAifeBx8gAAABXVVNSUVA="
+.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAL0QAQAAifeBx8gAAABXVVNSUVA="
 call {vg_keccak_squeeze_scratch}
 .base64 "WFhYWFhYi3wkHItEJBiD+AI="
 je 21f
-.base64 "gcZIAwAAuQAAAAC9IAIAAA=="
+.base64 "gcZIAwAAuQAAAAC9EAEAAA=="
 23:
 .base64 "D7YGicKD4g+B+QABAAA="
 jb 24f
@@ -51,7 +51,7 @@ jmp 211f
 jne 23b
 jmp 22f
 21:
-.base64 "gcZIAwAAuQAAAAC9IAIAAA=="
+.base64 "gcZIAwAAuQAAAAC9EAEAAA=="
 212:
 .base64 "D7YGicKD4g+B+QABAAA="
 jb 213f
@@ -78,6 +78,78 @@ jmp 220f
 .base64 "g8YBg+0B"
 jne 212b
 22:
+.base64 "gfkAAQAA"
+jb 221f
+jmp 222f
+221:
+.base64 "i3QkIInzg8MAuAAAAAC5MgAAAA=="
+223:
+.base64 "iQODwwSD6QE="
+jne 223b
+.base64 "ifC5iAAAALoAAAAAi1wkFL1CAAAAifeBx8gAAABXVVNSUVA="
+call {vg_keccak_absorb_scratch}
+.base64 "WFhYWFhYifC5iAAAALpCAAAAux8AAACJ94HHyAAAAFdTUlFQ"
+call {vg_keccak_pad_scratch}
+.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAL0gAgAAifeBx8gAAABXVVNSUVA="
+call {vg_keccak_squeeze_scratch}
+.base64 "WFhYWFhYi3wkHItEJBiD+AI="
+je 224f
+.base64 "gcZIAwAAuQAAAAC9IAIAAA=="
+226:
+.base64 "D7YGicKD4g+B+QABAAA="
+jb 227f
+jmp 228f
+227:
+.base64 "g/oJ"
+jb 229f
+jmp 230f
+229:
+.base64 "uwQAAAAp0xnSgeIB4H8AAdOJH4PHBIPBAQ=="
+230:
+.base64 "wegEicKB+QABAAA="
+jb 231f
+jmp 232f
+231:
+.base64 "g/oJ"
+jb 233f
+jmp 234f
+233:
+.base64 "uwQAAAAp0xnSgeIB4H8AAdOJH4PHBIPBAQ=="
+234:
+232:
+228:
+.base64 "g8YBg+0B"
+jne 226b
+jmp 225f
+224:
+.base64 "gcZIAwAAuQAAAAC9IAIAAA=="
+235:
+.base64 "D7YGicKD4g+B+QABAAA="
+jb 236f
+jmp 237f
+236:
+.base64 "g/oP"
+jb 238f
+jmp 239f
+238:
+.base64 "g+oKGduD4woB2oPqBRnbg+MFAdq7AgAAACnTGdKB4gHgfwAB04kfg8cEg8EB"
+239:
+.base64 "wegEicKB+QABAAA="
+jb 240f
+jmp 241f
+240:
+.base64 "g/oP"
+jb 242f
+jmp 243f
+242:
+.base64 "g+oKGduD4woB2oPqBRnbg+MFAdq7AgAAACnTGdKB4gHgfwAB04kfg8cEg8EB"
+243:
+241:
+237:
+.base64 "g8YBg+0B"
+jne 235b
+225:
+222:
 .base64 "icjB6AiLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,

@@ -6,11 +6,16 @@ public import VerifiedGarbage.Impl.MlDsa.X86.Sample.Common
 # ML-DSA on x86 (32-bit): `vg_mldsa_rej_bounded_poly`
 
 `rejBounded(seed, eta, a, scratch) -> eax` (see `Common.lean` for the
-layout) squeezes 544 bytes of SHAKE256 of the 66 bytes of the seed (4
-blocks; the least bound of FIPS 204 Appendix C is 481 bytes, the contract's
-largest 1088), which the 544 iterations of `RejBoundedPoly`'s loop take a
-byte at a time. The loop (`rbLoop η`, one for each `η`, chosen by a branch
-on the public `η`) keeps `esi` at the byte of the iteration, `edi` at the
+layout) squeezes 272 bytes of SHAKE256 of the 66 bytes of the seed (2
+blocks), which the 272 iterations of `RejBoundedPoly`'s loop take a byte at
+a time (`rbPass 272`); in the rare case that fewer than 256 coefficients are
+kept, it starts again with 544 bytes (`rbPass 544`, 4 blocks; the least bound
+of FIPS 204 Appendix C is 481 bytes, the contract's largest 1088), which the
+544 iterations of the loop take. Starting again squeezes the first 272 bytes
+again, but needs no code to continue a squeeze, and is rarely taken: 544
+half-bytes have fewer than 256 accepted with probability below 2⁻¹⁶ for
+`η = 4`, and far less for `η = 2`. The loop (`rbLoop η N`, one for each
+`η`, chosen by a branch on the public `η`) keeps `esi` at the byte of the iteration, `edi` at the
 next coefficient of `a`, `ecx` = `j`, the number of coefficients sampled,
 and `ebp` counting down: while `j < 256`, each half-byte `b` of the byte
 (low first, in `edx`; the byte is in `eax`) that `CoeffFromHalfByte`
@@ -73,15 +78,21 @@ def rbBody (η : Nat) : Prog isa :=
     (.seq (.ite .b (.seq (rbTry η) (.seq (.block rbHi) (.ite .b (rbTry η) (.block [])))) (.block []))
       (.block [.alu .add .esi (.imm 1), .alu .sub .ebp (.imm 1)]))
 
-/-- The loop, from the XOF output at `esi + 840`. -/
-def rbLoop (η : Nat) : Prog isa :=
-  .seq (.block [.alu .add .esi (.imm (BitVec.ofNat 32 outOff)), .mov .ecx (.imm 0), .mov .ebp (.imm 544)])
+/-- The loop of `N` iterations, from the XOF output at `esi + 840`. -/
+def rbLoop (η N : Nat) : Prog isa :=
+  .seq (.block [.alu .add .esi (.imm (BitVec.ofNat 32 outOff)), .mov .ecx (.imm 0), .mov .ebp (.imm (BitVec.ofNat 32 N))])
     (.loop (rbBody η) .ne)
+
+/-- `N` bytes squeezed, and the loop of `N` iterations over them for `η`. -/
+def rbPass (N : Nat) : Prog isa :=
+  .seq (sponge 3 136 (.imm 66) N) <|
+  .seq (.block [.mov .edi (.mem (argOp 2)), .mov .eax (.mem (argOp 1)), .alu .cmp .eax (.imm 2)])
+    (.ite .e (rbLoop 2 N) (rbLoop 4 N))
 
 def rejBounded : Prog isa :=
   leaf <|
-  .seq (sponge 3 136 (.imm 66) 544) <|
-  .seq (.block [.mov .edi (.mem (argOp 2)), .mov .eax (.mem (argOp 1)), .alu .cmp .eax (.imm 2)]) <|
-  .seq (.ite .e (rbLoop 2) (rbLoop 4)) (.block (retJ .ecx))
+  .seq (rbPass 272) <|
+  .seq (.block [.alu .cmp .ecx (.imm 256)]) <|
+  .seq (.ite .b (rbPass 544) (.block [])) (.block (retJ .ecx))
 
 end VG.Impl.MlDsa.X86.Sample

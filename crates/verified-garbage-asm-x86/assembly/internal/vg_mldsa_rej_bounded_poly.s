@@ -61,7 +61,7 @@ vg_mldsa_rej_bounded_poly:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 544
+	mov ebp, 272
 	mov edi, esi
 	add edi, 200
 	push edi
@@ -83,7 +83,7 @@ vg_mldsa_rej_bounded_poly:
 	je 21f
 	add esi, 840
 	mov ecx, 0
-	mov ebp, 544
+	mov ebp, 272
 23:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
@@ -133,7 +133,7 @@ vg_mldsa_rej_bounded_poly:
 21:
 	add esi, 840
 	mov ecx, 0
-	mov ebp, 544
+	mov ebp, 272
 212:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
@@ -196,6 +196,198 @@ vg_mldsa_rej_bounded_poly:
 	sub ebp, 1
 	jne 212b
 22:
+	cmp ecx, 256
+	jb 221f
+	jmp 222f
+221:
+	mov esi, DWORD PTR [esp+32]
+	mov ebx, esi
+	add ebx, 0
+	mov eax, 0
+	mov ecx, 50
+223:
+	mov DWORD PTR [ebx], eax
+	add ebx, 4
+	sub ecx, 1
+	jne 223b
+	mov eax, esi
+	mov ecx, 136
+	mov edx, 0
+	mov ebx, DWORD PTR [esp+20]
+	mov ebp, 66
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	mov ecx, 136
+	mov edx, 66
+	mov ebx, 31
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_pad_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	mov ecx, 136
+	mov edx, 0
+	mov ebx, esi
+	add ebx, 840
+	mov ebp, 544
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_squeeze_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+28]
+	mov eax, DWORD PTR [esp+24]
+	cmp eax, 2
+	je 224f
+	add esi, 840
+	mov ecx, 0
+	mov ebp, 544
+226:
+	movzx eax, BYTE PTR [esi]
+	mov edx, eax
+	and edx, 15
+	cmp ecx, 256
+	jb 227f
+	jmp 228f
+227:
+	cmp edx, 9
+	jb 229f
+	jmp 230f
+229:
+	mov ebx, 4
+	sub ebx, edx
+	sbb edx, edx
+	and edx, 8380417
+	add ebx, edx
+	mov DWORD PTR [edi], ebx
+	add edi, 4
+	add ecx, 1
+230:
+	shr eax, 4
+	mov edx, eax
+	cmp ecx, 256
+	jb 231f
+	jmp 232f
+231:
+	cmp edx, 9
+	jb 233f
+	jmp 234f
+233:
+	mov ebx, 4
+	sub ebx, edx
+	sbb edx, edx
+	and edx, 8380417
+	add ebx, edx
+	mov DWORD PTR [edi], ebx
+	add edi, 4
+	add ecx, 1
+234:
+232:
+228:
+	add esi, 1
+	sub ebp, 1
+	jne 226b
+	jmp 225f
+224:
+	add esi, 840
+	mov ecx, 0
+	mov ebp, 544
+235:
+	movzx eax, BYTE PTR [esi]
+	mov edx, eax
+	and edx, 15
+	cmp ecx, 256
+	jb 236f
+	jmp 237f
+236:
+	cmp edx, 15
+	jb 238f
+	jmp 239f
+238:
+	sub edx, 10
+	sbb ebx, ebx
+	and ebx, 10
+	add edx, ebx
+	sub edx, 5
+	sbb ebx, ebx
+	and ebx, 5
+	add edx, ebx
+	mov ebx, 2
+	sub ebx, edx
+	sbb edx, edx
+	and edx, 8380417
+	add ebx, edx
+	mov DWORD PTR [edi], ebx
+	add edi, 4
+	add ecx, 1
+239:
+	shr eax, 4
+	mov edx, eax
+	cmp ecx, 256
+	jb 240f
+	jmp 241f
+240:
+	cmp edx, 15
+	jb 242f
+	jmp 243f
+242:
+	sub edx, 10
+	sbb ebx, ebx
+	and ebx, 10
+	add edx, ebx
+	sub edx, 5
+	sbb ebx, ebx
+	and ebx, 5
+	add edx, ebx
+	mov ebx, 2
+	sub ebx, edx
+	sbb edx, edx
+	and edx, 8380417
+	add ebx, edx
+	mov DWORD PTR [edi], ebx
+	add edi, 4
+	add ecx, 1
+243:
+241:
+237:
+	add esi, 1
+	sub ebp, 1
+	jne 235b
+225:
+222:
 	mov eax, ecx
 	shr eax, 8
 	mov esi, DWORD PTR [esp+8]
