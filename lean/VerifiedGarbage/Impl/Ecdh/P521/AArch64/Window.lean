@@ -20,9 +20,9 @@ open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Ecdh.AArch64
 open VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Fe58.AArch64.Area
 
 /-- The table's `L` sums, whose last one's inverse is left in slot 16, with the area's registers kept in its words from `w`. -/
-def table (c : Cfg) (L : Nat := 8) (w : Nat := 495) (name : String := "vg_p521_tfwd58_8") : Prog isa :=
+def table (c : Cfg) (L : Nat := 8) (w : Nat := 495) : Prog isa :=
   .seq (.block (copy 9 (at_ 16) (c.sl PX) ++ copy 9 (at_ 17) (c.sl PY))) <|
-  .seq (near (Fe58.AArch64.tfwdF L name) w) <|
+  .seq (near (Fe58.AArch64.tfwdL L) w) <|
   .seq (.block (Mont.AArch64.P521.add (c.sl RZ) (at_ 16) (at_ 17))) <|
   .seq c.pPow (.block (copy 9 (at_ 16) (c.sl ACC)))
 
@@ -30,13 +30,13 @@ def table (c : Cfg) (L : Nat := 8) (w : Nat := 495) (name : String := "vg_p521_t
 neither it nor what it calls writes `v25`. -/
 def tableF (c : Cfg) : Prog isa :=
   .call "vg_p521_ecdh_table58" <|
-    .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (table c 16 666 "vg_p521_tfwd58_16") (.block [.umov .x .x30 .v25 0])
+    .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (table c 16 666) (.block [.umov .x .x30 .v25 0])
 
 /-- `[k]P` up to its sign, by the doubling `D` and the mixed addition `A`: its affine `x` is `RX / RZ`. -/
 def multiply (c : Cfg) (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58.AArch64.madd1) : Prog isa :=
   .seq (tableF c) <|
   .seq (.block (copy 9 (at_ 18) (c.sl K) ++ copy 9 (at_ 19) (c.sl MN))) <|
-  .seq (near (.seq (Fe58.AArch64.tbackF 16 "vg_p521_tback58_16") (Fe58.AArch64.mult D A)) 666) <|
+  .seq (near (.seq (Fe58.AArch64.tbackL 16) (Fe58.AArch64.mult D A)) 666) <|
   .block (Mont.AArch64.P521.add (c.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (c.sl RZ) (at_ 18) (at_ 19))
 
 def code : Prog isa := Cfg.exchangeWith p521 (multiply p521)

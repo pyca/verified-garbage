@@ -48,7 +48,9 @@ vg_p521_verify_table58:
 	str x27, [x0, #3968]
 	str x28, [x0, #3976]
 	mov v30.d[1], x20
-	bl {vg_p521_tfwd58_8}
+	movz x16, #8, lsl #0
+	mov v26.d[0], x16
+	bl {vg_p521_tfwd58}
 	umov x20, v30.d[1]
 	ldr x26, [x0, #3960]
 	ldr x27, [x0, #3968]

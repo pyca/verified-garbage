@@ -166,8 +166,8 @@ bl {vg_p521_mul_mod_n}
 bl {vg_p521_mul_mod_n}
 .inst 0x4e083fbe
 bl {vg_p521_verify_table58}
-.inst 0x91200000,0x91200000,0xf907bc1a,0xf907c01b,0xf907c41c,0x4e181e9e
-bl {vg_p521_tback58_8}
+.inst 0x91200000,0x91200000,0xf907bc1a,0xf907c01b,0xf907c41c,0x4e181e9e,0xd2800110,0x4e081e1a
+bl {vg_p521_tback58}
 .inst 0xd2800010,0xf9021c10,0xf9009010,0xf9009410,0xf9009810,0xf9009c10,0xf900a010,0xf900a410
 .inst 0xf900a810,0xf900ac10,0xf900b010,0xf900b410,0xf900b810,0xf900bc10,0xf900c010,0xf900c410
 .inst 0xf900c810,0xf900cc10,0xf900d010,0xf900d410,0xf900d810,0xf900dc10,0xf900e010,0xf900e410
@@ -356,7 +356,7 @@ bl {vg_p521_prod_mod_p}
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_verify_table58 = sym super::ecdsa_p521::vg_p521_verify_table58::vg_p521_verify_table58,
-        vg_p521_tback58_8 = sym super::ecdsa_p521::vg_p521_tback58_8::vg_p521_tback58_8,
+        vg_p521_tback58 = sym super::ecdh_p521::vg_p521_tback58::vg_p521_tback58,
         vg_p521_dbl58_neon = sym super::ecdh_p521::vg_p521_dbl58_neon::vg_p521_dbl58_neon,
         vg_p521_dbl58_neon_tail = sym super::ecdh_p521::vg_p521_dbl58_neon_tail::vg_p521_dbl58_neon_tail,
         vg_p521_mul58 = sym super::ec_p521::vg_p521_mul58::vg_p521_mul58,
@@ -534,8 +534,8 @@ bl {vg_p521_mul_mod_n}
 bl {vg_p521_mul_mod_n}
 .inst 0x4e083fbe
 bl {vg_p521_verify_table58}
-.inst 0x91200000,0x91200000,0xf907bc1a,0xf907c01b,0xf907c41c,0x4e181e9e
-bl {vg_p521_tback58_8}
+.inst 0x91200000,0x91200000,0xf907bc1a,0xf907c01b,0xf907c41c,0x4e181e9e,0xd2800110,0x4e081e1a
+bl {vg_p521_tback58}
 .inst 0xd2800010,0xf9021c10,0xf9009010,0xf9009410,0xf9009810,0xf9009c10,0xf900a010,0xf900a410
 .inst 0xf900a810,0xf900ac10,0xf900b010,0xf900b410,0xf900b810,0xf900bc10,0xf900c010,0xf900c410
 .inst 0xf900c810,0xf900cc10,0xf900d010,0xf900d410,0xf900d810,0xf900dc10,0xf900e010,0xf900e410
@@ -716,7 +716,7 @@ bl {vg_p521_prod_mod_p}
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_verify_table58 = sym super::ecdsa_p521::vg_p521_verify_table58::vg_p521_verify_table58,
-        vg_p521_tback58_8 = sym super::ecdsa_p521::vg_p521_tback58_8::vg_p521_tback58_8,
+        vg_p521_tback58 = sym super::ecdh_p521::vg_p521_tback58::vg_p521_tback58,
         vg_p521_dbl58 = sym super::ecdh_p521::vg_p521_dbl58::vg_p521_dbl58,
         vg_p521_mul58 = sym super::ec_p521::vg_p521_mul58::vg_p521_mul58,
         vg_p521_madd58 = sym super::ecdsa_p521::vg_p521_madd58::vg_p521_madd58,
@@ -917,14 +917,6 @@ pub(crate) mod vg_p521_mul_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_sub_mod_p.rs"]
 pub(crate) mod vg_p521_sub_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_tback58_8.rs"]
-pub(crate) mod vg_p521_tback58_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_tfwd58_8.rs"]
-pub(crate) mod vg_p521_tfwd58_8;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_verify_slow.rs"]

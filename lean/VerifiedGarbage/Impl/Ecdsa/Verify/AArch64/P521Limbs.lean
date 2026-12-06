@@ -47,7 +47,7 @@ def tablePrep : Prog isa :=
 
 /-- The sum, its doublings `dbl` and its mixed additions `madd`. -/
 def points (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
-  .seq tablePrep <| .seq (near (.seq Fe58.AArch64.tbackF (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
+  .seq tablePrep <| .seq (near (.seq (Fe58.AArch64.tbackL 8) (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
   .ite (.nonzero .x .x2) slow (.block [])
 
 /-- The verification, its doublings `dbl` and its mixed additions `madd`. -/
