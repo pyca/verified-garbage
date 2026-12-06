@@ -20,13 +20,14 @@ message), the 34 bytes of the seed absorbed with rate 168, the SHAKE
 padding (`0x1f`) absorbed, and `3 N` bytes squeezed: `N` chunks of three
 bytes, which the loop of Algorithm 7 then goes through, with `r3` the next
 chunk, `r4` the next coefficient of `a`, `r5` the number `j` of
-coefficients accepted and `r6` the chunks left. While `j ≤ 254` and at
-least two chunks are left, the fast loop (`fastBody`) takes a chunk without
-a branch: it stores both candidates, each at the next coefficient, and
-advances past each only if it is less than `q` (the sign bit of `d - q`).
-The rest of the chunks go through `rejBody`, where a candidate `d` is
-accepted if `d < q` and `j < 256`: the AND of the sign bits of `d - q` and
-`j - 256` is not zero.
+coefficients accepted and `r6` the chunks left. While `j ≤ 252` and at
+least three chunks are left, the fast loop (`fastBody`) takes two chunks
+from a doubleword without a branch: it stores each of their four
+candidates at the next coefficient, and advances past it only if it is
+less than `q` (the sign bit of `d - q`). It counts by `r4` alone, and `j`
+follows from it after the loop. The rest of the chunks go through
+`rejBody`, where a candidate `d` is accepted if `d < q` and `j < 256`:
+the AND of the sign bits of `d - q` and `j - 256` is not zero.
 
 Three blocks (504 bytes, 168 chunks) almost always give 256 coefficients,
 so the function tries `N = 168` first, and only if that leaves `j < 256`
@@ -92,28 +93,40 @@ def rejBody : Prog isa :=
   (.seq (accept .r11)
     (.block [.addi .r3 .r3 3, .subi .r6 .r6 1]))))
 
-/-- The two candidates of the chunk at `r3`, from the word there (whose
-fourth byte is the next chunk's): `d₁` in `r10`, `d₂` in `r11`. -/
-def candidatesW : List Instr :=
-  [.load .w .r7 .r3 0, .lsl .r10 .r7 52, .lsr .d .r10 .r10 52, .lsl .r11 .r7 40, .lsr .d .r11 .r11 52]
+/-- The four candidates of the two chunks at `r3`, from the doubleword there
+(whose last two bytes are the next chunk's), each the twelve bits `r8 =
+4095` masks: the first chunk's in `r10` and `r11`. -/
+def candsLo : List Instr :=
+  [.load .d .r7 .r3 0, .logic .and .r10 .r7 .r8, .lsr .d .r11 .r7 12, .logic .and .r11 .r11 .r8]
+
+/-- The second chunk's candidates, from the doubleword in `r7`, in `r10`
+and `r11`. -/
+def candsHi : List Instr :=
+  [.lsr .d .r10 .r7 24, .logic .and .r10 .r10 .r8, .lsr .d .r11 .r7 36, .logic .and .r11 .r11 .r8]
 
 /-- The candidate `d` stored as the next coefficient whether or not it is
-accepted, and `r4` and `r5` advanced past it only if `d < q` (`r12`). -/
+accepted, and `r4` advanced past it only if `d < q` (the sign bit of
+`d - q`). -/
 def acceptB (d : Reg) : List Instr :=
-  [.subi .r12 d 3329, .lsr .d .r12 .r12 63, .store .w d .r4 0, .lsl .r9 .r12 2, .add .r4 .r4 .r9,
-    .add .r5 .r5 .r12]
+  [.subi .r12 d 3329, .lsr .d .r12 .r12 63, .store .w d .r4 0, .lsl .r12 .r12 2, .add .r4 .r4 .r12]
 
-/-- The next chunk, and `r12` nonzero if the fast loop goes on: `j ≤ 254`
-(room for two coefficients) and at least two chunks left (so that its word
-is within the XOF output). -/
+/-- The next two chunks, and `r12` nonzero if the fast loop goes on: `r4`
+below `r0 = a + 1012`, so that `j ≤ 252` leaves room for four coefficients,
+and at least three chunks left, so that the next doubleword is within the
+XOF output. -/
 def fastStep : List Instr :=
-  [.addi .r3 .r3 3, .subi .r6 .r6 1, .subi .r7 .r5 255, .subi .r8 .r6 2, .logic .andc .r12 .r7 .r8,
+  [.addi .r3 .r3 6, .subi .r6 .r6 2, .sub .r12 .r4 .r0, .subi .r7 .r6 3, .logic .andc .r12 .r12 .r7,
     .lsr .d .r12 .r12 63]
 
-/-- An iteration of the fast loop: Algorithm 7, lines 5–15, without a
-branch, while there is room for both candidates. -/
+/-- An iteration of the fast loop: Algorithm 7, lines 5–15, for two chunks
+without a branch, while there is room for their four candidates. It
+counts the coefficients by `r4` alone. -/
 def fastBody : Prog isa :=
-  .seq (.block candidatesW) (.seq (.block (acceptB .r10)) (.seq (.block (acceptB .r11)) (.block fastStep)))
+  .seq (.block candsLo) (.seq (.block (acceptB .r10)) (.seq (.block (acceptB .r11))
+  (.seq (.block candsHi) (.seq (.block (acceptB .r10)) (.seq (.block (acceptB .r11)) (.block fastStep))))))
+
+/-- After the fast loop: `j = r5`, from `r4`. -/
+def fastEnd : List Instr := [.sub .r5 .r4 .r30, .lsr .d .r5 .r5 2]
 
 /-- The return value, and our caller's registers and the return address
 restored (`r31`, the base, last). -/
@@ -121,8 +134,15 @@ def sampleEnd : List Instr :=
   [.lsr .d .r3 .r5 8, .load .d .r0 .r31 1704, .mtlr .r0, .load .d .r29 .r31 1680,
     .load .d .r30 .r31 1688, .load .d .r31 .r31 1696]
 
-/-- The loop's registers, for `N` chunks. -/
-def loopInit (N : Nat) : List Instr := [.addi .r3 .r31 840, mov .r4 .r30, .li .r5 0, .li .r6 N]
+/-- The loops' registers, for `N` chunks, and the fast loop's limit and
+mask. -/
+def loopInit (N : Nat) : List Instr :=
+  [.addi .r3 .r31 840, mov .r4 .r30, .li .r6 N, .addi .r0 .r30 1012, .li .r8 4095]
+
+/-- The `N` iterations on the `3 N` bytes at `scratch + 840`. -/
+def sampleLoops (N : Nat) : Prog isa :=
+  .seq (.block (loopInit N))
+  (.seq (.loop fastBody (.nonzero .d .r12)) (.seq (.block fastEnd) (.loop rejBody (.nonzero .d .r6))))
 
 /-- A try: SHAKE128 of the seed from the zero state, `3 N` bytes of it, and
 `N` iterations on them. -/
@@ -131,8 +151,7 @@ def sampleTry (N : Nat) : Prog isa :=
   (.seq (.seq (.block absorbSeedArgs) (.call "vg_keccak_absorb_scratch" Impl.Sha3.PPC64LE.Stream.absorb))
   (.seq (.seq (.block padArgs) (.call "vg_keccak_pad_scratch" Impl.Sha3.PPC64LE.Stream.pad))
   (.seq (.seq (.block (squeezeArgs (3 * N))) (.call "vg_keccak_squeeze_scratch" Impl.Sha3.PPC64LE.Stream.squeeze))
-  (.seq (.block (loopInit N))
-    (.seq (.loop fastBody (.nonzero .d .r12)) (.loop rejBody (.nonzero .d .r6)))))))
+    (sampleLoops N))))
 
 def sampleNTT : Prog isa :=
   .seq (.block sampleSave)

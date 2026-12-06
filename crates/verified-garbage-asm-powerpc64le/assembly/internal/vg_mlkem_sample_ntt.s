@@ -61,34 +61,48 @@ vg_mlkem_sample_ntt:
 	bl {vg_keccak_squeeze_scratch}
 	addi %r3, %r31, 840
 	addi %r4, %r30, 0
-	li %r5, 0
 	li %r6, 168
+	addi %r0, %r30, 1012
+	li %r8, 4095
 20:
-	lwz %r7, 0(%r3)
-	rldicr %r10, %r7, 52, 11
-	rldicl %r10, %r10, 12, 52
-	rldicr %r11, %r7, 40, 23
-	rldicl %r11, %r11, 12, 52
+	ld %r7, 0(%r3)
+	and %r10, %r7, %r8
+	rldicl %r11, %r7, 52, 12
+	and %r11, %r11, %r8
 	addi %r12, %r10, -3329
 	rldicl %r12, %r12, 1, 63
 	stw %r10, 0(%r4)
-	rldicr %r9, %r12, 2, 61
-	add %r4, %r4, %r9
-	add %r5, %r5, %r12
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
 	addi %r12, %r11, -3329
 	rldicl %r12, %r12, 1, 63
 	stw %r11, 0(%r4)
-	rldicr %r9, %r12, 2, 61
-	add %r4, %r4, %r9
-	add %r5, %r5, %r12
-	addi %r3, %r3, 3
-	addi %r6, %r6, -1
-	addi %r7, %r5, -255
-	addi %r8, %r6, -2
-	andc %r12, %r7, %r8
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
+	rldicl %r10, %r7, 40, 24
+	and %r10, %r10, %r8
+	rldicl %r11, %r7, 28, 36
+	and %r11, %r11, %r8
+	addi %r12, %r10, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r10, 0(%r4)
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
+	addi %r12, %r11, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r11, 0(%r4)
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
+	addi %r3, %r3, 6
+	addi %r6, %r6, -2
+	subf %r12, %r0, %r4
+	addi %r7, %r6, -3
+	andc %r12, %r12, %r7
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 20b
+	subf %r5, %r30, %r4
+	rldicl %r5, %r5, 62, 2
 21:
 	lbz %r7, 0(%r3)
 	lbz %r8, 1(%r3)
@@ -178,34 +192,48 @@ vg_mlkem_sample_ntt:
 	bl {vg_keccak_squeeze_scratch}
 	addi %r3, %r31, 840
 	addi %r4, %r30, 0
-	li %r5, 0
 	li %r6, 280
+	addi %r0, %r30, 1012
+	li %r8, 4095
 26:
-	lwz %r7, 0(%r3)
-	rldicr %r10, %r7, 52, 11
-	rldicl %r10, %r10, 12, 52
-	rldicr %r11, %r7, 40, 23
-	rldicl %r11, %r11, 12, 52
+	ld %r7, 0(%r3)
+	and %r10, %r7, %r8
+	rldicl %r11, %r7, 52, 12
+	and %r11, %r11, %r8
 	addi %r12, %r10, -3329
 	rldicl %r12, %r12, 1, 63
 	stw %r10, 0(%r4)
-	rldicr %r9, %r12, 2, 61
-	add %r4, %r4, %r9
-	add %r5, %r5, %r12
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
 	addi %r12, %r11, -3329
 	rldicl %r12, %r12, 1, 63
 	stw %r11, 0(%r4)
-	rldicr %r9, %r12, 2, 61
-	add %r4, %r4, %r9
-	add %r5, %r5, %r12
-	addi %r3, %r3, 3
-	addi %r6, %r6, -1
-	addi %r7, %r5, -255
-	addi %r8, %r6, -2
-	andc %r12, %r7, %r8
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
+	rldicl %r10, %r7, 40, 24
+	and %r10, %r10, %r8
+	rldicl %r11, %r7, 28, 36
+	and %r11, %r11, %r8
+	addi %r12, %r10, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r10, 0(%r4)
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
+	addi %r12, %r11, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r11, 0(%r4)
+	rldicr %r12, %r12, 2, 61
+	add %r4, %r4, %r12
+	addi %r3, %r3, 6
+	addi %r6, %r6, -2
+	subf %r12, %r0, %r4
+	addi %r7, %r6, -3
+	andc %r12, %r12, %r7
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 26b
+	subf %r5, %r30, %r4
+	rldicl %r5, %r5, 62, 2
 27:
 	lbz %r7, 0(%r3)
 	lbz %r8, 1(%r3)
