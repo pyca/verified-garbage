@@ -23,12 +23,12 @@ open VG.Impl.Fe48.X86_64 (Vec)
 /-- `R = [u]G + [v]Q`, with ECDH's functions (`part`) for the table and for the parts of the loop. -/
 def points521Vec (a : Vec) : Prog isa :=
   match a with
-  | .ifma => Impl.Fe48.X86_64.P521.jwindow publicJointAdx p521x.MP' p521x.pPow (p521x.sl U) (p521x.sl V) (p521x.sl TT) (p521x.sl SM) pointsP521Adx
+  | .ifma => Impl.Fe48.X86_64.P521.jwindow publicJointAdx p521vx.MP' p521vx.pPow (p521vx.sl U) (p521vx.sl V) (p521vx.sl TT) (p521vx.sl SM) pointsP521Adx
     (Impl.Fe48.X86_64.P521.part "add_or_set" (Impl.Fe48.X86_64.P521.addOrSet Impl.Fe48.X86_64.P521.part)) Impl.Fe48.X86_64.P521.part
-  | .avx2 => Impl.Fe48.X86_64.P521.Avx2.jwindow publicJointAdx p521x.MP' p521x.pPow (p521x.sl U) (p521x.sl V) (p521x.sl TT) (p521x.sl SM) pointsP521Adx
+  | .avx2 => Impl.Fe48.X86_64.P521.Avx2.jwindow publicJointAdx p521vx.MP' p521vx.pPow (p521vx.sl U) (p521vx.sl V) (p521vx.sl TT) (p521vx.sl SM) pointsP521Adx
     (Impl.Fe48.X86_64.P521.Avx2.part "add_or_set" (Impl.Fe48.X86_64.P521.Avx2.addOrSet Impl.Fe48.X86_64.P521.Avx2.part)) Impl.Fe48.X86_64.P521.Avx2.part
 
-def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521x (points521Vec .ifma)
-def jointVerifyP521Avx2 : Prog isa := Cfg.jointVerifyWith p521x (points521Vec .avx2)
+def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vx (points521Vec .ifma)
+def jointVerifyP521Avx2 : Prog isa := Cfg.jointVerifyWith p521vx (points521Vec .avx2)
 
 end VG.Impl.Ecdsa.Verify.X86_64

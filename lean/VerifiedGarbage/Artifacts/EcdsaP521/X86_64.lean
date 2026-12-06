@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Proof.P521.Comb75
+import VerifiedGarbage.Proof.P521.GTable9
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Lit
 import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
@@ -127,16 +128,16 @@ public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 112
-      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv hasLaw.prime
+      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_spSafe },
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { suffix := "_avx2"
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Avx2 112
-      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAvx2_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv hasLaw.prime
+      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAvx2_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashAvx2_spSafe },
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521
-      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
+      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_spSafe }] ++
   Rfc6979.artifacts
 

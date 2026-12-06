@@ -75,7 +75,7 @@ section
 namespace VG.Proof.P521.X86_64
 open VG VG.Impl.P521.X86_64 VG.Impl.Ecdsa.X86_64 VG.Proof.Ecdsa.Verify.X86_64
 
-theorem joint_frame_layout : JointFrameLayout p521 publicJoint := by
+theorem joint_frame_layout : JointFrameLayout p521v publicJoint := by
   constructor
   · unfold VG.Proof.Ecdsa.X86_64.FixedOk
     decide +kernel
@@ -90,31 +90,30 @@ end
 -- Formerly `VerifiedGarbage/Proof/Ecdsa/Verify/X86_64/P521/JointCorrect.lean`, which only this module imported.
 section
 
-/-! Baseline and ADX joint verification over P-521 satisfy the functional specification. -/
+/-! Baseline joint verification over P-521 satisfies the functional specification. -/
 
 section
 
 namespace VG.Proof.Ecdsa.Verify.X86_64.P521
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.P521.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
-open VG.Proof.Ecdsa.X86_64.P521 (p521_ok p521x_ok p521_tbls p521x_tbls)
 
 section
 variable (hL : Law Spec.P521.curve)
-    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
+    (hT : CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
     (hI : InvSounds)
 
 include hL hT hI
 
-theorem jointVerify_p521_ok {s : State} (hp : VPre p521 s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521 publicJoint (Joint.jacDouble publicJoint.K)).inline s
-      fun t => (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost p521 s t := by
-  have hc := p521_ok hI
-  refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
+theorem jointVerify_p521_ok {s : State} (hs : verifyX86_64.pre s) :
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)).inline s
+      fun t => (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost p521v s t := by
+  have hc := p521v_ok hI
+  refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) (pre_of hs) ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok hc.toBaseCfgOk hL (.ofComb rfl hT (by decide) (by decide) rfl) rfl (hc.jdbl hL) (by decide +kernel)
-    joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout (joint_doubler hc hL)
-    (fun h => absurd h (by decide)) hp hM hQ hRep
+  exact jointPointsS_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl) rfl (hc.jdbl hL)
+    (by decide +kernel) (by decide) joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout
+    (joint_doubler hc hL) (fun h => absurd h (by decide)) (pre_of hs) (wr16 hs) (fit16 hs) hM hQ hRep
 
 end
 end VG.Proof.Ecdsa.Verify.X86_64.P521
@@ -126,8 +125,8 @@ end
 
 namespace VG.Proof.Ecdsa.Verify.X86_64.P521
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdsa.Verify.X86_64
+open VG.Impl.P521.X86_64 (p521v)
 open VG.Proof.Ecdsa.X86_64
-open VG.Proof.Ecdsa.X86_64.P521 (p521W p521_constRegions p521_combConsts satMem_held)
 
 theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyX86_64.pre s)
     (hw : WP isa code s fun t =>
@@ -162,136 +161,122 @@ theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyX86_64.pre s)
   · rw [hwr] at F
     exact F.readW (r:=⟨s.gpr .rsp,8⟩) (Region.contains_self _ _) (by
       simp only [List.mem_cons,List.not_mem_nil,or_false]
-      rintro r rfl
-      exact hrs) (by decide)
+      rintro r (rfl|rfl)
+      · exact hrs.sub_right (sub8 _)
+      · exact hrs) (by decide)
 
-/-- The shared contract, but with `verifyX86_64`'s postcondition: what the
-proofs of the inlined code give. -/
-def verifyK₀ : Contract isa :=
-  { pre := (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts)).pre
+/-- `vg_ecdsa_p521_verify`'s contract with `st` bytes of stack. -/
+abbrev spec (st : Nat) : Contract isa :=
+  Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) st
+    Spec.Ecdsa.P521.scratchWords
+
+/-- The contract's states, widened (`widen`), with `verifyX86_64`'s postcondition:
+what the proofs of the code give, run from the widened state. -/
+def wideK (st : Nat) : Contract isa :=
+  { pre := fun s => ∃ s₀, (spec st).pre s₀ ∧ s = widen s₀
     post := verifyX86_64.post
-    pub := (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts)).pub }
+    pub := verifyX86_64.pub }
 
-theorem sat_spec8 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 8).pre satState := by
-  have held : ∀ i < p521W.length, satState.mem.readW (satState.syms "VG_P521_COMB" +
-      BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 := satMem_held
-  sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p521_combConsts,
-    Abi.withConsts, p521_constRegions, Abi.constsHeld, stackBelow]
-  sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+/-- The contract's working space is its 16 KiB. -/
+theorem wr_spec {s : State} (h : (spec 0).pre s) : s.wr = [⟨s.gpr .rcx, 16384⟩] :=
+  (List.cons.inj (pre_widen h).2.1).2
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 :
-    verifyK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 8) :=
-  ⟨fun _ hs => Sig.pre_stack0 hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0 hs) hp,
-    fun _ _ _ _ hp => hp, ⟨satState, sat_spec8⟩⟩
+theorem rsp_of_pub {a b : State} (h : verifyX86_64.pub a b) : a.gpr .rsp = b.gpr .rsp := by
+  sig_pub [verifyX86_64, Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
+    Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi, X86_64.argRegs, p521v_combConsts,
+    Abi.withConsts] at h
+  exact h.1
 
-theorem sat_spec24 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 24).pre satState := by
-  have held : ∀ i < p521W.length, satState.mem.readW (satState.syms "VG_P521_COMB" +
-      BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 := satMem_held
-  sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p521_combConsts,
-    Abi.withConsts, p521_constRegions, Abi.constsHeld, stackBelow]
-  sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+/-- The widened state keeps every region apart from `H` that the state does. -/
+theorem clear_widen {H : Region} {s : State} (hm : (⟨s.gpr .rcx, 16384⟩ : Region) ∈ s.wr)
+    (h : Clear H s) : Clear H (widen s) := by
+  intro r hr
+  simp only [widen, State.withRegions_rd, State.withRegions_wr] at hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact h r (List.mem_append_left _ hr)
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact (h _ (List.mem_append_right _ hm)).sub_left (sub8 _)
+  · exact h r (List.mem_append_right _ hr)
 
-/-- The contract with 24 bytes of stack, for the calls' return addresses
-(the points have a function of their own). -/
-theorem implies24 :
-    verifyK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 24) :=
-  ⟨fun _ hs => Sig.pre_stack0_le hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
-    fun _ _ _ _ hp => hp, ⟨satState, sat_spec24⟩⟩
+/-- Regions with the first 8 KiB of the working space added are covered by
+those without it. -/
+theorem covers_widen {rd ws : List Region} {b : Addr} (hm : (⟨b, 16384⟩ : Region) ∈ ws) :
+    Covers (rd ++ ⟨b, 8192⟩ :: ws) (rd ++ ws) := by
+  rintro a n ⟨r, hr, hc⟩
+  rcases List.mem_append.mp hr with hr | hr
+  · exact ⟨r, List.mem_append_left _ hr, hc⟩
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact ⟨_, List.mem_append_right _ hm, by simp only [Region.Contains] at hc ⊢; omega_using [hc]⟩
+  · exact ⟨r, List.mem_append_right _ hr, hc⟩
 
-theorem sat_hash8 : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 96).pre
-    (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState) :=
+theorem wide_implies {st : Nat} (h0 : ∀ s, (spec st).pre s → (spec 0).pre s)
+    (hsat : ∃ s, (spec st).pre s) : verifyX86_64.Implies (wideK st) where
+  pre s hs := by
+    obtain ⟨s₀, h, rfl⟩ := hs
+    exact pre_widen (h0 _ h)
+  post _ _ _ h := h
+  pub _ _ _ _ h := h
+  sat := by
+    obtain ⟨s, hs⟩ := hsat
+    exact ⟨widen s, s, hs, rfl⟩
+
+theorem wide_clear {st : Nat} (h0 : ∀ s, (spec st).pre s → (spec 0).pre s) {H : State → Region}
+    (hcl : ∀ s, (spec st).pre s → Clear (H s) s) (hH : ∀ s, H (widen s) = H s) :
+    ∀ s, (wideK st).pre s → Clear (H s) s := by
+  intro s hs
+  obtain ⟨s₀, h, rfl⟩ := hs
+  rw [hH]
+  exact clear_widen (by rw [wr_spec (h0 _ h)]; simp) (hcl _ h)
+
+/-- A proof from the widened states moves to the contract's states: the
+code runs as it does with fewer permissions (`RegionModel.verified_narrowTo`). -/
+theorem verified_narrow {c : Prog isa} {st : Nat} (h0 : ∀ s, (spec st).pre s → (spec 0).pre s)
+    (hsat : ∃ s, (spec st).pre s) (h : Verified X86_64.target c (wideK st)) :
+    Verified X86_64.target c (spec st) :=
+  regionModel.verified_narrowTo (T := X86_64.target) (fun _ _ _ _ h => h) h (fun s => s.rd)
+    (fun s => ⟨s.gpr .rcx, 8192⟩ :: s.wr) (fun s hs => ⟨s, hs, rfl⟩)
+    (fun s hs => covers_widen (by rw [wr_spec (h0 _ hs)]; simp))
+    (fun s hs => covers_widen (rd := []) (b := s.gpr .rcx) (ws := s.wr) (by rw [wr_spec (h0 _ hs)]; simp))
+    (fun s s' hs hp => post_spec s s' (h0 _ hs) hp) (fun _ _ _ _ hp => hp) hsat
+
+theorem sat_hash8 : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521v.combConsts) 96
+    Spec.Ecdsa.P521.scratchWords).pre (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState) :=
   Hash.hashSat_cons_at (by decide) sat_spec8 (by decide) fun r hr => by
     simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
 
-theorem sat_hash24 : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 112).pre
-    (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState) :=
+theorem sat_hash24 : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521v.combConsts) 112
+    Spec.Ecdsa.P521.scratchWords).pre (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState) :=
   Hash.hashSat_cons_at (by decide) sat_spec24 (by decide) fun r hr => by
     simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
 
-/-- Code proven with 8 KiB of working space, from the state `Hash.hashSatState` makes of
-`satState`, with `vg_ecdsa_p521_verify`'s 16 KiB, of which it writes the first 8 KiB. -/
-theorem verified_wide {c : Prog isa} {st : Nat}
-    (h : Verified X86_64.target c
-      (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) st))
-    (hs : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) st).pre
-      (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState))
-    (hst : st = 96 ∨ st = 112) :
-    Verified X86_64.target c (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) st
-      Spec.Ecdsa.P521.scratchWords) :=
-  Verified.widen h (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
-    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) (by decide) hs).2)
-    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) (by decide) hs).1)
-    (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) h)
-    (fun _ _ _ _ h => Proof.Ecdsa.Verify.pub_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) h)
-    ⟨_, Proof.Ecdsa.Verify.pre_widen (Proof.Ecdh.X86_64.narrows.withConsts _)
-      (fun _ _ h => Proof.Ecdsa.Verify.wf_withConsts Proof.Ecdh.X86_64.narrows (fun _ _ _ _ h => h) _
-        (fun f hf t ht r hr => by
-          simp only [X86_64.abi, Option.some.injEq] at hf
-          subst hf
-          change t ∈ Abi.constRegions (fun _ => 0x100000) p521.combConsts at ht
-          change r ∈ ([⟨0x8000, 16384⟩] : List Region) at hr
-          rw [List.mem_singleton] at hr
-          subst hr
-          rw [p521_combConsts, p521_constRegions, List.mem_singleton] at ht
-          subst ht
-          exact Region.disjoint_of_sep (by decide)) h)
-      hs
-      (fun b hb r hr => by
-        change b ∈ some (⟨0x8000, 8192⟩ : Region) at hb
-        rw [Option.mem_def, Option.some.injEq] at hb
-        subst hb
-        change r ∈ List.take (4 - p521.combConsts.length) [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩,
-          ⟨0x100000, 691200⟩] ++ ([] : List Region) ++ (⟨0x20000, 8⟩ :: stackBelow 0x20000 st) at hr
-        rcases hst with rfl | rfl <;>
-        · simp only [p521_combConsts, List.length_cons, List.length_nil, List.take, List.append_nil,
-            List.cons_append, List.nil_append, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
-      (fun b hb => by
-        change b ∈ some (⟨0x8000, 8192⟩ : Region) at hb
-        rw [Option.mem_def, Option.some.injEq] at hb
-        subst hb
-        decide)⟩
-
 section
 variable (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
     (hI : Weierstrass.X86_64.InvSounds)
 include hL hT hI
 
 theorem jointVerify_x86 (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s',Exec isa jointVerifyP521.inline s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' :=
-  verify_abi_of_wp hs (jointVerify_p521_ok hL hT hI (pre_of hs))
+  verify_abi_of_wp hs (jointVerify_p521_ok hL hT hI hs)
     (by rw [Code.allInstrs_inline]; exact jointVerifyP521_rspMxcsr) (Code.noCalls_inline jointVerifyP521_inlineOk)
 
-theorem jointVerify_verified : Verified X86_64.target jointVerifyP521
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521.combConsts) 8) :=
-  Verified.of_inline (k₀ := verifyK₀) jointVerifyP521_inlineOk (fun s hs => jointVerify_x86 hL hT hI s (implies.pre _ hs))
-    (jointVerify_ct hL hT hI) implies8 (fun _ h => Sig.clear_of_pre_consts h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0 h₁) (Sig.pre_stack0 h₂) hp).1
+theorem jointVerify_verified : Verified X86_64.target jointVerifyP521 (spec 8) :=
+  verified_narrow (fun _ h => Sig.pre_stack0 h) ⟨satState, sat_spec8⟩ <|
+    Verified.of_inline (k₀ := verifyX86_64) jointVerifyP521_inlineOk (jointVerify_x86 hL hT hI)
+      (jointVerify_ct hL hT hI) (wide_implies (fun _ h => Sig.pre_stack0 h) ⟨satState, sat_spec8⟩)
+      (wide_clear (fun _ h => Sig.pre_stack0 h) (fun _ h => Sig.clear_of_pre_consts h) fun _ => rfl)
+      (fun _ _ _ _ _ hp => hp) fun _ _ _ _ hp => rsp_of_pub hp
 
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: `jointVerify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521)
-    (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 96) :=
+    (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521v.combConsts) 96
+      Spec.Ecdsa.P521.scratchWords) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (jointVerify_verified hL hT hI)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide) ⟨_, sat_hash8⟩
-
-/-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space. -/
-theorem verifyHash_verified_wide : Verified X86_64.target
-    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521)
-    (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 96
-      Spec.Ecdsa.P521.scratchWords) :=
-  verified_wide (verifyHash_verified hL hT hI) sat_hash8 (.inl rfl)
 
 omit hL hT hI in
 theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -301,12 +286,12 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521)
-      (Spec.Ecdsa.P521.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 96) 32 :=
+      (Spec.Ecdsa.P521.verifyHashApi.contract (X86_64.abi.withConsts Impl.P521.X86_64.p521v.combConsts) 96) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521
       stack := 96
-      verified := verifyHash_verified_wide hL hT hI
-      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 96 Spec.Ecdsa.P521.inst Impl.Ecdsa.X86_64.p521.combConsts Spec.Ecdsa.P521.scratchWords)
+      verified := verifyHash_verified hL hT hI
+      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 96 Spec.Ecdsa.P521.inst Impl.P521.X86_64.p521v.combConsts Spec.Ecdsa.P521.scratchWords)
 
 omit hL hT hI in
 theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521).all (fun i => !VG.X86_64.isa.writesSp i) = true :=

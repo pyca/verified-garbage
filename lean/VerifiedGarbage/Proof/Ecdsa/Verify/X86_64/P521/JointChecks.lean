@@ -178,67 +178,67 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass.X
 open VG.Impl.Ecdsa.Verify.X86_64
 open VG.Proof.P521.X86_64 VG.Proof.Weierstrass.X86_64 VG.Proof.Ecdsa.X86_64 VG.Proof.Mont
 
-theorem joint_mul_checks : JointMulChecks p521 publicJoint :=
+theorem joint_mul_checks : JointMulChecks p521v publicJoint :=
   ⟨joint_cached_checks,joint_fixed_checks,nafTable_checks,nafCacheTable_ct,
-    joint_infinity_ct,joint_counter_ct,fastGenerator_checks,fastPeer_checks⟩
+    joint_infinity_ct,joint_counter_ct,fastGenerator16_checks,fastPeer_checks⟩
 
-theorem joint_adx_mul_checks : JointMulChecks p521x publicJointAdx :=
+theorem joint_adx_mul_checks : JointMulChecks p521vx publicJointAdx :=
   ⟨joint_adx_cached_checks,joint_adx_fixed_checks,nafTable_adx_checks,nafCacheTable_adx_ct,
-    joint_adx_infinity_ct,joint_adx_counter_ct,fastGenerator_adx_checks,fastPeer_adx_checks⟩
+    joint_adx_infinity_ct,joint_adx_counter_ct,fastGenerator16_adx_checks,fastPeer_adx_checks⟩
 
-theorem joint_doubler (hc : CfgOk p521) (hC : Weierstrass.Law p521.C) :
-    JointDoubler publicJoint p521.C size (Joint.jacDouble publicJoint.K) :=
+theorem joint_doubler (hc : CfgOk p521v) (hC : Weierstrass.Law p521v.C) :
+    JointDoubler publicJoint p521v.C 16384 (Joint.jacDouble publicJoint.K) :=
   jacDouble_doubler joint_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3
     jointDouble_ct joint_cached_checks.copy
 
-theorem joint_adx_doubler (hc : CfgOk p521x) (hC : Weierstrass.Law p521x.C) :
-    JointDoubler publicJointAdx p521x.C size jointDoubleP521Adx :=
+theorem joint_adx_doubler (hc : CfgOk p521vx) (hC : Weierstrass.Law p521vx.C) :
+    JointDoubler publicJointAdx p521vx.C 16384 jointDoubleP521Adx :=
   LazyP521.dblIn_doubler joint_adx_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3
     (by decide +kernel) (by decide +kernel) jointDouble_adx_ct
 
-/-- `jointPrefix p521` without its displacements, as a literal of shared blocks
+/-- `jointPrefix p521v` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
 (`Proof/Framework/X86_64/TaintErase.lean`). -/
-def jointPrefixErased : Prog isa := Code.erase (jointPrefix p521)
+def jointPrefixErased : Prog isa := Code.erase (jointPrefix p521v)
 
 materialize_shared jointPrefixErased
 
 theorem joint_before_ct : ConstantTime isa (fun _ => True)
-    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p521) :=
+    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p521v) :=
   VG.Taint.constantTime_mapBlocks (c' := jointPrefixErased) taint_eraseInv (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])
     rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
-/-- `(Cfg.jointTail p521).inline` without its displacements, as a literal of shared blocks
+/-- `(Cfg.jointTail p521v).inline` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
 (`Proof/Framework/X86_64/TaintErase.lean`). -/
-def jointTailErased : Prog isa := Code.erase (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521).inline
+def jointTailErased : Prog isa := Code.erase (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521v).inline
 
 materialize_shared jointTailErased
 
-theorem joint_after_ct : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521).inline :=
+theorem joint_after_ct : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521v).inline :=
   VG.Taint.constantTime_mapBlocks (c' := jointTailErased) taint_eraseInv (Taint.ofRegs [.rdi])
     rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
-/-- `jointPrefix p521x` without its displacements, as a literal of shared blocks
+/-- `jointPrefix p521vx` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
 (`Proof/Framework/X86_64/TaintErase.lean`). -/
-def jointPrefixAdxErased : Prog isa := Code.erase (jointPrefix p521x)
+def jointPrefixAdxErased : Prog isa := Code.erase (jointPrefix p521vx)
 
 materialize_shared jointPrefixAdxErased
 
 theorem joint_adx_before_ct : ConstantTime isa (fun _ => True)
-    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p521x) :=
+    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p521vx) :=
   VG.Taint.constantTime_mapBlocks (c' := jointPrefixAdxErased) taint_eraseInv (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])
     rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
-/-- `(Cfg.jointTail p521x).inline` without its displacements, as a literal of shared blocks
+/-- `(Cfg.jointTail p521vx).inline` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
 (`Proof/Framework/X86_64/TaintErase.lean`). -/
-def jointTailAdxErased : Prog isa := Code.erase (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521x).inline
+def jointTailAdxErased : Prog isa := Code.erase (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521vx).inline
 
 materialize_shared jointTailAdxErased
 
-theorem joint_adx_after_ct : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521x).inline :=
+theorem joint_adx_after_ct : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521vx).inline :=
   VG.Taint.constantTime_mapBlocks (c' := jointTailAdxErased) taint_eraseInv (Taint.ofRegs [.rdi])
     rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
