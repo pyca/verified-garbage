@@ -236,6 +236,15 @@ structure CacheLoopLay (M : Mod) (size : Nat) (Sl : Nat → Prop) (ptbl tbl e : 
   ecache : e+24*M.n≤tbl ∨ tbl+128*M.n≤e
   hv : ∀ x∈V,(x+8*M.n≤e ∨ e+24*M.n≤x) ∧ (x+8*M.n≤tbl ∨ tbl+128*M.n≤x)
 
+/-- `CacheLoopLay` and `CacheLoopKeep` do not depend on whether the products are written out (`Mod.inl`). -/
+theorem CacheLoopLay.inl {M : Mod} {size : Nat} {Sl : Nat → Prop} {ptbl tbl e : Nat} {V : List Nat}
+    (b : Bool) (h : CacheLoopLay M size Sl ptbl tbl e V) : CacheLoopLay { M with inl := b } size Sl ptbl tbl e V :=
+  ⟨h.hn, h.hp, h.ht, h.sep, h.hz, h.cache, h.he, h.ecache, h.hv⟩
+
+theorem CacheLoopKeep.of_inl {M : Mod} {base : Addr} {tbl e : Nat} {s t : State} {b : Bool}
+    (h : CacheLoopKeep { M with inl := b } base tbl e s t) : CacheLoopKeep M base tbl e s t :=
+  ⟨h.regs, h.unch⟩
+
 theorem CacheLoopLay.slots {M : Mod} {size : Nat} {Sl : Nat → Prop} {ptbl tbl e : Nat}
     {V : List Nat} (h : CacheLoopLay M size Sl ptbl tbl e V) :
     ∀ x∈cacheLoopSlots M.n tbl e,Sl x := by

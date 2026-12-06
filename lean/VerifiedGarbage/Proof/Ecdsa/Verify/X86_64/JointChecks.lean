@@ -193,7 +193,7 @@ section
 namespace VG.Proof.P256.X86_64
 open VG VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Proof.Weierstrass.X86_64
 
-theorem nafTableCoZ_checks : NafTableCoZChecks nafJacWin := by
+theorem nafTableCoZ_checks : NafTableCoZChecks nafJacWin false := by
   have hT : p256T.Ok nafJacWin.M := p256T_ok
   constructor
   iterate 2 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
@@ -204,7 +204,7 @@ theorem nafTableCoZ_checks : NafTableCoZChecks nafJacWin := by
       (fun _ _ _ _ h => h) (by taint_decide)
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem nafTableCoZ_adx_checks : NafTableCoZChecks nafJacWinAdx := by
+theorem nafTableCoZ_adx_checks : NafTableCoZChecks nafJacWinAdx false := by
   have hT : p256XT.Ok nafJacWinAdx.M := p256XT_ok
   constructor
   iterate 2 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
