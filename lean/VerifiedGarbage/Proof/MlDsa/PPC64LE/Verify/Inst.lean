@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.MlDsa.PPC64LE.Arith.AddSub
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.RejNttCT
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.HintCT
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Round.UseHint
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.Round.HighLow
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.BitPack
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.TCB.Artifact
