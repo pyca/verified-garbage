@@ -61,7 +61,7 @@ vg_mldsa_rej_ntt_poly:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 1008
+	mov ebp, 840
 	mov edi, esi
 	add edi, 200
 	push edi
@@ -80,7 +80,7 @@ vg_mldsa_rej_ntt_poly:
 	add esi, 840
 	mov edi, DWORD PTR [esp+24]
 	mov ecx, 0
-	mov ebp, 336
+	mov ebp, 280
 21:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [esi+1]
@@ -106,6 +106,108 @@ vg_mldsa_rej_ntt_poly:
 	add esi, 3
 	sub ebp, 1
 	jne 21b
+	cmp ecx, 256
+	jb 26f
+	jmp 27f
+26:
+	mov esi, DWORD PTR [esp+28]
+	mov ebx, esi
+	add ebx, 0
+	mov eax, 0
+	mov ecx, 50
+28:
+	mov DWORD PTR [ebx], eax
+	add ebx, 4
+	sub ecx, 1
+	jne 28b
+	mov eax, esi
+	mov ecx, 168
+	mov edx, 0
+	mov ebx, DWORD PTR [esp+20]
+	mov ebp, 34
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	mov ecx, 168
+	mov edx, 34
+	mov ebx, 31
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_pad_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	mov ecx, 168
+	mov edx, 0
+	mov ebx, esi
+	add ebx, 840
+	mov ebp, 1008
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_squeeze_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	add esi, 840
+	mov edi, DWORD PTR [esp+24]
+	mov ecx, 0
+	mov ebp, 336
+29:
+	movzx eax, BYTE PTR [esi]
+	movzx edx, BYTE PTR [esi+1]
+	ror edx, 24
+	add eax, edx
+	movzx edx, BYTE PTR [esi+2]
+	and edx, 127
+	ror edx, 16
+	add eax, edx
+	cmp ecx, 256
+	jb 210f
+	jmp 211f
+210:
+	cmp eax, 8380417
+	jb 212f
+	jmp 213f
+212:
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	add ecx, 1
+213:
+211:
+	add esi, 3
+	sub ebp, 1
+	jne 29b
+27:
 	mov eax, ecx
 	shr eax, 8
 	mov esi, DWORD PTR [esp+8]
