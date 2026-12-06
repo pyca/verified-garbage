@@ -143,17 +143,27 @@ def toProjR : Prog isa :=
 
 /-- The end of the last iteration, `j = 0`, after the loop's doublings (with
 `rbx = 0`): `R` into projective coordinates, and its sum with the entry
-(affine, so projective too) by the complete formulas. -/
-def stepLast : Prog isa :=
+(affine, so projective too) by the complete formulas (`add`, written out
+unless a caller calls part of it). -/
+def stepLast (add : Prog isa := fprogB K.M (rcb3 K.S K.R K.E K.D)) : Prog isa :=
   .seq (toProjR K) <|
   .seq (entryC K) <|
   .seq (.block (tc K).negY) <|
-  .seq (fprogB K.M (rcb3 K.S K.R K.E K.D)) (.block (copyPt K.M.n K.R K.D))
+  .seq add (.block (copyPt K.M.n K.R K.D))
 
 /-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`
-(`J ≥ 2`), with `inv` leaving `R.z^(p-2)` in `E.x`. -/
-def windowJ (inv : Prog isa) : Prog isa :=
-  .seq (build K) <| .seq (normTbl K inv) <| .seq (.block (init K)) <| .seq (.loop (stepJ K) .ne) (stepLast K)
+(`J ≥ 2`), with `inv` leaving `R.z^(p-2)` in `E.x`; `addB` and `addL` are the
+complete additions of the table and of the last iteration (`build`,
+`stepLast`). -/
+def windowJ (inv : Prog isa) (addB : Prog isa := fprogB K.M (rcb3 K.S K.E K.P K.D))
+    (addL : Prog isa := fprogB K.M (rcb3 K.S K.R K.E K.D)) : Prog isa :=
+  .seq (build K addB) <| .seq (normTbl K inv) <| .seq (.block (init K)) <| .seq (.loop (stepJ K) .ne) (stepLast K addL)
+
+/-- `o = p + q` by the complete formulas (`rcb3`), its last 30 operations, which
+read only the temporaries and `o`, a call of the function `fn`: additions
+into the same `o` share them. -/
+def rcb3Call (fn : String) (p q o : Pt) : Prog isa :=
+  progs (((rcb3 K.S p q o).take 15).map (opProg K.M) ++ [.call fn (fprogB K.M ((rcb3 K.S p q o).drop 15))])
 
 end WinCfg
 

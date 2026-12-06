@@ -56,16 +56,18 @@ def storeEntry : Nat → Prog isa
       (.ite .e (.block (copyPt K.M.n (K.tblPt (7 - j)) K.D)) (storeEntry j))
 
 /-- An entry of the table, with `E = [m]P` and `rbx = 8 - m`: `D = E + P`
-(`[m + 1]P`), then `E = D`, and `D` into entry `m + 1`. -/
-def buildStep : Prog isa :=
-  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (fprogB K.M (rcb3 K.S K.E K.P K.D)) <|
+(`[m + 1]P`, by `add`, the complete addition written out unless a caller
+calls part of it), then `E = D`, and `D` into entry `m + 1`. -/
+def buildStep (add : Prog isa := fprogB K.M (rcb3 K.S K.E K.P K.D)) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq add <|
   .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K 6) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The table: `[1]P = P`, then `[m + 1]P = [m]P + P` by a loop of seven
-additions into `D`, each copied into its entry (`storeEntry`). -/
-def build : Prog isa :=
+additions into `D` (`add`, as `buildStep`), each copied into its entry
+(`storeEntry`). -/
+def build (add : Prog isa := fprogB K.M (rcb3 K.S K.E K.P K.D)) : Prog isa :=
   .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
-    (.loop (buildStep K) .ne)
+    (.loop (buildStep K add) .ne)
 
 /-- `D = R + E` by the complete addition, the addition of `window` and of its
 table: a call of the function `fn` where its products are not calls

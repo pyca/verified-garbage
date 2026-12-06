@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
 
 /-! # ECDH over P-521 on x86-64: nine-word field elements and scalars, by 4-bit
 windows with a Jacobian accumulator (`Cfg.exchangeJ4`), every point of P-521
-having order `n` -/
+having order `n`, the end of its two complete additions a call of one function -/
 
 @[expose] public section
 
@@ -14,8 +14,22 @@ namespace VG.Impl.Ecdh.X86_64
 
 open VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass VG.Impl.Ecdsa.X86_64
 
+/-- The window method of `vg_ecdh_p521`: `Cfg.mulQJ4`, but the end of its
+complete additions, of the table and of the last iteration, a call of one
+function, `vg_p521_rcb3_tail`. -/
+def mulQJ4P521 : Prog isa :=
+  let c := Impl.Ecdsa.X86_64.p521
+  let K := c.winCfg PX PY BP
+  .seq (.block (Cfg.maskK c)) <| .seq (c.winPrep (c.sl Impl.Ecdsa.X86_64.K)) <|
+    WinCfg.windowJ K (Cfg.invWinProg c) (WinCfg.rcb3Call K "vg_p521_rcb3_tail" K.E K.P K.D)
+      (WinCfg.rcb3Call K "vg_p521_rcb3_tail" K.R K.E K.D)
+
 /-- `vg_ecdh_p521`. -/
-def exchangeP521 : Prog isa := Cfg.exchangeJ4 Impl.Ecdsa.X86_64.p521
+def exchangeP521 : Prog isa := Cfg.exchangeWith Impl.Ecdsa.X86_64.p521 mulQJ4P521
+
+/-- `vg_ecdh_p521` with its calls of `vg_p521_rcb3_tail` written out
+(`Cfg.exchangeJ4`), as its proofs run it. -/
+def exchangeP521F : Prog isa := Cfg.exchangeJ4 Impl.Ecdsa.X86_64.p521
 
 end VG.Impl.Ecdh.X86_64
 
@@ -25,6 +39,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p521` as emitted: its code, then its cleanup. -/
-def exchangeP521 : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP521
+def exchangeP521 : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521
 
 end VG.Impl.Ecdh.X86_64.Fn
