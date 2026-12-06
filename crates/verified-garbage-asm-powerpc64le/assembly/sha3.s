@@ -1160,6 +1160,7 @@ vg_shake128_finalize:
 	std %r0, 160(%r12)
 	std %r0, 168(%r12)
 	addi %r1, %r1, 720
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -1382,6 +1383,7 @@ vg_shake256_finalize:
 	std %r0, 160(%r12)
 	std %r0, 168(%r12)
 	addi %r1, %r1, 720
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
