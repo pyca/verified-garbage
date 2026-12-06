@@ -81,7 +81,7 @@ def jinit : List Instr :=
 def jwindow (c : Joint.Cfg) (M : Mod) (inv : Prog isa) (u v u' v' : Nat) (win : Prog isa) (add : Prog isa := addOrSet)
     (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block (copy 9 u' u ++ copy 9 v' v)) <|
-  .seq (f "table" (vtab M inv 7)) <| .seq (ent0 M) <| .seq (Joint.prep (digitsAt c) u' v') <|
+  .seq (vtab M inv 7 f) <| .seq (ent0 M) <| .seq (Joint.prep (digitsAt c) u' v') <|
   .seq (.block jinit) <|
   .seq (.loop (jstep (digitsAt c) add f) .ne) <| .seq (.block (out1 9 SLOTS .avx2)) <| .seq (toW M) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n RZ)) (.ite .e (.seq (.block (copy 9 u u' ++ copy 9 v v')) win) (.block []))

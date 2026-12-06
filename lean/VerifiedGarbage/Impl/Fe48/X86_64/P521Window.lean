@@ -148,22 +148,24 @@ def getE : List Instr := (List.range 11).map fun i => lds 11 SLOTS i SE i
 def ent : List Instr := limbs 11 [mk 31 3] fun i => [pan i i 31, sts 11 SLOTS ST i i]
 
 /-- The sums `3 P`, `5 P`, …, of which there are `n`, each as `[X, Y, u, _]` where its `Z` is the one before's times `u`. -/
-def tfwd (n : Nat) : Prog isa :=
-  .seq (.block getE) <| .seq tdbl <| .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) <|
-  .loop (.seq tadd (.block (tptr ++ tput ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 n))]))) .ne
+def tfwd (n : Nat) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block getE) <| .seq (f "table_double" tdbl) <| .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) <|
+  .loop (.seq (f "table_add" tadd) (.block (tptr ++ tput ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 n))]))) .ne
 
 /-- The sums in affine coordinates, the last first, from the inverse of the last's `Z` in lane 0 of slot `SE`. -/
-def tback (n : Nat) : Prog isa :=
+def tback (n : Nat) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))]) <|
-  .loop (.seq (.block ([.alu .sub .rbx (.imm 1)] ++ tptr ++ tget)) <| .seq taff <| .block (ent ++ tput ++ [.alu .test .rbx (.reg .rbx)])) .ne
+  .loop (f "table_entry" <| .seq (.block ([.alu .sub .rbx (.imm 1)] ++ tptr ++ tget)) <| .seq taff <| .block (ent ++ tput ++ [.alu .test .rbx (.reg .rbx)])) .ne
 
 /-- `P`, out of Montgomery's form, into slot `SE`, as `(x, y, 0, 1)`. -/
 def point (M : Mod) : Prog isa := .seq (fprogB M [.mul S1 PX S4, .mul S2 PY S4]) toV
 
-/-- The table of `P`, `3 P`, …, `(2 n + 1) P`. -/
-def vtab (M : Mod) (inv : Prog isa) (n : Nat) : Prog isa :=
-  .seq (.block (setConst 18 S3 (2 ^ 576) ++ setConst 34 KB knum)) <| .seq (point M) <| .seq (tfwd n) <| .seq (.block (tz 11 SLOTS)) <|
-  .seq (toW M) <| .seq inv <| .seq (fprogB M [.mul S1 ACC S4, .add S1 S1 S1]) <| .seq toV (tback n)
+/-- The table of `P`, `3 P`, …, `(2 n + 1) P`: its parts that do not depend on `n` as functions of their own, which the
+tables of every `n` share. -/
+def vtab (M : Mod) (inv : Prog isa) (n : Nat) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block (setConst 18 S3 (2 ^ 576) ++ setConst 34 KB knum)) <| .seq (point M) <| .seq (tfwd n f) <|
+  .seq (.block (tz 11 SLOTS)) <| .seq (f "to_w" (toW M)) <| .seq inv <| .seq (f "table_inv" (fprogB M [.mul S1 ACC S4, .add S1 S1 S1])) <|
+  .seq toV (tback n f)
 
 /-! ## The loop -/
 
@@ -198,7 +200,7 @@ def step (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
 
 /-- `[k]P` into `R`, in projective coordinates, for the odd `k` at `KS`. -/
 def vwindow (M : Mod) (inv : Prog isa) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (f "table16" (vtab M inv 15)) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 525 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
+  .seq (vtab M inv 15 f) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 525 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
   .seq (.loop (step f) .ne) <| .seq (.block (out1 11 SLOTS)) <| .seq (toW M) <|
   fprogB M [.mul RX RX RZ, .mul S1 RZ RZ, .mul RZ S1 RZ]
 
