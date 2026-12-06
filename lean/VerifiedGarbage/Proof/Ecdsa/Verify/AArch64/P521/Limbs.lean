@@ -176,14 +176,15 @@ def Hf (p : In) (t : State) : Prop := ∃ w f, w * f = 1 ∧ wv C (look p.b t) 1
 
 theorem table_ct : FieldCT (table p521) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem table_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = true) : D (table p521) (fun x s => s = x ∧ St p x) fun x t => At p x t ∧ Hf p t := by
-  refine fcD (a := p.base) (S := p.sp) table_ct (fun x s ⟨e, h⟩ => e ▸ ⟨h.sp, h.w.scr.x0⟩) fun x s ⟨e, h⟩ => ?_
-  subst e
-  obtain ⟨g, F⟩ := h.w.fixed
-  have r := h.w.rep
+theorem table_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = true) :
+    D (table p521) (fun x s => St p x ∧ Kp p.base x s) fun x t => At p x t ∧ Hf p t := by
+  refine fcD (a := p.base) (S := p.sp) table_ct (fun x s ⟨h, k⟩ => ⟨k.sp.trans h.sp, (k.gpr _ (by simp)).trans h.w.scr.x0⟩) fun x s ⟨h, k⟩ => ?_
+  have h' := h.keep hc k
+  obtain ⟨g, F⟩ := h'.w.fixed
+  have r := h'.w.rep
   rw [onep_tmv hc F] at r
   have h0 : p.P ≠ .infinity := fun e => H.law.one_ne_zero (r.z_eq_zero_iff.mpr e)
-  exact WP.mono (wpP (table_ok hc rfl (by decide +kernel) (by decide +kernel) H h.w.scr F hP h0 (InvJ.of_rep01 r (.inl rfl)))) fun t ⟨q, k⟩ => ⟨⟨h, k⟩, q⟩
+  exact WP.mono (wpP (table_ok hc rfl (by decide +kernel) (by decide +kernel) H h'.w.scr F hP h0 (InvJ.of_rep01 r (.inl rfl)))) fun t ⟨q, k'⟩ => ⟨⟨h, k.trans k'⟩, q⟩
 
 theorem Hf.of {p : In} {s t : State} (h : Hf p s) (k : ∀ i < 495, (look p.b t).w i = (look p.b s).w i) : Hf p t := by
   obtain ⟨w, f, hi, hw, hf⟩ := h
@@ -495,10 +496,23 @@ theorem ac_rep {C : Curve} {a : VG.Proof.Fe58.AArch64.Joint.Ac C} {A : Point C} 
     have hZ : Z ≠ 0 := fun h => hz (by show Z * Z * Z = 0; rw [h]; grind)
     exact (h.resolve_left hZ).rep_of_ne hZ
 
+theorem tablePrep_v25 : (instrs (Code.seq (table p521) prep)).all (fun i => !vclobbers i .v25) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+theorem tablePrep_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = true) :
+    D tablePrep (fun x s => St p x ∧ Kp p.base x s) fun x t => (At p x t ∧ Hf p t) ∧ Dg p t := by
+  refine D_callVec tablePrep_v25 ((table_D hc H p hP).seq (prep_D hc p)) (fun x s ⟨h, k⟩ => ⟨h, k.trans ?_⟩) fun x t w ⟨⟨a, f⟩, d⟩ => ?_
+  · exact ⟨fun r hr => by
+      simp only [State.setV, State.callEntry]
+      have : r ≠ .x30 ∧ r ≠ .x16 ∧ r ≠ .x17 := by revert r; decide
+      simp only [this, ite_false], rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩
+  · refine ⟨⟨a.then ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩, f.of fun _ _ => rfl⟩, d.g, d.q⟩
+    simp only [State.write, show r ≠ .x30 by revert r; decide, ite_false]
+
 theorem points_D (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) (p : In) (hP : onCurve C p.P = true) (hP0 : p.P ≠ .infinity) (hu : p.u < 2 ^ 521) (hv : p.v < 2 ^ 521) :
     D (points dbl madd) (fun x s => s = x ∧ St p x) (Fi p) := by
   let a := xyz (aK (G C) p.P p.u p.v 0)
-  refine (table_D hc H p hP).seq ((prep_D hc p).seq ((near_D hc H hT hD hdc hA hac p).seq ((sum_D hc H p).seq (D.ite (b := decide (a.2.2 * a.2.2 * a.2.2 = 0)) (fun x t h => ?_) ?_))))
+  refine ((tablePrep_D hc H p hP).mono (fun x s ⟨e, h⟩ => ⟨h, e ▸ Kp.refl _ _⟩) fun _ _ h => h).seq ((near_D hc H hT hD hdc hA hac p).seq ((sum_D hc H p).seq (D.ite (b := decide (a.2.2 * a.2.2 * a.2.2 = 0)) (fun x t h => ?_) ?_)))
   · refine (VG.Proof.Fe58.AArch64.Joint.eval_nz .x2 t).trans ?_
     rw [h.2]
     have e := (tmz H h.1.2.zl).trans (by rw [h.1.2.z])
