@@ -187,32 +187,57 @@ theorem red_lane (x hi qv : BitVec 32) (hqv : qv.toNat = q) (hhi : hi.toNat = x.
     (by rw [hhi]; rfl)
   rwa [BitVec.mul_one, show (1#32).toNat = 1 from rfl, Nat.mul_one, hqv] at this
 
-/-- One lane of the inverse butterfly: `a + b`, and `z·(b − a)` with
-`d = b − a` reduced first. -/
-theorem ibfly_lane (a b hi qv zv zpv : BitVec 32) (x y z : Zq) (hqv : qv.toNat = q)
-    (hzv : zv.toNat = z.val) (hzp : zpv.toNat = z.val * 2^32 / q) (ha : a.toNat = x.val) (hb : b.toNat = y.val)
-    (hhi : hi.toNat = (minu32 (b - a) (b - a + qv)).toNat * zpv.toNat / 2^32) :
-    (minu32 (a + b) (a + b - qv)).toNat = (x + y).val ∧
-    (minu32 (minu32 (b - a) (b - a + qv) * zv - hi * qv) (minu32 (b - a) (b - a + qv) * zv - hi * qv - qv)).toNat =
-      (z * (y - x)).val := by
+/-- `b + 2q − a` modulo `q`, for `a` below `2q`. -/
+theorem sub2q_mod {A B : Nat} (hA : A < 2 * q) : (B + 2 * q - A) % q = (B % q + (q - A % q)) % q := by
+  have qq : q = 8380417 := rfl
+  rw [qq] at hA ⊢; omega
+
+/-- One lane of the inverse butterfly: `a + b` reduced by `min(s, s − 2q)`,
+and `z·(b − a)` as Shoup's product of `d = b + 2q − a`, unreduced; from `a`
+and `b` below `2q`, both below `2q`. -/
+theorem ibfly_lane (a b hi qv q2 zv zpv : BitVec 32) (x y z : Zq) (hqv : qv.toNat = q)
+    (hq2v : q2.toNat = 2 * q) (hzv : zv.toNat = z.val) (hzp : zpv.toNat = z.val * 2^32 / q)
+    (ha : a.toNat % q = x.val) (haB : a.toNat < 2 * q) (hb : b.toNat % q = y.val) (hbB : b.toNat < 2 * q)
+    (hhi : hi.toNat = (b + q2 - a).toNat * zpv.toNat / 2^32) :
+    (minu32 (a + b) (a + b - q2)).toNat % q = (x + y).val ∧ (minu32 (a + b) (a + b - q2)).toNat < 2 * q ∧
+    ((b + q2 - a) * zv - hi * qv).toNat % q = (z * (y - x)).val ∧ ((b + q2 - a) * zv - hi * qv).toNat < 2 * q := by
   have hq : 0 < qv.toNat := by rw [hqv]; decide
   have hq2 : 2 * qv.toNat ≤ 2^32 := by rw [hqv]; decide
-  have hax : a.toNat < qv.toNat := by rw [ha, hqv]; exact x.isLt
-  have hbx : b.toNat < qv.toNat := by rw [hb, hqv]; exact y.isLt
-  have hd : (minu32 (b - a) (b - a + qv)).toNat = (y - x).val := by
-    rw [minu_sub_lane hq2 hbx hax, val_sub', ha, hb, hqv]
-  constructor
-  · rw [minu_add_lane hq hq2 hax hbx, val_add', ha, hb, hqv]
-  · rw [shoup_lane _ hi qv zv zpv hq hq2 (by rw [hzp, hzv, hqv]) hhi, val_mul, hd, hzv, hqv, Nat.mul_comm]
+  have qq : q = 8380417 := rfl
+  -- `a + b` reduced.
+  have es : (a + b).toNat = a.toNat + b.toNat := by rw [BitVec.toNat_add]; rw [qq] at haB hbB; omega
+  have es2 : (a + b - q2).toNat = (a.toNat + b.toNat + (2 ^ 32 - 2 * q)) % 2 ^ 32 := by
+    rw [BitVec.toNat_sub, es, hq2v]; rw [qq] at haB hbB ⊢; omega
+  have hs : (minu32 (a + b) (a + b - q2)).toNat =
+      if a.toNat + b.toNat < 2 * q then a.toNat + b.toNat else a.toNat + b.toNat - 2 * q := by
+    unfold minu32
+    rw [es2, es]
+    rw [qq] at haB hbB ⊢
+    by_cases h : a.toNat + b.toNat < 2 * 8380417
+    · rw [ite_eq_left (by omega), es, ite_eq_left h]
+    · rw [ite_eq_right (by omega), es2, ite_eq_right h, qq]; omega
+  -- `d = b + 2q − a`.
+  have ed : (b + q2 - a).toNat = b.toNat + 2 * q - a.toNat := by
+    rw [BitVec.toNat_sub, BitVec.toNat_add, hq2v]; rw [qq] at haB hbB ⊢; omega
+  obtain ⟨rl, rm⟩ := shoupR_lane (b + q2 - a) hi qv zv zpv hq hq2 (by rw [hzp, hzv, hqv]) hhi
+  rw [hqv] at rl rm
+  refine ⟨?_, ?_, ?_, rl⟩
+  · rw [hs, val_add', ← ha, ← hb]
+    split
+    · exact Nat.add_mod _ _ _
+    · rw [qq] at haB hbB ⊢; omega
+  · rw [hs]; split <;> omega
+  · rw [rm, val_mul, val_sub', hzv, ← Nat.mod_mul_mod, ed, ← ha, ← hb, sub2q_mod haB, Nat.mul_comm]
 
-/-- One lane of a product by `z`: Shoup's, reduced. -/
+/-- One lane of a product by `z`: Shoup's, reduced, from any `a`. -/
 theorem smul_lane (a hi qv zv zpv : BitVec 32) (x z : Zq) (hqv : qv.toNat = q)
-    (hzv : zv.toNat = z.val) (hzp : zpv.toNat = z.val * 2^32 / q) (ha : a.toNat = x.val)
+    (hzv : zv.toNat = z.val) (hzp : zpv.toNat = z.val * 2^32 / q) (ha : a.toNat % q = x.val)
     (hhi : hi.toNat = a.toNat * zpv.toNat / 2^32) :
     (minu32 (a * zv - hi * qv) (a * zv - hi * qv - qv)).toNat = (z * x).val := by
   have hq : 0 < qv.toNat := by rw [hqv]; decide
   have hq2 : 2 * qv.toNat ≤ 2^32 := by rw [hqv]; decide
-  rw [shoup_lane _ hi qv zv zpv hq hq2 (by rw [hzp, hzv, hqv]) hhi, val_mul, ha, hzv, hqv, Nat.mul_comm]
+  rw [shoup_lane _ hi qv zv zpv hq hq2 (by rw [hzp, hzv, hqv]) hhi, val_mul, hzv, hqv, ← ha, Nat.mul_mod_mod,
+    Nat.mul_comm]
 
 end VG.Proof.MlDsa.PPC64LE.VNtt
 

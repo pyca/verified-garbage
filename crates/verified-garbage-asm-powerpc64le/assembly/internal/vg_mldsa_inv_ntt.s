@@ -844,6 +844,7 @@ vg_mldsa_inv_ntt:
 	mtvsrd 39, %r11
 	vsldoi %v19, %v6, %v6, 8
 	vsldoi %v19, %v19, %v7, 8
+	vadduwm %v0, %v4, %v4
 	addi %r5, %r3, 0
 	li %r9, 0
 	li %r8, 16
@@ -871,11 +872,10 @@ vg_mldsa_inv_ntt:
 	vperm %v6, %v6, %v7, %v5
 	vspltisw %v7, 1
 	vadduwm %v2, %v6, %v7
-	vsubuwm %v6, %v8, %v9
-	vadduwm %v7, %v6, %v4
-	vminuw %v6, %v6, %v7
+	vadduwm %v6, %v8, %v0
+	vsubuwm %v6, %v6, %v9
 	vadduwm %v7, %v9, %v8
-	vsubuwm %v9, %v7, %v4
+	vsubuwm %v9, %v7, %v0
 	vminuw %v9, %v7, %v9
 	vmuleuw %v7, %v6, %v3
 	vmulouw %v8, %v6, %v3
@@ -883,19 +883,16 @@ vg_mldsa_inv_ntt:
 	vmuluwm %v8, %v6, %v2
 	vmuluwm %v7, %v7, %v4
 	vsubuwm %v8, %v8, %v7
-	vsubuwm %v7, %v8, %v4
-	vminuw %v8, %v8, %v7
 	lxvd2x 35, %r7, %r8
 	vmuleuw %v6, %v3, %v4
 	vmulouw %v7, %v3, %v4
 	vperm %v6, %v6, %v7, %v5
 	vspltisw %v7, 1
 	vadduwm %v2, %v6, %v7
-	vsubuwm %v6, %v10, %v11
-	vadduwm %v7, %v6, %v4
-	vminuw %v6, %v6, %v7
+	vadduwm %v6, %v10, %v0
+	vsubuwm %v6, %v6, %v11
 	vadduwm %v7, %v11, %v10
-	vsubuwm %v11, %v7, %v4
+	vsubuwm %v11, %v7, %v0
 	vminuw %v11, %v7, %v11
 	vmuleuw %v7, %v6, %v3
 	vmulouw %v10, %v6, %v3
@@ -903,8 +900,6 @@ vg_mldsa_inv_ntt:
 	vmuluwm %v10, %v6, %v2
 	vmuluwm %v7, %v7, %v4
 	vsubuwm %v10, %v10, %v7
-	vsubuwm %v7, %v10, %v4
-	vminuw %v10, %v10, %v7
 	lxvd2x 35, %r6, %r9
 	vmuleuw %v6, %v3, %v4
 	vmulouw %v7, %v3, %v4
@@ -913,11 +908,10 @@ vg_mldsa_inv_ntt:
 	vadduwm %v2, %v6, %v7
 	addi %r6, %r6, 16
 	addi %r7, %r7, 32
-	vsubuwm %v6, %v11, %v9
-	vadduwm %v7, %v6, %v4
-	vminuw %v6, %v6, %v7
+	vadduwm %v6, %v11, %v0
+	vsubuwm %v6, %v6, %v9
 	vadduwm %v7, %v9, %v11
-	vsubuwm %v9, %v7, %v4
+	vsubuwm %v9, %v7, %v0
 	vminuw %v9, %v7, %v9
 	vmuleuw %v7, %v6, %v3
 	vmulouw %v11, %v6, %v3
@@ -925,13 +919,10 @@ vg_mldsa_inv_ntt:
 	vmuluwm %v11, %v6, %v2
 	vmuluwm %v7, %v7, %v4
 	vsubuwm %v11, %v11, %v7
-	vsubuwm %v7, %v11, %v4
-	vminuw %v11, %v11, %v7
-	vsubuwm %v6, %v10, %v8
-	vadduwm %v7, %v6, %v4
-	vminuw %v6, %v6, %v7
+	vadduwm %v6, %v10, %v0
+	vsubuwm %v6, %v6, %v8
 	vadduwm %v7, %v8, %v10
-	vsubuwm %v8, %v7, %v4
+	vsubuwm %v8, %v7, %v0
 	vminuw %v8, %v7, %v8
 	vmuleuw %v7, %v6, %v3
 	vmulouw %v10, %v6, %v3
@@ -939,8 +930,6 @@ vg_mldsa_inv_ntt:
 	vmuluwm %v10, %v6, %v2
 	vmuluwm %v7, %v7, %v4
 	vsubuwm %v10, %v10, %v7
-	vsubuwm %v7, %v10, %v4
-	vminuw %v10, %v10, %v7
 	vperm %v12, %v8, %v9, %v16
 	vperm %v13, %v8, %v9, %v17
 	vperm %v14, %v10, %v11, %v16
@@ -957,6 +946,7 @@ vg_mldsa_inv_ntt:
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
 	bne %cr0, 20b
+	vadduwm %v8, %v4, %v4
 	li %r8, 16
 	addi %r11, %r3, 1024
 	li %r9, 0
@@ -976,11 +966,10 @@ vg_mldsa_inv_ntt:
 23:
 	lxvd2x 32, %r5, %r9
 	lxvd2x 33, %r5, %r8
-	vsubuwm %v6, %v1, %v0
-	vadduwm %v7, %v6, %v4
-	vminuw %v6, %v6, %v7
+	vadduwm %v6, %v1, %v8
+	vsubuwm %v6, %v6, %v0
 	vadduwm %v7, %v0, %v1
-	vsubuwm %v0, %v7, %v4
+	vsubuwm %v0, %v7, %v8
 	vminuw %v0, %v7, %v0
 	vmuleuw %v7, %v6, %v3
 	vmulouw %v1, %v6, %v3
@@ -988,8 +977,6 @@ vg_mldsa_inv_ntt:
 	vmuluwm %v1, %v6, %v2
 	vmuluwm %v7, %v7, %v4
 	vsubuwm %v1, %v1, %v7
-	vsubuwm %v7, %v1, %v4
-	vminuw %v1, %v1, %v7
 	stxvd2x 32, %r5, %r9
 	stxvd2x 33, %r5, %r8
 	addi %r5, %r5, 16
