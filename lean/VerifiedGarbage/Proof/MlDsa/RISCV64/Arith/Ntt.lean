@@ -55,13 +55,13 @@ and bounded by a multiple of `q` that grows with each layer, as on x86-64
   (`Ntt.lean`); for `x < 15q` it is that sum and difference
   (`opB_values`), less than `2q` more than `x` and congruent to the
   specification's butterfly (`opB_bound`, `opB_residue`). A layer then
-  takes `Rel b` to `Rel (b + 2)` (`layerB_rel`): eight layers from `Rel 1`
-  end at `Rel 17`.
+  takes `Rel b` to `Rel (b + 2)` (`layerB_rel`): the seven layers before
+  the last, from `Rel 1`, end at `Rel 15`.
 * `opIB` is the inverse butterfly's, `(x + y, t)` for the reduced product
   `t` of the zeta and `x − y + 128q`: for `x, y < b q` with `b ≤ 128`, that
   sum and a product in `[0, 2q)` (`opIB_values`), so a layer takes `Rel b` to
-  `Rel 2b` (`layerIB_rel`), and eight layers from `Rel 1` end at `Rel 256`,
-  every coefficient less than `256 q < 2³¹`.
+  `Rel 2b` (`layerIB_rel`), and the seven layers before the last, from
+  `Rel 1`, end at `Rel 128`, every coefficient less than `128 q < 2³⁰`.
 -/
 
 @[expose] public section
@@ -353,9 +353,10 @@ nested loops of `layerB`, `layF` and `blockN` on words
 `FInv`) saying which words `f` holds (`LP`); the butterfly is symbolically
 executed once for any (aligned) pointers (`bfly_ok`), and stores the words
 `opB` gives (`lp_bfly`). Layer `ℓ` has `len = 128 / 2^ℓ` and `2^ℓ` blocks.
-The eight layers leave words less than `17 q` congruent to `NTT f`
-(`nttLB_rel`), which the last loop reduces, coefficient by coefficient
-(`CInv`, `cstep`).
+The first seven layers leave words less than `15 q` congruent to the
+specification's (`nttLB_rel`); the last layer's loop (`LastInv`, `laststep`)
+stores `opB`'s values reduced (`opBC`, `opBC_values`), the coefficients of
+`NTT f` (`last_full`).
 -/
 
 @[expose] public section
@@ -679,10 +680,13 @@ theorem nttLB_rel (f : Poly) : ∀ ℓ ≤ 8, Rel (2 * ℓ + 1) (nttLB ℓ (lift
     exact layerB_rel (by omega_arith) (nttLB_rel f ℓ (by omega_arith)) (len_mem ℓ (by omega_arith))
 
 /-- What the layers' loops count: layer `ℓ` has `len = 128 >>> ℓ` and `2^ℓ`
-blocks, and its code is the `ℓ`-th of `nttOffs`. -/
+blocks. -/
 theorem layer_facts : ∀ ℓ < 8, 0 < 128 >>> ℓ ∧ (128 >>> ℓ) * 2 ^ ℓ = 128 ∧ 0 < 2 ^ ℓ ∧
-    2 ^ ℓ + 2 ^ ℓ = 2 ^ (ℓ + 1) ∧ 128 / (128 >>> ℓ) = 2 ^ ℓ ∧ 4 * (128 >>> ℓ) < 2048 ∧
-    nttOffs.drop ℓ = 4 * (128 >>> ℓ) :: nttOffs.drop (ℓ + 1) := by
+    2 ^ ℓ + 2 ^ ℓ = 2 ^ (ℓ + 1) ∧ 128 / (128 >>> ℓ) = 2 ^ ℓ ∧ 4 * (128 >>> ℓ) < 2048 := by
+  decide
+
+/-- The code of layer `ℓ` but the last is the `ℓ`-th of `nttOffs`. -/
+theorem offs_facts : ∀ ℓ < 7, nttOffs.drop ℓ = 4 * (128 >>> ℓ) :: nttOffs.drop (ℓ + 1) := by
   decide
 
 section
@@ -706,7 +710,7 @@ structure LInv (s₀ : State) (m₁ : Mem) (ℓ : Nat) (s : State) : Prop where
 theorem lstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) {ℓ : Nat} (hℓ : ℓ < 8) {s : State}
     (h : LInv s₀ m₁ ℓ s) :
     WP isa (nttLayerCode (4 * (128 >>> ℓ))) s (LInv s₀ m₁ (ℓ + 1)) := by
-  obtain ⟨f1, f2, f3, f4, f5, f6, -⟩ := layer_facts ℓ hℓ
+  obtain ⟨f1, f2, f3, f4, f5, f6⟩ := layer_facts ℓ hℓ
   refine WP.seq (WP.mono (lpre_ok h.env.a0)
     fun s₁ ⟨r5, r3, r4, r8, r9, r12, kp, m, rd, wr, sp⟩ => ?_)
   have h₁ : BInv s₀ m₁ (nttLB ℓ (lift (P s₀))) (128 >>> ℓ) (2 ^ ℓ) 0 s₁ := by
@@ -722,16 +726,17 @@ theorem lstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁)
     exact (congrArg (fun b => LP s₂.mem (F s₀) (VG.Proof.MlDsa.Arith.Lazy.layF fblk (nttLB ℓ (lift (P s₀)))
       (128 >>> ℓ) (fun c => 128 / (128 >>> ℓ) + c) b)) f5).mpr h₂.poly
 
-/-- The layers from `ℓ` on. -/
+/-- The layers from `ℓ` on, but the last. -/
 theorem layers_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) :
-    ∀ j ℓ, ℓ + j = 8 → ∀ s, LInv s₀ m₁ ℓ s → WP isa (layers nttLayerCode (nttOffs.drop ℓ)) s (LInv s₀ m₁ 8)
+    ∀ j ℓ, ℓ + j = 7 → ∀ s, LInv s₀ m₁ ℓ s → WP isa (layers nttLayerCode (nttOffs.drop ℓ)) s (LInv s₀ m₁ 7)
   | 0, ℓ, h, s, hs => by
-    obtain rfl : ℓ = 8 := by omega_using [h]
+    obtain rfl : ℓ = 7 := by omega_using [h]
     exact WP.block_nil hs
   | j + 1, ℓ, h, s, hs => by
-    have hℓ : ℓ < 8 := by omega_using [h]
-    rw [(layer_facts ℓ hℓ).2.2.2.2.2.2]
-    exact WP.seq (WP.mono (lstep hp hm hℓ hs) fun s' h' => layers_ok hp hm j (ℓ + 1) (by omega_using [h]) s' h')
+    have hℓ : ℓ < 7 := by omega_using [h]
+    rw [offs_facts ℓ hℓ]
+    exact WP.seq (WP.mono (lstep hp hm (by omega_using [hℓ]) hs) fun s' h' =>
+      layers_ok hp hm j (ℓ + 1) (by omega_using [h]) s' h')
 
 /-! ## Setup and the end -/
 
@@ -779,123 +784,205 @@ theorem setup_ok {s₀ : State} (hp : Pre s₀) :
     by rw [r4, e .a1 (by decide)]; rfl, m ▸ lp_lift hm.poly⟩⟩
   rw [kp r hr, e r (by revert r hr; decide)]
 
-/-! ## The reduction -/
+/-! ## The last layer -/
 
-/-- The first `i` words of `W` reduced modulo `q`. -/
-def canonN (W : LPoly) (i : Nat) : LPoly :=
-  (List.range i).foldl (fun w j => w.set! j (Fin.ofNat _ (w[j]!.val % q))) W
+/-- What the last layer's butterfly stores: `opB`'s values, reduced modulo `q`. -/
+def opBC (x y : VG.Proof.MlDsa.Arith.Lazy.Word) (z : Zq) :
+    VG.Proof.MlDsa.Arith.Lazy.Word × VG.Proof.MlDsa.Arith.Lazy.Word :=
+  (toW (red (w64 x + barv (z64 z * w64 y))), toW (red (w64 x - barv (z64 z * w64 y) + 16760834)))
 
-theorem canonN_zero (W : LPoly) : canonN W 0 = W := rfl
+/-- The last layer's butterflies of a block, on words. -/
+abbrev fblkC : LPoly → Nat → Nat → Nat → Nat → LPoly := fun f len k st t =>
+  VG.Proof.MlDsa.Arith.Lazy.blockN (VG.Proof.MlDsa.Arith.Lazy.bfly opBC) f len (zetas k) st t
 
-/-- A word reduced modulo `q`, as `reduce` stores it. -/
-theorem red_store (x : VG.Proof.MlDsa.Arith.Lazy.Word) :
-    ((red (w64 x)).setWidth 32).toNat = (Fin.ofNat 4294967296 (x.val % q) : VG.Proof.MlDsa.Arith.Lazy.Word).val := by
-  have hx := x.isLt
-  have hq : x.val % q < 2 ^ 32 := Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)
-  have hw : (w64 x).toNat = x.val := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [])
-  rw [BitVec.toNat_setWidth, red_toNat, hw, Fin.val_ofNat, Nat.mod_eq_of_lt hq]
+/-- `opBC` is `opB` reduced: for `x < 15 q`, its values are `opB`'s modulo `q`. -/
+theorem opBC_values (x y : VG.Proof.MlDsa.Arith.Lazy.Word) (z : Zq) (hx : x.val < 15 * q) :
+    (opBC x y z).1.val = (opB x y z).1.val % q ∧ (opBC x y z).2.val = (opB x y z).2.val % q := by
+  have hx' : (w64 x).toNat = x.val := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by have := x.isLt; omega_using [])
+  have hx2 : x.val < 15 * 8380417 := hx
+  have ht2 : (barv (z64 z * w64 y)).toNat < 2 * 8380417 := barv_lt _
+  have e1 : (w64 x + barv (z64 z * w64 y)).toNat < 4294967296 := by
+    rw [BitVec.toNat_add, hx']; exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (by omega_using [hx2, ht2])
+  have e2 : (w64 x - barv (z64 z * w64 y) + 16760834).toNat < 4294967296 := by
+    have e : (w64 x - barv (z64 z * w64 y) + 16760834).toNat =
+        x.val + 16760834 - (barv (z64 z * w64 y)).toNat := by
+      generalize w64 x = X at hx' ⊢
+      generalize barv (z64 z * w64 y) = T at ht2 ⊢
+      bv_omega
+    rw [e]; omega_using [hx2]
+  have lt : ∀ v : Nat, v % q < 4294967296 := fun v =>
+    Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)
+  have r1 : (opBC x y z).1.val = (w64 x + barv (z64 z * w64 y)).toNat % q := by
+    show (red _).toNat % 4294967296 = _
+    rw [red_toNat]; exact Nat.mod_eq_of_lt (lt _)
+  have r2 : (opBC x y z).2.val = (w64 x - barv (z64 z * w64 y) + 16760834).toNat % q := by
+    show (red _).toNat % 4294967296 = _
+    rw [red_toNat]; exact Nat.mod_eq_of_lt (lt _)
+  have o1 : (opB x y z).1.val = (w64 x + barv (z64 z * w64 y)).toNat := by
+    show _ % 4294967296 = _
+    exact Nat.mod_eq_of_lt e1
+  have o2 : (opB x y z).2.val = (w64 x - barv (z64 z * w64 y) + 16760834).toNat := by
+    show _ % 4294967296 = _
+    exact Nat.mod_eq_of_lt e2
+  rw [r1, r2, o1, o2]
+  exact ⟨rfl, rfl⟩
 
-theorem canonN_succ (W : LPoly) (i : Nat) :
-    canonN W (i + 1) = (canonN W i).set! i (Fin.ofNat _ ((canonN W i)[i]!.val % q)) :=
-  foldl_range_succ _ _ _
+theorem opBC_residue (x y : VG.Proof.MlDsa.Arith.Lazy.Word) (z : Zq) (hx : x.val < 15 * q) :
+    (opBC x y z).1.val = (residue x + z * residue y).val ∧
+    (opBC x y z).2.val = (residue x - z * residue y).val := by
+  have hv := opBC_values x y z hx
+  have hr := Lazy.opB_residue x y z hx
+  rw [← hr.1, ← hr.2, hv.1, hv.2]
+  exact ⟨rfl, rfl⟩
 
-theorem canonN_get (W : LPoly) : ∀ i ≤ n, ∀ j < n,
-    (canonN W i)[j]! = if j < i then Fin.ofNat _ (W[j]!.val % q) else W[j]!
-  | 0, _, j, _ => by rw [ite_eq_right (Nat.not_lt_zero j)]; rfl
-  | i + 1, hi, j, hj => by
-    have ih := canonN_get W i (by omega_arith)
-    rw [canonN_succ]
-    by_cases e : i = j
-    · subst e
-      rw [VG.Proof.MlDsa.Arith.Lazy.getElem!_set!_self _ hj, ih i hj, ite_eq_right (Nat.lt_irrefl i),
-        ite_eq_left (Nat.lt_succ_self i)]
-    · rw [VG.Proof.MlDsa.Arith.Lazy.getElem!_set!_ne _ hj e, ih j hj]
-      by_cases hji : j < i
-      · rw [ite_eq_left hji, ite_eq_left (by omega_arith)]
-      · rw [ite_eq_right hji, ite_eq_right (by omega_arith)]
+theorem lastBlk_ok : VG.Proof.MlDsa.Arith.Lazy.BlkOk fblkC opBC := VG.Proof.MlDsa.Arith.Lazy.block_ok opBC
 
-/-- After `i` words of `W` reduced. -/
-structure CInv (s₀ : State) (m₁ : Mem) (W : LPoly) (i : Nat) (s : State) : Prop where
-  env : Env 16760834 s₀ m₁ s
-  a2 : s.gpr .a2 = F s₀ + BitVec.ofNat 64 (4 * i)
-  t1 : s.gpr .t1 = BitVec.ofNat 64 (256 - i)
-  poly : LP s.mem (F s₀) (canonN W i)
+/-- After seven layers, words less than `15 q` congruent to the
+specification's; the last layer reduced: the specification's NTT. -/
+theorem last_full {m : Mem} {p : Addr} {W : LPoly} {f : Poly} (hr : Rel 15 W f)
+    (h : LP m p (VG.Proof.MlDsa.Arith.Lazy.layF fblkC W 1 (fun c => 128 + c) 128)) :
+    PolyIs m p (nttLayer f 1) := polyIs_of_toNat fun i hi => by
+  have hi' : i < 256 := by rw [n_eq] at hi; exact hi
+  rw [h i hi, VG.Proof.MlDsa.Arith.Lazy.layF_get lastBlk_ok W (by decide) _ (by decide) hi',
+    Lazy.nttLayer_eq, VG.Proof.MlDsa.Arith.layF_get VG.Proof.MlDsa.Arith.nttBlk_ok f (by decide) _ (by decide) hi']
+  simp only [ite_eq_left (show i < 2 * 1 * 128 by omega_arith), show 128 / 1 = 128 from rfl]
+  by_cases e : i % (2 * 1) < 1
+  · simp only [ite_eq_left e]
+    have h0 := hr i hi'
+    have h1 := hr (i + 1) (by omega_arith)
+    rw [(opBC_residue _ _ _ h0.1).1, h0.2, h1.2]
+  · simp only [ite_eq_right e]
+    have h0 := hr (i - 1) (by omega_arith)
+    have h1 := hr i hi'
+    rw [(opBC_residue _ _ _ h0.1).2, h0.2, h1.2]
+
+/-- A last-layer butterfly writes `f[j + 1]`, then `f[j]`. -/
+theorem lp_bflyC {m : Mem} {F : Addr} {W : LPoly} (h : LP m F W) {j : Nat}
+    (hj : j + 1 < n) (z : Zq) {v₁ v₂ : BitVec 32} (h₁ : v₁.toNat = (opBC W[j]! W[j + 1]! z).2.val)
+    (h₂ : v₂.toNat = (opBC W[j]! W[j + 1]! z).1.val) :
+    LP ((m.writeW (coeffAddr F (j + 1)) v₁).writeW (coeffAddr F j) v₂) F
+      (VG.Proof.MlDsa.Arith.Lazy.bfly opBC W j 1 z) :=
+  lp_writeW (lp_writeW h hj _ h₁) (by omega_arith) _ h₂
 
 section
-variable {s : State} {x c : BitVec 64}
+variable {s : State} {x x4 : BitVec 64}
 
-theorem canon_ok (h5 : s.gpr .a2 = x) (h8 : s.gpr .a5 = 2201172575745)
-    (h9 : s.gpr .a6 = 8380417) (h11 : s.gpr .t1 = c)
-    (ia : InRegions (s.rd ++ s.wr) x 4) (oa : InRegions s.wr x 4) (ax : x.toNat % 4 = 0) :
-    WP isa (.block canonBody) s fun s' =>
-      s'.gpr .a2 = x + 4 ∧ s'.gpr .t1 = c - 1 ∧ s'.gpr .a0 = s.gpr .a0 ∧
-      s'.gpr .a5 = 2201172575745 ∧ s'.gpr .a6 = 8380417 ∧ s'.gpr .t5 = s.gpr .t5 ∧
+/-- The last layer's body: the zeta, the butterfly, both coefficients
+reduced. -/
+theorem last_ok (h4 : s.gpr .a1 = x4) (h5 : s.gpr .a2 = x) (h8 : s.gpr .a5 = 2201172575745)
+    (h9 : s.gpr .a6 = 8380417) (h12 : s.gpr .t5 = 16760834)
+    (i4 : InRegions (s.rd ++ s.wr) x4 4) (a4 : x4.toNat % 4 = 0)
+    (ia : InRegions (s.rd ++ s.wr) x 4) (ib : InRegions (s.rd ++ s.wr) (x + BitVec.ofNat 64 4) 4)
+    (oa : InRegions s.wr x 4) (ob : InRegions s.wr (x + BitVec.ofNat 64 4) 4) (ax : x.toNat % 4 = 0)
+    (ay : (x + BitVec.ofNat 64 4).toNat % 4 = 0) :
+    WP isa (.block lastBody) s fun s' =>
+      s'.gpr .a1 = x4 + 4 ∧ s'.gpr .a2 = x + 8 ∧ s'.gpr .a0 = s.gpr .a0 ∧
+      s'.gpr .a5 = 2201172575745 ∧ s'.gpr .a6 = 8380417 ∧ s'.gpr .t5 = 16760834 ∧
       (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      s'.mem = s.mem.writeW x ((red ((s.mem.readW x 32).setWidth 64)).setWidth 32) := by
-  rw [show canonBody = ([.load .w .t2 .a2 0] : List Instr) ++ (reduce .t2 .t3 ++
-      ([.store .w .t2 .a2 0, .addi .a2 .a2 4, .addi .t1 .t1 (-1)] : List Instr)) by
-    simp only [canonBody, List.cons_append, List.nil_append]]
+      s'.mem = (s.mem.writeW (x + BitVec.ofNat 64 4) ((red ((s.mem.readW x 32).setWidth 64 -
+            barv ((s.mem.readW x4 32).setWidth 64 * (s.mem.readW (x + BitVec.ofNat 64 4) 32).setWidth 64) +
+              16760834)).setWidth 32)).writeW x
+          ((red ((s.mem.readW x 32).setWidth 64 +
+            barv ((s.mem.readW x4 32).setWidth 64 *
+              (s.mem.readW (x + BitVec.ofNat 64 4) 32).setWidth 64))).setWidth 32) := by
+  rw [show lastBody = ([.load .w .a4 .a1 0, .addi .a1 .a1 4, .load .w .t2 .a2 0, .load .w .t0 .a2 4,
+      .mul .t0 .a4 .t0] : List Instr) ++ (barrett .t0 .t3 ++ (([.sub .t3 .t2 .t0, .add .t3 .t3 .t5] : List Instr) ++
+      (reduce .t3 .t4 ++ (([.store .w .t3 .a2 4, .add .t2 .t2 .t0] : List Instr) ++ (reduce .t2 .t4 ++
+      ([.store .w .t2 .a2 0, .addi .a2 .a2 8] : List Instr)))))) by
+    simp only [lastBody, List.cons_append, List.nil_append, List.append_assoc]]
   refine WP.block_append ?_
-  crun [h5, ia, ax]
-  refine reduce_ok (by decide) (by decide) (by decide) (by simp [h8]) (by simp [h9])
-    fun s' k => ?_
-  have g := k.other
-  crun [kept, k.gpr, g, k.mem, k.rd, k.wr, k.sp, h5, h8, h9, h11, oa, ax,
+  crun [h4, h5, i4, a4, ia, ib, ax, ay]
+  refine barrett_ok (by decide) (by decide) (by simp [h8]) (by simp [h9]) fun s₁ k₁ => ?_
+  have g₁ := k₁.other
+  refine WP.block_append ?_
+  crun [k₁.gpr, g₁, h12]
+  refine reduce_ok (by decide) (by decide) (by decide) (by simp [g₁, h8]) (by simp [g₁, h9]) fun s₂ k₂ => ?_
+  have g₂ := k₂.other
+  refine WP.block_append ?_
+  crun [k₂.gpr, g₂, k₂.mem, k₂.rd, k₂.wr, k₁.mem, k₁.rd, k₁.wr, k₁.gpr, g₁, h5, ob, ay]
+  refine reduce_ok (by decide) (by decide) (by decide) (by simp [g₂, g₁, h8]) (by simp [g₂, g₁, h9])
+    fun s₃ k₃ => ?_
+  have g₃ := k₃.other
+  crun [kept, k₃.gpr, g₃, k₃.mem, k₃.rd, k₃.wr, k₃.sp, k₂.gpr, g₂, k₂.mem, k₂.rd, k₂.wr, k₂.sp,
+    k₁.gpr, g₁, k₁.mem, k₁.rd, k₁.wr, k₁.sp, h4, h5, h8, h9, h12, oa, ob, ax, ay,
     List.forall_mem_cons, List.not_mem_nil, false_imp_iff, List.cons_append, List.nil_append]
-  simp [Mem.writeW, Mem.readW, Mem.read]
+  all_goals simp [Mem.writeW, Mem.readW, Mem.read]
 
 end
 
-theorem cstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} {W : LPoly} {i : Nat} (hi : i < 256) {s : State}
-    (h : CInv s₀ m₁ W i s) :
-    WP isa (.block canonBody) s fun s' => CInv s₀ m₁ W (i + 1) s' ∧ (s'.gpr .t1 != 0) = decide (i + 1 ≠ 256) := by
-  have ca := coeff_contains (F s₀) (i := i) (by rw [n_eq]; omega_arith)
-  have va := h.poly i (by rw [n_eq]; omega_arith)
-  refine WP.mono (canon_ok h.a2 h.env.a5 h.env.a6 h.t1 (h.env.inR hp ca) (h.env.inW hp ca)
-    (align4_add hp.alF _))
-    fun s' ⟨r5, r11, r3, r8, r9, r12, kp, rd, wr, sp, m⟩ =>
-      ⟨⟨⟨r3.trans h.env.a0, r8, r9, r12.trans h.env.t5, fun r hr => (kp r hr).trans (h.env.kept r hr),
+theorem layF_zero (blk : LPoly → Nat → Nat → Nat → Nat → LPoly) (Q : LPoly) (len : Nat) (zi : Nat → Nat) :
+    VG.Proof.MlDsa.Arith.Lazy.layF blk Q len zi 0 = Q := rfl
+
+/-- After `c` butterflies of the last layer, from `Q`. -/
+structure LastInv (s₀ : State) (m₁ : Mem) (Q : LPoly) (c : Nat) (s : State) : Prop where
+  env : Env 16760834 s₀ m₁ s
+  a1 : s.gpr .a1 = S s₀ + BitVec.ofNat 64 (4 * (128 + c))
+  a2 : s.gpr .a2 = F s₀ + BitVec.ofNat 64 (4 * (2 * c))
+  poly : LP s.mem (F s₀) (VG.Proof.MlDsa.Arith.Lazy.layF fblkC Q 1 (fun c => 128 + c) c)
+
+theorem laststep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) {Q : LPoly} {c : Nat}
+    (hc : c < 128) {s : State} (h : LastInv s₀ m₁ Q c s) :
+    WP isa (.block lastBody) s fun s' =>
+      LastInv s₀ m₁ Q (c + 1) s' ∧ (s'.gpr .a2 != s'.gpr .a0) = decide (c + 1 ≠ 128) := by
+  have cS : (polyRegion (S s₀)).Contains (S s₀ + BitVec.ofNat 64 (4 * (128 + c))) 4 :=
+    Offset.contains_base _ (by omega_arith) (by omega_arith)
+  have vz : (s.mem.readW (S s₀ + BitVec.ofNat 64 (4 * (128 + c))) 32).setWidth 64 =
+      BitVec.ofNat 64 (zetas (128 + c)).val := by
+    have ez : zetaTab (128 + c) = (zetas (128 + c)).val := zetaNat_eq (128 + c)
+    rw [h.env.frame.readW cS (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.disj.symm)
+      (by decide), hm.tab _ (by omega_arith), ez,
+      setWidth64_ofNat (by have := val_lt (zetas (128 + c)); omega_arith)]
+  have ea : F s₀ + BitVec.ofNat 64 (4 * (2 * c)) = coeffAddr (F s₀) (2 * c) := rfl
+  have eb : F s₀ + BitVec.ofNat 64 (4 * (2 * c)) + BitVec.ofNat 64 4 = coeffAddr (F s₀) (2 * c + 1) := by
+    rw [ptr_add]; rfl
+  have ca := coeff_contains (F s₀) (i := 2 * c) (by rw [n_eq]; omega_arith)
+  have cb := coeff_contains (F s₀) (i := 2 * c + 1) (by rw [n_eq]; omega_arith)
+  have va := h.poly (2 * c) (by rw [n_eq]; omega_arith)
+  have vb := h.poly (2 * c + 1) (by rw [n_eq]; omega_arith)
+  have hL : VG.Proof.MlDsa.Arith.Lazy.layF fblkC Q 1 (fun c => 128 + c) (c + 1) =
+      VG.Proof.MlDsa.Arith.Lazy.bfly opBC (VG.Proof.MlDsa.Arith.Lazy.layF fblkC Q 1 (fun c => 128 + c) c)
+        (2 * c) 1 (zetas (128 + c)) := by
+    rw [VG.Proof.MlDsa.Arith.Lazy.layF, foldl_range_succ, ← VG.Proof.MlDsa.Arith.Lazy.layF,
+      show 2 * 1 * c = 2 * c by omega_arith]
+    rfl
+  refine WP.mono (last_ok h.a1 h.a2 h.env.a5 h.env.a6 h.env.t5 (h.env.inRS hp cS)
+    (align4_add (by have := hp.alS; omega_using [this]) _)
+    (by rw [ea]; exact h.env.inR hp ca) (by rw [eb]; exact h.env.inR hp cb)
+    (by rw [ea]; exact h.env.inW hp ca) (by rw [eb]; exact h.env.inW hp cb)
+    (align4_add hp.alF _) (by rw [eb]; exact align4_add hp.alF _))
+    fun s' ⟨r4, r5, r3, r8, r9, r12, kp, rd, wr, sp, m⟩ =>
+      ⟨⟨⟨r3.trans h.env.a0, r8, r9, r12, fun r hr => (kp r hr).trans (h.env.kept r hr),
         rd.trans h.env.rd, wr.trans h.env.wr, sp.trans h.env.sp, ?_⟩, ?_, ?_, ?_⟩, ?_⟩
-  · rw [m]; exact h.env.frame.writeW (List.mem_singleton_self _) _ ca
-  · rw [r5]; exact ptr_succ _ 4 _
-  · rw [r11]; exact count_sub hi
-  · rw [m, show F s₀ + BitVec.ofNat 64 (4 * i) = coeffAddr (F s₀) i from rfl, ← coeffAt_eq, w64_load va,
-      canonN_succ]
-    exact lp_writeW h.poly (by rw [n_eq]; omega_arith) _ (red_store _)
-  · rw [r11, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, count_sub hi]
-    exact count_nz hi (by omega_arith)
-
-/-- Words less than `17 q`, each reduced: the polynomial they are congruent to. -/
-theorem canon_full {m : Mem} {p : Addr} {W : LPoly} {f : Poly} (hr : Rel 17 W f) (h : LP m p (canonN W 256)) :
-    PolyIs m p f := polyIs_of_toNat fun i hi => by
-  have hi' : i < 256 := by rw [n_eq] at hi; exact hi
-  rw [h i hi, canonN_get W 256 (by rw [n_eq]) i hi, ite_eq_left hi', ← (hr i hi').2, Fin.val_ofNat, Fin.val_ofNat,
-    Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide : 0 < q)) (by decide : q ≤ 4294967296))]
-
-theorem cpre_ok {s : State} :
-    WP isa (.block [.addi .a2 .a0 (-1024), .li .t1 256]) s
-      fun s' => s'.gpr .a2 = s.gpr .a0 - 1024 ∧ s'.gpr .t1 = BitVec.ofNat 64 256 ∧ s'.gpr .a0 = s.gpr .a0 ∧
-        s'.gpr .a5 = s.gpr .a5 ∧ s'.gpr .a6 = s.gpr .a6 ∧ s'.gpr .t5 = s.gpr .t5 ∧
-        (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  crun [kept, List.forall_mem_cons, List.not_mem_nil, false_imp_iff]
-  all_goals decide
+  · rw [m, eb, ea]
+    exact (h.env.frame.writeW (List.mem_singleton_self _) _ cb).writeW (List.mem_singleton_self _) _ ca
+  · rw [r4, show 4 * (128 + (c + 1)) = 4 * (128 + c) + 4 by omega_arith]
+    exact ptr_add _ _ 4
+  · rw [r5, show 4 * (2 * (c + 1)) = 4 * (2 * c) + 8 by omega_arith]
+    exact ptr_add _ _ 8
+  · rw [m, eb, ea, vz, ← coeffAt_eq, ← coeffAt_eq, w64_load va, w64_load vb, hL]
+    exact lp_bflyC h.poly (by rw [n_eq]; omega_arith) _ (toW_store _) (toW_store _)
+  · rw [r5, r3, h.env.a0, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, ptr_add,
+      ptr_bne _ (by omega_arith) (by omega_arith)]
+    exact decide_eq_decide.mpr ⟨fun e e' => e (by omega_arith), fun e e' => e (by omega_arith)⟩
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa ntt s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       s.gpr .ra = s₀.gpr .ra ∧ PolyIs s.mem (F s₀) (Spec.MlDsa.ntt (P s₀)) := by
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hm, h₁⟩ => ?_)
-  refine WP.seq (WP.mono (layers_ok hp hm 8 0 rfl s₁ h₁) fun s h => ?_)
-  refine WP.seq (WP.mono cpre_ok fun s₂ ⟨r5, r11, r3, r8, r9, r12, kp, m, rd, wr, sp⟩ => ?_)
-  refine wp_loop_nz (CInv s₀ s₁.mem (nttLB 8 (lift (P s₀)))) (N := 256) (by decide)
-    (fun i hi s h => cstep hp hi h) (fun s' h' => ⟨fun r hr => h'.env.kept r (preserved_sub r hr), h'.env.sp,
+  refine WP.seq (WP.mono (layers_ok hp hm 7 0 rfl s₁ h₁) fun s h => ?_)
+  refine WP.seq (WP.mono (lpre_ok h.env.a0) fun s₂ ⟨r5, r3, r4, r8, r9, r12, kp, m, rd, wr, sp⟩ => ?_)
+  refine wp_loop_ne (LastInv s₀ s₁.mem (nttLB 7 (lift (P s₀)))) (N := 128) (by decide)
+    (fun c hc s h => laststep hp hm hc h) (fun s' h' => ⟨fun r hr => h'.env.kept r (preserved_sub r hr), h'.env.sp,
       h'.env.kept .ra (by decide), by
-        rw [ntt_eq_nttL]; exact canon_full (nttLB_rel (P s₀) 8 (by decide)) h'.poly⟩) ?_
-  refine ⟨⟨r3.trans h.env.a0, r8.trans h.env.a5, r9.trans h.env.a6, r12.trans h.env.t5,
+        rw [ntt_eq_nttL, show nttL 8 (P s₀) = nttLayer (nttL 7 (P s₀)) 1 from nttL_succ _ (by decide)]
+        exact last_full (nttLB_rel (P s₀) 7 (by decide)) h'.poly⟩) ?_
+  refine ⟨⟨r3, r8.trans h.env.a5, r9.trans h.env.a6, r12.trans h.env.t5,
     fun r hr => (kp r hr).trans (h.env.kept r hr), rd.trans h.env.rd,
-    wr.trans h.env.wr, sp.trans h.env.sp, m ▸ h.env.frame⟩, ?_, r11, ?_⟩
-  · rw [r5, h.env.a0, show (1024 : BitVec 64) = BitVec.ofNat 64 1024 from rfl, BitVec.add_sub_cancel]; simp
-  · rw [m, canonN_zero]; exact h.poly
+    wr.trans h.env.wr, sp.trans h.env.sp, m ▸ h.env.frame⟩, ?_, ?_, ?_⟩
+  · rw [r4, h.a1]
+  · rw [r5, show (1024 : BitVec 64) = BitVec.ofNat 64 1024 from rfl, BitVec.add_sub_cancel]; simp
+  · rw [m, layF_zero]; exact h.poly
 
 /-! ## Verified -/
 

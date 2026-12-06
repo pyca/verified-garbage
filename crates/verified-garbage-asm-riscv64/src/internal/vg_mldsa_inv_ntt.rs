@@ -69,18 +69,10 @@ bne a2, a0, 210b
 bne a2, a3, 213b
 .base64 "EwYGEA=="
 bne a2, a0, 212b
-.base64 "EwYFwA=="
+.base64 "LWcTBydmt2h/AJOIGAITBgXAkwYF4A=="
 214:
-.base64 "A+cFAPEVkwYGIA=="
-215:
-.base64 "g2MGAINiBiAzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjIFYgEQY="
-bne a2, a3, 215b
-.base64 "EwYGIA=="
-bne a2, a0, 214b
-.base64 "N2d/ABMHFwITBgXAEwMAEA=="
-216:
-.base64 "g2MGALOD4wIzvvMCMw4OA7ODw0GzgwNBE97zQzN+DgHykyMgdgARBn0T"
-bnez t1, 216b
+.base64 "g2MGAINiBiAzjlMAMw4eA7M+/gKzjg4DMw7eQTMODkGTXv5Ds/4OAXaeIyDGAbOCU0D6krMCVwKzvvICs44OA7OC0kGzggJBk97yQ7P+DgH2kiMgViARBg=="
+bne a2, a3, 214b
 .base64 "goA="
 .option pop"#,
     )

@@ -935,8 +935,6 @@ vg_mldsa_ntt:
 214:
 	lwu a4, 0(a1)
 	addi a1, a1, 4
-	addi a3, a2, 4
-215:
 	lwu t2, 0(a2)
 	lwu t0, 4(a2)
 	mul t0, a4, t0
@@ -945,27 +943,24 @@ vg_mldsa_ntt:
 	sub t0, t0, t3
 	sub t3, t2, t0
 	add t3, t3, t5
+	mulhu t4, t3, a5
+	mul t4, t4, a6
+	sub t3, t3, t4
+	sub t3, t3, a6
+	srai t4, t3, 63
+	and t4, t4, a6
+	add t3, t3, t4
 	sw t3, 4(a2)
 	add t2, t2, t0
-	sw t2, 0(a2)
-	addi a2, a2, 4
-	bne a2, a3, 215b
-	addi a2, a2, 4
-	bne a2, a0, 214b
-	addi a2, a0, -1024
-	addi t1, zero, 256
-216:
-	lwu t2, 0(a2)
-	mulhu t3, t2, a5
-	mul t3, t3, a6
-	sub t2, t2, t3
+	mulhu t4, t2, a5
+	mul t4, t4, a6
+	sub t2, t2, t4
 	sub t2, t2, a6
-	srai t3, t2, 63
-	and t3, t3, a6
-	add t2, t2, t3
+	srai t4, t2, 63
+	and t4, t4, a6
+	add t2, t2, t4
 	sw t2, 0(a2)
-	addi a2, a2, 4
-	addi t1, t1, -1
-	bnez t1, 216b
+	addi a2, a2, 8
+	bne a2, a0, 214b
 	ret
 	.option pop
