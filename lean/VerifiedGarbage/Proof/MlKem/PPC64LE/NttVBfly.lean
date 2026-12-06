@@ -419,12 +419,11 @@ structure Kept2 (s s' : State) : Prop where
 /-- A step of the last layer: the rows `R` and `T` of four coefficients and
 the zetas `Z` (`ζ'ₖ, ζₖ, ζ'ₖ₊₁, ζₖ₊₁`). -/
 theorem body2_ok {s : State} {R T Z : BitVec 128}
-    (iz : InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r7) 16)
+    (iz : exec zload s = some (s.writeV .v11 Z))
     (ia : InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .r5) 16)
     (ib : InRegions (s.rd ++ s.wr) (s.gpr .r3 + (s.gpr .r5 + BitVec.ofNat 64 16)) 16)
     (oa : InRegions s.wr (s.gpr .r3 + s.gpr .r5) 16)
     (ob : InRegions s.wr (s.gpr .r3 + (s.gpr .r5 + BitVec.ofNat 64 16)) 16)
-    (eZ : swapDwords (s.mem.read (s.gpr .r4 + s.gpr .r7) 16) = Z)
     (eR : swapDwords (s.mem.read (s.gpr .r3 + s.gpr .r5) 16) = R)
     (eT : swapDwords (s.mem.read (s.gpr .r3 + (s.gpr .r5 + BitVec.ofNat 64 16)) 16) = T)
     (hR : ∀ i < 4, (vword R i).toNat < 3329) (hT : ∀ i < 4, (vword T i).toNat < 3329)
@@ -444,13 +443,13 @@ theorem body2_ok {s : State} {R T Z : BitVec 128}
       s'.gpr .r10 = s.gpr .r10 - 1 ∧ Kept2 s s' := by
   rw [vbfly2Body, WP.block_append_iff, WP.block_append_iff]
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, exec_perm, exec_lxvd2x .v11 .r4 .r7 s (by decide) iz,
+  simp only [runBlock_cons, runStep_some, exec_perm, iz,
     exec_addi (show Reg.r5 ≠ .r0 by decide) (show 16 < 2 ^ 15 by decide)]
   rw [exec_lxvd2x .v8 .r3 .r5 _ (by decide) (by exact ia), runStep_some, runBlock_cons,
     exec_lxvd2x .v9 .r3 .r6 _ (by decide) (by exact ib), runStep_some, runBlock_cons, exec_perm, runStep_some,
     runBlock_cons, exec_perm, runStep_some, runBlock_nil]
   refine ⟨_, rfl, ?_⟩
-  simp only [vpr_writeV, vpr_write, reduceCtorEq, ite_true, ite_false, eZ, h2, h3, h12, h13]
+  simp only [vpr_writeV, vpr_write, reduceCtorEq, ite_true, ite_false, h2, h3, h12, h13]
   refine WP.mono (vbfly_ok ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, ?_, ?_⟩)
     fun s₂ ⟨h6, h7, hv⟩ => ?_
   · simp only [vpr_writeV, vpr_write, mem_writeV, gpr_writeV, RegUpd.mem_write, RegUpd.gpr_write, eR, eT, reduceCtorEq, ite_true, ite_false]
@@ -588,12 +587,11 @@ theorem ibody_ok {s : State} (ia : InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .
 coefficients and the zetas `Z` (`ζ'ₖ, ζₖ, ζ'ₖ₊₁, ζₖ₊₁`), `ζₖ` that of `T`'s
 block and `ζₖ₊₁` that of `R`'s. -/
 theorem ibody2_ok {s : State} {R T Z : BitVec 128}
-    (iz : InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r7) 16)
+    (iz : exec zload s = some (s.writeV .v11 Z))
     (ia : InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .r5) 16)
     (ib : InRegions (s.rd ++ s.wr) (s.gpr .r3 + (s.gpr .r5 + BitVec.ofNat 64 16)) 16)
     (oa : InRegions s.wr (s.gpr .r3 + s.gpr .r5) 16)
     (ob : InRegions s.wr (s.gpr .r3 + (s.gpr .r5 + BitVec.ofNat 64 16)) 16)
-    (eZ : swapDwords (s.mem.read (s.gpr .r4 + s.gpr .r7) 16) = Z)
     (eR : swapDwords (s.mem.read (s.gpr .r3 + s.gpr .r5) 16) = R)
     (eT : swapDwords (s.mem.read (s.gpr .r3 + (s.gpr .r5 + BitVec.ofNat 64 16)) 16) = T)
     (hR : ∀ i < 4, (vword R i).toNat < 3329) (hT : ∀ i < 4, (vword T i).toNat < 3329)
@@ -613,13 +611,13 @@ theorem ibody2_ok {s : State} {R T Z : BitVec 128}
       s'.gpr .r10 = s.gpr .r10 - 1 ∧ Kept2 s s' := by
   rw [vibfly2Body, WP.block_append_iff, WP.block_append_iff]
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, exec_perm, exec_lxvd2x .v11 .r4 .r7 s (by decide) iz,
+  simp only [runBlock_cons, runStep_some, exec_perm, iz,
     exec_addi (show Reg.r5 ≠ .r0 by decide) (show 16 < 2 ^ 15 by decide)]
   rw [exec_lxvd2x .v8 .r3 .r5 _ (by decide) (by exact ia), runStep_some, runBlock_cons,
     exec_lxvd2x .v9 .r3 .r6 _ (by decide) (by exact ib), runStep_some, runBlock_cons, exec_perm, runStep_some,
     runBlock_cons, exec_perm, runStep_some, runBlock_nil]
   refine ⟨_, rfl, ?_⟩
-  simp only [vpr_writeV, vpr_write, reduceCtorEq, ite_true, ite_false, eZ, h2, h3, h12, h13]
+  simp only [vpr_writeV, vpr_write, reduceCtorEq, ite_true, ite_false, h2, h3, h12, h13]
   refine WP.mono (vibfly_ok ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, ?_, ?_⟩)
     fun s₂ ⟨h6, h7, hv⟩ => ?_
   · simp only [vpr_writeV, vpr_write, mem_writeV, gpr_writeV, RegUpd.mem_write, RegUpd.gpr_write, eR, eT, reduceCtorEq, ite_true, ite_false]

@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 
 /-!
 # ML-KEM on PPC64LE: `vg_mlkem_inv_ntt`
@@ -28,7 +29,7 @@ namespace VG.Proof.MlKem.PPC64LE.NttInv
 open VG VG.PPC64LE VG.Impl.MlKem.PPC64LE
 open VG.Spec.MlKem
 open VG.Proof.MlKem.PPC64LE.VBfly
-open VG.Proof.MlKem.PPC64LE.Ntt (F S P Pre VSetup VEnv VEnv.write VEnv.rowR VEnv.rowW VEnv.rowZ VEnv.zrow
+open VG.Proof.MlKem.PPC64LE.Ntt (F S P Pre VSetup VEnv VEnv.write VEnv.rowR VEnv.rowW zv_words exec_zload
   pres_ne toNat_zp add_ofNat sub_nz lsr4 vsetup_ok Consts vconst_ok VC exec_splat1 exec_splat0' exec_splat0
   satState)
 
@@ -37,9 +38,9 @@ theorem sub_ofNat {a b : Nat} (h : b ≤ a) : BitVec.ofNat 64 a - BitVec.ofNat 6
 
 /-- What every loop keeps survives `vconst` into `v4` or `v5`. -/
 theorem venv_vc {s₀ : State} {m₁ : Mem} {s s' : State} (h : VEnv s₀ m₁ s) {d : VReg} (hd : d = .v4 ∨ d = .v5)
-    (hc : VC [d, .v15] s s') : VEnv s₀ m₁ s' := by
+    (hc : VC [d, .v15] s s') (sy : s'.syms = s.syms) : VEnv s₀ m₁ s' := by
   have v : ∀ r, r ≠ d → r ≠ .v15 → s'.vpr r = s.vpr r := fun r h1 h2 => hc.v r (by simp [h1, h2])
-  refine ⟨(hc.g _ (by decide) (by decide)).trans h.r3, (hc.g _ (by decide) (by decide)).trans h.r4,
+  refine ⟨(hc.g _ (by decide) (by decide)).trans h.r3, by rw [hc.g _ (by decide) (by decide), sy]; exact h.r4,
     fun r hr => ?_, ?_, hc.lr.trans h.lr, hc.rd.trans h.rd, hc.wr.trans h.wr, hc.sp.trans h.sp,
     hc.mem ▸ h.frame⟩
   · obtain ⟨-, -, -, -, -, -, n11, n12⟩ := pres_ne r hr
@@ -59,28 +60,26 @@ structure QInv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
   r10 : s.gpr .r10 = BitVec.ofNat 64 (32 - i)
   poly : PolyIs s.mem (F s₀) (nttInvLayerN (P s₀) 2 (2 * i))
 
-theorem qstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : VSetup s₀ m₁) {i : Nat} (hi : i < 32) {s : State}
+theorem qstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} {i : Nat} (hi : i < 32) {s : State}
     (h : QInv s₀ m₁ i s) :
     WP isa (.block vibfly2Body) s fun s' => QInv s₀ m₁ (i + 1) s' ∧ (s'.gpr .r10 != 0) = decide (i + 1 ≠ 32) := by
-  have ez : s.gpr .r4 + s.gpr .r7 = S s₀ + BitVec.ofNat 64 (8 * (126 - 2 * i)) := by rw [h.env.r4, h.r7]
   have eA : s.gpr .r3 + s.gpr .r5 = coeffAddr (F s₀) (4 * (2 * i)) := by
     rw [h.env.r3, h.r5]; exact congrArg (F s₀ + ·) (congrArg _ (by omega_using []))
   have eB : s.gpr .r3 + (s.gpr .r5 + BitVec.ofNat 64 16) = coeffAddr (F s₀) (4 * (2 * i) + 4) := by
     rw [h.env.r3, h.r5, add_ofNat]; exact congrArg (F s₀ + ·) (congrArg _ (by omega_using []))
-  obtain ⟨z1, z0, z3, z2⟩ := h.env.zrow hp hm (k := 126 - 2 * i) (by omega_using [])
-  rw [← ez] at z1 z0 z3 z2
-  refine WP.mono (ibody2_ok (ez ▸ h.env.rowZ hp (by omega_using [])) (eA ▸ h.env.rowR hp (by omega_using [hi]))
-    (eB ▸ h.env.rowR hp (by omega_using [hi])) (eA ▸ h.env.rowW hp (by omega_using [hi])) (eB ▸ h.env.rowW hp (by omega_using [hi])) rfl rfl rfl
+  obtain ⟨z1, z0, z3, z2⟩ := zv_words (k := 126 - 2 * i) (by omega_using [])
+  refine WP.mono_syms (ibody2_ok (exec_zload h.env.r4 (by omega_using []) h.r7) (eA ▸ h.env.rowR hp (by omega_using [hi]))
+    (eB ▸ h.env.rowR hp (by omega_using [hi])) (eA ▸ h.env.rowW hp (by omega_using [hi])) (eB ▸ h.env.rowW hp (by omega_using [hi])) rfl rfl
     (fun j hj => by rw [eA, row_lane h.poly (by omega_using [hi]) hj, toNat_val32]; exact val_lt _)
     (fun j hj => by rw [eB, row_lane h.poly (by omega_using [hi]) hj, toNat_val32]; exact val_lt _)
     (by rw [z1, toNat_val32]; exact val_lt _) (by rw [z3, toNat_val32]; exact val_lt _)
     (by rw [z0, z1, toNat_zp, toNat_val32]) (by rw [z2, z3, toNat_zp, toNat_val32])
     h.env.c.v0 h.env.c.v1 h.env.c.v2 h.env.c.v3 h.env.c.v12 h.env.c.v13)
-    fun s' ⟨A, B, hA, hB, m, r5, r7, r10, kp⟩ => ⟨⟨⟨?_, ?_, fun r hr => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
+    fun s' ⟨A, B, hA, hB, m, r5, r7, r10, kp⟩ sy => ⟨⟨⟨?_, ?_, fun r hr => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
       kp.lr.trans h.env.lr, kp.rd.trans h.env.rd, kp.wr.trans h.env.wr, kp.sp.trans h.env.sp, ?_⟩,
       ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [kp.g _ (by decide) (by decide) (by decide) (by decide), h.env.r3]
-  · rw [kp.g _ (by decide) (by decide) (by decide) (by decide), h.env.r4]
+  · rw [kp.g _ (by decide) (by decide) (by decide) (by decide), h.env.r4, sy]
   · obtain ⟨-, n5, n6, n7, -, n10, -⟩ := pres_ne r hr
     rw [kp.g r n5 n6 n7 n10, h.env.kept r hr]
   · rw [kp.v _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
@@ -131,17 +130,17 @@ theorem fstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} {R7 : BitVec 64} {Q : 
   have ht : 4 * g + 4 ≤ len := by omega_using [hg]
   have eA : s.gpr .r3 + s.gpr .r5 = coeffAddr (F s₀) (st + 4 * g) := by rw [h.env.r3, h.r5]
   have eB : s.gpr .r3 + s.gpr .r6 = coeffAddr (F s₀) (st + 4 * g + len) := by rw [h.env.r3, h.r6]
-  refine WP.mono (ibody_ok (eA ▸ h.env.rowR hp (by omega_using [hs, hg])) (eB ▸ h.env.rowR hp (by omega_using [hs, hg]))
+  refine WP.mono_syms (ibody_ok (eA ▸ h.env.rowR hp (by omega_using [hs, hg])) (eB ▸ h.env.rowR hp (by omega_using [hs, hg]))
     (eA ▸ h.env.rowW hp (by omega_using [hs, hg])) (eB ▸ h.env.rowW hp (by omega_using [hs, hg]))
     (fun i hi => by rw [eA, row_lane h.poly (by omega_using [hs, hg]) hi, toNat_val32]; exact val_lt _)
     (fun i hi => by rw [eB, row_lane h.poly (by omega_using [hs, hg]) hi, toNat_val32]; exact val_lt _)
     (fun i hi => by rw [h.v4 i hi, toNat_val32]; exact val_lt _)
     (fun i hi => by rw [h.v5 i hi, h.v4 i hi, toNat_zp, toNat_val32]) h.env.c.v0 h.env.c.v1)
-    fun s' ⟨A, B, hA, hB, m, r5, r6, r10, kp⟩ => ⟨⟨⟨?_, ?_, fun r hr => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
+    fun s' ⟨A, B, hA, hB, m, r5, r6, r10, kp⟩ sy => ⟨⟨⟨?_, ?_, fun r hr => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
       kp.lr.trans h.env.lr, kp.rd.trans h.env.rd, kp.wr.trans h.env.wr, kp.sp.trans h.env.sp, ?_⟩,
       ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, fun i hi => ?_, ?_⟩, ?_⟩
   · rw [kp.g _ (by decide) (by decide) (by decide), h.env.r3]
-  · rw [kp.g _ (by decide) (by decide) (by decide), h.env.r4]
+  · rw [kp.g _ (by decide) (by decide) (by decide), h.env.r4, sy]
   · obtain ⟨-, n5, n6, -, -, n10, -⟩ := pres_ne r hr
     rw [kp.g r n5 n6 n10, h.env.kept r hr]
   · rw [kp.v _ (by decide) (by decide) (by decide) (by decide) (by decide), h.env.c.v0]
@@ -176,7 +175,7 @@ structure BInv (s₀ : State) (m₁ : Mem) (Q : Poly) (len : Nat) (c : Nat) (s :
   r9 : s.gpr .r9 = BitVec.ofNat 64 (4 * len)
   poly : PolyIs s.mem (F s₀) (nttInvLayerN Q len c)
 
-theorem bstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : VSetup s₀ m₁) {Q : Poly} {len nb c : Nat}
+theorem bstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} {Q : Poly} {len nb c : Nat}
     (h4 : 4 ≤ len) (hl4 : len % 4 = 0) (hnb : len * nb = 128) (hc : c < nb) {s : State}
     (h : BInv s₀ m₁ Q len c s) :
     WP isa viblockCode s fun s' => BInv s₀ m₁ Q len (c + 1) s' ∧ (s'.gpr .r0 != 0) = decide (c + 1 ≠ nb) := by
@@ -188,10 +187,9 @@ theorem bstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : VSetup s₀ m₁
     have := Nat.mul_le_mul_left len (show c + 1 ≤ nb from hc)
     rw [Nat.mul_assoc]; omega_using [hnb, this]
   have hk : 256 / len - 1 - c + 1 < 128 := by omega_using [hdiv, hnb32]
-  have ez : s.gpr .r4 + s.gpr .r7 = S s₀ + BitVec.ofNat 64 (8 * (256 / len - 1 - c)) := by rw [h.env.r4, h.r7]
-  obtain ⟨z1, z0, -, -⟩ := h.env.zrow hp hm hk
+  obtain ⟨z1, z0, -, -⟩ := zv_words hk
   rw [viblockCode, WP.seq_iff]
-  refine WP.cons (exec_lxvd2x .v11 .r4 .r7 s (by decide) (ez ▸ h.env.rowZ hp hk)) ?_
+  refine WP.cons (exec_zload h.env.r4 (by omega_using [hk]) h.r7) ?_
   refine WP.cons (exec_splat1 _ _ _) (WP.cons (exec_splat0' _ _ _) ?_)
   refine WP.cons (exec_subi (by decide) (by decide)) (WP.cons exec_add ?_)
   refine WP.cons (exec_lsr_d (by decide)) (wp_nil ?_)
@@ -217,13 +215,13 @@ theorem bstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : VSetup s₀ m₁
       have key : 4 * (2 * len * (c + 1)) = 1024 ↔ c + 1 = nb := by
         rw [e8]
         constructor
-        · intro e; exact Nat.eq_of_mul_eq_mul_left hl (by omega_using [h4, hl4, hnb, hc, hl, hdiv, hlen, hnb32, hb, hk, ez, e5, e8, e])
-        · intro e; subst e; omega_using [h4, hl4, hl, hlen, hb, hk, ez, e5, e8, hnb, hc, hdiv, hnb32]
+        · intro e; exact Nat.eq_of_mul_eq_mul_left hl (by omega_using [h4, hl4, hnb, hc, hl, hdiv, hlen, hnb32, hb, hk, e5, e8, e])
+        · intro e; subst e; omega_using [h4, hl4, hl, hlen, hb, hk, e5, e8, hnb, hc, hdiv, hnb32]
       exact decide_eq_decide.mpr (not_congr key)
   · refine ⟨⟨?_, ?_, fun r hr => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, h.env.lr, h.env.rd, h.env.wr, h.env.sp,
       h.env.frame⟩, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, fun i hi => ?_, ?_⟩
     · simp only [RegUpd.gpr_write, gpr_writeV, reduceCtorEq, ite_false, h.env.r3]
-    · simp only [RegUpd.gpr_write, gpr_writeV, reduceCtorEq, ite_false, h.env.r4]
+    · simp only [RegUpd.gpr_write, gpr_writeV, reduceCtorEq, ite_false, h.env.r4, write_syms, syms_writeV]
     · obtain ⟨-, -, n6, n7, -, n10, -⟩ := pres_ne r hr
       simp only [RegUpd.gpr_write, gpr_writeV, n6, n7, n10, ite_false, h.env.kept r hr]
     · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_false, h.env.c.v0]
@@ -240,8 +238,8 @@ theorem bstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : VSetup s₀ m₁
     · simp only [RegUpd.gpr_write, gpr_writeV, reduceCtorEq, ite_false, h.r9]
     · simp only [RegUpd.gpr_write, gpr_writeV, reduceCtorEq, ite_false, ite_true, h.r9, Nat.sub_zero]
       exact lsr4 (by omega_using [hlen])
-    · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_false, ite_true, vword_ofVWords _ hi, ez, z1]
-    · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_false, ite_true, vword_ofVWords _ hi, ez, z0]
+    · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_false, ite_true, vword_ofVWords _ hi, z1]
+    · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_false, ite_true, vword_ofVWords _ hi, z0]
     · rw [Nat.mul_zero, nttInvBlockN_zero]; exact h.poly
 
 /-! ## Layers with `len ≥ 4` -/
@@ -263,7 +261,7 @@ structure LInv (s₀ : State) (m₁ : Mem) (ℓ : Nat) (s : State) : Prop where
   r9 : s.gpr .r9 = BitVec.ofNat 64 (4 * (2 <<< ℓ))
   poly : PolyIs s.mem (F s₀) (nttInvL ℓ (P s₀))
 
-theorem lstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : VSetup s₀ m₁) {i : Nat} (hi : i < 6) {s : State}
+theorem lstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} {i : Nat} (hi : i < 6) {s : State}
     (h : LInv s₀ m₁ (i + 1) s) :
     WP isa vilayerCode s fun s' => LInv s₀ m₁ (i + 1 + 1) s' ∧ (s'.gpr .r0 != 0) = decide (i + 1 ≠ 6) := by
   obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8⟩ := layer_facts i hi
@@ -271,7 +269,7 @@ theorem lstep {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : VSetup s₀ m₁
   refine WP.cons (exec_li (by decide)) (wp_nil ?_)
   rw [WP.seq_iff]
   refine wp_loop_nz (BInv s₀ m₁ (nttInvL (i + 1) (P s₀)) (2 <<< (i + 1))) f4
-    (fun c hc t ht => bstep hp hm f1 f2 f3 hc ht) (fun s₂ h₂ => ?_) ?_
+    (fun c hc t ht => bstep hp f1 f2 f3 hc ht) (fun s₂ h₂ => ?_) ?_
   · refine WP.cons (exec_lsl (by decide)) (WP.cons (exec_subi (by decide) (by decide)) (wp_nil ?_))
     refine ⟨⟨(h₂.env.write (by decide) (by decide) (by decide) _).write (by decide) (by decide) (by decide) _,
       ?_, ?_, ?_⟩, ?_⟩
@@ -307,10 +305,10 @@ theorem sstep {s₀ : State} (hp : Pre s₀) {m₁ m₂ : Mem} {R : Poly} (hR : 
   have eA : s.gpr .r3 + s.gpr .r5 = coeffAddr (F s₀) (4 * g) := by
     rw [h.env.r3, h.r5]; exact congrArg (F s₀ + ·) (congrArg _ (by omega_using []))
   have h4 : ∀ i < 4, (vword (s.vpr .v4) i).toNat = 3303 := fun i hi => by rw [h.v4, vword_fVec i hi]; rfl
-  refine WP.mono (sbody_ok (eA ▸ h.env.rowR hp (by omega_using [hg])) (eA ▸ h.env.rowW hp (by omega_using [hg]))
+  refine WP.mono_syms (sbody_ok (eA ▸ h.env.rowR hp (by omega_using [hg])) (eA ▸ h.env.rowW hp (by omega_using [hg]))
     (fun p hp => ?_) (fun i hi => by rw [h4 i hi]; decide)
     (fun i hi => by rw [h4 i hi, h.v5, vword_fpVec i hi]) h.env.c.v0 h.env.c.v1)
-    fun s' ⟨A, hA, m, r5, r10, kp⟩ => ⟨⟨⟨?_, ?_, fun r hr => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
+    fun s' ⟨A, hA, m, r5, r10, kp⟩ sy => ⟨⟨⟨?_, ?_, fun r hr => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
       kp.lr.trans h.env.lr, kp.rd.trans h.env.rd, kp.wr.trans h.env.wr, kp.sp.trans h.env.sp, ?_⟩,
       ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · have l := xor1_lt hp
@@ -318,7 +316,7 @@ theorem sstep {s₀ : State} (hp : Pre s₀) {m₁ m₂ : Mem} {R : Poly} (hR : 
       polyIs_coeffAt hR (by rw [n_eq]; omega_using [hg, l]), toNat_val32]
     exact val_lt _
   · rw [kp.g _ (by decide) (by decide) (by decide), h.env.r3]
-  · rw [kp.g _ (by decide) (by decide) (by decide), h.env.r4]
+  · rw [kp.g _ (by decide) (by decide) (by decide), h.env.r4, sy]
   · obtain ⟨-, n5, n6, -, -, n10, -⟩ := pres_ne r hr
     rw [kp.g r n5 n6 n10, h.env.kept r hr]
   · rw [kp.v _ (by decide) (by decide) (by decide) (by decide) (by decide), h.env.c.v0]
@@ -354,24 +352,25 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
   refine WP.mono (vsetup_ok hp) fun s₁ ⟨hm, he⟩ => ?_
   refine WP.cons (exec_li (by decide)) (WP.cons (exec_li (by decide)) (WP.cons (exec_li (by decide)) (wp_nil ?_)))
   rw [WP.seq_iff]
-  refine wp_loop_nz (QInv s₀ s₁.mem) (N := 32) (by decide) (fun i hi s h => qstep hp hm hi h)
+  refine wp_loop_nz (QInv s₀ s₁.mem) (N := 32) (by decide) (fun i hi s h => qstep hp hi h)
     (fun s₂ h₂ => ?_) ⟨((he.write (by decide) (by decide) (by decide) _).write (by decide) (by decide) (by decide)
       _).write (by decide) (by decide) (by decide) _, rfl, rfl, rfl,
       (by rw [Nat.mul_zero, nttInvLayerN_zero]; exact hm.poly)⟩
   rw [WP.seq_iff]
   refine WP.cons (exec_li (by decide)) (WP.cons (exec_li (by decide)) (wp_nil ?_))
   rw [WP.seq_iff]
-  refine wp_loop_nz (fun i => LInv s₀ s₁.mem (i + 1)) (N := 6) (by decide) (fun i hi s h => lstep hp hm hi h)
+  refine wp_loop_nz (fun i => LInv s₀ s₁.mem (i + 1)) (N := 6) (by decide) (fun i hi s h => lstep hp hi h)
     (fun s₃ h₃ => ?_) ⟨(h₂.env.write (by decide) (by decide) (by decide) _).write (by decide) (by decide)
       (by decide) _, rfl, rfl, (by rw [nttInvL_succ _ (by decide), nttInvLayer]; exact h₂.poly)⟩
   rw [WP.seq_iff]
   iterate 3 rw [WP.block_append_iff]
   refine WP.cons (exec_splat0 _) (wp_nil ?_)
   have z₀ : (s₃.writeV .v14 0).vpr .v14 = 0 := by rw [vpr_writeV]; rfl
-  refine WP.mono (vconst_ok .v4 fVec (by decide) (by decide) z₀) fun s₄ ⟨e₄, c₄⟩ => ?_
-  refine WP.mono (vconst_ok .v5 fpVec (by decide) (by decide) ((c₄.v .v14 (by decide)).trans z₀))
-    fun s₅ ⟨e₅, c₅⟩ => ?_
-  have env₅ : VEnv s₀ s₁.mem s₅ := venv_vc (venv_vc (venv_writeV14 h₃.env 0) (Or.inl rfl) c₄) (Or.inr rfl) c₅
+  refine WP.mono_syms (vconst_ok .v4 fVec (by decide) (by decide) z₀) fun s₄ ⟨e₄, c₄⟩ sy₄ => ?_
+  refine WP.mono_syms (vconst_ok .v5 fpVec (by decide) (by decide) ((c₄.v .v14 (by decide)).trans z₀))
+    fun s₅ ⟨e₅, c₅⟩ sy₅ => ?_
+  have env₅ : VEnv s₀ s₁.mem s₅ :=
+    venv_vc (venv_vc (venv_writeV14 h₃.env 0) (Or.inl rfl) c₄ sy₄) (Or.inr rfl) c₅ sy₅
   have m₅ : s₅.mem = s₃.mem := c₅.mem.trans c₄.mem
   refine WP.cons (exec_li (by decide)) (WP.cons (exec_li (by decide)) (wp_nil ?_))
   refine wp_loop_nz (SInv s₀ s₁.mem s₃.mem (nttInvL 7 (P s₀))) (N := 64) (by decide)
