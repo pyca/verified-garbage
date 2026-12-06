@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 Untrusted: everything here is checked by Lean. `prep f₁ f₂` leaves the operands' limbs, reduced to 58 bits and split
 into 29, in `v0`–`v8`: word `e` of vector `t` is limb `2t` of operand `e + 1`, word `2 + e` its limb `2t + 1`.
 -/
+-- separate module: built in parallel with `Finish` and `Products`, which `Rest` also imports.
 
 @[expose] public section
 

@@ -10,6 +10,7 @@ Untrusted: everything here is checked by Lean. `finish o₁ o₂` carries the ei
 radix `2²⁹`, packs them into nine limbs of 58 bits, and stores the first operation's into slot `o₁`, the second's into
 slot `o₂`.
 -/
+-- separate module: built in parallel with `Prep` and `Products`, which `Rest` also imports.
 
 @[expose] public section
 

@@ -10,6 +10,7 @@ Untrusted: everything here is checked by Lean. A pass of `products` leaves, in l
 nine columns, the sum of its terms' products of operation `e + 1`, modulo `2⁶⁴`; `products` leaves the eighteen columns
 in the registers `C k`.
 -/
+-- separate module: built in parallel with `Finish` and `Prep`, which `Rest` also imports.
 
 @[expose] public section
 
