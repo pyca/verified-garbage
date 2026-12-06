@@ -901,7 +901,6 @@ theorem prims_ok : VPrimsOk prims 96 where
   mul := ⟨⟨0, by decide, Arith.Mul.mul_verified⟩, by decide +kernel⟩
   mulAdd := ⟨⟨0, by decide, Arith.Mul.mulAdd_verified⟩, by decide +kernel⟩
   sub := ⟨⟨0, by decide, Arith.AddSub.sub_verified⟩, by decide +kernel⟩
-  rejNtt := ⟨⟨48, by decide, Sample.rejNTT_verified⟩, by decide +kernel⟩
   ball := ⟨⟨48, by decide, Sample.sampleInBall_verified⟩, by decide +kernel⟩
   useHint := ⟨⟨0, by decide, Round.UseHint.verified⟩, by decide +kernel⟩
   simpleBitPack := ⟨⟨0, by decide, Pack.simpleBitPack_verified⟩, by decide +kernel⟩

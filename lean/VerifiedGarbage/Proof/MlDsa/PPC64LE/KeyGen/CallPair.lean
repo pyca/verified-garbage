@@ -267,6 +267,13 @@ theorem Str.outcome {B : List Byte} {r : BitVec 64} {m : Mem} {O : Addr} (h : St
     show rejNTTPoly maxBounds.rejNTT B = some (polyAt m O)
     rw [hp.2, hx]; rfl
 
+/-- A stream that succeeded sampled `RejNTTPoly` of its seed. -/
+theorem Str.some {B : List Byte} {r : BitVec 64} {m : Mem} {O : Addr} (h : Str B r m O) (h1 : r = 1) :
+    ∃ b : Nat, rejNTTPoly b B = some (polyAt m O) := by
+  obtain ⟨hs, hp⟩ := h.ok h1
+  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hs
+  exact ⟨maxBounds.rejNTT, by rw [hp.2, hx]; rfl⟩
+
 theorem and3_w {a b c : BitVec 64} (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1) :
     (a &&& b &&& c = 0 ∨ a &&& b &&& c = 1) ∧
       (a &&& b &&& c).setWidth 32 = a.setWidth 32 &&& b.setWidth 32 &&& c.setWidth 32 := by

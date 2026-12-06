@@ -31,7 +31,6 @@ def prims : Prims where
   mul := Arith.mul
   mulAdd := Arith.mulAdd
   sub := Arith.sub
-  rejNtt := Sample.rejNTT
   ball := Sample.sampleInBall
   useHint := Round.useHint
   simpleBitPack := Pack.simpleBitPack
