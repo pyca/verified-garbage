@@ -613,7 +613,9 @@ vg_ecdh_p521_neon:
 	str x27, [x0, #5336]
 	str x28, [x0, #5344]
 	mov v30.d[1], x20
-	bl {vg_p521_tback58_16}
+	movz x16, #16, lsl #0
+	mov v26.d[0], x16
+	bl {vg_p521_tback58}
 	add x27, x0, #1296
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
@@ -1797,7 +1799,9 @@ vg_ecdh_p521:
 	str x27, [x0, #5336]
 	str x28, [x0, #5344]
 	mov v30.d[1], x20
-	bl {vg_p521_tback58_16}
+	movz x16, #16, lsl #0
+	mov v26.d[0], x16
+	bl {vg_p521_tback58}
 	add x27, x0, #1296
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]

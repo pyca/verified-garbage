@@ -144,10 +144,10 @@ theorem Half.sm {C : Curve} {L : Nat} (hL : 1 ≤ L) {P : Point C} {f : Fe C} {m
 kept at word `w`. -/
 theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
     (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
-    {L w : Nat} {nm : String} (hL : 2 ≤ L ∧ L ≤ 16) (hLn : 9 * (26 + 3 * L) ≤ A.n) (hw2 : w + 2 < A.n) (hB : 234 + 27 * L ≤ w)
+    {L w : Nat} (hL : 2 ≤ L ∧ L ≤ 16) (hLn : 9 * (26 + 3 * L) ≤ A.n) (hw2 : w + 2 < A.n) (hB : 234 + 27 * L ≤ w)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
-    WP isa (table c L w nm) s fun t => Part (mulWN c A.n) base s t ∧ ∃ w f, w * f = 1 ∧ wv c.C (look A t) 16 = w * R55 c.C ∧ Half L P f (look A t) := by
+    WP isa (table c L w) s fun t => Part (mulWN c A.n) base s t ∧ ∃ w f, w * f = 1 ∧ wv c.C (look A t) 16 = w * R55 c.C ∧ Half L P f (look A t) := by
   have t9 (t : State) (i : Nat) : toM c.C.p (2 ^ (64 * 9)) (sv c base t i) = tmv c.C c.n base t (c.sl i) := by
     show _ = toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n); rw [sv, h9]
   have hW : (4096, 8 * A.n) ∈ mulWN c A.n := List.mem_append_left _ (List.mem_cons_self ..)
@@ -161,7 +161,7 @@ theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch6
   have q2 := k1.trans k2
   have z2 : Scr s2 base (4096 + 8 * A.n) := ⟨(q2.gpr _ (by decide)).trans hz.x0, by rw [q2.wr]; exact hz.wr, hz.nowrap, hz.enc⟩
   refine WP.seq (WP.mono (near_stA (W := mulWN c A.n) (V := lpV) (Q := fun m => ∃ f, f ≠ 0 ∧ Two c.C m 16 f ∧ Half L P f m) (q2.scr hs) hA z2 hw2 hB (fun m hx hm _ =>
-    T.mono (tfwdF_ok H hP hP0 hL hLn hx
+    T.mono (tfwdL_ok H hP hP0 hL hLn hx
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 16) (o := 16) fun i hi => hm _ (by omega)).trans v1)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PX)))
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 17) (o := 17) fun i hi => hm _ (by omega)).trans v2)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PY))) hj) fun m' h => ⟨?_, h.ln1, ?_⟩) hW)
     fun s3 ⟨⟨m, ⟨f, hf, f3, t3⟩, g3⟩, k3⟩ => ?_)
@@ -209,13 +209,13 @@ theorem wp_callVec {name : String} {v : VReg} {c : Prog isa} (hk : (instrs c).al
     simp only [isa, VG.AArch64.ret, RegUpd.gpr_write_self, BitVec.setWidth_eq, ↓reduceIte]
   exact ⟨_, _, Exec.call (call_callEntry s) e' ret, q⟩
 
-theorem table_v25 : (instrs (table Impl.Ecdsa.AArch64.p521 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true := by
+theorem table_v25 : (instrs (table Impl.Ecdsa.AArch64.p521 16 666)).all (fun i => !vclobbers i .v25) = true := by
   rw [← Code.allInstrs_eq]; lit_decide
 
 /-- `tableA_ok` of sixteen sums, as the function `tableF`. -/
 theorem tableF_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p)
     (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (hk : (instrs (table c 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true)
+    (hk : (instrs (table c 16 666)).all (fun i => !vclobbers i .v25) = true)
     (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
     (hLn : 9 * (26 + 3 * 16) ≤ A.n) (hw2 : 666 + 2 < A.n)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)

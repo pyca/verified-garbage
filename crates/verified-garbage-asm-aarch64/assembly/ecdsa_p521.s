@@ -936,7 +936,9 @@ vg_ecdsa_p521_verify_neon:
 	str x27, [x0, #3968]
 	str x28, [x0, #3976]
 	mov v30.d[1], x20
-	bl {vg_p521_tback58_8}
+	movz x16, #8, lsl #0
+	mov v26.d[0], x16
+	bl {vg_p521_tback58}
 	movz x16, #0, lsl #0
 	str x16, [x0, #1080]
 	str x16, [x0, #288]
@@ -2997,7 +2999,9 @@ vg_ecdsa_p521_verify:
 	str x27, [x0, #3968]
 	str x28, [x0, #3976]
 	mov v30.d[1], x20
-	bl {vg_p521_tback58_8}
+	movz x16, #8, lsl #0
+	mov v26.d[0], x16
+	bl {vg_p521_tback58}
 	movz x16, #0, lsl #0
 	str x16, [x0, #1080]
 	str x16, [x0, #288]

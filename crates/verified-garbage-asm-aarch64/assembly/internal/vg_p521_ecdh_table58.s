@@ -48,7 +48,9 @@ vg_p521_ecdh_table58:
 	str x27, [x0, #5336]
 	str x28, [x0, #5344]
 	mov v30.d[1], x20
-	bl {vg_p521_tfwd58_16}
+	movz x16, #16, lsl #0
+	mov v26.d[0], x16
+	bl {vg_p521_tfwd58}
 	umov x20, v30.d[1]
 	ldr x26, [x0, #5328]
 	ldr x27, [x0, #5336]

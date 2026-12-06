@@ -305,9 +305,16 @@ def dbl1 : Prog isa := stepsFn "vg_p521_dbl58" dblS
 /-- A loop's count, in lane 0 of `v30`. -/
 def cnt (n : Nat) : List Instr := [.movz .x T0 (BitVec.ofNat 16 n) 0, .vop (.ins .d2 .v30 0 T0)]
 
-/-- `T1` at the third slot of the entry that the count gives: entry `L - T0` or entry `T0`. -/
-def tptr (L : Nat) (up : Bool) : List Instr :=
-  [.umov .x T0 .v30 0] ++ (if up then [.movz .x T1 (BitVec.ofNat 16 L) 0, .sub .x T0 T1 T0] else []) ++
+/-- The count `L` of a table's sums, which its caller leaves in lane 0 of `v26` for the functions of the table: so that one
+function serves tables of every size. -/
+def setL (L : Nat) : List Instr := [.movz .x T0 (BitVec.ofNat 16 L) 0, .vop (.ins .d2 .v26 0 T0)]
+
+/-- `L - 1`, for the `L` in lane 0 of `v26`, as a loop's count, in lane 0 of `v30`. -/
+def cntL : List Instr := [.umov .x T0 .v26 0, .subImm .x T0 T0 1, .vop (.ins .d2 .v30 0 T0)]
+
+/-- `T1` at the third slot of the entry that the count gives: entry `L - T0`, for the `L` in lane 0 of `v26`, or entry `T0`. -/
+def tptr (up : Bool) : List Instr :=
+  [.umov .x T0 .v30 0] ++ (if up then [.umov .x T1 .v26 0, .sub .x T0 T1 T0] else []) ++
   [.movz .x T1 216 0, .mul .x T0 T0 T1, .addImm .x T1 .x0 1872, .add .x T1 T1 T0]
 
 /-- The count less one. -/
@@ -317,26 +324,33 @@ def next : List Instr := [.umov .x T0 .v30 0, .subImm .x T0 T0 1, .vop (.ins .d2
 def one (n : Nat) : List Instr :=
   [.movz .x T0 0 0, .movz .x T1 1 0, .str .x T1 .x0 (72 * n)] ++ (List.range 8).map fun i => .str .x T0 .x0 (72 * n + 8 * (i + 1))
 
-/-- The sums `3 P`, …, `(2 L - 1) P`, from `P` in slots 16 and 17. The last one's `Z (U - X)` is left in slots 16 and 17. -/
-def tfwd (L : Nat := 8) : Prog isa :=
+/-- The sums `3 P`, …, `(2 L - 1) P`, from `P` in slots 16 and 17, for the `L` in lane 0 of `v26`. The last one's `Z (U - X)`
+is left in slots 16 and 17. -/
+def tfwd : Prog isa :=
   .seq (.block (mask ++ limbs 16 4 ++ limbs 17 5 ++ cp 4 26 ++ cp 5 27 ++ one 6)) <| .seq dbl1 <| .seq (steps dblu) <|
-  .seq (.block (cnt (L - 1))) <|
-  .seq (.loop (.seq (steps zadduS) (.block (tptr L true ++ cp 8 5 ++ toT 10 0 ++ toT 11 1 ++ toT 4 2 ++ next)))
+  .seq (.block cntL) <|
+  .seq (.loop (.seq (steps zadduS) (.block (tptr true ++ cp 8 5 ++ toT 10 0 ++ toT 11 1 ++ toT 4 2 ++ next)))
     (.nonzero .x T0)) (.block (words 6 16))
 
-/-- The sums in affine coordinates, from the inverse in slot 16. -/
-def tback (L : Nat := 8) : Prog isa :=
-  .seq (.block (mask ++ limbs 16 6 ++ cnt (L - 1))) <|
-  .loop (.seq (.block (tptr L false ++ ofT 0 10 ++ ofT 1 11 ++ ofT 2 4)) <| .seq (steps affS)
-    (.block (tptr L false ++ toT 10 0 ++ toT 11 1 ++ next))) (.nonzero .x T0)
+/-- The sums in affine coordinates, from the inverse in slot 16, for the `L` in lane 0 of `v26`. -/
+def tback : Prog isa :=
+  .seq (.block (mask ++ limbs 16 6 ++ cntL)) <|
+  .loop (.seq (.block (tptr false ++ ofT 0 10 ++ ofT 1 11 ++ ofT 2 4)) <| .seq (steps affS)
+    (.block (tptr false ++ toT 10 0 ++ toT 11 1 ++ next))) (.nonzero .x T0)
 
-/-- `tfwd L` as a function, which both variants of a function call: `x30` in lane 0 of `v24`, which it does not write. -/
-def tfwdF (L : Nat := 8) (name : String := "vg_p521_tfwd58_8") : Prog isa :=
-  .call name <| .seq (.block [.vop (.ins .d2 .v24 0 .x30)]) <| .seq (tfwd L) (.block [.umov .x .x30 .v24 0])
+/-- `tfwd` as a function, which both variants of a function call: `x30` in lane 0 of `v24`, which it does not write. -/
+def tfwdF : Prog isa :=
+  .call "vg_p521_tfwd58" <| .seq (.block [.vop (.ins .d2 .v24 0 .x30)]) <| .seq tfwd (.block [.umov .x .x30 .v24 0])
 
-/-- `tback L` as a function, which both variants of a function call: `x30` in lane 0 of `v24`, which it does not write. -/
-def tbackF (L : Nat := 8) (name : String := "vg_p521_tback58_8") : Prog isa :=
-  .call name <| .seq (.block [.vop (.ins .d2 .v24 0 .x30)]) <| .seq (tback L) (.block [.umov .x .x30 .v24 0])
+/-- `tback` as a function, which both variants of a function call: `x30` in lane 0 of `v24`, which it does not write. -/
+def tbackF : Prog isa :=
+  .call "vg_p521_tback58" <| .seq (.block [.vop (.ins .d2 .v24 0 .x30)]) <| .seq tback (.block [.umov .x .x30 .v24 0])
+
+/-- `tfwdF` for a table of `L` sums. -/
+def tfwdL (L : Nat := 8) : Prog isa := .seq (.block (setL L)) tfwdF
+
+/-- `tbackF` for a table of `L` sums. -/
+def tbackL (L : Nat := 8) : Prog isa := .seq (.block (setL L)) tbackF
 
 /-! ## The loop -/
 

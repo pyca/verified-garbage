@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_p521_tfwd58_8.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_p521_tfwd58.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p521_tfwd58_8:
+vg_p521_tfwd58:
 	mov v24.d[0], x30
 	movn x28, #0, lsl #0
 	lsr x28, x28, #6
@@ -185,7 +185,8 @@ vg_p521_tfwd58_8:
 	ldr x9, [x27, #64]
 	add x27, x0, #432
 	bl {vg_p521_mul58}
-	movz x16, #7, lsl #0
+	umov x16, v26.d[0]
+	sub x16, x16, #1
 	mov v30.d[0], x16
 20:
 	add x27, x0, #288
@@ -532,7 +533,7 @@ vg_p521_tfwd58_8:
 	add x27, x0, #432
 	bl {vg_p521_mul58}
 	umov x16, v30.d[0]
-	movz x17, #8, lsl #0
+	umov x17, v26.d[0]
 	sub x16, x17, x16
 	movz x17, #216, lsl #0
 	mul x16, x16, x17

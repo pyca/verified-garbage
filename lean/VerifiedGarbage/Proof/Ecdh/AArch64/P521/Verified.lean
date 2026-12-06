@@ -34,7 +34,7 @@ open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
 theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (hk : (instrs (table c 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true)
+    (hk : (instrs (table c 16 666)).all (fun i => !vclobbers i .v25) = true)
     (H : Crv c.C) {A : Area} {D : Prog isa} (hD : DblOk c.C A D) {Ad : Prog isa} (hAd : MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base size) (hA : A.base = base + 4096#64) (hAn : 666 + 2 < A.n) (hz : Scr s base (4096 + 8 * A.n))
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
@@ -70,7 +70,7 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
     fun s9 ⟨⟨⟨m, ⟨X, Y, Z, x9, z9, r9⟩, g9⟩, k9⟩, _⟩ => ?_)
   · have s8 (n : Nat) (h : n < 74) : Sm m n (look A s8) n := fun i hi => hm _ (by omega)
     have t8 := t8.sm (by decide) fun n _ h => s8 n h
-    refine T.seq (T.mono (tbackF_ok H hL hLn hx (w := w) ((s8 16 (by decide)).wv.trans v6) hi t8.c t8.tb t8.e) fun m1 ⟨t1, l1, k1⟩ => T.mono (mult_ok H hD hAd hP hP0 hb t1 ?_) fun m2 h2 => ⟨?_, h2.ln1.trans l1, ?_⟩)
+    refine T.seq (T.mono (tbackL_ok H hL hLn hx (w := w) ((s8 16 (by decide)).wv.trans v6) hi t8.c t8.tb t8.e) fun m1 ⟨t1, l1, k1⟩ => T.mono (mult_ok H hD hAd hP hP0 hb t1 ?_) fun m2 h2 => ⟨?_, h2.ln1.trans l1, ?_⟩)
     · exact ((sl_w (k1.sm fun i hi => by simp only [tW]; omega)).trans (sl_w (s8 19 (by decide)))).trans v8
     · have h := h2.r
       rw [((sl_w (k1.sm fun i hi => by simp only [tW]; omega)).trans (sl_w (s8 18 (by decide)))).trans v7] at h
@@ -91,7 +91,7 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   rw [e]
 
 theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (hk : (instrs (table c 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true)
+    (hk : (instrs (table c 16 666)).all (fun i => !vclobbers i .v25) = true)
     (H : Crv c.C) (hK : KilledByN c.C) {D : Prog isa} (hD : ∀ A : Area, A.n = 1536 → DblOk c.C A D) {Ad : Prog isa}
     (hAd : ∀ A : Area, A.n = 1536 → MaddOk c.C A Ad) : MulOkX c (multiply c D Ad) [16384] := by
   intro base s hs hZ g F P hP _ _ hrep rest R h
