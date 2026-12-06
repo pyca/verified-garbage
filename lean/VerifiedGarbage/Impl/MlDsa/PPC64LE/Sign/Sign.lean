@@ -31,9 +31,10 @@ counter `κ` in `r27`. It saves our caller's `r24`–`r31` and our return
 address in `scratch`, as key generation does: callee-saved registers, which
 the functions it calls preserve.
 
-1. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
-   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries, with `r24` the
-   AND of the results. If one failed (`r24 = 0`), it returns 0 at once.
+1. `ρ` (the first 32 bytes of `sk`) to `RS`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
+   for the `kℓ` entries, two at a time (`vg_mldsa_rej_ntt_x2`, with
+   polynomials 0–4 as its working space), with `r24` the AND of the results.
+   If one failed (`r24 = 0`), it returns 0 at once.
 2. `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `rnd ‖ μ` first copied to `W1`
    (so that the sponge reads one argument besides `scratch`, as its proof
    requires of arguments that may overlap), then `sig` to `r28`; and `ŝ₁`, `ŝ₂`
@@ -51,8 +52,8 @@ the functions it calls preserve.
    iterations.
 4. If `r24 = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
 
-Only the calls of `vg_mldsa_rej_ntt_poly` (whose seeds are `ρ` and two
-indices), and the branch on their results, depend on `ρ`; only the calls of
+Only the calls of `vg_mldsa_rej_ntt_x2` (whose seeds are `ρ` and two
+indices each), and the branch on their results, depend on `ρ`; only the calls of
 `vg_mldsa_sample_in_ball`, and the branch on their results, on `c̃`; only
 the branches on validity checks on which check rejected the iteration and,
 for `z` and `r₀`, the first failing polynomial; and only the call of `vg_mldsa_hint_bit_pack` on the hint of the signature. Every other
@@ -65,7 +66,7 @@ namespace VG.Impl.MlDsa.PPC64LE.Sign
 
 open VG.PPC64LE
 open VG.Impl.MlKem.PPC64LE (hash copy topEnd)
-open VG.Impl.MlDsa.PPC64LE.KeyGen (Ptr Arg callAt setB seqR and24)
+open VG.Impl.MlDsa.PPC64LE.KeyGen (Ptr Arg callAt setB seqR and24 pairAt and2)
 open VG.Impl.Sha3.PPC64LE.Stream (mov)
 open VG.Spec.MlDsa (Params bitlen q)
 
@@ -77,7 +78,6 @@ structure Prims where
   mulAdd : Prog isa
   add : Prog isa
   sub : Prog isa
-  rejNTT : Prog isa
   expandMask : Prog isa
   ball : Prog isa
   highBits : Prog isa
@@ -92,8 +92,8 @@ structure Prims where
 /-! ## The layout of the working space (in bytes)
 
 The Keccak state at 0 and the sponge functions' working space at 200, our
-caller's registers at 840 (as ML-KEM's); `sig` at 912 (`SIG`, 8 bytes); the
-seed of `RejNTTPoly` (`RS`, 34 bytes) at 920; the seed of `ExpandMask` (`MS`,
+caller's registers at 840 (as ML-KEM's); `sig` at 912 (`SIG`, 8 bytes); `ρ`
+(`RS`, 32 bytes) at 920; the seed of `ExpandMask` (`MS`,
 `ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64 bytes) at 1040; the
 encoding of `w₁` (`W1`, up to 1024 bytes) at 2048; the working space of the
 primitives (`PS`, 2048 bytes) at 3072; and polynomials of 1024 bytes from
@@ -179,11 +179,6 @@ def addAt (f g : Ptr) : Prog isa := callAt "vg_mldsa_add" P.add [(.r3, .ptr f), 
 
 def subAt (f g : Ptr) : Prog isa := callAt "vg_mldsa_sub" P.sub [(.r3, .ptr f), (.r4, .ptr g)]
 
-/-- `RejNTTPoly` of the seed at `RS` to `a`, and `r24 ← r24 ∧ result`. -/
-def rejAt (a : Ptr) : Prog isa :=
-  .seq (callAt "vg_mldsa_rej_ntt_poly" P.rejNTT [(.r3, .ptr (sc oRS)), (.r4, .ptr a), (.r5, .ptr (sc oPS))])
-    (.block and24)
-
 /-- A polynomial of `ExpandMask` from the seed at `MS` to `a`. -/
 def maskAt (gamma1 : Nat) (a : Ptr) : Prog isa :=
   callAt "vg_mldsa_expand_mask_poly" P.expandMask
@@ -252,12 +247,16 @@ def seqOk (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
 section
 variable (P : Prims) (p : Params)
 
-/-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`, with `ρ` at `RS`. -/
-def sampleE (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ))) (rejAt P (aP p (e / p.ℓ) (e % p.ℓ)))
+/-- Entries `2i` and `2i + 1` of `Â` (entry `e` is `Â[e / ℓ, e % ℓ] =
+RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`), side by side, with `ρ` at `RS` and polynomials
+0–4 as the working space, and `r24 ← r24 ∧ results`. -/
+def sampleP (i : Nat) : Prog isa :=
+  .seq (pairAt (sc oRS) (aP p (2 * i / p.ℓ) (2 * i % p.ℓ)) (aP p ((2 * i + 1) / p.ℓ) ((2 * i + 1) % p.ℓ)) (pS 0)
+      (2 * i % p.ℓ) (2 * i / p.ℓ) ((2 * i + 1) % p.ℓ) ((2 * i + 1) / p.ℓ))
+    (.block and2)
 
-/-- `ρ` to `RS`, and the `kℓ` entries of `Â`. -/
-def expandA : Prog isa := .seq (copy .r30 0 .r31 oRS 32) (seqR (sampleE P p) 0 (p.k * p.ℓ))
+/-- `ρ` to `RS`, and the `kℓ` entries of `Â`, two at a time (`kℓ` is even). -/
+def expandA : Prog isa := .seq (copy .r30 0 .r31 oRS 32) (seqR (sampleP p) 0 (p.k * p.ℓ / 2))
 
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, from `rnd ‖ μ` copied to `W1`, then `sig` to `r28`. -/
 def rhoPP : Prog isa :=
@@ -375,7 +374,7 @@ end
 /-- Signing for the parameter set `p`, with the primitives `P`, with the
 polynomials of the key at `r14` if `r15 ≠ 0`. -/
 def sign (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (expandA P p) (.seq (ifOk (rest P p)) (.block topEnd)))
+  .seq (.block pro) (.seq (expandA p) (.seq (ifOk (rest P p)) (.block topEnd)))
 
 /-- `vg_mldsa{44,65,87}_sign_with_cache`: `cache` (`r8`) to `r14` and
 `cache_len` (`r9`) to `r15`, in the frames saving them, then `sign P p`. -/

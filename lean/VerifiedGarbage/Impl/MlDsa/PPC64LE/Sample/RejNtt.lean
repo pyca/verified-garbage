@@ -3,16 +3,19 @@ module
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sample.Common
 
 /-!
-# ML-DSA on PPC64LE: `vg_mldsa_rej_ntt_poly`
+# ML-DSA on PPC64LE: `vg_mldsa_rej_ntt_from`
 
-`rejNTT(seed = r3, a = r4, scratch = r5) -> r3` (see `Common.lean` for the
-layout) squeezes 840 bytes of SHAKE128 of the 34 bytes of the seed (5
-blocks), which the first 280 iterations of `RejNTTPoly`'s loop take 3 bytes
-at a time (`rnTry 280`); in the rare case that fewer than 256 coefficients
-are kept, it starts again with 1008 bytes (`rnTry 336`, 6 blocks; the least
-bound of FIPS 204 Appendix C is 894 bytes), which the 336 iterations of the
-loop take, as on 32-bit ARM. Starting again squeezes the first 840 bytes
-again, but needs no code to continue a squeeze, and is all but never taken:
+`rejFrom(seed = r3, a = r4, scratch = r5) -> r3` (see `Common.lean` for the
+layout) samples `RejNTTPoly` of the 34 bytes of the seed from the first 840
+bytes of their SHAKE128 output (5 blocks), already at `scratch + 840`, which
+the two-stream sampler (`Impl/MlKem/PPC64LE/Pair.lean`) squeezes for two
+seeds at once: the first 280 iterations of `RejNTTPoly`'s loop take them 3
+bytes at a time (`rnLoop 280`); in the rare case that fewer than 256
+coefficients are kept, it starts again with 1008 bytes (`rnTry 336`, 6
+blocks; the least bound of FIPS 204 Appendix C is 894 bytes), which the 336
+iterations of the loop take, as on 32-bit ARM. Starting again squeezes the
+first 840 bytes again, but needs no code to continue a squeeze, and is all
+but never taken:
 of 280 values of 23 bits, more than 24 are at least `q` with probability
 below 2⁻¹²⁸. The loop runs with `r3` at the 3 bytes of the iteration, `r4` at
 `a[j]`, `r5` = `j`, the number of coefficients sampled, `r6` counting down
@@ -53,9 +56,9 @@ def rnLoop (n : Nat) : Prog isa :=
 /-- `3n` bytes squeezed, and the loop of at most `n` iterations over them. -/
 def rnTry (n : Nat) : Prog isa := .seq (sponge 168 (3 * n)) (rnLoop n)
 
-def rejNTT : Prog isa :=
+def rejFrom : Prog isa :=
   .seq (.block (pro .r5 .r4 .r3 [.li .r28 34] []))
-    (.seq (rnTry 280)
+    (.seq (rnLoop 280)
       (.seq (.seq (.block [.subi .r12 .r5 256]) (.ite (.zero .d .r12) (.block []) (rnTry 336)))
         (.block (retJ ++ epi))))
 

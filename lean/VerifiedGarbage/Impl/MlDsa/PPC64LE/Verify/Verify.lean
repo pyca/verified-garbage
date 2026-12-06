@@ -28,7 +28,7 @@ our caller's `r24`–`r31` and our return address in `scratch`.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200, the saved registers at 840 (as ML-KEM's);
-the seed of `RejNTTPoly` (`SB`, 34 bytes) at 920; `w1Encode(w′₁)` at 1024
+`ρ` (`SB`, 32 bytes) at 920; `w1Encode(w′₁)` at 1024
 (at most 1024 bytes); the recomputed commitment hash `c̃′` at 2048 (at most
 64 bytes); the working space of the primitives at 4096 (2048 bytes); and
 polynomials of 1024 bytes from 8192 (`oP j`): the hint `h` (polynomials 0 to
@@ -41,9 +41,11 @@ polynomials of 1024 bytes from 8192 (`oP j`): the hint `h` (polynomials 0 to
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
    `r24 ← r24 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
-   (polynomial `20 + 8r + s`); `c = SampleInBall(c̃)` (polynomial 15). Each
-   sampler's result is ANDed into `r24`, and its output masked with it
-   (`sampled`).
+   (polynomial `20 + 8r + s`), two entries at a time in row-major order
+   (`vg_mldsa_rej_ntt_x2`, whose working space is polynomials 15 to 19, not
+   yet written); `c = SampleInBall(c̃)` (polynomial 15). Each sampler's
+   result is ANDed into `r24`, and its output masked with it (`sampled`,
+   `sampled2`).
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18), with
    `NTT(t₁[r] · 2ᵈ)` copied from polynomial `r` at `r14` if `r15 ≠ 0`,
@@ -63,7 +65,7 @@ namespace VG.Impl.MlDsa.PPC64LE.Verify
 
 open VG.PPC64LE
 open VG.Impl.MlKem.PPC64LE (hash copy topEnd cmpBody)
-open VG.Impl.MlDsa.PPC64LE.KeyGen (Ptr Arg callAt setB seqR and24 sampled pro)
+open VG.Impl.MlDsa.PPC64LE.KeyGen (Ptr Arg callAt seqR and24 sampled sampled2 pairAt pro)
 open VG.Impl.Sha3.PPC64LE.Stream (mov)
 open VG.Spec.MlDsa
 
@@ -74,7 +76,6 @@ structure Prims where
   mul : Prog isa
   mulAdd : Prog isa
   sub : Prog isa
-  rejNtt : Prog isa
   ball : Prog isa
   useHint : Prog isa
   simpleBitPack : Prog isa
@@ -142,9 +143,6 @@ def mulAddAt (h f g : Ptr) : Prog isa :=
 
 def subAt (f g : Ptr) : Prog isa := callAt "vg_mldsa_sub" P.sub [(.r3, .ptr f), (.r4, .ptr g)]
 
-def rejNttAt (a : Ptr) : Prog isa :=
-  callAt "vg_mldsa_rej_ntt_poly" P.rejNtt [(.r3, .ptr (sc oSB)), (.r4, .ptr a), (.r5, .ptr (sc oSS))]
-
 def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt "vg_mldsa_sample_in_ball" P.ball
     [(.r3, .ptr ct), (.r4, .imm len), (.r5, .imm tau), (.r6, .ptr c), (.r7, .ptr (sc oSS))]
@@ -201,17 +199,19 @@ def zOne (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.r28, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i))
     (.seq (normLtAt P (pZ i) (p.γ₁ - p.β)) (.block and24))
 
-/-- `Â[r, s]`, entry `e = 8r + s`. -/
-def aOne (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSB + 32)) (e % 8) ++ setB (sc (oSB + 33)) (e / 8)))
-    (sampled (rejNttAt P (pS (20 + e))) (pS (20 + e)))
+/-- The entry `f` of `Â` in row-major order, `Â[f / ℓ, f % ℓ]`. -/
+abbrev aF (f : Nat) : Ptr := pA (f / p.ℓ) (f % p.ℓ)
 
-/-- The entries `8r + s` of row `r` of `Â`. -/
-def aRow (r : Nat) : Prog isa := seqR (aOne P) (8 * r) p.ℓ
+/-- The entries `2i` and `2i + 1` of `Â`, in row-major order, from one call
+of `vg_mldsa_rej_ntt_x2`. -/
+def aPair (i : Nat) : Prog isa :=
+  .seq (pairAt (sc oSB) (aF p (2 * i)) (aF p (2 * i + 1)) pC (2 * i % p.ℓ) (2 * i / p.ℓ)
+      ((2 * i + 1) % p.ℓ) ((2 * i + 1) / p.ℓ))
+    (sampled2 (aF p (2 * i)) (aF p (2 * i + 1)))
 
 /-- `ρ` to `SB`, `Â`, and `c`. -/
 def samples : Prog isa :=
-  .seq (copy .r30 0 .r31 oSB 32) (.seq (seqR (aRow P p) 0 p.k)
+  .seq (copy .r30 0 .r31 oSB 32) (.seq (seqR (aPair p) 0 (p.k * p.ℓ / 2))
     (sampled (ballAt P (.r28, 0) p.ctildeLen p.τ pC) pC))
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/

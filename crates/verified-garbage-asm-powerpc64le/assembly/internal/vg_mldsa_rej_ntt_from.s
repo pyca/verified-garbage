@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mldsa_rej_ntt_poly.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_mldsa_rej_ntt_from.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mldsa_rej_ntt_poly:
+vg_mldsa_rej_ntt_from:
 	mflr %r0
 	std %r27, 2000(%r5)
 	std %r28, 2008(%r5)
@@ -16,52 +16,6 @@ vg_mldsa_rej_ntt_poly:
 	addi %r30, %r4, 0
 	addi %r29, %r3, 0
 	li %r28, 34
-	li %r0, 0
-	std %r0, 0(%r31)
-	std %r0, 8(%r31)
-	std %r0, 16(%r31)
-	std %r0, 24(%r31)
-	std %r0, 32(%r31)
-	std %r0, 40(%r31)
-	std %r0, 48(%r31)
-	std %r0, 56(%r31)
-	std %r0, 64(%r31)
-	std %r0, 72(%r31)
-	std %r0, 80(%r31)
-	std %r0, 88(%r31)
-	std %r0, 96(%r31)
-	std %r0, 104(%r31)
-	std %r0, 112(%r31)
-	std %r0, 120(%r31)
-	std %r0, 128(%r31)
-	std %r0, 136(%r31)
-	std %r0, 144(%r31)
-	std %r0, 152(%r31)
-	std %r0, 160(%r31)
-	std %r0, 168(%r31)
-	std %r0, 176(%r31)
-	std %r0, 184(%r31)
-	std %r0, 192(%r31)
-	addi %r3, %r31, 0
-	li %r4, 168
-	li %r5, 0
-	addi %r6, %r29, 0
-	addi %r7, %r28, 0
-	addi %r8, %r31, 200
-	bl {vg_keccak_absorb_scratch}
-	addi %r5, %r3, 0
-	addi %r3, %r31, 0
-	li %r4, 168
-	li %r6, 31
-	addi %r7, %r31, 200
-	bl {vg_keccak_pad_scratch}
-	addi %r3, %r31, 0
-	li %r4, 168
-	li %r5, 0
-	addi %r6, %r31, 840
-	li %r7, 840
-	addi %r8, %r31, 200
-	bl {vg_keccak_squeeze_scratch}
 	addi %r3, %r31, 840
 	addi %r4, %r30, 0
 	li %r5, 0

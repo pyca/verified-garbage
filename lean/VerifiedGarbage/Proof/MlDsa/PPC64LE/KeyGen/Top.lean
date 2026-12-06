@@ -9,6 +9,7 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Samp
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.CallPair
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Samp
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
@@ -994,7 +995,7 @@ theorem keyGen_piece (hSTK : 48 ≤ STK) :
     KPiece p STK (fun σ s => s = σ)
       (fun σ s => PPC64LE.target.abiPreserved σ s ∧ (Spec.MlDsa.keyGenContract p PPC64LE.abi STK).post σ s)
       (keyGen P p) :=
-  (pro_piece hF hSTK).seq ((seeds_piece hF).seq ((sampA_piece hP hF hS).seq ((sampS_piece hP hF hS).seq
+  (pro_piece hF hSTK).seq ((seeds_piece hF).seq ((sampA_piece hF).seq ((sampS_piece hP hF hS).seq
     ((rest_piece hP hF hS).seq (epi_piece hF)))))
 
 end

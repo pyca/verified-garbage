@@ -148,13 +148,12 @@ theorem sdepth_seqR {f : Nat → Prog isa} {B : Nat} (h : ∀ k, sdepth (f k) �
     simp only [seqR, sdepth]
     exact Nat.max_le.mpr ⟨h a, sdepth_seqR h n (a + 1)⟩
 
-theorem sdepth_expandA {P : Prims} {S : Nat} (hP : SPrimsOk P S) (p : Params) :
-    sdepth (Impl.MlDsa.PPC64LE.Sign.expandA P p) ≤ S := by
+theorem sdepth_expandA (p : Params) : sdepth (Impl.MlDsa.PPC64LE.Sign.expandA p) ≤ 48 := by
   unfold Impl.MlDsa.PPC64LE.Sign.expandA
   simp only [sdepth, Impl.MlKem.PPC64LE.copy, Nat.zero_max]
   exact sdepth_seqR (fun e => by
-    simp only [sampleE, rejAt, callAt, sdepth, Nat.zero_max, Nat.max_zero]
-    exact hP.rejNTT.stack) _ _
+    simp only [sampleP, Impl.MlDsa.PPC64LE.KeyGen.pairAt, callAt, sdepth, Nat.zero_max, Nat.max_zero]
+    exact Sample.Pair.pair_sdepth) _ _
 
 section
 variable {P : Prims} {S : Nat} (hP : SPrimsOk P S) {p : Params} (hF : SFacts p) {STK : Nat} (hS : S ≤ STK)
@@ -187,13 +186,13 @@ theorem proC_ok (h48 : 48 ≤ STK) {σ : State} (hpre : CPre p STK σ) :
   WP.mono (wp_frame (spro_ok hF h48 hpre.1) (by decide)) fun _ ⟨h₁, f₁⟩ =>
     ⟨h₁, FC.step (Frame.refl _ _) rfl rfl (Nat.zero_le _) (by have := hpre.1.stk; have := σ.sp.isLt; omega_arith) f₁⟩
 
-omit hp in
+omit hP hS hp in
 /-- `ExpandA`, keeping `FC`. -/
 theorem expC_ok {σ s : State} (hpre : CPre p STK σ) (h : (SC1 p STK σ s ∧ s.gpr .r24 = 1) ∧ FC STK σ s) :
-    WP isa (Impl.MlDsa.PPC64LE.Sign.expandA P p) s fun s' => IA p STK σ (p.k * p.ℓ) s' ∧ FC STK σ s' :=
-  WP.mono (wp_frame (expandA_ok hP hF hS h.1.1 h.1.2)
-    (by have := sdepth_expandA hP p; have := hpre.1.stk; have := σ.sp.isLt; omega_arith))
-    fun _ ⟨h₂, f₂⟩ => ⟨h₂, FC.step h.2 h.1.1.wr h.1.1.sp (Nat.le_trans (sdepth_expandA hP p) hS)
+    WP isa (Impl.MlDsa.PPC64LE.Sign.expandA p) s fun s' => IA p STK σ (p.k * p.ℓ) s' ∧ FC STK σ s' :=
+  WP.mono (wp_frame (expandA_ok hF h.1.1 h.1.2)
+    (by have := sdepth_expandA p; have := h.1.1.site.s48; have := hpre.1.stk; have := σ.sp.isLt; omega_arith))
+    fun _ ⟨h₂, f₂⟩ => ⟨h₂, FC.step h.2 h.1.1.wr h.1.1.sp (Nat.le_trans (sdepth_expandA p) h.1.1.site.s48)
       (by have := hpre.1.stk; have := σ.sp.isLt; omega_arith) f₂⟩
 
 /-- Signing, with the cache of `CPre`. -/
@@ -202,7 +201,7 @@ theorem sign_ok {σ : State} (hpre : CPre p STK σ) (h48 : 48 ≤ STK) :
       PPC64LE.target.abiPreserved σ s' ∧ (Spec.MlDsa.signContract p PPC64LE.abi STK).post σ s' := by
   unfold sign
   refine WP.seq (WP.mono (proC_ok hF h48 hpre) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (expC_ok hP hF hS hpre h₁) fun s₂ ⟨h₂, f₂⟩ => ?_)
+  refine WP.seq (WP.mono (expC_ok hF hpre h₁) fun s₂ ⟨h₂, f₂⟩ => ?_)
   refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p STK σ) from ?_) fun s₄ h₄ => ?_)
   · unfold ifOk ifOkElse
     refine WP.ite _ (eval_nonzero s₂ .r24) (fun hb => ?_) fun hb => WP.block_nil ?_
@@ -297,10 +296,10 @@ theorem sign_tr (h48 : 48 ≤ STK) :
   refine RelCT.seq (relInv (fun σ s hp e => by subst e; exact proC_ok hF h48 hp)
     (RelCT.mono (spro_piece hF h48).cache.tr (fun _ _ h => h) fun _ _ h => h)) ?_
   have ea : RelCT isa (Rel2 (CPre p STK) (cPub p) fun σ s => (SC1 p STK σ s ∧ s.gpr .r24 = 1) ∧ FC STK σ s)
-      (Impl.MlDsa.PPC64LE.Sign.expandA P p) (RR p STK (IA p STK · (p.k * p.ℓ)) E24) :=
-    RelCT.mono (expandA_tr hP hF hS) (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, i₁, i₂⟩ => ⟨⟨σ₁, σ₂, p₁.1, p₂.1, pub.1, i₁.1, i₂.1⟩, trivial⟩)
+      (Impl.MlDsa.PPC64LE.Sign.expandA p) (RR p STK (IA p STK · (p.k * p.ℓ)) E24) :=
+    RelCT.mono (expandA_tr hF) (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, i₁, i₂⟩ => ⟨⟨σ₁, σ₂, p₁.1, p₂.1, pub.1, i₁.1, i₂.1⟩, trivial⟩)
     fun _ _ h => h
-  refine RelCT.seq (relct_and (relInv (fun σ s hp h => expC_ok hP hF hS hp h)
+  refine RelCT.seq (relct_and (relInv (fun σ s hp h => expC_ok hF hp h)
     (RelCT.mono ea (fun _ _ h => h) fun _ _ _ => trivial)) (RelCT.mono ea (fun _ _ h => h) fun _ _ h => h.2)) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun x y => Rel2 (SPre p STK) (sPub p) (SC1 p STK) x y ∨
       Rel2 (SPre p STK) (sPub p) (SC2 p STK) x y) ?_

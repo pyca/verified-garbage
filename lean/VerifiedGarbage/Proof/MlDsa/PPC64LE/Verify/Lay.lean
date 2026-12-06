@@ -56,11 +56,13 @@ structure VFacts (p : Params) : Prop where
   sbp : w1Max p ∈ Proof.MlDsa.simpleBitPackBounds ∧ w1Len p = 32 * Spec.MlDsa.bitlen (w1Max p) ∧ w1Max p < 2 ^ 31
   nb : p.γ₁ - p.β < 2 ^ 31 ∧ 0 < p.γ₁ - p.β
   g1 : p.γ₁ ∈ Proof.MlDsa.Verify.gamma1s
+  kl2 : p.k * p.ℓ % 2 = 0
 
 theorem vfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : VFacts p := by
   rcases hp with rfl | rfl | rfl <;>
     exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
-      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+      by decide⟩
 
 /-! ## The precondition -/
 

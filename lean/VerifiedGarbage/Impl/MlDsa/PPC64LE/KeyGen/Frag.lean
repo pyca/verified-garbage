@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Top
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Arith
+public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sample.Pair
 
 /-!
 # ML-DSA on PPC64LE: the pieces of the top-level functions
@@ -74,18 +75,41 @@ def and24 : List Instr := [.lsr .w .r3 .r3 0, .logic .and .r24 .r24 .r3]
 def maskBody : List Instr :=
   [.load .w .r6 .r4 0, .logic .and .r6 .r6 .r12, .store .w .r6 .r4 0, .addi .r4 .r4 4, .subi .r5 .r5 1]
 
-/-- The polynomial at `a` masked by the result `r3` (0 or 1, after `and24`)
-of the sampler that wrote it: unchanged if 1, and zero if 0, so that it is
-reduced either way, without a branch. `r12 ← -r3`, then each coefficient
-`∧ r12`. -/
-def mask (a : Ptr) : Prog isa :=
-  .seq (.block (([.li .r12 0, .sub .r12 .r12 .r3] : List Instr) ++ Arg.instrs .r4 (.ptr a) ++
+/-- The polynomial at `a` masked by the result `res` (0 or 1) of the sampler
+that wrote it: unchanged if 1, and zero if 0, so that it is reduced either
+way, without a branch. `r12 ← -res`, then each coefficient `∧ r12`. -/
+def maskR (res : Reg) (a : Ptr) : Prog isa :=
+  .seq (.block (([.li .r12 0, .sub .r12 .r12 res] : List Instr) ++ Arg.instrs .r4 (.ptr a) ++
       ([.li .r5 256] : List Instr)))
     (.loop (.block maskBody) (.nonzero .d .r5))
+
+/-- `maskR` by `r3`, the result of a sampler (after `and24`). -/
+def mask (a : Ptr) : Prog isa := maskR .r3 a
 
 /-- A sampler's call, its result ANDed into `r24`, and its output masked. -/
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=
   .seq call (.seq (.block and24) (mask a))
+
+/-! ## Two entries of `Â` at once -/
+
+/-- The arguments of `vg_mldsa_rej_ntt_x2`: `ρ`, the two outputs, its
+working space and the indices `x₀ + 256 y₀` and `x₁ + 256 y₁` of the seeds
+`ρ ‖ x₀ ‖ y₀` and `ρ ‖ x₁ ‖ y₁`. -/
+def pairArgs (rho a0 a1 w : Ptr) (x0 y0 x1 y1 : Nat) : List (Reg × Arg) :=
+  [(.r3, .ptr rho), (.r4, .ptr a0), (.r5, .ptr a1), (.r6, .ptr w), (.r7, .imm (x0 + 256 * y0)),
+    (.r8, .imm (x1 + 256 * y1))]
+
+def pairAt (rho a0 a1 w : Ptr) (x0 y0 x1 y1 : Nat) : Prog isa :=
+  callAt Impl.MlDsa.PPC64LE.Sample.pairName Impl.MlDsa.PPC64LE.Sample.rejPair (pairArgs rho a0 a1 w x0 y0 x1 y1)
+
+/-- `r24 ← r24 ∧ r3 ∧ r4`: the two results of `vg_mldsa_rej_ntt_x2`, each 0
+or 1. -/
+def and2 : List Instr := [.logic .and .r24 .r24 .r3, .logic .and .r24 .r24 .r4]
+
+/-- `vg_mldsa_rej_ntt_x2`'s results ANDed into `r24`, and its outputs `a0`
+and `a1` masked by them: `a1` first, by `r4`, which the mask overwrites. -/
+def sampled2 (a0 a1 : Ptr) : Prog isa :=
+  .seq (.block and2) (.seq (maskR .r4 a1) (maskR .r3 a0))
 
 /-! ## Entry and exit -/
 

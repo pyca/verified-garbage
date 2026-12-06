@@ -30,6 +30,11 @@ return address. `r27` and `r28` keep `a0` and `a1`, `r29` each block's
 place in the first stream's output (later the first result), `r30` the
 blocks left and `r31` `scratch`.
 
+The function is written for any number `nb` of blocks of each stream (at
+most 7, which `scratch + 840` holds before `scratch + 2048`) and any sampler
+`cf` from them that takes its arguments as `vg_mlkem_sample_ntt_from` does
+(`samplePairOf`), so that ML-DSA's `RejNTTPoly` uses it too, with 5 blocks.
+
 As for `vg_mlkem_sample_ntt`, the branches depend only on the XOF output,
 a function of the seeds, which the contract lets the function leak, and
 every address only on the pointers.
@@ -101,18 +106,24 @@ def xofBody : Prog isa :=
   (.seq (.call Impl.Sha3.PPC64LE.X2.name Impl.Sha3.PPC64LE.X2.code)
     (.block ((List.range 21).flatMap copyLane ++ ([.addi .r29 .r29 168, .subi .r30 .r30 1] : List Instr))))
 
+/-- `nb` blocks of each stream. -/
+def xofN (nb : Nat) : Prog isa := .seq (.block [.addi .r29 .r31 840, .li .r30 nb]) (.loop xofBody (.nonzero .d .r30))
+
 /-- Three blocks of each stream. -/
-def xof : Prog isa := .seq (.block [.addi .r29 .r31 840, .li .r30 3]) (.loop xofBody (.nonzero .d .r30))
+def xof : Prog isa := xofN 3
 
 /-! ## The function -/
 
 def callFrom : Prog isa := .call "vg_mlkem_sample_ntt_from" sampleFrom
 
-/-- `SampleNTT` of each stream, the first's result waiting in `r29`. -/
-def streams : Prog isa :=
+/-- The call `cf` of a sampler on each stream, the first's result waiting in `r29`. -/
+def streamsOf (cf : Prog isa) : Prog isa :=
   .seq (.block [.addi .r3 .r31 oSeed0, mov .r4 .r27, mov .r5 .r31])
-  (.seq callFrom
-  (.seq (.block [mov .r29 .r3, .addi .r3 .r31 oSeed1, mov .r4 .r28, .addi .r5 .r31 oScr1]) callFrom))
+  (.seq cf
+  (.seq (.block [mov .r29 .r3, .addi .r3 .r31 oSeed1, mov .r4 .r28, .addi .r5 .r31 oScr1]) cf))
+
+/-- `SampleNTT` of each stream. -/
+def streams : Prog isa := streamsOf callFrom
 
 /-- The results, and our caller's registers and our return address restored
 (`r31`, the base, last). -/
@@ -121,8 +132,11 @@ def finish : List Instr :=
     .load .d .r28 .r31 (oSave + 8), .load .d .r29 .r31 (oSave + 16), .load .d .r30 .r31 (oSave + 24),
     .load .d .r31 .r31 (oSave + 32)]
 
-def samplePair : Prog isa :=
-  .seq (.block (save ++ (setup ++ (seeds ++ states)))) (.seq xof (.seq streams (.block finish)))
+/-- The function, with `nb` blocks of each stream and the sampler `cf`. -/
+def samplePairOf (nb : Nat) (cf : Prog isa) : Prog isa :=
+  .seq (.block (save ++ (setup ++ (seeds ++ states)))) (.seq (xofN nb) (.seq (streamsOf cf) (.block finish)))
+
+def samplePair : Prog isa := samplePairOf 3 callFrom
 
 def name : String := "vg_mlkem_sample_ntt_x2"
 

@@ -169,45 +169,7 @@ theorem add_pub (hsp : x.sp = y.sp) (h3 : x.gpr .r3 = y.gpr .r3) (h4 : x.gpr .r4
 
 end
 
-/-! ## `vg_mldsa_rej_ntt_poly`, `vg_mldsa_rej_bounded_poly` -/
-
-section
-variable {stk : Nat} {x y : State} {sd a w : Addr}
-
-theorem rejNtt_pre (g3 : x.gpr .r3 = sd) (g4 : x.gpr .r4 = a) (g5 : x.gpr .r5 = w)
-    (hrd : x.rd = [reg sd 34]) (hwr : x.wr = [reg a 1024, reg w 2048]) (hsp : stk ≤ x.sp.toNat)
-    (d1 : (reg sd 34).Disjoint (reg a 1024)) (d2 : (reg sd 34).Disjoint (reg w 2048))
-    (d3 : (reg a 1024).Disjoint (reg w 2048))
-    (k1 : (below x.sp stk).Disjoint (reg sd 34)) (k2 : (below x.sp stk).Disjoint (reg a 1024))
-    (k3 : (below x.sp stk).Disjoint (reg w 2048)) (f1 : sd.toNat + 34 ≤ 2 ^ 64) (f2 : a.toNat + 1024 ≤ 2 ^ 64)
-    (f3 : w.toNat + 2048 ≤ 2 ^ 64) : (rejNTTContract PPC64LE.abi stk).pre x := by
-  sig_pre [rejNTTContract, rejNTTSig, PPC64LE.abi, PPC64LE.argRegs]
-  simp only [g3, g4, g5]
-  and_intros
-  -- Only the reserved stack depends on `stk`: split on it in those goals alone.
-  all_goals first
-    | with_reducible assumption
-    | (rcases stk with _ | n <;> simp only [Sig.conj, List.map_cons, List.map_nil, List.flatten_cons,
-        List.flatten_nil, List.append_nil] <;> and_intros <;> first
-        | with_reducible assumption | omega | skip)
-    | omega
-    | skip
-  all_goals assumption
-
-theorem rejNtt_post (hp : (rejNTTContract PPC64LE.abi stk).post x y) :
-    ((y.gpr .r3).setWidth 32 = 1 → Reduced y.mem (x.gpr .r4)) ∧
-      Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt x.mem (x.gpr .r3) 34)) ((y.gpr .r3).setWidth 32)
-        (polyAt y.mem (x.gpr .r4)) := by
-  sig_post [rejNTTContract, rejNTTSig, PPC64LE.abi, PPC64LE.argRegs] at hp
-  exact hp
-
-theorem rejNtt_pub (hsp : x.sp = y.sp) (h3 : x.gpr .r3 = y.gpr .r3) (h4 : x.gpr .r4 = y.gpr .r4)
-    (h5 : x.gpr .r5 = y.gpr .r5) (hl : bytesAt x.mem (x.gpr .r3) 34 = bytesAt y.mem (y.gpr .r3) 34) :
-    (rejNTTContract PPC64LE.abi stk).pub x y := by
-  sig_pub [rejNTTContract, rejNTTSig, PPC64LE.abi, PPC64LE.argRegs]
-  exact ⟨hsp, congrArg leakBytes hl, h3, h4, h5⟩
-
-end
+/-! ## `vg_mldsa_rej_bounded_poly` -/
 
 section
 variable {stk : Nat} {x y : State} {sd a w : Addr} {e : BitVec 32}
