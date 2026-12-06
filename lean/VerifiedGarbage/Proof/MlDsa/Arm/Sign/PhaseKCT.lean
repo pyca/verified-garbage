@@ -1014,7 +1014,7 @@ theorem hR_trL {t i : Nat} (hc : hChk2 p i = true) :
   · exact RelCT.mono (normAt_trL hP hγ' cn) (fun x y h => ⟨h.1, h.2.1.2, h.2.2.2⟩) fun _ _ h => h
   · rintro x L ⟨⟨σ, I⟩, r1⟩
     exact WP.mono (normAt_post hP L hγ' cn r1) fun x' hP' => ⟨⟨_, hP'⟩, ⟨σ, I.step hP' g3 o3⟩, L.keepRed hP' t3 r1⟩
-  · exact RelCT.mono (copy_tr hcc.2.2.2.2.1 hcc.2.2.2.2.2
+  · exact RelCT.mono (copy_tr hcc.2.2.2.2.1 hcc.2.2.2.2.2.1
       fun x y h => ⟨lrel_r7 h.1 _ (List.mem_singleton_self _), lrel_r7 h.1 _ (List.mem_singleton_self _)⟩)
       (fun _ _ h => h) fun _ _ h => h
   · rintro x L ⟨⟨σ, I⟩, r3⟩

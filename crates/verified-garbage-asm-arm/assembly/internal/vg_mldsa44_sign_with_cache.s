@@ -28,13 +28,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #912
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #32
+	movw r2, #8
 	movt r2, #0
 20:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 20b
 	mov r0, #0
@@ -693,13 +693,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #26624
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #12288
+	movw r2, #3072
 	movt r2, #0
 25:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 25b
 	mov r12, #0
@@ -871,13 +871,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #18432
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 27:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 27b
 	movw r0, #18432
@@ -910,13 +910,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #19456
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 28:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 28b
 	movw r0, #19456
@@ -949,13 +949,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #20480
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 29:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 29b
 	movw r0, #20480
@@ -988,13 +988,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #21504
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 210:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 210b
 	movw r0, #21504
@@ -1785,13 +1785,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #9216
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 231:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 231b
 	movw r0, #22528
@@ -1853,13 +1853,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #9216
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 232:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 232b
 	movw r0, #23552
@@ -1921,13 +1921,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #9216
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 233:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 233b
 	movw r0, #24576
@@ -1989,13 +1989,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #9216
 	movt r1, #0
 	add r1, r7, r1
-	movw r2, #1024
+	movw r2, #256
 	movt r2, #0
 234:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 234b
 	movw r0, #25600
@@ -2059,13 +2059,13 @@ vg_mldsa44_sign_with_cache:
 	movw r1, #0
 	movt r1, #0
 	add r1, r8, r1
-	movw r2, #32
+	movw r2, #8
 	movt r2, #0
 239:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
 	bne 239b
 	movw r0, #14336

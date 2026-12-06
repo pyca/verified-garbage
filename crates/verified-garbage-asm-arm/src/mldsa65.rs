@@ -2414,13 +2414,13 @@ add r0, r4, r0
 movw r1, #0
 movt r1, #0
 add r1, r8, r1
-movw r2, #1952
+movw r2, #488
 movt r2, #0
 20:
-ldrb r3, [r0, #0]
-strb r3, [r1, #0]
-add r0, r0, #1
-add r1, r1, #1
+ldr r3, [r0, #0]
+str r3, [r1, #0]
+add r0, r0, #4
+add r1, r1, #4
 subs r2, r2, #1
 bne 20b
 movw r0, #32
@@ -2567,13 +2567,13 @@ add r0, r4, r0
 movw r1, #0
 movt r1, #0
 add r1, r8, r1
-movw r2, #4032
+movw r2, #1008
 movt r2, #0
 20:
-ldrb r3, [r0, #0]
-strb r3, [r1, #0]
-add r0, r0, #1
-add r1, r1, #1
+ldr r3, [r0, #0]
+str r3, [r1, #0]
+add r0, r0, #4
+add r1, r1, #4
 subs r2, r2, #1
 bne 20b
 movw r0, #128

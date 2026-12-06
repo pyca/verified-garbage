@@ -27,7 +27,7 @@ proofs hold for any code that meets their contracts.
 namespace VG.Impl.MlDsa.Arm.Sign
 
 open VG.Arm
-open VG.Impl.MlKem.Arm (saveRegs copyBody absorbCall padCall squeezeCall zeroState)
+open VG.Impl.MlKem.Arm (saveRegs absorbCall padCall squeezeCall zeroState)
 
 /-- A pointer: a register and an offset. -/
 abbrev Ptr := Reg × Nat
@@ -93,9 +93,16 @@ def setB (p : Ptr) (v : Nat) : List Instr := [.mov .r0 (.imm (BitVec.ofNat 32 v)
 /-- The word `v` to `p`. -/
 def setW (p : Ptr) (v : Nat) : List Instr := movi .r0 v ++ ([.str .r0 p.1 p.2] : List Instr)
 
-/-- Copy `n` bytes from `src` to `dst`, one at a time. -/
+/-- The body of `copy`: the word at `r0` to `r1`, through `r3`, both pointers
+advanced, and `r2` counted down. -/
+def copyWBody : List Instr :=
+  [.ldr .r3 .r0 0, .str .r3 .r1 0, .dp .add .r0 .r0 (.imm 4), .dp .add .r1 .r1 (.imm 4),
+    .subs .r2 .r2 (.imm 1)]
+
+/-- Copy `n` bytes (a multiple of 4) from `src` to `dst`, a word at a time
+(`ldr` and `str` need no alignment). -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (lea .r0 src ++ lea .r1 dst ++ movi .r2 n)) (.loop (.block copyBody) .ne)
+  .seq (.block (lea .r0 src ++ lea .r1 dst ++ movi .r2 (n / 4))) (.loop (.block copyWBody) .ne)
 
 /-! ## Calls
 

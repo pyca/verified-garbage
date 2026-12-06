@@ -2,6 +2,9 @@ module
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Call
 
 import VerifiedGarbage.Proof.MlKem.Arm.Loops
+public import VerifiedGarbage.Proof.MlDsa.Pack.Written
+import VerifiedGarbage.Proof.MlKem.Arm.Add
+import VerifiedGarbage.Proof.MlKem.Arm.Common
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 
@@ -22,6 +25,112 @@ open VG VG.Arm VG.Impl.MlDsa.Arm.Sign
 open VG.Spec.MlDsa (integerToBytes)
 open VG.Spec.Sha3 (bytesAt)
 
+
+/-! ## The word loop -/
+
+section
+variable {s : State} {x y c : BitVec 32}
+
+theorem copyWBody_ok (h0 : s.gpr .r0 = x) (h1 : s.gpr .r1 = y) (h2 : s.gpr .r2 = c)
+    (ir : InRegions (s.rd ++ s.wr) (State.addr (x + BitVec.ofNat 32 0)) 4)
+    (ow : InRegions s.wr (State.addr (y + BitVec.ofNat 32 0)) 4) :
+    WP isa (.block copyWBody) s fun s' =>
+      s'.gpr .r0 = x + 4 ∧ s'.gpr .r1 = y + 4 ∧ s'.gpr .r2 = c - 1 ∧ s'.z = (c - 1 == 0) ∧
+      s'.mem = s.mem.writeW (State.addr (y + BitVec.ofNat 32 0))
+        (s.mem.readW (State.addr (x + BitVec.ofNat 32 0)) 32) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
+  run_block [copyWBody, h0, h1, h2, ir, ow, preserved,
+    List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_self, and_true]
+
+end
+
+/-- A word written is its four bytes written. -/
+theorem written_word32 (m : Mem) (out : Addr) (v : BitVec 32) :
+    VG.Proof.MlDsa.Pack.Written m (m.writeW out v) out 4 (fun j => v.extractLsb' (8 * j) 8) := by
+  intro x
+  simp only [Mem.writeW, show 32 / 8 = 4 by rfl, Mem.write]
+  rfl
+
+/-- After copying `k` of `N` words from `S` to `D`. -/
+structure CopyWInv (S D : BitVec 32) (N : Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
+  r0 : s.gpr .r0 = S + BitVec.ofNat 32 (4 * k)
+  r1 : s.gpr .r1 = D + BitVec.ofNat 32 (4 * k)
+  r2 : s.gpr .r2 = BitVec.ofNat 32 (1 * (N - k))
+  cs : ∀ r ∈ preserved, s.gpr r = s₀.gpr r
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  frame : Frame [⟨State.addr D, 4 * N⟩] s₀.mem s.mem
+  bytes : ∀ t < 4 * k, s.mem (State.addr D + BitVec.ofNat 64 t) = s₀.mem (State.addr S + BitVec.ofNat 64 t)
+
+theorem copyW_step {S D : BitVec 32} {N : Nat} {s₀ : State} (fS : S.toNat + 4 * N ≤ 2 ^ 32)
+    (fD : D.toNat + 4 * N ≤ 2 ^ 32) (hN : 4 * N < 2 ^ 32)
+    (hd : (⟨State.addr S, 4 * N⟩ : Region).Disjoint ⟨State.addr D, 4 * N⟩)
+    (cr : Covers [⟨State.addr S, 4 * N⟩] (s₀.rd ++ s₀.wr)) (cw : Covers [⟨State.addr D, 4 * N⟩] s₀.wr)
+    {k : Nat} (hk : k < N) {s : State} (h : CopyWInv S D N s₀ k s) :
+    WP isa (.block copyWBody) s fun s' => CopyWInv S D N s₀ (k + 1) s' ∧ s'.z = decide (k + 1 = N) := by
+  have eS : State.addr (S + BitVec.ofNat 32 (4 * k) + BitVec.ofNat 32 0) = State.addr S + BitVec.ofNat 64 (4 * k) := by
+    rw [VG.Proof.MlKem.Arm.addr_ptr _ _ _ (by omega_using [fS, hk])]; simp
+  have eD : State.addr (D + BitVec.ofNat 32 (4 * k) + BitVec.ofNat 32 0) = State.addr D + BitVec.ofNat 64 (4 * k) := by
+    rw [VG.Proof.MlKem.Arm.addr_ptr _ _ _ (by omega_using [fD, hk])]; simp
+  have cS : (⟨State.addr S, 4 * N⟩ : Region).Contains (State.addr S + BitVec.ofNat 64 (4 * k)) 4 :=
+    VG.Proof.MlKem.Arm.contains_off (by omega_using [hk]) (by omega_using [fS, hk])
+  have cD : (⟨State.addr D, 4 * N⟩ : Region).Contains (State.addr D + BitVec.ofNat 64 (4 * k)) 4 :=
+    VG.Proof.MlKem.Arm.contains_off (by omega_using [hk]) (by omega_using [fS, hk])
+  refine WP.mono (copyWBody_ok h.r0 h.r1 h.r2 (by rw [eS, h.rd, h.wr]; exact cr _ _ ⟨_, List.mem_singleton_self _, cS⟩)
+    (by rw [eD, h.wr]; exact cw _ _ ⟨_, List.mem_singleton_self _, cD⟩))
+    fun s' ⟨r0, r1, r2, z, m, rd, wr, sp, cs⟩ => ?_
+  have hw : VG.Proof.MlDsa.Pack.Written s.mem s'.mem (State.addr D + BitVec.ofNat 64 (4 * k)) 4
+      (fun j => s₀.mem (State.addr S + BitVec.ofNat 64 (4 * k + j))) := by
+    rw [m, eD, eS]
+    refine (written_word32 s.mem _ (s.mem.readW (State.addr S + BitVec.ofNat 64 (4 * k)) 32)).congr fun j hj => ?_
+    simp only [Mem.readW, BitVec.setWidth_eq]
+    rw [Mem.extractLsb'_read _ _ hj, BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact h.frame _ fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact hd _ (VG.Proof.MlKem.Arm.contains_off (show 4 * k + j + 1 ≤ 4 * N by omega_using [hk, hj])
+        (by omega_using [fS, hk, hj]))
+  obtain ⟨hf', hb'⟩ := VG.Proof.MlDsa.Pack.Written.step h.frame h.bytes hw (by omega_using [hk]) (by omega_using [hN])
+  refine ⟨⟨?_, ?_, ?_, fun r hr => (cs r hr).trans (h.cs r hr), rd.trans h.rd, wr.trans h.wr,
+    sp.trans h.sp, hf', fun t ht => hb' t (by omega_using [ht])⟩, ?_⟩
+  · rw [r0]; exact VG.Proof.MlKem.Arm.Add.ptr_succ _ 4 k
+  · rw [r1]; exact VG.Proof.MlKem.Arm.Add.ptr_succ _ 4 k
+  · rw [r2]; exact VG.Proof.MlKem.Arm.count_sub (k := 1) hk
+  · rw [z]; exact VG.Proof.MlKem.Arm.count_z (k := 1) hk (by decide) (by omega_using [hN])
+
+/-- `4 N` bytes copied from `S` to `D` a word at a time, with the pointers and
+the count of words set up in `r0`–`r2`. -/
+theorem copyW_loop {S D : BitVec 32} {N : Nat} {s₀ : State} (fS : S.toNat + 4 * N ≤ 2 ^ 32)
+    (fD : D.toNat + 4 * N ≤ 2 ^ 32) (hN : 4 * N < 2 ^ 32) (hN0 : 0 < N)
+    (hd : (⟨State.addr S, 4 * N⟩ : Region).Disjoint ⟨State.addr D, 4 * N⟩)
+    (cr : Covers [⟨State.addr S, 4 * N⟩] (s₀.rd ++ s₀.wr)) (cw : Covers [⟨State.addr D, 4 * N⟩] s₀.wr)
+    (h0 : s₀.gpr .r0 = S) (h1 : s₀.gpr .r1 = D) (h2 : s₀.gpr .r2 = BitVec.ofNat 32 N) :
+    WP isa (.loop (.block copyWBody) .ne) s₀ fun s =>
+      (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.sp = s₀.sp ∧
+      Frame [⟨State.addr D, 4 * N⟩] s₀.mem s.mem ∧
+      bytesAt s.mem (State.addr D) (4 * N) = bytesAt s₀.mem (State.addr S) (4 * N) :=
+  VG.Proof.MlKem.Arm.wp_loop_ne (CopyWInv S D N s₀) hN0 (fun k hk s h => copyW_step fS fD hN hd cr cw hk h)
+    (fun s h => ⟨h.cs, h.rd, h.wr, h.sp, h.frame, by
+      simp only [bytesAt]
+      exact List.map_congr_left fun i hi => h.bytes i (List.mem_range.mp hi)⟩)
+    ⟨by rw [h0]; simp, by rw [h1]; simp, by rw [h2]; simp, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _,
+      fun t ht => absurd ht (by omega_using [ht])⟩
+
+/-- The same for a length in bytes, a multiple of 4. -/
+theorem copyW_loopB {S D : BitVec 32} {len : Nat} {s₀ : State} (fS : S.toNat + len ≤ 2 ^ 32)
+    (fD : D.toNat + len ≤ 2 ^ 32) (hlen : len < 2 ^ 32) (hl0 : 0 < len) (h4 : len % 4 = 0)
+    (hd : (⟨State.addr S, len⟩ : Region).Disjoint ⟨State.addr D, len⟩)
+    (cr : Covers [⟨State.addr S, len⟩] (s₀.rd ++ s₀.wr)) (cw : Covers [⟨State.addr D, len⟩] s₀.wr)
+    (h0 : s₀.gpr .r0 = S) (h1 : s₀.gpr .r1 = D) (h2 : s₀.gpr .r2 = BitVec.ofNat 32 (len / 4)) :
+    WP isa (.loop (.block copyWBody) .ne) s₀ fun s =>
+      (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.sp = s₀.sp ∧
+      Frame [⟨State.addr D, len⟩] s₀.mem s.mem ∧ bytesAt s.mem (State.addr D) len = bytesAt s₀.mem (State.addr S) len := by
+  have e : 4 * (len / 4) = len := by omega_using [h4]
+  have h := copyW_loop (N := len / 4) (by rw [e]; exact fS) (by rw [e]; exact fD) (by rw [e]; exact hlen)
+    (by omega_using [hl0, h4]) (by rw [e]; exact hd) (by rw [e]; exact cr) (by rw [e]; exact cw) h0 h1 h2
+  rw [e] at h
+  exact h
+
 section
 variable {D : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay D rbs wbs s)
 include L
@@ -31,39 +140,39 @@ include L
 /-- What a copy of `n` bytes from `src` to `dst` needs of the layout. -/
 def copyChk (bs wbs : List (Reg × Nat)) (dst src : Ptr) (n : Nat) : Bool :=
   inB wbs dst n && inB bs src n && sepB bs src n dst n && decide (0 < n) && decide (src.1 ∈ bases) &&
-    decide (dst.1 ∈ bases)
+    decide (dst.1 ∈ bases) && decide (n % 4 = 0)
 
 omit L in
 theorem copyChk_spec {bs wbs : List (Reg × Nat)} {dst src : Ptr} {n : Nat} (hc : copyChk bs wbs dst src n = true) :
     inB wbs dst n = true ∧ inB bs src n = true ∧ sepB bs src n dst n = true ∧ 0 < n ∧ src.1 ∈ bases ∧
-      dst.1 ∈ bases := by
+      dst.1 ∈ bases ∧ n % 4 = 0 := by
   simp only [copyChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := hc
-  exact ⟨h1, h2, h3, h4, h5, h6⟩
+  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := hc
+  exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
 
 omit L in
 theorem copySetup_ok {dst src : Ptr} {n : Nat} (b1 : src.1 ∈ bases) (b2 : dst.1 ∈ bases) (s : State) :
-    WP isa (.block (lea .r0 src ++ lea .r1 dst ++ movi .r2 n)) s fun s1 =>
+    WP isa (.block (lea .r0 src ++ lea .r1 dst ++ movi .r2 (n / 4))) s fun s1 =>
       s1.gpr .r0 = s.gpr src.1 + BitVec.ofNat 32 src.2 ∧ s1.gpr .r1 = s.gpr dst.1 + BitVec.ofNat 32 dst.2 ∧
-        s1.gpr .r2 = BitVec.ofNat 32 n ∧ Keep argRegs s s1 := by
-  have h := setArgsTo_ok [.r0, .r1, .r2] [.ptr src, .ptr dst, .imm n] (by decide) (by decide)
+        s1.gpr .r2 = BitVec.ofNat 32 (n / 4) ∧ Keep argRegs s s1 := by
+  have h := setArgsTo_ok [.r0, .r1, .r2] [.ptr src, .ptr dst, .imm (n / 4)] (by decide) (by decide)
     (by simp [Arg.ok, b1, b2]) s
   simp only [setArgsTo, List.zip_cons_cons, List.zip_nil_right, List.flatMap_cons, List.flatMap_nil,
     List.append_nil, Arg.mov] at h
   rw [List.append_assoc]
-  refine WP.mono h fun s1 ⟨hA, k⟩ => ⟨hA (.r0, .ptr src) (by simp), hA (.r1, .ptr dst) (by simp), hA (.r2, .imm n) (by simp),
+  refine WP.mono h fun s1 ⟨hA, k⟩ => ⟨hA (.r0, .ptr src) (by simp), hA (.r1, .ptr dst) (by simp), hA (.r2, .imm (n / 4)) (by simp),
     k.mono (by decide)⟩
 
 theorem copy_okB {dst src : Ptr} {n : Nat} (hc : copyChk (rbs ++ wbs) wbs dst src n = true) :
     WP isa (copy dst src n) s fun s' => PPostB D s s' [(dst, n)] ∧ CS s s' ∧
       bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n := by
-  obtain ⟨w, i, d, h0, b1, b2⟩ := copyChk_spec hc
+  obtain ⟨w, i, d, h0, b1, b2, h4⟩ := copyChk_spec hc
   have id : inB (rbs ++ wbs) dst n = true := (sepB_spec d).2.1
   unfold copy
   refine WP.seq (WP.mono (copySetup_ok b1 b2 s) fun s1 ⟨g0, g1, g2, k⟩ => ?_)
   have as := L.pa32 i h0
   have ad := L.pa32 id h0
-  refine WP.mono (VG.Proof.MlKem.Arm.copy_loop (L.fit i h0) (L.fit id h0) (L.lenlt i) h0
+  refine WP.mono (copyW_loopB (L.fit i h0) (L.fit id h0) (L.lenlt i) h0 h4
     (by rw [as, ad]; exact L.disj d) (by rw [as, k.rd, k.wr]; exact L.cR i) (by rw [ad, k.wr]; exact L.cW w)
     g0 g1 g2) fun s' ⟨hcs, rd, wr, sp, hf, hb⟩ => ?_
   rw [ad] at hf

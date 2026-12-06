@@ -190,10 +190,10 @@ theorem rw_check (bytes count : Nat) {src len o : Nat} (h1 : src + len ≤ bytes
   simp only [rwChk, sep4_8, in4, in8, out8, Bool.and_eq_true, decide_eq_true_eq]
   exact ⟨⟨⟨⟨⟨h2, h1⟩, h2⟩, h1, h2⟩, by decide⟩, by decide⟩
 
-theorem copy_check (bytes count : Nat) (h : 0 < bytes) :
+theorem copy_check (bytes count : Nat) (h : 0 < bytes) (h4 : bytes % 4 = 0) :
     copyChk (input bytes ++ output bytes count) (output bytes count) (.r8, 0) (.r4, 0) bytes = true := by
   simp only [copyChk, sep4_8, in4, out8, Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨⟨⟨⟨⟨by omega_using [], by omega_using []⟩, by omega_using [], by omega_using []⟩, h⟩, by decide⟩, by decide⟩
+  exact ⟨⟨⟨⟨⟨⟨by omega_using [], by omega_using []⟩, by omega_using [], by omega_using []⟩, h⟩, by decide⟩, by decide⟩, h4⟩
 
 theorem keep_source (bytes count : Nat) {i : Nat} (hi : i < count) :
     keepB (input bytes ++ output bytes count) [((.r8, bytes + 1024 * i), 1024), ((.r7, 0), 1024)] (.r4, 0) bytes =
@@ -384,10 +384,10 @@ theorem inv_step {D bytes count : Nat} {f : Nat → Poly} {σ s : State} {key : 
     · exact h.lay.keepPoly ht (keep_prior bytes count hi (by omega_using [hj, he])) (h.polys j (by omega_using [hj, he]))
 
 /-- The copy of the key to `prepared`. -/
-theorem copy_inv {D bytes count : Nat} (f : Nat → Poly) (hb : 0 < bytes) (s : State)
+theorem copy_inv {D bytes count : Nat} (f : Nat → Poly) (hb : 0 < bytes) (h4 : bytes % 4 = 0) (s : State)
     (L : Lay D (input bytes) (output bytes count) s) :
     WP isa (copy (.r8, 0) (.r4, 0) bytes) s (Inv D bytes count f s (bytesAt s.mem (pa s (.r4, 0)) bytes) 0) := by
-  refine WP.mono (copy_okB L (copy_check bytes count hb)) fun u ⟨hu, hcs, hc⟩ => ?_
+  refine WP.mono (copy_okB L (copy_check bytes count hb h4)) fun u ⟨hu, hcs, hc⟩ => ?_
   refine ⟨L.post hu (bases_io _ _), PostB.trans hu (PostB.refl D u []) (fun r hr => ?_) (fun _ h => absurd h
     List.not_mem_nil), hcs, L.keepBytes hu (keep_copy bytes count), ?_, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
   · simp only [List.map_cons, List.map_nil, List.mem_singleton] at hr
@@ -406,7 +406,7 @@ theorem public_body {p : Params} (hp : Ok3 p) (s : State) (L : Lay D (input p.pk
         (bytesAt s.mem (pa s (.r4, 0)) p.pkLen) p.k t ∧
       PreparedPublicKey p t.mem (pa t (.r8, 0)) := by
   have hpk := pk_eq hp
-  refine WP.seq (WP.mono (copy_inv (Verify.t1Hat (bytesAt s.mem (pa s (.r4, 0)) p.pkLen)) (by omega_using [hpk]) s L)
+  refine WP.seq (WP.mono (copy_inv (Verify.t1Hat (bytesAt s.mem (pa s (.r4, 0)) p.pkLen)) (by omega_using [hpk]) (by omega_using [hpk]) s L)
     fun u hu => ?_)
   refine WP.mono (seqR_ok (I := fun i => Inv D p.pkLen p.k (Verify.t1Hat (bytesAt s.mem (pa s (.r4, 0)) p.pkLen)) s
     (bytesAt s.mem (pa s (.r4, 0)) p.pkLen) i) p.k 0 (fun i _ hi u h => ?_) u hu)
@@ -434,7 +434,7 @@ theorem secret_body {p : Params} (hp : Ok3 p) (s : State)
       PreparedSecretKey p t.mem (pa t (.r8, 0)) := by
   have hsk : 0 < p.skLen := by rcases hp with rfl | rfl | rfl <;> decide
   refine WP.seq (WP.mono (copy_inv (count := p.ℓ + 2 * p.k)
-    (fun i => (preparedSecretPolys p (bytesAt s.mem (pa s (.r4, 0)) p.skLen))[i]!) hsk s L) fun u hu => ?_)
+    (fun i => (preparedSecretPolys p (bytesAt s.mem (pa s (.r4, 0)) p.skLen))[i]!) hsk (by rcases hp with rfl | rfl | rfl <;> decide) s L) fun u hu => ?_)
   refine WP.mono (seqR_ok (I := fun i => Inv D p.skLen (p.ℓ + 2 * p.k)
     (fun i => (preparedSecretPolys p (bytesAt s.mem (pa s (.r4, 0)) p.skLen))[i]!) s
     (bytesAt s.mem (pa s (.r4, 0)) p.skLen) i) (p.ℓ + 2 * p.k) 0
@@ -785,12 +785,12 @@ variable {D bytes count : Nat}
 /-- Two runs in the same layout. -/
 abbrev Rel (D bytes count : Nat) : State → State → Prop := LRel D (input bytes) (output bytes count)
 
-theorem copy_rel (hb : 0 < bytes) :
+theorem copy_rel (hb : 0 < bytes) (h4 : bytes % 4 = 0) :
     RelCT isa (Rel D bytes count) (copy (.r8, 0) (.r4, 0) bytes) (Rel D bytes count) :=
   postDep (copy_tr (by decide) (by decide) fun x y R =>
       ⟨R.regs (.r8, bytes + 1024 * count) (List.mem_append_right _ (List.mem_cons_self ..)),
         R.regs (.r4, bytes) (List.mem_append_left _ (List.mem_cons_self ..))⟩)
-    (fun x y R => ⟨copy_okB R.lx (copy_check bytes count hb), copy_okB R.ly (copy_check bytes count hb)⟩)
+    (fun x y R => ⟨copy_okB R.lx (copy_check bytes count hb h4), copy_okB R.ly (copy_check bytes count hb h4)⟩)
     fun _ _ _ _ R ⟨hx, _⟩ ⟨hy, _⟩ => R.post (bases_io _ _) hx hy
 
 /-- What a call that writes a polynomial at `o` leaves for the `NTT` of it. -/
@@ -846,7 +846,7 @@ theorem public_rel (C1 : Callee (fun S => unpackT1Contract Arm.abi S) 0 D Impl.M
     RelCT isa (Rel D p.pkLen p.k) (.seq (copy (.r8, 0) (.r4, 0) p.pkLen) (seqR (publicPoly P p) 0 p.k))
       (Rel D p.pkLen p.k) := by
   have hpk := pk_eq hp
-  refine RelCT.seq (copy_rel (by omega_using [hpk])) ?_
+  refine RelCT.seq (copy_rel (by omega_using [hpk]) (by omega_using [hpk])) ?_
   have := seqR_tr (f := publicPoly P p) (R := fun _ => Rel D p.pkLen p.k) p.k 0 fun i _ hi => by
     obtain ⟨hc, hi'⟩ := public_checks hp (i := i) (by omega_using [hi])
     exact publicPoly_rel C1 hP hc hi'
@@ -857,7 +857,7 @@ theorem secret_rel {p : Params} (hp : Ok3 p) :
       (.seq (copy (.r8, 0) (.r4, 0) p.skLen) (seqR (secretPoly P p) 0 (p.ℓ + 2 * p.k)))
       (Rel D p.skLen (p.ℓ + 2 * p.k)) := by
   have hsk : 0 < p.skLen := by rcases hp with rfl | rfl | rfl <;> decide
-  refine RelCT.seq (copy_rel hsk) ?_
+  refine RelCT.seq (copy_rel hsk (by rcases hp with rfl | rfl | rfl <;> decide)) ?_
   have := seqR_tr (f := secretPoly P p) (R := fun _ => Rel D p.skLen (p.ℓ + 2 * p.k)) (p.ℓ + 2 * p.k) 0
     fun i _ hi => by
       have hi' : i < p.ℓ + 2 * p.k := by omega_using [hi]

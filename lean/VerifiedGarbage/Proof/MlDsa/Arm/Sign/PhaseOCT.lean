@@ -1114,7 +1114,7 @@ theorem output_tr {P : Prims} (hP : PrimsOk P D) (hc : oChk p = true) {E : State
     (F := fun s s' => ∀ f, HFam s 5 p.k f → HFam s' 5 p.k f)
     (fun σ s _ ⟨κ, hk, hct, hz, hh, hpass, h15⟩ =>
       WP.mono (outCopy_ok hc hk hct hz hh h15) fun _ h => ⟨⟨κ, h.1, hpass⟩, h.2⟩)
-    (RelCT.mono (copy_tr hcc.2.2.2.2.1 hcc.2.2.2.2.2
+    (RelCT.mono (copy_tr hcc.2.2.2.2.1 hcc.2.2.2.2.2.1
         (P := fun x y => LRel D (sgR p) (sgW p) x y)
         fun x y h => ⟨h.regs (.r8, p.sigLen) (by simp [sgR, sgW]), lrel_r7 h _ (List.mem_singleton_self _)⟩)
       (fun x y h => h.1.lrel fun σ s ⟨_, hk, _⟩ => hk.d.im.st) fun _ _ h => h)

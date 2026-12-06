@@ -54,7 +54,7 @@ theorem copy_tr {dst src : Ptr} {n : Nat} (b1 : src.1 ∈ bases) (b2 : dst.1 ∈
     RelCT isa P (copy dst src n) fun _ _ => True := by
   unfold copy
   refine RelCT.seq (R := fun (x y : State) => ∀ r ∈ [Reg.r0, .r1, .r2], x.gpr r = y.gpr r)
-    (postDep (block_nomem_tr (copySetup_nomem dst src n))
+    (postDep (block_nomem_tr (copySetup_nomem dst src (n / 4)))
       (fun x y _ => ⟨copySetup_ok b1 b2 x, copySetup_ok b1 b2 y⟩)
       fun x y x' y' hp ⟨a0, a1, a2, _⟩ ⟨c0, c1, c2, _⟩ => ?_)
     (VG.Proof.MlKem.Arm.taint_prog [.r0, .r1, .r2] (fun _ _ h => h) (by native_taint_decide))
