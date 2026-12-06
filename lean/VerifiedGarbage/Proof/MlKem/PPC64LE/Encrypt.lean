@@ -70,16 +70,11 @@ theorem copyLo {L : Lay} {s : State} (hL : L.Ok) {sb db : Reg} {bo so dO len i j
     (hsb : sb ∈ preserved) (hdb : db ∈ preserved) (gs : s.gpr sb = L.A i bo) (gd : s.gpr db = L.ptr j)
     (hse : so < 32768) (hde : dO < 32768) (hle : len < 32768) (hl0 : 0 < len)
     (hs : sepB L.sizes (i, bo + so, len) (j, dO, len) = true)
-    (ri : L.buf i ∈ s.rd ++ s.wr) (wj : L.buf j ∈ s.wr) :
-    WP isa (copy sb so db dO len) s fun s' =>
-      Kept (L.RL [(j, dO, len)]) s s' ∧ bytesAt s'.mem (L.A j dO) len = bytesAt s.mem (L.A i (bo + so)) len := by
-  refine WP.seq (WP.mono (copy_setup hsb hdb hse hde hle) fun s₁ ⟨o₁, g3, g4, g5⟩ => ?_)
-  rw [gs, ptr_add] at g3; rw [gd] at g4
-  refine WP.mono (copy_loop (by omega_arith) hl0 (Lay.disj hL hs)
-    (by rw [o₁.rd, o₁.wr]; exact Lay.covers ri (sepB_bounds hs).2)
-    (by rw [o₁.wr]; exact Lay.covers wj (sepB_bounds (sepB_symm hs)).2) g3 g4 g5)
-    fun s' ⟨cs, rd, wr, sp, fr, hb⟩ => ⟨(o₁.kept _).trans ⟨cs, sp, rd, wr, fr⟩, ?_⟩
-  rw [o₁.mem] at hb; exact hb
+    (ri : L.buf i ∈ s.rd ++ s.wr) (wj : L.buf j ∈ s.wr) (h8 : len % 8 = 0 := by decide) :
+    WP isa (copyD sb so db dO len) s fun s' =>
+      Kept (L.RL [(j, dO, len)]) s s' ∧ bytesAt s'.mem (L.A j dO) len = bytesAt s.mem (L.A i (bo + so)) len :=
+  copyD_ok hsb hdb (by rw [gs, ptr_add]) (by rw [gd]) hse hde hle hl0 h8 (Lay.covers ri (sepB_bounds hs).2)
+    (Lay.covers wj (sepB_bounds (sepB_symm hs)).2) (Lay.disj hL hs)
 
 /-! ## Products with constants -/
 
@@ -278,7 +273,7 @@ theorem EA.reg {s : State} (h : EA K L s₀ s) {r : Reg} (hr : r ∈ [Reg.r30, .
 
 /-! ## `ρ` -/
 
-theorem enc1_ok : WP isa (copy .r30 (384 * K.k) .r31 oSeed 32) s₀ fun s =>
+theorem enc1_ok : WP isa (copyD .r30 (384 * K.k) .r31 oSeed 32) s₀ fun s =>
     EA K L s₀ s ∧ Frame (L.RL [(0, oSeed, 32)]) s₀.mem s.mem ∧ bytesAt s.mem (L.A 0 oSeed) 32 = ρE K L b s₀ := by
   have hL := hp.ctx.ok
   have hK := hp.wf

@@ -21,13 +21,13 @@ vg_mlkem1024_encaps_body:
 	addi %r27, %r6, 0
 	addi %r31, %r7, 0
 	addi %r3, %r29, 0
-	addi %r4, %r31, 1024
-	li %r5, 32
+	addi %r9, %r31, 1024
+	li %r5, 4
 20:
-	lbz %r6, 0(%r3)
-	stb %r6, 0(%r4)
-	addi %r3, %r3, 1
-	addi %r4, %r4, 1
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 20b
@@ -132,24 +132,24 @@ vg_mlkem1024_encaps_body:
 	addi %r8, %r31, 200
 	bl {vg_keccak_squeeze_scratch}
 	addi %r3, %r31, 920
-	addi %r4, %r28, 0
-	li %r5, 32
+	addi %r9, %r28, 0
+	li %r5, 4
 21:
-	lbz %r6, 0(%r3)
-	stb %r6, 0(%r4)
-	addi %r3, %r3, 1
-	addi %r4, %r4, 1
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 21b
 	addi %r3, %r30, 1536
-	addi %r4, %r31, 1248
-	li %r5, 32
+	addi %r9, %r31, 1248
+	li %r5, 4
 22:
-	lbz %r6, 0(%r3)
-	stb %r6, 0(%r4)
-	addi %r3, %r3, 1
-	addi %r4, %r4, 1
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 22b
@@ -297,10 +297,13 @@ vg_mlkem1024_encaps_body:
 26:
 	addi %r3, %r31, 16384
 	li %r4, 0
-	li %r5, 256
+	li %r5, 32
 27:
-	stw %r4, 0(%r3)
-	addi %r3, %r3, 4
+	std %r4, 0(%r3)
+	std %r4, 8(%r3)
+	std %r4, 16(%r3)
+	std %r4, 24(%r3)
+	addi %r3, %r3, 32
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 27b
@@ -375,10 +378,13 @@ vg_mlkem1024_encaps_body:
 	bne %cr0, 26b
 	addi %r3, %r31, 16384
 	li %r4, 0
-	li %r5, 256
+	li %r5, 32
 213:
-	stw %r4, 0(%r3)
-	addi %r3, %r3, 4
+	std %r4, 0(%r3)
+	std %r4, 8(%r3)
+	std %r4, 16(%r3)
+	std %r4, 24(%r3)
+	addi %r3, %r3, 32
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 213b

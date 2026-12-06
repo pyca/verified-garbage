@@ -340,14 +340,14 @@ theorem layA0 (K : KemLay) (s₀ : State) (o : Nat) : (layC s₀ K).A 0 o = (lay
 
 theorem copyC_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DEnv K s₀ s)
     (h28 : s.gpr .r28 = pC s₀) (hc : bytesAt s.mem ((layC s₀ K).A 2 0) K.ctLen = CT K s₀) :
-    WP isa (copy .r28 0 .r31 oCin K.ctLen) s fun s' => DEnv K s₀ s' ∧ s'.gpr .r30 = s.gpr .r30 ∧
+    WP isa (copyD .r28 0 .r31 oCin K.ctLen) s fun s' => DEnv K s₀ s' ∧ s'.gpr .r30 = s.gpr .r30 ∧
       bytesAt s'.mem ((lay s₀ K).A 0 oCin) K.ctLen = CT K s₀ := by
   have hK := hp.wf
   obtain ⟨-, -, -, wC, wC0⟩ := buf_wr hp
   refine WP.mono (copyL (layC_ok hp) (i := 2) (j := 0) (by decide) (by decide) h28
     (by rw [h.ctx.r31, lay_ptr0, layC_ptr0]) (by decide) (by decide) (by have := ct_le hK; omega_using [this])
     (ct_pos hK) (by rw [layC_sizes]; ddecide) (by rw [h.rd, h.wr]; exact wC)
-    (by rw [h.wr]; exact wC0)) fun s' ⟨k, e⟩ => ⟨?_, k.cs .r30 (by decide), ?_⟩
+    (by rw [h.wr]; exact wC0) (ctLen_mod8 K)) fun s' ⟨k, e⟩ => ⟨?_, k.cs .r30 (by decide), ?_⟩
   · have k' : Kept ((lay s₀ K).RL [(0, oCin, K.ctLen)]) s s' := by
       simpa only [Lay.RL, List.map_cons, List.map_nil, Lay.R, lay_ptr0, layC_ptr0] using k
     exact h.keep hp (k'.x []) (by simp) (by ddecide)
@@ -1064,7 +1064,6 @@ theorem covers2 {L : Lay} {s : State} (hc : Ctx L s) {o o' l l' : Nat} (h : o + 
 /-- After the comparison. -/
 structure DR (K : KemLay) (s₀ s : State) : Prop where
   q : DQ K s₀ s
-  lt : (s.gpr .r12).toNat < 256
   eq : s.gpr .r12 = 0 ↔ CT K s₀ = C2 K s₀
 
 theorem kept_of {s s' : State} {x : Reg} {W : List Region}
@@ -1079,12 +1078,12 @@ theorem cmp_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DQ K s₀ s)
   have hct : K.oCt + K.ctLen ≤ 32768 := Nat.le_trans hK.ct (by decide)
   have hcin : oCin + K.ctLen ≤ 32768 := Nat.le_trans hK.cin (by decide)
   refine WP.mono (compare_ok hK (P := (lay s₀ K).ptr 0) hc.r31 h.r28
-    (covers2 hc hcin hct)) fun s' ⟨cs, m, rd, wr, sp, lt, eq⟩ => ?_
+    (covers2 hc hcin hct)) fun s' ⟨cs, m, rd, wr, sp, eq⟩ => ?_
   have k : KeptX [.r26] ((lay s₀ K).RL []) s s' :=
     kept_of cs sp rd wr (by rw [m]; exact Frame.refl _ _)
   refine ⟨⟨h.env.keep hp k (by decide) rfl, by rw [cs .r28 (by decide) (by decide), h.r28],
     by rw [cs .r24 (by decide) (by decide), h.r24], by rw [m]; exact h.c, by rw [m]; exact h.c2,
-    by rw [m]; exact h.k1, by rw [m]; exact h.kb⟩, lt, ?_⟩
+    by rw [m]; exact h.k1, by rw [m]; exact h.kb⟩, ?_⟩
   rw [eq]
   show bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = bytesAt s.mem ((lay s₀ K).A 0 K.oCt) K.ctLen ↔ _
   rw [h.c, h.c2]
@@ -1101,7 +1100,7 @@ structure DS (K : KemLay) (s₀ s : State) : Prop where
 theorem mask_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DR K s₀ s) :
     WP isa (.block selSetup) s (DS K s₀) := by
   have hc := h.q.env.ctx
-  refine WP.mono (selSetup_ok (P := (lay s₀ K).ptr 0) (KP := pKey s₀) hc.r31 h.lt h.q.env.key
+  refine WP.mono (selSetup_ok (P := (lay s₀ K).ptr 0) (KP := pKey s₀) hc.r31 h.q.env.key
     (mem_rd_wr' (hc.cs (o := oExtra) (l := 8) (by decide) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)))
     fun s' ⟨g12, g3, g4, g5, g26, cs, m, rd, wr, sp⟩ => ?_

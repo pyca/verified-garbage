@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_body() {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfEgDB/tQAyf7WANH+2ADZ/toA4f7cAOn+3gDx/uAA+f7iAMH+AAAwzsAAKQ7AACFOwAAZjsAAOc7AAB9OAAEnzggAKA4"
+        r#".base64 "pgIIfEgDB/tQAyf7WANH+2ADZ/toA4f7cAOn+3gDx/uAA+f7iAMH+AAAwzsAAKQ7AACFOwAAZjsAAOc7AAB9OAAEPzkEAKA4"
 20:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 20b
 .base64 "AAS/OwAAADgAAB/4CAAf+BAAH/gYAB/4IAAf+CgAH/gwAB/4OAAf+EAAH/hIAB/4UAAf+FgAH/hgAB/4aAAf+HAAH/h4AB/4gAAf+IgAH/iQAB/4mAAf+KAAH/ioAB/4sAAf+LgAH/jAAB/4AACgOAAAfziIAIA4AADeOCAG4DjIAB85"
 bl {vg_keccak_absorb_scratch}
@@ -29,13 +29,13 @@ bl {vg_keccak_absorb_scratch}
 bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfzhIAIA4mAPfOEAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "mAN/OAAAnDggAKA4"
+.base64 "mAN/OAAAPDkEAKA4"
 21:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 21b
-.base64 "AAZ+OOAEnzggAKA4"
+.base64 "AAZ+OOAEPzkEAKA4"
 22:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 22b
 .base64 "AABAOw=="
 23:
@@ -73,9 +73,9 @@ bne %cr0, 25b
 bl {vg_mlkem_decode_decompress}
 .base64 "AQAAOwAAQDs="
 26:
-.base64 "AEB/OAAAgDgAAaA4"
+.base64 "AEB/OAAAgDggAKA4"
 27:
-.base64 "AACDkAQAYzj//6U4AAAlKA=="
+.base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 27b
 .base64 "AAAgOw=="
 28:
@@ -109,9 +109,9 @@ bl {vg_mlkem_add}
 bl {vg_mlkem1024_compress_encode}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 26b
-.base64 "AEB/OAAAgDgAAaA4"
+.base64 "AEB/OAAAgDggAKA4"
 213:
-.base64 "AACDkAQAYzj//6U4AAAlKA=="
+.base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 213b
 .base64 "AAAgOw=="
 214:

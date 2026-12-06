@@ -289,7 +289,7 @@ theorem layA0 (K : KemLay) (s₀ : State) (o : Nat) : (layM s₀ K).A 0 o = (lay
 
 theorem copyM_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : EnEnv K s₀ s) (h29 : s.gpr .r29 = pM s₀)
     (hm : bytesAt s.mem ((layM s₀ K).A 2 0) 32 = M K s₀) :
-    WP isa (copy .r29 0 .r31 oMsg 32) s fun s' =>
+    WP isa (copyD .r29 0 .r31 oMsg 32) s fun s' =>
       EnEnv K s₀ s' ∧ bytesAt s'.mem ((lay s₀ K).A 0 oMsg) 32 = M K s₀ ∧
         Kept ((lay s₀ K).RL [(0, oMsg, 32)]) s s' := by
   have hK := hp.wf
@@ -395,7 +395,7 @@ theorem hashG_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : EnEnv K s�
     rw [← ptr_add]; exact r2
 
 theorem copyK_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : EnEnv K s₀ s) :
-    WP isa (copy .r31 oG .r28 0 32) s fun s' => EnEnv K s₀ s' ∧ Kept ((lay s₀ K).RL [(3, 0, 32)]) s s' ∧
+    WP isa (copyD .r31 oG .r28 0 32) s fun s' => EnEnv K s₀ s' ∧ Kept ((lay s₀ K).RL [(3, 0, 32)]) s s' ∧
       bytesAt s'.mem ((lay s₀ K).A 3 0) 32 = bytesAt s.mem ((lay s₀ K).A 0 oG) 32 := by
   have hK := hp.wf
   obtain ⟨w0, w3, -, -, -, -⟩ := buf_wr hp
@@ -466,7 +466,7 @@ theorem s6_ok {s : State} (h : F4 K s₀ s ∧ bytesAt s.mem ((lay s₀ K).A 0 o
 theorem s7_ok {s : State}
     (h : F4 K s₀ s ∧ bytesAt s.mem ((lay s₀ K).A 0 oG) 32 = KK K s₀ ∧
       bytesAt s.mem ((lay s₀ K).A 0 oSigma) 32 = RR K s₀) :
-    WP isa (copy .r31 oG .r28 0 32) s fun s' =>
+    WP isa (copyD .r31 oG .r28 0 32) s fun s' =>
       F4 K s₀ s' ∧ bytesAt s'.mem ((lay s₀ K).A 3 0) 32 = KK K s₀ ∧
       bytesAt s'.mem ((lay s₀ K).A 0 oSigma) 32 = RR K s₀ := by
   have hK := hp.wf
@@ -517,7 +517,7 @@ theorem end_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : EnEnv K s₀
 K-PKE.Encrypt and the end. -/
 abbrev tail (K : KemLay) : Prog isa :=
   .seq (hash 72 0x06 [⟨.r31, oMsg, 32⟩, ⟨.r31, oHek, 32⟩] [⟨.r31, oG, 64⟩]) <|
-  .seq (copy .r31 oG .r28 0 32) <|
+  .seq (copyD .r31 oG .r28 0 32) <|
   .seq K.encrypt (.block topEnd)
 
 /-- What the function ensures, of the arguments of `s₀`. -/
@@ -658,7 +658,7 @@ theorem setupH_ok :
 theorem copyH_ok {s : State} (h : EnEnv K (args s₀) s) (h26 : s.gpr .r26 = pH s₀)
     (hh : bytesAt s.mem ((layH K s₀).A 2 0) 32 = bytesAt s₀.mem ((layH K s₀).A 2 0) 32)
     (hm : bytesAt s.mem ((layM (args s₀) K).A 2 0) 32 = M K (args s₀)) :
-    WP isa (copy .r26 0 .r31 oHek 32) s fun s' => EnEnv K (args s₀) s' ∧ s'.gpr .r29 = s.gpr .r29 ∧
+    WP isa (copyD .r26 0 .r31 oHek 32) s fun s' => EnEnv K (args s₀) s' ∧ s'.gpr .r29 = s.gpr .r29 ∧
       bytesAt s'.mem ((layM (args s₀) K).A 2 0) 32 = M K (args s₀) ∧
       bytesAt s'.mem ((lay (args s₀) K).A 0 oHek) 32 = H (EK K (args s₀)) := by
   have hp := hq.pre
@@ -681,7 +681,7 @@ end
 theorem copyMh_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : EnEnv K s₀ s) (h29 : s.gpr .r29 = pM s₀)
     (hm : bytesAt s.mem ((layM s₀ K).A 2 0) 32 = M K s₀)
     (hh : bytesAt s.mem ((lay s₀ K).A 0 oHek) 32 = H (EK K s₀)) :
-    WP isa (copy .r29 0 .r31 oMsg 32) s fun s' => EnEnv K s₀ s' ∧
+    WP isa (copyD .r29 0 .r31 oMsg 32) s fun s' => EnEnv K s₀ s' ∧
       bytesAt s'.mem ((lay s₀ K).A 0 oMsg) 32 = M K s₀ ∧ bytesAt s'.mem ((lay s₀ K).A 0 oHek) 32 = H (EK K s₀) :=
   have hK := hp.wf
   WP.mono (copyM_ok hp h h29 hm) fun _ ⟨e, m, k⟩ =>

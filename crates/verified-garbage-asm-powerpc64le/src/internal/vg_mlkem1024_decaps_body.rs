@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_body() {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfEgDBvtQAyb7WANG+2ADZvtoA4b7cAOm+3gDxvuAA+b7iAMG+JADpvgAAMM7AACEOwAA5jsAAHw4AGCfOCAGoDg="
+        r#".base64 "pgIIfEgDBvtQAyb7WANG+2ADZvtoA4b7cAOm+3gDxvuAA+b7iAMG+JADpvgAAMM7AACEOwAA5jsAAHw4AGA/OcQAoDg="
 20:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 20b
 .base64 "AGCfOwAAQDs="
 21:
@@ -29,9 +29,9 @@ bne %cr0, 21b
 bl {vg_mlkem_decode12}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 22b
-.base64 "AEB/OAAAgDgAAaA4"
+.base64 "AEB/OAAAgDggAKA4"
 23:
-.base64 "AACDkAQAYzj//6U4AAAlKA=="
+.base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 23b
 .base64 "AAAgOw=="
 24:
@@ -63,9 +63,9 @@ bl {vg_keccak_absorb_scratch}
 bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfziIAIA4wATfOCAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "AAbeOwAEvzsAWH87AAZ+OOAEnzggAKA4"
+.base64 "AAbeOwAEvzsAWH87AAZ+OOAEPzkEAKA4"
 25:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 25b
 .base64 "AABAOw=="
 26:
@@ -103,9 +103,9 @@ bne %cr0, 28b
 bl {vg_mlkem_decode_decompress}
 .base64 "AQAAOwAAQDs="
 29:
-.base64 "AEB/OAAAgDgAAaA4"
+.base64 "AEB/OAAAgDggAKA4"
 210:
-.base64 "AACDkAQAYzj//6U4AAAlKA=="
+.base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 210b
 .base64 "AAAgOw=="
 211:
@@ -139,9 +139,9 @@ bl {vg_mlkem_add}
 bl {vg_mlkem1024_compress_encode}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 29b
-.base64 "AEB/OAAAgDgAAaA4"
+.base64 "AEB/OAAAgDggAKA4"
 216:
-.base64 "AACDkAQAYzj//6U4AAAlKA=="
+.base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 216b
 .base64 "AAAgOw=="
 217:
@@ -157,11 +157,11 @@ bl {vg_mlkem_add}
 bl {vg_mlkem_add}
 .base64 "AEB/OAUAgDiABbs4oADAOA=="
 bl {vg_mlkem1024_compress_encode}
-.base64 "AAB8OABYnzgAAIA5IAZAOw=="
+.base64 "AAB8OABYnzgAAIA5xABAOw=="
 218:
-.base64 "AACjiAAAxIh4MqV8eCuMfQEAYzgBAIQ4//9aOwAAOig="
+.base64 "AACj6AAAxOh4MqV8eCuMfQgAYzgIAIQ4//9aOwAAOig="
 bne %cr0, 218b
-.base64 "//+MOeAPjHkAAGA4UBiMfZgDfzjABJ84kAO/6CAAQDs="
+.base64 "AABgOFAYrHx4K4x94A+Mef//jDmYA384wASfOJADv+ggAEA7"
 219:
 .base64 "AADDiAAA5Ih4OsZ8OGDGfHg6xnwAAMWYAQBjOAEAhDgBAKU4//9aOwAAOig="
 bne %cr0, 219b

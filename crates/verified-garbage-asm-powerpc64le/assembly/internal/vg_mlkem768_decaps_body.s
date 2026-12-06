@@ -20,13 +20,13 @@ vg_mlkem768_decaps_body:
 	addi %r28, %r4, 0
 	addi %r31, %r6, 0
 	addi %r3, %r28, 0
-	addi %r4, %r31, 24576
-	li %r5, 1088
+	addi %r9, %r31, 24576
+	li %r5, 136
 20:
-	lbz %r6, 0(%r3)
-	stb %r6, 0(%r4)
-	addi %r3, %r3, 1
-	addi %r4, %r4, 1
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 20b
@@ -66,10 +66,13 @@ vg_mlkem768_decaps_body:
 	bne %cr0, 22b
 	addi %r3, %r31, 13312
 	li %r4, 0
-	li %r5, 256
+	li %r5, 32
 23:
-	stw %r4, 0(%r3)
-	addi %r3, %r3, 4
+	std %r4, 0(%r3)
+	std %r4, 8(%r3)
+	std %r4, 16(%r3)
+	std %r4, 24(%r3)
+	addi %r3, %r3, 32
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 23b
@@ -214,13 +217,13 @@ vg_mlkem768_decaps_body:
 	addi %r29, %r31, 1024
 	addi %r27, %r31, 19456
 	addi %r3, %r30, 1152
-	addi %r4, %r31, 1248
-	li %r5, 32
+	addi %r9, %r31, 1248
+	li %r5, 4
 25:
-	lbz %r6, 0(%r3)
-	stb %r6, 0(%r4)
-	addi %r3, %r3, 1
-	addi %r4, %r4, 1
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 25b
@@ -368,10 +371,13 @@ vg_mlkem768_decaps_body:
 29:
 	addi %r3, %r31, 13312
 	li %r4, 0
-	li %r5, 256
+	li %r5, 32
 210:
-	stw %r4, 0(%r3)
-	addi %r3, %r3, 4
+	std %r4, 0(%r3)
+	std %r4, 8(%r3)
+	std %r4, 16(%r3)
+	std %r4, 24(%r3)
+	addi %r3, %r3, 32
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 210b
@@ -470,10 +476,13 @@ vg_mlkem768_decaps_body:
 	bne %cr0, 29b
 	addi %r3, %r31, 13312
 	li %r4, 0
-	li %r5, 256
+	li %r5, 32
 218:
-	stw %r4, 0(%r3)
-	addi %r3, %r3, 4
+	std %r4, 0(%r3)
+	std %r4, 8(%r3)
+	std %r4, 16(%r3)
+	std %r4, 24(%r3)
+	addi %r3, %r3, 32
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 218b
@@ -509,21 +518,22 @@ vg_mlkem768_decaps_body:
 	addi %r3, %r28, 0
 	addi %r4, %r31, 19456
 	li %r12, 0
-	li %r26, 1088
+	li %r26, 136
 220:
-	lbz %r5, 0(%r3)
-	lbz %r6, 0(%r4)
+	ld %r5, 0(%r3)
+	ld %r6, 0(%r4)
 	xor %r5, %r5, %r6
 	or %r12, %r12, %r5
-	addi %r3, %r3, 1
-	addi %r4, %r4, 1
+	addi %r3, %r3, 8
+	addi %r4, %r4, 8
 	addi %r26, %r26, -1
 	cmpldi %cr0, %r26, 0
 	bne %cr0, 220b
-	addi %r12, %r12, -1
-	rldicl %r12, %r12, 1, 63
 	li %r3, 0
-	subf %r12, %r12, %r3
+	subf %r5, %r12, %r3
+	or %r12, %r12, %r5
+	rldicl %r12, %r12, 1, 63
+	addi %r12, %r12, -1
 	addi %r3, %r31, 920
 	addi %r4, %r31, 1216
 	ld %r5, 912(%r31)
