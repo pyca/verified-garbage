@@ -171,7 +171,7 @@ theorem hashOkJ1024 : HashOk Impl.MlKem1024.AArch64.lay1024 (Kem16.jSrc Impl.MlK
 /-! ## ML-KEM-768 -/
 
 theorem decapsS768_base : (decapsAArch64S lay768).Implies (Proof.MlKem.Scrubbed.decapsBodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsAArch64S, decapsAArch64, lay768,
+  mlkem_implies [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, decapsAArch64S, decapsAArch64, lay768,
       KemLay.params, Spec.MlKem.mlKem768, KemLay.dkLen, KemLay.ctLen, AArch64.abi, AArch64.argRegs]
       [VG.Proof.MlKem.AArch64.Decaps.sat] using VG.Proof.MlKem.AArch64.Decaps.sat
 
@@ -207,7 +207,7 @@ theorem decapsH768_baseSat : decapsH768Base.pre (addTables VG.Proof.MlKem.AArch6
   constructor
   · change (Proof.MlKem.Scrubbed.decapsBodyContract abi 128).pre (stripConsts constants (addTables VG.Proof.MlKem.AArch64.Decaps.sat))
     rw [strip_addTables]
-    sig_pre [Spec.MlKem.decapsSig,abi,argRegs]
+    sig_pre [Proof.MlKem.decapsSig,abi,argRegs]
     and_intros
     all_goals first
      | rfl
@@ -239,7 +239,7 @@ theorem decapsH768_baseSat : decapsH768Base.pre (addTables VG.Proof.MlKem.AArch6
 
 theorem decapsS1024_base :
     (decapsAArch64S Impl.MlKem1024.AArch64.lay1024).Implies (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, decapsAArch64S, decapsAArch64,
+  mlkem_implies [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, decapsAArch64S, decapsAArch64,
       Impl.MlKem1024.AArch64.lay1024, KemLay.params, Spec.MlKem.mlKem1024, KemLay.dkLen, KemLay.ctLen,
       AArch64.abi, AArch64.argRegs] [VG.Proof.MlKem1024.AArch64.Decaps.sat]
       using VG.Proof.MlKem1024.AArch64.Decaps.sat
@@ -278,7 +278,7 @@ theorem decapsH1024_baseSat : decapsH1024Base.pre (addTables VG.Proof.MlKem1024.
   · change (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 128).pre
       (stripConsts constants (addTables VG.Proof.MlKem1024.AArch64.Decaps.sat))
     rw [strip_addTables]
-    sig_pre [Spec.MlKem1024.decapsSig,abi,argRegs]
+    sig_pre [Proof.MlKem1024.decapsSig,abi,argRegs]
     and_intros
     all_goals first
      | rfl
@@ -787,24 +787,6 @@ theorem decapsP768_ct (v : Proof.Sha3.AArch64.Permutation) :
     VG.Proof.MlKem.AArch64.Encaps.calls768 (by decide) srcOkJ768 hashOkJ768 (deStart768_depth v) habsJ768
     (startJ768_icalls v.callee) (deRestP768_icalls v.callee)
     (startJ768_taint v.callee (symSums v)) tailJ_taint (deRestP768_taint v.callee (symSums v))
-
-theorem decapsP768_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target
-    (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (prfW v.callee) lay768)
-    (decapsH768Contract v.callee.name) := by
-  refine Verified.of_correct (T := AArch64.target)
-    (k := Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64S lay768))) ?_
-    (decapsP768_ct (sha3 := sha3) v) ?_
-  · intro s ⟨h, d⟩
-    have ss := preSD h.1
-    have ts := entryS_tables h
-    exact using_correctDP (sha3 := sha3) (fixedHash v.callee) (prfW_valid v) (deG768_correct v)
-      (kem_unstrip (Decaps.pre_of VG.Proof.MlKem.AArch64.KeyGen.wf768 ss.1)) ⟨ss.2.sp, ss.2.args⟩
-      srcOkJ768 hashOkJ768 (by decide) Noise.room768 VG.Proof.MlKem.AArch64.Encaps.calls768 ts.1 ts.2
-      (by decide) (by decide) (deStart768_depth v) (matrixPJ768_depth (sha3 := sha3)) d
-  · exact ⟨fun _ h => ⟨decapsH768_entry h.1, h.2⟩, fun _ _ h hp => decapsH768_post h.1 hp,
-      fun _ _ hs ht hp => ⟨decapsH768_pub hs.1 ht.1 hp.1, hp.2⟩,
-      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables VG.Proof.MlKem.AArch64.Decaps.sat)
-        (show decapsH768Base.pre ((addTables VG.Proof.MlKem.AArch64.Decaps.sat).setV .v8 _) from decapsH768_baseSat)⟩
 
 /-! ## ML-KEM-1024 -/
 

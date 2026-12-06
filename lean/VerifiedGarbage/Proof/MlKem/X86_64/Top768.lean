@@ -1402,14 +1402,14 @@ def decapsSat : State where
 
 /-- The shared contract of `keyGen`, from the contract its proofs are written against. -/
 theorem keyGenImp768 : (keyGenK kem768).Implies (Proof.MlKem.Scrubbed.keyGenBodyContract X86_64.abi 32) :=
-    { pre := by sig_implies_pre [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
-      post := by sig_implies_post [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
+    { pre := by sig_implies_pre [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
+      post := by sig_implies_post [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
       pub := by
         intro s₁ s₂ _ _ h
-        sig_pub [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs] at h
+        sig_pub [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs] at h
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb⟩
-      sat := by sig_implies_sat [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768] [keyGenSat]
+      sat := by sig_implies_sat [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, keyGenK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768] [keyGenSat]
         using keyGenSat }
 
 /-- The halves of K-PKE key generation of ML-KEM-768, safe to call. -/
@@ -1490,14 +1490,14 @@ theorem encaps_verified (v : Sample4Impl) :
 
 /-- The shared contract of `decaps`, from the contract its proofs are written against. -/
 theorem decapsImp768 : (decapsK kem768).Implies (Proof.MlKem.Scrubbed.decapsBodyContract X86_64.abi 32) :=
-    { pre := by sig_implies_pre [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
-      post := by sig_implies_post [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
+    { pre := by sig_implies_pre [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
+      post := by sig_implies_post [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
       pub := by
         intro s₁ s₂ _ _ h
-        sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs] at h
+        sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs] at h
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb, rfl⟩
-      sat := by sig_implies_sat [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768] [decapsSat]
+      sat := by sig_implies_sat [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768] [decapsSat]
         using decapsSat }
 
 theorem decaps_verified (v : Sample4Impl) :

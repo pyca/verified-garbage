@@ -153,11 +153,11 @@ variable {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {c : Prog T.isa} {sta
 left as they were: the code writes only within its regions and the stack it
 reserves (`hframe`). -/
 theorem keyGenMatrix_verified (h : Verified T c (keyGenContract A stack w))
-    (hl : ∀ vals, A.args ((Spec.MlKem.keyGenSig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals →
+    (hl : ∀ vals, A.args ((Proof.MlKem.keyGenSig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals →
       ∀ s, 2 < (vals s).length)
     (hframe : ∀ s t s₁, (keyGenMatrixContract A stack w).pre s →
-      Exec T.isa c (G.narrowArg Spec.MlKem.keyGenSig true s) t s₁ →
-      Frame (G.R.wr (G.narrowArg Spec.MlKem.keyGenSig true s) ++ A.reserved stack s) (A.mem s) (A.mem s₁))
+      Exec T.isa c (G.narrowArg Proof.MlKem.keyGenSig true s) t s₁ →
+      Frame (G.R.wr (G.narrowArg Proof.MlKem.keyGenSig true s) ++ A.reserved stack s) (A.mem s) (A.mem s₁))
     (hsat : ∃ s, (keyGenMatrixContract A stack w).pre s) :
     Verified T c (keyGenMatrixContract A stack w) := by
   refine G.verified_widenArg (ps₁ := [("seed", .array false .u8 64), ("ek", .array true .u8 1184)])
@@ -283,11 +283,11 @@ variable {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {c : Prog T.isa} {sta
 left as they were (`F` the second projection): the code writes only within
 its regions and the stack it reserves (`hframe`). -/
 theorem keyGenMatrixWriteBody_verified (h : Verified T c (keyGenBodyContract A stack))
-    (hl : ∀ vals, A.args ((Spec.MlKem.keyGenSig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals →
+    (hl : ∀ vals, A.args ((Proof.MlKem.keyGenSig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals →
       ∀ s, 2 < (vals s).length)
     (hframe : ∀ s t s₁, (keyGenMatrixWriteBodyContract A stack fun _ B => B).pre s →
-      Exec T.isa c (G.narrowArg Spec.MlKem.keyGenSig true s) t s₁ →
-      Frame (G.R.wr (G.narrowArg Spec.MlKem.keyGenSig true s) ++ A.reserved stack s) (A.mem s) (A.mem s₁))
+      Exec T.isa c (G.narrowArg Proof.MlKem.keyGenSig true s) t s₁ →
+      Frame (G.R.wr (G.narrowArg Proof.MlKem.keyGenSig true s) ++ A.reserved stack s) (A.mem s) (A.mem s₁))
     (hsat : ∃ s, (keyGenMatrixWriteBodyContract A stack fun _ B => B).pre s) :
     Verified T c (keyGenMatrixWriteBodyContract A stack fun _ B => B) := by
   refine G.verified_widenArg (ps₁ := [("seed", .array false .u8 64), ("ek", .array true .u8 1184)])
@@ -304,7 +304,7 @@ theorem keyGenMatrixWriteBody_verified (h : Verified T c (keyGenBodyContract A s
     have ht := bytesAt_tail (m := A.mem s) (m' := A.mem s₁) (dk := (vals s).getD 2 0)
       (k := 2400) (l := 4616) (by decide) fun x hx hxn =>
         G.tail_frame (allArrays_seed_ek 1184) hs (hframe s t s₁ hs he) hv (hl vals hv s) hx hxn
-    change Curry.apply (α := Mem → Mem → BitVec (Spec.MlKem.keyGenSig.retBits A.ptrBits) → Prop)
+    change Curry.apply (α := Mem → Mem → BitVec (Proof.MlKem.keyGenSig.retBits A.ptrBits) → Prop)
       [.addr, .addr, .addr, .addr] _ (vals s) _ _ _ at hp
     rw [apply4] at hp
     refine (congrFun (congrFun (congrFun (applyKM A.ptrBits (keyGenMatrixWritePost (fun _ B => B) A.ptrBits)
@@ -440,11 +440,11 @@ variable {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {c : Prog T.isa} {sta
 left as they were: the code writes only within its regions and the stack it
 reserves (`hframe`). -/
 theorem keyGenMatrix1024_verified (h : Verified T c (keyGen1024Contract A stack w))
-    (hl : ∀ vals, A.args ((Spec.MlKem1024.keyGenSig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals →
+    (hl : ∀ vals, A.args ((Proof.MlKem1024.keyGenSig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals →
       ∀ s, 2 < (vals s).length)
     (hframe : ∀ s t s₁, (keyGenMatrix1024Contract A stack w).pre s →
-      Exec T.isa c (G.narrowArg Spec.MlKem1024.keyGenSig true s) t s₁ →
-      Frame (G.R.wr (G.narrowArg Spec.MlKem1024.keyGenSig true s) ++ A.reserved stack s) (A.mem s) (A.mem s₁))
+      Exec T.isa c (G.narrowArg Proof.MlKem1024.keyGenSig true s) t s₁ →
+      Frame (G.R.wr (G.narrowArg Proof.MlKem1024.keyGenSig true s) ++ A.reserved stack s) (A.mem s) (A.mem s₁))
     (hsat : ∃ s, (keyGenMatrix1024Contract A stack w).pre s) :
     Verified T c (keyGenMatrix1024Contract A stack w) := by
   refine G.verified_widenArg (ps₁ := [("seed", .array false .u8 64), ("ek", .array true .u8 1568)])
