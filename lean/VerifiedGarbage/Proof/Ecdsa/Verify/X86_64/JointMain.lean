@@ -17,6 +17,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombDigit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelect
 import VerifiedGarbage.Proof.Weierstrass.JacAdd
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
+public import VerifiedGarbage.Impl.Weierstrass.TCombWords
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointFixedLoad
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Scalars
@@ -37,18 +39,50 @@ namespace VG.Proof.Weierstrass.X86_64
 open VG VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
 open VG.Proof.Mont VG.Proof.Mont.X86_64 Spec.Weierstrass
 
-def combGeneratorRow (n : Nat) {C : Curve} {w J H : Nat} {tbl : List (List (Nat×Nat))}
-    {start : Nat×Nat} (hm : UnitMod C.p (2^(64*n))) (hC : Law C) (hT : CombOkW C w J tbl start)
-    (hJ : 0<J) (hH : H<2^(w-1)) : JointGeneratorRow n C (G C) H where
-  x a := (combAt tbl 0 (a-1)).1*2^(64*n)%C.p
-  y a := (combAt tbl 0 (a-1)).2*2^(64*n)%C.p
+/-- What the joint loop needs of a table `tbl` of `J` rows of `[m]G`: entry
+`gIdx odd a - 1` of its first row is `[a]G` for every odd `a ≤ H`, within the
+row. A comb's table is one (`ofComb`), and so are the odd entries of its first
+row (`ofOdd`), which `odd` indexes. -/
+structure GRowOk (C : Curve) (odd : Bool) (H J : Nat) (tbl : List (List (Nat×Nat))) : Prop where
+  len : tbl.length=J
+  pos : 0<J
+  rows : ∃ Hw,(∀ j<J,(tbl.getD j []).length=Hw) ∧
+    ∀ a,1≤a → a≤H → a%2=1 → 1≤gIdx odd a ∧ gIdx odd a≤Hw
+  entry : ∀ a,1≤a → a≤H → a%2=1 → mul a (G C)=
+    .affine (Fin.ofNat C.p (combAt tbl 0 (gIdx odd a-1)).1) (Fin.ofNat C.p (combAt tbl 0 (gIdx odd a-1)).2)
+
+theorem GRowOk.ofComb {C : Curve} {w J H : Nat} {tbl : List (List (Nat×Nat))} {start : Nat×Nat}
+    (hT : CombOkW C w J tbl start) (hJ : 0<J) (hH : H<2^(w-1)) : GRowOk C false H J tbl where
+  len := hT.len
+  pos := hJ
+  rows := ⟨2^(w-1),hT.lenH,fun a ha hb _ => by rw [gIdx_false]; omega⟩
+  entry a ha hb _ := by
+    have hp := hT.entry 0 hJ (a-1) (by omega)
+    simp only [Nat.mul_zero,Nat.pow_zero,Nat.mul_one,Nat.sub_add_cancel ha] at hp
+    rw [gIdx_false]
+    exact hp
+
+theorem GRowOk.ofOdd {C : Curve} {w J H : Nat} {tbl : List (List (Nat×Nat))} {start : Nat×Nat}
+    (hT : CombOkW C w J tbl start) (hJ : 0<J) (hH : H<2^(w-1)) : GRowOk C true H 1 (oddRows tbl) where
+  len := rfl
+  pos := Nat.one_pos
+  rows := ⟨(2^(w-1)+1)/2,oddRows_rows hT.len hT.lenH hJ,
+    fun a ha hb _ => by simp only [gIdx,ite_true]; omega⟩
+  entry a ha hb ho := by
+    have hp := hT.entry 0 hJ (a-1) (by omega)
+    simp only [Nat.mul_zero,Nat.pow_zero,Nat.mul_one,Nat.sub_add_cancel ha] at hp
+    rw [show gIdx true a-1=(a-1)/2 by simp only [gIdx,ite_true]; omega,oddRows_combAt,
+      show 2*((a-1)/2)=a-1 by omega]
+    exact hp
+
+def combGeneratorRow (n : Nat) {C : Curve} {odd : Bool} {H J : Nat} {tbl : List (List (Nat×Nat))}
+    (hm : UnitMod C.p (2^(64*n))) (hC : Law C) (hT : GRowOk C odd H J tbl) : JointGeneratorRow n C (G C) H where
+  x a := (combAt tbl 0 (gIdx odd a-1)).1*2^(64*n)%C.p
+  y a := (combAt tbl 0 (gIdx odd a-1)).2*2^(64*n)%C.p
   canonical _ _ _ _ := ⟨Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne C.p)),
     Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne C.p))⟩
-  point a ha hb _ := by
-    rw [toM_mont hm,toM_mont hm]
-    have hp := hT.entry 0 hJ (a-1) (by omega_using [hH, hb])
-    simp only [Nat.mul_zero,Nat.pow_zero,Nat.mul_one,Nat.sub_add_cancel ha] at hp
-    rw [hp]
+  point a ha hb ho := by
+    rw [toM_mont hm,toM_mont hm,hT.entry a ha hb ho]
     exact InvJ.affine hC _ _
 
 theorem wordsVal_addr (mem : Mem) (base : Addr) (d o n : Nat) :
@@ -57,50 +91,60 @@ theorem wordsVal_addr (mem : Mem) (base : Addr) (d o n : Nat) :
   intro i _
   simp only [Mont.word,off,Offset.add_add,Nat.add_assoc]
 
-theorem combGenerator_coordinates {n : Nat} {C : Curve} {w J a : Nat} {tbl : List (List (Nat×Nat))}
-    {start : Nat×Nat}
-    (hp : C.p<2^(64*n)) (hT : CombOkW C w J tbl start) (hJ : 0<J)
+theorem combGenerator_coordinates {n : Nat} {C : Curve} {odd : Bool} {H J a : Nat}
+    {tbl : List (List (Nat×Nat))} (hp : C.p<2^(64*n)) (hT : GRowOk C odd H J tbl)
     {s : State} {T : Addr} (ht : TblMem s T (tcombWords n (2^(64*n)) C.p tbl))
-    (ha : 1≤a) (hb : a<2^(w-1)+1) :
-    wordsVal s.mem (off T (16*n*(a-1))) 0 n=(combAt tbl 0 (a-1)).1*2^(64*n)%C.p ∧
-    wordsVal s.mem (off T (16*n*(a-1))) (8*n) n=(combAt tbl 0 (a-1)).2*2^(64*n)%C.p := by
-  have he := tbl_entry (n:=n) (R:=2^(64*n)) (p:=C.p) (H:=2^(w-1)) (J:=J)
-    ht hT.len hT.lenH (j:=0) (m:=a-1) hJ (by omega_using [ha, hb])
+    (ha : 1≤a) (hb : a≤H) (ho : a%2=1) :
+    wordsVal s.mem (off T (16*n*(gIdx odd a-1))) 0 n=(combAt tbl 0 (gIdx odd a-1)).1*2^(64*n)%C.p ∧
+    wordsVal s.mem (off T (16*n*(gIdx odd a-1))) (8*n) n=(combAt tbl 0 (gIdx odd a-1)).2*2^(64*n)%C.p := by
+  obtain ⟨Hw,hH,hi⟩ := hT.rows
+  have hk := hi a ha hb ho
+  have he := tbl_entry (n:=n) (R:=2^(64*n)) (p:=C.p) (H:=Hw) (J:=J)
+    ht hT.len hH (j:=0) (m:=gIdx odd a-1) hT.pos (by omega)
     (Nat.lt_trans (Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne C.p))) hp)
     (Nat.lt_trans (Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne C.p))) hp)
   rw [wordsVal_addr,wordsVal_addr,Nat.add_zero]
   simpa only [Nat.zero_mul,BitVec.add_zero] using he
 
-theorem jointGenerator_of_table {c : Joint.Cfg} {C : Curve} {J size : Nat}
-    {tbl : List (List (Nat×Nat))} {start : Nat×Nat}
+theorem jointGenerator_of_table {c : Joint.Cfg} {C : Curve} {H J size : Nat}
+    {tbl : List (List (Nat×Nat))}
     (hm : UnitMod C.p (2^(64*c.K.M.n))) (hC : Law C) (hp : C.p<2^(64*c.K.M.n))
-    {w H : Nat} (hT : CombOkW C w J tbl start) (hJ : 0<J) (hH : H<2^(w-1))
+    (hT : GRowOk C (c.gw==9) H J tbl)
     {s : State} {T base : Addr} (ht : TblMem s T (tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl))
     (hout : ∀ i<(tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl).length,∀ b<8,
       size≤ofs base (T+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
     (hsym : s.syms c.tsym=T) :
-    JointGenerator c C base T size (combGeneratorRow c.K.M.n hm hC hT hJ hH) s := by
-  have hlen : (tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl).length=J*(2^(w-1)*(2*c.K.M.n)) :=
-    tcombWords_length (n:=c.K.M.n) (R:=2^(64*c.K.M.n)) (p:=C.p) hT.len hT.lenH
-  have hlen' : 2^(w-1)*(2*c.K.M.n)≤(tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl).length := by
+    JointGenerator c C base T size (combGeneratorRow c.K.M.n hm hC hT) s := by
+  obtain ⟨Hw,hH,hi⟩ := hT.rows
+  have hlen : (tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl).length=J*(Hw*(2*c.K.M.n)) :=
+    tcombWords_length (n:=c.K.M.n) (R:=2^(64*c.K.M.n)) (p:=C.p) hT.len hH
+  have hlen' : Hw*(2*c.K.M.n)≤(tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl).length := by
     rw [hlen]
-    exact Nat.le_mul_of_pos_left _ hJ
-  intro a ha hb _
-  have coords := combGenerator_coordinates hp hT hJ ht ha (by omega_using [hH, hb])
-  have hk : 16*c.K.M.n*(a-1)=16*(c.K.M.n*(a-1)) := Nat.mul_assoc ..
-  have hka : c.K.M.n*(a-1)+c.K.M.n≤c.K.M.n*2^(w-1) := by
-    rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (by omega_using [hH, hb])
-  have hl2 : 2^(w-1)*(2*c.K.M.n)=2*(c.K.M.n*2^(w-1)) := by
-    rw [Nat.mul_comm (2^(w-1)),Nat.mul_assoc,Nat.mul_comm c.K.M.n]
+    exact Nat.le_mul_of_pos_left _ hT.pos
+  intro a ha hb ho
+  have coords := combGenerator_coordinates hp hT ht ha hb ho
   refine ⟨hsym,?_,?_,coords.1,coords.2⟩
+  all_goals
+    obtain ⟨hk1,hkH⟩ := hi a ha hb ho
+    generalize gIdx (c.gw==9) a=k at hk1 hkH ⊢
   · intro i hi
+    have hk : 16*c.K.M.n*(k-1)=16*(c.K.M.n*(k-1)) := Nat.mul_assoc ..
+    have hka : c.K.M.n*(k-1)+c.K.M.n≤c.K.M.n*Hw := by
+      rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (by omega)
+    have hl2 : Hw*(2*c.K.M.n)=2*(c.K.M.n*Hw) := by
+      rw [Nat.mul_comm Hw,Nat.mul_assoc,Nat.mul_comm c.K.M.n]
     simp only [off,Offset.add_add]
     obtain ⟨r,hr,hreg⟩ := ht.rd
     exact ⟨r,hr,Region.contains_off hreg (by omega_using [hlen', hk, hka, hl2, hi])⟩
   · intro i hi b hb'
-    have ho := hout (2*(c.K.M.n*(a-1))+2*i+b/8) (by omega_using [hlen', hka, hl2, hi, hb']) (b%8) (by omega_using [])
+    have hk : 16*c.K.M.n*(k-1)=16*(c.K.M.n*(k-1)) := Nat.mul_assoc ..
+    have hka : c.K.M.n*(k-1)+c.K.M.n≤c.K.M.n*Hw := by
+      rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (by omega)
+    have hl2 : Hw*(2*c.K.M.n)=2*(c.K.M.n*Hw) := by
+      rw [Nat.mul_comm Hw,Nat.mul_assoc,Nat.mul_comm c.K.M.n]
+    have ho := hout (2*(c.K.M.n*(k-1))+2*i+b/8) (by omega_using [hlen', hka, hl2, hi, hb']) (b%8) (by omega_using [])
     simp only [off,Offset.add_add] at ho ⊢
-    have he : 16*c.K.M.n*(a-1)+16*i+b=8*(2*(c.K.M.n*(a-1))+2*i+b/8)+b%8 := by omega_using [hk]
+    have he : 16*c.K.M.n*(k-1)+16*i+b=8*(2*(c.K.M.n*(k-1))+2*i+b/8)+b%8 := by omega_using [hk]
     rw [he]
     exact ho
 
@@ -124,27 +168,29 @@ open VG.Impl.Ecdh.X86_64 (PX PY BP)
 /-- The joint loop's table of `[m]G`: `d`, one of the curve's tables of
 constants, of `J` rows, whose first row holds `[m]G` for `m = 1 … 2^(d.w-1)`,
 past the largest magnitude of the generator's digits: the comb's, or the
-verifier's own (`Cfg.gtab`). -/
+verifier's own (`Cfg.gtab`), the odd entries of such a row (`oddRows`), which
+the digits of width nine index. -/
 structure JointGTable (c : Cfg) (j : Joint.Cfg) (d : CombData) (J : Nat) : Prop where
   mem : (d.tsym,c.combWords d)∈c.combConsts
-  ok : CombOkW c.C d.w J d.tbl d.start
-  pos : 0<J
-  top : jointGTop j<2^(d.w-1)
+  ok : GRowOk c.C (j.gw==9) (jointGTop j) J d.tbl
   sym : j.tsym=d.tsym
 
 theorem JointGTable.ofComb {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat}
     (hcd : c.comb=some d) (hT : CombOkW c.C d.w J d.tbl d.start) (hJ : 0<J)
-    (ht : jointGTop j<2^(d.w-1)) (hs : j.tsym=d.tsym) : JointGTable c j d J :=
-  ⟨comb_mem_consts hcd,hT,hJ,ht,hs⟩
+    (ht : jointGTop j<2^(d.w-1)) (hs : j.tsym=d.tsym) (hg : (j.gw==9)=false) : JointGTable c j d J :=
+  ⟨comb_mem_consts hcd,by rw [hg]; exact GRowOk.ofComb hT hJ ht,hs⟩
 
+/-- The verifier's own table, of the odd entries of the first row of `tbl`. -/
 theorem JointGTable.ofGTab {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat}
-    (hcd : c.gtab=some d) (hT : CombOkW c.C d.w J d.tbl d.start) (hJ : 0<J)
-    (ht : jointGTop j<2^(d.w-1)) (hs : j.tsym=d.tsym) : JointGTable c j d J :=
-  ⟨gtab_mem_consts hcd,hT,hJ,ht,hs⟩
+    {tbl : List (List (Nat×Nat))} {start : Nat×Nat}
+    (hcd : c.gtab=some d) (hT : CombOkW c.C d.w J tbl start) (hJ : 0<J)
+    (ht : jointGTop j<2^(d.w-1)) (hs : j.tsym=d.tsym) (hd : d.tbl=oddRows tbl) (hg : (j.gw==9)=true) :
+    JointGTable c j d 1 :=
+  ⟨gtab_mem_consts hcd,by rw [hg,hd]; exact GRowOk.ofOdd hT hJ ht,hs⟩
 
 def jointCombRow {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat} (hc : BaseCfgOk c) (hC : Law c.C)
     (hG : JointGTable c j d J) : JointGeneratorRow j.K.M.n c.C (G c.C) (jointGTop j) :=
-  combGeneratorRow j.K.M.n (unitMod_pow_two hc.p_odd (64*j.K.M.n)) hC hG.ok hG.pos hG.top
+  combGeneratorRow j.K.M.n (unitMod_pow_two hc.p_odd (64*j.K.M.n)) hC hG.ok
 
 /-- The bytes of a table of constants lie past a writable region `⟨base, S⟩`
 of the state at entry, which `TblsHeld` keeps them apart from. -/

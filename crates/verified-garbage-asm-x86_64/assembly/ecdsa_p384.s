@@ -1223,7 +1223,7 @@ vg_ecdsa_p384_verify_ifma:
 	and r8, 65535
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 96
+	mov ecx, 48
 	mul rcx
 	lea rdx, {VG_P384_GTAB}
 	add rdx, rax
@@ -2616,7 +2616,7 @@ vg_ecdsa_p384_verify_avx2:
 	and r8, 65535
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 96
+	mov ecx, 48
 	mul rcx
 	lea rdx, {VG_P384_GTAB}
 	add rdx, rax
@@ -10362,7 +10362,7 @@ vg_ecdsa_p384_verify:
 	mov r8, rax
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 96
+	mov ecx, 48
 	mul rcx
 	lea rdx, {VG_P384_GTAB}
 	add rdx, rax
@@ -10422,7 +10422,7 @@ vg_ecdsa_p384_verify:
 220:
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 96
+	mov ecx, 48
 	mul rcx
 	lea rdx, {VG_P384_GTAB}
 	add rdx, rax

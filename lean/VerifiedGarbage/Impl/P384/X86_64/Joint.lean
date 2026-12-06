@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 public import VerifiedGarbage.Impl.P384.GTable9
 public import VerifiedGarbage.Impl.Ecdh.X86_64
@@ -13,10 +14,11 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Joint
 namespace VG.Impl.P384.X86_64
 open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
-/-- The verifier's table of `[m]G`, `m = 1 … 256`, which its generator digits
-of width nine index, in the static `VG_P384_GTAB`. -/
+/-- The verifier's table of `[m]G` for the odd `m` below 256 (`oddRows`: the odd
+multiples of the table of `[m]G`, `m = 1 … 256`), which its generator digits of width nine
+index, in the static `VG_P384_GTAB`. -/
 def p384GTab : CombData :=
-  { w := 9, tbl := Impl.P384.p384G9, start := Impl.P384.p384G9Start, tsym := "VG_P384_GTAB" }
+  { w := 9, tbl := oddRows Impl.P384.p384G9, start := Impl.P384.p384G9Start, tsym := "VG_P384_GTAB" }
 
 /-- P-384 for verification: `p384` with `pubVerify` (`n < p ≤ 2n`), whose
 final check compares `x mod n` with `r` in projective coordinates, and with

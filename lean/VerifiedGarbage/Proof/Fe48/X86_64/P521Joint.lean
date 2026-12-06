@@ -872,7 +872,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
   have hn := hL.n
   have h9 := hL.g9
   have e0 : (gPass c add).inline = .seq (.block (Impl.Weierstrass.X86_64.Joint.fixedRead c)) (.ite .e (.block [])
-    (.seq (.block (signMag 16 ++ (Impl.Weierstrass.X86_64.Joint.fixedAddress c.K.M.n c.tsym ++ (gEnt ++ saveE)))) addOrSet.inline)) := by
+    (.seq (.block (signMag 16 ++ (Impl.Weierstrass.X86_64.Joint.fixedAddress c.K.M.n c.tsym true ++ (gEnt ++ saveE)))) addOrSet.inline)) := by
     rw [← hadd]; simp only [gPass, Code.inline, List.append_assoc]
   rw [e0]
   apply WP.seq
@@ -906,6 +906,8 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [e8, t1, t2] at sm
     have ht : jointGTop c = 255 := by rw [jointGTop, ite_eq_left h9]
     have hrow := hc.input.external (FastNaf.magnitude 9 u j) (by omega) (by omega) ho
+    rw [show (c.gw == 9) = true by rw [h9]; rfl] at hrow
+    have hk : gIdx true (FastNaf.magnitude 9 u j) ≤ 128 := by simp only [gIdx, ↓reduceIte]; omega
     have hcan := row.canonical (FastNaf.magnitude 9 u j) (by omega) (by omega) ho
     unfold gNext; rw [ite_eq_right hmag]
     generalize FastNaf.magnitude 9 u j = M at *
@@ -917,7 +919,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     have ry := rx.lk ly (by decide)
     have Ay := Ax.sl.mem ym ky (by decide)
     rw [WP.block_append_iff]
-    refine WP.mono (jointFixedAddress_ok (s := y) (n := c.K.M.n) (T := T) (tsym := c.tsym) (a := M) (by omega) (by omega) (by omega) y8
+    refine WP.mono (jointFixedAddress_ok (s := y) (n := c.K.M.n) (T := T) (tsym := c.tsym) (a := M) (by omega) (by omega) (by omega) (fun _ => ho) y8
       (by rw [sy, sx]; exact hrow.symbol)) fun d ⟨dd, kd'⟩ => ?_
     have kd : KeepRegs [.rax, .rcx, .rdx] y d := Keeps.regs kd'
     have dm := kd'.2.1
@@ -927,9 +929,12 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     have dms : d.mem = s.mem := dm.trans (ym.trans kx.2.1)
     have drd : d.rd ++ d.wr = s.rd ++ s.wr := by rw [kd.rd, kd.wr, ky.rd, ky.wr, kx'.rd, kx'.wr]
     rw [WP.block_append_iff]
-    obtain ⟨xv, yv⟩ : wordsVal s.mem (off T (144 * (M - 1))) 0 9 = row.x M ∧ wordsVal s.mem (off T (144 * (M - 1))) 72 9 = row.y M := by
-      have : ∀ n x y, n = 9 → wordsVal s.mem (off T (16 * n * (M - 1))) 0 n = x → wordsVal s.mem (off T (16 * n * (M - 1))) (8 * n) n = y →
-          wordsVal s.mem (off T (144 * (M - 1))) 0 9 = x ∧ wordsVal s.mem (off T (144 * (M - 1))) 72 9 = y := by
+    obtain ⟨xv, yv⟩ : wordsVal s.mem (off T (144 * (gIdx true M - 1))) 0 9 = row.x M ∧
+        wordsVal s.mem (off T (144 * (gIdx true M - 1))) 72 9 = row.y M := by
+      have : ∀ n x y, n = 9 → wordsVal s.mem (off T (16 * n * (gIdx true M - 1))) 0 n = x →
+          wordsVal s.mem (off T (16 * n * (gIdx true M - 1))) (8 * n) n = y →
+          wordsVal s.mem (off T (144 * (gIdx true M - 1))) 0 9 = x ∧
+            wordsVal s.mem (off T (144 * (gIdx true M - 1))) 72 9 = y := by
         intro n x y h h1 h2; subst h; exact ⟨h1, h2⟩
       exact this _ _ _ hn hrow.xval hrow.yval
     rw [hn] at dd
@@ -1355,7 +1360,7 @@ structure JChecks (c : Joint.Cfg) (M : Impl.Mont.Mod) (inv : Prog isa) : Prop wh
   qBody : RegCT [.rdi, .r10, .r8, .r15] (.seq (.block (signMag 8 ++ qAddr ++ qEnt ++ saveE)) addOrSet.inline)
   gRead : RegCT [.rdi, .rbx] (.block (Joint.fixedRead c))
   gBody : ConstantTime isa (fun _ => True) (X86_64.Taint.AgreeS [c.tsym] (Taint.ofRegs [.rdi, .r10, .r8, .r15]))
-    (.seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ gEnt ++ saveE)) addOrSet.inline)
+    (.seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym true ++ gEnt ++ saveE)) addOrSet.inline)
   test : RegCT [.rbx] (.block [.alu .test .rbx (.reg .rbx)])
   out : RegCT [.rdi, .r10] (.seq (.seq (.block (out1 11 SLOTS)) (toW M).inline) (.block (Jacobian.zeroTest c.K.M.n 1216)))
   back : RegCT [.rdi] (.block (Impl.Weierstrass.X86_64.copy 9 2512 3016 ++ Impl.Weierstrass.X86_64.copy 9 2584 3088))

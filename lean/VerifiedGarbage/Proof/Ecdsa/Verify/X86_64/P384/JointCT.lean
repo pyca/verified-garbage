@@ -102,15 +102,16 @@ def TblHeldG (s : State) (wr : List Region) : Prop :=
   (s.syms "VG_P384_GTAB").toNat + 8 * p384GW.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_GTAB", 8 * p384GW.length⟩ r
 
-/-- `p384GW` has `256 · 12` words. -/
-theorem p384GW_length : p384GW.length = 3072 :=
+/-- `p384GW` has `128 · 12` words, the odd multiples'. -/
+theorem p384GW_length : p384GW.length = 1536 :=
   (Proof.Weierstrass.tcombWords_length (n := p384v.n) (R := p384v.R) (p := p384v.C.p)
-    (H := 256) (tbl := Impl.P384.p384G9) Proof.P384.p384G9_length Proof.P384.p384G9_rows).trans rfl
+    (J := 1) (tbl := VG.Impl.Weierstrass.oddRows Impl.P384.p384G9) rfl
+    (Proof.Weierstrass.oddRows_rows Proof.P384.p384G9_length Proof.P384.p384G9_rows (by decide))).trans rfl
 
-/-- The table's region, `8 · 3072` bytes at the static's address (see
+/-- The table's region, `8 · 1536` bytes at the static's address (see
 `p384_constRegions`). -/
 theorem p384G_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_P384_GTAB", p384GW)] = [⟨f "VG_P384_GTAB", 24576⟩] := by
+    Abi.constRegions f [("VG_P384_GTAB", p384GW)] = [⟨f "VG_P384_GTAB", 12288⟩] := by
   rw [Proof.Ecdsa.X86_64.constRegions_single, p384GW_length]
 
 /-- The memory of the contract's witness: the table at `0x100000`
@@ -164,7 +165,7 @@ def satState : State where
   sf := none
   of := none
   mem := satMemG
-  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 24576⟩]
+  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 12288⟩]
   wr := [⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -343,7 +344,7 @@ theorem jointVerify_p384_public_ct :
   have hc := p384v_ok hI
   refine jointVerify_ct_of_points hc joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub
-  exact jointPoints_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl) rfl (by decide +kernel)
+  exact jointPoints_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl (by decide +kernel)
     joint_add_layout joint_init_layout joint_prep_layout (joint_doubler hc hL) joint_mul_checks
     (fun _ => ⟨hO,by decide,hc.am3⟩) ps pt pub
 

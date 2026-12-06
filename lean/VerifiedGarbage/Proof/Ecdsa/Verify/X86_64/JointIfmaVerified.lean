@@ -596,13 +596,13 @@ theorem ifma_gtab {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx s�
   have hm : (p256GTab.tsym, p256vx.combWords p256GTab) ∈ p256vx.combConsts := gtab_mem_consts rfl
   have table := tbl_of_held_mem hm hp.tbls hp.wr (s := s)
     (fun r hr => by rw [h.rd, hp.rd]; simp [hr]) h.unch
-  have len : (p256vx.combWords p256GTab).length = 2048 := by decide +kernel
+  have len : (p256vx.combWords p256GTab).length = 1024 := by decide +kernel
   rw [len] at table
   obtain ⟨⟨hrd, -⟩, hout⟩ := table
   rw [len] at hrd
   obtain ⟨r, hr, hc⟩ := hrd
   refine ⟨⟨r, hr, ?_⟩, fun d hd => ?_⟩
-  · have := Region.contains_off hc (d := 0) (n := 16320) (by omega_using [])
+  · have := Region.contains_off hc (d := 0) (n := 8192) (by omega_using [])
     rw [show s₀.syms p256GTab.tsym + BitVec.ofNat 64 0 = s₀.syms p256GTab.tsym from BitVec.add_zero _] at this
     exact this
   · have := hout (d / 8) (by omega_using [hd]) (d % 8) (by omega_using [])
@@ -619,7 +619,7 @@ theorem ifmaPoints_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx
     WP isa ifmaPointsI.inline s (JointPointsPost p256vx s₀ s g Q) := by
   have hcc := p256vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
+  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
   have hK : publicJointAdx.K = p256vx.winCfg PX PY BP := rfl
   have field := jointMid_field hc hK (by decide +kernel) h
   have point := jointMid_point hc hL hK h hq
@@ -665,7 +665,7 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
   intro s t ls lt s' t' ⟨⟨g, hs⟩, ⟨h, ht⟩⟩ es et
   have hcc := p256vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
+  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
   have hK : publicJointAdx.K = p256vx.winCfg PX PY BP := rfl
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.regs.rf.1 .rcx (by decide)
   have ht' : Mid p256vx t₀ (s₀.gpr .rcx) h t := by rw [base]; exact ht

@@ -4840,7 +4840,7 @@ vg_p384_joint_adx:
 	mov r8, rax
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 96
+	mov ecx, 48
 	mul rcx
 	lea rdx, {VG_P384_GTAB}
 	add rdx, rax
@@ -4900,7 +4900,7 @@ vg_p384_joint_adx:
 28:
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 96
+	mov ecx, 48
 	mul rcx
 	lea rdx, {VG_P384_GTAB}
 	add rdx, rax

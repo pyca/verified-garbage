@@ -3431,7 +3431,7 @@ vg_p256_joint_adx:
 	mov r8, rax
 	mov rax, r8
 	sub rax, 1
-	shl rax, 6
+	shl rax, 5
 	lea rdx, {VG_P256_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]
@@ -3474,7 +3474,7 @@ vg_p256_joint_adx:
 212:
 	mov rax, r8
 	sub rax, 1
-	shl rax, 6
+	shl rax, 5
 	lea rdx, {VG_P256_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]

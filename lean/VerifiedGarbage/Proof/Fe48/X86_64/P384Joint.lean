@@ -1048,7 +1048,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = (addOrSet A).inline) (hL 
   have hz' := hL.wz
   have h9 := hL.g9
   have e0 : (gPass c add A).inline = .seq (.block (Impl.Weierstrass.X86_64.Joint.fixedRead c)) (.ite .e (.block [])
-    (.seq (.block (signMag 16 ++ (Impl.Weierstrass.X86_64.Joint.fixedAddress c.K.M.n c.tsym ++ (limbsV A ++
+    (.seq (.block (signMag 16 ++ (Impl.Weierstrass.X86_64.Joint.fixedAddress c.K.M.n c.tsym true ++ (limbsV A ++
       riY A))))
       (.seq (.block (mlC A)) (.seq (.block (saveE A)) (addOrSet A).inline)))) := by
     rw [← hadd]; simp only [gPass, Code.inline, List.append_assoc]; cases A <;> rfl
@@ -1083,6 +1083,8 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = (addOrSet A).inline) (hL 
       rw [← en, decide_eq_decide]; rw [← em] at hl; split at hl <;> omega
     rw [e8, t1, t2] at sm
     have hrow := hc.input.external (FastNaf.magnitude 9 u j) (by omega) (by rw [jointGTop, ite_eq_left h9]; exact hl) ho
+    rw [show (c.gw == 9) = true by rw [h9]; rfl] at hrow
+    have hk : gIdx true (FastNaf.magnitude 9 u j) ≤ 128 := by simp only [gIdx, ↓reduceIte]; omega
     unfold gNext; rw [ite_eq_right hnz']
     generalize FastNaf.magnitude 9 u j = M at *
     generalize FastNaf.negative 9 u j = N at *
@@ -1093,7 +1095,7 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = (addOrSet A).inline) (hL 
     have rb := ra.lk lb (by decide)
     have Ab := Aa.vk bv bm kb (by decide)
     rw [WP.block_append_iff]
-    refine WP.mono (VG.Proof.Fe48.X86_64.vk (by rw [hn]; rfl) (jointFixedAddress_ok (s := b) (n := c.K.M.n) (T := T) (tsym := c.tsym) (a := M) (by omega) (by omega) (by omega) b8
+    refine WP.mono (VG.Proof.Fe48.X86_64.vk (by rw [hn]; rfl) (jointFixedAddress_ok (s := b) (n := c.K.M.n) (T := T) (tsym := c.tsym) (a := M) (by omega) (by omega) (by omega) (fun _ => ho) b8
       (by rw [sb, sa]; exact hrow.symbol))) fun d ⟨⟨dd, kd'⟩, dv⟩ => ?_
     have kd : KeepRegs [.rax, .rcx, .rdx] b d := Keeps.regs kd'
     have dm := kd'.2.1
@@ -1105,9 +1107,9 @@ theorem gPass_ok {add : Prog isa} (hadd : add.inline = (addOrSet A).inline) (hL 
     rw [WP.block_append_iff]
     have xv := hrow.xval
     have yv := hrow.yval
-    obtain ⟨xv, yv⟩ : wordsVal s.mem (off T (96 * (M - 1))) 0 6 = row.x M ∧ wordsVal s.mem (off T (96 * (M - 1))) 48 6 = row.y M := by
-      have : ∀ n x y, n = 6 → wordsVal s.mem (off T (16 * n * (M - 1))) 0 n = x → wordsVal s.mem (off T (16 * n * (M - 1))) (8 * n) n = y →
-          wordsVal s.mem (off T (96 * (M - 1))) 0 6 = x ∧ wordsVal s.mem (off T (96 * (M - 1))) 48 6 = y := by
+    obtain ⟨xv, yv⟩ : wordsVal s.mem (off T (96 * (gIdx true M - 1))) 0 6 = row.x M ∧ wordsVal s.mem (off T (96 * (gIdx true M - 1))) 48 6 = row.y M := by
+      have : ∀ n x y, n = 6 → wordsVal s.mem (off T (16 * n * (gIdx true M - 1))) 0 n = x → wordsVal s.mem (off T (16 * n * (gIdx true M - 1))) (8 * n) n = y →
+          wordsVal s.mem (off T (96 * (gIdx true M - 1))) 0 6 = x ∧ wordsVal s.mem (off T (96 * (gIdx true M - 1))) 48 6 = y := by
         intro n x y h h1 h2; subst h; exact ⟨h1, h2⟩
       exact this _ _ _ hn xv yv
     rw [hn] at dd
@@ -1463,7 +1465,7 @@ structure JChecks (A : Vec) (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2
   qBody : RegCT [.rdi, .r10, .r8, .r15] (.seq (.block (signMag 8 ++ qAddr J ++ limbsV A ++ saveE A)) (addOrSet A).inline)
   gRead : RegCT [.rdi, .rbx] (.block (Joint.fixedRead c))
   gBody : ConstantTime isa (fun _ => True) (X86_64.Taint.AgreeS [c.tsym] (Taint.ofRegs [.rdi, .r10, .r8, .r15]))
-    (.seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ limbsV A ++ riY A)) (.seq (mul4 A).inline (.seq (.block (saveE A)) (addOrSet A).inline)))
+    (.seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym true ++ limbsV A ++ riY A)) (.seq (mul4 A).inline (.seq (.block (saveE A)) (addOrSet A).inline)))
   test : RegCT [.rbx] (.block [.alu .test .rbx (.reg .rbx)])
   out : RegCT [.rdi, .r10] (outR J r2 A).inline
   zero : RegCT [.rdi] (.block (Jacobian.zeroTest c.K.M.n c.K.R.z))

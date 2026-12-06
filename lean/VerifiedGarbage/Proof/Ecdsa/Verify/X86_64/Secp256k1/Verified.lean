@@ -141,15 +141,16 @@ def TblHeldG (s : State) (wr : List Region) : Prop :=
   (s.syms "VG_SECP256K1_GTAB").toNat + 8 * secp256k1GW.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_SECP256K1_GTAB", 8 * secp256k1GW.length⟩ r
 
-/-- `secp256k1GW` has `256 · 8` words. -/
-theorem secp256k1GW_length : secp256k1GW.length = 2048 :=
+/-- `secp256k1GW` has `128 · 8` words, the odd multiples'. -/
+theorem secp256k1GW_length : secp256k1GW.length = 1024 :=
   (Proof.Weierstrass.tcombWords_length (n := secp256k1v.n) (R := secp256k1v.R) (p := secp256k1v.C.p)
-    (H := 256) (tbl := Impl.Secp256k1.secp256k1G9) Proof.Secp256k1.secp256k1G9_length Proof.Secp256k1.secp256k1G9_rows).trans rfl
+    (J := 1) (tbl := VG.Impl.Weierstrass.oddRows Impl.Secp256k1.secp256k1G9) rfl
+    (Proof.Weierstrass.oddRows_rows Proof.Secp256k1.secp256k1G9_length Proof.Secp256k1.secp256k1G9_rows (by decide))).trans rfl
 
-/-- The table's region, `8 · 2048` bytes at the static's address (see
+/-- The table's region, `8 · 1024` bytes at the static's address (see
 `secp256k1_constRegions`). -/
 theorem secp256k1G_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_SECP256K1_GTAB", secp256k1GW)] = [⟨f "VG_SECP256K1_GTAB", 16384⟩] := by
+    Abi.constRegions f [("VG_SECP256K1_GTAB", secp256k1GW)] = [⟨f "VG_SECP256K1_GTAB", 8192⟩] := by
   rw [Proof.Ecdsa.X86_64.constRegions_single, secp256k1GW_length]
 
 /-- The memory of the contract's witness: the table at `0x100000`
@@ -203,7 +204,7 @@ def satState : State where
   sf := none
   of := none
   mem := satMemG
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 16384⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 8192⟩]
   wr := [⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -383,7 +384,7 @@ theorem jointVerify_secp256k1_public_ct :
   have hc := secp256k1v_ok hI
   refine jointVerify_ct_of_points hc joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub
-  exact jointPoints_relCT (j := publicJointF) hc hL (jdblOk_dblJ0 hL secp256k1_a0) (.ofGTab rfl hT (by decide) (by decide) rfl) rfl
+  exact jointPoints_relCT (j := publicJointF) hc hL (jdblOk_dblJ0 hL secp256k1_a0) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl
     (by decide +kernel) joint_add_layout joint_init_layout joint_prep_layout (joint_doubler hc hL)
     joint_mul_checks (fun h => absurd h (by decide)) ps pt pub
 
@@ -416,7 +417,7 @@ theorem jointVerify_secp256k1_ok {s : State} (hp : VPre secp256k1v s) :
   have hc := secp256k1v_ok hI
   refine jointVerify_ok hc hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok (j := publicJointF) hc hL (.ofGTab rfl hT (by decide) (by decide) rfl) rfl
+  exact jointPoints_ok (j := publicJointF) hc hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl
     (jdblOk_dblJ0 hL secp256k1_a0)
     (by decide +kernel) joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout
     (joint_doubler hc hL) (fun h => absurd h (by decide)) hp hM hQ hRep

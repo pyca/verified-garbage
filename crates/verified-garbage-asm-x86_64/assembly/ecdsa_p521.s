@@ -1453,7 +1453,7 @@ vg_ecdsa_p521_verify_ifma:
 	and r8, 65535
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 144
+	mov ecx, 72
 	mul rcx
 	lea rdx, {VG_P521_GTAB}
 	add rdx, rax
@@ -3343,7 +3343,7 @@ vg_ecdsa_p521_verify_avx2:
 	and r8, 65535
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 144
+	mov ecx, 72
 	mul rcx
 	lea rdx, {VG_P521_GTAB}
 	add rdx, rax
@@ -9368,7 +9368,7 @@ vg_ecdsa_p521_verify:
 	mov r8, rax
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 144
+	mov ecx, 72
 	mul rcx
 	lea rdx, {VG_P521_GTAB}
 	add rdx, rax
@@ -9450,7 +9450,7 @@ vg_ecdsa_p521_verify:
 235:
 	mov rax, r8
 	sub rax, 1
-	mov ecx, 144
+	mov ecx, 72
 	mul rcx
 	lea rdx, {VG_P521_GTAB}
 	add rdx, rax

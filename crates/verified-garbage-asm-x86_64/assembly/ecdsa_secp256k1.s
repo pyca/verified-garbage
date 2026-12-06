@@ -1895,7 +1895,7 @@ vg_ecdsa_secp256k1_verify:
 	mov r8, rax
 	mov rax, r8
 	sub rax, 1
-	shl rax, 6
+	shl rax, 5
 	lea rdx, {VG_SECP256K1_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]
@@ -1945,7 +1945,7 @@ vg_ecdsa_secp256k1_verify:
 220:
 	mov rax, r8
 	sub rax, 1
-	shl rax, 6
+	shl rax, 5
 	lea rdx, {VG_SECP256K1_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]
