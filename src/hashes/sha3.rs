@@ -543,6 +543,18 @@ pub mod proto {
     pub fn x2_34v(s: &mut X2) {
         unsafe { crate::arch::proto::x2_34v(s.0.as_mut_ptr()) }
     }
+    /// Diagnostic variant.
+    pub fn x2ld8(s: &mut X2) {
+        unsafe { crate::arch::proto::x2ld8(s.0.as_mut_ptr()) }
+    }
+    /// Diagnostic variant.
+    pub fn x2onek(s: &mut X2) {
+        unsafe { crate::arch::proto::x2onek(s.0.as_mut_ptr()) }
+    }
+    /// Diagnostic variant.
+    pub fn x2cnt(s: &mut X2) {
+        unsafe { crate::arch::proto::x2cnt(s.0.as_mut_ptr()) }
+    }
     /// Applies the permutation to one state, with the verified scalar code.
     pub fn scalar(s: &mut [u64; 25]) {
         let mut scratch = [0u64; 32];
