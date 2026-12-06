@@ -163,7 +163,7 @@ theorem kemKeyGen16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16
     ConstantTime isa (keyGenK K.L).pre (keyGenK K.L).pub (kemKeyGen16 K v.callee (n, c)) := by
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemKeyGen16
-  refine RelCT.seq (relInv (I' := fun σ s => KC σ s ∧ s.gpr .r15 = 1)
+  refine RelCT.seq (relInv (I' := fun σ s => KC K.L σ s ∧ s.gpr .r15 = 1)
     (fun σ s hp hs => by subst hs; exact pro_ok W hp) pro_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => KA K.L σ s ∧ s.gpr .r15 = 1)
     (fun σ s hp hs => gRho_ok v.keccak v.hkeccak W hp hs.1 hs.2) (gRho_tr W v.keccak v.hkeccak)) ?_

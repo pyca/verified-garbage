@@ -57,6 +57,18 @@ def encaps (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) 
 def decaps (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
   scrubAll v 32 56 (Impl.MlKem.X86_64.decapsW c sfx zname zcode)
 
+/-- `vg_mlkem768_keygen_matrix` as emitted, over the implementation `c` of
+`vg_mlkem_sample_ntt4` (its names ending with `sfx`) and the zeroize function
+`zcode` named `zname`, its cleanup at the level `v`. -/
+def keyGenM (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  scrubAll v 32 56 (Impl.MlKem.X86_64.keyGenMW c sfx zname zcode)
+
+/-- `vg_mlkem768_decaps_matrix` as emitted, over the implementation `c` of
+`vg_mlkem_sample_ntt4` (its names ending with `sfx`) and the zeroize function
+`zcode` named `zname`, its cleanup at the level `v`. -/
+def decapsM (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  scrubAll v 32 56 (Impl.MlKem.X86_64.decapsMW c sfx zname zcode)
+
 /-- `vg_mlkem1024_keygen` as emitted, over the implementation `c` of `vg_mlkem_sample_ntt4`
 (its names ending with `sfx`) and the zeroize function `zcode` named
 `zname`, its cleanup at the level `v`. -/

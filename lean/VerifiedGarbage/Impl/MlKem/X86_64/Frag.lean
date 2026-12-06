@@ -66,6 +66,9 @@ def lea (d : Reg) (p : Ptr) : List Instr := [.mov d (.reg p.1), .alu .add d (.im
 /-- The byte `v` to `p`. -/
 def setB (p : Ptr) (v : Nat) : List Instr := [loadImm .rax (BitVec.ofNat 32 v), .store8 (at_ p.1 p.2) .rax]
 
+/-- Store the 64-bit word `v` at `p`. -/
+def setW (p : Ptr) (v : Nat) : List Instr := [loadImm .rax (BitVec.ofNat 32 v), .store (at_ p.1 p.2) .rax]
+
 /-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, eight at a time. -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
   .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 8)))]))

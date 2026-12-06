@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.CallWipe.X86_64
 public import VerifiedGarbage.Impl.MlKem.X86_64.KeyGenH16
 public import VerifiedGarbage.Impl.MlKem.X86_64.EncapsHP16
 public import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
+public import VerifiedGarbage.Impl.MlKem.X86_64.Matrix
 
 /-!
 # ML-KEM on x86-64: the functions that wipe their working space
@@ -45,6 +46,14 @@ def encapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
 /-- `vg_mlkem768_decaps`. -/
 def decapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
   callWipe .rcx 32768 ("vg_mlkem768_decaps_body" ++ sfx) (decaps c) zname zcode
+
+/-- `vg_mlkem768_decaps_matrix`. -/
+def decapsMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  callWipe .rcx 32768 (decapsMName c ++ sfx) (decapsM c) zname zcode
+
+/-- `vg_mlkem768_keygen_matrix`. -/
+def keyGenMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  callWipe .rcx 32768 (keyGenMName c ++ sfx) (keyGenM c) zname zcode
 
 /-- `vg_mlkem1024_keygen`. -/
 def keyGen1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=

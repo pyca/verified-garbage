@@ -993,7 +993,7 @@ open VG.Impl.MlKem.X86_64.Decaps
 variable {L : Kem}
 
 theorem rho_pub {σ₁ σ₂ : State} (pub : (decapsK L).pub σ₁ σ₂) : Enc.rhoE L (dcEk L σ₁) = Enc.rhoE L (dcEk L σ₂) := by
-  rw [Enc.rhoE, Enc.rhoE, KPke.ekRho_dkEk, KPke.ekRho_dkEk]; exact pub.2.2.2.2.2
+  rw [Enc.rhoE, Enc.rhoE, KPke.ekRho_dkEk, KPke.ekRho_dkEk]; exact pub.2.2.2.2.2.1
 
 theorem decrypt_tr {A : Arith} (hA : ArithOk A) (W : DcWf L) {wc wd : List Nat} (K : KemCalls L wc wd) :
     RelCT isa (R L fun σ s => DC L σ s ∧ s.gpr .r15 = 1) (decrypt L A) fun _ _ => True := by

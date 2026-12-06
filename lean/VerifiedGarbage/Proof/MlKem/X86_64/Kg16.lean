@@ -840,7 +840,7 @@ instance : CoeOut (Kg16Wf K) (KgWfB K.L) := ⟨Kg16Wf.toKgWfB⟩
 
 /-- After the outputs of `PRF₂` and the first `n` of `s ‖ e`, as `u16`s. -/
 structure KRest16 (n : Nat) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma K.L.p (kgD σ)
   r15 : s.gpr .r15 = 1
@@ -1620,7 +1620,7 @@ structure KB16 (K : Kem16) (e : Nat) (σ s : State) : Prop where
 
 /-- After the matrix, when every `SampleNTT` succeeded. -/
 structure KR0 (K : Kem16) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma K.L.p (kgD σ)
   r15 : s.gpr .r15 = 1

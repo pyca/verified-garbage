@@ -54,6 +54,10 @@ structure Kem where
   runs them in an MXCSR region. -/
   ceU : Prog isa
   ceV : Prog isa
+  /-- The bytes of `dk` after the key that decapsulation may read: none, or
+  the matrix `Â` and its flag (`Spec.MlKem.Params.dkMatrixLen`). The code
+  does not depend on it, only the contract its proofs are written against. -/
+  dkX : Nat := 0
 
 namespace Kem
 

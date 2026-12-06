@@ -222,12 +222,12 @@ pub const VG_MLKEM768_KEYGEN_MATRIX_VBMI2_FEATURES: verified_garbage_cpu::Featur
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_keygen_matrix_vbmi2(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
-call {vg_mlkem768_keygen_body_vbmi2}
+call {vg_mlkem768_keygen_matrix_body_vbmi2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_mlkem768_keygen_body_vbmi2 = sym super::mlkem768::vg_mlkem768_keygen_body_vbmi2::vg_mlkem768_keygen_body_vbmi2,
+        vg_mlkem768_keygen_matrix_body_vbmi2 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_vbmi2::vg_mlkem768_keygen_matrix_body_vbmi2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
     )
 }
@@ -256,12 +256,12 @@ pub const VG_MLKEM768_DECAPS_MATRIX_VBMI2_FEATURES: verified_garbage_cpu::Featur
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_vbmi2(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
-call {vg_mlkem768_decaps_body_vbmi2}
+call {vg_mlkem768_decaps_matrix_body_vbmi2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_mlkem768_decaps_body_vbmi2 = sym super::mlkem768::vg_mlkem768_decaps_body_vbmi2::vg_mlkem768_decaps_body_vbmi2,
+        vg_mlkem768_decaps_matrix_body_vbmi2 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_vbmi2::vg_mlkem768_decaps_matrix_body_vbmi2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
     )
 }
@@ -433,12 +433,12 @@ pub const VG_MLKEM768_KEYGEN_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Featu
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_keygen_matrix_avx512(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
-call {vg_mlkem768_keygen_body_avx512}
+call {vg_mlkem768_keygen_matrix_body_avx512}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_mlkem768_keygen_body_avx512 = sym super::mlkem768::vg_mlkem768_keygen_body_avx512::vg_mlkem768_keygen_body_avx512,
+        vg_mlkem768_keygen_matrix_body_avx512 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_avx512::vg_mlkem768_keygen_matrix_body_avx512,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
     )
 }
@@ -467,12 +467,12 @@ pub const VG_MLKEM768_DECAPS_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Featu
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_avx512(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
-call {vg_mlkem768_decaps_body_avx512}
+call {vg_mlkem768_decaps_matrix_body_avx512}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_mlkem768_decaps_body_avx512 = sym super::mlkem768::vg_mlkem768_decaps_body_avx512::vg_mlkem768_decaps_body_avx512,
+        vg_mlkem768_decaps_matrix_body_avx512 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_avx512::vg_mlkem768_decaps_matrix_body_avx512,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
     )
 }
@@ -644,12 +644,12 @@ pub const VG_MLKEM768_KEYGEN_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Feature
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_keygen_matrix_avx2(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
-call {vg_mlkem768_keygen_body_avx2}
+call {vg_mlkem768_keygen_matrix_body_avx2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_mlkem768_keygen_body_avx2 = sym super::mlkem768::vg_mlkem768_keygen_body_avx2::vg_mlkem768_keygen_body_avx2,
+        vg_mlkem768_keygen_matrix_body_avx2 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_avx2::vg_mlkem768_keygen_matrix_body_avx2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
     )
 }
@@ -678,12 +678,12 @@ pub const VG_MLKEM768_DECAPS_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Feature
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_avx2(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
-call {vg_mlkem768_decaps_body_avx2}
+call {vg_mlkem768_decaps_matrix_body_avx2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_mlkem768_decaps_body_avx2 = sym super::mlkem768::vg_mlkem768_decaps_body_avx2::vg_mlkem768_decaps_body_avx2,
+        vg_mlkem768_decaps_matrix_body_avx2 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_avx2::vg_mlkem768_decaps_matrix_body_avx2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
     )
 }
@@ -1135,6 +1135,18 @@ pub(crate) mod vg_mlkem768_decaps_body_avx512;
 pub(crate) mod vg_mlkem768_decaps_body_vbmi2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem768_decaps_matrix_body_avx2.rs"]
+pub(crate) mod vg_mlkem768_decaps_matrix_body_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_decaps_matrix_body_avx512.rs"]
+pub(crate) mod vg_mlkem768_decaps_matrix_body_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_decaps_matrix_body_vbmi2.rs"]
+pub(crate) mod vg_mlkem768_decaps_matrix_body_vbmi2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_decrypt_mul.rs"]
 pub(crate) mod vg_mlkem768_decrypt_mul;
 
@@ -1189,6 +1201,18 @@ pub(crate) mod vg_mlkem768_keygen_body_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_keygen_body_vbmi2.rs"]
 pub(crate) mod vg_mlkem768_keygen_body_vbmi2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body_avx2.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body_avx512.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body_vbmi2.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body_vbmi2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_keygen_mul.rs"]

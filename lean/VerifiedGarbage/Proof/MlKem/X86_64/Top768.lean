@@ -1496,7 +1496,7 @@ theorem decapsImp768 : (decapsK kem768).Implies (Proof.MlKem.Scrubbed.decapsBody
         intro s₁ s₂ _ _ h
         sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs] at h
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx⟩ := h
-        exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb⟩
+        exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb, rfl⟩
       sat := by sig_implies_sat [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768] [decapsSat]
         using decapsSat }
 

@@ -62,16 +62,16 @@ def artifacts (v : Sample4Impl) (z : ZeroizeImpl) : List (Artifact X86_64.target
     spSafe := Proof.MlKem.X86_64.KemScrub.decaps_spSafe v z },
   Spec.MlKem.keyGenMatrixApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.keyGen (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    code := Impl.MlKem.X86_64.Fn.keyGenM (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
     verified := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_scrubbed v z
     publicOutOk := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_public v z
-    spSafe := Proof.MlKem.X86_64.KemScrub.keyGen_spSafe v z },
+    spSafe := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_spSafe v z },
   Spec.MlKem.decapsMatrixApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.decaps (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    code := Impl.MlKem.X86_64.Fn.decapsM (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
     verified := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_scrubbed v z
     publicOutOk := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_public v z
-    spSafe := Proof.MlKem.X86_64.KemScrub.decaps_spSafe v z },
+    spSafe := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_spSafe v z },
   Spec.MlKem1024.keyGenApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
     code := Impl.MlKem.X86_64.Fn.keyGen1024 (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code

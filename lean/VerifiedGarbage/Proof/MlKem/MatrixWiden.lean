@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.WidenArg
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.MlKem.Bits
 
 /-!
 # ML-KEM's key generation and decapsulation with a longer `dk`, from theirs
@@ -131,6 +132,20 @@ def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) (w : Nat := 32
 def decapsMatrixApi (w : Nat := 32768) : Api :=
   { Spec.MlKem.decapsMatrixApi with contracts := some fun A stack => decapsMatrixContract A stack w }
 
+/-- `decapsPost`, of the key in the first 2400 bytes of `dk`, for the bytes
+after it `P` holds of: a target's body of `decaps_matrix`, which a wipe of
+`scratch` then calls (`decapsMatrixContract`), proven of `MatrixGiven`, or of
+`MatrixOf` where it reads `Â`. -/
+def decapsMatrixBodyContract {M : ISA} (A : Abi M) (stack : Nat := 0)
+    (P : List Byte → List Byte → Prop := MatrixGiven Spec.MlKem.mlKem768) : Contract M :=
+  Spec.MlKem.decapsMatrixSig.contract A
+    (pre := fun dk _ct _key _scratch m =>
+      P (Spec.MlKem.dkRho Spec.MlKem.mlKem768 (bytesAt m dk 2400)) (bytesAt m (dk + 2400) 4616))
+    (post := decapsPost A.ptrBits) (writeArgs := true) (stack := stack)
+    (leak := some fun dk _ct _key _scratch m =>
+      leakRho (Spec.MlKem.dkRho Spec.MlKem.mlKem768 (bytesAt m dk 2400)) ++
+        leakRho (bytesAt m (dk + 2400) 4616))
+
 section
 variable {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {c : Prog T.isa} {stack w : Nat}
 
@@ -183,6 +198,24 @@ theorem decapsMatrix_verified (h : Verified T c (decapsContract A stack w))
   · intro s t s₁ hs _ hq
     exact G.post_narrowArg (ps₁ := []) (n := 2400) (n' := 7016) hs (fun _ _ hp => hp) hq
 
+include G in
+/-- `decapsBodyContract`'s proof, with `dk` followed by the matrix, which it
+does not read. -/
+theorem decapsMatrixBody_verified (h : Verified T c (decapsBodyContract A stack))
+    (hsat : ∃ s, (decapsMatrixBodyContract A stack).pre s) :
+    Verified T c (decapsMatrixBodyContract A stack) := by
+  refine G.verified_widenArg (ps₁ := []) (nm := "dk") (w := false) (e := .u8) (n := 2400) (n' := 7016)
+    (ps₂ := [("ct", .array false .u8 1088), ("key", .array true .u8 32), ("scratch", .array true .u64 4096)])
+    (ret := some .u32) (by decide) allArrays_nil h (fun vs m _ => (congrFun (Curry.apply_const (α := Mem → Prop) (fun _ => True) _ vs) m).mpr trivial)
+    ?_ ?_ hsat
+  · intro vs₁ vs₂ m₁ m₂ hf
+    change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ vs₁ m₁ =
+      Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ vs₂ m₂ at hf ⊢
+    rw [apply4, apply4] at hf ⊢
+    exact leak_left (by rw [bytesAt_length, bytesAt_length]) hf
+  · intro s t s₁ hs _ hq
+    exact G.post_narrowArg (ps₁ := []) (n := 2400) (n' := 7016) hs (fun _ _ hp => hp) hq
+
 end
 
 /-- `keyGenMatrixContract` implies `Spec.MlKem.keyGenMatrixContract`. -/
@@ -215,6 +248,132 @@ theorem keyGenMatrix_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack
     rw [show Spec.Zeroize.bytesAt = bytesAt from rfl] at ht ⊢
     rw [h₁t, h₂t]
     exact ht
+  rw [h₁w.left h₂w hs, htail]
+
+/-! ## ML-KEM-768's key generation writing the matrix -/
+
+open VG.Spec.MlKem (MatrixLeft keyGenRho) in
+/-- `keyGenPost`, with the 4616 bytes after the key in `dk` `F ρ B` on
+return, of the seed `ρ` and the bytes `B` there on entry, which `MatrixLeft`
+allows on success: an implementation that writes `Â` there states which
+bytes it leaves as a function of what is public. -/
+def keyGenMatrixWritePost (F : List Byte → List Byte → List Byte) (pb : Nat) :
+    Spec.MlKem.keyGenMatrixSig.Post pb := fun seed ek dk scratch m m' r =>
+  keyGenPost pb seed ek dk scratch m m' r ∧
+    bytesAt m' (dk + 2400) 4616 =
+      F (keyGenRho Spec.MlKem.mlKem768 (bytesAt m seed 32)) (bytesAt m (dk + 2400) 4616) ∧
+    (r = 1 → MatrixLeft Spec.MlKem.mlKem768 (keyGenRho Spec.MlKem.mlKem768 (bytesAt m seed 32))
+      (bytesAt m (dk + 2400) 4616) (bytesAt m' (dk + 2400) 4616))
+
+/-- `keyGenMatrixWritePost`: the body of a target's `keygen_matrix` that
+writes the matrix, before a wipe of `scratch`. -/
+def keyGenMatrixWriteBodyContract {M : ISA} (A : Abi M) (stack : Nat) (F : List Byte → List Byte → List Byte) :
+    Contract M :=
+  Spec.MlKem.keyGenMatrixSig.contract A
+    (pre := fun _seed _ek dk _scratch m => MatrixFlagZero Spec.MlKem.mlKem768 (bytesAt m (dk + 2400) 4616))
+    (post := keyGenMatrixWritePost F A.ptrBits) (writeArgs := true) (stack := stack)
+    (leak := some fun seed _ek dk _scratch m =>
+      leakRho (Spec.MlKem.keyGenRho Spec.MlKem.mlKem768 (bytesAt m seed 32)) ++
+        leakRho (bytesAt m (dk + 2400) 4616))
+
+section
+variable {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {c : Prog T.isa} {stack : Nat}
+
+/-- `keyGenBodyContract`'s proof, with `dk` followed by the matrix, its bytes
+left as they were (`F` the second projection): the code writes only within
+its regions and the stack it reserves (`hframe`). -/
+theorem keyGenMatrixWriteBody_verified (h : Verified T c (keyGenBodyContract A stack))
+    (hl : ∀ vals, A.args ((Spec.MlKem.keyGenSig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals →
+      ∀ s, 2 < (vals s).length)
+    (hframe : ∀ s t s₁, (keyGenMatrixWriteBodyContract A stack fun _ B => B).pre s →
+      Exec T.isa c (G.narrowArg Spec.MlKem.keyGenSig true s) t s₁ →
+      Frame (G.R.wr (G.narrowArg Spec.MlKem.keyGenSig true s) ++ A.reserved stack s) (A.mem s) (A.mem s₁))
+    (hsat : ∃ s, (keyGenMatrixWriteBodyContract A stack fun _ B => B).pre s) :
+    Verified T c (keyGenMatrixWriteBodyContract A stack fun _ B => B) := by
+  refine G.verified_widenArg (ps₁ := [("seed", .array false .u8 64), ("ek", .array true .u8 1184)])
+    (nm := "dk") (w := true) (e := .u8) (n := 2400) (n' := 7016)
+    (ps₂ := [("scratch", .array true .u64 4096)]) (ret := some .u32) (by decide)
+    (allArrays_seed_ek 1184) h (fun vs m _ => (congrFun (Curry.apply_const (α := Mem → Prop) (fun _ => True) _ vs) m).mpr trivial) ?_ ?_ hsat
+  · intro vs₁ vs₂ m₁ m₂ hf
+    change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ vs₁ m₁ =
+      Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ vs₂ m₂ at hf ⊢
+    rw [apply4, apply4] at hf ⊢
+    exact leak_left (by rw [bytesAt_length, bytesAt_length]) hf
+  · intro s t s₁ hs he hq
+    refine G.post_narrowArg hs (fun vals hv hp => ?_) hq
+    have ht := bytesAt_tail (m := A.mem s) (m' := A.mem s₁) (dk := (vals s).getD 2 0)
+      (k := 2400) (l := 4616) (by decide) fun x hx hxn =>
+        G.tail_frame (allArrays_seed_ek 1184) hs (hframe s t s₁ hs he) hv (hl vals hv s) hx hxn
+    change Curry.apply (α := Mem → Mem → BitVec (Spec.MlKem.keyGenSig.retBits A.ptrBits) → Prop)
+      [.addr, .addr, .addr, .addr] _ (vals s) _ _ _ at hp
+    rw [apply4] at hp
+    refine (congrFun (congrFun (congrFun (applyKM A.ptrBits (keyGenMatrixWritePost (fun _ B => B) A.ptrBits)
+      (vals s)) _) _) _).mpr ?_
+    exact ⟨hp, ht, fun _ => .inl ht⟩
+
+end
+
+/-- `keyGenMatrixWritePost`, and the first `w` bytes of `scratch` zero on return, the others unchanged. -/
+def keyGenMatrixWriteContract {M : ISA} (A : Abi M) (stack w : Nat) (F : List Byte → List Byte → List Byte) :
+    Contract M :=
+  Spec.MlKem.keyGenMatrixSig.contract A
+    (pre := fun _seed _ek dk _scratch m => MatrixFlagZero Spec.MlKem.mlKem768 (bytesAt m (dk + 2400) 4616))
+    (post := wipe4 w 32768 (keyGenMatrixWritePost F A.ptrBits)) (writeArgs := true) (stack := stack)
+    (leak := some fun seed _ek dk _scratch m =>
+      leakRho (Spec.MlKem.keyGenRho Spec.MlKem.mlKem768 (bytesAt m seed 32)) ++
+        leakRho (bytesAt m (dk + 2400) 4616))
+
+/-- `Spec.MlKem.keyGenMatrixApi` with that contract. -/
+def keyGenMatrixWriteApi (w : Nat) (F : List Byte → List Byte → List Byte) : Api :=
+  { Spec.MlKem.keyGenMatrixApi with contracts := some fun A stack => keyGenMatrixWriteContract A stack w F }
+
+theorem keyGenMatrixWrite_wiped (F : List Byte → List Byte → List Byte) (pb : Nat) :
+    ∀ vs m m' x, vs.length = (Spec.MlKem.keyGenMatrixSig.words pb).length →
+    Curry.apply (Spec.MlKem.keyGenMatrixSig.words pb) (keyGenMatrixWritePost F pb) vs m m' x →
+    Spec.Zeroize.bytesAt m' (vs.getD 3 0) 32768 = Spec.Zeroize.zeros 32768 →
+      Curry.apply (Spec.MlKem.keyGenMatrixSig.words pb) (wipe4 32768 32768 (keyGenMatrixWritePost F pb)) vs m m' x :=
+  wiped4 32768 (keyGenMatrixWritePost F pb)
+
+/-- `keyGenMatrixWriteContract` implies `Spec.MlKem.keyGenMatrixContract`. -/
+theorem keyGenMatrixWrite_spec {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack w rb : Nat}
+    {F : List Byte → List Byte → List Byte}
+    (h : VerifiedScrubbed T c (keyGenMatrixWriteContract A stack w F) rb)
+    (hR : (T.noResidue.elim False fun R => R c (keyGenMatrixWriteContract A stack w F) rb) →
+      T.noResidue.elim False fun R => R c (Spec.MlKem.keyGenMatrixContract A stack) rb) :
+    VerifiedScrubbed T c (Spec.MlKem.keyGenMatrixContract A stack) rb :=
+  h.post_mono hR fun _ _ _ _ _ _ _ h => ⟨h.1.1, h.2.scrubbed, h.1.2.2⟩
+
+/-- What is left in `scratch` and after the key in `dk` is public: the
+latter is `F` of the seed `ρ`, which the contract leaks, and of the bytes
+there on entry. -/
+theorem keyGenMatrixWrite_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack w rb : Nat}
+    {F : List Byte → List Byte → List Byte}
+    (h : VerifiedScrubbed T c (keyGenMatrixWriteContract A stack w F) rb) :
+    Spec.MlKem.keyGenMatrixOut.Of A c (Spec.MlKem.keyGenMatrixContract A stack) := by
+  refine PublicOut.of_post h.verified fun vals hv s₁ s₂ s₁' s₂' _ _ hp hg h₁ h₂ => ?_
+  unfold Spec.MlKem.keyGenMatrixOut at hg ⊢
+  dsimp only at hg ⊢
+  rw [applyKM, applyKM] at hg
+  rw [applyKM, applyKM]
+  dsimp only [Sig.contract] at hp
+  rw [hv] at hp
+  obtain hl := hp.1.2
+  change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ (vals s₁) _ =
+    Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ (vals s₂) _ at hl
+  rw [apply4, apply4] at hl
+  obtain ⟨hρ, -⟩ := List.append_inj' hl (by simp only [leakRho, List.length_map, bytesAt_length])
+  change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ (vals s₁) _ _ _ at h₁
+  change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ (vals s₂) _ _ _ at h₂
+  rw [apply4] at h₁ h₂
+  dsimp only [wipe4, keyGenMatrixWritePost] at h₁ h₂
+  obtain ⟨hs, ht⟩ := List.append_inj hg (by simp [Spec.Zeroize.left, Spec.Zeroize.bytesAt])
+  obtain ⟨⟨-, h₁t, -⟩, h₁w⟩ := h₁
+  obtain ⟨⟨-, h₂t, -⟩, h₂w⟩ := h₂
+  have htail : Spec.Zeroize.left (A.mem s₁') ((vals s₁).getD 2 0 + 2400) 4616 =
+      Spec.Zeroize.left (A.mem s₂') ((vals s₂).getD 2 0 + 2400) 4616 := by
+    unfold Spec.Zeroize.left at ht ⊢
+    rw [show Spec.Zeroize.bytesAt = bytesAt from rfl] at ht ⊢
+    rw [h₁t, h₂t, map_toNat_inj ht, map_toNat_inj hρ]
   rw [h₁w.left h₂w hs, htail]
 
 /-- `decapsMatrixContract` implies `Spec.MlKem.decapsMatrixContract`. -/
