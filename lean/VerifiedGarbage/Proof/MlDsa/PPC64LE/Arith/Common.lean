@@ -16,8 +16,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 The values the pieces of `Impl/MlDsa/PPC64LE/Arith.lean` compute:
 
 * `loadImm r v` leaves `v < 2³¹` in `r` (`loadImm_val`);
-* `fixup` leaves `fixd u`: `u + q` if `u` is negative, `u` otherwise, which
-  reduces a sum or a difference of reduced values (`fixd_add`, `fixd_sub`);
 * `table T b` stores the 256 entries of `T`, each less than `2²³`
   (`table_ok`).
 -/
@@ -53,31 +51,6 @@ theorem loadImm_val {v : Nat} (hv : v < 2 ^ 31) :
     have h15 : (BitVec.ofNat 16 (v / 65536))[15] = false := by
       rw [← BitVec.getLsbD_eq_getElem, BitVec.getLsbD_ofNat, hd]; simp [h31]
     simp [h16, h32, hi, this, BitVec.msb_eq_getLsbD_last, h15]
-
-/-! ## Reduction modulo `q` -/
-
-/-- What `fixup` leaves: `u + q` if `u` is negative, `u` otherwise. -/
-def fixd (u : BitVec 64) : BitVec 64 := u + (u >>> 63) * 8380417
-
-theorem fixd_toNat {u : BitVec 64} (h : u.toNat < 8380417 ∨ 2 ^ 64 - 8380417 ≤ u.toNat) :
-    (fixd u).toNat = if u.toNat < 8380417 then u.toNat else u.toNat + 8380417 - 2 ^ 64 := by
-  unfold fixd
-  have hs : u >>> 63 = 0 ∨ u >>> 63 = 1 := by bv_omega
-  rcases hs with hs | hs <;> rw [hs] <;> split <;> bv_omega
-
-/-- `fixd (a + b - q)`: the sum of reduced values, reduced. -/
-theorem fixd_add {a b : BitVec 64} (ha : a.toNat < q) (hb : b.toNat < q) :
-    (fixd (a + b - 8380417)).toNat = (a.toNat + b.toNat) % q := by
-  rw [q_eq] at *
-  rw [fixd_toNat (by bv_omega)]
-  split <;> bv_omega
-
-/-- `fixd (a - b)`: the difference of reduced values, reduced. -/
-theorem fixd_sub {a b : BitVec 64} (ha : a.toNat < q) (hb : b.toNat < q) :
-    (fixd (a - b)).toNat = (a.toNat + q - b.toNat) % q := by
-  rw [q_eq] at *
-  rw [fixd_toNat (by bv_omega)]
-  split <;> bv_omega
 
 /-! ## Words -/
 

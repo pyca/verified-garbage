@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_add() {
     core::arch::naked_asm!(
-        r#".base64 "AAGgOH8AAD0B4Ahh"
+        r#".base64 "fwCAPQHgjGFnAQx8jAIBEAAAoDhAAEA5"
 20:
-.base64 "AADDgAAA5IAUOsZ8UDDIfOAPx3jSQed8FDrGfAAAw5AEAGM4BACEOP//pTgAACUo"
+.base64 "mS7DfJku5HyAOMYQgATmEII6xhCZL8N8EAClOP//SjkAACoo"
 bne %cr0, 20b
 .base64 "IACATg==""#,
     )
