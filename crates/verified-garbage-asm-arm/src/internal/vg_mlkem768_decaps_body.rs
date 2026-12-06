@@ -71,16 +71,13 @@ subs r2, r2, #1
 bne 23b
 mov r10, #0
 24:
-add r0, r7, #14336
+add r0, r7, #13312
 add r1, r7, r10, lsl #10
 add r1, r1, #2048
 add r2, r7, r10, lsl #10
 add r2, r2, #5120
 add r3, r7, #18432
-bl {vg_mlkem_multiply_ntts}
-add r0, r7, #13312
-add r1, r7, #14336
-bl {vg_mlkem_add}
+bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #3
 bne 24b
@@ -506,14 +503,11 @@ b 213f
 add r1, r7, r10, lsl #10
 add r1, r1, #5120
 213:
-add r0, r7, #14336
+add r0, r7, #13312
 add r2, r7, r10, lsl #10
 add r2, r2, #5120
 add r3, r7, #18432
-bl {vg_mlkem_multiply_ntts}
-add r0, r7, #13312
-add r1, r7, #14336
-bl {vg_mlkem_add}
+bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #3
 bne 211b
@@ -543,16 +537,13 @@ subs r2, r2, #1
 bne 214b
 mov r10, #0
 215:
-add r0, r7, #14336
+add r0, r7, #13312
 add r1, r7, r10, lsl #10
 add r1, r1, #2048
 add r2, r7, r10, lsl #10
 add r2, r2, #5120
 add r3, r7, #18432
-bl {vg_mlkem_multiply_ntts}
-add r0, r7, #13312
-add r1, r7, #14336
-bl {vg_mlkem_add}
+bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #3
 bne 215b
@@ -618,8 +609,7 @@ bx lr",
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_decode12 = sym crate::mlkem1024::vg_mlkem_decode12::vg_mlkem_decode12,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
-        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_inv_ntt = sym crate::mlkem1024::vg_mlkem_inv_ntt::vg_mlkem_inv_ntt,
         vg_mlkem_sub = sym crate::mlkem1024::vg_mlkem_sub::vg_mlkem_sub,
         vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
@@ -628,5 +618,6 @@ bx lr",
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
+        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
     )
 }

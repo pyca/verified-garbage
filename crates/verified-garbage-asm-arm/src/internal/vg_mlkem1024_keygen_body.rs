@@ -241,14 +241,11 @@ b 26f
 add r1, r7, r10, lsl #10
 add r1, r1, #6144
 26:
-add r0, r7, #17408
+add r0, r7, #16384
 add r2, r7, r10, lsl #10
 add r2, r2, #6144
 add r3, r7, #21504
-bl {vg_mlkem_multiply_ntts}
-add r0, r7, #16384
-add r1, r7, #17408
-bl {vg_mlkem_add}
+bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #4
 bne 24b
@@ -398,7 +395,7 @@ bx lr",
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
         vg_mlkem_encode12 = sym crate::mlkem1024::vg_mlkem_encode12::vg_mlkem_encode12,
     )

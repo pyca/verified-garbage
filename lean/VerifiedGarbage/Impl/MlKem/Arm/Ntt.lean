@@ -45,11 +45,12 @@ back.
   `r10`, with its quotient in `r11`) and the difference by the product of it
   and the layer's zeta (`scaleZeta`, in `r7` and `r9`), and reduce what they
   store (`csub`).
-* `vg_mlkem_multiply_ntts(h = r0, f = r1, g = r2, scratch = r3)`: for each
-  pair `i` (counted by `r11`), `h[2i] = f[2i] g[2i] + (f[2i+1] g[2i+1] mod q) γᵢ`
-  and `h[2i+1] = f[2i] g[2i+1] + f[2i+1] g[2i]`, each reduced, with `γᵢ`
-  read through `r3` (`gammaTable`, stored by `table`). The products of two
-  coefficients (less than `q²`) and the sums (less than `3q² < 2²⁵`) are
+* `vg_mlkem_multiply_add_ntts(h = r0, f = r1, g = r2, scratch = r3)`: for
+  each pair `i` (counted by `r11`),
+  `h[2i] += f[2i] g[2i] + (f[2i+1] g[2i+1] mod q) γᵢ` and
+  `h[2i+1] += f[2i] g[2i+1] + f[2i+1] g[2i]`, each reduced, with `γᵢ` read
+  through `r3` (`gammaTable`, stored by `table`). The products of two
+  coefficients (less than `q²`) and the sums (less than `3q² + q < 2²⁵`) are
   reduced with the Barrett reduction `barrett32`
   (`VG.Proof.MlKem.barrett32`), `x - ⌊(x >> 11) · 161270 / 2¹⁸⌋ · q`, which
   leaves a value less than `2q` congruent to `x` (`barrett`, with `161270`
@@ -253,20 +254,24 @@ def nttInv : Prog isa :=
       (.seq (lays (fun len => nttBlkL (ibfly len) len .sub) [8, 16, 32, 64])
         (.seq (.block scalePre) (.seq (grpLoop (ibflyS 128)) (.block (restoreRegs .r1 508))))))
 
-/-! ## `multiplyNTTs` -/
+/-! ## `multiplyNTTs`, added to an accumulator -/
 
 /-- The pair `i`: `r4 = f[2i]`, `r5 = f[2i+1]`, `r6 = g[2i]`, `r7 = g[2i+1]`,
-the sums in `r9`, `γᵢ` and the quotients in `r10`. -/
+the sums in `r9`, `γᵢ`, `h[2i]`, `h[2i+1]` and the quotients in `r10`;
+`h[2i] ← h[2i] + f[2i]·g[2i] + f[2i+1]·g[2i+1]·γᵢ` and
+`h[2i+1] ← h[2i+1] + f[2i+1]·g[2i] + f[2i]·g[2i+1]`, reduced. -/
 def mulBody : List Instr :=
   ([.ldr .r5 .r1 4, .ldr .r7 .r2 4, .mul .r9 .r5 .r7] : List Instr) ++ barrett .r9 .r10 .r8 .r12 ++
-  [.ldr .r10 .r3 0, .mul .r9 .r9 .r10, .ldr .r4 .r1 0, .ldr .r6 .r2 0, .mla .r9 .r4 .r6 .r9] ++
+  [.ldr .r10 .r3 0, .mul .r9 .r9 .r10, .ldr .r4 .r1 0, .ldr .r6 .r2 0, .mla .r9 .r4 .r6 .r9,
+   .ldr .r10 .r0 0, .dp .add .r9 .r9 (.reg .r10)] ++
   reduce .r9 .r10 .r8 .r12 ++
-  [.str .r9 .r0 0, .mul .r9 .r4 .r7, .mla .r9 .r5 .r6 .r9] ++
+  [.str .r9 .r0 0, .mul .r9 .r4 .r7, .mla .r9 .r5 .r6 .r9, .ldr .r10 .r0 4, .dp .add .r9 .r9 (.reg .r10)] ++
   reduce .r9 .r10 .r8 .r12 ++
   [.str .r9 .r0 4, .dp .add .r0 .r0 (.imm 8), .dp .add .r1 .r1 (.imm 8), .dp .add .r2 .r2 (.imm 8),
    .dp .add .r3 .r3 (.imm 4), .subs .r11 .r11 (.imm 1)]
 
-def multiplyNTTs : Prog isa :=
+/-- `h ← h + f ∘ g`, reduced. -/
+def multiplyAddNTTs : Prog isa :=
   .seq (.block (saveRegs .r3 512 ++ table gammaTable .r3 ++ consts ++
       ([.movw .r12 0xF2FF, .movt .r12 0xFFFF, .mov .r11 (.imm 128)] : List Instr)))
     (.seq (.loop (.block mulBody) .ne) (.block (restoreRegs .r3 0)))

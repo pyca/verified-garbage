@@ -235,14 +235,11 @@ vg_mlkem1024_keygen_body:
 	add r1, r7, r10, lsl #10
 	add r1, r1, #6144
 26:
-	add r0, r7, #17408
+	add r0, r7, #16384
 	add r2, r7, r10, lsl #10
 	add r2, r2, #6144
 	add r3, r7, #21504
-	bl {vg_mlkem_multiply_ntts}
-	add r0, r7, #16384
-	add r1, r7, #17408
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	add r10, r10, #1
 	cmp r10, #4
 	bne 24b

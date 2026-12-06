@@ -441,14 +441,11 @@ b 210f
 add r1, r7, r10, lsl #10
 add r1, r1, #5120
 210:
-add r0, r7, #14336
+add r0, r7, #13312
 add r2, r7, r10, lsl #10
 add r2, r2, #5120
 add r3, r7, #18432
-bl {vg_mlkem_multiply_ntts}
-add r0, r7, #13312
-add r1, r7, #14336
-bl {vg_mlkem_add}
+bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #3
 bne 28b
@@ -478,16 +475,13 @@ subs r2, r2, #1
 bne 211b
 mov r10, #0
 212:
-add r0, r7, #14336
+add r0, r7, #13312
 add r1, r7, r10, lsl #10
 add r1, r1, #2048
 add r2, r7, r10, lsl #10
 add r2, r2, #5120
 add r3, r7, #18432
-bl {vg_mlkem_multiply_ntts}
-add r0, r7, #13312
-add r1, r7, #14336
-bl {vg_mlkem_add}
+bl {vg_mlkem_multiply_add_ntts}
 add r10, r10, #1
 cmp r10, #3
 bne 212b
@@ -525,9 +519,9 @@ bx lr",
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
-        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_inv_ntt = sym crate::mlkem1024::vg_mlkem_inv_ntt::vg_mlkem_inv_ntt,
+        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
         vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
     )
 }

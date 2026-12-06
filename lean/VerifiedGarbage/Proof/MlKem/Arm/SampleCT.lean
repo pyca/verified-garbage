@@ -37,9 +37,9 @@ section
 section
 
 /-!
-# ML-KEM on 32-bit ARM: `vg_mlkem_multiply_ntts`
+# ML-KEM on 32-bit ARM: `vg_mlkem_multiply_add_ntts`
 
-The registers saved and the table of the `γᵢ` stored (`setup_ok`); then one
+`h ← h + f ∘ g`. The registers saved and the table of the `γᵢ` stored (`setup_ok`); then one
 pair of coefficients per iteration (`multiplyNTTs_even`, `multiplyNTTs_odd`),
 whose body is symbolically executed once for any pointers (`body_ok`) and
 stores the reductions of the sums of products (`even_eq`, `red_mac`); the
@@ -63,22 +63,31 @@ theorem toNat_mul_zq (x y : Zq) :
   rw [BitVec.toNat_mul, toNat_zq, toNat_zq]
   exact Nat.mod_eq_of_lt (by omega_using [p])
 
-theorem red_mac (x y z w : Zq) :
-    red (BitVec.ofNat 32 x.val * BitVec.ofNat 32 y.val + BitVec.ofNat 32 z.val * BitVec.ofNat 32 w.val) =
-      BitVec.ofNat 32 (x * y + z * w).val := by
+/-- A sum `T` of products, with an accumulator `h` added, reduced. -/
+theorem red_acc {T : BitVec 32} {v : Zq} (h : Zq) (hT : T.toNat < 33550000) (hv : T.toNat % q = v.val) :
+    red (T + BitVec.ofNat 32 h.val) = BitVec.ofNat 32 (h + v).val := by
+  obtain hh := val_lt h
+  obtain hs : (T + BitVec.ofNat 32 h.val).toNat = T.toNat + h.val := by
+    rw [BitVec.toNat_add, toNat_zq]
+    exact Nat.mod_eq_of_lt (by omega_arith)
+  refine ofNat_val_eq ?_
+  rw [red_toNat (by rw [hs]; omega_arith), hs, val_add', ← hv, Nat.add_mod_mod, Nat.add_comm T.toNat]
+
+theorem red_mac (x y z w h : Zq) :
+    red (BitVec.ofNat 32 x.val * BitVec.ofNat 32 y.val + BitVec.ofNat 32 z.val * BitVec.ofNat 32 w.val +
+      BitVec.ofNat 32 h.val) = BitVec.ofNat 32 (h + (x * y + z * w)).val := by
   obtain p1 := mul_lt_q2 (val_lt x) (val_lt y)
   obtain p2 := mul_lt_q2 (val_lt z) (val_lt w)
   obtain hs : (BitVec.ofNat 32 x.val * BitVec.ofNat 32 y.val + BitVec.ofNat 32 z.val * BitVec.ofNat 32 w.val).toNat =
       x.val * y.val + z.val * w.val := by
     rw [BitVec.toNat_add, toNat_mul_zq, toNat_mul_zq]
     exact Nat.mod_eq_of_lt (by omega_using [p1, p2])
-  refine ofNat_val_eq ?_
-  rw [red_toNat (by rw [hs]; omega_using [p1, p2]), hs, val_add', val_mul, val_mul, ← Nat.add_mod]
+  exact red_acc h (by rw [hs]; omega_using [p1, p2]) (by rw [hs, val_add', val_mul, val_mul, ← Nat.add_mod])
 
-theorem even_eq (a b c d γ : Zq) :
+theorem even_eq (a b c d γ h : Zq) :
     red (BitVec.ofNat 32 a.val * BitVec.ofNat 32 b.val +
-      bar (BitVec.ofNat 32 c.val * BitVec.ofNat 32 d.val) * BitVec.ofNat 32 γ.val) =
-      BitVec.ofNat 32 (a * b + c * d * γ).val := by
+      bar (BitVec.ofNat 32 c.val * BitVec.ofNat 32 d.val) * BitVec.ofNat 32 γ.val + BitVec.ofNat 32 h.val) =
+      BitVec.ofNat 32 (h + (a * b + c * d * γ)).val := by
   obtain p1 := mul_lt_q2 (val_lt a) (val_lt b)
   obtain p2 := mul_lt_q2 (val_lt c) (val_lt d)
   have hcd : (BitVec.ofNat 32 c.val * BitVec.ofNat 32 d.val).toNat < 2 ^ 25 := by
@@ -99,15 +108,22 @@ theorem even_eq (a b c d γ : Zq) :
       a.val * b.val + barrett32 (c.val * d.val) * γ.val := by
     rw [BitVec.toNat_add, toNat_mul_zq, hm]
     exact Nat.mod_eq_of_lt (by omega_using [p1, p3])
-  refine ofNat_val_eq ?_
   have e : barrett32 (c.val * d.val) * γ.val % q = c.val * d.val % q * γ.val % q := by
     rw [Nat.mul_mod, hBm, Nat.mul_mod_mod]
-  rw [red_toNat (by rw [hs]; omega_using [p1, p3]), hs, val_add', val_mul, val_mul, val_mul, Nat.add_mod, e]
+  exact red_acc h (by rw [hs]; omega_using [p1, p3])
+    (by rw [hs, val_add', val_mul, val_mul, val_mul, Nat.add_mod, e])
 
 /-! ## The loop body -/
 
 section
 variable {s : State} {x0 x1 x2 x3 c : BitVec 32}
+
+/-- The even coefficient the body stores. -/
+def evenW (s : State) (x0 x1 x2 x3 : BitVec 32) : BitVec 32 :=
+  red (s.mem.readW (State.addr (x1 + BitVec.ofNat 32 0)) 32 * s.mem.readW (State.addr (x2 + BitVec.ofNat 32 0)) 32 +
+    bar (s.mem.readW (State.addr (x1 + BitVec.ofNat 32 4)) 32 *
+      s.mem.readW (State.addr (x2 + BitVec.ofNat 32 4)) 32) *
+    s.mem.readW (State.addr (x3 + BitVec.ofNat 32 0)) 32 + s.mem.readW (State.addr (x0 + BitVec.ofNat 32 0)) 32)
 
 theorem body_ok (h0 : s.gpr .r0 = x0) (h1 : s.gpr .r1 = x1) (h2 : s.gpr .r2 = x2) (h3 : s.gpr .r3 = x3)
     (h8 : s.gpr .r8 = C) (h11 : s.gpr .r11 = c) (h12 : s.gpr .r12 = Nq)
@@ -117,24 +133,23 @@ theorem body_ok (h0 : s.gpr .r0 = x0) (h1 : s.gpr .r1 = x1) (h2 : s.gpr .r2 = x2
     (ig1 : InRegions (s.rd ++ s.wr) (State.addr (x2 + BitVec.ofNat 32 4)) 4)
     (iγ : InRegions (s.rd ++ s.wr) (State.addr (x3 + BitVec.ofNat 32 0)) 4)
     (o0 : InRegions s.wr (State.addr (x0 + BitVec.ofNat 32 0)) 4)
-    (o1 : InRegions s.wr (State.addr (x0 + BitVec.ofNat 32 4)) 4) :
+    (o1 : InRegions s.wr (State.addr (x0 + BitVec.ofNat 32 4)) 4)
+    (ih0 : InRegions (s.rd ++ s.wr) (State.addr (x0 + BitVec.ofNat 32 0)) 4)
+    (ih1 : InRegions (s.rd ++ s.wr) (State.addr (x0 + BitVec.ofNat 32 4)) 4) :
     WP isa (.block mulBody) s fun s' =>
       s'.gpr .r0 = x0 + 8 ∧ s'.gpr .r1 = x1 + 8 ∧ s'.gpr .r2 = x2 + 8 ∧ s'.gpr .r3 = x3 + 4 ∧
       s'.gpr .r8 = C ∧ s'.gpr .r11 = c - 1 ∧ s'.gpr .r12 = Nq ∧ s'.z = (c - 1 == 0) ∧ s'.gpr .lr = s.gpr .lr ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      s'.mem = (s.mem.writeW (State.addr (x0 + BitVec.ofNat 32 0))
-          (red (s.mem.readW (State.addr (x1 + BitVec.ofNat 32 0)) 32 *
-              s.mem.readW (State.addr (x2 + BitVec.ofNat 32 0)) 32 +
-            bar (s.mem.readW (State.addr (x1 + BitVec.ofNat 32 4)) 32 *
-              s.mem.readW (State.addr (x2 + BitVec.ofNat 32 4)) 32) *
-            s.mem.readW (State.addr (x3 + BitVec.ofNat 32 0)) 32))).writeW
+      s'.mem = (s.mem.writeW (State.addr (x0 + BitVec.ofNat 32 0)) (evenW s x0 x1 x2 x3)).writeW
         (State.addr (x0 + BitVec.ofNat 32 4))
           (red (s.mem.readW (State.addr (x1 + BitVec.ofNat 32 4)) 32 *
               s.mem.readW (State.addr (x2 + BitVec.ofNat 32 0)) 32 +
             s.mem.readW (State.addr (x1 + BitVec.ofNat 32 0)) 32 *
-              s.mem.readW (State.addr (x2 + BitVec.ofNat 32 4)) 32)) := by
-  run_block [↓RegUpd.gpr_setReg, ↓reduceIte, mulBody, reduce, barrett, csubN, red, bar, csn, h0, h1, h2, h3, h8,
-    h11, h12, if0, if1, ig0, ig1, iγ, o0, o1, and_self, and_true]
+              s.mem.readW (State.addr (x2 + BitVec.ofNat 32 4)) 32 +
+            (s.mem.writeW (State.addr (x0 + BitVec.ofNat 32 0)) (evenW s x0 x1 x2 x3)).readW
+              (State.addr (x0 + BitVec.ofNat 32 4)) 32)) := by
+  run_block [↓RegUpd.gpr_setReg, ↓reduceIte, mulBody, reduce, barrett, csubN, red, bar, csn, evenW, h0, h1, h2, h3,
+    h8, h11, h12, if0, if1, ig0, ig1, iγ, o0, o1, ih0, ih1, and_self, and_true]
 
 end
 
@@ -153,9 +168,11 @@ abbrev G : Addr := State.addr (pg s₀)
 abbrev S : Addr := State.addr (ps s₀)
 abbrev fp : Poly := polyAt s₀.mem (F s₀)
 abbrev gp : Poly := polyAt s₀.mem (G s₀)
+abbrev ap : Poly := polyAt s₀.mem (H s₀)
 
 /-- Coefficient `j` of the output. -/
-def out (j : Nat) : BitVec 32 := BitVec.ofNat 32 ((multiplyNTTs (fp s₀) (gp s₀))[j]!).val
+def out (j : Nat) : BitVec 32 :=
+  BitVec.ofNat 32 ((Spec.MlKem.add (ap s₀) (multiplyNTTs (fp s₀) (gp s₀)))[j]!).val
 
 end
 
@@ -173,6 +190,7 @@ structure Pre (s₀ : State) : Prop where
   fitS : (ps s₀).toNat + 1024 ≤ 2 ^ 32
   redF : Reduced s₀.mem (F s₀)
   redG : Reduced s₀.mem (G s₀)
+  redH : Reduced s₀.mem (H s₀)
 
 /-- What the setup leaves in memory `m₁`. -/
 structure Setup (s₀ : State) (m₁ : Mem) : Prop where
@@ -180,6 +198,7 @@ structure Setup (s₀ : State) (m₁ : Mem) : Prop where
   tab : ∀ j < 128, m₁.readW (S s₀ + BitVec.ofNat 64 (4 * j)) 32 = BitVec.ofNat 32 (gammaTable.getD j 0)
   f : ∀ j < 256, coeffAt m₁ (F s₀) j = coeffAt s₀.mem (F s₀) j
   g : ∀ j < 256, coeffAt m₁ (G s₀) j = coeffAt s₀.mem (G s₀) j
+  h : ∀ j < 256, coeffAt m₁ (H s₀) j = coeffAt s₀.mem (H s₀) j
 
 /-- After `i` pairs, from the memory `m₁` the setup left. -/
 structure Inv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
@@ -198,21 +217,21 @@ structure Inv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
   coeff : ∀ j < 256, coeffAt s.mem (H s₀) j = if j < 2 * i then out s₀ j else coeffAt m₁ (H s₀) j
 
 theorem out_even (s₀ : State) {i : Nat} (hi : i < 128) :
-    out s₀ (2 * i) = BitVec.ofNat 32 ((fp s₀)[2 * i]! * (gp s₀)[2 * i]! +
-      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i + 1]! * gamma i).val := by
-  rw [out, multiplyNTTs_even _ _ hi]
+    out s₀ (2 * i) = BitVec.ofNat 32 ((ap s₀)[2 * i]! + ((fp s₀)[2 * i]! * (gp s₀)[2 * i]! +
+      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i + 1]! * gamma i)).val := by
+  rw [out, add_get _ _ (by rw [n_eq]; omega_arith), multiplyNTTs_even _ _ hi]
 
 theorem out_odd (s₀ : State) {i : Nat} (hi : i < 128) :
-    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]! +
-      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]!).val := by
-  rw [out, multiplyNTTs_odd _ _ hi]
+    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((ap s₀)[2 * i + 1]! + ((fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]! +
+      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]!)).val := by
+  rw [out, add_get _ _ (by rw [n_eq]; omega_arith), multiplyNTTs_odd _ _ hi]
 
 /-- The odd coefficient, with its products in the order the code adds them. -/
 theorem out_odd' (s₀ : State) {i : Nat} (hi : i < 128) :
-    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]! +
-      (fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]!).val := by
+    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((ap s₀)[2 * i + 1]! + ((fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]! +
+      (fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]!)).val := by
   rw [out_odd s₀ hi]
-  refine congrArg (BitVec.ofNat 32) ?_
+  refine congrArg (fun t => BitVec.ofNat 32 ((ap s₀)[2 * i + 1]! + t).val) (Fin.ext ?_)
   rw [val_add', val_add', Nat.add_comm]
 
 theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) {i : Nat} (hi : i < 128) {s : State}
@@ -250,6 +269,10 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
     rw [frame_coeff h.frame (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.hg.symm)
       (by rw [n_eq]; exact hj), hm.g j hj]
     exact ofNat_val_eq (polyAt_val hp.redG (by rw [n_eq]; exact hj)).symm
+  obtain vH : ∀ j, 2 * i ≤ j → j < 256 → coeffAt s.mem (H s₀) j = BitVec.ofNat 32 ((ap s₀)[j]!).val :=
+    fun j hl hj => by
+      rw [h.coeff j hj, ite_eq_right (by omega_arith), hm.h j hj]
+      exact ofNat_val_eq (polyAt_val hp.redH (by rw [n_eq]; exact hj)).symm
   obtain vS : s.mem.readW (S s₀ + BitVec.ofNat 64 (4 * i + 0)) 32 = BitVec.ofNat 32 (gamma i).val := by
     rw [h.frame.readW cS (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.hs.symm)
       (by decide), Nat.add_zero, hm.tab i hi, gammaTable_eq, gammas_getD hi]
@@ -257,7 +280,8 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
     (by rw [eF0]; exact iR (by simp [hp.rd]) cF0) (by rw [eF1]; exact iR (by simp [hp.rd]) cF1)
     (by rw [eG0]; exact iR (by simp [hp.rd]) cG0) (by rw [eG1]; exact iR (by simp [hp.rd]) cG1)
     (by rw [eS]; exact iR (by simp [hp.wr]) cS) (by rw [eH0]; exact iW (by simp [hp.wr]) cH0)
-    (by rw [eH1]; exact iW (by simp [hp.wr]) cH1))
+    (by rw [eH1]; exact iW (by simp [hp.wr]) cH1)
+    (by rw [eH0]; exact iR (by simp [hp.wr]) cH0) (by rw [eH1]; exact iR (by simp [hp.wr]) cH1))
     fun s' ⟨r0, r1, r2, r3, r8, r11, r12, z, lr, rd, wr, sp, m⟩ => ⟨⟨?_, ?_, ?_, ?_, r8, ?_, r12, lr.trans h.lr,
       rd.trans h.rd, wr.trans h.wr, sp.trans h.sp, ?_, ?_⟩, ?_⟩
   · rw [r0]; exact ptr_succ _ 8 i
@@ -267,11 +291,13 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
   · rw [r11]; exact count_sub (k := 1) hi
   · rw [m, eH0, eH1]
     exact (h.frame.writeW (List.mem_singleton_self _) _ cH0).writeW (List.mem_singleton_self _) _ cH1
-  · rw [m, eF0, eF1, eG0, eG1, eH0, eH1, eS]
+  · rw [m, evenW, eF0, eF1, eG0, eG1, eH0, eH1, eS]
     show ∀ j < 256, coeffAt ((s.mem.writeW (coeffAddr (H s₀) (2 * i)) _).writeW _ _) _ j = _
-    rw [← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, vF _ (by omega_arith), vF _ (by omega_arith),
-      vG _ (by omega_arith), vG _ (by omega_arith), vS, even_eq, red_mac, ← out_even s₀ hi, ← out_odd' s₀ hi,
-      show 2 * (i + 1) = 2 * i + 1 + 1 by omega_arith]
+    rw [← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq,
+      coeffAt_writeW_ne _ _ (by rw [n_eq]; omega_arith) (by rw [n_eq]; omega_arith) (by omega_arith),
+      vF _ (by omega_arith), vF _ (by omega_arith), vG _ (by omega_arith), vG _ (by omega_arith),
+      vH _ (by omega_arith) (by omega_arith), vH _ (by omega_arith) (by omega_arith), vS, even_eq, red_mac,
+      ← out_even s₀ hi, ← out_odd' s₀ hi, show 2 * (i + 1) = 2 * i + 1 + 1 by omega_arith]
     exact coeff_one (a := 2 * i + 1) (by omega_arith) (coeff_one (a := 2 * i) (by omega_arith) h.coeff rfl) rfl
   · rw [z]; exact count_z (k := 1) hi (by decide) (by decide)
 
@@ -302,7 +328,7 @@ theorem setup_ok {s₀ : State} (hp : Pre s₀) :
       rw [g3, ← add_ofNat_zero (State.addr (ps s₀))]
       exact region_sub_off (by decide)
   obtain hm : Setup s₀ s₂.mem := by
-    refine ⟨fun i hi => ?_, fun j hj => ?_, fun j hj => ?_, fun j hj => ?_⟩
+    refine ⟨fun i hi => ?_, fun j hj => ?_, fun j hj => ?_, fun j hj => ?_, fun j hj => ?_⟩
     · rw [h₂.frame.readW (r := ⟨S s₀ + BitVec.ofNat 64 512 + BitVec.ofNat 64 (4 * i), 4⟩)
         (Region.contains_self _ _) (fun r hr => ?_) (by decide)]
       · exact h₁.saved i hi
@@ -313,6 +339,8 @@ theorem setup_ok {s₀ : State} (hp : Pre s₀) :
     · exact frame_coeff fr (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.fs)
         (by rw [n_eq]; exact hj)
     · exact frame_coeff fr (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.gs)
+        (by rw [n_eq]; exact hj)
+    · exact frame_coeff fr (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.hs)
         (by rw [n_eq]; exact hj)
   obtain e : ∀ r, r ≠ .r12 → s₂.gpr r = s₀.gpr r := fun r hr => (h₂.gpr r hr).trans (by rw [h₁.gpr])
   obtain e0 := e .r0 (by decide)
@@ -328,7 +356,7 @@ theorem setup_ok {s₀ : State} (hp : Pre s₀) :
 theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) {s : State}
     (h : Inv s₀ m₁ 128 s) :
     WP isa (.block (restoreRegs .r3 0)) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
-      s'.sp = s₀.sp ∧ PolyIs s'.mem (H s₀) (multiplyNTTs (fp s₀) (gp s₀)) := by
+      s'.sp = s₀.sp ∧ PolyIs s'.mem (H s₀) (Spec.MlKem.add (ap s₀) (multiplyNTTs (fp s₀) (gp s₀))) := by
   have fS := hp.fitS
   obtain hS : (S s₀).toNat + 1024 ≤ 2 ^ 64 := addr_fit _ (by decide)
   obtain e3 : State.addr (s.gpr .r3) + BitVec.ofNat 64 0 = S s₀ + BitVec.ofNat 64 512 := by
@@ -353,8 +381,8 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ 
     rw [h.coeff j (by rw [n_eq] at hj; exact hj), ite_eq_left (by rw [n_eq] at hj; omega_arith)]; rfl
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
-    WP isa multiplyNTTs s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
-      PolyIs s.mem (H s₀) (Spec.MlKem.multiplyNTTs (fp s₀) (gp s₀)) := by
+    WP isa multiplyAddNTTs s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
+      PolyIs s.mem (H s₀) (Spec.MlKem.add (ap s₀) (Spec.MlKem.multiplyNTTs (fp s₀) (gp s₀))) := by
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hm, h₁⟩ => WP.seq ?_)
   exact wp_loop_ne (Inv s₀ s₁.mem) (N := 128) (by decide) (fun i hi s h => step hp hm hi h)
     (fun s h => restore_ok hp hm h) h₁
@@ -493,16 +521,17 @@ theorem sub_call {s : State} {f g : BitVec 32} (h : AccArgs s f g) {Q : State �
       simpa only [kSub, mkK, Add.F, Add.G, Add.pf, Add.pg, e0, e1, State.withRegions_mem,
         State.callEntry_mem] using hp)
 
-/-! ## `vg_mlkem_multiply_ntts` -/
+/-! ## `vg_mlkem_multiply_add_ntts` -/
 
 def kMul : Contract isa := mkK Mul.Pre
-  (fun s₀ s => PolyIs s.mem (Mul.H s₀) (multiplyNTTs (Mul.fp s₀) (Mul.gp s₀))) (regsEq [.r0, .r1, .r2, .r3])
+  (fun s₀ s => PolyIs s.mem (Mul.H s₀) (Spec.MlKem.add (Mul.ap s₀) (multiplyNTTs (Mul.fp s₀) (Mul.gp s₀))))
+  (regsEq [.r0, .r1, .r2, .r3])
 
-theorem kMul_ok : ∀ s, kMul.pre s → ∃ t s', Exec isa Impl.MlKem.Arm.multiplyNTTs s t s' ∧ abiPreserved s s' ∧
+theorem kMul_ok : ∀ s, kMul.pre s → ∃ t s', Exec isa Impl.MlKem.Arm.multiplyAddNTTs s t s' ∧ abiPreserved s s' ∧
     kMul.post s s' :=
   mkK_ok fun _ hp => Mul.correct hp
 
-/-- The arguments of `vg_mlkem_multiply_ntts`. -/
+/-- The arguments of `vg_mlkem_multiply_add_ntts`. -/
 structure MulArgs (s : State) (h f g scr : BitVec 32) : Prop where
   r0 : s.gpr .r0 = h
   r1 : s.gpr .r1 = f
@@ -519,6 +548,7 @@ structure MulArgs (s : State) (h f g scr : BitVec 32) : Prop where
   fscr : scr.toNat + 1024 ≤ 2 ^ 32
   redF : Reduced s.mem (State.addr f)
   redG : Reduced s.mem (State.addr g)
+  redH : Reduced s.mem (State.addr h)
   cw : Covers [polyRegion (State.addr h), polyRegion (State.addr scr)] s.wr
   cr : Covers [polyRegion (State.addr f), polyRegion (State.addr g)] (s.rd ++ s.wr)
 
@@ -540,20 +570,22 @@ theorem mul_pre {s : State} {h f g scr : BitVec 32} (a : MulArgs s h f g scr) :
     by simp only [Mul.G, Mul.S, Mul.pg, Mul.ps, e2, e3]; exact a.gs,
     by simp only [Mul.ph, e0]; exact a.fh, by simp only [Mul.pf, e1]; exact a.ff,
     by simp only [Mul.pg, e2]; exact a.fg, by simp only [Mul.ps, e3]; exact a.fscr,
-    by simp only [Mul.F, Mul.pf, e1]; exact a.redF, by simp only [Mul.G, Mul.pg, e2]; exact a.redG⟩
+    by simp only [Mul.F, Mul.pf, e1]; exact a.redF, by simp only [Mul.G, Mul.pg, e2]; exact a.redG,
+    by simp only [Mul.H, Mul.ph, e0]; exact a.redH⟩
 
 theorem mul_call {s : State} {h f g scr : BitVec 32} (a : MulArgs s h f g scr) {Q : State → Prop}
     (hQ : ∀ s', Kept (mulWr h scr) s s' →
-      PolyIs s'.mem (State.addr h) (multiplyNTTs (polyAt s.mem (State.addr f)) (polyAt s.mem (State.addr g))) →
+      PolyIs s'.mem (State.addr h) (Spec.MlKem.add (polyAt s.mem (State.addr h))
+        (multiplyNTTs (polyAt s.mem (State.addr f)) (polyAt s.mem (State.addr g)))) →
       Q s') :
-    WP isa (.call "vg_mlkem_multiply_ntts" Impl.MlKem.Arm.multiplyNTTs) s Q :=
+    WP isa (.call "vg_mlkem_multiply_add_ntts" Impl.MlKem.Arm.multiplyAddNTTs) s Q :=
   call_kept (k := kMul) kMul_ok (by decide +kernel) (mul_pre a) (covers_append a.cr (covers_wr a.cw)) a.cw
     fun s' hk hp => hQ s' hk (by
       have e0 := view_gpr' s (mulRd f g) (mulWr h scr) (r := .r0) (by decide)
       have e1 := view_gpr' s (mulRd f g) (mulWr h scr) (r := .r1) (by decide)
       have e2 := view_gpr' s (mulRd f g) (mulWr h scr) (r := .r2) (by decide)
       rw [a.r0] at e0; rw [a.r1] at e1; rw [a.r2] at e2
-      simpa only [kMul, mkK, Mul.H, Mul.fp, Mul.gp, Mul.F, Mul.G, Mul.ph, Mul.pf, Mul.pg, e0, e1, e2,
+      simpa only [kMul, mkK, Mul.H, Mul.ap, Mul.fp, Mul.gp, Mul.F, Mul.G, Mul.ph, Mul.pf, Mul.pg, e0, e1, e2,
         State.withRegions_mem, State.callEntry_mem] using hp)
 
 end VG.Proof.MlKem.Arm

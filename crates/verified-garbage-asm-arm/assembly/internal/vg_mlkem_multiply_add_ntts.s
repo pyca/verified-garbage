@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem_multiply_ntts.rs` of `verified-garbage-asm-arm`, as text: generated from
+// The functions of `src/internal/vg_mlkem_multiply_add_ntts.rs` of `verified-garbage-asm-arm`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem_multiply_ntts:
+vg_mlkem_multiply_add_ntts:
 	str r4, [r3, #512]
 	str r5, [r3, #516]
 	str r6, [r3, #520]
@@ -287,6 +287,8 @@ vg_mlkem_multiply_ntts:
 	ldr r4, [r1, #0]
 	ldr r6, [r2, #0]
 	mla r9, r4, r6, r9
+	ldr r10, [r0, #0]
+	add r9, r9, r10
 	lsr r10, r9, #11
 	mul r10, r10, r8
 	lsr r10, r10, #18
@@ -298,6 +300,8 @@ vg_mlkem_multiply_ntts:
 	str r9, [r0, #0]
 	mul r9, r4, r7
 	mla r9, r5, r6, r9
+	ldr r10, [r0, #4]
+	add r9, r9, r10
 	lsr r10, r9, #11
 	mul r10, r10, r8
 	lsr r10, r10, #18
