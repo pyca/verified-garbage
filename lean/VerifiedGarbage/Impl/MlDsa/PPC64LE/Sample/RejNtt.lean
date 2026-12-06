@@ -16,13 +16,18 @@ again, but needs no code to continue a squeeze, and is all but never taken:
 of 280 values of 23 bits, more than 24 are at least `q` with probability
 below 2⁻¹²⁸. The loop runs with `r3` at the 3 bytes of the iteration, `r4` at
 `a[j]`, `r5` = `j`, the number of coefficients sampled, `r6` counting down
-and `r7` = `q`: the value of the 3 bytes (`b₀ + 2⁸ b₁ + 2¹⁶ (b₂ mod 2⁷)`, in
-`r10`) is stored to `a[j]` and `j` incremented if it is less than `q` and
-`j < 256` (the AND of two sign bits). It returns `j >> 8`: 1 if `j = 256`,
-and 0 otherwise.
+and `r7` = `q`, and has no branch but its own: the value of the 3 bytes
+(`b₀ + 2⁸ b₁ + 2¹⁶ (b₂ mod 2⁷)`, the low 23 bits of the word at `r3`, whose
+fourth byte is the next iteration's, or on the last iteration the byte after
+the XOF output, still in `scratch`) is stored to `a[j]` whether or not it is
+kept, and `r4` and `r5` advanced past it if it is less than `q` (the sign bit
+of `d − q`); a value not kept is overwritten by the next one, or left past
+the coefficients sampled. The loop stops once `j = 256`, or after the last
+iteration (`r12`, the product of `r6` and the sign bit of `j − 256`). It
+returns `j >> 8`: 1 if `j = 256`, and 0 otherwise.
 
-The loop's branches and the addresses of its stores depend on the XOF
-output, a function of the seed, which the contract lets it leak.
+The loop's exit and the addresses of its stores depend on the XOF output, a
+function of the seed, which the contract lets it leak.
 -/
 
 @[expose] public section
@@ -32,21 +37,20 @@ namespace VG.Impl.MlDsa.PPC64LE.Sample
 open VG.PPC64LE
 open VG.Impl.Sha3.PPC64LE.Stream (mov)
 
-/-- The value of the 3 bytes at `r3` in `r10`. -/
-def rnLoad : List Instr :=
-  [.lbz .r8 .r3 0, .lbz .r9 .r3 1, .lbz .r10 .r3 2, .lsl .r9 .r9 8, .lsl .r10 .r10 57, .lsr .d .r10 .r10 41,
-    .add .r10 .r10 .r9, .add .r10 .r10 .r8]
+/-- An iteration: the value of the 3 bytes at `r3` in `r10`, stored as
+`a[j]`, `r4` and `r5` advanced past it if it is less than `q`, and `r12`
+nonzero if the loop goes on: `j < 256` and an iteration left. -/
+def rnBody : List Instr :=
+  [.load .w .r10 .r3 0, .lsl .r10 .r10 41, .lsr .d .r10 .r10 41, .sub .r12 .r10 .r7, .lsr .d .r12 .r12 63,
+    .store .w .r10 .r4 0, .lsl .r11 .r12 2, .add .r4 .r4 .r11, .add .r5 .r5 .r12, .addi .r3 .r3 3,
+    .subi .r6 .r6 1, .subi .r11 .r5 256, .lsr .d .r11 .r11 63, .mul .r12 .r6 .r11]
 
-def rnBody : Prog isa :=
-  .seq (.block (rnLoad ++ testJ [.sub .r12 .r10 .r7]))
-    (.seq (accept .r10) (.block [.addi .r3 .r3 3, .subi .r6 .r6 1]))
-
-/-- The loop of `n` iterations, from the XOF output at `scratch + 840`. -/
+/-- The loop of at most `n` iterations, from the XOF output at `scratch + 840`. -/
 def rnLoop (n : Nat) : Prog isa :=
   .seq (.block ([.addi .r3 .r31 840, mov .r4 .r30, .li .r5 0, .li .r6 n] ++ loadQ))
-    (.loop rnBody (.nonzero .d .r6))
+    (.loop (.block rnBody) (.nonzero .d .r12))
 
-/-- `3n` bytes squeezed, and the loop of `n` iterations over them. -/
+/-- `3n` bytes squeezed, and the loop of at most `n` iterations over them. -/
 def rnTry (n : Nat) : Prog isa := .seq (sponge 168 (3 * n)) (rnLoop n)
 
 def rejNTT : Prog isa :=

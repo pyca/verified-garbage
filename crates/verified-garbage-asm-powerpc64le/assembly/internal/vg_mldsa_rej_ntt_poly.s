@@ -69,32 +69,25 @@ vg_mldsa_rej_ntt_poly:
 	lis %r7, 127
 	ori %r7, %r7, 57345
 20:
-	lbz %r8, 0(%r3)
-	lbz %r9, 1(%r3)
-	lbz %r10, 2(%r3)
-	rldicr %r9, %r9, 8, 55
-	rldicr %r10, %r10, 57, 6
+	lwz %r10, 0(%r3)
+	rldicr %r10, %r10, 41, 22
 	rldicl %r10, %r10, 23, 41
-	add %r10, %r10, %r9
-	add %r10, %r10, %r8
 	subf %r12, %r7, %r10
 	rldicl %r12, %r12, 1, 63
-	addi %r11, %r5, -256
-	rldicl %r11, %r11, 1, 63
-	and %r12, %r12, %r11
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 21f
 	stw %r10, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, 1
-21:
+	rldicr %r11, %r12, 2, 61
+	add %r4, %r4, %r11
+	add %r5, %r5, %r12
 	addi %r3, %r3, 3
 	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
+	addi %r11, %r5, -256
+	rldicl %r11, %r11, 1, 63
+	mulld %r12, %r6, %r11
+	cmpldi %cr0, %r12, 0
 	bne %cr0, 20b
 	addi %r12, %r5, -256
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 22f
+	beq %cr0, 21f
 	li %r0, 0
 	std %r0, 0(%r31)
 	std %r0, 8(%r31)
@@ -147,31 +140,24 @@ vg_mldsa_rej_ntt_poly:
 	li %r6, 336
 	lis %r7, 127
 	ori %r7, %r7, 57345
-23:
-	lbz %r8, 0(%r3)
-	lbz %r9, 1(%r3)
-	lbz %r10, 2(%r3)
-	rldicr %r9, %r9, 8, 55
-	rldicr %r10, %r10, 57, 6
+22:
+	lwz %r10, 0(%r3)
+	rldicr %r10, %r10, 41, 22
 	rldicl %r10, %r10, 23, 41
-	add %r10, %r10, %r9
-	add %r10, %r10, %r8
 	subf %r12, %r7, %r10
 	rldicl %r12, %r12, 1, 63
-	addi %r11, %r5, -256
-	rldicl %r11, %r11, 1, 63
-	and %r12, %r12, %r11
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 24f
 	stw %r10, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, 1
-24:
+	rldicr %r11, %r12, 2, 61
+	add %r4, %r4, %r11
+	add %r5, %r5, %r12
 	addi %r3, %r3, 3
 	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 23b
-22:
+	addi %r11, %r5, -256
+	rldicl %r11, %r11, 1, 63
+	mulld %r12, %r6, %r11
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 22b
+21:
 	rldicl %r3, %r5, 56, 8
 	ld %r0, 2040(%r31)
 	mtlr %r0
