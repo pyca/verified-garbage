@@ -435,14 +435,11 @@ vg_mlkem768_encaps_body:
 	add r1, r7, r10, lsl #10
 	add r1, r1, #5120
 210:
-	add r0, r7, #14336
+	add r0, r7, #13312
 	add r2, r7, r10, lsl #10
 	add r2, r2, #5120
 	add r3, r7, #18432
-	bl {vg_mlkem_multiply_ntts}
-	add r0, r7, #13312
-	add r1, r7, #14336
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	add r10, r10, #1
 	cmp r10, #3
 	bne 28b
@@ -472,16 +469,13 @@ vg_mlkem768_encaps_body:
 	bne 211b
 	mov r10, #0
 212:
-	add r0, r7, #14336
+	add r0, r7, #13312
 	add r1, r7, r10, lsl #10
 	add r1, r1, #2048
 	add r2, r7, r10, lsl #10
 	add r2, r2, #5120
 	add r3, r7, #18432
-	bl {vg_mlkem_multiply_ntts}
-	add r0, r7, #13312
-	add r1, r7, #14336
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	add r10, r10, #1
 	cmp r10, #3
 	bne 212b

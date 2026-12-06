@@ -632,7 +632,7 @@ theorem subL {L : Lay} {s : State} (hL : L.Ok) {i o j o' : Nat}
   refine sub_call h fun s' hk hp => hQ s' (by rw [ea] at hk; exact hk) ?_
   rw [ea, eb, hf.2, hg.2] at hp; exact hp
 
-/-! ## `vg_mlkem_multiply_ntts` -/
+/-! ## `vg_mlkem_multiply_add_ntts` -/
 
 theorem mulL {L : Lay} {s : State} (hL : L.Ok) {ih oh jf of kg og ls os : Nat}
     (g0 : s.gpr .r0 = L.ptr ih + BitVec.ofNat 32 oh) (g1 : s.gpr .r1 = L.ptr jf + BitVec.ofNat 32 of)
@@ -641,17 +641,19 @@ theorem mulL {L : Lay} {s : State} (hL : L.Ok) {ih oh jf of kg og ls os : Nat}
     (s_hs : sepB L.sizes (ih, oh, 1024) (ls, os, 1024) = true) (s_fs : sepB L.sizes (jf, of, 1024) (ls, os, 1024) = true)
     (s_gs : sepB L.sizes (kg, og, 1024) (ls, os, 1024) = true)
     (wh : L.buf ih ∈ s.wr) (wf : L.buf jf ∈ s.rd ++ s.wr) (wg : L.buf kg ∈ s.rd ++ s.wr) (ws : L.buf ls ∈ s.wr)
-    {f g : Poly} (hf : PolyIs s.mem (L.A jf of) f) (hg : PolyIs s.mem (L.A kg og) g) {Q : State → Prop}
-    (hQ : ∀ s', Kept (L.RL [(ih, oh, 1024), (ls, os, 1024)]) s s' → PolyIs s'.mem (L.A ih oh) (multiplyNTTs f g) →
-      Q s') :
-    WP isa callMul s Q := by
+    {a f g : Poly} (ha : PolyIs s.mem (L.A ih oh) a) (hf : PolyIs s.mem (L.A jf of) f)
+    (hg : PolyIs s.mem (L.A kg og) g) {Q : State → Prop}
+    (hQ : ∀ s', Kept (L.RL [(ih, oh, 1024), (ls, os, 1024)]) s s' →
+      PolyIs s'.mem (L.A ih oh) (add a (multiplyNTTs f g)) → Q s') :
+    WP isa callMulAdd s Q := by
   obtain ⟨eh, fh⟩ := Lay.ptr_ok hL (sepB_bounds s_hf) (by decide)
   obtain ⟨ef, ff⟩ := Lay.ptr_ok hL (sepB_bounds s_fs) (by decide)
   obtain ⟨eg, fg⟩ := Lay.ptr_ok hL (sepB_bounds s_gs) (by decide)
   obtain ⟨es, fs⟩ := Lay.ptr_ok hL (sepB_bounds (sepB_symm s_hs)) (by decide)
   have a : MulArgs s (L.ptr ih + BitVec.ofNat 32 oh) (L.ptr jf + BitVec.ofNat 32 of) (L.ptr kg + BitVec.ofNat 32 og)
       (L.ptr ls + BitVec.ofNat 32 os) := by
-    refine ⟨g0, g1, g2, g3, ?_, ?_, ?_, ?_, ?_, fh, ff, fg, fs, by rw [ef]; exact hf.1, by rw [eg]; exact hg.1, ?_, ?_⟩
+    refine ⟨g0, g1, g2, g3, ?_, ?_, ?_, ?_, ?_, fh, ff, fg, fs, by rw [ef]; exact hf.1, by rw [eg]; exact hg.1,
+      by rw [eh]; exact ha.1, ?_, ?_⟩
     · rw [eh, ef]; exact Lay.disj hL s_hf
     · rw [eh, eg]; exact Lay.disj hL s_hg
     · rw [eh, es]; exact Lay.disj hL s_hs
@@ -664,7 +666,7 @@ theorem mulL {L : Lay} {s : State} (hL : L.Ok) {ih oh jf of kg og ls os : Nat}
       exact covers_cons' (Lay.covers wf (sepB_bounds s_fs).2)
         (covers_cons' (Lay.covers wg (sepB_bounds s_gs).2) covers_nil')
   refine mul_call a fun s' hk hp => hQ s' (by simp only [mulWr, eh, es] at hk; exact hk) ?_
-  rw [eh, ef, eg, hf.2, hg.2] at hp; exact hp
+  rw [eh, ef, eg, ha.2, hf.2, hg.2] at hp; exact hp
 
 /-! ## `vg_mlkem_ntt`, `vg_mlkem_inv_ntt` -/
 

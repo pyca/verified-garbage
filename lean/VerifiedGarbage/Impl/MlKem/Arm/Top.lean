@@ -31,10 +31,10 @@ not finished within 280 iterations. They save our caller's `r4`–`r11` and
   `G(d ‖ k)`; `1184`: `K̄`; `1216`: the seed `ρ ‖ j ‖ i` of `SampleNTT`;
 * `2048 + 1024 j` for `j < 3k + 5`: polynomials (`oPoly`): `t̂` or `ŝ`
   (`j < k`), `ŷ`, `û` or `ŝ` of key generation (`k ≤ j < 2k`), `ê` or `e₁`
-  (`2k ≤ j < 3k`), `e₂` or `v'` (`3k`), `μ` (`3k + 1`), a sum (`3k + 2`), a
-  product (`3k + 3`) and a sampled entry of `Â` (`3k + 4`);
+  (`2k ≤ j < 3k`), `e₂` or `v'` (`3k`), `μ` (`3k + 1`), a sum (`3k + 2`) and
+  a sampled entry of `Â` (`3k + 4`) (polynomial `3k + 3` is not used);
 * polynomial `3k + 5` on: the working space of `vg_mlkem_sample_ntt` (2048
-  bytes), then that of the NTTs and `vg_mlkem_multiply_ntts` (1024 bytes),
+  bytes), then that of the NTTs and `vg_mlkem_multiply_add_ntts` (1024 bytes),
   then the ciphertext `c'` of decapsulation's re-encryption (`KemLay.oSample`,
   `oNtt`, `oCt`); `24576`: a copy of the ciphertext `c` of decapsulation.
 
@@ -152,7 +152,7 @@ def zeroPoly (off : Nat) : Prog isa :=
 
 def callAdd : Prog isa := .call "vg_mlkem_add" add
 def callSub : Prog isa := .call "vg_mlkem_sub" sub
-def callMul : Prog isa := .call "vg_mlkem_multiply_ntts" multiplyNTTs
+def callMulAdd : Prog isa := .call "vg_mlkem_multiply_add_ntts" multiplyAddNTTs
 def callNtt : Prog isa := .call "vg_mlkem_ntt" ntt
 def callNttInv : Prog isa := .call "vg_mlkem_inv_ntt" nttInv
 def callCbd2 : Prog isa := .call "vg_mlkem_cbd2" cbd2
@@ -196,13 +196,12 @@ abbrev k : Nat := K.p.k
 abbrev du : Nat := K.p.du
 abbrev dv : Nat := K.p.dv
 
-/-- The sum of a row (polynomial `3k + 2`), a product (`3k + 3`) and a
-sampled entry of `Â` (`3k + 4`). -/
+/-- The sum of a row (polynomial `3k + 2`) and a sampled entry of `Â`
+(`3k + 4`). -/
 abbrev oAcc : Nat := oPoly (3 * K.k + 2)
-abbrev oTmp : Nat := oPoly (3 * K.k + 3)
 abbrev oAhat : Nat := oPoly (3 * K.k + 4)
 /-- The working space of `vg_mlkem_sample_ntt` (2048 bytes), of the NTTs and
-`vg_mlkem_multiply_ntts` (1024 bytes), and the ciphertext `c'` of
+`vg_mlkem_multiply_add_ntts` (1024 bytes), and the ciphertext `c'` of
 decapsulation's re-encryption. -/
 abbrev oSample : Nat := oPoly (3 * K.k + 5)
 abbrev oNtt : Nat := oPoly (3 * K.k + 7)
@@ -240,16 +239,15 @@ def prfLoop (withNtt : Bool) (N₀ N₁ : Nat) : Prog isa :=
   .seq (.block [.mov .r9 (.imm (BitVec.ofNat 32 N₀))]) (.loop (K.prfBody withNtt N₁) .ne)
 
 /-- Entry `j` of row `i` (in `r10` and `r9`) of `Â` (or of `Â^⊺`) sampled,
-and its product with polynomial `k + j` added to the sum. -/
+and its product with polynomial `k + j` added to the sum
+(`vg_mlkem_multiply_add_ntts`). -/
 def rowBody (transpose : Bool) : Prog isa :=
   .seq (.block (seedBytes transpose ++ [ptrTo .r0 .r7 oSeed, ptrTo .r1 .r7 K.oAhat, ptrTo .r2 .r7 K.oSample])) <|
   .seq callSample <|
   .seq (.block [.dp .and .r11 .r11 (.reg .r0), .cmp .r0 (.imm 0)]) <|
   .seq (.ite .eq (.block (slotAt .r1 .r10 (oPoly K.k))) (.block [ptrTo .r1 .r7 K.oAhat])) <|
-  .seq (.block (ptrTo .r0 .r7 K.oTmp :: slotAt .r2 .r10 (oPoly K.k) ++ [ptrTo .r3 .r7 K.oNtt])) <|
-  .seq callMul <|
-  .seq (.block [ptrTo .r0 .r7 K.oAcc, ptrTo .r1 .r7 K.oTmp]) <|
-  .seq callAdd (.block (count .r10 K.k))
+  .seq (.block (ptrTo .r0 .r7 K.oAcc :: slotAt .r2 .r10 (oPoly K.k) ++ [ptrTo .r3 .r7 K.oNtt])) <|
+  .seq callMulAdd (.block (count .r10 K.k))
 
 /-- Row `i` of `Â ∘ v̂` (or of `Â^⊺ ∘ v̂`), `v̂` polynomials `k` to `2k - 1`,
 into polynomial `3k + 2`. -/
@@ -257,11 +255,9 @@ def rowSum (transpose : Bool) : Prog isa :=
   .seq (zeroPoly K.oAcc) (.seq (.block [.mov .r10 (.imm 0)]) (.loop (K.rowBody transpose) .ne))
 
 def dotBody : Prog isa :=
-  .seq (.block (ptrTo .r0 .r7 K.oTmp :: slotAt .r1 .r10 (oPoly 0) ++ slotAt .r2 .r10 (oPoly K.k) ++
+  .seq (.block (ptrTo .r0 .r7 K.oAcc :: slotAt .r1 .r10 (oPoly 0) ++ slotAt .r2 .r10 (oPoly K.k) ++
     [ptrTo .r3 .r7 K.oNtt])) <|
-  .seq callMul <|
-  .seq (.block [ptrTo .r0 .r7 K.oAcc, ptrTo .r1 .r7 K.oTmp]) <|
-  .seq callAdd (.block (count .r10 K.k))
+  .seq callMulAdd (.block (count .r10 K.k))
 
 /-- The sum of the products of polynomials `j` and `k + j`, into polynomial
 `3k + 2`. -/

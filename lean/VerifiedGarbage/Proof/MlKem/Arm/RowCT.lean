@@ -193,16 +193,12 @@ theorem rowBody_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀�
   -- the product
   refine RelCT.seq (R := fun a b => RE K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RE K L transpose ρ v₂ i fl₂ s₀₂ j b)
     (relct_wp (relct_noMem rfl) fun a b hab => ⟨rowE_ok hp₁ hj hab.1, rowE_ok hp₂ hj hab.2⟩) ?_
-  refine RelCT.seq (R := fun a b => RF K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RF K L transpose ρ v₂ i fl₂ s₀₂ j b)
+  refine RelCT.seq (R := fun a b => RH K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RH K L transpose ρ v₂ i fl₂ s₀₂ j b)
     (relct_wp (RelCT.callT mulT (regs4 fun a b hab => ⟨by rw [hab.1.r0, hab.2.r0], by rw [hab.1.rd.r1, hab.2.rd.r1],
       by rw [hab.1.r2, hab.2.r2], by rw [hab.1.r3, hab.2.r3]⟩))
       fun a b hab => ⟨rowF_ok hp₁ hj hab.1, rowF_ok hp₂ hj hab.2⟩) ?_
-  -- the sum, and the counter
-  refine RelCT.seq (R := fun a b => RG K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RG K L transpose ρ v₂ i fl₂ s₀₂ j b)
-    (relct_wp (relct_noMem rfl) fun a b hab => ⟨rowG_ok hp₁ hab.1, rowG_ok hp₂ hab.2⟩) ?_
-  exact RelCT.seq (R := fun _ _ => True)
-    (RelCT.callT addT (regs2 fun a b hab => ⟨by rw [hab.1.r0, hab.2.r0], by rw [hab.1.r1, hab.2.r1]⟩))
-    (relct_noMem rfl)
+  -- the counter
+  exact relct_noMem rfl
 where
   hab_sep (hp : RowPre K L ρ v₁ i fl₁ s₀₁) :
       sepB L.sizes (0, oSeed, 34) (0, K.oAhat, 1024) = true ∧ sepB L.sizes (0, oSeed, 34) (0, K.oSample, 2048) = true ∧
@@ -254,26 +250,18 @@ theorem dotBody_ct {j : Nat} (hj : j < K.k) :
   refine relct_wp (RelCT.pointwise fun u w ⟨hu, hw⟩ => ?_) fun a b hab =>
     ⟨dotBody_ok hK hc₁ ha₁ hv₁ hj hab.1, dotBody_ok hK hc₂ ha₂ hv₂ hj hab.2⟩
   refine RelCT.seq (R := fun (a b : State) =>
-      (Only u a ∧ a.gpr .r0 = L.ptr 0 + BitVec.ofNat 32 K.oTmp ∧ a.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 (oPoly j) ∧
+      (Only u a ∧ a.gpr .r0 = L.ptr 0 + BitVec.ofNat 32 K.oAcc ∧ a.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 (oPoly j) ∧
         a.gpr .r2 = L.ptr 0 + BitVec.ofNat 32 (oPoly (K.k + j)) ∧ a.gpr .r3 = L.ptr 0 + BitVec.ofNat 32 K.oNtt) ∧
-      (Only w b ∧ b.gpr .r0 = L.ptr 0 + BitVec.ofNat 32 K.oTmp ∧ b.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 (oPoly j) ∧
+      (Only w b ∧ b.gpr .r0 = L.ptr 0 + BitVec.ofNat 32 K.oAcc ∧ b.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 (oPoly j) ∧
         b.gpr .r2 = L.ptr 0 + BitVec.ofNat 32 (oPoly (K.k + j)) ∧ b.gpr .r3 = L.ptr 0 + BitVec.ofNat 32 K.oNtt))
     (relct_wp (relct_noMem rfl) fun a b hab => ⟨by rw [hab.1]; exact dot1_ok hK hc₁ hj hu,
       by rw [hab.2]; exact dot1_ok hK hc₂ hj hw⟩) ?_
-  refine RelCT.seq (R := fun (a b : State) => DB K L a₁ v₁ x j a ∧ DB K L a₂ v₂ y j b)
+  refine RelCT.seq (R := fun (a b : State) => DC K L a₁ v₁ x j a ∧ DC K L a₂ v₂ y j b)
     (relct_wp (RelCT.callT mulT (regs4 fun a b hab => ⟨by rw [hab.1.2.1, hab.2.2.1], by rw [hab.1.2.2.1, hab.2.2.2.1],
       by rw [hab.1.2.2.2.1, hab.2.2.2.2.1], by rw [hab.1.2.2.2.2, hab.2.2.2.2.2]⟩))
       fun a b ⟨⟨o₁, m0, m1, m2, m3⟩, ⟨o₂, n0, n1, n2, n3⟩⟩ =>
         ⟨dot2_ok hK hc₁ ha₁ hv₁ hj hu o₁ m0 m1 m2 m3, dot2_ok hK hc₂ ha₂ hv₂ hj hw o₂ n0 n1 n2 n3⟩) ?_
-  refine RelCT.seq (R := fun (a b : State) =>
-      (DB K L a₁ v₁ x j a ∧ a.gpr .r0 = L.ptr 0 + BitVec.ofNat 32 K.oAcc ∧
-        a.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 K.oTmp) ∧
-      (DB K L a₂ v₂ y j b ∧ b.gpr .r0 = L.ptr 0 + BitVec.ofNat 32 K.oAcc ∧
-        b.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 K.oTmp))
-    (relct_wp (relct_noMem rfl) fun a b hab => ⟨dot3_ok hK hc₁ hab.1, dot3_ok hK hc₂ hab.2⟩) ?_
-  exact RelCT.seq (R := fun _ _ => True)
-    (RelCT.callT addT (regs2 fun a b hab => ⟨by rw [hab.1.2.1, hab.2.2.1], by rw [hab.1.2.2, hab.2.2.2]⟩))
-    (relct_noMem rfl)
+  exact relct_noMem rfl
 
 theorem dot_ct (hT : K.CallsOk) : RelCT isa (fun a b => a = x ∧ b = y) K.dot fun _ _ => True := by
   let Z : State → State → Prop := fun s₀ s₁ => Kept (L.RL [(0, K.oAcc, 1024)]) s₀ s₁ ∧ PolyIs s₁.mem (L.A 0 K.oAcc) zero

@@ -74,7 +74,7 @@ theorem addT : ConstantTime isa (fun _ => True) (regsEq [.r0, .r1]) Impl.MlKem.A
 theorem subT : ConstantTime isa (fun _ => True) (regsEq [.r0, .r1]) Impl.MlKem.Arm.sub :=
   Add.ctRegs (k := kT [.r0, .r1]) [.r0, .r1] (fun _ _ h => h) (by taint_decide)
 
-theorem mulT : ConstantTime isa (fun _ => True) (regsEq [.r0, .r1, .r2, .r3]) Impl.MlKem.Arm.multiplyNTTs :=
+theorem mulT : ConstantTime isa (fun _ => True) (regsEq [.r0, .r1, .r2, .r3]) Impl.MlKem.Arm.multiplyAddNTTs :=
   Add.ctRegs (k := kT [.r0, .r1, .r2, .r3]) [.r0, .r1, .r2, .r3] (fun _ _ h => h) (by taint_decide)
 
 theorem nttT : ConstantTime isa (fun _ => True) (regsEq [.r0, .r1]) Impl.MlKem.Arm.ntt :=

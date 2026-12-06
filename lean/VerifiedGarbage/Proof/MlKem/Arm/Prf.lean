@@ -150,7 +150,7 @@ tactic_template "offs" : tactic => `(tactic| (
                    (try have := (‹KemLay.WF _›).k4)
                    (try have := (‹KemLay.WF _›).du)
                    (try have := (‹KemLay.WF _›).dv)
-                   (try simp only [oPoly, oPrf, KemLay.oNtt, oSeed, oSigma, KemLay.oAcc, KemLay.oTmp, KemLay.oAhat, KemLay.oSample,
+                   (try simp only [oPoly, oPrf, KemLay.oNtt, oSeed, oSigma, KemLay.oAcc, KemLay.oAhat, KemLay.oSample,
                      oK, oKbar, oMsg, oHek, KemLay.oCt, oWork, oSave, oExtra, oG, oCin, KemLay.ekLen, KemLay.ctLen, KemLay.uLen,
                      KemLay.vLen])
                    omega_arith))
@@ -177,7 +177,7 @@ tactic_template "kdecide" : tactic => `(tactic| first
                    (try have := (‹KemLay.WF _›).dv)
                    (try simp only [List.all_cons, List.all_nil, List.any_cons, List.any_nil, List.all_append, List.any_append, sep0,
                      subB0, inB, sepB, sepAll, List.length_cons, List.length_nil, List.getD_cons_zero, List.getD_cons_succ,
-                     oPoly, oPrf, KemLay.oNtt, oSeed, oSigma, KemLay.oAcc, KemLay.oTmp, KemLay.oAhat, KemLay.oSample, oK,
+                     oPoly, oPrf, KemLay.oNtt, oSeed, oSigma, KemLay.oAcc, KemLay.oAhat, KemLay.oSample, oK,
                      oKbar, oMsg, oHek, KemLay.oCt, oWork, oSave, oExtra, oG, oCin, KemLay.ekLen, KemLay.ctLen, KemLay.uLen,
                      KemLay.vLen, KemLay.dkLen, Bool.and_true, Bool.or_false,
                      Bool.true_and, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
