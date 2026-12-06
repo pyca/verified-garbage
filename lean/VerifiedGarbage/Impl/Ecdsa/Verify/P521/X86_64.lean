@@ -17,13 +17,13 @@ namespace VG.Impl.Ecdsa.Verify.X86_64
 open VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass.X86_64
 
 /-- `vg_ecdsa_p521_verify`. -/
-def jointVerifyP521 : Prog isa := Cfg.jointVerify p521 publicJoint (Joint.jacDouble publicJoint.K)
+def jointVerifyP521 : Prog isa := Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)
 
 /-- The doubler with BMI2 and ADX. -/
 def jointDoubleP521Adx : Prog isa :=
   LazyP521.prog publicJointAdx.K.M (LazyP521.dblIn publicJointAdx.K.S publicJointAdx.K.R publicJointAdx.K.zero)
 
 /-- The points with BMI2 and ADX: a call of the function that the vector variants share. -/
-def pointsP521Adx : Prog isa := .call "vg_p521_joint_adx" (Cfg.jointPoints p521x publicJointAdx jointDoubleP521Adx)
+def pointsP521Adx : Prog isa := .call "vg_p521_joint_adx" (Cfg.jointPoints p521vx publicJointAdx jointDoubleP521Adx)
 
 end VG.Impl.Ecdsa.Verify.X86_64

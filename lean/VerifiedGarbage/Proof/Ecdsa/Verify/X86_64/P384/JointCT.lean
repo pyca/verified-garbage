@@ -266,7 +266,7 @@ theorem p384vx_ok (hI : InvSounds) : CfgOk p384vx := cfgOk_gtab (cfgOk_pubVerify
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p384v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p384v_combConsts, show p384v.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
-    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h7, ?_⟩
+    Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp), h3, h4, h5, h7, ?_⟩
   rw [TblsHeld, p384v_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
   refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
   · simp only [List.mem_singleton] at hc; subst hc; exact held
@@ -277,7 +277,7 @@ theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p384v s := by
 theorem pre_of_x {s : State} (h : verifyX86_64.pre s) : VPre p384vx s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p384vx_combConsts, show p384vx.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
-    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h7, ?_⟩
+    Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp), h3, h4, h5, h7, ?_⟩
   rw [TblsHeld, p384vx_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
   refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
   · simp only [List.mem_singleton] at hc; subst hc; exact held

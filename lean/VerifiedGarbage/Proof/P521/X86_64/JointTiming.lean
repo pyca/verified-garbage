@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointCachedDigitTiming
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointFixedDigitTiming
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.FastNafTiming
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointPrepTiming
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64
 public import VerifiedGarbage.Impl.P521.X86_64.Joint
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
@@ -12,6 +13,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JointCachedDigitTiming
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JointFixedDigitTiming
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FastNafTiming
+meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JointPrepTiming
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64
 meta import VerifiedGarbage.Impl.P521.X86_64.Joint
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
@@ -119,14 +121,14 @@ theorem joint_fixed_checks : JointFixedChecks publicJoint := by
   refine ⟨?_,?_,nafMixedJac_checks,joint_cached_checks.copy⟩
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi,.rbx])
       (fun _ _ _ _ h => h) (by taint_decide)
-  · exact VG.Taint.constantTime (A:=taintSym ["VG_P521_COMB"]) (Taint.ofRegs [.rdi,.r8])
+  · exact VG.Taint.constantTime (A:=taintSym ["VG_P521_GTAB"]) (Taint.ofRegs [.rdi,.r8])
       (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem joint_adx_fixed_checks : JointFixedChecks publicJointAdx := by
   refine ⟨?_,?_,nafMixedJac_adx_checks,joint_adx_cached_checks.copy⟩
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi,.rbx])
       (fun _ _ _ _ h => h) (by taint_decide)
-  · exact VG.Taint.constantTime (A:=taintSym ["VG_P521_COMB"]) (Taint.ofRegs [.rdi,.r8])
+  · exact VG.Taint.constantTime (A:=taintSym ["VG_P521_GTAB"]) (Taint.ofRegs [.rdi,.r8])
       (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafCacheTable_ct : ScratchCT (Joint.cacheCode publicJoint).inline :=
@@ -150,23 +152,23 @@ theorem joint_adx_counter_ct :
     ScratchCT (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (Joint.top publicJointAdx)))]) :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem fastPeer_checks : FastPrepChecks 9 (p521.sl V) p521.winBits 5 := by
+theorem fastPeer_checks : FastPrepChecks 9 (p521v.sl V) p521v.winBits 5 := by
   constructor
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi])
       (fun _ _ _ _ h => h) (by taint_decide)
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs (nafPrepPublicN 9))
       (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem fastGenerator_checks : FastPrepChecks 9 (p521.sl U) 3304 7 := by
+theorem fastGenerator16_checks : FastPrepChecks16 9 (p521v.sl U) 8192 := by
   constructor
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi])
       (fun _ _ _ _ h => h) (by taint_decide)
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs (nafPrepPublicN 9))
       (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem fastPeer_adx_checks : FastPrepChecks 9 (p521x.sl V) p521x.winBits 5 := fastPeer_checks
+theorem fastPeer_adx_checks : FastPrepChecks 9 (p521vx.sl V) p521vx.winBits 5 := fastPeer_checks
 
-theorem fastGenerator_adx_checks : FastPrepChecks 9 (p521x.sl U) 3304 7 := fastGenerator_checks
+theorem fastGenerator16_adx_checks : FastPrepChecks16 9 (p521vx.sl U) 8192 := fastGenerator16_checks
 
 theorem jointDouble_ct : ScratchCT (fprogB publicJoint.K.M (dblJMul publicJoint.K.S publicJoint.K.R publicJoint.K.D)).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)

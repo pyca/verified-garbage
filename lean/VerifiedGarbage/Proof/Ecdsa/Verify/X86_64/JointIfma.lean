@@ -62,13 +62,16 @@ theorem jfin_post {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.win
   have := h.scr.nowrap
   omega_arith
 
-/-- The generator's table, from what the calling convention gives of it. -/
-theorem gtab_of {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) ∈ c.combConsts)
+/-- The generator's table, from what the calling convention gives of it, past
+the `S ≥ size` bytes of a writable region at `scratch`. -/
+theorem gtab_ofS {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) ∈ c.combConsts)
     (hl : 16 * j.K.M.n * jointGTop j ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
-    (h : Mid c s₀ (s₀.gpr .rcx) g s) : GTab j (s₀.gpr .rcx) (s₀.syms sym) size s := by
-  have table := tbl_of_held_mem hm hp.tbls (by rw [hp.wr]; simp) (s := s)
+    (h : Mid c s₀ (s₀.gpr .rcx) g s) {S : Nat} (hW : (⟨s₀.gpr .rcx, S⟩ : Region) ∈ s₀.wr) :
+    GTab j (s₀.gpr .rcx) (s₀.syms sym) S s := by
+  have table := tbl_of_held_mem hm hp.tbls hp.wr (s := s)
     (fun r hr => by rw [h.rd, hp.rd]; simp [hr]) h.unch
-  obtain ⟨⟨hrd, -⟩, hout⟩ := table
+  have hout := tbl_outside hm hp.tbls hW
+  obtain ⟨⟨hrd, -⟩, -⟩ := table
   obtain ⟨r, hr, hc⟩ := hrd
   unfold GTab
   generalize 16 * j.K.M.n * jointGTop j = N at hl ⊢
@@ -79,5 +82,20 @@ theorem gtab_of {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)}
   · have := hout (d / 8) (by omega_using [hd, hl]) (d % 8) (by omega_using [])
     rw [Offset.add_add, show 8 * (d / 8) + d % 8 = d by omega_using []] at this
     exact this
+
+/-- The generator's table, from what the calling convention gives of it. -/
+theorem gtab_of {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) ∈ c.combConsts)
+    (hl : 16 * j.K.M.n * jointGTop j ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
+    (h : Mid c s₀ (s₀.gpr .rcx) g s) : GTab j (s₀.gpr .rcx) (s₀.syms sym) size s :=
+  gtab_ofS hm hl hp h hp.wr
+
+/-- `jfin_post` from the result over `S` bytes of working space, in a state
+with the regions of the one before. -/
+theorem jfin_postS {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.winCfg PX PY BP) {W : List (Nat × Nat)}
+    (hF : FrameLayout c W) {s₀ s t : State} {g : Reg → BitVec 64} {Q : Point c.C} {S : Nat}
+    (h : Mid c s₀ (s₀.gpr .rcx) g s)
+    (ht : JFin j (s₀.gpr .rcx) S (add (mul (sv c (s₀.gpr .rcx) s U) (G c.C)) (mul (sv c (s₀.gpr .rcx) s V) Q)) t)
+    (hw : t.wr = s.wr) (hu : Unch (s₀.gpr .rcx) W s.mem t.mem) : JointPointsPost c s₀ s g Q t :=
+  jfin_post hc hK hF h ⟨⟨ht.scr.rdi, by rw [hw]; exact h.scr.wr, h.scr.nowrap⟩, ht.x, ht.z, ht.point⟩ hu
 
 end VG.Proof.Ecdsa.Verify.X86_64

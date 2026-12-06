@@ -39,7 +39,9 @@ writable as the contract says and apart from `scratch`. -/
 structure VPre (c : Cfg) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .rdi, 1 + 2 * c.C.len⟩, ⟨s.gpr .rsi, c.C.len⟩, ⟨s.gpr .rdx, 2 * c.C.len⟩] ++
     Abi.constRegions (fun n => s.syms n) c.combConsts
-  wr : s.wr = [⟨s.gpr .rcx, size⟩]
+  /-- The working space is writable: the regions may list it more than once,
+  as for a proof that also sees a longer working space at `rcx`. -/
+  wr : (⟨s.gpr .rcx, size⟩ : Region) ∈ s.wr
   pk_sc : Region.Disjoint ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
   dg_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
   sig_sc : Region.Disjoint ⟨s.gpr .rdx, 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
@@ -139,7 +141,7 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Pr
   obtain rsi₁ : s₁.gpr .rsi = s₀.gpr .rsi := k₁.1 _ (by decide)
   obtain hrd₁ : s₁.rd ++ s₁.wr = s₀.rd ++ s₀.wr := by rw [k₁.2.2.1, k₁.2.2.2]
   obtain hsp : SetupPre c s₁ := by
-    refine ⟨by rw [k₁.2.2.2, hp.wr, r8₁]; simp, fun e he => ?_, fun e he => ?_, fun e he => ?_, ?_, ?_, ?_,
+    refine ⟨by rw [k₁.2.2.2, r8₁]; exact hp.wr, fun e he => ?_, fun e he => ?_, fun e he => ?_, ?_, ?_, ?_,
       by rw [r8₁]; exact hp.sc_fit⟩
     · rw [rcx₁, hrd₁, hp.rd]
       exact ⟨⟨s₀.gpr .rdx, 2 * c.C.len⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩

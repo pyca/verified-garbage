@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.P521.GTable9
 public import VerifiedGarbage.Spec.P521
 
 /-!
-# P-384: the table of the verifier's generator digits is right
+# P-521: the table of the verifier's generator digits is right
 
 `p521G9` has the shape of a comb of one window of nine bits; `combChecksW`
 checks its entries `[m]G`, `m = 1 … 256`, and its start `[256]G` against the
