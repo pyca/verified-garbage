@@ -349,7 +349,7 @@ theorem g_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s₀ s)
 theorem rho_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s₀ s)
     (hr : bytesAt s.mem ((lay s₀ K).A 0 oG) 32 = VG.Proof.MlKem.KPke.kgRho K.p (D s₀))
     (hs : bytesAt s.mem ((lay s₀ K).A 0 oSigma) 32 = VG.Proof.MlKem.KPke.kgSigma K.p (D s₀)) :
-    WP isa (copy .r31 oG .r31 oSeed 32) s fun s' => KEnv K s₀ s' ∧
+    WP isa (copyD .r31 oG .r31 oSeed 32) s fun s' => KEnv K s₀ s' ∧
       bytesAt s'.mem ((lay s₀ K).A 0 oSeed) 32 = VG.Proof.MlKem.KPke.kgRho K.p (D s₀) ∧
       bytesAt s'.mem ((lay s₀ K).A 0 oSigma) 32 = VG.Proof.MlKem.KPke.kgSigma K.p (D s₀) := by
   obtain hL := lay_ok hp
@@ -802,7 +802,7 @@ section
 variable {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s₀ s)
 include hp h
 
-theorem cpRho_env : WP isa (copy .r31 oSeed .r29 (384 * K.k) 32) s (KEnv K s₀) := by
+theorem cpRho_env : WP isa (copyD .r31 oSeed .r29 (384 * K.k) 32) s (KEnv K s₀) := by
   have hK := hp.wf
   have k4 := hK.k4
   obtain ⟨w0, w3, -, -⟩ := buf_wr hp
@@ -812,7 +812,7 @@ theorem cpRho_env : WP isa (copy .r31 oSeed .r29 (384 * K.k) 32) s (KEnv K s₀)
     (by rw [h.rd, h.wr]; exact mem_rd_wr w0) (by rw [h.wr]; exact w3)) fun _ ⟨k, _⟩ =>
     h.keep hp (k.x []) (by simp) f2
 
-theorem cpEk_env : WP isa (copy .r29 0 .r28 (384 * K.k) K.ekLen) s (KEnv K s₀) := by
+theorem cpEk_env : WP isa (copyD .r29 0 .r28 (384 * K.k) K.ekLen) s (KEnv K s₀) := by
   have hK := hp.wf
   have k4 := hK.k4
   obtain ⟨-, w3, w4, -⟩ := buf_wr hp
@@ -820,7 +820,7 @@ theorem cpEk_env : WP isa (copy .r29 0 .r28 (384 * K.k) K.ekLen) s (KEnv K s₀)
   exact WP.mono (copyL (lay_ok hp) (i := 3) (j := 4) (so := 0) (dO := 384 * K.k) (len := K.ekLen)
     (by decide) (by decide) h.r29 h.r28 (by decide) (by show 384 * K.k < 32768; omega_using [k4])
     (by show K.ekLen < 32768; simp only [KemLay.ekLen]; omega_using [k4]) (by simp only [KemLay.ekLen]; omega_using []) f4
-    (by rw [h.rd, h.wr]; exact mem_rd_wr w3) (by rw [h.wr]; exact w4)) fun _ ⟨k, _⟩ =>
+    (by rw [h.rd, h.wr]; exact mem_rd_wr w3) (by rw [h.wr]; exact w4) (by simp only [KemLay.ekLen]; omega_using [])) fun _ ⟨k, _⟩ =>
     h.keep hp (k.x []) (by simp) f5
 
 theorem hashH_env :
@@ -831,7 +831,7 @@ theorem hashH_env :
     (List.cons_ne_nil _ _) (h_ins hp h) (h_outs hp h) (List.pairwise_singleton _ _)) fun _ ⟨k, _⟩ =>
     h.keep hp (k.x []) (by simp) f7
 
-theorem cpZ_env : WP isa (copy .r30 32 .r28 (768 * K.k + 64) 32) s (KEnv K s₀) := by
+theorem cpZ_env : WP isa (copyD .r30 32 .r28 (768 * K.k + 64) 32) s (KEnv K s₀) := by
   have hK := hp.wf
   have k4 := hK.k4
   obtain ⟨-, -, w4, w2⟩ := buf_wr hp
@@ -844,9 +844,9 @@ theorem cpZ_env : WP isa (copy .r30 32 .r28 (768 * K.k + 64) 32) s (KEnv K s₀)
 end
 
 theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K.k s) :
-    WP isa (.seq (copy .r31 oSeed .r29 (384 * K.k) 32) <| .seq (copy .r29 0 .r28 (384 * K.k) K.ekLen) <|
+    WP isa (.seq (copyD .r31 oSeed .r29 (384 * K.k) 32) <| .seq (copyD .r29 0 .r28 (384 * K.k) K.ekLen) <|
       .seq (hash 136 0x06 [⟨.r29, 0, K.ekLen⟩] [⟨.r28, 768 * K.k + 32, 32⟩]) <|
-      .seq (copy .r30 32 .r28 (768 * K.k + 64) 32) (.block topEnd)) s
+      .seq (copyD .r30 32 .r28 (768 * K.k + 64) 32) (.block topEnd)) s
       fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.sp = s₀.sp ∧ s'.lr = s₀.lr ∧
         s'.gpr .r3 = (if okK K s₀ K.k then 1 else 0) ∧ bytesAt s'.mem (pEk s₀) K.ekLen = EK K s₀ ∧
         bytesAt s'.mem (pDk s₀) K.dkLen = DK K s₀ := by
@@ -870,7 +870,7 @@ theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K
   refine WP.seq (WP.mono (copyL hL (i := 3) (j := 4) (so := 0) (dO := 384 * K.k) (len := K.ekLen) (by decide)
     (by decide) h₁.r29 h₁.r28 (by decide) (by show 384 * K.k < 32768; omega_using [k4])
     (by show K.ekLen < 32768; simp only [KemLay.ekLen]; omega_using [k4]) (by simp only [KemLay.ekLen]; omega_using []) f4
-    (by rw [h₁.rd, h₁.wr]; exact mem_rd_wr w3) (by rw [h₁.wr]; exact w4)) fun s₂ ⟨k₂, b₂⟩ => ?_)
+    (by rw [h₁.rd, h₁.wr]; exact mem_rd_wr w3) (by rw [h₁.wr]; exact w4) (by simp only [KemLay.ekLen]; omega_using [])) fun s₂ ⟨k₂, b₂⟩ => ?_)
   rw [ek₁] at b₂
   obtain h₂ := h₁.keep hp (k₂.x []) (by simp) f5
   obtain ek₂ : bytesAt s₂.mem ((lay s₀ K).A 3 0) K.ekLen = EK K s₀ :=

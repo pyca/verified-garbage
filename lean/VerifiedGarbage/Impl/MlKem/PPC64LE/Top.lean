@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.MlKem.PPC64LE.Pair
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Ntt
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Codec
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Compress
+public import VerifiedGarbage.Impl.Gather.PPC64LE
 public import VerifiedGarbage.Spec.MlKem
 
 /-!
@@ -128,11 +129,19 @@ def copyBody : List Instr :=
 def copy (sb : Reg) (so : Nat) (db : Reg) (dO len : Nat) : Prog isa :=
   .seq (.block [.addi .r3 sb so, .addi .r4 db dO, .li .r5 len]) (.loop (.block copyBody) (.nonzero .d .r5))
 
-def zeroBody : List Instr := [.store .w .r4 .r3 0, .addi .r3 .r3 4, .subi .r5 .r5 1]
+/-- Copy `len` bytes (a multiple of 8) from `sb + so` to `db + dO`, a
+doubleword at a time (`Impl.Gather.PPC64LE.copyWords`). -/
+def copyD (sb : Reg) (so : Nat) (db : Reg) (dO len : Nat) : Prog isa :=
+  .seq (.block [.addi .r3 sb so, .addi .r9 db dO, .li .r5 (len / 8)]) Impl.Gather.PPC64LE.copyWords
+
+/-- Four doublewords (eight coefficients) set to zero. -/
+def zeroBody : List Instr :=
+  [.store .d .r4 .r3 0, .store .d .r4 .r3 8, .store .d .r4 .r3 16, .store .d .r4 .r3 24, .addi .r3 .r3 32,
+   .subi .r5 .r5 1]
 
 /-- The polynomial at `off` in `scratch` set to zero. -/
 def zeroPoly (off : Nat) : Prog isa :=
-  .seq (.block [.addi .r3 .r31 off, .li .r4 0, .li .r5 256]) (.loop (.block zeroBody) (.nonzero .d .r5))
+  .seq (.block [.addi .r3 .r31 off, .li .r4 0, .li .r5 32]) (.loop (.block zeroBody) (.nonzero .d .r5))
 
 /-! ## The primitives -/
 
@@ -320,16 +329,16 @@ def kgSBody : Prog isa :=
 def keygen : Prog isa :=
   .seq (.block K.kgSetup) <|
   .seq (hash 72 0x06 [⟨.r30, 0, 32⟩, ⟨.r31, oK, 1⟩] [⟨.r31, oG, 64⟩]) <|
-  .seq (copy .r31 oG .r31 oSeed 32) <|
+  .seq (copyD .r31 oG .r31 oSeed 32) <|
   .seq (K.prfLoop true 0 (2 * K.k)) <|
   .seq (.block [.li .r24 1, .li .r26 0]) <|
   .seq (.loop K.kgRowBody (.nonzero .d .r0)) <|
   .seq (.block [.li .r26 0]) <|
   .seq (.loop K.kgSBody (.nonzero .d .r0)) <|
-  .seq (copy .r31 oSeed .r29 (384 * K.k) 32) <|
-  .seq (copy .r29 0 .r28 (384 * K.k) K.ekLen) <|
+  .seq (copyD .r31 oSeed .r29 (384 * K.k) 32) <|
+  .seq (copyD .r29 0 .r28 (384 * K.k) K.ekLen) <|
   .seq (hash 136 0x06 [⟨.r29, 0, K.ekLen⟩] [⟨.r28, 768 * K.k + 32, 32⟩]) <|
-  .seq (copy .r30 32 .r28 (768 * K.k + 64) 32) (.block topEnd)
+  .seq (copyD .r30 32 .r28 (768 * K.k + 64) 32) (.block topEnd)
 
 /-! ## K-PKE.Encrypt, with `ek` in `r30`, `m` in `r29`, `r` at `952` and `c` to `r27` -/
 
@@ -348,7 +357,7 @@ def encRowBody : Prog isa :=
   .seq K.callCU (.block (count .r26 K.k))
 
 def encrypt : Prog isa :=
-  .seq (copy .r30 (384 * K.k) .r31 oSeed 32) <|
+  .seq (copyD .r30 (384 * K.k) .r31 oSeed 32) <|
   .seq (.block [.li .r26 0]) <|
   .seq (.loop K.decTBody (.nonzero .d .r0)) <|
   .seq (K.prfLoop true 0 K.k) <|
@@ -375,11 +384,11 @@ def encapsSetup : List Instr :=
 
 def KemLay.encaps (K : KemLay) : Prog isa :=
   .seq (.block encapsSetup) <|
-  .seq (copy .r29 0 .r31 oMsg 32) <|
+  .seq (copyD .r29 0 .r31 oMsg 32) <|
   .seq (.block [.addi .r29 .r31 oMsg]) <|
   .seq (hash 136 0x06 [⟨.r30, 0, K.ekLen⟩] [⟨.r31, oHek, 32⟩]) <|
   .seq (hash 72 0x06 [⟨.r31, oMsg, 32⟩, ⟨.r31, oHek, 32⟩] [⟨.r31, oG, 64⟩]) <|
-  .seq (copy .r31 oG .r28 0 32) <|
+  .seq (copyD .r31 oG .r28 0 32) <|
   .seq K.encrypt (.block topEnd)
 
 /-! ## `vg_mlkem<n>_encaps_h(ek = r3, h = r4, m = r5, key = r6, ct = r7, scratch = r8) -> r3`
@@ -394,11 +403,11 @@ def encapsHSetup : List Instr :=
 
 def KemLay.encapsH (K : KemLay) : Prog isa :=
   .seq (.block encapsHSetup) <|
-  .seq (copy .r26 0 .r31 oHek 32) <|
-  .seq (copy .r29 0 .r31 oMsg 32) <|
+  .seq (copyD .r26 0 .r31 oHek 32) <|
+  .seq (copyD .r29 0 .r31 oMsg 32) <|
   .seq (.block [.addi .r29 .r31 oMsg]) <|
   .seq (hash 72 0x06 [⟨.r31, oMsg, 32⟩, ⟨.r31, oHek, 32⟩] [⟨.r31, oG, 64⟩]) <|
-  .seq (copy .r31 oG .r28 0 32) <|
+  .seq (copyD .r31 oG .r28 0 32) <|
   .seq K.encrypt (.block topEnd)
 
 /-! ## `vg_mlkem<n>_decaps(dk = r3, ct = r4, key = r5, scratch = r6) -> r3` -/
@@ -410,11 +419,17 @@ def cmpBody : List Instr :=
   [.lbz .r5 .r3 0, .lbz .r6 .r4 0, .logic .xor .r5 .r5 .r6, .logic .or .r12 .r12 .r5,
    .addi .r3 .r3 1, .addi .r4 .r4 1, .subi .r26 .r26 1]
 
-/-- A mask in `r12` (all ones if `c = c'`); `r3`, `r4` and `r5` point to
-`K'`, `K̄` and `key`. -/
+/-- The XOR of a doubleword of each buffer, ORed into `r12`. -/
+def cmpBodyD : List Instr :=
+  [.load .d .r5 .r3 0, .load .d .r6 .r4 0, .logic .xor .r5 .r5 .r6, .logic .or .r12 .r12 .r5,
+   .addi .r3 .r3 8, .addi .r4 .r4 8, .subi .r26 .r26 1]
+
+/-- A mask in `r12` (all ones if `c = c'`: the top bit of `r12 | -r12` is
+set exactly when `r12 ≠ 0`); `r3`, `r4` and `r5` point to `K'`, `K̄` and
+`key`. -/
 def selSetup : List Instr :=
-  [.subi .r12 .r12 1, .lsr .d .r12 .r12 63, .li .r3 0, .sub .r12 .r3 .r12, .addi .r3 .r31 oG,
-   .addi .r4 .r31 oKbar, .load .d .r5 .r31 oExtra, .li .r26 32]
+  [.li .r3 0, .sub .r5 .r3 .r12, .logic .or .r12 .r12 .r5, .lsr .d .r12 .r12 63, .subi .r12 .r12 1,
+   .addi .r3 .r31 oG, .addi .r4 .r31 oKbar, .load .d .r5 .r31 oExtra, .li .r26 32]
 
 /-- `key[i] = K̄[i] ^ ((K'[i] ^ K̄[i]) & mask)`. -/
 def selBody : List Instr :=
@@ -449,14 +464,14 @@ def decrypt : Prog isa :=
   .seq (.block [.addi .r3 .r31 (oPoly (3 * K.k)), .li .r4 1, .addi .r5 .r31 oMsg, .li .r6 32])
     callCompress
 
-/-- The OR of the XORs of the bytes of `c` (`r28`) and `c'`, into `r12`. -/
+/-- The OR of the XORs of the doublewords of `c` (`r28`) and `c'`, into `r12`. -/
 def compare : Prog isa :=
-  .seq (.block [mov .r3 .r28, .addi .r4 .r31 K.oCt, .li .r12 0, .li .r26 K.ctLen])
-    (.loop (.block cmpBody) (.nonzero .d .r26))
+  .seq (.block [mov .r3 .r28, .addi .r4 .r31 K.oCt, .li .r12 0, .li .r26 (K.ctLen / 8)])
+    (.loop (.block cmpBodyD) (.nonzero .d .r26))
 
 def decaps : Prog isa :=
   .seq (.block decapsSetup) <|
-  .seq (copy .r28 0 .r31 oCin K.ctLen) <|
+  .seq (copyD .r28 0 .r31 oCin K.ctLen) <|
   .seq (.block [.addi .r28 .r31 oCin]) <|
   .seq K.decrypt <|
   .seq (hash 72 0x06 [⟨.r31, oMsg, 32⟩, ⟨.r30, 768 * K.k + 32, 32⟩] [⟨.r31, oG, 64⟩]) <|

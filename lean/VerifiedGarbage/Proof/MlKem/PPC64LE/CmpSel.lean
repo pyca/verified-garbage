@@ -13,10 +13,10 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # ML-KEM on PPC64LE: comparing `c` with `c'`, and selecting the key
 
-As on 32-bit ARM (`Proof/MlKem/Arm/CmpSel.lean`): `compare` ORs the XORs of
-the bytes of two buffers into `r12` (`compare_ok`: 0 exactly when they are
-equal); `selSetup` turns it into a mask, all ones exactly when it is 0
-(`selSetup_ok`); and the loop of `selBody` writes, byte by byte, the first
+`compare` ORs the XORs of the doublewords of two buffers into `r12`
+(`compare_ok`: 0 exactly when they are equal); `selSetup` turns it into a
+mask, all ones exactly when it is 0 (`selSetup_ok`, from the top bit of
+`r12 | -r12`); and the loop of `selBody` writes, byte by byte, the first
 source under the mask and the second one otherwise (`select_ok`).
 -/
 
@@ -41,6 +41,17 @@ theorem setWidth64_inj {a b : Byte} (h : a.setWidth 64 = b.setWidth 64) : a = b 
   rwa [setWidth_byte, setWidth_byte] at this
 
 /-! ## `compare` -/
+
+/-- Two doublewords are equal exactly when their bytes are. -/
+theorem readW64_eq_iff (m : Mem) (a b : Addr) :
+    m.readW a 64 = m.readW b 64 ↔ ∀ j < 8, m (a + BitVec.ofNat 64 j) = m (b + BitVec.ofNat 64 j) := by
+  have e : ∀ c : Addr, m.readW c 64 = m.read c 8 := fun c => BitVec.setWidth_eq _
+  rw [e, e]
+  constructor
+  · intro h j hj
+    rw [← Mem.extractLsb'_read m a hj, ← Mem.extractLsb'_read m b hj, h]
+  · intro h
+    exact Mem.read_eq_of_bytes fun j hj => by rw [h j hj, Mem.extractLsb'_read m b hj]
 
 section
 variable {s : State} {x y c a : BitVec 64}
@@ -114,16 +125,86 @@ theorem cmp_step {S D : Addr} {len : Nat} {s₀ : State} (hlen : len < 2 ^ 64)
         BitVec.xor_eq_zero_iff.mpr (congrArg _ (h₁ k (by omega_arith)))⟩
   · rw [r26, count_sub hk]; exact count_nz hk hlen
 
+section
+variable {s : State} {x y c a : BitVec 64}
+
+theorem cmpBodyD_ok (h3 : s.gpr .r3 = x) (h4 : s.gpr .r4 = y) (h26 : s.gpr .r26 = c)
+    (h12 : s.gpr .r12 = a) (ir3 : InRegions (s.rd ++ s.wr) x 8) (ir4 : InRegions (s.rd ++ s.wr) y 8) :
+    WP isa (.block cmpBodyD) s fun s' =>
+      s'.gpr .r3 = x + BitVec.ofNat 64 8 ∧ s'.gpr .r4 = y + BitVec.ofNat 64 8 ∧
+      s'.gpr .r26 = c - BitVec.ofNat 64 1 ∧
+      s'.gpr .r12 = a ||| (s.mem.readW x 64 ^^^ s.mem.readW y 64) ∧
+      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      ∀ r ∈ preserved, r ≠ .r26 → s'.gpr r = s.gpr r := by
+  have zx : x + BitVec.ofNat 64 0 = x := BitVec.add_zero x
+  have zy : y + BitVec.ofNat 64 0 = y := BitVec.add_zero y
+  prun [cmpBodyD, exec_load_d, h3, h4, h26, h12, zx, zy, ir3, ir4]
+  and_intros
+  all_goals first
+    | exact trivial
+    | rfl
+    | (intro r hr hs
+       simp (disch := decide) only [RegUpd.gpr_write_of_ne _ _ hs, Sample.gpr_write_pres hr])
+
+end
+
+/-- After comparing `k` doublewords of `S` and `D`. -/
+structure CmpInvD (S D : Addr) (len : Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
+  r3 : s.gpr .r3 = S + BitVec.ofNat 64 (8 * k)
+  r4 : s.gpr .r4 = D + BitVec.ofNat 64 (8 * k)
+  r26 : s.gpr .r26 = BitVec.ofNat 64 (len - k)
+  cs : ∀ r ∈ preserved, r ≠ .r26 → s.gpr r = s₀.gpr r
+  mem : s.mem = s₀.mem
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  eq : s.gpr .r12 = 0 ↔ ∀ t < 8 * k, s₀.mem (S + BitVec.ofNat 64 t) = s₀.mem (D + BitVec.ofNat 64 t)
+
+theorem cmpD_step {S D : Addr} {len : Nat} {s₀ : State} (hlen : 8 * len < 2 ^ 64)
+    (cr : Covers [⟨S, 8 * len⟩, ⟨D, 8 * len⟩] (s₀.rd ++ s₀.wr)) {k : Nat} (hk : k < len) {s : State}
+    (h : CmpInvD S D len s₀ k s) :
+    WP isa (.block cmpBodyD) s fun s' =>
+      CmpInvD S D len s₀ (k + 1) s' ∧ (s'.gpr .r26 != 0) = decide (k + 1 ≠ len) := by
+  have cS : (⟨S, 8 * len⟩ : Region).Contains (S + BitVec.ofNat 64 (8 * k)) 8 :=
+    Offset.contains_base _ (by omega_arith) (by omega_arith)
+  have cD : (⟨D, 8 * len⟩ : Region).Contains (D + BitVec.ofNat 64 (8 * k)) 8 :=
+    Offset.contains_base _ (by omega_arith) (by omega_arith)
+  have ad : ∀ (P : Addr) (j : Nat), P + BitVec.ofNat 64 (8 * k) + BitVec.ofNat 64 j = P + BitVec.ofNat 64 (8 * k + j) :=
+    fun P j => by rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+  refine WP.mono (cmpBodyD_ok h.r3 h.r4 h.r26 rfl
+    (by rw [h.rd, h.wr]; exact cr _ _ ⟨_, List.mem_cons_self .., cS⟩)
+    (by rw [h.rd, h.wr]; exact cr _ _ ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), cD⟩))
+    fun s' ⟨r3, r4, r26, r12, m, rd, wr, sp, cs⟩ =>
+    ⟨⟨?_, ?_, ?_, fun r hr hs => (cs r hr hs).trans (h.cs r hr hs), m.trans h.mem, rd.trans h.rd,
+      wr.trans h.wr, sp.trans h.sp, ?_⟩, ?_⟩
+  · rw [r3]; exact ptr_succ S 8 k
+  · rw [r4]; exact ptr_succ D 8 k
+  · rw [r26]; exact count_sub hk
+  · rw [r12, h.mem]
+    constructor
+    · intro h₀ t ht
+      obtain ⟨h₁, h₂⟩ := BitVec.or_eq_zero_iff.mp h₀
+      have hb := (readW64_eq_iff _ _ _).mp (BitVec.xor_eq_zero_iff.mp h₂)
+      by_cases e : t < 8 * k
+      · exact h.eq.mp h₁ t e
+      · have := hb (t - 8 * k) (by omega_arith)
+        rwa [ad, ad, show 8 * k + (t - 8 * k) = t by omega_arith] at this
+    · intro h₁
+      exact BitVec.or_eq_zero_iff.mpr ⟨h.eq.mpr fun t ht => h₁ t (by omega_arith),
+        BitVec.xor_eq_zero_iff.mpr ((readW64_eq_iff _ _ _).mpr fun j hj => by
+          rw [ad, ad]; exact h₁ _ (by omega_arith))⟩
+  · rw [r26, count_sub hk]; exact count_nz hk (by omega_arith)
+
 theorem cmpArgs_ok {K : KemLay} (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gpr .r31 = P)
     (h28 : s.gpr .r28 = C) :
-    WP isa (.block [mov .r3 .r28, .addi .r4 .r31 K.oCt, .li .r12 0, .li .r26 K.ctLen]) s fun s' =>
+    WP isa (.block [mov .r3 .r28, .addi .r4 .r31 K.oCt, .li .r12 0, .li .r26 (K.ctLen / 8)]) s fun s' =>
       s'.gpr .r3 = C ∧ s'.gpr .r4 = P + BitVec.ofNat 64 K.oCt ∧ s'.gpr .r12 = 0 ∧
-      s'.gpr .r26 = BitVec.ofNat 64 K.ctLen ∧ (∀ r ∈ preserved, r ≠ .r26 → s'.gpr r = s.gpr r) ∧
+      s'.gpr .r26 = BitVec.ofNat 64 (K.ctLen / 8) ∧ (∀ r ∈ preserved, r ≠ .r26 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have hc := hK.ct
   have hi := hK.cin
   have e1 : K.oCt < 32768 := by simp only [oCin, oA1] at hc hi; omega_arith
-  have e2 : K.ctLen < 32768 := by simp only [oCin, oA1] at hi; omega_arith
+  have e2 : K.ctLen / 8 < 32768 := by simp only [oCin, oA1] at hi; omega_arith
   prun [e1, e2, h31, h28]
   and_intros
   all_goals first
@@ -132,13 +213,18 @@ theorem cmpArgs_ok {K : KemLay} (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gp
     | (intro r hr hs
        simp (disch := decide) only [RegUpd.gpr_write_of_ne _ _ hs, Sample.gpr_write_pres hr])
 
+/-- `|c|` is a multiple of 8. -/
+theorem ctLen_mod8 (K : KemLay) : K.ctLen % 8 = 0 := by
+  simp only [KemLay.ctLen, KemLay.uLen, KemLay.vLen]
+  rw [Nat.mul_assoc]; omega_arith
+
 /-- `compare`: `r12` is 0 exactly when the `K.ctLen` bytes at `C` (in `r28`)
 and at `P + K.oCt` (`r31 = P`) are equal. -/
 theorem compare_ok {K : KemLay} (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gpr .r31 = P)
     (h28 : s.gpr .r28 = C)
     (cr : Covers [⟨C, K.ctLen⟩, ⟨P + BitVec.ofNat 64 K.oCt, K.ctLen⟩] (s.rd ++ s.wr)) :
     WP isa K.compare s fun s' => (∀ r ∈ preserved, r ≠ .r26 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (s'.gpr .r12).toNat < 256 ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       (s'.gpr .r12 = 0 ↔
         bytesAt s.mem C K.ctLen = bytesAt s.mem (P + BitVec.ofNat 64 K.oCt) K.ctLen) := by
   have c1 : 0 < K.ctLen := by
@@ -147,14 +233,16 @@ theorem compare_ok {K : KemLay} (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gp
     have : 0 < K.uLen * K.k := Nat.mul_pos (by simp only [KemLay.uLen]; omega_arith) (by omega_arith)
     simp only [KemLay.ctLen]; omega_arith
   have c2 : K.ctLen < 2 ^ 64 := by have := hK.cin; simp only [oCin, oA1] at this; omega_arith
+  have e8 : 8 * (K.ctLen / 8) = K.ctLen := by have := ctLen_mod8 K; omega_arith
   refine WP.seq (WP.mono (cmpArgs_ok hK h31 h28) fun s₁ ⟨g3, g4, g12, g26, cs, m, rd, wr, sp⟩ => ?_)
-  refine wp_loop_nz (CmpInv C (P + BitVec.ofNat 64 K.oCt) K.ctLen s₁) (N := K.ctLen) c1
-    (fun k hk s h => cmp_step c2 (by rw [rd, wr]; exact cr) hk h)
+  refine wp_loop_nz (CmpInvD C (P + BitVec.ofNat 64 K.oCt) (K.ctLen / 8) s₁) (N := K.ctLen / 8)
+    (by omega_arith)
+    (fun k hk s h => cmpD_step (by omega_arith) (by rw [e8, rd, wr]; exact cr) hk h)
     (fun s' h => ⟨fun r hr hs => (h.cs r hr hs).trans (cs r hr hs), h.mem.trans m, h.rd.trans rd,
-      h.wr.trans wr, h.sp.trans sp, h.lt, ?_⟩)
+      h.wr.trans wr, h.sp.trans sp, ?_⟩)
     ⟨by rw [g3]; simp, by rw [g4]; simp, by rw [g26, Nat.sub_zero], fun _ _ _ => rfl, rfl, rfl, rfl, rfl,
-      by rw [g12]; decide, by rw [g12]; exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => rfl⟩⟩
-  rw [h.eq, ← m]
+      by rw [g12]; exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => rfl⟩⟩
+  rw [h.eq, ← m, e8]
   constructor
   · intro he
     exact bytesAt_eq (bytesAt_length _ _ _) fun t ht => by rw [he t ht, bytesAt_getElem]
@@ -165,21 +253,18 @@ theorem compare_ok {K : KemLay} (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gp
 
 /-! ## The mask -/
 
-theorem mask_eq : ∀ n < 256, (0 : BitVec 64) - (BitVec.ofNat 64 n - 1) >>> 63 =
-    if n = 0 then BitVec.allOnes 64 else 0 := by
-  decide +kernel
+/-- The top bit of `x | -x` is set exactly when `x ≠ 0`. -/
+theorem mask_of (x : BitVec 64) :
+    ((x ||| (0 - x)) >>> 63) - 1 = if x = 0 then BitVec.allOnes 64 else 0 := by
+  by_cases e : x = 0
+  · subst e; decide
+  · simp only [e, ↓reduceIte]
+    have h1 : x.toNat ≤ (x ||| (0 - x)).toNat := by rw [BitVec.toNat_or]; exact Nat.left_le_or
+    have h2 : (0 - x).toNat ≤ (x ||| (0 - x)).toNat := by rw [BitVec.toNat_or]; exact Nat.right_le_or
+    generalize x ||| (0 - x) = y at h1 h2
+    bv_omega
 
-theorem mask_of {v : BitVec 64} (h : v.toNat < 256) :
-    (0 : BitVec 64) - (v - 1) >>> 63 = if v = 0 then BitVec.allOnes 64 else 0 := by
-  have hv := mask_eq v.toNat h
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at hv
-  rw [hv]
-  by_cases e : v = 0
-  · subst e; rfl
-  · have e' : ¬ v.toNat = 0 := fun h' => e (BitVec.eq_of_toNat_eq (by rw [h']; rfl))
-    simp only [e, e', ↓reduceIte]
-
-theorem selSetup_ok {s : State} {P KP : Addr} (h31 : s.gpr .r31 = P) (hlt : (s.gpr .r12).toNat < 256)
+theorem selSetup_ok {s : State} {P KP : Addr} (h31 : s.gpr .r31 = P)
     (hk : s.mem.readW (P + BitVec.ofNat 64 oExtra) 64 = KP)
     (ik : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 oExtra) 8) :
     WP isa (.block selSetup) s fun s' =>
@@ -196,7 +281,7 @@ theorem selSetup_ok {s : State} {P KP : Addr} (h31 : s.gpr .r31 = P) (hlt : (s.g
   all_goals first
     | exact trivial
     | rfl
-    | exact mask_of hlt
+    | exact mask_of _
     | (intro r hr hs
        simp (disch := decide) only [RegUpd.gpr_write_of_ne _ _ hs, Sample.gpr_write_pres hr])
 

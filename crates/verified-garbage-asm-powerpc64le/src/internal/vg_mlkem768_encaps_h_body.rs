@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h_body() {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfEgDCPtQAyj7WANI+2ADaPtoA4j7cAOo+3gDyPuAA+j7iAMI+AAAwzsAAKU7AACGOwAAZzsAAOg7AABEOwAAejjgA584IACgOA=="
+        r#".base64 "pgIIfEgDCPtQAyj7WANI+2ADaPtoA4j7cAOo+3gDyPuAA+j7iAMI+AAAwzsAAKU7AACGOwAAZzsAAOg7AABEOwAAejjgAz85BACgOA=="
 20:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 20b
-.base64 "AAB9OAAEnzggAKA4"
+.base64 "AAB9OAAEPzkEAKA4"
 21:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 21b
 .base64 "AAS/OwAAADgAAB/4CAAf+BAAH/gYAB/4IAAf+CgAH/gwAB/4OAAf+EAAH/hIAB/4UAAf+FgAH/hgAB/4aAAf+HAAH/h4AB/4gAAf+IgAH/iQAB/4mAAf+KAAH/ioAB/4sAAf+LgAH/jAAB/4AACgOAAAfzhIAIA4AATfOCAA4DjIAB85"
 bl {vg_keccak_absorb_scratch}
@@ -27,13 +27,13 @@ bl {vg_keccak_absorb_scratch}
 bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfzhIAIA4mAPfOEAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "mAN/OAAAnDggAKA4"
+.base64 "mAN/OAAAPDkEAKA4"
 22:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 22b
-.base64 "gAR+OOAEnzggAKA4"
+.base64 "gAR+OOAEPzkEAKA4"
 23:
-.base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 23b
 .base64 "AABAOw=="
 24:
@@ -71,9 +71,9 @@ bne %cr0, 26b
 bl {vg_mlkem_decode_decompress}
 .base64 "AQAAOwAAQDs="
 27:
-.base64 "ADR/OAAAgDgAAaA4"
+.base64 "ADR/OAAAgDggAKA4"
 28:
-.base64 "AACDkAQAYzj//6U4AAAlKA=="
+.base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 28b
 .base64 "AAAgOw=="
 29:
@@ -118,9 +118,9 @@ bl {vg_mlkem_add}
 bl {vg_mlkem_compress_encode}
 .base64 "AQBaO/3/GjgAACAo"
 bne %cr0, 27b
-.base64 "ADR/OAAAgDgAAaA4"
+.base64 "ADR/OAAAgDggAKA4"
 216:
-.base64 "AACDkAQAYzj//6U4AAAlKA=="
+.base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 216b
 .base64 "AAAgOw=="
 217:
