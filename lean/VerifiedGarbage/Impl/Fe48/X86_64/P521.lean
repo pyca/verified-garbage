@@ -50,22 +50,24 @@ def sums (o : Ops m α) (L H : List α) : m (List α) := do
     let j := (k + 10) % 11
     o.add (L.getD k d) (← o.sll (H.getD j d) (52 - w j))
 
-def mul (o : Ops m α) (a b : List α) : m (List α) := do
+/-- The product, its columns `g` at a time: a product of each in turn, so that `2 g` sums are under way at once, whose
+multiply-adds do not wait for each other. A limb of `a` is doubled where a product with it is twice a limb, as it is
+used, so that no doubled copy of `b` takes registers. -/
+def mul (o : Ops m α) (a b : List α) (g : Nat := 1) : m (List α) := do
   let some d := a.head? | pure []
-  let b2 ← b.mapM fun x => o.add x x
-  let mut L := []
-  let mut H := []
-  for k in List.range 11 do
-    let mut l := none
-    let mut h := none
+  let mut L : List (Option α) := List.replicate 11 none
+  let mut H : List (Option α) := List.replicate 11 none
+  for c in (List.range 11).filter (· % g = 0) do
     for i in List.range 11 do
-      let j := (k + 11 - i) % 11
-      let y := if two i j then b2.getD j d else b.getD j d
-      l := some (← o.madd false l (a.getD i d) y)
-      h := some (← o.madd true h (a.getD i d) y)
-    L := L ++ [l.getD d]
-    H := H ++ [h.getD d]
-  sums o L H
+      let ks := ((List.range g).map (c + ·)).filter (· < 11)
+      let x := a.getD i d
+      let x2 ← if ks.any fun k => two i ((k + 11 - i) % 11) then o.add x x else pure x
+      for k in ks do
+        let j := (k + 11 - i) % 11
+        let y := if two i j then x2 else x
+        L := L.set k (some (← o.madd false (L.getD k none) y (b.getD j d)))
+        H := H.set k (some (← o.madd true (H.getD k none) y (b.getD j d)))
+  sums o (L.map (·.getD d)) (H.map (·.getD d))
 
 def sqr (o : Ops m α) (a : List α) : m (List α) := do
   let some d := a.head? | pure []
@@ -104,8 +106,8 @@ def carBlk : List Op × List Nat := blk do car ssa (← inp 0)
 def car2Blk : List Op × List Nat := blk do let a ← car ssa (← inp 0); let b ← car ssa (← inp 11); pure (a ++ b)
 /-- The square of `ymm0`–`ymm10`, carried limbs. -/
 def sqrBlk : List Op × List Nat := blk do sqr ssa (← inp 0)
-/-- The product of `ymm0`–`ymm10` and `ymm11`–`ymm21`, carried limbs. -/
-def mulBlk : List Op × List Nat := blk do mul ssa (← inp 0) (← inp 11)
+/-- The product of `ymm0`–`ymm10` and `ymm11`–`ymm21`, carried limbs, its columns six at a time. -/
+def mulBlk : List Op × List Nat := blk do mul ssa (← inp 0) (← inp 11) 6
 
 def blkCode (b : List Op × List Nat) : List Instr := alloc cfg b.1 b.2.zipIdx
 /-- On `zmm` registers, whose halves each have the block's vectors; the slots are then of 64 bytes, from `6144`. -/
