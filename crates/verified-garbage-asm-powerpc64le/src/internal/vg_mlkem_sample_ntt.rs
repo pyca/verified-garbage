@@ -19,20 +19,23 @@ bl {vg_keccak_pad_scratch}
 bl {vg_keccak_squeeze_scratch}
 .base64 "SAN/OAAAnjgAAKA4qADAOA=="
 20:
-.base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
-beq %cr0, 21f
-.base64 "AABEkQQAhDgBAKU4"
-21:
-.base64 "//KLOeAPjHkA/+U44A/neDg4jH0AACwo"
-beq %cr0, 22f
-.base64 "AABkkQQAhDgBAKU4"
-22:
-.base64 "AwBjOP//xjgAACYo"
+.base64 "AADjgMai6nggZUp5xkXreCBla3n/8oo54A+MeQAARJFkF4l5FEqEfBRipXz/8os54A+MeQAAZJFkF4l5FEqEfBRipXwDAGM4///GOAH/5Tj+/wY5eEDsfOAPjHkAACwo"
 bne %cr0, 20b
-.base64 "AsKgeAAAICg="
+21:
+.base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
+beq %cr0, 22f
+.base64 "AABEkQQAhDgBAKU4"
+22:
+.base64 "//KLOeAPjHkA/+U44A/neDg4jH0AACwo"
 beq %cr0, 23f
-b 24f
+.base64 "AABkkQQAhDgBAKU4"
 23:
+.base64 "AwBjOP//xjgAACYo"
+bne %cr0, 21b
+.base64 "AsKgeAAAICg="
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AAAAOAAAH/gIAB/4EAAf+BgAH/ggAB/4KAAf+DAAH/g4AB/4QAAf+EgAH/hQAB/4WAAf+GAAH/hoAB/4cAAf+HgAH/iAAB/4iAAf+JAAH/iYAB/4oAAf+KgAH/iwAB/4uAAf+MAAH/gAAH84qACAOAAAoDgAAN04IgDgOMgAHzk="
 bl {vg_keccak_absorb_scratch}
 .base64 "AACjOAAAfzioAIA4HwDAOMgA/zg="
@@ -40,18 +43,21 @@ bl {vg_keccak_pad_scratch}
 .base64 "AAB/OKgAgDgAAKA4SAPfOEgD4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
 .base64 "SAN/OAAAnjgAAKA4GAHAOA=="
-25:
-.base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
-beq %cr0, 26f
-.base64 "AABEkQQAhDgBAKU4"
 26:
-.base64 "//KLOeAPjHkA/+U44A/neDg4jH0AACwo"
-beq %cr0, 27f
-.base64 "AABkkQQAhDgBAKU4"
+.base64 "AADjgMai6nggZUp5xkXreCBla3n/8oo54A+MeQAARJFkF4l5FEqEfBRipXz/8os54A+MeQAAZJFkF4l5FEqEfBRipXwDAGM4///GOAH/5Tj+/wY5eEDsfOAPjHkAACwo"
+bne %cr0, 26b
 27:
+.base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
+beq %cr0, 28f
+.base64 "AABEkQQAhDgBAKU4"
+28:
+.base64 "//KLOeAPjHkA/+U44A/neDg4jH0AACwo"
+beq %cr0, 29f
+.base64 "AABkkQQAhDgBAKU4"
+29:
 .base64 "AwBjOP//xjgAACYo"
-bne %cr0, 25b
-24:
+bne %cr0, 27b
+25:
 .base64 "AsKjeKgGH+imAwh8kAa/65gG3+ugBv/rIACATg==""#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
