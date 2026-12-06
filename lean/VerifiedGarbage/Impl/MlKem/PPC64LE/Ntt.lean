@@ -11,14 +11,14 @@ products are reduced word by word (below).
 
 The table of the `γᵢ` of `MultiplyNTTs` (`gammaTable`) is stored in the
 first 512 bytes of `scratch`, as 128 `u32`s (`table`, through `r12`). The
-functions make no calls, so the link register is never written, and they use
-no stack.
+functions make no calls and use no stack.
 
 * `vg_mlkem_ntt(f = r3, scratch = r4)` and
   `vg_mlkem_inv_ntt(f = r3, scratch = r4)`: on vectors of four coefficients,
-  with their own table in `scratch` (below, "`ntt`, four butterflies at a
-  time" and "`nttInv`, four inverse butterflies at a time"); they write no
-  nonvolatile register.
+  with the zetas from a table of constants (`ztbl`; `scratch` is not used)
+  (below, "`ntt`, four butterflies at a time" and "`nttInv`, four inverse
+  butterflies at a time"); they write no nonvolatile register, and restore
+  the link register `adrSym` writes.
 * `vg_mlkem_multiply_ntts(h = r3, f = r4, g = r5, scratch = r6)`: on
   vectors, four pairs at a time (below, "`multiplyNTTs`, four pairs at a
   time"); it writes no nonvolatile register.
@@ -73,8 +73,10 @@ words `1, 0, 3, 2` of a vector (most significant first) are coefficients
 `vperm`) is less than `2q` for `a < q`, congruent to `a·z`; every sum or
 difference less than `2q` is reduced by `min(x, x - q)` (`vminuw`).
 
-`scratch` holds the table: word `2k` is `ζ_k`, word `2k + 1` is `ζ'_k`
-(`ztable`), `k < 128`. The layers with `len ≥ 4` load a block's pair of words
+The table of constants `VG_MLKEM_NTT_PPC64LE_ZETAS` (`ztbl`) holds, as its
+doubleword `k < 128`, `ζ'_k · 2³² + ζ_k`, which `lxvd2xTbl` at offset `8k`
+loads as words `ζ'_k, ζ_k, ζ'_{k+1}, ζ_{k+1}`; its address is in `r4`
+(`zhead`, which saves the link register in `r0`). The layers with `len ≥ 4` load a block's pair of words
 and splat them (`vspltw`); the last layer, `len = 2`, does two blocks of four
 coefficients at a time: their halves are regrouped (`vperm`, `LO` and `HI`)
 so that the butterflies' operands are in two vectors, with the two blocks'
@@ -83,21 +85,28 @@ zetas picked from the table's vector (`PW`, `PWP`), and regrouped back.
 The constant vectors: `q` (`v0`), the high-word gathering control (`v1`),
 the regrouping controls (`v2`, `v3`) and the zeta picking controls (`v12`,
 `v13`), built from GPRs (`pair`, through `v14`, zero). `r3` = `f` and
-`r4` = `scratch` throughout; `r5` and `r6` are the offsets of the two
+`r4` = the table's address throughout; `r5` and `r6` are the offsets of the two
 vectors of a butterfly, `r7` that of the table's next pair, `r9` is `4·len`,
-`r10` counts a block's vector butterflies. No nonvolatile register, nor the
-link register, is written. -/
+`r10` counts a block's vector butterflies. No nonvolatile register is
+written, and the link register is restored. -/
 
 /-- `⌊z · 2³² / q⌋`. -/
 def zetaPrime (z : Nat) : Nat := z * 2 ^ 32 / 3329
 
-/-- The table: `ζ_k` and `ζ'_k` for each `k`, as `u32`s at `[b]`, through `r12`. -/
-def ztable (b : Reg) : List Instr :=
-  (List.range 128).flatMap fun k =>
-    let z := zetaTable.getD k 0
-    let z' := BitVec.ofNat 32 (zetaPrime z)
-    [.li .r12 z, .store .w .r12 b (8 * k),
-     .lis .r12 (z'.extractLsb' 16 16), .ori .r12 .r12 (z'.extractLsb' 0 16), .store .w .r12 b (8 * k + 4)]
+/-- The table's name. -/
+def zSym : String := "VG_MLKEM_NTT_PPC64LE_ZETAS"
+
+/-- Doubleword `k` of the table: `ζ'_k · 2³² + ζ_k`. -/
+def zw (k : Nat) : BitVec 64 :=
+  BitVec.ofNat 64 (zetaPrime (zetaTable.getD k 0) * 2 ^ 32 + zetaTable.getD k 0)
+
+def ztbl : List (BitVec 64) := (List.range 128).map zw
+
+/-- The table's address in `r4`, the link register saved in `r0` around `adrSym`. -/
+def zhead : List Instr := [.mflr .r0, .adrSym .r4 zSym, .mtlr .r0]
+
+/-- The table's entries `k` and `k + 1` into `v11`, at the offset `r7 = 8k`. -/
+def zload : Instr := .lxvd2xTbl .v11 .r4 .r7 zSym ztbl
 
 /-- `v8 := t = mulZ(v7)` with the zeta in `v4` and `ζ'` in `v5`. -/
 def mulZ : List Instr :=
@@ -119,7 +128,7 @@ def vbflyBody : List Instr :=
 
 /-- A block: its zeta and `ζ'` splatted, then `len / 4` vector butterflies. -/
 def vblockCode : Prog isa :=
-  .seq (.block [.lxvd2x .v11 .r4 .r7, .vop (.splat true .v4 .v11 1), .vop (.splat true .v5 .v11 0),
+  .seq (.block [zload, .vop (.splat true .v4 .v11 1), .vop (.splat true .v5 .v11 0),
       .addi .r7 .r7 8, .add .r6 .r5 .r9, .lsr .d .r10 .r9 4])
     (.seq (.loop (.block vbflyBody) (.nonzero .d .r10))
       (.block [.addi .r5 .r6 0, .subi .r0 .r5 1024]))
@@ -132,7 +141,7 @@ def vlayerCode : Prog isa :=
 /-- Two blocks of the layer with `len = 2`, at `[r3 + r5]` and `[r3 + r6]`,
 `r6 = r5 + 16`: regrouped, the butterflies, regrouped back. -/
 def vbfly2Body : List Instr :=
-  [.lxvd2x .v11 .r4 .r7, .vop (.perm .v4 .v11 .v11 .v12), .vop (.perm .v5 .v11 .v11 .v13),
+  [zload, .vop (.perm .v4 .v11 .v11 .v12), .vop (.perm .v5 .v11 .v11 .v13),
    .addi .r6 .r5 16, .lxvd2x .v8 .r3 .r5, .lxvd2x .v9 .r3 .r6,
    .vop (.perm .v6 .v8 .v9 .v2), .vop (.perm .v7 .v8 .v9 .v3)] ++ vbfly ++
   [.vop (.perm .v8 .v6 .v7 .v2), .vop (.perm .v9 .v6 .v7 .v3),
@@ -161,7 +170,7 @@ def vconsts : List Instr :=
     vconst .v3 ctlHi2 ++ vconst .v12 ctlPw ++ vconst .v13 ctlPwp
 
 def ntt : Prog isa :=
-  .seq (.block (ztable .r4 ++ vconsts ++ ([.li .r7 8, .li .r9 512] : List Instr)))
+  .seq (.block (zhead ++ vconsts ++ ([.li .r7 8, .li .r9 512] : List Instr)))
     (.seq (.loop vlayerCode (.nonzero .d .r0))
       (.seq (.block [.li .r5 0, .li .r10 32]) (.loop (.block vbfly2Body) (.nonzero .d .r10))))
 
@@ -190,7 +199,7 @@ def vibflyBody : List Instr :=
 
 /-- A block: its zeta and `ζ'` splatted, then `len / 4` vector inverse butterflies. -/
 def viblockCode : Prog isa :=
-  .seq (.block [.lxvd2x .v11 .r4 .r7, .vop (.splat true .v4 .v11 1), .vop (.splat true .v5 .v11 0),
+  .seq (.block [zload, .vop (.splat true .v4 .v11 1), .vop (.splat true .v5 .v11 0),
       .subi .r7 .r7 8, .add .r6 .r5 .r9, .lsr .d .r10 .r9 4])
     (.seq (.loop (.block vibflyBody) (.nonzero .d .r10))
       (.block [.addi .r5 .r6 0, .subi .r0 .r5 1024]))
@@ -203,7 +212,7 @@ def vilayerCode : Prog isa :=
 /-- Two blocks of the layer with `len = 2`, at `[r3 + r5]` and `[r3 + r6]`,
 with the zetas of the table's entries at `[r4 + r7]`. -/
 def vibfly2Body : List Instr :=
-  [.lxvd2x .v11 .r4 .r7, .vop (.perm .v4 .v11 .v11 .v12), .vop (.perm .v5 .v11 .v11 .v13),
+  [zload, .vop (.perm .v4 .v11 .v11 .v12), .vop (.perm .v5 .v11 .v11 .v13),
    .addi .r6 .r5 16, .lxvd2x .v8 .r3 .r5, .lxvd2x .v9 .r3 .r6,
    .vop (.perm .v6 .v9 .v8 .v2), .vop (.perm .v7 .v9 .v8 .v3)] ++ vibfly ++
   [.vop (.perm .v9 .v6 .v8 .v2), .vop (.perm .v10 .v6 .v8 .v3),
@@ -218,7 +227,7 @@ def fVec : BitVec 128 := 0x00000ce700000ce700000ce700000ce7
 def fpVec : BitVec 128 := 0xfe00275ffe00275ffe00275ffe00275f
 
 def nttInv : Prog isa :=
-  .seq (.block (ztable .r4 ++ vconsts ++ ([.li .r7 1008, .li .r5 0, .li .r10 32] : List Instr)))
+  .seq (.block (zhead ++ vconsts ++ ([.li .r7 1008, .li .r5 0, .li .r10 32] : List Instr)))
     (.seq (.loop (.block vibfly2Body) (.nonzero .d .r10))
     (.seq (.block [.li .r7 504, .li .r9 16])
     (.seq (.loop vilayerCode (.nonzero .d .r0))

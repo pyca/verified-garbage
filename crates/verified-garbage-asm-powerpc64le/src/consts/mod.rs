@@ -75,6 +75,10 @@ mod vg_ffdh_vetted_groups_ppc;
 pub use vg_ffdh_vetted_groups_ppc::VG_FFDH_VETTED_GROUPS_PPC;
 
 #[rustfmt::skip]
+mod vg_mlkem_ntt_ppc64le_zetas;
+pub use vg_mlkem_ntt_ppc64le_zetas::VG_MLKEM_NTT_PPC64LE_ZETAS;
+
+#[rustfmt::skip]
 mod vg_p192_frame_consts;
 pub use vg_p192_frame_consts::VG_P192_FRAME_CONSTS;
 
