@@ -922,12 +922,12 @@ theorem hashSat_nil (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecd
   ⟨_, hashSat_abi h66 h₀ hsp hd⟩
 
 /-- The same under `abi.withConsts`. -/
-theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+theorem hashSat_cons_at {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
     (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0).pre s₀)
     (hsp : 80 ≤ s₀.sp.toNat) (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.sp - 80#64, 80⟩ : Region).Disjoint r) :
-    ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80).pre s := by
+    (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80).pre (hashSatState I.curve.len s₀) := by
   obtain ⟨h₁, hk⟩ := pre_consts.mp h₀
-  refine ⟨hashSatState I.curve.len s₀, pre_consts.mpr ⟨?_, ?_⟩⟩
+  refine pre_consts.mpr ⟨?_, ?_⟩
   · exact hashSat_abi h66 h₁ hsp fun r hr => hd r (by
       simp only [stripConsts, State.withRegions_rd, State.withRegions_wr, List.mem_append] at hr ⊢
       exact hr.imp (fun h => List.mem_of_mem_take h) id)
@@ -939,6 +939,13 @@ theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × L
     obtain htd : t ∈ s₀.rd := by
       rw [← List.take_append_drop (s₀.rd.length - (c₀ :: cs).length) s₀.rd, k1]; exact List.mem_append_right _ ht
     exact (hd _ (List.mem_append_left _ htd)).symm
+
+/-- `hashSat_cons_at`, as the contract's witness. -/
+theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0).pre s₀)
+    (hsp : 80 ≤ s₀.sp.toNat) (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.sp - 80#64, 80⟩ : Region).Disjoint r) :
+    ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80).pre s :=
+  ⟨_, hashSat_cons_at h66 h₀ hsp hd⟩
 
 end
 

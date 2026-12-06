@@ -53,13 +53,13 @@ instance : SpSafeCode (Impl.Ecdsa.X86.Fn.signP521 (HmacTable.X86.fnsOf vs)) :=
 theorem verify_scrubbed (hL : Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.Ecdsa.X86.Fn.verifyP521
       (Spec.Ecdsa.P521.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p521Comb.combConsts)
-        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) 32 :=
+        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes) Spec.Ecdsa.P521.scratchWords) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.Verify.X86.verifyP521
-      verified := Proof.Ecdsa.Verify.X86.P521.verifyHash_verified hL
+      verified := Proof.Ecdsa.Verify.X86.P521.verifyHash_verified_wide hL
       spSafe := verifyHash_all Proof.Ecdsa.Verify.X86.P521.verify_sp.1 }
-    (verifyHashOut Spec.Ecdsa.P521.inst Impl.Ecdsa.X86.p521Comb.combConsts _)
+    (verifyHashOut Spec.Ecdsa.P521.inst Impl.Ecdsa.X86.p521Comb.combConsts _ Spec.Ecdsa.P521.scratchWords)
 
 /-- What the cleanup needs of `vg_ecdsa_p521_sign`'s code, evaluated once. -/
 theorem signSide :

@@ -23,9 +23,9 @@ fn verify_with(
     digest: &[u8],
     signature: &[u8; 132],
 ) -> Result<(), InvalidSignature> {
-    let mut scratch = CacheAligned([0u64; 1024]);
+    let mut scratch = CacheAligned([0u64; 2048]);
     // SAFETY: `q` is valid for reads of 133 bytes, `digest` of `digest.len()`,
-    // `signature` of 132 and `scratch` for reads and writes of 8192; `scratch`
+    // `signature` of 132 and `scratch` for reads and writes of 16384; `scratch`
     // is a distinct object from the others, so it overlaps neither them nor the
     // call's stack frame, and, as Rust objects, none wraps around the address
     // space. The dispatcher calls only an implementation the CPU has the

@@ -15,6 +15,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.CombVerified
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.SignVerified
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
+import VerifiedGarbage.Proof.Ecdsa.Verify.Widen
+import VerifiedGarbage.Proof.Ecdh.RISCV64.Narrows
 import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.VerifyLit
 public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -990,6 +992,14 @@ theorem verify_verified (hL : VG.Proof.Weierstrass.Law W) :
       (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts)) :=
   Verified.of_correct (verify_rv hL) verify_ct verifyRVC_implies
 
+/-- The state `verifyHash_verified`'s precondition holds of. -/
+theorem hash_sat : (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst
+    (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80).pre
+      (Proof.Ecdsa.Verify.RISCV64.hashSatState Spec.Ecdsa.P521.inst.curve.len verifySatC) :=
+  Proof.Ecdsa.Verify.RISCV64.hashSat_cons_at (by decide) verify_sat (by decide) fun r hr => by
+    simp only [verifySatC, verifySat, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified (hL : VG.Proof.Weierstrass.Law W) :
@@ -998,20 +1008,67 @@ theorem verifyHash_verified (hL : VG.Proof.Weierstrass.Law W) :
       (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst
         (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80) :=
   Proof.Ecdsa.Verify.RISCV64.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL)
-    (by taint_decide) (Proof.Ecdsa.Verify.RISCV64.hashSat_cons (by decide) verify_sat (by decide) fun r hr => by
-      simp only [verifySatC, verifySat, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+    (by taint_decide) ⟨_, hash_sat⟩
+
+/-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space, of which it
+writes the first 8 KiB. -/
+theorem verifyHash_verified_wide (hL : VG.Proof.Weierstrass.Law W) :
+    Verified RISCV64.target
+      (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.RISCV64.P521.verifyP521)
+      (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst
+        (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80 Spec.Ecdsa.P521.scratchWords) :=
+  Verified.widen (verifyHash_verified hL) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.RISCV64.narrows.withConsts _) (by decide) hs).2)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.RISCV64.narrows.withConsts _) (by decide) hs).1)
+    (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.RISCV64.narrows.withConsts _) h)
+    (fun _ _ _ _ h => Proof.Ecdsa.Verify.pub_narrow (Proof.Ecdh.RISCV64.narrows.withConsts _) h)
+    ⟨_, Proof.Ecdsa.Verify.pre_widen (Proof.Ecdh.RISCV64.narrows.withConsts _)
+      (fun _ _ h => Proof.Ecdsa.Verify.wf_withConsts Proof.Ecdh.RISCV64.narrows (fun _ _ _ _ h => h) _
+        (fun f hf t ht r hr => by
+          simp only [RISCV64.abi, Option.some.injEq] at hf
+          subst hf
+          change t ∈ Abi.constRegions (fun _ => 0x100000) [(Impl.Ecdsa.RISCV64.CombU.p521Sym,
+            Impl.Ecdsa.RISCV64.CombU.p521CombWords)] at ht
+          change r ∈ ([⟨0x8000, 16384⟩] : List Region) at hr
+          rw [List.mem_singleton] at hr
+          subst hr
+          simp only [Abi.constRegions, List.map_cons, List.map_nil, Comb.combWords_length,
+            List.mem_singleton] at ht
+          subst ht
+          exact Region.disjoint_of_sep (by decide)) h)
+      hash_sat
+      (fun b hb r hr => by
+        change b ∈ some (⟨0x8000, 8192⟩ : Region) at hb
+        rw [Option.mem_def, Option.some.injEq] at hb
+        subst hb
+        change r ∈ List.take (4 - Impl.Ecdsa.RISCV64.CombU.p521CombConsts.length) [⟨0x1000, 133⟩, ⟨0x2000, 66⟩,
+          ⟨0x3000, 132⟩, ⟨0x100000, 764928⟩] ++ ([] : List Region) ++ [⟨(0x20000 : Addr) - BitVec.ofNat 64 80, 80⟩] at hr
+        rw [List.mem_append, List.mem_append] at hr
+        rcases hr with (hr | hr) | hr
+        · replace hr := List.mem_of_mem_take hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+        · exact absurd hr List.not_mem_nil
+        · rw [List.mem_singleton] at hr
+          subst hr
+          exact Region.disjoint_of_sep (by decide))
+      (fun b hb => by
+        change b ∈ some (⟨0x8000, 8192⟩ : Region) at hb
+        rw [Option.mem_def, Option.some.injEq] at hb
+        subst hb
+        decide)⟩
 
 /-- `vg_ecdsa_p521_verify` as emitted, cleanup included
 (`Impl.Ecdsa.RISCV64.Fn.verifyP521`), meets its contract in constant time and
 returns without secret residue. -/
 theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
     VerifiedScrubbed RISCV64.target Impl.Ecdsa.RISCV64.Fn.verifyP521
-      (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80) 32 :=
+      (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80
+        Spec.Ecdsa.P521.scratchWords) 32 :=
   RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi) (W := 80)
     { code := Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.RISCV64.P521.verifyP521
-      verified := verifyHash_verified hL }
-    (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts _) (by dsimp only; lit_decide)
+      verified := verifyHash_verified_wide hL }
+    (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)
 
 end VG.Proof.Ecdsa.RISCV64.P521

@@ -1478,11 +1478,11 @@ section
 variable {I : Spec.Ecdsa.Instance}
 
 /-- The same under `abi.withConsts`. -/
-theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+theorem hashSat_cons_at {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
     (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0).pre s₀)
     (hsp : 96 ≤ s₀.sp.toNat) (hsp4 : s₀.sp.toNat + 4 ≤ 2 ^ 32)
     (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨State.addr s₀.sp - 96#64, 100⟩ : Region).Disjoint r) :
-    ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 96).pre s := by
+    (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 96).pre (hashSatState I.curve.len s₀) := by
   obtain ⟨h₁, hk⟩ := pre_consts.mp h₀
   have h₁' := h₁
   sig_pre [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
@@ -1517,7 +1517,7 @@ theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × L
     fun r hr => hd r (List.mem_append_left _ hr)
   obtain hdw : ∀ r ∈ s₀.wr, (⟨State.addr s₀.sp - 96#64, 100⟩ : Region).Disjoint r :=
     fun r hr => hd r (List.mem_append_right _ hr)
-  refine ⟨hashSatState I.curve.len s₀, pre_consts.mpr ⟨?_, ?_⟩⟩
+  refine pre_consts.mpr ⟨?_, ?_⟩
   · rw [hstrip]
     refine hashSat_abi h66 h₁ hsp hsp4 fun r hr => ?_
     simp only [stripConsts, State.withRegions_rd, State.withRegions_wr, List.mem_append] at hr
@@ -1552,6 +1552,14 @@ theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × L
     · intro t ht
       rw [hcR] at ht
       exact k4 t ht
+
+/-- `hashSat_cons_at`, as the contract's witness. -/
+theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0).pre s₀)
+    (hsp : 96 ≤ s₀.sp.toNat) (hsp4 : s₀.sp.toNat + 4 ≤ 2 ^ 32)
+    (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨State.addr s₀.sp - 96#64, 100⟩ : Region).Disjoint r) :
+    ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 96).pre s :=
+  ⟨_, hashSat_cons_at h66 h₀ hsp hsp4 hd⟩
 
 end
 
