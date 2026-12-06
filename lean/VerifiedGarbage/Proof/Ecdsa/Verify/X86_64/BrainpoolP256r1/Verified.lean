@@ -259,7 +259,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.BrainpoolP256r1
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre brainpoolp256r1S s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, bp_combConsts, show brainpoolp256r1S.C.len = 32 from rfl]; simp only [Abi.constRegions_cons,
-    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h7, ?_⟩
+    Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp), h3, h4, h5, h7, ?_⟩
   rw [TblsHeld, bp_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
   refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
   · simp only [List.mem_singleton] at hc; subst hc; exact held

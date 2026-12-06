@@ -594,7 +594,7 @@ theorem ifma_gtab {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx s�
     (h : Mid p256vx s₀ (s₀.gpr .rcx) g s) :
     GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size s := by
   have hm : (p256GTab.tsym, p256vx.combWords p256GTab) ∈ p256vx.combConsts := gtab_mem_consts rfl
-  have table := tbl_of_held_mem hm hp.tbls (by rw [hp.wr]; simp) (s := s)
+  have table := tbl_of_held_mem hm hp.tbls hp.wr (s := s)
     (fun r hr => by rw [h.rd, hp.rd]; simp [hr]) h.unch
   have len : (p256vx.combWords p256GTab).length = 2048 := by decide +kernel
   rw [len] at table

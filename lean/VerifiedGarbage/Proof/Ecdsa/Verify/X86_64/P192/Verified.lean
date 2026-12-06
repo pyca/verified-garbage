@@ -143,7 +143,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P192
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p192 s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h7, by simp [TblsHeld, Cfg.combConsts, p192, Abi.constsHeld, Abi.constRegions]⟩
+  exact ⟨h1, (by rw [h2]; simp), h3, h4, h5, h7, by simp [TblsHeld, Cfg.combConsts, p192, Abi.constsHeld, Abi.constRegions]⟩
 
 /-- `verifyP192` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses

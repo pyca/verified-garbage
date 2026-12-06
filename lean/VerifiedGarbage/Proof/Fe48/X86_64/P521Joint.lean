@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.TaintSym
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JointFixedDigit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JointFixedLoad
 import VerifiedGarbage.Proof.Weierstrass.X86_64.NafDigitRead
+import VerifiedGarbage.Proof.Weierstrass.X86_64.FastNaf16State
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
@@ -741,8 +742,8 @@ def jlW : List (Nat × Nat) := [(3328, 2560)]
 /-- The loop's parts of the working space are apart, the scalars at `a` and `b` too. -/
 structure JLay (c : Joint.Cfg) (a b : Nat) : Prop where
   n : c.K.M.n = 9
-  g7 : c.gw = 7
-  ap : JApart c 8192 jlW
+  g9 : c.gw = 9
+  ap : JApart c 16384 jlW
   sc : ∀ x ∈ [a, b], (x + 72 ≤ 3328 ∨ 5888 ≤ x) ∧ x + 72 ≤ 8192
 
 /-- The table of `Q`'s odd multiples holds the points `Tq`. -/
@@ -750,12 +751,12 @@ def TabQ (base : Addr) (Tq : Nat → Fin p × Fin p) (m : Mem) : Prop :=
   ∀ i, 1 ≤ i → i ≤ 8 → ∀ k < 4, MEnt 11 base m (5376 + 352 * (i - 1) + 8 * k) 1 (eX (Tq i).1 (Tq i).2 k)
 
 theorem TabQ.unch {base : Addr} {Tq : Nat → Fin p × Fin p} {m m' : Mem} (h : TabQ base Tq m) {W : List (Nat × Nat)} (hU : Unch base W m m')
-    (hW : ∀ w ∈ W, w.1 + w.2 ≤ 5376) : TabQ base Tq m' := fun i h1 h8 k hk => (h i h1 h8 k hk).congr fun j hj =>
-  hU.word (fun w hw => Or.inr (by have := hW w hw; omega)) (by omega)
+    (hW : ∀ w ∈ W, w.1 + w.2 ≤ 5376 ∨ 8192 ≤ w.1) : TabQ base Tq m' := fun i h1 h8 k hk => (h i h1 h8 k hk).congr fun j hj =>
+  hU.word (fun w hw => (hW w hw).elim (fun h => Or.inr (by omega)) (fun h => Or.inl (by omega))) (by omega)
 
 /-- What the loop reads: that, and the table of `Q`'s multiples, and the scalars, which it leaves. -/
 structure JCore (c : Joint.Cfg) (base T : Addr) (a b u v : Nat) {G : Point Cv} (Q : Point Cv)
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (s : State) : Prop extends JIn c base T 8192 u v Q row E s where
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (s : State) : Prop extends JIn c base T 16384 u v Q row E s where
   tab : TabQ base Tq s.mem
   su : wordsVal s.mem base a 9 = u
   sv : wordsVal s.mem base b 9 = v
@@ -797,12 +798,12 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [← hadd]; simp only [qPass, Code.inline, List.append_assoc]
   rw [e0]
   apply WP.seq
-  have hbytes : c.K.bits + j < 8192 := by
+  have hbytes : c.K.bits + j < 16384 := by
     have := (hL.ap.bits (c.K.bits, 64 * c.K.M.n + 1) (by simp)).2
     rw [hn] at this
     dsimp only at this
     omega
-  refine WP.mono (Fe48.X86_64.vk rfl (nafRead_ok h.scr hbytes hb (hc.input.peer j (by rw [hn]; omega)))) fun x ⟨⟨x8, xz, kx⟩, xv⟩ => ?_
+  refine WP.mono (Fe48.X86_64.vk rfl (nafRead_ok hc.field.scr hbytes hb (hc.input.peer j (by rw [hn]; omega)))) fun x ⟨⟨x8, xz, kx⟩, xv⟩ => ?_
   have kx' : KeepRegs [.r8] s x := Keeps.regs kx
   have lx : LK base pR s x := (LK.regs kx' kx.2.1).mono (by decide)
   have rx := h.lk lx (by decide)
@@ -844,50 +845,71 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     refine WP.mono (addOrSet_ok rf Ef Af) fun t ⟨lt, At⟩ => ⟨?_, At⟩
     exact ((((lx.trans ly).trans ld).trans (le.mono (by simp))).trans (lf.mono (by simp))).trans (lt.mono (by decide))
 
-/-- The read of the generator's digit. -/
-theorem gRead_ok (hL : JLay c a b) {s : State} (hs : Scr s base 8192) (hc : JIn c base T 8192 u v Q row E s) {j : Nat} (hj : j < 522)
+/-- The read of the generator's digit, in sixteen bits. -/
+theorem gRead_ok (hL : JLay c a b) {s : State} (hs : Scr s base 16384) (hc : JIn c base T 16384 u v Q row E s) {j : Nat} (hj : j < 522)
     (hb : s.gpr .rbx = BitVec.ofNat 64 j) : WP isa (.block (Impl.Weierstrass.X86_64.Joint.fixedRead c)) s fun a =>
-      a.gpr .r8 = (FastNaf.byte 7 u j).setWidth 64 ∧ a.zf = some (decide (FastNaf.byte 7 u j = 0)) ∧ Keeps [.r8] s a := by
-  have g9 : ¬c.gw = 9 := by rw [hL.g7]; decide
+      a.gpr .r8 = (FastNaf.word u j).setWidth 64 ∧ a.zf = some (decide (FastNaf.magnitude 9 u j = 0)) ∧ Keeps [.r8] s a := by
+  have h9 := hL.g9
   have hn := hL.n
-  have hl : jointGLen c = 577 := by rw [jointGLen, ite_eq_right g9, hn]
   have hh := (hL.ap.bits (c.gBits, jointGLen c) (by simp)).2
   dsimp only at hh
-  have g0 := hc.input.generator j (by omega)
-  rw [jointGByte, ite_eq_right g9] at g0
-  rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_right g9]
-  exact nafRead_ok (K := { c.K with bits := c.gBits }) hs (by show c.gBits + j < 8192; omega) hb g0
+  rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_left h9]
+  have hl : jointGLen c = 2 * (64 * c.K.M.n + 1) := by rw [jointGLen, ite_eq_left h9]
+  have g0 := hc.input.generator (2 * j) (by omega)
+  have g1 := hc.input.generator (2 * j + 1) (by omega)
+  rw [jointGByte, ite_eq_left h9, FastNaf.wbyte] at g0 g1
+  rw [show 2 * j / 2 = j by omega, show 2 * j % 2 = 0 by omega, Nat.mul_zero] at g0
+  rw [show (2 * j + 1) / 2 = j by omega, show (2 * j + 1) % 2 = 1 by omega, Nat.mul_one, ← Nat.add_assoc] at g1
+  refine WP.mono (nafRead16_ok hs (by omega) hb g0 g1) fun a ⟨a8, az, ka⟩ => ⟨a8, ?_, ka⟩
+  rw [az]
+  congr 1
+  exact decide_eq_decide.mpr (FastNaf.word_zero_iff u j)
 
 /-- A digit of the generator's scalar. -/
 theorem gPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JLay c a b) {s : State} (h : Rdy base s)
     (hc : JCore c base T a b u v Q row Tq E s) {j : Nat} (hj : j < 522) (hb : s.gpr .rbx = BitVec.ofNat 64 j) {acc : Acc3 p} (hA : AccR s acc) :
-    WP isa (gPass c add).inline s fun t => LK base pR s t ∧ AccR t (gNext 7 (gTab p c row) u j acc) := by
+    WP isa (gPass c add).inline s fun t => LK base pR s t ∧ AccR t (gNext 9 (gTab p c row) u j acc) := by
   have hn := hL.n
-  have g9 : ¬c.gw = 9 := by rw [hL.g7]; decide
+  have h9 := hL.g9
   have e0 : (gPass c add).inline = .seq (.block (Impl.Weierstrass.X86_64.Joint.fixedRead c)) (.ite .e (.block [])
-    (.seq (.block (signMag 8 ++ (Impl.Weierstrass.X86_64.Joint.fixedAddress c.K.M.n c.tsym ++ (gEnt ++ saveE)))) addOrSet.inline)) := by
+    (.seq (.block (signMag 16 ++ (Impl.Weierstrass.X86_64.Joint.fixedAddress c.K.M.n c.tsym ++ (gEnt ++ saveE)))) addOrSet.inline)) := by
     rw [← hadd]; simp only [gPass, Code.inline, List.append_assoc]
   rw [e0]
   apply WP.seq
-  refine WP.mono_syms (Fe48.X86_64.vk (by rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_right g9]; rfl) (gRead_ok hL h.scr hc.toJIn hj hb)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
+  refine WP.mono_syms (Fe48.X86_64.vk (by rw [Impl.Weierstrass.X86_64.Joint.fixedRead, ite_eq_left h9]; rfl) (gRead_ok hL hc.field.scr hc.toJIn hj hb)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
   have kx' : KeepRegs [.r8] s x := Keeps.regs kx
   have lx : LK base pR s x := (LK.regs kx' kx.2.1).mono (by decide)
   have rx := h.lk lx (by decide)
   have Ax := hA.vk xv kx.2.1 kx' (by decide)
-  have hz' := FastNaf.byte_zero_iff 7 u j
-  refine WP.ite (decide (FastNaf.byte 7 u j = 0)) xz (fun hz0 => ?_) (fun hnz => ?_)
+  refine WP.ite (decide (FastNaf.magnitude 9 u j = 0)) xz (fun hz0 => ?_) (fun hnz => ?_)
   · refine WP.block_nil ⟨lx, ?_⟩
-    unfold gNext; rw [ite_eq_left (hz'.mp (of_decide_eq_true hz0))]; exact Ax
-  · have hmag : FastNaf.magnitude 7 u j ≠ 0 := fun he => of_decide_eq_false hnz (hz'.mpr he)
-    have hl := FastNaf.magnitude_le (Or.inr rfl) u j
-    have ho := (FastNaf.magnitude_odd_or_zero 7 u j).resolve_left hmag
-    have sm := mag_ok 7 u j (Or.inr rfl) x8
-    have ht : jointGTop c = 63 := by rw [jointGTop, ite_eq_right g9]
-    have hrow := hc.input.external (FastNaf.magnitude 7 u j) (by omega) (by omega) ho
-    have hcan := row.canonical (FastNaf.magnitude 7 u j) (by omega) (by omega) ho
+    unfold gNext; rw [ite_eq_left (of_decide_eq_true hz0)]; exact Ax
+  · have hmag : ¬FastNaf.magnitude 9 u j = 0 := of_decide_eq_false hnz
+    have e9 : FastNaf.magnitude 9 u j = FastNaf9.magnitude u j := by
+      simp only [FastNaf.magnitude, FastNaf.ne_9_7, ↓reduceIte]
+    have hl : FastNaf.magnitude 9 u j ≤ 255 := by rw [e9]; exact FastNaf9.magnitude_le u j
+    have ho : FastNaf.magnitude 9 u j % 2 = 1 := by
+      rw [e9] at hmag ⊢; exact (FastNaf9.magnitude_odd_or_zero u j).resolve_left hmag
+    have em : (if (FastNaf.word u j).toNat < 256 then (FastNaf.word u j).toNat else 65536 - (FastNaf.word u j).toNat) = FastNaf.magnitude 9 u j := by
+      rw [e9]; exact FastNaf9.word_magnitude u j
+    have en : decide (256 ≤ (FastNaf.word u j).toNat) = FastNaf.negative 9 u j := by
+      simp only [FastNaf.negative, FastNaf.ne_9_7, ↓reduceIte]; exact FastNaf9.word_negative u j
+    have h16 := (FastNaf.word u j).isLt
+    have e8 : (x.gpr .r8).toNat = (FastNaf.word u j).toNat := by rw [x8, BitVec.toNat_setWidth]; omega
+    have sm := signMag_ok (Or.inr rfl) x (by rw [e8]; exact h16)
+    have t1 : (if (FastNaf.word u j).toNat < 2 ^ (16 - 1) then (FastNaf.word u j).toNat else 2 ^ 16 - (FastNaf.word u j).toNat) = FastNaf.magnitude 9 u j := by
+      rw [← em] at hl ⊢; split at hl <;> rename_i h1
+      · rw [ite_eq_left (by omega), ite_eq_left h1]
+      · rw [ite_eq_right (by omega), ite_eq_right h1]
+    have t2 : decide (2 ^ (16 - 1) ≤ (FastNaf.word u j).toNat) = FastNaf.negative 9 u j := by
+      rw [← en, decide_eq_decide]; rw [← em] at hl; split at hl <;> omega
+    rw [e8, t1, t2] at sm
+    have ht : jointGTop c = 255 := by rw [jointGTop, ite_eq_left h9]
+    have hrow := hc.input.external (FastNaf.magnitude 9 u j) (by omega) (by omega) ho
+    have hcan := row.canonical (FastNaf.magnitude 9 u j) (by omega) (by omega) ho
     unfold gNext; rw [ite_eq_right hmag]
-    generalize FastNaf.magnitude 7 u j = M at *
-    generalize FastNaf.negative 7 u j = N at *
+    generalize FastNaf.magnitude 9 u j = M at *
+    generalize FastNaf.negative 9 u j = N at *
     apply WP.seq
     rw [WP.block_append_iff]
     refine WP.mono_syms sm fun y ⟨⟨⟨y8, y9⟩, ym⟩, ky⟩ sy => ?_
@@ -951,7 +973,7 @@ theorem JInv.lk (hL : JLay c a b) {j j' : Nat} {acc acc' : Acc3 p} {s t : State}
 /-- A digit of both scalars. -/
 theorem jstep_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JLay c a b) {s : State} {j : Nat} (hj : j < 522) {acc : Acc3 p}
     (h : JInv c base T a b u v Q row Tq E (j + 1) acc s) : WP isa (jstep c add).inline s fun t =>
-      (JInv c base T a b u v Q row Tq E j (stepAcc 7 (gTab p c row) Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) ∧ LK base (.rbx :: pR) s t := by
+      (JInv c base T a b u v Q row Tq E j (stepAcc 9 (gTab p c row) Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) ∧ LK base (.rbx :: pR) s t := by
   have hr : .rdi ∉ .rbx :: pR ∧ .r10 ∉ .rbx :: pR := by decide
   apply WP.seq
   refine WP.mono_syms (Fe48.X86_64.vk rfl (decRbx_ok s (by omega) (by omega) h.rbx)) fun x ⟨⟨xb, kx⟩, xv⟩ sx => ?_
@@ -974,8 +996,8 @@ theorem jstep_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
 /-- All the digits. -/
 theorem jloop_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JLay c a b) {s : State} (h : JInv c base T a b u v Q row Tq E 522 none s) :
     WP isa (Code.loop (jstep c add) .ne).inline s fun t =>
-      JInv c base T a b u v Q row Tq E 0 (accN 522 7 (gTab p c row) Tq u v 0) t ∧ LK base (.rbx :: pR) s t := by
-  refine dloop_ok (N := 522) (I := fun j t => JInv c base T a b u v Q row Tq E j (accN 522 7 (gTab p c row) Tq u v j) t ∧ LK base (.rbx :: pR) s t) (by decide)
+      JInv c base T a b u v Q row Tq E 0 (accN 522 9 (gTab p c row) Tq u v 0) t ∧ LK base (.rbx :: pR) s t := by
+  refine dloop_ok (N := 522) (I := fun j t => JInv c base T a b u v Q row Tq E j (accN 522 9 (gTab p c row) Tq u v j) t ∧ LK base (.rbx :: pR) s t) (by decide)
     (fun j hj t ⟨hI, hk⟩ => ?_) ⟨by rw [accN_top]; exact h, LK.refl _ _ _⟩
   refine WP.mono (jstep_ok hadd hL hj hI) fun t' ⟨⟨I', z⟩, k'⟩ => ?_
   rw [accN_step (gTab p c row) Tq u v hj] at I'
@@ -997,7 +1019,7 @@ theorem zero_acc {m : Nat} [NeZero m] {t : State} {x : Nat → Fin m} (h : Holds
     rcases lt11 (show i < 11 from hi) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- The accumulator with no point yet, the counter and the pointer to the constants. -/
-theorem jinit_ok (hL : JLay c a b) {s : State} (h : JCore c base T a b u v Q row Tq E s) (hk : KOk base s.mem) :
+theorem jinit_ok (hL : JLay c a b) {s : State} (h : JCore c base T a b u v Q row Tq E s) (h8 : Scr s base 8192) (hk : KOk base s.mem) :
     WP isa (.block jinit) s fun t => JInv c base T a b u v Q row Tq E 522 none t ∧ Unch base lW s.mem t.mem := by
   unfold jinit
   refine WP.mono_syms (Q := fun t => (Rdy base t ∧ AccR t none ∧ t.gpr .rbx = BitVec.ofNat 64 522) ∧ LK base [.r10, .r15, .rbx] s t) ?_
@@ -1006,8 +1028,8 @@ theorem jinit_ok (hL : JLay c a b) {s : State} (h : JCore c base T a b u v Q row
   rw [WP.block_append_iff]
   refine WP.mono (r10K_ok s) fun x ⟨⟨x10, xm⟩, kx⟩ => ?_
   have lx : LK base [.r10] s x := .regs kx xm
-  have scx := h.field.scr.of_keepRegs kx (by decide)
-  rw [h.field.scr.rdi] at x10
+  have scx := h8.of_keepRegs kx (by decide)
+  rw [h8.rdi] at x10
   have hc := ctx0_ok scx x10 (by rw [xm]; exact hk)
   rw [← List.append_assoc, WP.block_append_iff]
   refine WP.mono (lin_ok (m := p) (x := fun i => eX (tmv Cv 9 base s 0) (tmv Cv 9 base s 0) (i + 2)) (by decide) hc (fun i (hi : i < ([] : List Ent).length) => absurd hi (Nat.not_lt_zero i)) zeroA_chk)
@@ -1016,7 +1038,7 @@ theorem jinit_ok (hL : JLay c a b) {s : State} (h : JCore c base T a b u v Q row
   refine WP.mono (Fe48.X86_64.vk rfl (ctr_ok d (N := 522) (by decide))) fun t ⟨⟨⟨⟨t15, tb⟩, tm⟩, kt⟩, tv⟩ => ?_
   have lt : LK base [.r15, .rbx] d t := .regs kt tm
   have l : LK base [.r10, .r15, .rbx] s t := ((lx.mono (by simp)).trans (ld.mono (by simp))).trans (lt.mono (by simp))
-  refine ⟨⟨⟨h.field.scr.of_keepRegs l.keep (by decide), hk.unch l.unch (by decide), ?_⟩, ⟨t15, holds_vk tv tm (kt.gpr _ (by decide)) (zero_acc hd)⟩, tb⟩, l⟩
+  refine ⟨⟨⟨h8.of_keepRegs l.keep (by decide), hk.unch l.unch (by decide), ?_⟩, ⟨t15, holds_vk tv tm (kt.gpr _ (by decide)) (zero_acc hd)⟩, tb⟩, l⟩
   rw [lt.keep.gpr _ (by decide), ld.keep.gpr _ (by simp)]; exact x10
 
 end
@@ -1030,47 +1052,59 @@ points take the same branches and addresses (`jwindow_relCT`), given the taint c
 structure JWLay (c : Joint.Cfg) (M : Impl.Mont.Mod) : Prop where
   n : c.K.M.n = 9
   mp : MP M
-  mod : ∀ {mem : Mem} {base : Addr}, ModOkW c.K.M 8192 p mem base → ModOkW M 8192 p mem base
+  mod : ∀ {mem : Mem} {base : Addr}, ModOkW c.K.M 16384 p mem base → ModOkW M 8192 p mem base
   mo : c.K.M.mo = 64
   ro : ∀ x ∈ winRo c.K, x + 72 ≤ 1072 ∨ x = 2800 ∨ x = 2944 ∨ x = 3160
   pt : c.K.P.x = 2800 ∧ c.K.P.y = 3160 ∧ c.K.P.z = 424
   res : c.K.R.x = 1072 ∧ c.K.R.y = 1144 ∧ c.K.R.z = 1216
   jl : JLay (digitsAt c) 3016 3088
-  prep : JointPrepLayout (digitsAt c) 8192 3016 3088
-  rng : jointPrepRanges (digitsAt c) = [(1072, 584), (1656, 584)]
-  naf : Lay (digitsAt c).K.M 8192 (· ∈ nafSlots (digitsAt c).K)
+  prep : JointPrepLayout (digitsAt c) 16384 3016 3088
+  rng : jointPrepRanges (digitsAt c) = [(8192, 1160), (1656, 584)]
+  naf : Lay (digitsAt c).K.M 16384 (· ∈ nafSlots (digitsAt c).K)
 
 /-- What the code writes, but for the other method. -/
-def jwW : List (Nat × Nat) := [(1072, 1224), (2440, 272), (3016, 144), (3328, 4864)]
+def jwW : List (Nat × Nat) := [(1072, 1224), (2440, 272), (3016, 144), (3328, 4864), (8192, 1160)]
 
 theorem tmv_tm {n : Nat} (h : n = 9) (base : Addr) (s : State) (x : Nat) : tmv Cv n base s x = tm base s.mem x := by subst h; rfl
 theorem wv9 {n : Nat} (h : n = 9) (m : Mem) (base : Addr) (x : Nat) : wordsVal m base x n = wordsVal m base x 9 := by subst h; rfl
+
+/-- What the code starts from: the state of the joint method, whose digits of the
+generator are past the first 8 KiB of the working space, and those 8 KiB, where
+the field's functions work. -/
+structure JS (c : Joint.Cfg) (base T : Addr) (srcU srcV u v : Nat) {G : Point Cv} (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c))
+    (E : Nat → Fe Cv) (s : State) : Prop extends JSt c base T 16384 srcU srcV u v row E s where
+  scr8 : Scr s base 8192
+
+/-- The working space at `rdi`, in a state that writes what another did. -/
+theorem scr_move {base : Addr} {Z : Nat} {s t : State} (h : Scr s base Z) (hd : t.gpr .rdi = base) (hw : t.wr = s.wr) : Scr t base Z :=
+  ⟨hd, by rw [hw]; exact h.wr, h.nowrap⟩
 
 section
 variable {c : Joint.Cfg} {M : Impl.Mont.Mod} {base T : Addr} {a b u v : Nat} {G Q : Point Cv}
   {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {E : Nat → Fe Cv}
 
 /-- What the code starts from, with the scalars elsewhere. -/
-theorem _root_.VG.Proof.Fe48.X86_64.JSt.move (hL : JWLay c M) {s t : State} (h : JSt c base T 8192 a b u v row E s) (st : Scr t base 8192)
+theorem JS.move (hL : JWLay c M) {s t : State} (h : JS c base T a b u v row E s) (st : Scr t base 8192)
     (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hs : t.syms = s.syms) (U : Unch base jwW s.mem t.mem) {a' b' : Nat}
-    (ha : wordsVal t.mem base a' 9 = u) (hb : wordsVal t.mem base b' 9 = v) : JSt c base T 8192 a' b' u v row E t := by
+    (ha : wordsVal t.mem base a' 9 = u) (hb : wordsVal t.mem base b' 9 = v) : JS c base T a' b' u v row E t := by
   have hn := hL.n
   have hnw := h.field.scr.nowrap
-  refine ⟨Weierstrass.X86_64.Inv.of_unch h.field st U (fun x hx => ?_) (fun x hx w hw => ?_) (fun w hw => ?_), fun a ha hb ho => ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨Weierstrass.X86_64.Inv.of_unch h.field (scr_move h.field.scr st.rdi hwr) U (fun x hx => ?_) (fun x hx w hw => ?_) (fun w hw => ?_), fun a ha hb ho => ?_, ?_, ?_, ?_⟩, ?_⟩
   · have := hL.ro x hx; rw [hn]; omega
   · have := hL.ro x hx
     rw [hn]
     simp only [jwW, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl <;> dsimp only <;> omega
+    rcases hw with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega
   · rw [hn, hL.mo]
     simp only [jwW, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl <;> decide
+    rcases hw with rfl | rfl | rfl | rfl | rfl <;> decide
   · refine (h.gen a ha hb ho).keep_of_mem hs hrd hwr fun z hz => U z fun w hw => ?_
     simp only [jwW, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl <;> dsimp only <;> omega
+    rcases hw with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega
   · rw [wv9 hn]; exact ha
   · rw [wv9 hn]; exact hb
   · exact ⟨by rw [hrd, hwr]; exact h.gtab.1, h.gtab.2⟩
+  · exact st
 
 /-- A pair of scalars copied. -/
 theorem jcopy_ok {s : State} (hs : Scr s base 8192) {x y x' y' : Nat} (h : (x, y, x', y') = (2512, 2584, 3016, 3088) ∨ (x, y, x', y') = (3016, 3088, 2512, 2584)) :
@@ -1093,7 +1127,7 @@ theorem jcopy_ok {s : State} (hs : Scr s base 8192) {x y x' y' : Nat} (h : (x, y
 /-- With the table of `Q`'s odd multiples. -/
 structure JTb (c : Joint.Cfg) (base T : Addr) (u v : Nat) {G : Point Cv} (Q : Point Cv)
     (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (s : State) : Prop where
-  st : JSt c base T 8192 3016 3088 u v row E s
+  st : JS c base T 3016 3088 u v row E s
   tab : TabQ base (qTab Q) s.mem
   kok : KOk base s.mem
 
@@ -1110,7 +1144,7 @@ theorem tabQ_of (hC : Law Cv) (h1 : (1 : Fe Cv) ≠ 0) {m : Mem} (h : ∀ i < 8,
 
 /-- The table of `Q`'s odd multiples. -/
 theorem jtab_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) {inv : Prog isa}
-    (hQ : onCurve Cv Q = true) (hQp : JPt c E Q) (hI : InvOk M inv base) {s : State} (h : JSt c base T 8192 3016 3088 u v row E s) :
+    (hQ : onCurve Cv Q = true) (hQp : JPt c E Q) (hI : InvOk M inv base) {s : State} (h : JS c base T 3016 3088 u v row E s) :
     WP isa (.seq (vtab M inv 7).inline (ent0 M).inline) s fun t => (JTb c base T u v Q row E t ∧ QPts (qTab Q) Q) ∧ Unch base jwW s.mem t.mem := by
   have hn := hL.n
   obtain ⟨px, py, pz⟩ := hL.pt
@@ -1121,7 +1155,7 @@ theorem jtab_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder C
   rw [hQp.one] at ci
   have hQ0 : Q ≠ .infinity := (xyOf_inv hC ci h1).2.2
   -- `Q`'s coordinates, in any such state.
-  have pts {t : State} (ht : JSt c base T 8192 3016 3088 u v row E t) : wordsVal t.mem base 2800 9 < p ∧ wordsVal t.mem base 3160 9 < p ∧
+  have pts {t : State} (ht : JS c base T 3016 3088 u v row E t) : wordsVal t.mem base 2800 9 < p ∧ wordsVal t.mem base 3160 9 < p ∧
       InvJ Cv (tm base t.mem 2800) (tm base t.mem 3160) 1 Q := by
     have lx := ht.field.lt _ mx
     have ly := ht.field.lt _ my
@@ -1143,7 +1177,7 @@ theorem jtab_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder C
     rw [pz] at lz vz
     exact tm_word lz vz
   obtain ⟨qx, qy, qi⟩ := pts h
-  refine WP.seq (WP.mono_syms (vtab_ok (n := 7) (by decide) (by decide) (Nat.le_refl _) (by decide) hL.mp hI hC hO hM3 h2 hQ hQ0 h.field.scr h.field.scr (hL.mod h.field.mod) qx qy qi hone) fun d ⟨Fd, Cd, Ed⟩ sd => ?_)
+  refine WP.seq (WP.mono_syms (vtab_ok (n := 7) (by decide) (by decide) (by decide) (by decide) hL.mp hI hC hO hM3 h2 hQ hQ0 h.scr8 h.field.scr (hL.mod h.field.mod) qx qy qi hone) fun d ⟨Fd, Cd, Ed⟩ sd => ?_)
   have Ud : Unch base jwW s.mem d.mem := Fd.unch.cover (by decide)
   have jd := h.move hL Fd.scr Fd.keep.rd Fd.keep.wr sd Ud ((Fd.unch.wordsVal (d := 3016) (k := 9) (by decide) (by decide)).trans (by rw [← wv9 hn]; exact h.u))
     ((Fd.unch.wordsVal (d := 3088) (k := 9) (by decide) (by decide)).trans (by rw [← wv9 hn]; exact h.v))
@@ -1158,7 +1192,7 @@ theorem jtab_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder C
     · exact (Ed i (by omega) hi).unch Ft.unch (by omega) (by simp [fiW]; omega)
   exact ⟨⟨⟨jt, tq, Cd.k.unch Ft.unch (by decide)⟩, tp⟩, (Ud.trans Ut).cover (by decide)⟩
 
-theorem _root_.VG.Proof.Fe48.X86_64.JSt.digits {s : State} (h : JSt c base T 8192 a b u v row E s) : JSt (digitsAt c) base T 8192 a b u v row E s :=
+theorem JS.digits {s : State} (h : JS c base T a b u v row E s) : JSt (digitsAt c) base T 16384 a b u v row E s :=
   ⟨h.field, h.gen, h.u, h.v, h.gtab⟩
 
 /-- With the scalars' digits. -/
@@ -1166,6 +1200,7 @@ structure JDg (c : Joint.Cfg) (base T : Addr) (u v : Nat) {G : Point Cv} (Q : Po
     (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (s : State) : Prop where
   core : JCore (digitsAt c) base T 3016 3088 u v Q row (qTab Q) E s
   kok : KOk base s.mem
+  scr8 : Scr s base 8192
 
 /-- The scalars' digits. -/
 theorem jprep_ok (hL : JWLay c M) (hQp : JPt c E Q) {s : State} (h : JTb c base T u v Q row E s) :
@@ -1177,7 +1212,8 @@ theorem jprep_ok (hL : JWLay c M) (hQp : JPt c E Q) {s : State} (h : JTb c base 
   have U : Unch base jwW s.mem t.mem := ut.cover (by decide)
   exact ⟨⟨⟨⟨it, wt, by rw [kt.rd, kt.wr]; exact d.gtab.1, d.gtab.2⟩, h.tab.unch ut (by decide),
     (ut.wordsVal (d := 3016) (k := 9) (by decide) (by decide)).trans (by rw [← wv9 hn]; exact h.st.u),
-    (ut.wordsVal (d := 3088) (k := 9) (by decide) (by decide)).trans (by rw [← wv9 hn]; exact h.st.v)⟩, h.kok.unch ut (by decide)⟩, U⟩
+    (ut.wordsVal (d := 3088) (k := 9) (by decide) (by decide)).trans (by rw [← wv9 hn]; exact h.st.v)⟩, h.kok.unch ut (by decide),
+    scr_move h.st.scr8 it.scr.rdi kt.wr⟩, U⟩
 
 end
 
@@ -1194,22 +1230,22 @@ variable {c : Joint.Cfg} {M : Impl.Mont.Mod} {base T : Addr} {u v : Nat} {G Q : 
 /-- `R` as the accumulator in the vectors was. -/
 structure JRes (c : Joint.Cfg) (base T : Addr) (u v : Nat) {G : Point Cv}
     (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (acc : Acc3 p) (t : State) : Prop where
-  st : JSt c base T 8192 3016 3088 u v row E t
+  st : JS c base T 3016 3088 u v row E t
   lt : ∀ x ∈ [1072, 1144, 1216], wordsVal t.mem base x 9 < p
   x : tm base t.mem 1072 = 4 * (tr acc).1
   y : tm base t.mem 1144 = 8 * (tr acc).2.1
   z : tm base t.mem 1216 = 2 * (tr acc).2.2
 
-theorem _root_.VG.Proof.Fe48.X86_64.P521.JCore.st (hL : JWLay c M) {s : State} {Tq : Nat → Fin p × Fin p} (h : JCore (digitsAt c) base T 3016 3088 u v Q row Tq E s) :
-    JSt c base T 8192 3016 3088 u v row E s :=
-  ⟨h.field, h.input.external, by rw [wv9 hL.n]; exact h.su, by rw [wv9 hL.n]; exact h.sv, h.gtab⟩
+theorem JCore.st (hL : JWLay c M) {s : State} {Tq : Nat → Fin p × Fin p} (h : JCore (digitsAt c) base T 3016 3088 u v Q row Tq E s)
+    (h8 : Scr s base 8192) : JS c base T 3016 3088 u v row E s :=
+  ⟨⟨h.field, h.input.external, by rw [wv9 hL.n]; exact h.su, by rw [wv9 hL.n]; exact h.sv, h.gtab⟩, h8⟩
 
 theorem jout_ok (hL : JWLay c M) {acc : Acc3 p} {s : State} {j : Nat} {Tq : Nat → Fin p × Fin p}
     (h : JInv (digitsAt c) base T 3016 3088 u v Q row Tq E j acc s) :
     WP isa (.seq (.seq (.block (out1 11 SLOTS)) (toW M).inline) (.block (Jacobian.zeroTest c.K.M.n 1216))) s fun t =>
       (JRes c base T u v row E acc t ∧ t.zf = some (decide (2 * (tr acc).2.2 = 0))) ∧ Unch base jwW s.mem t.mem := by
   have hn := hL.n
-  have js := h.core.st hL
+  have js := h.core.st hL h.rdy.scr
   have cs := h.rdy.ctx
   apply WP.assoc'
   refine WP.seq (WP.mono_syms (lin_ok (by decide) cs h.acc.sl.h outT_chk) fun f ⟨⟨_, rf⟩, hf⟩ sf => ?_)
@@ -1243,7 +1279,7 @@ theorem inv_eq {C : Curve} {X Y Z X' Y' Z' : Fe C} {A : Point C} (h : InvJ C X' 
   subst hx hy hz; exact h
 
 theorem jfin_of (hL : JWLay c M) (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : Acc3 p} {A : Point Cv} (h : AccPt (C := Cv) acc A) {t : State}
-    (r : JRes c base T u v row E acc t) (hz : 2 * (tr acc).2.2 ≠ 0) : JFin c base 8192 A t := by
+    (r : JRes c base T u v row E acc t) (hz : 2 * (tr acc).2.2 ≠ 0) : JFin c base 16384 A t := by
   have hn := hL.n
   obtain ⟨rx, ry, rz⟩ := hL.res
   have := accPt_out hC h2 h hz
@@ -1257,20 +1293,20 @@ theorem jfin_of (hL : JWLay c M) (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : A
 /-- The other method, for when the vectors' leaves `Z` zero. -/
 def WinOk (c : Joint.Cfg) (base T : Addr) (u v : Nat) {G : Point Cv} (Q : Point Cv)
     (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (W : List (Nat × Nat)) (win : Prog isa) : Prop :=
-  ∀ s, JSt c base T 8192 2512 2584 u v row E s → WP isa win s fun t => JFin c base 8192 (add (mul u G) (mul v Q)) t ∧ Unch base W s.mem t.mem
+  ∀ s, JS c base T 2512 2584 u v row E s → WP isa win s fun t => JFin c base 16384 (add (mul u G) (mul v Q)) t ∧ Unch base W s.mem t.mem
 
-theorem jback_ok (hL : JWLay c M) {s : State} (h : JSt c base T 8192 3016 3088 u v row E s) :
+theorem jback_ok (hL : JWLay c M) {s : State} (h : JS c base T 3016 3088 u v row E s) :
     WP isa (.block (Impl.Weierstrass.X86_64.copy 9 2512 3016 ++ Impl.Weierstrass.X86_64.copy 9 2584 3088)) s fun t =>
-      JSt c base T 8192 2512 2584 u v row E t ∧ Unch base jwW s.mem t.mem := by
+      JS c base T 2512 2584 u v row E t ∧ Unch base jwW s.mem t.mem := by
   have hn := hL.n
-  refine WP.mono_syms (jcopy_ok h.field.scr (Or.inr rfl)) fun t ⟨⟨eu, ev⟩, st, kt, ut⟩ sy => ?_
+  refine WP.mono_syms (jcopy_ok h.scr8 (Or.inr rfl)) fun t ⟨⟨eu, ev⟩, st, kt, ut⟩ sy => ?_
   exact ⟨h.move hL st kt.rd kt.wr sy ut (eu.trans (by rw [← wv9 hn]; exact h.u)) (ev.trans (by rw [← wv9 hn]; exact h.v)), ut⟩
 
-theorem jcopied_ok (hL : JWLay c M) {s : State} (h : JSt c base T 8192 2512 2584 u v row E s) :
+theorem jcopied_ok (hL : JWLay c M) {s : State} (h : JS c base T 2512 2584 u v row E s) :
     WP isa (.block (Impl.Weierstrass.X86_64.copy 9 3016 2512 ++ Impl.Weierstrass.X86_64.copy 9 3088 2584)) s fun t =>
-      JSt c base T 8192 3016 3088 u v row E t ∧ Unch base jwW s.mem t.mem := by
+      JS c base T 3016 3088 u v row E t ∧ Unch base jwW s.mem t.mem := by
   have hn := hL.n
-  refine WP.mono_syms (jcopy_ok h.field.scr (Or.inl rfl)) fun t ⟨⟨eu, ev⟩, st, kt, ut⟩ sy => ?_
+  refine WP.mono_syms (jcopy_ok h.scr8 (Or.inl rfl)) fun t ⟨⟨eu, ev⟩, st, kt, ut⟩ sy => ?_
   exact ⟨h.move hL st kt.rd kt.wr sy ut (eu.trans (by rw [← wv9 hn]; exact h.u)) (ev.trans (by rw [← wv9 hn]; exact h.v)), ut⟩
 
 /-- `jwindow` with its calls inlined. -/
@@ -1287,18 +1323,18 @@ theorem jwindow_inline (c : Joint.Cfg) (M : Impl.Mont.Mod) (inv win : Prog isa) 
 
 theorem jwI_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) {inv win : Prog isa}
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hu : u < 2 ^ 521) (hv : v < 2 ^ 521) (hQp : JPt c E Q) (hI : InvOk M inv base)
-    {W : List (Nat × Nat)} (hW : WinOk c base T u v Q row E W win) {s : State} (h : JSt c base T 8192 2512 2584 u v row E s) :
-    WP isa (jwI c M inv win) s fun t => JFin c base 8192 (add (mul u G) (mul v Q)) t ∧ Unch base (jwW ++ W) s.mem t.mem := by
+    {W : List (Nat × Nat)} (hW : WinOk c base T u v Q row E W win) {s : State} (h : JS c base T 2512 2584 u v row E s) :
+    WP isa (jwI c M inv win) s fun t => JFin c base 16384 (add (mul u G) (mul v Q)) t ∧ Unch base (jwW ++ W) s.mem t.mem := by
   refine WP.seq (WP.mono (jcopied_ok hL h) fun a ⟨ja, ua⟩ => ?_)
   refine WP.assoc (WP.seq (WP.mono (jtab_ok hL hC hM3 hO h1 h2 hQ hQp hI ja) fun b ⟨⟨jb, hT⟩, ub⟩ => ?_))
   refine WP.seq (WP.mono (jprep_ok hL hQp jb) fun d ⟨jd, ud⟩ => ?_)
-  refine WP.seq (WP.mono (jinit_ok hL.jl jd.core jd.kok) fun e ⟨je, ue⟩ => ?_)
+  refine WP.seq (WP.mono (jinit_ok hL.jl jd.core jd.scr8 jd.kok) fun e ⟨je, ue⟩ => ?_)
   refine WP.seq (WP.mono (jloop_ok rfl hL.jl je) fun f ⟨jf, kf⟩ => ?_)
   refine WP.assoc (WP.assoc (WP.seq (WP.mono (jout_ok hL jf) fun g ⟨⟨jg, zg⟩, ug⟩ => ?_)))
   have U : Unch base jwW s.mem g.mem := (((((ua.trans ub).trans ud).trans ue).trans kf.unch).trans ug).cover (by decide)
-  have hpt := accN_pt (gw := 7) (H := jointGTop (digitsAt c)) hC hM3 h2 (fun k j => by have := gmag_le (Or.inl hL.jl.g7) k j; rw [hL.jl.g7] at this; exact this)
+  have hpt := accN_pt (gw := 9) (H := jointGTop (digitsAt c)) hC hM3 h2 (fun k j => by have := gmag_le (Or.inr hL.jl.g9) k j; rw [hL.jl.g9] at this; exact this)
     (gTab_pts (c := digitsAt c) row) hT hG hQ (N := 522) (B := 521) rfl hu hv 522 (Nat.le_refl _)
-  rw [show 522 - 522 = 0 from rfl, jointPoint_zero (gw := 7)] at hpt
+  rw [show 522 - 522 = 0 from rfl, jointPoint_zero (gw := 9)] at hpt
   refine WP.ite _ zg (fun _ => ?_) (fun hz => ?_)
   · refine WP.seq (WP.mono (jback_ok hL jg.st) fun i ⟨ji, ui⟩ => WP.mono (hW i ji) fun t ⟨jt, ut⟩ => ⟨jt, ((U.trans ui).trans ut).mono fun w hw => ?_⟩)
     simp only [List.mem_append] at hw ⊢
@@ -1319,7 +1355,7 @@ structure JChecks (c : Joint.Cfg) (M : Impl.Mont.Mod) (inv : Prog isa) : Prop wh
   qBody : RegCT [.rdi, .r10, .r8, .r15] (.seq (.block (signMag 8 ++ qAddr ++ qEnt ++ saveE)) addOrSet.inline)
   gRead : RegCT [.rdi, .rbx] (.block (Joint.fixedRead c))
   gBody : ConstantTime isa (fun _ => True) (X86_64.Taint.AgreeS [c.tsym] (Taint.ofRegs [.rdi, .r10, .r8, .r15]))
-    (.seq (.block (signMag 8 ++ Joint.fixedAddress c.K.M.n c.tsym ++ gEnt ++ saveE)) addOrSet.inline)
+    (.seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ gEnt ++ saveE)) addOrSet.inline)
   test : RegCT [.rbx] (.block [.alu .test .rbx (.reg .rbx)])
   out : RegCT [.rdi, .r10] (.seq (.seq (.block (out1 11 SLOTS)) (toW M).inline) (.block (Jacobian.zeroTest c.K.M.n 1216)))
   back : RegCT [.rdi] (.block (Impl.Weierstrass.X86_64.copy 9 2512 3016 ++ Impl.Weierstrass.X86_64.copy 9 2584 3088))
@@ -1350,17 +1386,16 @@ theorem jqRead_ok (hL : JLay c a b) {j : Nat} (hj : j < 522) {acc : Acc3 p} {s :
     WP isa (.block (Naf.digitRead c.K)) s
       (JRd c base T a b u v Q row Tq E j acc ((FastNaf.byte 5 v j).setWidth 64) (decide (FastNaf.byte 5 v j = 0))) := by
   have hn := hL.n
-  have hbytes : c.K.bits + j < 8192 := by
+  have hbytes : c.K.bits + j < 16384 := by
     have := (hL.ap.bits (c.K.bits, 64 * c.K.M.n + 1) (by simp)).2
     rw [hn] at this; dsimp only at this; omega
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (nafRead_ok h.rdy.scr hbytes h.rbx (h.core.input.peer j (by rw [hn]; omega)))) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (nafRead_ok h.core.field.scr hbytes h.rbx (h.core.input.peer j (by rw [hn]; omega)))) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
   exact ⟨h.lk hL (LK.regs (Keeps.regs kx) kx.2.1) (by decide) sx (h.acc.vk xv kx.2.1 (Keeps.regs kx) (by decide)) ((kx.1 .rbx (by decide)).trans h.rbx), x8, xz⟩
 
 theorem jgRead_ok (hL : JLay c a b) {j : Nat} (hj : j < 522) {acc : Acc3 p} {s : State} (h : JInv c base T a b u v Q row Tq E j acc s) :
     WP isa (.block (Joint.fixedRead c)) s
-      (JRd c base T a b u v Q row Tq E j acc ((FastNaf.byte 7 u j).setWidth 64) (decide (FastNaf.byte 7 u j = 0))) := by
-  have g9 : ¬c.gw = 9 := by rw [hL.g7]; decide
-  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk (by rw [Joint.fixedRead, ite_eq_right g9]; rfl) (gRead_ok hL h.rdy.scr h.core.toJIn hj h.rbx)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
+      (JRd c base T a b u v Q row Tq E j acc ((FastNaf.word u j).setWidth 64) (decide (FastNaf.magnitude 9 u j = 0))) := by
+  refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk (by rw [Joint.fixedRead, ite_eq_left hL.g9]; rfl) (gRead_ok hL h.core.field.scr h.core.toJIn hj h.rbx)) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
   exact ⟨h.lk hL (LK.regs (Keeps.regs kx) kx.2.1) (by decide) sx (h.acc.vk xv kx.2.1 (Keeps.regs kx) (by decide)) ((kx.1 .rbx (by decide)).trans h.rbx), x8, xz⟩
 
 theorem JRd.regs {j : Nat} {acc : Acc3 p} {x : BitVec 64} {z : Bool} {s t : State}
@@ -1392,8 +1427,8 @@ theorem JInv.tsym {j : Nat} {acc : Acc3 p} {s : State} (hs : JInv c base T a b u
 /-- A digit of the generator's scalar, in two runs. -/
 theorem jg_relCT (hk : JChecks c M inv) (hL : JLay c a b) {j : Nat} (hj : j < 522) {acc : Acc3 p} :
     RelCT isa (fun s t => JInv c base T a b u v Q row Tq E j acc s ∧ JInv c base T a b u v Q row Tq E j acc t)
-      (gPass c addOrSet).inline (fun s t => JInv c base T a b u v Q row Tq E j (gNext 7 (gTab p c row) u j acc) s ∧
-        JInv c base T a b u v Q row Tq E j (gNext 7 (gTab p c row) u j acc) t) := by
+      (gPass c addOrSet).inline (fun s t => JInv c base T a b u v Q row Tq E j (gNext 9 (gTab p c row) u j acc) s ∧
+        JInv c base T a b u v Q row Tq E j (gNext 9 (gTab p c row) u j acc) t) := by
   refine pass_relCT (rel_stage hk.gRead (fun s t hs ht r hr => hs.regs ht r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       rcases hr with rfl | rfl <;> simp)) (fun s h => jgRead_ok hL hj h)) (fun s t hs ht => hs.2.2.trans ht.2.2.symm) ?_ ?_
@@ -1422,8 +1457,8 @@ theorem jtest_ok (hL : JLay c a b) {j : Nat} (hj : j < 522) {acc : Acc3 p} {s : 
 theorem jstep_relCT (hk : JChecks c M inv) (hL : JLay c a b) {j : Nat} (hj : j < 522) {acc : Acc3 p} :
     RelCT isa (fun s t => JInv c base T a b u v Q row Tq E (j + 1) acc s ∧ JInv c base T a b u v Q row Tq E (j + 1) acc t)
       (jstep c addOrSet).inline
-      (fun s t => (JInv c base T a b u v Q row Tq E j (stepAcc 7 (gTab p c row) Tq u v j acc) s ∧ s.zf = some (decide (j = 0))) ∧
-        JInv c base T a b u v Q row Tq E j (stepAcc 7 (gTab p c row) Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) := by
+      (fun s t => (JInv c base T a b u v Q row Tq E j (stepAcc 9 (gTab p c row) Tq u v j acc) s ∧ s.zf = some (decide (j = 0))) ∧
+        JInv c base T a b u v Q row Tq E j (stepAcc 9 (gTab p c row) Tq u v j acc) t ∧ t.zf = some (decide (j = 0))) := by
   show RelCT isa _ (.seq (.block [.alu .sub .rbx (.imm 1)]) (.seq dbl.inline (.seq (qPass c addOrSet).inline
     (.seq (gPass c addOrSet).inline (.block [.alu .test .rbx (.reg .rbx)]))))) _
   apply RelCT.assoc
@@ -1439,10 +1474,10 @@ theorem jstep_relCT (hk : JChecks c M inv) (hL : JLay c a b) {j : Nat} (hj : j <
 theorem jloop_relCT (hk : JChecks c M inv) (hL : JLay c a b) :
     RelCT isa (fun s t => JInv c base T a b u v Q row Tq E 522 none s ∧ JInv c base T a b u v Q row Tq E 522 none t)
       (Code.loop (jstep c addOrSet) .ne).inline
-      (fun s t => JInv c base T a b u v Q row Tq E 0 (accN 522 7 (gTab p c row) Tq u v 0) s ∧
-        JInv c base T a b u v Q row Tq E 0 (accN 522 7 (gTab p c row) Tq u v 0) t) := by
-  have := dloop_relCT (N := 522) (I := fun j => JInv c base T a b u v Q row Tq E j (accN 522 7 (gTab p c row) Tq u v j)) (by decide) fun j hj =>
-    (jstep_relCT hk hL hj (acc := accN 522 7 (gTab p c row) Tq u v (j + 1))).mono (fun _ _ h => h) fun s t h => by
+      (fun s t => JInv c base T a b u v Q row Tq E 0 (accN 522 9 (gTab p c row) Tq u v 0) s ∧
+        JInv c base T a b u v Q row Tq E 0 (accN 522 9 (gTab p c row) Tq u v 0) t) := by
+  have := dloop_relCT (N := 522) (I := fun j => JInv c base T a b u v Q row Tq E j (accN 522 9 (gTab p c row) Tq u v j)) (by decide) fun j hj =>
+    (jstep_relCT hk hL hj (acc := accN 522 9 (gTab p c row) Tq u v (j + 1))).mono (fun _ _ h => h) fun s t h => by
       rw [accN_step (gTab p c row) Tq u v hj] at h; exact h
   rw [accN_top] at this
   exact this
@@ -1451,12 +1486,12 @@ theorem jloop_relCT (hk : JChecks c M inv) (hL : JLay c a b) :
 theorem jwI_relCT (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) {win : Prog isa}
     (hQ : onCurve Cv Q = true) (hQp : JPt c E Q) (hI : InvOk M inv base) (hk : JChecks (digitsAt c) M inv)
     (hcG : JointPrepGChecks (digitsAt c) 3016) (hcQ : JointPrepQChecks (digitsAt c) 3088)
-    (hw : RelCT isa (fun s t => JSt c base T 8192 2512 2584 u v row E s ∧ JSt c base T 8192 2512 2584 u v row E t) win
+    (hw : RelCT isa (fun s t => JS c base T 2512 2584 u v row E s ∧ JS c base T 2512 2584 u v row E t) win
       fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) :
-    RelCT isa (fun s t => JSt c base T 8192 2512 2584 u v row E s ∧ JSt c base T 8192 2512 2584 u v row E t)
+    RelCT isa (fun s t => JS c base T 2512 2584 u v row E s ∧ JS c base T 2512 2584 u v row E t)
       (jwI c M inv win) (fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) := by
   have hn := hL.n
-  have d1 {I : State → Prop} (hi : ∀ s, I s → Scr s base 8192) (s t : State) (hs : I s) (ht : I t) : ∀ r ∈ [Reg.rdi], s.gpr r = t.gpr r := by
+  have d1 {I : State → Prop} {Z : Nat} (hi : ∀ s, I s → Scr s base Z) (s t : State) (hs : I s) (ht : I t) : ∀ r ∈ [Reg.rdi], s.gpr r = t.gpr r := by
     intro r hr; rw [List.mem_singleton] at hr; subst hr
     exact (hi s hs).rdi.trans (hi t ht).rdi.symm
   refine RelCT.seq (rel_stage hk.copy (d1 fun _ h => h.field.scr) (fun s h => WP.mono (jcopied_ok hL h) fun _ x => x.1)) ?_
@@ -1468,7 +1503,7 @@ theorem jwI_relCT (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder
       (fun _ _ h => have hs := h.1.st.digits; have ht := h.2.st.digits; ⟨⟨hs.field, ht.field⟩, hs.gen, ht.gen, hs.u, hs.v, ht.u, ht.v⟩) (fun _ _ h => h)).wp
       (fun s t h => ⟨WP.mono (jprep_ok hL hQp h.1) fun _ x => x.1, WP.mono (jprep_ok hL hQp h.2) fun _ x => x.1⟩)).mono
       (fun _ _ h => h) (fun _ _ h => h.2)
-  refine RelCT.seq (rel_stage hk.init (d1 fun _ h => h.core.field.scr) (fun s h => WP.mono (jinit_ok hL.jl h.core h.kok) fun _ x => x.1)) ?_
+  refine RelCT.seq (rel_stage hk.init (d1 fun _ h => h.core.field.scr) (fun s h => WP.mono (jinit_ok hL.jl h.core h.scr8 h.kok) fun _ x => x.1)) ?_
   refine RelCT.seq (jloop_relCT hk hL.jl) ?_
   apply RelCT.assoc
   apply RelCT.assoc
@@ -1478,7 +1513,7 @@ theorem jwI_relCT (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder
   refine RelCT.ite (fun s t h => ?_) ?_ ?_
   · show s.zf = t.zf
     exact h.1.2.trans h.2.2.symm
-  · refine RelCT.seq ((rel_stage (I := fun s => JSt c base T 8192 3016 3088 u v row E s) hk.back (d1 fun _ h => h.field.scr)
+  · refine RelCT.seq ((rel_stage (I := fun s => JS c base T 3016 3088 u v row E s) hk.back (d1 fun _ h => h.field.scr)
       (fun s h => WP.mono (jback_ok hL h) fun _ x => x.1)).mono (fun s t h => ⟨h.1.1.1.st, h.1.2.1.st⟩) fun _ _ h => h) hw
   · exact RelCT.block_nil fun s t h => ⟨h.1.1.1.st.field.scr.rdi, h.1.2.1.st.field.scr.rdi⟩
 

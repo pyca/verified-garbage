@@ -67,10 +67,10 @@ def saveE : List Instr := signE ++ (List.range 11).map fun i => sts 11 SLOTS SE 
 def qPass (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
   .seq (.block (Naf.digitRead c.K)) <| .ite .e (.block []) <| .seq (.block (signMag 8 ++ qAddr ++ qEnt ++ saveE)) add
 
-/-- A digit of the generator's scalar: a signed magnitude below 64 or zero. -/
+/-- A digit of the generator's scalar, in sixteen bits: a signed odd magnitude below 256 or zero. -/
 def gPass (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
   .seq (.block (Joint.fixedRead c)) <| .ite .e (.block []) <|
-  .seq (.block (signMag 8 ++ Joint.fixedAddress c.K.M.n c.tsym ++ gEnt ++ saveE)) add
+  .seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ gEnt ++ saveE)) add
 
 /-- A digit of each scalar: the accumulator doubled, and their points added. -/
 def jstep (c : Joint.Cfg) (add : Prog isa) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
@@ -86,7 +86,7 @@ def jinit : List Instr :=
     [.alu32 .xor .r15 (.reg .r15), .mov32 .rbx (.imm 522)]
 
 /-- `c` with its digits where they last as long as the loop. -/
-def digitsAt (c : Joint.Cfg) : Joint.Cfg := { c with gBits := 1072, K := { c.K with bits := 1656 } }
+def digitsAt (c : Joint.Cfg) : Joint.Cfg := { c with gBits := 8192, K := { c.K with bits := 1656 } }
 
 /-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`, copied to `u'` and `v'`: in vectors, or where that leaves `Z` zero by `win`. -/
 def jwindow (c : Joint.Cfg) (M : Mod) (inv : Prog isa) (u v u' v' : Nat) (win : Prog isa) (add : Prog isa := addOrSet)
