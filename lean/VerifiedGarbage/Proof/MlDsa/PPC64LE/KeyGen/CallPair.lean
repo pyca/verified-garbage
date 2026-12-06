@@ -140,7 +140,7 @@ theorem r2_preS {s : State} (hs : Site L Wb STK s) (m : R2Ok L Wb rho a0 a1 w x0
   have := m.x0; have := m.y0; have := m.x1; have := m.y1
   refine ⟨by rw [hsp]; exact Nat.le_trans h48 hs.spk, by simp only [Pair.RHO, g3]; rfl,
     by simp only [Pair.O0, Pair.O1, Pair.S, g4, g5, g6]; rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_⟩ <;> simp only [Pair.RHO, Pair.O0, Pair.O1, Pair.S, Pair.STK, Impl.MlKem.PPC64LE.Pair.size, g3, g4, g5, g6,
+    ?_, ?_⟩ <;> simp only [Pair.RHO, Pair.O0, Pair.O1, Pair.S, Pair.STK, Impl.MlKem.PPC64LE.Pair.size, Impl.MlKem.PPC64LE.Pair.sw, g3, g4, g5, g6,
       g7, g8, Proof.MlKem.polyRegion, idxOf]
   · exact hs.dE m.d1 (.inr m.w0)
   · exact hs.dE m.d2 (.inr m.w1)
@@ -177,8 +177,8 @@ theorem seed_idx {x y : Nat} (hx : x < 256) (hy : y < 256) :
 abbrev seedOf (m : Mem) (rho : Addr) (x y : Nat) : List Byte := bytesAt m rho 32 ++ [BitVec.ofNat 8 x, BitVec.ofNat 8 y]
 
 theorem r2_B {s : State} (hs : Site L Wb STK s) (m : R2Ok L Wb rho a0 a1 w x0 y0 x1 y1) (rd wr : List Region) :
-    Pair.B (view (glueSt s (r2Args rho a0 a1 w x0 y0 x1 y1)) rd wr) 0 = seedOf s.mem (lpa L rho) x0 y0 ∧
-    Pair.B (view (glueSt s (r2Args rho a0 a1 w x0 y0 x1 y1)) rd wr) 1 = seedOf s.mem (lpa L rho) x1 y1 := by
+    Pair.B false (view (glueSt s (r2Args rho a0 a1 w x0 y0 x1 y1)) rd wr) 0 = seedOf s.mem (lpa L rho) x0 y0 ∧
+    Pair.B false (view (glueSt s (r2Args rho a0 a1 w x0 y0 x1 y1)) rd wr) 1 = seedOf s.mem (lpa L rho) x1 y1 := by
   obtain ⟨g3, -, -, -, g7, g8⟩ := r2_vg hs m rd wr
   simp only [Pair.B, Pair.idx, Pair.RHO, g3, g7, g8, view_glue_mem, ite_true, show (1 : Nat) ≠ 0 by decide, ite_false]
   exact ⟨congrArg _ (seed_idx m.x0 m.y0), congrArg _ (seed_idx m.x1 m.y1)⟩

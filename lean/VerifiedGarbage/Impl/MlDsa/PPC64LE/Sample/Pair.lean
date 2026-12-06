@@ -22,7 +22,7 @@ open VG.PPC64LE
 
 def fromName : String := "vg_mldsa_rej_ntt_from"
 
-def rejPair : Prog isa := Impl.MlKem.PPC64LE.Pair.samplePairOf 5 (.call fromName rejFrom)
+def rejPair : Prog isa := Impl.MlKem.PPC64LE.Pair.samplePairOf false 5 (.call fromName rejFrom)
 
 def pairName : String := "vg_mldsa_rej_ntt_x2"
 
