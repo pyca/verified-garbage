@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointVerified
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.LitNeon
-import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Dbl
+import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Madd
 import VerifiedGarbage.Proof.Framework.AArch64.VecSave
 import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.LitNeon
@@ -18,9 +18,9 @@ meta import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 /-!
 # ECDSA verification over P-521 on AArch64, its doublings in AdvSIMD
 
-As `vg_ecdsa_p521_verify` (`verifyHash_verified_wide_with`), with the doubling `Neon.dblN` (`dblN_dok`). Its doublings
-save `v8`–`v15` and restore them around the code that uses them, which keeps them whole (`keepsVS`); the cleanup clears
-their high halves.
+As `vg_ecdsa_p521_verify` (`verifyHash_verified_wide_with`), with the doubling `Neon.dblN` (`dblN_dok`) and the mixed
+addition `Neon.maddN` (`maddN_mok`). Both save `v8`–`v15` and restore them around the code that uses them, which keeps
+them whole (`keepsVS`); the cleanup clears their high halves.
 -/
 
 @[expose] public section
@@ -31,6 +31,10 @@ open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64
 
 /-- The doubling in constant time, as the joint loop's analysis states it. -/
 theorem dblN_ct : VG.Proof.Fe58.AArch64.Joint.CT [.x0] VG.Impl.Fe58.AArch64.Neon.dblN :=
+  VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
+
+/-- The mixed addition in constant time, as the joint loop's analysis states it. -/
+theorem maddN_ct : VG.Proof.Fe58.AArch64.Joint.CT [.x0] VG.Impl.Fe58.AArch64.Neon.maddN :=
   VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
 /-- The verification keeps the low halves of `v8`–`v15`: its doublings save and restore them. -/
@@ -48,7 +52,8 @@ theorem verifyHashNeon_verified_wide (hL : Weierstrass.Law Spec.P521.curve) (hO 
       (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521Neon)
       (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
         Spec.Ecdsa.P521.scratchWords) :=
-  verifyHash_verified_wide_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.Neon.dblN_dok H) dblN_ct dblN_keepsV
+  verifyHash_verified_wide_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.Neon.dblN_dok H) dblN_ct
+    (fun H _ => VG.Proof.Fe58.AArch64.Neon.maddN_mok H) maddN_ct dblN_keepsV
 
 /-- ECDSA verification over P-521 with its doublings in AdvSIMD as it is emitted, its cleanup included
 (`Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521Neon`), meets its contract in constant time and returns without secret

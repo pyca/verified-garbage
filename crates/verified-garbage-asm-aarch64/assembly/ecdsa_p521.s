@@ -2205,7 +2205,9 @@ vg_ecdsa_p521_verify_neon:
 	bl {vg_p521_mul58}
 	b 219f
 218:
-	bl {vg_p521_madd58}
+	bl {vg_p521_madd58_neon_head}
+	bl {vg_p521_madd58_neon}
+	bl {vg_p521_madd58_neon_tail}
 219:
 217:
 	umov x16, v30.d[0]
@@ -2374,7 +2376,9 @@ vg_ecdsa_p521_verify_neon:
 	bl {vg_p521_mul58}
 	b 223f
 222:
-	bl {vg_p521_madd58}
+	bl {vg_p521_madd58_neon_head}
+	bl {vg_p521_madd58_neon}
+	bl {vg_p521_madd58_neon_tail}
 223:
 221:
 	umov x16, v30.d[0]

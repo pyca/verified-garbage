@@ -237,4 +237,34 @@ own, which leaves `x30` as it is, and its last two steps in scalar code. -/
 def dblN : Prog isa :=
   .seq (.call "vg_p521_dbl58_neon" (.block dblNcode)) (stepsFn "vg_p521_dbl58_neon_tail" dblNS)
 
+/-! ## A mixed addition -/
+
+/-- A scalar step's code, in line: its operands, and for `ad` the number it adds (`addend`), then its product into slot `o`,
+through `x0`. -/
+def scalO (e : Fo) (f : Option Fo) (o : Nat) (ad : Ad := .no) : List Instr × List Instr :=
+  (addend ad ++ (match f with | some f => form B f | none => []) ++ form A e ++ [.addImm .x OP .x0 (72 * o)],
+    match f with | some _ => mulC (ad != .no) .x0 (72 * o) | none => sqrC (ad != .no) .x0 (72 * o))
+
+/-- The mixed addition's first step, `a = Z²` (slot 7), and its last, `Y = r (w - X) - q`. -/
+def maddNH : List Step := [⟨7, .sc 1 6, none, .no⟩]
+def maddNT : List Step := [⟨5, .diff 7 5, some (.diff 8 4), .one 1 10⟩]
+
+/-- The affine point in slots 13 and 14 added to the accumulator, as `maddS 13 14`, between its first and last steps,
+its products two at a time in AdvSIMD: `b = Z a` (8) and `u = x a` (10); `c = h²` (12) and `Z = Z h` (6) for
+`h = u - X`; `e = h c` (10) and `w = X c` (8), with `v = y b` (7) in scalar code; and `q = Y e` (10, and again in slot 2,
+which nothing reads), with `X = r² - e - 2 w` for `r = v - Y` in scalar code. -/
+def maddNcode : List Instr :=
+  save ++ consts ++
+  mul2 (.sc 1 6) (.sc 1 7) (.sc 1 13) (.sc 1 7) 8 10 ++
+  mul2 (.diff 10 4) (.diff 10 4) (.sc 1 6) (.diff 10 4) 12 6 ++
+  hyb (mulPrep (.diff 10 4) (.sc 1 12) (.sc 1 4) (.sc 1 12)) (mulRest 10 8) (scalO (.sc 1 14) (some (.sc 1 8)) 7) ++
+  hyb (mulPrep (.sc 1 5) (.sc 1 10) (.sc 1 5) (.sc 1 10)) (mulRest 10 2) (scalO (.diff 7 5) none 4 (.two 1 10 2 8)) ++
+  restore
+
+/-- The mixed addition, its products two at a time in AdvSIMD where they do not wait on each other: its first and last
+steps in scalar code, in functions of their own, and the others in a function that calls none. -/
+def maddN : Prog isa :=
+  .seq (stepsFn "vg_p521_madd58_neon_head" maddNH) <|
+    .seq (.call "vg_p521_madd58_neon" (.block maddNcode)) (stepsFn "vg_p521_madd58_neon_tail" maddNT)
+
 end VG.Impl.Fe58.AArch64.Neon

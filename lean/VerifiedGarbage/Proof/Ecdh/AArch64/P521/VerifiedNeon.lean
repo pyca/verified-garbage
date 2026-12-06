@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Verified
 import VerifiedGarbage.Proof.Ecdh.AArch64.P521.LitNeon
-import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Dbl
+import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Madd
 import VerifiedGarbage.Proof.Framework.AArch64.VecSave
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSymTaint
@@ -18,8 +18,9 @@ meta import VerifiedGarbage.Proof.Ecdh.AArch64.P521.LitNeon
 /-!
 # ECDH over P-521 on AArch64, its doublings in AdvSIMD: `Verified`
 
-As `exchangeP521` (`ecdh_with`), with the doubling `Neon.dblN` (`dblN_dok`). Its doublings save `v8`–`v15` and restore
-them around the code that uses them, which keeps them whole (`keepsVS`); the cleanup clears their high halves.
+As `exchangeP521` (`ecdh_with`), with the doubling `Neon.dblN` (`dblN_dok`) and the mixed addition `Neon.maddN`
+(`maddN_mok`). Both save `v8`–`v15` and restore them around the code that uses them, which keeps them whole (`keepsVS`);
+the cleanup clears their high halves.
 -/
 
 @[expose] public section
@@ -41,7 +42,8 @@ theorem ecdhNeon_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AA
   have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521) :=
     keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
   have hnf : exchangeP521Neon.noFrames = true := by lit_decide
-  exact ecdh_with hL hI hO hK (fun H _ _ => Fe58.AArch64.Neon.dblN_dok H) hnf hmc hmu
+  exact ecdh_with hL hI hO hK (fun H _ _ => Fe58.AArch64.Neon.dblN_dok H)
+    (fun H _ _ => Fe58.AArch64.Neon.maddN_mok H) hnf hmc hmu
     (fun he r hr => by rw [Exec.preservedV_saved he hv r hr]) s hs
 
 /-- In constant time, by the analysis where a write of a vector register makes only that one secret (`taintLS`): the

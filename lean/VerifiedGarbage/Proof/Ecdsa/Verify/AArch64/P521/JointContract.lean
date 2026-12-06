@@ -184,23 +184,26 @@ theorem pre_of {s : State} (h : verifyAArch64.pre s) : VPreT p521 "VG_P521_GTAB"
   obtain ⟨h1, h2, h3, h4, h5, h6, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
 
-/-- The verification with the doubling `dbl`, which doubles in any area (`DblOk`) in constant time, and keeps the low
+/-- The verification with the doubling `dbl` and the mixed addition `madd`, which double and add in any area (`DblOk`,
+`MaddOk`) in constant time, and keeps the low
 halves of the vector registers the calling convention preserves in each run of the verification (`hv`). -/
 theorem verify_a64_with (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa}
     (hD : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk Spec.P521.curve b dbl)
-    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl)
-    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl) s t s' →
+    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa}
+    (hA : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk Spec.P521.curve b madd)
+    (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd)
+    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl madd) s t s' →
       ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64)
     (s : State) (hs : verifyAArch64.pre s) :
-    ∃ t s', Exec isa (P521Limbs.verify dbl) s t s' ∧ abiPreserved s s' ∧ verifyAArch64.post s s' := by
+    ∃ t s', Exec isa (P521Limbs.verify dbl madd) s t s' ∧ abiPreserved s s' ∧ verifyAArch64.post s s' := by
   have hc := p521_ok hI
   have H := VG.Proof.Ecdh.AArch64.P521.crv hL hO hc.am3
-  obtain ⟨t, s', he, hsv, hpost⟩ := Limbs.verify_ok hc H hT (hD H) hdc (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := Limbs.verify_ok hc H hT (hD H) hdc (hA H) hac (pre_of hs)
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hv he⟩, hpost⟩
   by_cases h : r ∈ untouched
-  · exact Limbs.verify_untouched hc H hT (hD H) hdc (pre_of hs) he r h
+  · exact Limbs.verify_untouched hc H hT (hD H) hdc (hA H) hac (pre_of hs) he r h
   · exact hsv r (by revert h; revert r; decide)
 
 theorem verify_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
@@ -211,6 +214,7 @@ theorem verify_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prim
     ∃ t s', Exec isa verifyP521 s t s' ∧ abiPreserved s s' ∧ verifyAArch64.post s s' := by
   have hv : verifyP521.allInstrs keepsV = true := by lit_decide
   exact verify_a64_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.dbl1_dok H) VG.Proof.Fe58.AArch64.Joint.dbl1_ct
+    (fun H _ => VG.Proof.Fe58.AArch64.Joint.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
     (fun he => Exec.preservedV he hv) s hs
 
 /-- The contract's public inputs: the pointers, the table, and the key, digest and signature. -/

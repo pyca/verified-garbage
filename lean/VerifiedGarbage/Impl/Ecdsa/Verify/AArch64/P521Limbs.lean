@@ -34,16 +34,16 @@ def sum : List Instr :=
   Mont.AArch64.P521.add (p521.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (p521.sl RY) (at_ 18) (at_ 19) ++
     Mont.AArch64.P521.add (p521.sl RZ) (at_ 20) (at_ 21) ++ zeroMask 9 (p521.sl RZ)
 
-/-- The sum, its doublings `dbl`. -/
-def points (dbl : Prog isa := Fe58.AArch64.dbl1) : Prog isa :=
-  .seq (table p521) <| .seq prep <| .seq (near (.seq Fe58.AArch64.tback (Fe58.AArch64.jmult dbl))) <| .seq (.block sum) <|
+/-- The sum, its doublings `dbl` and its mixed additions `madd`. -/
+def points (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
+  .seq (table p521) <| .seq prep <| .seq (near (.seq Fe58.AArch64.tback (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
   .ite (.nonzero .x .x2) P521Joint.points (.block [])
 
-/-- The verification, its doublings `dbl`. -/
-def verify (dbl : Prog isa := Fe58.AArch64.dbl1) : Prog isa :=
+/-- The verification, its doublings `dbl` and its mixed additions `madd`. -/
+def verify (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
   .seq (.block (Cfg.args p521)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521 (some D)) <|
   .seq (.block (Cfg.loadS p521)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521)) <|
   .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) <|
-  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) <| .seq (points dbl) (Cfg.tail p521)
+  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) <| .seq (points dbl madd) (Cfg.tail p521)
 
 end VG.Impl.Ecdsa.Verify.AArch64.P521Limbs
