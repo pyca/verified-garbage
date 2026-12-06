@@ -302,42 +302,40 @@ theorem Ctx.call {s₀ s s' : State} (h : Ctx s₀ s) (e₁ : s'.rd = s.rd) (e�
   ⟨h.toBase.call e₁ e₂ e₃ fr hs, by rw [e₃ .esi (by simp [calleeSaved]), h.esi]⟩
 
 /-- The regions a call of the Keccak functions changes are parts of `W`. -/
-theorem calls_sub {s₀ : State} (hp : Pre s₀) :
-    ∀ r ∈ [reg32 (SS s₀) 200, reg32 (sP s₀) 840, reg32 (WW s₀) 640, below (E1 s₀) 40],
+theorem calls_sub {s₀ : State} (hp : Pre s₀) {len : Nat} (hl : len ≤ 840) :
+    ∀ r ∈ [reg32 (SS s₀) 200, reg32 (sP s₀) len, reg32 (WW s₀) 640, below (E1 s₀) 40],
       ∃ r' ∈ W s₀, Region.Sub r r' := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · exact ⟨sR s₀, by simp, by rw [hp.reg_s (by omega_using [])]; exact hp.sub_s (by omega_using [])⟩
-  · exact ⟨sR s₀, by simp, by rw [Pre.reg_s0]; exact hp.sub_s (by omega_using [])⟩
+  · exact ⟨sR s₀, by simp, by rw [Pre.reg_s0]; exact hp.sub_s (by omega_using [hl])⟩
   · exact ⟨sR s₀, by simp, by rw [hp.reg_s (by omega_using [])]; exact hp.sub_s (by omega_using [])⟩
   · exact ⟨cR s₀, by simp, fun _ h => h⟩
 
 theorem calls_sub3 {s₀ : State} (hp : Pre s₀) :
     ∀ r ∈ [reg32 (SS s₀) 200, reg32 (WW s₀) 640, below (E1 s₀) 40], ∃ r' ∈ W s₀, Region.Sub r r' :=
-  fun r hr => calls_sub hp r (by
+  fun r hr => calls_sub hp (len := 0) (Nat.zero_le _) r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with h | h | h <;> simp [h])
 
 /-! ## `esi = scratch` -/
 
-theorem ld_piece : Piece Pre Pub (fun s₀ s => s = P0 s₀) Ctx (.block [.mov .esi (.mem (at_ .esp 28))]) := by
-  refine Piece.taint [.esp] (fun s₀ s hp e => ?_) (fun s₀ s₀' s s' _ _ hq e e' r hr => ?_)
+theorem ld_piece : Piece Pre Pub Base Ctx (.block [.mov .esi (.mem (at_ .esp 28))]) := by
+  refine Piece.taint [.esp] (fun s₀ s hp h => ?_) (fun s₀ s₀' s s' _ _ hq h h' r hr => ?_)
     (by taint_decide)
-  · subst e
-    have b₀ : Base s₀ (P0 s₀) := ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-    have a₂ := b₀.argEa (i := 2)
-    have i₂ := b₀.argIn hp (i := 2) (by omega_using [])
-    have v₂ := b₀.argw hp (i := 2) (by omega_using [])
+  · have a₂ := h.argEa (i := 2)
+    have i₂ := h.argIn hp (i := 2) (by omega_using [])
+    have v₂ := h.argw hp (i := 2) (by omega_using [])
     simp only [Nat.reduceMul, Nat.reduceAdd] at a₂
     apply WP.of_runBlock
     simp only [at_, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.ea,
       State.load32, State.setReg, Option.map_some, a₂, i₂, v₂, ite_true, Option.some.injEq,
       exists_eq_left']
-    exact ⟨⟨by simp, rfl, rfl, Frame.refl _ _⟩, by simp⟩
+    exact ⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, by simp⟩
   · simp only [List.mem_singleton] at hr
     subst hr
-    rw [e, e', P0_esp, P0_esp, hq.1]
+    rw [h.esp, h'.esp, hq.E1]
 
 /-! ## The Keccak state set to zero -/
 

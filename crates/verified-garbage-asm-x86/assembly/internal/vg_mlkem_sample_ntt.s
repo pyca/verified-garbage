@@ -63,7 +63,7 @@ vg_mlkem_sample_ntt:
 	mov ecx, 168
 	mov edx, 0
 	mov ebx, esi
-	mov ebp, 840
+	mov ebp, 504
 	mov edi, esi
 	add edi, 1040
 	push edi
@@ -81,7 +81,7 @@ vg_mlkem_sample_ntt:
 	pop eax
 	mov edi, DWORD PTR [esp+24]
 	mov ecx, 0
-	mov ebp, 280
+	mov ebp, 168
 21:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [esi+1]
@@ -122,6 +122,124 @@ vg_mlkem_sample_ntt:
 	add esi, 3
 	sub ebp, 1
 	jne 21b
+	cmp ecx, 256
+	jb 210f
+	jmp 211f
+210:
+	mov esi, DWORD PTR [esp+28]
+	mov ebx, esi
+	add ebx, 840
+	mov eax, 0
+	mov ecx, 50
+212:
+	mov DWORD PTR [ebx], eax
+	add ebx, 4
+	sub ecx, 1
+	jne 212b
+	mov eax, esi
+	add eax, 840
+	mov ecx, 168
+	mov edx, 0
+	mov ebx, DWORD PTR [esp+20]
+	mov ebp, 34
+	mov edi, esi
+	add edi, 1040
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 840
+	mov ecx, 168
+	mov edx, 34
+	mov ebx, 31
+	mov edi, esi
+	add edi, 1040
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_pad_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 840
+	mov ecx, 168
+	mov edx, 0
+	mov ebx, esi
+	mov ebp, 840
+	mov edi, esi
+	add edi, 1040
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_squeeze_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+24]
+	mov ecx, 0
+	mov ebp, 280
+213:
+	movzx eax, BYTE PTR [esi]
+	movzx edx, BYTE PTR [esi+1]
+	mov ebx, edx
+	and edx, 15
+	ror edx, 24
+	add eax, edx
+	shr ebx, 4
+	movzx edx, BYTE PTR [esi+2]
+	ror edx, 28
+	add ebx, edx
+	cmp ecx, 256
+	jb 214f
+	jmp 215f
+214:
+	cmp eax, 3329
+	jb 216f
+	jmp 217f
+216:
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	add ecx, 1
+217:
+	cmp ecx, 256
+	jb 218f
+	jmp 219f
+218:
+	cmp ebx, 3329
+	jb 220f
+	jmp 221f
+220:
+	mov DWORD PTR [edi], ebx
+	add edi, 4
+	add ecx, 1
+221:
+219:
+215:
+	add esi, 3
+	sub ebp, 1
+	jne 213b
+211:
 	mov eax, ecx
 	shr eax, 8
 	mov esi, DWORD PTR [esp+8]
