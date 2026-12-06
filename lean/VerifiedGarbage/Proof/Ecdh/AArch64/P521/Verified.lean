@@ -34,6 +34,7 @@ open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
 theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
+    (hk : (instrs (table c 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true)
     (H : Crv c.C) {A : Area} {D : Prog isa} (hD : DblOk c.C A D) {Ad : Prog isa} (hAd : MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base size) (hA : A.base = base + 4096#64) (hAn : 666 + 2 < A.n) (hz : Scr s base (4096 + 8 * A.n))
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
@@ -52,7 +53,7 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   have hLn : 9 * (26 + 3 * 16) ≤ A.n := by omega
   have hb : 666 ≤ A.n := by omega
   rw [multiply]
-  refine WP.seq (WP.mono (tableA_ok hc h9 hp hw H hs hA hz hL hLn hAn (show 234 + 27 * 16 ≤ 666 by decide) F hP hP0 hj) fun s6 ⟨q6, w, f, hi, v6, t3⟩ => ?_)
+  refine WP.seq (WP.mono (tableF_ok hc h9 hp hw hk H hs hA hz hLn hAn F hP hP0 hj) fun s6 ⟨q6, w, f, hi, v6, t3⟩ => ?_)
   -- The scalar and the order.
   refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_okA (W := mulWN c A.n) h9 (q6.scr hs) hA (n := 18) (i := K) (by decide) (by decide) (by decide) hW) fun s7 ⟨v7, k7, w7⟩ => ?_))
   refine WP.mono (cp_okA (W := mulWN c A.n) h9 ((q6.trans k7).scr hs) hA (n := 19) (i := MN) (by decide) (by decide) (by decide) hW) fun s8 ⟨v8, k8, w8⟩ => ?_
@@ -90,12 +91,13 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   rw [e]
 
 theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
+    (hk : (instrs (table c 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true)
     (H : Crv c.C) (hK : KilledByN c.C) {D : Prog isa} (hD : ∀ A : Area, A.n = 1536 → DblOk c.C A D) {Ad : Prog isa}
     (hAd : ∀ A : Area, A.n = 1536 → MaddOk c.C A Ad) : MulOkX c (multiply c D Ad) [16384] := by
   intro base s hs hZ g F P hP _ _ hrep rest R h
   obtain ⟨A, hA, hAn⟩ : ∃ A : Area, A.base = base + 4096#64 ∧ A.n = 1536 := ⟨⟨base + 4096#64, 1536, by decide, by decide⟩, rfl, rfl⟩
   have hz : Scr s base (4096 + 8 * A.n) := by rw [hAn]; exact hZ 16384 (List.mem_singleton_self _)
-  refine WP.seq (WP.mono (main_ok hc h9 hp hw H (hD A hAn) (hAd A hAn) hs hA (by omega) hz F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
+  refine WP.seq (WP.mono (main_ok hc h9 hp hw hk H (hD A hAn) (hAd A hAn) hs hA (by omega) hz F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
   have F1 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc (Nat.le_of_eq h9) A.n) k1.mem
   refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
   have k := k1.trans (Part.of K.gpr (by rw [h9]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
@@ -173,7 +175,7 @@ theorem ecdh_with (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch
     ∃ t s', Exec isa (Cfg.exchangeWith p521 (P521Window.multiply p521 D Ad)) s t s' ∧ abiPreserved s s' ∧ ecdhAArch64W.post s s' := by
   have hc := p521_ok hI
   have hm : Ecdh.AArch64.MulOkX p521 (P521Window.multiply p521 D Ad) [16384] :=
-    Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) (crv hL hO hc.am3) hK (hD (crv hL hO hc.am3)) (hAd (crv hL hO hc.am3))
+    Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) Window.table_v25 (crv hL hO hc.am3) hK (hD (crv hL hO hc.am3)) (hAd (crv hL hO hc.am3))
   obtain ⟨hrd, hwr, hrest⟩ := hs
   have hcv : Covers [⟨s.gpr .x0, 66⟩, ⟨s.gpr .x3, 8192⟩, ⟨s.gpr .x3, 16384⟩] s.wr := by
     rw [hwr]
