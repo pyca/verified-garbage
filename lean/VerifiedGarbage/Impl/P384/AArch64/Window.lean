@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.P384.AArch64.Field
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521
+public import VerifiedGarbage.Impl.P384.AArch64.DblCode
 
 /-! # P-384's scalar multiplication on AArch64, not in Montgomery's form -/
 
@@ -48,12 +49,8 @@ def maddS (x y : Nat) : List Step := [
   ⟨.wmul, 8, 1, 3⟩,     -- w = Y c
   ⟨.mulw, 1, 4, 5⟩]     -- Y = r t + w
 
-/-- Steps as a function. -/
-def stepsFn (name : String) (ss : List Step) : Prog isa :=
-  .call name <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <| .seq (steps ss) (.block [.umov .x .x30 .v31 0])
-
-/-- The accumulator doubled. -/
-def dbl1 : Prog isa := stepsFn "vg_p384_plain_double" dblS
+/-- The accumulator doubled: `dblS`'s operations as one block (`DblCode.double`). -/
+def dbl1 : Prog isa := .call "vg_p384_plain_double" (.block DblCode.double)
 
 /-! ## Slots -/
 

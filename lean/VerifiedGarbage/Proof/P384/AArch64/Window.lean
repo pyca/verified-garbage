@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.P384.AArch64.Steps
+public import VerifiedGarbage.Proof.P384.AArch64.Double
 public import VerifiedGarbage.Impl.P384.AArch64.Window
 public import VerifiedGarbage.Proof.Fe58.AArch64.P521
 public import VerifiedGarbage.Proof.Weierstrass.OddWin
@@ -238,25 +239,6 @@ include H
 theorem steps_fe (ss : List Step) {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hB : Bd V m) (hs : (V.all okN && okSs V ss) = true) :
     T b (steps ss) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev C.p m' n = evs (hf C) (ev C.p m) ss n) ∧ Kp stepR (wrSs ss) m m' :=
   steps_ev H.p (half_ok H) ss h0 hB hs
-
-theorem stepsFn_ok {name : String} (ss : List Step) {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hB : Bd V m) (hs : (V.all okN && okSs V ss) = true) :
-    T b (stepsFn name ss) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev C.p m' n = evs (hf C) (ev C.p m) ss n) ∧ Kv stepR [.v31] (wrSs ss) m m' := by
-  refine T.call fun n gn vn wn => ?_
-  refine T.seq (T.cons (VG.Proof.Fe58.AArch64.ins_ex (by decide)) (T.nil ?_))
-  have k1 := VG.Proof.Fe58.AArch64.kv_setV n .v31 (setLane (n.v .v31) 64 0 (n.g .x30))
-  generalize hm1 : n.setV .v31 (setLane (n.v .v31) 64 0 (n.g .x30)) = m1 at k1
-  have s1 : m1.w = m.w := by rw [← hm1, ← wn]; rfl
-  refine T.seq (T.mono (steps_fe H ss (V := V) ((k1.g _ (by simp)).trans ((gn _ (by decide) (by decide) (by decide)).trans h0)) (fun i hi h8 => sl_congr s1 ▸ hB i hi h8) hs) fun m2 ⟨b2, e2, k2⟩ => ?_)
-  refine T.run (m' := m2.set .x30 ((m2.v .v31).extractLsb' 0 64)) rfl ⟨?_, b2, fun i hi => ?_, ?_⟩
-  · show (m2.v .v31).extractLsb' (64 * 0) 64 = n.g .x30
-    rw [k2.v, ← hm1]
-    simp only [M.setV, ite_true]
-    exact extract_setLane64 _ _ (by decide) (by decide)
-  · rw [← show ev C.p m1 = ev C.p m from funext fun i => congrArg (Fin.ofNat C.p) (sl_congr s1)]
-    exact e2 i hi
-  · have k0 : Kv stepR [.v31] (wrSs ss) m m1 := ⟨fun r hr => (k1.g r (by simp)).trans (gn r (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide)) fun e => hr (by rw [e]; decide)),
-      fun r hr => (k1.v r hr).trans (by rw [vn]), fun i _ => (k1.w i id).trans (by rw [wn])⟩
-    exact (k0.trans (k2.kv []) (fun _ h => h) (by simp) fun _ h => h).trans ((VG.Proof.Fe58.AArch64.kp_set _ _ _).kv []) (by decide) (by simp) fun _ h => absurd h id
 
 end
 
@@ -928,12 +910,12 @@ theorem tfwdW_ok {w : Nat} (hT : TOk w) {P : Point C} (hP : onCurve C P = true) 
     by_cases e : n = 32
     · subst e; exact Nat.le_of_lt l2
     · rw [s2 n h8 (by omega)]; exact b1 n (by simp only [List.mem_cons]; omega) h8
-  refine T.seq (T.mono (stepsFn_ok H dblS ((k2.g _ (by decide)).trans ((k1.g _ (by decide)).trans h0)) B2 (by decide)) fun m3 ⟨b3, e3, k3⟩ => ?_)
+  refine T.seq (T.mono (dbl1_ok H.p (half_ok H) ((k2.g _ (by decide)).trans ((k1.g _ (by decide)).trans h0)) B2 (by decide)) fun m3 ⟨b3, e3, k3⟩ => ?_)
   refine T.seq (T.mono (steps_fe H (fwdS w) (V := [0, 1, 2, 4, 13, 32]) ((k3.g _ (by decide)).trans ((k2.g _ (by decide)).trans ((k1.g _ (by decide)).trans h0)))
-    (fun n hn => b3 n ((by decide : ∀ n ∈ [0, 1, 2, 4, 13, 32], n ∈ outV [0, 1, 2, 13, 32] dblS) n hn)) hT.fok) fun m4 ⟨b4, e4, k4⟩ => ?_)
+    (fun n hn => b3 n ((by decide : ∀ n ∈ [0, 1, 2, 4, 13, 32], n ∈ dblV [0, 1, 2, 13, 32]) n hn)) hT.fok) fun m4 ⟨b4, e4, k4⟩ => ?_)
   have E0 : ∀ n ∈ outV [0, 1, 2, 4, 13, 32] (fwdS w), ev C.p m4 n = evs (hf C) (evs (hf C) (ev C.p m2) dblS) (fwdS w) n := fun n hn => by
     rw [e4 n hn]
-    exact evs_congr (V := [0, 1, 2, 4, 13, 32]) ((Bool.and_eq_true _ _).mp hT.fok).2 (fun n hn => e3 n ((by decide : ∀ n ∈ [0, 1, 2, 4, 13, 32], n ∈ outV [0, 1, 2, 13, 32] dblS) n hn)) n hn
+    exact evs_congr (V := [0, 1, 2, 4, 13, 32]) ((Bool.and_eq_true _ _).mp hT.fok).2 (fun n hn => e3 n ((by decide : ∀ n ∈ [0, 1, 2, 4, 13, 32], n ∈ dblV [0, 1, 2, 13, 32]) n hn)) n hn
   have g2 (n : Nat) (h : n ≠ 8) (h' : n < 32) : ev C.p m2 n = ev C.p m1 n := ev_w (s2 n h h')
   have q1 : evs (hf C) (ev C.p m2) (dblS ++ dbluS ++ (List.range w).flatMap zadduS) 13 = ev C.p m 13 :=
     (evs_keep hT.k13).trans ((g2 13 (by decide) (by decide)).trans (ev_w (s1 13 (by decide) (by decide))))
@@ -1124,7 +1106,7 @@ theorem Tb.w {P : Point C} {m m' : M} (t : Tb P m) (h : ∀ i, 78 ≤ i → m'.w
 theorem dblP {P : Point C} (hP : onCurve C P = true) {m : M} (h0 : m.g .x0 = b) (hB : Bd [0, 1, 2] m) {V : Prop} {k : Nat}
     (h : V → InvJ C (ev C.p m 0) (ev C.p m 1) (ev C.p m 2) (mul k P)) :
     T b dbl1 m fun m' => Bd [0, 1, 2] m' ∧ (V → InvJ C (ev C.p m' 0) (ev C.p m' 1) (ev C.p m' 2) (mul (2 * k) P)) ∧ Kv stepR [.v31] (blw 60) m m' :=
-  T.mono (stepsFn_ok H dblS h0 hB (by decide)) fun m' ⟨b1, e1, k1⟩ => ⟨fun n hn => b1 n ((by decide : ∀ n ∈ [0, 1, 2], n ∈ outV [0, 1, 2] dblS) n hn), fun hv => by
+  T.mono (dbl1_ok H.p (half_ok H) h0 hB (by decide)) fun m' ⟨b1, e1, k1⟩ => ⟨fun n hn => b1 n ((by decide : ∀ n ∈ [0, 1, 2], n ∈ dblV [0, 1, 2]) n hn), fun hv => by
     rw [e1 0 (by decide), e1 1 (by decide), e1 2 (by decide)]
     have := dblS_pt H.law H.am3 (half_ok H) (H.law.onCurve_mul hP _) (h hv)
     rwa [H.law.add_mul_mul hP, ← Nat.two_mul] at this, (Kv.refl stepR [.v31] (blw 60) m).trans k1 (fun _ h => h) (fun _ h => h) (wrSs_blw (n := 10) (by decide))⟩
