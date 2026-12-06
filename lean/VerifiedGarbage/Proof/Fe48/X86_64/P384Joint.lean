@@ -1419,17 +1419,47 @@ theorem jwindow_inline (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2 ri u
         (.seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) (.ite .e win.inline (.block []))))))) := by
   rw [← jointPrep_inline (c := c)]; rfl
 
-theorem jwindow_ok (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hA : JointAddLayout c size) (hN : JointInitLayout c size)
+/-- The working space the loop in scalar code (`Joint.window`) writes. -/
+def winW (c : Joint.Cfg) : List (Nat × Nat) :=
+  (jointInitWork c ++ jointWork c).map (·, 8 * c.K.M.n) ++ [(c.K.M.tmp, 8 * c.K.M.n)]
+
+/-- What the loop in scalar code `win` that `jwindow` runs where the vectors leave `Z` zero
+does: from the field and the scalars' digits, `[u]G + [v]Q` in `R`. -/
+def WinOk (c : Joint.Cfg) (base T : Addr) (size u v : Nat) {G : Point Cv} (Q : Point Cv)
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (win : Prog isa) : Prop :=
+  ∀ s, Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) (tmv Cv c.K.M.n base s) s →
+    JointWindowInput c Cv base T size u v Q row s →
+    WP isa win.inline s fun t => JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (winW c) s.mem t.mem
+
+/-- The timing of the loop in scalar code `win`: two runs from the same scalars take the same
+branches and addresses. -/
+def WinCT (c : Joint.Cfg) (base T : Addr) (size u v : Nat) {G : Point Cv} (Q : Point Cv)
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (win : Prog isa) : Prop :=
+  ∀ E : Nat → Fe Cv, RelCT isa (fun s t => FieldPair c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E s t ∧
+      JointWindowInput c Cv base T size u v Q row s ∧ JointWindowInput c Cv base T size u v Q row t) win.inline
+    fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base
+
+/-- The joint loop, `Joint.window`. -/
+theorem winOk_window (hA : JointAddLayout c size) (hN : JointInitLayout c size) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
+    (hC : Law Cv) {double : Prog isa} (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double) (hOne : c.K.one < Cv.p)
+    (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
+    (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hZ : c.coZ = true → PrimeOrder Cv ∧ 17 ≤ Cv.n ∧ AM3 Cv)
+    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c) : WinOk c base T size u v Q row (Joint.window c double) :=
+  fun _ hi hw => WP.mono (jointMulWindow_ok hA hN hp hC hd hD hOne hOneVal hG hQ hZ hu hv hi hw) fun _ ⟨kt, ct, _⟩ =>
+    ⟨⟨ct.field.scr, ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.point⟩,
+      kt.unch⟩
+
+theorem jwindow_ok (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hN : JointInitLayout c size)
     (hP : JointPrepLayout c size srcU srcV) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
-    (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) {inv double : Prog isa} (hri : ri < Cv.p)
+    (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) {inv win : Prog isa} (hri : ri < Cv.p)
     (hri' : toM Cv.p (2 ^ (64 * c.K.M.n)) ri = toM Cv.p (2 ^ (64 * c.K.M.n)) 1 * toM Cv.p (2 ^ (64 * c.K.M.n)) 1)
     (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) (hrb : limbWords ri < 2 ^ (64 * 8))
     (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
-    (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double) (hOne : c.K.one < Cv.p) (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
-    (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hZ : c.coZ = true → PrimeOrder Cv ∧ 17 ≤ Cv.n ∧ AM3 Cv)
+    (hW : WinOk c base T size u v Q row win)
+    (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true)
     (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c)
     (hQp : JPt c E Q) (hI : InvSpecJ J Cv base size inv IW) {s : State} (h : JSt c base T size srcU srcV u v row E s) :
-    WP isa (jwindow J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV (Joint.window c double) A).inline s fun t =>
+    WP isa (jwindow J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV win A).inline s fun t =>
       JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (jwWr J c V A) s.mem t.mem := by
   rw [jwindow_inline]
   refine WP.seq (WP.mono (jtab_ok hL hV hp hC hM3 hO h1 hri hri' hQ hQp hI h) fun a ⟨⟨ja, hT⟩, ua⟩ => ?_)
@@ -1445,11 +1475,9 @@ theorem jwindow_ok (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hA : 
     (N := 385) (B := 64 * c.K.M.n) (by rw [hL.jl.n]) (joint_sbits_lt hu) (joint_sbits_lt hv) 385 (Nat.le_refl _)
   rw [show 385 - 385 = 0 from rfl, jointPoint_zero (gw := 9)] at hpt
   refine WP.ite _ zg (fun _ => ?_) (fun hz => ?_)
-  · refine WP.mono (jointMulWindow_ok hA hN hp hC hd hD hOne hOneVal hG hQ hZ hu hv (jg.field.to_tmv (C := Cv)) jg.input) fun t ⟨kt, ct, _⟩ => ?_
-    refine ⟨⟨ct.field.scr, ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.point⟩,
-      (U.trans kt.unch).mono fun w hw => by
-        simp only [jwWr, List.mem_append, List.mem_cons] at hw ⊢
-        grind⟩
+  · refine WP.mono (hW _ (jg.field.to_tmv (C := Cv)) jg.input) fun t ⟨ft, ut⟩ => ⟨ft, (U.trans ut).mono fun w hw => by
+      simp only [jwWr, winW, List.mem_append, List.mem_cons] at hw ⊢
+      grind⟩
   · exact WP.block_nil ⟨jg.fin hC h2 hpt (of_decide_eq_false hz), U⟩
 
 end
@@ -1596,24 +1624,31 @@ theorem jloop_relCT (hk : JChecks A J c inv r2 ri) (hL : JLay J c size A) (hri :
   rw [accN_top] at this
   exact this
 
-/-- `jwindow`, in two runs from the same scalars and point. -/
-theorem jwindow_relCT (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hA : JointAddLayout c size) (hN : JointInitLayout c size)
-    (hP : JointPrepLayout c size srcU srcV) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
-    (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) {inv double : Prog isa} (hri : ri < Cv.p)
-    (hri' : toM Cv.p (2 ^ (64 * c.K.M.n)) ri = toM Cv.p (2 ^ (64 * c.K.M.n)) 1 * toM Cv.p (2 ^ (64 * c.K.M.n)) 1)
-    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) (hrb : limbWords ri < 2 ^ (64 * 8))
-    (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
-    (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double) (hOne : c.K.one < Cv.p) (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
+/-- The joint loop's timing, `Joint.window`. -/
+theorem winCT_window (hA : JointAddLayout c size) (hN : JointInitLayout c size) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
+    (hC : Law Cv) {double : Prog isa} (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double) (hOne : c.K.one < Cv.p)
+    (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hZ : c.coZ = true → PrimeOrder Cv ∧ 17 ≤ Cv.n ∧ AM3 Cv)
-    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c)
-    (hk : JChecks A J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri)
-    (hcG : JointPrepGChecks c srcU) (hcQ : JointPrepQChecks c srcV)
     (hc : JointCachedChecks c) (hf : JointFixedChecks c) (ht : JointTableChecks c)
     (hcache : ScratchCT (Joint.cacheCode c).inline) (hseed : ScratchCT (.block (Jacobian.infinity c.K c.K.R)))
     (hctr : ScratchCT (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (Joint.top c)))]))
+    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c) : WinCT c base T size u v Q row (Joint.window c double) :=
+  fun E => (jointMulWindow_relCT (base := base) (T := T) (row := row) (E := E) hA hN hp hC hd hD hOne hOneVal
+    hG hQ hZ hc hf ht hcache hseed hctr hu hv).mono (fun _ _ h => h) fun _ _ h => ⟨h.2.1.field.scr.rdi, h.2.2.1.field.scr.rdi⟩
+
+/-- `jwindow`, in two runs from the same scalars and point. -/
+theorem jwindow_relCT (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hN : JointInitLayout c size)
+    (hP : JointPrepLayout c size srcU srcV) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
+    (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) {inv win : Prog isa} (hri : ri < Cv.p)
+    (hri' : toM Cv.p (2 ^ (64 * c.K.M.n)) ri = toM Cv.p (2 ^ (64 * c.K.M.n)) 1 * toM Cv.p (2 ^ (64 * c.K.M.n)) 1)
+    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) (hrb : limbWords ri < 2 ^ (64 * 8))
+    (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
+    (hQ : onCurve Cv Q = true)
+    (hk : JChecks A J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri)
+    (hcG : JointPrepGChecks c srcU) (hcQ : JointPrepQChecks c srcV) (hW : WinCT c base T size u v Q row win)
     (hQp : JPt c E Q) (hI : InvSpecJ J Cv base size inv IW) :
     RelCT isa (fun s t => JSt c base T size srcU srcV u v row E s ∧ JSt c base T size srcU srcV u v row E t)
-      (jwindow J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV (Joint.window c double) A).inline
+      (jwindow J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV win A).inline
       (fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) := by
   rw [jwindow_inline]
   have d1 {I : State → Prop} (hi : ∀ s, I s → Scr s base size) (s t : State) (hs : I s) (ht : I t) : ∀ r ∈ [Reg.rdi], s.gpr r = t.gpr r := by
@@ -1637,9 +1672,7 @@ theorem jwindow_relCT (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hA
   refine RelCT.ite (fun s t h => ?_) ?_ ?_
   · show s.zf = t.zf
     exact h.1.2.trans h.2.2.symm
-  · exact (jointMulWindow_relCT (base := base) (T := T) (row := row) (E := E) hA hN hp hC hd hD hOne hOneVal
-      hG hQ hZ hc hf ht hcache hseed hctr hu hv).mono (fun s t h => ⟨⟨h.1.1.1.field, h.1.2.1.field⟩, h.1.1.1.input, h.1.2.1.input⟩)
-      (fun s t h => ⟨h.2.1.field.scr.rdi, h.2.2.1.field.scr.rdi⟩)
+  · exact (hW E).mono (fun s t h => ⟨⟨h.1.1.1.field, h.1.2.1.field⟩, h.1.1.1.input, h.1.2.1.input⟩) fun _ _ h => h
   · exact RelCT.block_nil fun s t h => ⟨h.1.1.1.field.scr.rdi, h.1.2.1.field.scr.rdi⟩
 
 end

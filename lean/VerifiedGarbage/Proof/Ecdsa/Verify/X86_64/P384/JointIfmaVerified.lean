@@ -68,11 +68,52 @@ open VG.Proof.Ecdh.X86_64.P384 (eV)
 
 variable {A : Impl.Fe48.X86_64.Vec}
 
-/-- The points' code, with its calls inlined but those of the products. -/
+/-- The points' code, with its calls inlined but those of the products: where the vectors
+leave `Z` zero, the baseline verification's loop over the digits (`windowP384`). -/
 abbrev points384VecI (A : Impl.Fe48.X86_64.Vec) : Prog isa :=
   jwindow (jwQO p384x) publicJointAdxF (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
     (2 * (2 ^ (64 * publicJointAdxF.K.M.n) * 2 ^ (64 * publicJointAdxF.K.M.n)) % Cv.p) rInv
-    (p384vx.sl U) (p384vx.sl V) (Joint.window publicJointAdxF (jointDoubleAdx publicJointAdxF.K)) A
+    (p384vx.sl U) (p384vx.sl V) (Joint.window publicJointF (jointDouble publicJointF.K)) A
+
+/-- `c` with or without BMI2 and ADX in its products (`Mod.adx`), which change none of its layout. -/
+abbrev withAdx (c : Joint.Cfg) (b : Bool) : Joint.Cfg := { c with K := { c.K with M := { c.K.M with adx := b } } }
+
+theorem publicJointAdxF_false : withAdx publicJointAdxF false = publicJointF := by kernel_rfl
+
+section
+variable {c c' : Joint.Cfg} {b : Bool} {base T : Addr} {size u v : Nat} {G Q : Point Cv} {win : Prog isa}
+
+theorem inv_withAdx (b : Bool) {E : Nat → Fe Cv} {s : State}
+    (h : Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E s) :
+    Weierstrass.X86_64.Inv (withAdx c b).K.M base size Cv.p (· ∈ nafSlots (withAdx c b).K) (winRo (withAdx c b).K) E s :=
+  ⟨h.scr, h.mod.adx b, h.sl, h.lt, h.val⟩
+
+theorem input_withAdx (b : Bool) {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {s : State}
+    (h : JointWindowInput c Cv base T size u v Q row s) : JointWindowInput (withAdx c b) Cv base T size u v Q row s :=
+  ⟨h.point, h.affine, h.zero, h.peer, h.generator, h.external⟩
+
+/-- `WinOk` of the loop with the products of `withAdx c b`, for `c`. -/
+theorem winOk_withAdx (hc : withAdx c b = c')
+    (H : ∀ row : JointGeneratorRow c'.K.M.n Cv G (jointGTop c'), u < 2 ^ Joint.sbits c' → v < 2 ^ Joint.sbits c' →
+      Fe48.X86_64.P384.WinOk c' base T size u v Q row win)
+    {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c) :
+    Fe48.X86_64.P384.WinOk c base T size u v Q row win := by
+  subst hc
+  intro s hi hw
+  exact WP.mono (H row hu hv s (inv_withAdx b hi) (input_withAdx b hw)) fun _ ⟨f, un⟩ => ⟨⟨f.scr, f.x, f.z, f.point⟩, un⟩
+
+/-- `WinCT` of the loop with the products of `withAdx c b`, for `c`. -/
+theorem winCT_withAdx (hc : withAdx c b = c')
+    (H : ∀ row : JointGeneratorRow c'.K.M.n Cv G (jointGTop c'), u < 2 ^ Joint.sbits c' → v < 2 ^ Joint.sbits c' →
+      Fe48.X86_64.P384.WinCT c' base T size u v Q row win)
+    {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c) :
+    Fe48.X86_64.P384.WinCT c base T size u v Q row win := by
+  subst hc
+  intro E
+  exact (H row hu hv E).mono (fun _ _ h => ⟨⟨inv_withAdx b h.1.1, inv_withAdx b h.1.2⟩, input_withAdx b h.2.1, input_withAdx b h.2.2⟩)
+    fun _ _ h => h
+
+end
 
 /-- The working space. -/
 theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384vx.sl U) (p384vx.sl V) (eV A) A where
@@ -132,6 +173,37 @@ theorem jw_start {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx s₀
       (sv p384vx (s₀.gpr .rcx) s V) (jointCombRow hc hL hG) (tmv Cv publicJointAdxF.K.M.n (s₀.gpr .rcx) s) s :=
   ⟨jointMid_field hc rfl (by decide +kernel) h, jointMid_generator hc hL hG rfl hp h, rfl, rfl, jw_gtab hp h⟩
 
+include hI hO in
+/-- The baseline's loop over the digits, from where the code in vectors leaves it. -/
+theorem winOk_base {base T : Addr} {u v : Nat} {Q : Point Cv}
+    {row : JointGeneratorRow publicJointF.K.M.n Cv (G Cv) (jointGTop publicJointF)} (hQ : onCurve Cv Q = true)
+    (hu : u < 2 ^ Joint.sbits publicJointF) (hv : v < 2 ^ Joint.sbits publicJointF) :
+    Fe48.X86_64.P384.WinOk publicJointF base T size u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
+  have hcc := p384v_ok hI
+  have hc := hcc.toBaseCfgOk
+  have hm : UnitMod p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) := unitMod_pow_two hc.p_odd _
+  have hone : publicJointF.K.one < p384v.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384v.C.p))
+  have honeval : toM p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) publicJointF.K.one = 1 := toM_mont_one hc rfl
+  exact Fe48.X86_64.P384.winOk_window joint_add_layout joint_init_layout hm hL (hcc.jdbl hL)
+    (joint_doubler hcc hL) hone honeval hc.onG hQ
+    (fun _ => ⟨hO, by decide, hcc.am3⟩) hu hv
+
+include hI hO in
+/-- Its timing. -/
+theorem winCT_base {base T : Addr} {u v : Nat} {Q : Point Cv}
+    {row : JointGeneratorRow publicJointF.K.M.n Cv (G Cv) (jointGTop publicJointF)} (hQ : onCurve Cv Q = true)
+    (hu : u < 2 ^ Joint.sbits publicJointF) (hv : v < 2 ^ Joint.sbits publicJointF) :
+    Fe48.X86_64.P384.WinCT publicJointF base T size u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
+  have hcc := p384v_ok hI
+  have hc := hcc.toBaseCfgOk
+  have hm : UnitMod p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) := unitMod_pow_two hc.p_odd _
+  have hone : publicJointF.K.one < p384v.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384v.C.p))
+  have honeval : toM p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) publicJointF.K.one = 1 := toM_mont_one hc rfl
+  have checks := joint_mul_checks
+  exact Fe48.X86_64.P384.winCT_window joint_add_layout joint_init_layout hm hL (hcc.jdbl hL)
+    (joint_doubler hcc hL) hone honeval hc.onG hQ
+    (fun _ => ⟨hO, by decide, hcc.am3⟩) checks.cached checks.fixed checks.table checks.cache checks.seed checks.counter hu hv
+
 include hT hI hO
 
 /-- `R = [u]G + [v]Q` from the verifier's scalars. -/
@@ -146,18 +218,18 @@ theorem points384_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx 
   have hm : UnitMod p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) := unitMod_pow_two hc.p_odd _
   have r1 := Fe48.X86_64.P384.toM_ri hm (ri := rInv) (by decide +kernel)
   have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := rInv) (by decide +kernel)
-  have hone : publicJointAdxF.K.one < p384vx.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384vx.C.p))
-  have honeval : toM p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) publicJointAdxF.K.one = 1 := toM_mont_one hc rfl
   have nlt : p384vx.C.n < 2 ^ Joint.sbits publicJointAdxF := n_ltJ hc rfl rfl
   have mp := mid_pt (j := publicJointAdxF) hc hL rfl h hq
   have st := jw_start hL hp h hG hc
   have iv := Ecdh.X86_64.P384.invSpecJO (p384x_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
   have ul := Nat.lt_trans h.u_lt nlt
   have vl := Nat.lt_trans h.v_lt nlt
-  refine WP.mono (Fe48.X86_64.P384.jwindow_ok (jw_lay hI) Ecdh.X86_64.P384.vW joint_adx_add_layout joint_adx_init_layout joint_adx_prep_layout hm hL
+  have hW := winOk_withAdx publicJointAdxF_false (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (size := size) (Q := Q)
+    (win := Joint.window publicJointF (jointDouble publicJointF.K))
+    (fun row hu hv => winOk_base hL hI hO hQ hu hv) (row := jointCombRow hc hL hG) ul vl
+  refine WP.mono (Fe48.X86_64.P384.jwindow_ok (jw_lay hI) Ecdh.X86_64.P384.vW joint_adx_init_layout joint_adx_prep_layout hm hL
     hcc.am3 hO (by decide +kernel) (by decide +kernel) (by decide +kernel) r1 r2
-    (by decide +kernel) (by decide +kernel) (hcc.jdbl hL) (joint_adx_doubler hcc hL) hone honeval hc.onG hQ (fun _ => ⟨hO, by decide, hcc.am3⟩)
-    ul vl mp iv st) fun t ⟨ft, ut⟩ => ?_
+    (by decide +kernel) (by decide +kernel) hW hc.onG hQ ul vl mp iv st) fun t ⟨ft, ut⟩ => ?_
   exact jfin_post hc rfl jw_frame h ft ut
 
 /-- `jwindow` leaks only the public verification inputs. -/
@@ -172,8 +244,6 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
   have hm : UnitMod p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) := unitMod_pow_two hc.p_odd _
   have r1 := Fe48.X86_64.P384.toM_ri hm (ri := rInv) (by decide +kernel)
   have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := rInv) (by decide +kernel)
-  have hone : publicJointAdxF.K.one < p384vx.C.p := Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p384vx.C.p))
-  have honeval : toM p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) publicJointAdxF.K.one = 1 := toM_mont_one hc rfl
   have nlt : p384vx.C.n < 2 ^ Joint.sbits publicJointAdxF := n_ltJ hc rfl rfl
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.regs.rf.1 .rcx (by decide)
   have ht' : Mid p384vx t₀ (s₀.gpr .rcx) h t := by rw [base]; exact ht
@@ -197,16 +267,17 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
   have tabT : GTab publicJointAdxF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size t := by
     rw [base, pub.sym]
     exact jw_gtab pt ht
-  have checks := joint_adx_mul_checks
   have mp := mid_pt (j := publicJointAdxF) hc hL rfl hs rep
   have iv := Ecdh.X86_64.P384.invSpecJO (p384x_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
   have ul := Nat.lt_trans hs.u_lt nlt
   have vl := Nat.lt_trans hs.v_lt nlt
-  obtain ⟨trace, post⟩ := Fe48.X86_64.P384.jwindow_relCT (jw_lay hI) Ecdh.X86_64.P384.vW joint_adx_add_layout joint_adx_init_layout joint_adx_prep_layout hm hL
+  have hW := winCT_withAdx publicJointAdxF_false (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (size := size) (Q := Q)
+    (win := Joint.window publicJointF (jointDouble publicJointF.K))
+    (fun row hu hv => winCT_base hL hI hO hQ hu hv) (row := jointCombRow hc hL hG) ul vl
+  obtain ⟨trace, post⟩ := Fe48.X86_64.P384.jwindow_relCT (jw_lay hI) Ecdh.X86_64.P384.vW joint_adx_init_layout joint_adx_prep_layout hm hL
     hcc.am3 hO (by decide +kernel) (by decide +kernel) r1 r2
-    (by decide +kernel) (by decide +kernel) (hcc.jdbl hL) (joint_adx_doubler hcc hL) hone honeval hc.onG hQ (fun _ => ⟨hO, by decide, hcc.am3⟩)
-    ul vl jw_checks checks.prepG checks.prepQ checks.cached checks.fixed checks.table checks.cache
-    checks.seed checks.counter mp iv _ _ _ _ _ _
+    (by decide +kernel) (by decide +kernel) hQ jw_checks (fastGenerator16_adx_checks : JointPrepGChecks publicJointAdxF (p384vx.sl U))
+    (fastPeer_adx_checks : JointPrepQChecks publicJointAdxF (p384vx.sl V)) hW mp iv _ _ _ _ _ _
     ⟨js, ⟨fields.2, genT, u, v, tabT⟩⟩ es et
   refine ⟨trace, Taint.agree_ofRegs fun r hr => ?_⟩
   rw [List.mem_singleton] at hr; subst hr

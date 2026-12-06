@@ -1,13 +1,13 @@
 module
 
-public import VerifiedGarbage.Proof.P384.X86_64.JointPartsLitAdx
+public import VerifiedGarbage.Proof.P384.X86_64.JointPartsLit
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86_64.Ifma
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.P384Literals
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
-meta import VerifiedGarbage.Proof.P384.X86_64.JointPartsLitAdx
+meta import VerifiedGarbage.Proof.P384.X86_64.JointPartsLit
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86_64.Ifma
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.P384Literals
 meta import VerifiedGarbage.Proof.Framework.Lit

@@ -40,10 +40,11 @@ def jointVerifyP384Erased : Prog isa := Code.erase jointVerifyP384
 
 materialize_shared jointVerifyP384Erased
 
-/-- `InlineOkN`, calls nested three deep (the additions call the end of the
-addition, `vg_p384_jac_add_tail`, which calls `vg_p384_mul_mod_p`). -/
-theorem jointVerifyP384_inlineOk : jointVerifyP384.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP384Erased.InlineOkN 3 = true by lit_decide)
+/-- `InlineOkN`, calls nested four deep (the loop over the digits, `vg_p384_joint`, calls
+the additions, which call the end of the addition, `vg_p384_jac_add_tail`, which calls
+`vg_p384_mul_mod_p`). -/
+theorem jointVerifyP384_inlineOk : jointVerifyP384.InlineOkN 4 = true :=
+  Code.inlineOkN_of_erase (show jointVerifyP384Erased.InlineOkN 4 = true by lit_decide)
 
 /-- The code the proofs run: `jointVerifyP384` with the additions' end inline
 (`publicJointF`), which is `jointVerifyP384` inlined at every depth. -/
