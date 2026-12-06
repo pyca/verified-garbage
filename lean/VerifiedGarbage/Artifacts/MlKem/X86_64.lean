@@ -5,9 +5,11 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Spec.MlKem.Contract1024
+public import VerifiedGarbage.Spec.MlKem.Matrix
 import VerifiedGarbage.Impl.MlKem.X86_64.Fn
 import VerifiedGarbage.Proof.MlKem.X86_64.CheckEkScrub
 import VerifiedGarbage.Proof.MlKem.X86_64.KemScrub
+import VerifiedGarbage.Proof.MlKem.X86_64.MatrixScrub
 import VerifiedGarbage.Proof.Variants.MlKemSample4.X86_64
 import VerifiedGarbage.Proof.Variants.Zeroize.X86_64
 import VerifiedGarbage.Proof.Framework.SpecApis
@@ -58,6 +60,18 @@ def artifacts (v : Sample4Impl) (z : ZeroizeImpl) : List (Artifact X86_64.target
     verified := Proof.MlKem.X86_64.KemScrub.decaps_scrubbed v z
     publicOutOk := Proof.MlKem.X86_64.KemScrub.decaps_public v z
     spSafe := Proof.MlKem.X86_64.KemScrub.decaps_spSafe v z },
+  Spec.MlKem.keyGenMatrixApi.artifact X86_64.target {
+    suffix := Proof.MlKem.X86_64.Wipe.suffix v z
+    code := Impl.MlKem.X86_64.Fn.keyGenM (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_public v z
+    spSafe := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_spSafe v z },
+  Spec.MlKem.decapsMatrixApi.artifact X86_64.target {
+    suffix := Proof.MlKem.X86_64.Wipe.suffix v z
+    code := Impl.MlKem.X86_64.Fn.decapsM (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_public v z
+    spSafe := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_spSafe v z },
   Spec.MlKem1024.keyGenApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
     code := Impl.MlKem.X86_64.Fn.keyGen1024 (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
@@ -81,6 +95,18 @@ def artifacts (v : Sample4Impl) (z : ZeroizeImpl) : List (Artifact X86_64.target
     code := Impl.MlKem.X86_64.Fn.decaps1024 (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
     verified := Proof.MlKem.X86_64.KemScrub.decaps1024_scrubbed v z
     publicOutOk := Proof.MlKem.X86_64.KemScrub.decaps1024_public v z
+    spSafe := Proof.MlKem.X86_64.KemScrub.decaps1024_spSafe v z },
+  Spec.MlKem1024.keyGenMatrixApi.artifact X86_64.target {
+    suffix := Proof.MlKem.X86_64.Wipe.suffix v z
+    code := Impl.MlKem.X86_64.Fn.keyGen1024 (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_public v z
+    spSafe := Proof.MlKem.X86_64.KemScrub.keyGen1024_spSafe v z },
+  Spec.MlKem1024.decapsMatrixApi.artifact X86_64.target {
+    suffix := Proof.MlKem.X86_64.Wipe.suffix v z
+    code := Impl.MlKem.X86_64.Fn.decaps1024 (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_public v z
     spSafe := Proof.MlKem.X86_64.KemScrub.decaps1024_spSafe v z }]
 
 end VG.Artifacts.MlKem.X86_64.MlKemSample4Zeroize

@@ -96,6 +96,81 @@ theorem ERT16.redR {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {s : State} 
     VecReducedW 16 s.mem (pa s (sc K.oR)) (2 * K.L.k + 1) := fun N hN => by
   rw [KeyGen16.sc_w16]; exact (h.rr N hN).1
 
+/-- After the outputs of `PRF₂` and the first `n` of `y ‖ e₁ ‖ e₂`, as `u16`s,
+with the entries `a i j` of a matrix as `u16`s from `Ap`. -/
+structure EA16 (K : Kem16) (C : Ctx rbs wbs) (E Ap : Ptr) (a : Nat → Nat → Poly) (ek m r : List Byte) (n : Nat)
+    (s : State) : Prop where
+  i : EIn K.L C E ek m r s
+  r15 : s.gpr .r15 = 1
+  mat : ∀ e < K.L.k * K.L.k, PolyIsW 16 s.mem (pa s (Ap.1, Ap.2 + 512 * e)) (a (e / K.L.k) (e % K.L.k))
+  prf : ∀ N < 2 * K.L.k + 1, bytesAt s.mem (pa s (prfO K N)) 128 = prf 2 r (BitVec.ofNat 8 N)
+  rr : ∀ N < n, PolyIsW 16 s.mem (pa s (rP K N)) (cbd r N)
+
+/-- What `vg_mlkem*_kpke_encrypt` needs, with the matrix from `Ap`: `EA16`
+with all of `y ‖ e₁ ‖ e₂`, wherever the outputs of `PRF₂` were. -/
+structure EAT16 (K : Kem16) (C : Ctx rbs wbs) (E Ap : Ptr) (a : Nat → Nat → Poly) (ek m r : List Byte)
+    (s : State) : Prop where
+  i : EIn K.L C E ek m r s
+  r15 : s.gpr .r15 = 1
+  mat : ∀ e < K.L.k * K.L.k, PolyIsW 16 s.mem (pa s (Ap.1, Ap.2 + 512 * e)) (a (e / K.L.k) (e % K.L.k))
+  rr : ∀ N < 2 * K.L.k + 1, PolyIsW 16 s.mem (pa s (rP K N)) (cbd r N)
+
+variable (K) in
+/-- The call of `vg_mlkem*_kpke_encrypt` with the matrix from `Ap`, in the
+layout, keeping the context. -/
+def tailChkA (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E Cp Ap : Ptr) : Bool :=
+  keChk bs wbs K.L Cp Ap E (sc K.oR) (sc oM) (sc K.oZ) && chk (keW K Cp)
+
+variable (K) in
+theorem tailChk_eq (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E Cp : Ptr) :
+    tailChk K bs wbs chk E Cp = tailChkA K bs wbs chk E Cp (sc K.oA) := rfl
+
+/-- Polynomial `e` from `p`, 512 bytes each. -/
+theorem pa_poly (s : State) (p : Ptr) (e : Nat) :
+    pa s (p.1, p.2 + 512 * e) = pa s p + BitVec.ofNat 64 (32 * 16 * e) := by
+  simp only [pa]
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 32 * 16 * e = 512 * e by omega_using []]
+
+theorem EA16.toT {C : Ctx rbs wbs} {E Ap : Ptr} {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
+    (h : EA16 K C E Ap a ek m r (2 * K.L.k + 1) s) : EAT16 K C E Ap a ek m r s :=
+  ⟨h.i, h.r15, h.mat, h.rr⟩
+
+theorem EAT16.redA {C : Ctx rbs wbs} {E Ap : Ptr} {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
+    (h : EAT16 K C E Ap a ek m r s) : VecReducedW 16 s.mem (pa s Ap) (K.L.k * K.L.k) := fun e he => by
+  rw [← pa_poly]; exact (h.mat e he).1
+
+theorem EAT16.redR {C : Ctx rbs wbs} {E Ap : Ptr} {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
+    (h : EAT16 K C E Ap a ek m r s) : VecReducedW 16 s.mem (pa s (sc K.oR)) (2 * K.L.k + 1) := fun N hN => by
+  rw [KeyGen16.sc_w16]; exact (h.rr N hN).1
+
+/-- The ciphertext with the matrix `a` from `Ap`, to `Cp`. -/
+theorem tail_okA (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
+    (hCp : Cp.1 ∈ calleeSaved)
+    (hc : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
+    (h : EAT16 K C E Ap a ek m r s) :
+    WP isa (K.L.kpkeEncAt M Cp Ap E (sc K.oR) (sc oM) (sc K.oZ)) s fun s' => PPostB s s' (keW K Cp) ∧
+      C.Out s' ∧ s'.gpr .r15 = 1 ∧ bytesAt s'.mem (pa s' Cp) K.L.ctLen = KPke.ct K.L.p a ek m r := by
+  simp only [tailChkA, Bool.and_eq_true] at hc
+  have L₀ := C.lay h.i.out
+  refine WP.mono (kpkeEncAt_okL hK L₀ hAp hE rbx_na rbx_na rbx_na hc.1 h.redA h.redR) fun s' ⟨hP, hct⟩ =>
+    ⟨hP.b, C.step h.i.out hP.b hc.2, by rw [hP.cs .r15 (by decide)]; exact h.r15, ?_⟩
+  rw [hP.pa hCp, hct]
+  refine encCt_eq (fun i hi j hj => ?_) ?_ (fun N hN => ?_) h.i.m
+  · have := (h.mat (K.L.k * i + j) (ij_lt hi hj)).2
+    rw [(divmod_ij hj).1, (divmod_ij hj).2, pa_poly, show 32 * 16 * (K.L.k * i + j) = 512 * (K.L.k * i + j) by
+      omega_using []] at this
+    exact this
+  · rw [← bytesAt_take _ _ (show 384 * K.L.p.k ≤ 384 * K.L.p.k + 32 from Nat.le_add_right _ _)]
+    exact congrArg (List.take (384 * K.L.k)) h.i.ek
+  · have := (h.rr N hN).2
+    rw [rP, ← KeyGen16.sc_512] at this
+    exact this
+
+/-- `ERT16` is `EAT16` with `Â` from `scratch`. -/
+theorem ERT16.toA {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {s : State} (h : ERT16 K C E ek m r s) :
+    EAT16 K C E (sc K.oA) (aHat (rhoE K.L ek)) ek m r s :=
+  ⟨h.i, h.r15, h.mat, h.rr⟩
+
 /-- The ciphertext, to `Cp`. -/
 theorem tail_okT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved)
@@ -103,21 +178,8 @@ theorem tail_okT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE
     (h : ERT16 K C E ek m r s) :
     WP isa (K.L.kpkeEncAt M Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ)) s fun s' => PPostB s s' (keW K Cp) ∧
       C.Out s' ∧ s'.gpr .r15 = 1 ∧
-      bytesAt s'.mem (pa s' Cp) K.L.ctLen = KPke.ct K.L.p (aHat (rhoE K.L ek)) ek m r := by
-  simp only [tailChk, Bool.and_eq_true] at hc
-  have L₀ := C.lay h.i.out
-  refine WP.mono (kpkeEncAt_okL hK L₀ rbx_na hE rbx_na rbx_na rbx_na hc.1 h.redA h.redR) fun s' ⟨hP, hct⟩ =>
-    ⟨hP.b, C.step h.i.out hP.b hc.2, by rw [hP.cs .r15 (by decide)]; exact h.r15, ?_⟩
-  rw [hP.pa hCp, hct]
-  refine encCt_eq (fun i hi j hj => ?_) ?_ (fun N hN => ?_) h.i.m
-  · have := (h.mat (K.L.k * i + j) (ij_lt hi hj)).2
-    rw [(divmod_ij hj).1, (divmod_ij hj).2, aP, ← KeyGen16.sc_512] at this
-    exact this
-  · rw [← bytesAt_take _ _ (show 384 * K.L.p.k ≤ 384 * K.L.p.k + 32 from Nat.le_add_right _ _)]
-    exact congrArg (List.take (384 * K.L.k)) h.i.ek
-  · have := (h.rr N hN).2
-    rw [rP, ← KeyGen16.sc_512] at this
-    exact this
+      bytesAt s'.mem (pa s' Cp) K.L.ctLen = KPke.ct K.L.p (aHat (rhoE K.L ek)) ek m r :=
+  tail_okA hK hE rbx_na hCp hc h.toA
 
 theorem tail_ok (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved)
@@ -321,37 +383,104 @@ theorem ER0.start {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {s : State}
     (h : EB16 K C E ek m r (K.L.k * K.L.k) s) (ho : allOk K.L.k (rhoE K.L ek) (K.L.k * K.L.k)) : ER0 K C E ek m r s :=
   ⟨ho, h.i, by rw [h.m.r15, ifp ho], fun e he => h.m.mat e he _ (aHat_eq ho (div_lt_k he) (mod_lt_k he))⟩
 
-theorem prfs_ok (v : Sample4Impl) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4) (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
-    {ek m r : List Byte} {s : State} (h : ER0 K C E ek m r s) :
+variable (K) in
+/-- The checks of K-PKE.Encrypt after `Â`, with `Â` at `Ap`, but the call of
+the K-PKE function (`tailChkA`). -/
+structure RestChks (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E Ap : Ptr) : Prop where
+  prfs : prfsChk bs wbs (2 * K.L.k + 1) K.oPR (K.oW / 32) = true
+  prfsK : inKeep K.L bs chk E (prfsW (2 * K.L.k + 1) K.oPR (K.oW / 32)) = true
+  prfsA : ∀ e < K.L.k * K.L.k, keepB bs (prfsW (2 * K.L.k + 1) K.oPR (K.oW / 32)) (Ap.1, Ap.2 + 512 * e) 512 = true
+  y : ∀ N < 2 * K.L.k + 1, twoChk bs wbs (prfO K N) 128 (rP K N) 512 = true
+  yK : ∀ N < 2 * K.L.k + 1, inKeep K.L bs chk E [(rP K N, 512)] = true
+  yA : ∀ N < 2 * K.L.k + 1, ∀ e < K.L.k * K.L.k, keepB bs [(rP K N, 512)] (Ap.1, Ap.2 + 512 * e) 512 = true
+  yP : ∀ N < 2 * K.L.k + 1, ∀ N' < 2 * K.L.k + 1, keepB bs [(rP K N, 512)] (prfO K N') 128 = true
+  yR : ∀ N < 2 * K.L.k + 1, ∀ N' < N, keepB bs [(rP K N, 512)] (rP K N') 512 = true
+
+theorem EncChks.rest {bs wbs : List (Reg × Nat)} {chk : List (Ptr × Nat) → Bool} {E : Ptr}
+    (hc : EncChks K bs wbs chk E) : RestChks K bs wbs chk E (sc K.oA) :=
+  ⟨hc.prfs, hc.prfsK, hc.prfsA, hc.y, hc.yK, hc.yA, hc.yP, hc.yR⟩
+
+/-- After a matrix `a` at `Ap`. -/
+structure EA0 (K : Kem16) (C : Ctx rbs wbs) (E Ap : Ptr) (a : Nat → Nat → Poly) (ek m r : List Byte) (s : State) :
+    Prop where
+  i : EIn K.L C E ek m r s
+  r15 : s.gpr .r15 = 1
+  mat : ∀ e < K.L.k * K.L.k, PolyIsW 16 s.mem (pa s (Ap.1, Ap.2 + 512 * e)) (a (e / K.L.k) (e % K.L.k))
+
+theorem ER0.toA {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {s : State} (h : ER0 K C E ek m r s) :
+    EA0 K C E (sc K.oA) (aHat (rhoE K.L ek)) ek m r s :=
+  ⟨h.i, h.r15, h.mat⟩
+
+theorem ER16.ofA {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {n : Nat} {s : State}
+    (ok : allOk K.L.k (rhoE K.L ek) (K.L.k * K.L.k)) (h : EA16 K C E (sc K.oA) (aHat (rhoE K.L ek)) ek m r n s) :
+    ER16 K C E ek m r n s :=
+  ⟨h.i, h.r15, ok, h.mat, h.prf, h.rr⟩
+
+theorem ER16.toA {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {n : Nat} {s : State} (h : ER16 K C E ek m r n s) :
+    EA16 K C E (sc K.oA) (aHat (rhoE K.L ek)) ek m r n s :=
+  ⟨h.i, h.r15, h.mat, h.prf, h.rr⟩
+
+theorem prfs_okA (v : Sample4Impl) {C : Ctx rbs wbs} {E Ap : Ptr} (hk : K.L.k ≤ 4)
+    (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap) {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
+    (h : EA0 K C E Ap a ek m r s) :
     WP isa (v.callee.prfs 0 (2 * K.L.k + 1) K.oPR (K.oW / 32)) s fun s' =>
-      PPost s s' (prfsW (2 * K.L.k + 1) K.oPR (K.oW / 32)) ∧ ER16 K C E ek m r 0 s' := by
+      PPost s s' (prfsW (2 * K.L.k + 1) K.oPR (K.oW / 32)) ∧ EA16 K C E Ap a ek m r 0 s' := by
   have L₀ := C.lay h.i.out
   refine WP.mono (v.prfs_ok L₀ C.bs (by omega_using [hk]) hc.prfs) fun s' ⟨hP, hb⟩ => ⟨hP, h.i.keep hP.b hc.prfsK,
-    by rw [hP.cs .r15 (by decide)]; exact h.r15, h.ok, fun e he => L₀.keepPoly16 hP.b (hc.prfsA e he) (h.mat e he),
+    by rw [hP.cs .r15 (by decide)]; exact h.r15, fun e he => L₀.keepPoly16 hP.b (hc.prfsA e he) (h.mat e he),
     fun N hN => ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   rw [Top16.prfO, hP.pa rbx_cs, hb N hN, h.i.r, Nat.zero_add]
 
-theorem y_ok {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E : Ptr} (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
-    {N : Nat} (hN : N < 2 * K.L.k + 1) {ek m r : List Byte} {s : State} (h : ER16 K C E ek m r N s) :
-    WP isa (cbdN K A N) s fun s' => PPost s s' [(rP K N, 512)] ∧ ER16 K C E ek m r (N + 1) s' := by
+theorem prfs_ok (v : Sample4Impl) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4) (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
+    {ek m r : List Byte} {s : State} (h : ER0 K C E ek m r s) :
+    WP isa (v.callee.prfs 0 (2 * K.L.k + 1) K.oPR (K.oW / 32)) s fun s' =>
+      PPost s s' (prfsW (2 * K.L.k + 1) K.oPR (K.oW / 32)) ∧ ER16 K C E ek m r 0 s' :=
+  WP.mono (prfs_okA v hk hc.rest h.toA) fun _ ⟨hP, h'⟩ => ⟨hP, ER16.ofA h.ok h'⟩
+
+theorem y_okA {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E Ap : Ptr} (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
+    {N : Nat} (hN : N < 2 * K.L.k + 1) {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
+    (h : EA16 K C E Ap a ek m r N s) :
+    WP isa (cbdN K A N) s fun s' => PPost s s' [(rP K N, 512)] ∧ EA16 K C E Ap a ek m r (N + 1) s' := by
   have L₀ := C.lay h.i.out
   refine WP.mono (cbd2_16At_okL hA L₀ rbx_na (hc.y N hN)) fun s' ⟨hP, hp'⟩ => ⟨hP, h.i.keep hP.b (hc.yK N hN),
-    by rw [hP.cs .r15 (by decide)]; exact h.r15, h.ok, fun e he => L₀.keepPoly16 hP.b (hc.yA N hN e he) (h.mat e he),
+    by rw [hP.cs .r15 (by decide)]; exact h.r15, fun e he => L₀.keepPoly16 hP.b (hc.yA N hN e he) (h.mat e he),
     fun N' hN' => by rw [L₀.keepBytes hP.b (hc.yP N hN N' hN')]; exact h.prf N' hN', fun N' hN' => ?_⟩
   rcases (by omega_using [hN'] : N' < N ∨ N' = N) with hN'' | rfl
   · exact L₀.keepPoly16 hP.b (hc.yR N hN N' hN'') (h.rr N' hN'')
   · rw [h.prf N' hN, ← hP.pa rbx_cs] at hp'; exact hp'
 
+theorem y_ok {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E : Ptr} (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
+    {N : Nat} (hN : N < 2 * K.L.k + 1) {ek m r : List Byte} {s : State} (h : ER16 K C E ek m r N s) :
+    WP isa (cbdN K A N) s fun s' => PPost s s' [(rP K N, 512)] ∧ ER16 K C E ek m r (N + 1) s' :=
+  WP.mono (y_okA hA hc.rest hN h.toA) fun _ ⟨hP, h'⟩ => ⟨hP, ER16.ofA h.ok h'⟩
+
+/-- The end of K-PKE.Encrypt with the matrix `a`: `r15 = 1`, and the
+ciphertext at `Cp`. -/
+structure EOutA (K : Kem16) (C : Ctx rbs wbs) (Cp : Ptr) (a : Nat → Nat → Poly) (ek m r : List Byte) (s : State) :
+    Prop where
+  out : C.Out s
+  r15 : s.gpr .r15 = 1
+  ct : bytesAt s.mem (pa s Cp) K.L.ctLen = KPke.ct K.L.p a ek m r
+
+theorem rest_okA (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
+    (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4) (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
+    (ht : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
+    (h : EA0 K C E Ap a ek m r s) :
+    WP isa (encRestA K v.callee E Cp Ap) s (EOutA K C Cp a ek m r) := by
+  unfold encRestA noise
+  refine WP.seq (WP.seq (WP.mono (prfs_okA v hk hc h) fun s₀ h₀ => WP.mono (seqR_ok
+    (I := fun k => EA16 K C E Ap a ek m r k) (2 * K.L.k + 1) 0
+    (fun k _ hk' s hs => WP.mono (y_okA v.arith hc (by omega_using [hk']) hs) fun _ h => h.2) s₀ h₀.2)
+    fun s₁ h₁ => ?_))
+  rw [Nat.zero_add] at h₁
+  exact WP.mono (tail_okA hK hE hAp hCp ht h₁.toT) fun _ ⟨_, ho, h15, hct⟩ => ⟨ho, h15, hct⟩
+
 theorem rest_ok (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4) (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
     (ht : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ek m r : List Byte} {s : State} (h : ER0 K C E ek m r s) :
-    WP isa (encRest K v.callee E Cp) s (EOut16 K C Cp ek m r) := by
-  unfold encRest noise
-  refine WP.seq (WP.seq (WP.mono (prfs_ok v hk hc h) fun s₀ h₀ => WP.mono (seqR_ok (I := fun k => ER16 K C E ek m r k)
-    (2 * K.L.k + 1) 0 (fun k _ hk' s hs => WP.mono (y_ok v.arith hc (by omega_using [hk']) hs) fun _ h => h.2) s₀ h₀.2)
-    fun s₁ h₁ => ?_))
-  rw [Nat.zero_add] at h₁
-  exact WP.mono (tail_ok hK hE hCp ht h₁) fun _ ⟨_, ho, h15, hct⟩ => ⟨ho, by rw [h15, ifp h₁.ok], fun _ => hct⟩
+    WP isa (encRest K v.callee E Cp) s (EOut16 K C Cp ek m r) :=
+  WP.mono (rest_okA hK v hE rbx_na hCp hk hc.rest ht h.toA) fun _ h' =>
+    ⟨h'.out, by rw [h'.r15, ifp h.ok], fun _ => h'.ct⟩
 
 theorem encrypt_ok (hK : KpkeOk K.L) (v : Sample4Impl) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)
@@ -470,6 +599,47 @@ theorem rest_tr (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp : Pt
   have := seqR_tr (R := fun k x y => LRel rbs wbs x y ∧ ER16ρ K C E ρ k x ∧ ER16ρ K C E ρ k y) (2 * K.L.k + 1) 0
     fun k _ hk' => y_tr v.arith hc (by omega_using [hk'])
   rwa [Nat.zero_add] at this
+
+/-- `EA0`, `EA16` and `EAT16` for some matrix and inputs. -/
+abbrev EA0x (K : Kem16) (C : Ctx rbs wbs) (E Ap : Ptr) (s : State) : Prop :=
+  ∃ a ek m r, EA0 K C E Ap a ek m r s
+abbrev EA16x (K : Kem16) (C : Ctx rbs wbs) (E Ap : Ptr) (n : Nat) (s : State) : Prop :=
+  ∃ a ek m r, EA16 K C E Ap a ek m r n s
+
+theorem prfs_trA (v : Sample4Impl) {C : Ctx rbs wbs} {E Ap : Ptr} (hk : K.L.k ≤ 4)
+    (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap) :
+    RelCT isa (fun x y => LRel rbs wbs x y ∧ EA0x K C E Ap x ∧ EA0x K C E Ap y)
+      (v.callee.prfs 0 (2 * K.L.k + 1) K.oPR (K.oW / 32))
+      (fun x y => LRel rbs wbs x y ∧ EA16x K C E Ap 0 x ∧ EA16x K C E Ap 0 y) :=
+  RelCT.stepL C.bs (RelCT.mono (v.prfs_tr C.bs (by omega_using [hk]) hc.prfs) (fun _ _ h => h.1) fun _ _ h => h)
+    fun _ ⟨a, ek, m, r, hx⟩ => WP.mono (prfs_okA v hk hc hx) fun _ h => ⟨⟨_, h.1.b⟩, a, ek, m, r, h.2⟩
+
+theorem y_trA {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E Ap : Ptr} (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
+    {N : Nat} (hN : N < 2 * K.L.k + 1) :
+    RelCT isa (fun x y => LRel rbs wbs x y ∧ EA16x K C E Ap N x ∧ EA16x K C E Ap N y) (cbdN K A N)
+      (fun x y => LRel rbs wbs x y ∧ EA16x K C E Ap (N + 1) x ∧ EA16x K C E Ap (N + 1) y) :=
+  RelCT.stepL C.bs (RelCT.mono (cbd2_16At_trL hA rbx_na (hc.y N hN)) (fun _ _ h => h.1) fun _ _ h => h)
+    fun _ ⟨a, ek, m, r, hx⟩ => WP.mono (y_okA hA hc hN hx) fun _ h => ⟨⟨_, h.1.b⟩, a, ek, m, r, h.2⟩
+
+/-- K-PKE.Encrypt after `Â`, with `Â` at `Ap`, leaks only the pointers. -/
+theorem rest_trA (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
+    (hk : K.L.k ≤ 4) (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
+    (ht : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) :
+    RelCT isa (fun x y => LRel rbs wbs x y ∧ EA0x K C E Ap x ∧ EA0x K C E Ap y) (encRestA K v.callee E Cp Ap)
+      fun _ _ => True := by
+  have ht' := ht
+  simp only [tailChkA, Bool.and_eq_true] at ht'
+  unfold encRestA noise
+  refine RelCT.seq (R := fun x y => LRel rbs wbs x y ∧ EA16x K C E Ap (2 * K.L.k + 1) x ∧
+    EA16x K C E Ap (2 * K.L.k + 1) y) (RelCT.seq (prfs_trA v hk hc) ?_) ?_
+  · have := seqR_tr (R := fun k x y => LRel rbs wbs x y ∧ EA16x K C E Ap k x ∧ EA16x K C E Ap k y) (2 * K.L.k + 1) 0
+      fun k _ hk' => y_trA v.arith hc (by omega_using [hk'])
+    rwa [Nat.zero_add] at this
+  refine RelCT.mono (kpkeEncAt_trL (M := v.callee.mul) hK hAp hE rbx_na rbx_na rbx_na ht'.1) ?_ fun _ _ h => h
+  rintro x y ⟨hl, ⟨_, _, _, _, h₁⟩, ⟨_, _, _, _, h₂⟩⟩
+  have t₁ := EA16.toT h₁
+  have t₂ := EA16.toT h₂
+  exact ⟨hl, ⟨t₁.redA, t₁.redR⟩, ⟨t₂.redA, t₂.redR⟩⟩
 
 theorem encrypt_tr (hK : KpkeOk K.L) (v : Sample4Impl) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)

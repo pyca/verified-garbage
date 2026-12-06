@@ -86,15 +86,26 @@ def kgRows (L : KemLay) (a b : Nat) : List (Prog isa) := (List.range' a (b - a))
 def kgPerm (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
   .seq (.block (ptrTo .x0 .x28 KG.ST ++ ptrTo .x1 .x28 KG.WK)) c.viaD8
 
+/-- `H(ek)` and `z` into `dk`. -/
+def kgFin (L : KemLay) : List Instr :=
+  copy32 .x28 KG.ST .x27 (768 * L.k + 32) ++ copy32 .x25 32 .x27 (768 * L.k + 64)
+
+/-- The epilogue: the result from `x24`, and our caller's registers back. -/
+def kgEpi (L : KemLay) : List Instr :=
+  [mov .x0 .x24, .ldr .x .x30 .x28 (KG.SV L + 40), .ldr .x .x24 .x28 (KG.SV L),
+    .ldr .x .x25 .x28 (KG.SV L + 8), .ldr .x .x26 .x28 (KG.SV L + 16),
+    .ldr .x .x27 .x28 (KG.SV L + 24), .ldr .x .x28 .x28 (KG.SV L + 32)]
+
+/-- `ρ` into both keys, the blocks of `pad(ek)` the matrix did not absorb, each
+followed by the permutation `c`, then `fin`. -/
+def kgTailWith (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (fin : List (Prog isa)) : Prog isa :=
+  seqs ([.block (copy32 .x28 KG.SB .x26 (384 * L.k) ++ copy32 .x28 KG.SB .x27 (768 * L.k))] ++
+    ((List.range' (hashedBy L (L.k * L.k / 2)) (Hybrid.blocks (kgSrc L) - hashedBy L (L.k * L.k / 2))).map
+      fun b => .seq (.block (Hybrid.absorbBlock (kgSrc L) b)) (kgPerm c)) ++ fin)
+
 /-- `ρ` into both keys, the blocks of `pad(ek)` the matrix did not absorb, each
 followed by the permutation `c`, `H(ek)` and `z` into `dk`, and the epilogue. -/
 def kgTail (c : Impl.Sha3.AArch64.Callee) (L : KemLay) : Prog isa :=
-  seqs ([.block (copy32 .x28 KG.SB .x26 (384 * L.k) ++ copy32 .x28 KG.SB .x27 (768 * L.k))] ++
-    ((List.range' (hashedBy L (L.k * L.k / 2)) (Hybrid.blocks (kgSrc L) - hashedBy L (L.k * L.k / 2))).map
-      fun b => .seq (.block (Hybrid.absorbBlock (kgSrc L) b)) (kgPerm c)) ++
-    [.block (copy32 .x28 KG.ST .x27 (768 * L.k + 32) ++ copy32 .x25 32 .x27 (768 * L.k + 64) ++
-      [mov .x0 .x24, .ldr .x .x30 .x28 (KG.SV L + 40), .ldr .x .x24 .x28 (KG.SV L),
-        .ldr .x .x25 .x28 (KG.SV L + 8), .ldr .x .x26 .x28 (KG.SV L + 16),
-        .ldr .x .x27 .x28 (KG.SV L + 24), .ldr .x .x28 .x28 (KG.SV L + 32)])])
+  kgTailWith c L [.block (kgFin L ++ kgEpi L)]
 
 end VG.Impl.MlKem.AArch64.Kem16

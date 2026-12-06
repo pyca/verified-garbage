@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 /-!
 # ML-KEM-768 on x86-64: moves, byte stores and copies
 
-The address of a pointer (`pa`), and what `setB` and `copy` do.
+The address of a pointer (`pa`), and what `setB`, `setW` and `copy` do.
 -/
 
 @[expose] public section
@@ -55,6 +55,15 @@ theorem setB_ok (p : Ptr) (v : Nat) (hr : p.1 ≠ .rax) (hv : v < 256) (s : Stat
   · rw [← b8_ofNat hv, z]
     xrun [hw, hr, BitVec.xor_self]
 
+theorem setW_ok (p : Ptr) (v : Nat) (hr : p.1 ≠ .rax) (hv : v < 2 ^ 31) (s : State)
+    (hw : InRegions s.wr (pa s p) 8) :
+    WP isa (.block (setW p v)) s fun s' => s'.mem = s.mem.writeW (pa s p) (BitVec.ofNat 64 v) ∧ Keep [.rax] s s' := by
+  unfold setW
+  rw [← sw_ofNat (show v < 2 ^ 32 by omega_using [hv])]
+  rcases loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨z, h⟩ <;> rw [h] <;> refine WP.keep [.rax] ?_ (by rfl)
+  · xrun [hw, hr]
+  · rw [z]
+    xrun [hw, hr, BitVec.xor_self]
 
 /-! ## A copy -/
 

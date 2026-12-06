@@ -369,7 +369,7 @@ theorem decapsImp1024 : (decapsK kem1024).Implies (Proof.MlKem.Scrubbed.decaps10
         intro s₁ s₂ _ _ h
         sig_pub [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs] at h
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx⟩ := h
-        exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb⟩
+        exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb, rfl⟩
       sat := by sig_implies_sat [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem1024, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem1024] [decaps1024Sat]
         using decaps1024Sat }
 

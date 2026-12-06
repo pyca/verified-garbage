@@ -1312,6 +1312,8 @@ structure KemSides (c : Impl.MlKem.X86_64.Callee4) (k : Nat) : Prop where
   encapsH1024 : X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.encapsH1024 c) k 32 = true
   encaps1024 : X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.encaps1024 c) k 32 = true
   decaps1024 : X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.decaps1024 c) k 32 = true
+  decapsM : X86_64.Scrub.calleeSide (Impl.MlKem.X86_64.decapsM c) k 32 = true
+  keyGenM : X86_64.Scrub.calleeSide (Impl.MlKem.X86_64.keyGenM c) k 32 = true
 
 /-- `KemSides`, in one evaluation: the kernel walks what the functions call once for all of them. -/
 noncomputable def kemSides (c : Impl.MlKem.X86_64.Callee4) (k : Nat) : Bool :=
@@ -1322,12 +1324,14 @@ noncomputable def kemSides (c : Impl.MlKem.X86_64.Callee4) (k : Nat) : Bool :=
   X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.keyGen1024 c) k 32 &&
   X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.encapsH1024 c) k 32 &&
   X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.encaps1024 c) k 32 &&
-  X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.decaps1024 c) k 32
+  X86_64.Scrub.calleeSide (Impl.MlKem1024.X86_64.decaps1024 c) k 32 &&
+  X86_64.Scrub.calleeSide (Impl.MlKem.X86_64.decapsM c) k 32 &&
+  X86_64.Scrub.calleeSide (Impl.MlKem.X86_64.keyGenM c) k 32
 
 theorem kemSides_spec {c : Impl.MlKem.X86_64.Callee4} {k : Nat} (h : kemSides c k = true) : KemSides c k := by
   simp only [kemSides, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
 
 /-- `kemSides` of the bodies over `c` with a stub in the place of the
 permutation (`Proof.Sha3.X86_64.hole`), whose calls take 8 bytes of stack: what
@@ -1341,7 +1345,9 @@ noncomputable def kemSidesG (c : Impl.MlKem.X86_64.Callee4) (k : Nat) : Bool :=
   X86_64.Scrub.stubCalleeG (Impl.MlKem1024.X86_64.keyGen1024 c) k (fun _ => 8) 32 &&
   X86_64.Scrub.stubCalleeG (Impl.MlKem1024.X86_64.encapsH1024 c) k (fun _ => 8) 32 &&
   X86_64.Scrub.stubCalleeG (Impl.MlKem1024.X86_64.encaps1024 c) k (fun _ => 8) 32 &&
-  X86_64.Scrub.stubCalleeG (Impl.MlKem1024.X86_64.decaps1024 c) k (fun _ => 8) 32
+  X86_64.Scrub.stubCalleeG (Impl.MlKem1024.X86_64.decaps1024 c) k (fun _ => 8) 32 &&
+  X86_64.Scrub.stubCalleeG (Impl.MlKem.X86_64.decapsM c) k (fun _ => 8) 32 &&
+  X86_64.Scrub.stubCalleeG (Impl.MlKem.X86_64.keyGenM c) k (fun _ => 8) 32
 
 /-- `KemSides` of the bodies over `c` with the permutation `K`, from
 `kemSidesG` of the bodies over the stub, at a level `ks ≤ k`, and the bodies
@@ -1356,14 +1362,17 @@ theorem kemSides_of_stub {c : Impl.MlKem.X86_64.Callee4} {K : Impl.Sha3.X86_64.S
     (f5 : X86_64.Scrub.FillG k (fun _ => 8) (Impl.MlKem1024.X86_64.keyGen1024 { c with keccak := Proof.Sha3.X86_64.hole }) (Impl.MlKem1024.X86_64.keyGen1024 { c with keccak := K }))
     (f6 : X86_64.Scrub.FillG k (fun _ => 8) (Impl.MlKem1024.X86_64.encapsH1024 { c with keccak := Proof.Sha3.X86_64.hole }) (Impl.MlKem1024.X86_64.encapsH1024 { c with keccak := K }))
     (f7 : X86_64.Scrub.FillG k (fun _ => 8) (Impl.MlKem1024.X86_64.encaps1024 { c with keccak := Proof.Sha3.X86_64.hole }) (Impl.MlKem1024.X86_64.encaps1024 { c with keccak := K }))
-    (f8 : X86_64.Scrub.FillG k (fun _ => 8) (Impl.MlKem1024.X86_64.decaps1024 { c with keccak := Proof.Sha3.X86_64.hole }) (Impl.MlKem1024.X86_64.decaps1024 { c with keccak := K })) :
+    (f8 : X86_64.Scrub.FillG k (fun _ => 8) (Impl.MlKem1024.X86_64.decaps1024 { c with keccak := Proof.Sha3.X86_64.hole }) (Impl.MlKem1024.X86_64.decaps1024 { c with keccak := K }))
+    (f9 : X86_64.Scrub.FillG k (fun _ => 8) (Impl.MlKem.X86_64.decapsM { c with keccak := Proof.Sha3.X86_64.hole }) (Impl.MlKem.X86_64.decapsM { c with keccak := K }))
+    (f10 : X86_64.Scrub.FillG k (fun _ => 8) (Impl.MlKem.X86_64.keyGenM { c with keccak := Proof.Sha3.X86_64.hole }) (Impl.MlKem.X86_64.keyGenM { c with keccak := K })) :
     KemSides { c with keccak := K } k := by
   simp only [kemSidesG, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩ := h
   exact ⟨X86_64.Scrub.calleeSide_of_fillG f1 hk h1, X86_64.Scrub.calleeSide_of_fillG f2 hk h2,
     X86_64.Scrub.calleeSide_of_fillG f3 hk h3, X86_64.Scrub.calleeSide_of_fillG f4 hk h4,
     X86_64.Scrub.calleeSide_of_fillG f5 hk h5, X86_64.Scrub.calleeSide_of_fillG f6 hk h6,
-    X86_64.Scrub.calleeSide_of_fillG f7 hk h7, X86_64.Scrub.calleeSide_of_fillG f8 hk h8⟩
+    X86_64.Scrub.calleeSide_of_fillG f7 hk h7, X86_64.Scrub.calleeSide_of_fillG f8 hk h8,
+    X86_64.Scrub.calleeSide_of_fillG f9 hk h9, X86_64.Scrub.calleeSide_of_fillG f10 hk h10⟩
 
 /-- What a caller generic over the permutation needs of its bodies over `c`:
 `KemSides` with any permutation `K` whose call meets `calleeSide` at a
@@ -1474,6 +1483,7 @@ theorem scalar_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.scalar with keccak :
 with any permutation. -/
 theorem scalar_ksides : KemSidesK .scalar Impl.Scrub.X86_64.VecLevel.sse.level := fun _ _ hk _ =>
   kemSides_of_stub scalar_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    (by fill_code) (by fill_code)
 
 /-- The baseline implementation, `vg_mlkem_sample_ntt4`, which calls `vg_mlkem_sample_ntt`. -/
 def scalar : Sample4Impl where
@@ -1533,6 +1543,7 @@ theorem avx2_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.avx2 with keccak := Pr
 with any permutation. -/
 theorem avx2_ksides : KemSidesK .avx2 Impl.Scrub.X86_64.VecLevel.avx.level := fun _ _ hk _ =>
   kemSides_of_stub avx2_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    (by fill_code) (by fill_code)
 
 /-- The AVX2 implementation, `vg_mlkem16_sample_ntt4_avx2`: its callers run with 16-bit
 polynomials, and its functions of `u32`s, which they never run, are the baseline's. -/
@@ -1571,6 +1582,7 @@ theorem avx512_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.avx512 with keccak :
 with any permutation. -/
 theorem avx512_ksides : KemSidesK .avx512 Impl.Scrub.X86_64.VecLevel.evex.level := fun _ _ hk _ =>
   kemSides_of_stub avx512_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    (by fill_code) (by fill_code)
 
 /-- The AVX-512 implementation, `vg_mlkem16_sample_ntt4_avx512`: as `avx2`, with
 AVX-512VL quadword rotates, and sixteen iterations of `SampleNTT`'s loop at a
@@ -1610,6 +1622,7 @@ theorem vbmi2_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.vbmi2 with keccak := 
 with any permutation. -/
 theorem vbmi2_ksides : KemSidesK .vbmi2 Impl.Scrub.X86_64.VecLevel.evex.level := fun _ _ hk _ =>
   kemSides_of_stub vbmi2_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    (by fill_code) (by fill_code)
 
 /-- The implementation with AVX512_VBMI2, `vg_mlkem16_sample_ntt4_vbmi2`: as `avx512`, storing the
 candidates less than `q` of each vector at once (`Sample4.cbody`). -/

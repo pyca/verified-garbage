@@ -433,7 +433,9 @@ PRF outputs in their buffers (`encrypt_restP`), the comparison and the selection
 theorem fused_c_P_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
     {s₀ : State} (hp : Pre P (deL P) s₀) (hr : Noise.Room P) (hc : Calls P) {sB : State} {n : Nat}
     (hn : 2 * P.k ≤ n) (htr : Optimized.TransformTables sB)
-    (hB : BInvW true P (deL P) s₀ sB.mem (rhoD P s₀) (P.k * P.k) sB) (hd : DOk P s₀ sB.mem)
+    (kbB : KB P (deL P) s₀ sB)
+    (red : ∀ {i j : Nat}, i < P.k → j < P.k → ReducedW (cw true) sB.mem (sA (deL P) s₀ (aOff P i j)))
+    (hd : DOk P s₀ sB.mem)
     (ht : Dot.GammaArtifact sB.mem (sB.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨sB.syms "VG_MLKEM_GAMMA",512⟩] (sB.rd++sB.wr))
     (hq : ∀ q ∈ sB.wr, (⟨sB.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
@@ -443,7 +445,7 @@ theorem fused_c_P_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
     WP isa (Impl.MlKem.AArch64.Kem16P.deRestP prf P n) sB (DoneW P s₀ sB.mem (sB.gpr .x24)) := by
   have hw := hp.wf
   have e0 : EInvW true P (deL P) s₀ 3 (CB P) sB.mem sB.mem (sB.gpr .x24) (gD P s₀).2 (mD P s₀) 0 0 sB :=
-    ⟨hB.kb, rfl, hd.r, hd.m, fun i hi j hj => ⟨hB.reduced hi hj, rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _),
+    ⟨kbB, rfl, hd.r, hd.m, fun i hi j hj => ⟨red hi hj, rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _),
       fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩
   -- `c'`
   refine WP.seq (WP.mono (encrypt_rest_call valid hp hr hc (encArgs hw) hn (T := ekT (KPke.dkEk P.params (dkD P s₀)))
@@ -529,7 +531,7 @@ theorem using_correctDP (hash : FixedHash.HashFn) {nm : String} (valid : PrfVali
     show Noise.Rate128 _ _ _
     rw [seed_mA hp hk hB.fr]
     exact pr
-  exact WP.mono (fused_c_P_ok valid hp hr hc hpl tb.transforms hB.b gB tb.gamma tb.gammaRead
+  exact WP.mono (fused_c_P_ok valid hp hr hc hpl tb.transforms hB.b.kb hB.b.reduced gB tb.gamma tb.gammaRead
     tb.gammaApart tb.gammaStack hprf
     (h8d.of hB.b.kb.vcs (syB.trans (syJ.trans syA))))
     fun t ht => ⟨ht.abi, post_ofW hB.b ht⟩

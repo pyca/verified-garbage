@@ -61,7 +61,7 @@ abbrev rhoK (L : Kem) (σ : State) : List Byte := KPke.kgRho L.p (kgD σ)
 
 /-- After the matrix, when every `SampleNTT` succeeded. -/
 structure KRest0 (L : Kem) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma L.p (kgD σ)
   r15 : s.gpr .r15 = 1
@@ -69,7 +69,7 @@ structure KRest0 (L : Kem) (σ s : State) : Prop where
 
 /-- The steps done after the outputs of `PRF₂`. -/
 structure KRest (L : Kem) (n r e : Nat) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma L.p (kgD σ)
   r15 : s.gpr .r15 = 1
@@ -146,7 +146,7 @@ theorem r13_cs : Reg.r13 ∈ calleeSaved := by decide
 
 /-- The steps done after `vg_mlkem*_keygen_mul`. -/
 structure KRestT (L : Kem) (r e : Nat) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK L σ
   r15 : s.gpr .r15 = 1
   shat : ∀ j < L.k, PolyIs s.mem (pa s (pS j)) (KPke.kgS L.p (kgD σ) j)
@@ -253,14 +253,14 @@ abbrev dkK (L : Kem) (σ : State) : List Byte := KPke.dkPKE L.p (kgD σ)
 
 /-- The keys. -/
 structure KFin (L : Kem) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC L σ s
   r15 : s.gpr .r15 = 1
   ek : bytesAt s.mem (pa s (.r12, 0)) L.ekLen = ekK L σ
   dk : bytesAt s.mem (pa s (.r13, 0)) L.dkLen = dkK L σ ++ ekK L σ ++ H (ekK L σ) ++ kgZ σ
 
 /-- Before the keys' last pieces: `t̂` encoded to `ek` and `ŝ` to `dk`. -/
 structure KFinPre (L : Kem) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK L σ
   r15 : s.gpr .r15 = 1
   ek : bytesAt s.mem (pa s (.r12, 0)) (384 * L.k) =
@@ -362,7 +362,7 @@ variable {L : Kem} (W : KgWfB L)
 include W
 
 theorem kc_lrel {σ₁ σ₂ x y : State} (p₁ : (keyGenK L).pre σ₁) (p₂ : (keyGenK L).pre σ₂) (pub : (keyGenK L).pub σ₁ σ₂)
-    (h₁ : KC σ₁ x) (h₂ : KC σ₂ y) : LRel kgR (kgW L) x y := by
+    (h₁ : KC L σ₁ x) (h₂ : KC L σ₂ y) : LRel kgR (kgW L) x y := by
   obtain ⟨e1, e2, e3, e4, e5, _⟩ := pub
   refine ⟨h₁.lay W p₁, h₂.lay W p₂, fa4 ?_ ?_ ?_ ?_, by rw [h₁.top.rsp, h₂.top.rsp, e5]⟩
   · rw [h₁.top.regs (.rbp, .rdi) (by decide), h₂.top.regs (.rbp, .rdi) (by decide), e1]
@@ -388,7 +388,7 @@ theorem gRho_trL {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Per
     (taintRel [.rbx] (fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact h.eq (p := sc 0) (l := 1) W.inBs.1) (by taint_decide)))
 
-theorem gRho_tr {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) : RelCT isa (Rel2 (keyGenK L).pre (keyGenK L).pub fun σ s => KC σ s ∧ s.gpr .r15 = 1) (gRho L K)
+theorem gRho_tr {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) : RelCT isa (Rel2 (keyGenK L).pre (keyGenK L).pub fun σ s => KC L σ s ∧ s.gpr .r15 = 1) (gRho L K)
     fun _ _ => True :=
   rel2_of (gRho_trL W P hP) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_lrel W p₁ p₂ pub h₁.1 h₂.1
 
@@ -417,7 +417,7 @@ theorem fin_trL {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Perm
         (len := 32) W.f₃ (show 6 < 256 by decide) Lx) fun _ h => ⟨_, h.1⟩)
     (tr t₄)))
 
-theorem fin_tr {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) {I : State → State → Prop} (hI : ∀ {σ s}, I σ s → KC σ s) :
+theorem fin_tr {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) {I : State → State → Prop} (hI : ∀ {σ s}, I σ s → KC L σ s) :
     RelCT isa (Rel2 (keyGenK L).pre (keyGenK L).pub I) (fin L K) fun _ _ => True :=
   rel2_of (fin_trL W P hP) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_lrel W p₁ p₂ pub (hI h₁) (hI h₂)
 
@@ -549,7 +549,7 @@ theorem KB.flag {L : Kem} (W : KgWf L) {σ : State} (hp : (keyGenK L).pre σ) {e
 
 /-- At the end: `r15` as `allOk`, and the keys if it is 1. -/
 structure KEnd (L : Kem) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC L σ s
   r15 : s.gpr .r15 = if allOk L.k (rhoK L σ) (L.k * L.k) then 1 else 0
   keys : allOk L.k (rhoK L σ) (L.k * L.k) → KFin L σ s
 
@@ -706,7 +706,7 @@ theorem kemKeyGen_ct (v : Sample4Impl) {L : Kem} (W : KgWf L) :
     ConstantTime isa (keyGenK L).pre (keyGenK L).pub (kemKeyGen L v.callee) := by
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemKeyGen
-  refine RelCT.seq (relInv (I' := fun σ s => KC σ s ∧ s.gpr .r15 = 1)
+  refine RelCT.seq (relInv (I' := fun σ s => KC L σ s ∧ s.gpr .r15 = 1)
     (fun σ s hp hs => by subst hs; exact pro_ok W hp) pro_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => KA L σ s ∧ s.gpr .r15 = 1)
     (fun σ s hp hs => gRho_ok v.keccak v.hkeccak W hp hs.1 hs.2) (gRho_tr W v.keccak v.hkeccak)) ?_

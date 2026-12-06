@@ -662,19 +662,20 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
-/-- `kemKeyGen L (seed = rdi, ek = rsi, dk = rdx, scratch = rcx) -> eax`, with 32 bytes of stack. -/
+/-- `kemKeyGen L (seed = rdi, ek = rsi, dk = rdx, scratch = rcx) -> eax`, with 32 bytes of stack, `dk`
+followed by `L.dkX` bytes it may write. -/
 def keyGenK (L : Kem) : Contract isa where
   pre s :=
-    s.rd = [⟨s.gpr .rdi, 64⟩] ∧ s.wr = [⟨s.gpr .rsi, L.ekLen⟩, ⟨s.gpr .rdx, L.dkLen⟩, ⟨s.gpr .rcx, L.scr⟩] ∧
-    Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rsi, L.ekLen⟩ ∧ Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rdx, L.dkLen⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rcx, L.scr⟩ ∧ Region.Disjoint ⟨s.gpr .rsi, L.ekLen⟩ ⟨s.gpr .rdx, L.dkLen⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsi, L.ekLen⟩ ⟨s.gpr .rcx, L.scr⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, L.dkLen⟩ ⟨s.gpr .rcx, L.scr⟩ ∧
+    s.rd = [⟨s.gpr .rdi, 64⟩] ∧ s.wr = [⟨s.gpr .rsi, L.ekLen⟩, ⟨s.gpr .rdx, L.dkLen + L.dkX⟩, ⟨s.gpr .rcx, L.scr⟩] ∧
+    Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rsi, L.ekLen⟩ ∧ Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rdx, L.dkLen + L.dkX⟩ ∧
+    Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rcx, L.scr⟩ ∧ Region.Disjoint ⟨s.gpr .rsi, L.ekLen⟩ ⟨s.gpr .rdx, L.dkLen + L.dkX⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsi, L.ekLen⟩ ⟨s.gpr .rcx, L.scr⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, L.dkLen + L.dkX⟩ ⟨s.gpr .rcx, L.scr⟩ ∧
     (retR s).Disjoint ⟨s.gpr .rdi, 64⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, L.ekLen⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .rdx, L.dkLen⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, L.scr⟩ ∧
+    (retR s).Disjoint ⟨s.gpr .rdx, L.dkLen + L.dkX⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, L.scr⟩ ∧
     (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rdi, 64⟩ ∧ (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rsi, L.ekLen⟩ ∧
-    (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rdx, L.dkLen⟩ ∧ (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rcx, L.scr⟩ ∧
+    (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rdx, L.dkLen + L.dkX⟩ ∧ (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rcx, L.scr⟩ ∧
     (s.gpr .rdi).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + L.ekLen ≤ 2 ^ 64 ∧
-    (s.gpr .rdx).toNat + L.dkLen ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + L.scr ≤ 2 ^ 64
+    (s.gpr .rdx).toNat + (L.dkLen + L.dkX) ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + L.scr ≤ 2 ^ 64
   post s s' :=
     Outcome (fun iters => keyGenInternal L.p iters (bytesAt s.mem (s.gpr .rdi) 32)
       (bytesAt s.mem (s.gpr .rdi + 32) 32)) ((s'.gpr .rax).setWidth 32)
@@ -694,7 +695,7 @@ abbrev kgM : List (Reg × Reg) := [(.rbx, .rcx), (.rbp, .rdi), (.r12, .rsi), (.r
 /-- `seed`. -/
 abbrev kgR : List (Reg × Nat) := [(.rbp, 64)]
 /-- `scratch`, `ek` and `dk`. -/
-abbrev kgW : List (Reg × Nat) := [(.rbx, L.scr), (.r12, L.ekLen), (.r13, L.dkLen)]
+abbrev kgW : List (Reg × Nat) := [(.rbx, L.scr), (.r12, L.ekLen), (.r13, L.dkLen + L.dkX)]
 abbrev kgB : List (Reg × Nat) := kgR ++ kgW L
 
 theorem kgB_bases : ∀ b ∈ kgB L, b.1 ∈ bases := by
@@ -705,7 +706,8 @@ theorem kgM_bases : ∀ p ∈ kgM, p.1 ∈ bases := by decide
 
 /-- A piece that writes `ws` keeps `KC`. -/
 def kcChk (ws : List (Ptr × Nat)) : Bool :=
-  topChk (kgB L) ws && keepB (kgB L) ws (.rbp, 0) 32 && keepB (kgB L) ws (.rbp, 32) 32
+  topChk (kgB L) ws && keepB (kgB L) ws (.rbp, 0) 32 && keepB (kgB L) ws (.rbp, 32) 32 &&
+    keepB (kgB L) ws (.r13, L.dkLen) L.dkX
 
 /-! ## The checks of the pieces -/
 
@@ -877,7 +879,7 @@ theorem kgLay {s : State} (h : Top kgM σ s) : Lay kgR (kgW L) s := by
   · exact fun _ => d4
   exacts [k1, k4, k2, k3, n1, n4, n2, n3,
     mem ⟨σ.gpr .rdi, 64⟩ (by rw [hrd]; simp), mem ⟨σ.gpr .rcx, L.scr⟩ (by rw [hwr]; simp),
-    mem ⟨σ.gpr .rsi, L.ekLen⟩ (by rw [hwr]; simp), mem ⟨σ.gpr .rdx, L.dkLen⟩ (by rw [hwr]; simp),
+    mem ⟨σ.gpr .rsi, L.ekLen⟩ (by rw [hwr]; simp), mem ⟨σ.gpr .rdx, L.dkLen + L.dkX⟩ (by rw [hwr]; simp),
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩,
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, r1, r4, r2, r3]
 
@@ -887,24 +889,29 @@ end
 abbrev kgD (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi) 32
 abbrev kgZ (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi + 32) 32
 
-/-- What holds throughout. -/
-structure KC (σ s : State) : Prop where
+/-- The `L.dkX` bytes after the key in `dk`, on entry. -/
+abbrev kgDkX (L : Kem) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdx + BitVec.ofNat 64 L.dkLen) L.dkX
+
+/-- What holds throughout: the bytes after the key too, which only a
+function keeping the matrix there writes, at the end. -/
+structure KC (L : Kem) (σ s : State) : Prop where
   top : Top kgM σ s
   d : bytesAt s.mem (pa s (.rbp, 0)) 32 = kgD σ
   z : bytesAt s.mem (pa s (.rbp, 32)) 32 = kgZ σ
+  tl : bytesAt s.mem (pa s (.r13, L.dkLen)) L.dkX = kgDkX L σ
 
 section
 variable {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ)
 include W hp
 
-theorem KC.lay {s : State} (h : KC σ s) : Lay kgR (kgW L) s := kgLay W hp h.top
+theorem KC.lay {s : State} (h : KC L σ s) : Lay kgR (kgW L) s := kgLay W hp h.top
 
-theorem KC.step {s s' : State} (h : KC σ s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
-    (hc : kcChk L ws = true) : KC σ s' := by
+theorem KC.step {s s' : State} (h : KC L σ s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
+    (hc : kcChk L ws = true) : KC L σ s' := by
   simp only [kcChk, Bool.and_eq_true] at hc
   have L' := h.lay W hp
-  exact ⟨h.top.step L' hP kgM_bases hc.1.1, by rw [L'.keepBytes hP hc.1.2]; exact h.d,
-    by rw [L'.keepBytes hP hc.2]; exact h.z⟩
+  exact ⟨h.top.step L' hP kgM_bases hc.1.1.1, by rw [L'.keepBytes hP hc.1.1.2]; exact h.d,
+    by rw [L'.keepBytes hP hc.1.2]; exact h.z, by rw [L'.keepBytes hP hc.2]; exact h.tl⟩
 
 end
 
@@ -913,7 +920,7 @@ theorem pro_eq : pro = [.store (at_ .rcx 840) .rbx, .store (at_ .rcx 848) .rbp, 
     .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov32 .r15 (.imm 1)] := rfl
 
 theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
-    WP isa (.block pro) σ fun s => KC σ s ∧ s.gpr .r15 = 1 := by
+    WP isa (.block pro) σ fun s => KC L σ s ∧ s.gpr .r15 = 1 := by
   have hp' := hp
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, r1, r2, r3, r4, k1, k2, k3, k4, n1, n2, n3, n4⟩ := hp'
   have hsc := W.scr
@@ -941,7 +948,9 @@ theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
   have hsd : bytesAt s.mem (σ.gpr .rdi) 64 = bytesAt σ.mem (σ.gpr .rdi) 64 :=
     bytesAt_frame hf (by simpa using d3) (by decide)
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
-  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, ?_⟩, ?_, ?_⟩
+  have hdk : bytesAt s.mem (σ.gpr .rdx) (L.dkLen + L.dkX) = bytesAt σ.mem (σ.gpr .rdx) (L.dkLen + L.dkX) :=
+    bytesAt_frame hf (by simpa using d6) (by omega_using [n3])
+  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, ?_⟩, ?_, ?_, ?_⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .rcx) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using r4) (by decide)
@@ -950,6 +959,8 @@ theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
   · rw [pa, hbp, ← bytesAt_slice s.mem _ (show 32 + 32 ≤ 64 by decide), hsd,
       bytesAt_slice σ.mem _ (show 32 + 32 ≤ 64 by decide)]
     rfl
+  · rw [pa, h13, ← bytesAt_slice s.mem _ (Nat.le_refl (L.dkLen + L.dkX)), hdk,
+      bytesAt_slice σ.mem _ (Nat.le_refl (L.dkLen + L.dkX))]
 
 end KeyGen
 
@@ -1198,13 +1209,13 @@ theorem sha3Suffix6 : BitVec.ofNat 8 6 = Spec.Sha3.sha3Suffix := by decide
 
 /-- After `G`: `ρ` and `σ` at `G`, and `ρ` at `SB`. -/
 structure KA (L : Kem) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = KPke.kgRho L.p (kgD σ)
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma L.p (kgD σ)
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = KPke.kgRho L.p (kgD σ)
 
 theorem gRho_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K)
-    {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) {s : State} (h : KC σ s)
+    {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) {s : State} (h : KC L σ s)
     (h15 : s.gpr .r15 = 1) : WP isa (gRho L K) s fun s' => KA L σ s' ∧ s'.gpr .r15 = 1 := by
   subst hP
   have L₀ := h.lay W hp
