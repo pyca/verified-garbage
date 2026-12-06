@@ -85,25 +85,27 @@ def colS (k : Nat) : List (Reg × Reg) :=
   (pairs k).map (fun p => (B p.1, A p.2)) ++ (pairs (k + 9)).map (fun p => (B p.1, B p.2)) ++
   [if k % 2 = 0 then (A (k / 2), A (k / 2)) else (B ((k + 9) / 2), A ((k + 9) / 2))]
 
-/-- Column `k`'s sum, with what came from the column before and, for `ad`, a word of `VAD`, into limb `k` of the result. -/
-def carry (ad : Bool) (k : Nat) : List Instr :=
+/-- Column `k`'s sum, with what came from the column before and, for `ad`, a word of `VAD`, into limb `k` of the result, at
+`[P, #o]`. -/
+def carry (ad : Bool) (k : Nat) (P : Reg := OP) (o : Nat := 0) : List Instr :=
   (if ad then [.ldr .x T0 .x0 (VAD + 8 * k), .movz .x T1 0 0, .adds .x AL AL T0, .adc .x AH AH T1] else []) ++
   (if k = 0 then [] else [.adds .x AL AL PE, .adc .x AH AH HP]) ++
-  [.logic .and .x T0 AL MK, .extr .x PE AH AL 58, .str .x T0 OP (8 * k), .lsr .x HP AH 58]
+  [.logic .and .x T0 AL MK, .extr .x PE AH AL 58, .str .x T0 P (o + 8 * k), .lsr .x HP AH 58]
 
 /-- Twice what the last column leaves, into limbs 0 and 1. -/
-def wrap : List Instr :=
-  [.ldp T0 T1 OP 0, .extr .x HP HP PE 57, .lsl .x PE PE 1, .logic .and .x PE PE MK, .add .x T0 T0 PE, .add .x T1 T1 HP, .stp T0 T1 OP 0]
+def wrap (P : Reg := OP) (o : Nat := 0) : List Instr :=
+  [.ldp T0 T1 P o, .extr .x HP HP PE 57, .lsl .x PE PE 1, .logic .and .x PE PE MK, .add .x T0 T0 PE, .add .x T1 T1 HP, .stp T0 T1 P o]
 
-/-- The product of `A` and `B`, and for `ad` the number at `VAD`, to where `OP` is. -/
-def mulC (ad : Bool) : List Instr := prods ++ subs ++ ((List.range 9).flatMap fun k => colM k ++ carry ad k) ++ wrap
+/-- The product of `A` and `B`, and for `ad` the number at `VAD`, to `[P, #o]`: where `OP` is, by default. -/
+def mulC (ad : Bool) (P : Reg := OP) (o : Nat := 0) : List Instr :=
+  prods ++ subs ++ ((List.range 9).flatMap fun k => colM k ++ carry ad k P o) ++ wrap P o
 
 /-- The square of `A`. -/
-def sqrC (ad : Bool) : List Instr :=
+def sqrC (ad : Bool) (P : Reg := OP) (o : Nat := 0) : List Instr :=
   (List.range 9).map (fun i => .add .x (B i) (A i) (A i)) ++
   ((List.range 9).flatMap fun k => (match colS k with
     | [] => []
-    | p :: ps => ([.mul .x AL p.1 p.2, .umulh AH p.1 p.2] : List Instr) ++ ps.flatMap fun p => mac p.1 p.2) ++ carry ad k) ++ wrap
+    | p :: ps => ([.mul .x AL p.1 p.2, .umulh AH p.1 p.2] : List Instr) ++ ps.flatMap fun p => mac p.1 p.2) ++ carry ad k P o) ++ wrap P o
 
 /-! ## Steps
 

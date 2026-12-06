@@ -65,13 +65,15 @@ theorem mac_ok {m : M} {N : Nat} (h : Col m N) (x y : Reg) (hx : x ≠ T2) (hy :
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [M.awc, M.set, hr, ite_false]
 
-/-- What a product reads: the operands' limbs, the pointers and the mask. -/
-structure Opd (b : Area) (u : Nat) (a c : Nat → Nat) (m : M) : Prop where
+/-- What a product reads: the operands' limbs, the pointers and the mask. The result goes to word `u`, through `P`, which is at
+word `v`: `OP`, at `u`, by default. -/
+structure Opd (b : Area) (u : Nat) (a c : Nat → Nat) (m : M) (P : Reg := OP) (v : Nat := u) : Prop where
   a : ∀ i < 9, (m.g (A i)).toNat = a i
   c : ∀ i < 9, (m.g (B i)).toNat = c i
   x0 : m.g .x0 = b.base
-  op : m.g OP = b.base + BitVec.ofNat 64 (8 * u)
+  op : m.g P = b.base + BitVec.ofNat 64 (8 * v)
   msk : (m.g MK).toNat = 2 ^ 58 - 1
+  pr : P = OP ∨ P = .x0 := by exact .inl rfl
 
 /-- The registers a product changes. -/
 abbrev mulR : List Reg := [T0, T1, T2, AL, AH, PE, HP]
@@ -79,13 +81,16 @@ abbrev mulR : List Reg := [T0, T1, T2, AL, AH, PE, HP]
 theorem A_mulR : ∀ i < 9, A i ∉ mulR := by decide
 theorem B_mulR : ∀ i < 9, B i ∉ mulR := by decide
 
-theorem Opd.kp {u : Nat} {a c : Nat → Nat} {m m' : M} (h : Opd b u a c m) {rs : List Reg} {W : Nat → Prop} (k : Kp rs W m m')
-    (hr : ∀ r ∈ rs, r ∈ mulR) : Opd b u a c m' :=
-  ⟨fun i hi => by rw [k.g _ fun c => A_mulR i hi (hr _ c)]; exact h.a i hi, fun i hi => by rw [k.g _ fun c => B_mulR i hi (hr _ c)]; exact h.c i hi,
-    (k.g _ fun c => absurd (hr _ c) (by decide)).trans h.x0, (k.g _ fun c => absurd (hr _ c) (by decide)).trans h.op,
-    by rw [k.g _ fun c => absurd (hr _ c) (by decide)]; exact h.msk⟩
+theorem Opd.pm {u v : Nat} {a c : Nat → Nat} {m : M} {P : Reg} (h : Opd b u a c m P v) : P ∉ mulR := by
+  rcases h.pr with e | e <;> (rw [e]; decide)
 
-theorem mac2_ok {u : Nat} {a c : Nat → Nat} {m : M} (h : Opd b u a c m) (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61)
+theorem Opd.kp {u v : Nat} {a c : Nat → Nat} {m m' : M} {P : Reg} (h : Opd b u a c m P v) {rs : List Reg} {W : Nat → Prop} (k : Kp rs W m m')
+    (hr : ∀ r ∈ rs, r ∈ mulR) : Opd b u a c m' P v :=
+  ⟨fun i hi => by rw [k.g _ fun c => A_mulR i hi (hr _ c)]; exact h.a i hi, fun i hi => by rw [k.g _ fun c => B_mulR i hi (hr _ c)]; exact h.c i hi,
+    (k.g _ fun c => absurd (hr _ c) (by decide)).trans h.x0, (k.g _ fun c => h.pm (hr _ c)).trans h.op,
+    by rw [k.g _ fun c => absurd (hr _ c) (by decide)]; exact h.msk, h.pr⟩
+
+theorem mac2_ok {u pv : Nat} {P : Reg} {a c : Nat → Nat} {m : M} (h : Opd b u a c m P pv) (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61)
     {N : Nat} (hN : Col m N) (p : Nat × Nat) (hp : p.1 < 9 ∧ p.2 < 9) :
     T b (.block (mac2 p)) m fun m' => Col m' (N + (a p.1 + a p.2) * (c p.1 + c p.2)) ∧ Kp colR nW m m' := by
   refine T.app (T.run rfl ?_)
@@ -108,8 +113,8 @@ theorem mac2_ok {u : Nat} {a c : Nat → Nat} {m : M} (h : Opd b u a c m) (ha : 
 /-- The sum of `(a_i + a_j) (c_i + c_j)` over pairs. -/
 def psum (a c : Nat → Nat) (ps : List (Nat × Nat)) : Nat := (ps.map fun p => (a p.1 + a p.2) * (c p.1 + c p.2)).sum
 
-theorem mac2s_ok {u : Nat} {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61) : ∀ (ps : List (Nat × Nat)) (m : M) (N : Nat),
-    Opd b u a c m → Col m N → (∀ p ∈ ps, p.1 < 9 ∧ p.2 < 9) →
+theorem mac2s_ok {u pv : Nat} {P : Reg} {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61) : ∀ (ps : List (Nat × Nat)) (m : M) (N : Nat),
+    Opd b u a c m P pv → Col m N → (∀ p ∈ ps, p.1 < 9 ∧ p.2 < 9) →
     T b (.block (ps.flatMap mac2)) m fun m' => Col m' (N + psum a c ps) ∧ Kp colR nW m m'
   | [], m, N, _, hN, _ => T.nil ⟨hN, Kp.refl _ _ _⟩
   | p :: ps, m, N, h, hN, hp => by
@@ -203,7 +208,7 @@ def sumN (f : Nat → Nat) : Nat → Nat
 /-- The words of the scratch. -/
 abbrev scrW : Nat → Prop := fun i => i < 36
 
-theorem prods_ok {u : Nat} {a c : Nat → Nat} {m : M} (h : Opd b u a c m) :
+theorem prods_ok {u pv : Nat} {P : Reg} {a c : Nat → Nat} {m : M} (h : Opd b u a c m P pv) :
     T b (.block prods) m fun m' => (m'.two HP PE = sumN (fun i => a i * c i) 9 % 2 ^ 128 ∧ ∀ i < 9, m'.dw i = a i * c i) ∧ Kp mulR scrW m m' := by
   have hA := A_mulR
   have hB := B_mulR
@@ -256,7 +261,7 @@ theorem sumN_le {f : Nat → Nat} {n k : Nat} (h : n ≤ k) : sumN f n ≤ sumN 
 /-- What is subtracted from column `k`, for the products `d`. -/
 def subT (d : Nat → Nat) (k : Nat) : Nat := 2 * sumN d 9 - sumN d (k + 1)
 
-theorem subs_ok {u : Nat} {a c d : Nat → Nat} {m : M} (h : Opd b u a c m) (hs : m.two HP PE = sumN d 9 % 2 ^ 128) (hd : ∀ i < 9, m.dw i = d i) :
+theorem subs_ok {u pv : Nat} {P : Reg} {a c d : Nat → Nat} {m : M} (h : Opd b u a c m P pv) (hs : m.two HP PE = sumN d 9 % 2 ^ 128) (hd : ∀ i < 9, m.dw i = d i) :
     T b (.block subs) m fun m' => ((∀ i < 9, m'.dw i = d i) ∧ ∀ i < 9, m'.dw (9 + i) = subT d i % 2 ^ 128) ∧ Kp mulR scrW m m' := by
   have key : ∀ n ≤ 9, T b (.block (([.adds .x PE PE PE, .adc .x HP HP HP] : List Instr) ++
       (List.range n).flatMap fun k => [.ldp T0 T1 .x0 (SCR + 16 * k), .subs .x PE PE T0, .sbc .x HP HP T1, .stp PE HP .x0 (SUB + 16 * k)])) m fun m' =>
@@ -363,7 +368,7 @@ theorem pairs_lt (k : Nat) : ∀ p ∈ pairs k, p.1 < 9 ∧ p.2 < 9 := fun p hp 
 
 theorem mid_lt {k : Nat} (hk : k < 9) : mid k < 9 := by unfold mid; split <;> omega
 
-theorem colM_ok {u : Nat} {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61) {m : M} (h : Opd b u a c m)
+theorem colM_ok {u pv : Nat} {P : Reg} {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61) {m : M} (h : Opd b u a c m P pv)
     (hm : Mem9 (fun i => a i * c i) m) {k : Nat} (hk : k < 9) :
     T b (.block (colM k)) m fun m' => Col m' (col a c k) ∧ Kp colR nW m m' := by
   have nn {i : Nat} (h : nW i) : nW i := h
@@ -436,9 +441,10 @@ structure Rng (u : Nat) : Prop where
   hi : u + 9 ≤ 512
   ad : u + 9 ≤ 108 ∨ 117 ≤ u
 
-theorem carry_ok {u : Nat} (hu : Rng u) {a c : Nat → Nat} {m : M} (h : Opd b u a c m) (ad : Bool) {k C e ci : Nat} (hk : k < 9) (hC : Col m C) (hl : C < 2 ^ 127)
-    (hci : ci < 2 ^ 70) (h0 : if k = 0 then ci = 0 else m.two HP PE = ci) (he : if ad then (m.w (108 + k)).toNat = e else e = 0) :
-    T b (.block (carry ad k)) m fun m' => ((m'.w (u + k)).toNat = (C + e + ci) % 2 ^ 58 ∧ m'.two HP PE = (C + e + ci) / 2 ^ 58) ∧
+theorem carry_ok {u pv : Nat} {P : Reg} (hu : Rng u) {a c : Nat → Nat} {m : M} (h : Opd b u a c m P pv) (ad : Bool) {k C e ci : Nat} (hk : k < 9) (hC : Col m C) (hl : C < 2 ^ 127)
+    (hci : ci < 2 ^ 70) (h0 : if k = 0 then ci = 0 else m.two HP PE = ci) (he : if ad then (m.w (108 + k)).toNat = e else e = 0)
+    {o : Nat} (ho : 8 * pv + o = 8 * u := by omega) :
+    T b (.block (carry ad k P o)) m fun m' => ((m'.w (u + k)).toNat = (C + e + ci) % 2 ^ 58 ∧ m'.two HP PE = (C + e + ci) / 2 ^ 58) ∧
       Kp mulR (fun j => j = u + k) m m' := by
   have e64 : e < 2 ^ 64 := by
     split at he
@@ -479,7 +485,13 @@ theorem carry_ok {u : Nat} (hu : Rng u) {a c : Nat → Nat} {m : M} (h : Opd b u
       refine T.mono (add_ok _ (by decide) (by decide)) fun m₂ ⟨e2, k2⟩ => ⟨?_, k1.trans k2 (by decide) fun _ h => h⟩
       rw [e2, c1, k1.two (by decide) (by decide), h0, Nat.mod_eq_of_lt (by omega)]
   have h2 := h.kp k2 (by decide)
-  have i1 := ix_atA (m := ((m₂.set T0 (m₂.g AL &&& m₂.g MK)).set PE ((m₂.g AH ++ m₂.g AL).extractLsb' 58 64))) (n := OP) (u := u) (show _ from h2.op) k rfl (by have := hu.hi; omega)
+  have hP : ((m₂.set T0 (m₂.g AL &&& m₂.g MK)).set PE ((m₂.g AH ++ m₂.g AL).extractLsb' 58 64)).g P = b.base + BitVec.ofNat 64 (8 * pv) := by
+    have := h2.pm
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
+    simp only [M.set, this.1, this.2.2.2.2.2.1, ite_false]
+    exact h2.op
+  have i1 := ix_atA (m := ((m₂.set T0 (m₂.g AL &&& m₂.g MK)).set PE ((m₂.g AH ++ m₂.g AL).extractLsb' 58 64))) (o := o + 8 * k) hP (u - pv + k) (by omega) (by have := hu.hi; omega)
+  rw [show pv + (u - pv + k) = u + k by omega] at i1
   refine T.run (m' := (((m₂.set T0 (m₂.g AL &&& m₂.g MK)).set PE ((m₂.g AH ++ m₂.g AL).extractLsb' 58 64)).put (u + k) (m₂.g AL &&& m₂.g MK)).set HP (m₂.g AH >>> 58)) ?_ ⟨⟨?_, ?_⟩, ?_⟩
   · simp only [run, ex, Option.bind_some, show 58 < 64 from by decide, ite_true, M.set, reduceCtorEq, ite_false] at i1 ⊢
     rw [i1]
@@ -519,9 +531,9 @@ theorem stpA {m : M} {n l h : Reg} {u o : Nat} (hn : m.g n = b.base + BitVec.ofN
   simp only [run, ex, e0, e1, show o ≤ 504 by omega, ite_true, Option.bind_some]
   rfl
 
-theorem wrap_ok {u : Nat} (hu : Rng u) {a c : Nat → Nat} {m : M} (h : Opd b u a c m) {r₀ r₁ k : Nat} (h0 : m.l u 0 = r₀) (h1 : m.l u 1 = r₁)
-    (l0 : r₀ < 2 ^ 58) (l1 : r₁ < 2 ^ 58) (hk : m.two HP PE = k) (lk : k < 2 ^ 70) :
-    T b (.block wrap) m fun m' => (m'.l u 0 = r₀ + 2 * k % 2 ^ 58 ∧ m'.l u 1 = r₁ + 2 * k / 2 ^ 58) ∧ Kp mulR (fun j => j = u ∨ j = u + 1) m m' := by
+theorem wrap_ok {u pv : Nat} {P : Reg} (hu : Rng u) {a c : Nat → Nat} {m : M} (h : Opd b u a c m P pv) {r₀ r₁ k : Nat} (h0 : m.l u 0 = r₀) (h1 : m.l u 1 = r₁)
+    (l0 : r₀ < 2 ^ 58) (l1 : r₁ < 2 ^ 58) (hk : m.two HP PE = k) (lk : k < 2 ^ 70) {o : Nat} (ho : 8 * pv + o = 8 * u := by omega) (hw : o ≤ 504 := by omega) :
+    T b (.block (wrap P o)) m fun m' => (m'.l u 0 = r₀ + 2 * k % 2 ^ 58 ∧ m'.l u 1 = r₁ + 2 * k / 2 ^ 58) ∧ Kp mulR (fun j => j = u ∨ j = u + 1) m m' := by
   have hh := hu.hi
   let x := ((m.g HP ++ m.g PE).extractLsb' 57 64)
   let y := (m.g PE <<< 1) &&& m.g MK
@@ -529,13 +541,19 @@ theorem wrap_ok {u : Nat} (hu : Rng u) {a c : Nat → Nat} {m : M} (h : Opd b u 
   have t0 : m₁.g T0 = m.w (u + 0) + y := rfl
   have t1 : m₁.g T1 = m.w (u + 1) + x := rfl
   have := b.le
-  refine T.app (is := [.ldp ..]) (ldpA h.op 0 rfl (by decide) (by omega) ?_)
-  refine T.app (is := [_, _, _, _, _]) (T.run (m' := m₁) rfl (stpA (m := m₁) (n := OP) (u := u) (show _ from h.op) 0 rfl (by omega) ?_))
+  obtain ⟨j, rfl⟩ : ∃ j, u = pv + j := ⟨u - pv, by omega⟩
+  have hP : m₁.g P = b.base + BitVec.ofNat 64 (8 * pv) := by
+    have := h.pm
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
+    simp only [m₁, M.set, this.1, this.2.1, this.2.2.2.2.2.1, this.2.2.2.2.2.2, ite_false]
+    exact h.op
+  refine T.app (is := [.ldp ..]) (ldpA h.op j (by omega) (by decide) (by omega) ?_)
+  refine T.app (is := [_, _, _, _, _]) (T.run (m' := m₁) rfl (stpA (m := m₁) (n := P) (u := pv) hP j (by omega) (by omega) ?_))
   refine ⟨⟨?_, ?_⟩, ⟨fun r hr => ?_, rfl, fun j hj => ?_⟩⟩
   · have hy : y.toNat = 2 * k % 2 ^ 58 := by
       simp only [y, and_msk h.msk, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, ← hk, M.two]
       omega
-    simp only [M.l, M.put, Nat.add_zero, show ¬ u = u + 1 by omega, ite_true, ite_false, t0, BitVec.toNat_add, hy] at h0 ⊢
+    simp only [M.l, M.put, Nat.add_zero, show ¬ pv + j = pv + j + 1 by omega, ite_true, ite_false, t0, BitVec.toNat_add, hy] at h0 ⊢
     omega
   · have hx : x.toNat = 2 * k / 2 ^ 58 := by
       simp only [x, BitVec.extractLsb'_toNat, BitVec.toNat_append, ← hk, M.two] at lk ⊢
@@ -559,11 +577,12 @@ theorem wrap_num {r r' : Nat → Nat} {c x Z : Nat} (h0 : r' 0 = r 0 + 2 * c % x
   omega
 
 /-- The columns, whose sums are `C`, and the number at `VAD`, `e`. -/
-theorem cols_ok {u : Nat} (hu : Rng u) {a c e C : Nat → Nat} {I : M → Prop} (hI : ∀ m m' : M, Kp mulR (fun j => 36 ≤ j) m m' → I m → I m') {code : Nat → List Instr}
-    (hcol : ∀ k < 9, ∀ m, Opd b u a c m → I m → T b (.block (code k)) m fun m' => Col m' (C k) ∧ Kp colR nW m m') (hC : ∀ k < 9, C k < 2 ^ 127)
+theorem cols_ok {u pv : Nat} {P : Reg} {o : Nat} (hu : Rng u) {a c e C : Nat → Nat} {I : M → Prop} (hI : ∀ m m' : M, Kp mulR (fun j => 36 ≤ j) m m' → I m → I m') {code : Nat → List Instr}
+    (hcol : ∀ k < 9, ∀ m, Opd b u a c m P pv → I m → T b (.block (code k)) m fun m' => Col m' (C k) ∧ Kp colR nW m m') (hC : ∀ k < 9, C k < 2 ^ 127)
     {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9)
-    (ad : Bool) {m : M} (h : Opd b u a c m) (hi : I m) (he : ∀ k < 9, if ad then m.l 108 k = e k else e k = 0) :
-    T b (.block (((List.range 9).flatMap fun k => code k ++ carry ad k) ++ wrap)) m fun m' =>
+    (ad : Bool) {m : M} (h : Opd b u a c m P pv) (hi : I m) (he : ∀ k < 9, if ad then m.l 108 k = e k else e k = 0)
+    (ho : 8 * pv + o = 8 * u := by omega) (hw : o ≤ 504 := by omega) :
+    T b (.block (((List.range 9).flatMap fun k => code k ++ carry ad k P o) ++ wrap P o)) m fun m' =>
       ((∀ i < 9, m'.l u i < 2 ^ 59) ∧ ∃ K, num (m'.l u) + Z * K = num (fun k => C k + e k)) ∧ Kp mulR (fun j => u ≤ j ∧ j < u + 9) m m' := by
   have e64 : ∀ k < 9, e k < 2 ^ 64 := fun k hk => by
     have := he k hk
@@ -572,7 +591,7 @@ theorem cols_ok {u : Nat} (hu : Rng u) {a c e C : Nat → Nat} {I : M → Prop} 
     · omega
   let y := fun k => C k + e k
   have hy : ∀ i < 9, y i < 2 ^ 127 + 2 ^ 64 := fun i hi => by have := hC i hi; have := e64 i hi; simp only [y]; omega
-  have key : ∀ n ≤ 9, T b (.block ((List.range n).flatMap fun k => code k ++ carry ad k)) m fun m' =>
+  have key : ∀ n ≤ 9, T b (.block ((List.range n).flatMap fun k => code k ++ carry ad k P o)) m fun m' =>
       ((∀ i < n, m'.l u i = lim y i) ∧ (if n = 0 then True else m'.two HP PE = car y n)) ∧ Kp mulR (fun j => u ≤ j ∧ j < u + 9) m m' := by
     intro n
     induction n with
@@ -585,7 +604,7 @@ theorem cols_ok {u : Nat} (hu : Rng u) {a c e C : Nat → Nat} {I : M → Prop} 
       have hlo := hu.lo
       have had := hu.ad
       refine T.app (T.mono (hcol n (by omega) m₁ h1 (hI m m₁ (k1.mono (fun _ h => h) fun j hj => by omega) hi)) fun m₂ ⟨c2, k2⟩ => ?_)
-      refine T.mono (carry_ok hu (h1.kp k2 (by decide)) ad (by omega) c2 (hC n (by omega)) (car_lt 9 hy n (by omega)) (e := e n) ?_ ?_) fun m₃ ⟨⟨r3, c3⟩, k3⟩ =>
+      refine T.mono (carry_ok hu (h1.kp k2 (by decide)) ad (by omega) c2 (hC n (by omega)) (car_lt 9 hy n (by omega)) (e := e n) ?_ ?_ ho) fun m₃ ⟨⟨r3, c3⟩, k3⟩ =>
         ⟨⟨fun i hi => ?_, ?_⟩, ?_⟩
       · by_cases hn0 : n = 0
         · simp only [hn0, ite_true]; rfl
@@ -603,7 +622,7 @@ theorem cols_ok {u : Nat} (hu : Rng u) {a c e C : Nat → Nat} {I : M → Prop} 
       · exact (k1.trans k2 (by decide) (fun _ h => absurd h id)).trans k3 (fun _ h => h) (fun j hj => by omega)
   refine T.app (T.mono (key 9 (Nat.le_refl 9)) fun m₁ ⟨⟨r1, c1⟩, k1⟩ => ?_)
   have hl : ∀ i, lim y i < 2 ^ 58 := fun i => Nat.mod_lt _ (by decide)
-  refine T.mono (wrap_ok hu (h.kp k1 (fun _ h => h)) (r1 0 (by decide)) (r1 1 (by decide)) (hl 0) (hl 1) c1 (car_lt 9 hy 9 (Nat.le_refl 9))) fun m₂ ⟨⟨w0, w1⟩, k2⟩ => ?_
+  refine T.mono (wrap_ok hu (h.kp k1 (fun _ h => h)) (r1 0 (by decide)) (r1 1 (by decide)) (hl 0) (hl 1) c1 (car_lt 9 hy 9 (Nat.le_refl 9)) ho hw) fun m₂ ⟨⟨w0, w1⟩, k2⟩ => ?_
   have ws : ∀ i < 9, 2 ≤ i → m₂.l u i = lim y i := fun i hi h2 => by rw [M.l, k2.w _ (by omega)]; exact r1 i hi
   have hc := car_lt 9 hy 9 (Nat.le_refl 9)
   refine ⟨⟨fun i hi => ?_, car y 9, ?_⟩, k1.trans k2 (fun _ h => h) (fun j hj => by omega)⟩
@@ -655,16 +674,17 @@ theorem res_of {u : Nat} {a c e : Nat → Nat} {Z : Nat} (hZ : Z + 2 = (2 ^ 58) 
   rw [Nat.mul_add, ← Nat.add_assoc, hK]
   omega
 
-theorem mulC_ok {u : Nat} (hu : Rng u) {a c e : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9)
-    (ad : Bool) {m : M} (h : Opd b u a c m) (he : ∀ k < 9, if ad then m.l 108 k = e k else e k = 0) :
-    T b (.block (mulC ad)) m fun m' => Res Z u (num a * num c + num e) m' ∧ Kp mulR (fun j => j < 36 ∨ u ≤ j ∧ j < u + 9) m m' := by
+theorem mulC_ok {u pv : Nat} {P : Reg} {o : Nat} (hu : Rng u) {a c e : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9)
+    (ad : Bool) {m : M} (h : Opd b u a c m P pv) (he : ∀ k < 9, if ad then m.l 108 k = e k else e k = 0)
+    (ho : 8 * pv + o = 8 * u := by omega) (hw : o ≤ 504 := by omega) :
+    T b (.block (mulC ad P o)) m fun m' => Res Z u (num a * num c + num e) m' ∧ Kp mulR (fun j => j < 36 ∨ u ≤ j ∧ j < u + 9) m m' := by
   unfold mulC
   rw [List.append_assoc, List.append_assoc]
   refine T.app (T.mono (prods_ok h) fun m₁ ⟨⟨s1, d1⟩, k1⟩ => ?_)
   refine T.app (T.mono (subs_ok (h.kp k1 fun _ h => h) s1 d1) fun m₂ ⟨⟨d2, f2⟩, k2⟩ => ?_)
   have k2 := k1.trans k2 (fun _ h => h) fun _ h => h
   refine T.mono (cols_ok hu (I := Mem9 fun i => a i * c i) (fun m m' k ⟨h1, h2⟩ => ⟨fun i hi => ?_, fun i hi => ?_⟩) (fun k hk m hm hi => colM_ok ha hc hm hi hk)
-    (fun k hk => col_lt ha hc hk) hZ ad (h.kp k2 fun _ h => h) ⟨d2, f2⟩ (e := e) fun k hk => ?_) fun m₃ ⟨⟨l3, r3⟩, k3⟩ => ⟨res_of hZ l3 r3, ?_⟩
+    (fun k hk => col_lt ha hc hk) hZ ad (h.kp k2 fun _ h => h) ⟨d2, f2⟩ (e := e) (fun k hk => ?_) ho hw) fun m₃ ⟨⟨l3, r3⟩, k3⟩ => ⟨res_of hZ l3 r3, ?_⟩
   · rw [k.dw (by omega) (by omega)]; exact h1 i hi
   · rw [k.dw (by omega) (by omega)]; exact h2 i hi
   · rw [M.l, k2.w _ (by omega)]
@@ -689,7 +709,7 @@ theorem macs_ok : ∀ (ps : List (Reg × Reg)) (m : M) (N : Nat), Col m N → (�
 
 theorem colS_regs : ∀ k < 9, ∀ p ∈ colS k, p.1 ∉ colR ∧ p.2 ∉ colR := by decide
 
-theorem colS_sum {u : Nat} {a : Nat → Nat} {m : M} (h : Opd b u a (fun i => 2 * a i) m) : ∀ k < 9,
+theorem colS_sum {u pv : Nat} {P : Reg} {a : Nat → Nat} {m : M} (h : Opd b u a (fun i => 2 * a i) m P pv) : ∀ k < 9,
     ((colS k).map fun p => (m.g p.1).toNat * (m.g p.2).toNat).sum = col a a k := by
   have ha := fun i hi => h.a i hi
   have hc := fun i hi => h.c i hi
@@ -739,8 +759,8 @@ theorem B_ne : ∀ i < 9, ∀ j < 9, i ≠ j → B i ≠ B j := by decide
 theorem A_ne_B : ∀ i < 9, ∀ j < 9, A i ≠ B j := by decide
 theorem A_sqrR : ∀ i < 9, A i ∉ sqrR := by decide
 
-theorem dbls_ok {u : Nat} {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) {m : M} (h : Opd b u a c m) :
-    T b (.block ((List.range 9).map fun i => .add .x (B i) (A i) (A i))) m fun m' => Opd b u a (fun i => 2 * a i) m' ∧ Kp sqrR nW m m' := by
+theorem dbls_ok {u pv : Nat} {P : Reg} {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) {m : M} (h : Opd b u a c m P pv) :
+    T b (.block ((List.range 9).map fun i => .add .x (B i) (A i) (A i))) m fun m' => Opd b u a (fun i => 2 * a i) m' P pv ∧ Kp sqrR nW m m' := by
   have key : ∀ n ≤ 9, T b (.block ((List.range n).map fun i => .add .x (B i) (A i) (A i))) m fun m' =>
       (∀ i < n, (m'.g (B i)).toNat = 2 * a i) ∧ Kp sqrR nW m m' := by
     intro n
@@ -763,13 +783,16 @@ theorem dbls_ok {u : Nat} {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) {m 
           simp only [M.set, hr, ite_false]
         · rw [List.mem_singleton.mp hr]
           exact List.mem_append_right _ (List.mem_map_of_mem (List.mem_range.mpr (by omega)))
-  refine T.mono (key 9 (Nat.le_refl 9)) fun m' ⟨r, k⟩ => ⟨⟨fun i hi => ?_, r, ?_, ?_, ?_⟩, k⟩
+  refine T.mono (key 9 (Nat.le_refl 9)) fun m' ⟨r, k⟩ => ⟨⟨fun i hi => ?_, r, ?_, ?_, ?_, ?_⟩, k⟩
   · rw [k.g _ (A_sqrR i hi)]; exact h.a i hi
   · rw [k.g _ (by decide)]; exact h.x0
-  · rw [k.g _ (by decide)]; exact h.op
+  · rw [k.g _ fun c => h.pm (List.mem_append.mp c |>.resolve_right fun c => ?_)]; exact h.op
+    obtain ⟨i, hi, e⟩ := List.mem_map.mp c
+    rcases h.pr with p | p <;> (rw [p] at e; exact absurd e ((by decide : ∀ i < 9, B i ≠ _) i (List.mem_range.mp hi)))
   · rw [k.g _ (by decide)]; exact h.msk
+  · exact h.pr
 
-theorem colS_ok {u : Nat} {a : Nat → Nat} {m : M} (h : Opd b u a (fun i => 2 * a i) m) {k : Nat} (hk : k < 9) :
+theorem colS_ok {u pv : Nat} {P : Reg} {a : Nat → Nat} {m : M} (h : Opd b u a (fun i => 2 * a i) m P pv) {k : Nat} (hk : k < 9) :
     T b (.block (match colS k with
       | [] => []
       | p :: ps => ([.mul .x AL p.1 p.2, .umulh AH p.1 p.2] : List Instr) ++ ps.flatMap fun p => mac p.1 p.2)) m fun m' =>
@@ -797,14 +820,15 @@ theorem colS_ok {u : Nat} {a : Nat → Nat} {m : M} (h : Opd b u a (fun i => 2 *
     rw [← hs]
     exact c2
 
-theorem sqrC_ok {u : Nat} (hu : Rng u) {a c e : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9)
-    (ad : Bool) {m : M} (h : Opd b u a c m) (he : ∀ k < 9, if ad then m.l 108 k = e k else e k = 0) :
-    T b (.block (sqrC ad)) m fun m' => Res Z u (num a * num a + num e) m' ∧ Kp sqrR (fun j => u ≤ j ∧ j < u + 9) m m' := by
+theorem sqrC_ok {u pv : Nat} {P : Reg} {o : Nat} (hu : Rng u) {a c e : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9)
+    (ad : Bool) {m : M} (h : Opd b u a c m P pv) (he : ∀ k < 9, if ad then m.l 108 k = e k else e k = 0)
+    (ho : 8 * pv + o = 8 * u := by omega) (hw : o ≤ 504 := by omega) :
+    T b (.block (sqrC ad P o)) m fun m' => Res Z u (num a * num a + num e) m' ∧ Kp sqrR (fun j => u ≤ j ∧ j < u + 9) m m' := by
   unfold sqrC
   rw [List.append_assoc]
   refine T.app (T.mono (dbls_ok ha h) fun m₁ ⟨h1, k1⟩ => ?_)
   refine T.mono (cols_ok hu (I := fun _ => True) (fun _ _ _ _ => trivial) (fun k hk m hm _ => colS_ok hm hk)
-    (fun k hk => col_lt ha ha hk) hZ ad h1 trivial (e := e) fun k hk => ?_) fun m₃ ⟨⟨l3, r3⟩, k3⟩ => ⟨res_of hZ l3 r3, ?_⟩
+    (fun k hk => col_lt ha ha hk) hZ ad h1 trivial (e := e) (fun k hk => ?_) ho hw) fun m₃ ⟨⟨l3, r3⟩, k3⟩ => ⟨res_of hZ l3 r3, ?_⟩
   · rw [M.l, k1.w _ id]
     exact he k hk
   · exact (k1.mono (fun _ h => h) fun _ h => absurd h id).trans k3 (fun _ h => List.mem_append_left _ h) fun j hj => hj
@@ -1509,12 +1533,12 @@ theorem step_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) {E : Nat 
     have hB : ∀ i < 9, (m₂.g (B i)).toNat = limF m.sl f i := fun i hi => by
       rw [k2.g _ ((by decide : ∀ i < 9, B i ∉ [.x30, .x16, .x17]) i hi)]
       exact hB f rfl i hi
-    refine T.mono (mulC_ok ho' le (limF_lt hf fun n hn => (rd n (rf n hn)).2) hZ (ad != .no) ⟨hA, hB, hx0, hop, hmk⟩ ex) fun m' ⟨q, k⟩ => ⟨k.g _ (by decide), ?_⟩
+    refine T.mono (mulC_ok ho' le (limF_lt hf fun n hn => (rd n (rf n hn)).2) hZ (ad != .no) ⟨hA, hB, hx0, hop, hmk, .inl rfl⟩ ex) fun m' ⟨q, k⟩ => ⟨k.g _ (by decide), ?_⟩
     refine out _ _ q (k2'.trans k (fun _ h => List.mem_append_left _ (List.mem_append_right _ h)) fun j hj => hj.elim .inl fun h => .inr (.inr h)) ?_
     rw [fa, fm]
     exact congr (congrArg HAdd.hAdd (congr (congrArg HMul.hMul Ee) Ef)) Ea
   | none, _, _, _, out =>
-    refine T.mono (sqrC_ok (c := fun i => (m₂.g (B i)).toNat) ho' le hZ (ad != .no) ⟨hA, fun _ _ => rfl, hx0, hop, hmk⟩ ex) fun m' ⟨q, k⟩ => ⟨k.g _ (by decide), ?_⟩
+    refine T.mono (sqrC_ok (c := fun i => (m₂.g (B i)).toNat) ho' le hZ (ad != .no) ⟨hA, fun _ _ => rfl, hx0, hop, hmk, .inl rfl⟩ ex) fun m' ⟨q, k⟩ => ⟨k.g _ (by decide), ?_⟩
     refine out _ _ q (k2'.trans k (by decide) fun j hj => .inr (.inr hj)) ?_
     rw [fa, fm]
     exact congr (congrArg HAdd.hAdd (congr (congrArg HMul.hMul Ee) Ee)) Ea
