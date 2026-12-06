@@ -20,6 +20,14 @@ unsafe extern "C" {
     fn pp_kmul_tp(buf: *mut u64, iters: u64);
     fn pp_nfmul_lat(buf: *mut u64, iters: u64);
     fn pp_nfmul_tp(buf: *mut u64, iters: u64);
+    fn pp_u_add(buf: *mut u64, iters: u64);
+    fn pp_u_adds(buf: *mut u64, iters: u64);
+    fn pp_u_adcs4(buf: *mut u64, iters: u64);
+    fn pp_u_adcs8(buf: *mut u64, iters: u64);
+    fn pp_u_mul(buf: *mut u64, iters: u64);
+    fn pp_u_umulh(buf: *mut u64, iters: u64);
+    fn pp_u_muladcs(buf: *mut u64, iters: u64);
+    fn pp_u_csel(buf: *mut u64, iters: u64);
 }
 
 #[cfg(target_arch = "aarch64")]
@@ -44,10 +52,19 @@ pub fn bench(c: &mut Criterion) {
         ("kmul_tp", pp_kmul_tp),
         ("nfmul_lat", pp_nfmul_lat),
         ("nfmul_tp", pp_nfmul_tp),
+        ("u_add", pp_u_add),
+        ("u_adds", pp_u_adds),
+        ("u_adcs4", pp_u_adcs4),
+        ("u_adcs8", pp_u_adcs8),
+        ("u_mul", pp_u_mul),
+        ("u_umulh", pp_u_umulh),
+        ("u_muladcs", pp_u_muladcs),
+        ("u_csel", pp_u_csel),
     ];
     for (n, f) in ks {
         let mut g = c.benchmark_group(format!("protop384_{n}"));
-        // 1000 calls (the clock: 100,000 dependent additions).
+        // 1000 calls (the clock: 100,000 dependent additions; `u_*`: 96,000
+        // instructions).
         g.bench_function(criterion::BenchmarkId::new(crate::VG, 1000), |b| {
             b.iter(|| {
                 buf.copy_from_slice(&base);

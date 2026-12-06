@@ -2440,3 +2440,939 @@ _pp_nfmul_tp:
 	ldp x27, x28, [sp, #80]
 	ldp x29, x30, [sp], #128
 	ret
+	.p2align 6
+	.globl pp_u_add
+	.globl _pp_u_add
+pp_u_add:
+_pp_u_add:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	add x2, x2, x10
+	add x3, x3, x10
+	add x4, x4, x10
+	add x5, x5, x10
+	add x6, x6, x10
+	add x7, x7, x10
+	add x8, x8, x10
+	add x9, x9, x10
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
+	.p2align 6
+	.globl pp_u_adds
+	.globl _pp_u_adds
+pp_u_adds:
+_pp_u_adds:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	adds x2, x2, x10
+	adds x3, x3, x10
+	adds x4, x4, x10
+	adds x5, x5, x10
+	adds x6, x6, x10
+	adds x7, x7, x10
+	adds x8, x8, x10
+	adds x9, x9, x10
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
+	.p2align 6
+	.globl pp_u_adcs4
+	.globl _pp_u_adcs4
+pp_u_adcs4:
+_pp_u_adcs4:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adds x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
+	.p2align 6
+	.globl pp_u_adcs8
+	.globl _pp_u_adcs8
+pp_u_adcs8:
+_pp_u_adcs8:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	adds x2, x2, x10
+	adcs x3, x3, x10
+	adcs x4, x4, x10
+	adcs x5, x5, x10
+	adcs x6, x6, x10
+	adcs x7, x7, x10
+	adcs x8, x8, x10
+	adcs x9, x9, x10
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
+	.p2align 6
+	.globl pp_u_mul
+	.globl _pp_u_mul
+pp_u_mul:
+_pp_u_mul:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	mul x2, x10, x11
+	mul x3, x10, x11
+	mul x4, x10, x11
+	mul x5, x10, x11
+	mul x6, x10, x11
+	mul x7, x10, x11
+	mul x8, x10, x11
+	mul x9, x10, x11
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
+	.p2align 6
+	.globl pp_u_umulh
+	.globl _pp_u_umulh
+pp_u_umulh:
+_pp_u_umulh:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	umulh x2, x10, x11
+	umulh x3, x10, x11
+	umulh x4, x10, x11
+	umulh x5, x10, x11
+	umulh x6, x10, x11
+	umulh x7, x10, x11
+	umulh x8, x10, x11
+	umulh x9, x10, x11
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
+	.p2align 6
+	.globl pp_u_muladcs
+	.globl _pp_u_muladcs
+pp_u_muladcs:
+_pp_u_muladcs:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	mul x12, x10, x2
+	adds x2, x2, x12
+	mul x12, x10, x3
+	adcs x3, x3, x12
+	mul x12, x10, x4
+	adcs x4, x4, x12
+	mul x12, x10, x5
+	adcs x5, x5, x12
+	mul x12, x10, x6
+	adcs x6, x6, x12
+	mul x12, x10, x7
+	adcs x7, x7, x12
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
+	.p2align 6
+	.globl pp_u_csel
+	.globl _pp_u_csel
+pp_u_csel:
+_pp_u_csel:
+	mov x2, #1
+	mov x3, #2
+	mov x4, #3
+	mov x5, #4
+	mov x6, #5
+	mov x7, #6
+	mov x8, #7
+	mov x9, #8
+	mov x10, #9
+	mov x11, #10
+	mov x12, #11
+	mov x13, #12
+1:
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	csel x2, x10, x11, hs
+	csel x3, x10, x11, hs
+	csel x4, x10, x11, hs
+	csel x5, x10, x11, hs
+	csel x6, x10, x11, hs
+	csel x7, x10, x11, hs
+	csel x8, x10, x11, hs
+	csel x9, x10, x11, hs
+	sub x1, x1, #1
+	cbnz x1, 1b
+	ret
