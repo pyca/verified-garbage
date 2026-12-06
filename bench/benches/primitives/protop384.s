@@ -1839,3 +1839,313 @@ pp_clk:
 	subs x1, x1, #1
 	b.ne 1b
 	ret
+	.p2align 6
+pp_kmul:
+	ldp x1, x2, [x26, #0]
+	ldr x3, [x26, #16]
+	ldr x4, [x26, #24]
+	ldp x5, x6, [x26, #32]
+	subs x1, x1, x4
+	sbcs x2, x2, x5
+	sbcs x3, x3, x6
+	csetm x7, lo
+	eor x1, x1, x7
+	eor x2, x2, x7
+	eor x3, x3, x7
+	subs x1, x1, x7
+	sbcs x2, x2, x7
+	sbc x3, x3, x7
+	ldp x4, x5, [x27, #0]
+	ldr x6, [x27, #16]
+	ldr x8, [x27, #24]
+	ldp x9, x10, [x27, #32]
+	subs x4, x8, x4
+	sbcs x5, x9, x5
+	sbcs x6, x10, x6
+	csetm x8, lo
+	eor x4, x4, x8
+	eor x5, x5, x8
+	eor x6, x6, x8
+	subs x4, x4, x8
+	sbcs x5, x5, x8
+	sbc x6, x6, x8
+	eor x7, x7, x8
+	mul x9, x1, x4
+	mul x10, x1, x5
+	mul x11, x1, x6
+	umulh x15, x1, x4
+	adds x10, x10, x15
+	umulh x15, x1, x5
+	adcs x11, x11, x15
+	umulh x15, x1, x6
+	adc x12, x15, xzr
+	mul x15, x2, x4
+	adds x10, x10, x15
+	mul x15, x2, x5
+	adcs x11, x11, x15
+	mul x15, x2, x6
+	adcs x12, x12, x15
+	adc x13, xzr, xzr
+	umulh x15, x2, x4
+	adds x11, x11, x15
+	umulh x15, x2, x5
+	adcs x12, x12, x15
+	umulh x15, x2, x6
+	adc x13, x13, x15
+	mul x15, x3, x4
+	adds x11, x11, x15
+	mul x15, x3, x5
+	adcs x12, x12, x15
+	mul x15, x3, x6
+	adcs x13, x13, x15
+	adc x14, xzr, xzr
+	umulh x15, x3, x4
+	adds x12, x12, x15
+	umulh x15, x3, x5
+	adcs x13, x13, x15
+	umulh x15, x3, x6
+	adc x14, x14, x15
+	ldp x1, x2, [x26, #0]
+	ldr x3, [x26, #16]
+	ldp x4, x5, [x27, #0]
+	ldr x6, [x27, #16]
+	mul x16, x1, x4
+	mul x17, x1, x5
+	mul x19, x1, x6
+	umulh x15, x1, x4
+	adds x17, x17, x15
+	umulh x15, x1, x5
+	adcs x19, x19, x15
+	umulh x15, x1, x6
+	adc x20, x15, xzr
+	mul x15, x2, x4
+	adds x17, x17, x15
+	mul x15, x2, x5
+	adcs x19, x19, x15
+	mul x15, x2, x6
+	adcs x20, x20, x15
+	adc x21, xzr, xzr
+	umulh x15, x2, x4
+	adds x19, x19, x15
+	umulh x15, x2, x5
+	adcs x20, x20, x15
+	umulh x15, x2, x6
+	adc x21, x21, x15
+	mul x15, x3, x4
+	adds x19, x19, x15
+	mul x15, x3, x5
+	adcs x20, x20, x15
+	mul x15, x3, x6
+	adcs x21, x21, x15
+	adc x22, xzr, xzr
+	umulh x15, x3, x4
+	adds x20, x20, x15
+	umulh x15, x3, x5
+	adcs x21, x21, x15
+	umulh x15, x3, x6
+	adc x22, x22, x15
+	eor x9, x9, x7
+	eor x10, x10, x7
+	eor x11, x11, x7
+	eor x12, x12, x7
+	eor x13, x13, x7
+	eor x14, x14, x7
+	cmn x7, #1
+	adcs x9, x16, x9
+	adcs x10, x17, x10
+	adcs x11, x19, x11
+	adcs x12, x20, x12
+	adcs x13, x21, x13
+	adcs x14, x22, x14
+	adc x8, x7, xzr
+	ldr x4, [x27, #24]
+	ldp x5, x6, [x27, #32]
+	ldr x1, [x26, #24]
+	mul x23, x1, x4
+	mul x24, x1, x5
+	mul x25, x1, x6
+	umulh x15, x1, x4
+	adds x24, x24, x15
+	umulh x15, x1, x5
+	adcs x25, x25, x15
+	umulh x15, x1, x6
+	adc x7, x15, xzr
+	ldr x1, [x26, #32]
+	mul x15, x1, x4
+	adds x24, x24, x15
+	mul x15, x1, x5
+	adcs x25, x25, x15
+	mul x15, x1, x6
+	adcs x7, x7, x15
+	adc x2, xzr, xzr
+	umulh x15, x1, x4
+	adds x25, x25, x15
+	umulh x15, x1, x5
+	adcs x7, x7, x15
+	umulh x15, x1, x6
+	adc x2, x2, x15
+	ldr x1, [x26, #40]
+	mul x15, x1, x4
+	adds x25, x25, x15
+	mul x15, x1, x5
+	adcs x7, x7, x15
+	mul x15, x1, x6
+	adcs x2, x2, x15
+	adc x3, xzr, xzr
+	umulh x15, x1, x4
+	adds x7, x7, x15
+	umulh x15, x1, x5
+	adcs x2, x2, x15
+	umulh x15, x1, x6
+	adc x3, x3, x15
+	adds x9, x9, x23
+	adcs x10, x10, x24
+	adcs x11, x11, x25
+	adcs x12, x12, x7
+	adcs x13, x13, x2
+	adcs x14, x14, x3
+	adc x8, x8, xzr
+	adds x20, x20, x9
+	adcs x21, x21, x10
+	adcs x22, x22, x11
+	adcs x23, x23, x12
+	adcs x24, x24, x13
+	adcs x25, x25, x14
+	adcs x7, x7, x8
+	adcs x2, x2, xzr
+	adc x3, x3, xzr
+	mov x1, #0
+	extr x12, x1, x3, #32
+	extr x11, x3, x2, #32
+	extr x10, x2, x7, #32
+	extr x9, x7, x25, #32
+	extr x8, x25, x24, #32
+	extr x5, x24, x23, #32
+	lsl x4, x23, #32
+	adds x16, x16, x23
+	adcs x17, x17, x24
+	adcs x19, x19, x25
+	adcs x20, x20, x7
+	adcs x21, x21, x2
+	adcs x22, x22, x3
+	adc x13, x1, x1
+	adds x23, x5, x23
+	adcs x24, x8, x24
+	adcs x25, x9, x25
+	adcs x7, x10, x7
+	adcs x2, x11, x2
+	adcs x3, x12, x3
+	adc x6, x1, x1
+	adds x17, x17, x4
+	adcs x19, x19, x23
+	adcs x20, x20, x24
+	adcs x21, x21, x25
+	adcs x22, x22, x7
+	adcs x13, x13, x2
+	adcs x3, x3, x1
+	adcs x6, x6, x1
+	subs x16, x16, x4
+	sbcs x17, x17, x5
+	sbcs x19, x19, x8
+	sbcs x20, x20, x9
+	sbcs x21, x21, x10
+	sbcs x22, x22, x11
+	sbcs x13, x13, x12
+	sbcs x3, x3, x1
+	sbcs x6, x6, x1
+	extr x8, x6, x3, #32
+	extr x5, x3, x13, #32
+	lsl x4, x13, #32
+	adds x9, x3, x4
+	adcs x10, x13, x5
+	adcs x11, x3, x8
+	adcs x12, x6, x1
+	sub x8, x8, x6
+	subs x13, x13, x4
+	sbcs x9, x9, x5
+	sbcs x10, x10, x8
+	sbcs x11, x11, x1
+	sbcs x12, x12, x1
+	adds x16, x16, x13
+	adcs x17, x17, x9
+	adcs x19, x19, x10
+	adcs x20, x20, x11
+	adcs x21, x21, x12
+	adcs x22, x22, x1
+	adc x3, x1, x1
+	movn x12, #0, lsl #0
+	lsr x23, x12, #32
+	lsl x24, x12, #32
+	add x25, x12, x12
+	subs x4, x16, x23
+	sbcs x5, x17, x24
+	sbcs x8, x19, x25
+	sbcs x9, x20, x12
+	sbcs x10, x21, x12
+	sbcs x11, x22, x12
+	sbcs x3, x3, x1
+	csel x16, x4, x16, hs
+	csel x17, x5, x17, hs
+	csel x19, x8, x19, hs
+	csel x20, x9, x20, hs
+	csel x21, x10, x21, hs
+	csel x22, x11, x22, hs
+	stp x16, x17, [x28, #0]
+	stp x19, x20, [x28, #16]
+	stp x21, x22, [x28, #32]
+	ret
+
+	.p2align 6
+	.globl pp_kmul_lat
+pp_kmul_lat:
+	stp x29, x30, [sp, #-128]!
+	stp x19, x20, [sp, #16]
+	stp x21, x22, [sp, #32]
+	stp x23, x24, [sp, #48]
+	stp x25, x26, [sp, #64]
+	stp x27, x28, [sp, #80]
+	stp x0, x1, [sp, #96]
+1:
+	ldr x0, [sp, #96]
+	add x26, x0, #0
+	add x27, x0, #0
+	add x28, x0, #0
+	bl pp_kmul
+	ldr x1, [sp, #104]
+	subs x1, x1, #1
+	str x1, [sp, #104]
+	b.ne 1b
+	ldp x19, x20, [sp, #16]
+	ldp x21, x22, [sp, #32]
+	ldp x23, x24, [sp, #48]
+	ldp x25, x26, [sp, #64]
+	ldp x27, x28, [sp, #80]
+	ldp x29, x30, [sp], #128
+	ret
+	.p2align 6
+	.globl pp_kmul_tp
+pp_kmul_tp:
+	stp x29, x30, [sp, #-128]!
+	stp x19, x20, [sp, #16]
+	stp x21, x22, [sp, #32]
+	stp x23, x24, [sp, #48]
+	stp x25, x26, [sp, #64]
+	stp x27, x28, [sp, #80]
+	stp x0, x1, [sp, #96]
+1:
+	ldr x0, [sp, #96]
+	add x26, x0, #0
+	add x27, x0, #48
+	add x28, x0, #96
+	bl pp_kmul
+	ldr x1, [sp, #104]
+	subs x1, x1, #1
+	str x1, [sp, #104]
+	b.ne 1b
+	ldp x19, x20, [sp, #16]
+	ldp x21, x22, [sp, #32]
+	ldp x23, x24, [sp, #48]
+	ldp x25, x26, [sp, #64]
+	ldp x27, x28, [sp, #80]
+	ldp x29, x30, [sp], #128
+	ret

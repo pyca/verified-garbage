@@ -16,6 +16,8 @@ unsafe extern "C" {
     fn pp_sqr_tp(buf: *mut u64, iters: u64);
     fn pp_dbl(buf: *mut u64, iters: u64);
     fn pp_clk(buf: *mut u64, iters: u64);
+    fn pp_kmul_lat(buf: *mut u64, iters: u64);
+    fn pp_kmul_tp(buf: *mut u64, iters: u64);
 }
 
 #[cfg(target_arch = "aarch64")]
@@ -36,6 +38,8 @@ pub fn bench(c: &mut Criterion) {
         ("sqr_tp", pp_sqr_tp),
         ("dbl", pp_dbl),
         ("clk", pp_clk),
+        ("kmul_lat", pp_kmul_lat),
+        ("kmul_tp", pp_kmul_tp),
     ];
     for (n, f) in ks {
         let mut g = c.benchmark_group(format!("protop384_{n}"));
