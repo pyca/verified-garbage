@@ -31,6 +31,7 @@ parallel), reading those of the cache and the doubling (`JointPartsLit`).
 
 namespace VG
 
+materialize_code Impl.Ecdsa.Verify.X86_64.pointsP521
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP521
 
 end VG
